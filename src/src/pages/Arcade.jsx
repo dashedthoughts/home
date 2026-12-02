@@ -2,6 +2,7 @@ import Nav from '../components/Nav.jsx';
 import Cabinets from '../components/Cabinets.jsx';
 import useReveal from '../lib/useReveal.js';
 import { GAMES } from '../games/registry.js';
+import PieceCard from '../components/PieceCard.jsx';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
@@ -20,6 +21,10 @@ export default function Arcade() {
         </p>
       </header>
       <Cabinets />
+      <section className="pieces" aria-label="Pieces">
+        <p className="pieces__label"><span>// PIECES · NOT GAMES, JUST TO WATCH</span><span>01</span></p>
+        <PieceCard />
+      </section>
     </main>
   );
 }

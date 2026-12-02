@@ -8,6 +8,7 @@ import HudHeader from '../components/HudHeader.jsx';
 import CaseCard from '../components/CaseCard.jsx';
 import PhotoStrip from '../components/PhotoStrip.jsx';
 import Cabinets from '../components/Cabinets.jsx';
+import PieceCard from '../components/PieceCard.jsx';
 import { GAMES } from '../games/registry.js';
 import useReveal from '../lib/useReveal.js';
 import { getDecrypted } from '../lib/store.js';
@@ -155,6 +156,10 @@ export default function Home() {
           other genres. They run in the browser, on a laptop or a phone, with nothing to install.
         </p>
         <Cabinets />
+        <div className="pieces">
+          <p className="pieces__label"><span>// PIECES · TO WATCH, NOT PLAY</span><span>01</span></p>
+          <PieceCard />
+        </div>
       </section>
 
       <section id="memes" className="section memes">
