@@ -6,14 +6,14 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, existsSync, symlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, basename, resolve } from 'node:path';
+import { dirname, join, basename, resolve, sep } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..');
 const ROOT = process.env.OUT_DIR ? resolve(process.env.OUT_DIR) : SITE;
 const OUT = join(ROOT, 'assets');
 const gameCss = existsSync(join(here, 'src/styles/games')) ? readdirSync(join(here, 'src/styles/games')).filter((f) => f.endsWith('.css')).sort().map((f) => 'src/styles/games/' + f) : [];
-const CSS = ['src/styles/tokens.css', 'src/styles/site.css', 'src/styles/play.css', 'src/styles/comic.css', 'src/styles/arcade.css', ...gameCss].filter((f) => existsSync(join(here, f)));
+const CSS = ['src/styles/tokens.css', 'src/styles/site.css', 'src/styles/play.css', 'src/styles/comic.css', 'src/styles/arcade.css', 'src/styles/chhat.css', ...gameCss].filter((f) => existsSync(join(here, f)));
 
 mkdirSync(ROOT, { recursive: true });
 rmSync(OUT, { recursive: true, force: true });
@@ -24,6 +24,19 @@ if (ROOT !== SITE) for (const f of ['cases', 'photos', 'poster.jpg', 'site.json'
 const skipGames = {
   name: 'skip-games',
   setup(b) { b.onResolve({ filter: /games\/registry\.js$/ }, () => ({ path: join(here, 'src/games/registry.stub.js') })); },
+};
+// `import text from './file.js?raw'` gives the file's text (the Chhat piece shows its own source).
+// Only files inside src/ can be read this way.
+const rawText = {
+  name: 'raw-text',
+  setup(b) {
+    b.onResolve({ filter: /\?raw$/ }, (a) => {
+      const path = resolve(a.resolveDir, a.path.slice(0, -'?raw'.length));
+      if (!path.startsWith(join(here, 'src') + sep)) return { errors: [{ text: `?raw only reads files inside src/: ${a.path}` }] };
+      return { path, namespace: 'raw-text' };
+    });
+    b.onLoad({ filter: /.*/, namespace: 'raw-text' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' }));
+  },
 };
 const result = await build({
   entryPoints: { app: join(here, 'src/main.jsx') },
@@ -41,7 +54,7 @@ const result = await build({
   metafile: true,
   logLevel: 'warning',
   loader: { '.json': 'json', '.glsl': 'text' },
-  plugins: process.env.SKIP_GAMES ? [skipGames] : [],
+  plugins: process.env.SKIP_GAMES ? [rawText, skipGames] : [rawText],
 });
 const entry = Object.keys(result.metafile.outputs).find((f) => basename(f).startsWith('app-') && f.endsWith('.js'));
 const css = CSS.map((f) => readFileSync(join(here, f), 'utf8')).join('\n');
