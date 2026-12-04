@@ -159,11 +159,11 @@ function theYear(t) {
   Y.disc = Y.winter * (1 - 0.55 * Y.fog);
   // light through the day: noon in summer, sun-breaks in the rains
   const breaks = 0.5 + 0.5 * wave(t, 5, 0.3);
-  L.power = Y.look.sunPower * (1 - 0.88 * Y.cloud * (0.75 + 0.25 * breaks)) * (1 - 0.75 * Y.fog)
+  L.power = Y.look.sunPower * (1 - 0.88 * Y.cloud * (0.75 + 0.25 * breaks)) * (1 - 0.5 * Y.fog)
     * (1 - 0.6 * between(17, 18.2, t) * (1 - between(18.6, 20, t)));
   for (let c = 0; c < 3; c++) {
     // fog scatters the light: everything is lit softly from all sides
-    L.amb[c] = Y.look.ambColour[c] * Y.look.ambPower + 0.22 * Y.fog;
+    L.amb[c] = Y.look.ambColour[c] * Y.look.ambPower + 0.12 * Y.fog;
     L.sun[c] = Y.look.sunColour[c] * L.power;
   }
   L.up = mix(0.95, 0.6, share);
@@ -1537,7 +1537,7 @@ function fog(Y) {
       if (Y.fog > 0) {
         const band = 0.75 + 0.25 * Math.sin(y * 0.16 - x * 0.025 + t * 0.7)
           + 0.35 * (noise((x - t * 2.2) * 0.06, y * 0.11, 161) - 0.5);
-        const thick = Y.fog * (0.22 + 0.85 * d * d) * band;
+        const thick = Y.fog * (0.07 + 0.95 * d * d) * band; // the terrace stays clear; the lane and the skyline go
         const f = 1 - Math.exp(-thick * 2.4);
         img[j] = mix(img[j], pearl[0], f); img[j + 1] = mix(img[j + 1], pearl[1], f);
         img[j + 2] = mix(img[j + 2], pearl[2], f);
@@ -1554,7 +1554,7 @@ const GRADES = {
   summer:  [[1.03, 1.0, 0.96], [0.01, 0.01, 0.018], 1.0, 1.2],
   monsoon: [[0.84, 1.0, 1.0], [0.0, 0.016, 0.022], 0.95, 1.12],
   diwali:  [[1.04, 0.98, 1.0], [0.01, 0.008, 0.03], 1.08, 1.0],
-  winter:  [[1.0, 0.99, 0.96], [0.03, 0.03, 0.036], 0.8, 1.1],
+  winter:  [[1.0, 0.99, 0.96], [0.02, 0.02, 0.028], 0.95, 1.16],
 };
 
 function grade(Y) {
