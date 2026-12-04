@@ -45,15 +45,16 @@ function makeCanvas(w, h) {
   return c;
 }
 
-// One dot: a round, slightly soft white disc in a pitch × pitch tile. Solid to 70% of its radius,
-// gone at the radius (0.44 of the pitch), so there is always a dark gutter between dots.
+// One dot: a round, slightly soft white disc in a pitch × pitch tile. Solid to 80% of its radius,
+// gone at the radius (DOT_R of the pitch): big, bright dots with a thin dark gutter between them.
+const DOT_R = 0.47;
 function dotTile(pitch) {
   const tile = makeCanvas(pitch, pitch), d = tile.getContext('2d');
-  const r = pitch * 0.44, c = pitch / 2;
+  const r = pitch * DOT_R, c = pitch / 2;
   const g = d.createRadialGradient(c, c, 0, c, c, r);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.7, 'rgba(255,255,255,1)');
-  g.addColorStop(0.86, 'rgba(255,255,255,0.6)');
+  g.addColorStop(0.8, 'rgba(255,255,255,1)');
+  g.addColorStop(0.92, 'rgba(255,255,255,0.7)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   d.fillStyle = g;
   d.fillRect(0, 0, pitch, pitch);
@@ -94,7 +95,14 @@ function buildMask(pitch) {
 
 // Smaller dots give less light. Every frame gets a little gain; dark frames (night, storm) also get
 // their darks and mids lifted back, so the lamps and the rain still read. Bright skies are left alone.
-const GAIN = 1.16, NIGHT_LIFT = 0.3;
+// Exposure, like a camera's: each frame is metered and brought toward one brightness, so a monsoon
+// afternoon or a Diwali night is as bright on screen as a summer noon (the dark sky turns a rich blue,
+// not grey). Night may sit a little lower than day. Then the colour is pushed a touch, since the
+// black gutters wash it out.
+const TARGET_DAY = 0.48, TARGET_NIGHT = 0.44, EXPOSE_MAX = 6, SAT = 1.32;
+const LEVELS_TOP = 0.95, LEVELS_MAX = 2.2; // how far a flat frame may be stretched
+const AMBIENT_GLOW = 0.16;              // every lit dot spills a little light into the gutters
+const GAIN = 1, NIGHT_LIFT = 0.22;
 const lift = (v, dark) => v * (GAIN + NIGHT_LIFT * dark * (1 - Math.min(1, Math.max(0, (v - 0.35) / 0.55))));
 const BLOOM = 0.5;   // how much the glow adds
 const knee = (v) => 255 * (1 - Math.exp(-v / 255)); // soft ceiling for the glow, like tone()
@@ -123,6 +131,7 @@ export function createRenderer(canvas, opts = {}) {
   const up = new Float32Array(W2 * H2 * 3), upTmp = new Float32Array(W2 * H2 * 3);
   const glowA = new Float32Array(W * H * 3), glowB = new Float32Array(W * H * 3), tmp = new Float32Array(W * H * 3);
   const lum = new Float32Array(W * H), lumTmp = new Float32Array(W * H);
+  const hist = new Uint32Array(256);
   let mask = null, pitch = 0;
   let calm = !!opts.calm;
 
@@ -146,20 +155,34 @@ export function createRenderer(canvas, opts = {}) {
     const life = calm ? 0.0125 : 0.025, frame = Math.floor(((t * 30) % 720 + 720) % 720);
     let mean = 0;
     for (let j = 0; j < W * H * 3; j += 3) mean += 0.3 * rgb[j] + 0.55 * rgb[j + 1] + 0.15 * rgb[j + 2];
-    const dark = Math.min(1, Math.max(0, (0.4 - mean / (W * H)) / 0.25));
+    const m = mean / (W * H), dark = Math.min(1, Math.max(0, (0.4 - m) / 0.25));
+    const target = TARGET_DAY + (TARGET_NIGHT - TARGET_DAY) * dark;
+    const expose = Math.min(EXPOSE_MAX, Math.max(1, target / Math.max(0.02, m * (1 + NIGHT_LIFT * dark))));
+    // levels: a flat frame (fog, haze) is stretched so its darkest and lightest dots sit apart again
+    hist.fill(0);
+    for (let j = 0; j < W * H * 3; j += 3) {
+      const l = (0.3 * lift(rgb[j], dark) + 0.55 * lift(rgb[j + 1], dark) + 0.15 * lift(rgb[j + 2], dark)) * expose;
+      hist[Math.min(255, Math.max(0, Math.floor(l * 170)))]++;
+    }
+    const pct = (q) => { let acc = 0; for (let k = 0; k < 256; k++) { acc += hist[k]; if (acc >= q * W * H) return k / 170; } return 1.5; };
+    const lo = pct(0.02) * 0.65, hi = Math.max(lo + 0.05, pct(0.97));
+    const stretch = Math.min(LEVELS_MAX, Math.max(1, (LEVELS_TOP - lo) / (hi - lo)));
     for (let i = 0, j = 0; i < W * H; i++, j += 3) {
       const jit = 1 + life * (2 * (cellHash(i, n0) * (1 - f) + cellHash(i, n1) * f) - 1);
       const dither = (cellHash(i, 1000 + frame) - 0.5) * 4;
-      const r = rgb[j], g = rgb[j + 1], b = rgb[j + 2];
-      px[i * 4] = tone(lift(r, dark) * jit) + dither; px[i * 4 + 1] = tone(lift(g, dark) * jit) + dither;
-      px[i * 4 + 2] = tone(lift(b, dark) * jit) + dither; px[i * 4 + 3] = 255;
-      lum[i] = Math.max(r, g, b);
+      let r = lift(rgb[j], dark) * expose, g = lift(rgb[j + 1], dark) * expose, b = lift(rgb[j + 2], dark) * expose;
+      r = lo + (r - lo) * stretch; g = lo + (g - lo) * stretch; b = lo + (b - lo) * stretch;
+      const l = 0.3 * r + 0.55 * g + 0.15 * b;
+      r = Math.max(0, l + (r - l) * SAT); g = Math.max(0, l + (g - l) * SAT); b = Math.max(0, l + (b - l) * SAT);
+      px[i * 4] = tone(r * jit) + dither; px[i * 4 + 1] = tone(g * jit) + dither;
+      px[i * 4 + 2] = tone(b * jit) + dither; px[i * 4 + 3] = 255;
+      lum[i] = Math.max(rgb[j], rgb[j + 1], rgb[j + 2]);
     }
     // only dots brighter than their surroundings bloom: lamps, flames, sparks, not a bright sky
     lumTmp.set(lum);
     blur1(lumTmp, tmp, 3);
     for (let i = 0, j = 0; i < W * H; i++, j += 3) {
-      const v = lum[i], k = Math.max(0, v - Math.max(0.8, lumTmp[i] + 0.12)) / Math.max(1e-3, v) * VIG[i];
+      const v = lum[i], k = (Math.max(0, v - Math.max(0.8, lumTmp[i] + 0.12)) / Math.max(1e-3, v) + AMBIENT_GLOW * expose * Math.min(1, v * 1.4)) * VIG[i];
       glowA[j] = rgb[j] * k; glowA[j + 1] = rgb[j + 1] * k; glowA[j + 2] = rgb[j + 2] * k;
     }
     glowB.set(glowA);
