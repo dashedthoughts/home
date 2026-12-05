@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --watch",
-    "test": "node test/smoke.mjs"
+    "test": "node test/sim.test.mjs && node src/games/kaze/test.mjs && node src/games/kumite/test.mjs && node src/games/ito/test.mjs && node src/games/machi/test.mjs"
   },
   "dependencies": {
     "react": "18.3.1",
