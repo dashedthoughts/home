@@ -309,7 +309,11 @@ export default function Chill() {
       if (!kids.length || innerWidth <= 1100) { setRightEnd(0); return; }
       const bottom = Math.max(...kids.map((k) => k.getBoundingClientRect().bottom));
       const right = el.parentElement.querySelector('.ch-side--r');
-      setRightEnd(Math.max(0, bottom - (right ? right.getBoundingClientRect().top : 0)));
+      const top = right ? right.getBoundingClientRect().top : 0;
+      // never run down into the drive bar
+      const bar = el.parentElement.querySelector('.ch-bottom > :first-child');
+      const limit = bar ? bar.getBoundingClientRect().top - 12 : innerHeight - 130;
+      setRightEnd(Math.max(0, Math.min(bottom, limit) - top));
     };
     const ro = new ResizeObserver(fit);
     ro.observe(el); [...el.children].forEach((k) => ro.observe(k));
@@ -330,7 +334,7 @@ export default function Chill() {
   useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain]);
 
   return (
-    <main className={`chill ${vibe ? 'chill--vibe' : ''}`}>
+    <main id="content" className={`chill ${vibe ? 'chill--vibe' : ''}`}>
       <Nav />
       <GameCanvas
         ref={canvas}
@@ -344,6 +348,7 @@ export default function Chill() {
       <div className="chill__shade" aria-hidden="true" />
       <div className="chill__dim" aria-hidden="true" style={{ opacity: dim }} />
       {/* ambient readout: no card, just light type over the drive */}
+      <h1 className="sr-only">Night Shift</h1>
       <div className="ch-ambient" aria-label="Time and weather">
         <Analog t={now} />
         <div>
@@ -366,7 +371,7 @@ export default function Chill() {
         </div>
         <StreetLine />
       </aside>
-      <aside className="ch-side ch-side--r" aria-label="Music and notes" style={rightEnd ? { bottom: 'auto', minHeight: rightEnd } : undefined}>
+      <aside className="ch-side ch-side--r" aria-label="Music and notes" style={rightEnd ? { bottom: 'auto', height: rightEnd } : undefined}>
         <div className={shown.music ? '' : 'ch-keep'}><Music /></div>
         <div hidden={!shown.notes} className="ch-notes-wrap"><Notes /></div>
       </aside>

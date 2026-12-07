@@ -48,7 +48,11 @@ const result = await build({
   chunkNames: 'chunk-[hash]',
   minify: true,
   jsx: 'automatic', // REQUIRED: classic transform → "React is not defined"
-  define: { 'process.env.NODE_ENV': '"production"' },
+  // the photo folder as it was at build time: the strip shows these at once, then asks GitHub for anything newer
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    __PHOTOS__: JSON.stringify(existsSync(join(SITE, 'photos')) ? readdirSync(join(SITE, 'photos')).filter((f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f)).sort() : []),
+  },
   target: ['es2020'],
   legalComments: 'none',
   metafile: true,

@@ -21,7 +21,8 @@ export default function Nav() {
   useEffect(() => {
     const el = row.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const check = () => el.classList.toggle('is-over', el.scrollWidth > el.clientWidth + 2);
+    // leave the fade's own 28px padding out, or the row would stay 'over' once it fits
+    const check = () => { const pad = el.classList.contains('is-over') ? 28 : 0; el.classList.toggle('is-over', el.scrollWidth - pad > el.clientWidth + 2); };
     const ro = new ResizeObserver(check);
     ro.observe(el);
     check();
@@ -35,7 +36,7 @@ export default function Nav() {
     const target = main?.querySelector('h1, h2') || main;
     if (!target) return;
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-    target.focus();
+    target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start' });
   };
 

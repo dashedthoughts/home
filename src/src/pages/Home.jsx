@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
 import GameCanvas from '../components/GameCanvas.jsx';
@@ -15,6 +15,22 @@ import { getDecrypted } from '../lib/store.js';
 import {
   projects, categories, stats, tickerA, tickerB, memes, SITE,
 } from '../data/content.js';
+
+// A muted loop that downloads nothing until it is near the screen, and pauses when it leaves.
+function LazyLoop({ src, poster, label }) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setNear(true); el.play?.().catch(() => {}); } else el.pause?.();
+    }, { rootMargin: '200px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} src={near ? src : undefined} poster={near ? poster : undefined} autoPlay={near} muted loop playsInline preload="none" aria-label={label} />;
+}
 
 export default function Home() {
   const { hash } = useLocation();
@@ -43,7 +59,7 @@ export default function Home() {
   const fileNo = (slug) => projects.findIndex((p) => p.slug === slug) + 1;
 
   return (
-    <main className="home">
+    <main id="content" className="home">
       <Nav />
 
       <header className="hero">
@@ -183,7 +199,7 @@ export default function Home() {
             {memes.map((m, i) => (
               <a className="meme" key={m.title} href={SITE.reddit} target="_blank" rel="noreferrer" style={{ '--i': i }}>
                 {m.video && !calm ? (
-                  <video src={m.video} poster={m.src} autoPlay muted loop playsInline preload="none" aria-label={m.alt} />
+                  <LazyLoop src={m.video} poster={m.src} label={m.alt} />
                 ) : (
                   <img src={m.src} alt={m.alt || m.title} loading="lazy" />
                 )}

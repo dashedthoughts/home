@@ -671,6 +671,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 @media (max-width: 1120px) { .nav__word { display: none; } }
 .skip-link { position: fixed; left: 12px; top: -80px; z-index: 100; padding: 10px 14px; font: 700 0.85rem / 1 var(--f-display); letter-spacing: 0.08em; color: var(--on-signal); background: var(--signal); text-decoration: none; }
 .skip-link:focus { top: 12px; }
+main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
 @media (prefers-reduced-motion: reduce) { .nav__brand .logo__plate { animation: none !important; } }
 /* case cards: a visible keyboard focus ring */
 .case:focus-visible { outline: 3px solid var(--signal); outline-offset: 5px; }
@@ -934,6 +935,9 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 .ch-side--r .ch-music { flex: none; }
 .tile__cover.is-full { inset: 0; top: 0; right: 0; width: 100%; height: 100%; object-fit: cover; transform: none; border-radius: 0; box-shadow: none; }
 .tile:hover .tile__cover.is-full { transform: scale(1.03); }
+/* a full-bleed cover would hide the file number: lift it and give it a light ink */
+.tile__field .tile__no { z-index: 2; }
+.tile__cover.is-full ~ .tile__no { color: rgba(255,255,255,.82); mix-blend-mode: normal; text-shadow: 0 2px 14px rgba(0,0,0,.45); }
 /* music card: everything fits inside the card */
 .ch-side .ch-card { min-width: 0; box-sizing: border-box; overflow: hidden; }
 .ch-music .ch-yt { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; }
@@ -1495,6 +1499,8 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
   .garage__note { font-size: .74rem; line-height: 1.3; margin: 0; }
   .garage__foot { gap: 6px 10px; }
   .garage__foot .btn { min-height: 40px !important; padding: 6px 14px; font-size: .95rem !important; }
+  .garage .liv, .garage .glw { width: 30px; height: 30px; outline-offset: 2px; }
+  .garage .swatches-row--inline { gap: 4px 8px; }
   .play--title .play__fx { background: linear-gradient(90deg, rgba(7,5,12,.94) 0%, rgba(7,5,12,.8) 48%, rgba(7,5,12,0) 72%); }
   .showroom-tag { top: 10px !important; bottom: auto !important; right: 12px !important; }
   .showroom-tag b { font-size: 1.3rem; }
@@ -1562,7 +1568,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
   .garage__foot .btn--ghost { padding-left: 10px; padding-right: 10px; font-size: .8rem; }
 }
 /* keyboard-only hints have no place on a touch screen */
-@media (pointer: coarse) { .controls-line, .countdown__brief small { display: none; } }
+@media (pointer: coarse) { .controls-line, .countdown__brief small, .strike-ready { display: none; } } /* touch: the WHIP button lights up instead */
 
 /* ---- landscape phones: the time picker shrinks to the top-right corner and the showroom tag sits bottom-right, so the
         two never share a pixel ---- */
@@ -1589,7 +1595,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
   .pad__steer button { width: 64px; height: 64px; }
   .hud2__dash { top: 72px; bottom: auto; right: var(--sp-4); }
   .dash-speed { font-size: 2.2rem; }
-  .hud2__route { left: var(--sp-4); bottom: 96px; }
+  .hud2__route { left: var(--sp-4); top: auto; bottom: 96px; align-content: end; }
   .rdo--chip { left: var(--sp-4); bottom: auto; top: 104px; }
   .ghost-chip { top: 124px !important; }
 }
@@ -1644,7 +1650,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 .note__arrow { width: 54px; height: 34px; overflow: visible; order: -1; }
 .note__arrow path { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .scribble { position: relative; display: inline-block; z-index: 1; justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; }
-.scribble__ring { position: absolute; left: -9%; top: -48%; width: 118%; height: 196%; overflow: visible; pointer-events: none; }
+.scribble__ring { position: absolute; left: -9%; top: -11px; width: 118%; height: calc(100% + 22px); overflow: visible; pointer-events: none; }
 .scribble__ring path { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; opacity: 0.9; }
 
 /* deck pages arrive like panels: dropped in, out of register, snapping home */
@@ -1764,7 +1770,8 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
   .cf { padding-top: calc(var(--navh) + 46px); }
   .cf__grid { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
   .cf__file, .cf__stage, .cf__screen { min-width: 0; }
-  .scribble { width: auto; }
+  .scribble { width: auto; margin-inline: 10px; }
+  .scribble__ring { left: -6%; width: 112%; }
   .cf__file { grid-template-rows: auto auto; }
   .cf__panel { overflow: visible; padding: var(--sp-6) var(--sp-4) var(--sp-4); }
   .cf__stage { order: 2; }
@@ -1880,7 +1887,7 @@ html.is-chhat body::before, html.is-chhat body::after { display: none; }
 .chhat__scrub { flex: 1; display: grid; gap: 2px; }
 .chhat__scrub input { width: 100%; margin: 0; accent-color: var(--ch-amber); height: 18px; background: transparent; cursor: pointer; }
 .chhat__scrub ol { display: grid; grid-template-columns: repeat(12, 1fr); margin: 0; padding: 0; list-style: none;
-  font: 400 10px/1 var(--ch-mono); color: #4f5754; text-align: center; }
+  font: 400 10px/1 var(--ch-mono); color: var(--ch-dim); text-align: center; }
 .chhat__scrub li.on { color: var(--ch-amber); }
 
 .chhat__note { max-width: 70ch; margin: 22px auto 0; font-size: 14px; line-height: 1.6; color: var(--ch-dim); text-align: center; }
@@ -1917,7 +1924,7 @@ html.is-chhat body::before, html.is-chhat body::after { display: none; }
 }
 @media (max-width: 560px) {
   .chhat { padding-top: 14px; }
-  .chhat__status { font-size: 10.5px; }
+  .chhat__status { font-size: min(10.5px, calc((100vw - 36px) / 33.6)); }
   .cp__body { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .cp__ln { transition: none; } }
@@ -2822,5 +2829,5 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 </style>
 </head><body><div id="root"></div>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
-<script type="module" src="./assets/app-WAKG5M2Q.js"></script>
+<script type="module" src="./assets/app-RJ2QORC2.js"></script>
 </body></html>

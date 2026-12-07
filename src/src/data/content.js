@@ -72,7 +72,6 @@ export const projects = [
   },
   {
     slug: 'nothing-frame',
-    brandUrl: 'https://www.google.com/s2/favicons?domain=nothing.tech&sz=128',
     title: 'Nothing Frame Experience',
     tagline: 'An MVP concept for Nothing',
     tags: ['MVP'],

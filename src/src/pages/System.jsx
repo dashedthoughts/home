@@ -40,7 +40,7 @@ const PRINCIPLES = [
   ['Done is not good', 'Every component gets hover, focus, pressed and reduced-motion states before it ships.'],
   ['Beauty serves use', 'Effects never cost legibility. Loud lives in display type and frames; body copy stays calm.'],
   ['Encode intent in tokens', 'Components read role tokens only. Iterations inherit intent instead of copying effects.'],
-  ['Motion as punctuation', 'Short, stepped, once. Nothing loops behind reading text.'],
+  ['Motion as punctuation', 'Short and stepped. Anything that loops (tickers, the hero drive) stays clear of body text and stops under reduced motion.'],
   ['Diegetic chrome', 'Nav, labels and meta read as in-world HUD: IDs, file numbers, status lines.'],
   ['Raise the ceiling', 'One bespoke, hand-made thing per site. Here: REDLINE.'],
 ];
@@ -65,7 +65,7 @@ export default function System() {
   }, []);
 
   return (
-    <main className="system">
+    <main id="content" className="system">
       <Nav />
       <section className="section">
         <p className="hud-label">// NIGHT BUILD v2 · DESIGN SYSTEM</p>

@@ -30,8 +30,8 @@ export default function CaseCard({ p, fileNo }) {
   return (
     <Link to={`/p/${p.slug}`} className="tile reveal" style={{ '--c': SWATCH[p.slug] || '#ff5a36' }}>
       <span className="tile__field" aria-hidden="true">
-        <span className="tile__no">{String(fileNo).padStart(2, '0')}</span>
         {cover && <img className={`tile__cover ${cover.tall ? 'is-tall' : ''} ${cover.full ? 'is-full' : ''}`} src={cover.src} alt="" loading="lazy" decoding="async" />}
+        <span className="tile__no">{String(fileNo).padStart(2, '0')}</span>
         {(p.brand || p.brandUrl) && (
           <img className="tile__brand" src={p.brandUrl || `https://cdn.simpleicons.org/${p.brand}/ffffff`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />
         )}

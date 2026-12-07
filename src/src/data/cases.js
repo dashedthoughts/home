@@ -218,7 +218,7 @@ export const caseStudies = {
     "dir": "cases/reelationships/reelationships-user-research",
     "ratio": 0.7067,
     "label": "User Research & Personas",
-    "mb": 0.2
+    "mb": 0.5
    }
   ],
   [

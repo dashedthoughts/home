@@ -533,6 +533,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 @media (max-width: 1120px) { .nav__word { display: none; } }
 .skip-link { position: fixed; left: 12px; top: -80px; z-index: 100; padding: 10px 14px; font: 700 0.85rem / 1 var(--f-display); letter-spacing: 0.08em; color: var(--on-signal); background: var(--signal); text-decoration: none; }
 .skip-link:focus { top: 12px; }
+main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
 @media (prefers-reduced-motion: reduce) { .nav__brand .logo__plate { animation: none !important; } }
 /* case cards: a visible keyboard focus ring */
 .case:focus-visible { outline: 3px solid var(--signal); outline-offset: 5px; }
@@ -796,6 +797,9 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 .ch-side--r .ch-music { flex: none; }
 .tile__cover.is-full { inset: 0; top: 0; right: 0; width: 100%; height: 100%; object-fit: cover; transform: none; border-radius: 0; box-shadow: none; }
 .tile:hover .tile__cover.is-full { transform: scale(1.03); }
+/* a full-bleed cover would hide the file number: lift it and give it a light ink */
+.tile__field .tile__no { z-index: 2; }
+.tile__cover.is-full ~ .tile__no { color: rgba(255,255,255,.82); mix-blend-mode: normal; text-shadow: 0 2px 14px rgba(0,0,0,.45); }
 /* music card: everything fits inside the card */
 .ch-side .ch-card { min-width: 0; box-sizing: border-box; overflow: hidden; }
 .ch-music .ch-yt { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; }

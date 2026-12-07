@@ -17,7 +17,7 @@ export default function GameHost() {
   if (g && g.route && !Game) return <Navigate to={g.route} replace />; // e.g. /arcade/redline lives at /play
   if (!g || !Game) return <Navigate to="/arcade" replace />; // unknown cabinet: show the whole arcade
   return (
-    <main className="gamehost" style={{ '--accent': g.accent }}>
+    <main id="content" className="gamehost" style={{ '--accent': g.accent }}>
       <div className="gamehost__stage">
         <Suspense fallback={<div className="gamehost__loading"><b>{g.title}</b><span>{g.jp} · loading</span></div>}>
           <Game onExit={() => nav('/arcade')} />

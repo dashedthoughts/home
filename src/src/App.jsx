@@ -24,12 +24,12 @@ export default function App() {
       <Route path="/p/:slug" element={<Project />} />
       <Route path="/play" element={<Play />} />
       <Route path="/system" element={<System />} />
-      <Route path="/chill" element={<Suspense fallback={<main className="chill" />}><Chill /></Suspense>} />
-      <Route path="/arcade" element={<Suspense fallback={<main className="arcade" />}><Arcade /></Suspense>} />
-      <Route path="/chhat" element={<Suspense fallback={<main className="chhat" />}><Chhat /></Suspense>} />
-      <Route path="/arcade/:id" element={<Suspense fallback={<main className="gamehost" />}><GameHost /></Suspense>} />
+      <Route path="/chill" element={<Suspense fallback={<main id="content" className="chill" />}><Chill /></Suspense>} />
+      <Route path="/arcade" element={<Suspense fallback={<main id="content" className="arcade" />}><Arcade /></Suspense>} />
+      <Route path="/chhat" element={<Suspense fallback={<main id="content" className="chhat" />}><Chhat /></Suspense>} />
+      <Route path="/arcade/:id" element={<Suspense fallback={<main id="content" className="gamehost" />}><GameHost /></Suspense>} />
       {/* bare #work, #memes... (middle-click, copied links) mean a section of home */}
-      {['work', 'memes', 'photos', 'contact'].map((id) => (
+      {['work', 'memes', 'photos', 'contact', 'content'].map((id) => (
         <Route key={id} path={`/${id}`} element={<Navigate to={{ pathname: '/', hash: `#${id}` }} replace />} />
       ))}
       <Route path="*" element={<Project />} />

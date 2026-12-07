@@ -29,7 +29,7 @@ function meter(ctx, x, y, w, h, v, col, flip, t) {
   ctx.strokeStyle = '#0b0b10'; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
   const fs = Math.max(12, h * 1.3);
   ctx.font = `700 ${fs}px Rajdhani, sans-serif`; ctx.textBaseline = 'bottom'; ctx.textAlign = flip ? 'right' : 'left';
-  const label = full ? 'SUPER  L+H+S' : half ? 'EX  S+H' : 'METER';
+  const label = full ? 'SUPER LT+HV+SP' : half ? 'EX SP+HV' : 'METER';
   ctx.lineWidth = 3; ctx.strokeStyle = '#0b0b10'; ctx.strokeText(label, flip ? x + w : x, y - 2); ctx.fillStyle = full ? '#fcee0a' : half ? '#ffffff' : '#a29fb8'; ctx.fillText(label, flip ? x + w : x, y - 2);
   ctx.restore();
 }

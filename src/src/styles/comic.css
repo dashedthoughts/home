@@ -48,7 +48,7 @@
 .note__arrow { width: 54px; height: 34px; overflow: visible; order: -1; }
 .note__arrow path { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .scribble { position: relative; display: inline-block; z-index: 1; justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; }
-.scribble__ring { position: absolute; left: -9%; top: -48%; width: 118%; height: 196%; overflow: visible; pointer-events: none; }
+.scribble__ring { position: absolute; left: -9%; top: -11px; width: 118%; height: calc(100% + 22px); overflow: visible; pointer-events: none; }
 .scribble__ring path { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; opacity: 0.9; }
 
 /* deck pages arrive like panels: dropped in, out of register, snapping home */
@@ -168,7 +168,8 @@
   .cf { padding-top: calc(var(--navh) + 46px); }
   .cf__grid { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
   .cf__file, .cf__stage, .cf__screen { min-width: 0; }
-  .scribble { width: auto; }
+  .scribble { width: auto; margin-inline: 10px; }
+  .scribble__ring { left: -6%; width: 112%; }
   .cf__file { grid-template-rows: auto auto; }
   .cf__panel { overflow: visible; padding: var(--sp-6) var(--sp-4) var(--sp-4); }
   .cf__stage { order: 2; }

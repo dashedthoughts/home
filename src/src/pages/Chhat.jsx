@@ -174,7 +174,7 @@ export default function Chhat() {
   const scrub = (e) => { tRef.current = wrap(parseFloat(e.target.value)); paint(); };
 
   return (
-    <main className={`chhat${reel ? ' chhat--reel' : ''}`}>
+    <main id="content" className={`chhat${reel ? ' chhat--reel' : ''}`}>
       {!reel && (
         <header className="chhat__top">
           <Link to="/arcade" className="chhat__back">← arcade</Link>

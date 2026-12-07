@@ -8,17 +8,22 @@ const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
 export default function PhotoStrip() {
   const [photos, setPhotos] = useState([]);
   useEffect(() => {
+    // eslint-disable-next-line no-undef
+    const baked = typeof __PHOTOS__ !== 'undefined' ? __PHOTOS__.map((name) => ({ name, download_url: null })) : [];
     // the folder listing is cached for the session (GitHub allows 60 unauthenticated calls an hour)
     const key = 'nc2:photos:' + SITE.photosRepo + '/' + SITE.photosFolder;
     const local = SITE.photosRepo === 'dashedthoughts/home'; // same site: serve from Pages' CDN, not raw GitHub
     const show = (list) => setPhotos(list.filter((f) => IMG.test(f.name)).slice(0, 16).map((f) => ({ src: local ? `${SITE.photosFolder}/${f.name}` : f.download_url, name: f.name })));
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { /* private mode */ }
-    if (cached) { show(cached); return; }
+    if (Array.isArray(cached) && cached.length) { show(cached); return; }
+    if (local && baked.length) show(baked);
     fetch(`https://api.github.com/repos/${SITE.photosRepo}/contents/${SITE.photosFolder}`)
-      .then((r) => (r.ok ? r.json() : []))
+      .then((r) => (r.ok ? r.json() : null))
       .then((list) => {
-        const files = (Array.isArray(list) ? list : []).map((f) => ({ name: f.name, download_url: f.download_url }));
+        // a failed or rate-limited call keeps the build-time list and is not cached
+        if (!Array.isArray(list) || !list.length) return;
+        const files = list.map((f) => ({ name: f.name, download_url: f.download_url }));
         try { sessionStorage.setItem(key, JSON.stringify(files)); } catch { /* ignore */ }
         show(files);
       })
@@ -32,7 +37,7 @@ export default function PhotoStrip() {
         {loop.map((p, i) => (
           <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined}>
             {p ? (
-              <img src={p.src} alt={/^(dscf?|img|pxl|dji|gopr)[-_]?\d+$/i.test(p.name.replace(IMG, '')) ? `Photograph by Anuraag, ${(i % items.length) + 1} of ${items.length}` : p.name.replace(IMG, '').replace(/[-_]/g, ' ')} loading="lazy" />
+              <img src={p.src} alt={/^[a-z]+[-_ ]?\d+$/i.test(p.name.replace(IMG, '')) ? `Photograph by Anuraag, ${(i % items.length) + 1} of ${items.length}` : p.name.replace(IMG, '').replace(/[-_]/g, ' ')} loading="lazy" />
             ) : (
               <span className="photo__empty">
                 NO SIGNAL

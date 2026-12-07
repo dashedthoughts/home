@@ -68,11 +68,12 @@ export function createIto(canvas, opts = {}) {
     return Math.max(0.4, Math.min(window.devicePixelRatio || 1, 2, fit)) * scale;
   }
   function resize() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+    if (canvas.clientWidth < 1 || canvas.clientHeight < 1) return; // collapsed (route exit): keep the last size
+    const w = canvas.clientWidth, h = canvas.clientHeight;
     const pr = pixelRatio();
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
-    const W = Math.floor(w * pr), H = Math.floor(h * pr);
+    const W = Math.max(1, Math.floor(w * pr)), H = Math.max(1, Math.floor(h * pr));
     post.setSize(W, H);
     shared.uRes.value.set(W, H);
     shared.uDot.value = Math.max(3.5, (QUALITY[qName].dot * H) / 900);
@@ -418,7 +419,7 @@ export function createIto(canvas, opts = {}) {
   let raf = 0, last = 0, running = false;
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (lost) return;
+    if (lost || !canvas.clientWidth || !canvas.clientHeight) return;
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
     last = now;
     clock += real;
