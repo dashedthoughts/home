@@ -313,7 +313,10 @@ export default function Chill() {
       // never run down into the drive bar
       const bar = el.parentElement.querySelector('.ch-bottom > :first-child');
       const limit = bar ? bar.getBoundingClientRect().top - 12 : innerHeight - 130;
-      setRightEnd(Math.max(0, Math.min(bottom, limit) - top));
+      // the right column needs room for its own cards even when the left one is short (timer hidden)
+      const mus = right ? right.querySelector('.ch-music') : null;
+      const floor = (mus ? mus.offsetHeight : 0) + (shown.notes ? 212 : 0);
+      setRightEnd(Math.max(0, Math.min(Math.max(bottom, top + floor), limit) - top));
     };
     const ro = new ResizeObserver(fit);
     ro.observe(el); [...el.children].forEach((k) => ro.observe(k));

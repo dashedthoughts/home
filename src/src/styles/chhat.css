@@ -82,9 +82,10 @@ html.is-chhat body::before, html.is-chhat body::after { display: none; }
 }
 @media (max-width: 560px) {
   .chhat { padding-top: 14px; }
-  .chhat__status { font-size: min(10.5px, calc((100vw - 36px) / 33.6)); }
+  .chhat__status { font-size: max(9px, min(10.5px, calc((100vw - 36px) / 33.6))); }
   .cp__body { font-size: 11px; }
 }
+@media (max-width: 339px) { .chhat__status p:last-child { white-space: pre-wrap; } }
 @media (prefers-reduced-motion: reduce) { .cp__ln { transition: none; } }
 
 /* reel: a fixed 1080×1920 frame for recording (#/chhat?reel=1) */
