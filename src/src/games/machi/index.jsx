@@ -76,7 +76,7 @@ function Hud({ g, ui, onExit }) {
   return (
     <>
       <header className="m-top">
-        <div className="m-brand"><b>MACHI</b><span lang="ja">街</span></div>
+        <div className="m-brand"><h1 className="sr-only">MACHI</h1><b aria-hidden="true">MACHI</b><span lang="ja">街</span></div>
         <div className="m-seg" role="group" aria-label="Mode">
           <button type="button" className={!walk ? 'on' : ''} aria-pressed={!walk} aria-label="Build" onClick={() => g.setMode('build')}><Icon n="build" s={16} /><span>Build</span></button>
           <button type="button" className={walk ? 'on' : ''} aria-pressed={walk} aria-label="Walk" onClick={() => g.setMode('walk')}><Icon n="walk" s={16} /><span>Walk</span></button>

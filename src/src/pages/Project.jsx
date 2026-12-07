@@ -122,7 +122,7 @@ function EmbedStage({ url, title }) {
 
 export function NotFound() {
   return (
-    <main className="project project--404">
+    <main id="content" className="project project--404">
       <Nav />
       <p className="hud-label">// ERROR 404</p>
       <GlitchText as="h1" text="NO FILE HERE" className="project__title" />
@@ -163,7 +163,7 @@ export default function Project() {
   const item = items[tab];
 
   return (
-    <main className="cf" key={slug}>
+    <main id="content" className="cf" key={slug}>
       <Nav />
       <div className="cf__grid">
         <aside className="cf__file">

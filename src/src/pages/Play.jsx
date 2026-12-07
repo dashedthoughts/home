@@ -394,7 +394,7 @@ export default function Play() {
   const status = hud.glitch ? ['GLITCH', 'alert'] : hud.aqua ? ['AQUAPLANING', 'alert'] : hud.slip ? ['SLIPSTREAM', 'data'] : hud.overclock ? ['OVERCLOCK', 'signal'] : hud.heat > 70 ? ['RUNNING HOT', 'signal'] : hud.tunnel ? ['TUNNEL · DRY ROAD', 'dim'] : hud.wet ? ['WET ROAD', 'data'] : ['CRUISE', 'dim'];
 
   return (
-    <main className={`play play--${phase} ${phase === 'run' && hud.bend ? 'play--bend' : ''}`}>
+    <main id="content" className={`play play--${phase} ${phase === 'run' && hud.bend ? 'play--bend' : ''}`}>
       <GameCanvas
         ref={game}
         mode="attract"

@@ -12,7 +12,7 @@ export default function Arcade() {
   useTitle('Arcade · Anuraag Dash');
   useReveal();
   return (
-    <main className="arcade">
+    <main id="content" className="arcade">
       <Nav />
       <header className="arcade__head">
         <p className="hud-label">// BASEMENT LEVEL · ゲームセンター</p>

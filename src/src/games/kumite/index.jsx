@@ -17,7 +17,7 @@ function save(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } c
 const DEF_SETTINGS = { level: 2, music: true, sfx: 0.8, fx: 'full', shake: true, touch: 'auto' };
 const MOVE_NOTE = {
   L5: 'Fast poke. Chains into Heavy.', H5: 'Big normal. Cancels into specials.', L2: 'Low. Crouch-block it.', H2: 'Crouching heavy.', Lj: 'Jump-in. Stand-block it.', Hj: 'Jump-in. Stand-block it.',
-  TH: 'Beats block. Tech it with L+H. Hold back to throw backwards.', EX: 'Costs half the meter.', SU: 'Costs a full meter. Invincible start.',
+  TH: 'Beats block. Tech it with LT+HV. Hold back to throw backwards.', EX: 'Costs half the meter.', SU: 'Costs a full meter. Invincible start.',
 };
 const totalDmg = (m) => { const G = m.seq || m.grab; const extra = G && G.hits ? G.hits.reduce((a, h) => a + h[1], 0) : 0; const n = m.proj ? m.proj.hits || 1 : m.seq ? 1 : m.hits || 1; return Math.round((m.proj ? m.proj.dmg : m.dmg) * n + extra); };
 const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 'Throw' };
@@ -279,7 +279,7 @@ export default function NeonKumite({ onExit }) {
       reset: () => E.reset(),
       startMatch: (o = {}) => {
         const cfg = { p1: o.p1 || 'rin', p2: o.p2 || 'ganji', cpu: [!!o.cpu1, o.cpu2 !== false], level: o.level || 2, stage: o.stage || 'viaduct', mode: o.mode || 'versus', rival: !!o.rival };
-        setOverlay(null); setPaused(false); setMode(cfg.mode); setScreen('fight'); E.start(cfg); if (o.manual !== false) E.manual = true; return true;
+        setOverlay(null); setPaused(false); setMode(cfg.mode); setScreen('fight'); E.start(cfg); E.manual = o.manual !== false; return true;
       },
       pause: () => { if (!ui.current.paused) togglePause(); }, resume: () => { if (ui.current.paused) togglePause(); },
       setScreen: (s) => setScreen(s), overlay: (o) => setOverlay(o),

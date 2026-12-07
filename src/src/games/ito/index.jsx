@@ -222,6 +222,7 @@ function Dispatch({ text, onClose }) {
 function Logo({ small }) {
   return (
     <div className={`ito-logo ${small ? 'ito-logo--small' : ''}`} aria-label="ITO">
+      {!small && <h1 className="sr-only">ITO</h1>}
       <span className="ito-logo__kanji" aria-hidden="true">糸</span>
       <span className="ito-logo__latin">ITO</span>
     </div>
