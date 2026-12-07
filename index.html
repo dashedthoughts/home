@@ -1649,8 +1649,8 @@ main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
 .note em { font: 400 1.05rem / 1.1 'Permanent Marker', 'Comic Sans MS', cursive; font-style: normal; transform: rotate(-3deg); }
 .note__arrow { width: 54px; height: 34px; overflow: visible; order: -1; }
 .note__arrow path { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.scribble { position: relative; display: inline-block; z-index: 1; justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; }
-.scribble__ring { position: absolute; left: -9%; top: -11px; width: 118%; height: calc(100% + 22px); overflow: visible; pointer-events: none; }
+.scribble { position: relative; display: inline-block; z-index: 1; justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; margin-top: 4px; }
+.scribble__ring { position: absolute; left: max(-9%, -16px); top: -11px; width: calc(100% + 2 * min(9%, 16px)); height: calc(100% + 22px); overflow: visible; pointer-events: none; }
 .scribble__ring path { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; opacity: 0.9; }
 
 /* deck pages arrive like panels: dropped in, out of register, snapping home */
@@ -1770,8 +1770,8 @@ main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
   .cf { padding-top: calc(var(--navh) + 46px); }
   .cf__grid { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
   .cf__file, .cf__stage, .cf__screen { min-width: 0; }
-  .scribble { width: auto; margin-inline: 10px; }
-  .scribble__ring { left: -6%; width: 112%; }
+  .scribble { width: auto; margin-inline: 10px; margin-top: 6px; }
+  .scribble__ring { left: -6%; width: 112%; top: -15px; height: calc(100% + 30px); }
   .cf__file { grid-template-rows: auto auto; }
   .cf__panel { overflow: visible; padding: var(--sp-6) var(--sp-4) var(--sp-4); }
   .cf__stage { order: 2; }
