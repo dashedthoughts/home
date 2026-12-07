@@ -107,7 +107,7 @@ export function Scribble({ children }) {
     <span className="scribble">
       {children}
       <svg className="scribble__ring boil" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M10 34 C 4 12, 70 4, 120 6 S 196 18, 190 34 S 120 58, 70 55 S 0 46, 6 24 S 90 2, 150 10" />
+        <path d="M8 34 C 0 4, 60 0, 120 3 S 196 18, 190 34 S 120 58, 70 55 S 0 46, 4 20 S 70 -4, 150 2" />
       </svg>
     </span>
   );
