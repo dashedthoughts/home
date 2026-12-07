@@ -20,6 +20,7 @@ export default function Home() {
   const { hash } = useLocation();
   const [tele, setTele] = useState({ kmh: 0, heat: 0 });
   const [decrypted, setDecrypted] = useState(getDecrypted());
+  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   useReveal();
 
   useEffect(() => {
@@ -28,7 +29,15 @@ export default function Home() {
     return () => window.removeEventListener('nc2:decrypted', on);
   }, []);
   useEffect(() => {
-    if (hash) setTimeout(() => document.querySelector(hash)?.scrollIntoView(), 50);
+    if (!hash) return;
+    // jump (no smooth scroll) after the route reset; check again once late images have shifted the layout
+    const go = (onlyIfOff) => {
+      const el = document.querySelector(hash);
+      if (!el || (onlyIfOff && Math.abs(el.getBoundingClientRect().top) < 90)) return;
+      el.scrollIntoView({ behavior: 'instant', block: 'start' });
+    };
+    const a = setTimeout(() => go(false), 60), b = setTimeout(() => go(true), 500);
+    return () => { clearTimeout(a); clearTimeout(b); };
   }, [hash]);
 
   const fileNo = (slug) => projects.findIndex((p) => p.slug === slug) + 1;
@@ -137,7 +146,7 @@ export default function Home() {
             <div className="cat" key={cat}>
               <p className="cat__label reveal">
                 <span>[{cat.toUpperCase()}]</span>
-                <span className="cat__count">{String(list.length).padStart(2, '0')} FILES</span>
+                <span className="cat__count">{String(list.length).padStart(2, '0')} {list.length === 1 ? 'FILE' : 'FILES'}</span>
               </p>
               <div className="grid">
                 {list.map((p) => (
@@ -173,7 +182,11 @@ export default function Home() {
           <div className="meme-wall">
             {memes.map((m, i) => (
               <a className="meme" key={m.title} href={SITE.reddit} target="_blank" rel="noreferrer" style={{ '--i': i }}>
-                <img src={m.src} alt={m.title} loading="lazy" />
+                {m.video && !calm ? (
+                  <video src={m.video} poster={m.src} autoPlay muted loop playsInline preload="none" aria-label={m.alt} />
+                ) : (
+                  <img src={m.src} alt={m.alt || m.title} loading="lazy" />
+                )}
                 <span className="meme__cap">{m.title}</span>
               </a>
             ))}
@@ -211,6 +224,7 @@ export default function Home() {
             {SITE.email}
           </a>
           <div className="terminal__links">
+            <a href={SITE.resume} target="_blank" rel="noreferrer">Résumé (PDF) ↗</a>
             <a href={SITE.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
             <a href={SITE.reddit} target="_blank" rel="noreferrer">Reddit ↗</a>
             <Link to="/system">Design system ›</Link>
@@ -218,8 +232,8 @@ export default function Home() {
         </div>
         <p className="footer__quote">
           &ldquo;Where lies the beauty in an answer found on the first try, when it is in the making of mistakes,
-          <br />
-          the mending of them, and the learning they leave behind?&rdquo; <span>~ GS</span>
+          <br className="br-wide" />
+          {' '}the mending of them, and the learning they leave behind?&rdquo; <span>~ GS</span>
         </p>
         <p className="footer__build">HOME · THE NIGHT BUILD · <a href={SITE.classic}>the classic site</a></p>
       </footer>

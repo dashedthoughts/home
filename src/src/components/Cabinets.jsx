@@ -14,7 +14,7 @@ export default function Cabinets({ compact = false }) {
             <span className="cab__no">{String(i + 1).padStart(2, '0')}</span>
           </span>
           <span className="cab__body">
-            <span className="cab__genre">{g.genre}<em>{g.jp}</em></span>
+            <span className="cab__genre">{g.genre}<em lang="ja">{g.jp}</em></span>
             <b className="cab__title">{g.title}</b>
             <span className="cab__tag">{g.tagline}</span>
             <span className="cab__foot"><span>{g.meta}</span><span className="cab__go">PLAY ▸</span></span>

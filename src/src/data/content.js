@@ -34,7 +34,6 @@ export const projects = [
   },
   {
     slug: 'makemytrip-maps',
-    brand: 'makemytrip',
     title: 'Revamped Maps Experience for MakeMyTrip',
     tagline: 'Rethinking how travellers navigate trips',
     tags: ['User Journey Map', 'MVP', 'User Research'],
@@ -47,7 +46,7 @@ export const projects = [
     title: 'Data as a DPI with Tathya',
     tagline: 'DPI for MSMEs, now easier',
     tags: ['MVP', 'User Research'],
-    collaborators: [],
+    collaborators: ['Sauhard Aggarwal', 'Ekta Gola', 'Vidita Dhingra', 'Aryan Mulchandani'],
     category: 'Featured',
     sticker: 'FEATURED',
   },
@@ -55,7 +54,7 @@ export const projects = [
     slug: 'netflix-remixed',
     brand: 'netflix',
     title: 'Netflix Remixed',
-    tagline: 'Engineering Lite. Fun Heavy stuff for Netflix',
+    tagline: 'Engineering lite, fun heavy: ideas for Netflix',
     tags: ['Remix'],
     collaborators: [],
     category: 'Research & Remixes',
@@ -83,7 +82,6 @@ export const projects = [
   },
   {
     slug: 'zepto-teardown',
-    brand: 'zepto',
     title: 'Zepto',
     tagline: 'Product Teardown',
     tags: ['Product Teardown'],
@@ -129,11 +127,15 @@ export { caseStudies } from './cases.js';
 export const memes = [
   {
     title: 'Learning, but at what cost',
-    src: 'https://i.redd.it/learning-but-at-what-cost-v0-njh6bb7y8ab61.gif?format=png8&s=976adf3b091717c6a6f0b619315eef049ee6c045',
+    // the Reddit original is a 23 MB GIF; this is the same 5 s loop as a 0.3 MB video
+    video: 'media/memes/learning.mp4',
+    src: 'media/memes/learning-0.jpg',
+    alt: 'Caption: "Teacher: The best way to learn a language is to speak with the natives. The guy learning Python:" Below, a man crouches on a mat, reaching out a hand towards a raised cobra.',
   },
   {
     title: 'Tomorrow never comes',
     src: 'https://i.redd.it/tomorrow-never-comes-v0-mvmya0cy82v51.jpg?s=d328d2181b1e46ee7d717bb00be47cc9c46ce85e',
+    alt: 'Caption: "When you leave things for tomorrow and tomorrow arrives." Below, a close-up of a crying child, tears running down one cheek.',
   },
 ];
 

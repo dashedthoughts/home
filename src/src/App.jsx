@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import Project from './pages/Project.jsx';
 import Play from './pages/Play.jsx';
@@ -13,7 +13,8 @@ import { InkDefs } from './components/Comic.jsx';
 export default function App() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // instant: a smooth reset would race the scroll to a #section on the new page
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
   return (
     <>
@@ -27,6 +28,10 @@ export default function App() {
       <Route path="/arcade" element={<Suspense fallback={<main className="arcade" />}><Arcade /></Suspense>} />
       <Route path="/chhat" element={<Suspense fallback={<main className="chhat" />}><Chhat /></Suspense>} />
       <Route path="/arcade/:id" element={<Suspense fallback={<main className="gamehost" />}><GameHost /></Suspense>} />
+      {/* bare #work, #memes... (middle-click, copied links) mean a section of home */}
+      {['work', 'memes', 'photos', 'contact'].map((id) => (
+        <Route key={id} path={`/${id}`} element={<Navigate to={{ pathname: '/', hash: `#${id}` }} replace />} />
+      ))}
       <Route path="*" element={<Project />} />
     </Routes>
     </>

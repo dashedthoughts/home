@@ -5,6 +5,7 @@ import { projects, rankFor } from '../data/content.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, DIFFICULTY, QUALITY, resolveQuality } from '../game/config.js';
 import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, setBestBy } from '../lib/store.js';
 import { STORY, SPEAKERS, fileLine } from '../game/story.js';
+import { useTitle } from '../lib/title.js';
 
 const CAMS = { chase: 'CHASE', far: 'WIDE', bumper: 'BUMPER' };
 
@@ -77,6 +78,7 @@ function StatBar({ k, v }) {
 }
 
 export default function Play() {
+  useTitle('REDLINE · Arcade · Anuraag Dash');
   const game = useRef(null);
   const [phase, setPhase] = useState('title'); // title | run | paused | over
   const [tab, setTab] = useState('run');
@@ -604,6 +606,7 @@ export default function Play() {
             <button type="button" className="btn btn--signal" onClick={start} autoFocus>
               JACK IN <span className="btn__k">ENTER</span>
             </button>
+            <Link to="/arcade" className="btn btn--ghost">ARCADE</Link>
             <Link to="/" className="btn btn--ghost">PORTFOLIO</Link>
           </footer>
         </section>

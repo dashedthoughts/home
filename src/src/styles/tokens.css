@@ -1,8 +1,8 @@
 /* =========================================================
-   NIGHT CITY v2 · design tokens
+   NIGHT BUILD v2 · design tokens
    Rule: components read ROLE tokens only (--signal, --data…),
    never raw palette tokens. Moods swap roles, not components.
-   See lab/DESIGN.md for the why.
+   The why lives in DESIGN.md in the source branch.
    ========================================================= */
 
 @font-face {

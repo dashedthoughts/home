@@ -173,7 +173,7 @@ export class Renderer {
       this.drawHUD(g, s, ui);
     }
     if (s.phase === 'dead') { g.globalAlpha = clamp((s.pt - 0.5) / 0.8, 0, 0.45); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-    this.lastS = s; if (this.plateNow) this.drawPlate(g, this.plateNow, ui);
+    this.lastS = s; if (this.plateNow && !ui.paused) this.drawPlate(g, this.plateNow, ui); // the pause veil owns the screen: no plate under the menu
   }
 
   // ---------- the duel mood ----------

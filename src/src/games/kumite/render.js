@@ -15,7 +15,8 @@ export const CAM_TALL = 182;
 export function cameraScale(W, H, portrait, touchL, sep = 260) {
   const baseGy = portrait ? H * 0.6 : H * (touchL ? 0.62 : 0.86);
   const vw = portrait ? Math.max(340, Math.min(740, sep + 130)) : Math.max(500, Math.min(880, sep + 250));
-  return portrait ? Math.min(W / vw, baseGy / 290) : Math.min(W / vw, touchL ? (baseGy - 48) / CAM_TALL : (0.5 * H) / CAM_TALL);
+  // never zero or negative: a tiny or not-yet-laid-out canvas would otherwise give negative gradient radii
+  return Math.max(0.05, portrait ? Math.min(W / vw, baseGy / 290) : Math.min(W / vw, touchL ? (baseGy - 48) / CAM_TALL : (0.5 * H) / CAM_TALL));
 }
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');

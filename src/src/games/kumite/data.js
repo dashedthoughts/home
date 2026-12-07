@@ -117,7 +117,7 @@ export const FIGHTERS = {
 export const ROSTER = ['rin', 'ganji', 'suzu', 'sayo'];
 
 // Documented inputs for each move (used by the move list and test.mjs).
-export const INPUT_OF = { L5: 'L', H5: 'H', L2: 'd+L', H2: 'd+H', Lj: 'air L', Hj: 'air H', S: 'S', fS: 'f+S', bS: 'b+S', dS: 'd+S', jS: 'air S', EX: 'S+H', SU: 'L+H+S', TH: 'L+H' };
+export const INPUT_OF = { L5: 'LT', H5: 'HV', L2: 'd+LT', H2: 'd+HV', Lj: 'air LT', Hj: 'air HV', S: 'SP', fS: 'f+SP', bS: 'b+SP', dS: 'd+SP', jS: 'air SP', EX: 'SP+HV', SU: 'LT+HV+SP', TH: 'LT+HV' };
 export const MOVE_ORDER = ['L5', 'H5', 'L2', 'H2', 'Lj', 'Hj', 'TH', 'S', 'fS', 'dS', 'bS', 'jS', 'EX', 'SU'];
 
 export function moveTotal(m) { return m.st + m.ac + m.rc; }
