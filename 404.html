@@ -8,8 +8,8 @@
   (function () {
     var base = '/home/';
     var rest = location.pathname.indexOf(base) === 0 ? location.pathname.slice(base.length) : '';
-    var m = rest.match(/^p\/([a-z0-9-]+)\/?$/);
-    location.replace(base + (m ? '#/p/' + m[1] : ''));
+    var m = rest.match(/^(p\/[a-z0-9-]+|arcade(\/[a-z0-9-]+)?|play|chill|chhat|system)\/?$/);
+    location.replace(base + (m ? '#/' + m[1] : ''));
   })();
 </script></head>
 <body><main><b>WRONG EXIT</b><p>This road doesn't exist. <a href="/home/">Back to the city</a>.</p></main></body></html>
