@@ -32,9 +32,20 @@ Everything below goes live about a minute after you commit it (GitHub web: open 
 | `cases/` | case-study media: deck pages, PDFs, demo video |
 | `photos/` | the photo strip |
 | `media/arcade/` | one capture per game for the arcade cabinets (`<game>.jpg`, 16:9) |
+| `media/memes/` | the animated meme as a small looping video (the Reddit original is a 23 MB GIF) |
 | `resume.pdf`, `site.json` | résumé and links (see above) |
+| `poster.jpg` | the home hero's first frame and the link-preview image |
+| `404.html` | sends old path-style links (`/home/p/<slug>`, `/home/arcade`…) to the hash routes |
 
-Routes: `#/` home · `#/p/<slug>` case study · `#/arcade` the arcade · `#/arcade/<game>` one game · `#/play` REDLINE · `#/chill` Night Shift · `#/system` design system.
+Routes: `#/` home · `#/p/<slug>` case study · `#/arcade` the arcade · `#/arcade/<game>` one game · `#/play` REDLINE · `#/chill` Night Shift · `#/chhat` छत, a year on a terrace (generative piece) · `#/system` design system.
+
+## Build and deploy
+`main` holds only the built site. The source (React 18, esbuild) lives on the `claude/vibrant-curie-0x7eb2` branch under `src/`.
+
+1. `cd src && npm install`
+2. `npm test` runs the REDLINE sim and the four arcade game suites.
+3. `npm run build` writes `../index.html` and `../assets/`.
+4. Commit only the built files to `main`. Pages rebuilds in about a minute; check with a cache-busting query (`?v=…`) because the CDN caches hard.
 
 ## The arcade
 `#/arcade` is a floor of original games. Each one is its own lazy chunk, so nothing downloads until someone opens it; all of them run on keyboard, touch and gamepad, and keep their saves in the browser.
@@ -47,7 +58,7 @@ Routes: `#/` home · `#/p/<slug>` case study · `#/arcade` the arcade · `#/arca
 | **KAZE 風** `#/arcade/kaze` | ink-wash duels: a ronin carries his teacher's sword north through five chapters; standoffs, parries, five bosses under a red sky |
 | **MACHI 街** `#/arcade/machi` | a voxel block of Tokyo to rebuild: eight tools, walk mode, photo mode, three save slots |
 
-To take a game off the floor, set `hidden: true` on its entry in `src/src/games/registry.js` and rebuild. The cabinet pictures are `media/arcade/<game>.jpg`.
+To take a game off the floor, set `hidden: true` on its entry in `src/src/games/registry.js` (on the source branch) and rebuild. The cabinet pictures are `media/arcade/<game>.jpg`.
 
 ## REDLINE
 A night drive through an original Midnight-Tokyo-style megacity. Five data shards open one case file; ten files end the run at the lookout, and whoever is in front at that moment wins.
