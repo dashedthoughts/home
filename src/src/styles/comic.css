@@ -48,7 +48,7 @@
 .note__arrow { width: 54px; height: 34px; overflow: visible; order: -1; }
 .note__arrow path { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .scribble { position: relative; display: inline-block; z-index: 1; justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; }
-.scribble__ring { position: absolute; left: -6%; top: -30%; width: 112%; height: 160%; overflow: visible; pointer-events: none; }
+.scribble__ring { position: absolute; left: -9%; top: -48%; width: 118%; height: 196%; overflow: visible; pointer-events: none; }
 .scribble__ring path { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; opacity: 0.9; }
 
 /* deck pages arrive like panels: dropped in, out of register, snapping home */
@@ -131,6 +131,7 @@
 .deckstage:fullscreen { background: #000; }
 .deckstage__view { position: relative; display: grid; place-items: center; height: 100%; min-height: 0; padding: var(--sp-3); touch-action: pan-y; user-select: none; overflow: hidden; }
 .deckstage__view.is-tall { place-items: start center; overflow-y: auto; }
+.deckstage__view.is-tall:focus-visible { outline: 3px solid var(--signal); outline-offset: -3px; }
 .deckstage__view.is-tall img { max-height: none; width: 100%; }
 .deckstage__view img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; background: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: page-in 0.24s steps(2, end); }
 @keyframes page-in { from { opacity: 0.2; transform: translateX(10px); filter: drop-shadow(6px 0 0 var(--data)) drop-shadow(-6px 0 0 var(--hype)); } }
@@ -156,7 +157,7 @@
 .embedstage__chrome { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #15131c; font: 400 0.72rem / 1 var(--f-mono); color: var(--ink-muted); }
 .embedstage__chrome i { width: 9px; height: 9px; border-radius: 50%; background: #2b2836; }
 .embedstage__chrome i:first-child { background: var(--alert); }
-.embedstage__chrome em { font-style: normal; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.embedstage__chrome em { font-style: normal; margin-left: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .embedstage iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 .embedstage__open { position: absolute; right: 12px; top: 5px; font: 700 0.72rem / 1 var(--f-display); letter-spacing: 0.1em; color: #0d0d0d; background: var(--signal); padding: 6px 10px; text-decoration: none; clip-path: var(--shape-sm); }
 .videostage { position: absolute; inset: 0; display: grid; place-items: center; background: #000; }
@@ -165,7 +166,9 @@
 /* phones & narrow screens: stack, the work stays one swipe away */
 @media (max-width: 1000px) {
   .cf { padding-top: calc(var(--navh) + 46px); }
-  .cf__grid { grid-template-columns: 1fr; height: auto; min-height: 0; }
+  .cf__grid { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .cf__file, .cf__stage, .cf__screen { min-width: 0; }
+  .scribble { width: auto; }
   .cf__file { grid-template-rows: auto auto; }
   .cf__panel { overflow: visible; padding: var(--sp-6) var(--sp-4) var(--sp-4); }
   .cf__stage { order: 2; }

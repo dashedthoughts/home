@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SITE } from '../data/content.js';
 import { getMood, setMood } from '../lib/store.js';
@@ -15,6 +15,29 @@ export default function Nav() {
   const { pathname } = useLocation();
   const home = pathname === '/';
   const [mood, setM] = useState(getMood());
+  const row = useRef(null);
+
+  // mark the link row when it overflows so CSS can fade its end
+  useEffect(() => {
+    const el = row.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => el.classList.toggle('is-over', el.scrollWidth > el.clientWidth + 2);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    check();
+    document.fonts?.ready.then(check);
+    return () => ro.disconnect();
+  }, [home]);
+
+  const skip = (e) => {
+    e.preventDefault();
+    const main = document.querySelector('main');
+    const target = main?.querySelector('h1, h2') || main;
+    if (!target) return;
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus();
+    target.scrollIntoView({ block: 'start' });
+  };
 
   const jump = (e, id) => {
     e.preventDefault();
@@ -30,6 +53,7 @@ export default function Nav() {
 
   return (
     <nav className="nav" aria-label="Main">
+      <a className="skip-link" href="#content" onClick={skip}>Skip to content</a>
       <Link to="/" className="nav__brand" aria-label="Anuraag Dash, home">
         <Logo size={38} />
         <span className="nav__word">
@@ -37,7 +61,7 @@ export default function Nav() {
           <i>● ONLINE · NIGHT BUILD</i>
         </span>
       </Link>
-      <div className="nav__links">
+      <div className="nav__links" ref={row}>
         {home ? (
           LINKS.map((l) => (
             <a key={l.href} href={l.href} onClick={(e) => jump(e, l.href)}>

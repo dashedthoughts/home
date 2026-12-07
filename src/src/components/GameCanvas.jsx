@@ -63,6 +63,7 @@ const GameCanvas = forwardRef(function GameCanvas(
       io?.disconnect();
       if (onMood) window.removeEventListener('nc2:mood', onMood);
       g?.destroy();
+      if (g && window.__redline === g) delete window.__redline;
       engine.current = null;
     };
     // the engine is created once; later changes go through engine.configure / setMode

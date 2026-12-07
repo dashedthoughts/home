@@ -356,7 +356,7 @@ export default function Chill() {
       </div>
 
       {/* tools live on the sides; each one toggles from the dock. Music stays mounted so it keeps playing */}
-      <aside className="ch-side ch-side--l" ref={leftRef}>
+      <aside className="ch-side ch-side--l" ref={leftRef} aria-label="Timer and search">
         <div hidden={!shown.timer}><Clockwork /></div>
         <div hidden={!shown.search}>
           <form className="ch-card ch-search" action="https://www.google.com/search" method="get" target="_blank">
@@ -366,7 +366,7 @@ export default function Chill() {
         </div>
         <StreetLine />
       </aside>
-      <aside className="ch-side ch-side--r" style={rightEnd ? { bottom: 'auto', minHeight: rightEnd } : undefined}>
+      <aside className="ch-side ch-side--r" aria-label="Music and notes" style={rightEnd ? { bottom: 'auto', minHeight: rightEnd } : undefined}>
         <div className={shown.music ? '' : 'ch-keep'}><Music /></div>
         <div hidden={!shown.notes} className="ch-notes-wrap"><Notes /></div>
       </aside>

@@ -89,7 +89,7 @@ class Engine {
   }
   draw(dt, mode) {
     const s = this.s; this.audio.extGust = this.r.gustLevel || 0; this.audio.update(s, dt, this.screen);
-    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch' });
+    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', paused: mode === 'play' && this.screen !== 'play' });
     this.emit();
   }
   emit(force) {

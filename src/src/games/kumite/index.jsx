@@ -74,7 +74,7 @@ function TouchPad({ input, onPause, portrait }) {
   const onU = () => setDir(0);
   const press = (bits, k) => (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); input.touch |= bits; setHeld((h) => ({ ...h, [k]: 1 })); };
   const release = (bits, k) => () => { input.touch &= ~bits; setHeld((h) => ({ ...h, [k]: 0 })); };
-  const B3 = [['L', B.LP, 'LIGHT'], ['H', B.HP, 'HEAVY'], ['S', B.SP, 'SPECIAL']];
+  const B3 = [['LT', B.LP, 'LIGHT', 'L'], ['HV', B.HP, 'HEAVY', 'H'], ['SP', B.SP, 'SPECIAL', 'S']];
   const small = [['THROW', B.LP | B.HP], ['EX', B.SP | B.HP], ['SUPER', B.LP | B.HP | B.SP]];
   return (
     <div className={'nk-touch' + (portrait ? ' is-portrait' : '')}>
@@ -84,7 +84,7 @@ function TouchPad({ input, onPause, portrait }) {
       </div>
       <div className="nk-btns">
         <div className="nk-btns__small">{small.map(([k, b]) => <button key={k} type="button" className={'nk-tb nk-tb--s' + (held[k] ? ' is-on' : '')} onPointerDown={press(b, k)} onPointerUp={release(b, k)} onPointerCancel={release(b, k)}>{k}</button>)}</div>
-        <div className="nk-btns__big">{B3.map(([k, b, l]) => <button key={k} type="button" aria-label={l} className={'nk-tb nk-tb--' + k + (held[k] ? ' is-on' : '')} onPointerDown={press(b, k)} onPointerUp={release(b, k)} onPointerCancel={release(b, k)}><b>{k}</b><small>{l}</small></button>)}</div>
+        <div className="nk-btns__big">{B3.map(([k, b, l, c]) => <button key={k} type="button" aria-label={l} className={'nk-tb nk-tb--' + c + (held[k] ? ' is-on' : '')} onPointerDown={press(b, k)} onPointerUp={release(b, k)} onPointerCancel={release(b, k)}><b>{k}</b><small>{l}</small></button>)}</div>
       </div>
     </div>
   );
@@ -100,7 +100,7 @@ function MoveList({ id, onClose, onPick }) {
         <div><b style={{ color: ch.color }}>{ch.name}</b> <span className="nk-jp">{ch.jp}</span> <em>{ch.style}</em></div>
         <div className="nk-tabs">{ROSTER.map((r) => <button key={r} type="button" className={r === id ? 'is-on' : ''} onClick={() => onPick(r)} autoFocus={r === id}>{FIGHTERS[r].name}</button>)}<button type="button" onClick={onClose} data-back>Back</button></div>
       </header>
-      <p className="nk-help">f = toward the opponent, b = away, d = down. L / H / S are Light, Heavy, Special. Light chains into Heavy, Heavy cancels into a special on contact, a special can cancel into the super.</p>
+      <p className="nk-help">f = toward the opponent, b = away, d = down. LT / HV / SP are the Light, Heavy and Special buttons (J, K and L on the keyboard). Light chains into Heavy, Heavy cancels into a special on contact, a special can cancel into the super.</p>
       <button type="button" className="nk-framesbtn" onClick={() => setFrames(!frames)} aria-pressed={frames}>{frames ? 'Hide frame data' : 'Show frame data'}</button>
       <div className={'nk-movetable' + (frames ? ' show-frames' : '')} role="table">
         <div className="nk-mrow nk-mrow--h" role="row"><span>Move</span><span>Input</span><span>Dmg</span><span>Frames</span><span>Hits</span><span>On block</span></div>
@@ -212,7 +212,7 @@ export default function NeonKumite({ onExit }) {
   const [card, setCard] = useState(null); // arcade story card
   const [tip, setTip] = useState(false); // one-time first-fight prompt
   useEffect(() => { if (screen !== 'fight' || hintGone) return undefined; const t = setTimeout(() => setHintGone(true), 4500); return () => clearTimeout(t); }, [screen, hintGone]);
-  const ui = useRef({}); ui.current = { ...ui.current, screen, overlay, paused, mode, pick, arcade, settings, progress };
+  const ui = useRef({}); ui.current = { ...ui.current, screen, overlay, paused, mode, pick, arcade, settings, progress, tip };
 
   const setSettings = (s) => { setSettingsS(s); save('settings', s); };
   const setKeys = (k) => { setKeysS(k); try { localStorage.setItem(LS + 'keys', JSON.stringify(k)); } catch (e) { /* blocked */ } };
@@ -233,7 +233,7 @@ export default function NeonKumite({ onExit }) {
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite';
     setCoarse(window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false);
-    const resize = () => { const r = root.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); setPortrait(r.height > r.width * 1.05); E.draw(0, true); };
+    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1); E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); setPortrait(r.height > r.width * 1.05); E.draw(0, true); };
     const ro = new ResizeObserver(resize); ro.observe(root); resize();
     attract();
     // fonts: rebuild the stage layers once the display fonts are in
@@ -245,7 +245,7 @@ export default function NeonKumite({ onExit }) {
       const u = ui.current;
       const humans = !E.cfg ? [0] : E.cfg.mode === 'training' ? [0] : [0, 1].filter((i) => !E.cfg.cpu[i]);
       input.current.pollPads(humans.length ? humans : [0]);
-      if (input.current.start.some(Boolean) && !E.startHeld && u.screen === 'fight') togglePause();
+      if (input.current.start.some(Boolean) && !E.startHeld && u.screen === 'fight') { if (u.tip && !u.paused) dismissTip(); else togglePause(); }
       E.startHeld = input.current.start.some(Boolean);
       padMenus(u);
       raf = requestAnimationFrame(loop);
@@ -257,6 +257,8 @@ export default function NeonKumite({ onExit }) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (!audio.current.ready) audio.current.unlock();
       if (u.screen === 'fight' && !u.overlay && !u.paused && (input.current.claims(e.code) || e.code === 'Space')) e.preventDefault();
+      // first-fight tip is modal: the confirm keys (J, Space, Enter) and Esc dismiss it; the fight stays frozen until then
+      if (u.screen === 'fight' && u.tip && !u.paused && !u.overlay) { if (['KeyJ', 'Space', 'Enter', 'NumpadEnter', 'Escape', 'KeyP'].includes(e.code)) { e.preventDefault(); dismissTip(); } return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { if (u.overlay) { setOverlay(null); return; } if (u.screen === 'fight') { togglePause(); return; } }
       if (!e.repeat) input.current.onKey(e, true);
       if (u.screen !== 'fight' || u.paused || u.overlay) menuKeys(e, u);
@@ -303,9 +305,15 @@ export default function NeonKumite({ onExit }) {
   const togglePause = useCallback((force) => {
     const E = eng.current; if (!E) return;
     const p = force === true ? true : !ui.current.paused;
-    E.paused = p; setPaused(p); setOverlay(null); input.current.clear();
+    E.paused = p || !!ui.current.tip; setPaused(p); setOverlay(null); input.current.clear();
     if (audio.current) audio.current.ui(p ? 'back' : 'ok');
   }, []);
+  function dismissTip() {
+    try { localStorage.setItem(LS + 'tutorial', '1'); } catch (e) { /* storage blocked */ }
+    ui.current.tip = false; setTip(false); input.current.clear();
+    if (eng.current && !ui.current.paused) eng.current.paused = false;
+    if (audio.current) audio.current.ui('ok');
+  }
   function matchEnd(res, S) {
     const u = ui.current; const E = eng.current;
     if (E.cfg.mode === 'attract') { setTimeout(() => { if (ui.current.screen !== 'fight') attract(); }, 1500); return; }
@@ -335,7 +343,7 @@ export default function NeonKumite({ onExit }) {
     clearTimeout(ui.current.vsT);
     const go = () => {
       clearTimeout(ui.current.vsT); ui.current.vsGo = null;
-      setScreen('fight'); setPaused(false); E.start(cfg);
+      setScreen('fight'); setPaused(false); setTip(false); ui.current.tip = false; E.start(cfg);
       // first fight ever with a human on P1: one short prompt that teaches block and one special
       let seen = true; try { seen = localStorage.getItem(LS + 'tutorial') === '1'; } catch (e) { /* storage blocked */ }
       if (!seen && cfg.mode !== 'training' && !cfg.cpu[0]) { E.paused = true; setTip(cfg.p1); }
@@ -368,7 +376,7 @@ export default function NeonKumite({ onExit }) {
     if (audio.current) { audio.current.unlock(); audio.current.ui('ok'); }
     setMode(m); setPick({ step: 0, p1: ui.current.pick.p1, p2: ui.current.pick.p2, level: settings.level, stage: 'random' }); setScreen('select');
   }
-  function backToTitle() { setOverlay(null); setPaused(false); setResult(null); setScreen('title'); attract(); }
+  function backToTitle() { ui.current.tip = false; setTip(false); setOverlay(null); setPaused(false); setResult(null); setScreen('title'); attract(); }
   function rematch() { const E = eng.current; const c = { ...E.cfg }; if (ui.current.mode === 'arcade' && ui.current.arcade) { arcadeFight(ui.current.arcade); return; } startFight(c); }
 
   // ---------- keyboard and pad menu navigation
@@ -381,7 +389,7 @@ export default function NeonKumite({ onExit }) {
     const i = items.indexOf(document.activeElement);
     if (nav[e.code] != null) { e.preventDefault(); const n = items[(i + nav[e.code] + items.length) % items.length] || items[0]; n.focus(); if (audio.current) audio.current.ui('move'); }
     else if (e.code === 'KeyJ' || e.code === 'Enter' || e.code === 'Space') { if (i >= 0 && e.code === 'KeyJ') { e.preventDefault(); items[i].click(); } else if (i < 0) { e.preventDefault(); items[0].focus(); } }
-    else if (e.code === 'KeyK' || e.code === 'Backspace') { const back = scope.querySelector('[data-back]'); if (back) { e.preventDefault(); back.click(); } }
+    else if (e.code === 'KeyK' || e.code === 'Backspace') { const back = scope.querySelector('[data-back]'); if (back) { e.preventDefault(); if (u.screen === 'title' && !u.overlay) { if (document.activeElement !== back) { back.focus(); if (audio.current) audio.current.ui('move'); } } else back.click(); } }
   }
   function padMenus(u) {
     const I = input.current; const b = I.padBits[0] | I.padBits[1]; const prev = I.padMenuPrev || 0; I.padMenuPrev = b;
@@ -494,12 +502,12 @@ export default function NeonKumite({ onExit }) {
           <nav className="nk-menu nk-menu--row"><button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => { setCard(null); arcadeFight(arcade); }}>Fight</button><button type="button" className="nk-btn nk-btn--ghost" data-back onClick={backToTitle}>Main menu</button></nav>
         </div>
       )}
-      {screen === 'fight' && tip && (
+      {screen === 'fight' && tip && !paused && !overlay && (
         <div className="nk-tip is-top" data-menu role="dialog" aria-label="How to fight">
           <b>FIRST FIGHT</b>
           <p><strong>Block:</strong> {coarse ? 'hold the pad away from your opponent.' : 'hold away from your opponent (A or D).'} Hold down and away for low attacks, stand for jump-ins.</p>
           <p><strong>Special:</strong> {coarse ? 'tap SPECIAL' : 'press L'} for {FIGHTERS[tip].moves.S.name}. {coarse ? 'Push the pad toward them and tap SPECIAL' : 'Hold toward them and press L'} for {FIGHTERS[tip].moves.fS ? FIGHTERS[tip].moves.fS.name : FIGHTERS[tip].moves.S.name}.</p>
-          <button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => { try { localStorage.setItem(LS + 'tutorial', '1'); } catch (e) { /* storage blocked */ } setTip(false); if (eng.current) eng.current.paused = false; }}>Got it</button>
+          <button type="button" className="nk-btn nk-btn--big" autoFocus onClick={dismissTip}>Got it</button>
         </div>
       )}
       {(screen === 'result' || screen === 'ending') && result && !overlay && (

@@ -32,7 +32,7 @@ export default function PhotoStrip() {
         {loop.map((p, i) => (
           <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined}>
             {p ? (
-              <img src={p.src} alt={p.name.replace(IMG, '').replace(/[-_]/g, ' ')} loading="lazy" />
+              <img src={p.src} alt={/^(dscf?|img|pxl|dji|gopr)[-_]?\d+$/i.test(p.name.replace(IMG, '')) ? `Photograph by Anuraag, ${(i % items.length) + 1} of ${items.length}` : p.name.replace(IMG, '').replace(/[-_]/g, ' ')} loading="lazy" />
             ) : (
               <span className="photo__empty">
                 NO SIGNAL

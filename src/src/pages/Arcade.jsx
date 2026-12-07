@@ -3,11 +3,13 @@ import Cabinets from '../components/Cabinets.jsx';
 import useReveal from '../lib/useReveal.js';
 import { GAMES } from '../games/registry.js';
 import PieceCard from '../components/PieceCard.jsx';
+import { useTitle } from '../lib/title.js';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 // The arcade floor: one cabinet per game.
 export default function Arcade() {
+  useTitle('Arcade · Anuraag Dash');
   useReveal();
   return (
     <main className="arcade">

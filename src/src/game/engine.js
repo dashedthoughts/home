@@ -259,7 +259,11 @@ export function createRedline(canvas, opts = {}) {
       start();
     },
     pause() { paused = true; audio?.engine(false, 0, false); },
-    resume() { if (!running) start(); paused = false; last = performance.now(); },
+    resume() {
+      paused = false; last = performance.now();
+      if (reduced && sim.mode === 'attract') return; // the still frame stays still, as in start()
+      if (!running) start();
+    },
     isPaused: () => paused,
     restart() {
       Object.keys(keyInput).forEach((k) => (keyInput[k] = false));

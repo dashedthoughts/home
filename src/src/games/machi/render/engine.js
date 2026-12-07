@@ -521,6 +521,8 @@ export class Renderer {
     this.resize(this.size[0], this.size[1], true);
   }
   resize(w, h, force = false) {
+    // a stage that is not laid out yet (0x0 on mount) draws nothing: zero-size render targets only spam GL warnings
+    if (!force || w > 1 || h > 1) this.laidOut = w >= 2 && h >= 2;
     w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h));
     if (!force && w === this.size[0] && h === this.size[1] && this._pr) return;
     this.size = [w, h];
@@ -530,7 +532,7 @@ export class Renderer {
     this.gl.setPixelRatio(pr); this.gl.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.petals.material.uniforms.uScale.value = h * pr;
-    if (this.post) this._sizePost(Math.floor(w * pr), Math.floor(h * pr));
+    if (this.post) this._sizePost(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)));
   }
   _makePost() {
     const tri = new THREE.BufferGeometry();
@@ -602,7 +604,7 @@ export class Renderer {
   }
 
   render(opts = {}) {
-    if (this.lost || !this.world) return;
+    if (this.lost || !this.world || !this.laidOut) return;
     const cam = this.camera;
     this.gl.info.autoReset = false; this.gl.info.reset();
     this.sky.position.copy(cam.position);

@@ -577,3 +577,43 @@
   .panel--pause .btn-row { margin: var(--sp-3) 0 0; }
   .pause-toggles { gap: 8px var(--sp-5); }
 }
+
+/* ---- garage sheet: the scroll area fades out above the footer, so a half-cut row reads as "more below" and the last row
+        can always scroll fully clear of JACK IN ---- */
+.garage__body { padding-bottom: 22px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
+@media (max-width: 760px) {
+  .garage__foot { flex-wrap: nowrap; gap: var(--sp-2); }
+  .garage__foot .btn--ghost { padding-left: 10px; padding-right: 10px; font-size: .8rem; }
+}
+/* keyboard-only hints have no place on a touch screen */
+@media (pointer: coarse) { .controls-line, .countdown__brief small { display: none; } }
+
+/* ---- landscape phones: the time picker shrinks to the top-right corner and the showroom tag sits bottom-right, so the
+        two never share a pixel ---- */
+@media (max-height: 440px) and (orientation: landscape) {
+  .timepick { top: 8px !important; bottom: auto !important; right: 12px !important; transform: none !important; gap: 3px !important; }
+  .timepick .hud-label { font-size: .69rem; }
+  .timepick button { padding: 5px 10px !important; min-width: 118px; font-size: .69rem; }
+  .timepick .tp-outrun em { display: none; }
+  .timepick .tp-sun { width: 14px; height: 14px; }
+  .timepick .tp-gap { margin-top: 4px; }
+  .timepick .tp-wx { min-width: 0; padding: 5px 8px !important; }
+  .tp-note { display: none; }
+  .showroom-tag { top: auto !important; bottom: 10px !important; right: 12px !important; }
+  .showroom-tag > span:last-child { display: none; }
+}
+
+/* ---- touch race HUD in landscape: the action buttons line up along the bottom edge (one short row instead of a tall
+        stack), so the speed, HEAT and DRAFT read-outs above them stay clear; the route plate and the radio chip move up
+        out from under the steer buttons ---- */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .pad__act { display: flex !important; flex-direction: row-reverse; align-items: end; width: auto !important; gap: 8px; }
+  .pad__act button { height: 56px !important; min-width: 92px !important; padding: 0 10px; font-size: .74rem; }
+  .pad__oc { height: 64px !important; min-width: 120px !important; }
+  .pad__steer button { width: 64px; height: 64px; }
+  .hud2__dash { top: 72px; bottom: auto; right: var(--sp-4); }
+  .dash-speed { font-size: 2.2rem; }
+  .hud2__route { left: var(--sp-4); bottom: 96px; }
+  .rdo--chip { left: var(--sp-4); bottom: auto; top: 104px; }
+  .ghost-chip { top: 124px !important; }
+}

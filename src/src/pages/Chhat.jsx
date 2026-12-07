@@ -112,13 +112,14 @@ export default function Chhat() {
 
   // the clock: one year every 24 s (much slower when motion is reduced)
   useEffect(() => {
-    let raf = 0, last = performance.now();
+    let raf = 0, last = performance.now(), drawn = -1;
     const speed = calm ? 0.3 : 1;
     const tick = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!frozen.current && playingRef.current) tRef.current = wrap(tRef.current + dt * speed);
-      if (!frozen.current) paint();
+      // paused: only repaint when something moved t (the scrubber, a month button)
+      if (!frozen.current && tRef.current !== drawn) { paint(); drawn = tRef.current; }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

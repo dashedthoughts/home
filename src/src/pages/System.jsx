@@ -6,6 +6,7 @@ import CaseCard from '../components/CaseCard.jsx';
 import Ticker from '../components/Ticker.jsx';
 import useReveal from '../lib/useReveal.js';
 import { projects } from '../data/content.js';
+import { useTitle } from '../lib/title.js';
 
 // Living style guide: reads the tokens straight from CSS so it can't drift from the build.
 const ROLES = [
@@ -33,7 +34,7 @@ const TYPE = [
 const MOTION = ['--t-instant', '--t-snap', '--t-move', '--t-scene'];
 
 const PRINCIPLES = [
-  ['Point of view over pastiche', 'Anuraag’s Night City, not a game skin. Genre grammar, personal subject: case files, shelves, memelore.'],
+  ['Point of view over pastiche', 'Anuraag’s night build, not a game skin. Genre grammar, personal subject: case files, memelore, an arcade.'],
   ['One loud colour per view', '--signal carries the shout. Everything else is accent. Moods swap who shouts.'],
   ['Flat colour, hard edges', 'Solid fills, cut corners, hard offset shadows. Glow only on thin lines and display type.'],
   ['Done is not good', 'Every component gets hover, focus, pressed and reduced-motion states before it ships.'],
@@ -45,6 +46,7 @@ const PRINCIPLES = [
 ];
 
 export default function System() {
+  useTitle('The system · Anuraag Dash');
   const [vals, setVals] = useState({});
   useReveal();
   useEffect(() => {
@@ -66,12 +68,11 @@ export default function System() {
     <main className="system">
       <Nav />
       <section className="section">
-        <p className="hud-label">// NIGHT CITY v2 · DESIGN SYSTEM</p>
+        <p className="hud-label">// NIGHT BUILD v2 · DESIGN SYSTEM</p>
         <GlitchText as="h1" text="THE SYSTEM" className="project__title" />
         <p className="lede">
           Tokens, components and the rules behind them. Values below are read live from the CSS, so toggle MOOD in the
-          nav and watch the roles swap. Source: <code>src/src/styles/tokens.css</code> · rationale:{' '}
-          <code>DESIGN.md</code>.
+          nav and watch the roles swap.
         </p>
       </section>
 

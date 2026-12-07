@@ -4,6 +4,7 @@ import Nav from '../components/Nav.jsx';
 import GlitchText from '../components/GlitchText.jsx';
 import { Caption, Scribble, Strip, SFX, Halftone } from '../components/Comic.jsx';
 import { projects, caseStudies, ROOT } from '../data/content.js';
+import { DEFAULT_TITLE } from '../lib/title.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const host = (u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -51,7 +52,9 @@ function DeckStage({ d }) {
   }, [go]);
   useEffect(() => {
     // keep the active thumbnail in view, preload the neighbours
-    strip.current?.children[i]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    // scroll the strip itself; scrollIntoView would also scroll the page
+    const el = strip.current, li = el?.children[i];
+    if (el && li) el.scrollTo({ left: li.offsetLeft - (el.clientWidth - li.offsetWidth) / 2, behavior: 'smooth' });
     [i + 1, i - 1].filter((k) => k >= 0 && k < n).forEach((k) => { const im = new Image(); im.src = src(k, 1600); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
@@ -67,6 +70,7 @@ function DeckStage({ d }) {
       <div
         className={`deckstage__view ${d.ratio < 0.95 ? 'is-tall' : ''}`}
         style={{ '--ratio': d.ratio }}
+        {...(d.ratio < 0.95 ? { tabIndex: 0, role: 'region', 'aria-label': `${d.label}, page ${i + 1}, scrollable` } : {})}
         onPointerDown={(e) => (start.current = e.clientX)}
         onPointerUp={(e) => {
           if (start.current == null) return;
@@ -116,6 +120,22 @@ function EmbedStage({ url, title }) {
   );
 }
 
+export function NotFound() {
+  return (
+    <main className="project project--404">
+      <Nav />
+      <p className="hud-label">// ERROR 404</p>
+      <GlitchText as="h1" text="NO FILE HERE" className="project__title" />
+      <p className="project__lost">This page was moved, renamed or never existed. Try one of these.</p>
+      <div className="project__ways">
+        <Link className="btn btn--signal" to="/">← GO HOME</Link>
+        <Link className="btn btn--ghost" to="/#work">CASE FILES</Link>
+        <Link className="btn btn--ghost" to="/arcade">ARCADE</Link>
+      </div>
+    </main>
+  );
+}
+
 function VideoStage({ v }) {
   return (
     <div className="videostage">
@@ -131,16 +151,12 @@ export default function Project() {
   const { notes, items } = useMemo(() => shape(caseStudies[slug] || []), [slug]);
   const [tab, setTab] = useState(0);
   useEffect(() => setTab(0), [slug]);
+  useEffect(() => {
+    document.title = p ? `${p.title} · case file · Anuraag Dash` : 'No file here · Anuraag Dash';
+    return () => { document.title = DEFAULT_TITLE; };
+  }, [p]);
 
-  if (!p)
-    return (
-      <main className="project">
-        <Nav />
-        <p className="hud-label">// ERROR 404</p>
-        <GlitchText as="h1" text="NO FILE HERE" className="project__title" />
-        <Link className="btn btn--signal" to="/">← GO HOME</Link>
-      </main>
-    );
+  if (!p) return <NotFound />;
 
   const next = projects[(idx + 1) % projects.length];
   const prev = projects[(idx - 1 + projects.length) % projects.length];
