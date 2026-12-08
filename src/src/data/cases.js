@@ -3,6 +3,36 @@
 export const caseStudies = {
  "ferrari": [
   [
+   "p",
+   [
+    {
+     "t": "Mapped how ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Ferrari",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " protects its exclusivity by keeping supply below demand, with motorsport serving as both its moat and its advertising. Broke down its psychographic segments of Drivers, Pilots and invite-only ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Icona",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " collectors, drew a perceptual map, set out a positioning statement and ran a marketing mix review, then explored how AI could carry its engineering edge into smart luxury.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
+  [
    "deck",
    {
     "pdf": "cases/ferrari/ferrari-scuderia-fft-mktgvf.pdf",
@@ -31,6 +61,36 @@ export const caseStudies = {
  ],
  "finance-chatbot": [
   [
+   "p",
+   [
+    {
+     "t": "Designed a knowledge base strategy for ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Mojek Money",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": "'s AI finance assistant, starting from youth personas and their most critical questions on budgeting, credit, investing, tax and fraud. We mapped the data sources needed to answer them, proposed unifying them in a ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Data Foundry",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " hybrid core with agentic retrieval, and set out governance, a user feedback loop and risk mitigations.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
+  [
    "deck",
    {
     "pdf": "cases/finance-chatbot/final-minimum-viable-powerhouse-isb.pdf",
@@ -57,6 +117,36 @@ export const caseStudies = {
   ]
  ],
  "makemytrip-maps": [
+  [
+   "p",
+   [
+    {
+     "t": "Mapped the journeys of Indian outbound travellers and found that fragmented tools, vague context on safety and vibe, and little personalisation undermine confident decisions. We proposed a maps-first planner for ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "MakeMyTrip",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " that uses GenAI to turn interests into itineraries, with heatmaps summarising the vibes of properties, a review-based ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Vibe Gauge",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": ", group planning and modular bookings.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
   [
    "h",
    "Presentation with Problem Hypothesis, User Journey, Solution Prototypes, and GTM Plan"
@@ -101,6 +191,36 @@ export const caseStudies = {
   ]
  ],
  "netflix-remixed": [
+  [
+   "p",
+   [
+    {
+     "t": "Pitched a set of low-engineering features for Netflix in India, from ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Netflix Indie",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": ", a curated carousel and incubator for independent producers, to a subtitle tool that saves lines and their translations as flashcards. Also sketched ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Replays",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": ", watch parties and an ad-supported bundle for smaller cities, then mapped KPIs and a business plan for each growth area.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
   [
    "deck",
    {
@@ -174,6 +294,36 @@ export const caseStudies = {
   ]
  ],
  "reelationships": [
+  [
+   "p",
+   [
+    {
+     "t": "Researched how brands, agencies and creators run influencer campaigns, finding a process that is manual end to end, with broken payments, hard-to-vet creators and ROI that brands call a black box. Scoped an MVP marketplace for hiring trusted creators and standardising outreach, prioritising the ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Influencer Market View",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " and ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Campaign Creation",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": ". Demoed a brand manager's journey from account setup through campaign creation to shortlisting creators.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
   [
    "h",
    "MVP"
@@ -256,6 +406,36 @@ export const caseStudies = {
  ],
  "spotify-remixed": [
   [
+   "p",
+   [
+    {
+     "t": "Reimagined ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Spotify AI DJ",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " as a situation-aware companion that reads your vitals and background apps to detect mood, soothing you when resting heart rate climbs, dropping to quiet instrumentals during meetings and pumping you through workouts. Paired it with a mood EQ radar and discovery slider, then mapped a business plan spanning corporate wellness partnerships, gamified party sessions and a generative ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Podcast Mixer",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": ".",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
+  [
    "deck",
    {
     "pdf": "cases/spotify-remixed/blitz-spotifyai.pdf",
@@ -311,6 +491,36 @@ export const caseStudies = {
   ]
  ],
  "zepto-teardown": [
+  [
+   "p",
+   [
+    {
+     "t": "Mapped how a density-first quick commerce app competes on speed, from dark store networks and user personas to revenue sources, the ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Zepto Atom",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " data platform and the ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Swap & Save",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " cart feature. Proposed letting shoppers order from grocery lists read from images or pasted from WhatsApp, since people forget parts of an order, plus wishlists for out-of-stock items to reduce lost value.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
   [
    "h",
    "Product Teardown"
