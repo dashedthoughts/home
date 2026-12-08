@@ -126,6 +126,7 @@ export { caseStudies } from './cases.js';
 export const memes = [
   {
     title: 'Learning, but at what cost',
+    href: 'https://www.reddit.com/r/dankmemes/comments/kx3vb6/learning_but_at_what_cost/',
     // the Reddit original is a 23 MB GIF; this is the same 5 s loop as a 0.3 MB video
     video: 'media/memes/learning.mp4',
     src: 'media/memes/learning-0.jpg',
@@ -133,6 +134,7 @@ export const memes = [
   },
   {
     title: 'Tomorrow never comes',
+    href: 'https://www.reddit.com/r/memes/comments/jhaqvw/tomorrow_never_comes/',
     src: 'https://i.redd.it/tomorrow-never-comes-v0-mvmya0cy82v51.jpg?s=d328d2181b1e46ee7d717bb00be47cc9c46ce85e',
     alt: 'Caption: "When you leave things for tomorrow and tomorrow arrives." Below, a close-up of a crying child, tears running down one cheek.',
   },
