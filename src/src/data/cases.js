@@ -458,6 +458,36 @@ export const caseStudies = {
  ],
  "tathya-dpi": [
   [
+   "p",
+   [
+    {
+     "t": "Designed ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Tathya",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": ", a data layer that collates scattered government and private sources through open APIs so MSMEs can ask where to export, which schemes they qualify for and how to get certified. We framed it as a ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Super Network",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " rather than a super app, with vernacular voice access over WhatsApp or a phone call, a multi-stakeholder governance model and a phased rollout roadmap.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
+  [
    "deck",
    {
     "pdf": "cases/tathya-dpi/tathya.pdf",
@@ -547,6 +577,36 @@ export const caseStudies = {
  ],
  "zerodha-teardown": [
   [
+   "p",
+   [
+    {
+     "t": "Tore down a discount broker's products, from the ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Kite",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " trading platform and Coin to the ",
+     "a": null,
+     "b": false
+    },
+    {
+     "t": "Kite Connect",
+     "a": null,
+     "b": true
+    },
+    {
+     "t": " API, mapping user segments, revenue streams and a metrics tree built on customer lifetime value. Found onboarding that redirects users between websites and the mobile app, which itself overwhelms beginners. Proposed redirect-free onboarding and a unified news and research layer for people trading in between work.",
+     "a": null,
+     "b": false
+    }
+   ]
+  ],
+  [
    "deck",
    {
     "pdf": "cases/zerodha-teardown/zerodha-teardown.pdf",
@@ -562,16 +622,6 @@ export const caseStudies = {
     "label": "Zerodha: product teardown",
     "mb": 0.3
    }
-  ],
-  [
-   "p",
-   [
-    {
-     "t": "A quick brief with user flows.",
-     "a": null,
-     "b": false
-    }
-   ]
   ]
  ]
 };
