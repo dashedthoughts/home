@@ -197,7 +197,7 @@ export default function Home() {
           </p>
           <div className="meme-wall">
             {memes.map((m, i) => (
-              <a className="meme" key={m.title} href={SITE.reddit} target="_blank" rel="noreferrer" style={{ '--i': i }}>
+              <a className="meme" key={m.title} href={m.href || SITE.reddit} target="_blank" rel="noreferrer" style={{ '--i': i }}>
                 {m.video && !calm ? (
                   <LazyLoop src={m.video} poster={m.src} label={m.alt} />
                 ) : (

@@ -245,11 +245,19 @@ export function createRedline(canvas, opts = {}) {
     raf = requestAnimationFrame(frame);
   }
 
-  // reduced motion on the hero: render one still frame and stop
-  if (reduced && sim.mode === 'attract') {
-    for (let i = 0; i < 30; i++) sim.step(STEP);
-    world.update(sim, 0.016, { full: false });
-    post.render(0.016);
+  // reduced motion in attract (the hero, the garage): no loop, one settled frame for the current view.
+  // The camera, fov and light blends ease towards their targets over time, so step them to rest first;
+  // the showroom holds one three-quarter angle instead of orbiting.
+  const stillNow = () => reduced && sim.mode === 'attract';
+  function still() {
+    if (fx.view !== 'showroom') for (let i = 0; i < 30; i++) sim.step(STEP);
+    const orbit = fx.orbit;
+    if (fx.view === 'showroom' && orbit == null) fx.orbit = 0.6;
+    fx.full = false;
+    for (let i = 0; i < 40; i++) world.update(sim, 0.05, fx);
+    fx.orbit = orbit;
+    for (let i = 0; i < 3; i++) post.render(0.016);
+    emitTick();
   }
 
   const api = {
@@ -269,6 +277,13 @@ export function createRedline(canvas, opts = {}) {
       Object.keys(keyInput).forEach((k) => (keyInput[k] = false));
       sim.reset();
       paused = false;
+      if (stillNow()) {
+        // back to the garage under reduced motion: stop the loop the race was using and hold a still
+        running = false;
+        cancelAnimationFrame(raf);
+        still();
+        return;
+      }
       if (!running) start();
       emitTick();
     },
@@ -291,6 +306,7 @@ export function createRedline(canvas, opts = {}) {
         sim.S.cars.length = 0;
         sim.S.shardList.length = 0;
       }
+      if (stillNow() && !running) still();
     },
     setMode(m) {
       sim.setMode(m);
@@ -317,7 +333,8 @@ export function createRedline(canvas, opts = {}) {
         scale = 1;
         rebuildPost();
       }
-      if (!running || paused) { world.update(sim, 0, fx); post.render(0); }
+      if (stillNow() && !running) still();
+      else if (!running || paused) { world.update(sim, 0, fx); post.render(0); }
     },
     // test hook: advance the simulation by `sec` seconds, then draw one frame
     advance(sec) {
@@ -364,5 +381,6 @@ export function createRedline(canvas, opts = {}) {
     },
   };
   if (fx.view === 'showroom') api.setView('showroom');
+  else if (stillNow()) still();
   return api;
 }
