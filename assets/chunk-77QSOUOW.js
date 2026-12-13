@@ -1,9 +1,10 @@
-import{a as C,b as H,c as _}from"./chunk-456IHLIR.js";import{i as W,j as I}from"./chunk-I5AKMFPR.js";import{a as Z,b as j}from"./chunk-BY3AMQQ6.js";import{b as S,c as L}from"./chunk-TMUNWG64.js";L();var o=S(Z(),1);var F=`// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+import{a as tt,b as j,c as kt,d as et,e as ot,f as nt,g as at,h as st,i as rt,j as it,k as bt,l as Mt,m as L,n as Yt,o as vt}from"./chunk-JU6J3XQO.js";import{i as mt,j as gt}from"./chunk-I5AKMFPR.js";import{a as Ut,b as wt}from"./chunk-BY3AMQQ6.js";import{b as Q,c as I}from"./chunk-TMUNWG64.js";I();var r=Q(Ut(),1);var At=`// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
 //  \u091B\u0924 \xB7 chhat.js                                       @dashedthoughts
 //  One year on the terrace of an old town house, on a 24 second loop.
 //  Each dot is one cell of a 96 \xD7 104 grid, coloured by the code below.
 //  Nothing here is random: a given moment of the year always looks the
 //  same, so the loop can be paused, scrubbed and filmed frame by frame.
+//  Until you reach in: what your hands do is kept in \`you\`, at the end.
 // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
 
 export const W = 96;
@@ -484,6 +485,7 @@ function kites(Y, cutOnly = false) {
   if (Y.t < 18 || Y.t > 23.6) return 0;
   let flying = 0;
   for (let k = 0; k < KITES.length; k++) {
+    if (you && you.won[k]) continue; // you cut it: it flies off in yourKites()
     const P = kitePose(k, Y);
     if (P.up <= 0.02) continue;
     const front = P.free || k === 0;
@@ -491,8 +493,7 @@ function kites(Y, cutOnly = false) {
     if (!cutOnly && P.free) continue;
     const K = KITES[k];
     flying++;
-    const cs = Math.cos(P.tilt), sn = Math.sin(P.tilt);
-    const s = K.size * clamp(P.up * 1.4), hw = s, hh = s * 1.15;
+    const s = K.size * clamp(P.up * 1.4), hh = s * 1.15;
     // the string (manja, dyed and glassed): a long sag down to the hand that holds it.
     // Our own kite's string is drawn later, in front of the wall, down to the child's hand.
     if (!P.free && (k !== 0 || cutOnly)) {
@@ -518,24 +519,29 @@ function kites(Y, cutOnly = false) {
       }
     }
     if (cutOnly && !P.free) continue; // our kite itself was drawn in the far pass
-    // the paper diamond, two colours split down the spine, a little tail
-    const R = Math.ceil(hh + 2);
-    for (let y = Math.floor(P.y - R); y <= P.y + R; y++) {
-      for (let x = Math.floor(P.x - R); x <= P.x + R; x++) {
-        const dx = x + 0.5 - P.x, dy = y + 0.5 - P.y;
-        const lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
-        const d = (Math.abs(lx) / hw + Math.abs(ly) / hh - 1) * Math.min(hw, hh);
-        let a = clamp(0.6 - d);
-        const tail = ly > hh - 0.3 && ly < hh + 1.6 && Math.abs(lx) < 0.25 + (ly - hh) * 0.5;
-        if (tail) a = Math.max(a, 0.9);
-        if (a <= 0) continue;
-        const col = tail ? K.a : Math.abs(lx) < 0.35 ? [0.25, 0.18, 0.12] : lx < 0 ? K.a : K.b;
-        over(x, y, col.map((v) => v * (L.amb[1] * 0.9 + L.power * 0.5 + 0.15)), a * P.up);
-        if (a > 0.5 && x >= 0 && x < W && y >= 0 && y < H) far[y * W + x] = 0.55;
-      }
-    }
+    paper(P.x, P.y, s, P.tilt, K.a, K.b, P.up);
   }
   return flying;
+}
+
+// the paper diamond, two colours split down the spine, a little tail
+function paper(px, py, s, tilt, ca, cb, up) {
+  const cs = Math.cos(tilt), sn = Math.sin(tilt);
+  const hw = s, hh = s * 1.15, R = Math.ceil(hh + 2);
+  for (let y = Math.floor(py - R); y <= py + R; y++) {
+    for (let x = Math.floor(px - R); x <= px + R; x++) {
+      const dx = x + 0.5 - px, dy = y + 0.5 - py;
+      const lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
+      const d = (Math.abs(lx) / hw + Math.abs(ly) / hh - 1) * Math.min(hw, hh);
+      let a = clamp(0.6 - d);
+      const tail = ly > hh - 0.3 && ly < hh + 1.6 && Math.abs(lx) < 0.25 + (ly - hh) * 0.5;
+      if (tail) a = Math.max(a, 0.9);
+      if (a <= 0) continue;
+      const col = tail ? ca : Math.abs(lx) < 0.35 ? [0.25, 0.18, 0.12] : lx < 0 ? ca : cb;
+      over(x, y, col.map((v) => v * (L.amb[1] * 0.9 + L.power * 0.5 + 0.15)), a * up);
+      if (a > 0.5 && x >= 0 && x < W && y >= 0 && y < H) far[y * W + x] = 0.55;
+    }
+  }
 }
 
 // \u2500\u2500 across the lane \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -773,7 +779,7 @@ function mangoTree(Y) {
     into(c, LEAVES.summer[s], LEAVES.monsoon[s], Y.monsoon + Y.diwali * 0.6);
     return into([0, 0, 0], c, LEAVES.winter[s], Y.dust * 0.8);
   });
-  const swayX = CLUMPS.map(([cx, cy], k) => cx + sway(k) * (1 - cy / 50) + Y.drift * 0.6);
+  const swayX = CLUMPS.map(([cx, cy], k) => cx + sway(k) * (1 - cy / 50) + Y.drift * 0.6 + rustle(k, cy));
   const breeze = sway(1) * 0.3;
   for (let y = 0; y < 40; y++) {
     for (let x = 0; x < 42; x++) {
@@ -845,8 +851,8 @@ function mangoes(Y) {
   const green = hex('#5f9a2c'), gold = hex('#f2bb2e'), blush = hex('#e2572c'), c = [0, 0, 0];
   for (let k = 0; k < MANGOES.length; k++) {
     const [mx, my, h] = MANGOES[k];
-    if (h > Y.fruit) continue;
-    let x = mx + Y.drift * 0.6 + 0.4 * wave(Y.t, 19, k * 0.1), y = my + 1;
+    if (h > Y.fruit || (you && you.picked[k])) continue;
+    let x = mx + Y.drift * 0.6 + 0.4 * wave(Y.t, 19, k * 0.1) + rustle(k, my), y = my + 1;
     const drop = Y.t - (4.9 + (k % 3) * 0.9);
     if (k < 3 && drop > 0) {
       if (drop > 1.4) continue;
@@ -1425,12 +1431,15 @@ function diyas(Y) {
   let lit = 0;
   for (let k = 0; k < DIYAS.length; k++) {
     const x = DIYAS[k];
-    const on = between(12.3 + k * 0.14, 12.45 + k * 0.14, Y.t) * (1 - between(16.4 + k * 0.06, 16.9 + k * 0.06, Y.t));
+    // on their own they light left to right; with your hands here, they wait for you
+    const out = 1 - between(16.4 + k * 0.06, 16.9 + k * 0.06, Y.t);
+    const on = (you ? between(0, 0.3, you.lit[k]) : between(12.3 + k * 0.14, 12.45 + k * 0.14, Y.t)) * out;
     surface(x, COPING - 1, clay, 0.6, 0.8, 0, WALL, 0.45);
     surface(x + 1, COPING - 1, clay, 0.6, 0.8, 0, WALL, 0.45);
     if (on <= 0) continue;
     lit++;
-    const flick = calm ? 1 : 0.82 + 0.1 * Math.sin(Y.t * 13 + k * 2.1) + 0.08 * Math.sin(Y.t * 31 + k);
+    const s = you ? you.clock : Y.t; // a lamp you lit flickers even while the year is paused
+    const flick = calm ? 1 : 0.82 + 0.1 * Math.sin(s * 13 + k * 2.1) + 0.08 * Math.sin(s * 31 + k);
     const f = on * flick;
     // the light on the wall, the floor, the tank and the laundry nearby
     for (let y = COPING - 8; y < FOOT + 12; y++) {
@@ -1446,7 +1455,13 @@ function diyas(Y) {
       }
     }
     glow(x, COPING - 2, flameC, 1.7 * f);
-    glow(x, COPING - 3, flameC, 0.45 * f * (0.7 + 0.3 * Math.sin(Y.t * 9 + k)));
+    glow(x, COPING - 3, flameC, 0.45 * f * (0.7 + 0.3 * Math.sin(s * 9 + k)));
+    // the match: a bright flare for half a second as the wick catches
+    if (you && you.lit[k] < 0.5) {
+      const m = 1 - you.lit[k] / 0.5;
+      glow(x, COPING - 3, flameC, 1.4 * m * out);
+      glow(x, COPING - 4, [1, 0.95, 0.8], 0.8 * m * m * out);
+    }
     kind[(COPING - 2) * W + x] = FIRE;
   }
   return lit;
@@ -1537,7 +1552,8 @@ function fog(Y) {
       if (Y.fog > 0) {
         const band = 0.75 + 0.25 * Math.sin(y * 0.16 - x * 0.025 + t * 0.7)
           + 0.35 * (noise((x - t * 2.2) * 0.06, y * 0.11, 161) - 0.5);
-        const thick = Y.fog * (0.07 + 0.95 * d * d) * band; // the terrace stays clear; the lane and the skyline go
+        let thick = Y.fog * (0.07 + 0.95 * d * d) * band; // the terrace stays clear; the lane and the skyline go
+        if (you) thick *= 1 - you.clear[i];                // except where your finger wiped it
         const f = 1 - Math.exp(-thick * 2.4);
         img[j] = mix(img[j], pearl[0], f); img[j + 1] = mix(img[j + 1], pearl[1], f);
         img[j + 2] = mix(img[j + 2], pearl[2], f);
@@ -1576,14 +1592,516 @@ function grade(Y) {
   }
 }
 
+// \u2500\u2500 your hands \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// Everything above is a pure function of the moment in the year. This
+// part remembers. The page turns a tap, a hold or a drag on the picture
+// into one of the calls below (in dots, at a moment of the year), and
+// feel() moves whatever you set going, once a frame. Leave it alone and
+// the year plays exactly as written.
+let you = null;
+
+const PLAYS = ['mango', 'rain', 'diya', 'fog', 'kite'];
+const HAND = [46, H + 3];   // yours, holding the string, just below the picture
+const MAX_DROPS = 200;
+const KAIRI = hex('#4f8f1f'), PAKKA = hex('#f2a81c'), CHEEK = hex('#d8401f'), STALK = hex('#3d302a');
+// a fallen mango, bigger than the ones up the tree (it is at our feet): upright as it falls, on its side once down
+const FALLING = ['.m.', 'mmm', 'mmm', '.m.'];
+const LYING = ['.mmm', 'mmmm', '.mm.'];
+const RIM = [[1, 0], [3, 0], [3, 1], [2, 2], [1, 2], [0, 1]]; // where the red cheek can be, going round
+const DUST = hex('#d8cdb4'), RAIN = [0.78, 0.85, 0.9], BEAD = [0.85, 0.9, 0.92];
+const YOUR_MANJA = hex('#7a2e4f'), SPARK = hex('#ffd49a');
+const YOURS = [['#5ce1e6', '#ff4fa0'], ['#f6f1e8', '#2a9d5b'], ['#ffd166', '#5b2aa8']].map((p) => p.map(hex));
+
+// what your hands can do at each part of the year
+export function playAt(t) {
+  t = ((t % YEAR) + YEAR) % YEAR;
+  if (t >= 23.4 || t < 6.2) return 'mango';
+  if (t < 12.2) return 'rain';
+  if (t < 16.8) return 'diya';
+  if (t < 19.3) return 'fog';
+  return 'kite';
+}
+
+export function newHands() {
+  return {
+    dt: 0, step: 0, clock: 0, season: '', busy: false, n: 0, pops: [],
+    shake: 0, picked: new Uint8Array(MANGOES.length), fallen: [],
+    rain: 0, pour: 0, holding: false, held: 0, storm: 0, flash: 0, cloudX: 48,
+    drops: new Float32Array(MAX_DROPS * 4), nDrops: 0, spawn: 0, rings: [],
+    lit: new Float32Array(DIYAS.length),
+    clear: new Float32Array(W * H), cleared: false, wx: NaN, wy: NaN, beads: [], sweep: -1,
+    kites: [], grab: null, cut: [], won: new Uint8Array(KITES.length), sparks: [], tug: 0,
+  };
+}
+
+// a shaken branch: the clumps (and the fruit on them) jostle for a moment
+function rustle(k, y) {
+  if (!you || you.shake < 0.01) return 0;
+  return 1.6 * you.shake * Math.sin(you.clock * 34 + k * 1.9) * (1 - y / 50);
+}
+
+// is there something under your finger that answers to a touch right now?
+export function within(h, x, y, t) {
+  const play = playAt(t);
+  if (play === 'mango') return CLUMPS.some(([cx, cy, r]) => Math.hypot(x - cx, (y - cy) * 1.1) < r + 2.5) ? 'dropMango' : '';
+  if (play === 'rain') return y < FOOT ? 'callRain' : '';
+  if (play === 'diya') return nearestDiya(h, x, y) >= 0 ? 'lightDiya' : '';
+  if (play === 'fog') return y < FOOT ? 'wipeFog' : '';
+  return y < COPING + 2 ? 'flyKite' : '';
+}
+
+// where the page should point, the first time round each season
+export function invite(h, t) {
+  const play = playAt(t);
+  if (play === 'diya') {
+    const k = h.lit.findIndex((v) => v <= 0);
+    return k < 0 ? null : { play, x: DIYAS[k] + 1, y: COPING - 1.5 };
+  }
+  const at = { mango: [17, 13], rain: [64, 12], fog: [48, 34], kite: [62, 16] }[play];
+  return { play, x: at[0], y: at[1] };
+}
+
+// Tap the tree: the branch shakes and the mango nearest your finger lets
+// go. Green in April, gold by June; it bounces, rolls, and stays put.
+export function dropMango(h, x, y, t) {
+  h.shake = 1;
+  const fruit = dial(DIALS.fruit, t);
+  let k = -1, best = 1e9;
+  for (let q = 0; q < MANGOES.length; q++) {
+    if (h.picked[q]) continue;
+    const [mx, my, ripe] = MANGOES[q];
+    const d = Math.hypot(mx - x, my - y) + (ripe > fruit ? 8 : 0); // the ones you can see come first
+    if (d < best) { best = d; k = q; }
+  }
+  if (k < 0) return { call: 'dropMango()', note: 'none left, the tree just shakes' };
+  h.picked[k] = 1;
+  const [mx, my, h0] = MANGOES[k], n = h.n++;
+  if (h.fallen.length >= 10) h.fallen.shift();
+  h.fallen.push({
+    x: mx + 0.5, y: my + 1, vx: clamp(mx - x, -4, 4) * 1.5 + (hash(n, 301) - 0.5) * 6, vy: -6,
+    floor: FOOT + 5 + hash(n, 302) * 20, ripe: clamp(dial(DIALS.ripe, t) * 1.2 - h0 * 0.3),
+    roll: 0, bounces: 0, puff: -1, gone: 0, n,
+  });
+  return { call: \`dropMango(\${k})\`, note: dial(DIALS.ripe, t) > 0.5 ? 'a ripe one' : 'still a green kairi' };
+}
+
+// Tap the sky: a cloud breaks over your finger. Hold on and the whole sky
+// opens. The first drops ring out in the puddle nearest your finger.
+export function callRain(h, x, y, t) {
+  h.rain = Math.min(1.3, h.rain + 0.6);
+  h.cloudX = x; h.holding = true; h.held = 0;
+  let p = PUDDLES[0];
+  for (const q of PUDDLES) if (Math.abs(q.x - x) < Math.abs(p.x - x)) p = q;
+  ring(h, p.x + (hash(h.n++, 321) - 0.5) * p.rx * 0.8, p.y, -0.35, false);
+  return { call: \`callRain(\${Math.round(x)})\`, note: 'hold on and it pours' };
+}
+
+function ring(h, x, y, age, splash) {
+  if (h.rings.length >= 24) h.rings.shift();
+  h.rings.push({ x, y, age, splash });
+}
+
+// Tap a diya: a match, a flare, and it burns until Diwali is over.
+export function lightDiya(h, x, y) {
+  const k = nearestDiya(h, x, y);
+  if (k < 0) return null;
+  if (h.lit[k] > 0) return { call: \`lightDiya(\${k})\`, note: 'already burning' };
+  h.lit[k] = 1e-3;
+  let n = 0;
+  for (const v of h.lit) if (v > 0) n++;
+  return { call: \`lightDiya(\${k})\`, note: n === DIYAS.length ? 'every diya on the wall is yours' : \`\${n} of \${DIYAS.length} lit\` };
+}
+
+// the unlit diya nearest a finger on the wall (or a lit one, right under it)
+function nearestDiya(h, x, y) {
+  if (y < COPING - 12 || y > COPING + 9) return -1;
+  let k = -1, best = 1e9;
+  for (let q = 0; q < DIYAS.length; q++) {
+    const d = Math.abs(DIYAS[q] + 1 - x) + (h.lit[q] > 0 ? 4 : 0);
+    if (d < best) { best = d; k = q; }
+  }
+  return best < 8 ? k : -1;
+}
+
+// Drag over the fog: your finger clears it, like breath on cold glass,
+// and it creeps back in from the edges of the stroke a few seconds later.
+export function wipeFog(h, x, y) {
+  const ax = Number.isNaN(h.wx) ? x : h.wx, ay = Number.isNaN(h.wy) ? y : h.wy;
+  const len = Math.hypot(x - ax, y - ay), n = Math.max(1, Math.ceil(len / 1.5));
+  for (let q = 1; q <= n; q++) stamp(h, mix(ax, x, q / n), mix(ay, y, q / n), 4.4);
+  h.wx = x; h.wy = y;
+  // a quick stroke leaves a bead of water that runs down the glass
+  if (len > 2.5 && h.beads.length < 8 && hash(h.n++, 331) < 0.3) {
+    h.beads.push({ x, y: y + 3, v: 5 + hash(h.n, 332) * 6, age: 0 });
+  }
+  return { call: \`wipeFog(\${Math.round(x)}, \${Math.round(y)})\`, note: 'it creeps back' };
+}
+
+function stamp(h, cx, cy, r) {
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, cy + r); y++) {
+    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, cx + r); x++) {
+      const d = Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 1.15) / r;
+      if (d < 1) h.clear[y * W + x] = Math.max(h.clear[y * W + x], 1 - d * d * d);
+    }
+  }
+  h.cleared = true;
+}
+
+// Press the sky: a kite leaves your hand and climbs to your finger, and
+// follows it while you drag. Press near one of yours to take it again.
+export function flyKite(h, x, y) {
+  y = clamp(y, 4, COPING - 8);
+  for (const K of h.kites) {
+    if (!K.reel && Math.hypot(K.x - x, K.y - y) < 9) {
+      h.grab = K; K.tx = x; K.ty = y;
+      return { call: \`flyKite(\${Math.round(x)}, \${Math.round(y)})\`, note: 'took the string again' };
+    }
+  }
+  const up = h.kites.filter((K) => !K.reel);
+  if (up.length >= 3) up[0].reel = true; // three at a time: the oldest comes down
+  const n = h.n++, c = YOURS[n % YOURS.length];
+  const K = { x: HAND[0], y: H - 2, vx: 0, vy: -30, tx: x, ty: y, tilt: 0, up: 0, a: c[0], b: c[1], saw: 0, wait: 0, reel: false, n };
+  h.kites.push(K);
+  h.grab = K;
+  return { call: \`flyKite(\${Math.round(x)}, \${Math.round(y)})\`, note: 'drag to steer, cross a string to cut it' };
+}
+
+export function steer(h, x, y) {
+  if (h.grab) { h.grab.tx = x; h.grab.ty = clamp(y, 3, COPING - 6); }
+}
+
+// Enter, with a kite up: your newest one dives at the nearest string
+export function tug(h) {
+  const K = h.kites.filter((k) => !k.reel).pop();
+  if (!K) return null;
+  h.tug = 0.9;
+  return { call: 'tug()', note: 'your kite dives at the nearest string' };
+}
+
+export function letGo(h) {
+  h.holding = false; h.grab = null; h.wx = NaN; h.wy = NaN;
+}
+
+// Once a frame, before anything is painted: move what you set going.
+function feel(Y) {
+  const h = you, dt = Math.min(0.1, h.dt);
+  h.dt = 0; h.step = dt; h.clock += dt;
+  const play = playAt(Y.t);
+  if (play !== h.season) {
+    // a season that comes round again starts clean; going back to one keeps what you did
+    if (PLAYS[(PLAYS.indexOf(h.season) + 1) % PLAYS.length] === play) {
+      if (play === 'mango') h.picked.fill(0);
+      if (play === 'diya') h.lit.fill(0);
+      if (play === 'kite') h.won.fill(0);
+    }
+    h.season = play;
+  }
+  h.shake *= Math.exp(-4 * dt);
+  for (let k = 0; k < h.lit.length; k++) if (h.lit[k] > 0) h.lit[k] += dt;
+
+  // mangoes: fall, bounce twice, roll to a stop; gone when the summer is
+  let moving = false;
+  for (const m of h.fallen) {
+    if (m.vy !== 0 || m.y < m.floor) {
+      m.vy += 140 * dt; m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.y >= m.floor) {
+        m.y = m.floor;
+        if (m.vy > 14) {
+          m.vy = -m.vy * 0.38; m.vx = m.vx * 0.8 + (m.bounces ? 0 : (hash(m.n, 303) - 0.5) * 10);
+          m.bounces++; m.puff = 0;
+        } else m.vy = 0;
+      }
+    } else {
+      m.vx *= Math.exp(-1.6 * dt);
+      if (Math.abs(m.vx) < 0.25) m.vx = 0;
+      m.x += m.vx * dt;
+    }
+    if (m.x < 1 || m.x > W - 3) { m.x = clamp(m.x, 1, W - 3); m.vx = -m.vx * 0.5; }
+    m.roll += m.vx * dt * 1.3;
+    if (m.puff >= 0) m.puff += dt;
+    if (play !== 'mango') m.gone += dt;
+    if (m.vx !== 0 || m.vy !== 0 || (m.puff >= 0 && m.puff < 0.4) || (m.gone > 0 && m.gone < 0.6)) moving = true;
+  }
+  if (h.fallen.length && h.fallen[0].gone >= 0.6) h.fallen = h.fallen.filter((m) => m.gone < 0.6);
+
+  // rain: it eases off by itself unless you hold on; held, it pours
+  if (play !== 'rain') { h.holding = false; h.rain = 0; }
+  if (h.holding) h.held += dt;
+  const want = h.holding ? clamp((h.held - 0.3) / 0.9) : 0;
+  h.pour += (want - h.pour) * (1 - Math.exp(-(h.holding ? 2.5 : 1.4) * dt));
+  if (!h.holding) h.rain *= Math.exp(-1.1 * dt);
+  if (h.rain < 0.01) h.rain = 0;
+  if (h.pour < 0.005) h.pour = 0;
+  const cap = calm ? 60 : MAX_DROPS;
+  h.spawn += (calm ? 0.35 : 1) * (110 * h.rain + 330 * h.pour) * dt;
+  const D = h.drops;
+  while (h.spawn >= 1) {
+    h.spawn -= 1;
+    if (h.nDrops >= cap) { h.spawn = 0; break; }
+    const n = h.n++, spread = 12 + 70 * h.pour, j = h.nDrops++ * 4;
+    D[j] = h.cloudX + (hash(n, 311) - 0.5) * 2 * spread - 6;
+    D[j + 1] = -1 - hash(n, 312) * 8;
+    D[j + 2] = 60 + 22 * hash(n, 313);
+    D[j + 3] = hash(n, 314) < 0.2 ? COPING : FOOT + 1 + hash(n, 315) * (H - FOOT - 2);
+  }
+  for (let q = 0; q < h.nDrops; q++) {
+    const j = q * 4;
+    D[j + 1] += D[j + 2] * dt; D[j] += D[j + 2] * 0.24 * dt;
+    if (D[j + 1] < D[j + 3]) continue;
+    // it lands: a ring if it found a puddle, a splash if it found cement
+    const x = D[j], y = D[j + 3];
+    if (h.n % 3 === 0 || y === COPING) {
+      ring(h, x, y, 0, y === COPING || puddleAt(Math.floor(x), Math.floor(y), Y) < 0.3);
+    }
+    h.n++;
+    const last = --h.nDrops * 4;
+    D[j] = D[last]; D[j + 1] = D[last + 1]; D[j + 2] = D[last + 2]; D[j + 3] = D[last + 3];
+    q--;
+  }
+  for (const r of h.rings) r.age += dt;
+  if (h.rings.length && h.rings[0].age > 0.7) h.rings = h.rings.filter((r) => r.age <= 0.7);
+  // a long downpour brings the thunder with it
+  if (!calm && h.pour > 0.85) {
+    h.storm += dt;
+    if (h.storm > 0.8) { h.flash = 1; h.storm = -2.2; }
+  } else h.storm = Math.min(h.storm, 0);
+  h.flash *= Math.exp(-5 * dt);
+  if (h.flash < 0.01) h.flash = 0;
+  Y.flash = Math.max(Y.flash, h.flash);
+
+  // the fog comes back in, fastest at the soft edges of each stroke
+  if (h.sweep >= 0) {
+    // Enter, in the fog: one slow wipe across the middle of the glass
+    wipeFog(h, 6 + h.sweep * 110, 36 + 5 * Math.sin(h.sweep * 7));
+    h.sweep += dt;
+    if (h.sweep > 0.78) { h.sweep = -1; h.wx = NaN; h.wy = NaN; }
+  }
+  for (const b of h.beads) {
+    b.age += dt; b.y += b.v * dt; b.x += 0.12 * Math.sin(b.age * 9 + b.v);
+    stamp(h, b.x, b.y, 0.9);
+  }
+  if (h.beads.length && h.beads[0].age > 1.6) h.beads = h.beads.filter((b) => b.age <= 1.6);
+  if (h.cleared) {
+    let any = false;
+    for (let i = 0; i < W * H; i++) {
+      const c = h.clear[i];
+      if (c <= 0) continue;
+      h.clear[i] = Math.max(0, c - dt * (0.09 + 0.4 * (1 - c)));
+      any = true;
+    }
+    h.cleared = any;
+  }
+
+  // kites: each one chases your finger on a springy string and bobs on the breeze
+  if (play !== 'kite') { for (const K of h.kites) K.reel = true; h.grab = null; }
+  const bob = calm ? 0.3 : 1;
+  for (const K of h.kites) {
+    if (K.reel) { K.tx = HAND[0]; K.ty = H + 8; }
+    let tx = K.tx + bob * 1.3 * Math.sin(h.clock * 1.3 + K.n), ty = K.ty + bob * 0.8 * Math.sin(h.clock * 1.7 + K.n * 2);
+    if (h.tug > 0 && K === h.kites[h.kites.length - 1]) { tx = K.dive ? K.dive[0] : tx; ty = K.dive ? K.dive[1] : ty; }
+    for (let s = 0; s < 3; s++) {
+      const e = dt / 3;
+      K.vx += ((tx - K.x) * 18 - K.vx * 7.5) * e; K.vy += ((ty - K.y) * 18 - K.vy * 7.5) * e;
+      K.x += K.vx * e; K.y += K.vy * e;
+    }
+    K.tilt = clamp(K.vx * 0.05, -0.7, 0.7) + bob * 0.12 * Math.sin(h.clock * 2.1 + K.n);
+    K.up = Math.min(1, K.up + dt * 2.5);
+  }
+  h.tug = Math.max(0, h.tug - dt);
+  if (h.kites.some((K) => K.reel && K.y > H + 2)) h.kites = h.kites.filter((K) => !(K.reel && K.y > H + 2));
+  for (const C of h.cut) {
+    C.age += dt; C.vx += (3 - C.vx) * 0.6 * dt; C.vy += 2.2 * dt;
+    C.x += C.vx * dt; C.y += C.vy * dt; C.tilt += C.spin * dt;
+  }
+  if (h.cut.length && h.cut[0].age > 3.4) h.cut = h.cut.filter((C) => C.age <= 3.4);
+  for (const s of h.sparks) s.age += dt;
+  if (h.sparks.length && h.sparks[0].age > 0.45) h.sparks = h.sparks.filter((s) => s.age <= 0.45);
+
+  const lamps = !calm && play === 'diya' && h.lit.some((v) => v > 0);
+  h.busy = moving || lamps || h.shake > 0.01 || h.nDrops > 0 || h.rings.length > 0 || h.rain > 0 || h.pour > 0
+    || h.flash > 0 || h.cleared || h.sweep >= 0 || h.kites.length > 0 || h.cut.length > 0 || h.sparks.length > 0;
+}
+
+// where two straight strings cross, as a fraction along the first (or -1)
+function crossing(ax, ay, bx, by, cx, cy, dx, dy) {
+  const rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy, den = rx * sy - ry * sx;
+  if (Math.abs(den) < 1e-6) return -1;
+  const u = ((cx - ax) * sy - (cy - ay) * sx) / den, v = ((cx - ax) * ry - (cy - ay) * rx) / den;
+  return u > 0.02 && u < 0.85 && v > 0.02 && v < 0.98 ? u : -1;
+}
+
+// Two strings crossed: the one being pulled saws through the other. Leave
+// yours still too long against a moving one and it is yours that goes.
+function fight(Y, K) {
+  const dt = you.step, speed = Math.hypot(K.vx, K.vy);
+  let crossed = false;
+  const rivals = [];
+  if (Y.t >= 18 && Y.t <= 23.6) {
+    for (let k = 0; k < KITES.length; k++) {
+      if (you.won[k]) continue;
+      const P = kitePose(k, Y);
+      if (P.up < 0.6 || P.free) continue;
+      rivals.push([P.x, P.y, KITES[k].to[0], KITES[k].to[1], k, P]);
+    }
+  }
+  for (const O of you.kites) if (O !== K && !O.reel && O.up > 0.6) rivals.push([O.x, O.y, HAND[0], HAND[1], -1, O]);
+  let near = null, nearD = 1e9;
+  for (const [x0, y0, x1, y1, k, P] of rivals) {
+    const d = Math.hypot(mix(x0, x1, 0.25) - K.x, mix(y0, y1, 0.25) - K.y);
+    if (d < nearD) { nearD = d; near = [mix(x0, x1, 0.3), mix(y0, y1, 0.3)]; }
+    const u = crossing(K.x, K.y, HAND[0], HAND[1], x0, y0, x1, y1);
+    if (u < 0) continue;
+    crossed = true;
+    const cx = mix(K.x, HAND[0], u), cy = mix(K.y, HAND[1], u);
+    if (speed > 4) K.saw += dt * Math.min(1.6, speed / 9);
+    else K.wait += dt;
+    if (K.saw > 0.5) {
+      // kaate! theirs is cut loose
+      if (k >= 0) you.won[k] = 1;
+      else P.reel = true;
+      const c = k >= 0 ? KITES[k] : { a: P.a, b: P.b, size: 2.8 };
+      you.cut.push({ x: P.x, y: P.y, vx: 3 + 2 * hash(you.n++, 341), vy: -2.2, tilt: P.tilt, spin: 0.9, a: c.a, b: c.b, s: c.size, age: 0 });
+      if (k < 0) you.kites.splice(you.kites.indexOf(P), 1);
+      you.sparks.push({ x: cx, y: cy, age: 0 });
+      you.pops.push({ text: 'kaate!', x: cx, y: cy, call: k >= 0 ? \`fight() // cut kite \${k}\` : 'fight() // cut your own' });
+      K.saw = 0;
+      return;
+    }
+    if (K.wait > 2.4) {
+      // ... or yours is
+      you.kites.splice(you.kites.indexOf(K), 1);
+      you.cut.push({ x: K.x, y: K.y, vx: 2, vy: -2, tilt: K.tilt, spin: -0.8, a: K.a, b: K.b, s: 2.8, age: 0 });
+      you.sparks.push({ x: cx, y: cy, age: 0 });
+      you.pops.push({ text: 'kaate!', x: cx, y: cy, call: 'fight() // they cut yours' });
+      if (you.grab === K) you.grab = null;
+      return;
+    }
+  }
+  if (you.tug > 0 && K === you.kites[you.kites.length - 1]) K.dive = near;
+  if (!crossed) { K.saw = Math.max(0, K.saw - dt); K.wait = Math.max(0, K.wait - dt); }
+}
+
+// a darker sky while you make it pour
+function yourSky(Y) {
+  const k = 0.34 * Math.min(1, you.pour + 0.25 * you.rain);
+  if (k <= 0.005) return;
+  for (let y = 0; y < FOOT; y++) {
+    const m = 1 - k * (1 - y / (FOOT * 1.5));
+    for (let x = 0; x < W; x++) {
+      const j = (y * W + x) * 3;
+      img[j] *= m; img[j + 1] *= m; img[j + 2] *= m * 1.02;
+    }
+  }
+}
+
+// the rings and splashes your rain leaves on the floor
+function ripples(Y) {
+  for (const r of you.rings) {
+    if (r.age < 0) continue;
+    if (r.splash) {
+      const a = 1 - r.age / 0.18;
+      if (a <= 0) continue;
+      glow(Math.floor(r.x), Math.floor(r.y), RAIN, 0.5 * a);
+      glow(Math.floor(r.x) - 1, Math.floor(r.y) - 1, RAIN, 0.2 * a);
+      glow(Math.floor(r.x) + 1, Math.floor(r.y) - 1, RAIN, 0.2 * a);
+      continue;
+    }
+    const R = r.age * 7, fade = 1 - r.age / 0.7, ry = R / 2.6 + 2;
+    for (let y = Math.floor(r.y - ry); y <= r.y + ry; y++) {
+      for (let x = Math.floor(r.x - R - 2); x <= r.x + R + 2; x++) {
+        const d = Math.hypot(x + 0.5 - r.x, (y + 0.5 - r.y) * 2.6);
+        glow(x, y, Y.look.skyLow, 0.4 * clamp(1 - Math.abs(d - R) * 1.4) * fade);
+      }
+    }
+  }
+}
+
+// your rain falls in fat drops, each a short bright streak
+function yourRain() {
+  const D = you.drops;
+  for (let q = 0; q < you.nDrops; q++) {
+    const j = q * 4;
+    splat(D[j], D[j + 1], RAIN, 0.65);
+    splat(D[j] - 0.24, D[j + 1] - 1, RAIN, 0.32);
+    splat(D[j] - 0.48, D[j + 1] - 2, RAIN, 0.12);
+  }
+}
+
+function yourMangoes(Y) {
+  const c = [0, 0, 0], s = [0, 0, 0];
+  for (const m of you.fallen) {
+    const a = 1 - between(0, 0.6, m.gone);
+    const x = Math.round(m.x), y = Math.round(m.y), lying = m.y >= m.floor - 0.5;
+    // its shadow, smaller and fainter the higher it is
+    if (m.y > COPING - 6) {
+      const sh = clamp(1 - (m.floor - m.y) / 24) * a;
+      for (let p = -1; p <= 2; p++) over(x + p, Math.round(m.floor) + 1, [0.08, 0.07, 0.06], (p < 0 || p > 1 ? 0.2 : 0.4) * sh);
+    }
+    into(c, KAIRI, PAKKA, m.ripe);
+    into(s, c, CHEEK, 0.55 * m.ripe + 0.15);
+    const rows = lying ? LYING : FALLING, w = rows[0].length, hgt = rows.length;
+    const cheek = lying ? RIM[((Math.floor(m.roll * 1.5) % 6) + 6) % 6] : [2, 1];
+    const x0 = x - (w >> 1), y0 = y - hgt + 1;
+    for (let q = 0; q < hgt; q++) {
+      for (let p = 0; p < w; p++) {
+        if (rows[q][p] === '.') continue;
+        const isCheek = p === cheek[0] && q === cheek[1];
+        surface(x0 + p, y0 + q, isCheek ? s : c, q === 0 ? 0.9 : q === hgt - 1 ? 0 : 0.4, p < w / 2 ? 0.9 : 0.45, 0, GROUND, 0.15, a);
+      }
+    }
+    if (!lying) surface(x0 + 1, y0 - 1, STALK, 0.5, 0.5, 0, GROUND, 0.15, a);
+    // a puff of dust off the cement where it hits
+    if (m.puff >= 0 && m.puff < 0.4) {
+      const f = 1 - m.puff / 0.4, o = 1.5 + m.puff * 9, fy = Math.round(m.floor);
+      splat(m.x - o, fy + 0.5 - m.puff * 3, DUST, 0.45 * f, over);
+      splat(m.x + 1 + o, fy + 0.5 - m.puff * 3, DUST, 0.45 * f, over);
+    }
+  }
+}
+
+function yourKites(Y) {
+  for (const K of you.kites.slice()) if (!K.reel && you.kites.includes(K)) fight(Y, K);
+  for (const K of you.kites) {
+    const hh = 2.8 * 1.15;
+    for (let q = 0.02; q < 1; q += 0.014) {
+      const sx = mix(K.x, HAND[0], q), sy = mix(K.y + hh * 0.5, HAND[1], q) + 3 * Math.sin(Math.PI * q) * q;
+      splat(sx, sy, YOUR_MANJA, 0.7 * K.up, over);
+    }
+    paper(K.x, K.y, 2.8 * clamp(K.up * 1.4), K.tilt, K.a, K.b, 1);
+  }
+  // the ones cut loose: up on the breeze, turning, then sinking out of sight
+  for (const C of you.cut) {
+    const a = 1 - between(2.6, 3.4, C.age);
+    for (let q = 0; q < 9; q++) {
+      const sx = C.x - 0.6 * q + Math.sin(q * 0.9 + C.age * 3) * 0.7, sy = C.y + C.s * 1.15 + q * 0.85;
+      splat(sx, sy, MANJA, 0.5 * (1 - q / 11) * a, over);
+    }
+    paper(C.x, C.y, C.s, C.tilt, C.a, C.b, a);
+  }
+  for (const S of you.sparks) {
+    const k = 1 - S.age / 0.45;
+    for (const [dx, dy, s] of [[0, 0, 1.6], [1, 0, 0.6], [-1, 0, 0.6], [0, 1, 0.6], [0, -1, 0.6]]) {
+      glow(Math.round(S.x) + dx, Math.round(S.y) + dy, SPARK, s * k);
+    }
+  }
+}
+
+// the beads of water your wipe left, running down the glass
+function glass() {
+  for (const b of you.beads) splat(b.x, b.y, BEAD, 0.45 * (1 - b.age / 1.6));
+}
+
 // \u2500\u2500 one frame \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 let calm = false;
 
 export function render(time, options = {}) {
   calm = !!options.calm;
+  you = options.hands || null;
   const Y = theYear(time);
+  if (you) feel(Y);
   sky(Y);
   clouds(Y);
+  if (you) yourSky(Y);
   lightning(Y);
   const bursts = fireworks(Y);
   birds(Y);
@@ -1601,6 +2119,7 @@ export function render(time, options = {}) {
   floor(Y);
   litter(Y);
   puddles(Y);
+  if (you) ripples(Y);
   tulsi(Y);
   rangoli(Y);
   chillies(Y);
@@ -1614,9 +2133,12 @@ export function render(time, options = {}) {
   const lamps = diyas(Y);
   floorLamps(Y);
   fallingLeaves(Y);
+  if (you) { yourMangoes(Y); yourKites(Y); }
   drips(Y);
   const drops = rain(Y);
+  if (you) yourRain();
   fog(Y);
+  if (you) glass();
   chai(Y); // after the fog: the warm cup stays clear in it
   grade(Y);
   return {
@@ -1643,5 +2165,5 @@ export function focusAt(t) {
   for (let q = 0; q < SCRIPT.length; q++) if (SCRIPT[q][0] <= t) k = q;
   return { name: SCRIPT[k][1], since: SCRIPT[k][0], prev: SCRIPT[(k + SCRIPT.length - 1) % SCRIPT.length][1] };
 }
-`;L();var et=new Set("const let var function return if else for while do break continue new of in export import from typeof instanceof true false null undefined this class extends switch case default".split(" ")),ot=new Set("Math Float32Array Uint8Array Int8Array Array Object Number String".split(" ")),nt=[["com",/\/\/.*/y],["str",/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/y],["num",/\b(?:0x[\da-f]+|\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)\b/iy],["word",/[A-Za-z_$][\w$]*/y],["ws",/\s+/y],["punct",/=>|[{}()[\];,.]|[-+*/%=<>!&|?:^~]+/y]];function D(a){let i=[],f=0;for(;f<a.length;){let y=null;for(let[d,x]of nt){x.lastIndex=f;let g=x.exec(a);if(g&&g[0].length){y=[d,g[0]];break}}y||(y=["plain",a[f]]);let[h,c]=y;if(h==="word"){let d=a.slice(f+c.length).match(/^\s*\(/),x=i.length?i[i.length-1][1]:"";et.has(c)?h="kw":ot.has(c)?h="bi":/^[A-Z][A-Z0-9_]+$/.test(c)?h="const":d?h="fn":x==="."?h="prop":h="plain"}i.push([h,c]),f+=c.length}return i}function K(a){let i={};return a.forEach((f,y)=>{let h=f.match(/^(?:export )?function (\w+)\(/);if(!h)return;let c=y+1;for(;c<a.length&&!/^}/.test(a[c]);)c++;i[h[1]]={start:y,end:c}}),i}var t=S(j(),1),z=F.replace(/\s+$/,"").split(`
-`),U=K(z),at=C.map(a=>a[0]),st=a=>(a=Math.max(0,Math.min(1,a)),a*a*(3-2*a)),A=a=>(a%24+24)%24,G=(a,i=3)=>String(a).padEnd(i," ");function rt({bodyRef:a,stateRef:i}){let f=(0,o.useMemo)(()=>z.map(D),[]);return(0,t.jsxs)("section",{className:"cp","aria-label":"The source code of the scene",children:[(0,t.jsxs)("header",{className:"cp__head",children:[(0,t.jsx)("span",{children:"chhat.js"}),(0,t.jsxs)("span",{className:"cp__run",ref:i,children:[(0,t.jsx)("i",{children:"\u25CF"})," running \xB7 30 fps"]})]}),(0,t.jsx)("div",{className:"cp__body",ref:a,tabIndex:0,children:f.map((y,h)=>(0,t.jsxs)("div",{className:"cp__ln",children:[(0,t.jsx)("i",{children:h+1}),(0,t.jsx)("code",{children:y.map(([c,d],x)=>c==="ws"||c==="plain"?d:(0,t.jsx)("span",{className:`t-${c}`,children:d},x))})]},h))})]})}function it(){let[a]=I(),i=a.get("reel")==="1",f=(0,o.useMemo)(()=>typeof matchMedia<"u"&&matchMedia("(prefers-reduced-motion: reduce)").matches,[]),y=(0,o.useRef)(null),h=(0,o.useRef)(null),c=(0,o.useRef)(null),d=(0,o.useRef)(null),x=(0,o.useRef)(null),g=(0,o.useRef)(null),M=(0,o.useRef)(null),p=(0,o.useRef)(0),T=(0,o.useRef)(!1),b=(0,o.useRef)(!0),N=(0,o.useRef)(null),B=(0,o.useRef)({fn:null,cur:-1,lineH:0}),[R,J]=(0,o.useState)(!0),[$,X]=(0,o.useState)(0),q=(0,o.useCallback)(r=>{let e=c.current;if(!e)return;let n=B.current;n.lineH||(n.lineH=e.firstChild?.offsetHeight||20);let s=H(r),l=U[s.name],u=U[s.prev];if(!l)return;let Y=e.clientHeight,k=w=>Math.max(0,(w?w.start:0)*n.lineH-Y*.2);e.scrollTop=u?k(u)+(k(l)-k(u))*st((r-s.since)/.55):k(l);let v=e.children;if(n.fn!==s.name){if(n.span)for(let w=n.span.start;w<=n.span.end;w++)v[w]?.classList.remove("is-fn");for(let w=l.start;w<=l.end;w++)v[w]?.classList.add("is-fn");n.fn=s.name,n.span=l}let V=Math.max(1,l.end-l.start-1),E=l.start+1+Math.floor((r-s.since)*3.2)%V;E!==n.cur&&(v[n.cur]?.classList.remove("is-cur"),v[E]?.classList.add("is-cur"),n.cur=E)},[]),m=(0,o.useCallback)(()=>{let r=N.current;if(!r)return null;let e=p.current,n=r.draw(e),s=n.stats;x.current&&(x.current.textContent=`${n.season.padEnd(7," ")} \xB7 drops ${G(s.drops)} \xB7 boats ${s.boats} \xB7 diyas ${G(s.diyas,2)} \xB7 kites ${s.kites} \xB7 ${n.month}`),g.current&&(g.current.textContent=`t ${e.toFixed(2).padStart(5,"0")}s`),M.current&&document.activeElement!==M.current&&(M.current.value=String(e)),q(e);let l=C.indexOf(n.month);return X(u=>u===l?u:l),n},[q]);(0,o.useEffect)(()=>{let r=y.current,e=h.current,n=_(r,{calm:f});N.current=n;let s=()=>{let u=e.getBoundingClientRect(),Y=i?1:Math.min(2,window.devicePixelRatio||1),k=n.size(u.width,u.height,Y);r.style.width=`${k.width}px`,r.style.height=`${k.height}px`,m()},l="ResizeObserver"in window?new ResizeObserver(s):null;return l?.observe(e),s(),()=>l?.disconnect()},[f,i,m]),(0,o.useEffect)(()=>{let r=0,e=performance.now(),n=-1,s=f?.3:1,l=u=>{let Y=Math.min(.1,(u-e)/1e3);e=u,!T.current&&b.current&&(p.current=A(p.current+Y*s)),!T.current&&p.current!==n&&(m(),n=p.current),r=requestAnimationFrame(l)};return r=requestAnimationFrame(l),()=>cancelAnimationFrame(r)},[f,m]),(0,o.useEffect)(()=>{let r={get t(){return p.current},set(e){return p.current=A(+e||0),m()},freeze(e=!0){T.current=!!e},frame(){return m()}};return window.__piece=r,()=>{window.__piece===r&&delete window.__piece}},[m]);let P=(0,o.useCallback)(()=>{b.current=!b.current,J(b.current),d.current&&(d.current.innerHTML=b.current?"<i>\u25CF</i> running \xB7 30 fps":"<i>\u25CF</i> paused")},[]);return(0,o.useEffect)(()=>{let r=document.title;document.title="\u091B\u0924 \xB7 Chhat \xB7 a year on the terrace";let e=document.createElement("link");e.rel="stylesheet",e.href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap",document.head.appendChild(e);let n=s=>{s.target instanceof HTMLInputElement&&s.key!==" "||(s.key===" "&&(s.preventDefault(),P()),(s.key==="ArrowRight"||s.key==="ArrowLeft")&&(p.current=A(p.current+(s.key==="ArrowRight"?2:-2)),m()))};return i||addEventListener("keydown",n),i&&document.documentElement.classList.add("is-reel"),document.documentElement.classList.add("is-chhat"),()=>{document.title=r,e.remove(),removeEventListener("keydown",n),document.documentElement.classList.remove("is-reel","is-chhat")}},[i,P,m]),(0,t.jsxs)("main",{id:"content",className:`chhat${i?" chhat--reel":""}`,children:[!i&&(0,t.jsxs)("header",{className:"chhat__top",children:[(0,t.jsx)(W,{to:"/arcade",className:"chhat__back",children:"\u2190 arcade"}),(0,t.jsxs)("h1",{className:"chhat__title",children:[(0,t.jsx)("span",{lang:"hi",children:"\u091B\u0924"})," \xB7 Chhat"]}),(0,t.jsx)("p",{className:"chhat__sub",children:"a year on the terrace \xB7 one loop, 24 seconds"})]}),(0,t.jsxs)("div",{className:"chhat__stage",children:[(0,t.jsxs)("div",{className:"chhat__left",children:[(0,t.jsx)("figure",{className:"chhat__screen",ref:h,children:(0,t.jsx)("canvas",{ref:y,role:"img","aria-label":"A dot-matrix picture of a flat Indian rooftop through one year: summer heat, monsoon rain, Diwali lamps, winter fog and kites"})}),(0,t.jsxs)("div",{className:"chhat__status","aria-live":"off",children:[(0,t.jsxs)("p",{children:[(0,t.jsx)("b",{children:"@dashedthoughts"}),(0,t.jsx)("span",{ref:g,children:"t 00.00s"})]}),(0,t.jsx)("p",{ref:x,children:"summer"})]}),!i&&(0,t.jsxs)("div",{className:"chhat__controls",children:[(0,t.jsx)("button",{type:"button",className:"chhat__play",onClick:P,"aria-label":R?"Pause":"Play",children:R?"\u275A\u275A":"\u25B6"}),(0,t.jsxs)("div",{className:"chhat__scrub",children:[(0,t.jsx)("input",{ref:M,type:"range",min:"0",max:24,step:"0.01",defaultValue:"0",onInput:r=>{p.current=A(parseFloat(r.target.value)),m()},"aria-label":"Month of the year"}),(0,t.jsx)("ol",{"aria-hidden":"true",children:at.map((r,e)=>(0,t.jsx)("li",{className:e===$?"on":"",children:r},e))})]})]})]}),(0,t.jsx)(rt,{bodyRef:c,stateRef:d})]}),!i&&(0,t.jsxs)("p",{className:"chhat__note",children:["The flat concrete roof of an old town house, from April round to March. Every dot is one cell of a 96 \xD7 104 grid, coloured by the code beside it; nothing is random, so any moment of the year always looks the same.",(0,t.jsx)("span",{className:"hint-keys",children:"Space pauses, the arrow keys step a month."})]})]})}export{it as default};
+`;I();var Bt=new Set("const let var function return if else for while do break continue new of in export import from typeof instanceof true false null undefined this class extends switch case default".split(" ")),Jt=new Set("Math Float32Array Uint8Array Int8Array Array Object Number String".split(" ")),Xt=[["com",/\/\/.*/y],["str",/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/y],["num",/\b(?:0x[\da-f]+|\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)\b/iy],["word",/[A-Za-z_$][\w$]*/y],["ws",/\s+/y],["punct",/=>|[{}()[\];,.]|[-+*/%=<>!&|?:^~]+/y]];function Ot(y){let l=[],m=0;for(;m<y.length;){let k=null;for(let[M,v]of Xt){v.lastIndex=m;let A=v.exec(y);if(A&&A[0].length){k=[M,A[0]];break}}k||(k=["plain",y[m]]);let[d,p]=k;if(d==="word"){let M=y.slice(m+p.length).match(/^\s*\(/),v=l.length?l[l.length-1][1]:"";Bt.has(p)?d="kw":Jt.has(p)?d="bi":/^[A-Z][A-Z0-9_]+$/.test(p)?d="const":M?d="fn":v==="."?d="prop":d="plain"}l.push([d,p]),m+=p.length}return l}function Lt(y){let l={};return y.forEach((m,k)=>{let d=m.match(/^(?:export )?function (\w+)\(/);if(!d)return;let p=k+1;for(;p<y.length&&!/^}/.test(y[p]);)p++;l[d[1]]={start:k,end:p}}),l}var a=Q(wt(),1),Nt=At.replace(/\s+$/,"").split(`
+`),lt=Lt(Nt),Vt=tt.map(y=>y[0]),Zt=y=>(y=Math.max(0,Math.min(1,y)),y*y*(3-2*y)),P=y=>(y%24+24)%24,Pt=(y,l=3)=>String(y).padEnd(l," "),Qt=8,te=2.8,St="nc2:chhat:tried",ee={mango:"Tap the mango tree to drop a mango",rain:"Tap the sky for rain, hold it down to pour",diya:"Tap a diya on the wall to light it",fog:"Drag over the fog to wipe it clear",kite:"Press the sky to fly a kite, cross a string to cut"},oe={fog:71/104,kite:59/104},Tt=[8,17,26,12,22,30,4];function ne(){try{return new Set(JSON.parse(localStorage.getItem(St)||"[]"))}catch{return new Set}}function ae({bodyRef:y,stateRef:l}){let m=(0,r.useMemo)(()=>Nt.map(Ot),[]);return(0,a.jsxs)("section",{className:"cp","aria-label":"The source code of the scene",children:[(0,a.jsxs)("header",{className:"cp__head",children:[(0,a.jsx)("span",{children:"chhat.js"}),(0,a.jsxs)("span",{className:"cp__run",ref:l,children:[(0,a.jsx)("i",{children:"\u25CF"})," running \xB7 30 fps"]})]}),(0,a.jsx)("div",{className:"cp__body",ref:y,tabIndex:0,children:m.map((k,d)=>(0,a.jsxs)("div",{className:"cp__ln",children:[(0,a.jsx)("i",{children:d+1}),(0,a.jsx)("code",{children:k.map(([p,M],v)=>p==="ws"||p==="plain"?M:(0,a.jsx)("span",{className:`t-${p}`,children:M},v))})]},d))})]})}function se(){let[y]=gt(),l=y.get("reel")==="1",m=(0,r.useMemo)(()=>typeof matchMedia<"u"&&matchMedia("(prefers-reduced-motion: reduce)").matches,[]),k=(0,r.useRef)(null),d=(0,r.useRef)(null),p=(0,r.useRef)(null),M=(0,r.useRef)(null),v=(0,r.useRef)(null),A=(0,r.useRef)(null),F=(0,r.useRef)(null),G=(0,r.useRef)(null),K=(0,r.useRef)(null),u=(0,r.useRef)(0),U=(0,r.useRef)(!1),T=(0,r.useRef)(!0),ct=(0,r.useRef)(null),Et=(0,r.useRef)({fn:null,cur:-1,lineH:0,scroll:0,mine:!1}),s=(0,r.useMemo)(()=>l?null:kt(),[l]),N=(0,r.useRef)(null),S=(0,r.useRef)({on:!1,v:0}),q=(0,r.useRef)(1),z=(0,r.useRef)(-1e9),ht=(0,r.useRef)(null),Ct=(0,r.useRef)(0),O=(0,r.useRef)(null);O.current||(O.current=ne());let[ft,Kt]=(0,r.useState)(!0),[qt,Rt]=(0,r.useState)(0),[$,Dt]=(0,r.useState)("mango"),[B,yt]=(0,r.useState)(null),[R,It]=(0,r.useState)(null),D=(0,r.useCallback)((e,t)=>{let o=p.current;if(!o)return;let i=Et.current;i.lineH||(i.lineH=o.firstChild?.offsetHeight||20);let f=performance.now()/1e3,n=ht.current,h=!!n&&f-n.at<te&&!!lt[n.name],c=Yt(e),w=h?n.name:c.name,x=lt[w],V=lt[c.prev];if(!x)return;let _t=o.clientHeight,E=b=>Math.max(0,(b?b.start:0)*i.lineH-_t*.2);t===void 0?o.scrollTop=V?E(V)+(E(x)-E(V))*Zt((e-c.since)/.55):E(x):document.activeElement!==o&&(i.scroll+=(E(x)-i.scroll)*(m?1:1-Math.exp(-7*t)),Math.abs(o.scrollTop-i.scroll)>.5&&(o.scrollTop=i.scroll));let C=o.children;if(i.fn!==w||i.mine!==h){if(i.span)for(let b=i.span.start;b<=i.span.end;b++)C[b]?.classList.remove("is-fn","is-you");for(let b=x.start;b<=x.end;b++)C[b]?.classList.add("is-fn"),h&&C[b]?.classList.add("is-you");i.fn=w,i.span=x,i.mine=h}let Ft=Math.max(1,x.end-x.start-1),Gt=h?f-n.at:e-c.since,Z=x.start+1+Math.floor(Gt*(h?7:3.2))%Ft;Z!==i.cur&&(C[i.cur]?.classList.remove("is-cur"),C[Z]?.classList.add("is-cur"),i.cur=Z)},[m]),g=(0,r.useCallback)((e,t)=>{if(!e||!s)return;s.busy=!0,z.current=performance.now(),ht.current={name:t,at:performance.now()/1e3},It({...e,id:++Ct.current});let o=j(u.current);if(!O.current.has(o)){O.current.add(o);try{localStorage.setItem(St,JSON.stringify([...O.current]))}catch{}yt(null)}},[s]),ut=(0,r.useCallback)(e=>{let t=A.current;if(!t)return;for(;t.childElementCount>2;)t.firstChild.remove();let o=document.createElement("span");o.className="chhat__pop",o.textContent=e.text,o.style.left=`${Math.max(8,Math.min(88,e.x/96*100))}%`,o.style.top=`${Math.max(6,e.y/104*100)}%`,t.appendChild(o),setTimeout(()=>o.remove(),1500)},[]),Y=(0,r.useCallback)(()=>{let e=ct.current;if(!e)return null;let t=u.current,o=e.draw(t,s||void 0),i=o.stats;F.current&&(F.current.textContent=`${o.season.padEnd(7," ")} \xB7 drops ${Pt(i.drops)} \xB7 boats ${i.boats} \xB7 diyas ${Pt(i.diyas,2)} \xB7 kites ${i.kites} \xB7 ${o.month}`),G.current&&(G.current.textContent=`t ${t.toFixed(2).padStart(5,"0")}s`),K.current&&document.activeElement!==K.current&&(K.current.value=String(t)),l&&D(t);let f=tt.indexOf(o.month);if(Rt(n=>n===f?n:f),s){for(;s.pops.length;){let c=s.pops.shift(),[w,x]=c.call.split(" // ");ut(c),g({call:w,note:`${x}. ${c.text}`},"fight")}let n=j(t);Dt(c=>c===n?c:n);let h=O.current.has(n)?null:ot(s,t);yt(c=>c?.x===h?.x&&c?.y===h?.y?c:h)}return o},[D,s,l,ut,g]);(0,r.useEffect)(()=>{let e=k.current,t=d.current,o=vt(e,{calm:m});ct.current=o;let i=()=>{let n=t.getBoundingClientRect(),h=l?1:Math.min(2,window.devicePixelRatio||1),c=o.size(n.width,n.height,h);e.style.width=`${c.width}px`,e.style.height=`${c.height}px`;let w=v.current;w&&(w.style.width=`${c.width}px`,w.style.height=`${c.height}px`,w.style.left=`${(n.width-c.width)/2}px`,w.style.top=`${(n.height-c.height)/2}px`),Y()},f="ResizeObserver"in window?new ResizeObserver(i):null;return f?.observe(t),i(),()=>f?.disconnect()},[m,l,Y]),(0,r.useEffect)(()=>{let e=0,t=performance.now(),o=-1,i=m?.3:1,f=n=>{let h=Math.min(.1,(n-t)/1e3);t=n,s&&(s.dt+=h);let c=N.current?.mode,w=s&&(n-z.current<2600||c==="wipe"||c==="kite"||c==="rain")?.12:1;q.current+=(w-q.current)*(1-Math.exp(-(w<q.current?6:1.2)*h));let x=S.current;x.on?(u.current=P(u.current+x.v*h),x.v*=Math.exp(-2.8*h),Math.abs(x.v)<.1&&(x.on=!1)):!U.current&&T.current&&c!=="scrub"&&(u.current=P(u.current+h*i*q.current)),!U.current&&(u.current!==o||s?.busy)&&(Y(),o=u.current),l||D(u.current,h),e=requestAnimationFrame(f)};return e=requestAnimationFrame(f),()=>cancelAnimationFrame(e)},[m,Y,D,s,l]),(0,r.useEffect)(()=>{let e={get t(){return u.current},set(t){return u.current=P(+t||0),Y()},freeze(t=!0){U.current=!!t},frame(){return Y()}};return window.__piece=e,()=>{window.__piece===e&&delete window.__piece}},[Y]);let J=(0,r.useCallback)(()=>{T.current=!T.current,Kt(T.current),M.current&&(M.current.innerHTML=T.current?"<i>\u25CF</i> running \xB7 30 fps":"<i>\u25CF</i> paused")},[]),dt=(0,r.useCallback)(()=>{if(!s)return;let e=u.current,t=j(e);if(t==="mango")g(nt(s,Tt[s.n%Tt.length],12,e),"dropMango");else if(t==="rain")g(at(s,30+s.n%5*9,10,e),"callRain");else if(t==="diya"){let o=ot(s,e);g(o?st(s,o.x,o.y):{call:"lightDiya()",note:"every diya is already burning"},"lightDiya")}else if(t==="fog")L(s),s.sweep=0,g({call:"wipeFog(6, 36)",note:"one slow wipe across the glass"},"wipeFog");else{let o=Mt(s);o?g(o,"tug"):(g(it(s,62,16),"flyKite"),L(s))}},[s,g]);(0,r.useEffect)(()=>{let e=document.title;document.title="\u091B\u0924 \xB7 Chhat \xB7 a year on the terrace";let t=document.createElement("link");t.rel="stylesheet",t.href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap",document.head.appendChild(t);let o=n=>n instanceof Element&&n.closest("a, button, input, select, textarea, [contenteditable]"),i=n=>{n.target instanceof HTMLInputElement&&n.key!==" "||(n.key===" "&&(n.preventDefault(),J()),(n.key==="ArrowRight"||n.key==="ArrowLeft")&&(S.current.on=!1,u.current=P(u.current+(n.key==="ArrowRight"?2:-2)),Y()),n.key==="Enter"&&!n.repeat&&!o(n.target)&&(n.preventDefault(),dt()))},f=n=>{n.key==="Enter"&&s&&L(s)};return l||(addEventListener("keydown",i),addEventListener("keyup",f)),l&&document.documentElement.classList.add("is-reel"),document.documentElement.classList.add("is-chhat"),()=>{document.title=e,t.remove(),removeEventListener("keydown",i),removeEventListener("keyup",f),document.documentElement.classList.remove("is-reel","is-chhat")}},[l,J,Y,dt,s]);let X=e=>{let t=k.current.getBoundingClientRect();return[(e.clientX-t.left)/t.width*96,(e.clientY-t.top)/t.height*104,t.width]},jt=e=>{if(!s||e.pointerType==="mouse"&&e.button!==0)return;let[t,o,i]=X(e);if(t<0||t>96||o<0||o>104)return;S.current.on=!1;let f=u.current,n=et(s,t,o,f),h={id:e.pointerId,cx:e.clientX,cy:e.clientY,x:t,y:o,w:i,t0:f,what:n,mode:"pending",trail:[]};n==="wipeFog"?(h.mode="wipe",g(rt(s,t,o),n)):n==="flyKite"?(h.mode="kite",g(it(s,t,o),n)):n==="callRain"?(h.mode="rain",g(at(s,t,o,f),n)):n&&(h.mode="tap"),N.current=h;try{d.current.setPointerCapture(e.pointerId)}catch{}},Wt=e=>{let t=N.current;if(!t&&e.pointerType==="mouse"&&s){let[h,c]=X(e);d.current.style.cursor=et(s,h,c,u.current)?"pointer":""}if(!t||e.pointerId!==t.id)return;let[o,i]=X(e);if(t.mode==="wipe"||t.mode==="kite"){t.mode==="wipe"?rt(s,o,i):bt(s,o,i),s.busy=!0,z.current=performance.now();return}let f=e.clientX-t.cx,n=e.clientY-t.cy;if((t.mode==="pending"||t.mode==="tap"||t.mode==="rain")&&(Math.abs(f)>8&&Math.abs(f)>Math.abs(n)*1.2?(t.mode==="rain"&&L(s),t.mode="scrub",t.cx=e.clientX,t.t0=u.current):t.mode==="tap"&&Math.hypot(f,n)>12&&(t.mode="none")),t.mode==="scrub"){let h=performance.now(),c=t.t0+(e.clientX-t.cx)/t.w*Qt;for(u.current=P(c),t.trail.push([h,c]);t.trail.length>2&&h-t.trail[0][0]>90;)t.trail.shift()}},pt=e=>{let t=N.current;if(!(!t||e.pointerId!==t.id)&&(N.current=null,t.mode==="tap"&&e.type==="pointerup"&&(t.what==="dropMango"&&g(nt(s,t.x,t.y,u.current),"dropMango"),t.what==="lightDiya"&&g(st(s,t.x,t.y),"lightDiya")),L(s),t.mode==="scrub"&&e.type==="pointerup"&&!m&&t.trail.length>1)){let o=t.trail[0],i=t.trail[t.trail.length-1],f=(i[1]-o[1])/Math.max(.016,(i[0]-o[0])/1e3);performance.now()-i[0]<80&&Math.abs(f)>.6&&(S.current={on:!0,v:Math.max(-14,Math.min(14,f))})}},Ht=e=>{S.current.on=!1,u.current=P(parseFloat(e.target.value)),Y()},xt=oe[$];return(0,a.jsxs)("main",{id:"content",className:`chhat${l?" chhat--reel":""}`,children:[!l&&(0,a.jsxs)("header",{className:"chhat__top",children:[(0,a.jsx)(mt,{to:"/arcade",className:"chhat__back",children:"\u2190 arcade"}),(0,a.jsxs)("h1",{className:"chhat__title",children:[(0,a.jsx)("span",{lang:"hi",children:"\u091B\u0924"})," \xB7 Chhat"]}),(0,a.jsx)("p",{className:"chhat__sub",children:"a year on the terrace \xB7 24 seconds a loop \xB7 reach in and play"})]}),(0,a.jsxs)("div",{className:"chhat__stage",children:[(0,a.jsxs)("div",{className:"chhat__left",children:[(0,a.jsxs)("figure",{className:`chhat__screen${l?"":" is-live"}`,ref:d,...l?{}:{onPointerDown:jt,onPointerMove:Wt,onPointerUp:pt,onPointerCancel:pt,onContextMenu:e=>e.preventDefault()},children:[(0,a.jsx)("canvas",{ref:k,role:"img","aria-label":"A dot-matrix picture of a flat Indian rooftop through one year: summer heat, monsoon rain, Diwali lamps, winter fog and kites"}),!l&&(0,a.jsxs)("div",{className:"chhat__over",ref:v,"aria-hidden":"true",children:[xt&&(0,a.jsx)("div",{className:"chhat__hold",style:{height:`${xt*100}%`}}),B&&(0,a.jsx)("span",{className:"chhat__pulse",style:{left:`${B.x/96*100}%`,top:`${B.y/104*100}%`}}),(0,a.jsx)("div",{className:"chhat__pops",ref:A})]})]}),!l&&(0,a.jsxs)("p",{className:"chhat__hint",children:[(0,a.jsx)("i",{"aria-hidden":"true"}),ee[$]]},$),(0,a.jsxs)("div",{className:"chhat__status","aria-live":"off",children:[(0,a.jsxs)("p",{children:[(0,a.jsx)("b",{children:"@dashedthoughts"}),(0,a.jsx)("span",{ref:G,children:"t 00.00s"})]}),(0,a.jsx)("p",{ref:F,children:"summer"}),!l&&(0,a.jsx)("p",{className:"chhat__you","aria-live":"polite",children:R?(0,a.jsxs)("span",{className:"is-on",children:["\u203A ",(0,a.jsx)("b",{children:R.call})," // ",R.note]},R.id):(0,a.jsx)("span",{children:"\u203A // waiting for your hands"})})]}),!l&&(0,a.jsxs)("div",{className:"chhat__controls",children:[(0,a.jsx)("button",{type:"button",className:"chhat__play",onClick:J,"aria-label":ft?"Pause":"Play",children:ft?"\u275A\u275A":"\u25B6"}),(0,a.jsxs)("div",{className:"chhat__scrub",children:[(0,a.jsx)("input",{ref:K,type:"range",min:"0",max:24,step:"0.01",defaultValue:"0",onInput:Ht,"aria-label":"Month of the year"}),(0,a.jsx)("ol",{"aria-hidden":"true",children:Vt.map((e,t)=>(0,a.jsx)("li",{className:t===qt?"on":"",children:e},t))})]})]})]}),(0,a.jsx)(ae,{bodyRef:p,stateRef:M})]}),!l&&(0,a.jsxs)("p",{className:"chhat__note",children:["The flat concrete roof of an old town house, from April round to March. Every dot is one cell of a 96 \xD7 104 grid, coloured by the code beside it. Left alone, any moment of the year always looks the same; reach in, and the code that answers your hand lights up in amber.",(0,a.jsx)("span",{className:"hint-keys",children:"Drag the picture sideways to move through the year. Space pauses, the arrow keys step a month, Enter does what the hint says."})]})]})}export{se as default};
