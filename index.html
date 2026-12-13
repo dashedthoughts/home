@@ -1961,6 +1961,104 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 @media (max-width: 560px) { .piece { grid-template-columns: 104px 1fr; } .piece__title { font-size: 1.3rem; } }
 @media (prefers-reduced-motion: reduce) { .piece { transition: none; } .piece:hover { transform: none; } }
 
+/* ==========================================================================
+   MOTION SERIES · five moves, each with one job
+   1 odometer stats      the numbers are the proof, so they arrive like a gauge settling
+   2 case file decrypt   files decode as you reach them (the courier-run idea, on the page)
+   3 card-to-page morph  opening a file keeps your eye on the same object
+   4 scroll heat bar     where you are on the page, in REDLINE's heat colours
+   5 typing terminal     the contact prompt types itself, then waits with a caret
+   Every move has a reduced-motion path: the finished state, shown at once.
+   Only transform, opacity and clip-path animate.
+   ========================================================================== */
+
+/* ---------- 1 · odometer ---------- */
+.odo { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+.odo__c { display: inline-block; }
+.odo__d { position: relative; display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: baseline; }
+.odo__sizer { visibility: hidden; }
+.odo__drum {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(calc(var(--from) * -1em));
+  will-change: transform;
+}
+.odo__drum > span { display: block; height: 1em; line-height: 1; }
+.odo.is-on .odo__drum {
+  transform: translateY(calc(var(--to) * -1em));
+  transition: transform 1.7s cubic-bezier(0.16, 0.84, 0.24, 1);
+  transition-delay: calc(var(--k) * 110ms + var(--i, 0) * 140ms);
+}
+/* ---------- 2 · case file decrypt ---------- */
+.decrypt { display: inline; }
+.tile__scan {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0, transparent calc(100% - 2px), color-mix(in srgb, var(--c) 30%, #fff) calc(100% - 2px));
+  box-shadow: 0 0 0 0 transparent;
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.tile.in .tile__scan { animation: tile-scan 620ms var(--ease-snap) both; animation-delay: calc(var(--i, 0) * 120ms + 60ms); }
+@keyframes tile-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  85% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+/* the cover is uncovered by the scan line, top to bottom */
+.tile.reveal .tile__cover { clip-path: inset(0 0 100% 0); }
+.tile.in .tile__cover { animation: tile-uncover 560ms var(--ease-snap) both; animation-delay: calc(var(--i, 0) * 120ms + 60ms); }
+@keyframes tile-uncover { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.tile__meta { transition: opacity 300ms; }
+.tile.reveal:not(.in) .tile__meta { opacity: 0; }
+
+/* ---------- 3 · card-to-page morph (View Transitions) ---------- */
+.cf__screen { view-transition-name: case-stage; }
+.cf__title { view-transition-name: case-title; }
+::view-transition-group(case-stage),
+::view-transition-group(case-title) { animation-duration: 460ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(case-stage),
+::view-transition-new(case-stage) { animation-duration: 460ms; }
+::view-transition-image-pair(case-stage) { isolation: auto; }
+::view-transition-old(case-title),
+::view-transition-new(case-title) { height: 100%; object-fit: none; object-position: left top; }
+::view-transition-old(root) { animation: vt-out 220ms ease both; }
+::view-transition-new(root) { animation: vt-in 320ms 120ms ease both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+
+/* ---------- 4 · scroll heat bar ---------- */
+.nav__heat { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; overflow: hidden; }
+.nav__heat i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--data), var(--signal) 60%, var(--alert));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.nav__heat.is-js i { transform: scaleX(var(--p, 0)); }
+@supports (animation-timeline: scroll()) {
+  .nav__heat i { animation: heat-fill linear both; animation-timeline: scroll(root block); }
+  @keyframes heat-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+/* ---------- 5 · typing terminal ---------- */
+.type-rest { visibility: hidden; }
+.caret--solid { animation: none; }
+
+/* ---------- reduced motion: the finished state, at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .odo .odo__drum { transition: none !important; transform: translateY(calc(var(--to) * -1em)); }
+  .tile__scan { display: none; }
+  .tile.reveal .tile__cover, .tile.in .tile__cover { clip-path: none; animation: none !important; }
+  .tile.reveal:not(.in) .tile__meta { opacity: 1; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 /* ITO 糸 · printed-comic UI over the game. Uses the site tokens (fonts, signal colours, cuts). */
 .ito { --ink: #140a2a; --paper: #f4ecd8; --paper2: #fff6e0; --yel: var(--signal, #fcee0a); --mag: var(--hype, #ff2bd6); --cy: var(--data, #00f0ff);
   position: absolute; inset: 0; overflow: hidden; background: #120a26; color: var(--ink); font-family: var(--f-body); container-type: size; user-select: none; -webkit-user-select: none; }
@@ -2827,8 +2925,142 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
   .machi:has(.m-ctx) .m-toast { top: auto; bottom: 280px; }
 }
 @media (max-height: 520px) and (orientation: landscape) { .m-ctx { top: auto; } .m-req { left: auto; right: 8px; } .machi .m-ctx.m-ctx--stamp { width: min(370px, calc(100% - 200px)); } .machi:has(.m-ctx) .m-toast { top: 48px; bottom: auto; } }
+
+/* ==========================================================================
+   PHONE AND TOUCH · loaded last so it can settle the small-screen details
+   Rules of thumb used here (from Apple's Human Interface Guidelines):
+   44pt minimum touch targets, 16px+ text in fields (no auto-zoom), respect the safe areas,
+   no grey tap flash, keep controls clear of the screen edge where the back swipe starts.
+   ========================================================================== */
+
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, [role='button'], input, select, textarea, label, summary { touch-action: manipulation; }
+html.is-menu, html.is-menu body { overflow: hidden; }
+
+/* ---------- phone menu: one tidy bar, a sheet for the rest ---------- */
+.nav__menu, .sheet, .sheet__scrim { display: none; }
+@media (max-width: 860px) {
+  .nav {
+    flex-wrap: nowrap;
+    padding-top: max(var(--sp-2), env(safe-area-inset-top));
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  }
+  .nav__links { display: none; }
+  .nav__mood { order: 2; margin-left: auto; min-height: 44px; padding: 0 12px; font-size: 0.72rem; }
+  .nav__menu {
+    order: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    font: 600 0.85rem / 1 var(--f-display);
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    cursor: pointer;
+  }
+  .nav__menu.is-open { color: var(--signal); border-color: var(--signal); }
+  .nav__burger { position: relative; width: 16px; height: 10px; }
+  .nav__burger i { position: absolute; left: 0; right: 0; height: 2px; background: currentColor; transition: transform 240ms var(--ease-snap), top 240ms var(--ease-snap); }
+  .nav__burger i:first-child { top: 0; }
+  .nav__burger i:last-child { top: 8px; }
+  .nav__menu.is-open .nav__burger i:first-child { top: 4px; transform: rotate(45deg); }
+  .nav__menu.is-open .nav__burger i:last-child { top: 4px; transform: rotate(-45deg); }
+
+  .sheet[hidden] { display: none; }
+  .sheet.is-open {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-3) max(var(--gutter), env(safe-area-inset-right)) max(var(--sp-6), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    background: var(--bg);
+    border-bottom: var(--bw-thin) solid color-mix(in srgb, var(--data) 40%, transparent);
+    animation: sheet-in 260ms var(--ease-snap) both;
+  }
+  @keyframes sheet-in { from { opacity: 0; transform: translateY(-8px); } }
+  .sheet ul { list-style: none; margin: 0 0 var(--sp-4); padding: 0; }
+  .sheet li + li { border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+  .sheet a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 56px;
+    font: 700 1.35rem / 1 var(--f-display);
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .sheet a span { font-size: 1rem; color: var(--ink-muted); }
+  .sheet a:active { color: var(--signal); }
+  .sheet a.nav__play { color: var(--data); }
+  .sheet a.nav__chill { color: var(--hype); }
+  .sheet__k { margin: var(--sp-2) 0 0; font: 400 var(--fs-hud) / 1 var(--f-mono); letter-spacing: var(--track-hud); color: var(--ink-muted); }
+  .sheet__row { display: flex; gap: var(--sp-5); }
+  .sheet__row li + li { border-top: 0; }
+  .sheet__row a { font-size: 1rem; color: var(--data); }
+  .sheet__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    border: 0;
+    padding: 0;
+    background: color-mix(in srgb, #000 55%, transparent);
+    animation: scrim-in 220ms ease both;
+  }
+  @keyframes scrim-in { from { opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet.is-open, .sheet__scrim { animation: none; }
+  .nav__burger i { transition: none; }
+}
+
+/* ---------- fields: 16px stops iOS from zooming in on tap ---------- */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* ---------- house minimum: nothing under 11px ---------- */
+.cf__tabs button i, .cf__pager span, .cf__single i, .case__inside { font-size: max(0.69rem, 11px); }
+.ch-face button, .ch-rng span { font-size: max(0.69rem, 11px); }
+
+/* ---------- case files on a phone ---------- */
+@media (hover: none) {
+  /* hover-only treatments have no hover to wait for */
+  .case__strip img { filter: none !important; }
+}
+/* slides can be pinched to read the small print; a one-finger swipe still turns the page */
+.deckstage__view { touch-action: pan-y pinch-zoom; }
+
+/* ---------- games on a phone ---------- */
+/* REDLINE: the page under the race never pans, zooms or selects text; its menus still scroll */
+.play { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.play .garage__body, .play .panel { touch-action: pan-y; }
+/* keyboard hints only where there is a keyboard to press */
+@media (hover: none) and (pointer: coarse) { .hint-keys { display: none; } }
+@media (pointer: coarse) {
+  /* every in-game button a thumb needs is at least 44pt */
+  .hud2__pause { width: 44px !important; height: 44px !important; }
+  .nk-pausebtn { height: 44px; opacity: .8; }
+  .ito-pausebtn { width: 44px; height: 44px; }
+  .m-icon { min-width: 44px; height: 44px; }
+  .m-mini, .m-chip, .m-btn--sm { position: relative; }
+  .m-mini::after, .m-chip::after, .m-btn--sm::after { content: ''; position: absolute; inset: -8px; }
+  /* REDLINE steering sits a comfortable thumb's reach in from the edge and clear of the home bar */
+  .pad { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}
 </style>
 </head><body><div id="root"></div>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
-<script type="module" src="./assets/app-JQXVEPY3.js"></script>
+<script type="module" src="./assets/app-6ZCYMJ2Z.js"></script>
 </body></html>
