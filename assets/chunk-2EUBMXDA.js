@@ -1,1 +1,0 @@
-import{a as r}from"./chunk-BY3AMQQ6.js";import{b as o,c as t}from"./chunk-TMUNWG64.js";t();var n=o(r(),1),u="ANURAAG DASH \xB7 home";function c(e){(0,n.useEffect)(()=>{if(e)return document.title=e,()=>{document.title=u}},[e])}export{u as a,c as b};
