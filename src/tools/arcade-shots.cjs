@@ -7,7 +7,7 @@
 //   --dir   the built site (default: the repo root)
 //   --out   where <game>.jpg goes (default: media/arcade in the repo). Try a scratch folder first and look.
 //   --at    seconds of play before the picture, to pick another moment (default: per game, below)
-//   CHROME=/path/to/chromium uses that browser. Software GL is slow: allow a minute or two per game.
+//   CHROME=/path/to/chromium uses that browser. Software GL is slow: allow a few minutes per game.
 //
 // The lead cabinet on a wide screen is nearly square, so the subject has to sit in the middle 540 px of the frame.
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -28,7 +28,7 @@ const GAMES = {
     route: '/arcade/kumite', at: 7, ready: () => window.__game?.id === 'kumite', wide: 1846, x: () => innerWidth * 0.74,
     play: (t) => { const g = window.__game, R = g.renderer, draw = R.draw; R.draw = (S, dt, o) => draw.call(R, S, dt, { ...o, noHud: true }); g.startMatch({ p1: 'rin', p2: 'ganji', cpu1: true, cpu2: true, manual: true }); g.advance(t); },
   },
-  kaze: { route: '/arcade/kaze', at: 6, ready: () => window.__game?.id === 'kaze', wide: 1600, x: () => { const E = window.__game.engine, s = E.s, foe = s.foes.filter((f) => f.st !== 'dead' && Math.abs(f.x - s.p.x) < 320).sort((a, b) => Math.abs(a.x - s.p.x) - Math.abs(b.x - s.p.x))[0]; return E.r.worldToScreenX(foe ? (foe.x + s.p.x) / 2 : s.p.x); }, play: (t) => { const g = window.__game; g.engine.r.drawHUD = () => {}; g.goto(0, 0); g.bot(true); g.advance(t, { render: true }); } },
+  kaze: { route: '/arcade/kaze', at: 13, ready: () => window.__game?.id === 'kaze', wide: 1600, x: () => { const E = window.__game.engine, s = E.s, foe = s.foes.filter((f) => f.st !== 'dead' && Math.abs(f.x - s.p.x) < 320).sort((a, b) => Math.abs(a.x - s.p.x) - Math.abs(b.x - s.p.x))[0]; return E.r.worldToScreenX(foe ? (foe.x + s.p.x) / 2 : s.p.x); }, play: (t) => { const g = window.__game; g.engine.r.drawHUD = () => {}; g.goto(0, 0); g.bot(true); g.advance(t, { render: true }); } },
   machi: { route: '/arcade/machi', at: 2, ready: () => window.__game?.id === 'machi', play: (t) => { const g = window.__game; g.jump(12); g.setTime(20.5); g.pause(); g.advance(t); } },
 };
 
