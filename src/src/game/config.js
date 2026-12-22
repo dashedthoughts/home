@@ -57,7 +57,7 @@ export const TIMES = {
   },
   dawn: {
     name: 'DAWN', zenith: '#22305e', horizon: '#f09a62', glow: '#ffb27a', fog: '#6b5468', fogTop: '#c98468', amb: '#6d6a90',
-    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0, body: [-0.86, 0.075, -0.5, 0.05], bodyColor: '#ffd9a0', haze: 0.0012, day: 0.55,
+    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0, body: [0.34, 0.1, 0.94, 0.05], bodyColor: '#ffd9a0', haze: 0.0012, day: 0.55,
   },
   outrun: {
     name: 'OUTRUN', zenith: '#150a33', horizon: '#c23a72', glow: '#ff7a59', fog: '#35163f', fogTop: '#7a2a5a', amb: '#4d3468',
@@ -80,8 +80,8 @@ export const DIFFICULTY = {
 
 // what each mode turns on. laps 0 = until you park or open the tenth file
 export const MODES = {
-  race: { name: 'RACE', laps: 2, rivals: true, traffic: 1, police: true, damage: true, files: true, blurb: 'Two laps, three couriers. Grab files on the way.' },
-  trial: { name: 'TIME TRIAL', laps: 1, rivals: false, traffic: 0, police: false, damage: false, files: false, blurb: 'One lap, empty road, your own ghost to beat.' },
+  race: { name: 'RACE', laps: 2, ghost: true, rivals: true, traffic: 1, police: true, damage: true, files: true, blurb: 'Two laps, three couriers. Grab files on the way.' },
+  trial: { name: 'TIME TRIAL', laps: 1, rolling: true, ghost: true, rivals: false, traffic: 0, police: false, damage: false, files: false, blurb: 'A flying lap on an empty road, against your own ghost.' },
   zen: { name: 'ZEN', laps: 1, rivals: false, traffic: 0.6, police: false, damage: false, files: true, assist: true, blurb: 'One slow lap towards sunrise. Nothing can go wrong.' },
   free: { name: 'FREE RUN', laps: 0, rivals: false, traffic: 0.9, police: true, damage: false, files: true, blurb: 'The whole city, no finish line. Park up when you like.' },
 };

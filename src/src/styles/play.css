@@ -38,6 +38,7 @@
 .rl-hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .55); font-family: var(--f-display); font-variant-numeric: tabular-nums; }
 .rl-hud .hide { display: none !important; }
 .rl-tl, .rl-tr, .rl-bl, .rl-br { position: absolute; }
+.rl-hud::before { content: ''; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgba(5, 6, 10, .66), rgba(5, 6, 10, .34) 55%, transparent); } /* lit windows go by behind the numbers */
 .rl-tl { top: var(--g); left: var(--g); display: flex; gap: 18px; align-items: flex-start; }
 .rl-pos { display: flex; align-items: baseline; }
 .rl-pos b { font-size: clamp(3rem, 6vw, 4.6rem); line-height: .8; letter-spacing: -.02em; }
@@ -65,9 +66,10 @@
 .rl-speed span { font-size: 1.05rem; font-weight: 600; opacity: .75; }
 .rl-speed em { order: -1; margin-right: auto; font-style: normal; font-weight: 700; font-size: 1.7rem; line-height: 1; width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid rgba(255, 255, 255, .5); border-radius: 3px; align-self: flex-end; }
 .rl-rpm i { position: relative; display: block; height: 5px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, .22) 86%, rgba(255, 50, 60, .75) 86%); overflow: hidden; }
-.rl-boost { display: grid; grid-template-columns: auto 1fr; }
+.rl-boost { display: grid; grid-template-columns: 82px 1fr; }
 .rl-boost i { width: 100%; height: 12px; }
 .rl-boost i::after { background: #37b6ff; transition: background 160ms; }
+.rl-boost.charging span { color: #7fd0ff; opacity: 1; }
 .rl-boost.charging i { box-shadow: 0 0 0 2px rgba(55, 182, 255, .55); }
 .rl-boost.full i::after { background: var(--signal); }
 .rl-boost.on i::after { background: #fff; }
@@ -90,12 +92,12 @@
 .rl-pausebtn { position: absolute; top: calc(var(--g) - 4px); right: calc(var(--g) + clamp(120px, 15vw, 190px) + 12px); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; opacity: .8; }
 .rl-pausebtn i { width: 5px; height: 18px; background: #f3f1ea; border-radius: 1px; }
 .rl-pausebtn:hover { opacity: 1; }
-.rl-count { position: absolute; left: 0; right: 0; top: 9%; text-align: center; pointer-events: none; font-family: var(--f-display); text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
-.rl-count b { display: block; font-size: clamp(5rem, 13vw, 9.5rem); line-height: .85; animation: rl-count 900ms cubic-bezier(.2, .9, .2, 1) both; }
-.rl-count.go b { color: var(--signal); }
-.rl--touch .rl-count { top: 17%; }
-.rl-count span { position: fixed; left: 50%; bottom: calc(var(--g) + 8px); transform: translateX(-50%); padding: 12px 20px; background: var(--glass); border-radius: 4px; font-size: 1.15rem; font-weight: 600; white-space: nowrap; text-shadow: none; }
-@keyframes rl-count { from { transform: scale(1.5); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1); } }
+.rl-count { position: absolute; bottom: calc(var(--g) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--glass); border-radius: 4px; pointer-events: none; font: 600 1.2rem / 1.1 var(--f-display); white-space: nowrap; }
+.rl-count i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+.rl-count .on { background: #ff2b36; box-shadow: 0 0 12px rgba(255, 43, 54, .8); }
+.rl-count b { margin-left: 8px; }
+.rl-count.go i { background: #3dff86; box-shadow: 0 0 14px rgba(61, 255, 134, .9); }
+.rl--grid.rl--touch .rl-br { visibility: hidden; }
 .rl-how { position: absolute; bottom: calc(var(--g) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--glass); border-radius: 4px; pointer-events: none; font: 600 1.2rem / 1.1 var(--f-display); animation: rl-in 220ms ease-out; white-space: nowrap; }
 .rl-how kbd { font: 700 1.05rem / 1 var(--f-display); color: #0d0d0d; background: #f3f1ea; border-radius: 3px; padding: 7px 10px; }
 .rl-how__dots { display: flex; gap: 5px; }
@@ -112,12 +114,15 @@
 .rl-tb:active { background: rgba(255, 255, 255, .35) !important; }
 .rl-tb--drift { right: calc(var(--g) + 4px); bottom: calc(var(--g) + 96px); }
 .rl-tb--brake { right: calc(var(--g) + 98px); bottom: calc(var(--g) + 4px); }
-.rl-tb--boost { right: calc(var(--g) + 4px); bottom: calc(var(--g) + 4px); border-color: #37b6ff !important; }
-/* with thumbs on the glass the numbers move to the middle */
+.rl-tb--boost { right: calc(var(--g) + 4px); bottom: calc(var(--g) + 4px); border-color: transparent !important; }
+/* the tank: a ring round the button */
+.rl-tb--boost::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(#37b6ff calc(var(--v, 0) * 1turn), rgba(255, 255, 255, .28) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); }
+.rl-tb--boost.full::before { background: var(--signal); }
+.rl-tb--boost small { position: absolute; left: 0; right: 0; top: 54px; font: 600 .82rem / 1 var(--f-display); color: #9bdbff; }
+/* with thumbs on the glass the numbers sit upright in the middle; on its side the phone puts them in the gap beside the stick, clear of the car */
 .rl-hud--touch .rl-br { right: auto; left: 50%; bottom: calc(var(--g) - 4px); transform: translateX(-50%); width: 176px; gap: 5px; }
 .rl-hud--touch .rl-speed b { font-size: 3.4rem; }
 .rl-hud--touch .rl-speed em { width: 32px; height: 32px; font-size: 1.3rem; }
-.rl-hud--touch .rl-boost i { height: 9px; }
 .rl-hud--touch .rl-bl { top: calc(var(--g) + 62px); bottom: auto; gap: 6px; }
 .rl-hud--touch .rl-files b { font-size: 1.15rem; }
 .rl-hud--touch .rl-hp i { width: 78px; }
@@ -244,7 +249,6 @@
   .rl-tr { width: 104px; } .rl-pausebtn { right: calc(var(--g) + 112px); top: 8px; }
   .rl-sign { padding: 5px 14px 5px 8px; min-width: 150px; } .rl-sign svg { width: 32px; height: 32px; } .rl-sign b { font-size: 1.15rem; } .rl-sign span { font-size: .92rem; }
   .rl-toast { top: 66px; } .rl-toast b { font-size: 1.3rem; }
-  .rl-count { top: 17%; }
   .rl-end section { gap: 10px; justify-content: safe center; width: min(410px, 56vw); margin-right: var(--g); }
   .rl-end__head h2 { font-size: 2.5rem; } .rl-end__head p { margin-top: 4px; font-size: 1rem; }
   .rl-table { display: none; } .rl-figs b { font-size: 1.35rem; } .rl-splits { padding: 6px 0; }
@@ -255,6 +259,10 @@
   .rl-opened ul { margin-top: 6px; } .rl-opened a { padding: 6px 9px; font-size: .95rem; } .rl-figs b { line-height: 1; }
 }
 /* ---------------------------------------------------------------- tall screens (phones upright) */
+@media (min-aspect-ratio: 9/10) {
+  .rl-hud--touch .rl-br { left: 214px; bottom: calc(var(--g) + 8px); transform: none; width: 132px; }
+  .rl-hud--touch .rl-speed { justify-content: flex-start; gap: 6px; } .rl-hud--touch .rl-speed b { font-size: 2.3rem; min-width: 3ch; text-align: right; letter-spacing: -.02em; } .rl-hud--touch .rl-speed span { font-size: .92rem; } .rl-hud--touch .rl-speed em { width: 26px; height: 26px; font-size: 1.05rem; margin-right: 0; border-width: 1px; }
+}
 @media (max-aspect-ratio: 9/10) {
   .rl-garage { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 40%, rgba(5, 6, 10, .3) 62%, transparent 74%); }
   .rl-panel { top: auto; left: var(--g); right: var(--g); width: auto; gap: 12px; padding-bottom: calc(var(--g) + 4px); max-height: 100%; }
@@ -271,7 +279,7 @@
   .rl-how { white-space: normal; width: max-content; max-width: calc(100vw - 2 * var(--g)); }
   .rl--touch .rl-how { top: calc(var(--g) + 190px); } .rl--touch .rl-toast.low { top: calc(var(--g) + 252px); }
   .rl-hud--touch .rl-br { bottom: 214px; }
-  .rl-count { top: 26%; } .rl-count span { padding: 0 30px; }
+  .rl--touch .rl-count { bottom: 226px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rl *, .rl *::before, .rl *::after { animation: none !important; transition: none !important; }
