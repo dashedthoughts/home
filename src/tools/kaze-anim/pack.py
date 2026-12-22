@@ -56,8 +56,8 @@ if __name__ == '__main__':
     if sys.argv[1] == '--merge': merge(sys.argv[2]); sys.exit()
     J = []
     for w in sys.argv[1].split(','):
-        import clips_ren, clips_foes; C = clips_ren.C if w == 'ren' else clips_foes.ALL[w]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else C
-        J += [('ren' if w == 'ren' else 'foes:'+w, k) for k in only if k in C]
+        import clips_ren, clips_foes, clips_arms; C = clips_ren.C if w == 'ren' else clips_arms.ALL[w] if w.startswith('r_') else clips_foes.ALL[w]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else C
+        J += [('ren' if w == 'ren' else ('arms:' if w.startswith('r_') else 'foes:')+w, k) for k in only if k in C]
     if os.environ.get('SKIP'): J = [j for j in J if not os.path.exists(f"{CACHE}/{j[0].split(':')[-1]}/{j[1]}.json")]
     t = time.time()
     with Pool(int(os.environ.get('NP', 4))) as p:

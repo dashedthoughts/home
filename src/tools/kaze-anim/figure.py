@@ -333,6 +333,18 @@ class Figure:
                 for a in (0, 1.57, 3.14, 4.71):
                     c = g0+sd*(4+(LN-4)*q); d = edge*np.cos(a)+side*np.sin(a); r = np.interp(q, [0, .2, .9, 1], [1.3, 2.2, 3.6, 2.6]); C.append(dict(p=[c+d*r*.9, c+d*(r+1.1)], w=1.0, t=.98, b=1., taper=1.))
             s.anch['tip'] = g0+sd*LN; s.anch['guard'] = g0+sd*4
+        elif w == 'fans':
+            # iron war fans, one in each hand: dark ribs, pale paper, a red edge
+            ld = unit(J['lwr']-J['lel']); lg = J['lwr']+ld*1.9; R_ = L.get('blade', 19.); zz = np.array([0, 0, 1.])
+            for c0, d0, tw in ((g0, sd, .22), (lg, unit(ld*np.array([1., 1., .25])), -.22)):
+                e0 = unit(np.cross(zz, d0)); nn = unit(np.cross(d0, e0)); sp_ = 1.12; aa = np.linspace(-sp_, sp_, 15)
+                for r0, r1, part in ((2.5, R_*.72, PROP), (R_*.72, R_, SCARF)):
+                    rr_ = np.linspace(r0, r1, 4)
+                    V = np.array([[c0+(d0*np.cos(a)+e0*np.sin(a))*r+nn*(.5*(j % 2)+tw*r*.12) for j, a in enumerate(aa)] for r in rr_])
+                    uv = np.stack(np.meshgrid(rr_, aa*8, indexing='ij'), -1).reshape(-1, 2); T_ = grid_tris(4, 15, False)
+                    for sg in (1, -1): m.add(V.reshape(-1, 3)+nn*.12*sg, T_ if sg > 0 else T_[:, ::-1], uv, part, np.tile(nn*sg, (60, 1)))
+                for a in aa[::2]: C.append(dict(p=[c0+(d0*np.cos(a)+e0*np.sin(a))*r+nn*.7 for r in (1.5, R_*.5, R_*.98)], w=.55, t=.95, b=.8, straight=1))
+            s.anch['tip'] = g0+sd*R_; s.anch['guard'] = g0+sd*3
         elif w == 'bow':
             h0 = J['lwr']+unit(J['lwr']-J['lel'])*2; up = unit(np.array([-sd[1], sd[0], 0.])); pull = P.get('draw', 0.)
             q = np.linspace(-1, 1, 15); LN = 33.

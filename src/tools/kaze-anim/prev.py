@@ -36,4 +36,4 @@ if __name__ == '__main__':
         while len(im) % mx: im.append(Image.new('RGB', im[0].size, (226, 217, 198))); lb.append('')
         im += g; lb += l
         if max(sh) > 1: print(k, 'leg reach short by', [round(float(q), 1) for q in sh])
-    sheet(im, mx if mx <= 12 else 12, S+'prev.png', lb)
+    sheet(im, mx if mx <= 12 else 12, S+__import__('os').environ.get('OUT', 'prev')+'.png', lb)
