@@ -71,7 +71,7 @@ def solve(P, B=BODY):
         return sh + np.array([np.cos(a)*r, np.sin(a)*r, 0.]) + Fy[:,2]*P[s+'s']*1.0
     def arm(s, sg, tgt):
         sh = J[s+'sh']; e = P[s+'e']
-        pole = -Fy[:,1]*1.0 - Fy[:,0]*.45 + Fy[:,2]*sg*(.35 + e/40.) + Fy[:,1]*(e/60.)
+        pole = -Fy[:,1]*1.0 - Fy[:,0]*.45 + Fy[:,2]*sg*(.35 + e/40.) + Fy[:,1]*(e/60.) - Fy[:,0]*P.get(s+'b', 0.)      # b: the elbow is driven back, as it is when an arm swings
         el, w = ik2(sh, tgt, B['upper'], B['fore'], pole); J[s+'el'] = el; J[s+'wr'] = w
     rt = polar('r', 1); arm('r', 1, rt)
     J['grip'] = J['rwr'] + sd*1.2

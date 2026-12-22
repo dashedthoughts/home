@@ -131,7 +131,7 @@ def cloudsea(S, x0, x1, y, h, seed=0, D=.34, n=7, pig=INK):
     R = RNG(seed)
     for r in range(3):
         for i in range(n):
-            cx = x0 + (x1 - x0) * (i + R.uniform(.1, .9)) / n; rx = (x1 - x0) / n * R.uniform(.7, 1.3); ry = h * R.uniform(.35, .7); cy = y + h * (r * .42 + R.uniform(-.1, .1)); V = view(S, cx - rx * 1.3, cy - ry * 1.5, cx + rx * 1.3, min(S.y1, cy + h * 1.2)); X, Y = np.meshgrid(V.xs(), V.ys()); top = cy - ry * np.sqrt(np.clip(1 - ((X - cx) / rx) ** 2, 0, 1)) * (.8 + .35 * V.noise(rx * .3, 3, seed=seed + i + r * 9)); d = Y - top; ins = np.clip(np.minimum(1 - np.abs(X - cx) / rx, .3) / .3, 0, 1); m = (np.clip(d * V.s * .5 + .5, 0, 1) * ins).astype(np.float32)
+            cx = x0 + (x1 - x0) * (i + R.uniform(.1, .9)) / n; rx = (x1 - x0) / n * R.uniform(.7, 1.3); ry = h * R.uniform(.35, .7); cy = y + h * (r * .42 + R.uniform(-.1, .1)); V = view(S, cx - rx * 1.3, cy - ry * 1.5 - h * .9, cx + rx * 1.3, min(S.y1, cy + h * 1.2)); X, Y = np.meshgrid(V.xs(), V.ys()); top = cy - ry * np.sqrt(np.clip(1 - ((X - cx) / rx) ** 2, 0, 1)) * (.8 + .35 * V.noise(rx * .3, 3, seed=seed + i + r * 9)); d = Y - top; ins = np.clip(np.minimum(1 - np.abs(X - cx) / rx, .3) / .3, 0, 1); m = (np.clip(d * V.s * .5 + .5, 0, 1) * ins).astype(np.float32)
             V.cover(m * np.clip(1 - (d - h * .5) / (h * .5), 0, 1).astype(np.float32) * .97); rim = np.exp(-np.clip(-d, 0, None) / (h * .20)) * (d < 0) * ins; V.wash((rim * np.clip(V.noise(rx * .4, 3, seed=seed + 40 + i) * 2 - .5, 0, 1.2)).astype(np.float32), D * R.uniform(.5, 1.1), pig, edge=0, gran=.3, cloud=.6, cell=60, seed=seed + i)
 
 def cedar(S, x, y, h, D=2.2, seed=0, pig=INK, w=None, bare=.35):

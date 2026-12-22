@@ -39,35 +39,75 @@ def base(S, ch, x0=None, x1=None, col=None, yoff=0):
 def drip(S, x, y, l, D=2.2, pig=INK, w=1.6, seed=0):
     R = RNG(seed); S.stroke([(x, y, 1.2), (x + R.uniform(-1, 1), y + l * .5, .6), (x + R.uniform(-1, 1), y + l, .8)], w, D, dry=(0, .15), taper=(0, .02), pig=pig, wet=.6); dab(S, x, y + l, w * R.uniform(.8, 1.3), D, pig, seed)
 
-def slab(S, ch, x0, x1, D=2.6, pig=INK, seed=1, body=1., under=1., drips=1., pools=1., tint=None, yoff=0, line=1., pale=.5, L=(240, 640), w=(9, 22), gaps=.25, grit=1.):
-    """the ground: a few long loaded strokes laid side by side, run dry at the end; heavy where the brush stopped, dripping
-    and spattering into bare paper below. THE EMPTY PAPER: one line to stand on and nothing under it, so the blots, drips and pools are off for every chapter"""
-    under *= .4; drips = pools = pale = 0; tint = None
-    R = RNG(seed); gy = lambda x: G(ch, x) + yoff; V = view(S, x0 - 60, S.y0, x1 + 60, S.y1)
-    g = -gh(ch, V.xs()).astype(np.float32) + yoff; d = V.ys()[:, None] - g[None, :]; e = np.clip(np.minimum(V.xs() - x0, x1 - V.xs()) / 160 + .3, 0, 1)[None, :]; n1 = noise(1, V.w, 380 * S.s, R, 2)[0][None, :]
-    if pale: env = (np.exp(-((d - 84) / 46) ** 2) * e * np.clip((.42 - n1) * 5, 0, 1) * (d > 1)).astype(np.float32); bloom(V, env * .98, pale * .8, pig, seed + 3, 130, .7, .16, .52, 1.15)
-    if tint:  # the season, let into the wet paper: one long pool, then a dry brush of the same colour dragged out of it
-        env = (np.exp(-((d - 62) / 40) ** 2) * e * np.clip((n1 - .5) * 5, 0, 1)).astype(np.float32); bloom(V, env, tint[1] * .62, tint[0], seed + 8, 150, .55, .26, .45, 1.2)
-        for i in range(int((x1 - x0) / 300)): a = R.uniform(x0, x1 - 200); l = R.uniform(160, 420); o = R.uniform(30, 110); S.stroke([(a + l * j / 5, gy(a + l * j / 5) + o + R.uniform(-2, 2), 1) for j in range(6)], R.uniform(8, 30), tint[1] * R.uniform(.3, .7), dry=(R.uniform(.3, .6), 1.05), taper=(.08, .4), pig=tint[0], wet=.15, dryp=1.4, rag=1.1)
-    def pull(x, l, off, wd, dd, dry, tp=(.03, .2), rev=False):
-        a, b = max(x0 - 30, x), min(x1 + 30, x + l)
-        if b - a < 130: return
-        m = max(4, int((b - a) / 46)); ph = R.uniform(0, 6); P = [(a + (b - a) * j / m, gy(a + (b - a) * j / m) + off + R.uniform(-1, 1) * min(2.5, wd * .06) + wd * .05 * math.sin(j * .9 + ph), R.uniform(.8, 1.12)) for j in range(m + 1)]
-        if rev: P = P[::-1]
-        S.stroke(P, wd, dd, dry=dry, taper=tp, pig=pig, wet=.18, side=R.uniform(-.2, .9), dryp=R.uniform(.8, 1.7), sm=True, rag=1.1)
-    x = x0 - 40
-    while x < x1:  # the lip: one stroke answers another
-        l = R.uniform(*L); wd = R.uniform(*w) * body; pull(x, l, wd * .42, wd, D * R.uniform(.8, 1.1), (R.uniform(0, .3), R.uniform(.75, 1.02)), (R.uniform(.02, .1), R.uniform(.15, .4)), rev=R.random() < .4)
-        if R.random() < .75 * under: k = R.uniform(.3, .8); pull(x + l * R.uniform(-.1, .4), l * k, wd + R.uniform(4, 22), wd * R.uniform(.7, 1.9), D * R.uniform(.35, .95), (R.uniform(.25, .5), R.uniform(.9, 1.05)), rev=R.random() < .5)
-        if R.random() < .5 * under: pull(x + l * R.uniform(0, .6), l * R.uniform(.25, .6), R.uniform(46, 96), R.uniform(10, 40), D * R.uniform(.18, .5), (R.uniform(.35, .6), 1.05), (.12, .3), rev=R.random() < .5)
-        if pools and R.random() < .42 * pools:  # where the brush rested
-            px = x + l * R.uniform(.05, .3); V2 = view(S, px - 150, S.y0, px + 150, S.y1); py = gy(px); d2 = V2.ys()[:, None] - (-gh(ch, V2.xs()) + yoff)[None, :]; bloom(V2, ell(V2, px, py + 22, R.uniform(50, 100), R.uniform(22, 42)) * (d2 > 1.5) * 1.05, D * .9, pig, int(R.integers(1e6)), 34, .5, .05, .5, 1., .4)
-            for i in range(int(R.integers(0, 4) * drips)): q = px + R.uniform(-26, 26); drip(S, q, gy(q) + R.uniform(22, 34), R.uniform(12, 60), D * .9, pig, R.uniform(1.1, 2.4), int(R.integers(1e6)))
-            view(S, px - 160, S.y0, px + 160, S.y1).splat(px, py + 46, int(R.integers(6, 22) * grit), 40, (.5, 3.), D * .9, pig)
-        x += l * (1 - R.uniform(0, .12)) + (R.uniform(10, 70) if R.random() < gaps else -R.uniform(0, 30))
-    x = x0
-    while x < x1:  # a hair line that keeps the edge where the big strokes let go
-        l = R.uniform(30, 150); k = max(3, int(l / 16)); S.stroke([(x + l * j / k, gy(x + l * j / k) + R.uniform(-.6, 1.4), R.uniform(.3, 1.3)) for j in range(k + 1)], R.uniform(1.6, 4) * line, D * R.uniform(.5, .9), dry=(R.uniform(0, .3), R.uniform(.4, 1)), taper=(.15, .4), pig=pig, wet=.3); x += l + R.uniform(-10, 26)
+def road(S, ch, x0, x1, D=2.8, pig=INK, seed=1, wash=.2, w=(4.4, 17.), tint=None, fade=24, ends=(0, 0)):
+    """the ground: ONE line. A loaded brush drawn along the road without lifting: its upper edge is exactly where soles stand
+    (gh, the same curve the sim walks on), whole from end to end; it swells and thins, and only its lower edge runs dry into
+    hairs. Under it a breath of the same ink in water, fading to paper. Nothing else lies level near it, so nothing else can
+    be taken for the ground"""
+    V = view(S, x0, S.y0, x1, S.y1); R = RNG(seed); s = S.s; xs = V.xs(); d = (V.ys()[:, None] + gh(ch, xs)[None, :]).astype(np.float32); W = V.w
+    row = lambda c, o=2: noise(1, W, c * s, R, o)[0]
+    lo, hi = w; e = np.ones(W, np.float32)
+    if ends[0]: e *= np.clip((xs - x0) / ends[0], 0, 1)
+    if ends[1]: e *= np.clip((x1 - xs) / ends[1], 0, 1)
+    k = np.clip((row(380) - .30) * 2.6, 0, 1) * .8 + .2 * row(46); wd = (lo + (hi - lo) * k ** 1.4) * e ** .5; dry = np.clip((row(300) - .25) * 1.7, 0, 1) * (.35 + .65 * (1 - k)); top = np.clip(row(26, 3) - .52, 0, 1) * 2.4
+    nh = int(44 * s); H = cv2.resize(R.random((int(nh / 1.5) + 2, max(8, int(W / (120 * s))) + 2)).astype(np.float32), (W, nh), interpolation=cv2.INTER_CUBIC); H = np.clip(.75 * H + .25 * cv2.resize(R.random((nh, max(8, int(W / (34 * s))) + 2)).astype(np.float32), (W, nh), interpolation=cv2.INTER_LINEAR), 0, 1)
+    Hf = cv2.remap(H, np.repeat(np.arange(W, dtype=np.float32)[None, :], V.h, 0), np.clip(d * s, 0, nh - 1).astype(np.float32), cv2.INTER_LINEAR)
+    core = np.maximum(2.4, wd * (.60 - .50 * dry)) * np.minimum(1, e + .15); lip = np.clip((d - top) * s + .5, 0, 1); body = lip * np.clip((core - d) * s * .7 + .5, 0, 1)
+    q = (d - core * .7) / np.maximum(wd * (.75 + .9 * dry), 1); hair = lip * np.clip((Hf - .22 - .16 * dry - .52 * np.clip(q, 0, 2) ** 1.3) * 5, 0, 1) * (q < 1.3); hair *= np.clip(1.5 - V.tooth * (.5 + 1.3 * dry), 0, 1)
+    f = np.maximum(body * (.84 + .16 * Hf), hair * (.62 + .3 * Hf)) * (.84 + .28 * V.tooth); rim = body * np.exp(-((d - top) / 1.1) ** 2) * .22
+    V.ink(((f + rim) * D * (e > 0)).astype(np.float32), pig)
+    if wash:
+        c = np.clip((row(520) - .34) * 2.6, 0, 1) * e; m = (np.clip(d / 3, 0, 1) * np.exp(-np.clip(d, 0, None) / fade) * (.35 + .65 * c)[None, :]).astype(np.float32); V.wash(m, wash, pig, edge=0, gran=.5, cloud=.7, cell=70, seed=seed + 5)
+        if tint: c = np.clip((row(700) - .45) * 3, 0, 1) * e; V.wash((np.clip(d / 6, 0, 1) * np.exp(-np.clip(d - 6, 0, None) / (fade * 1.5)) * c[None, :]).astype(np.float32), tint[1], tint[0], edge=0, gran=.4, cloud=.9, cell=90, seed=seed + 6)
+
+def crag(S, x, sg, gy, pig, R, l=(90, 230)):
+    """the bank a bridge springs from: rock pulled down from the line itself, loaded at the lip and dry before the water. sg: which way the gap lies"""
+    for i in range(30):
+        t = R.random() ** 1.3; a = x + sg * 4 - sg * t * 66; h = R.uniform(*l) * (1 - .72 * t); w = R.uniform(7, 20) * (1 - .4 * t); S.stroke([(a, gy(a) + 3, .55), (a + sg * R.uniform(-3, 7), gy(a) + 3 + h * .35, 1), (a - sg * R.uniform(-4, 12), gy(a) + h, .5)], w, R.uniform(1., 2.5) * (1 - .45 * t), dry=(R.uniform(.05, .4), 1.03), taper=(.02, .5), pig=pig, side=sg * .6, wet=.15, rag=1.3, dryp=.9)
+    for i in range(9): a = x - sg * R.uniform(4, 60); y = gy(a) + R.uniform(14, 80); S.stroke([(a, y, .4), (a + sg * R.uniform(8, 22), y + R.uniform(4, 14), 1), (a + sg * R.uniform(20, 34), y + R.uniform(2, 24), .3)], R.uniform(2, 5), 2.2, dry=(0, .9), taper=(.1, .4), pig=pig)
+
+def trunk(S, P, D=2.4, seed=1, roots=((-1, 1.9), (1, 1.7), (-1, 1.15), (1, 1.05)), light=-1, pig=INK, bark=1., side=None):
+    """an old trunk, built the way a brush builds one. P [(x, y, width)] from the ground up. The paper of the trunk is left
+    bare first; long half-dry pulls run up it, thin on the lit side and loaded on the other, so it is round; the bark is
+    broken ticks across them; and its feet are roots that grip, not a cut end"""
+    R = RNG(seed); q = catmull([(p[0], p[1], p[2]) for p in P], 3.); n = np.gradient(q[:, :2], axis=0); n /= np.hypot(n[:, 0], n[:, 1])[:, None] + 1e-6; N = np.stack([-n[:, 1], n[:, 0]], 1); N *= np.sign(N[:, :1] + 1e-9); hw = q[:, 2] / 2; m = len(q)
+    at = lambda i, o: (q[i, 0] + N[i, 0] * hw[i] * o, q[i, 1] + N[i, 1] * hw[i] * o)
+    x, y, w = P[0]
+    for sg, l in roots:  # roots first: the trunk stands on them. Each is a few pulls fanned from one shoulder, with paper between
+        a = w * .26; L = w * l * .62
+        for z in range(4): v = z / 3; S.stroke([(x + sg * a * (.5 + .2 * v), y - w * (.78 - .42 * v), .5), (x + sg * a * (1.25 + .25 * v), y - w * (.34 - .17 * v), 1), (x + sg * (a + L * (.42 + .2 * v)), y - w * (.12 - .07 * v), .7), (x + sg * (a + L * (.8 + .25 * v)), y + 2, .14)], w * R.uniform(.09, .15), D * R.uniform(.75, 1.05), dry=(R.uniform(.05, .3), R.uniform(.8, 1.02)), taper=(.15, .4), pig=pig, side=-.4 * sg * light, wet=.2, rag=1.1)
+    body = S.mask(np.vstack([[at(i, -1) for i in range(m)], [at(i, 1) for i in range(m)][::-1]]), rough=w * .035, cell=w * .3); fd = np.clip((y - 3 - S.ys()[:, None]) / (w * .12), 0, 1) * np.clip((S.ys()[:, None] - q[-1, 1]) / (w * .4), 0, 1); S.cover((np.clip(body * 1.05, 0, 1) * fd).astype(np.float32)); S.wash((body * fd * np.clip((y - 2 - S.ys()[:, None]) / (w * .3), 0, 1)).astype(np.float32), .22, pig, edge=.3, cell=w * .6)
+    k = max(16, int(w * .55))
+    for i in range(k):  # the long pulls
+        o = R.uniform(-.96, .96); sh = .5 + .5 * o * -light; a = int(m * R.uniform(0, .45)) if i > k * .3 else 0; b = int(min(m - 1, a + m * R.uniform(.35, 1)))
+        if b - a < 8: continue
+        I = np.linspace(a, b, 7).astype(int); wob = R.normal() * .05; Z = [at(j, np.clip(o + wob * math.sin(t * 1.3), -1, 1)) + (R.uniform(.75, 1.15),) for t, j in enumerate(I)]
+        if R.random() < .5: Z = Z[::-1]
+        if R.random() < .32 + .65 * sh ** 1.2: S.stroke(Z, w * R.uniform(.035, .07 + .10 * sh), D * (.45 + .6 * sh), dry=(R.uniform(.1, .4) + .25 * (1 - sh), R.uniform(.85, 1.05)), taper=(.03, .3), pig=pig, wet=.15, rag=1.2, dryp=1.1)
+    for o, wd in ((-light * .95, .10), (light * .97, .045)): S.stroke([at(j, o) + (R.uniform(.6, 1.2),) for j in np.linspace(m * .2, m - 1, 9).astype(int)], w * wd, D, dry=(.0, .7), taper=(.02, .1), pig=pig, wet=.25)
+    for i in range(int(m * .9 * bark)):  # bark: short breaks across the grain
+        j = int(R.integers(int(m * .14) + 1, m - 2)); o = R.uniform(-.85, .8); sh = .5 + .5 * o * -light
+        if R.random() > .3 + .6 * sh: continue
+        l = w * R.uniform(.05, .16); p0 = at(j, o); S.stroke([(p0[0] - l, p0[1] + R.uniform(-2, 2), .5), (p0[0], p0[1] + l * .35, 1), (p0[0] + l, p0[1] - R.uniform(0, 3), .4)], w * R.uniform(.02, .045), D * R.uniform(.6, 1.05), dry=(.05, .7), taper=(.1, .4), pig=pig, wet=.2)
+    for i in range(7):  # toes between the roots, where the bark runs down into the earth
+        o = -.8 + 1.6 * (i + R.uniform(.2, .8)) / 7; p0 = at(int(m * .16), o * .8); S.stroke([(p0[0], p0[1], .5), (x + o * w * .46, y - w * .12, 1), (x + o * w * .62, y + R.uniform(0, 3), .3)], w * R.uniform(.06, .12), D * R.uniform(.7, 1), dry=(.1, .8), taper=(.15, .35), pig=pig, wet=.2, rag=1.)
+    for sg, l in roots:  # and the light catching the top of each root, the dark under it
+        a = w * .34; L = w * l * .55; S.stroke([(x + sg * a * .7, y - w * .2, .8), (x + sg * (a + L * .4), y - w * .03, 1), (x + sg * (a + L * .9), y + 4, .3)], w * .055, D, dry=(0, .6), taper=(.1, .4), pig=pig)
+    return at, m, hw
+
+def rope(S, at, m, hw, t, w=11, seed=1, papers=(-.45, .4), tufts=(-.75, 0, .72)):
+    """a straw rope tied round a trunk: it leaves the outline on both sides, sags in front and throws its shade on the bark"""
+    R = RNG(seed); j = int(m * t); c0 = q0 = at(j, 0); f = lambda o: (q0[0] + hw[j] * o, q0[1] + w * .8 * (1 - o * o)); O = np.linspace(-1.12, 1.12, 13); S.stroke([(f(o)[0], f(o)[1] + w * .75, 1) for o in O], w * .5, 2., dry=(0, .5), taper=(.05, .1), wet=.4)
+    for o in tufts:
+        x, y = f(o)
+        for i in range(6): S.stroke([(x + i - 3, y + w * .3, 1), (x + (i - 3) * 1.7, y + w * 1.2, .8), (x + (i - 3) * 2.2 + R.normal(), y + w * R.uniform(1.7, 2.3), .2)], 1.8, 1.4, dry=(0, .6), pig=OCHRE if i % 2 else INK)
+    for o in papers:  # folded paper: two leaves, each hung from the corner of the one above, stirred by the air
+        x, y = f(o); y += w * .35; k = w * .5; tl = o * 2 + 1.2
+        for q in range(3): a0 = (x + q * k * .62 + tl * q, y + q * k * 1.5); c = [a0, (a0[0] + k * 1.25, a0[1] + k * .35), (a0[0] + k * 1.15 + tl, a0[1] + k * 2.05), (a0[0] - k * .1 + tl, a0[1] + k * 1.7)]; mk = S.mask(c, rough=.3, cell=6); S.cover(np.clip(mk * 1.2, 0, 1), (1., .995, .97)); S.wash(mk, .10 + .1 * (q % 2), INK, edge=1.2, cell=9); S.stroke([c[1] + (.6,), c[2] + (1,), c[3] + (.5,)], 1.1, 1.9, dry=(0, .5), sm=False)
+    up, lo = [(f(o)[0], f(o)[1] - w * .5) for o in O], [(f(o)[0], f(o)[1] + w * .5) for o in O]; mk = S.mask(up + lo[::-1], rough=.5, cell=8); S.cover(mk); S.wash(mk, .55, OCHRE, edge=1.2, cell=14); S.wash(mk * 1., .16, INK, edge=1.4, cell=14)
+    n = int(np.hypot(*(np.array(f(1.1)) - f(-1.1))) / (w * .55)); T = np.linspace(-1.08, 1.02, n)
+    for a in T: p0, p1 = f(a), f(min(1.12, a + 2.2 / n * 1.3)); S.stroke([(p0[0], p0[1] + w * .46, .5), ((p0[0] + p1[0]) / 2, p0[1], 1), (p1[0], p1[1] - w * .46, .5)], w * .16, 2.3, dry=(0, .5), taper=(.1, .2), wet=.2)
+    for L in (up, lo): S.stroke([p + (R.uniform(.6, 1.2),) for p in L], 1.6, 2.4, dry=(0, .5), taper=(.03, .06), wet=.2)
 
 def noise1(x, seed, c=90.):
     t = x / c; i = math.floor(t); f = t - i; f = f * f * (3 - 2 * f); h = lambda n: (math.sin(n * 127.1 + seed * 311.7) * 43758.5453) % 1; return h(i) * (1 - f) + h(i + 1) * f

@@ -114,11 +114,11 @@ def f(d, p, w):
 C['idle2'] = loop(S2, 28, C0['idle2'], f)
 def walk():
     """legs like two stakes; the body rocks over them all of a piece"""
-    P, st = gait(24, WALK, stance=.60, lift=0., hipadd=4, flex=3, amp=dict(hip=1.35, knee=.62, ank=1.2)); up = {k: S1[k] for k in ('ra', 'rr', 'rs', 'sa', 'ss', 're', 'le', 'two', 'drawn', 'saya', 'lopen', 'lr', 'ls', 'hp', 'hy', 'cam', 'lens')}
+    from gaits import stroll; up = {k: S1[k] for k in ('ra', 'rr', 'rs', 'sa', 'ss', 're', 'le', 'two', 'drawn', 'saya', 'lopen', 'lr', 'ls', 'hp', 'hy', 'cam', 'lens')}
     def fn(p, d):
         c, s_ = np.cos(2*np.pi*p), np.sin(2*np.pi*p); c2 = np.cos(4*np.pi*(p-.12))
-        return dict(up, x=-4., yaw=54-8*c, **{q: v for q, v in bend(dict(yaw=54-8*c, st=-6+6*c, pitch=0., roll=3*s_, sb=0., sr=0., lean=-15+2*c2, bow=-5)).items() if q in ('pitch', 'roll', 'sb', 'sr')}, st=-6+6*c, hr=-4-7*np.sin(2*np.pi*(p-.1)), ra=S1['ra']+2*c2, sa=S1['sa']+2.5*np.cos(4*np.pi*(p-.25)), la=-80+18*c)
-    return clip(add(P, fn), loop=True, stride=st, dur=C0['walk'], vel=60.)
+        return dict(up, x=0., yaw=54-8*c, **{q: v for q, v in bend(dict(yaw=54-8*c, st=-6+6*c, pitch=0., roll=3*s_, sb=0., sr=0., lean=-2+2.5*c2, bow=2)).items() if q in ('pitch', 'roll', 'sb', 'sr')}, st=-6+6*c, hr=-4-7*np.sin(2*np.pi*(p-.1)), ra=S1['ra']+2*c2, sa=S1['sa']+2.5*np.cos(4*np.pi*(p-.25)), la=-80+18*c)
+    P, c = stroll(LOOKS['ono']['B'], fn, S=108, T=1.0, y=.6, lift=.7, heel=16, push=-46); return clip(P, vel=60., **c)
 C['walk'] = walk()
 def hop():
     """one leg, the pole across his shoulders: a long hop, a short hop, never the same twice running"""

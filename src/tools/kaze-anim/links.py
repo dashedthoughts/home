@@ -16,11 +16,20 @@ def mix(a, b, u, drag=None):
     for k in set(a) | set(b):
         p, q = a.get(k, REST.get(k)), b.get(k, REST.get(k))
         if not isinstance(p, (int, float, np.floating)) or not isinstance(q, (int, float, np.floating)): o[k] = p if u < .5 and p is not None else q; continue
-        if k not in LIN: q = p+((q-p+180.) % 360.-180.)
+        if k not in LIN:
+            q = p+((q-p+180.) % 360.-180.)
+            if k == 'sa' and abs(q-p) > 125 and np.sin(np.radians((p+q)/2)) > 0: q += -360. if q > p else 360.      # a blade turned right round goes past his knees, not over his hat
         w = u if not drag else float(np.clip(u*(1+drag.get(k, 0.))-drag.get(k, 0.)*(1 if u < 1 else 0), 0, 1)); o[k] = p+(q-p)*w
     return {k: v for k, v in o.items() if v is not None}      # legs given by angles in one and by footprints in the other: only one of them may speak
 DRAG = dict(ra=.18, rr=.12, sa=.34, ss=.3, hp=.2, la=.16)       # the body leads, the hand follows, the point arrives last
-def tween(a, b, n, out=True):
+def clear(P, B, L):
+    """a point that would go through the road swings out towards us"""
+    for d in P:
+        if d.get('drawn', 1.) < .5 or d.get('loose', 0) > .5: continue
+        h = solve(d, B)['rwr'][1]; q = np.sin(np.radians(d['sa']))*L
+        if h+q*np.cos(np.radians(d['ss'])) < 1.: d['ss'] = float(np.sign(d['ss'] or 1)*max(abs(d['ss']), min(80., np.degrees(np.arccos(np.clip((h-1.)/max(-q, 1e-6), 0, 1))))))
+    return P
+def tween(a, b, n, out=True, lift=1.):
     """n drawings strictly between a and b; the feet go one after the other, each lifted while it travels"""
     P = []
     for i in range(1, n+1):
@@ -29,7 +38,7 @@ def tween(a, b, n, out=True):
             f = float(np.clip((t-lo)/.62, 0, 1)); f = f*f*(3-2*f)
             for k in 'xpaz': 
                 if s+'f'+k in a and s+'f'+k in b: d[s+'f'+k] = a[s+'f'+k]+(b[s+'f'+k]-a[s+'f'+k])*f
-            step = abs(b[s+'fx']-a[s+'fx']); d[s+'fy'] = a[s+'fy']+(b[s+'fy']-a[s+'fy'])*f+min(5., .3*step)*4*f*(1-f)*.5
+            step = abs(b[s+'fx']-a[s+'fx']); d[s+'fy'] = a[s+'fy']+(b[s+'fy']-a[s+'fy'])*f+min(5., .3*step)*4*f*(1-f)*.5*lift
         P.append(d)
     return P
 def extend(C, L):
@@ -56,19 +65,19 @@ def extend(C, L):
             for k, c in list(C.items()):
                 if not c['loop'] and k not in ('to1', 'to2'): C[k] = dict(c, sa=side(c['poses'][0]), sz=side(c['poses'][-1]))
     if 'guardidle' in C and 'runsword' in C:
-        G = C['guardidle']['poses'][0]; R = C['runsword']['poses']; n = len(R); one = lambda P, dt: dict(poses=P, dt=dt, loop=False, vel=0, **{})
+        G = C['guardidle']['poses'][0]; R = C['runsword']['poses']; n = len(R); BL = (L or look()).get('blade') or 51.5; one = lambda P, dt: dict(poses=P, dt=dt, loop=False, vel=0, **{})
         for nm, a in (('swstop', R[0]), ('swstop2', R[n//2])):
             sk = mix(dict(G, pitch=G['pitch']-26, y=G['y']-1.5, x=G['x']-9, sb=G['sb']-8, rfx=G['rfx']+9, lfx=G['lfx']-1), a, .12)
             for s in 'rl': sk[s+'fy'] = 0.; sk[s+'fp'] = G[s+'fp']
             sk['rfp'] = 14.; low = mix(sk, G, .55); low['y'] = G['y']-3.
-            P = tween(a, sk, 2, False)+[sk, mix(sk, low, .25)]+tween(sk, low, 2)+[low]+tween(low, G, 4)+[dict(G)]; C[nm] = one(P, [.028, .028, .05, .05, .035, .035, .04, .035, .035, .04, .045, .05])
+            P = clear(tween(a, sk, 2, False)+[sk, mix(sk, low, .25)]+tween(sk, low, 2, lift=0.)+[low]+tween(low, G, 4, lift=0.)+[dict(G)], B, BL); C[nm] = one(P, [.028, .028, .05, .05, .035, .035, .04, .035, .035, .04, .045, .05])
         for nm, q in (('swstart', n//8),):
-            a = R[q]; P = tween(G, a, 3, False); C[nm] = one(P, [.035, .03, .028])
+            a = R[q]; P = clear(tween(G, a, 3, False), B, BL); C[nm] = one(P, [.035, .03, .028])
         for nm, src, m in (('dashend', 'dash', 6), ('airend', 'airslash', 5), ('swland', 'land', 6)):
             if src in C:
                 p = C[src]['poses']
                 if src == 'land': k = min(range(len(p)), key=lambda i: p[i]['y']); q = [dict(d, **{c: G[c] for c in ('drawn', 'saya', 'two', 'ra', 'rr', 'rs', 'sa', 'ss', 're', 'le', 'hr') if c in G}) for d in p[:k+2]]; C[nm] = one(q+tween(q[-1], G, m)+[dict(G)], list(C[src]['dt'][:k+2])+[.034+.004*i for i in range(m+1)])
-                else: C[nm] = one(tween(p[-1], G, m)+[dict(G)], [.03+.004*i for i in range(m+1)])
+                else: C[nm] = one(clear(tween(p[-1], G, m)+[dict(G)], B, BL), [.03+.004*i for i in range(m+1)])
     return C
 _got = {}
 def moves(m):

@@ -271,11 +271,8 @@ def wind_pine(S, P, clouds, D=2.8, w=20, seed=0, pig=INK, wash=None, limbs=(), r
     if wash:
         for i, (cx, cy, rx, ry) in enumerate(clouds):
             if i % 2 == 0: V = view(S, cx - rx * 1.9, cy - ry * 4.5, cx + rx * 1.9, cy + ry * 4.5); bloom(V, ell(V, cx + rx * .1, cy + ry * .6, rx * 1.05, ry * 2.0, 2.), .6, wash, seed + i, 40, .8, .22)
-    S.stroke(P, w, D, dry=(0, .45), taper=(0, .05), pig=pig, jit=w * .06, wet=.35, side=.5)
-    for i in range(26): k = R.uniform(0, len(P) - 1.01); j = int(k); f = k - j; px = P[j][0] * (1 - f) + P[j + 1][0] * f; py = P[j][1] * (1 - f) + P[j + 1][1] * f; q = w * .5 * P[j][2]; S.stroke([(px - q * .7, py + R.uniform(-2, 2), 1), (px + q * R.uniform(.2, .9), py + R.uniform(1, 6), .3)], 2, D, dry=(0, .5), pig=pig)
-    if roots:
-        x, y = P[0][:2]
-        for sg in (-1, 1, -1, 1): S.stroke([(x + sg * w * .3, y - w * .8, 1), (x + sg * w * 1.1, y - 1, .6), (x + sg * w * R.uniform(1.6, 3.2), y + 3, .2)], w * .5, D, dry=(0, .6), pig=pig, taper=(0, .5))
+    from land import trunk
+    x, y = P[0][:2]; Q = [(P[0][0], P[0][1], w * 1.75)] + [(p[0], p[1], w * p[2] * 1.12) for p in P[1:]]; trunk(S, Q, D, seed + 3, roots=((-1, 1.7), (1, 1.9), (-1, .9), (1, 1.)) if roots else (), pig=pig, bark=1.3)
     for L in limbs: S.stroke(L, w * .5, D, dry=(0, .5), taper=(0, .25), pig=pig, jit=w * .05, wet=.3)
     for i, (cx, cy, rx, ry) in enumerate(clouds):
         for _ in range(int(4 + rx / 22)): a = R.uniform(-.75, .3); l = R.uniform(.5, 1.05) * rx; oy = R.uniform(-.6, .7) * ry; arc = -ry * R.uniform(.2, .7); S.stroke([(cx + a * rx, cy + oy, .7), (cx + a * rx + l * .5, cy + oy + arc, 1.1), (cx + a * rx + l, cy + oy + R.uniform(-.2, .5) * ry, .6)], ry * R.uniform(.5, .95), D * R.uniform(.7, 1.05), dry=(R.uniform(.05, .4), R.uniform(.7, 1.)), taper=(.12, .35), pig=pig, dryp=1.3)

@@ -84,7 +84,14 @@ def stage():
     Z = tk([(0, END), (4, still(END, sb=2, hp=8)), (9, mk(MA, F(34, -32, 0, -76), y=23, x=2, sa=40, ra=-24, rr=24, pitch=30, hp=10)), (13, MA), (17, still(MA, y=-1.4, sb=5, hp=6)), (21, still(MA, y=.6, sb=-3, hp=-4)), (24, mk(MA, F(24, -26, 0, -50), y=36, x=3, sb=4, pitch=6, hp=2, ra=10)), (28.5, mk(G, F(-28, 12), y=31, sa=50, ra=-60, grip=-2, yaw=64)), (33, G)], 34)
     C['zan1'] = clip(ends(rooted(Z, 34, 13, 23, back=True), END, G), seg=[(5, .20), (17, .70), (12, .40)])
     C['guardidle'] = clip(alive(G, 28, 1.3, .8, sa=.6), fps=16, loop=True)
-    C['stalk'] = stalker(mk(G, two=1.), yaw=lambda c, s, c2: 60-7*c, st=lambda c, s, c2: 8+5*c, ra=lambda c, s, c2: -112+1.5*c2, sa=lambda c, s, c2: 3+.8*c2, pitch=36, sb=18)
-    C['runsword'] = runner(mk(G, two=0.), ra=lambda c, s, c2: -146-4*c, rr=26, rs=6, sa=lambda c, s, c2: -172+3*c2, ss=-4, la=lambda c, s, c2: -52+44*c, lr=20, ls=-3, le=18, lopen=1., re=10)
+    C['stalk'] = stalker(mk(G, two=1.), yaw=lambda c, s, c2: 60-7*c, st=lambda c, s, c2: 8+5*c, ra=lambda c, s, c2: -110+1.2*c2, sa=lambda c, s, c2: 2+.8*c2, pitch=24, sb=16)
+    C['runsword'] = runner(mk(G, two=0.), ra=lambda c, s, c2: -118-7*c, rr=25, rs=6, sa=lambda c, s, c2: -168+3*c2+2*c, ss=-4, la=lambda c, s, c2: -80+42*c, lr=19.5, ls=-3, le=0, lb=1.8, lopen=.3, re=10)
 stage()
+# ---- the last thrust: in under his guard with the shaft along the road, and then up, all of him behind it, both hands; and he holds it up there
+from fins import fin
+SA = mk(G, F(-84, -28, -64, 12, 14, 6), y=36, x=-56, yaw=46, st=8, pitch=34, sb=14, ra=-128, rr=22, sa=-3, ss=0); SB = mk(SA, F(6, -40, 10, -60, 20, 0), y=31, x=-24, yaw=60, st=14, pitch=40, sb=18, ra=-138, sa=-5)
+SW = mk(PULL, F(-8, 44, -26, 10, 26, 6), y=22, x=0, yaw=74, st=18, pitch=30, sb=22, ra=-146, rr=22, rs=4, sa=-9, ss=0, hp=-6, rk=34, lk=18)
+SUP = mk(B, F(-26, 52, -70, 0, -6, 6), y=20, x=17, yaw=22, st=-22, pitch=34, sb=2, two=1., grip=-22, ra=-26, rr=24, rs=2, sa=27, ss=0, hp=2, hy=10, rk=8, lk=22, lens=.4)
+C['fin_spear'] = fin(ends(tk([(0, SA), (5.5, SB), (11, SW), (16, still(SW, y=-1.6, st=3, rr=1)), (18, mk(SUP, y=22, x=13, pitch=40, ra=-50, sa=12)), (19, SUP), (20, still(SUP, x=1.5, y=1, ra=6, sa=2)), (23, still(SUP, x=1, y=.4, ra=5, sa=2)), (46, still(SUP, x=.5, y=-1, ra=2, hp=8, sb=2)), (57, mk(G, F(-28, 42, -30, 0), y=27, x=2, yaw=48, ra=-90, rr=18, sa=6)), (65, G)], 66), None, G),
+    (18, 4, 44), (.56, .12, 1.95), ([(2, .13), (7, .15), (15, .26)], [(18, .05), (20, .07)], [(23, 1.0), (45, .5), (57, .2), (65, .25)]), .4)
 ALL = dict(r_spear=fit(finish(C), LOOKS['r_spear']))

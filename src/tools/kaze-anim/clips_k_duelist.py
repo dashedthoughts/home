@@ -39,8 +39,8 @@ KEYS = dict(guard=(G, 0), bow=(BOW, 0), cut=(CUT, 220), stop=(STOP, 20), hip=(HI
 C = {}
 HP = dict(hp=.7, hy=.5); A = (.55, .12, .5)
 C['idle'] = breath(G, 26, .55, 1.73, lambda p, a, b, d: dict(la=G['la'], sa=d['sa']-1.6*b))
-C['walk'] = stride(G, w, flex=22, hipadd=6, amp=dict(hip=1.25, knee=.74, ank=.8), up=lambda p, c, s, c2, G: dict(yaw=50-4*c, st=-14+4*c, pitch=16, sb=5, sa=-28+1.2*c2, hy=10))
-C['charge'] = stride(G, w, 20, RUN, 205, 205, stance=.38, lift=1.0, hipadd=-10, flex=14, amp=dict(hip=1.34, knee=.92), up=lambda p, c, s, c2, G: dict(yaw=48-5*c, pitch=42+c2, sb=12, st=-22+5*c, roll=1.2*s, hp=-4, hy=10, two=0., saya=0., lopen=1., ra=-150+2*c2, rr=27, rs=2, re=14, sa=-170+2*c2, ss=8, la=-20+7*c, lr=22, ls=3, le=26))
+C['walk'] = stride(G, w, 104, .95, y=-5.4, lift=.62, heel=5, hips=((0., 51.), (.12, 50.6), (.30, 51.4), (.42, 51.4)), up=lambda p, c, s, c2, G: dict(yaw=48-5*c, st=-14+5*c, pitch=17+c2, sb=7, sa=-28+1.6*c2, ra=-40+1.5*c2, hp=2, hy=10))
+C['charge'] = stride(G, w, 146, .92, run=True, vel=180, y=-1.6, bob=.7, up=lambda p, c, s, c2, G: dict(yaw=42-6*c, pitch=28+1.5*c2, sb=13+1.5*c2, st=-14+8*c, roll=1.2*s, hp=2, hy=10, two=0., saya=0., lopen=.3, ra=-134+3*c2, rr=26.5, rs=2, re=14, sa=-161+4*np.cos(4*np.pi*(p-.22)), ss=8, la=-78+40*c, lr=20, ls=-1, le=0, lb=1.8))
 REST_ = mk(G, F(27, -24, 0, -30), y=40, x=4, pitch=10)
 # ---- one cut. He stands up into it, waits, and it is finished; then the flick of the wrist, which is the only thing he does for himself
 C['cut'] = blow3([(0, G), (3, mk(G, y=33, x=-1, two=.5, saya=.3, ra=-62, rr=23, sa=-6)), (8, BOW), (12, still(BOW, y=.7, sb=-2, sa=2)), (15.6, still(BOW, y=-1.6, sb=-5, sa=7, x=-1.4)), (17, TALL), (18, CUT), (19.2, STOP), (24, still(STOP, y=-.5, sb=1)), (30, still(STOP, y=-.4, sb=1.4)),
@@ -85,13 +85,13 @@ def die5():
     """driven back on his heels with the point ploughing the road in front of him; it stops him; and there, on one knee behind his own sword, he stays"""
     S_ = lambda x, **q: mk(G, F((x+37)/KF, (x+13)/KF, 24, 14), mk(dict(two=0., lopen=1., saya=0., x=x, y=41, yaw=34, st=8, pitch=20, sb=42, sr=0, hp=36, hy=12, rk=8, lk=12, ra=-24, rr=27, rs=2, la=6, lr=27, ls=0), **q))
     N_ = mk(G, F(-13/KF, -62/KF, 0, -78, 0, 1), dict(two=1., saya=0., x=-37, y=25, yaw=44, st=0, pitch=20, sb=22, sr=0, hp=26, hy=12, ra=10, rr=24, rs=0, re=26, le=26, rk=26, lk=16, lens=.2))
-    k = [(0, S_(-9, y=42, pitch=14, sb=36)), (2.4, S_(-15)), (6, S_(-23, y=39.4, sb=46)), (11, S_(-31, y=38, sb=44, pitch=22, hp=24)), (14, mk(N_, x=-35, y=33, pitch=10, sb=30, two=.5)), (17, mk(N_, y=23, sb=30, hp=40), 'in'), (19, mk(N_, y=26, sb=18, hp=12)), (22, mk(N_, y=26.4, sb=8, pitch=16, hp=-6)), (27, mk(N_, y=26.2, sb=8, pitch=16, hp=-7)), (31, mk(N_, y=23.6, sb=32, pitch=24, hp=58), 'in'), (32.6, mk(N_, y=24.4, sb=29, pitch=23, hp=52)), (35, mk(N_, y=23.6, sb=32, pitch=24, hp=60)), (37, mk(N_, y=23.6, sb=32, pitch=24, hp=60))]
-    c = clip(K(k, 38, dict(hp=.5)), dur=1.19)
-    for i in range(38):
+    k = [(0, S_(-9, y=42, pitch=14, sb=36)), (2.4, S_(-15)), (6, S_(-23, y=39.4, sb=46)), (11, S_(-31, y=38, sb=44, pitch=22, hp=24)), (14, mk(N_, x=-35, y=33, pitch=10, sb=30, two=.5)), (17, mk(N_, y=23, sb=30, hp=40), 'in'), (19, mk(N_, y=26, sb=18, hp=12)), (22, mk(N_, y=26.4, sb=8, pitch=16, hp=-6)), (27, mk(N_, y=26.2, sb=8, pitch=16, hp=-7)), (31, mk(N_, y=23.6, sb=32, pitch=24, hp=58), 'in'), (32.6, mk(N_, y=24.4, sb=29, pitch=23, hp=52)), (35, mk(N_, y=23.6, sb=32, pitch=24, hp=60))]; k = slump(G, k, -14)
+    c = clip(K(k, 51, dict(hp=.5)), dur=1.62)
+    for i in range(36):
         u = float(np.clip((i-1)/13., 0, 1)); lean_on(c, w, i, i, (float(np.interp(i, [0, 3, 11, 17], [48, 41, 24, 12])), .8), float(np.interp(i, [0, 4, 11, 17, 21, 31, 37], [-50, -58, -62, -58, -66, -62, -61])), ease=1)
-    c['hold'] = True; return lay_saya(c, 1)
+    let_go(c, w, 36, 6, 30, 0.); c['hold'] = True; return lay_saya(c, 1)
 C['die5'] = die5()
-C['die3'] = lay_saya(spun(w, G, 40, 1.38, (4, 17, 40, -360), 1, up=48), 1)
+C['die3'] = lay_saya(fold_fall(w, G, 40, 1.38, up=.38), 1); C.update({k: lay_saya(c, 1) for k, c in falls(w, G, 'arch', 'fold').items()})
 def die2():
     """cut, and he knows it; he comes up straight, lets the sword go, looks at the sky, and goes over like a felled tree"""
     U = f(G, F(8, 4, 0, 0), y=50.4, x=3, yaw=26, st=0, pitch=0, sb=4, saya=0., lopen=1., ra=-62, rr=26, sa=-62, la=-86, lr=26, hp=10)

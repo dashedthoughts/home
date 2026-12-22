@@ -37,7 +37,7 @@ export class Audio {
   env(g, t, a, peak, dur, rel) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
   // ---------- the score: stems on one bar clock ----------
   swell(f, when, dur, amp, type = 'sine', det = 0) {
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; if (det) o.detune.value = det;
+    if (f > 16000) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; if (det) o.detune.value = det;
     g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(amp, when + Math.min(0.5, dur * 0.3)); g.gain.setValueAtTime(amp, when + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, when + dur);
     o.connect(g); g.connect(this.music); o.start(when); o.stop(when + dur + 0.05);
   }
@@ -57,7 +57,7 @@ export class Audio {
     }
   }
   taikoM(when, amp, low = 1) { const c = this.ctx, o = c.createOscillator(); o.frequency.setValueAtTime(95 * low, when); o.frequency.exponentialRampToValueAtTime(46 * low, when + 0.35); const g = c.createGain(); this.env(g, when, 0.006, amp, 0.6, 0.5); o.connect(g); g.connect(this.music); o.start(when); o.stop(when + 0.65); }
-  ringM(when, f, amp) { const c = this.ctx; for (const [r, d, a] of [[1, 2.6, 1], [2.76, 1.4, 0.4], [5.4, 0.7, 0.2]]) { const o = c.createOscillator(); o.frequency.value = f * r; const g = c.createGain(); g.gain.setValueAtTime(amp * a, when); g.gain.exponentialRampToValueAtTime(0.0001, when + d); o.connect(g); g.connect(this.music); o.start(when); o.stop(when + d + 0.02); } }
+  ringM(when, f, amp) { const c = this.ctx; for (const [r, d, a] of [[1, 2.6, 1], [2.76, 1.4, 0.4], [5.4, 0.7, 0.2]]) { if (f * r > 16000) continue; const o = c.createOscillator(); o.frequency.value = f * r; const g = c.createGain(); g.gain.setValueAtTime(amp * a, when); g.gain.exponentialRampToValueAtTime(0.0001, when + d); o.connect(g); g.connect(this.music); o.start(when); o.stop(when + d + 0.02); } }
   // schedule whole bars ahead of the audio clock; a state change waits for the next bar line
   // the present notes fade in `fade` seconds and are let go; the next music starts clean on a new clock
   hardCut(state, fade = 0.3, wait = 0.35) {
@@ -85,7 +85,7 @@ export class Audio {
     }
   }
   musicState(s) {
-    if (this.scene === 'fall' || this.scene === 'ran' || s.lesson || s.bossIntro > 0) return 'silent'; // words, and the last cut, are heard in the wind alone
+    if (this.scene === 'fall' || this.scene === 'kill' || this.scene === 'ran' || s.lesson || s.bossIntro > 0) return 'silent'; // words, and the last cut, are heard in the wind alone
     if (s.phase === 'narr' || s.phase === 'ending') {
       const S = storyOf(s), now = S.scenes.find((q) => s.pt >= q[1] && s.pt < q[2]), id = now ? now[0] : ''; this.nightMax = s.phase === 'ending' ? 6 : s.prologue ? 0 : s.ch + 1;
       if (s.phase === 'ending' && s.pt < S.from) return this.mState === 'silent' ? 'silent' : 'victory';
@@ -141,7 +141,7 @@ export class Audio {
   }
   ring(when, base, amp = 0.07, long = 1) {
     const c = this.ctx, t = when;
-    for (const [r, d, a] of [[1, 1.4, 1], [2.76, 0.9, 0.55], [5.4, 0.55, 0.35], [8.93, 0.3, 0.2]]) {
+    for (const [r, d, a] of [[1, 1.4, 1], [2.76, 0.9, 0.55], [5.4, 0.55, 0.35], [8.93, 0.3, 0.2]]) { if (base * r > 16000) continue;
       const o = c.createOscillator(); o.frequency.value = base * r * (1 + (Math.random() - 0.5) * 0.004); const g = c.createGain(); g.gain.setValueAtTime(amp * a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d * long);
       o.connect(g); g.connect(this.sfx); g.connect(this.verb); o.start(t); o.stop(t + d * long + 0.02);
     }
@@ -215,6 +215,15 @@ export class Audio {
         else if (b === 'grand') { for (let i = 0; i < 7; i++) this.taiko(t + i * 0.15, 0.22 + i * 0.05, 0.7); this.noiseHit(t, 300, 2.2, 0.16, 'bandpass', 0.6, 1500); }
         else if (b === 'gale') { this.taiko(t, 0.8, 0.6); this.noiseHit(t, 500, 1.5, 0.24, 'bandpass', 0.5, 2600); this.ring(t, 520, 0.06, 2.4); }
         else if (b === 'hush') { /* silence is a state of the score now (musicState) */ }
+        else if (b === 'rush') { this.duckT = 1.6; this.noiseHit(t, 900, 0.34, 0.2, 'bandpass', 0.6, 4200); this.noiseHit(t + 0.02, 260, 0.3, 0.12, 'lowpass'); } // the loaded brush going over paper
+        else if (b === 'bite') { const w = c.arm || 'sword'; this.ring(t, { sword: 1750, split: 560, spear: 1180, fans: 2500 }[w] || 1750, 0.1, w === 'split' ? 2 : 1.4); if (w === 'split') this.taiko(t, 0.7, 0.6); else this.taiko(t, 0.28, 0.9); }
+        else if (b === 'body') { this.taiko(t, 0.34, 0.55); this.noiseHit(t, 220, 0.3, 0.12, 'lowpass'); }
+        else if (b === 'rushbig') { this.duckT = 4; this.noiseHit(t, 520, 0.6, 0.26, 'bandpass', 0.5, 3600); this.noiseHit(t, 180, 0.55, 0.2, 'lowpass'); }
+        else if (b === 'bitebig') { this.taiko(t, 0.85, 0.5); this.ring(t + 0.02, 1500, 0.13, 3.2); this.ring(t + 0.05, 742, 0.06, 3.6); }
+        else if (b === 'bodybig') { this.taiko(t, 0.7, 0.42); this.noiseHit(t, 170, 0.8, 0.22, 'lowpass'); this.pluck(SCALE[0] / 2, t + 0.55, 0.12); }
+        else if (b === 'wipe') { this.noiseHit(t, 620, 0.42, 0.16, 'bandpass', 0.6, 3000); }
+        else if (b === 'still') this.duckT = 1; // the breath before the cut
+        else if (b === 'drum') { this.taiko(t, 0.5, 0.6); }
         else if (b === 'cut') { this.duckT = 2; this.ring(t, 1900, 0.14, 2.6); this.noiseHit(t, 5200, 0.22, 0.2, 'bandpass', 0.6, 700); }
         else if (b === 'break') { this.taiko(t, 0.8, 0.5); this.noiseHit(t, 260, 0.9, 0.2, 'lowpass'); this.pluck(SCALE[0], t + 0.7, 0.14); this.pluck(SCALE[2], t + 1.1, 0.12); }
         else if (b === 'sheathe') { this.noiseHit(t - 0, 2400, 0.3, 0.06, 'bandpass', 2, 3600); this.ring(t + 0.42, 2300, 0.05, 0.5); this.taiko(t + 0.44, 0.25, 1.2); }
@@ -236,7 +245,7 @@ export class Audio {
     if (!this.on || !this.ctx || this.paused) return;
     const c = this.ctx, t = c.currentTime; this.t += dt;
     const standoff = s.phase === 'standoff' && s.so && s.so.st !== 'walk';
-    const quiet = standoff ? 0.08 : s.phase === 'haiku' ? 0.6 : s.phase === 'dead' ? 0.3 : this.scene === 'fall' || this.scene === 'ran' ? 0.25 : 1;
+    const quiet = standoff ? 0.08 : s.phase === 'haiku' ? 0.6 : s.phase === 'dead' ? 0.3 : this.scene === 'fall' || this.scene === 'kill' || this.scene === 'ran' ? 0.25 : 1;
     this.duck += (quiet - this.duck) * Math.min(1, dt * (standoff ? 3 : 1));
     const w = Math.abs(s.wind.w), gust = Math.max(s.wind.gust || 0, (this.extGust || 0) * 0.8); // the wind sound swells with each visible gust
     this.w1.gn.gain.setTargetAtTime((0.025 + w * 0.06 + gust * 0.05) * this.duck, t, 0.3); this.w1.b.frequency.setTargetAtTime(320 + w * 500 + gust * 400, t, 0.4);
@@ -244,7 +253,7 @@ export class Audio {
     this.music.gain.setTargetAtTime(this.vol.music * 0.8, t, 0.3);
     // the score: one theme, the chapter's arrangement, the state of the game; ducked under narration
     this.scoreTick(CHAPTERS[s.ch].key, screen === 'title' ? 'calm' : this.musicState(s), 0.3);
-    const duck = this.duckT > 0 ? 0.65 : 1; if (this.duckT > 0) this.duckT -= dt;
+    const duck = this.duckT > 0 ? (this.scene || s.phase === 'narr' || s.phase === 'ending' ? 0.3 : 0.65) : 1; if (this.duckT > 0) this.duckT -= dt;
     this.duckG.gain.setTargetAtTime(duck, t, 0.08);
     // that night has a sound of its own: the roof burning, near or far, and the odd beam letting go
     const S = s.phase === 'narr' || s.phase === 'ending' ? storyOf(s) : null, now = S && S.scenes.find((q) => s.pt >= q[1] && s.pt < q[2]), heat = !now || screen !== 'play' || (!s.prologue && s.phase === 'narr' && s.pt > S.lines[1][2]) ? 0 : { prologue_ferry: 0.35, night1: 1, night2: 0.7, night3: 0.3, night5: 0.9 }[now[0]] || 0;

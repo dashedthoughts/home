@@ -168,7 +168,7 @@ class Figure:
         # trunk: pelvis, waist, ribs, shoulders, one mass
         cs = [sp[0]-Fp[:,1]*4, sp[0], sp[1]-Fw[:,1]*1.5, sp[1]+Fc[:,1]*3, sp[2]-Fc[:,1]*2+Fc[:,0]*.6, sp[2]+Fn[:,1]*4+Fn[:,0]*.4, sp[3]-Fn[:,1]*2.2, sp[3]-Fn[:,1]*.2]
         fr = [Fp, Fp, Fw, Fc, Fc, Fn, Fn, Fn]
-        A = np.array([6.0, 7.0, 7.2, 8.4, 9.2, 8.2, 5.6, 4.2])*(.35+.65*G); W_ = np.array([7.0, 8.4, 8.2, 9.8, 11.4, 11.2, 8.6, 5.0])*(.45+.55*G)
+        A = np.array([5.9, 6.7, 6.3, 6.9, 7.3, 6.7, 5.0, 4.0])*(.35+.65*G); W_ = np.array([7.0, 8.2, 7.8, 9.1, 10.5, 10.4, 8.0, 5.0])*(.45+.55*G)
         loft(m, cs, [f[:,0] for f in fr], [f[:,2] for f in fr], A, W_, SKIN if L['bare'] else COAT, na=22, p=2.25)
         # sash
         cw = J['pel']+Fw[:,1]*5.2; loft(m, [cw-Fw[:,1]*2.4, cw-Fw[:,1]*1.2, cw+Fw[:,1]*1.2, cw+Fw[:,1]*2.4], [Fw[:,0]]*4, [Fw[:,2]]*4, np.array([7.8, 8.3, 8.3, 7.8])*G, np.array([8.9, 9.4, 9.4, 8.9])*G, SASH, na=20)
@@ -178,9 +178,9 @@ class Figure:
             c0 = sp[3]-Fn[:,1]*.4; loft(m, [c0-Fn[:,1]*1.9, c0-Fn[:,1]*.4, c0+Fn[:,1]*1.4, c0+Fn[:,1]*2.6], [Fn[:,0]]*4, [Fn[:,2]]*4, [6.2, 6.8, 5.6, 3.8], [6.6, 7.4, 6.0, 4.0], SCARF, na=16)
         for k, sg in (('r', 1), ('l', -1)):
             sh, el, wr = J[k+'sh'], J[k+'el'], J[k+'wr']; gm = .55+.45*G
-            loft_sph(m, sh-Fn[:,1]*1.2-Fn[:,2]*sg*1.6, 5.3*gm, SKIN if L['bare'] else (SLV_R if sg > 0 else SLV_L) if L['sleeve'] else COAT)
+            loft_sph(m, sh-Fn[:,1]*1.5-Fn[:,2]*sg*2., 4.0*gm, SKIN if L['bare'] else (SLV_R if sg > 0 else SLV_L) if L['sleeve'] else COAT)
             back = -unit(np.cross(unit(el-sh), Fn[:,2]))
-            limb(m, sh, el, [(0, 3.5*gm, 3.2*gm, 0), (.35, 3.5*gm, 3.0*gm, .2), (.7, 2.9*gm, 2.6*gm, .1), (1, 2.35*gm, 2.4*gm, 0)], (SLV_R if sg > 0 else SLV_L) if L['sleeve'] else SKIN, back)
+            limb(m, sh, el, [(0, 3.15*gm, 2.95*gm, 0), (.35, 3.15*gm, 2.8*gm, .2), (.7, 2.75*gm, 2.5*gm, .1), (1, 2.35*gm, 2.4*gm, 0)], (SLV_R if sg > 0 else SLV_L) if L['sleeve'] else SKIN, back)
             if sg < 0 and L.get('onearm'): continue
             limb(m, el, wr, [(0, 2.35*gm, 2.4*gm, 0), (.25, 2.75*gm, 2.55*gm, .2), (.6, 2.2*gm, 2.1*gm, .1), (1, 1.55*gm, 1.75*gm, 0)], SKIN, back)
             if L['wraps']: limb(m, el+(wr-el)*.38, wr+(wr-el)*.02, [(0, 2.75*gm, 2.65*gm, .1), (.5, 2.5*gm, 2.4*gm, .1), (1, 1.95*gm, 2.05*gm, 0)], WRAP, back)
@@ -192,18 +192,22 @@ class Figure:
                 c = wr + fa*1.9
                 X_ = unit(fa-ax*np.dot(fa, ax)); Z_ = np.cross(X_, ax)
                 loft(m, [c-ax*2.3, c-ax*1.6, c, c+ax*1.5, c+ax*2.2], [X_]*5, [Z_]*5, [1.6, 2.2, 2.35, 2.2, 1.5], [1.3, 1.75, 1.85, 1.7, 1.2], SKIN, na=12, p=2.6)
-                for q in (): C.append(dict(p=[c+ax*q+X_*2.4+Z_*.6, c+ax*q+X_*2.0+Z_*1.9], w=.35, t=.55, b=.5))
+                for q in (-.7, .7): C.append(dict(p=[c+ax*q+X_*2.4+Z_*.5, c+ax*q+X_*1.2+Z_*1.9], w=.34, t=.72, b=.6, taper=.8))   # two fingers are enough for a fist
                 limb(m, wr-fa*.6, wr+fa*1.6, [(0, 1.7*gm, 1.8*gm, 0), (1, 1.7, 1.7, 0)], SKIN, back)
             else:
                 pn = unit(np.cross(fa, yup)+1e-6); up = np.cross(pn, fa); dr = unit(fa*.96 - np.sign(fa[0]+1e-6)*up*0 + np.array([0, -.18, 0]))
-                loft(m, [wr-fa*.5, wr+fa*1.6, wr+fa*3.6, wr+fa*3.6+dr*2.6, wr+fa*3.6+dr*4.6], [up]*5, [pn]*5, [1.6, 2.0, 1.95, 1.5, .5], [1.4, 1.2, 1.1, .85, .4], SKIN, na=10)
+                # an open hand: the palm, two pairs of fingers a little apart, and a thumb that stands off it. (A closed paddle reads as a stump)
+                loft(m, [wr-fa*.5, wr+fa*1.4, wr+fa*3.3, wr+fa*3.9], [up]*4, [pn]*4, [1.55, 1.95, 1.9, 1.5], [1.35, 1.2, 1.05, .8], SKIN, na=10)
+                for q, l_ in ((.85, 4.3), (-.80, 3.9)): f0 = wr+fa*3.2+up*q; d_ = unit(dr+up*q*.30); loft(m, [f0, f0+d_*l_*.5, f0+d_*l_*.85-up*.15, f0+d_*l_-up*.3], [np.cross(pn, d_)]*4, [pn]*4, [.98, .86, .62, .25], [.85, .75, .5, .25], SKIN, na=8)
+                tu_ = up*(1. if up[1] >= 0 else -1.); f0 = wr+fa*1.3+tu_*1.1+pn*.5; d_ = unit(fa*.62+tu_*.78+pn*.2); loft(m, [f0, f0+d_*1.7, f0+d_*2.9+fa*.5], [np.cross(pn, d_)]*3, [pn]*3, [.85, .66, .28], [.8, .62, .28], SKIN, na=8)
                 C.append(dict(p=[wr+fa*3.4+pn*1.2, wr+fa*3.6+dr*4.0+pn*.8], w=.3, t=.5, b=.5))
         # legs and feet
         for k, sg in (('r', 1), ('l', -1)):
             hip, kn, an = J[k+'hip'], J[k+'kn'], J[k+'an']; gm = .6+.4*G; Ff = J['F'+k]
             fwd = unit(np.cross(unit(an-hip+np.array([1e-4, 0, 0])), -Ff[:,2])); 
             if np.dot(fwd, Ff[:,0]) < 0: fwd = -fwd
-            limb(m, hip, kn, [(0, 5.6*gm, 5.2*gm, 0), (.3, 5.3*gm, 4.9*gm, .4), (.7, 4.1*gm, 3.9*gm, .3), (1, 3.3*gm, 3.3*gm, .2)], SKIN if not L['hak'] else (HAK_R if sg > 0 else HAK_L), fwd, na=14)
+            under = .8 if L['hak'] == 'long' else 1.      # the thigh stays inside its cloth
+            limb(m, hip, kn, [(0, 5.6*gm*under, 5.2*gm*under, 0), (.3, 5.3*gm*under, 4.9*gm*under, .4), (.7, 4.1*gm*under, 3.9*gm*under, .3), (1, 3.3*gm*under, 3.3*gm*under, .2)], SKIN if not L['hak'] else (HAK_R if sg > 0 else HAK_L), fwd, na=14)
             if L['hak'] == 'short': limb(m, kn+(hip-kn)*.18, kn+(an-kn)*.44, [(0, 4.4*gm, 4.2*gm, .2), (.35, 4.5*gm, 4.3*gm, .1), (.75, 4.2*gm, 4.0*gm, -.4), (1, 3.5*gm, 3.4*gm, -.4)], HAK_R if sg > 0 else HAK_L, fwd, na=14)
             limb(m, kn, an, [(0, 3.3*gm, 3.2*gm, .1), (.12, 3.2*gm, 3.1*gm, 0), (.33, 3.55*gm, 3.2*gm, -.9), (.62, 2.65*gm, 2.5*gm, -.5), (.88, 1.95*gm, 1.9*gm, -.1), (1, 2.0*gm, 1.9*gm, 0)], WRAP if L['wraps'] else SKIN, fwd, na=14)
             up = Ff[:,1]; f = Ff[:,0]; z = Ff[:,2]; a0 = an-up*B['ankle']
@@ -227,15 +231,18 @@ class Figure:
             if g.closed: c = x.reshape(g.nr, g.na, 3).mean(1).repeat(g.na, 0); q = np.median(np.sign(((x-c)*N).sum(1))); N = N*(q if q else 1)
             else:
                 c = J['spine'][1]-np.array([0, 10., 0]); q = np.median(np.sign(((x-c)*N).sum(1))); N = N*(q if q else 1)
-            m.add(x, T, g.UV, g.part, N)
+            uv = g.UV
+            if g.closed:       # one column more, the first again: no seam in the brush marks
+                w = lambda a: np.concatenate([a.reshape(g.nr, g.na, -1), a.reshape(g.nr, g.na, -1)[:, :1]], 1); x = w(x); N = w(N).reshape(-1, 3); uv = w(uv); uv[:, -1, 1] = uv[:, -2, 1]*2-uv[:, -3, 1]; x = x.reshape(-1, 3); uv = uv.reshape(-1, 2); T = grid_tris(g.nr, g.na+1, False)
+            m.add(x, T, uv, g.part, N)
         s.head(m, C, J, P); s.gear(m, C, J, P)
         # collar: the V of the kimono, left over right
-        if not L['bare']:
+        if not L['bare'] and not L['scarf']:      # (a scarf covers it)
             nk = sp[3]; f, u, z = Fn[:,0], Fn[:,1], Fn[:,2]; b = J['pel']+Fw[:,1]*7.5
             a1 = 6.6*(.35+.65*G)
             for sg, t in ((1, 0), (-1, 1)):
                 pts = [nk+u*2.4-f*2.4+z*sg*2.6, nk+u*.6+f*2.2+z*sg*3.0, (nk-u*7)+f*(a1+.8)+z*sg*1.4, (nk-u*13)+f*(a1+1.0)-z*sg*1.4]
-                C.append(dict(p=smooth(pts), w=1.15, t=L.get('collar', .02), b=1.6, taper=.35, k='collar'))
+                C.append(dict(p=smooth(pts), w=.8, t=L.get('collar', .08), b=3., taper=.8, k='collar'))
         return m.bake(), C
 
     def head(s, m, C, J, P):
@@ -267,22 +274,13 @@ class Figure:
         # ear
         for sg in (1, -1):
             e = at(.40, sg*1.62); loft(m, [e-u*1.6*hs, e-u*.8*hs, e+u*.6*hs, e+u*1.5*hs], [f]*4, [z]*4, np.array([.5, .95, 1.15, .6])*hs, np.array([.5, .8, .9, .6])*hs, SKIN, na=8)
-            # the features, laid with a small brush
-            if not L.get('features'): continue
-            t = P.get('mood', 0.)      # 0 calm, 1 effort
-            br = .015*t
-            C.append(dict(p=[at(.565-br, sg*.24), at(.60, sg*.55), at(.575, sg*.95)], w=.85*hs, t=.95, b=.5, taper=.7, k='face'))
-            C.append(dict(p=[at(.49, sg*.34), at(.505, sg*.55), at(.485, sg*.86)], w=.62*hs, t=.98, b=.6, taper=.5, k='face'))
-            C.append(dict(p=[at(.462, sg*.42), at(.455, sg*.66)], w=.26*hs, t=.45, b=.6, k='face'))
-            C.append(dict(p=[at(.30, sg*.26, .1), at(.275, sg*.33), at(.265, sg*.24)], w=.3*hs, t=.6, b=.6, k='face'))
-            C.append(dict(p=[at(.225, 0, .15), at(.228-.012*t, sg*.32), at(.215, sg*.52)], w=(.42+.3*t)*hs, t=.85, b=.6, taper=.6, k='face'))
-            C.append(dict(p=[at(.10, sg*.9), at(.16, sg*1.25), at(.30, sg*1.45)], w=.3*hs, t=.35, b=.4, k='face'))
-            if L['face'] == 'old':
-                for q in (.42, .44): C.append(dict(p=[at(q, sg*.95), at(q-.03, sg*1.12)], w=.24*hs, t=.5, b=.5, k='face'))
-                C.append(dict(p=[at(.32, sg*.45), at(.24, sg*.62)], w=.28*hs, t=.5, b=.5, k='face'))
-            if L['face'] in ('rough', 'man'):
-                r = np.random.RandomState(3)
-                for _ in range(16 if L['face'] == 'rough' else 9): a0 = r.uniform(.2, 1.2); hq = r.uniform(.05, .19); C.append(dict(p=[at(hq, sg*a0, .05), at(hq-.03, sg*(a0+.02), .05)], w=.22*hs, t=.38, b=.4, k='face'))
+            # the face is three strokes: brow and lid in one, the mouth, the line of the jaw. Age and effort bend them
+            t = P.get('mood', 0.); br = .015*t; old = L['face'] == 'old' or L['hair'] == 'old'
+            C.append(dict(p=[at(.545-br, sg*.20), at(.585-.02*old, sg*.52), at(.56-.03*old, sg*.98)], w=1.15*hs, t=.97, b=.6, taper=.75, k='face'))
+            C.append(dict(p=[at(.475, sg*.36), at(.49, sg*.56), at(.465-.015*old, sg*.84)], w=.8*hs, t=.95, b=.6, taper=.7, k='face'))
+            C.append(dict(p=[at(.225, 0, .15), at(.228-.012*t, sg*.32), at(.212, sg*.55)], w=(.5+.35*t)*hs, t=.85, b=.6, taper=.6, k='face'))
+            C.append(dict(p=[at(.12, sg*1.0), at(.17, sg*1.28), at(.32, sg*1.46)], w=.42*hs, t=.5, b=.5, taper=.9, k='face'))
+            if old: C.append(dict(p=[at(.36, sg*.42), at(.27, sg*.66)], w=.36*hs, t=.5, b=.5, taper=.9, k='face'))
         top = o+u*H
         if L['hair'] in ('knot', 'wild', 'tail', 'old'):
             kb = o+u*H*.93-f*4.2*hs
@@ -290,13 +288,16 @@ class Figure:
             if L['hair'] == 'wild':
                 r = np.random.RandomState(5)
                 for i in range(26):
-                    a = r.uniform(.7, 3.14)*r.choice([-1, 1]); q = r.uniform(.45, .98); b0 = at(q, a, 0); d = unit(b0-(o+u*H*.55))+u*.25-f*.15; C.append(dict(p=[b0, b0+d*2.0*hs, b0+d*r.uniform(3.2, 5.2)*hs-u*1.0], w=1.5*hs, t=.96, b=.4, taper=1., k='hair'))
+                    a = r.uniform(.7, 3.14)*r.choice([-1, 1]); q = r.uniform(.45, .98); q = max(q, .74) if abs(a) < 1.3 else q; b0 = at(q, a, 0); d = unit(b0-(o+u*H*.55))+u*.25-f*.15; C.append(dict(p=[b0, b0+d*2.0*hs, b0+d*r.uniform(3.2, 5.2)*hs-u*1.0], w=1.5*hs, t=.96, b=.4, taper=1., k='hair'))
         s.anch = dict(nape=J['nk']-J['Fn'][:,0]*3.2+J['Fn'][:,1]*1.6, knot=o+u*H*.93-f*5*hs, face=at(.5, 0), mouth=at(.22, 0))
         if L['headband']:
             C.append(dict(p=[at(.68, a, .5) for a in np.linspace(-1.9, 1.9, 14)], w=1.7*hs, t=L.get('bandtone', .02), b=.9, taper=0., k='band'))
         if L['beard']:
+            old = L['hair'] == 'old'
             for i in range(int(L['beard']*16)):
-                a = -1.2+2.4*i/(L['beard']*16); b0 = at(.13+.05*abs(a), a, .1); C.append(dict(p=[b0, b0-u*3.2*hs*L['beard']+f*.7, b0-u*5.5*L['beard']*hs*(1-.4*abs(a))+f*.1], w=1.1*hs, t=L.get('beardtone', .9), b=.5, taper=1., k='hair'))
+                a = -1.2+2.4*i/(L['beard']*16); b0 = at(.13+.05*abs(a), a, .1)
+                if old: tip = at(.13, a*.35, .1)-u*(9.5-5.*abs(a))*L['beard']*hs*.8+f*.6; C.append(dict(p=[b0, (b0*.55+tip*.45)+f*.5, tip], w=1.5*hs, t=.04 if i % 5 else .20, b=9., taper=1., k='hair'))   # a long white beard that comes to a point
+                else: C.append(dict(p=[b0, b0-u*3.2*hs*L['beard']+f*.7, b0-u*5.5*L['beard']*hs*(1-.4*abs(a))+f*.1], w=1.1*hs, t=L.get('beardtone', .9), b=.5, taper=1., k='hair'))
         hat = L['hat']
         if hat in ('kasa', 'jingasa') and P['hat'] < .5:
             tilt = frame(0, 0, 0); hf = F @ rz(L.get('hattilt', -8)); hu, hx, hz = hf[:,1], hf[:,0], hf[:,2]
@@ -322,7 +323,7 @@ class Figure:
             n = 14; t = np.linspace(0, 1, n); LN = L.get('blade', 45.); cv = L.get('curve', 2.4)
             base = g0+sd*3.6
             cen = [base+sd*LN*q+edge*(-cv*4*q*(1-q)*.0 + cv*(1-(2*q-1)**2)*.5 - cv*q*q*.9) for q in t]
-            wd = np.interp(t, [0, .85, .94, 1], [.8, .7, .58, .05])*L.get('bladew', 1.); th = np.interp(t, [0, .9, 1], [.42, .34, .05])
+            wd = np.interp(t, [0, .5, .9, 1], [.46, .42, .30, .04])*L.get('bladew', 1.); th = np.interp(t, [0, .9, 1], [.30, .24, .04])   # a hairline
             loft(m, cen, [edge]*n, [side]*n, wd, th, BLADE, na=8)
             loft(m, [g0-sd*(P['grip']+3.6), g0-sd*(P['grip']+3.0), g0+sd*2.6], [edge]*3, [side]*3, [.9, 1.05, 1.05], [.8, .9, .9], HILT, na=8)
             loft(m, [g0+sd*2.7, g0+sd*3.2], [edge]*2, [side]*2, [2.5, 2.5], [2.3, 2.3], HILT, na=12)
@@ -379,17 +380,24 @@ class Figure:
             loft(m, cs, [q[:,0] for q in fr], [q[:,2] for q in fr], np.array([7.6, 8.0, 8.2, 6.8])*G, np.array([8.6, 9.0, 9.5, 8.2])*G, ARMOR, na=22, p=2.6)
             for q in (.25, .5, .75):
                 c = cs[0]+(cs[2]-cs[0])*q; F = Fc; A_, B_ = 8.05*G, 9.15*G
-                C.append(dict(p=[c+F[:,0]*np.cos(t)*A_+F[:,2]*np.sin(t)*B_ for t in np.linspace(-1.2, 2.9, 14)], w=.5, t=.0, b=.6, k='collar'))
+                C.append(dict(p=[c+F[:,0]*np.cos(t)*A_+F[:,2]*np.sin(t)*B_ for t in np.linspace(-1.2, 2.9, 14)], w=.42, t=.24, b=.6, taper=.9, k='collar'))
             if a == 'heavy':
                 for sg, k in ((1, 'r'), (-1, 'l')):
                     sh, el = J[k+'sh'], J[k+'el']; d = unit(el-sh); o_ = unit(Fn[:,2]*sg*.8+Fn[:,1]*.5); f = Fn[:,0]
                     V = np.array([[sh+o_*(3.6+.6*i)+Fn[:,1]*(3.4-2.0*i)+f*q*(4.6+.3*i)+d*(1.8*i) - o_*abs(q)**2*1.6 for q in np.linspace(-1, 1, 7)] for i in range(6)]).reshape(-1, 3)
                     m.add(V, grid_tris(6, 7, False), np.stack(np.meshgrid(np.arange(6)*2., np.arange(7)*1.5, indexing='ij'), -1).reshape(-1, 2), ARMOR, np.tile(o_, (42, 1)))
-                    for i in range(1, 6): C.append(dict(p=[V.reshape(6, 7, 3)[i, j]+o_*.2 for j in range(7)], w=.45, t=.0, b=.6, k='collar'))
+                    for i in range(1, 6): C.append(dict(p=[V.reshape(6, 7, 3)[i, j]+o_*.2 for j in range(7)], w=.38, t=.24, b=.6, taper=.9, k='collar'))
 
 def loft_sph(m, c, r, part):
     t = np.linspace(-.98, .98, 7); X, Y, Z = np.eye(3)
     loft(m, [c+Y*r*q for q in t], [X]*7, [Z]*7, r*np.sqrt(1-t*t), r*np.sqrt(1-t*t), part, na=12)
 def smooth(P, n=14):
+    P = np.array(P); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = np.linspace(0, d[-1], n)
+    if len(P) <= 4 and np.all(np.diff(d) > 0):      # through three or four points the spline is one polynomial: written out, it costs nothing
+        w = np.ones((n, len(P)))
+        for i in range(len(P)):
+            for j in range(len(P)):
+                if i != j: w[:, i] *= (t-d[j])/(d[i]-d[j])
+        return list(w@P)
     from scipy.interpolate import CubicSpline
-    P = np.array(P); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); return list(CubicSpline(d, P)(np.linspace(0, d[-1], n)))
+    return list(CubicSpline(d, P)(t))

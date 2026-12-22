@@ -62,15 +62,16 @@ C['idle'] = loop(S1, 26, C0['idle'], f)
 def f(d, p, w): q = w(1); d['y'] -= .9-.9*q; d['bow'] -= 3*w(1, .5); d['st'] += 2*w(1, .3); d['ra'] -= 2.4*w(1, 1.); d['sa'] -= 3.4*w(1, 1.6); d['la'] += 5*w(1, .8); d['hp'] += 2*w(1, 1.1); d['hr'] += 2.4*w(1, 1.7); d['x'] += .9*w(1, .2)
 C['idle2'] = loop(S2, 28, C0['idle2'], f)
 ARM = ('rr', 'rs', 'ss', 're', 'le', 'two', 'drawn', 'saya', 'lopen', 'ropen', 'lr', 'ls', 'hp', 'hy', 'lens')
-def tread(S, dur, yaw, lean, bow, roll, rise, **g):
+def tread(S, dur, yaw, lean, bow, roll, rise, step=100, **g):
     """on the balls of her feet: nothing above the hips knows that she is walking, only the sleeves do"""
-    P, st = gait(24, WALK, stance=.60, lift=0., **g); up = {k: S[k] for k in ARM}
+    from gaits import stroll
+    up = {k: S[k] for k in ARM}
     def fn(p, d):
         c, s_ = np.cos(2*np.pi*p), np.sin(2*np.pi*p); c2 = np.cos(4*np.pi*(p-.12)); b = bend(dict(yaw=yaw-7*c, st=S['st']+6*c, pitch=0., roll=roll*s_, sb=S['sb'], sr=0., lean=lean+1.5*c2, bow=bow+1.5*c2))
-        return dict(up, **b, narrow=.16, x=0., cam=10., hr=2*s_, ra=S['ra']+rise*c2, sa=S['sa']+2*rise*np.cos(4*np.pi*(p-.25)), la=S['la']+5*np.cos(2*np.pi*(p-.15)))
-    return clip(add(P, fn), loop=True, stride=st, dur=dur, vel=60.)
-C['walk'] = tread(S1, C0['walk'], 60, 9, -3, 1.4, 1.4, hipadd=9, flex=16, amp=dict(hip=1.3, knee=.8, ank=1.))
-C['walk2'] = tread(S2, C0['walk2'], 78, 26, 10, 1., 1.8, hipadd=14, flex=30, amp=dict(hip=1.35, knee=.6, ank=.7))
+        return dict(up, **b, x=0., cam=10., hr=2*s_, ra=S['ra']+rise*c2, sa=S['sa']+2*rise*np.cos(4*np.pi*(p-.25)), la=S['la']+5*np.cos(2*np.pi*(p-.15)))
+    P, c = stroll(LOOKS['shizu']['B'], fn, S=step, T=dur, **g); return clip(P, vel=60., **c)
+C['walk'] = tread(S1, C0['walk'], 58, 16, 2, 1.4, 1.4, step=106, y=-4.4, lift=.7, heel=1, hips=((0., 51.2), (.12, 50.8), (.30, 51.8), (.42, 51.8)))
+C['walk2'] = tread(S2, C0['walk2'], 72, 28, 10, 1., 1.8, step=112, y=-7.6, lift=.6, heel=1, hips=((0., 51.2), (.12, 50.8), (.30, 51.6), (.42, 51.6)))
 # ---------------------------------------------------------------- struck
 # spun half round by it, hair and sleeves after her; she lets the turn carry her home
 HT = mk(Z, F(22, -24, 26, -10, 9, 0), y=38, x=-14, yaw=20, st=-26, lean=-20, bow=-24, ra=30, rr=26, rs=6, sa=70, ss=10, la=40, lr=27, le=4, hp=-22, hy=30, hr=14, rk=10, lk=26, mood=1.)

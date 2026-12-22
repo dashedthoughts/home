@@ -57,7 +57,7 @@ export class Petals {
     const A = this.active(r, s), red = r.reduced;
     for (const c of s.cues) {
       if (c.k === 'kill' && c.boss && A === 2) { this.freeze = red ? 0 : 0.9; this.fallAll = true; }
-      if (c.k === 'phase2' && A === 2 && !red) { this.storm = 2.6; this.stormDir = (s.wind && s.wind.w < 0) ? -1 : 1; for (const P of this.p) if (P.on && P.mode === 1 && Math.random() < 0.75) { P.mode = 4; P.vx = this.stormDir * (650 + Math.random() * 500); P.vy = (Math.random() - 0.5) * 120; P.vr = (Math.random() - 0.5) * 18; } } // the gust tears the ring apart
+      if (c.k === 'phase2' && A === 2 && !red) { this.storm = 2.6; this.stormDir = (r.windAt && r.windAt(r.v.camX, 90) < 0) ? -1 : 1; for (const P of this.p) if (P.on && P.mode === 1 && Math.random() < 0.75) { P.mode = 4; P.vx = this.stormDir * (650 + Math.random() * 500); P.vy = (Math.random() - 0.5) * 120; P.vr = (Math.random() - 0.5) * 18; } } // the gust tears the ring apart
       if ((c.k === 'swing' || c.k === 'cut') && A === 2 && !red) this.cutNear(s, r);
       if (c.k === 'step' && A === 1 && !red) this.spawn(c.x + (Math.random() - 0.5) * 14, -groundH(r.ch, c.x) - 2, -s.p.face * (10 + Math.random() * 40) + (Math.random() - 0.5) * 30, -50 - Math.random() * 70, 2); // kicked up from the carpet
       if (c.k === 'chapter' || c.k === 'respawn') { for (const P of this.p) P.on = 0; this.fallAll = false; this.inten = 0; this.duelT = 0; }
@@ -71,7 +71,7 @@ export class Petals {
     const sc = Math.min(5, Math.max(2, Math.round(r.v.k * 2.2))); if (!this.S || sc !== this.sc) this.build(sc);
     const boss = A === 2 ? s.foes.find((f) => f.boss) : null;
     if (this.freeze > 0) { this.freeze -= dt; return; } // the held beat: nothing moves
-    const wind = s.wind ? s.wind.w : 0.4, ch = r.ch, camX = r.v.camX, half = r.v.W / (2 * r.v.k * r.v.zoom);
+    const wind = r.windAt ? r.windAt(r.v.camX, 90) : 0.4, ch = r.ch, camX = r.v.camX, half = r.v.W / (2 * r.v.k * r.v.zoom);
     // the duel: the vortex grows with time, more in the second phase
     if (A === 2 && boss && boss.st !== 'dead' && !this.fallAll) { this.duelT += dt; this.inten = Math.min(1, this.duelT / 22 + (boss.phase === 2 ? 0.4 : 0)); } else if (!this.fallAll) this.inten = Math.max(0, this.inten - dt * 0.3);
     const vortex = null; // no ring of petals round the two men any more: a handful fall past, and never across a body
@@ -111,7 +111,7 @@ export class Petals {
         const g2 = P.mode === 2 || P.mode === 3 ? 140 : P.mode === 4 ? 10 : 0;
         P.vy += g2 * dt; if (P.mode === 2 || P.mode === 3) P.vy = Math.min(P.vy, 60);
         const flut = P.mode === 4 ? 0 : Math.sin(P.t * 2.4 + P.ph) * 18;
-        P.x += (P.vx + flut + (P.mode === 0 ? wind * 20 : 0)) * dt; P.y += (P.vy + Math.cos(P.t * 1.9 + P.ph) * 6) * dt; P.rot += P.vr * dt;
+        if (P.mode === 0) { const w = r.windAt ? r.windAt(P.x, gy - P.y) : wind; P.vx += (w * 170 - P.vx) * Math.min(1, dt * 1.6); } P.x += (P.vx + flut) * dt; P.y += (P.vy + Math.cos(P.t * 1.9 + P.ph) * 6) * dt; P.rot += P.vr * dt;
         if (P.mode === 4) { P.vx *= 1 - dt * 0.4; if (Math.abs(P.vx) < 120) P.mode = 0; }
         if (P.mode === 2 && P.vy > 0 && P.t > 0.8) P.mode = 0;
       }

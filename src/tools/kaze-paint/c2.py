@@ -77,16 +77,15 @@ def willow(S):  # by the reading stone: an old pine that has leaned over the wat
         limbs=[[q(-8, 80, 1), q(12, 112, .7), q(44, 136, .3)], [q(-30, 104, 1), q(-34, 150, .7), q(-18, 188, .3)], [q(-100, 131, 1), q(-126, 146, .6), q(-160, 142, .3)], [q(-60, 120, .9), q(-76, 146, .6), q(-86, 164, .3)]])
     for i in range(14): tuft(S, x + S.R.normal() * 40, y + 2, 7, S.R.uniform(12, 28), 2.2, INK, .5, i, 2.1)
 st.piece('back', 'willow', 4500, -250, 440, 270, 1.45, willow)
-def bigtree(S):  # the threshing ground: one old zelkova, black against the whole sun
-    x, y = 6090, G(2, 6090) + 8; R = S.R; tips = []
-    for i in range(16): S.stroke([(x + R.uniform(-22, 22), y, 1), (x + R.uniform(-17, 17), y - 70, .85), (x + R.uniform(-13, 13), y - 128, .8)], R.uniform(8, 17), 2.8, dry=(0, .6), taper=(.02, .06))
-    for sg in (-1, 1, -1, 1, 1): S.stroke([(x + sg * 14, y - 26, 1), (x + sg * R.uniform(34, 50), y - 3, .6), (x + sg * R.uniform(66, 116), y + 3, .2)], 13, 2.8, dry=(0, .6), taper=(0, .4))
-    for i, (a, l) in enumerate(((-2.62, 120), (-2.2, 130), (-1.82, 140), (-1.42, 140), (-1.0, 130), (-.55, 125), (-2.9, 90), (-.25, 96))): branch(S, x + math.cos(a) * 10, y - 118, a, l * .72, 17, 2.8, INK, 60 + i, 4, .5, tips, 2.5, .03)
-    V = view(S, S.x0, S.y0, S.x1, y - 130)
+def bigtree(S):  # the threshing ground: one old zelkova, black against the whole sun, with the village's straw rope round it
+    x, y = 6090, G(2, 6090) + 3; R = S.R; tips = []; V = view(S, S.x0, S.y0, S.x1, y - 130)
     for i in range(7): bloom(V, ell(V, x + R.uniform(-170, 180), y - R.uniform(190, 330), R.uniform(60, 110), R.uniform(34, 60)), .85, HOT if i % 2 else GOLD, 80 + i, 30, .9, .18)
+    for i, (a, l) in enumerate(((-2.62, 120), (-2.2, 130), (-1.82, 140), (-1.42, 140), (-1.0, 130), (-.55, 125), (-2.9, 90), (-.25, 96))): branch(S, x + math.cos(a) * 12, y - 122, a, l * .72, 17, 2.8, INK, 60 + i, 4, .5, tips, 2.5, .03)
+    at, m, hw = trunk(S, [(x, y, 86), (x - 4, y - 22, 62), (x + 2, y - 60, 48), (x - 3, y - 96, 45), (x + 2, y - 124, 54), (x + 3, y - 146, 42)], 2.7, 5, roots=((-1, 1.9), (1, 1.75), (-1, 1.1), (1, 1.05), (1, .55)))
+    for a, w in ((-2.3, 24), (-1.75, 20), (-1.2, 22), (-.8, 17)): S.stroke([(x + math.cos(a) * 4, y - 116, .9), (x + math.cos(a) * 34, y - 126 + math.sin(a) * 26, .85), (x + math.cos(a) * 62, y - 126 + math.sin(a) * 58, .5)], w * .8, 2.8, dry=(.0, .3), taper=(.1, .1), wet=.4)
     for i in range(950): p = tips[int(R.integers(len(tips)))]; dab(S, p[0] + R.normal() * 13, p[1] + R.normal() * 11, R.uniform(1.4, 4.6), R.uniform(1., 2.6), [INK, GOLD, HOT][int(R.integers(3))], i, bl=.2)
-    m = S.mask([(x - 27, y - 74), (x + 25, y - 78), (x + 26, y - 66), (x - 26, y - 62)], rough=.8, cell=8); S.cover(m); S.stroke([(x - 28, y - 68, 1), (x, y - 63, 1.1), (x + 26, y - 71, 1)], 7, 1.1, pig=OCHRE, dry=(0, .5), taper=(0, .02)); [S.stroke([(x + a, y - 66, 1), (x + a + 5, y - 54, 1), (x + a - 1, y - 42, .8)], 5, .3) for a in (-14, 8)]
-st.piece('dim', 'bigtree', 5800, -400, 580, 440, 1.4, bigtree)
+    rope(S, at, m, hw, .5, 14, 3, papers=(-.5, .28), tufts=(-.05, .75))
+st.piece('back', 'bigtree', 5800, -400, 580, 440, 1.9, bigtree)
 def stacks(S):  # boss ground: straw stacks like sleeping men, one rack pushed over
     for x, h, w in ((6680, 118, 92), (6790, 92, 80), (6900, 126, 96)):
         y = G(2, x) + 6; R = S.R; P = [(x - w * .5, y), (x - w * .46, y - h * .5), (x - w * .2, y - h * .86), (x, y - h), (x + w * .2, y - h * .84), (x + w * .46, y - h * .5), (x + w * .5, y)]; m = S.mask(P, rough=1.6, cell=16, seed=x); S.cover(m); bloom(S, m * 1.1, .9, GO, x, 40, .7, .15)
@@ -97,17 +96,14 @@ def racks(S): rack(S, 2790, 2960, G(2, 2870) + 5, 104, 3, 2.7, GO, 2, 18); rack(
 st.piece('dim', 'racks', 2760, -140, 830, 190, 1.4, racks)
 
 def ground(S):
-    R = RNG(77); base(S, 2); K = dict(w=(9, 18))
-    # the dike: a black line with the sky on both sides of it
-    slab(S, 2, -640, 960, 2.7, EARTH, 3, body=.8, under=.35, pools=.3, drips=.8, pale=0, L=(260, 560)); V = view(S, -640, 0, 980, 190); water(S, -640, 900, 34, 186, .9, n=80, seed=6, pig=IG); bloom(V, ell(V, 60, 190, 700, 80), .4, GO, 8, 130, .8, .25)
-    for x in range(-560, 900, 74): xx = x + R.uniform(-20, 20); yy = R.uniform(60, 170); [S.stroke([(xx + R.uniform(-5, 5), yy, 1), (xx + R.uniform(-14, 14), yy - R.uniform(14, 34) * (yy / 120), .2)], 2.4, 2.2, dry=(0, .5)) for _ in range(5)]
-    slab(S, 2, 940, 1880, 2.7, INK, 4, pale=.4, tint=(GO, .5)); slab(S, 2, 1860, 3700, 2.7, INK, 5, tint=(GO, .8), pale=.3, under=1.1, pools=.8)
-    for i in range(12): x = R.uniform(1880, 3660); y = G(2, x) + 22 + R.random() * 120; tuft(S, x, y, 4, R.uniform(8, 17), R.uniform(.7, 2.2), INK if i % 3 else GO, .2, i, 1.8)
-    slab(S, 2, 3690, 4940, 2.7, EARTH, 7, pale=0, tint=None, under=.4, pools=.4, body=.8); V = view(S, 3700, -10, 4930, 190); water(S, 3720, 4860, 40, 186, .9, n=64, seed=16, pig=IG); bloom(V, ell(V, 4420, 185, 420, 70), .36, GO, 18, 120, .8, .25)
-    for i in range(16): x = R.uniform(3720, 4900); reed(S, x, 190, R.uniform(60, 120), 2.3, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
-    slab(S, 2, 4920, 5820, 2.7, INK, 9, pale=.4, tint=(GO, .7), under=1.1); slab(S, 2, 5800, 7540, 2.8, INK, 11, pale=.2, tint=(HOT, .7), under=.8, pools=.7, L=(420, 820), w=(12, 26))
-    for i in range(22): x = R.uniform(5820, 7300); y = G(2, x) + R.random() ** 1.3 * 120 + 4; S.stroke([(x, y, .5), (x + R.uniform(10, 34), y + R.uniform(-4, 4), .6)], R.uniform(1.2, 3), R.uniform(.7, 2.4), dry=(0, .7), pig=[INK, GO, HOT][i % 3])
-st.layer('ground', 1, 1, -640, -70, 7540, 190, 1.4, ground)
+    R = RNG(77); base(S, 2)
+    # the dikes: a black line with the sky on both sides of it, and the paddies far enough below to be water
+    for a, b, sd, cx, rx in ((-640, 900, 6, 60, 700), (3720, 4860, 16, 4420, 420)):
+        V = view(S, a, 60, b + 40, 190); water(S, a, b, 84, 188, .7, n=30, seed=sd, pig=IG); bloom(V, ell(V, cx, 190, rx, 70), .38, GO, sd + 2, 125, .8, .25)
+    for x in range(-560, 900, 122): xx = x + R.uniform(-30, 30); yy = R.uniform(110, 176); [S.stroke([(xx + R.uniform(-5, 5), yy, 1), (xx + R.uniform(-14, 14), yy - R.uniform(14, 34) * (yy / 120), .2)], 2.4, 1.8, dry=(0, .5)) for _ in range(4)]
+    for i in range(8): x = R.uniform(3720, 4900); reed(S, x, 190, R.uniform(50, 90), 2.3, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
+    road(S, 2, -640, 7540, 2.8, INK, 5, tint=(GO, .19))
+st.layer('ground', 1, 1, -640, -70, 7540, 190, 2., ground)
 
 # ---------- sprites ----------
 for i in range(4): st.sprite(f'rice{i}', 130, 100, 50, 90, 1.5, lambda S, i=i: rice(S, 0, 2, 11 + i * 2, 52 + i * 5, 20 + i, 2.3, INK, GO, 1.7))

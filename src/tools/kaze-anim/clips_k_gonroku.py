@@ -68,13 +68,14 @@ def loop_(A, n, dur, fn):
         for q, v in fn(p, s, np.sin(2*np.pi*p-.9)).items(): d[q] = d.get(q, 0.)+v
         out.append(d)
     clear(out); return clip(out, dur=dur, loop=True)
-def step_(A, n, dur, vel, fn, **g):
-    P, st = gait(n, WALK, **dict(dict(stance=.60, lift=0.), **g)); keep = {k: v for k, v in dict(REST, **A).items() if k not in ('y', 'z') and not k.startswith(('rf', 'lf')) and k not in ('rk', 'lk')}
+def step_(A, S, dur, vel, fn, **g):
+    from gaits import stroll
+    keep = {k: v for k, v in dict(REST, **A).items() if k not in ('y', 'z') and not k.startswith(('rf', 'lf')) and k not in ('rk', 'lk')}
     def up(p, d):
         q = dict(keep, x=0.)
         for k, v in fn(p, np.cos(2*np.pi*p), np.sin(2*np.pi*p), np.cos(4*np.pi*(p-.1))).items(): q[k] = q.get(k, 0.)+v
         return q
-    P = add(P, up); clear(P); return clip(P, loop=True, stride=st, dur=dur, vel=vel)
+    P, c = stroll(LOOK['B'], up, S=S, T=dur, **g); clear(P); return clip(P, vel=vel, **c)
 def fit(d, X=121., Y=148.):
     """the whole weapon stays on the sheet the game cuts the drawing from: first the eye steps back, then the weapon leans into the paper, then the arm gives a little"""
     if d['drawn'] <= .5: return 0.
@@ -153,9 +154,9 @@ C['enter'] = move(TALL, [(4, ('+', dict(y=-.5, sb=2, hp=4))), (8, HA), (9.5, ('+
     steps=[('l', 19, 24, -27, dict(z=-8)), ('r', 25, 29, 25, dict(y=22, z=16, h=0, roll=0)), ('r', 32, 33, 27, dict(z=10, h=0, roll=0))])
 C['taunt'] = move(G, [(4, dict(x=4, y=30, yaw=40, st=-4, pitch=14, sb=12, hp=2, hr=10, la=2, lr=27, ls=6, le=20, lopen=1., sa=150)), (8, ('+', dict(y=-.6))), (10, dict(la=26, lr=19, sa=140)), (12, dict(la=2, lr=27, sa=157)), (14, dict(la=26, lr=19, sa=140)), (16, dict(la=2, lr=27, sa=157)), (20, ('+', dict(y=-.5, hr=2))), (24, dict(x=-6, y=33, yaw=52, pitch=-10, sb=-12, hp=-26, hr=0, la=-62, lr=15, ls=2, le=50, lopen=0.)), (26, ('+', dict(sb=5, sa=-6))), (28, ('+', dict(sb=-5, sa=6))), (30, ('+', dict(sb=5, sa=-6))), (32, ('+', dict(sb=-4, sa=5))), (36, ('=', G, dict(y=31.5))), (39, ('=', G))], 40, 2.0)
 def amble():
-    return step_(mk(G, FIST), 24, .84, 60., lambda p, c, s, c2: dict(x=5, yaw=-14-8*c, pitch=6+1.*c2, st=8+9*c, sb=6, roll=6*s, sr=-5*s, sa=5*np.cos(4*np.pi*(p-.2)), ra=2*c2, hp=2*c2, hr=-2*s, ls=1.5*c), hipadd=6, flex=12, amp=dict(hip=1.25, knee=1.0, ank=.9))
+    return step_(mk(G, FIST), 104, .92, 60., lambda p, c, s, c2: dict(x=3, yaw=-14-8*c, pitch=20+2*np.cos(4*np.pi*(p-.08)), st=8+10*c, sb=16, roll=5.5*s, sr=-4*s, sa=6*np.cos(4*np.pi*(p-.2)), ra=3*c2, hp=10+2*c2, hr=-2*s, ls=1.5*c), y=-3., lift=1.05, heel=13)
 C['walk'] = amble()
-C['walk2'] = step_(S, 24, 1.02, 60., lambda p, c, s, c2: dict(x=0, yaw=-10-7*c, pitch=-6+1.5*c2, st=7*c, roll=5*s, sr=-4*s, sa=3*np.cos(4*np.pi*(p-.2)), ra=6*c, la=16*c, hp=2*c2, sb=2*c2), hipadd=16, flex=22, amp=dict(hip=1.2, knee=.95, ank=.8))
+C['walk2'] = step_(S, 100, 1.02, 60., lambda p, c, s, c2: dict(x=0, yaw=-10-7*c, pitch=-4+2*c2, st=8*c, roll=5*s, sr=-4*s, sa=4*np.cos(4*np.pi*(p-.2)), ra=6*c, la=16*c, hp=8+2*c2, sb=2*c2), y=-6.6, lift=.95, heel=8)
 # ---- being hurt
 FLUNG = mk(G, dict(rfp=30), y=38, x=-13, yaw=44, st=10, pitch=-18, sb=-20, hp=-22, hr=8, ra=112, rr=27, rs=2, sa=126, la=30, lr=27, ls=2, le=14, lopen=1., mood=1.)
 C['hurt'] = move(mk(FLUNG, x=-9, y=37, pitch=-12, sb=-16, hp=-24, sa=140), [(2, ('=', FLUNG)), (6, ('+', dict(y=-1.2, sb=-3, sa=6))), (9.5, dict(x=-4, y=28, pitch=14, sb=16, hp=6, hr=0, rfp=0, yaw=54, st=-6, ra=0, rr=18, sa=170, la=-50, lr=22)), (11, ('+', dict(y=-.6))), (14.5, ('=', G, dict(y=35, sb=-9, sa=152))), (17, ('=', G))], 18, .5, steps=[('l', 0, 2, -33, dict(h=2)), ('l', 9, 14, -27)])

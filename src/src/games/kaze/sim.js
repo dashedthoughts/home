@@ -153,9 +153,16 @@ function stepPlay(s, I) {
   const p = s.p, d = D(s);
   if (p.slip > 0) p.slip -= DT;
   if (p.gp > 0) p.gp = Math.max(0, p.gp - DT * 0.2); // guard pressure ebbs
+  if (p.waste > 0) p.waste = Math.max(0, p.waste - DT / COMBAT.parryCalm);
   triggers(s);
   if (s.phase !== 'play') return;
+  const fell = s.arena && s.arena.boss && s.foes.find((f) => f.boss && f.st === 'dead'); if (fell) s.arena.down = { x: fell.x }; const down = s.arena && s.arena.down, side0 = down && (p.x >= down.x ? 1 : -1), was = down && Math.abs(p.x - down.x);
   updatePlayer(s, I);
+  // the master is on his knees: the ronin keeps his distance, on his own side of him, and when he stands he stands facing him
+  if (down) {
+    const near = Math.min(COMBAT.kneelGap, was); if ((p.x - down.x) * side0 < near) { p.x = down.x + side0 * near; if (p.vx * side0 < 0) p.vx = 0; }
+    if (p.st === 'idle' && Math.abs(p.vx) < 30) p.face = -side0;
+  }
   // the boss's words: the two stand apart (introGap) until he has spoken, then the duel begins and he closes in
   if (s.bossIntro > 0) {
     const b = s.foes.find((f) => f.boss && f.st !== 'dead');
@@ -231,8 +238,8 @@ function startFight(s, e) {
     const said = s.spoken || (s.spoken = {}); s.introWords = !said[e.boss]; s.introLen = s.bossIntro = s.introWords ? speech(e.boss).end : COMBAT.bossIntro; said[e.boss] = 1; }
   else e.foes.slice(0, COMBAT.maxFoes).forEach((type, i) => {
     const left = i === 2 || (i === 1 && e.foes.length === 2 && type !== 'archer' && s.ch >= 2);
-    const fx = left ? x0 - 40 : x1 + 40 + i * 60;
-    const f = makeFoe(s, type, fx, null); f.tx = left ? e.x - 260 : e.x + 160 + i * 70; if (type === 'archer') f.tx = e.x + 230; s.foes.push(f);
+    const fx = left ? x0 - 40 : x1 + 40 + i * COMBAT.foeGap;
+    const f = makeFoe(s, type, fx, null); f.tx = left ? e.x - 260 : e.x + 150 + i * (e.foes.slice(0, COMBAT.maxFoes).includes('brute') ? COMBAT.bigGap : COMBAT.foeGap); if (type === 'archer') f.tx = Math.max(f.tx, e.x + 290); s.foes.push(f);
   });
   if (!boss) s.arena.wait = e.foes.slice(COMBAT.maxFoes);
   if (!boss) cue(s, 'fight', {});
@@ -384,7 +391,10 @@ function startGuard(s, held) {
   // the parry window needs a fresh press (not a held button) and opens at the press itself (a buffered early press counts);
   // spamming does not stack windows: a press within parrySpam of the previous one opens none
   const at = p.pressAt ?? s.t; p.parryAt = at;
-  p.parryOk = !held && s.t - at <= P.buffer + 1e-9 && at - (p.prevPress ?? -9) >= COMBAT.parrySpam; cue(s, 'guard', { x: p.x });
+  p.parryOk = !held && s.t - at <= P.buffer + 1e-9 && at - (p.prevPress ?? -9) >= COMBAT.parrySpam;
+  // guessing is not reading: pressed with no blow coming, the next window is narrower
+  if (!held && !s.foes.some((f) => f.st === 'act' || (f.st === 'wind' && f.told)) && !s.arrows.some((a) => !a.ref && !a.wild && !a.stuck)) p.waste = Math.min(COMBAT.parryWaste.length - 1, (p.waste || 0) + 1);
+  cue(s, 'guard', { x: p.x });
 }
 
 function interact(s) {
@@ -399,7 +409,7 @@ function bowEffect(s) {
   else if (e.t === 'hidden') { e.done = e.found = true; if (!s.hidden.includes(e.id)) { s.hidden.push(e.id); s.resMax = Math.min(5, s.resMax + 1); } p.res = s.resMax; p.hp = p.hpMax; cue(s, 'secret', { x: e.x, id: e.id }); }
 }
 
-function parryWin(s) { return D(s).parry * ARMS[s.p.arm].win * (s.charms.includes('fox1') ? 1.2 : 1) + COMBAT.parryEarly; }
+function parryWin(s) { return (D(s).parry * ARMS[s.p.arm].win * (s.charms.includes('fox1') ? 1.2 : 1) + COMBAT.parryEarly) * COMBAT.parryWaste[Math.ceil(s.p.waste || 0)]; }
 // a blow landing now is parried if the guard came from a fresh press no longer ago than the window
 export function parryLive(s) { const p = s.p; return p.st === 'guard' && p.parryOk && s.t - p.parryAt <= parryWin(s) + 1e-9; }
 
@@ -541,7 +551,7 @@ function updateFoe(s, f) {
   if (f.st === 'rec' || f.st === 'stun' || f.st === 'block') { const toP = p.x >= f.x ? 1 : -1; if (toP !== f.face) { f.turnT += DT; if (f.turnT >= COMBAT.turnT) { f.face = toP; f.turnT = 0; } } else f.turnT = 0; }
   if (f.gmT > COMBAT.postureRest && f.gm > 0) f.gm = Math.max(0, f.gm - DT * COMBAT.postureEbb); // the guard meter ebbs once he is left alone
   const dx = p.x - f.x, dist = Math.abs(dx);
-  const lo = s.arena ? s.arena.x0 - 60 : -1e9, hi = s.arena ? s.arena.x1 + 60 : 1e9;
+  const lo = s.arena ? s.arena.x0 - 60 : -1e9, hi = s.arena ? s.arena.x1 + (s.foes.some((g) => g !== f && g.st !== 'dead' && g.x >= p.x && g.x < f.x) ? COMBAT.bigGap : 60) : 1e9; // behind another man there is always room to stand clear of him
   let mv = 0;
   switch (f.st) {
     case 'enter': {
@@ -640,6 +650,11 @@ function updateFoe(s, f) {
   if (f.kb) { mv += f.kb; f.kb *= Math.exp(-DT * 9); if (Math.abs(f.kb) < 4) f.kb = 0; } // knocked back by a hit or a clash
   f.vx = mv;
   f.x = Math.max(lo, Math.min(hi, f.x + mv * DT));
+  // two men are two shapes: the one further from the ronin keeps a body's width of paper between himself and the man in front, and gives ground for it. Not in the middle of a blow
+  if (f.st !== 'dead' && f.st !== 'wind' && f.st !== 'act' && f.st !== 'lesson') for (const g of s.foes) {
+    if (g === f || g.st === 'dead' || (g.st === 'enter' && f.st !== 'enter')) continue; const sd = f.x >= p.x ? 1 : -1; if ((g.x >= p.x ? 1 : -1) !== sd) continue;
+    const gap = (f.x - g.x) * sd; const G = f.type === 'brute' || g.type === 'brute' ? COMBAT.bigGap : COMBAT.foeGap; if (gap < 0 || (gap === 0 && f.id < g.id) || gap >= G) continue; f.x = Math.max(lo - (sd < 0 ? G : 0), Math.min(hi, f.x + sd * Math.min(G - gap, Math.max(210, (g.kb || 0) * sd + 80) * DT))); // (and when the man in front is thrown back, he goes back with him)
+  }
   // foes do not overlap one another
   if (f.st !== 'dead' && f.st !== 'enter') for (const g of s.foes) {
     if (g === f || g.st === 'dead' || g.st === 'enter') continue; const m = (f.w + g.w) / 2 - 4, ddx = f.x - g.x;
@@ -844,7 +859,7 @@ function stepStandoff(s, I) {
         // the rest of them come at you for real
         const e = s.ev[so.ev]; const rest = e.foes.slice(so.idx);
         s.phase = 'play'; s.pt = 0; s.arena = { ev: e.i, x0: p.x - 300, x1: p.x + 520, boss: false, clearT: 0, fromStandoff: true, wait: rest.slice(COMBAT.maxFoes) };
-        rest.slice(0, COMBAT.maxFoes).forEach((type, i) => { const f = makeFoe(s, type, i === 0 ? so.oppX : p.x + 600 + i * 60, null); f.tx = p.x + 180 + i * 80; if (i === 0) { f.st = 'ready'; f.readyT = 0.8; } s.foes.push(f); });
+        rest.slice(0, COMBAT.maxFoes).forEach((type, i) => { const f = makeFoe(s, type, i === 0 ? so.oppX : p.x + 600 + i * 60, null); f.tx = p.x + 180 + i * COMBAT.foeGap; if (i === 0) { f.st = 'ready'; f.readyT = 0.8; } s.foes.push(f); });
         s.so = null; if (p.st !== 'hit') p.st = 'idle';
       }
       break;

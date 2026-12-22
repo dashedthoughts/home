@@ -1,15 +1,20 @@
 """Bake: python3 pack.py who[,who] [clip,clip]   -> cache of painted clips;  python3 pack.py --merge outdir -> what the game loads."""
-import sys, os, json, time, io, importlib, hashlib, struct, numpy as np, cv2
+import sys, os, json, time, io, importlib, hashlib, struct
+for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "NUMBA_NUM_THREADS"): os.environ.setdefault(k, "1")   # four painters, four cores: no thread fights another
+import numpy as np, cv2
 cv2.setNumThreads(1)
 from multiprocessing import Pool
 from PIL import Image
 from prev import build
 from ink import paint
+from cam import project
+import holds
 CACHE = os.environ.get('KAZE_CACHE', '/tmp/claude-0/s/358011932596/scratchpad/kz/cache')
-SD, SM = 2.2, 1.25
+SD, SM = 3., 1.6      # held drawings are few, so each may be large enough for a tall, dense screen with the lens at its nearest
 BOX = (-124, -10, 124, 152)
 if os.environ.get('CINE'): SD, SM = 5., 2.6  # the close-ups of the grand scenes: x_<who>, every other drawing
-CINE = {'ren': 'idle,heavy,dash,counter,guardin,sheathe,look,runsword', 'gonroku': 'idle,shift,cut,flurry,fall', 'ono': 'idle,shift,lunge,sweep,fall', 'shizu': 'idle,shift,flurry,rthrust,fall', 'hyoe': 'idle,shift,overhead,sweep,fall', 'sotetsu': 'idle,shift,rthrust,cut2,overhead,fall', 'r_split': 'guardidle', 'r_spear': 'guardidle', 'r_fans': 'guardidle'}
+CINE = {'ren': 'idle,heavy,dash,counter,guardin,sheathe,look,runsword,slash2,fin_sword', 'gonroku': 'idle,shift,cut,flurry,fall', 'ono': 'idle,shift,lunge,sweep,fall', 'shizu': 'idle,shift,flurry,rthrust,fall', 'hyoe': 'idle,shift,overhead,sweep,fall', 'sotetsu': 'idle,shift,rthrust,cut2,overhead,fall', 'r_split': 'guardidle,fin_split,heavy', 'r_spear': 'guardidle,fin_spear,counter,heavy', 'r_fans': 'guardidle,fin_fans,counter,slash2',
+        'bandit': 'fall_arch,fall_turn', 'duelist': 'fall_arch,fall_fold', 'spear': 'fall_arch,fall_fold', 'brute': 'fall_arch,fall_fold', 'archer': 'fall_fold,fall_turn'}   # and the last blow on the road: his cut and their fall
 def atlas(imgs, maxw):
     """shelf packing; returns sheet and rects"""
     order = sorted(range(len(imgs)), key=lambda i: -imgs[i].shape[0]); W = min(maxw, max(max(i.shape[1] for i in imgs)+2, int(np.sqrt(sum((i.shape[0]+2)*(i.shape[1]+2) for i in imgs))*1.12))); x = y = h = 0; R = [None]*len(imgs)
@@ -21,24 +26,22 @@ def atlas(imgs, maxw):
     for i, (a, b, w, k) in enumerate(R): S[b:b+k, a:a+w] = imgs[i]
     return S, R
 def webp(S, q):
-    b = io.BytesIO(); Image.fromarray(S).save(b, 'WEBP', quality=q, alpha_quality=32, method=5); return b.getvalue()
+    b = io.BytesIO(); Image.fromarray(S).save(b, 'WEBP', quality=q, alpha_quality=20, method=5); return b.getvalue()
 _src = None
 def sig(who, name):
     """what a drawing was made from: the brush, the cloth, the camera and this move's own keys. Same signature, nothing to repaint"""
     global _src
     here = os.path.dirname(os.path.abspath(__file__))
-    if _src is None: _src = b''.join(open(os.path.join(here, f+'.py'), 'rb').read() for f in ('rig', 'figure', 'cloth', 'fling', 'cam', 'raster', 'brush', 'ink'))
+    if _src is None: _src = b''.join(open(os.path.join(here, f+'.py'), 'rb').read() for f in ('rig', 'figure', 'cloth', 'fling', 'cam', 'raster', 'brush', 'ink', 'holds'))
     m = importlib.import_module('clips_'+who.split(':')[0]); w = who.split(':')[1] if ':' in who else None
     c = clips(who)[name]; L = m.LOOKS[w] if w else getattr(m, 'LOOK', None)
     f = lambda o: o.tolist() if hasattr(o, 'tolist') else sorted(o) if isinstance(o, (set, frozenset)) else repr(o)
-    return hashlib.md5(_src+json.dumps([c, L, SD, SM, BOX], sort_keys=True, default=f).encode()).hexdigest()
+    return hashlib.md5(_src+(open(os.path.join(here, 'close.py'), 'rb').read() if c.get('close') else b'')+json.dumps([c, L, SD, SM, BOX], sort_keys=True, default=f).encode()).hexdigest()
 def job(a):
     who, name = a; key = who.split(':')[-1] if ':' in who else 'ren'; pf = f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{key}/{name}"; sg = sig(who, name)
     if os.path.exists(pf+'.json') and os.path.exists(pf+'.sig') and open(pf+'.sig').read() == sg: return f'{key}/{name} same'
-    t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); D = []
-    pick = list(range(n)); dts = [float(d) for d in c['dt']]
-    if os.environ.get('CINE'):
-        key = 'x_'+key; pick = list(range(0, n, 2)); dts = [sum(dts[i:i+2]) for i in pick]; n = len(pick)
+    t0 = time.time(); fig, c, JS, X = build(who, name); (importlib.import_module('close').up(fig, bool(os.environ.get('CINE'))) if c.get('close') else None); H = holds.held(c, fig.B, JS); pick = H['pick']; dts = H['dt']; n = len(pick)     # posed and thrown at thirty a second, painted on threes and fours
+    if os.environ.get('CINE'): key = 'x_'+key
     D = []; M = []; OD = []; OM = []; tip = []; base = []; hd = []; nape = []
     for i in pick:
         im = paint(fig, JS[i], c['poses'][i], X[i], BOX, SD, seed=(i//2) % 4, trails=c['tr'][i], drops=c['dr'][i]); an = fig.anch
@@ -48,13 +51,20 @@ def job(a):
             L.append(g[y0:y1, x0:x1].copy()); O.append([int(round(x0+BOX[0]*sc)), int(round(y0-BOX[3]*sc))])
         r = lambda v: [round(float(v[0]), 1), round(float(v[1]), 1)]
         tip.append(r(an['tip'])); base.append(r(an.get('guard', an['hilt']))); hd.append(r(JS[i]['hd']))
-    out = {}
+    out = {}; way = None
+    if H.get('blow'):
+        TB = [[None]*len(X), [None]*len(X)]
+        for i in range(max(0, H['blow'][0]-6), min(len(X), H['blow'][0]+H['blow'][1]+1)):
+            fig.mesh(JS[i], c['poses'][i], X[i]); A = {k: project(v, c['poses'][i]) for k, v in fig.anch.items()}; TB[0][i] = r(A['tip']); TB[1][i] = r(A.get('guard', A['hilt']))
+        way = holds.path(c, H, *TB)
     os.makedirs(f'{CACHE}/{key}', exist_ok=True)
-    for tag, L, O, q in (('d', D, OD, 46), ('m', M, OM, 50)):
+    for tag, L, O, q in (("d", D, OD, 60), ("m", M, OM, 56)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
-    m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, **out)
-    for k in ('stride', 'seg3', 'ev', 'hold', 'sa', 'sz'):
-        if c.get(k) is not None: m[k] = round(c[k], 2) if k == 'stride' else c[k]
+    m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, feet=[holds.feet(c, JS, fig.B)[i] for i in pick], **out)      # feet: per drawing [right, left], where the ball of a standing foot is; null in the air
+    if c['loop'] and c.get('stride'): m['stride'] = round(holds.stride(c, JS, fig.B), 1)
+    if way: m['path'] = way
+    for k, v in (('seg3', H['seg3']), ('ev', H['ev']), *((k, c.get(k)) for k in ('hold', 'beats', 'sa', 'sz'))):
+        if v is not None: m[k] = v
     json.dump(m, open(f'{CACHE}/{key}/{name}.json', 'w'), separators=(',', ':')); open(f'{CACHE}/{key}/{name}.sig', 'w').write(sg); return f'{key}/{name} {n}f {time.time()-t0:.0f}s {os.path.getsize(f"{CACHE}/{key}/{name}.d.webp")//1024}k {os.path.getsize(f"{CACHE}/{key}/{name}.m.webp")//1024}k'
 def home(w):
     """the files a character's moves live in: the first set, then the later ones"""

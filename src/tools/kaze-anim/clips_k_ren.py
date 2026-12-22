@@ -3,6 +3,7 @@ from clips_ren import *
 from clips_ren import C as C1
 from clips_ren2 import steps, footyaw, reach, ramp, pin, ends, brim, B2
 from prev import look
+from rig import unit
 from cam import project
 LOOK = look(); C = {}
 def F(r, l, rp=0, lp=0, ra=12, la=16, rz=5, lz=-5):
@@ -95,45 +96,27 @@ DOWN = mk(RISE, F(45, -36, 0, -70, 6, -6), y=26, x=9, yaw=12, st=12, pitch=32, s
 C['heavy2'] = cut([(0, G), (4, mk(DIG, y=28, x=-6, pitch=40, ra=-110, sa=-140)), (8, DIG), (12, still(DIG, y=-.8, st=-2)), (18, still(DIG, y=-2, st=-6, sb=3, x=-1.5)), (19, mk(LEVEL, F(38, -36, 0, -70), y=32, x=4, yaw=30, st=-6, pitch=34, ra=-60, sa=-50, ss=10, two=1.)), (20, mk(LEVEL, F(40, -36, 6, -76), y=41, x=8, yaw=22, st=0, pitch=26, sb=2, ra=4, sa=10, ss=8, two=1.)),
     (21.2, mk(SKY, y=48, ra=34, sa=32)), (22.5, SKY), (25, still(SKY, y=.6, sa=8)), (28, mk(DOWN, y=30)), (29.5, mk(DOWN, y=23, sb=4)), (31, DOWN), (37, still(DOWN, y=-1, sb=1, sa=3)), (41, mk(G, F(35, -37), y=30, x=1, ra=0, sa=56)), (45, G)], 20, 6, 20, .36, .10, .46)
 
-# ---- on the move. A foot on the ground travels back exactly as fast as the ground does; everything else is thrown
+# ---- on the move (gaits.py does the feet): a steady lean from the ankles, the brim level, arms that pump, steel low behind him with give in the wrist
 KF = (B2['thigh']+B2['shank']+B2['ankle'])/51.6*1.06
-def stride(n, name, foot, x0, stance, body):
-    """foot: the free half of one leg's cycle, [(phase, x, y, pitch)] from toe-off to touch-down; the other leg is half a cycle behind"""
-    st = C1[name]['stride']; rate = st/KF; pl = [(p, x0-rate*p, 0., f) for p, f in ((0, 0), (stance*.35, 0), (stance*.7, -26))]; ks = pl+[(stance, x0-rate*stance, 0., foot[0])]+foot[1:]
-    ts = [k[0] for k in ks]; fx, fy, fp = (curve(ts, [k[j] for k in ks]+[], None) if 0 else __import__('scipy.interpolate', fromlist=['x']).PchipInterpolator([ts[-1]-1]+ts+[1.], [ks[-1][j]]+[k[j] for k in ks]+[ks[0][j]]) for j in (1, 2, 3))
-    out = []
-    for i in range(n):
-        p = i/n; d = dict(REST, **G); d.update(body(p))
-        for s_, o in (('r', 0.), ('l', .5)):
-            q = (p+o) % 1; d[s_+'fx'] = float(x0-rate*q if q < stance else fx(q)); d[s_+'fy'] = max(0., float(fy(q))) if q >= stance else 0.; d[s_+'fp'] = float(fp(q))
-        out.append(d)
-    return out, st
-def pose_loop(keys):      # body numbers over one cycle, from a few unevenly spaced drawings
-    P = {}
-    def at(p):
-        for c in keys[0][1]:
-            if c not in P: P[c] = curve([k[0] for k in keys], [k[1][c] for k in keys], 1.)
-        return {c: float(f(p)) for c, f in P.items()}
-    return at
-FLY = [-62, (.35, -42, 11, -80), (.42, -47, 23, -90), (.53, -40, 33, -92), (.64, -15, 28, -62), (.74, 19, 21, -10), (.83, 40, 17, 16), (.90, 42, 13, 22), (.96, 30, 4, 10)]
+from gaits import runner, walker, picks
+def turns(p):
+    """the two waves of a stride: once round (which side leads) and twice round (every footfall); late is how far behind the hips a part arrives"""
+    return lambda late=0.: np.cos(2*np.pi*(p-late)), lambda late=0.: np.cos(4*np.pi*(p-late))
 def bodyrun(drawn):
-    # one half: lands and folds, drives off the ball, hangs in the split
-    H = lambda tw, up: [(.0, dict(y=37., pitch=53., sb=18., st=2*tw, yaw=22., x=2., hp=-16.)), (.11, dict(y=35., pitch=57., sb=19., st=-6*tw, yaw=22-3*tw, x=0., hp=-13.)), (.29, dict(y=40., pitch=60., sb=12., st=-14*tw, yaw=22-6*tw, x=5., hp=-21.)), (.40, dict(y=46., pitch=57., sb=10., st=-13*tw, yaw=22-6*tw, x=5., hp=-22.))]
-    f = pose_loop(H(-1, 0)+[(p+.5, d) for p, d in H(1, 0)])
-    def body(p):
-        w = lambda k, o: np.sin(2*np.pi*(k*p-o)); d = f(p); d.update(hy=8., cam=14., lens=.6)
-        if drawn: d.update(G and dict(drawn=1., two=0., saya=0., lopen=1., ra=168+5*w(2, .1)+4*w(1, .2), rr=27., rs=8., re=20., sa=183+4*w(2, .2)+3*w(1, .3), ss=10., la=-160+13*w(1, .1), lr=25.5, ls=-6., le=20.))
-        else: d.update(drawn=0., two=0., saya=1., lopen=1., ropen=1., ra=176+16*w(1, .1)+4*w(2, .1), rr=26.5, rs=7., re=16., le=26.)
-        return d
-    return body
-for nm, dr in (('run', 0), ('runsword', 1)):
-    P, st = stride(24, nm, FLY, 15., .30, bodyrun(dr)); C[nm] = clip(P, loop=True, stride=st, dur=sum(C1[nm]['dt']), vel=C1[nm]['vel'])
-def stalk():
+    def f(p, d):
+        c, c2 = turns(p); b = dict(yaw=24-6*c(), pitch=33+2*c2(.12), sb=9+2*c2(.16), st=2+13*c(.03), sr=0., roll=1.6*np.sin(2*np.pi*(p-.05)), hp=0., hy=10., hr=0., cam=14., lens=.5)
+        if drawn: b.update(drawn=1., two=0., saya=0., lopen=.3, ra=-122-9*c(.06), rr=25.+.8*c2(.2), rs=5., re=10., sa=203+6*c2(.24)+4*c(.16), ss=10., la=-80+43*c(.02), lr=19.5-1.*c(.02), ls=-3., le=0., lb=1.8)
+        else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=.3, ra=-78-50*c(.02), rr=22.-.5*c(.02), rs=5., re=0., rb=1.8, le=26.)
+        return b
+    return f
+RUNHELD = [(0., 1.5), (.115, 1.), (.27, 1.35), (.40, 1.05)]      # he lands (longest), sinks, drives, flies
+WALKHELD = [(0., 1.35), (.125, 1.), (.27, 1.), (.40, 1.05)]
+def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=picks(len(P), held, T))
+for nm, dr in (('run', 0), ('runsword', 1)): C[nm] = going(runner(B2, S=206., x0=14., body=bodyrun(dr)), 206., .92, RUNHELD)
+def stalk(p, d):
     """hunting: the hat does not rise or fall, only the legs move"""
-    f = pose_loop([(0, dict(y=35.5, x=1., st=-24., sb=17., sa=24., ra=-52., yaw=36.)), (.18, dict(y=34.7, x=-1., st=-20., sb=18., sa=21., ra=-54., yaw=33.)), (.42, dict(y=35.7, x=2., st=-15., sb=16., sa=22., ra=-52., yaw=29.)), (.5, dict(y=35.5, x=1., st=-14., sb=17., sa=24., ra=-52., yaw=28.)), (.68, dict(y=34.7, x=-1., st=-18., sb=18., sa=21., ra=-54., yaw=31.)), (.92, dict(y=35.7, x=2., st=-23., sb=16., sa=22., ra=-52., yaw=35.))])
-    P, st = stride(24, 'stalk', [-34, (.67, -24, 2.5, -30), (.76, -8, 4., -18), (.86, 16, 3.5, -2), (.94, 29, 2., 8)], 26., .60, f)
-    return clip(P, loop=True, stride=st, dur=sum(C1['stalk']['dt']), vel=C1['stalk']['vel'])
-C['stalk'] = stalk()
+    c, c2 = turns(p); return dict({k: G[k] for k in ('two', 'saya', 'drawn', 'rr', 'rs', 're', 'le', 'ss')}, yaw=33-4*c(), pitch=20+c2(.1), sb=16, st=-19-4*c(), hp=2., hy=8., hr=0., ra=-52+1.2*c2(.1), sa=22+2*c2(.2), cam=14., lens=.5)
+C['stalk'] = going(walker(B2, S=100., x0=.29, y=((0., 45.2), (.12, 44.6), (.30, 45.4), (.42, 45.6)), lift=.72, heel=5., body=stalk), 100., .95, WALKHELD)
 def uneven(p, k=.13): return p-k*np.sin(2*np.pi*p)/(2*np.pi)*2      # quick in, long out
 def wait(base, n, dur, fn):
     P = []
@@ -253,26 +236,26 @@ C['sheathe'] = act([(0, G), (4, mk(SH1, F(26, -24, 0, -30), y=40, ra=-18, rr=25,
 for i, d in enumerate(C['sheathe']['poses']): d['drawn'] = float(i < 27)
 
 # ---- setting off, pulling up, turning round
-R0 = {k: v for k, v in C['run']['poses'][0].items()}; R1 = {k: v for k, v in C['run']['poses'][20].items()}
+RUN_ = C['run']['poses']; FLY_, LAND = RUN_[22], RUN_[0]
 def as_is(P, **ix):
     for i, q in ix.items(): P[int(i[1:])] = dict(REST, **q)
     return P
-C['start'] = clip(as_is(feet(keyed([(0, S), (1.6, mk(S, F(10, -13, 0, -34), y=39, x=4, pitch=24, sb=20, ra=-116, rr=25)), (3.4, mk(S, F(12, -26, 0, -62), y=36, x=9, pitch=42, sb=20, st=0, yaw=26, ra=-160, rr=26, rs=6, hp=-6)), (5, mk(S, F(30, -34, 12, -74), rfy=12, y=39, x=8, pitch=48, sb=16, st=10, yaw=24, ra=-178, rr=26.5, rs=7, hp=-14)), (7, dict(R0, ra=R0['ra']-360))], 8)), q0=S, q7=R0), seg=[(3, .11), (5, .16)], vel=120)
-SKID = mk(S, F(29, -30, 22, -40, 10, 10), y=26, x=-14, yaw=40, st=10, pitch=-26, sb=-10, hp=4, hy=10, hr=0, ra=-196, rr=26, rs=9, re=20, rk=24, lk=26, lens=.6)
-C['stop'] = clip(as_is(feet(keyed([(0, dict(R1, ra=R1['ra']-360)), (2, mk(SKID, y=32, x=-9, pitch=-14)), (3.4, SKID), (6.4, still(SKID, y=-.5, x=3, pitch=12, sb=8, ra=14, rfp=-14)), (9.4, mk(S, F(13, -13, 0, -16), y=43, x=0, pitch=14, sb=14, hp=10, ra=-96)), (13, S)], 14)), q0=R1, q13=S), seg=[(3, .07), (4, .16), (7, .27)])
+# he lets himself fall, and the left foot catches it and throws him: the first step is already a long one
+LEAN = mk(S, F(9, -13, 0, -30), y=42, x=5, pitch=24, sb=16, ra=-104, rr=24, re=0, hp=2)
+THROW = mk(S, F(27, -24, -24, -62), rfy=13, y=42.5, x=9, yaw=20, pitch=27, sb=13, st=-6, ra=-60, rr=20, rs=3, re=-2, hp=3, hy=10, hr=0, rk=8, lk=8, ropen=.3)
+C['start'] = clip(as_is(keyed([(0, S), (2, LEAN), (4.6, THROW), (7, dict(FLY_))], 8), q0=S, q7=FLY_), seg=[(3, .11), (5, .16)], vel=120, at=[(2, .09), (5, .10), (7, .08)])
+# the heel goes in ahead of him, his weight runs on over it and is caught, and he comes up into himself
+SKID = mk(S, F(33, -14, 20, -34, 10, 10), y=41, x=-7, yaw=34, st=10, pitch=-15, sb=4, hp=6, hy=10, hr=0, ra=-42, rr=23, rs=6, re=4, rk=12, lk=22)
+SINK = mk(S, F(33, -15, 0, -40, 10, 10), y=37, x=8, yaw=34, st=-4, pitch=15, sb=18, hp=12, ra=-104, rr=25, rs=5, re=4, rk=22, lk=20)
+C['stop'] = clip(as_is(feet(keyed([(0, FLY_), (2, SKID), (4, still(SKID, y=-1.5, x=2, pitch=5)), (7, SINK), (10, mk(S, F(18, -13, 0, -12), y=45, x=1, pitch=8, sb=11, hp=11, ra=-90)), (13, S)], 14)), q0=FLY_, q13=S, q2=SKID, q3=still(SKID, y=-1., x=1, pitch=3), q4=still(SKID, y=-1.5, x=2, pitch=5)), seg=[(3, .07), (4, .16), (7, .27)], at=[(2, .13), (7, .16), (10, .11), (13, .10)])
 MS = mk(S, F(-10, 11, 0, -6, 122, -108, -5, 5), yaw=146, hy=166, ra=-94, st=6)
 C['turn'] = clip(ends(feet(keyed([(0, still(MS, y=-3)), (2, mk(S, F(-2, 4, -26, -20, 70, -50, 0, 0), y=43, x=0, yaw=96, st=-22, hy=40, pitch=10, sb=12, ra=-100, rr=24)), (4, mk(S, F(9, -10, 0, -24), y=44, yaw=44, st=-8, hy=12, pitch=8, sb=12, ra=-104)), (7, S)], 8)), None, S), dur=.18)
 # ---- on the road
-def walk():
+def walk(p, d):
     """a man who has walked for ten years: heavy heel, hat low, one hand on the scabbard, one arm loose from the shoulder"""
-    P, st = gait(24, WALK, stance=.60, lift=0., hipadd=-2, flex=3, amp=dict(hip=1.054)); st0 = C1['walk']['stride']
-    def up(p, d):
-        c = np.cos(2*np.pi*p); s_ = np.sin(2*np.pi*p); c2 = np.cos(4*np.pi*(p-.10)); L = .5-.5*np.cos(4*np.pi*(p-.02))
-        return dict(yaw=28-7*c, pitch=8+1.2*c2, sb=9+1.4*c2, st=2+11*np.cos(2*np.pi*(p-.05)), sr=2.*s_, roll=2.6*np.sin(2*np.pi*(p-.06)), hp=11+1.8*np.cos(4*np.pi*(p-.2)), hy=12-2*c, hr=1.4*np.sin(2*np.pi*(p-.12)), y=d['y']-.9*L,
-                    drawn=0., two=0., saya=1., ra=-92-21*np.cos(2*np.pi*(p-.07)), rr=26.6-.8*c*c, rs=2.5+1.5*c, re=6, le=26, cam=14., lens=.5)
-    P = add(P, up); lo = [min(j['ran'][1], j['lan'][1]) for j in (solve(d, B2) for d in P)]
-    return clip(P, loop=True, stride=st0, dur=sum(C1['walk']['dt']), vel=C1['walk']['vel'])
-C['walk'] = walk()
+    c, c2 = turns(p); s_ = np.sin(2*np.pi*p); return dict(yaw=28-7*c(), pitch=9+c2(.1), sb=9+1.2*c2(.1), st=2+10*c(.05), sr=1.6*s_, roll=2.2*np.sin(2*np.pi*(p-.06)), hp=10+1.4*c2(.2), hy=12-2*c(), hr=1.2*np.sin(2*np.pi*(p-.12)),
+                drawn=0., two=0., saya=1., ra=-90-19*c(.07), rr=26.4-.8*c()**2, rs=2.5+1.5*c(), re=4., le=26., cam=14., lens=.5)
+C['walk'] = going(walker(B2, S=100., x0=.265, y=((0., 52.6), (.12, 52.8), (.30, 55.2), (.42, 54.2)), body=walk), 100., .92, WALKHELD)
 def rest(p):    # one breath: in, held at the top, and a long way down
     e = lambda o=0.: float(np.interp((p-o) % 1, [0, .26, .40, .86, 1], [0, 1, 1, 0, 0])); g = lambda o=0.: sm3(e(o)); a, b = g(), g(.05)
     return dict(y=.5*a, sb=-2.6*a, pitch=-.5*a, hp=1.8*b, ra=-1.2*b, rr=-.3*a, x=.5*np.sin(2*np.pi*p), hr=.8*b)
@@ -321,6 +304,15 @@ def quiet(keys, n, seg, post=None, a=S, b=S, lag=SOFT, **k):
 # he hears something up the road. The hand finds the hilt, the hat comes up, and he listens
 LK = mk(S, y=49, x=.8, yaw=30, pitch=6, sb=3, st=0, hp=-13, hy=10, hr=-2, ra=-40, rr=19.5, rs=-3, re=18, ropen=.0)
 C['look'] = quiet([(0, S), (3, still(S, y=-.5, sb=1., hp=2)), (7, mk(S, hp=-9, sb=4, ra=-80, rr=25, re=8)), (12, still(LK, sb=1, y=-.4)), (14, LK), (24, still(LK, y=.3, hp=-1)), (27, still(LK, hy=-14, hp=-1, st=-2)), (34, still(LK, hy=-14, hp=0, st=-2, y=-.2)), (41, still(S, y=-.5, sb=1.5, hp=3)), (46, S)], 47, [(9, .34), (6, .42), (20, 1.52), (12, .66)])
+from close import grasp
+def on_hilt(P, a, b, c, e, k=8.):
+    """his right hand goes to the hilt, closes on it, and is on it until c"""
+    def at(J, i): w = J['koi']-J['sayad']*(3.5+k); d = unit(w-J['rel']); return w-d*1.7+np.array([0, 0, .6])
+    pin(P, 'r', at, a, b, c, e)
+    for i, d in enumerate(P):
+        if b <= i <= c: d['hold'] = 1.; d['ropen'] = 0.
+on_hilt(C['look']['poses'], 7, 12, 35, 41); C['look']['close'] = 1
+on_hilt(C['sheathe']['poses'], 26, 27, 32, 35); C['sheathe']['close'] = 1; C['idle']['close'] = 1
 # the brim comes down over his eyes and stays there
 HT = mk(S, y=47.4, x=-2, yaw=30, sb=15, hp=30, hy=14, ra=-40, rr=17, rs=-1, re=0, ropen=.6)
 def hat_down(P): pin(P, 'r', lambda J, i: brim(J, 14, 18.4)+np.array([.6, .4, 1.2]), 4, 11.5, 28, 35)
@@ -376,6 +368,17 @@ def knees(P, loop, low=3.3):
         g = lambda i: x[i % n] if loop else x[min(max(i, 0), n-1)]
         for i in range(n):
             if loop or 0 < i < n-1: P[i][s_+'k'] = float(o[i]+max(x[i], .75*max(g(i-1), g(i+1)), .4*max(g(i-2), g(i+2))))
+# ---- the last cut of a fight. Two long steps so low that the hat hides him, the sword left behind like something forgotten; then one flat line at the
+# height of a knee, and he stays at the end of it, from the heel to the point one stroke
+from fins import fin
+from clips_k_r_split import tk as _tk, ends as _ends
+LOW0 = mk(G, F(-26, -84, 14, -66), y=38, x=-55, yaw=30, st=-6, pitch=36, sb=16, ra=-140, rr=26, rs=6, sa=-162, ss=6, **ONE, la=-40, lr=22, ls=-4, hp=4, hy=8, rk=16, lk=10)
+LOW1 = mk(LOW0, F(-36, 6, -58, 12), y=33, x=-24, yaw=44, st=-12, pitch=42, sb=20, ra=-150, la=-96, lr=23, hp=0)
+WOUND = mk(LOW0, F(38, -2, 10, -34, 8, 18), y=25, x=0, yaw=62, st=-32, pitch=44, sb=22, ra=-158, rr=27.5, rs=0, sa=-176, ss=-6, la=-14, lr=26, ls=-2, hp=-2, rk=30, lk=26)
+ACROSS = mk(G, F(52, -14, 0, -58, 4, -6), y=21, x=14, yaw=10, st=2, pitch=52, sb=12, ra=-44, rr=28.4, rs=8, sa=-40, ss=50, **ONE, la=-170, lr=26, ls=-6, hp=2, rk=20, lens=.7)
+LASTLINE = mk(G, F(56, -30, 0, -78, 4, -10), y=18.5, x=17, yaw=-14, st=34, pitch=60, sb=6, ra=-2, rr=28.4, rs=4, sa=1, ss=4, **ONE, la=175, lr=28, ls=-6, le=6, hp=-2, hy=10, rk=20, lk=4, lens=.55)
+C['fin_sword'] = fin(_ends(_tk([(0, LOW0), (5, LOW1), (10.5, WOUND), (15, still(WOUND, y=-1.6, st=-3, sa=-3)), (16, ACROSS), (17, mk(LASTLINE, y=20, st=20, ra=-12, sa=-12, ss=20)), (18, LASTLINE), (20, still(LASTLINE, y=-.6, x=1)), (44, still(LASTLINE, y=-1.6, sb=2, la=-6, hp=5)), (54, mk(G, F(44, -30, 0, -40), y=27, x=8, pitch=34, ra=-60, sa=-20, two=.4)), (63, G)], 64), None, G),
+    (16, 4, 44), (.50, .12, 1.90), ([(2, .13), (6, .13), (14, .24)], [(16, .05), (18, .07)], [(21, .95), (42, .50), (54, .20), (63, .25)]), .5)
 def finish():
     for nm, k in C.items():
         if nm not in ('kneel', 'seiza'): knees(k['poses'], k['loop'])

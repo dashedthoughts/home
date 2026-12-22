@@ -13,10 +13,11 @@ import { CHAPTERS, groundH } from './data.js';
 
 const INKW = '#1d1813';
 function dropSprite(grey) {
-  const c = makeCanvas(24, 40), g = c.getContext('2d'), col = grey ? '#6c6760' : INKW;
-  const rg = g.createRadialGradient(12, 27, 1, 12, 27, 11); rg.addColorStop(0, rgba(col, 1)); rg.addColorStop(0.8, rgba(col, 0.95)); rg.addColorStop(1, rgba(col, 0));
-  g.fillStyle = rg; g.beginPath(); g.moveTo(12, 2); g.bezierCurveTo(14, 12, 22, 20, 21, 28); g.bezierCurveTo(20, 35, 4, 35, 3, 28); g.bezierCurveTo(2, 20, 10, 12, 12, 2); g.fill();
-  g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(9, 25, 2, 3.5, -0.3, 0, 6.2832); g.fill(); // a wet glint
+  // one touch of a loaded brush: it is set down heavy and lifted away upwards, so the belly sits a little to one side and the tail runs out to a hair
+  const c = makeCanvas(48, 264), g = c.getContext('2d'), P = [], R = []; g.fillStyle = grey ? '#6c6760' : INKW; g.beginPath();
+  for (let i = 0; i <= 60; i++) { const u = i / 60, y = 6 + 250 * u, x = 25 - 4.5 * Math.pow(u, 3) + 1.8 * Math.sin(u * 5.2), w = u < 0.62 ? 0.5 + 4.2 * Math.pow(u / 0.62, 1.9) : 4.7 + 12.5 * Math.pow(Math.sin(clamp((u - 0.62) / 0.38, 0, 1) * Math.PI * 0.62), 1.5) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp((u - 0.8) / 0.2, 0, 1), 2.6))); P.push([x - w * 0.86 - 0.5 * Math.sin(i * 1.9), y]); R.push([x + w * 1.1 + 0.6 * Math.sin(i * 2.7), y]); }
+  P.concat(R.reverse()).forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.closePath(); g.fill();
+  g.globalCompositeOperation = 'destination-out'; for (const [x, y0, y1, w] of [[24.6, 60, 128, 0.9], [27.4, 96, 170, 0.8], [23, 128, 176, 0.7], [29.5, 150, 196, 0.8]]) { g.globalAlpha = 0.8; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + w, (y0 + y1) / 2, x - 0.8, y1); g.quadraticCurveTo(x - w, (y0 + y1) / 2, x, y0); g.fill(); } // paper between the hairs
   return c;
 }
 
@@ -49,25 +50,25 @@ export class Tell {
   }
   // behind the figures (world transform set): the paper flash and the ring across the ground
   ground(g, s, dt, r) {
-    if (this.dash && !this.drawArc(g, this.dash, dt)) this.dash = null; // the dash streak sits behind both men
+    if (this.dash && !this.drawArc(g, this.dash, dt)) this.dash = null; if (this.pass && !this.drawArc(g, this.pass, dt)) this.pass = null; // both streaks sit behind the two men: neither ever crosses a face
     if (this.flash > 0) { this.flash--; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.94; g.fillStyle = CHAPTERS[r.ch].paper; g.fillRect(0, 0, r.v.W, r.v.H); g.restore(); }
     const R = this.ring;
     if (R.t < 0.36) {
       // the splash ring as a dry-brush stroke: uneven weight round the ellipse, bristle gaps that open as it spreads, gone as it grows
       R.t += dt; const u = Math.min(1, R.t / 0.36), e = 1 - Math.pow(1 - u, 3), rad = 18 + e * 330, N = 36, sd = R.seed || 1;
-      g.strokeStyle = INKW; g.lineCap = 'round';
-      for (let i = 0; i < N; i++) {
-        const n1 = Math.sin(i * 1.7 + sd) * 0.5 + Math.sin(i * 0.53 + sd * 2.3) * 0.5; if (n1 < -0.55 + u * 0.9) continue; // dry gaps, more as it fades
-        const a0 = (i / N) * 6.2832, a1 = ((i + 0.85) / N) * 6.2832, wgt = 0.5 + 0.5 * (n1 + 1) * (Math.sin(a0) > 0 ? 1.15 : 0.8); // heavier on the near side
-        g.globalAlpha = 0.9 * Math.pow(1 - u, 1.5); g.lineWidth = (5.5 * (1 - u * 0.75)) * wgt;
-        g.beginPath(); g.ellipse(R.x, R.y, rad, rad * 0.16, 0, a0, a1); g.stroke();
+      // three hairs of one brush, each a single closed shape whose weight swells and thins on its own: one stroke, never dashes and never a rope
+      g.fillStyle = INKW; const M = N * 2;
+      for (let b = 0; b < 3; b++) {
+        const wd = (a) => { const k = clamp((0.62 + 0.5 * Math.sin(a + sd * 2.3 + b * 2.1) * Math.sin(a * 2 + sd + b * 4.1) - u * 0.55) * 1.7, 0, 1); return k * (2.6 - b * 0.7) * (1 - u * 0.5) * (Math.sin(a) > 0 ? 1.25 : 0.7); }, r0 = rad - b * 5.5 - Math.sin(sd + b) * 2;
+        g.globalAlpha = 0.85 * Math.pow(1 - u, 1.2); g.beginPath();
+        for (const sg of [1, -1]) for (let j = 0; j <= M; j++) { const a = (sg > 0 ? j : M - j) / M * 6.2832, q = r0 + sg * wd(a); g[j || sg < 0 ? 'lineTo' : 'moveTo'](R.x + Math.cos(a) * q, R.y + Math.sin(a) * (r0 * 0.16 + sg * wd(a) * 0.6)); }
+        g.fill('evenodd');
       }
       g.globalAlpha = 1;
     }
   }
   // the falling drop: a fixed vertical path in the clear sky between the two men, landing on the window-open frame
   air(g, s, dt, r) {
-    this.airPass(g, dt);
     if (this.st !== 'tell' && this.st !== 'feint') return;
     if (!this.D) { this.D = dropSprite(false); this.G = dropSprite(true); }
     this.t += dt; const grey = this.st === 'feint';
@@ -81,14 +82,13 @@ export class Tell {
       if (grey) { const w = this.t - fall; sc = 0.45 * (1 + Math.sin(w * 26) * 0.14 * Math.max(0, 1 - w * 3)) * Math.max(0, 1 - w / 0.35); a = Math.max(0, 1 - w / 0.35); if (w > 0.35) { this.st = 'idle'; return; } }
       else { if (!so || so.st !== 'hold') { this.st = 'landed'; return; } y = land; } // touches down as the window opens; the window cue takes over on that frame
     }
-    const S = grey ? this.G : this.D, w = 32 * sc, h = 54 * sc * (u < 1 ? 1 + 0.35 * u : 1);
-    if (u > 0.04) { g.strokeStyle = grey ? '#6c6760' : INKW; g.lineCap = 'round'; g.globalAlpha = 0.3 * a; g.lineWidth = 3.4 * sc; g.beginPath(); g.moveTo(hx, y - h * 0.8); g.lineTo(hx, y - h * 0.8 - 80 * u * sc); g.stroke(); } // the streak of its fall
-    g.globalAlpha = a; g.drawImage(S, hx - w / 2, y - h * 0.82, w, h); g.globalAlpha = 1;
+    const S = grey ? this.G : this.D, w = 34 * sc, h = 150 * sc * (0.55 + 0.6 * u);
+    g.globalAlpha = a; g.drawImage(S, hx - w / 2, y - h * 0.97, w, h); g.globalAlpha = 1;
   }
-  // the standoff cut is a pass: one long brush arc along his path through the opponent, with a paper-white edge
+  // the standoff cut is a pass: one long sweep of a dry brush along his path through the opponent, at the height of the blade
   passCut(s, r) {
     const so = s.so; if (!so) return;
-    this.pass = this.paintArc(r.ch, Math.min(s.p.x, so.x - 150) - 10, so.oppX + 150, 62, 70, 1, 22, 0.08, 0.7);
+    this.pass = this.paintArc(r.ch, Math.min(s.p.x, so.x - 150) - 10, so.oppX + 190, 34, 78, 1, 10, 0.08, 0.7);
   }
   // one long brush arc along a path, dark ink with a thin paper-white top edge (weight 1: the standoff pass; 0.7: a dash)
   paintArc(ch, xa, xb, hA, hB, wgt, bow, wipe, life, soft) {
@@ -100,18 +100,22 @@ export class Tell {
       stroke(g, P, { w: 13, alpha: 0.85, dry: 0.42, bristles: 14, seed: 91, edge: 0.35, taper: [0.35, 0.4], tip: 0.05, color: INKW, bleed: 3 });
       stroke(g, P.map((q) => [q[0], q[1] - 5, q[2] * 0.8]), { w: 2.4, alpha: 0.8, dry: 0.45, seed: 92, edge: 0, taper: [0.3, 0.4], tip: 0.05, color: CHAPTERS[ch].paper });
     } else {
-    stroke(g, P, { w: 9 * wgt, alpha: 0.95, dry: 0.35, seed: 77, edge: 0.6, taper: [0.08, 0.6], tip: 0.05, color: INKW });
-    stroke(g, P.map((q) => [q[0], q[1] - 3.2 * wgt, q[2] * 0.9]), { w: 2.2 * Math.max(0.8, wgt), alpha: 0.95, dry: 0.2, seed: 78, edge: 0, taper: [0.1, 0.7], tip: 0.05, color: CHAPTERS[ch].paper }); }
+    // the hairs of one flat brush, side by side: full where it lands, each running dry at its own place, with paper between them
+    const n = 34, L = 72; g.fillStyle = INKW;
+    for (let i = 0; i < n; i++) {
+      const v = i / (n - 1) * 2 - 1, k = (z) => { const q = Math.sin(i * 127.1 + z * 311.7) * 43758.5; return q - Math.floor(q); }, s0 = 0.05 * k(1) + 0.03 * v * v, s1 = 0.55 + 0.45 * k(2) - 0.18 * v * v, d0 = s0 + (s1 - s0) * (0.3 + 0.5 * k(3)), d1 = d0 + 0.03 + 0.09 * k(4), W = 0.45 + 1.15 * k(5) * k(6);
+      const mid = (u) => { const x = xa + (xb - xa) * u, sp = 13 * wgt * (0.55 + 0.45 * Math.sin(Math.min(1, u * 1.5) * Math.PI / 2)) * (1 - 0.35 * u); return [x, yA + (yB - yA) * u * u - Math.sin(u * Math.PI) * bow * 0.4 + v * sp + Math.sin(u * 5 + i) * 0.35]; };
+      for (const [e0, e1] of [[s0, d0], [d1, s1]]) { if (e1 - e0 < 0.02) continue; const w = (q) => W * Math.min(1, q * 9) * Math.pow(1 - q, 0.55) * (e0 === s0 ? 1 : 0.7) * (0.8 + 0.2 * Math.sin(q * 23 + i)); g.globalAlpha = e0 === s0 ? 0.95 : 0.75; g.beginPath(); for (const sg of [1, -1]) for (let j = 0; j <= L; j++) { const q = (sg > 0 ? j : L - j) / L, p = mid(e0 + (e1 - e0) * q); g[j || sg < 0 ? 'lineTo' : 'moveTo'](p[0], p[1] + sg * w(q)); } g.fill(); }
+    } }
     return { c, x: x0 - pad, y: top, w: (x1 - x0 + pad * 2), h, t: 0, rev, wipe, life };
   }
   drawArc(g, A, dt) {
     A.t += dt; if (A.t > A.life) return false;
-    const e = Math.min(1, A.t / A.wipe), hold = A.life * 0.35, a = A.t < hold ? 1 : 1 - (A.t - hold) / (A.life - hold), cw = A.c.width * e, dw = A.w * e;
-    g.globalAlpha = a; if (A.rev) g.drawImage(A.c, A.c.width - cw, 0, cw, A.c.height, A.x + A.w - dw, A.y, dw, A.h); else g.drawImage(A.c, 0, 0, cw, A.c.height, A.x, A.y, dw, A.h); g.globalAlpha = 1;
+    const e = Math.min(1, A.t / A.wipe), hold = A.life * 0.35, a = A.t < hold ? 1 : 1 - (A.t - hold) / (A.life - hold), n = e < 1 ? 40 : 1, rh = A.c.height / n, dh = A.h / n;
+    g.globalAlpha = a; for (let i = 0; i < n; i++) { // while it is being laid its front is a row of hairs, each a little ahead of or behind the next
+      const lag = n > 1 ? 0.03 + 0.22 * Math.abs(Math.sin(i * 2.3) * Math.sin(i * 0.71 + 1)) : 0, q = clamp(e * (1 + 0.1 * (n > 1)) - lag * (1 - e * 0.6), 0, 1), cw = A.c.width * q, dw = A.w * q; if (cw < 1) continue;
+      if (A.rev) g.drawImage(A.c, A.c.width - cw, i * rh, cw, rh, A.x + A.w - dw, A.y + i * dh, dw, dh); else g.drawImage(A.c, 0, i * rh, cw, rh, A.x, A.y + i * dh, dw, dh); } g.globalAlpha = 1;
     return true;
-  }
-  airPass(g, dt) {
-    if (this.pass && !this.drawArc(g, this.pass, dt)) this.pass = null;
   }
   // the frame: drain, tendrils along the ground, the heartbeat and the flood
   screen(g, s, dt, r, wash) {
