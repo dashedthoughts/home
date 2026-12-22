@@ -235,23 +235,6 @@ export class InkFx {
       const rw = 44 * B * (p.rise ? 0.75 + k * 0.4 : 0.35 + 0.9 * (1 - Math.pow(1 - k, 2)));
       g.globalAlpha = 0.9 * open; g.drawImage(this.blotsD[(p.seed | 0) % 4], p.x - rw, p.y - rw * 0.16, rw * 2, rw * 0.32);
       g.globalAlpha = 0.35 * open; g.drawImage(this.blots[((p.seed | 0) + 1) % 4], p.x - rw * 1.35, p.y - rw * 0.2, rw * 2.7, rw * 0.4);
-      // tendrils: on a rise they reach up and are drawn into the body; on a sink they slump back down
-      if (red) continue;
-      const n = p.rise ? 5 : 3, hk = p.rise ? Math.sin(Math.min(1, k * 1.4) * Math.PI) : (1 - k) * 0.6;
-      g.strokeStyle = INKW; g.lineCap = 'round';
-      for (let i = 0; i < n; i++) {
-        const u = (i / (n - 1) - 0.5) * 2, bx = p.x + u * rw * 0.7, hh = (60 + 30 * Math.sin(p.seed + i * 2.1)) * B * hk;
-        if (hh < 2) continue;
-        const sw = Math.sin(t * 2.2 + i + p.seed) * 6, tx = p.x + u * rw * 0.15 + sw, ty = p.y - hh;
-        g.globalAlpha = 0.75 * open;
-        for (let j = 0; j < 3; j++) { // three tapering passes
-          const a0 = j / 3, a1 = (j + 1) / 3;
-          g.lineWidth = (5 - j * 1.5) * B; g.beginPath();
-          g.moveTo(bx + (tx - bx) * a0 * a0 + Math.sin(a0 * 3 + i) * 4, p.y + (ty - p.y) * a0);
-          g.quadraticCurveTo(bx + (tx - bx) * ((a0 + a1) / 2) + sw * 0.5, p.y + (ty - p.y) * ((a0 + a1) / 2), bx + (tx - bx) * a1 * a1 + Math.sin(a1 * 3 + i) * 4, p.y + (ty - p.y) * a1);
-          g.stroke();
-        }
-      }
     }
     g.globalAlpha = 1;
   }
@@ -358,7 +341,7 @@ export class InkFx {
     if (this.low < 0.01) return;
     if (!this.wash || this.washW !== W || this.washH !== H) { this.wash = edgeWash(W, H, 17); this.washW = W; this.washH = H; }
     // the wash is pre-scaled once to the frame (washF), so each frame is four unscaled edge blits; the breath is in the alpha
-    if (!this.washF || this.washF.width !== W || this.washF.height !== H) { this.washF = makeCanvas(W, H); this.washF.getContext('2d').drawImage(this.wash, 0, 0, W, H); }
+    if (!this.washF || this.washF.width !== W || this.washF.height !== H) { this.washF = makeCanvas(W, H); const c = this.washF.getContext('2d'), m = makeCanvas(W, H), k = m.getContext('2d'); c.drawImage(this.wash, 0, 0, W, H); for (const [x0, y0, x1, y1] of [[0, 0, 0, H * 0.12], [0, H, 0, H * 0.88], [0, 0, W * 0.08, 0], [W, 0, W * 0.92, 0]]) { const q = k.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = q; k.fillRect(0, 0, W, H); } c.globalCompositeOperation = 'destination-in'; c.drawImage(m, 0, 0); } // it dries out to nothing: no inner border
     const br = r.reduced ? 0 : Math.sin(r.time * 1.6) * 0.05, F = this.washF, ty = Math.round(H * 0.12), lx = Math.round(W * 0.08); // the extreme edges only
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(0.6, this.low * (0.55 + br));
     g.drawImage(F, 0, 0, W, ty, 0, 0, W, ty); g.drawImage(F, 0, H - ty, W, ty, 0, H - ty, W, ty);
