@@ -24,11 +24,11 @@ const W = 960, H = 540;
 const GAMES = {
   redline: { route: '/play', at: 6, ready: () => window.__redline, play: (t) => { const g = window.__redline; g.setView('chase'); g.setMode('attract'); g.restart(7); g.pause(); g.advance(t); } },
   ito: { route: '/arcade/ito', at: 6, ready: () => window.__game?.id === 'ito', play: (t) => { const g = window.__game; g.startRun(0); g.bot(true); g.advance(t); } },
-  kumite: { // without its HUD this camera leaves room for a menu on the left, so shoot wide and keep the right side
-    route: '/arcade/kumite', at: 7, ready: () => window.__game?.id === 'kumite', zoom: 0.76,
+  kumite: { // without its HUD this camera leaves room for a menu on the left, so shoot wide and frame the fight
+    route: '/arcade/kumite', at: 7, ready: () => window.__game?.id === 'kumite', wide: 1846, x: () => innerWidth * 0.74,
     play: (t) => { const g = window.__game, R = g.renderer, draw = R.draw; R.draw = (S, dt, o) => draw.call(R, S, dt, { ...o, noHud: true }); g.startMatch({ p1: 'rin', p2: 'ganji', cpu1: true, cpu2: true, manual: true }); g.advance(t); },
   },
-  kaze: { route: '/arcade/kaze', at: 6, ready: () => window.__game?.id === 'kaze', play: (t) => { const g = window.__game; g.engine.r.drawHUD = () => {}; g.goto(0, 0); g.bot(true); g.advance(t, { render: false }); } },
+  kaze: { route: '/arcade/kaze', at: 6, ready: () => window.__game?.id === 'kaze', wide: 1600, x: () => { const E = window.__game.engine, s = E.s, foe = s.foes.filter((f) => f.st !== 'dead' && Math.abs(f.x - s.p.x) < 320).sort((a, b) => Math.abs(a.x - s.p.x) - Math.abs(b.x - s.p.x))[0]; return E.r.worldToScreenX(foe ? (foe.x + s.p.x) / 2 : s.p.x); }, play: (t) => { const g = window.__game; g.engine.r.drawHUD = () => {}; g.goto(0, 0); g.bot(true); g.advance(t, { render: true }); } },
   machi: { route: '/arcade/machi', at: 2, ready: () => window.__game?.id === 'machi', play: (t) => { const g = window.__game; g.jump(12); g.setTime(20.5); g.pause(); g.advance(t); } },
 };
 
@@ -44,7 +44,7 @@ server.listen(0, async () => {
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of args.length ? args : Object.keys(GAMES)) {
     const G = GAMES[id]; if (!G) { console.error(`no game called ${id}`); bad = 1; continue; }
-    const k = G.zoom || 1, w = Math.round(W / k), h = Math.round(H / k), page = await browser.newPage({ viewport: { width: w, height: h } });
+    const w = G.wide || W, page = await browser.newPage({ viewport: { width: w, height: H } });
     try {
       await page.goto(`http://127.0.0.1:${server.address().port}/#${G.route}`);
       await page.waitForFunction(G.ready, null, { timeout: 120000, polling: 500 });
@@ -53,8 +53,9 @@ server.listen(0, async () => {
       // the picture is the biggest canvas; everything drawn over it goes
       await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]; c.dataset.shot = '1'; const s = document.createElement('style'); s.textContent = 'body::before,body::after{display:none!important} body *{visibility:hidden!important} [data-shot]{visibility:visible!important;opacity:1!important}'; document.head.append(s); });
       await page.waitForTimeout(400);
+      const x = G.x ? Math.max(0, Math.min(w - W, Math.round(await page.evaluate(G.x)) - W / 2)) : 0; // the subject in the middle of the clip
       const file = path.join(OUT, `${id}.jpg`);
-      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 90000, clip: { x: w - W, y: h - H, width: W, height: H } });
+      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 90000, clip: { x, y: 0, width: W, height: H } });
       console.log(file, Math.round(fs.statSync(file).size / 1024), 'KB');
     } catch (e) { bad = 1; console.error(id, 'failed:', e.message.split('\n')[0]); }
     await page.close();
