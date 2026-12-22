@@ -29,6 +29,7 @@ RESTARTED 00:00 IST, 23 December: KAZE, more-iron, redline-tokyo and one-world r
 pages refuse this machine (429); stills only.
 CHECK 02:10 IST, 23 December: MACHI merged and live. All eight Redline, KAZE and Kumite builds running. Tokyo is the right way round (wt/r-true) and both halves are rebuilt
 (wt/r-true-west, wt/r-true-east), being joined; my notes on what still looks wrong are at the end of rv/BRIEF.md.
+02:30 IST: KAZE merged and live (wt/k-figure at 4ac0d04 plus a phone fix for the ground edge). Small things left: on the upright title, Begin sits on the boat; the scarf still streams with no wind.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
