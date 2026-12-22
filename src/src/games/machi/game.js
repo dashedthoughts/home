@@ -6,6 +6,7 @@ import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks
 import { GY } from './core/gen.js';
 import { TEMPLATES } from './core/starters.js';
 import { sleepingBlock, wakeList, REGIONS } from './core/sleep.js';
+import { Pad } from './pad.js';
 import { Life } from './core/life.js';
 import { Editor, rotateStamp, overlapsBox } from './core/editor.js';
 import { Walker } from './core/walker.js';
@@ -87,6 +88,7 @@ export class Game {
     this.paused = false; this.hidden = false;
     this.frameT = 0; this.ft = 16; this.slowT = 0; this.fastT = 0;
     this.raycaster = new THREE.Raycaster();
+    this.pad = new Pad(this);
     this._bind();
     this._applyEnv();
     this._last = performance.now();
@@ -176,7 +178,7 @@ export class Game {
   }
   _regionView(name) {
     const r = REGIONS[name]; if (!r) return null;
-    const own = { homes: [[69, 9, 52], -2.05, 0.3, 34], arches: [[78, 9, 32], -1.1, 0.3, 46], canal: [[36, 7, 78], -1.35, 0.4, 56], east: [[91, 16, 39], -1.0, 0.2, 46], southhomes: [[40, 8, 86], -1.9, 0.4, 60], vending: [[42, 6, 57], 0.3, 0.4, 32] }[name];
+    const own = { karaoke: [[70, 11, 43], -1.5, 0.1, 27], homes: [[69, 9, 52], -2.05, 0.3, 34], arches: [[76, 7, 45], -1.571, 0.16, 34], canal: [[36, 7, 78], -1.35, 0.4, 56], east: [[91, 16, 39], -1.0, 0.2, 46], southhomes: [[40, 8, 86], -1.9, 0.4, 60], vending: [[42, 6, 57], 0.3, 0.4, 32] }[name];
     if (own) return { target: own[0], yaw: own[1], pitch: own[2], dist: own[3] };
     const f = r.fronts ? r.fronts[0] : null; if (!f) return null;
     const x = (r.box[0] + r.box[3]) / 2, tall = r.box[4] > 40 && name !== 'sento';
@@ -417,7 +419,7 @@ export class Game {
       this.ui.mode = 'walk';
       if (!['place', 'remove'].includes(this.ui.tool)) this.ui.tool = 'place';
       this.renderer.setGhost(null); this.renderer.setStampGhost(null);
-      if (!this.touch) this.requestLock();
+      if (!this.touch && !this.ui.pad) this.requestLock();
     } else {
       this.ui.mode = 'build';
       if (document.pointerLockElement) try { document.exitPointerLock(); } catch { /* fine */ }
@@ -646,6 +648,7 @@ export class Game {
     const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
     if (this.hidden || this.paused || this.frozen) return;
     this.frameT += dt;
+    this.pad.step(dt);
     const H = 1 / 60;
     let acc = (this._acc || 0) + dt, n = 0;
     while (acc >= H && n < 6) { this.simTick(H); acc -= H; n++; }
@@ -687,7 +690,7 @@ export class Game {
     const r = this.request, ui = this.ui, R = this.renderer;
     const on = r && ui.doing === r.id && !ui.reqDone && !ui.photo && ui.mode === 'build';
     if (on && r.spot) {
-      const [x, y, z] = r.spot, box = r.id === 'floor' || r.id === 'crates' ? [61, 4, 21, 66, 6, 38] : r.id === 'shop' ? [60, 5, 31, 67, 8, 39] : r.id === 'mural' ? [33, 4, 25, 33, 8, 38] : r.id === 'ramen' ? [34, 8, 40, 45, 9, 40] : r.id === 'canal' ? [18, 4, 80, 38, 6, 84] : r.id === 'garden' ? [29, 23, 53, 38, 25, 62] : [x - 2, y, z - 2, x + 2, y + 2, z + 2];
+      const [x, y, z] = r.spot, box = r.id === 'floor' || r.id === 'crates' ? [61, 4, 21, 66, 6, 38] : r.id === 'shop' ? [60, 5, 31, 67, 8, 39] : r.id === 'mural' ? [33, 4, 25, 33, 8, 38] : r.id === 'ramen' ? [34, 8, 40, 45, 9, 40] : r.id === 'canal' ? [18, 4, 80, 38, 6, 84] : r.id === 'garden' ? [30, 23, 54, 37, 25, 61] : [x - 2, y, z - 2, x + 2, y + 2, z + 2];
       R.setSpot(box, this.sim.t);
     } else if (r && r.walk && ui.mode === 'walk' && !ui.reqDone) R.setSpot([12, 4, 37, 18, 9, 41], this.sim.t);
     else R.setSpot(null);
@@ -718,7 +721,7 @@ export class Game {
     if (ui.photo || ui.reqDone || ui.intro) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
     let h = null;
     if (ui.mode === 'walk') h = this.pick();
-    else if (this.pointer.inside && !this.touch && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);
+    else if (this.pointer.inside && (!this.touch || ui.pad) && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);
     else if (this.touch && this.drag && this.drag.kind === 'shape') h = this.drag.lastHit;
     this.hit = h;
     const name = h && !h.ground ? BLOCKS[h.id].name : '';
@@ -795,7 +798,7 @@ export class Game {
     this.drag = { kind: e.button === 0 && !e.shiftKey ? 'orbit' : 'pan', x, y, sx: x, sy: y, moved: false, button: e.button, id: e.pointerId, t: performance.now() };
   }
   _move(e) {
-    const [x, y] = this._local(e);
+    const [x, y] = this._local(e); if (this.ui.pad && Math.hypot(e.movementX, e.movementY) > 2) this.pad.release();
     if (e.pointerType === 'touch') return this._touchMove(e, x, y);
     if (this.ui.mode === 'walk') {
       if (this.ui.locked) { const s = 0.0024 * this.settings.sens; this.walker.yaw -= e.movementX * s; this.walker.pitch = clamp(this.walker.pitch - e.movementY * s * (this.settings.invertY ? -1 : 1), -1.5, 1.5); }
@@ -911,7 +914,7 @@ export class Game {
   shapeTap(h) {
     if (!h) return;
     const tool = this.ui.tool, a = this.shapeAnchor(h, tool);
-    if (!this._shapeA) { this._shapeA = a; this.renderer.setGhost([...a, ...a], tool === 'select' ? 'select' : this.ui.boxMode); this.toast('Now tap the opposite corner', 1600); }
+    if (!this._shapeA) { this._shapeA = a; this.renderer.setGhost([...a, ...a], tool === 'select' ? 'select' : this.ui.boxMode); this.toast(this.ui.pad ? 'Now press A on the opposite corner' : 'Now tap the opposite corner', 1600); }
     else { const A = this._shapeA; this._shapeA = null; this._commitShape(tool, A, a); this.renderer.setGhost(null); }
   }
   get pendingCorner() { return !!this._shapeA; }
