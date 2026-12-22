@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { B } from './sim.js';
 import { FIGHTERS, ROSTER, MOVE_ORDER, INPUT_OF, STAT_NAMES, advantage } from './data.js';
 import { LEVELS } from './ai.js';
-import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor } from './stages.js';
+import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor, drawBox } from './stages.js';
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
@@ -163,6 +163,7 @@ function Lesson({ st, id, keys, coarse, onSkip, onGo }) {
   const [h, p] = T[st.i]; const good = st.pause > 0;
   return <div className={'nk-lesson' + (good ? ' is-good' : '')} aria-live="polite"><div className="nk-lesson__dots">{T.map((_, i) => <i key={i} className={i < st.done ? 'is-done' : i === st.i ? 'is-now' : ''} />)}</div><b>{good ? 'NICE' : h.toUpperCase()}</b><p>{p}{st.i === 3 && !good ? ` ${st.n} of 2` : ''}</p><button type="button" className="nk-lesson__skip" onClick={onSkip}>Skip</button></div>;
 }
+const ARCADE_STAGES = ['viaduct', 'alley', 'viaduct', 'roof']; // the roof is kept for the last fight
 // ---------------------------------------------------------------- the ending picture: the fighter, the place and the box
 function EndingArt({ id }) {
   const ref = useRef(null);
@@ -172,9 +173,7 @@ function EndingArt({ id }) {
       const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); g.fillStyle = 'rgba(20,6,40,0.24)'; g.fillRect(0, 0, W, H);
       const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
-      const bx = W * 0.62, by = gy + 6, open = id !== 'rin', w = 34 * s, h = 25 * s; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(bx + 6, by + 2, w * 0.72, 7 * s, 0, 0, 7); g.fill(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#120a1c'; const P = (pts, col) => { g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(bx + v[0] * w, by - v[1] * h) : g.moveTo(bx + v[0] * w, by - v[1] * h))); g.closePath(); g.stroke(); g.fillStyle = col; g.fill(); };
-      if (open) { P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#5a3420'); const gl = g.createRadialGradient(bx + 4, by - h * 1.1, 2, bx + 4, by - h * 1.1, w * 1.5); const cc = FIGHTERS[id].color; gl.addColorStop(0, cc + 'cc'); gl.addColorStop(1, cc + '00'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.fillRect(bx - w * 2, by - h * 3, w * 4, h * 4); g.globalCompositeOperation = 'source-over'; P([[-0.25, 1.3], [-0.55, 1.75], [0.35, 1.8], [0.75, 1.3]], '#c98f58'); }
-      else P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#e0ac74'); P([[0.5, 0], [0.75, 0.3], [0.75, 1.3], [0.5, 1]], '#96602f'); P([[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]], '#c98f58'); if (!open) { g.fillStyle = '#f0dcae'; g.fillRect(bx - w * 0.09, by - h, w * 0.18, h); } g.fillStyle = '#b8342e'; g.font = `900 ${h * 0.3}px "Noto Sans JP", sans-serif`; g.textAlign = 'center'; g.fillText('割れ物', bx - (open ? 0 : w * 0.0), by - h * 0.34);
+      drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', FIGHTERS[id].color);
     } catch (e) { /* the words still stand on their own */ }
   }, [id]);
   return <canvas ref={ref} className="nk-endart" aria-hidden="true" />;
@@ -382,7 +381,7 @@ export default function NeonKumite({ onExit }) {
     if (E.cfg.mode === 'attract') { setTimeout(() => { if (ui.current.screen !== 'fight') attract(); }, 1500); return; }
     setTimeout(() => {
       const w = res.winner; const human0 = !E.cfg.cpu[0];
-      const r = { winner: w, ids: [S.f[0].id, S.f[1].id], wins: res.wins, mode: E.cfg.mode, cpu: [...E.cfg.cpu], mirror: S.f[0].id === S.f[1].id, quote: w >= 0 ? FIGHTERS[S.f[w].id].quote[S.frame % 3] : 'Nobody walks away from this one.' };
+      const r = { winner: w, ids: [S.f[0].id, S.f[1].id], wins: res.wins, mode: E.cfg.mode, cpu: [...E.cfg.cpu], mirror: S.f[0].id === S.f[1].id, quote: w === 0 && u.mode === 'arcade' && STORY.after[S.f[0].id + '>' + S.f[1].id] ? STORY.after[S.f[0].id + '>' + S.f[1].id] : w >= 0 ? FIGHTERS[S.f[w].id].quote[S.frame % 3] : 'Nobody walks away from this one.' };
       if (u.mode === 'arcade' && u.arcade) {
         if (w === 0) {
           const a = { ...u.arcade, idx: u.arcade.idx + 1 };
@@ -417,18 +416,21 @@ export default function NeonKumite({ onExit }) {
   function arcadeFight(a) {
     const opp = a.ladder[a.idx]; const rival = a.idx === a.ladder.length - 1;
     startFight({ p1: a.p1, p2: opp, cpu: [false, true], level: rival ? Math.min(4, a.level + 1) : a.idx === 0 ? Math.max(1, a.level - 1) : a.level, // the first fight is always a friendly one
-      stage: rival ? 'roof' : STAGE_IDS[a.idx % 3], mode: 'arcade', rival, round: `FIGHT ${a.idx + 1} OF ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null });
+      stage: ARCADE_STAGES[a.idx], mode: 'arcade', rival, round: `FIGHT ${a.idx + 1} OF ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null });
   }
   function choose(id) {
     const p = ui.current.pick; const m = ui.current.mode;
     if (audio.current) audio.current.ui('ok');
     if (m === 'arcade') {
-      const others = ROSTER.filter((r) => r !== id); for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-      const a = { p1: id, ladder: [...others, id], idx: 0, level: p.level };
+      const last = id === 'rin' ? 'suzu' : 'rin', first = ROSTER.filter((r) => r !== id && r !== last); if (Math.random() < 0.5) first.reverse(); // whoever has the best claim to the box comes third, then a double on the roof
+      const a = { p1: id, ladder: [...first, last, id], idx: 0, level: p.level };
       setArcade(a); setCard({ kind: 'intro', id }); setScreen('story'); return;
     }
     if (p.step === 0) { setPick({ ...p, p1: id, step: 1 }); return; }
     setPick({ ...p, p2: id, step: 2 }); setScreen('stage');
+  }
+  function previewStage(id) { // the fight behind the menu moves to the stage in focus, once the focus has rested on it
+    clearTimeout(ui.current.stT); ui.current.stT = setTimeout(() => { const E = eng.current; if (E && E.S && ui.current.screen === 'stage' && E.cfg.mode === 'attract' && E.S.stage !== id) { E.S.stage = id; E.R.setStage(id); } }, 160);
   }
   function goStage(stage) {
     const p = ui.current.pick; const m = ui.current.mode;
@@ -468,6 +470,7 @@ export default function NeonKumite({ onExit }) {
   // ---------- render
   const showTouch = screen === 'fight' && !paused && !overlay && (settings.touch === 'on' || (settings.touch === 'auto' && coarse)) && mode !== 'attract';
   if (eng.current) eng.current.R.touch = (settings.touch === 'on' || (settings.touch === 'auto' && coarse)) && mode !== 'attract';
+  if (eng.current) eng.current.R.empty = screen === 'stage';
   const E = eng.current;
   const ladder = arcade ? arcade.ladder : [];
   const p1ch = FIGHTERS[pick.p1];
@@ -475,7 +478,7 @@ export default function NeonKumite({ onExit }) {
   return (
     <div ref={rootRef} className={'nk' + (portrait ? ' nk--portrait' : '') + (screen === 'fight' ? ' nk--fight' : '')}>
       <canvas ref={canvasRef} className="nk-canvas" aria-label="NEON KUMITE play field" />
-      {screen !== 'fight' && <div className={'nk-dim' + (screen === 'title' ? ' nk-dim--light' : '')} />}
+      {screen !== 'fight' && <div className={'nk-dim' + (screen === 'title' ? ' nk-dim--light' : screen === 'stage' ? ' nk-dim--stage' : '')} />}
 
       {screen === 'title' && !overlay && (
         <div className="nk-title is-top" data-menu>
@@ -529,11 +532,11 @@ export default function NeonKumite({ onExit }) {
           </header>
           <div className="nk-stages">
             {STAGE_IDS.map((id, i) => (
-              <button key={id} type="button" className="nk-stage" onClick={() => goStage(id)} autoFocus={i === 0}>
-                <StageThumb id={id} /><b>{STAGES[id].name}</b><span className="nk-jp">{STAGES[id].jp}</span>
+              <button key={id} type="button" className="nk-stage" onClick={() => goStage(id)} onFocus={() => previewStage(id)} onPointerEnter={() => previewStage(id)} autoFocus={i === 0}>
+                <StageThumb id={id} /><b>{STAGES[id].name}</b><span className="nk-jp">{STAGES[id].jp}</span><span className="nk-stage__fact">{STAGES[id].fact}</span>
               </button>
             ))}
-            <button type="button" className="nk-stage nk-stage--rand" onClick={() => goStage('random')}><span className="nk-rand">?</span><b>RANDOM</b><span className="nk-jp">ランダム</span></button>
+            <button type="button" className="nk-stage nk-stage--rand" onClick={() => goStage('random')}><span className="nk-rand">?</span><b>RANDOM</b><span className="nk-jp">ランダム</span><span className="nk-stage__fact">Somewhere in Minato, after midnight.</span></button>
           </div>
           {mode === 'training' && (
             <p className="nk-help">Training: infinite time, health refills when a combo ends. Pause for dummy modes, hitboxes and meter.</p>
