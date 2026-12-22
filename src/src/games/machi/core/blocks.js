@@ -66,7 +66,7 @@ add('neoncyan', 'Neon cyan', 'Neon', '#12e6ff', { pat: 'neon', emit: [2, 14, 15]
 add('neonred', 'Neon red', 'Neon', '#ff1a1a', { pat: 'neon', emit: [15, 2, 3], em: 1.1 });
 add('neonamber', 'Neon amber', 'Neon', '#ffa514', { pat: 'neon', emit: [15, 11, 2], em: 0.85 });
 add('neongreen', 'Neon green', 'Neon', '#7dff2a', { pat: 'neon', emit: [6, 15, 4], em: 0.85 });
-add('neonblue', 'Neon violet', 'Neon', '#6a4dff', { pat: 'neon', emit: [6, 5, 15], em: 1.2 });
+add('neonblue', 'Neon violet', 'Neon', '#6a4dff', { pat: 'neon', emit: [7, 6, 13], em: 1.2 });
 // cloth and fittings
 add('norenblue', 'Indigo noren', 'Build', '#24345e', { pat: 'cloth', sound: 'cloth', solid: false, pass: 'clear', shape: 'curtain' });
 add('norenred', 'Red noren', 'Build', '#9e2a2a', { pat: 'cloth', sound: 'cloth', solid: false, pass: 'clear', shape: 'curtain' });
@@ -94,7 +94,7 @@ add('crate', 'Crate', 'Build', '#c79a5e', { pat: 'crate', sound: 'wood' });
 // how things look while the block is asleep: shutters down, tubes and lanterns off
 add('shutter', 'Shop shutter', 'Build', '#8d9aa0', { pat: 'shutter', sound: 'metal' });
 add('neonoff', 'Dead neon', 'none', '#6b6370', { pat: 'panel', hidden: true });
-add('lanternoff', 'Unlit lantern', 'none', '#9a7f72', { pat: 'lantern', shape: 'lantern', pass: 'clear', solid: false, hidden: true });
+add('lanternoff', 'Unlit lantern', 'none', '#cfc6bb', { pat: 'lantern', shape: 'lantern', pass: 'clear', solid: false, hidden: true });
 add('paneloff', 'Unlit panel', 'none', '#8b9298', { pat: 'panel', hidden: true });
 add('shojioff', 'Dark shoji', 'none', '#b8a88c', { pat: 'shoji', sound: 'wood', hidden: true });
 add('placeholder', 'Unknown block', 'none', '#ff00ff', { pat: 'placeholder', hidden: true });

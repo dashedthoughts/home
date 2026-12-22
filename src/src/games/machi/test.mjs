@@ -324,5 +324,130 @@ console.log('\n7. The menu holds the street still');
   const open = Object.create(Game.prototype); ok([null, 'time', 'palette'].every((panel) => { open.ui = { panel }; return !open.held; }), 'the block list and the time slider leave the street running');
 }
 
+console.log('\n8. The evening: strings, light, views and the scene after a favour');
+{
+  const { sleepingBlock, wakeList, REGIONS } = await import('./core/sleep.js');
+  const { REQUESTS, RESIDENTS } = await import('./core/requests.js');
+  const { STRINGS } = await import('./core/gen.js');
+  const { envAt } = await import('./render/env.js');
+  const V = await import('./core/views.js');
+  const { Game } = await import('./game.js');
+  const { Life } = await import('./core/life.js');
+  const day = tokyo(1977), { world: sleepy, patches } = sleepingBlock();
+  let hung = 0; for (const x of STRINGS.x) for (const z of STRINGS.z) if (['lantern', 'paperlamp'].includes(BLOCKS[day.get(x, STRINGS.y, z)].key)) hung++;
+  ok(hung === STRINGS.x.length * STRINGS.z.length && STRINGS.y >= GY + 7, `every lantern on the ${STRINGS.x.length} street strings hangs, well above a head (${hung})`);
+  ok(STRINGS.x.every((x) => [39, 53].every((z) => day.get(x, STRINGS.y + 1, z))), 'and every string is tied to something at both ends');
+  const again = sleepingBlock(); ok(eqArr(again.world.blocks, sleepy.blocks) && again.world !== sleepy && again.world.meta !== sleepy.meta, 'each sleeping block handed out is a fresh copy');
+  const w = sleepy.clone(); for (const r of REQUESTS) for (const q of [...(r.wakesFirst || []), ...r.wakes]) for (const [x, y, z, b] of wakeList(w, patches, q)) w.setRaw(x, y, z, b);
+  let off = 0; for (const b of w.blocks) if (/off$/.test(BLOCKS[b].key)) off++;
+  ok(off === 0, `twelve favours wake everything (${off} lights left out)`);
+
+  // light: nothing jumps between day and night
+  let prev = null, jump = 0, swap = 0; const lum = (c) => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1;
+  for (let h = 16; h <= 21; h += 0.01) { const e = envAt(h); if (prev) { jump = Math.max(jump, Math.abs(lum(e.dirCol) - lum(prev.dirCol))); const d = e.lightDir.reduce((a, v, i) => a + v * prev.lightDir[i], 0); if (d < 0.9) swap = Math.max(swap, lum(e.dirCol), lum(prev.dirCol)); } prev = { dirCol: [...e.dirCol], lightDir: [...e.lightDir] }; }
+  ok(jump < 0.12 && swap < 0.03, `the sun hands over to the moon in the dark (largest step ${jump.toFixed(3)}, at the swap ${swap.toFixed(3)})`);
+
+  // views: wherever the camera is sent, on a wide screen and an upright phone, the way is clear
+  for (const aspect of [1.78, 0.46]) {
+    const bad = [];
+    for (const [k, r] of Object.entries(RESIDENTS)) { const p = { x: r.post[0], y: GY, z: r.post[1] }; for (const yaw of [-1.5, 1.5]) { const q = V.askView(sleepy, p, yaw, { aspect }); if (V.seesPerson(sleepy, q, [p.x, p.y, p.z]) < 1 || V.crowding(sleepy, q, aspect) > 0.1) bad.push(k); } }
+    for (const [k, v0] of Object.entries(V.WAKE_VIEWS).flatMap(([k, v]) => (v.then ? [[k, v], [`${k} then`, v.then]] : [[k, v]]))) { const v = V.viewFor(v0, aspect), q = V.clearView(day, v, { aspect, see: [v.target] }); if (q.cost > 0.9 || V.crowding(day, q, aspect) > 0.1) bad.push(k); }
+    for (const r of REQUESTS) if (r.look && r.spot) { const q = V.clearView(sleepy, r.look, { aspect, see: [r.spot] }); if (q.cost > 0.9) bad.push(r.id); }
+    ok(!bad.length, `aspect ${aspect}: every neighbour, every shop front and every spot is in plain sight ${bad.join(' ')}`);
+  }
+  const WAKES = { ...V.WAKE_VIEWS, windows: V.END_STREET }; // the last windows come on while the camera holds the street
+  ok(REQUESTS.every((r) => r.wakes.every((q) => REGIONS[q] && WAKES[q])), 'every part of the block that wakes has a view');
+
+  // the camera exactly as the game places it, and where a point lands in that picture (-1..1, null = behind the lens)
+  const stand = (world, v0, aspect) => { const v = V.viewFor(v0, aspect), k = Math.min(v.k || 1.7, Math.max(1, Math.min(2.1, 1.45 / aspect))); return v.fixed ? { ...v, dist: v.dist * (v.k ? k : 1) } : V.clearView(world, { ...v, dist: v.dist * k }, { aspect, see: [v.target] }); };
+  const lens = (v, aspect) => { const T = Math.tan(Math.PI / 8), e = V.eyeOf(v), c = Math.cos(v.pitch), t = Math.sin(v.pitch), Y = Math.sin(v.yaw), X = Math.cos(v.yaw); return ([x, y, z]) => { const d = [x - e[0], y - e[1], z - e[2]], k = -d[0] * Y * c - d[1] * t - d[2] * X * c; return k < 1 ? null : [(d[0] * X - d[2] * Y) / (k * T * aspect), (-d[0] * Y * t + d[1] * c - d[2] * X * t) / (k * T)]; }; };
+  const shows = (world, v, aspect, p, low = -1, slack = 1.4) => { const q = lens(v, aspect)(p); return !!q && Math.abs(q[0]) < 1 && q[1] < 1 && q[1] > low && V.sees(world, v, p, slack); };
+  { // the point of the scene: the lights that come on are in the picture
+    const dim = [];
+    for (const aspect of [1.78, 0.46]) for (const r of REQUESTS) {
+      if (!r.wakes.length) continue; const list = r.wakes.flatMap((q) => wakeList(sleepy, patches, q)), v0 = WAKES[r.wakes[r.wakes.length - 1]];
+      const n = Math.max(...[v0, v0.then].filter(Boolean).map((q) => { const v = stand(sleepy, q, aspect); return list.filter(([x, y, z]) => shows(sleepy, v, aspect, [x + 0.5, y + 0.5, z + 0.5])).length; }));
+      if (n < (list.length > 100 ? 15 : 2)) dim.push(`${r.id} ${n}/${list.length}`);
+    }
+    ok(!dim.length, `after every favour the camera is looking at the lights as they come on ${dim.join(', ')}`);
+  }
+  { // and nothing the line talks about is cut off by the edge or lies under the caption
+    const grid = ([x0, y0, z0, x1, y1, z1]) => [0, 0.25, 0.5, 0.75, 1].flatMap((a) => [0, 0.33, 0.67, 1].map((b) => [x0 + (x1 - x0) * a, y0 + (y1 - y0) * b, z0 + (z1 - z0) * a])), W = V.WAKE_VIEWS, cut = [];
+    const built = day.clone(); new Editor(built).stamp(buildStamps().find((q) => q.name === 'Flower shop'), 64, 4, 33, 0);
+    const SUBJECTS = [['ramen front', W.ramen, [35.5, 4.5, 40.1, 44.5, 8, 40.1]], ['ramen sign', W.ramen.then, [34, 26, 41.1, 39, 43, 41.1]], ['cafe front', W.kissa, [49.5, 4.5, 51.9, 60.5, 7.5, 51.9]], ['cafe sign', W.kissa.then, [48.9, 16, 47, 48.9, 27, 51]], ['Emi\'s shop', W.karaoke, [60.5, 4.5, 40, 67.5, 10, 38]], ['karaoke sign', W.karaoke.then, [70, 30, 41.1, 75, 44, 41.1]], ['hotel sign', W.east, [89, 27, 41.1, 94, 41, 41.1]]];
+    for (const aspect of [1.78, 2.16, 0.46]) for (const [name, v0, box] of SUBJECTS) { const v = stand(built, v0, aspect), P = grid(box), n = P.filter((p) => shows(built, v, aspect, p, aspect < 1 ? -0.74 : -0.56, 0.8)).length / P.length; if (n < 0.9) cut.push(`${name} ${aspect} ${n.toFixed(2)}`); }
+    ok(!cut.length, `the shop that opens and the sign that lights stand whole above the caption ${cut.join(', ')}`);
+    const n = [1.78, 2.16, 0.46].map((aspect) => { const v = stand(w, V.END_WIDE, aspect); return STRINGS.x.flatMap((x) => STRINGS.z.map((z) => [x + 0.5, STRINGS.y + 0.5, z + 0.5])).filter((p) => shows(w, v, aspect, p, -1, 0.9)).length; });
+    ok(n.every((q) => q >= 20), `the last picture looks into the lantern street (${n.join(', ')} of 32 lanterns in sight)`);
+    let dark = 0; for (let y = GY; y < w.H; y++) for (let z = 8; z <= 64; z++) for (let x = 0; x < w.W; x++) if (w.get(x, y, z) === ID.darkglass) dark++;
+    ok(dark === 0, `and every window on the street is lit, as the line says (${dark} dark)`);
+  }
+
+  // the scene after a favour, on a bare game
+  const bare = () => { const g = Object.create(Game.prototype), log = []; g.ui = { panel: null, mode: 'build', template: 'tokyo', show: null, reqDone: null }; g.req = { done: ['bench'] }; g.woken = new Set(); g.sim = { shows: [] }; g.orbitGoal = { yaw: 0, pitch: 0.2, dist: 20, target: [40, 6, 45] }; g.life = { visit: () => log.push('visit'), extras() {} }; g.wakeQ = []; g.emit = () => {}; g._goTo = () => log.push('camera'); g._wake = (r) => { log.push(`wake ${r}`); }; g._ask = (l) => log.push(`ask ${l}`); g._show = { r: REQUESTS[0], t: 0, k: 0, hands: false }; g.ui.show = { k: 0 }; g.log = log; return g; };
+  const run = (g, sec) => { for (let i = 0; i < sec * 60; i++) g._showStep(1 / 60); };
+  { const g = bare(); run(g, 1.5); const a = g.log.length; run(g, 1); const b = g.log.join(); run(g, 1.5); const c = g.log.join(); run(g, 9);
+    ok(a === 0 && b === 'camera' && c.startsWith(`camera,wake ${REQUESTS[0].wakes}`) && g.log[g.log.length - 1] === 'ask true' && !g._show && !g.ui.show, `thanks, then the camera, then the lights, then the next neighbour (${g.log.join(' > ')})`); }
+  { const g = bare(); run(g, 0.5); g.skipShow(); ok(g.log.join() === `wake ${REQUESTS[0].wakes},ask true` && !g._show, 'a click moves it on, and nothing stays asleep'); }
+  // a brisk hand: the click after the last block does nothing, the next brings the lights, the one after that moves on
+  { const g = bare(); run(g, 0.25); g.nudge(); run(g, 0.6); g.nudge(); const a = g.log.length; run(g, 0.5); g.nudge(); run(g, 0.3); g.nudge(); const b = g.log.join(); run(g, 0.5); const c = g.log.join(); g.nudge(); const held = !!g._show; run(g, 1); g.nudge();
+    ok(!a && b === 'camera' && c === `camera,wake ${REQUESTS[0].wakes},visit` && held && !g._show && g.log[g.log.length - 1] === 'ask true', `an extra click never skips the thank-you; the next brings the lights, then the next neighbour (${g.log.join(' > ')})`); }
+  for (const [name, press] of [['mouse', (g) => { g.drag = { kind: 'orbit', moved: false }; g._up({ pointerType: 'mouse' }); }], ['touch', (g) => { g.touches = new Map(); g.drag = { kind: 'touch', id: 1, moved: false }; g._touchUp({ pointerId: 1 }, 0, 0, false); }], ['key', (g) => { g.audio = { resume() {} }; g.keys = new Set(); g._key({ code: 'Space', preventDefault() {} }, true); }]]) {
+    const g = bare(); g._local = () => [0, 0]; run(g, 0.25); press(g); const kept = !!g._show; run(g, 1.2); press(g); run(g, 1); ok(kept && g._show && g._show.k === 2, `${name}: the same`);
+  }
+  { // turning the favours off keeps what was earned
+    const g = bare(); Object.defineProperty(g, 'request', { get: () => null }); run(g, 1); g.requestAction('off'); ok(g.log.join() === `wake ${REQUESTS[0].wakes}` && !g._show && g.req.off, 'the favours turned off during the thank-you: the lights still come on'); }
+  { // the way to the gate: a jump is a jump
+    const g = bare(); g.ui.mode = 'walk'; g._show = { r: REQUESTS[11], t: 0, k: 9 }; g.audio = { resume() {} }; g.keys = new Set(); const press = () => g._key({ code: 'Space', preventDefault() {} }, true);
+    run(g, 0.2); press(); const a = g._show && g._jumpPressed && !g.ui.reqDone; run(g, 1.1); g.ui.mode = 'build'; g._show.at = g._show.t; run(g, 2); press(); const b = g._show && !g._show.cut; run(g, 3); press(); run(g, 0.1); const c = g._show && g._show.cut === 1; g.orbitGoal = { yaw: 0, target: [0, 0, 0] }; run(g, 1); const d = g.log.join() === 'wake windows,camera' && !g.ui.reqDone; run(g, 1); press();
+    ok(a && b && c && d && !g._show && g.ui.reqDone, 'a jump at the gate skips nothing; after the street has been held a click brings the wide view, another the card'); }
+  { const g = bare(); g._show = { r: REQUESTS[11], t: 0, k: 9 }; Object.defineProperty(g, 'request', { get: () => null }); g.requestAction('off'); const h = bare(); h._show = { r: REQUESTS[11], t: 0, k: 9, at: 0 }; h.skipShow(); ok(g.log.join() === 'wake windows' && h.log.includes('wake windows'), 'cut the last scene short and the windows still come on'); }
+  { // the last slow turn
+    const g = bare(); g.pad = {}; g.reduced = false; g.renderer = { camera: { position: { x: 0, y: 0, z: 0 }, lookAt() {}, fov: 45 } }; g.life.step = () => {}; for (const f of ['_wakeStep', '_steamStep', '_catStep', '_petalStep', '_cameraStep', '_showStep']) g[f] = () => {}; g.ui.reqDone = { finale: true }; g._show = null; g._turn = 1; g.sim = { t: 0, trainT: 0, snow: 0, wet: 0, shows: [] }; Object.defineProperty(g, 'request', { get: () => null });
+    const y = g.orbitGoal.yaw, go = (n) => { for (let i = 0; i < n * 60; i++) g.simTick(1 / 60); return g.orbitGoal.yaw; }; const a = go(5); g.requestAction('next'); const b = go(20); g._turn = 1; const c = go(20);
+    g.ui.reqDone = { finale: true }; g._turn = 1; let far = 0; for (let i = 0; i < 40; i++) far = Math.max(far, Math.abs(go(3) - c));
+    ok(far > 0.03 && far < 0.05, `however long the card is left open the view only sways (${far.toFixed(3)} rad)`); g._turn = 0;
+    ok(a > y + 0.03 && b === a && c === a && !g._turn, 'the picture turns slowly behind the last card and stands still from the moment it closes'); }
+  { // a hand on the keys or the sticks is a hand on the camera
+    const { Pad } = await import('./pad.js'); const mk = () => { const g = bare(); g.keys = new Set(); g.world = day; g.reduced = true; g.renderer = { camera: { position: { set() {} }, lookAt() {}, fov: 45 } }; g.orbit = { yaw: 0, pitch: 0.3, dist: 20, target: [40, 30, 45] }; g._turn = 1; g._userActed = true; return g; };
+    const bad = []; for (const k of ['KeyW', 'KeyA', 'ArrowLeft', 'ArrowUp', 'Equal', 'Minus']) { const g = mk(); g._cameraStep(1 / 60); if (g._show.hands || !g._turn) bad.push('idle'); g.keys.add(k); g._cameraStep(1 / 60); if (!g._show.hands || g._turn) bad.push(k); }
+    for (const [name, axes, btn] of [['left stick', [1, 0, 0, 0]], ['right stick', [0, 0, 1, 0]], ['trigger', [0, 0, 0, 0], 7]]) { const g = mk(); g.settings = { invertY: false }; g.set = () => {}; g.audio = { resume() {} }; g.stage = { querySelector: () => null, getBoundingClientRect: () => ({ width: 100, height: 100 }) }; g.ui.photo = true; const p = new Pad(g); p.read = () => ({ axes, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === btn, value: 0 })) }); p.step(1 / 60); if (!g._show.hands || g._turn) bad.push(name); }
+    ok(!bad.length, `keys, sticks and triggers take the camera like a drag does ${bad.join(' ')}`); }
+  { const g = bare(); g._show.hands = true; run(g, 14); ok(!g.log.includes('camera') && g.log.includes('ask false'), 'with a hand on the camera, the camera stays where it is'); }
+  { const g = bare(); g.ui.photo = true; run(g, 9); ok(!g.log.length && g._show.t === 0, 'it waits while the postcard is open'); }
+  { const g = bare(); g._show = { r: REQUESTS[11], t: 0, k: 9 }; g.orbitGoal = { yaw: 0, pitch: 0, dist: 1, target: [0, 0, 0] }; g._show.at = 0; run(g, 1.2); const quiet = !g.log.length; run(g, 6.8); const early = !quiet || g.ui.reqDone || g.log.join() !== 'wake windows'; run(g, 8); ok(!early && g.log.join() === 'wake windows,camera' && g.ui.reqDone && g.ui.reqDone.finale, 'the last one: the sky, the last dark windows coming on, the street from above, then the card'); }
+
+  // sweeping: only on the patch the favour is about
+  { const g = bare(); const M = REQUESTS.find((r) => r.id === 'mural'), C2 = REQUESTS.find((r) => r.id === 'crates'); let r = M; Object.defineProperty(g, 'request', { get: () => r }); g._show = null; g.ui.show = null; g.ui.doing = 'mural'; g.ui.tool = 'paint';
+    const cell = (x, y, z, key) => g._sweepCell({ x, y, z, id: ID[key] });
+    ok(cell(34, 6, 30, 'plaster') && !cell(34, 6, 41, 'plaster') && !cell(35, 6, 30, 'plaster'), 'a stroke on the bare wall paints, beside it the camera turns');
+    r = C2; g.ui.doing = 'crates'; g.ui.tool = 'remove'; ok(cell(62, 4, 25, 'crate') && !cell(62, 4, 25, 'stone') && !cell(62, 4, 45, 'crate'), 'a sweep on the plot takes the crates and nothing else');
+    g.ui.tool = 'place'; ok(!cell(62, 4, 25, 'crate'), 'with another tool in hand nothing is swept'); }
+
+  // people: the one who is asking is never behind anybody, for as long as the card is open, and nobody stands in front of
+  // the shop that opens
+  { const bad = [], R = rng(11); let looked = 0;
+    const crowd = () => { const L = new Life(day, R); for (const id of Object.keys(RESIDENTS)) L.resident(id); L.extras(6); for (let i = 0; i < 300; i++) L.step(1 / 30, null); return L; };
+    for (const aspect of [1.78, 0.46]) {
+      for (const [id, r] of Object.entries(RESIDENTS)) { const L = crowd(), v = V.askView(day, { x: r.post[0], y: GY, z: r.post[1] }, 0, { aspect }), eye = V.eyeOf(v); L.ask(id); L.lane = { eye, to: [[r.post[0], GY + 1.6, r.post[1]], [r.post[0], GY + 3.2, r.post[1]]] }; let n = 0; for (let i = 0; i < 900; i++) { L.step(1 / 30, { x: eye[0], z: eye[2] }); if (i > 120 && L.people.some((p) => p.id !== id && p.state !== 'sit' && L.inLane(p.x, p.z, p.y))) n++; } if (n > 25) bad.push(`${id} ${aspect} ${n}`); }
+      for (const q of ['ramen', 'kissa', 'konbini', 'karaoke']) { const L = crowd(), v = stand(day, V.WAKE_VIEWS[q], aspect), F = REGIONS[q].fronts, x0 = F[0][0], x1 = F[0][1], z = F[0][2]; L.lane = { eye: V.eyeOf(v), to: [0, 0.5, 1].flatMap((k) => [1, 3.4].map((y) => [x0 + 0.5 + (x1 - x0) * k, GY + y, z + 0.5])) }; for (let i = 0; i < 48; i++) L.step(1 / 30, null); looked += L.visit(x0, x1, z); let n = 0; for (let i = 0; i < 150; i++) { L.step(1 / 30, null); if (i > 30 && L.people.some((p) => p.state !== 'sit' && L.inLane(p.x, p.z, p.y))) n++; } if (n > 25) bad.push(`${q} ${aspect} ${n}`); }
+    }
+    ok(!bad.length, `thirty seconds with a full street: nobody in front of the one speaking, nor of an opening shop ${bad.join(', ')}`); ok(looked >= 16, `and still they come to look, from the sides (${looked} over eight openings)`); }
+
+  // coming back to a saved block
+  { const save = (g) => JSON.parse(JSON.stringify(encodeWorld(g.world, { woken: [...g.woken] }))), open = (o, done) => { const g = bare(); g.req = { done }; g.world = decodeWorld(o); g._catchUp(g.world, o.woken); return g; };
+    const four = REQUESTS.slice(0, 4).map((r) => r.id), front = [35, 4, 39, 44, 8, 39], half = sleepy.clone();
+    const a = open(JSON.parse(JSON.stringify(encodeWorld(half, { woken: ['shrine', 'sento'] }))), four), woke = count(a.world, front, 'shutter') === 0;
+    let put = 0; for (let x = 35; x <= 44; x++) for (let y = 4; y <= 5; y++) if (!a.world.get(x, y, 39)) { a.world.setRaw(x, y, 39, ID.shutter); put++; }
+    const b = open(save(a), four); ok(woke && a.woken.has('ramen') && put > 5 && count(b.world, front, 'shutter') === put, `a waking that was cut short is finished once; ${put} shutters the player put back stay put back`);
+    const g = bare(); delete g._wake; g.world = sleepy.clone(); g.audio = { shutter() {}, twinkle() {} }; g.burst = () => {}; g._wake(['ramen']); const early = g.woken.has('ramen'); for (let i = 0; i < 300; i++) g._wakeStep(1 / 60); ok(!early && g.woken.has('ramen'), 'a part of the block counts as woken when its last light is on, not before');
+    // the low strings of the first version: 13 rows of three at GY + 6
+    const low = (lit, keep = 39) => { const o = sleepy.clone(); o.meta = structuredClone(sleepy.meta); for (const x of STRINGS.x) { for (const z of STRINGS.z) o.setRaw(x, STRINGS.y, z, 0); if (x < 30) for (let y = GY + 1; y <= STRINGS.y + 2; y++) o.setRaw(x, y, 39, 0); }
+      o.meta.wires = o.meta.wires.filter((q) => q[2] !== 39.6); o.meta.lamps = o.meta.lamps.filter((q) => q[3] !== 3); let n = 0; for (let x = 3; x < 78; x += 6) { o.meta.wires.push([x + 0.5, GY + 7.25, 39.6, x + 0.5, GY + 7.25, 52.4, 0.9]); for (const z of [42, 45, 48]) { if (n++ < keep) o.setRaw(x, GY + 6, z, lit ? ID.paperlamp : ID.lanternoff); o.meta.lamps.push([x + 0.5, GY, z + 0.5, 2.6, 0]); } } return JSON.parse(JSON.stringify(encodeWorld(o))); };
+    const all = ['lantern', 'paperlamp', 'lanternoff'], LOW = [0, GY + 6, 42, 77, GY + 6, 48], NEW = [0, STRINGS.y, 42, 77, STRINGS.y, 49], res = [[false, 0], [false, 5], [true, 12]].map(([lit, n]) => { const q = open(low(lit), REQUESTS.slice(0, n).map((r) => r.id)); return count(q.world, LOW, all) === 0 && count(q.world, NEW, lit ? ['lantern', 'paperlamp'] : 'lanternoff') === 32 && q.world.meta.wires.length === sleepy.meta.wires.length && q.world.meta.lamps.length === sleepy.meta.lamps.length && q._dirtySave; });
+    ok(res.every(Boolean), `an older save gets its lanterns hung high, dark or lit as they were (${res.join(' ')})`);
+    const own = open(low(false, 20), []); ok(count(own.world, LOW, all) === 20 && count(own.world, NEW, all) === 0, 'unless the player has taken them down: then the street is left as it is'); }
+}
+
 console.log(`\n${fails ? 'SOME CHECKS FAILED' : 'ALL MACHI CHECKS PASSED'}: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

@@ -7,6 +7,7 @@ import { TEMPLATES } from './core/starters.js';
 import { REQUESTS, RESIDENTS } from './core/requests.js';
 import { stampThumb, worldThumb, portrait } from './thumbs.js';
 import { postcard } from './postcard.js';
+import { LOOK } from './look.js';
 
 // ---------- block swatches: tiny isometric cubes drawn once on a canvas ----------
 const swatchCache = new Map();
@@ -53,7 +54,7 @@ const NEONS = [['neonpink', 'Pink'], ['neoncyan', 'Cyan'], ['neonred', 'Red'], [
 const fmtHour = (h) => { const H = Math.floor(h), M = Math.floor((h - H) * 60); return `${String(H).padStart(2, '0')}:${String(M).padStart(2, '0')}`; };
 
 // is a speech card on screen?
-const asking = (g, ui) => !!(g && ui && !ui.intro && !ui.photo && !ui.panel && (ui.reqDone || (g.request && g.req.open && ui.doing !== g.request.id && g.life.asker)));
+const asking = (g, ui) => !!(g && ui && !ui.intro && !ui.photo && !ui.panel && !ui.show && (ui.reqDone || (g.request && g.req.open && ui.doing !== g.request.id && g.life.asker)));
 
 export default function Machi({ onExit }) {
   const stage = useRef(null), canvas = useRef(null), gref = useRef(null);
@@ -70,7 +71,8 @@ export default function Machi({ onExit }) {
   const g = gref.current;
   const ui = g ? g.ui : null;
   return (
-    <div className={`machi ${ui && ui.dragging ? 'is-dragging' : ''} ${asking(g, ui) ? 'is-asking' : ''} ${ui && ui.intro ? 'is-intro' : ''} ${ui && ui.tool === 'stamp' ? 'has-tray' : ''} ${ui && ui.panel ? 'has-panel' : ''} ${ui ? `is-${ui.mode}` : ''} ${ui && ui.photo ? 'is-photo' : ''} ${g && g.touch ? 'is-touch' : ''}`} ref={stage}>
+    <div className={`machi ${ui && ui.dragging ? 'is-dragging' : ''} ${asking(g, ui) ? 'is-asking' : ''} ${ui && ui.intro ? 'is-intro' : ''} ${ui && ui.show && !ui.photo ? 'is-show' : ''} ${ui && ui.show && ui.show.cut ? 'is-cut' : ''} ${ui && ui.tool === 'stamp' ? 'has-tray' : ''} ${ui && ui.panel ? 'has-panel' : ''} ${ui ? `is-${ui.mode}` : ''} ${ui && ui.photo ? 'is-photo' : ''} ${g && g.touch ? 'is-touch' : ''}`} ref={stage}>
+      <style>{LOOK}</style>
       <canvas className="machi__gl" ref={canvas} aria-label="MACHI voxel town. Build mode: click to place, right-click to remove, drag to orbit." tabIndex={0} />
       {err && <div className="m-error"><b>MACHI needs WebGL</b><p>{err}</p><button type="button" className="m-btn" onClick={onExit}>Back to the arcade</button></div>}
       {g && <Hud g={g} ui={ui} onExit={onExit} />}
@@ -84,7 +86,7 @@ function Hud({ g, ui, onExit }) {
   if (ui.intro) return (
     <div className="m-intro" onPointerDown={() => g.skipIntro()}>
       <h1 className="m-intro__t"><span lang="ja">街</span>MACHI</h1>
-      <p>The block has gone quiet.</p><p>Twelve neighbours, one evening. Let us wake it up.</p>
+      <p>The block has gone quiet.</p><p>One evening, twelve small favours. Let us wake it up.</p>
       <button type="button" className="m-intro__skip" onClick={() => g.skipIntro()}>{g.touch ? 'Tap' : 'Click'} to begin</button>
     </div>
   );
@@ -104,8 +106,8 @@ function Hud({ g, ui, onExit }) {
       </nav>
       <div className="m-pin" ref={(el) => { g.pinEl = el; }}><button type="button" aria-label="Someone wants to talk" onClick={() => g.requestAction('open')}>!</button></div>
       {!walk && <ToolRail g={g} ui={ui} />}
-      {!walk && !asking(g, ui) && <ContextBar g={g} ui={ui} />}
-      {(!walk || !g.touch) && !asking(g, ui) && (walk || ui.tool !== 'stamp') && <Hotbar g={g} ui={ui} />}
+      {!walk && !asking(g, ui) && !ui.show && !(ui.tool === 'box' && g.request && ui.doing === g.request.id) && <ContextBar g={g} ui={ui} />}
+      {(!walk || !g.touch) && !asking(g, ui) && !ui.show && (walk || (ui.tool !== 'stamp' && !(ui.tool === 'remove' && g.request && ui.doing === g.request.id))) && <Hotbar g={g} ui={ui} />}
       {!walk && ui.pad && !asking(g, ui) && <div className="m-cross" aria-hidden="true" />}
       {walk && <WalkHud g={g} ui={ui} />}
       {!ui.panel && <Favour g={g} ui={ui} />}
@@ -147,24 +149,32 @@ function ToolRail({ g, ui }) {
 }
 
 // twelve little lanterns, lit as the evening goes on
-function Lanterns({ n }) { return <span className="m-lan" role="img" aria-label={`${n} of ${REQUESTS.length} favours done`}>{REQUESTS.map((r, i) => <i key={r.id} className={i < n ? 'on' : ''} />)}</span>; }
+function Lanterns({ n, fresh }) { return <span className="m-lan" role="img" aria-label={`${n} of ${REQUESTS.length} favours done`}>{REQUESTS.map((r, i) => <i key={r.id} className={`${i < n ? 'on' : ''} ${fresh && i === n - 1 ? 'new' : ''}`} />)}</span>; }
+
+// the favour is done: a word of thanks, then what it woke. A click moves it on
+function ShowLine({ g, ui }) {
+  const s = ui.show, R = RESIDENTS[s.who];
+  return s.k ? (
+    <button type="button" key="news" className="m-line m-line--news" aria-live="polite" onClick={() => g.nudge()}><p>{s.text}</p><Lanterns n={s.n} fresh /></button>
+  ) : (
+    <button type="button" key="thanks" className="m-line" aria-live="polite" onClick={() => g.nudge()}><img src={portrait(s.who, R.look)} alt="" /><p><b>{R.name}</b>{s.text}</p></button>
+  );
+}
 
 function Favour({ g, ui }) {
+  if (ui.show) return <ShowLine g={g} ui={ui} />;
   const done = ui.reqDone;
   if (done) {
     const R = RESIDENTS[done.who];
     return (
-      <section className={`m-say ${done.finale ? 'm-say--fin' : ''}`} aria-live="polite">
+      <section className="m-say m-say--fin" aria-live="polite">
         <img className="m-say__face" src={portrait(done.who, R.look)} alt="" />
         <div className="m-say__body">
           <small><b>{R.name}</b><Lanterns n={done.n} /></small>
-          <p>{done.finale ? 'Look up. All twelve lanterns, and every window on the street. That was you.' : done.thanks}</p>
-          {!done.finale && <em>{done.news}</em>}
+          <p>All twelve lanterns, and every window on the street. That was you.</p>
           <div className="m-say__btns">
-            {done.finale ? (<>
               <button type="button" className="m-cta" onClick={() => { g.requestAction('next'); g.set({ photo: true, fov: 45 }); }}>Take a postcard</button>
               <button type="button" className="m-alt" onClick={() => { g.requestAction('next'); if (ui.mode === 'walk') g.setMode('build'); }}>Keep building</button>
-            </>) : <button type="button" className="m-cta" onClick={() => g.requestAction('next')}>Who is next?</button>}
           </div>
         </div>
       </section>
@@ -222,6 +232,13 @@ function ContextBar({ g, ui }) {
       </>) : <span className="m-ctx__hint">{g.touch ? 'Tap two corners to select' : 'Drag across the scene to select'}</span>}
     </div>
   );
+  if (t === 'stamp' && g.request && ui.doing === g.request.id && !ui.tray && ui.stamp && ui.stamp.name === g.request.stamp) return (
+    <div className="m-held" role="toolbar" aria-label="Piece in hand">
+      <img src={stampThumb(ui.stamp)} alt="" draggable="false" /><b>{ui.stamp.name}</b>
+      <button type="button" className="m-held__t" title="Turn the piece (R)" onClick={() => { g.audio.click(); g.set({ stampRot: (ui.stampRot + 1) % 4 }); }}><Icon n="turn" s={18} />Turn</button>
+      <button type="button" onClick={() => { g.audio.click(); g.set({ tray: true }); }}>Other pieces</button>
+    </div>
+  );
   if (t === 'stamp') return <StampBar g={g} ui={ui} />;
   return null;
 }
@@ -261,7 +278,7 @@ function Hotbar({ g, ui }) {
     <div className="m-hotbar" role="toolbar" aria-label="Hotbar">
       {ui.hotbar.map((id, i) => (
         <button key={i} type="button" className={`m-slot ${ui.slot === i ? 'on' : ''}`} aria-pressed={ui.slot === i} title={`${BLOCKS[id].name} (${i + 1})`} aria-label={`${BLOCKS[id].name}, slot ${i + 1}`}
-          onClick={() => { g.audio.click(); g.set({ slot: i, ...(['remove', 'pick', 'select', 'stamp'].includes(ui.tool) ? { tool: 'place' } : {}) }); }}>
+          onClick={() => { g.audio.click(); g._ownColour = true; g.set({ slot: i, ...(['remove', 'pick', 'select', 'stamp'].includes(ui.tool) ? { tool: 'place' } : {}) }); }}>
           <img src={swatch(id)} alt="" draggable="false" /><i>{i + 1}</i>
         </button>
       ))}

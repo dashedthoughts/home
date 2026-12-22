@@ -2,7 +2,7 @@
 const dz = (v) => { const a = Math.abs(v || 0); return a < 0.16 ? 0 : Math.sign(v) * ((a - 0.16) / 0.84) ** 1.5; };
 
 export class Pad {
-  constructor(g) { this.g = g; this.was = []; this.rep = 0; this.used = false; this.moved = false; }
+  constructor(g) { this.g = g; this.was = []; this.rep = 0; this.used = false; this.moved = false; this.still = false; }
 
   read() {
     const all = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
@@ -23,6 +23,8 @@ export class Pad {
     if (any) { g.audio.resume(); g._userActed = true; }
     const ui = g.ui;
     if (ui.intro) { if (now.some((b, i) => b && hit[i])) g.skipIntro(); return; }
+
+    if (ui.show && !ui.panel && ui.mode !== 'walk' && hit[0]) { g.nudge(); return; }
 
     // a panel, the postcard or a finished favour: move between its buttons
     const root = g.stage.querySelector('.m-panel, .m-card') || g.stage.querySelector('.m-say, .m-photo');
@@ -52,7 +54,9 @@ export class Pad {
     }
     // build: the left stick slides the town under the dot, the right stick turns it, the triggers zoom
     const o = g.orbitGoal, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), v = dt * (14 + o.dist * 0.45);
-    if (lx || ly || rx || ry) g._ease = 0;
+    // the walk has just ended and a thumb is still on the stick: let go first
+    if (this.still) { if (lx || ly || rx || ry) return; this.still = false; }
+    if (lx || ly || rx || ry || now[6] || now[7]) { g._ease = 0; g._hand(); }
     o.target[0] += (sn * ly + cs * lx) * v; o.target[2] += (cs * ly - sn * lx) * v;
     o.yaw -= rx * dt * 2.2; o.pitch += ry * dt * 1.5 * (g.settings.invertY ? -1 : 1);
     const zoom = (now[6] ? 1 : 0) - (now[7] ? 1 : 0); if (zoom) o.dist *= 1 + zoom * dt * 1.4;
