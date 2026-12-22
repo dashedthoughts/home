@@ -34,6 +34,21 @@ export const STORY = {
     suzu: 'Last fight. The thief is waiting on the roof, wearing a copy of her gear.',
     sayo: 'Last fight. The double who took her last film job wants the box too.',
   },
+  // after a won arcade fight: the winner, about the box
+  after: {
+    'rin>sayo': 'It says FRAGILE. That is all you get to know.',
+    'rin>ganji': 'You will get your box. At the door, with a signature.',
+    'rin>suzu': 'It hums when you are near it. Fine. After delivery.',
+    'ganji>suzu': 'If something in my box is yours, you can ask nicely. Inside.',
+    'ganji>sayo': 'Nobody opens that box before I do. Not even through the kitchen.',
+    'ganji>rin': 'Good delivery. Now put the box down slowly.',
+    'suzu>ganji': 'Keep your pay. I only want the part that hums.',
+    'suzu>sayo': 'You do not know what is in it. I built what is in it.',
+    'suzu>rin': 'I will sign for it. Hold the box still.',
+    'sayo>ganji': 'Three months of pay in one box? Now I have to look.',
+    'sayo>suzu': 'So it hums. That box gets better every fight.',
+    'sayo>rin': 'You never even shook it? Give it here. Go and rest.',
+  },
   ending: {
     rin: ['1:58. The box arrives sealed and two minutes early.', 'Ganji pays the tip in grilled chicken. She eats it on the ride home.'],
     ganji: ['His pay is in the box. All three months of it.', 'He buys a round for everyone he knocked down tonight.'],

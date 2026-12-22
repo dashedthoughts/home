@@ -2,7 +2,7 @@
 // A clip is a list of [time, { channel: value, ... , H: [lead hand, rear hand], F: 'face' }]. A channel is only keyed where it matters: the curve runs
 // smoothly through the drawings that mention it, so hips can lead, shoulders follow and hands arrive last.
 // Move clips use phase time: 0..1 startup, 1 = first active frame, 1..2 active, 2..3 recovery. Clips with `f: 1` are in frames.
-// Hands: 0 open, 1 fist, 2 blade, 3 claw, 4 two fingers, 5 grab.
+// Hands: 0 open, 1 fist, 2 blade, 3 claw, 4 flat hand, 5 grab.
 export const STANCE = {
   rin: { hx: 0, hy: 82, pyaw: 58, plean: 4, lean: 10, cyaw: 44, hyaw: 50, hpit: 3, lx: 34, ly: -8, lz: 0, le: 22, rx: 16, ry: -17, rz: 17, re: 20, ax: 21, az: -7, ap: 4, aw: 8, bx: -19, bz: 8, bp: 28, bw: 40, alpha: 1 },
   ganji: { hx: 0, hy: 77, pyaw: 50, plean: 5, lean: 12, cyaw: 42, hyaw: 48, hpit: 2, lx: 41, ly: -18, lz: -2, le: 34, lw: 24, rx: 26, ry: -34, rz: 25, re: 44, rw: 16, ax: 32, az: -11, aw: 14, bx: -28, bz: 12, bp: 2, bw: 52, alpha: 1 },
@@ -79,7 +79,7 @@ export const MOVES = {
     dS: [[0.4, { hx: -5, hy: 88, cyaw: 20, rx: -30, ry: -30, rz: 24, lean: 4 }], [1, { hx: 8, hy: 74, cyaw: 84, pyaw: 80, lean: 34, rx: 42, ry: -42, rz: 12, re: 10, ax: 30, bp: 44, bx: -26, lx: 2, ly: -34, H: [4, 0], F: 'focus' }], [1.8, { rx: 46, ry: -36 }], [2.4, { hy: 84, lean: 14, rx: 20, ry: -40 }]],
     bS: [[0.6, { hy: 86, hx: -4, lean: 16, cyaw: 60, lx: 14, ly: -20, rx: 16, ry: -26, rz: 12, re: 30, H: [1, 1], F: 'block' }], [1, { hy: 101, lean: -10, cyaw: 30, lx: 52, ly: 10, le: 60, lw: 40, rx: -46, ry: 6, rz: 20, re: 80, rw: 40, ap: 20, bp: 24, H: [0, 0], F: 'atk' }], [2, { lx: 54, ly: 14, rx: -48, ry: 10 }], [2.4, { lx: 44, ly: -10, rx: -30, ry: -24, hy: 94 }]],
     EX: [[0.5, { hx: -8, hy: 90, cyaw: 74, lx: 10, ly: -30, rx: 8, ry: -32, rz: 14, re: 20, H: [0, 0] }], [1, { hx: 8, hy: 88, cyaw: 56, lean: 16, lx: 54, ly: -34, le: 50, lw: 50, rx: 48, ry: -44, rz: 12, re: 50, rw: 50, ax: 30, bp: 34, F: 'atk' }], [1.8, { lx: 48, rx: 42, lean: 10 }], [2.4, { lx: 36, ly: -24, rx: 10, ry: -40, hy: 95 }]],
-    SU: [[0.5, { hy: 90, cyaw: 60, lx: 14, ly: 20, le: 10, rx: 8, ry: -34, H: [4, 0] }], [0.68, { hy: 101, lx: 12, ly: 50, lean: -8 }], [1, { hx: 6, hy: 95, cyaw: 14, lean: 6, lx: 58, ly: -6, lw: 0, le: 40, rx: -26, ry: -30, rz: 20, re: 70, ax: 26, bp: 22, F: 'atk' }], [1.25, { lx: 54, ly: -2 }], [1.5, { lx: 58, ly: -7 }], [1.75, { lx: 54, ly: -2 }], [2, { lx: 58, ly: -6 }], [2.35, { lx: 48, ly: 10, lean: -6 }], [2.7, { hy: 96, lx: 34, ly: -14 }]],
+    SU: [[0.5, { hy: 90, cyaw: 60, lx: 14, ly: 20, le: 10, rx: 8, ry: -34, H: [0, 0] }], [0.68, { hy: 101, lx: 12, ly: 50, lean: -8 }], [1, { hx: 6, hy: 95, cyaw: 14, lean: 6, lx: 58, ly: -6, lw: 0, le: 40, rx: -26, ry: -30, rz: 20, re: 70, ax: 26, bp: 22, F: 'atk' }], [1.25, { lx: 54, ly: -2 }], [1.5, { lx: 58, ly: -7 }], [1.75, { lx: 54, ly: -2 }], [2, { lx: 58, ly: -6 }], [2.35, { lx: 48, ly: 10, lean: -6 }], [2.7, { hy: 96, lx: 34, ly: -14 }]],
     TH: [[0.5, { lx: 30, ly: -8, rx: 8, ry: -30 }], [1, { hx: 10, hy: 93, lean: 14, cyaw: 70, lx: 50, ly: -8, rx: 46, ry: -14, rz: 10, ax: 28, bp: 24, H: [5, 0], F: 'atk' }], [2, { lx: 50, rx: 46 }], [2.5, { lx: 34, ly: -20, rx: 6, ry: -36, hx: 0 }]],
   },
   sayo: {
@@ -192,7 +192,7 @@ export const BREATH = {
 export const FIDGET = { // a small habit every few seconds of standing still (frames)
   rin: [[10, { lx: 24, ly: -30, rx: 22, ry: -30, cyaw: 50 }], [18, { lx: 22, ly: -26, lw: 30, rx: 24, ry: -28, rw: -30 }], [26, { lw: -30, rw: 30 }], [34, { lw: 20, rw: -20, F: 'smirk' }], [48, { lx: 34, ly: -8, lw: 0, rw: 0, rx: 16, ry: -17 }]],
   ganji: [[14, { lx: 22, ly: -26, rx: 24, ry: -28, rz: 14, cyaw: 60, H: [0, 1] }], [26, { hrol: 16, hyaw: 40, lx: 24, rx: 23 }], [38, { hrol: -14, hyaw: 56 }], [48, { hrol: 0, rx: 34, ry: -10 }], [64, { rx: 26, ry: -34, F: 'smirk' }]],
-  suzu: [[14, { rx: 18, ry: 14, rz: 12, re: 30, rw: 30, hpit: 4, H: [4, 4] }], [26, { rx: 17, ry: 17, hpit: -8, hyaw: 60 }], [38, { rx: 18, ry: 14 }], [58, { rx: -13, ry: -47, rw: 10, hyaw: 48, F: 'smirk' }]],
+  suzu: [[14, { rx: 30, ry: 17, rz: 12, re: 30, rw: 30, hpit: 4, H: [4, 4] }], [26, { rx: 29, ry: 20, hpit: -8, hyaw: 60 }], [38, { rx: 30, ry: 17 }], [58, { rx: -13, ry: -47, rw: 10, hyaw: 48, F: 'smirk' }]],
   sayo: [[14, { lx: 50, ly: -10, lw: 70, H: [0, 2], cyaw: 30 }], [22, { lw: 20 }], [30, { lw: 70 }], [38, { lw: 20, F: 'smirk' }], [56, { lx: 40, lw: 40, cyaw: 40 }]],
 };
 
@@ -200,13 +200,13 @@ export const FIDGET = { // a small habit every few seconds of standing still (fr
 export const INTRO = {
   rin: { run: 34, k: [[34, { hy: 72, hx: -8, lean: -14, ax: 34, ap: -16, bx: -20, lx: 38, ly: 10, rx: -20, ry: 6 }], [42, { hy: 70, lean: 12 }], [54, { hy: 90, lean: -2, rx: 14, ry: 16, rz: 10, re: 20, lx: 10, ly: -46, cyaw: 30, F: 'smirk' }], [66, { rx: 16, ry: 18 }], [80, {}]] },
   ganji: { walk: 40, k: [[44, { hy: 84, lean: 0, lx: 20, ly: -34, rx: 20, ry: -36, rz: 10, H: [1, 1], cyaw: 40 }], [56, { lx: 14, ly: -32, rx: 18, ry: -32, hrol: 12, lean: 4 }], [64, { hrol: -10 }], [74, { hrol: 0, F: 'smirk' }], [84, {}]] },
-  suzu: { k: [[0, { hy: 103, hx: 0, lean: -2, cyaw: 26, hyaw: 30, hpit: 14, lx: 14, ly: -26, lw: 40, rx: 20, ry: -28, rz: 14, re: 20, ax: 8, bx: -8, H: [0, 4], F: 'calm' }], [22, { rx: 18, ry: -26 }], [30, { rx: 21, ry: -29 }], [40, { hpit: 0, hyaw: 48, rx: 20, ry: -28 }], [54, { rx: 18, ry: 16, rz: 12, re: 30, lx: 0, ly: -50 }], [64, { rx: 17, ry: 18, F: 'smirk' }], [80, {}]] },
+  suzu: { k: [[0, { hy: 103, hx: 0, lean: -2, cyaw: 26, hyaw: 30, hpit: 14, lx: 14, ly: -26, lw: 40, rx: 20, ry: -28, rz: 14, re: 20, ax: 8, bx: -8, H: [0, 4], F: 'calm' }], [22, { rx: 18, ry: -26 }], [30, { rx: 21, ry: -29 }], [40, { hpit: 0, hyaw: 48, rx: 20, ry: -28 }], [54, { rx: 30, ry: 19, rz: 12, re: 30, lx: 0, ly: -50 }], [64, { rx: 29, ry: 21, F: 'smirk' }], [80, {}]] },
   sayo: { k: [[0, { alpha: 0, hy: 22, lean: 50, lx: 10, ly: -24, rx: 8, ry: -24, rz: 14 }], [14, { alpha: 0, hy: 22 }], [30, { alpha: 0.8, hy: 34, lean: 44 }], [42, { alpha: 1, hy: 92, lean: -6, cyaw: 20, lx: 30, ly: 30, lw: 30, rx: -40, ry: 20, ax: 14, bx: -14, hyaw: 40, F: 'smirk' }], [60, { hy: 90, lx: 34, ly: 24 }], [80, {}]] },
 };
 export const WIN = {
   rin: { k: [[0, {}], [8, { hy: 62, lean: 20, lx: 20, ly: -40, rx: 10, ry: -44 }], [16, { hy: 92, lean: -10, lx: 18, ly: 46, rx: -14, ry: -30, cyaw: 30, H: [1, 1], F: 'win', by: 0, bp: 40 }], [24, { hy: 84, lean: -2 }], [34, { hy: 90, lx: 16, ly: 48, rx: -20, ry: -38, rz: 12, re: 60, hyaw: 24, ax: 12, bx: -12, bp: 6 }], [90, { hy: 90, lx: 17, ly: 46 }]], loop: { T: 52, hy: 2, ly: 2 } },
   ganji: { k: [[0, {}], [14, { hy: 86, lean: -4, lx: 16, ly: -30, rx: 20, ry: -28, rz: 14, H: [0, 1], cyaw: 30, ax: 24, bx: -24, F: 'win' }], [22, { lx: 22, ly: -26, rx: 20, ry: -26 }], [30, { lx: 14, ly: -30 }], [46, { lx: 6, ly: -34, lz: 26, le: 60, rx: -8, ry: -30, rz: 30, re: 60, hyaw: 26, hpit: -6, hy: 87, H: [1, 1] }], [90, {}]], hold: 1, loop: { T: 96, hy: 1.6, lean: 2 } },
-  suzu: { k: [[0, {}], [14, { hy: 102, lean: -4, cyaw: 20, hyaw: 26, ax: 8, bx: -10, bw: 60, rx: 18, ry: 14, rz: 12, re: 30, lx: -6, ly: -48, lw: 0, H: [0, 4], F: 'win' }], [34, { rx: 17, ry: 17, hpit: -8 }], [54, { rx: -10, ry: -48, rz: 16, re: 60, hpit: -4, hyaw: 20, H: [0, 0] }], [90, {}]], hold: 1, loop: { T: 120, hy: 0.8, lean: 1.4 } },
+  suzu: { k: [[0, {}], [14, { hy: 102, lean: -4, cyaw: 20, hyaw: 26, ax: 8, bx: -10, bw: 60, rx: 30, ry: 17, rz: 12, re: 30, lx: -6, ly: -48, lw: 0, H: [0, 4], F: 'win' }], [34, { rx: 29, ry: 20, hpit: -8 }], [54, { rx: -10, ry: -48, rz: 16, re: 60, hpit: -4, hyaw: 20, H: [0, 0] }], [90, {}]], hold: 1, loop: { T: 120, hy: 0.8, lean: 1.4 } },
   sayo: { k: [[0, {}], [10, { hy: 60, lean: 24, cyaw: 10 }], [22, { hy: 94, lean: -8, cyaw: 10, hyaw: 20, lx: 24, ly: 34, lw: 40, rx: -36, ry: -24, rz: 14, ax: 6, bx: -8, bp: 30, H: [4, 2], F: 'win' }], [40, { lx: 20, ly: 8, lw: 80, hrol: 10, hpit: 4 }], [90, {}]], hold: 1, loop: { T: 90, hy: 1.4, lean: 2 } },
 };
 export const LOSE = { k: [[0, {}], [14, { lean: 24, hpit: 24, lx: 14, ly: -50, rx: 4, ry: -54, rz: 14, H: [0, 0], F: 'lose' }], [40, { lean: 22, hpit: 26 }], [90, {}]], hold: 1, loop: { T: 70, lean: 3 } };
@@ -214,8 +214,8 @@ export const LOSE = { k: [[0, {}], [14, { lean: 24, hpit: 24, lx: 14, ly: -50, r
 export const POSES = {
   rin: { portrait: { hx: 0, hy: 80, cyaw: 30, hyaw: 34, lean: 10, lx: 32, ly: -8, rx: 6, ry: -12, rz: 24, re: 30, F: 'smirk' }, ending: { hy: 90, lean: -4, lx: 18, ly: 46, rx: -18, ry: -34, F: 'win' } },
   ganji: { portrait: { cyaw: 28, hyaw: 30, lean: 8, lx: 26, ly: -30, rx: 22, ry: -26, rz: 22, H: [0, 1], F: 'idle' }, ending: { hy: 86, lean: -2, lx: 6, ly: -34, lz: 26, le: 60, rx: -8, ry: -30, rz: 30, H: [1, 1], F: 'win' } },
-  suzu: { portrait: { cyaw: 26, hyaw: 32, rx: 18, ry: 13, rz: 12, re: 30, lx: 28, ly: -28, H: [4, 4], F: 'smirk' }, ending: { hy: 102, cyaw: 24, hyaw: 28, rx: 18, ry: 14, rz: 12, H: [0, 4], F: 'win' } },
-  sayo: { portrait: { cyaw: 22, hyaw: 36, lx: 34, ly: 0, lw: 70, rx: -24, ry: 12, H: [4, 2], F: 'smirk' }, ending: { hy: 92, cyaw: 14, hyaw: 26, lx: 24, ly: 24, lw: 50, rx: -30, ry: -20, H: [4, 2], F: 'win' } },
+  suzu: { portrait: { cyaw: 26, hyaw: 32, rx: 30, ry: 16, rz: 12, re: 30, lx: 28, ly: -28, H: [4, 4], F: 'smirk' }, ending: { hy: 102, cyaw: 24, hyaw: 28, rx: 30, ry: 17, rz: 12, H: [0, 4], F: 'win' } },
+  sayo: { portrait: { cyaw: 22, hyaw: 36, lx: 34, ly: 0, lw: 70, rx: -38, ry: 6, H: [4, 2], F: 'smirk' }, ending: { hy: 92, cyaw: 14, hyaw: 26, lx: 24, ly: 24, lw: 50, rx: -30, ry: -20, H: [4, 2], F: 'win' } },
 };
 
 export const FLOOR = { rin: 13, ganji: 17, suzu: 13, sayo: 13 }; // hip height when lying flat
@@ -223,6 +223,6 @@ export const FLOOR = { rin: 13, ganji: 17, suzu: 13, sayo: 13 }; // hip height w
 export const CHARGE = {
   rin: [[0, {}], [10, { hy: 88, hx: -2, lean: -4, cyaw: 30, hyaw: 40, rx: 15, ry: 17, rz: 11, re: 24, lx: 20, ly: -44, H: [1, 1], F: 'smirk' }], [30, { hy: 89, rx: 16, ry: 18 }], [40, { hx: -10, hy: 54, lean: 38, cyaw: 78, pyaw: 70, lx: 28, ly: -26, rx: -28, ry: -34, bx: -38, bp: 52, ax: 26, hyaw: 58, F: 'focus' }], [60, { hy: 50, hx: -12 }]],
   ganji: [[0, {}], [12, { hy: 84, lean: -4, cyaw: 26, lx: 28, ly: -26, rx: 24, ry: -24, rz: 14, re: 40, H: [0, 1], F: 'focus' }], [18, { lx: 24, rx: 21 }], [34, { lx: 22, rx: 20, ry: -22 }], [44, { hy: 62, lean: 24, lx: 46, ly: 14, le: 80, rx: 16, ry: 10, rz: 46, re: 90, H: [5, 5], F: 'atk' }], [60, { hy: 60 }]],
-  suzu: [[0, {}], [12, { hy: 99, cyaw: 30, hyaw: 40, rx: 18, ry: 15, rz: 12, re: 30, lx: 18, ly: -44, H: [4, 4], F: 'focus' }], [30, { rx: 17, ry: 17 }], [42, { hy: 102, lean: -8, lx: 10, ly: 54, le: 10, rx: -20, ry: -44, F: 'smirk' }], [60, { lx: 9, ly: 55 }]],
+  suzu: [[0, {}], [12, { hy: 99, cyaw: 30, hyaw: 40, rx: 30, ry: 18, rz: 12, re: 30, lx: 18, ly: -44, H: [4, 4], F: 'focus' }], [30, { rx: 29, ry: 20 }], [42, { hy: 102, lean: -8, lx: 10, ly: 54, le: 10, rx: -20, ry: -44, H: [0, 0], F: 'smirk' }], [60, { lx: 9, ly: 55 }]],
   sayo: [[0, {}], [12, { hy: 84, lean: 2, cyaw: 30, hyaw: 40, lx: 20, ly: -14, lw: 60, rx: 18, ry: -16, rz: 14, re: 50, rw: 60, ax: 18, bx: -14, H: [4, 4], F: 'calm' }], [32, { hy: 85 }], [42, { hy: 42, lean: 42, cyaw: 70, lx: 32, ly: -32, rx: -46, ry: 12, ax: 34, bx: -40, bp: 44, H: [2, 2], F: 'smirk' }], [60, { hy: 40 }]],
 };

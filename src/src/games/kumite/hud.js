@@ -78,31 +78,18 @@ export function drawHud(ctx, S, R, opts) {
   ctx.font = `700 ${tw * 0.58}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = S.timer >= 0 && S.timer < 600 && Math.sin(t * 8) > 0 ? '#ff4d6d' : '#f5f2ea'; ctx.fillText(secs, cx, cy + 1);
   ctx.restore();
-  // combo counters
+  // combo count: a small figure on the health bar's own row, away from the fight
   for (let i = 0; i < 2; i++) {
     const c = R.combo[i]; if (!c || S.phase === 'match') continue;
-    const left = i === 0; const k = c.t;
-    const x = left ? pad + 4 : W - pad - 4; const y = H * (R.portrait ? 0.24 : 0.3);
-    const sz = Math.min(H * 0.09, narrow ? 34 : 56) * (k < 4 ? 1.25 - k * 0.06 : 1);
-    ctx.save(); ctx.globalAlpha = c.done && k > 50 ? Math.max(0, 1 - (k - 50) / 20) : 1;
-    ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-    ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.lineWidth = sz * 0.14; ctx.strokeStyle = '#0b0b10';
-    const s1 = c.hits + ' HITS'; ctx.strokeText(s1, x, y); ctx.fillStyle = '#fcee0a'; ctx.fillText(s1, x, y);
-    ctx.font = `700 ${sz * 0.36}px Rajdhani, sans-serif`; ctx.lineWidth = 3; const s2 = c.dmg + ' DAMAGE'; ctx.strokeText(s2, x, y + sz * 0.42); ctx.fillStyle = '#f5f2ea'; ctx.fillText(s2, x, y + sz * 0.42);
-    ctx.restore();
-  }
-  // side callouts (COUNTER)
-  for (const p of R.texts) {
-    if (p.kind !== 'side') continue; const left = p.p === 0; const k = p.t / p.life;
-    ctx.save(); ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; const sz = Math.min(H * 0.05, 30);
-    ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.textAlign = left ? 'left' : 'right'; ctx.lineWidth = sz * 0.16; ctx.strokeStyle = '#0b0b10'; ctx.lineJoin = 'round';
-    const x = left ? pad + 4 : W - pad - 4, y = H * (R.portrait ? 0.2 : 0.22); ctx.strokeText(p.s, x, y); ctx.fillStyle = '#ff3b5c'; ctx.fillText(p.s, x, y); ctx.restore();
+    if (S.phase !== 'fight') continue;
+    const left = i === 0, k = c.t, ns = narrow ? 13 : Math.max(14, bh * 0.95), sz = ns * 1.25; const x = left ? W / 2 - tw * 0.75 : W / 2 + tw * 0.75, y = by + bh + 5 + ns * (narrow ? 1.5 : 0);
+    ctx.save(); ctx.globalAlpha = c.done && k > 40 ? Math.max(0, 1 - (k - 40) / 20) : 1; ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.font = `700 ${sz}px Rajdhani, sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = '#0b0b10'; ctx.strokeText(c.hits + ' hits', x, y); ctx.fillStyle = '#fcee0a'; ctx.fillText(c.hits + ' hits', x, y); ctx.restore();
   }
   // announcer
   if (R.ann) {
-    const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.13 : 0.085), H * 0.15);
-    const pop = k < 6 ? 1.6 - (k / 6) * 0.6 : 1; const alpha = k > a.life - 10 ? (a.life - k) / 10 : 1;
-    ctx.save(); ctx.translate(W / 2, H * (R.portrait ? 0.27 : 0.25)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
+    const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.13 : 0.085), H * 0.11);
+    const pop = k < 5 && !R.reduced ? 1.25 - k * 0.05 : 1; const alpha = k > a.life - 10 ? (a.life - k) / 10 : 1;
+    ctx.save(); ctx.translate(R.koAt ? R.koAt[0] : W / 2, H * (R.portrait ? 0.24 : R.koAt ? 0.4 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
     if (!R.reduced) ctx.rotate(-0.06);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const font = /^[A-Z0-9 .]+$/.test(a.s) ? `400 ${sz}px NEMESYS, Bangers, Rajdhani, sans-serif` : `400 ${sz}px Bangers, Rajdhani, sans-serif`;
@@ -114,15 +101,11 @@ export function drawHud(ctx, S, R, opts) {
     ctx.fillText(a.s, 0, 0);
     ctx.restore();
   }
-  // K.O. splash (stays through the slow-motion)
-  if (R.koT > 0 && R.koT < 120) {
-    const k = R.koT; const up = R.reduced ? 1 : Math.min(1, Math.max(0, (k - 9) / 9)), e = up * up * (3 - 2 * up); // it lands big, then gets out of the way of the last blow
-    const sz = Math.min(W * 0.2, H * 0.3) * (k < 8 ? 2 - k / 8 : 1) * (1 - 0.36 * e);
-    ctx.save(); ctx.translate(W / 2, H * (0.42 - (R.portrait ? 0.16 : 0.18) * e)); ctx.rotate(R.reduced ? 0 : -0.08); ctx.globalAlpha = k > 100 ? (120 - k) / 20 : 1;
-    ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = sz * 0.16; ctx.strokeStyle = '#0b0b10'; ctx.strokeText('K.O.', 0, 0); ctx.fillStyle = '#ff3b5c'; ctx.fillText('K.O.', 0, 0);
-    ctx.lineWidth = sz * 0.035; ctx.strokeStyle = '#fcee0a'; ctx.strokeText('K.O.', 0, 0);
-    ctx.restore();
+  // K.O.: lands with the body, on the side of the picture where nobody stands
+  if (R.koT > 0 && R.koAt) {
+    const k = R.koT, sz = R.koAt[1] * (k < 6 && !R.reduced ? 1.3 - k * 0.05 : 1);
+    ctx.save(); ctx.translate(R.koAt[0], H * (R.portrait ? 0.24 : 0.38)); ctx.rotate(R.reduced ? 0 : -0.06); ctx.globalAlpha = k > 38 ? Math.max(0, (46 - k) / 8) : 1;
+    ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.12; ctx.strokeStyle = '#0b0b10'; ctx.strokeText('K.O.', 0, 0); ctx.fillStyle = '#ff3b5c'; ctx.fillText('K.O.', 0, 0); ctx.restore();
   }
   // training readout
   if (R.training) {
