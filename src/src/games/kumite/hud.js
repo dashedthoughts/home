@@ -29,7 +29,7 @@ function meter(ctx, x, y, w, h, v, col, flip, t) {
   ctx.strokeStyle = '#0b0b10'; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
   const fs = Math.max(12, h * 1.3);
   ctx.font = `700 ${fs}px Rajdhani, sans-serif`; ctx.textBaseline = 'bottom'; ctx.textAlign = flip ? 'right' : 'left';
-  const label = full ? 'SUPER LT+HV+SP' : half ? 'EX SP+HV' : 'METER';
+  const label = full ? 'SUPER READY' : half ? 'EX READY' : 'METER';
   ctx.lineWidth = 3; ctx.strokeStyle = '#0b0b10'; ctx.strokeText(label, flip ? x + w : x, y - 2); ctx.fillStyle = full ? '#fcee0a' : half ? '#ffffff' : '#a29fb8'; ctx.fillText(label, flip ? x + w : x, y - 2);
   ctx.restore();
 }
@@ -100,9 +100,9 @@ export function drawHud(ctx, S, R, opts) {
   }
   // announcer
   if (R.ann) {
-    const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.14 : 0.11), H * 0.2);
+    const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.13 : 0.085), H * 0.15);
     const pop = k < 6 ? 1.6 - (k / 6) * 0.6 : 1; const alpha = k > a.life - 10 ? (a.life - k) / 10 : 1;
-    ctx.save(); ctx.translate(W / 2, H * (R.portrait ? 0.34 : 0.42)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
+    ctx.save(); ctx.translate(W / 2, H * (R.portrait ? 0.27 : 0.25)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
     if (!R.reduced) ctx.rotate(-0.06);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const font = /^[A-Z0-9 .]+$/.test(a.s) ? `400 ${sz}px NEMESYS, Bangers, Rajdhani, sans-serif` : `400 ${sz}px Bangers, Rajdhani, sans-serif`;
@@ -116,8 +116,9 @@ export function drawHud(ctx, S, R, opts) {
   }
   // K.O. splash (stays through the slow-motion)
   if (R.koT > 0 && R.koT < 120) {
-    const k = R.koT; const sz = Math.min(W * 0.2, H * 0.3) * (k < 8 ? 2 - k / 8 : 1);
-    ctx.save(); ctx.translate(W / 2, H * 0.42); ctx.rotate(R.reduced ? 0 : -0.08); ctx.globalAlpha = k > 100 ? (120 - k) / 20 : 1;
+    const k = R.koT; const up = R.reduced ? 1 : Math.min(1, Math.max(0, (k - 9) / 9)), e = up * up * (3 - 2 * up); // it lands big, then gets out of the way of the last blow
+    const sz = Math.min(W * 0.2, H * 0.3) * (k < 8 ? 2 - k / 8 : 1) * (1 - 0.36 * e);
+    ctx.save(); ctx.translate(W / 2, H * (0.42 - (R.portrait ? 0.16 : 0.18) * e)); ctx.rotate(R.reduced ? 0 : -0.08); ctx.globalAlpha = k > 100 ? (120 - k) / 20 : 1;
     ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     ctx.lineWidth = sz * 0.16; ctx.strokeStyle = '#0b0b10'; ctx.strokeText('K.O.', 0, 0); ctx.fillStyle = '#ff3b5c'; ctx.fillText('K.O.', 0, 0);
     ctx.lineWidth = sz * 0.035; ctx.strokeStyle = '#fcee0a'; ctx.strokeText('K.O.', 0, 0);

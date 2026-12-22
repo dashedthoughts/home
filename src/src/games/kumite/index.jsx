@@ -1,20 +1,21 @@
 // NEON KUMITE (組手) · a 1-on-1 versus fighter. Four original fighters, three Tokyo stages, CPU or two players on one keyboard.
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { B } from './sim.js';
-import { FIGHTERS, ROSTER, MOVE_ORDER, INPUT_OF, advantage } from './data.js';
+import { FIGHTERS, ROSTER, MOVE_ORDER, INPUT_OF, STAT_NAMES, advantage } from './data.js';
 import { LEVELS } from './ai.js';
 import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor } from './stages.js';
-import { STORY, bant } from './story.js';
+import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
-import { drawFighter, sideColor, solve, LOOKS, stillChains } from './rig.js';
-import { BASE } from './anim.js';
+import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES } from './figure.js';
+import { stillPose } from './anim.js';
+import { solve } from './skel.js';
 import { createEngine } from './engine.js';
 
 const LS = 'nc2:kumite:';
 function load(k, d) { try { const v = localStorage.getItem(LS + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
-const DEF_SETTINGS = { level: 2, music: true, sfx: 0.8, fx: 'full', shake: true, touch: 'auto' };
+const DEF_SETTINGS = { level: 2, music: true, sfx: 0.8, fx: 'full', shake: true, touch: 'auto', card: true };
 const MOVE_NOTE = {
   L5: 'Fast poke. Chains into Heavy.', H5: 'Big normal. Cancels into specials.', L2: 'Low. Crouch-block it.', H2: 'Crouching heavy.', Lj: 'Jump-in. Stand-block it.', Hj: 'Jump-in. Stand-block it.',
   TH: 'Beats block. Tech it with LT+HV. Hold back to throw backwards.', EX: 'Costs half the meter.', SU: 'Costs a full meter. Invincible start.',
@@ -23,40 +24,47 @@ const totalDmg = (m) => { const G = m.seq || m.grab; const extra = G && G.hits ?
 const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 'Throw' };
 
 // ---------------------------------------------------------------- portraits drawn with the actual rig
-function Portrait({ id, pose = 'win', size = 160, flip = false, dim = false, alt = false }) {
+// crop: 'bust' fills the card with head and shoulders, 'full' shows the whole figure
+function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
   const ref = useRef(null);
   useEffect(() => {
-    const c = ref.current; if (!c) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = size * dpr; c.height = size * 1.25 * dpr;
-    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
-    const bg = g.createLinearGradient(0, 0, 0, size * 1.25); bg.addColorStop(0, '#16121f'); bg.addColorStop(1, '#0b0910'); g.fillStyle = bg; g.fillRect(0, 0, size, size * 1.25);
-    g.fillStyle = col; g.globalAlpha = 0.22; for (let y = 0; y < size * 1.25; y += 7) for (let x = (y / 7) % 2 * 3.5; x < size; x += 7) { g.beginPath(); g.arc(x, y, 2.2 * (y / (size * 1.25)), 0, 7); g.fill(); } g.globalAlpha = 1;
-    g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(0, size * 0.95); g.lineTo(size, size * 0.7); g.lineTo(size, size * 0.82); g.lineTo(0, size * 1.07); g.fill(); g.globalAlpha = 1;
-    // frame from the skeleton: head near the top, chest and arms filling the card
-    const P0 = BASE[id][pose] || BASE[id].stance; const J = solve(LOOKS[id], P0); const r = LOOKS[id].head;
-    const top = J.head[1] + r * 1.25, bottom = J.hip[1] - 6; const H = size * 1.25;
-    const s = Math.min((H * 0.86) / (top - bottom), size / 70);
-    const cx = (J.head[0] + J.chest[0]) / 2;
-    g.save(); g.setTransform(dpr * s * (flip ? -1 : 1), 0, 0, -dpr * s, dpr * (size / 2 + (flip ? 1 : -1) * cx * s), dpr * (H * 0.06 + top * s));
-    try { drawFighter(g, id, P0, { lw: 2.2, light: [0.5 * (flip ? -1 : 1), 0.85], rim: col, rimDir: -1, win: pose === 'win', alt, chains: stillChains(id, P0) }); } catch (e) { /* draw failure leaves the background */ }
-    g.restore();
-    if (dim) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, size, size * 1.25); }
-  }, [id, pose, size, flip, dim, alt]);
-  return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * 1.25 }} aria-hidden="true" />;
+    const c = ref.current; if (!c) return; const W = size, H = size * ratio;
+    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
+    const { p, H: hands, F } = stillPose(id, pose); const J = solve(id, p); const cloth = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cloth, J, 0, 0, 1, 1, -0.16 + 0.05 * Math.sin(i * 0.2));
+    const r = J.B.head; const top = J.H[1] + r * 1.75, bot = crop === 'full' ? -8 : J.W[1] - (crop === 'face' ? -28 : 4); const s = H * 0.96 / (top - bot); const cx = crop === 'full' ? J.P[0] + 3 : J.H[0] * 0.5 + J.N[0] * 0.5 + 3;
+    // the figure goes to its own layer first: shadows are painted "on what is already there"
+    const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W / 2 - cx * s), dpr * (H * 0.03 + top * s));
+    drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cloth, 0, 0, 1, 1), rim: col, px: s, lw: Math.max(1, Math.min(1.7, 3.4 / s)), alt });
+    if (!bare) { g.fillStyle = '#1b1030'; g.fillRect(0, 0, W, H); g.save(); g.translate(W * 0.5, H * 0.5); g.scale(flip ? -1 : 1, 1); g.fillStyle = col; g.beginPath(); g.moveTo(-W * 0.1, -H * 0.6); g.lineTo(W * 0.6, -H * 0.6); g.lineTo(W * 0.6, H * 0.6); g.lineTo(-W * 0.45, H * 0.6); g.fill(); g.fillStyle = 'rgba(20,10,34,0.2)'; for (let y = -H / 2; y < H / 2; y += 8) for (let x = -W / 2 + ((y / 8) & 1) * 4; x < W / 2; x += 8) { const d = 3 * Math.max(0, 0.5 - y / H); if (d > 0.3) { g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); } } g.restore(); }
+    g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(L, 0, 0, W, H); g.restore();
+    if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); }
+  }, [id, pose, size, flip, dim, alt, crop, ratio, bare]);
+  return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
+}
+// the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
+function Big({ id, label, portrait, flip = false, dim = false, alt = false }) {
+  const c = FIGHTERS[id];
+  return (
+    <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': c.color }}>
+      <Portrait key={id} id={id} pose={portrait ? 'portrait' : 'stance'} crop={portrait ? 'bust' : 'full'} size={portrait ? 150 : 330} ratio={portrait ? 1 : 1.32} flip={flip} alt={alt} />
+      <div className="nk-big__txt"><small>{label}</small><h3>{c.name} <span className="nk-jp">{c.jp}</span></h3><p>{c.bio}</p>
+        <dl>{STAT_NAMES.map((n, i) => <div key={n}><dt>{n}</dt><dd aria-label={`${c.stats[i]} of 5`}>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= c.stats[i] ? 'is-on' : ''} />)}</dd></div>)}</dl></div>
+    </section>
+  );
 }
 function StageThumb({ id }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return; const w = 220, h = 124; const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr;
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    try { const st = createStage(id, 0.5); const cam = { x: 550, scale: 0.36, W: w, H: h, gy: h * 0.84, t: 3 }; drawBack(g, st, cam); drawFloor(g, st, cam); } catch (e) { g.fillStyle = '#222'; g.fillRect(0, 0, w, h); }
+    try { const st = createStage(id, 0.5 * dpr, { thumb: 1 }); const cam = { x: 550, scale: 0.42, W: w, H: h, gy: h * 0.84, t: 3 }; drawBack(g, st, cam); drawFloor(g, st, cam); } catch (e) { g.fillStyle = '#222'; g.fillRect(0, 0, w, h); }
   }, [id]);
   return <canvas ref={ref} className="nk-stagethumb" aria-hidden="true" />;
 }
 
 // ---------------------------------------------------------------- touch controls
-function TouchPad({ input, onPause, portrait }) {
+function TouchPad({ input, onPause, portrait, id, face }) {
   const dpad = useRef(null); const btns = useRef({});
   const [dirShown, setDirShown] = useState(0);
   const [held, setHeld] = useState({});
@@ -74,7 +82,8 @@ function TouchPad({ input, onPause, portrait }) {
   const onU = () => setDir(0);
   const press = (bits, k) => (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); input.touch |= bits; setHeld((h) => ({ ...h, [k]: 1 })); };
   const release = (bits, k) => () => { input.touch &= ~bits; setHeld((h) => ({ ...h, [k]: 0 })); };
-  const B3 = [['LT', B.LP, 'LIGHT', 'L'], ['HV', B.HP, 'HEAVY', 'H'], ['SP', B.SP, 'SPECIAL', 'S']];
+  const f = face ? face() : 1; const toward = f > 0 ? B.R : B.L, away = f > 0 ? B.L : B.R; const mv = FIGHTERS[id] && FIGHTERS[id].moves; const sk = !mv ? null : dirShown & B.D ? 'dS' : dirShown & toward ? 'fS' : dirShown & away ? 'bS' : 'S';
+  const B3 = [['LT', B.LP, 'LIGHT', 'L'], ['HV', B.HP, 'HEAVY', 'H'], ['SP', B.SP, mv && mv[sk] ? mv[sk].name : 'SPECIAL', 'S']]; // the special button names the move the pad is asking for
   const small = [['THROW', B.LP | B.HP], ['EX', B.SP | B.HP], ['SUPER', B.LP | B.HP | B.SP]];
   return (
     <div className={'nk-touch' + (portrait ? ' is-portrait' : '')}>
@@ -125,6 +134,49 @@ function MoveList({ id, onClose, onPick }) {
   );
 }
 
+// ---------------------------------------------------------------- the move card: always on screen in one-player fights, lights up what you just did
+function MoveCard({ id, keys, engine }) {
+  const ref = useRef(null); const k = (a) => keyName(keys[0][a][0]); const m = FIGHTERS[id].moves; const L = k('light'), H = k('heavy'), P = k('special');
+  const rows = [['combo', `${L} ${L} ${L}`, 'Easy combo'], ['H', H, 'Heavy'], ['S', P, m.S.name], ['fS', '→ ' + P, m.fS.name], ...(m.dS ? [['dS', '↓ ' + P, m.dS.name]] : []), ['bS', '← ' + P, m.bS.name], ['TH', `${L}+${H}`, 'Throw'], ['SU', `${L}+${H}+${P}`, 'Super']];
+  useEffect(() => {
+    let raf = 0, last = ''; const els = {}; ref.current.querySelectorAll('[data-m]').forEach((e) => { els[e.dataset.m] = e; });
+    const loop = () => { raf = requestAnimationFrame(loop); const S = engine.current && engine.current.S; if (!S) return; const f = S.f[0]; const mv = f.st === 'atk' || f.st === 'grab' ? f.mv || (f.grab && f.grab.mv) : null; const on = !mv ? '' : /^L/.test(mv) ? 'combo' : /^H/.test(mv) ? 'H' : mv === 'EX' ? '' : mv; const now = on + (f.meter >= 1000 ? '*' : '') + (f.face > 0 ? '>' : '<'); if (now === last) return; last = now; for (const q in els) els[q].classList.toggle('is-on', q === on); if (els.SU) els.SU.classList.toggle('is-ready', f.meter >= 1000);
+      const t = f.face > 0; if (els.fS) els.fS.firstChild.textContent = (t ? '→ ' : '← ') + P; if (els.bS) els.bS.firstChild.textContent = (t ? '← ' : '→ ') + P; };
+    raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
+  }, [id, engine, P]);
+  return <div ref={ref} className="nk-mcard" style={{ '--c': FIGHTERS[id].color }} aria-hidden="true">{rows.map(([q, key, n]) => <span key={q} data-m={q}><kbd>{key}</kbd><small>{n}</small></span>)}</div>;
+}
+// ---------------------------------------------------------------- the lesson prompt
+function Lesson({ st, id, keys, coarse, onSkip, onGo }) {
+  const k = (a) => (coarse ? { light: 'LIGHT', heavy: 'HEAVY', special: 'SPECIAL' }[a] : keyName(keys[0][a][0])); const m = FIGHTERS[id].moves;
+  const T = [
+    ['Walk', coarse ? 'Slide the pad left and right.' : `${k('left')} and ${k('right')} walk. ${k('up')} jumps, ${k('down')} ducks.`],
+    ['Easy combo', `Walk up close and tap ${k('light')} again and again. It turns into a combo by itself.`],
+    ['Special move', `Press ${k('special')} for ${m.S.name}. Hold a direction with it for a different one.`],
+    ['Block', coarse ? 'Hold the pad away from them. Block two punches.' : 'Hold the key that points away from them. Block two punches.'],
+    ['Super', coarse ? 'Your meter is full. Tap SUPER.' : `Your meter is full. Press ${k('light')}, ${k('heavy')} and ${k('special')} together.`],
+  ];
+  if (st.over) return <div className="nk-lesson is-over is-top" data-menu role="dialog" aria-label="Lesson complete"><b>YOU ARE READY</b><p>Fill the meter by fighting. Block when you are not sure.</p><button type="button" className="nk-btn nk-btn--big" autoFocus onClick={onGo}>Fight</button></div>;
+  const [h, p] = T[st.i]; const good = st.pause > 0;
+  return <div className={'nk-lesson' + (good ? ' is-good' : '')} aria-live="polite"><div className="nk-lesson__dots">{T.map((_, i) => <i key={i} className={i < st.done ? 'is-done' : i === st.i ? 'is-now' : ''} />)}</div><b>{good ? 'NICE' : h.toUpperCase()}</b><p>{p}{st.i === 3 && !good ? ` ${st.n} of 2` : ''}</p><button type="button" className="nk-lesson__skip" onClick={onSkip}>Skip</button></div>;
+}
+// ---------------------------------------------------------------- the ending picture: the fighter, the place and the box
+function EndingArt({ id }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return; const W = 640, H = 360, d = Math.min(2, window.devicePixelRatio || 1); c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const stage = { rin: 'viaduct', ganji: 'alley', suzu: 'roof', sayo: 'roof' }[id];
+    try {
+      const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); g.fillStyle = 'rgba(20,6,40,0.24)'; g.fillRect(0, 0, W, H);
+      const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
+      const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
+      const bx = W * 0.62, by = gy + 6, open = id !== 'rin', w = 34 * s, h = 25 * s; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(bx + 6, by + 2, w * 0.72, 7 * s, 0, 0, 7); g.fill(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#120a1c'; const P = (pts, col) => { g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(bx + v[0] * w, by - v[1] * h) : g.moveTo(bx + v[0] * w, by - v[1] * h))); g.closePath(); g.stroke(); g.fillStyle = col; g.fill(); };
+      if (open) { P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#5a3420'); const gl = g.createRadialGradient(bx + 4, by - h * 1.1, 2, bx + 4, by - h * 1.1, w * 1.5); const cc = FIGHTERS[id].color; gl.addColorStop(0, cc + 'cc'); gl.addColorStop(1, cc + '00'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.fillRect(bx - w * 2, by - h * 3, w * 4, h * 4); g.globalCompositeOperation = 'source-over'; P([[-0.25, 1.3], [-0.55, 1.75], [0.35, 1.8], [0.75, 1.3]], '#c98f58'); }
+      else P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#e0ac74'); P([[0.5, 0], [0.75, 0.3], [0.75, 1.3], [0.5, 1]], '#96602f'); P([[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]], '#c98f58'); if (!open) { g.fillStyle = '#f0dcae'; g.fillRect(bx - w * 0.09, by - h, w * 0.18, h); } g.fillStyle = '#b8342e'; g.font = `900 ${h * 0.3}px "Noto Sans JP", sans-serif`; g.textAlign = 'center'; g.fillText('割れ物', bx - (open ? 0 : w * 0.0), by - h * 0.34);
+    } catch (e) { /* the words still stand on their own */ }
+  }, [id]);
+  return <canvas ref={ref} className="nk-endart" aria-hidden="true" />;
+}
+
 // ---------------------------------------------------------------- settings
 function Settings({ settings, setSettings, keys, setKeys, onClose, input, touch }) {
   const [wait, setWait] = useState(null);
@@ -153,6 +205,7 @@ function Settings({ settings, setSettings, keys, setKeys, onClose, input, touch 
         <label>Sound<span className="nk-seg">{[0, 0.4, 0.8, 1].map((v) => <button key={v} type="button" className={settings.sfx === v ? 'is-on' : ''} onClick={() => set({ sfx: v })}>{v === 0 ? 'OFF' : Math.round(v * 100) + '%'}</button>)}</span></label>
         <label>Effects<span className="nk-seg">{['full', 'lite'].map((v) => <button key={v} type="button" className={settings.fx === v ? 'is-on' : ''} onClick={() => set({ fx: v })}>{v.toUpperCase()}</button>)}</span></label>
         <label>Shake and flashes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.shake === v ? 'is-on' : ''} onClick={() => set({ shake: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
+        {!touch && <label>Move card in fights<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.card !== false === v ? 'is-on' : ''} onClick={() => set({ card: v })}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></label>}
         <label>Touch controls<span className="nk-seg">{['auto', 'on', 'off'].map((v) => <button key={v} type="button" className={settings.touch === v ? 'is-on' : ''} onClick={() => set({ touch: v })}>{v.toUpperCase()}</button>)}</span></label>
       </div>
       {!touch && <div className="nk-keys">
@@ -179,7 +232,7 @@ function Settings({ settings, setSettings, keys, setKeys, onClose, input, touch 
 
 // Result banner: in 1P modes it speaks to the player (YOU WIN / YOU LOSE); colour follows the winner's side palette.
 function resultLine(r, screen) {
-  if (screen === 'ending') return { title: 'ARCADE CLEAR', sub: `${FIGHTERS[r.ids[0]].name} takes the city`, color: FIGHTERS[r.ids[0]].color };
+  if (screen === 'ending') return { title: 'ARCADE CLEAR', sub: `${FIGHTERS[r.ids[0]].name} · the end of the night`, color: FIGHTERS[r.ids[0]].color };
   if (r.winner < 0) return { title: 'DRAW', sub: 'Nobody walks away', color: '#a29fb8' };
   const id = r.ids[r.winner]; const col = (r.mirror && r.winner === 1 && sideColor(id, true)) || FIGHTERS[id].color;
   const onePlayer = r.cpu && !r.cpu[0] && r.cpu[1];
@@ -210,9 +263,10 @@ export default function NeonKumite({ onExit }) {
   const [trainOpt, setTrainOpt] = useState({ dummy: 'stand', refill: true, meter: true, boxes: false });
   const [vs, setVs] = useState(null);
   const [card, setCard] = useState(null); // arcade story card
-  const [tip, setTip] = useState(false); // one-time first-fight prompt
+  const [tip, setTip] = useState(false); // one-time offer of the lesson before the first fight
+  const [lesson, setLesson] = useState(null);
   useEffect(() => { if (screen !== 'fight' || hintGone) return undefined; const t = setTimeout(() => setHintGone(true), 4500); return () => clearTimeout(t); }, [screen, hintGone]);
-  const ui = useRef({}); ui.current = { ...ui.current, screen, overlay, paused, mode, pick, arcade, settings, progress, tip };
+  const ui = useRef({}); ui.current = { ...ui.current, screen, overlay, paused, mode, pick, arcade, settings, progress, tip, lesson };
 
   const setSettings = (s) => { setSettingsS(s); save('settings', s); };
   const setKeys = (k) => { setKeysS(k); try { localStorage.setItem(LS + 'keys', JSON.stringify(k)); } catch (e) { /* blocked */ } };
@@ -228,7 +282,7 @@ export default function NeonKumite({ onExit }) {
   useEffect(() => {
     const canvas = canvasRef.current, root = rootRef.current;
     audio.current = createAudio(); input.current = createInput(); input.current.keys = keys;
-    const E = createEngine(canvas, audio.current, input.current, { onMatchEnd: (res, S) => matchEnd(res, S) });
+    const E = createEngine(canvas, audio.current, input.current, { onMatchEnd: (res, S) => matchEnd(res, S), onLesson: (l) => { if (l.over) markSeen(); setLesson(l); } });
     eng.current = E;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite';
@@ -243,9 +297,9 @@ export default function NeonKumite({ onExit }) {
       if (!live) return;
       const dt = Math.max(0, Math.min(0.1, (t - last) / 1000)); last = t;
       const u = ui.current;
-      const humans = !E.cfg ? [0] : E.cfg.mode === 'training' ? [0] : [0, 1].filter((i) => !E.cfg.cpu[i]);
+      const humans = !E.cfg ? [0] : E.cfg.mode === 'training' || E.cfg.mode === 'lesson' ? [0] : [0, 1].filter((i) => !E.cfg.cpu[i]);
       input.current.pollPads(humans.length ? humans : [0]);
-      if (input.current.start.some(Boolean) && !E.startHeld && u.screen === 'fight') { if (u.tip && !u.paused) dismissTip(); else togglePause(); }
+      if (input.current.start.some(Boolean) && !E.startHeld && u.screen === 'fight') { if (u.tip && !u.paused) startLesson(u.tip, u.tipCfg); else togglePause(); }
       E.startHeld = input.current.start.some(Boolean);
       padMenus(u);
       raf = requestAnimationFrame(loop);
@@ -258,10 +312,10 @@ export default function NeonKumite({ onExit }) {
       if (!audio.current.ready) audio.current.unlock();
       if (u.screen === 'fight' && !u.overlay && !u.paused && (input.current.claims(e.code) || e.code === 'Space')) e.preventDefault();
       // first-fight tip is modal: the confirm keys (J, Space, Enter) and Esc dismiss it; the fight stays frozen until then
-      if (u.screen === 'fight' && u.tip && !u.paused && !u.overlay) { if (['KeyJ', 'Space', 'Enter', 'NumpadEnter', 'Escape', 'KeyP'].includes(e.code)) { e.preventDefault(); dismissTip(); } return; }
+      if (u.screen === 'fight' && u.tip && !u.paused && !u.overlay) { if (['Escape', 'KeyP'].includes(e.code)) { e.preventDefault(); dismissTip(); } else menuKeys(e, u); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { if (u.overlay) { setOverlay(null); return; } if (u.screen === 'fight') { togglePause(); return; } }
       if (!e.repeat) input.current.onKey(e, true);
-      if (u.screen !== 'fight' || u.paused || u.overlay) menuKeys(e, u);
+      if (u.screen !== 'fight' || u.paused || u.overlay || (u.lesson && u.lesson.over)) menuKeys(e, u);
     };
     const ku = (e) => input.current.onKey(e, false);
     const blur = () => input.current.clear();
@@ -279,10 +333,12 @@ export default function NeonKumite({ onExit }) {
       reset: () => E.reset(),
       startMatch: (o = {}) => {
         const cfg = { p1: o.p1 || 'rin', p2: o.p2 || 'ganji', cpu: [!!o.cpu1, o.cpu2 !== false], level: o.level || 2, stage: o.stage || 'viaduct', mode: o.mode || 'versus', rival: !!o.rival };
-        setOverlay(null); setPaused(false); setMode(cfg.mode); setScreen('fight'); E.start(cfg); E.manual = o.manual !== false; return true;
+        setLesson(null); setTip(false); setOverlay(null); setPaused(false); setMode(cfg.mode); setScreen('fight'); E.start(cfg); E.manual = o.manual !== false; return true;
       },
       pause: () => { if (!ui.current.paused) togglePause(); }, resume: () => { if (ui.current.paused) togglePause(); },
       setScreen: (s) => setScreen(s), overlay: (o) => setOverlay(o),
+      show: (s, r) => { setResult({ winner: 0, wins: [2, 1], cpu: [false, true], mode: 'arcade', quote: FIGHTERS[r.ids[0]].quote[0], ...r }); setScreen(s); },
+      lesson: (id = 'rin') => { startLesson(id); eng.current.manual = true; return true; },
       training: (o) => { Object.assign(E.training, o); setTrainOpt((t) => ({ ...t, ...o })); if (o.boxes != null) E.R.hitboxes = o.boxes; },
       sim: () => E.S, renderer: E.R,
     };
@@ -308,8 +364,12 @@ export default function NeonKumite({ onExit }) {
     E.paused = p || !!ui.current.tip; setPaused(p); setOverlay(null); input.current.clear();
     if (audio.current) audio.current.ui(p ? 'back' : 'ok');
   }, []);
+  function markSeen() { try { localStorage.setItem(LS + 'tutorial', '1'); } catch (e) { /* storage blocked */ } }
+  // the lesson: pend is the fight to go to afterwards (none when it was opened from the menu)
+  function startLesson(id, pend) { const E = eng.current; ui.current.pend = pend || null; ui.current.tip = false; setTip(false); setMode('lesson'); setLesson({ i: 0, n: 0, pause: 0, done: 0, over: false }); setPaused(false); setOverlay(null); setScreen('fight'); E.manual = false; E.start({ p1: id, p2: id === 'ganji' ? 'rin' : 'ganji', cpu: [false, false], stage: 'viaduct', mode: 'lesson' }); E.S.phase = 'fight'; if (audio.current) audio.current.ui('ok'); }
+  function endLesson() { const pend = ui.current.pend; markSeen(); setLesson(null); ui.current.pend = null; if (pend) { setMode(pend.mode === 'versus' ? 'versus' : pend.mode); setScreen('fight'); eng.current.start(pend); if (audio.current) audio.current.ui('ok'); } else openMode('arcade'); }
   function dismissTip() {
-    try { localStorage.setItem(LS + 'tutorial', '1'); } catch (e) { /* storage blocked */ }
+    markSeen();
     ui.current.tip = false; setTip(false); input.current.clear();
     if (eng.current && !ui.current.paused) eng.current.paused = false;
     if (audio.current) audio.current.ui('ok');
@@ -346,14 +406,15 @@ export default function NeonKumite({ onExit }) {
       setScreen('fight'); setPaused(false); setTip(false); ui.current.tip = false; E.start(cfg);
       // first fight ever with a human on P1: one short prompt that teaches block and one special
       let seen = true; try { seen = localStorage.getItem(LS + 'tutorial') === '1'; } catch (e) { /* storage blocked */ }
-      if (!seen && cfg.mode !== 'training' && !cfg.cpu[0]) { E.paused = true; setTip(cfg.p1); }
+      if (!seen && cfg.mode !== 'training' && !cfg.cpu[0] && cfg.cpu[1]) { E.paused = true; setTip(cfg.p1); ui.current.tipCfg = cfg; }
     };
     ui.current.vsGo = go;
-    ui.current.vsT = setTimeout(go, cfg.mode === 'training' ? 10 : cfg.banter ? 3800 : 1700);
+    ui.current.vsT = setTimeout(go, cfg.mode === 'training' ? 10 : cfg.banter ? 4200 : 1500);
   }
   function arcadeFight(a) {
     const opp = a.ladder[a.idx]; const rival = a.idx === a.ladder.length - 1;
-    startFight({ p1: a.p1, p2: opp, cpu: [false, true], level: rival ? Math.min(4, a.level + 1) : a.level, stage: rival ? 'roof' : STAGE_IDS[a.idx % 3], mode: 'arcade', rival, round: `STAGE ${a.idx + 1} / ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null });
+    startFight({ p1: a.p1, p2: opp, cpu: [false, true], level: rival ? Math.min(4, a.level + 1) : a.idx === 0 ? Math.max(1, a.level - 1) : a.level, // the first fight is always a friendly one
+      stage: rival ? 'roof' : STAGE_IDS[a.idx % 3], mode: 'arcade', rival, round: `FIGHT ${a.idx + 1} OF ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null });
   }
   function choose(id) {
     const p = ui.current.pick; const m = ui.current.mode;
@@ -374,10 +435,10 @@ export default function NeonKumite({ onExit }) {
   }
   function openMode(m) {
     if (audio.current) { audio.current.unlock(); audio.current.ui('ok'); }
-    setMode(m); setPick({ step: 0, p1: ui.current.pick.p1, p2: ui.current.pick.p2, level: settings.level, stage: 'random' }); setScreen('select');
+    setLesson(null); setMode(m === 'lesson' ? 'arcade' : m); setPick({ step: 0, p1: ui.current.pick.p1, p2: ui.current.pick.p2, level: settings.level, stage: 'random' }); setScreen('select');
   }
-  function backToTitle() { ui.current.tip = false; setTip(false); setOverlay(null); setPaused(false); setResult(null); setScreen('title'); attract(); }
-  function rematch() { const E = eng.current; const c = { ...E.cfg }; if (ui.current.mode === 'arcade' && ui.current.arcade) { arcadeFight(ui.current.arcade); return; } startFight(c); }
+  function backToTitle() { setLesson(null); ui.current.pend = null; ui.current.tip = false; setTip(false); setOverlay(null); setPaused(false); setResult(null); setScreen('title'); attract(); }
+  function rematch() { const E = eng.current; const c = { ...E.cfg }; if (c.mode === 'lesson') { startLesson(c.p1, ui.current.pend); return; } if (ui.current.mode === 'arcade' && ui.current.arcade) { arcadeFight(ui.current.arcade); return; } startFight(c); }
 
   // ---------- keyboard and pad menu navigation
   function menuKeys(e, u) {
@@ -393,7 +454,7 @@ export default function NeonKumite({ onExit }) {
   }
   function padMenus(u) {
     const I = input.current; const b = I.padBits[0] | I.padBits[1]; const prev = I.padMenuPrev || 0; I.padMenuPrev = b;
-    if (u.screen === 'fight' && !u.paused && !u.overlay) return;
+    if (u.screen === 'fight' && !u.paused && !u.overlay && !u.tip && !(u.lesson && u.lesson.over)) return;
     const pr = b & ~prev; if (!pr) return;
     const fake = (code) => menuKeys({ code, preventDefault() {} }, u);
     if (pr & (B.U | B.L)) fake('ArrowUp'); if (pr & (B.D | B.R)) fake('ArrowDown');
@@ -415,17 +476,18 @@ export default function NeonKumite({ onExit }) {
 
       {screen === 'title' && !overlay && (
         <div className="nk-title is-top" data-menu>
-          <div className="nk-logo"><span className="nk-logo__jp">組手</span><h1>NEON KUMITE</h1><p>Four fighters. Three Tokyo nights. First to two rounds.</p></div>
+          <div className="nk-logo"><span className="nk-logo__jp">組手</span><h1>NEON KUMITE</h1><p>{PREMISE}</p></div>
           <nav className="nk-menu" aria-label="Main menu">
             <button type="button" className="nk-btn nk-btn--big" onClick={() => openMode('arcade')} autoFocus>Arcade</button>
             <button type="button" className="nk-btn" onClick={() => openMode('versus')}>Versus CPU</button>
             <button type="button" className="nk-btn" onClick={() => openMode('versus2')}>Versus 2P</button>
+            <button type="button" className="nk-btn" onClick={() => startLesson(pick.p1)}>Learn to fight</button>
             <button type="button" className="nk-btn" onClick={() => openMode('training')}>Training</button>
             <button type="button" className="nk-btn nk-btn--ghost" onClick={() => { setMovesId(pick.p1); setOverlay('moves'); }}>Move list</button>
             <button type="button" className="nk-btn nk-btn--ghost" onClick={() => setOverlay('settings')}>Settings</button>
             <button type="button" className="nk-btn nk-btn--ghost" onClick={onExit} data-back>Exit to arcade</button>
           </nav>
-          {!coarse && <p className="nk-keyhint">P1: WASD move · J light · K heavy · L special · J+K throw · K+L EX · J+K+L super · Esc pause</p>}
+          {!coarse && <p className="nk-keyhint">Move with W A S D. Fight with J, K and L. Esc pauses.</p>}
         </div>
       )}
 
@@ -433,27 +495,25 @@ export default function NeonKumite({ onExit }) {
         <div className="nk-select is-top" data-menu>
           <header className="nk-select__head">
             <button type="button" className="nk-btn nk-btn--ghost nk-btn--sm" data-back onClick={() => (pick.step === 1 ? setPick({ ...pick, step: 0 }) : backToTitle())}>Back</button>
-            <h2>{mode === 'arcade' ? 'ARCADE · CHOOSE YOUR FIGHTER' : pick.step === 0 ? (mode === 'versus2' ? 'PLAYER 1 · CHOOSE' : 'CHOOSE YOUR FIGHTER') : mode === 'versus2' ? 'PLAYER 2 · CHOOSE' : mode === 'training' ? 'CHOOSE THE DUMMY' : 'CHOOSE THE CPU OPPONENT'}</h2>
+            <h2>{mode === 'arcade' ? 'CHOOSE YOUR FIGHTER' : pick.step === 0 ? (mode === 'versus2' ? 'PLAYER 1 · CHOOSE' : 'CHOOSE YOUR FIGHTER') : mode === 'versus2' ? 'PLAYER 2 · CHOOSE' : mode === 'training' ? 'CHOOSE THE DUMMY' : 'CHOOSE THE CPU OPPONENT'}</h2>
             {(mode === 'arcade' || mode === 'versus') && <span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" className={pick.level === l ? 'is-on' : ''} onClick={() => setPick({ ...pick, level: l })}>{LEVELS[l].name}</button>)}</span>}
           </header>
-          <div className="nk-cards">
-            {ROSTER.map((id) => {
-              const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
-              return (
-                <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '')} style={{ '--c': c.color }} onClick={() => choose(id)} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
-                  <Portrait id={id} size={150} />
-                  <span className="nk-card__name">{c.name}</span>
-                  <span className="nk-card__jp">{c.jp}</span>
-                  <span className="nk-card__style">{c.style}{progress.cleared[id] ? ' · CLEARED' : ''}</span>
-                  {chosen && <span className="nk-card__tag">P1</span>}
-                </button>
-              );
-            })}
-          </div>
-          <div className="nk-bio" style={{ '--c': cur.color }}>
-            <b>{cur.full}</b> <span className="nk-jp">{cur.jp}</span>
-            <p>{cur.bio}</p>
-            <dl><dt>Health</dt><dd>{cur.hp}</dd><dt>Speed</dt><dd>{cur.walkF.toFixed(1)}</dd><dt>Jump</dt><dd>{cur.jumpV.toFixed(1)}</dd></dl>
+          <div className={'nk-pick' + (pick.step === 1 ? ' is-two' : '')}>
+            <Big id={pick.p1} label={mode === 'versus2' || pick.step === 1 ? 'PLAYER 1' : 'YOU'} portrait={portrait} dim={pick.step === 1} />
+            <div className="nk-cards">
+              {ROSTER.map((id) => {
+                const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
+                return (
+                  <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '') + (id === cur.id ? ' is-cur' : '')} style={{ '--c': c.color }} onClick={() => choose(id)} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
+                    <Portrait id={id} size={150} crop="face" ratio={0.86} />
+                    <span className="nk-card__name">{c.name}</span>
+                    <span className="nk-card__style">{c.style}{progress.cleared[id] ? ' · CLEARED' : ''}</span>
+                    {chosen && <span className="nk-card__tag">P1</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {pick.step === 1 && <Big id={pick.p2} label={mode === 'versus2' ? 'PLAYER 2' : mode === 'training' ? 'DUMMY' : 'CPU'} portrait={portrait} flip alt={pick.p1 === pick.p2} />}
           </div>
         </div>
       )}
@@ -483,19 +543,19 @@ export default function NeonKumite({ onExit }) {
           {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': FIGHTERS[vs.p1].color }}>{vs.banter[0]}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': FIGHTERS[vs.p2].color }}>{vs.banter[1]}</p>}
-          <div className="nk-vs__side nk-vs__l" style={{ '--c': FIGHTERS[vs.p1].color }}><Portrait id={vs.p1} size={portrait ? 120 : 210} /><b>{FIGHTERS[vs.p1].name}</b><span className="nk-jp">{FIGHTERS[vs.p1].jp}</span></div>
-          <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}{vs.rival && <em>RIVAL</em>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].jp : ''}</small></div>
-          <div className="nk-vs__side nk-vs__r" style={{ '--c': FIGHTERS[vs.p2].color }}><Portrait id={vs.p2} size={portrait ? 120 : 210} flip alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b><span className="nk-jp">{FIGHTERS[vs.p2].jp}</span></div>
+          <div className="nk-vs__side nk-vs__l" style={{ '--c': FIGHTERS[vs.p1].color }}><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
+          <div className="nk-vs__side nk-vs__r" style={{ '--c': sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color }}><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
+          <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
         </div>
       )}
 
       {screen === 'story' && card && !overlay && (
         <div className="nk-result nk-story is-top" data-menu>
           <div className="nk-result__card" style={{ '--c': FIGHTERS[card.id].color }}>
-            <Portrait id={card.id} pose="stance" size={portrait ? 130 : 190} />
+            <Portrait id={card.id} size={portrait ? 150 : 260} />
             <div>
               <h2>{FIGHTERS[card.id].name}</h2>
-              <p className="nk-result__sub">{FIGHTERS[card.id].jp} · tonight, under the tracks</p>
+              <p className="nk-result__sub">Shimbashi, 1:20 in the morning</p>
               {STORY.intro[card.id].map((l, k) => <p className="nk-story__line" key={k}>{l}</p>)}
             </div>
           </div>
@@ -504,21 +564,20 @@ export default function NeonKumite({ onExit }) {
       )}
       {screen === 'fight' && tip && !paused && !overlay && (
         <div className="nk-tip is-top" data-menu role="dialog" aria-label="How to fight">
-          <b>FIRST FIGHT</b>
-          <p><strong>Block:</strong> {coarse ? 'hold the pad away from your opponent.' : 'hold away from your opponent (A or D).'} Hold down and away for low attacks, stand for jump-ins.</p>
-          <p><strong>Special:</strong> {coarse ? 'tap SPECIAL' : 'press L'} for {FIGHTERS[tip].moves.S.name}. {coarse ? 'Push the pad toward them and tap SPECIAL' : 'Hold toward them and press L'} for {FIGHTERS[tip].moves.fS ? FIGHTERS[tip].moves.fS.name : FIGHTERS[tip].moves.S.name}.</p>
-          <button type="button" className="nk-btn nk-btn--big" autoFocus onClick={dismissTip}>Got it</button>
+          <b>FIRST TIME HERE?</b>
+          <p>A quick lesson takes about thirty seconds. {coarse ? '' : 'You will use W A S D to move and J, K, L to fight.'}</p>
+          <div className="nk-row"><button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => startLesson(tip, ui.current.tipCfg)}>Show me</button><button type="button" className="nk-btn" data-back onClick={dismissTip}>Just fight</button></div>
         </div>
       )}
       {(screen === 'result' || screen === 'ending') && result && !overlay && (
         <div className="nk-result is-top" data-menu>
-          <div className={'nk-result__card' + (resultLine(result, screen).lose ? ' is-lose' : '')} style={{ '--c': resultLine(result, screen).color }}>
-            {result.winner >= 0 && <Portrait id={result.ids[result.winner]} pose={screen === 'ending' ? 'ending' : 'win'} size={portrait ? 130 : 180} alt={result.mirror && result.winner === 1} />}
+          <div className={'nk-result__card' + (screen === 'ending' ? ' is-ending' : '') + (resultLine(result, screen).lose ? ' is-lose' : '')} style={{ '--c': resultLine(result, screen).color }}>
+            {screen === 'ending' ? <EndingArt id={result.ids[0]} /> : result.winner >= 0 && <Portrait id={result.ids[result.winner]} pose="win" size={portrait ? 170 : 280} ratio={1.1} alt={result.mirror && result.winner === 1} />}
             <div>
               <h2>{resultLine(result, screen).title}</h2>
               <p className="nk-result__sub">{resultLine(result, screen).sub}</p>
               {screen === 'ending' ? STORY.ending[result.ids[0]].map((l, k) => <p className="nk-story__line" key={k}>{l}</p>) : <p className="nk-quote">“{result.quote}”</p>}
-              <p className="nk-score"><b>{result.wins[0]}</b><span> : </span><b>{result.wins[1]}</b><small>{result.cpu && result.cpu[0] ? ' CPU · CPU' : result.cpu && result.cpu[1] ? ' YOU · CPU' : ' P1 · P2'}</small>{result.mode === 'arcade' && arcade ? ` · stage ${Math.min(arcade.idx + (result.next ? 0 : 1), ladder.length)} of ${ladder.length}` : ''}</p>
+              {screen !== 'ending' && <p className="nk-score"><b>{result.wins[0]}</b><span> : </span><b>{result.wins[1]}</b><small>{result.cpu && result.cpu[0] ? ' CPU · CPU' : result.cpu && result.cpu[1] ? ' YOU · CPU' : ' P1 · P2'}</small>{result.mode === 'arcade' && arcade ? ` · fight ${Math.min(arcade.idx + (result.next ? 0 : 1), ladder.length)} of ${ladder.length}` : ''}</p>}
             </div>
           </div>
           <nav className="nk-menu nk-menu--row">
@@ -563,7 +622,9 @@ export default function NeonKumite({ onExit }) {
       {overlay === 'moves' && <div className="nk-ovl is-top" data-menu><MoveList id={movesId} onPick={setMovesId} onClose={() => setOverlay(null)} /></div>}
       {overlay === 'settings' && <div className="nk-ovl is-top" data-menu><Settings touch={coarse} settings={settings} setSettings={setSettings} keys={keys} setKeys={setKeys} input={input.current} onClose={() => setOverlay(null)} /></div>}
 
-      {showTouch && <TouchPad input={input.current} portrait={portrait} onPause={() => togglePause()} />}
+      {showTouch && <TouchPad input={input.current} portrait={portrait} onPause={() => togglePause()} id={E && E.S ? E.S.f[0].id : 'rin'} face={() => (E && E.S ? E.S.f[0].face : 1)} />}
+      {screen === 'fight' && !paused && !overlay && !tip && !showTouch && !portrait && settings.card !== false && E && E.S && E.cfg && !E.cfg.cpu[0] && (E.cfg.cpu[1] || E.cfg.mode === 'training' || E.cfg.mode === 'lesson') && <MoveCard id={E.S.f[0].id} keys={keys} engine={eng} />}
+      {screen === 'fight' && lesson && !paused && !overlay && E && E.S && <Lesson st={lesson} id={E.S.f[0].id} keys={keys} coarse={showTouch} onSkip={endLesson} onGo={endLesson} />}
       {screen === 'fight' && !paused && !overlay && <button type="button" className="nk-pausebtn" onClick={() => togglePause()} aria-label="Pause">II</button>}
       {portrait && !hintGone && (screen === 'title' || (screen === 'fight' && !paused && !overlay)) && <button type="button" className="nk-rotate" onClick={() => setHintGone(true)}>Rotate your phone for a better view ✕</button>}
     </div>

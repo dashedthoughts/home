@@ -191,16 +191,34 @@ console.log('[5] CPU difficulty vs masher, spam and a competent player (rounds w
 // ---------------------------------------------------------------- 6) arcade story: every matchup has its lines, every fighter an intro, a rival beat and an ending
 console.log('[6] arcade story script');
 {
-  const { STORY } = await import('./story.js'); const { BASE } = await import('./anim.js');
+  const { STORY } = await import('./story.js'); const { POSES } = await import('./clips.js');
   for (const a of ROSTER) {
     ok(STORY.intro[a] && STORY.intro[a].length === 2 && STORY.intro[a].every((l) => l.length > 8), `${a} has a two-line intro card`);
     ok(STORY.rival[a] && STORY.rival[a].length > 20, `${a} has a rival beat`);
     ok(STORY.ending[a] && STORY.ending[a].length >= 2 && STORY.ending[a].length <= 3, `${a} has a two- or three-line ending`);
-    ok(BASE[a].ending, `${a} has an ending illustration pose`);
+    ok(POSES[a].ending, `${a} has an ending illustration pose`);
     for (const b of ROSTER) { const l = STORY.banter[a + '>' + b]; ok(l && l.length === 2 && l[0] && l[1], `banter for ${a} vs ${b}`); }
   }
   const all = JSON.stringify(STORY); ok(!/\u2014|—/.test(all), 'no em-dashes in the story copy');
   console.log(`    ${Object.keys(STORY.banter).length} banter exchanges, ${Object.keys(STORY.ending).length} endings`);
+}
+
+// ---------------------------------------------------------------- 7) tapping Light alone builds a combo, and a full meter ends it in the super
+console.log('[7] easy combo');
+for (const a of ROSTER) for (const meter of [0, 1000]) {
+  const S = createMatch({ p1: a, p2: 'ganji', training: true }); for (let i = 0; i < 40; i++) step(S, 0, 0);
+  S.f[0].x = 500; S.f[1].x = 590; S.f[0].meter = meter; const seen = []; let best = 0;
+  for (let i = 0; i < 200; i++) { step(S, i % 9 < 2 ? B.LP : 0, 0); const mv = S.f[0].mv; if (mv && seen[seen.length - 1] !== mv) seen.push(mv); best = Math.max(best, S.f[1].combo.hits); }
+  ok(seen[0] === 'L5' && seen[1] === 'H5' && FIGHTERS[a].moves[seen[2]].tier >= 3, `${a}: light, heavy, special from one button (${seen.slice(0, 4).join(' ')})`);
+  ok(best >= (a === 'suzu' ? 2 : 3), `${a}: the easy combo connects (${best} hits)`);
+  if (meter && a !== 'ganji') ok(seen.includes('SU') && best >= 6, `${a}: a full meter ends it in the super (${best} hits)`);
+}
+
+// ---------------------------------------------------------------- 8) motion: planted feet stay put, limbs keep their length, nothing jumps between two drawings
+console.log('[8] motion of the drawn fighters');
+{
+  const { checkMotion } = await import('./motion.mjs'); const r = checkMotion({ matches: 8 });
+  console.log(`    ${r.frames} drawings checked, ${r.bad.length} problems, planted foot drift at most ${r.max.foot.toFixed(2)} px`); ok(r.frames > 40000, 'enough drawings were checked'); ok(r.bad.length === 0, `no motion problems (${r.bad.slice(0, 5).join('; ')})`);
 }
 
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
