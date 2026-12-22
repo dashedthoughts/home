@@ -85,6 +85,27 @@ export function createCityView(city, scene, opts = {}) {
     if (rnd() < 0.3) { const s = spot(1.2); if (s) { const [x, z] = s; bx(x - 0.06, y, z - 0.06, x + 0.06, y + 3.6, z + 0.06, STEEL); for (let q = 0; q < 4; q++) bx(x - 0.9 + q * 0.1, y + 2 + q * 0.42, z - 0.04, x + 0.9 - q * 0.1, y + 2.08 + q * 0.42, z + 0.04, STEEL); } }
   }
 
+  // ---------- podium decks: the big low roofs you fly over, laid out as places people use ----------
+  for (const b of city.boxes) {
+    if (b.kind !== K.PODIUM || b.x1 - b.x0 < 16 || b.z1 - b.z0 < 16) continue;
+    const y = b.y1, theme = Math.floor(rnd() * 3), hedge = mul(GREEN, R(0.8, 1.1)), deck = [[0.86, 0.6, 0.42], [0.42, 0.66, 0.58], [0.8, 0.5, 0.5]][theme];
+    for (let f = 0; f < 4; f++) {
+      const ax = f < 2, a = (ax ? b.x0 : b.z0) + 1.2, e = (ax ? b.x1 : b.z1) - 1.2, edge = f === 0 ? b.z0 : f === 1 ? b.z1 : f === 2 ? b.x0 : b.x1, sg = f % 2 ? -1 : 1;
+      const put = (u0, u1, v0, v1, h0, h1, col, o) => { const p0 = edge + sg * v0, p1 = edge + sg * v1, lo = Math.min(p0, p1), hi = Math.max(p0, p1); if (ax) bx(u0, y + h0, lo, u1, y + h1, hi, col, o); else bx(lo, y + h0, u0, hi, y + h1, u1, col, o); };
+      const free = (u, v, m) => (ax ? clear(u, y, edge + sg * v, m) : clear(edge + sg * v, y, u, m));
+      for (let u = a; u < e - 4; u += 8) { // a hedge along the rim, a strip of decking, then one small thing per bay
+        const w = Math.min(6.6, e - u); put(u, u + w, 0.7, 1.7, 0, 0.95, hedge); if (!free(u + 3, 4, 1.6)) continue;
+        put(u - 0.4, u + w + 0.4, 2.2, 6, 0.02, 0.1, deck, { flat: true });
+        const q = rnd(), c = ax ? [u + 3, edge + sg * 4] : [edge + sg * 4, u + 3], g = at(c[0], c[1]);
+        if (q < 0.26) { g.set({ col: [0.38, 0.25, 0.22], id: uid++ }).prism(c[0], c[1], y, y + 2, 0.16, 0.12, 5, false); g.set({ col: rnd() < 0.5 ? PINK : mul(GREEN, 1.15), id: uid++ }).blob(c[0], y + 3.1, c[1], 1.7, 1.5, 1.7); }
+        else if (q < 0.5) { const uc = pick(CLOTH); g.set({ col: uc, id: uid++ }).prism(c[0], c[1], y + 2.3, y + 3.1, 1.7, 0.05, 8); bx(c[0] - 0.05, y, c[1] - 0.05, c[0] + 0.05, y + 2.5, c[1] + 0.05, DARK); g.set({ col: CREAM, id: uid++ }).prism(c[0], c[1], y + 0.7, y + 0.8, 0.7, 0.7, 8); }
+        else if (q < 0.64) { put(u + 0.6, u + 5.4, 3.2, 4.8, 0.1, 0.75, [1, 0.86, 0.5], { st: 30 }); put(u + 0.4, u + 5.6, 3, 5, 0.1, 0.4, DARK, {}); }
+        else if (q < 0.76) { put(u + 1, u + 4.4, 3, 5.2, 0.1, 2.3, CREAM); put(u + 1.3, u + 4.1, 2.95, 3.05, 1, 1.8, [1, 0.8, 0.5], { st: 30 }); put(u + 0.7, u + 4.7, 2.5, 5.3, 2.3, 2.5, pick(CLOTH)); }
+        else if (q < 0.88) { put(u + 1, u + 4.6, 3.3, 3.9, 0.45, 0.6, WOOD); put(u + 1, u + 4.6, 3.9, 4, 0.6, 1.1, WOOD); }
+      }
+    }
+  }
+
   // ---------- masts and spires ----------
   for (const m of city.masts) {
     const c = at(m.x, m.z), h = m.y1 - m.y0, r = m.land ? 1.5 : m.spire ? 0.9 : 0.4;

@@ -4,7 +4,7 @@
 import { boxesInRect, segmentClear, clearance, roofBelow, HALF } from './city.js';
 
 export const P = {
-  G: 24, // gravity, m/s2 (a bit heavier than Earth: snappier arcs)
+  G: 22, // gravity, m/s2 (a bit heavier than Earth: snappier arcs)
   R: 0.55, // body radius
   DRAG: 0.0014, // quadratic air drag
   VMAX: 54,
@@ -32,7 +32,7 @@ export const P = {
   HOP: 9, // one spare hop per flight when there is nothing to throw a line at
   STEP: 2.4, // ledges up to this high are vaulted without losing speed
   PULL: 0.5, // s: letting go of a dive swoops the fall into forward speed
-  AMIN: 16, AMAX: 72, AIDEAL: 40, // anchor distance window
+  AMIN: 16, AMAX: 72, AIDEAL: 46, // anchor distance window
 };
 
 export const MODE = { AIR: 0, SWING: 1, WALL: 2, GROUND: 3, ZIP: 4 };
@@ -42,7 +42,7 @@ export function newPlayer() {
     x: 0, y: 60, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 60, pz: 0,
     mode: MODE.AIR, ax: 0, ay: 0, az: 0, lx: 0, ly: 0, lz: 0, aimDx: 0, aimDz: -1, aIdx: -1, L: 0, lineT: 0, side: 1, hand: 1,
     dash: P.DASH_N, wnx: 0, wnz: 0, wallT: 0, wallBox: -1, wallUp: false, roof: -1, rollT: 0, landT: 0,
-    zx: 0, zy: 0, zz: 0, zT: 0, zBox: -1, dive: false, diveT: 0, airT: 0, groundT: 0,
+    zx: 0, zy: 0, zz: 0, zT: 0, zBox: -1, lip: -1, lipX: 0, lipY: 0, lipZ: 0, dive: false, diveT: 0, airT: 0, groundT: 0,
     aim: -1, zipAim: -1, aimT: 0, prevSwing: false, prevDash: false, prevZip: false, prevJumpLock: 0,
     dashT: 9, kickT: 9, releaseT: 9, perfectT: 9, bounceT: 9, closeT: 0, swingCount: 0, wantAttach: false,
     yaw: 0, // facing (renderer)
@@ -205,7 +205,7 @@ const cand = new Int32Array(2048), candS = new Float32Array(2048);
 const pv = { x: 0, y: 0, z: 0 };
 // guide (during a delivery run): {x, y, z, k} = the next ring and how hard to lean toward it. The desired direction
 // bends toward the ring, and when the ring is near, the anchor whose predicted swing passes closest to it wins.
-export function chooseAnchor(city, pl, fx, fz, P_ = P, maxChecks = 7, guide = null) {
+export function chooseAnchor(city, pl, fx, fz, P_ = P, maxChecks = 14, guide = null) {
   const A = city.anchors, g = city.agrid;
   const x = pl.x, y = pl.y, z = pl.z;
   const sp = Math.hypot(pl.vx, pl.vz);
@@ -259,6 +259,8 @@ export function chooseAnchor(city, pl, fx, fz, P_ = P, maxChecks = 7, guide = nu
     for (let k = 1; k < n; k++) if (candS[k] > candS[bi]) bi = k;
     const a = cand[bi];
     cand[bi] = cand[n - 1]; candS[bi] = candS[n - 1]; n--;
+    // whatever is wrong with this one is usually wrong with its neighbours too: look elsewhere next
+    { const ax = A[a * 4], ay = A[a * 4 + 1], az = A[a * 4 + 2]; for (let k = 0; k < n; k++) { const b = cand[k] * 4; if (Math.abs(A[b] - ax) + Math.abs(A[b + 1] - ay) + Math.abs(A[b + 2] - az) < 14) candS[k] -= 0.5; } }
     if (!segmentClear(city, x, y, z, A[a * 4], A[a * 4 + 1], A[a * 4 + 2], 0.15)) continue;
     pivotFor(A, a, x, z, dx, dz, pv);
     if (!segmentClear(city, x, y, z, pv.x, pv.y, pv.z, 0.15)) continue;
@@ -296,6 +298,31 @@ export function chooseZip(city, pl, cx, cy, cz, cone = 0.9) {
   if (!segmentClear(city, x, y, z, PR[best * 4], PR[best * 4 + 1] + 1.2, PR[best * 4 + 2], 0.2, PR[best * 4 + 3])) return -1;
   return best;
 }
+
+// Nothing to swing from because a wall is in the way? Then the line catches the lip of that wall and hauls you onto the roof.
+const LIP = new Int32Array(256);
+export function chooseLip(city, pl, fx, fz, out) {
+  for (let d = 0.8; d < 30; d += 1) {
+    const x = pl.x + fx * d, z = pl.z + fz * d, n = boxesInRect(city, x - 0.1, z - 0.1, x + 0.1, z + 0.1, LIP);
+    let top = -1, box = -1;
+    for (let up = 0, y = pl.y; up < 5; up++) { // follow the wall up through everything stacked on it
+      let hit = false;
+      for (let k = 0; k < n; k++) { const b = city.boxes[LIP[k]]; if (b.kind !== 11 && !b.dyn && b.shape !== 'round' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 - 0.6 && y < b.y1 - 0.05) { top = b.y1; box = LIP[k]; y = b.y1 + 0.2; hit = true; break; } }
+      if (!hit) break;
+    }
+    if (box < 0) continue;
+    if (top - pl.y < 3 || top - pl.y > 75) return -1;
+    const ox = pl.x + fx * Math.max(0, d - 1.6), oz = pl.z + fz * Math.max(0, d - 1.6);
+    if (!segmentClear(city, pl.x, pl.y, pl.z, ox, top + 1, oz, 0.1)) return -1;
+    const lx = x + fx * 1.6, lz = z + fz * 1.6, b = city.boxes[box];
+    out.lipX = Math.max(b.x0 + 0.7, Math.min(b.x1 - 0.7, lx)); out.lipZ = Math.max(b.z0 + 0.7, Math.min(b.z1 - 0.7, lz)); out.lipY = top + P.R + 0.05;
+    return box;
+  }
+  return -1;
+}
+
+// a plain swing press only climbs when it helps: the next knot is that way (or there is no knot at all)
+function lipWay(pl, g, fx, fz) { if (!g) return true; const x = g.x - pl.x, z = g.z - pl.z, d = Math.hypot(x, z) || 1; return (x * fx + z * fz) / d > 0.75 && g.y > pl.lipY - 14; }
 
 // ---------------- collisions ----------------
 // resolves the body against boxes; returns contact info in `hit` (face normal of the strongest contact)
@@ -395,7 +422,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   pl.aimT -= dt;
   if (pl.aimT <= 0) {
     pl.aimT = 1 / 30;
-    pl.aim = pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? -1 : chooseAnchor(city, pl, fx, fz, P, 7, input.guide || null);
+    pl.aim = pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? -1 : chooseAnchor(city, pl, fx, fz, P, 14, input.guide || null);
     // boxed in (a podium pocket, facing a wall): during a run, look for a line toward the next ring instead
     if (pl.aim < 0 && input.guide && pl.mode !== MODE.SWING && pl.mode !== MODE.ZIP) {
       const g = input.guide, gx = g.x - pl.x, gz = g.z - pl.z, gl = Math.hypot(gx, gz);
@@ -407,6 +434,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
         if (a >= 0) { pl.aimDx = gx / gl; pl.aimDz = gz / gl; pl.aim = a; }
       }
     }
+    pl.lip = pl.aim < 0 && (pl.mode === MODE.AIR || pl.mode === MODE.WALL) ? chooseLip(city, pl, fx, fz, pl) : -1;
     pl.zipAim = pl.mode === MODE.ZIP ? -1 : chooseZip(city, pl, cdx, cdy, cdz, input.zipCone || 0.9);
     // someone is waiting on a roof within reach: the zip goes straight to them
     const go = input.goal;
@@ -418,11 +446,14 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
 
   // ---- zip ----
   // (a plain swing press does it too when they are above you: the last line of a job always lands)
-  const goalZip = pl.zipAim === -2 && input.goal && (zipDown || (swingDown && pl.mode === MODE.AIR && input.goal.y > pl.y + 5));
+  const goalZip = pl.zipAim === -2 && input.goal && (zipDown || (swingDown && pl.mode === MODE.AIR && (input.goal.y > pl.y + 5 || (input.goal.dynamic && Math.hypot(input.goal.x - pl.x, input.goal.z - pl.z) < 45))));
   if (goalZip && pl.mode !== MODE.ZIP) {
     const go = input.goal;
     pl.zx = go.x; pl.zy = go.y - (go.box === undefined ? 0 : 0.8); pl.zz = go.z; pl.zBox = go.box ?? -1; pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
     ev.push({ type: 'zip' });
+  } else if (pl.lip >= 0 && ((swingDown && lipWay(pl, input.guide, fx, fz)) || (zipDown && pl.zipAim < 0)) && (pl.mode === MODE.AIR || pl.mode === MODE.WALL)) {
+    pl.zx = pl.lipX; pl.zy = pl.lipY; pl.zz = pl.lipZ; pl.zBox = pl.lip; pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
+    ev.push({ type: 'zip', lip: true });
   } else if (zipDown && pl.zipAim >= 0 && pl.mode !== MODE.ZIP && pl.dash >= 1) {
     pl.dash -= 1;
     const PR = city.perches, k = pl.zipAim;

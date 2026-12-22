@@ -93,7 +93,7 @@ export function createPost(renderer) {
           float band = floor(a * 70.0);
           float n = hash(vec2(band, uFrame));
           float streak = step(0.86, n) * smoothstep(0.42, 0.8, r) * smoothstep(0.0, 0.4, fract(a * 70.0)) * (1.0 - smoothstep(0.6, 1.0, fract(a * 70.0)));
-          col = mix(col, vec3(1.0, 0.97, 0.9), streak * uSpeed * 0.38);
+          col = mix(col, vec3(1.0, 0.97, 0.9), streak * uSpeed * 0.24);
         }
         // ---- paper grain + a little vignette ----
         vec2 g = floor(gl_FragCoord.xy / max(1.0, uLine * 0.8));

@@ -240,7 +240,7 @@ export function createHero(scene, opts = {}) {
       handL.set(0, -LA - 0.03, 0).applyMatrix4(bones[B.laL]); handR.set(0, -LA - 0.03, 0).applyMatrix4(bones[B.laR]);
       // the parcel swings on its straps
       acc.set(pl.vx - lastV.x, pl.vy - lastV.y, pl.vz - lastV.z).multiplyScalar(1 / Math.max(dt, 1e-3)); lastV.set(pl.vx, pl.vy, pl.vz); if (!init || acc.length() > 400) acc.set(0, 0, 0);
-      qa.copy(fq).invert(); v.copy(acc).applyQuaternion(qa); packV += (-packA * 160 - packV * 13 + v.y * 0.55 + (name === 'run' ? Math.sin(phase * Math.PI * 4) * 14 : 0)) * dt; packA = Math.max(-0.35, Math.min(0.5, packA + packV * dt)); packW += (-packB * 160 - packW * 13 - v.x * 0.4) * dt; packB = Math.max(-0.4, Math.min(0.4, packB + packW * dt));
+      qa.copy(fq).invert(); v.copy(acc).applyQuaternion(qa); for (let q = Math.max(1, Math.ceil(dt * 90)), hh = dt / q; q > 0; q--) { packV += (-packA * 160 - packV * 13 + v.y * 0.55 + (name === 'run' ? Math.sin(phase * Math.PI * 4) * 14 : 0)) * hh; packA = Math.max(-0.35, Math.min(0.5, packA + packV * hh)); packW += (-packB * 160 - packW * 13 - v.x * 0.4) * hh; packB = Math.max(-0.4, Math.min(0.4, packB + packW * hh)); }
       mk(bones[B.pack], bones[B.spine], 0, 0.2, -0.15, 0.06 + packA, 0, packB);
       mesh.visible = visible;
       // ---- scarf ----

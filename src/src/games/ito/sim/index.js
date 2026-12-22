@@ -256,7 +256,8 @@ export function createSim(opts = {}) {
       if (nx && !nx.dynamic && !q.dynamic && d < 40) { const lx = nx.x - q.x, lz = nx.z - q.z, ll = Math.hypot(lx, lz) || 1, w = (1 - d / 40) * 28; guide.ax += (lx / ll) * w; guide.az += (lz / ll) * w; }
       input.guide = guide;
     } else input.guide = null;
-    input.goal = q && (q.person || q.hook) ? q : null;
+    input.goal = q && (q.person || q.hook || (q.dynamic === 'board' && pl.roof !== q.box)) ? q : null;
+    if (pl.mode === MODE.ZIP && q && q.dynamic && pl.zBox === q.box) { pl.zx = q.x; pl.zz = q.z; } // the line follows the train
     ev.length = 0;
     stepPlayer(city, pl, input, dt, ev, S.t);
     // storm gusts: a slow sideways push you can lean on
@@ -362,10 +363,12 @@ export function createSim(opts = {}) {
     const L0 = carpAt(r.path, c.u, c) || 1;
     const d = Math.hypot(c.x - pl.x, c.y - pl.y, c.z - pl.z);
     // the first two grabs only get a tassel: a gust takes it
-    const want = c.gust > 0 ? 30 : d > 90 ? 5 : 11;
+    c.tired = (c.tired || 0) + dt; // it runs out of breath if you keep after it
+    const want = c.gust > 0 ? 30 : d > 90 ? 5 : c.tired > 9 ? 5 : 11;
     c.gust -= dt; c.cool -= dt; c.v += (want - c.v) * Math.min(1, dt * 2.5);
     c.u = (c.u + (c.v * dt) / L0) % r.path.length;
-    if (d < 8 && c.cool <= 0) {
+    if (d < 9.5 && c.cool <= 0) {
+      c.tired = 0;
       run.next++; c.cool = 2; c.gust = 1.4; run.splits.push(run.t);
       const last = run.next >= GRABS;
       S.events.push({ type: 'grab', n: run.next, last });
