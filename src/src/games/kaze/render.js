@@ -96,11 +96,12 @@ export class Renderer {
     c.zoom += (zoom + this.push - c.zoom) * (1 - Math.exp(-dt * 2.2));
     v.camX = c.x; v.camY = c.y; v.zoom = c.zoom; v.vx = c.vx;
   }
-  // on a phone held sideways the thumbs own the two lower corners: whoever is fighting is kept between them
+  // on a phone or tablet held sideways the thumbs own the two lower corners: whoever is fighting is kept between them
   clearThumbs(s, dt, on) {
     const v = this.v, d = this.dpr, T = this.thumbs || (this.thumbs = { x: 0, z: 1 }); let x = 0, z = 1;
-    if (on && !this.portrait && v.H < 480 * d && (s.arena || s.so)) {
-      const px = lerp(s.p.ox, s.p.x, this.alpha), L = 122 * d, R = v.W - 174 * d; let lo = px, hi = px; const see = (q) => { if (Math.abs(q - px) < 330) { lo = Math.min(lo, q); hi = Math.max(hi, q); } };
+    if (on && !this.portrait && (s.arena || s.so)) {
+      const px = lerp(s.p.ox, s.p.x, this.alpha), edge = Math.max(16 * d, v.W * 0.03), [L, R] = v.H < 480 * d ? [122 * d, v.W - 174 * d] : [edge + 132 * d, v.W - edge - 198 * d]; // (kaze.css: the stick and the pad)
+      let lo = px, hi = px; const see = (q) => { if (Math.abs(q - px) < 330) { lo = Math.min(lo, q); hi = Math.max(hi, q); } };
       if (s.so) see(s.so.oppX); for (const f of s.foes) if (f.st !== 'dead') see(f.x); lo -= 44; hi += 44;
       z = clamp((R - L) / ((hi - lo) * v.k * v.zoom), 0.8, 1); const K = v.k * v.zoom * z, r = v.W / 2 + (hi - v.camX) * K - R, l = L - v.W / 2 - (lo - v.camX) * K; x = r > 0 ? r / K : l > 0 ? -l / K : 0;
     }
@@ -612,7 +613,7 @@ export class Renderer {
     // boss: his name small, and under it one long brush stroke that dries away from the right as he is hurt
     const boss = s.foes.find((f) => f.boss && f.st !== 'dead') || (s.arena && s.arena.boss ? s.foes.find((f) => f.boss) : null);
     if (boss && s.arena && s.arena.boss) {
-      const B = BOSSES[boss.boss], bw = this.portrait ? W * 0.42 : Math.min(W * 0.42, 420 * d), bx = this.portrait ? W - bw - 22 * d : (W - bw) / 2, by = top + (this.portrait ? 36 : 32) * d;
+      const B = BOSSES[boss.boss], bw = this.portrait ? W * 0.42 : Math.min(W * 0.42, 420 * d), bx = this.portrait ? W - bw - 22 * d : (W - bw) / 2, by = top + (this.portrait ? (ui.touch ? 78 : 36) : 32) * d; // (upright, under the pause)
       g.save();
       if (dark > 0.05 && this.red < 0.05) { const cx = bx + bw / 2, cy = by - 6 * d, rx = bw * 0.62; g.translate(cx, cy); g.scale(1, (44 * d) / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, rgba(C.paper, 0.62)); gr.addColorStop(0.45, rgba(C.paper, 0.4)); gr.addColorStop(0.8, rgba(C.paper, 0.12)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.setTransform(1, 0, 0, 1, 0, 0); }
       const fr = clamp(boss.hp / boss.hpMax, 0, 1);
