@@ -336,3 +336,6 @@ export function drawFront(ctx, st, cam, dt) {
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
+
+export function stageEvent() {}
+export function tickStage() {}

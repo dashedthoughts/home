@@ -5,7 +5,7 @@ import { FIGHTERS, moveTotal } from './data.js';
 export const B = { U: 1, D: 2, L: 4, R: 8, LP: 16, HP: 32, SP: 64 };
 export const FPS = 60;
 export const STAGE_L = 0, STAGE_R = 1100, MAX_SEP = 500;
-const HOLD_SPREAD = 1.4, PUSH_PAD = 8; // PUSH_PAD keeps a visible gap between bodies, also in the corner
+const HOLD_SPREAD = 1.4, PUSH_PAD = 20; // PUSH_PAD keeps a visible gap between bodies, also in the corner
 const BUF = 6, COMBO_WIN = 3, CW = 10, JUG_MAX = 3, JUG_G = 0.56, TECH_WIN = 10;
 const INTRO_LEN = 110, INTRO_FIGHT = 76, ROUND_FRAMES = 60 * 60, KO_LEN = 190, TIMEOVER_LEN = 150;
 const STAND_ST = new Set(['idle', 'walk', 'crouch', 'guard']);
