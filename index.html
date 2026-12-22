@@ -1853,6 +1853,17 @@ main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
 .case__inside { font: 400 0.66rem / 1.3 var(--f-mono); letter-spacing: var(--track-hud); color: var(--data); text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .case__strip-track { animation: none !important; } }
 
+/* case file on a phone: the story, then the deck, then the way on */
+@media (max-width: 760px) {
+  .cf__grid { display: flex; flex-direction: column; }
+  .cf__file { display: contents; }
+  .cf__panel { order: 1; } .cf__stage { order: 2; } .cf__pager { order: 3; }
+  .cf__back { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; }
+  .embedstage__open { min-height: 34px; display: inline-flex; align-items: center; }
+  .cf__pager a { min-height: 56px; }
+  .deckstage__tools button, .deckstage__tools a { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+}
+
 /* ---------- arcade hub + game host ---------- */
 .arcade { min-height: 100dvh; padding: calc(var(--sp-9) + var(--sp-4)) var(--gutter) var(--sp-9); max-width: var(--container); margin: 0 auto; }
 .arcade__title { font: 400 var(--fs-hero) / 0.9 var(--f-name); margin: var(--sp-2) 0 var(--sp-3); color: var(--signal); text-shadow: 6px 6px 0 var(--alert), -2px 0 var(--data); }
@@ -2883,5 +2894,5 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 </style>
 </head><body><div id="root"></div>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
-<script type="module" src="./assets/app-VHINYVZQ.js"></script>
+<script type="module" src="./assets/app-IGLZAYY6.js"></script>
 </body></html>
