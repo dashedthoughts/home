@@ -41,7 +41,8 @@ def drip(S, x, y, l, D=2.2, pig=INK, w=1.6, seed=0):
 
 def slab(S, ch, x0, x1, D=2.6, pig=INK, seed=1, body=1., under=1., drips=1., pools=1., tint=None, yoff=0, line=1., pale=.5, L=(240, 640), w=(9, 22), gaps=.25, grit=1.):
     """the ground: a few long loaded strokes laid side by side, run dry at the end; heavy where the brush stopped, dripping
-    and spattering into bare paper below"""
+    and spattering into bare paper below. THE EMPTY PAPER: one line to stand on and nothing under it, so the blots, drips and pools are off for every chapter"""
+    under *= .4; drips = pools = pale = 0; tint = None
     R = RNG(seed); gy = lambda x: G(ch, x) + yoff; V = view(S, x0 - 60, S.y0, x1 + 60, S.y1)
     g = -gh(ch, V.xs()).astype(np.float32) + yoff; d = V.ys()[:, None] - g[None, :]; e = np.clip(np.minimum(V.xs() - x0, x1 - V.xs()) / 160 + .3, 0, 1)[None, :]; n1 = noise(1, V.w, 380 * S.s, R, 2)[0][None, :]
     if pale: env = (np.exp(-((d - 84) / 46) ** 2) * e * np.clip((.42 - n1) * 5, 0, 1) * (d > 1)).astype(np.float32); bloom(V, env * .98, pale * .8, pig, seed + 3, 130, .7, .16, .52, 1.15)

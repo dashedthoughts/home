@@ -45,7 +45,7 @@ def mid(S):
     V = view(S, 420, -380, 1240, 60); mountain(V, [(420, 0), (520, -110), (620, -196), (690, -240), (760, -200), (880, -110), (1010, -60), (1240, 0)], D=.40, fade=110, seed=27, line=1.2, folds=8, fold=1.1, cun='axe', cunD=.9, mist=(-120, -10), lw=3.4, pig=ICE, trees=8, treeh=16)
     drift(S, [(380, 0), (560, -36), (800, -60), (1040, -30), (1260, -6)], .4, 7)
     # the gorge walls behind the bridge
-    V = view(S, 1190, -420, 1760, 60)
+    V = view(S, 1060, -420, 1800, 60)
     for q, sd in (([(1110, 40), (1200, -70), (1262, -180), (1312, -268), (1342, -284), (1368, -232), (1384, -140), (1392, -60), (1400, 30)], 41), ([(1436, 30), (1446, -70), (1462, -160), (1490, -236), (1536, -262), (1600, -214), (1660, -120), (1760, 20)], 43)): mountain(V, q, D=.42, fade=150, seed=sd, line=1.3, folds=6, fold=1.1, cun='axe', cunD=1., lw=3.8, pig=ICE)
     for i in range(14): x = S.R.uniform(1396, 1440); S.stroke([(x, -190, .6), (x + 2, -80, 1), (x - 2, 40, .7)], S.R.uniform(2, 7), S.R.uniform(.2, .7), dry=(.2, .9), pig=ICE)
     drift(S, [(1700, -10), (1860, -70), (2060, -110), (2240, -76), (2460, -96), (2660, -40)], .42, 11); [snowcedar(S, S.R.uniform(1720, 2640), S.R.uniform(-80, -20), S.R.uniform(70, 150), S.R.uniform(.7, 1.4), 60 + i) for i in range(24)]
@@ -113,7 +113,7 @@ def ground(S):
         for r in range(2):
             for i in range(n): l = R.uniform(380, 640); x = a + (b - a - l) * (i + R.uniform(0, .5)) / n; y = G(4, x + l / 2) + 52 + r * 58 + R.uniform(-8, 12); drift(V, [(x, y + 16), (x + l * .3, y - 8), (x + l * .6, y - 3), (x + l, y + 18)], .42, sd * 100 + i + r * 40, fade=26)
         slab(S, 4, a, b, 2.4, BL, sd, body=.62, under=.55, pools=.35, pale=0, tint=(ICE, .55), grit=.6)
-    for i in range(90): x = R.uniform(-600, 7400); y = G(4, x) + R.uniform(8, 40); S.stroke([(x, y, 1), (x + R.uniform(-4, 10), y - R.uniform(10, 26), .2)], 1.8, 2.3, dry=(0, .6), pig=INK)
+    for i in range(26): x = R.uniform(-600, 7400); y = G(4, x) + R.uniform(8, 40); S.stroke([(x, y, 1), (x + R.uniform(-4, 10), y - R.uniform(10, 26), .2)], 1.8, 2.3, dry=(0, .6), pig=INK)
     for i in range(38): x = 1960 + i * 13; y = G(4, x) + 14 + 3 * math.sin(i * .4) + (i % 2) * 5; dab(S, x, y, 2.6, 1., BL, i)  # the fox went this way first
     # the bridge deck, and under it only blue air
     V = view(S, c0 - 60, S.y0, c1 + 60, S.y1); wob = 16 * (noise(V.h, 1, (26 * S.s, 1), R, 3) - .5); X = V.xs()[None, :]; mv = (np.clip((X - c0 - 14 - wob) / 5, 0, 1) * np.clip((c1 - 14 + wob - X) / 5, 0, 1)).astype(np.float32); d = V.ys()[:, None] - G(4, 4200)
@@ -160,8 +160,9 @@ for i in range(70):
     if noise1(x, 9, 160) < .56 or 6240 < x < 6760 or bx0 - 20 < x < bx1 + 20: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(3, 7), R.uniform(.5, 1.1), R.random() < .5, 1, .2)
 lamps = [[x - 46, -146, 'lamp', .62, 1, 1.] for x in POSTS] + [[x + t * -30, -h * .62, 0, .4, 1, 1] for x, h, t in LIT] + [[6172, -36, 0, 1.5, 1, 1]]
-st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], herons=[], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9,
-    life=[['walk', 2060, -26, 1, 6, 4, 5, 420, .8], ['smoke', 6070, -196, 2, 1, 1, 0, 1, .9], ['crow', 3262, -205, 2, 2, .5, 0, 1, .9]])
+st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9)
+# one living soul in a chapter, where the page is otherwise bare: he comes over the bridge to meet him, stops and bows
+st.cast('porter', tool='yoke', s=1.9); st.folk('man', 4760, 'porter', 'vbow', d=-1, v=-62, r=380)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 650, 1300, 2150, 2650, 3250, 4210, 4900, 6050, 6500], f'{K}/c4.png')

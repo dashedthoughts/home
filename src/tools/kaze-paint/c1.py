@@ -68,7 +68,7 @@ def gate(S):
     V = view(S, x + 40, S.y0, x + 230, S.y1); bloom(V, ell(V, x + 128, y - 150, 44, 90, 1.6), .9, GG, 71, 18, .8, .2)
     for i in range(60): k = R.random(); px, py = (x + 122 + R.normal() * 15, y - 214 + 190 * k ** 1.5) if i < 40 else (x + 90 + R.normal() * 60, y - 198 + abs(R.normal()) * 14); dab(S, px, py, R.uniform(2, 6), R.uniform(.6, 2.2), INK if i % 3 else YG, i, bl=.25)
     for i in range(30): tuft(S, x + R.choice([-110, 124, 210, -210, 270, -270]) + R.normal() * 16, y + 4, 7, R.uniform(14, 40), 2.3, INK, .3, i, 2.1)
-    S.splat(x - 150, y - 210, 30, 34, (.6, 3), 2.4)
+    
 st.piece('back', 'gate', gate_x - 310, -400, 630, 370, 1.5, gate)
 
 def jetty(S):
@@ -108,7 +108,7 @@ def hill(S):  # the lone pine: everything leans the way the wind has always gone
     wind_pine(S, [q(0, -3, 1.35), q(-9, 46, 1.05), q(6, 96, .9), q(38, 138, .78), q(58, 184, .62), q(100, 222, .45), q(148, 244, .28)], [(x + 208, y - 256, 62, 15), (x + 122, y - 274, 50, 17), (x + 40, y - 236, 40, 13), (x + 196, y - 196, 78, 15), (x + 120, y - 214, 36, 10), (x - 62, y - 158, 46, 13), (x + 170, y - 138, 58, 12), (x + 262, y - 222, 30, 8)], 2.8, 24, 14, wash=GG,
         limbs=[[q(56, 184, 1), q(110, 180, .8), q(160, 190, .5), q(230, 194, .3)], [q(16, 112, 1), q(-24, 132, .7), q(-78, 152, .3)], [q(36, 136, 1), q(96, 122, .7), q(170, 134, .35)], [q(100, 222, 1), q(110, 250, .6), q(126, 268, .4)], [q(70, 196, .8), q(52, 220, .6), q(38, 232, .3)], [q(148, 244, 1), q(190, 250, .6), q(238, 250, .3)]])
     for i in range(14): tuft(S, x + S.R.normal() * 60, y + 2, 8, S.R.uniform(14, 34), 2.2, INK, .7, i, 2.2)
-    S.splat(x + 150, y - 190, 40, 60, (.5, 3), 2.4, dirx=.6)
+    
 st.piece('back', 'pine', 5100, -360, 560, 360, 1.45, hill)
 
 def ground(S):
@@ -116,16 +116,16 @@ def ground(S):
     # the landing: a tongue of shingle, then river, which is mostly nothing
     slab(S, 1, -60, 560, 2.7, INK, 3, body=.8, under=.5, pools=.8, drips=.4, pale=0, L=(180, 380)); slab(S, 1, 540, 980, 2.6, INK, 4, pale=.34)
     water(S, -640, 640, 34, 190, 1.1, n=46, seed=6); water(S, -640, -80, 2, 40, 1.2, n=16, seed=7, persp=False); bloom(V, ell(V, -120, 200, 620, 110) * 1.02, .42, INK, 8, 110, .8, .25)
-    for i in range(20): x = R.uniform(-60, 620); r = R.uniform(4, 13); S.stroke([(x - r, 24 + (x + 60) * .06 + R.uniform(-6, 12), .7), (x + r, 24 + (x + 60) * .06 + R.uniform(-6, 12), 1)], r * .9, R.uniform(1., 2.6), dry=(0, .5), taper=(.2, .3), wet=.6)
+    for i in range(9): x = R.uniform(-60, 620); r = R.uniform(4, 13); S.stroke([(x - r, 24 + (x + 60) * .06 + R.uniform(-6, 12), .7), (x + r, 24 + (x + 60) * .06 + R.uniform(-6, 12), 1)], r * .9, R.uniform(1., 2.6), dry=(0, .5), taper=(.2, .3), wet=.6)
     for i in range(24): x = R.choice([-560, 660, 720]) + R.normal() * 40; reed(S, x, 196, R.uniform(90, 175), 2.4, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
     # the grove floor
     slab(S, 1, 960, 3720, 2.7, INK, 5, tint=(GG, .5), pale=.6, under=1.1, pools=1.2)
-    for i in range(120): x = R.uniform(960, 3700); y = G(1, x) + R.random() ** 1.6 * 130 + 3; leaf(S, x, y, R.uniform(-.35, .35) + (math.pi if i % 2 else 0), R.uniform(10, 26), R.uniform(3, 5.5), R.uniform(.6, 2.4), INK if i % 4 else GREEN, dry=(0, .6))
+    for i in range(14): x = R.uniform(960, 3700); y = G(1, x) + R.random() ** 1.6 * 130 + 3; leaf(S, x, y, R.uniform(-.35, .35) + (math.pi if i % 2 else 0), R.uniform(10, 26), R.uniform(3, 5.5), R.uniform(.6, 2.4), INK if i % 4 else GREEN, dry=(0, .6))
     # the old school road: a few set stones showing through
     slab(S, 1, 3700, 5000, 2.6, INK, 7, pale=.45, tint=(GG, .3), under=.8, pools=.8, body=.75)
     slab(S, 1, 4960, 5760, 2.7, INK, 9, pale=.6, tint=(GG, .5), under=1.2)
     slab(S, 1, 5720, 7240, 2.7, INK, 11, pale=.3, under=.7, pools=.7, L=(420, 820), w=(12, 26))
-    for i in range(50): x = R.uniform(5750, 6900); leaf(S, x, G(1, x) + R.random() ** 1.5 * 120 + 4, R.uniform(-.3, .3) + (math.pi if i % 2 else 0), R.uniform(12, 28), R.uniform(3, 6), R.uniform(.8, 2.6), INK if i % 4 else GREEN, dry=(0, .6))
+    for i in range(6): x = R.uniform(5750, 6900); leaf(S, x, G(1, x) + R.random() ** 1.5 * 120 + 4, R.uniform(-.3, .3) + (math.pi if i % 2 else 0), R.uniform(12, 28), R.uniform(3, 6), R.uniform(.8, 2.6), INK if i % 4 else GREEN, dry=(0, .6))
 st.layer('ground', 1, 1, -640, -70, 7240, 190, 1.4, ground)
 
 # ---------- sprites ----------
@@ -152,7 +152,7 @@ def grove(a, b, gap, z, names, f, al=(1, 1), dy=8, sc=(.85, 1.15), avoid=(), jig
     x = a
     while x < b:
         if not any(p < x < q for p, q in avoid): st.prop(f'{names[0]}{R.integers(names[1])}', x * f, z, f, dy + R.uniform(-3, 6), R.uniform(*sc), R.random() < .5, R.uniform(*al), flex)
-        x += gap * R.uniform(1 - jig, 1 + jig) if R.random() < .72 else gap * R.uniform(2, 3.4)
+        x += 1.5 * gap * R.uniform(1 - jig, 1 + jig) if R.random() < .72 else gap * R.uniform(2, 3.4)
 st.prop('boat', -20, 'grass', 1, 92, 1.15, flex=0)
 grove(1000, 1800, 260, 'near', ('bp', 4), NEAR, (.7, 1), 34); grove(1800, 3700, 118, 'near', ('bp', 4), NEAR, (.7, 1), 34); grove(3700, 3960, 90, 'near', ('bp', 4), NEAR, dy=34); grove(6720, 7000, 60, 'near', ('bp', 4), NEAR, dy=34)
 for x in (1130, 1166, 1390, 1560, 1604, 1680): st.prop(f'bm{R.integers(5)}', x, 'back', 1, 8, R.uniform(.85, 1.1), R.random() < .5, 1, .045)
@@ -167,8 +167,9 @@ for i in range(120):
     if noise1(x, 3, 160) < .52 or 5900 < x < 6420: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.25), R.random() < .5, 1, .2)
 # sun: [from x, screen x, screen y, scale, alpha]; shafts and water in world units; veil: how much paper mist lies behind the figures
-st.extra = dict(accent='#a9b04a', veil=.6, sun=[[-900, .66, .40, 1., 1], [1500, .66, .40, 1, 0], [3650, .24, .28, .62, .9], [5700, .5, .4, 1, 0]], shafts=[1980, 2160, 2420, 2660, 2850, 3130, 3330, 3560], water=[[-640, 620, 60, 175, 1], [-640, 900, -4, 26, NEAR]], birds=['bird', [[500, 7], [3600, 5], [5300, 9]]], herons=[300, 4600], smokes=[], wx=['leafa', 'leafb'])
-
+st.extra = dict(accent='#a9b04a', veil=.6, sun=[[-900, .66, .40, 1., 1], [1500, .66, .40, 1, 0], [3650, .24, .28, .62, .9], [5700, .5, .4, 1, 0]], shafts=[1980, 2160, 2420, 2660, 2850, 3130, 3330, 3560], water=[[-640, 620, 60, 175, 1], [-640, 900, -4, 26, NEAR]], birds=['bird', [[500, 7], [3600, 5], [5300, 9]]], wx=['leafa', 'leafb'])
+# one living thing in a chapter, where the page is otherwise bare
+st.beast('deer', 4690, -2, d=-1)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([80, 700, 1400, 2300, 2800, 3500, 4200, 4900, 5450, 6100], f'{K}/c1.png')
