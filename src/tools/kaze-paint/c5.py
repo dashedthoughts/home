@@ -62,7 +62,7 @@ def near(S):
     for x, rx, ry, d, p in ((-380, 200, 60, .4, INK), (420, 210, 60, .5, PK), (960, 200, 70, .55, PK)): V = view(S, x - rx - 60, -300, x + rx + 60, 70); bloom(V, ell(V, x, 0, rx, ry, 1.7), d, p, int(x + 900), 50, .9, .16)
     water(S, 1240, 4740, -8, 60, .4, n=110, seed=9, pig=mixp(INK, ROSE, .5))
     for i in range(130): x = R.uniform(1260, 4700); y = R.uniform(-4, 60); l = R.uniform(10, 60); S.stroke([(x, y, .5), (x + l * .5, y, 1), (x + l, y, .5)], R.uniform(2, 6), R.uniform(.3, .9), dry=(0, .8), pig=PK if i % 3 else RS, wet=.6)
-    for x, s in ((1900, 150), (2860, 190), (4180, 170)): cherry(S, x, 24, s, int(x), 1.2, 260, .2, big=(2, 5))
+    for x, s in ((1900, 150), (2860, 190), (4180, 170)): cherry(S, x, -4, s, int(x), 1.2, 260, .2, big=(2, 5))
 st.layer('near', NEAR, .5, -640, -300, 4740, 70, 1.25, near)
 
 st.layers.append(dict(name='dim', f=1, fy=1, im=None, x0=0, y0=0, s=1, q=68, z=0))
@@ -74,7 +74,7 @@ def ruin(S):  # what the fire left of the great gate
     for i in range(60): t = R.random(); dab(S, x - 118 + R.normal() * 10, y - 262 * t, R.uniform(1, 4), 2.6, INK, i)
     for i in range(34): tuft(S, x + R.uniform(-280, 280), y + 2, 7, R.uniform(12, 34), 1.5 if i % 2 else 2.3, GREEN if i % 2 else INK, .3, i, 2.2)
     for i in range(8): px = x + R.choice([-104, 118, 240, 60]) + R.normal() * 8; py = y - R.uniform(20, 160); S.stroke([(px, py, 1), (px + 8, py - 10, .8), (px + 10, py - 20, .4)], 1.8, 1.4, pig=GREEN); [leaf(S, px + 9, py - 14, a, 11, 4.4, 1.3, GREEN) for a in (-.5, -2.4)]
-    S.splat(x - 60, y - 210, 40, 50, (.6, 4), 2.7)
+    
 st.piece('back', 'ruin', 320, -330, 620, 350, 1.45, ruin)
 def keepnear(S):  # the inner ward: the foot of the keep itself, too big for the picture
     x, y = 1480, 10; R = S.R; b = [(x - 250, y), (x - 196, y - 100), (x - 172, y - 206), (x + 176, y - 206), (x + 204, y - 96), (x + 262, y)]; m = S.mask(b, rough=1.6, cell=24); S.cover(m); bloom(S, m * 1.05, .7, INK, 8, 70, .6, .06)
@@ -114,12 +114,12 @@ B0, B1 = 2210, 6180
 def ground(S):
     R = RNG(77); base(S, 5, x1=B0); base(S, 5, x0=B1); LP = mixp(INK, ROSE, .45)
     slab(S, 5, -640, B0, 2.8, SOOT, 3, pale=.4, tint=(PK, .5), under=1.1, pools=1.); slab(S, 5, B1, 7240, 2.7, INK, 5, pale=.3, tint=(PK, .8), under=.9, pools=.7)
-    for i in range(46): x = R.uniform(-560, 2100); y = G(5, x) + R.uniform(8, 80); S.stroke([(x, y, .8), (x + R.uniform(20, 90), y + R.uniform(-8, 8), 1)], R.uniform(3, 10), 2.7, dry=(0, .9), taper=(.05, .3)) if i % 3 == 0 else tuft(S, x, y, 5, R.uniform(8, 20), 1.4, GREEN, .2, i, 1.9)
+    for i in range(10): x = R.uniform(-560, 2100); y = G(5, x) + R.uniform(8, 80); S.stroke([(x, y, .8), (x + R.uniform(20, 90), y + R.uniform(-8, 8), 1)], R.uniform(3, 10), 2.7, dry=(0, .9), taper=(.05, .3)) if i % 3 == 0 else tuft(S, x, y, 5, R.uniform(8, 20), 1.4, GREEN, .2, i, 1.9)
     V = view(S, B0 - 60, 10, B1 + 60, 190); X = V.xs()[None, :]; V.cover((np.clip((V.ys()[:, None] - 17) / 12, 0, 1) * np.clip(np.minimum(X - B0 + 40, B1 + 40 - X) / 40, 0, 1)).astype(np.float32))
     # the lake: paper, long level petal drifts, and the piles standing in their own reflections
     V = view(S, B0 - 30, 20, B1 + 30, 190); water(V, B0, B1, 60, 188, .7, n=150, seed=6, pig=LP)
-    for i in range(420): t = R.random(); x = R.uniform(B0, B1 - 60); y = 58 + 130 * t; l = R.uniform(14, 120) * (.4 + t); S.stroke([(x, y, .4), (x + l * .3, y + R.uniform(-1, 1), 1), (x + l * .7, y, 1), (x + l, y, .3)], R.uniform(2, 8) * (.4 + t), R.uniform(.3, 1.1), dry=(R.uniform(0, .4), R.uniform(.6, 1.05)), taper=(.15, .3), pig=[PK, PK, RS][i % 3], wet=.6)
-    for i in range(700): t = R.random(); x = R.uniform(B0, B1); y = 58 + 130 * t; S.stroke([(x, y, .7), (x + R.uniform(3, 9) * (.5 + t), y + R.uniform(-1, 1), 1)], R.uniform(2, 4.4) * (.5 + t * .7), R.uniform(.5, 1.5), dry=(0, .3), pig=[PK, RS][i % 2], wet=.5)
+    for i in range(150): t = R.random(); x = R.uniform(B0, B1 - 60); y = 58 + 130 * t; l = R.uniform(14, 120) * (.4 + t); S.stroke([(x, y, .4), (x + l * .3, y + R.uniform(-1, 1), 1), (x + l * .7, y, 1), (x + l, y, .3)], R.uniform(2, 8) * (.4 + t), R.uniform(.3, 1.1), dry=(R.uniform(0, .4), R.uniform(.6, 1.05)), taper=(.15, .3), pig=[PK, PK, RS][i % 3], wet=.6)
+    for i in range(160): t = R.random(); x = R.uniform(B0, B1); y = 58 + 130 * t; S.stroke([(x, y, .7), (x + R.uniform(3, 9) * (.5 + t), y + R.uniform(-1, 1), 1)], R.uniform(2, 4.4) * (.5 + t * .7), R.uniform(.5, 1.5), dry=(0, .3), pig=[PK, RS][i % 2], wet=.5)
     for x in np.arange(B0 + 70, B1 - 30, 172):
         if 4400 < x < 5010: continue
         for o, d in ((0, 2.7), (26, 1.6)): S.stroke([(x + o, G(5, x) + 18, 1), (x + o + 2, 70, 1), (x + o + 1, 104 - o * .5, .95)], 13 - o * .15, d, dry=(0, .5), taper=(0, .04), side=.4)
@@ -135,7 +135,7 @@ def ground(S):
     # the islet: a hump of earth the bridge rests on, with the well and the old tree
     V = view(S, 4380, -30, 5040, 190); X = V.xs()[None, :]; Y = V.ys()[:, None]; u = (X - 4710) / 300; top = G(5, 4710) + 3 + 116 * np.clip(np.abs(u), 0, 1.2) ** 3. + 5 * (V.noise(40, 3, seed=9) - .5); V.cover((np.clip((Y - top) / 1.5, 0, 1) * (np.abs(u) < 1) * np.clip((112 + 10 * V.noise(60, 2, seed=3) - Y) / 3, 0, 1)).astype(np.float32)); bloom(V, (np.clip((Y - top) / 12, 0, 1) * np.clip((104 - Y) / 14, 0, 1) * (np.abs(u) < .97)).astype(np.float32) * .95, 1.1, SOOT, 15, 70, .7, .14)
     slab(S, 5, 4440, 4980, 2.8, SOOT, 12, pale=0, under=.9, pools=.5, tint=(PK, .5)); water(S, 4360, 5060, 100, 130, 1., n=26, seed=18, pig=LP); [tuft(S, x, G(5, x) + 3, 6, R.uniform(10, 26), 1.6 if i % 2 else 2.4, GREEN if i % 2 else INK, .3, i, 2.) for i, x in enumerate(R.uniform(4440, 4980, 26))]
-    for i in range(170): x = R.uniform(1900, 7200); dab(S, x, G(5, x) + R.uniform(-1, 4), R.uniform(1.4, 3), 1.1, [PK, RS][i % 2], i)
+    for i in range(30): x = R.uniform(1900, 7200); dab(S, x, G(5, x) + R.uniform(-1, 4), R.uniform(1.4, 3), 1.1, [PK, RS][i % 2], i)
 st.layer('ground', 1, 1, -640, -70, 7240, 190, 1.4, ground)
 
 # ---------- sprites ----------
@@ -166,15 +166,9 @@ for i in range(110):
     if noise1(x, 11, 160) < .5 or B0 - 30 < x < B1 + 20: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.2), R.random() < .5, 1, .2)
 st.extra = dict(accent='#d9899b', veil=.55, sun=[[-900, .72, .52, .62, .9], [1900, .60, .42, .95, 1], [4500, .52, .40, 1.15, 1]], refl=[[2300, 4330], [5070, 6050]], reflY=66, water=[[2260, 6100, 66, 178, 1], [1300, 4000, 0, 50, NEAR]], birds=['bird', [[400, 6], [2700, 9], [5000, 7]]], wx=['petala', 'petala', 'petalb'], wrate=6,
-    lamps=[[6340, -48, 0, .8, 1, 1]], smoke=[['smoke', 1560, -300, 2, 1, 1, 0, 1, .7], ['smoke', 6352, -40, 2, 1, 1, 0, 1, .28], ['smoke', 6420, -196, 2, 1, 1, 0, 1, .6]])
-for n in ('catsit', 'catlook', 'catwash'): st.cast(n, s=1.3)
-for n in ('banner', 'bannerb'): st.cast(n)
-st.folk('man', 4180, 'angler', 'vbow', fps=7)
-st.beast('banner', 392, -2); st.beast('banner', 478, -2, w='bannerb')
-st.beast('crow', 526, -270)
-for x, d in ((885, 1), (1030, -1), (1098, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
-st.beast('carp', 2560, 112, p=3, r=80); st.beast('carp', 2690, 128, p=3, d=-1, r=60, w='carpb'); st.beast('carp', 3720, 116, p=3, r=80)
-st.beast('cat', 4634, -36)
+    lamps=[[6340, -48, 0, .8, 1, 1]])
+# one living soul in a chapter, where the page is otherwise bare
+st.cast('angler', tool='rod', s=1.9); st.folk('man', 4180, 'angler', 'vbow', fps=7)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 640, 1480, 2150, 2800, 3700, 4650, 5300, 5600, 6400], f'{K}/c5.png')

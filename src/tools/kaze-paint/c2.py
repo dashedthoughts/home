@@ -102,11 +102,11 @@ def ground(S):
     slab(S, 2, -640, 960, 2.7, EARTH, 3, body=.8, under=.35, pools=.3, drips=.8, pale=0, L=(260, 560)); V = view(S, -640, 0, 980, 190); water(S, -640, 900, 34, 186, .9, n=80, seed=6, pig=IG); bloom(V, ell(V, 60, 190, 700, 80), .4, GO, 8, 130, .8, .25)
     for x in range(-560, 900, 74): xx = x + R.uniform(-20, 20); yy = R.uniform(60, 170); [S.stroke([(xx + R.uniform(-5, 5), yy, 1), (xx + R.uniform(-14, 14), yy - R.uniform(14, 34) * (yy / 120), .2)], 2.4, 2.2, dry=(0, .5)) for _ in range(5)]
     slab(S, 2, 940, 1880, 2.7, INK, 4, pale=.4, tint=(GO, .5)); slab(S, 2, 1860, 3700, 2.7, INK, 5, tint=(GO, .8), pale=.3, under=1.1, pools=.8)
-    for i in range(90): x = R.uniform(1880, 3660); y = G(2, x) + 22 + R.random() * 120; tuft(S, x, y, 4, R.uniform(8, 17), R.uniform(.7, 2.2), INK if i % 3 else GO, .2, i, 1.8)
+    for i in range(12): x = R.uniform(1880, 3660); y = G(2, x) + 22 + R.random() * 120; tuft(S, x, y, 4, R.uniform(8, 17), R.uniform(.7, 2.2), INK if i % 3 else GO, .2, i, 1.8)
     slab(S, 2, 3690, 4940, 2.7, EARTH, 7, pale=0, tint=None, under=.4, pools=.4, body=.8); V = view(S, 3700, -10, 4930, 190); water(S, 3720, 4860, 40, 186, .9, n=64, seed=16, pig=IG); bloom(V, ell(V, 4420, 185, 420, 70), .36, GO, 18, 120, .8, .25)
     for i in range(16): x = R.uniform(3720, 4900); reed(S, x, 190, R.uniform(60, 120), 2.3, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
     slab(S, 2, 4920, 5820, 2.7, INK, 9, pale=.4, tint=(GO, .7), under=1.1); slab(S, 2, 5800, 7540, 2.8, INK, 11, pale=.2, tint=(HOT, .7), under=.8, pools=.7, L=(420, 820), w=(12, 26))
-    for i in range(150): x = R.uniform(5820, 7300); y = G(2, x) + R.random() ** 1.3 * 120 + 4; S.stroke([(x, y, .5), (x + R.uniform(10, 34), y + R.uniform(-4, 4), .6)], R.uniform(1.2, 3), R.uniform(.7, 2.4), dry=(0, .7), pig=[INK, GO, HOT][i % 3])
+    for i in range(22): x = R.uniform(5820, 7300); y = G(2, x) + R.random() ** 1.3 * 120 + 4; S.stroke([(x, y, .5), (x + R.uniform(10, 34), y + R.uniform(-4, 4), .6)], R.uniform(1.2, 3), R.uniform(.7, 2.4), dry=(0, .7), pig=[INK, GO, HOT][i % 3])
 st.layer('ground', 1, 1, -640, -70, 7540, 190, 1.4, ground)
 
 # ---------- sprites ----------
@@ -142,13 +142,9 @@ for i in range(120):
     if noise1(x, 5, 160) < .5 or 6200 < x < 6600 or 1880 < x < 2740: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.2), R.random() < .5, 1, .2)
 st.extra = dict(accent='#d9a13a', veil=.62, sun=[[-900, .62, .47, 1., 1], [1700, .8, .24, .42, .95], [4900, .60, .44, 1.0, 1], [6000, .5, .44, 1.12, 1]], refl=[[-600, 900], [3720, 4920]], water=[[-600, 900, 50, 175, 1], [3740, 4900, 55, 175, 1], [-560, 520, 0, 34, NEAR], [2380, 3140, 4, 34, NEAR]],
-    birds=['bird', [[200, 9], [2300, 6], [4700, 8], [6100, 11]]], spin=[['wheel', 4166, -46, 1, .35, 1.05]], wx=['leafa', 'leafb', 'leafc'], wrate=1.6,
-    smoke=[['smoke', 1395, -204, 2, 1, 1, 0, 1, .8], ['smoke', 345, -120, 0, 1, 1, 0, 1, .4], ['smoke', 660, -110, 0, 1, 1, 0, 1, .4]])
-st.cast('hoe', tool='hoe', s=1.9)
-st.folk('man', 1880, 'hoe', 'vbow', n=16, fps=10)
-st.folk('woman', 4408, 'wbow', 'wbow', d=-1, n=1); st.folk('child', 4452, 'kidwave', k='kid', d=-1)   # a mother and her child by the hut
-for x, d in ((2990, 1), (3135, -1), (3205, 1), (3290, -1), (5240, 1), (5390, -1), (5452, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
-st.beast('heron', 560, 74, p=3, r=60); st.beast('heron', 4720, 78, p=3, d=-1, r=50)
+    birds=['bird', [[200, 9], [2300, 6], [4700, 8], [6100, 11]]], spin=[['wheel', 4166, -46, 1, .35, 1.05]], wx=['leafa', 'leafb', 'leafc'], wrate=1.6)
+# one living thing in a chapter, where the page is otherwise bare
+st.beast('heron', 560, 74, p=3, r=60)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 700, 1330, 2100, 2600, 3300, 4100, 4760, 5400, 6300], f'{K}/c2.png')

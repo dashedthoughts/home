@@ -49,10 +49,6 @@
 .kz-opt { display: flex; gap: 12px; align-items: baseline; text-align: left; border: 0; background: transparent; padding: 8px 12px; cursor: pointer; font-size: 1.02rem; font-style: italic; }
 .kz-opt:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .kz-opt b { font-style: italic; font-weight: 400; font-size: 0.85rem; min-width: 1.4em; color: var(--kz-ink2); }
-.kz-narr { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 0 24px max(2.6vh, 12px); text-align: center; animation: kz-in 1.2s ease both; }
-.kz-narr p { margin: 0; max-width: min(92vw, 108ch); font-size: clamp(1.02rem, 2.9vh, 1.55rem); font-style: italic; line-height: 1.38; text-wrap: balance; animation: kz-in 1.6s 0.4s ease both; }
-.kz-narr small { position: absolute; right: 18px; bottom: max(1.6vh, 8px); font-size: 0.8rem; animation: kz-in 1s 1.6s ease both; }
-.kz-narr--end p { animation: kz-in 2s ease both; }
 .kz-credits { position: absolute; inset: 0; background: rgba(239, 232, 213, 0.94); overflow: hidden; }
 .kz-credits__roll { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: min(480px, calc(100% - 32px)); text-align: center; animation: kz-roll 26s linear forwards; display: flex; flex-direction: column; gap: 14px; }
 .kz-credits h2 { font: 400 2rem / 1 var(--kz-serif); letter-spacing: 0.4em; margin: 0; } .kz-credits h2 span { font-family: var(--kz-jp); font-weight: 700; letter-spacing: 0; margin-right: 10px; }
@@ -142,12 +138,6 @@
 .kz-opt { font-family: var(--kz-it); padding: 6px 4px; }
 .kz-credits { background: radial-gradient(ellipse at 50% 50%, rgba(var(--kz-wash), 0.95) 0%, rgba(var(--kz-wash), 0.86) 60%, rgba(var(--kz-wash), 0.72) 100%); }
 .kz-credits p { font-family: var(--kz-it); color: rgba(42, 38, 34, 0.9); }
-/* the story is told over painted scenes (scenes.js): the picture stays clear, the words lie pale on the ink at its foot */
-.kz-narr { background: linear-gradient(to top, rgba(17, 15, 17, 0.88) 0%, rgba(17, 15, 17, 0.7) 17%, rgba(17, 15, 17, 0) 33%); }
-.kz-narr p { font-family: var(--kz-it); color: #f6efdf; text-shadow: 0 0 12px rgba(17, 15, 17, 0.9), 0 1px 3px rgba(17, 15, 17, 0.8); }
-.kz-narr small { font-family: var(--kz-it); font-style: italic; color: rgba(246, 239, 223, 0.72); }
-@media (max-width: 1100px) and (min-width: 601px) { .kz-narr { padding-bottom: 30px; } }
-@media (orientation: portrait) and (max-width: 600px) { .kz-narr { gap: 9px; padding: 0 20px 44px; background: linear-gradient(to top, rgba(17, 15, 17, 0.8) 0%, rgba(17, 15, 17, 0.6) 26%, rgba(17, 15, 17, 0) 36%); } .kz-narr small { right: 0; left: 0; } }
 .kz-credits h2 { font-family: var(--kz-it); font-style: italic; letter-spacing: 0.06em; }
 .kz-credits h3 { font-family: var(--kz-it); font-style: italic; text-transform: none; letter-spacing: 0.02em; font-size: 1.05rem; }
 .kz-pausebtn { width: 44px; height: 44px; top: 6px; right: 6px; font: italic 400 0.95rem / 1 var(--kz-it); color: rgba(42, 38, 34, 0.6); }

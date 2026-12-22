@@ -353,7 +353,7 @@ export function drawScene(g, id, t, W, H, opts = {}) {
     g.save(); if (tall) { g.beginPath(); g.rect(0, top, W, ph + 1); g.clip(); } PLAY[id](V.t, d); g.restore(); g.globalAlpha = 1;
   }
   // the ink at the foot, where the words go
-  const c = S.dark.join(','), end = top + ph, y0 = V.cy + 232 * V.u, gr = g.createLinearGradient(0, y0, 0, end); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.35, `rgba(${c},.55)`); gr.addColorStop(1, `rgba(${c},${tall ? 1 : 0.9})`); g.fillStyle = gr; g.fillRect(0, y0, W, end - y0);
+  const c = S.dark.join(','), end = top + ph, y0 = V.cy + 214 * V.u, gr = g.createLinearGradient(0, y0, 0, end); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.36, `rgba(${c},.8)`); gr.addColorStop(1, `rgba(${c},${tall ? 1 : 0.9})`); g.fillStyle = gr; g.fillRect(0, y0, W, end - y0);
   if (tall) { // the picture hangs in the ink like a scroll: its head melts away as its foot does
     g.fillStyle = `rgb(${c})`; g.fillRect(0, end - 1, W, H - end + 1); if (top > 0) { const m = 150 * V.u, u = g.createLinearGradient(0, top, 0, top + m); u.addColorStop(0, `rgba(${c},1)`); u.addColorStop(0.4, `rgba(${c},.6)`); u.addColorStop(1, `rgba(${c},0)`); g.fillRect(0, 0, W, top + 1); g.fillStyle = u; g.fillRect(0, top, W, m); }
   }

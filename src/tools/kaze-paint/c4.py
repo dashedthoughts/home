@@ -113,7 +113,7 @@ def ground(S):
         for r in range(2):
             for i in range(n): l = R.uniform(380, 640); x = a + (b - a - l) * (i + R.uniform(0, .5)) / n; y = G(4, x + l / 2) + 52 + r * 58 + R.uniform(-8, 12); drift(V, [(x, y + 16), (x + l * .3, y - 8), (x + l * .6, y - 3), (x + l, y + 18)], .42, sd * 100 + i + r * 40, fade=26)
         slab(S, 4, a, b, 2.4, BL, sd, body=.62, under=.55, pools=.35, pale=0, tint=(ICE, .55), grit=.6)
-    for i in range(90): x = R.uniform(-600, 7400); y = G(4, x) + R.uniform(8, 40); S.stroke([(x, y, 1), (x + R.uniform(-4, 10), y - R.uniform(10, 26), .2)], 1.8, 2.3, dry=(0, .6), pig=INK)
+    for i in range(26): x = R.uniform(-600, 7400); y = G(4, x) + R.uniform(8, 40); S.stroke([(x, y, 1), (x + R.uniform(-4, 10), y - R.uniform(10, 26), .2)], 1.8, 2.3, dry=(0, .6), pig=INK)
     for i in range(38): x = 1960 + i * 13; y = G(4, x) + 14 + 3 * math.sin(i * .4) + (i % 2) * 5; dab(S, x, y, 2.6, 1., BL, i)  # the fox went this way first
     # the bridge deck, and under it only blue air
     V = view(S, c0 - 60, S.y0, c1 + 60, S.y1); wob = 16 * (noise(V.h, 1, (26 * S.s, 1), R, 3) - .5); X = V.xs()[None, :]; mv = (np.clip((X - c0 - 14 - wob) / 5, 0, 1) * np.clip((c1 - 14 + wob - X) / 5, 0, 1)).astype(np.float32); d = V.ys()[:, None] - G(4, 4200)
@@ -160,12 +160,9 @@ for i in range(70):
     if noise1(x, 9, 160) < .56 or 6240 < x < 6760 or bx0 - 20 < x < bx1 + 20: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(3, 7), R.uniform(.5, 1.1), R.random() < .5, 1, .2)
 lamps = [[x - 46, -146, 'lamp', .62, 1, 1.] for x in POSTS] + [[x + t * -30, -h * .62, 0, .4, 1, 1] for x, h, t in LIT] + [[6172, -36, 0, 1.5, 1, 1]]
-st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9,
-    smoke=[['smoke', 6070, -196, 2, 1, 1, 0, 1, .9]])
-st.cast('porter', tool='yoke', s=1.9)
-st.folk('man', 4540, 'porter', 'vbow', d=-1, v=-62, r=380)   # he comes over the bridge to meet him, stops and bows
-st.beast('crow', 3262, -205, d=-1)
-st.beast('deer', 540, -2, d=-1); st.beast('deer', 4800, -2, d=-1)
+st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9)
+# one living soul in a chapter, where the page is otherwise bare: he comes over the bridge to meet him, stops and bows
+st.cast('porter', tool='yoke', s=1.9); st.folk('man', 4540, 'porter', 'vbow', d=-1, v=-62, r=380)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 650, 1300, 2150, 2650, 3250, 4210, 4900, 6050, 6500], f'{K}/c4.png')
