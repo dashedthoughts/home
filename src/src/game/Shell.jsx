@@ -224,7 +224,7 @@ export default function Shell() {
     const g = eng(); if (!g) return; const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch);
     clearTimeout(shownT.current); setRadioOn(true); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     g.configure({ ...c, auto: c.auto == null && touch ? true : c.auto, assist: c.assist == null ? touch : c.assist, radio: c.radio || 'dracula' });
-    const gh = c.mode === 'trial' ? getBestBy(`rl:ghost:${c.car}`) : null; g.setGhost(gh ? gh.rec : null);
+    const gh = MODES[c.mode]?.ghost ? getBestBy(`rl:ghost2:${c.car}`) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
     if (c.mode === 'trial') say('Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.();

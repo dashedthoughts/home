@@ -141,8 +141,8 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   /** the exhaust on boost: a spike out of each pipe, white at the root, blue to a point, and its light on the road */
   function flame(v, k, live) {
     v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * Math.random() : 1);
-    for (const p of v.lamps.pipe) for (let i = 0; i < 9; i++) { const u = i / 8; W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.34 * (1 - u) + 0.1, i < 2 ? HOT : BLUEF, i < 2 ? 0.8 : 1.5 - 0.8 * u); }
-    if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.24 * len, 4.6, -v.root.rotation.y, v.root.rotation.x); }
+    for (const p of v.lamps.pipe) for (let i = 0; i < 9; i++) { const u = i / 8; W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.17 * (1 - u) + 0.07, i < 2 ? HOT : BLUEF, i < 2 ? 0.45 : 0.75 - 0.35 * u); }
+    if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x); }
   }
 
   // ---- camera state
@@ -249,7 +249,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     for (const k of KINDS) { const f = fleet[k]; f.im.count = f.n; f.im.visible = f.n > 0; if (f.n) { f.im.instanceMatrix.needsUpdate = true; f.aI.needsUpdate = true; light(f.m, main, S.d + 14, 0, S); } }
 
     // your ghost: the same car, made of light
-    const gp = play && sim.hasGhost() && S.count <= 0 && !S.done ? sim.ghostPose(S.raceT, GP) : null;
+    const gp = play && sim.hasGhost() && !S.roll && S.count <= 0 && !S.done ? sim.ghostPose(S.lapT, GP) : null; // one lap long, so it sets off again every time you cross the line
     if (gp && !ghost) ghost = makeGhost();
     if (ghost) { ghost.visible = !!gp; if (gp) { seat(ghost, paths[gp.pi], gp.s, gp.x, gp.h); ghost.material.uniforms.uA.value = clamp(Math.hypot(ghost.position.x - R.position.x, ghost.position.z - R.position.z) / 12 - 0.3, 0, 1); } }
 
