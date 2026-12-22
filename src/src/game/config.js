@@ -23,13 +23,13 @@ export const CARS = {
 
 // body = paint, stripe = livery stripe, trim = wing / rims / accents
 export const LIVERIES = [
-  { name: 'BONE', body: '#d9d3c4', stripe: '#ff003c', trim: '#15121d', flake: 0.2 },
-  { name: 'SIGNAL', body: '#f0c800', stripe: '#0d0d0d', trim: '#0d0d0d', flake: 0.15 },
-  { name: 'MIDNIGHT', body: '#0d1a3c', stripe: '#00f0ff', trim: '#0b0b12', flake: 0.9 },
-  { name: 'ROSSO', body: '#a80a1c', stripe: '#f5f2ea', trim: '#111111', flake: 0.35 },
-  { name: 'EMBER', body: '#d6480c', stripe: '#1a0d0f', trim: '#1a0d0f', flake: 0.6 },
-  { name: 'GHOST', body: '#7d8696', stripe: '#b8ff2e', trim: '#1b1b22', flake: 1, lock: 'win', how: 'Win a race' },
-  { name: 'JADE', body: '#0b4a3a', stripe: '#e9c46a', trim: '#0d1412', flake: 0.8, lock: 'files', how: 'Find 5 files' },
+  { name: 'BONE', body: '#d9d3c4', line: '#ff2448', stripe: '#ff003c', trim: '#15121d', flake: 0.2 },
+  { name: 'SIGNAL', body: '#f0c800', line: '#ffb800', stripe: '#0d0d0d', trim: '#0d0d0d', flake: 0.15 },
+  { name: 'MIDNIGHT', body: '#0d1a3c', line: '#00f0ff', stripe: '#00f0ff', trim: '#0b0b12', flake: 0.9 },
+  { name: 'ROSSO', body: '#a80a1c', line: '#ffd9cc', stripe: '#f5f2ea', trim: '#111111', flake: 0.35 },
+  { name: 'EMBER', body: '#d6480c', line: '#ff4a08', stripe: '#1a0d0f', trim: '#1a0d0f', flake: 0.6 },
+  { name: 'GHOST', body: '#7d8696', line: '#b8ff2e', stripe: '#b8ff2e', trim: '#1b1b22', flake: 1, lock: 'win', how: 'Win a race' },
+  { name: 'JADE', body: '#0b4a3a', line: '#ff9d2e', stripe: '#e9c46a', trim: '#0d1412', flake: 0.8, lock: 'files', how: 'Find 5 files' },
 ];
 
 export const GLOWS = [

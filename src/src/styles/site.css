@@ -186,7 +186,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
   overflow: hidden;
   border-bottom: var(--bw) solid var(--signal);
 }
-.game-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; background: #120826; }
+.game-canvas { display: block; width: 100%; height: 100%; background: #120826; }
 .hero__canvas { position: absolute; inset: 0; z-index: 0; }
 .hero__shade {
   position: absolute;

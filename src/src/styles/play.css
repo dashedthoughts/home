@@ -133,9 +133,9 @@
 .rl-garage { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms; background: linear-gradient(90deg, rgba(5, 6, 10, .82), rgba(5, 6, 10, .55) 28%, transparent 48%); pointer-events: none; }
 .rl-garage.in { opacity: 1; }
 .rl-garage > * { pointer-events: auto; }
-.rl-top { position: absolute; top: var(--g); right: var(--g); display: flex; gap: 22px; z-index: 2; }
-.rl-top a { font: 600 1.05rem / 1 var(--f-display); color: #f3f1ea; text-decoration: none; padding: 8px 0; opacity: .85; }
-.rl-top a:hover { opacity: 1; color: var(--signal); }
+.rl-top { position: absolute; top: var(--g); right: var(--g); display: flex; gap: 10px; z-index: 2; }
+.rl-top a { font: 600 1.05rem / 1 var(--f-display); color: #f3f1ea; text-decoration: none; display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 4px; background: rgba(10, 9, 16, .72); }
+.rl-top a:hover, .rl-top a:focus-visible { background: var(--signal); color: var(--on-signal); }
 .rl-panel { position: absolute; left: var(--g); top: 0; bottom: 0; width: min(430px, calc(100vw - 2 * var(--g))); display: flex; flex-direction: column; justify-content: center; gap: 15px; padding: var(--g) 0; }
 .rl-panel h1 { margin: 0; font: 400 clamp(3rem, 5.6vw, 4.7rem) / .9 var(--f-name); color: var(--signal); letter-spacing: 0; }
 .rl-story { margin: 0 0 4px; font-size: 1.02rem; line-height: 1.45; max-width: 36ch; color: #dcdad2; }
