@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createSim, STEP, MODE, whaleAt } from './sim/index.js';
 import { createBot, botStep } from './sim/bot.js';
 import { perfectWindow } from './sim/physics.js';
-import { newCam, stepCam } from './sim/camera.js';
+import { newCam, stepCam, sweep } from './sim/camera.js';
 import { roofBelow, segmentClear } from './sim/city.js';
 import { createCityView } from './render/city.js';
 import { createHero } from './render/hero.js';
@@ -193,7 +193,7 @@ export function createIto(canvas, opts = {}) {
     fx.detach();
     cast.dawn(!!opts.finished);
     if (p === 'run') { runIdx = n; sim.startRun(n); ghostFrames = (opts.ghosts && opts.ghosts[n]) || null; setLight(sim.runs[n].hour); tut.on = !!opts.coach && n === 0; tut.step = 0; tut.t = 0; tut.good = 0; }
-    else { ghostFrames = null; tut.on = false; if (p === 'free') { sim.startFree(); setLight(FREE_HOURS[freeHour]); } else { sim.startFree(TITLE.at); setLight('dusk'); } }
+    else { ghostFrames = null; tut.on = false; if (p === 'free') { sim.startFree(FREE_AT); setLight(FREE_HOURS[freeHour]); } else { sim.startFree(TITLE.at); setLight('dusk'); } }
     const pl = S.pl;
     if (p === 'title') { pl.zBox = pl.roof; }
     cam.yaw = wrap(pl.yaw + Math.PI); cam.pitch = p === 'run' ? sim.runs[n].start.pitch : -0.12; cam.init = false; cam.len = undefined; cam.kick = 0; cam.roll = 0;
@@ -205,8 +205,20 @@ export function createIto(canvas, opts = {}) {
     botOn = false;
     S.events.length = 0;
   }
-  // the title: the courier crouched on a corner over the tracks, the tower behind
-  const TITLE = (() => { const s = sim.runs[0].start, L = sim.city.landmark; return { at: { x: s.x, y: s.y, z: s.z, box: s.box, yaw: Math.atan2(-(L.x - s.x), -(L.z - s.z)) }, L }; })();
+  // the title and free roam share a view: a roof edge in the open, the tower ahead, air on both sides
+  const FREE_AT = (() => {
+    const L = sim.city.landmark; let best = null, bs = -1e9;
+    for (const r of sim.city.roofs) {
+      const w = Math.min(r.x1 - r.x0, r.z1 - r.z0), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, D = Math.hypot(cx - L.x, cz - L.z);
+      if (w < 9 || r.y < 34 || r.y > 95 || D < 110 || D > 330) continue;
+      const dx = (L.x - cx) / D, dz = (L.z - cz) / D, q = Math.min(((r.x1 - r.x0) / 2 - 1) / Math.abs(dx || 1e-3), ((r.z1 - r.z0) / 2 - 1) / Math.abs(dz || 1e-3)), x = cx + dx * q, z = cz + dz * q, y = r.y + 0.6;
+      let s = -Math.abs(D - 190) * 0.05 - Math.abs(r.y - 58) * 0.2;
+      for (const [a, len, k] of [[0, 120, 0.5], [0.45, 90, 0.35], [-0.45, 90, 0.35], [1.3, 24, 0.5], [-1.3, 24, 0.5], [2.2, 10, 1.5], [-2.2, 10, 1.5], [3.1, 10, 1.5]]) { const c = Math.cos(a), n = Math.sin(a); s += sweep(sim.city, x, y + 1.2, z, dx * c + dz * n, 0, dz * c - dx * n, len, 0.4) * k; }
+      if (s > bs) { bs = s; best = { x, y, z, box: r.box, yaw: Math.atan2(-dx, -dz) }; }
+    }
+    return best || sim.runs[1].start;
+  })();
+  const TITLE = { at: FREE_AT, L: sim.city.landmark };
   function restart() {
     if (phase === 'run' || phase === 'outro') begin('run', runIdx); else if (phase === 'free') begin('free');
     onEvent({ type: 'restart' });
@@ -239,7 +251,7 @@ export function createIto(canvas, opts = {}) {
       case 'spill': fx.burst('soup', pl.x, pl.y, pl.z, 14, 6); break;
       case 'crane': audio.sfx('crane'); fx.sticker('crane', pl.x, pl.y + 1.8, pl.z, 0.8); fx.burst('win', pl.x, pl.y, pl.z, 20, 8); break;
       case 'style': if (e.chain >= 3 && !(e.chain % 3)) audio.sfx('chain', e.chain); break;
-      case 'finish': phase = 'outro'; outroT = 0; slowT = reduced ? 0 : 0.55; tut.on = false; if (S.run.kind === 'climb') cast.dawn(true); break;
+      case 'finish': fx.clear(); phase = 'outro'; outroT = 0; slowT = reduced ? 0 : 0.55; tut.on = false; if (S.run.kind === 'climb') cast.dawn(true); break;
       default:
     }
     onEvent(e);
@@ -248,6 +260,7 @@ export function createIto(canvas, opts = {}) {
 
   // ---------- camera ----------
   const lookAt = new THREE.Vector3(), camO = { assist: true, manual: 9, target: null, aspect: 1.7, reduced, dtOk: true };
+  const hand = { on: false, k: 0, s: 1, d: 4, f: 60, p: new THREE.Vector3(), q: new THREE.Quaternion(), t: new THREE.Quaternion() };
   function updateCamera(dt, hx, hy, hz) {
     const pl = S.pl, L = sim.city.landmark;
     if (phase === 'title') { // low and close, drifting a little
@@ -255,7 +268,7 @@ export function createIto(canvas, opts = {}) {
       const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.55 + Math.sin(clock * 0.17) * 0.15;
       camera.position.set(px, py, pz);
       const rx = Math.cos(a), rz = -Math.sin(a); // frame right of the menu on wide screens, above it on tall ones
-      lookAt.set(hx + Math.sin(a) * 6 + rx * (w ? 0.6 : 3.1), hy + (w ? -1.1 : 1.25), hz + Math.cos(a) * 6 + rz * (w ? 0.6 : 3.1));
+      lookAt.set(hx + Math.sin(a) * 6 + rx * (w ? 2.7 : 4.4), hy + (w ? -2.4 : 1.2), hz + Math.cos(a) * 6 + rz * (w ? 2.7 : 4.4));
       camera.lookAt(lookAt);
       if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
       return;
@@ -263,6 +276,17 @@ export function createIto(canvas, opts = {}) {
     camO.assist = settings.assist && !botOn; camO.manual = clock - inp.lastLook; camO.aspect = camera.aspect;
     camO.target = S.run && !S.run.done && phase === 'run' ? sim.target() : null;
     if (botOn) cam.yaw += wrap(sim.input.yaw - cam.yaw) * Math.min(1, dt * 5);
+    const at = (phase === 'outro' || phase === 'results') && S.run ? sim.runs[S.run.idx].rings.at(-1) : null;
+    if (at && at.person && pl.mode === MODE.GROUND && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
+      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 4.6 : 6.4;
+      if (!hand.on) { let bestF = -1; for (const sg of [1, -1]) { const rx = uz * sg, rz = -ux * sg, f = sweep(sim.city, mx, hy + 0.9, mz, rx * 0.96 - ux * 0.28, 0.08, rz * 0.96 - uz * 0.28, D, 0.4); if (f > bestF + 0.3) { bestF = f; hand.s = sg; hand.d = f; } } hand.on = true; hand.k = 0; hand.p.copy(camera.position); hand.q.copy(camera.quaternion); hand.f = camera.fov; }
+      hand.k = Math.min(1, hand.k + dt / (reduced ? 0.01 : 1.1)); const e = hand.k * hand.k * (3 - 2 * hand.k), sg = hand.s, bx = uz * sg * 0.96 - ux * 0.28, bz = -ux * sg * 0.96 - uz * 0.28, px = mx + bx * hand.d, pz = mz + bz * hand.d;
+      camera.position.set(px, hy + 1.05, pz); const rx = bz, rz = -bx; // screen right
+      lookAt.set(mx - rx * (wide ? 1.7 : 0), hy + (wide ? 0.75 : -1.5), mz - rz * (wide ? 1.7 : 0)); camera.lookAt(lookAt);
+      camera.position.lerpVectors(hand.p, camera.position, e); hand.t.copy(camera.quaternion); camera.quaternion.slerpQuaternions(hand.q, hand.t, e);
+      camera.fov = hand.f + (50 - hand.f) * e; camera.updateProjectionMatrix(); cam.near = false; return;
+    }
+    hand.on = false;
     if (phase === 'outro' || phase === 'results') { cam.yaw += dt * (reduced ? 0.05 : 0.22); cam.pitch += (-0.1 - cam.pitch) * Math.min(1, dt); camO.manual = 0; }
     const yaw0 = cam.yaw, pit0 = cam.pitch;
     if (introT > 0) { // come round from the front
@@ -288,7 +312,7 @@ export function createIto(canvas, opts = {}) {
     if (phase === 'title') { idleInput(); }
     else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
       idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
-      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; } }
+      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1; const k = Math.min(1, STEP * 5), w = d > 0.3 ? 1 / d : 0; if (d < 1.5 && w) { pl.x += (q.x - dx * w * 1.7 - pl.x) * k; pl.z += (q.z - dz * w * 1.7 - pl.z) * k; } pl.yaw += wrap(Math.atan2(dx, dz) - pl.yaw) * k; } }
     } else if (botOn) { if (S.run) botStep(bot, sim, sim.input, STEP); } else composeInput();
     sim.step();
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
@@ -314,6 +338,7 @@ export function createIto(canvas, opts = {}) {
     rainNow = rain;
     if (!camDone) updateCamera(dt, x, y, z);
     shared.uCamPos.value.copy(camera.position);
+    pl.given = !!(S.run && S.run.done && hand.on && hand.k > 0.35);
     hero.update(pl, x, y, z, t, dt);
     hero.setVisible(!(cam.near && phase !== 'title') && !photo);
     hero.handWorld(pl.mode === MODE.ZIP ? 1 : pl.hand, handPos);
@@ -331,7 +356,7 @@ export function createIto(canvas, opts = {}) {
       }
     }
     ghost.setVisible(gOn);
-    cast.update({ run: phase === 'title' ? null : run, r, t, x, y, z });
+    cast.update({ run: phase === 'title' ? null : run, r, t, x, y, z, given: pl.given });
     // reticles (only while you could use them)
     const playing = (phase === 'run' || phase === 'free') && !photo;
     const A = sim.city.anchors, PR = sim.city.perches;

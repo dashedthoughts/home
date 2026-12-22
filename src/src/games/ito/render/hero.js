@@ -242,6 +242,7 @@ export function createHero(scene, opts = {}) {
       acc.set(pl.vx - lastV.x, pl.vy - lastV.y, pl.vz - lastV.z).multiplyScalar(1 / Math.max(dt, 1e-3)); lastV.set(pl.vx, pl.vy, pl.vz); if (!init || acc.length() > 400) acc.set(0, 0, 0);
       qa.copy(fq).invert(); v.copy(acc).applyQuaternion(qa); for (let q = Math.max(1, Math.ceil(dt * 90)), hh = dt / q; q > 0; q--) { packV += (-packA * 160 - packV * 13 + v.y * 0.55 + (name === 'run' ? Math.sin(phase * Math.PI * 4) * 14 : 0)) * hh; packA = Math.max(-0.35, Math.min(0.5, packA + packV * hh)); packW += (-packB * 160 - packW * 13 - v.x * 0.4) * hh; packB = Math.max(-0.4, Math.min(0.4, packB + packW * hh)); }
       mk(bones[B.pack], bones[B.spine], 0, 0.2, -0.15, 0.06 + packA, 0, packB);
+      if (pl.given) bones[B.pack].scale(v2.set(0.001, 0.001, 0.001));
       mesh.visible = visible;
       // ---- scarf ----
       if (!ghost) {

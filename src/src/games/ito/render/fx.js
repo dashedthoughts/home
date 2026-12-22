@@ -230,7 +230,7 @@ export function createFx(scene, sim, opts = {}) {
     group, line,
     attach(x, y, z) { lineState.on = true; lineState.t = 0; lineState.ax = x; lineState.ay = y; lineState.az = z; lineState.fade = 1; },
     detach() { if (lineState.on) { lineState.on = false; lineState.fade = 1; } },
-    sticker, burst,
+    sticker, burst, clear() { for (const p of pool) { p.life = 0.01; p.s.visible = false; } },
     update(o) {
       const { camera, dt, t, pl, handPos, aimPos, zipPos, cranesHidden, roofY, speed } = o;
       if (lineState.on && o.lineAnchor) { lineState.ax = o.lineAnchor.x; lineState.ay = o.lineAnchor.y; lineState.az = o.lineAnchor.z; }

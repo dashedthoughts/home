@@ -1,6 +1,7 @@
 // ITO simulation: city + courier + the night's deliveries + free roam. Pure, deterministic, Node-testable.
 import { buildCity, K, D, insideAny, clearance, districtAt } from './city.js';
 import { P, MODE, newPlayer, stepPlayer } from './physics.js';
+import { sweep } from './camera.js';
 import { MISSIONS, medalFor, better } from './missions.js';
 
 export const STEP = 1 / 120;
@@ -18,6 +19,17 @@ export function gridPoint(city, p) {
   return { x: lerpA(city.sx, i), z: lerpA(city.sz, j), y: h };
 }
 // an open spot near the edge of a real roof close to (x, z), at about height h
+// the nearest spot on the same roof with open air ahead and room behind for the camera
+export function roomToLook(city, at, tx, tz) {
+  const b = city.boxes[at.box]; let best = at, bd = 1e9;
+  for (let x = b.x0 + 1.4; x <= b.x1 - 1.4; x += 1.5) for (let z = b.z0 + 1.4; z <= b.z1 - 1.4; z += 1.5) {
+    if (insideAny(city, x, at.y + 0.3, z, 0.4)) continue;
+    const l = Math.hypot(tx - x, tz - z) || 1, dx = (tx - x) / l, dz = (tz - z) / l;
+    const d = Math.hypot(x - at.x, z - at.z) + (sweep(city, x, at.y + 1, z, dx, 0, dz, 24, 0.5) < 23 ? 30 : 0) + (sweep(city, x, at.y + 1, z, -dx, 0.14, -dz, 6.5, 0.6) < 6.3 ? 60 : 0);
+    if (d < bd) { bd = d; best = { x, y: at.y, z, box: at.box }; }
+  }
+  return bd < 30 ? best : at;
+}
 function roofNear(city, x, z, h, dis = null, avoid = []) {
   let best = null, bd = 1e9;
   for (const r of city.roofs) {
@@ -61,7 +73,7 @@ function buildRuns(city) {
     let at;
     if (m.start.stall) at = roofNear(city, city.stall.x + (first.x - city.stall.x) * 0.25, city.stall.z + (first.z - city.stall.z) * 0.25, 34);
     else { const g = gridPoint(city, [...m.start.roof, 0]); at = roofNear(city, g.x, g.z, m.start.h, m.start.dis ?? null); }
-    const best = { x: at.x, y: at.y + P.R, z: at.z, box: at.box };
+    const best = roomToLook(city, { x: at.x, y: at.y + P.R, z: at.z, box: at.box }, first.x, first.z);
     if (rings.length && !rings[0].person) first.y = Math.max(first.y, best.y - 18);
     const yaw = Math.atan2(-(first.x - best.x), -(first.z - best.z));
     const pitch = Math.max(-0.4, Math.min(0.12, Math.atan2(first.y - (best.y + 2), Math.hypot(first.x - best.x, first.z - best.z)) - 0.04));
