@@ -164,9 +164,9 @@ export function chooseFoe(cast, f, who, fig, dt, rec) {
   if (f.st !== 'ready' && f.st !== 'enter' && f.st !== 'approach') fig.act = null;
   switch (f.st) {
     case 'lesson': return t < 0.7 && owns(cast, who, 'shift') ? { n: 'shift', t: t * 0.6 } : play('guard'); // the blade level, waiting
-    case 'wind': return seg(atkN, 0, t / (f.windT || 0.5));
+    case 'wind': { const c = cast.get(who, atkN), at = fig.side || 0, w = f.windT || 0.5, T = Math.min(0.18, w * 0.3); if (c && c.sa && at && c.sa !== at && owns(cast, who, 'to' + c.sa)) { if (t < T) { fig.cn = atkN; return { n: 'to' + c.sa, t: t / T * 0.219 }; } return seg(atkN, 0, (t - T) / (w - T)); } return seg(atkN, 0, t / w); }
     case 'act': return seg(atkN, 1, t / ((ATK[f.atk] || {}).act || 0.12));
-    case 'rec': return seg(atkN, 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
+    case 'rec': fig.side = (cast.get(who, atkN) || {}).sz || fig.side; return seg(atkN, 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
     case 'stun': { if (was !== 'stun' || t < (fig.wtS || 0)) { const L = [f.boss ? 'hurt' : 'stun2', 'stun'].filter((n) => owns(cast, who, n) && n !== fig.stunN); fig.stunN = L[0] || 'stun'; } fig.wtS = t; fig.cn = 'stun'; return { n: fig.stunN, t: t * lasts(cast, who, fig.stunN, 0.4) / Math.max(0.2, f.stunT || 0.32) }; }
     case 'stagger': case 'opened': fig.cn = 'open'; return t < 0.45 ? { n: 'openin', t } : { n: 'open', t };
     case 'block': fig.cn = 'block'; return { n: 'block', t };
@@ -175,6 +175,8 @@ export function chooseFoe(cast, f, who, fig, dt, rec) {
   // a flourish: his arrival, a taunt, the flinch when the man beside him falls
   if (f.boss && !fig.hello && !f.engaged && sp < 30 && f.st !== 'enter') { fig.hello = 1; if (owns(cast, who, 'enter')) fig.act = { n: 'enter', t: 0 }; }
   if (fig.act) { fig.act.t += dt; if (fig.act.t < lasts(cast, who, fig.act.n, 0) && sp < 30) { fig.cn = fig.act.n; return fig.act; } fig.act = null; }
+  // a master changes stance by moving there, never by a jump
+  { const want = p2 ? 2 : 1; if (was === 'stun' || was === 'shift' || was === 'block') { const c = cast.get(who, was === 'stun' ? fig.stunN : was); if (c && c.sz) fig.side = c.sz; } if (f.boss && fig.side && fig.side !== want && owns(cast, who, 'to' + want)) { fig.side = want; fig.act = { n: 'to' + want, t: 0 }; return fig.act; } fig.side = f.boss ? want : 0; }
   if (sp > 6) { const wn = p2 && owns(cast, who, 'walk2') ? 'walk2' : sp > 150 && owns(cast, who, 'charge') ? 'charge' : 'walk', w = cast.get(who, wn), st = (w && w.stride) || 88, dir = Math.sign(f.vx) * f.face || 1; fig.gp = (((fig.gp + dir * sp * dt / (st * SC * sizeOf(who))) % 1) + 1) % 1; fig.cn = wn; fig.calm = 0; return { n: wn, u: fig.gp }; }
   if ((f.guard || 0) >= 0.6 && who !== 'archer') return play('guard').t < 0.18 ? { n: 'guard', t: fig.ct } : { n: 'guard', t: 9 };
   fig.calm = (fig.calm || Math.random()) + dt; if (fig.calm > 2.6) { fig.calm = 0; const n = f.boss ? 'taunt' : 'idle2'; if (owns(cast, who, n) && (!f.boss || Math.random() < 0.5)) { fig.act = { n, t: 0 }; return fig.act; } }
