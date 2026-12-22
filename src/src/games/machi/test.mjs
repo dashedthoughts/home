@@ -54,17 +54,54 @@ ok(A.meta.signs.every((q) => q.iw <= 5), 'sign plates are at most 7 voxels (3.5 
 for (const [n, f] of [['park', flatPark], ['district', () => randomDistrict(5)], ['empty', emptyLot]]) { const w = f(); let s = 0; for (const b of w.blocks) if (b) s++; ok(s > 96 * 96 * 4, `template ${n} builds (${s} voxels)`); }
 
 {
-  // neighbourhood requests: none is done in the untouched world, each completes when its blocks are added
-  const { REQUESTS, progress } = await import('./core/requests.js');
+  // the evening: played in order from the sleeping block, every favour starts at 0, finishes after its blocks, and
+  // the parts of the block that wake up never finish a favour on their own
+  const { REQUESTS, RESIDENTS, progress, nextRequest } = await import('./core/requests.js');
+  const { sleepingBlock, wakeList, REGIONS } = await import('./core/sleep.js');
+  const base = sleepingBlock().world, { world: w, patches } = sleepingBlock();
+  ok(REQUESTS.length === 12 && new Set(REQUESTS.map((r) => r.id)).size === 12, 'twelve different favours');
+  ok(REQUESTS.every((r) => RESIDENTS[r.who]), 'every favour has a neighbour');
+  ok(new Set(REQUESTS.map((r) => r.tool || (r.photo ? 'photo' : 'walk'))).size >= 7, 'the chain teaches seven different things');
+  ok(REQUESTS.every((r, i) => !i || r.hour > REQUESTS[i - 1].hour), 'the evening only moves forward');
+  const names = buildStamps().map((q) => q.name);
+  ok(REQUESTS.every((r) => !r.stamp || names.includes(r.stamp)), 'every piece a favour hands you exists');
+  let lit = 0, litAwake = 0; const LIT = (b) => BLOCKS[b].emit; for (let i = 0; i < w.N; i++) { if (LIT(w.blocks[i])) lit++; if (LIT(A.blocks[i])) litAwake++; }
+  ok(lit < litAwake * 0.02, `the block starts asleep (${lit} lit voxels against ${litAwake} awake)`);
+  const wake = (names2) => { for (const q of names2) { ok(!!REGIONS[q], `region ${q} exists`); for (const [x, y, z, b] of wakeList(w, patches, q)) w.set(x, y, z, b); } };
+  const done = [];
   for (const r of REQUESTS) {
-    if (r.photo) continue;
-    const w = A.clone(); w.meta = A.meta;
-    ok(progress(r, w, A) === 0, `request "${r.id}" starts at 0`);
-    const [x0, y0, z0, x1, y1, z1] = r.box; let added = 0;
-    const id = r.ids ? ID[r.ids[0]] : ID.stone;
-    for (let y = y0; y <= y1 && added < r.need; y++) for (let z = z0; z <= z1 && added < r.need; z++) for (let x = x0; x <= x1 && added < r.need; x++) if (w.get(x, y, z) === 0) { w.set(x, y, z, id); added++; }
-    ok(progress(r, w, A) >= r.need, `request "${r.id}" completes after ${r.need} blocks (${progress(r, w, A)})`);
+    ok(nextRequest({ done }) === r, `"${r.id}" comes next`);
+    if (r.wakesFirst) wake(r.wakesFirst);
+    if (!r.photo && !r.walk) {
+      ok(progress(r, w, base) < r.need && (r.id === 'shop' || progress(r, w, base) === 0), `"${r.id}" is not done before you start (${progress(r, w, base)})`);
+      const [x0, y0, z0, x1, y1, z1] = r.box; let n = 0;
+      const id = r.less ? 0 : r.ids ? ID[r.ids[0]] : ID.stone, over = r.less || r.tool === 'paint';
+      for (let y = y0; y <= y1 && n < r.need; y++) for (let z = z0; z <= z1 && n < r.need; z++) for (let x = x0; x <= x1 && n < r.need; x++) { const c = w.get(x, y, z); if (r.less ? c === ID.crate : over ? c !== 0 : c === 0) { w.set(x, y, z, id); n++; } }
+      ok(progress(r, w, base) >= r.need, `"${r.id}" completes after ${r.need} (${progress(r, w, base)})`);
+    }
+    wake(r.wakes); done.push(r.id);
   }
+  ok(nextRequest({ done }) === null, 'and then the evening is over');
+  let asleep = 0; for (const p of Object.values(patches)) for (let i = 0; i < p.length; i += 5) if (w.get(p[i], p[i + 1], p[i + 2]) === p[i + 3]) asleep++;
+  ok(asleep === 0, `after twelve favours nothing is left asleep (${asleep})`);
+  // the pieces the game hands you do the job when put down once per ask
+  const S = Object.fromEntries(buildStamps().map((q) => [q.name, q]));
+  for (const [rid, name, at, times] of [['bench', 'Bench', [8, 4, 31], 1], ['vending', 'Vending machine', [45, 4, 57], 1], ['shop', 'Flower shop', [64, 4, 34], 1], ['canal', 'Street lamp', [20, 4, 82], 3], ['garden', 'Planter', [32, 23, 57], 2]]) {
+    const q = sleepingBlock().world, r = REQUESTS.find((k) => k.id === rid), ed = new Editor(q);
+    for (let k = 0; k < times; k++) ed.stamp(S[name], at[0] + k * 4, at[1], at[2], r.rot || 0);
+    ok(progress(r, q, base) >= r.need, `${times} x ${name} finishes "${rid}" (${progress(r, q, base)}/${r.need})`);
+  }
+  // people: everyone finds ground to stand on, nobody walks into a wall or the canal
+  const { Life } = await import('./core/life.js');
+  const L = new Life(w, rng(3)); for (const id of Object.keys(RESIDENTS)) L.resident(id); L.extras(6);
+  ok(L.people.length === 16, 'ten neighbours and six passers-by');
+  let inWall = 0, wet = 0, walked = 0; const from = L.people.map((q) => [q.x, q.z]);
+  for (let i = 0; i < 60 * 90; i++) { L.step(1 / 60, null); if (i % 10 === 0) for (const q of L.people) { const b = w.get(Math.floor(q.x), Math.floor(q.y + 1.6), Math.floor(q.z)); if (b && OPAQUE[b]) inWall++; if (w.get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)) === ID.water) wet++; } }
+  L.people.forEach((q, i) => { if (Math.hypot(q.x - from[i][0], q.z - from[i][1]) > 2) walked++; });
+  ok(inWall === 0 && wet === 0, `90 seconds of strolling: ${inWall} steps in a wall, ${wet} in the canal`);
+  ok(walked >= 10, `${walked} of 16 are somewhere else after 90 seconds`);
+}
+{
   const plot = A.meta.landmarks.plot; let filled = 0; for (let z = plot[2]; z <= plot[5]; z++) for (let x = plot[0] + 1; x < plot[3]; x++) if (A.get(x, GY + 1, z)) filled++;
   ok(filled === 0, 'the empty plot is empty above head height');
 }
