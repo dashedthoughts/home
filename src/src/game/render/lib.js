@@ -108,7 +108,7 @@ export function roadMaterial() {
             float ds = mod(s - off + G * .5, G) - G * .5;
             e += lampE(vec2(x - lx, ds), lh) + lampE(vec2(x - lx, abs(ds) - G), lh);
             float hs = mod(hit.y - off + G * .5, G) - G * .5;
-            spec += exp(-sq((hit.x - lx) / (.5 + rough * 2.2))) * exp(-sq(hs / (1.2 + rough * 9.))) * step(t, 90.);
+            spec += exp(-sq((hit.x - lx) / (.5 + rough * 2.2))) * exp(-sq(hs / ((1.2 + rough * 9.) * mix(2.6, 1., uMirror)))) * step(t, 90.);
             if (vL.y > .5) break;
           }
           e *= .95;
@@ -123,7 +123,7 @@ export function roadMaterial() {
         // reflections: a real mirror of the city, pulled long and broken up by the surface
         float fres = .03 + .97 * spow(1. - max(0., dot(N, V)), 5.);
         vec3 sky = mix(uFogTop, uFog, .35) * .8 + uGlowC * uDay * .25;
-        vec3 refl = sky + vT * spec * mix(2.4 * smoothstep(3., 16., dist), .0, uMirror) * (1. - uDay);
+        vec3 refl = sky + vT * spec * mix(1.5 * smoothstep(3., 16., dist), .0, uMirror) * (1. - uDay);
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.);
           vec2 m = mp.xy / mp.w;
@@ -256,7 +256,7 @@ export function glowMaterial({ gain = 1, fog = true } = {}) {
       void main(){
         vec4 c = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
         float s = length(instanceMatrix[0].xyz);
-        vec4 mv = viewMatrix * c; mv.xy += position.xy * s; mv.z += min(s * .3, 1.);
+        vec4 mv = viewMatrix * c; mv.xy += position.xy * s; mv.xyz *= 1. - min(min(s * .3, 1.) / length(mv.xyz), .5); // nearer along the line of sight, so it stays on its lamp
         vUv = uv;
         vCol = vec3(1.);
         #ifdef USE_INSTANCING_COLOR
