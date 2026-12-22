@@ -1,7 +1,7 @@
 // KAZE audio: WebAudio synthesis only. A wind bed that follows the wind field, a breathy flute (sine + filtered
 // breath noise with pitch bends) playing sparse phrases on the in scale, Karplus-Strong koto plucks, taiko,
 // inharmonic sword rings, footsteps per ground. Quiet by design; near silence in standoffs.
-import { CHAPTERS } from './data.js';
+import { storyOf, CHAPTERS } from './data.js';
 import { SCORE, TEMPO, INSTR, freq, loopBars } from './score.js';
 const SCALE = [293.66, 311.13, 392.0, 440.0, 466.16, 587.33, 622.25, 783.99]; // D Eb G A Bb D Eb G (in scale)
 export class Audio {
@@ -20,7 +20,7 @@ export class Audio {
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // wind bed: two filtered noise layers
     const mk = (type, f, q) => { const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const gn = c.createGain(); gn.gain.value = 0; s.connect(b); b.connect(gn); gn.connect(this.amb); s.start(); return { s, b, gn }; };
-    this.w1 = mk('bandpass', 420, 0.7); this.w2 = mk('bandpass', 1900, 6);
+    this.w1 = mk('bandpass', 420, 0.7); this.w2 = mk('bandpass', 1900, 6); this.fire = mk('lowpass', 420, 0.4);
     this.on = true; this.setVolume(this.vol);
   }
   setVolume(v) { Object.assign(this.vol, { volume: v.volume, music: v.music, sfx: v.sfx, muted: v.muted }); if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.vol.muted ? 0 : this.vol.volume * 0.9, t, 0.05); this.music.gain.setTargetAtTime(this.vol.music * 0.8, t, 0.05); this.sfx.gain.setTargetAtTime(this.vol.sfx, t, 0.05); this.amb.gain.setTargetAtTime(this.vol.sfx * 0.9, t, 0.05); }
@@ -52,8 +52,17 @@ export class Audio {
   taikoM(when, amp, low = 1) { const c = this.ctx, o = c.createOscillator(); o.frequency.setValueAtTime(95 * low, when); o.frequency.exponentialRampToValueAtTime(46 * low, when + 0.35); const g = c.createGain(); this.env(g, when, 0.006, amp, 0.6, 0.5); o.connect(g); g.connect(this.music); o.start(when); o.stop(when + 0.65); }
   ringM(when, f, amp) { const c = this.ctx; for (const [r, d, a] of [[1, 2.6, 1], [2.76, 1.4, 0.4], [5.4, 0.7, 0.2]]) { const o = c.createOscillator(); o.frequency.value = f * r; const g = c.createGain(); g.gain.setValueAtTime(amp * a, when); g.gain.exponentialRampToValueAtTime(0.0001, when + d); o.connect(g); g.connect(this.music); o.start(when); o.stop(when + d + 0.02); } }
   // schedule whole bars ahead of the audio clock; a state change waits for the next bar line
+  // the present notes fade in `fade` seconds and are let go; the next music starts clean on a new clock
+  hardCut(state, fade = 0.3, wait = 0.35) {
+    const c = this.ctx, t = c.currentTime, old = this.music, nw = c.createGain(); nw.gain.value = this.vol.music * 0.8; nw.connect(this.mlp); this.music = nw;
+    old.gain.cancelScheduledValues(t); old.gain.setValueAtTime(old.gain.value, t); old.gain.linearRampToValueAtTime(0, t + fade); setTimeout(() => { try { old.disconnect(); } catch (e) { /* gone */ } }, fade * 1000 + 200);
+    this.mState = state; this.pending = null; this.barIdx = 0; this.barT = t + wait; this.nightN = 0;
+  }
   scoreTick(key, want, horizon) {
     const c = this.ctx; if (!SCORE[key]) return;
+    const quick = (x) => x === 'silent' || x === 'night' || x === 'standoff';
+    if (want !== this.mState && this.mState && (quick(want) || quick(this.mState))) this.hardCut(want, want === 'silent' ? 0.12 : 0.5, want === 'silent' ? 0 : 0.6);
+    if (want === 'silent') { this.mKey = key; return; }
     if (key !== this.mKey) { this.mKey = key; this.pending = want; this.mlp.frequency.setTargetAtTime(key === 'snow' ? 1500 : 9000, c.currentTime, 0.5); }
     const beat = 60 / TEMPO[key], bar = beat * 4;
     if (this.barT == null || this.barT < c.currentTime - bar) { this.barT = c.currentTime + 0.1; this.barIdx = 0; this.mState = want; this.pending = null; }
@@ -61,7 +70,7 @@ export class Audio {
     while (this.barT < c.currentTime + horizon) {
       if (this.pending) { this.mState = this.pending; this.pending = null; this.barIdx = 0; this.lastSwitch = this.barT; }
       const st = SCORE[key][this.mState], L = loopBars(this.mState), b = this.barIdx % L;
-      for (const stem in st) for (const [t, n, d] of st[stem][b]) this.playEvent(stem, n, this.barT + t * beat, d * beat);
+      for (const stem in st) for (const [t, n, d] of st[stem][b]) if (this.mState !== 'night' || stem !== 'flute' || this.nightN++ < this.nightMax) this.playEvent(stem, n, this.barT + t * beat, d * beat);
       this.barT += bar; this.barIdx++;
       // victory resolves its phrase once, then the calm arrangement returns
       if (this.mState === 'victory' && this.barIdx >= L) this.pending = 'calm';
@@ -69,8 +78,14 @@ export class Audio {
     }
   }
   musicState(s) {
+    if (this.scene === 'fall' || this.scene === 'ran' || s.lesson || s.bossIntro > 0) return 'silent'; // words, and the last cut, are heard in the wind alone
+    if (s.phase === 'narr' || s.phase === 'ending') {
+      const S = storyOf(s), now = S.scenes.find((q) => s.pt >= q[1] && s.pt < q[2]), id = now ? now[0] : ''; this.nightMax = s.phase === 'ending' ? 6 : s.prologue ? 0 : s.ch + 1;
+      if (s.phase === 'ending' && s.pt < S.from) return this.mState === 'silent' ? 'silent' : 'victory';
+      if (id.startsWith('night') || id === 'prologue_ferry') return s.phase === 'narr' && !s.prologue && s.pt > S.lines[1][2] ? 'silent' : 'night'; // the next road begins in silence
+    }
     if (s.phase === 'ending' || s.phase === 'credits' || s.phase === 'fin') return 'ending';
-    if (s.phase === 'standoff' && s.so && s.so.st !== 'walk') return 'standoff';
+    if (s.phase === 'standoff' && s.so) return 'standoff';
     if (s.arena && s.arena.boss) { const b = s.foes.find((f) => f.boss); if (!b || b.st === 'dead') return 'victory'; return b.phase === 2 ? 'boss2' : 'boss'; }
     if (s.arena) return s.foes.some((f) => f.st !== 'dead') ? 'fight' : 'victory';
     return this.mState === 'victory' ? 'victory' : 'calm';
@@ -149,7 +164,8 @@ export class Audio {
       case 'guardbreak': this.taiko(t, 0.4, 0.8); this.noiseHit(t, 300, 0.25, 0.2, 'lowpass'); break;
       case 'hurt': this.taiko(t, 0.3, 0.7); this.noiseHit(t, 600, 0.15, 0.12, 'bandpass', 1, 200); break;
       case 'tell': if (c.red) this.ring(t, 2100, 0.035, 0.4); else this.noiseHit(t, 5000, 0.05, 0.03, 'highpass'); break;
-      case 'kill': if (c.boss) { this.taiko(t, 0.6, 0.8); this.taiko(t + 0.5, 0.4, 0.7); this.pluck(SCALE[0], t + 1.2, 0.15); this.pluck(SCALE[2], t + 1.45, 0.12); this.pluck(SCALE[3], t + 1.7, 0.12); } else this.pluck(SCALE[(Math.random() * 3) | 0] / 2, t + 0.2, 0.1); break;
+      case 'lesson': this.ring(t, 1500, 0.08, 3); break;
+      case 'kill': if (!c.boss) this.pluck(SCALE[(Math.random() * 3) | 0] / 2, t + 0.2, 0.1); break;
       case 'step': this.step(t, C.key === 'snow' ? 'snow' : C.key === 'torii' ? 'stone' : C.key === 'castle' && s.p.x > C.bridge[0] ? 'wood' : C.key === 'terraces' ? 'earth' : 'grass', c.run); break;
       case 'land': this.step(t, 'earth', true); break;
       case 'dodge': this.noiseHit(t, 500, 0.25, 0.06, 'bandpass', 0.8, 1400); break;
@@ -169,14 +185,15 @@ export class Audio {
       case 'checkpoint': this.pluck(SCALE[5], t, 0.06); break;
       case 'pluck': this.pluck(SCALE[[0, 3, 5][(c.step - 1) % 3]], t, 0.14); break;
       case 'haiku': [5, 3, 2, 0].forEach((k, i) => this.pluck(SCALE[k], t + 0.4 + i * 0.3, 0.12)); break;
-      case 'boss': this.taiko(t, 0.5); this.taiko(t + 0.6, 0.35); this.taiko(t + 1.0, 0.55, 0.85); this.drumT = 2.4; break;
+      case 'boss': this.taiko(t, 0.3, 0.7); break;
+      case 'duel': this.taiko(t, 0.5); this.taiko(t + 0.6, 0.35); this.taiko(t + 1.0, 0.55, 0.85); this.drumT = 2.4; break;
       case 'cine': { const b = c.b; // the grand scenes
         if (b === 'slam') { this.duckT = 1; this.taiko(t, 0.75, 0.55); this.taiko(t + 0.09, 0.4, 0.5); this.noiseHit(t, 240, 0.7, 0.22, 'lowpass'); }
         else if (b === 'stroke') this.noiseHit(t, 700, 0.55, 0.13, 'bandpass', 0.7, 3200);
         else if (b === 'clash') { this.taiko(t, 0.5, 0.9); this.ring(t + 0.02, 1100 + Math.random() * 500, 0.09, 1.3); this.noiseHit(t, 1800, 0.2, 0.14, 'bandpass', 0.7, 400); }
         else if (b === 'grand') { for (let i = 0; i < 7; i++) this.taiko(t + i * 0.15, 0.22 + i * 0.05, 0.7); this.noiseHit(t, 300, 2.2, 0.16, 'bandpass', 0.6, 1500); }
         else if (b === 'gale') { this.taiko(t, 0.8, 0.6); this.noiseHit(t, 500, 1.5, 0.24, 'bandpass', 0.5, 2600); this.ring(t, 520, 0.06, 2.4); }
-        else if (b === 'hush') this.duckT = 2.8;
+        else if (b === 'hush') { /* silence is a state of the score now (musicState) */ }
         else if (b === 'cut') { this.duckT = 2; this.ring(t, 1900, 0.14, 2.6); this.noiseHit(t, 5200, 0.22, 0.2, 'bandpass', 0.6, 700); }
         else if (b === 'break') { this.taiko(t, 0.8, 0.5); this.noiseHit(t, 260, 0.9, 0.2, 'lowpass'); this.pluck(SCALE[0], t + 0.7, 0.14); this.pluck(SCALE[2], t + 1.1, 0.12); }
         else if (b === 'sheathe') { this.noiseHit(t - 0, 2400, 0.3, 0.06, 'bandpass', 2, 3600); this.ring(t + 0.42, 2300, 0.05, 0.5); this.taiko(t + 0.44, 0.25, 1.2); }
@@ -198,7 +215,7 @@ export class Audio {
     if (!this.on || !this.ctx || this.paused) return;
     const c = this.ctx, t = c.currentTime; this.t += dt;
     const standoff = s.phase === 'standoff' && s.so && s.so.st !== 'walk';
-    const quiet = standoff ? 0.08 : s.phase === 'haiku' ? 0.6 : s.phase === 'dead' ? 0.3 : 1;
+    const quiet = standoff ? 0.08 : s.phase === 'haiku' ? 0.6 : s.phase === 'dead' ? 0.3 : this.scene === 'fall' || this.scene === 'ran' ? 0.25 : 1;
     this.duck += (quiet - this.duck) * Math.min(1, dt * (standoff ? 3 : 1));
     const w = Math.abs(s.wind.w), gust = Math.max(s.wind.gust || 0, (this.extGust || 0) * 0.8); // the wind sound swells with each visible gust
     this.w1.gn.gain.setTargetAtTime((0.025 + w * 0.06 + gust * 0.05) * this.duck, t, 0.3); this.w1.b.frequency.setTargetAtTime(320 + w * 500 + gust * 400, t, 0.4);
@@ -206,7 +223,10 @@ export class Audio {
     this.music.gain.setTargetAtTime(this.vol.music * 0.8, t, 0.3);
     // the score: one theme, the chapter's arrangement, the state of the game; ducked under narration
     this.scoreTick(CHAPTERS[s.ch].key, screen === 'title' ? 'calm' : this.musicState(s), 0.3);
-    const duck = s.phase === 'narr' ? 0.6 : this.duckT > 0 ? 0.65 : 1; if (this.duckT > 0) this.duckT -= dt;
+    const duck = this.duckT > 0 ? 0.65 : 1; if (this.duckT > 0) this.duckT -= dt;
     this.duckG.gain.setTargetAtTime(duck, t, 0.08);
+    // that night has a sound of its own: the roof burning, near or far, and the odd beam letting go
+    const S = s.phase === 'narr' || s.phase === 'ending' ? storyOf(s) : null, now = S && S.scenes.find((q) => s.pt >= q[1] && s.pt < q[2]), heat = !now || screen !== 'play' || (!s.prologue && s.phase === 'narr' && s.pt > S.lines[1][2]) ? 0 : { prologue_ferry: 0.35, night1: 1, night2: 0.7, night3: 0.3, night5: 0.9 }[now[0]] || 0;
+    this.fire.gn.gain.setTargetAtTime(heat * 0.09, t, 0.4); if (heat && Math.random() < dt * 9 * heat) this.noiseHit(t, 1500 + Math.random() * 2600, 0.02 + Math.random() * 0.03, 0.05 * heat * Math.random(), 'bandpass', 2); if (heat > 0.6 && Math.random() < dt * 0.25) this.taiko(t, 0.12, 0.6);
   }
 }

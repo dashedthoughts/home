@@ -23,6 +23,7 @@ export function botInput(s, m) {
     }
   }
   if (s.phase !== 'play') return I;
+  if (s.lesson && !s.lesson.done) { if (s.lesson.t > 2) { I.left = true; I.run = true; } return I; }
   const d = D(s), pw = d.parry;
   const foes = s.foes.filter((f) => f.st !== 'dead' && f.st !== 'enter');
   // most urgent incoming melee attack
@@ -110,6 +111,7 @@ export function personaInput(s, m) {
     return I;
   }
   if (s.phase !== 'play') return I;
+  if (s.lesson && !s.lesson.done) { if (s.lesson.t > (m.kind === 'masher' ? 8 : 5)) I.left = true; else if (s.t >= m.nextCut) { tap('slash'); m.nextCut = s.t + 0.4; } return I; }
   const foes = s.foes.filter((f) => f.st !== 'dead' && f.st !== 'enter');
   // perceive new telegraphs and plan a response that lands after the reaction time
   for (const f of foes) if (f.st === 'wind' && f.stt < DT * 1.5) {

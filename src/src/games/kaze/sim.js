@@ -1,6 +1,6 @@
 // KAZE simulation: pure, deterministic, fixed 60 Hz. No DOM, no Math.random, no wall clock.
 // State is a plain object. step(s, input) advances one tick and pushes render/audio cues into s.cues.
-import { DIFF, ATK, FOES, BOSSES, CHAPTERS, groundH, HAIKU, COMBAT, answerTo, MASS, ARMS, ARM_ORDER, armsAt, storyOf } from './data.js';
+import { speech, DIFF, ATK, FOES, BOSSES, CHAPTERS, groundH, HAIKU, COMBAT, answerTo, MASS, ARMS, ARM_ORDER, armsAt, storyOf } from './data.js';
 export const DT = 1 / 60;
 const KEYS = ['left', 'right', 'up', 'down', 'run', 'walk', 'dodge', 'slash', 'heavy', 'parry', 'focus', 'interact', 'wind', 'heal', 'swap', 'confirm', 'cancel'];
 export const blankInput = () => { const o = { choose: 0 }; for (const k of KEYS) o[k] = false; return o; };
@@ -45,7 +45,7 @@ export function loadChapter(s, ch, cp = 0) {
   let x = 120; if (cp > 0 && shrines[cp - 1]) x = shrines[cp - 1].x + 40;
   for (const e of s.ev) if (e.x < x - 40 && e.t !== 'hidden' && e.t !== 'fox') e.done = true;
   for (const e of s.ev) if ((e.t === 'hidden' && s.hidden.includes(e.id)) || (e.t === 'fox' && s.charms.includes(e.id))) e.done = e.found = true;
-  s.cp = cp; s.cpX = x; s.foes = []; s.arrows = []; s.arena = null; s.so = null; s.hk = null; s.token = 0;
+  s.lesson = null; s.cp = cp; s.cpX = x; s.foes = []; s.arrows = []; s.arena = null; s.so = null; s.hk = null; s.token = 0;
   const fe = s.ev.find((e) => e.t === 'fox' && !e.done);
   s.fox = fe ? { ev: fe.i, x: fe.x, st: 'sit', wp: 0, face: -1, t: 0, charm: false } : null;
   const d = D(s); s.p.hpMax = d.hp; s.p.hp = d.hp; s.p.res = Math.max(s.p.res, 1);
@@ -71,7 +71,7 @@ export function step(s, I) {
     case 'standoff': stepStandoff(s, I); break;
     case 'haiku': stepHaiku(s, I); break;
     case 'dead': if (s.pt > 1.3 || (s.pt > 0.4 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash')))) respawn(s); break; // cheap death: back at the shrine in under 2 s
-    case 'narr': if (s.pt > storyOf(s).end || (s.pt > 1.2 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash') || pressed(s, I, 'interact')))) { if (s.prologue) { s.prologue = false; s.phase = 'play'; s.pt = 0; s.card = { ch: s.ch, t: 0 }; } else nextChapter(s); } break;
+    case 'narr': if (s.pt > storyOf(s).end || (s.pt > 1.2 && pressed(s, I, 'confirm'))) { if (s.prologue) { s.prologue = false; s.phase = 'play'; s.pt = 0; s.card = { ch: s.ch, t: 0 }; } else nextChapter(s); } break;
     case 'ending': stepEnding(s); if (s.pt > storyOf(s).end || (s.pt > 3 && pressed(s, I, 'confirm'))) { s.phase = 'credits'; s.pt = 0; } break;
     case 'credits': if (s.pt > 26 || (s.pt > 1.5 && pressed(s, I, 'confirm'))) { s.phase = 'fin'; s.pt = 0; s.done = true; s.lethalUnlocked = true; } break;
     case 'fin': break;
@@ -143,10 +143,12 @@ function stepPlay(s, I) {
     if (!b) s.bossIntro = 0;
     else {
       const side = p.x <= b.x ? -1 : 1, lim = b.x + side * COMBAT.introGap; if (side < 0 ? p.x > lim : p.x < lim) { p.x = lim; p.vx = 0; }
+      if (s.bossIntro > 0.7 && s.introLen - s.bossIntro > 1 && pressed(s, I, 'confirm')) s.bossIntro = 0.7; // enough said
       s.bossIntro -= DT; if (s.bossIntro <= 0) { s.bossIntro = 0; b.engaged = true; if (b.st === 'enter') setF(s, b, 'ready'); b.readyT = 0.5 + rnd(s) * 0.4; cue(s, 'duel', { boss: b.boss }); }
     }
   }
   for (const f of s.foes) updateFoe(s, f);
+  stepLesson(s);
   s.foes = s.foes.filter((f) => !(f.st === 'dead' && f.stt > 2.2));
   updateArrows(s);
   updateFox(s);
@@ -202,7 +204,9 @@ function startFight(s, e) {
   const boss = e.t === 'boss';
   const x0 = e.x - (boss ? 420 : 380), x1 = e.x + (boss ? 400 : 440);
   s.arena = { ev: e.i, x0, x1, boss, clearT: 0 };
-  if (boss) { const f = makeFoe(s, null, e.x + 330, e.boss); f.tx = e.x + 160; s.foes.push(f); cue(s, 'boss', { boss: e.boss }); s.bossIntro = COMBAT.bossIntro; }
+  if (boss) { const f = makeFoe(s, null, e.x + 330, e.boss); f.tx = e.x + 160; s.foes.push(f); cue(s, 'boss', { boss: e.boss });
+    // he says it once; after a death there is nothing left to say
+    const said = s.spoken || (s.spoken = {}); s.introWords = !said[e.boss]; s.introLen = s.bossIntro = s.introWords ? speech(e.boss).end : COMBAT.bossIntro; said[e.boss] = 1; }
   else e.foes.forEach((type, i) => {
     const left = i === 2 || (i === 1 && e.foes.length === 2 && type !== 'archer' && s.ch >= 2);
     const fx = left ? x0 - 40 : x1 + 40 + i * 60;
@@ -239,7 +243,7 @@ function updatePlayer(s, I) {
   switch (p.st) {
     case 'idle': case 'move': case 'air': {
       // on the road the ronin runs by default (walk to stroll); in a fight or a standoff he walks unless told to run
-      const fightPace = !!s.arena || s.phase === 'standoff';
+      const fightPace = (!!s.arena && !s.lesson) || s.phase === 'standoff';
       const sp = (fightPace ? (I.run ? P.run : P.walk) : (I.walk ? P.walk : P.run)) * (fightPace ? ARMS[p.arm].run : 1);
       const tv = dir * sp;
       if (!fightPace && p.y <= 0 && tv * p.vx >= 0 && Math.abs(tv) > Math.abs(p.vx)) p.vx += Math.sign(tv) * Math.min(Math.abs(tv) - Math.abs(p.vx), P.run / P.runRamp * DT); // ramps up: walk blends into run
@@ -311,7 +315,7 @@ function updatePlayer(s, I) {
   p.x = Math.max(lo, Math.min(hi, p.x + p.vx * DT));
   // foes are solid: no walking through bodies (dodging through is allowed: the roll goes under)
   if (p.st !== 'dodge') for (const f of s.foes) {
-    if (f.st === 'dead' || f.st === 'enter') continue;
+    if (f.st === 'dead' || f.st === 'enter' || f.st === 'lesson') continue; // (he steps aside for the boy)
     // walking up to a foe who is squared up, the ronin stops at the measure (a body and a half); only a strike, or a foe
     // who is reeling or open, lets him close to bodyMin
     const measure = (p.st === 'idle' || p.st === 'move') && (f.st === 'ready' || f.st === 'approach' || f.st === 'block' || f.st === 'wind') && f.type !== 'archer';
@@ -394,6 +398,7 @@ function committed(f) { return f.st === 'act' || (f.st === 'wind' && (f.boss || 
 function hurtFoe(s, f, kind) {
   const p = s.p, W = ARMS[p.arm], F = foeDef(f), C = COMBAT, away = f.x >= p.x ? 1 : -1, mid = (f.x + p.x) / 2;
   const blade = kind === 'slash' || kind === 'heavy' || kind === 'counter';
+  if (f.st === 'lesson') { if (s.lesson) s.lesson.hits++; cue(s, 'clash', { x: mid, id: f.id, gm: 0, max: 1, heavy: 0, shield: 0 }); p.recoil = C.recoil; p.vx = -p.face * 170; p.buf = null; return; }
   // 1. an opened foe (parried, or his guard broken): the riposte. Regular foes die; a boss takes a deep cut.
   if (f.st === 'opened' && kind !== 'arrow') {
     f.engaged = true; f.hp -= f.boss ? C.riposteBoss : 99; s.stats.hits++; cue(s, 'riposte', { x: f.x, id: f.id }); s.slow = 0.35;
@@ -453,7 +458,20 @@ function hurtFoe(s, f, kind) {
   if ((F.armor || kind === 'slash') && committed(f)) return;
   if (f.st !== 'act') { setF(s, f, kind === 'slash' ? 'stun' : 'stagger'); f.stunT = kind === 'slash' ? C.stun : C.stagger; }
 }
+// ---------- the last lesson ----------
+// Sotetsu cannot be beaten with a cut. When he has nothing left he asks the boy to do again what he did that night: run.
+// Blows ring off him, he never strikes; when the ronin has run the length of the yard, he kneels.
+function startLesson(s, f) {
+  const e = s.ev[s.arena.ev]; if (s.token === f.id) s.token = 0; setF(s, f, 'lesson'); f.hp = 1; f.guard = 1; f.kb = 0; s.arrows = [];
+  s.arena.x0 = e.x - 840; s.lesson = { t: 0, hits: 0 }; s.slow = 0.8; s.hint = null; cue(s, 'lesson', { x: f.x, id: f.id });
+}
+function stepLesson(s) {
+  const L = s.lesson; if (!L || L.done) return; const f = s.foes.find((q) => q.boss && q.st === 'lesson'); if (!f) { s.lesson = null; return; }
+  L.t += DT; if (L.hits > 1 && L.t < 4) L.t = 4; f.guard = 1; f.vx = 0; f.face = s.p.x >= f.x ? 1 : -1;
+  if (s.p.x < s.arena.x0 + 60) { L.done = true; killFoe(s, f, 'ran'); }
+}
 function killFoe(s, f, how) {
+  if (f.boss === 'sotetsu' && how !== 'ran' && s.arena) { if (!s.lesson) startLesson(s, f); return; }
   if (s.token === f.id) s.token = 0;
   setF(s, f, 'dead'); f.hp = 0; s.stats.kills++; cue(s, 'kill', { x: f.x, id: f.id, how, boss: f.boss });
   if (f.boss) s.slow = 1.2;
@@ -568,6 +586,7 @@ function updateFoe(s, f) {
     case 'opened': if (f.stt >= (f.openT || (f.boss ? 0.95 : 1.25))) { setF(s, f, 'ready'); f.readyT = f.boss ? bossAnswer(s) : 0.4; recoverGuard(s, f); } break;
     // he leaps back out of reach into his second stance
     case 'shift': mv = -f.face * 520 * Math.max(0, 1 - f.stt * 2); if (f.stt >= 1.5) { setF(s, f, 'ready'); f.readyT = 0.3; } break;
+    case 'lesson': f.guard = 1; f.vx = 0; return; // he stands with the blade level and waits
     case 'dead': break;
   }
   if (f.st !== 'ready' && f.st !== 'approach' && f.st !== 'block') f.guard = 0; // only a squared-up foe holds a guard
@@ -631,7 +650,7 @@ function die(s) {
 function respawn(s) {
   const p = s.p;
   // un-finish the fight we died in; finished events stay finished
-  s.foes = []; s.arrows = []; s.arena = null; s.so = null; s.token = 0; s.tokenCD = 0;
+  s.foes = []; s.arrows = []; s.arena = null; s.so = null; s.token = 0; s.tokenCD = 0; s.lesson = null;
   for (const e of s.ev) if (!e.done && e.x > s.cpX - 60 && e.t === 'standoff') e.started = false;
   placePlayer(s, s.cpX); p.hp = p.hpMax; p.res = Math.max(1, p.res); s.phase = 'play'; s.pt = 0; cue(s, 'respawn', {});
 }
