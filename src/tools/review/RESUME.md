@@ -2,6 +2,11 @@
 
 Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site.
 
+## Running since 19:00 IST, 22 December
+Three workflows: Redline Tokyo (wf_20c35f21-fdf, ends on wt/r-road), KAZE (wf_36ac9f8f-d9a, ends on wt/k-figure), and kits plus other games
+(wf_564f09ea-412: wt/r-kit-marks, r-kit-signs, r-kit-life feed the Tokyo city; wt/g-kumite and wt/g-machi merge on their own).
+Resume a stopped one from its script with its run id; do not start it afresh. Worker brief and the lead's notes: scratchpad rv/BRIEF.md.
+
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
 > Add some more physics like NFS Underground. And then the neons should anyways be there and of course the Outrun mode.
