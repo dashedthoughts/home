@@ -1,0 +1,2 @@
+module.exports=async({ev,shot,p,settle})=>{ await ev(()=>{__game.goto(4,0);__game.advance(.2)}); await ev(()=>{const c=__game.engine.r.cine;c.warm('sotetsu');while(c.todo.length)c.idle()}); await settle(25); await ev(()=>__game.cine('fall','sotetsu',3.6)); await shot('p0');
+ await ev(()=>{const c=__game.engine.r.cine;c.on=null;c.warm('gonroku');}); await settle(25); await ev(()=>__game.cine('shift','gonroku',2.2)); await shot('p1'); };
