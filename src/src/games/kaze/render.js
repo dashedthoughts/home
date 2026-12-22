@@ -33,7 +33,8 @@ export class Renderer {
     this.cv.width = W; this.cv.height = H; this.v.W = W; this.v.H = H; this.dpr = dpr;
     const portrait = W / H < 1.2;
     this.v.k = portrait ? W / 430 : Math.min(H / 470, W / 640); // walking: the ronin about a quarter of the height; fights push in
-    this.v.gy = portrait ? H * 0.6 : H * 0.78; this.v.cy = this.v.gy - 100 * this.v.k;
+    const short = !portrait && H / dpr < 560 && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; this.v.gy = portrait ? H * 0.6 : short ? H * 0.645 : H * 0.78; // a phone on its side: the fight stands above the thumbs
+    this.v.cy = this.v.gy - 100 * this.v.k;
     this.portrait = portrait;
     if (this.ch >= 0) this.rebuild();
   }
