@@ -729,9 +729,3 @@ export function randomDistrict(seed = 3) {
   w.meta = { ...g.meta, cat: { x: 20, z: 28 }, spawn: { x: 10, z: 28, yaw: -Math.PI / 2 } };
   w.relight(); return w;
 }
-export const TEMPLATES = {
-  tokyo: { name: 'Tokyo corner', make: tokyo },
-  empty: { name: 'Empty lot', make: emptyLot },
-  park: { name: 'Flat park', make: flatPark },
-  district: { name: 'Random district', make: (s) => randomDistrict(s ?? (Date.now() % 100000)) },
-};
