@@ -123,7 +123,7 @@ export function roadMaterial() {
         // reflections: a real mirror of the city, pulled long and broken up by the surface
         float fres = .03 + .97 * spow(1. - max(0., dot(N, V)), 5.);
         vec3 sky = mix(uFogTop, uFog, .35) * .8 + uGlowC * uDay * .25;
-        vec3 refl = sky + vT * spec * mix(3.2, .0, uMirror) * (1. - uDay);
+        vec3 refl = sky + vT * spec * mix(2.4 * smoothstep(3., 16., dist), .0, uMirror) * (1. - uDay);
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.);
           vec2 m = mp.xy / mp.w;
@@ -241,7 +241,7 @@ export function signMaterial(tex) {
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform sampler2D map; varying float vG; varying vec2 vUv; varying vec3 vWp;
-      void main(){ vec4 t = texture2D(map, vUv); if (t.a < .4) discard; gl_FragColor = vec4(fogged(t.rgb * vG, vWp), 1.); }`,
+      void main(){ vec4 t = texture2D(map, vUv); if (t.a < .4) discard; if (!gl_FrontFacing) t.rgb = vec3(.012, .013, .018) / max(vG, .1); gl_FragColor = vec4(fogged(t.rgb * vG, vWp), 1.); }`,
   });
 }
 
