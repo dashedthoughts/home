@@ -209,11 +209,11 @@
 /* the lesson */
 .nk-lesson { position: absolute; left: 50%; top: clamp(84px, 17vh, 132px); transform: translateX(-50%); width: min(540px, calc(100% - 24px)); padding: 12px 18px; background: rgba(18,8,34,.93); border-left: 5px solid var(--signal); z-index: 2; pointer-events: none; }
 .nk-lesson b { font: 700 1.3rem/1 var(--f-display); letter-spacing: .08em; color: var(--signal); }
-.nk-lesson p { margin: 5px 0 0; font-size: 1.05rem; line-height: 1.4; }
+.nk-lesson p { margin: 5px 58px 0 0; font-size: 1.05rem; line-height: 1.4; }
 .nk-lesson.is-good { border-color: #6dff9a; } .nk-lesson.is-good b { color: #6dff9a; }
 .nk-lesson__dots { position: absolute; right: 16px; top: 14px; display: flex; gap: 5px; } .nk-lesson__dots i { width: 14px; height: 8px; background: rgba(255,255,255,.2); transform: skewX(-18deg); } .nk-lesson__dots .is-now { background: var(--signal); } .nk-lesson__dots .is-done { background: #6dff9a; }
 .nk-lesson__skip { position: absolute; right: 10px; bottom: 8px; pointer-events: auto; border: 0; background: transparent; padding: 8px 10px; font: 700 .85rem/1 var(--f-display) !important; color: var(--ink-muted) !important; text-decoration: underline; }
-.nk-lesson.is-over { top: 34%; pointer-events: auto; text-align: center; border-left: 0; border-top: 5px solid #6dff9a; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
+.nk-lesson.is-over p { margin: 0; } .nk-lesson.is-over { top: 34%; pointer-events: auto; text-align: center; border-left: 0; border-top: 5px solid #6dff9a; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
 @media (max-height: 520px) and (orientation: landscape) { .nk-lesson { top: 78px; padding: 7px 14px; width: min(440px, 60%); } .nk-lesson b { font-size: 1rem; } .nk-lesson p { font-size: .9rem; } .nk-lesson.is-over { top: 26%; padding: 12px; gap: 8px; } }
 
 @media (max-width: 860px) and (orientation: portrait) {
