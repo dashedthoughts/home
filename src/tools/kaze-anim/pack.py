@@ -22,8 +22,20 @@ def atlas(imgs, maxw):
     return S, R
 def webp(S, q):
     b = io.BytesIO(); Image.fromarray(S).save(b, 'WEBP', quality=q, alpha_quality=32, method=5); return b.getvalue()
+_src = None
+def sig(who, name):
+    """what a drawing was made from: the brush, the cloth, the camera and this move's own keys. Same signature, nothing to repaint"""
+    global _src
+    here = os.path.dirname(os.path.abspath(__file__))
+    if _src is None: _src = b''.join(open(os.path.join(here, f+'.py'), 'rb').read() for f in ('rig', 'figure', 'cloth', 'fling', 'cam', 'raster', 'brush', 'ink'))
+    m = importlib.import_module('clips_'+who.split(':')[0]); w = who.split(':')[1] if ':' in who else None
+    c = clips(who)[name]; L = m.LOOKS[w] if w else getattr(m, 'LOOK', None)
+    f = lambda o: o.tolist() if hasattr(o, 'tolist') else sorted(o) if isinstance(o, (set, frozenset)) else repr(o)
+    return hashlib.md5(_src+json.dumps([c, L, SD, SM, BOX], sort_keys=True, default=f).encode()).hexdigest()
 def job(a):
-    who, name = a; t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); key = who.split(':')[-1] if ':' in who else 'ren'; D = []
+    who, name = a; key = who.split(':')[-1] if ':' in who else 'ren'; pf = f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{key}/{name}"; sg = sig(who, name)
+    if os.path.exists(pf+'.json') and os.path.exists(pf+'.sig') and open(pf+'.sig').read() == sg: return f'{key}/{name} same'
+    t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); D = []
     pick = list(range(n)); dts = [float(d) for d in c['dt']]
     if os.environ.get('CINE'):
         key = 'x_'+key; pick = list(range(0, n, 2)); dts = [sum(dts[i:i+2]) for i in pick]; n = len(pick)
@@ -41,9 +53,9 @@ def job(a):
     for tag, L, O, q in (('d', D, OD, 46), ('m', M, OM, 50)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
     m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, **out)
-    for k in ('stride', 'seg3', 'ev', 'hold'):
+    for k in ('stride', 'seg3', 'ev', 'hold', 'sa', 'sz'):
         if c.get(k) is not None: m[k] = round(c[k], 2) if k == 'stride' else c[k]
-    json.dump(m, open(f'{CACHE}/{key}/{name}.json', 'w'), separators=(',', ':')); return f'{key}/{name} {n}f {time.time()-t0:.0f}s {os.path.getsize(f"{CACHE}/{key}/{name}.d.webp")//1024}k {os.path.getsize(f"{CACHE}/{key}/{name}.m.webp")//1024}k'
+    json.dump(m, open(f'{CACHE}/{key}/{name}.json', 'w'), separators=(',', ':')); open(f'{CACHE}/{key}/{name}.sig', 'w').write(sg); return f'{key}/{name} {n}f {time.time()-t0:.0f}s {os.path.getsize(f"{CACHE}/{key}/{name}.d.webp")//1024}k {os.path.getsize(f"{CACHE}/{key}/{name}.m.webp")//1024}k'
 def home(w):
     """the files a character's moves live in: the first set, then the later ones"""
     M = ['ren', 'ren2'] if w == 'ren' else ['arms:'+w, 'arms2:'+w] if w.startswith('r_') else ['foes:'+w, 'foes2:'+w, 'boss2:'+w]
@@ -51,7 +63,7 @@ def home(w):
     if os.environ.get('SET') == '1': M = M[:1]
     return [m for m in M if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"clips_{m.split(':')[0]}.py")) and clips(m)]
 def clips(m):
-    q = importlib.import_module('clips_'+m.split(':')[0]); return q.C if ':' not in m else q.ALL.get(m.split(':')[1], {})
+    from links import moves; return moves(m)
 def merge(out):
     os.makedirs(out, exist_ok=True); tot = 0; nf = 0
     for who in sorted(os.listdir(CACHE)):
@@ -73,6 +85,7 @@ if __name__ == '__main__':
         M = home(w); C = {k for m in M for k in clips(m)}; only = sys.argv[2].split(',') if len(sys.argv) > 2 else CINE[w].split(',') if os.environ.get('CINE') else C
         J += [(next(m for m in reversed(M) if k in clips(m)), k) for k in only if k in C]
     if os.environ.get('SKIP'): J = [j for j in J if not os.path.exists(f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{j[0].split(':')[-1] if ':' in j[0] else 'ren'}/{j[1]}.json")]
+    J.sort(key=lambda j: not j[0].startswith('k_')) # the new drawings first
     t = time.time()
     with Pool(int(os.environ.get('NP', 4))) as p:
         for r in p.imap_unordered(job, J, chunksize=1): print(r, flush=True)

@@ -51,7 +51,7 @@ def fit(C, L, X=121., Y=149.):
 def mirror(d):
     """the same stance looking the other way, for a move that ends behind the enemy"""
     w = lambda s, sg: 180-(d['yaw']*.35+sg*d.get(s+'fa', REST[s+'fa']))
-    return dict(d, x=-d['x'], yaw=180-d['yaw'], st=-d['st'], hy=180-d['hy'], rfx=-d['rfx'], lfx=-d['lfx'], rfz=-5., lfz=5., ra=-180-d['ra'], la=-180-d['la'] if 'la' in d else -105., sa=180-d['sa'] if d['sa'] > 0 else -180-d['sa'], rw=w('r', 1), lw=w('l', -1))
+    return dict(d, x=-d['x'], yaw=180-d['yaw'], st=-d['st'], hy=180-d['hy'], rfx=-d['rfx'], lfx=-d['lfx'], rfz=-5., lfz=5., ra=-180-d['ra'], la=-180-d['la'] if 'la' in d else -105., sa=180-d['sa'] if d['sa'] > 0 else -180-d['sa'], rw=w('r', 1), lw=w('l', -1), ss=20., grip=max(d['grip'], -12.))
 def ends(P, a=None, b=None):
     for i, q in ((0, a), (-1, b)):
         if q is not None: P[i] = tk([(0, q)], 1)[0]
@@ -84,37 +84,52 @@ def gaited(G, kind, n, stance, lift, hipadd, flex, amp, vel, up):
     keep = {k: v for k, v in G.items() if k in REST and k not in ('y', 'x', 'rk', 'lk', 'z') and not k.startswith(('rf', 'lf'))}
     def f(p, d): c = np.cos(2*np.pi*p); s = np.sin(2*np.pi*p); return dict(keep, **up(c, s, np.cos(4*np.pi*(p-.1)), G))
     return clip(add(P, f), loop=True, stride=st, dur=st/vel, vel=vel)
-def stalker(G, hy=12, **o):
-    """low and quiet, hips carried level, the weapon does not move"""
-    f = lambda c, s, c2, g: dict(dict(yaw=g['yaw']*.7+16-5*c, pitch=17, sb=14, st=g['st']*.6+5*c, roll=1.2*s, hp=2, hy=hy, ra=g['ra']+1.5*c2, sa=g['sa']+1.4*s), **{k: v(c, s, c2) if callable(v) else v for k, v in o.items()})
-    return gaited(G, WALK, 24, .60, 0., 6, 26, dict(hip=1.22, knee=.72, ank=.75), 150, f)
+def stalker(G, hy=10, **o):
+    """low and quiet: the hips ride level a hand above the knees, the feet are put down and stay down, the weapon does not move"""
+    n, S, vel, duty, out = 24, 91.26, 150, .62, []; w = S/(56./51.6*1.06); f0 = 5.+w*duty/2      # w = one stride in the units feet are posed in
+    for i in range(n):
+        p = i/n; c = np.cos(2*np.pi*(p-.06)); s = np.sin(2*np.pi*(p-.06)); c2 = np.cos(4*np.pi*(p-.12))
+        d = mk(REST, G, y=33+.7*c2, x=0, yaw=G['yaw']*.5+18-7*c, pitch=30, sb=15, st=G['st']*.6+6*c, roll=1.3*s, hp=5, hy=hy, ra=G['ra']+1.5*c2, sa=G['sa']+1.4*s, rk=16, lk=16, rfa=8, lfa=10)
+        for q, ph in (('r', 0.), ('l', .5)):
+            u = (p+ph) % 1
+            if u < duty: a = u/duty; d[q+'fx'] = f0-w*u; d[q+'fy'] = 0.; d[q+'fp'] = 10*max(0, 1-a/.12)-58*max(0, (a-.62)/.38)**1.5
+            else: a = (u-duty)/(1-duty); e = sm(a); d[q+'fx'] = f0-w*duty+w*duty*e; d[q+'fy'] = 6.5*np.sin(np.pi*a)**.8; d[q+'fp'] = -58*(1-e)**1.5+10*e-10*np.sin(np.pi*a)
+        d.update({k: v(c, s, c2) if callable(v) else v for k, v in o.items()}); out.append(d)
+    return clip(out, loop=True, stride=S, dur=S/vel, vel=vel)
 def runner(G, **o):
     """nearly flat behind the hat, the weapon streaming after him"""
-    f = lambda c, s, c2, g: dict(dict(yaw=24-8*c, pitch=34, sb=20+3*c2, st=4+10*c, sr=1.5*s, roll=2.5*s, hp=-10+1.5*c2, hy=8, lens=.6), **{k: v(c, s, c2) if callable(v) else v for k, v in o.items()})
+    f = lambda c, s, c2, g: dict(dict(yaw=24-8*c, pitch=42, sb=18+3*c2, st=4+10*c, sr=1.5*s, roll=2.5*s, hp=-4+1.5*c2, hy=8, lens=.6), **{k: v(c, s, c2) if callable(v) else v for k, v in o.items()})
     return gaited(G, RUN, 24, .32, 3.4, 4, 4, dict(hip=1.34, knee=1.02), 255, f)
-def moves(G, A, J0, JT, JF, GD):
+def sh(d, dx): return still(d, x=dx, rfx=dx/1.15, lfx=dx/1.15)      # the whole man moved over, so a long weapon still fits the paper
+def sw(d):
+    """the same legs, left foot leading"""
+    d = dict(d); f = [k for k in ('fx', 'fy', 'fp', 'fa', 'k')]
+    for k in f:
+        a, b = d.get('r'+k, REST['r'+k]), d.get('l'+k, REST['l'+k]); d['r'+k], d['l'+k] = b, a
+    return d
+def moves(G, A, J0, JT, JF, GD, left=False):
     """what the body does when it is not striking. A = where the weapon goes in each of them, J0 JT JF = leaving the ground, tucked, falling"""
-    c = {}; a = lambda k, d, **o: mk(G, d, A[k], o)
-    c['jump'] = qk([(0, a('sink', dict(F(17, -20, 0, -40), y=26, x=-3, yaw=36, st=-10, pitch=34, sb=20, hp=-8, lens=.5))), (1.6, J0), (4, still(J0, y=1)), (8, JT), (14, still(JT, y=.6, sb=3)), (22, JF)], 23, 23/40, None, JF)
-    c['land'] = qk([(0, mk(JF, F(18, -18, 0, -20), y=36)), (1.4, a('slam', dict(F(27, -24, 0, -58, 10, 20), y=18, x=2, yaw=34, st=-6, pitch=36, sb=30, hp=10, rk=34, lk=30, lens=.55))), (4.4, a('slam', dict(F(27, -24, 0, -56, 10, 20), y=18.6, x=2, yaw=34, st=-6, pitch=36, sb=28, hp=6, rk=34, lk=30, lens=.55))), (10, G)], 11, 11/34, None, G)
+    c = {}; a = lambda k, d, **o: mk(G, d, A[k], o); q_ = sw if left else (lambda d: d)
+    c['jump'] = qk([(0, a('sink', q_(dict(F(17, -20, 0, -40), y=26, x=-3, yaw=36, st=-10, pitch=34, sb=20, hp=-8, lens=.5)))), (1.6, J0), (4, still(J0, y=1)), (8, JT), (14, still(JT, y=.6, sb=3)), (22, JF)], 23, 23/40, None, JF)
+    c['land'] = qk([(0, mk(JF, q_(F(18, -18, 0, -20)), y=36)), (1.4, a('slam', q_(dict(F(27, -24, 0, -58, 10, 20), y=18, x=2, yaw=34, st=-6, pitch=36, sb=30, hp=10, rk=34, lk=30, lens=.55)))), (4.4, a('slam', q_(dict(F(27, -24, 0, -56, 10, 20), y=18.6, x=2, yaw=34, st=-6, pitch=36, sb=28, hp=6, rk=34, lk=30, lens=.55)))), (10, G)], 11, 11/34, None, G)
     LO = a('low', dict(F(46, -34, 0, -72, 4, -8), y=19, x=8, yaw=22, st=-4, pitch=58, sb=16, hp=-16, rk=34, lk=4, lens=.65))
-    c['dodge'] = qk([(0, mk(G, y=28, pitch=34)), (2.4, LO), (12, still(LO, y=-1, sb=3)), (16, mk(G, F(36, -34, 0, -40), y=27, x=6, pitch=36, sb=18)), (20, G)], 21, .42, None, G, vel=300)
-    P0 = a('draw', dict(F(26, -32, 0, -40, 8, 14), y=24, x=-8, yaw=64, st=-26, pitch=42, sb=18, hp=-10, rk=26, lk=26, lens=.5))
+    c['dodge'] = qk([(0, mk(G, y=28, pitch=34)), (2.4, LO), (12, still(LO, y=-1, sb=3)), (16, mk(G, {} if left else F(36, -34, 0, -40), y=27, x=6, pitch=36, sb=18)), (20, G)], 21, .42, None, G, vel=300)
+    P0 = a('draw', q_(dict(F(26, -32, 0, -40, 8, 14), y=24, x=-8, yaw=64, st=-26, pitch=42, sb=18, hp=-10, rk=26, lk=26, lens=.5)))
     P1 = a('pass', dict(F(47, -34, 0, -70, 6, -10), y=23, x=12, yaw=-8, st=24, pitch=46, sb=14, hp=-10, rk=24, lk=4, lens=.65)); P2 = a('past', dict(F(47, -34, 0, -70, 6, -10), y=21, x=14, yaw=-22, st=26, pitch=46, sb=18, hp=-6, rk=26, lk=4, lens=.65))
     M = mirror(G); T = a('turn', dict(F(18, -16, -16, -30, 0, 0), y=26, x=2, yaw=84, st=10, pitch=26, sb=18, hy=130, hp=4, rw=70, lw=60)); w = lambda d: dict(d, rw=d['yaw']*.35+d['rfa'], lw=d['yaw']*.35-d['lfa'])
     c['dash'] = clip(ends(tk([(0, w(P0)), (1.6, w(still(P0, y=-1))), (3, w(P1)), (4, w(P2)), (10, w(still(P2, y=-.8, sb=2))), (14, T), (17, mk(M, y=M['y']-5, sb=M['sb']+8)), (21, M)], 22), None, M), seg=[(8, .16), (14, .26)], vel=200)
-    H1 = a('hurt', dict(F(20, -32, 26, 0, 12, 14), y=36, x=-13, yaw=48, st=8, pitch=-26, sb=-26, hp=-30, hr=8, hy=14, rk=14, lk=30, mood=1., lens=.45)); H2 = a('fold', dict(F(18, -33, 0, 0, 10, 16), y=28, x=-13, yaw=44, st=-8, pitch=26, sb=30, hp=26, rk=26, lk=30, mood=1.))
+    H1 = a('hurt', q_(dict(F(20, -32, 26, 0, 12, 14), y=36, x=-13, yaw=48, st=8, pitch=-26, sb=-26, hp=-30, hr=8, hy=14, rk=14, lk=30, mood=1., lens=.45))); H2 = a('fold', q_(dict(F(18, -33, 0, 0, 10, 16), y=28, x=-13, yaw=44, st=-8, pitch=26, sb=30, hp=26, rk=26, lk=30, mood=1.)))
     c['hit'] = qk([(0, mk(H1, y=38, x=-8, sb=-18, hp=-20)), (1, H1), (5, still(H1, y=-1.4, sb=-4, hp=-6)), (8, H2), (10, still(H2, y=-.8)), (15, dict(G, mood=0.))], 16, .36, None, G)
     c['guardin'] = clip(ends(tk([(0, G), (1.4, still(GD, x=-3, y=-2)), (4, GD)], 5), G, GD), fps=60); c['guard'] = clip(alive(GD, 20, 1., .3, sa=.6), fps=16, loop=True)
-    K = still(GD, x=-9, y=-6, pitch=-6, sb=8, hp=12); K = mk(K, F(GD['rfx']-3, GD['lfx']-3, 12, -10, GD['rfa'], GD['lfa']), mood=1., lens=.6)
-    c['block'] = clip(ends(tk([(0, K), (1, still(K, x=-2.5, y=-1.5, pitch=-4)), (5, still(K, x=-3, y=-2)), (10, dict(GD, mood=0.))], 11), None, GD), fps=36)
+    K = still(GD, x=-12, y=1, pitch=-26, sb=-8, hp=8, st=-6, sa=A.get('jolt', 0)); K = mk(K, F(GD['rfx'], GD['lfx']-2, -6, 24, GD['rfa'], GD['lfa']) if left else F(GD['rfx']-2, GD['lfx'], 24, -6, GD['rfa'], GD['lfa']), mood=1., lens=.6)
+    c['block'] = clip(ends(tk([(0, K), (1, still(K, x=-2.5, y=-1.5, pitch=-4)), (4.4, still(K, x=-3, y=-3)), (7, still(GD, x=-3, y=-3, sb=8, hp=8)), (10, dict(GD, mood=0.))], 11), None, GD), fps=36)
     return c
-def dying(G, A, kneel, fall=None):
+def dying(G, A, kneel, left=False):
     """thrown back, he catches himself on what he carries, hangs there, and lets go"""
-    H1 = mk(G, F(20, -32, 28, 0, 12, 14), y=37, x=-12, yaw=48, st=8, pitch=-26, sb=-28, hp=-32, hr=8, hy=14, rk=14, lk=30, mood=1.); H1.update(A['hurt'])
-    E = mk(G, F(-23, -33, -86, -88, 1, 1), y=7.8, x=6, yaw=18, st=-6, pitch=85, sb=3, hp=85, rk=16, lk=8, mood=1., lens=.5, la=-40, lr=14, ls=2, rs=6, ra=-6, rr=26.5, sa=-1, ss=0, two=0.); E.update(A.get('lie', {}))
-    M = mk(E, F(-15, -26, -84, -86, 1, 1), y=17, x=4, pitch=52, sb=22, hp=58, ra=-30, rr=25, sa=-30); M.update(A.get('tip', {}))
-    S = mk(G, F(20, -26, 0, -20), y=33, x=-4, yaw=44, st=-4, pitch=24, sb=26, hp=28, mood=1.); S.update({k: v for k, v in kneel.items() if k in ('ra', 'rr', 'rs', 're', 'sa', 'ss', 'la', 'lr', 'ls', 'le', 'two', 'grip', 'lopen', 'pw', 'pd')})
+    q_ = sw if left else (lambda d: d); H1 = mk(G, q_(dict(F(20, -32, 28, 0, 12, 14), rk=14, lk=30)), y=37, x=-12, yaw=48, st=8, pitch=-26, sb=-28, hp=-32, hr=8, hy=14, mood=1.); H1.update(A['hurt'])
+    E = mk(G, F(-33, -38, -86, -88, 1, 1), y=9.6, x=17, yaw=18, st=-6, pitch=85, sb=3, hp=85, rk=16, lk=8, mood=1., lens=.5, la=-40, lr=14, ls=2, rs=6, ra=-6, rr=26.5, sa=-1, ss=0, two=0.); E.update(A.get('lie', {}))
+    M = mk(E, F(-24, -31, -84, -86, 1, 1), y=21, x=4, pitch=52, sb=22, hp=58, ra=-30, rr=25, sa=-30); M.update(A.get('tip', {}))
+    S = mk(G, q_(F(20, -26, 0, -20)), y=33, x=-4, yaw=44, st=-4, pitch=24, sb=26, hp=28, mood=1.); S.update({k: v for k, v in kneel.items() if k in ('ra', 'rr', 'rs', 're', 'sa', 'ss', 'la', 'lr', 'ls', 'le', 'two', 'grip', 'lopen', 'pw', 'pd')})
     k = [(0, still(H1, y=2, x=4, sb=8)), (1.5, H1), (6, still(H1, y=-1.5, sb=-3, hp=-5)), (10, S), (12.5, still(S, y=-1.5)), (15.5, still(kneel, y=-1.6, sb=5)), (18, kneel), (29, still(kneel, y=-.9, sb=4, hp=10)), (32.5, M), (35, E), (36.4, mk(E, y=9., pitch=83)), (38.5, E), (43, still(E, y=-.2))]
     return clip(tk(k, 44, up=.6), fps=30, hold=True)
 def rooted(P, X, a, b, back=False):
@@ -127,7 +142,7 @@ LOOKS = dict(r_split=_L['r_split']); C = {}
 B = mk(GUARD, two=1., grip=7., hy=8, drawn=1., saya=0., lopen=0., la=-60, lr=20, ls=0, le=16, lens=.5, cam=14.)
 one = dict(two=0., lopen=1.)
 # the stance: long and low, the blade asleep on the ground behind him
-G = mk(B, F(29, -34, 0, -24, 8, 18), y=33, x=2, yaw=42, st=-18, pitch=24, sb=16, ra=-122, rr=22, rs=-4, sa=-146, ss=-8, hp=2, re=16, le=14, rk=26, lk=20)
+G = mk(B, F(29, -34, 0, -24, 8, 18), y=32, x=3, yaw=42, st=-14, pitch=28, sb=16, ra=-140, rr=27, rs=4, sa=-150, ss=6, hp=2, re=12, le=14, rk=26, lk=20, la=-34, lr=22, ls=-4, two=0., lopen=.6)
 COIL = mk(G, F(24, -34, 14, 0, 10, 20), y=26, x=-14, yaw=70, st=-28, pitch=30, sb=18, ra=-150, rr=27, rs=2, sa=-157, ss=-14, hp=-6, rk=28, lk=34, la=6, lr=27, ls=-3, le=8, **one)
 RIP = mk(B, F(43, -34, 0, -62, 6, -4), y=29, x=4, yaw=14, st=10, pitch=26, sb=8, ra=-34, rr=28.4, rs=2, sa=-24, ss=4, hp=2, rk=16, lk=6, lens=.6)
 SKY = mk(B, F(45, -33, 0, -68, 6, -6), y=32, x=14, yaw=-8, st=18, pitch=22, sb=-16, ra=50, rr=28.4, rs=2, sa=56, ss=2, hp=-18, re=30, le=30, lens=.5, rk=14, lk=6)
@@ -138,10 +153,10 @@ STUCK = mk(B, F(48, -34, 0, -70, 4, -8), y=22, x=17, yaw=-2, st=14, pitch=48, sb
 FLAT = mk(B, F(46, -34, 0, -66, 8, -10), y=26, x=8, yaw=-22, st=40, pitch=30, sb=16, ra=-10, rr=28.4, rs=10, sa=-4, ss=30, hp=2, rk=24, lk=6, la=170, lr=28, ls=-6, le=10, lens=.65, **one)
 GONE = mk(FLAT, F(46, -34, 0, -70, 8, -12), y=22, x=13, yaw=-44, st=30, pitch=34, sb=20, ra=-26, rr=28, rs=-8, sa=10, ss=-36, la=150)
 # guard: the blade is a door and he stands behind it, palm on the flat, shoulder in
-WALL = mk(B, F(24, -32, 0, -20, 8, 16), y=33, x=-2, yaw=58, st=-20, pitch=18, sb=16, ra=2, rr=20, rs=-8, sa=-82, ss=-6, hp=4, hy=10, re=44, le=20, rk=24, lk=24, two=0., lopen=1., la=-30, lr=24, pw=1., pd=24.)
+WALL = mk(B, F(22, -38, 0, -30, 8, 14), y=28, x=-2, yaw=50, st=-22, pitch=34, sb=10, ra=14, rr=22, rs=-6, sa=-80, ss=-4, hp=4, hy=10, re=40, le=20, rk=26, lk=16, two=0., lopen=1., la=-30, lr=24, pw=1., pd=27.)
 # in the air
-FALLZ = mk(B, F(13, -13, -16, -34, 3, 3), y=50, x=0, yaw=30, st=-8, pitch=8, sb=8, ra=-116, rr=23, rs=2, sa=-160, ss=-8, hp=8, la=10, lr=24, ls=-5, rk=20, **one)
-TUCK = mk(FALLZ, F(22, -10, -8, -60, 22, 14), y=52, pitch=16, sb=18, ra=-134, rr=26, sa=-170, la=30, lr=26, hp=2)
+FALLZ = mk(B, F(21, -20, -14, -56, 10, 6), y=50, x=0, yaw=34, st=-12, pitch=16, sb=10, ra=-122, rr=25, rs=2, sa=-160, ss=-8, hp=8, la=14, lr=26, ls=-5, rk=26, lk=16, **one)
+TUCK = mk(FALLZ, F(24, -17, -4, -72, 31, 19), y=51, pitch=30, sb=22, ra=-146, rr=27, sa=-176, la=34, lr=26, hp=-4, rk=30)
 
 BOW = mk(BACK, F(27, -20, -6, -70, 31, 15), y=57, x=-2, pitch=-16, sb=-28, yaw=44, ra=116, sa=222, hp=8, rk=26, lk=8)
 C['slash1'] = go([(0, G), (3, COIL), (5.6, still(COIL, y=-1, st=-3)), (7, mk(RIP, F(40, -34, 0, -50), sa=-40, ra=-46, y=28)), (8, mk(RIP, sa=6, ra=-6, y=32)), (9, mk(SKY, y=31, ra=30, sa=32)), (10, SKY), (18, still(SKY, y=-1, sb=-3, sa=5)), (22, mk(SKY, F(36, -33, 0, -40), y=35, x=4, pitch=8, sb=-4, ra=84, rr=24, sa=120)), (26, mk(G, F(31, -34), ra=-96, rr=22, sa=-100, y=35, st=0)), (29, G)], 7, 5, 18, .17, .10, .36, G, G)
@@ -158,21 +173,22 @@ C['heavy'] = go([(0, G), (4, mk(COIL, y=24, x=-10)), (7, still(COIL, y=-3, x=3, 
 SCOOP = mk(RIP, F(50, -34, 0, -70, 4, -8), y=23, x=12, yaw=4, st=16, pitch=44, sb=12, ra=-30, sa=-18, ss=4, hp=-4)
 HEAVE = mk(SCOOP, y=25, x=16, yaw=-10, st=22, pitch=30, sb=2, ra=26, sa=34, hp=-12, ss=4)
 C['counter'] = go([(0, mk(COIL, y=31, x=-4)), (2.6, mk(COIL, y=24)), (3.6, still(COIL, y=-3, st=-3)), (5, SCOOP), (6, mk(HEAVE, ra=4, sa=8)), (7, HEAVE), (9, still(HEAVE, y=-.6, sa=4)), (17, still(HEAVE, y=-1.2, sb=-2, sa=5)), (22, mk(G, F(36, -34, 0, -40), y=31, x=7, yaw=20, st=0, ra=-40, rr=25, sa=-20)), (25, mk(G, F(31, -34), ra=-104, sa=-120)), (27, G)], 5, 5, 18, .10, .12, .36, None, G)
-C['airslash'] = go([(0, mk(BOW, y=54)), (2.6, still(BOW, y=-2, sb=-4)), (4, mk(DROP, F(20, -30, -14, -76, 14, 14), y=50, x=2, pitch=30, sb=12)), (5, mk(DROP, F(18, -26, -20, -70, 14, 12), y=50, x=4, pitch=40, sb=22, ra=-46, sa=-50)), (6, mk(DROP, F(22, -16, 0, -60, 20, 12), y=50, x=3, pitch=46, sb=26, ra=-84, rr=27, sa=-110, hp=14)),
-    (12, mk(DROP, F(22, -15, 0, -58, 18, 10), y=50, x=3, pitch=44, sb=26, ra=-90, rr=27, sa=-118, hp=14)), (18, FALLZ)], 4, 4, 11, .07, .08, .24, None, FALLZ)
+C['airslash'] = go([(0, mk(BOW, y=54)), (2.6, still(BOW, y=-2, sb=-4)), (4, mk(DROP, F(20, -30, -14, -76, 14, 14), y=50, x=2, pitch=30, sb=12)), (5, mk(DROP, F(18, -26, -20, -70, 14, 12), y=50, x=4, pitch=40, sb=22, ra=-46, sa=-50)), (6, mk(DROP, F(22, -16, 0, -60, 20, 12), y=50, x=3, pitch=46, sb=26, ra=-100, rr=27, sa=-166, hp=14)),
+    (12, mk(DROP, F(22, -15, 0, -58, 18, 10), y=50, x=3, pitch=44, sb=26, ra=-104, rr=27, sa=-172, hp=14)), (18, FALLZ)], 4, 4, 11, .07, .08, .24, None, FALLZ)
 C['guardidle'] = clip(alive(G, 28, 1.3, .7, sa=.5), fps=16, loop=True)
-C['stalk'] = stalker(mk(G, two=0., la=-40, lr=22, ls=-3), ra=-126, rr=25, rs=4, sa=lambda c, s, c2: -141+1.2*c2, la=lambda c, s, c2: -48+9*c, lopen=.6)
+C['stalk'] = stalker(G, ra=-126, rr=25, rs=4, sa=lambda c, s, c2: -141+1.2*c2, la=lambda c, s, c2: -48+9*c, lopen=.6)
 C['runsword'] = runner(mk(G, two=0.), ra=lambda c, s, c2: -146-5*c, rr=27, rs=4, sa=lambda c, s, c2: -146+5*c2, ss=-6, la=lambda c, s, c2: -52+44*c, lr=20, ls=-3, le=18, lopen=1., re=10)
-J0 = mk(FALLZ, F(8, -22, -30, -76, 6, 2), y=52, x=4, yaw=20, st=6, pitch=16, sb=-8, hp=-16, ra=-118, rr=28, sa=-128, la=54, lr=28, le=10)
+J0 = mk(FALLZ, F(-2, -26, -40, -78, 5, 2), y=51, x=9, yaw=16, st=12, pitch=26, sb=-14, hp=-20, ra=-118, rr=28, sa=-128, la=54, lr=28, le=10)
 AR = dict(
     sink=dict(ra=-128, rr=24, sa=-168), slam=dict(ra=-60, rr=26, rs=8, sa=-168, ss=14, two=0., la=-150, lr=25, ls=-6, lopen=1.), low=dict(ra=-168, rr=28, rs=6, sa=-176, ss=8, two=0., la=-40, lr=26, ls=-3, le=10, lopen=1.),
     draw=dict(ra=-150, rr=26, rs=2, sa=-166, ss=-10), past=dict(ra=16, rr=28, rs=-6, sa=34, ss=-20, two=0., la=168, lr=27, ls=-6, lopen=1.), turn=dict(ra=-60, rr=24, rs=6, sa=-74, ss=10, two=.6),
     hurt=dict(ra=-96, rr=26, rs=8, sa=-128, ss=-6, two=0., la=24, lr=26, ls=-8, lopen=1.), fold=dict(ra=-100, rr=22, rs=2, sa=-136, ss=-8, two=.5, la=-70, lr=18))
+AR['jolt'] = -14
 AR['pass'] = dict(ra=-10, rr=28.4, rs=8, sa=-4, ss=6, two=0., la=172, lr=27, ls=-6, lopen=1.)
 C.update(moves(G, AR, J0, TUCK, FALLZ, WALL))
-KNEEL = mk(G, F(24, -22, 0, -80, 6, 8), y=22, x=0, yaw=36, st=-6, pitch=18, sb=30, hp=34, ra=-18, rr=25, rs=0, re=26, sa=-88, ss=0, two=1., grip=6.5, rk=22, lk=14, mood=1.)
+KNEEL = mk(G, F(24, -22, 0, -80, 6, 8), y=25, x=0, yaw=36, st=-6, pitch=18, sb=30, hp=34, ra=-18, rr=25, rs=0, re=26, sa=-88, ss=0, two=1., grip=6.5, rk=22, lk=14, mood=1.)
 C['dead'] = dying(G, dict(hurt=AR['hurt'], tip=dict(ra=-28, sa=-50)), KNEEL); rooted(C['dead']['poses'], 27, 10, 29)
-FLING = mk(WALL, F(36, -33, 0, -50, 8, 0), y=31, x=8, yaw=10, st=16, pitch=12, sb=-6, ra=34, rr=28, rs=6, sa=66, ss=20, hp=-6, pw=0., la=-140, lr=24, ls=-4, lens=.6)
+FLING = mk(WALL, F(36, -33, 0, -50, 8, 0), y=31, x=8, yaw=6, st=20, pitch=24, sb=-6, ra=34, rr=28, rs=6, sa=66, ss=20, hp=-6, pw=0., la=-140, lr=24, ls=-4, lens=.6)
 C['parry'] = clip(ends(tk([(0, mk(WALL, x=1, sa=-60, pw=0.)), (1, mk(FLING, ra=6, sa=0)), (2, FLING), (7.4, still(FLING, y=-.7, sa=5, sb=-3)), (10.4, mk(G, F(33, -34), y=33, x=5, ra=-60, rr=23, sa=-70, two=.6)), (13, G)], 14), None, G), fps=40)
 # the wind: the blade goes behind, the open hand goes out, one line from the tip through his back to the palm
 CHAMB = mk(G, F(20, -34, 10, 0, 8, 20), y=26, x=-13, yaw=26, st=-34, pitch=20, sb=20, ra=-34, rr=22, rs=6, sa=-36, ss=10, la=-150, lr=16, ls=-6, le=30, hp=0, rk=24, lk=34, **one)

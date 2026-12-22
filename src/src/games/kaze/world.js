@@ -148,7 +148,7 @@ export class World {
 
   // ---------- behind the figures ----------
   back(g, r, s) {
-    const v = this.v = r.v; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; v.lb = r.lb; v.portrait = r.portrait;
+    const v = this.v = r.v; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; v.lb = r.duel; v.portrait = r.portrait;
     if (!this.C) { this.plain(g, r); return; }
     const C = this.C, x = s.p.x, W = v.W, H = v.H, dev = this.dev, L = (n) => C.layers.find((l) => l.name === n);
     g.fillStyle = this.paper; g.fillRect(0, 0, W, H);
@@ -169,7 +169,7 @@ export class World {
     this.under(g, v); this.reflect(g, v); this.lives(g, v, 1, 3); this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
   }
   // THE EMPTY PAPER: when blades are out the page is cleared. What stood behind them is a breath of grey, the sun a pale disc; two men and one line of ink
-  hush(g, v, x) { const a = this.arenaK; if (a < 0.01) return; g.globalAlpha = 0.87 * a; g.fillStyle = this.paper; g.fillRect(0, 0, v.W, v.H); g.globalAlpha = 1; this.sun(g, v, x, (0.3 + 0.2 * this.duel) * a); }
+  hush(g, v, x) { const a = this.arenaK; if (a < 0.01) return; g.globalAlpha = 0.87 * a; g.fillStyle = this.paper; g.fillRect(0, 0, v.W, v.H); g.globalAlpha = 1; this.sun(g, v, x, (0.3 + 0.2 * this.duel) * a); this.veil(g, v, 0.97 * a, 310); } // and at body height nothing at all
   // below the line he walks on: paper, not paint
   under(g, v) { const K = v.k * v.zoom, y = v.cy + 100 * K + 7 * K, a = lerp(this.C.water ? 0.15 : 0.4, 0.94, this.arenaK), G = g.createLinearGradient(0, y, 0, y + lerp(46, 20, this.arenaK) * K); G.addColorStop(0, cssA(this.C.paper, 0)); G.addColorStop(1, cssA(this.C.paper, a)); g.fillStyle = G; g.fillRect(0, y, v.W, v.H - y); }
   // until the paint arrives: a wash of paper and one line of ink to stand on
@@ -335,7 +335,7 @@ export class World {
   fall(name, x, y, vx, vy, z, gust) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name + ((Math.random() * 3) | 0); p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = gust ? 3.2 : 13; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); p.g = gust; return p; } return null; }
   stepWeather(r, s, dt) {
     if (!this.C || !this.C.wx) return; const v = r.v, C = this.C, W = C.wx, h = this.half * 1.15, top = v.camY - 100 - v.cy / (v.k * v.zoom), bot = v.camY + 40, w = s.wind.w, snow = C.snow; this.sc = v.zoom * v.k;
-    const rate = (C.wrate || 2) * (snow ? 0.55 : 0.4) * (this.reduced ? 0.4 : 1) * (1 - this.arenaK); this.wAcc = Math.min(12, this.wAcc + dt * rate);
+    const rate = (C.wrate || 2) * (snow ? 0.55 : 0.4) * (this.reduced ? 0.4 : 1) * (1 - 0.8 * this.calm) * (1 - this.arenaK); this.wAcc = Math.min(12, this.wAcc + dt * rate);
     if (snow && !this.seeded) { this.seeded = true; this.wAcc = 90; } if (!snow) this.seeded = false;
     while (this.wAcc >= 1) { this.wAcc -= 1; const z = Math.random() < 0.5 ? 0 : 1, pre = this.wAcc > 12; this.fall(W[(Math.random() * W.length) | 0], v.camX + (Math.random() * 2 - 1) * h * 1.2 - w * 160, pre ? lerp(top, bot, Math.random()) : top - 10 + (snow ? 0 : Math.random() * (bot - top) * 0.4), w * 60, (snow ? 34 : 16) + Math.random() * 14, z, 0); }
     const t = this.t; for (const p of this.wx) { if (!p.on) continue; p.t += dt; const zf = p.z === 2 ? 1.7 : p.z ? 1 : 0.6; if (p.t > p.life || Math.abs(p.x - v.camX) > h * 1.7) { p.on = 0; continue; }

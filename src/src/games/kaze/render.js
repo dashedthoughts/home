@@ -23,11 +23,11 @@ const pkHas = (cast, who, n) => { const p = cast.p.get(who); return p && p.clips
 export class Renderer {
   constructor(cv) {
     this.cv = cv; this.g = cv.getContext('2d', { alpha: false });
-    this.cam = { x: 0, y: 0, zoom: 1, vx: 0, init: false }; this.ch = -1; this.time = 0; this.reduced = false; this.lb = 0; this.shake = 0; this.flash = 0;
+    this.cam = { x: 0, y: 0, zoom: 1, vx: 0, init: false }; this.ch = -1; this.time = 0; this.reduced = false; this.lb = 0; this.duel = 0; /* lb: the black bars; duel: the same ease, bars or not */ this.shake = 0; this.flash = 0;
     this.parts = Array.from({ length: N_PART }, () => ({ on: 0 })); this.pi = 0; this.decals = []; this.arcs = []; this.figs = new Map();
     this.pfig = newFig(); this.ofig = newFig(); this.cast = new Cast(); this.cine = new Cine(this.cast); this.slashes = []; this.foxFig = { t: 0 }; this.expr = { k: 'calm', t: 0 };
     this.v = { W: 0, H: 0, k: 1, gy: 0, cy: 0, camX: 0, camY: 0, zoom: 1, vx: 0 };
-    this.weatherAcc = 0; this.red = 0; this.red2 = 0; this.cool = 0; this.redPulse = 0; this.inkFrame = 0; this.redSkyC = null; this.lastFigs = []; this.gusts = []; this.gustNext = 3; this.gustLevel = 0; this.corpses = []; this.drops = []; this.hitstop = 0; this.nudge = { x: 0, y: 0 }; this.zan = 0; this.sheathe = -1; this.lastVar = ''; this.hat = null; this.clashes = []; this.pHitDmg = 1; this.bossCard = null; this.cutFx = null; this.lastSo = null; this.hurtT = 0; this.gust = null; this.titleDrift = 0;
+    this.weatherAcc = 0; this.red = 0; this.red2 = 0; this.cool = 0; this.redPulse = 0; this.inkFrame = 0; this.redSkyC = null; this.lastFigs = []; this.gusts = []; this.gustNext = 3; this.gustLevel = 0; this.corpses = []; this.drops = []; this.hitstop = 0; this.nudge = { x: 0, y: 0 }; this.zan = 0; this.sheathe = -1; this.lastVar = ''; this.hat = null; this.clashes = []; this.pHitDmg = 1; this.cutFx = null; this.lastSo = null; this.hurtT = 0; this.gust = null; this.titleDrift = 0;
   }
   resize(w, h, dpr) {
     const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr));
@@ -39,6 +39,33 @@ export class Renderer {
     this.v.cy = this.v.gy - 100 * this.v.k;
     this.portrait = portrait;
     if (this.ch >= 0) this.rebuild();
+  }
+  // one clean start for every run: nothing of the last one may be seen, or still be going on, in the next
+  reset() {
+    this.cine.on = null; this.cineFor = null; this.figs.clear(); this.pfig = newFig(); this.ofig = newFig();
+    for (const a of [this.corpses, this.drops, this.slashes, this.arcs, this.decals, this.clashes, this.lastFigs, this.cracks || []]) a.length = 0; for (const p of this.parts) p.on = 0;
+    this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.push = this.hurtT = this.redPulse = this.red = this.red2 = this.cool = this.lb = this.duel = this.nudge.x = this.nudge.y = 0;
+    this.squall = this.cutFx = this.fallLine = this.plateNow = null; this.plateInput = false; this.lastVar = ''; this.sheathe = -1; this.armWarm = null; this.cam.init = false;
+    if (this.fx) this.fx.clear(); if (this.scUp) { this.scUp = false; dropScenes(); } this.scFor = '';
+  }
+  // leaving the game: every drawing, brush and painting goes back (the city he returns to needs the room)
+  dispose() { this.reset(); this.cine.drop(true); this.cast.dispose(); dropScenes(); if (this.world) this.world.shelf.drop(''); }
+  // one clean end for every scene. The world stood still behind the painting, in the middle of the blow that began it: that blow is over now
+  sceneOver(o) {
+    this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.hurtT = this.nudge.x = this.nudge.y = 0; this.slashes.length = 0; this.arcs.length = 0; this.pfig.sl = null; if (this.fx) this.fx.settle(); for (const p of this.parts) if (p.on === DROP || p.on === SPARK) p.on = 0;
+    if (o.kind !== 'fall' && o.kind !== 'ran') return;
+    for (const c of this.corpses) if (c.boss) { c.t = Math.max(c.t, 2.3); c.landed = true; c.fig.last = c.fig.geo = null; } // he is on his knees already
+    const f = this.pfig; f.home = { cid: this.homeCid }; f.steel = false; f.sel = f.last = f.geo = f.shown = null; f.tr = null; f.after = f.next = ''; f.ghosts.length = 0; f.kick = 0; // and the sword is already home
+  }
+  // who the picture still lacks: the ronin, or anyone standing in front of him. The fight waits for its ink (index.jsx, tick)
+  waiting(s) {
+    if (this.ch !== s.ch || (s.phase !== 'play' && s.phase !== 'standoff' && s.phase !== 'haiku')) return []; const C = this.cast, L = [];
+    if (!C.stands('ren')) L.push(s.p.x); for (const f of s.foes) if (f.st !== 'dead' && !C.stands(f.boss || f.type)) L.push(f.x); if (s.so && s.so.st !== 'cut' && !C.stands(s.so.type)) L.push(s.so.oppX); return L;
+  }
+  // one slow turn of the brush where he will stand
+  drawWet(g, x, t) {
+    const y = -groundH(this.ch, x), u = this.reduced ? 1 : Math.min(1, (t % 3.2) / 2.1), al = clamp(t / 0.4, 0, 1) * (this.reduced ? 0.5 : clamp((3.2 - (t % 3.2)) / 0.8, 0, 1) * 0.8), n = Math.max(2, Math.ceil(34 * u)), P = [];
+    for (let i = 0; i <= n; i++) { const a = -2.2 + 5.9 * u * i / n; P.push(x + Math.cos(a) * 44, y - 58 + Math.sin(a) * 46); } ribbon(g, P, (q) => 6.5 * Math.pow(Math.sin(Math.PI * clamp(q * 0.9 + 0.06, 0, 1)), 0.6), INK, al, 0.4); g.globalAlpha = 1;
   }
   setChapter(ch) { if (ch === this.ch && this.scene) return; this.ch = ch; this.scene = { key: CHAPTERS[ch].key, night: false }; this.figs.clear(); this.slashes.length = 0; this.castChapter(ch); this.decals.length = 0; this.arcs.length = 0; for (const p of this.parts) p.on = 0; }
   rebuild() { /* the world is painted ahead of time: nothing to repaint on a resize */ }
@@ -54,8 +81,8 @@ export class Renderer {
     else if (s.arena) {
       // frame the fight: centre on the duellists and ease in until they stand about a third of the screen tall
       let lo = px, hi = px; for (const f of s.foes) if (f.st !== 'dead' && (f.st !== 'enter' || Math.abs(f.x - px) < 500)) { lo = Math.min(lo, f.x); hi = Math.max(hi, f.x); }
-      tx = (lo + hi) / 2 * 0.8 + px * 0.2; const need = hi - lo + 250, fit = v.W / (v.k * need);
-      zoom = clamp(fit, 1, s.arena.boss ? 1.62 : 1.5) + (s.arena.boss ? this.red2 * 0.06 : 0);
+      tx = (lo + hi) / 2 * 0.8 + px * 0.2; const need = hi - lo + 300, fit = v.W / (v.k * need);
+      zoom = clamp(fit, 1, s.arena.boss ? 1.4 : 1.32) + (s.arena.boss ? this.red2 * 0.06 : 0);
     }
     else if (s.phase === 'ending') { tx = px + 60; zoom = 0.92; }
     if (s.lesson && s.lesson.t > 1 && s.arena) { const f = s.foes.find((q) => q.boss), far = f ? Math.abs(f.x - px) : 0; tx = far > 260 ? px + (f && f.x > px ? 1 : -1) * 90 : tx; zoom = far > 260 ? 1 : zoom; }
@@ -69,6 +96,17 @@ export class Renderer {
     c.zoom += (zoom + this.push - c.zoom) * (1 - Math.exp(-dt * 2.2));
     v.camX = c.x; v.camY = c.y; v.zoom = c.zoom; v.vx = c.vx;
   }
+  // on a phone or tablet held sideways the thumbs own the two lower corners: whoever is fighting is kept between them
+  clearThumbs(s, dt, on) {
+    const v = this.v, d = this.dpr, T = this.thumbs || (this.thumbs = { x: 0, z: 1 }); let x = 0, z = 1;
+    if (on && !this.portrait && (s.arena || s.so)) {
+      const px = lerp(s.p.ox, s.p.x, this.alpha), edge = Math.max(16 * d, v.W * 0.03), [L, R] = v.H < 480 * d ? [122 * d, v.W - 174 * d] : [edge + 132 * d, v.W - edge - 198 * d]; // (kaze.css: the stick and the pad)
+      let lo = px, hi = px; const see = (q) => { if (Math.abs(q - px) < 330) { lo = Math.min(lo, q); hi = Math.max(hi, q); } };
+      if (s.so) see(s.so.oppX); for (const f of s.foes) if (f.st !== 'dead') see(f.x); lo -= 44; hi += 44;
+      z = clamp((R - L) / ((hi - lo) * v.k * v.zoom), 0.8, 1); const K = v.k * v.zoom * z, r = v.W / 2 + (hi - v.camX) * K - R, l = L - v.W / 2 - (lo - v.camX) * K; x = r > 0 ? r / K : l > 0 ? -l / K : 0;
+    }
+    const k = this.cam.fresh === s ? 1 - Math.exp(-dt * 5) : 1; this.cam.fresh = s; T.x += (x - T.x) * k; T.z += (z - T.z) * k; v.camX += T.x; v.zoom *= T.z;
+  }
   worldTransform(g, f = 1) {
     const v = this.v, K = v.k * (1 + (v.zoom - 1) * f);
     let sx = 0, sy = 0; if (this.shake > 0 && !this.reduced) { sx = (Math.random() - 0.5) * this.shake * v.k * 6; sy = (Math.random() - 0.5) * this.shake * v.k * 4; }
@@ -80,13 +118,13 @@ export class Renderer {
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
     this.alpha = alpha; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
-    if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
+    this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
-    if (this.cine.active) { if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels })) return; } // a grand scene owns the screen
+    if (this.cine.active) { const on = this.cine.on; if (on.kind === 'fall' || on.kind === 'ran') { for (const k of ['idle', 'walk']) this.cast.get('ren', k); for (const k of ['fall', 'down']) if (this.cast.has(on.boss, k)) this.cast.get(on.boss, k); } /* what the world will show when the painting is over must be dry by then */ if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip })) return; else this.sceneOver(on); } // a grand scene owns the screen
     this.cine.idle(); { const bf = s.arena && s.arena.boss && s.foes.find((f) => f.boss), b = bf && bf.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
     if (mode === 'play' && this.drawStory(g, s, W, H, 1)) return; // a painting of that night owns the screen
-    this.updateCamera(s, dt, mode);
+    this.updateCamera(s, dt, mode); this.clearThumbs(s, dt, ui.touch && mode === 'play');
     if (!this.pm) this.pm = makePlates();
     this.plateNow = mode === 'play' ? plateStep(this.pm, s, s.cues, this.plateInput) : null; this.plateInput = false;
     if (!this.fx) { this.fx = new InkFx(); } this.lite = (this.dpr || 1) < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01; this.fx.pre(s, this, dt); // [inkfx]
@@ -103,7 +141,8 @@ export class Renderer {
     this.fx.ground(g, s, dt, this); // [inkfx] stains, pools, tendrils
     this.drawInteractables(g, s, mode);
     this.drawCorpses(g, dt, wind);
-    this.drawEntities(g, s, dt, mode);
+    if (mode === 'play' && s.phase === 'standoff') for (const k of ['focusin', 'focus', 'iai']) this.cast.pack('ren').warm(k); // the one cut must be dry before he bows
+    this.drawEntities(g, s, dt, mode); if (ui.wet && mode === 'play') for (const x of this.waiting(s)) this.drawWet(g, x, ui.wet);
     this.drawCutFx(g, dt);
     if (this.hitstop > 0) this.hitstop = Math.max(0, this.hitstop - dt * 60);
     this.drawArcs(g, dt);
@@ -117,18 +156,20 @@ export class Renderer {
     if (this.inkFrame > 0) { this.inkFrame--; this.drawInkFrame(g); }
     if (this.hurtT > 0) { this.hurtT -= dt; this.drawHurt(g, this.hurtT); }
     this.fx.screen(g, s, dt, this); // [inkfx] low-health ink bloom at the edges
-    // letterbox for duels and standoffs
+    // letterbox for duels and standoffs. Not over the touch buttons: a small picture needs all its paper
     const lbT = mode === 'play' && (s.phase === 'standoff' || (s.arena && s.arena.boss) || s.phase === 'ending') ? 1 : 0;
-    this.lb += (lbT - this.lb) * (1 - Math.exp(-dt * 3));
+    this.duel += (lbT - this.duel) * (1 - Math.exp(-dt * 3)); this.lb = ui.touch ? 0 : this.duel;
     if (this.lb > 0.01) this.drawLetterbox(g, this.lb);
     world.screen(g, this); // [world] the ink flood between places
     if (mode === 'play') {
-      if (s.card) { this.drawCard(g, s.card); if (s.card.t < 0.05 && !this.cardGust) { this.cardGust = true; this.addGust(1, 1.4); } } else this.cardGust = false;
+      if (s.card && !s.arena) { this.drawCard(g, s.card); // (never over a fight)
+        if (s.card.t < 0.05 && !this.cardGust) { this.cardGust = true; this.addGust(1, 1.4); } } else this.cardGust = false;
       this.drawHUD(g, s, ui);
     }
     if (s.phase === 'dead') { g.globalAlpha = clamp((s.pt - 0.5) / 0.8, 0, 0.45); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     if (mode === 'play') this.drawStory(g, s, W, H, 0);
     this.lastS = s; if (this.plateNow && !ui.paused) this.drawPlate(g, this.plateNow, ui); // the pause veil owns the screen: no plate under the menu
+    else if (ui.wet > 3 && mode === 'play' && !ui.paused) this.drawPlate(g, { kind: 'story', text: 'The ink is still wet.', pos: 'low', alpha: clamp((ui.wet - 3) / 0.4, 0, 1) }, ui);
   }
 
   // the story's paintings (storyOf in data.js says which and when). whole: only if a picture covers everything, so the world can rest
@@ -180,9 +221,11 @@ export class Renderer {
   }
   // a kill: hit-stop, the painted fall along the cut, a still moment, then the ink bleeds away. A beaten boss kneels and stays.
   castChapter(ch) {
-    if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1);
+    if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1); this.cine.drop();
     const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) S.add(f); if (e.boss) { S.add(e.boss); S.add('x_ren'); S.add('x_' + e.boss); } } this.cineFor = null; for (const a of armsAt(ch + 1)) if (ARMS[a].fig) S.add(ARMS[a].fig); this.cast.chapter([...S]);
-    const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash']) R.warm(k);
+    const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash', 'iai', 'focus', 'focusin', 'dead', 'heal', 'bow', 'take', 'kneel', 'seiza']) R.warm(k);
+    for (const a of new Set([...(this.arms || []), ...armsAt(ch)])) if (ARMS[a] && ARMS[a].fig) for (const k of ['slash1', 'slash2', 'guardidle', 'guard']) this.cast.pack(ARMS[a].fig).warm(k); // the first cut after a change of hands must already be dry
+    for (const w of S) if (w !== 'ren' && !w.startsWith('x_') && !w.startsWith('r_')) for (const k of ['idle', 'walk']) this.cast.pack(w).warm(k);
     this.armWarm = null;
   }
   killed(s, c) {
@@ -191,10 +234,10 @@ export class Renderer {
     let clip = f.boss ? 'fall' : c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? 'die1' : 'die2'; if (clip === this.lastVar && !f.boss && c.how !== 'heavy') clip = clip === 'die1' ? 'die2' : 'die1';
     if (!f.boss) { const pk = this.cast.p.get(who), L = (c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? ['die1', 'die5', 'die3'] : ['die2', 'die4', 'die3']).filter((n) => pk && pk.clips && pk.clips[n] && n !== this.lastVar); if (L.length) clip = L[(Math.random() * L.length) | 0]; } this.lastVar = clip;
     for (const q of s.foes) if (q !== f && !q.boss && q.st !== 'dead' && Math.abs(q.x - f.x) < 460) { const F2 = this.figs.get(q.id); if (F2 && pkHas(this.cast, q.type, 'fear')) F2.act = { n: 'fear', t: -Math.random() * 0.12 }; } // the others see it
-    if (!s.foes.some((q) => q !== f && q.st !== 'dead')) this.pfig.after = s.p.st === 'heavy' ? 'zan1' : s.p.st === 'counter' ? 'zan2' : 'zan3';
+    this.homeCid = s.p.cid; if (!s.foes.some((q) => q !== f && q.st !== 'dead')) { this.pfig.after = { heavy: 'zan1', counter: 'zan2', slash: 'zan3' }[s.p.st] || ''; this.pfig.afterCid = s.p.cid; } // only the cut that ended it has a last pose: a man who falls to his own arrow leaves none
     for (const q of this.corpses) if (!q.boss) q.hurry = 1; // the ones before him are already ink
-    this.corpses.push({ who, clip, x: f.x, face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
-    this.hitstop = Math.max(this.hitstop, c.boss ? 15 : 9); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) { S.red = 1; S.dry = 0.42; } }
+    this.corpses.push({ who, clip, x: f.x + (fig.sep || 0), face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
+    this.hitstop = Math.max(this.hitstop, c.boss ? 12 : 5); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) S.dry = 0.24; }
   }
   drawCorpses(g, dt, wind) {
     for (let i = this.corpses.length - 1; i >= 0; i--) {
@@ -217,9 +260,9 @@ export class Renderer {
       const gy = (x) => -groundH(this.ch, x);
       switch (c.k) {
         case 'swing': break;
-        case 'cut': { const fg = this.figs.get(c.id); const dir = Math.sign(c.x - s.p.x) || 1; if (fg) { fg.sqv = 5; fg.kick = dir * (c.dmg > 1 ? 9 : 5); } this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 7 : 4); if (!this.reduced && c.dmg > 1) this.push = Math.max(this.push || 0, 0.07); this.nudge.x += dir * (c.dmg > 1 ? 4 : 2); }
+        case 'cut': { const fg = this.figs.get(c.id); const dir = Math.sign(c.x - s.p.x) || 1; if (fg) { fg.sqv = 5; fg.kick = dir * (c.dmg > 1 ? 9 : 5); } this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 5 : 2); this.nudge.x += dir * (c.dmg > 1 ? 4 : 2); }
           /* [inkfx] spatter is InkFx.burst */ this.shake = Math.max(this.shake, c.dmg > 1 ? 0.6 : 0.3); break;
-        case 'riposte': this.hitstop = 9; this.nudge.x += Math.sign(c.x - s.p.x) * 5; if (s.arena && s.arena.boss && !this.reduced) this.inkFrame = 2; /* [inkfx] spatter is InkFx.burst */ this.shake = 0.8; this.flash = 0.6; break;
+        case 'riposte': this.hitstop = 6; this.nudge.x += Math.sign(c.x - s.p.x) * 5; if (s.arena && s.arena.boss && !this.reduced) this.inkFrame = 2; /* [inkfx] spatter is InkFx.burst */ this.shake = 0.8; this.flash = 0.6; break;
         case 'kill': { this.killT = this.time; this.killed(s, c); if (c.boss && !ui.manual) this.cine.start(c.how === 'ran' ? 'ran' : 'fall', c.boss); if (c.boss) this.fallLine = { t0: this.time, boss: c.boss }; if (c.boss && !this.reduced) this.inkFrame = 3; const fig = this.figs.get(c.id); if (fig) fig.dieT = this.time; /* [inkfx] the kill's ink is InkFx (burst, strands, pool) */ if (c.boss) { this.flash = 1; this.shake = 1; } break; }
         case 'parry': case 'reflect': this.expr = { k: 'wide', t: 0.7 };
           { const fo = s.foes.find((q) => q.id === c.id), atk = fo && fo.atk ? fo.atk : '', last = this.pfig.lastParry; let kind = atk === 'sweep' ? 'low' : atk === 'overhead' || atk === 'cut2' ? 'high' : last === 'turn' ? 'high' : 'turn'; if (kind === last && atk !== 'sweep' && atk !== 'overhead') kind = kind === 'high' ? 'turn' : 'high';
@@ -255,7 +298,6 @@ export class Renderer {
         case 'blessing': case 'secret': case 'charm': if (c.k === 'blessing') this.shrineT = 3; for (let i = 0; i < 26; i++) this.spawn(SMOKE, s.p.x + (Math.random() - 0.5) * 30, gy(s.p.x) - 30 - Math.random() * 30, (Math.random() - 0.5) * 10, -20 - Math.random() * 20, 2 + Math.random() * 2, 4 + Math.random() * 4, INK); if (c.k !== 'blessing') this.dissolveAt(s.p.x, gy(s.p.x), acc, 30, true); break;
         case 'death': this.shake = 0.8; break;
         case 'phase2': if (!ui.manual) this.cine.start('shift', c.boss); this.ring(c.x, gy(c.x) - 60, 3); this.dissolveAt(c.x, gy(c.x), INK, 24); this.shake = 0.6; break;
-        case 'boss': this.bossCard = { t0: this.time, boss: c.boss }; break;
         case 'step': if (C.key === 'snow') for (let i = 0; i < 3; i++) this.spawn(SNOW, c.x + (Math.random() - 0.5) * 10, gy(c.x) - 2, (Math.random() - 0.5) * 40, -30 - Math.random() * 30, 0.6, 1.5, C.paper); else if (c.run) this.spawn(MOTE, c.x, gy(c.x) - 2, -s.p.face * 10, -6, 0.6, 3, INK); break;
         case 'land': this.pfig.sqv = 4.5; for (let i = 0; i < 4; i++) this.spawn(MOTE, c.x + (Math.random() - 0.5) * 16, gy(c.x) - 2, (Math.random() - 0.5) * 30, -8, 0.6, 3, INK); break;
         case 'chapter': case 'respawn': this.cam.init = false; this.arcs.length = 0; this.hat = null; this.corpses.length = 0; this.drops.length = 0; break;
@@ -298,9 +340,15 @@ export class Renderer {
   drawEntities(g, s, dt, mode) {
     this.lastFigs.length = 0; this.cast.tick++;
     const C = CHAPTERS[this.ch], acc = C.accent, a = this.alpha, t = this.time, p = s.p, px = lerp(p.ox, p.x, a), py = -groundH(this.ch, px) - lerp(p.oy, p.y, a), held = this.hitstop > 0;
+    // two men are two shapes: however close the blades bring them, the picture keeps a sword's length of paper between (rules untouched)
+    const kS = held ? 0 : 1 - Math.exp(-dt * 16); let best = null, bd = 1e9; for (const f of s.foes) { if (f.st === 'dead' || f.st === 'enter' || f.st === 'lesson') continue; const q = Math.abs(f.x - p.x); if (q < bd) { bd = q; best = f; } }
+    const loose = p.st === 'dodge' || p.st === 'dead' || !best, gapN = loose ? 0 : Math.max(0, 152 - bd), wayN = best ? Math.sign(best.x - p.x) || p.face : 0; this.sepP = (this.sepP || 0) + (-wayN * gapN * 0.5 - (this.sepP || 0)) * kS;
+    // the ink of a cut lies on the paper behind both men, never across them
+    for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
     for (const f of s.foes) {
       if (f.st === 'dead') continue; const fig = this.figFor(f.id), who = f.boss || f.type; fig.t += dt; fig.kick = (fig.kick || 0) * Math.exp(-dt * 10);
-      const fx = (held && fig.lastX != null ? fig.lastX : lerp(f.ox, f.x, a)) + fig.kick, fy = -groundH(this.ch, fx); fig.lastX = fx - fig.kick;
+      const dN = f.x - p.x, gN = loose || f.st === 'enter' || f.st === 'lesson' ? 0 : Math.max(0, 152 - Math.abs(dN)); fig.sep = (fig.sep || 0) + ((Math.sign(dN) || p.face) * gN * 0.5 - (fig.sep || 0)) * kS;
+      const fx = (held && fig.lastX != null ? fig.lastX : lerp(f.ox, f.x, a) + fig.sep) + fig.kick, fy = -groundH(this.ch, fx); fig.lastX = fx - fig.kick;
       const jit = held && (f.st === 'stun' || f.st === 'stagger' || f.st === 'opened') && !this.reduced ? ((this.hitstop | 0) % 2 ? 2.2 : -2.2) : 0; // struck: the drawing itself shudders
       if (!held || !fig.sel) fig.sel = chooseFoe(this.cast, f, who, fig, dt, (DIFF[s.diff].rec || 1) * (f.boss ? COMBAT.bossRec[f.phase - 1] : COMBAT.foeRec));
       // his blow, too, is held on its longest drawing while time stands still
@@ -308,7 +356,7 @@ export class Renderer {
       this.shadow(g, fx, who === 'brute' || who === 'hyoe' || who === 'gonroku' ? 34 : 26);
       const strike = f.st === 'act' && f.atk !== 'shoot'; const geo = show(this.cast, g, fig, who, fig.sel, fx + jit, fy, f.face); if (!geo) continue; fig.lastGeo = geo; this.lastFigs.push(fig.shown);
       if (f.shield) { fig.shield = 1; const push = f.st === 'act' && f.atk === 'bash' ? 26 : f.st === 'block' ? -5 : 0, up = (f.guard || 0) >= 0.6 || f.st === 'block' || push; drawShield(g, geo.Hd[0] + f.face * (up ? 25 + push : 15), fy - (up ? 3 : 1), up ? 0.03 : 0.16, f.face); }
-      if (strike && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + 4), fx, fy, f.face, { foe: 1, big: f.boss ? 1 : 0, size: sizeOf(who), dry: f.boss ? 0.26 : 0.18, w: f.boss ? 1.5 : 1.1, len: f.boss ? 1.2 : 1.08, red: ATK[f.atk].red ? 1 : 0 }); this.slashes.push(fig.sl); } } }
+      if (strike && geo.c.name === fig.sel.n && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + Math.max(2, Math.floor(S3[1] * 0.45))), fx, fy, f.face, { foe: 1, big: f.boss ? 1 : 0, size: sizeOf(who), dry: f.boss ? 0.17 : 0.12, w: f.boss ? 1.4 : 1, len: 1.03 }); this.slashes.push(fig.sl); } } }
       if (fig.sl) { if (strike) { fig.sl.x = fx; fig.sl.y = fy; fig.sl.hf = geo.i; } else { fig.sl.hf = null; fig.sl = null; } }
       if (f.boss === 'gonroku' && f.st === 'act' && f.atk === 'lunge' && !fig.slammed && f.stt > 0.06) { fig.slammed = true; this.crack(fx + f.face * 78, -groundH(this.ch, fx + f.face * 78), f.face); this.shake = Math.max(this.shake, 0.6); }
       if (f.st !== 'act') fig.slammed = false;
@@ -327,18 +375,17 @@ export class Renderer {
     if (fig.far && fig.far.k === p.cid + p.st + (p.combo || 0) && fig.sel.t < fig.far.t) fig.sel = { n: fig.sel.n, t: fig.far.t }; // (and never steps back from it)
     if (p.st === 'dodge' && p.stt > 0.05 && p.stt < 0.36 && Math.random() < (this.reduced ? 0.3 : 0.9)) { const gx = px - p.dodgeDir * 22; this.spawn(MOTE, gx + (Math.random() - 0.5) * 16, -groundH(this.ch, gx) - 2, -p.dodgeDir * (40 + Math.random() * 60), -10 - Math.random() * 20, 0.7, 3 + Math.random() * 3, INK); if (C.key === 'snow') this.spawn(SNOW, gx, -groundH(this.ch, gx) - 3, -p.dodgeDir * 80, -60 - Math.random() * 40, 1.2, 1.6, '#f4f1ea'); if (C.key === 'castle') this.spawn(PETAL, gx, -groundH(this.ch, gx) - 4, -p.dodgeDir * 60, -40, 2, 2.4, acc); }
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; for (let j = 0; j < 5; j++) this.spawn(MOTE, x2 + (Math.random() - 0.5) * 10, y2, -p.face * (30 + Math.random() * 60), -12 - Math.random() * 20, 0.5, 2.5 + Math.random() * 2, INK); if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
-    this.lastP = { x: px }; this.shadow(g, px, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick;
+    this.lastP = { x: px }; this.shadow(g, px + this.sepP, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick + this.sepP;
     // a dodge leaves his own wet print on the air
     const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
     if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
     const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
     const AW = ARMS[p.arm] || ARMS.sword, A = p.st === 'slash' ? AW.slash[p.combo || 0] : p.st === 'heavy' ? AW.heavy : p.st === 'counter' ? AW.counter : null, key = A ? p.cid + ':' + p.st + (p.combo || 0) : '';
-    if (geo && A && geo.c.st === 3 && p.stt >= A.wind - 0.02 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = Math.max(0, this.fr(c, A.wind) - 1), i1 = this.fr(c, A.wind + A.act + 0.03), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.7 : p.combo === 2 ? 1.35 : 1.05, len: big ? 1.3 : 1.16, red: big ? 1 : 0, dry: big ? 0.36 : 0.24 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
-    else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 20 : 9); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
+    if (geo && A && geo.c.st === 3 && fig.sel && geo.c.name === fig.sel.n && !fig.home && p.stt >= A.wind - 0.02 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = Math.max(0, this.fr(c, A.wind) - 1), i1 = this.fr(c, A.wind + A.act * 0.42 + 0.01), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.5 : p.combo === 2 ? 1.2 : 1, len: 1.03, dry: big ? 0.17 : 0.12 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
+    else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 6 : 3); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
     if (fig.pfx && geo) fig.crossPt = [(geo.tip[0] + geo.G[0]) / 2, (geo.tip[1] + geo.G[1]) / 2]; else fig.crossPt = null;
     if (Math.abs(p.vx) > 230 && p.st === 'move' && !this.reduced) for (let j = 0; j < 3; j++) { const yy = py - 30 - j * 26 + Math.sin(t * 7 + j * 2) * 3, x0 = px - p.face * (34 + j * 9 + (t * 60 + j * 17) % 20); dryLine(g, x0, yy, x0 - p.face * (44 + j * 14), yy + 1, 1.6, 0.22); }
-    for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
   }
   fr(c, t) { let i = 0; while (i < c.n - 1 && c.T[i + 1] <= t) i++; return i; }
   drawArrows(g, s, a, acc) {
@@ -397,7 +444,7 @@ export class Renderer {
   }
   drawCutFx(g, dt) { // the pass: one stroke the width of the world
     const c = this.cutFx; if (!c) return; c.t += dt; const k = clamp(c.t / 0.1, 0, 1), fade = clamp(1 - (c.t - 0.35) / 0.8, 0, 1); if (fade <= 0) { this.cutFx = null; return; }
-    const y = -groundH(this.ch, c.x) - 70, x0 = c.x - 330, x1 = x0 + 660 * k; ribbon(g, [x0, y + 10, lerp(x0, x1, 0.3), y - 1, lerp(x0, x1, 0.7), y - 7, x1, y - 6], (u) => Math.pow(Math.sin(u * Math.PI), 0.7) * 15 * fade + 0.4, INK, 0.95 * fade, 0.3); for (let j = 0; j < 7; j++) dryLine(g, x0 + j * 31, y + 8 + j * 3.1, x1 - 50 - j * 40, y + 1 + j * 3.6, 1.8, 0.7 * fade); dryLine(g, x0 + 60, y - 4, x1 - 40, y - 11, 2.4, fade, '#c1121f');
+    const y = -groundH(this.ch, c.x) - 70, x0 = c.x - 330, x1 = x0 + 660 * k; ribbon(g, [x0, y + 10, lerp(x0, x1, 0.3), y - 1, lerp(x0, x1, 0.7), y - 7, x1, y - 6], (u) => Math.pow(Math.sin(u * Math.PI), 0.7) * 15 * fade + 0.4, INK, 0.95 * fade, 0.3); 
   }
   drawArcs(g, dt) {
     for (let i = this.arcs.length - 1; i >= 0; i--) {
@@ -464,7 +511,7 @@ export class Renderer {
 
   // ---------- overlays ----------
   drawHurt(g, t) {
-    const { W, H } = this.v, a = clamp(t / 0.6, 0, 1) * (this.reduced ? 0.35 : 0.6);
+    const { W, H } = this.v, a = clamp(t / 0.6, 0, 1) * (this.reduced ? 0.2 : 0.3);
     const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
     gr.addColorStop(0, rgba(INK, 0)); gr.addColorStop(1, rgba(INK, a)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
@@ -566,14 +613,11 @@ export class Renderer {
       g.save(); g.translate(ax, ay); g.lineCap = 'round'; g.strokeStyle = hudInk; g.globalAlpha = 0.16; g.lineWidth = 2.6 * u; g.beginPath(); g.arc(0, 0, R + 4 * u, 0, 6.3); g.stroke();
       g.globalAlpha = wd >= 1 ? 0.85 : 0.5; g.beginPath(); g.arc(0, 0, R + 4 * u, -1.9, -1.9 + 5.9 * wd); g.stroke();
       g.globalAlpha = 0.92; this.armIcon(g, p.arm, R * 0.92, hudInk); g.restore();
-      if (s.arms.length > 1) { const lab = this.swapLabel && this.swapLabel(); g.globalAlpha = 0.8; g.fillStyle = hudInk; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `italic ${Math.round(12.5 * u)}px ${SERIF}`; g.fillText(W2.short, ax + 26 * u, ay - (lab ? 6 : 0) * u); if (lab) { g.globalAlpha = 0.5; g.font = `${Math.round(9.5 * u)}px ${SERIF}`; g.fillText(lab, ax + 26 * u, ay + 8 * u); } } g.globalAlpha = 1; }
+      if (s.arms.length > 1 && !ui.touch) { const lab = this.swapLabel && this.swapLabel(); g.globalAlpha = 0.8; g.fillStyle = hudInk; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `italic ${Math.round(12.5 * u)}px ${SERIF}`; g.fillText(W2.short, ax + 26 * u, ay - (lab ? 6 : 0) * u); if (lab) { g.globalAlpha = 0.5; g.font = `${Math.round(9.5 * u)}px ${SERIF}`; g.fillText(lab, ax + 26 * u, ay + 8 * u); } } g.globalAlpha = 1; }
     // boss: his name small, and under it one long brush stroke that dries away from the right as he is hurt
     const boss = s.foes.find((f) => f.boss && f.st !== 'dead') || (s.arena && s.arena.boss ? s.foes.find((f) => f.boss) : null);
     if (boss && s.arena && s.arena.boss) {
-      const B = BOSSES[boss.boss], bw = this.portrait ? W * 0.42 : Math.min(W * 0.42, 420 * d), bx = this.portrait ? W - bw - 22 * d : (W - bw) / 2, by = top + (this.portrait ? 36 : 32) * d;
-      const intro = this.bossCard ? this.time - this.bossCard.t0 : 9;
-      if (intro < 3.6) { const a = clamp(intro / 0.6, 0, 1) * clamp((3.6 - intro) / 0.6, 0, 1); g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; const mx = this.discX || W / 2, my = this.discY || H * 0.36, mr = this.discR || H * 0.12, fsz = Math.round(Math.min(H * 0.07, (mr * 1.55) / Math.max(2, [...B.jp].length))); /* [inkfx] the name sits inside the moon */
-        g.fillStyle = INK; g.font = `700 ${fsz}px ${JP}`; g.fillText(B.jp, mx, my); g.font = `italic ${Math.round(Math.max(13 * d, H * 0.024))}px ${SERIF}`; g.fillStyle = INK; g.fillText(B.name, mx, this.portrait ? my + fsz * 0.95 + 4 * d : my + mr * 1.12 + 8 * d); /* [inkfx] portrait: above the moon, clear of the heads */ g.restore(); }
+      const B = BOSSES[boss.boss], bw = this.portrait ? W * 0.42 : Math.min(W * 0.42, 420 * d), bx = this.portrait ? W - bw - 22 * d : (W - bw) / 2, by = top + (this.portrait ? (ui.touch ? 78 : 36) : 32) * d; // (upright, under the pause)
       g.save();
       if (dark > 0.05 && this.red < 0.05) { const cx = bx + bw / 2, cy = by - 6 * d, rx = bw * 0.62; g.translate(cx, cy); g.scale(1, (44 * d) / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, rgba(C.paper, 0.62)); gr.addColorStop(0.45, rgba(C.paper, 0.4)); gr.addColorStop(0.8, rgba(C.paper, 0.12)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.setTransform(1, 0, 0, 1, 0, 0); }
       const fr = clamp(boss.hp / boss.hpMax, 0, 1);
