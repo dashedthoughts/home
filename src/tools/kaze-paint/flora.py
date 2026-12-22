@@ -222,14 +222,14 @@ def bloom(S, env, D=.8, pig=INK, seed=0, cell=60, rim=.8, soft=.10, th=.5, k=1.1
     """ink let loose in wet paper. env (0..1) says where it wants to go; the water decides the rest: cauliflower edges,
     tide lines where one puddle pushed back into another, edges that are hard here and gone there"""
     R = RNG(seed); h, w = S.h, S.w; s = S.s
-    a = noise(h, w, cell * s, R, 5, .55); b = noise(h, w, cell * s, R, 5, .55); gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-    n = cv2.remap(noise(h, w, cell * .8 * s, R, 6, .58), gx + (a - .5) * cell * 1.5 * s, gy + (b - .5) * cell * 1.5 * s, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    v = env + (n - .5) * k * np.clip(env * 3, 0, 1); sf = soft * (.15 + 3.4 * np.clip(noise(h, w, cell * 1.6 * s, R, 2) * 2 - .75, 0, 1) * wet); m = np.clip((v - th) / sf + .5, 0, 1); m = m * m * (3 - 2 * m)
-    n2 = cv2.remap(noise(h, w, cell * .55 * s, R, 5, .6), gx + (b - .5) * cell * 1.1 * s, gy + (a - .5) * cell * 1.1 * s, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    a = noise(h, w, cell * s, R, 5, .55, rot=True); b = noise(h, w, cell * s, R, 5, .55, rot=True); gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    n = cv2.remap(noise(h, w, cell * .8 * s, R, 6, .58, rot=True), gx + (a - .5) * cell * 1.5 * s, gy + (b - .5) * cell * 1.5 * s, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    v = env + (n - .5) * k * np.clip(env * 3, 0, 1); sf = soft * (.15 + 3.4 * np.clip(noise(h, w, cell * 1.6 * s, R, 2, rot=True) * 2 - .75, 0, 1) * wet); m = np.clip((v - th) / sf + .5, 0, 1); m = m * m * (3 - 2 * m)
+    n2 = cv2.remap(noise(h, w, cell * .55 * s, R, 5, .6, rot=True), gx + (b - .5) * cell * 1.1 * s, gy + (a - .5) * cell * 1.1 * s, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     d = m * (1 - inner + inner * np.clip(n2 * 2.6 - .75, 0, 1.6)); hard = np.clip(1.5 - sf / soft, 0, 1)
     for L, q in ((th + .02, 1.), (th + .16, .55), (th + .3, .4)): d += np.exp(-((v - L) / .016) ** 2) * hard * rim * q * np.clip(n2 * 2.2 - .6, 0, 1)
     vv = n2 + (n - .5) * .5  # backruns inside the puddle
-    for L in (.42, .56): d += np.exp(-((vv - L) / .012) ** 2) * m * rim * .3 * np.clip(noise(h, w, cell * s, R, 2) * 3 - 1.4, 0, 1)
+    for L in (.42, .56): d += np.exp(-((vv - L) / .012) ** 2) * m * rim * .3 * np.clip(noise(h, w, cell * s, R, 2, rot=True) * 3 - 1.4, 0, 1)
     S.ink((d * D * (.8 + .4 * S.tooth)).astype(np.float32), pig); return m
 
 def ell(S, x, y, rx, ry, p=2.):
