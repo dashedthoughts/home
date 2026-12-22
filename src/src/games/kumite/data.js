@@ -18,10 +18,11 @@ function M(o) {
 }
 const throwMove = (name, dmg, extra = {}) => M({ name, tier: 0, st: 3, ac: 2, rc: 22, dmg, h: 'throw', kd: 1, lv: [4, 6], cancel: false, mg: 60, hit: [10, 20, 52, 150], grab: { tech: true, dur: 34, rel: 26, hold: [[0, 40, 0], [26, 40, 30]] }, ...extra });
 
+export const STAT_NAMES = ['Power', 'Speed', 'Reach', 'Easy to play'];
 export const FIGHTERS = {
   rin: {
     id: 'rin', name: 'RIN', full: 'Rin Hayase', jp: '早瀬 凛', color: '#b8ff2e', ink: '#101208',
-    style: 'Rushdown', bio: 'Shimbashi bike courier. Never late, never second. Kicks first, signs for it later.',
+    style: 'Rushdown', bio: 'A bike courier who hates waiting. Fast kicks, no patience, always in your face.', stats: [3, 5, 2, 5],
     quote: ['Signed, sealed, delivered. You owe me a tip.', 'Too slow. My bike has more fight in it.', 'Next drop is across town. Keep up.'],
     hp: 960, power: 1.24, walkF: 4.3, walkB: 3.4, jumpV: 12.4, jumpX: 4.7, grav: 0.62, dashF: [16, 118], dashB: [18, 92], hw: 25, hh: 158, ch: 102, scale: 0.96, meterRate: 1.1,
     moves: {
@@ -43,7 +44,7 @@ export const FIGHTERS = {
   },
   ganji: {
     id: 'ganji', name: 'GANJI', full: 'Ganji Oshima', jp: '大島 岩治', color: '#ff5a1f', ink: '#140806',
-    style: 'Grappler', bio: 'Twenty years on a Kabukicho door. One hydraulic arm, zero patience for queue-jumpers.',
+    style: 'Grappler', bio: 'A doorman with a steel arm. Slow to start and very hard to stop.', stats: [5, 2, 3, 3],
     quote: ['Not on the list. Not tonight.', 'Doors close at two. You closed early.', 'Walk it off. Somewhere else.'],
     hp: 1220, power: 1.36, walkF: 3.2, walkB: 2.1, jumpV: 11.6, jumpX: 3.5, grav: 0.66, dashF: [22, 92], dashB: [24, 72], hw: 34, hh: 184, ch: 120, scale: 1.12, meterRate: 1.0,
     moves: {
@@ -68,18 +69,18 @@ export const FIGHTERS = {
   },
   suzu: {
     id: 'suzu', name: 'SUZU', full: 'Suzu Mizushiro', jp: '水城 鈴', color: '#00f0ff', ink: '#05111a',
-    style: 'Zoner', bio: 'Freelance drone tech from Akihabara. Fights from across the street and bills by the hour.',
+    style: 'Zoner', bio: 'A drone builder who likes her distance. She does not want you anywhere near her.', stats: [2, 3, 5, 3],
     quote: ['Invoice is in your inbox. Late fees apply.', 'You never got within ten metres. Noted.', 'Patch notes: you lose.'],
     hp: 860, power: 0.8, walkF: 3.0, walkB: 3.0, jumpV: 11.8, jumpX: 3.8, grav: 0.55, dashF: [18, 96], dashB: [20, 96], hw: 25, hh: 162, ch: 104, scale: 0.98, meterRate: 1.0,
     moves: {
       L5: M({ name: 'Wrist Taser', st: 4, ac: 2, rc: 8, dmg: 28, hs: 12, bs: 8, hit: [28, 108, 74, 136], push: 7 }),
-      H5: M({ name: 'Coat Kick', tier: 2, st: 9, ac: 4, rc: 20, dmg: 64, hs: 18, bs: 12, h: 'mid', hit: [24, 58, 100, 108], push: 16, mg: 40 }),
+      H5: M({ name: 'Coat Kick', tier: 2, st: 9, ac: 4, rc: 20, dmg: 64, hs: 23, bs: 12, h: 'mid', hit: [24, 58, 100, 108], push: 16, mg: 40 }),
       L2: M({ name: 'Ankle Zap', st: 5, ac: 2, rc: 9, dmg: 26, hs: 12, bs: 8, h: 'low', hit: [24, 0, 80, 26], push: 7 }),
       H2: M({ name: 'Long Sweep', tier: 2, st: 9, ac: 4, rc: 20, dmg: 66, bs: 12, h: 'low', kd: 1, hit: [24, 0, 114, 22], push: 10, mg: 40, cancel: false }),
       Lj: M({ name: 'Air Chop', st: 4, ac: 6, rc: 6, dmg: 38, hs: 14, bs: 10, h: 'over', air: 1, hit: [8, 50, 50, 92], push: 5 }),
       Hj: M({ name: 'Air Stamp', tier: 2, st: 8, ac: 5, rc: 8, dmg: 68, hs: 17, bs: 12, h: 'over', air: 1, hit: [0, -8, 52, 40], push: 7, mg: 40 }),
       S: M({ name: 'Moth Bolt', tier: 3, st: 13, ac: 1, rc: 30, dmg: 52, hs: 18, bs: 12, h: 'mid', push: 10, mg: 50, sc: 1,
-        proj: { at: 13, x: 46, y: 72, vx: 5.9, vy: 0, life: 150, r: 13, kind: 'bolt', dmg: 52, hs: 18, bs: 12, h: 'mid', kd: 0, push: 10, chip: 0.1 } }),
+        proj: { at: 13, x: 46, y: 54, vx: 5.9, vy: 0, life: 150, r: 13, kind: 'bolt', dmg: 52, hs: 18, bs: 12, h: 'mid', kd: 0, push: 10, chip: 0.1 } }),
       fS: M({ name: 'Skyline Lance', tier: 3, st: 10, ac: 1, rc: 24, dmg: 76, h: 'mid', mg: 50,
         proj: { at: 10, x: 30, y: 140, vx: 5.2, vy: 5.2, life: 70, r: 15, kind: 'lance', dmg: 76, hs: 20, bs: 10, h: 'mid', kd: 2, lv: [2, 8], push: 6, chip: 0.14 } }),
       dS: M({ name: 'Static Mine', tier: 3, st: 12, ac: 1, rc: 18, dmg: 84, h: 'low', mg: 40,
@@ -93,7 +94,7 @@ export const FIGHTERS = {
   },
   sayo: {
     id: 'sayo', name: 'SAYO', full: 'Sayo Kurose', jp: '黒瀬 小夜', color: '#ff2bd6', ink: '#14051a',
-    style: 'Trickster', bio: 'Nobody sees Sayo arrive. Former stunt double who learned to fall through her own shadow.',
+    style: 'Trickster', bio: 'A stunt double who loves a trick. Now you see her, now you are on the floor.', stats: [4, 4, 3, 2],
     quote: ['You were watching the wrong side.', 'Blink and it is over. You blinked.', 'The lanterns saw nothing. Neither did you.'],
     hp: 950, power: 1.42, walkF: 3.6, walkB: 3.2, jumpV: 13.0, jumpX: 4.8, grav: 0.62, dashF: [14, 112], dashB: [20, 104], hw: 24, hh: 162, ch: 98, scale: 1.0, meterRate: 1.05,
     moves: {
@@ -110,7 +111,7 @@ export const FIGHTERS = {
       VS: M({ name: 'Veil Strike', tier: 3, st: 5, ac: 4, rc: 16, dmg: 120, hs: 24, bs: 14, h: 'mid', kd: 2, lv: [3, 9], hit: [0, 20, 76, 170], push: 8, mg: 60, inv: [[0, 9, 'a']], hidden: 1 }),
       EX: M({ name: 'Shade Strike', tier: 3, st: 14, ac: 4, rc: 18, dmg: 120, hs: 24, bs: 14, h: 'mid', kd: 2, lv: [2.5, 10], jug: 0, hit: [4, 40, 74, 160], push: 8, mg: 0, cost: 500, inv: [[0, 14, 'a']], tp: { at: 10, dx: -64 } }),
       SU: M({ name: 'Black Lantern', tier: 4, st: 6, ac: 10, rc: 30, dmg: 60, hs: 30, bs: 18, h: 'mid', kd: 2, jug: 0, hit: [0, 30, 120, 170], push: 4, mg: 0, cost: 1000, vel: [[2, 16, 12]], inv: [[0, 14, 'a']],
-        seq: { dur: 78, hits: [[10, 44], [20, 44], [30, 48], [40, 48], [50, 50], [66, 96]], hold: [[0, 56, 0], [50, 50, 20], [64, 40, 60]], rel: 66, lv: [4, 11], flick: 1 } }),
+        seq: { dur: 78, hits: [[10, 34], [20, 34], [30, 38], [40, 38], [50, 40], [66, 84]], hold: [[0, 56, 0], [50, 50, 20], [64, 40, 60]], rel: 66, lv: [4, 11], flick: 1 } }),
       TH: throwMove('Night Fold', 116, { grab: { tech: true, dur: 36, rel: 28, hold: [[0, 40, 0], [14, 0, 90], [28, -56, 10]], back: 1 } }),
     },
   },

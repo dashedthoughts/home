@@ -1,8 +1,8 @@
 /* NEON KUMITE (組手) · versus fighter. Canvas play field + DOM menus on top. */
 .nk { position: absolute; inset: 0; overflow: hidden; background: #07050c; color: var(--ink); font-family: var(--f-body); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .nk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.nk-dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,5,12,.55), rgba(7,5,12,.82)); pointer-events: none; }
-.nk-dim--light { background: linear-gradient(90deg, rgba(7,5,12,.88) 0%, rgba(7,5,12,.55) 46%, rgba(7,5,12,.15) 100%); }
+.nk-dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(24,10,48,.62), rgba(12,5,26,.86)); pointer-events: none; }
+.nk-dim--light { background: linear-gradient(90deg, rgba(18,7,38,.92) 0%, rgba(18,7,38,.7) 32%, rgba(18,7,38,0) 58%); }
 .nk-jp { font-family: 'Noto Sans JP', sans-serif; font-weight: 700; }
 .nk button { font: inherit; color: inherit; cursor: pointer; }
 .nk button:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
@@ -34,21 +34,36 @@
 .nk-select { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: clamp(12px, 3vw, 32px); overflow: auto; }
 .nk-select__head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .nk-select__head h2 { margin: 0; flex: 1; font: 700 clamp(1.1rem, 2.6vw, 1.7rem)/1.1 var(--f-display); letter-spacing: .1em; }
-.nk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 18px); max-width: 860px; width: 100%; margin: 0 auto; }
+.nk-pick { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1.05fr); gap: clamp(14px, 3vw, 40px); align-items: center; max-width: 1240px; width: 100%; margin: 0 auto; }
+.nk-pick.is-two { grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr) minmax(0, 1fr); }
+.nk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 16px); width: 100%; }
+.nk-big { --c: var(--data); position: relative; display: flex; align-items: flex-end; min-width: 0; height: min(66vh, 480px); animation: nkIn .22s var(--ease-snap) both; }
+.nk-big.is-flip { animation-name: nkInR; }
+.nk-big.is-dim .nk-big__txt p, .nk-big.is-dim dl { display: none; }
+.nk-big .nk-portrait { position: absolute; left: 0; top: 0; height: 100% !important; width: auto !important; max-width: 100%; clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%); }
+.nk-big.is-flip .nk-portrait { left: auto; right: 0; }
+.nk-big__txt { position: relative; width: min(100%, 400px); margin-left: auto; padding: 12px 16px; background: rgba(18,8,34,.93); border-left: 5px solid var(--c); }
+.nk-big.is-flip .nk-big__txt { margin: 0 auto 0 0; }
+.nk-big__txt small { font: 700 .75rem/1 var(--f-display); letter-spacing: .18em; color: var(--c); }
+.nk-big__txt h3 { margin: 4px 0 6px; font: 400 clamp(1.5rem, 2.8vw, 2.3rem)/1 var(--f-name); color: var(--ink); }
+.nk-big__txt h3 .nk-jp { font-size: .42em; color: var(--c); margin-left: 6px; }
+.nk-big__txt p { margin: 0 0 10px; font-size: .98rem; line-height: 1.4; color: var(--ink); }
+.nk-big__txt dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 18px; }
+.nk-big__txt dl div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nk-big__txt dt { font: 600 .82rem/1 var(--f-display); color: var(--ink-muted); white-space: nowrap; }
+.nk-big__txt dd { margin: 0; display: flex; gap: 3px; }
+.nk-big__txt dd i { width: 12px; height: 10px; background: rgba(255,255,255,.16); transform: skewX(-18deg); }
+.nk-big__txt dd i.is-on { background: var(--c); }
 .nk-card { --c: var(--data); position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 10px; border: 2px solid rgba(255,255,255,.1); background: #0e0c15;
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); transition: transform var(--t-snap) var(--ease-snap), border-color var(--t-instant); }
-.nk-card .nk-portrait { width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; }
+.nk-card .nk-portrait { width: 100% !important; height: min(26vh, 200px) !important; object-fit: cover; object-position: 50% 35%; }
+.nk-card.is-cur { border-color: var(--c); }
 .nk-card:hover, .nk-card:focus-visible { border-color: var(--c); transform: translateY(-4px); outline: none; box-shadow: 0 0 0 3px var(--c); }
 .nk-card.is-p1 { border-color: var(--c); }
 .nk-card__name { font: 400 clamp(1.1rem, 2.4vw, 1.7rem)/1 var(--f-name); color: var(--c); margin-top: 6px; }
 .nk-card__jp { font: 700 .85rem/1.2 'Noto Sans JP', sans-serif; color: var(--ink); }
 .nk-card__style { font: 700 .75rem/1.2 var(--f-display); letter-spacing: .14em; color: var(--ink-muted); text-transform: uppercase; }
 .nk-card__tag { position: absolute; top: 8px; left: 8px; background: var(--c); color: #07050c; font: 700 .8rem/1 var(--f-display); padding: 4px 8px; }
-.nk-bio { --c: var(--data); max-width: 860px; width: 100%; margin: 0 auto; padding: 12px 16px; background: rgba(14,12,21,.88); border-left: 4px solid var(--c); }
-.nk-bio b { font: 700 1.15rem/1 var(--f-display); letter-spacing: .06em; color: var(--c); }
-.nk-bio p { margin: 6px 0 8px; font-size: .95rem; line-height: 1.45; color: var(--ink); }
-.nk-bio dl { display: flex; gap: 6px 14px; margin: 0; flex-wrap: wrap; font: 400 .8rem/1 var(--f-mono); color: var(--ink-muted); }
-.nk-bio dt { color: var(--ink-dim); } .nk-bio dd { margin: 0 8px 0 -8px; color: var(--ink); }
 .nk-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
 .nk-stage { display: flex; flex-direction: column; gap: 4px; padding: 0 0 10px; border: 2px solid rgba(255,255,255,.12); background: #0e0c15; align-items: center; }
 .nk-stage:hover, .nk-stage:focus-visible { border-color: var(--signal); outline: none; transform: translateY(-3px); }
@@ -56,16 +71,20 @@
 .nk-stagethumb { width: 100%; aspect-ratio: 220 / 124; display: block; }
 .nk-rand { display: grid; place-items: center; width: 100%; aspect-ratio: 220 / 124; font: 400 3rem/1 var(--f-name); color: var(--signal); background: repeating-linear-gradient(45deg, #15121e 0 10px, #0e0c15 10px 20px); }
 
-/* versus splash */
-.nk-vs { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 4vw; background: radial-gradient(circle at 50% 50%, rgba(255,0,60,.25), rgba(7,5,12,.9) 60%); }
-.nk-vs__side { --c: var(--data); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: nkIn .35s var(--ease-snap) both; }
-.nk-vs__r { animation-name: nkInR; }
-.nk-vs__side b { font: 400 clamp(1.6rem, 5vw, 3.4rem)/1 var(--f-name); color: var(--c); text-shadow: 3px 3px 0 #000; }
-.nk-vs__side .nk-portrait { border: 3px solid var(--c); }
-.nk-vs__mid { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.nk-vs__mid span { font: 400 clamp(3rem, 10vw, 7rem)/1 'Bangers', var(--f-display); color: var(--signal); text-shadow: 5px 5px 0 var(--alert); transform: rotate(-6deg); }
-.nk-vs__mid small { font: 700 .85rem/1 var(--f-display); letter-spacing: .14em; color: var(--ink-muted); }
-.nk-vs__mid em { font: 700 1rem/1 var(--f-display); letter-spacing: .3em; color: var(--alert-text); font-style: normal; }
+/* versus splash: two slanted halves, the fighters fill them */
+.nk-vs { position: absolute; inset: 0; background: #14081f; overflow: hidden; cursor: pointer; }
+.nk-vs__side { --c: var(--data); position: absolute; top: 0; bottom: 0; width: 56%; background: var(--c); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; animation: nkIn .28s var(--ease-snap) both; }
+.nk-vs__side::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 1px 1px, rgba(20,8,31,.3) 1.6px, transparent 2px) 0 0 / 9px 9px, linear-gradient(180deg, rgba(20,8,31,0) 40%, rgba(20,8,31,.55)); }
+.nk-vs__l { left: 0; clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%); }
+.nk-vs__r { right: 0; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); animation-name: nkInR; }
+.nk-vs__side .nk-portrait { position: relative; height: 100% !important; width: auto !important; }
+.nk-vs__l .nk-portrait { margin-right: 14%; } .nk-vs__r .nk-portrait { margin-left: 14%; }
+.nk-vs__side b { position: absolute; top: 6%; font: 400 clamp(2.2rem, 7vw, 5.4rem)/1 var(--f-name); color: #fff; text-shadow: 5px 5px 0 #14081f; }
+.nk-vs__l b { left: 6%; } .nk-vs__r b { right: 6%; }
+.nk-vs__mid { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.nk-vs__mid span { font: 400 clamp(4rem, 13vw, 10rem)/1 'Bangers', var(--f-display); color: var(--signal); -webkit-text-stroke: 3px #14081f; text-shadow: 7px 7px 0 #14081f; transform: rotate(-6deg); animation: nkPop .3s .18s var(--ease-snap) both; }
+.nk-vs__mid small { padding: 5px 12px; background: #14081f; font: 700 .9rem/1 var(--f-display); letter-spacing: .12em; color: #fff; }
+@keyframes nkPop { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } to { transform: rotate(-6deg); opacity: 1; } }
 @keyframes nkIn { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes nkInR { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -74,7 +93,7 @@
 .nk-pause { background: rgba(7,5,12,.72); }
 .nk-pause h2 { margin: 0; font: 400 clamp(2rem, 6vw, 3.4rem)/1 var(--f-name); letter-spacing: .06em; text-shadow: 3px 3px 0 var(--alert); }
 .nk-ovl { background: rgba(7,5,12,.82); justify-content: flex-start; }
-.nk-result__card { --c: var(--data); display: flex; align-items: center; gap: 20px; padding: 16px 22px; background: rgba(14,12,21,.92); border-left: 5px solid var(--c); max-width: 760px; }
+.nk-result__card { --c: var(--data); display: flex; align-items: center; gap: 20px; padding: 16px 22px; background: rgba(14,12,21,.92); border-left: 5px solid var(--c); max-width: 900px; }
 .nk-result__card h2 { margin: 0 0 6px; font: 400 clamp(1.8rem, 5vw, 3rem)/1 var(--f-name); color: var(--c); }
 .nk-quote { margin: 0; font: 500 1.1rem/1.4 var(--f-display); color: var(--ink); }
 .nk-score { margin: 10px 0 0; font: 700 clamp(1.6rem, 4vw, 2.4rem)/1 var(--f-display); color: var(--ink); letter-spacing: .06em; }
@@ -138,7 +157,6 @@
 
 /* phone / narrow */
 @media (max-width: 640px) {
-  .nk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nk-framesbtn { display: inline-flex; }
   .nk-mrow--h { display: none !important; }
   .nk-mrow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 9px 10px; margin-bottom: 6px; border: 0; background: rgba(255,255,255,.045); border-left: 3px solid rgba(0,240,255,.5); }
@@ -151,17 +169,12 @@
   .nk-title { gap: 14px; }
   .nk-btn { min-height: 40px; font-size: .98rem; }
   .nk-btn--big { min-height: 46px; font-size: 1.15rem; }
-  .nk-vs { grid-template-columns: 1fr; grid-template-rows: auto auto auto; padding: 16px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .nk-title { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
   .nk-logo h1 { font-size: 2.4rem; }
   .nk-btn { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
   .nk-btn--big { min-height: 38px; font-size: 1.1rem; }
-  .nk-cards { max-width: 620px; }
-  .nk-bio p { font-size: .85rem; margin: 4px 0 0; }
-  .nk-bio dl { display: none; }
-  .nk-cards { max-width: 520px; }
   .nk-select { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -169,15 +182,53 @@
   .nk-card, .nk-btn, .nk-stage { transition: none; }
 }
 
-/* arcade story: intro card lines, banter on the VS splash, the rival beat; first-fight prompt */
-.nk-story__line { margin: 0 0 8px; font: 500 1.05rem/1.45 var(--f-display); color: var(--ink); max-width: 46ch; }
-.nk-vs { cursor: pointer; }
-.nk-vs__say { position: absolute; bottom: 9%; max-width: 38%; margin: 0; padding: 10px 14px; background: rgba(7,5,12,.88); border-left: 4px solid var(--c); font: 600 1rem/1.35 var(--f-display); color: var(--ink); animation: nkIn .3s .5s var(--ease-snap) both; }
-.nk-vs__say--l { left: 4%; }
-.nk-vs__say--r { right: 4%; border-left: 0; border-right: 4px solid var(--c); text-align: right; animation-delay: 1.5s; animation-name: nkInR; }
-.nk-vs__rival { position: absolute; top: 6%; left: 50%; transform: translateX(-50%); width: min(640px, 90%); margin: 0; padding: 8px 14px; background: rgba(255,0,60,.18); border: 1px solid var(--alert); font: 600 .95rem/1.4 var(--f-display); text-align: center; color: var(--ink); }
-.nk-tip { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); padding: 16px 18px; background: rgba(14,12,21,.95); border-left: 4px solid var(--signal); display: flex; flex-direction: column; gap: 8px; z-index: 4; }
-.nk-tip b { font: 700 1rem/1 var(--f-display); letter-spacing: .14em; color: var(--signal); }
-.nk-tip p { margin: 0; font-size: .95rem; line-height: 1.45; }
-@media (max-width: 640px) { .nk-vs__say { position: static; max-width: none; margin: 4px 0; } .nk-vs__rival { position: static; transform: none; width: auto; } }
-@media (prefers-reduced-motion: reduce) { .nk-vs__say { animation: none; } }
+/* arcade story: intro card lines, what they say before a fight, who waits at the end */
+.nk-story__line { margin: 0 0 8px; font: 500 1.12rem/1.45 var(--f-display); color: var(--ink); max-width: 46ch; }
+.nk-vs__say { position: absolute; bottom: 8%; max-width: 40%; margin: 0; padding: 12px 18px; background: #fff; color: #14081f; font: 700 clamp(1rem, 1.7vw, 1.35rem)/1.3 var(--f-display); box-shadow: 6px 6px 0 #14081f; animation: nkIn .25s .5s var(--ease-snap) both; z-index: 1; }
+.nk-vs__say--l { left: 5%; }
+.nk-vs__say--r { right: 5%; animation-delay: 1.7s; animation-name: nkInR; }
+.nk-vs__rival { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); width: min(620px, 90%); margin: 0; padding: 10px 16px; background: #14081f; color: #fff; font: 600 1.05rem/1.4 var(--f-display); text-align: center; z-index: 1; }
+.nk-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); padding: 18px 20px; background: rgba(18,8,34,.96); border-left: 5px solid var(--signal); display: flex; flex-direction: column; gap: 10px; z-index: 3; }
+.nk-tip b { font: 700 1.2rem/1 var(--f-display); letter-spacing: .1em; color: var(--signal); }
+.nk-tip p { margin: 0; font-size: 1rem; line-height: 1.45; }
+.nk-result__card.is-ending { flex-direction: column; align-items: stretch; padding: 0 0 16px; border-left: 0; border-top: 5px solid var(--c); width: min(640px, 100%); gap: 12px; }
+.nk-result__card.is-ending > div { padding: 0 22px; }
+.nk-endart { width: 100%; max-height: 44vh; object-fit: cover; object-position: 50% 80%; aspect-ratio: 16 / 9; display: block; }
+.nk-result__card .nk-portrait { flex: none; }
+
+/* the move card: one strip on the floor between the meters */
+.nk-mcard { --c: var(--data); position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; z-index: 1; }
+.nk-mcard span { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 78px; padding: 5px 7px 4px; background: rgba(18,8,34,.8); border-bottom: 2px solid rgba(255,255,255,.14); transition: background .12s; }
+.nk-mcard kbd { font: 700 .86rem/1 var(--f-mono); color: #fff; white-space: nowrap; }
+.nk-mcard small { font: 600 .72rem/1 var(--f-display); color: #cfc6de; white-space: nowrap; }
+.nk-mcard .is-on { background: var(--c); border-bottom-color: #fff; } .nk-mcard .is-on kbd, .nk-mcard .is-on small { color: #14081f; }
+.nk-mcard .is-ready { border-bottom-color: var(--signal); } .nk-mcard .is-ready kbd { color: var(--signal); }
+@media (max-width: 1220px), (max-height: 560px) { .nk-mcard [data-m='H'], .nk-mcard [data-m='bS'] { display: none; } }
+@media (max-width: 1040px) { .nk-mcard { display: none; } }
+
+/* the lesson */
+.nk-lesson { position: absolute; left: 50%; top: clamp(84px, 17vh, 132px); transform: translateX(-50%); width: min(540px, calc(100% - 24px)); padding: 12px 18px; background: rgba(18,8,34,.93); border-left: 5px solid var(--signal); z-index: 2; pointer-events: none; }
+.nk-lesson b { font: 700 1.3rem/1 var(--f-display); letter-spacing: .08em; color: var(--signal); }
+.nk-lesson p { margin: 5px 0 0; font-size: 1.05rem; line-height: 1.4; }
+.nk-lesson.is-good { border-color: #6dff9a; } .nk-lesson.is-good b { color: #6dff9a; }
+.nk-lesson__dots { position: absolute; right: 16px; top: 14px; display: flex; gap: 5px; } .nk-lesson__dots i { width: 14px; height: 8px; background: rgba(255,255,255,.2); transform: skewX(-18deg); } .nk-lesson__dots .is-now { background: var(--signal); } .nk-lesson__dots .is-done { background: #6dff9a; }
+.nk-lesson__skip { position: absolute; right: 10px; bottom: 8px; pointer-events: auto; border: 0; background: transparent; padding: 8px 10px; font: 700 .85rem/1 var(--f-display) !important; color: var(--ink-muted) !important; text-decoration: underline; }
+.nk-lesson.is-over { top: 34%; pointer-events: auto; text-align: center; border-left: 0; border-top: 5px solid #6dff9a; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
+@media (max-height: 520px) and (orientation: landscape) { .nk-lesson { top: 78px; padding: 7px 14px; width: min(440px, 60%); } .nk-lesson b { font-size: 1rem; } .nk-lesson p { font-size: .9rem; } .nk-lesson.is-over { top: 26%; padding: 12px; gap: 8px; } }
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .nk-pick, .nk-pick.is-two { grid-template-columns: 1fr; align-content: start; gap: 12px; }
+  .nk-pick.is-two .nk-big.is-dim { display: none; }
+  .nk-big { height: auto; align-items: stretch; gap: 0; order: -1; }
+  .nk-big .nk-portrait { position: static; width: 38% !important; height: auto !important; clip-path: none; object-fit: cover; }
+  .nk-big__txt { width: 62%; } .nk-big__txt dl { grid-template-columns: 1fr; }
+  .nk-vs__side { width: 100%; height: 56%; } .nk-vs__l { top: 0; bottom: auto; clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%); } .nk-vs__r { top: auto; bottom: 0; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 100%); }
+  .nk-vs__side .nk-portrait { margin: 0 !important; } .nk-vs__mid { top: 50%; } .nk-vs__r b { top: auto; bottom: 5%; }
+  .nk-vs__say { max-width: 76%; } .nk-vs__say--l { bottom: auto; top: 32%; } .nk-vs__say--r { bottom: 14%; } .nk-vs__rival { top: 14%; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .nk-pick { gap: 12px; } .nk-big { height: calc(100vh - 78px); min-height: 230px; } .nk-big__txt { padding: 7px 10px; width: min(100%, 290px); } .nk-big__txt p { font-size: .82rem; margin-bottom: 6px; line-height: 1.3; } .nk-big__txt dl { gap: 4px 10px; } .nk-big__txt dd i { width: 8px; height: 8px; } .nk-big__txt dt { font-size: .74rem; }
+  .nk-cards { max-width: 340px; margin: 0 auto; } .nk-card { padding-bottom: 5px; } .nk-card__name { font-size: 1rem; margin-top: 4px; } .nk-card__style { font-size: .64rem; } .nk-card .nk-portrait { height: 25vh !important; }
+  .nk-result { gap: 8px; } .nk-result__card { padding: 8px 14px; } .nk-result__card .nk-portrait { width: 130px !important; height: 143px !important; } .nk-result__card.is-ending { flex-direction: row; align-items: center; width: min(780px, 100%); padding: 0; } .nk-endart { width: 46%; max-height: 230px; } .nk-story__line { font-size: .95rem; margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .nk-vs__side, .nk-vs__say, .nk-vs__mid span, .nk-big { animation: none; } .nk-mcard span { transition: none; } }
