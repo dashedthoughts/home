@@ -33,7 +33,6 @@ function rollout(sim, plan, tg, magnetFn) {
   const city = sim.city;
   const yaw = Math.atan2(-(tg.x - pl.x), -(tg.z - pl.z));
   rin.swing = pl.prevSwing; rin.dash = false; rin.zip = false; rin.dive = false; rin.guide = sim.input.guide;
-  const mR = sim.S.run ? sim.runs[sim.S.run.idx].assist.magnet : 44;
   let t = 0, holdLeft = plan.hold, attached = pl.mode === MODE.SWING, minD = 1e9, cost = 0, autoHold = 0, pressedDash = false;
   const steps = Math.ceil(HORIZON / ROLL_DT);
   for (let k = 0; k < steps; k++) {
@@ -53,18 +52,18 @@ function rollout(sim, plan, tg, magnetFn) {
     scratchEv.length = 0;
     const px = pl.x, py = pl.y, pz = pl.z;
     stepPlayer(city, pl, rin, ROLL_DT, scratchEv, 0);
-    void magnetFn; void mR; // the ring magnet lives in the physics step now (via rin.guide)
+    void magnetFn; // the ring magnet lives in the physics step now (via rin.guide)
     t += ROLL_DT;
     for (let e = 0; e < scratchEv.length; e++) {
       const ty = scratchEv[e].type;
-      if (ty === 'bounce') cost += 40;
+      if (ty === 'land' && scratchEv[e].street) cost += 40;
       else if (ty === 'wall') cost += 4;
-      else if (ty === 'land') cost += 3;
+      else if (ty === 'land') cost += tg.person ? 0 : 3;
     }
     if (pl.y < 12) cost += (12 - pl.y) * ROLL_DT * 2;
     const d = segD(px, py, pz, pl.x, pl.y, pl.z, tg);
     if (d < minD) minD = d;
-    if (d < 8) return cost + t; // threads the ring (with margin)
+    if (d < (tg.person ? 5 : 8)) return cost + t; // threads the ring (with margin)
     void attached;
   }
   const dEnd = Math.hypot(tg.x - pl.x, tg.y - pl.y, tg.z - pl.z);
@@ -86,7 +85,7 @@ const PLANS_SWING = [{ hold: 0 }, { hold: 0.2 }, { hold: 0.45 }, { hold: 0.8 }, 
 export function botStep(b, sim, input, dt, magnetFn) {
   const S = sim.S, pl = S.pl;
   let tg = b.target;
-  if (S.run && !S.run.done) tg = sim.runs[S.run.idx].rings[S.run.next];
+  if (S.run && !S.run.done) tg = sim.target(true);
   input.dash = false; input.zip = false; input.dive = false;
   if (!tg) { input.mx = 0; input.my = 0; input.swing = false; return; }
   const mf = magnetFn || b.magnet || (() => {});
@@ -113,6 +112,8 @@ export function botStep(b, sim, input, dt, magnetFn) {
   let swing = b.swing;
   switch (pl.mode) {
     case MODE.GROUND:
+      // close to a person on this same roof (or running along a train): walk there
+      if ((tg.person || tg.dynamic === 'front' || tg.box !== undefined) && hd < 90 && Math.abs(dy) < 3.5) { swing = false; if (hd < 3) { input.mx = 0; input.my = 0; } break; }
       swing = b.modeT > 0.1 && !b.swing;
       break;
     case MODE.WALL:
@@ -149,7 +150,7 @@ export function botStep(b, sim, input, dt, magnetFn) {
       }
       if (!swing && b.swing) b.pressCool = 0.1;
       // need height that swings cannot give: zip
-      if (pl.mode === MODE.AIR && dy > 25 && hd < 120 && pl.zipAim >= 0 && b.zipCool <= 0 && sim.city.perches[pl.zipAim * 4 + 1] < tg.y + 12) { input.zip = true; b.zipCool = 1.5; }
+      if (pl.mode === MODE.AIR && dy > 25 && hd < 120 && b.zipCool <= 0 && (pl.zipAim === -2 || (pl.zipAim >= 0 && sim.city.perches[pl.zipAim * 4 + 1] < tg.y + 12))) { input.zip = true; b.zipCool = 1.5; }
       break;
     }
     default:
