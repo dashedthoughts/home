@@ -28,6 +28,19 @@ function measure(id) {
 }
 const M = Object.fromEntries(Object.keys(CARS).map((k) => [k, measure(k)]));
 
+check('the body moves the way weight does: squat under power, dive on the brakes, roll out of the bend', () => {
+  const run = (o) => { const b = freshBody(CARS.wedge); b.V = 30; for (let t = 0; t < 0.6; t += STEP) stepBody(b, press(o), env(), STEP, {}); return b; };
+  assert.ok(run({ throttle: 1 }).pitch > 0.003, 'nose lifts under power'); assert.ok(run({ brake: 1 }).pitch < -0.01, 'nose dips under braking');
+  const r = run({ steer: 0.7, throttle: 0.5 }), l = run({ steer: -0.7, throttle: 0.5 });
+  assert.ok(r.lat > 5 && r.roll < -0.01, 'turning right, the left side goes down'); assert.ok(l.lat < -5 && l.roll > 0.01, 'and the other way round');
+});
+
+check('the autopilot behind the home page has the road to itself', () => {
+  const sim = createSim({ mode: 'attract', config: {} }); let most = 0, off = -99;
+  for (let t = 0; t < 120; t += STEP) { sim.step(STEP); most = Math.max(most, sim.S.cars.length); const q = T.sample(T.main, sim.S.d, {}); off = Math.max(off, Math.abs(sim.S.x) - q.wl); }
+  assert.equal(most, 0); assert.ok(off < -1, `and keeps its whole body on it, ${off.toFixed(2)}`);
+});
+
 check('three vehicles, each quick, each stoppable', () => {
   assert.ok(Object.keys(CARS).length >= 3);
   for (const [k, m] of Object.entries(M)) {
