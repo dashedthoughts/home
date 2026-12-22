@@ -165,8 +165,16 @@ for i in range(110):
     x = R.uniform(-560, 7100)
     if noise1(x, 11, 160) < .5 or B0 - 30 < x < B1 + 20: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.2), R.random() < .5, 1, .2)
-st.extra = dict(accent='#d9899b', veil=.55, sun=[[-900, .72, .52, .62, .9], [1900, .60, .42, .95, 1], [4500, .52, .40, 1.15, 1]], refl=[[2300, 4330], [5070, 6050]], reflY=66, water=[[2260, 6100, 66, 178, 1], [1300, 4000, 0, 50, NEAR]], birds=['bird', [[400, 6], [2700, 9], [5000, 7]]], herons=[2600, 4300], wx=['petala', 'petala', 'petalb'], wrate=6,
-    lamps=[[6340, -48, 0, .8, 1, 1]], life=[['smoke', 1560, -300, 2, 1, 1, 0, 1, .7], ['smoke', 6352, -40, 2, 1, 1, 0, 1, .28], ['smoke', 6420, -196, 2, 1, 1, 0, 1, .6], ['crow', 526, -270, 2, 2, .5, 0, 1, .9], ['walk', 1700, 6, 1, 6, 5, -6, 420, .8]])
+st.extra = dict(accent='#d9899b', veil=.55, sun=[[-900, .72, .52, .62, .9], [1900, .60, .42, .95, 1], [4500, .52, .40, 1.15, 1]], refl=[[2300, 4330], [5070, 6050]], reflY=66, water=[[2260, 6100, 66, 178, 1], [1300, 4000, 0, 50, NEAR]], birds=['bird', [[400, 6], [2700, 9], [5000, 7]]], wx=['petala', 'petala', 'petalb'], wrate=6,
+    lamps=[[6340, -48, 0, .8, 1, 1]], smoke=[['smoke', 1560, -300, 2, 1, 1, 0, 1, .7], ['smoke', 6352, -40, 2, 1, 1, 0, 1, .28], ['smoke', 6420, -196, 2, 1, 1, 0, 1, .6]])
+for n in ('catsit', 'catlook', 'catwash'): st.cast(n, s=1.3)
+for n in ('banner', 'bannerb'): st.cast(n)
+st.folk('man', 4180, 'angler', 'vbow', fps=7)
+st.beast('banner', 392, -2); st.beast('banner', 478, -2, w='bannerb')
+st.beast('crow', 526, -270)
+for x, d in ((885, 1), (1030, -1), (1098, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
+st.beast('carp', 2560, 112, p=3, r=80); st.beast('carp', 2690, 128, p=3, d=-1, r=60, w='carpb'); st.beast('carp', 3720, 116, p=3, r=80)
+st.beast('cat', 4634, -36)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 640, 1480, 2150, 2800, 3700, 4650, 5300, 5600, 6400], f'{K}/c5.png')

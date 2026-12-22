@@ -49,7 +49,7 @@ export class World {
   }
   load(ch, now) {
     const C = P[ch + 1]; if (!C) return; const S = this.shelf, pre = 'c' + (ch + 1) + '-';
-    S.add(pre + 'atlas', true); if (C.life) { S.add(pre + 'life', false); if (P[0]) S.add('c0-life', false); } for (const k of C.skies) S.add(pre + k[1], false);
+    S.add(pre + 'atlas', true); if (C.life) S.add(pre + 'life', false); if (C.beasts && P[0]) S.add('c0-life', false); for (const k of C.skies) S.add(pre + k[1], false);
     for (const l of C.layers) for (const t of l.t) S.add(pre + t[0], false);
     if (now && P[0]) S.add('c0-atlas', true);
   }
@@ -167,7 +167,7 @@ export class World {
     this.veil(g, v, 0.62 * this.arenaK * (1 - 0.35 * this.duel) + 0.2 * this.calm, 190);
     this.interact(g, v, s);
     const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 190) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } if (!this.settled(v, gr)) { const k = v.k * v.zoom; g.fillStyle = this.paper; g.beginPath(); g.moveTo(-9, H + 9); for (let x = -9; x <= W + 30; x += 20) g.lineTo(x, v.cy + (-groundH(this.ch, v.camX + (x - W / 2) / k) - v.camY + 101) * k); g.lineTo(W + 9, H + 9); g.fill(); } this.layer(g, v, gr, 1); }
-    this.reflect(g, v); this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
+    this.reflect(g, v); this.lives(g, v, 1, 3); this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
   }
   // until the paint arrives: a wash of paper and one line of ink to stand on
   plain(g, r, keep) {
@@ -245,7 +245,7 @@ export class World {
         case 'carp': { const go = ad < 130 ? 3.4 : 1; b.sp += (go - b.sp) * Math.min(1, dt * (go > b.sp ? 7 : 0.8)); b.ph += dt * 0.42 * b.sp * (still ? 0.3 : 1) * b.d; b.t += dt * (b.sp - 1); break; }
         case 'man': {
           const see = (ad < 270 || (b.bow > 0 && ad < 340) || loud) && b.b; if (see && b.bow === 0 && !loud && Math.floor(b.t * (b.fps || 12)) % (b.n || 12)) break; const u = clamp(b.bow + (see ? dt : -dt) * (still ? 9 : 1), 0, 1.15); if (u > 0 && b.bow === 0) b.D = -away; b.bow = u; if (u === 0 && b.D !== b.d) { b.D = b.d; b.t = 0; }
-          if (!u && b.v && !still) { b.X += b.v * dt; if (Math.abs(b.X - b.x) > b.r) b.X = b.x; } break;
+          b.mv = !u && b.v && !still && ad < 620 && Math.abs(b.X + b.v * dt - b.x) < b.r; if (b.mv) { b.X += b.v * dt; b.wt = (b.wt || 0) + dt; } break; // he sets out when the ronin comes in sight
         }
         case 'banner': b.ph += dt * (still ? 0 : 5 + 9 * Math.min(1.4, w + Math.abs(this.gustAt(b.X)))); break;
         default: break;
@@ -265,14 +265,13 @@ export class World {
         case 'cat': n = b.near < 190 ? 'catlook' : b.t % 13 > 8 ? 'catwash' : 'catsit'; i = T(b, 12, n === 'catwash' ? 9 : 7); break;
         case 'kid': n = 'kidwave'; i = b.near < 340 ? T(b, 12, 12) : 0; break;
         case 'banner': n = b.w || 'banner'; i = Math.floor(b.ph) % 12; if (this.s.wind.w < -0.05) b.D = -1; else if (this.s.wind.w > 0.05) b.D = 1; break;
-        case 'man': if (b.bow > 0) { n = b.b; i = Math.min(15, Math.floor(b.bow * 14)); } else { n = b.w; i = T(b, b.n || 12, b.fps || 12); } break;
+        case 'man': if (b.bow > 0) { n = b.b; i = Math.min(15, Math.floor(b.bow * 14)); } else { n = b.w; i = b.v ? Math.floor((b.wt || 0) * 12) % 12 : T(b, b.n || 12, b.fps || 12); } break;
         case 'carp': { // seen from above, through moving water: laid flat, turned along its own circle
           const rx = (b.r || 90), ry = rx * 0.34, c = Math.cos(b.ph), q = Math.sin(b.ph), h = Math.atan2(ry * c * b.d, -rx * q * b.d) + Math.sin(b.t * 0.7) * 0.1, nm = b.w || 'carpa', fr = still ? 0 : Math.floor(b.t * 11) % 12, Z = this.sprite(fr ? nm + '.' + fr : nm), e = Z && this.shelf.get(Z[1]); if (!e) break;
           const S = Z[0], hv = this.shelf.half ? 0.5 : 1; g.globalAlpha = a * (0.62 + 0.2 * Math.sin(b.t * 0.9 + b.i)); g.setTransform(Math.cos(h) * u, Math.sin(h) * u * 0.55, -Math.sin(h) * u, Math.cos(h) * u * 0.55, sx + rx * c * K, sy + ry * q * K); g.drawImage(e.img, S[0] * hv, S[1] * hv, S[2] * hv, S[3] * hv, -S[4], -S[5], S[2] / S[6], S[3] / S[6]); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; break;
         }
         default: break;
       }
-      if (b.v) a *= Math.min(1, Math.abs(b.X - b.x) / 30, (b.r - Math.abs(b.X - b.x)) / 30);
       if (n) this.put(g, i ? n + '.' + i : n, sx, sy, u, a, b.D);
     }
   }

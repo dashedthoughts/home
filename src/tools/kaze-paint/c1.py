@@ -167,8 +167,12 @@ for i in range(120):
     if noise1(x, 3, 160) < .52 or 5900 < x < 6420: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.25), R.random() < .5, 1, .2)
 # sun: [from x, screen x, screen y, scale, alpha]; shafts and water in world units; veil: how much paper mist lies behind the figures
-st.extra = dict(accent='#a9b04a', veil=.6, sun=[[-900, .66, .40, 1., 1], [1500, .66, .40, 1, 0], [3650, .24, .28, .62, .9], [5700, .5, .4, 1, 0]], shafts=[1980, 2160, 2420, 2660, 2850, 3130, 3330, 3560], water=[[-640, 620, 60, 175, 1], [-640, 900, -4, 26, NEAR]], birds=['bird', [[500, 7], [3600, 5], [5300, 9]]], herons=[300, 4600], smokes=[], wx=['leafa', 'leafb'])
-
+st.extra = dict(accent='#a9b04a', veil=.6, sun=[[-900, .66, .40, 1., 1], [1500, .66, .40, 1, 0], [3650, .24, .28, .62, .9], [5700, .5, .4, 1, 0]], shafts=[1980, 2160, 2420, 2660, 2850, 3130, 3330, 3560], water=[[-640, 620, 60, 175, 1], [-640, 900, -4, 26, NEAR]], birds=['bird', [[500, 7], [3600, 5], [5300, 9]]], wx=['leafa', 'leafb'])
+st.folk('man', -78, 'angler', 'vbow', d=-1, fps=7); st.folk('child', -18, 'kidwave', k='kid')   # a father and his child on the jetty
+st.folk('woman', 4250, 'sweep', 'wbow', d=-1, fps=11)
+for x, d in ((1180, 1), (1330, -1), (1396, 1), (1475, -1), (5040, 1), (5195, -1), (5262, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
+st.beast('carp', 430, 112, p=3, r=76); st.beast('carp', 540, 128, p=3, d=-1, r=58, w='carpb')
+st.beast('deer', 2320, -2, d=-1); st.beast('deer', 4690, -2, d=-1)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([80, 700, 1400, 2300, 2800, 3500, 4200, 4900, 5450, 6100], f'{K}/c1.png')

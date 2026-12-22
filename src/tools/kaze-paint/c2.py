@@ -142,8 +142,13 @@ for i in range(120):
     if noise1(x, 5, 160) < .5 or 6200 < x < 6600 or 1880 < x < 2740: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.2), R.random() < .5, 1, .2)
 st.extra = dict(accent='#d9a13a', veil=.62, sun=[[-900, .62, .47, 1., 1], [1700, .8, .24, .42, .95], [4900, .60, .44, 1.0, 1], [6000, .5, .44, 1.12, 1]], refl=[[-600, 900], [3720, 4920]], water=[[-600, 900, 50, 175, 1], [3740, 4900, 55, 175, 1], [-560, 520, 0, 34, NEAR], [2380, 3140, 4, 34, NEAR]],
-    birds=['bird', [[200, 9], [2300, 6], [4700, 8], [6100, 11]]], herons=[700, 4300], spin=[['wheel', 4166, -46, 1, .35, 1.05]], wx=['leafa', 'leafb', 'leafc'], wrate=1.6,
-    life=[['smoke', 1395, -204, 2, 1, 1, 0, 1, .8], ['smoke', 345 / MID * MID, -120, 0, 1, 1, 0, 1, .4], ['smoke', 660, -110, 0, 1, 1, 0, 1, .4], ['farm', 1960, 12, 1, 4, .9, 0, 1, .95], ['farm', 2060, 4, 1, 4, .7, 0, 1, .85], ['carry', 1500, -8, 1, 6, 6, 9, 700, .9], ['walk', 3500, 0, 1, 6, 5, -8, 560, .85], ['crow', 2050, -146, 2, 2, .8, 0, 1, 1.], ['crow', 2440, -108, 2, 2, .6, 0, 1, .9]])
+    birds=['bird', [[200, 9], [2300, 6], [4700, 8], [6100, 11]]], spin=[['wheel', 4166, -46, 1, .35, 1.05]], wx=['leafa', 'leafb', 'leafc'], wrate=1.6,
+    smoke=[['smoke', 1395, -204, 2, 1, 1, 0, 1, .8], ['smoke', 345, -120, 0, 1, 1, 0, 1, .4], ['smoke', 660, -110, 0, 1, 1, 0, 1, .4]])
+st.cast('hoe', tool='hoe', s=1.9)
+st.folk('man', 1880, 'hoe', 'vbow', n=16, fps=10)
+st.folk('woman', 4408, 'wbow', 'wbow', d=-1, n=1); st.folk('child', 4452, 'kidwave', k='kid', d=-1)   # a mother and her child by the hut
+for x, d in ((2990, 1), (3135, -1), (3205, 1), (3290, -1), (5240, 1), (5390, -1), (5452, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
+st.beast('heron', 560, 74, p=3, r=60); st.beast('heron', 4720, 78, p=3, d=-1, r=50)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 700, 1330, 2100, 2600, 3300, 4100, 4760, 5400, 6300], f'{K}/c2.png')
