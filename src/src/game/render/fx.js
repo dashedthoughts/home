@@ -1,14 +1,14 @@
 // Things that move for a moment: glows, light pools, tyre smoke, sparks, debris, skid marks, rain. All pooled, nothing allocated per frame.
 import * as THREE from 'three';
-import { U, glowMaterial, poolMaterial } from './lib.js';
+import { U, glowMaterial, poolMaterial, shadeMaterial } from './lib.js';
 
 const M = new THREE.Matrix4(), V = new THREE.Vector3(), C = new THREE.Color(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 
 /** instanced soft lights, refilled every frame */
-export function createGlows(n, { gain = 1, flat = false } = {}) {
+export function createGlows(n, { gain = 1, flat = false, shade = false } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1); if (flat) geo.rotateX(-Math.PI / 2);
-  const m = new THREE.InstancedMesh(geo, flat ? poolMaterial({ gain }) : glowMaterial({ gain }), n);
-  m.setColorAt(0, C); m.frustumCulled = false; m.count = 0; m.renderOrder = flat ? 3 : 8; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  const m = new THREE.InstancedMesh(geo, shade ? shadeMaterial() : flat ? poolMaterial({ gain }) : glowMaterial({ gain }), n);
+  m.setColorAt(0, C); m.frustumCulled = false; m.count = 0; m.renderOrder = shade ? 1 : flat ? 3 : 8; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
   let k = 0;
   return {
     mesh: m, begin() { k = 0; },

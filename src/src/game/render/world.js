@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { paths, main, sample, wrap, branches, inTunnel, districtAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, POLICE_POSTS } from '../track/circuit.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, RIVALS } from '../config.js';
-import { U, skyMaterial, waterMaterial, groundMaterial, structMaterial, facadeMaterial, signMaterial, roadUniforms, glowMaterial, LAMP_H } from './lib.js';
+import { U, skyMaterial, waterMaterial, groundMaterial, structMaterial, facadeMaterial, signMaterial, roadUniforms, glowMaterial, stageMaterial, LAMP_H } from './lib.js';
 import { structBatch, facadeBatch, signBatch, box, mat as boxMat } from './batch.js';
 import { buildTrack, lampAt, lampGap, waterGeometry, groundMask, GROUND_BOX } from './track3d.js';
 import { createAtlas, buildCity } from './city.js';
@@ -35,14 +35,15 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   for (const [b, m] of [[S3, structM], [F3, faceM], [G3, signM]]) for (const o of b.meshes(m)) { add(o); statics.push(o); }
   const water = add(new THREE.Mesh(waterGeometry(), waterMaterial())); water.frustumCulled = false; hideInMirror.push(water);
   const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2).translate(600, -0.35, 500), groundMaterial(groundMask(), GROUND_BOX))); ground.frustumCulled = false; hideInMirror.push(ground);
+  const stageM = stageMaterial(), stage = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 40).rotateX(-Math.PI / 2), stageM)); stage.position.set(LOOKOUT.x, LOOKOUT.y, LOOKOUT.z); stage.rotation.y = -LOOKOUT.h; hideInMirror.push(stage);
   // beacons on the towers
   const beacons = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 1.4 }), city.lights.length);
   { const m = new THREE.Matrix4(), c = [null, RED, WARM, RED, WARM], s = [0, 7, 9, 16, 4]; city.lights.forEach(([x, y, z, k], i) => { m.makeScale(s[k], s[k], s[k]).setPosition(x, y, z); beacons.setMatrixAt(i, m); beacons.setColorAt(i, c[k]); }); beacons.frustumCulled = false; add(beacons); }
 
   // ---- moving things
-  const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 110), sparks = createSparks(90), skids = createSkids(420), rain = createRain();
-  for (const o of [glows, pools, smoke, sparks, skids, rain]) add(o.mesh);
-  hideInMirror.push(pools.mesh, smoke.mesh, skids.mesh, rain.mesh, sparks.mesh);
+  const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 110), sparks = createSparks(90), skids = createSkids(420), rain = createRain(), shades = createGlows(40, { flat: true, shade: true });
+  for (const o of [glows, pools, shades, smoke, sparks, skids, rain]) add(o.mesh);
+  hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.mesh, sparks.mesh);
   const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
   let me = null;
   function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: lite ? 0.5 : 1 }); add(me.root); }
@@ -128,11 +129,11 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.wl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio;
     m.uLamp.value = lampK.env.z > 0.5 ? 0.85 : 0.16 + 1.25 * lampAt(path, s, x, 0.8, o2.wl, o2.wr);
   }
-  const lw = (v, p, out) => out.set(p[0], p[1], p[2]).applyMatrix4(v.body.matrixWorld);
+  const BLACK = col('#ffffff'), shadow = (r, w, l, a = 0.86) => shades.add(r.position.x, r.position.y + 0.012, r.position.z, w, BLACK, a, l, -r.rotation.y, r.rotation.x);
   function tails(v, k, near) { // tail lamps and head lamps as soft light
-    v.root.updateMatrixWorld();
+    v.root.updateMatrixWorld(); shadow(v.root, v.bike ? 0.75 : v.W * 2.75, v.L * 1.22);
     for (const p of v.lamps.tail) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] + 0.05).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.7 + 1.5 * k, RED, 0.22 + 0.7 * k); }
-    if (near) { W3.set(0, 0.03, v.L / 2 + 0.9).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, v.W * 3.2, RED, 0.05 + 0.3 * k, 3.4, -v.root.rotation.y, v.root.rotation.x); }
+    if (near) { W3.set(0, 0.03, v.L / 2 + 0.9).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, v.W * 3.2, RED, 0.05 + 0.24 * k, 3.4, -v.root.rotation.y, v.root.rotation.x); }
     for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] - 0.08).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3); }
   }
 
@@ -154,7 +155,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     cam.pitch += (Math.atan(o.g) - cam.pitch) * (cam.first ? 1 : ease(5, dt));
     cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
     const bike = me.bike, far = mode === 'far' ? 1.38 : 1, sp = clamp(V / 80, 0, 1.15);
-    const distW = ((bike ? 4.7 : 5.7) + 1.1 * sp + clamp(B.long / 30, -0.4, 0.5) * 1.1 + (B.boosting ? 0.5 : 0)) * far;
+    const distW = ((bike ? 4.9 : 6.1) + 1.1 * sp + clamp(B.long / 30, -0.4, 0.5) * 1.1 + (B.boosting ? 0.5 : 0)) * far;
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? 56 + 19 * Math.pow(sp, 1.4) + (B.boosting ? 5 : 0) : 60 + 6 * sp) + (mode === 'bumper' ? 6 : 0);
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
@@ -168,10 +169,10 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
       camera.position.set(px + Math.sin(hh) * l, py + h + jy * 0.4 + B.heave, pz - Math.cos(hh) * l);
       camera.up.set(0, 1, 0); const ya = hh + cam.look * 0.8; camera.lookAt(px + Math.sin(ya) * 30, py + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0));
     } else {
-      const D = cam.dist, h = (bike ? 2.0 : 2.02) * (far > 1 ? 1.35 : 1);
+      const D = cam.dist, h = (bike ? 2.15 : 2.25) * (far > 1 ? 1.35 : 1);
       let cy0 = py + h - tp * D * 0.8 + jy; if (inTunnel(S.pi, S.d)) cy0 = Math.min(cy0, py + 4.4);
       camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
-      const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + 0.98 + tp * L + jy * 0.5, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
+      const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + 1.1 + tp * L + jy * 0.5, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
     }
     cam.first = false; camera.fov = fovFor(cam.fov);
   }
@@ -192,7 +193,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
 
   function update(sim, dt, fx) {
     const S = sim.S; clock += dt; U.uTime.value += dt; city.wheel.userData.spin.rotation.z += dt * 0.08; beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
-    glows.begin(); pools.begin();
+    glows.begin(); pools.begin(); shades.begin();
     if (fx.view === 'showroom') { showroom(dt, fx); finish(dt); return; }
     if (park) { closing(sim, dt, fx); finish(dt); return; }
     district(S, dt);
@@ -229,7 +230,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     for (const c of S.cars) {
       const f = fleet[c.kind]; const gap = c.d - S.d; if (f.n >= NT || gap > reach || gap < -70) continue;
       seat(ROOT, main, c.d, c.x, c.yaw); ROOT.updateMatrix(); f.im.setMatrixAt(f.n, ROOT.matrix); tc.set(TCOL[c.paint]); f.aI.setXYZW(f.n, tc.r, tc.g, tc.b, c.brake || (c.hit && Math.sin(clock * 9) > 0) ? 1 : 0); f.n++;
-      ROOT.matrixWorld.copy(ROOT.matrix);
+      ROOT.matrixWorld.copy(ROOT.matrix); if (gap < 130) shadow(ROOT, (c.kind === 'truck' ? 1.16 : 0.92) * 2.7, f.g.L * 1.2);
       for (const p of f.g.lamps.tail) for (const sg of p[0] < 0 || c.kind === 'van' || c.kind === 'truck' ? [1] : [-1, 1]) { W3.set(p[0] * sg, p[1], p[2] + 0.06).applyMatrix4(ROOT.matrix); glows.add(W3.x, W3.y, W3.z, 0.9 + (c.brake ? 0.9 : 0) + gap * 0.004, RED, 0.45 + (c.brake ? 0.6 : 0)); }
       if (gap > 0 && gap < 90) { W3.set(0, 0.03, f.g.L / 2 + 1.2).applyMatrix4(ROOT.matrix); pools.add(W3.x, W3.y, W3.z, 3.2, RED, c.brake ? 0.3 : 0.12, 3.4, -ROOT.rotation.y, ROOT.rotation.x); }
       W3.set(0, 0.05, -f.g.L / 2 - 6).applyMatrix4(ROOT.matrix); if (gap < 160) pools.add(W3.x, W3.y, W3.z, 6, WARM, 0.12, 13, -ROOT.rotation.y, ROOT.rotation.x);
@@ -262,7 +263,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   const ROOT = new THREE.Object3D(), GP = {}, GREEN = col('#2aff7a');
   function finish(dt, path, s) {
     camera.near = 0.12; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); sky.position.copy(camera.position); sky.scale.setScalar(1);
-    glows.end(); pools.end(); smoke.update(dt); sparks.update(dt);
+    glows.end(); pools.end(); shades.end(); smoke.update(dt); sparks.update(dt);
     if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
     cull(camera.position, park || !path ? 2600 : reach);
   }
@@ -272,7 +273,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
 
   // ---------------------------------------------------------------- the showroom: the car on the lookout, the whole bay behind it
   const L0 = LOOKOUT, at = (u, f) => [L0.x + Math.cos(L0.h) * u + Math.sin(L0.h) * f, L0.y, L0.z + Math.sin(L0.h) * u - Math.cos(L0.h) * f];
-  function standAt(v, x, y, z, h, S = null) { v.root.visible = true; v.root.position.set(x, y, z); v.root.rotation.set(0, -h, v.bike ? 0.12 : 0, 'YXZ'); const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
+  function standAt(v, x, y, z, h, S = null) { if (v === me) stageM.uniforms.uCar.value.set(x, y, z); v.root.visible = true; v.root.position.set(x, y, z); v.root.rotation.set(0, -h, v.bike ? 0.12 : 0, 'YXZ'); const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
   const hideOthers = () => { for (const v of [...rivals, ...cops]) v.root.visible = false; for (const k of KINDS) fleet[k].im.visible = false; files.visible = false; if (ghost) ghost.visible = false; if (tow) tow.root.visible = false; rain.mesh.visible = cfg.weather === 'rain'; };
   function showroom(dt, fx) {
     hideOthers(); U.uHeadI.value = 0; const p = at(0, 6); const h = L0.h + 2.55;

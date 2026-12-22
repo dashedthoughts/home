@@ -67,9 +67,9 @@ function buildRoads(add) {
 const CONC = [0.105, 0.107, 0.12], DARK = [0.03, 0.031, 0.04], STEEL = [0.16, 0.17, 0.19];
 function wallProfile(d) { // [out from the asphalt edge, height, colour, glow] points; a segment uses the colour of its END point
   const led = rgb(DISTRICTS[d].color, 0.5);
-  if (d === 'tunnel') return [[0.45, 0], [0.6, 0.9, DARK], [0.62, 1.0, rgb('#ffb35c', 0.3), 0.5], [0.72, 1.05, STEEL], [0.8, 3.6, [0.2, 0.19, 0.16]], [0.1, 5.2, [0.12, 0.115, 0.1]], [-1.2, 5.9, [0.05, 0.05, 0.05]]];
+  if (d === 'tunnel') return [[0.45, 0], [0.6, 0.9, DARK], [0.62, 1.0, rgb('#ffb35c', 0.3), 0.5], [0.72, 1.05, STEEL], [0.8, 1.5, [0.13, 0.13, 0.12], -1], [0.8, 1.75, [0.16, 0.025, 0.015], -1], [0.8, 3.5, [0.15, 0.148, 0.135], -1], [0.75, 3.65, DARK], [0.1, 5.2, [0.05, 0.048, 0.045]], [-1.2, 5.9, [0.03, 0.03, 0.032]]];
   if (d === 'docks') return [[0.42, 0], [0.58, 0.28, CONC], [0.72, 0.86, CONC], [0.74, 0.92, led, 0.3], [1.02, 0.92, CONC], [1.1, 0, CONC]];
-  if (d === 'lantern') return [[0.45, 0], [0.47, 0.34, [0.09, 0.085, 0.085]], [0.5, 0.4, led, 0.28], [0.9, 0.4, [0.1, 0.095, 0.09]], [0.92, 0.18, DARK], [3.4, 0.2, [0.055, 0.052, 0.055]], [3.42, -0.4, DARK]];
+  if (d === 'lantern') return [[0.45, 0], [0.47, 0.34, [0.09, 0.085, 0.085]], [0.5, 0.4, led, 0.28], [0.9, 0.4, [0.1, 0.095, 0.09]], [0.92, 0.18, DARK], [3.4, 0.2, [0.03, 0.031, 0.037]], [3.42, -0.4, DARK]];
   return [[0.45, 0], [0.55, 0.78, CONC], [0.56, 0.84, led, 0.34], [0.62, 0.98, CONC], [0.98, 0.98, CONC], [1.05, -1.5, CONC], [-1.4, -2.3, DARK]];
 }
 function buildWalls(S) {
@@ -93,8 +93,8 @@ function buildWalls(S) {
         for (let k = 1; k < prof.length; k++) {
           const [a, ya] = prof[k - 1], [q, yq, c, glow = 0] = prof[k];
           const p0 = pt(o0, a, ya), p1 = pt(o1, a, ya), p2 = pt(o1, q, yq), p3 = pt(o0, q, yq);
-          const lit = inTun ? 1.35 : 0.5 + 2.6 * lampAt(path, (s0 + s1) / 2, (p0[3] + p3[3]) / 2, (ya + yq) / 2, o0.wl, o0.wr);
-          const lc = LAMPC[d] || [1, 1, 1], cc = glow ? c : [c[0] * lit * lc[0], c[1] * lit * lc[1], c[2] * lit * lc[2]];
+          const lit = inTun ? 1.25 : 0.5 + 2.6 * lampAt(path, (s0 + s1) / 2, (p0[3] + p3[3]) / 2, (ya + yq) / 2, o0.wl, o0.wr);
+          const lc = LAMPC[d] || [1, 1, 1], cc = glow > 0 ? c : [c[0] * lit * lc[0], c[1] * lit * lc[1], c[2] * lit * lc[2]];
           if (side < 0) quad(b, p0, p1, p2, p3, cc, glow); else quad(b, p1, p0, p3, p2, cc, glow);
         }
         // reflector posts: a tick every 20 m that streams past
