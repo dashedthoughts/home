@@ -7,7 +7,7 @@ def mk(*ds, **k):
     d.update(k); return d
 # --- stances
 STAND = mk(F(5, -6), y=49.6, yaw=30, pitch=1, sb=4, st=4, hp=4, hy=12, drawn=0., two=0., saya=1., ra=-84, rr=26.5, rs=1.5, re=6, le=26, rk=8, lk=10)
-GUARD = mk(F(17, -17, 0, -24), y=45.5, x=0, yaw=34, pitch=5, sb=7, st=-6, hp=5, hy=14, drawn=1., two=1., saya=0., rr=19.5, ra=-44, rs=-5, re=14, le=16, sa=27, ss=0, rk=16, lk=22)
+GUARD = mk(F(24, -33, 0, -46, 6, 12, 5, -5), y=40, x=2, yaw=18, pitch=14, sb=12, st=-10, hp=3, hy=8, drawn=1., two=1., saya=0., rr=23, ra=-40, rs=-3, re=14, le=16, sa=24, ss=0, rk=16, lk=8)
 LOW = mk(GUARD, F(20, -20, 0, -30), y=41.5, pitch=9, sb=11)
 def clip(poses, fps=30., dur=None, loop=False, seg=None, vel=0., stride=None, **k):
     n = len(poses)
