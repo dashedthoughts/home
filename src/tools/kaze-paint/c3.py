@@ -91,18 +91,17 @@ st.piece('back', 'edgepine', 6440, G(3, 6720) - 330, 440, 345, 1.45, edgepine)
 
 def ground(S):
     R = RNG(77); base(S, 3)
-    slab(S, 3, -640, 620, 2.7, INK, 3, pale=.4, tint=(RED, .16), under=1.); slab(S, 3, 600, 3000, 2.7, INK, 5, body=.75, under=.6, pools=.6, pale=.4)
-    slab(S, 3, 2980, 4000, 2.7, INK, 6, pale=.35, tint=(RED, .3), under=.9); slab(S, 3, 3980, 5120, 2.7, INK, 7, body=.8, under=.6, pools=.7, pale=.45); slab(S, 3, 5100, 7540, 2.8, INK, 9, pale=.3, tint=(RED, .35), under=.8, pools=.8, L=(420, 820), w=(12, 26))
-    # treads cut into the climbs
+    road(S, 3, -640, 7540, 2.8, INK, 5, tint=(RED, .07))
+    # treads cut into the climbs: the joints between the stones, no second line
     for a, b in ((620, 1390), (1860, 2590), (3060, 3790), (4360, 5090)):
         x = a
         while x < b:
-            l = R.uniform(30, 46); y = G(3, x) + 1; S.stroke([(x, y, 1), (x + 1, y + R.uniform(9, 15), .7)], 3, 2.6, dry=(0, .6)); S.stroke([(x, y + 13, .6), (x + l * .9, y + 13 + R.uniform(-1, 1), 1)], R.uniform(2, 5), R.uniform(1., 2.4), dry=(0, .9)); R.random() < .5 and S.stroke([(x + 6, y + 24, .5), (x + l, y + 25, 1)], 2.4, 1.2, dry=(.1, .9)); x += l
+            l = R.uniform(64, 150); y = G(3, x) + 2; S.stroke([(x, y, 1), (x + R.uniform(1, 4), y + R.uniform(5, 10), .4)], 1.8, 1.5, dry=(.2, .9), taper=(0, .4)); x += l
     # the cliff: below the path there is only weather
     for x in ():  # (bare: the drips said nothing)
         for j in range(int(R.integers(2, 5))): a = x + R.normal() * 40; l = R.uniform(70, 170); y = G(3, a) + R.uniform(12, 26); S.stroke([(a, y, .8), (a + R.uniform(-8, 8), y + l * .5, 1), (a + R.uniform(-16, 16), y + l, .6)], R.uniform(16, 52), R.uniform(.5, 2.), dry=(R.uniform(.3, .6), 1.08), taper=(.04, .5), side=.4, dryp=1.5)
-    V = view(S, 4640, -450, 7540, 190); cloudsea(V, 5230, 7540, -345, 80, 21, .34, 9)
-st.layer('ground', 1, 1, -640, -540, 7540, 190, 1.4, ground)
+    V = view(S, 4640, -540, 7540, 190); cloudsea(V, 5230, 7540, -345, 80, 21, .34, 9)
+st.layer('ground', 1, 1, -640, -540, 7540, 190, 2., ground)
 
 # ---------- sprites ----------
 for i in range(3): st.sprite(f'gate{i}', 330, 330, 165, 312, 1.3, lambda S, i=i: torii(S, 0, 0, 268 + 12 * i, 2.7, [RED, DEEP, RED][i], 20 + i, False, w=[196, 208, 190][i]))

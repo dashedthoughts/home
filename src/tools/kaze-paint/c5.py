@@ -50,8 +50,7 @@ def blossom(S, tips, n, sp=(20, 14), D=1.2, seed=0, big=(3, 8), dark=.05):
     for i in range(max(4, n // 90)): p = T[int(R.integers(len(T)))]; rx = R.uniform(26, 52); V = view(S, p[0] - rx * 1.5, p[1] - rx * 1.2, p[0] + rx * 1.5, p[1] + rx * 1.2); bloom(V, ell(V, p[0], p[1], rx, rx * .62), D * .34, PK, seed + i, 22, .9, .2)
     for i in range(n): p = T[int(R.integers(len(T)))]; k = R.random(); dab(S, p[0] + R.normal() * sp[0], p[1] + R.normal() * sp[1], R.uniform(*big) * (.5 if k < dark else 1), D * (2. if k < dark else R.uniform(.12, .55)), INK if k < dark else (RS if k > .86 else PK), i, bl=.16)
 def cherry(S, x, y, h, seed, D=2.7, n=700, lean=0., w=None, big=(2.5, 6.5), limbs=5):
-    R = RNG(seed); tips = []; w = w or h * .10; P = [(x, y + 2, 1.35), (x + lean * h * .1 - h * .03, y - h * .14, 1.05), (x + lean * h * .3 + h * .03, y - h * .28, .95), (x + lean * h * .5, y - h * .4, .85)]; S.stroke(P, w, D, dry=(0, .5), taper=(0, .04), jit=w * .05)
-    for sg in (-1, 1, 1): S.stroke([(x + sg * w * .3, y - w * .7, 1), (x + sg * w * 1.1, y + 1, .6), (x + sg * w * R.uniform(1.8, 3), y + 4, .2)], w * .5, D, dry=(0, .6), taper=(0, .4))
+    R = RNG(seed); tips = []; w = w or h * .10; P = [(x, y + 2, 1.35), (x + lean * h * .1 - h * .03, y - h * .14, 1.05), (x + lean * h * .3 + h * .03, y - h * .28, .95), (x + lean * h * .5, y - h * .4, .85)]; trunk(S, [(x, y, w * 1.9)] + [(p[0], p[1], w * p[2] * 1.1) for p in P[1:]], D, seed) if w > 20 else S.stroke(P, w, D, dry=(0, .5), taper=(0, .04), jit=w * .05)
     for i in range(limbs): a = -math.pi / 2 + lean * .4 + (i - (limbs - 1) / 2) * 2.3 / limbs + R.uniform(-.12, .12); q = P[-1] if i % 2 else ((P[-1][0] + P[-2][0]) / 2, (P[-1][1] + P[-2][1]) / 2); branch(S, q[0], q[1], a, h * .30, w * .55, D, INK, seed + i, 4, .5, tips, 2.4, .02)
     blossom(S, tips, n, (h * .055, h * .042), 1.2, seed, big); return tips
 
@@ -77,14 +76,25 @@ def ruin(S):  # what the fire left of the great gate
     
 st.piece('back', 'ruin', 320, -330, 620, 350, 1.45, ruin)
 def keepnear(S):  # the inner ward: the foot of the keep itself, too big for the picture
-    x, y = 1480, 10; R = S.R; b = [(x - 250, y), (x - 196, y - 100), (x - 172, y - 206), (x + 176, y - 206), (x + 204, y - 96), (x + 262, y)]; m = S.mask(b, rough=1.6, cell=24); S.cover(m); bloom(S, m * 1.05, .7, INK, 8, 70, .6, .06)
-    for r in range(11):
-        yy = y - 8 - r * 19; a = x - 250 + r * 7.6 + R.uniform(0, 20); e = x + 256 - r * 7.8
-        while a < e: l = R.uniform(18, 46); S.stroke([(a, yy, .7), (a + l * .5, yy - 1, 1), (a + l, yy + R.uniform(-2, 2), .8)], R.uniform(2, 4.6), R.uniform(1., 2.5), dry=(0, .8)); S.stroke([(a + l + 1, yy + 1, 1), (a + l + R.uniform(-3, 3), yy - 17, .7)], 2.4, R.uniform(.8, 2.2), dry=(0, .8)); a += l + 3
-    m = S.mask([(x - 150, y - 206), (x - 148, y - 268), (x - 60, y - 262), (x + 20, y - 292), (x + 70, y - 250), (x + 152, y - 262), (x + 152, y - 206)], rough=2., cell=12); S.cover(m); S.wash(m, .35, INK, edge=1.4, cell=40); [S.stroke([(x + a, y - 214, 1), (x + a, y - 246, .8)], 11, 2.6, dry=(0, .5), taper=(0, 0)) for a in (-110, -60, 40, 100)]
+    # stone by stone, not a wedge: the sides sweep out like a fan as they come down, the light side is bare paper, the far side loaded, the foot gone in mist
+    x, y = 1480, 10; R = S.R; H = 206; hw = lambda t, sg: (174 if sg < 0 else 178) + (92 if sg < 0 else 98) * (1 - t) ** 2.3; ts = np.linspace(0, 1, 14)
+    m = S.mask([(x - hw(t, -1), y - H * t) for t in ts] + [(x + hw(t, 1), y - H * t) for t in ts[::-1]], rough=2.2, cell=16); S.cover(m); Xs = S.xs()[None, :]; Ys = S.ys()[:, None]
+    lit = np.clip((Xs - x + 150) / 400, 0, 1) ** 1.3 * np.clip((y + 6 - Ys) / 70, 0, 1); S.wash((m * lit).astype(np.float32), .62, INK, edge=.15, cell=90)
+    t = 0.
+    while t < .985:
+        h = (22 - 9 * t) * R.uniform(.9, 1.1); t1 = min(1., t + h / H); tm = (t + t1) / 2; a = x - hw(tm, -1) + 2; e = x + hw(tm, 1) - 2; k = 0
+        while a < e - 8:
+            l = min(R.uniform(16, 50) * (1.15 - .3 * t), e - a); u = float(np.clip((a + l / 2 - x + 190) / 390, 0, 1)); yy = y - H * tm; g = min(1., .25 + t * 2.4); edge = k == 0 or a + l > e - 12
+            if R.random() < .30 + .5 * u: S.stroke([(a + 3, yy + R.uniform(-1.5, 1.5), .75), (a + l * .5, yy + R.uniform(-1, 1), 1), (a + l - 3, yy + R.uniform(-1.5, 1.5), .7)], h * R.uniform(.6, .82), (.25 + 1.25 * u * R.uniform(.5, 1.2)) * g, dry=(.05, R.uniform(.5, 1.)), taper=(.06, .12), wet=.35)
+            if R.random() < .34 + .55 * u or edge: S.stroke([(a + R.uniform(1, 6), yy + h * .46, .4), (a + l * .55, yy + h * .5 + R.uniform(-1, 1), 1), (a + l - 1, yy + h * .36, .8)] + ([(a + l, yy - h * .3, .4)] if R.random() < .6 else []), R.uniform(1.6, 3.8), (1.1 + 1.5 * u) * g, dry=(0, .8), taper=(.05, .3))
+            a += l + R.uniform(1, 3); k += 1
+        t = t1
+    S.stroke([(x + hw(q, 1) + R.uniform(-1.5, 1.5), y - H * q, .5 + .7 * q) for q in np.linspace(.22, 1, 8)][::-1], 6, 2.7, dry=(.05, .9), taper=(.02, .4)); S.stroke([(x - hw(q, -1), y - H * q, .4 + .6 * q) for q in np.linspace(.45, 1, 6)][::-1], 3, 1.9, dry=(.2, 1.), taper=(.05, .5))
+    lit2 = np.clip((Xs - x + 120) / 270, 0, 1) ** 1.2
+    m = S.mask([(x - 150, y - 206), (x - 148, y - 268), (x - 60, y - 262), (x + 20, y - 292), (x + 70, y - 250), (x + 152, y - 262), (x + 152, y - 206)], rough=2., cell=12); S.cover(m); S.wash((m * (.12 + .88 * lit2)).astype(np.float32), .5, INK, edge=.7, cell=60); [S.stroke([(x + a, y - 214, 1), (x + a, y - 246, .8)], 11, 2.6, dry=(0, .5), taper=(0, 0)) for a in (-110, -60, 40, 100)]
     tiled_roof(S, x - 60, y - 262, 200, 44, 34, 2.6, SOOT, 4, up=16)
-    for i in range(26): a = x + R.uniform(-150, 160); S.stroke([(a, y - 250, 1), (a + R.uniform(-8, 8), y - 250 - R.uniform(10, 74), .1)], R.uniform(4, 14), 2.7, dry=(0, .9), taper=(0, .5))
-    for i in range(26): tuft(S, x + R.uniform(-240, 240), y - R.choice([0, 0, 60, 120, 200]) + 2, 6, R.uniform(10, 26), 1.6, GREEN if i % 3 else INK, .3, i, 2.)
+    for i in range(26): a = x + R.uniform(-150, 160); S.stroke([(a, y - 240, 1), (a + R.uniform(-5, 5), y - 252 - R.uniform(4, 30), .8), (a + R.uniform(-10, 10), y - 256 - R.uniform(20, 78), .15)], R.uniform(2.5, 8), 2.7, dry=(.1, 1.), taper=(.05, .5))
+    for i in range(17): q = [0, 0, 0, 62, 206][i % 5]; tuft(S, x + R.uniform(-1, 1) * (240 if q == 0 else 178), y - q + 2, 6, R.uniform(10, 24), 1.6, GREEN if i % 3 else INK, .3, i, 2.)
 st.piece('dim', 'keep', 1200, -370, 570, 390, 1.35, keepnear)
 def shorecherry(S): cherry(S, 2110, 14, 300, 41, 2.8, 900, .35, 30)
 st.piece('back', 'shore', 1890, -400, 560, 430, 1.45, shorecherry)
@@ -113,30 +123,30 @@ st.piece('back', 'lasttree', 6440, -470, 600, 500, 1.4, lasttree)
 B0, B1 = 2210, 6180
 def ground(S):
     R = RNG(77); base(S, 5, x1=B0); base(S, 5, x0=B1); LP = mixp(INK, ROSE, .45)
-    slab(S, 5, -640, B0, 2.8, SOOT, 3, pale=.4, tint=(PK, .5), under=1.1, pools=1.); slab(S, 5, B1, 7240, 2.7, INK, 5, pale=.3, tint=(PK, .8), under=.9, pools=.7)
-    for i in range(10): x = R.uniform(-560, 2100); y = G(5, x) + R.uniform(8, 80); S.stroke([(x, y, .8), (x + R.uniform(20, 90), y + R.uniform(-8, 8), 1)], R.uniform(3, 10), 2.7, dry=(0, .9), taper=(.05, .3)) if i % 3 == 0 else tuft(S, x, y, 5, R.uniform(8, 20), 1.4, GREEN, .2, i, 1.9)
+    road(S, 5, -640, B0 + 6, 2.8, INK, 3, tint=(PK, .3)); road(S, 5, B1 - 6, 7240, 2.8, INK, 5, tint=(PK, .3))
     V = view(S, B0 - 60, 10, B1 + 60, 190); X = V.xs()[None, :]; V.cover((np.clip((V.ys()[:, None] - 17) / 12, 0, 1) * np.clip(np.minimum(X - B0 + 40, B1 + 40 - X) / 40, 0, 1)).astype(np.float32))
     # the lake: paper, long level petal drifts, and the piles standing in their own reflections
-    V = view(S, B0 - 30, 20, B1 + 30, 190); water(V, B0, B1, 60, 188, .7, n=150, seed=6, pig=LP)
+    V = view(S, B0 - 30, 20, B1 + 30, 190); water(V, B0, B1, 74, 188, .7, n=90, seed=6, pig=LP)
     for i in range(150): t = R.random(); x = R.uniform(B0, B1 - 60); y = 58 + 130 * t; l = R.uniform(14, 120) * (.4 + t); S.stroke([(x, y, .4), (x + l * .3, y + R.uniform(-1, 1), 1), (x + l * .7, y, 1), (x + l, y, .3)], R.uniform(2, 8) * (.4 + t), R.uniform(.3, 1.1), dry=(R.uniform(0, .4), R.uniform(.6, 1.05)), taper=(.15, .3), pig=[PK, PK, RS][i % 3], wet=.6)
     for i in range(160): t = R.random(); x = R.uniform(B0, B1); y = 58 + 130 * t; S.stroke([(x, y, .7), (x + R.uniform(3, 9) * (.5 + t), y + R.uniform(-1, 1), 1)], R.uniform(2, 4.4) * (.5 + t * .7), R.uniform(.5, 1.5), dry=(0, .3), pig=[PK, RS][i % 2], wet=.5)
     for x in np.arange(B0 + 70, B1 - 30, 172):
         if 4400 < x < 5010: continue
-        for o, d in ((0, 2.7), (26, 1.6)): S.stroke([(x + o, G(5, x) + 18, 1), (x + o + 2, 70, 1), (x + o + 1, 104 - o * .5, .95)], 13 - o * .15, d, dry=(0, .5), taper=(0, .04), side=.4)
+        for o, d in ((0, 2.7), (26, 1.6)): S.stroke([(x + o, G(5, x) + 11, 1), (x + o + 2, 70, 1), (x + o + 1, 104 - o * .5, .95)], 13 - o * .15, d, dry=(0, .5), taper=(0, .04), side=.4)
         S.stroke([(x - 6, G(5, x) + 56, 1), (x + 34, G(5, x) + 24, 1)], 6, 2.2, dry=(0, .7))
         for q in range(9): S.stroke([(x - 8 + R.uniform(-5, 5), 108 + q * 8, .5), (x + 14 + R.uniform(-3, 8), 108 + q * 8, 1)], R.uniform(2, 5), 1.6 * (1 - q / 11), dry=(.1, .9), pig=LP)
         S.stroke([(x - 16, 105, .5), (x, 107, 1), (x + 34, 104, .5)], 2.6, 1.4, dry=(0, .7), pig=LP)
     m = view(S, B0 - 10, -60, B1 + 10, 40); xs = m.xs(); d = m.ys()[:, None] + gh(5, xs)[None, :]; m.cover(((d > -1) & (d < 13)).astype(np.float32))
     a = B0 - 14
-    while a < B1 + 10: l = R.uniform(150, 420); [S.stroke([(a + l * t, G(5, a + l * t) + o + R.uniform(-.6, .6), 1) for t in np.linspace(0, 1, 6)], w, D, dry=(R.uniform(0, .3), R.uniform(.5, .95)), taper=(.02, .06), wet=.3) for o, w, D in ((3.6, 8.5, 2.7), (12, 6, 2.2))]; a += l - 8
+    while a < B1 + 10: l = R.uniform(150, 420); [S.stroke([(a + l * t, G(5, a + l * t) + o + R.uniform(-.4, .4), 1) for t in np.linspace(0, 1, 6)], w, D, dry=(R.uniform(0, .12), R.uniform(.15, .3)), taper=(.34, .3), wet=.3) for o, w, D in ((4.2, 7.6, 2.8), (12, 4, 1.6))]; a += l * .42
+    m = view(S, B0 - 14, -60, B1 + 14, 40); m.ink((np.clip((m.ys()[:, None] + gh(5, m.xs())[None, :] + .3) * m.s, 0, 1) * np.clip((3.2 - m.ys()[:, None] - gh(5, m.xs())[None, :]) * m.s, 0, 1) * 1.6).astype(np.float32), INK)  # the edge of the planks is whole, wherever the brush ran dry
     for x in np.arange(B0, B1, 21.5): S.stroke([(x, G(5, x) + .5, 1), (x + 1, G(5, x) + 8, 1)], 1.6, 2.8, dry=(0, .4))
     for x, sg in ((B0, 1), (B1, -1)):  # the banks, where the brush came down hard
-        for i in range(18): q = x - sg * R.uniform(-8, 60); y = G(5, q) + 10; l = R.uniform(60, 180); S.stroke([(q, y, .9), (q + sg * R.uniform(-4, 14), y + l * .5, 1), (q + sg * R.uniform(-4, 24), y + l, .5)], R.uniform(10, 34), R.uniform(1., 2.7), dry=(R.uniform(.05, .5), 1.05), taper=(.05, .4), pig=SOOT, side=sg * .6)
+        crag(S, x, sg, lambda q: G(5, q), SOOT, R)
     # the islet: a hump of earth the bridge rests on, with the well and the old tree
-    V = view(S, 4380, -30, 5040, 190); X = V.xs()[None, :]; Y = V.ys()[:, None]; u = (X - 4710) / 300; top = G(5, 4710) + 3 + 116 * np.clip(np.abs(u), 0, 1.2) ** 3. + 5 * (V.noise(40, 3, seed=9) - .5); V.cover((np.clip((Y - top) / 1.5, 0, 1) * (np.abs(u) < 1) * np.clip((112 + 10 * V.noise(60, 2, seed=3) - Y) / 3, 0, 1)).astype(np.float32)); bloom(V, (np.clip((Y - top) / 12, 0, 1) * np.clip((104 - Y) / 14, 0, 1) * (np.abs(u) < .97)).astype(np.float32) * .95, 1.1, SOOT, 15, 70, .7, .14)
-    slab(S, 5, 4440, 4980, 2.8, SOOT, 12, pale=0, under=.9, pools=.5, tint=(PK, .5)); water(S, 4360, 5060, 100, 130, 1., n=26, seed=18, pig=LP); [tuft(S, x, G(5, x) + 3, 6, R.uniform(10, 26), 1.6 if i % 2 else 2.4, GREEN if i % 2 else INK, .3, i, 2.) for i, x in enumerate(R.uniform(4440, 4980, 26))]
+    V = view(S, 4380, -30, 5040, 190); X = V.xs()[None, :]; Y = V.ys()[:, None]; u = (X - 4710) / 300; top = G(5, 4710) + 3 + 116 * np.clip(np.abs(u), 0, 1.2) ** 3. + 5 * (V.noise(40, 3, seed=9) - .5); V.cover((np.clip((Y - top) / 1.5, 0, 1) * (np.abs(u) < 1) * np.clip((112 + 10 * V.noise(60, 2, seed=3) - Y) / 3, 0, 1)).astype(np.float32)); bloom(V, (np.clip((Y - top) / 12, 0, 1) * np.clip((104 - Y) / 78, 0, 1) * np.clip((1 - np.abs(u)) * 5, 0, 1)).astype(np.float32) * .95, .62, SOOT, 15, 70, .7, .14)
+    road(S, 5, 4430, 4990, 2.8, INK, 12, w=(7, 14)); water(S, 4360, 5060, 100, 130, 1., n=26, seed=18, pig=LP); [tuft(S, x, G(5, x) + 3, 6, R.uniform(10, 26), 1.6 if i % 2 else 2.4, GREEN if i % 2 else INK, .3, i, 2.) for i, x in enumerate(R.uniform(4440, 4980, 26))]
     for i in range(30): x = R.uniform(1900, 7200); dab(S, x, G(5, x) + R.uniform(-1, 4), R.uniform(1.4, 3), 1.1, [PK, RS][i % 2], i)
-st.layer('ground', 1, 1, -640, -70, 7240, 190, 1.4, ground)
+st.layer('ground', 1, 1, -640, -70, 7240, 190, 2., ground)
 
 # ---------- sprites ----------
 def baluster(S):

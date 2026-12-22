@@ -1,7 +1,7 @@
 // KAZE ink effects: ink that lands, pools, drips, rises and dries on the paper.
 // Everything here is pooled (fixed arrays, no per-frame allocation) and drawn with a few cached sprites.
 // Under prefers-reduced-motion the moving parts are cut back to gentle fades.
-import { rng, clamp, makeCanvas, rgba, mix, stroke } from './brush.js';
+import { rng, clamp, makeCanvas, rgba, mix, stroke, ribbon } from './brush.js';
 import { CHAPTERS, groundH } from './data.js';
 import { bloomKit } from './bloom.js';
 import { Petals } from './petals.js';
@@ -77,19 +77,21 @@ export class InkFx {
     this.blots = typeof document === 'undefined' ? [] : [0, 1, 2, 3].map((i) => blotSprite(71 + i * 13, 96, 34));
     this.blotsD = typeof document === 'undefined' ? [] : [0, 1, 2, 3].map((i) => blotSprite(131 + i * 17, 96, 34, false, true));
     this.streakS = typeof document === 'undefined' ? [] : [0, 1, 2].map((i) => streakSprite(301 + i * 7)); this.parryS = typeof document === 'undefined' ? [] : [0, 1, 2].map((i) => parrySprite(401 + i * 11));
-    this.streaks = Array.from({ length: 12 }, () => ({ on: 0 })); this.sti = 0; this.strands = Array.from({ length: 6 }, () => ({ on: 0 })); this.sri = 0; this.parries = Array.from({ length: 3 }, () => ({ on: 0 })); this.pai = 0; this.sparks = Array.from({ length: 9 }, () => ({ on: 0 })); this.spk = 0;
+    this.streaks = Array.from({ length: 12 }, () => ({ on: 0 })); this.sti = 0; this.parries = Array.from({ length: 3 }, () => ({ on: 0 })); this.pai = 0; this.sparks = Array.from({ length: 9 }, () => ({ on: 0 })); this.spk = 0;
     this.foot = typeof document === 'undefined' ? null : blotSprite(5, 16, 7, true);
   }
   // the painting is over and the world comes back: nothing may still be flying from a cut that ended a painting ago
-  settle() { for (const a of [this.drops, this.motes, this.ink, this.splats, this.streaks, this.strands, this.parries, this.sparks, this.kb, this.moments, this.fk || []]) for (const p of a) p.on = 0; this.dripQ = 0; this.parryPend = null; }
+  settle() { for (const a of [this.drops, this.motes, this.ink, this.splats, this.streaks, this.parries, this.sparks, this.kb, this.moments, this.fk || []]) for (const p of a) p.on = 0; this.dripQ = 0; this.parryPend = null; }
   // a new run: the same air, and the paper clean
   clear() { this.settle(); this.reset(); this.low = 0; this.wash = null; this.open.t = 9; this.lastPhase = ''; this.crack.t = 9; this.tell = new Tell(); const P = this.petals; for (const q of P.p) q.on = 0; P.fallAll = false; P.inten = 0; P.duelT = 0; P.freeze = 0; P.storm = 0; }
-  reset() { for (const a of [this.stains, this.drops, this.motes, this.pools, this.ink, this.splats, this.streaks, this.strands, this.parries, this.sparks]) for (const p of a) p.on = 0; this.seen.clear(); this.dead.clear(); this.inky = 0; this.dripQ = 0; }
+  reset() { for (const a of [this.stains, this.drops, this.motes, this.pools, this.ink, this.splats, this.streaks, this.parries, this.sparks]) for (const p of a) p.on = 0; this.seen.clear(); this.dead.clear(); this.inky = 0; this.dripQ = 0; }
   stain(x, y, r, life, foot, face) {
     this.si = (this.si + 1) % (this.capS || N_STAIN); const p = this.stains[this.si];
-    p.on = 1; p.x = x; p.y = y; p.r = r; p.t = 0; p.life = life; p.sp = 0.25; p.foot = foot ? 1 : 0; p.face = face || 1; p.v = (Math.random() * 4) | 0; p.flip = Math.random() < 0.5 ? -1 : 1; return p;
+    p.on = 1; p.x = x; p.y = y; p.r = r; p.t = 0; p.life = life; p.sp = 0.25; p.foot = foot ? 1 : 0; p.face = face || 1; p.alpha = 1; p.v = (Math.random() * 4) | 0; p.flip = Math.random() < 0.5 ? -1 : 1; return p;
   }
-  pool(x, y, rise, big) { this.poi = (this.poi + 1) % N_POOL; const p = this.pools[this.poi]; p.on = 1; p.x = x; p.y = y; p.t = 0; p.rise = rise ? 1 : 0; p.big = big ? 1.5 : 1; p.seed = Math.random() * 9; p.life = rise ? 1.6 : 2.8; p.fid = -1; return p; }
+  // a foot comes down: one short dry touch along the ground line, dark for a moment, dried before the next few steps are taken
+  touch(x, y, face = 1, w = 1) { const T = this.touches || (this.touches = Array.from({ length: 22 }, () => ({ on: 0 }))); this.tci = ((this.tci || 0) + 1) % T.length; const p = T[this.tci]; p.on = 1; p.x = x; p.y = y; p.t = 0; p.w = w * (0.85 + Math.random() * 0.35); p.f = face; p.r = Math.random(); p.life = 1.15 + Math.random() * 0.5; }
+  pool(x, big) { this.poi = (this.poi + 1) % N_POOL; const p = this.pools[this.poi]; p.on = 1; p.x = x; p.t = 0; p.big = big ? 1.5 : 1; p.seed = Math.random() * 9; p.life = 2.8; return p; }
   // moments bloom in the paper behind the action (called from Life.far, behind the near ranges and every figure):
   // the chapter's own pigment at low strength at the side edges of the sky, never over figures, the HUD or the plates
   drawMoments(g, r, dt) {
@@ -129,10 +131,8 @@ export class InkFx {
       d.on = 1; d.fat = r > 2 ? 1 : 0; d.x = x + dir * (splash ? 0 : 26 + Math.random() * 12); d.y = y + (Math.random() - 0.5) * 12; d.vx = dir * Math.cos(an) * sp; d.vy = Math.sin(an) * sp; d.r = r;
     }
   }
-  // after a kill, thin strands of ink hang from the wet mass, sag, and let fall a drip or two
   // flecks behind the figures: a few drops that fall to the ground and soak in fast (never left on a body)
   flecks(x, y, dir, n) { this.fk = this.fk || Array.from({ length: 12 }, () => ({ on: 0 })); for (let i = 0; i < n; i++) { this.fki = ((this.fki || 0) + 1) % 12; const d = this.fk[this.fki]; const an = -0.4 - Math.random() * 1.1; const sp = 120 + Math.random() * 200; d.on = 1; d.x = x; d.y = y + (Math.random() - 0.5) * 10; d.vx = dir * Math.cos(an) * sp; d.vy = Math.sin(an) * sp; d.r = 0.8 + Math.random() * 1.8; } }
-  strandsAt(x, y) { for (let k = 0; k < 3; k++) { this.sri = (this.sri + 1) % this.strands.length; const T = this.strands[this.sri]; T.on = 1; T.x = x + (k - 1) * (6 + Math.random() * 8); T.y = y + 4 + Math.random() * 6; T.L = 16 + Math.random() * 26; T.t = 0; T.ph = Math.random() * 6; T.dripped = 0; } }
   parryAt(x, y, dir) {
     this.pai = (this.pai + 1) % this.parries.length; const P = this.parries[this.pai]; P.on = 1; P.x = x; P.y = y; P.t = 0; P.a = (dir > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.6 - 0.3; P.v = (Math.random() * 3) | 0; P.dir = dir;
     const n = 2 + (Math.random() < 0.5 ? 1 : 0); for (let k = 0; k < n; k++) { this.spk = (this.spk + 1) % this.sparks.length; const Q = this.sparks[this.spk]; const a = P.a + (Math.random() - 0.5) * 1.4; Q.on = 1; Q.x = x; Q.y = y; Q.vx = Math.cos(a) * (380 + Math.random() * 260); Q.vy = Math.sin(a) * (380 + Math.random() * 260) - 60; Q.t = 0; Q.life = 0.16 + Math.random() * 0.08; }
@@ -159,7 +159,7 @@ export class InkFx {
         case 'hurt': this.burst(s.p.x + s.p.face * 4, -groundH(ch, s.p.x) - 60, -s.p.face, (c.dmg || 1) > 1 ? 1.1 : 0.85, red); break;
         case 'chip': this.burst(s.p.x + s.p.face * 4, -groundH(ch, s.p.x) - 60, -s.p.face, 0.45, red); break;
         case 'death': this.burst(s.p.x, -groundH(ch, s.p.x) - 56, -s.p.face, 1.3, red); this.stain(s.p.x, -groundH(ch, s.p.x), 26, 8); break;
-        case 'kill': if (c.boss) this.moment(CHAPTERS[ch].accent, 0.16, 3.6, 1); this.burst(c.x - s.p.face * 6, -groundH(ch, c.x) - 60, s.p.face, c.boss ? 2 : 1.7, red, false, 1.3); if (!red) this.strandsAt(c.x - s.p.face * 6 + s.p.face * 14, -groundH(ch, c.x) - 60); if (s.p.drawn !== false) { this.dripQ = red ? 2 : 5; this.dripT = 0.25; } break;
+        case 'kill': if (c.boss) this.moment(CHAPTERS[ch].accent, 0.16, 3.6, 1); this.burst(c.x - s.p.face * 6, -groundH(ch, c.x) - 60, s.p.face, c.boss ? 2 : 1.7, red, false, 1.3); if (s.p.drawn !== false) { this.dripQ = red ? 2 : 5; this.dripT = 0.25; } break;
         case 'parry': case 'reflect': { this.parryPend = { x: c.x, y: -groundH(ch, c.x) - 92, dir: Math.sign(c.x - s.p.x) || s.p.face }; const C = this.crack; C.t = 9; /* placed after the figures are drawn, on the blades' crossing */ C.seed = (Math.random() * 1e4) | 0; break; }
         case 'step': {
           // walked through wet ink? leave a few prints
@@ -177,11 +177,9 @@ export class InkFx {
         case 'sit': this.moment(CHAPTERS[ch].accent, 0.12, 4.5, 3); break;
       }
     }
-    // foes rise out of a spreading pool when they arrive, and sink back into one when they fall
     for (const f of s.foes) {
-      if (!this.seen.has(f.id)) { this.seen.add(f.id); const P = this.pool(f.x, -groundH(ch, f.x), true, !!f.boss); P.fid = f.id; }
-      else if (f.st === 'enter') for (const P of this.pools) if (P.on && P.rise && P.fid === f.id) { P.x = f.x; P.y = -groundH(ch, f.x); P.t = Math.min(P.t, 0.5); } // the pool travels with him while he walks up out of it
-      if (f.st === 'dead' && !this.dead.has(f.id)) { this.dead.add(f.id); this.pool(f.x, -groundH(ch, f.x), false, !!f.boss); const st = this.stain(f.x, -groundH(ch, f.x), f.boss ? 36 : 26, 10); st.sp = 2.4; }
+      this.seen.add(f.id);
+      if (f.st === 'dead' && !this.dead.has(f.id)) { this.dead.add(f.id); this.pool(f.x, !!f.boss); const st = this.stain(f.x, -groundH(ch, f.x), f.boss ? 26 : 17, 7); st.sp = 2.4; st.alpha = 0.6; }
     }
     if (this.seen.size > 200) { this.seen.clear(); this.dead.clear(); for (const f of s.foes) { this.seen.add(f.id); if (f.st === 'dead') this.dead.add(f.id); } }
     this.nb = 0; this.bx[this.nb++] = s.p.x; for (const f of s.foes) if (f.st !== 'dead' && this.nb < 10) this.bx[this.nb++] = f.x;
@@ -192,7 +190,7 @@ export class InkFx {
     this.low += (tgt - this.low) * Math.min(1, dt * (tgt > this.low ? 1.4 : 0.8));
     // rising ash-ink motes in boss arenas and by shrines
     let rate = 0; const boss = s.arena && s.arena.boss;
-    if (boss) rate = 3.2; else for (const e of s.ev) if (e.t === 'shrine' && Math.abs(e.x - s.p.x) < 420) { rate = 1.2; break; }
+    for (const e of boss ? [] : s.ev) if (e.t === 'shrine' && Math.abs(e.x - s.p.x) < 420) { rate = 1.2; break; }
     if (red) rate *= 0.3; if (r.lite) rate *= 0.5;
     this.moteAcc += rate * dt;
     while (this.moteAcc >= 1) {
@@ -204,8 +202,7 @@ export class InkFx {
   // grass, reeds and bamboo lean out of the way of a body passing through them and spring back behind it
   // each prop carries a little spring (pa, pv) so it overshoots and settles once the body has gone by
   part(x, pr) {
-    const amp = pr.kind === 'grass' ? 0.5 : pr.set === 'bamboo' ? 0.05 : 0; // only soft growth bends; stones, gates and trunks stay put
-    if (!amp) return 0;
+    const amp = 0.5; // only soft growth bends; stones, gates and trunks stay put
     let tgt = 0;
     for (let i = 0; i < this.nb; i++) { const d = (x - this.bx[i]) / 34; if (d > -3 && d < 3) tgt += d * Math.exp(-d * d) * amp; }
     const dt = this.dt || 0.016; if (pr.pa === undefined) { pr.pa = 0; pr.pv = 0; }
@@ -217,7 +214,7 @@ export class InkFx {
   ground(g, s, dt, r) {
     if (this.fk) { g.fillStyle = INKW; for (const d of this.fk) { if (!d.on) continue; d.vy += 1100 * dt; d.x += d.vx * dt; d.y += d.vy * dt; const gy = -groundH(r.ch, d.x); if (d.y >= gy) { d.on = 0; this.stain(d.x, gy, 2 + d.r * 1.4, 0.4); continue; } g.globalAlpha = 0.85; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.4, d.r * 0.8, Math.atan2(d.vy, d.vx), 0, 6.2832); g.fill(); } g.globalAlpha = 1; } // dash flecks, behind the figures
     this.tell.ground(g, s, dt, r);
-    const red = r.reduced, t = r.time;
+    const red = r.reduced, t = r.time, ch = r.ch; void t;
     g.globalCompositeOperation = 'source-over';
     // stains and prints dry: dark and glossy while wet, then pale and gone
     const cx0 = r.v.camX - r.v.W / (2 * r.v.k * r.v.zoom) - 40, cx1 = r.v.camX + r.v.W / (2 * r.v.k * r.v.zoom) + 40; // cull to the view
@@ -228,17 +225,19 @@ export class InkFx {
       if (p.foot) { if (!this.foot) continue; g.globalAlpha = 0.5 * fade * (p.alpha || 1); g.drawImage(this.foot, p.x - 6, p.y - 2.2, 12, 4.4); continue; }
       const spread = red ? 1 : (p.sp > 0.5 ? 0.25 + 0.75 * (1 - Math.pow(1 - clamp(p.t / p.sp, 0, 1), 2)) : 0.55 + 0.45 * clamp(p.t / p.sp, 0, 1)); // lands and spreads (a body's pool, slowly)
       const w = p.r * 2 * spread, h = p.r * 0.5 * spread;
-      g.globalAlpha = (0.42 + wet * 0.35) * fade; g.drawImage(this.blots[p.v], p.x - w / 2, p.y - h * 0.55, w, h);
+      g.globalAlpha = (0.42 + wet * 0.35) * fade * (p.alpha || 1); g.drawImage(this.blots[p.v], p.x - w / 2, p.y - h * 0.55, w, h);
+    }
+    if (this.touches) for (const p of this.touches) {
+      if (!p.on) continue; p.t += dt; if (p.t > p.life) { p.on = 0; continue; } if (p.x < cx0 || p.x > cx1) continue; const k = p.t / p.life, L = 9 * p.w, dry = clamp((k - 0.25) / 0.75, 0, 1), y = (x) => -groundH(ch, x) + 0.9, a = p.x - p.f * L * (0.5 - 0.35 * dry), b = p.x + p.f * L * 0.75;
+      ribbon(g, [a, y(a), p.x, y(p.x) + 0.4, b, y(b)], (u) => (2.5 * p.w * Math.pow(Math.sin(Math.PI * clamp(u * 0.86 + 0.1, 0, 1)), 0.8)) * (1 - 0.8 * dry) + 0.15, INKW, 0.72 * (1 - 0.5 * dry), 0);
+      if (p.r < 0.7) { const q = p.x - p.f * (L * 0.8 + 9 * Math.min(1, p.t * 7) * p.r), h = Math.max(0, Math.sin(Math.min(1, p.t * 5) * Math.PI)) * 5 * p.r; g.globalAlpha = 0.7 * (1 - dry); g.fillStyle = INKW; g.beginPath(); g.ellipse(q, y(q) - 0.6 - h, 1.1 * p.w, 0.7 * p.w, 0, 0, 6.2832); g.fill(); }
     }
     this.petals.ground(g, s, dt, r);
-    // pools: rising foes pull up out of them, falling foes sink into them
+    // where a man has fallen the ground takes a thin wash, lying as the ground lies. The paper stays paper
     for (const p of this.pools) {
       if (!p.on) continue; p.t += dt; if (p.t >= p.life) { p.on = 0; continue; }
-      const k = p.t / p.life, B = p.big;
-      const open = p.rise ? Math.min(1, k * 3) * (1 - clamp((k - 0.7) / 0.3, 0, 1)) : clamp(k * 1.6, 0, 1) * (1 - clamp((k - 0.6) / 0.4, 0, 1)); // a body's pool seeps out slowly
-      const rw = 44 * B * (p.rise ? 0.75 + k * 0.4 : 0.35 + 0.9 * (1 - Math.pow(1 - k, 2)));
-      g.globalAlpha = 0.9 * open; g.drawImage(this.blotsD[(p.seed | 0) % 4], p.x - rw, p.y - rw * 0.16, rw * 2, rw * 0.32);
-      g.globalAlpha = 0.35 * open; g.drawImage(this.blots[((p.seed | 0) + 1) % 4], p.x - rw * 1.35, p.y - rw * 0.2, rw * 2.7, rw * 0.4);
+      const k = p.t / p.life, open = clamp(k * 1.6, 0, 1) * (1 - clamp((k - 0.6) / 0.4, 0, 1)), rw = 44 * p.big * (0.35 + 0.9 * (1 - Math.pow(1 - k, 2))), gy = -groundH(ch, p.x);
+      g.save(); g.translate(p.x, gy + 2); g.rotate(Math.atan2(groundH(ch, p.x - 26) - groundH(ch, p.x + 26), 52)); g.globalAlpha = 0.3 * open; g.drawImage(this.blots[((p.seed | 0) + 1) % 4], -rw * 1.35, -rw * 0.1, rw * 2.7, rw * 0.3); g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -256,18 +255,9 @@ export class InkFx {
     }
     // streaks: thrown out along the cut in a few frames, then they fade
     for (const T of this.streaks) {
-      if (!T.on) continue; T.t += dt; if (T.t >= 0.5) { T.on = 0; continue; }
-      const S = this.streakS[T.v]; if (!S) continue; const e = Math.min(1, T.t / 0.07), a = T.t < 0.16 ? 0.95 : 0.95 * (1 - (T.t - 0.16) / 0.34), L = T.len * e, hh = 12 * T.w;
-      g.save(); g.translate(T.x, T.y); g.rotate(T.a); g.globalAlpha = a * (red ? 0.7 : 1); g.drawImage(S.c, 0, 0, S.c.width * e, S.c.height, 0, -hh / 2, L, hh); g.restore();
-    }
-    // strands hang from the wet mass, sag, swing a little, and drip
-    g.strokeStyle = INKW; g.lineCap = 'round';
-    for (const T of this.strands) {
-      if (!T.on) continue; T.t += dt; if (T.t >= 1.3) { T.on = 0; continue; }
-      const grow = Math.min(1, T.t / 0.5), fade = 1 - clamp((T.t - 0.9) / 0.4, 0, 1), L = T.L * grow, sw = Math.sin(T.t * 3 + T.ph) * 4 * grow, tx = T.x + sw, ty = T.y + L;
-      g.globalAlpha = 0.9 * fade; g.lineWidth = 1.6; g.beginPath(); g.moveTo(T.x, T.y); g.quadraticCurveTo(T.x + sw * 0.2, T.y + L * 0.6, tx, ty); g.stroke();
-      const bulb = 1.2 + grow * 1.6; g.fillStyle = INKW; g.beginPath(); g.ellipse(tx, ty + bulb * 0.4, bulb * 0.8, bulb, 0, 0, 6.2832); g.fill();
-      if (!T.dripped && T.t > 0.7 + T.ph * 0.04) { T.dripped = 1; this.di = (this.di + 1) % N_DROP; const d = this.drops[this.di]; d.on = 1; d.x = tx; d.y = ty + bulb; d.vy = 20; d.t = 0; }
+      if (!T.on) continue; T.t += dt; if (T.t >= 0.24) { T.on = 0; continue; }
+      const S = this.streakS[T.v]; if (!S) continue; const e = Math.min(1, T.t / 0.05), q = clamp((T.t - 0.07) / 0.17, 0, 1) * 0.98, hh = 12 * T.w * (1 - 0.5 * q), W = S.c.width; // it leaves from the wound outwards: the near end goes first, and nothing is left hanging there
+      g.save(); g.translate(T.x, T.y); g.rotate(T.a); g.globalAlpha = 0.95 * (red ? 0.7 : 1); g.drawImage(S.c, W * q * e, 0, Math.max(1, W * e * (1 - q)), S.c.height, T.len * q * e, -hh / 2, T.len * e * (1 - q), hh); g.restore();
     }
     // a parry: a short dry-brush burst at the blade crossing and two or three white sparks
     for (const P of this.parries) {

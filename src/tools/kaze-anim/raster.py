@@ -38,7 +38,7 @@ def raster(V, N, UV, T, PT, W, H, s, ox, oy, hem, fray, seed):
                         u = w0*UV[a,0]+w1*UV[b,0]+w2*UV[c,0]; q = (u/hem[p]-(1-fray[p]))/fray[p]
                         if q > 0:
                             v = w0*UV[a,1]+w1*UV[b,1]+w2*UV[c,1]
-                            if vn(u*.03+p*5, v*.30, 51+seed)*.66 + vn(u*.05, v*1.1+p*9, 52+seed)*.34 < .12+.56*q*q: continue
+                            if vn(u*.03+p*5, v*.30, 51+seed)*.42 + vn(u*.045, v*1.3+p*9, 52+seed)*.36 + vn(u*.09, v*3.1+p*9, 53+seed)*.22 < .16+.44*q*q: continue
                     zb[y, x] = z; pid[y, x] = PT[t]
                     for k in range(3): nb_[y, x, k] = w0*N[a,k] + w1*N[b,k] + w2*N[c,k]
                     for k in range(2): uvb[y, x, k] = w0*UV[a,k] + w1*UV[b,k] + w2*UV[c,k]
@@ -79,19 +79,19 @@ def grid_tris(nr, na, closed=True):
 
 def loft(mesh, C, X, Z, A, Bz, part, na=16, p=2.0, u0=0., u1=1., cap=True, off=None):
     """rings: centres C[i], half-axes along X[i] (A) and Z[i] (Bz). p>2 squares the section off."""
-    C, X, Z = np.asarray(C), np.asarray(X), np.asarray(Z); nr = len(C)
-    th = np.linspace(0, 2*np.pi, na, endpoint=False); c, s = np.cos(th), np.sin(th)
+    C, X, Z = np.asarray(C), np.asarray(X), np.asarray(Z); nr = len(C); nc = na; na += 1    # the last column repeats the first, so the brush marks (uv) never fold back over one seam
+    th = np.linspace(0, 2*np.pi, na); c, s = np.cos(th), np.sin(th)
     if p != 2.0: q = (np.abs(c)**p + np.abs(s)**p)**(-1/p); c, s = c*q, s*q
     A = np.broadcast_to(np.asarray(A, float), (nr,)); Bz = np.broadcast_to(np.asarray(Bz, float), (nr,))
     V = C[:,None,:] + X[:,None,:]*(A[:,None]*c[None])[:,:,None] + Z[:,None,:]*(Bz[:,None]*s[None])[:,:,None]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
     U = np.stack([np.broadcast_to(L[:,None], (nr, na)), np.broadcast_to(th[None]*np.mean((A+Bz)/2), (nr, na))], -1)
-    V = V.reshape(-1, 3); U = U.reshape(-1, 2); T = grid_tris(nr, na)
+    V = V.reshape(-1, 3); U = U.reshape(-1, 2); T = grid_tris(nr, na, False)
     if cap:
         V = np.vstack([V, C[0], C[-1]]); U = np.vstack([U, [L[0], 0], [L[-1], 0]]); n = nr*na
-        e0 = [(n, j, (j+1) % na) for j in range(na)]; e1 = [(n+1, (nr-1)*na+(j+1) % na, (nr-1)*na+j) for j in range(na)]
+        e0 = [(n, j, j+1) for j in range(nc)]; e1 = [(n+1, (nr-1)*na+j+1, (nr-1)*na+j) for j in range(nc)]
         T = np.vstack([T, e0, e1])
-    N = vnormals(V, T)
+    N = vnormals(V, T); i0 = np.arange(nr)*na; w = N[i0]+N[i0+nc]; w /= np.linalg.norm(w, axis=1, keepdims=True)+1e-9; N[i0] = w; N[i0+nc] = w
     # point outwards whatever the winding: compare with the ring centre
     ref = np.vstack([np.repeat(C, na, 0), C[0]-(C[1]-C[0]), C[-1]-(C[-2]-C[-1])][:3 if cap else 1])
     if cap: ref[-2] = C[1]; ref[-1] = C[-2]

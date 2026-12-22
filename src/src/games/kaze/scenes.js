@@ -272,7 +272,7 @@ function night2(t, d) {
 const HILL = [[-130, 160], [60, 146], [230, 112], [340, 60], [480, 40], [600, 6], [720, -30], [900, -40]], HL = [0]; for (let i = 1; i < HILL.length; i++) HL.push(HL[i - 1] + Math.hypot(HILL[i][0] - HILL[i - 1][0], HILL[i][1] - HILL[i - 1][1]));
 const along = (P, S, q) => { const L = clamp(q, 0, 1) * S[S.length - 1]; let i = 1; while (i < S.length - 1 && S[i] < L) i++; const u = (L - S[i - 1]) / (S[i] - S[i - 1]); return [lerp(P[i - 1][0], P[i][0], u), lerp(P[i - 1][1], P[i][1], u)]; };
 function night3(t, d) {
-  const g = V.g, t0 = d * 0.16, v = 1560 / (d * 0.42), bx = -700 + v * Math.max(0, t - t0), seen = t0 + d * 0.13, tn = V.still ? 0 : t;
+  const g = V.g, t0 = d * 0.16, v = 1560 / (d * 0.42), bx = -700 + v * Math.max(0, t - t0), seen = t0 + d * 0.255, tn = V.still ? 0 : t;
   lay('sky'); glow(-700, 40, 0.1, 460, 300, FIRE, 0.4 * flick(t, 1)); lay('hill'); for (let i = 0; i < 4; i++) fire(-820 + i * 70, 78, 0.21, 0.9 + 0.4 * hash(i, 7), i * 1.3, 0.85);
   // forty men are forty points of fire on the far road, going down to the burning school. Then one of them sees the boy, and the word runs up the hill: every light flares, stops, and turns
   for (let i = 0; i < 38; i++) {
@@ -341,16 +341,35 @@ const PLAY = { prologue_ferry: ferry, prologue_letter: letter, night1, night2, n
 
 let born = 0, bornT = 0;
 const track = (a, q) => { let i = 0; while (i < a.length - 1 && q >= a[i + 1][0]) i++; const n = a[i + 1]; return n ? lerp(a[i][1], n[1], ss(a[i][0], n[0], q)) : a[i][1]; };
+// how each picture is cut: [from (second of the story, storyOf), x, y, how near, drift]. Wide first, then very near, then wide again; a stroke
+// of the brush turns the page between them. x may follow somebody.
+const boat = (t, d) => lerp(-190, 40, t / d), boy = (t, d) => Math.max(-560, -700 + (1560 / (d * 0.42)) * Math.max(0, t - d * 0.16)) + 70;
+const SHOTS = {
+  prologue_ferry: [[0, 0, 0, 1, 0.03], [6.5, (t, d) => boat(t, d) + 6, 118, 2.5, 0.05], [10.9, 150, -20, 1.32, -0.06]],
+  prologue_letter: [[0, 0, 0, 1, 0.03], [21.6, (t, d, tall) => (tall ? 16 : 60), 0, 1.5, 0.05]],
+  night1: [[0, 0, 0, 1, 0.03], [4.6, 330, -10, 1.8, 0.07], [8.0, -250, 38, 2.0, 0.05], [15.1, 0, 0, 1.12, -0.09]],
+  night2: [[0, 0, 0, 1, 0.03], [4.6, -395, 120, 2.0, 0.05], [8.0, 226, 12, 1.95, 0.05], [15.1, 0, 0, 1.12, -0.09]],
+  night3: [[0, -60, 0, 1, 0.03], [4.7, boy, 100, 2.1, 0.04], [8.1, 330, 70, 1.9, 0.07], [15.1, 0, 0, 1.12, -0.09]],
+  night4: [[0, 0, 0, 1, 0.03], [4.6, -470, 96, 2.0, 0.05], [8.0, 440, 70, 1.9, 0.06], [15.1, 0, 0, 1.12, -0.09]],
+  night5: [[0, 0, 0, 1, 0.04], [6.2, 0, 60, 2.1, 0.07]],
+  ending_house: [[0, 0, 0, 1, 0.03], [18.6, 0, 140, 1.95, 0.05], [23.0, 0, 0, 1.0, 0]],
+};
+export const CUTS = SHOTS; let lastT = 0;
 export function drawScene(g, id, t, W, H, opts = {}) {
   const S = SCENES[id]; if (!S) return false; const d = opts.dur || S.dur, still = !!opts.reduced, tall = H > W * 1.05; g.save(); g.globalCompositeOperation = 'source-over';
   if (cur !== id) { cur = id; born = 0; preloadScene(id); if (opts.next) preloadScene(opts.next); dropScenes(id); }
   g.globalAlpha = 1; g.fillStyle = `rgb(${S.wash})`; g.fillRect(0, 0, W, H); const ready = sceneReady(id); if (!ready && Q) for (const n of namesOf(id)) get(n); // starts them decoding
   if (!ready) { if (opts.ink) { g.fillStyle = `rgb(${S.dark})`; g.fillRect(0, 0, W, H); } g.restore(); return false; }
   const ph = tall ? Math.min(H * 0.70, (W / (S.tw || 600)) * 900) : H; V.g = g; V.W = W; V.H = H; V.S = S; V.pic = S.p; V.still = still; V.u = tall ? ph / 900 : Math.max(H / 900, W / 1700); V.cx = W / 2; const top = tall ? Math.max(0, H - ph) * 0.3 : 0; V.cy = top + ph - 450 * V.u; const q = clamp(t / d, 0, 1), e = still ? 0.5 : q * q * (3 - 2 * q) * 0.5 + q * 0.5;
-  V.t = still ? S.still * (d / S.dur) : t; V.x = tall ? track(S.px, still ? V.t / d : q) : 0; V.p = lerp(S.pan[0], S.pan[1], e) * (tall ? 0.4 : 1); V.z = still ? 0 : lerp(S.zoom[0], S.zoom[1], e); V.fx = tall ? V.x : S.fx || 0;
+  const T0 = opts.t0 || 0, L = SHOTS[id]; let sn = 0; if (!still) while (sn < L.length - 1 && t + T0 >= L[sn + 1][0]) sn++; const sh = L[sn], sa = sn ? sh[0] - T0 : 0, sb = sn < L.length - 1 ? L[sn + 1][0] - T0 : d, near = sn && sh[3] > 1.3;
+  const beat8 = id === 'prologue_letter' ? 12 : 8, tq = Math.max(0, Math.floor(t * beat8 + 1e-6) / beat8); // the camera glides; the drawings are held
+  V.t = still ? S.still * (d / S.dur) : tq; const shx = typeof sh[1] === 'function' ? sh[1](V.t, d, tall) : sh[1]; V.x = tall ? (near ? clamp(shx, -440, 440) : track(S.px, still ? V.t / d : q)) : 0; V.p = lerp(S.pan[0], S.pan[1], e) * (tall ? 0.4 : 1); V.z = still ? 0 : lerp(S.zoom[0], S.zoom[1], e); V.fx = tall ? V.x : S.fx || 0;
   {
     if (!born) { born = 1; bornT = t; } V.k = 1; V.map = {}; for (const l of layersOf(id)) V.map[l.name.slice(S.p.length + 1)] = l;
-    g.save(); if (tall) { g.beginPath(); g.rect(0, top, W, ph + 1); g.clip(); } PLAY[id](V.t, d); g.restore(); g.globalAlpha = 1;
+    g.save(); if (tall) { g.beginPath(); g.rect(0, top, W, ph + 1); g.clip(); }
+    if (!still) { // the shot: closer, on somebody
+      const z = Math.max(1, (sh[3] * (tall ? 0.74 : 1)) * (1 + sh[4] * clamp((t - sa) / Math.max(0.1, sb - sa), 0, 1) - Math.min(0, sh[4]))), hx = W / 2 / z, hy = ph / 2 / z, x0 = clamp(X(shx, near ? 0.9 : 0.5), hx, W - hx), y0 = clamp(Y(sh[2], near ? 0.9 : 0.5) + ph * 0.07 / z, top + hy, top + ph - hy); g.translate(W / 2, top + ph / 2); g.scale(z, z); g.translate(-x0, -y0); }
+    PLAY[id](V.t, d); g.restore(); g.globalAlpha = 1;
   }
   // the ink at the foot, where the words go
   const c = S.dark.join(','), end = top + ph, y0 = V.cy + 214 * V.u, gr = g.createLinearGradient(0, y0, 0, end); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.36, `rgba(${c},.8)`); gr.addColorStop(1, `rgba(${c},${tall ? 1 : 0.9})`); g.fillStyle = gr; g.fillRect(0, y0, W, end - y0);
@@ -358,5 +377,7 @@ export function drawScene(g, id, t, W, H, opts = {}) {
     g.fillStyle = `rgb(${c})`; g.fillRect(0, end - 1, W, H - end + 1); if (top > 0) { const m = 150 * V.u, u = g.createLinearGradient(0, top, 0, top + m); u.addColorStop(0, `rgba(${c},1)`); u.addColorStop(0.4, `rgba(${c},.6)`); u.addColorStop(1, `rgba(${c},0)`); g.fillRect(0, 0, W, top + 1); g.fillStyle = u; g.fillRect(0, top, W, m); }
   }
   const into = ss(0, still ? 0.4 : 1.3, t - (bornT < 0.6 ? 0 : bornT)), out = opts.fadeOut ? ss(d - 0.7, d, t) : 0, veil = Math.max(1 - into, out); if (veil > 0) { g.globalAlpha = veil; g.fillStyle = `rgb(${out > 0 || opts.ink ? S.dark : S.wash})`; g.fillRect(0, 0, W, H); }
-  g.restore(); return true;
+  g.restore();
+  if (!still && opts.wipe) for (let i = 1; i < L.length; i++) { const k = t + T0 - L[i][0]; opts.wipe.over(g, W, H, k, i & 1); if (opts.beat && t > lastT) { if (k >= -0.75 && k - (t - lastT) < -0.75) opts.beat('still'); if (k >= -0.3 && k - (t - lastT) < -0.3) opts.beat('wipe'); if (k >= 0.09 && k - (t - lastT) < 0.09) opts.beat('drum'); } } lastT = t;
+  return true;
 }

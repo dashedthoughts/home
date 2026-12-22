@@ -111,12 +111,14 @@ export const COMBAT = {
   // standoff draw: the tell (cue drawtell) comes this long before the release window opens; a release up to drawGrace
   // before the window opens or after it closes still wins; the first standoff runs its clock at drawTeachSlow from the tell
   drawTell: 0.42, drawGrace: 0.08, drawTeachSlow: 0.4,
-  parryEarly: 0.1, parryHold: 0.32, parrySpam: 0.25,
+  parryEarly: 0.1, parryHold: 0.32, parrySpam: 0.45, parryWaste: [1, 0.9, 0.5, 0.25], parryCalm: 1.1, // a guard thrown up when nobody has shown the glint is a guess: each guess narrows the next window, and one is forgiven every parryCalm seconds
   bossIntro: 1.4, introGap: 200, // a boss speaks from this far away before the duel begins (speech()); after a death he only waits this long
   dashT: 0.16, // the dash through a foe crosses in this long (ease-out), the rest of the dodge is the skid and recovery
   turnT: 0.12, // a foe whose back is to the ronin turns to face him after this long
   vaultReach: 140, vaultPast: 110, // a dodge toward a foe this close dashes through him, landing this far past his hip
   passPast: 120, passDash: 0.12, passHold: 0.16, passSheathe: 0.9, // the standoff pass: lands this far beyond him; dash, held extreme, sheathe
+  foeGap: 200, bigGap: 240, // between two men on the same side of him: a man and his blade are 130 to 190 wide, so the one who waits stands clear behind the one who fights (a man with a club needs more room)
+  kneelGap: 110, // a beaten master is left his piece of ground: nobody walks onto a man who is kneeling
   space: 112, bodyMin: 64, // hips apart: where a foe holds at rest, and the closest anyone gets (a roll passes under)
   reachIn: 30, // a melee foe starts his windup from this far outside his reach (he closes it while winding)
   caughtT: 0.55, // a boss's blow that lands while the ronin is mid-swing (he cut into the glint) leaves him reeling this long, and spills the resolve he was gathering
@@ -223,10 +225,10 @@ export const ENDING = [
 // The night, told in pictures (scenes.js): which painting is up, which words sit under it, and when, in seconds.
 // One line at a time, with silence between them; the picture always arrives before the words.
 export function storyOf(s) {
-  if (s.phase === 'ending') return { from: 3, end: 23.5, scenes: [['night5', 3, 10.4], ['ending_house', 10.4, 24]], lines: [[ENDING[0], 4.6, 9.8], [ENDING[1], 11.8, 16.6], [ENDING[2], 17.4, 23]] };
-  if (s.prologue) return { from: 0, end: 23, scenes: [['prologue_ferry', 0, 14.2], ['prologue_letter', 14.2, 24]], lines: [[PROLOGUE[0], 1.4, 5.4], [PROLOGUE[1], 5.8, 9.4], [PROLOGUE[2], 9.8, 13.4], [PROLOGUE[3], 16.6, 22.4]] };
+  if (s.phase === 'ending') return { from: 3, end: 26, scenes: [['night5', 3, 11.6], ['ending_house', 11.6, 26.5]], lines: [[ENDING[0], 5, 11], [ENDING[1], 13.2, 18.4], [ENDING[2], 19.2, 25.4]] };
+  if (s.prologue) return { from: 0, end: 26, scenes: [['prologue_ferry', 0, 15.6], ['prologue_letter', 15.6, 27]], lines: [[PROLOGUE[0], 1.8, 6.2], [PROLOGUE[1], 6.9, 10.6], [PROLOGUE[2], 11.3, 15], [PROLOGUE[3], 18.6, 25.2]] };
   const m = MEMORIES[s.ch] || [], o = OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)];
-  return { from: 0, end: 19, scenes: [['night' + (s.ch + 1), 0, 20]], lines: [[m[0], 1.4, 7], [m[1], 7.5, 13.4], [o, 14.6, 18.6]].filter((l) => l[0]) };
+  return { from: 0, end: 21, scenes: [['night' + (s.ch + 1), 0, 22]], lines: [[m[0], 1.8, 7.6], [m[1], 8.5, 14.7], [o, 15.8, 20.4]].filter((l) => l[0]) };
 }
 // one for each chapter, said once at each shrine
 export const DEATH_LINES = [

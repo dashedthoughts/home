@@ -75,31 +75,23 @@ def alive(base, n, a=1., sway=0., **k):
         p = 2*np.pi*i/n; b = np.sin(p); b2 = np.sin(p-.8); b3 = np.sin(p-1.5); d = tk([(0, base)], 1)[0]
         d['y'] -= .9*a*(1-np.cos(p))*.5; d['x'] += sway*b; d['pitch'] += .6*a*b; d['sb'] -= 1.7*a*b2; d['st'] += .8*a*b2; d['ra'] += 1.3*a*b3; d['sa'] += k.get('sa', 1.6)*a*b3; d['la'] += 1.6*a*b3; d['hp'] += 1.3*a*b3; out.append(d)
     return out
-def gaited(G, kind, n, stance, lift, hipadd, flex, amp, vel, up):
-    T = {150: 91.26, 255: 165.76}[vel]; lo, hi = .9, 1.6      # the ground covered by one stride is the game's; the swing of the hips is fitted to it
-    for _ in range(12):
-        amp = dict(amp, hip=(lo+hi)/2); P, st = gait(n, kind, stance=stance, lift=lift, hipadd=hipadd, flex=flex, amp=amp)
-        if st > T: hi = amp['hip']
-        else: lo = amp['hip']
-    keep = {k: v for k, v in G.items() if k in REST and k not in ('y', 'x', 'rk', 'lk', 'z') and not k.startswith(('rf', 'lf'))}
-    def f(p, d): c = np.cos(2*np.pi*p); s = np.sin(2*np.pi*p); return dict(keep, **up(c, s, np.cos(4*np.pi*(p-.1)), G))
-    return clip(add(P, f), loop=True, stride=st, dur=st/vel, vel=vel)
+import gaits
+LB = _L['r_split']
+LEGS = lambda q: q in ('x', 'y', 'z', 'rk', 'lk') or q.startswith(('rf', 'lf'))
+def carried(G, P, S, T, held, base, o):
+    """the same legs under every weapon; o says what this one does to his back and arms, on the two waves of the stride"""
+    n = len(P); keep = {k: v for k, v in G.items() if k in REST and not LEGS(k)}; keep.update(cam=G.get('cam', 14.), lens=.5)
+    for i, d in enumerate(P): p = i/n; w = (np.cos(2*np.pi*(p-.03)), np.sin(2*np.pi*(p-.03)), np.cos(4*np.pi*(p-.14))); d.update(keep); d.update(base(*w)); d.update({k: float(v(*w) if callable(v) else v) for k, v in o.items()})
+    return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=gaits.picks(n, held, T))
+WALKHELD = [(0., 1.35), (.125, 1.), (.27, 1.), (.40, 1.05)]; RUNHELD = [(0., 1.5), (.115, 1.), (.27, 1.35), (.40, 1.05)]
 def stalker(G, hy=10, **o):
-    """low and quiet: the hips ride level a hand above the knees, the feet are put down and stay down, the weapon does not move"""
-    n, S, vel, duty, out = 24, 91.26, 150, .62, []; w = S/(56./51.6*1.06); f0 = 5.+w*duty/2      # w = one stride in the units feet are posed in
-    for i in range(n):
-        p = i/n; c = np.cos(2*np.pi*(p-.06)); s = np.sin(2*np.pi*(p-.06)); c2 = np.cos(4*np.pi*(p-.12))
-        d = mk(REST, G, y=33+.7*c2, x=0, yaw=G['yaw']*.5+18-7*c, pitch=30, sb=15, st=G['st']*.6+6*c, roll=1.3*s, hp=5, hy=hy, ra=G['ra']+1.5*c2, sa=G['sa']+1.4*s, rk=16, lk=16, rfa=8, lfa=10)
-        for q, ph in (('r', 0.), ('l', .5)):
-            u = (p+ph) % 1
-            if u < duty: a = u/duty; d[q+'fx'] = f0-w*u; d[q+'fy'] = 0.; d[q+'fp'] = 10*max(0, 1-a/.12)-58*max(0, (a-.62)/.38)**1.5
-            else: a = (u-duty)/(1-duty); e = sm(a); d[q+'fx'] = f0-w*duty+w*duty*e; d[q+'fy'] = 6.5*np.sin(np.pi*a)**.8; d[q+'fp'] = -58*(1-e)**1.5+10*e-10*np.sin(np.pi*a)
-        d.update({k: v(c, s, c2) if callable(v) else v for k, v in o.items()}); out.append(d)
-    return clip(out, loop=True, stride=S, dur=S/vel, vel=vel)
-def runner(G, **o):
-    """nearly flat behind the hat, the weapon streaming after him"""
-    f = lambda c, s, c2, g: dict(dict(yaw=24-8*c, pitch=42, sb=18+3*c2, st=4+10*c, sr=1.5*s, roll=2.5*s, hp=-4+1.5*c2, hy=8, lens=.6), **{k: v(c, s, c2) if callable(v) else v for k, v in o.items()})
-    return gaited(G, RUN, 24, .32, 3.4, 4, 4, dict(hip=1.34, knee=1.02), 255, f)
+    """low and quiet: the hips ride level, the feet are put down and stay down, the weapon does not move"""
+    P = gaits.walker(LB['B'], S=100., x0=.29, y=((0., 45.), (.12, 44.4), (.30, 45.2), (.42, 45.4)), lift=.72, heel=5., body=lambda p, d: {})
+    return carried(G, P, 100., .95, WALKHELD, lambda c, s, c2: dict(yaw=G['yaw']*.5+18-6*c, pitch=21+c2, sb=15, st=G['st']*.6+5*c, roll=1.1*s, hp=3, hy=hy, ra=G['ra']+1.2*c2, sa=G['sa']+1.2*s), o)
+def runner(G, S=206., T=.92, **o):
+    """leaning from the ankles, the weapon trailing low with some give in the wrist"""
+    P = gaits.runner(LB['B'], S=S, x0=14., body=lambda p, d: {})
+    return carried(G, P, S, T, RUNHELD, lambda c, s, c2: dict(yaw=24-6*c, pitch=33+2*c2, sb=9+2*c2, st=2+10*c, sr=0., roll=1.6*s, hp=0., hy=10., hr=0.), o)
 def sh(d, dx): return still(d, x=dx, rfx=dx/1.15, lfx=dx/1.15)      # the whole man moved over, so a long weapon still fits the paper
 def sw(d):
     """the same legs, left foot leading"""
@@ -176,8 +168,8 @@ C['counter'] = go([(0, mk(COIL, y=31, x=-4)), (2.6, mk(COIL, y=24)), (3.6, still
 C['airslash'] = go([(0, mk(BOW, y=54)), (2.6, still(BOW, y=-2, sb=-4)), (4, mk(DROP, F(20, -30, -14, -76, 14, 14), y=50, x=2, pitch=30, sb=12)), (5, mk(DROP, F(18, -26, -20, -70, 14, 12), y=50, x=4, pitch=40, sb=22, ra=-46, sa=-50)), (6, mk(DROP, F(22, -16, 0, -60, 20, 12), y=50, x=3, pitch=46, sb=26, ra=-100, rr=27, sa=-166, hp=14)),
     (12, mk(DROP, F(22, -15, 0, -58, 18, 10), y=50, x=3, pitch=44, sb=26, ra=-104, rr=27, sa=-172, hp=14)), (18, FALLZ)], 4, 4, 11, .07, .08, .24, None, FALLZ)
 C['guardidle'] = clip(alive(G, 28, 1.3, .7, sa=.5), fps=16, loop=True)
-C['stalk'] = stalker(G, ra=-126, rr=25, rs=4, sa=lambda c, s, c2: -141+1.2*c2, la=lambda c, s, c2: -48+9*c, lopen=.6)
-C['runsword'] = runner(mk(G, two=0.), ra=lambda c, s, c2: -146-5*c, rr=27, rs=4, sa=lambda c, s, c2: -146+5*c2, ss=-6, la=lambda c, s, c2: -52+44*c, lr=20, ls=-3, le=18, lopen=1., re=10)
+C['stalk'] = stalker(G, ra=-126, rr=25, rs=4, sa=lambda c, s, c2: -144+1.6*c2, la=lambda c, s, c2: -56+12*c, lopen=.4)
+C['runsword'] = runner(mk(G, two=0.), ra=lambda c, s, c2: -132-5*c, rr=27, rs=4, sa=lambda c, s, c2: -149+5*c2, ss=-6, pitch=lambda c, s, c2: 34+3*c2, la=lambda c, s, c2: -80+42*c, lr=19.5, ls=-3, le=0, lb=1.8, lopen=.3, re=10)
 J0 = mk(FALLZ, F(-2, -26, -40, -78, 5, 2), y=51, x=9, yaw=16, st=12, pitch=26, sb=-14, hp=-20, ra=-118, rr=28, sa=-128, la=54, lr=28, le=10)
 AR = dict(
     sink=dict(ra=-128, rr=24, sa=-168), slam=dict(ra=-60, rr=26, rs=8, sa=-168, ss=14, two=0., la=-150, lr=25, ls=-6, lopen=1.), low=dict(ra=-168, rr=28, rs=6, sa=-176, ss=8, two=0., la=-40, lr=26, ls=-3, le=10, lopen=1.),
@@ -199,5 +191,13 @@ END = {k: v for k, v in C['heavy']['poses'][34].items()}
 LEAN = mk(STUCK, y=29, x=14, yaw=12, st=4, pitch=26, sb=30, ra=-40, rr=24, sa=-54, hp=34, lens=.5, re=26)
 Z = tk([(0, END), (4, still(END, sb=2, hp=6)), (10, LEAN), (14, still(LEAN, y=-1.2, sb=4, hp=6)), (19, still(LEAN, y=1.4, x=-1, sb=-6, hp=-18)), (22, still(LEAN, y=-3, x=-3, sb=2, hp=-20)), (24, mk(G, F(42, -34, 0, -40), y=31, x=8, yaw=30, st=-20, pitch=6, sb=0, ra=-50, rr=24, sa=-60)), (28, mk(G, F(29, -34), y=29, ra=-116, sa=-132)), (33, G)], 34)
 C['zan1'] = clip(ends(rooted(Z, 84, 5, 22), C['heavy']['poses'][34], G), seg=[(5, .20), (17, .70), (12, .40)])
+# ---- the last cut: he runs in under it, goes up with it, hangs there with the thing lying down his back; and comes down
+from fins import fin
+FA = mk(G, F(-30, -84, 10, -60), y=37, x=-56, yaw=32, st=-6, pitch=36, sb=16, ra=-146, rr=26, sa=-158, la=-50, lr=22); FB = mk(FA, F(-40, 2, -56, 8), y=29, x=-28, yaw=40, st=-14, pitch=44, sb=24, ra=-156, sa=-168, la=-100, hp=4, rk=24, lk=26)
+FUP = mk(BOW, F(2, 0, -30, -70, 6, 4), rfy=16, lfy=5, y=52, x=-10, pitch=10, sb=-8, ra=30, rr=27, sa=70, hp=-6, two=1.)
+FTOP = mk(BOW, F(22, -18, 4, -84, 10, 8), rfy=36, lfy=27, y=68, x=0, yaw=40, st=-22, pitch=-20, sb=-30, ra=122, rr=21, sa=232, ss=6, hp=22, hy=12, rk=22, lk=14, lens=.45)
+FHIT = mk(DROP, F(52, -22, 0, -60), y=31, x=17, pitch=42, sb=18, ra=0, sa=-4, hp=6); FEND = mk(STUCK, F(54, -20, 0, -80, 6, -6), y=17, x=19, yaw=12, st=6, pitch=46, sb=26, ra=-40, rr=28, sa=-14, ss=2, hp=14, hy=10, rk=34, lk=10, lens=.5)
+C['fin_split'] = fin(ends(tk([(0, FA), (5, FB), (7.4, still(FB, y=-3, sb=4)), (10, FUP), (13, FTOP), (18, still(FTOP, y=1, sa=6, sb=-3)), (20, FHIT), (21, mk(FEND, y=22, sb=20, ra=-24, sa=-10, hp=10)), (22, FEND), (24, still(FEND, y=-1, sb=2)), (46, still(FEND, y=-1.6, sb=4, hp=6)), (58, mk(STUCK, F(44, -30, 0, -50), y=26, x=8, pitch=40, ra=-66, sa=-60, sb=20)), (67, G)], 68), None, G),
+    (20, 4, 44), (.66, .12, 1.95), ([(1, .11), (6, .15), (10, .09), (16, .31)], [(20, .05), (22, .07)], [(25, 1.0), (46, .5), (58, .2), (67, .25)]))
 LOOKS_ = LOOKS['r_split']
 ALL = dict(r_split=fit(finish(C), LOOKS_))

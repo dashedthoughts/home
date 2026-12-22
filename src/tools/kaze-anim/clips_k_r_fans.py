@@ -66,6 +66,17 @@ END = dict(C['heavy']['poses'][25])
 VEIL = mk(B, F(28, -24, 0, -20, 6, 20), y=33, x=-2, yaw=34, st=-14, pitch=12, sb=10, ra=14, rr=15, rs=-6, sa=100, ss=-14, la=-122, lr=25, ls=-5, hp=14, hy=14, re=30, le=8, rk=16, lk=24)
 C['zan1'] = clip(ends(tk([(0, END), (4, still(END, sb=2, hp=6)), (10, mk(VEIL, F(44, -30, 0, -50), y=29, x=6, ra=-20, rr=26, sa=0, la=-150, lr=28, sb=14, pitch=20)), (15, mk(VEIL, F(41, -28, 0, -40), y=28, x=6, ra=0, rr=20, sa=60)), (19, VEIL), (22, still(VEIL, y=-1, hp=5)), (25, still(VEIL, y=.6, hp=-8)), (29, mk(G, y=28, la=110)), (33, G)], 34), END, G), seg=[(5, .20), (17, .70), (12, .40)])
 C['guardidle'] = clip(alive(G, 28, 1.5, 1., sa=3.), fps=16, loop=True)
-C['stalk'] = stalker(G, yaw=lambda c, s, c2: 22-7*c, st=lambda c, s, c2: -14+6*c, pitch=26, sb=8, ra=lambda c, s, c2: -18+4*s, sa=lambda c, s, c2: 14+5*s, la=lambda c, s, c2: 142-4*s)
-C['runsword'] = runner(G, ra=lambda c, s, c2: -160-4*c, rr=28, rs=6, sa=lambda c, s, c2: -168+4*c2, ss=10, la=lambda c, s, c2: -166+4*c, lr=28, ls=-6, le=10, re=10)
+C['stalk'] = stalker(G, yaw=lambda c, s, c2: 22-7*c, st=lambda c, s, c2: -14+6*c, pitch=20, sb=9, ra=lambda c, s, c2: -18+4*s, sa=lambda c, s, c2: 14+5*s, la=lambda c, s, c2: 142-4*s)
+C['runsword'] = runner(G, ra=lambda c, s, c2: -86-38*c, rr=20, rb=1.8, lb=1.8, rs=5, sa=lambda c, s, c2: -112-34*c+5*c2, ss=10, la=lambda c, s, c2: -86+38*c, lr=20, ls=-4, le=4, re=4)
+# ---- the last figure of the dance: two steps with the fans shut, once round on the balls of his feet, and he sits down into it, one leg long, a roof over his head
+from fins import fin
+DA = mk(B, F(-26, -82, 10, -62, 6, 14), y=37, x=-54, yaw=24, st=8, pitch=26, sb=8, ra=-120, rr=25, rs=6, sa=-130, ss=30, la=-60, lr=24, ls=-3, hp=2, rk=16, lk=12, rw=14, lw=-6); DB = mk(SEED, F(-14, -6, -20, -30, 6, 10), y=25, x=-14, yaw=88, st=-34, hp=6, rw=30, lw=20)
+ROOF = mk(B, F(56, 4, 8, -74, 6, 10), y=14.5, x=6, yaw=-6, st=-16, pitch=10, sb=2, ra=4, rr=28.4, rs=3, sa=10, ss=10, la=122, lr=28, ls=-3, hp=8, hy=8, hr=-6, rk=8, lk=44, lens=.6)
+C['fin_fans'] = fin(ends(tk([(0, DA), (6, DB), (10, still(DB, y=-3, sb=5, st=-4)),
+    (13, mk(SEED, F(10, -4, -20, -30, 0, 2), y=30, x=-2, yaw=-60, st=-10, pitch=16, sb=6, hy=-30, rw=-40, lw=-60, hw=1, qw=1, hh=-60, hq=26, he=0, qh=-230, qq=26, qe=8, ss=-50, sa=6)),
+    (16, mk(SEED, F(-8, 16, -30, -10, -4, 4), y=30, x=2, yaw=-180, st=-8, pitch=14, sb=6, hy=-200, rw=-200, lw=-190, hw=1, qw=1, hh=-175, hq=27, he=4, qh=-345, qq=27, qe=10, ss=-170, sa=6)),
+    (18, mk(SEED, F(22, -4, -10, -40, 4, 6), y=27, x=4, yaw=-290, st=-10, pitch=14, sb=6, hy=-352, rw=-330, lw=-320, hw=1, qw=1, hh=-270, hq=27, he=2, qh=-440, qq=27, qe=14, ss=-280, sa=8)),
+    (20, mk(ROOF, y=19, yaw=-346, hy=-352, rw=-352, lw=-348, ss=-340, hw=0, qw=0, la=100)), (21.4, mk(ROOF, yaw=-366, hy=-352, rw=-352, lw=-348, ss=-350, hw=0, qw=0)), (23, still(mk(ROOF, yaw=-366, hy=-352, rw=-352, lw=-348, ss=-350), y=-.8, la=4)), (46, still(mk(ROOF, yaw=-366, hy=-352, rw=-352, lw=-348, ss=-350), y=-1.6, sb=2, la=8, hp=5)),
+    (58, mk(G, F(38, -20, 0, -20), y=27, x=-3, yaw=-342, hy=-352, ss=-354, rw=-348, lw=-366)), (66, mk(G, yaw=-340, hy=-352, ss=-354, rw=gr-360, lw=gl-360))], 67), None, G),
+    (18, 5, 44), (.58, .14, 1.95), ([(1, .11), (9, .24), (13, .10), (16, .10)], [(18, .06), (21, .08)], [(24, 1.0), (46, .5), (58, .2), (66, .25)]))
 ALL = dict(r_fans=fit(finish(C), LOOKS['r_fans']))

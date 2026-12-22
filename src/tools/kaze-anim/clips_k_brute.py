@@ -23,8 +23,9 @@ C = {}
 HP = dict(hp=.8, hy=.6); A = (.55, .12, .5)
 def ROLL(p, a, b, d): return dict(roll=1.6*np.sin(2*np.pi*p), sa=220-1.0*b)
 C['idle'] = breath(G, 26, 1.5, 1.73, ROLL)
-C['walk'] = stride(G, w, flex=17, hipadd=6, amp=dict(hip=1.1, knee=.72, ank=.8), up=lambda p, c, s, c2, G: dict(yaw=50-9*c, st=2+7*c, pitch=26+2*c2, sb=24+2*c2, roll=7*np.sin(2*np.pi*(p-.05)), hr=-5*s, hy=10, sa=222+2*c2, ra=-142+4*c))
-C['charge'] = stride(G, w, 20, RUN, 165, 165, stance=.42, lift=1.4, hipadd=4, flex=10, amp=dict(hip=1.14, knee=.86), up=lambda p, c, s, c2, G: dict(yaw=46-6*c, pitch=42+3*c2, sb=20+3*c2, st=10+4*c, roll=-8+6*np.sin(2*np.pi*(p-.05)), hp=0, hy=8, hr=-3*s, la=-6+4*c2, lr=21, le=30, ra=-166+5*c2, rr=27, sa=192+4*c2))
+# all his weight goes out over one foot and then over the other; the club comes along when it is ready
+C['walk'] = stride(G, w, 90, 1.25, y=-4.4, x0=.24, stance=.65, lift=1.05, heel=9, push=-40, hips=((0., 50.), (.10, 47.4), (.32, 53.2), (.43, 51.8)), up=lambda p, c, s, c2, G: dict(yaw=36-15*c, st=3+17*c, pitch=30+4.5*np.cos(4*np.pi*(p-.08)), sb=22+4*np.cos(4*np.pi*(p-.12)), roll=13*np.sin(2*np.pi*(p-.05)), sr=-7*np.sin(2*np.pi*(p-.02)), hr=-9*s, hy=8, sa=214+6*np.cos(4*np.pi*(p-.24)), ra=-128+9*np.cos(2*np.pi*(p-.1)), rr=28, la=-26+18*c))
+C['charge'] = stride(G, w, 122, .95, run=True, vel=150, y=-2., stance=.42, bob=1.6, x0=12, up=lambda p, c, s, c2, G: dict(yaw=30-14*c, pitch=37+5*np.cos(4*np.pi*(p-.10)), sb=21+4*c2, st=6+16*c, roll=9*np.sin(2*np.pi*(p-.05)), sr=-5*s, hp=0, hy=8, hr=-6*s, la=-8+9*c, lr=21, le=30, ra=-146+10*c2, rr=27, sa=204+8*np.cos(4*np.pi*(p-.22))))
 # ---- the blow: he has to fetch the club from behind the hill, and it takes the whole of him; then it is the hill that falls
 C['overhead'] = blow3([(0, G), (4, mk(G, y=29, x=-4, sb=34, pitch=32, ra=-120, sa=228, la=-70, two=.6, hp=20)), (9.5, mk(HEAVE, ra=106-360, sa=222-360+360)), (14, still(mk(HEAVE, ra=106-360), y=.8, sb=-2)), (19, still(mk(HEAVE, ra=106-360), y=-1.4, x=-1.6, sb=-5, sa=8)), (21, mk(TOP, ra=80-360)), (22, mk(SMASH, ra=-360)), (23, mk(CRATER, ra=-398, y=24)), (24.4, still(mk(CRATER, ra=-398), y=1.4)), (26, mk(CRATER, ra=-398)), (32, still(mk(CRATER, ra=-398), y=-.6, sb=2)), (36, still(mk(CRATER, ra=-398), y=-.4, sb=1)),
     (40, mk(G, F(-29, 32, -30, 0), y=33, x=5, pitch=34, sb=28, ra=-446, rr=26, sa=-60, two=.3)), (44, mk(G, y=35, ra=-502, sa=-136)), (46, mk(G, ra=-502, sa=-140))], (22, 5, 20), A, HP)
@@ -56,19 +57,19 @@ def die1():
     e = mk(k[-1][1], rfy=1, lfy=1); k += [(22.4, mk(e, y=e['y']+3.4, pitch=-80, rfy=14, lfy=17, hp=-70)), (24.4, mk(e, rfy=2., lfy=3.)), (25.8, mk(e, y=e['y']+.9)), (27.4, e), (33, e)]
     c = clip(step(K(k, 34, dict(hp=.6))), dur=1.); let_go(c, w, 9, 11, 26, 360.); c['hold'] = True; return c
 C['die1'] = die1()
-C['die5'] = thrown_fold(w, G, 38, 1.36, X=(-12, -22, -26, -31, -34, -37), Y=(42, 45, 14), wp=(3, 15, 36, 0), up=.7, end=BK(-37, r=(30, 0, 8), rk=60))
+C['die5'] = fold_fall(w, G, 38, 1.36, up=.36, wp=(42, 0.)); C.update(falls(w, G, 'arch', 'fold', arch=dict(wp=(38, 0.)), fold=dict(wp=(42, 0.))))
 def die3():
     """he keeps coming. One step; another; both hands out for you; and he runs out of road"""
     W_ = lambda x, r, l, rp, lp, **q: mk(G, LIMP, F(r, l, rp, lp), mk(dict(x=x, yaw=30, st=0, pitch=16, sb=10, sr=0, hr=0, hp=-8, hy=10, rk=24, lk=24, lens=.2), **q))
     k = [(0, mk(KNOCK, x=-9, y=43, pitch=-14)), (3, mk(KNOCK, x=-13)), (6, still(KNOCK, x=-1, y=-1, sb=-2)), (8.6, W_(-4, -20, 17, -30, 0, y=41, pitch=20, sb=20, hp=16, ra=-110, rr=26, la=-50, lr=24)), (13, W_(16, 42, 17, 18, -54, y=38, yaw=16, st=14, pitch=20, sb=10, roll=6, ra=-40, rr=27, la=-10, lr=26)), (15, W_(22, 42, 16, 0, -66, y=33, yaw=14, st=16, pitch=26, sb=16, roll=8, ra=-30, rr=27, la=0, lr=26)),
-         (21, W_(36, 42, 30, -30, -40, y=45, yaw=30, st=-4, pitch=18, sb=4, roll=-6, hp=-14, ra=0, rr=28, la=14, lr=28)), (24.4, mk(W_(40, 42, 20, -34, -64, y=44, yaw=28, st=-2, pitch=30, sb=0, hp=-20, ra=8, rr=28.4, la=20, lr=28.4), lfy=8.)), (27, mk(W_(45, 42, 12, -56, -84, y=42, yaw=26, pitch=42, sb=-2, hp=-22, ra=14, rr=28.4, la=26, lr=28.4), lfy=24.))]
+         (21, W_(34, 42, 24, -20, -50, y=40, yaw=30, st=-4, pitch=18, sb=4, roll=-6, hp=-14, ra=0, rr=28, la=14, lr=28)), (24.4, mk(W_(39, 42, 18, -24, -66, y=36, yaw=28, st=-2, pitch=34, sb=6, hp=-20, ra=8, rr=28.4, la=20, lr=28.4), lfy=0.)), (27.4, mk(W_(44, 34, 12, -76, -80, y=25, yaw=26, pitch=46, sb=6, hp=-22, ra=14, rr=28.4, la=26, lr=28.4), lfy=1.), 'in')]
     e = FACE(G, 51, y=10.6, r=(-58, 1, -86), l=(-50, 1, -84), ra=6, rr=26, la=-14, lr=26, rs=12, ls=-10, lk=80)
     k += [(31, mk(e, y=11.6, x=49, pitch=79, lfy=16, rfy=5, ra=30, la=10, hp=66), 'in'), (32.6, mk(e, y=14.4, pitch=78, rfy=9, lfy=12, hp=70)), (34.4, e, 'in'), (35.4, mk(e, y=11.4)), (36.6, e), (39, e)]
     c = clip(step(K(k, 40, dict(hp=.5))), dur=1.54); let_go(c, w, 4, 9, -44, 180.); c['hold'] = True; return c
 C['die3'] = die3()
 def die2():
     """he looks down at it; the club goes; one knee, and the road jumps; the other; and then all of it"""
-    e = FACE(G, 30, y=10.6, ra=-178, la=-150, lr=20, rs=11, ls=-10); S_ = f(G, LIMP, F(-20, 12, 0, 0), y=46, x=-4, yaw=44, pitch=6, sb=18, hp=36, ra=-110, rr=27, sa=226, la=-56, lr=17, ls=5, rk=30, lk=30)
+    e = FACE(G, 30, y=10.6, ra=-172, rr=28.4, re=0, la=-10, lr=26, le=0, rs=11, ls=-10); S_ = f(G, LIMP, F(-20, 12, 0, 0), y=46, x=-4, yaw=44, pitch=6, sb=18, hp=36, ra=-110, rr=27, sa=226, la=-56, lr=17, ls=5, rk=30, lk=30)
     ONE = mk(G, LIMP, F(-22, 20, -80, 0, 1, 0), y=26, x=0, yaw=40, pitch=14, sb=30, hp=40, ra=-96, rr=27, la=-60, lr=17, ls=5, rk=-40, lk=30)
     k = [(0, mk(FOLD, x=-9, y=36)), (3, FOLD), (9, S_), (14, still(S_, sb=3, hp=5, y=-.6)), (17.6, mk(ONE, y=24.4), 'in'), (19, mk(ONE, y=27)), (22, ONE), (24.6, mk(KNP(G, 0, y=23.4, sb=26, hp=30, la=-84)), 'in'), (26, KNP(G, 0, y=25.6, sb=18, hp=20)), (31, KNP(G, 0, y=25.8, sb=-4, pitch=-4, hp=-34)), (34, KNP(G, 4, y=25.4, sb=4, pitch=14, hp=-10)), (38.4, mk(e, x=29, pitch=81), 'in'), (39.8, mk(e, y=e['y']+3., pitch=80, rfy=5, lfy=7)), (41.4, e), (42.6, mk(e, y=e['y']+.8)), (44, e), (45, e)]
     c = clip(step(K(k, 46, dict(hp=.6))), dur=1.53); let_go(c, w, 12, 7, 40, 360.); c['hold'] = True; return c
@@ -76,8 +77,8 @@ C['die2'] = die2()
 def die4():
     """on his knees, both hands on the club stood upright in the road; he lifts his head once; it comes down and he does not"""
     k_ = lambda y, **q: KNP(G, -4, y=y, two=1., sa=271., lopen=0., rk=50, lk=50, **q)
-    k = [(0, mk(KNOCK, x=-9, pitch=-13)), (2.6, KNOCK), (8, mk(SAG, x=-10, y=39, sb=24, ra=-104, rr=20, sa=250, two=.5)), (11, mk(SAG, sa=271, x=-9)), (15.6, k_(22, sb=34, pitch=20, hp=46), 'in'), (17.4, k_(25.6, sb=26, pitch=16, hp=36)), (24, k_(25, sb=28, pitch=18, hp=42)), (30, k_(26, sb=4, pitch=8, hp=-22)), (35, k_(26, sb=2, pitch=8, hp=-26)), (39.6, k_(23, sb=40, pitch=26, hp=64), 'in'), (41.4, k_(24, sb=36, pitch=25, hp=58)), (44, k_(22.6, sb=42, pitch=27, hp=70)), (49, k_(22.4, sb=43, pitch=27, hp=72))]
-    P = step(K(k, 50, dict(hp=.5))); lean(P, 11, 49, 27); c = clip(P, dur=50/28); c['hold'] = True; return c
+    k = [(0, mk(KNOCK, x=-9, pitch=-13)), (2.6, KNOCK), (8, mk(SAG, x=-10, y=39, sb=24, ra=-104, rr=20, sa=250, two=.5)), (11, mk(SAG, sa=271, x=-9)), (15.6, k_(22, sb=34, pitch=20, hp=46), 'in'), (17.4, k_(25.6, sb=26, pitch=16, hp=36)), (24, k_(25, sb=28, pitch=18, hp=42)), (30, k_(26, sb=4, pitch=8, hp=-22)), (35, k_(26, sb=2, pitch=8, hp=-26)), (39.6, k_(23, sb=40, pitch=26, hp=64), 'in'), (41.4, k_(24, sb=36, pitch=25, hp=58)), (44, k_(22.6, sb=42, pitch=27, hp=70)), (46, k_(22.4, sb=43, pitch=27, hp=72))]; k = slump(G, k, 14, y=10.6)
+    P = step(K(k, 62, dict(hp=.5))); lean(P, 11, 46, 27); c = clip(P, dur=62/28); let_go(c, w, 47, 8, 40, 360.); c['hold'] = True; return c
 C['die4'] = die4()
 for n_, c_ in C.items():
     if n_ in ('overhead', 'atk_b'): rest(c_, G)

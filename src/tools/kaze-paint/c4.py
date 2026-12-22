@@ -65,7 +65,7 @@ def lant(S, x, h, tilt, i):
     y = G(4, x) + 14; stone_lantern(S, x, y, h, 2.5, i, snow=1, light=AMBER, tilt=tilt); snowline(S, [(x - 40, y - 8, 1), (x - 10, y - 14, 1), (x + 44, y - 7, 1)], 13, i)
 for i, (x, h, t) in enumerate(LIT): st.piece('back', f'lant{i}', x - 70, G(4, x) - 130, 140, 150, 1.5, lambda S, x=x, h=h, t=t, i=i: lant(S, x, h, t, i))
 def deadtree(S):
-    x, y = 3200, G(4, 3200) + 8; tips = []; S.stroke([(x, y, 1.3), (x - 8, y - 50, 1), (x + 6, y - 104, .85), (x + 26, y - 150, .7)], 32, 2.8, dry=(0, .5), taper=(0, .05), jit=1.5)
+    x, y = 3200, G(4, 3200) + 8; tips = []; trunk(S, [(x, y - 4, 64), (x - 6, y - 24, 44), (x - 8, y - 50, 36), (x + 6, y - 104, 31), (x + 28, y - 156, 22)], 2.8, 9, pig=INK)
     for i, (px, py, a, l, w) in enumerate(((x + 26, y - 148, -1.0, 80, 15), (x + 22, y - 140, -2.0, 70, 13), (x + 2, y - 96, -2.75, 74, 13), (x + 10, y - 112, -.35, 66, 12))): branch(S, px, py, a, l, w, 2.8, INK, 30 + i, 4, .6, tips, 2.3, -.02)
     for p, q in (((x - 6, y - 100), (x + 14, y - 112)),): snowline(S, [p, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 2), q], 6, int(p[0]))
     snowline(S, [(x - 60, y), (x, y - 5), (x + 66, y)], 16, 2)
@@ -105,24 +105,27 @@ def lastpine(S):
     snowline(S, [(x - 80, y), (x, y - 6), (x + 90, y)], 18, 3)
 st.piece('back', 'lastpine', 6730, G(4, 6960) - 340, 400, 355, 1.45, lastpine)
 
+def swell(S, x, y, l, D, seed):
+    """a snow hill below the road: no edge at all, only the blue it holds on the side away from the moon"""
+    X = S.xs()[None, :]; u = (X - x) / l; k = np.clip(np.sin(np.pi * np.clip(u, 0, 1)), 0, 1) ** 1.4; d = S.ys()[:, None] - (y - 14 * np.sin(np.pi * np.clip(u, 0, 1)) * (1 + .4 * np.cos(5 * u))); S.wash((np.clip(d / 9, 0, 1) * np.exp(-np.clip(d, 0, None) / 20) * k).astype(np.float32), D, ICE, edge=0, gran=.3, cloud=.6, cell=70, seed=seed)
 def ground(S):
     R = RNG(77); base(S, 4); c0, c1 = bx0 + 2, bx1 - 2
     # snow: a blue-black lip where the crust breaks, then drifts that are nothing but their own shadows
     for a, b, sd in ((-640, c0, 3), (c1, 7540, 5)):
         V = view(S, a, -90, b, 190); n = int((b - a) / 520)
         for r in range(2):
-            for i in range(n): l = R.uniform(380, 640); x = a + (b - a - l) * (i + R.uniform(0, .5)) / n; y = G(4, x + l / 2) + 52 + r * 58 + R.uniform(-8, 12); drift(V, [(x, y + 16), (x + l * .3, y - 8), (x + l * .6, y - 3), (x + l, y + 18)], .42, sd * 100 + i + r * 40, fade=26)
-        slab(S, 4, a, b, 2.4, BL, sd, body=.62, under=.55, pools=.35, pale=0, tint=(ICE, .55), grit=.6)
-    for i in range(26): x = R.uniform(-600, 7400); y = G(4, x) + R.uniform(8, 40); S.stroke([(x, y, 1), (x + R.uniform(-4, 10), y - R.uniform(10, 26), .2)], 1.8, 2.3, dry=(0, .6), pig=INK)
+            for i in range(n): l = R.uniform(380, 640); x = a + (b - a - l) * (i + R.uniform(0, .5)) / n; y = G(4, x + l / 2) + 70 + r * 50 + R.uniform(-8, 12); swell(V, x, y, l, .34, sd * 100 + i + r * 40)
+        road(S, 4, a, b, 2.7, BL, sd, wash=.34, w=(4.5, 11), fade=30)
+    for i in range(26): x = R.uniform(-600, 7400); y = G(4, x) + 3; S.stroke([(x, y, 1), (x + R.uniform(-4, 10), y - R.uniform(10, 26), .2)], 1.8, 2.3, dry=(0, .6), pig=INK)
     for i in range(38): x = 1960 + i * 13; y = G(4, x) + 14 + 3 * math.sin(i * .4) + (i % 2) * 5; dab(S, x, y, 2.6, 1., BL, i)  # the fox went this way first
     # the bridge deck, and under it only blue air
     V = view(S, c0 - 60, S.y0, c1 + 60, S.y1); wob = 16 * (noise(V.h, 1, (26 * S.s, 1), R, 3) - .5); X = V.xs()[None, :]; mv = (np.clip((X - c0 - 14 - wob) / 5, 0, 1) * np.clip((c1 - 14 + wob - X) / 5, 0, 1)).astype(np.float32); d = V.ys()[:, None] - G(4, 4200)
     V.C *= (1 - mv).reshape(mv.shape + (1,) * (V.C.ndim - 2)); V.A *= (1 - mv)[..., None]; g = (mv * np.clip(d / 26, 0, 1)).astype(np.float32); V.cover(g); V.wash((g * np.clip(1.3 - d / 170, .1, 1.2) * np.clip(V.noise((50, 160), 3, seed=6) * 2 - .3, .15, 1.2)).astype(np.float32), .8, ICE, edge=.3, gran=.5, cloud=.8, cell=70, seed=61)
     for x, sg in ((c0, 1), (c1, -1)):
-        for i in range(26): a = x - sg * R.uniform(-34, 64) + sg * 6; y = G(4, a) + 14; l = R.uniform(90, 270); S.stroke([(a, y, .9), (a + sg * R.uniform(-6, 14), y + l * .5, 1), (a + sg * R.uniform(-4, 22), y + l, .5)], R.uniform(8, 30), R.uniform(1., 2.6), dry=(R.uniform(.1, .5), 1.05), taper=(.05, .4), pig=BL, side=sg * .6)
+        crag(S, x, sg, lambda q: G(4, q), BL, R)
     for x in np.arange(c0 - 8, c1 + 10, 14.5): y = G(4, x); S.cover(S.mask([(x, y), (x + 12, y), (x + 12, y + 7), (x, y + 7)])); S.stroke([(x, y + 4, 1), (x + 12.5, y + 4 + R.uniform(-1, 1), 1)], 7.5, 2.7, dry=(0, .5), taper=(0, .02)); snowline(S, [(x, y + 1), (x + 6, y), (x + 12, y + 1)], 3, int(x), .2)
-    S.stroke([(x, G(4, x) + 11, 1) for x in np.linspace(c0 - 10, c1 + 10, 9)], 3, 2.4, dry=(0, .7))
-st.layer('ground', 1, 1, -640, -140, 7540, 190, 1.4, ground)
+    for o, w in ((2.4, 4.2), (11, 3)): S.stroke([(x, G(4, x) + o, 1) for x in np.linspace(c0 - 14, c1 + 14, 9)], w, 2.7, dry=(0, .35), taper=(0, 0))
+st.layer('ground', 1, 1, -640, -140, 7540, 190, 2., ground)
 
 # ---------- sprites ----------
 def bent(S, i):  # bamboo that has bowed to the snow

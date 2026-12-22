@@ -3,6 +3,7 @@ import sys, importlib, numpy as np
 from multiprocessing import Pool
 from bake import *
 from fling import fling
+from cloth import scarf, broad
 S = '/tmp/claude-0/s/358011932596/scratchpad/kz/'
 def fold(fig, J, X):
     """a cape thrown upwards falls back over the shoulders: it never stands on his head"""
@@ -23,7 +24,9 @@ def build(who, name, every=1):
         X = []
         for i in range(n): fig.simulate(prev, JS[i], c['dt'][i], np.array([-8.-vel+np.sin(i)*10, 0, 0])); prev = JS[i]; X.append(fold(fig, JS[i], fig.snapshot()))
     T = sum(c['dt']); cyc = max(1, round(T/.62)) if c['loop'] else T/.62
-    X = [fig.wave(x, cyc*i/n) for i, x in enumerate(X)]
+    loft = lambda v: float(np.clip(.12+abs(v)/190., 0, 1)) if not c.get('calm') else 0.
+    X = [[b if g.kind == 'scarf' else a for a, b, g in zip(fig.wave(x, cyc*i/n), scarf(fig, x, cyc*i/n+c.get('ph', 0.), loft(vel if vel else c['air'][i] if isinstance(c.get('air'), list) else c.get('air', 60.))), fig.g)] for i, x in enumerate(X)]
+    X = [broad(fig, x, p) for x, p in zip(X, c['poses'])]
     c['tr'], c['dr'] = fling(fig, JS, X, c['dt'], vel, c['loop'])
     return fig, c, JS, X
 def job(a):

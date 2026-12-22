@@ -98,36 +98,70 @@ def finish(who, D):
 LIMP = dict(two=0., lopen=1., saya=0.)
 def BACK(G, x, y=8.2, r=(47, 1, 56), l=(45, 1, 54), **k): return full(G, LIMP, FT(x, r[0], l[0], r[2], l[2], r[1], l[1]), mk(dict(x=x, y=y, yaw=16., roll=0., pitch=-85., sb=-2., st=0., sr=0., hp=-86., hy=18., hr=0., ra=170., rr=26., rs=9., la=30., lr=24., ls=-6., re=8., le=8., rk=14., lk=14.), **k))
 def FACE(G, x, y=8., r=(-60, 1, -86), l=(-57, 1, -88), **k): return full(G, LIMP, FT(x, r[0], l[0], r[2], l[2], r[1], l[1]), mk(dict(x=x, y=y, yaw=18., roll=0., pitch=85., sb=3., st=0., sr=0., hp=84., hy=20., hr=0., ra=0., rr=25., rs=8., la=170., lr=24., ls=-6., re=8., le=8., rk=70., lk=70.), **k))
-def thrown_arch(who, G, n, dur, X=(-15, -29, -35, -43, -49), Y=(47, 49, 10), wp=(3, 18, 30, 540), tilt=0., end=None, hatk=None, arms=(60, 95), legs=(30, 20), pre=None):
-    """cut open upwards: bent back like a drawn bow, feet leaving last, held against the sky, then flat on his back"""
-    x0, x1, x2, x3, x4 = X; z = LIMP; e = end or BACK(G, x4)
-    k = [(0, full(G, z, F(G['rfx'], G['lfx'], 20, -10), y=42, x=-6, yaw=G['yaw']*.6, pitch=-20, sb=-22, st=16, hp=-8, hy=14, hr=10, ra=30, rr=26, rs=6, la=8, lr=26, ls=-3, sa=G['sa'])),
-         (2.5, full(G, z, FT(x0, 34, 6, 34, -50, 5, 1), y=Y[0], x=x0, yaw=26, pitch=-42, sb=-30, st=10, hp=-54, hy=14, hr=6, ra=arms[0]-30, rr=28, rs=6, la=arms[1]-60, lr=27, ls=-4)),
-         (6, full(G, z, FT(x1, 41, 22, 30, -40, 14+legs[0]*.6, legs[1]*.6), y=Y[1], x=x1, yaw=18, pitch=-72+tilt, sb=-36, st=4, hp=-108, hy=14, ra=arms[0]+30, rr=28.4, rs=6, la=arms[1]+20, lr=28, ls=-5, rk=20, lk=30)),
-         (9.5, full(G, z, FT(x2, 42, 24, 20, -46, 12+legs[0]*.6, legs[1]*.55), y=Y[1]-1.2, x=x2, yaw=17, pitch=-77+tilt, sb=-38, st=3, hp=-114, hy=14, ra=arms[0]+44, rr=28.4, rs=6, la=arms[1]+34, lr=28, ls=-5, rk=20, lk=30)),
-         (13, full(G, z, FT(x3, 40, 34, 60, 40, legs[0]+6, legs[1]+4), y=Y[2], x=x3, yaw=16, pitch=-94, sb=2, st=0, hp=-78, hy=16, ra=arms[0]+10, rr=27, rs=8, la=arms[1]-10, lr=27, ls=-5), 'in'),
-         (15, full(e, FT(x3-2, 45, 40, 60, 50, 12, 16), y=Y[2]+.4, x=x3-2, pitch=-88, ra=arms[0]+60, la=arms[1]-40), 'in'),
-         (16.4, mk(e, x=x4+4, y=e['y']+2.8, pitch=-83, hp=-74, rfy=1, lfy=1)), (18, mk(e, x=x4+2, y=e['y'], lfy=5.)), (20, mk(e, x=x4+1, y=e['y']+.9, hp=e['hp']+4)), (23, e), (n-1, e)]
-    s = (n-1)/33.; k = [((q[0] if q[0] < n-1 else n-1),)+tuple(q[1:]) for q in k]
-    if pre: pre(k)
-    c = clip(K(k, n, dict(hp=.5)), dur=dur); let_go(c, who, *wp); c['hold'] = True
-    if hatk: hat_off(c, who, **hatk)
+# Nobody leaves the ground when he dies. Three ways down, told by weight: the knees go first, then a hip, then a shoulder, and the head last.
+# up: how long he is held upright by the blow before anything gives, in seconds; wp: where the weapon comes to lie (grip, angle). It drops out of the
+# hand when the knees go and falls beside him
+def _down(who, k, n, dur, wp, rel, hatk, name=None):
+    k = sorted(k, key=lambda q: q[0]); f = (n-1)/dur; k = [(min(q[0]*f, n-1.),)+tuple(q[1:]) for q in k]; k = [q for i, q in enumerate(k) if i == len(k)-1 or q[0] < n-1.01]
+    if k[-1][0] < n-1: k.append((n-1,)+tuple(k[-1][1:]))
+    c = clip(step(K(k, n, dict(hp=.6, la=.4))), dur=dur); r = int(round(rel*f)); x1, a1 = wp if not bow(who) else (wp[0]+6, 90.)      # a bow is measured from upright
+    let_go(c, who, r, max(4, int(round((7. if who != 'brute' else 6.)*f/30))), x1, a1, rattle=3.); c['hold'] = True
+    if hatk: hat_off(c, who, int(round(hatk[0]*f)), max(6, int(round(.34*f))), hatk[1], hatk[2], g=300.)
     return c
-def thrown_fold(who, G, n, dur, X=(-15, -31, -37, -43, -47, -51), Y=(46, 51, 11), wp=(3, 19, 34, -540), end=None, hatk=None, up=1.):
-    """hit in the belly: folded round the blow, flying seat first with arms and legs left behind, over on to his shoulders, heels last"""
-    x0, x1, x2, x3, x4, x5 = X; z = LIMP; e = end or BACK(G, x5)
-    k = [(0, full(G, z, F(G['rfx'], G['lfx'], 0, 0), y=40, x=-9, yaw=30, pitch=14, sb=44, st=0, hp=40, hy=14, ra=-14, rr=25, rs=2, la=-6, lr=25, ls=2, sa=G['sa'])),
-         (2.5, full(G, z, FT(x0, 40, 24, 24, -20, 2, 1), y=Y[0], x=x0, yaw=26, pitch=-4, sb=50, hp=34, hy=14, ra=2, rr=28, rs=2, la=10, lr=28, ls=2)),
-         (6, full(G, z, FT(x1, 47, 43, 30, 14, 26*up+4, 18*up+4), y=Y[1], x=x1, yaw=22, pitch=-22, sb=58, hp=22, hy=14, ra=10, rr=28.4, rs=2, la=20, lr=28.4, ls=2, rk=6, lk=6)),
-         (9.5, full(G, z, FT(x2, 47, 42, 40, 24, 30*up+4, 22*up+4), y=Y[1]-1, x=x2, yaw=21, pitch=-28, sb=60, hp=14, hy=14, ra=16, rr=28.4, rs=2, la=28, lr=28.4, ls=2, rk=6, lk=6)),
-         (13, full(G, z, FT(x3, 36, 42, 70, 56, 40*up, 30*up), y=Y[2], x=x3, yaw=18, pitch=-66, sb=26, hp=-40, hy=16, ra=34, rr=28, rs=6, la=50, lr=28, ls=-3), 'in'),
-         (15.5, full(G, z, FT(x4, 4, 26, 110, 86, 54*up, 50*up), y=13.5, x=x4, yaw=16, pitch=-112, sb=12, hp=-70, hy=16, ra=80, rr=27, rs=8, la=110, lr=27, ls=-5), 'out'),
-         (18, full(G, z, FT(x4-1, 22, 38, 90, 70, 48*up, 36*up), y=11.5, x=x4-1, yaw=16, pitch=-101, sb=4, hp=-80, hy=17, ra=130, rr=27, rs=8, la=70, lr=26, ls=-6)),
-         (21, mk(e, FT(x5+1, 48, 46, 56, 54, 1, 7), y=e['y']+.2, x=x5+1), 'in'),
-         (22.5, mk(e, y=e['y']+1.6, rfy=e['rfy']+5, lfy=1.)), (24.5, mk(e, y=e['y'], rfy=e['rfy'], lfy=2.2)), (26.5, e), (n-1, e)]
-    c = clip(K(k, n, dict(hp=.5)), dur=dur); let_go(c, who, *wp); c['hold'] = True
-    if hatk: hat_off(c, who, **hatk)
-    return c
+def _marks(c, n, dur, T):
+    """the drawings that are painted when the clip is held for a picture: (second, how long)"""
+    f = (n-1)/dur; c['at'] = [(int(round(min(n-1, a*f))), b) for a, b in T]; return c
+def lying(e, **k):
+    """on his back with nothing held up: one arm thrown along the road past his head, the other beside his hip, the skull on the ground, his knees rolled over to one side"""
+    x = e['x']; return mk(e, **mk(dict(y=8.4, pitch=-98., sb=2., hp=-98., hr=14., hy=34., ra=-7., rr=28., rs=11., re=0., la=196., lr=28.4, ls=-14., le=0., rfx=(x+47)/KF, lfx=(x+40)/KF, rfy=1., lfy=1., rfp=48., lfp=20., rfa=40., lfa=30., rk=150., lk=-70.), **k))
+def slump(G, k, x, back=False, y=8.8, slow=1.):
+    """a man who stayed sitting or kneeling when he died: a breath, and then he goes over too. Nobody is left upright on the road"""
+    t = k[-1][0]; s = slow; e = lying(BACK(G, x), y=y-.4, la=-176., lr=20.) if back else FACE(G, x, r=(-50, 1, -84), l=(-44, 1, -84), y=y, pitch=91, sb=3, hr=14, ra=-8, rr=25, rs=9, re=0, la=-176, lr=28.4, ls=-7, le=0, rk=60, lk=80)
+    p = k[-1][1]; m = mk(mix_(p, e, .62), y=(p['y']+e['y'])*.5+2.)
+    return k+[(t+5*s, m, 'in'), (t+8*s, mk(e, y=y+1.6, rfy=3., lfy=3.), 'in'), (t+10*s, e), (t+15*s, e)]
+def mix_(a, b, u): return {q: a[q]*(1-u)+b[q]*u if q in b and isinstance(a[q], (int, float)) else a[q] for q in a}
+def arch_fall(who, G, n, dur, up=.22, wp=(34, 0.), end=None, hatk=None, back=0., marks=False):
+    """opened from below: his chest goes up, his head goes back, and there he hangs from nothing; then both knees at once, and over on to a hip and his back"""
+    z = LIMP; a = .07; b = a+up; e = end or BACK(G, -30, r=(24, 0, -10), l=(33, 0, -10), y=9.5, pitch=-90, sb=-6, rk=60, lk=50, ra=20, rr=27, rs=9, la=152, lr=27, ls=-9, hr=10)
+    last = lying(e)      # and then it all goes out of him: hands, head and knees find the road
+    U = full(G, z, F(G['rfx']-4 if G['rfx'] > 0 else G['rfx']-8, G['lfx']-8 if G['rfx'] > 0 else G['lfx']-4, 12 if G['rfx'] > 0 else -40, -40 if G['rfx'] > 0 else 12), dict(y=43, x=-9, yaw=26, pitch=-16+back, sb=-34, st=10, hp=-46, hy=14, hr=8, ra=-52, rr=27, rs=8, sa=-46, la=158, lr=26, ls=-7, le=10, rk=16, lk=20, mood=1.))
+    k = [(0, mk(U, x=-4, y=41, pitch=-4, sb=-14, hp=-10, ra=-20, sa=-20, la=20)), (a, mk(U, sb=-30)), (a+.10, still(U, y=1.4, sb=-4, hp=-6, x=-2)), (b, still(U, y=.4, sb=-5, hp=-10, x=-3, ra=-10, la=-20)),
+         (b+.15, KNP(G, -8, y=22.6, pitch=-4, sb=-4, hp=-6, hr=6, ra=-84, rr=27, la=-150, lr=26), 'in'), (b+.22, KNP(G, -9, y=25., pitch=-8, sb=-16, hp=-34, hr=10, ra=-92, rr=27, la=-124, lr=26)), (b+.40 if dur-b > .75 else b+.32, KNP(G, -10, y=24.6, pitch=-14, sb=-22, hp=-46, hr=14, ra=-98, rr=27, la=-112, lr=26))]
+    t = k[-1][0]
+    k += [(t+.12, mk(e, y=8., rfy=e.get('rfy', 0.)+6, lfy=e.get('lfy', 0.)+6, x=e['x']+5, yaw=30, pitch=-58, sb=-26, hp=-70, ra=8, la=120), 'in'), (t+.22, mk(e, x=e['x']+1, y=e['y']+1.6, pitch=-84, hp=-74)), (t+.31, e), (t+.42, mix_(e, last, .7), 'in'), (t+.52, last), (dur, last)]
+    c = _down(who, k, n, dur, wp, b+.05, hatk and (t+.10, *hatk))
+    return _marks(c, n, dur, [(a+.04, .12), (a+.12, up*.5), (b, up*.5), (b+.15, .10), (b+.25, .22), (t+.10, .10), (t+.22, .12), (t+.40, .12), (dur, max(.2, dur-t-.5))]) if marks else c
+def fold_fall(who, G, n, dur, up=.22, wp=(38, 0.), end=None, hatk=None, marks=False):
+    """hit in the belly: he closes round it like a hand and gives one step; one knee, the other knee, his shoulder, his cheek"""
+    z = LIMP; a = .07; b = a+up; fr = G['rfx'] > 0; e = end or FACE(G, 13, r=(-52, 1, -84), l=(-44, 1, -84), y=8.8, pitch=90, sb=3, hr=14, ra=-8, rr=25, rs=9, re=0, la=-176, lr=28.4, ls=-7, le=0, rk=60, lk=80)
+    near, far = (max(G['rfx'], G['lfx'])-12, min(G['rfx'], G['lfx'])-10); ft = F(near, far, 18, -30) if fr else F(far, near, -30, 18)
+    U = full(G, z, ft, dict(y=38, x=-14, yaw=30, st=-4, pitch=38, sb=48, hp=46, hy=14, hr=6, ra=-58, rr=25, rs=4, sa=-24, la=-62, lr=13, ls=6, le=26, rk=18, lk=18, mood=1.))
+    one_ = mk(U, F(near-6, far+2, 0, -78) if fr else F(far+2, near-6, -78, 0), y=26.5, x=-17, pitch=26, sb=44, hp=50, ra=-78, rr=26, sa=-30)
+    k = [(0, mk(U, F(near+12, far) if fr else F(far, near+12), x=-5, y=39, pitch=20, sb=30, hp=14, ra=-34, la=-30)), (a, U), (a+.09, still(U, y=-1.4, sb=4, hp=6)), (b, still(U, y=-2., x=1, sb=5, hp=9)),
+         (b+.14, one_, 'in'), (b+.27, KNP(G, -16, y=23., pitch=20, sb=36, hp=54, ra=-92, rr=26, la=-58, lr=14, ls=6, le=20), 'in'), (b+.33, KNP(G, -15, y=24.4, pitch=20, sb=32, hp=48, ra=-90, rr=26, la=-58, lr=14, ls=6, le=20))]
+    t = b+.36 if dur-b < .75 else b+.44; k.append((t, KNP(G, -12, y=24.6, pitch=28, sb=32, hp=50, ra=-86, rr=26, la=-58, lr=14, ls=6, le=20)))
+    k += [(t+.15, mk(e, x=6, y=19, pitch=72, sb=30, hp=74, rfx=(-26)/KF, lfx=(-31)/KF, ra=-10, rk=36, lk=40), 'in'), (t+.23, mk(e, y=12.5, x=10, pitch=86, sb=16, rfx=(-32)/KF, lfx=(-34)/KF)), (t+.33, e), (dur, e)]
+    c = _down(who, k, n, dur, wp, b+.10, hatk and (t+.10, *hatk))
+    return _marks(c, n, dur, [(a+.03, .12), (a+.12, up*.45), (b, up*.55), (b+.14, .12), (b+.29, .18), (t+.10, .10), (t+.21, .10), (dur, max(.2, dur-t-.3))]) if marks else c
+def turn_fall(who, G, n, dur, up=.22, wp=(26, 0.), hatk=None, marks=False):
+    """the blow turns him by the shoulder: he goes round on his own feet, one step, his back to the man who did it; stands there; and folds up slowly"""
+    a = .20; b = a+up; A = lambda x, y, t, r, l, rp, lp, **q: mk(G, LIMP, F(r, l, rp, lp), TOE(t, t, t), mk(dict(x=x, y=y, yaw=t, st=0, sr=0, hr=0, lens=.25, rk=20, lk=16), **q))
+    S0 = full(G, LIMP, dict(y=42, x=-6, yaw=52, st=30, pitch=-10, sb=-14, hp=-14, hy=26, ra=-6, rr=27, rs=6, sa=-8, la=166, lr=26)); X = -19.
+    U = A(X, 44, 166, X-15, X+13, 6, -26, pitch=12, sb=6, hp=20, hy=158, hr=8, ra=-66, rr=27, rs=8, la=-112, lr=26, ls=-4, sa=-40)
+    e = full(G, LIMP, FT(-46, 56, 50, -86, -84, 1, 1), TOE(168, 168, 168), dict(y=8.4, x=-46, yaw=168., pitch=86, sb=5, hp=80, hy=156., hr=12, ra=-150, rr=24, rs=6, la=-196, lr=23, ls=-7, re=8, le=8, rk=70, lk=70))
+    k = [(0, S0), (.10, A(-14, 43, 112, X-15, min(G['lfx'], G['rfx']) if G['rfx'] > 0 else G['lfx'], -30, 0, st=22, pitch=-4, sb=-8, hp=-10, hy=84, ra=-18, rr=28, rs=6, la=-176, lr=27, sa=-20)), (a, U, 'out'), (a+.08, still(U, y=.6, sb=-3, hp=-6)), (b, still(U, y=-.6, sb=5, hp=12, pitch=3)),
+         (b+.17, KNL(G, X-2, y=21.8, sb=24, pitch=6, hp=34, ra=-70, la=-104), 'in'), (b+.25, KNL(G, X-3, y=25, sb=16, pitch=10, hp=28, ra=-82, la=-98))]
+    t = b+.28 if dur-b < .75 else b+.44; k.append((t, KNL(G, X-5, y=24.8, sb=22, pitch=20, hp=36, hr=8, ra=-80, la=-98)))
+    k += [(t+.16, mk(e, y=17, x=X-18, pitch=68, sb=24, hp=66, rfx=(X+20)/KF, lfx=(X+15)/KF, rk=30, lk=34), 'in'), (t+.23, mk(e, x=X-23, y=11.5, pitch=83, sb=12, rfx=(X+24)/KF, lfx=(X+20)/KF)), (t+.33, e), (dur, e)]
+    P0 = dict(rfa=0., lfa=0.); c = _down(who, k, n, dur, wp, b+.04, hatk and (t+.10, *hatk))
+    return _marks(c, n, dur, [(.05, .10), (.14, .10), (a+.05, up*.5), (b, up*.5), (b+.17, .12), (b+.30, .18), (t+.10, .10), (t+.21, .10), (dur, max(.2, dur-t-.3))]) if marks else c
+def falls(who, G, *names, **o):
+    """fall_*: a man under a finishing cut. Struck; held upright for as long as the picture needs him; and down"""
+    F_ = dict(arch=arch_fall, fold=fold_fall, turn=turn_fall); C = {}
+    for q in names:
+        dur, up = 1.9, .55; f = o.get(q, {}); C['fall_'+q] = c = F_[q](who, G, 58, dur, up=up, marks=True, **dict({k: v for k, v in o.items() if k == 'hatk'}, **f)); a = .20 if q == 'turn' else .07
+        c['beats'] = [0., round(a, 2), round(a+up, 2), round(a+up+(.44 if q != 'arch' else .40)+.33, 2)]      # struck, upright, going down, down
+    return C
 
 def LG(d, who, front=27., back='l', slack=.8):
     """a lunge: the back leg runs straight from hip to heel, the front knee stands over its own toes"""
@@ -145,39 +179,13 @@ def breath(G, n, a=1., dur=1.73, fn=None):
         if fn: d.update(fn(p, w, q, d))
         out.append(d)
     return clip(out, dur=dur, loop=True)
-def stride(G, who, n=24, kind=None, v=105, vel=60, up=None, stance=.60, lift=0., **k):
-    P, st = gait(n, WALK if kind is None else kind, stance=stance, lift=lift, **k)
+def stride(G, who, S=100., T=1., up=None, run=False, vel=60, **k):
+    """how he comes on: gaits.py does the feet, up() says what this man's back and arms do about it"""
+    from gaits import stroll, RUNHELD, WALKHELD
     keep = {q: G[q] for q in G if q not in ('y', 'x', 'z') and not q.startswith(('rf', 'lf')) and q not in ('rk', 'lk')}
-    def fn(p, d):
-        c = np.cos(2*np.pi*p); s = np.sin(2*np.pi*p); return dict(keep, **up(p, c, s, np.cos(4*np.pi*(p-.12)), G))
-    return clip(add(P, fn), loop=True, stride=st, dur=st/v, vel=vel)
+    fn = lambda p, d: dict(keep, **up(p, np.cos(2*np.pi*p), np.sin(2*np.pi*p), np.cos(4*np.pi*(p-.12)), G))
+    P, c = stroll(bod(who), fn, S=S, T=T, run=run, held=RUNHELD if run else WALKHELD, **k); return clip(P, vel=vel, **c)
 def seq(keys, n, dur, lag=None, ref=None, **k): return clip(step(K(keys, n, lag)), dur=dur, **k)
-def screw(P, a, b, phi, tilt, lag=1.):
-    """drawings a..b: the body turns about its own length while it lies back in the air; phi(i) the turn, tilt(i) how far from upright"""
-    def put(i, f, t, ks, last):
-        M = rz(t) @ ry(-f); v = [np.degrees(np.arctan2(M[2, 0], M[0, 0])), -np.degrees(np.arcsin(np.clip(M[1, 0], -1, 1))), np.degrees(np.arctan2(-M[1, 2], M[1, 1]))]
-        for k, x in zip(ks, v): x = float(x) if k in ('pitch', 'hp') else float(x+360*round((last.get(k, 0)-x)/360)); P[i][k] = x
-    lp = P[a-1] if a else {}
-    for i in range(a, b+1): put(i, phi(i), tilt(i), ('yaw', 'pitch', 'roll'), lp); put(i, phi(i-lag), tilt(i-lag)+8, ('hy', 'hp', 'hr'), lp); lp = P[i]
-    o = {k: P[b][k] for k in ('yaw', 'hy')}
-    for i in range(b+1, len(P)):
-        for k, v in o.items(): P[i][k] = float(P[i][k]+360*round((v-P[i][k])/360))
-def spun(who, G, n, dur, wp, turns=1, X=(-8, -20, -30, -44, -54), up=50, hatk=None, arm=28., t=(3, 7, 11, 15), lay=None):
-    """the blow turns him: off the ground, round and round his own length with arms and weapon flung wide, flat on his face the other way"""
-    x0, x1, x2, x3, x4 = X; Y = G['yaw']*.6; z = dict(LIMP, rfz=2, lfz=-2); t0, t1, t2, t3 = t
-    e = full(G, LIMP, FT(x4, 60, 57, -86, -88, 1, 1), mk(dict(y=8., x=x4, yaw=168., pitch=85, sb=3, hp=84, hy=160., ra=-8, rr=24, rs=6, la=191, lr=26, ls=-7, re=8, le=8, rk=70, lk=70), **(lay or {})))
-    k = [(0, full(G, z, F(G['rfx'], G['lfx'], 10, -20), y=41, x=-6, yaw=Y+20, st=34, pitch=-14, sb=-22, sr=10, hp=-24, hr=14, hy=34, ra=36, rr=arm, rs=4, la=160, lr=arm, ls=-4, sa=G['sa'])),
-         (t0, full(G, z, FT(x0, 30, 8, -10, -50, 6, 1), y=46, x=x0, yaw=Y+60, st=30, pitch=-30, sb=-26, hp=-40, hy=70, ra=80, rr=arm, rs=4, la=130, lr=arm, ls=-4)),
-         (t1, full(G, z, FT(x1, 40, 22, -20, -60, 24, 6), y=up, x=x1, st=22, sb=-28, ra=150, rr=arm, rs=2, la=40, lr=arm, ls=-2, rk=24, lk=24)),
-         (t2, full(G, z, FT(x2, 40, 34, -50, -40, 34, 14), y=up-1.5, x=x2, st=14, sb=-28, ra=205, rr=arm, rs=2, la=90, lr=arm, ls=-2, rk=24, lk=24)),
-         (t3, full(e, FT(x3, 38, 44, -70, -60, 22, 14), x=x3, y=e['y']+1.5, sb=-14, st=4, ra=-14, la=215), 'in'),
-         (t3+1.6, mk(e, x=x3-4, y=e['y']+3.6, pitch=81, sb=8, hp=70, rfy=9, lfy=2.)), (t3+4, mk(e, x=x4+2, rfy=2, lfy=1)), (t3+5.6, mk(e, x=x4+1, y=e['y']+.9)), (t3+8, e), (n-1, e)]
-    P = K(k, n); f1 = 180.+360*(turns-1)+(-12); u = lambda i, a, b: float(np.clip((i-a)/(b-a), 0, 1))
-    screw(P, t0, t3, lambda i: Y+60+(f1-Y-60)*u(i, t0, t3), lambda i: 30+48*(1-(1-u(i, t0, t1+1))**2)+8*u(i, t2, t3))
-    for d in P[t0:]: d['rfa'] = d['yaw']*.65; d['lfa'] = -d['yaw']*.65
-    c = clip(P, dur=dur); let_go(c, who, *wp); c['hold'] = True
-    if hatk: hat_off(c, who, **hatk)
-    return c
 def tip_of(d, who, J=None):
     g, J = grip_at(d, who); L = SPAN[who][0] if not bow(who) else 0; return project(g+J['sd']*(L+d.get('slide', 0)), d)
 def onsheet(c, who, m=121.):

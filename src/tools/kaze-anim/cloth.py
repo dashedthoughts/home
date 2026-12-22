@@ -84,3 +84,33 @@ def ring(c, ax, az, a, b, na, p=2.0, th0=0., th1=2*np.pi, closed=True):
     th = np.linspace(th0, th1, na, endpoint=not closed); co, si = np.cos(th), np.sin(th)
     if p != 2.0: q = (np.abs(co)**p+np.abs(si)**p)**(-1/p); co, si = co*q, si*q
     return c + np.outer(co*a, ax) + np.outer(si*b, az)
+
+def scarf(fig, X, p, loft=1., live=1.):
+    """a length of cloth in the wind he makes. It is launched at the neck by every footfall and the wave runs out along it, growing; no two drawings have
+    the same shape. p: where in the loop (0..1 and round again); loft: how much wind there is (0 it hangs, 1 it flies). Its length never changes"""
+    X = list(X)
+    for gi, g in enumerate(fig.g):
+        if g.kind != 'scarf': continue
+        x = X[gi].reshape(g.nr, 3, 3).copy(); m = x.mean(1); d = np.diff(m, axis=0); ln = np.linalg.norm(d, axis=1); th = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); n = len(th); q = (np.arange(n)+1)/n; w = 2*np.pi
+        if th[0] < 0: th = th+2*np.pi
+        base = np.pi+np.clip(th-np.pi, -.9, .9)*.35                      # what the simulation says, calmed: the wave below does the talking
+        hang = np.radians((1-loft)*(16+58*q)+loft*(3+7*q)); a1 = np.radians(27+15*loft)*q**.8; a2 = np.radians(8+20*loft)*q**1.1; a3 = np.radians(9)*q
+        wv = a1*np.sin(w*(p-.75*q)+.4)+a2*np.sin(w*(2*p-1.45*q)+1.9)+a3*np.sin(w*(3*p-2.2*q)+.7)*loft
+        t2 = base+hang+wv*live*(.35+.65*loft); dt = t2-th; c, s = np.cos(t2), np.sin(t2); z = d[:, 2]*.6+ln*.32*np.cos(w*(p-.9*q)+1.)*q; k = np.sqrt(np.maximum(.2, ln**2-z**2))
+        M = np.concatenate([m[:1], m[:1]+np.cumsum(np.stack([c*k, s*k, z], 1), 0)]); o = x-m[:, None]; r = np.concatenate([dt[:1]*0, dt]); cr, sr = np.cos(r)[:, None], np.sin(r)[:, None]
+        O = np.stack([o[..., 0]*cr-o[..., 1]*sr, o[..., 0]*sr+o[..., 1]*cr, o[..., 2]], -1); u = np.concatenate([[0.], q])[:, None]; tw = 1.1*np.sin(w*(p-1.05*u)+.9)*u        # it turns over as it goes: broad here, edge on there
+        nr = np.stack([-np.concatenate([s[:1], s]), np.concatenate([c[:1], c]), 0*u[:, 0]], 1); O = O+nr[:, None]*(O[..., 2:3]*tw[..., None])*.7; M[:, 1] = np.maximum(M[:, 1], 1.5); X[gi] = (M[:, None]+O).reshape(-1, 3)
+    return X
+
+def broad(fig, X, P, least=.46):
+    """a scarf is painted with one loaded stroke: it narrows where it turns, it never breaks. Every row of it shows the eye at least `least` of its half width"""
+    from cam import view
+    X = list(X); a = np.radians(view(P)[0]); R = np.array([np.cos(a), 0., -np.sin(a)]); U = np.array([0., 1., 0.])
+    for gi, g in enumerate(fig.g):
+        if g.kind != 'scarf': continue
+        x = X[gi].reshape(g.nr, 3, 3).copy(); m = x.mean(1); o = x-m[:, None]; c = np.stack([m@R, m@U], 1); t = np.gradient(c, axis=0)
+        for _ in range(2): t = np.concatenate([t[:1], (t[:-2]+2*t[1:-1]+t[2:])/4, t[-1:]])
+        t /= np.linalg.norm(t, axis=1)[:, None]+1e-6; n = np.stack([-t[:, 1], t[:, 0]], 1); nw = n[:, :1]*R+n[:, 1:]*U
+        side = np.array([-1., 0., 1.]); h = (o*nw[:, None]).sum(-1); w = np.linalg.norm(o[:, 2]-o[:, 0], axis=1)*.5; e = (h[:, 2]-h[:, 0])*.5
+        e2 = np.minimum(np.sqrt(e*e+(least*w)**2), np.maximum(w, abs(e))); X[gi] = (x+((e2-e)[:, None]*side)[..., None]*nw[:, None]).reshape(-1, 3)
+    return X

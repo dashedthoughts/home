@@ -22,6 +22,7 @@ body::after {
 }
 body::before { background: var(--scanlines); }
 body::after { background: var(--noise); opacity: 0.045; mix-blend-mode: overlay; }
+body:has(.gamehost)::before, body:has(.gamehost)::after { display: none; } /* a game has its own paper: the city's screen lines stay in the city */
 @media print, (prefers-contrast: more) { body::before, body::after { display: none; } }
 
 ::selection { background: var(--signal); color: var(--on-signal); }

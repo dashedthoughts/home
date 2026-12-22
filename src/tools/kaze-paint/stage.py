@@ -101,6 +101,8 @@ class Stage:
             T = []; ims = [] if l['im'] is None else [(l['name'], l['im'], l['x0'], l['y0'], l['s'], l['q'])]
             ims += [(p['name'], p['im'], p['x0'], p['y0'], p['s'], p['q']) for p in l.get('pieces', [])]
             for nm, im, x0, y0, s, q in ims:
+                if l['f'] < 1 and im is l['im'] and (im[0, :, 3] > 20).mean() > .05:  # stems that run off the top of their sheet dry out before its edge: a tall screen sees over it
+                    im = im.copy(); u = np.clip(np.arange(im.shape[0]) / (130 * s), 0, 1); im[..., 3] = (im[..., 3] * (u * u * (3 - 2 * u))[:, None]).astype(np.uint8)
                 W = im.shape[1]; cnt = max(1, round(W / tw)); ed = [round(W * i / cnt / 2) * 2 for i in range(cnt + 1)]; ed[-1] = W
                 for i in range(cnt):
                     t = im[:, ed[i]:ed[i + 1]]; a = t[..., 3]; ys = np.where(a.max(1) > 2)[0]

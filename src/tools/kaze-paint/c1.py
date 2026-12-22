@@ -112,21 +112,13 @@ def hill(S):  # the lone pine: everything leans the way the wind has always gone
 st.piece('back', 'pine', 5100, -360, 560, 360, 1.45, hill)
 
 def ground(S):
-    R = RNG(77); base(S, 1); V = view(S, -640, -70, 900, 210)
-    # the landing: a tongue of shingle, then river, which is mostly nothing
-    slab(S, 1, -60, 560, 2.7, INK, 3, body=.8, under=.5, pools=.8, drips=.4, pale=0, L=(180, 380)); slab(S, 1, 540, 980, 2.6, INK, 4, pale=.34)
-    water(S, -640, 640, 34, 190, 1.1, n=46, seed=6); water(S, -640, -80, 2, 40, 1.2, n=16, seed=7, persp=False); bloom(V, ell(V, -120, 200, 620, 110) * 1.02, .42, INK, 8, 110, .8, .25)
-    for i in range(9): x = R.uniform(-60, 620); r = R.uniform(4, 13); S.stroke([(x - r, 24 + (x + 60) * .06 + R.uniform(-6, 12), .7), (x + r, 24 + (x + 60) * .06 + R.uniform(-6, 12), 1)], r * .9, R.uniform(1., 2.6), dry=(0, .5), taper=(.2, .3), wet=.6)
-    for i in range(24): x = R.choice([-560, 660, 720]) + R.normal() * 40; reed(S, x, 196, R.uniform(90, 175), 2.4, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
-    # the grove floor
-    slab(S, 1, 960, 3720, 2.7, INK, 5, tint=(GG, .5), pale=.6, under=1.1, pools=1.2)
-    for i in range(14): x = R.uniform(960, 3700); y = G(1, x) + R.random() ** 1.6 * 130 + 3; leaf(S, x, y, R.uniform(-.35, .35) + (math.pi if i % 2 else 0), R.uniform(10, 26), R.uniform(3, 5.5), R.uniform(.6, 2.4), INK if i % 4 else GREEN, dry=(0, .6))
-    # the old school road: a few set stones showing through
-    slab(S, 1, 3700, 5000, 2.6, INK, 7, pale=.45, tint=(GG, .3), under=.8, pools=.8, body=.75)
-    slab(S, 1, 4960, 5760, 2.7, INK, 9, pale=.6, tint=(GG, .5), under=1.2)
-    slab(S, 1, 5720, 7240, 2.7, INK, 11, pale=.3, under=.7, pools=.7, L=(420, 820), w=(12, 26))
-    for i in range(6): x = R.uniform(5750, 6900); leaf(S, x, G(1, x) + R.random() ** 1.5 * 120 + 4, R.uniform(-.3, .3) + (math.pi if i % 2 else 0), R.uniform(12, 28), R.uniform(3, 6), R.uniform(.8, 2.6), INK if i % 4 else GREEN, dry=(0, .6))
-st.layer('ground', 1, 1, -640, -70, 7240, 190, 1.4, ground)
+    R = RNG(77); base(S, 1); V = view(S, -640, 60, 900, 190)
+    # the landing: his road ends in the river, which is mostly nothing
+    water(S, -640, 560, 78, 188, .8, n=22, seed=6); bloom(V, ell(V, -120, 200, 620, 90) * 1.02, .34, INK, 8, 110, .8, .25)
+    for i in range(12): x = -520 + R.normal() * 50; reed(S, x, 196, R.uniform(90, 160), 2.4, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
+    road(S, 1, -640, 7240, 2.8, INK, 5, tint=(GG, .15))
+    for i in range(16): x = R.uniform(960, 6900); leaf(S, x, G(1, x) + R.uniform(1, 5), R.uniform(-.2, .2) + (math.pi if i % 2 else 0), R.uniform(9, 18), R.uniform(3, 5), R.uniform(.8, 2.4), INK if i % 3 else GREEN, dry=(0, .6))  # fallen on the road, not under it
+st.layer('ground', 1, 1, -640, -70, 7240, 190, 2., ground)
 
 # ---------- sprites ----------
 bamboos(st, 'bp', 4, 560, 10, .5, INK, mixp(INK, GREEN, .5), 1.05, .55, 38, 100, start=.34, wsp=250, cov=.5)

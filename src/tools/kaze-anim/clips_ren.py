@@ -17,6 +17,7 @@ def clip(poses, fps=30., dur=None, loop=False, seg=None, vel=0., stride=None, **
         dt = []
         for f, s in seg: dt += [s/f]*f
         assert len(dt) == n, (len(dt), n)
+        if len(seg) == 3: k.setdefault('segs', [f for f, _ in seg])
     return dict(poses=poses, dt=dt, loop=loop, vel=vel, stride=stride, **k)
 L1 = dict(yaw=-.5, pitch=-.3, st=.2, sb=.5, hp=1.2, hy=1.2, hr=1.)       # hips lead, head trails
 C = {}

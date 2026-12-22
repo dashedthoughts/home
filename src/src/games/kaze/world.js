@@ -4,12 +4,17 @@
 // It only reads the sim (s.wind, s.p.x, s.arena, s.phase, s.ch) and never writes to it.
 import { INK, clamp, lerp, rng, rgba, ribbon, makeCanvas } from './brush.js';
 import { CHAPTERS, groundH } from './data.js';
+import { makeWind, stepWind, windAt, callGust } from './wind.js';
+import { Birds } from './birds.js';
 import P from './painted.json';
 
 const BASE = 'media/kaze/';
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const css = (p) => `rgb(${p.map((v) => Math.round(v * 255)).join(',')})`;
 const cssA = (p, a) => `rgba(${p.map((v) => Math.round(v * 255)).join(',')},${a.toFixed(3)})`;
+export const HOLD = 8; // the painted world is redrawn this often a second, like the figures; only the camera and the hands are quicker
+const FLY = 12; // what the wind carries is redrawn a little oftener
+const hash = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); };
 const NEAR = 0, BACK = 1, GRASS = 2, FRONT = 3, TOP = 4;
 
 // ---------- pictures: files are fetched once per chapter, decoded only while they are near the lens ----------
@@ -39,7 +44,7 @@ const N_W = 260;
 
 export class World {
   constructor() {
-    this.shelf = new Shelf(); this.ch = -1; this.t = 0; this.dev = 0; this.arenaK = 0; this.calm = 0; this.gusts = []; this.gustNext = 3; this.gustLevel = 0; this.gustRun = null;
+    this.shelf = new Shelf(); this.ch = -1; this.t = 0; this.dev = 0; this.arenaK = 0; this.calm = 0; this.W = makeWind(); this.birdsV = new Birds(); this.gustLevel = 0; this.T = 0; this.tick = -1; this.ftick = -1; this.swayC = new Map(); this.famNext = 2;
     this.wx = Array.from({ length: N_W }, () => ({ on: 0 })); this.wi = 0; this.wAcc = 0; this.flood = { t: 9, dir: 0 }; this.lastPhase = ''; this.duel = 0; this.duel2 = 0; this.fly = []; this.R = Math.random; this.dt = 0; this.reduced = false; this.swayW = 0.3; this.foxT = 0; this.herons = {};
   }
   // ---------- loading ----------
@@ -55,10 +60,10 @@ export class World {
   }
   setChapter(ch, r) {
     if (this.ch < 0) this.pick(r);
-    if (ch === this.ch) return; const old = this.ch; this.ch = ch; this.C = P[ch + 1] || null; this.pre = 'c' + (ch + 1) + '-'; this.dev = 0; this.next = false; this.gusts.length = 0; this.fly.length = 0; for (const p of this.wx) p.on = 0;
+    if (ch === this.ch) return; const old = this.ch; this.ch = ch; this.C = P[ch + 1] || null; this.pre = 'c' + (ch + 1) + '-'; this.dev = 0; this.next = false; this.W.call = null; this.hello = 2.6; this.W.seed = 3 + ch * 7; this.swayC.clear(); this.glow = null; this.tile = null; this.fly.length = 0; for (const p of this.wx) p.on = 0;
     if (old >= 0) for (let i = 1; i <= 5; i++) if (i !== ch + 1 && i !== ch + 2) this.shelf.drop('c' + i + '-');
     this.load(ch, true); if (!this.C) return;
-    const C = this.C, z = [[], [], [], [], []]; for (const p of C.props) z[p[2]].push({ sp: p[0], x: p[1], f: p[3], dy: p[4], sc: p[5], fl: p[6] ? -1 : 1, a: p[7], flex: p[8], seed: ((p[1] * 0.137) % 1 + 1) % 1 }); this.z = z;
+    const C = this.C, z = [[], [], [], [], []]; for (const p of C.props) z[p[2]].push({ sp: p[0], x: p[1], f: p[3], dy: p[4], sc: p[5], fl: p[6] ? -1 : 1, a: p[7], flex: p[8] * (/^rice/.test(p[0]) ? 1.7 : /^bend/.test(p[0]) ? 3.4 : 1), seed: ((p[1] * 0.137) % 1 + 1) % 1 }); this.z = z;
     this.beasts = (C.beasts || []).map((b, i) => ({ y: 0, p: 2, sc: 1, d: 1, ...b, i, X: b.x, Y: b.y || 0, D: b.d || 1, st: b.k, t: i * 1.7, wait: 0, a: 1, vx: 0, vy: 0, bow: 0, ph: i * 2.4, sp: 1 })); this.paper = css(C.paper); this.nearF = (C.layers.find((l) => l.name === 'near') || { f: 0.6 }).f; this.midF = (C.layers.find((l) => l.name === 'mid') || { f: 0.3 }).f; this.water = C.water || [];
     this.glints = []; const R = rng(40 + ch); for (const w of this.water) { const n = Math.min(26, Math.round((w[1] - w[0]) / 46)); for (let i = 0; i < n; i++) this.glints.push({ x: lerp(w[0], w[1], R()), y: lerp(w[2], w[3], R()), f: w[4], ph: R() * 9, sp: 0.35 + R() * 0.5, i: (R() * 4) | 0, k: 0.35 + 0.65 * R() }); }
   }
@@ -67,7 +72,8 @@ export class World {
   }
   // ---------- per frame ----------
   step(r, s, dt, mode) {
-    this.dt = dt; this.t += dt; this.reduced = r.reduced; this.shelf.sweep(); this.setChapter(s.ch, r);
+    this.dt = dt; this.t += dt; this.reduced = r.reduced;
+    const tk = Math.floor(this.t * (r.reduced ? 4 : HOLD)), ft = Math.floor(this.t * FLY); this.tick = tk; this.T = tk / (r.reduced ? 4 : HOLD); this.beat = ft !== this.ftick; this.ftick = ft; this.shelf.sweep(); this.setChapter(s.ch, r);
     const v = r.v, fight = !!(s.arena || s.phase === 'standoff'), boss = s.arena && s.arena.boss;
     this.arenaK += ((fight ? 1 : 0) - this.arenaK) * (1 - Math.exp(-dt * 4)); this.calm += ((s.phase === 'standoff' ? 1 : 0) - this.calm) * (1 - Math.exp(-dt * 2));
     this.duel = r.red; this.duel2 = r.red2; void boss;
@@ -79,20 +85,27 @@ export class World {
     if (s.card && s.card.t < 0.06 && s.cp === 0 && this.flood.dir !== -1) this.flood = { t: 0, dir: -1 };
     if (s.phase === 'play' && this.flood.dir === 1) this.flood = { t: 0, dir: -1 };
     this.lastPhase = s.phase; this.flood.t += dt;
-    this.stepBeasts(s, dt); this.stepGusts(r, s, dt, mode); this.stepWeather(r, s, dt);
+    this.stepBeasts(s, dt); if (this.hello > 0 && !s.arena && s.phase === 'play' && (this.hello -= dt) <= 0) callGust(this.W, s.p.x + 700, -1, 1.35, 430, 4.2); /* each place shows its wind soon after he comes into it */ stepWind(this.W, s, dt, (CHAPTERS[s.ch] || CHAPTERS[0]).wind); this.gustLevel = clamp(this.W.lvl - 0.45, 0, 1.4); this.stepWeather(r, s, dt);
+    const BB = this.C && this.C.birds; this.birdsV.step(this.W, s, dt, this.half || 415, r.v.camX, fight, this.reduced, BB && !s.prologue ? 2 + (s.ch % 2) : 0);
   }
-  wind(s) { return s.wind.w; }
-  // how far the air leans at x: the sim's wind, a slow wave travelling downwind, and any gust front passing
+  // THE WIND: ask it here. Signed, + to the right; 0.15 a lull, 0.6 a breeze, over 1 a gust (wind.js). The scarf, the cords, the reeds and the leaves all read this
+  windAt(x, y = 60) { return windAt(this.W, x, y); }
+  // how far a standing thing leans, on this drawing. It is asked once a drawing and kept: tall things answer late and ring a little after
   sway(x, flex, seed) {
-    const w = this.s ? this.s.wind.w : 0.3, t = this.t, k = this.reduced ? 0.35 : 1;
-    return ((w * 0.5 + Math.sin(t * 0.9 - x * 0.006 + seed * 3) * 0.16 * (0.4 + Math.abs(w)) + Math.sin(t * 2.3 - x * 0.017 + seed * 9) * 0.05 * (0.4 + Math.abs(w))) + this.gustAt(x) * 0.9) * flex * 2.4 * k;
+    const k = Math.round(x * 2) + seed * 0.001 + flex; let q = this.swayC.get(k); if (q && q.n === this.tick) return q.v; if (!q) { if (this.swayC.size > 900) this.swayC.clear(); q = { n: -1, v: 0, a: null, d: 0 }; this.swayC.set(k, q); }
+    const w = this.windAt(x, 40 + 900 * flex * (flex < 0.1 ? 1 : 0.1)) * 1.02, late = flex < 0.1 ? 0.42 : 0.75; if (q.a == null || this.tick - q.n > 6) { q.a = w; q.d = 0; } q.d = (q.d + (w - q.a) * late) * (flex < 0.1 ? 0.62 : 0.4); q.a += q.d; q.n = this.tick;
+    const boil = (hash(this.tick * 3.1 + seed * 77) - 0.5) * 0.05; // no two drawings of the same reed are the same
+    return (q.v = (q.a + boil) * flex * 2.4 * (this.reduced ? 0.35 : 1));
   }
-  gustAt(x) { let a = 0; for (const g of this.gusts) { const k = Math.min(1, g.t / 0.5) * Math.min(1, Math.max(0, g.life - g.t) / 0.9); const d = (x - g.front) / 220; if (d > -3.2 && d < 3.2) a += g.str * k * Math.exp(-d * d) * g.dir; } return a; }
+  gustAt(x) { return this.windAt(x, 60); }
+  addGust(dir, str) { const v = this.v; if (v) callGust(this.W, v.camX - dir * (this.half || 415) * 1.1, dir, str); }
+  // the player calls it: it starts at his shoulder and runs on ahead to what he is looking for
+  callWind(x, tx) { callGust(this.W, x - 30 * (tx >= x ? 1 : -1), tx >= x ? 1 : -1, 1.6, this.reduced ? 260 : 460); }
 
   // ---------- drawing helpers ----------
   at(v, x, y, f, fy) { const K = v.k * (1 + (v.zoom - 1) * f); return [v.W / 2 + (x - v.camX * f) * K, v.cy + (y - v.camY * fy + 100) * K, K]; }
   layer(g, v, l, al = 1) {
-    const K = v.k * (1 + (v.zoom - 1) * l.f), ox = v.W / 2 - v.camX * l.f * K, oy = v.cy + (100 - v.camY * l.fy) * K, m = v.W * 0.55;
+    const K = v.k * (1 + (v.zoom - 1) * l.f), ox = v.W / 2 - v.camX * l.f * K, oy = v.cy + (100 - v.camY * l.fy) * K, m = l.name === 'ground' ? Math.max(v.W * 0.55, 620 * K) : v.W * 0.55;
     for (const t of l.t) {
       const x0 = ox + t[1] * K, x1 = x0 + t[3] * K; if (x1 < -m || x0 > v.W + m) continue;
       const e = this.shelf.get(this.pre + t[0]); if (!e) continue;
@@ -106,6 +119,9 @@ export class World {
     const K = v.k * v.zoom, ox = v.W / 2 - v.camX * l.f * K; for (const t of l.t) { const x0 = ox + t[1] * K; if (x0 + t[3] * K < 0 || x0 > v.W) continue; const e = this.shelf.m.get(this.pre + t[0]); if (!e || e.st !== 3 || e.fade < 1) return false; } return true;
   }
   sprite(name) { const S = this.C && this.C.sprites[name]; if (S) return [S, this.pre + (S[7] ? 'life' : 'atlas')]; const Z = P[0] && P[0].sprites[name]; return Z ? [Z, Z[7] ? 'c0-life' : 'c0-atlas'] : null; }
+  // a painted plate or one thing from a chapter's atlas, for the pictures between fights (shift.js): the drawing, or null while it is still being unrolled
+  plate(name) { this.shelf.add(name, false); const e = this.shelf.get(name); return e && e.img; }
+  cutout(ch, name) { const S = P[ch] && P[ch].sprites[name], img = S && this.plate('c' + ch + '-' + (S[7] ? 'life' : 'atlas')); if (!img) return null; if (!this.shelf.half) return { img, s: S }; const h = S.slice(); for (let i = 0; i < 4; i++) h[i] *= 0.5; h[6] *= 0.5; return { img, s: h }; }
   // draw a sprite with its anchor at screen (x, y); u = pixels per world unit
   put(g, name, x, y, u, a = 1, fl = 1, rot = 0) {
     const q = this.sprite(name); if (!q || a <= 0.004) return false; const e = this.shelf.get(q[1]); if (!e) return false; const S = q[0], h = this.shelf.half ? 0.5 : 1, w = S[2] / S[6], hh = S[3] / S[6];
@@ -158,20 +174,24 @@ export class World {
     if (prev) { cover(this.shelf.get(this.pre + prev[1]), 1); cover(this.shelf.get(this.pre + K[i][1]), smooth((v.camX - K[i][0] + 500) / 500)); } else cover(this.shelf.get(this.pre + K[i][1]), 1);
     this.sun(g, v, x);
     const far = L('far'), mid = L('mid'), near = L('near'), dim = L('dim'), bk = L('back');
-    if (far) this.layer(g, v, far, dev); this.duelSky(g, v); this.birds(g, v); this.mists(g, v, 0);
+    if (far) this.layer(g, v, far, dev); this.duelSky(g, v); this.birdsV.far(g, v, dev * (1 - this.arenaK)); this.mists(g, v, 0);
     if (mid) this.layer(g, v, mid, dev); this.lives(g, v, mid ? mid.f : 0.3, 0); this.mists(g, v, 1); this.shafts(g, v);
     this.props(g, v, NEAR, 0, this.nearF - 0.01); if (near) this.layer(g, v, near, dev); this.props(g, v, NEAR, this.nearF - 0.01, 9); this.shine(g, v, 0, 0.99); this.lives(g, v, near ? near.f : 0.6, 1);
     this.weather(g, v, 0); if (dim) this.layer(g, v, dim, dev * (1 - 0.65 * this.arenaK)); this.veil(g, v, C.veil || 0.5);
     this.props(g, v, BACK); if (bk) this.layer(g, v, bk, dev * (1 - 0.65 * this.arenaK)); this.spins(g, v); this.lives(g, v, 1, 2); this.lamps(g, v);
     // a fight: the mist comes in behind the two of them and clears the stage
-    this.hush(g, v, x); this.interact(g, v, s);
-    const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 190) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } if (!this.settled(v, gr)) { const k = v.k * v.zoom; g.fillStyle = this.paper; g.beginPath(); g.moveTo(-9, H + 9); for (let x = -9; x <= W + 30; x += 20) g.lineTo(x, v.cy + (-groundH(this.ch, v.camX + (x - W / 2) / k) - v.camY + 101) * k); g.lineTo(W + 9, H + 9); g.fill(); } this.layer(g, v, gr, 1); }
-    this.under(g, v); this.reflect(g, v); this.lives(g, v, 1, 3); this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
+    this.hush(g, v, x); this.clearing(g, v, s); this.interact(g, v, s);
+    const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 160) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } if (!this.settled(v, gr)) { const k = v.k * v.zoom; g.fillStyle = this.paper; g.beginPath(); g.moveTo(-9, H + 9); for (let x = -9; x <= W + 30; x += 20) g.lineTo(x, v.cy + (-groundH(this.ch, v.camX + (x - W / 2) / k) - v.camY + 101) * k); g.lineTo(W + 9, H + 9); g.fill();
+      // the painted ground is still on its way: one plain stroke in its place, so nobody ever stands on nothing
+      g.beginPath(); for (let x = -9; x <= W + 30; x += 12) g.lineTo(x, v.cy + (-groundH(this.ch, v.camX + (x - W / 2) / k) - v.camY + 102.4) * k); g.strokeStyle = '#17161c'; g.lineWidth = 4.6 * k; g.stroke(); } this.layer(g, v, gr, 1); }
+    this.under(g, v); this.reflect(g, v); this.lives(g, v, 1, 3); this.shine(g, v, 0.99, 9); this.birdsV.near(g, v, (x) => -groundH(this.ch, x), dev, this.T); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
   }
   // THE EMPTY PAPER: when blades are out the page is cleared. What stood behind them is a breath of grey, the sun a pale disc; two men and one line of ink
   hush(g, v, x) { const a = this.arenaK; if (a < 0.01) return; g.globalAlpha = 0.87 * a; g.fillStyle = this.paper; g.fillRect(0, 0, v.W, v.H); g.globalAlpha = 1; this.sun(g, v, x, (0.3 + 0.2 * this.duel) * a); this.veil(g, v, 0.97 * a, 310); } // and at body height nothing at all
   // below the line he walks on: paper, not paint
-  under(g, v) { const K = v.k * v.zoom, y = v.cy + 100 * K + 7 * K, a = lerp(this.C.water ? 0.15 : 0.4, 0.94, this.arenaK), G = g.createLinearGradient(0, y, 0, y + lerp(46, 20, this.arenaK) * K); G.addColorStop(0, cssA(this.C.paper, 0)); G.addColorStop(1, cssA(this.C.paper, a)); g.fillStyle = G; g.fillRect(0, y, v.W, v.H - y); }
+  under(g, v) { const K = v.k * v.zoom, y = v.cy + 100 * K + 7 * K, a = lerp(this.C.water ? 0.15 : 0.4, 0.94, this.arenaK), G = g.createLinearGradient(0, y, 0, y + lerp(46, 20, this.arenaK) * K); G.addColorStop(0, cssA(this.C.paper, 0)); G.addColorStop(1, cssA(this.C.paper, a)); g.fillStyle = G; g.fillRect(0, y, v.W, v.H - y); this.foot(g, v, K); }
+  // on an upright page the ground plates (all end at y 190) stop above the bottom edge: their last strip dries out into the paper instead of ending in a ruled line
+  foot(g, v, K) { const y1 = v.cy + (290 - v.camY) * K; if (y1 >= v.H) return; const y0 = y1 - 84 * K, C = this.C.floorC || this.C.paper, G = g.createLinearGradient(0, y0, 0, y1); G.addColorStop(0, cssA(C, 0)); G.addColorStop(0.55, cssA(C, 0.62)); G.addColorStop(0.94, cssA(C, 1)); G.addColorStop(1, cssA(C, 1)); g.fillStyle = G; g.fillRect(0, y0, v.W, y1 - y0 + 2); }
   // until the paint arrives: a wash of paper and one line of ink to stand on
   plain(g, r, keep) {
     const v = r.v, a0 = g.globalAlpha, C = CHAPTERS[this.ch] || CHAPTERS[0]; if (!keep) { g.fillStyle = C.paper; g.fillRect(0, 0, v.W, v.H); const G = g.createLinearGradient(0, 0, 0, v.H * 0.7); G.addColorStop(0, rgba(INK, 0.13)); G.addColorStop(1, rgba(INK, 0)); g.fillStyle = G; g.fillRect(0, 0, v.W, v.H); }
@@ -181,45 +201,45 @@ export class World {
   sun(g, v, x, m = 1) {
     const L = this.C.sun; if (!L || !L.length) return; let i = 0; while (i + 1 < L.length && L[i + 1][0] - 450 < v.camX) i++;
     let q = L[i]; if (i > 0 && v.camX < L[i][0]) { const p = L[i - 1], t = smooth((v.camX - L[i][0] + 450) / 450); q = p[4] === 0 ? [0, q[1], q[2], q[3], q[4] * t] : L[i][4] === 0 ? [0, p[1], p[2], p[3], p[4] * (1 - t)] : p.map((a, j) => lerp(a, q[j], t)); }
-    const D = this.C.duel, e = D ? smooth(this.duel) : 0, sx = D ? lerp(q[1], D[0], e) : q[1], sy = D ? lerp(q[2], D[1], e) : q[2], sc = D ? lerp(q[3], D[2] * (1 + 0.12 * this.duel2), e) : q[3], al = D ? Math.max(q[4], e) : q[4], dy = v.portrait ? 0.1 : 0; this.sunAt = al > 0.05 ? [sx * v.W, sc * (v.portrait ? 0.85 : 1)] : null;
+    const D = this.C.duel, e = D ? smooth(this.duel) : 0, sx = D ? lerp(q[1], D[0], e) : q[1], sy = D ? lerp(q[2], D[1], e) : q[2], sc = D ? lerp(q[3], D[2] * (1 + 0.12 * this.duel2), e) : q[3], al = D ? Math.max(q[4], e) : q[4], dy = v.portrait ? v.gy / v.H - 0.5 : 0; this.sunAt = al > 0.05 ? [sx * v.W, sc * (v.portrait ? 0.85 : 1)] : null;
     this.put(g, 'sun', sx * v.W, (sy + dy) * v.H, sc * v.k * (v.portrait ? 0.85 : 1), al * this.dev * m); 
   }
   // the duel: wet black cloud bleeds down from the top of the sheet; deeper when he stops holding back
   duelSky(g, v) {
     const e = smooth(this.duel); if (e < 0.01) return; const u = v.W / 1000, d2 = this.duel2;
-    this.put(g, 'storm1', v.W * (0.5 + Math.sin(this.t * 0.05) * 0.02), lerp(-240, -70 + 60 * d2, e) * u, u * 1.15, 0.22 * d2 * e, -1);
+    this.put(g, 'storm1', v.W * (0.5 + Math.sin(this.T * 0.05) * 0.02), lerp(-240, -70 + 60 * d2, e) * u, u * 1.15, 0.22 * d2 * e, -1);
   }
   mists(g, v, pass) {
-    const u = v.k * v.zoom, w = this.s.wind.w; for (let i = 0; i < 3; i++) {
-      const f = 0.12 + 0.16 * pass + i * 0.05, sp = (5 + i * 3) * (0.6 + w), L = 1700, X = ((i * 610 + pass * 340 + this.t * sp - v.camX * f) % L + L) % L - L / 2, y = -[62, 128, 34][i] - pass * 14 + Math.sin(this.t * 0.11 + i * 2) * 8;
-      this.put(g, 'mist' + i, v.W / 2 + X * u, v.cy + (100 + y) * u, u * 1.15, (this.C.mistA || 0.8) * (0.75 + 0.25 * Math.sin(this.t * 0.17 + i * 1.7)) * this.dev, i % 2 ? -1 : 1);
+    const u = v.k * v.zoom, w = this.mistW = (this.mistW ?? 0.3) + (this.windAt(v.camX, 90) - (this.mistW ?? 0.3)) * Math.min(1, this.dt * 0.5); if (this.mistN !== this.tick) { this.mistX = (this.mistX || 0) + w / HOLD; this.mistN = this.tick; } for (let i = 0; i < 3; i++) {
+      const f = 0.12 + 0.16 * pass + i * 0.05, sp = 14 + i * 7, L = 1700, X = ((i * 610 + pass * 340 + this.mistX * sp - v.camX * f) % L + L) % L - L / 2, y = -[62, 128, 34][i] - pass * 14 + Math.sin(this.T * 0.11 + i * 2) * 8;
+      this.put(g, 'mist' + i, v.W / 2 + X * u, v.cy + (100 + y) * u, u * 1.15, (this.C.mistA || 0.8) * (0.75 + 0.25 * Math.sin(this.T * 0.17 + i * 1.7)) * this.dev, i % 2 ? -1 : 1);
     }
   }
   shafts(g, v) {
-    const L = this.C.shafts; if (!L) return; for (let i = 0; i < L.length; i++) { const f = 0.8, [sx, sy, K] = this.at(v, L[i] * f, 40, f, f); if (sx < -300 * K || sx > v.W + 420 * K) continue; this.put(g, 'shaft', sx, sy, K, (0.55 + 0.3 * Math.sin(this.t * 0.23 + i * 2.1)) * this.dev, 1, Math.sin(this.t * 0.07 + i) * 0.012); }
+    const L = this.C.shafts; if (!L) return; for (let i = 0; i < L.length; i++) { const f = 0.8, [sx, sy, K] = this.at(v, L[i] * f, 40, f, f); if (sx < -300 * K || sx > v.W + 420 * K) continue; this.put(g, 'shaft', sx, sy, K, (0.55 + 0.3 * Math.sin(this.T * 0.23 + i * 2.1)) * this.dev, 1, Math.sin(this.T * 0.07 + i) * 0.012); }
   }
   shine(g, v, f0, f1) {
-    const G = this.glints; if (!G) return; for (const q of G) { if (q.f < f0 || q.f >= f1) continue; const [sx, sy, K] = this.at(v, q.x + Math.sin(this.t * 0.3 + q.ph) * 14, q.y, q.f, q.f); if (sx < -90 * K || sx > v.W + 90 * K || sy > v.H + 10) continue; const a = Math.sin(this.t * q.sp + q.ph); if (a > 0.05) this.put(g, 'rip' + q.i, sx, sy, K * q.k, a * 0.75 * this.dev, q.i % 2 ? 1 : -1); }
+    const G = this.glints; if (!G) return; for (const q of G) { if (q.f < f0 || q.f >= f1) continue; const [sx, sy, K] = this.at(v, q.x + Math.sin(this.T * 0.3 + q.ph) * 14, q.y, q.f, q.f); if (sx < -90 * K || sx > v.W + 90 * K || sy > v.H + 10) continue; const a = Math.sin(this.T * q.sp + q.ph); if (a > 0.05) this.put(g, 'rip' + q.i, sx, sy, K * q.k, a * 0.75 * this.dev, q.i % 2 ? 1 : -1); }
   }
   // the sun lying in standing water below the path
   reflect(g, v) {
     const L = this.C.refl, q = this.sunAt; if (!L || !q) return; let a = 0; for (const [x0, x1] of L) a = Math.max(a, clamp(Math.min(v.camX - x0 + 120, x1 - v.camX + 120) / 300, 0, 1)); if (a < 0.02) return;
-    const K = v.k * v.zoom, y = v.cy + (100 + (this.C.reflY ?? 40)) * K; this.put(g, 'refl', q[0] + Math.sin(this.t * 0.6) * 3 * K, y, K * q[1], a * (0.8 + 0.12 * Math.sin(this.t * 0.9)) * this.dev); this.put(g, 'refl', q[0] + Math.sin(this.t * 0.47 + 2) * 7 * K, y + 3 * K, K * q[1] * 1.02, a * 0.22 * this.dev, -1);
+    const K = v.k * v.zoom, y = v.cy + (100 + (this.C.reflY ?? 40)) * K; this.put(g, 'refl', q[0] + Math.sin(this.T * 0.6) * 3 * K, y, K * q[1], a * (0.8 + 0.12 * Math.sin(this.T * 0.9)) * this.dev); this.put(g, 'refl', q[0] + Math.sin(this.T * 0.47 + 2) * 7 * K, y + 3 * K, K * q[1] * 1.02, a * 0.22 * this.dev, -1);
   }
-  spins(g, v) { const L = this.C.spin; if (L) for (const q of L) { const [sx, sy, K] = this.at(v, q[1], q[2] - groundH(this.ch, q[1]), q[3], q[3]); if (sx > -200 * K && sx < v.W + 200 * K) this.put(g, q[0], sx, sy, K * (q[5] || 1), this.dev, 1, this.reduced ? 0.3 : this.t * q[4]); } }
+  spins(g, v) { const L = this.C.spin; if (L) for (const q of L) { const [sx, sy, K] = this.at(v, q[1], q[2] - groundH(this.ch, q[1]), q[3], q[3]); if (sx > -200 * K && sx < v.W + 200 * K) this.put(g, q[0], sx, sy, K * (q[5] || 1), this.dev, 1, this.reduced ? 0.3 : this.T * q[4]); } }
   lamps(g, v) {
     const L = this.C.lamps; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i], f = q[4] || 1, [sx, sy, K] = this.at(v, q[0], q[1] - (f === 1 ? groundH(this.ch, q[0]) : 0), f, f); if (sx < -120 * K || sx > v.W + 120 * K) continue;
-      const fl = this.reduced ? 1 : 0.88 + 0.07 * Math.sin(this.t * 7.3 + i * 4) + 0.05 * Math.sin(this.t * 13.1 + i); if (q[3]) this.put(g, 'glow', sx, sy + (q[2] ? 14 : 0) * K, K * q[3] * (0.96 + 0.05 * fl), 0.9 * fl * this.dev); if (q[2]) this.put(g, q[2], sx, sy, K * (q[5] || 1), this.dev, 1, this.sway(q[0], 0.09, i * 0.37)); }
+      const fl = this.reduced ? 1 : 0.88 + 0.07 * Math.sin(this.T * 7.3 + i * 4) + 0.05 * Math.sin(this.T * 13.1 + i); if (q[3]) this.put(g, 'glow', sx, sy + (q[2] ? 14 : 0) * K, K * q[3] * (0.96 + 0.05 * fl), 0.9 * fl * this.dev); if (q[2]) this.put(g, q[2], sx, sy, K * (q[5] || 1), this.dev, 1, this.sway(q[0], 0.09, i * 0.37)); }
   }
   // small inhabitants: [sprite, x, y, layer pass, frames, fps, vx, range, scale]
   lives(g, v, f, pass) {
-    this.drawBeasts(g, v, f, pass); const L = this.C.smoke; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q[3] !== pass) continue; const T = this.t + i * 3.7, R = q[7] || 1, go = q[6] ? ((T * Math.abs(q[6])) % R) : 0, x = q[1] + (q[6] < 0 ? -go : go), [sx, sy, K] = this.at(v, x, q[2] - (f === 1 ? groundH(this.ch, x) : 0), f, f); if (sx < -120 * K || sx > v.W + 120 * K) continue;
+    this.drawBeasts(g, v, f, pass); const L = this.C.smoke; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q[3] !== pass) continue; const T = this.T + i * 3.7, R = q[7] || 1, go = q[6] ? ((T * Math.abs(q[6])) % R) : 0, x = q[1] + (q[6] < 0 ? -go : go), [sx, sy, K] = this.at(v, x, q[2] - (f === 1 ? groundH(this.ch, x) : 0), f, f); if (sx < -120 * K || sx > v.W + 120 * K) continue;
       const fr = this.reduced ? 0 : Math.floor(T * q[5]) % q[4], a = q[6] ? Math.min(1, go / 30, (R - go) / 30) : 1; if (q[0].startsWith('smoke')) { this.smoke(g, sx, sy, K * (q[8] || 1), i); continue; } this.put(g, fr ? q[0] + '.' + fr : q[0], sx, sy, K * (q[8] || 1), a * this.dev, q[6] < 0 ? -1 : 1); }
   }
   // ---------- what lives here: every creature is posed frame by frame (beast_cast.py, story_cast.py) and minds its own business until he comes by ----------
   // a list entry: k kind, x, y (above the path, or above datum in the far layers), p pass (0 far, 1 near, 2 path), f its own parallax, sc scale, d facing, r range, w and b the work and the bow of a villager
   stepBeasts(s, dt) {
-    const L = this.beasts; if (!L || !L.length) return; const cam = this.camX0 ?? s.p.x, half = this.half || 415, fight = !!s.arena, w = Math.abs(s.wind.w), still = this.reduced;
+    const L = this.beasts; if (!L || !L.length) return; const cam = this.camX0 ?? s.p.x, half = this.half || 415, fight = !!s.arena, still = this.reduced;
     for (const b of L) {
       const f = b.f || (b.p === 2 ? 1 : b.p ? this.nearF : this.midF), off = b.X - cam * f; if (Math.abs(b.x - cam * f) > half + 900) { if (b.st === 'gone' || b.st === 'fly' || b.st === 'run') { b.st = b.k; b.X = b.x; b.Y = b.y; b.a = 1; b.D = b.d; b.t = b.i; } continue; }
       if (Math.abs(off) > half + 260) { if (b.st === 'fly' || b.st === 'run' && b.k === 'deer') b.st = 'gone'; if (b.k !== 'fox') continue; }
@@ -250,7 +270,7 @@ export class World {
           const see = (ad < 270 || (b.bow > 0 && ad < 340) || loud) && b.b; if (see && b.bow === 0 && !loud && Math.floor(b.t * (b.fps || 12)) % (b.n || 12)) break; const u = clamp(b.bow + (see ? dt : -dt) * (still ? 9 : 1), 0, 1.15); if (u > 0 && b.bow === 0) b.D = -away; b.bow = u; if (u === 0 && b.D !== b.d) { b.D = b.d; b.t = 0; }
           b.mv = !u && b.v && !still && ad < 620 && Math.abs(b.X + b.v * dt - b.x) < b.r; if (b.mv) { b.X += b.v * dt; b.wt = (b.wt || 0) + dt; } break; // he sets out when the ronin comes in sight
         }
-        case 'banner': b.ph += dt * (still ? 0 : 5 + 9 * Math.min(1.4, w + Math.abs(this.gustAt(b.X)))); break;
+        case 'banner': b.ph += dt * (still ? 0 : 4 + 9 * Math.min(1.5, Math.abs(this.windAt(b.X, 120)))); break;
         default: break;
       }
     }
@@ -267,7 +287,7 @@ export class World {
         case 'fox': if (b.st === 'go') { n = b.vx > 130 ? 'foxrun' : 'foxtrot'; i = Math.floor(b.ph) % 12; } else { n = 'foxsit'; i = T(b, 12, 6); } break;
         case 'cat': n = b.near < 190 ? 'catlook' : b.t % 13 > 8 ? 'catwash' : 'catsit'; i = T(b, 12, n === 'catwash' ? 9 : 7); break;
         case 'kid': n = 'kidwave'; i = b.near < 340 ? T(b, 12, 12) : 0; break;
-        case 'banner': n = b.w || 'banner'; i = Math.floor(b.ph) % 12; if (this.s.wind.w < -0.05) b.D = -1; else if (this.s.wind.w > 0.05) b.D = 1; break;
+        case 'banner': n = b.w || 'banner'; i = Math.floor(b.ph) % 12; { const w = this.windAt(b.X, 120); if (w < -0.12) b.D = -1; else if (w > 0.12) b.D = 1; } break;
         case 'man': if (b.bow > 0) { n = b.b; i = Math.min(15, Math.floor(b.bow * 14)); } else { n = b.w; i = b.v ? Math.floor((b.wt || 0) * 12) % 12 : T(b, b.n || 12, b.fps || 12); } break;
         case 'carp': { // seen from above, through moving water: laid flat, turned along its own circle
           const rx = (b.r || 90), ry = rx * 0.34, c = Math.cos(b.ph), q = Math.sin(b.ph), h = Math.atan2(ry * c * b.d, -rx * q * b.d) + Math.sin(b.t * 0.7) * 0.1, nm = b.w || 'carpa', fr = still ? 0 : Math.floor(b.t * 11) % 12, Z = this.sprite(fr ? nm + '.' + fr : nm), e = Z && this.shelf.get(Z[1]); if (!e) break;
@@ -278,21 +298,15 @@ export class World {
       if (n) this.put(g, i ? n + '.' + i : n, sx, sy, u, a, b.D);
     }
   }
-  smoke(g, x, y, u, i) { const w = this.s.wind.w; for (let j = 0; j < 7; j++) { const t = ((this.t * 0.09 + j / 7 + i * 0.3) % 1), h = t * 150; this.put(g, 'smoke' + (j % 3), x + (Math.pow(t, 1.5) * 120 * w + Math.sin(t * 7 + this.t * 0.3) * 7 * t) * u, y - h * u, u * (0.22 + t * 1.25), Math.min(1, t * 7) * (1 - t) * 0.9 * this.dev, j % 2 ? 1 : -1, t * 0.7); } }
-  // birds: a loose skein far off, now and then; a heron low over the water
-  birds(g, v) {
-    const B = this.C.birds; if (!B || this.reduced || this.arenaK > 0.5) return; const T = this.t;
-    for (let j = 0; j < B[1].length; j++) { const [bx, n] = B[1][j]; const d = Math.abs(v.camX - bx); if (d > 900) continue; const a = clamp((900 - d) / 250, 0, 1), cyc = (T * 0.022 + j * 0.37) % 1, X = lerp(-0.15, 1.15, cyc), Y = 0.2 + 0.09 * Math.sin(cyc * 5 + j) - 0.05 * cyc;
-      for (let i = 0; i < n; i++) { const dx = ((i % 2 ? 1 : -1) * Math.ceil(i / 2)) * 23 + Math.sin(i * 7.1) * 9, dy = Math.ceil(i / 2) * 9 + Math.sin(T * 0.8 + i * 1.9) * 5 + Math.sin(i * 3.3) * 8, fl = Math.floor(T * 7 + i * 2.6) % 6, glide = Math.sin(T * 0.7 + i) > 0.55; this.put(g, glide || !fl ? B[0] : B[0] + '.' + fl, X * v.W - Math.abs(dx) * v.k, Y * v.H + dy * v.k, v.k * (0.42 + 0.12 * Math.sin(i * 5)), a); } }
-    const Hn = this.C.herons; if (Hn) for (let j = 0; j < Hn.length; j++) { const st = this.herons[this.ch + ':' + j]; if (!st) { if (Math.abs(v.camX - Hn[j]) < 160 && !this.s.arena) this.herons[this.ch + ':' + j] = { t: 0 }; continue; } st.t += this.dt; const q = st.t / 11; if (q >= 1) continue; const x = lerp(-0.12, 1.15, q) * v.W, y = (0.44 - 0.2 * q + 0.03 * Math.sin(q * 9)) * v.H, fr = Math.floor(st.t * 8) % 10; this.put(g, fr ? 'heron.' + fr : 'heron', x, y + 26 * v.k, v.k * 0.6, 1); }
-  }
+  smoke(g, x, y, u, i) { const w = clamp(this.windAt(this.s.p.x, 80), -1.3, 1.3); for (let j = 0; j < 7; j++) { const t = ((this.T * 0.09 + j / 7 + i * 0.3) % 1), h = t * 150; this.put(g, 'smoke' + (j % 3), x + (Math.pow(t, 1.5) * 120 * w + Math.sin(t * 7 + this.T * 0.3) * 7 * t) * u, y - h * u, u * (0.22 + t * 1.25), Math.min(1, t * 7) * (1 - t) * 0.9 * this.dev, j % 2 ? 1 : -1, t * 0.7); } }
   // the things the sim lets you touch
   interact(g, v, s) {
+    const quiet = lerp(1, 0.16, this.arenaK); // while men fight, the stones beside them are a pale wash: nobody is drawn over a black lantern
     for (const e of s.ev) {
       const x = e.x, y = v.cy + (-groundH(this.ch, x) - v.camY + 100) * v.k * v.zoom, K = v.k * v.zoom, sx = v.W / 2 + (x - v.camX) * K; if (sx < -100 * K || sx > v.W + 100 * K) continue;
-      if (e.t === 'shrine') { this.put(g, 'shrine', sx, y + 3 * K, K, this.dev); if (e.blessed) this.smoke(g, sx + 4 * K, y - 20 * K, K * 0.35, 3); }
-      else if (e.t === 'haiku') this.put(g, 'haiku', sx, y + 3 * K, K, this.dev);
-      else if (e.t === 'hidden' && !e.done) this.put(g, 'hidden', sx, y + 3 * K, K, e.revealed ? 1 : 0.4);
+      if (e.t === 'shrine') { this.put(g, 'shrine', sx, y + 3 * K, K, this.dev * quiet); if (e.blessed) this.smoke(g, sx + 4 * K, y - 20 * K, K * 0.35, 3); }
+      else if (e.t === 'haiku') this.put(g, 'haiku', sx, y + 3 * K, K, this.dev * quiet);
+      else if (e.t === 'hidden' && !e.done) this.put(g, 'hidden', sx, y + 3 * K, K, (e.revealed ? 1 : 0.4) * quiet);
     }
   }
   fox(g, r, x, y, fx) {
@@ -303,47 +317,55 @@ export class World {
   // ---------- in front of the figures ----------
   front(g, r, s) {
     const v = this.v = r.v; if (!this.C) return; const L = this.C.layers; g.setTransform(1, 0, 0, 1, 0, 0);
-    this.props(g, v, GRASS); this.weather(g, v, 1); this.drawGusts(g, v); const ov = L.find((l) => l.name === 'over'); if (ov) this.layer(g, v, ov, this.dev);
+    this.props(g, v, GRASS); this.weather(g, v, 1); const ov = L.find((l) => l.name === 'over'); if (ov) this.layer(g, v, ov, this.dev);
     this.props(g, v, FRONT); this.props(g, v, TOP); this.weather(g, v, 2); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   }
 
-  // ---------- the wind, written ----------
-  addGust(dir, str, long) {
-    const v = this.v; if (!v) return; const h = this.half || 415, sp = (this.reduced ? 190 : 380) * (long ? 1.25 : 1), n = this.reduced ? 1 : long ? 3 : 1 + (Math.random() < 0.6 ? 1 : 0), S = [];
-    for (let i = 0; i < n; i++) S.push({ i: long && i === 0 ? 2 : (Math.random() * 4) | 0, off: -i * (90 + Math.random() * 120), h: long && i === 0 ? 96 : 150 + Math.random() * 120 - i * 20, sc: long && i === 0 ? 1.15 : 0.6 + Math.random() * 0.4, ph: Math.random() * 6 });
-    this.gusts.push({ front: v.camX - dir * (h + 60), dir, sp, str, t: 0, life: (h * 2 + 760) / sp, S }); if (this.gusts.length > 4) this.gusts.shift();
-  }
-  // the player calls it: it starts at his shoulder and runs on ahead to what he is looking for
-  callWind(x, tx) { const dir = tx >= x ? 1 : -1, sp = this.reduced ? 260 : 460; this.gusts.push({ front: x - dir * 40, dir, sp, str: 1.6, t: 0, life: 3, call: true, S: [{ i: 2, off: 0, h: 92, sc: 1.2, ph: 0 }, { i: 0, off: -110, h: 138, sc: 0.8, ph: 2 }, { i: 1, off: -60, h: 40, sc: 0.75, ph: 4 }, { i: 3, off: -260, h: 176, sc: 0.6, ph: 1 }] }); if (this.gusts.length > 4) this.gusts.shift(); this.gustNext = Math.max(this.gustNext, 5); }
-  stepGusts(r, s, dt, mode) {
-    const quiet = s.arena || s.phase === 'standoff'; this.gustNext -= dt; if (this.gustNext <= 0 && !quiet && (s.phase === 'play' || mode === 'title')) { this.addGust(s.wind.w >= 0 ? 1 : -1, 0.6 + Math.random() * 0.4, Math.random() < 0.3); this.gustNext = 11 + Math.random() * 9; }
-    let lvl = 0; for (let i = this.gusts.length - 1; i >= 0; i--) { const G = this.gusts[i]; G.t += dt; G.front += G.dir * G.sp * dt; if (G.t > G.life) { this.gusts.splice(i, 1); continue; } G.k = Math.min(1, G.t / 0.5) * Math.min(1, (G.life - G.t) / 0.9) * (quiet ? 0.35 : 1); lvl = Math.max(lvl, G.str * G.k);
-      const W = this.C && this.C.wx; if (W && Math.random() < (this.reduced ? 0.1 : 0.45) * G.k * Math.min(2, dt * 60)) this.fall(W[(Math.random() * W.length) | 0], G.front - G.dir * Math.random() * 160, -groundH(this.ch, G.front) - 20 - Math.random() * 190, G.dir * G.sp * (0.7 + Math.random() * 0.4), -20 + Math.random() * 30, 1, 1); }
-    this.gustLevel = lvl;
-  }
-  drawGusts(g, v) {
-    const K = v.k * v.zoom; for (const G of this.gusts) for (const q of G.S) {
-      const nm = 'gust' + q.i, S = this.sprite(nm); if (!S) continue; const e = this.shelf.get(S[1]); if (!e) continue; const A = S[0], hv = this.shelf.half ? 0.5 : 1, w = A[2] / A[6], h = A[3] / A[6], u = K * q.sc, head = G.front + q.off * G.dir, n = 22, a = (G.call ? 0.62 : 0.4) * G.k * 0.75 * (this.C.gustA || 1) * (1 - this.arenaK); if (a < 0.02) continue;
-      const hx = v.W / 2 + (head - v.camX) * K; if (hx < -40 && G.dir < 0) continue; let X0 = Math.round(hx - G.dir * w * u); const Xa = hx - G.dir * w * u, yy = (t) => { const wx = head - G.dir * w * q.sc * (1 - t); return v.cy + (-groundH(this.ch, wx) - q.h - v.camY + 100 + Math.sin(t * 4.2 + q.ph - G.t * 1.5) * 11 * (1 - t * 0.4) - t * t * 12) * K; };
-      const grow = Math.min(1, G.t * 1.6); let y0 = yy(0);
-      for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, X1 = Math.round(Xa + G.dir * w * u * t1), dw = (X1 - X0) * G.dir, y1 = yy(t1); if (dw > 0 && Math.max(X0, X1) > 0 && Math.min(X0, X1) < v.W && t1 > 1 - grow) { const tail = smooth((t0 - (1 - grow)) * 5) * (0.35 + 0.65 * smooth(t0 * 2.4)); g.globalAlpha = a * tail; g.setTransform(dw * G.dir, y1 - y0, 0, u, X0, y0); g.drawImage(e.img, (A[0] + A[2] * t0) * hv, A[1] * hv, (A[2] / n) * hv, A[3] * hv, 0, -A[5], 1, h); } X0 = X1; y0 = y1; }
-    }
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
-  }
-
   // ---------- falling things in three depths: 0 behind, 1 with the figures, 2 at the lens ----------
-  fall(name, x, y, vx, vy, z, gust) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name + ((Math.random() * 3) | 0); p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = gust ? 3.2 : 13; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); p.g = gust; return p; } return null; }
+  fall(name, x, y, vx, vy, z) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name + ((Math.random() * 3) | 0); p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = 13; p.fam = 0; p.hx = null; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); return p; } return null; }
   stepWeather(r, s, dt) {
-    if (!this.C || !this.C.wx) return; const v = r.v, C = this.C, W = C.wx, h = this.half * 1.15, top = v.camY - 100 - v.cy / (v.k * v.zoom), bot = v.camY + 40, w = s.wind.w, snow = C.snow; this.sc = v.zoom * v.k;
-    const rate = (C.wrate || 2) * (snow ? 0.55 : 0.4) * (this.reduced ? 0.4 : 1) * (1 - 0.8 * this.calm) * (1 - this.arenaK); this.wAcc = Math.min(12, this.wAcc + dt * rate);
-    if (snow && !this.seeded) { this.seeded = true; this.wAcc = 90; } if (!snow) this.seeded = false;
-    while (this.wAcc >= 1) { this.wAcc -= 1; const z = Math.random() < 0.5 ? 0 : 1, pre = this.wAcc > 12; this.fall(W[(Math.random() * W.length) | 0], v.camX + (Math.random() * 2 - 1) * h * 1.2 - w * 160, pre ? lerp(top, bot, Math.random()) : top - 10 + (snow ? 0 : Math.random() * (bot - top) * 0.4), w * 60, (snow ? 34 : 16) + Math.random() * 14, z, 0); }
-    const t = this.t; for (const p of this.wx) { if (!p.on) continue; p.t += dt; const zf = p.z === 2 ? 1.7 : p.z ? 1 : 0.6; if (p.t > p.life || Math.abs(p.x - v.camX) > h * 1.7) { p.on = 0; continue; }
-      const ga = p.g ? 0 : this.gustAt(p.x) * 260, wx = (w * (snow ? 90 : 78) + Math.sin(t * 1.5 + p.sd * 9) * (snow ? 12 : 24) + ga) * zf; p.vx += (wx - p.vx) * dt * (p.g ? 0.5 : 1.6); p.vy += (((snow ? 40 : 20) + Math.sin(t * 2.1 + p.sd * 7) * (snow ? 5 : 16)) * zf - p.vy) * dt * 1.8; p.x += p.vx * dt - (p.z === 1 ? 0 : v.vx * dt * (p.z ? 0.45 : -0.35)); p.y += p.vy * dt; p.rot += p.vr * dt * (snow ? 0 : 1); if (p.z < 2 && p.y > -groundH(this.ch, p.x) + 4 + p.sd * 60) p.on = 0; }
+    if (!this.C || !this.C.wx) return; const v = r.v, C = this.C, W = C.wx, h = this.half * 1.15, top = v.camY - 100 - v.cy / (v.k * v.zoom), bot = v.camY + 40, snow = C.snow, w0 = this.windAt(v.camX, 90), red = this.reduced; this.sc = v.zoom * v.k; const any = () => W[(Math.random() * W.length) | 0];
+    const early = s.phase === 'standoff' && s.so && s.so.st === 'walk'; { const to = 1 - this.arenaK * (early ? 0.2 : 1); this.airK = (this.airK ?? 1) + (to - (this.airK ?? 1)) * Math.min(1, dt * (to > (this.airK ?? 1) ? 8 : 1.6)); }
+    if (snow) { // snow has no families: it is everywhere, and the whole sheet of it leans
+      const rate = (C.wrate || 2) * 0.55 * (red ? 0.4 : 1) * (1 - 0.8 * this.calm) * (1 - this.arenaK); this.wAcc = Math.min(12, this.wAcc + dt * rate); if (!this.seeded) { this.seeded = true; this.wAcc = 90; }
+      while (this.wAcc >= 1) { this.wAcc -= 1; this.fall(any(), v.camX + (Math.random() * 2 - 1) * h * 1.2 - w0 * 160, this.wAcc > 12 ? lerp(top, bot, Math.random()) : top - 10, w0 * 60, 34 + Math.random() * 14, Math.random() < 0.5 ? 0 : 1); }
+    } else {
+      this.seeded = false; // leaves let go when a gust shakes them, and those that let go together travel together
+      // before a duel one long gust goes over the two of them, and then it is quiet
+      if (early && !this.wasE) { this.famNext = 0; if (!red) callGust(this.W, v.camX + h * 0.8, -1, 1.35, 340, 4); } this.wasE = early; this.famNext -= dt * (early ? 3 : 1) * (0.25 + Math.min(1.6, Math.abs(w0)) * 1.5) * ((C.wrate || 2) > 4 ? 1.7 : 1) * (red ? 0.4 : 1);
+      if (this.famNext <= 0 && this.airK > 0.3) {
+        this.famNext = 2.6 + Math.random() * 3.4; const d = w0 >= 0 ? 1 : -1, n = red ? 2 : 3 + ((Math.random() * 4) | 0) + ((C.wrate || 2) > 4 ? 2 : 0), X = v.camX - d * h * (early ? 0.15 + Math.random() * 0.65 : 0.55 + Math.random() * 0.6), gy = -groundH(this.ch, X), Y = Math.max(top, gy - 90 - Math.random() * 190), z = !early && Math.random() < 0.45 ? 0 : 1, sd = Math.random() * 9, k = any();
+        for (let i = 0; i < n; i++) { const t = i / n, p = this.fall(Math.random() < 0.8 ? k : any(), X - d * (t * 120 + Math.random() * 46), Y + (Math.random() - 0.5) * 78 + t * 20, w0 * 90, 8 + Math.random() * 12, z); if (p) { p.fam = sd; p.sc *= 1.12 - 0.4 * t; } }
+        if (Math.random() < 0.3) { const p = this.fall(any(), X, Y - 40, w0 * 60, 12, 1 - z); if (p) p.fam = Math.random() * 9; }
+      }
+    }
+    const t = this.t; for (const p of this.wx) { if (!p.on) continue; p.t += dt; const zf = p.z === 2 ? 1.7 : p.z ? 1 : 0.6; if (p.t > p.life || Math.abs(p.x - v.camX) > h * 1.9) { p.on = 0; continue; }
+      const gy = -groundH(this.ch, p.x), w = this.windAt(p.x, Math.max(0, gy - p.y)), A = Math.abs(w), F = (p.fam || p.sd * 9) + p.sd * 0.8; // a family feels the same eddy, each a little late
+      const wx = (w * (snow ? 120 : 205) + Math.sin(t * 1.5 + F) * (snow ? 12 : 26)) * zf, wy = ((snow ? 40 : 25 - 17 * Math.min(1, A)) + Math.sin(t * 2.1 + F * 1.3) * (snow ? 5 : 15 + 26 * Math.min(1, A))) * zf;
+      p.vx += (wx - p.vx) * dt * (snow ? 1.6 : 1.9); p.vy += (wy - p.vy) * dt * 1.8; const low = !snow && p.z < 2 && p.y > gy - 3;
+      if (low && !p.down) { if (A > 0.75 && Math.random() < dt * 5) p.vy = -60 - 70 * Math.random(); else { p.y = gy + 1 + p.sd * 2; p.vy = Math.min(0, p.vy); p.vx *= 1 - Math.min(1, dt * 5) * (A < 0.7 ? 1 : 0.3); p.vr *= 1 - Math.min(1, dt * 4); } } // it lands on the road, skids, and may be picked up again
+      p.x += p.vx * dt - (p.z === 1 ? 0 : v.vx * dt * (p.z ? 0.45 : -0.35)); p.y += p.vy * dt; if (!low) p.rot += p.vr * dt * (snow ? 0 : 0.5 + A); if (snow && p.z < 2 && p.y > gy + 4 + p.sd * 60) p.on = 0;
+      if (this.beat || p.hx == null) { p.hx = p.x; p.hy = p.y; p.hr = p.rot; p.ht = p.t; } }
+  }
+  // one sheet: the tooth of the paper shows through whatever is black, the man, the near bamboo and the ground line alike. It costs one fill
+  tooth(g, v) {
+    if (!this.tile) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const q = c.getContext('2d'), I = q.createImageData(N, N), R = [], n = this.C.paper.map((z) => Math.round(z * 255)); for (let i = 0; i < N * N; i++) R.push(hash(i * 0.731 + 3)); // two sizes of tooth, both seamless
+      const at = (x, y, k) => { const X = Math.floor(x / k), Y = Math.floor(y / k), M = N / k, fx = x / k - X, fy = y / k - Y, r = (a, b) => R[((b % M) * 97 + (a % M) * 13 + k * 401) % (N * N)]; return lerp(lerp(r(X, Y), r(X + 1, Y), fx), lerp(r(X, Y + 1), r(X + 1, Y + 1), fx), fy); };
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const w = at(x, y, 4) * 0.55 + at(x, y, 2) * 0.45, i = (y * N + x) * 4; I.data[i] = n[0]; I.data[i + 1] = n[1]; I.data[i + 2] = n[2]; I.data[i + 3] = 255 * (clamp((w - 0.6) * 0.42, 0, 0.065) + (R[y * N + x] > 0.99 ? 0.03 : 0)); }
+      q.putImageData(I, 0, 0); this.tile = c; this.sheet = null; }
+    // only where the black is: from over their heads to under the line. Laid out once for the size of the page, then copied
+    const K = v.k * v.zoom, y1 = Math.min(v.H, Math.round(v.cy + 130 * K)), y0 = Math.max(0, Math.round(v.cy - 90 * K)), h = Math.ceil(v.H * 0.75); if (!this.sheet || this.sheet.width !== v.W || this.sheet.height !== h) { const c = this.sheet = document.createElement('canvas'); c.width = v.W; c.height = h; const q = c.getContext('2d'); for (let y = 0; y < h; y += 256) for (let x = 0; x < v.W; x += 256) q.drawImage(this.tile, x, y); }
+    const n = Math.min(h, y1 - y0); if (n < 1) return; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(this.sheet, 0, 0, v.W, n, 0, y0, v.W, n);
+  }
+  // the paper is a little barer round a figure, as if the damp had been lifted there: a black man never stands on a black mill
+  clearing(g, v, s) {
+    if (!this.glow) { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), G = q.createRadialGradient(32, 32, 0, 32, 32, 32), n = this.C.paper.map((q) => Math.round(q * 255)).join(','); for (const [t, a] of [[0, 0.4], [0.4, 0.3], [0.7, 0.11], [1, 0]]) G.addColorStop(t, `rgba(${n},${a})`); q.fillStyle = G; q.fillRect(0, 0, 64, 64); this.glow = c; }
+    const K = v.k * v.zoom, one = (x, y, k) => { const X = v.W / 2 + (x - v.camX) * K, Y = v.cy + (-groundH(this.ch, x) - y - v.camY + 40) * K, w = 74 * K, h = 88 * K; if (X < -w || X > v.W + w) return; g.globalAlpha = k; g.drawImage(this.glow, X - w, Y - h, w * 2, h * 2); };
+    if (!s.prologue) { one(s.p.x, s.p.y, 1); if (this.arenaK < 0.9) for (const f of s.foes) if (f.st !== 'dead') one(f.x, 0, 1 - this.arenaK); } g.globalAlpha = 1;
   }
   weather(g, v, z) {
-    const K = v.k * v.zoom; for (const p of this.wx) { if (!p.on || p.z !== z) continue; const a = Math.min(1, p.t * 2.2) * Math.min(1, (p.life - p.t) * 1.2) * (z ? 0.95 : 0.55) * (1 - this.arenaK); if (a < 0.02) continue; const sx = v.W / 2 + (p.x - v.camX) * K, sy = v.cy + (p.y - v.camY + 100) * K; if (sx < -60 || sx > v.W + 60 || sy < -60 || sy > v.H + 60) continue;
-      const flat = this.C.snow ? 1 : 0.55 + 0.45 * Math.abs(Math.cos(p.t * 1.7 + p.sd * 6)); const q = this.sprite(p.nm), e = q && this.shelf.get(q[1]); if (!e) return; const S = q[0], hv = this.shelf.half ? 0.5 : 1, u = K * p.sc, c = Math.cos(p.rot) * u, n = Math.sin(p.rot) * u; g.globalAlpha = a; g.setTransform(c, n, -n * flat, c * flat, sx, sy); g.drawImage(e.img, S[0] * hv, S[1] * hv, S[2] * hv, S[3] * hv, -S[4], -S[5], S[2] / S[6], S[3] / S[6]); }
+    const K = v.k * v.zoom; for (const p of this.wx) { if (!p.on || p.z !== z || p.hx == null) continue; const a = Math.min(1, p.t * 2.2) * Math.min(1, (p.life - p.t) * 1.2) * (z ? 0.95 : 0.55) * this.airK; if (a < 0.02) continue; const sx = v.W / 2 + (p.hx - v.camX) * K, sy = v.cy + (p.hy - v.camY + 100) * K; if (sx < -60 || sx > v.W + 60 || sy < -60 || sy > v.H + 60) continue;
+      const flat = this.C.snow ? 1 : 0.3 + 0.7 * Math.abs(Math.cos(p.ht * 2.6 + p.sd * 6)); const q = this.sprite(p.nm), e = q && this.shelf.get(q[1]); if (!e) return; const S = q[0], hv = this.shelf.half ? 0.5 : 1, u = K * p.sc, c = Math.cos(p.hr) * u, n = Math.sin(p.hr) * u; g.globalAlpha = a; g.setTransform(c, n, -n * flat, c * flat, sx, sy); g.drawImage(e.img, S[0] * hv, S[1] * hv, S[2] * hv, S[3] * hv, -S[4], -S[5], S[2] / S[6], S[3] / S[6]); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   }
 

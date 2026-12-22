@@ -2,13 +2,14 @@
 // media/kaze/fig/<who>.<d|m>.bin: a length, a JSON index, then one WebP sheet per clip. This module fetches the packs,
 // decodes clips as they are needed, chooses the drawing for each moment from the sim's own clock, and paints the sword's
 // ink. It never writes to the sim.
-import { INK, clamp, lerp, ribbon, brushTex } from './brush.js';
+import { INK, clamp, lerp, ribbon, brushTex, makeCanvas } from './brush.js';
+import { inkSheet } from './bristle.js';
 import { P as PT, standoffPose } from './sim.js';
 import { SIZE, ATK, ARMS } from './data.js';
 
 export const SC = 1.15; // world units per drawing unit: hat top about 122
 export const sizeOf = (who) => SIZE[who.startsWith('x_') ? who.slice(2) : who] || 1; // how tall he stands beside the ronin (data.js)
-const BASE = 'media/kaze/fig/', PX = { d: 2.2, m: 1.25 };
+const BASE = 'media/kaze/fig/', PX = { d: 3, m: 1.6 };
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- packs ----------
@@ -58,10 +59,19 @@ export const frameAt = (c, t) => {
   if (c.loop) t = ((t % c.dur) + c.dur) % c.dur; if (t <= 0) return 0; if (t >= c.dur) return c.n - 1;
   let a = 0, b = c.n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (c.T[m] <= t) a = m; else b = m - 1; } return a;
 };
+// a held drawing keeps its standing foot where it came down. He himself moves on evenly, so the drawing leans over that foot, a few degrees at most,
+// and is upright again with the next one. -> how far the ground end of the drawing is to be moved, in pixels
+export function plant(fig, c, i, x, face, S) {
+  const F = c.feet && c.feet[i]; if (!F || !c.stride || (F[0] == null && F[1] == null)) { fig.plant = null; return 0; }
+  let P = fig.plant; const max = 18 * S; if (P && (P.c !== c || P.face !== face || F[P.s] == null || Math.abs(P.wx - x - face * F[P.s] * S) > max)) P = null;
+  if (!P) { const s = F[0] == null ? 1 : F[1] == null ? 0 : F[0] > F[1] ? 0 : 1; P = fig.plant = { c, face, s, wx: x + face * S * (F[s] + clamp(c.stride * c.dt[i] / c.dur / 2, 0, 17)) }; }
+  return P.wx - x - face * F[P.s] * S;
+}
 export const newFig = () => ({ t: 0, cn: '', ct: 0, gp: Math.random(), steel: null, tr: null, last: null, ghosts: [], kick: 0 });
 
 // draw one frame; returns the points effects hang from: blade tip, guard, head
-export function drawFrame(g, c, i, x, y, face, alpha = 1, scale = SC) {
+export function drawFrame(g, c, i, x, y, face, alpha = 1, scale = SC, foot = 0) {
+  if (foot) { const q = foot / (100 * scale); g.save(); g.transform(1, 0, q, 1, foot - q * y, 0); drawFrame(g, c, i, x, y, face, alpha, scale); g.restore(); return; } // the hat stays, the sole is moved
   const F = c.f[i], k = scale / c.pack.px; g.globalAlpha = alpha;
   if (face < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(c.bmp, F[0], F[1], F[2], F[3], F[4] * k, F[5] * k, F[2] * k, F[3] * k); g.restore(); }
   else g.drawImage(c.bmp, F[0], F[1], F[2], F[3], x + F[4] * k, y + F[5] * k, F[2] * k, F[3] * k);
@@ -72,11 +82,11 @@ export const point = (q, x, y, face, scale = SC) => [x + q[0] * face * scale, y 
 // the figure `fig` of character `who` shows sel = {n: clip, t: seconds} or {n, u: 0..1 round the cycle} or {n, i: frame}
 export function show(cast, g, fig, who, sel, x, y, face, alpha = 1) {
   let c = sel && cast.get(who, sel.n), i = 0;
-  if (c && c.st === 3) { i = sel.i != null ? clamp(sel.i | 0, 0, c.n - 1) : sel.u != null ? Math.floor((((sel.u % 1) + 1) % 1) * c.n) % c.n : frameAt(c, sel.t || 0); fig.last = { c, i }; }
+  if (c && c.st === 3) { i = sel.i != null ? clamp(sel.i | 0, 0, c.n - 1) : sel.u != null ? frameAt(c, (((sel.u % 1) + 1) % 1) * c.dur) : frameAt(c, sel.t || 0); fig.last = { c, i }; }
   else if (fig.last && fig.last.c.st === 3) { c = fig.last.c; i = fig.last.i; } // the next clip is still wet: hold the last drawing
   else return fig.geo || null;
-  const S = SC * sizeOf(who); drawFrame(g, c, i, x, y, face, alpha, S); fig.shown = [c, i, x, y, face, S];
-  const tip = point(c.tip[i], x, y, face, S), G = point(c.base[i], x, y, face, S), Hd = point(c.head[i], x, y, face, S);
+  const S = SC * sizeOf(who), ft = sel && sel.u != null ? plant(fig, c, i, x, face, S) : ((fig.plant = null), 0), lean = (q) => { q[0] += ft * (1 - (y - q[1]) / (100 * S)); return q; }; drawFrame(g, c, i, x, y, face, alpha, S, ft); fig.shown = [c, i, x, y, face, S];
+  const tip = lean(point(c.tip[i], x, y, face, S)), G = lean(point(c.base[i], x, y, face, S)), Hd = lean(point(c.head[i], x, y, face, S));
   return (fig.geo = { tip, G, Hd, N: [Hd[0], Hd[1] + 14], c, i, x, y, face });
 }
 
@@ -111,7 +121,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   if (!arm && !p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
   const steel = fig.steel;
   if (st === 'move' || st === 'idle') {
-    const D = 1 / SC, set = arm && ARMS[p.arm].fig ? ARMS[p.arm].fig : 'ren';
+    const set = arm && ARMS[p.arm].fig ? ARMS[p.arm].fig : 'ren';
     // the wind he calls; the moment after the last blow; the flick that cleans the blade
     if (fig.call) { const n = steel ? 'gale' : 'gale0'; if (sp < 70 && owns(cast, set, n)) fig.tr = { n, t: 0 }; fig.call = 0; }
     if (fig.after && !still[was]) { const n = arm ? 'zan1' : fig.after; if (sp < 60 && owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.next = arm ? '' : 'chiburi'; } fig.after = ''; }
@@ -127,12 +137,12 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
     if (fig.tr) { fig.cn = ''; return { n: fig.tr.n, t: fig.tr.t }; }
     const drift = st === 'idle' && sp < 120; // the last of a dodge or a push carries him, his feet do not walk
     if (sp > 10 && !drift) {
-      const run = sp > 195, n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', stride = { run: 169, runsword: 166, walk: 85, stalk: 91 }[n];
+      const run = sp > 195, n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', own = cast.get(roninSet(cast, s, p, { n }), n), stride = (own && own.stride) || 169;
       if (n === 'runsword' && (fig.cn === 'stalk' || fig.cn === 'guardidle') && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
-      fig.gp = (fig.gp + sp * dt * D / stride) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
+      fig.gp = (fig.gp + sp * dt / (stride * SC)) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
     }
     fig.idleT = (fig.idleT || 0) + dt; if (!steel && s.phase === 'play' && fig.idleT > 5.5) { fig.idleT = 0; const L = ACTS.filter((n) => n !== fig.act && owns(cast, 'ren', n)); fig.act = L[(Math.random() * L.length) | 0] || 'look'; fig.tr = { n: fig.act, t: 0 }; }
-    if (!steel && s.phase === 'play' && s.wind.gust > 0.55 && owns(cast, 'ren', 'gust')) { fig.idleT = 0; return play('gust'); }
+    if (!steel && s.phase === 'play' && (r.windAt ? Math.abs(r.windAt(p.x, 60)) > 0.95 : s.wind.gust > 0.55) && owns(cast, 'ren', 'gust')) { fig.idleT = 0; return play('gust'); }
     return play(steel ? 'guardidle' : 'idle');
   }
   fig.tr = null; fig.next = ''; fig.call = 0; fig.fast = 0; fig.idleT = 0; const V = (n, key) => (arm ? n : other(cast, fig, n, key));
@@ -168,7 +178,7 @@ const MAIN = { bandit: 'cut', duelist: 'cut', archer: 'shoot', spear: 'thrust', 
 const FORM2 = { gonroku: { lunge: 'atk_b', flurry: 'atk_c' }, ono: { thrust: 'atk_b', sweep: 'atk_c' }, shizu: { flurry: 'atk_b', rthrust: 'atk_c' }, hyoe: { overhead: 'atk_b', sweep: 'atk_c' }, sotetsu: { flurry: 'atk_b', lunge: 'atk_c' } };
 export function chooseFoe(cast, f, who, fig, dt, rec) {
   const play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = Math.random() * 0.5; } else fig.ct += dt; return { n, t: fig.ct }; }, sp = Math.abs(f.vx), t = f.stt;
-  const seg = (n, a, k) => { const c = cast.get(who, n); fig.cn = n; if (!c) return { n, i: 0 }; const S = c.seg3 || [c.n, 0, 0], o = a === 0 ? 0 : a === 1 ? S[0] : S[0] + S[1]; return { n, i: o + Math.min(S[a] - 1, Math.floor(clamp(k, 0, 0.9999) * S[a])) }; };
+  const seg = (n, a, k) => { const c = cast.get(who, n); fig.cn = n; if (!c) return { n, i: 0 }; const S = c.seg3 || [c.n, 0, 0], o = a === 0 ? 0 : a === 1 ? S[0] : S[0] + S[1]; const t0 = c.T[o], t1 = c.T[o + S[a]]; return { n, i: S[a] ? clamp(frameAt(c, t0 + (t1 - t0) * clamp(k, 0, 0.9999)), o, o + S[a] - 1) : Math.max(0, o - 1) }; };
   const p2 = f.boss && f.phase === 2, was = fig.st; fig.st = f.st;
   if (f.st === 'wind' && (was !== 'wind' || fig.atkFor !== f.atk || t < (fig.wt || 0))) { fig.atkFor = f.atk; const b = f.boss ? p2 && (FORM2[who] || {})[f.atk] : MAIN[who] === f.atk && fig.alt !== 1 ? 'atk_b' : ''; fig.alt = b && b === 'atk_b' && !f.boss ? 1 : 0; fig.atkN = b && owns(cast, who, b) ? b : atkClip(cast, who, f.atk); }
   fig.wt = t; const atkN = fig.atkFor === f.atk && fig.atkN ? fig.atkN : atkClip(cast, who, f.atk);
@@ -195,8 +205,8 @@ export function chooseFoe(cast, f, who, fig, dt, rec) {
 }
 export function chooseDuel(cast, so, who, fig, dt) { // the man across from him in a standoff
   const play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; }, pose = standoffPose(so), has = cast.has(who, 'sowait');
-  if (pose === 'walk' || pose === 'next') { fig.gp = (fig.gp + (pose === 'next' ? 220 : 150) * dt / (88 * SC * sizeOf(who))) % 1; if (so.t > 1.5) return play(has ? 'sowait' : 'idle'); return { n: 'walk', u: fig.gp }; }
-  if (!has) { const n = atkClip(cast, who, 'thrust'), c = cast.get(who, n), S = (c && c.seg3) || [18, 7, 20]; if (pose === 'tell') return { n, i: Math.floor(S[0] * clamp((so.t - so.tellAt) / 0.42, 0, 0.95)) }; if (pose === 'feint') return { n, i: 3 }; if (pose === 'strike' || pose === 'fail') return { n, i: S[0] + Math.min(S[1] - 1, Math.floor((pose === 'strike' ? so.ts : so.t + 0.1) * 40)) }; return play('idle'); }
+  if (pose === 'walk' || pose === 'next') { fig.gp = (fig.gp + (pose === 'next' ? 220 : 150) * dt / (((cast.get(who, 'walk') || {}).stride || 88) * SC * sizeOf(who))) % 1; if (so.t > 1.5) return play(has ? 'sowait' : 'idle'); return { n: 'walk', u: fig.gp }; }
+  if (!has) { const n = atkClip(cast, who, 'thrust'), c = cast.get(who, n), S = (c && c.seg3) || [18, 7, 20]; if (pose === 'tell') return { n, i: Math.floor(S[0] * clamp((so.t - so.tellAt) / 0.42, 0, 0.95)) }; if (pose === 'feint') return { n, i: Math.min(3, S[0] - 1) }; if (pose === 'strike' || pose === 'fail') return { n, i: S[0] + Math.min(S[1] - 1, Math.floor((pose === 'strike' ? so.ts : so.t + 0.1) * 40)) }; return play('idle'); }
   if (pose === 'tell') return { n: 'sotell', t: so.t - so.tellAt }; if (pose === 'feint') return play('sofeint');
   if (pose === 'strike') return { n: 'sostrike', t: Math.min(0.1, so.ts * 0.25) }; if (pose === 'fail') return { n: 'sostrike', t: so.t + 0.06 };
   return play('sowait');
@@ -206,6 +216,7 @@ export function chooseDuel(cast, so, who, fig, dt) { // the man across from him 
 // A cut is one loaded stroke: the brush lands, swells through the belly of the arc, splits into bristles and dries from the
 // tail. The path is the blade's own path through the drawings, turned about the hands so a fast arc stays an arc.
 function arcOf(c, i0, i1) {
+  const W = c.path; if (W && !W.pack) W.pack = c.pack; if (W) { c = W; i0 = W.k; i1 = W.tip.length - 1; } // the blade was followed more closely than it was drawn
   { const ang = (i) => Math.atan2(c.tip[i][1] - c.base[i][1], c.tip[i][0] - c.base[i][0]), d = (a, b) => { let q = b - a; while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; return q; }; let sw = 0; for (let i = i0; i < i1; i++) sw += d(ang(i), ang(i + 1)); for (let n = 0; n < 4 && i0 > 0 && Math.abs(sw) < 1.3; n++) { const q = d(ang(i0 - 1), ang(i0)); if (q * sw < 0 && Math.abs(sw) > 0.2) break; if (Math.abs(q) < 0.03) break; sw += q; i0--; } }
   // the ink is the air the blade itself has crossed: hands and angle are followed drawing by drawing, so stroke and steel always agree
   const K = []; let last = null, turn = 0; const pol = c.pack.who.includes('spear') || c.pack.who.includes('ono') || c.pack.who === 'brute';
@@ -223,7 +234,7 @@ function arcOf(c, i0, i1) {
   const th = P.thrust, sm = (Q, n, it) => { for (let r = 0; r < it; r++) { let pv = Q[0].slice(); for (let i = 1; i < Q.length - 1; i++) { const cu = Q[i].slice(); for (let c = 0; c < n; c++) Q[i][c] = (pv[c] + 2 * Q[i][c] + Q[i + 1][c]) / 4; pv = cu; } } };
   sm(P, 5, 14); const D = [0]; for (let i = 1; i <= N; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const Z = [], tot = D[N] || 1;
   for (let i = 0, k = 0; i <= N; i++) { const d = tot * i / N; while (k < N - 1 && D[k + 1] < d) k++; const u = clamp((d - D[k]) / Math.max(1e-6, D[k + 1] - D[k]), 0, 1), q = P[k].map((v, c) => v + (P[k + 1][c] - v) * u), l = Math.hypot(q[2], q[3]) || 1; q[2] /= l; q[3] /= l; Z.push(q); }
-  sm(Z, 5, 10); Z.thrust = th; Z.stub = th && P.stub; return Z;
+  sm(Z, 5, 10); if (W) for (const q of Z) { const k = clamp(q[5] | 0, 0, W.d.length - 1), u = q[5] - k; q[5] = W.d[k] + ((W.d[k + 1] ?? W.d[k]) - W.d[k]) * u; } Z.thrust = th; Z.stub = th && P.stub; return Z;
 }
 export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
 export function drawSlash(g, S, dt, headFrame) {
@@ -244,9 +255,19 @@ export function drawSlash(g, S, dt, headFrame) {
 export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], b = S.P[S.head]; const q = (p) => [S.x + (p[0] + p[2] * p[4] * (r - 1)) * S.face * SC, S.y - (p[1] + p[3] * p[4] * (r - 1)) * SC]; return [q(a), q(b)]; };
 
 // ---------- the tower shield: planks, an iron rim, and a way to lose it ----------
-export function drawShield(g, x, y, rot, face, alpha = 1) {
-  g.save(); g.translate(x, y); g.scale(face, 1); g.rotate(rot); g.globalAlpha = alpha; g.fillStyle = INK; g.beginPath(); g.moveTo(-9, -80); g.lineTo(-4, -84); g.lineTo(8, -83); g.lineTo(12, -78); g.lineTo(13, -3); g.lineTo(8, 1); g.lineTo(-8, 0); g.lineTo(-10, -5); g.closePath(); g.fill();
-  g.strokeStyle = '#efe7d6'; g.lineCap = 'round'; for (const [a, w, y0, y1] of [[-4.5, 1.3, -77, -8], [1.5, 0.8, -79, -30], [2, 0.8, -22, -4], [7.5, 1.5, -77, -14]]) { g.lineWidth = w; g.beginPath(); g.moveTo(a, y0); g.lineTo(a + 0.7, y1); g.stroke(); }
-  g.lineWidth = 2.2; for (const yy of [-64, -20]) { g.beginPath(); g.moveTo(-8, yy); g.lineTo(11, yy + 0.8); g.stroke(); } g.strokeStyle = '#c1121f'; g.lineWidth = 3; g.beginPath(); g.arc(1.5, -42, 6.2, 0.5, 5.9); g.stroke(); g.restore(); g.globalAlpha = 1;
+// the brute's door of planks: two loads of the same black his robe is made of, the bars left as worn paper, one red turn of the brush.
+// (x, y) is the foot of it; flat 0..1: how far it has gone down on its face (then only its thickness shows)
+let SH = null; const SPX = 5;
+function paintShield() {
+  const w = 40 * SPX, h = 98 * SPX, X = (x) => (x + 19) * SPX, Y = (y) => (y + 91) * SPX, L = (x0, y0, x1, y1, W, o) => ({ P: (u) => [X(lerp(x0, x1, u) + Math.sin(u * 5 + x0) * 0.35), Y(lerp(y0, y1, u) + Math.sin(u * 4 + y0) * 0.3)], W: W * SPX, load: 1, press: () => 1, speed: () => 0.6, frayed: 0.2, ...o });
+  const c = makeCanvas(w, h), g = c.getContext('2d'), lay = (lines, op, a = 1, col) => { const S = inkSheet({ w, h, lines, drops: [], bleed: 0.02, col }); g.globalCompositeOperation = op; g.globalAlpha = a; g.drawImage(S.upto(1), 0, 0); S.free(); };
+  const body = () => { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60, q = Math.sin(i * 2.4) * 0.5 + Math.sin(i * 5.1) * 0.35, [x, y] = a < 0.15 ? [lerp(-10, 12.5, a / 0.15), -84 + q * 1.4] : a < 0.5 ? [12.5 + q * 0.5, lerp(-83, 0, (a - 0.15) / 0.35)] : a < 0.65 ? [lerp(13, -10, (a - 0.5) / 0.15), 0.5 + q] : [-10.5 + q * 0.5, lerp(0, -84, (a - 0.65) / 0.35)]; g[i ? 'lineTo' : 'moveTo'](X(x), Y(y)); } g.closePath(); g.fill(); };
+  g.fillStyle = '#ece4d4'; body(); { const G = g.createLinearGradient(X(-10), 0, X(13), Y(0) * 0.12); G.addColorStop(0, 'rgba(19,16,14,0.9)'); G.addColorStop(0.55, 'rgba(19,16,14,0.86)'); G.addColorStop(1, 'rgba(19,16,14,0.66)'); g.fillStyle = G; body(); } // thinned ink first, so his arm is behind it
+  lay([L(-5, -85.5, -4.4, -10, 12.5, { seed: 5, load: 1.3 }), L(-5.4, 1.5, -5, -44, 11, { seed: 6, load: 1.2, frayed: 0.5 }), L(5.6, -84.5, 6.8, 1, 12, { seed: 9, load: 0.8, frayed: 0.35, speed: (u) => 0.4 + 0.9 * u })], 'source-over');
+  lay([L(-10, -66, 13, -64.6, 3.6, { seed: 21, load: 0.62, frayed: 0.5 }), L(12, -20.4, -9, -22, 4.2, { seed: 27, load: 0.55, frayed: 0.6 }), L(0.8, -80, 1.4, -34, 1.7, { seed: 31, load: 0.6, frayed: 0.6 }), L(9.4, -58, 9.8, -6, 1.4, { seed: 33, load: 0.5, frayed: 0.7 }), L(-6.6, -52, -6.2, -30, 1.1, { seed: 37, load: 0.45, frayed: 0.7 })], 'source-atop', 0.92, [226, 217, 199]);
+  lay([{ P: (u) => { const a = -2.2 + u * 5.7, r = 6.6 - 0.5 * u; return [X(1.6 + Math.cos(a) * r), Y(-43 + Math.sin(a) * r * 1.06)]; }, W: 3.3 * SPX, load: 1, press: (u) => 1.1 - 0.55 * u, speed: (u) => 0.4 + u, frayed: 0.5, seed: 41, red: 1 }], 'source-over'); return c;
+}
+export function drawShield(g, x, y, rot, face, alpha = 1, flat = 0) {
+  if (!SH) SH = paintShield(); g.save(); g.translate(x, y); g.scale(face, 1); g.rotate(rot); g.scale(1 - 0.62 * flat, 1); g.globalAlpha = alpha; g.drawImage(SH, -19, -91, 40, 98); g.restore(); g.globalAlpha = 1;
 }
 export function dryLine(g, x0, y0, x1, y1, w, a, col = INK) { ribbon(g, [x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 - 1, x1, y1], (u) => w * Math.sin(Math.PI * Math.min(1, u + 0.06)), col, a, 0.3); }
