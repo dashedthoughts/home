@@ -5,11 +5,13 @@
 import { BOSSES } from './data.js';
 import { BOSS_LINES, DEATH_LINES, SHRINE_LINE, OPENINGS } from './data.js';
 export const HINT = {
-  parry: { keys: ['parry'], text: 'Parry on the glint' }, dodge: { keys: ['dodge'], text: 'Red glint: dodge, it cannot be blocked' },
+  parry: { keys: ['parry'], text: 'White glint: steel on steel. Parry' }, dodge: { keys: ['dodge'], text: 'Red: too heavy for a blade. Slip past it' },
+  gift: { keys: ['swap'], text: 'Change what you carry' },
+  arrow: { keys: ['wind', 'dodge'], text: 'No blade stops an arrow. Call the wind, or roll' },
   riposte: { keys: ['slash'], text: 'He is open. Strike now' }, heavy: { keys: ['heavy'], text: 'A heavy cut breaks a guard' },
   focus: { keys: ['focus'], text: 'Hold to face him. Release when he draws' }, wind: { keys: ['wind'], text: 'Ask the wind the way' },
   now: { keys: ['focus'], text: 'Now' }, // [combat] the first standoff's teaching beat: shown as the release window opens
-  bow: { keys: ['interact'], text: 'Bow at the shrine to rest' }, jump: { keys: ['up'], text: 'Jump a low sweep' },
+  bow: { keys: ['interact'], text: 'Bow at the shrine to rest' }, jump: { keys: ['up'], text: 'Low and red: jump it' },
 };
 const PRI = { fight: 5, death: 4, boss: 3, story: 2, prompt: 1 };
 export const plateDur = (text) => Math.min(4, Math.max(2.5, 2.5 + text.length / 30));

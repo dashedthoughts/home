@@ -33,7 +33,7 @@ export class Input {
     const o = this.pad; for (const k in o) o[k] = false; if (!p) return;
     const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
     o.left = ax < -0.35 || b(14); o.right = ax > 0.35 || b(15); o.down = ay > 0.6 || b(13); o.run = Math.abs(ax) > 0.85 || b(10); o.walk = Math.abs(ax) > 0.35 && Math.abs(ax) <= 0.85; // [combat] a light push walks (running is the default)
-    o.up = b(0) || b(12); o.dodge = b(1); o.slash = b(2); o.heavy = b(3); o.parry = b(5) || b(7); o.focus = b(6); o.wind = b(4); o.interact = b(0) || b(12); o.heal = b(13) && !(ay > 0.6); o.confirm = b(0);
+    o.up = b(0) || b(12); o.dodge = b(1); o.slash = b(2); o.heavy = b(3); o.parry = b(5) || b(7); o.focus = b(6); o.wind = b(4); o.interact = b(0) || b(12); o.heal = b(13) && !(ay > 0.6); o.confirm = b(0); o.swap = b(11) || b(8);
     o.start = b(9);
     if (p.buttons.some((x) => x && x.pressed) || Math.abs(ax) > 0.4) this.mode = 'pad';
     if (o.start && !this.padStart) this.onEsc && this.onEsc(); this.padStart = o.start;
@@ -50,8 +50,8 @@ export class Input {
     return out;
   }
   labels() {
-    if (this.mode === 'pad') return { left: 'LS', right: 'LS', up: 'A', dodge: 'B', slash: 'X', heavy: 'Y', parry: 'RB', focus: 'LT', interact: 'A', wind: 'LB', heal: 'Down' };
-    if (this.mode === 'touch') return { up: 'Swipe up', dodge: 'Dodge', slash: 'Cut', heavy: 'Heavy', parry: 'Parry', focus: 'Focus', interact: 'Tap ◎', wind: 'Wind', heal: 'Tap rings' };
+    if (this.mode === 'pad') return { left: 'LS', right: 'LS', up: 'A', dodge: 'B', slash: 'X', heavy: 'Y', parry: 'RB', focus: 'LT', interact: 'A', wind: 'LB', heal: 'Down', swap: 'R3' };
+    if (this.mode === 'touch') return { up: 'Swipe up', dodge: 'Dodge', slash: 'Cut', heavy: 'Heavy', parry: 'Parry', focus: 'Focus', interact: 'Tap ◎', wind: 'Wind', heal: 'Tap rings', swap: 'Change' };
     const o = {}; for (const a of ACTIONS) o[a] = keyName(this.map[a][0]); return o;
   }
 }

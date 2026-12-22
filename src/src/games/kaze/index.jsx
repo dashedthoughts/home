@@ -3,14 +3,13 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { createSim, step, DT, blankInput } from './sim.js';
 import { botInput, makeBot } from './bot.js';
 import { Renderer, JP } from './render.js';
-import { checkGarment } from './cloth.js';
 import { Input, keyName, ACTIONS } from './input.js';
 import { makeStore, DEFAULT_KEYS } from './save.js';
 import { Audio } from './audio.js';
 import { groundH } from './data.js';
-import { CHAPTERS, NARRATION, ENDING, HAIKU, DIFF, CHARMS, PROLOGUE, OPENINGS } from './data.js';
+import { CHAPTERS, NARRATION, ENDING, HAIKU, DIFF, CHARMS, PROLOGUE, OPENINGS, MEMORIES } from './data.js';
 
-const ACTION_LABEL = { left: 'Move left', right: 'Move right', up: 'Jump', down: 'Crouch', run: 'Walk (hold)', dodge: 'Dodge roll', slash: 'Quick cut', heavy: 'Heavy cut', parry: 'Parry / guard', focus: 'Focus (standoff)', interact: 'Bow, sit, take', wind: 'Call the wind', heal: 'Heal (uses resolve)' };
+const ACTION_LABEL = { left: 'Move left', right: 'Move right', up: 'Jump', down: 'Crouch', run: 'Walk (hold)', dodge: 'Dodge roll', slash: 'Quick cut', heavy: 'Heavy cut', parry: 'Parry / guard', focus: 'Focus (standoff)', interact: 'Bow, sit, take', wind: 'Call the wind', heal: 'Heal (uses resolve)', swap: 'Change weapon' };
 
 class Engine {
   constructor(cv, onUi, onExit) {
@@ -28,15 +27,15 @@ class Engine {
   newRun(o = {}) {
     const P = this.progress, diff = o.difficulty || this.settings.difficulty || 'blade';
     const ch = o.chapter ?? 0, cp = o.checkpoint ?? 0;
-    this.s = createSim({ seed: (o.seed ?? (Date.now() & 0xffff)) | 0, difficulty: diff, chapter: ch, checkpoint: cp, resMax: o.fresh ? 3 : P.resMax, charms: o.fresh ? [] : P.charms, hidden: o.fresh ? [] : P.hidden, prologue: ch === 0 && cp === 0 && !o.noPrologue });
+    this.s = createSim({ seed: (o.seed ?? (Date.now() & 0xffff)) | 0, difficulty: diff, chapter: ch, checkpoint: cp, resMax: o.fresh ? 3 : P.resMax, charms: o.fresh ? [] : P.charms, hidden: o.fresh ? [] : P.hidden, arms: o.fresh ? [] : P.arms, arm: o.fresh ? 'sword' : o.arm || P.arm, prologue: ch === 0 && cp === 0 && !o.noPrologue });
     this.acc = 0; this.r.cam.init = false; this.screen = 'play'; this.lastSaved = ''; this.saveProgress();
     this.audio.start(); this.emit(true);
   }
   saveProgress() {
     const s = this.s; if (s === this.titleSim) return;
-    const P = this.progress; const key = s.ch + ':' + s.cp + ':' + s.resMax + ':' + s.charms.join() + s.hidden.join();
+    const P = this.progress; const key = s.ch + ':' + s.cp + ':' + s.resMax + ':' + s.charms.join() + s.hidden.join() + s.arms.join() + s.p.arm;
     if (key === this.lastSaved) return; this.lastSaved = key;
-    Object.assign(P, { chapter: s.ch, checkpoint: s.cp, maxChapter: Math.max(P.maxChapter || 0, s.ch), resMax: s.resMax, charms: s.charms.slice(), hidden: s.hidden.slice(), difficulty: s.diff });
+    Object.assign(P, { chapter: s.ch, checkpoint: s.cp, maxChapter: Math.max(P.maxChapter || 0, s.ch), resMax: s.resMax, charms: s.charms.slice(), hidden: s.hidden.slice(), arms: s.arms.slice(), arm: s.p.arm, difficulty: s.diff });
     this.store.saveProgress(P);
   }
   togglePause() {
@@ -83,7 +82,7 @@ class Engine {
       if (c.k === 'parry' || c.k === 'reflect') this.slowF = 5;
       if (c.k === 'kill' && !s.foes.some((f) => f.st !== 'dead')) this.slowF = 5;
       if (c.k === 'haiku') { this.haiku.push({ ch: c.ch, jp: HAIKU[c.ch].jp, lines: c.lines, when: Date.now() }); this.store.saveHaiku(this.haiku); }
-      if (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'secret' || c.k === 'charm') this.saveProgress();
+      if (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'secret' || c.k === 'charm' || c.k === 'gift' || c.k === 'swap') this.saveProgress();
     }
     if (s.phase === 'fin' && !this.finSaved) { this.finSaved = true; Object.assign(this.progress, { finished: true, lethal: true, chapter: 0, checkpoint: 0 }); this.store.saveProgress(this.progress); }
   }
@@ -128,9 +127,6 @@ export default function Game({ onExit }) {
       bot: (on) => { E.botOn = !!on; E.bot = makeBot({ secrets: true }); },
       start: (o) => E.newRun(o || {}), pause: () => { if (E.screen === 'play') E.togglePause(); }, resume: () => { E.manual = false; if (E.screen === 'pause') E.togglePause(); },
       screen: () => E.screen, go: (sc) => E.go(sc), render: () => E.draw(0.016, E.screen === 'play' ? 'play' : 'title'),
-      // the cloth rules, asserted on every figure the renderer last drew
-      clothCheck: () => { const out = [], r = E.r; const figs = [['ronin', r.pfig], ...[...(r.figs || new Map())].map(([id, f]) => ['foe' + id, f])];
-        for (const [n, f] of figs) if (f && f.garment && f.garment.legs) for (const b of checkGarment(f.garment)) out.push(n + '(' + f.garment.look + ') ' + b); return out; },
     };
     return () => { cancelAnimationFrame(raf); ro && ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); window.removeEventListener('touchstart', onTouch); E.input.detach(); E.audio.dispose(); if (window.__game && window.__game.engine === E) delete window.__game; };
   }, []);
@@ -227,7 +223,7 @@ function Controls({ E, act }) {
   const rows = ACTIONS.filter((a) => a !== 'down');
   return (<div className="kz-veil"><Panel wide title="Controls" jp="操作">
     <div className="kz-ctl">{rows.map((a) => <div className="kz-ctl__r" key={a}><span>{ACTION_LABEL[a]}</span><button type="button" className={`kz-key${wait === a ? ' is-wait' : ''}`} onClick={() => remap(a)} aria-label={`Change key for ${ACTION_LABEL[a]}`}>{wait === a ? 'Press a key' : keyName(map[a][0])}</button></div>)}</div>
-    <p className="kz-muted">Parry also on right mouse. Heavy while guarding spends one resolve for a counter that cannot fail. Pad: X cut, Y heavy, RB parry, B dodge, A jump and interact, LT focus, LB wind, Down heal. Touch: stick on the left, four buttons on the right, ◎ for the context action.</p>
+    <p className="kz-muted">Parry also on right mouse. Heavy while guarding spends one resolve for a counter that cannot fail. Pad: X cut, Y heavy, RB parry, B dodge, A jump and interact, LT focus, LB wind, Down heal, right stick press changes weapon. Touch: stick on the left, four buttons on the right, ◎ for the context action.</p>
     <Menu label="Controls" className="kz-menu--row"><Btn autoFocus onClick={act((e) => e.go(e.prevScreen || 'title'))}>Back</Btn><Btn onClick={act((e) => e.setSettings({ keys: null }))}>Reset keys</Btn></Menu></Panel></div>);
 }
 
@@ -236,14 +232,14 @@ function PlayLayer({ E, ui, act, onExit }) {
   return (<>
     <button type="button" className="kz-pausebtn" onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
-    {ui.phase === 'narr' && <Narration lines={s.prologue ? PROLOGUE : [OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)]]} key={s.ch + (s.prologue ? 'p' : '')} />}
-    {ui.phase === 'ending' && <div className="kz-narr kz-narr--end">{ENDING.map((l, i) => <p key={i} style={{ animationDelay: `${1.2 + i * 2.6}s` }}>{l}</p>)}</div>}
+    {ui.phase === 'narr' && <Narration lines={s.prologue ? PROLOGUE : [...(MEMORIES[s.ch] || []), OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)]]} key={s.ch + (s.prologue ? 'p' : '')} />}
+    {ui.phase === 'ending' && <div className="kz-narr kz-narr--end">{ENDING.map((l, i) => <p key={i} style={{ animationDelay: `${3 + i * 3.4}s` }}>{l}</p>)}</div>}
     {ui.phase === 'credits' && <Credits E={E} />}
     {ui.phase === 'fin' && <Fin E={E} act={act} onExit={onExit} />}
     {ui.mode === 'touch' && ['play', 'standoff', 'dead'].includes(ui.phase) && <Touch E={E} ui={ui} />}
   </>);
 }
-function Narration({ lines }) { return <div className="kz-narr">{lines.map((l, i) => <p key={i} style={{ animationDelay: `${0.4 + i * 1.1}s` }}>{l}</p>)}<small>Press Enter to go on</small></div>; }
+function Narration({ lines }) { return <div className="kz-narr">{lines.map((l, i) => <p key={i} style={{ animationDelay: `${0.4 + i * 2.5}s` }}>{l}</p>)}<small>Press Enter to go on</small></div>; }
 function HaikuPanel({ E, hk, act }) {
   const H = HAIKU[hk.ch];
   const choose = (i) => act((e) => { e.input.script.choose = i + 1; setTimeout(() => { e.input.script.choose = 0; }, 120); });
@@ -290,6 +286,7 @@ function Touch({ E, ui }) {
     <div className="kz-stick" ref={stick} onPointerDown={(e) => { e.preventDefault(); pid.current = e.pointerId; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => { if (pid.current === e.pointerId) move(e); }} onPointerUp={end} onPointerCancel={end}><div className="kz-stick__knob" ref={knob} /></div>
     {ui.canHeal && <button type="button" className="kz-heal" {...hold('heal')} aria-label="Heal">Heal</button>}
     <div className="kz-pad">
+      {E.s && E.s.arms.length > 1 && ui.phase === 'play' && <button type="button" className="kz-tb kz-tb--swap" {...hold('swap')} aria-label="Change weapon">Change</button>}
       <button type="button" className="kz-tb kz-tb--ctx" {...hold('ctx')}>{ctxLabel}</button>
       <button type="button" className="kz-tb kz-tb--heavy" {...hold('heavy')}>Heavy</button>
       <button type="button" className="kz-tb kz-tb--slash" {...hold('slash')}>Cut</button>

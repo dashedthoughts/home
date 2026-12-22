@@ -1,8 +1,8 @@
 // KAZE simulation: pure, deterministic, fixed 60 Hz. No DOM, no Math.random, no wall clock.
 // State is a plain object. step(s, input) advances one tick and pushes render/audio cues into s.cues.
-import { DIFF, ATK, FOES, BOSSES, CHAPTERS, groundH, HAIKU, COMBAT } from './data.js';
+import { DIFF, ATK, FOES, BOSSES, CHAPTERS, groundH, HAIKU, COMBAT, answerTo, MASS, ARMS, ARM_ORDER, armsAt } from './data.js';
 export const DT = 1 / 60;
-const KEYS = ['left', 'right', 'up', 'down', 'run', 'walk', 'dodge', 'slash', 'heavy', 'parry', 'focus', 'interact', 'wind', 'heal', 'confirm', 'cancel'];
+const KEYS = ['left', 'right', 'up', 'down', 'run', 'walk', 'dodge', 'slash', 'heavy', 'parry', 'focus', 'interact', 'wind', 'heal', 'swap', 'confirm', 'cancel'];
 export const blankInput = () => { const o = { choose: 0 }; for (const k of KEYS) o[k] = false; return o; };
 
 function rnd(s) { let a = (s.r = (s.r + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -27,7 +27,8 @@ export function createSim(o = {}) {
     nid: 1, token: 0, tokenCD: 0, slow: 0, cues: [], prev: blankInput(), stats: { tele: {}, teleMin: 9, teleViol: 0, kills: 0, deaths: 0, parries: 0, standoffWins: 0, hits: 0, blocks: 0, blindBlocks: 0, guardBreaks: 0, surprise: 0, nothing: 0 },
     done: false, endT: 0, lethalUnlocked: false, idle: 0,
   };
-  s.p = { x: 120, y: 0, vx: 0, vy: 0, face: 1, hp: 4, hpMax: 4, res: 1, resF: 0, st: 'idle', stt: 0, combo: 0, buf: null, bufT: 0, parryT: 9, parryOk: false, lastRel: -9, ifr: 0, hitDone: false, ox: 120, oy: 0, drawn: false, recoil: 0, cid: 0 };
+  s.arms = ARM_ORDER.filter((a) => armsAt(o.chapter ?? 0).includes(a) || (o.arms || []).includes(a));
+  s.p = { arm: s.arms.includes(o.arm) ? o.arm : 'sword', swapT: 0, x: 120, y: 0, vx: 0, vy: 0, face: 1, hp: 4, hpMax: 4, res: 1, resF: 0, st: 'idle', stt: 0, combo: 0, buf: null, bufT: 0, parryT: 9, parryOk: false, lastRel: -9, ifr: 0, hitDone: false, ox: 120, oy: 0, drawn: false, recoil: 0, cid: 0 };
   loadChapter(s, o.chapter ?? 0, o.checkpoint ?? 0);
   if (o.prologue) { s.prologue = true; s.phase = 'narr'; s.card = null; }
   return s;
@@ -70,8 +71,8 @@ export function step(s, I) {
     case 'standoff': stepStandoff(s, I); break;
     case 'haiku': stepHaiku(s, I); break;
     case 'dead': if (s.pt > 1.3 || (s.pt > 0.4 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash')))) respawn(s); break; // cheap death: back at the shrine in under 2 s
-    case 'narr': if (s.pt > 5.5 || (s.pt > 1.2 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash') || pressed(s, I, 'interact')))) { if (s.prologue) { s.prologue = false; s.phase = 'play'; s.pt = 0; s.card = { ch: s.ch, t: 0 }; } else nextChapter(s); } break;
-    case 'ending': stepEnding(s); if (s.pt > 13 || (s.pt > 3 && pressed(s, I, 'confirm'))) { s.phase = 'credits'; s.pt = 0; } break;
+    case 'narr': if (s.pt > (s.prologue ? 14 : 12) || (s.pt > 1.2 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash') || pressed(s, I, 'interact')))) { if (s.prologue) { s.prologue = false; s.phase = 'play'; s.pt = 0; s.card = { ch: s.ch, t: 0 }; } else nextChapter(s); } break;
+    case 'ending': stepEnding(s); if (s.pt > 15 || (s.pt > 3 && pressed(s, I, 'confirm'))) { s.phase = 'credits'; s.pt = 0; } break;
     case 'credits': if (s.pt > 26 || (s.pt > 1.5 && pressed(s, I, 'confirm'))) { s.phase = 'fin'; s.pt = 0; s.done = true; s.lethalUnlocked = true; } break;
     case 'fin': break;
   }
@@ -83,14 +84,26 @@ export function step(s, I) {
 
 function hint(s, id, src) { if (s.hintsSeen[id]) return; s.hintsSeen[id] = 1; s.hint = { id, t: 0, src: src ?? null }; }
 // a fight hint is about one foe's moment: it goes when that moment does (his attack resolves, his opening closes, he dies)
-const HINT_ENDS = { parry: (st) => st !== 'wind' && st !== 'act', dodge: (st) => st !== 'wind' && st !== 'act', jump: (st) => st !== 'wind' && st !== 'act', riposte: (st) => st !== 'opened', heavy: (st) => st === 'dead' };
+const HINT_ENDS = { parry: (st) => st !== 'wind' && st !== 'act', dodge: (st) => st !== 'wind' && st !== 'act', jump: (st) => st !== 'wind' && st !== 'act', arrow: (st) => st !== 'wind' && st !== 'act' && st !== 'rec', riposte: (st) => st !== 'opened', heavy: (st) => st === 'dead' };
 function hintFoeState(s, f, st) { const h = s.hint; if (h && h.src === f.id && HINT_ENDS[h.id] && HINT_ENDS[h.id](st)) s.hint = null; }
 
 function updateWind(s, I) {
   const W = s.wind, C = CHAPTERS[s.ch];
   W.cd -= DT; W.gt -= DT;
-  if (s.phase === 'play' && pressed(s, I, 'wind') && W.cd <= 0) {
-    const tgt = windTarget(s); W.tx = tgt.x; W.dir = tgt.x >= s.p.x ? 1 : -1; W.gt = 2.8; W.cd = 3.2; W.kind = tgt.kind;
+  const p = s.p, fighting = s.arena || s.arrows.length;
+  if (s.phase === 'play' && fighting && pressed(s, I, 'wind') && W.cd <= 0 && p.st !== 'dead' && p.st !== 'hit') {
+    // in a fight the wind is a wall that leaves him in both directions; it does not interrupt his hands
+    W.cd = W.cdMax = COMBAT.gustCd; W.gt = 0.5; W.dir = p.face; W.fr = { x: p.x, r: 0, hit: {} }; s.stats.gusts = (s.stats.gusts || 0) + 1; cue(s, 'squall', { x: p.x, face: p.face });
+    for (const a of s.arrows) if (!a.ref && !a.wild && Math.abs(a.x - p.x) < COMBAT.gustTurn && (p.x - a.x) * a.vx > 0) { a.ref = true; a.vx = -a.vx * 1.2; a.vy = 60; s.stats.turned = (s.stats.turned || 0) + 1; cue(s, 'turned', { x: a.x, y: a.y }); p.resF += 0.5; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); } }
+  }
+  if (W.fr) {
+    const F = W.fr; F.r += COMBAT.gustV * DT;
+    for (const a of s.arrows) if (!a.ref && !a.wild && Math.abs(a.x - F.x) < F.r && (F.x - a.x) * a.vx > 0) { a.wild = true; a.vx *= -0.22; a.vy = 210; cue(s, 'scattered', { x: a.x, y: a.y }); }
+    for (const q of s.foes) if (!F.hit[q.id] && q.st !== 'dead' && q.st !== 'enter' && Math.abs(q.x - F.x) < F.r) { F.hit[q.id] = 1; const m = MASS[q.boss || q.type] || 1; if (!q.boss && m < 1.5 && Math.abs(q.x - F.x) < 260) { q.kb = Math.sign(q.x - F.x || 1) * COMBAT.gustPush / m; q.guard = 0; } }
+    if (F.r > COMBAT.gustR) W.fr = null;
+  }
+  if (s.phase === 'play' && !fighting && pressed(s, I, 'wind') && W.cd <= 0) {
+    const tgt = windTarget(s); W.tx = tgt.x; W.dir = tgt.x >= s.p.x ? 1 : -1; W.gt = 2.8; W.cd = W.cdMax = 3.2; W.kind = tgt.kind;
     const e = tgt.ev; if (e && e.t === 'hidden') e.revealed = true;
     cue(s, 'gust', { x: s.p.x, tx: tgt.x, kind: tgt.kind });
   }
@@ -119,6 +132,7 @@ export function windTarget(s) {
 // ---------- play ----------
 function stepPlay(s, I) {
   const p = s.p, d = D(s);
+  if (p.slip > 0) p.slip -= DT;
   if (p.gp > 0) p.gp = Math.max(0, p.gp - DT * 0.2); // guard pressure ebbs
   triggers(s);
   if (s.phase !== 'play') return;
@@ -144,6 +158,7 @@ function stepPlay(s, I) {
     if (s.t - s.arena.clearT > (s.arena.boss ? 2.6 : 0.8)) {
       ev.done = true; const boss = s.arena.boss; s.arena = null; s.foes = []; s.arrows = [];
       cue(s, 'clear', { boss });
+      const gift = boss && ARM_ORDER.find((a) => ARMS[a].from === ev.boss); if (gift && !s.arms.includes(gift)) { s.arms = ARM_ORDER.filter((a) => a === gift || s.arms.includes(a)); cue(s, 'gift', { arm: gift }); }
       if (boss) { p.res = s.resMax; s.phase = 'narr'; s.pt = 0; if (s.ch === CHAPTERS.length - 1) { s.phase = 'ending'; s.pt = 0; } }
     }
   }
@@ -210,6 +225,11 @@ function updatePlayer(s, I) {
   const p = s.p, d = D(s);
   p.stt += DT; if (p.ifr > 0) p.ifr -= DT; p.parryT += DT; if (p.recoil > 0) p.recoil -= DT;
   wantAction(s, I);
+  if (p.swapT > 0) p.swapT -= DT;
+  if (pressed(s, I, 'swap') && s.arms.length > 1 && p.swapT <= 0 && (canAct(p) || p.st === 'guard' || ((p.st === 'slash' || p.st === 'heavy') && p.hitDone))) {
+    // changing hands is quick, and it may cancel the tail of a cut: that is how two weapons become one sentence
+    p.arm = s.arms[(s.arms.indexOf(p.arm) + 1) % s.arms.length]; p.swapT = 0.22; p.combo = 0; if (p.y <= 0) setP(p, 'idle'); cue(s, 'swap', { x: p.x, arm: p.arm });
+  }
   // after a block the ronin is thrown back: no new cut until the recoil passes (a buffered cut waits for it)
   if (p.recoil > 0 && (p.buf === 'slash' || p.buf === 'heavy')) p.bufT = Math.max(p.bufT, DT * 2);
   const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
@@ -220,7 +240,7 @@ function updatePlayer(s, I) {
     case 'idle': case 'move': case 'air': {
       // on the road the ronin runs by default (walk to stroll); in a fight or a standoff he walks unless told to run
       const fightPace = !!s.arena || s.phase === 'standoff';
-      const sp = fightPace ? (I.run ? P.run : P.walk) : (I.walk ? P.walk : P.run);
+      const sp = (fightPace ? (I.run ? P.run : P.walk) : (I.walk ? P.walk : P.run)) * (fightPace ? ARMS[p.arm].run : 1);
       const tv = dir * sp;
       if (!fightPace && p.y <= 0 && tv * p.vx >= 0 && Math.abs(tv) > Math.abs(p.vx)) p.vx += Math.sign(tv) * Math.min(Math.abs(tv) - Math.abs(p.vx), P.run / P.runRamp * DT); // ramps up: walk blends into run
       else p.vx += (tv - p.vx) * Math.min(1, DT * (p.y > 0 ? 5 : 14));
@@ -260,8 +280,8 @@ function updatePlayer(s, I) {
       break;
     }
     case 'slash': {
-      const A = P.slash[p.combo];
-      p.vx += ((p.stt < A.wind + A.act ? p.face * 70 : 0) - p.vx) * Math.min(1, DT * 12);
+      const W = ARMS[p.arm], A = W.slash[p.combo];
+      p.vx += ((p.stt < A.wind + A.act ? p.face * W.step : 0) - p.vx) * Math.min(1, DT * 12);
       if (!p.hitDone && p.stt >= A.wind) { p.hitDone = true; playerHit(s, 'slash', A.reach, p.combo); }
       if (p.stt >= A.wind + A.act) {
         if (p.buf === 'slash' && p.combo < 2 && p.recoil <= 0) { p.buf = null; p.combo++; setP(p, 'slash', true); break; }
@@ -271,8 +291,8 @@ function updatePlayer(s, I) {
       break;
     }
     case 'heavy': case 'counter': {
-      const A = p.st === 'heavy' ? P.heavy : P.counter;
-      p.vx += ((p.stt > A.wind * 0.6 && p.stt < A.wind + A.act ? p.face * (p.st === 'counter' ? 520 : 150) : 0) - p.vx) * Math.min(1, DT * 14);
+      const A = ARMS[p.arm][p.st];
+      p.vx += ((p.stt > A.wind * 0.6 && p.stt < A.wind + A.act ? p.face * (p.st === 'counter' ? 520 : A.dash || 150) : 0) - p.vx) * Math.min(1, DT * 14);
       if (!p.hitDone && p.stt >= A.wind) { p.hitDone = true; playerHit(s, p.st, A.reach, 0); }
       if (p.stt >= A.wind + A.act + A.rec) setP(p, 'idle');
       if (p.st === 'heavy' && p.stt >= A.wind + A.act && (p.buf === 'dodge' || p.buf === 'parry')) setP(p, 'idle');
@@ -286,7 +306,7 @@ function updatePlayer(s, I) {
     case 'dead': p.vx *= 0.9; break;
   }
   // physics
-  if (!p.vault && (p.y > 0 || p.vy > 0)) { p.vy -= P.grav * DT; p.y += p.vy * DT; if (p.y <= 0) { p.y = 0; p.vy = 0; if (p.st === 'air') p.st = 'idle'; cue(s, 'land', { x: p.x }); } }
+  if (!p.vault && (p.y > 0 || p.vy > 0)) { p.vy -= P.grav * (p.vy < 0 ? 1.18 : !I.up && p.vy > 160 && p.st === 'air' ? 1.9 : 1) * DT; p.y += p.vy * DT; if (p.y <= 0) { p.y = 0; p.vy = 0; if (p.st === 'air') p.st = 'idle'; cue(s, 'land', { x: p.x }); } }
   const lo = s.arena ? s.arena.x0 : 30, hi = s.arena ? s.arena.x1 : s.len - 20;
   p.x = Math.max(lo, Math.min(hi, p.x + p.vx * DT));
   // foes are solid: no walking through bodies (dodging through is allowed: the roll goes under)
@@ -340,13 +360,14 @@ function bowEffect(s) {
   else if (e.t === 'hidden') { e.done = e.found = true; if (!s.hidden.includes(e.id)) { s.hidden.push(e.id); s.resMax = Math.min(5, s.resMax + 1); } p.res = s.resMax; p.hp = p.hpMax; cue(s, 'secret', { x: e.x, id: e.id }); }
 }
 
-function parryWin(s) { return D(s).parry * (s.charms.includes('fox1') ? 1.2 : 1) + COMBAT.parryEarly; }
+function parryWin(s) { return D(s).parry * ARMS[s.p.arm].win * (s.charms.includes('fox1') ? 1.2 : 1) + COMBAT.parryEarly; }
 // a blow landing now is parried if the guard came from a fresh press no longer ago than the window
 export function parryLive(s) { const p = s.p; return p.st === 'guard' && p.parryOk && s.t - p.parryAt <= parryWin(s) + 1e-9; }
 
 function playerHit(s, kind, reach, combo) {
   const p = s.p; let any = false;
-  cue(s, 'swing', { kind, combo, x: p.x, face: p.face });
+  cue(s, 'swing', { kind, combo, x: p.x, face: p.face, arm: p.arm });
+  if (p.arm === 'fans' && kind === 'heavy') for (const a of s.arrows) if (!a.ref && !a.wild && !a.stuck && (a.x - p.x) * p.face > 0 && Math.abs(a.x - p.x) < 320) { a.ref = true; a.vx = -a.vx * 1.2; a.vy = 60; cue(s, 'turned', { x: a.x, y: a.y }); } // the fans' heavy cut is a gust
   for (const f of s.foes) {
     if (f.st === 'dead') continue; // a foe still walking in, or a boss between phases, can be cut like anyone else
     const dx = (f.x - p.x) * p.face; if (dx < -12 || dx > reach + f.w / 2) continue;
@@ -371,7 +392,7 @@ export function foeGuarded(s, f) {
 function committed(f) { return f.st === 'act' || (f.st === 'wind' && (f.boss || f.stt > 0.12)); }
 
 function hurtFoe(s, f, kind) {
-  const p = s.p, F = foeDef(f), C = COMBAT, away = f.x >= p.x ? 1 : -1, mid = (f.x + p.x) / 2;
+  const p = s.p, W = ARMS[p.arm], F = foeDef(f), C = COMBAT, away = f.x >= p.x ? 1 : -1, mid = (f.x + p.x) / 2;
   const blade = kind === 'slash' || kind === 'heavy' || kind === 'counter';
   // 1. an opened foe (parried, or his guard broken): the riposte. Regular foes die; a boss takes a deep cut.
   if (f.st === 'opened' && kind !== 'arrow') {
@@ -383,7 +404,7 @@ function hurtFoe(s, f, kind) {
   if (!f.engaged && blade && !foeGuarded(s, f)) {
     f.engaged = true; s.stats.hits++; s.stats.surprise++; cue(s, 'surprise', { x: f.x, id: f.id, boss: f.boss });
     if (!f.boss) { const hp = f.hp; f.hp = 0; cue(s, 'cut', { x: f.x, id: f.id, kind, dmg: Math.max(2, hp), surprise: 1 }); return killFoe(s, f, 'surprise'); }
-    const dmg = kind === 'slash' ? C.slash : kind === 'heavy' ? C.heavy : C.counter;
+    const dmg = kind === 'slash' ? W.dmg : kind === 'heavy' ? W.hdmg : C.counter;
     f.hp -= dmg; cue(s, 'cut', { x: f.x, id: f.id, kind, dmg, surprise: 1 });
     if (f.hp <= 0) return killFoe(s, f, kind);
     setF(s, f, 'stagger'); f.stunT = C.surpriseBossStun; f.kb = away * 200; f.lastCid = p.cid; return;
@@ -392,7 +413,7 @@ function hurtFoe(s, f, kind) {
   // 3. a raised guard blocks. Each block fills his guard meter; the hit that fills it breaks the guard and opens him.
   if ((kind === 'slash' || kind === 'heavy') && foeGuarded(s, f)) {
     const max = foeGuardMax(f);
-    f.gm += kind === 'heavy' ? (f.shield ? max : 2) : 1; f.gmT = 0;
+    f.gm += kind === 'heavy' ? (f.shield ? max : 2 * W.gm) : W.gm; f.gmT = 0;
     if (f.gm >= max - 1e-6) {
       f.gm = 0; f.guard = 0; f.shield = 0; s.stats.guardBreaks++;
       cue(s, 'guardbreak', { x: f.x, id: f.id, boss: f.boss });
@@ -408,11 +429,12 @@ function hurtFoe(s, f, kind) {
     return;
   }
   // 4. it lands. Every landed hit costs him health, shows the cut, and moves him.
-  const base = kind === 'slash' ? C.slash : kind === 'arrow' ? C.arrow : kind === 'heavy' ? C.heavy : C.counter;
-  const dmg = base * (f.boss && kind === 'slash' ? C.bossQuick : 1);
+  const base = kind === 'slash' ? W.dmg : kind === 'arrow' ? C.arrow : kind === 'heavy' ? W.hdmg : C.counter;
+  const slip = blade && p.slip > 0 ? C.slipBonus : 0; if (slip) { p.slip = 0; cue(s, 'slipcut', { x: f.x, id: f.id }); }
+  const dmg = base * (f.boss && kind === 'slash' ? C.bossQuick : 1) + slip, mass = MASS[f.boss || f.type] || 1;
   f.hp -= dmg; s.stats.hits++; cue(s, 'cut', { x: f.x, id: f.id, kind, dmg });
   if (f.hp <= 0) return killFoe(s, f, kind);
-  f.kb = away * (kind === 'slash' ? (f.boss ? 50 : 110) : 190);
+  f.kb = away * (kind === 'slash' ? (f.boss ? 60 : 165) : 400) * (blade ? W.push : 1) / mass;
   if (f.st === 'shift') return; // the boss is already reeling back into his second stance
   if (f.boss && f.phase === 1 && f.hp <= f.hpMax / 2) { setF(s, f, 'shift'); f.phase = 2; cue(s, 'phase2', { x: f.x, boss: f.boss }); if (BOSSES[f.boss].shieldP2) f.shield = 1; return; }
   if (f.boss) {
@@ -489,13 +511,12 @@ function updateFoe(s, f) {
       if (f.readyT <= 0 && inRange && !s.token && s.tokenCD <= 0 && p.st !== 'dead' && s.phase === 'play') {
         const list = f.boss ? (f.phase === 2 ? F.p2 : F.p1) : F.moves;
         f.atk = pick(s, f.boss && (p.turtle || 0) >= 2 ? list.map((m) => [m[0], m[1] * (ATK[m[0]].red ? 4 : 1)]) : list);
-        if (f.boss && ATK[f.atk].red) p.turtle = 0;
+        if (f.boss && answerTo(f, f.atk) !== 'parry') p.turtle = 0;
         const fe = f.boss ? F.feint[f.phase - 1] : (F.feint || 0);
         f.feinting = rnd(s) < fe * d.feint; f.feintT = 0.18 + rnd(s) * 0.14;
         s.token = f.id; setF(s, f, 'wind'); f.windT = windupOf(s, f.atk); f.engaged = true; f.guard = 0;
-        cue(s, 'tell', { x: f.x, id: f.id, red: !!ATK[f.atk].red, feint: f.feinting });
-        if (s.ch === 0) hint(s, ATK[f.atk].red ? 'dodge' : 'parry', f.id); else if (ATK[f.atk].red) hint(s, 'dodge', f.id);
-        if (ATK[f.atk].low) hint(s, 'jump', f.id);
+        const how = answerTo(f, f.atk); cue(s, 'tell', { x: f.x, id: f.id, red: how !== 'parry', how, feint: f.feinting });
+        if (how !== 'parry' || s.ch === 0) hint(s, how === 'wind' ? 'arrow' : how, f.id);
       }
       break;
     }
@@ -516,7 +537,8 @@ function updateFoe(s, f) {
       if (A.dash) mv = f.face * (A.dash / A.act);
       if (!f.hitDone) {
         f.hitDone = true;
-        if (A.arrow) { s.arrows.push({ x: f.x + f.face * 30, y: 62, vx: f.face * A.arrow, owner: f.id, ref: false, t: 0, ox: f.x }); cue(s, 'shoot', { x: f.x }); }
+        if (A.arrow) { s.arrows.push({ x: f.x + f.face * 34, y: 84, vx: f.face * A.arrow, vy: 80 * Math.min(1.1, dist / A.arrow) - 22 / Math.max(0.3, dist / A.arrow), owner: f.id, ref: false, t: 0, ox: f.x }); // a shallow arc that comes down at his chest
+          cue(s, 'shoot', { x: f.x }); }
         else strikePlayer(s, f, A);
       } else if (A.dash && !f.hit2) { /* a dashing hit keeps checking during its frames */ strikePlayer(s, f, A, true); }
       if (f.stt >= A.act) { f.hit2 = false; setF(s, f, 'rec'); if (s.token === f.id && !A.next) { s.token = 0; s.tokenCD = 0.35 / d.aggr; } }
@@ -525,8 +547,9 @@ function updateFoe(s, f) {
     case 'rec': {
       // a long-reach boss (the spear) is left overextended after a long attack: that is the opening to walk in and cut
       const overreach = f.boss && F.recLong && (A.reach >= 150 || A.red) ? F.recLong : 1;
-      if (f.stt >= A.rec * (d.rec || 1) * overreach * (f.boss ? COMBAT.bossRec[f.phase - 1] : COMBAT.foeRec)) {
-        if (A.next) { f.atk = A.next; s.token = f.id; setF(s, f, 'wind'); f.windT = windupOf(s, f.atk); cue(s, 'tell', { x: f.x, id: f.id, red: !!ATK[f.atk].red }); }
+      if (f.stt >= A.rec * (d.rec || 1) * overreach * (f.boss ? COMBAT.bossRec[f.phase - 1] : COMBAT.foeRec) + (f.slipped || 0)) {
+        f.slipped = 0;
+        if (A.next) { f.atk = A.next; s.token = f.id; setF(s, f, 'wind'); f.windT = windupOf(s, f.atk); const how = answerTo(f, f.atk); cue(s, 'tell', { x: f.x, id: f.id, red: how !== 'parry', how }); }
         else { if (s.token === f.id) s.token = 0; setF(s, f, 'ready'); f.readyT = (0.4 + rnd(s) * 0.9) * (f.boss ? COMBAT.bossReady[f.phase - 1] : COMBAT.foeReady); f.atk = null; }
       }
       break;
@@ -554,7 +577,11 @@ function updateFoe(s, f) {
   // foes do not overlap one another
   if (f.st !== 'dead' && f.st !== 'enter') for (const g of s.foes) {
     if (g === f || g.st === 'dead' || g.st === 'enter') continue; const m = (f.w + g.w) / 2 - 4, ddx = f.x - g.x;
-    if (Math.abs(ddx) < m) f.x = g.x + (ddx >= 0 ? m : -m);
+    if (Math.abs(ddx) < m) {
+      f.x = g.x + (ddx >= 0 ? m : -m);
+      // thrown into the next man: he takes most of it, and loses his footing
+      if (f.kb && Math.abs(f.kb) > COMBAT.domino && f.kb * ddx < 0 && !g.boss) { g.kb = f.kb * 0.7 / (MASS[g.type] || 1); f.kb *= 0.25; if (g.st !== 'act' && g.st !== 'opened') { setF(s, g, 'stun'); g.stunT = 0.45; } cue(s, 'domino', { x: g.x, id: g.id }); }
+    }
   }
   // a striking or lunging foe stops short of the ronin's hip (bodyMin), never through him
   if (f.st !== 'dead' && f.st !== 'enter') { const m = COMBAT.bodyMin; if (Math.abs(f.x - p.x) < m && p.st !== 'dodge') f.x = p.x + (f.x >= p.x ? m : -m); }
@@ -567,9 +594,16 @@ function strikePlayer(s, f, A, cont) {
   if (cont) f.hit2 = true;
   if (p.st === 'dead') return;
   if (A.low && p.y > 16) { cue(s, 'evade', { x: p.x }); return; }
-  if (p.ifr > 0) { cue(s, 'evade', { x: p.x }); return; }
+  if (p.ifr > 0) {
+    // slipped at the last moment: his weight carries him past, and the next cut bites deeper
+    if (p.st === 'dodge' && p.stt < 0.26 && !cont && !f.slipped) { f.slipped = COMBAT.slipOver; p.slip = COMBAT.slipT; s.slow = Math.max(s.slow || 0, 0.16); s.stats.slips = (s.stats.slips || 0) + 1; p.resF += 0.25; cue(s, 'slip', { x: p.x, id: f.id }); }
+    cue(s, 'evade', { x: p.x }); return;
+  }
   const guarding = p.st === 'guard' && (f.x - p.x) * p.face > -6;
-  if (guarding && !A.red) {
+  const how = answerTo(f, f.atk);
+  const W = ARMS[p.arm], meets = how === 'parry' || (how === 'dodge' && W.parry.crush && parryLive(s));
+  if (guarding && !meets) cue(s, 'crushed', { x: (p.x + f.x) / 2, id: f.id });
+  if (guarding && meets) {
     if (parryLive(s)) {
       p.parryOk = false; p.turtle = 0; s.stats.parries++; setF(s, f, 'opened'); cue(s, 'parry', { x: (p.x + f.x) / 2, id: f.id }); s.slow = 0.18;
       p.resF += 0.5; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); }
@@ -588,7 +622,7 @@ function strikePlayer(s, f, A, cont) {
   hurtPlayer(s, A.dmg * d.dmg * caught * (f.boss && f.phase === 2 ? Math.min(d.boss2 || 1, BOSSES[f.boss].boss2 || 9) : 1), f.x, A.push);
 }
 function hurtPlayer(s, dmg, fromX, push) {
-  const p = s.p; p.hp -= dmg; p.ifr = P.ifrHit; setP(p, 'hit'); p.vy = 0; const dir = p.x >= fromX ? 1 : -1; p.vx = dir * (push || 190);
+  const p = s.p; p.hp -= dmg; p.ifr = P.ifrHit; setP(p, 'hit'); p.vy = 0; const dir = p.x >= fromX ? 1 : -1; p.vx = dir * (push || (dmg > 1 ? 330 : 210));
   cue(s, 'hurt', { x: p.x, dmg }); if (p.hp <= 0) die(s);
 }
 function die(s) {
@@ -605,22 +639,26 @@ function respawn(s) {
 function updateArrows(s) {
   const p = s.p;
   for (const a of s.arrows) {
-    a.t += DT; a.ox = a.x; a.x += a.vx * DT;
-    if (a.dead) continue;
+    a.t += DT; if (a.stuck) { a.stuck += DT; a.ox = a.x; continue; }
+    a.ox = a.x; a.x += a.vx * DT; a.vy = (a.vy || 0) - (a.wild ? 900 : 160) * DT; a.y += a.vy * DT;
+    if (a.wild) { a.spin = (a.spin || 0) + DT * 14; if (a.y <= 2) { a.y = 2; a.stuck = 0.01; a.ox = a.x; } continue; }
+    if (a.y <= 2) { a.y = 2; a.stuck = 0.01; continue; } // it comes down in the grass and stays there
     if (!a.ref) {
       if (Math.abs(a.x - p.x) < 18 && p.st !== 'dead') {
-        if (p.ifr > 0 || p.y > 50) continue;
-        if (p.st === 'guard' && (a.vx < 0) === (p.face > 0)) {
-          if (p.parryOk && s.t - p.parryAt <= parryWin(s) + 0.04) { p.parryOk = false; a.ref = true; a.vx = -a.vx * 1.15; s.stats.parries++; cue(s, 'reflect', { x: a.x }); p.resF += 0.5; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); } }
-          else { a.dead = true; cue(s, 'deflect', { x: a.x, arrow: 1 }); }
-        } else { a.dead = true; hurtPlayer(s, D(s).dmg, a.x - a.vx, 120); }
+        if (p.ifr > 0) { if (!a.missed) { a.missed = 1; cue(s, 'evade', { x: p.x }); } continue; }
+        if (p.y > a.y - 14) continue;
+        const front = p.st === 'guard' && (a.vx < 0) === (p.face > 0), how = ARMS[p.arm].arrows;
+        if (front && how === 'drop') { a.wild = true; a.vx *= -0.18; a.vy = 190; cue(s, 'knocked', { x: a.x, y: a.y }); continue; }
+        if (front && how === 'return') { if (parryLive(s)) { p.parryOk = false; a.ref = true; a.vx = -a.vx * 1.25; a.vy = 60; s.stats.parries++; cue(s, 'reflect', { x: a.x, y: a.y }); p.resF += 0.5; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); } } else { a.wild = true; a.vx *= -0.18; a.vy = 190; cue(s, 'knocked', { x: a.x, y: a.y }); } continue; }
+        if (p.st === 'guard') { cue(s, 'pierced', { x: a.x }); s.hintsSeen.arrow = 0; hint(s, 'arrow'); } // a blade is a hand's breadth of steel: it goes past
+        a.dead = true; hurtPlayer(s, D(s).dmg, a.x - a.vx, 120);
       }
     } else {
       for (const f of s.foes) if (f.st !== 'dead' && f.st !== 'enter' && Math.abs(f.x - a.x) < f.w / 2 + 6) { a.dead = true; hurtFoe(s, f, 'arrow'); break; }
     }
   }
   const lo = s.arena ? s.arena.x0 - 400 : p.x - 1500, hi = s.arena ? s.arena.x1 + 400 : p.x + 1500;
-  s.arrows = s.arrows.filter((a) => !a.dead && a.t < 3 && a.x > lo && a.x < hi);
+  s.arrows = s.arrows.filter((a) => !a.dead && (a.stuck ? a.stuck < 7 : a.t < 3) && a.x > lo && a.x < hi);
 }
 
 function updateFox(s) {
