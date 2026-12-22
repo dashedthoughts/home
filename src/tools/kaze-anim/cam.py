@@ -1,8 +1,8 @@
 """The camera. The rig is posed side-on; the drawing is made from a low lens a little in front of the fighter,
 so what comes at you looms and what trails falls away. `cam` turns the view (degrees), `lens` is how near the eye is (0 flat .. 1 in his face)."""
 import numpy as np
-CAM, LENS, EYE = 14., .5, 17.
-def view(P): return P.get('cam', CAM), P.get('lens', LENS), P['x']
+CAM, LENS, EYE = 14., .2, 17.   # a long lens: heads and hats keep their true size
+def view(P): return P.get('cam', CAM), min(P.get('lens', LENS), .28), P['x']
 def project(A, P):
     """world points (n, 3) -> what the eye sees, still in units; z stays usable for depth"""
     A = np.asarray(A, float); a, l, cx = view(P); 
