@@ -1,6 +1,6 @@
 // KAZE bot: a scripted player that reads the simulation state and plays fair-ish (it reacts to telegraphs,
 // it does not peek at RNG). Used by the node test and by window.__game.bot(true).
-import { ATK } from './data.js';
+import { ATK, answerTo } from './data.js';
 import { D, blankInput, DT } from './sim.js';
 
 export function makeBot(o = {}) { return { k: 0, guardUntil: 0, sloppy: o.sloppy || 0, seed: o.seed || 1, secrets: o.secrets ?? false, haiku: o.haiku ?? true }; }
@@ -35,21 +35,21 @@ export function botInput(s, m) {
     if (!th || tl < th.tl) th = { f, A, tl, dist };
   }
   let arrow = null;
-  for (const a of s.arrows) { if (a.ref) continue; const toward = (p.x - a.x) * a.vx > 0; if (!toward) continue; const ta = (Math.abs(a.x - p.x) - 18) / Math.abs(a.vx); if (!arrow || ta < arrow.ta) arrow = { a, ta }; }
+  for (const a of s.arrows) { if (a.ref || a.wild || a.stuck) continue; const toward = (p.x - a.x) * a.vx > 0; if (!toward) continue; const ta = (Math.abs(a.x - p.x) - 18) / Math.abs(a.vx); if (!arrow || ta < arrow.ta) arrow = { a, ta }; }
   const busy = p.st === 'slash' || p.st === 'heavy' || p.st === 'counter' || p.st === 'heal' || p.st === 'bow' || p.st === 'dodge' || p.st === 'hit';
   // keep holding guard through the hit
   if (m.guardUntil > s.t) { I.parry = true; if (th && th.f.st === 'act') I.parry = true; return I; }
   if (th) {
     const face = th.f.x > p.x ? 1 : -1;
-    if (th.A.red) {
+    if (answerTo(th.f, th.f.atk) !== 'parry') {
       if (th.tl <= 0.09) { if (face > 0) I.left = true; else I.right = true; tap('dodge'); return I; }
     } else if (th.tl <= pw * 0.5 + 0.017) {
       if (p.face !== face && !busy) { if (face > 0) I.right = true; else I.left = true; }
       I.parry = !s.prev.parry; if (I.parry) m.guardUntil = s.t + 0.25; return I;
     }
   }
-  if (arrow && arrow.ta <= pw * 0.45 + 0.017) { const face = arrow.a.vx < 0 ? 1 : -1; if (p.face !== face) { if (face > 0) I.right = true; else I.left = true; } I.parry = !s.prev.parry; if (I.parry) m.guardUntil = s.t + 0.15; return I; }
-  if (arrow && arrow.ta < 0.5) { const face = arrow.a.vx < 0 ? 1 : -1; if (p.face !== face && !busy) { if (face > 0) I.right = true; else I.left = true; } return I; }
+  if (arrow && arrow.ta < 0.3 && s.wind.cd <= 0) { tap('wind'); return I; }
+  if (arrow && arrow.ta < 0.1 && !busy) { if (arrow.a.vx < 0) I.right = true; else I.left = true; tap('dodge'); return I; }
   const soon = th && th.tl < 0.42;
   if (foes.length) {
     // riposte anything we opened
@@ -115,7 +115,7 @@ export function personaInput(s, m) {
   for (const f of foes) if (f.st === 'wind' && f.stt < DT * 1.5) {
     const A = ATK[f.atk]; const roll = pr(m); let act = 'none';
     if (pr(m) < (m.miss || 0) || pr(m) < m.greed) act = 'none'; // missed it, or greed: keeps cutting through the telegraph
-    else if (A.red || A.low) act = roll < m.dodge ? 'dodge' : 'none';
+    else if (answerTo(f, f.atk) !== 'parry') act = roll < m.dodge ? 'dodge' : 'none';
     else if (roll < m.parry) act = 'parry'; else if (roll < m.parry + (1 - m.parry) * m.guard) act = 'guard';
     m.plans.set(f.id, { act, t0: s.t, windT: f.windT, jit: (pr(m) - 0.5) * 0.06 + pr(m) * pr(m) * (m.jit || 0) });
   }
@@ -128,8 +128,8 @@ export function personaInput(s, m) {
     if (pl.act === 'parry' && left <= 0.09 + pl.jit) { I.parry = !s.prev.parry; m.guardUntil = s.t + 0.25; pl.act = 'done'; return I; }
     if (pl.act === 'dodge' && left <= 0.1) { if (f.x > p.x) I.left = true; else I.right = true; tap('dodge'); pl.act = 'done'; return I; }
   }
-  // arrows: the competent parry them back, others guard or eat them
-  for (const a of s.arrows) { if (a.ref || (p.x - a.x) * a.vx <= 0) continue; const ta = (Math.abs(a.x - p.x) - 18) / Math.abs(a.vx); if (ta < 0.12 && m.guard > 0 && pr(m) < 0.5 + m.parry * 0.5) { const face = a.vx < 0 ? 1 : -1; if (p.face !== face) { if (face > 0) I.right = true; else I.left = true; } I.parry = !s.prev.parry; m.guardUntil = s.t + 0.2; return I; } }
+  // arrows: the competent call the wind, the learner sometimes does, otherwise a late roll
+  for (const a of s.arrows) { if (a.ref || a.wild || a.stuck || (p.x - a.x) * a.vx <= 0) continue; const ta = (Math.abs(a.x - p.x) - 18) / Math.abs(a.vx); if (ta < 0.24 && s.wind.cd <= 0 && m.guard > 0 && pr(m) < 0.02 + m.parry * 0.25) { tap('wind'); return I; } if (ta < 0.09 && m.dodge > 0 && pr(m) < m.dodge * 0.5) { if (a.vx < 0) I.right = true; else I.left = true; tap('dodge'); return I; } }
   const busy = p.st !== 'idle' && p.st !== 'move' && p.st !== 'air';
   if (foes.length) {
     const tgt = foes.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0], face = tgt.x > p.x ? 1 : -1, dist = Math.abs(tgt.x - p.x);

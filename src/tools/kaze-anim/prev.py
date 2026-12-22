@@ -1,0 +1,39 @@
+"""quick contact sheets: python3 prev.py <who> clip clip ... [--s 2]"""
+import sys, importlib, numpy as np
+from multiprocessing import Pool
+from bake import *
+from fling import fling
+S = '/tmp/claude-0/s/358011932596/scratchpad/kz/'
+def build(who, name, every=1):
+    m = importlib.import_module('clips_'+who.split(':')[0]); D = m.C if ':' not in who else m.ALL[who.split(':')[1]]; c = D[name]; L = getattr(m, 'LOOK', None) or look()
+    if ':' in who: L = m.LOOKS[who.split(':')[1]]
+    fig = Figure(L); n = len(c['poses']); 
+    JS = [solve(p, fig.B) for p in c['poses']]
+    fig.reset(JS[0]); X = []
+    vel = c['vel'] or 0
+    for _ in range(20): fig.simulate(JS[0], JS[0], 1/30, np.array([-8.-vel, 0, 0]))
+    prev = JS[0]
+    for r in range(2 if c['loop'] else 1):
+        X = []
+        for i in range(n): fig.simulate(prev, JS[i], c['dt'][i], np.array([-8.-vel+np.sin(i)*10, 0, 0])); prev = JS[i]; X.append(fig.snapshot())
+    T = sum(c['dt']); cyc = max(1, round(T/.62)) if c['loop'] else T/.62
+    X = [fig.wave(x, cyc*i/n) for i, x in enumerate(X)]
+    c['tr'], c['dr'] = fling(fig, JS, X, c['dt'], vel, c['loop'])
+    return fig, c, JS, X
+def job(a):
+    who, name, sc, box, mx = a; fig, c, JS, X = build(who, name); n = len(X); idx = range(n) if n <= mx else sorted(set(np.linspace(0, n-1, mx).round().astype(int)))
+    return [on(paint(fig, JS[i], c['poses'][i], X[i], box, sc, seed=(i//2) % 4, trails=c['tr'][i], drops=c['dr'][i])) for i in idx], [f'{name} {i}' for i in idx], [max(JS[i].get('rshort', 0), JS[i].get('lshort', 0)) for i in range(n)]
+if __name__ == '__main__':
+    a = [x for x in sys.argv[1:] if not x.startswith('-')]; who = a[0]; names = a[1:]
+    sc = 1.7; box = (-72, -4, 84, 128); mx = 12
+    for x in sys.argv:
+        if x.startswith('--s='): sc = float(x[4:])
+        if x.startswith('--n='): mx = int(x[4:])
+        if x.startswith('--box='): box = tuple(float(q) for q in x[6:].split(','))
+    with Pool(4) as p: R = p.map(job, [(who, k, sc, box, mx) for k in names], chunksize=1)
+    im = []; lb = []
+    for (g, l, sh), k in zip(R, names):
+        while len(im) % mx: im.append(Image.new('RGB', im[0].size, (226, 217, 198))); lb.append('')
+        im += g; lb += l
+        if max(sh) > 1: print(k, 'leg reach short by', [round(float(q), 1) for q in sh])
+    sheet(im, mx if mx <= 12 else 12, S+'prev.png', lb)

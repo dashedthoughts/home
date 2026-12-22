@@ -2,7 +2,7 @@
 //   node tools/build-game.mjs <id> <outdir>      → <outdir>/index.html (+ assets/)
 // The page mounts src/games/<id>/index.jsx full-screen with the site tokens and that game's CSS.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, mkdirSync, existsSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, resolve } from 'node:path';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,4 +24,6 @@ const css = ['src/styles/tokens.css', 'src/styles/arcade.css', `src/styles/games
 const tpl = readFileSync(join(here, 'template.html'), 'utf8');
 const head = tpl.slice(tpl.indexOf('<head>') + 6, tpl.indexOf('<style>'));
 writeFileSync(join(ROOT, 'index.html'), `<!doctype html><html lang="en"><head>${head}<style>${css}\nhtml,body,#root{height:100%;margin:0;background:#0d0d0d}</style></head><body><div id="root"></div><script type="module" src="./assets/${basename(entry)}"></script></body></html>`);
+const media = join(here, '../media', id); // painted pictures the game fetches at run time
+if (existsSync(media)) { rmSync(join(ROOT, 'media', id), { recursive: true, force: true }); cpSync(media, join(ROOT, 'media', id), { recursive: true }); }
 console.log(`built ${id} → ${ROOT} (${Object.values(result.metafile.outputs).reduce((a, o) => a + o.bytes, 0) >> 10} KB unminified)`);

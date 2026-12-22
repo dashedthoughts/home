@@ -1,0 +1,194 @@
+// KAZE actors: plays the painted figures. Every drawing was made offline (src/tools/kaze-anim) and packed per character as
+// media/kaze/fig/<who>.<d|m>.bin: a length, a JSON index, then one WebP sheet per clip. This module fetches the packs,
+// decodes clips as they are needed, chooses the drawing for each moment from the sim's own clock, and paints the sword's
+// ink. It never writes to the sim.
+import { INK, clamp, lerp, ribbon } from './brush.js';
+import { P as PT, standoffPose } from './sim.js';
+import { ATK } from './data.js';
+
+export const SC = 1.15; // world units per drawing unit: hat top about 122
+const BASE = 'media/kaze/fig/', PX = { d: 2.2, m: 1.25 };
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------- packs ----------
+class Pack {
+  constructor(who, tier, shelf) {
+    this.who = who; this.tier = tier; this.px = PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.want = new Set(); this.fetch();
+  }
+  fetch() {
+    if (typeof fetch !== 'function') return;
+    fetch(BASE + this.who + '.' + this.tier + '.bin').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((buf) => {
+      const n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+      for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.st = 0; c.seen = 0; c.bytes = c.size[0] * c.size[1] * 4; c.buf = new Uint8Array(buf, 4 + n + c.o[0], c.o[1]); }
+      this.clips = J; for (const k of this.want) this.warm(k);
+    }).catch(() => { if (this.err++ < 3) setTimeout(() => this.fetch(), 1200 * this.err); });
+  }
+  warm(k) { if (!this.clips) { this.want.add(k); return; } const c = this.clips[k]; if (c) this.shelf.decode(c); }
+}
+export class Cast {
+  constructor() { this.tier = 'd'; this.p = new Map(); this.live = []; this.bytes = 0; this.tick = 0; this.q = []; this.busy = 0; }
+  pick(k, dpr) { // the small set for phones and slow machines
+    const mem = typeof navigator !== 'undefined' && navigator.deviceMemory, save = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
+    this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.cap = this.tier === 'd' ? 380e6 : 150e6; void dpr;
+  }
+  pack(who) { let p = this.p.get(who); if (!p) { p = new Pack(who, this.tier, this); this.p.set(who, p); } return p; }
+  // fetch what the chapter needs, drop what it does not
+  chapter(list) { for (const w of list) this.pack(w); for (const [k, p] of this.p) if (!list.includes(k)) { if (p.clips) for (const n in p.clips) this.free(p.clips[n]); this.p.delete(k); } }
+  free(c) { if (c.st === 3) { c.bmp.close && c.bmp.close(); this.bytes -= c.bytes; } c.bmp = null; c.st = 0; const i = this.live.indexOf(c); if (i >= 0) this.live.splice(i, 1); }
+  decode(c) { if (c.st) return; c.st = 1; this.q.push(c); this.pump(); }
+  pump() {
+    while (this.busy < 3 && this.q.length) {
+      const c = this.q.shift(); if (c.st !== 1) continue; c.st = 2; this.busy++;
+      createImageBitmap(new Blob([c.buf], { type: 'image/webp' })).then((b) => { this.busy--; if (c.st !== 2) { b.close && b.close(); } else { c.bmp = b; c.st = 3; c.seen = this.tick; this.bytes += c.bytes; this.live.push(c); this.trim(); } this.pump(); }).catch(() => { this.busy--; c.st = 0; this.pump(); });
+    }
+  }
+  trim() { if (this.bytes < this.cap) return; const L = this.live.slice().sort((a, b) => a.seen - b.seen); for (const c of L) { if (this.bytes < this.cap * 0.85 || this.tick - c.seen < 240) break; this.free(c); } }
+  get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = this.tick; return c; }
+  has(who, name) { const p = this.p.get(who); return !p || !p.clips || !!p.clips[name]; }
+  ready(who) { const p = this.p.get(who); return !!(p && p.clips); }
+}
+
+export const frameAt = (c, t) => {
+  if (c.loop) t = ((t % c.dur) + c.dur) % c.dur; if (t <= 0) return 0; if (t >= c.dur) return c.n - 1;
+  let a = 0, b = c.n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (c.T[m] <= t) a = m; else b = m - 1; } return a;
+};
+export const newFig = () => ({ t: 0, cn: '', ct: 0, gp: Math.random(), steel: null, tr: null, last: null, ghosts: [], kick: 0 });
+
+// draw one frame; returns the points effects hang from: blade tip, guard, head
+export function drawFrame(g, c, i, x, y, face, alpha = 1, scale = SC) {
+  const F = c.f[i], k = scale / c.pack.px; g.globalAlpha = alpha;
+  if (face < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(c.bmp, F[0], F[1], F[2], F[3], F[4] * k, F[5] * k, F[2] * k, F[3] * k); g.restore(); }
+  else g.drawImage(c.bmp, F[0], F[1], F[2], F[3], x + F[4] * k, y + F[5] * k, F[2] * k, F[3] * k);
+  g.globalAlpha = 1;
+}
+export const point = (q, x, y, face, scale = SC) => [x + q[0] * face * scale, y - q[1] * scale];
+
+// the figure `fig` of character `who` shows sel = {n: clip, t: seconds} or {n, u: 0..1 round the cycle} or {n, i: frame}
+export function show(cast, g, fig, who, sel, x, y, face, alpha = 1) {
+  let c = sel && cast.get(who, sel.n), i = 0;
+  if (c && c.st === 3) { i = sel.i != null ? clamp(sel.i | 0, 0, c.n - 1) : sel.u != null ? Math.floor((((sel.u % 1) + 1) % 1) * c.n) % c.n : frameAt(c, sel.t || 0); fig.last = { c, i }; }
+  else if (fig.last && fig.last.c.st === 3) { c = fig.last.c; i = fig.last.i; } // the next clip is still wet: hold the last drawing
+  else return fig.geo || null;
+  drawFrame(g, c, i, x, y, face, alpha); fig.shown = [c, i, x, y, face];
+  const tip = point(c.tip[i], x, y, face), G = point(c.base[i], x, y, face), Hd = point(c.head[i], x, y, face);
+  return (fig.geo = { tip, G, Hd, N: [Hd[0], Hd[1] + 14], c, i, x, y, face });
+}
+
+// ---------- which drawing: the ronin ----------
+const STRIKE = { slash: ['slash1', 'slash2', 'slash3'] };
+export function chooseRonin(r, s, p, fig, dt, mode) {
+  const sp = Math.abs(p.vx), play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; };
+  const still = { idle: 1, move: 1 }; let st = mode === 'title' ? 'idle' : p.st; const was = fig.st; fig.st = st; fig.face = p.face;
+  if (mode === 'title') { fig.steel = false; return play('idle'); }
+  if (s.phase === 'ending') { if (s.pt > 2.5) return s.pt - 2.5 < 1.33 ? { n: 'kneel', t: s.pt - 2.5 } : play('seiza'); return play('idle'); }
+  // steel: the sword comes out when a fight begins and goes home, slowly, when it is over
+  if (fig.steel == null) fig.steel = !!p.drawn;
+  if (!still[st]) { if (st !== 'dodge' && st !== 'air' && st !== 'hit' && st !== 'heal' && st !== 'bow' && st !== 'take' && st !== 'sit' && st !== 'dead' && st !== 'focus' && st !== 'iai') fig.steel = true; }
+  if (p.drawn && !fig.steel && s.phase !== 'standoff' && still[st]) { fig.steel = true; if (sp < 60) fig.tr = { n: 'draw', t: 0 }; }
+  if (!p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
+  const steel = fig.steel;
+  if (st === 'move' || st === 'idle') {
+    const D = 1 / SC;
+    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || 0.4; const quiet = fig.tr.n === 'start' ? sp > 8 : fig.tr.n === 'stop' ? st === 'idle' || sp < 90 : sp < 40; if (fig.tr.t >= L || !quiet) fig.tr = null; }
+    if (was === 'air' && !fig.tr && sp < 60) fig.tr = { n: 'land', t: 0 };
+    if (st === 'idle' && fig.fast > 190 && !steel && !fig.tr) fig.tr = { n: 'stop', t: 0 };
+    if (st === 'move' && was === 'idle' && !steel && (fig.fast || 0) < 30 && !fig.tr) { fig.tr = { n: 'start', t: 0 }; fig.gp = 0; }
+    fig.fast = st === 'move' ? Math.max(sp, (fig.fast || 0) - dt * 900) : 0;
+    if (fig.tr) { fig.cn = ''; return { n: fig.tr.n, t: fig.tr.t }; }
+    if (sp > 10) {
+      const run = sp > 195, n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', stride = { run: 169, runsword: 166, walk: 85, stalk: 91 }[n];
+      fig.gp = (fig.gp + sp * dt * D / stride) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
+    }
+    fig.idleT = (fig.idleT || 0) + dt; if (!steel && fig.idleT > 7 && s.phase === 'play') { fig.idleT = 0; fig.tr = { n: 'look', t: 0 }; }
+    return play(steel ? 'guardidle' : 'idle');
+  }
+  fig.tr = null; fig.fast = 0; fig.idleT = 0;
+  switch (st) {
+    case 'air': return { n: 'jump', t: clamp((PT.jumpV - p.vy) / (2 * PT.jumpV), 0, 0.99) * 0.58 };
+    case 'guard': {
+      const X = fig.pfx; if (X) { X.t += r.hitstop > 0 ? 0 : dt; if (X.t < (X.big ? 0.35 : 0.31)) return { n: X.big ? 'parry' : 'block', t: X.t }; fig.pfx = null; }
+      return p.stt < 0.08 ? { n: 'guardin', t: p.stt } : play('guard');
+    }
+    case 'dodge': fig.face = p.dodgeDir || p.face; if (p.vault || fig.cn === 'dash') { fig.cn = 'dash'; return { n: 'dash', t: p.stt }; } fig.cn = 'dodge'; return { n: 'dodge', t: p.stt };
+    case 'slash': fig.cn = 'slash'; return { n: p.y > 10 ? 'airslash' : STRIKE.slash[p.combo || 0], t: p.stt };
+    case 'heavy': case 'counter': case 'hit': case 'heal': case 'bow': case 'take': fig.cn = st; return { n: st, t: p.stt };
+    case 'sit': return s.pt < 1.33 ? { n: 'kneel', t: s.pt } : play('seiza');
+    case 'kneel': return play('seiza');
+    case 'dead': fig.cn = 'dead'; return { n: 'dead', t: s.phase === 'dead' ? s.pt : p.stt };
+    case 'focus': if (was !== 'focus') fig.fo = 0; fig.fo = (fig.fo || 0) + dt; return fig.fo < 0.54 ? { n: 'focusin', t: fig.fo } : play('focus');
+    case 'iai': { const t = s.so ? s.so.t : p.stt; fig.steel = t < 1.1; return s.so && s.so.st === 'cut' ? { n: 'iai', t } : { n: 'focus', t }; }
+  }
+  return play('idle');
+}
+
+// ---------- which drawing: everyone else ----------
+const ALIAS = { combo: ['cut'], dthrust: ['thrust', 'rthrust', 'cut'], thrust: ['thrust', 'rthrust'], rthrust: ['rthrust', 'thrust'], cut2: ['cut2', 'cut'], bash: ['bash', 'overhead'], sweep: ['sweep', 'cut2', 'cut'], lunge: ['lunge', 'rthrust', 'thrust'], overhead: ['overhead', 'cut'] };
+const pickClip = (cast, who, names) => { for (const n of names) if (cast.has(who, n)) return n; return 'idle'; };
+export const atkClip = (cast, who, atk) => pickClip(cast, who, ALIAS[atk] || [atk, 'cut', 'thrust', 'overhead']);
+export function chooseFoe(cast, f, who, fig, dt, rec) {
+  const play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = Math.random() * 0.5; } else fig.ct += dt; return { n, t: fig.ct }; }, sp = Math.abs(f.vx), t = f.stt;
+  const seg = (n, a, k) => { const c = cast.get(who, n); fig.cn = n; if (!c) return { n, i: 0 }; const S = c.seg3 || [c.n, 0, 0], o = a === 0 ? 0 : a === 1 ? S[0] : S[0] + S[1]; return { n, i: o + Math.min(S[a] - 1, Math.floor(clamp(k, 0, 0.9999) * S[a])) }; };
+  switch (f.st) {
+    case 'wind': return seg(atkClip(cast, who, f.atk), 0, t / (f.windT || 0.5));
+    case 'act': return seg(atkClip(cast, who, f.atk), 1, t / ((ATK[f.atk] || {}).act || 0.12));
+    case 'rec': return seg(atkClip(cast, who, f.atk), 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
+    case 'stun': fig.cn = 'stun'; return { n: 'stun', t: t * 0.4 / Math.max(0.2, f.stunT || 0.32) };
+    case 'stagger': case 'opened': fig.cn = 'open'; return t < 0.45 ? { n: 'openin', t } : { n: 'open', t };
+    case 'block': fig.cn = 'block'; return { n: 'block', t };
+    case 'shift': fig.cn = 'shift'; return { n: 'shift', t };
+  }
+  if (sp > 6) { const w = cast.get(who, 'walk'), st = (w && w.stride) || 88, dir = Math.sign(f.vx) * f.face || 1; fig.gp = (((fig.gp + dir * sp * dt / (st * SC)) % 1) + 1) % 1; fig.cn = 'walk'; return { n: 'walk', u: fig.gp }; }
+  if ((f.guard || 0) >= 0.6 && who !== 'archer') return play('guard').t < 0.18 ? { n: 'guard', t: fig.ct } : { n: 'guard', t: 9 };
+  return play('idle');
+}
+export function chooseDuel(cast, so, who, fig, dt) { // the man across from him in a standoff
+  const play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; }, pose = standoffPose(so), has = cast.has(who, 'sowait');
+  if (pose === 'walk' || pose === 'next') { fig.gp = (fig.gp + (pose === 'next' ? 220 : 150) * dt / (88 * SC)) % 1; if (so.t > 1.5) return play(has ? 'sowait' : 'idle'); return { n: 'walk', u: fig.gp }; }
+  if (!has) { const n = atkClip(cast, who, 'thrust'), c = cast.get(who, n), S = (c && c.seg3) || [18, 7, 20]; if (pose === 'tell') return { n, i: Math.floor(S[0] * clamp((so.t - so.tellAt) / 0.42, 0, 0.95)) }; if (pose === 'feint') return { n, i: 3 }; if (pose === 'strike' || pose === 'fail') return { n, i: S[0] + Math.min(S[1] - 1, Math.floor((pose === 'strike' ? so.ts : so.t + 0.1) * 40)) }; return play('idle'); }
+  if (pose === 'tell') return { n: 'sotell', t: so.t - so.tellAt }; if (pose === 'feint') return play('sofeint');
+  if (pose === 'strike') return { n: 'sostrike', t: Math.min(0.1, so.ts * 0.25) }; if (pose === 'fail') return { n: 'sostrike', t: so.t + 0.06 };
+  return play('sowait');
+}
+
+// ---------- the sword's ink ----------
+// A cut is one loaded stroke: the brush lands, swells through the belly of the arc, splits into bristles and dries from the
+// tail. The path is the blade's own path through the drawings, turned about the hands so a fast arc stays an arc.
+function arcOf(c, i0, i1) {
+  const key = i0 + ':' + i1; c.arcs = c.arcs || {}; if (c.arcs[key]) return c.arcs[key]; const out = []; let pa = null;
+  for (let i = i0; i < i1; i++) {
+    const a = c.tip[i], b = c.tip[i + 1], A = c.base[i], B = c.base[i + 1]; let an = Math.atan2(a[1] - A[1], a[0] - A[0]), bn = Math.atan2(b[1] - B[1], b[0] - B[0]); if (pa != null) while (an - pa > Math.PI) an -= 2 * Math.PI; if (pa != null) while (an - pa < -Math.PI) an += 2 * Math.PI;
+    while (bn - an > Math.PI) bn -= 2 * Math.PI; while (bn - an < -Math.PI) bn += 2 * Math.PI; const ra = Math.hypot(a[0] - A[0], a[1] - A[1]), rb = Math.hypot(b[0] - B[0], b[1] - B[1]), n = Math.max(2, Math.ceil(Math.abs(bn - an) / 0.045));
+    for (let j = 0; j < n; j++) { const u = j / n; out.push([lerp(A[0], B[0], u), lerp(A[1], B[1], u), lerp(an, bn, u), lerp(ra, rb, u), i + u]); } pa = bn;
+  }
+  const l = c.tip[i1], L = c.base[i1]; out.push([L[0], L[1], pa ?? 0, Math.hypot(l[0] - L[0], l[1] - L[1]), i1]);
+  return (c.arcs[key] = out);
+}
+export function newSlash(c, i0, i1, x, y, face, o = {}) { return { P: arcOf(c, i0, i1), c, x, y, face, t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
+export function drawSlash(g, S, dt, headFrame) {
+  const P = S.P, n = P.length; if (n < 3) return false;
+  if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][4] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
+  const k = clamp(S.t / S.dry, 0, 1); if (k >= 1) return false; const head = S.head; if (head < 2) return true;
+  const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + Math.cos(q[2]) * q[3] * r) * f * SC, y - (q[1] + Math.sin(q[2]) * q[3] * r) * SC]; };
+  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.06 + u * 0.86, 0, 1)), 0.75) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.30 * S.w * (S.foe ? 0.5 : 1);
+  // the body of the stroke
+  g.fillStyle = S.foe ? '#4a423a' : INK; g.globalAlpha = (S.foe ? 0.55 : 0.94) * (1 - k * k); g.beginPath();
+  for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.008 * Math.sin(j * 0.8 + S.seed)); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); }
+  for (let j = head; j >= a0; j--) { const q = at(j, S.len - W * belly(j) * (0.86 + 0.14 * Math.sin(j * 0.37 + S.seed))); g.lineTo(q[0], q[1]); } g.closePath(); g.fill();
+  // bristles: split hairs inside and behind the belly, skipping where the brush ran dry
+  g.lineCap = 'round'; const N = S.foe ? 5 : 15;
+  for (let b = 0; b < N; b++) { const v = b / (N - 1), r = S.len - W * (0.75 + 1.25 * v) + 0.012 * Math.sin(b * 5.1), sd = S.seed + b * 7.3; g.strokeStyle = S.red && b % 5 === 1 ? '#c1121f' : S.foe ? '#4a423a' : INK; g.globalAlpha = (0.85 - 0.45 * v) * (1 - k); g.lineWidth = (2.3 - 1.4 * v) * (S.foe ? 0.7 : 1); g.beginPath(); let on = 0;
+    for (let j = a0; j <= head; j++) { const u = j / n, gap = Math.sin(j * 0.21 + sd) + Math.sin(j * 0.083 + sd * 2.7) > 1.15 - 1.2 * v - k * 1.2 || Math.abs(u - 0.55) > 0.5 - 0.22 * v; if (gap) { on = 0; continue; } const q = at(j, r); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); }
+  // the paper left bare by the bristles
+  if (!S.foe) { g.strokeStyle = '#f3ecdc'; for (let b = 0; b < 4; b++) { const sd = S.seed * 3 + b * 5.1; g.globalAlpha = 0.9 * (1 - k); g.lineWidth = b === 1 ? 1.7 : 0.9; g.beginPath(); let on = 0; for (let j = a0 + 1; j < head; j++) { if (Math.sin(j * 0.16 + sd) < -0.25) { on = 0; continue; } const q = at(j, S.len - W * belly(j) * (0.18 + 0.2 * b)); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); } }
+  if (S.red) { g.strokeStyle = '#c1121f'; g.globalAlpha = 0.95 * (1 - k); g.lineWidth = 3.2 * S.red; g.beginPath(); for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.045); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); } g.stroke(); }
+  g.globalAlpha = 1; return true;
+}
+export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], b = S.P[S.head]; const q = (p) => [S.x + (p[0] + Math.cos(p[2]) * p[3] * r) * S.face * SC, S.y - (p[1] + Math.sin(p[2]) * p[3] * r) * SC]; return [q(a), q(b)]; };
+
+// ---------- the tower shield: planks, an iron rim, and a way to lose it ----------
+export function drawShield(g, x, y, rot, face, alpha = 1) {
+  g.save(); g.translate(x, y); g.scale(face, 1); g.rotate(rot); g.globalAlpha = alpha; g.fillStyle = INK; g.beginPath(); g.moveTo(-9, -80); g.lineTo(-4, -84); g.lineTo(8, -83); g.lineTo(12, -78); g.lineTo(13, -3); g.lineTo(8, 1); g.lineTo(-8, 0); g.lineTo(-10, -5); g.closePath(); g.fill();
+  g.strokeStyle = '#efe7d6'; g.lineCap = 'round'; for (const [a, w, y0, y1] of [[-4.5, 1.3, -77, -8], [1.5, 0.8, -79, -30], [2, 0.8, -22, -4], [7.5, 1.5, -77, -14]]) { g.lineWidth = w; g.beginPath(); g.moveTo(a, y0); g.lineTo(a + 0.7, y1); g.stroke(); }
+  g.lineWidth = 2.2; for (const yy of [-64, -20]) { g.beginPath(); g.moveTo(-8, yy); g.lineTo(11, yy + 0.8); g.stroke(); } g.strokeStyle = '#c1121f'; g.lineWidth = 3; g.beginPath(); g.arc(1.5, -42, 6.2, 0.5, 5.9); g.stroke(); g.restore(); g.globalAlpha = 1;
+}
+export function dryLine(g, x0, y0, x1, y1, w, a, col = INK) { ribbon(g, [x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 - 1, x1, y1], (u) => w * Math.sin(Math.PI * Math.min(1, u + 0.06)), col, a, 0.3); }

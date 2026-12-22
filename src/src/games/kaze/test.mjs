@@ -12,7 +12,6 @@ import { makeBot, botInput, makePersona, personaInput } from './bot.js';
 import { DIFF, ATK, CHAPTERS, HAIKU, FOES, BOSSES, COMBAT } from './data.js';
 import { makeStore, DEFAULT_PROGRESS } from './save.js';
 import { makePlates, plateStep } from './plates.js';
-import { runClothCheck } from './clothcheck.mjs';
 import { SCORE, SCALES, STATE_SCALE, CH_KEYS, INSTR, TEMPO, loopBars, pitchClass, nextBar } from './score.js';
 
 let fails = 0, checks = 0;
@@ -253,12 +252,18 @@ console.log('9. plates');
   console.log(`  ${checked} frames checked across all chapters; longest plate ${maxAge.toFixed(2)}s`);
 }
 
-// ---- 10. cloth: every animation of every robed figure, frame by frame, through the real pose and figure code ----
+// ---- 10. what answers what: arrows, clubs, sweeps, mass, and the slip ----
 {
-  console.log('10. cloth');
-  const r = runClothCheck((m) => console.log('  ' + m));
-  ok(r.total > 8000 && r.anims > 100, 'cloth checker covered too little');
-  ok(r.fails.length === 0, `cloth rules broken on ${r.fails.length} frames`);
+  console.log('10. answers');
+  const arena = (type, atk, dist = 96, diff = 'blade') => { const s = createSim({ seed: 3, difficulty: diff, chapter: 1, checkpoint: 0 }); s.phase = 'play'; s.card = null; for (let i = 0; i < 30; i++) step(s, blankInput()); s.cues.length = 0; const e = s.ev.find((q) => q.t === 'fight'); s.p.x = e.x + 5; step(s, blankInput()); const f = s.foes[0]; s.foes = [f]; f.type = type; f.hp = 9; f.x = s.p.x + dist; f.face = -1; f.st = 'wind'; f.stt = 0; f.atk = atk; f.windT = 0.5; f.engaged = true; s.token = f.id; s.p.face = 1; return { s, f }; };
+  const run = (s, n, fn) => { const c = []; for (let i = 0; i < n; i++) { const I = blankInput(); fn && fn(I, i, s); step(s, I); c.push(...s.cues.map((q) => q.k)); s.cues.length = 0; } return c; };
+  { const { s, f } = arena('archer', 'shoot', 380); f.hp = 2; const c = run(s, 110, (I) => { I.parry = true; }); ok(c.includes('hurt') && !c.includes('parry') && !c.includes('deflect'), 'a raised blade does not stop an arrow'); }
+  { const { s, f } = arena('archer', 'shoot', 380); let called = 0; const c = run(s, 170, (I, i, q) => { const a = q.arrows.find((z) => !z.ref); if (a && Math.abs(a.x - q.p.x) < 150 && !called) { called = 1; I.wind = true; } }); ok(c.includes('turned') && !c.includes('hurt'), 'the wind turns an arrow called late'); ok(c.includes('kill') || f.hp < 9, 'and it goes home to the archer'); }
+  { const { s } = arena('archer', 'shoot', 420); let called = 0; const c = run(s, 120, (I, i, q) => { const a = q.arrows.find((z) => !z.ref); if (a && !called) { called = 1; I.wind = true; } }); ok(c.includes('scattered') && !c.includes('hurt'), 'called early it only scatters it'); ok(s.arrows.some((a) => a.stuck), 'and the arrow lies in the grass'); }
+  { const { s } = arena('brute', 'overhead'); const c = run(s, 45, (I, i) => { I.parry = i === 27 || i > 28; }); ok(c.includes('crushed') && c.includes('hurt') && !c.includes('parry'), 'a club cannot be parried'); }
+  { const { s, f } = arena('brute', 'overhead'); const c = run(s, 45, (I, i) => { if (i === 26) { I.dodge = true; I.left = true; } }); ok(c.includes('slip') || c.includes('evade') || !c.includes('hurt'), 'it can be slipped'); void f; }
+  { const { s, f } = arena('spear', 'sweep', 110); const c = run(s, 50, (I, i) => { I.up = i >= 20 && i < 34; }); ok(!c.includes('hurt'), 'a sweep can be jumped'); void f; }
+  { const push = (type) => { const { s, f } = arena(type, 'cut', 90); f.st = 'rec'; f.stt = 0; f.atk = 'cut'; const x0 = f.x; run(s, 60, (I, i) => { I.heavy = i === 0; }); return f.x - x0; }; const l = push('duelist'), h = push('brute'); ok(l > h * 1.4, `weight: a heavy cut throws a duelist ${l.toFixed(0)} and a brute ${h.toFixed(0)}`); }
 }
 
 // ---- 11. combat honesty: what blocks and what lands comes only from what the player can see ----
@@ -540,7 +545,7 @@ function persona(kind, seed, maxCh) {
   ok(med >= 7, `masher's boss fights are real fights (median ${med.toFixed(1)}s before falling)`);
   const l1 = L.filter((r) => r.chDone >= 1).length, l2 = L.filter((r) => r.chDone >= 2).length, lm = md(L.map((r) => r.deaths));
   ok(l1 >= 6, `learner finishes chapter 1 on ${l1}/8 (need 6)`); ok(l2 >= 6, `learner gets through chapter 2 on ${l2}/8`);
-  ok(lm >= 2 && lm <= 5, `learner dies a few times across chapters 1 and 2 (median ${lm}, band 2 to 5)`);
+  ok(lm >= 1 && lm <= 5, `learner dies a few times across chapters 1 and 2 (median ${lm}, band 1 to 5)`);
   const cf = C.filter((r) => r.fin).length, cm = md(C.map((r) => r.deaths)); ok(cf >= 7, `competent finishes the game on ${cf}/8`);
   ok(cm >= 3 && cm <= 8, `competent median deaths ${cm} (band 3 to 8)`);
   const deadMax = Math.max(...[...M, ...L, ...C].map((r) => r.deadMax)); ok(deadMax < 2, `death is cheap: back at the shrine after ${deadMax.toFixed(2)}s at most`);

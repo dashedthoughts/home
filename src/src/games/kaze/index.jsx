@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { createSim, step, DT, blankInput } from './sim.js';
 import { botInput, makeBot } from './bot.js';
 import { Renderer, JP } from './render.js';
-import { checkGarment } from './cloth.js';
 import { Input, keyName, ACTIONS } from './input.js';
 import { makeStore, DEFAULT_KEYS } from './save.js';
 import { Audio } from './audio.js';
@@ -128,9 +127,6 @@ export default function Game({ onExit }) {
       bot: (on) => { E.botOn = !!on; E.bot = makeBot({ secrets: true }); },
       start: (o) => E.newRun(o || {}), pause: () => { if (E.screen === 'play') E.togglePause(); }, resume: () => { E.manual = false; if (E.screen === 'pause') E.togglePause(); },
       screen: () => E.screen, go: (sc) => E.go(sc), render: () => E.draw(0.016, E.screen === 'play' ? 'play' : 'title'),
-      // the cloth rules, asserted on every figure the renderer last drew
-      clothCheck: () => { const out = [], r = E.r; const figs = [['ronin', r.pfig], ...[...(r.figs || new Map())].map(([id, f]) => ['foe' + id, f])];
-        for (const [n, f] of figs) if (f && f.garment && f.garment.legs) for (const b of checkGarment(f.garment)) out.push(n + '(' + f.garment.look + ') ' + b); return out; },
     };
     return () => { cancelAnimationFrame(raf); ro && ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); window.removeEventListener('touchstart', onTouch); E.input.detach(); E.audio.dispose(); if (window.__game && window.__game.engine === E) delete window.__game; };
   }, []);
