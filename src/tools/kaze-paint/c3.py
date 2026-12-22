@@ -132,7 +132,7 @@ R = np.random.default_rng(9)
 def gates(a, b, gap, sc=(.9, 1.05)):
     x = a
     while x < b: st.prop(f'gate{R.integers(3)}', x, 'back', 1, 8, R.uniform(*sc), R.random() < .5, 1, 0); x += gap * R.uniform(.92, 1.08)
-gates(1340, 1900, 236); gates(2090, 2640, 236); gates(3700, 4100, 236); gates(4960, 5380, 236, (.8, .95))
+gates(1340, 1900, 330); gates(2090, 2640, 330); gates(3700, 4100, 330); gates(4960, 5380, 330, (.8, .95))
 for x, fl in ((560, 0), (850, 1), (1960, 0), (2030, 1), (3170, 0), (5420, 0), (5560, 1)): st.prop('foxstone', x, 'back', 1, 4, 1., fl, 1, 0)
 for x in (-200, 160, 1100, 2900, 3560): st.prop(f'cedar{R.integers(2)}', x * .84, 'near', .84, 40 + G(3, x) * .84, R.uniform(.7, 1.), R.random() < .5, .6, .012)
 F = 1.4
