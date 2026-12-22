@@ -15,7 +15,7 @@ def tracks(fig, JS, X):
             for c in (4, na//2, na-5): T.append(q(nr-1, c)); W.append(2.6)
     if not T: T.append(np.array([j['rwr'] for j in JS])); W.append(.01)
     return np.stack(T, 1), np.array(W)
-def fling(fig, JS, X, dt, vel, loop, span=.07, floor=330., amount=1.0, seed=3):
+def fling(fig, JS, X, dt, vel, loop, span=.07, floor=560., amount=1.0, seed=3):
     T, W = tracks(fig, JS, X); n, m, _ = T.shape; vel = np.broadcast_to(np.asarray(vel, float), (n,)); dt = np.asarray(dt)
     R = np.random.RandomState(seed); trails = [[] for _ in range(n)]; drops = [[] for _ in range(n)]
     cum = np.concatenate([[0], np.cumsum(dt)]); tot = cum[-1]
@@ -25,6 +25,7 @@ def fling(fig, JS, X, dt, vel, loop, span=.07, floor=330., amount=1.0, seed=3):
         else: t = max(0., t)
         f = np.interp(t, cum[:n], np.arange(n)) if not loop else np.interp(t, cum, np.arange(n+1)); a = int(f); b = min(a+1, n-1) if not loop else (a+1) % n; a = min(a, n-1); f -= int(f)
         return T[a, k]*(1-f)+T[b, k]*f+np.array([sh, 0, 0])
+    if loop: return trails, drops      # a man walking or waiting leaves no ink in the air
     for i in range(n):
         for k in range(m):
             p0 = T[i, k]; p1 = at(k, i, .016); v = (p0-p1)/.016; sp = np.linalg.norm(v[:2])

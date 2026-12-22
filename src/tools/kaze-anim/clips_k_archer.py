@@ -43,9 +43,24 @@ WIND_ = f(G, F(-16, 16, 0, 0), y=48, x=-1, pitch=-4, sb=-6, ra=66, rr=24, rs=2, 
 C['idle2'] = seq([(0, G), (6, mk(WIND_, y=46.6, ra=20, rr=16, hp=4)), (11, WIND_), (17, still(WIND_, ra=3, hp=-3)), (22, still(WIND_, ra=-1, hr=8)), (26, mk(WIND_, ra=30, rr=18, hp=10, hr=2)), (31, mk(G, y=41)), (35, G)], 36, 2.7, dict(hp=.8))
 # ---- going down
 HK = lambda rel, x1, a1, T=17: dict(rel=rel, T=T, x1=x1, a1=a1, g=340.)
-C['die1'] = thrown_arch(w, G, 34, 1., X=(-15, -29, -36, -44, -50), Y=(48, 50, 10), wp=(4, 18, 44, -270), hatk=HK(4, 12, -360), legs=(24, 34), arms=(40, 80), end=BACK(G, -50, l=(30, 0, 6), lk=50, ra=150, la=-10))
+def die1():
+    """his feet are taken away; he sits down in the road, hard, and slides; and there he sits, and his hat goes on without him"""
+    a = dict(LIMP, lopen=1.); T_ = lambda x, r, l, rp, lp, ry_, ly, **q: mk(G, a, FT(x, r, l, rp, lp, ry_, ly), dict(rfa=8, lfa=10), mk(dict(x=x, yaw=36, st=0, sr=0, hr=0, rk=16, lk=16), **q))
+    sit = T_(-47, 47, 44, 64, 58, 0, 0, y=9.5, pitch=-8, sb=34, hp=50, ra=-112, rr=25, rs=8, la=-70, lr=25, ls=-6, hr=8, rfa=22, lfa=20)
+    k = [(0, mk(KNOCK, a, F(-27, 21, 0, 24), x=-9, y=43, yaw=40, pitch=2, sb=34, hp=30, ra=6, la=16)), (3, T_(-17, 38, 8, 30, -40, 10, 2, y=45, pitch=-10, sb=44, hp=20, ra=8, rr=28, la=22, lr=28)), (6, T_(-26, 45, 40, 40, 24, 24, 14, y=43, pitch=-24, sb=44, hp=4, ra=26, rr=28, la=40, lr=28)), (9, T_(-32, 47, 44, 46, 34, 28, 18, y=39, pitch=-28, sb=42, hp=-4, ra=44, rr=28, la=60, lr=28)),
+         (12.4, T_(-38, 47, 44, 60, 50, 22, 12, y=9.6, pitch=-22, sb=26, hp=10, ra=70, rr=28, la=90, lr=28), 'in'), (14.4, T_(-42, 46, 42, 70, 60, 14, 22, y=11.6, pitch=-30, sb=2, hp=-34, ra=-150, rr=27, rs=8, la=30, lr=27)), (17.4, T_(-45, 47, 44, 64, 58, 0, 2, y=9.5, pitch=-28, sb=-2, hp=-40, ra=-134, rr=28, rs=9, la=-20, lr=26), 'in'), (21, T_(-46.5, 47, 44, 64, 58, 0, 0, y=9.5, pitch=-22, sb=6, hp=-20, ra=-124, rr=28, rs=9, la=-50, lr=26)), (25.6, mk(sit, hp=58, sb=38), 'in'), (27.4, mk(sit, hp=44, sb=31)), (30, sit), (33, sit)]
+    k = [(q[0], mk(q[1], ra=q[1]['ra'] if q[1]['ra'] > -101 or q[0] > 13 else q[1]['ra']))+tuple(q[2:]) for q in k]; k = [q if q[0] < 13 else (q[0], mk(q[1], ra=q[1]['ra']+360 if q[0] > 13 else q[1]['ra']))+tuple(q[2:]) for q in k]
+    c = clip(K(k, 34, dict(hp=.5)), dur=1.); let_go(c, w, 3, 17, 44, -270.); c['hold'] = True; hat_off(c, w, 13, 11, -84, 360, g=380.); return c
+C['die1'] = die1()
 C['die5'] = thrown_fold(w, G, 38, 38/31, wp=(4, 18, 46, 90), hatk=HK(3, 18, 360, 19), up=.85, end=BACK(G, -51, ra=-8, la=30, hr=14))
-C['die3'] = spun(w, G, 40, 1.38, (4, 18, 46, 90), 2, up=52, hatk=HK(5, 28, 360, 20))
+def die3():
+    """nothing. He stands, he looks at the sky; then every string is cut at once and he drops where he stood"""
+    U = f(G, LIMP, F(-14, 10, 0, 0, 0, 0, 40, 16), y=48, x=-7, yaw=60, st=0, pitch=-2, sb=-4, hp=-8, hy=14, lopen=0., la=-70, lr=27, ls=-2, sa=-50, ra=-98, rr=27, rs=3, rk=20, lk=20)
+    e = BACK(G, -16, y=8.4, r=(22, 0, 4), l=(40, 1, 50), rk=30, lk=14, ra=172, rr=26, la=-6, lr=25, hr=16)
+    M = mk(U, F(-10, 14, -30, -30, 1, 1), dict(x=-8, y=17, pitch=6, sb=34, hp=46, rk=80, lk=70, ra=-60, rr=25, la=-30, lr=24, lopen=1.))
+    k = [(0, mk(KNOCK, x=-9, pitch=-10, y=44, sb=-14)), (3, mk(KNOCK, x=-11, y=44, pitch=-14, sb=-18, hp=-20)), (8, U), (13, still(U, sb=-3, hp=-12, y=.4)), (19, still(U, sb=-4, hp=-16, y=.6)), (20.4, mk(U, y=44, hp=10, sb=10)), (24, M, 'in'), (25.4, mk(M, y=18.6, x=-9, sb=26, hp=30)), (29.4, mk(e, y=9.4, pitch=-74), 'in'), (30.8, mk(e, y=10.6, pitch=-77, lfy=2)), (33, e), (39, e)]
+    c = clip(K(k, 40, dict(hp=.5)), dur=1.38); let_go(c, w, 20, 7, 46, 90.); c['hold'] = True; hat_off(c, w, 21, 12, 30, 180, z1=8., g=260.); return c
+C['die3'] = die3()
 def die2():
     """on to his knees, face up, feeling for the wind; then along the ground after his bow"""
     k_ = lambda **q: KNP(G, -6, **mk(dict(la=-70, lr=26, sa=-20, lopen=0., ra=-100, rr=25), **q))

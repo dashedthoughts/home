@@ -72,8 +72,25 @@ C['sotell'] = seq([(0, IAIW), (4, IAIT), (12, still(IAIT, y=-1., st=-3, sb=2))],
 C['sofeint'] = seq([(0, IAIW), (2, mk(IAIW, y=34, x=1, st=-20, ra=-60, rr=14, hp=-4)), (5, mk(IAIW, y=34, x=.8, st=-21, ra=-60, rr=14, hp=-4)), (9, IAIW)], 10, .32)
 C['sostrike'] = seq([(0, mk(IAIT, drawn=1., sa=188-360, x=0)), (1, mk(DRAW, x=4, y=29, yaw=30, st=-6, ra=-50, rr=22, sa=-100, ss=62, saya=1.)), (2, DRAW), (3.4, mk(DRAWN, ra=40, sa=60)), (5, DRAWN), (12, still(DRAWN, y=-.6, sb=1.4)), (17, still(DRAWN, y=-.4, sb=1)), (22, mk(REST_, y=35, ra=6, sa=20, saya=.5)), (27, G)], 28, .78)
 # ---- going down
-C['die1'] = lay_saya(thrown_arch(w, G, 34, 1., X=(-13, -25, -31, -39, -45), Y=(46, 45, 10), wp=(4, 16, 40, -360), legs=(20, 12), arms=(70, 40), end=BACK(G, -45, ra=176, la=-6, lr=25, yaw=18)), 1)
-C['die5'] = lay_saya(thrown_fold(w, G, 38, 1.19, X=(-14, -29, -35, -41, -45, -49), wp=(3, 18, 40, -540), end=BACK(G, -49, r=(48, 1, 50), l=(30, 0, 6), lk=40, ra=20, la=160, hr=-10)), 1)
+def die1():
+    """the blow turns him about; he takes one step, as if he had decided to leave; then there is nothing under him"""
+    A = lambda x, y, t, r, l, rp, lp, **q: mk(G, LIMP, F(r, l, rp, lp), TOE(t, t, t), mk(dict(x=x, y=y, yaw=t, st=0, sr=0, hr=0, lens=.25), **q))
+    e = full(G, LIMP, FT(-52, 60, 57, -86, -88, 1, 1), TOE(168, 168, 168), dict(y=8., x=-52, yaw=168., pitch=85, sb=3, hp=84, hy=160., ra=-164, rr=25, rs=6, la=-206, lr=24, ls=-7, re=8, le=8, rk=70, lk=70))
+    k = [(0, mk(KNOCK, LIMP, x=-9, y=43, pitch=-14, st=30, ra=40, la=150)), (3, mk(KNOCK, LIMP, x=-15, y=45, yaw=58, st=34, pitch=-26, sb=-30, ra=70, rr=28, la=168, lr=27, hy=30)), (6.5, A(-17, 47, 112, 0, -24, -50, 0, st=26, pitch=-10, sb=-16, hp=-20, hy=80, ra=12, rr=28, la=176, lr=27)),
+         (10, A(-24, 43, 164, -52, -14, 12, -50, pitch=16, sb=4, hp=-6, hy=156, ra=-8, rr=28.4, rs=4, la=20, lr=28, ls=-3, rk=20, lk=10), 'out'), (13, A(-27, 41, 168, -53, -14, 0, -58, pitch=20, sb=2, hp=-12, hy=162, ra=-14, rr=28, rs=4, la=10, lr=28, ls=-3)), (17, A(-29, 40, 168, -53, -14, 0, -62, pitch=22, sb=0, hp=-16, hy=162, ra=-24, rr=28, rs=4, la=-4, lr=28, ls=-3)),
+         (20.4, KNL(G, -36, y=21.6, sb=26, pitch=10, hp=40, ra=-40, la=-50), 'in'), (22, KNL(G, -37, y=25, sb=10, pitch=10, hp=10, ra=-70, la=-78)), (24, KNL(G, -39, y=25.4, sb=4, pitch=22, hp=0, ra=-70, la=-90)), (28, mk(e, y=9.4, x=-50, pitch=79, rfy=3, lfy=3), 'in'), (29.2, mk(e, y=10.4, x=-51, pitch=82, rfy=6, lfy=4)), (31, e), (33, e)]
+    c = clip(K(k, 34, dict(hp=.5)), dur=1.); let_go(c, w, 3, 15, 30, -540.); c['hold'] = True; return lay_saya(c, 1)
+C['die1'] = die1()
+def die5():
+    """driven back on his heels with the point ploughing the road in front of him; it stops him; and there, on one knee behind his own sword, he stays"""
+    S_ = lambda x, **q: mk(G, F((x+40)/KF, (x+13)/KF, 26, 16, 14, 14), mk(dict(two=0., lopen=1., saya=0., x=x, y=35, yaw=40, st=8, pitch=2, sb=46, sr=0, hp=36, hy=12, rk=8, lk=12, ra=-24, rr=27, rs=2, la=6, lr=27, ls=0), **q))
+    N_ = mk(G, F(-13/KF, -62/KF, 0, -78, 0, 1), dict(two=1., saya=0., x=-37, y=25, yaw=44, st=0, pitch=20, sb=22, sr=0, hp=26, hy=12, ra=10, rr=24, rs=0, re=26, le=26, rk=26, lk=16, lens=.2))
+    k = [(0, S_(-9, y=37, pitch=10, sb=36)), (2.4, S_(-15)), (6, S_(-23, y=33, sb=48, pitch=4)), (11, S_(-31, y=31.6, sb=46, pitch=8, hp=24)), (14, mk(N_, x=-35, y=33, pitch=10, sb=30, two=.5)), (17, mk(N_, y=23, sb=30, hp=40), 'in'), (19, mk(N_, y=26, sb=18, hp=12)), (22, mk(N_, y=26.4, sb=8, pitch=16, hp=-6)), (27, mk(N_, y=26.2, sb=8, pitch=16, hp=-7)), (31, mk(N_, y=23.6, sb=32, pitch=24, hp=58), 'in'), (32.6, mk(N_, y=24.4, sb=29, pitch=23, hp=52)), (35, mk(N_, y=23.6, sb=32, pitch=24, hp=60)), (37, mk(N_, y=23.6, sb=32, pitch=24, hp=60))]
+    c = clip(K(k, 38, dict(hp=.5)), dur=1.19)
+    for i in range(38):
+        u = float(np.clip((i-1)/13., 0, 1)); lean_on(c, w, i, i, (float(np.interp(i, [0, 3, 11, 17], [66, 55, 38, 12])), .8), float(np.interp(i, [0, 4, 11, 17, 21, 31, 37], [-22, -24, -27, -56, -66, -62, -61])), ease=1)
+    c['hold'] = True; return lay_saya(c, 1)
+C['die5'] = die5()
 C['die3'] = lay_saya(spun(w, G, 40, 1.38, (4, 17, 40, -360), 1, up=48), 1)
 def die2():
     """cut, and he knows it; he comes up straight, lets the sword go, looks at the sky, and goes over like a felled tree"""
