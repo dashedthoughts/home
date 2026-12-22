@@ -110,27 +110,27 @@ def gonroku():
     G, S, w = CG, S_GON, 'gonroku'; c = {}
     HIP = dict(la=-97., lr=19., ls=-5., le=70., lopen=0.)
     c['enter'] = one(w, mk(G, F(-13, -25), y=48.4, x=-17, yaw=30, st=8, pitch=-4, sb=0, two=0., ra=-40, rr=15, rs=3, re=26, sa=152, ss=6, hp=-8, hy=12, **HIP), [
-        (3, dict(x=-13, pitch=5, y=47.6, st=2)), (9, dict(x=-2, y=42.5, pitch=7, sb=9, sa=142, st=14, hp=6)), (14, dict(x=1, y=47.4, pitch=-5, sb=-3, st=2, sa=150, hp=-12)), (21, dict(y=47.7, sb=-4, hr=10, hp=-14)),
+        (3, dict(x=-13, pitch=5, y=47.6, st=2)), (9, dict(x=-2, y=42.5, pitch=7, sb=9, sa=142, st=14, hp=6)), (13, dict(x=1, y=46.6, pitch=-5, sb=-3, st=2, sa=152, hp=-12)), (15.5, dict(sa=134, rr=17, ra=-32, y=47, hr=6)), (17.5, dict(sa=153, rr=15, ra=-40, y=46.4)), (19.5, dict(sa=136, rr=17, ra=-33, y=47, hr=10)), (21.5, dict(sa=153, rr=15, ra=-40, y=46.4, sb=-4, hp=-14)),
         (26, dict(x=-1, y=46.5, yaw=46, st=-10, ra=66, rr=20, rs=4, re=36, sa=120, sb=-8, hr=0, hp=-4, la=-70, lr=22, ls=-3, le=24)), (30, dict(x=5, y=36, yaw=24, st=10, pitch=16, sb=22, ra=-42, rr=26, sa=-44, hp=4, la=-122, lr=23)),
-        (32, dict(y=34.6, sb=25, hp=0)), (37, dict(y=36, sb=22, hp=-16, x=5)), (41, dict(y=36.5, x=2, yaw=38, st=0, ra=-52, rr=22, two=1., hp=-6)), (45, dict(x=-2, y=47, yaw=46, st=-10, pitch=0, sb=1, ra=-12, rr=18, sa=88, hp=0)), (48.5, ('=', G))],
+        (32, dict(y=34.6, sb=25, hp=0)), (37, dict(y=36, sb=22, hp=-16, x=5)), (41, dict(y=36.5, x=2, yaw=38, st=0, ra=-52, rr=22, two=1., hp=-6)), (45, dict(x=-1, y=46, yaw=46, st=-10, pitch=0, sb=1, ra=-12, rr=18, sa=88, hp=0)), (48.5, ('=', G))],
         50, 2.4, steps=[('r', 1, 9, 19, dict(h=8)), ('l', 9, 14, -19)])
-    BK = dict(la=24., lr=17., ls=2., le=18.)
-    c['taunt'] = one(w, G, [(4, dict(y=47, ra=16, rr=17, sa=96, sb=2, x=-2)), (8.5, dict(two=0., y=44, x=4, yaw=24, st=6, pitch=10, sb=12, ra=-28, rr=21, sa=-92, la=-60, lr=20, ls=-3, hp=2)), (12, dict(y=46.5, x=6, pitch=9, sb=5, hp=-8, hr=-10, la=-4, lr=26, ls=2, le=14, roll=4)),
+    BK = dict(la=34., lr=14., ls=1., le=18.)
+    c['taunt'] = one(w, G, [(4, dict(y=46, ra=16, rr=17, sa=96, sb=2, x=-1.5)), (8.5, dict(two=0., y=44, x=4, yaw=24, st=6, pitch=10, sb=12, ra=-28, rr=21, sa=-92, la=-60, lr=20, ls=-3, hp=2)), (12, dict(y=45.4, x=6, pitch=9, sb=5, hp=-8, hr=-10, la=-4, lr=26, ls=2, le=14, roll=4)),
         (16, BK), (19, dict(la=-2, lr=26, sb=7)), (23, dict(BK, sb=4)), (26, dict(la=-4, lr=26, hr=-13)), (30, dict(two=1., y=43, x=3, hr=0, roll=0, pitch=12, sb=14, la=-30)), (34, dict(y=46.5, x=-2, yaw=44, st=-8, pitch=2, sb=3, ra=-14, rr=17, sa=92)), (38, ('=', G))],
         40, 2.0, steps=[('r', 4, 8, 11), ('r', 30, 35, 19)], pins=[(w, )][:0]+[(9, 30, (27., .8))])
     def f(d, p, s, l): d['rr'] += .4*s; d['hr'] += 1.5*l
-    c['idle2'] = clip(pant(S, 28, 2.3, f), fps=19, loop=True)
-    c['walk2'] = prowl(S, lambda p, C_, s, c2: dict(yaw=-6*C_, pitch=2, st=6*C_, roll=3.4*s, sr=2*s, sb=1.6*c2, sa=4*np.cos(4*np.pi*(p-.22)), ra=2.4*c2, hp=2*np.cos(4*np.pi*(p-.18))), hipadd=6, flex=17, amp=dict(hip=1.2, knee=.95, ank=.8))
+    c['idle2'] = clip(pant(S, 28, 3.1, f), fps=19, loop=True)
+    c['walk2'] = prowl(S, lambda p, C_, s, c2: dict(yaw=-6*C_, pitch=6, st=6*C_, roll=3.4*s, sr=2*s, sb=1.6*c2, sa=4*np.cos(4*np.pi*(p-.22)), ra=2.4*c2, hp=2*np.cos(4*np.pi*(p-.18))), hipadd=9, flex=24, amp=dict(hip=1.25, knee=.95, ank=.8))
     # drags it, leaps, splits the earth
     c['atk_b'] = blow(w, S, [(6, dict(x=-9, y=32.5, yaw=74, st=-28, pitch=20, sb=22, ra=-84, rr=19, rs=6, re=24, sa=228, ss=8, hp=-14)), (15, dict(x=-11, y=30.5, sa=232, sb=25, hp=-18)), (18, dict(x=-4, y=39, yaw=60, pitch=8, sb=6, ra=20, rr=17, sa=178, hp=-4, lfp=-50)),
-        (20.6, dict(x=5, y=54, yaw=44, st=-10, pitch=-8, sb=-12, ra=100, rr=19, rs=0, sa=134, ss=0, hp=10)), (22, dict(x=9, y=50, yaw=32, pitch=6, sb=6, ra=62, rr=25, sa=78)), (24.6, dict(x=14, y=31, yaw=14, st=6, pitch=25, sb=28, ra=-36, rr=27, sa=-33, hp=8)),
+        (20.6, dict(x=5, y=52.5, yaw=44, st=-10, pitch=-8, sb=-12, ra=98, rr=18, rs=0, sa=138, ss=0, hp=10)), (22, dict(x=9, y=47, yaw=32, pitch=8, sb=9, ra=40, rr=26, sa=64)), (24.6, dict(x=14, y=31, yaw=14, st=6, pitch=25, sb=28, ra=-36, rr=27, sa=-33, hp=8)),
         (27, dict(x=15, y=26.5, sb=33, ra=-50, rr=26, sa=-34)), (36, dict(y=28, sb=30, hp=-4)), (40, dict(x=8, y=35, yaw=34, st=-8, pitch=16, sb=20, ra=-46, rr=21, sa=6)), (44.5, dict(x=-3, y=42, yaw=56, st=-20, pitch=8, sb=8, ra=4, rr=15, sa=112, lfp=-20)), (48, ('=', S))],
         (22, 9, 19), (.75, .22, 1.0), steps=[('r', 16.5, 24, 42, dict(h=15)), ('l', 17.5, 25, -10, dict(h=11)), ('l', 34, 39, -23), ('r', 39, 44, 23)], live=.4)
     A = mk(S)
-    c['atk_c'] = blow(w, A, [(0, dict(az=azel(148, 4)[0])), (7, dict(x=-7, y=36.5, yaw=96, st=-34, pitch=10, sb=14, ra=6, rr=13, rs=9, az=182, el=14, hp=2, hy=22)), (19, dict(x=-9, y=34.5, yaw=102, st=-38, sb=17, az=192, el=4, hp=4)), (22, dict(x=-2, y=36, yaw=78, st=-26, ra=-2, rr=19, az=150, el=2)),
+    c['atk_c'] = blow(w, A, [(0, dict(az=azel(148, 4)[0])), (7, dict(x=-10, y=41, yaw=96, st=-34, pitch=2, sb=6, ra=6, rr=13, rs=9, az=182, el=14, hp=2, hy=22)), (19, dict(x=-14, y=36.5, yaw=104, st=-40, pitch=-2, sb=8, az=194, el=2, hp=6)), (22, dict(x=-4, y=37, pitch=6, yaw=78, st=-26, ra=-2, rr=19, az=150, el=2)),
         (24, dict(x=6, y=37, yaw=44, st=-4, pitch=12, sb=13, ra=-6, rr=25, rs=8, az=78, el=0)), (26.2, dict(x=11, y=35.5, yaw=16, st=16, ra=-14, rr=27.5, rs=0, az=6, el=-5, hy=12)), (29, dict(x=14, y=34, yaw=-2, st=30, pitch=16, sb=16, ra=-24, rr=26, rs=-8, az=-52, el=-12)), (32, dict(x=14.5, y=33.5, st=33, az=-62)),
         (37, dict(x=10, y=36, yaw=20, st=12, ra=-16, rr=22, rs=0, az=-20, el=34)), (42, dict(x=2, y=41, yaw=48, st=-12, pitch=10, sb=11, ra=2, rr=15, az=30, el=78)), (46.5, ('=', S))],
-        (24, 8, 16), (.5, .1, .3), steps=[('r', 19.5, 25.5, 37, dict(h=5)), ('r', 37, 43, 23)], live=.4)
+        (24, 8, 16), (.5, .1, .3), steps=[('r', 2, 7, 9), ('r', 19.5, 25.5, 37, dict(h=6)), ('r', 37, 43, 23)], live=.4)
     c['hurt'] = one(w, mk(G, y=42, x=-5, pitch=13, sb=20, st=6, two=0., ra=-24, rr=22, sa=40, la=-40, lr=17, ls=4, lopen=0., hp=22, hr=8, mood=1.), [(3.4, dict(x=-9, y=36, pitch=19, sb=30, ra=-46, rr=24, sa=-62, la=-62, lr=13, ls=8, hp=32)), (7.5, dict(x=-8, y=35, sb=28, hp=-8, hr=0)), (11, dict(x=-6, y=41, pitch=10, sb=14, hp=-10, two=.5, la=-46)), (14, dict(x=-2, y=46.5, pitch=2, sb=3, two=1., ra=-20, rr=18, sa=66, mood=.4)), (16.4, ('=', G, dict(mood=0.)))],
         18, .5, steps=[('l', 0, 4, -27), ('l', 10, 15, -19)], pins=[(4, 9, (24., .8), 1.5, 3.)], live=0.)
     return c
@@ -140,25 +140,25 @@ S_ONO = mk(OG, F(11, 1, -28, 0, 21, 0, 8, 12), y=48.6, x=-1, yaw=50, st=-4, pitc
 def ono():
     G, S, w = OG, S_ONO, 'ono'; c = {}
     POLE = mk(OG, F(1, 5, -30, 0, 21, 0, 0, 0, 5, -1), y=50.3, x=1, yaw=90, st=0, pitch=0, sb=0, ra=174, rr=19, rs=0, re=0, sa=1, ss=0, la=4, lr=26, ls=0, le=0, hp=40, hy=88, hr=7, rk=55, lk=6, rfw=70, lfw=70)
-    c['enter'] = one(w, POLE, [(8, dict(hr=9, roll=1.)), (15, dict(hr=6, roll=-.6)), (17.5, dict(hp=-8, hr=-4, hy=62)), (23, dict(hp=-6, hr=-3, hy=58)), (25.5, dict(hy=20, y=48, sb=5)), (29, dict(yaw=60, x=5, y=42, pitch=8, sb=10, ra=84, rr=20, re=30, sa=40, la=-60, rfw=30, lfw=20, rk=16, lk=18)),
-        (32.5, dict(yaw=46, x=3, ra=6, rr=20, sa=170, y=44, sb=6)), (36, dict(ra=-28, rr=21, sa=295, la=-80)), (39, dict(yaw=36, st=12, x=5, y=39.5, pitch=9, sb=13, ra=-46, rr=22, sa=372, hp=0, hy=12)), (43, dict(y=40.5, sa=364)), (48.5, ('=', G, dict(sa=368., rfw=.35*G['yaw']+12, lfw=.35*G['yaw']-16)))],
+    c['enter'] = one(w, POLE, [(8, dict(hr=9, roll=1.)), (15, dict(hr=6, roll=-.6)), (17.5, dict(hp=-8, hr=-4, hy=62)), (23, dict(hp=-6, hr=-3, hy=58)), (25.5, dict(hy=20, y=48, sb=5)), (29, dict(yaw=60, x=5, y=42, pitch=8, sb=10, ra=20, rr=21, re=30, sa=20, ss=4, la=-60, rfw=30, lfw=20, rk=16, lk=18)),
+        (31, dict(ra=-30, sa=88, ss=30)), (33, dict(yaw=46, x=3, ra=-34, rr=20, sa=178, ss=62, y=43, sb=8)), (36, dict(ra=-32, rr=21, sa=295, ss=60, la=-80)), (39, dict(yaw=36, st=12, x=5, y=39.5, pitch=9, sb=13, ra=-46, rr=22, sa=372, ss=3, hp=0, hy=12)), (43, dict(y=40.5, sa=364)), (48.5, ('=', G, dict(sa=368., rfw=.35*G['yaw']+12, lfw=.35*G['yaw']-16)))],
         51, 2.45, steps=[('r', 25, 30.5, 18, dict(h=4, z=5)), ('l', 31, 36, -18, dict(z=-5, h=4))], live=.2, lag=dict(hp=0, hy=0, hr=0))
-    c['taunt'] = one(w, G, [(6, dict(x=1, y=48.8, yaw=52, st=0, pitch=0, sb=1, ra=-62, rr=25, rs=3, sa=90, hp=6)), (9, dict(hr=4)), (11, dict(hr=40, hp=10, sb=0, sr=5, la=-52, lr=25)), (18, dict(hr=43, la=-46)), (20, dict(hr=-36, sr=-5, hp=4, la=-60)), (27, dict(hr=-39, la=-40)), (29, dict(hr=0, sr=0, hp=0)), (33, dict(y=43, x=3, yaw=40, ra=-34, rr=20, sa=20, sb=9, pitch=6, la=-80)), (38, ('=', G))],
+    c['taunt'] = one(w, G, [(6, dict(x=-1, y=48.8, yaw=30, st=-4, pitch=-2, sb=0, ra=-46, rr=28, rs=2, sa=89, hp=6)), (9, dict(hr=3, hy=30)), (11.5, dict(hy=72, hr=36, hp=6, la=-52, lr=25)), (18, dict(hr=39, la=-46)), (20.5, dict(hr=-32, hp=2, la=-60)), (27, dict(hr=-35, la=-36)), (29.5, dict(hr=0, hy=14, hp=0)), (33, dict(y=43, x=3, yaw=40, ra=-34, rr=20, sa=20, sb=9, pitch=6, la=-80)), (38, ('=', G))],
         40, 2.0, steps=[('r', 1, 6, 6), ('l', 3, 8, -7), ('r', 29, 33, 18), ('l', 31, 36, -18)], live=.3)
     def f(d, p, s, l):
         d['roll'] += 2.2*np.sin(2*np.pi*p+.5); d['rfy'] += 1.6*s; d['rfx'] += .8*l; d['hr'] += 5*np.sin(2*np.pi*p-1.); d['sa'] += 1.2*s
     c['idle2'] = clip(pant(S, 28, 1.7, f), fps=17, loop=True)
     c['walk2'] = prowl(S, lambda p, C_, s, c2: dict(yaw=-7*C_, pitch=1, st=7*C_, roll=3.2*s, hr=-6*np.sin(2*np.pi*(p-.08)), sa=3*c2, ra=3*np.cos(4*np.pi*(p-.2)), la=14*C_), hipadd=8, flex=4, amp=dict(hip=1.35, knee=1.45, ank=1.1))
     c['atk_b'] = blow(w, S, [(6, dict(x=-5, y=48, yaw=82, st=-24, pitch=-9, sb=-6, ra=122, rr=20, rs=-2, re=46, sa=-3, hp=10, hy=18, la=-60)), (17, dict(x=-7, y=47, pitch=-12, sb=-8, ra=127, rr=18.5, sa=0, la=-50)), (20, dict(x=0, y=47.5, yaw=66, st=-10, pitch=2, sb=2, ra=104, rr=22, sa=-6)),
-        (22, dict(x=6, y=43, yaw=42, st=2, pitch=12, sb=9, ra=52, rr=26, rs=2, sa=-16, la=-120)), (25, dict(x=13, y=32.5, yaw=14, st=22, pitch=26, sb=17, ra=-4, rr=28, sa=-29, hp=0, la=-150, lr=25, lfp=-52)), (28, dict(x=14, y=31, ra=-12, sb=20, sa=-29)), (35, dict(y=31.6, x=14)),
-        (39, dict(x=8, y=36, yaw=30, st=8, pitch=16, sb=14, ra=2, rr=22, sa=-14, la=-100)), (44, dict(x=-1, y=45, yaw=52, st=-6, pitch=6, sb=8, ra=48, rr=20, sa=-6, lfp=0)), (48.5, ('=', S))],
-        (22, 8, 20), (.6, .14, .75), steps=[('r', 18, 23.6, 39, dict(h=2)), ('l', 20, 25, -14, dict(h=3)), ('l', 35, 40, 1, dict(h=3)), ('r', 39, 45.5, 11, dict(y=21, h=1))], live=.35)
+        (22, dict(x=6, y=43, yaw=42, st=2, pitch=12, sb=9, ra=52, rr=26, rs=2, sa=-16, la=-120)), (25, dict(x=8, y=32.5, yaw=14, st=22, pitch=26, sb=17, ra=-4, rr=28, sa=-29, hp=0, la=-150, lr=25, lfp=-52)), (28, dict(x=8.6, y=31, ra=-12, sb=20, sa=-29)), (35, dict(y=31.6, x=8.6)),
+        (39, dict(x=5, y=36, yaw=30, st=8, pitch=16, sb=14, ra=2, rr=22, sa=-14, la=-100)), (44, dict(x=-1, y=45, yaw=52, st=-6, pitch=6, sb=8, ra=48, rr=20, sa=-6, lfp=0)), (48.5, ('=', S))],
+        (22, 8, 20), (.6, .14, .75), steps=[('r', 18, 23.6, 35, dict(h=2)), ('l', 20, 25, -14, dict(h=3)), ('l', 35, 40, 1, dict(h=3)), ('r', 39, 45.5, 11, dict(y=21, h=1))], live=.35)
     E = dict(rfw=6., lfw=-6.)
     c['atk_c'] = blow(w, mk(S, rfw=.35*S['yaw']+8, lfw=.35*S['yaw']-12), [(0, dict(az=2., el=-12.)), (5, dict(yaw=-10, st=-14, x=0, y=49, sb=3, ra=40, rr=20, az=-60, el=10, rfw=-40, lfw=-40, hy=0)), (11, dict(yaw=-104, st=-22, x=0, y=36, pitch=10, sb=14, ra=-40, rr=17, rs=2, az=-160, el=2, rfw=-90, lfw=-110, hy=-62, hp=8)),
         (19, dict(yaw=-122, st=-26, x=-3, y=28, pitch=14, sb=22, ra=-66, rr=20, az=-196, el=-7, rfw=-100, lfw=-120, hy=-50, hp=6)), (22, dict(yaw=-196, st=-8, x=2, y=25, pitch=16, sb=24, ra=-66, rr=25, az=-262, el=-10, rfw=-180, lfw=-190, hy=-130)), (24.4, dict(yaw=-290, st=0, x=6, y=24.5, ra=-58, rr=27, rs=4, az=-345, el=-12, rfw=-300, lfw=-310, hy=-300)),
         (27.5, dict(yaw=-352, st=20, x=9, y=24.5, ra=-56, rr=26, rs=-4, az=-400, el=-12, rfw=-346, lfw=-366, hy=-346, lfp=-46)), (31, dict(yaw=-358, st=28, az=-414)), (37, dict(y=25.5, az=-410)), (41, dict(yaw=-326, st=4, x=4, y=37, pitch=10, sb=12, ra=-20, rr=20, rs=0, az=-372, el=6, lfp=-10, rfw=-340, lfw=-356)), (47.5, ('=', dict(S, yaw=S['yaw']-360, hy=S['hy']-360, rfw=.35*S['yaw']+8-360, lfw=.35*S['yaw']-12-360)))],
         (22, 9, 19), (.7, .16, .85), steps=[('r', 6, 12, 14, dict(z=-7, h=0)), ('l', 9, 14, -9, dict(z=3)), ('l', 20, 25, -20, dict(z=-5)), ('r', 21, 26.5, 30, dict(z=5, h=4)), ('l', 36, 41, 1), ('r', 40, 46.5, 11, dict(y=21, h=1))], live=.3)
-    c['hurt'] = one(w, mk(G, y=48, x=-9, pitch=-14, sb=-3, st=8, ra=20, rr=25, sa=34, la=-40, lr=25, hp=-14, hr=14, rfx=16, rfy=5, rfp=16, mood=1.), [(4.5, dict(x=-18, y=48.6, pitch=-27, sb=-3, ra=62, rr=26, sa=58, la=-10, hp=-24, hr=-10, lfp=12)), (7, dict(x=-19, y=48.4, pitch=-29, hr=-16, la=0)), (11.5, dict(x=-3, y=41, pitch=12, sb=12, ra=-30, rr=20, sa=6, la=-90, hp=16, hr=0, lfp=0)), (13, dict(y=40.5)), (16.4, ('=', G, dict(mood=0.)))],
+    c['hurt'] = one(w, mk(G, y=48, x=-9, pitch=-14, sb=-3, st=8, ra=20, rr=25, sa=34, la=-40, lr=25, hp=-14, hr=14, rfx=16, rfy=5, rfp=16, mood=1.), [(4.5, dict(x=-18, y=48.6, pitch=-27, sb=-3, ra=48, rr=26, sa=35, la=-10, hp=-24, hr=-10, lfp=12)), (7, dict(x=-19, y=48.4, pitch=-29, hr=-16, la=0)), (11.5, dict(x=-3, y=41, pitch=12, sb=12, ra=-30, rr=20, sa=6, la=-90, hp=16, hr=0, lfp=0)), (13, dict(y=40.5)), (16.4, ('=', G, dict(mood=0.)))],
         18, .5, steps=[('r', 0, 5.5, 14, dict(y=17, h=1)), ('r', 7, 11.5, 18, dict(h=0))], live=0., lag=dict(hp=.4))
     return c
 
