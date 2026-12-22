@@ -13,11 +13,28 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     training: { dummy: 'stand', refill: true, meter: true, boxes: false, dmg: 0, combo: 0, comboDmg: 0, adv: null, startup: null, track: null, hitT: -999 },
     seed: 1,
   };
+  // ---------- the lesson: five small goals against a partner who plays along. Pure bookkeeping on top of the sim.
+  const LESSON = [
+    { id: 'move', need: 1 }, { id: 'combo', need: 1 }, { id: 'special', need: 1 }, { id: 'block', need: 2 }, { id: 'super', need: 1 },
+  ];
+  function lessonStep(S) {
+    const L = E.lesson; if (!L || L.over) return; const [a, d] = S.f, id = LESSON[L.i].id; L.t++;
+    if (L.pause > 0) { L.pause--; if (!L.pause) { L.i++; L.n = 0; L.t = 0; if (L.i >= LESSON.length) { L.over = true; L.i = LESSON.length - 1; hooks.onLesson && hooks.onLesson({ ...L }); return; } L.x = null; if (Math.abs(a.x - d.x) > 260 || a.x < 120 || a.x > 980) { resetPositions(S); a.x = 480; d.x = 600; R.reset(); } hooks.onLesson && hooks.onLesson({ ...L }); } return; }
+    S.meterRefill = id === 'super'; if (id === 'super') a.meter = 1000; else a.meter = Math.min(a.meter, 480); let ok = 0;
+    if (id === 'move') { if (L.x == null) L.x = a.x; L.walk = (L.walk || 0) + Math.abs(a.x - L.x); L.x = a.x; if (L.walk > 150) ok = 1; }
+    if (id === 'combo' && d.combo.hits >= 3) ok = 1;
+    for (const e of S.events) { if (id === 'special' && e.t === 'hit' && e.p === 0 && e.str >= 2 && a.mv && /S$/.test(a.mv)) ok = 1; if (id === 'special' && e.t === 'hit' && e.p === 0 && !a.mv && e.proj) ok = 1; if (id === 'block' && e.t === 'block' && e.p === 1) ok = 1; if (id === 'super' && e.t === 'super' && e.p === 0) ok = 1; }
+    if (ok) { L.n++; if (L.n >= LESSON[L.i].need) { L.pause = id === 'super' ? 210 : 46; L.done = L.i + 1; if (audio) audio.ui('good'); } hooks.onLesson && hooks.onLesson({ ...L }); }
+  }
+  function lessonPartner(S) { // stands still, except in the blocking step, where he walks up and throws the same slow punch
+    const L = E.lesson, d = S.f[1], a = S.f[0]; if (!L || L.pause > 0 || LESSON[L.i].id !== 'block') return 0; const dist = Math.abs(a.x - d.x), f = a.x < d.x ? B.L : B.R; if (dist > 118) return f; return L.t % 84 < 2 ? B.HP : 0;
+  }
   E.start = (cfg) => {
     E.cfg = { level: 2, stage: 'viaduct', cpu: [false, true], mode: 'versus', ...cfg };
     const c = E.cfg;
     if (c.stage === 'random') c.stage = STAGE_IDS[Math.floor(Math.random() * STAGE_IDS.length)];
-    E.S = createMatch({ p1: c.p1, p2: c.p2, stage: c.stage, training: c.mode === 'training' });
+    E.S = createMatch({ p1: c.p1, p2: c.p2, stage: c.stage, training: c.mode === 'training' || c.mode === 'lesson' });
+    E.lesson = c.mode === 'lesson' ? { i: 0, n: 0, t: 0, pause: 0, done: 0, over: false } : null; if (E.lesson) { E.S.f[0].x = 470; E.S.f[1].x = 620; E.S.refill = true; E.S.meterRefill = false; }
     if (c.mode === 'training') { E.S.refill = E.training.refill; E.S.meterRefill = E.training.meter; }
     E.seed = (E.seed * 31 + 7) % 100000;
     E.ais = [c.cpu[0] ? createAI(c.levels ? c.levels[0] : c.level, E.seed + 1) : null, c.cpu[1] || c.mode === 'training' ? createAI(c.levels ? c.levels[1] : c.level, E.seed + 2) : null];
@@ -32,13 +49,14 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     const ins = [0, 0];
     for (let i = 0; i < 2; i++) {
       if (E.ais[i] && (i === 0 ? c.cpu[0] : c.cpu[1])) ins[i] = aiInput(E.ais[i], S, i);
-      else if (i === 0 || (c.mode !== 'training' && !c.cpu[1])) ins[i] = input.bits(i);
+      else if (i === 0 || (c.mode !== 'training' && c.mode !== 'lesson' && !c.cpu[1])) ins[i] = input.bits(i);
     }
-    if (c.mode === 'training') ins[1] = dummyInput(S);
+    if (c.mode === 'training') ins[1] = dummyInput(S); if (c.mode === 'lesson') ins[1] = lessonPartner(S);
     step(S, ins[0], ins[1]);
     R.onEvents(S, S.events, c.mode === 'attract' ? null : audio);
     R.tick(S);
     if (c.mode === 'training') trackTraining(S);
+    if (E.lesson) lessonStep(S);
     E.frames++;
     if (S.phase === 'match' && !E.done) { E.done = true; hooks.onMatchEnd && hooks.onMatchEnd(S.result, S); }
   };
@@ -84,12 +102,12 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     E.draw(dt);
     // quality governor: if frames stay slow, drop reflections and particles
     const ms = performance.now() - t0; E.ft = E.ft * 0.95 + ms * 0.05;
-    if (E.ft > 22 && !R.lowFx) { E.slowT += dt; if (E.slowT > 2) { R.lowFx = true; R.stage = null; } } else E.slowT = 0;
+    if (E.ft > 22 && !R.lowFx && !E.manual) { E.slowT += dt; if (E.slowT > 2) { R.lowFx = true; R.stage = null; } } else E.slowT = 0;
   };
   E.draw = (dt, snap) => {
     if (!E.S) return;
     const c = E.cfg;
-    const tags = c.mode === 'training' ? ['P1', 'DUMMY'] : [c.cpu[0] ? 'CPU' : 'P1', c.cpu[1] ? (c.rival ? 'RIVAL' : 'CPU') : 'P2'];
+    const tags = c.mode === 'training' ? ['P1', 'DUMMY'] : c.mode === 'lesson' ? ['YOU', 'PARTNER'] : [c.cpu[0] ? 'CPU' : 'P1', c.cpu[1] ? (c.rival ? 'RIVAL' : 'CPU') : 'P2'];
     R.draw(E.S, dt, { noHud: c.mode === 'attract', tags, snap });
   };
   E.advance = (sec) => {

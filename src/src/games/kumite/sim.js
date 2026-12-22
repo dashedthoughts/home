@@ -201,8 +201,9 @@ function tryActions(S, f, o) {
     if (up && rank(up) > rank(f.mv) && 'LHS'.includes(btnOfMove(f.mv)) && btnOfMove(f.mv) && startMove(S, f, up, false)) { consume(f, 'L', 'H', 'S'); return true; }
   }
   if (r) {
-    const [id, ...ks] = r;
-    const c = charOf(f); const nm = c.moves[id];
+    let [id, ...ks] = r; const c = charOf(f);
+    if (inAtk && !air && f.contactHit && (id === 'L5' || id === 'L2')) id = easyChain(f, id);
+    const nm = c.moves[id];
     if (!inAtk) {
       if (air && (f.st !== 'air' || f.airUsed)) return false;
       if (startMove(S, f, id, false)) { consume(f, ...ks); return true; }
@@ -215,6 +216,15 @@ function tryActions(S, f, o) {
     }
   }
   return false;
+}
+// Easy combo: keep tapping Light after a hit and it grows by itself: light, heavy, special, then the super if the meter is full.
+const EASY_END = { rin: 'S', ganji: 'fS', suzu: 'S', sayo: 'dS' };
+function easyChain(f, id) {
+  const m = moveOf(f);
+  if (m.tier === 1) return 'H5';
+  if (m.tier === 2 && m.cancel) return f.id === 'suzu' && f.meter >= 1000 ? 'SU' : EASY_END[f.id];
+  if (m.tier === 3 && m.sc && f.meter >= 1000) return 'SU';
+  return id;
 }
 function upgradeReq(f) {
   const r = f.ra, ok = (k) => r[k] < 4, p = (x, y) => ok(x) && ok(y) && Math.abs(r[x] - r[y]) < COMBO_WIN;

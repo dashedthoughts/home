@@ -36,7 +36,10 @@ export function createAudio() {
     const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
     const g = ac.createGain(); env(g, t, a, vol, dur); s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + a + dur + 0.05);
   }
+  function duck(to, dur) { if (!cfg.music) return; const v = cfg.musicVol * (calm ? 0.3 : 0.5), t = now(); mus.gain.cancelScheduledValues(t); mus.gain.setValueAtTime(v * to, t); mus.gain.linearRampToValueAtTime(v, t + dur); }
+  function crowd(k, dur) { const t = now(); nz('bandpass', 700, 1100, 0.7, t + 0.04, dur, 0.16 * k, sfx, 0.12); nz('bandpass', 1700, 1500, 2.2, t + 0.08, dur * 0.8, 0.1 * k, sfx, 0.16); }
   const A = {
+    thud(k = 1) { if (!ac) return; const t = now(); osc('sine', 110, 36, t, 0.16, 0.85 * k); nz('lowpass', 420, 90, 0.7, t, 0.14, 0.5 * k); },
     unlock: () => init(),
     get ready() { return !!ac && ac.state === 'running'; },
     set(o) { Object.assign(cfg, o); if (ac) { sfx.gain.value = cfg.sfx; mus.gain.setTargetAtTime(cfg.music ? cfg.musicVol * (calm ? 0.3 : 0.5) : 0, now(), 0.1); } if (!cfg.music) stopMusic(); },
@@ -46,6 +49,8 @@ export function createAudio() {
       osc('sine', 170 - str * 20, 42, t, 0.09 + str * 0.06, 0.9 * k);
       osc('square', 1200, 300, t, 0.012, 0.25 * k);
       if (str >= 2) nz('lowpass', 900, 120, 0.7, t + 0.01, 0.22 + str * 0.05, 0.5 * k);
+      if (str >= 2) { osc('sine', 88, 34, t, 0.2 + str * 0.05, 1.1 * k, sfx, 0.004); osc('triangle', 240, 60, t, 0.05, 0.5); duck(0.35, 0.18 + str * 0.06); } // the thump you feel
+      if (str >= 3) crowd(0.5, 0.5);
       if (counter) osc('triangle', 1760, 1760, t, 0.18, 0.18);
     },
     block(str = 1) { if (!ac) return; const t = now(); osc('square', 1180, 1100, t, 0.06, 0.12); osc('triangle', 1710, 1600, t, 0.09, 0.14); nz('highpass', 3000, 2000, 0.8, t, 0.05, 0.3 + str * 0.06); },
@@ -67,16 +72,16 @@ export function createAudio() {
     },
     ko() {
       if (!ac) return; const t = now();
-      A.boom(1.6); [64, 60, 55, 48].forEach((m, i) => osc('sawtooth', N(m), N(m - 1), t + 0.15 + i * 0.12, 0.35, 0.09));
+      duck(0.05, 1.6); crowd(1.2, 1.8); A.boom(1.6); [64, 60, 55, 48].forEach((m, i) => osc('sawtooth', N(m), N(m - 1), t + 0.15 + i * 0.12, 0.35, 0.09));
       osc('sine', 55, 40, t + 0.6, 1.2, 0.5);
     },
     ann(kind) {
       if (!ac) return; const t = now();
-      const seq = kind === 'round' ? [[57, 0], [64, 0.14]] : kind === 'fight' ? [[57, 0], [60, 0.07], [64, 0.14], [69, 0.21]] : kind === 'time' ? [[64, 0], [57, 0.2]] : [[69, 0], [73, 0.08], [76, 0.16], [81, 0.24]];
+      if (kind === 'fight') crowd(0.9, 0.9); const seq = kind === 'round' ? [[57, 0], [64, 0.14]] : kind === 'fight' ? [[57, 0], [60, 0.07], [64, 0.14], [69, 0.21]] : kind === 'time' ? [[64, 0], [57, 0.2]] : [[69, 0], [73, 0.08], [76, 0.16], [81, 0.24]];
       seq.forEach(([m, d]) => { osc('sawtooth', N(m), N(m), t + d, 0.26, 0.11); osc('square', N(m + 12), N(m + 12), t + d, 0.18, 0.04); });
       if (kind === 'fight') nz('highpass', 3000, 1500, 0.8, t + 0.21, 0.3, 0.25);
     },
-    ui(kind = 'move') { if (!ac) return; const t = now(); if (kind === 'ok') { osc('square', 880, 880, t, 0.05, 0.08); osc('square', 1320, 1320, t + 0.05, 0.08, 0.08); } else if (kind === 'back') osc('square', 440, 330, t, 0.08, 0.07); else osc('square', 660, 660, t, 0.03, 0.05); },
+    ui(kind = 'move') { if (!ac) return; const t = now(); if (kind === 'ok') { osc('square', 880, 880, t, 0.05, 0.08); osc('square', 1320, 1320, t + 0.05, 0.08, 0.08); } else if (kind === 'good') { [76, 81, 88].forEach((m, i) => osc('triangle', N(m), N(m), t + i * 0.07, 0.22, 0.16)); } else if (kind === 'back') osc('square', 440, 330, t, 0.08, 0.07); else osc('square', 660, 660, t, 0.03, 0.05); },
     music(i, quiet) { track = i % TRACKS.length; calm = !!quiet; if (!ac || !cfg.music) return; mus.gain.setTargetAtTime(cfg.musicVol * (calm ? 0.3 : 0.5), now(), 0.2); if (!playing) startMusic(); },
     stopMusic,
     suspend() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },

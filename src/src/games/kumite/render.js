@@ -100,9 +100,9 @@ export function createRenderer(canvas) {
   function spark(x, y, str, col, dir) {
     const n = [6, 9, 13, 20][str];
     for (let i = 0; i < n; i++) { const a = dir ? (dir > 0 ? 0 : Math.PI) + (rnd() - 0.5) * (i % 3 ? 1.5 : 5) : rnd() * Math.PI * 2; const v = (2.5 + rnd() * 6.5) * (1 + str * 0.35); R.fx.push({ k: 'ray', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, g: 0.22, life: 11 + str * 3 + rnd() * 6, t: 0, col: i % 4 ? col : '#ffffff', w: 1.8 + str * 0.8 }); }
-    R.fx.push({ k: 'burst', x, y, life: 7 + str * 2, t: 0, r: 13 + str * 9, col, str, a: rnd() * 6 });
+    R.fx.push({ k: 'burst', x, y, life: 6 + str * 1.5, t: 0, r: 12 + str * 7, col, str, a: rnd() * 6 });
     if (str >= 1) R.fx.push({ k: 'slash', x, y, life: 7 + str, t: 0, r: 34 + str * 20, a: (dir < 0 ? Math.PI : 0) + (rnd() - 0.5) * 0.9, col: '#ffffff' });
-    if (str >= 2) R.fx.push({ k: 'ring', x, y, life: 14, t: 0, r: 34 + str * 22, col: '#ffffff' });
+    if (str >= 2) R.fx.push({ k: 'ring', x, y, life: 12, t: 0, r: 26 + str * 14, col: '#ffffff' });
   }
   function blockSpark(x, y, str, dir) {
     R.fx.push({ k: 'shield', x, y, life: 12, t: 0, r: 26 + str * 6, dir });
@@ -153,24 +153,25 @@ export function createRenderer(canvas) {
     dt = Math.max(0, dt || 0); R.t += dt;
     const { W, H } = R; const cam = R.cam;
     ctx.setTransform(R.dpr, 0, 0, R.dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    if (!R.stage || R.stage.id !== (S ? S.stage : R.stageId)) { R.stage = createStage(S ? S.stage : R.stageId || 'viaduct', R.lowFx ? 0.7 : 1, H, R.reduced); }
+    if (!R.stage || R.stage.id !== (S ? S.stage : R.stageId)) { R.stage = createStage(S ? S.stage : R.stageId || 'viaduct', cameraScale(W, H, R.portrait, !R.portrait && R.touch && H < 560) * R.dpr * (R.lowFx ? 0.6 : 1), { reduced: R.reduced }); }
     const st = R.stage;
     S.f.forEach((f, i) => { const fr = bind(i, f.id); if (fr.seen < 0) { fr.a.tick(f, S.f[1 - i], S); stepCloth(fr.cloth, fr.a.J, f.x + fr.a.dx * f.face, f.y, f.face, fr.a.sc, 0); fr.seen = R.frame; } });
     const [a, b] = S.f; const sep = Math.abs(a.x - b.x);
     // with touch controls in landscape, the floor line sits above the thumb band so the fighters stay clear of the buttons
     const touchL = !R.portrait && R.touch && H < 560;
     const baseGy = R.portrait ? H * 0.6 : H * (touchL ? 0.66 : 0.86); const fo = sm(cam.focus) * (R.portrait ? 0.5 : 1);
-    const breathe = R.reduced ? 1 : 1 + 0.004 * Math.sin(R.frame * 0.021);
+    const sup0 = R.superT > 0; const breathe = R.reduced ? 1 : 1 + 0.004 * Math.sin(R.frame * 0.021);
     const ks = cameraScale(W, H, R.portrait, touchL, sep); cam.base = cam.base && !opts.snap ? cam.base + (ks - cam.base) * 0.12 : ks;
     const scale = cam.base * cam.zoom * breathe * (1 + 0.42 * fo);
     // the camera rises with a jump so heads never go under the HUD
     const topW = Math.max(...S.f.map((f) => f.y + FIGHTERS[f.id].hh * 1.04));
     const gyT = Math.max(baseGy, H * (R.portrait ? 0.15 : 0.13) + topW * cam.base * cam.zoom);
     cam.gyOff = (cam.gyOff || 0) + (gyT - baseGy - (cam.gyOff || 0)) * (opts.snap ? 1 : 0.2);
-    const gy = Math.round(baseGy + cam.gyOff + fo * H * 0.075);
+    const gy = Math.round(baseGy + cam.gyOff + fo * H * (sup0 && !R.portrait ? 0.02 : 0.075));
     const half = W / scale / 2;
     let cx = (a.x + b.x) / 2 + cam.push; cx = cx + (cam.fx - cx) * fo;
     cx = Math.max(STAGE_L + Math.min(half, (STAGE_R - STAGE_L) / 2) - 24, Math.min(STAGE_R - Math.min(half, (STAGE_R - STAGE_L) / 2) + 24, cx));
+    if (opts.noHud && !R.portrait) cx = Math.max(STAGE_L + 150, cx - (W * 0.24) / scale); // the title keeps its fight clear of the menu
     cam.x += (cx - cam.x) * (opts.snap ? 1 : 0.25); cam.scale = scale; cam.gy = gy; cam.W = W; cam.H = H; cam.t = R.t; cam.lowFx = R.lowFx;
     const shx = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0, shy = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0; R.shx = shx; R.shy = shy;
     const toS = (x, y) => [(x - cam.x) * scale + W / 2 + shx, gy - y * scale + shy];
@@ -192,7 +193,6 @@ export function createRenderer(canvas) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, gy, W, H - gy); ctx.clip(); ctx.globalAlpha = st.reflect;
       for (const i of order) { const f = S.f[i], fr = R.fr[i]; const [sx, sy] = toS(f.x + fr.a.dx * f.face, f.y); const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; fr.stamp.put(ctx, sx, gy + (gy - sy) + 3, scale * fr.a.sc, f.face, undefined, -0.86); ctx.globalAlpha = al; }
       ctx.restore();
-      ctx.save(); ctx.translate(shx, shy); if (st.wet) st.wet(ctx, cam); ctx.restore();
     }
     for (let i = 0; i < 2; i++) shadow(S.f[i], R.fr[i], toS, scale);
     drawMines(S, toS, scale);
@@ -225,7 +225,7 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = A.alpha; st.put(ctx, sx, sy, s, f.face); ctx.globalAlpha = 1;
     if (R.impact > 0 && !R.reduced && R.impact > 1) { st.put(ctx, sx, sy, s, f.face, st.tint(S.f[1 - i].st === 'atk' || f.st === 'ko' || f.st === 'juggle' || f.st === 'hit' ? '#ffffff' : '#12091c')); }
     else if (fr.flash > 0 && !R.reduced) { ctx.globalAlpha = fr.flash > 1 ? 0.75 : 0.3; st.put(ctx, sx, sy, s, f.face, st.tint('#ffffff')); ctx.globalAlpha = 1; }
-    if (!R.lowFx) smear(A.smear, alt ? '#ffffff' : ch.color, toS, scale, f.st === 'atk' && m && m.tier > 1 ? 1 : 0.62);
+    fr.sm = f.hs > 0 || S.freeze > 0 ? (fr.sm ?? 1) * 0.72 : A.smear.length ? 1 : 0; if (!R.lowFx && fr.sm > 0.1) smear(A.smear, alt ? '#ffffff' : ch.color, toS, scale, f.st === 'atk' && m && m.tier > 1 ? 1 : 0.62, fr.sm);
     if (f.st === 'atk' && m) {
       if (f.mv === 'bS' && f.id === 'sayo' && f.mf >= m.parry[0] && f.mf <= m.parry[1]) mirror(sx, sy, s, f.face);
       if (f.mv === 'bS' && f.id === 'suzu' && f.mf >= m.st && f.mf < m.st + m.ac) arcField(sx, sy - 85 * s, 95 * s);
@@ -234,11 +234,11 @@ export function createRenderer(canvas) {
     if (f.id === 'suzu') drawDrone(f, sx, sy, s);
   }
   // the smear: a crescent through the last few positions of the striking limb, thick at the head and gone at the tail
-  function smear(P, col, toS, scale, k) {
+  function smear(P, col, toS, scale, k, al = 1) {
     const n = P.length; if (n < 3) return; let len = 0; for (let i = 1; i < n; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (len < 34) return;
     const Q = P.map((q) => toS(q[0], q[1])); const A = [], B = []; for (let i = 0; i < n; i++) { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; const w = (i / (n - 1)) ** 1.4 * 13 * scale * k; A.push([Q[i][0] - (dy / d) * w, Q[i][1] + (dx / d) * w]); B.push([Q[i][0] + (dy / d) * w * 0.55, Q[i][1] - (dx / d) * w * 0.55]); }
     const path = (A, B) => { ctx.beginPath(); ctx.moveTo(A[0][0], A[0][1]); for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(A[i][0], A[i][1], (A[i][0] + A[i + 1][0]) / 2, (A[i][1] + A[i + 1][1]) / 2); ctx.lineTo(A[n - 1][0], A[n - 1][1]); ctx.lineTo(B[n - 1][0], B[n - 1][1]); for (let i = n - 2; i > 0; i--) ctx.quadraticCurveTo(B[i][0], B[i][1], (B[i][0] + B[i - 1][0]) / 2, (B[i][1] + B[i - 1][1]) / 2); ctx.closePath(); };
-    ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = col; path(A, B); ctx.fill(); ctx.globalAlpha = 0.8; ctx.fillStyle = '#ffffff'; path(A.map((q, i) => [(q[0] * 2 + Q[i][0]) / 3, (q[1] * 2 + Q[i][1]) / 3]), Q); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.55 * al; ctx.fillStyle = col; path(A, B); ctx.fill(); ctx.globalAlpha = 0.8 * al; ctx.fillStyle = '#ffffff'; path(A.map((q, i) => [(q[0] * 2 + Q[i][0]) / 3, (q[1] * 2 + Q[i][1]) / 3]), Q); ctx.fill(); ctx.restore();
   }
   function aura(x, y, r, col, a) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, r * (1 + 0.05 * Math.sin(R.t * 30)), col, a); ctx.restore(); }
   function mirror(x, y, s, face) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x + face * 40 * s, y - 90 * s, 80 * s, '#ff2bd6', 0.5); ctx.strokeStyle = '#ff9aec'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(x + face * 42 * s, y - 90 * s, (12 + k * 7) * s, (66 + k * 8) * s, 0, 0, 7); ctx.globalAlpha = 0.7 - k * 0.2 + 0.2 * Math.sin(R.t * 20 + k); ctx.stroke(); } ctx.restore(); }
@@ -291,8 +291,8 @@ export function createRenderer(canvas) {
       const [x, y] = toS(p.x, p.y), k = p.t / p.life; ctx.globalCompositeOperation = 'source-over';
       if (p.k === 'ray') { ctx.globalAlpha = 1 - k * k; ctx.strokeStyle = p.col; ctx.lineWidth = p.w * scale * (1 - k * 0.7); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * scale * 2.6, y + p.vy * scale * 2.6); ctx.stroke(); }
       else if (p.k === 'burst') { // a jagged ink star: one frame of white, then colour, then only its rim
-        const r = p.r * scale * (0.7 + k * 0.7), n = 7 + p.str * 2; ctx.globalAlpha = 1 - k * k * 0.9; const star = (q, inr) => { ctx.beginPath(); for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 + p.a, rr = i % 2 ? r * inr : r * q * (0.8 + ((i * 37 + p.str * 13) % 11) / 18); i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); };
-        star(1.25, 0.42); ctx.fillStyle = '#0d0a14'; ctx.fill(); star(1.08, 0.34); ctx.fillStyle = p.t < 2 ? '#ffffff' : p.col; ctx.fill(); if (p.t < p.life * 0.6) { star(0.62, 0.2); ctx.fillStyle = '#ffffff'; ctx.fill(); }
+        const r = p.r * scale * (0.7 + k * 0.7), n = 7 + p.str * 2; ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) * 4; const th = 1 - k * 0.92; const star = (q, inr0) => { const inr = inr0 * th; star2(q, inr); }; const star2 = (q, inr) => { ctx.beginPath(); for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 + p.a, rr = i % 2 ? r * inr : r * q * (0.8 + ((i * 37 + p.str * 13) % 11) / 18); i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); };
+        star(1.25, 0.42); ctx.fillStyle = '#0d0a14'; ctx.fill(); star(1.08, 0.34); ctx.fillStyle = p.t < 2 ? '#ffffff' : p.col; ctx.fill(); if (p.t < p.life * 0.7) { star(0.62, 0.2); ctx.fillStyle = '#ffffff'; ctx.fill(); }
       }
       else if (p.k === 'slash') { const L = p.r * scale * (0.5 + k * 0.9), w = p.r * 0.07 * scale * (1 - k); ctx.globalAlpha = 1 - k; ctx.fillStyle = p.col; ctx.save(); ctx.translate(x, y); for (const q of [0, 1.45]) { ctx.rotate(q); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, -w); ctx.lineTo(L, 0); ctx.lineTo(0, w); ctx.fill(); } ctx.restore(); }
       else if (p.k === 'ring') { ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = p.col; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(x, y, p.r * scale * (0.3 + k), 0, 7); ctx.stroke(); }
@@ -337,7 +337,7 @@ export function createRenderer(canvas) {
   }
   // two frames where the whole picture is ink: the background goes flat and lines rush out of the point of impact
   function impactBack(W, H, toS) {
-    const [x, y] = toS(R.impX, R.impY); const L = Math.max(W, H) * 1.2; ctx.save(); ctx.globalAlpha = R.impact > 1 ? 0.94 : 0.5; ctx.fillStyle = R.impact % 2 ? '#0d0716' : R.impCol; ctx.fillRect(0, 0, W, H); ctx.fillStyle = R.impact % 2 ? R.impCol : '#0d0716';
+    const [x, y] = toS(R.impX, R.impY); const L = Math.max(W, H) * 1.2; ctx.save(); const first = R.impact === 2 || R.impact === 4; ctx.globalAlpha = R.impact > 1 ? 0.94 : 0.5; ctx.fillStyle = first ? R.impCol : '#0d0716'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = first ? '#0d0716' : R.impCol;
     for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2 + (i % 3) * 0.07, w = 0.014 + ((i * 7) % 5) * 0.008, r0 = 60 + ((i * 53) % 70); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a - w) * L, y + Math.sin(a - w) * L); ctx.lineTo(x + Math.cos(a + w) * L, y + Math.sin(a + w) * L); ctx.fill(); }
     ctx.restore();
   }
@@ -348,11 +348,11 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
   function superSplash(ctx, S, W, H) { // the name plate: a brush-cut band in the fighter's colour with a close-up of their eyes
-    const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = Math.min(H * 0.24, 150), y = R.portrait ? H * 0.2 : H * 0.15, d = left ? 1 : -1;
-    if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh) { const p = stillPose(f.id, 'portrait'); const st = makeStamp(); const kk = (bh * R.dpr) / 62; st.render(solve(f.id, p.p), kk, { hands: p.H, face: FACES.focus, rim: ch.color, px: kk / R.dpr, lw: 1.1, alt: R.superBy === 1 && S.f[0].id === S.f[1].id }); const J = solve(f.id, p.p); R.cut = { id: f.id, h: bh, st, hx: J.H[0], hy: J.H[1], k: bh / 62 }; }
+    const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = Math.min(H * 0.24, 170), y = R.portrait ? H * 0.64 : H * 0.7, d = left ? 1 : -1;
+    if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh) { const p = stillPose(f.id, 'portrait'); const st = makeStamp(); const kk = (bh * R.dpr) / 40; st.render(solve(f.id, p.p), kk, { hands: p.H, face: FACES.focus, rim: ch.color, px: kk / R.dpr, lw: 0.8, alt: R.superBy === 1 && S.f[0].id === S.f[1].id }); const J = solve(f.id, p.p); R.cut = { id: f.id, h: bh, st, hx: J.H[0], hy: J.H[1], k: bh / 40 }; }
     ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inT) * W * -d, 0); const band = (o, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-40, y + 22 - o); ctx.lineTo(W + 40, y - 10 - o); ctx.lineTo(W + 40, y + bh - 4 + o); ctx.lineTo(-40, y + bh + 26 + o); ctx.closePath(); }; band(7, '#0d0a14'); ctx.fill(); band(0, ch.color); ctx.fill(); ctx.save(); band(0, ch.color); ctx.clip();
     ctx.fillStyle = 'rgba(13,10,20,0.16)'; for (let i = 0; i < 16; i++) { const xx = ((i * 97 + k * 26 * d) % (W + 260) + W + 260) % (W + 260) - 130; ctx.fillRect(xx, y + ((i * 31) % bh), 150, 4); }
-    const fx = left ? W * 0.24 : W * 0.76; ctx.fillStyle = '#0d0a14'; ctx.globalAlpha = out * 0.25; ctx.beginPath(); ctx.arc(fx, y + bh * 0.5, bh * 0.75, 0, 7); ctx.fill(); ctx.globalAlpha = out; R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * R.cut.k + d * k * 0.25, y + bh * 0.54 + R.cut.hy * R.cut.k, R.cut.k, d); ctx.restore();
+    const fx = left ? W * 0.24 : W * 0.76; ctx.fillStyle = '#0d0a14'; ctx.globalAlpha = out * 0.25; ctx.beginPath(); ctx.arc(fx, y + bh * 0.5, bh * 0.75, 0, 7); ctx.fill(); ctx.globalAlpha = out; R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * R.cut.k + d * k * 0.25, y + bh * 0.56 + R.cut.hy * R.cut.k, R.cut.k, d); ctx.restore();
     const sz = Math.min(bh * 0.4, W * 0.07); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * 0.42 : W * 0.58; ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#0d0a14'; ctx.strokeText(mv.name.toUpperCase(), tx, y + bh * 0.48); ctx.fillStyle = '#fff'; ctx.fillText(mv.name.toUpperCase(), tx, y + bh * 0.48); ctx.font = `700 ${Math.max(11, sz * 0.36)}px Rajdhani, sans-serif`; ctx.fillStyle = '#0d0a14'; ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.82);
     ctx.restore();
   }

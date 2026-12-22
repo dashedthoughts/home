@@ -1,341 +1,217 @@
-// NEON KUMITE · three stages. Real places, invented shops: every sign below is an invented name, written in correct Japanese.
-//   viaduct: Shimbashi, under the Shuto Expressway deck, with the train line running overhead behind it.
-//   alley:   a narrow lantern yokocho in the rain (Shinjuku). Wet ground reflects the neon.
-//   roof:    a helipad roof near Hamamatsucho, Tokyo Tower in the distance.
-import { STAGE_L, STAGE_R } from './sim.js';
-
+// NEON KUMITE · three Tokyo night stages, painted in code. Every sign is an invented shop or a plain word in correct Japanese.
+//   viaduct: brick arches under the Shimbashi tracks, bars inside the arches, a train going over.
+//   alley:   a lantern alley in the rain. The wet ground mirrors the neon.
+//   roof:    a helipad above Hamamatsucho, the tower and the city all round.
+// Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
+// Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
 export const STAGES = {
-  viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', key: [0.55, 0.83], rim: '#ff9a3c', rim2: '#00d8ff', ambient: '#1a1230', haze: '#3a1d48', reflect: 0.16, floor: '#1b1922', music: 0 },
-  alley: { id: 'alley', name: 'RAIN ALLEY', jp: '雨の横丁', key: [0.3, 0.95], rim: '#ff2bd6', rim2: '#00f0ff', ambient: '#140e22', haze: '#2a1838', reflect: 0.34, floor: '#121019', music: 1 },
-  roof: { id: 'roof', name: 'HELIPAD ROOF', jp: '屋上ヘリポート', key: [0.6, 0.8], rim: '#7fd4ff', rim2: '#ff3f6e', ambient: '#0f1430', haze: '#4a2a5e', reflect: 0.2, floor: '#22252f', music: 2 },
+  viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.1, wind: 0.02 },
+  alley: { id: 'alley', name: 'RAIN ALLEY', jp: '雨の横丁', key: [0.36, 0.93], rim: '#ff5cc8', rim2: '#ff5cc8', rimSide: -1, reflect: 0.3, wind: -0.03 },
+  roof: { id: 'roof', name: 'HELIPAD ROOF', jp: '屋上ヘリポート', key: [0.55, 0.83], rim: '#8fdcff', rim2: '#8fdcff', rimSide: -1, reflect: 0.12, wind: -0.16 },
 };
 export const STAGE_IDS = ['viaduct', 'alley', 'roof'];
-
-function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
-function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const MID = 550, CAMH = 120, WALL = 0.65, TAU = Math.PI * 2; // CAMH: eye height; the ground at depth k lies (k-1)*CAMH below the fighting line
 const JP = '"Noto Sans JP", "Hiragino Sans", sans-serif';
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+const mixH = (a, b, t) => { const p = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }; const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(2, Math.ceil(w)); c.height = Math.max(2, Math.ceil(h)); return c; };
+const lin = (g, x0, y0, x1, y1, ...st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => q.addColorStop(Array.isArray(c) ? c[0] : i / (st.length - 1), Array.isArray(c) ? c[1] : c)); return q; };
+const box = (g, x, y, w, h, c) => { if (c) g.fillStyle = c; g.fillRect(x, y, w, h); };
+const poly = (g, P, c) => { if (c) g.fillStyle = c; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
+function rr(g, x, y, w, h, r, c) { if (c) g.fillStyle = c; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); }
+const halo = (g, x, y, r, col, a = 0.5, ry = r) => { g.save(); g.translate(x, y); g.scale(1, ry / r); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, hexA(col, a)); q.addColorStop(0.4, hexA(col, a * 0.38)); q.addColorStop(1, hexA(col, 0)); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); };
 
-// A vertical neon sign: plate, glowing tube text, flicker handled by caller via alpha.
-function vsign(g, x, y, text, col, w = 26, glow = 1) {
-  const n = [...text].length; const h = n * w * 0.95 + w * 0.4;
-  g.save();
-  g.fillStyle = '#0c0a12'; g.strokeStyle = col; g.lineWidth = 2;
-  g.fillRect(x - w / 2 - 4, y, w + 8, h); g.strokeRect(x - w / 2 - 4, y, w + 8, h);
-  g.font = `900 ${w * 0.78}px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.shadowColor = col; g.shadowBlur = 12 * glow; g.fillStyle = col;
-  [...text].forEach((c, i) => g.fillText(c, x, y + w * 0.65 + i * w * 0.95));
-  g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = 0.55;
-  [...text].forEach((c, i) => g.fillText(c, x, y + w * 0.65 + i * w * 0.95));
-  g.restore();
-  return h;
-}
-function hsign(g, x, y, text, col, size = 22, bg = '#0c0a12') {
-  g.save(); g.font = `900 ${size}px ${JP}`; const w = g.measureText(text).width + size * 0.8;
-  g.fillStyle = bg; g.fillRect(x - w / 2, y - size * 0.75, w, size * 1.5); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(x - w / 2, y - size * 0.75, w, size * 1.5);
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col; g.fillText(text, x, y + 1);
-  g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = '#fff'; g.fillText(text, x, y + 1); g.restore();
+// ---------------------------------------------------------------- signs, lanterns
+function neon(g, x, y, text, col, size, o = {}) { // vertical by default
+  const T = [...text], n = T.length, st = size * 1.12; g.save(); g.font = `900 ${size}px ${JP}`; const w = o.h ? g.measureText(text).width + size * 0.9 : size * 1.55, h = o.h ? size * 1.6 : n * st + size * 0.5;
+  rr(g, x - w / 2 - 2, y - 2, w + 4, h + 4, 4, '#1c1226'); rr(g, x - w / 2, y, w, h, 3, o.bg || mixH('#1a1024', col, 0.18)); g.strokeStyle = col; g.lineWidth = 1.6; g.strokeRect(x - w / 2 + 3, y + 3, w - 6, h - 6);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = size * 1.1; const put = () => (o.h ? g.fillText(text, x, y + h / 2 + 1) : T.forEach((c, i) => { const bar = c === 'ー'; if (bar) { g.save(); g.translate(x, y + size * 0.75 + i * st); g.rotate(Math.PI / 2); g.fillText(c, 0, 0); g.restore(); } else g.fillText(c, x, y + size * 0.75 + i * st); })); g.fillStyle = col; put(); g.shadowBlur = 0; g.fillStyle = mixH(col, '#ffffff', 0.75); put(); g.restore(); return h;
 }
 function lantern(g, x, y, r, col, text) {
-  g.save();
-  const grd = g.createRadialGradient(x, y, r * 0.2, x, y, r * 3.2); grd.addColorStop(0, col + '66'); grd.addColorStop(1, col + '00');
-  g.fillStyle = grd; g.beginPath(); g.arc(x, y, r * 3.2, 0, 7); g.fill();
-  g.fillStyle = '#111'; g.fillRect(x - r * 0.55, y - r * 1.25, r * 1.1, r * 0.25); g.fillRect(x - r * 0.55, y + r * 1.0, r * 1.1, r * 0.25);
-  g.beginPath(); g.ellipse(x, y, r, r * 1.12, 0, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = '#1a0808'; g.lineWidth = 1.5; g.stroke();
-  g.strokeStyle = 'rgba(0,0,0,0.25)'; for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(x, y + i * r * 0.36, r * Math.sqrt(1 - (i * 0.36) ** 2 / 1.2), r * 0.08, 0, 0, 7); g.stroke(); }
-  if (text) { g.fillStyle = '#1a0606'; g.font = `900 ${r * 0.72}px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...text].forEach((c, i, a) => g.fillText(c, x, y + (i - (a.length - 1) / 2) * r * 0.72)); }
-  g.restore();
+  halo(g, x, y, r * 4.2, col, 0.5); rr(g, x - r * 0.5, y - r * 1.45, r, r * 0.35, 1, '#2a1420'); rr(g, x - r * 0.5, y + r * 1.12, r, r * 0.3, 1, '#2a1420'); g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r, r * 1.2, 0, 0, 7); g.fill();
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,240,190,0.5)'; g.beginPath(); g.ellipse(x - r * 0.1, y, r * 0.55, r * 0.9, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(80,10,20,0.35)'; g.lineWidth = 1; for (let i = -3; i <= 3; i++) { g.beginPath(); g.ellipse(x, y + i * r * 0.34, r * 1.05, r * 0.12, 0, 0, Math.PI); g.stroke(); } g.restore();
+  if (text) { g.fillStyle = '#3a0a14'; g.font = `900 ${r * 0.85}px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...text].forEach((c, i, a) => g.fillText(c, x, y + (i - (a.length - 1) / 2) * r * 0.86)); }
 }
-function windows(g, x, y, w, h, R, lit = 0.45, cols = ['#ffd58a', '#9fd8ff', '#ffe9c4']) {
-  const cw = 7 + Math.floor(R() * 4), chh = 9 + Math.floor(R() * 4);
-  for (let yy = y + 6; yy < y + h - 8; yy += chh) for (let xx = x + 5; xx < x + w - 8; xx += cw) {
-    if (R() < lit) { g.fillStyle = cols[Math.floor(R() * cols.length)]; g.globalAlpha = 0.35 + R() * 0.6; g.fillRect(xx, yy, cw - 3, chh - 4); }
-  }
-  g.globalAlpha = 1;
+function noren(g, x, y, w, h, col, text) { const n = Math.max(2, text.length), q = w / n; box(g, x - 4, y - 3, w + 8, 3, '#4a2c22'); for (let i = 0; i < n; i++) { const sw = (i % 2 ? 1 : -1) * 1.2; poly(g, [[x + i * q + 0.8, y], [x + (i + 1) * q - 0.8, y], [x + (i + 1) * q - 0.8 + sw, y + h], [x + i * q + 0.8 + sw, y + h]], i % 2 ? col : mixH(col, '#000000', 0.12)); g.fillStyle = '#fff3dc'; g.font = `900 ${Math.min(q, h) * 0.66}px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (text[i]) g.fillText(text[i], x + (i + 0.5) * q + sw * 0.5, y + h * 0.52); } }
+function tower(g, x, base, w, h, c, R, lit, tint) { // an office block with real window rows
+  box(g, x, base - h, w, h, c); box(g, x, base - h, w * 0.3, h, mixH(c, '#ffffff', 0.05)); const cw = 5 + (R() * 4 | 0), ch = 8 + (R() * 4 | 0); const st = R();
+  for (let yy = base - h + 7; yy < base - 4; yy += ch) { const row = R(); for (let xx = x + 4; xx < x + w - cw; xx += cw) if ((st < 0.4 ? row : R()) < lit) { g.fillStyle = tint[(R() * tint.length) | 0]; g.globalAlpha = 0.45 + R() * 0.55; g.fillRect(xx, yy, cw - 2, ch - 4.5); } } g.globalAlpha = 1;
+  if (R() < 0.5) { box(g, x + w * 0.4, base - h - 12, 2, 12, c); box(g, x + w * 0.4 - 0.5, base - h - 13, 3, 3, '#ff5a5a'); }
 }
 
-// Layers are painted once into offscreen canvases (in layer units), then scrolled with parallax.
-function layerCanvas(w, h, res) { const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(w * res)); c.height = Math.max(2, Math.round(h * res)); const g = c.getContext('2d'); g.scale(res, res); return [c, g]; }
+// ---------------------------------------------------------------- the crowd: small painted people, three drawings each, plus a six-drawing walk
+const SK = ['#f0c3a0', '#e2ac86', '#c98d66', '#f5d0b0'];
+function person(g, v, pose) { // about 160 units tall, feet at 0,0, up is negative. They stand like people waiting: weight on one leg, turned to the fight
+  const O = [ // outfit: what they wear decides how they stand
+    { top: '#4d5a86', leg: '#2f3354', shirt: '#eef0f6', tie: '#c8455a', hair: 0, arms: 'beer', kind: 'suit' },
+    { top: '#c4586e', leg: '#4a3558', shirt: '#ffe9dc', hair: 1, arms: 'phone', kind: 'skirt' },
+    { top: '#3f7f78', leg: '#343048', hair: 2, arms: 'cross', kind: 'hood' },
+    { top: '#ece6e0', leg: '#3a3450', hair: 3, arms: 'hip', kind: 'cook' },
+    { top: '#d08a3e', leg: '#3c3a5a', hair: 4, arms: 'phone', kind: 'tee' },
+    { top: '#75559a', leg: '#2e2a48', shirt: '#f6e6f0', hair: 5, arms: 'cross', kind: 'coat' },
+    { top: '#5a6478', leg: '#2b2e44', shirt: '#dfe6ee', tie: '#e0a030', hair: 6, arms: 'pocket', kind: 'suit' },
+    { top: '#5f8f58', leg: '#4a3a54', hair: 7, arms: 'beer', kind: 'coat' }][v % 8];
+  const skin = SK[(v * 5 + 1) % 4], hc = ['#1f1a2a', '#4a2a30', '#2a2238', '#231c2c', '#7a4a32', '#a85a3c', '#8c8494', '#2c2034'][O.hair]; const sh = (c, k = 0.32) => mixH(c, '#2a1244', k); const up = pose === 1, clap = pose === 2; g.lineCap = g.lineJoin = 'round';
+  const limb = (P, wd, col) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(...P[0]); if (P.length === 3) g.quadraticCurveTo(...P[1], ...P[2]); else g.lineTo(...P[1]); g.stroke(); }; const el = (x, y, a, b, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
+  const hx = 3, S = [2, -119], H = [5, -139]; // hips out over the straight leg, shoulders back, head turned a little
+  limb([[hx + 6, -78], [15, -42], [11, -5]], 12, sh(O.leg)); limb([[hx - 5, -78], [-6, -40], [-6, -5]], 13.5, O.leg); poly(g, [[-13, 0], [-12, -6], [-4, -8], [1, -5], [2, 0]], '#1a1226'); poly(g, [[6, 0], [6, -6], [14, -8], [21, -4], [22, 0]], '#1a1226');
+  if (O.kind === 'skirt') { poly(g, [[-11, -84], [16, -84], [21, -46], [-15, -46]], O.leg); poly(g, [[8, -84], [16, -84], [21, -46], [10, -46]], sh(O.leg)); }
+  const farS = [S[0] + 16, S[1] + 5], nearS = [S[0] - 17, S[1] + 5]; const slv = O.kind === 'tee' || O.kind === 'cook'; const armc = slv ? skin : O.top; const hand = (P) => el(P[0], P[1], 5, 5.4, skin);
+  const arm = (A, E, P, far) => { const c = far ? sh(armc) : armc; limb([A, E, P], slv ? 8 : 10, c); if (slv) limb([A, [(A[0] * 1.5 + E[0]) / 2.5, (A[1] * 1.5 + E[1]) / 2.5]], 12, far ? sh(O.top) : O.top); hand(P); };
+  if (up) arm(farS, [S[0] + 30, S[1] - 12], [S[0] + 25, S[1] - 47], 1); else if (clap) arm(farS, [S[0] + 24, S[1] + 26], [S[0] + 8, S[1] + 13], 1); else if (O.arms === 'phone') arm(farS, [S[0] + 25, S[1] + 32], [S[0] + 13, S[1] + 12], 1); else if (O.arms === 'cross') arm(farS, [S[0] + 24, S[1] + 32], [S[0] - 9, S[1] + 27], 1); else if (O.arms === 'hip') arm(farS, [S[0] + 34, S[1] + 26], [hx + 14, -80], 1); else arm(farS, [S[0] + 24, S[1] + 28], [S[0] + 17, S[1] + 48], 1);
+  const long = O.kind === 'coat'; const b = long ? -52 : -76; const T = [[S[0] - 19, S[1] + 6], [S[0] - 8, S[1] - 2], [S[0] + 9, S[1] - 2], [S[0] + 19, S[1] + 6], [hx + 15, -90], [hx + (long ? 18 : 14), b], [hx - (long ? 16 : 13), b], [hx - 14, -90]]; g.fillStyle = O.top; g.beginPath(); g.moveTo(...T[0]); T.slice(1).forEach((q) => g.lineTo(...q)); g.closePath(); g.fill(); poly(g, [[S[0] + 9, S[1] - 2], [S[0] + 19, S[1] + 6], [hx + 15, -90], [hx + (long ? 18 : 14), b], [hx + 4, b], [hx + 7, -92]], sh(O.top));
+  if (O.shirt) poly(g, [[S[0] - 4, S[1] - 3], [S[0] + 9, S[1] - 3], [S[0] + 5, S[1] + 24]], O.shirt); if (O.tie) poly(g, [[S[0] + 1.4, S[1]], [S[0] + 5, S[1]], [S[0] + 6.6, S[1] + 20], [S[0] + 4.6, S[1] + 25], [S[0] + 2.4, S[1] + 20]], O.tie); if (O.kind === 'cook') { poly(g, [[hx - 13, -96], [hx + 13, -96], [hx + 15, -46], [hx - 15, -46]], '#3a5a9a'); box(g, hx - 13, -97, 26, 3, '#274078'); } if (O.kind === 'hood') { el(S[0] + 1, S[1] + 1, 14, 7, sh(O.top, 0.2)); limb([[S[0] - 2, S[1] + 7], [S[0] - 3, S[1] + 20]], 1.4, '#f0f4f0'); limb([[S[0] + 6, S[1] + 7], [S[0] + 7, S[1] + 19]], 1.4, '#f0f4f0'); } if (O.kind === 'tee') { box(g, S[0] - 8, S[1] + 15, 18, 3, '#fff0d0'); box(g, S[0] - 8, S[1] + 21, 12, 3, '#fff0d0'); }
+  limb([[S[0] + 1, S[1] + 1], [H[0] - 1, H[1] + 10]], 9, sh(skin)); if (O.hair === 1 || O.hair === 5) { g.fillStyle = sh(hc); g.beginPath(); g.ellipse(H[0] - 8, H[1] + 5, 7.5, 19, 0.16, 0, 7); g.fill(); }
+  // the head: a real jaw, an ear, a brow and a nose shadow; small, soft, never a mask
+  g.fillStyle = skin; g.beginPath(); g.moveTo(H[0] - 10, H[1] - 6); g.quadraticCurveTo(H[0] - 9, H[1] + 7, H[0] + 1, H[1] + 13); g.quadraticCurveTo(H[0] + 5, H[1] + 14, H[0] + 8, H[1] + 10); g.quadraticCurveTo(H[0] + 11.5, H[1] + 3, H[0] + 10.5, H[1] - 6); g.quadraticCurveTo(H[0], H[1] - 16, H[0] - 10, H[1] - 6); g.fill(); g.fillStyle = sh(skin, 0.2); g.beginPath(); g.moveTo(H[0] - 10, H[1] - 6); g.quadraticCurveTo(H[0] - 9, H[1] + 7, H[0] + 1, H[1] + 13); g.quadraticCurveTo(H[0] - 5, H[1] + 4, H[0] - 5, H[1] - 6); g.fill(); el(H[0] - 9, H[1] + 1, 2.6, 3.6, sh(skin, 0.12));
+  g.fillStyle = '#2a1830'; const op = up || clap ? 1.9 : 1.5; el(H[0] + 1.4, H[1] + 0.6, 1.3, op, '#2a1830'); el(H[0] + 7.6, H[1] + 0.6, 1.2, op, '#2a1830'); limb([[H[0] - 1.2, H[1] - 3.4], [H[0] + 3, H[1] - 4]], 1.2, hc); limb([[H[0] + 6.4, H[1] - 4], [H[0] + 9.6, H[1] - 3.2]], 1.2, hc); limb([[H[0] + 5.4, H[1] + 2], [H[0] + 6, H[1] + 4.6]], 1, sh(skin, 0.3)); if (up || clap) { g.fillStyle = '#7a2438'; g.beginPath(); g.ellipse(H[0] + 4.4, H[1] + 7.6, 3.2, 2.8, 0, 0, Math.PI); g.fill(); } else limb([[H[0] + 2.6, H[1] + 8], [H[0] + 4.6, H[1] + 8.8], [H[0] + 6.6, H[1] + 7.8]], 1.1, sh(skin, 0.55));
+  g.fillStyle = hc; g.beginPath(); g.moveTo(H[0] - 11, H[1] + 3); g.quadraticCurveTo(H[0] - 15, H[1] - 13, H[0] - 1, H[1] - 16); g.quadraticCurveTo(H[0] + 13, H[1] - 16, H[0] + 11.5, H[1] - 4); if (O.hair % 3 === 0) { g.quadraticCurveTo(H[0] + 7, H[1] - 9, H[0] - 2, H[1] - 8); g.quadraticCurveTo(H[0] - 6, H[1] - 6, H[0] - 7, H[1] - 1); } else { g.quadraticCurveTo(H[0] + 9, H[1] - 5, H[0] + 4, H[1] - 6.5); g.quadraticCurveTo(H[0], H[1] - 4, H[0] - 5, H[1] - 3.4); g.lineTo(H[0] - 7, H[1] + 4); } g.closePath(); g.fill(); if (O.kind === 'cook') { poly(g, [[H[0] - 12, H[1] - 9], [H[0] + 11, H[1] - 9.5], [H[0] + 11.6, H[1] - 4.6], [H[0] - 11.6, H[1] - 4]], '#f4f0ea'); limb([[H[0] - 12, H[1] - 6], [H[0] - 18, H[1] - 2]], 3, '#f4f0ea'); } if (O.hair === 4) { g.fillStyle = '#d84a5a'; g.beginPath(); g.ellipse(H[0] - 0.5, H[1] - 8, 12, 9, 0, Math.PI, 0); g.fill(); limb([[H[0] + 4, H[1] - 7.4], [H[0] + 16, H[1] - 6]], 3, '#a83448'); }
+  if (up) arm(nearS, [S[0] - 33, S[1] - 8], [S[0] - 24, S[1] - 44]); else if (clap) arm(nearS, [S[0] - 25, S[1] + 28], [S[0] + 3, S[1] + 15]); else if (O.arms === 'phone') { arm(nearS, [S[0] - 24, S[1] + 30], [S[0] - 14, S[1] + 50]); rr(g, S[0] + 8.5, S[1] - 1, 9.5, 15, 2, '#151827'); rr(g, S[0] + 10, S[1] + 0.6, 6.5, 11.6, 1, '#c4ecff'); el(S[0] + 13, S[1] + 14, 4.6, 4, skin); } else if (O.arms === 'cross') { arm(nearS, [S[0] - 25, S[1] + 34], [S[0] + 13, S[1] + 25]); } else if (O.arms === 'beer') { arm(nearS, [S[0] - 26, S[1] + 34], [S[0] - 8, S[1] + 22]); rr(g, S[0] - 13, S[1] + 8, 10, 15, 2, '#ffc246'); rr(g, S[0] - 13.6, S[1] + 5, 11.2, 5, 2, '#fffaf0'); } else if (O.arms === 'hip') arm(nearS, [S[0] - 26, S[1] + 26], [S[0] - 21, S[1] + 48]); else arm(nearS, [S[0] - 26, S[1] + 28], [hx - 13, -74]);
+}
+function walker(g, v, f) { // side view facing right, six drawings, with an umbrella for the alley
+  const a = (f / 6) * TAU, coat = ['#5a4a7a', '#3f6e7c', '#8a5a4a', '#6a6a80'][v % 4], dk = mixH(coat, '#1c1030', 0.36), leg = '#2a2540', bob = 2.4 * Math.abs(Math.cos(a)); g.lineCap = g.lineJoin = 'round'; const L = (P, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); };
+  const lg = (ph, c) => { const s = Math.sin(ph), cc = Math.cos(ph); const lift = Math.max(0, cc) * 9; const fx = s * 23, kx = s * 11 + 5 + Math.max(0, cc) * 7; L([[0, -76 - bob], [kx, -41 - bob], [fx, -5 - lift]], 12, c); L([[fx - 2, -3 - lift], [fx + 9, -2.5 - lift]], 6, '#17121f'); }; lg(a + Math.PI, mixH(leg, '#000000', 0.2)); const s = Math.sin(a); L([[0, -118 - bob], [s * 12 - 3, -94 - bob], [s * 20 + 3, -76 - bob]], 9, dk); rr(g, -13, -128 - bob, 27, 58, 10, coat); rr(g, -13, -128 - bob, 9, 58, 5, dk); lg(a, leg);
+  g.fillStyle = SK[v % 4]; g.beginPath(); g.ellipse(3, -140 - bob, 10.5, 12.5, 0, 0, 7); g.fill(); g.fillStyle = '#231a2c'; g.beginPath(); g.ellipse(-0.5, -145 - bob, 12, 10, -0.2, 2.6, 6.5); g.quadraticCurveTo(3, -142 - bob, -3, -134 - bob); g.fill(); L([[1, -118 - bob], [10, -98 - bob], [17, -108 - bob]], 9, coat);
+  const u = ['#d8486a', '#3aa6b8', '#e8b040', '#7a6ad8'][v % 4]; L([[17, -104 - bob], [13, -178 - bob]], 2, '#e8e0ea'); g.fillStyle = u; g.beginPath(); g.moveTo(-34, -160 - bob); g.quadraticCurveTo(-26, -196 - bob, 13, -198 - bob); g.quadraticCurveTo(52, -194 - bob, 58, -156 - bob); for (let i = 3; i >= 0; i--) g.quadraticCurveTo(-34 + i * 23 + 11.5, -168 - bob, -34 + i * 23, -159 - bob); g.fill(); g.fillStyle = 'rgba(20,8,40,0.28)'; g.beginPath(); g.moveTo(13, -198 - bob); g.quadraticCurveTo(52, -194 - bob, 58, -156 - bob); g.quadraticCurveTo(46, -168 - bob, 35, -159 - bob); g.fill();
+}
 
-export function createStage(id, quality = 1) {
-  const S = STAGES[id] || STAGES.viaduct;
-  const st = { ...S, layers: [], t: 0, train: -1, trainX: 0, steam: [], drops: [], splashes: [], flick: 0, beams: 0 };
-  const res = 1.6 * quality;
-  const R = rng(id.length * 977 + 13);
-  // world spans STAGE_L..STAGE_R; layers are drawn relative to the stage centre so parallax keeps things framed
-  const LW = 1700;
+// ---------------------------------------------------------------- building a stage
+export function createStage(id, res = 1.6, o = {}) {
+  const S = STAGES[id] || STAGES.viaduct, R = rng(id.length * 977 + 13), st = { ...S, L: [], t: 0, res, excite: 0, train: { x: -2200, v: 0, wait: 90 }, puffs: [], people: [], walkers: [], hot: [], reduced: !!o.reduced, crowdN: 0, spin: 0 };
+  res = Math.min(2.4, Math.max(0.35, res));
+  // a layer: k depth, x0..x1 in its own units (MID is its centre), h tall, foot = how far below its ground line the canvas goes
+  const layer = (k, w, h, paint, q = 1, foot = 0) => { const r = Math.min(res * q, 4000 / w), c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2 - MID, h); paint(g, MID - w / 2, MID + w / 2); const L = { c, k, w, h, foot }; st.L.push(L); return L; };
+  const haze = (g, x0, x1, h, col, a, a2 = a) => { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = lin(g, 0, -h, 0, 0, hexA(col, a), hexA(col, a2)); g.fillRect(x0, -h, x1 - x0, h + 40); g.restore(); };
+  const spr = (w, h, r, paint, foot = 4) => { const c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2, h); paint(g); return { c, w, h, foot }; };
+  st.spr = spr; const WARM = ['#ffd98a', '#ffe9b8', '#ffc870', '#a8dcff'];
+
   if (id === 'viaduct') {
-    // far: office towers with windows, a red aviation light or two
-    const [c1, g1] = layerCanvas(LW, 420, res * 0.6);
-    for (let x = 0; x < LW; x += 40 + R() * 70) {
-      const w = 50 + R() * 110, h = 120 + R() * 260;
-      g1.fillStyle = `hsl(${245 + R() * 20},30%,${9 + R() * 6}%)`; g1.fillRect(x, 420 - h, w, h);
-      windows(g1, x, 420 - h, w, h, R, 0.32);
-      if (R() < 0.3) { g1.fillStyle = '#ff2a2a'; g1.fillRect(x + w / 2 - 2, 420 - h - 4, 4, 4); }
-    }
-    st.layers.push({ c: c1, k: 0.15, w: LW, h: 420, y: 60, res: res * 0.6 });
-    // mid: the train viaduct (brick arches) with a vertical sign row beneath
-    const [c2, g2] = layerCanvas(LW, 360, res * 0.8);
-    g2.fillStyle = '#2a1a1e'; g2.fillRect(0, 40, LW, 60);
-    for (let x = 0; x < LW; x += 120) { g2.fillStyle = '#24161b'; g2.fillRect(x, 100, 22, 260); g2.fillStyle = '#1a0f14'; g2.beginPath(); g2.moveTo(x + 22, 100); g2.quadraticCurveTo(x + 71, 150, x + 120, 100); g2.lineTo(x + 120, 360); g2.lineTo(x + 22, 360); g2.closePath(); g2.fill(); }
-    g2.fillStyle = 'rgba(255,255,255,0.05)'; for (let y = 44; y < 100; y += 7) g2.fillRect(0, y, LW, 1);
-    const signs = [['やきとり', '#ff4d4d'], ['居酒屋', '#ffb340'], ['大衆酒場', '#4dd2ff'], ['ホルモン', '#ff6ad5'], ['立ち飲み', '#ffe14d'], ['カラオケ', '#7cff6b'], ['串焼き', '#ff8c42']];
-    for (let i = 0; i < 9; i++) { const [t, c] = signs[i % signs.length]; vsign(g2, 80 + i * 180 + R() * 40, 128, t, c, 22); }
-    g2.fillStyle = '#0b0910'; g2.fillRect(0, 300, LW, 60);
-    for (let x = 30; x < LW; x += 160) { g2.fillStyle = '#ffcf7a'; g2.globalAlpha = 0.6; g2.fillRect(x, 270 + R() * 10, 60, 26); g2.globalAlpha = 1; }
-    st.layers.push({ c: c2, k: 0.45, w: LW, h: 360, y: 0, res: res * 0.8, train: 1 });
+    st.sky = ['#1d1b4a', '#4d2f78', '#b04f7c', '#ff9a6e']; const PW = 190;
+    layer(0.12, 960, 440, (g, a, b) => { for (let x = a; x < b; x += 34 + R() * 40) tower(g, x, 0, 40 + R() * 50, 170 + R() * 190, mixH('#3a2f68', '#5a3c78', R()), R, 0.3, WARM); haze(g, a, b, 440, '#c05a86', 0.12, 0.5); }, 0.5);
+    layer(0.3, 1000, 420, (g, a, b) => { for (let x = a; x < b; x += 90 + R() * 60) tower(g, x, 0, 70 + R() * 40, 190 + R() * 130, mixH('#2c2556', '#40285a', R()), R, 0.42, WARM); neon(g, 330, -318, '酒場', '#ff5a6a', 26); neon(g, 772, -300, 'カラオケ', '#58e0ff', 20); neon(g, 560, -292, '喫茶', '#ffd24a', 20); haze(g, a, b, 420, '#8a3f7c', 0.05, 0.4); }, 0.6);
+    st.trainY = 158; // the track bed, above the arches
+    layer(0.6, 1120, 178, (g, a, b) => { g.strokeStyle = '#3a2a4c'; g.lineWidth = 2; for (let x = a; x < b; x += 160) { box(g, x, -230 + 60, 4, 60, '#3a2a4c'); } }, 0.6);
+    layer(WALL, 1240, 190, (g, a, b) => {
+      const H = 152; box(g, a, -H, b - a, H, '#a35c58'); // brick, lit from below by the bars
+      for (let y = -H; y < 0; y += 7) for (let x = a - 20; x < b; x += 17) { const q = R(); if (q < 0.5) { g.fillStyle = q < 0.16 ? '#c4766a' : q < 0.34 ? '#8c4a50' : '#b46a60'; g.fillRect(x + ((y / 7) & 1) * 8.5, y + 0.8, 15.8, 5.6); } } g.fillStyle = lin(g, 0, -H, 0, 0, 'rgba(60,22,72,0.62)', 'rgba(90,30,70,0.12)'); g.fillRect(a, -H, b - a, H);
+      box(g, a, -H - 9, b - a, 12, '#4d3a5e'); box(g, a, -H - 9, b - a, 3, '#8a6a90'); for (let x = a; x < b; x += 24) box(g, x, -H - 5, 3, 8, '#3a2a4c'); // parapet
+      box(g, a, -H - 26, b - a, 2, '#5a4468'); box(g, a, -H - 18, b - a, 1.6, '#5a4468'); for (let x = a; x < b; x += 30) box(g, x, -H - 26, 2, 18, '#5a4468');
+      const names = [['やきとり', '#b8342e'], ['おでん', '#2c5a8c'], ['立ち飲み', '#7a3a8e'], ['ラーメン', '#c04a2a'], ['ホルモン', '#8c2c4e'], ['うどん', '#2f7a5a'], ['大衆酒場', '#a8402e']];
+      let n = 0; for (let x = a + 24; x < b; x += PW, n++) { const cx = x + PW / 2 - 10, r = 66, sp = -58; const arch = (e) => { g.beginPath(); g.moveTo(cx - r - e, 0); g.lineTo(cx - r - e, sp); g.arc(cx, sp, r + e, Math.PI, 0); g.lineTo(cx + r + e, 0); g.closePath(); };
+        arch(9); g.fillStyle = '#6a3a4a'; g.fill(); g.strokeStyle = '#d08a78'; g.lineWidth = 1.4; for (let q = 0; q <= 16; q++) { const an = Math.PI + (q / 16) * Math.PI; g.beginPath(); g.moveTo(cx + Math.cos(an) * r, sp + Math.sin(an) * r); g.lineTo(cx + Math.cos(an) * (r + 9), sp + Math.sin(an) * (r + 9)); g.stroke(); } arch(0); g.save(); g.clip();
+        g.fillStyle = lin(g, 0, -124, 0, 0, '#ffb765', '#ffd894', '#f09a58'); g.fillRect(cx - r, -130, r * 2, 130); box(g, cx - r, -96, r * 2, 5, '#b5633a'); for (let q = 0; q < 9; q++) rr(g, cx - r + 6 + q * 14.5, -112 + (q % 2), 7, 16, 2, ['#8a4a3a', '#5a7a5a', '#d8e0d0', '#a83a3a'][(q + n) % 4]); for (let q = 0; q < 8; q++) { box(g, cx - r + 8 + q * 16, -88, 9, 17, '#fff2d2'); box(g, cx - r + 11 + q * 16, -85, 3, 11, '#a8563a'); }
+        box(g, cx - r, -34, r * 2, 6, '#8a4a30'); box(g, cx - r, -28, r * 2, 28, '#6a3428'); for (let q = 0; q < 7; q++) box(g, cx - r + q * 20, -28, 1.5, 28, '#4a2220'); for (let q = 0; q < 3; q++) { const px = cx - 38 + q * 38 + R() * 8, c = ['#5a3a50', '#4a4a68', '#70404a'][(q + n) % 3]; rr(g, px - 13, -58, 26, 30, 9, c); g.fillStyle = mixH(c, '#20102a', 0.4); g.beginPath(); g.arc(px, -66, 9, 0, 7); g.fill(); rr(g, px - 7, -20, 14, 4, 2, '#d8a060'); box(g, px - 1.5, -18, 3, 18, '#3a2020'); }
+        halo(g, cx, -78, 80, '#fff0b0', 0.35); g.restore(); const [t, c] = names[n % 7]; noren(g, cx - 54, -102, 108, 25, c, t); lantern(g, cx - r - 1, -76, 9.5, '#ff4a3a', '酒'); lantern(g, cx + r + 1, -76, 9.5, '#ff4a3a', '肴'); halo(g, cx, -20, 110, '#ffae5a', 0.3, 50); }
+      neon(g, 454, -146, '高さ制限 3.2m', '#ffe04a', 9, { h: 1, bg: '#4a3420' }); haze(g, a, b, 190, '#5a2a78', 0.22, 0.02);
+    }, 1);
+    st.ground = { far: '#8a6076', near: '#352a46', line: 'rgba(255,236,210,0.5)' }; st.pools = []; for (let x = MID - 620 + 24 + PW / 2 - 10; x < 1300; x += PW) st.pools.push([MID + (x - MID) , '#ffb060', 0.5]);
+    st.stall = 1; st.steam = [[300, 0.72], [905, 0.72]];
   } else if (id === 'alley') {
-    const [c1, g1] = layerCanvas(LW, 440, res * 0.6);
-    g1.fillStyle = '#0d0a16'; g1.fillRect(0, 0, LW, 440);
-    for (let x = 0; x < LW; x += 60 + R() * 60) { const w = 60 + R() * 90, h = 200 + R() * 220; g1.fillStyle = `hsl(${260 + R() * 30},25%,${7 + R() * 5}%)`; g1.fillRect(x, 440 - h, w, h); windows(g1, x, 440 - h, w, h, R, 0.22, ['#ff9ad5', '#9fd8ff', '#ffd58a']); }
-    // tangled overhead wires
-    g1.strokeStyle = '#05040a'; g1.lineWidth = 1.5; for (let i = 0; i < 14; i++) { g1.beginPath(); const y0 = 40 + R() * 120; g1.moveTo(0, y0); g1.bezierCurveTo(LW * 0.3, y0 + 40 + R() * 40, LW * 0.6, y0 + 20 + R() * 60, LW, y0 + R() * 50); g1.stroke(); }
-    st.layers.push({ c: c1, k: 0.2, w: LW, h: 440, y: 80, res: res * 0.6 });
-    // mid: the shop fronts lining the alley
-    const [c2, g2] = layerCanvas(LW, 380, res * 0.9);
-    const shops = [['居酒屋', '雨宿り', '#ff3b5c'], ['スナック', '夜光', '#ff2bd6'], ['らーめん', '七星', '#ffcf3a'], ['おでん', '小町', '#4de1ff'], ['焼鳥', '赤提灯', '#ff6a3d'], ['占い', '月影', '#b48cff'], ['立ち飲み', '一番星', '#7cff6b']];
-    let x = 0, i = 0;
-    while (x < LW) {
-      const w = 150 + R() * 70; const [a, b, c] = shops[i++ % shops.length];
-      g2.fillStyle = `hsl(${10 + R() * 30},18%,${10 + R() * 5}%)`; g2.fillRect(x, 40, w - 6, 340);
-      g2.fillStyle = '#2a1d16'; g2.fillRect(x + 8, 236, w - 22, 144);
-      g2.fillStyle = '#ffd9a0'; g2.globalAlpha = 0.55; for (let k = 0; k < 4; k++) g2.fillRect(x + 12 + k * (w - 30) / 4, 244, (w - 30) / 4 - 4, 70); g2.globalAlpha = 1; // shoji glow
-      g2.fillStyle = c; g2.globalAlpha = 0.85; g2.fillRect(x + 8, 236, w - 22, 26); g2.globalAlpha = 1; // noren
-      g2.fillStyle = '#0a0a0a'; for (let k = 1; k < 4; k++) g2.fillRect(x + 8 + k * (w - 22) / 4 - 1, 236, 2, 26);
-      g2.font = `900 15px ${JP}`; g2.fillStyle = '#fff'; g2.textAlign = 'center'; g2.fillText(b, x + (w - 14) / 2, 255);
-      vsign(g2, x + w - 30, 60, a, c, 20);
-      hsign(g2, x + (w - 40) / 2, 200, b, c, 17);
-      g2.fillStyle = '#3a3d46'; g2.fillRect(x + 14, 90 + R() * 40, 34, 22); g2.fillStyle = '#23252b'; g2.fillRect(x + 18, 94 + R() * 30, 26, 14); // aircon unit
-      x += w;
-    }
-    st.layers.push({ c: c2, k: 0.55, w: LW, h: 380, y: 0, res: res * 0.9 });
-    st.lanterns = []; for (let k = 0; k < 14; k++) st.lanterns.push({ x: -150 + k * 105 + R() * 30, y: 182 + R() * 16, c: R() < 0.7 ? '#e8322a' : '#f4ecd8', t: ['酒', '焼鳥', 'おでん', '酒場'][k % 4] });
+    st.sky = ['#1a1244', '#3a1f66', '#8a2f7c', '#d8508a']; 
+    layer(0.16, 960, 440, (g, a, b) => { for (let x = a; x < b; x += 40 + R() * 40) tower(g, x, 0, 50 + R() * 50, 200 + R() * 210, mixH('#33265e', '#4c2a6c', R()), R, 0.34, ['#ffd98a', '#ff9ad0', '#8fe4ff']); haze(g, a, b, 440, '#b0408c', 0.1, 0.45); }, 0.5);
+    layer(0.4, 1060, 400, (g, a, b) => { let i = 0; for (let x = a; x < b; x += 104, i++) { const h = 226 + R() * 90, c = mixH('#4a3066', '#6a3a66', R()); box(g, x, -h, 100, h, c); box(g, x, -h, 100, 6, mixH(c, '#000000', 0.3)); for (let y = -h + 24; y < -120; y += 34) for (let q = 0; q < 3; q++) { const on = R() < 0.55; rr(g, x + 9 + q * 30, y, 21, 20, 2, on ? ['#ffd58a', '#ffb0d8', '#a8ecff'][(q + i) % 3] : '#33204a'); if (on) box(g, x + 19 + q * 30, y, 1.5, 20, '#4a3066'); } neon(g, x + 92, -h + 40, ['麺処', 'スナック', '占い', '寿司', '電器', '薬局', 'お茶', '古本', '銭湯', '写真'][i % 10], ['#ff4fb0', '#4fe6ff', '#ffd24a', '#7dff9a'][i % 4], 17); } haze(g, a, b, 400, '#7a2c80', 0.02, 0.34); }, 0.7);
+    layer(WALL, 1240, 210, (g, a, b) => {
+      const shops = [['味処', '#b8342e', '#ffcf7a'], ['ゆめや', '#8c2c6e', '#ffa8d8'], ['そば', '#2c5a8c', '#ffdf9a'], ['くじら', '#2f6a7a', '#a8f0ff'], ['もつ煮', '#a8402e', '#ffc870'], ['すずめ', '#5a3a8e', '#d8b8ff'], ['たこ焼', '#c04a2a', '#ffd88a']]; let i = 0;
+      for (let x = a; x < b; x += 138, i++) { const [t, c, l] = shops[i % 7]; const w = 134, wood = ['#6a4058', '#584468', '#74465a'][i % 3]; box(g, x, -168 - (i % 3) * 12, w, 190, wood); box(g, x, -168 - (i % 3) * 12, w, 4, '#3a2448'); for (let q = 0; q < 9; q++) box(g, x + q * 15, -164 - (i % 3) * 12, 1.4, 60, 'rgba(40,20,50,0.35)');
+        const up = R() < 0.7; rr(g, x + 14, -150, 46, 26, 2, up ? l : '#33204a'); box(g, x + 36, -150, 2, 26, wood); box(g, x + 14, -138, 46, 1.6, wood); rr(g, x + 76, -150, 42, 26, 2, up ? '#33204a' : l); box(g, x + 96, -150, 2, 26, wood);
+        poly(g, [[x - 2, -100], [x + 6, -116], [x + w - 4, -116], [x + w + 4, -100]], mixH(c, '#2a1436', 0.25)); for (let q = 0; q < 8; q++) poly(g, [[x + 4 + q * 16.5, -100], [x + 10 + q * 15.8, -116], [x + 17 + q * 15.8, -116], [x + 12 + q * 16.5, -100]], 'rgba(255,240,220,0.24)');
+        g.fillStyle = lin(g, 0, -98, 0, 0, l, mixH(l, '#ff8a5a', 0.4)); g.fillRect(x + 8, -98, w - 16, 98); for (let q = 0; q < 6; q++) { box(g, x + 12 + q * 19, -72, 2, 72, mixH(wood, '#2a1436', 0.4)); } box(g, x + 8, -40, w - 16, 2, wood); box(g, x + 8, -14, w - 16, 14, mixH(wood, '#2a1436', 0.3)); for (let q = 0; q < 2; q++) { const px = x + 40 + q * 46 + R() * 10; g.fillStyle = hexA('#4a2050', 0.5); rr(g, px - 12, -56, 24, 42, 9); g.beginPath(); g.arc(px, -64, 9, 0, 7); g.fill(); }
+        noren(g, x + 18, -98, w - 36, 27, c, t); lantern(g, x + 6, -82, 10, i % 2 ? '#ff5a3a' : '#ffb040', ''); neon(g, x + w - 6, -172 - (i % 3) * 8, ['酒', '灯', '夢', '雨', '肉', '月', '鯨'][i % 7], ['#ff4fb0', '#4fe6ff', '#ffd24a'][i % 3], 20); halo(g, x + w / 2, -50, 90, l, 0.26);
+        if (i % 3 === 1) { rr(g, x + 96, -66, 30, 66, 3, '#d8e4f0'); rr(g, x + 99, -62, 24, 34, 2, '#5ad0ff'); for (let q = 0; q < 8; q++) rr(g, x + 101 + (q % 4) * 5.6, -59 + (q >> 2) * 15, 4, 11, 1, ['#ff5a6a', '#ffd24a', '#ffffff', '#5aff9a'][q % 4]); halo(g, x + 111, -40, 46, '#7ae0ff', 0.4); } else if (i % 3 === 2) { for (let q = 0; q < 3; q++) rr(g, x + 92 + (q % 2) * 3, -16 - q * 15, 30, 14, 1, ['#e8b84a', '#d84a4a', '#4a8ad8'][q]); } }
+      haze(g, a, b, 210, '#4a1c78', 0.3, 0.02);
+    }, 1);
+    st.ground = { far: '#6a3a72', near: '#241a40', line: 'rgba(255,190,240,0.22)' }; st.pools = []; for (let i = 0, x = MID - 620; x < 1200; x += 138, i++) st.pools.push([x + 66, ['#ffb860', '#ff7ac8', '#ffcf80', '#7ae8ff', '#ffb060', '#c89aff', '#ffc060'][i % 7], 0.55]);
+    st.rain = 1; st.steam = [[190, 0.7], [640, 0.7], [980, 0.7]]; st.strings = 1;
   } else {
-    const [c1, g1] = layerCanvas(LW * 1.2, 460, res * 0.6);
-    // skyline: layered silhouettes, aviation lights; Tokyo Tower painted live (it glows)
-    for (let layer = 0; layer < 3; layer++) {
-      for (let x = 0; x < LW * 1.2; x += 30 + R() * 50) {
-        const w = 40 + R() * 90, h = (layer === 0 ? 260 : layer === 1 ? 180 : 110) + R() * 160 - layer * 20;
-        g1.fillStyle = `hsl(${235 + layer * 8},35%,${10 + layer * 4}%)`; g1.fillRect(x, 460 - h, w, h);
-        g1.globalAlpha = 0.55 + layer * 0.15; windows(g1, x, 460 - h, w, h, R, 0.08 + layer * 0.06, ['#ffd58a', '#bde3ff', '#ffe9c4']); g1.globalAlpha = 1;
-        if (R() < 0.35) { g1.fillStyle = '#ff2a2a'; g1.fillRect(x + w / 2 - 2, 460 - h - 5, 4, 4); }
-      }
-    }
-    st.layers.push({ c: c1, k: 0.12, w: LW * 1.2, h: 460, y: 40, res: res * 0.6, tower: 1 });
-    const [c2, g2] = layerCanvas(LW, 260, res * 0.9);
-    // rooftop clutter at the deck edge: water tank, HVAC boxes, antenna masts
-    for (let x = 40; x < LW; x += 260 + R() * 120) {
-      g2.fillStyle = '#20242f'; g2.fillRect(x, 150, 120, 80); g2.fillStyle = '#2b3140'; for (let k = 0; k < 4; k++) g2.fillRect(x + 8 + k * 28, 162, 20, 20);
-      g2.fillStyle = '#161922'; g2.beginPath(); g2.ellipse(x + 190, 120, 34, 12, 0, 0, 7); g2.fill(); g2.fillRect(x + 156, 120, 68, 90);
-      g2.strokeStyle = '#2a2f3c'; g2.lineWidth = 3; g2.beginPath(); g2.moveTo(x + 250, 230); g2.lineTo(x + 250, 30); g2.stroke();
-    }
-    g2.fillStyle = '#12151d'; g2.fillRect(0, 226, LW, 34);
-    g2.strokeStyle = '#3b4252'; g2.lineWidth = 3; g2.beginPath(); g2.moveTo(0, 200); g2.lineTo(LW, 200); g2.stroke();
-    for (let x = 0; x < LW; x += 30) { g2.beginPath(); g2.moveTo(x, 200); g2.lineTo(x, 228); g2.stroke(); }
-    st.layers.push({ c: c2, k: 0.5, w: LW, h: 260, y: 0, res: res * 0.9 });
-    st.masts = []; for (let k = 0; k < 6; k++) st.masts.push({ x: 40 + k * 300 + 250, ph: R() * 6 });
+    st.sky = ['#101a4e', '#2f3a8c', '#7a4a9c', '#ff8a8a'];
+    layer(0.06, 940, 400, (g, a, b) => { halo(g, 300, -330, 120, '#fff0d8', 0.4); g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(300, -330, 27, 0, 7); g.fill(); g.fillStyle = '#ecdcc8'; for (const [x, y, r] of [[-8, -6, 6], [9, 4, 8], [-4, 11, 4]]) { g.beginPath(); g.arc(300 + x, -330 + y, r, 0, 7); g.fill(); }
+      for (let i = 0; i < 9; i++) { const x = a + R() * (b - a), y = -150 - R() * 200, w = 90 + R() * 130; g.fillStyle = hexA(i % 2 ? '#ff9ab0' : '#a07ad8', 0.3); for (let q = 0; q < 5; q++) { g.beginPath(); g.ellipse(x + (q - 2) * w * 0.2, y + (q % 2) * 4, w * 0.22, 7 + (q === 2 ? 5 : 0), 0, 0, 7); g.fill(); } } }, 0.4);
+    layer(0.14, 980, 330, (g, a, b) => { for (let x = a; x < b; x += 26 + R() * 30) tower(g, x, 0, 34 + R() * 44, 70 + R() * 90, mixH('#3a3a80', '#5a4088', R()), R, 0.5, WARM); haze(g, a, b, 330, '#e87a9a', 0.1, 0.5);
+      // the tower: a lattice of orange light, drawn as a shape everyone knows from the skyline and nobody owns
+      const X = 690, top = -318; halo(g, X, -170, 150, '#ff8a3a', 0.5, 190); const leg = (y) => 5 + 50 * Math.pow(Math.max(0, (y - top) / -top), 2.1); g.fillStyle = '#ff7a2e'; for (const s of [-1, 1]) { g.beginPath(); for (let y = top + 50; y <= 0; y += 6) g.lineTo(X + s * leg(y), y); for (let y = 0; y >= top + 50; y -= 6) g.lineTo(X + s * leg(y) * 0.62, y); g.fill(); } g.strokeStyle = '#ffb060'; g.lineWidth = 1.8; for (let y = top + 56; y < 0; y += 15) { const w = leg(y), w2 = leg(y + 15); g.beginPath(); g.moveTo(X - w, y); g.lineTo(X + w2, y + 15); g.moveTo(X + w, y); g.lineTo(X - w2, y + 15); g.moveTo(X - w, y); g.lineTo(X + w, y); g.stroke(); } rr(g, X - 26, -126, 52, 13, 3, '#fff0c8'); rr(g, X - 28, -115, 56, 4, 2, '#d8502a'); rr(g, X - 11, -224, 22, 9, 3, '#fff0c8'); box(g, X - 2, top, 4, 60, '#ffd0a0'); }, 0.9);
+    layer(0.34, 1040, 260, (g, a, b) => { for (let x = a; x < b; x += 74 + R() * 60) tower(g, x, 0, 66 + R() * 60, 60 + R() * 110, mixH('#2c2f6c', '#43327a', R()), R, 0.46, WARM); neon(g, 402, -150, '天然温泉', '#ff6a8a', 13, { h: 1 }); neon(g, 860, -168, '星空ホテル', '#6ae8ff', 13, { h: 1 }); haze(g, a, b, 260, '#a04a90', 0.02, 0.3); }, 0.7);
+    layer(WALL, 1240, 200, (g, a, b) => { // parapet, plant rooms, a glass stair head, warm lights along the edge
+      const plant = (x, w, h, c) => { box(g, x, -h, w, h, c); box(g, x, -h, w, 3, mixH(c, '#ffffff', 0.3)); box(g, x + w * 0.72, -h, w * 0.28, h, mixH(c, '#1a1040', 0.25)); }; plant(a + 10, 170, 88, '#7278a8'); for (let q = 0; q < 6; q++) { rr(g, a + 22 + q * 25, -74, 20, 40, 2, '#4a4f80'); g.strokeStyle = '#8a90c0'; g.lineWidth = 1; for (let y = -70; y < -36; y += 5) { g.beginPath(); g.moveTo(a + 23 + q * 25, y); g.lineTo(a + 41 + q * 25, y); g.stroke(); } } plant(300, 128, 104, '#7f82b0'); rr(g, 318, -84, 44, 84, 2, '#ffe2a0'); box(g, 339, -84, 2.4, 84, '#6a6d9a'); rr(g, 372, -86, 40, 20, 2, '#2a2c56'); g.fillStyle = '#7dffb0'; g.font = `900 12px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('非常口', 392, -75.5); halo(g, 340, -40, 90, '#ffd890', 0.5);
+      plant(760, 180, 72, '#6f74a4'); for (let q = 0; q < 3; q++) { g.fillStyle = '#4a4f80'; g.beginPath(); g.arc(794 + q * 54, -38, 21, 0, 7); g.fill(); } plant(1010, 120, 96, '#7a7eae'); neon(g, 1068, -150, '屋上', '#ffcf4a', 22, { h: 1 }); g.strokeStyle = '#8a8fc4'; g.lineWidth = 2; g.beginPath(); g.moveTo(870, -72); g.lineTo(870, -186); g.moveTo(850, -160); g.lineTo(890, -160); g.moveTo(856, -140); g.lineTo(884, -140); g.stroke();
+      box(g, a, -26, b - a, 26, '#8286b6'); box(g, a, -28, b - a, 5, '#c0c2e4'); for (let x = a; x < b; x += 46) box(g, x, -23, 1.6, 23, '#6a6e9e'); g.strokeStyle = '#a4a8d4'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, -50); g.lineTo(b, -50); g.moveTo(a, -39); g.lineTo(b, -39); g.stroke(); for (let x = a; x < b; x += 46) box(g, x, -50, 2, 24, '#a4a8d4'); haze(g, a, b, 200, '#6a3a98', 0.26, 0.04); }, 1);
+    st.ground = { far: '#7f84b4', near: '#343a68', line: 'rgba(255,255,255,0.4)' }; st.pools = [[340, '#ffd890', 0.45], [860, '#8fdcff', 0.3]]; st.pad = 1; st.heli = 1;
   }
+  // people at the back edge. Each has three drawings: standing, arms up, clapping
+  const pr = Math.min(2.2, res) * WALL; const kinds = o.thumb ? 4 : 8; st.pk = []; for (let v = 0; v < kinds; v++) st.pk.push([0, 1, 2].map((p) => spr(76, 178, pr, (g) => { person(g, v + (id === 'alley' ? 3 : id === 'roof' ? 5 : 0), p); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA(id === 'roof' ? '#5a4a98' : '#6a2a78', 0.2); g.fillRect(-40, -190, 80, 200); })));
+  const spots = id === 'roof' ? [180, 214, 470, 505, 548, 700, 738, 985] : id === 'alley' ? [60, 96, 236, 330, 366, 402, 520, 574, 716, 752, 846, 1010, 1046] : [30, 70, 150, 262, 300, 338, 452, 560, 598, 640, 790, 826, 960, 1000, 1080]; st.people = spots.map((x, i) => ({ x: MID + (x - MID) * 1.12 + R() * 14, v: i % kinds, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: WALL + 0.035 + (i % 3) * 0.02, flip: R() < 0.5 }));
+  if (id === 'alley' && !o.thumb) { st.wk = [0, 1, 2, 3].map((v) => [0, 1, 2, 3, 4, 5].map((f) => spr(110, 206, pr, (g) => { walker(g, v, f); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA('#6a2a78', 0.24); g.fillRect(-60, -210, 120, 220); }))); st.walkers = [{ x: 100, d: 1, v: 0, s: 0.72 }, { x: 640, d: -1, v: 1, s: 0.8 }, { x: 980, d: 1, v: 2, s: 0.66 }, { x: 340, d: -1, v: 3, s: 0.76 }]; }
+  if (id === 'viaduct') { const r = res * 0.6; st.tr = spr(520, 60, r, (g) => { rr(g, -260, -54, 519, 46, 5, '#e6e2ee'); box(g, -260, -24, 519, 7, '#3fb878'); box(g, -260, -14, 519, 6, '#8a86a0'); for (let q = 0; q < 2; q++) for (let i = 0; i < 9; i++) { const x = -250 + q * 260 + i * 27; if (i % 4 === 3) { rr(g, x, -47, 21, 36, 2, '#c8c4d6'); rr(g, x + 2.5, -44, 7, 17, 1, '#ffe9a8'); rr(g, x + 11.5, -44, 7, 17, 1, '#ffe9a8'); } else { rr(g, x, -46, 22, 18, 2, '#ffeaa8'); if ((i * 7 + q) % 3) { g.fillStyle = '#7a5a78'; g.beginPath(); g.arc(x + 7, -36, 4.4, 0, 7); g.fill(); rr(g, x + 1.5, -33, 11, 5, 2); } } } box(g, -2, -54, 3, 46, '#4a4460'); box(g, -260, -8, 519, 5, '#3a3450'); }, 2); }
+  st.puff = spr(64, 32, 1, (g) => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 31); q.addColorStop(0, 'rgba(255,244,240,0.5)'); q.addColorStop(0.6, 'rgba(255,236,240,0.2)'); q.addColorStop(1, 'rgba(255,236,240,0)'); g.fillStyle = q; g.fillRect(-32, -32, 64, 64); }, 32);
+  st.poolS = {}; for (const [, c] of st.pools) st.poolS[c] = st.poolS[c] || spr(128, 64, 1, (g) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 63); q.addColorStop(0, hexA(c, 0.8)); q.addColorStop(0.5, hexA(c, 0.3)); q.addColorStop(1, hexA(c, 0)); g.fillStyle = q; g.fillRect(-64, -64, 128, 128); }, 64);
   return st;
 }
 
-// ---------------------------------------------------------------- per-frame drawing
-// cam: { x, scale, W, H, gy (ground screen y), t, rm (reduced motion) }
+// ---------------------------------------------------------------- the street answers the fight
+export function stageEvent(st, kind, k = 1) { if (!st) return; const v = kind === 'ko' || kind === 'win' ? 1.5 : kind === 'super' ? 0.9 : kind === 'fight' ? 0.7 : [0.02, 0.05, 0.16, 0.34][k] || 0.1; st.excite = Math.min(1.6, st.excite + v); }
+export function tickStage(st, S) { // once per sim frame, so everything here is repeatable
+  if (!st) return; st.t++; st.excite *= 0.985; const e = st.excite;
+  for (const p of st.people) { const on = e > p.bias; p.up += ((on ? 1 : 0) - p.up) * 0.14; p.y = st.reduced ? 0 : Math.abs(Math.sin(st.t * 0.16 + p.ph)) * 11 * p.up; p.pose = p.up > 0.45 ? (Math.sin(p.ph * 9) > 0.1 || e > 1 ? 1 : 2) : 0; }
+  for (const w of st.walkers) { w.x += w.d * 0.95; if (w.x > 1330) w.x = -230; if (w.x < -230) w.x = 1330; w.f = ((st.t * 0.95) / 9 | 0) % 6; }
+  const T = st.train; if (st.id === 'viaduct') { if (T.wait > 0) { T.wait--; if (!T.wait) { T.x = -900; T.v = 7.2; } } else { T.x += T.v; if (T.x > 2500) { T.wait = 420; } } }
+}
+
+// ---------------------------------------------------------------- drawing
+const base = (cam, k) => cam.gy - (cam.gyOff || 0) * (1 - k) + (k - 1) * CAMH * cam.scale; // screen y of the ground at depth k
+const sx = (cam, x, k) => cam.W / 2 + (x - MID - (cam.x - MID) * k) * cam.scale; // screen x of layer unit x at depth k
+export const floorX = (cam, x, k) => cam.W / 2 + (x - cam.x) * k * cam.scale; // screen x of world x lying on the ground at depth k
+function sprite(ctx, s, x, y, k, flip = 1, sy = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(flip * k, k * sy); ctx.drawImage(s.c, -s.w / 2, -s.h, s.w, s.h + s.foot); ctx.restore(); }
+
 export function drawBack(ctx, st, cam) {
-  const { W, H, gy, scale } = cam;
-  const t = cam.t;
-  // sky
-  const sky = ctx.createLinearGradient(0, 0, 0, gy);
-  if (st.id === 'viaduct') { sky.addColorStop(0, '#0b0a1d'); sky.addColorStop(0.6, '#24123a'); sky.addColorStop(1, '#4a1f45'); }
-  else if (st.id === 'alley') { sky.addColorStop(0, '#07060d'); sky.addColorStop(0.7, '#1a1030'); sky.addColorStop(1, '#2c1238'); }
-  else { sky.addColorStop(0, '#050a22'); sky.addColorStop(0.55, '#1a1b4a'); sky.addColorStop(0.85, '#5a2a63'); sky.addColorStop(1, '#a0456a'); }
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy + 2);
-  if (st.id === 'roof') { // stars
-    ctx.fillStyle = '#cfd8ff'; for (let i = 0; i < 60; i++) { const x = ((i * 137.5) % 1) * 0 + ((i * 97) % W); const y = (i * 53) % (gy * 0.5); ctx.globalAlpha = 0.25 + 0.25 * Math.sin(t * 1.3 + i); ctx.fillRect(x, y, 1.5, 1.5); } ctx.globalAlpha = 1;
+  const { W, H, gy, scale: s } = cam; const wy = base(cam, WALL);
+  if (!st.skyG || st.skyH !== Math.round(gy / 24)) { st.skyH = Math.round(gy / 24); st.skyG = lin(ctx, 0, 0, 0, Math.max(60, wy - 80 * s), ...st.sky); } ctx.fillStyle = st.skyG; ctx.fillRect(-20, -20, W + 40, H + 40);
+  const T = st.t || cam.t * 60;
+  for (const L of st.L) {
+    if (st.heli && L.k > 0.3 && L.k < 0.5) heli(ctx, st, cam, T); if (st.tr && L.k === WALL && !st.train.wait) for (let i = 0; i < 3; i++) { const x = sx(cam, st.train.x - i * 519, 0.6); if (x > -300 * s && x < W + 300 * s) sprite(ctx, st.tr, x, base(cam, 0.6) - st.trainY * s, s); }
+    const yb = L.k < WALL ? wy - (gy - (cam.gyOff || 0) - wy) * 0 + (cam.gyOff || 0) * (L.k - WALL) * 0.6 - (L.k < 0.6 ? 6 : 0) * s : base(cam, L.k); const x = sx(cam, MID - L.w / 2, L.k); ctx.drawImage(L.c, x, yb - L.h * s, L.w * s, (L.h + L.foot) * s);
   }
-  const mid = (STAGE_L + STAGE_R) / 2;
-  for (const L of st.layers) {
-    const s = scale * (0.55 + 0.45 * L.k);
-    const ox = W / 2 - (L.w / 2) * s - (cam.x - mid) * scale * L.k;
-    const oy = gy - (L.y + L.h) * s; // L.y = height of the layer's bottom edge above the floor line
-    ctx.drawImage(L.c, ox, oy, L.w * s, L.h * s);
-    if (L.tower) drawTower(ctx, ox + L.w * 0.7 * s, gy - 20 * scale, scale * 0.95, t);
-    if (L.train) drawTrain(ctx, st, ox, oy, s, L, t);
-    // atmospheric haze: pushes each layer back and keeps the fighters on top readable
-    const hz = ctx.createLinearGradient(0, gy - 260 * scale, 0, gy);
-    hz.addColorStop(0, hexA(st.haze, 0)); hz.addColorStop(1, hexA(st.haze, L.k < 0.3 ? 0.55 : 0.28));
-    ctx.fillStyle = hz; ctx.fillRect(0, gy - 260 * scale, W, 260 * scale);
-  }
-  if (st.id === 'roof') { // a slow searchlight sweep
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 2; i++) {
-      const a = Math.sin(t * 0.25 + i * 2.2) * 0.5 - Math.PI / 2; const x0 = W * (0.2 + i * 0.6), y0 = gy * 0.95;
-      const g = ctx.createLinearGradient(x0, y0, x0 + Math.cos(a) * H, y0 + Math.sin(a) * H); g.addColorStop(0, 'rgba(160,200,255,0.10)'); g.addColorStop(1, 'rgba(160,200,255,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a - 0.05) * H * 1.2, y0 + Math.sin(a - 0.05) * H * 1.2); ctx.lineTo(x0 + Math.cos(a + 0.05) * H * 1.2, y0 + Math.sin(a + 0.05) * H * 1.2); ctx.fill();
-    }
-    ctx.restore();
-  }
-  // near layer, world space (k = 1)
-  const wx = (x) => (x - cam.x) * scale + W / 2;
-  if (st.id === 'viaduct') {
-    // the expressway deck overhead and its piers
-    const deckY = gy - 300 * scale;
-    ctx.fillStyle = '#17141f'; ctx.fillRect(0, deckY - 70 * scale, W, 70 * scale);
-    ctx.fillStyle = '#211d2b'; ctx.fillRect(0, deckY - 14 * scale, W, 14 * scale);
-    ctx.fillStyle = '#0d0b12'; ctx.fillRect(0, deckY - 70 * scale, W, 6 * scale);
-    for (let x = -200; x <= 1300; x += 330) {
-      const sx = wx(x);
-      // T-pier: column + cap, sodium lamp underneath
-      ctx.fillStyle = '#1f1b28'; ctx.fillRect(sx - 34 * scale, deckY, 68 * scale, gy - deckY);
-      ctx.fillStyle = '#2a2535'; ctx.fillRect(sx - 34 * scale, deckY, 14 * scale, gy - deckY);
-      ctx.fillStyle = '#272233'; ctx.beginPath(); ctx.moveTo(sx - 110 * scale, deckY); ctx.lineTo(sx + 110 * scale, deckY); ctx.lineTo(sx + 40 * scale, deckY + 40 * scale); ctx.lineTo(sx - 40 * scale, deckY + 40 * scale); ctx.closePath(); ctx.fill();
-      const lg = ctx.createRadialGradient(sx + 120 * scale, deckY + 8 * scale, 2, sx + 120 * scale, deckY + 8 * scale, 150 * scale); lg.addColorStop(0, 'rgba(255,170,80,0.35)'); lg.addColorStop(1, 'rgba(255,170,80,0)');
-      ctx.fillStyle = lg; ctx.fillRect(sx - 40 * scale, deckY, 320 * scale, 260 * scale);
-      ctx.fillStyle = '#ffb35a'; ctx.fillRect(sx + 110 * scale, deckY + 2 * scale, 20 * scale, 4 * scale);
-      // a small sign bolted to the pier (route name is real: 首都高速 = Shuto Expressway; the number plate is decoration)
-      ctx.fillStyle = '#0d5c3a'; ctx.fillRect(sx - 26 * scale, deckY + 70 * scale, 52 * scale, 24 * scale);
-      ctx.fillStyle = '#e8f5ee'; ctx.font = `900 ${10 * scale}px ${JP}`; ctx.textAlign = 'center'; ctx.fillText('首都高速', sx, deckY + 86 * scale);
-    }
-    // yakitori stall
-    drawStall(ctx, wx(820), gy, scale, t, st);
-    drawVending(ctx, wx(250), gy, scale, t);
-  } else if (st.id === 'alley') {
-    for (const L of st.lanterns) {
-      const sx = wx(L.x * 0.85 + cam.x * 0.15), sy = gy - L.y * scale + Math.sin(t * 1.4 + L.x) * 2 * scale;
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, sy - 40 * scale); ctx.lineTo(sx, sy - 14 * scale); ctx.stroke();
-      lantern(ctx, sx, sy, 11 * scale, L.c, L.c === '#e8322a' ? L.t : null);
-    }
-  } else {
-    // helipad deck edge lights and masts
-    for (const m of st.masts) { const sx = wx(m.x * 0.6 + cam.x * 0.4); const on = Math.sin(t * 2 + m.ph) > 0.3; if (on) { ctx.fillStyle = '#ff3030'; ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 10; ctx.fillRect(sx - 2, gy - 250 * scale * 0.7, 4, 4); ctx.shadowBlur = 0; } }
-  }
+  if (st.id === 'viaduct') { const on = Math.sin(T * 0.05) > -0.9; if (!on) { ctx.fillStyle = 'rgba(40,16,60,0.35)'; } }
 }
-
-function drawTower(ctx, x, base, s, t) {
-  // Tokyo Tower: tapering lattice, two observation decks, orange-white lighting (drawn as glowing lines)
-  const h = 330 * s; const w0 = 52 * s;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const glow = ctx.createRadialGradient(x, base - h * 0.45, 4, x, base - h * 0.45, h * 0.6); glow.addColorStop(0, 'rgba(255,120,40,0.22)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
-  ctx.fillStyle = glow; ctx.fillRect(x - h, base - h * 1.1, h * 2, h * 1.2);
-  ctx.strokeStyle = 'rgba(255,140,60,0.95)'; ctx.lineWidth = Math.max(1, 1.6 * s);
-  const wAt = (k) => w0 * Math.pow(1 - k, 1.6) + 2 * s;
-  ctx.beginPath();
-  for (let side = -1; side <= 1; side += 2) { ctx.moveTo(x + side * w0, base); for (let k = 0; k <= 1.001; k += 0.05) ctx.lineTo(x + side * wAt(k), base - h * k); }
-  for (let k = 0.05; k < 0.95; k += 0.06) { const a = wAt(k), b = wAt(k + 0.06); ctx.moveTo(x - a, base - h * k); ctx.lineTo(x + b, base - h * (k + 0.06)); ctx.moveTo(x + a, base - h * k); ctx.lineTo(x - b, base - h * (k + 0.06)); }
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,230,190,0.95)';
-  ctx.fillRect(x - wAt(0.36) - 6 * s, base - h * 0.37, 2 * (wAt(0.36) + 6 * s), 7 * s);
-  ctx.fillRect(x - wAt(0.62) - 3 * s, base - h * 0.63, 2 * (wAt(0.62) + 3 * s), 5 * s);
-  ctx.fillStyle = Math.sin(t * 3) > 0 ? '#ff3030' : '#7a1010'; ctx.fillRect(x - 1.5 * s, base - h - 4 * s, 3 * s, 4 * s);
-  ctx.restore();
+function heli(ctx, st, cam, T) {
+  const s = cam.scale, u = (T * 0.0011) % 1.4 - 0.2, x = cam.W * u - cam.x * 0.1 * s, y = base(cam, 0.3) - (196 + 8 * Math.sin(T * 0.02)) * s; ctx.save(); ctx.translate(x, y); ctx.scale(s * 0.62, s * 0.62); const a = 0.25 * Math.sin(T * 0.012) + 0.2;
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(210,235,255,0.13)'; ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(Math.sin(a) * 420 - 60, 420); ctx.lineTo(Math.sin(a) * 420 + 60, 420); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#262a5c'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 12, 0, 0, 7); ctx.fill(); ctx.fillRect(-64, -5, 50, 5); ctx.fillRect(-68, -14, 5, 14); ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.ellipse(13, -2, 10, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(200,210,255,0.6)'; const r = 46 * Math.abs(Math.cos(T * 0.9)) + 12; ctx.fillRect(-r, -16, r * 2, 2.4); if (T % 50 < 12) { ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(-64, -16, 4, 0, 7); ctx.fill(); } ctx.restore();
 }
-function drawTrain(ctx, st, ox, oy, s, L, t) {
-  // a commuter train crossing the viaduct every ~14 s
-  const period = 14, len = 900; const ph = (t % period) / period;
-  const x = -len + ph * (L.w + len * 2) * 1.0;
-  if (ph > 0.92) return;
-  const y = oy + 8 * s;
-  ctx.save();
-  ctx.fillStyle = '#1b1d24'; ctx.fillRect(ox + x * s, y, len * s, 34 * s);
-  ctx.fillStyle = '#c8ccd6'; ctx.fillRect(ox + x * s, y + 26 * s, len * s, 4 * s);
-  for (let k = 0; k < len; k += 18) { if (k % 180 > 160) continue; ctx.fillStyle = '#ffe6a8'; ctx.globalAlpha = 0.9; ctx.fillRect(ox + (x + k) * s + 3 * s, y + 8 * s, 12 * s, 12 * s); }
-  ctx.globalAlpha = 1; ctx.fillStyle = '#3df07a'; ctx.fillRect(ox + x * s, y + 22 * s, len * s, 2 * s);
-  ctx.restore();
-  st.trainNear = ph > 0.05 && ph < 0.85;
-}
-function drawStall(ctx, x, gy, s, t, st) {
-  // a yakitori stall: counter, red lanterns, a noren reading やきとり, and smoke off the grill
-  ctx.save();
-  ctx.fillStyle = '#3a2218'; ctx.fillRect(x - 90 * s, gy - 62 * s, 180 * s, 62 * s);
-  ctx.fillStyle = '#5a3424'; ctx.fillRect(x - 96 * s, gy - 68 * s, 192 * s, 10 * s);
-  ctx.fillStyle = '#2a1712'; ctx.fillRect(x - 86 * s, gy - 150 * s, 8 * s, 90 * s); ctx.fillRect(x + 78 * s, gy - 150 * s, 8 * s, 90 * s);
-  ctx.fillStyle = '#7a1e1a'; ctx.fillRect(x - 96 * s, gy - 160 * s, 192 * s, 14 * s);
-  ctx.fillStyle = '#e9e0cc'; for (let i = 0; i < 4; i++) { ctx.fillRect(x - 84 * s + i * 42 * s, gy - 146 * s, 38 * s, 34 * s); }
-  ctx.fillStyle = '#1a0d0a'; ctx.font = `900 ${17 * s}px ${JP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ['や', 'き', 'と', 'り'].forEach((c, i) => ctx.fillText(c, x - 65 * s + i * 42 * s, gy - 128 * s));
-  const glow = ctx.createRadialGradient(x, gy - 60 * s, 4, x, gy - 60 * s, 120 * s); glow.addColorStop(0, 'rgba(255,120,50,0.45)'); glow.addColorStop(1, 'rgba(255,120,50,0)');
-  ctx.fillStyle = glow; ctx.fillRect(x - 130 * s, gy - 180 * s, 260 * s, 180 * s);
-  ctx.fillStyle = '#ff5a2a'; ctx.fillRect(x - 40 * s, gy - 72 * s, 80 * s, 4 * s);
-  ctx.restore();
-  lantern(ctx, x - 110 * s, gy - 132 * s + Math.sin(t * 1.7) * 1.5 * s, 13 * s, '#e8322a', '焼鳥');
-  lantern(ctx, x + 110 * s, gy - 132 * s + Math.sin(t * 1.5 + 1) * 1.5 * s, 13 * s, '#e8322a', '酒');
-  // steam / smoke from the grill
-  ctx.save();
-  for (let i = 0; i < 9; i++) {
-    const k = ((t * 0.35 + i / 9) % 1); const px = x + (i - 4) * 8 * s + Math.sin(t + i) * 10 * s * k; const py = gy - 74 * s - k * 150 * s;
-    ctx.globalAlpha = (1 - k) * 0.22; ctx.fillStyle = '#d8d2e8'; ctx.beginPath(); ctx.arc(px, py, (8 + k * 26) * s, 0, 7); ctx.fill();
-  }
-  ctx.restore();
-}
-function drawVending(ctx, x, gy, s, t) {
-  ctx.save();
-  ctx.fillStyle = '#d9dde6'; ctx.fillRect(x - 34 * s, gy - 130 * s, 68 * s, 130 * s);
-  ctx.fillStyle = '#2b6fd6'; ctx.fillRect(x - 30 * s, gy - 126 * s, 60 * s, 14 * s);
-  ctx.fillStyle = '#eaf6ff'; ctx.globalAlpha = 0.9 + 0.1 * Math.sin(t * 9); ctx.fillRect(x - 28 * s, gy - 108 * s, 56 * s, 56 * s); ctx.globalAlpha = 1;
-  const cols = ['#ff4d4d', '#ffd24d', '#4dd2ff', '#7cff6b', '#ff8c42', '#c28cff'];
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { ctx.fillStyle = cols[(r * 5 + c) % 6]; ctx.fillRect(x - 25 * s + c * 10.5 * s, gy - 104 * s + r * 18 * s, 7 * s, 13 * s); }
-  ctx.fillStyle = '#16181d'; ctx.fillRect(x - 24 * s, gy - 34 * s, 48 * s, 12 * s);
-  const g = ctx.createRadialGradient(x, gy - 80 * s, 4, x, gy - 80 * s, 110 * s); g.addColorStop(0, 'rgba(200,230,255,0.25)'); g.addColorStop(1, 'rgba(200,230,255,0)');
-  ctx.fillStyle = g; ctx.fillRect(x - 110 * s, gy - 190 * s, 220 * s, 190 * s);
-  ctx.restore();
-}
-
 export function drawFloor(ctx, st, cam) {
-  const { W, H, gy, scale } = cam;
-  const g = ctx.createLinearGradient(0, gy, 0, H);
-  if (st.id === 'alley') { g.addColorStop(0, '#1d1526'); g.addColorStop(1, '#09070d'); }
-  else if (st.id === 'roof') { g.addColorStop(0, '#2b2f3b'); g.addColorStop(1, '#101219'); }
-  else { g.addColorStop(0, '#26222f'); g.addColorStop(1, '#0c0b10'); }
-  ctx.fillStyle = g; ctx.fillRect(0, gy, W, H - gy);
-  const wx = (x) => (x - cam.x) * scale + W / 2;
-  ctx.save();
+  const { W, H, gy, scale: s } = cam; const wy = base(cam, WALL), G = st.ground; const kN = 1 + (H - gy) / (CAMH * s); const T = st.t || cam.t * 60;
+  if (!st.floG || st.floK !== Math.round(gy / 16) * 1000 + Math.round(s * 20)) { st.floK = Math.round(gy / 16) * 1000 + Math.round(s * 20); st.floG = lin(ctx, 0, wy, 0, Math.min(H, wy + 130 * s), G.far, mixH(G.far, G.near, 0.6), G.near); }
+  ctx.fillStyle = st.floG; ctx.fillRect(-20, wy - 1, W + 40, H - wy + 40);
+  const line = (x, k0, k1, w, c) => { const a = floorX(cam, x, k0), b = floorX(cam, x, k1); const y0 = gy + (k0 - 1) * CAMH * s, y1 = gy + (k1 - 1) * CAMH * s; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a - w * k0 * s, y0); ctx.lineTo(a + w * k0 * s, y0); ctx.lineTo(b + w * k1 * s, y1); ctx.lineTo(b - w * k1 * s, y1); ctx.fill(); }; const row = (k, h, c) => { ctx.fillStyle = c; ctx.fillRect(-20, gy + (k - 1) * CAMH * s - (h * k * s) / 2, W + 40, h * k * s); };
+  // light falling out of the doorways
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [x, c, a] of st.pools) { const px = sx(cam, x, 0.72); if (px < -200 * s || px > W + 200 * s) continue; ctx.globalAlpha = a; const p = st.poolS[c].c; ctx.drawImage(p, px - 120 * s, wy - 26 * s, 240 * s, 92 * s); } ctx.restore();
   if (st.id === 'viaduct') {
-    // painted road lines in perspective-ish bands
-    ctx.fillStyle = 'rgba(240,235,220,0.18)';
-    for (let x = -400; x < 1500; x += 120) { const a = wx(x), b = wx(x + 60); ctx.beginPath(); ctx.moveTo(a, gy + 30 * scale); ctx.lineTo(b, gy + 30 * scale); ctx.lineTo(b + 8 * scale, gy + 36 * scale); ctx.lineTo(a + 8 * scale, gy + 36 * scale); ctx.fill(); }
-    ctx.fillStyle = 'rgba(255,200,60,0.28)'; ctx.fillRect(0, gy + 3 * scale, W, 2 * scale);
+    row(0.71, 3, 'rgba(255,220,190,0.35)'); row(0.725, 5, 'rgba(50,28,60,0.45)'); // kerb
+    for (let x = -300; x < 1500; x += 150) line(x, 0.74, kN, 0.7, 'rgba(40,24,60,0.22)'); for (let x = 430; x < 690; x += 34) line(x, 0.79, Math.min(kN, 1.42), 9, 'rgba(255,240,225,0.34)'); row(0.765, 2, 'rgba(255,214,90,0.5)');
+    ctx.fillStyle = 'rgba(30,16,46,0.4)'; const mx = floorX(cam, 250, 1.16), my = gy + 0.16 * CAMH * s; ctx.beginPath(); ctx.ellipse(mx, my, 34 * s, 7 * s, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,220,200,0.2)'; ctx.lineWidth = 1.4 * s; ctx.beginPath(); ctx.ellipse(mx, my, 28 * s, 5.4 * s, 0, 0, 7); ctx.stroke();
   } else if (st.id === 'alley') {
-    // wet cobbles + neon streak reflections under each lantern
-    ctx.globalCompositeOperation = 'lighter';
-    for (const L of st.lanterns) { const sx = wx(L.x * 0.85 + cam.x * 0.15); const gr = ctx.createLinearGradient(0, gy, 0, gy + 90 * scale); gr.addColorStop(0, L.c === '#e8322a' ? 'rgba(232,50,42,0.30)' : 'rgba(244,236,216,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 7 * scale, gy, 14 * scale, 90 * scale); }
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1;
-    for (let y = gy + 8; y < H; y += 10 + (y - gy) * 0.12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    if (!cam.lowFx) { const L = st.L[st.L.length - 1]; ctx.save(); ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.rect(-20, wy, W + 40, H - wy); ctx.clip(); ctx.translate(0, wy * 2); ctx.scale(1, -1); ctx.drawImage(L.c, sx(cam, MID - L.w / 2, L.k), wy - L.h * s * 0.9, L.w * s, L.h * s * 0.9); ctx.restore(); }
+    for (let k = 0.7; k < kN; k *= 1.075) row(k, 0.9, 'rgba(20,8,44,0.35)'); for (let r = 0, k = 0.7; k < Math.min(kN, 1.5); k *= 1.075, r++) for (let x = -300 + (r & 1) * 25; x < 1450; x += 50) { const a = floorX(cam, x, k); if (a > -40 && a < W + 40) line(x, k, k * 1.075, 0.4, 'rgba(20,8,44,0.3)'); }
+    ctx.fillStyle = 'rgba(255,210,250,0.13)'; for (const [x, k, w] of [[160, 1.12, 70], [520, 0.86, 90], [760, 1.2, 84], [1010, 0.9, 60]]) { ctx.beginPath(); ctx.ellipse(floorX(cam, x, k), gy + (k - 1) * CAMH * s, w * k * s, w * 0.12 * k * s, 0, 0, 7); ctx.fill(); }
   } else {
-    // helipad: big painted circle and H, edge lights
-    const cx = wx(550), cy = gy + 34 * scale;
-    ctx.strokeStyle = 'rgba(255,214,80,0.7)'; ctx.lineWidth = 5 * scale; ctx.beginPath(); ctx.ellipse(cx, cy, 300 * scale, 26 * scale, 0, 0, 7); ctx.stroke();
-    ctx.strokeStyle = 'rgba(245,245,240,0.22)'; ctx.lineWidth = 2 * scale; ctx.beginPath(); ctx.ellipse(cx, cy, 250 * scale, 20 * scale, 0, 0, 7); ctx.stroke();
-    for (let x = -200; x < 1400; x += 80) { const on = Math.sin(cam.t * 3 + x * 0.05) > 0; ctx.fillStyle = on ? '#6dff9a' : '#1d4d2e'; ctx.fillRect(wx(x) - 3, gy + 1, 6, 3); }
+    for (let x = -400; x < 1500; x += 100) line(x, 0.66, kN, 0.6, 'rgba(40,40,90,0.25)'); for (let k = 0.72; k < kN; k *= 1.16) row(k, 0.8, 'rgba(40,40,90,0.22)');
+    const cy = gy, el = (r, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w * s; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const a = (i / 48) * TAU, k = 1 + Math.sin(a) * r * 0.00086, X = 550 + Math.cos(a) * r; const px = floorX(cam, X, k), py = cy + (k - 1) * CAMH * s; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }; el(330, 5, 'rgba(255,214,80,0.85)'); el(268, 2.4, 'rgba(255,255,255,0.45)');
+    line(480, 0.86, 1.15, 13, 'rgba(255,255,255,0.42)'); line(620, 0.86, 1.15, 13, 'rgba(255,255,255,0.42)'); poly(ctx, [[floorX(cam, 490, 0.97), gy - 0.03 * CAMH * s], [floorX(cam, 610, 0.97), gy - 0.03 * CAMH * s], [floorX(cam, 610, 1.03), gy + 0.03 * CAMH * s], [floorX(cam, 490, 1.03), gy + 0.03 * CAMH * s]], 'rgba(255,255,255,0.42)');
+    for (let i = 0; i < 14; i++) { const x = -200 + i * 115, on = ((T / 9 | 0) + i) % 14 < 4, px = floorX(cam, x, 0.7), py = gy - 0.3 * CAMH * s; ctx.fillStyle = on ? '#b0ffd0' : '#3f8a78'; ctx.beginPath(); ctx.arc(px, py, (on ? 3 : 2.2) * s, 0, 7); ctx.fill(); }
   }
-  ctx.restore();
+  // the crowd stands at the back of the ground, in front of the wall
+  for (const p of st.people) { const x = sx(cam, p.x, p.k); if (x < -40 * s || x > W + 40 * s) continue; const y = base(cam, p.k); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 3.2 * s, 0, 0, 7); ctx.fill(); const br = 1 + 0.008 * Math.sin(T * 0.045 + p.ph); sprite(ctx, st.pk[p.v][p.pose || 0], x, y - p.y * p.k * s, p.k * s, p.flip ? -1 : 1, br); }
+  for (const w of st.walkers) { const x = sx(cam, w.x, w.s); if (x < -80 * s || x > W + 80 * s) continue; const y = base(cam, w.s); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 20 * s, 3.4 * s, 0, 0, 7); ctx.fill(); sprite(ctx, st.wk[w.v][w.f || 0], x, y, w.s * s, w.d); }
+  // steam from the kitchens
+  if (st.steam && !cam.lowFx) for (const [x, k] of st.steam) for (let i = 0; i < 5; i++) { const u = ((T * 0.004 + i / 5) % 1), px = sx(cam, x, k) + (Math.sin(u * 5 + i) * 9 + u * 16) * s, py = base(cam, k) - (30 + u * 110) * s, r = (14 + u * 30) * s; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.6; ctx.drawImage(st.puff.c, px - r, py - r, r * 2, r * 2); } ctx.globalAlpha = 1;
+  // a soft band of light on the fighting line, so the two fighters always read first
+  if (!st.bandG || st.bandK !== st.floK) { st.bandK = st.floK; st.bandG = lin(ctx, 0, gy - 22 * s, 0, gy + 26 * s, 'rgba(255,236,220,0)', 'rgba(255,236,220,0.17)', 'rgba(255,236,220,0)'); } ctx.fillStyle = st.bandG; ctx.fillRect(-20, gy - 22 * s, W + 40, 48 * s);
 }
 
-// rain, foreground occluders, vignette
+// nearest things: rain, a string of lanterns, cables, a soft edge. Nothing here ever covers a fighter's body.
 export function drawFront(ctx, st, cam, dt) {
-  const { W, H, gy, scale } = cam;
-  if (st.id === 'alley') {
-    const n = cam.lowFx ? 60 : 140;
-    while (st.drops.length < n) st.drops.push({ x: Math.random() * W, y: Math.random() * H, v: 900 + Math.random() * 500, l: 14 + Math.random() * 16 });
-    ctx.save(); ctx.strokeStyle = 'rgba(190,200,255,0.28)'; ctx.lineWidth = 1; ctx.beginPath();
-    for (const d of st.drops) {
-      d.y += d.v * dt; d.x -= d.v * dt * 0.18;
-      if (d.y > gy + (H - gy) * Math.random()) { if (st.splashes.length < 40) st.splashes.push({ x: d.x, y: Math.max(gy, d.y), t: 0 }); d.y = -20; d.x = Math.random() * (W + 100); }
-      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + d.l * 0.18, d.y - d.l);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(200,210,255,0.35)';
-    for (let i = st.splashes.length - 1; i >= 0; i--) { const s = st.splashes[i]; s.t += Math.max(0, dt); if (s.t > 0.25) { st.splashes.splice(i, 1); continue; } ctx.beginPath(); ctx.ellipse(s.x, s.y, 2 + s.t * 30, 1 + s.t * 6, 0, 0, 7); ctx.stroke(); }
-    ctx.restore();
-  }
-  if (st.id === 'viaduct') {
-    // foreground pier edge on the far left/right when the camera nears the walls
-    const wx = (x) => (x - cam.x) * scale + W / 2;
-    for (const x of [-75, 1175]) { const sx = wx(x); if (sx > -120 * scale && sx < W + 120 * scale) { ctx.fillStyle = '#0a090e'; ctx.fillRect(sx - 60 * scale, 0, 120 * scale, H); ctx.fillStyle = '#16131d'; ctx.fillRect(sx - 60 * scale + (x < 0 ? 110 : 0) * scale, 0, 10 * scale, H); } } // kept outside the walls so a cornered fighter is never hidden
-  }
-  // vignette
-  const v = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  const { W, H, gy, scale: s } = cam; const T = st.t || cam.t * 60;
+  if (st.strings) { const k = 1.25, y0 = Math.max(gy - 268 * s, 34); if (!st.lan) st.lan = [['#ff5a3a', '祭'], ['#ffb040', '酒'], ['#ff5ac0', '夜']].map(([c, t]) => st.spr(80, 40, Math.min(2.4, st.res), (g) => lantern(g, 0, 0, 10, c, t), 40)); ctx.strokeStyle = '#2a1640'; ctx.lineWidth = 1.6 * s; ctx.beginPath(); for (let i = -2; i < 14; i++) { const x0 = sx(cam, i * 130 - 200, k), x1 = sx(cam, (i + 1) * 130 - 200, k); if (x1 < -60 || x0 > W + 60) continue; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 26 * s, x1, y0); } ctx.stroke(); for (let i = -2; i < 14; i++) for (let q = 1; q < 3; q++) { const u = q / 3, x = sx(cam, (i + u) * 130 - 200, k); if (x < -60 || x > W + 60) continue; ctx.save(); ctx.translate(x, y0 + 52 * s * u * (1 - u)); ctx.rotate(0.06 * Math.sin(T * 0.03 + i * 2 + q)); ctx.scale(s, s); const L = st.lan[(i + q + 6) % 3]; ctx.drawImage(L.c, -40, -26, 80, 80); ctx.restore(); } }
+  if (st.rain) { // drops are a function of time, so a paused street really stops
+    const n = cam.lowFx ? 46 : 110; ctx.strokeStyle = 'rgba(214,214,255,0.34)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i < n; i++) { const sp = 13 + (i * 7) % 8, h = H * 1.15, y = ((i * 977.3 + T * sp) % h) - H * 0.08, x = (((i * 613.7 - y * 0.16 - cam.x * s * 0.9) % (W + 60)) + W + 60) % (W + 60) - 30, l = 12 + (i % 5) * 4; ctx.moveTo(x, y); ctx.lineTo(x + l * 0.16, y - l); } ctx.stroke();
+    ctx.strokeStyle = 'rgba(235,225,255,0.4)'; ctx.beginPath(); for (let i = 0; i < (cam.lowFx ? 8 : 22); i++) { const c = (T + i * 11) / 22, q = Math.floor(c), u = c - q, k = 0.7 + ((i * 37 + q * 53) % 100) / 100 * 0.75, x = ((((i * 331 + q * 787) - cam.x * k * s) % W) + W) % W, y = gy + (k - 1) * CAMH * s; if (y > H) continue; const r = (2 + u * 9) * k; ctx.moveTo(x + r, y); ctx.ellipse(x, y, r, r * 0.28, 0, 0, 7); } ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1; }
+  if (!st.vig || st.vigK !== W * 10000 + H) { st.vigK = W * 10000 + H; const v = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.5, W / 2, H * 0.55, Math.max(W, H) * 0.8); v.addColorStop(0, 'rgba(20,6,40,0)'); v.addColorStop(1, 'rgba(20,6,40,0.42)'); st.vig = v; } ctx.fillStyle = st.vig; ctx.fillRect(0, 0, W, H);
 }
-
-export function stageEvent() {}
-export function tickStage() {}
