@@ -22,11 +22,31 @@ varying vec3 vW;
 #ifdef ENTITY
 uniform vec4 uEntLit;
 #endif
+#ifdef PERSON
+uniform vec4 uPose; // leg swing, sit 0..1, wave 0..1, eyelids 0..1
+uniform float uTime;
+vec3 turnX(vec3 p, float y, float z, float a){ float c = cos(a), s = sin(a), dy = p.y - y, dz = p.z - z; return vec3(p.x, y + dy * c + dz * s, z + dz * c - dy * s); }
+#endif
 void main(){
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 lp0 = position;
+#ifdef PERSON
+  int part = int(aDat.w + 0.5);
+  if (part == 1) lp0 = turnX(lp0, 7.0, 5.5, mix(uPose.x, 1.5, uPose.y));
+  else if (part == 2) lp0 = turnX(lp0, 7.0, 5.5, mix(-uPose.x, 1.5, uPose.y));
+  else if (part == 3) lp0 = turnX(lp0, 12.5, 5.5, mix(-uPose.x * 0.8, 0.35, uPose.y));
+  else if (part == 4) {
+    lp0 = turnX(lp0, 12.5, 5.5, mix(uPose.x * 0.8, 0.35, uPose.y) * (1.0 - uPose.z));
+    float a = uPose.z * (2.5 + 0.35 * sin(uTime * 9.0)); float c = cos(a), sn = sin(a); vec2 d = lp0.xy - vec2(9.6, 12.4);
+    lp0.xy = vec2(9.6, 12.4) + vec2(d.x * c - d.y * sn, d.x * sn + d.y * c);
+  } else if (part == 5) lp0.y = mix(lp0.y, 17.3, uPose.w * 0.88);
+#endif
+  vec4 wp = modelMatrix * vec4(lp0, 1.0);
   vPos = position;
   vW = wp.xyz;
   vId = aDat.x; vFace = aDat.y; vAo = aDat.z; vFlags = aDat.w;
+#ifdef PERSON
+  vFlags = 0.0;
+#endif
 #ifdef ENTITY
   vLit = uEntLit;
 #else
@@ -46,6 +66,7 @@ uniform float uNight;
 uniform float uBlockGain;
 uniform float uEmGain;
 uniform float uWet;
+uniform float uSnow;
 uniform float uFogDensity;
 uniform float uExposure;
 uniform float uFlicker;
@@ -228,11 +249,35 @@ void main(){
     if (!side) col = pal.rgb;
     bevel = 0.0;
   }
+  else if (pat == 25) { // crate: slats, a frame and one diagonal
+    vec2 q = side ? uv : fract(wuv); float e = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
+    float dg = abs(q.x - q.y);
+    float slat = step(fract(q.y * 5.0), 0.12);
+    col *= (0.78 + 0.16 * hash2(vec2(floor(q.y * 5.0), h * 9.0))) * mix(1.0, 0.55, slat);
+    if (e < 0.14 || dg < 0.09) col = pal.rgb * (1.02 + 0.1 * h);
+    col *= mix(1.0, 0.55, step(abs(e - 0.14), 0.018) + step(abs(dg - 0.09), 0.016) * step(0.14, e));
+    bevel = 0.1;
+  } else if (pat == 26) { // roller shutter: narrow ribs, a little sun fade and rust at the foot
+    float rib = fract(wuv.y * 5.0);
+    col *= (0.74 + 0.34 * smoothstep(0.0, 0.55, rib) - 0.2 * smoothstep(0.8, 1.0, rib)) * (0.94 + 0.1 * vnoise(wuv * 0.8));
+    col = mix(col, vec3(0.34, 0.2, 0.13), smoothstep(0.62, 0.9, vnoise(wuv * 2.3)) * 0.35);
+    bevel = 0.0; gloss = 0.12;
+  }
   // bevel: darken voxel edges slightly so blocks read as blocks
   if (bevel > 0.0 && vFlags < 0.5) {
     float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
     col *= 1.0 - bevel * (1.0 - smoothstep(0.0, 0.08, e));
   }
+  // ---- snow settles on anything open to the sky ----
+#ifndef PERSON
+  if (uSnow > 0.0 && vLit.x > 0.75) {
+    float up = f == 2 ? 1.0 : (side ? smoothstep(0.86, 0.98, lp.y + (vnoise(vPos.xz * 5.0 + vPos.y) - 0.5) * 0.16) * 0.9 : 0.0);
+    float cover = up * smoothstep(1.0 - uSnow * 1.15, 1.12 - uSnow * 1.15, 0.45 + 0.55 * vnoise(vW.xz * 0.9)) * smoothstep(0.75, 0.95, vLit.x);
+    if (em > 0.0) cover *= 0.0;
+    col = mix(col, vec3(0.86, 0.9, 0.97) * (0.95 + 0.05 * hash2(floor(wuv * 9.0))), cover);
+    gloss *= 1.0 - cover;
+  }
+#endif
   // ---- wet ground ----
   vec3 V = normalize(vW - cameraPosition);
   if (uWet > 0.0 && f == 2) {

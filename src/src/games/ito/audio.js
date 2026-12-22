@@ -95,12 +95,12 @@ export function createAudio() {
     suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
     resume() { if (ctx && started && ctx.state === 'suspended') ctx.resume().catch(() => {}); },
     // per frame: speed (m/s), line tension 0..1, playing flag
-    update(speed, tension, playing, dt) {
+    update(speed, tension, playing, dt, rain = 0) {
       if (!ctx || !started) return;
       const t = ctx.currentTime;
       const w = playing ? Math.min(1, Math.max(0, (speed - 6) / 50)) : 0;
-      windGain.gain.setTargetAtTime(w * w * 0.5, t, 0.08);
-      windFilter.frequency.setTargetAtTime(300 + w * 1700, t, 0.1);
+      windGain.gain.setTargetAtTime(w * w * 0.5 + rain * 0.09, t, 0.08);
+      windFilter.frequency.setTargetAtTime(300 + w * 1700 + rain * 1500 * (1 - w), t, 0.1);
       creakGain.gain.setTargetAtTime(playing ? Math.min(0.06, tension * 0.06) : 0, t, 0.05);
       creakOsc.frequency.setTargetAtTime(60 + tension * 40, t, 0.1);
       musicTimer -= dt;
@@ -116,10 +116,12 @@ export function createAudio() {
         case 'dash': noise(0.3, 3000, 300, 0.3, 'bandpass', 1.2); tone('sawtooth', 220, 80, 0.2, 0.04); break;
         case 'zip': noise(0.5, 400, 3000, 0.18, 'bandpass', 2); break;
         case 'land': tone('sine', 140, 50, 0.18, 0.35 * v); noise(0.1, 1200, 300, 0.15 * v, 'lowpass'); break;
-        case 'bounce': tone('sine', 110, 40, 0.35, 0.5); noise(0.25, 600, 120, 0.3, 'lowpass'); tone('square', 220, 180, 0.08, 0.04); break; // ドン
         case 'wall': noise(0.18, 2500, 900, 0.12, 'bandpass', 2); break;
         case 'kick': tone('sine', 200, 80, 0.12, 0.2); noise(0.15, 1500, 3000, 0.1); break;
-        case 'ring': tone('triangle', 988, 988, 0.12, 0.08); tone('triangle', 1319, 1319, 0.2, 0.07, sfxBus, 0.07); break;
+        case 'ring': { const N = [523, 587, 698, 784, 880, 1047, 1175, 1397], f = N[Math.min(7, Math.floor(v / 2)) % 8] * (v % 2 ? 1.5 : 1); tone('triangle', f, f, 0.22, 0.09); tone('sine', f * 2, f * 2, 0.3, 0.04, sfxBus, 0.05); break; } // knots climb a scale
+        case 'bell': tone('sine', 2100 + v * 900, 2100 + v * 900, 0.16, 0.03 + v * 0.06); tone('sine', 3150 + v * 900, 3150 + v * 900, 0.1, 0.02 + v * 0.03); break; // the tin
+        case 'crack': [3200, 4100, 5300].forEach((f, i) => tone('triangle', f, f * 0.8, 0.12, 0.05, sfxBus, i * 0.03)); noise(0.14, 6000, 3000, 0.1, 'highpass'); break;
+        case 'shutter': noise(0.03, 3000, 2000, 0.25); noise(0.05, 1800, 900, 0.2, 'bandpass', 1, 0.09); break;
         case 'finish': [659, 784, 988, 1319].forEach((f, i) => tone('triangle', f, f, 0.35, 0.07, sfxBus, i * 0.09)); break;
         case 'crane': tone('sine', 1568, 1568, 0.25, 0.07); tone('sine', 2093, 2093, 0.35, 0.05, sfxBus, 0.08); break;
         case 'close': noise(0.2, 1800, 600, 0.12, 'bandpass', 1.5); break;

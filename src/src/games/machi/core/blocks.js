@@ -6,7 +6,7 @@
 export const PAT = {
   plain: 0, tiles: 1, brick: 2, wood: 3, rooftile: 4, metal: 5, paving: 6, grass: 7, leaf: 8, glass: 9,
   neon: 10, screen: 11, cloth: 12, gravel: 13, asphalt: 14, lantern: 15, window: 16, placeholder: 17, water: 18,
-  stone: 19, plaster: 20, shoji: 21, rail: 22, panel: 23, books: 24,
+  stone: 19, plaster: 20, shoji: 21, rail: 22, panel: 23, books: 24, crate: 25, shutter: 26,
 };
 
 const B = [];
@@ -88,6 +88,15 @@ for (const d of ['N', 'E', 'S', 'W']) add('stairstone' + d, 'Stone stairs', 'Sha
 for (const d of ['N', 'E', 'S', 'W']) add('stairwood' + d, 'Wood stairs', 'Shapes', '#a07850', { shape: 'stair' + d, pass: 'clear', pat: 'wood', sound: 'wood', hidden: d !== 'N', base: 'stairwood' });
 add('flowers', 'Flowers', 'Nature', '#e86a8a', { shape: 'cross', pass: 'clear', pat: 'leaf', solid: false, sound: 'grass' });
 add('fern', 'Fern', 'Nature', '#4d7a3a', { shape: 'cross', pass: 'clear', pat: 'leaf', solid: false, sound: 'grass' });
+// colours for painting walls
+for (const [k, n, c] of [['paintcoral', 'Coral paint', '#ef6f5c'], ['paintsun', 'Sunflower paint', '#f4bf3a'], ['paintmint', 'Mint paint', '#6cc3a0'], ['paintsky', 'Sky paint', '#5aa7dc'], ['paintplum', 'Plum paint', '#8a5aa8'], ['paintrose', 'Rose paint', '#f3a7b9']]) add(k, n, 'Colour', c, { pat: 'plaster' });
+add('crate', 'Crate', 'Build', '#c79a5e', { pat: 'crate', sound: 'wood' });
+// how things look while the block is asleep: shutters down, tubes and lanterns off
+add('shutter', 'Shop shutter', 'Build', '#8d9aa0', { pat: 'shutter', sound: 'metal' });
+add('neonoff', 'Dead neon', 'none', '#6b6370', { pat: 'panel', hidden: true });
+add('lanternoff', 'Unlit lantern', 'none', '#b9a489', { pat: 'lantern', shape: 'lantern', pass: 'clear', solid: false, hidden: true });
+add('paneloff', 'Unlit panel', 'none', '#8b9298', { pat: 'panel', hidden: true });
+add('shojioff', 'Dark shoji', 'none', '#b8a88c', { pat: 'shoji', sound: 'wood', hidden: true });
 add('placeholder', 'Unknown block', 'none', '#ff00ff', { pat: 'placeholder', hidden: true });
 
 export const BLOCKS = B;

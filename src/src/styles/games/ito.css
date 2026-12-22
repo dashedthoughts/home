@@ -1,219 +1,180 @@
-/* ITO 糸 · printed-comic UI over the game. Uses the site tokens (fonts, signal colours, cuts). */
-.ito { --ink: #140a2a; --paper: #f4ecd8; --paper2: #fff6e0; --yel: var(--signal, #fcee0a); --mag: var(--hype, #ff2bd6); --cy: var(--data, #00f0ff);
-  position: absolute; inset: 0; overflow: hidden; background: #120a26; color: var(--ink); font-family: var(--f-body); container-type: size; user-select: none; -webkit-user-select: none; }
+/* ITO 糸 · quiet paper-and-ink interface; the one loud thing is the red thread. */
+.ito { --ink: #2a1a3a; --paper: #fffaf0; --shade: #efe4d4; --red: #e8263f; --yel: #ffcf2e; --body: var(--f-body, sans-serif); --head: var(--f-display, 'Rajdhani', sans-serif);
+  position: absolute; inset: 0; overflow: hidden; background: #241a48; color: var(--ink); font-family: var(--body); container-type: size; user-select: none; -webkit-user-select: none; }
+.ito .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ito__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
-.ito--playing .ito__canvas { cursor: crosshair; }
-.ito__center { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; z-index: 20; }
-.ito__scrim { background: radial-gradient(circle at 50% 40%, rgba(20,10,42,.35), rgba(20,10,42,.78)); }
-.ito__loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--paper); }
-.ito__loading b { font: 900 clamp(4rem, 14vw, 8rem) / 1 'Noto Sans JP', sans-serif; color: var(--yel); text-shadow: 6px 6px 0 var(--mag); }
-.ito__loading span { font: 400 var(--fs-hud, .75rem) / 1 var(--f-mono); letter-spacing: .14em; color: #d9d2ff; }
+.ito--playing .ito__canvas { cursor: none; }
+.ito__center { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; z-index: 20; overflow: auto; }
+.ito__scrim { background: rgba(30,18,52,.5); }
+.ito__scrim--deep { background: rgba(30,18,52,.66); }
+.ito__loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--paper); }
+.ito__loading b { font: 900 clamp(4rem, 14vw, 7rem) / 1 'Noto Sans JP', sans-serif; color: var(--red); }
+.ito__loading span { font: 500 1rem / 1 var(--body); }
 
-/* ---------- panels: cream paper, ink rule, offset print shadow ---------- */
-.ito-panel { position: relative; width: min(100%, 460px); max-height: calc(100% - 8px); overflow: auto; background: var(--paper);
-  background-image: radial-gradient(rgba(20,10,42,.09) 1.1px, transparent 1.3px); background-size: 7px 7px;
-  border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--mag), 8px 8px 0 3px var(--ink); padding: 22px 22px 20px; display: grid; gap: 10px;
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
-.ito-panel h2 { margin: 0 0 6px; font: 900 1.9rem / 1 'Noto Sans JP', var(--f-display); color: var(--ink); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.ito-panel h2 small { font: 700 .85rem / 1 var(--f-display); letter-spacing: .16em; color: #5a3d8a; }
-.ito-panel p { margin: 0 0 6px; font-size: .95rem; line-height: 1.5; }
+.ito-panel { width: min(100%, 400px); max-height: 100%; overflow: auto; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px; padding: 22px; display: grid; gap: 10px; box-sizing: border-box; }
+.ito-panel h2, .ito-jobs h2 { margin: 0 0 4px; font: 700 1.7rem / 1 var(--head); }
+.ito-panel p { margin: 0 0 6px; font-size: 1rem; line-height: 1.5; }
 .ito-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .ito-row > .ito-btn { flex: 1 1 auto; }
-
-.ito-btn { appearance: none; border: 3px solid var(--ink); background: var(--paper2); color: var(--ink); font: 700 1.05rem / 1 var(--f-display); letter-spacing: .1em; text-transform: uppercase;
-  padding: 12px 16px; min-height: 46px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-align: center;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); transition: transform var(--t-instant, 80ms), background var(--t-instant, 80ms); }
-.ito-btn small { font: 700 .72rem / 1 'Noto Sans JP', sans-serif; letter-spacing: .04em; opacity: .75; text-transform: none; }
-.ito-btn kbd, .ito-hud kbd, .ito-tut kbd { font: 400 .75rem / 1 var(--f-mono); border: 2px solid currentColor; padding: 2px 5px; border-radius: 3px; letter-spacing: 0; }
-.ito-btn:hover { background: #fff; transform: translate(-1px, -1px); }
-.ito-btn:active { transform: translate(1px, 1px); }
-.ito-btn:focus-visible, .ito-run:focus-visible, .ito-seg button:focus-visible, .ito-switch:focus-visible, .ito-pausebtn:focus-visible, .ito-tbtn:focus-visible { outline: 3px solid var(--cy); outline-offset: 3px; }
+.ito-btn { appearance: none; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 700 1.1rem / 1 var(--head); padding: 12px 18px; min-height: 48px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; text-decoration: none; transition: background .12s, transform .12s; }
+.ito-btn:hover { background: #fff; transform: translateY(-1px); }
+.ito-btn:active { transform: translateY(1px); }
 .ito-btn--go { background: var(--yel); }
-.ito-btn--go:hover { background: #fff36a; }
-.ito-btn--quiet { background: transparent; border-color: rgba(20,10,42,.55); font-size: .9rem; min-height: 40px; }
+.ito-btn--go:hover { background: #ffdc62; }
+.ito-btn--quiet { border-color: transparent; background: var(--shade); font-size: 1rem; }
+.ito kbd { font: 700 .82rem / 1 var(--head); border: 1.5px solid currentColor; padding: 3px 6px; border-radius: 5px; }
+.ito button:focus-visible, .ito a:focus-visible, .ito input:focus-visible { outline: 3px solid #1fa9d6; outline-offset: 3px; }
+.ito--touch button:focus-visible { outline: none; }
 
-/* ---------- logo ---------- */
-.ito-logo { display: flex; align-items: center; gap: 14px; line-height: .8; }
-.ito-logo__kanji { font: 900 clamp(5rem, 15vw, 8.5rem) / .85 'Noto Sans JP', sans-serif; color: var(--yel); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 7px 7px 0 var(--mag), 7px 7px 0 var(--ink); transform: rotate(-4deg); }
-.ito-logo__latin { font: 400 clamp(4rem, 12vw, 7rem) / .8 'Bangers', var(--f-display); letter-spacing: .04em; color: var(--paper2); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 5px 5px 0 var(--cy), 5px 5px 0 var(--ink); }
+/* title */
+.ito-title { position: absolute; inset: 0; display: grid; align-content: center; padding: clamp(18px, 6cqw, 84px); z-index: 10; background: linear-gradient(90deg, rgba(30,18,60,.9), rgba(30,18,60,.72) 28%, transparent 56%); overflow: auto; }
+.ito-title__card { display: grid; gap: 20px; max-width: 360px; }
+.ito-logo { display: flex; align-items: flex-end; gap: 14px; }
+.ito-logo__kanji { font: 900 clamp(5.5rem, 13cqw, 9rem) / .82 'Noto Sans JP', sans-serif; color: var(--red); }
+.ito-logo__latin { font: 700 clamp(3rem, 7cqw, 5rem) / .8 var(--head); letter-spacing: .02em; color: var(--paper); padding-bottom: .08em; }
+.ito-title__premise { margin: 0; color: var(--paper); font: 500 1.14rem / 1.45 var(--body); text-wrap: pretty; }
+.ito-title__menu { display: grid; gap: 10px; }
+.ito-title .ito-btn--quiet { background: rgba(255,250,240,.16); color: var(--paper); }
+.ito-title .ito-btn--quiet:hover { background: rgba(255,250,240,.28); }
 
-/* ---------- title ---------- */
-.ito-title { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; padding: clamp(16px, 5vw, 64px); z-index: 10;
-  background: linear-gradient(90deg, rgba(20,10,42,.82) 0%, rgba(20,10,42,.45) 45%, transparent 75%); }
-.ito-title__card { display: grid; gap: 18px; max-width: 440px; }
-.ito-title__premise { margin: 0; color: var(--paper2); font: 500 1.05rem / 1.45 var(--f-body); max-width: 34ch; background: rgba(20,10,42,.72); padding: 10px 12px; border-left: 4px solid var(--mag); }
-.ito-title__menu { display: grid; gap: 10px; width: min(100%, 300px); }
-.ito-title .ito-btn--quiet { color: var(--paper2); border-color: rgba(244,236,216,.6); background: rgba(20,10,42,.6); }
-.ito-title .ito-btn--quiet:hover { background: rgba(20,10,42,.9); }
-.ito-title__fine { position: absolute; left: clamp(16px, 5vw, 64px); bottom: 12px; margin: 0; font: 400 .75rem / 1.3 var(--f-mono); color: #c8c0ea; background: rgba(20,10,42,.6); padding: 3px 6px; }
+/* deliveries: tags on a thread */
+.ito-jobs { width: min(100%, 1040px); display: grid; gap: 18px; }
+.ito-jobs header { display: flex; align-items: center; justify-content: space-between; color: var(--paper); }
+.ito-jobs ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px 16px; }
+.ito-jobs li { position: relative; display: grid; }
+.ito-jobs li::before { content: ''; position: absolute; left: -16px; right: 0; top: -13px; height: 3px; background: var(--red); }
+.ito-jobs li:nth-child(4n+1)::before { left: 0; }
+.ito-jobs li::after { content: ''; position: absolute; left: 50%; top: -17px; width: 11px; height: 11px; margin-left: -6px; border-radius: 50%; background: var(--paper); border: 3px solid var(--red); box-sizing: border-box; }
+.ito-jobs li[data-done='1']::after { background: var(--red); }
+.ito-tag { --t: #6a55b5; appearance: none; text-align: left; cursor: pointer; display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; padding: 12px 14px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font-family: var(--body); transition: transform .14s; min-height: 168px; }
+.ito-tag:hover, .ito-tag:focus-visible { transform: translateY(-3px); }
+.ito-jobs li[data-next='1'] .ito-tag { background: var(--yel); }
+.ito-tag--sunset { --t: #d9604a; } .ito-tag--late { --t: #1f6f8f; } .ito-tag--storm { --t: #4d6078; } .ito-tag--dusk { --t: #a04d86; }
+.ito-tag__top { display: flex; justify-content: space-between; align-items: baseline; }
+.ito-tag__top b { font: 700 1rem / 1 var(--head); color: #fff; background: var(--t); border-radius: 6px; padding: 4px 9px; }
+.ito-tag__top em { font: 900 .95rem / 1 'Noto Sans JP', sans-serif; color: var(--t); }
+.ito-tag strong { font: 700 1.3rem / 1.05 var(--head); }
+.ito-tag__line { font-size: .93rem; line-height: 1.35; }
+.ito-tag__foot { display: flex; align-items: center; gap: 8px; font: 700 .98rem / 1.1 var(--head); opacity: .86; }
+.ito-medal { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; flex: none; }
+.ito-medal--gold { background: #ffc21c; } .ito-medal--silver { background: #cfd4e4; } .ito-medal--bronze { background: #d88a4c; } .ito-medal--none { background: transparent; border-style: dashed; }
+.ito-medal--big { width: 46px; height: 46px; border-width: 3px; }
 
-/* ---------- runs ---------- */
-.ito-panel--runs { width: min(100%, 720px); }
-.ito-runs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.ito-run { appearance: none; text-align: left; cursor: pointer; display: grid; gap: 4px; padding: 12px; border: 3px solid var(--ink); background: var(--paper2); color: var(--ink); font-family: var(--f-body);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); transition: transform var(--t-instant, 80ms); }
-.ito-run:hover { transform: translate(-2px, -2px); background: #fff; box-shadow: 4px 4px 0 var(--cy); }
-.ito-run__no { font: 400 .75rem / 1 var(--f-mono); color: #5a3d8a; }
-.ito-run__jp { font: 900 2.2rem / 1 'Noto Sans JP', sans-serif; }
-.ito-run__name { font: 700 1.05rem / 1 var(--f-display); letter-spacing: .08em; }
-.ito-run__line { font-size: .82rem; line-height: 1.35; color: #3a2a5c; min-height: 2.6em; }
-.ito-run__best { font: 400 .9rem / 1 var(--f-mono); display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.ito-run__targets { font: 400 .82rem / 1.35 var(--f-mono); color: #4a3a6a; }
-.ito-medal { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--ink); font: 900 .78rem / 1 'Noto Sans JP', sans-serif; font-style: normal; }
-.ito-medal--gold { background: #ffd23a; } .ito-medal--silver { background: #d9dcef; } .ito-medal--bronze { background: #e39a5a; } .ito-medal--none { background: transparent; border-style: dashed; }
-.ito-medal--big { width: 64px; height: 64px; font-size: 2rem; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
-
-/* ---------- HUD ---------- */
-.ito-hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; color: var(--paper2); font-family: var(--f-display); }
-.ito-hud__tl, .ito-hud__tr { position: absolute; top: 14px; display: grid; gap: 4px; background: rgba(20,10,42,.78); border: 2px solid var(--ink); padding: 8px 12px; box-shadow: 4px 4px 0 rgba(255,43,214,.85);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
-.ito-hud__tl { left: 14px; }
-.ito-hud__tr { right: 64px; justify-items: end; }
-.ito-hud__run { font: 900 .95rem / 1 'Noto Sans JP', sans-serif; color: var(--yel); display: flex; gap: 8px; align-items: baseline; }
-.ito-hud__run span { font: 700 .75rem / 1 var(--f-display); letter-spacing: .14em; color: #d9d2ff; }
-.ito-hud__time { font: 400 1.9rem / 1 var(--f-mono); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-.ito-hud__rings, .ito-hud__cranes { font: 700 .78rem / 1 var(--f-display); letter-spacing: .14em; color: #d9d2ff; }
-.ito-hud__rings b, .ito-hud__cranes b { color: var(--paper2); font: 400 1rem / 1 var(--f-mono); margin-left: 4px; }
-.ito-hud__speed { display: flex; align-items: baseline; gap: 4px; }
-.ito-hud__speed b { font: 400 2rem / 1 var(--f-mono); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
-.ito-hud__speed span { font: 700 .75rem / 1 var(--f-display); letter-spacing: .12em; color: #d9d2ff; }
-.ito-hud__dash { display: flex; gap: 5px; }
-.ito-hud__dash i { --f: 1; width: 22px; height: 8px; border: 2px solid var(--paper2); background: linear-gradient(90deg, var(--cy) calc(var(--f) * 100%), transparent 0); transform: skewX(-20deg); }
-.ito-hud__chain { position: absolute; left: 16px; top: 128px; display: flex; align-items: baseline; gap: 6px; opacity: 0; transition: opacity var(--t-snap, 160ms); }
+/* in flight */
+.ito-hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; color: var(--paper); font-family: var(--head); }
+.ito-hud__job, .ito-hud__free { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 14px; min-height: 44px; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: rgba(42,26,58,.82); font-weight: 700; font-size: 1.1rem; }
+.ito-hud__name { opacity: .86; }
+.ito-hud__time { font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; min-width: 4.2ch; }
+.ito-hud__knots { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.ito-hud__knots i { width: 11px; height: 11px; border-radius: 50%; background: var(--red); }
+.ito-hud__knots--crane i { background: var(--paper); border-radius: 0; clip-path: polygon(0 20%, 45% 60%, 100% 0, 70% 100%, 30% 100%); width: 18px; height: 15px; }
+.ito-hud__bar { --f: 1; position: relative; display: block; width: 150px; height: 26px; border-radius: 8px; overflow: hidden; background: rgba(255,250,240,.2); }
+.ito-hud__bar i { position: absolute; inset: 0; background: var(--c, #ff8f4a); transform-origin: left; transform: scaleX(var(--f)); }
+.ito-hud__bar b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1rem; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(42,26,58,.9); }
+.ito-hud__bar--glass { --c: #35a6c9; } .ito-hud__bar--race { --c: #36a57a; } .ito-hud__bar--seek { --c: #d98a1e; }
+.ito-hud__bar[data-low='1'] { --c: #d6293f; }
+.ito-hud__free { padding: 0 6px 0 14px; gap: 4px; }
+.ito-hud__free button { pointer-events: auto; appearance: none; border: 0; background: transparent; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 10px; cursor: pointer; border-radius: 9px; }
+.ito-hud__free button:hover { background: rgba(255,250,240,.16); }
+.ito-ic { display: inline-block; width: 22px; height: 17px; position: relative; flex: none; }
+.ito-ic--cam { border: 2.5px solid currentColor; border-radius: 4px; box-sizing: border-box; } .ito-ic--cam::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: currentColor; }
+.ito-ic--sun { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%); border: 2.5px solid currentColor; box-sizing: border-box; }
+.ito-hud__self { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; opacity: .92; }
+.ito-hud__speed { --f: 0; width: 132px; height: 5px; border-radius: 3px; background: rgba(42,26,58,.6); overflow: hidden; }
+.ito-hud__speed i { display: block; height: 100%; background: var(--paper); transform-origin: left; transform: scaleX(var(--f)); }
+.ito-hud__dash { display: flex; gap: 6px; }
+.ito-hud__dash i { --f: 1; width: 40px; height: 9px; border-radius: 5px; border: 2px solid rgba(42,26,58,.75); box-sizing: border-box; background: linear-gradient(90deg, var(--yel) calc(var(--f) * 100%), rgba(42,26,58,.6) 0); }
+.ito-hud__chain { position: absolute; left: calc(50% + 84px); bottom: 12px; display: flex; align-items: baseline; gap: 6px; opacity: 0; transition: opacity .2s; font-weight: 700; text-shadow: 0 2px 0 rgba(42,26,58,.9), 0 0 6px rgba(42,26,58,.7); }
 .ito-hud__chain[data-on='1'] { opacity: 1; }
-.ito-hud__chain b { font: 400 2.2rem / 1 'Bangers', var(--f-display); letter-spacing: .04em; color: var(--yel); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--mag); }
-.ito-hud__chain span { font: 700 .75rem / 1 var(--f-display); letter-spacing: .16em; background: var(--ink); padding: 3px 6px; }
+.ito-hud__chain b { font-size: 1.7rem; line-height: 1; color: var(--yel); }
 .ito-hud__mark { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.ito-hud__mark i { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; border-radius: 50%; background: rgba(20,10,42,.88); border: 2px solid var(--yel); box-shadow: 0 0 0 2px var(--ink); }
-.ito-hud__mark i::after { content: ''; position: absolute; inset: 9px; background: var(--yel); clip-path: polygon(8% 18%, 100% 50%, 8% 82%, 30% 50%); transform: rotate(var(--a)); }
+.ito-hud__mark i { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; background: var(--red); border: 2.5px solid var(--paper); box-sizing: border-box; }
+.ito-hud__mark i::after { content: ''; position: absolute; inset: 9px; background: var(--paper); clip-path: polygon(8% 14%, 100% 50%, 8% 86%, 32% 50%); transform: rotate(var(--a)); }
 .ito-hud__mark[data-off='0'] i { display: none; }
-.ito-hud__mark span { position: absolute; top: -12px; font: 400 .95rem / 1 var(--f-mono); color: var(--paper2); background: rgba(20,10,42,.9); border: 1px solid rgba(252,238,10,.6); padding: 4px 7px; white-space: nowrap; }
-.ito-hud__mark[data-side='r'] span { left: 30px; }
-.ito-hud__mark[data-side='l'] span { right: 30px; }
-.ito-hud__mark[data-off='0'] span { left: 0; right: auto; transform: translateX(-50%); top: 0; }
-.ito-hud__noline { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; font: 700 .78rem / 1 var(--f-display); letter-spacing: .14em; color: #d9d2ff; background: rgba(20,10,42,.7); padding: 5px 9px; opacity: 0; transition: opacity var(--t-snap, 160ms); }
-.ito-hud__noline i { width: 14px; height: 14px; border: 2px solid #d9d2ff; border-radius: 50%; position: relative; }
-.ito-hud__noline i::after { content: ''; position: absolute; left: 5px; top: -2px; width: 2px; height: 14px; background: #d9d2ff; transform: rotate(45deg); }
-.ito-hud__noline[data-on='1'] { opacity: .9; }
-.ito-hud__hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font: 500 .9rem / 1.4 var(--f-body); color: var(--paper2); background: rgba(20,10,42,.8); padding: 6px 10px; white-space: nowrap; border: 2px solid var(--ink); }
-.ito-pausebtn { pointer-events: auto; position: absolute; top: 14px; right: 14px; z-index: 8; width: 40px; height: 40px; border: 2px solid var(--ink); background: rgba(244,236,216,.92); color: var(--ink); font: 900 .95rem / 1 var(--f-display); cursor: pointer; letter-spacing: 1px; }
-.ito-toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%) rotate(-2deg); z-index: 9; background: var(--paper2); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--mag); padding: 6px 12px; font: 900 1.1rem / 1 'Noto Sans JP', sans-serif; }
+.ito-hud__mark span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font: 700 .98rem / 1 var(--head); background: rgba(42,26,58,.85); border-radius: 7px; padding: 5px 8px; white-space: nowrap; }
+.ito-hud__mark[data-off='1'] span { top: 36px; }
+.ito-hud__noline { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font: 600 1rem / 1.2 var(--body); background: rgba(42,26,58,.82); padding: 7px 12px; border-radius: 9px; opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.ito-hud__noline[data-on='1'] { opacity: 1; }
+.ito-pausebtn { position: absolute; top: 14px; right: 14px; z-index: 8; width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(42,26,58,.82); display: flex; gap: 5px; align-items: center; justify-content: center; cursor: pointer; }
+.ito-pausebtn i { width: 5px; height: 17px; background: var(--paper); border-radius: 1px; }
+.ito-toast { position: absolute; left: 14px; top: 68px; z-index: 9; background: var(--paper); border-radius: 9px; padding: 8px 13px; font: 700 1.05rem / 1 var(--head); animation: ito-in .2s ease-out; }
+.ito-radio { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 9; width: min(430px, calc(100% - 560px)); min-width: 300px; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; text-align: left; appearance: none; cursor: pointer; background: var(--paper); color: var(--ink); border: 0; border-radius: 12px; padding: 10px 14px; animation: ito-in .25s ease-out; }
+.ito-radio b, .ito-res__hana b { font: 900 1.15rem / 34px 'Noto Sans JP', sans-serif; width: 34px; height: 34px; text-align: center; border-radius: 50%; background: #2f8f83; color: #fff; flex: none; }
+.ito-radio span { font: 500 1rem / 1.36 var(--body); text-wrap: pretty; }
+.ito-radio--low { z-index: 24; }
+@keyframes ito-in { from { opacity: 0; margin-top: -8px; } to { opacity: 1; margin-top: 0; } }
+.ito-coach { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 12px; white-space: nowrap; background: var(--yel); border: 2.5px solid var(--ink); border-radius: 12px; padding: 9px 16px 9px 9px; animation: ito-in .2s ease-out; }
+.ito-coach b { font: 700 1.2rem / 1 var(--head); background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 7px; }
+.ito-coach span { font: 600 1.05rem / 1.2 var(--body); }
 
-/* ---------- dispatcher radio plate ---------- */
-.ito-radio { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 9; width: min(420px, calc(100% - 300px)); min-width: 250px; display: grid; grid-template-columns: 1fr auto; column-gap: 8px; row-gap: 3px;
-  background: rgba(20,10,42,.9); border: 2px solid var(--cy); box-shadow: 4px 4px 0 var(--ink); padding: 8px 10px; color: var(--paper2); animation: ito-radio .22s var(--ease-snap, ease-out); }
-.ito-radio b { font: 700 .75rem / 1 var(--f-display); letter-spacing: .14em; color: var(--cy); text-transform: uppercase; }
-.ito-radio span { grid-column: 1; font: 500 .92rem / 1.35 var(--f-body); }
-.ito-radio__x { grid-column: 2; grid-row: 1 / span 2; align-self: start; appearance: none; border: 1px solid rgba(244,236,216,.5); background: transparent; color: var(--paper2); width: 30px; height: 30px; cursor: pointer; font-size: .9rem; }
-.ito-radio__x:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
-@keyframes ito-radio { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-.ito-runs__intro { margin: -2px 0 4px; font-size: .95rem; line-height: 1.45; color: #2a1d4a; max-width: 62ch; }
-.ito-res__radio { margin: 0; padding: 8px 10px; border-left: 4px solid var(--cy); background: var(--paper2); font: 500 .92rem / 1.4 var(--f-body); display: grid; gap: 3px; }
-.ito-res__radio b { font: 700 .75rem / 1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: #1a6b80; }
+/* delivered */
+.ito-res { position: absolute; inset: 0; z-index: 20; display: grid; align-content: end; justify-items: start; padding: clamp(12px, 3cqw, 36px); pointer-events: none; overflow: auto; background: linear-gradient(0deg, rgba(30,18,52,.55), transparent 62%); }
+.ito-res__card { pointer-events: auto; width: min(100%, 500px); box-sizing: border-box; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; padding: 20px 22px; display: grid; gap: 14px; animation: ito-in .3s ease-out; }
+.ito-res__said { margin: 0; font: 600 1.3rem / 1.32 var(--body); text-wrap: pretty; }
+.ito-res__said q { quotes: '“' '”'; } .ito-res__said cite { display: block; margin-top: 4px; font: 500 .95rem / 1.2 var(--body); opacity: .75; }
+.ito-res__line { display: flex; align-items: center; gap: 14px; }
+.ito-res__line strong { font: 700 2.3rem / 1 var(--head); font-variant-numeric: tabular-nums; }
+.ito-res__line span { font: 500 .98rem / 1.35 var(--body); }
+.ito-res__hana { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; font: 500 1rem / 1.4 var(--body); background: var(--shade); border-radius: 10px; padding: 10px 12px; }
+.ito-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 2px 0; }
+.ito-keys div { display: flex; align-items: center; gap: 8px; } .ito-keys dd { margin: 0; font-size: .92rem; line-height: 1.2; }
 
-/* ---------- tutorial ---------- */
-.ito-tut { position: absolute; left: 0; right: 0; top: 76px; display: grid; justify-items: center; gap: 10px; z-index: 9; pointer-events: none; }
-.ito-tut__card { display: grid; justify-items: center; gap: 6px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--cy), 6px 6px 0 3px var(--ink); padding: 12px 20px 10px; transform: rotate(-1.5deg); animation: ito-pop .24s var(--ease-impact, ease-out); }
-.ito-tut__card.is-done { background: var(--yel); }
-.ito-tut__jp { font: 900 1.9rem / 1 'Noto Sans JP', sans-serif; }
-.ito-tut__verb { font: 700 1.05rem / 1 var(--f-display); letter-spacing: .14em; }
-.ito-tut__keys { display: flex; gap: 6px; }
-.ito-tut__pips { display: flex; gap: 6px; margin-top: 2px; }
-.ito-tut__pips i { width: 18px; height: 6px; background: transparent; border: 2px solid var(--ink); }
-.ito-tut__pips i[data-on='1'] { background: var(--mag); }
-.ito-tut__skip { pointer-events: auto; background: rgba(244,236,216,.9); min-height: 36px; padding: 6px 12px; }
-@keyframes ito-pop { from { transform: scale(.6) rotate(-6deg); } to { transform: scale(1) rotate(-1.5deg); } }
+/* settings */
+.ito-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 600 1.02rem / 1.2 var(--body); min-height: 44px; }
+.ito-set__row input[type='range'] { width: 48%; accent-color: var(--red); }
+.ito-seg { display: flex; border: 2px solid var(--ink); border-radius: 9px; overflow: hidden; }
+.ito-seg button { appearance: none; border: 0; background: var(--paper); color: var(--ink); font: 700 .95rem / 1 var(--head); padding: 0 11px; min-height: 40px; cursor: pointer; }
+.ito-seg button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.ito-switch { appearance: none; width: 54px; height: 32px; border: 2px solid var(--ink); border-radius: 16px; background: var(--shade); position: relative; cursor: pointer; padding: 0; flex: none; }
+.ito-switch i { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: left .15s; }
+.ito-switch[aria-checked='true'] { background: var(--yel); } .ito-switch[aria-checked='true'] i { left: 26px; }
 
-/* ---------- settings ---------- */
-.ito-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 700 .95rem / 1.2 var(--f-display); letter-spacing: .06em; min-height: 40px; }
-.ito-set__row input[type='range'] { width: 46%; accent-color: var(--mag); }
-.ito-seg { display: flex; border: 2px solid var(--ink); }
-.ito-seg button { appearance: none; border: 0; border-left: 2px solid var(--ink); background: var(--paper2); color: var(--ink); font: 700 .78rem / 1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; padding: 8px 8px; min-height: 36px; cursor: pointer; }
-.ito-seg button:first-child { border-left: 0; }
-.ito-seg button[aria-pressed='true'] { background: var(--ink); color: var(--yel); }
-.ito-switch { appearance: none; width: 52px; height: 28px; border: 2px solid var(--ink); background: var(--paper2); position: relative; cursor: pointer; padding: 0; }
-.ito-switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: var(--ink); transition: left var(--t-snap, 160ms); }
-.ito-switch[aria-checked='true'] { background: var(--yel); }
-.ito-switch[aria-checked='true'] i { left: 27px; }
+/* photographs */
+.ito-view { position: absolute; inset: 0; z-index: 18; touch-action: none; cursor: grab; }
+.ito-view__frame { position: absolute; inset: 0; margin: auto; height: min(74cqh, 60cqw); aspect-ratio: 3 / 2; max-width: 92cqw; border: 3px solid var(--paper); border-radius: 6px; box-shadow: 0 0 0 200vmax rgba(30,18,52,.42); pointer-events: none; }
+.ito-view p { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; color: var(--paper); font: 600 1rem / 1 var(--body); pointer-events: none; }
+.ito-view__row { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; }
+.ito-view__row .ito-btn { width: 48px; padding: 0; font-size: 1.5rem; }
+.ito-shutter { width: 68px; height: 68px; border-radius: 50%; border: 5px solid var(--paper); background: var(--red); cursor: pointer; box-shadow: 0 0 0 2.5px var(--ink); }
+.ito-view__x { position: absolute; right: 14px; top: 14px; }
+.ito-shot { display: grid; gap: 14px; width: min(100%, 720px, 105cqh); }
+.ito-shot img { width: 100%; display: block; border-radius: 4px; transform: rotate(-1deg); }
 
-/* ---------- results ---------- */
-.ito-panel--results { width: min(100%, 480px); }
-.ito-res__time { font: 400 3.2rem / 1 var(--f-mono); letter-spacing: .02em; }
-.ito-res__medal { display: flex; align-items: center; gap: 12px; font: 700 1.05rem / 1 var(--f-display); letter-spacing: .12em; }
-.ito-res__medal em { font-style: normal; background: var(--mag); color: #fff; padding: 4px 8px; border: 2px solid var(--ink); transform: rotate(-3deg); }
-.ito-res__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 6px; }
-.ito-res__stats div { border: 2px solid var(--ink); background: var(--paper2); padding: 8px; }
-.ito-res__stats dt { font: 700 .78rem / 1.2 var(--f-display); letter-spacing: .1em; color: #4a3a6a; }
-.ito-res__stats dd { margin: 4px 0 0; font: 400 1.1rem / 1 var(--f-mono); }
-
-/* ---------- touch ---------- */
+/* touch */
 .ito-touch { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
-.ito-touch__look { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: auto; touch-action: none; }
-.ito-touch__stick { position: absolute; left: 0; bottom: 0; width: 45%; height: 58%; pointer-events: auto; touch-action: none; }
-.ito-touch__knob { --kx: 0px; --ky: 0px; position: absolute; left: 90px; top: calc(100% - 110px); width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 3px solid rgba(244,236,216,.7); background: rgba(20,10,42,.35); pointer-events: none; }
-.ito-touch__knob::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--paper2); border: 3px solid var(--ink); transform: translate(var(--kx), var(--ky)); }
-.ito-touch__knob[data-on='0'] { opacity: .55; }
-.ito-tbtn { position: absolute; pointer-events: auto; touch-action: none; appearance: none; border: 3px solid var(--ink); background: rgba(244,236,216,.9); color: var(--ink); font: 700 .8rem / 1 var(--f-display); letter-spacing: .1em; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 3px; box-shadow: 3px 3px 0 var(--ink); }
-.ito-tbtn[data-on='1'] { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-.ito-tbtn small { font: 700 .75rem / 1 'Noto Sans JP', sans-serif; letter-spacing: 0; }
-.ito-tbtn--swing { right: 18px; bottom: 22px; width: 112px; height: 112px; background: var(--yel); font-size: 1rem; }
-.ito-tbtn--swing[data-on='1'] { background: #fff36a; }
-.ito-tbtn--dash { right: 138px; bottom: 30px; width: 66px; height: 66px; background: rgba(0,240,255,.92); }
-.ito-tbtn--zip { right: 44px; bottom: 148px; width: 66px; height: 66px; background: rgba(255,43,214,.92); color: #fff; }
-.ito-tbtn--dive { right: 140px; bottom: 112px; width: 54px; height: 54px; font-size: .7rem; }
-.ito--touch .ito-hud__tr { right: 64px; }
+.ito-touch__look { position: absolute; inset: 70px 0 0 40%; pointer-events: auto; touch-action: none; }
+.ito-touch__stick { position: absolute; left: 0; bottom: 0; width: 40%; height: 62%; pointer-events: auto; touch-action: none; }
+.ito-touch__knob { position: absolute; left: 84px; top: calc(100% - 92px); width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 2.5px solid rgba(255,250,240,.55); background: rgba(42,26,58,.28); box-sizing: border-box; }
+.ito-touch__knob::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255,250,240,.85); transform: translate(var(--kx, 0), var(--ky, 0)); }
+.ito-tbtn { position: absolute; pointer-events: auto; touch-action: none; appearance: none; border-radius: 50%; border: 2.5px solid var(--ink); background: rgba(255,250,240,.86); color: var(--ink); font: 700 .95rem / 1 var(--head); padding: 0; width: 62px; height: 62px; }
+.ito-tbtn[data-on='1'] { transform: scale(.94); background: #fff; }
+.ito-tbtn--swing { width: 106px; height: 106px; right: 18px; bottom: 18px; background: rgba(255,207,46,.92); font-size: 1.25rem; }
+.ito-tbtn--dash { right: 134px; bottom: 18px; } .ito-tbtn--zip { right: 116px; bottom: 90px; } .ito-tbtn--dive { right: 42px; bottom: 134px; }
+.ito--touch .ito-hud__self { bottom: auto; top: 66px; left: 14px; transform: none; justify-items: start; }
+.ito--touch .ito-toast { top: 100px; }
+.ito--touch .ito-coach { bottom: auto; top: 112px; }
+.ito--touch .ito-hud__chain { bottom: 22px; }
 
-/* ---------- small screens ---------- */
-@container (max-width: 560px) {
-  .ito-runs { grid-template-columns: 1fr; }
-  .ito-run { grid-template-columns: auto 1fr; column-gap: 10px; }
-  .ito-run__jp { grid-row: span 2; font-size: 1.7rem; }
-  .ito-run__line { min-height: 0; grid-column: 1 / -1; }
-  .ito-run__best, .ito-run__targets { grid-column: 1 / -1; }
-  .ito-hud__tl, .ito-hud__tr { top: 10px; padding: 6px 8px; }
-  .ito-hud__tl { left: 10px; }
-  .ito-hud__tr { right: 58px; }
-  .ito-hud__time { font-size: 1.35rem; }
-  .ito-hud__speed b { font-size: 1.35rem; }
-  .ito-hud__chain { top: 104px; left: 12px; }
-  .ito-radio { top: 150px; width: calc(100% - 24px); min-width: 0; }
-  .ito-hud__chain b { font-size: 1.7rem; }
-  .ito-hud__hint { display: none; }
-  .ito-pausebtn { top: 10px; right: 10px; }
-  .ito-panel { padding: 16px; }
-  .ito-panel h2 { font-size: 1.5rem; }
-  .ito-res__time { font-size: 2.4rem; }
-  .ito-res__stats { grid-template-columns: 1fr 1fr 1fr; }
-  .ito-title { align-content: end; padding-bottom: 46px; background: linear-gradient(0deg, rgba(20,10,42,.9) 0%, rgba(20,10,42,.5) 55%, transparent 85%); }
-  .ito-title__menu { width: 100%; grid-template-columns: 1fr 1fr; }
-  .ito-title__menu .ito-btn--go { grid-column: 1 / -1; }
-  .ito-title__premise { font-size: .92rem; }
-  .ito-tut { top: 150px; }
+@container (max-width: 900px) { .ito-jobs ol { grid-template-columns: repeat(2, 1fr); } .ito-jobs li:nth-child(4n+1)::before { left: -16px; } .ito-jobs li:nth-child(2n+1)::before { left: 0; } .ito-radio { left: auto; right: 70px; transform: none; width: min(360px, calc(100% - 420px)); min-width: 0; } }
+@container (max-width: 760px) {
+  .ito-radio { left: 14px; right: 14px; width: auto; top: 98px; }
+  .ito--touch .ito-coach { top: 190px; } .ito-coach { white-space: normal; width: max-content; max-width: calc(100% - 28px); box-sizing: border-box; } .ito-coach b { white-space: nowrap; }
+  .ito-toast { top: 100px; }
 }
-@container (max-height: 480px) {
-  .ito-title { align-content: center; padding-bottom: 16px; }
-  .ito-title__card { gap: 10px; }
-  .ito-logo__kanji { font-size: 4rem; } .ito-logo__latin { font-size: 3.4rem; }
-  .ito-title__menu { grid-template-columns: 1fr 1fr; width: 360px; }
-  .ito-title__premise { display: none; }
-  .ito-tbtn--swing { width: 92px; height: 92px; bottom: 14px; }
-  .ito-tbtn--zip { bottom: 116px; }
-  .ito-tbtn--dive { bottom: 94px; }
-  .ito-tut { top: 10px; }
-  .ito-panel--results { gap: 6px; padding: 10px 14px; }
-  .ito-panel--results h2 { font-size: 1.25rem; margin: 0; }
-  .ito-res__time { font-size: 1.9rem; }
-  .ito-medal--big { width: 40px; height: 40px; font-size: 1.3rem; box-shadow: 3px 3px 0 var(--ink); }
-  .ito-res__radio { font-size: .8rem; padding: 5px 8px; }
-  .ito-res__stats { margin: 0; } .ito-res__stats div { padding: 5px 8px; }
-  .ito-panel--results .ito-btn { min-height: 40px; padding: 8px 12px; }
-  .ito-radio { top: auto; bottom: 10px; width: min(300px, calc(100% - 420px)); min-width: 220px; }
-  .ito-radio span { font-size: .82rem; }
-  .ito-tut__card { padding: 8px 14px 6px; }
-  .ito-tut__jp { font-size: 1.4rem; }
-  .ito-panel { max-height: calc(100% - 8px); }
+@container (max-width: 480px) {
+  .ito-title { align-content: end; background: linear-gradient(0deg, rgba(30,18,60,.8), rgba(30,18,60,.4) 48%, transparent 72%); } .ito-title__card { max-width: none; gap: 14px; }
+  .ito-jobs ol { gap: 28px 10px; } .ito-jobs li:nth-child(n)::before { left: -10px; } .ito-jobs li:nth-child(2n+1)::before { left: 0; } .ito-tag { padding: 10px; min-height: 160px; } .ito-tag strong { font-size: 1.15rem; } .ito-tag__line { font-size: .88rem; }
+  .ito-jobs, .ito__center:has(.ito-jobs) { align-content: start; }
+  .ito-hud__job { gap: 10px; padding: 6px 11px; } .ito-hud__bar { width: 116px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ito-tut__card, .ito-radio { animation: none; }
-  .ito-btn, .ito-run, .ito-switch i, .ito-hud__chain { transition: none; }
+@container (max-height: 440px) {
+  .ito-title__card { gap: 10px; max-width: 320px; } .ito-logo__kanji { font-size: 4.2rem; } .ito-logo__latin { font-size: 2.5rem; } .ito-title__premise { font-size: 1rem; } .ito-title { align-content: center; }
+  .ito-panel { width: min(100%, 560px); padding: 14px 18px; gap: 8px; } .ito-btn { min-height: 44px; padding: 8px 14px; }
+  .ito-res__card { gap: 8px; padding: 12px 16px; width: min(100%, 520px); } .ito-res__said { font-size: 1.08rem; } .ito-res__line strong { font-size: 1.7rem; } .ito-medal--big { width: 34px; height: 34px; } .ito-res__hana { padding: 6px 10px; font-size: .94rem; }
+  .ito-jobs, .ito__center:has(.ito-jobs) { align-content: start; }
 }
+@container (max-height: 440px) and (min-width: 640px) {
+  .ito-jobs { gap: 10px; } .ito-jobs ol { grid-template-columns: repeat(4, 1fr); gap: 24px 12px; } .ito-jobs li:nth-child(n)::before { left: -12px; } .ito-jobs li:nth-child(4n+1)::before { left: 0; } .ito-tag { min-height: 120px; padding: 9px 11px; } .ito-tag__line { display: none; } .ito-jobs header .ito-btn { min-height: 44px; }
+  .ito-res__card { width: min(52cqw, 460px); }
+}
+@media (prefers-reduced-motion: reduce) { .ito *, .ito *::before, .ito *::after { animation: none !important; transition: none !important; } }
