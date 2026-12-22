@@ -7,6 +7,12 @@ Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site
 > Add some more physics like NFS Underground. And then the neons should anyways be there and of course the Outrun mode.
 
 ### Redline: Tokyo
+- **The home page counts too.** The owner, 17:40: "make it really look like Tokyo, you haven't actually added the real signs of it:
+  no tower, no Shibuya crossing, nothing." The home drive must open on Tokyo in its first five seconds: the red and white lattice
+  tower lit orange and dead ahead, the scramble crossing with its crowd, towers stacked with signs. Real place names on green
+  expressway signs (渋谷, 新宿, 芝公園, 大黒), a train over the street, the harbour bridge. Real places, invented shops and brands.
+- The old lap sits on an invented skyway: Tokyo needs its own road. Track data is module-level (`main`, `paths`); make those live
+  bindings behind a `useMap(id)` so both maps share every other file. The home page and the desk drive the Tokyo one.
 - One night loop: Shinjuku's neon streets, a ramp up to the elevated expressway, Daikoku parking area with its spiral ramps
   (cars parked up under the lamps, a place to stop and look), back down into Shibuya and a drift across the big crossing
   with the crowd held behind the lights.
@@ -35,6 +41,8 @@ Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site
 - Music panel: bigger, readable, handsome, with the track name, a moving level and next and mute; clear of the thumb controls.
 
 ### Redline: done at 18:00 on the 22nd, do not redo
+- No traffic on the home page or the desk (the autopilot cannot collide, so it drove through a truck). Body roll and pitch had the
+  wrong sign everywhere; fixed and tested.
 - Home page car: sharp at the screen's own resolution, seated on the road. Helmet, suit lights, true lean and hang-off posture
   (the lean used to be wiped by `pose()`). "Back to arcade" on the menu, pause and results.
 - Still poor: how the bike steers and feels. Lean should lead the turn (counter-steer), and slow the change of direction.

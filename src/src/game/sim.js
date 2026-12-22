@@ -90,7 +90,7 @@ export function createSim(opts = {}) {
 
   // ------------------------------------------------------------------ traffic: ordinary cars, one lane each, never side by side
   function spawnTraffic() {
-    const R = rules(), t = mode === 'play' ? R.traffic * diff().traffic : 0.8;
+    const R = rules(), t = mode === 'play' ? R.traffic * diff().traffic : 0; // the autopilot has the road to itself: it cannot be hit, so it must never meet anything
     if (!t || S.done) return;
     while (S.nextT < S.d + 720) {
       const s = wrap(S.nextT), dist = districtAt(main, s);
@@ -205,7 +205,7 @@ export function createSim(opts = {}) {
     const slide = clamp(latA / 24, -1, 1) * (Math.abs(Q.k) > 0.012 ? 0.2 : 0.05);
     R.beta += (slide - R.beta) * (1 - Math.exp(-dt * 4));
     R.yaw += R.yawR * dt; R.yawR += (-26 * R.yaw - 8 * R.yawR) * dt;
-    R.roll += (clamp(latA / 26, -1.2, 1.2) * 0.05 - R.roll) * (1 - Math.exp(-dt * 6));
+    R.roll += (-clamp(latA / 26, -1.2, 1.2) * 0.05 - R.roll) * (1 - Math.exp(-dt * 6));
     R.d += (R.V / Math.max(0.5, 1 - R.x * Q.k)) * dt;
   }
 
@@ -392,7 +392,7 @@ export function createSim(opts = {}) {
     S.d = A.d; S.x = A.x; B.V = A.V; B.phi = Math.atan2(A.vx, Math.max(8, A.V)); B.beta = A.beta * 0.5;
     sample(main, S.d, P);
     B.lat = P.k * A.V * A.V; B.steer = clamp(P.k * 26 + A.vx * 0.05, -1, 1);
-    B.roll = A.roll; B.pitch += (clamp(-B.long / 30, -1, 1) * 0.03 - B.pitch) * dt * 5;
+    B.roll = A.roll; B.pitch += (clamp(B.long / 30, -1, 1) * 0.03 - B.pitch) * dt * 5;
     B.throttle = A.brake ? 0 : 0.6; B.brake = A.brake ? 0.6 : 0;
     B.rpm = 0.4 + 0.4 * (A.V / 80); B.gear = clamp(1 + (A.V / 14 | 0), 1, 6);
     S.brakeLight = A.brake; S.boost = 0.4 + 0.4 * (A.V / 80);

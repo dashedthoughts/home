@@ -154,7 +154,8 @@ export function stepBody(B, inp, env, dt, ev) {
   B.rpm += (rpm - B.rpm) * (1 - Math.exp(-dt * (B.shift > 0 ? 34 : 18)));
 
   // ---- the body on its springs (for the eye: squat, dive, roll)
-  const pT = clamp(-B.long / 30, -0.62, 1) * 0.045, rT = clamp(B.lat / 26, -1.3, 1.3) * 0.055;
+  // nose up + (it squats when it pulls, dives when it brakes); right side down + (the body rolls out of the bend, never into it)
+  const pT = clamp(B.long / 30, -1, 0.62) * 0.045, rT = -clamp(B.lat / 26, -1.3, 1.3) * 0.055;
   B.pRate += (150 * (pT - B.pitch) - 15 * B.pRate) * dt; B.pitch += B.pRate * dt;
   B.rRate += (130 * (rT - B.roll) - 13 * B.rRate) * dt; B.roll += B.rRate * dt;
   B.hRate += (260 * (0 - B.heave) - 17 * B.hRate) * dt; B.heave += B.hRate * dt;
