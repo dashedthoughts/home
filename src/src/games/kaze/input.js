@@ -49,6 +49,15 @@ export class Input {
     this.raw = Object.assign({}, o); for (const k in this.hush) if (o[k]) o[k] = false; else delete this.hush[k];
     if (o.start && !this.padStart) this.onEsc && this.onEsc(); this.padStart = o.start;
   }
+  // while a blow stops time the sim reads nothing, so watch every device here: a tap made in the freeze reaches the sim as one
+  // fresh press when time moves on, and a key let go is seen to have been let go
+  hold(prev) {
+    this.pollPad();
+    for (const a of ACTIONS) {
+      let v = !!this.pad[a] || !!this.touch[a] || !!this.script[a] || (a === 'parry' && !!this.mouseParry); for (const c of this.map[a]) if (this.keys[c]) v = true;
+      if (!prev[a]) { if (v) this.latch[a] = true; } else if (!v) { prev[a] = false; this.latch[a] = false; }
+    }
+  }
   snapshot(out) {
     this.pollPad();
     for (const a of ACTIONS) { let v = false; for (const c of this.map[a]) if (this.keys[c]) { v = true; break; } out[a] = v || !!this.pad[a] || !!this.touch[a] || !!this.script[a] || (a === 'parry' && !!this.mouseParry) || !!this.latch[a]; this.latch[a] = false; }
