@@ -16,7 +16,7 @@ export const ATK = {
   dthrust: { wind: 0.55, act: 0.12, rec: 0.25, reach: 168, dmg: 1, next: 'thrust' },
   lunge: { wind: 0.75, act: 0.22, rec: 1.0, reach: 120, dash: 140, dmg: 2, red: 1 },
   sweep: { wind: 0.7, act: 0.16, rec: 0.85, reach: 175, dmg: 1, red: 1, low: 1 },
-  shoot: { wind: 0.85, act: 0.06, rec: 0.95, arrow: 540, dmg: 1 },
+  shoot: { wind: 0.85, act: 0.06, rec: 0.95, arrow: 620, dmg: 1 },
   overhead: { wind: 0.85, act: 0.14, rec: 0.95, reach: 118, dmg: 2 },
   bash: { wind: 0.65, act: 0.16, rec: 0.85, reach: 96, dmg: 1, red: 1, push: 170 },
   flurry: { wind: 0.5, act: 0.1, rec: 0.18, reach: 96, dmg: 1, next: 'flurry2' },
@@ -49,8 +49,40 @@ export const BOSSES = {
     p1: [['cut', 2], ['combo', 2], ['rthrust', 1], ['thrust', 1]], p2: [['flurry', 3], ['lunge', 2], ['sweep', 1], ['overhead', 1]], feint: [0.3, 0.55] },
 };
 
+// What answers what, by the weight of things. Steel meets steel: a cut or a thrust can be parried. A club crushes a raised
+// blade: slip it. A sweep at the shins: jump it. An arrow is too small and too fast for a blade: the wind turns it, or roll.
+export const CRUSH = { brute: 1, hyoe: 1 };
+export function answerTo(f, atk) { const A = ATK[atk] || {}; return A.arrow ? 'wind' : A.low ? 'jump' : A.red || CRUSH[f.boss || f.type] ? 'dodge' : 'parry'; }
+// how much of him there is to move
+export const MASS = { bandit: 1, spear: 1, archer: 0.8, duelist: 0.9, brute: 2.2, gonroku: 1.7, ono: 1.1, shizu: 0.9, hyoe: 2.6, sotetsu: 1.1 };
+
+// The four things he can carry. Each is given to him by someone he has beaten, and each answers danger its own way.
+// parry: what a timed guard turns ('steel' cuts and thrusts, 'crush' clubs and heavy blows); win: how wide that window is;
+// arrows: what a raised guard does to an arrow ('through', 'drop' it knocks it down, 'return' a timed guard throws it back).
+// gm: how much each blocked cut fills a guard; push: how far a landed cut throws a man.
+const S3 = (a, b, c) => [a, b, c];
+export const ARMS = {
+  sword: { jp: '早瀬', name: 'The Hayase blade', short: 'Blade', fig: null, from: null, note: 'Turns steel. A clean parry opens him.',
+    slash: S3({ wind: 0.07, act: 0.08, rec: 0.24, reach: 104 }, { wind: 0.07, act: 0.08, rec: 0.26, reach: 104 }, { wind: 0.12, act: 0.1, rec: 0.42, reach: 112 }), heavy: { wind: 0.36, act: 0.1, rec: 0.46, reach: 122 }, counter: { wind: 0.08, act: 0.12, rec: 0.34, reach: 150 },
+    dmg: 1, hdmg: 2, gm: 1, push: 1, parry: { steel: 1 }, win: 1, arrows: 'through', step: 70, run: 1 },
+  split: { jp: '竹割', name: 'The Splitter', short: 'Splitter', fig: 'r_split', from: 'gonroku', note: 'Slow and heavy. Breaks guards, and it can meet a club.',
+    slash: S3({ wind: 0.17, act: 0.1, rec: 0.36, reach: 112 }, { wind: 0.17, act: 0.1, rec: 0.38, reach: 112 }, { wind: 0.26, act: 0.12, rec: 0.52, reach: 122 }), heavy: { wind: 0.48, act: 0.12, rec: 0.58, reach: 140, dash: 260 }, counter: { wind: 0.1, act: 0.12, rec: 0.36, reach: 130 },
+    dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.75, arrows: 'through', step: 100, run: 0.9 },
+  spear: { jp: '案山子', name: 'The Scarecrow Spear', short: 'Spear', fig: 'r_spear', from: 'ono', note: 'Keeps them far away. Its wheel knocks arrows down.',
+    slash: S3({ wind: 0.11, act: 0.08, rec: 0.28, reach: 158 }, { wind: 0.11, act: 0.08, rec: 0.3, reach: 162 }, { wind: 0.2, act: 0.12, rec: 0.46, reach: 158 }), heavy: { wind: 0.38, act: 0.1, rec: 0.46, reach: 168 }, counter: { wind: 0.09, act: 0.12, rec: 0.34, reach: 185 },
+    dmg: 0.9, hdmg: 2, gm: 1, push: 1.35, parry: { steel: 1 }, win: 0.7, arrows: 'drop', step: 45, run: 0.96 },
+  fans: { jp: '鉄扇', name: 'The Gatekeeper Fans', short: 'Fans', fig: 'r_fans', from: 'shizu', note: 'Close and quick. A timed guard throws arrows back.',
+    slash: S3({ wind: 0.05, act: 0.07, rec: 0.17, reach: 84 }, { wind: 0.05, act: 0.07, rec: 0.18, reach: 86 }, { wind: 0.1, act: 0.09, rec: 0.32, reach: 98 }), heavy: { wind: 0.3, act: 0.1, rec: 0.4, reach: 150 }, counter: { wind: 0.08, act: 0.12, rec: 0.32, reach: 130 },
+    dmg: 0.7, hdmg: 1.4, gm: 0.7, push: 0.7, parry: { steel: 1 }, win: 1.35, arrows: 'return', step: 105, run: 1.08 },
+};
+export const ARM_ORDER = ['sword', 'split', 'spear', 'fans'];
+export const armsAt = (ch) => ARM_ORDER.filter((a, i) => i <= ch);
+
 // Combat rules (sim.js hurtFoe). Every number here is something the player can see happen.
 export const COMBAT = {
+  slipT: 0.7, slipOver: 0.4, slipBonus: 1, // a blow dodged at the last moment: he overextends this much longer and the next cut within slipT bites deeper
+  gustV: 1150, gustR: 520, gustCd: 2.4, gustTurn: 190, gustPush: 260, // the fighting gust: front speed, reach, cooldown; an arrow this close when it is called goes back to its archer; light men are pushed
+  domino: 130, // a man thrown faster than this into another knocks him off balance
   slash: 1, heavy: 2, counter: 3, arrow: 2, // damage of a landed cut on a regular foe
   bossQuick: 0.65, // a landed quick cut on a boss, as a share of a normal hit
   riposteBoss: 3, // a riposte on an opened boss (regular foes die to it)
@@ -147,10 +179,14 @@ export function groundH(ch, x) {
 // The through-line: years ago you took the old master's sword and left. Tonight the wind turned and you walk home.
 // The people on the road are old friends he asked to stand in your way; none of them wants to stop you. At the end the
 // master never mentions the sword. He asks whether you have eaten.
+// The story, in one breath. Soldiers burned the Hayase school. Ren, sixteen, ran with the master's sword and has thought
+// himself a thief for ten years. A letter calls him home. Each person on the road saw one piece of that night; the last one
+// has the piece that matters. (scenes.js paints the night five times over, once for each of them.)
 export const PROLOGUE = [
-  'You took the old man\'s sword the autumn the persimmons fell early.',
-  'The wind has been at your back ever since.',
-  'Tonight it turned. Go home.',
+  'Ten years ago soldiers came to the Hayase school at night, and it burned.',
+  'You were sixteen. You ran, with the master\'s sword in your arms.',
+  'You have called yourself a thief ever since.',
+  'Then a letter. "Come home. Bring the sword."',
 ];
 export const OPENINGS = [
   'The bamboo is taller than when you left. It did not wait for you.',
@@ -161,9 +197,17 @@ export const OPENINGS = [
 ];
 // kept for the narration screen: prologue first, then the opening of the chapter you are walking into
 export const NARRATION = [PROLOGUE.join(' '), ...OPENINGS.slice(1)];
+
+// what each of them saw that night, told on the way to the next chapter
+export const MEMORIES = [
+  ['What Gonroku saw: the roof coming down, and six children under his coat.', 'He counted heads at the river. One was missing. He has been angry for ten years because he counted you.'],
+  ['What \u014cno saw: soldiers who walked past the silver, the rice and the children.', 'They only ever asked one thing. Where is the sword?'],
+  ['What Shizu saw: a barefoot boy at the gate, carrying something too long for him.', 'And forty torches, turning to follow him.'],
+  ['What Hy\u014de saw: forty pilgrims who asked him to light the pass. They were not pilgrims.', 'He never slept well again. So he lights it for everyone.'],
+];
 export const ENDING = [
-  'He never asked for the sword.',
-  'He asked whether you had eaten.',
+  'You were never a thief. You were the only one fast enough.',
+  'He did not ask for the sword. He asked whether you had eaten.',
   'Outside, the wind went on north without you. You let it.',
 ];
 export const DEATH_LINES = [
@@ -174,11 +218,11 @@ export const DEATH_LINES = [
 export const SHRINE_LINE = 'Someone left rice here. Rest.';
 // What each of them says before the duel, and as they fall.
 export const BOSS_LINES = {
-  gonroku: { before: ['You\'ve gone thin. Did no one in the city feed you?', 'The master asked me to stand in the road. So I am standing in it.'], fall: ['Ha. Still quick. Eat something before the pass.'] },
-  ono: { before: ['Mind the seedlings. I only finished this row today.', 'Walk around me, boy. Or walk through.'], fall: ['Go on. I\'ll tell them the crows took the scarecrow.'] },
-  shizu: { before: ['You left your sandals at this gate. I kept them out of the rain.', 'They won\'t fit you now.'], fall: ['Then go barefoot. The stones remember you.'] },
-  hyoe: { before: ['I lit this lantern the night you ran.', 'I have trimmed the wick forty times since.'], fall: ['Take it. The dark up there is the honest kind.'] },
-  sotetsu: { before: ['You\'re late. The tea went cold years ago.', 'Show me what the sword taught you. Then show me what it didn\'t.'], fall: ['There. Now your hands are empty.', 'Hold them out. It\'s starting to rain.'] },
+  gonroku: { before: ['Look who comes home. Ten years, boy.', 'I carried the little ones out under my coat. Where were you?'], fall: ['Ha. You stood your ground. Take the splitter.'] },
+  ono: { before: ['They walked right past the silver. Did you never wonder why?', 'I gave an arm to ask them. I still have the other.'], fall: ['It was the sword they wanted. Take my spear.'] },
+  shizu: { before: ['You left your sandals at this gate. I kept them out of the rain.', 'Forty torches went after you. I counted them go.'], fall: ['You led them away from us. Take the fans.'] },
+  hyoe: { before: ['I lit the pass for them. They said they were pilgrims.', 'I have lit it every night since. For anyone. Even you.'], fall: ['Go up. He has kept your bowl on the shelf.'] },
+  sotetsu: { before: ['You are late. One question, then breakfast. Why did you run?', 'Do not tell me. Show me.'], fall: ['Because I told you to.', 'I put it in your hands, and eleven children grew up.'] },
 };
 
 // Haiku spots: three lines, three choices each (5, 7, 5 syllables). Title in Japanese.

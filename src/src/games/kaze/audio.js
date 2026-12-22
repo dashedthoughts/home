@@ -154,6 +154,15 @@ export class Audio {
       case 'land': this.step(t, 'earth', true); break;
       case 'dodge': this.noiseHit(t, 500, 0.25, 0.06, 'bandpass', 0.8, 1400); break;
       case 'gust': this.noiseHit(t, 300, 2.2, 0.06, 'bandpass', 0.6, 1600); for (let i = 0; i < 3; i++) this.pluck(SCALE[4 + i] || SCALE[5], t + 0.3 + i * 0.22, 0.07); break;
+      case 'squall': this.noiseHit(t, 240, 0.7, 0.2, 'bandpass', 0.7, 1900); this.noiseHit(t + 0.05, 900, 0.5, 0.07, 'bandpass', 0.8, 3200); this.pluck(SCALE[4] || SCALE[3], t + 0.06, 0.07); break;
+      case 'turned': this.duckT = 0.3; this.noiseHit(t, 2600, 0.16, 0.12, 'bandpass', 1.4, 700); this.ring(t, 1450, 0.05, 0.9); break;
+      case 'scattered': case 'knocked': this.noiseHit(t, 1500, 0.07, 0.12, 'bandpass', 3, 500); break;
+      case 'slip': this.noiseHit(t, 700, 0.3, 0.1, 'bandpass', 0.9, 2600); this.pluck(SCALE[5], t, 0.05); break;
+      case 'crushed': this.taiko(t, 0.45, 0.6); this.noiseHit(t, 420, 0.22, 0.2, 'lowpass'); break;
+      case 'domino': this.taiko(t, 0.22, 0.9); break;
+      case 'pierced': this.noiseHit(t, 3000, 0.06, 0.1, 'bandpass', 2, 900); break;
+      case 'swap': this.noiseHit(t, 1300, 0.09, 0.07, 'bandpass', 2, 2600); this.ring(t + 0.03, { sword: 1700, split: 620, spear: 1050, fans: 2300 }[c.arm] || 1500, 0.03, 0.35); break;
+      case 'gift': [0, 3, 5].forEach((k, i) => this.pluck(SCALE[k], t + 0.4 + i * 0.26, 0.12)); break;
       case 'bowstart': this.pluck(SCALE[2], t, 0.1); break;
       case 'blessing': this.pluck(SCALE[0], t, 0.12); this.pluck(SCALE[3], t + 0.3, 0.1); break;
       case 'secret': case 'charm': case 'foxcharm': [0, 2, 3, 5].forEach((k, i) => this.pluck(SCALE[k], t + i * 0.18, 0.1)); break;
