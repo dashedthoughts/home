@@ -53,7 +53,7 @@ def job(a):
     for tag, L, O, q in (('d', D, OD, 46), ('m', M, OM, 50)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
     m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, **out)
-    for k in ('stride', 'seg3', 'ev', 'hold'):
+    for k in ('stride', 'seg3', 'ev', 'hold', 'sa', 'sz'):
         if c.get(k) is not None: m[k] = round(c[k], 2) if k == 'stride' else c[k]
     json.dump(m, open(f'{CACHE}/{key}/{name}.json', 'w'), separators=(',', ':')); open(f'{CACHE}/{key}/{name}.sig', 'w').write(sg); return f'{key}/{name} {n}f {time.time()-t0:.0f}s {os.path.getsize(f"{CACHE}/{key}/{name}.d.webp")//1024}k {os.path.getsize(f"{CACHE}/{key}/{name}.m.webp")//1024}k'
 def home(w):

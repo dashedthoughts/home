@@ -4,7 +4,12 @@ import numpy as np
 from rig import solve, REST
 from figure import look
 LIN = {'x', 'y', 'rr', 'lr', 'rs', 'ls', 'rk', 'lk', 'rfx', 'lfx', 'rfy', 'lfy', 'two', 'saya', 'drawn', 'hat', 'lopen', 'mood', 'gourd', 'lens', 'cam', 'curl'}
-def pts(p, B): return np.array([np.asarray(v, float) for k, v in sorted(solve(p, B).items()) if np.asarray(v).shape == (3,)])
+_pt = {}
+def pts(p, B):
+    k = (id(p), id(B))
+    if k not in _pt: _pt[k] = (p, _pts(p, B))
+    return _pt[k][1]
+def _pts(p, B): return np.array([np.asarray(v, float) for k, v in sorted(solve(p, B).items()) if np.asarray(v).shape == (3,)])
 def dist(a, b, B): return float(np.linalg.norm((pts(a, B)-pts(b, B))[:, :2], axis=1).mean())
 def mix(a, b, u, drag=None):
     o = dict(b)
@@ -31,19 +36,25 @@ def extend(C, L):
     """returns the moves with their missing joins"""
     if not C: return C
     B = (L or look())['B']; C = {k: v for k, v in C.items()}; foe = 'idle' in C and 'guardidle' not in C
-    ch = {k: k[:-1]+str(int(k[-1])+1) if k[-1].isdigit() else k+'2' for k in C}
     if foe:
-        I = C['idle']['poses'][0]; follows = {ch[k] for k in C if ch[k] in C and dist(C[k]['poses'][-1], C[ch[k]]['poses'][0], B) < 6}
+        ST = [C['idle']['poses'][0]]+([C['idle2']['poses'][0]] if 'walk2' in C and 'idle2' in C else [])      # a master has two stances: his first, and the one his second phase fights from
+        home = lambda p: min(ST, key=lambda q: dist(p, q, B)); one = [k for k in C if C[k].get('seg3')]
+        into = {k for k in one if k[-1].isdigit()}; follows = {q for q in into for k in one if k != q and dist(C[k]['poses'][-1], C[q]['poses'][0], B) < 6}; leads = {k for k in one for q in follows if k != q and dist(C[k]['poses'][-1], C[q]['poses'][0], B) < 6}
         for k, c in list(C.items()):
             if c['loop']: continue
             if c.get('seg3'):
-                P = list(c['poses']); dt = list(c['dt']); S = list(c['seg3']); a = dist(P[0], I, B); z = dist(P[-1], I, B); na = 0 if a < 9 or k in follows else 2 if a < 18 else 3; nz = 0 if z < 9 or ch[k] in follows else 3 if z < 18 else 5
+                P = list(c['poses']); dt = list(c['dt']); S = list(c['seg3']); I, Z = home(P[0]), home(P[-1]); a = dist(P[0], I, B); z = dist(P[-1], Z, B); na = 0 if a < 9 or k in follows else 2 if a < 18 else 3; nz = 0 if z < 9 or k in leads else 3 if z < 18 else 5
                 if not (na or nz): continue
-                P = tween(I, P[0], na, False)+P+tween(P[-1], I, nz); dt = [.035]*na+dt+[.045]*nz
+                P = tween(I, P[0], na, False)+P+tween(P[-1], Z, nz); dt = [.035]*na+dt+[.045]*nz
                 C[k] = dict(c, poses=P, dt=dt, seg3=[S[0]+na, S[1], S[2]+nz]); 
                 if isinstance(c.get('ev'), (int, float)): C[k]['ev'] = c['ev']+na
-            elif k in ('shift', 'enter', 'taunt') and dist(c['poses'][-1], I, B) > 9:   # timed by the game: the last held drawings become the way back
-                m = min(5, len(c['poses'])//3); P = list(c['poses']); C[k] = dict(c, poses=P[:-m]+tween(P[-m-1], I, m-1)+[dict(I)])
+            elif k in ('shift', 'enter', 'taunt') and dist(c['poses'][-1], home(c['poses'][-1]), B) > 9:   # timed by the game: the last held drawings become the way back
+                I = home(c['poses'][-1]); m = min(5, len(c['poses'])//3); P = list(c['poses']); C[k] = dict(c, poses=P[:-m]+tween(P[-m-1], I, m-1)+[dict(I)])
+        if len(ST) > 1 and dist(ST[0], ST[1], B) > 9:      # the way from one stance to the other, both ways; and each move knows which it starts and ends in
+            for nm, a, b in (('to2', ST[0], ST[1]), ('to1', ST[1], ST[0])): C[nm] = dict(poses=tween(a, b, 5)+[dict(b)], dt=[.03, .03, .034, .038, .042, .046], loop=False, vel=0)
+            side = lambda p: (lambda d: 1+int(np.argmin(d)) if min(d) < 9 else 0)([dist(p, q, B) for q in ST])
+            for k, c in list(C.items()):
+                if not c['loop'] and k not in ('to1', 'to2'): C[k] = dict(c, sa=side(c['poses'][0]), sz=side(c['poses'][-1]))
     if 'guardidle' in C and 'runsword' in C:
         G = C['guardidle']['poses'][0]; R = C['runsword']['poses']; n = len(R); one = lambda P, dt: dict(poses=P, dt=dt, loop=False, vel=0, **{})
         for nm, a in (('swstop', R[0]), ('swstop2', R[n//2])):

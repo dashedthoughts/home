@@ -37,7 +37,7 @@ CUT = mk(G, F(46, -36, 0, -66, 4, -8), y=28, x=10, yaw=16, st=10, pitch=38, sb=1
 HOLD = mk(G, F(47, -34, 0, -70, 4, -8), y=22.5, x=15, yaw=-6, st=30, pitch=42, sb=16, ra=-104, rr=27, rs=8, sa=-168, ss=20, **ONE, la=148, lr=27, ls=-6, le=10, hp=-2, hy=8, rk=24, lk=4, lens=.65)
 RISE = mk(G, F(27, -30, 0, -60, 6, -6), y=43, x=9, yaw=-4, st=34, pitch=-12, sb=-26, ra=80, rr=28, rs=4, sa=104, ss=8, **ONE, la=-140, lr=26, ls=-4, hp=-14, hy=10, lens=.6)
 LEVEL = mk(G, F(43, -36, 0, -64, 12, -14), y=28, x=6, yaw=-20, st=38, pitch=26, sb=18, ra=-6, rr=28, rs=12, sa=8, ss=38, **ONE, la=176, lr=27, ls=-6, le=10, hp=2, hy=10, rk=26, lens=.75)
-WIND3 = mk(G, F(30, -30, 0, -20, 8, 14), y=27, x=-9, yaw=72, st=-20, pitch=20, sb=16, ra=172, rr=24, rs=2, sa=182, ss=6, re=34, le=30, hp=2, hy=8, rk=30, lk=30)
+WIND3 = mk(G, F(28, -31, 0, -24, 8, 14), y=27, x=-9, yaw=66, st=-18, pitch=36, sb=18, ra=172, rr=24, rs=2, sa=182, ss=6, re=34, le=30, hp=2, hy=8, rk=30, lk=30)
 FIN3 = mk(G, F(47, -41, 0, -76, 4, -8), y=26, x=9, yaw=10, st=26, pitch=66, sb=8, ra=-3, rr=28.4, rs=2, sa=-1, ss=-10, **ONE, la=152, lr=27.5, ls=-6, le=6, hp=-18, hy=10, rk=16, lens=.8)
 SPLIT = mk(G, F(40, -46, 22, -78, 6, -4), rfy=13, lfy=16, y=43, x=2, yaw=22, st=14, pitch=48, sb=16, ra=168, rr=27, rs=8, sa=182, ss=10, **ONE, la=-158, lr=26, ls=-6, hp=-18, hy=8, lens=.6)
 UNDER = mk(G, F(40, -40, 0, -70, 6, 0), y=21, x=2, yaw=40, st=20, pitch=58, sb=22, ra=160, rr=26, rs=6, sa=178, ss=10, **ONE, la=-70, lr=26, ls=-6, hp=-8, hy=10, lens=.65)
@@ -74,7 +74,7 @@ C['slash1b'] = cut([(0, mk(W1B, x=-3, y=31, st=-26)), (2.4, W1B), (3.2, mk(E1B, 
 # the knee comes up, the blade goes over; he stamps and the point goes into the earth in front of him
 W2B = mk(G, F(16, -18, -20, -14, 8, 12), rfy=21, y=45, x=-9, yaw=50, st=-24, pitch=-14, sb=-20, ra=100, rr=23, rs=-2, sa=172, ss=8, re=50, le=44, hp=10, hy=10, rk=26, lk=16)
 E2B = mk(G, F(45, -33, 0, -74, 6, -8), y=22, x=12, yaw=20, st=8, pitch=46, sb=26, ra=-30, rr=28.4, rs=0, sa=-27, ss=14, re=10, le=10, hp=4, hy=8, rk=26, lens=.75)
-C['slash2b'] = cut([(0, mk(W2B, y=42, rfy=10, x=-4, ra=80, sa=130, pitch=-4, sb=-8)), (2.4, W2B), (3.2, mk(REACH, y=39, ra=54, sa=70)), (4, mk(E2B, y=27, ra=6, sa=4, sb=16, pitch=40)), (5.2, mk(E2B, y=22)), (6.4, mk(E2B, y=20.6, sa=-31, ra=-33, sb=29)), (8, E2B), (14, still(E2B, y=-.6, sb=2)),
+C['slash2b'] = cut([(0, mk(W2B, y=42, rfy=10, x=-7, ra=92, sa=152, pitch=-14, sb=-16)), (2.4, still(W2B, x=-2, pitch=-6, sb=-3)), (3.2, mk(REACH, y=39, ra=54, sa=70)), (4, mk(E2B, y=27, ra=6, sa=4, sb=16, pitch=40)), (5.2, mk(E2B, y=22)), (6.4, mk(E2B, y=20.6, sa=-31, ra=-33, sb=29)), (8, E2B), (14, still(E2B, y=-.6, sb=2)),
     (18, mk(G, F(36, -36), y=28, x=1.5, ra=-48, sa=0, st=-10)), (21.4, G)], 4, 4, 14, .07, .08, .26)
 # once right round, out of a crouch, arm flung open behind the blade
 def spin():
@@ -115,10 +115,10 @@ def pose_loop(keys):      # body numbers over one cycle, from a few unevenly spa
             if c not in P: P[c] = curve([k[0] for k in keys], [k[1][c] for k in keys], 1.)
         return {c: float(f(p)) for c, f in P.items()}
     return at
-FLY = [-62, (.35, -42, 11, -80), (.42, -47, 23, -90), (.53, -40, 33, -92), (.64, -15, 28, -62), (.74, 19, 21, -10), (.83, 41, 17, 16), (.90, 44, 13, 22), (.96, 30, 4, 10)]
+FLY = [-62, (.35, -42, 11, -80), (.42, -47, 23, -90), (.53, -40, 33, -92), (.64, -15, 28, -62), (.74, 19, 21, -10), (.83, 40, 17, 16), (.90, 42, 13, 22), (.96, 30, 4, 10)]
 def bodyrun(drawn):
     # one half: lands and folds, drives off the ball, hangs in the split
-    H = lambda tw, up: [(.0, dict(y=37., pitch=53., sb=18., st=2*tw, yaw=22., x=2., hp=-16.)), (.11, dict(y=32.5, pitch=57., sb=21., st=-6*tw, yaw=22-3*tw, x=0., hp=-13.)), (.29, dict(y=40., pitch=60., sb=12., st=-14*tw, yaw=22-6*tw, x=5., hp=-21.)), (.40, dict(y=46., pitch=57., sb=10., st=-13*tw, yaw=22-6*tw, x=5., hp=-22.))]
+    H = lambda tw, up: [(.0, dict(y=37., pitch=53., sb=18., st=2*tw, yaw=22., x=2., hp=-16.)), (.11, dict(y=35., pitch=57., sb=19., st=-6*tw, yaw=22-3*tw, x=0., hp=-13.)), (.29, dict(y=40., pitch=60., sb=12., st=-14*tw, yaw=22-6*tw, x=5., hp=-21.)), (.40, dict(y=46., pitch=57., sb=10., st=-13*tw, yaw=22-6*tw, x=5., hp=-22.))]
     f = pose_loop(H(-1, 0)+[(p+.5, d) for p, d in H(1, 0)])
     def body(p):
         w = lambda k, o: np.sin(2*np.pi*(k*p-o)); d = f(p); d.update(hy=8., cam=14., lens=.6)
@@ -146,7 +146,7 @@ C['guardidle'] = wait(G, 28, 1.75, coiled)
 
 # ---- under the blade: thrown flat along the ground, one hand down, up again with the point on him
 FLAT = mk(UNDER, F(43, -47, 8, -84), rfy=9, lfy=15, y=27, x=4, yaw=30, st=22, pitch=64, sb=16, ra=172, sa=186, hp=-20, la=-26, lr=26)
-C['dodge'] = act([(0, mk(G, y=27, pitch=36, sb=22, two=.6, ra=-92, sa=-40)), (1.6, mk(SPLIT, F(38, -40, 10, -76), rfy=8, lfy=0, y=33, x=6, pitch=54, ra=-160+360, sa=200)), (3.2, FLAT), (8.5, still(FLAT, y=-3, ra=-4, sa=-4)), (10.4, mk(UNDER, F(40, -38), y=21)), (13.4, still(UNDER, y=-1.5, sb=3)), (16.4, mk(G, F(33, -37), y=27, x=1, ra=258, sa=290, two=.5, pitch=34)), (20, mk(G, ra=308, sa=382))], 21, seg=[(4, .05), (6, .16), (4, .08), (7, .13)], b=G, vel=300)
+C['dodge'] = act([(0, mk(G, y=27, pitch=36, sb=22, two=.6, ra=-92, sa=-40)), (1.6, mk(SPLIT, F(38, -40, 10, -76), rfy=8, lfy=0, y=33, x=6, pitch=54, ra=-160, sa=-160)), (3.2, mk(FLAT, ra=-188, sa=-174)), (8.5, still(FLAT, y=-3, ra=-364, sa=-364)), (10.4, mk(UNDER, F(40, -38), y=21, ra=-200, sa=-182)), (13.4, still(UNDER, y=-1.5, sb=3, ra=-360, sa=-360)), (16.4, mk(G, F(33, -37), y=27, x=1, ra=-102, sa=-70, two=.5, pitch=34)), (20, G)], 21, seg=[(4, .05), (6, .16), (4, .08), (7, .13)], b=G, vel=300)
 # ---- straight through him: coiled, gone, and he is standing on the far side with his face to you
 COIL = mk(G, F(27, -36, 0, -58, 8, 6), y=25, x=-10, yaw=64, st=-30, pitch=34, sb=20, ra=-147, rr=24, rs=3, sa=5, ss=10, re=30, le=26, hp=-4, hy=8, rk=30, lk=20)
 PASS = mk(LUNGE, F(45, -47, 6, -84), rfy=6, lfy=14, y=30, x=6, pitch=44, ra=-4, sa=-2, ss=12, hp=-10)
@@ -170,9 +170,9 @@ IN2 = mk(G, F(34, -32, 0, -60, 8, 6), y=22, x=-3, yaw=26, st=-28, pitch=48, sb=2
 OUT2 = mk(UNDER, F(48, -38, 0, -74, 4, -8), y=25, x=11, yaw=38, st=24, pitch=40, sb=6, ra=122, rr=28.4, rs=6, sa=127, ss=8, la=-52, lr=26, ls=-6, hp=-8, lens=.7)
 C['counter2'] = cut([(0, still(IN2, y=5, x=2)), (2.2, IN2), (4, still(IN2, y=-1, st=-4)), (5, mk(OUT2, y=26, x=7, yaw=16, st=2, pitch=48, sb=14, ra=-14, sa=-8, ss=26)), (6, mk(OUT2, y=24, pitch=52, sb=12, ra=-100, rr=26, rs=12, sa=-90, ss=66, st=20)), (7.2, mk(OUT2, y=23, pitch=48, ra=196, sa=206)), (8.4, OUT2), (10, still(OUT2, ra=-5, sa=-9)), (20, still(OUT2, y=-1, sa=-6, ra=-3)), (24.5, mk(G, F(37, -37), y=28, x=2, ra=64, rr=20, sa=96, two=.6, st=-10)), (27, mk(G, y=31, ra=-10, rr=20, sa=48, two=1.)), (29, G)], 5, 7, 18, .08, .12, .34)
 for i in range(6, 8): C['counter2']['poses'][i]['ra'] = (-100, 205)[i-6]; C['counter2']['poses'][i]['sa'] = (-90, 214)[i-6]
-SR = mk(UNDER, F(47, -42, 0, -78, 4, -8), y=22, x=9, yaw=40, st=18, pitch=60, sb=13, ra=-200, rr=28.4, rs=6, sa=-202, ss=8, re=8, la=-66, lr=27.5, ls=-3, le=6, hp=-16, lens=.7)
+SR = mk(UNDER, F(46, -41, 0, -78, 4, -8), y=22.5, x=5.5, yaw=40, st=18, pitch=60, sb=13, ra=-200, rr=28.4, rs=6, sa=-202, ss=8, re=8, la=-66, lr=27.5, ls=-3, le=6, hp=-16, lens=.7)
 # thrown out of a full run: the split, and the blade comes over the top of it
-C['slashrun'] = cut([(0, SPLIT), (2, still(SPLIT, y=2, sa=4, sb=-4)), (3, mk(SPLIT, F(43, -42, 14, -78), rfy=8, y=36, ra=104, rr=28, sa=118, ss=6, st=6)), (4, mk(CUT, F(47, -41, 6, -80), rfy=4, lfy=8, y=30, x=8, pitch=44, ra=10, sa=10)), (5, mk(CUT, F(48, -37, 0, -74), y=25, x=12, pitch=46, ra=-24, sa=-30)), (6.2, mk(SR, y=21, x=13, ra=-120, sa=-130, ss=40)), (7.4, SR), (9, still(SR, y=-1.5, ra=-5, sa=-7)), (15, still(SR, y=-1, x=1.5, ra=-3, sa=-4)), (19.5, mk(G, F(37, -37), y=27, x=2, pitch=34, ra=-90, sa=-60, ss=40, two=.5, st=0)), (23, G)], 4, 6, 14, .07, .08, .24)
+C['slashrun'] = cut([(0, SPLIT), (2, still(SPLIT, y=2, sa=4, sb=-4)), (3, mk(SPLIT, F(43, -42, 14, -78), rfy=8, y=36, ra=104, rr=28, sa=118, ss=6, st=6)), (4, mk(CUT, F(47, -41, 6, -80), rfy=4, lfy=8, y=30, x=8, pitch=44, ra=10, sa=10)), (5, mk(CUT, F(48, -37, 0, -74), y=25, x=12, pitch=46, ra=-24, sa=-30)), (6.2, mk(SR, y=21.5, x=8, ra=-120, sa=-130, ss=40)), (7.4, SR), (9, still(SR, y=-1.5, ra=-5, sa=-7)), (15, still(SR, y=-1, ra=-3, sa=-4)), (19.5, mk(G, F(37, -37), y=27, x=2, pitch=34, ra=-90, sa=-60, ss=40, two=.5, st=0)), (23, G)], 4, 6, 14, .07, .08, .24)
 # ---- in the air
 C['airslash'] = cut([(0, mk(AIRW, y=49, ra=96, sa=180, sb=-14)), (2, AIRW), (3, mk(AIRW, F(24, -30, -10, -84), pitch=20, sb=4, ra=48, rr=28, sa=44, yaw=26, st=0)), (4, mk(AIRC, pitch=36, sb=18, ra=2, sa=-2)), (5.4, AIRC), (12, still(AIRC, y=-.6, sb=3, sa=-5)), (19, mk(AIRC, F(20, -22, -10, -50), rfy=8, lfy=9, y=46, pitch=24, sb=18, ra=-56, sa=-20, rr=25, two=1., hp=0))], 4, 5, 11, .07, .08, .24)
 J1 = mk(S, F(40, -40, -2, -88, 6, 4), rfy=25, lfy=9, y=51, x=3, yaw=20, st=14, pitch=38, sb=-8, hp=-18, hy=10, hr=0, ra=-150, rr=27, rs=8, re=14, rk=16)
@@ -224,7 +224,7 @@ C['hit2'] = act([(0, mk(PITCHED, x=6, y=34, pitch=30, sb=-14)), (1, PITCHED), (2
 C['hit3'] = act([(0, mk(FOLD, y=38, x=-11, pitch=36, sb=34, hp=16, ra=-20, sa=10)), (1, FOLD), (2.6, still(FOLD, x=-2, y=-3, sb=5, hp=5)), (6.4, still(FOLD, x=-1, y=-7, sb=3, hp=8, ra=-18, la=-24, rfp=-20)), (10, mk(G, F(28, -36, 0, -40), y=26, x=-5, pitch=38, sb=32, hp=18, two=.4, ra=-56, sa=0, mood=.6)), (15, mk(G, mood=0.))], 16, seg=[(2, .03), (5, .16), (9, .17)], b=mk(G, mood=0.))
 # ---- the end: thrown back; one step; the sword is a stick now; and then it is not enough
 KN = mk(G, F(22, -34, 0, -80, 10, 8), y=21, x=-6, yaw=40, st=-6, pitch=22, sb=36, hp=44, hy=16, hr=6, ra=-24, rr=26, rs=4, sa=-84, ss=4, two=0., lopen=0., la=-70, lr=16, ls=4, le=10, rk=28, lk=6, mood=1.)
-LIE = mk(G, F(-34, -37, -86, -88, 1, 1), y=7.8, x=12, pitch=85, sb=3, yaw=30, st=-8, hp=85, hy=10, hr=0, ra=-6, rr=26.5, rs=6, sa=-1, ss=0, two=0., la=-40, lr=14, ls=2, le=16, re=14, mood=0.)
+LIE = mk(G, F(-38, -40, -86, -88, 1, 1), y=7.8, x=12, pitch=85, sb=3, yaw=30, st=-8, hp=85, hy=10, hr=0, ra=-6, rr=26.5, rs=6, sa=-1, ss=0, two=0., la=-40, lr=14, ls=2, le=16, re=14, mood=0.)
 C['dead'] = act([(0, mk(BLOWN, y=38, x=-5, sb=-20, pitch=-16, ra=14, sa=50)), (1, BLOWN), (2.6, still(BLOWN, x=-3, y=-1, sb=-7, ra=12, la=14, sa=12)), (9, still(BLOWN, x=-3, y=-1.6, sb=-5, ra=8, la=8, sa=10, hp=-4)), (12.6, mk(FOLD, F(26, -34, 0, -50), y=31, x=-5, sb=34, ra=-20, sa=-40)), (15.4, mk(KN, y=18.5, sb=42, hp=52)), (17, KN), (24, still(KN, y=-.8, sb=4, hp=8)), (28, still(KN, y=-1.4, sb=8, hp=14, mood=-1)),
     (31, mk(KN, F(-10, -36, -60, -86, 1, 1), y=17, x=5, pitch=50, sb=24, hp=66, ra=-30, sa=-50, mood=0.)), (33.4, mk(LIE, F(-28, -36, -84, -88, 1, 1), y=8.4, x=10, pitch=80, sb=8, hp=72)), (34.6, mk(LIE, y=9.4, pitch=83, hp=80)), (36, LIE), (43, LIE)], 44, seg=[(2, .04), (8, .30), (7, .25), (12, .52), (5, .15), (10, .21)], hold=True)
 
@@ -258,8 +258,8 @@ def as_is(P, **ix):
     for i, q in ix.items(): P[int(i[1:])] = dict(REST, **q)
     return P
 C['start'] = clip(as_is(feet(keyed([(0, S), (1.6, mk(S, F(10, -13, 0, -34), y=39, x=4, pitch=24, sb=20, ra=-116, rr=25)), (3.4, mk(S, F(12, -26, 0, -62), y=36, x=9, pitch=42, sb=20, st=0, yaw=26, ra=-160, rr=26, rs=6, hp=-6)), (5, mk(S, F(30, -34, 12, -74), rfy=12, y=39, x=8, pitch=48, sb=16, st=10, yaw=24, ra=-178, rr=26.5, rs=7, hp=-14)), (7, dict(R0, ra=R0['ra']-360))], 8)), q0=S, q7=R0), seg=[(3, .11), (5, .16)], vel=120)
-SKID = mk(S, F(30, -26, 14, -56, 10, 10), y=28, x=-9, yaw=40, st=10, pitch=-14, sb=-2, hp=10, hy=10, hr=0, ra=-196, rr=26, rs=9, re=20, rk=24, lk=26, lens=.6)
-C['stop'] = clip(as_is(feet(keyed([(0, dict(R1, ra=R1['ra']-360)), (2, mk(SKID, y=34, x=-6, pitch=-6)), (3.4, SKID), (6.4, still(SKID, y=-1.5, pitch=6, sb=6, ra=14)), (9.4, mk(S, F(13, -13, 0, -16), y=43, x=0, pitch=14, sb=14, hp=10, ra=-96)), (13, S)], 14)), q0=R1, q13=S), seg=[(3, .07), (4, .16), (7, .27)])
+SKID = mk(S, F(29, -30, 22, -40, 10, 10), y=26, x=-14, yaw=40, st=10, pitch=-26, sb=-10, hp=4, hy=10, hr=0, ra=-196, rr=26, rs=9, re=20, rk=24, lk=26, lens=.6)
+C['stop'] = clip(as_is(feet(keyed([(0, dict(R1, ra=R1['ra']-360)), (2, mk(SKID, y=32, x=-9, pitch=-14)), (3.4, SKID), (6.4, still(SKID, y=-.5, x=3, pitch=12, sb=8, ra=14, rfp=-14)), (9.4, mk(S, F(13, -13, 0, -16), y=43, x=0, pitch=14, sb=14, hp=10, ra=-96)), (13, S)], 14)), q0=R1, q13=S), seg=[(3, .07), (4, .16), (7, .27)])
 MS = mk(S, F(-10, 11, 0, -6, 122, -108, -5, 5), yaw=146, hy=166, ra=-94, st=6)
 C['turn'] = clip(ends(feet(keyed([(0, still(MS, y=-3)), (2, mk(S, F(-2, 4, -26, -20, 70, -50, 0, 0), y=43, x=0, yaw=96, st=-22, hy=40, pitch=10, sb=12, ra=-100, rr=24)), (4, mk(S, F(9, -10, 0, -24), y=44, yaw=44, st=-8, hy=12, pitch=8, sb=12, ra=-104)), (7, S)], 8)), None, S), dur=.18)
 # ---- on the road
@@ -364,18 +364,20 @@ def still_water(p):
 C['seiza'] = wait(SZ, 30, 3., still_water)
 def knees(P, loop, low=3.3):
     """a knee that would sink through the floor turns out sideways instead, and takes its time doing it"""
-    n = len(P)
-    for s_ in 'rl':
-        o = np.array([d[s_+'k'] for d in P], float); k = o.copy()
-        for i, d in enumerate(P):
-            if 'fk' in d: return
-            while solve(dict(d, **{s_+'k': k[i]}), B2)[s_+'kn'][1] < low and k[i] < 300: k[i] += 6
-        if (k == o).all(): continue
-        x = k-o; g = lambda i: x[i % n] if loop else x[min(max(i, 0), n-1)]
+    from rig import ik2
+    n = len(P); JJ = {i: solve(d, B2) for i, d in enumerate(P) if 'fk' not in d and d['y'] < 39}
+    for s_, sg in (('r', 1), ('l', -1)):
+        o = np.array([d[s_+'k'] for d in P], float); x = np.zeros(n)
+        for i, J in JJ.items():
+            if J[s_+'kn'][1] >= low: continue
+            h = lambda q: float(ik2(J[s_+'hip'], J[s_+'an'], B2['thigh'], B2['shank'], J['Fp'][:, 0]+J['Fp'][:, 2]*sg*(q/45.)+np.array([.25, 0, 0]))[0][1])
+            T = [q for q in range(int(o[i]), 260, 6)]; H = [h(q) for q in T]; x[i] = next((q for q, v in zip(T, H) if v >= low), T[int(np.argmax(H))])-o[i]
+        if not x.any(): continue
+        g = lambda i: x[i % n] if loop else x[min(max(i, 0), n-1)]
         for i in range(n):
-            if loop or 0 < i < n-1: P[i][s_+'k'] = float(o[i]+max(x[i], .75*max(g(i-1), g(i+1)), .4*max(g(i-2), g(i+2)))) 
+            if loop or 0 < i < n-1: P[i][s_+'k'] = float(o[i]+max(x[i], .75*max(g(i-1), g(i+1)), .4*max(g(i-2), g(i+2))))
 def finish():
     for nm, k in C.items():
-        knees([d for d in k['poses']], k['loop'])
+        if nm not in ('kneel', 'seiza'): knees(k['poses'], k['loop'])
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.setdefault('cam', 14.); d.setdefault('lens', .5); d.pop('F_', None); fit(d, floor=nm not in ('dead', 'block3', 'airslash'))
 finish()
