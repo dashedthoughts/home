@@ -29,7 +29,7 @@ def sig(who, name):
     here = os.path.dirname(os.path.abspath(__file__))
     if _src is None: _src = b''.join(open(os.path.join(here, f+'.py'), 'rb').read() for f in ('rig', 'figure', 'cloth', 'fling', 'cam', 'raster', 'brush', 'ink'))
     m = importlib.import_module('clips_'+who.split(':')[0]); w = who.split(':')[1] if ':' in who else None
-    c = (m.ALL[w] if w else m.C)[name]; L = m.LOOKS[w] if w else getattr(m, 'LOOK', None)
+    c = clips(who)[name]; L = m.LOOKS[w] if w else getattr(m, 'LOOK', None)
     f = lambda o: o.tolist() if hasattr(o, 'tolist') else sorted(o) if isinstance(o, (set, frozenset)) else repr(o)
     return hashlib.md5(_src+json.dumps([c, L, SD, SM, BOX], sort_keys=True, default=f).encode()).hexdigest()
 def job(a):
@@ -63,7 +63,7 @@ def home(w):
     if os.environ.get('SET') == '1': M = M[:1]
     return [m for m in M if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"clips_{m.split(':')[0]}.py")) and clips(m)]
 def clips(m):
-    q = importlib.import_module('clips_'+m.split(':')[0]); return q.C if ':' not in m else q.ALL.get(m.split(':')[1], {})
+    from links import moves; return moves(m)
 def merge(out):
     os.makedirs(out, exist_ok=True); tot = 0; nf = 0
     for who in sorted(os.listdir(CACHE)):
