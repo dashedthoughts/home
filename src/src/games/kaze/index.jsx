@@ -7,7 +7,7 @@ import { Input, keyName, ACTIONS } from './input.js';
 import { makeStore, DEFAULT_KEYS } from './save.js';
 import { Audio } from './audio.js';
 import { groundH } from './data.js';
-import { CHAPTERS, NARRATION, ENDING, HAIKU, DIFF, CHARMS, PROLOGUE, OPENINGS } from './data.js';
+import { CHAPTERS, NARRATION, ENDING, HAIKU, DIFF, CHARMS, PROLOGUE, OPENINGS, MEMORIES } from './data.js';
 
 const ACTION_LABEL = { left: 'Move left', right: 'Move right', up: 'Jump', down: 'Crouch', run: 'Walk (hold)', dodge: 'Dodge roll', slash: 'Quick cut', heavy: 'Heavy cut', parry: 'Parry / guard', focus: 'Focus (standoff)', interact: 'Bow, sit, take', wind: 'Call the wind', heal: 'Heal (uses resolve)', swap: 'Change weapon' };
 
@@ -232,14 +232,14 @@ function PlayLayer({ E, ui, act, onExit }) {
   return (<>
     <button type="button" className="kz-pausebtn" onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
-    {ui.phase === 'narr' && <Narration lines={s.prologue ? PROLOGUE : [OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)]]} key={s.ch + (s.prologue ? 'p' : '')} />}
-    {ui.phase === 'ending' && <div className="kz-narr kz-narr--end">{ENDING.map((l, i) => <p key={i} style={{ animationDelay: `${1.2 + i * 2.6}s` }}>{l}</p>)}</div>}
+    {ui.phase === 'narr' && <Narration lines={s.prologue ? PROLOGUE : [...(MEMORIES[s.ch] || []), OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)]]} key={s.ch + (s.prologue ? 'p' : '')} />}
+    {ui.phase === 'ending' && <div className="kz-narr kz-narr--end">{ENDING.map((l, i) => <p key={i} style={{ animationDelay: `${3 + i * 3.4}s` }}>{l}</p>)}</div>}
     {ui.phase === 'credits' && <Credits E={E} />}
     {ui.phase === 'fin' && <Fin E={E} act={act} onExit={onExit} />}
     {ui.mode === 'touch' && ['play', 'standoff', 'dead'].includes(ui.phase) && <Touch E={E} ui={ui} />}
   </>);
 }
-function Narration({ lines }) { return <div className="kz-narr">{lines.map((l, i) => <p key={i} style={{ animationDelay: `${0.4 + i * 1.1}s` }}>{l}</p>)}<small>Press Enter to go on</small></div>; }
+function Narration({ lines }) { return <div className="kz-narr">{lines.map((l, i) => <p key={i} style={{ animationDelay: `${0.4 + i * 2.5}s` }}>{l}</p>)}<small>Press Enter to go on</small></div>; }
 function HaikuPanel({ E, hk, act }) {
   const H = HAIKU[hk.ch];
   const choose = (i) => act((e) => { e.input.script.choose = i + 1; setTimeout(() => { e.input.script.choose = 0; }, 120); });
