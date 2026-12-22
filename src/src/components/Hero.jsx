@@ -98,4 +98,4 @@ export default function Hero() {
 }
 
 // where the chase camera puts the car on a tall screen with a straight lens (share of the height), and how close to bring it
-const CAR = 0.6, ZOOM = 1.25;
+const CAR = 0.615, ZOOM = 1.05;
