@@ -4,7 +4,6 @@
 import { INK, rng, clamp, lerp, makeCanvas, rgba, mix, makePaper, makeGrain, ribbon, leaf, drop, stroke } from './brush.js';
 import { CHAPTERS, groundH, ATK, COMBAT, BOSSES, HAIKU, BOSS_LINES, DIFF, OPENINGS, DEATH_LINES, SHRINE_LINE, ARMS, armsAt } from './data.js';
 import { makePlates, plateStep, HINT } from './plates.js';
-import { drawFoxFig } from './fox.js';
 import { Cast, show, drawFrame, newFig, chooseRonin, roninSet, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC } from './actors.js';
 import { P as PT, standoffPose } from './sim.js';
 import { Cine } from './cine.js';
