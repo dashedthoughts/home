@@ -5,7 +5,7 @@ import { FIGHTERS, moveTotal } from './data.js';
 export const B = { U: 1, D: 2, L: 4, R: 8, LP: 16, HP: 32, SP: 64 };
 export const FPS = 60;
 export const STAGE_L = 0, STAGE_R = 1100, MAX_SEP = 500;
-const HOLD_SPREAD = 1.4, PUSH_PAD = 8; // PUSH_PAD keeps a visible gap between bodies, also in the corner
+const HOLD_SPREAD = 1.4, PUSH_PAD = 20; // PUSH_PAD keeps a visible gap between bodies, also in the corner
 const BUF = 6, COMBO_WIN = 3, CW = 10, JUG_MAX = 3, JUG_G = 0.56, TECH_WIN = 10;
 const INTRO_LEN = 110, INTRO_FIGHT = 76, ROUND_FRAMES = 60 * 60, KO_LEN = 190, TIMEOVER_LEN = 150;
 const STAND_ST = new Set(['idle', 'walk', 'crouch', 'guard']);
@@ -201,8 +201,9 @@ function tryActions(S, f, o) {
     if (up && rank(up) > rank(f.mv) && 'LHS'.includes(btnOfMove(f.mv)) && btnOfMove(f.mv) && startMove(S, f, up, false)) { consume(f, 'L', 'H', 'S'); return true; }
   }
   if (r) {
-    const [id, ...ks] = r;
-    const c = charOf(f); const nm = c.moves[id];
+    let [id, ...ks] = r; const c = charOf(f);
+    if (inAtk && !air && f.contactHit && (id === 'L5' || id === 'L2')) id = easyChain(f, id);
+    const nm = c.moves[id];
     if (!inAtk) {
       if (air && (f.st !== 'air' || f.airUsed)) return false;
       if (startMove(S, f, id, false)) { consume(f, ...ks); return true; }
@@ -215,6 +216,15 @@ function tryActions(S, f, o) {
     }
   }
   return false;
+}
+// Easy combo: keep tapping Light after a hit and it grows by itself: light, heavy, special, then the super if the meter is full.
+const EASY_END = { rin: 'S', ganji: 'fS', suzu: 'S', sayo: 'dS' };
+function easyChain(f, id) {
+  const m = moveOf(f);
+  if (m.tier === 1) return 'H5';
+  if (m.tier === 2 && m.cancel) return f.id === 'suzu' && f.meter >= 1000 ? 'SU' : EASY_END[f.id];
+  if (m.tier === 3 && m.sc && f.meter >= 1000) return 'SU';
+  return id;
 }
 function upgradeReq(f) {
   const r = f.ra, ok = (k) => r[k] < 4, p = (x, y) => ok(x) && ok(y) && Math.abs(r[x] - r[y]) < COMBO_WIN;
