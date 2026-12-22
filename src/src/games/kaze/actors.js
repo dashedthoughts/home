@@ -76,7 +76,17 @@ export function show(cast, g, fig, who, sel, x, y, face, alpha = 1) {
 
 // ---------- which drawing: the ronin ----------
 const STRIKE = { slash: ['slash1', 'slash2', 'slash3'] };
+// no two cuts drawn the same way twice running: each move has other versions, with the same timing to the hundredth
+const OTHER = { slash1: ['slash1', 'slash1b'], slash2: ['slash2', 'slash2b'], slash3: ['slash3', 'slash3b'], heavy: ['heavy', 'heavy2'], counter: ['counter', 'counter2'], block: ['block', 'block2', 'block3'], parry: ['parry', 'parry2', 'parry3'] };
+const ACTS = ['look', 'hat', 'sky', 'scarf'];
+const owns = (cast, who, n) => { const p = cast.p.get(who); return !!(p && p.clips && p.clips[n]); };
+const lasts = (cast, who, n, d) => { const p = cast.p.get(who), c = p && p.clips && p.clips[n]; return c ? c.dur : d; };
+function other(cast, fig, n, key) { // choose once per move, never the one he used last
+  const V = OTHER[n]; if (!V) return n; const m = fig.vm || (fig.vm = {}); if (fig.vk === key && fig.vn) return fig.vn;
+  const L = V.filter((q) => owns(cast, 'ren', q) && q !== m[n]), v = L.length ? L[(Math.random() * L.length) | 0] : n; fig.vk = key; fig.vn = m[n] = v; return v;
+}
 export function chooseRonin(r, s, p, fig, dt, mode) {
+  const cast = r.cast;
   const sp = Math.abs(p.vx), play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; };
   const still = { idle: 1, move: 1 }; let st = mode === 'title' ? 'idle' : p.st; const was = fig.st; fig.st = st; fig.face = p.face;
   if (mode === 'title') { fig.steel = false; return play('idle'); }
@@ -85,13 +95,17 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   if (fig.steel == null) fig.steel = !!p.drawn;
   if (!still[st]) { if (st !== 'dodge' && st !== 'air' && st !== 'hit' && st !== 'heal' && st !== 'bow' && st !== 'take' && st !== 'sit' && st !== 'dead' && st !== 'focus' && st !== 'iai') fig.steel = true; }
   // the things he was given have no scabbard: he carries them in his hands, on the road too
-  const arm = p.arm && p.arm !== 'sword' && s.phase === 'play'; if (arm) { fig.steel = true; fig.calm = 0; if (fig.tr && fig.tr.n !== 'land') fig.tr = null; }
+  const arm = p.arm && p.arm !== 'sword' && s.phase === 'play'; if (arm) { fig.steel = true; fig.calm = 0; if (fig.tr && fig.tr.n !== 'land' && fig.tr.n !== 'gale' && fig.tr.n !== 'zan1') fig.tr = null; }
   if (p.drawn && !fig.steel && s.phase !== 'standoff' && still[st]) { fig.steel = true; if (sp < 60) fig.tr = { n: 'draw', t: 0 }; }
   if (!arm && !p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
   const steel = fig.steel;
   if (st === 'move' || st === 'idle') {
-    const D = 1 / SC;
-    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || 0.4; const quiet = fig.tr.n === 'start' ? sp > 8 : fig.tr.n === 'stop' ? st === 'idle' || sp < 90 : sp < 40; if (fig.tr.t >= L || !quiet) fig.tr = null; }
+    const D = 1 / SC, set = arm && ARMS[p.arm].fig ? ARMS[p.arm].fig : 'ren';
+    // the wind he calls; the moment after the last blow; the flick that cleans the blade
+    if (fig.call) { const n = steel ? 'gale' : 'gale0'; if (sp < 70 && owns(cast, set, n)) fig.tr = { n, t: 0 }; fig.call = 0; }
+    if (fig.after && !still[was]) { const n = arm ? 'zan1' : fig.after; if (sp < 60 && owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.next = arm ? '' : 'chiburi'; } fig.after = ''; }
+    fig.v0 = st === 'move' ? sp : 0;
+    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || lasts(cast, set, fig.tr.n, 0.4); const quiet = fig.tr.n === 'start' ? sp > 8 : fig.tr.n === 'stop' ? st === 'idle' || sp < 90 : sp < 40; if (fig.tr.t >= L || !quiet) { const nx = quiet && fig.next; fig.next = ''; fig.tr = nx && owns(cast, 'ren', nx) ? { n: nx, t: 0 } : null; } }
     if (was === 'air' && !fig.tr && sp < 60) fig.tr = { n: 'land', t: 0 };
     if (st === 'idle' && fig.fast > 190 && !steel && !fig.tr) fig.tr = { n: 'stop', t: 0 };
     if (st === 'move' && was === 'idle' && !steel && (fig.fast || 0) < 30 && !fig.tr) { fig.tr = { n: 'start', t: 0 }; fig.gp = 0; }
@@ -101,19 +115,22 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
       const run = sp > 195, n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', stride = { run: 169, runsword: 166, walk: 85, stalk: 91 }[n];
       fig.gp = (fig.gp + sp * dt * D / stride) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
     }
-    fig.idleT = (fig.idleT || 0) + dt; if (!steel && fig.idleT > 7 && s.phase === 'play') { fig.idleT = 0; fig.tr = { n: 'look', t: 0 }; }
+    fig.idleT = (fig.idleT || 0) + dt; if (!steel && s.phase === 'play' && fig.idleT > 5.5) { fig.idleT = 0; const L = ACTS.filter((n) => n !== fig.act && owns(cast, 'ren', n)); fig.act = L[(Math.random() * L.length) | 0] || 'look'; fig.tr = { n: fig.act, t: 0 }; }
+    if (!steel && s.phase === 'play' && s.wind.gust > 0.55 && owns(cast, 'ren', 'gust')) { fig.idleT = 0; return play('gust'); }
     return play(steel ? 'guardidle' : 'idle');
   }
-  fig.tr = null; fig.fast = 0; fig.idleT = 0;
+  fig.tr = null; fig.next = ''; fig.call = 0; fig.fast = 0; fig.idleT = 0; const V = (n, key) => (arm ? n : other(cast, fig, n, key));
   switch (st) {
     case 'air': return { n: 'jump', t: clamp((PT.jumpV - p.vy) / (2 * PT.jumpV), 0, 0.99) * 0.58 };
     case 'guard': {
-      const X = fig.pfx; if (X) { X.t += r.hitstop > 0 ? 0 : dt; if (X.t < (X.big ? 0.35 : 0.31)) return { n: X.big ? 'parry' : 'block', t: X.t }; fig.pfx = null; }
+      const X = fig.pfx; if (X) { X.t += r.hitstop > 0 ? 0 : dt; if (X.t < (X.big ? 0.35 : 0.31)) return { n: V(X.big ? 'parry' : 'block', X), t: X.t }; fig.pfx = null; }
       return p.stt < 0.08 ? { n: 'guardin', t: p.stt } : play('guard');
     }
-    case 'dodge': fig.face = p.dodgeDir || p.face; if (p.vault || fig.cn === 'dash') { fig.cn = 'dash'; return { n: 'dash', t: p.stt }; } fig.cn = 'dodge'; return { n: 'dodge', t: p.stt };
-    case 'slash': fig.cn = 'slash'; return { n: p.y > 10 ? 'airslash' : STRIKE.slash[p.combo || 0], t: p.stt };
-    case 'heavy': case 'counter': case 'hit': case 'heal': case 'bow': case 'take': fig.cn = st; return { n: st, t: p.stt };
+    case 'dodge': fig.face = p.dodgeDir || p.face; if (p.vault || fig.cn === 'dash') { fig.cn = 'dash'; return { n: 'dash', t: p.stt }; } fig.cn = 'dodge'; if (!arm && p.dodgeDir === -p.face && owns(cast, 'ren', 'back')) { fig.face = p.face; return { n: 'back', t: p.stt }; } return { n: 'dodge', t: p.stt };
+    case 'slash': { fig.cn = 'slash'; const n = STRIKE.slash[p.combo || 0], key = 's' + p.cid; if (fig.sk !== key) { fig.sk = key; fig.lunge = !p.combo && was === 'move' && fig.v0 > 200; } return { n: p.y > 10 ? 'airslash' : fig.lunge && !arm && owns(cast, 'ren', 'slashrun') ? 'slashrun' : V(n, key), t: p.stt }; }
+    case 'heavy': case 'counter': fig.cn = st; return { n: V(st, st + p.cid), t: p.stt };
+    case 'hit': { fig.cn = st; const n = fig.hitN || 'hit'; return { n: !arm && owns(cast, 'ren', n) ? n : 'hit', t: p.stt }; }
+    case 'heal': case 'bow': case 'take': fig.cn = st; return { n: st, t: p.stt };
     case 'sit': return s.pt < 1.33 ? { n: 'kneel', t: s.pt } : play('seiza');
     case 'kneel': return play('seiza');
     case 'dead': fig.cn = 'dead'; return { n: 'dead', t: s.phase === 'dead' ? s.pt : p.stt };
@@ -130,21 +147,31 @@ export function roninSet(cast, s, p, sel) { const w = ARMS[p.arm] && ARMS[p.arm]
 const ALIAS = { combo: ['cut'], dthrust: ['thrust', 'rthrust', 'cut'], thrust: ['thrust', 'rthrust'], rthrust: ['rthrust', 'thrust'], cut2: ['cut2', 'cut'], bash: ['bash', 'overhead'], sweep: ['sweep', 'cut2', 'cut'], lunge: ['lunge', 'rthrust', 'thrust'], overhead: ['overhead', 'cut'] };
 const pickClip = (cast, who, names) => { for (const n of names) if (cast.has(who, n)) return n; return 'idle'; };
 export const atkClip = (cast, who, atk) => pickClip(cast, who, ALIAS[atk] || [atk, 'cut', 'thrust', 'overhead']);
+// second versions of a foe's main attack, and the masters' second-phase forms: same answer, same length, another drawing
+const MAIN = { bandit: 'cut', duelist: 'cut', archer: 'shoot', spear: 'thrust', brute: 'overhead' };
+const FORM2 = { gonroku: { lunge: 'atk_b', flurry: 'atk_c' }, ono: { thrust: 'atk_b', sweep: 'atk_c' }, shizu: { flurry: 'atk_b', rthrust: 'atk_c' }, hyoe: { overhead: 'atk_b', sweep: 'atk_c' }, sotetsu: { flurry: 'atk_b', lunge: 'atk_c' } };
 export function chooseFoe(cast, f, who, fig, dt, rec) {
   const play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = Math.random() * 0.5; } else fig.ct += dt; return { n, t: fig.ct }; }, sp = Math.abs(f.vx), t = f.stt;
   const seg = (n, a, k) => { const c = cast.get(who, n); fig.cn = n; if (!c) return { n, i: 0 }; const S = c.seg3 || [c.n, 0, 0], o = a === 0 ? 0 : a === 1 ? S[0] : S[0] + S[1]; return { n, i: o + Math.min(S[a] - 1, Math.floor(clamp(k, 0, 0.9999) * S[a])) }; };
+  const p2 = f.boss && f.phase === 2, was = fig.st; fig.st = f.st;
+  if (f.st === 'wind' && (was !== 'wind' || fig.atkFor !== f.atk || t < (fig.wt || 0))) { fig.atkFor = f.atk; const b = f.boss ? p2 && (FORM2[who] || {})[f.atk] : MAIN[who] === f.atk && fig.alt !== 1 ? 'atk_b' : ''; fig.alt = b && b === 'atk_b' && !f.boss ? 1 : 0; fig.atkN = b && owns(cast, who, b) ? b : atkClip(cast, who, f.atk); }
+  fig.wt = t; const atkN = fig.atkFor === f.atk && fig.atkN ? fig.atkN : atkClip(cast, who, f.atk);
+  if (f.st !== 'ready' && f.st !== 'enter' && f.st !== 'approach') fig.act = null;
   switch (f.st) {
-    case 'wind': return seg(atkClip(cast, who, f.atk), 0, t / (f.windT || 0.5));
-    case 'act': return seg(atkClip(cast, who, f.atk), 1, t / ((ATK[f.atk] || {}).act || 0.12));
-    case 'rec': return seg(atkClip(cast, who, f.atk), 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
-    case 'stun': fig.cn = 'stun'; return { n: 'stun', t: t * 0.4 / Math.max(0.2, f.stunT || 0.32) };
+    case 'wind': return seg(atkN, 0, t / (f.windT || 0.5));
+    case 'act': return seg(atkN, 1, t / ((ATK[f.atk] || {}).act || 0.12));
+    case 'rec': return seg(atkN, 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
+    case 'stun': { if (was !== 'stun' || t < (fig.wtS || 0)) { const L = [f.boss ? 'hurt' : 'stun2', 'stun'].filter((n) => owns(cast, who, n) && n !== fig.stunN); fig.stunN = L[0] || 'stun'; } fig.wtS = t; fig.cn = 'stun'; return { n: fig.stunN, t: t * lasts(cast, who, fig.stunN, 0.4) / Math.max(0.2, f.stunT || 0.32) }; }
     case 'stagger': case 'opened': fig.cn = 'open'; return t < 0.45 ? { n: 'openin', t } : { n: 'open', t };
     case 'block': fig.cn = 'block'; return { n: 'block', t };
     case 'shift': fig.cn = 'shift'; return { n: 'shift', t };
   }
-  if (sp > 6) { const w = cast.get(who, 'walk'), st = (w && w.stride) || 88, dir = Math.sign(f.vx) * f.face || 1; fig.gp = (((fig.gp + dir * sp * dt / (st * SC)) % 1) + 1) % 1; fig.cn = 'walk'; return { n: 'walk', u: fig.gp }; }
+  // a flourish: his arrival, a taunt, the flinch when the man beside him falls
+  if (fig.act) { fig.act.t += dt; if (fig.act.t < lasts(cast, who, fig.act.n, 0) && sp < 30) { fig.cn = fig.act.n; return fig.act; } fig.act = null; }
+  if (sp > 6) { const wn = p2 && owns(cast, who, 'walk2') ? 'walk2' : sp > 150 && owns(cast, who, 'charge') ? 'charge' : 'walk', w = cast.get(who, wn), st = (w && w.stride) || 88, dir = Math.sign(f.vx) * f.face || 1; fig.gp = (((fig.gp + dir * sp * dt / (st * SC)) % 1) + 1) % 1; fig.cn = wn; fig.calm = 0; return { n: wn, u: fig.gp }; }
   if ((f.guard || 0) >= 0.6 && who !== 'archer') return play('guard').t < 0.18 ? { n: 'guard', t: fig.ct } : { n: 'guard', t: 9 };
-  return play('idle');
+  fig.calm = (fig.calm || Math.random()) + dt; if (fig.calm > 2.6) { fig.calm = 0; const n = f.boss ? 'taunt' : 'idle2'; if (owns(cast, who, n) && (!f.boss || Math.random() < 0.5)) { fig.act = { n, t: 0 }; return fig.act; } }
+  return play(p2 && owns(cast, who, 'idle2') ? 'idle2' : 'idle');
 }
 export function chooseDuel(cast, so, who, fig, dt) { // the man across from him in a standoff
   const play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; }, pose = standoffPose(so), has = cast.has(who, 'sowait');
