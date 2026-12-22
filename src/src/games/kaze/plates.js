@@ -7,6 +7,7 @@ import { BOSS_LINES, DEATH_LINES, SHRINE_LINE, OPENINGS, LESSON, speech } from '
 export const HINT = {
   parry: { keys: ['parry'], text: 'White glint: steel on steel. Parry' }, dodge: { keys: ['dodge'], text: 'Red: too heavy for a blade. Slip past it' },
   gift: { keys: ['swap'], text: 'Change what you carry' },
+  arrowdrop: { keys: ['parry'], text: 'The spear can knock an arrow down. Raise your guard' }, arrowback: { keys: ['parry'], text: 'Iron fans throw arrows back. Time your guard' },
   club: { keys: ['swap'], text: 'He is heavier than a blade. Change what you carry' },
   arrow: { keys: ['wind', 'dodge'], text: 'No blade stops an arrow. Call the wind, or roll' },
   riposte: { keys: ['slash'], text: 'He is open. Strike now' }, heavy: { keys: ['heavy'], text: 'A heavy cut breaks a guard' },
