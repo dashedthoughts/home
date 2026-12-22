@@ -174,16 +174,16 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
       camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
       const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + 1.1 + tp * L + jy * 0.5, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
     }
-    cam.first = false; camera.fov = fovFor(cam.fov);
+    cam.first = false; camera.fov = fovFor(cam.fov); if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right
   }
   /** a camera that looks at a point: used by the showroom and the closing shots */
   function orbitCam(p, az, el, dist, ty, fov, sx = 0, sy = 0) {
     camera.position.set(p.x + Math.sin(az) * Math.cos(el) * dist, p.y + ty + Math.sin(el) * dist, p.z - Math.cos(az) * Math.cos(el) * dist); camera.up.set(0, 1, 0); camera.lookAt(p.x, p.y + ty, p.z);
-    camera.fov = fovFor(fov); camera.updateMatrixWorld(); const w = 2 * dist * Math.tan((camera.fov * Math.PI) / 360); // slide the picture so the car sits beside the panels
-    camera.position.addScaledVector(v1.setFromMatrixColumn(camera.matrixWorld, 0), -sx * w * aspect).addScaledVector(v2.setFromMatrixColumn(camera.matrixWorld, 1), -sy * w);
+    camera.fov = fovFor(fov); shift.x = sx; shift.y = sy; // a shifted lens puts the car beside the panels without moving the camera
   }
 
   // ---------------------------------------------------------------- per frame
+  const shift = { x: 0, y: 0 };
   let park = null; // the showroom or a closing shot: { at, kind, t }
   function district(S, dt) {
     const d = S.tunnel ? 'tunnel' : S.district === 'tunnel' ? 'docks' : S.district, k = dt > 0 ? ease(2.5, dt) : 1, E = ENV[d];
@@ -262,7 +262,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   }
   const ROOT = new THREE.Object3D(), GP = {}, GREEN = col('#2aff7a');
   function finish(dt, path, s) {
-    camera.near = 0.12; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); sky.position.copy(camera.position); sky.scale.setScalar(1);
+    camera.near = 0.12; if (shift.x || shift.y) camera.setViewOffset(1000 * aspect, 1000, -shift.x * 1000 * aspect, shift.y * 1000, 1000 * aspect, 1000); else if (camera.view) camera.clearViewOffset(); shift.x = shift.y = 0; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); sky.position.copy(camera.position); sky.scale.setScalar(1);
     glows.end(); pools.end(); shades.end(); smoke.update(dt); sparks.update(dt);
     if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
     cull(camera.position, park || !path ? 2600 : reach);
@@ -305,8 +305,8 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
         W3.set(a > 0 ? -0.4 : 0.4, 2.7, -2.7).applyMatrix4(tow.root.matrixWorld); glows.add(W3.x, W3.y, W3.z, 6, AMBER, 0.5 + 0.7 * Math.abs(a)); pools.add(tow.root.position.x, tow.root.position.y + 0.05, tow.root.position.z, 18, AMBER, 0.35 * Math.abs(a), 18);
         if (Math.random() < dt * 16) { W3.set(0, 1.0, -1.4).applyMatrix4(me.root.matrixWorld); smoke.emit(W3.x, W3.y, W3.z, (Math.random() - 0.5) * 0.6, 1.2, (Math.random() - 0.5) * 0.6, 0.35, 2.4, 0.3, 1.9, 0.12, 0.115, 0.12); }
       } else {
-        const tx = clamp(x, -2, 2); seat(me.root, path, s, tx, 0.22); me.pose(-0.01, 0, 0, 0.5, 0); light(me, path, s, tx, S); tails(me, 0.3, true);
-        [[7.2, -1.7, 2.3], [-6.8, 1.9, 0.35]].forEach(([ds, ox, rel], i) => { const v = cops[i]; if (!v) return; v.root.visible = true; seat(v.root, path, path.closed ? s + ds : clamp(s + ds, 0, path.L), clamp(tx + ox, -4, 4), rel); v.pose(0, 0, 0, 0.3, 0); light(v, path, s, tx, S); v.root.updateMatrixWorld(); tails(v, 0.1, false); beaconsOn(v, clock + i * 0.8); });
+        const tx = clamp(x, 0.8, 2); seat(me.root, path, s, tx, 0.22); me.pose(-0.01, 0, 0, 0.5, 0); light(me, path, s, tx, S); tails(me, 0.3, true);
+        [[3.1, -3.7, 0.62], [-5.4, -2.7, 0.2]].forEach(([ds, ox, rel], i) => { const v = cops[i]; if (!v) return; v.root.visible = true; seat(v.root, path, path.closed ? s + ds : clamp(s + ds, 0, path.L), tx + ox, rel); v.pose(0, 0, 0, 0.3, 0); light(v, path, s, tx, S); v.root.updateMatrixWorld(); tails(v, 0.1, false); beaconsOn(v, clock + i * 0.8); });
       }
       sample(path, s, o); const T = Math.min(1, K.t / 10), z = 1 - (1 - T) ** 3;
       orbitCam(me.root.position, o.h + (wreck ? Math.PI + 0.95 - 0.25 * z : 0.75 + 0.3 * z), 0.1 + 0.03 * z, (me.bike ? 7.4 : 9.4) * (f.zoom || 1), 1.0, 44, f.x, f.y);

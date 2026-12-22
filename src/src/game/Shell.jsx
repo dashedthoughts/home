@@ -46,7 +46,7 @@ function CircuitMap({ names, children, className = '' }) {
     </svg>
   );
 }
-const LABELS = [['skyway', 'Skyway', 620, 20, 'middle'], ['lantern', 'Lantern Row', 1270, 470, 'end'], ['tunnel', 'Underline', 800, 740, 'middle'], ['docks', 'The Docks', 143, 1230, 'middle'], ['bridge', 'Kite Bridge', -140, 520, 'start'], ['coil', 'The Coil', -120, -270, 'start']];
+const LABELS = [['skyway', 'Skyway', 930, 0, 'middle'], ['lantern', 'Lantern Row', 1270, 470, 'end'], ['tunnel', 'Underline', 800, 740, 'middle'], ['docks', 'The Docks', 143, 1230, 'middle'], ['bridge', 'Kite Bridge', -140, 520, 'start'], ['coil', 'The Coil', -120, -270, 'start']];
 
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
 const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 6H22M17 1l5 5-5 5', 'M5 22V11C5 6 9 3 13 3S20 6 20 11V20M15 15l5 5 5-5'];
@@ -149,8 +149,8 @@ export default function Shell() {
   // where the car sits beside the panels
   const compose = useCallback(() => {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
-    if (p === 'garage') g.frame(tall ? { x: 0, y: 0.27, zoom: 1.25 } : { x: 0.16, y: h < 480 ? 0 : 0.03, zoom: h < 480 ? 1.3 : 1.28 });
-    else g.frame(tall ? { x: 0, y: 0.29, zoom: 1.3 } : { x: -0.2, y: 0, zoom: 1.1 });
+    if (p === 'garage') g.frame(tall ? { x: 0, y: 0.24, zoom: 1.12 } : { x: 0.18, y: h < 480 ? 0.03 : 0.1, zoom: h < 480 ? 1.3 : 1.24 });
+    else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
   }, []);
   useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready]);
 
@@ -272,7 +272,7 @@ export default function Shell() {
       {phase === 'race' && touch && !paused && !final && <Touch input={input} />}
       {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onClick={() => togglePause()}><i /><i /></button>}
       {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} key={count} aria-live="assertive"><b>{count < 0 ? 'Go' : count}</b>{count > 0 && !touch && <span>Press ↑ just as the last light goes out for a flying start</span>}</div>}
-      {toast && phase === 'race' && <div className={`rl-toast ${toast.tone}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
+      {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 
       {phase === 'garage' && (
