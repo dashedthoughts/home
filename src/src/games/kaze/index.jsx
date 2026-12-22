@@ -56,7 +56,10 @@ class Engine {
       this.acc += dt; while (this.acc >= DT) { step(this.titleSim, blankInput()); this.acc -= DT; } this.titleSim.cues.length = 0;
       this.s = this.titleSim; this.draw(dt, 'title'); return;
     }
-    if (this.screen === 'play' && !this.manual) {
+    if (this.screen === 'play' && !this.manual && this.r.cine.active) { // the scene plays; the fight holds its breath
+      const I = this.input.snapshot(this.I), pv = this.cineI || (this.cineI = Object.assign({}, I)); for (const k in I) if (I[k] && !pv[k]) this.r.cine.skip(); Object.assign(pv, I); this.acc = 0;
+    } else if (this.screen === 'play' && !this.manual) {
+      this.cineI = null;
       const slow = this.slowF > 0 && !this.reduced(); if (this.slowF > 0) this.slowF--;
       this.acc += dt * (slow ? 0.25 : 1); let n = 0;
       while (this.acc >= DT && n < 6) { this.stepOnce(); this.acc -= DT; n++; }
@@ -88,7 +91,7 @@ class Engine {
   }
   draw(dt, mode) {
     const s = this.s; this.audio.extGust = this.r.gustLevel || 0; this.audio.update(s, dt, this.screen);
-    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', paused: mode === 'play' && this.screen !== 'play' });
+    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', manual: this.manual, paused: mode === 'play' && this.screen !== 'play' });
     this.emit();
   }
   emit(force) {
@@ -118,9 +121,12 @@ export default function Game({ onExit }) {
     window.addEventListener('touchstart', onTouch, { passive: true });
     // fonts used on the canvas (title cards, boss names, seal)
     try { document.fonts && document.fonts.load('700 40px "Noto Sans JP"', '竹の朝黄金棚田千鳥居雪峠暁城風割権六案山子大野門番静灯籠兵衛早瀬宗鉄'); } catch (e) { /* ignore */ }
+    E.r.swapLabel = () => E.input.labels().swap;
+    E.r.cine.beat = (b) => E.audio.cue({ k: 'cine', b }, E.s);
     window.__game = {
       id: 'kaze', state: () => E.s, input: E.input.script, engine: E,
       advance: (sec, o = {}) => { E.manual = true; const n = Math.round(sec / DT); for (let i = 0; i < n; i++) { E.stepOnce(); if (o.render) E.draw(DT, 'play'); } if (!o.render) E.draw(DT, E.screen === 'play' ? 'play' : 'title'); return E.s.phase; },
+      cine: (kind, boss, t) => { const C = E.r.cine; E.manual = true; if (kind !== 'gift') C.warm(boss); C.start(kind, boss); if (C.on) { C.on.t = t; E.draw(0, 'play'); } },
       freeze: (on) => { E.frozen = !!on; },
       reset: () => { E.manual = false; E.newRun({ chapter: 0, checkpoint: 0, fresh: true }); },
       goto: (chapter, checkpoint = 0, o = {}) => { E.newRun(Object.assign({ chapter, checkpoint, noPrologue: true, seed: 1 }, o)); return E.s.phase; },

@@ -8,6 +8,8 @@ from ink import paint
 CACHE = os.environ.get('KAZE_CACHE', '/tmp/claude-0/s/358011932596/scratchpad/kz/cache')
 SD, SM = 2.2, 1.25
 BOX = (-124, -10, 124, 152)
+if os.environ.get('CINE'): SD, SM = 5., 2.6  # the close-ups of the grand scenes: x_<who>, every other drawing
+CINE = {'ren': 'idle,heavy,dash,counter,guardin,sheathe,look,runsword', 'gonroku': 'idle,shift,cut,flurry,fall', 'ono': 'idle,shift,lunge,sweep,fall', 'shizu': 'idle,shift,flurry,rthrust,fall', 'hyoe': 'idle,shift,overhead,sweep,fall', 'sotetsu': 'idle,shift,rthrust,cut2,overhead,fall', 'r_split': 'guardidle', 'r_spear': 'guardidle', 'r_fans': 'guardidle'}
 def atlas(imgs, maxw):
     """shelf packing; returns sheet and rects"""
     order = sorted(range(len(imgs)), key=lambda i: -imgs[i].shape[0]); W = min(maxw, max(max(i.shape[1] for i in imgs)+2, int(np.sqrt(sum((i.shape[0]+2)*(i.shape[1]+2) for i in imgs))*1.12))); x = y = h = 0; R = [None]*len(imgs)
@@ -21,8 +23,12 @@ def atlas(imgs, maxw):
 def webp(S, q):
     b = io.BytesIO(); Image.fromarray(S).save(b, 'WEBP', quality=q, alpha_quality=32, method=5); return b.getvalue()
 def job(a):
-    who, name = a; t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); key = who.split(':')[-1]; D = []; M = []; OD = []; OM = []; tip = []; base = []; hd = []; nape = []
-    for i in range(n):
+    who, name = a; t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); key = who.split(':')[-1]; D = []
+    pick = list(range(n)); dts = [float(d) for d in c['dt']]
+    if os.environ.get('CINE'):
+        key = 'x_'+key; pick = list(range(0, n, 2)); dts = [sum(dts[i:i+2]) for i in pick]; n = len(pick)
+    D = []; M = []; OD = []; OM = []; tip = []; base = []; hd = []; nape = []
+    for i in pick:
         im = paint(fig, JS[i], c['poses'][i], X[i], BOX, SD, seed=(i//2) % 4, trails=c['tr'][i], drops=c['dr'][i]); an = fig.anch
         small = cv2.resize(im.astype(np.float32)*np.dstack([im[..., 3:4]/255.]*3+[np.ones_like(im[..., 3:4], np.float32)]), None, fx=SM/SD, fy=SM/SD, interpolation=cv2.INTER_AREA); al = np.maximum(small[..., 3:4], 1e-3); small = np.dstack([np.clip(small[..., :3]*255/al, 0, 255), small[..., 3]]).astype(np.uint8)
         for g, sc, L, O in ((im, SD, D, OD), (small, SM, M, OM)):
@@ -34,7 +40,7 @@ def job(a):
     os.makedirs(f'{CACHE}/{key}', exist_ok=True)
     for tag, L, O, q in (('d', D, OD, 46), ('m', M, OM, 50)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
-    m = dict(dt=[round(float(d), 4) for d in c['dt']], loop=bool(c['loop']), tip=tip, base=base, head=hd, **out)
+    m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, **out)
     for k in ('stride', 'seg3', 'ev', 'hold'):
         if c.get(k) is not None: m[k] = round(c[k], 2) if k == 'stride' else c[k]
     json.dump(m, open(f'{CACHE}/{key}/{name}.json', 'w'), separators=(',', ':')); return f'{key}/{name} {n}f {time.time()-t0:.0f}s {os.path.getsize(f"{CACHE}/{key}/{name}.d.webp")//1024}k {os.path.getsize(f"{CACHE}/{key}/{name}.m.webp")//1024}k'
@@ -56,9 +62,9 @@ if __name__ == '__main__':
     if sys.argv[1] == '--merge': merge(sys.argv[2]); sys.exit()
     J = []
     for w in sys.argv[1].split(','):
-        import clips_ren, clips_foes, clips_arms; C = clips_ren.C if w == 'ren' else clips_arms.ALL[w] if w.startswith('r_') else clips_foes.ALL[w]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else C
+        import clips_ren, clips_foes, clips_arms; C = clips_ren.C if w == 'ren' else clips_arms.ALL[w] if w.startswith('r_') else clips_foes.ALL[w]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else CINE[w].split(',') if os.environ.get('CINE') else C
         J += [('ren' if w == 'ren' else ('arms:' if w.startswith('r_') else 'foes:')+w, k) for k in only if k in C]
-    if os.environ.get('SKIP'): J = [j for j in J if not os.path.exists(f"{CACHE}/{j[0].split(':')[-1]}/{j[1]}.json")]
+    if os.environ.get('SKIP'): J = [j for j in J if not os.path.exists(f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{j[0].split(':')[-1]}/{j[1]}.json")]
     t = time.time()
     with Pool(int(os.environ.get('NP', 4))) as p:
         for r in p.imap_unordered(job, J, chunksize=1): print(r, flush=True)
