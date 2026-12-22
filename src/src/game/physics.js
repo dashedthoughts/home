@@ -39,7 +39,7 @@ export function stepBody(B, inp, env, dt, ev) {
   const V = B.V, sp = clamp(V / 80, 0, 1.2);
   const want = clamp(inp.steer, -1, 1);
   const back = want === 0 || Math.sign(want) !== Math.sign(B.steer || want);
-  const rate = (back ? 11 : 6.6 - 2.4 * sp) * (0.75 + 0.25 * car.turn);
+  const rate = 1.12 * ((back ? 11 : 6.6 - 2.4 * sp) * (0.75 + 0.25 * car.turn));
   B.steer += clamp(want - B.steer, -rate * dt, rate * dt);
   const st = B.steer;
 

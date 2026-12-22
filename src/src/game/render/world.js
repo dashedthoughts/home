@@ -291,7 +291,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     if (K.kind === 'win' || K.kind === 'lose' || K.kind === 'dawn') {
       if (first) setTime('dawn'); lampK.env.set(0.4, 30, 0, 0);
       const p = at(-1.2, 9), h = L0.h - 0.5; standAt(me, p[0], p[1], p[2], h, S); me.pose(0, 0, 0, -0.3, 0); tails(me, 0.1, false);
-      if (K.kind !== 'dawn') rivals.forEach((v, i) => { const lead = K.kind === 'lose' && i === 0, q = lead ? at(-7.4, 14.5) : at(5.6 + i * 3.4, 3.4 - i * 2.6); standAt(v, q[0], q[1], q[2], L0.h - 0.5 + i * 0.05, S); v.pose(0, 0, 0, 0, 0); v.brake(0); tails(v, 0.06, false); });
+      if (K.kind !== 'dawn') rivals.forEach((v, i) => { const lead = K.kind === 'lose' && i === 0, q = lead ? at(-7.4, 14.5) : K.kind === 'win' && i === 0 ? at(-6.2, 11.5) : at(5.6 + i * 3.4, 3.4 - i * 2.6); standAt(v, q[0], q[1], q[2], L0.h - 0.5 + i * 0.05, S); v.pose(0, 0, 0, 0, 0); v.brake(0); tails(v, 0.06, false); });
       const T = Math.min(1, K.t / 9), z = 1 - (1 - T) ** 3;
       orbitCam(me.root.position, h + Math.PI + 0.75 - 0.4 * z, 0.09 + 0.05 * z, (me.bike ? 6.4 : 8.8) * (f.zoom || 1) - 0.8 * z, 0.95, 42, f.x, f.y);
       mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0);
