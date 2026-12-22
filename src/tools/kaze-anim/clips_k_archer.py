@@ -1,0 +1,66 @@
+"""The archer: cold, side on, legs planted like a gate. He never hurries; the full draw is the picture and he knows it."""
+from foekit import *
+from clips_foes import LOOKS as L_
+LOOK = L_['archer']; w = 'archer'
+f = lambda *a, **k: fit(mk(*a, **k), w)
+lg = lambda front, *a, back='r', **k: LG(mk(*a, **k), w, front, back)
+G = lg(25, full(F(-28, 26, 0, 0, 0, 0, 40, 6), y=40, x=0, yaw=84, st=-4, pitch=4, sb=-4, hp=-2, hy=16, two=0., saya=0., lopen=0., ra=-118, rr=20, rs=2, re=16, la=-38, lr=27, ls=0, le=8, sa=-34, ss=0, rk=20, lk=20))
+NOCK = lg(22, G, y=42, x=-2, yaw=76, st=0, pitch=12, sb=10, hp=16, hy=20, la=-22, lr=20, ra=-30, rr=16, rs=-4, re=30, sa=-20, draw=.12, arrow=1.)
+LIFT = f(G, F(-20, 20, 0, 0, 0, 0, 40, 6), y=47, x=-2, yaw=86, st=-4, pitch=-6, sb=-10, la=56, lr=28, ra=62, rr=22, rs=-4, re=44, sa=10, hp=-10, hy=12, draw=.2, arrow=1.)
+FULL = f(G, F(-24, 38, 0, 0, 0, 0, 40, 4), y=32, x=-9, yaw=88, st=0, pitch=-10, sb=-8, la=4, lr=29, ls=0, ra=172, rr=11, rs=0, re=74, sa=0, hp=6, hy=8, draw=1., arrow=1., rk=44, lk=10, lens=.62, cam=18.)
+LOOSE_ = mk(FULL, arrow=0., draw=0., ra=176, rr=28, rs=-3, re=10, la=2, sa=-14, pitch=-14, sb=-12, y=32)
+DEEP = mk(G, F(-27, 33, -78, 0, 1, 0, 30, 4), y=26, x=-4, yaw=88, st=0, pitch=-12, sb=-12, la=12, lr=29, ra=170, rr=12, rs=0, re=80, sa=6, ss=0, hp=4, hy=8, draw=1., arrow=1., rk=-70, lk=12, lens=.62, cam=18.)
+DEEPL = mk(DEEP, arrow=0., draw=0., ra=186, rr=28, rs=-2, re=10, la=10, sa=-8, pitch=-16, sb=-16)
+GUARDP = f(G, F(-26, 16, -10, 0), y=39, x=-8, yaw=74, st=-6, pitch=-8, sb=-4, la=14, lr=18, le=30, ls=2, sa=30, ra=-150, rr=22, hp=6)
+KNOCK = f(G, F(-26, 20, -10, 32, 0, 3), y=43, x=-14, yaw=44, st=-24, pitch=-26, sb=-32, ra=-160, rr=27, la=48, lr=27, sa=40, hp=-42, hr=-10, hy=14)
+FOLD = lg(26, G, F(-30, 22, -40, 0), y=32, x=-12, yaw=80, st=6, pitch=36, sb=44, sr=-8, ra=-56, rr=14, rs=-6, la=-118, lr=26, sa=-60, hp=54, hy=-8)
+DOWNK = mk(G, F(-22, 18, -80, 0, 1, 0), y=25, x=-6, yaw=62, st=0, pitch=26, sb=28, la=-62, lr=24, le=10, sa=-10, ra=-44, rr=16, rs=-6, re=20, hp=24, hy=14, rk=-70, lk=30)
+KEYS = dict(guard=(G, 0), nock=(NOCK, 0), lift=(LIFT, 0), full=(FULL, 0), loose=(LOOSE_, 60), deep=(DEEP, 0), deepl=(DEEPL, 60), guardp=(GUARDP, 0), knock=(KNOCK, 0), fold=(FOLD, 0), downk=(DOWNK, 0))
+C = {}
+HP = dict(hp=.6, hy=.5); A = (.85, .06, .7); NB = dict(two=0., lopen=0.)
+def R(d): return mk(d, ra=d['ra']+360)
+C['idle'] = breath(G, 26, .45, 1.73, lambda p, a, b, d: dict(la=G['la']-.6*b, sa=G['sa']-.5*b))
+C['walk'] = stride(G, w, flex=14, hipadd=4, amp=dict(hip=1.2, knee=.8, ank=.85), up=lambda p, c, s, c2, G: dict(yaw=52-4*c, st=4+4*c, pitch=8, sb=4, hy=12, la=-40+1.4*c2, sa=-34+1.4*c2, ra=-110-6*c, rr=22))
+C['charge'] = stride(G, w, 20, RUN, 180, 180, stance=.36, lift=1.8, hipadd=-8, flex=8, amp=dict(hip=1.34, knee=.98), up=lambda p, c, s, c2, G: dict(yaw=34-7*c, pitch=42+c2, sb=12, st=2+8*c, roll=1.4*s, hp=-4, hy=10, la=-150+5*c, lr=26, sa=196+2*c2, ra=-56-46*c, rr=21, rs=0, re=22))
+# ---- the shot. An arrow, no hurry; up; and open, and down, until everything is one line; then his hands are simply apart
+C['shoot'] = blow3([(0, G), (4, NOCK), (5.4, still(NOCK, hp=3)), (8.6, LIFT), (10, still(LIFT, y=.4)), (13.4, mk(FULL, y=34, x=-7, rr=13, la=8, ra=164, draw=.86)), (15, FULL), (19, still(FULL, y=-.5, rr=-.3)), (22, still(FULL, y=-1., rr=-.6, sb=-1)), (23, mk(LOOSE_, rr=22)), (24, LOOSE_), (26, still(LOOSE_, sa=-10, sb=-2, ra=4)), (33, still(LOOSE_, sa=-16, sb=-1, ra=6, y=.4)),
+    (37, R(mk(G, F(-26, 31, 0, 0), y=37, x=-5, sa=-40, la=-20))), (41, R(mk(G, y=39.6))), (43, R(G))], (23, 3, 18), A, dict(hp=.4))
+# ---- the other shot: the bow above his head, the whole man long; and down on to one knee as it opens
+HIGHL = mk(LIFT, F(-16, 16, 0, 0), y=50, la=74, ra=78, rr=24, sa=16, hp=-16, sb=-12)
+C['atk_b'] = blow3([(0, G), (3.4, mk(NOCK, y=44)), (7.4, HIGHL), (10.6, still(HIGHL, y=.4, sb=-2)), (14, mk(DEEP, y=32, rfy=2, rr=14, la=26, ra=150, draw=.7)), (16, DEEP), (19, still(DEEP, y=-.3, rr=-.3)), (22, still(DEEP, y=-.7, rr=-.6, sb=-1)), (23, mk(DEEPL, rr=22)), (24, DEEPL), (26, still(DEEPL, sa=-10, sb=-2, ra=4)), (33, still(DEEPL, sa=-16, sb=-1, ra=6)),
+    (37.6, R(mk(G, F(-27, 30, -30, 0), y=33, x=-3, sa=-40, la=-20))), (41, R(mk(G, y=39))), (43, R(G))], (23, 3, 18), A, dict(hp=.4))
+C['guard'] = seq([(0, G), (3, mk(GUARDP, y=38, sa=36)), (6, GUARDP)], 7, .175)
+B0 = f(GUARDP, F(-26, 12, -10, 20), y=41, x=-13, pitch=-16, sb=-12, sa=46, la=24)
+C['block'] = seq([(0, B0), (3, still(B0, x=-1.5, sa=4)), (7, mk(GUARDP, x=-10, y=38)), (10, GUARDP)], 11, .3)
+C['stun'] = seq([(0, mk(KNOCK, x=-10, pitch=-19)), (2, KNOCK), (6.5, still(KNOCK, sb=-3, y=-1, la=10)), (10.6, mk(G, F(-29, 20, -20, 0), y=36, x=-9, pitch=26, sb=18, hp=18)), (15, G)], 16, .4, dict(hp=.6))
+C['stun2'] = seq([(0, mk(FOLD, x=-9, y=34, pitch=30, sb=36)), (2, FOLD), (6.5, still(FOLD, y=-1.4, sb=3)), (10.6, mk(G, F(-31, 20, -20, 0), y=41, x=-8, pitch=-4, sb=-6, hp=-8)), (15, G)], 16, .4, dict(hp=.6))
+C['openin'] = seq([(0, mk(KNOCK, x=-10, pitch=-19)), (2.5, still(KNOCK, x=-3, sb=-5)), (6, still(KNOCK, x=-3, sb=-6, y=-1)), (10.6, mk(DOWNK, y=23.4, sb=36), 'in'), (12.6, mk(DOWNK, y=25.6)), (15, DOWNK)], 16, .45, dict(hp=.8))
+C['open'] = breath(DOWNK, 22, 1.8, 1.1, lambda p, a, b, d: dict(la=DOWNK['la'], sa=DOWNK['sa'], hr=4*np.sin(2*np.pi*p)))
+SHY = f(G, F(-27, 13, 0, 10, 0, 2), y=43, x=-13, yaw=70, st=-6, pitch=-12, sb=-10, la=-2, lr=20, le=26, sa=22, ra=-140, rr=20, hp=-2, hy=-26)
+C['fear'] = seq([(0, G), (3, mk(G, F(-28, 20, 0, 6, 0, 3), x=-5, y=42)), (6.4, SHY), (13, still(SHY, y=-.6, hp=4)), (17, mk(SHY, F(-27, 16, 0, 0), y=41, x=-9, hy=10, hp=0, la=-20)), (22, mk(G, y=39.4)), (25, G)], 26, 1., HP)
+# ---- he lifts two fingers to feel which way the air is going
+WIND_ = f(G, F(-16, 16, 0, 0), y=48, x=-1, pitch=-4, sb=-6, ra=66, rr=24, rs=2, re=20, hp=-14, hy=22, la=-54, sa=-48)
+C['idle2'] = seq([(0, G), (6, mk(WIND_, y=46.6, ra=20, rr=16, hp=4)), (11, WIND_), (17, still(WIND_, ra=3, hp=-3)), (22, still(WIND_, ra=-1, hr=8)), (26, mk(WIND_, ra=30, rr=18, hp=10, hr=2)), (31, mk(G, y=41)), (35, G)], 36, 2.7, dict(hp=.8))
+# ---- going down
+HK = lambda rel, x1, a1, T=17: dict(rel=rel, T=T, x1=x1, a1=a1, g=340.)
+C['die1'] = thrown_arch(w, G, 34, 1., X=(-15, -29, -36, -44, -50), Y=(48, 50, 10), wp=(4, 18, 44, -270), hatk=HK(4, 12, -360), legs=(24, 34), arms=(40, 80), end=BACK(G, -50, l=(30, 0, 6), lk=50, ra=150, la=-10))
+C['die5'] = thrown_fold(w, G, 38, 38/31, wp=(4, 18, 46, 90), hatk=HK(3, 18, 360, 19), up=.85, end=BACK(G, -51, ra=-8, la=30, hr=14))
+C['die3'] = spun(w, G, 40, 1.38, (4, 18, 46, 90), 2, up=52, hatk=HK(5, 28, 360, 20))
+def die2():
+    """on to his knees, face up, feeling for the wind; then along the ground after his bow"""
+    k_ = lambda **q: KNP(G, -6, **mk(dict(la=-70, lr=26, sa=-20, lopen=0., ra=-100, rr=25), **q))
+    e = FACE(G, 24, ra=-4, rr=27, la=-176, rs=9)
+    k = [(0, mk(KNOCK, x=-10, pitch=-16)), (3, KNOCK), (8, mk(FOLD, F(-28, 8, -10, 0), x=-12, y=39, pitch=20, sb=30)), (13.6, k_(y=21.6, sb=26, hp=34), 'in'), (15.6, k_(y=25.4, sb=14, hp=20)), (22, k_(y=25.8, sb=-10, pitch=-4, hp=-36, ra=-76)), (29, k_(y=25.8, sb=-12, pitch=-4, hp=-38, ra=-70)), (34, mk(k_(y=24, sb=14, pitch=24, hp=20, ra=-20, la=-110), x=6)), (38, mk(e, y=e['y']+1, x=22, pitch=78, ra=6), 'in'), (39.6, mk(e, y=e['y']+2.2, pitch=82)), (41.4, e), (45, e)]
+    c = clip(step(K(k, 46, dict(hp=.6))), dur=1.53); let_go(c, w, 17, 6, 62, 90.); c['hold'] = True; hat_off(c, w, 24, 11, -44, -360, z1=-10.); return c
+C['die2'] = die2()
+def die4():
+    """one more: he gets the bow up, gets it half open; the arm has gone. He sits back on his heels and stays there"""
+    k_ = lambda y=25., **q: KNP(G, -6, y=y, **mk(dict(yaw=80, lopen=0., ropen=0., hy=10, rk=-40), **q)); sit = k_(20.6, r=-19, l=-23, sb=30, pitch=8, hp=56, yaw=50, ra=-88, rr=27, la=-80, lr=27, sa=-10, ropen=1.)
+    k = [(0, mk(FOLD, x=-9, y=34, sa=-40)), (3, mk(FOLD, sa=-40)), (8, k_(21.6, sb=26, hp=40, la=-60, sa=-30, ra=-50, rr=15), 'in'), (10, k_(25, sb=20, hp=30, la=-50, sa=-30, ra=-50, rr=15)), (15, k_(26, sb=-2, hp=4, la=14, lr=27, sa=6, ra=30, rr=18, re=50, draw=.2, arrow=1.)), (20, k_(26, sb=-6, pitch=-4, hp=4, la=8, lr=28.6, sa=4, ra=150, rr=9, re=60, draw=.75, arrow=1.)), (25, k_(25.8, sb=-5, pitch=-4, hp=8, la=5, lr=28.6, sa=2, ra=150, rr=8, re=60, draw=.66, arrow=1.)), (26, k_(25.8, sb=-2, hp=10, la=0, lr=28, sa=-8, ra=60, rr=16, draw=0., arrow=0.)),
+         (31, k_(24.6, sb=12, hp=24, la=-50, lr=26, sa=-30, ra=-60, rr=24)), (37, sit), (39, still(sit, y=.5, sb=-3)), (43, still(sit, y=-.6, sb=4, hp=8)), (49, still(sit, y=-.9, sb=5, hp=10))]
+    c = clip(K(k, 50, dict(hp=.6)), dur=50/28); let_go(c, w, 34, 5, 34, 90.); c['hold'] = True; hat_off(c, w, 42, 5, 24, 180, z1=8.); return c
+C['die4'] = die4()
+for n_, c_ in C.items():
+    if n_ in ('shoot', 'atk_b'): rest(c_, G)
+    if n_ not in ('walk', 'charge', 'open', 'openin'): clear(c_, w)
+LOOKS = {w: LOOK}; ALL = {w: finish(w, C)}

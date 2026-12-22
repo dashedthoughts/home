@@ -11,14 +11,11 @@ def tracks(fig, JS, X):
             for c, r in ((na//2, nr-1), (na//2-3, nr-2), (na//2+4, nr-1), (na//4, nr-1), (na//2+1, nr-4)): T.append(q(r, c)); W.append(2.0)
         elif g.kind == 'tail':
             for c, r in ((na//2, nr-1), (na//2-4, nr-1), (na//2+4, nr-2)): T.append(q(r, c)); W.append(2.2)
-        elif g.kind == 'slv': T.append(q(nr-1, 0)); W.append(1.7); T.append(q(nr-1, na//2)); W.append(1.0)
-        elif g.kind == 'mane': T.append(q(nr-1, na//2)); W.append(1.4)
         elif g.kind == 'cape':
             for c in (4, na//2, na-5): T.append(q(nr-1, c)); W.append(2.6)
-    for k in 'rl': T.append(np.array([j[k+'an']-j['F'+k][:, 0]*4 for j in JS])); W.append(1.3)
-    T.append(np.array([j['hd']-j['Fh'][:, 0]*13+j['Fh'][:, 1]*3 for j in JS])); W.append(1.1)
+    if not T: T.append(np.array([j['rwr'] for j in JS])); W.append(.01)
     return np.stack(T, 1), np.array(W)
-def fling(fig, JS, X, dt, vel, loop, span=.085, floor=170., amount=1.0, seed=3):
+def fling(fig, JS, X, dt, vel, loop, span=.07, floor=330., amount=1.0, seed=3):
     T, W = tracks(fig, JS, X); n, m, _ = T.shape; vel = np.broadcast_to(np.asarray(vel, float), (n,)); dt = np.asarray(dt)
     R = np.random.RandomState(seed); trails = [[] for _ in range(n)]; drops = [[] for _ in range(n)]
     cum = np.concatenate([[0], np.cumsum(dt)]); tot = cum[-1]
@@ -47,5 +44,5 @@ def fling(fig, JS, X, dt, vel, loop, span=.085, floor=170., amount=1.0, seed=3):
                     if not loop and j >= n: break
     # hold the number of strokes down: a few confident ones
     for i in range(n):
-        trails[i].sort(key=lambda q: -np.linalg.norm(q[0][0]-q[0][-1])*q[1].max()); trails[i] = trails[i][:5]
+        trails[i].sort(key=lambda q: -np.linalg.norm(q[0][0]-q[0][-1])*q[1].max()); trails[i] = trails[i][:1]; drops[i] = []  # one confident stroke behind the fastest thing, and no crumbs
     return trails, drops
