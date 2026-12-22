@@ -14,20 +14,21 @@
 // two thirds and the ink below it.
 import { clamp, lerp, rng, ribbon, makeCanvas, hash } from './brush.js';
 import P from './painted.json';
+import LAW from './people.json';
 
 const Q = P[9], BASE = 'media/kaze/c9-', TAU = Math.PI * 2;
 const ss = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const SOOT = [27, 23, 20], BLUE = [22, 30, 52];
-// px: where an upright phone looks, from start to end · dark: the ink at the foot · wash: the paper before the picture arrives
+// px: where an upright phone looks, [share of the scene, x] · tw: how much of the picture it must see across, so that nobody is cut in half · dark: the ink at the foot · wash: the paper before the picture arrives
 export const SCENES = {
-  prologue_ferry: { p: 'ferry', dur: 14, still: 8, pan: [-46, 60], zoom: [0, 0.03], px: [-130, 60], dark: BLUE, wash: [118, 134, 160] },
-  prologue_letter: { p: 'letter', dur: 14, still: 8, pan: [-14, 14], zoom: [0, 0.05], px: [0, 0], dark: SOOT, wash: [34, 30, 26] },
-  night1: { p: 'night1', dur: 13, still: 6, pan: [40, -34], zoom: [0, 0.06], fx: -250, px: [60, -250], dark: SOOT, wash: [150, 84, 56] },
-  night2: { p: 'night2', dur: 13, still: 6.5, pan: [-44, 44], zoom: [0, 0.04], px: [-420, 60], dark: SOOT, wash: [150, 76, 44] },
-  night3: { p: 'night3', dur: 14, still: 6.2, pan: [-50, 80], zoom: [0, 0.03], px: [-420, 420], dark: BLUE, wash: [112, 128, 156] },
-  night4: { p: 'night4', dur: 14, still: 8, pan: [-60, 60], zoom: [0, 0.05], fx: 300, px: [-160, 420], dark: BLUE, wash: [122, 138, 168] },
-  night5: { p: 'night5', dur: 13, still: 7, pan: [-34, 20], zoom: [0, 0.13], fx: 0, px: [-110, 0], dark: SOOT, wash: [150, 78, 48] },
-  ending_house: { p: 'house', dur: 15, still: 9, pan: [-26, 26], zoom: [0, 0.05], fx: 0, px: [0, 0], dark: SOOT, wash: [214, 198, 174] },
+  prologue_ferry: { p: 'ferry', dur: 14, still: 8, pan: [-46, 60], zoom: [0, 0.03], tw: 780, px: [[0, -30], [1, 10]], dark: BLUE, wash: [118, 134, 160] },
+  prologue_letter: { p: 'letter', dur: 14, still: 8, pan: [-14, 14], zoom: [0, 0.05], px: [[0, 0]], dark: SOOT, wash: [34, 30, 26] },
+  night1: { p: 'night1', dur: 13, still: 6, pan: [40, -34], zoom: [0, 0.06], fx: -250, tw: 700, px: [[0, -20], [0.42, -190], [1, -230]], dark: SOOT, wash: [150, 84, 56] },
+  night2: { p: 'night2', dur: 13, still: 6.5, pan: [-44, 44], zoom: [0, 0.04], tw: 900, px: [[0, -340], [0.2, -320], [0.4, -150], [0.76, -150], [1, -320]], dark: SOOT, wash: [150, 76, 44] },
+  night3: { p: 'night3', dur: 14, still: 6.2, pan: [-50, 80], zoom: [0, 0.03], tw: 720, px: [[0, -400], [0.16, -380], [0.5, 400], [1, 440]], dark: BLUE, wash: [112, 128, 156] },
+  night4: { p: 'night4', dur: 14, still: 8, pan: [-60, 60], zoom: [0, 0.05], fx: 300, tw: 760, px: [[0, -470], [0.3, -400], [0.72, 430], [1, 450]], dark: BLUE, wash: [122, 138, 168] },
+  night5: { p: 'night5', dur: 13, still: 7, pan: [-34, 20], zoom: [0, 0.13], fx: 0, tw: 640, px: [[0, -90], [0.5, 0], [1, 0]], dark: SOOT, wash: [150, 78, 48] },
+  ending_house: { p: 'house', dur: 15, still: 9, pan: [-26, 26], zoom: [0, 0.05], fx: 0, tw: 870, px: [[0, 0]], dark: SOOT, wash: [214, 198, 174] },
 };
 
 // ---------- the pictures: fetched once, decoded while their scene is showing ----------
@@ -41,6 +42,7 @@ function want(name) {
   return e;
 }
 function get(name) { const e = want(name); if (e.st === 1) { e.st = 2; createImageBitmap(e.blob).then((b) => { e.img = b; e.st = 3; }).catch(() => { e.st = 9; }); } return e.st === 3 ? e.img : null; }
+const LOG = { on: false, a: [] }; export const measure = (on) => { LOG.on = on; LOG.a = []; return LOG.a; }; // for the check pictures: everybody drawn, where the feet are and how tall he stands
 const LS = {}, NS = {}, layersOf = (id) => LS[id] || (LS[id] = Q ? Q.layers.filter((l) => l.name.startsWith(SCENES[id].p + '-')) : []), namesOf = (id) => NS[id] || (NS[id] = ['atlas', ...layersOf(id).flatMap((l) => l.t.map((q) => q[0]))]);
 export function preloadScene(id) { if (SCENES[id] && Q) for (const n of namesOf(id)) want(n); }
 export function sceneReady(id) { if (!Q) return false; for (const n of namesOf(id)) { const e = shelf.get(n); if (!e || e.st !== 3) return false; } return true; }
@@ -51,13 +53,14 @@ export function dropScenes(keep) {
 }
 
 // ---------- the lens ----------
-const V = { g: null, W: 0, H: 0, u: 1, cx: 0, cy: 0, x: 0, p: 0, z: 0, fx: 0, fy: 40, t: 0, k: 1, S: null, map: null, still: false };
+const V = { g: null, W: 0, H: 0, u: 1, cx: 0, cy: 0, x: 0, p: 0, z: 0, fx: 0, fy: 40, t: 0, k: 1, S: null, map: null, still: false, pic: '' };
 const U = (f) => V.u * (1 + V.z * f);
 const X = (x, f) => V.cx + (V.fx - V.x * (1 + (f - 0.5) * 0.16) - V.p * f) * V.u + (x - V.fx) * U(f);
 const Y = (y, f) => V.cy + V.fy * V.u + (y - V.fy) * U(f);
 // one plane of the picture; o: { x, y, rot, skew, al, sy } moves it about its own origin
 function lay(name, o) {
-  const l = V.map[name]; if (!l) return; const g = V.g, f = l.f, k = U(f); g.save(); g.globalAlpha = (o && o.al !== undefined ? o.al : 1) * V.k;
+  const l = V.map[name]; if (!l) return; const g = V.g, f = l.f, k = U(f); if (LOG.on && Q.who[V.pic]) for (const n in Q.who[V.pic]) { const w = Q.who[V.pic][n]; if (w[1] === l.name) LOG.a.push([V.pic, n, w[0], X((o && o.x) || 0, f) + w[2] * k, Y((o && o.y) || 0, f) + w[3] * k, w[4] * k * ((o && o.sy) || 1), Y(LAW.law[V.pic].h, f), 1]); }
+  g.save(); g.globalAlpha = (o && o.al !== undefined ? o.al : 1) * V.k;
   g.translate(X((o && o.x) || 0, f), Y((o && o.y) || 0, f)); if (o && o.rot) g.rotate(o.rot); if (o && (o.skew || o.sy)) g.transform(1, 0, o.skew || 0, o.sy || 1, 0, 0);
   for (let i = 0; i < l.t.length; i++) { const t = l.t[i], im = get(t[0]); if (im) g.drawImage(im, t[1] * k, t[2] * k, t[3] * k + (i < l.t.length - 1 ? 0.8 : 0), t[4] * k); }
   g.restore();
@@ -66,6 +69,11 @@ function lay(name, o) {
 function spr(name, x, y, f, sc = 1, fl = 1, al = 1, rot = 0) {
   const s = Q.sprites[name], im = get('atlas'); if (!s || !im) return; const h = half ? 0.5 : 1, k = (U(f) * sc) / s[6], g = V.g; g.save(); g.globalAlpha = clamp(al, 0, 1) * V.k; g.translate(X(x, f), Y(y, f)); if (rot) g.rotate(rot); if (fl < 0) g.scale(-1, 1);
   g.drawImage(im, s[0] * h, s[1] * h, s[2] * h, s[3] * h, -s[4] * s[6] * k, -s[5] * s[6] * k, s[2] * k, s[3] * k); g.restore();
+}
+// people: how tall somebody is on the paper follows from who it is (one height chart) and from where the feet stand (one law of perspective per picture), see people.json
+const man = (y) => { const q = LAW.law[V.pic]; return q.k * (y - q.h); };
+function person(sprite, n, t, per, x, y, f, face = 1, al = 1, rot = 0) {
+  const q = Q.stand[sprite], h = LAW.chart[q[1]] * man(y), sc = h / q[0]; spr(typeof t === 'string' ? t : fr(sprite, n, t, per), x, y, f, sc, face, al, rot); if (LOG.on) LOG.a.push([V.pic, sprite, q[1], X(x, f), Y(y, f), h * U(f), Y(LAW.law[V.pic].h, f), al]); return h;
 }
 const fr = (name, n, t, per) => { const i = Math.floor((((t / per) % 1) + 1) % 1 * n); return i ? name + '.' + i : name; };
 // light and mist: one soft disc per colour, laid with 'screen' (light) or plain (mist)
@@ -119,7 +127,7 @@ function ferry(t, d) {
   // the moon's road on the water, breaking and closing
   for (let i = 0; i < 46; i++) { const q = hash(i, 5), y = 62 + 250 * q * q + 20 * q, w = (16 + 70 * q) * (0.5 + 0.5 * Math.sin(t * (0.9 + hash(i, 6)) + i * 2.1)), x = 300 + (hash(i, 7) - 0.5) * (70 + 210 * q) + Math.sin(t * 0.8 + i) * 5; if (w < 3) continue; g.globalAlpha = 0.85 * V.k; g.fillStyle = '#fdfaf0'; g.beginPath(); g.ellipse(X(x, 0.4), Y(y, 0.4), w * V.u, (1 + 3.2 * q) * V.u, 0, 0, TAU); g.fill(); }
   const bx = lerp(-190, 40, go), by = 190 + Math.sin(t * 1.15) * 3.2, rot = Math.sin(t * 1.15 + 0.9) * 0.011 + Math.sin(t * 0.7) * 0.004, c = Math.cos(rot), s = Math.sin(rot), at = (x, y) => [bx + x * c - y * s, by + x * s + y * c];
-  const [mx, my] = at(-248, -26); spr(fr('ferryman', 12, t, 3.9), mx, my, 1, 0.92, 1, 1, rot); lay('boat', { x: bx, y: by, rot }); const [lx, ly] = at(320, -140); glow(lx, ly, 1, 130, 120, AMB, 0.55 * flick(t, 1));
+  const [mx, my] = at(-248, -12); person('ferryman', 12, t, 3.9, mx, my, 1, 1, 1, rot); lay('boat', { x: bx, y: by, rot }); const [lx, ly] = at(320, -140); glow(lx, ly, 1, 130, 120, AMB, 0.55 * flick(t, 1));
   // ripples leaving the hull
   for (let i = 0; i < 7; i++) { const q = (t * 0.22 + i / 7) % 1; g.globalAlpha = 0.34 * Math.sin(q * Math.PI) * V.k; g.strokeStyle = '#26324f'; g.lineWidth = (3 - 2 * q) * V.u; g.beginPath(); g.ellipse(X(bx - 10, 1), Y(by + 26 + 34 * q, 1), (300 + 130 * q) * V.u, (8 + 26 * q) * V.u, 0, 0.12 * Math.PI, 0.88 * Math.PI); g.stroke(); }
   mist(4, 9, 150, 0.8, 420, 26, [232, 235, 238], 0.35, 22); lay('near'); g.globalAlpha = 1;
@@ -226,7 +234,7 @@ function letter(t, d) {
   g.globalAlpha = 1;
 }
 
-// ---------- night one: the roof comes down, and six children under his coat ----------
+// ---------- night one: the roof comes down, and three children under his coat ----------
 function night1(t, d) {
   const falls = [d * 0.24, d * 0.47, d * 0.7], g = V.g; let hit = 0, sh = 0; for (const f of falls) { const a = t - f - 0.95; if (a > 0) { hit = Math.max(hit, Math.exp(-a * 2.2)); sh += Math.exp(-a * 5) * Math.sin(a * 46) * 5; } } if (V.still) hit = sh = 0;
   lay('sky'); glow(330, 20, 0.1, 620, 460, FIRE, 0.42 * flick(t, 1) + hit * 0.3); mist(5, 12, -240, 0.12, 420, 90, [40, 32, 28], 0.4, -18);
@@ -247,47 +255,53 @@ function night1(t, d) {
 
 // ---------- night two: they walk past the silver, the rice and the children ----------
 function night2(t, d) {
-  const g = V.g; lay('fire'); glow(180, 60, 0.14, 700, 320, FIRE, 0.36 * flick(t, 1)); for (let i = 0; i < 9; i++) fire(-560 + i * 160 + 40 * hash(i, 3), 168, 0.14, 0.75 + 0.75 * hash(i, 4), i * 1.9, 0.8); embers(50, 51, -800, 800, 160, -240, 0.2, 60, 2.4, 0.9, 60); lay('room');
+  const g = V.g; lay('fire'); glow(180, 60, 0.14, 700, 320, FIRE, 0.36 * flick(t, 1)); for (let i = 0; i < 9; i++) fire(-560 + i * 160 + 40 * hash(i, 3), 168, 0.14, 0.75 + 0.75 * hash(i, 4), i * 1.9, 0.8); embers(50, 51, -800, 800, 160, -240, 0.2, 60, 2.4, 0.9, 60); lay('paper');
+  { const l = [[-790, -424], [-376, -4], [464, 822]], f = 0.35; g.save(); g.beginPath(); for (const [a, b] of l) g.rect(X(a, f), Y(-184, f), X(b, f) - X(a, f), Y(150, f) - Y(-184, f)); g.clip();
+    for (let i = 0; i < 9; i++) { const x = -1500 + (((i * 300 + 40 * hash(i, 5) + t * 104) % 2700) + 2700) % 2700, sc = (man(150) * 1.12) / Q.stand.shade[0]; if (x > -1000 && x < 1000) spr(fr('shade', 12, t + i * 0.41, 1.3), x, 158, f, sc, 1, 0.62 + 0.1 * flick(t, i)); } g.restore(); } lay('room');
   // light from the fire across the boards
   glow(-190, 250, 0.4, 330, 70, FIRE, 0.22 * flick(t, 3)); glow(230, 250, 0.4, 330, 70, FIRE, 0.24 * flick(t, 6));
-  // the file of soldiers. One stops, looks at the children, and asks
-  const per = 1.32, v = 118, a0 = d * 0.36, a1 = d * 0.74, start = (i) => -330 - i * 235 + v * 3.2;
-  for (let i = 0; i < 8; i++) {
-    let x = start(i) + v * t, w = t + i * 0.37, face = 1;
-    if (i === 3 && t > a0) { const back = Math.max(0, t - a1); x = start(3) + v * (a0 + back); w = back || 0.33; if (t > a0 + 0.18 && t < a1 - 0.15) face = -1; }
-    if (i > 3) x -= 60 * ss(a0, a0 + 2, t); if (x < -1000 || x > 1010) continue; glow(x, 236, 0.8, 90, 12, [0, 0, 0], 0.5, false); spr(fr('soldier', 12, w, per), x, 232, 0.8, 1.02, face, 1);
-  }
+  // one of them stops in the open screen, bends to the children, and asks. The rest are shadows going by on the paper
+  const a0 = d * 0.30, a1 = d * 0.80, sx = 236, v = 150, walk = 1.25; let x = sx, w = 0;
+  if (t < a0) x = sx + v * (a0 - t); else if (t > a1) x = sx + v * 1.05 * (t - a1); w = t < a0 ? t - a0 : t - a1; const ask = t >= a0 && t < a1, bend = Math.min(ss(a0 + 0.3, a0 + 1.7, t), 1 - ss(a1 - 1.3, a1 - 0.1, t));
+  if (x < 1250) { glow(x, 238, 0.8, 150, 15, [0, 0, 0], 0.55, false); if (ask) { const i = Math.round(bend * 9 + bend * (1 + Math.sin(t * 1.7))); person('soldierask', 12, i ? 'soldierask.' + i : 'soldierask', 0, x, 234, 0.8, -1); } else person('soldier', 12, w, walk, x, 234, 0.8, t < a0 ? -1 : 1); }
   lay('front'); for (let i = 0; i < 7; i++) { const a = Math.max(0, Math.sin(t * 0.9 + i * 2.2)) ** 14; if (a < 0.05) continue; const x = X(450 + 200 * hash(i, 61), 1.15), y = Y((i & 1 ? 168 : 282) + 10 * hash(i, 62), 1.15), r = 17 * a * V.u; g.globalAlpha = a * V.k; g.strokeStyle = '#fff6df'; g.lineWidth = 1.8 * V.u; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
   mist(4, 16, 250, 1, 420, 40, [60, 40, 32], 0.3, 20); embers(14, 55, -900, 900, 330, -470, 1.5, 80, 5, 0.6, 120);
 }
 
-// ---------- night three: a barefoot boy at the gate, and forty torches turning to follow him ----------
-const MEN = Array.from({ length: 40 }, (_, i) => { const b = hash(i, 72), row = i % 3; return { x: -60 + (i / 39) * 1500 + 26 * hash(i, 71), y: 176 + row * 13 + 5 * b, sc: 0.36 + row * 0.045, ph: b * 2, row }; }).sort((a, b) => a.y - b.y);
+// ---------- night three: a barefoot boy at the gate, and forty lights on the hill turning to follow him ----------
+const HILL = [[-130, 160], [60, 146], [230, 112], [340, 60], [480, 40], [600, 6], [720, -30], [900, -40]], HL = [0]; for (let i = 1; i < HILL.length; i++) HL.push(HL[i - 1] + Math.hypot(HILL[i][0] - HILL[i - 1][0], HILL[i][1] - HILL[i - 1][1]));
+const along = (P, S, q) => { const L = clamp(q, 0, 1) * S[S.length - 1]; let i = 1; while (i < S.length - 1 && S[i] < L) i++; const u = (L - S[i - 1]) / (S[i] - S[i - 1]); return [lerp(P[i - 1][0], P[i][0], u), lerp(P[i - 1][1], P[i][1], u)]; };
 function night3(t, d) {
-  const g = V.g, t0 = d * 0.16, v = 1560 / (d * 0.42), bx = -700 + v * Math.max(0, t - t0);
-  lay('sky'); glow(-700, 40, 0.1, 460, 300, FIRE, 0.4 * flick(t, 1)); lay('hill'); for (let i = 0; i < 4; i++) fire(-820 + i * 70, 78, 0.21, 0.9 + 0.4 * hash(i, 7), i * 1.3, 0.85); mist(4, 21, 130, 0.25, 460, 34, [206, 214, 226], 0.55, 10); lay('road');
-  // every man walks toward the fire until the boy has passed him; then he turns
-  for (const m of MEN) {
-    const turn = t0 + (m.x + 700) / (v + 26) + 0.55 + m.ph * 0.35, before = Math.min(t, turn), after = Math.max(0, t - turn - 0.35), x = m.x - 26 * before + (62 * 14 / Math.max(14, d)) * after, face = t < turn ? -1 : 1; if (x < -330 || x > 1050) continue;
-    const mv = t < turn || after > 0, w = mv ? t + m.ph : 0.3, per = after > 0 ? 0.8 : 1.4, ht = 232 * m.sc, tx = x + face * 24 * m.sc * 2.2, ty = m.y - ht * 1.1 + Math.sin((w / per) * TAU * 2) * 1.2, sc = m.sc;
-    spr(fr('soldier', 12, w, per), x, m.y, 0.45, sc, face, 1); g.globalAlpha = V.k; g.strokeStyle = '#15110f'; g.lineWidth = 5.5 * sc * V.u; g.beginPath(); g.moveTo(X(x + face * 16 * sc * 2, 0.45), Y(m.y - ht * 0.58, 0.45)); g.lineTo(X(tx, 0.45), Y(ty, 0.45)); g.stroke();
-    const lean = after > 0 ? -0.3 : t > turn ? 0 : 0.2; spr(fr('torch', 6, t + m.ph, 0.5), tx, ty, 0.45, 0.62 + m.sc * 0.6, 1, 1, lean); const fl = t > turn ? Math.exp(-(t - turn) * 2.4) : 0; glow(tx, ty - 12, 0.45, 62 + 60 * fl, 58 + 56 * fl, AMB, 0.55 * flick(t, m.ph * 9) + 0.35 * fl); glow(tx, m.y + 5, 0.45, 60, 9, FIRE, 0.45);
+  const g = V.g, t0 = d * 0.16, v = 1560 / (d * 0.42), bx = -700 + v * Math.max(0, t - t0), seen = t0 + d * 0.13, tn = V.still ? 0 : t;
+  lay('sky'); glow(-700, 40, 0.1, 460, 300, FIRE, 0.4 * flick(t, 1)); lay('hill'); for (let i = 0; i < 4; i++) fire(-820 + i * 70, 78, 0.21, 0.9 + 0.4 * hash(i, 7), i * 1.3, 0.85);
+  // forty men are forty points of fire on the far road, going down to the burning school. Then one of them sees the boy, and the word runs up the hill: every light flares, stops, and turns
+  for (let i = 0; i < 38; i++) {
+    const q0 = 0.02 + Math.pow(i / 39, 0.86), turn = seen + q0 * 1.5 + 0.12 * hash(i, 73), go = Math.min(tn, turn), back = Math.max(0, tn - turn - 0.5), q = q0 + 0.018 * (hash(i, 76) - 0.5) + 0.07 - 0.011 * go + 0.016 * back, a = clamp(Math.min(q * 30, (1.0 - q) * 24), 0, 1); if (a < 0.02) continue;
+    const [x, y] = along(HILL, HL, q), s = lerp(1.75, 0.55, Math.pow(q, 0.8)), fl = tn > turn ? Math.exp(-(tn - turn) * 1.5) : 0, bob = Math.sin(tn * 5 + i * 2) * 1.6 * s, r = (4.6 * s + 5 * fl * s) * U(0.2), sx = X(x + 5 * hash(i, 74), 0.2), sy = Y(y - 13 * s + bob, 0.2);
+    glow(x, y - 13 * s, 0.2, (27 + 60 * fl) * s, (27 + 56 * fl) * s, AMB, a * (0.6 * flick(t, i * 1.7) + 0.4 * fl)); g.globalAlpha = a * V.k; g.fillStyle = '#ff9a3c'; g.beginPath(); g.ellipse(sx + (tn > turn ? -1 : 1) * r * 0.5, sy - r * 0.6, r * 0.85, r * 1.7, (tn > turn ? -0.35 : 0.3), 0, TAU); g.fill(); g.fillStyle = '#fff0c4'; g.beginPath(); g.ellipse(sx, sy, r * 0.5, r * 0.95, 0, 0, TAU); g.fill();
   }
-  const run = () => { if (t < t0 - 0.1 || bx > 1150) return; glow(bx, 262, 0.92, 120, 11, [16, 20, 36], 0.6, false); spr(fr('boyrun', 12, t, clamp(230 / v, 0.7, 1.2)), bx, 258, 0.92, 0.98, 1, 1); };
+  g.globalAlpha = 1; mist(4, 21, 130, 0.25, 460, 34, [206, 214, 226], 0.45, 10); lay('road');
+  // only the nearest two have a man under them
+  for (let i = 0; i < 2; i++) {
+    const turn = seen + 0.1 + i * 0.45, go = Math.min(tn, turn), back = Math.max(0, tn - turn - 0.45), y = 176 + i * 9, x = [430, 610][i] - 24 * go + 34 * back, face = tn < turn ? -1 : 1, mv = tn < turn || back > 0, h = person('shade', 12, mv && !V.still ? t + i : 0.3, back > 0 ? 0.95 : 1.4, x, y, 0.45, face, 0.86), tx = x + face * h * 0.26, ty = y - h * 0.98, fl = tn > turn ? Math.exp(-(tn - turn) * 1.8) : 0;
+    g.globalAlpha = V.k; g.strokeStyle = '#17120f'; g.lineWidth = 2.2 * V.u; g.beginPath(); g.moveTo(X(x + face * h * 0.17, 0.45), Y(y - h * 0.55, 0.45)); g.lineTo(X(tx, 0.45), Y(ty, 0.45)); g.stroke(); spr(fr('torch', 6, t + i, 0.5), tx, ty, 0.45, h / 130, 1, 1, back > 0 ? -0.3 : 0.2); glow(tx, ty - 8, 0.45, 84 + 70 * fl, 78 + 66 * fl, AMB, 0.6 * flick(t, i * 9) + 0.3 * fl); glow(tx, y + 6, 0.45, 80, 10, FIRE, 0.5);
+  }
+  const run = () => { if (t < t0 - 0.1 || bx > 1200) return; glow(bx, 266, 0.92, 140, 12, [16, 20, 36], 0.6, false); person('boyrun', 12, t, clamp(290 / v, 0.7, 1.2), bx, 262, 0.92, 1); };
   if (bx < -500) { run(); lay('gate'); } else { lay('gate'); run(); }
   lay('near'); embers(26, 75, -960, -100, 230, -430, 0.8, 70, 2.8, 0.9, 260);
 }
 
 // ---------- night four: forty who were not pilgrims, and the one who lit the pass for them ----------
 const WAY = [[-860, 262], [-780, 250], [-420, 214], [-160, 158], [30, 84], [150, 10], [262, -92]], WL = [0]; for (let i = 1; i < WAY.length; i++) WL.push(WL[i - 1] + Math.hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]));
-function way(q) { const L = clamp(q, 0, 1) * WL[WL.length - 1]; let i = 1; while (i < WL.length - 1 && WL[i] < L) i++; const u = (L - WL[i - 1]) / (WL[i] - WL[i - 1]); return [lerp(WAY[i - 1][0], WAY[i][0], u), lerp(WAY[i - 1][1], WAY[i][1], u)]; }
+const way = (q) => along(WAY, WL, q);
 function night4(t, d) {
   const g = V.g; lay('sky'); mist(5, 31, -120, 0.1, 460, 46, [214, 222, 236], 0.4, 12); lay('far'); mist(5, 33, 40, 0.2, 480, 60, [226, 232, 242], 0.6, 16); lay('path');
-  for (let i = 0; i < 40; i++) { // the first of them are already at the top
-    const q = 1.04 - i * 0.0335 + t * 0.0125 * (0.96 + 0.08 * hash(i, 82)); if (q > 1 || q < 0) continue; const [x, y] = way(q), sc = lerp(1.02, 0.2, Math.pow(q, 1.25)), side = (hash(i, 81) - 0.5) * 26 * sc, a = clamp(Math.min((1 - q) * 22, q * 22 + 0.2), 0, 1);
-    glow(x - 16 * sc, y + side + 3, 0.45, 46 * sc, 6 * sc, [40, 52, 86], 0.6 * a, false); spr(fr('pilgrim', 12, t + i * 0.31, 1.5), x, y + side, 0.45, sc, 1, a);
-    // under the straw, now and then, a hand's breadth of steel finds the lamp
-    if (i % 6 === 2) { const s = Math.max(0, Math.sin(t * 0.8 + i * 1.7)) ** 30 * ss(0.3, 0.45, t / d); if (s > 0.04) { const gx = X(x + 9 * sc, 0.45), gy = Y(y + side - 48 * sc, 0.45), r = (30 * sc + 8) * s * V.u; g.globalAlpha = s * V.k; g.strokeStyle = '#fffaf0'; g.lineWidth = 2.4 * V.u; g.beginPath(); g.moveTo(gx - r * 0.5, gy + r); g.lineTo(gx + r * 0.5, gy - r); g.moveTo(gx - r * 0.4, gy); g.lineTo(gx + r * 0.4, gy); g.stroke(); } }
+  // what is left of the forty: footprints going up into the snow, and a thread of straw hats sinking behind the lip of each drift
+  for (let i = 0; i < 9; i++) { const q = 0.565 + i * 0.05 + 0.022 * hash(i, 83) + t * 0.0032, a = clamp(Math.min((1 - q) * 14, (q - 0.55) * 60), 0, 1); if (a < 0.02) continue; const [x, y] = way(q), h = man(y), b = Math.abs(Math.sin(t * 2.1 + i * 1.3)); glow(x, y + 1, 0.45, h * 0.32, h * 0.05, [60, 74, 110], 0.6 * a, false); spr(i % 2 ? 'hat.1' : 'hat', x + (hash(i, 84) - 0.5) * h * 0.2, y - h * (0.03 + 0.03 * b), 0.45, (h * 0.34) / 38, 1, a); }
+  for (let i = 0; i < 3; i++) { // three still close enough to be men
+    const q = 0.115 + i * 0.155 + t * 0.0062, [x, y] = way(q), h0 = man(y); glow(x - 0.1 * h0, y + 3, 0.45, h0 * 0.42, h0 * 0.05, [40, 52, 86], 0.6, false); const h = person('pilgrim', 12, t + i * 0.47, 1.7, x, y, 0.45, 1);
+    // under the straw, once or twice, a hand's breadth of steel finds the lamp
+    if (i === 1) { const s = Math.max(0, Math.sin(t * 0.8 + 1.7)) ** 30 * ss(0.3, 0.45, t / d); if (s > 0.04) { const gx = X(x + 0.07 * h, 0.45), gy = Y(y - 0.42 * h, 0.45), r = 36 * s * V.u; g.globalAlpha = s * V.k; g.strokeStyle = '#fffaf0'; g.lineWidth = 2.4 * V.u; g.beginPath(); g.moveTo(gx - r * 0.5, gy + r); g.lineTo(gx + r * 0.5, gy - r); g.moveTo(gx - r * 0.4, gy); g.lineTo(gx + r * 0.4, gy); g.stroke(); } }
   }
   snow(120, 85, 0.3, 34, 1.7, 0.85); mist(4, 36, 210, 0.7, 460, 44, [232, 238, 246], 0.4, 26);
   const fl = flick(t, 1); lay('near'); glow(415, -27, 1.1, 300, 270, AMB, 0.42 * fl); glow(415, -27, 1.1, 90, 90, [255, 226, 160], 0.5 * fl); glow(330, 232, 0.8, 330, 46, AMB, 0.20 * fl);
@@ -311,8 +325,8 @@ function house(t, d) {
   if (slide < 1) {
     const l = V.map.room, tl = l.t[l.t.length - 1], im = get(tl[0]), f = 0.55, k = U(f);
     if (im) {
-      const sx = im.width / tl[3], pw = 187; g.save(); g.beginPath(); g.rect(X(-560, f), Y(-268, f), 1120 * k, 448 * k); g.clip(); g.globalAlpha = V.k;
-      for (const sd of [-1, 1]) for (let i = 2; i >= 0; i--) { const e = ss(i * 0.1, 0.74 + i * 0.13, slide), x = i * pw + (560 - i * pw + 6) * e, a = sd > 0 ? x : -x - pw; g.drawImage(im, (560 - tl[1]) * sx, (-266 - tl[2]) * sx, 230 * sx, 440 * sx, X(a, f), Y(-266, f), pw * k + 0.8, 444 * k); g.fillStyle = 'rgba(40,30,20,.10)'; g.fillRect(X(a, f), Y(-266, f), pw * k, 444 * k); }
+      const sx = im.width / tl[3], pw = 187; g.save(); g.beginPath(); g.rect(X(-560, f), Y(-114, f), 1120 * k, 294 * k); g.clip(); g.globalAlpha = V.k;
+      for (const sd of [-1, 1]) for (let i = 2; i >= 0; i--) { const e = ss(i * 0.1, 0.74 + i * 0.13, slide), x = i * pw + (560 - i * pw + 6) * e, a = sd > 0 ? x : -x - pw; g.drawImage(im, (566 - tl[1]) * sx, (-110 - tl[2]) * sx, 224 * sx, 284 * sx, X(a, f), Y(-114, f), pw * k + 0.8, 290 * k); g.fillStyle = 'rgba(40,30,20,.10)'; g.fillRect(X(a, f), Y(-114, f), pw * k, 290 * k); }
       g.restore();
     }
   }
@@ -326,19 +340,23 @@ function house(t, d) {
 const PLAY = { prologue_ferry: ferry, prologue_letter: letter, night1, night2, night3, night4, night5, ending_house: house };
 
 let born = 0, bornT = 0;
+const track = (a, q) => { let i = 0; while (i < a.length - 1 && q >= a[i + 1][0]) i++; const n = a[i + 1]; return n ? lerp(a[i][1], n[1], ss(a[i][0], n[0], q)) : a[i][1]; };
 export function drawScene(g, id, t, W, H, opts = {}) {
   const S = SCENES[id]; if (!S) return false; const d = opts.dur || S.dur, still = !!opts.reduced, tall = H > W * 1.05; g.save(); g.globalCompositeOperation = 'source-over';
   if (cur !== id) { cur = id; born = 0; preloadScene(id); if (opts.next) preloadScene(opts.next); dropScenes(id); }
   g.globalAlpha = 1; g.fillStyle = `rgb(${S.wash})`; g.fillRect(0, 0, W, H); const ready = sceneReady(id); if (!ready && Q) for (const n of namesOf(id)) get(n); // starts them decoding
   if (!ready) { if (opts.ink) { g.fillStyle = `rgb(${S.dark})`; g.fillRect(0, 0, W, H); } g.restore(); return false; }
-  const ph = tall ? H * 0.70 : H; V.g = g; V.W = W; V.H = H; V.S = S; V.still = still; V.u = tall ? ph / 900 : Math.max(H / 900, W / 1700); V.cx = W / 2; V.cy = ph - 450 * V.u; const q = clamp(t / d, 0, 1), e = still ? 0.5 : q * q * (3 - 2 * q) * 0.5 + q * 0.5;
-  V.t = still ? S.still * (d / S.dur) : t; V.x = tall ? lerp(S.px[0], S.px[1], e) : 0; V.p = lerp(S.pan[0], S.pan[1], e) * (tall ? 0.4 : 1); V.z = still ? 0 : lerp(S.zoom[0], S.zoom[1], e); V.fx = tall ? V.x : S.fx || 0;
+  const ph = tall ? Math.min(H * 0.70, (W / (S.tw || 600)) * 900) : H; V.g = g; V.W = W; V.H = H; V.S = S; V.pic = S.p; V.still = still; V.u = tall ? ph / 900 : Math.max(H / 900, W / 1700); V.cx = W / 2; const top = tall ? Math.max(0, H - ph) * 0.3 : 0; V.cy = top + ph - 450 * V.u; const q = clamp(t / d, 0, 1), e = still ? 0.5 : q * q * (3 - 2 * q) * 0.5 + q * 0.5;
+  V.t = still ? S.still * (d / S.dur) : t; V.x = tall ? track(S.px, still ? V.t / d : q) : 0; V.p = lerp(S.pan[0], S.pan[1], e) * (tall ? 0.4 : 1); V.z = still ? 0 : lerp(S.zoom[0], S.zoom[1], e); V.fx = tall ? V.x : S.fx || 0;
   {
     if (!born) { born = 1; bornT = t; } V.k = 1; V.map = {}; for (const l of layersOf(id)) V.map[l.name.slice(S.p.length + 1)] = l;
-    g.save(); if (tall) { g.beginPath(); g.rect(0, 0, W, ph + 1); g.clip(); } PLAY[id](V.t, d); g.restore(); g.globalAlpha = 1;
+    g.save(); if (tall) { g.beginPath(); g.rect(0, top, W, ph + 1); g.clip(); } PLAY[id](V.t, d); g.restore(); g.globalAlpha = 1;
   }
   // the ink at the foot, where the words go
-  const c = S.dark.join(','), y0 = V.cy + 232 * V.u, gr = g.createLinearGradient(0, y0, 0, ph); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.35, `rgba(${c},.55)`); gr.addColorStop(1, `rgba(${c},${tall ? 1 : 0.9})`); g.fillStyle = gr; g.fillRect(0, y0, W, ph - y0); if (tall) { g.fillStyle = `rgb(${c})`; g.fillRect(0, ph - 1, W, H - ph + 1); }
+  const c = S.dark.join(','), end = top + ph, y0 = V.cy + 214 * V.u, gr = g.createLinearGradient(0, y0, 0, end); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.36, `rgba(${c},.8)`); gr.addColorStop(1, `rgba(${c},${tall ? 1 : 0.9})`); g.fillStyle = gr; g.fillRect(0, y0, W, end - y0);
+  if (tall) { // the picture hangs in the ink like a scroll: its head melts away as its foot does
+    g.fillStyle = `rgb(${c})`; g.fillRect(0, end - 1, W, H - end + 1); if (top > 0) { const m = 150 * V.u, u = g.createLinearGradient(0, top, 0, top + m); u.addColorStop(0, `rgba(${c},1)`); u.addColorStop(0.4, `rgba(${c},.6)`); u.addColorStop(1, `rgba(${c},0)`); g.fillRect(0, 0, W, top + 1); g.fillStyle = u; g.fillRect(0, top, W, m); }
+  }
   const into = ss(0, still ? 0.4 : 1.3, t - (bornT < 0.6 ? 0 : bornT)), out = opts.fadeOut ? ss(d - 0.7, d, t) : 0, veil = Math.max(1 - into, out); if (veil > 0) { g.globalAlpha = veil; g.fillStyle = `rgb(${out > 0 || opts.ink ? S.dark : S.wash})`; g.fillRect(0, 0, W, H); }
   g.restore(); return true;
 }

@@ -49,11 +49,6 @@
 .kz-opt { display: flex; gap: 12px; align-items: baseline; text-align: left; border: 0; background: transparent; padding: 8px 12px; cursor: pointer; font-size: 1.02rem; font-style: italic; }
 .kz-opt:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .kz-opt b { font-style: italic; font-weight: 400; font-size: 0.85rem; min-width: 1.4em; color: var(--kz-ink2); }
-.kz-narr { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(239, 232, 213, 0.9); padding: 24px; text-align: center; animation: kz-in 1.2s ease both; }
-.kz-narr p { margin: 0; max-width: 34ch; font-size: clamp(1.15rem, 3.2vh, 1.6rem); font-style: italic; line-height: 1.5; animation: kz-in 1.6s 0.4s ease both; }
-.kz-narr small { font-size: 0.8rem; color: var(--kz-ink2); animation: kz-in 1s 1.6s ease both; }
-.kz-narr--end { background: rgba(239, 232, 213, 0.35); justify-content: flex-start; padding-top: 16vh; }
-.kz-narr--end p { animation: kz-in 2s ease both; }
 .kz-credits { position: absolute; inset: 0; background: rgba(239, 232, 213, 0.94); overflow: hidden; }
 .kz-credits__roll { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: min(480px, calc(100% - 32px)); text-align: center; animation: kz-roll 26s linear forwards; display: flex; flex-direction: column; gap: 14px; }
 .kz-credits h2 { font: 400 2rem / 1 var(--kz-serif); letter-spacing: 0.4em; margin: 0; } .kz-credits h2 span { font-family: var(--kz-jp); font-weight: 700; letter-spacing: 0; margin-right: 10px; }
@@ -141,10 +136,8 @@
 .kz-haiku::before { content: ""; position: absolute; inset: -6px -10px; z-index: -1; background: rgba(var(--kz-wash), 0.95); border-radius: 46% 54% 50% 48% / 18% 22% 20% 24%; filter: blur(14px); }
 .kz-haiku__poem { font-family: var(--kz-it); }
 .kz-opt { font-family: var(--kz-it); padding: 6px 4px; }
-.kz-narr, .kz-credits { background: radial-gradient(ellipse at 50% 50%, rgba(var(--kz-wash), 0.95) 0%, rgba(var(--kz-wash), 0.86) 60%, rgba(var(--kz-wash), 0.72) 100%); }
-.kz-narr p, .kz-credits p { font-family: var(--kz-it); color: rgba(42, 38, 34, 0.9); }
-.kz-narr small { font-family: var(--kz-it); font-style: italic; }
-.kz-narr--end { background: radial-gradient(ellipse 80% 50% at 50% 30%, rgba(var(--kz-wash), 0.7) 0%, rgba(var(--kz-wash), 0) 100%); }
+.kz-credits { background: radial-gradient(ellipse at 50% 50%, rgba(var(--kz-wash), 0.95) 0%, rgba(var(--kz-wash), 0.86) 60%, rgba(var(--kz-wash), 0.72) 100%); }
+.kz-credits p { font-family: var(--kz-it); color: rgba(42, 38, 34, 0.9); }
 .kz-credits h2 { font-family: var(--kz-it); font-style: italic; letter-spacing: 0.06em; }
 .kz-credits h3 { font-family: var(--kz-it); font-style: italic; text-transform: none; letter-spacing: 0.02em; font-size: 1.05rem; }
 .kz-pausebtn { width: 44px; height: 44px; top: 6px; right: 6px; font: italic 400 0.95rem / 1 var(--kz-it); color: rgba(42, 38, 34, 0.6); }
