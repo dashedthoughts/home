@@ -654,7 +654,7 @@ function updateFoe(s, f) {
 // slipped at the last moment: his weight carries him past, and the next cut bites deeper
 function slipped(s, f) { const p = s.p; f.slipped = COMBAT.slipOver; p.slip = COMBAT.slipT; s.slow = Math.max(s.slow || 0, 0.16); s.stats.slips = (s.stats.slips || 0) + 1; p.resF += 0.25; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); } cue(s, 'slip', { x: p.x, id: f.id }); }
 // struck by a club with nothing in hand that can stop it, when he owns something that can: say so (a few times, never forever)
-function clubHint(s, f) { if (!CRUSH[f.boss || f.type] || ARMS[s.p.arm].parry.crush || !s.arms.some((a) => ARMS[a].parry.crush) || (s.clubN || 0) >= 4) return; s.clubN = (s.clubN || 0) + 1; s.hintsSeen.club = 0; hint(s, 'club', f.id); }
+function clubHint(s, f) { if (!CRUSH[f.boss || f.type] || ARMS[s.p.arm].parry.crush || !s.arms.some((a) => ARMS[a].parry.crush && answerWith(f, f.atk, a) === 'parry') || (s.clubN || 0) >= 4) return; s.clubN = (s.clubN || 0) + 1; s.hintsSeen.club = 0; hint(s, 'club', f.id); }
 function strikePlayer(s, f, A, cont) {
   const p = s.p, d = D(s);
   const dx = (p.x - f.x) * f.face; const reach = A.reach + 14;
