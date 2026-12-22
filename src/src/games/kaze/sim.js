@@ -78,6 +78,7 @@ export function step(s, I) {
   }
   // a fight hint about a foe who is gone (dead, or the fight reset by a death) goes with him
   if (s.hint && s.hint.src != null && !s.foes.some((f) => f.id === s.hint.src && f.st !== 'dead')) s.hint = null;
+  if (s.hint && s.hint.id === 'gift' && (p.arm !== 'sword' || s.arena)) { if (p.arm === 'sword' && s.hint.t < 2) s.hintsSeen.gift = 0; s.hint = null; } // he has done it; or someone has come, and the road will say it again
   updateParticlesLogic(s);
   Object.assign(s.prev, I);
 }
@@ -176,6 +177,7 @@ function stepPlay(s, I) {
   }
   if (s.near && s.near.kind === 'bow' && s.ch === 0) hint(s, 'bow');
   if (s.ch === 0 && s.t > 9 && !s.arena) hint(s, 'wind');
+  if (s.ch > 0 && !s.card && !s.arena && s.arms.length > 1 && p.arm === 'sword') hint(s, 'gift'); // on the quiet road, before anyone comes: he carries two things now
   if (p.hp <= 0 && p.st !== 'dead') die(s);
 }
 
@@ -814,6 +816,10 @@ function nextChapter(s) {
   if (s.ch + 1 >= CHAPTERS.length) { s.phase = 'ending'; s.pt = 0; return; }
   const p = s.p; p.res = Math.max(p.res, 1);
   loadChapter(s, s.ch + 1, 0); cue(s, 'chapter', { ch: s.ch });
+}
+// a new difficulty taken up on the road, at a shrine, a fall or a chapter. full: he starts whole; else he keeps the wounds he has
+export function setDifficulty(s, id, full) {
+  if (!DIFF[id] || id === s.diff) return false; const p = s.p, lost = Math.max(0, p.hpMax - p.hp); s.diff = id; p.hpMax = DIFF[id].hp; p.hp = full ? p.hpMax : Math.max(1, p.hpMax - lost); return true;
 }
 function stepEnding(s) { const p = s.p; p.st = s.pt < 2.5 ? 'idle' : 'kneel'; p.vx = 0; }
 function updateParticlesLogic() {}

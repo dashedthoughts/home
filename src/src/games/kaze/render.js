@@ -40,6 +40,33 @@ export class Renderer {
     this.portrait = portrait;
     if (this.ch >= 0) this.rebuild();
   }
+  // one clean start for every run: nothing of the last one may be seen, or still be going on, in the next
+  reset() {
+    this.cine.on = null; this.cineFor = null; this.figs.clear(); this.pfig = newFig(); this.ofig = newFig();
+    for (const a of [this.corpses, this.drops, this.slashes, this.arcs, this.decals, this.clashes, this.lastFigs, this.cracks || []]) a.length = 0; for (const p of this.parts) p.on = 0;
+    this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.push = this.hurtT = this.redPulse = this.red = this.red2 = this.cool = this.lb = this.nudge.x = this.nudge.y = 0;
+    this.squall = this.cutFx = this.bossCard = this.fallLine = this.plateNow = null; this.plateInput = false; this.lastVar = ''; this.sheathe = -1; this.armWarm = null; this.cam.init = false;
+    if (this.fx) this.fx.clear(); if (this.scUp) { this.scUp = false; dropScenes(); } this.scFor = '';
+  }
+  // leaving the game: every drawing, brush and painting goes back (the city he returns to needs the room)
+  dispose() { this.reset(); this.cine.drop(true); this.cast.dispose(); dropScenes(); if (this.world) this.world.shelf.drop(''); }
+  // one clean end for every scene. The world stood still behind the painting, in the middle of the blow that began it: that blow is over now
+  sceneOver(o) {
+    this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.hurtT = this.nudge.x = this.nudge.y = 0; this.slashes.length = 0; this.arcs.length = 0; this.pfig.sl = null; if (this.fx) this.fx.settle(); for (const p of this.parts) if (p.on === DROP || p.on === SPARK) p.on = 0;
+    if (o.kind !== 'fall' && o.kind !== 'ran') return;
+    for (const c of this.corpses) if (c.boss) { c.t = Math.max(c.t, 2.3); c.landed = true; } // he is on his knees already
+    const f = this.pfig; f.home = { cid: this.homeCid }; f.steel = false; f.sel = null; f.tr = null; f.after = f.next = ''; f.ghosts.length = 0; f.kick = 0; // and the sword is already home
+  }
+  // who the picture still lacks: the ronin, or anyone standing in front of him. The fight waits for its ink (index.jsx, tick)
+  waiting(s) {
+    if (this.ch !== s.ch || (s.phase !== 'play' && s.phase !== 'standoff' && s.phase !== 'haiku')) return []; const C = this.cast, L = [];
+    if (!C.stands('ren')) L.push(s.p.x); for (const f of s.foes) if (f.st !== 'dead' && !C.stands(f.boss || f.type)) L.push(f.x); if (s.so && s.so.st !== 'cut' && !C.stands(s.so.type)) L.push(s.so.oppX); return L;
+  }
+  // one slow turn of the brush where he will stand
+  drawWet(g, x, t) {
+    const y = -groundH(this.ch, x), u = this.reduced ? 1 : Math.min(1, (t % 3.2) / 2.1), al = clamp(t / 0.4, 0, 1) * (this.reduced ? 0.5 : clamp((3.2 - (t % 3.2)) / 0.8, 0, 1) * 0.8), n = Math.max(2, Math.ceil(34 * u)), P = [];
+    for (let i = 0; i <= n; i++) { const a = -2.2 + 5.9 * u * i / n; P.push(x + Math.cos(a) * 44, y - 58 + Math.sin(a) * 46); } ribbon(g, P, (q) => 6.5 * Math.pow(Math.sin(Math.PI * clamp(q * 0.9 + 0.06, 0, 1)), 0.6), INK, al, 0.4); g.globalAlpha = 1;
+  }
   setChapter(ch) { if (ch === this.ch && this.scene) return; this.ch = ch; this.scene = { key: CHAPTERS[ch].key, night: false }; this.figs.clear(); this.slashes.length = 0; this.castChapter(ch); this.decals.length = 0; this.arcs.length = 0; for (const p of this.parts) p.on = 0; }
   rebuild() { /* the world is painted ahead of time: nothing to repaint on a resize */ }
 
@@ -80,10 +107,10 @@ export class Renderer {
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
     this.alpha = alpha; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
-    if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
+    this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
-    if (this.cine.active) { if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels })) return; } // a grand scene owns the screen
+    if (this.cine.active) { const on = this.cine.on; if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip })) return; else this.sceneOver(on); } // a grand scene owns the screen
     this.cine.idle(); { const bf = s.arena && s.arena.boss && s.foes.find((f) => f.boss), b = bf && bf.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
     if (mode === 'play' && this.drawStory(g, s, W, H, 1)) return; // a painting of that night owns the screen
     this.updateCamera(s, dt, mode);
@@ -103,7 +130,7 @@ export class Renderer {
     this.fx.ground(g, s, dt, this); // [inkfx] stains, pools, tendrils
     this.drawInteractables(g, s, mode);
     this.drawCorpses(g, dt, wind);
-    this.drawEntities(g, s, dt, mode);
+    this.drawEntities(g, s, dt, mode); if (ui.wet && mode === 'play') for (const x of this.waiting(s)) this.drawWet(g, x, ui.wet);
     this.drawCutFx(g, dt);
     if (this.hitstop > 0) this.hitstop--;
     this.drawArcs(g, dt);
@@ -129,6 +156,7 @@ export class Renderer {
     if (s.phase === 'dead') { g.globalAlpha = clamp((s.pt - 0.5) / 0.8, 0, 0.45); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     if (mode === 'play') this.drawStory(g, s, W, H, 0);
     this.lastS = s; if (this.plateNow && !ui.paused) this.drawPlate(g, this.plateNow, ui); // the pause veil owns the screen: no plate under the menu
+    else if (ui.wet > 3 && mode === 'play' && !ui.paused) this.drawPlate(g, { kind: 'story', text: 'The ink is still wet.', pos: 'low', alpha: clamp((ui.wet - 3) / 0.4, 0, 1) }, ui);
   }
 
   // the story's paintings (storyOf in data.js says which and when). whole: only if a picture covers everything, so the world can rest
@@ -180,9 +208,11 @@ export class Renderer {
   }
   // a kill: hit-stop, the painted fall along the cut, a still moment, then the ink bleeds away. A beaten boss kneels and stays.
   castChapter(ch) {
-    if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1);
+    if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1); this.cine.drop();
     const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) S.add(f); if (e.boss) { S.add(e.boss); S.add('x_ren'); S.add('x_' + e.boss); } } this.cineFor = null; for (const a of armsAt(ch + 1)) if (ARMS[a].fig) S.add(ARMS[a].fig); this.cast.chapter([...S]);
-    const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash']) R.warm(k);
+    const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash', 'iai', 'focus', 'focusin', 'dead', 'heal', 'bow', 'take', 'kneel', 'seiza']) R.warm(k);
+    for (const a of new Set([...(this.arms || []), ...armsAt(ch)])) if (ARMS[a] && ARMS[a].fig) for (const k of ['slash1', 'slash2', 'guardidle', 'guard']) this.cast.pack(ARMS[a].fig).warm(k); // the first cut after a change of hands must already be dry
+    for (const w of S) if (w !== 'ren' && !w.startsWith('x_') && !w.startsWith('r_')) for (const k of ['idle', 'walk']) this.cast.pack(w).warm(k);
     this.armWarm = null;
   }
   killed(s, c) {
@@ -191,7 +221,7 @@ export class Renderer {
     let clip = f.boss ? 'fall' : c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? 'die1' : 'die2'; if (clip === this.lastVar && !f.boss && c.how !== 'heavy') clip = clip === 'die1' ? 'die2' : 'die1';
     if (!f.boss) { const pk = this.cast.p.get(who), L = (c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? ['die1', 'die5', 'die3'] : ['die2', 'die4', 'die3']).filter((n) => pk && pk.clips && pk.clips[n] && n !== this.lastVar); if (L.length) clip = L[(Math.random() * L.length) | 0]; } this.lastVar = clip;
     for (const q of s.foes) if (q !== f && !q.boss && q.st !== 'dead' && Math.abs(q.x - f.x) < 460) { const F2 = this.figs.get(q.id); if (F2 && pkHas(this.cast, q.type, 'fear')) F2.act = { n: 'fear', t: -Math.random() * 0.12 }; } // the others see it
-    if (!s.foes.some((q) => q !== f && q.st !== 'dead')) this.pfig.after = s.p.st === 'heavy' ? 'zan1' : s.p.st === 'counter' ? 'zan2' : 'zan3';
+    this.homeCid = s.p.cid; if (!s.foes.some((q) => q !== f && q.st !== 'dead')) { this.pfig.after = { heavy: 'zan1', counter: 'zan2', slash: 'zan3' }[s.p.st] || ''; this.pfig.afterCid = s.p.cid; } // only the cut that ended it has a last pose: a man who falls to his own arrow leaves none
     for (const q of this.corpses) if (!q.boss) q.hurry = 1; // the ones before him are already ink
     this.corpses.push({ who, clip, x: f.x, face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
     this.hitstop = Math.max(this.hitstop, c.boss ? 8 : 5); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) { S.red = 1; S.dry = 0.42; } }
@@ -306,7 +336,7 @@ export class Renderer {
       this.shadow(g, fx, who === 'brute' || who === 'hyoe' || who === 'gonroku' ? 34 : 26);
       const strike = f.st === 'act' && f.atk !== 'shoot'; const geo = show(this.cast, g, fig, who, fig.sel, fx + jit, fy, f.face); if (!geo) continue; fig.lastGeo = geo; this.lastFigs.push(fig.shown);
       if (f.shield) { fig.shield = 1; const push = f.st === 'act' && f.atk === 'bash' ? 26 : f.st === 'block' ? -5 : 0, up = (f.guard || 0) >= 0.6 || f.st === 'block' || push; drawShield(g, geo.Hd[0] + f.face * (up ? 25 + push : 15), fy - (up ? 3 : 1), up ? 0.03 : 0.16, f.face); }
-      if (strike && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + 4), fx, fy, f.face, { foe: 1, size: sizeOf(who), dry: 0.16, w: f.boss ? 1.5 : 1, red: ATK[f.atk].red ? 1 : 0 }); this.slashes.push(fig.sl); } } }
+      if (strike && geo.c.name === fig.sel.n && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + 4), fx, fy, f.face, { foe: 1, size: sizeOf(who), dry: 0.16, w: f.boss ? 1.5 : 1, red: ATK[f.atk].red ? 1 : 0 }); this.slashes.push(fig.sl); } } }
       if (fig.sl) { if (strike) { fig.sl.x = fx; fig.sl.y = fy; fig.sl.hf = geo.i; } else { fig.sl.hf = null; fig.sl = null; } }
       if (f.boss === 'gonroku' && f.st === 'act' && f.atk === 'lunge' && !fig.slammed && f.stt > 0.06) { fig.slammed = true; this.crack(fx + f.face * 78, -groundH(this.ch, fx + f.face * 78), f.face); this.shake = Math.max(this.shake, 0.6); }
       if (f.st !== 'act') fig.slammed = false;
@@ -329,7 +359,7 @@ export class Renderer {
     const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
     const AW = ARMS[p.arm] || ARMS.sword, A = p.st === 'slash' ? AW.slash[p.combo || 0] : p.st === 'heavy' ? AW.heavy : p.st === 'counter' ? AW.counter : null, key = A ? p.cid + ':' + p.st + (p.combo || 0) : '';
-    if (geo && A && geo.c.st === 3 && p.stt > A.wind * 0.6 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = this.fr(c, A.wind * 0.55), i1 = this.fr(c, A.wind + A.act + 0.03), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.7 : p.combo === 2 ? 1.35 : 1.05, len: big ? 1.3 : 1.16, red: big ? 1 : 0, dry: big ? 0.36 : 0.24 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
+    if (geo && A && geo.c.st === 3 && fig.sel && geo.c.name === fig.sel.n && !fig.home && p.stt > A.wind * 0.6 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = this.fr(c, A.wind * 0.55), i1 = this.fr(c, A.wind + A.act + 0.03), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.7 : p.combo === 2 ? 1.35 : 1.05, len: big ? 1.3 : 1.16, red: big ? 1 : 0, dry: big ? 0.36 : 0.24 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
     else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 20 : 9); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
     if (fig.pfx && geo) fig.crossPt = [(geo.tip[0] + geo.G[0]) / 2, (geo.tip[1] + geo.G[1]) / 2]; else fig.crossPt = null;
     if (Math.abs(p.vx) > 230 && p.st === 'move' && !this.reduced) for (let j = 0; j < 3; j++) { const yy = py - 30 - j * 26 + Math.sin(t * 7 + j * 2) * 3, x0 = px - p.face * (34 + j * 9 + (t * 60 + j * 17) % 20); dryLine(g, x0, yy, x0 - p.face * (44 + j * 14), yy + 1, 1.6, 0.22); }
