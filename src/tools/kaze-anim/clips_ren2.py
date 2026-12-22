@@ -166,16 +166,10 @@ C['slashrun'] = strike([(0, RL), (1.6, mk(RL, y=45, x=5, yaw=34, st=14, ra=-140,
     (14, mk(LL, y=28, x=20.5, ss=-32, rs=-4, pitch=35)), (18.5, mk(GUARD, y=40, x=8, ra=-46, rr=22, sa=4, ss=-6, two=.7, pitch=12, sb=12)), (22.4, GUARD)], (4, 6, 14), (.07, .08, .24), r=[(0, 6, 0), (4.6, 47, 0), (14, 47, 0), (19, 17, 0)], l=[(0, -14, -46), (5, -20, -64), (14, -20, -66), (21, -17, -24)], ll=.5, lr=1.3)
 
 # ---- taking it on the blade
-def brace(P, a, b, c, e, at=27.):       # left palm on the back of the blade
-    for i, d in enumerate(P):
-        w = ramp(i, a, b, c, e)
-        if w > 0:
-            J = solve(d, B2); g = J['rwr']-J['sd']*d.get('grip', 6.8); T = g*(1-w)+(J['rwr']+J['sd']*at-np.array([0, 2.2, 0]))*w; d['two'] = 0.; d['lopen'] = 1. if w > .5 else 0.; reach(d, 'l', T); d['le'] = 20+40*w
-    return P
-HI = mk(KAMAE, y=35, x=-5, yaw=30, st=10, pitch=-3, sb=-2, ra=61, rr=26, rs=3, sa=170, ss=-10, re=46, hp=-8, hy=12, rk=14, lk=4)
+HI = mk(KAMAE, y=34, x=-5, yaw=24, st=6, pitch=2, sb=2, ra=46, rr=28.5, rs=1, sa=168, ss=-4, re=12, le=12, hp=-8, hy=12, rk=14, lk=4)
 def block2():
-    P = keyed([(0, mk(HI, y=41, x=-6, ra=52, rr=25, sa=158, sb=2, mood=1.)), (1.4, mk(HI, y=37, sa=172, mood=1.)), (3.2, mk(HI, y=33, x=-6.5, ra=57, rr=23, sa=175, pitch=-1, sb=4, hp=-2, mood=1.)), (5.4, mk(HI, y=35, x=-5.5, ra=58, rr=23, sa=168, mood=.8)), (8, mk(KAMAE, y=41, x=-4, ra=22, rr=19, sa=126, mood=.3)), (10, mk(KAMAE, mood=0.))], 11, lag=dict(hp=.5))
-    steps(P, r=[(0, 19, 0), (5.4, 19, 0), (8.6, 15, 0)], l=[(0, -14, -34), (3.2, -15, -68), (5.4, -15, -62), (9, -19, -18)], lift=.5); brace(P, -2, -1, 5, 8.6)
+    P = keyed([(0, mk(HI, y=42, x=-5, ra=44, rr=28, sa=156, sb=-2, pitch=-2, mood=1.)), (1.4, mk(HI, y=38, sa=174, pitch=-1, mood=1.)), (3.2, mk(HI, y=28.5, x=-7, ra=47, rr=25.5, sa=179, pitch=6, sb=9, hp=0, mood=1.)), (5.4, mk(HI, y=30, x=-6.5, ra=46, rr=25.5, sa=170, pitch=7, sb=9, mood=.8)), (8, mk(KAMAE, y=39.5, x=-4, ra=18, rr=21, sa=126, mood=.3)), (10, mk(KAMAE, mood=0.))], 11, lag=dict(hp=.5))
+    steps(P, r=[(0, 17, 0), (5.4, 17, 0), (8.6, 15, 0)], l=[(0, -19, -34), (3.2, -20, -74), (5.6, -20, -72), (9.4, -19, -18)], lift=.5)
     return clip(ends(P, None, KAMAE), fps=36)
 C['block2'] = block2()
 SHN = mk(KAMAE, y=41, x=-7, yaw=42, st=-6, pitch=15, sb=20, ra=-34, rr=25, rs=3, sa=-79, ss=6, re=26, le=26, hp=24, hy=14)
@@ -199,12 +193,59 @@ C['hit3'] = clip(ends(steps(keyed([(0, mk(FO, y=46, x=-6, pitch=20, sb=24, hp=10
 # a hop backwards; the point never leaves the enemy
 BK = mk(GUARD, y=45, x=-4, yaw=30, st=0, pitch=11, sb=10, ra=-20, rr=24, rs=-2, sa=6, ss=0, hp=3, hy=10, rk=18, lk=14)
 def back():
-    P = keyed([(0, mk(LOW, y=39.5, x=1, pitch=9, sb=11, sa=18)), (2, mk(BK, y=36.5, x=1, pitch=16, sb=15, ra=-34, rr=21, sa=12)), (5, mk(BK, y=50, x=-5, pitch=16, sb=8, ra=-12, rr=26, sa=2)), (9, mk(BK, y=51.5, x=-5, pitch=13, sb=14)), (12, mk(BK, y=44, x=-5, pitch=8, sb=11, ra=-26, rr=22, sa=12)), (14.4, mk(BK, y=36, x=-3, pitch=14, sb=18, ra=-46, rr=20, sa=20)), (16, mk(BK, y=36.4, x=-3, pitch=13, sb=17, ra=-46, rr=20, sa=20)), (19.6, GUARD)], 21, lag=dict(hp=.4, sa=.3))
+    P = keyed([(0, mk(LOW, y=39.5, x=1, pitch=9, sb=11, sa=18)), (2, mk(BK, y=36.5, x=1, pitch=16, sb=15, ra=-34, rr=21, sa=12)), (5, mk(BK, y=46.5, x=-7, pitch=22, sb=10, ra=-10, rr=27, sa=-2, hp=0)), (9, mk(BK, y=49, x=-7, pitch=19, sb=16, ra=-14, rr=26, sa=2, hp=0)), (12, mk(BK, y=44, x=-5, pitch=8, sb=11, ra=-26, rr=22, sa=12)), (14.4, mk(BK, y=36, x=-3, pitch=14, sb=18, ra=-46, rr=20, sa=20)), (16, mk(BK, y=36.4, x=-3, pitch=13, sb=17, ra=-46, rr=20, sa=20)), (19.6, GUARD)], 21, lag=dict(hp=.4, sa=.3))
     a = lambda i, k: float(np.interp(i, [q[0] for q in k], [q[1] for q in k]))
     for i, d in enumerate(P):
-        d.update(rfx=a(i, [(0, 19), (2, 19), (6, 21), (9, 19), (13, 17), (20, 17)]), rfy=6.5*np.sin(np.pi*np.clip((i-1.6)/12, 0, 1))**.8, rfp=a(i, [(0, 0), (2, -8), (3.4, -34), (6, -6), (9, 12), (13.4, 8), (15, 0), (20, 0)]), lfx=a(i, [(0, -19), (2.6, -19), (6, -14), (11, -20), (20, -17)]), lfy=5.5*np.sin(np.pi*np.clip((i-2.8)/8.6, 0, 1))**.8, lfp=a(i, [(0, -28), (3, -46), (7, -40), (11, -30), (14, -10), (20, -24)]))
-    return clip(ends(P, None, GUARD), dur=.42, vel=-260.)
+        d.update(rfx=a(i, [(0, 19), (2.4, 19), (6, 21), (9, 20), (13.4, 17), (20, 17)]), rfy=10*np.sin(np.pi*np.clip((i-1.8)/12, 0, 1))**.8, rfp=a(i, [(0, 0), (2, -8), (3.4, -30), (6, 4), (9, 20), (13.4, 14), (15, 0), (20, 0)]), lfx=a(i, [(0, -19), (2.6, -19), (6, -15), (11.8, -21), (20, -17)]), lfy=10*np.sin(np.pi*np.clip((i-2.8)/9, 0, 1))**.8, lfp=a(i, [(0, -28), (3, -46), (7, -40), (11, -30), (14, -10), (20, -24)]))
+    return clip(ends(P, None, GUARD), dur=.42, vel=-95.)
 C['back'] = back()
+
+# ---- he calls the wind
+def gale():
+    G = GUARD; low = dict(two=0., rs=5, re=10, drawn=1., saya=0., lopen=1.)
+    CO = mk(G, y=38, x=-6, yaw=62, st=10, pitch=11, sb=16, ra=-124, rr=24, sa=16, ss=164, la=-128, lr=25, ls=-2, le=8, hp=2, hy=14, **low)
+    PK = mk(G, y=43, x=8, yaw=2, st=-14, pitch=3, sb=-7, ra=-146, rr=27, sa=12, ss=172, la=20, lr=29, ls=-3, le=10, hp=-10, hy=6, **low)
+    UPG = mk(PK, y=45.2, x=8, yaw=-6, st=-20, pitch=-4, sb=-13, ra=-140, sa=16, la=68, lr=29, hp=-16)
+    P = keyed([(0, G), (2.2, mk(G, y=43, x=-2, yaw=44, st=0, ra=-74, rr=20, sa=0, ss=60, la=-92, lr=20, two=0., lopen=1., rs=4)), (5, CO), (6.6, mk(CO, y=39, x=-2, yaw=44, st=6, la=-92, lr=27)), (9, PK), (11.5, UPG), (15, mk(UPG, y=45.4, la=86, sb=-14, hp=-17)), (19.5, mk(G, y=44.6, x=4, yaw=22, st=-10, pitch=2, sb=2, ra=-104, rr=22, rs=5, sa=8, ss=100, two=0., la=20, lr=26, le=20, lopen=1., hp=0)),
+        (23, mk(G, x=1, y=44.6, ra=-54, rr=20, sa=20, ss=24, la=-34, lr=21, two=.5)), (26, G)], 28, lag=dict(yaw=-.4, y=-.3, la=.3, sa=.4, hp=.8, hy=.6))
+    steps(P, r=[(0, 17, 0), (5.4, 17, 0), (9, 31, 0), (17, 31, 0), (22, 17, 0)], l=[(0, -17, -24), (5, -17, -10), (9, -18, -42), (12, -18, -56), (19, -18, -40), (25, -17, -24)])
+    return clip(ends(P, G, G), seg=[(9, .20), (7, .15), (12, .27)], ev=9)
+C['gale'] = gale()
+def gale0():
+    S = STAND
+    CO = mk(S, y=42, x=-5, yaw=58, st=22, pitch=9, sb=13, ra=-148, rr=26, rs=4, re=8, hp=4, hy=14, ropen=1.)
+    PK = mk(S, y=45, x=6, yaw=10, st=-10, pitch=4, sb=-4, ra=16, rr=29, rs=-2, re=12, hp=-8, hy=8, ropen=1.)
+    UPG = mk(PK, y=48.2, x=4, yaw=2, st=-18, pitch=-4, sb=-12, ra=74, rr=29, rs=0, hp=-15)
+    P = keyed([(0, S), (2.2, mk(S, y=46.5, x=-2, yaw=42, st=12, ra=-108, rr=26, ropen=1.)), (5, CO), (6.8, mk(CO, y=42.5, x=-1, yaw=42, st=12, ra=-104, rr=28)), (9, PK), (11.5, UPG), (14.5, mk(UPG, ra=92, sb=-13, hp=-16)), (19, mk(S, y=47.6, x=2, yaw=22, st=0, sb=2, ra=10, rr=25, rs=2, re=20, ropen=1., hp=0)), (23, mk(S, y=49, x=0, sb=5, ra=-76, rr=25.5, ropen=.5, hp=6)), (26, S)], 28, lag=dict(yaw=-.4, y=-.3, ra=.3, hp=.8, hy=.6))
+    steps(P, r=[(0, 5, 0), (5.2, 5, 0), (9, 23, 0), (16, 23, 0), (21, 5, 0)], l=[(0, -6, 0), (2, -6, 0), (5, -15, -6), (9, -15, -36), (12, -15, -50), (18, -15, -34), (24, -6, 0)])
+    return clip(ends(P, S, S), seg=[(9, .20), (7, .15), (12, .27)], ev=9)
+C['gale0'] = gale0()
+# ---- after the cut: one flick, and then nothing at all
+FL = mk(GUARD, F(17, -17, 0, -22), y=45, x=1, yaw=20, st=14, pitch=4, sb=5, two=0., ra=-58, rr=28, rs=7, re=10, sa=-44, ss=22, la=-96, lr=23, ls=-4, le=14, lopen=1., hp=12, hy=12)
+C['chiburi'] = clip(ends(keyed([(0, GUARD), (3, mk(GUARD, y=46.5, x=-1, yaw=44, st=-2, two=0., ra=10, rr=19, rs=4, sa=84, re=34, la=-66, lr=19, le=20, hp=6)), (5.4, mk(GUARD, y=47.4, x=-2, yaw=54, st=4, pitch=0, sb=1, two=0., ra=62, rr=19, rs=7, sa=128, ss=10, re=48, la=-86, lr=22, lopen=1., hp=5)), (6.6, mk(FL, y=45.4, ra=2, rr=28, sa=28, sb=3)), (7.6, FL), (8.6, mk(FL, y=44.2, sa=-55, ra=-62, sb=7)), (10, mk(FL, sa=-43, ra=-57)),
+    (17, mk(FL, sa=-45, ra=-58.5, y=44.7, hp=13)), (22, mk(GUARD, y=45.3, ra=-52, rr=22, sa=0, ss=8, two=.7, hp=8)), (24.6, GUARD)], 26, lag=dict(hp=.6, la=.4)), GUARD, GUARD), seg=[(6, .17), (3, .06), (9, .40), (8, .27)], ev=7)
+
+# ---- how he stands when it is over
+def zan1():     # stays down with his back half turned, a hand on the knee
+    T = mk(SPLIT, y=33, x=12, yaw=-34, st=-20, pitch=17, sb=23, ra=-62, rr=26, rs=5, sa=-22, ss=6, re=12, two=0., la=-70, lr=21, ls=-1, le=26, lopen=0., hp=26, hy=-14, hr=0)
+    P = keyed([(0, SPLIT), (4.5, mk(SPLIT, y=30.4, sb=28, hp=12)), (11, T), (16, mk(T, y=33.8, sb=18, hp=22, rr=25.5)), (20.5, mk(T, y=32.6, sb=24.5, hp=28)), (26, mk(GUARD, y=39.5, x=6, yaw=6, st=-10, pitch=11, sb=16, ra=-60, rr=23, rs=1, sa=-12, two=.6, hp=16, hy=4)), (32, GUARD)], 34, lag=SOFT)
+    steps(P, r=[(0, 40, 0), (21.5, 40, 0), (28, 17, 0)], l=[(0, -24, -58), (12, -24, -64), (21, -24, -60), (31, -17, -24)], lift=.6)
+    return clip(ends(P, SPLIT, GUARD), seg=[(5, .20), (16, .68), (13, .42)])
+def zan2():     # gathers himself, the blade hangs, the head goes down
+    T = mk(GUARD, y=48.5, x=2, yaw=30, st=4, pitch=4, sb=12, ra=-58, rr=27.5, rs=4, re=2, sa=-49, ss=6, two=0., la=-88, lr=26.5, ls=-1, le=2, lopen=1., hp=36, hy=16)
+    P = keyed([(0, THR), (4, mk(THR, y=32.4, sb=22, x=19.5)), (9, mk(THR, y=39, x=12, yaw=20, st=12, pitch=14, sb=15, ra=-42, rr=27.5, sa=-30, la=-124, lr=25, hp=16)), (14.5, T), (18, mk(T, y=49.4, sb=7, hp=31, rr=26)), (22.5, mk(T, y=48.2, sb=14, hp=39)), (27.5, mk(GUARD, y=47.5, x=1, ra=-62, rr=22, sa=-14, two=.4, la=-66, lr=20, hp=16, sb=8)), (32, GUARD)], 34, lag=SOFT)
+    steps(P, r=[(0, 44, 0), (5.5, 44, 0), (13, 11, 0), (24, 11, 0), (30, 17, 0)], l=[(0, -28, -64), (6, -28, -62), (9.5, -28, -48), (16, -9, -4), (24.5, -9, -4), (31, -17, -24)], lift=.7)
+    return clip(ends(P, THR, GUARD), seg=[(5, .20), (18, .74), (11, .36)])
+def zan3():     # lays the blade in the crook of his sleeve and draws it through
+    T = mk(GUARD, y=43.5, x=4, yaw=34, st=2, pitch=6, sb=10, ra=-30, rr=16, rs=0, re=26, sa=10, ss=-6, two=0., la=-20, lr=17, ls=8, le=44, lopen=0., hp=18, hy=16)
+    P = keyed([(0, END3), (3.5, mk(END3, y=35, x=15.5, ss=-50)), (9, T), (12, mk(T, y=43, sb=11)), (22.5, mk(T, y=44.8, x=1, yaw=50, st=12, sb=5, pitch=3, sa=15, ss=-10, hp=14, hr=-3)), (24.5, mk(T, y=45, x=1, yaw=48, st=8, sb=5, pitch=3, sa=24, hp=10)), (28.5, mk(GUARD, y=45.2, x=.5, two=.7, ra=-46, rr=19, sa=22, hp=7)), (32, GUARD)], 34, lag=dict(SOFT, hp=.8, y=0, x=0))
+    steps(P, r=[(0, 37, 0), (4, 37, 0), (9.5, 19, 0), (25, 19, 0), (30, 17, 0)], l=[(0, -23, -52), (10, -23, -30), (24, -23, -26), (31, -17, -24)], lift=.7)
+    crook = lambda J, i: J['nk']+J['Fn'][:, 0]*11.5-J['Fn'][:, 1]*9.5+np.array([5, 0, 3.])
+    pin(P, 'l', lambda J, i: crook(J, i)+np.array([1.5, .2, 7.]), 4, 10, 23.5, 30)
+    for i, d in enumerate(P): d['two'] = float(np.interp(i, [0, 26, 31], [0, 0, 1]))
+    pin(P, 'r', lambda J, i: crook(J, i)+np.array([0, 2.2, 0])-J['sd']*np.interp(i, [10, 13, 16, 20, 22.5, 24], [10, 11, 20, 36, 44, 47]), 4, 10, 23, 28.5)
+    return clip(ends(P, END3, GUARD), seg=[(4, .15), (7, .22), (12, .56), (11, .37)])
+C['zan1'], C['zan2'], C['zan3'] = zan1(), zan2(), zan3()
 def finish():
     for k in C.values():
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.pop('F_', None)

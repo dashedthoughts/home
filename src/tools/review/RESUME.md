@@ -10,6 +10,8 @@ State
   gale and gale0 for the wind, hat, sky, scarf, gust while standing; for foes idle2, fear, charge, die3 to die5, stun2, atk_b; for bosses enter, taunt, idle2, walk2, hurt, atk_b, atk_c).
   A clip that is not in the pack is simply not chosen. `enter` for bosses is NOT hooked yet, and FORM2 in actors.js (which attack atk_b and atk_c stand in for) must be matched to the comment at the top of clips_boss2.py.
 - `pack.py` finds clips in clips_ren2, clips_arms2, clips_foes2 and clips_boss2 by itself.
+- Second set of drawings: all three animators had a full draft on disk at the pause (clips_ren2 25 clips 634 drawings, clips_foes2 40 clips 1,361, clips_boss2 35 clips 1,301; clips_arms2.py not started).
+  None has been through the art director yet, none is baked. Bake cache and packs hold 6,809 drawings; r_spear has 12 of its clips, r_fans none, so those two weapons are incomplete in the packs.
 - KAZE world: ground repainted in all chapters (not yet looked at while panning), eight story paintings packed under key "9" of painted.json (preview: scratchpad kw/c9.png). Next: scenes.js that moves them, animals and villagers frame by frame, then hooks in render.js and .kz-narr in kaze.css.
 
 Restart
