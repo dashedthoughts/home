@@ -66,6 +66,18 @@ Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site
   grass and leaves hang still; one leaf drifts alone. Birds: fewer, two or three brush touches each, wing beats out of step,
   glide between, real distance. Wind: one gust field the whole scene reads (scarf, robe, hat cord, bamboo, grass, leaves, mist),
   travelling across the screen, with lulls, and stronger before a duel. Drop the loose curl strokes in the air.
+- **Kills: "I'd like these sort of kills post 7pm too."** Two ink paintings sent as the mark to reach. One is a signed work by a
+  living artist: take the method, never the pose, face, composition or signature. What they do:
+  - The cut is one huge loaded brushstroke, wider than the swordsman's body: wet black where it starts, dry and split where it
+    is fastest, a second thin dry arc at the blade's tip. The stroke is the kill; the blade itself stays a hairline.
+  - The body is wash, not cut-out: black pooled at the hips and belt, grey thinning to bare paper on the shoulder and knee, a
+    few sharp lines only at the face, hands and hem. This is also the answer to "figures and backgrounds don't match".
+  - Wide, low, committed stances; hair and cloth finish the arc after the body has stopped. In the pair, one leaps with the
+    blade overhead while the other turns beneath him, and only a few round spatters hang between them.
+  - In play: finishing blows only (last foe on the road, each boss's end), never on ordinary hits. Everything stops, scenery drops
+    to bare paper, the stroke is laid across the screen in three or four held drawings, a beat of silence, then the foe falls
+    and the ink dries. At least one kill per weapon and per boss, no two alike. One stroke at a time: the "too much paint" verdict
+    still stands, so all the ink goes into that one mark. Red only on the blood and the scarf.
 - Cut scenes: longer holds, bigger figures, stronger light and dark, silence before the cut, one stroke that crosses the screen.
 
 ### KAZE: finish
