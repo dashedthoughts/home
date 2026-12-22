@@ -1,0 +1,106 @@
+// Static geometry, merged by neighbourhood: each bucket is one draw call per material, culled as a whole.
+import * as THREE from 'three';
+
+export const CELL = 260;
+class Buf {
+  constructor(spec) { this.spec = spec; this.a = {}; for (const k in spec) this.a[k] = []; this.idx = []; this.n = 0; }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    for (const k in this.spec) g.setAttribute(k, new THREE.Float32BufferAttribute(this.a[k], this.spec[k]));
+    g.setIndex(this.idx); g.computeBoundingSphere();
+    return g;
+  }
+}
+export class Batch {
+  constructor(spec) { this.spec = spec; this.cells = new Map(); }
+  at(x, z) {
+    const k = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+    let b = this.cells.get(k);
+    if (!b) this.cells.set(k, (b = new Buf(this.spec)));
+    return b;
+  }
+  meshes(mat) {
+    const out = [];
+    for (const b of this.cells.values()) { if (!b.n) continue; const m = new THREE.Mesh(b.geometry(), mat); m.matrixAutoUpdate = false; m.userData.static = true; out.push(m); }
+    this.cells.clear();
+    return out;
+  }
+}
+
+// ---- structures: position, normal, baked colour (a = glow)
+export const structBatch = () => new Batch({ position: 3, normal: 3, aC: 4 });
+const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
+const L1 = new THREE.Vector3(0.35, 0.8, 0.45).normalize();
+/** fixed night shading for a face: sky from above, a little from one side */
+export const shade = (nx, ny, nz) => 0.5 + 0.32 * ny + 0.22 * (nx * L1.x + nz * L1.z);
+
+export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true) { // counter-clockwise from outside
+  e1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); e2.set(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
+  nn.crossVectors(e1, e2).normalize();
+  const k = glow > 0 || !sh ? 1 : shade(nn.x, nn.y, nn.z), i = b.n;
+  for (const p of [p0, p1, p2, p3]) { b.a.position.push(p[0], p[1], p[2]); b.a.normal.push(nn.x, nn.y, nn.z); b.a.aC.push(c[0] * k, c[1] * k, c[2] * k, glow); }
+  b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
+}
+const v = new THREE.Vector3();
+/** a box through matrix m (unit cube centred at the origin) */
+export function box(b, m, c, glow = 0, bottom = true) {
+  const P = [];
+  for (const [x, y, z] of [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]]) { v.set(x / 2, y / 2, z / 2).applyMatrix4(m); P.push([v.x, v.y, v.z]); }
+  const q = (a, bb, cc, d) => quad(b, P[a], P[bb], P[cc], P[d], c, glow);
+  q(0, 1, 2, 3); q(5, 4, 7, 6); q(1, 5, 6, 2); q(4, 0, 3, 7); q(3, 2, 6, 7); if (bottom) q(4, 5, 1, 0);
+}
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P0 = new THREE.Vector3(), E = new THREE.Euler();
+/** centre x,y,z, size, heading (0 = north, clockwise), pitch, roll */
+export const mat = (x, y, z, sx, sy, sz, h = 0, pitch = 0, roll = 0) => M.compose(P0.set(x, y, z), Q.setFromEuler(E.set(pitch, -h, roll, 'YXZ')), S.set(sx, sy, sz));
+/** a square beam between two points */
+const UP = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3();
+export function beam(b, x0, y0, z0, x1, y1, z1, t, c, glow = 0) {
+  D.set(x1 - x0, y1 - y0, z1 - z0); const len = D.length(); D.divideScalar(len);
+  Q.setFromUnitVectors(UP, D);
+  M.compose(P0.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Q, S.set(t, len, t));
+  box(b, M, c, glow, false);
+}
+/** an upright cylinder or cone */
+export function cyl(b, x, y, z, r0, r1, h, seg, c, glow = 0, cap = true) {
+  for (let i = 0; i < seg; i++) {
+    const a = (i / seg) * Math.PI * 2, d = ((i + 1) / seg) * Math.PI * 2;
+    const p = (r, t, yy) => [x + Math.cos(t) * r, yy, z + Math.sin(t) * r];
+    quad(b, p(r0, d, y), p(r0, a, y), p(r1, a, y + h), p(r1, d, y + h), c, glow);
+    if (cap) quad(b, [x, y + h, z], p(r1, d, y + h), p(r1, a, y + h), [x, y + h, z], c, glow);
+  }
+}
+export const rgb = (hex, k = 1) => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
+
+// ---- facades: position, normal, aF (u, height, seed, style), aH (face height, base glow)
+export const facadeBatch = () => new Batch({ position: 3, normal: 3, aF: 4, aH: 2 });
+/** one block of building: heading h, footprint w x d, from y0 up by hgt */
+export function block(b, x, z, w, d, y0, hgt, h, seed, style, glow, baseY = y0) {
+  const c = Math.cos(h), s = Math.sin(h), corner = (u, vv) => [x + c * u - s * vv, z + s * u + c * vv];
+  const A = corner(-w / 2, d / 2), B = corner(w / 2, d / 2), C = corner(w / 2, -d / 2), DD = corner(-w / 2, -d / 2);
+  const faces = [[A, B, w], [B, C, d], [C, DD, w], [DD, A, d]];
+  let k = 0;
+  for (const [p, q, len] of faces) {
+    const nx = (q[1] - p[1]) / len * -1, nz = (q[0] - p[0]) / len, i = b.n, off = k * 37.3;
+    for (const [pt, yy, u] of [[p, 0, 0], [q, 0, len], [q, hgt, len], [p, hgt, 0]]) {
+      b.a.position.push(pt[0], y0 + yy, pt[1]); b.a.normal.push(nx, 0, nz); b.a.aF.push(u + off, y0 - baseY + yy, seed, style); b.a.aH.push(y0 - baseY + hgt, glow);
+    }
+    b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4; k++;
+  }
+  const i = b.n;
+  for (const pt of [A, B, C, DD]) { b.a.position.push(pt[0], y0 + hgt, pt[1]); b.a.normal.push(0, 1, 0); b.a.aF.push(0, 0, seed, style); b.a.aH.push(hgt, 0); }
+  b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
+}
+
+// ---- signs: position, uv, brightness
+export const signBatch = () => new Batch({ position: 3, normal: 3, uv: 2, aG: 1 });
+/** an upright panel: centre, size, the heading it is READ from (you face heading h when reading it) */
+export function panel(b, uv, x, y, z, w, hgt, h, gain = 1, pitch = 0) {
+  const c = Math.cos(h), s = Math.sin(h), i = b.n, lean = Math.sin(pitch) * hgt / 2;
+  const f = [Math.sin(h), -Math.cos(h)];
+  for (const [u, vv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    b.a.position.push(x + c * u * w / 2 - f[0] * lean * vv, y + (vv * hgt) / 2, z + s * u * w / 2 - f[1] * lean * vv);
+    b.a.normal.push(-f[0], 0, -f[1]);
+    b.a.uv.push(u < 0 ? uv[0] : uv[2], vv < 0 ? uv[1] : uv[3]); b.a.aG.push(gain);
+  }
+  b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
+}

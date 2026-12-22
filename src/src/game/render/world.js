@@ -1,1018 +1,335 @@
-// The REDLINE world: everything you see except post-processing.
+// The picture: builds Kite Bay once, then every frame puts the vehicles, lights, effects and camera where the sim says.
 import * as THREE from 'three';
-import { U, std, basic, buildingMaterial, glowMaterial, decalMaterial, skyMaterial, celestialMaterial, particleMaterial, underglowMaterial } from './materials.js';
-import { roadTextures, kerbTexture, gridTexture, billboardTexture, neonEnvironment } from './textures.js';
-import { buildPlayerCar, createTrafficKit } from './cars.js';
-import { TIMES, WEATHER, LIVERIES, GLOWS, SLOGANS, TOKYO_SIGNS } from '../config.js';
-import { LANES, MAX, mulberry, SECTOR, TUNNEL } from '../sim.js';
-import { createPlayerTrails, createTrafficTrails, createSearchlights, signTextures, createViaduct, createTower, createTunnel, createCityCarpet } from './megacity.js';
+import { paths, main, sample, wrap, branches, inTunnel, districtAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, POLICE_POSTS } from '../track/circuit.js';
+import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, RIVALS } from '../config.js';
+import { U, skyMaterial, waterMaterial, groundMaterial, structMaterial, facadeMaterial, signMaterial, roadUniforms, glowMaterial, stageMaterial, LAMP_H } from './lib.js';
+import { structBatch, facadeBatch, signBatch, box, mat as boxMat } from './batch.js';
+import { buildTrack, lampAt, lampGap, waterGeometry, groundMask, GROUND_BOX } from './track3d.js';
+import { createAtlas, buildCity } from './city.js';
+import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, SLOT } from './vehicles.js';
+import { createGlows, createSmoke, createSparks, createSkids, createRain } from './fx.js';
 
-const ROAD_LEN = 760;     // visible road strip (m)
-const NEAR = 14;          // strip starts this far behind the player
-const SPAN = 760;         // recycling span for props
-const HDR = (c, k) => new THREE.Color(c).multiplyScalar(k);
-const CURVE_K = 0.0011;   // visual bend per unit of sim curvature (strong enough to read as a real turn)
-const HILL_K = 0.00016;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
+const ease = (r, dt) => 1 - Math.exp(-r * dt);
+const col = (h) => new THREE.Color(h);
+const LAMPC = { skyway: col('#ffc98f'), lantern: col('#ffb07a'), tunnel: col('#ffb35c'), docks: col('#d5efe4'), bridge: col('#dfe8ff'), coil: col('#e3dcff') };
+const ENV = { skyway: [0.9, 15], lantern: [1.6, 9], tunnel: [0.6, 7], docks: [0.4, 16], bridge: [0.12, 40], coil: [0.6, 20] }; // lit walls, how far
+const TCOL = ['#b9bec6', '#14161c', '#5b1118', '#1c3357', '#c9a227', '#3b4a42'];
+const KINDS = ['sedan', 'hatch', 'van', 'truck'], NT = 20;
+const RED = col('#ff1420'), WARM = col('#fff0d8'), AMBER = col('#ff9a1f'), BLUEF = col('#4aa8ff'), CR = col('#ff1a28'), CB = col('#2a5bff'), YEL = col('#ffd21a');
 
-function stripGeo(w, h, d, segs) {
-  const g = new THREE.BoxGeometry(w, h, d, 1, 1, segs);
-  g.translate(0, 0, NEAR - d / 2);
-  return g;
-}
+export function createWorld(renderer, cfg0, { lite = false } = {}) {
+  let cfg = cfg0;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.7, 0.12, 4200);
+  scene.matrixWorldAutoUpdate = true;
+  const hideInMirror = [], statics = [];
+  const add = (o) => { scene.add(o); return o; };
 
-export function createWorld(renderer, initialCfg) {
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 3000);
-  camera.position.set(0, 2.1, 6);
-  const rnd = mulberry(77);
-  let cfg = { ...initialCfg };
-  let envRT = null;
-  let base = 0;        // floating origin for recycled props
-  let heading = 0;     // accumulated turn → rotates the far city & sky
-  let camRoll = 0, fov = 60;
-  const camPos = new THREE.Vector3(0, 2.1, 6);
+  // ---- the place
+  const skyMat = skyMaterial(), sky = add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), skyMat)); sky.frustumCulled = false; sky.renderOrder = -10;
+  const atlas = createAtlas(lite);
+  const S3 = structBatch(), F3 = facadeBatch(), G3 = signBatch();
+  buildTrack(S3, G3, atlas, (m) => { add(m); if (m.userData.road) { hideInMirror.push(m); statics.push(m); } });
+  const city = buildCity(S3, F3, G3, atlas, add);
+  const structM = structMaterial({ side: THREE.DoubleSide }), faceM = facadeMaterial(), signM = signMaterial(atlas.tex);
+  for (const [b, m] of [[S3, structM], [F3, faceM], [G3, signM]]) for (const o of b.meshes(m)) { add(o); statics.push(o); }
+  const water = add(new THREE.Mesh(waterGeometry(), waterMaterial())); water.frustumCulled = false; hideInMirror.push(water);
+  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2).translate(600, -0.35, 500), groundMaterial(groundMask(), GROUND_BOX))); ground.frustumCulled = false; hideInMirror.push(ground);
+  const stageM = stageMaterial(), stage = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 40).rotateX(-Math.PI / 2), stageM)); stage.position.set(LOOKOUT.x, LOOKOUT.y, LOOKOUT.z); stage.rotation.y = -LOOKOUT.h; hideInMirror.push(stage);
+  // beacons on the towers
+  const beacons = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 1.4 }), city.lights.length);
+  { const m = new THREE.Matrix4(), c = [null, RED, WARM, RED, WARM], s = [0, 7, 9, 16, 4]; city.lights.forEach(([x, y, z, k], i) => { m.makeScale(s[k], s[k], s[k]).setPosition(x, y, z); beacons.setMatrixAt(i, m); beacons.setColorAt(i, c[k]); }); beacons.frustumCulled = false; add(beacons); }
 
-  // ---------------------------------------------------------------- lights
-  const hemi = new THREE.HemisphereLight('#ff5aa0', '#120a1e', 0.5);
-  scene.add(hemi);
-  const key = new THREE.DirectionalLight('#ff9a7a', 0.35);
-  key.position.set(-60, 90, 120); // behind the camera: it lights the side of the car you see, and its glint on the road falls out of frame
-  scene.add(key);
-  // showroom rig: a soft warm key, a cool rim from behind, a low fill. Always in the scene (constant light count,
-  // no shader recompiles); faded up only while the car is parked in the bay.
-  // spotlights aimed at the car, not directional: the car is lit, the road gets a pool under it, the horizon stays dark
-  const bayTarget = new THREE.Object3D();
-  const baySpot = (color, pos) => { const l = new THREE.SpotLight(color, 0, 0, 0.42, 0.85, 0); l.userData.off = new THREE.Vector3(...pos); l.target = bayTarget; return l; };
-  const showKey = baySpot('#fff0e0', [-4, 7, -5]);
-  const showRim = baySpot('#7fe8ff', [4, 10, 7]);   // high: a low light mirrors off the glossy road straight into the lens
-  const showFill = baySpot('#ff8ad8', [6, 7, -3]);
-  scene.add(showKey, showRim, showFill, bayTarget);
-  let showMix = 0;
-  const head = new THREE.SpotLight('#fff1dc', 140, 75, 0.42, 0.6, 1.4);
-  const headTarget = new THREE.Object3D();
-  scene.add(head, headTarget);
-  head.target = headTarget;
-  scene.fog = new THREE.FogExp2('#5a1650', 0.004);
-
-  // ---------------------------------------------------------------- sky & far city
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(2200, 48, 24), skyMaterial());
-  sky.renderOrder = -10;
-  scene.add(sky);
-  const far = new THREE.Group();
-  scene.add(far);
-  const celestial = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), celestialMaterial());
-  far.add(celestial);
-
-  const farCount = 260;
-  const farGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const farSeed = new Float32Array(farCount);
-  const farMat = buildingMaterial({ far: true });
-  const farCity = new THREE.InstancedMesh(farGeo, farMat, farCount);
-  {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-    for (let i = 0; i < farCount; i++) {
-      const a = (rnd() * 2 - 1) * Math.PI * 0.62 + Math.PI; // mostly ahead (−z)
-      const r = 900 + rnd() * 600;
-      p.set(Math.sin(a) * r, -40, Math.cos(a) * r);
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);
-      const h = 60 + Math.pow(rnd(), 1.6) * 380;
-      s.set(30 + rnd() * 60, h, 30 + rnd() * 60);
-      m.compose(p, q, s);
-      farCity.setMatrixAt(i, m);
-      farSeed[i] = rnd();
-    }
-    farGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(farSeed, 1));
+  // ---- moving things
+  const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 110), sparks = createSparks(90), skids = createSkids(420), rain = createRain(), shades = createGlows(40, { flat: true, shade: true });
+  for (const o of [glows, pools, shades, smoke, sparks, skids, rain]) add(o.mesh);
+  hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.mesh, sparks.mesh);
+  const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
+  let me = null;
+  function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: lite ? 0.5 : 1 }); add(me.root); }
+  makePlayer();
+  const rivals = lite ? [] : RIVALS.map((r) => { const v = createVehicle(r.car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }); v.root.visible = false; add(v.root); return v; });
+  const COP = { body: '#0c0e14', stripe: '#e6e8ee', trim: '#111', flake: 0 };
+  const cops = lite ? [] : [0, 1].map(() => { const v = createVehicle('sedan', COP, { q: 0.45, police: true }); v.root.visible = false; add(v.root); return v; });
+  let ghost = null, tow = null;
+  const fleet = {};
+  for (const k of KINDS) {
+    const g = buildTraffic(k), geo = g.body.clone(), aI = new THREE.InstancedBufferAttribute(new Float32Array(NT * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aI', aI);
+    const m = dress(vehicleMaterial({ instanced: true }), { body: '#888', stripe: '#2b3550', trim: '#111', flake: 0.2 }, { rim: '#4a4d55' });
+    m.uniforms.uMt.value[SLOT.HEAD].w = 2; m.uniforms.uMt.value[SLOT.TAIL].w = 1.1;
+    const im = new THREE.InstancedMesh(geo, m, NT); im.count = 0; im.frustumCulled = false; add(im); fleet[k] = { im, aI, m, g, n: 0 };
   }
-  farCity.frustumCulled = false;
-  far.add(farCity);
-  // aircraft beacons on the tallest far towers
-  const beaconGeo = new THREE.PlaneGeometry(1, 1);
-  const beacons = new THREE.InstancedMesh(beaconGeo, glowMaterial({ gain: 3, fog: false, bent: false }), 40);
-  {
-    const m = new THREE.Matrix4(), p = new THREE.Vector3();
-    for (let i = 0; i < 40; i++) {
-      farCity.getMatrixAt(i * 6, m);
-      p.setFromMatrixPosition(m);
-      const sy = new THREE.Vector3().setFromMatrixColumn(m, 1).length();
-      beacons.setMatrixAt(i, new THREE.Matrix4().compose(p.add(new THREE.Vector3(0, sy + 4, 0)), new THREE.Quaternion(), new THREE.Vector3(14, 14, 14)));
-      beacons.setColorAt(i, new THREE.Color('#ff1a3c'));
-    }
-  }
-  beacons.frustumCulled = false;
-  far.add(beacons);
+  // the ten case files: a yellow folder you can read from a long way off
+  const fileG = (() => { const b = structBatch(), B = b.at(0, 0); box(B, boxMat(0, 0, 0, 1.15, 0.8, 0.07), [1, 0.72, 0.03], 0.12); box(B, boxMat(-0.32, 0.46, 0, 0.45, 0.14, 0.07), [1, 0.72, 0.03], 0.12); box(B, boxMat(0, 0.02, 0.045, 0.7, 0.08, 0.01), [0.02, 0.02, 0.02]); box(B, boxMat(0, 0.02, -0.045, 0.7, 0.08, 0.01), [0.02, 0.02, 0.02]); return b.meshes(null)[0].geometry; })();
+  const fileM = new THREE.MeshBasicMaterial({ vertexColors: false, color: '#ffc21a' }); fileM.color.multiplyScalar(1.5);
+  const files = new THREE.InstancedMesh(fileG, fileM, FILE_SPOTS.length); files.frustumCulled = false; add(files);
+  // crates and stalls in the shortcuts
+  const soft = BLOCKS.map((b, i) => ({ ...b, i })).filter((b) => b.soft);
+  const stallG = (() => { const b = structBatch(), B = b.at(0, 0); box(B, boxMat(0, 0.45, 0, 1.4, 0.9, 1.9), [0.2, 0.12, 0.06]); box(B, boxMat(0, 1.75, 0, 1.7, 0.1, 2.2, 0, 0, 0.12), [0.45, 0.05, 0.04]); for (const x of [-0.65, 0.65]) for (const z of [-0.9, 0.9]) box(B, boxMat(x, 1.1, z, 0.06, 1.4, 0.06), [0.1, 0.08, 0.06]); box(B, boxMat(0, 1.02, 0, 1.2, 0.22, 1.6), [0.5, 0.25, 0.05]); box(B, boxMat(0, 1.5, 0.9, 0.24, 0.3, 0.24), [1, 0.6, 0.3], 0.4); return b.meshes(null)[0].geometry; })();
+  const crateG = (() => { const b = structBatch(), B = b.at(0, 0); for (const [x, y, z, s] of [[-0.35, 0.35, 0.3, 0.68], [0.4, 0.32, 0.25, 0.62], [0, 0.35, -0.42, 0.7], [0.02, 0.98, 0.05, 0.6]]) { box(B, boxMat(x, y, z, s, s, s, x), [0.26, 0.17, 0.09]); box(B, boxMat(x, y, z, s + 0.02, 0.07, s + 0.02, x), [0.12, 0.08, 0.05]); } return b.meshes(null)[0].geometry; })();
+  const propM = structMaterial({ side: THREE.DoubleSide }); propM.vertexShader = propM.vertexShader.replace('vWp = position;', 'vec4 wp = modelMatrix * vec4(position, 1.); vWp = wp.xyz;').replace('vec4(position, 1.); }', 'wp; }').replace('vNn = normal;', 'vNn = mat3(modelMatrix) * normal;');
+  const props = soft.map((b) => { const m = new THREE.Mesh(b.kind === 'stall' ? stallG : crateG, propM); add(m); return { m, b }; });
 
-  // ---------------------------------------------------------------- road
-  const roadTex = roadTextures();
-  const roadMat = std({ map: roadTex.map, roughnessMap: roadTex.rough, roughness: 1, metalness: 0.05, envMapIntensity: 0.9 });
-  const roadGeo = new THREE.PlaneGeometry(10.8, ROAD_LEN, 1, 380).rotateX(-Math.PI / 2).translate(0, 0, NEAR - ROAD_LEN / 2);
-  roadTex.map.repeat.set(1, ROAD_LEN / 24);
-  roadTex.rough.repeat.set(1, ROAD_LEN / 24);
-  const road = new THREE.Mesh(roadGeo, roadMat);
-  scene.add(road);
-
-  const kerbMats = [];
-  const kerbs = [-1, 1].map((side) => {
-    const tex = kerbTexture(side < 0 ? '#00f0ff' : '#ff2bd6', '#f2efe6');
-    tex.repeat.set(1, ROAD_LEN / 6);
-    const mat = std({ color: '#222', emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.5, roughness: 0.5 });
-    kerbMats.push(mat);
-    const k = new THREE.Mesh(new THREE.PlaneGeometry(0.7, ROAD_LEN, 1, 380).rotateX(-Math.PI / 2).translate(0, 0, NEAR - ROAD_LEN / 2), mat);
-    k.position.set(side * 5.75, 0.01, 0);
-    scene.add(k);
-    return k;
-  });
-
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(260, ROAD_LEN, 26, 380).rotateX(-Math.PI / 2).translate(0, -0.02, NEAR - ROAD_LEN / 2),
-    std({ color: '#0b0910', roughness: 0.75, metalness: 0.1, emissive: '#ffffff', emissiveMap: gridTexture('#ff2bd6'), emissiveIntensity: 0.25 }),
-  );
-  ground.material.emissiveMap.repeat.set(260 / 16, ROAD_LEN / 16);
-  scene.add(ground);
-
-  // guardrails: brushed metal beam + a neon tube that runs to the horizon
-  const railMat = std({ color: '#4a4a58', metalness: 0.85, roughness: 0.3 });
-  const tubeMats = [basic({ color: HDR('#00f0ff', 2.4) }), basic({ color: HDR('#ff2bd6', 2.4) })];
-  [-1, 1].forEach((side, i) => {
-    const beam = new THREE.Mesh(stripGeo(0.16, 0.4, ROAD_LEN, 380), railMat);
-    beam.position.set(side * 6.6, 0.72, 0);
-    scene.add(beam);
-    const tube = new THREE.Mesh(stripGeo(0.07, 0.07, ROAD_LEN, 380), tubeMats[i]);
-    tube.position.set(side * 6.6, 0.98, 0);
-    scene.add(tube);
-  });
-  const POST_GAP = 4;
-  const postCount = Math.ceil(ROAD_LEN / POST_GAP) * 2;
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.85, 0.14), std({ color: '#2a2a33', metalness: 0.6, roughness: 0.5 }), postCount);
-  {
-    const m = new THREE.Matrix4();
-    let i = 0;
-    for (let k = 0; k < postCount / 2; k++) for (const side of [-1, 1]) {
-      m.makeTranslation(side * 6.66, 0.42, NEAR - k * POST_GAP);
-      posts.setMatrixAt(i++, m);
-    }
+  // ---- light and weather
+  const lampK = { c: new THREE.Color(), env: new THREE.Vector4(1, 12, 0, 0) };
+  let look = null;
+  function setTime(name) {
+    const T = TIMES[name] || TIMES.tokyo, k = skyMat.uniforms; look = T;
+    U.uFog.value.set(T.fog); U.uFogTop.value.set(T.fogTop); U.uAmb.value.set(T.amb); U.uGlowC.value.set(T.glow); U.uDay.value = T.day; U.uFogD.value = T.haze * (cfg.weather === 'rain' ? 1.7 : 1);
+    T.win.forEach((h, i) => U.uWin.value[i].set(h));
+    k.uZen.value.set(T.zenith); k.uHor.value.set(T.horizon); k.uBand.value.set(T.glow); k.uStars.value = cfg.weather === 'rain' ? 0 : T.stars; k.uBody.value.set(...T.body); k.uBodyC.value.set(T.bodyColor); k.uSun.value = T.sun ? 1 : 0;
   }
-  posts.frustumCulled = false;
-  scene.add(posts);
-
-  // ---------------------------------------------------------------- street lamps (periodic: shift by z mod period)
-  const LAMP_GAP = 34;
-  const lampN = Math.ceil(ROAD_LEN / LAMP_GAP) + 1;
-  const lampPeriod = LAMP_GAP * 2;
-  const lampGroup = new THREE.Group();
-  scene.add(lampGroup);
-  const poleMat = std({ color: '#1c1b24', metalness: 0.7, roughness: 0.4 });
-  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.16, 9, 10).translate(0, 4.5, 0), poleMat, lampN * 2);
-  const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(2.8, 0.14, 0.18), poleMat, lampN * 2);
-  const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 0.12, 0.42), basic({ color: '#ffffff' }), lampN * 2);
-  const lampGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 0.7 }), lampN * 2);
-  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), decalMaterial({ shape: 'pool', gain: 0.35 }), lampN * 2);
-  const streaks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), decalMaterial({ shape: 'streak', gain: 0.9 }), lampN * 2);
-  const lampColors = [new THREE.Color(), new THREE.Color()];
-  function layoutLamps() {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-    let i = 0;
-    for (let k = 0; k < lampN; k++) {
-      for (const side of [-1, 1]) {
-        // stagger sides by half a gap
-        const z = NEAR - k * LAMP_GAP - (side > 0 ? LAMP_GAP / 2 : 0);
-        const px = side * 7.3;
-        poles.setMatrixAt(i, m.makeTranslation(px, 0, z));
-        arms.setMatrixAt(i, m.makeTranslation(px - side * 1.35, 8.9, z));
-        heads.setMatrixAt(i, m.makeTranslation(px - side * 2.4, 8.8, z));
-        const col = lampColors[side < 0 ? 0 : 1];
-        heads.setColorAt(i, col.clone().multiplyScalar(4.5));
-        lampGlow.setMatrixAt(i, m.compose(p.set(px - side * 2.4, 8.75, z), q, s.set(5, 5, 5)));
-        lampGlow.setColorAt(i, col);
-        pools.setMatrixAt(i, m.compose(p.set(px - side * 2.9, 0.02, z), q, s.set(9, 1, 11)));
-        pools.setColorAt(i, col);
-        streaks.setMatrixAt(i, m.compose(p.set(px - side * 2.4, 0.025, z + 7), q, s.set(1.1, 1, 15)));
-        streaks.setColorAt(i, col);
-        i++;
-      }
-    }
-    for (const im of [poles, arms, heads, lampGlow, pools, streaks]) {
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      im.frustumCulled = false;
-    }
-  }
-  lampGroup.add(poles, arms, heads, lampGlow, pools, streaks);
-
-  // ---------------------------------------------------------------- city blocks (recycled)
-  const B_COUNT = 170;
-  const bGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const bSeed = new Float32Array(B_COUNT);
-  bGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(bSeed, 1));
-  const bMat = buildingMaterial();
-  const buildings = new THREE.InstancedMesh(bGeo, bMat, B_COUNT);
-  buildings.frustumCulled = false;
-  const signTex = signTextures();
-  const signGeo = new THREE.PlaneGeometry(1, 1);
-  const signMeshes = signTex.map((t) => {
-    const im = new THREE.InstancedMesh(signGeo, basic({ map: t, color: HDR('#ffffff', 2.2), side: THREE.DoubleSide }), B_COUNT);
-    im.frustumCulled = false;
-    return im;
-  });
-  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-  const cityGroup = new THREE.Group();
-  cityGroup.add(buildings, ...signMeshes);
-  scene.add(cityGroup);
-  const B = [];
-  const tmpM = new THREE.Matrix4();
-  let routeAt = () => 'expressway';
-  function rollBuilding(b, z) {
-    const row = b.row;
-    b.z = z;
-    const back = routeAt(z) === 'backstreets';
-    b.w = row === 0 ? 10 + rnd() * 14 : 16 + rnd() * 28;
-    b.d = 10 + rnd() * 16;
-    b.h = row === 0 ? 8 + Math.pow(rnd(), 1.8) * 50 : 30 + Math.pow(rnd(), 1.3) * 160;
-    b.x = b.side * (row === 0 ? (back ? 9.6 + rnd() * 1.5 : 16 + rnd() * 10) + b.w / 2 : (back ? 28 : 38) + rnd() * 45 + b.w / 2);
-    if (back && row === 0) b.h = 14 + Math.pow(rnd(), 1.4) * 60; // backstreets: a canyon of signs
-    // gaps in the street wall: some lots are empty plazas
-    if (row === 0 && rnd() < (back ? 0.05 : 0.22)) b.h = 0.01;
-    b.seed = rnd();
-    b.sign = row === 0 && b.h > 6 && rnd() < (back ? 0.97 : 0.7);
-    b.signH = 4 + rnd() * 8;
-    b.signY = 4 + rnd() * Math.max(1, b.h - b.signH - 6);
-    b.signC = (rnd() * signTex.length) | 0;
-  }
-  function writeBuilding(i) {
-    const b = B[i];
-    const zw = -(b.z - base);
-    tmpM.compose(new THREE.Vector3(b.x, 0, zw), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d));
-    buildings.setMatrixAt(i, tmpM);
-    bSeed[i] = b.seed;
-    // blade sign: sticks out from the facade toward the street, faces down the road
-    for (const sm of signMeshes) sm.setMatrixAt(i, ZERO);
-    if (b.sign) {
-      const h = Math.min(b.signH, b.h - 2);
-      const fx = b.x - b.side * (b.w / 2 + 1.3);
-      tmpM.compose(new THREE.Vector3(fx, Math.max(3, b.signY) + h / 2, zw + b.d / 2 - 1), new THREE.Quaternion(), new THREE.Vector3(h * 0.286, h, 1));
-      signMeshes[b.signC].setMatrixAt(i, tmpM);
-    }
-  }
-  for (let i = 0; i < B_COUNT; i++) {
-    const side = i % 2 ? 1 : -1;
-    const row = i % 4 < 2 ? 0 : 1;
-    B.push({ side, row });
-    rollBuilding(B[i], -NEAR + rnd() * SPAN);
-  }
-
-  // ---------------------------------------------------------------- billboards & gantries
-  const LINES = initialCfg && initialCfg.signs === 'tokyo' ? TOKYO_SIGNS : SLOGANS;
-  const subOf = (i) => (LINES === TOKYO_SIGNS ? (i % 2 ? 'OPEN LATE' : '') : i % 3 === 0 ? '// SAID BY THE CITY' : '');
-  const boardTex = LINES.map((t, i) => billboardTexture(t, ['#fcee0a', '#00f0ff', '#ff2bd6', '#b8ff2e'][i % 4], subOf(i)));
-  const boardMats = boardTex.map((t) => basic({ map: t, color: HDR('#ffffff', 1.7) }));
-  if (document.fonts?.ready) Promise.all([document.fonts.load('900 40px "Noto Sans JP"', '高速'), document.fonts.load('700 40px Rajdhani'), document.fonts.load('400 20px "Share Tech Mono"')]).catch(() => {}).then(() => LINES.forEach((t, i) => {
-    const fresh = billboardTexture(t, ['#fcee0a', '#00f0ff', '#ff2bd6', '#b8ff2e'][i % 4], subOf(i));
-    boardTex[i].image = fresh.image;
-    boardTex[i].needsUpdate = true;
-  }));
-  const boardGeo = new THREE.PlaneGeometry(10, 3.75);
-  const backGeo = new THREE.BoxGeometry(10.4, 4.1, 0.3);
-  const legGeo = new THREE.CylinderGeometry(0.18, 0.22, 7, 8).translate(0, 3.5, 0);
-  const darkMat = std({ color: '#111018', metalness: 0.5, roughness: 0.5 });
-  const boards = [];
-  let boardIdx = 0;
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.Group();
-    const panel = new THREE.Mesh(boardGeo, boardMats[0]);
-    panel.position.set(0, 9, 0.17);
-    const back = new THREE.Mesh(backGeo, darkMat);
-    back.position.set(0, 9, 0);
-    g.add(panel, back);
-    for (const lx of [-3, 3]) { const l = new THREE.Mesh(legGeo, darkMat); l.position.x = lx; g.add(l); }
-    scene.add(g);
-    boards.push({ g, panel, z: 0, side: 1 });
-  }
-  function rollBoard(b, z) {
-    b.z = z;
-    b.side = rnd() < 0.5 ? -1 : 1;
-    b.x = b.side * (12 + rnd() * 3);
-    b.panel.material = boardMats[boardIdx++ % boardMats.length];
-    b.g.rotation.y = -b.side * 0.38;
-  }
-  boards.forEach((b, i) => rollBoard(b, 120 + i * (SPAN / 6)));
-
-  const gantryTex = [billboardTexture('◀ EXPRESSWAY   BACKSTREETS ▶', '#fcee0a', '高速 ・ 路地 // THE LANE YOU HOLD PICKS THE ROUTE'), billboardTexture('RING ROAD · KEEP LEFT FOR THE EXPRESSWAY', '#00f0ff')];
-  const gantries = [];
-  for (let i = 0; i < 2; i++) {
-    const g = new THREE.Group();
-    for (const sx of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.2, 0.6).translate(0, 4.1, 0), darkMat);
-      p.position.x = sx * 7.6;
-      g.add(p);
-    }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(16, 0.9, 0.7), darkMat);
-    beam.position.y = 7.9;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.7), basic({ map: gantryTex[i], color: HDR('#ffffff', 1.6) }));
-    sign.position.set(0, 9.75, 0.2);
-    const signBack = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.0, 0.3), darkMat);
-    signBack.position.set(0, 9.75, 0);
-    g.add(beam, sign, signBack);
-    // lane-control lights hanging over each lane
-    LANES.forEach((lx, li) => {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.05), basic({ color: HDR(li === 1 ? '#b8ff2e' : '#00f0ff', 4) }));
-      l.position.set(lx, 7.15, 0.38);
-      g.add(l);
-    });
-    const tube = new THREE.Mesh(new THREE.BoxGeometry(16, 0.08, 0.08), basic({ color: HDR('#ff2bd6', 5) }));
-    tube.position.set(0, 8.4, 0.38);
-    g.add(tube);
-    scene.add(g);
-    gantries.push({ g, z: i === 0 ? SECTOR : SECTOR - 700 });
-  }
-
-  // ---------------------------------------------------------------- shards
-  const SHARD_MAX = 72;
-  const shardMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0), basic({ color: HDR('#b8ff2e', 3.2) }), SHARD_MAX);
-  const shardCore = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.62, 0), basic({ color: HDR('#ffffff', 0.4), wireframe: true }), SHARD_MAX);
-  const shardGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 1.4 }), SHARD_MAX);
-  for (const m of [shardMesh, shardCore, shardGlow]) { m.frustumCulled = false; scene.add(m); }
-  for (let i = 0; i < SHARD_MAX; i++) shardGlow.setColorAt(i, new THREE.Color('#b8ff2e'));
-
-  // ---------------------------------------------------------------- traffic
-  const kit = createTrafficKit();
-  const pool = { sedan: [], hatch: [], hauler: [] };
-  const live = new Map();
-  const tailStreaks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), decalMaterial({ shape: 'streak', gain: 1.1 }), 64);
-  tailStreaks.frustumCulled = false;
-  for (let i = 0; i < 64; i++) tailStreaks.setColorAt(i, new THREE.Color('#ff1a3c'));
-  scene.add(tailStreaks);
-  function getCar(c) {
-    let v = live.get(c.id);
-    if (v) return v;
-    v = pool[c.kind].pop() || kit.make(c.kind, c.paint);
-    scene.add(v.group);
-    v.group.visible = true;
-    live.set(c.id, v);
-    return v;
-  }
-
-  // ---------------------------------------------------------------- player
-  let player = null;
-  const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), underglowMaterial());
-  glowPlane.position.y = 0.03;
-  let playerToken = 0, disposed = false, rendererRef = null;
-  function installPlayer(next) {
-    if (player) {
-      scene.remove(player.group);
-      // GLB clones share geometry with the cached prototype: never dispose those
-      if (!player.gltf) player.group.traverse((o) => { if (o.isMesh && o !== glowPlane) o.geometry.dispose(); });
-    }
-    if (player) { next.lastSpeed = player.lastSpeed; next.slide = player.slide; next.group.position.copy(player.group.position); next.group.rotation.copy(player.group.rotation); }
-    player = next;
-    const glow = (GLOWS[cfg.glow] || GLOWS[0]).color;
-    glowPlane.scale.set(player.bike ? 2.2 : player.width + 2.4, 1, player.length + (player.bike ? 1.6 : 2.6));
-    glowPlane.rotation.set(0, 0, 0);
-    glowPlane.material.uniforms.uColor.value.set(glow || '#000000');
-    glowPlane.material.uniforms.uGain.value = player.bike ? 0.75 : 1.6;
-    glowPlane.visible = !!glow;
-    player.group.add(glowPlane);
-    if (ghostShell) { ghostShell.scale.set(1, 1, 1); ghostShell.position.set(0, player.bike ? 0.9 : 0.7, 0); player.group.add(ghostShell); ghostShell.geometry.dispose(); ghostShell.geometry = new THREE.SphereGeometry(1, 24, 16).scale(player.bike ? 0.9 : 1.3, player.bike ? 1.1 : 0.9, player.length * 0.62); }
-    if (punch) player.group.add(punch);
-    scene.add(player.group);
-  }
-  // the rival: always the other vehicle, in a contrasting livery (built with the same parts as the player's)
-  let roof = null;
-  let rival = null; const cops = []; let ghostShell = null, punch = null;
-  // power-ups: a spinning octahedron in a ring, cyan GHOST or amber NITRO
-  const powerGeo = new THREE.OctahedronGeometry(0.42, 0), ringGeo = new THREE.TorusGeometry(0.75, 0.035, 8, 40);
-  const powerMats = { ghost: new THREE.MeshBasicMaterial({ color: new THREE.Color('#5ff6ff').multiplyScalar(4) }), nitro: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb020').multiplyScalar(4) }) };
-  const powerPool = Array.from({ length: 3 }, () => { const gp = new THREE.Group(); gp.add(new THREE.Mesh(powerGeo, powerMats.ghost), new THREE.Mesh(ringGeo, powerMats.ghost)); gp.visible = false; scene.add(gp); return gp; });
-  function buildRival() {
-    if (rival) { scene.remove(rival.group); rival.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }
-    const bike = cfg.car !== 'bike' || !!cfg.rash; // Rash mode: rider against rider
-    rival = buildPlayerCar(bike ? 'bike' : 'wedge', bike ? LIVERIES[5] : LIVERIES[6], bike ? '#ff2bd6' : '#b8ff2e', 'roadster');
-    if (rival.glowLight) { rival.group.remove(rival.glowLight); rival.glowLight = null; }
-    if (rival.tailLight) rival.tailLight.intensity = 0.6;
-    rival.group.visible = false;
-    scene.add(rival.group);
-  }
-  function buildPlayer() {
-    buildRival();
-    if (!ghostShell) {
-      // energy shield: clear in the middle, bright fresnel rim, faint hex cells and a ripple sweeping over it
-      ghostShell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({
-        uniforms: { uTime: U.uTime, opacity: { value: 0.3 }, uColor: { value: new THREE.Color('#5ff6ff') } },
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-        vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
-          void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `uniform float uTime, opacity; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-          float hex(vec2 p){ p.x *= 1.1547; p.y += mod(floor(p.x), 2.0) * 0.5; p = abs(fract(p) - 0.5); return abs(max(p.x * 1.5 + p.y, p.y * 2.0) - 1.0); }
-          void main(){
-            float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6);
-            float cells = smoothstep(0.08, 0.0, hex(vec2(atan(vP.z, vP.x) * 3.0, vP.y * 5.0)));
-            float ripple = smoothstep(0.12, 0.0, abs(fract(vP.y * 0.5 - uTime * 0.6) - 0.5));
-            float a = f * 1.4 + cells * 0.18 * (0.4 + f) + ripple * 0.12;
-            gl_FragColor = vec4(uColor * 2.2 * a, a) * opacity * 3.0;
-          }`,
-      }));
-      ghostShell.visible = false;
-      // the whip: a gloved grip and a tapering lash that cracks toward the rival
-      punch = new THREE.Group();
-      const pts = []; for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push(new THREE.Vector3(Math.sin(t * 2.4) * 0.25 * t, -t * 1.9, -Math.sin(t * 3.1) * 0.2 * t)); }
-      const lash = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.016, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2bd6').multiplyScalar(2.5) }));
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), new THREE.MeshStandardMaterial({ color: '#0d0d0d', roughness: 0.4 }));
-      grip.position.y = 0.05;
-      punch.add(lash, grip);
-      punch.visible = false;
-    }
-    const liv = LIVERIES[cfg.livery] || LIVERIES[0];
-    const glow = (GLOWS[cfg.glow] || GLOWS[0]).color;
-    const token = ++playerToken;
-    installPlayer(buildPlayerCar(cfg.car, liv, glow));
-  }
-
-  // ---------------------------------------------------------------- particles
-  const P_MAX = 600;
-  const pPos = new Float32Array(P_MAX * 3), pCol = new Float32Array(P_MAX * 3), pSize = new Float32Array(P_MAX);
-  const pVel = new Float32Array(P_MAX * 3), pLife = new Float32Array(P_MAX), pMaxLife = new Float32Array(P_MAX), pBase = new Float32Array(P_MAX * 3);
-  const pGrav = new Float32Array(P_MAX);
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  pGeo.setAttribute('aColor', new THREE.BufferAttribute(pCol, 3));
-  pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
-  const pMat = particleMaterial();
-  const particles = new THREE.Points(pGeo, pMat);
-  particles.frustumCulled = false;
-  scene.add(particles);
-  let pNext = 0;
-  const emitCol = new THREE.Color();
-  function emit(n, at, opt) {
-    const col = emitCol.set(opt.color);
-    for (let k = 0; k < n; k++) {
-      const i = pNext++ % P_MAX;
-      pPos[i * 3] = at.x + (Math.random() - 0.5) * (opt.spread || 0.3);
-      pPos[i * 3 + 1] = at.y + Math.random() * (opt.spreadY || 0.2);
-      pPos[i * 3 + 2] = at.z + (Math.random() - 0.5) * (opt.spread || 0.3);
-      const sp = opt.speed * (0.4 + Math.random() * 0.8);
-      const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.2) * Math.PI * 0.6;
-      pVel[i * 3] = Math.cos(a) * Math.cos(e) * sp + (opt.vx || 0);
-      pVel[i * 3 + 1] = Math.abs(Math.sin(e)) * sp + (opt.vy || 0);
-      pVel[i * 3 + 2] = Math.sin(a) * Math.cos(e) * sp + (opt.vz || 0);
-      pLife[i] = pMaxLife[i] = opt.life * (0.6 + Math.random() * 0.6);
-      pBase[i * 3] = col.r * opt.gain; pBase[i * 3 + 1] = col.g * opt.gain; pBase[i * 3 + 2] = col.b * opt.gain;
-      pSize[i] = opt.size * (0.6 + Math.random() * 0.8);
-      pGrav[i] = opt.gravity || 0;
-    }
-  }
-  function updateParticles(dt, worldDz) {
-    for (let i = 0; i < P_MAX; i++) {
-      if (pLife[i] <= 0) { pSize[i] = 0; continue; }
-      pLife[i] -= dt;
-      const t = Math.max(0, pLife[i] / pMaxLife[i]);
-      pVel[i * 3 + 1] -= pGrav[i] * dt;
-      pPos[i * 3] += pVel[i * 3] * dt;
-      pPos[i * 3 + 1] = Math.max(0.02, pPos[i * 3 + 1] + pVel[i * 3 + 1] * dt);
-      pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt + worldDz;
-      pCol[i * 3] = pBase[i * 3] * t; pCol[i * 3 + 1] = pBase[i * 3 + 1] * t; pCol[i * 3 + 2] = pBase[i * 3 + 2] * t;
-    }
-    pGeo.attributes.position.needsUpdate = true;
-    pGeo.attributes.aColor.needsUpdate = true;
-    pGeo.attributes.aSize.needsUpdate = true;
-  }
-
-  // ---------------------------------------------------------------- rain
-  const RAIN_N = 1400;
-  const rainPos = new Float32Array(RAIN_N * 6);
-  const rainSeed = new Float32Array(RAIN_N * 3);
-  for (let i = 0; i < RAIN_N; i++) { rainSeed[i * 3] = (Math.random() - 0.5) * 50; rainSeed[i * 3 + 1] = Math.random() * 22; rainSeed[i * 3 + 2] = -Math.random() * 70 + 6; }
-  const rainGeo = new THREE.BufferGeometry();
-  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: HDR('#bcd6ff', 0.7), transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
-  rain.frustumCulled = false;
-  scene.add(rain);
-
-  // ---------------------------------------------------------------- megacity layer
-  const trails = createPlayerTrails(scene);
-  const tTrails = createTrafficTrails(scene, 64);
-  const searchlights = createSearchlights(far);
-  const viaduct = createViaduct(scene, ROAD_LEN, NEAR);
-  const tower = createTower(far);
-  const carpet = createCityCarpet(far);
-  carpet.visible = false; // only for the lookout finale
-  const tunnel = createTunnel(scene, TUNNEL);
-  let lastReroute = -1;
-
-  // ---------------------------------------------------------------- quality
-  let quality = { buildings: 1, extras: true, cull: 380 };
-  function applyQuality(qq) {
-    quality = { ...quality, ...qq };
-    buildings.count = Math.round(B_COUNT * quality.buildings);
-    for (const sm of signMeshes) sm.count = buildings.count;
-    pools.visible = streaks.visible = quality.extras;
-    searchlights.visible = quality.extras && !!(TIMES[cfg.time] || TIMES.dusk).searchlights;
-  }
-  function precompile(r) {
-    rendererRef = r;
-    const hidden = [];
-    scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    r.compile(scene, camera);
-    hidden.forEach((o) => (o.visible = false));
-  }
-
-  // ---------------------------------------------------------------- config
   function applyConfig(next) {
-    const prev = cfg;
-    cfg = { ...cfg, ...next };
-    const T = TIMES[cfg.time] || TIMES.dusk;
-    const Wt = WEATHER[cfg.weather] || WEATHER.clear;
-    if (!prev._applied || prev.time !== cfg.time) {
-      const sm = sky.material.uniforms;
-      sm.uZenith.value.set(T.zenith);
-      sm.uHorizon.value.set(T.horizon);
-      sm.uGlow.value.set(T.glow);
-      sm.uFogC.value.set(T.fog);
-      sm.uStars.value = T.stars;
-      scene.fog.color.set(T.fog);
-      U.uFogColor.value.set(T.fog);
-      hemi.color.set(T.hemi[0]);
-      hemi.groundColor.set(T.hemi[1]);
-      hemi.intensity = T.hemi[2] * 0.3;
-      key.color.set(T.key[0]);
-      key.intensity = T.key[1] * 0.6;
-      const cu = celestial.material.uniforms;
-      cu.uColor.value.set(T.body.color);
-      cu.uGlowC.value.set(T.glow).multiplyScalar(0.8);
-      cu.uSun.value = T.body.kind === 'sun' ? 1 : 0;
-      celestial.scale.setScalar(T.body.size * 3);
-      celestial.position.set(-140, T.body.y + 40, -1500);
-      celestial.lookAt(0, T.body.y * 0.4, 0);
-      T.windows.forEach((c, i) => { bMat.uniforms.uWin.value[i].set(c); farMat.uniforms.uWin.value[i].set(c); });
-      lampColors[0].set(T.windows[1]).lerp(new THREE.Color('#ffffff'), 0.35);
-      lampColors[1].set(T.windows[2]).lerp(new THREE.Color('#ffffff'), 0.35);
-      layoutLamps();
-      if (envRT) envRT.dispose();
-      envRT = neonEnvironment(renderer, { horizon: T.horizon, zenith: T.zenith, glow: T.glow, a: '#00f0ff', b: '#ff2bd6', c: T.windows[0] });
-      scene.environment = envRT.texture;
-    }
-    U.uFogDensity.value = T.fogDensity * (Wt.rain ? 1.25 : 1);
-    scene.fog.density = U.uFogDensity.value;
-    // wet road: glossier, stronger reflection streaks
-    roadMat.roughness = Wt.rain ? 0.55 : 0.85;
-    roadMat.envMapIntensity = Wt.rain ? 0.9 : 0.45;
-    streaks.material.uniforms.uGain.value = 0.55 + Wt.wet * 0.9;
-    tailStreaks.material.uniforms.uGain.value = 0.5 + Wt.wet * 1.0;
-    pools.material.uniforms.uGain.value = 0.25 + Wt.wet * 0.2;
-    rain.visible = !!Wt.rain;
-    searchlights.visible = !!T.searchlights && quality.extras;
-    if (!prev._applied || prev.car !== cfg.car || prev.rash !== cfg.rash || prev.livery !== cfg.livery || prev.glow !== cfg.glow) buildPlayer();
-    cfg._applied = true;
+    const p = cfg; cfg = next;
+    if (next.car !== p.car) makePlayer(); else if (next.livery !== p.livery) me.paint(paintOf());
+    setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain;
   }
-
-  // initial building matrices
-  for (let i = 0; i < B_COUNT; i++) writeBuilding(i);
-  buildings.instanceMatrix.needsUpdate = true;
-  for (const sm of signMeshes) sm.instanceMatrix.needsUpdate = true;
-  bGeo.attributes.aSeed.needsUpdate = true;
   applyConfig(cfg);
 
-  // ---------------------------------------------------------------- per-frame
-  const v3 = new THREE.Vector3();
-  const look = new THREE.Vector3();
-  const Q0 = new THREE.Quaternion(), qRot = new THREE.Quaternion(), eul = new THREE.Euler();
-  const SHARD_S = new THREE.Vector3(1, 1.25, 1), GLOW_S = new THREE.Vector3(4.2, 4.2, 4.2), sv = new THREE.Vector3(), lookT = new THREE.Vector3();
-  let lastZ = 0;
-  let blinkClock = 0;
+  // ---- mirror for the wet road
+  let mirror = null, reach = 900; const mCam = new THREE.PerspectiveCamera(); mCam.matrixAutoUpdate = true;
+  const mp = new THREE.Vector3(), mn = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), qv = new THREE.Vector4(), rot = new THREE.Matrix4();
+  const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  let mk = 0;
+  function applyQuality(q) {
+    reach = q.reach; mk = q.mirror; roadUniforms.uMirror.value = mk ? 1 : 0;
+    if (!mk && mirror) { mirror.dispose(); mirror = null; }
+  }
+  function sizeMirror(w, h) { if (!mk) return; const W = Math.max(64, Math.round(w * mk)), H = Math.max(64, Math.round(h * mk)); if (!mirror) mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }); else mirror.setSize(W, H); roadUniforms.tMirror.value = mirror.texture; }
+  function renderMirror() {
+    if (!mk || !mirror) return;
+    // reflect the camera in the road under the car
+    v1.copy(camera.position).sub(mp); const d = v1.dot(mn); if (d < 0.05) return;
+    mCam.position.copy(camera.position).addScaledVector(mn, -2 * d);
+    rot.extractRotation(camera.matrixWorld);
+    v2.set(0, 0, -1).applyMatrix4(rot); v2.reflect(mn).add(mCam.position); v3.set(0, 1, 0).applyMatrix4(rot).reflect(mn); mCam.up.copy(v3); mCam.lookAt(v2);
+    mCam.near = camera.near; mCam.far = camera.far; mCam.updateMatrixWorld(); mCam.projectionMatrix.copy(camera.projectionMatrix);
+    roadUniforms.uMirrorM.value.copy(bias).multiply(mCam.projectionMatrix).multiply(mCam.matrixWorldInverse);
+    // cut away everything under the road
+    plane.setFromNormalAndCoplanarPoint(mn, mp).applyMatrix4(mCam.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const pm = mCam.projectionMatrix, e = pm.elements; qv.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(qv)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1 - 0.003; e[14] = clip.w;
+    const cut = statics.map((o) => o.visible); cull(mCam.position, Math.min(reach, 420));
+    const was = hideInMirror.map((o) => o.visible); hideInMirror.forEach((o) => (o.visible = false));
+    const rt = renderer.getRenderTarget(); renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, mCam); renderer.setRenderTarget(rt);
+    hideInMirror.forEach((o, i) => (o.visible = was[i])); statics.forEach((o, i) => (o.visible = cut[i]));
+  }
+  function cull(p, R) { for (const o of statics) { const s = o.geometry.boundingSphere; o.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < R; } }
 
-  let wetNow = 0, frameNo = 0;
+  // ---- placing
+  const o = {}, o2 = {}, e = new THREE.Euler(0, 0, 0, 'YXZ'), W3 = new THREE.Vector3(), mI = new THREE.Matrix4(), qI = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), tc = new THREE.Color();
+  function seat(root, path, s, x, rel, lean = 0, lift = 0) {
+    sample(path, s, o); const h = o.h + rel;
+    root.position.set(o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + lift, o.z + Math.sin(o.h) * x);
+    root.rotation.set(Math.atan(o.g) * Math.cos(rel), -h, -o.cam * Math.cos(rel) - lean, 'YXZ');
+    return o;
+  }
+  function light(v, path, s, x, S, studio = 0) {
+    const m = v.mat ? v.mat.uniforms : v.uniforms; sample(path, s, o2);
+    m.uRp.value.set(o2.x, o2.y, o2.z); m.uRd.value.set(Math.sin(o2.h), -Math.cos(o2.h)); m.uRs.value.set(s, 0, o2.wl, lampGap(path)); m.uRc.value.copy(lampK.c); m.uEnv.value.copy(lampK.env); m.uEnv.value.w = studio;
+    m.uLamp.value = lampK.env.z > 0.5 ? 0.85 : 0.16 + 1.25 * lampAt(path, s, x, 0.8, o2.wl, o2.wr);
+  }
+  const BLACK = col('#ffffff'), shadow = (r, w, l, a = 0.86) => shades.add(r.position.x, r.position.y + 0.012, r.position.z, w, BLACK, a, l, -r.rotation.y, r.rotation.x);
+  function tails(v, k, near) { // tail lamps and head lamps as soft light
+    v.root.updateMatrixWorld(); shadow(v.root, v.bike ? 0.75 : v.W * 2.75, v.L * 1.22);
+    for (const p of v.lamps.tail) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] + 0.05).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.7 + 1.5 * k, RED, 0.22 + 0.7 * k); }
+    if (near) { W3.set(0, 0.03, v.L / 2 + 0.9).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, v.W * 3.2, RED, 0.05 + 0.24 * k, 3.4, -v.root.rotation.y, v.root.rotation.x); }
+    for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] - 0.08).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3); }
+  }
+
+  // ---- camera state
+  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, h: 2 };
+  const trav = { d: 0 }; let aspect = 1.7, clock = 0, flash = 0;
+  const fovFor = (f) => (aspect < 1 ? clamp(2 * Math.atan(Math.tan((f * Math.PI) / 360) * Math.min(1.75, 1.15 / Math.pow(aspect, 0.72))) * (180 / Math.PI), f, 98) : aspect > 2 ? f * 0.94 : f);
+
+  function chase(S, dt, fx) {
+    const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, mode = fx.cam, V = Math.abs(B.V);
+    sample(path, path.closed ? s : clamp(s, 0, path.L), o);
+    const hx = o.h, ahead = path.closed ? sample(path, s + 8 + V * 0.55, o2).h : sample(path, Math.min(path.L, s + 8 + V * 0.4), o2).h;
+    const into = clamp(Math.atan2(Math.sin(ahead - hx), Math.cos(ahead - hx)), -0.7, 0.7);
+    sample(path, s, o);
+    const px = me.root.position.x, py = me.root.position.y, pz = me.root.position.z;
+    if (cam.first) { cam.yaw = hx; cam.pitch = Math.atan(o.g); cam.look = 0; }
+    const want = hx + B.phi * 0.8 + B.beta * 0.28;
+    cam.yaw += Math.atan2(Math.sin(want - cam.yaw), Math.cos(want - cam.yaw)) * (cam.first ? 1 : ease(9, dt));
+    cam.pitch += (Math.atan(o.g) - cam.pitch) * (cam.first ? 1 : ease(5, dt));
+    cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
+    const bike = me.bike, far = mode === 'far' ? 1.38 : 1, sp = clamp(V / 80, 0, 1.15);
+    const distW = ((bike ? 4.9 : 6.1) + 1.1 * sp + clamp(B.long / 30, -0.4, 0.5) * 1.1 + (B.boosting ? 0.5 : 0)) * far;
+    cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
+    const fovW = (fx.full ? 56 + 19 * Math.pow(sp, 1.4) + (B.boosting ? 5 : 0) : 60 + 6 * sp) + (mode === 'bumper' ? 6 : 0);
+    cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
+    cam.roll += (clamp(-B.lat / 26, -1, 1) * 0.022 - cam.roll) * ease(5, dt);
+    cam.shake = fx.full ? S.shake : 0;
+    const buzz = fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.75) * 0.012 : 0, t = clock;
+    const jx = (Math.sin(t * 61) + Math.sin(t * 37.3)) * (cam.shake * 0.1 + buzz * 0.6), jy = (Math.sin(t * 53.7) + Math.sin(t * 83)) * (cam.shake * 0.09 + buzz * 0.5);
+    const y = cam.yaw, sy = Math.sin(y), cy = -Math.cos(y), tp = Math.tan(cam.pitch);
+    if (mode === 'bumper') {
+      const l = bike ? 0.3 : 0.9, h = bike ? 1.35 : 1.02; const hh = hx + B.phi + B.beta * 0.6;
+      camera.position.set(px + Math.sin(hh) * l, py + h + jy * 0.4 + B.heave, pz - Math.cos(hh) * l);
+      camera.up.set(0, 1, 0); const ya = hh + cam.look * 0.8; camera.lookAt(px + Math.sin(ya) * 30, py + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0));
+    } else {
+      const D = cam.dist, h = (bike ? 2.15 : 2.25) * (far > 1 ? 1.35 : 1);
+      let cy0 = py + h - tp * D * 0.8 + jy; if (inTunnel(S.pi, S.d)) cy0 = Math.min(cy0, py + 4.4);
+      camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
+      const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + 1.1 + tp * L + jy * 0.5, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
+    }
+    cam.first = false; camera.fov = fovFor(cam.fov); if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right
+  }
+  /** a camera that looks at a point: used by the showroom and the closing shots */
+  function orbitCam(p, az, el, dist, ty, fov, sx = 0, sy = 0) {
+    camera.position.set(p.x + Math.sin(az) * Math.cos(el) * dist, p.y + ty + Math.sin(el) * dist, p.z - Math.cos(az) * Math.cos(el) * dist); camera.up.set(0, 1, 0); camera.lookAt(p.x, p.y + ty, p.z);
+    camera.fov = fovFor(fov); shift.x = sx; shift.y = sy; // a shifted lens puts the car beside the panels without moving the camera
+  }
+
+  // ---------------------------------------------------------------- per frame
+  const shift = { x: 0, y: 0 };
+  let park = null; // the showroom or a closing shot: { at, kind, t }
+  function district(S, dt) {
+    const d = S.tunnel ? 'tunnel' : S.district === 'tunnel' ? 'docks' : S.district, k = dt > 0 ? ease(2.5, dt) : 1, E = ENV[d];
+    lampK.c.lerp(LAMPC[d], k); lampK.env.x += (E[0] - lampK.env.x) * k; lampK.env.y += (E[1] - lampK.env.y) * k; lampK.env.z = S.tunnel ? 1 : 0;
+  }
+  const beaconsOn = (v, t) => { v.beacon(t); const y = 1.52, a = Math.sin(t * 14) > 0; W3.set(a ? -0.35 : 0.35, y, 0.45).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 5.5, a ? CR : CB, 1.1); pools.add(v.root.position.x, v.root.position.y + 0.04, v.root.position.z, 15, a ? CR : CB, 0.32, 15); };
+
   function update(sim, dt, fx) {
-    frameNo++;
-    {
-      const raining = !!(WEATHER[cfg.weather] || WEATHER.clear).rain;
-      const target = raining && !sim.tunnelAt(sim.S.z) ? 1 : 0;
-      wetNow += (target - wetNow) * Math.min(1, (dt || 0.016) * 4);
-      if (raining) { roadMat.roughness = 0.85 - 0.3 * wetNow; roadMat.envMapIntensity = 0.45 + 0.45 * wetNow; }
-    }
-    const S = sim.S;
-    const dz = S.z - lastZ;
-    lastZ = S.z;
-    const sp = S.speed / MAX;
-    U.uTime.value += dt;
-    blinkClock += dt;
-    const curveAhead = sim.curveAt(S.z + 70);
-    const hillAhead = sim.hillAt(S.z + 90);
-    U.uCurve.value += (curveAhead * CURVE_K - U.uCurve.value) * Math.min(1, dt * 2.5);
-    U.uHill.value += (hillAhead * HILL_K - U.uHill.value) * Math.min(1, dt * 2.0);
-    heading += sim.curveAt(S.z) * dz * 0.0016;
-    far.rotation.y = heading;
-    sky.rotation.y = heading;
-    far.position.y = -U.uHill.value / HILL_K * 18;
+    const S = sim.S; clock += dt; U.uTime.value += dt; city.wheel.userData.spin.rotation.z += dt * 0.08; beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
+    glows.begin(); pools.begin(); shades.begin();
+    if (fx.view === 'showroom') { showroom(dt, fx); finish(dt); return; }
+    if (park) { closing(sim, dt, fx); finish(dt); return; }
+    district(S, dt);
+    const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play';
+    // the hero car
+    me.root.visible = fx.cam !== 'bumper' || !play;
+    const lean = me.bike ? clamp(Math.atan(B.lat / 9.8 * 0.62), -0.95, 0.95) : 0; me.leanNow = (me.leanNow || 0) + (lean - (me.leanNow || 0)) * (dt ? ease(9, dt) : 1);
+    seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0);
+    const steer = clamp(B.steer * 0.42 / (1 + Math.abs(B.V) * 0.012) - (B.drift ? B.beta * 0.9 : 0), -0.6, 0.6);
+    me.pose(B.pitch * 1.25 + (me.bike && B.throttle > 0.8 && B.gear <= 2 && B.V > 4 ? 0.06 : 0), B.roll * 1.35, B.heave + (S.kerb && B.V > 8 ? Math.sin(clock * 70) * 0.008 : 0), steer, B.V * dt);
+    if (me.rider) { me.rider.position.set(-me.leanNow * -0.16, -Math.abs(me.leanNow) * 0.05, 0); me.rider.rotation.z = -me.leanNow * 0.16; }
+    light(me, path, s, S.x, S); me.brake(S.brakeLight ? 1 : 0); tails(me, S.brakeLight ? 1 : 0.12, true);
+    // its headlights
+    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, -0.035, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = 1 - U.uDay.value * 0.7;
+    const gl = GLOWS[cfg.glow]; if (gl && gl.color) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x);
+    if (B.boosting || B.kick > 0.02) for (const sx of me.bike ? [0.16] : me.kind === 'yoru' ? [-0.42] : [-0.17, 0.17]) for (let i = 0; i < 3; i++) { W3.set(sx, me.bike ? 0.56 : 0.42, me.L / 2 + 0.1 + i * 0.28).applyMatrix4(R.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.85 - i * 0.2) * (0.85 + 0.3 * Math.random()), i ? BLUEF : WARM, 1.5 - i * 0.4); }
+    // tyres: marks, smoke, spray
+    const slide = clamp((B.drift ? 0.55 : 0) + B.under * 0.35 + (B.brake > 0.7 && B.V > 12 ? 0.3 : 0) + (S.count > 0 && B.throttle > 0.6 ? 0.45 : 0), 0, 1);
+    for (let k = 0; k < 2; k++) { W3.set((k ? 1 : -1) * (me.bike ? 0.02 : me.W - 0.12), 0.02, me.bike ? 0.7 : me.wheels[2].hub.position.z).applyMatrix4(R.matrixWorld); const h = o.h + B.phi; skids.lay(k, W3.x, W3.y, W3.z, Math.cos(h) * 0.12, Math.sin(h) * 0.12, dt > 0 && B.V > 3 ? slide * 0.6 : 0);
+      if (dt > 0 && slide > 0.32 && Math.random() < dt * 55) { const l = 0.06 + 0.14 * lampAt(path, s, S.x, 0.8, 7, 7) * 3; smoke.emit(W3.x, W3.y + 0.15, W3.z, (Math.random() - 0.5) * 1.6 + v1.x * B.V * 0.22, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 1.6 + v1.z * B.V * 0.22, 0.6, 3.4, 0.52 * slide, 1.0 + Math.random() * 0.6, l * 1.5 + 0.05, l * 1.5 + 0.052, l * 1.5 + 0.062); }
+      if (dt > 0 && B.V > 18 && !S.tunnel && Math.random() < dt * (S.wet ? 60 : 12)) smoke.emit(W3.x, W3.y + 0.1, W3.z, v1.x * B.V * 0.35, 0.9, v1.z * B.V * 0.35, 0.3, 1.9, S.wet ? 0.13 : 0.05, 0.5, 0.12, 0.13, 0.16); }
+    if (S.wall && B.V > 8 && dt > 0 && Math.random() < dt * 90) spray(S.wall * me.W, 0.5, 2, B.V);
+    if (play && S.hp < 0.35 && !lite && Math.random() < dt * 20) { W3.set(0, 0.85, -1.3).applyMatrix4(R.matrixWorld); smoke.emit(W3.x, W3.y, W3.z, v1.x * B.V * 0.4, 1.4, v1.z * B.V * 0.4, 0.3, 2.2, 0.3, 1, 0.07, 0.07, 0.08); }
 
-    // floating origin for props
-    if (S.z - base > 4000) {
-      base += 4000;
-      for (let i = 0; i < B_COUNT; i++) writeBuilding(i);
-      buildings.instanceMatrix.needsUpdate = true;
-      for (const sm of signMeshes) sm.instanceMatrix.needsUpdate = true;
+    // the others
+    for (let i = 0; i < rivals.length; i++) { const r = S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, Math.max(8, r.V)) + r.beta + r.yaw); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, 0.1, r.V * dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) { W3.set(0, 0.42, v.L / 2 + 0.2).applyMatrix4(v.root.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.2, BLUEF, 1.2); } } }
+    for (let i = 0; i < cops.length; i++) {
+      const c = S.cops[i], v = cops[i]; let st = null;
+      if (!c && play && cfg.police !== false && !S.cops.length) { const ps = POLICE_POSTS.filter((p) => { const g = wrap(p.s - S.d); return g < 300 || g > LAP_LENGTH - 60; })[i]; if (ps) { sample(main, ps.s, o); st = { d: ps.s, x: ps.x * (o.wl - 1.35), V: 0, vx: 0, beta: 0, yaw: 0, roll: 0, parked: true }; } }
+      const q = c || st; v.root.visible = !!q && !S.pi;
+      if (v.root.visible) { seat(v.root, main, q.d, q.x, q.parked ? 0 : Math.atan2(q.vx, Math.max(8, q.V)) + q.beta + q.yaw); v.pose(0, q.roll, 0, 0, q.V * dt); light(v, main, q.d, q.x, S); v.brake(q.brake ? 1 : 0); tails(v, 0.1, false); if (c) beaconsOn(v, clock + i); else v.beacon(0); }
     }
-
-    // scrolling surfaces
-    const tz = S.z / 24;
-    roadTex.map.offset.y = tz % 1;
-    roadTex.rough.offset.y = tz % 1;
-    for (const m of kerbMats) m.emissiveMap.offset.y = (S.z / 6) % 1;
-    ground.material.emissiveMap.offset.y = (S.z / 16) % 1;
-    posts.position.z = S.z % POST_GAP;
-    lampGroup.position.z = S.z % lampPeriod;
-
-    // city
-    cityGroup.position.z = S.z - base;
-    let dirty = false;
-    for (let i = 0; i < B_COUNT; i++) {
-      if (B[i].z < S.z - NEAR - 30) {
-        rollBuilding(B[i], B[i].z + SPAN);
-        writeBuilding(i);
-        dirty = true;
-      }
-    }
-    if (dirty) {
-      buildings.instanceMatrix.needsUpdate = true;
-      for (const sm of signMeshes) sm.instanceMatrix.needsUpdate = true;
-      bGeo.attributes.aSeed.needsUpdate = true;
-    }
-    for (const b of boards) {
-      if (b.z < S.z - 30) rollBoard(b, b.z + SPAN + rnd() * 80);
-      b.g.position.set(b.x, 0, -(b.z - S.z));
-    }
-    routeAt = sim.routeAt;
-    gantries[0].z = S.nextJunction;
-    gantries[1].z = S.nextJunction - 700 > S.z - 30 ? S.nextJunction - 700 : S.nextJunction + SECTOR - 700;
-    for (const g of gantries) g.g.position.set(0, 0, -(g.z - S.z));
-    // the tunnel sits right after the most recent junction (or the upcoming one)
-    const lastJ = S.nextJunction - SECTOR;
-    const tunZ = S.z < lastJ + TUNNEL + 40 && lastJ > 0 ? lastJ : S.nextJunction;
-    tunnel.position.set(0, 0, -(tunZ - S.z));
-    tunnel.visible = !S.finale;
-    carpet.visible = !!S.finale;
-    // inside the tunnel, rebuild the city ahead for the route just chosen (hidden by the walls)
-    if (lastJ > 0 && S.z > lastJ + 25 && S.z < lastJ + TUNNEL && lastReroute !== lastJ) {
-      lastReroute = lastJ;
-      for (let i = 0; i < B_COUNT; i++) if (B[i].z > lastJ + TUNNEL - 10) { rollBuilding(B[i], B[i].z); writeBuilding(i); }
-      for (const b of B) if (b.z > S.z - 40 && b.z < lastJ + TUNNEL - 10) b.h = Math.min(b.h, 0.01);
-      for (let i = 0; i < B_COUNT; i++) writeBuilding(i);
-      buildings.instanceMatrix.needsUpdate = true;
-      for (const sm of signMeshes) sm.instanceMatrix.needsUpdate = true;
-      bGeo.attributes.aSeed.needsUpdate = true;
-      viaduct.setVisible(sim.routeAt(S.z + 300) === 'expressway');
-    }
-
-    // shards
-    let si = 0;
-    const m = tmpM;
-    for (const s of S.shardList) {
-      if (si >= SHARD_MAX) break;
-      const zw = -(s.z - S.z);
-      if (s.taken || zw < -700) continue;
-      const bob = 1.1 + Math.sin(U.uTime.value * 3 + s.id) * 0.18;
-      qRot.setFromEuler(eul.set(0, U.uTime.value * 2.2 + s.id, 0));
-      m.compose(v3.set(s.x, bob, zw), qRot, SHARD_S);
-      shardMesh.setMatrixAt(si, m);
-      shardCore.setMatrixAt(si, m);
-      m.compose(v3.set(s.x, bob, zw), Q0, GLOW_S);
-      shardGlow.setMatrixAt(si, m);
-      si++;
-    }
-    for (const mesh of [shardMesh, shardCore, shardGlow]) { mesh.count = si; mesh.instanceMatrix.needsUpdate = true; }
-    shardGlow.instanceColor.needsUpdate = true;
-
-    searchlights.update(U.uTime.value);
-    viaduct.update(S, U.uTime.value);
-
-    // traffic
-    tTrails.begin();
-    const seen = new Set();
-    let ti = 0;
+    for (const k of KINDS) fleet[k].n = 0;
     for (const c of S.cars) {
-      const zw = -(c.z - S.z);
-      if (zw < -720) continue;
-      seen.add(c.id);
-      const vis = zw > -quality.cull;
-      const v = getCar(c);
-      v.group.visible = vis;
-      const prevX = v.group.position.x;
-      v.group.position.set(c.x, 0, zw);
-      const lat = dt > 0 ? (c.x - prevX) / dt : 0;
-      const struck = c.hit > 0 ? Math.min(1, c.hit) : 0;
-      v.group.rotation.set(0, -lat * 0.035 + (struck ? Math.sin(c.hit * 13) * 0.14 * struck : 0), struck ? Math.sin(c.hit * 17) * 0.05 * struck : 0);
-      const blinkOn = c.blink > 0 && Math.floor(blinkClock * 3.2) % 2 === 0;
-      const hazard = struck > 0 && Math.floor(blinkClock * 5) % 2 === 0;
-      const dir = Math.sign(LANES[c.target] - c.x);
-      v.blinkers[0].visible = hazard || (blinkOn && dir < 0);
-      v.blinkers[1].visible = hazard || (blinkOn && dir > 0);
-      v.tail.color.setRGB(1, 0.1, 0.23).multiplyScalar(c.brake || struck ? 9 : 3.2);
-      // rain: every car close to you drags a plume of spray
-      if (wetNow > 0.5 && vis && zw > -70 && zw < 12 && c.speed > 10 && (frameNo + c.id) % 3 === 0) emit(1, { x: c.x, y: 0.2, z: zw + v.len / 2 + 0.3 }, { color: '#9fb6d9', gain: 0.35, speed: 2.4, life: 0.55, size: 0.3, spread: 1.5, vz: 5, vy: 1.1, gravity: 5 });
-      {
-        const rz = zw + v.len / 2;
-        const tw = c.kind === 'hauler' ? 1.05 : c.kind === 'hatch' ? 0.76 : 0.6;
-        const ty = c.kind === 'hauler' ? 0.62 : c.kind === 'hatch' ? 0.86 : 0.66;
-        const len = 1 + c.speed * 0.11;
-        tTrails.add(c.x - tw, ty, rz, len);
-        tTrails.add(c.x + tw, ty, rz, len);
-      }
-      if (ti < 31) {
-        const rearZ = zw + v.len / 2;
-        const w = c.kind === 'hauler' ? 1.05 : 0.65;
-        for (const sx of [-1, 1]) {
-          m.compose(v3.set(c.x + sx * w, 0.025, rearZ + 5.5), Q0, sv.set(0.7, 1, c.brake ? 13 : 10));
-          tailStreaks.setMatrixAt(ti * 2 + (sx > 0 ? 1 : 0), m);
-        }
-        ti++;
-      }
+      const f = fleet[c.kind]; const gap = c.d - S.d; if (f.n >= NT || gap > reach || gap < -70) continue;
+      seat(ROOT, main, c.d, c.x, c.yaw); ROOT.updateMatrix(); f.im.setMatrixAt(f.n, ROOT.matrix); tc.set(TCOL[c.paint]); f.aI.setXYZW(f.n, tc.r, tc.g, tc.b, c.brake || (c.hit && Math.sin(clock * 9) > 0) ? 1 : 0); f.n++;
+      ROOT.matrixWorld.copy(ROOT.matrix); if (gap < 130) shadow(ROOT, (c.kind === 'truck' ? 1.16 : 0.92) * 2.7, f.g.L * 1.2);
+      for (const p of f.g.lamps.tail) for (const sg of p[0] < 0 || c.kind === 'van' || c.kind === 'truck' ? [1] : [-1, 1]) { W3.set(p[0] * sg, p[1], p[2] + 0.06).applyMatrix4(ROOT.matrix); glows.add(W3.x, W3.y, W3.z, 0.9 + (c.brake ? 0.9 : 0) + gap * 0.004, RED, 0.45 + (c.brake ? 0.6 : 0)); }
+      if (gap > 0 && gap < 90) { W3.set(0, 0.03, f.g.L / 2 + 1.2).applyMatrix4(ROOT.matrix); pools.add(W3.x, W3.y, W3.z, 3.2, RED, c.brake ? 0.3 : 0.12, 3.4, -ROOT.rotation.y, ROOT.rotation.x); }
+      W3.set(0, 0.05, -f.g.L / 2 - 6).applyMatrix4(ROOT.matrix); if (gap < 160) pools.add(W3.x, W3.y, W3.z, 6, WARM, 0.12, 13, -ROOT.rotation.y, ROOT.rotation.x);
     }
-    tTrails.end();
-    tailStreaks.count = ti * 2;
-    tailStreaks.instanceMatrix.needsUpdate = true;
-    for (const [id, v] of live) {
-      if (!seen.has(id)) {
-        scene.remove(v.group);
-        live.delete(id);
-        const kind = v.len > 8 ? 'hauler' : v.len > 4.2 ? 'sedan' : 'hatch';
-        pool[kind].push(v);
-      }
-    }
+    for (const k of KINDS) { const f = fleet[k]; f.im.count = f.n; f.im.visible = f.n > 0; if (f.n) { f.im.instanceMatrix.needsUpdate = true; f.aI.needsUpdate = true; light(f.m, main, S.d + 14, 0, S); } }
 
-    // player
-    const P = player;
-    const pg = P.group;
-    pg.position.set(S.x, 0, 0);
-    const pitch = -Math.min(0.03, Math.max(-0.03, (S.speed - (P.lastSpeed || 0)) * 0.01));
-    if (P.bike) {
-      // skills on autopilot (hero + Night Shift): a wheelie, then a lean-slide, every few seconds
-      let wheelie = 0, trickSlide = false;
-      if (S.wheelie > 0) wheelie = Math.sin(Math.min(1, (1.6 - S.wheelie) / 0.25) * Math.PI / 2) * Math.min(1, S.wheelie / 0.3) * 0.34;
-      if (sim.mode === 'attract' && fx.view !== 'showroom') {
-        const tc = S.time % 11;
-        if (tc < 2.4) wheelie = Math.sin((tc / 2.4) * Math.PI) * 0.32;
-        trickSlide = tc > 6 && tc < 7.1;
-      }
-      const sliding = (sim.input.brake && S.speed > 22 && sim.mode === 'play') || trickSlide;
-      const dir = S.steer < -0.05 ? 1 : -1;
-      P.slide = (P.slide || 0) + ((sliding ? dir * 0.95 : 0) - (P.slide || 0)) * Math.min(1, dt * (sliding ? 5 : 3));
-      if (Math.abs(P.slide) > 0.3) {
-        const side = Math.sign(P.slide);
-        emit(4, { x: S.x + side * 0.9, y: 0.05, z: 1.0 }, { color: '#b8ff8a', gain: 7, speed: 4, life: 0.4, size: 0.07, gravity: 10, vz: 9, vx: side * 3 });
-        emit(1, { x: S.x + side * 0.6, y: 0.1, z: 1.2 }, { color: '#fff4d0', gain: 4, speed: 2, life: 0.25, size: 0.05, vz: 7 });
-      }
-      const swing = S.swing > 0 && S.rival ? Math.sign(S.rival.x - S.x) * Math.sin((S.swing / 0.25) * Math.PI) * 0.35 : 0;
-      pg.rotation.set(pitch + wheelie, -S.vx * 0.02 + P.slide, -S.steer * 0.42 - S.vx * 0.035 - P.slide * 0.55 - swing);
-      pg.position.y = 0.72 * Math.sin(wheelie); // pivot on the rear contact patch
-      glowPlane.rotation.z = -pg.rotation.z; // keep the pool flat on the road while the bike leans
-    }
-    else pg.rotation.set(pitch, -S.vx * 0.032 - S.steer * 0.04, S.vx * 0.012);
-    // crash: a hit snaps the tail out and it catches again; the last hit is a full spin-out to a sideways stop (a bike goes down)
-    if (S.crash && sim.mode === 'play') {
-      const C = S.crash, u = Math.min(1, C.t / C.dur);
-      if (C.final) {
-        const e = 1 - (1 - u) ** 3;
-        pg.rotation.y += C.dir * Math.PI * 2.5 * e;
-        if (P.bike) { pg.rotation.z = C.dir * 1.32 * Math.min(1, u * 2.2); pg.position.y = -0.18 * Math.min(1, u * 2.2); }
-        else pg.rotation.z += Math.sin(u * Math.PI) * 0.1 * C.dir;
+    // your ghost: the same car, made of light
+    const gp = play && sim.hasGhost() && S.count <= 0 && !S.done ? sim.ghostPose(S.raceT, GP) : null;
+    if (gp && !ghost) ghost = makeGhost();
+    if (ghost) { ghost.visible = !!gp; if (gp) { seat(ghost, paths[gp.pi], gp.s, gp.x, gp.h); ghost.material.uniforms.uA.value = clamp(Math.hypot(ghost.position.x - R.position.x, ghost.position.z - R.position.z) / 12 - 0.3, 0, 1); } }
+
+    // files and props
+    let nf = 0;
+    if (play || !lite) FILE_SPOTS.forEach((f, i) => {
+      if (S.found.includes(i) || (sim.config.mode === 'trial' && play) || !play) return;
+      sample(paths[f.p], f.s, o); const x = o.x + Math.cos(o.h) * f.x, z = o.z + Math.sin(o.h) * f.x, y = o.y - Math.sin(o.cam) * f.x; if (Math.hypot(x - R.position.x, z - R.position.z) > 420) return;
+      mI.compose(v1.set(x, y + 1.25 + Math.sin(clock * 2.4 + i) * 0.12, z), qI.setFromEuler(e.set(0, clock * 1.8 + i, 0)), v2.set(1.15, 1.15, 1.15)); files.setMatrixAt(nf++, mI);
+      glows.add(x, y + 1.3, z, 4.2, YEL, 0.42); pools.add(x, y + 0.04, z, 6, YEL, 0.5, 6); for (let k = 0; k < 5; k++) glows.add(x, y + 3 + k * 1.7, z, 1.6, YEL, 0.16 * (1 - k / 5));
+    });
+    files.count = nf; files.visible = nf > 0; if (nf) files.instanceMatrix.needsUpdate = true;
+    for (const p of props) { const b = S.blocks[p.b.i]; sample(paths[b.p], b.s, o); const g = b.gone; p.m.visible = g < 1.6; if (!p.m.visible) continue; const fw = g * b.vs * 0.85, up = g * 7 - g * g * 9; p.m.position.set(o.x + Math.cos(o.h) * (b.x + b.vx * g * 3) + Math.sin(o.h) * fw, o.y + Math.max(0, up), o.z + Math.sin(o.h) * (b.x + b.vx * g * 3) - Math.cos(o.h) * fw); p.m.rotation.set(-g * 6, -o.h, b.vx * g * 3, 'YXZ'); }
+
+    // the start lights
+    if (play && S.count > -1 && wrap(S.d + 60) < 90) { sample(main, 0, o); const n = S.count > 0 ? Math.min(3, 4 - Math.ceil(S.count)) : 3, c = S.count > 0 ? RED : GREEN; for (let k = 0; k < n; k++) for (const w of [0]) glows.add(o.x + Math.cos(o.h) * (k - 1) * 1.7 - Math.sin(o.h) * 1.3, o.y + 6.35 + w, o.z + Math.sin(o.h) * (k - 1) * 1.7 + Math.cos(o.h) * 1.3, 3.2, c, 1.6); }
+
+    chase(S, dt, fx);
+    rain.vel.set(Math.sin(cam.yaw) * B.V, 0, -Math.cos(cam.yaw) * B.V); rain.mesh.visible = S.wetNow && !S.tunnel;
+    finish(dt, path, s);
+  }
+  const ROOT = new THREE.Object3D(), GP = {}, GREEN = col('#2aff7a');
+  function finish(dt, path, s) {
+    camera.near = 0.12; if (shift.x || shift.y) camera.setViewOffset(1000 * aspect, 1000, -shift.x * 1000 * aspect, shift.y * 1000, 1000 * aspect, 1000); else if (camera.view) camera.clearViewOffset(); shift.x = shift.y = 0; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); sky.position.copy(camera.position); sky.scale.setScalar(1);
+    glows.end(); pools.end(); shades.end(); smoke.update(dt); sparks.update(dt);
+    if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
+    cull(camera.position, park || !path ? 2600 : reach);
+  }
+  const ghostMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 1 } }, vertexShader: 'varying vec3 vN, vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform float uA; varying vec3 vN, vP; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(cameraPosition - vP))), 2.2); gl_FragColor = vec4(vec3(.25, .75, 1.) * (f * .9 + .05) * uA, 1.); }' });
+  function makeGhost() { const m = new THREE.Mesh(me.root.children[0].children[0].geometry, ghostMat()); add(m); hideInMirror.push(m); return m; }
+  function spray(x, y, n, V) { const R = me.root; v3.set(0, 0, -1).transformDirection(R.matrixWorld); for (let i = 0; i < n; i++) { W3.set(x, y * (0.4 + Math.random()), (Math.random() - 0.3) * 2).applyMatrix4(R.matrixWorld); sparks.emit(W3.x, W3.y, W3.z, v3.x * V * (0.35 + Math.random() * 0.4) + (Math.random() - 0.5) * 6, 1 + Math.random() * 4.5, v3.z * V * (0.35 + Math.random() * 0.4) + (Math.random() - 0.5) * 6, 0.25 + Math.random() * 0.45, R.position.y + 0.03); } }
+
+  // ---------------------------------------------------------------- the showroom: the car on the lookout, the whole bay behind it
+  const L0 = LOOKOUT, at = (u, f) => [L0.x + Math.cos(L0.h) * u + Math.sin(L0.h) * f, L0.y, L0.z + Math.sin(L0.h) * u - Math.cos(L0.h) * f];
+  function standAt(v, x, y, z, h, S = null) { if (v === me) stageM.uniforms.uCar.value.set(x, y, z); v.root.visible = true; v.root.position.set(x, y, z); v.root.rotation.set(0, -h, v.bike ? 0.12 : 0, 'YXZ'); const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
+  const hideOthers = () => { for (const v of [...rivals, ...cops]) v.root.visible = false; for (const k of KINDS) fleet[k].im.visible = false; files.visible = false; if (ghost) ghost.visible = false; if (tow) tow.root.visible = false; rain.mesh.visible = cfg.weather === 'rain'; };
+  function showroom(dt, fx) {
+    hideOthers(); U.uHeadI.value = 0; const p = at(0, 6); const h = L0.h + 2.55;
+    standAt(me, p[0], p[1], p[2], h); me.pose(0, 0, 0, 0.32, 0); me.brake(0); tails(me, 0.05, false); me.leanNow = 0; if (me.rider) { me.rider.position.set(0, 0, 0); me.rider.rotation.z = 0; }
+    const az = fx.orbit != null ? fx.orbit : 0.55 + 0.42 * Math.sin(clock * 0.16 + 0.4), v = fx.frame || VF;
+    orbitCam(me.root.position, h + az, me.bike ? 0.07 : 0.1, (me.bike ? 4.6 : 7.6) * (v.zoom || 1), me.bike ? 0.72 : 0.52, 34, v.x, v.y);
+    mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0);
+  }
+  const VF = { x: 0, y: 0, zoom: 1 };
+  // ---------------------------------------------------------------- closing shots: where the car ended up
+  function setOutro(kind) { park = kind ? { kind, t: 0, set: false } : null; if (!kind) { setTime(cfg.time); if (tow) tow.root.visible = false; cam.first = true; me.root.rotation.z = 0; } }
+  function closing(sim, dt, fx) {
+    const S = sim.S, K = park, first = !K.set; K.t += dt; hideOthers(); K.set = true; const f = fx.frame || VF; U.uHeadI.value = 0;
+    me.root.visible = true; me.brake(0); if (me.rider) { me.rider.position.set(0, 0, 0); me.rider.rotation.z = 0; } me.leanNow = 0;
+    if (K.kind === 'win' || K.kind === 'lose' || K.kind === 'dawn') {
+      if (first) setTime('dawn'); lampK.env.set(0.4, 30, 0, 0);
+      const p = at(-1.2, 9), h = L0.h - 0.5; standAt(me, p[0], p[1], p[2], h, S); me.pose(0, 0, 0, -0.3, 0); tails(me, 0.1, false);
+      if (K.kind !== 'dawn') rivals.forEach((v, i) => { const lead = K.kind === 'lose' && i === 0, q = lead ? at(-7.4, 14.5) : K.kind === 'win' && i === 0 ? at(-6.2, 11.5) : at(5.6 + i * 3.4, 3.4 - i * 2.6); standAt(v, q[0], q[1], q[2], L0.h - 0.5 + i * 0.05, S); v.pose(0, 0, 0, 0, 0); v.brake(0); tails(v, 0.06, false); });
+      const T = Math.min(1, K.t / 9), z = 1 - (1 - T) ** 3;
+      orbitCam(me.root.position, h + Math.PI + 0.75 - 0.4 * z, 0.09 + 0.05 * z, (me.bike ? 6.4 : 8.8) * (f.zoom || 1) - 0.8 * z, 0.95, 42, f.x, f.y);
+      mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0);
+    } else {
+      const path = paths[S.pi], s = S.pi ? S.bs : S.d, x = S.x; district(S, 0);
+      const wreck = K.kind === 'wreck';
+      if (wreck) {
+        if (!tow) { const m = dress(vehicleMaterial(), { body: '#d9d3c4', stripe: '#ffb000', trim: '#111', flake: 0 }); m.uniforms.uCol.value[SLOT.RED].set('#ff8a00'); m.uniforms.uMt.value[SLOT.HEAD].w = 1.4; tow = { root: new THREE.Group(), mat: m, uniforms: m.uniforms }; tow.root.add(new THREE.Mesh(buildTow(), m)); add(tow.root); }
+        const tx = clamp(x, -2.4, 2.4); seat(me.root, path, s, tx, 0.0); me.pose(0.2, 0.02, 0.3, 0.2, 0); light(me, path, s, tx, S); me.root.updateMatrixWorld(); tails(me, 0.3 + 0.7 * (Math.sin(clock * 6) > 0), true);
+        tow.root.visible = true; seat(tow.root, path, s + 7.4, tx, 0); tow.root.updateMatrixWorld(); light(tow, path, s + 7, tx, S); const a = Math.sin(clock * 7); tow.mat.uniforms.uMt.value[SLOT.RED].w = 0.8 + 3 * Math.max(0, a);
+        W3.set(a > 0 ? -0.4 : 0.4, 2.7, -2.7).applyMatrix4(tow.root.matrixWorld); glows.add(W3.x, W3.y, W3.z, 6, AMBER, 0.5 + 0.7 * Math.abs(a)); pools.add(tow.root.position.x, tow.root.position.y + 0.05, tow.root.position.z, 18, AMBER, 0.35 * Math.abs(a), 18);
+        if (Math.random() < dt * 16) { W3.set(0, 1.0, -1.4).applyMatrix4(me.root.matrixWorld); smoke.emit(W3.x, W3.y, W3.z, (Math.random() - 0.5) * 0.6, 1.2, (Math.random() - 0.5) * 0.6, 0.35, 2.4, 0.3, 1.9, 0.12, 0.115, 0.12); }
       } else {
-        pg.rotation.y += C.dir * (0.3 + 0.6 * C.sev) * Math.sin(Math.PI * u) * (1 - u * 0.35);
-        pg.rotation.z += C.dir * (P.bike ? 0.25 : 0.06) * C.sev * Math.sin(Math.PI * u);
+        const tx = clamp(x, 0.8, 2); seat(me.root, path, s, tx, 0.22); me.pose(-0.01, 0, 0, 0.5, 0); light(me, path, s, tx, S); tails(me, 0.3, true);
+        [[3.1, -3.7, 0.62], [-5.4, -2.7, 0.2]].forEach(([ds, ox, rel], i) => { const v = cops[i]; if (!v) return; v.root.visible = true; seat(v.root, path, path.closed ? s + ds : clamp(s + ds, 0, path.L), tx + ox, rel); v.pose(0, 0, 0, 0.3, 0); light(v, path, s, tx, S); v.root.updateMatrixWorld(); tails(v, 0.1, false); beaconsOn(v, clock + i * 0.8); });
       }
-      if (S.speed > 5 && (C.final || u < 0.8)) { // tyre smoke while it slides
-        emit(C.final ? 4 : 2, { x: S.x, y: 0.2, z: 0.9 }, { color: '#cfc9dc', gain: 0.45, speed: 2.2, life: 0.9, size: 0.5, spread: 1.3, vz: 4 + S.speed * 0.08, vy: 1.4, gravity: -0.6 });
-        if (C.final) emit(2, { x: S.x + (Math.random() - 0.5) * 1.4, y: 0.08, z: 0.4 }, { color: '#ffd27a', gain: 6, speed: 4, life: 0.35, size: 0.07, gravity: 12, vz: 5 });
-      }
+      sample(path, s, o); const T = Math.min(1, K.t / 10), z = 1 - (1 - T) ** 3;
+      orbitCam(me.root.position, o.h + (wreck ? Math.PI + 0.95 - 0.25 * z : 0.75 + 0.3 * z), 0.1 + 0.03 * z, (me.bike ? 7.4 : 9.4) * (f.zoom || 1), 1.0, 44, f.x, f.y);
+      if (inTunnel(S.pi, S.d)) camera.position.y = Math.min(camera.position.y, o.y + 4.5);
+      camera.updateMatrixWorld(); mp.set(o.x, o.y, o.z); mn.set(0, 1, 0);
     }
-    P.lastSpeed = S.speed;
-    const spin = (S.speed * dt) / P.wheelR;
-    P.wheels.forEach((w, i) => {
-      const sp = w.userData.spin;
-      if (sp) sp.rotation.x -= spin * w.userData.sign;
-      else w.rotation.x -= spin;
-      if (P.bike ? i === 0 : i < 2) w.rotation.y = -S.steer * (P.bike ? 0.12 : 0.32);
-    });
-    for (const f of P.flames) {
-      f.visible = S.overclock || S.slip > 0;
-      f.scale.set(1, 0.7 + Math.random() * 0.8 + (S.slip > 0 ? 0.6 : 0), 1);
-    }
-    pg.visible = !(S.invuln > 0 && S.ghost <= 0 && !S.over && Math.floor(S.time * 16) % 2 === 0 && sim.mode === 'play'); // no flicker during the final spin
-    if (ghostShell) { ghostShell.visible = S.ghost > 0; ghostShell.scale.setScalar(1 + Math.sin(U.uTime.value * 12) * 0.04); ghostShell.material.uniforms.opacity.value = Math.min(1, S.ghost) * 0.35; }
-    // the bay: studio light on, the underglow light pulled back so it doesn't wash the body, the headlamp beam off
-    showMix = fx.view === 'showroom' ? 1 : 0;
-    showKey.intensity = 2.6 * showMix; showRim.intensity = 2 * showMix; showFill.intensity = 0.8 * showMix;
-    bayTarget.position.set(S.x, 0.55, 0);
-    pools.visible = quality.extras && !showMix; // in the bay the floor is lit by the studio spots, not a coloured lamp pool under the car
-    for (const l of [showKey, showRim, showFill]) l.position.set(S.x + l.userData.off.x, l.userData.off.y, l.userData.off.z);
-    head.intensity = showMix ? 0 : 140;
-    // in the bay the underglow is a soft pool, not a floodlight: no hot spot on the road, no bloom over the body
-    if (P.glowLight) P.glowLight.intensity = (P.glowBase || 26) * (showMix ? 0.12 : 1) * (0.85 + 0.15 * Math.sin(U.uTime.value * 9));
-    glowPlane.material.uniforms.uGain.value = (P.bike ? 0.75 : 1.6) * (showMix ? 0.4 : 1);
-    if (P.M && P.M.glow) { P.M.glow.userData.base ||= P.M.glow.color.clone(); P.M.glow.color.copy(P.M.glow.userData.base).multiplyScalar(showMix ? 0.45 : 1); }
-    trails.update(S, P.rearZ, P.tailHalfW, P.tailY, fx.view === 'showroom' ? 0 : 0.38, pg.rotation.z);
-    head.position.set(S.x, 0.75, -2.3);
-    headTarget.position.set(S.x - S.vx * 0.3, 0, -26);
-
-    // rival
-    if (rival) {
-      const R = S.rival;
-      const on = sim.mode === 'play' && R && cfg.race !== false && fx.view !== 'showroom';
-      const zw = on ? -(R.z - S.z) : 0;
-      rival.group.visible = on && zw > -quality.cull && (zw < 1.2 || Math.abs(R.x - S.x) > 2.6); // never between the chase camera and the player
-      if (rival.group.visible) {
-        const rg = rival.group;
-        const lean = (LANES[R.target] - R.x) * 0.06;
-        rg.position.set(R.x, 0, zw);
-        const wob = R.stun > 0 ? Math.sin(R.stun * 18) * 0.22 * Math.min(1, R.stun) : 0; // spins out wide after a lash
-        rg.rotation.set(0, -lean * 0.4 + wob * 1.6, rival.bike ? -lean * 2.2 + wob : wob * 0.3);
-        const rs = (R.speed * dt) / rival.wheelR;
-        rival.wheels.forEach((w) => { const sp = w.userData.spin; if (sp) sp.rotation.x -= rs * w.userData.sign; else w.rotation.x -= rs; });
-        for (const f of rival.flames) f.visible = R.speed > S.speed + 4;
-      }
-    }
-
-    // power-ups
-    powerPool.forEach((gp, i) => {
-      const pw = sim.mode === 'play' ? S.powers[i] : null;
-      gp.visible = !!pw && -(pw.z - S.z) > -quality.cull;
-      if (!gp.visible) return;
-      gp.position.set(pw.x, 1.05 + Math.sin(U.uTime.value * 3 + i) * 0.12, -(pw.z - S.z));
-      gp.children[0].rotation.set(U.uTime.value * 1.5, U.uTime.value * 2.2, 0);
-      gp.children[1].rotation.set(0, U.uTime.value * 1.2, 0);
-      gp.children.forEach((m) => (m.material = powerMats[pw.kind]));
-    });
-    // the punch: an arm that snaps out toward the rival on a strike
-    if (punch) {
-      const sw = S.swing > 0 && S.rival ? Math.sin((S.swing / 0.25) * Math.PI) : 0;
-      punch.visible = sw > 0.05;
-      if (punch.visible) { const side = Math.sign(S.rival.x - S.x) || 1; punch.position.set(side * (P.bike ? 0.25 : 0.75), P.bike ? 1.4 : 1.15, P.bike ? -0.1 : 0.2); punch.rotation.set(0.2 * sw, 0, -side * (Math.PI * 0.62) * sw); }
-    }
-
-    // police: a dark cruiser with a red/blue bar, shown once it draws level (or wide of the camera)
-    const ph = Math.floor(U.uTime.value * 8) % 2;
-    for (let i = 0; i < 3; i++) {
-      const K = sim.mode === 'play' && S.cops ? S.cops[i] : null;
-      if (K && !cops[i]) {
-        const c = kit.make('sedan', 0);
-        c.group.children[0].material = new THREE.MeshStandardMaterial({ color: '#0c0d14', metalness: 0.5, roughness: 0.35 }); // black cruiser
-        const bar = new THREE.Group();
-        const red = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff1030').multiplyScalar(6) });
-        const blue = new THREE.MeshBasicMaterial({ color: new THREE.Color('#2a6bff').multiplyScalar(6) });
-        const bL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.22), red), bR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.22), blue);
-        bL.position.set(-0.3, 0, 0); bR.position.set(0.3, 0, 0);
-        bar.add(bL, bR); bar.position.set(0, 1.5, 0.2);
-        c.group.add(bar); c.bar = [bL, bR];
-        scene.add(c.group);
-        cops[i] = c;
-      }
-      if (!cops[i]) continue;
-      if (!K) { cops[i].group.visible = false; continue; }
-      const zw = -(K.z - S.z);
-      cops[i].group.visible = zw > -quality.cull && (zw < 1.2 || Math.abs(K.x - S.x) > 2.6);
-      cops[i].group.position.set(K.x, 0, zw);
-      cops[i].bar[0].visible = (ph + i) % 2 === 0; cops[i].bar[1].visible = (ph + i) % 2 === 1;
-    }
-
-    // particles: sparks while scraping, embers on overclock, spray in rain
-    if (S.scrape > 0) emit(5, { x: S.x + Math.sign(S.x) * 1.0, y: 0.4, z: 0.6 }, { color: '#ffd27a', gain: 6, speed: 5, life: 0.45, size: 0.09, gravity: 14, vz: 6, vx: -Math.sign(S.x) * 2 });
-    if (S.overclock && fx.full) emit(1, { x: S.x + (Math.random() < 0.5 ? -0.34 : 0.34), y: 0.3, z: P.length / 2 + 0.6 }, { color: '#4fd8ff', gain: 4, speed: 1.5, life: 0.35, size: 0.06, vz: 4 });
-    if (wetNow > 0.5 && S.speed > 12) {
-      emit(2, { x: S.x, y: 0.15, z: P.length / 2 + 0.4 }, { color: '#9fb6d9', gain: 0.5, speed: 3, life: 0.5, size: 0.22, spread: 1.6, vz: 6, vy: 1, gravity: 6 });
-      // aquaplaning: the fronts ride up on the water and throw it wide
-      if (S.aqua > 0.25) for (const sx of [-1, 1]) emit(1 + (S.aqua > 0.7 ? 1 : 0), { x: S.x + sx * P.width * 0.45, y: 0.12, z: -P.length / 2 + 0.5 }, { color: '#cfe0ff', gain: 0.9, speed: 3.5, life: 0.45, size: 0.26, spread: 0.8, vx: sx * 5, vz: 7, vy: 2.2, gravity: 9 });
-    }
-    updateParticles(dt, 0);
-
-    // rain streaks move with the camera, and stop at the tunnel mouth
-    rain.material.opacity = 0.28 * wetNow;
-    if (rain.visible && wetNow > 0.02) {
-      // streaks fall fast, lean with the wind, and stretch toward you with speed
-      const fall = 42 * dt, slide = S.speed * dt * 0.85;
-      const tilt = 0.25 + Math.min(2.4, S.speed * 0.03), drift = 0.12;
-      for (let i = 0; i < RAIN_N; i++) {
-        let y = rainSeed[i * 3 + 1] - fall, z = rainSeed[i * 3 + 2] + slide;
-        if (y < 0) y += 22;
-        if (z > 8) z -= 76;
-        rainSeed[i * 3 + 1] = y; rainSeed[i * 3 + 2] = z;
-        const x = rainSeed[i * 3] + camera.position.x;
-        rainPos.set([x, y, z, x + drift, y + 0.7, z - tilt], i * 6);
-      }
-      rainGeo.attributes.position.needsUpdate = true;
-    }
-
-    if (fx.view === 'showroom') {
-      // slow orbit around the parked car
-      const a = fx.orbit != null ? fx.orbit : U.uTime.value * 0.16 + 0.6;
-      const r = (6.4 + Math.sin(U.uTime.value * 0.1) * 0.6) * (camera.aspect < 1 ? 1.9 : 1) * (player.bike ? 0.85 : 1);
-      fov += (42 - fov) * Math.min(1, dt * 2);
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-      camera.position.set(S.x + Math.sin(a) * r, (player.bike ? 1.0 : 1.35) + Math.sin(U.uTime.value * 0.13) * 0.2, Math.cos(a) * r);
-      camera.lookAt(S.x, player.bike ? 0.7 : 0.55, 0);
-      camPos.copy(camera.position);
-      camRoll = 0;
-      return;
-    }
-    if (S.finale && S.finaleT > 1.2) {
-      // the lookout: rise above the road and turn to the tower
-      const k = Math.min(1, (S.finaleT - 1.2) / 6);
-      const e = k * k * (3 - 2 * k);
-      const tw = tower.getWorldPosition(v3);
-      fov += (50 - fov) * Math.min(1, dt * 1.5);
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-      camera.position.set(S.x * (1 - e), 2.1 + e * 235, 6.2 + e * 60); // above every roof: nothing between you and the skyline
-      // you end on a megatower roof: helipad, glass parapet, aviation lights
-      if (!roof) {
-        roof = new THREE.Group();
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(44, 3, 34), new THREE.MeshStandardMaterial({ color: '#0d0c14', roughness: 0.85, metalness: 0.2 }));
-        slab.position.set(0, 158.5, 59); roof.add(slab);
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(44, 1.3, 0.08), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5ff6ff').multiplyScalar(0.6), transparent: true, opacity: 0.18, depthWrite: false }));
-        glass.position.set(0, 160.65, 42.1); roof.add(glass);
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(44, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5ff6ff').multiplyScalar(3) }));
-        rail.position.set(0, 161.3, 42.1); roof.add(rail);
-        const red = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff1a2c').multiplyScalar(6) });
-        roof.reds = [];
-        for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), red); l.position.set(-21 + i * 7, 161.4, 42.1); roof.add(l); roof.reds.push(l); }
-        const pad = new THREE.Mesh(new THREE.RingGeometry(5.2, 5.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb020').multiplyScalar(2.5) }));
-        pad.position.set(11, 160.03, 56); roof.add(pad);
-        const H = new THREE.Group();
-        for (const [w, d, x, z] of [[0.5, 4, -1.2, 0], [0.5, 4, 1.2, 0], [2.4, 0.5, 0, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), pad.material); b.position.set(x, 0, z); H.add(b); }
-        H.position.set(11, 160.04, 56); roof.add(H);
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 18, 8), new THREE.MeshStandardMaterial({ color: '#1a1822', metalness: 0.6, roughness: 0.4 }));
-        mast.position.set(-16, 169, 50); roof.add(mast);
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), red); tip.position.set(-16, 178.2, 50); roof.add(tip); roof.reds.push(tip);
-        roof.position.z = 15; roof.position.y = 70; // parapet just ahead of the camera: the view is the city, not the floor
-        slab.material.color.set('#2a2236'); slab.material.emissive = new THREE.Color('#ff2f7a'); slab.material.emissiveIntensity = 0.08;
-        scene.add(roof);
-      }
-      roof.visible = e > 0.9;
-      const blink = Math.floor(U.uTime.value * 1.2) % 2 === 0;
-      roof.reds.forEach((l) => (l.visible = blink));
-      const lookAt = lookT.set(S.x * 0.9, 0.95, -16).lerp(tw.setY(tw.y + 150), e);
-      camera.lookAt(lookAt);
-      camPos.copy(camera.position);
-      return;
-    }
-    if (roof) roof.visible = false;
-    // camera: chase, FOV breathes with speed, roll into the drift, shake on impact
-    const targetFov = 58 + sp * 13 + (S.overclock ? 5 : 0) + (S.slip > 0 ? 4 : 0);
-    fov += (targetFov - fov) * Math.min(1, dt * 3);
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    // three rigs: chase (default), far chase, and a low bumper cam ahead of the nose
-    const cam = fx.cam || 'chase';
-    const wideCam = cam === 'far', bumper = cam === 'bumper';
-    pg.visible = pg.visible && !bumper;
-    camPos.x += (S.x * (bumper ? 1 : 0.84) - camPos.x) * Math.min(1, dt * (bumper ? 12 : 5));
-    camPos.y = bumper ? (P.bike ? 1.25 : 0.72) : (wideCam ? (P.bike ? 3.0 : 3.6) : (P.bike ? 1.55 : 2.05)) + sp * 0.12;
-    camPos.z = bumper ? -P.length / 2 - 0.25 : (wideCam ? (P.bike ? 8.4 : 10.8) : (P.bike ? 4.4 : 6.2)) - sp * 0.5;
-    if (S.crash && S.crash.final && sim.mode === 'play') { const e = Math.min(1, S.crash.t / 1.7); const k = e * e * (3 - 2 * e); camPos.y += 1.5 * k; camPos.z += 3.2 * k; }
-    camera.position.copy(camPos);
-    if (fx.full && S.shake > 0) {
-      const k = S.shake * 0.5;
-      camera.position.x += (Math.random() - 0.5) * k;
-      camera.position.y += (Math.random() - 0.5) * k;
-    }
-    look.set(S.x * (bumper ? 1 : 0.92), bumper ? 0.6 : (P.bike ? 0.85 : 0.95), bumper ? -30 : -16);
-    look.x += U.uCurve.value * 16 * 16 * 0.6;
-    look.y += U.uHill.value * 16 * 16;
-    camera.lookAt(look);
-    const kick = fx.full && S.crash && !S.crash.final ? S.crash.dir * S.crash.sev * 0.07 * Math.sin(Math.PI * Math.min(1, S.crash.t / S.crash.dur)) : 0;
-    const targetRoll = fx.full ? -S.vx * 0.009 + sim.curveAt(S.z) * sp * 0.035 + kick : 0;
-    camRoll += (targetRoll - camRoll) * Math.min(1, dt * 4);
-    camera.rotateZ(camRoll);
   }
 
-  function burst(kind, x, o = {}) {
-    if (kind === 'crash') { // sparks, torn trim and glass, scaled by how hard it was
-      const k = o.sev || 0.5, z = -(o.z || 0) - 1;
-      emit(Math.round(30 + 70 * k), { x, y: 0.6, z }, { color: '#ffd27a', gain: 7, speed: 7 + 6 * k, life: 0.7, size: 0.1, gravity: 12, vz: 4 });
-      emit(Math.round(10 + 22 * k), { x, y: 0.7, z }, { color: '#3a3644', gain: 1, speed: 5 + 5 * k, life: 1.1, size: 0.22, gravity: 14, vz: 6, vy: 3 });
-      emit(Math.round(8 + 14 * k), { x, y: 0.9, z }, { color: '#e8f4ff', gain: 5, speed: 6, life: 0.5, size: 0.06, gravity: 10, vz: 5 });
-      emit(Math.round(6 + 10 * k), { x, y: 0.4, z: z + 1 }, { color: '#cfc9dc', gain: 0.4, speed: 2, life: 1.0, size: 0.6, spread: 1.2, vz: 5, vy: 1.5, gravity: -0.5 });
-      return;
-    }
-    if (kind === 'slam') { emit(46, { x: x + Math.sign(x) * 0.9, y: 0.5, z: 0 }, { color: '#ffd27a', gain: 7, speed: 8, life: 0.55, size: 0.09, gravity: 13, vz: 9, vx: -Math.sign(x) * 3 }); return; }
-    if (kind === 'bump') { emit(14, { x, y: 0.5, z: -2.4 }, { color: '#fff1b0', gain: 6, speed: 5, life: 0.3, size: 0.07, gravity: 9, vz: 3 }); return; }
-    if (kind === 'shard') emit(26, { x, y: 1.1, z: -0.5 }, { color: '#b8ff2e', gain: 5, speed: 7, life: 0.55, size: 0.12, vz: 8 });
-    if (kind === 'ghost' || kind === 'nitro') emit(46, { x, y: 1.0, z: -1 }, { color: kind === 'ghost' ? '#5ff6ff' : '#ffb020', gain: 6, speed: 8, life: 0.6, size: 0.12, vz: 6 });
-    if (kind === 'strike') emit(34, { x, y: 1.0, z: 0 }, { color: '#fff1b0', gain: 8, speed: 7, life: 0.4, size: 0.09, gravity: 8, vz: 3 });
-    if (kind === 'hit') emit(60, { x, y: 0.6, z: -2 }, { color: '#ffd27a', gain: 7, speed: 9, life: 0.7, size: 0.1, gravity: 12, vz: 4 });
-    if (kind === 'slip') emit(40, { x, y: 0.5, z: 2.5 }, { color: '#00f0ff', gain: 5, speed: 4, life: 0.6, size: 0.1, vz: 14, spread: 1.4 });
-    if (kind === 'file') emit(70, { x, y: 1.4, z: -1 }, { color: '#fcee0a', gain: 6, speed: 9, life: 0.9, size: 0.14, vz: 6 });
+  function burst(type, x, ev = {}) {
+    const S = ev.S; const V = S ? S.B.V : 20;
+    if (type === 'hit') spray(clamp((ev.x ?? 0) - (S ? S.x : 0), -1, 1), 0.6, Math.round(6 + 26 * (ev.sev || 0.3)), V);
+    else if (type === 'wall') spray(ev.side * me.W, 0.6, Math.round(5 + 26 * (ev.sev || 0.3)), V);
+    else if (type === 'smash') { const R = me.root.position; for (let i = 0; i < 10; i++) smoke.emit(R.x, R.y + 0.8, R.z, (Math.random() - 0.5) * 6 + V * 0.3 * Math.sin(cam.yaw), Math.random() * 2, (Math.random() - 0.5) * 6 - V * 0.3 * Math.cos(cam.yaw), 0.4, 2, 0.3, 0.8, 0.2, 0.14, 0.09); }
+    else if (type === 'file') { const R = me.root.position; for (let i = 0; i < 24; i++) sparks.emit(R.x, R.y + 1, R.z, (Math.random() - 0.5) * 8 + V * Math.sin(cam.yaw), 2 + Math.random() * 5, (Math.random() - 0.5) * 8 - V * Math.cos(cam.yaw), 0.5 + Math.random() * 0.3, R.y); }
   }
 
-  function resize(w, h) {
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    pMat.uniforms.uScale.value = h * 0.9;
-  }
-
-  function dispose() {
-    disposed = true;
-    scene.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mm) => { for (const k in mm) if (mm[k] && mm[k].isTexture) mm[k].dispose(); mm.dispose(); });
-    });
-    if (envRT) envRT.dispose();
-  }
-
-  return { scene, camera, update, applyConfig, applyQuality, precompile, resize, burst, dispose, get config() { return cfg; } };
+  return {
+    scene, camera, update, applyConfig, applyQuality, burst, renderMirror, setOutro, outro: () => park && park.kind,
+    snap() { cam.first = true; skids.clear(); smoke.clear(); },
+    time: () => look, sizeMirror,
+    resize(w, h) { aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },
+    precompile() { for (const v of [...rivals, ...cops]) v.root.visible = true; for (const p of props) p.m.visible = true; renderer.compile(scene, camera); for (const v of [...rivals, ...cops]) v.root.visible = false; },
+    dispose() { scene.traverse((m) => { m.geometry?.dispose?.(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => k.dispose()); }); atlas.tex.dispose(); mirror?.dispose(); },
+  };
 }
+export { lerp };

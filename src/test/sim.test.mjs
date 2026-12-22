@@ -1,350 +1,149 @@
-// Headless REDLINE simulation checks. Run: node test/sim.test.mjs
+// REDLINE, checked without a screen: how the cars drive, the shape of the track, and every way a run can end.
+//   node test/sim.test.mjs            VERBOSE=1 prints the measurements
 import assert from 'node:assert/strict';
-import { createSim, LANES, RAIL, MAX, SECTOR, TUNNEL, WARMUP, CALM } from '../src/game/sim.js';
-import { DIFFICULTY, MODES } from '../src/game/config.js';
-import { STORY, SPEAKERS, fileLine } from '../src/game/story.js';
-const clamp = (v) => Math.max(-1, Math.min(1, v));
+import { readFileSync } from 'node:fs';
+import { createSim, STEP } from '../src/game/sim.js';
+import { freshBody, stepBody, gripAt } from '../src/game/physics.js';
+import { CARS, DIFFICULTY, MODES, LIVERIES, TIMES, WEATHER } from '../src/game/config.js';
+import { STORY, ENDS, HOW } from '../src/game/story.js';
+import * as T from '../src/game/track/circuit.js';
 
-function run({ seconds, bot, seed = 1, config = {}, mode = 'play' }) {
-  const ev = {};
-  let over = null;
-  const sim = createSim({ mode, seed, config, onEvent: (e) => {
-    ev[e.type] = (ev[e.type] || 0) + 1;
-    if (e.type === 'over') over = e;
-    if (process.env.DEBUG && e.type === 'hit') {
-      const S = sim.S;
-      console.log(`  HIT t=${S.time.toFixed(1)} x=${S.x.toFixed(2)} v=${S.speed.toFixed(0)}`, S.cars.filter((c) => Math.abs(c.z - S.z) < 40).map((c) => `[L${c.lane}${c.target !== c.lane ? '>' + c.target : ''} x${c.x.toFixed(1)} dz${(c.z - S.z).toFixed(1)} v${c.speed.toFixed(0)}${c.hit ? ' HIT' : ''}]`).join(' '));
-    }
-  } });
-  const dt = 1 / 60;
-  let t = 0, maxAbsX = 0, kerb = 0;
-  for (; t < seconds && !(over && sim.S.overT > 1); t += dt) {
-    bot(sim.input, sim.S, sim);
-    sim.step(dt);
-    maxAbsX = Math.max(maxAbsX, Math.abs(sim.S.x));
-    if (sim.S.onKerb && sim.S.count <= 0) kerb += dt;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = 180 / Math.PI;
+const env = (o = {}) => ({ grip: 1, brake: 1, k: 0, x: 0, draft: 0, boost: 0, canBoost: true, assist: false, aim: 0, top: 1, locked: false, ...o });
+const press = (o = {}) => ({ steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...o });
+const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
+let n = 0; const check = (name, f) => { f(); n++; console.log(`ok ${name}`); };
+
+// ---------------------------------------------------------------- telemetry
+function measure(id) {
+  const car = CARS[id], B = freshBody(car), ev = {}, m = { shifts: 0 };
+  for (let t = 0; t < 40; t += STEP) { stepBody(B, press({ throttle: 1 }), env(), STEP, ev); if (ev.shift) { m.shifts++; ev.shift = 0; } if (!m.t100 && B.V > 27.78) m.t100 = t; if (!m.t200 && B.V > 55.56) m.t200 = t; }
+  m.top = B.V * 3.6; B.V = 55.56; m.stop = 0; while (B.V > 0.5) { m.stop += B.V * STEP; stepBody(B, press({ brake: 1 }), env(), STEP, ev); }
+  m.grip = {}; m.slide = {};
+  for (const v of [20, 30, 40, 50, 60, 70]) {
+    let b = freshBody(car); b.V = v; for (let t = 0; t < 1; t += STEP) { stepBody(b, press({ steer: 1, throttle: 0.5 }), env(), STEP, ev); b.V = v; b.phi = 0; } m.grip[v] = (v * v) / b.lat;
+    b = freshBody(car); b.V = v; for (let t = 0; t < 1.6; t += STEP) { stepBody(b, press({ steer: 1, throttle: 1, hand: t < 0.1 }), env(), STEP, ev); b.V = v; b.phi = 0; } m.slide[v] = (v * v) / b.lat; if (v === 40) m.angle = b.beta * DEG;
   }
-  return { ev, over, t, S: sim.S, maxAbsX, kerb };
+  return m;
 }
-const fmt = (r) => `${JSON.stringify(r.ev)} t=${r.t.toFixed(0)}s score=${Math.round(r.S.score)} top=${(r.S.topSpeed * 3.6).toFixed(0)}kmh kerb=${r.kerb.toFixed(1)}s`;
+const M = Object.fromEntries(Object.keys(CARS).map((k) => [k, measure(k)]));
 
-// A decent human-ish driver: looks ~2s ahead, commits to lane changes, won't cut across a car beside it.
-function driver({ heatCap = 70, look = 150, route = 'expressway' } = {}) {
-  let target = 0, think = 0;
-  const danger = (S, lx) => {
-    let d = 0;
-    for (const c of S.cars) {
-      const dz = c.z - S.z;
-      if (dz > (c.kind === 'hauler' ? -11 : -7) && dz < look && Math.abs(c.x - lx) < 2.6) d += (look - dz) * 2;
-      const between = (c.x - S.x) * (c.x - lx) <= 0 || Math.abs(c.x - lx) < 2.6;
-      if (dz > (c.kind === 'hauler' ? -11 : -7) && dz < 12 && between && Math.abs(lx - S.x) > 0.5) d += 1000; // car alongside: don't swerve into it
-    }
-    return d;
-  };
+check('three vehicles, each quick, each stoppable', () => {
+  assert.ok(Object.keys(CARS).length >= 3);
+  for (const [k, m] of Object.entries(M)) {
+    say(k, `0-100 ${m.t100.toFixed(2)}s  0-200 ${m.t200.toFixed(2)}s  top ${m.top.toFixed(0)}  200-0 ${m.stop.toFixed(0)}m  radius@40 grip ${m.grip[40].toFixed(0)} slide ${m.slide[40].toFixed(0)}  angle ${m.angle.toFixed(0)}`);
+    assert.ok(m.t200 > 3 && m.t200 < 6.5, `${k} 0-200 in ${m.t200}`); assert.ok(m.top > 265 && m.top < 330, `${k} top ${m.top}`); assert.ok(m.stop > 35 && m.stop < 60, `${k} stops in ${m.stop}`); assert.ok(m.shifts >= 4);
+  }
+  assert.ok(M.bike.t200 < M.wedge.t200 - 0.8, 'the bike launches hardest'); assert.ok(Math.abs(M.yoru.angle) > Math.abs(M.wedge.angle) + 4, 'the coupe slides widest');
+});
+check('cornering radius grows with speed, and a slide always turns tighter than grip', () => {
+  for (const [k, m] of Object.entries(M)) { let was = 0; for (const v of [20, 30, 40, 50, 60, 70]) { assert.ok(m.grip[v] > was, `${k} at ${v}`); was = m.grip[v]; if (v >= 30) assert.ok(m.slide[v] < m.grip[v] * 0.93, `${k} slide ${m.slide[v]} vs ${m.grip[v]} at ${v}`); } }
+});
+check('steering answers on the first tick and is fully there within a sixth of a second', () => {
+  for (const k of Object.keys(CARS)) {
+    const b = freshBody(CARS[k]); b.V = 45; stepBody(b, press({ steer: 1, throttle: 1 }), env(), STEP, {}); assert.ok(b.steer > 0, `${k} ignores the first tick`);
+    let i = 1; while (b.steer < 0.9 && i < 100) { stepBody(b, press({ steer: 1, throttle: 1 }), env(), STEP, {}); i++; } say(k, `90% steer in ${i} ticks (${((i * STEP) * 1000).toFixed(0)} ms)`); assert.ok(i * STEP < 0.17, `${k} takes ${i} ticks`);
+    const flip = freshBody(CARS[k]); flip.V = 45; for (let q = 0; q < 60; q++) stepBody(flip, press({ steer: 1 }), env(), STEP, {}); let j = 0; while (flip.steer > 0 && j < 100) { stepBody(flip, press({ steer: -1 }), env(), STEP, {}); j++; } assert.ok(j * STEP < 0.12, `${k} takes ${j} ticks to come back`);
+  }
+});
+check('a slide is easy to start, holds itself, and lets go cleanly', () => {
+  for (const k of Object.keys(CARS)) {
+    const b = freshBody(CARS[k]), e = env(); b.V = 42; let peak = 0;
+    for (let t = 0; t < 1.2; t += STEP) { stepBody(b, press({ steer: 1, throttle: 1, hand: t < 0.12 }), e, STEP, {}); b.phi = 0; peak = Math.max(peak, Math.abs(b.beta)); }
+    assert.ok(b.drift, `${k} would not hold a slide`); assert.ok(peak < 1.1, `${k} spun to ${peak * DEG}`);
+    let t = 0; while ((b.drift || Math.abs(b.beta) > 0.05) && t < 3) { stepBody(b, press({ throttle: 1 }), e, STEP, {}); b.phi *= 0.98; t += STEP; } say(k, `slide gone ${t.toFixed(2)}s after letting go`); assert.ok(t < 1.1, `${k} still sideways after ${t}`); assert.ok(b.V > 25, `${k} lost everything`);
+  }
+});
+check('nothing in the car ever becomes NaN, whatever the hands do', () => {
+  let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (const k of Object.keys(CARS)) { const b = freshBody(CARS[k]); let i = press(); for (let q = 0; q < 24000; q++) { if (q % 14 === 0) i = press({ steer: r() * 2 - 1, throttle: r(), brake: r() > 0.7 ? 1 : 0, hand: r() > 0.7, boost: r() > 0.6 }); stepBody(b, i, env({ grip: 0.6 + r() * 0.5, k: (r() - 0.5) * 0.06, boost: r() }), STEP, {}); b.phi = clamp(b.phi, -1, 1); for (const v of [b.V, b.phi, b.beta, b.lat, b.steer, b.rpm]) assert.ok(Number.isFinite(v)); assert.ok(b.V < 100 && b.V > -12); } }
+});
+
+// ---------------------------------------------------------------- the track
+check('the loop closes, never kinks, and both shortcuts meet the road', () => {
+  const L = T.LAP_LENGTH, a = T.sample(T.main, 0, {}), b = T.sample(T.main, L - 0.01, {});
+  assert.ok(L > 5000 && L < 7000); assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.2);
+  let p = T.sample(T.main, 0, {}); for (let s = 5; s < L; s += 5) { const q = T.sample(T.main, s, {}), d = Math.hypot(q.x - p.x, q.z - p.z); assert.ok(d > 4 && d < 5.4, `gap ${d} at ${s}`); assert.ok(Math.abs(Math.atan2(Math.sin(q.h - p.h), Math.cos(q.h - p.h))) < 0.35, `kink at ${s}`); p = q; }
+  assert.equal(T.branches.length, 2);
+  for (const br of T.branches) for (const [bs, s] of [[0, br.s0], [br.path.L, br.s1]]) { const q = T.sample(br.path, bs, {}), m = T.sample(T.main, s, {}); assert.ok(Math.hypot(q.x - m.x, q.z - m.z) < 14, `${br.name} misses the road by ${Math.hypot(q.x - m.x, q.z - m.z)}`); }
+  assert.ok(new Set(Array.from(T.main.D)).size >= 5, 'districts'); assert.equal(T.SECTORS.length, 4); assert.equal(T.FILE_SPOTS.length, 10);
+});
+
+// ---------------------------------------------------------------- a driver for the full game
+function driver({ digital = false, delay = 0, pace = 1, cut = false } = {}) {
+  const q = []; let st = 0;
   return (inp, S, sim) => {
-    think -= 1 / 60;
-    const settled = Math.abs(target - S.x) < 0.6;
-    if (think <= 0 && (settled || danger(S, target) > 150)) {
-      think = 0.15;
-      let best = target, bs = -1e9;
-      const nearJ = S.nextJunction - S.z < 220;
-      for (const lx of LANES) {
-        let sc = -Math.abs(lx - S.x) * 0.4 - danger(S, lx);
-        if (nearJ) sc += (route === 'backstreets' ? lx > 1.8 : lx < 1.8) ? 120 : -120;
-        for (const s of S.shardList) { const dz = s.z - S.z; if (!s.taken && dz > 0 && dz < 60 && Math.abs(s.x - lx) < 1.6) sc += (60 - dz) * 0.1; }
-        if (sc > bs) { bs = sc; best = lx; }
-      }
-      target = best;
+    const B = S.B, V = B.V, prof = sim.profile(S.car), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
+    if (S.pi) {
+      const p = T.paths[S.pi]; tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) { tx = b.x > 0 ? -1.6 : 1.6; break; }
+      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(34 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 48 * g)); } aim = vm * pace; k = T.curvature(p, S.bs + V * 0.12);
+    } else {
+      tx = T.lineAt(S.d + V * 0.35); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => b.s0 - s > 0 && b.s0 - s < 75); if (turning) tx = turning.o0;
+      if (!turning && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (g > -5 && g < look && Math.abs(o.x - c) < (o.w + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
+      aim = at(S.d + V * 0.05) * pace; k = T.curvature(T.main, S.d + V * 0.12);
     }
-    let d = target - S.x - S.vx * 0.3;
-    if (S.glitch > 0) d = -d;
-    inp.axis = Math.max(-1, Math.min(1, d * 0.8));
-    inp.brake = S.cars.some((c) => { const dz = c.z - S.z; return dz > 0 && dz < 12 + (S.speed - c.speed) * 0.9 && Math.abs(c.x - S.x) < 2.3 && S.speed > c.speed + 3; });
-    inp.boost = !inp.brake && S.heat < heatCap && Math.abs(sim.curveAt(S.z + 40)) < 0.6;
+    const phi = clamp((tx - S.x) * (digital ? 0.04 : 0.05), -0.35, 0.35); q.push([clamp((k * V * V + (phi - B.phi) * V * (digital ? 2.6 : 5)) / gripAt(S.car, V, { grip: S.pi ? 1.5 : 1 }), -1, 1), V > aim + (digital ? 1.5 : 0.5)]); if (q.length > Math.round(delay / STEP) + 1) q.shift();
+    const [a, br] = q[0]; inp.auto = false; inp.hand = false; inp.up = !br; inp.down = br;
+    if (digital) { st = Math.abs(a) > (st ? 0.22 : 0.42) ? Math.sign(a) : 0; inp.left = st < 0; inp.right = st > 0; inp.axis = 0; } else inp.axis = a;
+    inp.boost = S.boost > 0.25 && Math.abs(k) < 0.004 && V > 25 && aim > V + 3;
   };
 }
-
-// 1) countdown: nothing moves for ~3.6s, then GO
-const cd = run({ seconds: 3.4, bot: (i) => { i.boost = true; } });
-assert.equal(cd.S.z, 0, 'car holds during countdown');
-assert.equal(cd.ev.count, 3);
-
-// 2) skilled driver survives a long time, scores, decrypts, near-misses, slipstreams
-const runs = [1, 2, 3, 4, 5].map((seed) => run({ seconds: 240, bot: driver(), seed, config: { police: false } }));
-runs.forEach((r, i) => console.log(`skilled#${i + 1}:`, fmt(r)));
-const good = runs.reduce((a, r) => (r.t > a.t ? r : a));
-const avgT = runs.reduce((a, r) => a + r.t, 0) / runs.length;
-const totalShards = runs.reduce((a, r) => a + (r.ev.shard || 0), 0);
-console.log(`skilled avg run ${avgT.toFixed(0)}s, ${totalShards} shards over ${runs.length} runs`);
-assert.ok(totalShards > 60 && runs.some((r) => (r.ev.casefile || 0) >= 4), 'collects shards and decrypts files');
-assert.ok(good.S.topSpeed * 3.6 > 280, 'overclock pushes past 280 km/h');
-assert.ok(avgT > 40, 'a careful driver averages a proper arcade run (40s+) on STREET');
-assert.ok(runs.every((r) => r.maxAbsX <= RAIL + 1e-9), 'guardrail holds');
-
-// 3) no-steer, full-overclock: curves throw you into the rail; overheating glitches you
-const lazy = run({ seconds: 120, bot: (i) => { i.boost = true; }, seed: 5, config: { race: false, police: false } });
-console.log('lazy     :', fmt(lazy));
-assert.ok(lazy.ev.glitch >= 1, 'overheating triggers a glitch');
-assert.ok(lazy.maxAbsX > 2.5, 'curves push an unsteered car off its line');
-assert.ok(lazy.ev.hit >= 1, 'an unsteered car eventually hits traffic');
-
-// 4) every difficulty ends when lives run out, exactly once
-for (const difficulty of ['chill', 'street', 'redline']) {
-  const r = run({ seconds: 900, bot: (i, S) => { i.axis = (0 - S.x) * 0.5; i.boost = true; }, seed: 11, config: { difficulty } });
-  console.log(`${difficulty.padEnd(9)}:`, fmt(r));
-  assert.ok(r.over && r.ev.over === 1 && r.S.lives === 0, `${difficulty}: game over once`);
+function play({ hands = driver(), config = {}, seed = 1, max = 420, mode = 'play', each } = {}) {
+  const ev = {}, all = []; let end = null, t = 0;
+  const sim = createSim({ mode, seed, config, onEvent: (e) => { ev[e.type] = (ev[e.type] || 0) + 1; all.push(e); if (e.type === 'over' || e.type === 'complete') end = e; } });
+  for (; t < max && !end; t += STEP) { hands(sim.input, sim.S, sim); sim.step(STEP); each?.(sim.S, sim); }
+  return { ev, all, end, S: sim.S, sim, t };
 }
+const EXPERT = {}, KEYS = { digital: true, delay: 0.12, pace: 0.92 }, NOVICE = { digital: true, delay: 0.25, pace: 0.8 };
+const trial = (o = {}, c = {}) => play({ hands: driver(o), config: { mode: 'trial', ...c } });
+const lap = trial(EXPERT);
 
-// 5) rain lowers grip: same driver, more kerb time or fewer files is expected — just check it runs and grips less
-const wet = run({ seconds: 120, bot: driver(), seed: 3, config: { weather: 'rain' } });
-console.log('rain     :', fmt(wet));
+check('a clean lap takes about a minute and three quarters, and skill is worth having', () => {
+  const keys = trial(KEYS), slow = trial(NOVICE); say('laps', [lap, keys, slow].map((r) => r.end.time.toFixed(1)).join(' / '));
+  assert.equal(lap.end.reason, 'finish'); assert.ok(lap.end.time > 85 && lap.end.time < 115, `${lap.end.time}`); assert.ok(keys.end.time > lap.end.time + 5 && slow.end.time > keys.end.time + 10);
+  assert.equal(lap.ev.split, 4); const s = lap.end.splits[0]; assert.equal(s.length, 4); assert.ok(s[0] < s[1] && s[1] < s[2] && Math.abs(s[3] - lap.end.time) < 0.05); assert.ok(lap.end.rec.length > 200, 'ghost recorded');
+});
+check('same seed, same hands, same lap', () => { const r = trial(EXPERT); assert.equal(r.end.time, lap.end.time); assert.equal(r.S.x, lap.S.x); });
+check('your ghost drives your lap again', () => {
+  const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'trial' }, onEvent() {} }); sim.setGhost(lap.end.rec); assert.ok(sim.hasGhost());
+  const at = (t) => { const p = sim.ghostPose(t, {}); return p && T.wrap(p.pi ? T.branches[p.pi - 1].s0 + p.s : p.s); }; const a = at(20), b = at(40), c = at(80); assert.ok(a > 300 && b > a && c > b && c < T.LAP_LENGTH, `${a} ${b} ${c}`);
+});
+check('a two lap race runs to the flag on every difficulty, and normal is a race', () => {
+  const at = {}; for (const difficulty of Object.keys(DIFFICULTY)) { const r = play({ config: { mode: 'race', difficulty }, hands: driver(EXPERT), seed: 2 }); at[difficulty] = r; assert.ok(r.end, `${difficulty} never ended`); say(difficulty, r.end.reason, `P${r.end.pos}`, r.end.time.toFixed(0), `files ${r.end.files}`, `car ${r.S.hp.toFixed(2)}`); }
+  const e = at.chill.end; assert.equal(e.reason, 'finish'); assert.equal(e.pos, 1); assert.equal(e.laps.length, 2); assert.equal(e.splits.length, 2); assert.equal(e.standings.length, 4); assert.ok(e.standings[0].you);
+  const gap = Math.max(...at.street.S.rivals.map((r) => r.d)) - at.street.S.d; assert.ok(gap > -1200, `rivals ${gap} behind on normal`);
+  const keys = play({ config: { mode: 'race', difficulty: 'street' }, hands: driver(KEYS), seed: 1 }); assert.equal(keys.end.reason, 'finish', 'an ordinary driver should reach the flag on normal');
+});
+check('files open once each, and stay found', () => {
+  const seen = []; const r = play({ config: { mode: 'race', difficulty: 'chill' } }); for (const e of r.all) if (e.type === 'casefile') { assert.ok(!seen.includes(e.idx)); seen.push(e.idx); } assert.ok(seen.length >= 1); assert.deepEqual([...r.end.found].sort(), [...seen].sort());
+  const sim = createSim({ mode: 'play', seed: 3, config: { mode: 'free' }, onEvent: (e) => { if (e.type === 'complete') sim.done = e; } }); for (let i = 0; i < 800; i++) sim.step(STEP);
+  T.FILE_SPOTS.forEach((f, i) => { if (f.p) { const b = T.branches[f.p - 1]; sim.S.pi = f.p; sim.S.bs = f.s - 1; sim.S.d = b.s0 + 5; } else { sim.S.pi = 0; sim.S.d = f.s - 1; } sim.S.x = f.x; sim.S.B.V = 30; for (let q = 0; q < 12; q++) sim.step(STEP); assert.ok(sim.S.found.includes(i), `file ${i} cannot be picked up`); });
+  assert.equal(sim.done?.reason, 'files');
+});
+check('the walls hold: nobody leaves the road, and hitting one never stops you dead', () => {
+  let s = 11; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); let i = 0, out = 0;
+  play({ config: { mode: 'free' }, max: 150, hands: (inp) => { if (i++ % 40 === 0) { inp.left = r() > 0.6; inp.right = r() > 0.6; inp.up = r() > 0.15; inp.hand = r() > 0.8; inp.boost = r() > 0.6; } }, each: (S) => { const w = T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {}); if (S.x > w.wr + 1.2 || S.x < -w.wl - 1.2) out++; for (const v of [S.d, S.x, S.B.V, S.B.phi]) assert.ok(Number.isFinite(v)); } }); assert.equal(out, 0);
+});
+check('wrecked, busted and parked are all real endings', () => {
+  const hurt = play({ config: { mode: 'race', difficulty: 'redline' }, max: 300, hands: (inp, S) => { inp.up = true; if (S.count <= 0) S.hp = Math.min(S.hp, 0.05); } }); assert.equal(hurt.end.reason, 'wreck'); assert.equal(hurt.end.type, 'over');
+  let sat = false; const caught = play({ config: { mode: 'race' }, max: 200, seed: 4, hands: (inp, S, sim) => { if (S.cops.length) sat = true; if (sat) { inp.up = false; inp.down = S.B.V > 1; inp.left = inp.right = false; inp.axis = 0; inp.boost = false; } else driver()(inp, S, sim); }, each: (S) => { if (!sat && S.d > 700 && S.d < 990) S.B.V = Math.max(S.B.V, 58); } });
+  assert.ok(caught.ev.police >= 1, 'no police'); assert.equal(caught.end?.reason, 'busted');
+  const p = play({ config: { mode: 'free' }, max: 12, hands: (inp, S, sim) => { inp.up = true; if (S.raceT > 4) sim.park(); } }); assert.equal(p.end.reason, 'park');
+});
+check('zen and free run never punish', () => { for (const mode of ['zen', 'free']) { const r = play({ config: { mode }, max: 60, hands: (inp) => { inp.up = true; } }); assert.equal(r.S.hp, 1); assert.ok(!r.ev.over); assert.equal(r.S.rivals.length, 0); } });
+check('a well timed start beats a held throttle', () => {
+  const go = (f) => { const r = play({ config: { mode: 'trial' }, max: 6, hands: f }); return [r.S.d, r.all.find((e) => e.type === 'go')]; };
+  const [held] = go((i) => { i.up = true; }); let best = [0]; for (let w = 0.05; w < 1; w += 0.05) { const a = go((i, S) => { i.up = S.count < w; }); if (a[0] > best[0]) best = a; } say('start', held.toFixed(1), best[0].toFixed(1), best[1].launch); assert.ok(best[1].launch); assert.ok(best[0] > held + 4 && best[0] < held + 16);
+});
+check('both shortcuts can be driven end to end, and knowing them pays', () => { const r = play({ hands: driver({ cut: true, pace: 0.9 }), config: { mode: 'trial' } }), plain = play({ hands: driver({ pace: 0.9 }), config: { mode: 'trial' } }); assert.ok(r.ev.fork >= 1 && r.ev.rejoin >= 1, JSON.stringify(r.ev)); assert.equal(r.end?.reason, 'finish'); say('lap with shortcuts', r.end.time.toFixed(1), 'without', plain.end.time.toFixed(1)); assert.ok(r.end.time < plain.end.time - 0.6); });
+check('the demo driver behind the home page never stops or hits a wall', () => { const r = play({ mode: 'attract', max: 130, hands() {} }); assert.ok(r.S.d > 5000); assert.ok(!r.ev.wall && !r.ev.over && !r.ev.hit, JSON.stringify(r.ev)); });
+check('rain is slower', () => { const wet = trial(EXPERT, { weather: 'rain' }); say('rain', wet.end.time.toFixed(1)); assert.ok(wet.end.time > lap.end.time + 1); });
 
-// 6) vehicles differ: the bike out-accelerates the car over the first 3s after GO
-const launch = (car) => run({ seconds: 3.6 + 3, bot: (i) => { i.boost = false; }, config: { car } }).S.speed;
-assert.ok(launch('bike') > launch('wedge'), 'bike launches harder than the car');
-
-// 7) files: five shards each
-for (const r of [...runs, lazy, wet]) assert.equal(r.ev.casefile || 0, Math.min(10, Math.floor((r.ev.shard || 0) / 5)));
-
-// 8) attract mode never ends and keeps moving
-const demo = run({ seconds: 120, bot: () => {}, mode: 'attract', seed: 9 });
-console.log('attract  :', fmt(demo));
-assert.ok(!demo.over && demo.S.dist > 4000, 'autopilot drives indefinitely');
-// 9) junctions: the lane under the sign picks the route; backstreets pay 1.5x per shard
-const back = run({ seconds: 120, bot: driver({ route: 'backstreets' }), seed: 3, config: { police: false, race: false } });
-console.log('backstreet:', fmt(back), back.S.route);
-assert.ok(back.ev.junction >= 1, 'passes at least one junction');
-assert.ok(back.S.routes.slice(1).some((r) => r.route === 'backstreets'), 'right lane at the sign → backstreets');
-const expr = run({ seconds: 120, bot: driver({ route: 'expressway' }), seed: 3, config: { police: false, race: false } });
-const exprN = expr.S.routes.slice(1).filter((r) => r.route === 'expressway').length;
-assert.ok(exprN >= Math.ceil((expr.S.routes.length - 1) / 2), 'left lanes at the sign → expressway');
-
-// 10) finale: the tenth file ends the run at the lookout (no crash, car stops, 'complete' fires once)
-{
-  const ev = [];
-  const sim = createSim({ mode: 'play', seed: 21, onEvent: (e) => ev.push(e.type) });
-  const bot = driver();
-  let t = 0;
-  for (; t < 300 && !sim.S.done; t += 1 / 60) {
-    if (sim.S.count <= 0 && sim.S.files < 9) { sim.S.files = 9; sim.S.shards = 45; sim.S.lives = 99; }
-    bot(sim.input, sim.S, sim);
-    sim.step(1 / 60);
-  }
-  console.log('finale    :', `files=${sim.S.files} done=${sim.S.done} speed=${sim.S.speed.toFixed(1)} t=${t.toFixed(0)}s`);
-  assert.ok(ev.includes('finale') && ev.filter((x) => x === 'complete').length === 1, 'finale then exactly one complete');
-  assert.ok(sim.S.done && sim.S.speed <= 0.5 && !sim.S.over, 'car comes to rest at the lookout, not a game over');
-}
-// 11) nothing ever overlaps: attract mode and the invulnerability window after a hit
-for (const [mode, seed] of [['attract', 4], ['play', 6]]) {
-  const sim = createSim({ mode, seed });
-  let overlaps = 0, hitsSeen = 0;
-  for (let t = 0; t < 150; t += 1 / 60) {
-    if (mode === 'play') { sim.input.boost = true; sim.input.axis = (0 - sim.S.x) * 0.4; sim.S.lives = 99; }
-    sim.step(1 / 60);
-    if (sim.S.invuln > 0) hitsSeen++;
-    const S = sim.S, w = S.car.bike ? 1.45 : 1.95;
-    if (S.count <= 0) for (const c of S.cars) if (Math.abs(c.z - S.z) < 4.2 && Math.abs(c.x - S.x) < w - 0.05 && !(mode === 'play' && S.invuln > 1.5)) overlaps++;
-  }
-  console.log(`no-overlap ${mode}: overlapping frames=${overlaps}${mode === 'play' ? `, frames invulnerable=${hitsSeen}` : ''}`);
-  assert.equal(overlaps, 0, `${mode}: vehicles never sit inside each other`);
-}
-// rival: never inside traffic or the player, stays in a race (mostly within 300 m), and positions actually change
-{
-  for (const seed of [1, 2, 3]) {
-    const sim = createSim({ mode: 'play', seed, config: {}, onEvent: (e) => { if (e.type === 'overtake' || e.type === 'overtaken') swaps++; } });
-    let swaps = 0, inside = 0, far = 0, frames = 0;
-    const bot = driver();
-    for (let t = 0; t < 240 && !sim.S.over; t += 1 / 60) {
-      bot(sim.input, sim.S, sim); sim.step(1 / 60);
-      if (sim.S.count > 0) continue;
-      frames++;
-      const R = sim.S.rival;
-      if (sim.S.cars.some((c) => Math.abs(c.z - R.z) < 4.3 && Math.abs(c.x - R.x) < 1.9)) inside++;
-      if (Math.abs(R.z - sim.S.z) < 4.3 && Math.abs(R.x - sim.S.x) < 1.9) inside++;
-      if (Math.abs(R.z - sim.S.z) > 300) far++;
-    }
-    console.log(`rival seed ${seed}: swaps=${swaps} overlapFrames=${inside} farShare=${(far / frames).toFixed(2)}`);
-    assert.equal(inside, 0, 'rival never overlaps');
-    assert.ok(far / frames < 0.2, 'rival stays in the race');
-  }
-}
-
-
-// police: sustained top speed builds heat; a cruiser that boxes you in busts you; outrunning them all works
-{
-  const ev = {};
-  const sim = createSim({ mode: 'play', seed: 2, config: {}, onEvent: (e) => { ev[e.type] = (ev[e.type] || 0) + 1; } });
-  for (let t = 0; t < 4; t += 1 / 60) sim.step(1 / 60);
-  for (let t = 0; t < 120 && !ev.police; t += 1 / 60) { sim.S.cars.length = 0; sim.S.heat = 0; sim.S.rival.z = sim.S.z + 200; sim.input.boost = true; sim.input.axis = -sim.S.x * 0.3; sim.step(1 / 60); }
-  assert.ok(ev.police, 'flat-out driving draws the police');
-  for (let t = 0; t < 30 && !ev.busted; t += 1 / 60) { sim.S.cars.length = 0; sim.S.rival.z = sim.S.z + 200; sim.input.boost = false; sim.input.brake = true; sim.step(1 / 60); }
-  assert.ok(ev.busted, 'slowing down with police on you gets you busted');
-  console.log('police: drawn, then busted');
-}
-
-// tunnels and rain: the road is wet outside and dry inside; wet braking is longer; flat out on water aquaplanes
-{
-  const mk = (weather) => { const sim = createSim({ mode: 'play', seed: 4, config: { weather, race: false, police: false } }); for (let t = 0; t < 4; t += 1 / 60) sim.step(1 / 60); return sim; };
-  const stopDist = (weather, z0) => { const sim = mk(weather); const S = sim.S; S.z = z0; S.cars.length = 0; S.speed = 60; const a = S.z; sim.input.brake = true; while (S.speed > 0.1) { S.cars.length = 0; sim.step(1 / 60); } return S.z - a; };
-  const dry = stopDist('clear', 400), wet = stopDist('rain', 400), tun = stopDist('rain', SECTOR + 20);
-  console.log(`braking from 216 km/h: dry ${dry.toFixed(0)} m, rain ${wet.toFixed(0)} m, rain inside a tunnel ${tun.toFixed(0)} m`);
-  assert.ok(wet > dry * 1.15, 'rain lengthens braking');
-  assert.ok(Math.abs(tun - dry) < 3, 'a tunnel is dry even when it rains');
-  const sim = mk('rain'); sim.S.z = 500; sim.S.speed = MAX * 1.3; sim.S.cars.length = 0; sim.step(1 / 60);
-  assert.ok(sim.S.wet && sim.S.aqua > 0.5, 'flat out in the rain aquaplanes');
-  sim.S.z = SECTOR + 50; sim.S.cars.length = 0; sim.step(1 / 60);
-  assert.ok(sim.S.inTunnel && !sim.S.wet && sim.S.aqua === 0, 'no aquaplaning in the tunnel');
-  assert.ok(sim.tunnelAt(SECTOR + 10) && !sim.tunnelAt(SECTOR - 10) && !sim.tunnelAt(100), 'tunnels follow junctions only');
-}
-
-// crashes: harder hits are more severe, a truck barely moves, zen costs no life, the last hit spins you out
-{
-  const hit = (cfg, kind, v, cv) => { let ev = null; const sim = createSim({ mode: 'play', seed: 2, config: { police: false, ...cfg }, onEvent: (e) => { if (e.type === 'hit') ev = e; } });
-    for (let t = 0; t < 4; t += 1 / 60) sim.step(1 / 60);
-    const S = sim.S; S.cars.length = 0; S.speed = v; S.x = 0; S.vx = 0;
-    const c = { id: 999, z: S.z + 3, lane: 1, target: 1, x: 0, speed: cv, cruise: cv, kind, paint: 0, blink: 0, brake: false, prevDz: 3, hit: 0, think: 99 };
-    S.cars.push(c); sim.step(1 / 60); return { ev, S, c, sim }; };
-  const soft = hit({}, 'sedan', 40, 34), hard = hit({}, 'sedan', 90, 30), truck = hit({}, 'hauler', 90, 30), zen = hit({ zen: true }, 'sedan', 90, 30);
-  assert.ok(soft.ev && hard.ev && hard.ev.sev > soft.ev.sev + 0.3, 'closing speed sets the severity');
-  assert.ok(hard.S.speed < hard.c.speed, 'after a rear-end you are slower than the car you hit');
-  assert.ok(truck.c.speed - 30 < (hard.c.speed - 30) * 0.5, 'a truck is shunted far less than a car');
-  assert.ok(hard.S.crash && !hard.S.crash.final && hard.S.lives === hard.S.maxLives - 1, 'a hit costs one life and starts the crash animation');
-  assert.equal(zen.S.lives, zen.S.maxLives, 'zen: no damage');
-  const last = hit({}, 'sedan', 80, 30); last.S.lives = 1; last.S.invuln = 0; last.S.hitstop = 0; last.S.crash = null; last.S.cars.length = 0;
-  last.S.cars.push({ id: 1000, z: last.S.z + 3, lane: 1, target: 1, x: last.S.x, speed: 20, cruise: 20, kind: 'hatch', paint: 0, blink: 0, brake: false, prevDz: 3, hit: 0, think: 99 });
-  last.sim.step(1 / 60);
-  assert.ok(last.S.over && last.S.crash && last.S.crash.final, 'the last hit is a spin-out');
-  console.log(`crash severity: soft ${soft.ev.sev.toFixed(2)}, hard ${hard.ev.sev.toFixed(2)}, truck shunt +${(truck.c.speed - 30).toFixed(1)} m/s vs car +${(hard.c.speed - 30).toFixed(1)} m/s`);
-}
-
-// police: nothing below one full star; free run has no race result
-{
-  const sim = createSim({ mode: 'play', seed: 3, config: {} });
-  for (let t = 0; t < 4; t += 1 / 60) sim.step(1 / 60);
-  sim.S.wanted = 0.9; sim.S.cars.length = 0; sim.S.speed = 30; sim.step(1 / 60);
-  assert.equal(sim.S.cops.length, 0, 'no cruiser before a full star');
-  sim.S.wanted = 1.01; sim.step(1 / 60);
-  assert.equal(sim.S.cops.length, 1, 'one star, one cruiser');
-  let fin = null; const free = createSim({ mode: 'play', seed: 3, config: { race: false, police: false }, onEvent: (e) => { if (e.type === 'finale') fin = e; } });
-  for (let t = 0; t < 4; t += 1 / 60) free.step(1 / 60);
-  free.S.files = 9; free.S.shards = 49; free.S.cars.length = 0; free.S.shardList.length = 0; free.S.shardList.push({ z: free.S.z + 2, x: free.S.x, taken: false, missed: false, id: 5000 });
-  for (let t = 0; t < 1 && !fin; t += 1 / 60) { free.S.cars.length = 0; free.step(1 / 60); }
-  assert.ok(fin && fin.won === null && fin.free, 'free run: no winner is announced');
-}
-
-// the warm-up: half the traffic on the grid, nobody in your lane for the first 600 m, full traffic after two sectors;
-// and nobody ahead ever changes into your lane across your bows
-{
-  const want = (ramp) => Math.round(13 * DIFFICULTY.street.density * ramp);
-  let early = 0, earlyN = 0, late = 0, lateN = 0, inLane = 0, cutIn = 0;
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const sim = createSim({ mode: 'play', seed, config: { police: false, zen: true, race: true } });
-    const S = sim.S;
-    assert.ok(S.cars.length <= want(0.5) && S.cars.every((c) => c.lane !== 1), 'the grid: half the traffic, centre lane clear');
-    for (let t = 0; t < 400 && S.z < 6000; t += 1 / 60) {
-      S.files = 0; S.shards = 0;
-      sim.input.axis = clamp((0 - S.x - S.vx * 0.3) * 0.8); // holds the centre lane; zen, so a hit only costs speed
-      sim.step(1 / 60);
-      if (S.count > 0) continue;
-      if (S.dist <= CALM) { if (S.cars.some((c) => c.z > S.z && (c.lane === 1 || c.target === 1))) inLane++; }
-      if (S.dist < 1000) { early += S.cars.length; earlyN++; } else if (S.dist > WARMUP + 600) { late += S.cars.length; lateN++; }
-      for (const c of S.cars) if (c.blink > 1.05 && c.target === 1 && c.lane !== 1 && c.z > S.z && c.z - S.z < 14 + Math.max(0, S.speed - c.speed) * 1.7) cutIn++;
-    }
-  }
-  console.log(`warm-up: ${(early / earlyN).toFixed(1)} cars on the road in the first kilometre, ${(late / lateN).toFixed(1)} after ${WARMUP} m (zen); frames with a car in your lane before ${CALM} m: ${inLane}; cut-ins: ${cutIn}`);
-  assert.equal(inLane, 0, "no car in the player's lane until the car has rolled 600 m");
-  assert.equal(cutIn, 0, 'traffic ahead never changes into your lane across your bows');
-  assert.ok(early / earlyN < (late / lateN) * 0.75, 'traffic ramps up from the grid');
-}
-
-// the old road: real turns. Curve sections of 0.35..1.0 (most of the road), a junction every SECTOR, its tunnel right after
-{
-  const sim = createSim({ mode: 'play', seed: 7, config: { police: false, zen: true } });
-  const S = sim.S; let hard = 0, any = 0, n = 0, maxC = 0;
-  for (let t = 0; t < 200 && S.z < 9000; t += 1 / 60) { S.cars.length = 0; S.files = 0; S.shards = 0; sim.input.axis = clamp((0 - S.x - S.vx * 0.3) * 0.8); sim.input.boost = S.heat < 60; sim.step(1 / 60);
-    if (S.count > 0) continue; const c = Math.abs(sim.curveAt(S.z)); n++; if (c > 0.3) any++; if (c > 0.7) hard++; maxC = Math.max(maxC, c); }
-  console.log(`turns: ${(100 * any / n).toFixed(0)}% of the road bends past 0.3, ${(100 * hard / n).toFixed(0)}% past 0.7 (max ${maxC.toFixed(2)})`);
-  assert.ok(any / n > 0.4 && hard / n > 0.1 && maxC > 0.85, 'the road really turns');
-  assert.ok(sim.tunnelAt(SECTOR + 5) && sim.tunnelAt(SECTOR + TUNNEL - 5) && !sim.tunnelAt(SECTOR + TUNNEL + 5), 'a tunnel of TUNNEL m after each junction');
-}
-
-// the bend sign: lights before a turn (look-ahead grows with speed), and once lit stays up at least 1.5 s
-{
-  const sim = createSim({ mode: 'play', seed: 4, config: { police: false, zen: true } });
-  const S = sim.S; let lit = 0, shortest = 1e9, on = null, warned = 0, turns = 0, prev = 0;
-  for (let t = 0; t < 180 && S.z < 9000; t += 1 / 60) {
-    S.cars.length = 0; sim.input.axis = clamp((0 - S.x - S.vx * 0.3) * 0.8); sim.input.boost = S.heat < 60; sim.step(1 / 60);
-    if (S.count > 0) continue;
-    const b = S.bend.dir * S.bend.level;
-    if (b && !on) { on = S.time; lit++; }
-    if (!b && on != null) { shortest = Math.min(shortest, S.time - on); on = null; }
-    // a turn starts here (|curve| crosses 0.6 into a new direction): was it warned in the 0.5 s before?
-    const c = sim.curveAt(S.z);
-    if (Math.abs(c) > 0.6 && Math.abs(prev) <= 0.6) { turns++; if (S.bend.dir === Math.sign(c) || S.bend.wasDir === Math.sign(c)) warned++; }
-    if (S.bend.dir) S.bend.wasDir = S.bend.dir;
-    prev = c;
-  }
-  console.log(`bend sign: lit ${lit} times, shortest ${shortest.toFixed(2)} s; ${warned} of ${turns} turns (past 0.6) warned`);
-  assert.ok(lit >= 5 && shortest >= 1.5 - 1 / 30, 'the sign lights, and holds at least 1.5 s');
-  assert.ok(warned >= turns * 0.8, 'turns are announced');
-}
-
-// story events: the launch pass, the junction heads-up, the tunnel after it
-{
-  const ev = [];
-  const sim = createSim({ mode: 'play', seed: 1, config: { police: false, zen: true }, onEvent: (e) => ev.push(e) });
-  const S = sim.S;
-  for (let t = 0; t < 120 && S.z < SECTOR * 2 + 400; t += 1 / 60) { sim.input.axis = clamp((0 - S.x - S.vx * 0.3) * 0.8); sim.step(1 / 60); }
-  const ty = ev.map((e) => e.type);
-  assert.ok(ty.includes('launched'), "KUROGANE's pass off the line is an event");
-  assert.equal(ty.filter((x) => x === 'junction-ahead').length, 2, 'one heads-up per junction');
-  assert.ok(ty.indexOf('junction-ahead') < ty.indexOf('junction') && ty.indexOf('junction') <= ty.indexOf('tunnel'), 'heads-up, junction, then the tunnel');
-  assert.ok(ev.find((e) => e.type === 'tunnel').route, 'the tunnel knows the route just picked');
-}
-
-// modes. FREE RUN: a drive. No rival, no damage, no police, light traffic; ends when the tenth file opens, nobody wins.
-// ZEN: the race without damage or police, on lighter traffic.
-{
-  const ev = [];
-  const free = createSim({ mode: 'play', seed: 3, config: { race: false }, onEvent: (e) => { ev.push(e); } });
-  const S = free.S, bot = driver();
-  let t = 0;
-  for (; t < 600 && !S.done; t += 1 / 60) {
-    bot(free.input, S, free);
-    if (S.count <= 0 && Math.round(t * 60) % 600 === 0) { S.wanted = 2.5; S.speed = Math.max(S.speed, MAX); } // police bait: ignored
-    free.step(1 / 60);
-    assert.equal(S.cops.length, 0, 'free run: no police');
-    assert.equal(S.lives, S.maxLives, 'free run: no damage');
-  }
-  const types = ev.map((e) => e.type), fin = ev.find((e) => e.type === 'finale'), done = ev.find((e) => e.type === 'complete');
-  console.log(`free run  : ${(S.dist / 1000).toFixed(2)} km in ${S.raceT.toFixed(0)} s, files ${S.files}, hits ${types.filter((x) => x === 'hit').length}`);
-  assert.ok(fin && fin.won === null && fin.free && done && done.free && !types.includes('over'), 'free run: ends at the tenth file, nobody wins');
-  assert.ok(!types.includes('struck') && !types.includes('overtaken') && !types.includes('launched') && !types.includes('police') && !types.includes('busted'), 'free run: no rival, no police');
-  const load = (config) => { const sim = createSim({ mode: 'play', seed: 5, config: { police: false, ...config } }); let c = 0, k = 0; const b = driver();
-    for (let u = 0; u < 200 && sim.S.z < 9000; u += 1 / 60) { sim.S.files = 0; sim.S.shards = 0; sim.S.lives = sim.S.maxLives; b(sim.input, sim.S, sim); sim.step(1 / 60); if (sim.S.dist > WARMUP + 600) { c += sim.S.cars.length; k++; } } return c / k; };
-  const race = load({}), zen = load({ zen: true }), fr = load({ race: false });
-  console.log(`traffic by mode: race ${race.toFixed(1)}, zen ${zen.toFixed(1)} (x${MODES.zen.traffic}), free run ${fr.toFixed(1)} (x${MODES.free.traffic}) cars on the road`);
-  assert.ok(zen < race * 0.9 && fr < race * 0.85, 'zen and free run carry lighter traffic than the race');
-}
-
-// the script: every line the HUD can ask for exists, reads plainly, and makes no real-place claim the road cannot back up
-{
-  const lines = [];
-  const walk = (v, k) => { if (typeof v === 'string') lines.push([k, v]); else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${k}[${i}]`)); else if (v && typeof v === 'object') for (const j in v) walk(v[j], `${k}.${j}`); };
-  walk(STORY, 'STORY');
-  for (const key of ['title', 'countdown', 'start', 'junctionAhead', 'tunnel', 'routes', 'fileOpen', 'fileLast', 'hit', 'police', 'busted', 'rivalLaunch', 'rivalLean', 'rivalPassed', 'rivalPasses', 'rivalSprint', 'finaleWon', 'finaleLost', 'finaleFree', 'outOfIntegrity', 'bustedOut'])
-    assert.ok(STORY[key], `STORY.${key} is there`);
-  assert.ok(STORY.routes.expressway.length && STORY.routes.backstreets.length, 'a line for each route');
-  for (const k of ['finaleWon', 'finaleLost', 'finaleFree']) assert.ok(STORY[k].line && STORY[k].sub, `${k}: line and sub`);
-  const places = /ginza|shibakoen|tokyo tower|c1\b|shuto|edobashi|takebashi|miyakezaka|tanimachi|hamazakibashi|iikura|kasumigaseki|otemachi|nihonbashi|kitanomaru|palace|roppongi|loop/i;
-  for (const [k, v] of lines) {
-    assert.ok(v.trim().length > 0, `${k} is not empty`);
-    assert.ok(!/[\u2014\u2013]/.test(v), `${k}: no em-dashes`);
-    assert.ok(!places.test(v), `${k}: no real-place claims ("${v}")`);
-  }
-  assert.equal(fileLine(3), 'Recovered. Seven to go.');
-  assert.equal(fileLine(10), STORY.fileLast);
-  assert.ok(SPEAKERS.dispatch && SPEAKERS.rival, 'two speakers');
-  console.log(`story: ${lines.length} lines, all present, no real places`);
-}
-console.log('ALL SIM CHECKS PASSED');
+// ---------------------------------------------------------------- words
+check('every line is short, finished, and free of dashes', () => {
+  const words = [...Object.values(STORY).flat(), ...Object.values(ENDS).flatMap((e) => [e.title, e.line]), ...HOW.flatMap((h) => [h.text, h.touch]), ...Object.values(CARS).flatMap((c) => [c.name, c.kind, c.blurb]), ...Object.values(MODES).map((m) => m.blurb), ...LIVERIES.map((l) => l.name), ...[TIMES, WEATHER].flatMap((o) => Object.values(o).map((x) => x.name))];
+  for (const w of words) { assert.equal(typeof w, 'string'); assert.ok(!/[\u2013\u2014]/.test(w), w); assert.ok(w.length < 110, w); assert.ok(!/undefined|TODO/.test(w)); }
+  for (const f of ['Shell.jsx', 'story.js', 'config.js']) assert.ok(!/[\u2013\u2014]/.test(readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')), `a long dash in ${f}`);
+  assert.equal(HOW.length, 4);
+});
+console.log(`\nREDLINE: ${n} checks passed`);
