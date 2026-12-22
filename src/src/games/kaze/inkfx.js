@@ -118,10 +118,10 @@ export class InkFx {
   // widely varied size (one or two heavy, many fine), all landing as stains. `splash`: a drop hitting the ground (no streaks).
   burst(x, y, dir, pw, red, splash, life) {
     this.spi = (this.spi + 1) % N_SPLAT; const S = this.splats[this.spi];
-    S.on = 1; S.x = x; S.y = y; S.dir = dir; S.t = 0; S.pw = splash ? pw * 0.6 : pw; S.v = (Math.random() * 4) | 0; S.a = dir * (-0.25 + Math.random() * 0.35); S.life = life || 0.42;
-    if (!splash) { const ns = red ? 1 : pw > 1.2 ? 4 : 3; for (let k = 0; k < ns; k++) { this.sti = (this.sti + 1) % this.streaks.length; const T = this.streaks[this.sti];
-      T.on = 1; T.x = x + dir * 4; T.y = y + (Math.random() - 0.5) * 12; T.a = (dir > 0 ? 0 : Math.PI) + dir * (-0.32 + Math.random() * 0.5); T.len = (45 + Math.random() * 75) * (0.7 + pw * 0.3) * (k ? 0.75 : 1); T.w = 0.8 + Math.random() * 0.7; T.t = 0; T.v = k % 3; } }
-    const n = Math.round((red ? 5 : this.lite ? 7 : 12) * pw);
+    S.on = 1; S.x = x; S.y = y; S.dir = dir; S.t = 0; S.pw = splash ? pw * 0.6 : pw; S.ground = splash ? 1 : 0; S.v = (Math.random() * 4) | 0; S.a = dir * (-0.25 + Math.random() * 0.35); S.life = life || 0.42;
+    if (!splash) { const ns = red ? 1 : pw > 1.2 ? 2 : 1; for (let k = 0; k < ns; k++) { this.sti = (this.sti + 1) % this.streaks.length; const T = this.streaks[this.sti];
+      T.on = 1; T.x = x + dir * 4; T.y = y + (Math.random() - 0.5) * 12; T.a = (dir > 0 ? 0 : Math.PI) + dir * (-0.32 + Math.random() * 0.5); T.len = (30 + Math.random() * 40) * (0.7 + pw * 0.3) * (k ? 0.75 : 1); T.w = 0.8 + Math.random() * 0.7; T.t = 0; T.v = k % 3; } }
+    const n = Math.round((red ? 5 : this.lite ? 5 : 8) * Math.min(1.3, pw));
     for (let i = 0; i < n; i++) {
       this.ii = (this.ii + 1) % N_INK; const d = this.ink[this.ii], q = Math.random();
       const r = i === 0 ? 4.2 + Math.random() * 2.2 * pw : i < 3 ? 2 + Math.random() * 2 : 0.45 + 2.2 * q * q * q; // a power law: few heavy, many fine
@@ -283,7 +283,8 @@ export class InkFx {
     // strike blots: a wet stamp at the contact, spreading for a breath and then lifting off
     for (const S of this.splats) {
       if (!S.on) continue; S.t += dt; const L = S.life || 0.42; if (S.t >= L) { S.on = 0; continue; }
-      const u = S.t / L, gr = red ? 1 : 0.75 + 0.35 * Math.min(1, u * 4), w = 58 * S.pw * gr, h = 20 * S.pw * gr;
+      if (S.pw && !S.ground) continue; // (no stamp on a struck man: thrown drops say it, and the drawing stays clean)
+      const u = S.t / L, gr = red ? 1 : 0.75 + 0.35 * Math.min(1, u * 4), w = Math.min(30, 22 * S.pw) * gr, h = Math.min(11, 8 * S.pw) * gr;
       g.save(); g.translate(S.x + S.dir * w * 0.25, S.y); g.rotate(S.a);
       g.globalAlpha = (u < 0.25 ? 0.95 : 0.95 * (1 - (u - 0.25) / 0.75)) * (red ? 0.7 : 1); g.drawImage(this.blotsD[S.v], -w / 2, -h / 2, w, h); g.drawImage(this.blotsD[(S.v + 1) % 4], -w * 0.3, -h * 0.35, w * 0.6, h * 0.7); g.restore();
     }

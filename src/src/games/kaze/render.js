@@ -54,8 +54,8 @@ export class Renderer {
   sceneOver(o) {
     this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.hurtT = this.nudge.x = this.nudge.y = 0; this.slashes.length = 0; this.arcs.length = 0; this.pfig.sl = null; if (this.fx) this.fx.settle(); for (const p of this.parts) if (p.on === DROP || p.on === SPARK) p.on = 0;
     if (o.kind !== 'fall' && o.kind !== 'ran') return;
-    for (const c of this.corpses) if (c.boss) { c.t = Math.max(c.t, 2.3); c.landed = true; } // he is on his knees already
-    const f = this.pfig; f.home = { cid: this.homeCid }; f.steel = false; f.sel = null; f.tr = null; f.after = f.next = ''; f.ghosts.length = 0; f.kick = 0; // and the sword is already home
+    for (const c of this.corpses) if (c.boss) { c.t = Math.max(c.t, 2.3); c.landed = true; c.fig.last = c.fig.geo = null; } // he is on his knees already
+    const f = this.pfig; f.home = { cid: this.homeCid }; f.steel = false; f.sel = f.last = f.geo = f.shown = null; f.tr = null; f.after = f.next = ''; f.ghosts.length = 0; f.kick = 0; // and the sword is already home
   }
   // who the picture still lacks: the ronin, or anyone standing in front of him. The fight waits for its ink (index.jsx, tick)
   waiting(s) {
@@ -81,8 +81,8 @@ export class Renderer {
     else if (s.arena) {
       // frame the fight: centre on the duellists and ease in until they stand about a third of the screen tall
       let lo = px, hi = px; for (const f of s.foes) if (f.st !== 'dead' && (f.st !== 'enter' || Math.abs(f.x - px) < 500)) { lo = Math.min(lo, f.x); hi = Math.max(hi, f.x); }
-      tx = (lo + hi) / 2 * 0.8 + px * 0.2; const need = hi - lo + 250, fit = v.W / (v.k * need);
-      zoom = clamp(fit, 1, s.arena.boss ? 1.62 : 1.5) + (s.arena.boss ? this.red2 * 0.06 : 0);
+      tx = (lo + hi) / 2 * 0.8 + px * 0.2; const need = hi - lo + 300, fit = v.W / (v.k * need);
+      zoom = clamp(fit, 1, s.arena.boss ? 1.4 : 1.32) + (s.arena.boss ? this.red2 * 0.06 : 0);
     }
     else if (s.phase === 'ending') { tx = px + 60; zoom = 0.92; }
     if (s.lesson && s.lesson.t > 1 && s.arena) { const f = s.foes.find((q) => q.boss), far = f ? Math.abs(f.x - px) : 0; tx = far > 260 ? px + (f && f.x > px ? 1 : -1) * 90 : tx; zoom = far > 260 ? 1 : zoom; }
@@ -120,7 +120,7 @@ export class Renderer {
     this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
-    if (this.cine.active) { const on = this.cine.on; if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip })) return; else this.sceneOver(on); } // a grand scene owns the screen
+    if (this.cine.active) { const on = this.cine.on; if (on.kind === 'fall' || on.kind === 'ran') { for (const k of ['idle', 'walk']) this.cast.get('ren', k); for (const k of ['fall', 'down']) if (this.cast.has(on.boss, k)) this.cast.get(on.boss, k); } /* what the world will show when the painting is over must be dry by then */ if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip })) return; else this.sceneOver(on); } // a grand scene owns the screen
     this.cine.idle(); { const bf = s.arena && s.arena.boss && s.foes.find((f) => f.boss), b = bf && bf.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
     if (mode === 'play' && this.drawStory(g, s, W, H, 1)) return; // a painting of that night owns the screen
     this.updateCamera(s, dt, mode); this.clearThumbs(s, dt, ui.touch && mode === 'play');
@@ -161,7 +161,8 @@ export class Renderer {
     if (this.lb > 0.01) this.drawLetterbox(g, this.lb);
     world.screen(g, this); // [world] the ink flood between places
     if (mode === 'play') {
-      if (s.card) { this.drawCard(g, s.card); if (s.card.t < 0.05 && !this.cardGust) { this.cardGust = true; this.addGust(1, 1.4); } } else this.cardGust = false;
+      if (s.card && !s.arena) { this.drawCard(g, s.card); // (never over a fight)
+        if (s.card.t < 0.05 && !this.cardGust) { this.cardGust = true; this.addGust(1, 1.4); } } else this.cardGust = false;
       this.drawHUD(g, s, ui);
     }
     if (s.phase === 'dead') { g.globalAlpha = clamp((s.pt - 0.5) / 0.8, 0, 0.45); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
@@ -235,7 +236,7 @@ export class Renderer {
     this.homeCid = s.p.cid; if (!s.foes.some((q) => q !== f && q.st !== 'dead')) { this.pfig.after = { heavy: 'zan1', counter: 'zan2', slash: 'zan3' }[s.p.st] || ''; this.pfig.afterCid = s.p.cid; } // only the cut that ended it has a last pose: a man who falls to his own arrow leaves none
     for (const q of this.corpses) if (!q.boss) q.hurry = 1; // the ones before him are already ink
     this.corpses.push({ who, clip, x: f.x, face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
-    this.hitstop = Math.max(this.hitstop, c.boss ? 15 : 9); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) { S.red = 1; S.dry = 0.42; } }
+    this.hitstop = Math.max(this.hitstop, c.boss ? 15 : 9); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) S.dry = 0.24; }
   }
   drawCorpses(g, dt, wind) {
     for (let i = this.corpses.length - 1; i >= 0; i--) {
@@ -338,6 +339,8 @@ export class Renderer {
   drawEntities(g, s, dt, mode) {
     this.lastFigs.length = 0; this.cast.tick++;
     const C = CHAPTERS[this.ch], acc = C.accent, a = this.alpha, t = this.time, p = s.p, px = lerp(p.ox, p.x, a), py = -groundH(this.ch, px) - lerp(p.oy, p.y, a), held = this.hitstop > 0;
+    // the ink of a cut lies on the paper behind both men, never across them
+    for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
     for (const f of s.foes) {
       if (f.st === 'dead') continue; const fig = this.figFor(f.id), who = f.boss || f.type; fig.t += dt; fig.kick = (fig.kick || 0) * Math.exp(-dt * 10);
       const fx = (held && fig.lastX != null ? fig.lastX : lerp(f.ox, f.x, a)) + fig.kick, fy = -groundH(this.ch, fx); fig.lastX = fx - fig.kick;
@@ -348,7 +351,7 @@ export class Renderer {
       this.shadow(g, fx, who === 'brute' || who === 'hyoe' || who === 'gonroku' ? 34 : 26);
       const strike = f.st === 'act' && f.atk !== 'shoot'; const geo = show(this.cast, g, fig, who, fig.sel, fx + jit, fy, f.face); if (!geo) continue; fig.lastGeo = geo; this.lastFigs.push(fig.shown);
       if (f.shield) { fig.shield = 1; const push = f.st === 'act' && f.atk === 'bash' ? 26 : f.st === 'block' ? -5 : 0, up = (f.guard || 0) >= 0.6 || f.st === 'block' || push; drawShield(g, geo.Hd[0] + f.face * (up ? 25 + push : 15), fy - (up ? 3 : 1), up ? 0.03 : 0.16, f.face); }
-      if (strike && geo.c.name === fig.sel.n && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + 4), fx, fy, f.face, { foe: 1, big: f.boss ? 1 : 0, size: sizeOf(who), dry: f.boss ? 0.26 : 0.18, w: f.boss ? 1.5 : 1.1, len: f.boss ? 1.2 : 1.08, red: ATK[f.atk].red ? 1 : 0 }); this.slashes.push(fig.sl); } } }
+      if (strike && geo.c.name === fig.sel.n && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + Math.max(2, Math.floor(S3[1] * 0.45))), fx, fy, f.face, { foe: 1, big: f.boss ? 1 : 0, size: sizeOf(who), dry: f.boss ? 0.17 : 0.12, w: f.boss ? 1.4 : 1, len: 1.03 }); this.slashes.push(fig.sl); } } }
       if (fig.sl) { if (strike) { fig.sl.x = fx; fig.sl.y = fy; fig.sl.hf = geo.i; } else { fig.sl.hf = null; fig.sl = null; } }
       if (f.boss === 'gonroku' && f.st === 'act' && f.atk === 'lunge' && !fig.slammed && f.stt > 0.06) { fig.slammed = true; this.crack(fx + f.face * 78, -groundH(this.ch, fx + f.face * 78), f.face); this.shake = Math.max(this.shake, 0.6); }
       if (f.st !== 'act') fig.slammed = false;
@@ -374,11 +377,10 @@ export class Renderer {
     const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
     const AW = ARMS[p.arm] || ARMS.sword, A = p.st === 'slash' ? AW.slash[p.combo || 0] : p.st === 'heavy' ? AW.heavy : p.st === 'counter' ? AW.counter : null, key = A ? p.cid + ':' + p.st + (p.combo || 0) : '';
-    if (geo && A && geo.c.st === 3 && fig.sel && geo.c.name === fig.sel.n && !fig.home && p.stt >= A.wind - 0.02 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = Math.max(0, this.fr(c, A.wind) - 1), i1 = this.fr(c, A.wind + A.act + 0.03), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.7 : p.combo === 2 ? 1.35 : 1.05, len: big ? 1.3 : 1.16, red: big ? 1 : 0, dry: big ? 0.36 : 0.24 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
-    else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 20 : 9); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
+    if (geo && A && geo.c.st === 3 && fig.sel && geo.c.name === fig.sel.n && !fig.home && p.stt >= A.wind - 0.02 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = Math.max(0, this.fr(c, A.wind) - 1), i1 = this.fr(c, A.wind + A.act * 0.42 + 0.01), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.5 : p.combo === 2 ? 1.2 : 1, len: 1.03, dry: big ? 0.17 : 0.12 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
+    else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 6 : 3); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
     if (fig.pfx && geo) fig.crossPt = [(geo.tip[0] + geo.G[0]) / 2, (geo.tip[1] + geo.G[1]) / 2]; else fig.crossPt = null;
     if (Math.abs(p.vx) > 230 && p.st === 'move' && !this.reduced) for (let j = 0; j < 3; j++) { const yy = py - 30 - j * 26 + Math.sin(t * 7 + j * 2) * 3, x0 = px - p.face * (34 + j * 9 + (t * 60 + j * 17) % 20); dryLine(g, x0, yy, x0 - p.face * (44 + j * 14), yy + 1, 1.6, 0.22); }
-    for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
   }
   fr(c, t) { let i = 0; while (i < c.n - 1 && c.T[i + 1] <= t) i++; return i; }
   drawArrows(g, s, a, acc) {
@@ -437,7 +439,7 @@ export class Renderer {
   }
   drawCutFx(g, dt) { // the pass: one stroke the width of the world
     const c = this.cutFx; if (!c) return; c.t += dt; const k = clamp(c.t / 0.1, 0, 1), fade = clamp(1 - (c.t - 0.35) / 0.8, 0, 1); if (fade <= 0) { this.cutFx = null; return; }
-    const y = -groundH(this.ch, c.x) - 70, x0 = c.x - 330, x1 = x0 + 660 * k; ribbon(g, [x0, y + 10, lerp(x0, x1, 0.3), y - 1, lerp(x0, x1, 0.7), y - 7, x1, y - 6], (u) => Math.pow(Math.sin(u * Math.PI), 0.7) * 15 * fade + 0.4, INK, 0.95 * fade, 0.3); for (let j = 0; j < 7; j++) dryLine(g, x0 + j * 31, y + 8 + j * 3.1, x1 - 50 - j * 40, y + 1 + j * 3.6, 1.8, 0.7 * fade); dryLine(g, x0 + 60, y - 4, x1 - 40, y - 11, 2.4, fade, '#c1121f');
+    const y = -groundH(this.ch, c.x) - 70, x0 = c.x - 330, x1 = x0 + 660 * k; ribbon(g, [x0, y + 10, lerp(x0, x1, 0.3), y - 1, lerp(x0, x1, 0.7), y - 7, x1, y - 6], (u) => Math.pow(Math.sin(u * Math.PI), 0.7) * 15 * fade + 0.4, INK, 0.95 * fade, 0.3); 
   }
   drawArcs(g, dt) {
     for (let i = this.arcs.length - 1; i >= 0; i--) {
@@ -504,7 +506,7 @@ export class Renderer {
 
   // ---------- overlays ----------
   drawHurt(g, t) {
-    const { W, H } = this.v, a = clamp(t / 0.6, 0, 1) * (this.reduced ? 0.35 : 0.6);
+    const { W, H } = this.v, a = clamp(t / 0.6, 0, 1) * (this.reduced ? 0.2 : 0.3);
     const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
     gr.addColorStop(0, rgba(INK, 0)); gr.addColorStop(1, rgba(INK, a)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }

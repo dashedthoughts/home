@@ -1,43 +1,14 @@
 // The grand scenes. Twice in every duel the fight stops being a fight and becomes a painting: once when the master
 // changes stance, once at the last cut. Drawn live (never a video), so they are sharp on any screen; any press ends them.
 // Space: the origin is the middle of the screen, one unit is H/900 (landscape) or W/620 (portrait).
-import { INK, rng, clamp, lerp, smooth, makeCanvas } from './brush.js';
+import { INK, rng, clamp, lerp, smooth, makeCanvas, brushTex, brushMask, texKeys, dropTex, lay } from './brush.js';
+export { lay };
 import { drawFrame, frameAt, sizeOf } from './actors.js';
 import { BOSSES, ARMS } from './data.js';
 const RED = '#b3161a', PAPER = '#f4eddd', TAU = Math.PI * 2;
 const E = (a, b, t) => smooth(a, b, t), out = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3), inn = (u) => Math.pow(clamp(u, 0, 1), 3);
 const JP = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP","Noto Sans JP",serif';
 
-// ---------- brushes: one loaded stroke, painted once per colour, then laid along any path in slices ----------
-// (four strokes, wet or dry, are worked out once; every colour after that is a quick dip of the same brush)
-const TEX = new Map();
-function brushTex(col, seed, dry) {
-  const m = (seed & 3) + (dry > 0.72 ? 4 : 0), key = col + m; if (TEX.has(key)) return TEX.get(key); const a = brushMask(m), c = makeCanvas(a.width, a.height), g = c.getContext('2d'); g.drawImage(a, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); TEX.set(key, c); return c;
-}
-function brushMask(m) {
-  if (TEX.has(m)) return TEX.get(m); const seed = 1 + (m & 3), dry = m > 3 ? 0.82 : 0.6;
-  const W = 1100, H = 190, c = makeCanvas(W, H), g = c.getContext('2d'), D = g.createImageData(W, H), R = rng(seed * 977 + 5);
-  const hair = Array.from({ length: H }, () => R()), load = Array.from({ length: H }, () => R()), st = Array.from({ length: H }, () => R() * 46), en = Array.from({ length: H }, () => R());
-  const NX = 64, grid = Array.from({ length: (NX + 2) * 48 }, () => R());
-  const nz = (x, y) => { const X = x * NX / W, Y = y * 46 / H, i = X | 0, j = Y | 0, u = X - i, v = Y - j, q = (a, z) => grid[(z % 48) * (NX + 2) + a]; return lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); };
-  for (let y = 0; y < H; y++) {
-    const e = Math.abs(y / H * 2 - 1), row = 0.5 * hair[y] + 0.3 * hair[Math.max(0, y - 1)] + 0.2 * load[y >> 2];
-    for (let x = 0; x < W; x++) {
-      const u = x / W; if (x < st[y] * (0.3 + e)) continue; if (u > 0.8 + 0.2 * en[y] * (1.15 - e * 0.4)) continue;
-      const wet = 1.25 - u * dry - e * e * 0.62 - Math.max(0, e - 0.86) * 5, k = row * 0.66 + nz(x, y) * 0.5, a = clamp((wet - k) * 5, 0, 1);
-      if (a <= 0) continue; const p = (y * W + x) * 4; D.data[p + 3] = a * 255;
-    }
-  }
-  g.putImageData(D, 0, 0); TEX.set(m, c); return c;
-}
-// lay a stroke along P(u) from u0 to u1; the texture keeps its place on the path so the ink does not swim
-export function lay(g, tex, P, w, u0, u1, n = 46, taper = 0.25) {
-  if (u1 <= u0) return; const W = tex.width, H = tex.height, thin = g.globalAlpha < 1, a = Math.floor(u0 * n), z = Math.ceil(u1 * n);
-  for (let i = a; i < z; i++) {
-    const s0 = Math.max(u0, i / n), s1 = Math.min(u1, (i + 1) / n); if (s1 <= s0) continue; const p = P(s0), q = P(s1), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), k = w * (1 - taper + taper * Math.sin(Math.PI * clamp(s0 * 0.95 + 0.03, 0, 1))) * (u0 > 0 ? Math.min(1, 0.12 + (s0 - u0) * 6) : 1);
-    g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(dy, dx)); g.drawImage(tex, s0 * W, 0, Math.max(1, (s1 - s0) * W), H, thin ? 0 : -0.6, -k / 2, thin ? L + 0.35 : L + 1.6 + k * 0.012, k); g.restore();
-  }
-}
 const SPL = new Map();
 function splat(col, seed) { // ink thrown at paper: a broken heart, long tongues, and beads that flew further
   const key = col + seed; if (SPL.has(key)) return SPL.get(key); const S = 760, c = makeCanvas(S, S), g = c.getContext('2d'), R = rng(seed * 311 + 9); g.translate(S / 2, S / 2); g.fillStyle = col;
@@ -53,9 +24,9 @@ const throwInk = (g, col, seed, x, y, s, u, rot = 0) => { if (u <= 0) return; co
 // ---------- the five images. draw(g, t, V, k): k is how far the image has come alive (0..1), past 1 it breaks ----------
 let CULM = null; // one bamboo stem, brushed once
 // brushes, splashes and the stem live only as long as the chapter that dipped them (a phone has no room for five masters' paints)
-export const brushKeys = () => [...TEX.keys()].filter((k) => typeof k === 'string').concat([...SPL.keys()].map((k) => 'splat ' + k), CULM ? ['culm'] : []);
+export const brushKeys = () => texKeys().concat([...SPL.keys()].map((k) => 'splat ' + k), CULM ? ['culm'] : []);
 export function dropBrushes(all) { // all: the eight uncoloured strokes too, when he leaves the game
-  const wash = (c) => { c.width = c.height = 0; }; for (const [k, c] of TEX) if (all || typeof k === 'string') { wash(c); TEX.delete(k); } for (const c of SPL.values()) wash(c); SPL.clear(); if (CULM) wash(CULM); CULM = null;
+  const wash = (c) => { c.width = c.height = 0; }; dropTex(all); for (const c of SPL.values()) wash(c); SPL.clear(); if (CULM) wash(CULM); CULM = null;
 }
 function culm() { if (CULM) return CULM; const c = makeCanvas(120, 1500), g = c.getContext('2d'), R = rng(77); for (let j = 0; j < 7; j++) { const y = j * 215; for (let x = 8; x < 112; x += 1.6) { const e = Math.abs(x - 60) / 52, a = 0.94 - 0.5 * Math.max(0, 1 - Math.abs(e - 0.28) * 3.4) - R() * 0.34 * (R() < 0.55 ? 1 : 0); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = INK; g.fillRect(x, y + 5 + R() * 7 + e * e * 5, 1.8, 203 - R() * 9 - e * e * 5); } g.globalAlpha = 1; g.beginPath(); g.ellipse(60, y + 3, 58, 5, 0, 0, TAU); g.fill(); } return (CULM = c); }
 function bird(g, x, y, s, f, a) { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.beginPath(); g.moveTo(9, 0); g.quadraticCurveTo(3, -2.4, -1, -1.4); g.quadraticCurveTo(-4, -12 * f, -13, -15 * f); g.quadraticCurveTo(-8, -5 * f, -6, 0); g.lineTo(-13, 1.6); g.lineTo(-6, 1.8); g.quadraticCurveTo(-7, 5 * f, -11, 12 * f); g.quadraticCurveTo(-2, 8 * f, 0, 2); g.quadraticCurveTo(4, 2.6, 9, 0); g.fill(); g.restore(); }
