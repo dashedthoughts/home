@@ -48,6 +48,13 @@ function CircuitMap({ names, children, className = '' }) {
 }
 const LABELS = [['skyway', 'Skyway', 930, 0, 'middle'], ['lantern', 'Lantern Row', 1270, 470, 'end'], ['tunnel', 'Underline', 800, 740, 'middle'], ['docks', 'The Docks', 143, 1230, 'middle'], ['bridge', 'Kite Bridge', -140, 520, 'start'], ['coil', 'The Coil', -120, -270, 'start']];
 
+// why the boost is filling, in one word. Each word stays long enough to read
+function why(t, w) {
+  const now = performance.now(), n = t.nearMisses || 0; if (w.nm == null || n < w.nm) w.nm = n; if (n > w.nm) { w.nm = n; w.close = now + 800; }
+  const next = t.over || t.done ? '' : now < (w.close || 0) ? 'Close pass' : t.draft > 0.4 ? 'Slipstream' : t.drift > 0 ? 'Drift' : t.pi ? 'Shortcut' : '';
+  if (next !== w.word && (now > (w.hold || 0) || next === 'Close pass')) { w.word = next; w.hold = now + 600; }
+  return w.word || '';
+}
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
 const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 6H22M17 1l5 5-5 5', 'M5 22V11C5 6 9 3 13 3S20 6 20 11V20M15 15l5 5 5-5'];
 const Hud = forwardRef(function Hud({ touch, metric }, ref) {
@@ -57,9 +64,9 @@ const Hud = forwardRef(function Hud({ touch, metric }, ref) {
       const e = el.current, w = was.current; if (!e.kmh) return;
       const put = (k, v) => { if (w[k] !== v && e[k]) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = k + c; if (w[q] !== on && e[k]) { w[q] = on; e[k].classList.toggle(c, on); } }, sty = (k, p, v) => { const q = k + p; if (w[q] !== v && e[k]) { w[q] = v; e[k].style.setProperty(p, v); } };
       put('kmh', String(metric ? t.kmh : Math.round(t.kmh * 0.6214))); put('gear', String(t.gear));
-      sty('rpm', '--v', Math.min(1, t.rpm).toFixed(2)); sty('boost', '--v', t.boost.toFixed(3)); cls('boost', 'full', t.boost > 0.98); cls('boost', 'on', !!t.boosting); cls('boost', 'charging', t.drift > 0 || t.draft > 0.4);
+      sty('rpm', '--v', Math.min(1, t.rpm).toFixed(2)); sty('boost', '--v', t.boost.toFixed(3)); cls('boost', 'full', t.boost > 0.98); cls('boost', 'on', !!t.boosting); const word = why(t, w); put('boostW', word || 'Boost'); cls('boost', 'charging', !!word);
       const race = t.field > 1; cls('pos', 'hide', !race); if (race) { put('posN', String(t.pos)); put('posF', `/${t.field}`); }
-      put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
+      put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : t.roll ? 'Rolling start' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
       put('gap', race && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : race && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
       cls('hp', 'hide', !t.damage); sty('hp', '--v', t.hp.toFixed(2)); cls('hp', 'low', t.hp < 0.35); cls('files', 'hide', t.mode === 'trial'); put('filesN', `${t.files}/10`);
       // what is coming: one sign, the most urgent thing
@@ -98,14 +105,17 @@ const Hud = forwardRef(function Hud({ touch, metric }, ref) {
       <div className="rl-br">
         <div className="rl-speed"><b ref={r('kmh')}>0</b><span>{metric ? 'km/h' : 'mph'}</span><em ref={r('gear')}>1</em></div>
         <div className="rl-rpm" ref={r('rpm')}><i /></div>
-        <div className="rl-boost" ref={r('boost')}><span>Boost</span><i /></div>
+        {!touch && <div className="rl-boost" ref={r('boost')}><span ref={r('boostW')}>Boost</span><i /></div>}
       </div>
     </div>
   );
 });
 
 // ---------------------------------------------------------------- touch: a thumb anywhere on the left steers, three buttons on the right
-function Touch({ input }) {
+const Touch = forwardRef(function Touch({ input }, ref) {
+  const btn = useRef(null), word = useRef(null), was = useRef({});
+  // the tank is a ring round the button that spends it, and the word under it says what is filling it
+  useImperativeHandle(ref, () => ({ tick(t) { const b = btn.current, w = was.current; if (!b) return; const v = t.boost.toFixed(2); if (w.v !== v) { w.v = v; b.style.setProperty('--v', v); b.classList.toggle('full', t.boost > 0.98); } const s = why(t, w); if (w.s !== s) { w.s = s; word.current.textContent = s; } } }), []);
   const [st, setSt] = useState(null), id = useRef(null), x0 = useRef(0);
   const hold = (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); const i = input(); if (i) i[k] = true; }, onPointerUp: () => { const i = input(); if (i) i[k] = false; }, onPointerCancel: () => { const i = input(); if (i) i[k] = false; }, onContextMenu: (e) => e.preventDefault() });
   const move = (e) => { if (e.pointerId !== id.current) return; const R = 58; let d = e.clientX - x0.current; if (Math.abs(d) > R) { x0.current += d - Math.sign(d) * R; d = Math.sign(d) * R; } const v = d / R, i = input(); if (i) i.axis = Math.sign(v) * Math.max(0, Math.abs(v) - 0.06) / 0.94; setSt((s) => s && { ...s, x: x0.current, d }); };
@@ -117,10 +127,10 @@ function Touch({ input }) {
       </div>
       <button type="button" className="rl-tb rl-tb--drift" {...hold('hand')}>Drift</button>
       <button type="button" className="rl-tb rl-tb--brake" {...hold('down')}>Brake</button>
-      <button type="button" className="rl-tb rl-tb--boost" {...hold('boost')}>Boost</button>
+      <button ref={btn} type="button" className="rl-tb rl-tb--boost" {...hold('boost')}>Boost<small ref={word} /></button>
     </div>
   );
-}
+});
 
 export default function Shell() {
   useTitle('REDLINE · Arcade · Anuraag Dash');
@@ -137,7 +147,7 @@ export default function Shell() {
   const [radioOn, setRadioOn] = useState(false);
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
-  const game = useRef(null), hud = useRef(null), toastT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
+  const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
   live.current = { cfg, phase, paused, how, final, shown, unlocks };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
@@ -149,7 +159,7 @@ export default function Shell() {
   // where the car sits beside the panels
   const compose = useCallback(() => {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
-    if (p === 'garage') g.frame(tall ? { x: 0, y: 0.24, zoom: 1.12 } : { x: 0.18, y: h < 480 ? 0.03 : 0.1, zoom: h < 480 ? 1.3 : 1.24 });
+    if (p === 'garage') g.frame(tall ? { x: 0, y: 0.24, zoom: 1.12 } : h < 480 ? { x: 0.27, y: 0.03, zoom: 1.5 } : { x: 0.18, y: 0.1, zoom: 1.24 });
     else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
   }, []);
   useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready]);
@@ -162,21 +172,23 @@ export default function Shell() {
     let lapI = -1, best = 0; e.laps.forEach((t, i) => { if (!best || t < best) { best = t; lapI = i; } });
     const splits = lapI >= 0 ? e.splits[lapI] : null, counts = best && (e.mode === 'race' || e.mode === 'trial'), isBest = !!(counts && (!prev || best < prev.t));
     if (isBest) setBestBy(key, { t: best, splits });
-    if (e.mode === 'trial' && e.reason === 'finish') { const g = getBestBy(`rl:ghost:${c.car}`) || null; if (!g || best < g.t) setBestBy(`rl:ghost:${c.car}`, { t: best, rec: e.rec }); }
+    if (counts && e.rec) { const g = getBestBy(`rl:ghost2:${c.car}`) || null; if (!g || best < g.t) setBestBy(`rl:ghost2:${c.car}`, { t: best, rec: e.rec }); } // ghost2: rolling start, race laps too
     let raceBest = 0; if (e.mode === 'race' && e.reason === 'finish') { raceBest = getBestBy('rl:race') || 0; if (!raceBest || e.time < raceBest) setBestBy('rl:race', e.time); }
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
     const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push('GHOST paint'); } if (seen.size >= 5 && !u.files) { nu.files = 1; news.push('JADE paint'); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
     const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium';
-    const lead = e.standings.find((s) => s.home && !s.you), gap = lead && e.time ? `${Math.max(0.1, e.time - lead.home).toFixed(1)} s` : 'a little';
-    setFinal({ ...e, k, best, prev, isBest, splitsOf: splits, news, seen: seen.size, title: ENDS[k].title.replace('{pos}', NTH[e.pos]), line: ENDS[k].line.replace('{gap}', gap) });
+    const other = e.standings.find((s) => s.home && !s.you), apart = other && e.time ? Math.max(0.1, Math.abs(e.time - other.home)) : 0, E = ENDS[k]; // the winner, or whoever came second to you
+    const line = k === 'win' ? (apart && apart < 60 ? E.line : E.alone) : k === 'podium' && !(apart && apart < 3) ? E.far : E.files && e.found.length ? `${E.line} ${E.files}` : E.line;
+    setFinal({ ...e, k, best, prev, isBest, splitsOf: splits, news, seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : '') });
   }, []);
 
   const onEvent = useCallback((e) => {
     const L = live.current;
     switch (e.type) {
       case 'count': setCount(e.n); break;
-      case 'go': setCount(-1); setTimeout(() => setCount(0), 900); if (e.launch) say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); if (!getBestBy('rl:learned')) setHow(0); break;
+      case 'go': setCount(-1); setTimeout(() => setCount((c) => (c < 0 ? 0 : c)), 700); if (e.launch) say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); if (!getBestBy('rl:learned')) setHow(0); break;
+      case 'launch': say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); break;
       case 'casefile': { const p = projects[e.idx]; if (p) { addDecrypted(p.slug); say(p.title, e.n >= 10 ? STORY.fileLast : STORY.fileOpen.replace('{n}', e.n), 'file', 2400); } break; }
       case 'police': say(...STORY.police, 'bad', 2600); break;
       case 'escaped': say(...STORY.escaped, 'good'); break;
@@ -188,7 +200,7 @@ export default function Shell() {
       case 'lap': say(e.final ? 'Final lap' : `Lap ${e.lap}`, clock(e.t), '', 2400); break;
       case 'split': { if (e.last) break; const b = getBestBy(`rl:lap:${L.cfg.car}`); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') say(e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', clock(e.time), 'good', 1600); break;
-      case 'outro': setToast(null); setPhase('end'); setTimeout(() => setShown(true), 700); break;
+      case 'outro': setToast(null); setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
       case 'pad-start': if (L.phase === 'race') togglePause(); else begin(); break;
       case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
       case 'pad-cam': if (L.phase === 'race') eng()?.cycleCam(); break;
@@ -200,7 +212,7 @@ export default function Shell() {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
-    hud.current?.tick(t);
+    hud.current?.tick(t); pad.current?.tick(t);
     const { how: i, phase: p } = live.current, L = lesson.current; if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
     const I = eng()?.sim.input; if (!I) return; const id = HOW[i].id, on = id === 'steer' ? I.left || I.right || Math.abs(I.axis) > 0.3 : id === 'brake' ? I.down || I.brake > 0.3 : id === 'drift' ? t.drift > 0.25 : t.boosting;
@@ -210,33 +222,34 @@ export default function Shell() {
   // ---------------------------------------------------------------- flow
   const begin = useCallback((patch) => {
     const g = eng(); if (!g) return; const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch);
-    setRadioOn(true); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
+    clearTimeout(shownT.current); setRadioOn(true); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     g.configure({ ...c, auto: c.auto == null && touch ? true : c.auto, assist: c.assist == null ? touch : c.assist, radio: c.radio || 'dracula' });
-    const gh = c.mode === 'trial' ? getBestBy(`rl:ghost:${c.car}`) : null; g.setGhost(gh ? gh.rec : null);
+    const gh = MODES[c.mode]?.ghost ? getBestBy(`rl:ghost2:${c.car}`) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
+    if (c.mode === 'trial') say('Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.();
-  }, [touch, update]);
-  const garage = useCallback(() => { const g = eng(); if (!g) return; setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, []);
+  }, [say, touch, update]);
+  const garage = useCallback(() => { const g = eng(); if (!g) return; clearTimeout(shownT.current); setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, []);
   const togglePause = useCallback((v) => { const g = eng(); if (!g || live.current.phase !== 'race') return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) g.pause(); else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); setMore(false); live.current.paused = n; }, []);
 
   useEffect(() => {
     const down = (e) => {
-      const { phase: p, paused: z, shown: sh } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return;
+      const { phase: p, paused: z } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return;
       if (p === 'race' && !z) {
         if (KEYS[e.code]) { const i = input(); if (i) i[KEYS[e.code]] = true; e.preventDefault(); return; }
         if (e.code === 'KeyC' && !e.repeat) eng()?.cycleCam();
       }
       if (e.repeat) return;
       if ((e.code === 'Escape' || e.code === 'KeyP') && p === 'race') togglePause();
-      else if (e.code === 'KeyR' && (p === 'race' || (p === 'end' && sh))) begin();
+      else if (e.code === 'KeyR' && (p === 'race' || p === 'end')) begin();
       else if (e.code === 'KeyM') update({ sound: !live.current.cfg.sound });
-      else if (e.code === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') { if (p === 'garage' || (p === 'end' && sh)) begin(); else if (z) togglePause(false); }
+      else if (e.code === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') { if (p === 'garage' || p === 'end') begin(); else if (z) togglePause(false); }
     };
     const up = (e) => { if (KEYS[e.code]) { const i = input(); if (i) i[KEYS[e.code]] = false; } };
     const away = () => { if (live.current.phase === 'race' && !live.current.paused && !live.current.final) togglePause(true); };
     const vis = () => { if (document.hidden) away(); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', away); document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); };
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
   }, [begin, input, togglePause, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
@@ -265,13 +278,13 @@ export default function Shell() {
   );
 
   return (
-    <main className={`rl rl--${phase} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''}`} ref={rootRef}>
+    <main className={`rl rl--${phase} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 ? 'rl--grid' : ''}`} ref={rootRef}>
       <GameCanvas ref={game} mode="attract" view="showroom" config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} />}
-      {phase === 'race' && touch && !paused && !final && <Touch input={input} />}
+      {phase === 'race' && touch && !paused && !final && <Touch ref={pad} input={input} />}
       {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onClick={() => togglePause()}><i /><i /></button>}
-      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} key={count} aria-live="assertive"><b>{count < 0 ? 'Go' : count}</b>{count > 0 && !touch && <span>Press ↑ just as the last light goes out for a flying start</span>}</div>}
+      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : touch ? 'Hold Boost as the lights turn green' : 'Press ↑ as the lights turn green'}</b></div>}
       {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 

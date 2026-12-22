@@ -1,6 +1,6 @@
 // KAZE bot: a scripted player that reads the simulation state and plays fair-ish (it reacts to telegraphs,
 // it does not peek at RNG). Used by the node test and by window.__game.bot(true).
-import { ATK, answerTo } from './data.js';
+import { ATK, ARMS, CRUSH, answerTo, answerWith } from './data.js';
 import { D, blankInput, DT } from './sim.js';
 
 export function makeBot(o = {}) { return { k: 0, guardUntil: 0, sloppy: o.sloppy || 0, seed: o.seed || 1, secrets: o.secrets ?? false, haiku: o.haiku ?? true }; }
@@ -42,7 +42,9 @@ export function botInput(s, m) {
   if (m.guardUntil > s.t) { I.parry = true; if (th && th.f.st === 'act') I.parry = true; return I; }
   if (th) {
     const face = th.f.x > p.x ? 1 : -1;
-    if (answerTo(th.f, th.f.atk) !== 'parry') {
+    const how = answerWith(th.f, th.f.atk, p.arm);
+    if (how === 'jump') { if (th.tl <= 0.2) { tap('up'); if (p.y > 0) I.up = true; return I; } }
+    else if (how !== 'parry') {
       if (th.tl <= 0.09) { if (face > 0) I.left = true; else I.right = true; tap('dodge'); return I; }
     } else if (th.tl <= pw * 0.5 + 0.017) {
       if (p.face !== face && !busy) { if (face > 0) I.right = true; else I.left = true; }
@@ -82,8 +84,8 @@ export function botInput(s, m) {
 }
 
 // ---------- human-like personas for playability checks ----------
-// They see what a player sees (the glint when a windup starts, the arrow in flight), react after a delay, and make
-// mistakes. masher: quick cut only. learner: 250 ms, guards late, parries one telegraph in three, heals when low.
+// They see what a player sees (the glint, the arrow in flight), answer it as soon as their hands allow, and make
+// mistakes. Once the plate has told them a club is too heavy for a blade, they may change what they carry. masher: quick cut only. learner: 250 ms, guards late, parries one telegraph in three, heals when low.
 // competent: 180 ms, parries most telegraphs, dodges the red ones.
 export function makePersona(kind, seed = 1) {
   const P = { masher: { rt: 0.3, parry: 0, guard: 0, dodge: 0, heal: false, so: 'random', haiku: false, greed: 1 },
@@ -113,13 +115,15 @@ export function personaInput(s, m) {
   if (s.phase !== 'play') return I;
   if (s.lesson && !s.lesson.done) { if (s.lesson.t > (m.kind === 'masher' ? 8 : 5)) I.left = true; else if (s.t >= m.nextCut) { tap('slash'); m.nextCut = s.t + 0.4; } return I; }
   const foes = s.foes.filter((f) => f.st !== 'dead' && f.st !== 'enter');
-  // perceive new telegraphs and plan a response that lands after the reaction time
-  for (const f of foes) if (f.st === 'wind' && f.stt < DT * 1.5) {
+  // perceive a new glint and plan the answer: it comes a reaction time after the glint, not when the blow is due
+  for (const f of foes) if (f.st === 'wind' && f.told && (!m.plans.has(f.id) || m.plans.get(f.id).n !== f.tellN)) {
+    const how = answerWith(f, f.atk, p.arm);
     const A = ATK[f.atk]; const roll = pr(m); let act = 'none';
     if (pr(m) < (m.miss || 0) || pr(m) < m.greed) act = 'none'; // missed it, or greed: keeps cutting through the telegraph
-    else if (answerTo(f, f.atk) !== 'parry') act = roll < m.dodge ? 'dodge' : 'none';
+    else if (how === 'jump') act = roll < m.dodge ? 'jump' : roll < m.dodge + 0.25 ? 'dodge' : 'none'; // some roll by habit
+    else if (how !== 'parry') act = roll < m.dodge ? 'dodge' : 'none';
     else if (roll < m.parry) act = 'parry'; else if (roll < m.parry + (1 - m.parry) * m.guard) act = 'guard';
-    m.plans.set(f.id, { act, t0: s.t, windT: f.windT, jit: (pr(m) - 0.5) * 0.06 + pr(m) * pr(m) * (m.jit || 0) });
+    m.plans.set(f.id, { act, n: f.tellN, t0: s.t, windT: f.windT, jit: (pr(m) - 0.5) * 0.06 + pr(m) * pr(m) * (m.jit || 0) });
   }
   if (m.guardUntil > s.t) { I.parry = true; return I; }
   for (const f of foes) {
@@ -127,12 +131,17 @@ export function personaInput(s, m) {
     const since = s.t - pl.t0, left = f.windT - f.stt, dist = Math.abs(f.x - p.x);
     if (since < m.rt + pl.jit || dist > ATK[f.atk].reach + 80 + (ATK[f.atk].dash || 0)) continue;
     if (pl.act === 'guard') { I.parry = !s.prev.parry; m.guardUntil = s.t + left + 0.3; pl.act = 'done'; return I; }
-    if (pl.act === 'parry' && left <= 0.09 + pl.jit) { I.parry = !s.prev.parry; m.guardUntil = s.t + 0.25; pl.act = 'done'; return I; }
-    if (pl.act === 'dodge' && left <= 0.1) { if (f.x > p.x) I.left = true; else I.right = true; tap('dodge'); pl.act = 'done'; return I; }
+    if (pl.act === 'jump') { if (p.y <= 0 && !s.prev.up) I.up = true; pl.act = 'up'; pl.up = s.t + 0.2; return I; }
+    if (pl.act === 'up' && s.t < pl.up) { I.up = true; return I; }
+    if (pl.act === 'parry') { I.parry = !s.prev.parry; m.guardUntil = s.t + 0.25; pl.act = 'done'; return I; }
+    if (pl.act === 'dodge') { if (f.x > p.x) I.left = true; else I.right = true; tap('dodge'); pl.act = 'done'; return I; }
   }
   // arrows: the competent call the wind, the learner sometimes does, otherwise a late roll
   for (const a of s.arrows) { if (a.ref || a.wild || a.stuck || (p.x - a.x) * a.vx <= 0) continue; const ta = (Math.abs(a.x - p.x) - 18) / Math.abs(a.vx); if (ta < 0.24 && s.wind.cd <= 0 && m.guard > 0 && pr(m) < 0.02 + m.parry * 0.25) { tap('wind'); return I; } if (ta < 0.09 && m.dodge > 0 && pr(m) < m.dodge * 0.5) { if (a.vx < 0) I.right = true; else I.left = true; tap('dodge'); return I; } }
   const busy = p.st !== 'idle' && p.st !== 'move' && p.st !== 'air';
+  // the right thing in his hands: known once a club has taught it, and forgotten again among swordsmen
+  if (m.guard > 0 && s.hint && s.hint.id === 'club' && s.hint.t > 0.8) m.clubs = true;
+  if (m.clubs && foes.length && !busy && p.swapT <= 0) { const heavy = foes.some((f) => CRUSH[f.boss || f.type]), has = !!ARMS[p.arm].parry.crush; if (heavy ? !has && s.arms.some((a) => ARMS[a].parry.crush) : p.arm !== 'sword') { tap('swap'); return I; } }
   if (foes.length) {
     const tgt = foes.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0], face = tgt.x > p.x ? 1 : -1, dist = Math.abs(tgt.x - p.x);
     if (m.heal && p.hp <= 2 && p.res >= 1 && !busy && !foes.some((f) => f.st === 'wind')) { tap('heal'); return I; }

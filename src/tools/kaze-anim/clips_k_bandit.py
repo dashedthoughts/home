@@ -20,7 +20,7 @@ FOLD = LG(mk(G, F(20, -30, 0, -40), y=31, x=-13, yaw=70, st=24, pitch=40, sb=46,
 PANT = mk(G, F(16, -24, 0, 0, 0, 0, 30, 30), y=41, x=-7, yaw=36, st=2, pitch=52, sb=40, ra=-102, rr=27.5, rs=6, sa=-152, la=-84, lr=22, ls=-1, le=34, hp=30, hy=12, rk=40, lk=40)
 COWER = f(G, F(12, -30, 34, 0, 3, 0), y=38, x=-19, yaw=60, st=-14, pitch=-24, sb=-6, ra=168, rr=22, sa=196, la=36, lr=18, ls=6, le=50, hp=8, hy=-16, hr=-12, rk=40, lk=40)
 GUARDP = LG(mk(G, F(24, -29, 0, -30), y=30, x=-4, yaw=40, st=-10, pitch=22, sb=24, two=1., ra=6, rr=17, rs=-2, sa=78, ss=16, re=34, le=34, hp=6, hy=10), w, 26)
-WAIT = LG(mk(G, F(20, -30, 0, -40), y=31, x=-2, yaw=62, st=-26, pitch=30, sb=22, two=1., ra=-104, rr=21, rs=-6, sa=196, ss=6, hp=-8, hy=10, le=20), w, 28)
+WAIT = LG(mk(G, F(20, -30, 0, -40), y=31, x=-2, yaw=62, st=-26, pitch=30, sb=22, two=1., ra=-128, rr=22, rs=-2, sa=166, ss=2, hp=-8, hy=10, le=20), w, 28)
 
 KEYS = dict(guard=(G, 0), arch=(ARCH, 40), leap=(LEAP, 260), cut=(CUT, 260), flop=(FLOP, 60), drag=(DRAG, 40), rip=(RIP, 120), crane=(CRANE, 0), tuck=(TUCK, 160), chop=(CHOP, 200), stuck=(STUCK, 0),
     knock=(KNOCK, 0), fold=(FOLD, 0), pant=(PANT, 0), cower=(COWER, 0), guardp=(GUARDP, 0), wait=(WAIT, 0))
@@ -36,7 +36,7 @@ C['charge'] = stride(G, w, 20, RUN, 190, 190, stance=.31, lift=5.6, hipadd=-2, a
 C['cut'] = blow3([(0, G), (2, mk(G, y=30, x=2, pitch=36, sb=30, ra=100, sa=120)), (6, ARCH), (11, still(ARCH, y=-1, st=-3, sa=4, rfy=1.5)), (15, still(ARCH, y=-2, x=-1.5, st=-5, sb=-4, sa=9, ra=5, rfy=3)), (17, LEAP, 'in'), (18, CUT), (19, mk(CUT, y=29, x=14, pitch=50, ra=-46, sa=-60, la=160)), (20.6, FLOP),
     (24, still(FLOP, la=-34, lfy=-2, sb=2)), (27.5, still(FLOP, la=26, lfy=1.5, pitch=-3)), (31, still(FLOP, la=-20, lfy=-3, pitch=2, x=1)), (35, mk(G, F(27, -10, 0, -30), x=7, y=35, pitch=36, ra=-150, rr=25, sa=-196, la=10)), (38.3, mk(G, y=31.6, sa=147-360, ra=146-360)), (39, mk(G, sa=152-360, ra=146-360))], (18, 5, 17), (.55, .12, .5), HP)
 # ---- the answer to his own cut: drags the point through the dust behind him, then rips it up and lets it carry him on to his toes
-C['cut2'] = blow3([(0, G), (2, mk(G, y=31, x=1, ra=196, sa=170, la=-40)), (5, mk(DRAG, ra=232, sa=188)), (13, still(mk(DRAG, ra=232, sa=188), y=-2, x=-2, st=-5, pitch=3)), (14, mk(DRAG, F(30, -26, 0, -50), x=0, y=29, yaw=50, st=-10, ra=268, rr=28, sa=236, la=-60)), (15, mk(RIP, x=9, y=36, yaw=16, st=16, pitch=12, sb=0, ra=344, sa=352, ss=26, la=-120)), (16, mk(RIP, y=42, ra=396, sa=400, sb=-16)), (17.2, mk(RIP, ra=424, sa=434)),
+C['cut2'] = blow3([(0, G), (2, mk(G, y=31, x=1, ra=196, sa=170, la=-40)), (5, mk(DRAG, ra=232, sa=188)), (13, still(mk(DRAG, ra=232, sa=188), y=-2, x=-2, st=-5, pitch=3)), (14, mk(DRAG, F(30, -26, 0, -50), x=0, y=29, yaw=50, st=-10, ra=268, rr=28, sa=236, la=-60)), (15, mk(RIP, x=9, y=36, yaw=4, st=20, pitch=30, sb=4, ra=346, sa=354, ss=26, la=-120)), (16, mk(RIP, y=42, ra=396, sa=400, sb=-16)), (17.2, mk(RIP, ra=424, sa=434)),
     (22, still(mk(RIP, ra=424, sa=434), y=.8, sb=-4, sa=10, ra=4)), (26, still(mk(RIP, ra=424, sa=434), y=-.4, sb=-2, sa=14, ra=5)), (31, mk(G, F(30, -24, 0, -34), y=37, x=5, pitch=12, sb=6, ra=486, sa=492, la=-60)), (35, mk(G, ra=506, sa=512))], (15, 5, 16), (.55, .12, .5), HP)
 # ---- the crane: up on one leg, beckons, springs, and buries the blade in the road; it takes two tugs to get it out
 UPH = mk(CRANE, two=0.)
@@ -57,10 +57,10 @@ S_ = f(G, F(13, -17, 0, 0, 0, 0, 34, 20), y=47, x=-4, yaw=34, pitch=-16, sb=-14,
 B_ = mk(S_, la=36, lr=16, le=24, pitch=-12, sb=-10, hp=-8)
 C['idle2'] = seq([(0, G), (3, mk(G, y=29, sb=26)), (7, S_), (11, still(S_, sb=-2)), (13, B_), (15, mk(S_, la=2, lr=28, hp=-20)), (17, B_), (19, mk(S_, la=2, lr=28, hp=-20)), (23, still(S_, sb=-3, hr=6, y=.4)), (26, mk(S_, F(20, -22), y=43, x=-1, pitch=8, sb=8, ra=-46, rr=26, sa=-40, hp=8, hr=0, la=-40)), (28.5, mk(S_, F(24, -27, 0, -20), y=39, x=0, ra=20, rr=26, sa=-216, pitch=14, sb=10, hp=0, hr=0)), (31, mk(G, y=30.5, sa=-222, ra=140, la=20)), (33, mk(G, sa=-203)), (34, mk(G, sa=-208)), (35, mk(G, sa=-208))], 36, 2.6)
 # ---- across from him, at dusk
-TELL = LG(mk(WAIT, y=27.5, x=-5, pitch=38, sb=28, st=-34, yaw=70, ra=-112, sa=200, hp=-14), w, 27)
+TELL = LG(mk(WAIT, y=27.5, x=-5, pitch=38, sb=28, st=-34, yaw=70, ra=-138, rr=23, sa=172, hp=-14), w, 27)
 C['sowait'] = breath(WAIT, 26, 1., 2.17, lambda p, a, b, d: dict(hr=2*np.sin(2*np.pi*p)))
 C['sotell'] = seq([(0, WAIT), (2, mk(WAIT, y=32, sb=18)), (5, TELL), (12, still(TELL, y=-.9, st=-3))], 13, .42)
-C['sofeint'] = seq([(0, WAIT), (2, mk(WAIT, y=33, x=3, st=-14, pitch=34, ra=-94, sa=186, hp=-14)), (4, mk(WAIT, y=33, x=2.6, st=-16, ra=-95, sa=187)), (9, WAIT)], 10, .32)
+C['sofeint'] = seq([(0, WAIT), (2, mk(WAIT, y=33, x=3, st=-14, pitch=34, ra=-116, sa=152, hp=-14)), (4, mk(WAIT, y=33, x=2.6, st=-16, ra=-116, sa=152)), (9, WAIT)], 10, .32)
 SL = mk(CUT, x=12); SE = mk(FLOP, sa=194-360, ra=-112)
 C['sostrike'] = seq([(0, still(TELL, x=4, y=-1)), (1, mk(LEAP, y=36, x=6, pitch=34, ra=-60, rr=27, sa=160-360, ss=60)), (2, mk(SL, sa=-60, ra=-30, ss=40)), (3, mk(SL, sa=4, ra=6)), (4.4, mk(RIP, F(38, -22, 0, -70), y=36, ra=50, sa=70, pitch=6, sb=-10)), (6, mk(RIP, y=39, x=15, ra=80, sa=112)), (14, still(mk(RIP, y=39, x=15, ra=80, sa=112), y=-.8, sb=-3)), (17, still(mk(RIP, y=39, x=15, ra=80, sa=112), y=-.6, sb=-2)), (24, mk(G, x=5, y=34)), (27, G)], 28, .78)
 # ---- going down

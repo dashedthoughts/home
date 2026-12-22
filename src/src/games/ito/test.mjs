@@ -1,10 +1,12 @@
 // ITO headless tests:  node src/games/ito/test.mjs   (from src)
 // 1) the pendulum conserves energy without pumping, 2) the auto-anchor never picks a swing that hits a wall or the street,
 // 3) all eight deliveries can be won by a planner and finished by ordinary people, with a camera that behaves,
+// 3a) the skill pays: letting go on the cue is the fastest way to fly, the dive looks down, the thread stays in its street,
+//     glass is delivered on your feet and the gold knot is a real shortcut,
 // 4) mashing never breaks it, the train carries you, and the simulation is deterministic.
 import { createSim, STEP, MODE, P, MISSIONS, medalFor } from './sim/index.js';
 import { newCam, stepCam } from './sim/camera.js';
-import { swingCore, chooseAnchor, attachRedirect, sphereHits, newPlayer, pivotFor } from './sim/physics.js';
+import { swingCore, chooseAnchor, attachRedirect, sphereHits, newPlayer, pivotFor, perfectWindow } from './sim/physics.js';
 import { insideAny, makeRng, K, HALF, roofBelow } from './sim/city.js';
 import { createBot, botStep } from './sim/bot.js';
 
@@ -151,6 +153,52 @@ function persona(run, kind, seed, limit = 200) {
   check(cs.wall / cs.n < 1e-4, `camera inside a building on ${cs.wall} of ${cs.n} steps`);
   check(q('w', 0.99) < 4.2 && q('w', 0.5) < 1, `camera never whips: turn rate p50 ${q('w', 0.5).toFixed(2)}, p99 ${q('w', 0.99).toFixed(2)}, max ${q('w', 1).toFixed(1)} rad/s`);
   check(q('arm', 0.5) < 6.2, `courier stays large: camera ${q('arm', 0.5).toFixed(1)} m away at the median`);
+}
+
+// ---------- 3a. what the critic caught ----------
+{
+  // three ways to let go: 0.12 to 0.24 s after the line lights up; too early (before the bottom); too late (near the top)
+  const fly = (n, how, seed, viaCut = false, limit = 90) => {
+    const sim = createSim(), { S, input } = sim; sim.startRun(n);
+    const rnd = mulberry(seed), cam = newCam(); cam.yaw = input.yaw; cam.pitch = sim.runs[n].start.pitch;
+    let t = 0, k = false, wait = 0.25, cueT = -1, perfect = 0, rel = 0;
+    while (t < limit && !S.run.done) {
+      const pl = S.pl, v = Math.hypot(pl.vx, pl.vy, pl.vz) || 1, c = sim.runs[n].cut; let q = sim.target(), swing;
+      if (viaCut && S.run.next >= c.at && S.run.next < c.to) q = c;
+      if (pl.mode === MODE.SWING) {
+        if (how === 'cue') { if (cueT < 0 && perfectWindow(pl)) cueT = t + 0.12 + rnd() * 0.12; swing = !(cueT >= 0 && t >= cueT); } else swing = !(pl.lineT > 0.35 && pl.vy / v > (how === 'early' ? -0.1 : 0.7));
+      } else { cueT = -1; if (pl.mode === MODE.AIR) swing = pl.airT > wait && pl.vy < 1; else { k = !k; swing = k; } }
+      if (q && q.person && pl.mode === MODE.GROUND && Math.hypot(q.x - pl.x, q.z - pl.z) < 22 && Math.abs(q.y - pl.y) < 4) swing = false;
+      if (q) cam.yaw += wrapA(Math.atan2(-(q.x - pl.x), -(q.z - pl.z)) - cam.yaw) * Math.min(1, STEP * 3);
+      Object.assign(input, { mx: 0, my: 1, swing, dash: false, dive: false, zip: viaCut && !!q && q.gold && pl.zipAim === -2 && Math.floor(t * 4) % 2 === 0, yaw: cam.yaw, pitch: cam.pitch + 0.12 });
+      sim.step(); t += STEP;
+      for (const e of S.events) if (e.type === 'release') { rel++; if (e.perfect) perfect++; wait = 0.15 + rnd() * 0.25; } S.events.length = 0;
+      stepCam(sim.city, cam, pl, pl.x, pl.y, pl.z, STEP, { assist: false, manual: 9, target: null, aspect: 1.78, reduced: false, dtOk: true });
+    }
+    return { t: S.run.done ? S.run.t : limit, v: S.run.v, cut: !!S.run.cut, share: perfect / Math.max(1, rel) };
+  };
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, seeds = [1, 2, 3, 4, 5, 6], got = {};
+  for (const how of ['cue', 'early', 'late']) got[how] = [0, 7].flatMap((n) => seeds.map((s) => fly(n, how, s)));
+  const T = (how) => mean(got[how].map((r) => r.t));
+  check(T('cue') < T('early') - 2 && T('cue') < T('late') - 2, `letting go on the cue is the fastest: first and last delivery average ${T('cue').toFixed(1)} s, against ${T('early').toFixed(1)} s too early and ${T('late').toFixed(1)} s too late (${(100 * mean(got.cue.map((r) => r.share))).toFixed(0)}% perfect)`);
+  check(got.cue.filter((r) => r.t < 90).length >= 11, `and it is steady: ${got.cue.filter((r) => r.t < 90).length}/12 arrive`);
+  const street = seeds.map((s) => fly(4, 'cue', s)), cut = seeds.map((s) => fly(4, 'cue', s, true));
+  check(cut.every((r) => r.cut) && mean(cut.map((r) => r.v)) > mean(street.map((r) => r.v)) + 3, `the gold knot wins the race: ${mean(cut.map((r) => r.v)).toFixed(1)} s ahead over the roofs, ${mean(street.map((r) => r.v)).toFixed(1)} s by the street`);
+
+  const sim = createSim(); let worst = 0, where = '';
+  MISSIONS.forEach((m, n) => (m.rings || []).forEach((p, k) => { if (!Array.isArray(p) || k === 0) return; const d = Math.abs(sim.runs[n].rings[k].y - p[2]); if (d > worst) { worst = d; where = `${m.id} ${k + 1}`; } })); // the first knot follows the start roof
+  check(worst <= 9, `the thread stays where it was drawn: no knot more than ${worst.toFixed(0)} m from its height ${where} (limit 9)`);
+
+  // every address has a face; the glass one wants your feet on the grass
+  const last = sim.runs.map((r) => r.rings.at(-1)); check(last.every((q) => !q || q.person), 'somebody is at every door');
+  { const g = createSim(), q = last[2]; g.startRun(2); g.S.run.next = g.S.run.total - 1; g.S.run.started = true;
+    g.placeAt(q.x, 14, q.z, 0, -1); g.S.run.next = g.S.run.total - 1; let air = false; for (let k = 0; k < 400 && !g.S.run.done; k++) { g.step(); if (g.S.run.done && g.S.pl.mode !== MODE.GROUND) air = true; }
+    check(g.S.run.done && !air, 'glass counts when you are standing next to her, not when you fly past'); }
+
+  // the dive looks into the street, and the courier stays in the picture
+  for (const reduced of [false, true]) { const d = createSim(), cam = newCam(), pl = () => d.S.pl; d.startFree(); d.placeAt(d.city.sx[3], 190, d.city.sz[1] + 40, 0, -1); pl().vz = -22; let off = 0; Object.assign(d.input, { my: 1, dive: true });
+    for (let k = 0; k < 130; k++) { d.step(); d.S.events.length = 0; const p = pl(); stepCam(d.city, cam, p, p.x, p.y, p.z, STEP, { assist: true, manual: 9, target: null, aspect: 1.78, reduced, dtOk: true }); const x = p.x - cam.x, y = p.y - cam.y, z = p.z - cam.z, l = Math.hypot(x, y, z); if (k > 60) off = Math.max(off, Math.acos(Math.min(1, (x * cam.fx + y * cam.fy + z * cam.fz) / l)) * 57.3); }
+    const deg = Math.asin(cam.fy) * 57.3; check(reduced ? deg < -10 && deg > -32 : deg < -32, `dive${reduced ? ' with reduced motion' : ''}: the camera looks ${(-deg).toFixed(0)} degrees down`); check(off < cam.fov / 2 - 3, `  and the courier stays in frame (${off.toFixed(0)} degrees off centre, half the frame is ${(cam.fov / 2).toFixed(0)})`); }
 }
 
 // ---------- 3b. mash everything, everywhere: no NaN, never inside a wall, never frozen ----------

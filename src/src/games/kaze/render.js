@@ -117,7 +117,7 @@ export class Renderer {
 
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
-    this.alpha = alpha; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
+    this.alpha = alpha; this.simT = s ? s.t : 0; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
     this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
@@ -275,14 +275,15 @@ export class Renderer {
           break;
         case 'guardbreak': { const q = s.foes.find((z) => z.id === c.id), F2 = q && this.figs.get(c.id); if (F2 && F2.shield) { F2.shield = 0; this.drops.push({ x: q.x + q.face * 24, y: -groundH(this.ch, q.x) - 10, vx: s.p.face * 170, vy: -330, rot: 0, vr: s.p.face * 9, face: q.face, t: 0, rest: false }); } } if (this.fx) this.fx.parryAt(c.x, gy(c.x) - 60, s.p.face, false); /* [inkfx] */ this.shake = 0.7;
           { const fg = this.figs.get(c.id); if (fg) fg.kick = s.p.face * 9; this.hitstop = Math.max(this.hitstop, 4); } break; // [combat cue] the guard shatters
-        case 'guardup': { const fg = this.figs.get(c.id), G = fg && fg.lastGeo && fg.lastGeo.G; if (G) this.arcs.push({ ring: 1, x: G[0], y: G[1], r: 6, t: 0, life: 0.3, col: INK, w: 2 }); break; } // [combat cue] a small tick at the hands: his guard is up
         case 'surprise': this.hitstop = Math.max(this.hitstop, 4); break; // [combat cue] caught unready: a held beat on the cut
         case 'drawtell': break; // [inkfx] the tell is drawn by InkFx.tell (tell.js): drop, drain, tendrils, splash and ring
         case 'hurt': this.pfig.hitN = (c.x - s.p.x) * s.p.face < 0 ? 'hit2' : Math.random() < 0.5 ? 'hit' : 'hit3'; this.pHitDmg = c.dmg || 1; this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 4 : 2); this.pfig.kick = (s.p.x >= c.x ? 1 : -1) * (c.dmg > 1 ? 10 : 6); this.nudge.x += (s.p.x >= c.x ? 1 : -1) * 3; this.pfig.sqv = -5; /* [inkfx] spatter is InkFx.burst */ this.hurtT = 0.6; this.shake = 0.7; break;
-        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = { t0: this.time, red: c.red, how: c.how }; break; }
+        // the body says what is coming; the star at the weapon only says when. A drawn bow is its own warning (unless he is out of the picture)
+        case 'windup': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? { t0: c.t, aim: 1 } : null; break; }
+        case 'tell': { const fig = this.figs.get(c.id); if (fig && c.how !== 'wind') fig.tell = { t0: c.t, red: c.red, lead: c.lead }; break; }
         case 'feint': { const fig = this.figs.get(c.id); if (fig) { fig.tell = null; const f = s.foes.find((q) => q.id === c.id); if (f && (f.type === 'duelist' || f.boss === 'shizu' || f.boss === 'sotetsu')) fig.spinT = 0.38; } break; }
         case 'squall': this.pfig.call = 1; this.squall = { t: 0, x: c.x }; this.addGust(c.face, 1.2, true); this.shake = Math.max(this.shake, 0.2); for (let i = 0; i < 26; i++) { const d = i % 2 ? 1 : -1; this.spawn(i % 5 ? MOTE : PETAL, c.x + d * Math.random() * 30, gy(c.x) - Math.random() * 90, d * (260 + Math.random() * 420), -20 - Math.random() * 60, 0.9 + Math.random() * 0.6, 2 + Math.random() * 3, i % 5 ? INK : acc); } break;
-        case 'turned': case 'scattered': case 'knocked': { const y = gy(c.x) - (c.y || 60); this.ring(c.x, y, c.k === 'turned' ? 1.1 : 0.6); for (let i = 0; i < 6; i++) this.spawn(DROP, c.x, y, (Math.random() - 0.5) * 260, -60 - Math.random() * 160, 0.8, 0.8 + Math.random() * 1.6, INK); if (c.k === 'turned') this.hitstop = Math.max(this.hitstop, 3); if (c.k === 'knocked') { this.pfig.kick = -s.p.face * 3; this.hitstop = Math.max(this.hitstop, 1); } break; }
+        case 'turned': case 'scattered': case 'knocked': { const y = gy(c.x) - (c.y || 60); for (let i = 0; i < 6; i++) this.spawn(DROP, c.x, y, (Math.random() - 0.5) * 260, -60 - Math.random() * 160, 0.8, 0.8 + Math.random() * 1.6, INK); if (c.k === 'turned') this.hitstop = Math.max(this.hitstop, 3); if (c.k === 'knocked') { this.pfig.kick = -s.p.face * 3; this.hitstop = Math.max(this.hitstop, 1); } break; }
         case 'slip': this.slipT = 0.7; this.hitstop = Math.max(this.hitstop, 2); this.zan = Math.max(this.zan, 0.12); break;
         case 'slipcut': this.hitstop = Math.max(this.hitstop, 5); this.shake = Math.max(this.shake, 0.6); break;
         case 'crushed': this.pfig.kick = -s.p.face * 12; this.hitstop = Math.max(this.hitstop, 4); this.shake = Math.max(this.shake, 0.9); this.sparks(c.x, gy(c.x) - 60, 8); break;
@@ -293,7 +294,6 @@ export class Renderer {
         case 'socut': this.zan = 1.1; this.hitstop = 5; if (s.so) { this.corpses.push({ who: s.so.type, clip: 'die2', hold: this.cast.has(s.so.type, 'sotell') ? 'sotell' : 'idle', wait: 0.72, x: s.so.oppX, face: -1, fig: this.ofig, t: 0, dir: 1, slide: 0, landed: false }); this.ofig = newFig(); } this.cutFx = { t: 0, x: s.so ? s.so.oppX : c.x }; this.flash = this.reduced ? 0 : 0.9; this.redPulse = this.reduced ? 0.4 : 1; break;
         case 'clear': if (c.boss) this.expr = { k: 'win', t: 2.5 }; this.sheathe = 0; { const l = this.vicLast ?? -1; let v = Math.floor(Math.random() * 3); if (v === l) v = (v + 1) % 3; this.vic = v; this.vicLast = v; } this.addGust(1, 1.3); break;
         case 'jump': this.pfig.sqv = -3; break;
-        case 'sodraw': this.ofig.tell = { t0: this.time, red: false }; break;
         case 'sofeint': this.ofig.flick = this.time; break;
         case 'blessing': case 'secret': case 'charm': if (c.k === 'blessing') this.shrineT = 3; for (let i = 0; i < 26; i++) this.spawn(SMOKE, s.p.x + (Math.random() - 0.5) * 30, gy(s.p.x) - 30 - Math.random() * 30, (Math.random() - 0.5) * 10, -20 - Math.random() * 20, 2 + Math.random() * 2, 4 + Math.random() * 4, INK); if (c.k !== 'blessing') this.dissolveAt(s.p.x, gy(s.p.x), acc, 30, true); break;
         case 'death': this.shake = 0.8; break;
@@ -362,7 +362,6 @@ export class Renderer {
       if (f.st !== 'act') fig.slammed = false;
       if ((who === 'brute' || who === 'hyoe') && fig.sel.u != null) { const ph = Math.floor(fig.gp * 2); if (fig.lastPh != null && ph !== fig.lastPh) for (let j = 0; j < 3; j++) this.spawn(MOTE, fx + (Math.random() - 0.5) * 20, fy - 2, (Math.random() - 0.5) * 30, -10, 0.6, 3, INK); fig.lastPh = ph; }
       if (fig.tell && (f.st === 'wind' || f.st === 'act')) this.drawTell(g, fig.tell, f.atk === 'shoot' ? [geo.Hd[0] + f.face * 40, geo.Hd[1] + 8] : geo.tip, geo.Hd, f.face);
-      if (f.st === 'opened') this.drawOpened(g, geo.Hd, f.stt);
     }
     if (s.so && s.so.st !== 'cut') this.drawStandoffOpp(g, s, dt);
     this.drawArrows(g, s, a, acc); this.drawSquall(g, dt);
@@ -377,7 +376,7 @@ export class Renderer {
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; for (let j = 0; j < 5; j++) this.spawn(MOTE, x2 + (Math.random() - 0.5) * 10, y2, -p.face * (30 + Math.random() * 60), -12 - Math.random() * 20, 0.5, 2.5 + Math.random() * 2, INK); if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
     this.lastP = { x: px }; this.shadow(g, px + this.sepP, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick + this.sepP;
     // a dodge leaves his own wet print on the air
-    const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
+    const GH = fig.ghosts; if (((p.st === 'dodge' && !p.tired) || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
     if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
     const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
@@ -413,34 +412,28 @@ export class Renderer {
     }
     g.globalAlpha = 1;
   }
+  // One small star at the point of his weapon, on the beat to answer. White: steel, a blade can meet it. Solid ink: too heavy,
+  // be somewhere else. What kind of blow it is, his body says. The mark stays off his face and body, and goes as the blow lands.
   drawTell(g, tell, tip, head, face) {
-    const age = this.time - tell.t0; if (age > 0.5) return;
-    const k = clamp(age / 0.12, 0, 1), fade = clamp(1 - (age - 0.18) / 0.32, 0, 1);
-    // brush flick: a quick dark stroke above the head
-    if (age < 0.4) { g.globalAlpha = fade; g.strokeStyle = tell.red ? RED : INK; g.lineCap = 'round'; ribbon(g, [head[0] - face * 4, head[1] - 22, head[0] + face * 2, head[1] - 30, head[0] + face * 10, head[1] - 34], (u) => 3.4 * (1 - u) + 0.3, tell.red ? RED : INK, fade * 0.9, 0); }
-    // glint: four-point star
-    const r = (tell.red ? 18 : 13) * (0.4 + k * 0.6) * (0.5 + fade * 0.5), x = tip[0], y = tip[1];
-    g.save(); g.translate(x, y); g.rotate(age * 2);
-    const hot = false; // against the red sky the unblockable glint burns white with a dark core
-    g.globalAlpha = fade; g.fillStyle = hot ? '#fff6e6' : tell.red ? RED : '#fffaf0';
-    g.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.18 : r, an = (i / 8) * Math.PI * 2; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill();
-    g.strokeStyle = tell.red ? mix(RED, INK, 0.4) : INK; g.lineWidth = 0.9; g.stroke();
-    if (!tell.red) { g.globalAlpha = fade * 0.5; g.beginPath(); g.arc(0, 0, r * 0.6, 0, 6.3); g.stroke(); }
-    else if (hot) { g.globalAlpha = fade; g.fillStyle = INK; g.beginPath(); g.arc(0, 0, r * 0.22, 0, 6.3); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 1.1, 0, 6.3); g.stroke(); }
-    else { g.globalAlpha = fade * 0.35; g.fillStyle = RED; g.beginPath(); g.arc(0, 0, r * 1.4, 0, 6.3); g.fill(); }
-    g.restore(); g.globalAlpha = 1;
+    const age = Math.max(0, this.simT - tell.t0), L = tell.lead || 0.42; // the fight's own clock: it holds its breath when a blow stops time
+    const fade = tell.aim ? 1 : clamp(1 - (age - L + 0.02) / 0.08, 0, 1); if (fade <= 0) return;
+    const k = clamp(age / 0.08, 0, 1); if (this.drawEdgeMark(g, head[0], head[1] + 30, k * fade) || tell.aim) return;
+    let x = tip[0], y = tip[1]; if (Math.abs(x - head[0]) < 26 && y > head[1] - 18) x = head[0] + face * 40;
+    const r = 8.5 * (0.5 + 0.5 * k); g.globalAlpha = fade; g.beginPath();
+    for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.24 : r, an = (i / 8) * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q); } g.closePath();
+    g.lineJoin = 'round'; g.strokeStyle = tell.red ? '#fffaf0' : INK; g.lineWidth = 1.8; g.stroke(); g.fillStyle = tell.red ? INK : '#fffaf0'; g.fill(); g.globalAlpha = 1;
   }
-  drawOpened(g, head, tt) {
-    // a broken circle over an off-balance foe: strike now
-    g.globalAlpha = clamp(1 - tt / 1.2, 0, 1) * 0.85; g.strokeStyle = INK; g.lineWidth = 2; g.lineCap = 'round';
-    g.beginPath(); g.arc(head[0], head[1] - 26, 7 + tt * 4, 0.3, Math.PI * 1.75); g.stroke(); g.globalAlpha = 1;
+  // nobody strikes from outside the picture unannounced: one short stroke of ink at the edge, on his side and at his height
+  drawEdgeMark(g, x, y, a) {
+    const v = this.v, K = v.k * v.zoom, sx = v.W / 2 + (x - v.camX) * K; if (sx > 0 && sx < v.W) return false;
+    const d = sx <= 0 ? -1 : 1, X = d < 0 ? 0 : v.W, Y = clamp(v.cy + (100 + y - v.camY) * K, v.H * 0.2, v.H * 0.8), u = v.k * (this.portrait ? 0.8 : 1);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); ribbon(g, [X - d * 30 * u, Y, X - d * 14 * u, Y, X + d * 4 * u, Y], (q) => (1 + 13 * q) * u, INK, 0.9 * a, 0); g.restore(); g.globalAlpha = 1; return true;
   }
   drawStandoffOpp(g, s, dt) {
     const so = s.so, fig = this.ofig, x = lerp(so.oppOX, so.oppX, this.alpha), y = -groundH(this.ch, x), pose = standoffPose(so); fig.t += dt;
     if (this.hitstop <= 0 || !fig.sel) fig.sel = chooseDuel(this.cast, so, so.type, fig, dt);
     this.shadow(g, x, 24); const geo = show(this.cast, g, fig, so.type, fig.sel, x, y, -1); if (!geo) return; this.lastFigs.push(fig.shown);
     if (pose === 'feint' && fig.flick && this.time - fig.flick < 0.3) { const k = clamp(1 - (this.time - fig.flick) / 0.3, 0, 1); dryLine(g, geo.Hd[0] + 2, geo.Hd[1] - 20, geo.Hd[0] - 12, geo.Hd[1] - 34, 3, 0.8 * k); }
-    if (pose === 'strike' && fig.tell) this.drawTell(g, fig.tell, geo.tip, geo.Hd, -1);
   }
   drawCutFx(g, dt) { // the pass: one stroke the width of the world
     const c = this.cutFx; if (!c) return; c.t += dt; const k = clamp(c.t / 0.1, 0, 1), fade = clamp(1 - (c.t - 0.35) / 0.8, 0, 1); if (fade <= 0) { this.cutFx = null; return; }
@@ -578,16 +571,17 @@ export class Renderer {
     if (s.phase === 'narr' || s.phase === 'ending' || s.phase === 'credits' || s.phase === 'fin' || s.phase === 'haiku') return;
     const top = this.lb > 0.1 ? H * 0.1 * this.lb + 8 * d : 0;
     const x0 = 22 * d, y0 = top + 18 * d, u = 1.05 * d * (this.portrait ? 1.1 : 1), step = 23 * u;
-    if (this.hudSim !== s) { this.hudSim = s; this.hudHp = p.hp; this.hudLost = []; }
-    if (p.hp < this.hudHp) for (let i = p.hp; i < this.hudHp; i++) this.hudLost[i] = this.time;
-    if (p.hp > this.hudHp) for (let i = this.hudHp; i < p.hp; i++) this.hudLost[i] = 0;
-    this.hudHp = p.hp;
+    if (this.hudSim !== s) { this.hudSim = s; this.hudHp = Math.ceil(p.hp); this.hudLost = []; }
+    const hp = Math.ceil(p.hp); // (the sim deals in whole strokes; this is only a safety net)
+    if (hp < this.hudHp) for (let i = hp; i < this.hudHp; i++) this.hudLost[i] = this.time;
+    if (hp > this.hudHp) for (let i = this.hudHp; i < hp; i++) this.hudLost[i] = 0;
+    this.hudHp = hp;
     const dark = (this.scene.night ? 0.85 : 0) * (1 - this.red), hudInk = INK;
     if (dark > 0.05) { const bw = Math.max(p.hpMax * step, s.resMax * 15 * u) + 44 * d, bh = 84 * u, cx = x0 + bw / 2 - 24 * d, cy = y0 + 20 * u;
       g.save(); g.translate(cx, cy); g.scale(1, bh / bw); const gr = g.createRadialGradient(0, 0, 0, 0, 0, bw * 0.62);
       gr.addColorStop(0, rgba(C.paper, 0.8)); gr.addColorStop(0.4, rgba(C.paper, 0.62)); gr.addColorStop(0.75, rgba(C.paper, 0.22)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-bw, -bw, bw * 2, bw * 2); g.restore(); }
     for (let i = 0; i < p.hpMax; i++) {
-      const x = x0 + i * step, on = i < p.hp, yy = y0 + 10 * u + (i % 2 ? 0.5 : -0.4) * u, L = 18 * u;
+      const x = x0 + i * step, on = i < hp, yy = y0 + 10 * u + (i % 2 ? 0.5 : -0.4) * u, L = 18 * u;
       const prof = (q) => Math.pow(Math.sin(Math.PI * Math.min(1, q * 0.9 + 0.1)), 0.45);
       if (on) {
         ribbon(g, [x, yy + 0.8 * u, x + L * 0.35, yy - 0.2 * u, x + L * 0.7, yy + 0.3 * u, x + L, yy - 0.5 * u], (q) => 5.6 * u * prof(q), hudInk, 0.9, 0);

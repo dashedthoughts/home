@@ -10,6 +10,7 @@ export const RING_HIT = 12; // reaching a later knot this closely also counts th
 export const CLEAN_R = 9; // through the knot
 export const GRABS = 5; // the carp slips away this many times minus one
 export const PASS_R = 34; // anywhere across the street
+export const CUT_R = 14; // the gold knot over the roofs in the race
 export const CRANE_R = 3.6;
 export { MODE, P, MISSIONS, medalFor, better };
 const lerpA = (arr, f) => { const a = Math.max(0, Math.floor(f)), t = f - a; return a >= arr.length - 1 ? arr[arr.length - 1] : arr[a] + (arr[a + 1] - arr[a]) * t; };
@@ -51,7 +52,7 @@ function buildRuns(city) {
   const L = city.landmark, pk = city.park;
   const resolvePt = (p, avoid) => {
     if (Array.isArray(p)) return gridPoint(city, p);
-    if (p.park) return { x: pk.cx, z: pk.cz + (p.dz || 0), y: p.h };
+    if (p.park) return { x: pk.cx, z: pk.cz + (p.dz || 0), y: 1.4, person: true, box: -2 };
     if (p.board) return { x: city.viaduct.x, y: 20, z: 0, dynamic: 'board' };
     if (p.front) return { x: city.viaduct.x, y: 20, z: 0, dynamic: 'front' };
     if (p.tower && p.top) return { x: L.x - 7, y: 182 + 1.4, z: L.z + 7, person: true, box: L.deck2 };
@@ -64,7 +65,11 @@ function buildRuns(city) {
     const rings = (m.rings || []).map((p) => resolvePt(p));
     for (const q of rings) { // nudge any knot that clips a structure (keeps the route honest if the seed changes)
       if (q.dynamic || q.person || q.hook) continue;
-      let k = 0; while (k++ < 24 && clearance(city, q.x, q.y, q.z, 9) < 7) q.y += 3;
+      const open = (x, z) => clearance(city, x, q.y, z, 9) >= 7;
+      if (open(q.x, q.z)) continue;
+      const s = [[6, 0], [-6, 0], [0, 6], [0, -6]].find(([dx, dz]) => open(q.x + dx, q.z + dz)); // sideways first: a street knot stays in its street
+      if (s) { q.x += s[0]; q.z += s[1]; continue; }
+      let k = 0; while (k++ < 24 && !open(q.x, q.z)) q.y += 3;
     }
     const hides = (m.hides || []).map((g) => { const r = roofNear(city, lerpA(city.sx, g[0]), lerpA(city.sz, g[1]), 42, null, avoid); avoid.push(r); return { x: r.x, y: r.y + 0.9, z: r.z, box: r.box }; });
     const path = (m.path || []).map((p) => { const g = gridPoint(city, p); let k = 0; while (k++ < 24 && clearance(city, g.x, g.y, g.z, 9) < 6) g.y += 3; return g; });
@@ -82,9 +87,11 @@ function buildRuns(city) {
       const dx = k === rings.length - 1 ? q.x - a.x : b.x - a.x, dz = k === rings.length - 1 ? q.z - a.z : b.z - a.z;
       const l = Math.hypot(dx, dz) || 1; q.fx = dx / l; q.fz = dz / l;
     }
+    const cut = m.cut ? { ...m.cut, ...gridPoint(city, m.cut.p), gold: true } : null;
+    if (cut) { let k = 0; while (k++ < 24 && clearance(city, cut.x, cut.y, cut.z, 9) < 7) cut.y += 3; }
     let len = 0, px = best.x, py = best.y, pz = best.z; const cum = [];
     for (const q of rings) { if (!q.dynamic) { len += Math.hypot(q.x - px, q.y - py, q.z - pz); px = q.x; py = q.y; pz = q.z; } cum.push(len); }
-    return { ...m, idx, rings, hides, path, start: { ...best, yaw, pitch }, length: len, cum, assist: m.assist };
+    return { ...m, cut, idx, rings, hides, path, start: { ...best, yaw, pitch }, length: len, cum, assist: m.assist };
   });
 }
 
@@ -148,7 +155,7 @@ export function createSim(opts = {}) {
     const pl = newPlayer();
     pl.x = pl.px = x; pl.y = pl.py = y; pl.z = pl.pz = z;
     pl.yaw = yaw + Math.PI;
-    if (box >= 0) { pl.mode = MODE.GROUND; pl.roof = box; pl.landT = 9; } else pl.mode = MODE.AIR;
+    if (box >= 0 || box === -2) { pl.mode = MODE.GROUND; pl.roof = box; pl.landT = 9; } else pl.mode = MODE.AIR;
     S.pl = pl;
     input.yaw = yaw;
   }
@@ -258,9 +265,15 @@ export function createSim(opts = {}) {
     }
     const diveBefore = pl.diveT;
     // the thread: anchor choice leans toward the next knot
-    const q = run && !run.done ? target() : null;
+    let q = run && !run.done ? target() : null;
+    const want = q; // the knot that counts
+    if (run) run.toCut = false;
+    if (q && r.cut && run.next >= r.cut.at && run.next < r.cut.to) { // looking at the gold knot is choosing it: the line, the zip and the camera go along
+      const look = (p) => { const x = p.x - pl.x, z = p.z - pl.z, l = Math.hypot(x, z) || 1; return (-Math.sin(input.yaw) * x - Math.cos(input.yaw) * z) / l; };
+      const a = look(r.cut); if (a > 0.85 && a > look(q)) { run.toCut = true; q = r.cut; }
+    }
     if (q && r.assist.guide) {
-      const nx = r.rings[run.next + 1];
+      const nx = run.toCut ? r.rings[r.cut.to] : r.rings[run.next + 1];
       guide.x = q.x; guide.y = q.y; guide.z = q.z; guide.k = r.assist.guide; guide.mag = r.assist.magnet;
       // anticipate the turn: close to a knot, lines are picked toward a point past it, on the way to the next one
       guide.ax = q.x; guide.az = q.z;
@@ -268,7 +281,7 @@ export function createSim(opts = {}) {
       if (nx && !nx.dynamic && !q.dynamic && d < 40) { const lx = nx.x - q.x, lz = nx.z - q.z, ll = Math.hypot(lx, lz) || 1, w = (1 - d / 40) * 28; guide.ax += (lx / ll) * w; guide.az += (lz / ll) * w; }
       input.guide = guide;
     } else input.guide = null;
-    input.goal = q && (q.person || q.hook || (q.dynamic === 'board' && pl.roof !== q.box)) ? q : null;
+    input.goal = q && ((q.person && run.kind !== 'glass') || q.hook || q.gold || (q.dynamic === 'board' && pl.roof !== q.box)) ? q : null;
     if (pl.mode === MODE.ZIP && q && q.dynamic && pl.zBox === q.box) { pl.zx = q.x; pl.zz = q.z; } // the line follows the train
     ev.length = 0;
     stepPlayer(city, pl, input, dt, ev, S.t);
@@ -285,13 +298,13 @@ export function createSim(opts = {}) {
       switch (e.type) {
         case 'release': if (e.rising) chainBump(e.perfect ? 2 : 1, e.perfect ? 'perfect' : 'swing'); if (e.perfect) S.stats.perfects++; break;
         case 'attach': S.stats.swings++; if (diveBefore > 0.5 && Math.hypot(pl.vx, pl.vy, pl.vz) > 30) chainBump(2, 'dive'); break;
-        case 'wall': chainBump(1, 'wallrun'); if (run && run.kind === 'glass' && !run.done && e.slam > 15) hurt((e.slam - 15) * 1.3 + 4); break;
+        case 'wall': chainBump(1, 'wallrun'); if (run && run.kind === 'glass' && !run.done && e.slam > 15 && !(q && q.person && Math.hypot(q.x - pl.x, q.z - pl.z) < 40)) hurt((e.slam - 15) * 1.3 + 4); break;
         case 'kick': chainBump(1, 'kick'); break;
         case 'close': chainBump(1, 'close'); break;
         case 'perch': chainBump(1, 'zip'); break;
         case 'land':
           if (e.street) chainBreak();
-          if (run && !run.done && run.kind === 'glass' && e.fall > 17) hurt((e.fall - 17) * 1.4 + 4);
+          if (run && !run.done && run.kind === 'glass') { const soft = q && q.person && Math.hypot(q.x - pl.x, q.z - pl.z) < 40 ? 24 : 17; if (e.fall > soft) hurt((e.fall - soft) * 1.4 + 4); } // the lawn forgives more than a roof
           if (run && !run.done && run.kind === 'heat' && e.street) { run.heat = Math.max(0, run.heat - 7); S.events.push({ type: 'spill' }); }
           break;
         default:
@@ -310,12 +323,16 @@ export function createSim(opts = {}) {
         if (run.carp) stepCarp(r, run, pl, dt);
       }
       if (run.kind === 'seek') stepSeek(r, run, pl, dt);
-      else if (run.kind !== 'balloon' && q) {
-        const last = run.next >= r.rings.length - 1;
+      else if (r.cut && run.next >= r.cut.at && run.next < r.cut.to && segDist(pl.px, pl.py, pl.pz, pl.x, pl.y, pl.z, r.cut.x, r.cut.y, r.cut.z) < CUT_R) {
+        while (run.next < r.cut.to) { run.splits.push(run.t); run.next++; } // over the roofs: everything the street had in between is behind you
+        run.clean = false; run.close = 1e9; run.cut = true; chainBump(3, 'cut');
+        S.events.push({ type: 'cut' });
+      } else if (run.kind !== 'balloon' && q) {
+        q = want; const last = run.next >= r.rings.length - 1;
         let hit;
         if (q.dynamic === 'board') hit = pl.mode === MODE.GROUND && pl.roof === q.box;
         else if (q.dynamic === 'front') { hit = pl.mode === MODE.GROUND && pl.roof === q.box && Math.abs(pl.z - q.z) < 6; if (!hit && !(pl.mode === MODE.GROUND && pl.roof === q.box) && (pl.y < 12 || Math.abs(pl.x - q.x) > 26)) { run.next--; S.events.push({ type: 'fell' }); } }
-        else if (q.person) hit = segDist(pl.px, pl.py, pl.pz, pl.x, pl.y, pl.z, q.x, q.y, q.z) < 7.5;
+        else if (q.person) hit = segDist(pl.px, pl.py, pl.pz, pl.x, pl.y, pl.z, q.x, q.y, q.z) < (run.kind === 'glass' ? 14 : 7.5) && (run.kind !== 'glass' || pl.mode === MODE.GROUND); // glass is delivered on your feet, so the last landing counts
         else {
           // the thread is a route, not a hoop: flying past a knot anywhere across the street counts, and cutting a corner
           // skips what you cut. Going through it is "clean" and pays (warmth, chain).
