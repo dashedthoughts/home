@@ -102,6 +102,9 @@ export class World {
     }
     g.globalAlpha = 1;
   }
+  settled(v, l) { // is every tile of this layer that is on screen here, and dry?
+    const K = v.k * v.zoom, ox = v.W / 2 - v.camX * l.f * K; for (const t of l.t) { const x0 = ox + t[1] * K; if (x0 + t[3] * K < 0 || x0 > v.W) continue; const e = this.shelf.m.get(this.pre + t[0]); if (!e || e.st !== 3 || e.fade < 1) return false; } return true;
+  }
   sprite(name) { const S = this.C && this.C.sprites[name]; if (S) return [S, this.pre + 'atlas']; const Z = P[0] && P[0].sprites[name]; return Z ? [Z, 'c0-atlas'] : null; }
   // draw a sprite with its anchor at screen (x, y); u = pixels per world unit
   put(g, name, x, y, u, a = 1, fl = 1, rot = 0) {
@@ -121,13 +124,18 @@ export class World {
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   }
-  tall(n) { const S = this.C.sprites[n]; return S && S[3] / S[6] > 220; } // a trunk at the lens thins out as he walks behind it
+// something close to the lens thins out as he walks behind it, and in a fight behind anyone at all
+  clearOf(sp, sx, y, u, v) {
+    const q = this.C.sprites[sp]; if (!q) return 1; const K = v.k * v.zoom, w = q[2] / q[6], x0 = sx - Math.max(q[4], w - q[4]) * u, x1 = sx + Math.max(q[4], w - q[4]) * u; if (y - q[5] * u > v.cy + 92 * K) return 1; const thin = Math.min((x1 - x0) / 2, 60 * u), c = sx, s = this.s; let m = 1;
+    const near = (wx, floor, pad) => { const X = v.W / 2 + (wx - v.camX) * K, d = (Math.abs(X - c) - thin) / K; m = Math.min(m, lerp(floor, 1, smooth((d - pad) / 90))); };
+    near(s.p.x, 0.15, 24); if (this.arenaK > 0.02 && s.foes) { const f = lerp(1, 0.13, this.arenaK); for (const e of s.foes) if (e.st !== 'dead') near(e.x, f, 30); } return m;
+  }
   props(g, v, z, fmin = 0, fmax = 9) {
     const L = this.z[z], m = 260;
     for (const p of L) {
       if (p.f < fmin || p.f >= fmax) continue; const K = v.k * (1 + (v.zoom - 1) * p.f), sx = v.W / 2 + (p.x - v.camX * p.f) * K; if (sx < -m * K || sx > v.W + m * K) continue;
       let y = z === FRONT ? v.H + p.dy * v.k : z === TOP ? p.dy * v.k : v.cy + ((p.f === 1 ? -groundH(this.ch, p.x) : 0) + p.dy - v.camY * p.f + 100) * K, a = p.a, u = K * p.sc;
-      if (z >= FRONT) { u = v.k * p.sc * (v.portrait ? 0.8 : 1); const cx = Math.abs(sx - v.W / 2) / (v.W / 2), k = Math.max(this.arenaK, r01(v.lb)); if (k > 0.01) a *= lerp(1, clamp(cx * 5 - 3.3, 0, 1), k); if (z === FRONT && !this.C.sprites[p.sp]) continue; const ps = v.W / 2 + (this.s.p.x - v.camX) * v.k * v.zoom; if (p.dy > -40 && z === FRONT && this.tall(p.sp)) a *= 0.16 + 0.84 * smooth(Math.abs(sx - ps) / (120 * v.k) - 0.25); }
+      if (z >= FRONT) { u = v.k * p.sc * (v.portrait ? 0.8 : 1); const cx = Math.abs(sx - v.W / 2) / (v.W / 2), k = Math.max(this.arenaK, r01(v.lb)); if (k > 0.01) a *= lerp(1, clamp(cx * 5 - 3.3, 0, 1), k); if (z === FRONT && !this.C.sprites[p.sp]) continue; if (z === FRONT) a *= this.clearOf(p.sp, sx, y, u, v); else { const q = this.C.sprites[p.sp], l = q[4] * u, w2 = q[2] / q[6] * u, x0 = p.fl > 0 ? sx - l : sx + l - w2; if (x0 + w2 > 0) a *= 0.2 + 0.8 * smooth(x0 / (0.1 * v.W) - 0.9); } }
       if (a < 0.02) continue; const wx = p.f === 1 ? p.x : v.camX + (sx - v.W / 2) / K;
       let B = this.sway(wx, p.flex, p.seed); if (z === GRASS || p.sp.startsWith('tuft')) B += this.part ? this.part(wx, p) : 0;
       this.bend(g, p.sp, sx, y, u, p.fl, a, B, z === TOP);
@@ -158,7 +166,7 @@ export class World {
     // a fight: the mist comes in behind the two of them and clears the stage
     this.veil(g, v, 0.62 * this.arenaK * (1 - 0.35 * this.duel) + 0.2 * this.calm, 190);
     this.interact(g, v, s);
-    const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 190) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } this.layer(g, v, gr, 1); }
+    const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 190) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } if (!this.settled(v, gr)) { const k = v.k * v.zoom; g.fillStyle = this.paper; g.beginPath(); g.moveTo(-9, H + 9); for (let x = -9; x <= W + 30; x += 20) g.lineTo(x, v.cy + (-groundH(this.ch, v.camX + (x - W / 2) / k) - v.camY + 101) * k); g.lineTo(W + 9, H + 9); g.fill(); } this.layer(g, v, gr, 1); }
     this.reflect(g, v); this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
   }
   // until the paint arrives: a wash of paper and one line of ink to stand on
@@ -198,7 +206,7 @@ export class World {
   spins(g, v) { const L = this.C.spin; if (L) for (const q of L) { const [sx, sy, K] = this.at(v, q[1], q[2] - groundH(this.ch, q[1]), q[3], q[3]); if (sx > -200 * K && sx < v.W + 200 * K) this.put(g, q[0], sx, sy, K * (q[5] || 1), this.dev, 1, this.reduced ? 0.3 : this.t * q[4]); } }
   lamps(g, v) {
     const L = this.C.lamps; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i], f = q[4] || 1, [sx, sy, K] = this.at(v, q[0], q[1] - (f === 1 ? groundH(this.ch, q[0]) : 0), f, f); if (sx < -120 * K || sx > v.W + 120 * K) continue;
-      const fl = this.reduced ? 1 : 0.88 + 0.07 * Math.sin(this.t * 7.3 + i * 4) + 0.05 * Math.sin(this.t * 13.1 + i); this.put(g, 'glow', sx, sy + 14 * K, K * (q[3] || 1) * (0.96 + 0.05 * fl), 0.9 * fl * this.dev); if (q[2]) this.put(g, q[2], sx, sy, K * (q[5] || 1), this.dev, 1, this.sway(q[0], 0.09, i * 0.37)); }
+      const fl = this.reduced ? 1 : 0.88 + 0.07 * Math.sin(this.t * 7.3 + i * 4) + 0.05 * Math.sin(this.t * 13.1 + i); if (q[3]) this.put(g, 'glow', sx, sy + (q[2] ? 14 : 0) * K, K * q[3] * (0.96 + 0.05 * fl), 0.9 * fl * this.dev); if (q[2]) this.put(g, q[2], sx, sy, K * (q[5] || 1), this.dev, 1, this.sway(q[0], 0.09, i * 0.37)); }
   }
   // small inhabitants: [sprite, x, y, layer pass, frames, fps, vx, range, scale]
   lives(g, v, f, pass) {
@@ -259,7 +267,7 @@ export class World {
   }
 
   // ---------- falling things in three depths: 0 behind, 1 with the figures, 2 at the lens ----------
-  fall(name, x, y, vx, vy, z, gust) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = gust ? 3.2 : 13; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); p.g = gust; return p; } return null; }
+  fall(name, x, y, vx, vy, z, gust) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name + ((Math.random() * 3) | 0); p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = gust ? 3.2 : 13; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); p.g = gust; return p; } return null; }
   stepWeather(r, s, dt) {
     if (!this.C || !this.C.wx) return; const v = r.v, C = this.C, W = C.wx, h = this.half * 1.15, top = v.camY - 100 - v.cy / (v.k * v.zoom), bot = v.camY + 40, w = s.wind.w, snow = C.snow; this.sc = v.zoom * v.k;
     const rate = (C.wrate || 2) * (this.reduced ? 0.4 : 1) * (1 - 0.8 * this.calm) * (1 + 0.8 * this.duel); this.wAcc = Math.min(12, this.wAcc + dt * rate);

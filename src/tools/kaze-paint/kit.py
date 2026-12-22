@@ -125,3 +125,20 @@ def person_set(st, s=2.2):
 
 def crow(S, i, D=2.6):
     b = i * 1.5; S.stroke([(-15, 1 - b * .4, .3), (-5, -5, 1), (5, -9 + b * .3, 1), (10, -13 + b, .7)], 9, D, dry=(0, .3), taper=(.1, .1)); dab(S, 9, -14 + b, 4.4, D, INK, 1, bl=.15); S.stroke([(12, -14.5 + b, 1), (19, -12.5 + b * 1.6, .2)], 3, D, taper=(0, .3)); S.stroke([(-13, 1, .8), (-23, 6, .4)], 5, D, dry=(0, .7)); [S.stroke([(q, -3, 1), (q + 1, 4, .7)], 1.4, D) for q in (-1, 3)]
+
+def cloudsea(S, x0, x1, y, h, seed=0, D=.34, n=7, pig=INK):
+    """a sea of mist: paper billows, each one drawn only by the shadow under the one behind it"""
+    R = RNG(seed)
+    for r in range(3):
+        for i in range(n):
+            cx = x0 + (x1 - x0) * (i + R.uniform(.1, .9)) / n; rx = (x1 - x0) / n * R.uniform(.7, 1.3); ry = h * R.uniform(.35, .7); cy = y + h * (r * .42 + R.uniform(-.1, .1)); V = view(S, cx - rx * 1.3, cy - ry * 1.5, cx + rx * 1.3, min(S.y1, cy + h * 1.2)); X, Y = np.meshgrid(V.xs(), V.ys()); top = cy - ry * np.sqrt(np.clip(1 - ((X - cx) / rx) ** 2, 0, 1)) * (.8 + .35 * V.noise(rx * .3, 3, seed=seed + i + r * 9)); d = Y - top; ins = np.clip(np.minimum(1 - np.abs(X - cx) / rx, .3) / .3, 0, 1); m = (np.clip(d * V.s * .5 + .5, 0, 1) * ins).astype(np.float32)
+            V.cover(m * np.clip(1 - (d - h * .5) / (h * .5), 0, 1).astype(np.float32) * .97); rim = np.exp(-np.clip(-d, 0, None) / (h * .20)) * (d < 0) * ins; V.wash((rim * np.clip(V.noise(rx * .4, 3, seed=seed + 40 + i) * 2 - .5, 0, 1.2)).astype(np.float32), D * R.uniform(.5, 1.1), pig, edge=0, gran=.3, cloud=.6, cell=60, seed=seed + i)
+
+def cedar(S, x, y, h, D=2.2, seed=0, pig=INK, w=None, bare=.35):
+    """a cedar: a straight pull upward, then falling strokes shorter toward the top"""
+    R = RNG(seed); w = w or h * .17; S.stroke([(x, y, 1.2), (x + R.uniform(-3, 3), y - h * .5, .8), (x + R.uniform(-3, 3), y - h, .2)], h * .035 + 1.5, D, dry=(0, .5), taper=(0, .2), pig=pig)
+    n = int(9 + h / 13)
+    for i in range(n):
+        t = bare + (1 - bare) * (i / n) ** .9; yy = y - h * t; l = w * (1.12 - t) * 1.35 * R.uniform(.6, 1.15)
+        for sg in (-1, 1): R.random() < .9 and S.stroke([(x, yy, .7), (x + sg * l * .55, yy + l * .12, 1.1), (x + sg * l, yy + l * R.uniform(.3, .5), .3)], h * .036 + R.uniform(1, 4), D * R.uniform(.55, 1.05), dry=(R.uniform(0, .3), R.uniform(.7, 1.05)), taper=(.05, .4), pig=pig, wet=.4, dryp=1.6)
+
