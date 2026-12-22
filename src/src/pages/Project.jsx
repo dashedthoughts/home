@@ -5,6 +5,7 @@ import GlitchText from '../components/GlitchText.jsx';
 import { Caption, Scribble, Strip, SFX, Halftone } from '../components/Comic.jsx';
 import { projects, caseStudies, ROOT } from '../data/content.js';
 import { DEFAULT_TITLE } from '../lib/title.js';
+import { calm } from '../lib/scroll.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const host = (u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -32,11 +33,20 @@ function shape(body) {
   return { notes, items };
 }
 
+const HANDHELD = '(max-width: 1000px), (pointer: coarse)';
+const upright = () => window.innerHeight > window.innerWidth;
+
 function DeckStage({ d }) {
   const [i, setI] = useState(0);
   const stage = useRef(null);
   const strip = useRef(null);
   const start = useRef(null);
+  const turned = useRef(false);
+  const bigRef = useRef(null);
+  const closeRef = useRef(null);
+  const [big, setBig] = useState(false); // phones: the page on its own, turned to fill the long side
+  const [pinched, setPinched] = useState(false);
+  const tall = d.ratio < 0.95;
   const n = d.files.length;
   const src = (k, w) => `${ROOT}${d.dir}/${d.files[k]}${w === 800 ? '-800' : ''}.jpg`;
   const go = useCallback((k) => setI((cur) => Math.max(0, Math.min(n - 1, typeof k === 'function' ? k(cur) : k))), [n]);
@@ -54,7 +64,7 @@ function DeckStage({ d }) {
     // keep the active thumbnail in view, preload the neighbours
     // scroll the strip itself; scrollIntoView would also scroll the page
     const el = strip.current, li = el?.children[i];
-    if (el && li) el.scrollTo({ left: li.offsetLeft - (el.clientWidth - li.offsetWidth) / 2, behavior: 'smooth' });
+    if (el && li) el.scrollTo({ left: li.offsetLeft - (el.clientWidth - li.offsetWidth) / 2, behavior: calm() ? 'instant' : 'smooth' });
     [i + 1, i - 1].filter((k) => k >= 0 && k < n).forEach((k) => { const im = new Image(); im.src = src(k, 1600); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
@@ -62,22 +72,43 @@ function DeckStage({ d }) {
   const full = () => {
     const el = stage.current;
     if (document.fullscreenElement) document.exitFullscreen?.();
-    else el?.requestFullscreen?.().catch(() => {});
+    // full screen leaves a wide slide just as small on an upright phone, and iPhones do not offer it at all
+    else if (el?.requestFullscreen && !window.matchMedia(HANDHELD).matches) el.requestFullscreen().catch(() => {});
+    else setBig(true);
   };
+  useEffect(() => {
+    if (!big) return undefined;
+    bigRef.current.showModal();
+    closeRef.current.focus();
+    // while zoomed in, a finger pans the page instead of turning it
+    const vv = window.visualViewport, see = () => setPinched((vv?.scale || 1) > 1.05);
+    vv?.addEventListener('resize', see);
+    return () => { vv?.removeEventListener('resize', see); setPinched(false); };
+  }, [big]);
+
+  // one finger: a swipe along the slide turns the page, a tap opens it large (on click: any earlier and the tap's
+  // own late mouse events would land in the open dialog and take the focus)
+  const finger = (large) => ({
+    onPointerDown: (e) => { start.current = e.isPrimary ? [e.clientX, e.clientY] : null; turned.current = false; },
+    onPointerCancel: () => { start.current = null; },
+    onPointerUp: (e) => {
+      if (!start.current || (large && pinched)) return;
+      const dx = e.clientX - start.current[0], dy = e.clientY - start.current[1];
+      start.current = null;
+      const run = large && !tall && upright() ? dy : dx; // the large slide lies on its side when the phone is upright
+      turned.current = Math.hypot(dx, dy) >= 8;
+      if (Math.abs(run) > 40) go((c) => c + (run < 0 ? 1 : -1));
+    },
+    onClick: large ? undefined : () => { if (!turned.current && window.matchMedia(HANDHELD).matches) setBig(true); },
+  });
 
   return (
     <div className="deckstage" ref={stage}>
       <div
-        className={`deckstage__view ${d.ratio < 0.95 ? 'is-tall' : ''}`}
+        className={`deckstage__view ${tall ? 'is-tall' : ''}`}
         style={{ '--ratio': d.ratio }}
-        {...(d.ratio < 0.95 ? { tabIndex: 0, role: 'region', 'aria-label': `${d.label}, page ${i + 1}, scrollable` } : {})}
-        onPointerDown={(e) => (start.current = e.clientX)}
-        onPointerUp={(e) => {
-          if (start.current == null) return;
-          const dx = e.clientX - start.current;
-          start.current = null;
-          if (Math.abs(dx) > 40) go((c) => c + (dx < 0 ? 1 : -1));
-        }}
+        {...(tall ? { tabIndex: 0, role: 'region', 'aria-label': `${d.label}, page ${i + 1}, scrollable` } : {})}
+        {...finger(false)}
       >
         <img
           key={i}
@@ -106,8 +137,31 @@ function DeckStage({ d }) {
           <a href={ROOT + d.pdf} download aria-label={`Download PDF, ${d.mb} MB`}>PDF ↓</a>
         </span>
       </div>
+      <dialog className={`deckbig ${tall ? 'is-tall' : 'is-wide'}`} ref={bigRef} aria-label={d.label} onClose={() => setBig(false)}>
+        {big && (<>
+          <div className="deckbig__view" key={i} style={{ touchAction: pinched ? 'auto' : undefined }} {...finger(true)}>
+            <img src={src(i, 1600)} alt={`${d.label}, page ${i + 1} of ${n}`} draggable="false" />
+          </div>
+          <div className="deckbig__bar">
+            <button type="button" onClick={() => go((c) => c - 1)} disabled={i === 0} aria-label="Previous page">‹</button>
+            <span className="deckstage__count">{pad(i + 1)} <i>/ {pad(n)}</i></span>
+            <button type="button" onClick={() => go((c) => c + 1)} disabled={i === n - 1} aria-label="Next page">›</button>
+            <button type="button" className="deckbig__x" ref={closeRef} onClick={() => bigRef.current.close()} aria-label="Close">✕</button>
+          </div>
+        </>)}
+      </dialog>
     </div>
   );
+}
+
+// Each file has a plain address (p/<slug>/, written by build.mjs) that carries its own preview card into a chat.
+function CopyLink({ slug }) {
+  const [state, setState] = useState('idle'); // idle | done | refused
+  const url = new URL(`p/${slug}/`, window.location.href.split('#')[0]).href;
+  useEffect(() => { if (state !== 'done') return undefined; const t = setTimeout(() => setState('idle'), 2400); return () => clearTimeout(t); }, [state]);
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setState('done'); } catch { setState('refused'); } };
+  if (state === 'refused') return <input className="cf__link" readOnly value={url} aria-label="Link to this case file" autoFocus onFocus={(e) => e.target.select()} />;
+  return <button type="button" className="cf__link" onClick={copy}><span aria-live="polite">{state === 'done' ? 'LINK COPIED' : 'COPY LINK TO THIS FILE'}</span></button>;
 }
 
 function EmbedStage({ url, title }) {
@@ -184,6 +238,7 @@ export default function Project() {
           <nav className="cf__pager" aria-label="More case files">
             <Link to={`/p/${prev.slug}`}><span>‹ PREV</span><b>{prev.title}</b></Link>
             <Link to={`/p/${next.slug}`}><span>NEXT ›</span><b>{next.title}</b></Link>
+            <CopyLink slug={p.slug} key={p.slug} />
           </nav>
         </aside>
 

@@ -141,10 +141,10 @@ export const memes = [
 ];
 
 export const tickerA = ['MARKETING', 'USER JOURNEYS', 'PROBLEM SOLVING', 'MEMELORE', 'STRATEGY', 'FERRARI'];
-export const tickerB = ['r/MEMES 35.4M', 'UNILEVER', 'ISB PGP', 'NIT TRICHY GOLD MEDAL', 'NASA CITIZEN SCIENTIST', '2 PATENTS'];
+export const tickerB = ['UNILEVER', 'ISB PGP', 'NIT TRICHY GOLD MEDAL', 'NASA CITIZEN SCIENTIST', '2 PATENTS'];
 
 export const stats = [
-  { n: '35.4M', l: 'members at r/memes, grown from 15.9M · 7th largest community on Reddit' },
+  { n: '7th', l: 'largest community on Reddit: r/memes' },
   { n: '875K+', l: 'lifetime upvotes; inducted to Reddit Creator Council (64 of 680M+)' },
   { n: '9+', l: 'digital transformation projects led end-to-end at Tata Steel DPL' },
   { n: '50+Cr', l: 'INR topline boost · Digital Dynamo Award, MD recognition (1/350+)' },
