@@ -5,7 +5,7 @@ from bake import *
 from fling import fling
 S = '/tmp/claude-0/s/358011932596/scratchpad/kz/'
 def build(who, name, every=1):
-    m = importlib.import_module('clips_'+who.split(':')[0]); D = m.C if ':' not in who else m.ALL[who.split(':')[1]]; c = D[name]; L = getattr(m, 'LOOK', None) or look()
+    m = importlib.import_module('clips_'+who.split(':')[0]); from links import moves; D = moves(who); c = D[name]; L = getattr(m, 'LOOK', None) or look()
     if ':' in who: L = m.LOOKS[who.split(':')[1]]
     fig = Figure(L); n = len(c['poses']); 
     JS = [solve(p, fig.B) for p in c['poses']]
