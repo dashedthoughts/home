@@ -14,7 +14,7 @@ const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // ---------- packs ----------
 class Pack {
   constructor(who, tier, shelf) {
-    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.want = new Set(); this.stood = false; this.fetch();
+    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.none = 0; this.want = new Set(); this.stood = false; this.fetch();
   }
   fetch() {
     if (typeof fetch !== 'function' || this.gone || this.clips || this.busy) return; this.busy = 1; clearTimeout(this.again);
@@ -23,17 +23,17 @@ class Pack {
       const n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
       for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.st = 0; c.seen = 0; c.bytes = c.size[0] * c.size[1] * 4; c.buf = new Uint8Array(buf, 4 + n + c.o[0], c.o[1]); }
       this.clips = J; for (const k of this.want) this.warm(k);
-    }).catch(() => { this.err++; if (!this.gone) this.again = setTimeout(() => this.fetch(), Math.min(8000, 600 * 2 ** Math.min(this.err, 5))); }).then(() => { this.busy = 0; }); // it never gives up: a tunnel ends
+    }).catch((e) => { this.err++; if (/^4/.test(e && e.message) && ++this.none > 2) this.gone = true; if (!this.gone) this.again = setTimeout(() => this.fetch(), Math.min(8000, 600 * 2 ** Math.min(this.err, 5))); }).then(() => { this.busy = 0; }); // it never gives up, a tunnel ends; only a pack the server does not have is let go after three askings
   }
   warm(k) { if (!this.clips) { this.want.add(k); return; } const c = this.clips[k]; if (c) this.shelf.decode(c); }
 }
 export class Cast {
   constructor() { this.tier = 'd'; this.p = new Map(); this.live = []; this.bytes = 0; this.tick = 0; this.q = []; this.busy = 0; this.back = () => { for (const p of this.p.values()) p.fetch(); }; if (typeof addEventListener === 'function') addEventListener('online', this.back); }
   dispose() { this.chapter([]); this.q.length = 0; if (typeof removeEventListener === 'function') removeEventListener('online', this.back); }
-  pick(k, dpr) { // the small set for phones and slow machines
+  pick(k, dpr) { // the small set is for thin lines and small machines. A phone gets the full drawings (a duel stands closer than the small ones can bear) and a smaller purse
     const mem = typeof navigator !== 'undefined' && navigator.deviceMemory, save = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
-    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600; // (k is in device pixels: a phone's fine screen is not a big one)
-    this.tier = save || (mem && mem <= 4) || phone || k < 1.35 ? 'm' : 'd'; this.cap = this.tier === 'd' ? 380e6 : 150e6; void dpr;
+    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600;
+    this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.cap = phone ? 220e6 : this.tier === 'd' ? 380e6 : 150e6; void dpr;
   }
   pack(who) { let p = this.p.get(who); if (!p) { p = new Pack(who, this.tier, this); this.p.set(who, p); } return p; }
   // fetch what the chapter needs, drop what it does not
@@ -50,7 +50,7 @@ export class Cast {
   get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = this.tick; return c; }
   has(who, name) { const p = this.p.get(who); return !p || !p.clips || !!p.clips[name]; }
   // can he be drawn standing? asked once at his entrance: after that he always has a drawing to hold
-  stands(who) { const p = this.pack(who); if (p.stood) return true; if (!p.clips) { p.want.add('idle'); return false; } const c = p.clips.idle; if (!c || c.st === 3 || c.bad > 3) return (p.stood = true); this.decode(c); return false; }
+  stands(who) { const p = this.pack(who); if (p.stood || p.gone) return true; if (!p.clips) { p.want.add('idle'); return false; } const c = p.clips.idle; if (!c || c.st === 3 || c.bad > 3) return (p.stood = true); this.decode(c); return false; }
   ready(who) { const p = this.p.get(who); return !!(p && p.clips); }
 }
 
@@ -199,45 +199,35 @@ export function chooseDuel(cast, so, who, fig, dt) { // the man across from him 
 // A cut is one loaded stroke: the brush lands, swells through the belly of the arc, splits into bristles and dries from the
 // tail. The path is the blade's own path through the drawings, turned about the hands so a fast arc stays an arc.
 function arcOf(c, i0, i1) {
-  // the ink follows the path of the blade's point, smoothed (Catmull-Rom), each point carrying the way out from his body
-  const T = [], B = []; for (let i = i0; i <= i1; i++) { T.push(c.tip[i]); B.push(c.base[i]); }
-  // drop the overshoot: a stroke ends where the point turns back on itself
-  let m = T.length; for (let i = 2; i < T.length; i++) { const ax = T[i - 1][0] - T[i - 2][0], ay = T[i - 1][1] - T[i - 2][1], bx = T[i][0] - T[i - 1][0], by = T[i][1] - T[i - 1][1]; if (ax * bx + ay * by < 0 && Math.hypot(ax, ay) > 6) { m = i; break; } } T.length = m; B.length = m;
-  let cx = 0, cy = 0, L = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, along = 0, len = 0;
-  for (let i = 0; i < m; i++) { cx += B[i][0] / m; cy += B[i][1] / m; const l = Math.hypot(T[i][0] - B[i][0], T[i][1] - B[i][1]); L = Math.max(L, l); x0 = Math.min(x0, T[i][0]); x1 = Math.max(x1, T[i][0]); y0 = Math.min(y0, T[i][1]); y1 = Math.max(y1, T[i][1]);
-    if (i) { const dx = T[i][0] - T[i - 1][0], dy = T[i][1] - T[i - 1][1]; len += Math.hypot(dx, dy); along += (dx * (T[i][0] - B[i][0]) + dy * (T[i][1] - B[i][1])) / (l || 1); } }
-  L = clamp(L, 24, 50); const P = [], N = 72; P.thrust = len > 10 && along / len > 0.86 && x1 - x0 < 90;
-  if (!P.thrust && x1 - x0 > 60 && y1 - y0 < (x1 - x0) * 0.24) {
-    // a level cut turns round him: seen from the side it is a long flat crescent passing in front
-    const right = T[m - 1][0] >= T[0][0], rx = Math.max(70, (x1 - x0) * 0.56), ry = rx * 0.34, ox = (x0 + x1) / 2 + 24, oy = (y0 + y1) / 2 + 10;
-    for (let i = 0; i <= N; i++) { const u = i / N, a = (right ? 212 + 146 * u : 358 - 146 * u) * Math.PI / 180, nx = Math.cos(a) * ry, ny = Math.sin(a) * rx, nl = Math.hypot(nx, ny) || 1; P.push([ox + Math.cos(a) * rx, oy + Math.sin(a) * ry, nx / nl, ny / nl, 30, i0 + 1 + u * Math.max(1, m - 2)]); }
-    return P;
-  }
-  const cr = (a, b, d, e, t) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t), seg = m - 1;
-  for (let i = 0; i <= N; i++) { const s = (i / N) * seg, k = Math.min(seg - 1, s | 0), t = s - k, A = T[Math.max(0, k - 1)], Q = T[k], R = T[k + 1], E = T[Math.min(seg, k + 2)]; P.push([cr(A[0], Q[0], R[0], E[0], t), cr(A[1], Q[1], R[1], E[1], t), 0, 1, L, i0 + s]); }
-  for (let r = 0; r < 3; r++) for (let i = 1; i < N; i++) { P[i][0] = (P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4; P[i][1] = (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4; }
-  // outward: across the path, away from his hands, turning smoothly
-  const a = P[0], z = P[N], mid = P[N >> 1], side = Math.sign((z[1] - a[1]) * (mid[0] - cx) - (z[0] - a[0]) * (mid[1] - cy)) || 1;
-  for (let i = 0; i <= N; i++) { const p = P[Math.max(0, i - 3)], q = P[Math.min(N, i + 3)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; P[i][2] = side * dy / l; P[i][3] = -side * dx / l; }
+  // the ink is the air the blade itself has crossed: hands and angle are followed drawing by drawing, so stroke and steel always agree
+  const K = []; let last = null, turn = 0; const pol = c.pack.who.includes('spear') || c.pack.who.includes('ono') || c.pack.who === 'brute';
+  for (let i = i0; i <= i1; i++) { const T = c.tip[i], B = c.base[i], dx = T[0] - B[0], dy = T[1] - B[1], l = Math.hypot(dx, dy); let a = l > 5 || last == null ? Math.atan2(dy, dx) : last; if (last != null) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; turn += a - last; } last = a; K.push([B[0], B[1], a, l]); }
+  // a stroke ends where the blade stops or turns back
+  let m = K.length; const way = Math.sign(turn) || 1; while (m > 3 && Math.abs(K[m - 1][2] - K[m - 2][2]) < 0.09) m--; let p0 = 0; while (p0 < m - 3 && (K[p0 + 1][2] - K[p0][2]) * way < 0.05) p0++;
+  const P = [], N = 84, Q = K.slice(p0, m), seg = Q.length - 1, swept = seg > 0 ? Math.abs(Q[seg][2] - Q[0][2]) : 0; P.thrust = swept < 0.75;
+  const cr = (a, b, d, e, t) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+  for (let i = 0; i <= N; i++) { const s = (i / N) * seg, k = clamp(s | 0, 0, Math.max(0, seg - 1)), t = s - k, A = Q[Math.max(0, k - 1)], B = Q[k], D = Q[Math.min(seg, k + 1)], E = Q[Math.min(seg, k + 2)], v = (n) => cr(A[n], B[n], D[n], E[n], t); const a = B[2] + (D[2] - B[2]) * t, l = Math.max(4, B[3] + (D[3] - B[3]) * t), nx = Math.cos(a), ny = Math.sin(a); P.push([v(0) + nx * l, v(1) + ny * l, nx, ny, clamp(l, pol ? 40 : 26, 62), i0 + p0 + s]); }
+  if (P.thrust) { // a point has no arc: the ink runs along the line it drove down
+    const a = P[0], z = P[N], dx = z[0] - a[0], dy = z[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; for (let i = 0; i <= N; i++) { const u = i / N; P[i][0] = a[0] + dx * u + ux * 26 * u; P[i][1] = a[1] + dy * u + uy * 26 * u; P[i][2] = -uy; P[i][3] = ux; } }
   return P;
 }
-export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
+export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
 export function drawSlash(g, S, dt, headFrame) {
   const P = S.P, n = P.length; if (n < 3) return false;
   if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][5] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
   const k = clamp(S.t / S.dry, 0, 1); if (k >= 1) return false; const head = S.head; if (head < 2) return true;
   const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + q[2] * q[4] * (r - 1)) * f * S.sc, y - (q[1] + q[3] * q[4] * (r - 1)) * S.sc]; };
-  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.015 + u * 0.93, 0, 1)), 0.8) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.30 * S.w * (S.foe ? 0.5 : 1);
+  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.015 + u * 0.93, 0, 1)), 0.8) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.30 * S.w * (S.foe ? (S.big ? 0.85 : 0.6) : 1), soft = S.foe && !S.big;
   // the body of the stroke
-  g.fillStyle = S.foe ? '#4a423a' : INK; g.globalAlpha = (S.foe ? 0.55 : 0.94) * (1 - k * k); g.beginPath();
+  g.fillStyle = soft ? '#3a332c' : INK; g.globalAlpha = (soft ? 0.7 : 0.94) * (1 - k * k); g.beginPath();
   for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.008 * Math.sin(j * 0.8 + S.seed)); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); }
   for (let j = head; j >= a0; j--) { const q = at(j, S.len - W * belly(j) * (0.86 + 0.14 * Math.sin(j * 0.37 + S.seed))); g.lineTo(q[0], q[1]); } g.closePath(); g.fill();
   // bristles: split hairs inside and behind the belly, skipping where the brush ran dry
-  g.lineCap = 'round'; const N = S.foe ? 5 : 15;
-  for (let b = 0; b < N; b++) { const v = b / (N - 1), r = S.len - W * (0.75 + 1.25 * v) + 0.012 * Math.sin(b * 5.1), sd = S.seed + b * 7.3; g.strokeStyle = S.red && b % 5 === 1 ? '#c1121f' : S.foe ? '#4a423a' : INK; g.globalAlpha = (0.85 - 0.45 * v) * (1 - k); g.lineWidth = (2.3 - 1.4 * v) * (S.foe ? 0.7 : 1); g.beginPath(); let on = 0;
+  g.lineCap = 'round'; const N = soft ? 8 : 15;
+  for (let b = 0; b < N; b++) { const v = b / (N - 1), r = S.len - W * (0.75 + 1.25 * v) + 0.012 * Math.sin(b * 5.1), sd = S.seed + b * 7.3; g.strokeStyle = S.red && b % 5 === 1 ? '#c1121f' : soft ? '#3a332c' : INK; g.globalAlpha = (0.85 - 0.45 * v) * (1 - k); g.lineWidth = (2.3 - 1.4 * v) * (soft ? 0.8 : 1); g.beginPath(); let on = 0;
     for (let j = a0; j <= head; j++) { const u = j / n, gap = Math.sin(j * 0.21 + sd) + Math.sin(j * 0.083 + sd * 2.7) > 1.15 - 1.2 * v - k * 1.2 || Math.abs(u - 0.55) > 0.5 - 0.22 * v; if (gap) { on = 0; continue; } const q = at(j, r); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); }
   // the paper left bare by the bristles
-  if (!S.foe) { g.strokeStyle = '#f3ecdc'; for (let b = 0; b < 4; b++) { const sd = S.seed * 3 + b * 5.1; g.globalAlpha = 0.9 * (1 - k); g.lineWidth = b === 1 ? 1.7 : 0.9; g.beginPath(); let on = 0; for (let j = a0 + 1; j < head; j++) { if (Math.sin(j * 0.16 + sd) < -0.25) { on = 0; continue; } const q = at(j, S.len - W * belly(j) * (0.18 + 0.2 * b)); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); } }
+  if (!soft) { g.strokeStyle = '#f3ecdc'; for (let b = 0; b < 4; b++) { const sd = S.seed * 3 + b * 5.1; g.globalAlpha = 0.9 * (1 - k); g.lineWidth = b === 1 ? 1.7 : 0.9; g.beginPath(); let on = 0; for (let j = a0 + 1; j < head; j++) { if (Math.sin(j * 0.16 + sd) < -0.25) { on = 0; continue; } const q = at(j, S.len - W * belly(j) * (0.18 + 0.2 * b)); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); } }
   if (S.red) { g.strokeStyle = '#c1121f'; g.globalAlpha = 0.95 * (1 - k); g.lineWidth = 3.2 * S.red; g.beginPath(); for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.045); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); } g.stroke(); }
   g.globalAlpha = 1; return true;
 }

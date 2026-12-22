@@ -146,12 +146,12 @@ def spin():
 C['slash3b'] = spin()
 # heavy, from the ground up
 GA = mk(GUARD, y=31, x=-8, yaw=44, st=0, pitch=20, sb=22, ra=-118, rr=21, rs=4, sa=-166, ss=14, re=14, le=20, hp=-2, hy=14, rk=18, lk=26)
-UPP = mk(GUARD, y=52, x=17, yaw=14, st=4, pitch=13, sb=-10, ra=50, rr=28.5, rs=-3, sa=60, re=26, le=26, hp=-12, hy=10)
+UPP = mk(GUARD, y=49.5, x=17, yaw=14, st=4, pitch=13, sb=-10, ra=45, rr=28.5, rs=-3, sa=50, re=26, le=26, hp=-12, hy=10)
 def fly(P):
     for i, d in enumerate(P):
         h = 5.*np.sin(np.pi*np.clip((i-21)/5.2, 0, 1)); d['rfy'] += h; d['lfy'] += h*1.1; d['y'] += h*.55
 C['heavy2'] = strike([(0, GUARD), (4, mk(GUARD, y=44, x=-2, ra=-52, rr=20, sa=-2)), (8, mk(GA, y=38, x=-5, yaw=42, st=-4, sa=-92, ss=16, ra=-84, rr=20, pitch=11, sb=14)), (12.5, GA), (17, mk(GA, y=28.6, x=-10, yaw=50, st=-4, sa=-172, pitch=23, sb=25)), (18.6, mk(GA, y=33, x=-2, yaw=42, sa=-150, ra=-110)),
-    (20, mk(UPP, y=41, x=7, yaw=26, st=-2, pitch=12, sb=10, ra=-38, rr=27, sa=-26, ss=6, hp=0)), (21.4, mk(UPP, y=46.6, x=11, ra=14, rr=29, sa=26, pitch=12, sb=0)), (23, UPP), (25, mk(UPP, y=50.5, x=18, ra=62, rr=28, sa=80, sb=-14, hp=-10)), (27.4, mk(UPP, y=38, x=14, ra=50, rr=26, sa=84, pitch=9, sb=4, hp=4)), (29, mk(UPP, y=35.5, x=13, ra=46, rr=25.5, sa=81, pitch=13, sb=9, hp=6)),
+    (20, mk(UPP, y=41, x=7, yaw=26, st=-2, pitch=12, sb=10, ra=-38, rr=27, sa=-26, ss=6, hp=0)), (21.4, mk(UPP, y=46.6, x=11, ra=14, rr=29, sa=26, pitch=12, sb=0)), (23, UPP), (25, mk(UPP, y=46.5, x=18, ra=45, rr=28, sa=59, sb=-9, hp=-8)), (27.4, mk(UPP, y=38, x=14, ra=50, rr=26, sa=84, pitch=9, sb=4, hp=4)), (29, mk(UPP, y=35.5, x=13, ra=46, rr=25.5, sa=81, pitch=13, sb=9, hp=6)),
     (34, mk(UPP, y=36.5, x=12.5, ra=45, rr=25, sa=79, pitch=12, sb=8, hp=6)), (40, mk(GUARD, y=42, x=5, ra=2, rr=20.5, sa=54)), (44.4, GUARD)], (20, 6, 20), (.36, .10, .46), a=GUARD, post=fly, lag=dict(hp=.8, hy=.8),
     r=[(0, 17, 0), (17, 17, 0), (20, 30, -6), (21, 30, -30), (23, 30, -58), (26, 31, -6), (27, 31, 0), (35, 31, 0), (41, 17, 0)], l=[(0, -17, -24), (3, -17, -24), (8, -27, -24), (18, -27, -34), (20, -26, -56), (21, -25.6, -68), (25, -9, -66), (27, -16, -46), (34, -16, -46), (41, -17, -24)], ll=.8)
 # inside his guard, and the blade is drawn back through him on the way past

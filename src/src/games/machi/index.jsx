@@ -106,6 +106,7 @@ function Hud({ g, ui, onExit }) {
       {!walk && <ToolRail g={g} ui={ui} />}
       {!walk && !asking(g, ui) && <ContextBar g={g} ui={ui} />}
       {(!walk || !g.touch) && !asking(g, ui) && (walk || ui.tool !== 'stamp') && <Hotbar g={g} ui={ui} />}
+      {!walk && ui.pad && !asking(g, ui) && <div className="m-cross" aria-hidden="true" />}
       {walk && <WalkHud g={g} ui={ui} />}
       {!ui.panel && <Favour g={g} ui={ui} />}
       {ui.toast && <div className={`m-toast ${ui.toast.action ? 'm-toast--act' : ''}`} role="status">{ui.toast.msg}{ui.toast.action && <button type="button" className="m-toast__btn" onClick={() => (ui.toast.action === 'undo' ? g.undo() : g.redo())}>{ui.toast.action === 'undo' ? 'Undo' : 'Redo'}</button>}</div>}
@@ -316,7 +317,10 @@ function TimePanel({ g, ui }) {
 }
 
 function Help({ g }) {
-  const rows = g.touch ? [
+  const rows = g.ui.pad ? [
+    ['Left stick', 'Slide the town, or walk'], ['Right stick', 'Turn the camera'], ['Triggers', 'Zoom. When walking: remove and place'], ['A', 'Use the tool on the dot, or press a button. Jump when walking'], ['X', 'Remove'], ['B', 'Undo, or go back'],
+    ['Y', 'Blocks or pieces'], ['LB, RB', 'Next block or piece'], ['Up', 'Turn the piece'], ['Down', 'Show me the favour'], ['Back', 'Walk or build'], ['Press right stick', 'Postcard'], ['Start', 'Menu'],
+  ] : g.touch ? [
     ['Tap a face', 'Use the tool (place by default)'], ['Long-press', 'Remove a block'], ['One-finger drag', 'Orbit'], ['Two fingers', 'Pan and pinch to zoom'],
     ['Fill box, Wall, Select', 'Tap two corners'], ['Walk', 'Left stick moves, drag right side to look'], ['Jump twice', 'Fly on or off'],
   ] : [
@@ -417,7 +421,7 @@ function WalkHud({ g, ui }) {
   return (
     <>
       <div className="m-cross" aria-hidden="true" />
-      {!g.touch && !ui.locked && !ui.panel && <button type="button" className="m-lockhint" onClick={() => g.requestLock()}>Click to look around<small>WASD to move · Space to jump · Tab to build</small></button>}
+      {!g.touch && !ui.pad && !ui.locked && !ui.panel && <button type="button" className="m-lockhint" onClick={() => g.requestLock()}>Click to look around<small>WASD to move · Space to jump · Tab to build</small></button>}
       {g.touch && (<>
         <div className="m-look" onPointerDown={lookDown} />
         <div className="m-stick" ref={stickRef} onPointerDown={stickDown} aria-label="Move"><i style={{ transform: `translate(${knob[0]}px, ${knob[1]}px)` }} /></div>

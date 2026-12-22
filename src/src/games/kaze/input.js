@@ -11,7 +11,8 @@ export class Input {
       if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); this.onEsc && this.onEsc(); return; }
       // the keys belong to the fight only while there is one. In a menu they are the browser's: Tab, arrows, Space, Enter.
       // live(): 2 the road and the fight, 1 the haiku (its numbers, and the key that stands him up), 0 a menu
-      const live = this.live ? this.live() : 2; if (live === 0 || (live === 1 && !/^Digit[123]$/.test(c))) { if (live && this.map.dodge.includes(c)) { e.preventDefault(); if (!e.repeat) this.latch.dodge = true; } return; }
+      if (c === 'NumpadEnter' && this.live && this.live() === 1) this.keys.Enter = true;
+      const live = this.live ? this.live() : 2; if (live === 0 || (live === 1 && !/^Digit[123]$/.test(c))) { if (live && !e.repeat) { this.keys[c] = true; if (this.map.dodge.includes(c)) e.preventDefault(); for (const a of ACTIONS) if (this.map[a].includes(c)) this.latch[a] = true; } return; }
       // a key held down since before this moment repeats, but it is not a new press; only walking may go on
       if (e.repeat && !this.keys[c] && !['left', 'right', 'run'].some((a) => this.map[a].includes(c))) { if (this.isGameKey(c)) e.preventDefault(); return; }
       if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3') this.choose = +c.slice(5);

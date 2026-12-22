@@ -149,7 +149,7 @@ export class Cine {
     lay(g, brushTex(INK, 1, 0.6), (w) => [px - 420 + 840 * w, fy + 10], 60, 0, out((t - 0.2) / 0.6), 24, 0.3); this.fig(g, A.fig, 'guardidle', t * 0.8, px, fy, sc, 1);
     const tx = V.port ? 0 : V.hw * 0.4, ty = V.port ? 300 : -130; if (!V.port) this.kanji(g, V, A.jp, V.hw - 130, -V.hh * 0.45, 130, (t - 0.4) / 0.8, INK);
     g.textAlign = 'center'; g.fillStyle = INK; g.globalAlpha = E(0.6, 1.1, t); g.font = `italic ${V.port ? 44 : 58}px Georgia,serif`; g.fillText(A.name, tx, ty); g.globalAlpha = E(1.1, 1.6, t); g.font = `italic ${V.port ? 25 : 27}px Georgia,serif`; const words = A.note.split('. ').map((x) => x.replace(/\.$/, '') + '.'); words.forEach((x, i) => { let y = ty + 58 + i * 40, line = ''; void y; line = x; g.fillText(line, tx, ty + 58 + i * 40, V.hw * (V.port ? 1.8 : 0.95)); });
-    g.globalAlpha = E(1.5, 2, t); g.fillStyle = RED; g.fillText(`${V.labels.swap || 'C'}: change what you carry`, tx, ty + 58 + words.length * 40 + 34); g.globalAlpha = 1;
+    g.globalAlpha = E(1.5, 2, t); g.fillStyle = RED; g.fillText(V.labels.swap === 'Change' ? 'Tap Change to swap weapons' : `${V.labels.swap || 'C'}: change what you carry`, tx, ty + 58 + words.length * 40 + 34); g.globalAlpha = 1;
   }
   // ---------- one: the master changes stance ----------
   shift(g, o, V, calm) {
