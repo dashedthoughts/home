@@ -27,6 +27,8 @@ redline-tokyo and one-world first, the rest as those finish. A bundle of the wt/
 At the restart, first gather visuals: owner said "You can watch Forza playthroughs with Sonnet and YT videos or Pinterest for whatever else you need in terms of visuals you know".
 RESTARTED 00:00 IST, 23 December: KAZE, more-iron, redline-tokyo and one-world resumed; true-tokyo, physics-and-light, suzuka-and-signs and pass-and-routes wait for room. YouTube video
 pages refuse this machine (429); stills only.
+CHECK 02:10 IST, 23 December: MACHI merged and live. All eight Redline, KAZE and Kumite builds running. Tokyo is the right way round (wt/r-true) and both halves are rebuilt
+(wt/r-true-west, wt/r-true-east), being joined; my notes on what still looks wrong are at the end of rv/BRIEF.md.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
