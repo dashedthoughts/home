@@ -32,3 +32,13 @@ Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site
 ## Publish
 Built site only (no src/, no DESIGN.md) to `main`: index.html 404.html README.md poster.jpg resume.pdf site.json .nojekyll
 .gitignore assets cases media photos p. Then `git merge -s ours origin/main` on the branch.
+
+## Where things stood at the pause (17:15 IST)
+- Everything is merged, all five suites pass, and the site is published (main e286fa4). No agent is running.
+- KAZE: 10,943 drawings repainted. Seen in play: one or two moments of each boss and of the road in chapters 1 to 4.
+- KAZE, seen and still to fix: on an upright phone the title menu sits on the boat (Begin and Haiku are hard to read);
+  a faint column of grey ovals hangs in the air at some road fights; grey strokes stay behind a struck foe for half a second;
+  in chapter 1 two bandits can stand on top of each other; the chapter 4 archer and swordsman too.
+- Not judged by anyone fresh yet: motion at real speed, standoffs, last stances, the grand scenes.
+- Kumite: Sayo beats Suzu too often (78%).
+- The two directors for Gonroku, Ono, Hyoe and the foes were stopped while re-checking; their edits are in.
