@@ -17,6 +17,8 @@ def feet(P, steps):
                 u = min(u, 1.); e = u*u*(3-2*u); X[i] = x+(x1-x)*e; Y[i] = y+(y1-y)*e+h*max(0., np.sin(np.pi*u)); Z[i] = z+(z1-z)*e; W[i] = -24*r*np.sin(np.pi*u)*(1-u)*(1 if x1 >= x else .5) if u < 1 else 0.
             x, y, z = x1, y1, z1
         for i in range(n): P[i][s+'fx'] = X[i]; P[i][s+'fy'] = Y[i]; P[i][s+'fz'] = Z[i]; P[i][s+'fp'] = float(np.clip(P[i][s+'fp']+W[i], -88, 60))
+def wrap(d):
+    for q in ('ra', 'la'): d[q] = (d[q]+194) % 360-194      # the shoulder rides up with the angle, so the angle has to be the honest one
 def tip(d):
     d = dict(REST, **d)
     J = solve(d, LOOK['B']); return J['rwr']+unit(J['rwr']-J['rel'])*1.9+J['sd']*(LOOK['blade']+(3.6 if LOOK['weapon'] == 'katana' else 0.))
@@ -55,7 +57,7 @@ def play(A, keys, n, steps=(), bury=(), pins=(), lag=None):
         if K[-1][0] < b-1 or len(K) == 1: K = K+[(max(b, K[-1][0]+1), dict(K[-1][1]))]
         Q = keyed(K, n, lag=lag or {})
         for i in range(a if j else 0, n): P[i] = Q[i]
-    for d in P: d['drawn'] = 1. if d['drawn'] > .5 else 0.
+    for d in P: d['drawn'] = 1. if d['drawn'] > .5 else 0.; wrap(d)
     feet(P, steps); [pin(P, *q) for q in pins]; clear(P, bury); return P
 def move(A, keys, n, dur, **k): return clip(play(A, keys, n, **k), dur=dur)
 def blow(A, keys, ns, ts, **k): c = clip(play(A, keys, sum(ns), **k), seg=list(zip(ns, ts)), ev=ns[0]); c['seg3'] = list(ns); return c
@@ -87,7 +89,7 @@ def fit(d, X=121., Y=148.):
 FIT = {}
 def done(C, **fix):
     for n, c in C.items():
-        q = [fit(d) for d in c['poses']]; FIT[n] = q
+        [wrap(d) for d in c['poses']]; q = [fit(d) for d in c['poses']]; FIT[n] = q
         for d in c['poses']:
             for q in ('mood', 'gourd', 'draw', 'arrow'): d.setdefault(q, 0.)
             d.update(fix)
@@ -189,7 +191,7 @@ NOTO = mk(SEIZA, y=15, sb=10, hp=16, drawn=1., saya=1., le=0, lopen=0., ra=-40, 
 C['fall'] = move(mk(FLING, x=-9), [(2, ('=', FLING)), (6, ('+', dict(sb=-3, y=-1, sa=8))), (11, dict(x=-6, y=38, pitch=8, sb=20, hp=26, ra=-40, sa=-50, la=-44, lr=13, le=40, rfp=0, lopen=0.)), (15, ('+', dict(sb=3, y=-1))), (20, ('=', SEIZA, dict(drawn=1., ra=-50, rr=26, sa=-20, sb=14, hp=20, y=16))), (25, dict(ra=-24, rr=22, sa=70, saya=1., sb=8, y=15)), (29, ('=', NOTO)), (36, ('=', NOTO, dict(sb=13, hp=22))), (36.3, dict(drawn=1.)), (36.6, dict(drawn=0.)), (39, dict(sb=10)), (46, ('=', SEIZA, dict(hp=12))), (53, ('=', SEIZA))], 54, 2.22, steps=[('l', 0, 2, -28, dict(h=1)), ('l', 7, 11, -16), ('r', 14, 19, -13, dict(h=1)), ('l', 16, 20, -16, dict(h=1))])
 stow(C['fall']['poses'], [(29, 22.), (31, 20.), (36, 4.), (39, 4.)], 2.5, 3.); C['fall']['hold'] = True
 C['down'] = loop_(SEIZA, 26, 2.55, lambda p, s, l: dict(y=-.2*(1-s), sb=-1.6*s, hp=-1.4*l, hr=1.2*l, ra=.6*l, la=.6*l))
-C['die1'] = move(mk(FLING, x=-8), [(1.5, ('=', FLING, dict(x=-10))), (4, ('=', PILLAR, dict(x=-10, y=49, two=0., ra=-86, rr=27, sa=-70, la=-90, lr=26, hp=-6, rfp=0, lfp=0))), (10, ('+', dict(sb=-2, pitch=-3, y=.4))), (13, dict(y=36, x=-17, pitch=-30, sb=-10, ra=-20, sa=-10, la=30, hp=-30, rfp=16)), (16, dict(y=12, x=-26, pitch=-76, sb=-6, hp=-78, ra=80, rr=27, rs=6, sa=60, la=110, rfp=56, lfp=46)), (17.5, dict(y=11, pitch=-80, sb=2)), (20, dict(y=8.6, pitch=-86, sb=2, hp=-88, ra=172, rr=16, sa=179, la=160, rfp=54, lfp=46)), (24, ('+', dict(y=-.3)))], 32, 1.0,
+C['die1'] = move(mk(FLING, x=-8), [(1.5, ('=', FLING, dict(x=-10))), (4, ('=', PILLAR, dict(x=-10, y=49, two=0., ra=-86, rr=27, sa=-70, la=-90, lr=26, hp=-6, rfp=0, lfp=0))), (10, ('+', dict(sb=-2, pitch=-3, y=.4))), (13, dict(y=36, x=-17, pitch=-30, sb=-10, ra=-20, sa=-10, la=30, hp=-30, rfp=16)), (16, dict(y=12, x=-26, pitch=-76, sb=-6, hp=-78, ra=80, rr=27, rs=6, sa=60, la=110, rfp=56, lfp=46)), (17.5, dict(y=11, pitch=-80, sb=2)), (20, dict(y=8.6, pitch=-86, sb=2, hp=-88, ra=196, rr=16, sa=185, la=196, rfp=54, lfp=46)), (24, ('+', dict(y=-.3)))], 32, 1.0,
     steps=[('l', 0, 3, -16, dict(h=1)), ('r', 0, 3.5, -4), ('r', 12, 16, 12, dict(y=9, h=0, roll=0)), ('r', 16, 19, 13, dict(y=2, h=0, roll=0)), ('l', 12, 17, 3, dict(y=4, h=0, roll=0)), ('l', 17, 19, 5, dict(y=1, h=0, roll=0))])
 C['die2'] = move(mk(OPEN, y=24, sb=22), [(3, ('=', OPEN, dict(sb=34))), (10, ('=', SEIZA, dict(drawn=1., ra=-56, rr=27, sa=-14, sb=6, hp=0))), (20, ('+', dict(sb=-3, hp=-6))), (26, dict(sb=8, hp=20)), (32, dict(sb=26, hp=60, pitch=8)), (36, ('+', dict(sb=2, hp=3)))], 40, 1.53, steps=[('r', 4, 9, -13, dict(h=1)), ('l', 5, 9, -16, dict(h=0))])
 C['die1']['hold'] = C['die2']['hold'] = True

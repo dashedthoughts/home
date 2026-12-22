@@ -127,8 +127,8 @@ def moves(G, A, J0, JT, JF, GD, left=False):
 def dying(G, A, kneel, left=False):
     """thrown back, he catches himself on what he carries, hangs there, and lets go"""
     q_ = sw if left else (lambda d: d); H1 = mk(G, q_(dict(F(20, -32, 28, 0, 12, 14), rk=14, lk=30)), y=37, x=-12, yaw=48, st=8, pitch=-26, sb=-28, hp=-32, hr=8, hy=14, mood=1.); H1.update(A['hurt'])
-    E = mk(G, F(-23, -33, -86, -88, 1, 1), y=7.8, x=6, yaw=18, st=-6, pitch=85, sb=3, hp=85, rk=16, lk=8, mood=1., lens=.5, la=-40, lr=14, ls=2, rs=6, ra=-6, rr=26.5, sa=-1, ss=0, two=0.); E.update(A.get('lie', {}))
-    M = mk(E, F(-15, -26, -84, -86, 1, 1), y=17, x=4, pitch=52, sb=22, hp=58, ra=-30, rr=25, sa=-30); M.update(A.get('tip', {}))
+    E = mk(G, F(-33, -38, -86, -88, 1, 1), y=9.6, x=17, yaw=18, st=-6, pitch=85, sb=3, hp=85, rk=16, lk=8, mood=1., lens=.5, la=-40, lr=14, ls=2, rs=6, ra=-6, rr=26.5, sa=-1, ss=0, two=0.); E.update(A.get('lie', {}))
+    M = mk(E, F(-24, -31, -84, -86, 1, 1), y=21, x=4, pitch=52, sb=22, hp=58, ra=-30, rr=25, sa=-30); M.update(A.get('tip', {}))
     S = mk(G, q_(F(20, -26, 0, -20)), y=33, x=-4, yaw=44, st=-4, pitch=24, sb=26, hp=28, mood=1.); S.update({k: v for k, v in kneel.items() if k in ('ra', 'rr', 'rs', 're', 'sa', 'ss', 'la', 'lr', 'ls', 'le', 'two', 'grip', 'lopen', 'pw', 'pd')})
     k = [(0, still(H1, y=2, x=4, sb=8)), (1.5, H1), (6, still(H1, y=-1.5, sb=-3, hp=-5)), (10, S), (12.5, still(S, y=-1.5)), (15.5, still(kneel, y=-1.6, sb=5)), (18, kneel), (29, still(kneel, y=-.9, sb=4, hp=10)), (32.5, M), (35, E), (36.4, mk(E, y=9., pitch=83)), (38.5, E), (43, still(E, y=-.2))]
     return clip(tk(k, 44, up=.6), fps=30, hold=True)
@@ -186,7 +186,7 @@ AR = dict(
 AR['jolt'] = -14
 AR['pass'] = dict(ra=-10, rr=28.4, rs=8, sa=-4, ss=6, two=0., la=172, lr=27, ls=-6, lopen=1.)
 C.update(moves(G, AR, J0, TUCK, FALLZ, WALL))
-KNEEL = mk(G, F(24, -22, 0, -80, 6, 8), y=22, x=0, yaw=36, st=-6, pitch=18, sb=30, hp=34, ra=-18, rr=25, rs=0, re=26, sa=-88, ss=0, two=1., grip=6.5, rk=22, lk=14, mood=1.)
+KNEEL = mk(G, F(24, -22, 0, -80, 6, 8), y=25, x=0, yaw=36, st=-6, pitch=18, sb=30, hp=34, ra=-18, rr=25, rs=0, re=26, sa=-88, ss=0, two=1., grip=6.5, rk=22, lk=14, mood=1.)
 C['dead'] = dying(G, dict(hurt=AR['hurt'], tip=dict(ra=-28, sa=-50)), KNEEL); rooted(C['dead']['poses'], 27, 10, 29)
 FLING = mk(WALL, F(36, -33, 0, -50, 8, 0), y=31, x=8, yaw=6, st=20, pitch=24, sb=-6, ra=34, rr=28, rs=6, sa=66, ss=20, hp=-6, pw=0., la=-140, lr=24, ls=-4, lens=.6)
 C['parry'] = clip(ends(tk([(0, mk(WALL, x=1, sa=-60, pw=0.)), (1, mk(FLING, ra=6, sa=0)), (2, FLING), (7.4, still(FLING, y=-.7, sa=5, sb=-3)), (10.4, mk(G, F(33, -34), y=33, x=5, ra=-60, rr=23, sa=-70, two=.6)), (13, G)], 14), None, G), fps=40)

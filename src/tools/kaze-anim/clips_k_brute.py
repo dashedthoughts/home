@@ -51,8 +51,8 @@ C['idle2'] = seq([(0, G), (4, mk(G, y=38, sb=14, pitch=18)), (9, UP_), (11, stil
 FAT = dict(y=10.6); BK = lambda x, **q: BACK(G, x, **mk(dict(y=10.6, ra=150, la=20, lr=26, rs=11, ls=-9), **q))
 def die1():
     """nobody has ever pushed him over; it takes him a moment to see that it has been done"""
-    k = [(0, mk(KNOCK, x=-8, y=43, pitch=-10)), (2.4, KNOCK), (6, mk(G, LIMP, F(-28, -8, 0, 26, 0, 4), x=-20, y=47, yaw=36, pitch=-8, sb=-20, hp=-30, ra=-190, rr=28, la=60, lr=28)), (9, mk(G, LIMP, F(-26, -20, 10, 20), x=-24, y=49, yaw=30, pitch=-10, sb=-22, hp=-34, ra=-236, rr=28, la=120, lr=28))]
-    k += topple(mk(G, sb=-20), 10, 21, -24, -1, 10., y=10.6, sb=(-22, -4), hp=(-34, -86), ra=(-250, -190), rr=(28, 27), rs=(4, 11), la=(130, 60), lr=(28, 27), ls=(-2, -9), yaw=(30, 16), hy=(14, 18))
+    k = [(0, mk(KNOCK, x=-8, y=43, pitch=-10)), (2.4, KNOCK), (6, mk(G, LIMP, F(-20, 0, 0, 26, 0, 4), x=-11, y=47, yaw=36, pitch=-8, sb=-20, hp=-30, ra=-190, rr=28, la=60, lr=28)), (9, mk(G, LIMP, F(-10, -4, 10, 20), x=-8, y=49, yaw=30, pitch=-10, sb=-22, hp=-34, ra=-236, rr=28, la=120, lr=28))]
+    k += topple(mk(G, sb=-20), 10, 21, -6, -1, 10., y=10.6, sb=(-22, -4), hp=(-34, -86), ra=(-250, -190), rr=(28, 27), rs=(4, 11), la=(130, 170), lr=(28, 25), ls=(-2, -9), yaw=(30, 16), hy=(14, 18))
     e = mk(k[-1][1], rfy=1, lfy=1); k += [(22.4, mk(e, y=e['y']+3.4, pitch=-80, rfy=14, lfy=17, hp=-70)), (24.4, mk(e, rfy=2., lfy=3.)), (25.8, mk(e, y=e['y']+.9)), (27.4, e), (33, e)]
     c = clip(step(K(k, 34, dict(hp=.6))), dur=1.); let_go(c, w, 9, 11, 26, 360.); c['hold'] = True; return c
 C['die1'] = die1()

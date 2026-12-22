@@ -17,6 +17,8 @@ def feet(P, steps):
                 u = min(u, 1.); e = u*u*(3-2*u); X[i] = x+(x1-x)*e; Y[i] = y+(y1-y)*e+h*max(0., np.sin(np.pi*u)); Z[i] = z+(z1-z)*e; W[i] = -24*r*np.sin(np.pi*u)*(1-u)*(1 if x1 >= x else .5) if u < 1 else 0.
             x, y, z = x1, y1, z1
         for i in range(n): P[i][s+'fx'] = X[i]; P[i][s+'fy'] = Y[i]; P[i][s+'fz'] = Z[i]; P[i][s+'fp'] = float(np.clip(P[i][s+'fp']+W[i], -88, 60))
+def wrap(d):
+    for q in ('ra', 'la'): d[q] = (d[q]+194) % 360-194      # the shoulder rides up with the angle, so the angle has to be the honest one
 def tip(d):
     d = dict(REST, **d)
     J = solve(d, LOOK['B']); return J['rwr']+unit(J['rwr']-J['rel'])*1.9+J['sd']*(LOOK['blade']+(3.6 if LOOK['weapon'] == 'katana' else 0.))
@@ -55,7 +57,7 @@ def play(A, keys, n, steps=(), bury=(), pins=(), lag=None):
         if K[-1][0] < b-1 or len(K) == 1: K = K+[(max(b, K[-1][0]+1), dict(K[-1][1]))]
         Q = keyed(K, n, lag=lag or {})
         for i in range(a if j else 0, n): P[i] = Q[i]
-    for d in P: d['drawn'] = 1. if d['drawn'] > .5 else 0.
+    for d in P: d['drawn'] = 1. if d['drawn'] > .5 else 0.; wrap(d)
     feet(P, steps); [pin(P, *q) for q in pins]; clear(P, bury); return P
 def move(A, keys, n, dur, **k): return clip(play(A, keys, n, **k), dur=dur)
 def blow(A, keys, ns, ts, **k): c = clip(play(A, keys, sum(ns), **k), seg=list(zip(ns, ts)), ev=ns[0]); c['seg3'] = list(ns); return c
@@ -87,7 +89,7 @@ def fit(d, X=121., Y=148.):
 FIT = {}
 def done(C, **fix):
     for n, c in C.items():
-        q = [fit(d) for d in c['poses']]; FIT[n] = q
+        [wrap(d) for d in c['poses']]; q = [fit(d) for d in c['poses']]; FIT[n] = q
         for d in c['poses']:
             for q in ('mood', 'gourd', 'draw', 'arrow'): d.setdefault(q, 0.)
             d.update(fix)
@@ -178,7 +180,7 @@ def rest():
     pin(c['poses'], 0, 26, POST); return c
 C['down'] = rest(); [C['fall']['poses'].__setitem__(i, dict(C['down']['poses'][0])) for i in (53,)]
 # ---- a tree falls the way a tree falls: nothing, nothing, all at once
-C['die1'] = move(mk(FLUNG, x=-6), [(1.5, ('=', FLUNG, dict(x=-10, y=40, sb=-20))), (4, dict(y=46, x=-12, pitch=-6, sb=-10, hp=-20, ra=-40, sa=-66, la=-30, rfp=0)), (11, ('+', dict(pitch=-7, sb=-3, y=.6, x=-2))), (14, dict(y=36, x=-20, pitch=-36, sb=-10, ra=40, sa=70, la=50, hp=-40, rfp=26, lfp=10)), (17, dict(y=11, x=-29, pitch=-80, sb=-8, hp=-82, ra=110, rr=27, rs=8, sa=120, la=124, lr=27, rfp=60, lfp=50)), (18.5, dict(y=13, pitch=-76, sb=2)), (20, dict(y=10, pitch=-85, sb=2, hp=-88, ra=172, rr=16, sa=179, la=160, rfp=56, lfp=48)), (24, ('+', dict(y=-.4)))], 32, 1.0,
+C['die1'] = move(mk(FLUNG, x=-6), [(1.5, ('=', FLUNG, dict(x=-10, y=40, sb=-20))), (4, dict(y=46, x=-12, pitch=-6, sb=-10, hp=-20, ra=-40, sa=-66, la=-30, rfp=0)), (11, ('+', dict(pitch=-7, sb=-3, y=.6, x=-2))), (14, dict(y=36, x=-20, pitch=-36, sb=-10, ra=40, sa=70, la=50, hp=-40, rfp=26, lfp=10)), (17, dict(y=11, x=-29, pitch=-80, sb=-8, hp=-82, ra=110, rr=27, rs=8, sa=120, la=124, lr=27, rfp=60, lfp=50)), (18.5, dict(y=13, pitch=-76, sb=2)), (20, dict(y=10, pitch=-85, sb=2, hp=-88, ra=196, rr=16, sa=185, la=196, rfp=56, lfp=48)), (24, ('+', dict(y=-.4)))], 32, 1.0,
     steps=[('l', 0, 2, -20, dict(h=1)), ('r', 1, 4, 6), ('r', 13, 17, 15, dict(y=10, h=0, roll=0)), ('r', 17, 20, 15, dict(y=2, h=0, roll=0)), ('l', 13, 18, 4, dict(y=4, h=0, roll=0)), ('l', 18, 20, 5, dict(y=1, h=0, roll=0))])
 C['die2'] = move(mk(OPEN, y=34, sb=20), [(3, ('=', OPEN, dict(sb=36))), (9, dict(y=36, x=0, pitch=6, sb=6, hp=-4, ra=20, sa=-50, two=1., yaw=34, st=-4)), (12, ('=', KNEEL, dict(y=34, sa=-88, sb=10, hp=0, lfp=-30))), (17, ('+', dict(y=-1, sb=3))), (22, ('=', KNEEL, dict(y=16, x=-6, sb=16, hp=10, rfp=-84))), (28, ('+', dict(sb=3))), (33, dict(sb=34, hp=54, y=15, pitch=14)), (36, ('+', dict(sb=3, hp=3)))], 42, 1.53, steps=[('l', 5, 10, -18), ('r', 17, 22, -6, dict(h=1))], pins=[(12, 42, POST)], bury=[(10, 42)])
 C['die1']['hold'] = C['die2']['hold'] = True
