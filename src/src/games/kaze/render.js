@@ -79,7 +79,7 @@ export class Renderer {
 
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
-    this.alpha = alpha; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
+    this.alpha = alpha; this.simT = s ? s.t : 0; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
     if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
@@ -237,8 +237,8 @@ export class Renderer {
         case 'drawtell': break; // [inkfx] the tell is drawn by InkFx.tell (tell.js): drop, drain, tendrils, splash and ring
         case 'hurt': this.pfig.hitN = (c.x - s.p.x) * s.p.face < 0 ? 'hit2' : Math.random() < 0.5 ? 'hit' : 'hit3'; this.pHitDmg = c.dmg || 1; this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 4 : 2); this.pfig.kick = (s.p.x >= c.x ? 1 : -1) * (c.dmg > 1 ? 10 : 6); this.nudge.x += (s.p.x >= c.x ? 1 : -1) * 3; this.pfig.sqv = -5; /* [inkfx] spatter is InkFx.burst */ this.hurtT = 0.6; this.shake = 0.7; break;
         // the body winds up first; only an archer's aim is drawn from the start (it is the one blow that comes from far away)
-        case 'windup': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? { t0: this.time, red: true, how: 'wind', aim: 1 } : null; break; }
-        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? null : { t0: this.time, red: c.red, how: c.how, lead: c.lead }; if (c.how === 'wind') { const f = s.foes.find((q) => q.id === c.id), d = f ? f.face : 1; this.ring(c.x + d * 40, gy(c.x) - 84, 0.55); } break; }
+        case 'windup': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? { t0: c.t, red: true, how: 'wind', aim: 1 } : null; break; }
+        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? null : { t0: c.t, red: c.red, how: c.how, lead: c.lead }; if (c.how === 'wind') { const f = s.foes.find((q) => q.id === c.id), d = f ? f.face : 1; this.ring(c.x + d * 40, gy(c.x) - 84, 0.55); } break; }
         case 'foeswing': if (c.m > 1.5 && (c.atk === 'overhead' || c.atk === 'bash')) { const f = s.foes.find((q) => q.id === c.id), x = c.x + (f ? f.face : 1) * 70; this.shake = Math.max(this.shake, 0.3); for (let i = 0; i < 6; i++) this.spawn(MOTE, x + (Math.random() - 0.5) * 30, gy(x) - 3, (Math.random() - 0.5) * 110, -14 - Math.random() * 26, 0.6, 3 + Math.random() * 2, INK); } break;
         case 'winded': for (let i = 0; i < 6; i++) this.spawn(SMOKE, c.x + (Math.random() - 0.5) * 16, gy(c.x) - 34 - Math.random() * 20, (Math.random() - 0.5) * 26, -10 - Math.random() * 14, 0.7, 4 + Math.random() * 4, INK); break; // out of breath
         case 'pivot': for (let i = 0; i < 7; i++) this.spawn(MOTE, c.x - c.face * (6 + Math.random() * 10), gy(c.x) - 2, -c.face * (30 + Math.random() * 70), -8 - Math.random() * 14, 0.45, 2.5 + Math.random() * 2, INK); break; // the heel turns in the dirt
@@ -374,7 +374,8 @@ export class Renderer {
   // The glint says what to do and when. White star: steel, parry it. A red stroke along the ground: jump. A heavy red drop over
   // the weapon: slip it. A thin red line from the bow to his chest: the wind. Each holds until the blow lands.
   drawGlint(g, tell, tip, head, face) {
-    const age = this.time - tell.t0, L = tell.lead || 0.42; if (!tell.aim && age > L + 0.12) return;
+    const age = Math.max(0, this.simT - tell.t0), L = tell.lead || 0.42; // counted on the fight's own clock, so it holds its breath when a blow stops time
+    if (!tell.aim && age > L + 0.12) return;
     const k = clamp(age / 0.09, 0, 1), fade = tell.aim ? 1 : clamp(1 - (age - L + 0.04) / 0.16, 0, 1), col = tell.red ? RED : INK, x = head[0], gy = (q) => -groundH(this.ch, q);
     this.drawEdgeWarning(g, tell, x, gy(x) - 62, clamp(age / 0.12, 0, 1) * fade, col);
     if (tell.aim) {
