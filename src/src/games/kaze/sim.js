@@ -63,7 +63,7 @@ export function step(s, I) {
   s.tick++; s.t += DT; s.pt += DT;
   const p = s.p; p.ox = p.x; p.oy = p.y; for (const f of s.foes) { f.ox = f.x; f.oy = f.y; }
   if (s.card) { s.card.t += DT; if (s.card.t > 5) s.card = null; }
-  if (s.hint) { s.hint.t += DT; if (s.hint.t > 4.5) s.hint = null; }
+  if (s.hint && !HINT_ENDS[s.hint.id]) { s.hint.t += DT; if (s.hint.t > 4.5) s.hint = null; }
   if (s.slow > 0) s.slow -= DT;
   updateWind(s, I);
   switch (s.phase) {
@@ -78,13 +78,31 @@ export function step(s, I) {
   }
   // a fight hint about a foe who is gone (dead, or the fight reset by a death) goes with him
   if (s.hint && s.hint.src != null && !s.foes.some((f) => f.id === s.hint.src && f.st !== 'dead')) s.hint = null;
+  if (s.hint && HINT_ENDS[s.hint.id]) tickFightHint(s);
   updateParticlesLogic(s);
   Object.assign(s.prev, I);
 }
 
-function hint(s, id, src) { if (s.hintsSeen[id]) return; s.hintsSeen[id] = 1; s.hint = { id, t: 0, src: src ?? null }; }
+function hint(s, id, src) { if (s.hintsSeen[id]) return; s.hintsSeen[id] = 1; s.hint = { id, t: 0, src: src ?? null }; if (HINT_ENDS[id]) { s.hint.wait = true; s.hint.w = 0; } }
+// Words never share the picture with moving blades. A fight hint waits until everyone is still, foes hold off while it is read
+// (COMBAT.hintRead), and the first cut anyone starts takes it away; an attack's hint cut short before it could be read comes back.
+const STEEL = { slash: 1, heavy: 1, counter: 1 };
+function bladesMove(s) { return !!STEEL[s.p.st] || s.foes.some((f) => f.st === 'wind' || f.st === 'act') || s.arrows.some((a) => !a.stuck); }
+function tickFightHint(s) {
+  const h = s.hint;
+  if (bladesMove(s)) { if (h.wait) { if ((h.w += DT) > 3) s.hint = null; return; } if (h.t < 1.2 && WARN[h.id] && (s.hintN = s.hintN || {}, s.hintN[h.id] = (s.hintN[h.id] || 0) + 1) <= 2) s.hintsSeen[h.id] = 0; s.hint = null; return; }
+  h.wait = false; h.t += DT; if (h.t > 4.5) s.hint = null;
+}
+function reading(s) { return !!(s.hint && HINT_ENDS[s.hint.id] && !s.hint.wait && s.hint.t < COMBAT.hintRead); }
+// the first time a kind of blow is met it is named before it comes, while he still stands there; true: not yet, he waits
+// (only in a still moment: someone who never stops swinging gets the blow, not the lecture)
+function warn(s, f) {
+  const how = answerWith(f, f.atk, s.p.arm), id = how === 'wind' ? { drop: 'arrowdrop', return: 'arrowback' }[ARMS[s.p.arm].arrows] || 'arrow' : how; if (s.hintsSeen[id] || (how === 'parry' && s.ch !== 0) || bladesMove(s)) return false;
+  hint(s, id, f.id); f.plan = f.atk; f.atk = null; return true;
+}
+const WARN = { parry: 1, dodge: 1, jump: 1, arrow: 1, arrowdrop: 1, arrowback: 1 }, moved = (st) => st !== 'ready' && st !== 'approach';
 // a fight hint is about one foe's moment: it goes when that moment does (his attack resolves, his opening closes, he dies)
-const HINT_ENDS = { parry: (st) => st !== 'wind' && st !== 'act', dodge: (st) => st !== 'wind' && st !== 'act', jump: (st) => st !== 'wind' && st !== 'act', arrow: (st) => st !== 'wind' && st !== 'act' && st !== 'rec', arrowdrop: (st) => st !== 'wind' && st !== 'act' && st !== 'rec', arrowback: (st) => st !== 'wind' && st !== 'act' && st !== 'rec', riposte: (st) => st !== 'opened', heavy: (st) => st === 'dead' };
+const HINT_ENDS = { parry: moved, dodge: moved, jump: moved, arrow: moved, arrowdrop: moved, arrowback: moved, riposte: (st) => st !== 'opened', heavy: (st) => st === 'dead', club: (st) => st === 'dead' };
 function hintFoeState(s, f, st) { const h = s.hint; if (h && h.src === f.id && HINT_ENDS[h.id] && HINT_ENDS[h.id](st)) s.hint = null; }
 
 function updateWind(s, I) {
@@ -504,7 +522,6 @@ function foeDef(f) { return f.boss ? BOSSES[f.boss] : FOES[f.type]; }
 // blow lands (an arrow glints as it is loosed), so the right answer given promptly is always right. A feint never glints.
 function windUp(s, f) { f.windT = windupOf(s, f.atk); f.told = false; f.slipped = 0; 
   const how = answerWith(f, f.atk, s.p.arm); cue(s, 'windup', { x: f.x, id: f.id, atk: f.atk, how });
-  if (how !== 'parry' || s.ch === 0) hint(s, how === 'wind' ? { drop: 'arrowdrop', return: 'arrowback' }[ARMS[s.p.arm].arrows] || 'arrow' : how, f.id); // the words come with the wind-up: time to read them
 }
 function glint(s, f) {
   f.told = true; f.tellN = (f.tellN || 0) + 1; f.lead = f.windT - f.stt; const how = answerWith(f, f.atk, s.p.arm);
@@ -553,9 +570,10 @@ function updateFoe(s, f) {
       if (f.boss && s.bossIntro > 0) { mv = 0; f.st = 'ready'; break; } // he stands and speaks
       f.readyT -= DT * d.aggr;
       const inRange = keep ? dist < COMBAT.sight : dist <= Math.max(F.range, hold) + COMBAT.reachIn; // he steps in during the windup to close the rest
-      if (f.readyT <= 0 && inRange && !s.token && s.tokenCD <= 0 && p.st !== 'dead' && s.phase === 'play') {
+      if (f.readyT <= 0 && inRange && !s.token && s.tokenCD <= 0 && !reading(s) && p.st !== 'dead' && s.phase === 'play') {
         const list = f.boss ? (f.phase === 2 ? F.p2 : F.p1) : F.moves;
         f.atk = pick(s, f.boss && (p.turtle || 0) >= 2 ? list.map((m) => [m[0], m[1] * (ATK[m[0]].red ? 4 : 1)]) : list);
+        if (f.plan && list.some((m) => m[0] === f.plan)) f.atk = f.plan; f.plan = null; if (warn(s, f)) break;
         if (f.boss && answerTo(f, f.atk) !== 'parry') p.turtle = 0;
         const fe = f.boss ? F.feint[f.phase - 1] : (F.feint || 0);
         f.feinting = rnd(s) < fe * d.feint; f.feintT = 0.18 + rnd(s) * 0.14;

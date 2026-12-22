@@ -12,7 +12,7 @@ import { Input } from './input.js';
 import { makeBot, botInput, makePersona, personaInput } from './bot.js';
 import { answerWith, BOSS_LINES, LESSON, DIFF, ATK, CHAPTERS, HAIKU, FOES, BOSSES, COMBAT } from './data.js';
 import { makeStore, DEFAULT_PROGRESS } from './save.js';
-import { makePlates, plateStep } from './plates.js';
+import { HINT, makePlates, plateStep } from './plates.js';
 import { SCORE, SCALES, STATE_SCALE, CH_KEYS, INSTR, TEMPO, loopBars, pitchClass, nextBar } from './score.js';
 
 let fails = 0, checks = 0;
@@ -305,7 +305,7 @@ console.log('11. combat honesty');
     const e = s.ev.find((q) => q.t === (BOSSES[type] ? 'boss' : 'fight'));
     for (const q of s.ev) if (q !== e) q.done = true;
     if (!BOSSES[type]) e.foes = [type];
-    s.p.x = s.p.ox = e.x - 80; step(s, blankInput()); s.cues.length = 0; s.bossIntro = 0; // (these tests start mid-duel)
+    s.p.x = s.p.ox = e.x - 80; step(s, blankInput()); s.cues.length = 0; s.bossIntro = 0; for (const k of ['parry', 'dodge', 'jump', 'arrow', 'heavy']) s.hintsSeen[k] = 1; // (these tests start mid-duel, the first words long read)
     const f = s.foes[0]; s.p.face = 1; f.face = -1; f.x = f.ox = s.p.x + (o.dist ?? 70);
     f.st = o.st ?? 'ready'; f.stt = 0.5; f.readyT = 99; f.engaged = o.engaged ?? true; f.guard = o.guard ?? 0;
     if (o.turned) f.face = 1;
@@ -401,7 +401,7 @@ console.log('11. combat honesty');
     for (let i = 0; i < 60 * 60 * 3; i++) {
       step(s, personaInput(s, m)); s.cues.length = 0;
       for (const f of s.foes) { if (f.st === 'dead' || f.st === 'enter' || s.p.st === 'dodge') continue; const d = Math.abs(f.x - s.p.x); closest = Math.min(closest, d); if (f.st === 'ready' && f.type !== 'archer' && !(s.bossIntro > 0) && (s.p.st === 'idle' || s.p.st === 'move')) rest.push(d); }
-      const h = s.hint; if (h && h.src != null) { hints++; const f = s.foes.find((q) => q.id === h.src); if (!f || f.st === 'dead' || (h.id === 'riposte' && f.st !== 'opened') || ((h.id === 'parry' || h.id === 'dodge') && f.st !== 'wind' && f.st !== 'act')) stale++; }
+      const h = s.hint; if (h && h.src != null) { hints++; const f = s.foes.find((q) => q.id === h.src); if (!f || f.st === 'dead' || (h.id === 'riposte' && f.st !== 'opened') || (['parry', 'dodge', 'jump', 'arrow'].includes(h.id) && f.st !== 'ready' && f.st !== 'approach')) stale++; }
     }
   }
   rest.sort((a, b) => a - b); const med = rest[rest.length >> 1];
@@ -593,7 +593,7 @@ console.log('14. defence');
     const s = createSim({ seed: o.seed ?? 3, difficulty: o.diff ?? 'blade', chapter: 4 }), boss = !!BOSSES[who], e = s.ev.find((q) => q.t === (boss ? 'boss' : 'fight')); for (const q of s.ev) if (q !== e) q.done = true;
     if (boss) e.boss = who; else e.foes = o.foes || [who]; s.arms = ['sword', 'split', 'spear', 'fans']; s.p.arm = o.arm || 'sword'; s.card = null;
     s.p.x = s.p.ox = e.x - 60; step(s, blankInput()); s.bossIntro = 0; s.cues.length = 0; const f = s.foes[0]; if (o.phase) f.phase = o.phase;
-    s.p.face = 1; f.x = f.ox = s.p.x + (o.dist ?? 105); f.face = -1; f.engaged = true; f.st = 'ready'; f.stt = 0.5; f.guard = 1; f.readyT = 0; s.tokenCD = 0; return { s, f, p: s.p };
+    s.p.face = 1; f.x = f.ox = s.p.x + (o.dist ?? 105); f.face = -1; f.engaged = true; f.st = 'ready'; f.stt = 0.5; f.guard = 1; f.readyT = 0; s.tokenCD = 0; if (!o.words) for (const k in HINT) s.hintsSeen[k] = 1; return { s, f, p: s.p };
   };
   // let him begin a swing of his own, then make it this one (feint: how long after the start he breaks it off)
   const swing = (o, atk, act, n = 240) => {
@@ -633,11 +633,12 @@ console.log('14. defence');
   // f. whole strokes: no blow takes a fraction, and on Story and Blade none takes everything
   { let worst = 0; for (const d of ['story', 'blade']) for (const who of [...Object.keys(FOES), ...Object.keys(BOSSES)]) for (const [atk, A] of Object.entries(ATK)) for (const st of ['idle', 'slash']) for (const phase of BOSSES[who] ? [1, 2] : [1]) { if (A.arrow && who !== 'archer') continue;
       const r = swing({ who, diff: d, phase, dist: A.arrow ? 300 : 105 }, atk, (I, q) => { if (st === 'slash' && q.f.st === 'wind' && q.f.windT - q.f.stt < 0.1 && q.p.st !== 'slash') I.slash = true; }), lost = r.p.hpMax - r.p.hp; worst = Math.max(worst, d === 'blade' ? lost : 0); ok(Number.isInteger(r.p.hp) && r.p.hp >= 1, `${d} ${who} ${atk} phase ${phase} into ${st}: ${r.p.hpMax} to ${r.p.hp}`); }
-    let frac = 0, lone = 0, most = 0, far = 0, runs = 0; const road = [];
+    let frac = 0, lone = 0, most = 0, far = 0, runs = 0, words = 0, over = 0; const road = [];
     for (let ch = 0; ch < 5; ch++) { let faced = 0; for (let seed = 1; seed <= 6; seed++) { const s = createSim({ seed: seed * 13, difficulty: ['blade', 'blade', 'lethal'][seed % 3], chapter: ch }), m = makePersona('learner', seed); runs++; let sw = 0;
-      for (let i = 0; i < 60 * 180 && s.ch === ch && s.phase !== 'narr' && s.phase !== 'ending'; i++) { const hp = s.p.hp, was = new Map(s.foes.map((f) => [f.id, f.st])); step(s, personaInput(s, m)); if (!Number.isInteger(s.p.hp)) frac++; if (s.phase === 'dead' && hp >= s.p.hpMax && s.diff !== 'lethal') lone++; most = Math.max(most, s.foes.filter((f) => f.st !== 'dead').length);
+      for (let i = 0; i < 60 * 180 && s.ch === ch && s.phase !== 'narr' && s.phase !== 'ending'; i++) { const hp = s.p.hp, was = new Map(s.foes.map((f) => [f.id, f.st])); step(s, personaInput(s, m)); if (!Number.isInteger(s.p.hp)) frac++; if (s.hint && s.hint.src != null && !s.hint.wait) { words++; if (['slash', 'heavy', 'counter'].includes(s.p.st) || s.foes.some((f) => f.st === 'wind' || f.st === 'act')) over++; } if (s.phase === 'dead' && hp >= s.p.hpMax && s.diff !== 'lethal') lone++; most = Math.max(most, s.foes.filter((f) => f.st !== 'dead').length);
         for (const f of s.foes) if (f.st === 'act' && was.get(f.id) !== 'act') { if (Math.abs(f.x - s.p.x) > COMBAT.sight + 60) far++; if (!f.boss) sw++; } s.cues.length = 0; } if (sw) faced++; } road.push(faced); }
     ok(frac === 0 && lone === 0, `${frac} fractions of health, ${lone} deaths in one blow over ${runs} learner runs`); ok(most <= COMBAT.maxFoes, `never more than ${COMBAT.maxFoes} against him (${most})`); ok(far === 0, `nobody strikes from out of sight (${far})`);
+    ok(words > 600 && over === 0, `fight words up for ${words} frames, ${over} of them over a moving blade`);
     // g. the road teaches: somebody gets to swing at a learner before the master does
     ok(road.every((x) => x >= 5), `a man on the road swings at a learner on ${road.join('/')} of 6 runs`);
     console.log(`  worst blow on Blade ${worst} of 4; at most ${most} foes at once; road foes swing at a learner on ${road.join('/')} of 6 runs per chapter`); }
@@ -650,6 +651,8 @@ console.log('14. defence');
     set(true); inp.hold(prev); set(false); inp.hold(prev); const tap = inp.snapshot(out).parry && !prev.parry, after = inp.snapshot(out).parry; ok(tap && !after, `${dev}: a tap inside the freeze arrives once`);
     prev.parry = true; set(true); inp.hold(prev); set(false); inp.hold(prev); set(true); inp.hold(prev); ok(!prev.parry && inp.snapshot(out).parry, `${dev}: let go and pressed again inside the freeze is a fresh press`); set(false); inp.hold(Object.assign(prev, { parry: true })); ok(!inp.snapshot(out).parry, `${dev}: a key let go in the freeze is up`);
   }
+  // the first heavy blow is named while he still stands there, long enough to read, and the words are gone before the club goes up
+  { const { s, f } = face('brute', { words: 1 }); let read = 0, first = null, after = 0; for (let i = 0; i < 60 * 8 && f.st !== 'act'; i++) { step(s, blankInput()); if (s.hint && s.hint.id === 'dodge' && !s.hint.wait) { if (f.st === 'wind') after++; else read++; } if (f.st === 'wind' && first == null) first = read; s.cues.length = 0; } ok(first * DT >= COMBAT.hintRead - 0.05 && after === 0 && f.st === 'act', `the warning stands ${(first * DT).toFixed(1)}s, then the blow (${f.st}, ${after} frames shared)`); }
   // h. behind his guard he turns to a man at his back, and gives ground from a man in front
   { const { s, f, p } = face('bandit'); f.x = p.x - 90; f.face = 1; f.readyT = 9; const I = blankInput(); I.parry = true; for (let i = 0; i < 12; i++) { f.readyT = 9; step(s, I); } f.atk = 'cut'; f.st = 'wind'; f.stt = 0; f.windT = 0.55; f.told = false; s.token = f.id; I.left = true; let out = '', piv = false; for (let i = 0; i < 50; i++) { step(s, I); for (const c of s.cues) { if (c.k === 'pivot') piv = true; if (['hurt', 'deflect', 'parry'].includes(c.k)) out = out || c.k; } s.cues.length = 0; } ok(piv && p.face === -1 && out === 'deflect', `a man at his back: he turns behind his guard (${out})`); }
   { const { s, f, p } = face('bandit'); f.atk = 'cut'; f.st = 'wind'; f.stt = 0; f.windT = 0.55; f.told = false; s.token = f.id; const I = blankInput(), x0 = p.x; I.parry = true; step(s, I); I.left = true; let out = ''; for (let i = 0; i < 50; i++) { step(s, I); for (const c of s.cues) if (['hurt', 'deflect', 'parry', 'pivot'].includes(c.k)) out = out || c.k; s.cues.length = 0; } ok(p.face === 1 && out === 'deflect' && p.x < x0, `a man in front: he backs away with his guard toward him (${out})`); }
