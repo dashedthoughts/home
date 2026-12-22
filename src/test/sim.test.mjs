@@ -76,13 +76,13 @@ function driver({ digital = false, delay = 0, pace = 1, cut = false } = {}) {
     const B = S.B, V = B.V, prof = sim.profile(S.car), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
     if (S.pi) {
       const p = T.paths[S.pi]; tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) { tx = b.x > 0 ? -1.6 : 1.6; break; }
-      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(22 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 44 * g)); } aim = vm * pace; k = T.curvature(p, S.bs + V * 0.12);
+      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(34 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 48 * g)); } aim = vm * pace; k = T.curvature(p, S.bs + V * 0.12);
     } else {
       tx = T.lineAt(S.d + V * 0.35); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => b.s0 - s > 0 && b.s0 - s < 75); if (turning) tx = turning.o0;
       if (!turning && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (g > -5 && g < look && Math.abs(o.x - c) < (o.w + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
       aim = at(S.d + V * 0.05) * pace; k = T.curvature(T.main, S.d + V * 0.12);
     }
-    const phi = clamp((tx - S.x) * (digital ? 0.04 : 0.05), -0.35, 0.35); q.push([clamp((k * V * V + (phi - B.phi) * V * (digital ? 2.6 : 5)) / gripAt(S.car, V, { grip: 1 }), -1, 1), V > aim + (digital ? 1.5 : 0.5)]); if (q.length > Math.round(delay / STEP) + 1) q.shift();
+    const phi = clamp((tx - S.x) * (digital ? 0.04 : 0.05), -0.35, 0.35); q.push([clamp((k * V * V + (phi - B.phi) * V * (digital ? 2.6 : 5)) / gripAt(S.car, V, { grip: S.pi ? 1.5 : 1 }), -1, 1), V > aim + (digital ? 1.5 : 0.5)]); if (q.length > Math.round(delay / STEP) + 1) q.shift();
     const [a, br] = q[0]; inp.auto = false; inp.hand = false; inp.up = !br; inp.down = br;
     if (digital) { st = Math.abs(a) > (st ? 0.22 : 0.42) ? Math.sign(a) : 0; inp.left = st < 0; inp.right = st > 0; inp.axis = 0; } else inp.axis = a;
     inp.boost = S.boost > 0.25 && Math.abs(k) < 0.004 && V > 25 && aim > V + 3;
@@ -133,9 +133,9 @@ check('wrecked, busted and parked are all real endings', () => {
 check('zen and free run never punish', () => { for (const mode of ['zen', 'free']) { const r = play({ config: { mode }, max: 60, hands: (inp) => { inp.up = true; } }); assert.equal(r.S.hp, 1); assert.ok(!r.ev.over); assert.equal(r.S.rivals.length, 0); } });
 check('a well timed start beats a held throttle', () => {
   const go = (f) => { const r = play({ config: { mode: 'trial' }, max: 6, hands: f }); return [r.S.d, r.all.find((e) => e.type === 'go')]; };
-  const [held] = go((i) => { i.up = true; }); let best = [0]; for (let w = 0.05; w < 1; w += 0.05) { const a = go((i, S) => { i.up = S.count < w; }); if (a[0] > best[0]) best = a; } say('start', held.toFixed(1), best[0].toFixed(1), best[1].launch); assert.ok(best[1].launch); assert.ok(best[0] > held + 1);
+  const [held] = go((i) => { i.up = true; }); let best = [0]; for (let w = 0.05; w < 1; w += 0.05) { const a = go((i, S) => { i.up = S.count < w; }); if (a[0] > best[0]) best = a; } say('start', held.toFixed(1), best[0].toFixed(1), best[1].launch); assert.ok(best[1].launch); assert.ok(best[0] > held + 4 && best[0] < held + 16);
 });
-check('both shortcuts can be driven end to end', () => { const r = play({ hands: driver({ cut: true, pace: 0.92 }), config: { mode: 'trial' } }); assert.ok(r.ev.fork >= 1 && r.ev.rejoin >= 1, JSON.stringify(r.ev)); assert.equal(r.end?.reason, 'finish'); say('lap with shortcuts', r.end.time.toFixed(1)); });
+check('both shortcuts can be driven end to end, and knowing them pays', () => { const r = play({ hands: driver({ cut: true, pace: 0.9 }), config: { mode: 'trial' } }), plain = play({ hands: driver({ pace: 0.9 }), config: { mode: 'trial' } }); assert.ok(r.ev.fork >= 1 && r.ev.rejoin >= 1, JSON.stringify(r.ev)); assert.equal(r.end?.reason, 'finish'); say('lap with shortcuts', r.end.time.toFixed(1), 'without', plain.end.time.toFixed(1)); assert.ok(r.end.time < plain.end.time - 0.6); });
 check('the demo driver behind the home page never stops or hits a wall', () => { const r = play({ mode: 'attract', max: 130, hands() {} }); assert.ok(r.S.d > 5000); assert.ok(!r.ev.wall && !r.ev.over && !r.ev.hit, JSON.stringify(r.ev)); });
 check('rain is slower', () => { const wet = trial(EXPERT, { weather: 'rain' }); say('rain', wet.end.time.toFixed(1)); assert.ok(wet.end.time > lap.end.time + 1); });
 

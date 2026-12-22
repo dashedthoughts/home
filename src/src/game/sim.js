@@ -255,9 +255,9 @@ export function createSim(opts = {}) {
     for (const K of S.cops) {
       const g = S.d - K.d;
       near = Math.min(near, g);
-      const cap = g < 5 ? S.B.V + 2.5 : g < 26 ? S.B.V + 7 + g * 0.2 : 999;
+      const cap = S.B.V < 17 && g < 40 ? (g < 4 ? 0 : g * 0.9) : g < 5 ? S.B.V + 2.5 : g < 26 ? S.B.V + 7 + g * 0.2 : 999;
       stepDriver(K, dt, 0.955 * (g > 60 ? 1.03 : 1), cap);
-      if (Math.abs(g) < 10 && S.B.V < 17 && !S.pi) held = true;
+      if (Math.abs(g) < 13 && S.B.V < 17 && !S.pi) held = true;
     }
     if (S.count <= 0 && !S.over) {
       S.bust = clamp(S.bust + (held ? dt / 2.1 : -dt * 0.8), 0, 1);
@@ -431,7 +431,7 @@ export function createSim(opts = {}) {
       B.throttle = inp.throttle; B.rpm += ((press ? 0.72 + 0.1 * Math.sin(S.time * 30) : 0.16) - B.rpm) * dt * 8;
       if (S.count <= 0) {
         S.launch = S.launchAt > 0 && S.launchAt <= 0.62 ? 'perfect' : S.launchAt > 0 && S.launchAt <= 1.1 ? 'good' : '';
-        if (S.launch) { B.kick = S.launch === 'perfect' ? 1.1 : 0.5; S.boost = Math.min(1, S.boost + (S.launch === 'perfect' ? 0.3 : 0.12)); B.V = S.launch === 'perfect' ? 6 : 3; }
+        if (S.launch) { B.kick = S.launch === 'perfect' ? 0.45 : 0.2; S.boost = Math.min(1, S.boost + (S.launch === 'perfect' ? 0.3 : 0.12)); B.V = S.launch === 'perfect' ? 2.6 : 1.2; }
         emit({ type: 'go', launch: S.launch });
       }
     }
@@ -449,6 +449,7 @@ export function createSim(opts = {}) {
 
     // ---- the car
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
+    if (S.pi) { env.grip *= 1.5; S.boost = Math.min(1, S.boost + dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
     if (S.kerb) env.grip *= 0.95;
     env.k = P.k; env.x = S.x; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing;
     env.assist = !!cfg.assist || !!R.assist || !racing;
@@ -470,7 +471,8 @@ export function createSim(opts = {}) {
     if (S.pi) {
       const b = branches[S.pi - 1], base = Math.floor((S.d - b.s0 + 1) / L) * L;
       S.bs = Math.max(0, S.bs + c * dt);
-      if (S.bs >= b.path.L) { S.d = base + b.s1 + (S.bs - b.path.L); S.x += b.o1; S.pi = 0; S.bs = 0; emit({ type: 'rejoin', name: b.name }); } else S.d = base + mainS(S.pi, S.bs);
+      if (S.bs >= b.path.L) { S.d = base + b.s1 + (S.bs - b.path.L); S.x += b.o1; S.pi = 0; S.bs = 0; B.kick = 0.7; S.boost = Math.min(1, S.boost + 0.35); emit({ type: 'rejoin', name: b.name }); } // a shortcut pays: out you come with a shove and a fuller tank
+      else S.d = base + mainS(S.pi, S.bs);
     } else {
       S.d += c * dt;
       const s0 = wrap(d0), s1 = wrap(S.d);
@@ -522,7 +524,7 @@ export function createSim(opts = {}) {
         }
       }
     }
-    if (wake > 0 && racing) { S.draft = Math.min(1, S.draft + dt * 1.5 * wake); S.boost = Math.min(1, S.boost + dt * 0.07); } else S.draft = Math.max(0, S.draft - dt * 1.4);
+    if (wake > 0 && racing) { S.draft = Math.min(1, S.draft + dt * 1.5 * wake); S.boost = Math.min(1, S.boost + dt * 0.1); } else S.draft = Math.max(0, S.draft - dt * 1.4);
 
     // ---- things in the shortcuts
     for (const k of S.blocks) {
