@@ -22,10 +22,10 @@ const isTouchDevice = () => typeof window !== 'undefined' && (navigator.maxTouch
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TOOLS = ['place', 'remove', 'paint', 'pick', 'box', 'line', 'select', 'stamp'];
 export const DEFAULT_HOTBAR = ['wood', 'plaster', 'rooftile', 'glass', 'lantern', 'neonpink', 'flowers', 'crate', 'paintcoral'].map((k) => ID[k]);
-const DH = 17.15; // the story opens late in the afternoon and each favour moves the evening on
+const DH = 17.35; // the story opens late in the afternoon and each favour moves the evening on
 const PRESETS = {
-  opening: { target: [25, 7, 41], yaw: -1.12, pitch: 0.36, dist: 54 }, // the shrine corner, looking down the shopping street
-  fly: { target: [46, 16, 46], yaw: -2.0, pitch: 0.62, dist: 128 }, // where the first visit begins
+  opening: { target: [22, 7, 44], yaw: -1.84, pitch: 0.3, dist: 48 }, // the shrine corner, looking down the shopping street
+  fly: { target: [44, 14, 47], yaw: -2.35, pitch: 0.6, dist: 118 }, // where the first visit begins
   night: { target: [30, 9, 46], yaw: -1.3, pitch: 0.42, dist: 72 },
   south: { target: [48, 12, 48], yaw: 0, pitch: 0.42, dist: 100 },
   north: { target: [48, 12, 48], yaw: Math.PI, pitch: 0.42, dist: 100 },
@@ -146,7 +146,7 @@ export class Game {
     this.renderer.setGhost(null); this.renderer.setStampGhost(null); this.drag = null;
     const n = this.req.done.length; this.life.extras(n >= 10 ? 6 : n >= 7 ? 4 : n >= 4 ? 2 : 0);
     if (r.finale) this._finale();
-    else this._wakeT = 1.5, this._wakeR = r.wakes;
+    else this._wakeT = 2.4, this._wakeR = r.wakes;
     this.emit();
   }
   _sitSomewhere(r) {
@@ -712,7 +712,7 @@ export class Game {
   }
   _updateHover() {
     const ui = this.ui, R = this.renderer;
-    if (ui.photo) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
+    if (ui.photo || ui.reqDone || ui.intro) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
     let h = null;
     if (ui.mode === 'walk') h = this.pick();
     else if (this.pointer.inside && !this.touch && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);
