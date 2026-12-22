@@ -261,7 +261,8 @@ function Credits({ E }) {
   const mine = E.haiku.slice(-5);
   return (<div className="kz-credits"><div className="kz-credits__roll">
     <h2><span lang="ja">風</span> KAZE</h2><p>A journey in ink, for the arcade of the city you just left.</p>
-    <p>Every brushstroke, every note and every gust was made by code, live, in your browser.</p>
+    <p>Every drawing, every note and every gust was made by code: no scans, no stock, no samples.</p>
+    <p className="kz-muted">The run is built on measured human running from Fukuchi, Fukuchi and Duarte, 2017 (figshare 4543435, CC BY 4.0).</p>
     {mine.length > 0 && <><h3>Your haiku</h3>{mine.map((h, i) => <figure key={i} className="kz-poem"><figcaption lang="ja">{h.jp}</figcaption>{h.lines.map((l, j) => <p key={j}>{l}</p>)}</figure>)}</>}
     <h3>Thank you for walking</h3><p>The wind will be here when you come back.</p>
   </div></div>);
