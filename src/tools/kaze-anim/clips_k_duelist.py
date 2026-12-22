@@ -12,11 +12,11 @@ CUT = lg(28, G, F(38, -30, 0, -62), y=30, x=11, yaw=18, st=8, pitch=40, sb=10, t
 STOP = lg(29, CUT, y=25.5, x=14, pitch=42, sb=16, ra=-26, sa=-22, ss=12)
 # the three
 HIP = lg(26, G, F(26, -28, 0, -40), y=31, x=-5, yaw=44, st=-62, pitch=30, sb=20, saya=.0, two=0., la=-60, lr=15, ls=6, lopen=0., ra=-116, rr=21, rs=-6, sa=-172, ss=4, re=24, le=24, hp=2, hy=12)
-OPEN1 = lg(28, G, F(40, -32, 0, -62), y=30, x=9, yaw=40, st=34, pitch=30, sb=6, two=0., ra=4, rr=28.4, rs=5, sa=8, ss=12, la=172, lr=27, ls=-4, lopen=1., saya=0., hp=2, hy=8, lens=.7)
-GONE1 = lg(28, OPEN1, y=28, x=11, yaw=52, st=44, ra=140, rr=27.5, rs=12, sa=164, ss=26, la=196, pitch=34)
+OPEN1 = lg(28, G, F(40, -32, 0, -62), y=29, x=11, yaw=4, st=42, pitch=38, sb=8, two=0., ra=2, rr=28.4, rs=5, sa=4, ss=10, la=172, lr=27, ls=-4, lopen=1., saya=0., hp=2, hy=8, lens=.7)
+GONE1 = lg(29, OPEN1, y=27, x=13, yaw=16, st=52, ra=150, rr=27.5, rs=10, sa=172, ss=20, la=196, pitch=32, sb=2)
 HIGH = f(G, F(18, -20, 0, -30), y=44, x=-6, yaw=64, st=-30, pitch=0, sb=-10, two=1., saya=0., ra=74, rr=17, rs=2, sa=128, ss=10, hp=6, hy=12, re=50, le=48)
 KESA = lg(29, G, F(40, -30, 0, -64), y=27, x=11, yaw=10, st=16, pitch=40, sb=20, two=1., saya=0., ra=-18, rr=28, rs=-2, sa=-24, ss=20, hp=4, hy=8, lens=.7)
-KNEEL = mk(KESA, F(39, -22, 0, -72), y=20.5, x=13, yaw=-4, st=24, pitch=38, sb=26, ra=-86, rr=25, rs=4, sa=-176, ss=16, two=.0, saya=0., la=164, lr=26, ls=-6, lopen=1., hp=4, lk=20)
+KNEEL = mk(KESA, F(39, -22, 0, -72), y=20.5, x=13, yaw=-4, st=24, pitch=38, sb=26, ra=-150, rr=28, rs=4, sa=-194, ss=8, two=.0, saya=0., la=164, lr=26, ls=-6, lopen=1., hp=4, lk=20)
 AWAY = f(G, F(16, -22, 0, -36, 0, 0, 20, 20), y=37, x=-7, yaw=-52, st=-34, pitch=22, sb=16, two=1., saya=0., ra=-70, rr=22, rs=-10, sa=196, ss=-26, hp=6, hy=-16, re=22, le=22)
 ROUND = lg(28, G, F(42, -34, 0, -66), y=27, x=10, yaw=-6, st=36, pitch=36, sb=14, two=0., saya=0., ra=4, rr=28.4, rs=6, sa=6, ss=24, la=172, lr=28, ls=-6, lopen=1., hp=0, hy=8, lens=.75)
 PAST = lg(29, ROUND, y=23, x=14, yaw=-30, st=46, pitch=38, sb=16, ra=-28, rr=27, rs=20, sa=-170, ss=26, la=158)
@@ -32,7 +32,7 @@ IAIT = lg(27, IAIW, y=28, x=-4, yaw=70, st=-36, pitch=34, sb=24, ra=-58, rr=14, 
 DRAW = lg(29, G, F(42, -34, 0, -66), y=27, x=11, yaw=-4, st=34, pitch=34, sb=10, two=0., saya=.6, ra=6, rr=28.4, rs=4, sa=10, ss=24, la=-120, lr=22, ls=-6, hp=0, hy=8, lens=.7)
 DRAWN = lg(30, DRAW, y=25, x=14, yaw=-16, st=46, ra=70, rr=28, rs=10, sa=96, ss=14, saya=0., la=-164, lr=26, lopen=1.)
 GUARDP = lg(26, G, F(24, -30, 0, -36), y=34, x=-4, yaw=56, st=-18, pitch=12, sb=6, two=1., saya=0., ra=-8, rr=18, rs=-2, sa=68, ss=-14, re=24, le=26, hp=4, hy=8)
-KNOCK = f(G, F(22, -28, 30, -10, 3, 0), y=43, x=-14, yaw=30, st=22, pitch=-24, sb=-30, saya=.0, lopen=1., ra=26, rr=27, sa=58, la=-30, lr=26, ls=-4, hp=-40, hr=10, hy=14, rk=20, lk=30)
+KNOCK = f(G, F(22, -28, 30, -10, 3, 0), y=43, x=-14, yaw=30, st=22, pitch=-24, sb=-30, saya=.0, lopen=1., ra=-14, rr=27, sa=44, la=-164, lr=27, ls=-4, hp=-32, hr=8, hy=14, rk=20, lk=30)
 FOLD = lg(28, G, F(20, -30, 0, -40), y=32, x=-12, yaw=64, st=24, pitch=38, sb=42, saya=0., lopen=1., ra=-128, rr=27, sa=-166, la=-54, lr=15, ls=6, hp=52, hy=-6, sr=-10)
 SPENT = mk(G, F(22, -22, 0, -76, 0, 1), y=24.5, x=-4, yaw=40, st=0, pitch=22, sb=26, two=1., saya=0., ra=-14, rr=21, rs=0, sa=-62, ss=0, hp=36, hy=14, rk=24, lk=16, re=24, le=24)
 KEYS = dict(guard=(G, 0), bow=(BOW, 0), cut=(CUT, 220), stop=(STOP, 20), hip=(HIP, 0), open1=(OPEN1, 200), gone1=(GONE1, 40), high=(HIGH, 0), kneel=(KNEEL, 30), away=(AWAY, 30), past=(PAST, 30), eye=(EYE_, 0), long=(LONG, 200), candle=(CANDLE, 0), bowed=(BOWED, 0), iait=(IAIT, 0), drawn=(DRAWN, 60), guardp=(GUARDP, 0), knock=(KNOCK, 0), spent=(SPENT, 0))
@@ -46,7 +46,7 @@ REST_ = mk(G, F(27, -24, 0, -30), y=40, x=4, pitch=10)
 C['cut'] = blow3([(0, G), (3, mk(G, y=33, x=-1, two=.5, saya=.3, ra=-62, rr=23, sa=-6)), (8, BOW), (12, still(BOW, y=.7, sb=-2, sa=2)), (15.6, still(BOW, y=-1.6, sb=-5, sa=7, x=-1.4)), (17, TALL), (18, CUT), (19.2, STOP), (24, still(STOP, y=-.5, sb=1)), (30, still(STOP, y=-.4, sb=1.4)),
     (32.6, mk(STOP, y=30, two=0., saya=.5, ra=-30, rr=27, rs=12, sa=36, ss=30, pitch=30)), (33.8, mk(STOP, y=30.6, two=0., saya=.8, ra=-58, rr=28.4, rs=12, sa=-62, ss=16, pitch=28)), (36, mk(REST_, sa=-56, ra=-54)), (40, G)], (18, 5, 18), A, HP)
 # ---- three breaths of one sentence: from the hip and out, down to the knee, round and through
-C['flurry'] = blow3([(0, G), (4.5, HIP), (8, still(HIP, y=-.8, st=-3)), (12, still(HIP, y=-1.8, st=-6, sb=3)), (13, mk(OPEN1, x=2, yaw=44, st=-14, ra=-56, sa=-70, ss=58, la=-120)), (14, OPEN1), (15.2, mk(OPEN1, x=10, y=29, st=40, ra=66, sa=84, ss=44)), (16.6, GONE1), (22, still(GONE1, y=-.8, sb=2, sa=5)), (26, mk(REST_, ra=30, sa=40, saya=.4)), (30, G)], (14, 5, 12), A, HP)
+C['flurry'] = blow3([(0, G), (4.5, HIP), (8, still(HIP, y=-.8, st=-3)), (12, still(HIP, y=-1.8, st=-6, sb=3)), (13, mk(OPEN1, x=2, yaw=44, st=-14, ra=-56, sa=-70, ss=58, la=-120)), (14, OPEN1), (15.2, mk(OPEN1, x=12, y=28, st=48, ra=66, sa=84, ss=44)), (16.6, GONE1), (22, still(GONE1, y=-.8, sb=2, sa=5)), (26, mk(REST_, y=35, ra=258, rr=26, sa=262, ss=52, saya=.3)), (30, mk(G, ra=320, sa=332))], (14, 5, 12), A, HP)
 C['flurry2'] = blow3([(0, G), (4.5, HIGH), (7, still(HIGH, y=.6)), (11, still(HIGH, y=-1.5, sb=-4, sa=10, st=-4)), (12, mk(TALL, x=3, y=41)), (13, KESA), (14.2, mk(KNEEL, ra=-56, sa=-100, ss=24, two=.6)), (15.4, KNEEL), (21, still(KNEEL, y=-.4, sb=2)), (25, mk(REST_, y=33, ra=-60, sa=-80, saya=.4)), (29, G)], (13, 5, 12), A, HP)
 T_ = lambda d: turned(d, -360)
 C['flurry3'] = blow3([(0, G), (5, AWAY), (8, still(AWAY, y=-.8)), (12, still(AWAY, y=-2, st=-5, yaw=-8)), (13, mk(AWAY, TOE(-170, -120, -120), F(8, 14, -20, -20, 5, 0), y=36, x=0, yaw=-170, st=-24, hy=-120, ra=-60, rr=24, sa=190, ss=-50)), (14, mk(T_(ROUND), F(30, -14, 0, -40, 7, 0), x=4, y=32, yaw=-300, st=4, ra=-20, sa=-40+360, ss=60, hy=-340)), (15, mk(T_(ROUND), sa=366)), (16.2, mk(T_(ROUND), x=12, y=25, yaw=-380, sa=290, ss=62, ra=-14, rs=14)), (17.6, mk(T_(PAST), sa=190)), (24, still(mk(T_(PAST), sa=190), y=-.5, sb=1.4)), (29, still(mk(T_(PAST), sa=190), y=-.4, sb=1)),
@@ -60,9 +60,9 @@ B0 = f(GUARDP, F(21, -32, 14, -30), y=33, x=-10, pitch=-8, sb=-8, sa=92, ra=8, r
 C['block'] = seq([(0, B0), (3, still(B0, x=-2, pitch=-2, sa=5)), (6.5, mk(GUARDP, x=-6, y=33)), (10, GUARDP)], 11, .3)
 C['stun'] = seq([(0, mk(KNOCK, x=-10, pitch=-17)), (2, KNOCK), (6.5, still(KNOCK, sb=-3, y=-1)), (10.6, mk(G, F(19, -32, 0, -34), y=33, x=-9, pitch=28, sb=20, hp=16, saya=.3, sa=-10)), (15, G)], 16, .4, dict(hp=.6))
 C['stun2'] = seq([(0, mk(FOLD, x=-9, y=34, pitch=30, sb=34)), (2, FOLD), (6.5, still(FOLD, y=-1.4, sb=3)), (10.6, mk(G, F(20, -32, 0, -34), y=38, x=-8, pitch=6, sb=6, hp=-6, saya=.4, ra=-96, sa=-120)), (13, mk(G, y=35, x=-2, ra=-46, sa=-40)), (15, G)], 16, .4, dict(hp=.6))
-C['openin'] = seq([(0, mk(KNOCK, x=-10, pitch=-17, ra=60, sa=96)), (2.5, still(KNOCK, x=-3, sb=-6, ra=56, sa=60)), (6, still(KNOCK, x=-4, sb=-7, ra=50, sa=50, y=-2)), (10.4, mk(SPENT, y=23, sb=34, two=.6, ra=-24, sa=-50), 'in'), (12.5, mk(SPENT, y=25.4)), (15, SPENT)], 16, .45, dict(hp=.8))
+C['openin'] = seq([(0, mk(KNOCK, x=-10, pitch=-17, sa=60)), (2.5, still(KNOCK, x=-3, sb=-6, ra=8, sa=24)), (6, still(KNOCK, x=-4, sb=-7, ra=4, sa=16, y=-2)), (10.4, mk(SPENT, y=23, sb=34, two=.6, ra=-24, sa=-50), 'in'), (12.5, mk(SPENT, y=25.4)), (15, SPENT)], 16, .45, dict(hp=.8))
 C['open'] = breath(SPENT, 22, 1.7, 1.1, lambda p, a, b, d: dict(sa=SPENT['sa'], ra=SPENT['ra'], sr=2*np.sin(2*np.pi*p)))
-STEP_ = f(G, F(19, -28, 0, -20), y=41, x=-9, yaw=58, st=-10, pitch=-6, sb=-4, sa=-52, ra=-56, hp=10, hy=-24)
+STEP_ = f(G, F(19, -28, 0, -20), y=39, x=-12, yaw=50, st=-16, pitch=-8, sb=-6, saya=0., lopen=1., sa=16, ss=4, ra=-20, rr=28, la=-150, lr=24, ls=-4, hp=4, hy=-16)
 C['fear'] = seq([(0, G), (3, mk(G, F(24, -30, 6, -30, 2, 0), y=39, x=-4)), (6, STEP_), (13, still(STEP_, hp=5, sa=-5)), (17, mk(STEP_, hy=8, hp=0, y=39, x=-7, pitch=4)), (22, mk(G, y=35, x=-1)), (25, G)], 26, 1., HP)
 # ---- he stands, holds the blade out flat and looks along it, as his teacher made them do every morning
 SIGHT = f(G, F(6, -9, 0, 0), y=50.4, x=-3, yaw=40, st=-10, pitch=-3, sb=0, saya=1., ra=2, rr=26, rs=-3, sa=3, ss=0, hp=2, hy=6, re=4)
@@ -76,19 +76,19 @@ def die1():
     """the blow turns him about; he takes one step, as if he had decided to leave; then there is nothing under him"""
     A = lambda x, y, t, r, l, rp, lp, **q: mk(G, LIMP, F(r, l, rp, lp), TOE(t, t, t), mk(dict(x=x, y=y, yaw=t, st=0, sr=0, hr=0, lens=.25), **q))
     e = full(G, LIMP, FT(-52, 60, 57, -86, -88, 1, 1), TOE(168, 168, 168), dict(y=8., x=-52, yaw=168., pitch=85, sb=3, hp=84, hy=160., ra=-164, rr=25, rs=6, la=-206, lr=24, ls=-7, re=8, le=8, rk=70, lk=70))
-    k = [(0, mk(KNOCK, LIMP, x=-9, y=43, pitch=-14, st=30, ra=40, la=150)), (3, mk(KNOCK, LIMP, x=-15, y=45, yaw=58, st=34, pitch=-26, sb=-30, ra=70, rr=28, la=168, lr=27, hy=30)), (6.5, A(-17, 47, 112, 0, -24, -50, 0, st=26, pitch=-10, sb=-16, hp=-20, hy=80, ra=12, rr=28, la=176, lr=27)),
+    k = [(0, mk(KNOCK, LIMP, x=-9, y=43, pitch=-14, st=30, ra=20, la=170)), (3, mk(KNOCK, LIMP, x=-15, y=45, yaw=58, st=34, pitch=-26, sb=-30, ra=70, rr=28, la=168, lr=27, hy=30)), (6.5, A(-17, 47, 112, 0, -24, -50, 0, st=26, pitch=-10, sb=-16, hp=-20, hy=80, ra=12, rr=28, la=176, lr=27)),
          (10, A(-24, 43, 164, -52, -14, 12, -50, pitch=16, sb=4, hp=-6, hy=156, ra=-8, rr=28.4, rs=4, la=20, lr=28, ls=-3, rk=20, lk=10), 'out'), (13, A(-27, 41, 168, -53, -14, 0, -58, pitch=20, sb=2, hp=-12, hy=162, ra=-14, rr=28, rs=4, la=10, lr=28, ls=-3)), (17, A(-29, 40, 168, -53, -14, 0, -62, pitch=22, sb=0, hp=-16, hy=162, ra=-24, rr=28, rs=4, la=-4, lr=28, ls=-3)),
          (20.4, KNL(G, -36, y=21.6, sb=26, pitch=10, hp=40, ra=-40, la=-50), 'in'), (22, KNL(G, -37, y=25, sb=10, pitch=10, hp=10, ra=-70, la=-78)), (24, KNL(G, -39, y=25.4, sb=4, pitch=22, hp=0, ra=-70, la=-90)), (28, mk(e, y=9.4, x=-50, pitch=79, rfy=3, lfy=3), 'in'), (29.2, mk(e, y=10.4, x=-51, pitch=82, rfy=6, lfy=4)), (31, e), (33, e)]
     c = clip(K(k, 34, dict(hp=.5)), dur=1.); let_go(c, w, 3, 15, 30, -540.); c['hold'] = True; return lay_saya(c, 1)
 C['die1'] = die1()
 def die5():
     """driven back on his heels with the point ploughing the road in front of him; it stops him; and there, on one knee behind his own sword, he stays"""
-    S_ = lambda x, **q: mk(G, F((x+40)/KF, (x+13)/KF, 26, 16, 14, 14), mk(dict(two=0., lopen=1., saya=0., x=x, y=35, yaw=40, st=8, pitch=2, sb=46, sr=0, hp=36, hy=12, rk=8, lk=12, ra=-24, rr=27, rs=2, la=6, lr=27, ls=0), **q))
+    S_ = lambda x, **q: mk(G, F((x+39)/KF, (x+16)/KF, 26, 16, 14, 14), mk(dict(two=0., lopen=1., saya=0., x=x, y=41, yaw=34, st=8, pitch=20, sb=42, sr=0, hp=36, hy=12, rk=8, lk=12, ra=-24, rr=27, rs=2, la=6, lr=27, ls=0), **q))
     N_ = mk(G, F(-13/KF, -62/KF, 0, -78, 0, 1), dict(two=1., saya=0., x=-37, y=25, yaw=44, st=0, pitch=20, sb=22, sr=0, hp=26, hy=12, ra=10, rr=24, rs=0, re=26, le=26, rk=26, lk=16, lens=.2))
-    k = [(0, S_(-9, y=37, pitch=10, sb=36)), (2.4, S_(-15)), (6, S_(-23, y=33, sb=48, pitch=4)), (11, S_(-31, y=31.6, sb=46, pitch=8, hp=24)), (14, mk(N_, x=-35, y=33, pitch=10, sb=30, two=.5)), (17, mk(N_, y=23, sb=30, hp=40), 'in'), (19, mk(N_, y=26, sb=18, hp=12)), (22, mk(N_, y=26.4, sb=8, pitch=16, hp=-6)), (27, mk(N_, y=26.2, sb=8, pitch=16, hp=-7)), (31, mk(N_, y=23.6, sb=32, pitch=24, hp=58), 'in'), (32.6, mk(N_, y=24.4, sb=29, pitch=23, hp=52)), (35, mk(N_, y=23.6, sb=32, pitch=24, hp=60)), (37, mk(N_, y=23.6, sb=32, pitch=24, hp=60))]
+    k = [(0, S_(-9, y=42, pitch=14, sb=36)), (2.4, S_(-15)), (6, S_(-23, y=39.4, sb=46)), (11, S_(-31, y=38, sb=44, pitch=22, hp=24)), (14, mk(N_, x=-35, y=33, pitch=10, sb=30, two=.5)), (17, mk(N_, y=23, sb=30, hp=40), 'in'), (19, mk(N_, y=26, sb=18, hp=12)), (22, mk(N_, y=26.4, sb=8, pitch=16, hp=-6)), (27, mk(N_, y=26.2, sb=8, pitch=16, hp=-7)), (31, mk(N_, y=23.6, sb=32, pitch=24, hp=58), 'in'), (32.6, mk(N_, y=24.4, sb=29, pitch=23, hp=52)), (35, mk(N_, y=23.6, sb=32, pitch=24, hp=60)), (37, mk(N_, y=23.6, sb=32, pitch=24, hp=60))]
     c = clip(K(k, 38, dict(hp=.5)), dur=1.19)
     for i in range(38):
-        u = float(np.clip((i-1)/13., 0, 1)); lean_on(c, w, i, i, (float(np.interp(i, [0, 3, 11, 17], [66, 55, 38, 12])), .8), float(np.interp(i, [0, 4, 11, 17, 21, 31, 37], [-22, -24, -27, -56, -66, -62, -61])), ease=1)
+        u = float(np.clip((i-1)/13., 0, 1)); lean_on(c, w, i, i, (float(np.interp(i, [0, 3, 11, 17], [48, 41, 24, 12])), .8), float(np.interp(i, [0, 4, 11, 17, 21, 31, 37], [-50, -58, -62, -58, -66, -62, -61])), ease=1)
     c['hold'] = True; return lay_saya(c, 1)
 C['die5'] = die5()
 C['die3'] = lay_saya(spun(w, G, 40, 1.38, (4, 17, 40, -360), 1, up=48), 1)
@@ -108,6 +108,6 @@ def die4():
     c = clip(K(k, 50, dict(hp=.6)), dur=50/28); let_go(c, w, 24, 2, 40, 0.); c['hold'] = True; return lay_saya(c, -1)
 C['die4'] = die4()
 for n_, c_ in C.items():
-    if n_ == 'flurry3': rest(c_, G)
+    if n_ in ('flurry', 'flurry3'): rest(c_, G)
     if n_ not in ('walk', 'charge', 'open', 'openin'): onsheet(clear(c_, w), w)
 LOOKS = {w: LOOK}; ALL = {w: finish(w, C)}

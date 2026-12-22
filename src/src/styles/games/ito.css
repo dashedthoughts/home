@@ -93,6 +93,7 @@
 .ito-hud__mark[data-off='0'] i { display: none; }
 .ito-hud__mark span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font: 700 .98rem / 1 var(--head); background: rgba(42,26,58,.85); border-radius: 7px; padding: 5px 8px; white-space: nowrap; }
 .ito-hud__mark[data-off='1'] span { top: 36px; }
+.ito-hud__mark--cut i, .ito-hud__mark--cut span { background: var(--yel); color: var(--ink); } .ito-hud__mark--cut i { border-color: var(--ink); } .ito-hud__mark--cut i::after { background: var(--ink); }
 .ito-hud__noline { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font: 600 1rem / 1.2 var(--body); background: rgba(42,26,58,.82); padding: 7px 12px; border-radius: 9px; opacity: 0; transition: opacity .2s; white-space: nowrap; }
 .ito-hud__noline[data-on='1'] { opacity: 1; }
 .ito-pausebtn { position: absolute; top: 14px; right: 14px; z-index: 8; width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(42,26,58,.82); display: flex; gap: 5px; align-items: center; justify-content: center; cursor: pointer; }
@@ -113,7 +114,7 @@
 .ito-res__said { margin: 0; font: 600 1.3rem / 1.32 var(--body); text-wrap: pretty; }
 .ito-res__said q { quotes: '“' '”'; } .ito-res__said cite { display: block; margin-top: 4px; font: 500 .95rem / 1.2 var(--body); opacity: .75; }
 .ito-res__line { display: flex; align-items: center; gap: 14px; }
-.ito-res__line strong { font: 700 2.3rem / 1 var(--head); font-variant-numeric: tabular-nums; }
+.ito-res__line strong { white-space: nowrap; font: 700 2.3rem / 1 var(--head); font-variant-numeric: tabular-nums; }
 .ito-res__line span { font: 500 .98rem / 1.35 var(--body); }
 .ito-res__hana { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; font: 500 1rem / 1.4 var(--body); background: var(--shade); border-radius: 10px; padding: 10px 12px; }
 .ito-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 2px 0; }
@@ -165,9 +166,13 @@
   .ito-title { align-content: end; background: linear-gradient(0deg, rgba(30,18,60,.8), rgba(30,18,60,.4) 48%, transparent 72%); } .ito-title__card { max-width: none; gap: 14px; }
   .ito-jobs ol { gap: 28px 10px; } .ito-jobs li:nth-child(n)::before { left: -10px; } .ito-jobs li:nth-child(2n+1)::before { left: 0; } .ito-tag { padding: 10px; min-height: 160px; } .ito-tag strong { font-size: 1.15rem; } .ito-tag__line { font-size: .88rem; }
   .ito-jobs, .ito__center:has(.ito-jobs) { align-content: start; }
+  .ito--touch .ito-hud__chain { left: 14px; bottom: 150px; }
   .ito-hud__job { gap: 10px; padding: 6px 11px; } .ito-hud__bar { width: 116px; }
 }
 @container (max-height: 440px) {
+  .ito--touch .ito-coach { top: auto; bottom: 14px; left: calc(50% - 20px); gap: 8px; padding: 6px 10px 6px 6px; white-space: normal; width: max-content; max-width: calc(100cqw - 470px); box-sizing: border-box; } .ito--touch .ito-coach b { white-space: nowrap; font-size: 1rem; padding: 6px 9px; } .ito--touch .ito-coach span { font-size: .92rem; }
+  .ito--touch .ito-hud__chain { left: 14px; bottom: auto; top: 98px; }
+  .ito-radio { width: 250px; padding: 8px 10px; gap: 9px; } .ito-radio span { font-size: .9rem; line-height: 1.3; } .ito-radio b { width: 28px; height: 28px; line-height: 28px; font-size: 1rem; }
   .ito-title__card { gap: 10px; max-width: 320px; } .ito-logo__kanji { font-size: 4.2rem; } .ito-logo__latin { font-size: 2.5rem; } .ito-title__premise { font-size: 1rem; } .ito-title { align-content: center; }
   .ito-panel { width: min(100%, 560px); padding: 14px 18px; gap: 8px; } .ito-btn { min-height: 44px; padding: 8px 14px; }
   .ito-res__card { gap: 8px; padding: 12px 16px; width: min(100%, 520px); } .ito-res__said { font-size: 1.08rem; } .ito-res__line strong { font-size: 1.7rem; } .ito-medal--big { width: 34px; height: 34px; } .ito-res__hana { padding: 6px 10px; font-size: .94rem; }

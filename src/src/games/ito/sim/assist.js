@@ -23,10 +23,11 @@ export function assistCamera(cam, pl, dt, ring) {
   }
   if (target !== null) cam.yaw += wrap(target - cam.yaw) * Math.min(1, dt * rate);
   // pitch: a little above level, following climb and fall; frame the ring as it gets close
-  let wantP = -0.14 - Math.max(-0.3, Math.min(0.3, pl.vy * 0.006));
-  if (ring) {
+  // a dive looks down at the street it is falling into (half as far with reduced motion)
+  let wantP = pl.dive ? Math.max(-0.85, -0.14 + pl.vy * 0.014) * (cam.calm ? 0.5 : 1) : -0.14 + Math.max(-0.3, Math.min(0.3, pl.vy * 0.006));
+  if (ring && !pl.dive) {
     const hd = Math.hypot(ring.x - pl.x, ring.z - pl.z);
     if (hd < 90) wantP = wantP * 0.5 + 0.5 * Math.max(-0.5, Math.min(0.25, Math.atan2(ring.y - pl.y - 1, Math.max(hd, 1))));
   }
-  if (hs > 6 || ring) cam.pitch += (wantP - cam.pitch) * Math.min(1, dt * 1.2);
+  if (hs > 6 || ring) cam.pitch += (wantP - cam.pitch) * Math.min(1, dt * (pl.dive ? 3.4 : 1.2));
 }

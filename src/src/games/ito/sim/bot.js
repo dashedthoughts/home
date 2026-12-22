@@ -56,11 +56,11 @@ function rollout(sim, plan, tg, magnetFn) {
     t += ROLL_DT;
     for (let e = 0; e < scratchEv.length; e++) {
       const ty = scratchEv[e].type;
-      if (ty === 'land' && scratchEv[e].street) cost += 40;
+      if (ty === 'land' && scratchEv[e].street) cost += tg.box === -2 ? 0 : 40;
       else if (ty === 'wall') cost += 4;
       else if (ty === 'land') cost += tg.person ? 0 : 3;
     }
-    if (pl.y < 12) cost += (12 - pl.y) * ROLL_DT * 2;
+    if (pl.y < 12 && tg.box !== -2) cost += (12 - pl.y) * ROLL_DT * 2;
     const d = segD(px, py, pz, pl.x, pl.y, pl.z, tg);
     if (d < minD) minD = d;
     if (d < (tg.person ? 5 : 8)) return cost + t; // threads the ring (with margin)
@@ -68,7 +68,7 @@ function rollout(sim, plan, tg, magnetFn) {
   }
   const dEnd = Math.hypot(tg.x - pl.x, tg.y - pl.y, tg.z - pl.z);
   let c = cost + HORIZON + 6 + Math.min(minD, dEnd) * 0.25 + dEnd * 0.35;
-  if (pl.y < 14) c += (14 - pl.y) * 1.5;
+  if (pl.y < 14 && tg.box !== -2) c += (14 - pl.y) * 1.5;
   // speed is future progress
   c -= Math.hypot(pl.vx, pl.vz) * 0.12;
   return c;

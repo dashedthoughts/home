@@ -38,11 +38,11 @@ GP = mk(GUARDP, ra=-210); B0 = mk(GP, x=-11, y=33, pitch=10, sb=16, la=6, lr=14,
 C['block'] = seq([(0, B0), (3, still(B0, x=-1.5, sb=-2, sa=4)), (7, mk(GP, x=-8, y=32, sb=30)), (10, GP)], 11, .3)
 C['stun'] = seq([(0, mk(KNOCK, x=-9, pitch=-13)), (2.4, KNOCK), (6.5, still(KNOCK, sb=-2, y=-1, la=8)), (10.8, mk(G, F(-29, 20, -14, 0), y=33, x=-8, pitch=34, sb=30, hp=16)), (15, G)], 16, .4, dict(hp=.6))
 C['stun2'] = seq([(0, mk(FOLD, x=-8, y=36, pitch=26, sb=34)), (2.4, FOLD), (6.5, still(FOLD, y=-1.4, sb=3)), (10.8, mk(G, F(-29, 20, -14, 0), y=39, x=-7, pitch=12, sb=10, hp=-10, hr=8)), (15, G)], 16, .4, dict(hp=.6))
-def lean(P, a, b): return hold_at(P, w, a, b, 17, 55.8)
+def lean(P, a, b, x=33): return hold_at(P, w, a, b, x, 55.8)
 C['open'] = breath(SAG, 22, 3., 1.1, lambda p, a, b, d: dict(sa=-89., hr=5*np.sin(2*np.pi*p), roll=2*np.sin(2*np.pi*p))); lean(C['open']['poses'], 0, 21)
 _o = C['open']['poses'][0]; K1 = mk(KNOCK, ra=-166+180, sa=80)
 C['openin'] = seq([(0, mk(KNOCK, x=-9, pitch=-13)), (2.4, still(KNOCK, x=-3, sb=-4)), (6, still(KNOCK, x=-3, sb=-6, y=-1)), (10.6, mk(SAG, x=-11, y=38, sb=26, ra=-104, rr=20, sa=250, two=.5)), (13, mk(_o, y=33.4, sa=271)), (15, mk(_o, sa=271))], 16, .45, dict(hp=.8))
-DULL = f(G, F(-29, 17, 0, 0), y=39, x=-9, yaw=50, pitch=2, sb=4, la=-44, lr=25, lopen=1., ra=-118, sa=232, hp=-8, hy=-14, rk=34, lk=30)
+DULL = f(G, F(-30, 13, 0, 8, 0, 1), y=39, x=-15, yaw=56, st=8, pitch=-6, sb=-2, la=22, lr=19, le=40, ra=-150, sa=212, hp=0, hy=4, rk=40, lk=26)
 C['fear'] = seq([(0, G), (4, mk(G, F(-29, 22, 0, 0, 0, 3), y=39, x=-4, pitch=14, sb=12)), (7.4, DULL), (11, still(DULL, y=-.8, hp=10, hy=8)), (13, still(DULL, y=-1.2, hp=18, hy=22, hr=9, sb=8)), (15, still(DULL, y=-1.2, hp=18, hy=0, hr=-9, sb=8)), (18, mk(G, F(-29, 21, -10, 0), y=33, x=-5, pitch=32, sb=30, hp=4)), (22, mk(G, y=37)), (25, G)], 26, 1.05, dict(hy=.6, hp=.5))
 # ---- two knocks on the boards, so that you know he is in
 UP_ = mk(G, y=38, x=-2, yaw=50, st=-16, pitch=14, sb=10, ra=-250, rr=22, re=44, sa=116, la=-8, lr=21, hp=-6); KN_ = mk(G, y=34.6, x=2, yaw=40, st=6, pitch=28, sb=26, ra=-364, rr=22, sa=22, la=-8, lr=20, hp=6)
@@ -60,10 +60,10 @@ C['die5'] = thrown_fold(w, G, 38, 1.36, X=(-12, -22, -26, -31, -34, -37), Y=(42,
 def die3():
     """he keeps coming. One step; another; both hands out for you; and he runs out of road"""
     W_ = lambda x, r, l, rp, lp, **q: mk(G, LIMP, F(r, l, rp, lp), mk(dict(x=x, yaw=30, st=0, pitch=16, sb=10, sr=0, hr=0, hp=-8, hy=10, rk=24, lk=24, lens=.2), **q))
-    k = [(0, mk(KNOCK, x=-9, y=43, pitch=-14)), (3, mk(KNOCK, x=-13)), (6, still(KNOCK, x=-1, y=-1, sb=-2)), (9, W_(-9, -26, 12, -34, 0, y=41, pitch=16, sb=20, hp=16, ra=-110, rr=26, la=-50, lr=24)), (13, W_(0, 26, 8, 16, -44, y=41, yaw=16, st=14, pitch=20, sb=10, roll=6, ra=-40, rr=27, la=-10, lr=26)), (15, W_(5, 27, 4, 0, -60, y=36, yaw=14, st=16, pitch=26, sb=16, roll=8, ra=-30, rr=27, la=0, lr=26)),
-         (20, W_(17, 26, 46, -50, 14, y=41, yaw=44, st=-10, pitch=18, sb=4, roll=-6, hp=-14, ra=0, rr=28, la=14, lr=28)), (22, W_(23, 24, 47, -66, 0, y=37, yaw=46, st=-10, pitch=24, sb=4, roll=-6, hp=-16, ra=6, rr=28, la=18, lr=28)), (26, W_(28, 27, 47, -76, -8, y=42, yaw=40, st=-6, pitch=26, sb=0, roll=-2, hp=-20, ra=10, rr=28.4, la=22, lr=28.4))]
-    e = FACE(G, 58, y=10.6, r=(-58, 1, -86), l=(-50, 1, -84), ra=6, rr=26, la=-14, lr=26, rs=12, ls=-10, lk=80)
-    k += [(31, mk(e, y=11, x=56, pitch=80, ra=30, la=10, hp=66), 'in'), (32.6, mk(e, y=14.4, pitch=78, rfy=9, lfy=12, hp=70)), (34.4, e, 'in'), (35.4, mk(e, y=11.4)), (36.6, e), (39, e)]
+    k = [(0, mk(KNOCK, x=-9, y=43, pitch=-14)), (3, mk(KNOCK, x=-13)), (6, still(KNOCK, x=-1, y=-1, sb=-2)), (8.6, W_(-4, -20, 17, -30, 0, y=41, pitch=20, sb=20, hp=16, ra=-110, rr=26, la=-50, lr=24)), (13, W_(16, 42, 17, 18, -54, y=38, yaw=16, st=14, pitch=20, sb=10, roll=6, ra=-40, rr=27, la=-10, lr=26)), (15, W_(22, 42, 16, 0, -66, y=33, yaw=14, st=16, pitch=26, sb=16, roll=8, ra=-30, rr=27, la=0, lr=26)),
+         (21, W_(36, 42, 30, -30, -40, y=45, yaw=30, st=-4, pitch=18, sb=4, roll=-6, hp=-14, ra=0, rr=28, la=14, lr=28)), (24, W_(38, 42, 31, -40, -50, y=46.4, yaw=30, st=-4, pitch=24, sb=4, roll=-6, hp=-16, ra=6, rr=28, la=18, lr=28)), (26.6, W_(42, 42, 33, -56, -64, y=45, yaw=30, st=-6, pitch=26, sb=0, roll=-2, hp=-20, ra=10, rr=28.4, la=22, lr=28.4))]
+    e = FACE(G, 56, y=10.6, r=(-58, 1, -86), l=(-50, 1, -84), ra=6, rr=26, la=-14, lr=26, rs=12, ls=-10, lk=80)
+    k += [(31, mk(e, y=11, x=54, pitch=80, ra=30, la=10, hp=66), 'in'), (32.6, mk(e, y=14.4, pitch=78, rfy=9, lfy=12, hp=70)), (34.4, e, 'in'), (35.4, mk(e, y=11.4)), (36.6, e), (39, e)]
     c = clip(step(K(k, 40, dict(hp=.5))), dur=1.54); let_go(c, w, 4, 9, -44, 180.); c['hold'] = True; return c
 C['die3'] = die3()
 def die2():
@@ -77,7 +77,7 @@ def die4():
     """on his knees, both hands on the club stood upright in the road; he lifts his head once; it comes down and he does not"""
     k_ = lambda y, **q: KNP(G, -4, y=y, two=1., sa=271., lopen=0., rk=50, lk=50, **q)
     k = [(0, mk(KNOCK, x=-9, pitch=-13)), (2.6, KNOCK), (8, mk(SAG, x=-10, y=39, sb=24, ra=-104, rr=20, sa=250, two=.5)), (11, mk(SAG, sa=271, x=-9)), (15.6, k_(22, sb=34, pitch=20, hp=46), 'in'), (17.4, k_(25.6, sb=26, pitch=16, hp=36)), (24, k_(25, sb=28, pitch=18, hp=42)), (30, k_(26, sb=4, pitch=8, hp=-22)), (35, k_(26, sb=2, pitch=8, hp=-26)), (39.6, k_(23, sb=40, pitch=26, hp=64), 'in'), (41.4, k_(24, sb=36, pitch=25, hp=58)), (44, k_(22.6, sb=42, pitch=27, hp=70)), (49, k_(22.4, sb=43, pitch=27, hp=72))]
-    P = step(K(k, 50, dict(hp=.5))); lean(P, 11, 49); c = clip(P, dur=50/28); c['hold'] = True; return c
+    P = step(K(k, 50, dict(hp=.5))); lean(P, 11, 49, 27); c = clip(P, dur=50/28); c['hold'] = True; return c
 C['die4'] = die4()
 for n_, c_ in C.items():
     if n_ in ('overhead', 'atk_b'): rest(c_, G)

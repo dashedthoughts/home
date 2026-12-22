@@ -71,7 +71,7 @@ TH = mk(TC, y=23.5, x=-8, pitch=47, sb=15, sa=-4, la=150)
 C['thrust'] = att([(0, S1), (3, mk(S1, F(15, -36, 10, 0), x=-20, y=39, lean=-10, yaw=66, ra=60, rr=14, sa=2)), (6, TW), (8, still(TW, lean=-4, x=-1.5, y=-1, hr=8)), (10, still(TW, lean=-3, x=-1, y=-1)), (12, still(TW, lean=-6, x=-2.4, y=-1.6, hr=5)), (16, still(TW, lean=-6.6, x=-2.8, y=-2, hr=5)),
     (17, mk(TM, drag=1)), (18, mk(TC, drag=1)), (19.4, TH), (31, still(TH, y=-.7, sb=1.5, la=-14)), (37, mk(S1, F(24, -31, 4, -10), x=-12, y=33, lean=8, bow=2, yaw=44, ra=-20, rr=18)), (42, still(S1, lean=-6, x=-3, hr=6)), (46, S1)], (18, 7, 22), (.55, .12, .5))
 # sweep: the pole goes over and behind him, he sits down after it, and mows the ground
-SW = mk(O, F(32, -26, 0, -34, 2, 0, 12, 44), y=24.5, x=-12, yaw=118, st=-20, pitch=16, sb=20, ra=200, rr=26, rs=2, az=158., el=-14., la=-30, lr=24, hp=6, hy=20, hr=6, rk=20, lk=58, cam=2., lens=.1)
+SW = mk(O, F(28, -26, 0, -34, 2, 0, 12, 44), y=24.5, x=-11, yaw=118, st=-20, pitch=16, sb=20, ra=200, rr=20, rs=2, az=158., el=-14., la=-30, lr=24, hp=6, hy=20, hr=6, rk=20, lk=58, cam=2., lens=.1)
 SM = mk(O, F(30, -36, 0, -44, 3, -3), y=24.5, x=-11, yaw=62, st=-6, pitch=28, sb=16, ra=-70, rr=26, rs=6, az=92., el=-9., la=-160, lr=25, hp=2, hy=10, rk=24, lk=36, lens=.45)
 SC = mk(O, F(30, -48, 0, -60, 4, -6), y=21, x=-10, yaw=12, st=22, pitch=40, sb=18, ra=-24, rr=28.4, rs=4, az=6., el=-12., la=150, lr=26, hp=-4, hy=8, rk=22, lk=10, cam=-10, lens=.55)
 SH = mk(O, F(30, -48, 0, -60, 4, -6), y=21, x=-8, yaw=-46, st=-34, pitch=20, sb=16, ra=-4, rr=20, rs=-14, az=-164., el=-9., la=196, lr=26, hp=-2, hy=8, rk=22, lk=10, cam=4, lens=.5)      # it has gone all the way round him; he looks back over the shaft

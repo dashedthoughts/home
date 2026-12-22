@@ -34,11 +34,12 @@ const L1 = new THREE.Vector3(0.35, 0.8, 0.45).normalize();
 /** fixed night shading for a face: sky from above, a little from one side */
 export const shade = (nx, ny, nz) => 0.5 + 0.32 * ny + 0.22 * (nx * L1.x + nz * L1.z);
 
-export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true) { // counter-clockwise from outside
+export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true, far = c) { // counter-clockwise from outside; far = colour of p1 and p2, when light changes along it
   e1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); e2.set(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
+  if (e2.lengthSq() < 1e-9) e2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]); // a triangle written as a quad (the caps)
   nn.crossVectors(e1, e2).normalize();
   const k = glow > 0 || !sh ? 1 : shade(nn.x, nn.y, nn.z), i = b.n;
-  for (const p of [p0, p1, p2, p3]) { b.a.position.push(p[0], p[1], p[2]); b.a.normal.push(nn.x, nn.y, nn.z); b.a.aC.push(c[0] * k, c[1] * k, c[2] * k, glow); }
+  let n = 0; for (const p of [p0, p1, p2, p3]) { const q = n === 1 || n === 2 ? far : c; n++; b.a.position.push(p[0], p[1], p[2]); b.a.normal.push(nn.x, nn.y, nn.z); b.a.aC.push(q[0] * k, q[1] * k, q[2] * k, glow); }
   b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
 }
 const v = new THREE.Vector3();
