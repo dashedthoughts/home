@@ -120,7 +120,7 @@
 .m-intro::before, .m-intro::after { content: ''; position: absolute; left: 0; right: 0; height: 6vh; background: #0a0710; } .m-intro::before { top: 0; } .m-intro::after { bottom: 0; }
 .m-intro__t { margin: 0 0 6px; display: flex; align-items: center; gap: 0.2em; font: 700 clamp(54px, 11vw, 124px)/0.9 var(--f-display); letter-spacing: 0.08em; color: #fff7e8; text-shadow: 0 4px 0 rgba(34, 26, 40, 0.55), 0 10px 40px rgba(0, 0, 0, 0.5); }
 .m-intro__t span { font: 900 0.82em/1 'Noto Sans JP', sans-serif; color: var(--m-acc); letter-spacing: 0; }
-.m-intro p { margin: 0; font: 600 clamp(17px, 2.1vw, 24px)/1.35 var(--f-display); color: #fff1d8; text-shadow: 0 2px 8px #000; animation: m-in 900ms 500ms both; } .m-intro p + p { animation-delay: 1500ms; color: var(--m-acc); }
+.m-intro p { margin: 0; text-wrap: balance; font: 600 clamp(17px, 2.1vw, 24px)/1.35 var(--f-display); color: #fff1d8; text-shadow: 0 2px 8px #000; animation: m-in 900ms 500ms both; } .m-intro p + p { animation-delay: 1500ms; color: var(--m-acc); }
 .m-intro__skip { margin-top: 14px; border: 0; background: transparent; font: 600 15px/1 var(--f-display) !important; color: rgba(255, 244, 224, 0.75) !important; min-height: 44px; padding: 0 18px; z-index: 1; }
 @keyframes m-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -235,7 +235,7 @@
   .m-tray { left: 8px; bottom: 78px; transform: none; width: calc(100% - 16px); padding: 6px; } .m-tray__tabs { overflow-x: auto; scrollbar-width: none; } .m-tray__tabs button { padding: 0 9px; min-height: 36px; flex: 0 0 auto; } .m-tray__tabs .m-turn { position: sticky; right: 0; }
   .m-piece { flex-basis: 84px; } .m-piece img { width: 60px; height: 60px; }
   .m-ctx { bottom: 146px; } .m-ctx__lbl { display: none; }
-  .m-toast { bottom: 148px; } .has-tray .m-toast { bottom: 246px; } .is-asking .m-toast { bottom: 250px; }
+  .m-toast { bottom: 148px; width: max-content; } .has-tray .m-toast { bottom: 246px; } .is-asking .m-toast { bottom: 250px; }
   .is-asking .m-tools { display: none; }
   .m-say { bottom: 12px; width: calc(100% - 20px); grid-template-columns: 86px 1fr; padding: 0 12px 14px 4px; } .m-say__face { width: 84px; margin: 0 0 -14px 0; align-self: end; } .m-say__body { padding: 14px 0 0 6px; } .m-say p { font-size: 17px; } .m-say small { flex-wrap: wrap; row-gap: 5px; } .m-say small > span:not(.m-lan) { display: none; } .m-lan i { width: 6px; height: 9px; } .m-cta { padding: 0 16px; } .m-alt { padding: 0 9px; }
   .m-job { top: 64px; left: 8px; right: 8px; transform: none; gap: 9px; white-space: normal; animation: none; } .m-job div { flex: 1; min-width: 0; } .m-job b { font-size: 16px; } .m-job div span { font-size: 13px; } .m-job__n { width: 56px; flex: 0 0 auto; } .m-job__b { padding: 0 9px; flex: 0 0 auto; }
