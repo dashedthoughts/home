@@ -55,11 +55,13 @@ C['die1'] = thrown_arch(w, G, 34, 1., X=(-14, -27, -33, -41, -47), Y=(46, 46, 10
 def die5():
     """off his feet like something thrown away: shoulders first, heels over his head, and he comes out of it face down with the road still going by"""
     a = dict(LIMP); T_ = lambda x, r, l, rp, lp, ry_, ly, **q: mk(G, a, FT(x, r, l, rp, lp, ry_, ly), mk(dict(x=x, yaw=22, st=0, sr=0, hr=0, roll=0, rk=12, lk=12, rs=6, ls=-4), **q))
-    e = mk(FACE(G, -50, r=(-60, 1, -86), l=(-50, 1, -80), lk=90, ra=6, la=184), pitch=85-360, hp=84-360)
+    e = mk(FACE(G, -50, r=(-60, 1, -86), l=(-50, 1, -80), lk=90, ra=184, la=-4), pitch=85-360, hp=84-360)
     k = [(0, mk(KNOCK, a, x=-9, y=41, pitch=10, sb=42, hp=36, ra=-10, la=6)), (2.5, T_(-19, 42, 22, 28, -30, 8, 2, y=43, pitch=-26, sb=34, hp=16, ra=20, rr=28, la=34, lr=28)), (5.5, T_(-31, 47, 45, 34, 20, 34, 24, y=36, pitch=-66, sb=20, hp=-30, ra=36, rr=28.4, la=54, lr=28)), (8, T_(-37, 46, 45, 50, 34, 40, 28, y=31, pitch=-84, sb=12, hp=-56, ra=60, rr=28.4, la=76, lr=28)),
-         (10.6, T_(-42, 30, 42, 80, 60, 62, 46, y=20, pitch=-126, sb=30, hp=-80, ra=100, rr=28, la=70, lr=28), 'in'), (13, T_(-46, 2, 26, 110, 90, 78, 64, y=30, pitch=-168, sb=24, hp=-130, ra=170, rr=27, la=20, lr=27), 'out'), (15.4, T_(-50, -30, 0, 160, 130, 58, 76, y=33, pitch=-204, sb=14, hp=-176, ra=196, rr=27, la=-10, lr=27)), (18, T_(-54, -44, -34, 220, 190, 22, 44, y=26, pitch=-240, sb=8, hp=-226, ra=250, rr=27, la=-60, lr=26)),
-         (20.4, mk(e, FT(-54, -58, -48, -80+360, -70+360, 6, 14), x=-54, y=10, pitch=-268, sb=14, ra=330, la=-140), 'in'), (22, mk(e, FT(-52, -60, -50, -86+360, -80+360, 2, 1), x=-52, y=11.6, pitch=-271, ra=356, la=-170)), (24.4, mk(e, rfp=274, lfp=280, ra=366, la=-176)), (37, mk(e, rfp=274, lfp=280, ra=366, la=-176))]
-    c = clip(K(k, 38, dict(hp=.5)), dur=38/31); let_go(c, w, 3, 18, 34, 180., -14.); c['hold'] = True; hat_off(c, w, 9, 14, -10, -360, z1=8., g=360.); return c
+         (10.6, T_(-42, 30, 42, 80, 60, 62, 46, y=20, pitch=-126, sb=30, hp=-80, ra=100, rr=28, la=70, lr=28), 'in'), (13, T_(-46, 2, 26, 110, 90, 78, 64, y=30, pitch=-168, sb=24, hp=-130, ra=170, rr=27, la=20, lr=27), 'out'), (15.4, T_(-50, -30, 0, 160, 130, 58, 76, y=39, pitch=-204, sb=14, hp=-176, ra=192, rr=27, la=2, lr=27)), (18, T_(-54, -44, -34, 220, 190, 26, 46, y=32, pitch=-240, sb=2, hp=-226, ra=190, rr=26, la=6, lr=26)),
+         (20.4, mk(e, FT(-54, -58, -48, -80+360, -70+360, 6, 14), x=-54, y=11, pitch=-266, sb=2, ra=186, la=8), 'in'), (22, mk(e, FT(-52, -60, -50, -86+360, -80+360, 2, 1), x=-52, y=11.6, pitch=-271, ra=185, la=0)), (24.4, mk(e, rfp=274, lfp=280)), (37, mk(e, rfp=274, lfp=280))]
+    P = K(k, 38, dict(hp=.5))
+    for d in P: d['rfp'] = (d['rfp']+180) % 360-180; d['lfp'] = (d['lfp']+180) % 360-180
+    c = clip(P, dur=38/31); let_go(c, w, 3, 18, 34, 180., -14.); c['hold'] = True; hat_off(c, w, 9, 14, -10, -360, z1=8., g=360.); return c
 C['die5'] = die5()
 def die3():
     """the butt bites in the road and he does not let go: the blow takes the rest of him, and he streams from his own shaft like a banner; then he slips off, and it is the shaft that falls last"""

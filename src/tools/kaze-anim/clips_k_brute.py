@@ -61,9 +61,9 @@ def die3():
     """he keeps coming. One step; another; both hands out for you; and he runs out of road"""
     W_ = lambda x, r, l, rp, lp, **q: mk(G, LIMP, F(r, l, rp, lp), mk(dict(x=x, yaw=30, st=0, pitch=16, sb=10, sr=0, hr=0, hp=-8, hy=10, rk=24, lk=24, lens=.2), **q))
     k = [(0, mk(KNOCK, x=-9, y=43, pitch=-14)), (3, mk(KNOCK, x=-13)), (6, still(KNOCK, x=-1, y=-1, sb=-2)), (8.6, W_(-4, -20, 17, -30, 0, y=41, pitch=20, sb=20, hp=16, ra=-110, rr=26, la=-50, lr=24)), (13, W_(16, 42, 17, 18, -54, y=38, yaw=16, st=14, pitch=20, sb=10, roll=6, ra=-40, rr=27, la=-10, lr=26)), (15, W_(22, 42, 16, 0, -66, y=33, yaw=14, st=16, pitch=26, sb=16, roll=8, ra=-30, rr=27, la=0, lr=26)),
-         (21, W_(36, 42, 30, -30, -40, y=45, yaw=30, st=-4, pitch=18, sb=4, roll=-6, hp=-14, ra=0, rr=28, la=14, lr=28)), (24, W_(38, 42, 31, -40, -50, y=46.4, yaw=30, st=-4, pitch=24, sb=4, roll=-6, hp=-16, ra=6, rr=28, la=18, lr=28)), (26.6, W_(42, 42, 33, -56, -64, y=45, yaw=30, st=-6, pitch=26, sb=0, roll=-2, hp=-20, ra=10, rr=28.4, la=22, lr=28.4))]
-    e = FACE(G, 56, y=10.6, r=(-58, 1, -86), l=(-50, 1, -84), ra=6, rr=26, la=-14, lr=26, rs=12, ls=-10, lk=80)
-    k += [(31, mk(e, y=11, x=54, pitch=80, ra=30, la=10, hp=66), 'in'), (32.6, mk(e, y=14.4, pitch=78, rfy=9, lfy=12, hp=70)), (34.4, e, 'in'), (35.4, mk(e, y=11.4)), (36.6, e), (39, e)]
+         (21, W_(36, 42, 30, -30, -40, y=45, yaw=30, st=-4, pitch=18, sb=4, roll=-6, hp=-14, ra=0, rr=28, la=14, lr=28)), (24.4, mk(W_(40, 42, 20, -34, -64, y=44, yaw=28, st=-2, pitch=30, sb=0, hp=-20, ra=8, rr=28.4, la=20, lr=28.4), lfy=8.)), (27, mk(W_(45, 42, 12, -56, -84, y=42, yaw=26, pitch=42, sb=-2, hp=-22, ra=14, rr=28.4, la=26, lr=28.4), lfy=24.))]
+    e = FACE(G, 51, y=10.6, r=(-58, 1, -86), l=(-50, 1, -84), ra=6, rr=26, la=-14, lr=26, rs=12, ls=-10, lk=80)
+    k += [(31, mk(e, y=11.6, x=49, pitch=79, lfy=16, rfy=5, ra=30, la=10, hp=66), 'in'), (32.6, mk(e, y=14.4, pitch=78, rfy=9, lfy=12, hp=70)), (34.4, e, 'in'), (35.4, mk(e, y=11.4)), (36.6, e), (39, e)]
     c = clip(step(K(k, 40, dict(hp=.5))), dur=1.54); let_go(c, w, 4, 9, -44, 180.); c['hold'] = True; return c
 C['die3'] = die3()
 def die2():
