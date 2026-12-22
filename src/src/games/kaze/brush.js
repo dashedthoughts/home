@@ -204,6 +204,9 @@ export function brushMask(m) {
   }
   g.putImageData(D, 0, 0); TEX.set(m, c); return c;
 }
+// a phone has no room for every colour of five masters: what was dipped for one chapter goes with it. all: the eight bare strokes too
+export const texKeys = () => [...TEX.keys()].filter((k) => typeof k === 'string');
+export function dropTex(all) { for (const [k, c] of TEX) if (all || typeof k === 'string') { c.width = c.height = 0; TEX.delete(k); } }
 // lay a stroke along P(u) from u0 to u1; the texture keeps its place on the path so the ink does not swim
 export function lay(g, tex, P, w, u0, u1, n = 46, taper = 0.25) {
   if (u1 <= u0) return; const W = tex.width, H = tex.height, thin = g.globalAlpha < 1, a = Math.floor(u0 * n), z = Math.ceil(u1 * n);

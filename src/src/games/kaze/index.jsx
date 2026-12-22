@@ -1,6 +1,6 @@
 // KAZE (風): an ink-wash samurai journey. Host component: loop, menus, touch controls and the test hook.
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { createSim, step, DT, blankInput } from './sim.js';
+import { createSim, step, DT, blankInput, setDifficulty } from './sim.js';
 import { botInput, makeBot } from './bot.js';
 import { Renderer, JP } from './render.js';
 import { Input, keyName, ACTIONS } from './input.js';
@@ -22,35 +22,49 @@ class Engine {
     this.mq = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.titleSim = createSim({ seed: 7, chapter: Math.min(this.progress.chapter || 0, 4) }); this.s = this.titleSim;
     this.input.onEsc = () => this.togglePause();
+    this.input.live = () => (this.screen !== 'play' || this.s.phase === 'fin' ? 0 : this.s.phase === 'haiku' ? 1 : 2);
   }
   reduced() { return this.settings.reduced == null ? !!(this.mq && this.mq.matches) : !!this.settings.reduced; }
   newRun(o = {}) {
     const P = this.progress, diff = o.difficulty || this.settings.difficulty || 'blade';
     const ch = o.chapter ?? 0, cp = o.checkpoint ?? 0;
     this.s = createSim({ seed: (o.seed ?? (Date.now() & 0xffff)) | 0, difficulty: diff, chapter: ch, checkpoint: cp, resMax: o.fresh ? 3 : P.resMax, charms: o.fresh ? [] : P.charms, hidden: o.fresh ? [] : P.hidden, arms: o.fresh ? [] : P.arms, arm: o.fresh ? 'sword' : o.arm || P.arm, prologue: ch === 0 && cp === 0 && !o.noPrologue });
-    this.acc = 0; this.r.cam.init = false; this.screen = 'play'; this.lastSaved = ''; this.saveProgress();
-    this.audio.start(); this.emit(true);
+    this.acc = 0; this.r.reset(); this.input.settle(); this.screen = 'play'; this.lastSaved = ''; this.saveProgress();
+    this.newDiff = null; this.finSaved = false; this.keep = false; this.cineI = null; this.holdT = 0; this.slowF = 0; this.wetT = 0;
+    this.audio.resume(); this.audio.start(); this.emit(true);
   }
+  toTitle(ch) { this.r.reset(); this.input.settle(); this.screen = 'title'; this.titleSim = createSim({ seed: 7, chapter: ch }); this.audio.resume(); this.emit(true); }
   saveProgress() {
     const s = this.s; if (s === this.titleSim) return;
-    const P = this.progress; const key = s.ch + ':' + s.cp + ':' + s.resMax + ':' + s.charms.join() + s.hidden.join() + s.arms.join() + s.p.arm;
+    const P = this.progress; const key = s.ch + ':' + s.cp + ':' + s.resMax + ':' + s.charms.join() + s.hidden.join() + s.arms.join() + s.p.arm + s.diff;
     if (key === this.lastSaved) return; this.lastSaved = key;
     Object.assign(P, { chapter: s.ch, checkpoint: s.cp, maxChapter: Math.max(P.maxChapter || 0, s.ch), resMax: s.resMax, charms: s.charms.slice(), hidden: s.hidden.slice(), arms: s.arms.slice(), arm: s.p.arm, difficulty: s.diff });
     this.store.saveProgress(P);
   }
   togglePause() {
-    if (this.screen === 'play') { this.screen = 'pause'; this.audio.suspend(); }
-    else if (this.screen === 'pause') { this.screen = 'play'; this.audio.resume(); }
-    else if (['settings', 'controls'].includes(this.screen) && this.prevScreen) this.screen = this.prevScreen;
+    // a man facing another with his hand on the hilt has not let go because the phone rang: the hold waits for him
+    if (this.screen === 'play') { const so = this.s.so; this.keep = !!(so && (so.st === 'hold' || so.st === 'strike') && this.s.prev.focus); this.screen = 'pause'; this.input.settle(); this.audio.suspend(); }
+    else if (this.screen === 'pause') { this.screen = 'play'; this.input.settle(); this.audio.resume(); }
+    else if (['settings', 'controls', 'scroll', 'chapters'].includes(this.screen) && this.prevScreen) this.screen = this.prevScreen;
     this.emit(true);
   }
   go(screen) { if (['settings', 'controls', 'scroll', 'chapters'].includes(screen)) this.prevScreen = this.screen; this.screen = screen; this.emit(true); }
+  // the menus by pad: up and down (or the stick) choose, left and right move a slider, A presses, B goes back
+  menuPad() {
+    this.input.pollPad(); const T = this.input.tap, root = this.root; if (!root || !Object.keys(T).length) return;
+    const haiku = this.screen === 'play' && this.s.phase === 'haiku', box = root.querySelector('.kz-veil, .kz-title, .kz-haiku'); if (!box) return; root.dataset.pad = '1';
+    const L = [...box.querySelectorAll('button:not([disabled]), input')], a = document.activeElement, i = L.indexOf(a), go = (d) => { const n = L[i < 0 ? 0 : (i + d + L.length) % L.length]; if (n) n.focus({ focusVisible: true }); };
+    if (T.up) go(-1); else if (T.down) go(1);
+    else if (T.left || T.right) { const d = T.right ? 1 : -1; if (i >= 0 && a.type === 'range') { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(a, +a.value + d * 0.05); a.dispatchEvent(new Event('input', { bubbles: true })); } else go(d); }
+    else if (T.ok) { if (i >= 0) a.click(); else go(0); } else if (T.back && !haiku) { if (this.input.capture) this.input.capture('Escape'); else if (this.screen !== 'title' && this.screen !== 'play') this.togglePause(); }
+  }
   tick(now) {
     const dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0.016); this.last = now;
     if (this.frozen) return;
     // quality governor: if frames stay slow for 3 s, render fewer pixels (DPR 2 -> 1.5 -> 1)
     this.ema = this.ema ? this.ema * 0.95 + dt * 0.05 : dt;
     if (this.ema > 0.026 && this.dprCap > 1 && !this.manual) { this.slowT = (this.slowT || 0) + dt; if (this.slowT > 3) { this.dprCap = Math.max(1, this.dprCap - 0.5); this.slowT = 0; this.ema = 0.016; this.fit && this.fit(); } } else this.slowT = 0;
+    if (!this.manual && (this.screen !== 'play' || this.s.phase === 'haiku' || this.s.phase === 'fin')) this.menuPad();
     const s = this.s;
     if (this.screen === 'title' || this.screen === 'chapters' || this.screen === 'scroll' || (this.screen === 'settings' && this.prevScreen === 'title') || (this.screen === 'controls' && this.prevScreen === 'title')) {
       this.acc += dt; while (this.acc >= DT) { step(this.titleSim, blankInput()); this.acc -= DT; } this.titleSim.cues.length = 0;
@@ -61,8 +75,10 @@ class Engine {
       for (const k in I) if (I[k] && !pv[k] && k !== 'choose') { if (seen.has(id) && o.kind === 'shift' ? o.t > 0.5 : k === 'confirm' && o.t > 1.2) C.skip(); else C.ask(); }
       if (this.holdT && now - this.holdT > 600 && o.t > 1.2) { this.holdT = 0; C.skip(); }
       if (o.t > 3) seen.add(id); Object.assign(pv, I); Object.assign(s.prev, I); this.acc = 0; // (a key still down when it ends is not a new press)
+    } else if (this.screen === 'play' && !this.manual && this.r.waiting(s).length) { // his drawing has not come yet: nobody fights a man he cannot see
+      this.wetT = (this.wetT || 0) + dt; this.acc = 0; this.input.pollPad(); this.input.latch = {};
     } else if (this.screen === 'play' && !this.manual) {
-      this.cineI = null;
+      this.cineI = null; this.wetT = 0;
       const slow = this.slowF > 0 && !this.reduced(); if (this.slowF > 0) this.slowF--;
       if (this.r.hitstop > 0) this.acc = 0; else this.acc += dt * (slow ? 0.25 : 1); let n = 0; // a blow that lands stops time for both men; what is pressed meanwhile is kept
       while (this.acc >= DT && n < 6) { this.stepOnce(); this.acc -= DT; n++; }
@@ -73,6 +89,7 @@ class Engine {
   stepOnce() {
     const s = this.s; const I = this.botOn ? botInput(s, this.bot) : this.input.snapshot(this.I);
     if (!this.botOn && this.input.mode === 'touch' && this.touchCtx) this.applyTouchContext(I);
+    if (this.keep) { const so = s.so; if (I.focus || !so || (so.st !== 'hold' && so.st !== 'strike')) this.keep = false; else I.focus = true; }
     // any fresh press may dismiss a story plate once it has been readable
     if (!this.botOn) { const pv = s.prev; for (const k in I) if (I[k] && !pv[k] && k !== 'choose') { this.r.plateInput = true; break; } }
     step(s, I);
@@ -84,25 +101,27 @@ class Engine {
   }
   handleCues(s) {
     for (const c of s.cues) {
+      if (c.heard) continue; c.heard = true; // (the list is emptied when a frame is drawn: on a slow machine several steps share one frame, and each sound was made for each of them)
       this.audio.cue(c, s);
       if (c.k === 'parry' || c.k === 'reflect') this.slowF = 5;
       if (c.k === 'kill' && !s.foes.some((f) => f.st !== 'dead')) this.slowF = 5;
       if (c.k === 'haiku') { this.haiku.push({ ch: c.ch, jp: HAIKU[c.ch].jp, lines: c.lines, when: Date.now() }); this.store.saveHaiku(this.haiku); }
+      if (this.newDiff && (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'respawn')) { setDifficulty(s, this.newDiff, c.k !== 'checkpoint'); this.newDiff = null; }
       if (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'secret' || c.k === 'charm' || c.k === 'gift' || c.k === 'swap') this.saveProgress();
     }
     if (s.phase === 'fin' && !this.finSaved) { this.finSaved = true; Object.assign(this.progress, { finished: true, lethal: true, chapter: 0, checkpoint: 0 }); this.store.saveProgress(this.progress); }
   }
   draw(dt, mode) {
     const s = this.s; this.audio.extGust = this.r.gustLevel || 0; this.audio.scene = this.r.cine.on ? this.r.cine.on.kind : ''; this.audio.update(s, dt, this.screen);
-    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', skip: this.input.mode === 'touch' ? 'Hold to go on' : this.input.mode === 'pad' ? 'A to go on' : 'Enter to go on', manual: this.manual, paused: mode === 'play' && this.screen !== 'play' });
+    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', skip: this.input.mode === 'touch' ? 'Hold to go on' : this.input.mode === 'pad' ? 'A to go on' : 'Enter to go on', manual: this.manual, wet: this.wetT || 0, paused: mode === 'play' && this.screen !== 'play' });
     this.emit();
   }
   emit(force) {
     const s = this.s, hk = s.hk;
-    const sig = [this.screen, s.phase, hk ? hk.step + ':' + hk.done : '', s.near ? s.near.kind : '', s.so ? s.so.st : '', this.input.mode, s.ch, s.p.res, s.p.hp < s.p.hpMax, (s.phase === 'standoff' || (s.arena && s.arena.boss)) ? 'lb' : ''].join('|'); // [inkfx] duel letterbox flag for the touch layout
-    if (sig !== this.sig || force) { this.sig = sig; this.onUi({ screen: this.screen, lb: s.phase === 'standoff' || !!(s.arena && s.arena.boss), phase: s.phase, hk: hk ? { step: hk.step, done: hk.done, picks: hk.picks.slice(), ch: hk.ch } : null, near: s.near ? s.near.kind : null, so: s.so ? s.so.st : null, mode: this.input.mode, ch: s.ch, res: s.p.res, canHeal: s.p.res > 0 && s.p.hp < s.p.hpMax, t: Date.now() }); }
+    const sig = [this.screen, s.phase, hk ? hk.step + ':' + hk.done : '', s.near ? s.near.kind : '', s.so ? s.so.st : '', this.input.mode, this.r.cine.active, s.ch, s.p.res, s.p.hp < s.p.hpMax, (s.phase === 'standoff' || (s.arena && s.arena.boss)) ? 'lb' : ''].join('|'); // [inkfx] duel letterbox flag for the touch layout
+    if (sig !== this.sig || force) { this.sig = sig; this.onUi({ screen: this.screen, lb: s.phase === 'standoff' || !!(s.arena && s.arena.boss), phase: s.phase, hk: hk ? { step: hk.step, done: hk.done, picks: hk.picks.slice(), ch: hk.ch } : null, near: s.near ? s.near.kind : null, so: s.so ? s.so.st : null, mode: this.input.mode, cine: this.r.cine.active, ch: s.ch, res: s.p.res, canHeal: s.p.res > 0 && s.p.hp < s.p.hpMax, t: Date.now() }); }
   }
-  setSettings(patch) { Object.assign(this.settings, patch); this.store.saveSettings(this.settings); this.input.setMap(this.settings.keys); this.audio.setVolume(this.settings); this.emit(true); }
+  setSettings(patch) { if (patch.difficulty) this.newDiff = patch.difficulty; Object.assign(this.settings, patch); this.store.saveSettings(this.settings); this.input.setMap(this.settings.keys); this.audio.setVolume(this.settings); this.emit(true); }
 }
 
 export default function Game({ onExit }) {
@@ -111,14 +130,14 @@ export default function Game({ onExit }) {
   const [, force] = useState(0);
   useEffect(() => {
     const cv = cvRef.current, el = stage.current;
-    const E = new Engine(cv, setUi, onExit); eng.current = E;
+    const E = new Engine(cv, setUi, onExit); eng.current = E; E.root = el;
     E.input.attach(window);
     E.dprCap = 2;
     const fit = () => { const r = el.getBoundingClientRect(); E.r.resize(r.width, r.height, Math.min(E.dprCap, window.devicePixelRatio || 1)); }; E.fit = fit;
     fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && ro.observe(el); window.addEventListener('resize', fit);
     let raf = 0; const loop = (t) => { raf = requestAnimationFrame(loop); try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
     if (!(typeof location !== 'undefined' && /noloop/.test(location.search))) raf = requestAnimationFrame(loop);
-    const vis = () => { if (document.hidden && E.screen === 'play') E.togglePause(); };
+    const vis = () => { if (!document.hidden) { if (E.hushed) { E.hushed = false; E.audio.resume(); } } else if (E.screen === 'play') E.togglePause(); else if (!E.audio.paused) { E.hushed = true; E.audio.suspend(); } }; // hidden, the title's wind stops too
     document.addEventListener('visibilitychange', vis);
     const onTouch = (e) => { E.input.mode = 'touch'; E.emit(true); E.holdT = e.target && e.target.closest && e.target.closest('button') ? 0 : performance.now(); if (E.holdT && E.r.cine.on) E.r.cine.ask(); }, offTouch = () => { E.holdT = 0; };
     window.addEventListener('touchstart', onTouch, { passive: true }); window.addEventListener('touchend', offTouch); window.addEventListener('touchcancel', offTouch);
@@ -137,7 +156,7 @@ export default function Game({ onExit }) {
       start: (o) => E.newRun(o || {}), pause: () => { if (E.screen === 'play') E.togglePause(); }, resume: () => { E.manual = false; if (E.screen === 'pause') E.togglePause(); },
       screen: () => E.screen, go: (sc) => E.go(sc), render: () => E.draw(0.016, E.screen === 'play' ? 'play' : 'title'),
     };
-    return () => { cancelAnimationFrame(raf); ro && ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); window.removeEventListener('touchstart', onTouch); window.removeEventListener('touchend', offTouch); window.removeEventListener('touchcancel', offTouch); E.input.detach(); E.audio.dispose(); if (window.__game && window.__game.engine === E) delete window.__game; };
+    return () => { cancelAnimationFrame(raf); ro && ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); window.removeEventListener('touchstart', onTouch); window.removeEventListener('touchend', offTouch); window.removeEventListener('touchcancel', offTouch); E.input.detach(); E.audio.dispose(); E.r.dispose(); if (window.__game && window.__game.engine === E) delete window.__game; };
   }, []);
   const E = eng.current;
   const act = useCallback((fn) => (e) => { e && e.preventDefault && e.preventDefault(); if (eng.current) { eng.current.audio.start(); fn(eng.current); force((x) => x + 1); } }, []);
@@ -209,8 +228,8 @@ function Pause({ E, act, onExit }) {
   return (<div className="kz-veil"><Panel title="Paused" jp="休">
     <Menu label="Paused"><Btn primary autoFocus onClick={act((e) => e.togglePause())}>Resume</Btn>
       <Btn onClick={act((e) => e.go('controls'))}>Controls</Btn><Btn onClick={act((e) => e.go('settings'))}>Settings</Btn>
-      <Btn onClick={act((e) => { const s = e.s; e.newRun({ chapter: s.ch, checkpoint: s.cp, noPrologue: true, difficulty: s.diff }); })}>Return to the last shrine</Btn>
-      <Btn onClick={act((e) => { e.screen = 'title'; e.titleSim = createSim({ seed: 7, chapter: e.s.ch }); e.r.cam.init = false; e.emit(true); })}>Title screen</Btn>
+      <Btn onClick={act((e) => { const s = e.s; e.newRun({ chapter: s.ch, checkpoint: s.cp, noPrologue: true, difficulty: e.newDiff || s.diff }); })}>Return to the last shrine</Btn>
+      <Btn onClick={act((e) => e.toTitle(e.s.ch))}>Title screen</Btn>
       <Btn onClick={() => onExit && onExit()}>Exit to the arcade</Btn></Menu></Panel></div>);
 }
 function Settings({ E, act }) {
@@ -239,12 +258,12 @@ function Controls({ E, act }) {
 function PlayLayer({ E, ui, act, onExit }) {
   const s = E.s;
   return (<>
-    <button type="button" className="kz-pausebtn" onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
+    <button type="button" className={`kz-pausebtn${ui.cine || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
     {(ui.phase === 'narr' || ui.phase === 'ending') && <Story E={E} s={s} key={ui.phase + s.ch + (s.prologue ? 'p' : '')} />}
     {ui.phase === 'credits' && <Credits E={E} />}
     {ui.phase === 'fin' && <Fin E={E} act={act} onExit={onExit} />}
-    {ui.mode === 'touch' && ['play', 'standoff', 'dead'].includes(ui.phase) && <Touch E={E} ui={ui} />}
+    {ui.mode === 'touch' && !ui.cine && (ui.phase === 'play' || ui.phase === 'standoff') && <Touch E={E} ui={ui} />}
   </>);
 }
 // the words under a painting: each line comes and goes by the sim's own clock, so a pause or a slow machine never splits them
@@ -286,13 +305,14 @@ function Fin({ E, act, onExit }) {
     <p className="kz-muted">Lethal is now open: tighter windows, two cuts and you fall.</p>
     <Menu label="The road ends"><Btn primary autoFocus onClick={() => onExit && onExit()}>Return to the city</Btn>
       <Btn onClick={act((e) => { e.setSettings({ difficulty: 'lethal' }); e.newRun({ chapter: 0, checkpoint: 0, difficulty: 'lethal', fresh: true }); })}>Walk it again on Lethal</Btn>
-      <Btn onClick={act((e) => { e.screen = 'title'; e.titleSim = createSim({ seed: 7, chapter: 4 }); e.r.cam.init = false; e.emit(true); })}>Title screen</Btn></Menu></Panel></div>);
+      <Btn onClick={act((e) => e.toTitle(4))}>Title screen</Btn></Menu></Panel></div>);
 }
 
 // Touch: a stick on the left, four buttons on the right, a context button above them.
 function Touch({ E, ui }) {
   const stick = useRef(null), knob = useRef(null), pid = useRef(null);
   const T = E.input.touch;
+  const facing = ui.phase === 'standoff'; useEffect(() => () => { for (const k in T) T[k] = false; }, [facing]); // the glass is taken away under the thumb: whatever it held is let go
   const move = (e) => {
     const r = stick.current.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2), m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
@@ -301,11 +321,12 @@ function Touch({ E, ui }) {
     if (knob.current) knob.current.style.transform = `translate(${x * 34}px, ${y * 34}px)`;
   };
   const end = () => { pid.current = null; T.left = T.right = T.run = T.up = false; if (knob.current) knob.current.style.transform = ''; };
-  const hold = (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); T[k] = true; E.input.mode = 'touch'; E.audio.start(); if (k === 'ctx') E.touchCtx = true; }, onPointerUp: () => { T[k] = false; }, onPointerCancel: () => { T[k] = false; }, onPointerLeave: () => { T[k] = false; } });
-  const ctxLabel = ui.phase === 'standoff' ? 'Focus' : ui.near === 'bow' ? 'Bow' : ui.near === 'sit' ? 'Sit' : ui.near === 'take' ? 'Take' : 'Wind';
-  return (<div className={`kz-touch${ui.lb ? ' kz-touch--lb' : ''}`}> {/* [inkfx] buttons lift clear of the duel letterbox */}
-    <div className="kz-stick" ref={stick} onPointerDown={(e) => { e.preventDefault(); pid.current = e.pointerId; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => { if (pid.current === e.pointerId) move(e); }} onPointerUp={end} onPointerCancel={end}><div className="kz-stick__knob" ref={knob} /></div>
-    {ui.canHeal && <button type="button" className="kz-heal" {...hold('heal')} aria-label="Heal">Heal</button>}
+  const hold = (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); T[k] = true; E.input.mode = 'touch'; E.audio.start(); if (k === 'ctx') E.touchCtx = true; }, onPointerUp: () => { T[k] = false; }, onPointerCancel: () => { T[k] = false; }, onLostPointerCapture: () => { T[k] = false; }, onPointerLeave: () => { T[k] = false; } });
+  const ctxLabel = ui.near === 'bow' ? 'Bow' : ui.near === 'sit' ? 'Sit' : ui.near === 'take' ? 'Take' : 'Wind';
+  if (facing) return (<div className="kz-touch" key="facing"><div className="kz-pad"><button type="button" className="kz-tb kz-tb--ctx" {...hold('ctx')}>Focus</button></div></div>); // one cut, one button
+  return (<div className="kz-touch" key="free">
+    <div className="kz-stick" ref={stick} onPointerDown={(e) => { e.preventDefault(); pid.current = e.pointerId; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => { if (pid.current === e.pointerId) move(e); }} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><div className="kz-stick__knob" ref={knob} /></div>
+    <button type="button" className={'kz-heal' + (ui.canHeal ? '' : ' is-off')} {...hold('heal')} aria-label="Heal" aria-hidden={!ui.canHeal}>Heal</button>
     <div className="kz-pad">
       {E.s && E.s.arms.length > 1 && ui.phase === 'play' && <button type="button" className="kz-tb kz-tb--swap" {...hold('swap')} aria-label="Change weapon">Change</button>}
       <button type="button" className="kz-tb kz-tb--ctx" {...hold('ctx')}>{ctxLabel}</button>
