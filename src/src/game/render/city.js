@@ -13,8 +13,9 @@ import { inWater } from './track3d.js';
 
 // ---------------------------------------------------------------- one atlas for everything lit
 const AW = 2048, AH = 2048;
-const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif', EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
+const JP_SYS = '"Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif', JP_WEB = '"Noto Sans JP", ' + JP_SYS, EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
 export function createAtlas(quiet = false) {
+  const JP = quiet ? JP_SYS : JP_WEB; // the home backdrop letters its tiny signs with the phone's own type, not a 650 KB download
   const c = document.createElement('canvas'); c.width = AW; c.height = AH;
   const g = c.getContext('2d'), uv = {}, r = mulberry(11);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -78,7 +79,7 @@ export function createAtlas(quiet = false) {
   paint();
   if (py + rowH > AH) console.warn('atlas overflow', py + rowH);
   // fonts may arrive after the first paint
-  document.fonts?.load?.('900 60px "Noto Sans JP"', '居酒屋').then(() => paint()).catch(() => {});
+  if (!quiet) document.fonts?.load?.('900 60px "Noto Sans JP"', '居酒屋').then(() => paint()).catch(() => {});
   document.fonts?.load?.('700 60px Rajdhani').then(() => paint()).catch(() => {});
   return { tex, uv, names: names.length, boards: lines.length };
 }
