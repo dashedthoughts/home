@@ -23,11 +23,11 @@ const pkHas = (cast, who, n) => { const p = cast.p.get(who); return p && p.clips
 export class Renderer {
   constructor(cv) {
     this.cv = cv; this.g = cv.getContext('2d', { alpha: false });
-    this.cam = { x: 0, y: 0, zoom: 1, vx: 0, init: false }; this.ch = -1; this.time = 0; this.reduced = false; this.lb = 0; this.shake = 0; this.flash = 0;
+    this.cam = { x: 0, y: 0, zoom: 1, vx: 0, init: false }; this.ch = -1; this.time = 0; this.reduced = false; this.lb = 0; this.duel = 0; /* lb: the black bars; duel: the same ease, bars or not */ this.shake = 0; this.flash = 0;
     this.parts = Array.from({ length: N_PART }, () => ({ on: 0 })); this.pi = 0; this.decals = []; this.arcs = []; this.figs = new Map();
     this.pfig = newFig(); this.ofig = newFig(); this.cast = new Cast(); this.cine = new Cine(this.cast); this.slashes = []; this.foxFig = { t: 0 }; this.expr = { k: 'calm', t: 0 };
     this.v = { W: 0, H: 0, k: 1, gy: 0, cy: 0, camX: 0, camY: 0, zoom: 1, vx: 0 };
-    this.weatherAcc = 0; this.red = 0; this.red2 = 0; this.cool = 0; this.redPulse = 0; this.inkFrame = 0; this.redSkyC = null; this.lastFigs = []; this.gusts = []; this.gustNext = 3; this.gustLevel = 0; this.corpses = []; this.drops = []; this.hitstop = 0; this.nudge = { x: 0, y: 0 }; this.zan = 0; this.sheathe = -1; this.lastVar = ''; this.hat = null; this.clashes = []; this.pHitDmg = 1; this.bossCard = null; this.cutFx = null; this.lastSo = null; this.hurtT = 0; this.gust = null; this.titleDrift = 0;
+    this.weatherAcc = 0; this.red = 0; this.red2 = 0; this.cool = 0; this.redPulse = 0; this.inkFrame = 0; this.redSkyC = null; this.lastFigs = []; this.gusts = []; this.gustNext = 3; this.gustLevel = 0; this.corpses = []; this.drops = []; this.hitstop = 0; this.nudge = { x: 0, y: 0 }; this.zan = 0; this.sheathe = -1; this.lastVar = ''; this.hat = null; this.clashes = []; this.pHitDmg = 1; this.cutFx = null; this.lastSo = null; this.hurtT = 0; this.gust = null; this.titleDrift = 0;
   }
   resize(w, h, dpr) {
     const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr));
@@ -44,8 +44,8 @@ export class Renderer {
   reset() {
     this.cine.on = null; this.cineFor = null; this.figs.clear(); this.pfig = newFig(); this.ofig = newFig();
     for (const a of [this.corpses, this.drops, this.slashes, this.arcs, this.decals, this.clashes, this.lastFigs, this.cracks || []]) a.length = 0; for (const p of this.parts) p.on = 0;
-    this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.push = this.hurtT = this.redPulse = this.red = this.red2 = this.cool = this.lb = this.nudge.x = this.nudge.y = 0;
-    this.squall = this.cutFx = this.bossCard = this.fallLine = this.plateNow = null; this.plateInput = false; this.lastVar = ''; this.sheathe = -1; this.armWarm = null; this.cam.init = false;
+    this.hitstop = this.flash = this.inkFrame = this.zan = this.shake = this.push = this.hurtT = this.redPulse = this.red = this.red2 = this.cool = this.lb = this.duel = this.nudge.x = this.nudge.y = 0;
+    this.squall = this.cutFx = this.fallLine = this.plateNow = null; this.plateInput = false; this.lastVar = ''; this.sheathe = -1; this.armWarm = null; this.cam.init = false;
     if (this.fx) this.fx.clear(); if (this.scUp) { this.scUp = false; dropScenes(); } this.scFor = '';
   }
   // leaving the game: every drawing, brush and painting goes back (the city he returns to needs the room)
@@ -96,6 +96,16 @@ export class Renderer {
     c.zoom += (zoom + this.push - c.zoom) * (1 - Math.exp(-dt * 2.2));
     v.camX = c.x; v.camY = c.y; v.zoom = c.zoom; v.vx = c.vx;
   }
+  // on a phone held sideways the thumbs own the two lower corners: whoever is fighting is kept between them
+  clearThumbs(s, dt, on) {
+    const v = this.v, d = this.dpr, T = this.thumbs || (this.thumbs = { x: 0, z: 1 }); let x = 0, z = 1;
+    if (on && !this.portrait && v.H < 480 * d && (s.arena || s.so)) {
+      const px = lerp(s.p.ox, s.p.x, this.alpha), L = 122 * d, R = v.W - 174 * d; let lo = px, hi = px; const see = (q) => { if (Math.abs(q - px) < 330) { lo = Math.min(lo, q); hi = Math.max(hi, q); } };
+      if (s.so) see(s.so.oppX); for (const f of s.foes) if (f.st !== 'dead') see(f.x); lo -= 44; hi += 44;
+      z = clamp((R - L) / ((hi - lo) * v.k * v.zoom), 0.8, 1); const K = v.k * v.zoom * z, r = v.W / 2 + (hi - v.camX) * K - R, l = L - v.W / 2 - (lo - v.camX) * K; x = r > 0 ? r / K : l > 0 ? -l / K : 0;
+    }
+    const k = this.cam.fresh === s ? 1 - Math.exp(-dt * 5) : 1; this.cam.fresh = s; T.x += (x - T.x) * k; T.z += (z - T.z) * k; v.camX += T.x; v.zoom *= T.z;
+  }
   worldTransform(g, f = 1) {
     const v = this.v, K = v.k * (1 + (v.zoom - 1) * f);
     let sx = 0, sy = 0; if (this.shake > 0 && !this.reduced) { sx = (Math.random() - 0.5) * this.shake * v.k * 6; sy = (Math.random() - 0.5) * this.shake * v.k * 4; }
@@ -113,7 +123,7 @@ export class Renderer {
     if (this.cine.active) { const on = this.cine.on; if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip })) return; else this.sceneOver(on); } // a grand scene owns the screen
     this.cine.idle(); { const bf = s.arena && s.arena.boss && s.foes.find((f) => f.boss), b = bf && bf.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
     if (mode === 'play' && this.drawStory(g, s, W, H, 1)) return; // a painting of that night owns the screen
-    this.updateCamera(s, dt, mode);
+    this.updateCamera(s, dt, mode); this.clearThumbs(s, dt, ui.touch && mode === 'play');
     if (!this.pm) this.pm = makePlates();
     this.plateNow = mode === 'play' ? plateStep(this.pm, s, s.cues, this.plateInput) : null; this.plateInput = false;
     if (!this.fx) { this.fx = new InkFx(); } this.lite = (this.dpr || 1) < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01; this.fx.pre(s, this, dt); // [inkfx]
@@ -145,9 +155,9 @@ export class Renderer {
     if (this.inkFrame > 0) { this.inkFrame--; this.drawInkFrame(g); }
     if (this.hurtT > 0) { this.hurtT -= dt; this.drawHurt(g, this.hurtT); }
     this.fx.screen(g, s, dt, this); // [inkfx] low-health ink bloom at the edges
-    // letterbox for duels and standoffs
+    // letterbox for duels and standoffs. Not over the touch buttons: a small picture needs all its paper
     const lbT = mode === 'play' && (s.phase === 'standoff' || (s.arena && s.arena.boss) || s.phase === 'ending') ? 1 : 0;
-    this.lb += (lbT - this.lb) * (1 - Math.exp(-dt * 3));
+    this.duel += (lbT - this.duel) * (1 - Math.exp(-dt * 3)); this.lb = ui.touch ? 0 : this.duel;
     if (this.lb > 0.01) this.drawLetterbox(g, this.lb);
     world.screen(g, this); // [world] the ink flood between places
     if (mode === 'play') {
@@ -286,7 +296,6 @@ export class Renderer {
         case 'blessing': case 'secret': case 'charm': if (c.k === 'blessing') this.shrineT = 3; for (let i = 0; i < 26; i++) this.spawn(SMOKE, s.p.x + (Math.random() - 0.5) * 30, gy(s.p.x) - 30 - Math.random() * 30, (Math.random() - 0.5) * 10, -20 - Math.random() * 20, 2 + Math.random() * 2, 4 + Math.random() * 4, INK); if (c.k !== 'blessing') this.dissolveAt(s.p.x, gy(s.p.x), acc, 30, true); break;
         case 'death': this.shake = 0.8; break;
         case 'phase2': if (!ui.manual) this.cine.start('shift', c.boss); this.ring(c.x, gy(c.x) - 60, 3); this.dissolveAt(c.x, gy(c.x), INK, 24); this.shake = 0.6; break;
-        case 'boss': this.bossCard = { t0: this.time, boss: c.boss }; break;
         case 'step': if (C.key === 'snow') for (let i = 0; i < 3; i++) this.spawn(SNOW, c.x + (Math.random() - 0.5) * 10, gy(c.x) - 2, (Math.random() - 0.5) * 40, -30 - Math.random() * 30, 0.6, 1.5, C.paper); else if (c.run) this.spawn(MOTE, c.x, gy(c.x) - 2, -s.p.face * 10, -6, 0.6, 3, INK); break;
         case 'land': this.pfig.sqv = 4.5; for (let i = 0; i < 4; i++) this.spawn(MOTE, c.x + (Math.random() - 0.5) * 16, gy(c.x) - 2, (Math.random() - 0.5) * 30, -8, 0.6, 3, INK); break;
         case 'chapter': case 'respawn': this.cam.init = false; this.arcs.length = 0; this.hat = null; this.corpses.length = 0; this.drops.length = 0; break;
@@ -597,14 +606,11 @@ export class Renderer {
       g.save(); g.translate(ax, ay); g.lineCap = 'round'; g.strokeStyle = hudInk; g.globalAlpha = 0.16; g.lineWidth = 2.6 * u; g.beginPath(); g.arc(0, 0, R + 4 * u, 0, 6.3); g.stroke();
       g.globalAlpha = wd >= 1 ? 0.85 : 0.5; g.beginPath(); g.arc(0, 0, R + 4 * u, -1.9, -1.9 + 5.9 * wd); g.stroke();
       g.globalAlpha = 0.92; this.armIcon(g, p.arm, R * 0.92, hudInk); g.restore();
-      if (s.arms.length > 1) { const lab = this.swapLabel && this.swapLabel(); g.globalAlpha = 0.8; g.fillStyle = hudInk; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `italic ${Math.round(12.5 * u)}px ${SERIF}`; g.fillText(W2.short, ax + 26 * u, ay - (lab ? 6 : 0) * u); if (lab) { g.globalAlpha = 0.5; g.font = `${Math.round(9.5 * u)}px ${SERIF}`; g.fillText(lab, ax + 26 * u, ay + 8 * u); } } g.globalAlpha = 1; }
+      if (s.arms.length > 1 && !ui.touch) { const lab = this.swapLabel && this.swapLabel(); g.globalAlpha = 0.8; g.fillStyle = hudInk; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `italic ${Math.round(12.5 * u)}px ${SERIF}`; g.fillText(W2.short, ax + 26 * u, ay - (lab ? 6 : 0) * u); if (lab) { g.globalAlpha = 0.5; g.font = `${Math.round(9.5 * u)}px ${SERIF}`; g.fillText(lab, ax + 26 * u, ay + 8 * u); } } g.globalAlpha = 1; }
     // boss: his name small, and under it one long brush stroke that dries away from the right as he is hurt
     const boss = s.foes.find((f) => f.boss && f.st !== 'dead') || (s.arena && s.arena.boss ? s.foes.find((f) => f.boss) : null);
     if (boss && s.arena && s.arena.boss) {
       const B = BOSSES[boss.boss], bw = this.portrait ? W * 0.42 : Math.min(W * 0.42, 420 * d), bx = this.portrait ? W - bw - 22 * d : (W - bw) / 2, by = top + (this.portrait ? 36 : 32) * d;
-      const intro = this.bossCard ? this.time - this.bossCard.t0 : 9;
-      if (intro < 3.6) { const a = clamp(intro / 0.6, 0, 1) * clamp((3.6 - intro) / 0.6, 0, 1); g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; const mx = this.discX || W / 2, my = this.discY || H * 0.36, mr = this.discR || H * 0.12, fsz = Math.round(Math.min(H * 0.07, (mr * 1.55) / Math.max(2, [...B.jp].length))); /* [inkfx] the name sits inside the moon */
-        g.fillStyle = INK; g.font = `700 ${fsz}px ${JP}`; g.fillText(B.jp, mx, my); g.font = `italic ${Math.round(Math.max(13 * d, H * 0.024))}px ${SERIF}`; g.fillStyle = INK; g.fillText(B.name, mx, this.portrait ? my + fsz * 0.95 + 4 * d : my + mr * 1.12 + 8 * d); /* [inkfx] portrait: above the moon, clear of the heads */ g.restore(); }
       g.save();
       if (dark > 0.05 && this.red < 0.05) { const cx = bx + bw / 2, cy = by - 6 * d, rx = bw * 0.62; g.translate(cx, cy); g.scale(1, (44 * d) / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, rgba(C.paper, 0.62)); gr.addColorStop(0.45, rgba(C.paper, 0.4)); gr.addColorStop(0.8, rgba(C.paper, 0.12)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.setTransform(1, 0, 0, 1, 0, 0); }
       const fr = clamp(boss.hp / boss.hpMax, 0, 1);
