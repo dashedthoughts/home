@@ -53,6 +53,14 @@ class Stage:
             if not len(ys): raise SystemExit('empty sprite ' + nm)
             y0, y1, x0_, x1_ = max(0, ys[0] - 1), min(im.shape[0], ys[-1] + 2), max(0, xs[0] - 1), min(im.shape[1], xs[-1] + 2)
             self.sprites[nm] = dict(im=im[y0:y1, x0_:x1_], ax=m[0] - x0_ / m[2], ay=m[1] - y0 / m[2], s=m[2])
+    def cast(self, name, src=None, s=None, frames=None, step=1, tool=None):
+        """posed frames from beast_cast.py / story_cast.py; they go to an atlas of their own, which is fetched after the landscape"""
+        import pickle; D = pickle.load(open(f'{CACHE}/story/{src or name}.pkl', 'rb')); bx, by, bX, bY = D['box']; k = (s or D['s']) / D['s']
+        for i, (im, J) in enumerate(D['f'][::step][:frames]):
+            if tool: import tools; T = tools.Pen(im, D['box'], D['s']); getattr(tools, tool)(T, J, i * step, len(D['f'])); im = T.im; bx, by, bX, bY = T.box
+            p = im.astype(np.float32) / 255; p[..., :3] *= p[..., 3:]; p = p if k == 1 else cv2.resize(p, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); a = p[..., 3:]; im = (np.dstack([np.clip(p[..., :3] / np.maximum(a, 1e-3), 0, 1), a]) * 255 + .5).astype(np.uint8)
+            ys, xs = np.where(im[..., 3].max(1) > 5)[0], np.where(im[..., 3].max(0) > 5)[0]; y0, y1, x0, x1 = max(0, ys[0] - 1), ys[-1] + 2, max(0, xs[0] - 1), xs[-1] + 2; q = D['s'] * k
+            self.sprites[f'{name}.{i}' if i else name] = dict(im=im[y0:y1, x0:x1], ax=-bx - x0 / q, ay=bY - y0 / q, s=round(q, 3), life=1)
     def prop(self, sp, x, z='back', f=1., dy=0., sc=1., flip=0, a=1., flex=.05, **k):
         """z: near (behind the path, parallax f), back (at the path, behind people), grass (in front of feet), front (close to the lens, hung from the bottom edge), top (hung from the top)"""
         self.props.append(dict(sp=sp, x=round(float(x), 1), z=z, f=f, dy=round(float(dy), 1), sc=round(float(sc), 3), flip=int(flip), a=round(float(a), 2), flex=flex, **k))
@@ -81,18 +89,20 @@ class Stage:
                     a0, a1 = ys[0] // 2 * 2, ys[-1] + 1; t = t[a0:a1]; tn = f'{nm}{i}' if cnt > 1 else nm
                     put(tn, t, q); T.append([tn, round(x0 + ed[i] / s, 2), round(y0 + a0 / s, 2), round(t.shape[1] / s, 2), round(t.shape[0] / s, 2)])
             out['layers'].append(dict(name=l['name'], f=l['f'], fy=l['fy'], t=T))
-        # shelf-pack the sprites
-        sp = sorted(self.sprites.items(), key=lambda kv: -kv[1]['im'].shape[0]); AW = 2048; x = y = rh = 0; pos = {}
-        for nm, S in sp:
-            h, w = S['im'].shape[:2]
-            if x + w > AW: x = 0; y += rh + 4; rh = 0
-            pos[nm] = (x, y); x += (w + 5) // 4 * 4 + 4; rh = max(rh, h)
-        H = (y + rh + 3) // 4 * 4; atlas = np.zeros((H, AW, 4), np.uint8)
-        for nm, S in sp: px, py = pos[nm]; h, w = S['im'].shape[:2]; atlas[py:py + h, px:px + w] = S['im']; out['sprites'][nm] = [px, py, w, h, round(S['ax'], 2), round(S['ay'], 2), S['s']]
-        used = max((pos[n_][0] + S['im'].shape[1] for n_, S in sp), default=1); put('atlas', atlas[:, :used], 74); out['atlas'] = [used, H]
+        # shelf-pack the sprites: the landscape's own, and everything alive
+        for an, al in (('atlas', 0), ('life', 1)):
+            sp = sorted(((k, v) for k, v in self.sprites.items() if v.get('life', 0) == al), key=lambda kv: -kv[1]['im'].shape[0]); AW = 2048; x = y = rh = 0; pos = {}
+            if not sp: continue
+            for nm, S in sp:
+                h, w = S['im'].shape[:2]
+                if x + w > AW: x = 0; y += rh + 4; rh = 0
+                pos[nm] = (x, y); x += (w + 5) // 4 * 4 + 4; rh = max(rh, h)
+            H = (y + rh + 3) // 4 * 4; atlas = np.zeros((H, AW, 4), np.uint8)
+            for nm, S in sp: px, py = pos[nm]; h, w = S['im'].shape[:2]; atlas[py:py + h, px:px + w] = S['im']; out['sprites'][nm] = [px, py, w, h, round(S['ax'], 2), round(S['ay'], 2), S['s']] + ([1] if al else [])
+            used = max(pos[n_][0] + S['im'].shape[1] for n_, S in sp); t0 = total[0]; put(an, atlas[:, :used], 60 if al else 74, 60 if al else 72); out[an] = [used, H]; print(f'  {an} {used}x{H} {(total[0] - t0) / 1024:.0f} KB')
         z = dict(near=0, back=1, grass=2, front=3, top=4); out['props'] = [[p['sp'], p['x'], z[p['z']], p['f'], p['dy'], p['sc'], p['flip'], p['a'], p['flex']] for p in sorted(self.props, key=lambda p: (z[p['z']], p['f'], 0))]
         old[str(n)] = out; json.dump(old, open(MAN, 'w'), separators=(',', ':'), ensure_ascii=False)
-        print(f'chapter {n}: full {total[0] / 1024:.0f} KB, half {total[1] / 1024:.0f} KB, atlas {used}x{H}, {len(self.props)} props')
+        print(f'chapter {n}: full {total[0] / 1024:.0f} KB, half {total[1] / 1024:.0f} KB, {len(self.props)} props')
     # ---------- preview ----------
     def shot(self, camX, W=1280, H=720, k=None, gy=.72, man=True, path=None):
         k = k or H / 467; cy = H * gy - 100 * k; camY = G(self.n, camX); im = np.ones((H, W, 3), np.float32) * np.float32(self.paper)

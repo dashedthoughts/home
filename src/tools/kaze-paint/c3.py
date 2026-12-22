@@ -101,7 +101,7 @@ def ground(S):
     # the cliff: below the path there is only weather
     for x in (5290, 5480, 5700, 6010, 6420, 6660, 6900, 7200):
         for j in range(int(R.integers(2, 5))): a = x + R.normal() * 40; l = R.uniform(70, 170); y = G(3, a) + R.uniform(12, 26); S.stroke([(a, y, .8), (a + R.uniform(-8, 8), y + l * .5, 1), (a + R.uniform(-16, 16), y + l, .6)], R.uniform(16, 52), R.uniform(.5, 2.), dry=(R.uniform(.3, .6), 1.08), taper=(.04, .5), side=.4, dryp=1.5)
-    V = view(S, 5180, -450, 7540, 190); cloudsea(V, 5230, 7540, -345, 80, 21, .34, 9)
+    V = view(S, 4640, -450, 7540, 190); cloudsea(V, 5230, 7540, -345, 80, 21, .34, 9)
 st.layer('ground', 1, 1, -640, -540, 7540, 190, 1.4, ground)
 
 # ---------- sprites ----------
