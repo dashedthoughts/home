@@ -301,7 +301,7 @@ export function createIto(canvas, opts = {}) {
   // ---------- render one frame ----------
   const handPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), zipPos = new THREE.Vector3(), lineAnchor = new THREE.Vector3(), route = [];
   const gp = { mode: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ax: 0, ay: 0, az: 0, L: 30, x: 0, y: 0, z: 0, hand: 1, side: 1, rollT: 0, landT: 9, dashT: 9, releaseT: 9, kickT: 9, vaultT: 9, dive: false, pull: 0, flip: 0, gait: 0, impact: 0, wnx: 0, wnz: 1, zx: 0, zy: 0, zz: 0, zBox: -1, roof: -2 };
-  let hudT = 0;
+  let hudT = 0, rainNow = 0;
   function draw(dt, alpha, camDone = false) {
     const pl = S.pl;
     const x = pl.px + (pl.x - pl.px) * alpha, y = pl.py + (pl.y - pl.py) * alpha, z = pl.pz + (pl.z - pl.pz) * alpha;
@@ -311,6 +311,7 @@ export function createIto(canvas, opts = {}) {
     const run = S.run, r = run ? sim.runs[run.idx] : null;
     let rain = 0;
     if (r && r.rain && phase !== 'title') { const want = run.done ? 1 : Math.max(0, Math.min(1, (run.next / (r.rings.length - 1) - 0.62) / 0.38)); dawnK += (want - dawnK) * Math.min(1, dt * 0.5); setHour('storm', 'dawn', dawnK); rain = Math.max(0, 1 - dawnK * 1.7); }
+    rainNow = rain;
     if (!camDone) updateCamera(dt, x, y, z);
     shared.uCamPos.value.copy(camera.position);
     hero.update(pl, x, y, z, t, dt);
@@ -429,7 +430,7 @@ export function createIto(canvas, opts = {}) {
       while (acc >= STEP && n < 12) { simStep(); acc -= STEP; n++; }
       if (n === 12) acc = 0;
     }
-    audio.update(Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz), S.pl.mode === MODE.SWING ? Math.min(1, Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz) / 45) : 0, !paused && phase !== 'title', real);
+    audio.update(Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz), S.pl.mode === MODE.SWING ? Math.min(1, Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz) / 45) : 0, !paused && phase !== 'title', real, paused ? 0 : rainNow);
     draw(paused ? 0 : real * (photo ? 0.05 : slow), Math.min(1, acc / STEP));
   }
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }

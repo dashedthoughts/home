@@ -47,10 +47,10 @@ export function stepCam(city, cam, pl, hx, hy, hz, dt, o) {
   const wy = hy + sweep(city, hx, hy, hz, 0, 1, 0, 0.95, 0.35); // shoulder height, lower under a ceiling
   if (!cam.init) { cam.px = hx; cam.py = wy; cam.pz = hz; cam.init = true; cam.arm = 4.6; cam.bias = 0; cam.lift = 0; }
   // pivot: tight sideways, looser up and down, so the bottom of an arc dips and the top floats
-  const kxz = 1 - Math.exp(-dt * 20), ky = 1 - Math.exp(-dt * 11);
+  const kxz = 1 - Math.exp(-dt * 20), ky = 1 - Math.exp(-dt * 17);
   cam.px += (hx - cam.px) * kxz; cam.pz += (hz - cam.pz) * kxz; cam.py += (wy - cam.py) * ky;
   // never let the pivot trail so far that the courier leaves the frame, or sit inside something the courier has just cleared
-  const ox = cam.px - hx, oy = cam.py - wy, oz = cam.pz - hz, ol = Math.hypot(ox, oy, oz), cap = 2.4;
+  const ox = cam.px - hx, oy = cam.py - wy, oz = cam.pz - hz, ol = Math.hypot(ox, oy, oz), cap = 1.7;
   if (ol > cap) { cam.px = hx + (ox / ol) * cap; cam.py = wy + (oy / ol) * cap; cam.pz = hz + (oz / ol) * cap; }
 
   if (o.assist && o.manual > 1.1 && pl.mode !== MODE.ZIP) {
