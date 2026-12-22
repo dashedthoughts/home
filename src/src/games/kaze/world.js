@@ -124,13 +124,18 @@ export class World {
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   }
-  tall(n) { const S = this.C.sprites[n]; return S && S[3] / S[6] > 220; } // a trunk at the lens thins out as he walks behind it
+// something close to the lens thins out as he walks behind it, and in a fight behind anyone at all
+  clearOf(sp, sx, y, u, v) {
+    const q = this.C.sprites[sp]; if (!q) return 1; const K = v.k * v.zoom, w = q[2] / q[6], x0 = sx - Math.max(q[4], w - q[4]) * u, x1 = sx + Math.max(q[4], w - q[4]) * u; if (y - q[5] * u > v.cy + 92 * K) return 1; const thin = Math.min((x1 - x0) / 2, 60 * u), c = sx, s = this.s; let m = 1;
+    const near = (wx, floor, pad) => { const X = v.W / 2 + (wx - v.camX) * K, d = (Math.abs(X - c) - thin) / K; m = Math.min(m, lerp(floor, 1, smooth((d - pad) / 90))); };
+    near(s.p.x, 0.15, 24); if (this.arenaK > 0.02 && s.foes) { const f = lerp(1, 0.13, this.arenaK); for (const e of s.foes) if (e.st !== 'dead') near(e.x, f, 30); } return m;
+  }
   props(g, v, z, fmin = 0, fmax = 9) {
     const L = this.z[z], m = 260;
     for (const p of L) {
       if (p.f < fmin || p.f >= fmax) continue; const K = v.k * (1 + (v.zoom - 1) * p.f), sx = v.W / 2 + (p.x - v.camX * p.f) * K; if (sx < -m * K || sx > v.W + m * K) continue;
       let y = z === FRONT ? v.H + p.dy * v.k : z === TOP ? p.dy * v.k : v.cy + ((p.f === 1 ? -groundH(this.ch, p.x) : 0) + p.dy - v.camY * p.f + 100) * K, a = p.a, u = K * p.sc;
-      if (z >= FRONT) { u = v.k * p.sc * (v.portrait ? 0.8 : 1); const cx = Math.abs(sx - v.W / 2) / (v.W / 2), k = Math.max(this.arenaK, r01(v.lb)); if (k > 0.01) a *= lerp(1, clamp(cx * 5 - 3.3, 0, 1), k); if (z === FRONT && !this.C.sprites[p.sp]) continue; const ps = v.W / 2 + (this.s.p.x - v.camX) * v.k * v.zoom; if (p.dy > -40 && z === FRONT && this.tall(p.sp)) a *= 0.16 + 0.84 * smooth(Math.abs(sx - ps) / (120 * v.k) - 0.25); }
+      if (z >= FRONT) { u = v.k * p.sc * (v.portrait ? 0.8 : 1); const cx = Math.abs(sx - v.W / 2) / (v.W / 2), k = Math.max(this.arenaK, r01(v.lb)); if (k > 0.01) a *= lerp(1, clamp(cx * 5 - 3.3, 0, 1), k); if (z === FRONT && !this.C.sprites[p.sp]) continue; if (z === FRONT) a *= this.clearOf(p.sp, sx, y, u, v); else { const q = this.C.sprites[p.sp], l = q[4] * u, w2 = q[2] / q[6] * u, x0 = p.fl > 0 ? sx - l : sx + l - w2; if (x0 + w2 > 0) a *= 0.2 + 0.8 * smooth(x0 / (0.1 * v.W) - 0.9); } }
       if (a < 0.02) continue; const wx = p.f === 1 ? p.x : v.camX + (sx - v.W / 2) / K;
       let B = this.sway(wx, p.flex, p.seed); if (z === GRASS || p.sp.startsWith('tuft')) B += this.part ? this.part(wx, p) : 0;
       this.bend(g, p.sp, sx, y, u, p.fl, a, B, z === TOP);
@@ -262,7 +267,7 @@ export class World {
   }
 
   // ---------- falling things in three depths: 0 behind, 1 with the figures, 2 at the lens ----------
-  fall(name, x, y, vx, vy, z, gust) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = gust ? 3.2 : 13; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); p.g = gust; return p; } return null; }
+  fall(name, x, y, vx, vy, z, gust) { for (let k = 0; k < 24; k++) { this.wi = (this.wi + 1) % N_W; const p = this.wx[this.wi]; if (p.on) continue; p.on = 1; p.nm = name + ((Math.random() * 3) | 0); p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.z = z; p.t = 0; p.life = gust ? 3.2 : 13; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 3; p.sd = Math.random(); p.sc = (z === 2 ? 2.6 + Math.random() * 1.8 : z ? 0.75 + Math.random() * 0.5 : 0.4 + Math.random() * 0.25); p.g = gust; return p; } return null; }
   stepWeather(r, s, dt) {
     if (!this.C || !this.C.wx) return; const v = r.v, C = this.C, W = C.wx, h = this.half * 1.15, top = v.camY - 100 - v.cy / (v.k * v.zoom), bot = v.camY + 40, w = s.wind.w, snow = C.snow; this.sc = v.zoom * v.k;
     const rate = (C.wrate || 2) * (this.reduced ? 0.4 : 1) * (1 - 0.8 * this.calm) * (1 + 0.8 * this.duel); this.wAcc = Math.min(12, this.wAcc + dt * rate);
