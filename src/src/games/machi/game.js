@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { Renderer, QUALITY } from './render/engine.js';
 import { envAt } from './render/env.js';
 import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks.js';
-import { tokyo, TEMPLATES, GY } from './core/gen.js';
+import { GY } from './core/gen.js';
+import { TEMPLATES } from './core/starters.js';
+import { sleepingBlock, wakeList, REGIONS } from './core/sleep.js';
+import { Life } from './core/life.js';
 import { Editor, rotateStamp, overlapsBox } from './core/editor.js';
 import { Walker } from './core/walker.js';
 import { encodeWorld, decodeWorld, parseImport } from './core/save.js';
 import { buildStamps, letterStamp } from './core/stamps.js';
 import { Audio } from './audio.js';
-import { REQUESTS, LOCKED_STAMPS, LOCKED_NEON, progress, nextRequest } from './core/requests.js';
+import { REQUESTS, RESIDENTS, progress, nextRequest, aboutNow } from './core/requests.js';
 
 const LS = 'nc2:machi:';
 export const lsGet = (k, d = null) => { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
@@ -18,10 +21,12 @@ const lsDel = (k) => { try { localStorage.removeItem(LS + k); } catch { /* block
 const isTouchDevice = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TOOLS = ['place', 'remove', 'paint', 'pick', 'box', 'line', 'select', 'stamp'];
-export const DEFAULT_HOTBAR = ['plaster', 'tile', 'wood', 'rooftile', 'glass', 'lantern', 'neonpink', 'neoncyan', 'sakura'].map((k) => ID[k]);
-const DH = 18.6; // default: blue hour, drifting to night
+export const DEFAULT_HOTBAR = ['wood', 'plaster', 'rooftile', 'glass', 'lantern', 'neonpink', 'flowers', 'crate', 'paintcoral'].map((k) => ID[k]);
+const DH = 17.15; // the story opens late in the afternoon and each favour moves the evening on
 const PRESETS = {
-  opening: { target: [40, 6, 54], yaw: -1.42, pitch: 0.8, dist: 118 }, // from the west: shrine, torii, sakura, canal and bridge leading into the neon
+  opening: { target: [25, 7, 41], yaw: -1.12, pitch: 0.36, dist: 54 }, // the shrine corner, looking down the shopping street
+  fly: { target: [46, 16, 46], yaw: -2.0, pitch: 0.62, dist: 128 }, // where the first visit begins
+  night: { target: [30, 9, 46], yaw: -1.3, pitch: 0.42, dist: 72 },
   south: { target: [48, 12, 48], yaw: 0, pitch: 0.42, dist: 100 },
   north: { target: [48, 12, 48], yaw: Math.PI, pitch: 0.42, dist: 100 },
   east: { target: [48, 12, 48], yaw: Math.PI / 2, pitch: 0.42, dist: 100 },
@@ -43,35 +48,38 @@ export class Game {
     this.listeners = new Set();
     this.reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.touch = isTouchDevice();
-    this.settings = { quality: 'auto', sound: true, music: false, invertY: false, sens: 1, tilt: true, ...(lsGet('settings') || {}) };
+    this.settings = { quality: 'auto', sound: true, music: true, invertY: false, sens: 1, tilt: true, ...(lsGet('settings') || {}) };
     this.renderer = new Renderer(canvas, { quality: this.resolveQuality(), reduced: this.reduced });
     this.audio = new Audio(); this.audio.on = this.settings.sound; this.audio.music = !!this.settings.music;
     this.allStamps = buildStamps();
-    this.req = { done: [], off: false, open: true, ...(lsGet('req') || {}) };
+    this.req = { done: [], off: false, open: true, ...(lsGet('story') || {}) };
     if (!Array.isArray(this.req.done)) this.req.done = [];
-    this._refreshUnlocks();
+    this.stamps = this.allStamps;
     this.ui = {
       mode: 'build', tool: 'place', slot: 0, hotbar: (lsGet('hotbar') || DEFAULT_HOTBAR).slice(0, 9), mirrorX: false, mirrorZ: false,
-      canUndo: false, canRedo: false, hour: DH, drift: true, cycle: false, rain: false, boxMode: 'fill', boxH: 0, selection: null,
-      stamp: null, stampRot: 0, locked: false, coach: lsGet('coach', 0), toast: null, photo: false, fov: 60, tilt: 0.25, panel: null,
+      canUndo: false, canRedo: false, hour: DH, drift: true, cycle: false, rain: false, snow: false, boxMode: 'fill', boxH: 0, selection: null,
+      stamp: null, stampRot: 0, locked: false, coach: 3, intro: false, more: false, doing: null, shot: null, toast: null, photo: false, fov: 60, tilt: 0.25, panel: null,
       hoverName: '', quality: this.renderer.qualityName, saving: false, template: 'tokyo',
     };
     while (this.ui.hotbar.length < 9) this.ui.hotbar.push(DEFAULT_HOTBAR[this.ui.hotbar.length]);
     this.ui.hotbar = this.ui.hotbar.map((id, i) => (BLOCKS[id] && !BLOCKS[id].hidden ? id : DEFAULT_HOTBAR[i]));
-    // world: autosave if present, else the Tokyo corner
-    let w = null;
+    // world: autosave if present, else the sleeping block
+    let w = null, fresh = false;
     const auto = lsGet('auto');
     if (auto) { try { w = decodeWorld(auto); this.ui.template = auto.template || 'tokyo'; } catch { w = null; } }
-    if (!w) w = tokyo();
-    this.world = w;
+    if (!w) { w = sleepingBlock().world; this.req.done = []; fresh = true; }
+    this.world = w; this.life = new Life(w);
+    if (this.storyOn && this.req.done.length) this.ui.hour = this._storyHour();
+    else if (!this.storyOn) this.ui.hour = 18.9;
     this.editor = new Editor(w); this.editor.onChange = () => this._edited();
     this.walker = new Walker(w);
     this.renderer.setWorld(w);
     this.renderer.flush();
     this.orbit = { target: [...PRESETS.opening.target], yaw: PRESETS.opening.yaw, pitch: PRESETS.opening.pitch, dist: PRESETS.opening.dist * this._aspectK() };
     this.orbitGoal = { ...this.orbit, target: [...this.orbit.target] };
-    this.sim = { t: 0, trainT: 22, cat: null, petals: new Float32Array(700 * 3), petalV: new Float32Array(600 * 4), nPetals: 0, wet: 0, stepT: 0, puffs: [] };
-    this._initCat(); this._initPetals();
+    this.sim = { t: 0, trainT: 22, cat: null, petals: new Float32Array(700 * 3), petalV: new Float32Array(600 * 4), nPetals: 0, wet: 0, snow: 0, stepT: 0, sparks: [], shows: [] };
+    this.sparkP = new Float32Array(900 * 3); this.sparkC = new Float32Array(900 * 4); this.wakeQ = [];
+    this._initCat(); this._initPetals(); this._populate();
     this.keys = new Set();
     this.pointer = { x: -1, y: -1, inside: false };
     this.drag = null; this.touches = new Map();
@@ -85,50 +93,135 @@ export class Game {
     this.running = true;
     this._raf = requestAnimationFrame((t) => this._frame(t));
     this._exposeHook();
+    if (fresh && !this.reduced) this._startIntro(); else if (fresh) this._askSoon(0.4); else this._askSoon(1.2);
   }
-  // ---------------- neighbourhood requests ----------------
-  _refreshUnlocks() {
-    const got = new Set(); const neon = new Set();
-    for (const r of REQUESTS) if (this.req.done.includes(r.id)) { if (r.reward.stamp) got.add(r.reward.stamp); (r.reward.neon || []).forEach((n) => neon.add(n)); }
-    this.stamps = this.allStamps.filter((st) => !LOCKED_STAMPS.includes(st.name) || got.has(st.name));
-    this.lockedNeon = LOCKED_NEON.filter((n) => !neon.has(n));
+  // ---------------- the evening: a chain of small favours ----------------
+  get storyOn() { return this.ui.template === 'tokyo' && !this.req.off; }
+  get request() { return this.storyOn ? nextRequest(this.req) : null; }
+  get resident() { const r = this.request; return r ? RESIDENTS[r.who] : null; }
+  _storyHour() { const n = this.req.done.length; return n >= REQUESTS.length ? 21 : n ? REQUESTS[n - 1].hour : DH; }
+  _startIntro() {
+    const k = this._aspectK(), f = PRESETS.fly;
+    this.orbit = { ...f, target: [...f.target], dist: f.dist * Math.min(1.3, k) };
+    this.ui.intro = true; this._introT = 0;
   }
-  get request() { return this.ui.template === 'tokyo' && !this.req.off ? nextRequest(this.req) : null; }
-  requestProgress() {
-    const r = this.request; if (!r || r.photo) return 0;
-    if (!this._base) this._base = tokyo();
-    return progress(r, this.world, this._base);
+  skipIntro() { if (!this.ui.intro) return; this.ui.intro = false; this._introT = 9; this._askSoon(0.25); this.emit(); }
+  _askSoon(sec) { this._askT = sec; }
+  // the neighbour steps up and speaks
+  _ask() {
+    const r = this.request; if (!r) { this.life.asker = null; return; }
+    if (r.wakesFirst) this._wake(r.wakesFirst);
+    this.life.ask(r.who); this.ui.doing = null; this.req.open = true;
+    this.audio.talk(RESIDENTS[r.who].pitch, r.text.length);
+    this.emit();
   }
+  _populate() {
+    this.life.setWorld(this.world);
+    if (this.ui.template === 'tokyo') { for (const id of aboutNow(this.req.done)) this.life.resident(id); const n = this.req.done.length; this.life.extras(n >= 10 ? 6 : n >= 7 ? 4 : n >= 4 ? 2 : 0); }
+    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(6); }
+    else { const sp = (this.world.meta && this.world.meta.spawn) || { x: 48, z: 48 }; this.life.extras(4, [Math.max(3, sp.x - 14), Math.max(3, sp.z - 14), Math.min(92, sp.x + 14), Math.min(92, sp.z + 14)]); }
+  }
+  get baseWorld() { return this._base || (this._base = sleepingBlock().world); }
+  requestProgress() { const r = this.request; if (!r || r.photo || r.walk) return 0; return progress(r, this.world, this.baseWorld); }
   _checkRequest() {
-    const r = this.request; if (!r || r.photo) return;
+    if (this._askT !== null && this._askT !== undefined) return;
+    const r = this.request; if (!r || r.photo || this.ui.reqDone) return;
+    if (r.walk) { const [x, z, R] = r.walk; if (this.ui.mode === 'walk' && Math.hypot(this.walker.pos[0] - x, this.walker.pos[2] - z) < R) this.completeRequest(r); return; }
     const p = this.requestProgress();
-    if (p !== this.ui.reqProgress) { this.ui.reqProgress = p; this.emit(); }
+    if (p !== this.ui.reqProgress) { if (p > (this.ui.reqProgress || 0) && p < r.need) this.audio.tick(p / r.need); this.ui.reqProgress = p; this.emit(); }
     if (p >= r.need) this.completeRequest(r);
   }
   completeRequest(r) {
     if (this.req.done.includes(r.id)) return;
-    this.req.done.push(r.id); this.req.open = true; lsSet('req', this.req);
-    this._refreshUnlocks();
-    if (r.reward.cat && this.sim.cat) { const [x, z] = r.reward.cat; const c = this.sim.cat; c.home = [x, z]; c.x = x + 0.5; c.z = z + 0.5; c.y = this._standY(x + 0.5, z + 0.5, this.world.H - 1); c.state = 'sit'; c.t = 30; this.puff(x, c.y - 1, z, 16); }
+    this.req.done.push(r.id); this.req.open = true; lsSet('story', this.req);
+    this.ui.reqProgress = 0; this.ui.doing = null; this._dirtySave = true; this._saveT = performance.now();
+    this.life.asker = null; this.life.hop(r.who);
     this.audio.chime();
-    const what = r.reward.stamp ? `${r.reward.stamp} stamp unlocked` : 'Green and violet neon letters unlocked';
-    this.ui.reqDone = { title: r.title, reward: what + (r.reward.cat ? '. The cat moved in.' : '') };
+    const p = this.life.has(r.who); if (p) this.burst(p.x, p.y + 4, p.z, 26, ['#ffd45a', '#ff8fb0', '#ffffff'], 1);
+    if (r.id === 'bench') this._sitSomewhere(r);
+    if (r.cat && this.sim.cat) this._catToTop(r.box);
+    if (r.gift === 'flowers') for (const [x, b] of [[60, 'crate'], [67, 'crate'], [59, 'crate']]) { if (!this.world.get(x, GY, 41)) { this.world.set(x, GY, 41, ID[b]); this.world.set(x, GY + 1, 41, ID.flowers); } }
+    this.ui.reqDone = { id: r.id, who: r.who, title: r.title, thanks: r.thanks, news: r.news, finale: !!r.finale, n: this.req.done.length };
+    if (['stamp', 'box', 'paint', 'remove'].includes(this.ui.tool)) this.ui.tool = 'place';
+    this.renderer.setGhost(null); this.renderer.setStampGhost(null); this.drag = null;
+    const n = this.req.done.length; this.life.extras(n >= 10 ? 6 : n >= 7 ? 4 : n >= 4 ? 2 : 0);
+    if (r.finale) this._finale();
+    else this._wakeT = 1.5, this._wakeR = r.wakes;
     this.emit();
+  }
+  _sitSomewhere(r) {
+    const [x0, y0, z0, x1, y1, z1] = r.box; const seats = [];
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (this.world.get(x, y0, z) === ID.slabwood) seats.push([x, z]);
+    if (!seats.length) return;
+    const back = (x, z) => (this.world.get(x, y0 + 1, z) ? 1 : 0);
+    let [x, z] = seats.find(([a, b]) => !back(a, b)) || seats[0]; let yaw = 0;
+    for (const [dx, dz, w] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]]) if (back(x + dx, z + dz)) yaw = w;
+    this.life.sitOn(r.who, x + 0.5, y0 + 0.5, z + 0.5, yaw);
+  }
+  _catToTop([x0, y0, z0, x1, , z1]) {
+    let best = null;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let y = y0 + 9; y >= y0; y--) if (this.world.get(x, y, z) !== this.baseWorld.get(x, y, z)) { if (!best || y > best[1]) best = [x, y, z]; break; }
+    const c = this.sim.cat; if (!best || !c) return;
+    c.home = [best[0], best[2]];
+    Object.assign(c, { state: 'hop', from: [c.x, c.y, c.z], to: [best[0] + 0.5, best[1] + 1, best[2] + 0.5], hop: -0.4, next: 'sit' });
+  }
+  // light a part of the block up, voxel by voxel, and send the camera to watch
+  _wake(regions, look = false) {
+    const { patches } = sleepingBlock(); let all = [];
+    for (const q of regions) all = all.concat(wakeList(this.world, patches, q));
+    if (!all.length) return;
+    this.wakeQ.push({ list: all, i: 0, rate: Math.max(1, all.length / (2.4 * 60)), acc: 0 });
+    if (look) { const v = this._regionView(regions[regions.length - 1]); if (v) this._goTo(v); }
+    this.audio.shutter();
+  }
+  _regionView(name) {
+    const r = REGIONS[name]; if (!r) return null;
+    const own = { homes: [[69, 9, 52], -2.05, 0.3, 34], arches: [[78, 9, 32], -1.1, 0.3, 46], canal: [[36, 7, 78], -1.35, 0.4, 56], east: [[91, 16, 39], -1.0, 0.2, 46], southhomes: [[40, 8, 86], -1.9, 0.4, 60], vending: [[42, 6, 57], 0.3, 0.4, 32] }[name];
+    if (own) return { target: own[0], yaw: own[1], pitch: own[2], dist: own[3] };
+    const f = r.fronts ? r.fronts[0] : null; if (!f) return null;
+    const x = (r.box[0] + r.box[3]) / 2, tall = r.box[4] > 40 && name !== 'sento';
+    return f[2] === 39 ? { target: [x, tall ? 12 : 9, 40], yaw: -1.12, pitch: tall ? 0.1 : 0.22, dist: tall ? 40 : 32 } : { target: [x, 9, 51], yaw: -2.02, pitch: 0.26, dist: 32 };
+  }
+  _goTo(v, slow = true) {
+    if (this.ui.mode === 'walk') return;
+    const k = Math.min(1.7, this._aspectK()); this._userActed = true;
+    let yaw = v.yaw; while (yaw - this.orbitGoal.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - this.orbitGoal.yaw < -Math.PI) yaw += Math.PI * 2;
+    this.orbitGoal = { target: [...v.target], yaw, pitch: v.pitch, dist: v.dist * k };
+    this._ease = slow && !this.reduced ? 1 : 0;
+  }
+  _finale() {
+    this.life.gatherAt(15, 42, 8);
+    this.sim.shows = [{ t: 0, next: 0.6, end: this.reduced ? 4 : 26 }];
+    this.ui.drift = false; this.ui.hour = Math.max(this.ui.hour, 20.8);
+    this.audio.fanfare();
   }
   requestAction(a) {
-    if (a === 'later') { this.req.open = false; lsSet('req', this.req); }
-    else if (a === 'open') { this.req.open = true; lsSet('req', this.req); }
-    else if (a === 'next') { this.ui.reqDone = null; }
-    else if (a === 'off') { this.req.off = true; lsSet('req', this.req); }
-    else if (a === 'on') { this.req.off = false; this.req.open = true; lsSet('req', this.req); }
-    else if (a === 'show') { const r = this.request; if (r && r.look) { if (this.ui.mode === 'walk') this.setMode('build'); this._userActed = true; const k = this._aspectK(); this.orbitGoal = { ...r.look, target: [...r.look.target], dist: r.look.dist * k }; if (r.photo) this.ui.hour = 18.9, this.ui.drift = false; } }
-    this.emit();
+    const r = this.request;
+    if (a === 'later') { this.req.open = false; }
+    else if (a === 'open') { this.req.open = true; if (r) this.audio.talk(RESIDENTS[r.who].pitch, 24); }
+    else if (a === 'next') { this.ui.reqDone = null; this._ask(); if (this.request) { const v = PRESETS.opening; const p = this.life.has(this.request.who); if (p) this._goTo({ target: [p.x, 7, p.z], yaw: this.request.look.yaw, pitch: Math.min(0.4, this.request.look.pitch), dist: Math.min(36, v.dist) }); } }
+    else if (a === 'off') { this.req.off = true; this.life.asker = null; }
+    else if (a === 'on') { this.req.off = false; this.req.open = true; this._askSoon(0.3); }
+    else if (a === 'do' && r) { // take the favour on: the right tool in hand, the camera on the spot
+      this.ui.doing = r.id; this.audio.click(); this.ui.panel = null;
+      if (r.walk) { this.setMode('walk'); this.walker.spawn(56, 46, Math.PI / 2); this.walker.yaw = Math.PI / 2; this.walker.pitch = 0.08; this.emit(); lsSet('story', this.req); return; }
+      if (this.ui.mode === 'walk') this.setMode('build');
+      if (r.look) this._goTo(r.look);
+      if (r.bar) { this.ui.hotbar = [...r.bar.map((k) => ID[k]), ...this.ui.hotbar.filter((i) => !r.bar.includes(BLOCKS[i].key))].slice(0, 9); this.ui.slot = 0; }
+      else if (r.block) { const id = ID[r.block]; const at = this.ui.hotbar.indexOf(id); if (at >= 0) this.ui.slot = at; else { this.ui.hotbar = [id, ...this.ui.hotbar].slice(0, 9); this.ui.slot = 0; } }
+      if (r.stamp) { this.ui.stamp = this.stamps.find((q) => q.name === r.stamp) || this.ui.stamp; this.ui.stampRot = r.rot || 0; }
+      if (r.tool) { this.ui.tool = r.tool; if (r.tool === 'box') this.ui.boxMode = 'fill', this.ui.boxH = 0; }
+      if (r.photo) { const T = this.sim.trainT % 48; this.sim.trainT += 48 - T - 7; this.ui.photo = true; this.ui.fov = 45; }
+    }
+    lsSet('story', this.req); this.emit();
   }
+  // seconds until the train is in the picture (0 while it is passing)
+  trainIn() { const k = this.sim.trainT % 48; return k > 5.5 && k < 10.5 ? 0 : k <= 5.5 ? 5.5 - k : 53.5 - k; }
   onPhoto() {
     const r = this.request; if (!r || !r.photo) return;
-    const t = this._trainState(), h = this.ui.hour;
-    if (!t.on) { this.toast('No train in the picture yet. It passes every 48 seconds.', 2600); return; }
-    if (h < 18.5 || h > 19.5) { this.toast('The rail fan wants blue hour: set the time between 18:30 and 19:30.', 3000); return; }
+    const t = this._trainState(); let seen = false;
+    if (t.on) { const c = this.renderer.camera; for (let k = 0; k < 8 && !seen; k++) { const v = new THREE.Vector3(t.x, t.y + 3, t.z - t.dir * this.renderer.train.len * (k + 0.5) / 8).project(c); seen = v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; } }
+    if (!seen) { this.toast(`No train in that one. Next in ${Math.ceil(this.trainIn())} seconds.`, 2600); return; }
     this.completeRequest(r);
   }
   resolveQuality() { const q = this.settings.quality; return QUALITY[q] ? q : this.touch ? 'low' : 'balanced'; }
@@ -198,7 +291,7 @@ export class Game {
     const ty = this._standY(x + 0.5, z + 0.5, this.world.H - 1);
     if (ty - c.y > 8 || this.world.get(x, Math.floor(ty), z)) return;
     Object.assign(c, { state: 'hop', from: [c.x, c.y, c.z], to: [x + 0.5, ty, z + 0.5], hop: -0.6, next: 'sit' });
-    c.hop = -0.6; // a small pause before the jump
+    this.audio.meow(); c.hop = -0.6; // a small pause before the jump
   }
   _initPetals() {
     const meta = this.world.meta || {};
@@ -215,15 +308,27 @@ export class Game {
     P[i * 3 + 1] = anywhere ? GY + Math.random() * (e[1] - GY) : e[1] - e[3] * 0.3 + Math.random() * 2;
     V[i * 4] = Math.random() * 6.28; V[i * 4 + 1] = 0.5 + Math.random() * 0.6; V[i * 4 + 2] = 0; V[i * 4 + 3] = 0;
   }
-  puff(x, y, z, n = 12) {
+  _spark(p, v, life, col, size, glow, g = 9, drag = 2.2) { const S = this.sim.sparks; if (S.length >= 900) S.splice(0, 40); S.push({ p, v, life, max: life, col, size, glow, g, drag }); }
+  // chips of the block's own colour
+  puff(x, y, z, n = 12, id = 0) {
     if (this.reduced) return;
-    const P = this.sim.puffs;
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 1.5 + Math.random() * 2.5; P.push({ p: [x + 0.5, y + 0.6, z + 0.5], v: [Math.cos(a) * sp, 2 + Math.random() * 2.5, Math.sin(a) * sp], life: 0.45 + Math.random() * 0.25 }); }
-    if (P.length > 90) P.splice(0, P.length - 90);
+    const b = BLOCKS[id] || BLOCKS[ID.plaster], c = parseInt(b.color.slice(1), 16), col = [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 2 + Math.random() * 3; this._spark([x + 0.5 + Math.cos(a) * 0.5, y + 0.3 + Math.random() * 0.6, z + 0.5 + Math.sin(a) * 0.5], [Math.cos(a) * sp, 2.5 + Math.random() * 3.5, Math.sin(a) * sp], 0.5 + Math.random() * 0.35, col, 0.2 + Math.random() * 0.16, false, 16); }
+  }
+  burst(x, y, z, n, cols, size = 1) {
+    if (this.reduced) n = Math.min(n, 8);
+    for (let i = 0; i < n; i++) { const c = parseInt(cols[i % cols.length].slice(1), 16), a = Math.random() * 6.283, sp = 2 + Math.random() * 4; this._spark([x, y, z], [Math.cos(a) * sp, 2 + Math.random() * 5, Math.sin(a) * sp], 0.8 + Math.random() * 0.7, [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], 0.42 * size, true, 7); }
+  }
+  // one firework: a round shell of sparks that hang, droop and fade
+  _shell(x, y, z) {
+    const sets = [['#ffd45a', '#fff3c8'], ['#ff5a8a', '#ffd0dc'], ['#5ad8ff', '#e2f8ff'], ['#b58aff', '#f0e2ff'], ['#ff7a3a', '#ffe08a'], ['#8dff6a', '#f2ffd0']], s = sets[(Math.random() * sets.length) | 0];
+    const N = this.reduced ? 40 : 130, R = 15 + Math.random() * 9;
+    for (let i = 0; i < N; i++) { const u = 1 - 2 * (i + 0.5) / N, a = i * 2.39996, q = Math.sqrt(1 - u * u), k = R * (i % 3 ? 1 : 0.55), c = parseInt(s[i % 3 ? 0 : 1].slice(1), 16); this._spark([x, y, z], [Math.cos(a) * q * k, u * k, Math.sin(a) * q * k], 1.7 + Math.random() * 0.8, [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], 1.15, true, 3.4, 1.25); }
+    this.audio.boom();
   }
   _petalStep(h) {
-    const F = this.sim.puffs;
-    for (let i = F.length - 1; i >= 0; i--) { const q = F[i]; q.life -= h; if (q.life <= 0) { F.splice(i, 1); continue; } q.v[1] -= 9 * h; for (let k = 0; k < 3; k++) { q.v[k] *= 1 - 2.5 * h; q.p[k] += q.v[k] * h; } }
+    const F = this.sim.sparks;
+    for (let i = F.length - 1; i >= 0; i--) { const q = F[i]; q.life -= h; if (q.life <= 0) { F[i] = F[F.length - 1]; F.pop(); continue; } q.v[1] -= q.g * h; const k0 = 1 - q.drag * h; for (let k = 0; k < 3; k++) { q.v[k] *= k0; q.p[k] += q.v[k] * h; } }
     const P = this.sim.petals, V = this.sim.petalV, w = this.world, t = this.sim.t;
     const sp = this.reduced ? 0.5 : 1;
     for (let i = 0; i < this.sim.nPetals; i++) {
@@ -252,12 +357,33 @@ export class Game {
     S.t += h; S.trainT += h;
     const ui = this.ui;
     if (ui.cycle) ui.hour = (ui.hour + h / 30) % 24;
+    else if (ui.drift && this.storyOn) { const goal = this._storyHour(); if (ui.hour < goal) ui.hour = Math.min(goal, ui.hour + h * Math.max(0.03, (goal - ui.hour) * 0.25)); }
     else if (ui.drift && ui.hour < 21) ui.hour = Math.min(21, ui.hour + h / 50);
+    S.snow += ((ui.snow ? 1 : 0) - S.snow) * Math.min(1, h * (ui.snow ? 0.22 : 0.5));
+    if (this._askT > 0) { this._askT -= h; if (this._askT <= 0) { this._askT = null; this._ask(); } }
+    if (this._wakeT > 0) { this._wakeT -= h; if (this._wakeT <= 0) this._wake(this._wakeR, true); }
+    this._wakeStep(h);
+    for (const q of S.shows) { q.t += h; if (q.t > q.next && q.t < q.end) { q.next = q.t + (q.t > q.end - 4 ? 0.28 : 0.7 + Math.random() * 0.9); const walk = ui.mode === 'walk', a = walk ? this.walker.yaw : this.orbit.yaw, c = walk ? this.walker.pos : this.orbit.target; const f = walk ? 62 : 30, o = (Math.random() - 0.5) * 56; this._shell(c[0] - Math.sin(a) * f + Math.cos(a) * o, (walk ? 40 : 46) + Math.random() * 16, c[2] - Math.cos(a) * f - Math.sin(a) * o); } }
+    this.life.step(h, this.renderer.camera.position);
     S.wet += ((ui.rain ? 1 : 0) - S.wet) * Math.min(1, h * 0.5);
     this._catStep(h);
     this._petalStep(h);
     if (ui.mode === 'walk') this._walkStep(h);
     this._cameraStep(h);
+  }
+
+  _wakeStep(h) {
+    for (const q of this.wakeQ) {
+      q.acc += q.rate * (h * 60);
+      while (q.acc >= 1 && q.i < q.list.length) {
+        q.acc--; const [x, y, z, b] = q.list[q.i++];
+        this.world.set(x, y, z, b);
+        if (BLOCKS[b].em > 0.5 && q.i % 5 === 0) { this.burst(x + 0.5, y + 0.5, z + 0.5, 3, [BLOCKS[b].color, '#fff2d0'], 0.8); }
+        if (q.i % 9 === 0) this.audio.twinkle(q.i / q.list.length);
+      }
+      if (q.i >= q.list.length) { this._dirtySave = true; this._saveT = performance.now(); }
+    }
+    if (this.wakeQ.length && this.wakeQ.every((q) => q.i >= q.list.length)) this.wakeQ.length = 0;
   }
 
   // ---------------- walking ----------------
@@ -286,7 +412,6 @@ export class Game {
       this._walked = true;
       this.walker.pitch = 0.02;
       this.ui.mode = 'walk';
-      if (this.ui.coach === 2) this._coachNext();
       if (!['place', 'remove'].includes(this.ui.tool)) this.ui.tool = 'place';
       this.renderer.setGhost(null); this.renderer.setStampGhost(null);
       if (!this.touch) this.requestLock();
@@ -322,8 +447,10 @@ export class Game {
     g.pitch = clamp(g.pitch, 0.06, 1.48); g.dist = clamp(g.dist, 10, 240);
     g.target[0] = clamp(g.target[0], -16, this.world.W + 16); g.target[2] = clamp(g.target[2], -16, this.world.D + 16); g.target[1] = clamp(g.target[1], 0, this.world.H);
     // a slow drift on the opening view until the visitor touches anything
-    if (!this._userActed && !this.reduced && !this.frozen && this.ui.template === 'tokyo') { this._drift = (this._drift || 0) + h; g.yaw = PRESETS.opening.yaw + Math.sin(this._drift * 0.035) * 0.12; }
-    const o = this.orbit, a = this.reduced ? 1 : 1 - Math.exp(-h * 12);
+    if (this.ui.intro) { this._introT += h; if (this._introT > 5.2) this.skipIntro(); }
+    if (!this._userActed && !this.ui.intro && !this.reduced && !this.frozen && this.ui.template === 'tokyo') { this._drift = (this._drift || 0) + h; g.yaw = PRESETS.opening.yaw + Math.sin(this._drift * 0.05) * 0.1; }
+    if (this._ease > 0) this._ease = Math.max(0, this._ease - h * 0.55);
+    const o = this.orbit, soft = this.ui.intro ? 0.35 + this._introT * 0.42 : 12 - 10 * Math.min(1, (this._ease || 0) * 1.6), a = this.reduced ? 1 : 1 - Math.exp(-h * soft);
     o.yaw += (g.yaw - o.yaw) * a; o.pitch += (g.pitch - o.pitch) * a; o.dist += (g.dist - o.dist) * a;
     for (let i = 0; i < 3; i++) o.target[i] += (g.target[i] - o.target[i]) * a;
     const cp = Math.cos(o.pitch);
@@ -402,13 +529,13 @@ export class Game {
       const [x, y, z] = this._placeCell(h);
       if (!this._canPlaceAt(x, y, z)) return false;
       const id = this._selectedId();
-      if (ed.place(x, y, z, id)) { this.audio.pop(now); this.renderer.pop(x, y, z, id); this.puff(x, y, z); this._catNotice(x, y, z); if (this.ui.coach === 0) this._coachNext(); this._placed(); return true; }
+      if (ed.place(x, y, z, id)) { this.audio.pop(now, BLOCKS[id].sound); this.renderer.pop(x, y, z, id); this.puff(x, y, z, 7, id); this._catNotice(x, y, z); this._placed(); return true; }
     } else if (tool === 'remove') {
       if (h.ground) return false;
-      if (ed.remove(h.x, h.y, h.z)) { this.audio.thud(); this.puff(h.x, h.y - 0.3, h.z, 6); if (this.ui.coach === 1) this._coachNext(); return true; }
+      if (ed.remove(h.x, h.y, h.z)) { this.audio.thud(BLOCKS[h.id].sound); this.puff(h.x, h.y, h.z, 16, h.id); this._placed(); return true; }
     } else if (tool === 'paint') {
       if (h.ground) return false;
-      if (ed.place(h.x, h.y, h.z, this._selectedId())) { this.audio.pop(now); this.renderer.pop(h.x, h.y, h.z, this._selectedId()); this._placed(); return true; }
+      if (ed.place(h.x, h.y, h.z, this._selectedId())) { this.audio.pop(now, 'paint'); this.renderer.pop(h.x, h.y, h.z, this._selectedId()); this.puff(h.x + h.nx * 0.6, h.y, h.z + h.nz * 0.6, 8, this._selectedId()); this._placed(); return true; }
     } else if (tool === 'pick') {
       if (h.ground || !h.id) return false;
       let id = h.id; const b = BLOCKS[id]; if (b.base) id = ID[b.base + 'N']; if (b.hidden && !b.base) return false;
@@ -420,7 +547,7 @@ export class Game {
     } else if (tool === 'stamp') {
       const s = this._stampFor(h); if (!s) return false;
       const [x, y, z] = this._placeCell(h);
-      if (ed.stamp(s.st, x, y, z, s.rot)) { this.audio.pop(now); this.puff(x, y, z, 18); this._catNotice(x, y, z); this._placed(); this.toast(`Stamped ${s.st.name}`, 2600, 'undo'); return true; }
+      if (ed.stamp(s.st, x, y, z, s.rot)) { const rs = rotateStamp(s.st, s.rot), ox = x - Math.floor(rs.w / 2), oz = z - Math.floor(rs.d / 2); this.audio.drop(rs.w * rs.h * rs.d); this.renderer.popStamp(rs, ox, y, oz); const ids = rs.data.filter((b) => b); for (let k = 0; k < 22; k++) this.puff(ox + Math.random() * rs.w - 0.5, y, oz + Math.random() * rs.d - 0.5, 1, ids[(Math.random() * ids.length) | 0]); this._catNotice(x, y, z); this._placed(); if (!this.ui.doing) this.toast(`${s.st.name} placed`, 2600, 'undo'); return true; }
     }
     return false;
   }
@@ -442,7 +569,7 @@ export class Game {
     if (tool === 'box') n = ed.box([box[0], box[1], box[2]], [box[3], box[4], box[5]], this.ui.boxMode === 'clear' ? 0 : this._selectedId());
     else if (tool === 'line') n = ed.line(a, b, this.ui.boxMode === 'clear' ? 0 : this._selectedId(), 1 + Math.max(0, this.ui.boxH));
     else if (tool === 'select') { this.ui.selection = box; this.emit(); return; }
-    if (n) { if (this.ui.boxMode === 'clear') this.audio.thud(); else { this.audio.pop(this.sim.t); this.puff(b[0], b[1], b[2], 16); this._catNotice(b[0], b[1], b[2]); this._placed(); } this.toast(`${this.ui.boxMode === 'clear' ? 'Cleared' : 'Built'} ${n} ${n === 1 ? 'block' : 'blocks'}`, 3200, 'undo'); }
+    if (n) { if (this.ui.boxMode === 'clear') this.audio.thud(); else { this.audio.drop(n); for (let k = 0; k < 24; k++) this.puff(a[0] + (b[0] - a[0]) * Math.random(), b[1], a[2] + (b[2] - a[2]) * Math.random(), 1, this._selectedId()); this._catNotice(b[0], b[1], b[2]); this._placed(); } this.toast(`${this.ui.boxMode === 'clear' ? 'Cleared' : 'Built'} ${n} ${n === 1 ? 'block' : 'blocks'}`, 3200, 'undo'); }
   }
   shapeAnchor(h, tool) { if (!h) return null; return (this.ui.boxMode === 'clear' && tool !== 'select') || (tool === 'select' && !h.ground) ? [h.x, Math.max(0, h.y), h.z] : this._placeCell(h); }
   copySelection() { const s = this.ui.selection; if (!s) return; const st = this.editor.copy([s[0], s[1], s[2]], [s[3], s[4], s[5]], 'Clipboard'); this.clipboard = st; this.set({ stamp: st, stampRot: 0, tool: 'stamp', selection: null }); this.renderer.setGhost(null); this.toast('Copied. Click to paste, R to rotate', 2600); }
@@ -453,7 +580,7 @@ export class Game {
   letter(ch, neon) { const s = letterStamp(ch, neon, null); if (s) { s.letter = true; this.setStamp(s); } }
   undo() { if (this.editor.undo()) { this.audio.click(); this.toast('Undone', 2600, 'redo'); } else this.toast('Nothing to undo', 1200); }
   redo() { if (this.editor.redo()) { this.audio.click(); this.toast('Redone', 2600, 'undo'); } }
-  _placed() { this._userActed = true; }
+  _placed() { this._userActed = true; this._reqT = 0; }
   _edited() { this.ui.canUndo = this.editor.canUndo; this.ui.canRedo = this.editor.canRedo; this._dirtySave = true; this._saveT = performance.now(); clearTimeout(this._autoT); this._autoT = setTimeout(() => { if (this._dirtySave && this.running) this.autosave(); }, 2000); this.emit(); }
 
   // ---------------- saves ----------------
@@ -477,17 +604,20 @@ export class Game {
   }
   newWorld(template) {
     const T = TEMPLATES[template]; if (!T) return;
-    this.ui.reqProgress = 0;
-    this._load(T.make()); this.ui.template = template;
-    if (template === 'tokyo') { this.camera('opening'); this.ui.hour = DH; this.ui.drift = true; }
-    this.toast(template === 'tokyo' ? 'Back to the Tokyo corner' : T.name);
+    this.ui.reqProgress = 0; this.ui.reqDone = null; this.ui.doing = null; this.sim.shows = []; this.wakeQ.length = 0; this._askT = null; this._wakeT = 0;
+    if (template === 'tokyo') { this.req.done = []; this.req.off = false; this.req.open = true; lsSet('story', this.req); }
+    this.ui.template = template; this._load(T.make());
+    this.ui.rain = false; this.ui.snow = false;
+    if (template === 'tokyo') { this.ui.hour = DH; this.ui.drift = true; this._userActed = false; this.camera('opening'); if (!this.reduced) this._startIntro(); else this._askSoon(0.4); }
+    else { this.ui.hour = template === 'bloom' ? 20.4 : template === 'district' ? 19.2 : 16.6; this.ui.drift = false; this.camera(template === 'bloom' ? 'night' : 'south'); }
+    this.toast(T.name);
     this.autosave();
   }
   _load(w) {
     this.world = w;
     this.editor.setWorld(w); this.walker.world = w; this.walker = Object.assign(new Walker(w), {});
     this.renderer.setWorld(w); this.renderer.flush();
-    this._initCat(); this._initPetals();
+    this._initCat(); this._initPetals(); this._populate();
     this.ui.selection = null; this.ui.canUndo = false; this.ui.canRedo = false;
     if (this.ui.mode === 'walk') { const sp = (w.meta && w.meta.spawn) || { x: 48, z: 48, yaw: 0 }; this.walker.spawn(sp.x, sp.z, sp.yaw); }
     this.emit();
@@ -499,14 +629,11 @@ export class Game {
     if ('quality' in patch) { this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); }
     this.emit();
   }
-  _coachNext() { this.ui.coach = Math.min(3, (this.ui.coach | 0) + 1); lsSet('coach', this.ui.coach); this.emit(); }
-  skipCoach() { this.ui.coach = 3; lsSet('coach', 3); this.emit(); }
-
   // ---------------- frame loop ----------------
   _applyEnv() {
     const e = envAt(this.ui.hour);
     this.renderer.setEnv(e);
-    this.renderer.U.uWet.value = this.sim.wet;
+    this.renderer.U.uWet.value = this.sim.wet; this.renderer.U.uSnow.value = this.sim.snow;
     this.renderer.U.uTime.value = this.sim.t;
     this.env = e;
   }
@@ -523,7 +650,7 @@ export class Game {
     this.draw(dt);
     this._govern(dt);
     if (this._dirtySave && performance.now() - this._saveT > 2000) this.autosave();
-    if (now - (this._reqT || 0) > 1000) { this._reqT = now; if (this.ui.coach >= 3) this._checkRequest(); }
+    if (now - (this._reqT || 0) > 500) { this._reqT = now; this._checkRequest(); }
   }
   draw(dt = 1 / 60, full = false) {
     const R = this.renderer;
@@ -533,18 +660,42 @@ export class Game {
     if (R.wiresDirty || this.world.version !== this._wv) { if (!R.world.dirty.some((d) => d)) { R._buildWires(); R._refreshEntityLight(); this._wv = this.world.version; } }
     R.setTrain(this._trainState());
     if (this.sim.cat) R.setCat(this.sim.cat);
-    let np = this.sim.nPetals; const PP = this.sim.petals;
-    for (const q of this.sim.puffs) { if (np >= 700) break; PP[np * 3] = q.p[0]; PP[np * 3 + 1] = q.p[1]; PP[np * 3 + 2] = q.p[2]; np++; }
-    R.setPetals(PP, np);
+    R.setPetals(this.sim.petals, this.sim.nPetals);
+    const F = this.sim.sparks, SP = this.sparkP, SC = this.sparkC, ns = Math.min(900, F.length);
+    for (let i = 0; i < ns; i++) { const q = F[i], k = q.life / q.max; SP[i * 3] = q.p[0]; SP[i * 3 + 1] = q.p[1]; SP[i * 3 + 2] = q.p[2]; SC[i * 4] = q.col[0]; SC[i * 4 + 1] = q.col[1]; SC[i * 4 + 2] = q.col[2]; SC[i * 4 + 3] = q.glow ? -q.size * Math.min(1, k * 1.8) : q.size * Math.min(1, k * 2.5); }
+    R.setSparks(SP, SC, ns);
+    const walkers = this.life.people, sh = walkers.map((p) => [p.x, p.sit > 0.5 ? p.y : p.y, p.z, 0.72 * (p.look.scale || 1)]);
+    if (this.sim.cat) sh.push([this.sim.cat.x, this.sim.cat.y, this.sim.cat.z, 0.42]);
+    R.setPeople(walkers.map((p) => ({ ...p, y: p.y + p.lift }))); R.setShadows(sh);
+    R.setSnow(this.sim.snow);
+    this._spotStep();
     R.setRain(this.sim.wet > 0.05, Math.min(1, this.sim.wet * 1.2));
     this._updateHover();
     const t = this._trainState();
     let trainLoud = 0;
     if (t.on) { const c = R.camera.position; const dz = Math.max(0, Math.abs(c.z - (t.z - t.dir * R.train.len / 2)) - R.train.len / 2); trainLoud = clamp(1 - Math.hypot(c.x - t.x, c.y - t.y, dz) / 160, 0, 1); }
-    this.audio.update(dt, { rain: this.sim.wet, train: trainLoud, night: this.env.night });
+    this.audio.update(dt, { rain: this.sim.wet, train: trainLoud, night: this.env.night, snow: this.sim.snow, people: this.life.people.length });
     const ui = this.ui;
     const tilt = this.settings.tilt && ui.mode === 'build' && !this.touch ? (ui.photo ? ui.tilt : 0.45) : ui.photo ? ui.tilt : 0;
     R.render({ tilt, focus: 0.55, bloom: 0.8, vignette: ui.photo ? 0.4 : 0.28, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });
+  }
+  // the "here" marker and the pin over whoever is asking
+  _spotStep() {
+    const r = this.request, ui = this.ui, R = this.renderer;
+    const on = r && ui.doing === r.id && !ui.reqDone && !ui.photo && ui.mode === 'build';
+    if (on && r.spot) {
+      const [x, y, z] = r.spot, box = r.id === 'floor' || r.id === 'crates' ? [61, 4, 21, 66, 6, 38] : r.id === 'shop' ? [60, 5, 31, 67, 8, 39] : r.id === 'mural' ? [33, 4, 25, 33, 8, 38] : r.id === 'ramen' ? [34, 8, 40, 45, 9, 40] : r.id === 'canal' ? [18, 4, 80, 38, 6, 84] : r.id === 'garden' ? [29, 23, 53, 38, 25, 62] : [x - 2, y, z - 2, x + 2, y + 2, z + 2];
+      R.setSpot(box, this.sim.t);
+    } else if (r && r.walk && ui.mode === 'walk' && !ui.reqDone) R.setSpot([12, 4, 37, 18, 9, 41], this.sim.t);
+    else R.setSpot(null);
+    // screen position of the asker's head
+    const pin = this.pinEl; if (!pin) return;
+    const p = r && !ui.reqDone && !ui.intro && this.life.asker && ui.doing !== r.id ? this.life.has(this.life.asker) : null;
+    if (!p) { pin.style.opacity = 0; pin.style.pointerEvents = 'none'; return; }
+    const v = (this._pv || (this._pv = new THREE.Vector3())).set(p.x, p.y + 4.6 * (p.look.scale || 1), p.z).project(R.camera);
+    const [w, h] = R.size, vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
+    pin.style.opacity = vis ? 1 : 0; pin.style.pointerEvents = vis ? 'auto' : 'none';
+    if (vis) pin.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - (this.reduced ? 0 : Math.abs(Math.sin(this.sim.t * 2.4)) * 6)).toFixed(1)}px)`;
   }
   _govern(dt) {
     if (this.settings.quality !== 'auto') return;
@@ -620,7 +771,7 @@ export class Game {
   }
   _local(e) { const r = this.stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   _down(e) {
-    this.audio.resume(); this._userActed = true;
+    this.audio.resume(); this._userActed = true; if (this.ui.intro) { this.skipIntro(); return; }
     if (this.ui.photo) { /* photo mode still lets you orbit */ }
     const [x, y] = this._local(e);
     this.pointer = { x, y, inside: true };
@@ -689,7 +840,7 @@ export class Game {
       if (code === 'Escape' && this.ui.panel) { e.preventDefault(); this.closePanel(); }
       return;
     }
-    this.audio.resume(); this._userActed = true;
+    this.audio.resume(); this._userActed = true; if (this.ui.intro && code !== 'Tab') { this.skipIntro(); return; }
     if (code === 'Space' && !e.repeat) this._jumpPressed = true;
     this.keys.add(code);
     const ctrl = e.ctrlKey || e.metaKey;
@@ -771,7 +922,10 @@ export class Game {
       advance(sec) { const H = 1 / 60; const n = Math.round(sec / H); for (let i = 0; i < n; i++) g.simTick(H); g.draw(H, true); return this.state(); },
       pause() { g.frozen = true; }, resume() { g.frozen = false; g._last = performance.now(); },
       input: { key: (code, down = true) => g._key({ code, target: document.activeElement, preventDefault() {}, ctrlKey: false, metaKey: false, shiftKey: false, repeat: false }, down), keys: g.keys, stick: (x, y) => { g.stick = x === null ? null : { x, y }; } },
-      reset() { g.newWorld('tokyo'); return this.state(); },
+      reset() { g.newWorld('tokyo'); g.skipIntro(); return this.state(); },
+      game: g, skipIntro: () => g.skipIntro(), favour: (a) => g.requestAction(a),
+      finish: () => { const r = g.request; if (r) g.completeRequest(r); return r && r.id; },
+      jump: (n) => { const { patches } = sleepingBlock(); g.newWorld('tokyo'); g.skipIntro(); for (let i = 0; i < n; i++) { const r = REQUESTS[i]; g.req.done.push(r.id); for (const q of [...(r.wakesFirst || []), ...r.wakes]) for (const [x, y, z, b] of wakeList(g.world, patches, q)) g.world.setRaw(x, y, z, b); } g.world.relight(); g._populate(); g.ui.hour = g._storyHour(); g.renderer.flush(); g._askT = null; g._ask(); },
       template: (t) => g.newWorld(t),
       setMode: (m) => { g.setMode(m); if (m === 'walk') { try { document.exitPointerLock(); } catch { /* fine */ } } return g.ui.mode; },
       place: (x, y, z, id) => { const b = typeof id === 'string' ? ID[id] : id; return g.editor.place(x, y, z, b); },
@@ -783,6 +937,7 @@ export class Game {
       look: (yaw, pitch) => { g.walker.yaw = yaw; g.walker.pitch = pitch; },
       walkTo: (x, z, yaw = g.walker.yaw, pitch = 0) => { g.setMode('walk'); g.walker.spawn(x, z, yaw); g.walker.pitch = pitch; },
       setTime: (h, drift = false) => { g.ui.hour = h; g.ui.drift = drift; g.ui.cycle = false; g.emit(); },
+      setSnow: (on) => { g.ui.snow = on; g.sim.snow = on ? 1 : 0; g.emit(); },
       setRain: (on) => { g.ui.rain = on; g.sim.wet = on ? 1 : 0; g.emit(); },
       setTool: (t) => g.setTool(t), setSlot: (i) => { g.ui.slot = i; g.emit(); },
       ui: (patch) => { if (patch) g.set(patch); return { ...g.ui }; },

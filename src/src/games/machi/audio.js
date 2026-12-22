@@ -54,8 +54,11 @@ export class Audio {
     s.connect(f); f.connect(g); g.connect(this.comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
   // soft pitched pop; a streak of placements walks up a pentatonic scale
-  pop(now) {
+  pop(now, kind = 'stone') {
     if (!this.ctx) return;
+    // the body of the sound is the material, the top is the scale
+    const m = { wood: [230, 0.09], metal: [340, 0.05], glass: [620, 0.05], grass: [150, 0.04], paint: [420, 0.05], stone: [170, 0.1], cloth: [180, 0.05], gravel: [160, 0.06], water: [260, 0.08] }[kind] || [170, 0.09];
+    this._tone(m[0], 0.09, { type: 'triangle', gain: m[1] * 1.6, slide: 0.6, verb: 0.08 }); this._noise(0.035, kind === 'grass' ? 3000 : 1500, 0.07);
     this.streak = now - this.lastPop < 1.2 ? this.streak + 1 : 0; this.lastPop = now;
     const k = this.streak % 15, semi = PENTA[k % 5] + 12 * Math.floor(k / 5);
     const f = 392 * Math.pow(2, semi / 12);
@@ -63,7 +66,18 @@ export class Audio {
     this._tone(f * 2, 0.06, { type: 'triangle', gain: 0.04, verb: 0 });
   }
   chime() { [0, 4, 7, 12].forEach((s, i) => this._tone(523.25 * Math.pow(2, s / 12), 1.2, { type: 'sine', gain: 0.09, attack: 0.01, verb: 0.6, when: i * 0.09 })); }
-  thud() { this._tone(150, 0.12, { type: 'sine', gain: 0.18, slide: 0.5, verb: 0.1 }); this._noise(0.08, 900, 0.08); }
+  // a finished piece lands: weight by size
+  drop(n = 20) { const k = Math.min(1, n / 400); this._tone(120 - 40 * k, 0.22 + 0.12 * k, { type: 'sine', gain: 0.24, slide: 0.45, verb: 0.2 }); this._noise(0.12, 500, 0.12, 'lowpass'); [0, 7, 12].forEach((s, i) => this._tone(392 * Math.pow(2, s / 12), 0.3, { gain: 0.05, when: 0.05 + i * 0.05, verb: 0.4 })); }
+  tick(k) { this._tone(587 * Math.pow(2, PENTA[Math.min(4, Math.floor(k * 5))] / 12), 0.35, { type: 'sine', gain: 0.1, verb: 0.5 }); }
+  twinkle(k) { this._tone(784 * Math.pow(2, (PENTA[Math.floor(Math.random() * 5)] + 12 * Math.round(k)) / 12), 0.5, { type: 'sine', gain: 0.035, verb: 0.8 }); }
+  // a roller shutter going up
+  shutter() { if (!this.ctx) return; for (let i = 0; i < 14; i++) setTimeout(() => this._noise(0.05, 1300 + i * 90, 0.05, 'bandpass', 2.5), i * 55); }
+  fanfare() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => this._tone(392 * Math.pow(2, s / 12), 2.2, { type: 'triangle', gain: 0.07, attack: 0.02, verb: 0.8, when: i * 0.13 })); }
+  boom() { this._tone(70, 0.7, { type: 'sine', gain: 0.2, slide: 0.45, verb: 0.6 }); this._noise(0.5, 260, 0.16, 'lowpass'); setTimeout(() => this._noise(0.6, 3800, 0.022, 'bandpass', 0.6), 260); }
+  meow() { const c = this.ctx; if (!c || !this.on) return; const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(760, t + 0.12); o.frequency.exponentialRampToValueAtTime(430, t + 0.42); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1800, t + 0.15); f.frequency.linearRampToValueAtTime(800, t + 0.42); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.45); o.connect(f); f.connect(g); g.connect(this.comp); o.start(t); o.stop(t + 0.5); }
+  // a neighbour talking: soft wooden syllables at their own pitch, never words
+  talk(pitch = 1, len = 60) { if (!this.ctx) return; const n = Math.min(16, 5 + Math.floor(len / 9)); let w = 0; for (let i = 0; i < n; i++) { const f = 300 * pitch * Math.pow(2, (PENTA[Math.floor(Math.random() * 5)] - 3) / 12); this._tone(f, 0.08, { type: 'triangle', gain: 0.075, attack: 0.008, slide: 0.9 + Math.random() * 0.25, verb: 0.12, when: w }); this._tone(f * 2.5, 0.05, { type: 'sine', gain: 0.018, verb: 0.1, when: w }); w += 0.075 + (Math.random() < 0.18 ? 0.12 : 0); } }
+  thud(kind = 'stone') { if (kind === 'wood') this._tone(210, 0.1, { type: 'triangle', gain: 0.12, slide: 0.7, verb: 0.1 }); this._tone(150, 0.12, { type: 'sine', gain: 0.18, slide: 0.5, verb: 0.1 }); this._noise(0.08, 900, 0.08); }
   click() { this._tone(1200, 0.03, { type: 'square', gain: 0.025, verb: 0 }); }
   step(material) {
     const m = { stone: [1400, 0.07, 0.12], wood: [520, 0.09, 0.14], grass: [2600, 0.06, 0.05], gravel: [3200, 0.08, 0.09], metal: [2100, 0.07, 0.08], water: [800, 0.18, 0.1], glass: [2400, 0.05, 0.07], cloth: [1800, 0.05, 0.04] }[material] || [1400, 0.07, 0.1];
@@ -72,12 +86,20 @@ export class Audio {
     if (material === 'metal') this._tone(900, 0.05, { type: 'triangle', gain: 0.02, verb: 0.1 });
   }
   // per-frame: rain level, train distance (0..1 loudness), pad
-  update(dt, { rain = 0, train = 0, night = 1 } = {}) {
+  update(dt, { rain = 0, train = 0, night = 1, snow = 0 } = {}) {
     const c = this.ctx; if (!c || c.state !== 'running') return;
     const t = c.currentTime;
     this.rainGain.gain.setTargetAtTime(rain * 0.22, t, 0.4);
     this.trainGain.gain.setTargetAtTime(train * 0.35, t, 0.2);
-    this.hum.gain.setTargetAtTime(0.035 + 0.02 * night, t, 0.5);
+    this.hum.gain.setTargetAtTime((0.035 + 0.02 * night) * (1 - snow * 0.6), t, 0.5);
+    // the evening itself: sparrows while it is light, crickets once it is dark, a wind chime now and then
+    this._birdT = (this._birdT ?? 2) - dt; this._chimeT = (this._chimeT ?? 7) - dt;
+    if (this._birdT <= 0 && this.on) {
+      const quiet = 1 - Math.max(rain, snow);
+      if (night < 0.4) { this._birdT = 1.6 + Math.random() * 4; const f = 2600 + Math.random() * 1400, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this._tone(f * (1 + 0.1 * (i % 2)), 0.07, { gain: 0.014 * quiet + 1e-4, slide: 1.25, verb: 0.5, when: i * 0.11 }); }
+      else { this._birdT = 0.9 + Math.random() * 0.5; for (let i = 0; i < 4; i++) this._tone(4300, 0.03, { gain: 0.0075 * night * quiet + 1e-4, verb: 0.25, when: i * 0.045 }); }
+    }
+    if (this._chimeT <= 0 && this.on) { this._chimeT = 11 + Math.random() * 16; const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this._tone(2093 * Math.pow(2, PENTA[Math.floor(Math.random() * 5)] / 12), 1.6, { gain: 0.014, verb: 0.9, when: i * 0.21 }); }
     if (train > 0.05) { this.trainClack -= dt; if (this.trainClack <= 0) { this.trainClack = 0.42; this._noise(0.05, 700, train * 0.12, 'lowpass'); setTimeout(() => this._noise(0.05, 650, train * 0.1, 'lowpass'), 110); } }
     this._musicTick();
     // generative pad: a slow pentatonic chord every few seconds, very quiet (rests while the music plays)
