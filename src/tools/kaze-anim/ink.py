@@ -65,6 +65,12 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     for g in fig.g:
         if not (g.kind == 'hak' and not g.long): hem[g.part] = g.UV[:, 0].max(); fray[g.part] = {'slv': .34, 'tail': .5, 'hak': .46, 'cape': .55, 'scarf': .30, 'ribbon': .4, 'mane': .5}[g.kind]
     zb, pid, nr, uv = raster(V, N, UV, T, PT, W, H, s, ox, oy, hem, fray, seed)
+    C = [c for c in C if np.max(np.asarray(c['p'], float)[:, 1]) > -1.4]
+    # a weapon driven into the earth ends where the earth begins (a little ragged, never sliced by the edge of the sheet)
+    gy = max(0, int(oy+1.6*s))
+    if gy < H:
+        low = np.isin(pid[gy:], (BLADE, WOOD, PROP, HILT)); jag = (np.random.RandomState(77+seed).rand(W)*1.1*s).astype(int); jag = cv2.blur(jag.astype(np.float32).reshape(1, -1), (max(3, int(s*.5)), 1)).ravel()
+        low &= np.arange(H-gy)[:, None] >= jag[None]; pid[gy:][low] = 0; zb[gy:][low] = -1e9
     M = dict(MAT); M.update(fig.L.get('mats') or {}); M.update(mats or {})
     thr = np.zeros(32); amp = np.zeros(32)
     for k, (a, b) in M.items(): thr[k], amp[k] = a, b
