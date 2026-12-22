@@ -1,5 +1,5 @@
 """The three things he was given, second book: calling the wind with each of them, and how he stands with them when it is over.
-The bamboo blade rides on the shoulder, the spear is a mast to lean on, the fans are the wind itself."""
+The bamboo blade ploughs the ground and is shouldered, the spear is a mast to lean on, the fans are the wind itself."""
 import copy
 from clips_ren2 import steps, ends, reach, SOFT
 from clips_arms import *
@@ -13,16 +13,18 @@ def rest(P, a, b): return clip(ends(P, a, b), seg=[(5, .20), (17, .70), (12, .40
 # ---- the splitter
 def split2():
     G = SPG; one = dict(two=0., lopen=1., re=30)
-    # it goes up on the shoulder and stays there: the free arm and the hips do the calling
-    CO = mk(G, y=36, x=-6, yaw=58, st=16, pitch=13, sb=17, ra=-40, rr=13.5, rs=7, sa=146, ss=-4, la=-132, lr=27, ls=-2, le=8, hp=4, hy=14, **one)
-    PK = mk(G, y=37, x=10, yaw=0, st=-14, pitch=8, sb=0, ra=-18, rr=13, rs=7, sa=152, ss=-4, la=4, lr=29, ls=-2, le=10, hp=-6, hy=6, **one)
-    UP = mk(PK, y=40.5, x=8, yaw=-8, st=-18, pitch=-6, sb=-10, ra=-6, rr=12.5, sa=158, la=38, lr=29.5, hp=-13)
-    P = keyed([(0, G), (2.4, mk(G, y=41, x=-2, yaw=52, st=0, ra=-30, rr=14, rs=5, sa=112, la=-94, lr=21, **one)), (5.4, CO), (7, mk(CO, y=36, x=0, yaw=36, st=6, la=-86, lr=28)), (9, PK), (11.5, UP), (15.5, mk(UP, y=41, x=7, la=48, sb=-12, hp=-15)),
-        (19.5, mk(G, y=42, x=5, yaw=20, st=-8, pitch=2, sb=4, ra=-28, rr=14, rs=5, sa=134, la=2, lr=25, hp=0, **one)), (23.5, mk(G, y=42.5, x=1, ra=-38, rr=17, rs=0, sa=80, la=-40, lr=19, two=.6, lopen=.5)), (26.2, G)], 28, lag=GL)
+    # too heavy to wave about: he lets it fall behind him, the point ploughs the ground, and hips and free arm do the calling
+    one['re'] = 10
+    CO = mk(G, y=35, x=-7, yaw=60, st=14, pitch=14, sb=18, ra=-122, rr=25, rs=5, sa=38, ss=164, la=-130, lr=26, ls=-2, le=8, hp=4, hy=14, **one)
+    PK = mk(G, y=36, x=10, yaw=0, st=-14, pitch=10, sb=2, ra=-142, rr=27.5, rs=5, sa=46, ss=178, la=4, lr=29, ls=-2, le=10, hp=-6, hy=6, **one)
+    UP = mk(PK, y=39.5, x=9, yaw=-8, st=-18, pitch=-4, sb=-11, ra=-134, sa=48, la=38, lr=29.5, hp=-14)
+    P = keyed([(0, G), (1.4, mk(G, y=43.5, x=-1, yaw=50, ra=-24, rr=16, rs=2, sa=64, ss=20, la=-60, lr=18, **one)), (3.4, mk(G, y=40, x=-4, yaw=58, st=8, ra=-80, rr=20, rs=5, sa=34, ss=100, la=-108, lr=23, **one)), (5.6, CO), (7.2, mk(CO, y=35, x=1, yaw=36, st=6, la=-84, lr=28, sa=42)), (9, PK), (11.5, UP), (15.5, mk(UP, y=40, x=8, la=48, sb=-13, hp=-16)),
+        (19.8, mk(G, y=41, x=5, yaw=24, st=-6, pitch=4, sb=6, ra=-96, rr=20, rs=6, sa=42, ss=104, la=0, lr=25, hp=1, **one)), (23.6, mk(G, y=42.5, x=1, ra=-54, rr=18.5, rs=3, sa=54, ss=30, la=-40, lr=19, two=.6, lopen=.5)), (26.2, G)], 28, lag=dict(GL, ss=.2))
     steps(P, r=[(0, 20, 0), (2.4, 20, 0), (5, 20, 14), (6, 20, 14), (9, 36, 0), (17, 36, 0), (22.5, 20, 0)], l=[(0, -20, -12), (5, -20, -8), (9, -21, -54), (12, -21, -60), (19, -21, -46), (25.5, -20, -12)], lift=1.6)
     # low over it, one hand on the knee; then he heaves it out of the ground onto the shoulder, and that takes a moment
     E = after('r_split', 37); f = dict(REST, **E)
     K = mk(E, y=29, x=17, pitch=22, sb=27, st=-4, yaw=6, ra=-58, rr=25, rs=4, sa=-47, two=0., la=-64, lr=21, ls=-1, le=22, lopen=0., hp=24, hy=10)
+    one['re'] = 30
     SH = mk(G, y=44, x=2, yaw=36, st=8, pitch=1, sb=3, ra=-26, rr=12.5, rs=7, sa=148, ss=-4, la=-84, lr=23, ls=-2, le=10, hp=10, hy=14, **one)
     Z = keyed([(0, E), (4, mk(E, y=f['y']-1.2, sb=f['sb']+2, hp=16)), (9, K), (13, mk(K, y=30, sb=22, hp=20, rr=24.5)), (16.5, mk(K, y=28, x=15, sb=29, hp=22, yaw=14)), (20, mk(G, y=38, x=8, yaw=30, st=10, pitch=10, sb=14, ra=-24, rr=26, rs=6, sa=40, la=-76, lr=22, hp=10, **one)), (23, mk(SH, y=45.4, sa=140, ra=-24, rr=15, pitch=-3, sb=-3, hp=4)), (25, mk(SH, y=42.4, sb=6, hp=11)), (27.6, SH), (32, G)], 34, lag=dict(SOFT, sa=.5))
     for i in range(3, 19):      # the point lies on the ground, not under it
