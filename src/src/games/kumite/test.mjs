@@ -5,7 +5,7 @@
 // 4) frame data sums, every move runs for exactly its frame count, every special comes out from its documented input
 // 5) the CPU levels: a masher, one-button spam and a competent scripted player (see section 5)
 // plus mechanics checks: blocking by height, throws beat block, throw tech, juggle limit, meter costs.
-import { createMatch, step, B, STAGE_L, STAGE_R, isAir, moveOf } from './sim.js';
+import { createMatch, step, specialOut, B, STAGE_L, STAGE_R, isAir, moveOf } from './sim.js';
 import { FIGHTERS, ROSTER, INPUT_OF, moveTotal } from './data.js';
 import { createAI, aiInput } from './ai.js';
 
@@ -138,6 +138,16 @@ for (const a of ROSTER) {
   console.log('    ' + a.padEnd(8) + row + '   ' + (100 * r).toFixed(1) + '%');
   ok(r >= 0.35 && r <= 0.65, `${a} overall win rate ${(100 * r).toFixed(1)}% outside 35-65%`);
 }
+// the same at NORMAL, where most people play: no fighter may be a free win or a lost cause there
+{
+  console.log('[2b] win rates at NORMAL'); const w = {}, n = {}, m = {}; let sd = 1; const PER = Math.max(20, Math.round(MATCHES / 10));
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (let k = 0; k < PER; k++) {
+    const p = k & 1 ? [ROSTER[j], ROSTER[i]] : [ROSTER[i], ROSTER[j]], S = createMatch({ p1: p[0], p2: p[1] }), A = createAI(2, sd++), C = createAI(2, sd++);
+    for (let t = 0; t < 60 * 400 && S.phase !== 'match'; t++) step(S, aiInput(A, S, 0), aiInput(C, S, 1));
+    const r = S.result ? S.result.winner : -1; p.forEach((id, q) => { n[id] = (n[id] || 0) + 1; const s = r < 0 ? 0.5 : r === q ? 1 : 0; w[id] = (w[id] || 0) + s; m[id + p[1 - q]] = (m[id + p[1 - q]] || 0) + s; });
+  }
+  for (const a of ROSTER) { const r = (100 * w[a]) / n[a]; console.log('    ' + a.padEnd(8) + ROSTER.map((b) => (a === b ? '     --' : String(Math.round((100 * m[a + b]) / PER)).padStart(6) + '%')).join('') + '   ' + r.toFixed(1) + '%'); ok(r >= 32 && r <= 68, `${a} wins ${r.toFixed(1)}% at NORMAL, outside 32-68%`); }
+}
 // ---------------------------------------------------------------- 5) the CPU must be outplayed, not out-mashed
 // Policies: a random button-masher (re-rolls every 6 frames, never blocks), walk-forward + Heavy every 24 frames,
 // and a competent scripted player (sees the CPU 10 frames late, guards at the right height, punishes, anti-airs, techs).
@@ -199,7 +209,8 @@ console.log('[6] arcade story script');
     ok(POSES[a].ending, `${a} has an ending illustration pose`);
     for (const b of ROSTER) { const l = STORY.banter[a + '>' + b]; ok(l && l.length === 2 && l[0] && l[1], `banter for ${a} vs ${b}`); }
   }
-  const all = JSON.stringify(STORY); ok(!/\u2014|—/.test(all), 'no em-dashes in the story copy');
+  for (const a of ROSTER) for (const b of ROSTER) if (a !== b) { const l = STORY.after[a + '>' + b]; ok(l && l.length > 20 && l.length <= 72, `${a} has something to say about the box after beating ${b}`); }
+  const all = JSON.stringify(STORY); ok(!/\u2013/.test(all), 'no en-dashes in the story copy'); ok(!/\u2014|—/.test(all), 'no em-dashes in the story copy');
   console.log(`    ${Object.keys(STORY.banter).length} banter exchanges, ${Object.keys(STORY.ending).length} endings`);
 }
 
@@ -210,8 +221,15 @@ for (const a of ROSTER) for (const meter of [0, 1000]) {
   S.f[0].x = 500; S.f[1].x = 590; S.f[0].meter = meter; const seen = []; let best = 0;
   for (let i = 0; i < 200; i++) { step(S, i % 9 < 2 ? B.LP : 0, 0); const mv = S.f[0].mv; if (mv && seen[seen.length - 1] !== mv) seen.push(mv); best = Math.max(best, S.f[1].combo.hits); }
   ok(seen[0] === 'L5' && seen[1] === 'H5' && FIGHTERS[a].moves[seen[2]].tier >= 3, `${a}: light, heavy, special from one button (${seen.slice(0, 4).join(' ')})`);
-  ok(best >= (a === 'suzu' ? 2 : 3), `${a}: the easy combo connects (${best} hits)`);
+  ok(best >= 3, `${a}: the easy combo connects (${best} hits)`);
   if (meter && a !== 'ganji') ok(seen.includes('SU') && best >= 6, `${a}: a full meter ends it in the super (${best} hits)`);
+}
+
+// ---------------------------------------------------------------- 7b) the lesson's 'two specials' step can be finished with every special of every fighter
+console.log('[7b] lesson specials');
+for (const a of ROSTER) for (const [k, bits] of [['S', B.SP], ['fS', B.R | B.SP], ['bS', B.L | B.SP], ['dS', B.D | B.SP]]) {
+  const S = createMatch({ p1: a, p2: a === 'ganji' ? 'rin' : 'ganji', training: true }); for (let i = 0; i < 40; i++) step(S, 0, 0);
+  S.f[0].x = 470; S.f[1].x = 620; S.f[0].meter = 480; let out = 0; for (let i = 0; i < 70; i++) { step(S, i < 3 ? bits : 0, 0); if (specialOut(S.f[0])) out = 1; } ok(out, `${a} ${k} counts as a special in the lesson`);
 }
 
 // ---------------------------------------------------------------- 8) motion: planted feet stay put, limbs keep their length, nothing jumps between two drawings

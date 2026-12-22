@@ -70,9 +70,11 @@ export function createAudio() {
       [57, 60, 64, 67].forEach((m, i) => { osc('sawtooth', N(m), N(m), t + 0.62, 0.5, 0.08); osc('square', N(m + 12), N(m + 12), t + 0.62 + i * 0.02, 0.3, 0.03); });
       nz('lowpass', 1200, 100, 0.6, t + 0.62, 0.5, 0.7);
     },
-    ko() {
+    click() { if (!ac) return; const t = now(); osc('square', 2600, 2400, t, 0.02, 0.1); osc('square', 1900, 1800, t + 0.05, 0.03, 0.12); },
+    koHit() { if (!ac) return; const t = now(); if (cfg.music) { const v = cfg.musicVol * (calm ? 0.3 : 0.5); mus.gain.cancelScheduledValues(t); mus.gain.setValueAtTime(v * 0.04, t); mus.gain.setValueAtTime(v * 0.04, t + 1.9); mus.gain.linearRampToValueAtTime(v, t + 3); } A.boom(1.3); }, // the blow, then quiet
+    koLand() {
       if (!ac) return; const t = now();
-      duck(0.05, 1.6); crowd(1.2, 1.8); A.boom(1.6); [64, 60, 55, 48].forEach((m, i) => osc('sawtooth', N(m), N(m - 1), t + 0.15 + i * 0.12, 0.35, 0.09));
+      A.thud(1.2); crowd(1.2, 1.8); [64, 60, 55, 48].forEach((m, i) => osc('sawtooth', N(m), N(m - 1), t + 0.15 + i * 0.12, 0.35, 0.09));
       osc('sine', 55, 40, t + 0.6, 1.2, 0.5);
     },
     ann(kind) {

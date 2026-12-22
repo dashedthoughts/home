@@ -10,7 +10,7 @@ export const TIER = { L: 1, H: 2, S: 3, U: 4, T: 0 };
 const D = { tier: 1, st: 4, ac: 2, rc: 8, dmg: 30, hs: 12, bs: 8, h: 'high', push: 6, kd: 0, jug: 1, mg: 22, chip: 0, cancel: true };
 function M(o) {
   const m = { ...D, ...o };
-  if (m.hit && !m.air && m.hit[2] < 400) m.hit = [m.hit[0], m.hit[1], m.hit[2] + (m.h === 'throw' ? 16 : 7), m.hit[3]]; // reach past the air that PUSH_PAD keeps between two bodies
+  if (m.hit && !m.air && m.hit[2] < 400) m.hit = [m.hit[0], m.hit[1], m.hit[2] + (m.h === 'throw' ? 20 : 11), m.hit[3]]; // reach past the air that PUSH_PAD keeps between two bodies
   if (m.tier >= 3 && o.chip === undefined) m.chip = m.tier === 4 ? 0.25 : 0.14;
   if (m.tier >= 3 && o.cancel === undefined) m.cancel = false;
   if (m.kd && !m.lv) m.lv = m.kd === 2 ? [2.5, 8.5] : [3.2, 5.5];
@@ -74,17 +74,17 @@ export const FIGHTERS = {
     hp: 860, power: 0.8, walkF: 3.0, walkB: 3.0, jumpV: 11.8, jumpX: 3.8, grav: 0.55, dashF: [18, 96], dashB: [20, 96], hw: 25, hh: 162, ch: 104, scale: 0.98, meterRate: 1.0,
     moves: {
       L5: M({ name: 'Wrist Taser', st: 4, ac: 2, rc: 8, dmg: 28, hs: 12, bs: 8, hit: [28, 108, 74, 136], push: 7 }),
-      H5: M({ name: 'Coat Kick', tier: 2, st: 9, ac: 4, rc: 20, dmg: 64, hs: 23, bs: 12, h: 'mid', hit: [24, 58, 100, 108], push: 16, mg: 40 }),
+      H5: M({ name: 'Coat Kick', tier: 2, st: 9, ac: 4, rc: 20, dmg: 64, hs: 28, bs: 12, h: 'mid', hit: [24, 58, 100, 108], push: 12, mg: 40 }),
       L2: M({ name: 'Ankle Zap', st: 5, ac: 2, rc: 9, dmg: 26, hs: 12, bs: 8, h: 'low', hit: [24, 0, 80, 26], push: 7 }),
       H2: M({ name: 'Long Sweep', tier: 2, st: 9, ac: 4, rc: 20, dmg: 66, bs: 12, h: 'low', kd: 1, hit: [24, 0, 114, 22], push: 10, mg: 40, cancel: false }),
       Lj: M({ name: 'Air Chop', st: 4, ac: 6, rc: 6, dmg: 38, hs: 14, bs: 10, h: 'over', air: 1, hit: [8, 50, 50, 92], push: 5 }),
       Hj: M({ name: 'Air Stamp', tier: 2, st: 8, ac: 5, rc: 8, dmg: 68, hs: 17, bs: 12, h: 'over', air: 1, hit: [0, -8, 52, 40], push: 7, mg: 40 }),
-      S: M({ name: 'Moth Bolt', tier: 3, st: 13, ac: 1, rc: 30, dmg: 52, hs: 18, bs: 12, h: 'mid', push: 10, mg: 50, sc: 1,
-        proj: { at: 13, x: 46, y: 54, vx: 5.9, vy: 0, life: 150, r: 13, kind: 'bolt', dmg: 52, hs: 18, bs: 12, h: 'mid', kd: 0, push: 10, chip: 0.1 } }),
+      S: M({ name: 'Moth Bolt', tier: 3, st: 13, ac: 1, rc: 30, dmg: 50, hs: 18, bs: 12, h: 'mid', push: 10, mg: 50, sc: 1,
+        proj: { at: 13, x: 46, y: 54, vx: 5.9, vy: 0, life: 150, r: 13, kind: 'bolt', dmg: 50, hs: 18, bs: 12, h: 'mid', kd: 0, push: 10, chip: 0.05 } }),
       fS: M({ name: 'Skyline Lance', tier: 3, st: 10, ac: 1, rc: 24, dmg: 76, h: 'mid', mg: 50,
         proj: { at: 10, x: 30, y: 140, vx: 5.2, vy: 5.2, life: 70, r: 15, kind: 'lance', dmg: 76, hs: 20, bs: 10, h: 'mid', kd: 2, lv: [2, 8], push: 6, chip: 0.14 } }),
       dS: M({ name: 'Static Mine', tier: 3, st: 12, ac: 1, rc: 18, dmg: 84, h: 'low', mg: 40,
-        proj: { at: 12, x: 96, y: 0, vx: 0, vy: 0, life: 260, r: 16, kind: 'mine', arm: 36, dmg: 74, hs: 20, bs: 14, h: 'low', kd: 2, lv: [1.5, 9], push: 6, chip: 0.14 } }),
+        proj: { at: 12, x: 96, y: 0, vx: 0, vy: 0, life: 260, r: 16, kind: 'mine', arm: 18, dmg: 74, hs: 20, bs: 14, h: 'low', kd: 2, lv: [1.5, 9], push: 6, chip: 0.14 } }),
       bS: M({ name: 'Arc Field', tier: 3, st: 5, ac: 6, rc: 27, dmg: 92, hs: 20, bs: 16, h: 'mid', kd: 2, lv: [3.2, 8], hit: [-56, 0, 66, 176], push: 10, mg: 60, inv: [[0, 6, 's']] }),
       EX: M({ name: 'Moth Volley', tier: 3, st: 9, ac: 1, rc: 22, dmg: 60, h: 'mid', mg: 0, cost: 500,
         proj: { at: 9, x: 46, y: 82, vx: 9.5, vy: 0, life: 110, r: 18, kind: 'volley', dmg: 60, hits: 2, gap: 5, hs: 22, bs: 14, h: 'mid', kd: 2, lv: [3, 8], push: 8, chip: 0.14, jug: 0 } }),
