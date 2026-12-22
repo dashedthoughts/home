@@ -45,7 +45,7 @@ def mid(S):
     V = view(S, 420, -380, 1240, 60); mountain(V, [(420, 0), (520, -110), (620, -196), (690, -240), (760, -200), (880, -110), (1010, -60), (1240, 0)], D=.40, fade=110, seed=27, line=1.2, folds=8, fold=1.1, cun='axe', cunD=.9, mist=(-120, -10), lw=3.4, pig=ICE, trees=8, treeh=16)
     drift(S, [(380, 0), (560, -36), (800, -60), (1040, -30), (1260, -6)], .4, 7)
     # the gorge walls behind the bridge
-    V = view(S, 1190, -420, 1760, 60)
+    V = view(S, 1060, -420, 1800, 60)
     for q, sd in (([(1110, 40), (1200, -70), (1262, -180), (1312, -268), (1342, -284), (1368, -232), (1384, -140), (1392, -60), (1400, 30)], 41), ([(1436, 30), (1446, -70), (1462, -160), (1490, -236), (1536, -262), (1600, -214), (1660, -120), (1760, 20)], 43)): mountain(V, q, D=.42, fade=150, seed=sd, line=1.3, folds=6, fold=1.1, cun='axe', cunD=1., lw=3.8, pig=ICE)
     for i in range(14): x = S.R.uniform(1396, 1440); S.stroke([(x, -190, .6), (x + 2, -80, 1), (x - 2, 40, .7)], S.R.uniform(2, 7), S.R.uniform(.2, .7), dry=(.2, .9), pig=ICE)
     drift(S, [(1700, -10), (1860, -70), (2060, -110), (2240, -76), (2460, -96), (2660, -40)], .42, 11); [snowcedar(S, S.R.uniform(1720, 2640), S.R.uniform(-80, -20), S.R.uniform(70, 150), S.R.uniform(.7, 1.4), 60 + i) for i in range(24)]
@@ -162,7 +162,7 @@ for i in range(70):
 lamps = [[x - 46, -146, 'lamp', .62, 1, 1.] for x in POSTS] + [[x + t * -30, -h * .62, 0, .4, 1, 1] for x, h, t in LIT] + [[6172, -36, 0, 1.5, 1, 1]]
 st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9)
 # one living soul in a chapter, where the page is otherwise bare: he comes over the bridge to meet him, stops and bows
-st.cast('porter', tool='yoke', s=1.9); st.folk('man', 4540, 'porter', 'vbow', d=-1, v=-62, r=380)
+st.cast('porter', tool='yoke', s=1.9); st.folk('man', 4760, 'porter', 'vbow', d=-1, v=-62, r=380)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 650, 1300, 2150, 2650, 3250, 4210, 4900, 6050, 6500], f'{K}/c4.png')

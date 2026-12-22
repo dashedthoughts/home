@@ -32,7 +32,9 @@ def mountain(S, pts, D=.6, fade=160, pig=INK, cov=1., edge=.9, line=1.2, folds=0
         while k < len(src):
             x, y, lv = src[k]; k += 1; drift = np.interp(x, X, np.gradient(sY, X)); dirx = np.clip(np.sign(drift) * min(.9, abs(drift)) * .9 + R.uniform(-.55, .55), -1.2, 1.2); L = fade * R.uniform(.7, 1.9) * (.6 ** lv); st = 7; P = [(x, y)]
             for j in range(int(L / st)):
-                dirx = np.clip(dirx * .97 + R.uniform(-.28, .28), -1.4, 1.4); x += dirx * st; y += st * R.uniform(.6, 1.2); P.append((x, y))
+                dirx = np.clip(dirx * .97 + R.uniform(-.28, .28), -1.4, 1.4); x += dirx * st; y += st * R.uniform(.6, 1.2)
+                if x < X[0] or x > X[-1] or y < np.interp(x, X, Y) + 1: break  # a fold stays on its own mountain
+                P.append((x, y))
                 if lv < 2 and R.random() < .075 and len(src) < 9 * (folds + len(pk) * 3): src.append((x, y, lv + 1))
             if len(P) > 5: lines.append((np.array(P), lv))
         for P, lv in lines:
