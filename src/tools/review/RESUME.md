@@ -17,6 +17,9 @@ Owner said "Stay on this one": no extra cloud machines, no other branches pushed
 Added 21:05: owner on the eighties car: "Leave it and just do not change anything at all for that. The testarosa should look like the testarosa." VESPERA 12 is locked as at commit
 8c95259 (wt/r-wedge undoes the redraw in a642ec8; it wins over wt/r-cars). Also "check the driving physics and the physics in general, and the lighting in general, properly":
 workflow `physics-and-light`, branches wt/r-phys and wt/r-light.
+Added 21:15: owner: "Actually look at the map ... in the city of Forza Horizon 6. It is a great recreation of how Tokyo actually looks. You can look at real footage and maps of Tokyo as
+well, so that it looks really that way. It is as detailed as the real Tokyo is." Workflow `true-tokyo`: wt/r-true (turn the mirrored map the right way, real lots as data), r-true-west,
+r-true-east (street walls from real lots). Real data in rv/refs/tokyo. OpenStreetMap credit is required on the Redline page.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
