@@ -31,6 +31,8 @@ CHECK 02:10 IST, 23 December: MACHI merged and live. All eight Redline, KAZE and
 (wt/r-true-west, wt/r-true-east), being joined; my notes on what still looks wrong are at the end of rv/BRIEF.md.
 02:30 IST: KAZE merged and live (wt/k-figure at 4ac0d04 plus a phone fix for the ground edge). Small things left: on the upright title, Begin sits on the boat; the scarf still streams with no wind.
 03:00 IST: Suzuka (wt/r-suzuka eca3600) and the card signs (wt/r-kit-cards b8d14b4) are finished and checked, waiting for the Redline join. My notes are in rv/BRIEF.md.
+03:25 IST: wt/r-join is the Redline trunk (road, joined world, police, cars, true Tokyo, Suzuka, cards); all 13 Redline test files pass and I played it. Not published: the drive judge found walls that steer,
+a drift that will not hold and a lorry that throws the car; wt/r-phys is fixing them. Then merge wt/r-phys, wt/r-light, wt/r-true, wt/r-road, wt/r-pass into wt/r-join, squash into the work branch, test, publish.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
