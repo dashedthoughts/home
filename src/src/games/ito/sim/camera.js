@@ -69,7 +69,7 @@ export function stepCam(city, cam, pl, hx, hy, hz, dt, o) {
   cam.bias += (wantBias - cam.bias) * Math.min(1, dt * 3.2);
 
   const portrait = o.aspect < 1 ? 1 - o.aspect : 0;
-  const wantArm = 4.1 + Math.min(sp, 60) * 0.028 + (pl.mode === MODE.GROUND ? -0.3 : 0) + portrait * 2.6;
+  const wantArm = 3.45 + Math.min(sp, 60) * 0.02 + (pl.mode === MODE.GROUND ? -0.3 : 0) + portrait * 2.6;
   // when the arm is squeezed, climb over the courier's head instead of pressing into their back
   const yaw = cam.yaw + cam.bias;
   const cast = (pitch) => { const cp = Math.cos(pitch); return sweep(city, hx, wy, hz, Math.sin(yaw) * cp, -Math.sin(pitch) + 0.12, Math.cos(yaw) * cp, wantArm + 0.6); };
@@ -96,7 +96,7 @@ export function stepCam(city, cam, pl, hx, hy, hz, dt, o) {
   if (!o.reduced && pl.mode === MODE.SWING) roll = Math.max(-0.13, Math.min(0.13, -((pl.ax - pl.x) * Math.cos(yaw) - (pl.az - pl.z) * Math.sin(yaw)) / Math.max(pl.L, 1) * 0.3 * Math.min(1, sp / 26)));
   else if (!o.reduced && pl.mode === MODE.WALL && !pl.wallUp) roll = (pl.wnx * Math.cos(yaw) - pl.wnz * Math.sin(yaw)) * 0.12;
   cam.roll += (roll - cam.roll) * Math.min(1, dt * 3);
-  const wantFov = 58 + Math.max(0, Math.min(1, (sp - 12) / 44)) * (o.reduced ? 7 : 17) + (portrait ? 6 : 0) + (cam.kick || 0);
+  const wantFov = 58 + Math.max(0, Math.min(1, (sp - 12) / 44)) * (o.reduced ? 7 : 14) + (portrait ? 6 : 0) + (cam.kick || 0);
   if (cam.kick) cam.kick *= Math.exp(-dt * 5);
   cam.fov += (wantFov - cam.fov) * Math.min(1, dt * 3.2);
 }

@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { flatMaterial, additive, overlay, shared, GLSL_COMMON, hex } from './materials.js';
 import { stickerTexture } from './textures.js';
-import { RING_R } from '../sim/index.js';
+import { propBuilder } from './build.js';
+import { propMaterial } from './materials.js';
 
 export function createFx(scene, sim, opts = {}) {
   const disposables = [];
@@ -31,8 +32,8 @@ export function createFx(scene, sim, opts = {}) {
       void main() {
         float core = 1.0 - smoothstep(0.18, 0.42, abs(vUv.y - 0.5));
         // in the perfect-release window the line burns yellow: let go now
-        vec3 edge = mix(vec3(0.05, 0.85, 1.0), vec3(1.0, 0.88, 0.15), uCue);
-        vec3 c = mix(edge, vec3(1.0), core);
+        vec3 edge = mix(vec3(0.93, 0.16, 0.26), vec3(1.0, 0.8, 0.1), uCue);
+        vec3 c = mix(edge, mix(vec3(1.0, 0.5, 0.5), vec3(1.0), uCue), core);
         gl_FragColor = vec4(c, 251.0 / 255.0);
       }`,
   }));
@@ -59,7 +60,7 @@ export function createFx(scene, sim, opts = {}) {
     const waveAmp = (on ? Math.max(0, 1 - lineState.t / 0.35) : 0.6) * Math.min(2.2, len * 0.05);
     view.copy(camera.position).sub(hand).normalize();
     perp.crossVectors(dir, view).normalize();
-    const w0 = 0.03 + len * 0.0005;
+    const w0 = 0.045 + len * 0.0005;
     for (let k = 0; k < N; k++) {
       const u = k / (N - 1);
       const s = u * tipLen;
@@ -87,34 +88,71 @@ export function createFx(scene, sim, opts = {}) {
   const anchorRet = mkSprite(retTex.ring, 0xffffff, 0.045);
   const zipRet = mkSprite(retTex.diamond, 0xffffff, 0.05);
 
-  // ---------- rings + beacon ----------
-  const ringGeo = keep(new THREE.TorusGeometry(RING_R, 0.75, 8, 48));
-  const ringMat = keep(flatMaterial('#ffe14a', 228, { glow: 0.35 }));
-  const ringMat2 = keep(flatMaterial('#18e7ff', 229, { glow: 0.2 }));
-  const ring = new THREE.Mesh(ringGeo, ringMat), ring2 = new THREE.Mesh(ringGeo, ringMat2);
-  ring.visible = ring2.visible = false;
-  group.add(ring, ring2);
-  // inner rim stripes: the "target" read
-  const innerGeo = keep(new THREE.TorusGeometry(RING_R - 1.6, 0.25, 6, 48));
-  const inner = new THREE.Mesh(innerGeo, keep(flatMaterial('#ff2bd6', 227, { glow: 0.5 })));
-  ring.add(inner);
-  const beaconGeo = keep(new THREE.CylinderGeometry(1.6, 1.6, 1, 16, 1, true));
-  beaconGeo.translate(0, 0.5, 0);
-  const beaconMat = keep(new THREE.ShaderMaterial({
-    uniforms: { ...shared },
-    ...additive({ side: THREE.DoubleSide }),
-    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `
-      uniform float uTime; varying vec2 vUv;
-      void main() {
-        float a = (1.0 - vUv.y) * 0.55 + 0.1;
-        float bands = 0.75 + 0.25 * step(0.5, fract(vUv.y * 40.0 - uTime * 1.5));
-        gl_FragColor = vec4(vec3(1.0, 0.88, 0.3) * bands, a * 0.6);
-      }`,
-  }));
-  const beacon = new THREE.Mesh(beaconGeo, beaconMat);
-  beacon.visible = false;
-  group.add(beacon);
+  // ---------- the route: a red thread through the city, tied in a bow at every knot, a light where someone waits ----------
+  const TN = 96, tPos = new Float32Array(TN * 6), tU = new Float32Array(TN * 4), tIdx = [];
+  for (let k = 0; k < TN - 1; k++) { const a = k * 2; tIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const tGeo = keep(new THREE.BufferGeometry()); tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('aU', new THREE.BufferAttribute(tU, 2)); tGeo.setIndex(tIdx);
+  const thread = new THREE.Mesh(tGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, side: THREE.DoubleSide, ...overlay({ side: THREE.DoubleSide }),
+    vertexShader: 'attribute vec2 aU; varying vec2 vU; void main() { vU = aU; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vU; void main() { float e = abs(vU.y - 0.5) * 2.0; float run = smoothstep(0.8, 1.0, sin(vU.x * 0.22 - uTime * 7.0)); vec3 c = mix(vec3(1.0, 0.2, 0.3), vec3(1.0, 0.86, 0.6), run * 0.8); c = mix(c, vec3(0.3, 0.03, 0.14), smoothstep(0.7, 0.85, e)); gl_FragColor = vec4(c, (1.0 - smoothstep(0.9, 1.0, e)) * smoothstep(5.0, 22.0, vU.x) * 0.92); }` })));
+  thread.frustumCulled = false; thread.visible = false; group.add(thread);
+  const bow = propBuilder();
+  for (const sg of [-1, 1]) { bow.add('torus', '#ff3a4e', { s: [1.5, 0.85, 1.6], p: [sg * 1.55, 0.35, 0], r: [0, 0, sg * 0.45], em: 0.75, id: 226 }); bow.add('box', '#ff3a4e', { s: [0.4, 2.3, 0.22], p: [sg * 0.75, -1.35, 0], r: [0, 0, sg * 0.42], em: 0.75, id: 226 }); }
+  bow.add('ball', '#ffb14a', { s: [0.72, 0.62, 0.62], em: 1, id: 227 });
+  const bowGeo = keep(bow.geometry()), bowMat = keep(propMaterial());
+  const bows = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(bowGeo, bowMat); m.visible = false; group.add(m); return m; });
+  const haloMat = keep(new THREE.ShaderMaterial({ uniforms: { ...shared, uK: { value: 0 } }, ...overlay({ side: THREE.DoubleSide }), vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; void main() { vec2 q = vUv - 0.5; float r = length(q) * 2.0, a = atan(q.y, q.x); float ring = smoothstep(0.9, 0.93, r) * (1.0 - smoothstep(0.97, 1.0, r)); float gap = step(0.25, fract(a * 1.9099 + uTime * 0.12)); gl_FragColor = vec4(1.0, 0.93, 0.78, ring * gap * 0.85); }` }));
+  const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry(13, 13)), haloMat); halo.visible = false; group.add(halo);
+  const beaconGeo = keep(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true)); beaconGeo.translate(0, 0.5, 0);
+  const beacon = new THREE.Mesh(beaconGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay({ side: THREE.DoubleSide }), vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; void main() { float a = pow(1.0 - vUv.y, 1.6); float b = 0.8 + 0.2 * step(0.5, fract(vUv.y * 14.0 - uTime * 0.6)); gl_FragColor = vec4(1.0, 0.86, 0.45, a * b * 0.55); }` })));
+  beacon.visible = false; group.add(beacon);
+  const ctl = Array.from({ length: 7 }, () => new THREE.Vector3()), cA = new THREE.Vector3(), cB = new THREE.Vector3();
+  let knotKey = null, knotT = 0;
+  function route(o) { // o.route: up to 4 upcoming points, o.h*: the courier
+    const R = o.route; const n = R ? R.length : 0; const cam = o.camera.position;
+    thread.visible = n > 0 && !R[0].loose; halo.visible = false; beacon.visible = false;
+    bows.forEach((b, k) => { b.visible = k < n && !R[k].person && !R[k].dynamic; });
+    if (!n) return;
+    if (R[0] !== knotKey) { knotKey = R[0]; knotT = 0; } knotT += o.dt;
+    for (let k = 0; k < n; k++) { const q = R[k], b = bows[k]; if (b.visible) { b.position.set(q.x, q.y + (reduced ? 0 : Math.sin(o.t * 2 + k) * 0.25), q.z); b.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), reduced ? 0 : Math.sin(o.t * 2.4 + k) * 0.08); b.scale.setScalar(k === 0 ? 1.05 + (reduced ? 0 : 0.35 * Math.max(0, 1 - knotT * 3)) : 0.8); } }
+    const q0 = R[0], dq = Math.hypot(q0.x - o.hx, q0.y - o.hy, q0.z - o.hz);
+    if (!q0.person && !q0.dynamic) { halo.visible = true; halo.position.set(q0.x, q0.y, q0.z); halo.lookAt(cam); }
+    if (q0.person || q0.dynamic || q0.found !== undefined) { beacon.visible = true; const y = q0.person ? q0.y - 1.4 : q0.y - 1; beacon.position.set(q0.x, y, q0.z); beacon.scale.set(q0.dynamic === 'board' ? 2.2 : 2.6, 34, q0.dynamic === 'board' ? 2.2 : 2.6); }
+    if (!thread.visible) return;
+    // the thread hangs from the courier's side of the next knot through the ones after it
+    ctl[0].set(o.hx + pl0.x * 0.4, o.hy - 1.6, o.hz + pl0.z * 0.4); let m = 1; for (let k = 0; k < n; k++) ctl[m++].set(R[k].x, R[k].y - (R[k].person ? 0.9 : 0), R[k].z);
+    let u = 0; const segs = m - 1;
+    for (let k = 0; k < TN; k++) {
+      const f = (k / (TN - 1)) * segs, i = Math.min(segs - 1, Math.floor(f)), w = f - i, a = ctl[Math.max(0, i - 1)], b = ctl[i], c = ctl[i + 1], d = ctl[Math.min(m - 1, i + 2)];
+      const cr = (e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * w + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * w * w + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * w * w * w);
+      cB.set(cr('x'), cr('y') - Math.sin(w * Math.PI) * Math.min(4, b.distanceTo(c) * 0.06), cr('z'));
+      if (k === 0) cA.copy(cB).addScaledVector(tmp.set(0, 0, 1), 0.01);
+      dir.subVectors(cB, cA); const L = dir.length(); u += k ? L : 0; view.subVectors(cam, cB); const dist = view.length(); perp.crossVectors(dir, view).normalize(); const wd = 0.1 + dist * 0.0022;
+      tPos[k * 6] = cB.x - perp.x * wd; tPos[k * 6 + 1] = cB.y - perp.y * wd; tPos[k * 6 + 2] = cB.z - perp.z * wd; tPos[k * 6 + 3] = cB.x + perp.x * wd; tPos[k * 6 + 4] = cB.y + perp.y * wd; tPos[k * 6 + 5] = cB.z + perp.z * wd;
+      tU[k * 4] = u; tU[k * 4 + 1] = 0; tU[k * 4 + 2] = u; tU[k * 4 + 3] = 1; cA.copy(cB);
+    }
+    tGeo.attributes.position.needsUpdate = true; tGeo.attributes.aU.needsUpdate = true; void dq;
+  }
+  const pl0 = { x: 0, z: 0 };
+
+  // ---------- paper bits: bursts at knots, landings, finishes ----------
+  const PN = 220, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 4), pv0 = Array.from({ length: PN }, () => ({ x: 0, y: 0, z: 0, l: 0, m: 1, g: 9, d: 2 }));
+  const pGeo = keep(new THREE.BufferGeometry()); pGeo.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pGeo.setAttribute('aC', new THREE.BufferAttribute(pc, 4));
+  const bits = new THREE.Points(pGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay(), vertexShader: 'uniform vec2 uRes; attribute vec4 aC; varying vec4 vC; void main() { vC = aC; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aC.a <= 0.0 ? 0.0 : clamp(0.26 * uRes.y / -mv.z, 2.0, 26.0) * (0.4 + 0.6 * aC.a); }', fragmentShader: 'varying vec4 vC; void main() { vec2 q = gl_PointCoord - 0.5; if (abs(q.x) + abs(q.y) > 0.5) discard; gl_FragColor = vec4(vC.rgb, min(1.0, vC.a * 3.0)); }' })));
+  bits.frustumCulled = false; group.add(bits);
+  let bi = 0;
+  const HUES = { knot: ['#ff3a4e', '#ffb14a', '#fff6e0'], dust: ['#efe6f2', '#cfc4da'], win: ['#ff3a4e', '#ffd93a', '#18d7ff', '#fff6e0', '#ff8fb0', '#58d29a'], crack: ['#bdf3ff', '#ffffff'], soup: ['#ffb14a', '#ff8f5a'] };
+  for (const k in HUES) HUES[k] = HUES[k].map(hex);
+  function burst(kind, x, y, z, n, sp, vx = 0, vy = 0, vz = 0) {
+    const H = HUES[kind]; if (reduced) n = Math.ceil(n / 3);
+    for (let k = 0; k < n; k++) { const i = bi++ % PN, q = pv0[i], a = Math.random() * 6.283, e = kind === 'dust' ? 0.15 + Math.random() * 0.3 : Math.random() * 2 - 1, c = Math.sqrt(1 - e * e), s = sp * (0.4 + Math.random() * 0.6); q.x = Math.cos(a) * c * s + vx; q.y = e * s + vy; q.z = Math.sin(a) * c * s + vz; q.m = kind === 'win' ? 2.6 : kind === 'dust' ? 0.5 : 0.9; q.l = q.m * (0.6 + Math.random() * 0.4); q.g = kind === 'win' ? 5 : kind === 'dust' ? 1 : 8; q.d = kind === 'win' ? 1.6 : 3; pp[i * 3] = x; pp[i * 3 + 1] = y; pp[i * 3 + 2] = z; const h = H[Math.floor(Math.random() * H.length)]; pc[i * 4] = h.x; pc[i * 4 + 1] = h.y; pc[i * 4 + 2] = h.z; }
+  }
+  // ---------- rain and petals: a box of drops that wraps around the camera ----------
+  const RN = opts.lean ? 420 : 900, rp = new Float32Array(RN * 6), re = new Float32Array(RN * 2);
+  for (let k = 0; k < RN; k++) { const a = Math.random() * 60, b = Math.random() * 40, c = Math.random() * 60; rp.set([a, b, c, a, b, c], k * 6); re[k * 2 + 1] = 1; }
+  const rGeo = keep(new THREE.BufferGeometry()); rGeo.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rGeo.setAttribute('aE', new THREE.BufferAttribute(re, 1));
+  const rMat = keep(new THREE.ShaderMaterial({ uniforms: { ...shared, uA: { value: 0 }, uW: { value: 0 } }, ...overlay(), vertexShader: 'uniform float uTime; uniform vec3 uCamPos; uniform float uW; attribute float aE; varying float vA; void main() { vec3 p = position; p.y -= uTime * 46.0; p.x += uTime * uW * 10.0; p = mod(p - uCamPos, vec3(60.0, 40.0, 60.0)) - vec3(30.0, 20.0, 30.0) + uCamPos; p += aE * vec3(-uW * 0.35, 1.5, 0.0); vA = 1.0 - smoothstep(14.0, 30.0, length(p - uCamPos)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }', fragmentShader: 'uniform float uA; varying float vA; void main() { gl_FragColor = vec4(0.82, 0.9, 1.0, vA * uA * 0.6); }' }));
+  const rain = new THREE.LineSegments(rGeo, rMat); rain.frustumCulled = false; rain.visible = false; group.add(rain);
 
   // ---------- paper cranes (instanced) ----------
   const craneGeo = keep(makeCraneGeometry());
@@ -138,7 +176,7 @@ export function createFx(scene, sim, opts = {}) {
   const WORDS = {
     shu: ['シュッ', '#ffe14a', '#ff2bd6'], don: ['ドン!', '#fff6e0', '#ff3355'], byun: ['ビュン', '#18e7ff', '#ff2bd6'],
     zaza: ['ズザッ', '#ffe14a', '#18e7ff'], suta: ['スタッ', '#fff6e0', '#18e7ff'], hyu: ['ヒュオッ', '#18e7ff', '#3b1d78'],
-    perfect: ['PERFECT', '#ffe14a', '#ff2bd6', true], crane: ['折り鶴', '#fff6e0', '#ff2bd6'],
+    perfect: ['いい!', '#ffe14a', '#e8263f'], crane: ['折り鶴', '#fff6e0', '#ff2bd6'], snap: ['パシャ', '#fff6e0', '#18e7ff'], ding: ['チリン', '#ffe14a', '#18e7ff'],
   };
   const texCache = {};
   const tex = (k) => texCache[k] || (texCache[k] = keep(stickerTexture(...WORDS[k].slice(0, 3), !!WORDS[k][3])));
@@ -182,7 +220,7 @@ export function createFx(scene, sim, opts = {}) {
   let skI = 0, skAcc = 0;
 
   // ---------- blob shadow ----------
-  const shGeo = keep(new THREE.CircleGeometry(0.8, 20));
+  const shGeo = keep(new THREE.CircleGeometry(0.95, 20));
   shGeo.rotateX(-Math.PI / 2);
   const shMat = keep(new THREE.ShaderMaterial({ ...overlay(), uniforms: { uA: { value: 0.5 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`, fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.05, 0.02, 0.1, (1.0 - smoothstep(0.5, 1.0, r)) * uA); }` }));
   const shadow = new THREE.Mesh(shGeo, shMat);
@@ -192,25 +230,19 @@ export function createFx(scene, sim, opts = {}) {
     group, line,
     attach(x, y, z) { lineState.on = true; lineState.t = 0; lineState.ax = x; lineState.ay = y; lineState.az = z; lineState.fade = 1; },
     detach() { if (lineState.on) { lineState.on = false; lineState.fade = 1; } },
-    sticker,
+    sticker, burst,
     update(o) {
-      const { camera, dt, t, pl, handPos, aimPos, zipPos, rings, cranesHidden, roofY, speed } = o;
+      const { camera, dt, t, pl, handPos, aimPos, zipPos, cranesHidden, roofY, speed } = o;
       if (lineState.on && o.lineAnchor) { lineState.ax = o.lineAnchor.x; lineState.ay = o.lineAnchor.y; lineState.az = o.lineAnchor.z; }
       lMat.uniforms.uCue.value = o.cue ? (0.75 + 0.25 * Math.sin(t * 40)) : o.cueStatic ? 1 : 0;
       updateLine(camera, handPos, dt);
       // reticles
       if (aimPos) { anchorRet.visible = true; anchorRet.position.copy(aimPos); anchorRet.material.rotation = t * 0.8; } else anchorRet.visible = false;
       if (zipPos) { zipRet.visible = true; zipRet.position.copy(zipPos); const s = 0.05 + Math.sin(t * 6) * 0.004; zipRet.scale.set(s, s, 1); } else zipRet.visible = false;
-      // rings
-      if (rings && rings.next) {
-        const r = rings.next;
-        ring.visible = true; ring.position.set(r.x, r.y, r.z);
-        ring.lookAt(r.x + r.fx, r.y, r.z + r.fz);
-        const pulse = reduced ? 1 : 1 + Math.sin(t * 5) * 0.03;
-        ring.scale.setScalar(pulse);
-        beacon.visible = true; beacon.position.set(r.x, 0, r.z); beacon.scale.set(1, Math.max(1, r.y - RING_R), 1);
-      } else { ring.visible = false; beacon.visible = false; }
-      if (rings && rings.after) { const r = rings.after; ring2.visible = true; ring2.position.set(r.x, r.y, r.z); ring2.lookAt(r.x + r.fx, r.y, r.z + r.fz); ring2.scale.setScalar(0.7); } else ring2.visible = false;
+      pl0.x = pl.vx; pl0.z = pl.vz; route(o);
+      for (let i = 0; i < PN; i++) { const q = pv0[i]; if (q.l <= 0) { if (pc[i * 4 + 3] !== 0) pc[i * 4 + 3] = 0; continue; } q.l -= dt; const k = Math.exp(-q.d * dt); q.x *= k; q.y = q.y * k - q.g * dt; q.z *= k; pp[i * 3] += q.x * dt; pp[i * 3 + 1] += q.y * dt; pp[i * 3 + 2] += q.z * dt; pc[i * 4 + 3] = Math.max(0, q.l / q.m); }
+      pGeo.attributes.position.needsUpdate = true; pGeo.attributes.aC.needsUpdate = true;
+      rain.visible = (o.rain || 0) > 0.02; rMat.uniforms.uA.value = o.rain || 0; rMat.uniforms.uW.value = o.wind || 0;
       // cranes: spin and bob; hidden when collected or outside free roam
       for (let k = 0; k < sim.cranes.length; k++) {
         const c = sim.cranes[k];
@@ -233,7 +265,7 @@ export function createFx(scene, sim, opts = {}) {
         const pop = reduced ? 1 : k < 0.12 ? 0.4 + (k / 0.12) * 0.8 : k < 0.2 ? 1.2 - ((k - 0.12) / 0.08) * 0.2 : 1;
         tmp.set(p.x, p.y, p.z);
         const dist = Math.max(3, tmp.distanceTo(camera.position));
-        const h = dist * 0.085 * p.base * pop;
+        const h = dist * 0.075 * p.base * pop;
         p.s.position.copy(tmp).addScaledVector(camR, p.side * (h * 1.25 + dist * 0.04)).addScaledVector(camU, h * 0.55 + (reduced ? 0 : k * dist * 0.02));
         p.s.scale.set(h * 2, h, 1);
         p.s.material.opacity = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;

@@ -75,7 +75,7 @@ export function buildingMaterial() {
     uniforms: { ...shared },
     vertexShader: /* glsl */ `
       attribute vec3 aCol; attribute float aId; attribute float aStyle; attribute float aSeed; attribute float aLit;
-      varying vec3 vW; varying vec3 vN; varying float vId; varying vec3 vCol; varying float vSeed; varying float vLit; varying float vStyle;
+      varying vec3 vW; varying vec3 vN; flat varying float vId; varying vec3 vCol; flat varying float vSeed; flat varying float vLit; flat varying float vStyle;
       void main() {
         vW = position; vN = normal; vId = aId; vCol = aCol; vSeed = aSeed; vLit = aLit; vStyle = aStyle;
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
@@ -83,7 +83,7 @@ export function buildingMaterial() {
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
       uniform vec3 uHor; uniform vec3 uMid;
-      varying vec3 vW; varying vec3 vN; varying float vId; varying vec3 vCol; varying float vSeed; varying float vLit; varying float vStyle;
+      varying vec3 vW; varying vec3 vN; flat varying float vId; varying vec3 vCol; flat varying float vSeed; flat varying float vLit; flat varying float vStyle;
       vec3 shopHue(float h) { return h < 0.2 ? vec3(1.0, 0.2, 0.5) : h < 0.4 ? vec3(1.0, 0.72, 0.2) : h < 0.6 ? vec3(0.15, 0.85, 0.95) : h < 0.78 ? vec3(1.0, 0.36, 0.2) : vec3(0.5, 0.9, 0.35); }
       void main() {
         vec3 n = normalize(vN);
@@ -212,7 +212,7 @@ export function signMaterial(map) {
         vec4 t = texture2D(uMap, vCell.xy + u * vCell.zw);
         // the odd tube buzzes (steps, not strobes: never a flash)
         float fl = 1.0 - uFlicker * 0.35 * step(0.985, hash11(floor(uTime * 9.0) + vSeed * 31.0)) * step(0.7, hash11(vSeed));
-        vec3 c = t.rgb * fl;
+        vec3 c = t.rgb * fl * (0.7 + 0.4 * uNeon);
         c = fogIt(c, length(vW - uCamPos) * 0.6);
         gl_FragColor = vec4(c, vId);
       }`,
@@ -232,17 +232,17 @@ export function screenMaterial(map) {
       uniform sampler2D uMap;
       varying vec2 vUv; varying float vId; varying float vSeed; varying vec3 vW;
       void main() {
-        float t = uTime * 0.25 + vSeed * 7.0;
+        float t = uTime * 0.13 + vSeed * 7.0;
         float k = floor(t), f = fract(t);
-        float a = mod(k + floor(vSeed * 8.0), 8.0), b = mod(a + 1.0, 8.0);
-        vec2 cellA = vec2(mod(a, 4.0), floor(a / 4.0)) * vec2(0.25, 0.5);
-        vec2 cellB = vec2(mod(b, 4.0), floor(b / 4.0)) * vec2(0.25, 0.5);
+        float a = mod(k * 5.0 + floor(vSeed * 16.0), 16.0), b = mod(a + 5.0, 16.0);
+        vec2 cellA = vec2(mod(a, 4.0), floor(a / 4.0)) * 0.25;
+        vec2 cellB = vec2(mod(b, 4.0), floor(b / 4.0)) * 0.25;
         float wipe = smoothstep(0.86, 1.0, f);
         float useB = step(vUv.x, wipe);
-        vec2 uv = vUv * vec2(0.25, 0.5);
+        vec2 uv = vec2(vUv.x, 1.0 - vUv.y) * 0.25;
         vec3 c = mix(texture2D(uMap, cellA + uv).rgb, texture2D(uMap, cellB + uv).rgb, useB);
         c *= 0.86 + 0.14 * step(0.5, fract(vUv.y * 60.0)); // scanlines
-        c = fogIt(c * 1.05, length(vW - uCamPos) * 0.6);
+        c = fogIt(c * (0.72 + 0.36 * uNeon), length(vW - uCamPos) * 0.6);
         gl_FragColor = vec4(c, vId);
       }`,
   });
@@ -256,13 +256,13 @@ export function groundMaterial(city) {
     vertexShader: /* glsl */ `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
-      uniform float uSX[7]; uniform float uSZ[7]; uniform float uWX[7]; uniform float uWZ[7]; uniform vec4 uPark;
+      uniform vec3 uHor; uniform float uSX[7]; uniform float uSZ[7]; uniform float uWX[7]; uniform float uWZ[7]; uniform vec4 uPark;
       varying vec3 vW;
       void main() {
         vec2 p = vW.xz;
         float dist = length(vW - uCamPos);
-        vec3 side = vec3(0.16, 0.13, 0.24); // sidewalk / plaza
-        vec3 asphalt = vec3(0.08, 0.07, 0.13);
+        vec3 side = vec3(0.52, 0.47, 0.55); // pavement / plaza
+        vec3 asphalt = vec3(0.24, 0.23, 0.31);
         vec3 col = side;
         float onRoad = 0.0;
         vec3 mark = vec3(0.0);
@@ -296,15 +296,15 @@ export function groundMaterial(city) {
         // close up the street has a surface: asphalt grain, paving joints on the pavement, a kerb line
         float nearK = 1.0 - smoothstep(25.0, 90.0, dist);
         float grain = hash21(floor(p * 3.0)) * 0.5 + hash21(floor(p * 0.7)) * 0.5;
-        vec3 asph = asphalt * (0.8 + 0.45 * grain * nearK) + vec3(0.02, 0.015, 0.04) * step(0.93, hash21(floor(p * 0.5))) * nearK;
+        vec3 asph = asphalt * (0.8 + 0.45 * grain * nearK) + vec3(0.05, 0.05, 0.07) * step(0.93, hash21(floor(p * 0.5))) * nearK;
         vec2 tile = abs(fract(p / 1.5) - 0.5);
         vec3 pave = side * (1.0 - 0.22 * step(0.45, max(tile.x, tile.y)) * nearK) * (0.92 + 0.16 * grain * nearK);
         col = mix(pave, asph, onRoad);
         // park
         if (p.x > uPark.x && p.x < uPark.z && p.y > uPark.y && p.y < uPark.w) {
-          col = vec3(0.07, 0.17, 0.15);
+          col = vec3(0.3, 0.5, 0.3) * (0.86 + 0.28 * step(0.5, hash21(floor(p * 0.9))));
           float path = step(abs(p.x - (uPark.x + uPark.z) * 0.5), 3.0);
-          col = mix(col, vec3(0.32, 0.27, 0.22), path);
+          col = mix(col, vec3(0.75, 0.66, 0.52), path);
         }
         // street-lamp pools along the kerbs
         float pool = 0.0;
@@ -314,55 +314,111 @@ export function groundMaterial(city) {
           pool = max(pool, (1.0 - smoothstep(0.0, 6.0, length(vec2(dx, mod(p.y, 24.0) - 12.0)))));
           pool = max(pool, (1.0 - smoothstep(0.0, 6.0, length(vec2(dz, mod(p.x, 24.0) - 12.0)))));
         }
-        col += vec3(1.0, 0.55, 0.3) * pool * 0.22;
-        col = mix(col, vec3(0.42, 0.36, 0.52), clamp(kerb, 0.0, 1.0) * 0.6 * (1.0 - smoothstep(40.0, 160.0, dist)));
-        float far = smoothstep(80.0, 220.0, dist);
-        col = mix(col + mark * 0.85, col + mark * 0.2, far);
-        col = mix(col, col * 0.5, halftone(gl_FragCoord.xy, 0.3 * (1.0 - pool), uDot));
+        float far = smoothstep(80.0, 260.0, dist);
+        col = mix(col, vec3(0.8, 0.76, 0.82), clamp(kerb, 0.0, 1.0) * 0.5 * (1.0 - smoothstep(40.0, 160.0, dist)));
+        col = mix(col, vec3(1.0, 0.94, 0.8), clamp(max(mark.x, mark.y), 0.0, 1.0) * mix(0.8, 0.25, far));
+        col = light(col, 0.75);
+        col += vec3(1.0, 0.6, 0.3) * pool * 0.34 * uWin * (0.4 + uNeon * 0.6);
+        // wet streets hold the sky and the signs
+        if (uWet > 0.02) {
+          float pud = smoothstep(0.42, 0.62, 0.6 * hash21(floor(p * 0.23)) + 0.4 * sin(p.x * 0.19) * sin(p.y * 0.23) + 0.3 * uWet);
+          vec3 V = normalize(vW - uCamPos);
+          float fres = pow(1.0 - clamp(-V.y, 0.0, 1.0), 3.0);
+          float streak = hash21(floor(vec2(p.x * 0.35, p.y * 0.35) + 0.5));
+          vec3 neon = streak < 0.35 ? vec3(1.0, 0.2, 0.6) : streak < 0.6 ? vec3(0.1, 0.8, 1.0) : streak < 0.75 ? vec3(1.0, 0.7, 0.2) : vec3(0.0);
+          col = mix(col, uHor * 0.9 + neon * 0.35 * uNeon, clamp(pud * (0.25 + fres) * uWet, 0.0, 0.7));
+        }
+        col = mix(col, col * 0.62, halftone(gl_FragCoord.xy, 0.24 * (1.0 - pool), uDot));
         col = fogIt(col, dist);
         gl_FragColor = vec4(col, 1.0 / 255.0);
       }`,
   });
 }
 
-// ---------- sky: bold gradient printed in dots, a halftone moon with an ink rim ----------
+// ---------- sky: bold gradient printed in dots, a disc with an ink rim, flat cut-out clouds, mountains to the west ----------
 export function skyMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uMoon: { value: new THREE.Vector3(-0.5, 0.42, -0.76).normalize() } },
+    uniforms: { ...shared },
     side: THREE.BackSide, depthWrite: false,
     vertexShader: /* glsl */ `varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
-      uniform vec3 uMoon;
+      uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlowC; uniform vec3 uDisc; uniform float uDiscR; uniform float uStars; uniform float uCloud;
       varying vec3 vD;
+      float vn(float x, float s) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash11(i + s), hash11(i + 1.0 + s), f); }
       void main() {
         vec3 d = normalize(vD);
         float h = d.y;
-        vec3 zen = vec3(0.07, 0.04, 0.17), mid = vec3(0.2, 0.08, 0.38), hor = vec3(0.74, 0.17, 0.5), glow = vec3(1.0, 0.45, 0.45);
-        vec3 c = mix(hor, mid, smoothstep(0.02, 0.28, h));
-        c = mix(c, zen, smoothstep(0.25, 0.75, h));
-        c = mix(glow, c, smoothstep(-0.04, 0.06, h));
-        // dots: a magenta plate over the upper sky, denser toward the top
-        float cov = smoothstep(0.05, 0.6, h) * 0.45;
-        c = mix(c, c * 0.55 + vec3(0.12, 0.0, 0.12), halftone(gl_FragCoord.xy, cov, uDot * 1.3));
-        // stars
-        vec2 sp = vec2(atan(d.z, d.x) * 120.0, h * 120.0);
-        float st = step(0.996, hash21(floor(sp))) * smoothstep(0.15, 0.4, h);
-        c += vec3(0.9, 0.85, 1.0) * st * 0.7;
-        // moon
-        float m = dot(d, uMoon);
-        float r = 0.9975;
-        if (m > r - 0.0006) {
-          vec3 mc = vec3(1.0, 0.94, 0.78);
-          // shaded side in dots
-          vec3 t = normalize(cross(uMoon, vec3(0.0, 1.0, 0.0)));
-          float side = dot(d - uMoon * m, t) * 400.0;
-          mc = mix(mc, mc * 0.7, halftone(gl_FragCoord.xy, smoothstep(-0.2, 1.2, side) * 0.6, uDot * 0.8));
-          c = m > r ? mc : vec3(0.08, 0.04, 0.16);
+        vec3 c = mix(uHor, uMid, smoothstep(0.02, 0.28, h));
+        c = mix(c, uZen, smoothstep(0.22, 0.75, h));
+        c = mix(uGlowC, c, smoothstep(-0.04, 0.07, h));
+        float cov = smoothstep(0.05, 0.6, h) * 0.4;
+        c = mix(c, mix(c, uZen, 0.6), halftone(gl_FragCoord.xy, cov, uDot * 1.3));
+        float az = atan(d.z, d.x);
+        vec2 sp = vec2(az * 120.0, h * 120.0);
+        c += vec3(0.9, 0.85, 1.0) * step(0.996, hash21(floor(sp))) * smoothstep(0.15, 0.4, h) * 0.7 * uStars;
+        // the disc: moon or sun, half in shadow dots by night
+        float m = dot(d, uSun);
+        c += uDisc * smoothstep(1.0 - (1.0 - uDiscR) * 9.0, uDiscR, m) * 0.2;
+        if (m > uDiscR - 0.0006) {
+          vec3 tt = normalize(cross(uSun, vec3(0.0, 1.0, 0.0)));
+          float side = dot(d - uSun * m, tt) / sqrt(2.0 * (1.0 - uDiscR));
+          vec3 mc = mix(uDisc, uDisc * 0.72, halftone(gl_FragCoord.xy, smoothstep(-0.1, 1.2, side) * 0.6 * step(uDiscR, 0.996), uDot * 0.8));
+          c = m > uDiscR ? mc : mix(c, uZen * 0.6, 0.8);
         }
-        // a halo around the moon
-        c += vec3(0.5, 0.3, 0.5) * smoothstep(0.97, 0.997, m) * 0.25;
+        // clouds: long flat cut-outs in three layers, lit along the bottom
+        if (uCloud > 0.0 && h > 0.0 && h < 0.62) for (int k = 0; k < 3; k++) {
+          float fk = float(k), y0 = 0.10 + fk * 0.12, x = az * (5.0 + fk * 1.7) + uTime * 0.012 * (1.0 + fk);
+          float top = vn(x, fk * 9.0) * 0.6 + vn(x * 3.1, fk * 5.0) * 0.28 + vn(x * 7.0, 3.0) * 0.12;
+          float a = top - (1.0 - uCloud * 0.52);
+          if (a > 0.0) {
+            float hi = y0 + a * 0.24, lo = y0 - a * 0.03;
+            if (h > lo && h < hi) { float u = (h - lo) / (hi - lo); vec3 cc = mix(mix(uGlowC, uHor, 0.35), mix(uMid, uHor, 0.35), step(0.28, u)); cc = mix(cc, cc * 1.14, step(0.86, u)); c = mix(c, cc, 0.94); }
+          }
+        }
+        // a mountain a long way off, straight west
+        float mw = abs(atan(d.z, -d.x)); float peak = max(0.0, 0.125 - pow(mw, 0.82) * 0.17) ; peak = min(peak, 0.108 + 0.004 * sin(mw * 300.0));
+        float ridge = 0.022 + 0.02 * vn(az * 6.0, 4.0) + 0.01 * vn(az * 17.0, 2.0);
+        if (h < peak && h > -0.02) c = mix(mix(uMid, uFogC, 0.45), mix(uGlowC, vec3(1.0), 0.4), step(0.078 + 0.012 * vn(mw * 60.0, 1.0), h) * 0.75);
+        if (h < ridge && h > -0.05) c = mix(uFogC, uMid, 0.3);
         gl_FragColor = vec4(c, 0.0);
+      }`,
+  });
+}
+
+// ---------- vertex-coloured props (trains, the whale, balloons, boxes): colour, glow and ID per vertex; instancing optional ----------
+export function propMaterial(opts = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...shared, uIdAdd: { value: 0 }, ...(opts.uniforms || {}) },
+    side: opts.side || THREE.FrontSide,
+    vertexShader: /* glsl */ `
+      attribute vec3 aCol; attribute float aEm; attribute float aId;
+      uniform float uTime; uniform vec3 uCamPos; uniform float uIdAdd; uniform float uWet;
+      ${opts.head || ''}
+      varying vec3 vN; varying vec3 vW; varying vec3 vC; varying float vE; varying float vI;
+      void main() {
+        vC = aCol; vE = aEm; vI = aId + uIdAdd;
+        vec3 p = position; vec3 n = normal;
+        ${opts.vert || ''}
+        #ifdef USE_INSTANCING
+        vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vN = mat3(modelMatrix) * mat3(instanceMatrix) * n;
+        #else
+        vec4 w = modelMatrix * vec4(p, 1.0); vN = mat3(modelMatrix) * n;
+        #endif
+        ${opts.world || ''}
+        vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${GLSL_COMMON}
+      varying vec3 vN; varying vec3 vW; varying vec3 vC; varying float vE; varying float vI;
+      void main() {
+        float band = cel(dot(normalize(vN), uSun));
+        vec3 c = light(vC, band);
+        c = mix(c, c * 0.55, halftone(gl_FragCoord.xy, band > 0.9 ? 0.0 : band > 0.5 ? 0.18 : 0.4, uDot));
+        c = mix(c, vC * (0.8 + 0.35 * uWin), vE);
+        c = fogIt(c, length(vW - uCamPos) * (1.0 - vE * 0.5));
+        gl_FragColor = vec4(c, (mod(vI, 229.0) + 1.0) / 255.0);
       }`,
   });
 }
@@ -460,7 +516,7 @@ export function flatMaterial(color, id, opts = {}) {
       varying vec3 vN; varying vec3 vW; varying float vInst;
       void main() {
         float band = cel(dot(normalize(vN), uSun));
-        vec3 c = uColor * (0.55 + 0.6 * band);
+        vec3 c = light(uColor, band);
         float cov = band > 0.9 ? 0.0 : band > 0.6 ? 0.2 : 0.45;
         c = mix(c, c * 0.45, halftone(gl_FragCoord.xy, cov, uDot) * (1.0 - uGlow));
         c = mix(c, uColor * 1.2, uGlow);
