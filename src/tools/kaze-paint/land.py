@@ -47,21 +47,21 @@ def slab(S, ch, x0, x1, D=2.6, pig=INK, seed=1, body=1., under=1., drips=1., poo
     if pale: env = (np.exp(-((d - 84) / 46) ** 2) * e * np.clip((.42 - n1) * 5, 0, 1) * (d > 1)).astype(np.float32); bloom(V, env * .98, pale * .8, pig, seed + 3, 130, .7, .16, .52, 1.15)
     if tint:  # the season, let into the wet paper: one long pool, then a dry brush of the same colour dragged out of it
         env = (np.exp(-((d - 62) / 40) ** 2) * e * np.clip((n1 - .5) * 5, 0, 1)).astype(np.float32); bloom(V, env, tint[1] * .62, tint[0], seed + 8, 150, .55, .26, .45, 1.2)
-        for i in range(int((x1 - x0) / 300)): a = R.uniform(x0, x1 - 200); l = R.uniform(160, 420); o = R.uniform(30, 110); S.stroke([(a + l * j / 5, gy(a + l * j / 5) + o + R.uniform(-2, 2), 1) for j in range(6)], R.uniform(8, 30), tint[1] * R.uniform(.3, .7), dry=(R.uniform(.3, .6), 1.05), taper=(.08, .4), pig=tint[0], wet=.15, dryp=1.4)
+        for i in range(int((x1 - x0) / 300)): a = R.uniform(x0, x1 - 200); l = R.uniform(160, 420); o = R.uniform(30, 110); S.stroke([(a + l * j / 5, gy(a + l * j / 5) + o + R.uniform(-2, 2), 1) for j in range(6)], R.uniform(8, 30), tint[1] * R.uniform(.3, .7), dry=(R.uniform(.3, .6), 1.05), taper=(.08, .4), pig=tint[0], wet=.15, dryp=1.4, rag=1.1)
     def pull(x, l, off, wd, dd, dry, tp=(.03, .2), rev=False):
         a, b = max(x0 - 30, x), min(x1 + 30, x + l)
         if b - a < 130: return
         m = max(4, int((b - a) / 46)); ph = R.uniform(0, 6); P = [(a + (b - a) * j / m, gy(a + (b - a) * j / m) + off + R.uniform(-1, 1) * min(2.5, wd * .06) + wd * .05 * math.sin(j * .9 + ph), R.uniform(.8, 1.12)) for j in range(m + 1)]
         if rev: P = P[::-1]
-        S.stroke(P, wd, dd, dry=dry, taper=tp, pig=pig, wet=.18, side=R.uniform(-.2, .9), dryp=R.uniform(.8, 1.7), sm=True)
+        S.stroke(P, wd, dd, dry=dry, taper=tp, pig=pig, wet=.18, side=R.uniform(-.2, .9), dryp=R.uniform(.8, 1.7), sm=True, rag=1.1)
     x = x0 - 40
     while x < x1:  # the lip: one stroke answers another
         l = R.uniform(*L); wd = R.uniform(*w) * body; pull(x, l, wd * .42, wd, D * R.uniform(.8, 1.1), (R.uniform(0, .3), R.uniform(.75, 1.02)), (R.uniform(.02, .1), R.uniform(.15, .4)), rev=R.random() < .4)
         if R.random() < .75 * under: k = R.uniform(.3, .8); pull(x + l * R.uniform(-.1, .4), l * k, wd + R.uniform(4, 22), wd * R.uniform(.7, 1.9), D * R.uniform(.35, .95), (R.uniform(.25, .5), R.uniform(.9, 1.05)), rev=R.random() < .5)
         if R.random() < .5 * under: pull(x + l * R.uniform(0, .6), l * R.uniform(.25, .6), R.uniform(46, 96), R.uniform(10, 40), D * R.uniform(.18, .5), (R.uniform(.35, .6), 1.05), (.12, .3), rev=R.random() < .5)
         if pools and R.random() < .42 * pools:  # where the brush rested
-            px = x + l * R.uniform(.05, .3); V2 = view(S, px - 110, S.y0, px + 110, S.y1); py = gy(px); d2 = V2.ys()[:, None] - (-gh(ch, V2.xs()) + yoff)[None, :]; bloom(V2, ell(V2, px, py + 22, R.uniform(50, 100), R.uniform(22, 42)) * (d2 > 1.5) * 1.05, D * .9, pig, int(R.integers(1e6)), 34, .5, .05, .5, 1., .4)
-            for i in range(int(R.integers(0, 4) * drips)): q = px + R.normal() * 34; drip(S, q, gy(q) + R.uniform(18, 40), R.uniform(12, 60), D * .9, pig, R.uniform(1.1, 2.4), int(R.integers(1e6)))
+            px = x + l * R.uniform(.05, .3); V2 = view(S, px - 150, S.y0, px + 150, S.y1); py = gy(px); d2 = V2.ys()[:, None] - (-gh(ch, V2.xs()) + yoff)[None, :]; bloom(V2, ell(V2, px, py + 22, R.uniform(50, 100), R.uniform(22, 42)) * (d2 > 1.5) * 1.05, D * .9, pig, int(R.integers(1e6)), 34, .5, .05, .5, 1., .4)
+            for i in range(int(R.integers(0, 4) * drips)): q = px + R.uniform(-26, 26); drip(S, q, gy(q) + R.uniform(22, 34), R.uniform(12, 60), D * .9, pig, R.uniform(1.1, 2.4), int(R.integers(1e6)))
             view(S, px - 160, S.y0, px + 160, S.y1).splat(px, py + 46, int(R.integers(6, 22) * grit), 40, (.5, 3.), D * .9, pig)
         x += l * (1 - R.uniform(0, .12)) + (R.uniform(10, 70) if R.random() < gaps else -R.uniform(0, 30))
     x = x0

@@ -115,7 +115,7 @@ def ground(S):
     R = RNG(77); base(S, 1); V = view(S, -640, -70, 900, 210)
     # the landing: a tongue of shingle, then river, which is mostly nothing
     slab(S, 1, -60, 560, 2.7, INK, 3, body=.8, under=.5, pools=.8, drips=.4, pale=0, L=(180, 380)); slab(S, 1, 540, 980, 2.6, INK, 4, pale=.34)
-    water(V, -640, 640, 34, 190, 1.1, n=46, seed=6); water(V, -640, -80, 2, 40, 1.2, n=16, seed=7, persp=False); bloom(V, ell(V, -120, 200, 620, 110) * 1.02, .42, INK, 8, 110, .8, .25)
+    water(S, -640, 640, 34, 190, 1.1, n=46, seed=6); water(S, -640, -80, 2, 40, 1.2, n=16, seed=7, persp=False); bloom(V, ell(V, -120, 200, 620, 110) * 1.02, .42, INK, 8, 110, .8, .25)
     for i in range(20): x = R.uniform(-60, 620); r = R.uniform(4, 13); S.stroke([(x - r, 24 + (x + 60) * .06 + R.uniform(-6, 12), .7), (x + r, 24 + (x + 60) * .06 + R.uniform(-6, 12), 1)], r * .9, R.uniform(1., 2.6), dry=(0, .5), taper=(.2, .3), wet=.6)
     for i in range(24): x = R.choice([-560, 660, 720]) + R.normal() * 40; reed(S, x, 196, R.uniform(90, 175), 2.4, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
     # the grove floor
