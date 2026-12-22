@@ -69,8 +69,8 @@ def hat():
     return clip(ends(P, S, S), seg=[(13, .85), (8, .62), (7, .85), (12, 1.05)])
 C['hat'] = hat()
 def sky():
-    n = 36; S = STAND; b = mk(S, y=50.4, x=-1.6, yaw=27, pitch=-3, sb=-5, st=3, hp=-24, hy=22, hr=3, ra=-90, rr=26.8, rs=3)
-    P = keyed([(0, S), (4, mk(S, y=49.2, sb=6, hp=9)), (12, b), (17, mk(b, y=50.9, sb=-8, hp=-31, hr=4, rs=4, ra=-92)), (21, mk(b, y=50.7, sb=-7.4, hp=-31, hr=4)), (26, mk(b, y=49.6, sb=-1, hp=-22, x=-1.)), (31, mk(S, y=49.2, sb=6.5, hp=7, hy=14)), (34, S)], n, lag=SOFT)
+    n = 36; S = STAND; b = mk(S, y=50.4, x=-1.6, yaw=27, pitch=-4, sb=-8, st=3, hp=-30, hy=22, hr=3, ra=-90, rr=26.8, rs=3)
+    P = keyed([(0, S), (4, mk(S, y=49.2, sb=6, hp=9)), (12, b), (17, mk(b, y=50.9, sb=-12, hp=-41, hr=4, rs=5, ra=-92)), (21, mk(b, y=50.7, sb=-11, hp=-41, hr=4)), (26, mk(b, y=49.6, sb=-1, hp=-22, x=-1.)), (31, mk(S, y=49.2, sb=6.5, hp=7, hy=14)), (34, S)], n, lag=SOFT)
     for i, d in enumerate(P): d['ropen'] = ramp(i, 5, 11, 26, 32); d['saya'] = 1.
     thumb = lambda J, i: J['koi']-J['sayad']*2.2+np.array([0, .6, -.6])
     for i, d in enumerate(P):       # the left hand slides up the scabbard until the thumb lies on the guard
@@ -80,15 +80,15 @@ def sky():
 C['sky'] = sky()
 def scarf():
     n = 44; S = STAND
-    P = keyed([(0, S), (4, mk(S, y=49.1, sb=5, hp=8, ra=-80, rr=24)), (9, dict(hp=-3, hr=-4, hy=16, sb=0, ra=-10, rr=15, rs=-3, re=44, la=-20, lr=15, ls=3, le=40, y=49.6)), (14, dict(hp=0, sb=2, re=52, le=52, st=0, yaw=28)),
-        (18, dict(hp=6, sb=4, re=74, le=70, y=49.0, st=-1)), (21, dict(hp=16, sb=8, y=48.4, re=62, le=30, hr=0)), (25, dict(hp=11, sb=5, hr=6, hy=6, re=74, st=6, y=48.9)), (29, dict(hp=6, sb=2, st=10, hy=4, hr=4, re=60, rr=19, ra=40, rs=2)), (33, dict(ra=-30, rr=25, rs=5, re=20, st=6, hp=4, hr=0)),
+    P = keyed([(0, S), (4, mk(S, y=49.1, sb=5, hp=8, ra=-80, rr=24)), (9, dict(hp=-3, hr=-4, hy=16, sb=0, ra=-10, rr=15, rs=-3, re=44, la=-20, lr=15, ls=3, le=40, y=49.6)), (14, dict(hp=0, sb=2, re=52, le=52, st=4, yaw=50, hy=26)),
+        (18, dict(hp=4, sb=1, re=80, le=80, y=49.4, st=6, yaw=54)), (21, dict(hp=17, sb=8, y=48.4, re=66, le=40, hr=0, yaw=52, hy=30)), (25, dict(hp=10, sb=4, hr=7, hy=10, re=40, st=8, y=48.9, yaw=44)), (29, dict(hp=6, sb=2, st=12, hy=4, hr=5, re=30, rr=19, ra=-10, rs=2, yaw=38)), (33, dict(ra=-30, rr=25, rs=5, re=20, st=6, hp=4, hr=0)),
         (37, mk(S, ra=-92, hp=9, sb=6, y=49.2, hy=14)), (41, S)], n, lag=SOFT)
     nk = lambda J: (J['nk'], J['Fn'][:, 0], J['Fn'][:, 1], J['Fn'][:, 2])
     def rt(J, i):     # right hand: throat, a pull outward, then over the shoulder with the loose end
-        o, f, u, z = nk(J); a = o+f*8.8+z*3.2+u*.4; b = o+f*8.6+z*8.4-u*1.6; c = o+f*2.5+z*11.5+u*5.; e = o-f*7.+z*12.5+u*4.
+        o, f, u, z = nk(J); a = o+f*9.2+z*3.0+u*.0; b = o+f*9.0+z*9.6-u*1.0; c = o+f*7.5+z*13.-u*2.; e = o-f*1.5+z*14.5-u*.5
         t = np.interp(i, [13, 14.5, 18, 20, 23, 25.5, 28, 30], [0, 0, 1, 1, 0.9, 2., 3., 3.]); k = int(min(t, 2)); v = sm(t-k); q = [a, b, c, e]; return q[k]*(1-v)+q[k+1]*v
     def lt(J, i):
-        o, f, u, z = nk(J); a = o+f*9.4-z*2.6-u*.2; b = o+f*8.2-z*8.0-u*3.0; v = sm(np.clip((i-14.5)/3.5, 0, 1)); return a*(1-v)+b*v
+        o, f, u, z = nk(J); a = o+f*9.8-z*2.6-u*.8; b = o+f*9.0-z*9.6-u*2.4; v = sm(np.clip((i-14.5)/3.5, 0, 1)); return a*(1-v)+b*v
     pin(P, 'r', rt, 5, 13, 29, 35)
     for i, d in enumerate(P): d['saya'] = 1-ramp(i, 5, 7, 27, 32); d['lopen'] = 0.
     for i, d in enumerate(P):
@@ -96,7 +96,7 @@ def scarf():
             J = solve(d, B2); w = ramp(i, 5, 13, 21, 31); reach(d, 'l', J['koi']+J['sayad']*1.5, 1.); reach(d, 'l', lt(J, i), w); d['saya'] = 0.
     return clip(ends(P, S, S), seg=[(14, .95), (8, .5), (9, .75), (13, 1.1)])
 C['scarf'] = scarf()
-GU = mk(F(13, -17, 0, -30), y=44.5, x=3, yaw=30, pitch=13, sb=12, st=6, hp=15, hy=10, drawn=0., two=0., saya=1., ra=22, rr=17, rs=-4, re=58, le=26, rk=12, lk=14)
+GU = mk(F(15, -21, 0, -34), y=43, x=4, yaw=30, pitch=17, sb=13, st=0, hp=13, hy=10, drawn=0., two=0., saya=1., ra=26, rr=25, rs=-5, re=34, le=26, ropen=1., rk=12, lk=14)
 def gust():
     P = []
     for i in range(24):
@@ -104,8 +104,8 @@ def gust():
         d['x'] += 1.5*g; d['y'] -= 1.0*g; d['pitch'] += 2.2*g; d['sb'] += 1.6*g2; d['hp'] += 2.6*g2; d['ra'] += 3.*g2; d['rr'] -= .8*g; d['re'] += 4*g2; d['st'] += 1.5*g2; d['yaw'] += 1.2*g; d['lfp'] -= 4*g; P.append(d)
     return clip(P, loop=True, dur=1.5, vel=165.)
 C['gust'] = gust()
-C['gustin'] = clip(ends(steps(keyed([(0, STAND), (3, mk(GU, x=-1.5, y=48, pitch=-3, sb=2, hp=4, ra=-40, rr=20, re=30)), (7, mk(GU, x=4, y=43.6, pitch=15, sb=13)), (10, GU)], 11, lag=dict(ra=.4, hp=.6)), r=[(0, 5, 0), (6, 13, 0)], l=[(0, -6, 0), (1, -6, 0), (5, -17, -20), (8, -17, -30)]), STAND, GU), dur=.42, vel=110.)
-C['gustout'] = clip(ends(steps(keyed([(0, GU), (4, mk(GU, x=1, y=46, pitch=7, sb=8, ra=-10, rr=20, re=30, hp=8)), (9, mk(STAND, ra=-92, y=49, sb=5.5, hp=7)), (13, STAND)], 14, lag=dict(ra=.4, hp=.8)), r=[(2, 13, 0), (8, 5, 0)], l=[(5, -17, -30), (11, -6, 0)]), GU, STAND), dur=.62, vel=20.)
+C['gustin'] = clip(ends(steps(keyed([(0, STAND), (3, mk(GU, x=-1.5, y=48, pitch=-3, sb=2, hp=4, ra=-40, rr=20, re=30)), (7, mk(GU, x=4, y=43.6, pitch=15, sb=13)), (10, GU)], 11, lag=dict(ra=.4, hp=.6)), r=[(0, 5, 0), (6, 15, 0)], l=[(0, -6, 0), (1, -6, 0), (5, -21, -20), (8, -21, -34)]), STAND, GU), dur=.42, vel=110.)
+C['gustout'] = clip(ends(steps(keyed([(0, GU), (4, mk(GU, x=1, y=46, pitch=7, sb=8, ra=-10, rr=20, re=30, hp=8)), (9, mk(STAND, ra=-92, y=49, sb=5.5, hp=7)), (13, STAND)], 14, lag=dict(ra=.4, hp=.8)), r=[(2, 15, 0), (8, 5, 0)], l=[(5, -21, -34), (11, -6, 0)]), GU, STAND), dur=.62, vel=20.)
 def finish():
     for k in C.values():
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.pop('F_', None)
