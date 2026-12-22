@@ -78,7 +78,7 @@ function driver({ digital = false, delay = 0, pace = 1, cut = false } = {}) {
       const p = T.paths[S.pi]; tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) { tx = b.x > 0 ? -1.6 : 1.6; break; }
       let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(34 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 48 * g)); } aim = vm * pace; k = T.curvature(p, S.bs + V * 0.12);
     } else {
-      tx = T.lineAt(S.d + V * 0.35); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => b.s0 - s > 0 && b.s0 - s < 75); if (turning) tx = turning.o0;
+      tx = T.lineAt(S.d + V * 0.35); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => (cut === true || b.id === cut) && b.s0 - s > 0 && b.s0 - s < 75); if (turning) tx = turning.o0;
       if (!turning && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (g > -5 && g < look && Math.abs(o.x - c) < (o.w + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
       aim = at(S.d + V * 0.05) * pace; k = T.curvature(T.main, S.d + V * 0.12);
     }
@@ -132,16 +132,26 @@ check('wrecked, busted and parked are all real endings', () => {
 });
 check('zen and free run never punish', () => { for (const mode of ['zen', 'free']) { const r = play({ config: { mode }, max: 60, hands: (inp) => { inp.up = true; } }); assert.equal(r.S.hp, 1); assert.ok(!r.ev.over); assert.equal(r.S.rivals.length, 0); } });
 check('a well timed start beats a held throttle', () => {
-  const go = (f) => { const r = play({ config: { mode: 'trial' }, max: 6, hands: f }); return [r.S.d, r.all.find((e) => e.type === 'go')]; };
+  const go = (f) => { const r = play({ config: { mode: 'race' }, max: 6, hands: f }); return [r.S.d, r.all.find((e) => e.type === 'go'), r.S.launch]; };
   const [held] = go((i) => { i.up = true; }); let best = [0]; for (let w = 0.05; w < 1; w += 0.05) { const a = go((i, S) => { i.up = S.count < w; }); if (a[0] > best[0]) best = a; } say('start', held.toFixed(1), best[0].toFixed(1), best[1].launch); assert.ok(best[1].launch); assert.ok(best[0] > held + 4 && best[0] < held + 16);
+  // the hint says 'as the lights turn green', so a press just after green has to pay too, and holding on from before must not
+  const late = go((i, S) => { i.up = S.count <= 0 && S.raceT >= 0.08; }), slow = go((i, S) => { i.up = S.raceT >= 0.6; }); say('late', late[0].toFixed(1), late[2], slow[0].toFixed(1), slow[2]); assert.equal(late[2], 'perfect'); assert.ok(late[0] > held + 4); assert.equal(slow[2], ''); assert.equal(go((i) => { i.up = true; })[2], '');
 });
+check('a time trial starts rolling: the clock waits for the line, and nobody meets a wall on the way', () => {
+  for (const hands of [(i) => { i.up = true; }, () => {}, driver(EXPERT), driver(KEYS)]) { let at = -1, t = 0; const r = play({ config: { mode: 'trial' }, max: 4, hands, each: (S) => { t += STEP; if (S.roll) { assert.equal(S.raceT, 0); assert.equal(S.rec.length, 0); } else if (at < 0) at = t; } }); say('rolling', at.toFixed(2), 's to the line'); assert.ok(at > 1.2 && at < 2.6, `${at}`); assert.ok(!r.all.some((e) => e.type === 'wall' && r.S.raceT < 0.1)); assert.equal(r.ev.go, 1); }
+});
+check('the table gives everyone a time, in order, and a race lap leaves a ghost', () => {
+  const { end } = play({ config: { mode: 'race', difficulty: 'chill' }, hands: driver(EXPERT), seed: 2 }), t = end.standings; say('table', t.map((r) => `${r.name} ${r.home.toFixed(1)}`).join('  '));
+  assert.ok(t.every((r) => r.home > 0), 'a rival has no time'); for (let i = 1; i < t.length; i++) assert.ok(t[i].home >= t[i - 1].home); assert.ok(end.rec.length > 200); const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'trial' } }); sim.setGhost(end.rec); const p = sim.ghostPose(10, {}); assert.ok(p.s > 200 && p.s < 900, `${p.s}`);
+});
+check('each shortcut is worth taking on its own', () => { for (const pace of [0.8, 0.9, 1]) { const plain = play({ hands: driver({ pace }), config: { mode: 'trial' } }).end.time; for (const b of T.branches) { const r = play({ hands: driver({ pace, cut: b.id }), config: { mode: 'trial' } }); say(b.name, pace, (plain - r.end.time).toFixed(2)); assert.equal(r.ev.fork, 1); assert.ok(r.end.time < plain - 0.6, `${b.name} at ${pace} saves ${plain - r.end.time}`); } } });
 check('both shortcuts can be driven end to end, and knowing them pays', () => { const r = play({ hands: driver({ cut: true, pace: 0.9 }), config: { mode: 'trial' } }), plain = play({ hands: driver({ pace: 0.9 }), config: { mode: 'trial' } }); assert.ok(r.ev.fork >= 1 && r.ev.rejoin >= 1, JSON.stringify(r.ev)); assert.equal(r.end?.reason, 'finish'); say('lap with shortcuts', r.end.time.toFixed(1), 'without', plain.end.time.toFixed(1)); assert.ok(r.end.time < plain.end.time - 0.6); });
 check('the demo driver behind the home page never stops or hits a wall', () => { const r = play({ mode: 'attract', max: 130, hands() {} }); assert.ok(r.S.d > 5000); assert.ok(!r.ev.wall && !r.ev.over && !r.ev.hit, JSON.stringify(r.ev)); });
 check('rain is slower', () => { const wet = trial(EXPERT, { weather: 'rain' }); say('rain', wet.end.time.toFixed(1)); assert.ok(wet.end.time > lap.end.time + 1); });
 
 // ---------------------------------------------------------------- words
 check('every line is short, finished, and free of dashes', () => {
-  const words = [...Object.values(STORY).flat(), ...Object.values(ENDS).flatMap((e) => [e.title, e.line]), ...HOW.flatMap((h) => [h.text, h.touch]), ...Object.values(CARS).flatMap((c) => [c.name, c.kind, c.blurb]), ...Object.values(MODES).map((m) => m.blurb), ...LIVERIES.map((l) => l.name), ...[TIMES, WEATHER].flatMap((o) => Object.values(o).map((x) => x.name))];
+  const words = [...Object.values(STORY).flat(), ...Object.values(ENDS).flatMap((e) => Object.values(e)), ...HOW.flatMap((h) => [h.text, h.touch]), ...Object.values(CARS).flatMap((c) => [c.name, c.kind, c.blurb]), ...Object.values(MODES).map((m) => m.blurb), ...LIVERIES.map((l) => l.name), ...[TIMES, WEATHER].flatMap((o) => Object.values(o).map((x) => x.name))];
   for (const w of words) { assert.equal(typeof w, 'string'); assert.ok(!/[\u2013\u2014]/.test(w), w); assert.ok(w.length < 110, w); assert.ok(!/undefined|TODO/.test(w)); }
   for (const f of ['Shell.jsx', 'story.js', 'config.js']) assert.ok(!/[\u2013\u2014]/.test(readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')), `a long dash in ${f}`);
   assert.equal(HOW.length, 4);

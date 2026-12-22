@@ -9,12 +9,12 @@ export const STORY = {
   mistake: '{who} braked too late',
 };
 export const ENDS = {
-  win: { title: 'You won', line: 'First home, with the sun coming up.' },
-  podium: { title: '{pos} place', line: 'So close. The front was only {gap} away.' },
+  win: { title: 'You won', line: 'First home, {gap} clear, with the sun coming up.', alone: 'First home by a long way, with the sun coming up.' },
+  podium: { title: '{pos} place', line: 'So close. {who} was only {gap} ahead.', far: '{who} was {gap} up the road.' },
   last: { title: '{pos} place', line: 'Everyone has a first night. Brake earlier, drift more.' },
   trial: { title: 'Lap done', line: 'Your ghost will be waiting.' },
   trialBest: { title: 'New best lap', line: 'That lap is your ghost now.' },
-  wreck: { title: 'Wrecked', line: 'The tow truck is on its way. The files you found are safe.' },
+  wreck: { title: 'Wrecked', line: 'The tow truck beat the couriers to you.', files: 'Your files are safe.' },
   busted: { title: 'Busted', line: 'They boxed you in. Next time, do not stop.' },
   zen: { title: 'Sunrise', line: 'Nothing to win. Nice drive, though.' },
   park: { title: 'Parked', line: 'The city is not going anywhere.' },

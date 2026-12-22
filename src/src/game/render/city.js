@@ -145,8 +145,8 @@ export function buildCity(S, F, G, atlas, add, { detail = 1 } = {}) {
   for (const side of [-1, 1]) {
     row(main, 0, 1440, side, sky); row(main, 0, 1440, side, { ...sky, off: [40, 70], w: [20, 40], h: [50, 170], skip: 0.25, dress: null });
     row(main, 5840, 5950, side, sky);
-    row(main, 5060, 5340, side, { ...sky, skip: 0.2 });
-    row(main, 5380, 5800, side, { ...sky, h: [18, 60], off: [8, 26], skip: 0.25 });
+    row(main, 5060, 5340, side, { ...sky, style: [4], h: [16, 44], skip: 0.35 }); // the city steps down to the Coil, so the lit drum stands alone against the sky
+    row(main, 5380, 5800, side, { ...sky, style: [4], h: [10, 26], off: [8, 26], skip: 0.5 });
     row(main, 3300, 3420, side, { ...sky, h: [14, 30], off: [6, 14] });
   }
   // Lantern Row: shops to the kerb, signs on every wall
@@ -186,7 +186,7 @@ export function buildCity(S, F, G, atlas, add, { detail = 1 } = {}) {
   boxes(branches[1].path, 34, 440, -1, 2.0, 3); boxes(branches[1].path, 34, 440, 1, 2.0, 3); boxes(main, 3560, 3630, -1, 4, 3); boxes(main, 3790, 3880, -1, 4, 2);
   // gantry cranes along the quay
   const red = [0.3, 0.045, 0.03];
-  for (const [x, z, h] of [[352, 1008, 0.75], [246, 1092, 0.1], [130, 1096, 0], [18, 1082, 0]]) {
+  for (const [x, z, h] of [[352, 1008, 0.75], [246, 1092, 0.1], [130, 1114, 0], [18, 1082, 0]]) {
     const b = S.at(x, z), c = Math.cos(h), s = Math.sin(h), at = (u, y, v) => [x + c * u - s * v, y, z + s * u + c * v];
     for (const u of [-9, 9]) { for (const v of [-8, 8]) beam(b, ...at(u, 0, v), ...at(u, 34, v), 1.1, red); beam(b, ...at(u, 34, -8), ...at(u, 34, 8), 1.1, red); beam(b, ...at(u, 14, -8), ...at(u, 14, 8), 0.8, red); beam(b, ...at(u, 14, -8), ...at(u, 34, 8), 0.5, red); }
     for (const u of [-3, 3]) { beam(b, ...at(u, 35.5, -26), ...at(u, 35.5, 46), 1.1, red); beam(b, ...at(u, 52, 2), ...at(u, 36, 42), 0.35, red); beam(b, ...at(u, 52, 2), ...at(u, 36, -24), 0.35, red); beam(b, ...at(u, 34, 0), ...at(u, 52, 2), 0.8, red); }
@@ -202,7 +202,7 @@ export function buildCity(S, F, G, atlas, add, { detail = 1 } = {}) {
     if (r() < 0.12 || inWater(x, z) || inWater(x + 30, z) || inWater(x - 30, z) || inWater(x, z + 26)) continue;
     const dc = Math.hypot(x - 700, z - 460), core = Math.max(0, 1 - dc / 430);
     if (x < 20 && z > 260) continue;
-    const hgt = 14 + r() * 26 + core * (60 + r() * 170) * (r() < 0.8 ? 1 : 0.3), w = 22 + r() * 24, d = 20 + r() * 18;
+    const tall = 14 + r() * 26 + core * (60 + r() * 170) * (r() < 0.8 ? 1 : 0.3), hgt = Math.hypot(x + 142, z + 126) < 300 ? Math.min(tall, 12 + tall * 0.4) : tall, w = 22 + r() * 24, d = 20 + r() * 18;
     if (!clearOfRoads(x, z, w, d, 0, 12) || !free(x, z, (w + d) * 0.2) || Math.hypot(x - 762, z - 470) < 46 || Math.hypot(x + 142, z + 126) < 60 || Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 52) continue;
     tower(x, z, w, d, hgt, (r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.06, core > 0.25 ? [0, 4, 4, 0, 1][(r() * 5) | 0] : [1, 1, 0, 2][(r() * 4) | 0], 1);
   }

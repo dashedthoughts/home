@@ -13,10 +13,11 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const ease = (r, dt) => 1 - Math.exp(-r * dt);
 const col = (h) => new THREE.Color(h);
 const LAMPC = { skyway: col('#ffc98f'), lantern: col('#ffb07a'), tunnel: col('#ffb35c'), docks: col('#d5efe4'), bridge: col('#dfe8ff'), coil: col('#e3dcff') };
+for (const k in LAMPC) if (k !== 'tunnel') { const c = LAMPC[k], m = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(m, m, m), 0.55); } // cars stand in the same whitened light as the road
 const ENV = { skyway: [0.9, 15], lantern: [1.6, 9], tunnel: [0.6, 7], docks: [0.4, 16], bridge: [0.12, 40], coil: [0.6, 20] }; // lit walls, how far
 const TCOL = ['#b9bec6', '#14161c', '#5b1118', '#1c3357', '#c9a227', '#3b4a42'];
 const KINDS = ['sedan', 'hatch', 'van', 'truck'], NT = 20;
-const RED = col('#ff1420'), WARM = col('#fff0d8'), AMBER = col('#ff9a1f'), BLUEF = col('#4aa8ff'), CR = col('#ff1a28'), CB = col('#2a5bff'), YEL = col('#ffd21a');
+const RED = col('#ff1420'), WARM = col('#fff0d8'), AMBER = col('#ff9a1f'), BLUEF = col('#3d8dff'), HOT = col('#dcecff'), CR = col('#ff1a28'), CB = col('#2a5bff'), YEL = col('#ffd21a');
 
 export function createWorld(renderer, cfg0, { lite = false } = {}) {
   let cfg = cfg0;
@@ -74,11 +75,11 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   // ---- light and weather
   const lampK = { c: new THREE.Color(), env: new THREE.Vector4(1, 12, 0, 0) };
   let look = null;
-  function setTime(name) {
-    const T = TIMES[name] || TIMES.tokyo, k = skyMat.uniforms; look = T;
-    U.uFog.value.set(T.fog); U.uFogTop.value.set(T.fogTop); U.uAmb.value.set(T.amb); U.uGlowC.value.set(T.glow); U.uDay.value = T.day; U.uFogD.value = T.haze * (cfg.weather === 'rain' ? 1.7 : 1);
+  function setTime(name, clearing = false) { // clearing: the rain stops for whoever gets to see the sun come up
+    const T = TIMES[name] || TIMES.tokyo, k = skyMat.uniforms, rainy = cfg.weather === 'rain' && !clearing; look = T;
+    U.uFog.value.set(T.fog); U.uFogTop.value.set(T.fogTop); U.uAmb.value.set(T.amb); U.uGlowC.value.set(T.glow); U.uDay.value = T.day; U.uFogD.value = T.haze * (rainy ? 1.7 : 1);
     T.win.forEach((h, i) => U.uWin.value[i].set(h));
-    k.uZen.value.set(T.zenith); k.uHor.value.set(T.horizon); k.uBand.value.set(T.glow); k.uStars.value = cfg.weather === 'rain' ? 0 : T.stars; k.uBody.value.set(...T.body); k.uBodyC.value.set(T.bodyColor); k.uSun.value = T.sun ? 1 : 0;
+    k.uZen.value.set(T.zenith); k.uHor.value.set(T.horizon); k.uBand.value.set(T.glow); k.uStars.value = rainy ? 0 : T.stars; k.uBody.value.set(...T.body); k.uBodyC.value.set(T.bodyColor).multiplyScalar(rainy ? 0.12 : 1); k.uSun.value = T.sun ? 1 : 0;
   }
   function applyConfig(next) {
     const p = cfg; cfg = next;
@@ -137,8 +138,15 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] - 0.08).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3); }
   }
 
+  /** the exhaust on boost: a spike out of each pipe, white at the root, blue to a point, and its light on the road */
+  function flame(v, k, live) {
+    v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * Math.random() : 1);
+    for (const p of v.lamps.pipe) for (let i = 0; i < 9; i++) { const u = i / 8; W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.34 * (1 - u) + 0.1, i < 2 ? HOT : BLUEF, i < 2 ? 0.8 : 1.5 - 0.8 * u); }
+    if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.24 * len, 4.6, -v.root.rotation.y, v.root.rotation.x); }
+  }
+
   // ---- camera state
-  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, h: 2 };
+  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, h: 2, was: false, kickT: -9 };
   const trav = { d: 0 }; let aspect = 1.7, clock = 0, flash = 0;
   const fovFor = (f) => (aspect < 1 ? clamp(2 * Math.atan(Math.tan((f * Math.PI) / 360) * Math.min(1.75, 1.15 / Math.pow(aspect, 0.72))) * (180 / Math.PI), f, 98) : aspect > 2 ? f * 0.94 : f);
 
@@ -158,7 +166,9 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     const distW = ((bike ? 4.9 : 6.1) + 1.1 * sp + clamp(B.long / 30, -0.4, 0.5) * 1.1 + (B.boosting ? 0.5 : 0)) * far;
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? 56 + 19 * Math.pow(sp, 1.4) + (B.boosting ? 5 : 0) : 60 + 6 * sp) + (mode === 'bumper' ? 6 : 0);
+    if (B.boosting && !cam.was && fx.full && clock - cam.kickT > 1.5) { cam.fov += 3; cam.kickT = clock; } cam.was = B.boosting; // one small punch as it lights
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
+    const hW = bike ? 2.15 - 0.35 * sp : 2.05 - 0.45 * sp; cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
     cam.roll += (clamp(-B.lat / 26, -1, 1) * 0.022 - cam.roll) * ease(5, dt);
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.75) * 0.012 : 0, t = clock;
@@ -169,7 +179,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
       camera.position.set(px + Math.sin(hh) * l, py + h + jy * 0.4 + B.heave, pz - Math.cos(hh) * l);
       camera.up.set(0, 1, 0); const ya = hh + cam.look * 0.8; camera.lookAt(px + Math.sin(ya) * 30, py + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0));
     } else {
-      const D = cam.dist, h = (bike ? 2.15 : 2.25) * (far > 1 ? 1.35 : 1);
+      const D = cam.dist, h = cam.h * (far > 1 ? 1.35 : 1);
       let cy0 = py + h - tp * D * 0.8 + jy; if (inTunnel(S.pi, S.d)) cy0 = Math.min(cy0, py + 4.4);
       camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
       const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + 1.1 + tp * L + jy * 0.5, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
@@ -209,17 +219,18 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     // its headlights
     const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, -0.035, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = 1 - U.uDay.value * 0.7;
     const gl = GLOWS[cfg.glow]; if (gl && gl.color) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x);
-    if (B.boosting || B.kick > 0.02) for (const sx of me.bike ? [0.16] : me.kind === 'yoru' ? [-0.42] : [-0.17, 0.17]) for (let i = 0; i < 3; i++) { W3.set(sx, me.bike ? 0.56 : 0.42, me.L / 2 + 0.1 + i * 0.28).applyMatrix4(R.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.85 - i * 0.2) * (0.85 + 0.3 * Math.random()), i ? BLUEF : WARM, 1.5 - i * 0.4); }
+    if (B.boosting || B.kick > 0.02) flame(me, B.boosting ? 1 : 0.6, fx.full);
     // tyres: marks, smoke, spray
-    const slide = clamp((B.drift ? 0.55 : 0) + B.under * 0.35 + (B.brake > 0.7 && B.V > 12 ? 0.3 : 0) + (S.count > 0 && B.throttle > 0.6 ? 0.45 : 0), 0, 1);
+    const slide = clamp((B.drift ? 0.55 : 0) + B.under * 0.35 + (B.brake > 0.7 && B.V > 12 ? 0.3 : 0) + (S.count > 0 && (sim.input.up || sim.input.throttle > 0.6) ? 0.45 : 0), 0, 1), grid = S.count > 0;
     for (let k = 0; k < 2; k++) { W3.set((k ? 1 : -1) * (me.bike ? 0.02 : me.W - 0.12), 0.02, me.bike ? 0.7 : me.wheels[2].hub.position.z).applyMatrix4(R.matrixWorld); const h = o.h + B.phi; skids.lay(k, W3.x, W3.y, W3.z, Math.cos(h) * 0.12, Math.sin(h) * 0.12, dt > 0 && B.V > 3 ? slide * 0.6 : 0);
-      if (dt > 0 && slide > 0.32 && Math.random() < dt * 55) { const l = 0.06 + 0.14 * lampAt(path, s, S.x, 0.8, 7, 7) * 3; smoke.emit(W3.x, W3.y + 0.15, W3.z, (Math.random() - 0.5) * 1.6 + v1.x * B.V * 0.22, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 1.6 + v1.z * B.V * 0.22, 0.6, 3.4, 0.52 * slide, 1.0 + Math.random() * 0.6, l * 1.5 + 0.05, l * 1.5 + 0.052, l * 1.5 + 0.062); }
+      if (grid) { if (dt > 0 && slide > 0.32 && Math.random() < dt * 14) { const g = (k ? 1 : -1) * (2 + Math.random() * 0.8), rx = Math.cos(o.h), rz = Math.sin(o.h); smoke.emit(W3.x + rx * (k ? 0.2 : -0.2), W3.y + 0.12, W3.z + rz * (k ? 0.2 : -0.2), rx * g, 0.35, rz * g, 0.4, 1.5, 0.52 * slide * 0.35 * 1.6, 1.0, 0.2, 0.2, 0.215); } } // standing still: a curl out to each side, never over the car
+      else if (dt > 0 && slide > 0.32 && Math.random() < dt * 55) { const l = 0.06 + 0.14 * lampAt(path, s, S.x, 0.8, 7, 7) * 3; smoke.emit(W3.x, W3.y + 0.15, W3.z, (Math.random() - 0.5) * 1.6 + v1.x * B.V * 0.22, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 1.6 + v1.z * B.V * 0.22, 0.6, 3.4, 0.52 * slide, 1.0 + Math.random() * 0.6, l * 1.5 + 0.05, l * 1.5 + 0.052, l * 1.5 + 0.062); }
       if (dt > 0 && B.V > 18 && !S.tunnel && Math.random() < dt * (S.wet ? 60 : 12)) smoke.emit(W3.x, W3.y + 0.1, W3.z, v1.x * B.V * 0.35, 0.9, v1.z * B.V * 0.35, 0.3, 1.9, S.wet ? 0.13 : 0.05, 0.5, 0.12, 0.13, 0.16); }
     if (S.wall && B.V > 8 && dt > 0 && Math.random() < dt * 90) spray(S.wall * me.W, 0.5, 2, B.V);
     if (play && S.hp < 0.35 && !lite && Math.random() < dt * 20) { W3.set(0, 0.85, -1.3).applyMatrix4(R.matrixWorld); smoke.emit(W3.x, W3.y, W3.z, v1.x * B.V * 0.4, 1.4, v1.z * B.V * 0.4, 0.3, 2.2, 0.3, 1, 0.07, 0.07, 0.08); }
 
     // the others
-    for (let i = 0; i < rivals.length; i++) { const r = S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, Math.max(8, r.V)) + r.beta + r.yaw); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, 0.1, r.V * dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) { W3.set(0, 0.42, v.L / 2 + 0.2).applyMatrix4(v.root.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.2, BLUEF, 1.2); } } }
+    for (let i = 0; i < rivals.length; i++) { const r = S.rivals[i], v = rivals[i]; v.root.visible = !!r && Math.abs(r.d - S.d) < 420; if (v.root.visible) { seat(v.root, main, r.d, r.x, Math.atan2(r.vx, Math.max(8, r.V)) + r.beta + r.yaw); v.pose(r.brake ? -0.02 : 0.008, r.roll * 1.3, 0, 0.1, r.V * dt); light(v, main, r.d, r.x, S); v.brake(r.brake ? 1 : 0); tails(v, r.brake ? 1 : 0.12, Math.abs(r.d - S.d) < 60); if (r.boost > 0) flame(v, 0.9, fx.full); } }
     for (let i = 0; i < cops.length; i++) {
       const c = S.cops[i], v = cops[i]; let st = null;
       if (!c && play && cfg.police !== false && !S.cops.length) { const ps = POLICE_POSTS.filter((p) => { const g = wrap(p.s - S.d); return g < 300 || g > LAP_LENGTH - 60; })[i]; if (ps) { sample(main, ps.s, o); st = { d: ps.s, x: ps.x * (o.wl - 1.35), V: 0, vx: 0, beta: 0, yaw: 0, roll: 0, parked: true }; } }
@@ -289,7 +300,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     const S = sim.S, K = park, first = !K.set; K.t += dt; hideOthers(); K.set = true; const f = fx.frame || VF; U.uHeadI.value = 0;
     me.root.visible = true; me.brake(0); if (me.rider) { me.rider.position.set(0, 0, 0); me.rider.rotation.z = 0; } me.leanNow = 0;
     if (K.kind === 'win' || K.kind === 'lose' || K.kind === 'dawn') {
-      if (first) setTime('dawn'); lampK.env.set(0.4, 30, 0, 0);
+      if (first) setTime(K.kind === 'lose' ? 'midnight' : 'dawn', K.kind !== 'lose'); if (K.kind !== 'lose') rain.mesh.visible = false; lampK.env.set(0.4, 30, 0, 0); // the sunrise belongs to whoever got there first
       const p = at(-1.2, 9), h = L0.h - 0.5; standAt(me, p[0], p[1], p[2], h, S); me.pose(0, 0, 0, -0.3, 0); tails(me, 0.1, false);
       if (K.kind !== 'dawn') rivals.forEach((v, i) => { const lead = K.kind === 'lose' && i === 0, q = lead ? at(-7.4, 14.5) : K.kind === 'win' && i === 0 ? at(-6.2, 11.5) : at(5.6 + i * 3.4, 3.4 - i * 2.6); standAt(v, q[0], q[1], q[2], L0.h - 0.5 + i * 0.05, S); v.pose(0, 0, 0, 0, 0); v.brake(0); tails(v, 0.06, false); });
       const T = Math.min(1, K.t / 9), z = 1 - (1 - T) ** 3;
