@@ -25,6 +25,8 @@ PAUSED 21:17 at the owner's request, restart 00:00 IST on 23 December (scheduled
 "Saved for the pause" (tests not run). Resume each with resumeFromRunId. All eight at once overloaded the machine (load 52 to 60 on 4 cores): start KAZE, more-iron,
 redline-tokyo and one-world first, the rest as those finish. A bundle of the wt/* branches was sent to the owner as a backup.
 At the restart, first gather visuals: owner said "You can watch Forza playthroughs with Sonnet and YT videos or Pinterest for whatever else you need in terms of visuals you know".
+RESTARTED 00:00 IST, 23 December: KAZE, more-iron, redline-tokyo and one-world resumed; true-tokyo, physics-and-light, suzuka-and-signs and pass-and-routes wait for room. YouTube video
+pages refuse this machine (429); stills only.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
