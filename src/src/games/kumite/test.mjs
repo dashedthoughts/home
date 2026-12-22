@@ -203,5 +203,23 @@ console.log('[6] arcade story script');
   console.log(`    ${Object.keys(STORY.banter).length} banter exchanges, ${Object.keys(STORY.ending).length} endings`);
 }
 
+// ---------------------------------------------------------------- 7) tapping Light alone builds a combo, and a full meter ends it in the super
+console.log('[7] easy combo');
+for (const a of ROSTER) for (const meter of [0, 1000]) {
+  const S = createMatch({ p1: a, p2: 'ganji', training: true }); for (let i = 0; i < 40; i++) step(S, 0, 0);
+  S.f[0].x = 500; S.f[1].x = 590; S.f[0].meter = meter; const seen = []; let best = 0;
+  for (let i = 0; i < 200; i++) { step(S, i % 9 < 2 ? B.LP : 0, 0); const mv = S.f[0].mv; if (mv && seen[seen.length - 1] !== mv) seen.push(mv); best = Math.max(best, S.f[1].combo.hits); }
+  ok(seen[0] === 'L5' && seen[1] === 'H5' && FIGHTERS[a].moves[seen[2]].tier >= 3, `${a}: light, heavy, special from one button (${seen.slice(0, 4).join(' ')})`);
+  ok(best >= (a === 'suzu' ? 2 : 3), `${a}: the easy combo connects (${best} hits)`);
+  if (meter && a !== 'ganji') ok(seen.includes('SU') && best >= 6, `${a}: a full meter ends it in the super (${best} hits)`);
+}
+
+// ---------------------------------------------------------------- 8) motion: planted feet stay put, limbs keep their length, nothing jumps between two drawings
+console.log('[8] motion of the drawn fighters');
+{
+  const { checkMotion } = await import('./motion.mjs'); const r = checkMotion({ matches: 8 });
+  console.log(`    ${r.frames} drawings checked, ${r.bad.length} problems, planted foot drift at most ${r.max.foot.toFixed(2)} px`); ok(r.frames > 40000, 'enough drawings were checked'); ok(r.bad.length === 0, `no motion problems (${r.bad.slice(0, 5).join('; ')})`);
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);

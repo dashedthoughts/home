@@ -137,7 +137,7 @@ function MoveList({ id, onClose, onPick }) {
 // ---------------------------------------------------------------- the move card: always on screen in one-player fights, lights up what you just did
 function MoveCard({ id, keys, engine }) {
   const ref = useRef(null); const k = (a) => keyName(keys[0][a][0]); const m = FIGHTERS[id].moves; const L = k('light'), H = k('heavy'), P = k('special');
-  const rows = [['combo', `${L} ${L} ${L}`, 'Easy combo'], ['H', H, 'Heavy'], ['S', P, m.S.name], ['fS', '→ ' + P, m.fS.name], ['dS', '↓ ' + P, m.dS.name], ['bS', '← ' + P, m.bS.name], ['TH', `${L}+${H}`, 'Throw'], ['SU', `${L}+${H}+${P}`, 'Super']];
+  const rows = [['combo', `${L} ${L} ${L}`, 'Easy combo'], ['H', H, 'Heavy'], ['S', P, m.S.name], ['fS', '→ ' + P, m.fS.name], ...(m.dS ? [['dS', '↓ ' + P, m.dS.name]] : []), ['bS', '← ' + P, m.bS.name], ['TH', `${L}+${H}`, 'Throw'], ['SU', `${L}+${H}+${P}`, 'Super']];
   useEffect(() => {
     let raf = 0, last = ''; const els = {}; ref.current.querySelectorAll('[data-m]').forEach((e) => { els[e.dataset.m] = e; });
     const loop = () => { raf = requestAnimationFrame(loop); const S = engine.current && engine.current.S; if (!S) return; const f = S.f[0]; const mv = f.st === 'atk' || f.st === 'grab' ? f.mv || (f.grab && f.grab.mv) : null; const on = !mv ? '' : /^L/.test(mv) ? 'combo' : /^H/.test(mv) ? 'H' : mv === 'EX' ? '' : mv; const now = on + (f.meter >= 1000 ? '*' : '') + (f.face > 0 ? '>' : '<'); if (now === last) return; last = now; for (const q in els) els[q].classList.toggle('is-on', q === on); if (els.SU) els.SU.classList.toggle('is-ready', f.meter >= 1000);
@@ -337,6 +337,7 @@ export default function NeonKumite({ onExit }) {
       },
       pause: () => { if (!ui.current.paused) togglePause(); }, resume: () => { if (ui.current.paused) togglePause(); },
       setScreen: (s) => setScreen(s), overlay: (o) => setOverlay(o),
+      show: (s, r) => { setResult({ winner: 0, wins: [2, 1], cpu: [false, true], mode: 'arcade', quote: FIGHTERS[r.ids[0]].quote[0], ...r }); setScreen(s); },
       lesson: (id = 'rin') => { startLesson(id); eng.current.manual = true; return true; },
       training: (o) => { Object.assign(E.training, o); setTrainOpt((t) => ({ ...t, ...o })); if (o.boxes != null) E.R.hitboxes = o.boxes; },
       sim: () => E.S, renderer: E.R,

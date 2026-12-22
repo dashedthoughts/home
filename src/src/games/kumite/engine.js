@@ -22,7 +22,7 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     if (L.pause > 0) { L.pause--; if (!L.pause) { L.i++; L.n = 0; L.t = 0; if (L.i >= LESSON.length) { L.over = true; L.i = LESSON.length - 1; hooks.onLesson && hooks.onLesson({ ...L }); return; } L.x = null; if (Math.abs(a.x - d.x) > 260 || a.x < 120 || a.x > 980) { resetPositions(S); a.x = 480; d.x = 600; R.reset(); } hooks.onLesson && hooks.onLesson({ ...L }); } return; }
     S.meterRefill = id === 'super'; if (id === 'super') a.meter = 1000; else a.meter = Math.min(a.meter, 480); let ok = 0;
     if (id === 'move') { if (L.x == null) L.x = a.x; L.walk = (L.walk || 0) + Math.abs(a.x - L.x); L.x = a.x; if (L.walk > 150) ok = 1; }
-    if (id === 'combo' && d.combo.hits >= 3) ok = 1;
+    if (id === 'combo' && d.combo.hits >= (a.id === 'suzu' ? 2 : 3)) ok = 1;
     for (const e of S.events) { if (id === 'special' && e.t === 'hit' && e.p === 0 && e.str >= 2 && a.mv && /S$/.test(a.mv)) ok = 1; if (id === 'special' && e.t === 'hit' && e.p === 0 && !a.mv && e.proj) ok = 1; if (id === 'block' && e.t === 'block' && e.p === 1) ok = 1; if (id === 'super' && e.t === 'super' && e.p === 0) ok = 1; }
     if (ok) { L.n++; if (L.n >= LESSON[L.i].need) { L.pause = id === 'super' ? 210 : 46; L.done = L.i + 1; if (audio) audio.ui('good'); } hooks.onLesson && hooks.onLesson({ ...L }); }
   }

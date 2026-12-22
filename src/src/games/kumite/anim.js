@@ -173,7 +173,7 @@ export function makeAnimator(id) {
     if (S.freeze > 0 && S.freezeKind === 'super' && S.freezeBy === f.side) return 'charge';
     switch (f.st) { case 'atk': return 'atk' + f.mv + (f.sf <= 1 && f.mf <= 1 ? '' : ''); case 'grab': return 'grab' + (f.grab ? f.grab.mv : ''); case 'hit': return 'hit' + A.hitSer; case 'block': return 'block' + A.hitSer + f.crouchBlk; case 'dead': return 'down'; case 'ko': case 'juggle': return 'jug' + A.hitSer; case 'dash': return 'dash' + f.dashDir; case 'land': return held(f) ? 'landlo' : 'land'; default: return f.st; }
   }
-  const T_IN = (f, k) => { const m = f.mv && FIGHTERS[id].moves[f.mv]; if (k.startsWith('atk')) return clamp(m.st * 0.95, 3.4, 9); if (k.startsWith('hit')) return 2.4; if (k.startsWith('block')) return 3; if (k.startsWith('jug')) return 5; if (k.startsWith('grab')) return 5; return { idle: 11, walk: 9, crouch: 8, guard: 6, jsq: 4, air: 6, land: 5, landlo: 6, down: 5, held: 5, rise: 6, tech: 4, reset: 8, win: 14, lose: 14, charge: 8, dash1: 5, 'dash-1': 5, in1: 7 }[k] || 7; };
+  const T_IN = (f, k) => { const m = f.mv && FIGHTERS[id].moves[f.mv]; if (k.startsWith('atk')) return clamp(m.st * 0.95, 3.4, 9); if (k.startsWith('hit')) return 2.6; if (k.startsWith('block')) return 3; if (k.startsWith('jug')) return 5; if (k.startsWith('grab')) return 5; return { idle: 11, walk: 9, crouch: 8, guard: 6, jsq: 4, air: 6, land: 5, landlo: 6, down: 5, held: 5, rise: 6, tech: 4, reset: 8, win: 14, lose: 14, charge: 8, dash1: 5, 'dash-1': 5, in1: 7 }[k] || 7; };
   A.hitSer = 0; A.hitStr = 1; A.react = 'gut'; A.intro = 0; let prevMf = 0, prevSf = 0;
 
   // called for every hit or block event on this fighter, before tick
