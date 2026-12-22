@@ -27,6 +27,7 @@
 .nk-logo p { display: inline-block; margin: 10px 0 0; padding: 4px 10px; background: rgba(7,5,12,.82); font: 500 1rem/1.4 var(--f-display); color: var(--ink); letter-spacing: .04em; }
 .nk-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 @media (max-height: 760px) and (min-width: 560px) { .nk-title .nk-menu { display: grid; grid-template-columns: auto auto; gap: 8px 10px; } .nk-title .nk-btn--big { grid-column: 1 / -1; } }
+@media (min-width: 560px) { .nk-title .nk-menu { max-width: 460px; } }
 .nk-menu--row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .nk-keyhint { margin: 0; font: 400 .78rem/1.5 var(--f-mono); color: var(--ink-dim); letter-spacing: .04em; }
 
@@ -37,7 +38,7 @@
 .nk-pick { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1.05fr); gap: clamp(14px, 3vw, 40px); align-items: center; max-width: 1240px; width: 100%; margin: 0 auto; }
 .nk-pick.is-two { grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr) minmax(0, 1fr); }
 .nk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 16px); width: 100%; }
-.nk-big { --c: var(--data); position: relative; display: flex; align-items: flex-end; min-width: 0; height: min(66vh, 480px); animation: nkIn .22s var(--ease-snap) both; }
+.nk-big { --c: var(--data); position: relative; display: flex; align-items: flex-end; min-width: 0; height: min(76vh, 580px); animation: nkIn .22s var(--ease-snap) both; }
 .nk-big.is-flip { animation-name: nkInR; }
 .nk-big.is-dim .nk-big__txt p, .nk-big.is-dim dl { display: none; }
 .nk-big .nk-portrait { position: absolute; left: 0; top: 0; height: 100% !important; width: auto !important; max-width: 100%; clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%); }
@@ -214,7 +215,7 @@
 .nk-lesson__dots { position: absolute; right: 16px; top: 14px; display: flex; gap: 5px; } .nk-lesson__dots i { width: 14px; height: 8px; background: rgba(255,255,255,.2); transform: skewX(-18deg); } .nk-lesson__dots .is-now { background: var(--signal); } .nk-lesson__dots .is-done { background: #6dff9a; }
 .nk-lesson__skip { position: absolute; right: 10px; bottom: 8px; pointer-events: auto; border: 0; background: transparent; padding: 8px 10px; font: 700 .85rem/1 var(--f-display) !important; color: var(--ink-muted) !important; text-decoration: underline; }
 .nk-lesson.is-over p { margin: 0; } .nk-lesson.is-over { top: 34%; pointer-events: auto; text-align: center; border-left: 0; border-top: 5px solid #6dff9a; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
-@media (max-height: 520px) and (orientation: landscape) { .nk-lesson { top: 78px; padding: 7px 14px; width: min(440px, 60%); } .nk-lesson b { font-size: 1rem; } .nk-lesson p { font-size: .9rem; } .nk-lesson.is-over { top: 26%; padding: 12px; gap: 8px; } }
+@media (max-height: 520px) and (orientation: landscape) { .nk-lesson { top: auto; bottom: 6px; padding: 7px 14px; left: 45%; width: 50%; } .nk-lesson b { font-size: 1rem; } .nk-lesson p { font-size: .9rem; } .nk-lesson.is-over { top: 26%; bottom: auto; left: 50%; padding: 12px; gap: 8px; } }
 
 @media (max-width: 860px) and (orientation: portrait) {
   .nk-pick, .nk-pick.is-two { grid-template-columns: 1fr; align-content: start; gap: 12px; }
@@ -224,6 +225,8 @@
   .nk-big__txt { width: 62%; } .nk-big__txt dl { grid-template-columns: 1fr; }
   .nk-vs__side { width: 100%; height: 56%; } .nk-vs__l { top: 0; bottom: auto; clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%); } .nk-vs__r { top: auto; bottom: 0; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 100%); }
   .nk-vs__side .nk-portrait { margin: 0 !important; } .nk-vs__mid { top: 50%; } .nk-vs__r b { top: auto; bottom: 5%; }
+  .nk-card .nk-portrait { height: 17vh !important; } .nk-panel h2, .nk-select h2 { font-size: .9rem; letter-spacing: .04em; }
+  .nk-vs__side b { padding: 6px 10px; background: #14081f; text-shadow: none; }
   .nk-vs__say { max-width: 76%; } .nk-vs__say--l { bottom: auto; top: 32%; } .nk-vs__say--r { bottom: 14%; } .nk-vs__rival { top: 14%; }
 }
 @media (max-height: 520px) and (orientation: landscape) {

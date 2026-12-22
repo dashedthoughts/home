@@ -57,14 +57,14 @@ export function createRenderer(canvas) {
           const react = e.low ? 'low' : def.st === 'hit' ? (def.react === 'head' && e.str >= 2 && att.mv && /H5|bS|S/.test(att.mv) && e.y > 120 ? 'up' : def.react) : 'gut';
           vf.a.struck(e.str, react);
           // the spark sits where the blow lands: on the striking limb if there is one, always on the near edge of the body
-          const limb = att.st === 'atk' && af.a.limbOf(att.mv); if (limb && !e.seq) { const q = af.a.J[limb]; const lx = att.x + q[0] * af.a.sc * att.face; e.x = side > 0 ? Math.min(lx, def.x) : Math.max(lx, def.x); e.y = clamp(att.y + q[1] * af.a.sc, 14, def.y + FIGHTERS[def.id].hh - 14); }
+          const limb = att.st === 'atk' && af.a.limbOf(att.mv); if (limb && !e.seq) { const q = af.a.limbAt(att.mv, limb); const lx = att.x + q[0] * af.a.sc * att.face; e.x = side > 0 ? Math.min(lx, def.x) : Math.max(lx, def.x); e.y = clamp(att.y + q[1] * af.a.sc, 14, def.y + FIGHTERS[def.id].hh - 14); }
           else if (Math.abs(e.x - (att.x + def.x) / 2) < 30) e.x = def.x - side * FIGHTERS[def.id].hw * 0.8;
           if (e.seq) e.y = def.y + 70 + rnd() * 60;
           spark(e.x, e.y, e.str, e.counter ? '#ffe14d' : '#ffd23a', side);
           vf.flash = e.str >= 2 ? 3 : 2;
           if (!R.reduced) { R.cam.shake = Math.max(R.cam.shake, [1, 2.4, 4.6, 8][e.str] * (e.seq ? 0.7 : 1)); R.cam.pv += side * [0.6, 1.4, 3, 5][e.str]; if (e.str >= 2) R.cam.zv += e.str * 0.0055; }
           if (e.str >= 3 && !e.seq) { R.impact = 3; R.impX = e.x; R.impY = e.y; R.impCol = FIGHTERS[att.id].color; }
-          if ((big || e.counter) && !e.seq && rnd() < 0.8) text(e.x + side * (34 + rnd() * 20), e.y + 56, ONO.heavy[Math.floor(rnd() * 4)], e.counter ? '#ffe14d' : '#fff', 46, 'jp');
+          if ((big || e.counter) && !e.seq && rnd() < 0.8) text(e.x + side * (44 + rnd() * 20), Math.max(e.y + 56, def.y + FIGHTERS[def.id].hh * (def.crouchBlk ? 0.8 : 1) + 22), ONO.heavy[Math.floor(rnd() * 4)], e.counter ? '#ffe14d' : '#fff', 46, 'jp');
           if (e.dmg && R.training) text(e.x, e.y + 20, String(e.dmg), '#fff', 18, 'dmg');
           audio && audio.hit(e.str, e.counter); stageEvent(R.stage, 'hit', e.str, e.x);
           break;
@@ -161,11 +161,11 @@ export function createRenderer(canvas) {
     const touchL = !R.portrait && R.touch && H < 560;
     const baseGy = R.portrait ? H * 0.6 : H * (touchL ? 0.66 : 0.86); const fo = sm(cam.focus) * (R.portrait ? 0.5 : 1);
     const sup0 = R.superT > 0; const breathe = R.reduced ? 1 : 1 + 0.004 * Math.sin(R.frame * 0.021);
-    const ks = cameraScale(W, H, R.portrait, touchL, sep); cam.base = cam.base && !opts.snap ? cam.base + (ks - cam.base) * 0.12 : ks;
+    const headY = H * (R.portrait ? 0.15 : 0.13), lowY = Math.max(baseGy, H * 0.95), topW = Math.max(...S.f.map((f) => f.y + FIGHTERS[f.id].hh * 1.04));
+    // the camera rises with a jump, then pulls back a little: heads never go under the bars and the feet on the ground stay in the picture
+    const ks0 = cameraScale(W, H, R.portrait, touchL, sep), ks = ks0 * Math.max(0.74, Math.min(1, (lowY - headY) / (topW * ks0 * cam.zoom))); cam.base = cam.base && !opts.snap ? cam.base + (ks - cam.base) * 0.12 : ks;
     const scale = cam.base * cam.zoom * breathe * (1 + 0.42 * fo);
-    // the camera rises with a jump so heads never go under the HUD
-    const topW = Math.max(...S.f.map((f) => f.y + FIGHTERS[f.id].hh * 1.04));
-    const gyT = Math.max(baseGy, H * (R.portrait ? 0.15 : 0.13) + topW * cam.base * cam.zoom);
+    const gyT = Math.min(lowY, Math.max(baseGy, headY + topW * cam.base * cam.zoom));
     cam.gyOff = (cam.gyOff || 0) + (gyT - baseGy - (cam.gyOff || 0)) * (opts.snap ? 1 : 0.2);
     const gy = Math.round(baseGy + cam.gyOff + fo * H * (sup0 && !R.portrait ? 0.02 : 0.075));
     const half = W / scale / 2;
@@ -247,7 +247,7 @@ export function createRenderer(canvas) {
   // Suzu's drone: a small moth-winged quadcopter that hangs behind her shoulder and swoops in front to fire
   function drawDrone(f, sx, sy, s) {
     const m = moveOf(f), d = R.drone; const casting = (f.st === 'atk' && m && (m.proj || f.mv === 'SU') && f.mf < m.st + m.ac + 8) || (R.superT > 0 && R.superBy === f.side); const low = f.st === 'atk' && (f.mv === 'S' || f.mv === 'dS');
-    const tx = f.x + f.face * (casting ? 62 : -40), ty = f.y + (casting ? (f.mv === 'SU' ? 112 : f.mv === 'fS' ? 150 : low ? 84 : 92) : 176) + Math.sin(R.frame * 0.05) * 5; if (!d.init || Math.abs(d.x - tx) > 420) { d.x = tx; d.y = ty; d.init = 1; }
+    const tx = f.x + f.face * (casting ? 62 : -72), ty = f.y + (casting ? (f.mv === 'SU' ? 112 : f.mv === 'fS' ? 150 : low ? 84 : 92) : 172) + Math.sin(R.frame * 0.05) * 5; if (!d.init || Math.abs(d.x - tx) > 420) { d.x = tx; d.y = ty; d.init = 1; }
     if (d.f !== R.frame) { d.vx = (d.vx || 0) * 0.72 + (tx - d.x) * 0.075; d.vy = (d.vy || 0) * 0.72 + (ty - d.y) * 0.075; d.x += d.vx; d.y += d.vy; d.f = R.frame; }
     const x = sx + (d.x - f.x) * R.cam.scale, y = sy - (d.y - f.y) * R.cam.scale;
     ctx.save(); ctx.translate(x, y); ctx.rotate(clamp((d.vx || 0) * 0.03, -0.4, 0.4)); ctx.scale(s * f.face, s); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 6, 0, 26, '#00f0ff', 0.5); ctx.globalCompositeOperation = 'source-over';

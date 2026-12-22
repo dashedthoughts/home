@@ -264,6 +264,7 @@ export function makeAnimator(id) {
   const limbs = {}; const limbOf = (mv) => { if (mv in limbs) return limbs[mv]; const m = FIGHTERS[id].moves[mv]; let k = null; if (m && m.hit && !m.grab && L.mv[mv]) { const J = solve(id, sample(L.mv[mv], m.st, new Float64Array(NCH))); k = tipOf(J, m, ['HL', 'HR', 'BL', 'BR']); } return (limbs[mv] = k); };
   function tipOf(J, m, list) { const b = m.hit, cx = (b[0] + b[2] * 1.6) / 2.6, cy = (b[1] + b[3]) / 2; let best = null, bd = 1e9; for (const k of list) { const d = Math.hypot(J[k][0] * sc - cx, J[k][1] * sc - cy); if (d < bd) { bd = d; best = k; } } return best; }
   A.limbOf = limbOf;
+  const ats = {}; A.limbAt = (mv, k) => ats[mv] || (ats[mv] = solve(id, sample(L.mv[mv], FIGHTERS[id].moves[mv].st - 0.4, new Float64Array(NCH)))[k].slice(0, 2)); // where the blow lands in the drawing held through the hit-stop
   A.trail = (f) => { // world path of the limb while it is fast: the renderer turns it into a smear
     const m = f.st === 'atk' ? FIGHTERS[id].moves[f.mv] : null; let k = m && f.mf >= m.st - 3 && f.mf <= m.st + Math.min(m.ac, 8) + 2 ? limbOf(f.mv) : null; if (f.st === 'grab' && f.grab && f.grab.seq) k = ['HL', 'HR', 'BR'].reduce((a, b) => (A.J[a][0] > A.J[b][0] ? a : b));
     if (!k) { if (f.hs <= 0) A.smear.splice(0, 2); return; } if (A.limb !== k) { A.limb = k; A.smear.length = 0; }

@@ -205,6 +205,7 @@ export function aiInput(ai, S, side) {
   if (band === 'close') w.throw = (w.throw || 0) + Math.min(3, (me.blocks || 0) * L.throwBias * 2);
   if (o.st === 'down' || o.st === 'rise') { ai.hold = dist > P.pref[1] ? F : 0; return out(ai.hold); }
   if (me.meter >= 1000 && w.SU == null && P.superAfter) w.combo = (w.combo || 0) + 1;
+  if (me.id === 'sayo' && op.id === 'rin') { w.dS = (w.dS || 0) * 0.4; w.fS = (w.fS || 0) * 0.4; w.bS = (w.bS || 0) + 0.8; w.H2 = (w.H2 || 0) + 0.8; w.wait = (w.wait || 0) + 0.8; } // Rin is too quick to slide at: wait, vanish, sweep
   if (me.id === 'suzu' && op.id === 'sayo' && dist < 260) { w.S = (w.S || 0) * 0.25; w.H2 = (w.H2 || 0) * 0.6; w.fS = 0; w.wait = (w.wait || 0) + 2.4; w.bS = (w.bS || 0) + 0.4; w.L2 = (w.L2 || 0) + 0.8; } // she slides in low: sit low and answer
   if (me.id === 'suzu' && S.proj.some((p) => p.owner === side && p.kind === 'bolt')) { w.S = 0; w.EXb = 0; }
   if (me.id === 'suzu' && S.proj.some((p) => p.owner === side && p.kind === 'mine')) w.dS = 0;
