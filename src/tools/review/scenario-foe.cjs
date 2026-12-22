@@ -1,0 +1,6 @@
+module.exports=async({ev,p})=>{
+ const L=(process.env.L).split(',').map(q=>q.split(':')); const fs=require('fs');
+ for(const [who,ch,x] of L){ await ev(([ch,x])=>{__game.goto(+ch,0);const E=__game.engine;__game.advance(.05);for(let i=0;i<420;i++)E.stepOnce();E.s.p.x=x-230;E.s.ev.forEach(e=>{if(e.x<x-10)e.done=true});__game.input.right=true;let n=0;while(!E.s.arena&&n++<400)E.stepOnce();__game.input.right=false;for(let i=0;i<20;i++)E.stepOnce();E.r.cam.init=false;},[ch,+x]); for(let i=0;i<16;i++){await ev(()=>__game.render());await p.waitForTimeout(60);}
+  const r=await ev((who)=>{const E=__game.engine;let n=0,c;while(n++<900){E.stepOnce();E.s.p.hp=4;c=E.s.foes.find(f=>f.type===who);if(c&&c.st==='wind'&&c.stt>.1)break;} E.r.cam.init=false;__game.render(); return [n,c&&c.st,c&&c.move]},who); console.log(who,JSON.stringify(r));
+  for(let j=0;j<8;j++){ const u=await ev(()=>{const E=__game.engine;for(let i=0;i<6;i++){E.stepOnce();E.draw(1/60,'play');} const c=document.querySelector('canvas'),o=document.createElement('canvas');o.width=640;o.height=360;const k=c.width/1280,F=E.s.foes[0];o.getContext('2d').drawImage(c,320*k,200*k,900*k,506*k,0,0,640,360);return o.toDataURL('image/png').split(',')[1]}); fs.writeFileSync(`out/c${who}${j}.png`,Buffer.from(u,'base64')); } }
+};
