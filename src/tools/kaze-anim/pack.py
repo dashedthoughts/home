@@ -23,7 +23,7 @@ def atlas(imgs, maxw):
 def webp(S, q):
     b = io.BytesIO(); Image.fromarray(S).save(b, 'WEBP', quality=q, alpha_quality=32, method=5); return b.getvalue()
 def job(a):
-    who, name = a; t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); key = who.split(':')[-1]; D = []
+    who, name = a; t0 = time.time(); fig, c, JS, X = build(who, name); n = len(X); key = who.split(':')[-1] if ':' in who else 'ren'; D = []
     pick = list(range(n)); dts = [float(d) for d in c['dt']]
     if os.environ.get('CINE'):
         key = 'x_'+key; pick = list(range(0, n, 2)); dts = [sum(dts[i:i+2]) for i in pick]; n = len(pick)
@@ -44,6 +44,12 @@ def job(a):
     for k in ('stride', 'seg3', 'ev', 'hold'):
         if c.get(k) is not None: m[k] = round(c[k], 2) if k == 'stride' else c[k]
     json.dump(m, open(f'{CACHE}/{key}/{name}.json', 'w'), separators=(',', ':')); return f'{key}/{name} {n}f {time.time()-t0:.0f}s {os.path.getsize(f"{CACHE}/{key}/{name}.d.webp")//1024}k {os.path.getsize(f"{CACHE}/{key}/{name}.m.webp")//1024}k'
+def home(w):
+    """the files a character's moves live in: the first set, then the later ones"""
+    M = ['ren', 'ren2'] if w == 'ren' else ['arms:'+w, 'arms2:'+w] if w.startswith('r_') else ['foes:'+w, 'foes2:'+w, 'boss2:'+w]
+    return [m for m in M if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"clips_{m.split(':')[0]}.py")) and clips(m)]
+def clips(m):
+    q = importlib.import_module('clips_'+m.split(':')[0]); return q.C if ':' not in m else q.ALL.get(m.split(':')[1], {})
 def merge(out):
     os.makedirs(out, exist_ok=True); tot = 0; nf = 0
     for who in sorted(os.listdir(CACHE)):
@@ -62,9 +68,9 @@ if __name__ == '__main__':
     if sys.argv[1] == '--merge': merge(sys.argv[2]); sys.exit()
     J = []
     for w in sys.argv[1].split(','):
-        import clips_ren, clips_foes, clips_arms; C = clips_ren.C if w == 'ren' else clips_arms.ALL[w] if w.startswith('r_') else clips_foes.ALL[w]; only = sys.argv[2].split(',') if len(sys.argv) > 2 else CINE[w].split(',') if os.environ.get('CINE') else C
-        J += [('ren' if w == 'ren' else ('arms:' if w.startswith('r_') else 'foes:')+w, k) for k in only if k in C]
-    if os.environ.get('SKIP'): J = [j for j in J if not os.path.exists(f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{j[0].split(':')[-1]}/{j[1]}.json")]
+        M = home(w); C = {k for m in M for k in clips(m)}; only = sys.argv[2].split(',') if len(sys.argv) > 2 else CINE[w].split(',') if os.environ.get('CINE') else C
+        J += [(next(m for m in reversed(M) if k in clips(m)), k) for k in only if k in C]
+    if os.environ.get('SKIP'): J = [j for j in J if not os.path.exists(f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{j[0].split(':')[-1] if ':' in j[0] else 'ren'}/{j[1]}.json")]
     t = time.time()
     with Pool(int(os.environ.get('NP', 4))) as p:
         for r in p.imap_unordered(job, J, chunksize=1): print(r, flush=True)

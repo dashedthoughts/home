@@ -1,16 +1,18 @@
-# Where the revamp stopped (22 Dec 2026, 10:45 IST) and how to restart it
+# The revamp: where it stands and how to restart it (22 Dec 2026, pause 12:15 to 14:00 IST)
 
-Saved on this branch: every agent's committed and half-finished work. Nothing here is published; `main` still serves the previous build.
+Saved on this branch: everything finished or half finished. Nothing here is published; `main` still serves the previous build.
 
-State at the pause
-- Suites: Redline, KAZE, Kumite, ITO green. MACHI fails: its rebuild was stopped mid-edit (new files life, sleep, starters, postcard, thumbs).
-- Redline and Kumite rebuilds near done, not reviewed. ITO done by its own account, not reviewed.
-- KAZE world: chapters 1 to 4 painted; chapter 5 art is in media/kaze (c5-*) as work in progress. The agent was re-baking all ground strips to remove straight vertical edges
-  (chapter 2 was cut off mid-write, so its art and its entry "2" in painted.json were restored from the commit before: re-run kaze-paint/c2.py). Story paintings started in kaze-paint/c9.py and story_cast.py; scenes.js not written.
-- KAZE figures: media/kaze/fig holds all finished clips. Still to bake: rest of hyoe and sotetsu; r_split, r_spear, r_fans; close-ups x_sotetsu (rest), x_r_split, x_r_spear, x_r_fans.
+State
+- Suites at the last check: KAZE green; Redline, Kumite, ITO green at the morning pause; MACHI mid-rebuild on wt/itomachi.
+- KAZE figures: `actors.js` and `render.js` now know about the second set of drawings (variants of every cut, block and parry, zan1 to zan3 and chiburi after the last blow,
+  gale and gale0 for the wind, hat, sky, scarf, gust while standing; for foes idle2, fear, charge, die3 to die5, stun2, atk_b; for bosses enter, taunt, idle2, walk2, hurt, atk_b, atk_c).
+  A clip that is not in the pack is simply not chosen. `enter` for bosses is NOT hooked yet, and FORM2 in actors.js (which attack atk_b and atk_c stand in for) must be matched to the comment at the top of clips_boss2.py.
+- `pack.py` finds clips in clips_ren2, clips_arms2, clips_foes2 and clips_boss2 by itself.
+- KAZE world: agent on wt/kworld (ground edges, chapter 5, scenes.js, more life).
 
-Restart (from src/tools/kaze-anim; SKIP=1 keeps finished clips in $KAZE_CACHE; if the cache is gone, split the packs back into it first, see merge() in pack.py)
-1. SKIP=1 NP=4 python3 pack.py shizu,hyoe,sotetsu,r_split,r_spear,r_fans
-2. CINE=1 SKIP=1 NP=3 python3 pack.py ren,gonroku,ono,shizu,hyoe,sotetsu,r_split,r_spear,r_fans
-3. python3 pack.py --merge <repo>/media/kaze/fig
-Then: finish the KAZE world and scenes, MACHI; review every game by eye; director critique of all games and the site; fix; full test; publish.
+Restart
+1. From src/tools/kaze-anim (SKIP=1 keeps finished clips in $KAZE_CACHE): `SKIP=1 NP=4 python3 pack.py shizu,hyoe,sotetsu,r_split,r_spear,r_fans`, then the same with `CINE=1`.
+2. Resume the drawings workflow (run wf_08433fe7-7b0; it writes clips_ren2, clips_arms2, clips_foes2, clips_boss2.py). Partly written files are on this branch: continue them.
+3. Resume the agents: Redline ae576cb6edfb53b18, Kumite aab0b90307e3eae6d, ITO+MACHI ab27bbd47b3e40108, KAZE world ae94c4435a27b8dde.
+4. Bake the new clips (`SKIP=1 NP=4 python3 pack.py ren,bandit,archer,spear,duelist,brute,gonroku,ono,shizu,hyoe,sotetsu,r_split,r_spear,r_fans`), then `python3 pack.py --merge <repo>/media/kaze/fig`.
+5. Review every game by eye; director critique of all games and the site; fix; README, arcade covers and taglines; full test; publish; smoke test.
