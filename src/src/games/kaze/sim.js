@@ -71,8 +71,8 @@ export function step(s, I) {
     case 'standoff': stepStandoff(s, I); break;
     case 'haiku': stepHaiku(s, I); break;
     case 'dead': if (s.pt > 1.3 || (s.pt > 0.4 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash')))) respawn(s); break; // cheap death: back at the shrine in under 2 s
-    case 'narr': if (s.pt > 5.5 || (s.pt > 1.2 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash') || pressed(s, I, 'interact')))) { if (s.prologue) { s.prologue = false; s.phase = 'play'; s.pt = 0; s.card = { ch: s.ch, t: 0 }; } else nextChapter(s); } break;
-    case 'ending': stepEnding(s); if (s.pt > 13 || (s.pt > 3 && pressed(s, I, 'confirm'))) { s.phase = 'credits'; s.pt = 0; } break;
+    case 'narr': if (s.pt > (s.prologue ? 14 : 12) || (s.pt > 1.2 && (pressed(s, I, 'confirm') || pressed(s, I, 'slash') || pressed(s, I, 'interact')))) { if (s.prologue) { s.prologue = false; s.phase = 'play'; s.pt = 0; s.card = { ch: s.ch, t: 0 }; } else nextChapter(s); } break;
+    case 'ending': stepEnding(s); if (s.pt > 15 || (s.pt > 3 && pressed(s, I, 'confirm'))) { s.phase = 'credits'; s.pt = 0; } break;
     case 'credits': if (s.pt > 26 || (s.pt > 1.5 && pressed(s, I, 'confirm'))) { s.phase = 'fin'; s.pt = 0; s.done = true; s.lethalUnlocked = true; } break;
     case 'fin': break;
   }

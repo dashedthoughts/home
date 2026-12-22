@@ -179,10 +179,14 @@ export function groundH(ch, x) {
 // The through-line: years ago you took the old master's sword and left. Tonight the wind turned and you walk home.
 // The people on the road are old friends he asked to stand in your way; none of them wants to stop you. At the end the
 // master never mentions the sword. He asks whether you have eaten.
+// The story, in one breath. Soldiers burned the Hayase school. Ren, sixteen, ran with the master's sword and has thought
+// himself a thief for ten years. A letter calls him home. Each person on the road saw one piece of that night; the last one
+// has the piece that matters. (scenes.js paints the night five times over, once for each of them.)
 export const PROLOGUE = [
-  'You took the old man\'s sword the autumn the persimmons fell early.',
-  'The wind has been at your back ever since.',
-  'Tonight it turned. Go home.',
+  'Ten years ago soldiers came to the Hayase school at night, and it burned.',
+  'You were sixteen. You ran, with the master\'s sword in your arms.',
+  'You have called yourself a thief ever since.',
+  'Then a letter. "Come home. Bring the sword."',
 ];
 export const OPENINGS = [
   'The bamboo is taller than when you left. It did not wait for you.',
@@ -193,9 +197,17 @@ export const OPENINGS = [
 ];
 // kept for the narration screen: prologue first, then the opening of the chapter you are walking into
 export const NARRATION = [PROLOGUE.join(' '), ...OPENINGS.slice(1)];
+
+// what each of them saw that night, told on the way to the next chapter
+export const MEMORIES = [
+  ['What Gonroku saw: the roof coming down, and six children under his coat.', 'He counted heads at the river. One was missing. He has been angry for ten years because he counted you.'],
+  ['What \u014cno saw: soldiers who walked past the silver, the rice and the children.', 'They only ever asked one thing. Where is the sword?'],
+  ['What Shizu saw: a barefoot boy at the gate, carrying something too long for him.', 'And forty torches, turning to follow him.'],
+  ['What Hy\u014de saw: forty pilgrims who asked him to light the pass. They were not pilgrims.', 'He never slept well again. So he lights it for everyone.'],
+];
 export const ENDING = [
-  'He never asked for the sword.',
-  'He asked whether you had eaten.',
+  'You were never a thief. You were the only one fast enough.',
+  'He did not ask for the sword. He asked whether you had eaten.',
   'Outside, the wind went on north without you. You let it.',
 ];
 export const DEATH_LINES = [
@@ -206,11 +218,11 @@ export const DEATH_LINES = [
 export const SHRINE_LINE = 'Someone left rice here. Rest.';
 // What each of them says before the duel, and as they fall.
 export const BOSS_LINES = {
-  gonroku: { before: ['You\'ve gone thin. Did no one in the city feed you?', 'The master asked me to stand in the road. So I am standing in it.'], fall: ['Ha. Still quick. Eat something before the pass.'] },
-  ono: { before: ['Mind the seedlings. I only finished this row today.', 'Walk around me, boy. Or walk through.'], fall: ['Go on. I\'ll tell them the crows took the scarecrow.'] },
-  shizu: { before: ['You left your sandals at this gate. I kept them out of the rain.', 'They won\'t fit you now.'], fall: ['Then go barefoot. The stones remember you.'] },
-  hyoe: { before: ['I lit this lantern the night you ran.', 'I have trimmed the wick forty times since.'], fall: ['Take it. The dark up there is the honest kind.'] },
-  sotetsu: { before: ['You\'re late. The tea went cold years ago.', 'Show me what the sword taught you. Then show me what it didn\'t.'], fall: ['There. Now your hands are empty.', 'Hold them out. It\'s starting to rain.'] },
+  gonroku: { before: ['Look who comes home. Ten years, boy.', 'I carried the little ones out under my coat. Where were you?'], fall: ['Ha. You stood your ground. Take the splitter.'] },
+  ono: { before: ['They walked right past the silver. Did you never wonder why?', 'I gave an arm to ask them. I still have the other.'], fall: ['It was the sword they wanted. Take my spear.'] },
+  shizu: { before: ['You left your sandals at this gate. I kept them out of the rain.', 'Forty torches went after you. I counted them go.'], fall: ['You led them away from us. Take the fans.'] },
+  hyoe: { before: ['I lit the pass for them. They said they were pilgrims.', 'I have lit it every night since. For anyone. Even you.'], fall: ['Go up. He has kept your bowl on the shelf.'] },
+  sotetsu: { before: ['You are late. One question, then breakfast. Why did you run?', 'Do not tell me. Show me.'], fall: ['Because I told you to.', 'I put it in your hands, and eleven children grew up.'] },
 };
 
 // Haiku spots: three lines, three choices each (5, 7, 5 syllables). Title in Japanese.
