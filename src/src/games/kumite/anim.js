@@ -60,7 +60,7 @@ function lib(id) {
   L.dash = compile(K.DASH[id].f, st, st, FIGHTERS[id].dashF[0]); L.dashB = compile(K.DASHB[id], st, st, FIGHTERS[id].dashB[0]);
   L.jsq = compile(K.JSQ, zero, zero, 60); L.landc = compile(K.LANDC, zero, zero, 14);
   L.fall = {}; for (const k in K.FALL) L.fall[k] = full(st, K.FALL[k]);
-  const dz = K.FLOOR[id] - 13; const lie = L.lie = full(st, { ...K.LIE, hy: K.FLOOR[id] }); L.charge = compile(K.CHARGE[id], st, full(st, Object.assign({}, ...K.CHARGE[id].map((q) => q[1]))), 60); L.down = compile(K.DOWN.map(([t, p]) => [t, p.hy ? { ...p, hy: p.hy + dz } : p]), L.fall.dn, lie, 34); L.rise = compile(K.RISE[id], lie, st, 19);
+  const dz = K.FLOOR[id] - 13; const lie = L.lie = full(st, { ...K.LIE, hy: K.FLOOR[id] }); L.charge = compile(K.CHARGE[id], st, full(st, Object.assign({}, ...K.CHARGE[id].map((q) => q[1]))), 60); L.down = compile(K.DOWN.map(([t, p]) => [t, p.hy ? { ...p, hy: p.hy + dz } : p]), L.fall.dn, lie, 23); const ga = full(lie, K.GATHER[id]); L.gather = compile([], lie, ga, 11); L.rise = compile(K.RISE[id], ga, st, 19);
   L.tech = compile(K.TECH, zero, zero, 17);
   L.held = {}; for (const k in K.HELD) L.held[k] = full(st, K.HELD[k]);
   L.fidget = compile(K.FIDGET[id], st, st, K.FIDGET[id][K.FIDGET[id].length - 1][0] + 8);
@@ -140,9 +140,9 @@ export function makeAnimator(id) {
       if (o && o.st === 'grab' && o.grab && o.grab.seq) { const hits = FIGHTERS[o.id].moves[o.grab.mv].seq.hits; let q = -99, n = 0; for (const [t] of hits) if (o.sf >= t) { q = t; n++; } const u = q < 0 ? sf / 10 : (o.sf - back - q) / 14; if (u < 1) add(out, Float64Array.from(out), L.hurt[n % 3 === 2 ? 'gut' : n % 3 ? 'head' : 'up'], Math.max(0, u), 0.95); Fc = 'hit'; }
     } else if (st === 'juggle' || st === 'ko' || st === 'reset') {
       const v = f.vy + back * 0.56; mix3(out, L.fall.up, L.fall.top, L.fall.dn, clamp(v > 0 ? -v / 6 : -v / 6, -1, 1)); H = [0, 0]; Fc = 'hit';
-      if (st === 'reset') { for (let i = 0; i < NCH; i++) out[i] = lerp(out[i], L.air.dn[i], v < 2 ? 0.85 : 0.35); }
+      if (st === 'reset') { const q = sm((4 - v) / 7) * 0.92; for (let i = 0; i < NCH; i++) out[i] = lerp(out[i], L.air.dn[i], q); }
       const wob = 7; out[CI.lx] += wob * Math.sin(A.t * 0.31); out[CI.ry] += wob * Math.sin(A.t * 0.27 + 1); out[CI.ay] += 5 * Math.sin(A.t * 0.24);
-    } else if (st === 'down' || st === 'dead') { use(L.down, sf); Fc = st === 'dead' ? 'ko' : sf > 24 ? 'held' : 'ko'; H = [0, 0]; }
+    } else if (st === 'down' || st === 'dead') { if (st === 'down' && sf > 23) { sample(L.gather, sf - 23, out); Fc = 'block'; } else { use(L.down, sf); Fc = 'ko'; } H = [0, 0]; }
     else if (st === 'rise') use(L.rise, sf);
     else if (st === 'tech') { add(out, L.st, L.tech, sf); H = stepOf(L.tech.H, sf, null); Fc = 'atk'; }
     else if (st === 'air') { const v = (f.vy + back * FIGHTERS[id].grav) / FIGHTERS[id].jumpV; mix3(out, L.air.up, L.air.top, L.air.dn, clamp(-v * 1.5, -1, 1)); }
@@ -170,10 +170,10 @@ export function makeAnimator(id) {
   }
   function keyOf(f, S) {
     if (S.phase === 'intro' && S.round === 1 && A.intro) { const I = K.INTRO[id]; const n = I.run || I.walk || 0; return S.pt < n ? 'in0' : 'in1'; }
-    if (S.freeze > 1 && S.freezeKind === 'super' && S.freezeBy === f.side) return 'charge';
-    switch (f.st) { case 'atk': return 'atk' + f.mv + (f.sf <= 1 && f.mf <= 1 ? '' : ''); case 'grab': return 'grab' + (f.grab ? f.grab.mv : ''); case 'hit': return 'hit' + A.hitSer; case 'block': return 'block' + A.hitSer + f.crouchBlk; case 'dead': return 'down'; case 'ko': case 'juggle': return 'jug' + A.hitSer; case 'dash': return 'dash' + f.dashDir; default: return f.st; }
+    if (S.freeze > 0 && S.freezeKind === 'super' && S.freezeBy === f.side) return 'charge';
+    switch (f.st) { case 'atk': return 'atk' + f.mv + (f.sf <= 1 && f.mf <= 1 ? '' : ''); case 'grab': return 'grab' + (f.grab ? f.grab.mv : ''); case 'hit': return 'hit' + A.hitSer; case 'block': return 'block' + A.hitSer + f.crouchBlk; case 'dead': return 'down'; case 'ko': case 'juggle': return 'jug' + A.hitSer; case 'dash': return 'dash' + f.dashDir; case 'land': return held(f) ? 'landlo' : 'land'; default: return f.st; }
   }
-  const T_IN = (f, k) => { const m = f.mv && FIGHTERS[id].moves[f.mv]; if (k.startsWith('atk')) return clamp(m.st * 0.95, 3.4, 9); if (k.startsWith('hit')) return 2.4; if (k.startsWith('block')) return 3; if (k.startsWith('jug')) return 5; if (k.startsWith('grab')) return 5; return { idle: 11, walk: 9, crouch: 8, guard: 6, jsq: 4, air: 6, land: 5, down: 5, held: 5, rise: 6, tech: 4, reset: 6, win: 14, lose: 14, charge: 8, dash1: 5, 'dash-1': 5, in1: 7 }[k] || 7; };
+  const T_IN = (f, k) => { const m = f.mv && FIGHTERS[id].moves[f.mv]; if (k.startsWith('atk')) return clamp(m.st * 0.95, 3.4, 9); if (k.startsWith('hit')) return 2.4; if (k.startsWith('block')) return 3; if (k.startsWith('jug')) return 5; if (k.startsWith('grab')) return 5; return { idle: 11, walk: 9, crouch: 8, guard: 6, jsq: 4, air: 6, land: 5, landlo: 6, down: 5, held: 5, rise: 6, tech: 4, reset: 8, win: 14, lose: 14, charge: 8, dash1: 5, 'dash-1': 5, in1: 7 }[k] || 7; };
   A.hitSer = 0; A.hitStr = 1; A.react = 'gut'; A.intro = 0; let prevMf = 0, prevSf = 0;
 
   // called for every hit or block event on this fighter, before tick
@@ -204,7 +204,7 @@ export function makeAnimator(id) {
         tprev.set(want(f, o, S, tmp2, f.hs > 0 ? 0 : 1)); want(f, o, S, tgt, 0);
         for (let i = 0; i < NCH; i++) { let d = last[i] - tprev[i]; if (ANG[i]) d = wrap(d); off[i] = d; const lim = ANG[i] || /lean|hpit|hrol|side/.test(CH[i]) ? 16 : 11; ov[i] = clamp(vel[i], -lim, lim) - clamp(tgt[i] - tprev[i], -lim, lim); if (d * ov[i] > 0) ov[i] *= 0.45; }
       }
-      W = 4.4 / T_IN(f, k.replace(/!/g, '')); if (key.includes('!')) W = Math.min(W, 4.4 / 9); key = k;
+      W = 4.4 / T_IN(f, k.replace(/!/g, '')); if (key.includes('!')) W = Math.min(W, 4.4 / 9); const turn = Math.max(Math.abs(off[CI.rot]), Math.abs(off[CI.lean]) * 0.8, Math.abs(off[CI.plean]) * 0.8); if (turn > 40) W = Math.min(W, 4.4 / clamp(turn / 8, 5, 18)); key = k;
     }
     const e = Math.exp(-W); for (let i = 0; i < NCH; i++) { const j = ov[i] + W * off[i]; off[i] = (off[i] + j) * e; ov[i] = (ov[i] - j * W) * e; }
     const p = A.pose; for (let i = 0; i < NCH; i++) { p[i] = tgt[i] + off[i]; }
@@ -215,13 +215,14 @@ export function makeAnimator(id) {
     finish(f, p);
   };
 
+  A.dbg = () => ({ ft, ex: [A.J.exL, A.J.exR] });
   function feet(f, S, p, intro) {
     const rx = f.x + A.dx * f.face; const ground = f.y < 0.5 && GROUND.has(f.st); A.step = 0;
     const walk = f.st === 'walk' || (intro && S.pt < 60); const calm = f.st === 'idle' || f.st === 'crouch' || f.st === 'guard' || f.st === 'win' || f.st === 'lose';
     const lying = f.st === 'rise' && f.sf < 9;
     for (let i = 0; i < 2; i++) {
       const q = ft[i], g = ft[1 - i], k = i ? 'b' : 'a'; const ix = CI[k + 'x'], iy = CI[k + 'y'], iz = CI[k + 'z']; const px = p[ix], pz = p[iz], py = p[iy];
-      const w = rx + px * f.face * sc; const free = !ground || py > 1.4 || lying;
+      const w = rx + px * f.face * sc; const free = !ground || py > 1.4 || lying || Math.abs(p[CI.rot]) > 0.4;
       if (free && q.st > 0) q.st = 0;
       if (free) {
         if (q.on) { q.on = false; q.vx = q.vz = 0; }
@@ -234,7 +235,7 @@ export function makeAnimator(id) {
           if (!q.on) { q.on = true; q.x = w + q.ox * f.face * sc; q.z = pz + q.oz; q.oy = 0; q.vx = q.vz = q.vy = 0; q.wait = 0; if (f.st !== 'idle') A.step = 1; }
           q.ox = ((q.x - w) * f.face) / sc; q.oz = q.z - pz; const d = Math.hypot(q.ox, q.oz);
           q.wait = calm ? q.wait + 1 : 0; const lim = walk ? 30 : calm ? (q.wait > 7 ? 2.2 : 12) : 8; const hard = walk ? 40 : 26;
-          if (d > lim && (g.st === 0 || d > hard) && !(f.hs > 0)) { q.st = 1; q.t = 0; q.on = false; q.sx = q.ox; q.sz = q.oz; const v = Math.abs(f.x - (A.px ?? f.x)); q.n = clamp(Math.round(4 + d * 0.12) - (calm ? -2 : 1), 4, 9); q.h = clamp(2.5 + d * 0.16, 3, 9); q.wait = 0; }
+          if (d > lim && (g.st === 0 || d > hard) && !(f.hs > 0)) { q.st = 1; q.t = 0; q.on = false; q.sx = q.ox; q.sz = q.oz; const v = Math.abs(f.x - (A.px ?? f.x)); q.n = clamp(Math.round(4 + d * 0.15) - (calm ? -2 : 1), 4, 11); q.h = clamp(2.5 + d * 0.16, 3, 9); q.wait = 0; }
         }
       }
       p[ix] = px + q.ox; p[iz] = pz + q.oz; p[iy] = Math.max(0, py + q.oy);
@@ -243,8 +244,9 @@ export function makeAnimator(id) {
     A.px = f.x;
   }
   function finish(f, p) { // legs never stretch: if a planted foot is out of reach the hips sink to it, and in the end the foot gives way
-    let J = solve(id, p); for (let n = 0; n < 3; n++) { const ex = Math.max(A.planted[0] ? J.exL : 0, A.planted[1] ? J.exR : 0); if (ex < 0.25) break; p[CI.hy] -= Math.min(7, ex * 1.25 + 0.3); J = solve(id, p); }
-    if (A.planted[0] && J.exL > 3) { ft[0].x += (J.BL[0] - p[CI.ax]) * f.face * sc; } if (A.planted[1] && J.exR > 3) { ft[1].x += (J.BR[0] - p[CI.bx]) * f.face * sc; }
+    let J = solve(id, p); for (let n = 0; n < 7; n++) { const ex = Math.max(A.planted[0] ? J.exL : 0, A.planted[1] ? J.exR : 0); if (ex < 0.12) break; if (n === 0) A._hy = p[CI.hy]; if (A._hy - p[CI.hy] > 13.9) break; p[CI.hy] = Math.max(A._hy - 14, p[CI.hy] - ex * 1.5 - 0.2); J = solve(id, p); }
+    // still out of reach: that foot stops holding the floor and starts a step from exactly where it is
+    [['L', 0, 'a'], ['R', 1, 'b']].forEach(([k, i, c]) => { const q = ft[i], ex = J['ex' + k]; if (!A.planted[i] || ex < 0.8) return; q.on = false; q.st = 1; q.t = 0; q.n = 5; q.h = 5; q.sx = q.ox + J['B' + k][0] - p[CI[c + 'x']]; q.sz = q.oz; A.planted[i] = false; });
     A.J = J;
   }
 
