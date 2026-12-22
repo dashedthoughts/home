@@ -4,6 +4,12 @@ from multiprocessing import Pool
 from bake import *
 from fling import fling
 S = '/tmp/claude-0/s/358011932596/scratchpad/kz/'
+def fold(fig, J, X):
+    """a cape thrown upwards falls back over the shoulders: it never stands on his head"""
+    for g, x in zip(fig.g, X):
+        if g.kind != 'cape': continue
+        x = x.reshape(-1, 3); ex = np.maximum(0, x[:,1]-(J['nk'][1]-1.5)); x[:,1] -= ex; x[:,0] -= ex*.85
+    return X
 def build(who, name, every=1):
     m = importlib.import_module('clips_'+who.split(':')[0]); from links import moves; D = moves(who); c = D[name]; L = getattr(m, 'LOOK', None) or look()
     if ':' in who: L = m.LOOKS[who.split(':')[1]]
@@ -15,7 +21,7 @@ def build(who, name, every=1):
     prev = JS[0]
     for r in range(2 if c['loop'] else 1):
         X = []
-        for i in range(n): fig.simulate(prev, JS[i], c['dt'][i], np.array([-8.-vel+np.sin(i)*10, 0, 0])); prev = JS[i]; X.append(fig.snapshot())
+        for i in range(n): fig.simulate(prev, JS[i], c['dt'][i], np.array([-8.-vel+np.sin(i)*10, 0, 0])); prev = JS[i]; X.append(fold(fig, JS[i], fig.snapshot()))
     T = sum(c['dt']); cyc = max(1, round(T/.62)) if c['loop'] else T/.62
     X = [fig.wave(x, cyc*i/n) for i, x in enumerate(X)]
     c['tr'], c['dr'] = fling(fig, JS, X, c['dt'], vel, c['loop'])
