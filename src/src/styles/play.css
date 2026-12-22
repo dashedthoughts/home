@@ -118,7 +118,7 @@
 /* the tank: a ring round the button */
 .rl-tb--boost::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(#37b6ff calc(var(--v, 0) * 1turn), rgba(255, 255, 255, .28) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); }
 .rl-tb--boost.full::before { background: var(--signal); }
-.rl-tb--boost small { position: absolute; left: 0; right: 0; top: 54px; font: 600 .82rem / 1 var(--f-display); color: #9bdbff; }
+.rl-tb--boost small { position: absolute; left: 0; right: 0; top: 52px; font: 600 .72rem / 1 var(--f-display); letter-spacing: -.01em; color: #9bdbff; }
 /* with thumbs on the glass the numbers sit upright in the middle; on its side the phone puts them in the gap beside the stick, clear of the car */
 .rl-hud--touch .rl-br { right: auto; left: 50%; bottom: calc(var(--g) - 4px); transform: translateX(-50%); width: 176px; gap: 5px; }
 .rl-hud--touch .rl-speed b { font-size: 3.4rem; }
@@ -279,7 +279,7 @@
   .rl-how { white-space: normal; width: max-content; max-width: calc(100vw - 2 * var(--g)); }
   .rl--touch .rl-how { top: calc(var(--g) + 190px); } .rl--touch .rl-toast.low { top: calc(var(--g) + 252px); }
   .rl-hud--touch .rl-br { bottom: 214px; }
-  .rl--touch .rl-count { bottom: 226px; }
+  .rl--touch .rl-count { bottom: 204px; font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rl *, .rl *::before, .rl *::after { animation: none !important; transition: none !important; }
