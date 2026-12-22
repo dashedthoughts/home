@@ -1,9 +1,11 @@
 // KAZE data: chapters, foes, attacks, difficulty, haiku and narration. Shared by sim and renderer. No DOM.
 export const DIFF = {
   // react: the minimum telegraph (seconds from glint to the hit frame) any attack may have on this difficulty.
-  story: { id: 'story', name: 'Story', hp: 6, parry: 0.26, react: 0.55, wind: 1.3, standoff: 0.62, feint: 0.6, aggr: 0.7, dmg: 1, rec: 1.15, guard: 5, chip: 0 },
-  blade: { id: 'blade', name: 'Blade', boss2: 2, heal: 1, rec: 0.85, guard: 3, chip: 1, hp: 4, parry: 0.17, react: 0.4, wind: 1, standoff: 0.42, feint: 1, aggr: 1.35, dmg: 1 },
-  lethal: { id: 'lethal', name: 'Lethal', hp: 3, parry: 0.13, react: 0.3, wind: 0.82, standoff: 0.3, feint: 1.4, aggr: 1.3, dmg: 2, rec: 0.75, guard: 2, chip: 1, heal: 1 },
+  // lead: the glint comes this long before the blow, whatever the attack: the body warns, the glint says now. dodge: how long a
+  // fresh roll protects him; hold: how long a tapped guard stays up. oneBlow: a single blow may take all his health.
+  story: { id: 'story', name: 'Story', hp: 6, lead: 0.48, dodge: 0.42, hold: 0.42, parry: 0.26, react: 0.48, wind: 1.3, standoff: 0.62, feint: 0.6, aggr: 0.7, dmg: 1, rec: 1.15, guard: 5, chip: 0 },
+  blade: { id: 'blade', name: 'Blade', lead: 0.42, boss2: 2, heal: 1, rec: 0.85, guard: 3, chip: 1, hp: 4, parry: 0.17, react: 0.4, wind: 1, standoff: 0.42, feint: 1, aggr: 1.35, dmg: 1 },
+  lethal: { id: 'lethal', name: 'Lethal', lead: 0.36, oneBlow: 1, hp: 3, parry: 0.13, react: 0.3, wind: 0.82, standoff: 0.3, feint: 1.4, aggr: 1.3, dmg: 2, rec: 0.75, guard: 2, chip: 1, heal: 1 },
 };
 
 // wind: telegraph seconds (glint to hit), act: hit frames, rec: recovery, reach in px, red: unblockable (dodge or jump),
@@ -31,21 +33,23 @@ export const ATK = {
 export const FOES = {
   bandit: { hp: 3, w: 30, speed: 105, range: 88, guard: 3, settle: 0.32, moves: [['cut', 3], ['combo', 2]] },
   spear: { hp: 3, w: 30, speed: 85, range: 150, guard: 3, settle: 0.4, moves: [['thrust', 3], ['lunge', 1]] },
-  archer: { hp: 2, w: 28, speed: 95, range: 420, keep: [280, 470], guard: 0, moves: [['shoot', 1]] },
+  archer: { hp: 2, w: 28, speed: 95, range: 420, keep: [220, 320], guard: 0, moves: [['shoot', 1]] },
   brute: { hp: 4, w: 42, speed: 64, range: 96, guard: 3, settle: 0.45, shield: 1, armor: 1, moves: [['overhead', 3], ['bash', 2]] },
   duelist: { hp: 3, w: 30, speed: 125, range: 92, guard: 4, settle: 0.2, feint: 0.3, moves: [['cut', 2], ['flurry', 2], ['rthrust', 1]] },
 };
 
+// boss2: his blows in the second phase, times this and rounded to whole strokes (1.4: only the heavy ones grow); recs: a longer
+// recovery after one move.
 export const BOSSES = {
   gonroku: { jp: '竹割りの権六', name: 'Gonroku the Bamboo-Splitter', look: 'bandit', hp: 16, boss2: 1.5, w: 32, speed: 120, range: 92, guard: 4, settle: 0.28,
     p1: [['cut', 5], ['combo', 1]], p2: [['combo', 2], ['flurry', 2], ['lunge', 2]], feint: [0, 0.12] },
-  ono: { jp: '案山子の大野', name: 'Ōno the Scarecrow', look: 'spear', hp: 19, boss2: 1.5, recLong: 1.5, w: 32, speed: 95, range: 150, guard: 4, settle: 0.3,
+  ono: { jp: '案山子の大野', name: 'Ōno the Scarecrow', look: 'spear', hp: 23, boss2: 1.4, recLong: 1.5, w: 32, speed: 95, range: 150, guard: 4, settle: 0.3,
     p1: [['thrust', 3], ['sweep', 2]], p2: [['dthrust', 2], ['lunge', 2], ['sweep', 2], ['thrust', 1]], feint: [0.08, 0.2] },
-  shizu: { jp: '門番の静', name: 'Shizu the Gatekeeper', look: 'duelist', hp: 20, w: 30, speed: 140, range: 92, guard: 4, settle: 0.2,
+  shizu: { jp: '門番の静', name: 'Shizu the Gatekeeper', look: 'duelist', hp: 27, boss2: 1.5, w: 30, speed: 140, range: 92, guard: 4, settle: 0.2,
     p1: [['cut', 2], ['flurry', 2], ['combo', 1]], p2: [['flurry', 2], ['rthrust', 2], ['combo', 2]], feint: [0.3, 0.5] },
-  hyoe: { jp: '灯籠の兵衛', name: 'Hyōe of the Lanterns', look: 'brute', hp: 21, w: 44, speed: 70, range: 100, guard: 4, settle: 0.35, armor: 1,
+  hyoe: { jp: '灯籠の兵衛', name: 'Hyōe of the Lanterns', look: 'brute', hp: 21, boss2: 1, recs: { overhead: 1.4 }, w: 44, speed: 70, range: 100, guard: 4, settle: 0.35, armor: 1,
     p1: [['overhead', 3], ['bash', 1], ['sweep', 1]], p2: [['overhead', 2], ['bash', 2], ['combo', 2]], shieldP2: 1, feint: [0, 0.1] },
-  sotetsu: { jp: '早瀬宗鉄', name: 'Hayase Sōtetsu', look: 'master', hp: 25, w: 30, speed: 135, range: 94, guard: 4, settle: 0.2,
+  sotetsu: { jp: '早瀬宗鉄', name: 'Hayase Sōtetsu', look: 'master', hp: 31, boss2: 1.5, w: 30, speed: 135, range: 94, guard: 4, settle: 0.2,
     p1: [['cut', 2], ['combo', 2], ['rthrust', 1], ['thrust', 1]], p2: [['flurry', 3], ['lunge', 2], ['sweep', 1], ['overhead', 1]], feint: [0.3, 0.55] },
 };
 
@@ -53,25 +57,28 @@ export const BOSSES = {
 // blade: slip it. A sweep at the shins: jump it. An arrow is too small and too fast for a blade: the wind turns it, or roll.
 export const CRUSH = { brute: 1, hyoe: 1 };
 export function answerTo(f, atk) { const A = ATK[atk] || {}; return A.arrow ? 'wind' : A.low ? 'jump' : A.red || CRUSH[f.boss || f.type] ? 'dodge' : 'parry'; }
+// what answers it with this weapon in his hands: the Splitter is heavy enough to stop a club (and only a club)
+export function answerWith(f, atk, arm) { const how = answerTo(f, atk); return how === 'dodge' && CRUSH[f.boss || f.type] && ARMS[arm] && ARMS[arm].parry.crush ? 'parry' : how; }
 // how much of him there is to move
 export const MASS = { bandit: 1, spear: 1, archer: 0.8, duelist: 0.9, brute: 2.2, gonroku: 1.7, ono: 1.1, shizu: 0.9, hyoe: 2.6, sotetsu: 1.1 };
 
 // The four things he can carry. Each is given to him by someone he has beaten, and each answers danger its own way.
 // parry: what a timed guard turns ('steel' cuts and thrusts, 'crush' clubs and heavy blows); win: how wide that window is;
 // arrows: what a raised guard does to an arrow ('through', 'drop' it knocks it down, 'return' a timed guard throws it back).
-// gm: how much each blocked cut fills a guard; push: how far a landed cut throws a man.
+// gm: how much each blocked cut fills a guard; push: how far a landed cut throws a man. riposte: what a cut takes from a master
+// opened by a parry; parryRes: the resolve a parry gives back. The sword he was raised with is the deepest answer to a clean parry.
 const S3 = (a, b, c) => [a, b, c];
 export const ARMS = {
-  sword: { jp: '早瀬', name: 'The Hayase blade', short: 'Blade', fig: null, from: null, note: 'Turns steel. A clean parry opens him.',
+  sword: { jp: '早瀬', name: 'The Hayase blade', short: 'Blade', fig: null, from: null, note: 'Turns steel. After a clean parry, nothing cuts deeper.', riposte: 5, parryRes: 1,
     slash: S3({ wind: 0.07, act: 0.08, rec: 0.24, reach: 104 }, { wind: 0.07, act: 0.08, rec: 0.26, reach: 104 }, { wind: 0.12, act: 0.1, rec: 0.42, reach: 112 }), heavy: { wind: 0.36, act: 0.1, rec: 0.46, reach: 122 }, counter: { wind: 0.08, act: 0.12, rec: 0.34, reach: 150 },
     dmg: 1, hdmg: 2, gm: 1, push: 1, parry: { steel: 1 }, win: 1, arrows: 'through', step: 70, run: 1 },
-  split: { jp: '竹割', name: 'The Splitter', short: 'Splitter', fig: 'r_split', from: 'gonroku', note: 'Slow and heavy. Breaks guards, and it can meet a club.',
+  split: { jp: '竹割', name: 'The Splitter', short: 'Splitter', fig: 'r_split', from: 'gonroku', note: 'Slow and heavy. Breaks guards, and it can meet a club.', riposte: 2, parryRes: 0.5,
     slash: S3({ wind: 0.17, act: 0.1, rec: 0.36, reach: 112 }, { wind: 0.17, act: 0.1, rec: 0.38, reach: 112 }, { wind: 0.26, act: 0.12, rec: 0.52, reach: 122 }), heavy: { wind: 0.48, act: 0.12, rec: 0.58, reach: 140, dash: 260 }, counter: { wind: 0.1, act: 0.12, rec: 0.36, reach: 130 },
     dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.75, arrows: 'through', step: 100, run: 0.9 },
-  spear: { jp: '案山子', name: 'The Scarecrow Spear', short: 'Spear', fig: 'r_spear', from: 'ono', note: 'Keeps them far away. Its wheel knocks arrows down.',
+  spear: { jp: '案山子', name: 'The Scarecrow Spear', short: 'Spear', fig: 'r_spear', from: 'ono', note: 'Keeps them far away. Its wheel knocks arrows down.', riposte: 3, parryRes: 0.5,
     slash: S3({ wind: 0.11, act: 0.08, rec: 0.28, reach: 158 }, { wind: 0.11, act: 0.08, rec: 0.3, reach: 162 }, { wind: 0.2, act: 0.12, rec: 0.46, reach: 158 }), heavy: { wind: 0.38, act: 0.1, rec: 0.46, reach: 168 }, counter: { wind: 0.09, act: 0.12, rec: 0.34, reach: 185 },
     dmg: 0.9, hdmg: 2, gm: 1, push: 1.35, parry: { steel: 1 }, win: 0.7, arrows: 'drop', step: 45, run: 0.96 },
-  fans: { jp: '鉄扇', name: 'The Gatekeeper Fans', short: 'Fans', fig: 'r_fans', from: 'shizu', note: 'Close and quick. A timed guard throws arrows back.',
+  fans: { jp: '鉄扇', name: 'The Gatekeeper Fans', short: 'Fans', fig: 'r_fans', from: 'shizu', note: 'Close and quick. A timed guard throws arrows back.', riposte: 3, parryRes: 0.5,
     slash: S3({ wind: 0.05, act: 0.07, rec: 0.17, reach: 84 }, { wind: 0.05, act: 0.07, rec: 0.18, reach: 86 }, { wind: 0.1, act: 0.09, rec: 0.32, reach: 98 }), heavy: { wind: 0.3, act: 0.1, rec: 0.4, reach: 150 }, counter: { wind: 0.08, act: 0.12, rec: 0.32, reach: 130 },
     dmg: 0.7, hdmg: 1.4, gm: 0.7, push: 0.7, parry: { steel: 1 }, win: 1.35, arrows: 'return', step: 105, run: 1.08 },
 };
@@ -85,7 +92,11 @@ export const COMBAT = {
   domino: 130, // a man thrown faster than this into another knocks him off balance
   slash: 1, heavy: 2, counter: 3, arrow: 2, // damage of a landed cut on a regular foe
   bossQuick: 0.65, // a landed quick cut on a boss, as a share of a normal hit
-  riposteBoss: 3, // a riposte on an opened boss (regular foes die to it)
+  riposteBoss: 3, // a riposte on a boss whose guard was broken (regular foes die to it); after a parry it is ARMS.riposte
+  dodgeRest: 0.62, dodgeTired: 0.1, dashTired: 0.16, // breath: a roll begun this soon after the last one barely protects him (a tired dash, only while he crosses)
+  lowLeap: 0.18, // a blade at the shins catches a rolling body; only the first spring straight back from it carries his legs clear
+  setAt: 170, // a man who has seen him stops this far off and sets his feet, guard up, before he comes on
+  maxFoes: 2, sight: 430, // never more than this many in a fight at once (the rest wait their turn); nobody shoots from further away
   surpriseBossStun: 0.5, // a boss caught before he has fought: a full cut and a long stagger (regular foes die)
   bossFlinch: 0.22, // the first landed quick cut of a combo staggers a boss this long
   bossPoise: 1.4, // after that flinch he will not flinch again from quick cuts for this long
@@ -108,7 +119,7 @@ export const COMBAT = {
   passPast: 120, passDash: 0.12, passHold: 0.16, passSheathe: 0.9, // the standoff pass: lands this far beyond him; dash, held extreme, sheathe
   space: 112, bodyMin: 64, // hips apart: where a foe holds at rest, and the closest anyone gets (a roll passes under)
   reachIn: 30, // a melee foe starts his windup from this far outside his reach (he closes it while winding)
-  counterHit: 1.34, // a boss's blow that lands while the ronin is mid-swing (he cut into the glint) deals this many times its damage
+  caughtT: 0.55, // a boss's blow that lands while the ronin is mid-swing (he cut into the glint) leaves him reeling this long, and spills the resolve he was gathering
   // pace: recovery after a strike (x the attack's rec) and the pause before the next one (x a 0.4..1.3 s roll), [phase 1, phase 2]
   bossRec: [0.9, 0.8], bossReady: [0.9, 0.45], foeRec: 0.8, foeReady: 0.7,
 };
