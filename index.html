@@ -683,7 +683,7 @@ main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
 .tile:hover, .tile:focus-visible { transform: translateY(-4px); box-shadow: 0 18px 40px -18px var(--c); }
 .tile__field { position: relative; display: block; aspect-ratio: 16 / 10; background: radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 45%, color-mix(in srgb, var(--c) 55%, #000) 100%); overflow: hidden; }
 .tile__no { position: absolute; left: 14px; bottom: -0.18em; font: 800 clamp(4.5rem, 9vw, 7rem) / 1 var(--f-display); letter-spacing: -0.04em; color: rgba(0,0,0,.22); mix-blend-mode: multiply; }
-.tile__cover { position: absolute; right: 7%; top: 14%; width: 62%; height: auto; border-radius: 3px; box-shadow: 0 14px 30px rgba(0,0,0,.45); transform: rotate(-4deg); transition: transform var(--t-move) var(--ease-snap); background: #fff; }
+.tile__cover { position: absolute; right: 7%; top: 14%; width: 62%; height: auto; border-radius: 3px; box-shadow: 0 14px 30px rgba(0,0,0,.45); transform: rotate(-4deg); transition: transform var(--t-move) var(--ease-snap); background: rgba(255,255,255,.14); }
 .tile__cover.is-tall { width: 38%; top: 9%; }
 .tile:hover .tile__cover, .tile:focus-visible .tile__cover { transform: rotate(0deg) scale(1.04); }
 .tile__brand { position: absolute; left: 16px; top: 16px; width: 26px; height: 26px; opacity: .9; }
@@ -977,6 +977,55 @@ main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 120px; }
 
 /* a forced line break that only reads well on wide screens */
 @media (max-width: 700px) { .br-wide { display: none; } }
+
+/* ---------- a section with one file: the sleeve lies on its side instead of leaving a hole ---------- */
+@media (min-width: 761px) {
+  .cat--one .grid { grid-template-columns: 1fr; }
+  .cat--one .tile { flex-direction: row; }
+  .cat--one .tile__field { flex: 0 0 58%; aspect-ratio: 21 / 9; }
+  .cat--one .tile__cover { width: 46%; }
+  .cat--one .tile__body { flex: 1; align-content: center; padding: var(--sp-6); }
+  .cat--one .tile__title { font-size: 2.1rem; }
+}
+
+/* ---------- phones: a dock under the thumb, sleeves you flick through ---------- */
+.dock { display: none; }
+@media (max-width: 760px) {
+  .nav { flex-wrap: nowrap; }
+  .nav__links { display: none; }
+  .nav__word { display: grid; }
+  .nav__mood { min-height: 40px; min-width: 40px; padding: 0 12px; }
+  .nav .nav__brand { min-height: 44px; }
+  .dock { position: fixed; inset: auto 0 0 0; z-index: 49; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); border-top: 1px solid color-mix(in srgb, var(--data) 40%, transparent); }
+  .dock a { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 56px; text-decoration: none; color: var(--ink-muted); font: 600 0.7rem / 1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; transition: color var(--t-instant); }
+  .dock svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: miter; stroke-linecap: square; }
+  .dock a::before { content: ''; position: absolute; left: 22%; right: 22%; top: -1px; height: 3px; background: var(--signal); transform: scaleX(0); transition: transform var(--t-move) var(--ease-snap); }
+  .dock a.is-on { color: var(--signal); } .dock a.is-on::before { transform: scaleX(1); }
+  .dock a:focus-visible { outline: 2px solid var(--data); outline-offset: -4px; }
+  main:has(> .dock) { padding-bottom: calc(57px + env(safe-area-inset-bottom, 0px)); }
+  main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 84px; }
+  .section[id] { scroll-margin-top: 20px; }
+
+  .cat .grid, .home .cabs { display: flex; gap: var(--sp-3); margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) var(--sp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .cat .grid::-webkit-scrollbar, .home .cabs::-webkit-scrollbar { display: none; }
+  .cat .grid > *, .home .cabs > * { flex: 0 0 min(78vw, 330px); scroll-snap-align: start; }
+  .cat--one .grid > * { flex-basis: 100%; }
+  .cat .grid > .reveal, .home .cabs > .reveal { opacity: 1; transform: none; }
+  .home .cab { display: flex; flex-direction: column; } .home .cab__body { flex: 1; }
+  .home .cab--lead .cab__title { font-size: 1.5rem; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5) var(--sp-4); }
+  .stat__n { font-size: 2.1rem; } .stat__l { font-size: 0.82rem; line-height: 1.4; }
+  .nav__moodk { display: none; } .nav { gap: var(--sp-3); }
+  .hero { min-height: calc(100svh - 56px); } .hero__tele { display: none; }
+  .section { padding-block: var(--sp-7); }
+  .terminal__links { row-gap: 0; }
+  .meme-wall { display: flex; gap: var(--sp-5); margin-inline: calc(var(--gutter) * -1); padding: 10px calc(var(--gutter) + 6px) var(--sp-5); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; align-items: flex-start; }
+  .meme-wall::-webkit-scrollbar { display: none; } .meme-wall > .meme { flex: 0 0 78vw; scroll-snap-align: center; }
+  .hero__tele a, .terminal__links a, .footer__build a { display: inline-flex; align-items: center; min-height: 44px; }
+  .terminal__mail { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .dock a, .dock a::before { transition: none; } }
 
 /* =========================================================
    REDLINE · play page: garage, HUD, callouts, panels
@@ -2397,6 +2446,10 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
   .kz-heal { right: calc(max(10px, 2vw) + 108px + env(safe-area-inset-right, 0px)); }
 }
 
+/* changing what he carries: a small button above the wind */
+.kz button.kz-tb--swap { right: 134px; bottom: 134px; width: 50px; height: 50px; font-size: 0.68rem; }
+@media (max-height: 460px) { .kz button.kz-tb--swap { right: 104px; bottom: 104px; width: 42px; height: 42px; font-size: 0.62rem; } }
+
 /* NEON KUMITE (組手) · versus fighter. Canvas play field + DOM menus on top. */
 .nk { position: absolute; inset: 0; overflow: hidden; background: #07050c; color: var(--ink); font-family: var(--f-body); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .nk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -2830,5 +2883,5 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 </style>
 </head><body><div id="root"></div>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
-<script type="module" src="./assets/app-JQXVEPY3.js"></script>
+<script type="module" src="./assets/app-VHINYVZQ.js"></script>
 </body></html>
