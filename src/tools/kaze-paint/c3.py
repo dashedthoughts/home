@@ -22,26 +22,6 @@ def torii(S, x, y, h, D=2.6, pig=RED, seed=0, plaque=True, wood=None, w=None, ba
     S.stroke([(p[0] * 1.0 + (p[0] - x) * .035, p[1] - t * .38, p[2]) for p in P], t * .95, wood if wood is not None else 2.75, pig=INK, dry=(0, .55), taper=(.02, .05), wet=.4)
     if plaque: py = (yt + yn) / 2 + h * .03; m = S.mask([(x - h * .045, py - h * .07), (x + h * .045, py - h * .07), (x + h * .04, py + h * .075), (x - h * .04, py + h * .075)]); S.cover(m); S.wash(m, 2.5, INK, edge=.4, cell=20); [S.stroke([(x - h * .015, py + q * h * .035, 1), (x + h * .018, py + q * h * .035 + 1, .8)], h * .014, 1.0, pig=GOLD) for q in (-1, 0, 1)]
 
-def cloudsea(S, x0, x1, y, h, seed=0, D=.34, n=7, pig=INK):
-    """a sea of mist: paper billows, each one drawn only by the shadow under the one behind it"""
-    R = RNG(seed)
-    for r in range(3):
-        for i in range(n):
-            cx = x0 + (x1 - x0) * (i + R.uniform(.1, .9)) / n; rx = (x1 - x0) / n * R.uniform(.7, 1.3); ry = h * R.uniform(.35, .7); cy = y + h * (r * .42 + R.uniform(-.1, .1)); V = view(S, cx - rx * 1.3, cy - ry * 1.5, cx + rx * 1.3, min(S.y1, cy + h * 1.2)); X, Y = np.meshgrid(V.xs(), V.ys()); top = cy - ry * np.sqrt(np.clip(1 - ((X - cx) / rx) ** 2, 0, 1)) * (.8 + .35 * V.noise(rx * .3, 3, seed=seed + i + r * 9)); d = Y - top; ins = np.clip(np.minimum(1 - np.abs(X - cx) / rx, .3) / .3, 0, 1); m = (np.clip(d * V.s * .5 + .5, 0, 1) * ins).astype(np.float32)
-            V.cover(m * np.clip(1 - (d - h * .5) / (h * .5), 0, 1).astype(np.float32) * .97); rim = np.exp(-np.clip(-d, 0, None) / (h * .20)) * (d < 0) * ins; V.wash((rim * np.clip(V.noise(rx * .4, 3, seed=seed + 40 + i) * 2 - .5, 0, 1.2)).astype(np.float32), D * R.uniform(.5, 1.1), pig, edge=0, gran=.3, cloud=.6, cell=60, seed=seed + i)
-
-def cedar(S, x, y, h, D=2.2, seed=0, pig=INK, w=None, bare=.35):
-    """a cedar: a straight pull upward, then falling strokes shorter toward the top"""
-    R = RNG(seed); w = w or h * .17; S.stroke([(x, y, 1.2), (x + R.uniform(-3, 3), y - h * .5, .8), (x + R.uniform(-3, 3), y - h, .2)], h * .035 + 1.5, D, dry=(0, .5), taper=(0, .2), pig=pig)
-    n = int(9 + h / 13)
-    for i in range(n):
-        t = bare + (1 - bare) * (i / n) ** .9; yy = y - h * t; l = w * (1.12 - t) * 1.35 * R.uniform(.6, 1.15)
-        for sg in (-1, 1): R.random() < .9 and S.stroke([(x, yy, .7), (x + sg * l * .55, yy + l * .12, 1.1), (x + sg * l, yy + l * R.uniform(.3, .5), .3)], h * .036 + R.uniform(1, 4), D * R.uniform(.55, 1.05), dry=(R.uniform(0, .3), R.uniform(.7, 1.05)), taper=(.05, .4), pig=pig, wet=.4, dryp=1.6)
-
-def stair(S, x0, y0, x1, y1, w, n, D=1.4, seed=0):  # seen from the side and a little from below, far off
-    R = RNG(seed)
-    for i in range(n): t = i / (n - 1); x, y = x0 + (x1 - x0) * t + 6 * math.sin(t * 5), y0 + (y1 - y0) * t; ww = w * (1 - .55 * t); S.stroke([(x - ww, y, .8), (x + ww, y + R.uniform(-1, 1), 1)], 2.6 * (1 - .4 * t), D * R.uniform(.6, 1.1), dry=(0, .8), taper=(.05, .2))
-
 def far(S):
     mountain(S, [(-700, -60), (-540, -190), (-430, -268), (-380, -290), (-330, -250), (-200, -130), (-40, -80), (120, -60)], D=.16, fade=130, seed=3, line=.4, folds=6, fold=.9, cun='axe', cunD=.4, mist=(-170, -40), lw=2.4)
     mountain(S, [(280, -60), (400, -210), (468, -330), (520, -420), (556, -446), (600, -402), (660, -290), (760, -200), (900, -120), (1040, -70)], D=.20, fade=170, seed=12, line=.5, folds=8, fold=1., cun='axe', cunD=.5, mist=(-260, -90), lw=2.6, dots=30)
