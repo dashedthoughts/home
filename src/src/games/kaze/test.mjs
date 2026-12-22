@@ -9,7 +9,7 @@
 // break within 4 hits, bosses take damage from every landed quick cut, and no block in real play comes without a raised guard.
 import { createSim, step, DT, blankInput, standoffPose, standoffPass, digest, foeGuarded, foeGuardMax } from './sim.js';
 import { makeBot, botInput, makePersona, personaInput } from './bot.js';
-import { DIFF, ATK, CHAPTERS, HAIKU, FOES, BOSSES, COMBAT } from './data.js';
+import { BOSS_LINES, LESSON, DIFF, ATK, CHAPTERS, HAIKU, FOES, BOSSES, COMBAT } from './data.js';
 import { makeStore, DEFAULT_PROGRESS } from './save.js';
 import { makePlates, plateStep } from './plates.js';
 import { SCORE, SCALES, STATE_SCALE, CH_KEYS, INSTR, TEMPO, loopBars, pitchClass, nextBar } from './score.js';
@@ -205,7 +205,7 @@ console.log('6. determinism');
 // ---- 8. the score: complete stems, whole loops, notes in scale, bar-line transitions, headroom ----
 console.log('8. score');
 {
-  const states = ['calm', 'fight', 'standoff', 'boss', 'boss2', 'victory', 'ending'], perc = new Set(['taiko', 'heart', 'click']);
+  const states = ['calm', 'fight', 'standoff', 'boss', 'boss2', 'victory', 'ending', 'night'], perc = new Set(['taiko', 'heart', 'click']);
   let notes = 0, worst = 0, worstAt = '';
   for (const k of CH_KEYS) for (const st of states) {
     const S = SCORE[k] && SCORE[k][st]; ok(!!S && Object.keys(S).length > 0, `${k} has a ${st} arrangement`); if (!S) continue;
@@ -234,7 +234,7 @@ console.log('9. plates');
     // after a goto or a respawn, 5 s later no story plate may still be up (the shrine line was the bug)
     const s = createSim({ seed: 3 + ch, difficulty: 'blade', chapter: ch, checkpoint: cp }), m = makeBot(), pm = makePlates();
     let P = null; for (let i = 0; i < 60 * 5; i++) { step(s, botInput(s, m)); P = plateStep(pm, s, s.cues, false); s.cues.length = 0; }
-    ok(!P || P.kind === 'fight', `ch${ch + 1} cp${cp}: 5 s after the start the plate is ${P ? P.kind + ' "' + P.text + '"' : 'gone'}`);
+    ok(!P || P.kind === 'fight' || P.key.startsWith('say:'), `ch${ch + 1} cp${cp}: 5 s after the start the plate is ${P ? P.kind + ' "' + P.text + '"' : 'gone'}`);
     checked++;
   }
   // a whole bot run of every chapter: a plate never outlives its time, and never sits over a fight unless it belongs there
@@ -250,6 +250,24 @@ console.log('9. plates');
   }
   ok(maxAge <= 4.05, `no plate stays longer than 4 s (longest ${maxAge.toFixed(2)}s); the selector only ever returns one plate`);
   console.log(`  ${checked} frames checked across all chapters; longest plate ${maxAge.toFixed(2)}s`);
+}
+
+// ---- 9b. the story reaches the screen ----
+console.log('9b. every word is up long enough to read, and the last duel ends by running');
+{
+  const up = {}, want = []; for (const id in BOSS_LINES) want.push(...BOSS_LINES[id].before, ...BOSS_LINES[id].fall); want.push(...LESSON);
+  for (let ch = 0; ch < 5; ch++) for (const tapping of [false, true]) {
+    const s = createSim({ seed: 31 + ch, difficulty: 'blade', chapter: ch, checkpoint: 3 }), m = makeBot(), pm = makePlates(), U = {}; let cut = 0;
+    for (let i = 0; i < 60 * 240 && s.ch === ch && s.phase !== 'credits'; i++) { step(s, botInput(s, m)); for (const c of s.cues) if (c.k === 'lesson') cut++; const P = plateStep(pm, s, s.cues, tapping && i % 20 === 0); s.cues.length = 0; if (P) U[P.text] = (U[P.text] || 0) + DT; if (s.phase === 'narr' || (s.phase === 'ending' && s.pt > 4)) break; }
+    for (const x in U) up[x] = Math.min(up[x] ?? 99, U[x]); if (ch === 4) ok(cut === 1, 'the last lesson is given once');
+  }
+  for (const x of want) ok((up[x] || 0) >= (x.length > 24 ? 2 : 1.5), `"${x}" is on screen for ${(up[x] || 0).toFixed(1)}s, even for someone tapping`);
+  for (const side of [-1, 1]) { // whichever side of him the ronin stands, he can run; and no blow ends it
+    const s = createSim({ seed: 5, difficulty: 'blade', chapter: 4, checkpoint: 3 }), I = blankInput(), e = s.ev.find((q) => q.t === 'boss'); s.p.x = s.p.ox = e.x - 80; step(s, I); s.bossIntro = 0; const f = s.foes[0]; f.st = 'opened'; f.openT = 9; f.hp = 1; f.phase = 2; f.x = f.ox = e.x; s.p.x = s.p.ox = f.x + side * 60; s.p.face = -side;
+    let ran = 0, early = 0; for (let i = 0; i < 60 * 4; i++) { I.slash = i % 20 === 0; step(s, I); for (const c of s.cues) if (c.k === 'kill') early = 1; s.cues.length = 0; } ok(s.lesson && !early && f.hp === 1, `side ${side}: cuts only bring him to the lesson`);
+    I.slash = false; I.left = true; I.run = true; for (let i = 0; i < 60 * 8; i++) { step(s, I); for (const c of s.cues) if (c.k === 'kill' && c.how === 'ran') ran = i / 60; s.cues.length = 0; } ok(ran > 1.5, `side ${side}: running ends it, after ${ran.toFixed(1)}s`);
+  }
+  for (const C of CHAPTERS) { const xs = C.ev.map((e) => e.x); ok(xs.every((x, i) => !i || x > xs[i - 1]), `${C.key}: the road is in order`); for (const e of C.ev) if (e.t === 'fight') ok(e.foes.length <= 2, `${C.key}: never more than two against him at once`); }
 }
 
 // ---- 10. what answers what: arrows, clubs, sweeps, mass, and the slip ----
@@ -405,8 +423,9 @@ console.log('11. combat honesty');
   for (const ch of [0, 1, 2, 3, 4]) { const s = createSim({ seed: 3, difficulty: 'blade', chapter: ch }); const e = s.ev.find((q) => q.t === 'boss'); for (const q of s.ev) if (q !== e) q.done = true;
     s.p.x = s.p.ox = e.x - 120; const I = blankInput(); I.right = true; I.run = true; let dmin = 1e9, duel = false;
     for (let i = 0; i < 60 * 3.2; i++) { step(s, I); for (const c of s.cues) if (c.k === 'duel') duel = true; s.cues.length = 0; const b = s.foes.find((f) => f.boss); if (b && s.bossIntro > 0) dmin = Math.min(dmin, Math.abs(b.x - s.p.x)); }
+    const wait = s.bossIntro;
     ok(dmin >= COMBAT.introGap - 5 && !duel, `ch${ch + 1} boss intro: ${dmin.toFixed(0)}px apart while he speaks`);
-    for (let i = 0; i < 60 * 2 && !duel; i++) { step(s, blankInput()); for (const c of s.cues) if (c.k === 'duel') duel = true; s.cues.length = 0; } ok(duel, `ch${ch + 1}: the duel begins after the words`); }
+    for (let i = 0; i < 60 * (wait + 0.2) && !duel; i++) { step(s, blankInput()); for (const c of s.cues) if (c.k === 'duel') duel = true; s.cues.length = 0; } ok(duel, `ch${ch + 1}: the duel begins after the words`); }
   console.log(`  closest ${closest.toFixed(0)}px, rest median ${med.toFixed(0)}px; walk-in stops: ${stops.join(', ')}px; boss intros held at ${COMBAT.introGap}px; ${hints} hint frames checked, none stale`);
 }
 
