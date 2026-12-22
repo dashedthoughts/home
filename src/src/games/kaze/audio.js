@@ -4,6 +4,13 @@
 import { storyOf, CHAPTERS } from './data.js';
 import { SCORE, TEMPO, INSTR, freq, loopBars } from './score.js';
 const SCALE = [293.66, 311.13, 392.0, 440.0, 466.16, 587.33, 622.25, 783.99]; // D Eb G A Bb D Eb G (in scale)
+// air: [delay, start Hz, seconds, gain, end Hz] of each rush; cut: [Hz, seconds, drum gain, drum pitch]
+const ARM_SOUND = {
+  sword: { q: 1.2, air: [[0, 900, 0.16, 0.09, 3000]], cut: [1100, 0.12, 0.12, 1.4] },
+  split: { q: 0.8, drum: 0.16, air: [[0, 420, 0.3, 0.13, 1300]], cut: [620, 0.2, 0.3, 0.9] },
+  spear: { q: 2, air: [[0, 1500, 0.1, 0.09, 4200]], cut: [1700, 0.08, 0.08, 1.7] },
+  fans: { q: 2.4, twice: 1, air: [[0, 2600, 0.05, 0.08, 3800], [0.04, 2600, 0.05, 0.08, 3800]], cut: [2100, 0.05, 0.05, 1.9] },
+};
 export class Audio {
   constructor() { this.ctx = null; this.on = false; this.vol = { volume: 0.7, music: 0.8, sfx: 0.9, muted: false }; this.nextPhrase = 4; this.drumT = 0; this.ks = new Map(); this.duck = 1; this.t = 0; }
   start(given) {
@@ -156,14 +163,28 @@ export class Audio {
     if (!this.on || !this.ctx || this.paused) return;
     const t = this.ctx.currentTime + 0.01, C = CHAPTERS[s.ch];
     switch (c.k) {
-      case 'swing': this.noiseHit(t, c.kind === 'slash' ? 900 : 600, c.kind === 'slash' ? 0.16 : 0.26, 0.09, 'bandpass', 1.2, c.kind === 'slash' ? 3000 : 2400); break;
-      case 'cut': this.noiseHit(t, 1100, 0.12, 0.14, 'bandpass', 0.8, 300); this.taiko(t, 0.12, 1.4); break;
+      // each thing he carries has its own voice in the air and in the wound; a heavy cut is lower and longer
+      case 'swing': { const A = ARM_SOUND[c.arm] || ARM_SOUND.sword, big = c.kind === 'slash' ? 1 : 1.55; for (const o of A.air) this.noiseHit(t + o[0], o[1] / (big > 1 ? 1.4 : 1), o[2] * big, o[3], 'bandpass', A.q, o[4]); if (A.drum) this.taiko(t + 0.04, A.drum * big, 0.8); break; }
+      case 'cut': { const A = ARM_SOUND[c.kind === 'arrow' ? 'sword' : s.p.arm] || ARM_SOUND.sword; this.noiseHit(t, A.cut[0], A.cut[1], 0.14, 'bandpass', 0.8, A.cut[0] * 0.27); if (A.twice) this.noiseHit(t + 0.045, A.cut[0] * 1.15, A.cut[1], 0.1, 'bandpass', 0.9, A.cut[0] * 0.3); this.taiko(t, A.cut[2], A.cut[3]); break; }
+      // the other side: a body winding up, the blow itself, and how it feels to have it go past
+      case 'windup': if (c.how === 'wind') this.noiseHit(t, 1500, 0.55, 0.035, 'bandpass', 9, 700); else this.noiseHit(t, 420, 0.16, 0.018, 'bandpass', 0.8, 260); break;
+      case 'foeswing': { const m = c.m || 1; this.noiseHit(t, 900 / m, 0.14 + 0.08 * m, 0.05 + 0.04 * m, 'bandpass', 1, 2300 / m); if (c.atk === 'overhead' || c.atk === 'bash') this.taiko(t + 0.03, 0.12 + 0.06 * m, 0.75); break; }
+      case 'evade': if (s.cues.some((q) => q.k === 'slip')) break; this.noiseHit(t, 1800, 0.06, 0.09, 'bandpass', 0.9, 900); break;
+      case 'vault': this.noiseHit(t, 1800, 0.07, 0.08, 'bandpass', 0.9, 800); break;
+      case 'winded': this.noiseHit(t, 760, 0.2, 0.05, 'bandpass', 1.6, 380); break;
+      case 'pivot': this.step(t, 'earth', true); break;
       case 'riposte': this.duckT = 0.4; this.ring(t, 1500, 0.06, 1.2); this.noiseHit(t + 0.02, 900, 0.2, 0.2, 'bandpass', 0.7, 200); this.taiko(t, 0.35); break;
       case 'parry': case 'reflect': this.duckT = 0.4; this.ring(t, 1240 + Math.random() * 120, 0.09, 1.6); break;
       case 'deflect': case 'clash': this.ring(t, 900 + Math.random() * 200, 0.05, 0.6); break;
       case 'guardbreak': this.taiko(t, 0.4, 0.8); this.noiseHit(t, 300, 0.25, 0.2, 'lowpass'); break;
       case 'hurt': this.taiko(t, 0.3, 0.7); this.noiseHit(t, 600, 0.15, 0.12, 'bandpass', 1, 200); break;
-      case 'tell': if (c.red) this.ring(t, 2100, 0.035, 0.4); else this.noiseHit(t, 5000, 0.05, 0.03, 'highpass'); break;
+      // the glint, by its answer: a low bell for the sweep, a drum for the club, the string for the arrow, a clear edge for steel
+      case 'tell':
+        if (c.how === 'jump') this.ring(t, 330, 0.07, 0.5);
+        else if (c.how === 'dodge') this.taiko(t, 0.42, 0.6);
+        else if (c.how === 'wind') this.pluck(196, t, 0.1, this.sfx);
+        else { this.ring(t, 2900, 0.022, 0.3); this.noiseHit(t, 5000, 0.05, 0.04, 'highpass'); }
+        break;
       case 'lesson': this.ring(t, 1500, 0.08, 3); break;
       case 'kill': if (!c.boss) this.pluck(SCALE[(Math.random() * 3) | 0] / 2, t + 0.2, 0.1); break;
       case 'step': this.step(t, C.key === 'snow' ? 'snow' : C.key === 'torii' ? 'stone' : C.key === 'castle' && s.p.x > C.bridge[0] ? 'wood' : C.key === 'terraces' ? 'earth' : 'grass', c.run); break;
