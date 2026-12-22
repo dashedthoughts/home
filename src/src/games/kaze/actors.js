@@ -106,7 +106,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   if (fig.steel == null) fig.steel = !!p.drawn;
   if (!still[st]) { if (st !== 'dodge' && st !== 'air' && st !== 'hit' && st !== 'heal' && st !== 'bow' && st !== 'take' && st !== 'sit' && st !== 'dead' && st !== 'focus' && st !== 'iai') fig.steel = true; }
   // the things he was given have no scabbard: he carries them in his hands, on the road too
-  const arm = p.arm && p.arm !== 'sword' && s.phase === 'play'; if (arm) { fig.steel = true; fig.calm = 0; if (fig.tr && fig.tr.n !== 'land' && fig.tr.n !== 'gale' && fig.tr.n !== 'zan1') fig.tr = null; }
+  const arm = p.arm && p.arm !== 'sword' && s.phase === 'play'; if (arm) { fig.steel = true; fig.calm = 0; if (fig.tr && fig.tr.n !== 'land' && fig.tr.n !== 'gale' && fig.tr.n !== 'zan1' && !/^sw|end$/.test(fig.tr.n)) fig.tr = null; }
   if (p.drawn && !fig.steel && !fig.home && s.phase !== 'standoff' && still[st]) { fig.steel = true; if (sp < 60) fig.tr = { n: 'draw', t: 0 }; }
   if (!arm && !p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
   const steel = fig.steel;
@@ -116,14 +116,18 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
     if (fig.call) { const n = steel ? 'gale' : 'gale0'; if (sp < 70 && owns(cast, set, n)) fig.tr = { n, t: 0 }; fig.call = 0; }
     if (fig.after && !still[was]) { const n = arm ? 'zan1' : fig.after; if (sp < 60 && owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.next = arm ? '' : 'chiburi'; } fig.after = ''; }
     fig.v0 = st === 'move' ? sp : 0;
-    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || lasts(cast, set, fig.tr.n, 0.4); const quiet = fig.tr.n === 'start' ? sp > 8 : fig.tr.n === 'stop' ? st === 'idle' || sp < 90 : sp < 40; if (fig.tr.t >= L || !quiet) { const nx = quiet && fig.next; fig.next = ''; fig.tr = nx && owns(cast, 'ren', nx) ? { n: nx, t: 0 } : null; } }
-    if (was === 'air' && !fig.tr && sp < 60) fig.tr = { n: 'land', t: 0 };
+    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || lasts(cast, set, fig.tr.n, 0.4); const quiet = fig.tr.n === 'start' || fig.tr.n === 'swstart' ? sp > 8 : fig.tr.n === 'stop' || fig.tr.n === 'swstop' || fig.tr.n === 'swstop2' ? st === 'idle' || sp < 90 : sp < 40; if (fig.tr.t >= L || !quiet) { const nx = quiet && fig.next; fig.next = ''; fig.tr = nx && owns(cast, 'ren', nx) ? { n: nx, t: 0 } : null; } }
+    if (was === 'air' && !fig.tr && sp < 60) fig.tr = { n: steel && owns(cast, set, 'swland') ? 'swland' : 'land', t: 0 };
+    // sword in hand he never snaps from one stance to the next: he gathers himself out of a run, a dash, a cut in the air
+    if (steel && !fig.tr && !still[was] && sp < 70) { const n = was === 'dodge' && fig.cn === 'dash' ? 'dashend' : was === 'slash' && fig.air ? 'airend' : ''; if (n && owns(cast, set, n)) fig.tr = { n, t: 0 }; }
+    if (st === 'idle' && steel && fig.fast > 190 && !fig.tr) { const n = fig.gp > 0.25 && fig.gp < 0.75 ? 'swstop2' : 'swstop'; if (owns(cast, set, n)) fig.tr = { n, t: 0 }; }
     if (st === 'idle' && fig.fast > 190 && !steel && !fig.tr) fig.tr = { n: 'stop', t: 0 };
     if (st === 'move' && was === 'idle' && !steel && (fig.fast || 0) < 30 && !fig.tr) { fig.tr = { n: 'start', t: 0 }; fig.gp = 0; }
     fig.fast = st === 'move' ? Math.max(sp, (fig.fast || 0) - dt * 900) : 0;
     if (fig.tr) { fig.cn = ''; return { n: fig.tr.n, t: fig.tr.t }; }
     if (sp > 10) {
       const run = sp > 195, n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', stride = { run: 169, runsword: 166, walk: 85, stalk: 91 }[n];
+      if (n === 'runsword' && (fig.cn === 'stalk' || fig.cn === 'guardidle') && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
       fig.gp = (fig.gp + sp * dt * D / stride) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
     }
     fig.idleT = (fig.idleT || 0) + dt; if (!steel && s.phase === 'play' && fig.idleT > 5.5) { fig.idleT = 0; const L = ACTS.filter((n) => n !== fig.act && owns(cast, 'ren', n)); fig.act = L[(Math.random() * L.length) | 0] || 'look'; fig.tr = { n: fig.act, t: 0 }; }
@@ -138,7 +142,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
       return p.stt < 0.08 ? { n: 'guardin', t: p.stt } : play('guard');
     }
     case 'dodge': fig.face = p.dodgeDir || p.face; if (p.vault || fig.cn === 'dash') { fig.cn = 'dash'; return { n: 'dash', t: p.stt }; } fig.cn = 'dodge'; if (!arm && p.dodgeDir === -p.face && owns(cast, 'ren', 'back')) { fig.face = p.face; return { n: 'back', t: p.stt }; } return { n: 'dodge', t: p.stt };
-    case 'slash': { fig.cn = 'slash'; const n = STRIKE.slash[p.combo || 0], key = 's' + p.cid; if (fig.sk !== key) { fig.sk = key; fig.lunge = !p.combo && was === 'move' && fig.v0 > 200; } return { n: p.y > 10 ? 'airslash' : fig.lunge && !arm && owns(cast, 'ren', 'slashrun') ? 'slashrun' : V(n, key), t: p.stt }; }
+    case 'slash': { fig.cn = 'slash'; const n = STRIKE.slash[p.combo || 0], key = 's' + p.cid; if (fig.sk !== key) { fig.sk = key; fig.lunge = !p.combo && was === 'move' && fig.v0 > 200; } fig.air = p.y > 10; return { n: p.y > 10 ? 'airslash' : fig.lunge && !arm && owns(cast, 'ren', 'slashrun') ? 'slashrun' : V(n, key), t: p.stt }; }
     case 'heavy': case 'counter': fig.cn = st; return { n: V(st, st + p.cid), t: p.stt };
     case 'hit': { fig.cn = st; const n = fig.hitN || 'hit'; return { n: !arm && owns(cast, 'ren', n) ? n : 'hit', t: p.stt }; }
     case 'heal': case 'bow': case 'take': fig.cn = st; return { n: st, t: p.stt };
@@ -170,9 +174,9 @@ export function chooseFoe(cast, f, who, fig, dt, rec) {
   if (f.st !== 'ready' && f.st !== 'enter' && f.st !== 'approach') fig.act = null;
   switch (f.st) {
     case 'lesson': return t < 0.7 && owns(cast, who, 'shift') ? { n: 'shift', t: t * 0.6 } : play('guard'); // the blade level, waiting
-    case 'wind': return seg(atkN, 0, t / (f.windT || 0.5));
+    case 'wind': { const c = cast.get(who, atkN), at = fig.side || 0, w = f.windT || 0.5, T = Math.min(0.18, w * 0.3); if (c && c.sa && at && c.sa !== at && owns(cast, who, 'to' + c.sa)) { if (t < T) { fig.cn = atkN; return { n: 'to' + c.sa, t: t / T * 0.219 }; } return seg(atkN, 0, (t - T) / (w - T)); } return seg(atkN, 0, t / w); }
     case 'act': return seg(atkN, 1, t / ((ATK[f.atk] || {}).act || 0.12));
-    case 'rec': return seg(atkN, 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
+    case 'rec': fig.side = (cast.get(who, atkN) || {}).sz || fig.side; return seg(atkN, 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
     case 'stun': { if (was !== 'stun' || t < (fig.wtS || 0)) { const L = [f.boss ? 'hurt' : 'stun2', 'stun'].filter((n) => owns(cast, who, n) && n !== fig.stunN); fig.stunN = L[0] || 'stun'; } fig.wtS = t; fig.cn = 'stun'; return { n: fig.stunN, t: t * lasts(cast, who, fig.stunN, 0.4) / Math.max(0.2, f.stunT || 0.32) }; }
     case 'stagger': case 'opened': fig.cn = 'open'; return t < 0.45 ? { n: 'openin', t } : { n: 'open', t };
     case 'block': fig.cn = 'block'; return { n: 'block', t };
@@ -181,6 +185,8 @@ export function chooseFoe(cast, f, who, fig, dt, rec) {
   // a flourish: his arrival, a taunt, the flinch when the man beside him falls
   if (f.boss && !fig.hello && !f.engaged && sp < 30 && f.st !== 'enter') { fig.hello = 1; if (owns(cast, who, 'enter')) fig.act = { n: 'enter', t: 0 }; }
   if (fig.act) { fig.act.t += dt; if (fig.act.t < lasts(cast, who, fig.act.n, 0) && sp < 30) { fig.cn = fig.act.n; return fig.act; } fig.act = null; }
+  // a master changes stance by moving there, never by a jump
+  { const want = p2 ? 2 : 1; if (was === 'stun' || was === 'shift' || was === 'block') { const c = cast.get(who, was === 'stun' ? fig.stunN : was); if (c && c.sz) fig.side = c.sz; } if (f.boss && fig.side && fig.side !== want && owns(cast, who, 'to' + want)) { fig.side = want; fig.act = { n: 'to' + want, t: 0 }; return fig.act; } fig.side = f.boss ? want : 0; }
   if (sp > 6) { const wn = p2 && owns(cast, who, 'walk2') ? 'walk2' : sp > 150 && owns(cast, who, 'charge') ? 'charge' : 'walk', w = cast.get(who, wn), st = (w && w.stride) || 88, dir = Math.sign(f.vx) * f.face || 1; fig.gp = (((fig.gp + dir * sp * dt / (st * SC * sizeOf(who))) % 1) + 1) % 1; fig.cn = wn; fig.calm = 0; return { n: wn, u: fig.gp }; }
   if ((f.guard || 0) >= 0.6 && who !== 'archer') return play('guard').t < 0.18 ? { n: 'guard', t: fig.ct } : { n: 'guard', t: 9 };
   fig.calm = (fig.calm || Math.random()) + dt; if (fig.calm > 2.6) { fig.calm = 0; const n = f.boss ? 'taunt' : 'idle2'; if (owns(cast, who, n) && (!f.boss || Math.random() < 0.5)) { fig.act = { n, t: 0 }; return fig.act; } }

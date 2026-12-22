@@ -120,13 +120,13 @@ export class InkFx {
     this.spi = (this.spi + 1) % N_SPLAT; const S = this.splats[this.spi];
     S.on = 1; S.x = x; S.y = y; S.dir = dir; S.t = 0; S.pw = splash ? pw * 0.6 : pw; S.ground = splash ? 1 : 0; S.v = (Math.random() * 4) | 0; S.a = dir * (-0.25 + Math.random() * 0.35); S.life = life || 0.42;
     if (!splash) { const ns = red ? 1 : pw > 1.2 ? 2 : 1; for (let k = 0; k < ns; k++) { this.sti = (this.sti + 1) % this.streaks.length; const T = this.streaks[this.sti];
-      T.on = 1; T.x = x + dir * 4; T.y = y + (Math.random() - 0.5) * 12; T.a = (dir > 0 ? 0 : Math.PI) + dir * (-0.32 + Math.random() * 0.5); T.len = (30 + Math.random() * 40) * (0.7 + pw * 0.3) * (k ? 0.75 : 1); T.w = 0.8 + Math.random() * 0.7; T.t = 0; T.v = k % 3; } }
+      T.on = 1; T.x = x + dir * 34; T.y = y + (Math.random() - 0.5) * 12; T.a = (dir > 0 ? 0 : Math.PI) + dir * (-0.32 + Math.random() * 0.5); T.len = (30 + Math.random() * 40) * (0.7 + pw * 0.3) * (k ? 0.75 : 1); T.w = 0.8 + Math.random() * 0.7; T.t = 0; T.v = k % 3; } }
     const n = Math.round((red ? 5 : this.lite ? 5 : 8) * Math.min(1.3, pw));
     for (let i = 0; i < n; i++) {
       this.ii = (this.ii + 1) % N_INK; const d = this.ink[this.ii], q = Math.random();
-      const r = i === 0 ? 4.2 + Math.random() * 2.2 * pw : i < 3 ? 2 + Math.random() * 2 : 0.45 + 2.2 * q * q * q; // a power law: few heavy, many fine
+      const r = i === 0 ? 2.4 + Math.random() : i < 3 ? 1.4 + Math.random() * 1.2 : 0.45 + 2.2 * q * q * q; // a power law: few heavy, many fine
       const an = splash ? -0.35 - Math.random() * 1.15 : -0.45 + (Math.random() - 0.5) * 1.1, sp = (splash ? 90 + Math.random() * 220 : 150 + Math.random() * 480) * (1 - Math.min(0.55, r / 10)) * (0.75 + pw * 0.25);
-      d.on = 1; d.fat = r > 2 ? 1 : 0; d.x = x + dir * Math.random() * 10; d.y = y + (Math.random() - 0.5) * 12; d.vx = dir * Math.cos(an) * sp; d.vy = Math.sin(an) * sp; d.r = r;
+      d.on = 1; d.fat = r > 2 ? 1 : 0; d.x = x + dir * (splash ? 0 : 26 + Math.random() * 12); d.y = y + (Math.random() - 0.5) * 12; d.vx = dir * Math.cos(an) * sp; d.vy = Math.sin(an) * sp; d.r = r;
     }
   }
   // after a kill, thin strands of ink hang from the wet mass, sag, and let fall a drip or two
@@ -257,24 +257,7 @@ export class InkFx {
         }
       }
     }
-    // danger: thin tendrils reach up at the arena edge and before an ambush, curling toward the ronin
-    if (!red) {
-      const px = s.p.x;
-      if (s.arena && !s.arena.clearT) { this.tendrils(g, s.arena.x0 + 20, px, t, r.ch, s.arena.boss ? 4 : 2, 1); this.tendrils(g, s.arena.x1 - 20, px, t, r.ch, s.arena.boss ? 4 : 2, 1); }
-      else if (!s.arena) for (const e of s.ev) if (e.t === 'fight' && !e.done && e.x > px && e.x - px < 520) { this.tendrils(g, e.x - 60, px, t, r.ch, 3, clamp((520 - (e.x - px)) / 260, 0, 1)); break; }
-    }
     g.globalAlpha = 1;
-  }
-  tendrils(g, x0, px, t, ch, n, a) {
-    const gy = -groundH(ch, x0), dir = Math.sign(px - x0) || 1;
-    g.strokeStyle = INKW; g.lineCap = 'round';
-    for (let i = 0; i < n; i++) {
-      const bx = x0 + (i - (n - 1) / 2) * 16, ph = t * 0.6 + i * 1.7 + x0 * 0.01, h = (42 + 22 * Math.sin(i * 2.3 + x0)) * (0.85 + 0.15 * Math.sin(ph * 0.7));
-      const lean = dir * (14 + 8 * Math.sin(ph)), cx = bx + lean * 0.3 + Math.sin(ph * 1.3) * 5, cy = gy - h * 0.55, tx = bx + lean, ty = gy - h;
-      g.globalAlpha = 0.3 * a; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, gy); g.quadraticCurveTo(cx, cy, tx, ty); g.stroke();
-      // the tip curls over toward the ronin
-      g.globalAlpha = 0.38 * a; g.lineWidth = 1.4; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + dir * 9, ty - 6, tx + dir * 8 + Math.sin(ph * 2) * 2, ty + 3); g.stroke();
-    }
   }
 
   // air layer, world space, over the figures: drips, rising motes, the parry crack
