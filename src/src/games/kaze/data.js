@@ -33,7 +33,7 @@ export const ATK = {
 export const FOES = {
   bandit: { hp: 3, w: 30, speed: 105, range: 88, guard: 3, settle: 0.32, moves: [['cut', 3], ['combo', 2]] },
   spear: { hp: 3, w: 30, speed: 85, range: 150, guard: 3, settle: 0.4, moves: [['thrust', 3], ['lunge', 1]] },
-  archer: { hp: 2, w: 28, speed: 95, range: 420, keep: [250, 335], guard: 0, moves: [['shoot', 1]] },
+  archer: { hp: 2, w: 28, speed: 95, range: 420, keep: [270, 335], guard: 0, moves: [['shoot', 1]] },
   brute: { hp: 4, w: 42, speed: 64, range: 96, guard: 3, settle: 0.45, shield: 1, armor: 1, moves: [['overhead', 3], ['bash', 2]] },
   duelist: { hp: 3, w: 30, speed: 125, range: 92, guard: 4, settle: 0.2, feint: 0.3, moves: [['cut', 2], ['flurry', 2], ['rthrust', 1]] },
 };
@@ -74,7 +74,7 @@ export const ARMS = {
     dmg: 1, hdmg: 2, gm: 1, push: 1, parry: { steel: 1 }, win: 1, arrows: 'through', step: 70, run: 1 },
   split: { jp: '竹割', name: 'The Splitter', short: 'Splitter', fig: 'r_split', from: 'gonroku', note: 'Slow and heavy. Breaks guards, and it can meet a club.', parryRes: 0.5,
     slash: S3({ wind: 0.17, act: 0.1, rec: 0.36, reach: 112 }, { wind: 0.17, act: 0.1, rec: 0.38, reach: 112 }, { wind: 0.26, act: 0.12, rec: 0.52, reach: 122 }), heavy: { wind: 0.48, act: 0.12, rec: 0.58, reach: 140, dash: 260 }, counter: { wind: 0.1, act: 0.12, rec: 0.36, reach: 130 },
-    dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.75, arrows: 'through', step: 100, run: 0.9 },
+    dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.85, arrows: 'through', step: 100, run: 0.9 },
   spear: { jp: '案山子', name: 'The Scarecrow Spear', short: 'Spear', fig: 'r_spear', from: 'ono', note: 'Keeps them far away. Its wheel knocks arrows down.', parryRes: 0.5,
     slash: S3({ wind: 0.11, act: 0.08, rec: 0.28, reach: 158 }, { wind: 0.11, act: 0.08, rec: 0.3, reach: 162 }, { wind: 0.2, act: 0.12, rec: 0.46, reach: 158 }), heavy: { wind: 0.38, act: 0.1, rec: 0.46, reach: 168 }, counter: { wind: 0.09, act: 0.12, rec: 0.34, reach: 185 },
     dmg: 0.9, hdmg: 2, gm: 1, push: 1.35, parry: { steel: 1 }, win: 0.7, arrows: 'drop', step: 45, run: 0.96 },

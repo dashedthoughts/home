@@ -64,7 +64,7 @@ class Engine {
     } else if (this.screen === 'play' && !this.manual) {
       this.cineI = null;
       const slow = this.slowF > 0 && !this.reduced(); if (this.slowF > 0) this.slowF--;
-      if (this.r.hitstop > 0) this.acc = 0; else this.acc += dt * (slow ? 0.25 : 1); let n = 0; // a blow that lands stops time for both men; what is pressed meanwhile is kept
+      if (this.r.hitstop > 0) { this.acc = 0; if (!this.botOn) this.input.hold(this.s.prev); } else this.acc += dt * (slow ? 0.25 : 1); let n = 0; // a blow that lands stops time for both men; what is pressed meanwhile is kept
       while (this.acc >= DT && n < 6) { this.stepOnce(); this.acc -= DT; n++; }
       if (n === 6) this.acc = 0;
     }
