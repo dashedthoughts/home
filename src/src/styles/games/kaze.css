@@ -217,3 +217,13 @@
 /* changing what he carries: a small button above the wind */
 .kz button.kz-tb--swap { right: 134px; bottom: 134px; width: 50px; height: 50px; font-size: 0.68rem; }
 @media (max-height: 460px) { .kz button.kz-tb--swap { right: 104px; bottom: 104px; width: 42px; height: 42px; font-size: 0.62rem; } }
+
+/* thumbs: every menu line is a full target */
+@media (pointer: coarse) {
+  .kz-menu .kz-btn { min-height: 46px; display: flex; align-items: center; }
+}
+@media (pointer: coarse) and (max-height: 480px) and (orientation: landscape) {
+  .kz-panel > .kz-menu, .kz-title .kz-menu { display: grid; grid-template-columns: 1fr 1fr; max-width: 560px; column-gap: 18px; }
+  .kz-panel { width: min(600px, 100%); } .kz-dash { display: none; }
+  .kz-menu .kz-btn { min-height: 44px; }
+}
