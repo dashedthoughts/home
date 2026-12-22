@@ -18,7 +18,7 @@ function save(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } c
 const DEF_SETTINGS = { level: 2, music: true, sfx: 0.8, fx: 'full', shake: true, touch: 'auto', card: true };
 const MOVE_NOTE = {
   L5: 'Fast poke. Chains into Heavy.', H5: 'Big normal. Cancels into specials.', L2: 'Low. Crouch-block it.', H2: 'Crouching heavy.', Lj: 'Jump-in. Stand-block it.', Hj: 'Jump-in. Stand-block it.',
-  TH: 'Beats block. Tech it with LT+HV. Hold back to throw backwards.', EX: 'Costs half the meter.', SU: 'Costs a full meter. Invincible start.',
+  TH: 'Beats block. Press LT+HV as they grab to break free. Hold away to throw backwards.', EX: 'Costs half the meter.', SU: 'Costs a full meter. Invincible start.',
 };
 const totalDmg = (m) => { const G = m.seq || m.grab; const extra = G && G.hits ? G.hits.reduce((a, h) => a + h[1], 0) : 0; const n = m.proj ? m.proj.hits || 1 : m.seq ? 1 : m.hits || 1; return Math.round((m.proj ? m.proj.dmg : m.dmg) * n + extra); };
 const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 'Throw' };
@@ -44,9 +44,9 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
 }
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
 function Big({ id, label, portrait, flip = false, dim = false, alt = false }) {
-  const c = FIGHTERS[id];
+  const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
   return (
-    <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': c.color }}>
+    <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': col }}>
       <Portrait key={id} id={id} pose={portrait ? 'portrait' : 'stance'} crop={portrait ? 'bust' : 'full'} size={portrait ? 150 : 330} ratio={portrait ? 1 : 1.32} flip={flip} alt={alt} />
       <div className="nk-big__txt"><small>{label}</small><h3>{c.name} <span className="nk-jp">{c.jp}</span></h3><p>{c.bio}</p>
         <dl>{STAT_NAMES.map((n, i) => <div key={n}><dt>{n}</dt><dd aria-label={`${c.stats[i]} of 5`}>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= c.stats[i] ? 'is-on' : ''} />)}</dd></div>)}</dl></div>
@@ -100,7 +100,10 @@ function TouchPad({ input, onPause, portrait, id, face }) {
 }
 
 // ---------------------------------------------------------------- move list
-function MoveList({ id, onClose, onPick }) {
+function MoveList({ id, onClose, onPick, keys, touch }) {
+  // inputs in the player's own words: their keys on a keyboard, the button names on a touch screen
+  const w = touch ? { LT: 'Light', HV: 'Heavy', SP: 'Special' } : { LT: keyName(keys[0].light[0]), HV: keyName(keys[0].heavy[0]), SP: keyName(keys[0].special[0]) };
+  const say = (t) => t.replace(/LT|HV|SP/g, (k) => w[k]).replace(/^f\+/, '→ ').replace(/^b\+/, '← ').replace(/^d\+/, '↓ ');
   const ch = FIGHTERS[id];
   const [frames, setFrames] = useState(false);
   return (
@@ -109,7 +112,7 @@ function MoveList({ id, onClose, onPick }) {
         <div><b style={{ color: ch.color }}>{ch.name}</b> <span className="nk-jp">{ch.jp}</span> <em>{ch.style}</em></div>
         <div className="nk-tabs">{ROSTER.map((r) => <button key={r} type="button" className={r === id ? 'is-on' : ''} onClick={() => onPick(r)} autoFocus={r === id}>{FIGHTERS[r].name}</button>)}<button type="button" onClick={onClose} data-back>Back</button></div>
       </header>
-      <p className="nk-help">f = toward the opponent, b = away, d = down. LT / HV / SP are the Light, Heavy and Special buttons (J, K and L on the keyboard). Light chains into Heavy, Heavy cancels into a special on contact, a special can cancel into the super.</p>
+      <p className="nk-help">Tap {w.LT} again and again up close for an easy combo.{id === 'ganji' ? '' : ' With a full meter it ends in the super.'} Arrows are drawn for facing right: → is toward them, ← is away.</p>
       <button type="button" className="nk-framesbtn" onClick={() => setFrames(!frames)} aria-pressed={frames}>{frames ? 'Hide frame data' : 'Show frame data'}</button>
       <div className={'nk-movetable' + (frames ? ' show-frames' : '')} role="table">
         <div className="nk-mrow nk-mrow--h" role="row"><span>Move</span><span>Input</span><span>Dmg</span><span>Frames</span><span>Hits</span><span>On block</span></div>
@@ -118,8 +121,8 @@ function MoveList({ id, onClose, onPick }) {
           const props = [m.inv && m.inv.some((v) => v[2] === 'a' || v[2] === 's') ? 'invincible start' : null, m.inv && m.inv.some((v) => v[2] === 'air') ? 'anti-air' : null, m.inv && m.inv.some((v) => v[2] === 'p') ? 'passes projectiles' : null, m.armor ? 'armour' : null, m.proj ? 'projectile' : null, m.grab && !m.grab.tech ? 'command grab' : null, m.kd === 2 ? 'launches' : m.kd === 1 ? 'knockdown' : null, m.parry ? 'counter stance' : null, m.tp ? 'teleport' : null, m.hits > 1 ? `${m.hits} hits` : null].filter(Boolean);
           return (
             <div className="nk-mrow" role="row" key={k}>
-              <span><b>{m.name}</b><small>{MOVE_NOTE[k] || props.join(', ')}</small></span>
-              <span className="nk-kbd" data-k="Input">{INPUT_OF[k]}</span>
+              <span><b>{m.name}</b><small>{(MOVE_NOTE[k] && say(MOVE_NOTE[k])) || props.join(', ')}</small></span>
+              <span className="nk-kbd" data-k="Input">{say(INPUT_OF[k])}</span>
               <span data-k="Dmg">{totalDmg(m) || '-'}</span>
               <span className="nk-mono" data-k="Frames">{m.ac ? `${m.st + 1} / ${m.ac} / ${m.rc}` : `${m.st} / - / ${m.rc}`}</span>
               <span data-k="Hits">{m.ac || m.proj || m.grab ? HEIGHT[m.proj ? m.proj.h : m.h] : '-'}</span>
@@ -619,7 +622,7 @@ export default function NeonKumite({ onExit }) {
           <div className="nk-row"><button type="button" className="nk-btn nk-btn--ghost" onClick={() => E.resetPositions()}>Reset positions</button><button type="button" className="nk-btn" autoFocus data-back onClick={() => setOverlay(null)}>Done</button></div>
         </div>
       )}
-      {overlay === 'moves' && <div className="nk-ovl is-top" data-menu><MoveList id={movesId} onPick={setMovesId} onClose={() => setOverlay(null)} /></div>}
+      {overlay === 'moves' && <div className="nk-ovl is-top" data-menu><MoveList id={movesId} keys={keys} touch={coarse} onPick={setMovesId} onClose={() => setOverlay(null)} /></div>}
       {overlay === 'settings' && <div className="nk-ovl is-top" data-menu><Settings touch={coarse} settings={settings} setSettings={setSettings} keys={keys} setKeys={setKeys} input={input.current} onClose={() => setOverlay(null)} /></div>}
 
       {showTouch && <TouchPad input={input.current} portrait={portrait} onPause={() => togglePause()} id={E && E.S ? E.S.f[0].id : 'rin'} face={() => (E && E.S ? E.S.f[0].face : 1)} />}
