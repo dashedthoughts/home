@@ -55,6 +55,17 @@ Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site
   with both feet tucked and nothing planted. Give the ground one readable line the soles meet; lock the planted foot to the world
   through its whole contact; match step length to speed; body drops on contact and rises on push-off; a touch of ink where a
   foot lands. Redraw the foes' runs (the spearman hops upright with his spear level: lean him in, long strides, weight behind it).
+- **First job: the run. "Run looks borderline comical."** The picture: front leg straight and landing on the toe far ahead, back leg
+  held out flat behind like a leap, chest folded onto the thigh, sword arm stiff and level behind, the foot over a dark blot on a
+  sloping stroke, three grey speed lines. Redraw from the mechanics: foot lands under the hips on a bent knee, hips sink, drive
+  off the ball of the back foot, thigh up in front, heel close under the seat on recovery; a steady low forward lean from the
+  ankles; the free arm pumping, the sword low and trailing with give in the wrist; hat level; sleeves, hakama and scarf half a
+  beat late. No speed lines, no blot. Tilt the figure to the slope. Same mechanics for every foe, each with their own weight.
+  Judge it as a moving strip beside filmed runners before painting the rest.
+- "Birds aren't great, wind is shabby." The picture: six clip-art birds, all one mark; the scarf blows hard while robe, bamboo,
+  grass and leaves hang still; one leaf drifts alone. Birds: fewer, two or three brush touches each, wing beats out of step,
+  glide between, real distance. Wind: one gust field the whole scene reads (scarf, robe, hat cord, bamboo, grass, leaves, mist),
+  travelling across the screen, with lulls, and stronger before a duel. Drop the loose curl strokes in the air.
 - Cut scenes: longer holds, bigger figures, stronger light and dark, silence before the cut, one stroke that crosses the screen.
 
 ### KAZE: finish
