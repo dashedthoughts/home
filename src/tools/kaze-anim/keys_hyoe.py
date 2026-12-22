@@ -1,7 +1,2 @@
 from clips_k_hyoe import *
-KEYS = {
- 'G2': (mk(G, x=-11, ra=6, rr=28.4, sa=-80, yaw=52, pitch=6, sb=6, y=31), 0),
- 'RHa': (mk(RH, yaw=40, st=0, pitch=46, sb=8, roll=-14, sr=0, la=-6, lr=19, le=70, ls=6), 200),
- 'RHb': (mk(RH, yaw=-20, st=-14, pitch=44, sb=14, roll=0, sr=0, la=6, lr=22, le=60, ls=-4, ra=-186, hy=4), 200),
- 'RHc': (mk(RH, yaw=70, st=0, pitch=10, sb=6, roll=-50, sr=-14, la=2, lr=24, le=50, ls=0, ra=-190, sa=-196), 200),
-}
+KEYS = {'LW': (LW, 20), 'LH': (mk(LH, rfx=41), 100), 'LE': (mk(LE, rfx=41), 40), 'RH': (mk(RH, rfx=42, lfx=-22), 100), 'BAR': (BAR, 0), 'HIT': (mk(BAR, x=-16, y=24, pitch=6, sb=30, hp=22, rr=24, lr=22, rfp=12, lfx=-30, mood=1.), 0), 'BLOWN': (mk(BLOWN, lfx=-30), 0), 'RW': (RW, 0)}

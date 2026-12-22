@@ -107,7 +107,7 @@ CH = mk(G, BACK, y=28, x=9, yaw=12, st=14, pitch=36, sb=16, ra=4, rr=28.4, rs=0,
 CE = mk(CH, y=23, x=12, yaw=-2, st=26, pitch=42, sb=20, ra=-62, rr=27, rs=2, sa=-32, ss=10, la=140, hp=-6, lens=.65, lfp=-66)
 # ---- cut2: the same door swung back up from the mud
 UW = mk(G, y=26, x=-10, yaw=88, st=-30, pitch=26, sb=20, two=1., ra=-106, rr=25, rs=-4, sa=194, ss=-12, hp=0, hy=10, rk=34, lk=44)
-UM = mk(G, y=34, x=4, yaw=30, st=8, pitch=14, sb=0, two=1., ra=-20, rr=28, rs=2, sa=350, ss=30, hp=-6, hy=8, lens=.7, lfp=-46, mood=1.)
+UM = mk(G, y=30, x=8, yaw=26, st=8, pitch=27, sb=2, two=1., ra=-20, rr=28, rs=2, sa=350, ss=30, hp=-6, hy=8, lens=.7, lfp=-46, mood=1.)
 UE = mk(G, y=41, x=8, yaw=4, st=26, pitch=-16, sb=-26, two=1., ra=78, rr=28, rs=2, sa=484, ss=10, hp=-20, hy=8, lens=.6, lfp=-52)
 # ---- the mill: right round behind him, flat across the field, and back
 FW = mk(G, y=27, x=-13, yaw=92, st=-34, pitch=14, sb=10, ra=172, rr=27, rs=2, sa=176, ss=-14, re=30, la=-10, lr=22, ls=6, lopen=1., le=30, hp=0, hy=6)
@@ -119,11 +119,11 @@ L2 = mk(G, F(44, -27, 0, -56, 10, -8), y=23.5, x=8, yaw=62, st=20, pitch=30, sb=
 L2b = L2
 AIR = mk(G, dict(rfp=-30, lfp=-50), y=53, x=0, yaw=44, st=-20, pitch=-14, sb=-26, two=1., ra=112, rr=24, rs=-2, sa=214, ss=4, re=50, le=44, hp=10, hy=8, rk=40, lk=40, lens=.55)
 TUCK = mk(AIR, dict(rfp=-20, lfp=-70), y=56, x=2, yaw=60, st=-10, pitch=16, sb=14, ra=128, rr=26, sa=232, hp=-6, rk=60, lk=60)      # the big one: both knees at his chest, the door hanging down his back
-FROG = mk(G, dict(lfp=0, rfp=0), y=20, x=3, yaw=82, st=-44, pitch=36, sb=22, two=1., ra=-56, rr=28, rs=-4, sa=-24, ss=8, hp=-14, hy=8, rk=70, lk=70, lens=.7, mood=1.)      # and he lands on both feet like a boulder
+FROG = mk(G, dict(lfp=0, rfp=0), y=18, x=4, yaw=64, st=-30, pitch=40, sb=18, two=1., ra=-56, rr=28, rs=-4, sa=-24, ss=8, hp=-14, hy=8, rk=70, lk=70, lens=.7, mood=1.)      # and he lands on both feet like a boulder
 DOWN = mk(G, dict(lfp=-64), y=20, x=10, yaw=16, st=8, pitch=44, sb=22, two=1., ra=-50, rr=27.5, rs=0, sa=-26, ss=8, hp=-4, hy=8, rk=40, lk=10, lens=.7)
 DROP = mk(DOWN, y=32, x=6, pitch=30, sb=10, ra=8, rr=28.4, sa=4, ss=14, lens=.75, mood=1.)
 # ---- the ram: the gate itself comes through you
-RW = mk(G, y=25, x=-15, yaw=82, st=-20, pitch=20, sb=14, ra=-120, rr=22, rs=2, sa=2, ss=4, re=60, la=-6, lr=24, ls=2, lopen=1., le=40, hp=0, hy=6, rk=20, lk=44)
+RW = mk(G, y=22, x=-15, yaw=74, st=-28, pitch=38, sb=18, ra=-150, rr=28, rs=2, sa=3, ss=4, re=40, la=4, lr=28, ls=2, lopen=1., le=40, hp=0, hy=6, rk=20, lk=44)
 RH = mk(G, y=23, x=9, yaw=-10, st=30, pitch=54, sb=6, ra=0, rr=28.4, rs=4, sa=0, ss=14, la=178, lr=26, ls=-4, lopen=1., le=10, hp=-8, hy=6, lens=.8, lfp=-70, mood=1.)
 A5 = (.55, .12, .5)
 C['idle'] = loop_(G, 26, 1.73, lambda p, s, l: dict(y=-.7*(1-s), sb=-2.6*s, pitch=-.8*s, hp=-2.*l, ra=1.6*l, sa=2.4*l, lr=.5*s, x=.5*l))
@@ -140,7 +140,7 @@ C['lunge'] = blow(G, [(3, dict(ra=40, rr=20, sa=90, y=31)), (6, ('=', RW)), (14,
 # ---- second half: no more laughing. The blade drags, the leap, the splitter's blow
 C['atk_b'] = blow(S, [(4, dict(y=22, x=-6, yaw=86, st=-28, pitch=40, sb=20, ra=-150, rr=28, sa=184, hp=-12, lfp=0)), (10, ('+', dict(y=-1.8, st=-5, x=-1.5, sb=3))), (11.6, dict(y=38, x=1, pitch=10, sb=0, yaw=60, st=-20, ra=-200, sa=206, two=.6, lfp=-60, la=-10)), (14, ('=', TUCK, dict(y=53))), (16, ('=', TUCK)), (19.5, ('+', dict(y=2., sb=-10, pitch=-8, sa=10, x=2))), (21, ('=', DROP, dict(y=44, x=5, sa=80, ra=78, pitch=14, sb=0))), (22, ('=', DROP, dict(y=30, yaw=40, st=-10))), (23, ('=', FROG)), (24, ('+', dict(y=-1.5, sb=4))), (36, ('+', dict(y=-.4, sb=1.5, hp=3))), (39, dict(y=20, pitch=36, x=5, hp=-10)), (39, 'flip'),
     (42, dict(y=25, x=3, yaw=50, st=0, pitch=32, sb=12, two=0., ra=-450, rr=22, sa=168, ss=70, la=-60, lr=22, lens=.5)), (45.5, ('=', S, dict(y=27))), (49, ('=', S))], (22, 8, 20), (.75, .22, 1.),
-    steps=[('r', 11, 14.5, 17, dict(y=36, h=0)), ('l', 11.4, 15.5, -11, dict(y=30, h=0)), ('r', 19.8, 22.5, 28, dict(h=0, roll=0, z=14)), ('l', 20, 22.5, -23, dict(h=0, roll=0, z=-12)), ('r', 39, 43, 29, dict(z=12)), ('l', 41, 45, -25, dict(z=-8))], bury=[(22, 40)])
+    steps=[('r', 11, 14.5, 17, dict(y=36, h=0)), ('l', 11.4, 15.5, -11, dict(y=30, h=0)), ('r', 19.8, 22.5, 36, dict(h=0, roll=0, z=16)), ('l', 20, 22.5, -29, dict(h=0, roll=0, z=-12)), ('r', 39, 43, 29, dict(z=12)), ('l', 41, 45, -25, dict(z=-8))], bury=[(22, 40)])
 C['atk_c'] = blow(S, [(3, dict(y=38, x=0, yaw=54, st=-10, pitch=0, sb=-8, ra=-258, rr=26, rs=0, sa=182, ss=-90, la=-20, lr=26, hp=0, lfp=0)), (9, dict(y=38, x=-4, sb=-10, ss=-320)), (11, ('=', FW, dict(ss=-374, y=25))), (14, ('+', dict(y=-1.2, st=-5, x=-1, ss=-6))), (15, ('=', FH, dict(yaw=40, st=0, x=0, ss=-280, ra=-100, rr=12, rs=26, y=28))), (16, ('=', FH, dict(ss=-210))), (17, ('=', FH, dict(ss=-170, yaw=-14, st=26, rs=-2))), (18, ('=', L1, dict(ss=-124))), (29, ('+', dict(y=-.8, sb=2, la=-6)))], (16, 5, 9), (.5, .1, .3),
     steps=[('l', 2, 6, -27), ('r', 6, 10, 21, dict(z=10)), ('r', 13.5, 15.8, 41)])
 C['idle2'] = loop_(S, 24, 1.47, lambda p, s, l: dict(y=-1.*(1-s), sb=-4.2*s, pitch=-1.6*s, hp=-3.5*l, ra=2.4*l, sa=2.*l, la=3*l, ls=.8*s, x=.6*l))
@@ -149,7 +149,7 @@ TALL = mk(G, F(14, -14, 0, 0, 8, -6), y=47.5, x=0, yaw=46, st=-6, pitch=0, sb=2,
 HA = dict(pitch=-10, sb=-15, hp=-26, yaw=40, y=46.5, la=-62, lr=15, ls=2, le=50, x=1)
 SHIKO = mk(G, y=40, x=-16, yaw=66, st=-14, pitch=-14, sb=-16, hp=-6, sa=162, rfp=10, la=-30, lr=25, ls=0, lopen=1., le=30, rk=60)
 STAMP = mk(G, y=26.5, x=-3, yaw=50, st=-6, pitch=14, sb=14, hp=-4, sa=172, ra=-30, la=-80, lr=22, ls=-2, lopen=1., lens=.65, mood=1.)
-C['enter'] = move(TALL, [(4, ('+', dict(y=-.5, sb=2, hp=4))), (8, HA), (9.5, ('+', dict(sb=5, y=-1, sa=-7))), (11, ('+', dict(sb=-6, y=1, sa=8))), (12.5, ('+', dict(sb=5, y=-1, sa=-8))), (14, ('+', dict(sb=-6, y=1, sa=8))), (15.5, ('+', dict(sb=5, y=-1, sa=-7))), (17, ('+', dict(sb=-5, y=1, sa=7))), (20, dict(pitch=6, sb=12, hp=8, y=44, x=-3)), (25, ('+', dict(sb=2, y=-.6))), (29, ('=', SHIKO)), (32, ('+', dict(y=-.8, sb=-2, x=-.6))), (33, ('=', STAMP)), (39, ('+', dict(y=-.6, sb=2))), (43, ('=', G, dict(y=34.5, sb=-9, sa=151))), (47, ('=', G))], 48, 2.4,
+C['enter'] = move(TALL, [(4, ('+', dict(y=-.5, sb=2, hp=4))), (8, HA), (9.5, ('+', dict(sb=11, hp=12, y=-2.4, sa=-9))), (11, ('+', dict(sb=-12, hp=-13, y=2.4, sa=10))), (12.5, ('+', dict(sb=10, hp=12, y=-2.2, sa=-10))), (14, ('+', dict(sb=-11, hp=-12, y=2.2, sa=10))), (15.5, ('+', dict(sb=8, hp=9, y=-1.6, sa=-8))), (17, ('+', dict(sb=-7, hp=-8, y=1.6, sa=7))), (20, dict(pitch=6, sb=12, hp=8, y=44, x=-3)), (25, ('+', dict(sb=2, y=-.6))), (29, ('=', SHIKO)), (32, ('+', dict(y=-.8, sb=-2, x=-.6))), (33, ('=', STAMP)), (39, ('+', dict(y=-.6, sb=2))), (43, ('=', G, dict(y=34.5, sb=-9, sa=151))), (47, ('=', G))], 48, 2.4,
     steps=[('l', 19, 24, -27, dict(z=-8)), ('r', 25, 29, 25, dict(y=22, z=16, h=0, roll=0)), ('r', 32, 33, 27, dict(z=10, h=0, roll=0))])
 C['taunt'] = move(G, [(4, dict(x=4, y=30, yaw=40, st=-4, pitch=14, sb=12, hp=2, hr=10, la=2, lr=27, ls=6, le=20, lopen=1., sa=150)), (8, ('+', dict(y=-.6))), (10, dict(la=26, lr=19, sa=140)), (12, dict(la=2, lr=27, sa=157)), (14, dict(la=26, lr=19, sa=140)), (16, dict(la=2, lr=27, sa=157)), (20, ('+', dict(y=-.5, hr=2))), (24, dict(x=-6, y=33, yaw=52, pitch=-10, sb=-12, hp=-26, hr=0, la=-62, lr=15, ls=2, le=50, lopen=0.)), (26, ('+', dict(sb=5, sa=-6))), (28, ('+', dict(sb=-5, sa=6))), (30, ('+', dict(sb=5, sa=-6))), (32, ('+', dict(sb=-4, sa=5))), (36, ('=', G, dict(y=31.5))), (39, ('=', G))], 40, 2.0)
 def amble():
@@ -182,7 +182,7 @@ def rest():
     pin(c['poses'], 0, 26, POST); return c
 C['down'] = rest(); [C['fall']['poses'].__setitem__(i, dict(C['down']['poses'][0])) for i in (53,)]
 # ---- a tree falls the way a tree falls: nothing, nothing, all at once
-C['die1'] = move(mk(FLUNG, x=-6), [(1.5, ('=', FLUNG, dict(x=-10, y=40, sb=-20))), (4, dict(y=46, x=-12, pitch=-6, sb=-10, hp=-20, ra=-40, sa=-66, la=-30, rfp=0)), (11, ('+', dict(pitch=-7, sb=-3, y=.6, x=-2))), (14, dict(y=36, x=-20, pitch=-36, sb=-10, ra=40, sa=70, la=50, hp=-40, rfp=26, lfp=10)), (17, dict(y=11, x=-29, pitch=-80, sb=-8, hp=-82, ra=110, rr=27, rs=8, sa=120, la=124, lr=27, rfp=60, lfp=50)), (18.5, dict(y=13, pitch=-76, sb=2)), (20, dict(y=10, pitch=-85, sb=2, hp=-88, ra=196, rr=16, sa=185, la=196, rfp=56, lfp=48)), (24, ('+', dict(y=-.4)))], 32, 1.0,
+C['die1'] = move(mk(FLUNG, x=-6), [(1.5, ('=', FLUNG, dict(x=-10, y=40, sb=-20))), (4, dict(y=46, x=-12, pitch=-6, sb=-10, hp=-20, ra=-40, sa=-66, la=-30, rfp=0)), (11, ('+', dict(pitch=-7, sb=-3, y=.6, x=-2))), (14, dict(y=36, x=-20, pitch=-36, sb=-10, ra=40, sa=70, la=50, hp=-40, rfp=26, lfp=10)), (17, dict(y=11, x=-29, pitch=-80, sb=-8, hp=-82, ra=110, rr=27, rs=8, sa=120, la=124, lr=27, rfp=60, lfp=50)), (18.5, dict(y=13, pitch=-76, sb=2)), (20, dict(y=10, pitch=-85, sb=2, hp=-88, ra=188, rr=27, sa=184, la=-6, lr=24, rfp=56, lfp=48)), (24, ('+', dict(y=-.4)))], 32, 1.0,
     steps=[('l', 0, 2, -20, dict(h=1)), ('r', 1, 4, 6), ('r', 13, 17, 15, dict(y=10, h=0, roll=0)), ('r', 17, 20, 15, dict(y=2, h=0, roll=0)), ('l', 13, 18, 4, dict(y=4, h=0, roll=0)), ('l', 18, 20, 5, dict(y=1, h=0, roll=0))])
 C['die2'] = move(mk(OPEN, y=34, sb=20), [(3, ('=', OPEN, dict(sb=36))), (9, dict(y=36, x=0, pitch=6, sb=6, hp=-4, ra=20, sa=-50, two=1., yaw=34, st=-4)), (12, ('=', KNEEL, dict(y=34, sa=-88, sb=10, hp=0, lfp=-30))), (17, ('+', dict(y=-1, sb=3))), (22, ('=', KNEEL, dict(y=16, x=-6, sb=16, hp=10, rfp=-84))), (28, ('+', dict(sb=3))), (33, dict(sb=34, hp=54, y=15, pitch=14)), (36, ('+', dict(sb=3, hp=3)))], 42, 1.53, steps=[('l', 5, 10, -18), ('r', 17, 22, -6, dict(h=1))], pins=[(12, 42, POST)], bury=[(10, 42)])
 C['die1']['hold'] = C['die2']['hold'] = True
