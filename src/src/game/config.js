@@ -73,9 +73,9 @@ export const WEATHER = {
 
 // difficulty = how quick the other drivers are and how much traffic there is
 export const DIFFICULTY = {
-  chill: { name: 'EASY', pace: 0.83, band: 0.16, traffic: 0.6, damage: 0.25 },
-  street: { name: 'NORMAL', pace: 0.94, band: 0.1, traffic: 1, damage: 0.45 },
-  redline: { name: 'HARD', pace: 1.0, band: 0.05, traffic: 1.25, damage: 0.75 },
+  chill: { name: 'EASY', pace: 0.83, band: 0.27, traffic: 0.6, damage: 0.14 },
+  street: { name: 'NORMAL', pace: 0.925, band: 0.15, traffic: 1, damage: 0.24 },
+  redline: { name: 'HARD', pace: 1.0, band: 0.05, traffic: 1.25, damage: 0.45 },
 };
 
 // what each mode turns on. laps 0 = until you park or open the tenth file

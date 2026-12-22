@@ -15,6 +15,7 @@ const KEYS = {
 };
 const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const clock = (t, d = 2) => { if (!t) return '-:--.--'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
+const cap = (n) => n[0] + n.slice(1).toLowerCase();
 const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
 
@@ -45,7 +46,7 @@ function CircuitMap({ names, children, className = '' }) {
     </svg>
   );
 }
-const LABELS = [['skyway', 'Skyway', 620, -120, 'middle'], ['lantern', 'Lantern Row', 1330, 250, 'start'], ['tunnel', 'Underline', 1190, 700, 'start'], ['docks', 'The Docks', 560, 900, 'middle'], ['bridge', 'Kite Bridge', -120, 560, 'start'], ['coil', 'The Coil', -90, -300, 'middle']];
+const LABELS = [['skyway', 'Skyway', 620, 20, 'middle'], ['lantern', 'Lantern Row', 1270, 470, 'end'], ['tunnel', 'Underline', 800, 740, 'middle'], ['docks', 'The Docks', 143, 1230, 'middle'], ['bridge', 'Kite Bridge', -140, 520, 'start'], ['coil', 'The Coil', -120, -270, 'start']];
 
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
 const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 6H22M17 1l5 5-5 5', 'M5 22V11C5 6 9 3 13 3S20 6 20 11V20M15 15l5 5 5-5'];
@@ -59,7 +60,7 @@ const Hud = forwardRef(function Hud({ touch, metric }, ref) {
       sty('rpm', '--v', Math.min(1, t.rpm).toFixed(2)); sty('boost', '--v', t.boost.toFixed(3)); cls('boost', 'full', t.boost > 0.98); cls('boost', 'on', !!t.boosting); cls('boost', 'charging', t.drift > 0 || t.draft > 0.4);
       const race = t.field > 1; cls('pos', 'hide', !race); if (race) { put('posN', String(t.pos)); put('posF', `/${t.field}`); }
       put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
-      put('gap', race && t.ahead ? `${t.ahead.name} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : race && t.behind ? `${t.behind.name} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
+      put('gap', race && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : race && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
       cls('hp', 'hide', !t.damage); sty('hp', '--v', t.hp.toFixed(2)); cls('hp', 'low', t.hp < 0.35); cls('files', 'hide', t.mode === 'trial'); put('filesN', `${t.files}/10`);
       // what is coming: one sign, the most urgent thing
       const c = t.corner, f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.bust > 0.05 ? 'bust' : f && !(c && c.brake) ? 'fork' : c && (c.level > 1 || c.brake) ? 'turn' : '';
@@ -179,15 +180,15 @@ export default function Shell() {
       case 'casefile': { const p = projects[e.idx]; if (p) { addDecrypted(p.slug); say(p.title, e.n >= 10 ? STORY.fileLast : STORY.fileOpen.replace('{n}', e.n), 'file', 2400); } break; }
       case 'police': say(...STORY.police, 'bad', 2600); break;
       case 'escaped': say(...STORY.escaped, 'good'); break;
-      case 'overtake': say(`${NTH[e.pos]} place`, e.who ? `Past ${e.who}` : '', 'good', 1500); break;
-      case 'overtaken': say(`${NTH[e.pos]} place`, e.who ? `${e.who} got by` : '', '', 1500); break;
-      case 'mistake': say(STORY.mistake.replace('{who}', e.who), 'Go now', 'good', 1500); break;
+      case 'overtake': say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
+      case 'overtaken': say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
+      case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
       case 'drift-end': if (e.t > 1.4) say(`${e.t.toFixed(1)} s drift`, '', '', 1100); break;
       case 'nearmiss': break;
       case 'lap': say(e.final ? 'Final lap' : `Lap ${e.lap}`, clock(e.t), '', 2400); break;
       case 'split': { if (e.last) break; const b = getBestBy(`rl:lap:${L.cfg.car}`); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), e.name, d < 0 ? 'good' : 'slow', 1700); } break; }
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') say(e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', clock(e.time), 'good', 1600); break;
-      case 'outro': setToast(null); setPhase('end'); setTimeout(() => setShown(true), 850); break;
+      case 'outro': setToast(null); setPhase('end'); setTimeout(() => setShown(true), 700); break;
       case 'pad-start': if (L.phase === 'race') togglePause(); else begin(); break;
       case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
       case 'pad-cam': if (L.phase === 'race') eng()?.cycleCam(); break;
@@ -334,7 +335,7 @@ export default function Shell() {
             {final.splitsOf && (
               <ol className="rl-splits">{SECTORS.map((s, i) => { const d = final.prev?.splits ? ofSplit(i) - ofPrev(i) : null; return <li key={s.name}><span>{s.name.toLowerCase()}</span><b>{ofSplit(i).toFixed(2)}</b>{d != null && <em className={d < 0 ? 'up' : 'down'}>{delta(d)}</em>}</li>; })}</ol>
             )}
-            {final.mode === 'race' && final.reason === 'finish' && <ol className="rl-table">{final.standings.map((s, i) => <li key={s.name} className={s.you ? 'you' : ''}><i>{i + 1}</i><span>{s.you ? 'You' : s.name}</span><b>{s.home ? (i ? `+${(s.home - final.standings[0].home).toFixed(1)}` : clock(s.home, 1)) : 'on the road'}</b></li>)}</ol>}
+            {final.mode === 'race' && final.reason === 'finish' && <ol className="rl-table">{final.standings.map((s, i) => <li key={s.name} className={s.you ? 'you' : ''}><i>{i + 1}</i><span>{s.you ? 'You' : cap(s.name)}</span><b>{s.home ? (i ? `+${(s.home - final.standings[0].home).toFixed(1)}` : clock(s.home, 1)) : 'on the road'}</b></li>)}</ol>}
             {final.mode !== 'trial' && (
               <div className="rl-opened">
                 <h3>{final.found.length ? `${final.found.length} case ${final.found.length === 1 ? 'file' : 'files'} found. Open one:` : 'No case files this time. Look for the yellow folders.'}</h3>

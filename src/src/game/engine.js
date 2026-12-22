@@ -135,7 +135,7 @@ export function createRedline(canvas, opts = {}) {
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    const raw = Math.min(0.1, (now - last) / 1000 || 0.016); last = now;
+    const raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now;
     if (paused || lost) return;
     if (sim.mode === 'play') feed();
     const dt = Math.min(raw, 0.05);

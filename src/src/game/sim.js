@@ -209,12 +209,13 @@ export function createSim(opts = {}) {
   }
 
   function stepRivals(dt) {
+    if (S.hp > 0 && S.hp < 0.5 && !S.over && !S.done && S.time - (S.hurtT || 0) > 6) S.hp = Math.min(0.5, S.hp + dt * 0.03); // keep it clean for a while and the car comes back
     const D = diff();
     for (const R of S.rivals) {
       const g = R.d - S.d; // + = ahead of you
       // the band: a few percent either way, over hundreds of metres. You should never see it work.
       let pace = D.pace * R.pace;
-      if (g > 45) pace *= 1 - Math.min(D.band, (g - 45) / 2400);
+      if (g > 45) pace *= 1 - Math.min(D.band, (g - 45) / 1500);
       else if (g < -35) pace *= 1 + Math.min(0.045, (-g - 35) / 3000);
       const s = wrap(R.d), [c, cd] = nextCorner(s);
       const closeBehind = g > 3 && g < 24 && !S.pi;
