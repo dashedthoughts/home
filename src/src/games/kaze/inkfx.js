@@ -80,6 +80,10 @@ export class InkFx {
     this.streaks = Array.from({ length: 12 }, () => ({ on: 0 })); this.sti = 0; this.strands = Array.from({ length: 6 }, () => ({ on: 0 })); this.sri = 0; this.parries = Array.from({ length: 3 }, () => ({ on: 0 })); this.pai = 0; this.sparks = Array.from({ length: 9 }, () => ({ on: 0 })); this.spk = 0;
     this.foot = typeof document === 'undefined' ? null : blotSprite(5, 16, 7, true);
   }
+  // the painting is over and the world comes back: nothing may still be flying from a cut that ended a painting ago
+  settle() { for (const a of [this.drops, this.motes, this.ink, this.splats, this.streaks, this.strands, this.parries, this.sparks, this.kb, this.moments, this.fk || []]) for (const p of a) p.on = 0; this.dripQ = 0; this.parryPend = null; }
+  // a new run: the same air, and the paper clean
+  clear() { this.settle(); this.reset(); this.low = 0; this.wash = null; this.open.t = 9; this.lastPhase = ''; this.crack.t = 9; this.tell = new Tell(); const P = this.petals; for (const q of P.p) q.on = 0; P.fallAll = false; P.inten = 0; P.duelT = 0; P.freeze = 0; P.storm = 0; }
   reset() { for (const a of [this.stains, this.drops, this.motes, this.pools, this.ink, this.splats, this.streaks, this.strands, this.parries, this.sparks]) for (const p of a) p.on = 0; this.seen.clear(); this.dead.clear(); this.inky = 0; this.dripQ = 0; }
   stain(x, y, r, life, foot, face) {
     this.si = (this.si + 1) % (this.capS || N_STAIN); const p = this.stains[this.si];
