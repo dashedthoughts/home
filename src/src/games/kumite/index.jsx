@@ -166,8 +166,8 @@ function EndingArt({ id }) {
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = 640, H = 360, d = Math.min(2, window.devicePixelRatio || 1); c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const stage = { rin: 'viaduct', ganji: 'alley', suzu: 'roof', sayo: 'roof' }[id];
     try {
-      const s = 1.62, gy = H * 0.9, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); g.fillStyle = 'rgba(20,6,40,0.24)'; g.fillRect(0, 0, W, H);
-      const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.06, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
+      const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); g.fillStyle = 'rgba(20,6,40,0.24)'; g.fillRect(0, 0, W, H);
+      const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
       const bx = W * 0.62, by = gy + 6, open = id !== 'rin', w = 34 * s, h = 25 * s; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(bx + 6, by + 2, w * 0.72, 7 * s, 0, 0, 7); g.fill(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#120a1c'; const P = (pts, col) => { g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(bx + v[0] * w, by - v[1] * h) : g.moveTo(bx + v[0] * w, by - v[1] * h))); g.closePath(); g.stroke(); g.fillStyle = col; g.fill(); };
       if (open) { P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#5a3420'); const gl = g.createRadialGradient(bx + 4, by - h * 1.1, 2, bx + 4, by - h * 1.1, w * 1.5); const cc = FIGHTERS[id].color; gl.addColorStop(0, cc + 'cc'); gl.addColorStop(1, cc + '00'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.fillRect(bx - w * 2, by - h * 3, w * 4, h * 4); g.globalCompositeOperation = 'source-over'; P([[-0.25, 1.3], [-0.55, 1.75], [0.35, 1.8], [0.75, 1.3]], '#c98f58'); }
@@ -333,7 +333,7 @@ export default function NeonKumite({ onExit }) {
       reset: () => E.reset(),
       startMatch: (o = {}) => {
         const cfg = { p1: o.p1 || 'rin', p2: o.p2 || 'ganji', cpu: [!!o.cpu1, o.cpu2 !== false], level: o.level || 2, stage: o.stage || 'viaduct', mode: o.mode || 'versus', rival: !!o.rival };
-        setOverlay(null); setPaused(false); setMode(cfg.mode); setScreen('fight'); E.start(cfg); E.manual = o.manual !== false; return true;
+        setLesson(null); setTip(false); setOverlay(null); setPaused(false); setMode(cfg.mode); setScreen('fight'); E.start(cfg); E.manual = o.manual !== false; return true;
       },
       pause: () => { if (!ui.current.paused) togglePause(); }, resume: () => { if (ui.current.paused) togglePause(); },
       setScreen: (s) => setScreen(s), overlay: (o) => setOverlay(o),
@@ -495,7 +495,7 @@ export default function NeonKumite({ onExit }) {
         <div className="nk-select is-top" data-menu>
           <header className="nk-select__head">
             <button type="button" className="nk-btn nk-btn--ghost nk-btn--sm" data-back onClick={() => (pick.step === 1 ? setPick({ ...pick, step: 0 }) : backToTitle())}>Back</button>
-            <h2>{mode === 'arcade' ? 'ARCADE · CHOOSE YOUR FIGHTER' : pick.step === 0 ? (mode === 'versus2' ? 'PLAYER 1 · CHOOSE' : 'CHOOSE YOUR FIGHTER') : mode === 'versus2' ? 'PLAYER 2 · CHOOSE' : mode === 'training' ? 'CHOOSE THE DUMMY' : 'CHOOSE THE CPU OPPONENT'}</h2>
+            <h2>{mode === 'arcade' ? 'CHOOSE YOUR FIGHTER' : pick.step === 0 ? (mode === 'versus2' ? 'PLAYER 1 · CHOOSE' : 'CHOOSE YOUR FIGHTER') : mode === 'versus2' ? 'PLAYER 2 · CHOOSE' : mode === 'training' ? 'CHOOSE THE DUMMY' : 'CHOOSE THE CPU OPPONENT'}</h2>
             {(mode === 'arcade' || mode === 'versus') && <span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" className={pick.level === l ? 'is-on' : ''} onClick={() => setPick({ ...pick, level: l })}>{LEVELS[l].name}</button>)}</span>}
           </header>
           <div className={'nk-pick' + (pick.step === 1 ? ' is-two' : '')}>
@@ -577,7 +577,7 @@ export default function NeonKumite({ onExit }) {
               <h2>{resultLine(result, screen).title}</h2>
               <p className="nk-result__sub">{resultLine(result, screen).sub}</p>
               {screen === 'ending' ? STORY.ending[result.ids[0]].map((l, k) => <p className="nk-story__line" key={k}>{l}</p>) : <p className="nk-quote">“{result.quote}”</p>}
-              <p className="nk-score"><b>{result.wins[0]}</b><span> : </span><b>{result.wins[1]}</b><small>{result.cpu && result.cpu[0] ? ' CPU · CPU' : result.cpu && result.cpu[1] ? ' YOU · CPU' : ' P1 · P2'}</small>{result.mode === 'arcade' && arcade ? ` · fight ${Math.min(arcade.idx + (result.next ? 0 : 1), ladder.length)} of ${ladder.length}` : ''}</p>
+              {screen !== 'ending' && <p className="nk-score"><b>{result.wins[0]}</b><span> : </span><b>{result.wins[1]}</b><small>{result.cpu && result.cpu[0] ? ' CPU · CPU' : result.cpu && result.cpu[1] ? ' YOU · CPU' : ' P1 · P2'}</small>{result.mode === 'arcade' && arcade ? ` · fight ${Math.min(arcade.idx + (result.next ? 0 : 1), ladder.length)} of ${ladder.length}` : ''}</p>}
             </div>
           </div>
           <nav className="nk-menu nk-menu--row">
