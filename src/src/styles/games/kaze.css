@@ -197,18 +197,14 @@
 .kz-opt:focus-visible { outline: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: rgba(184, 50, 30, 0.75); }
 .kz-haiku .kz-h span { font-size: 0.95rem; }
 @media (hover: none) { .kz-menu .kz-btn:focus-visible, .kz-opt:focus-visible { text-decoration: none; } }
-/* [inkfx] phone pass: safe areas, clear of the duel letterbox, outlines that read over plates and the red sky */
+/* [inkfx] phone pass: safe areas, outlines that read over plates and the red sky */
 .kz-pad { right: calc(max(16px, 3vw) + env(safe-area-inset-right, 0px)); bottom: calc(max(14px, 3vh) + env(safe-area-inset-bottom, 0px)); }
 .kz-stick { left: calc(max(16px, 3vw) + env(safe-area-inset-left, 0px)); bottom: calc(max(16px, 4vh) + env(safe-area-inset-bottom, 0px)); }
-.kz-touch--lb .kz-pad { bottom: calc(10vh + 8px + env(safe-area-inset-bottom, 0px)); }
-.kz-touch--lb .kz-stick { bottom: calc(10vh + 10px + env(safe-area-inset-bottom, 0px)); }
 .kz .kz-tb, .kz .kz-heal { opacity: 0.92; border: 1.5px solid rgba(42, 38, 34, 0.72); background: rgba(var(--kz-wash), 0.5); box-shadow: 0 0 0 1px rgba(var(--kz-wash), 0.55); }
 .kz .kz-tb--ctx { border-color: rgba(184, 50, 30, 0.8); }
 @media (max-height: 480px) and (orientation: landscape) {
   .kz-pad { right: calc(max(10px, 2vw) + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   .kz-stick { left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .kz-touch--lb .kz-pad { bottom: calc(10vh + 6px + env(safe-area-inset-bottom, 0px)); }
-  .kz-touch--lb .kz-stick { bottom: calc(10vh + 8px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* changing what he carries: a small button above the wind */
@@ -238,11 +234,10 @@
 /* every thumb has its own ground. The pad's square is not a button, only the circles in it are; Heal stands alone above the stick */
 .kz-touch > .kz-pad { pointer-events: none; } .kz-pad > * { pointer-events: auto; touch-action: none; }
 .kz-heal { right: auto; left: calc(max(16px, 3vw) + env(safe-area-inset-left, 0px)); bottom: calc(max(16px, 4vh) + 136px + env(safe-area-inset-bottom, 0px)); }
-.kz-touch--lb .kz-heal { bottom: calc(10vh + 146px + env(safe-area-inset-bottom, 0px)); }
 .kz .kz-heal.is-off { visibility: hidden; }
 @media (max-height: 480px) and (orientation: landscape) {
   .kz-heal { left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(122px + env(safe-area-inset-bottom, 0px)); }
-  .kz-touch--lb .kz-heal { bottom: calc(10vh + 120px + env(safe-area-inset-bottom, 0px)); }
 }
+.kz--play .kz-pausebtn--bar { color: rgba(239, 230, 210, 0.75); text-shadow: 0 0 5px rgba(14, 12, 10, 0.8); } /* over the black bar of a duel or a painting */
 /* led by a pad: whatever has the focus says so, sliders and small words too */
 .kz[data-pad] input:focus, .kz[data-pad] .kz-seg button:focus, .kz[data-pad] .kz-key:focus { outline: 2px solid var(--kz-red); outline-offset: 3px; }

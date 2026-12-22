@@ -258,12 +258,12 @@ function Controls({ E, act }) {
 function PlayLayer({ E, ui, act, onExit }) {
   const s = E.s;
   return (<>
-    <button type="button" className="kz-pausebtn" onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
+    <button type="button" className={`kz-pausebtn${ui.cine || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
     {(ui.phase === 'narr' || ui.phase === 'ending') && <Story E={E} s={s} key={ui.phase + s.ch + (s.prologue ? 'p' : '')} />}
     {ui.phase === 'credits' && <Credits E={E} />}
     {ui.phase === 'fin' && <Fin E={E} act={act} onExit={onExit} />}
-    {ui.mode === 'touch' && !ui.cine && ['play', 'standoff', 'dead'].includes(ui.phase) && <Touch E={E} ui={ui} />}
+    {ui.mode === 'touch' && !ui.cine && (ui.phase === 'play' || ui.phase === 'standoff') && <Touch E={E} ui={ui} />}
   </>);
 }
 // the words under a painting: each line comes and goes by the sim's own clock, so a pause or a slow machine never splits them
@@ -312,7 +312,7 @@ function Fin({ E, act, onExit }) {
 function Touch({ E, ui }) {
   const stick = useRef(null), knob = useRef(null), pid = useRef(null);
   const T = E.input.touch;
-  useEffect(() => () => { for (const k in T) T[k] = false; }, []); // the glass is taken away under the thumb: whatever it held is let go
+  const facing = ui.phase === 'standoff'; useEffect(() => () => { for (const k in T) T[k] = false; }, [facing]); // the glass is taken away under the thumb: whatever it held is let go
   const move = (e) => {
     const r = stick.current.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2), m = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
@@ -322,8 +322,9 @@ function Touch({ E, ui }) {
   };
   const end = () => { pid.current = null; T.left = T.right = T.run = T.up = false; if (knob.current) knob.current.style.transform = ''; };
   const hold = (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); T[k] = true; E.input.mode = 'touch'; E.audio.start(); if (k === 'ctx') E.touchCtx = true; }, onPointerUp: () => { T[k] = false; }, onPointerCancel: () => { T[k] = false; }, onLostPointerCapture: () => { T[k] = false; }, onPointerLeave: () => { T[k] = false; } });
-  const ctxLabel = ui.phase === 'standoff' ? 'Focus' : ui.near === 'bow' ? 'Bow' : ui.near === 'sit' ? 'Sit' : ui.near === 'take' ? 'Take' : 'Wind';
-  return (<div className={`kz-touch${ui.lb ? ' kz-touch--lb' : ''}`}> {/* [inkfx] buttons lift clear of the duel letterbox */}
+  const ctxLabel = ui.near === 'bow' ? 'Bow' : ui.near === 'sit' ? 'Sit' : ui.near === 'take' ? 'Take' : 'Wind';
+  if (facing) return (<div className="kz-touch" key="facing"><div className="kz-pad"><button type="button" className="kz-tb kz-tb--ctx" {...hold('ctx')}>Focus</button></div></div>); // one cut, one button
+  return (<div className="kz-touch" key="free">
     <div className="kz-stick" ref={stick} onPointerDown={(e) => { e.preventDefault(); pid.current = e.pointerId; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => { if (pid.current === e.pointerId) move(e); }} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><div className="kz-stick__knob" ref={knob} /></div>
     <button type="button" className={'kz-heal' + (ui.canHeal ? '' : ' is-off')} {...hold('heal')} aria-label="Heal" aria-hidden={!ui.canHeal}>Heal</button>
     <div className="kz-pad">

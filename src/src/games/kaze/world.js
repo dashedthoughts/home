@@ -148,7 +148,7 @@ export class World {
 
   // ---------- behind the figures ----------
   back(g, r, s) {
-    const v = this.v = r.v; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; v.lb = r.lb; v.portrait = r.portrait;
+    const v = this.v = r.v; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; v.lb = r.duel; v.portrait = r.portrait;
     if (!this.C) { this.plain(g, r); return; }
     const C = this.C, x = s.p.x, W = v.W, H = v.H, dev = this.dev, L = (n) => C.layers.find((l) => l.name === n);
     g.fillStyle = this.paper; g.fillRect(0, 0, W, H);
