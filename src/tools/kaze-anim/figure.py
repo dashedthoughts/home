@@ -6,7 +6,7 @@ from cloth import Grid, ring
 SKIN, HAIR, COAT, HAK_R, HAK_L, WRAP, SANDAL, SASH, HAT, BLADE, HILT, SAYA, TAIL, SLV_R, SLV_L, ARMOR, BEARD, STRAP, SCARF, WOOD, STRAW, EYE, HATIN, COLLAR, PROP = range(1, 26)
 
 def look(**k):
-    d = dict(name='ren', body={}, girth=1., hak='long', hakw=1.12, tails=30., sleeve=.74, sleevew=1., wraps=True, hat='kasa', hair='knot', beard=0, armor=None,
+    d = dict(name='ren', body={}, girth=1., hak='long', hakw=1.12, tails=22., sleeve=.74, sleevew=1., wraps=True, hat='kasa', hair='knot', beard=0, armor=None,
              scarf=True, red=[SCARF], weapon='katana', saya=True, bare=False, face='man', cape=None, headband=False, mask=None)
     d.update(k); d['B'] = dict(BODY); d['B'].update(d['body']); d['B']['girth'] = d['girth']; return d
 
@@ -24,7 +24,7 @@ class Figure:
             nr = 12; na = 20; w = L['hakw']*(.5+.5*G); long = L['hak'] == 'long'
             H = (s.B['thigh']+s.B['shank'])*(.965 if long else .74)
             t = np.linspace(0, 1, nr)
-            rad = np.interp(t, [0, .25, .55, .8, 1], [7.0, 10.0, 12.2, 14.4, 16.6] if long else [6.4, 8.0, 8.8, 7.8, 4.1])*w
+            rad = np.interp(t, [0, .25, .55, .8, 1], [6.7, 8.3, 9.2, 10.2, 11.6] if long else [6.4, 8.0, 8.8, 7.8, 4.1])*w
             ln = H*(1.02 if long else 1.13)
             for sg, part in ((1, HAK_R), (-1, HAK_L)):
                 R = np.stack([ring(np.array([0, -ln*ti, 0]), np.array([1., 0, 0]), np.array([0, 0, 1.]), r, r*(.86+.1*ti), na) for ti, r in zip(t, rad)])
@@ -36,7 +36,7 @@ class Figure:
         if L['sleeve']:
             nr = 8; na = 14; t = np.linspace(0, 1, nr); ln = s.B['upper']+s.B['fore']*L['sleeve']
             for sg, part in ((1, SLV_R), (-1, SLV_L)):
-                r = np.interp(t, [0, .14, 1], [3.6, 5.8, 11.2])*L['sleevew']*(.6+.4*G)
+                r = np.interp(t, [0, .14, 1], [3.6, 5.2, 8.4])*L['sleevew']*(.6+.4*G)
                 R = np.stack([ring(np.array([0, -ln*ti, 0]), np.array([1., 0, 0]), np.array([0, 0, 1.]), ri*1.15, ri*.9, na) for ti, ri in zip(t, r)])
                 g = Grid(R, True, part, stiff=(1., 1., .3, .15)); g.kind = 'slv'; g.sg = sg; g.ln = ln; s.g.append(g)
         if L['cape']:
@@ -122,12 +122,19 @@ class Figure:
     def simulate(s, J0, J1, dt, wind):
         c0, c1 = s.caps(J0), s.caps(J1); w0 = np.asarray(wind, float)
         for g in s.g:
-            wind = w0+np.array([-125., 20., 0]) if g.kind == 'scarf' else w0+np.array([-34., 0, 0]) if g.kind == 'ribbon' else w0+np.array([-46., -40., 0]) if g.kind == 'mane' else w0
+            wind = w0+np.array([-300., 6., 0]) if g.kind == 'scarf' else w0+np.array([-34., 0, 0]) if g.kind == 'ribbon' else w0+np.array([-46., -40., 0]) if g.kind == 'mane' else w0
             sub, it = (5, 7)
             dr = 3.4 if g.kind in ('tail', 'cape') else 2.4
             if g.kind in ('scarf', 'ribbon', 'mane'): dr = 7.5 if g.kind == 'scarf' else 3.2 if g.kind == 'mane' else 5.
             g.step(s.pins(g, J0), s.pins(g, J1), c0, c1, dt, wind, sub=sub, iters=it, drag=dr, guide0=s.guide(g, J0), guide1=s.guide(g, J1))
-    def snapshot(s): return [g.X.copy() for g in s.g]
+    def snapshot(s):
+        out = []
+        for g in s.g:
+            X = g.X.copy()
+            if g.kind == 'scarf': # it may lift and whip, but never flies forward across the man in front of him
+                x0 = X[:3, 0].mean(); f = X[:, 0]-x0; X[:, 0] = x0+np.where(f > 4, 4-.75*(f-4), f)  # it folds back over his shoulder
+            out.append(X)
+        return out
     def wave(s, X, ph, amp=1.):
         X = list(X)
         for i, g in enumerate(s.g):
@@ -142,11 +149,11 @@ class Figure:
         out = []
         for g, x in zip(s.g, X):
             G = x.reshape(g.nr, g.na, 3); na, nr = g.na, g.nr
-            if g.kind == 'hak' and g.long: cols = [(0, 3.2), (na//8, 2.6), (na//4, 3.0), (na*3//8, 2.6), (na//2, 3.4), (na*5//8, 2.4), (na*7//8, 2.4)]; r0 = nr//2; ov = 1.9; h0 = .9
-            elif g.kind == 'tail': cols = [(2, 2.2), (na//3, 2.8), (na//2, 3.2), (2*na//3, 2.8), (na-3, 2.2)]; r0 = nr//2; ov = 2.2; h0 = .9
-            elif g.kind == 'slv': cols = [(0, 2.6), (1, 2.0), (na-2, 2.0)]; r0 = nr//2-1; ov = 1.6; h0 = .8
-            elif g.kind == 'mane': cols = [(0, 1.8), (na//4, 1.5), (na//2, 2.2), (3*na//4, 1.5)]; r0 = nr//2; ov = 2.0; h0 = .9
-            elif g.kind == 'cape': cols = [(c, 2.6) for c in range(1, na, 3)]; r0 = nr//2; ov = 1.8; h0 = .9
+            if g.kind == 'hak' and g.long: cols = [(0, 3.2), (na//8, 2.6), (na//4, 3.0), (na*3//8, 2.6), (na//2, 3.4), (na*5//8, 2.4), (na*7//8, 2.4)]; r0 = nr//2; ov = 1.41; h0 = .9
+            elif g.kind == 'tail': cols = [(2, 2.2), (na//3, 2.8), (na//2, 3.2), (2*na//3, 2.8), (na-3, 2.2)]; r0 = nr//2; ov = 1.54; h0 = .9
+            elif g.kind == 'slv': cols = [(0, 2.6), (1, 2.0), (na-2, 2.0)]; r0 = nr//2-1; ov = 1.27; h0 = .8
+            elif g.kind == 'mane': cols = [(0, 1.8), (na//4, 1.5), (na//2, 2.2), (3*na//4, 1.5)]; r0 = nr//2; ov = 1.45; h0 = .9
+            elif g.kind == 'cape': cols = [(c, 2.6) for c in range(1, na, 3)]; r0 = nr//2; ov = 1.36; h0 = .9
             else: continue
             for c, w in cols:
                 p = G[r0:, c]; e = p[-1]-p[-2]; e2 = p[-1]-p[-3]; tip = [p[-1]+e*.5+e2*.25*q for q in np.linspace(.6, ov, 4)]; tip = [t if t[1] > .4 else np.array([t[0], .4, t[2]]) for t in tip]
