@@ -14,8 +14,8 @@ SPIT = lg(32, G, F(42, -32, 0, -68), back='l', y=24, x=14, yaw=-10, st=34, pitch
 OVER = f(G, F(-16, 8, 0, 20, 0, 24, 24, 10), y=45, x=-11, yaw=70, st=8, pitch=-14, sb=-16, ra=118, rr=24, rs=0, re=50, le=50, sa=-18, ss=0, grip=-26., slide=0., hp=8, hy=8, rk=20, lk=30)
 DOWN = lg(28, G, F(-34, 38, -62, 0), y=30, x=9, yaw=34, st=-6, pitch=42, sb=14, ra=2, rr=26, rs=0, sa=-26, ss=14, grip=-13., slide=-12., hp=8, hy=8, re=30, le=30, lens=.6)
 NAILED = lg(30, DOWN, y=25, x=12, pitch=48, sb=20, ra=-24, rr=26, sa=-27, hp=14)
-GUARDP = lg(25, G, F(-30, 24, -34, 0), y=33, x=-6, yaw=64, st=0, pitch=12, sb=10, ra=-60, rr=15, rs=2, sa=62, grip=-24., slide=-4., hp=4, hy=10, le=30, re=30)
-KNOCK = f(G, F(-27, 22, -10, 32, 0, 3), y=43, x=-14, yaw=44, st=-24, pitch=-26, sb=-30, two=0., lopen=1., ra=-150, rr=26, sa=34, slide=-6., la=44, lr=27, hp=-40, hr=-10, hy=14)
+GUARDP = lg(25, G, F(-30, 24, -34, 0), y=31, x=-9, yaw=58, st=4, pitch=4, sb=6, ra=-30, rr=26, rs=0, sa=74, ss=0, grip=-20., slide=-4., hp=4, hy=10, le=10, re=10)
+KNOCK = f(G, F(-27, 22, -10, 32, 0, 3), y=43, x=-14, yaw=44, st=-24, pitch=-26, sb=-30, two=0., lopen=1., ra=-150, rr=26, sa=34, slide=-6., la=44, lr=27, hp=-22, hr=-10, hy=14)
 FOLD = lg(28, G, F(-30, 22, -40, 0), y=31, x=-12, yaw=80, st=10, pitch=36, sb=44, sr=-8, two=.0, lopen=1., ra=-50, rr=24, sa=-14, slide=-4., la=-46, lr=16, ls=4, hp=54, hy=-8)
 HANG = mk(G, F(-20, 16, 0, 0, 0, 0, 40, 30), y=33, x=-14, yaw=40, st=0, pitch=34, sb=34, two=1., grip=-13., ra=16, rr=27, rs=0, sa=88, ss=0, slide=-20., hp=44, hy=14, rk=60, lk=50, re=6, le=6, lens=.25)
 ATT = f(G, F(-1, 1, 0, 0, 0, 0, 22, 22), y=51, x=-3, yaw=40, st=0, pitch=-2, sb=-4, two=0., lopen=0., ra=-10, rr=21, rs=2, re=10, sa=90, ss=0, slide=-20., la=-88, lr=27, ls=-1, le=6, hp=-4, hy=10, grip=-25., lens=.25)
@@ -34,7 +34,7 @@ C['lunge'] = blow3([(0, G), (5, mk(CROUCH_, ra=-168)), (9, still(mk(CROUCH_, ra=
 # ---- over the helmet: a leg comes up, the point looks down at you, and he nails it to the road
 C['atk_b'] = blow3([(0, G), (3, mk(G, y=31, x=-3, ra=-100, sa=-4)), (8.4, mk(OVER, ra=118-360)), (12, still(mk(OVER, ra=118-360), y=.6, rfx=0)), (15.6, still(mk(OVER, ra=118-360), y=-1.4, x=-1.6, sb=-4, lfy=3, sa=-2)), (17, mk(DOWN, F(-26, 36, -40, 10, 0, 8), y=40, x=2, pitch=18, sb=2, ra=-300, rr=26, sa=-20, grip=-20.)), (18, mk(DOWN, ra=-358)), (19.6, mk(NAILED, ra=-384)), (25, still(mk(NAILED, ra=-384), y=-.6)), (29, still(mk(NAILED, ra=-384), y=-.4)), (31.4, mk(NAILED, y=28, x=8, ra=-380, pitch=38, sb=12)), (35, mk(G, F(-34, 34, -44, 0), x=2, y=33, ra=-450, sa=-4)), (39, mk(G, ra=-452)), (41, mk(G, ra=-452))], (18, 5, 19), (.55, .12, .52), HP)
 C['guard'] = seq([(0, G), (2.6, mk(GUARDP, y=31.6, sa=68)), (6, GUARDP)], 7, .175)
-B0 = f(GUARDP, F(-30, 20, -10, 16), y=33, x=-12, pitch=-12, sb=-8, sa=82, ra=-50, rr=12, hp=-4)
+B0 = f(GUARDP, F(-30, 20, -10, 16), y=33, x=-15, pitch=-14, sb=-10, sa=94, ra=-28, rr=22, hp=-2)
 C['block'] = seq([(0, B0), (3, still(B0, x=-2, pitch=-2, sa=4)), (6.5, mk(GUARDP, x=-9, y=32)), (10, GUARDP)], 11, .3)
 C['stun'] = seq([(0, mk(KNOCK, x=-10, pitch=-19)), (2, KNOCK), (6.5, still(KNOCK, sb=-3, y=-1, la=10)), (10.6, mk(G, F(-32, 20, -30, 0), y=31, x=-9, pitch=34, sb=24, hp=18, ra=-110, sa=6)), (15, G)], 16, .4, dict(hp=.6))
 C['stun2'] = seq([(0, mk(FOLD, x=-9, y=33, pitch=30, sb=36)), (2, FOLD), (6.5, still(FOLD, y=-1.4, sb=3)), (10.6, mk(G, F(-32, 20, -30, 0), y=37, x=-8, pitch=8, sb=4, hp=-8, sa=12)), (13, mk(G, y=33, x=-3)), (15, G)], 16, .4, dict(hp=.6))
@@ -44,7 +44,7 @@ C['open'] = breath(HANG, 22, 2., 1.1, lambda p, a, b, d: dict(sa=88., hr=4*np.si
 _o = C['open']['poses'][0]; rest(C['openin'], _o)
 for i_ in (12, 13, 14):
     u_ = (i_-11)/4.; _p = C['openin']['poses'][i_]; [_p.update({q: _p[q]*(1-u_)+_o[q]*u_}) for q in ('ra', 'rr', 'slide', 'sa')]
-SHY = f(G, F(-28, 14, -10, 24, 0, 3), y=42, x=-14, yaw=66, st=-6, pitch=-16, sb=-10, ra=-50, rr=12, sa=66, slide=-4., grip=-22., hp=10, hy=-18)
+SHY = f(G, F(-28, 14, -10, 24, 0, 3), y=42, x=-14, yaw=66, st=-6, pitch=-16, sb=-10, ra=-26, rr=24, sa=80, slide=-4., grip=-20., hp=6, hy=-18)
 C['fear'] = seq([(0, G), (2.4, mk(G, F(-28, 24, -20, 10, 3, 3), y=39, x=-7, pitch=0, sa=22)), (4.6, SHY), (8, mk(SHY, F(-28, 14, -10, 0), y=37, sb=8, hp=20, sa=72)), (13, still(mk(SHY, F(-28, 14, -10, 0), y=37, sb=8, hp=20, sa=72), y=-.8, hy=16, hp=-8)), (17.4, mk(G, F(-30, 22, -30, 0), y=33, x=-6, sa=8, pitch=26)), (20, mk(G, y=33, sa=-4)), (25, G)], 26, .95, HP)
 # ---- the drill: heels together, the butt goes down like a stamp, eyes front; and on guard again
 C['idle2'] = seq([(0, G), (4, mk(G, F(-14, 20, -20, 0), y=44, x=-2, pitch=4, sa=44, ra=-60, slide=-8., two=.3)), (7.6, mk(ATT, ra=8, rr=20, y=51, sa=88)), (9.6, mk(ATT, ra=9, rr=20, y=51.3)), (11, mk(ATT, y=50.2, sb=0, hp=2), 'in'), (12.6, ATT), (18, ATT), (23, mk(ATT, hp=-8, sb=-6, y=51.4)), (25.4, mk(ATT, F(-3, 8, 0, 0, 0, 4), y=49, ra=6, sa=80, slide=-14.)), (28, mk(G, F(-20, 26, -20, 0), y=40, sa=20, ra=-70, two=.7)), (30, mk(G, y=32, sa=-3)), (32, mk(G, y=32.6, sa=-1)), (35, G)], 36, 2.6, dict(hp=.6))
@@ -73,7 +73,10 @@ def die3():
         grab(q, w, 'r', hx, hy_, hold=True); grab(q, w, 'l', BX+72*np.cos(a), 72*np.sin(a))
         for h in ('ra', 'rr')+(('la', 'lr') if i > 3 else ()): P[i][h] = float(P[i][h]*(1-u)+q[h]*u)
         P[i]['sa'] = A_(i); P[i]['slide'] = -19.*u-6*(1-u); P[i]['ss'] = 0.
-    c = clip(P, dur=1.38); let_go(c, w, 15, 15, 40, 0.); c['hold'] = True; hat_off(c, w, 6, 15, 24, 360, g=360.); return c
+    for i in (15, 16):      # his hands run down it
+        P[i]['sa'] = 97.-2*(i-15); P[i]['ss'] = P[i]['slide'] = 0.; a = P[i]['sa']*D2R; grab(P[i], w, 'r', BX+44*np.cos(a), 44*np.sin(a), hold=True)
+    P[14]['slide'] = -10.; a = P[14]['sa']*D2R; grab(P[14], w, 'r', BX+53*np.cos(a), 53*np.sin(a), hold=True)
+    c = clip(P, dur=1.38); let_go(c, w, 16, 15, 42, 0.); c['hold'] = True; hat_off(c, w, 6, 15, 24, 360, g=360.); return c
 C['die3'] = die3()
 def die2():
     """he keeps his feet by the shaft; then he goes down it, hand under hand; when it falls, he does"""
