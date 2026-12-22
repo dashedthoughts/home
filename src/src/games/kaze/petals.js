@@ -163,7 +163,7 @@ export class Petals {
   screen(g, s, dt, r) {
     if (!this.S || !this.A) return; const { W, H } = r.v;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    for (const n of this.near) { if (!n.on) continue; const c = this.S.near[n.v], z = H / 540; g.globalAlpha = 0.55 * Math.min(1, n.t * 2) * (1 - r.lb * 0.5); g.drawImage(c, n.x * W - c.width * z / 2, n.y * H - c.height * z / 2, c.width * z, c.height * z); }
+    for (const n of this.near) { if (!n.on) continue; const c = this.S.near[n.v], z = H / 540; g.globalAlpha = 0.55 * Math.min(1, n.t * 2) * (1 - r.duel * 0.5); g.drawImage(c, n.x * W - c.width * z / 2, n.y * H - c.height * z / 2, c.width * z, c.height * z); }
     g.globalAlpha = 1;
   }
 }

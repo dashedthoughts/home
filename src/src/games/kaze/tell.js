@@ -116,7 +116,7 @@ export class Tell {
   // the frame: drain, tendrils along the ground, the heartbeat and the flood
   screen(g, s, dt, r, wash) {
     const { W, H } = r.v, red = r.reduced, so = s.so;
-    const tgtTen = this.st === 'tell' ? clamp(this.t / (this.dur || 0.42), 0, 1) : this.st === 'flood' ? 1.5 : 0;
+    const tgtTen = 0; // nothing creeps toward the two men: the page between them stays empty
     this.ten += (tgtTen - this.ten) * Math.min(1, dt * (tgtTen > this.ten ? 7 : 14)); // recoil fast
     const dT = this.st === 'tell' && !red ? 1 : 0; this.drain += (dT - this.drain) * Math.min(1, dt * (dT ? 6 : 3));
     if (this.st === 'win') { this.t += dt; if (this.t > 0.6) this.st = 'idle'; }

@@ -65,13 +65,13 @@ SL = mk(CUT, x=12); SE = mk(FLOP, sa=194-360, ra=-112)
 C['sostrike'] = seq([(0, still(TELL, x=4, y=-1)), (1, mk(LEAP, y=36, x=6, pitch=34, ra=-60, rr=27, sa=160-360, ss=60)), (2, mk(SL, sa=-60, ra=-30, ss=40)), (3, mk(SL, sa=4, ra=6)), (4.4, mk(RIP, F(38, -22, 0, -70), y=36, ra=50, sa=70, pitch=6, sb=-10)), (6, mk(RIP, y=39, x=15, ra=80, sa=112)), (14, still(mk(RIP, y=39, x=15, ra=80, sa=112), y=-.8, sb=-3)), (17, still(mk(RIP, y=39, x=15, ra=80, sa=112), y=-.6, sb=-2)), (24, mk(G, x=5, y=34)), (27, G)], 28, .78)
 # ---- going down
 C['die1'] = thrown_arch(w, G, 34, 1.)
-C['die5'] = thrown_fold(w, G, 38, 1.23, end=BACK(G, -50, r=(28, 0, 6), l=(47, 1, 54), rk=50, ra=150, la=10, hr=14))
+C['die5'] = thrown_fold(w, G, 38, 38/31, end=BACK(G, -50, r=(28, 0, 6), l=(47, 1, 54), rk=50, ra=150, la=10, hr=14))
 C['die3'] = spun(w, G, 40, 1.38, (5, 17, 34, 540), 2)
 def die2():
     """he does not believe it: one more swing, his feet cross, he turns on his own heel and goes over sideways, seat in the air"""
     z = dict(LIMP); e = FACE(G, 14, r=(-22, 1, -84), l=(-26, 1, -86), y=21, pitch=108, sb=10, hp=70, hy=40, hr=20, ra=-192, la=-10, lr=24, rk=36, lk=20)
     k = [(0, mk(KNOCK, x=-9, y=41, pitch=-14)), (3, mk(KNOCK, x=-12)), (9, mk(FOLD, x=-8, y=34, la=-60, lr=13, sb=36)), (13, still(mk(FOLD, x=-8, y=34, la=-60, lr=13, sb=36), y=-1, hp=6)),
-         (17, mk(G, F(30, -8, 0, -30), y=42, x=8, yaw=20, st=10, pitch=16, sb=0, ra=96, rr=27, sa=150, la=-60, lr=14, ls=5, hp=0)), (20, mk(G, F(18, 34, -20, 0), y=40, x=16, yaw=2, st=24, pitch=28, sb=20, ra=-40, rr=28, sa=-50, la=-160, lr=26, hp=20)), (24, mk(G, z, F(12, 30, -10, 0), y=42, x=12, yaw=-10, st=20, pitch=-14, sb=-20, ra=-150, rr=26, sa=-160, la=140, lr=26, hp=-40)), (28, mk(G, z, F(10, 26, 0, 0), y=41, x=14, yaw=0, st=8, pitch=-6, sb=-6, ra=-120, rr=26, la=-160, lr=26, hp=-10)),
+         (17, mk(G, F(30, -8, 0, -30), y=42, x=8, yaw=20, st=10, pitch=16, sb=0, ra=96, rr=27, sa=150, la=-60, lr=14, ls=5, hp=0)), (20, mk(G, F(18, 34, -20, 0), y=40, x=16, yaw=2, st=24, pitch=46, sb=26, ra=-40, rr=28, sa=-50, la=-160, lr=26, hp=20)), (24, mk(G, z, F(12, 30, -10, 0), y=42, x=12, yaw=-10, st=20, pitch=-28, sb=-32, ra=-190, rr=26, sa=-160, la=140, lr=26, hp=-40)), (28, mk(G, z, F(10, 26, 0, 0), y=41, x=14, yaw=0, st=8, pitch=-6, sb=-6, ra=-120, rr=26, la=-160, lr=26, hp=-10)),
          (32, mk(G, z, F(8, 2, -60, -70, 1, 1), y=25, x=16, yaw=8, pitch=20, sb=16, hp=30, ra=-120, rr=26, la=-140, lr=26), 'in'), (35, mk(G, z, F(4, -2, -70, -76, 1, 1), y=24, x=17, yaw=12, pitch=30, sb=22, hp=40, ra=-130, rr=26, la=-100, lr=26)), (39, mk(e, pitch=103), 'in'), (40.6, mk(e, y=e['y']+1.4, pitch=99)), (42.5, e), (45, e)]
     c = clip(step(K(k, 46, dict(hp=.6))), dur=1.53); let_go(c, w, 22, 9, 46, 0.); c['hold'] = True; return c
 C['die2'] = die2()
@@ -81,7 +81,7 @@ def die4():
     e = BACK(G, -26, r=(20, 0, -10), l=(26, 0, -20), y=9.5, pitch=-90, sb=-6, rk=60, lk=50, ra=130, la=60, lr=27, hr=16)
     k = [(0, mk(FOLD, x=-8, y=36)), (3, FOLD), (7, mk(FOLD, x=-9, y=33, sb=38, la=-40)), (12, kn(-4, y=22.5, sb=30, hp=44), 'in'), (14, kn(-4, y=25.5, sb=22, hp=36)), (20, kn(-4, y=25, sb=16, hp=36, la=-12, lr=17, ls=5, le=30)), (29, kn(-4, y=25, sb=18, hp=34, la=-4, lr=18, ls=5, le=30, hr=8)), (33, kn(-5, y=26, sb=-8, pitch=-6, hp=-24, la=-40, lr=22)), (37, kn(-6, y=26, sb=-18, pitch=-14, hp=-46, la=-90, lr=25)),
          (41, mk(e, y=12, x=-22, pitch=-76, sb=-22, ra=100, la=80), 'in'), (42.6, mk(e, y=11.5, pitch=-84)), (44.4, e), (49, e)]
-    c = clip(K(k, 50, dict(hp=.6)), dur=1.79); let_go(c, w, 15, 9, 30, 360.); c['hold'] = True; return c
+    c = clip(K(k, 50, dict(hp=.6)), dur=50/28); let_go(c, w, 15, 9, 30, 360.); c['hold'] = True; return c
 C['die4'] = die4()
 for k_ in ('idle', 'open', 'walk', 'charge', 'sowait'): pass
 for n_, c_ in C.items():

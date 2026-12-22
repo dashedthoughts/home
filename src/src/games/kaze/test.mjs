@@ -584,5 +584,8 @@ function persona(kind, seed, maxCh) {
   console.log(`  competent: finished ${cf}/8, deaths ${C.map((r) => r.deaths).join(',')}; respawn after death <= ${deadMax.toFixed(2)}s`);
 }
 
+// ---- seams: scenes, runs, brushes, packs, keys (test-craft.mjs) ----
+console.log('seams'); await (await import('./test-craft.mjs')).craft(ok);
+
 console.log(`\n${checks - fails}/${checks} checks passed in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 if (fails) { console.log('KAZE TESTS FAILED'); process.exit(1); } else console.log('ALL KAZE CHECKS PASSED');

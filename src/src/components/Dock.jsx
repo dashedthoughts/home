@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { jumpTo } from '../lib/scroll.js';
 
 // Phones only: the whole site within reach of a thumb. On home it follows the section you are reading.
 const TABS = [
@@ -23,12 +24,11 @@ export default function Dock() {
     read(); window.addEventListener('scroll', ask, { passive: true });
     return () => { window.removeEventListener('scroll', ask); if (q) cancelAnimationFrame(q); };
   }, [home, pathname]);
-  const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   return (
     <nav className="dock" aria-label="Sections">
       {TABS.map((t) => (
         <Link key={t.id} to={{ pathname: '/', hash: `#${t.id}` }} className={on === t.id ? 'is-on' : ''} aria-current={on === t.id ? 'true' : undefined}
-          onClick={(e) => { if (!home) return; e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); }}>
+          onClick={(e) => { if (!home) return; e.preventDefault(); jumpTo(t.id); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.d} /></svg><span>{t.label}</span>
         </Link>
       ))}

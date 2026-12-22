@@ -1,5 +1,5 @@
-import { useEffect, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import Project from './pages/Project.jsx';
 import Play from './pages/Play.jsx';
@@ -9,13 +9,9 @@ const Arcade = lazy(() => import('./pages/Arcade.jsx'));
 const GameHost = lazy(() => import('./pages/GameHost.jsx'));
 const Chhat = lazy(() => import('./pages/Chhat.jsx'));
 import { InkDefs } from './components/Comic.jsx';
+import ScrollKeeper from './components/ScrollKeeper.jsx';
 
 export default function App() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    // instant: a smooth reset would race the scroll to a #section on the new page
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
   return (
     <>
     <InkDefs />
@@ -34,6 +30,7 @@ export default function App() {
       ))}
       <Route path="*" element={<Project />} />
     </Routes>
+    <ScrollKeeper />
     </>
   );
 }
