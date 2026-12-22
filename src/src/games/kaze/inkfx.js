@@ -360,7 +360,7 @@ export class InkFx {
       g.setTransform(1, 0, 0, 1, 0, 0);
       // openings and closings: the scene blooms out of the bare sheet (or the sheet closes over it)
       const O = this.open;
-      if (O.t < O.life) {
+      if (r.world) { /* world.js floods and dries the sheet between places */ } else if (O.t < O.life) {
         O.t += dt; let p = Math.min(1, O.t / O.life); if (O.close) p = 1 - p;
         if (r.reduced) { g.globalAlpha = 1 - p; g.fillStyle = C.paper; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
         else if (p < 1) {

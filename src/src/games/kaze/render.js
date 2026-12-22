@@ -2,13 +2,13 @@
 // Order: paper+sky, parallax bands, back props, ground band, figures and ink effects, front props, weather,
 // paper grain (multiply), letterbox, calligraphy cards, HUD.
 import { INK, rng, clamp, lerp, makeCanvas, rgba, mix, makePaper, makeGrain, ribbon, leaf, drop, stroke } from './brush.js';
-import { buildScene, paintSky, bamboo, torii, pine, rock, TW, REDP, paintRedSky } from './scenery.js';
 import { CHAPTERS, groundH, ATK, COMBAT, BOSSES, HAIKU, BOSS_LINES, DIFF, OPENINGS, DEATH_LINES, SHRINE_LINE, ARMS, armsAt } from './data.js';
 import { makePlates, plateStep, HINT } from './plates.js';
 import { drawFoxFig } from './fox.js';
 import { Cast, show, drawFrame, newFig, chooseRonin, roninSet, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC } from './actors.js';
 import { P as PT, standoffPose } from './sim.js';
-import { InkFx } from './inkfx.js'; import { floraFor, floraProps, drawGrass } from './flora.js'; import { Life } from './life.js'; // [inkfx] ink effects + ambient life (owned by the ink-effects engineer)
+import { World } from './world.js'; // the painted world: sky, land, weather, wind, transitions (see world.js)
+import { InkFx } from './inkfx.js';
 export const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif';
 export const JP = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP","MS Mincho","Noto Sans JP",serif';
 const RED = '#b8321e';
@@ -37,16 +37,8 @@ export class Renderer {
     this.portrait = portrait;
     if (this.ch >= 0) this.rebuild();
   }
-  setChapter(ch) { if (ch === this.ch && this.scene) return; this.ch = ch; this.scene = buildScene(ch); this.figs.clear(); this.slashes.length = 0; this.castChapter(ch); this.decals.length = 0; this.arcs.length = 0; for (const p of this.parts) p.on = 0; this.props = buildProps(ch); this.rebuild(); }
-  rebuild() {
-    const { W, H, k } = this.v, C = CHAPTERS[this.ch];
-    this.bg = makePaper(W, H, C.paper, 3 + this.ch);
-    paintSky(this.bg.getContext('2d'), W, H, k, this.ch, C.paper);
-    this.grain = makeGrain(W, H, 5 + this.ch, this.scene.night ? 0.3 : 0.24);
-    const cap = Math.min(2, k);
-    for (const b of this.scene.bands) b.setScale(Math.min(cap, k * b.res));
-    this.sprites = buildSprites(this.ch, Math.min(2, k));
-  }
+  setChapter(ch) { if (ch === this.ch && this.scene) return; this.ch = ch; this.scene = { key: CHAPTERS[ch].key, night: false }; this.figs.clear(); this.slashes.length = 0; this.castChapter(ch); this.decals.length = 0; this.arcs.length = 0; for (const p of this.parts) p.on = 0; }
+  rebuild() { /* the world is painted ahead of time: nothing to repaint on a resize */ }
 
   // ---------- camera ----------
   updateCamera(s, dt, mode) {
@@ -84,59 +76,35 @@ export class Renderer {
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
     this.alpha = alpha; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
-    if (s.ch !== this.ch) this.setChapter(s.ch);
+    if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
     this.updateCamera(s, dt, mode);
     if (!this.pm) this.pm = makePlates();
     this.plateNow = mode === 'play' ? plateStep(this.pm, s, s.cues, this.plateInput) : null; this.plateInput = false;
-    if (!this.fx) { this.fx = new InkFx(); this.life = new Life(); } this.lite = (this.dpr || 1) < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01; this.fx.pre(s, this, dt); // [inkfx]
+    if (!this.fx) { this.fx = new InkFx(); } this.lite = (this.dpr || 1) < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01; this.fx.pre(s, this, dt); // [inkfx]
     this.consume(s, ui);
     this.nudge.x *= Math.exp(-dt * 14); this.nudge.y *= Math.exp(-dt * 14); if (this.zan > 0) this.zan -= dt;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 3); if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 4);
     this.updateMood(s, dt, mode);
     const wind = s.wind.w * (1 + this.red * 0.9);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    g.drawImage(this.bg, 0, 0);
-    if (this.red > 0.01) this.drawDuelSky(g, s);
-    v.red = this.red; v.pal = REDP[this.scene.key];
-    const budget = { n: 2, r: this.red > 0.01 ? 3 : 0 };
-    const bands = this.scene.bands;
-    for (let i = 0; i < bands.length - 1; i++) { g.setTransform(1, 0, 0, 1, 0, 0); bands[i].draw(g, v, budget); if (i === 1) this.life.far(g, s, dt, this); /* [inkfx] mist sea, smoke, far birds */ }
-    // back props (between the mid-ground and the path)
-    this.drawProps(g, this.props.back, wind, 'back');
-    g.setTransform(1, 0, 0, 1, 0, 0); bands[bands.length - 1].draw(g, v, budget);
-    if (this.portrait && this.red > 0.01) { const gy0 = this.worldToScreenY(-groundH(this.ch, v.camX)) + 6 * v.k, pg = g.createLinearGradient(0, gy0, 0, gy0 + 40 * v.k); pg.addColorStop(0, rgba('#d8b8a2', 0)); pg.addColorStop(1, rgba('#d8b8a2', 0.88 * this.red)); g.fillStyle = pg; g.fillRect(0, gy0, W, H - gy0); } // [inkfx] portrait duel: the lower block is warm paper, not a dark slab
-    // moonlight: the snow is paper, but at night it should read blue-grey
-    if (this.scene.night) { g.setTransform(1, 0, 0, 1, 0, 0); const ng = g.createLinearGradient(0, H * 0.25, 0, H); ng.addColorStop(0, 'rgba(70,84,110,0)'); ng.addColorStop(0.6, 'rgba(70,84,110,0.38)'); ng.addColorStop(1, 'rgba(70,84,110,0.5)'); g.globalCompositeOperation = 'multiply'; g.fillStyle = ng; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
-    this.drawProps(g, this.props.ground, wind, 'ground');
+    // [world] everything behind the figures: sky, ranges, landmarks, mist, the ground they stand on
+    world.part = this.part_ || (this.part_ = (x, p) => (this.fx ? this.fx.part(x, p) : 0)); world.step(this, s, dt, mode); world.back(g, this, s); this.gusts = world.gusts; this.gustLevel = world.gustLevel;
     // world space
     this.worldTransform(g, 1);
     this.drawDecals(g, dt);
-    this.fx.ground(g, s, dt, this); this.life.world(g, s, dt, this); // [inkfx] stains, pools, tendrils; crows, egret, seeds
+    this.fx.ground(g, s, dt, this); // [inkfx] stains, pools, tendrils
     this.drawInteractables(g, s, mode);
     this.drawCorpses(g, dt, wind);
     this.drawEntities(g, s, dt, mode);
     this.drawCutFx(g, dt);
     if (this.hitstop > 0) this.hitstop--;
     this.drawArcs(g, dt);
-    this.stepGusts(g, s, dt, mode);
     this.drawCracks(g, dt);
     this.stepParticles(g, s, dt, wind, mode);
     this.fx.air(g, s, dt, this); // [inkfx] drips, rising motes, parry hairline
-    this.drawProps(g, this.props.grass, wind, 'grass');
-    this.drawProps(g, this.props.front, wind, 'front');
-    this.life.fore(g, s, dt, this); // [inkfx] blurred near silhouettes passing the lens
-    // paper grain over everything: the ink sits in the paper
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.drawImage(this.grain, 0, 0); g.globalCompositeOperation = 'source-over';
-    // the grade: aged warm paper and soft ink. Blacks are lifted to a warm umber ink, the whole sheet is toned sepia;
-    // the red duel keeps its own colour (the tone eases off as the sky turns red)
-    // [inkfx grade] the ink lift stays on in the red duel (a dark red-brown instead of umber) so figures keep their interior greys
-    { const k = 1 - Math.min(1, this.red * 1.2); g.globalAlpha = 0.85; g.globalCompositeOperation = 'lighten'; g.fillStyle = this.fx ? this.fx.liftColor(this.red) : '#2e2924'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; if (k > 0.02) {
-      g.globalCompositeOperation = 'multiply'; g.globalAlpha = (this.life ? this.life.toneA : 0.32) * k; g.fillStyle = this.life ? this.life.toneC : '#e9d6b0'; /* [inkfx] light shifts within a chapter */ g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } }
+    world.front(g, this, s); // [world] grass before the feet, foreground, falling leaves, the written wind
     if (this.flash > 0 && !this.reduced) { g.globalAlpha = this.flash * 0.35; g.fillStyle = C.paper; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-    // standoff: a cooler, desaturated held breath; the cut floods it red for an instant
-    if (this.cool > 0.01) { g.globalAlpha = this.cool * 0.55; g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'multiply'; g.globalAlpha = this.cool * 0.22; g.fillStyle = '#6f84a0'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     if (this.redPulse > 0.01 && !this.fx) { g.globalCompositeOperation = 'multiply'; /* [inkfx] replaced by an accent wash at the edges (InkFx moment) */ g.globalAlpha = this.redPulse * 0.7; g.fillStyle = '#c8321f'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     // the ink frame: one frame of bare paper and black ink on a perfect parry or the killing stroke
     if (this.inkFrame > 0) { this.inkFrame--; this.drawInkFrame(g); }
@@ -146,6 +114,7 @@ export class Renderer {
     const lbT = mode === 'play' && (s.phase === 'standoff' || (s.arena && s.arena.boss) || s.phase === 'ending') ? 1 : 0;
     this.lb += (lbT - this.lb) * (1 - Math.exp(-dt * 3));
     if (this.lb > 0.01) this.drawLetterbox(g, this.lb);
+    world.screen(g, this); // [world] the ink flood between places
     if (mode === 'play') {
       if (s.card) { this.drawCard(g, s.card); if (s.card.t < 0.05 && !this.cardGust) { this.cardGust = true; this.addGust(1, 1.4); } } else this.cardGust = false;
       this.drawHUD(g, s, ui);
@@ -166,21 +135,6 @@ export class Renderer {
     if (this.redPulse > 0) this.redPulse = Math.max(0, this.redPulse - dt * 1.2);
     this.bossX = boss ? boss.x : this.bossX;
   }
-  drawDuelSky(g, s) {
-    const { W, H, k } = this.v, P = REDP[this.scene.key], r = this.red, e = r * r * (3 - 2 * r);
-    if (!this.redSkyC || this.redSkyC.width !== W || this.redSkyC.height !== H || this.redSkyC.key !== this.scene.key) { this.redSkyC = paintRedSky(W, H, k, this.scene.key); this.redSkyC.key = this.scene.key; }
-    // the wash bleeds up from the horizon: reveal it bottom-first as it floods in
-    const top = H * (1 - Math.min(1, e * 1.25));
-    g.globalAlpha = Math.min(1, e * 1.1); g.drawImage(this.redSkyC, 0, top, W, H - top, 0, top, W, H - top);
-    if (top > 1) for (let j = 1; j <= 8; j++) { const hh = H * 0.018, y0 = Math.max(0, top - j * hh); g.globalAlpha = Math.min(1, e * 1.1) * (1 - j / 9); g.drawImage(this.redSkyC, 0, y0, W, hh, 0, y0, W, hh); } // [inkfx grade] the wash's rising edge is wet and soft, not a ruled line
-    g.globalAlpha = e * 0.85; g.drawImage(this.redSkyC, 0, 0); g.globalAlpha = 1;
-    if (this.red2 > 0.01) { g.globalAlpha = this.red2 * 0.4 * e; g.fillStyle = P.top; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-    // the pale disc behind the duel, larger in the second phase, ringed with the chapter's own colour
-    const cx = clamp(this.worldToScreenX(this.bossX || this.v.camX) - 60 * k, W * 0.3, W * 0.7), cy = H * 0.36, rad = k * 70 * (1 + 0.3 * this.red2) * (0.85 + 0.15 * e);
-    g.save(); g.globalAlpha = e * 0.5; const ring = g.createRadialGradient(cx, cy, rad * 0.9, cx, cy, rad * 1.7); ring.addColorStop(0, rgba(P.ring, 0.6)); ring.addColorStop(1, rgba(P.ring, 0)); g.fillStyle = ring; g.fillRect(cx - rad * 2, cy - rad * 2, rad * 4, rad * 4);
-    if (this.fx && this.fx.discBloom) { g.restore(); this.fx.discBloom(g, cx, cy, rad, P.disc, e); } /* [inkfx] the disc blooms into the wet red wash */ else { g.globalAlpha = e * 0.95; g.fillStyle = P.disc; g.shadowColor = P.disc; g.shadowBlur = 10 * k; g.beginPath(); g.arc(cx, cy, rad, 0, 6.2832); g.fill(); g.restore(); }
-    this.discX = cx; this.discY = cy; this.discR = rad;
-  }
   drawInkFrame(g) {
     const { W, H } = this.v, C = CHAPTERS[this.ch];
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = C.paper; g.fillRect(0, 0, W, H);
@@ -189,14 +143,10 @@ export class Renderer {
     for (const F of this.lastFigs) if (F[0].st === 3) drawFrame(g, F[0], F[1], F[2], F[3], F[4]);
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
-  // ---------- the wind between fights ----------
-  // a gust is a front travelling across the scene; it carries calligraphic strokes and leaves, and bends what it passes
-  addGust(dir, str, long) {
-    const v = this.v, halfW = v.W / 2 / (v.k * v.zoom), R = Math.random;
-    const g = { front: v.camX - dir * (halfW + 160), dir, speed: (this.reduced ? 140 : 300) * (long ? 1.3 : 1), str, t: 0, life: (halfW * 2 + 400) / ((this.reduced ? 140 : 300) * (long ? 1.3 : 1)), strokes: [] };
-    const n = long ? 1 : this.reduced ? 2 : 3 + Math.floor(R() * 3);
-    for (let i = 0; i < n; i++) g.strokes.push({ off: -i * 70 - R() * 60, h: long ? 70 : 40 + R() * 220, len: long ? halfW * 1.6 : 120 + R() * 170, curl: 10 + R() * 18, ph: R() * 6, w: long ? 7 : 3 + R() * 3 });
-    this.gusts.push(g);
+  // ---------- the wind (world.js writes it) ----------
+  addGust(dir, str, long) { if (this.world) this.world.addGust(dir, str, long); }
+  gustAt(x) {
+    return this.world ? this.world.gustAt(x) : 0;
   }
   crack(x, y, dir) { this.cracks = this.cracks || []; this.cracks.push({ x, y, dir, t: 0, seed: Math.random() * 99 }); for (let i = 0; i < 12; i++) this.spawn(MOTE, x + (Math.random() - 0.5) * 50, y - 2, (Math.random() - 0.5) * 120, -40 - Math.random() * 60, 0.9, 3 + Math.random() * 3, INK); }
   drawCracks(g, dt) {
@@ -204,40 +154,6 @@ export class Renderer {
     for (let i = C.length - 1; i >= 0; i--) { const c = C[i]; c.t += dt; if (c.t > 1.6) { C.splice(i, 1); continue; } const a = clamp(1.6 - c.t, 0, 1) * 0.85, R = rng(Math.floor(c.seed * 1000));
       for (let k = 0; k < 5; k++) { let x = c.x, y = c.y + 1; const pts = [x, y], an = (k - 2) * 0.35; for (let j = 0; j < 4; j++) { x += Math.cos(an) * (10 + R() * 10) * (k % 2 ? 1 : -1); y += 1 + R() * 2.5; pts.push(x, y); }
         ribbon(g, pts, (u) => 2.6 * (1 - u) + 0.3, INK, a, 0); } }
-  }
-  // a wind stroke: one filled dry-brush stroke, hair-thin at both ends, swelling through the body, lifting off as it
-  // curls once at the leading end; a few broken bristle lines along it. Never an outline.
-  windStroke(g, pts, w, a, ph) {
-    const n = pts.length, flat = []; for (const q of pts) flat.push(q[0], q[1]);
-    const wf = (u) => w * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.8) * (u > 0.72 ? 1 - (u - 0.72) / 0.32 : 1) + 0.15;
-    ribbon(g, flat, wf, INK, a, 0);
-    g.strokeStyle = INK; g.lineCap = 'round';
-    for (let b = -1; b <= 1; b++) { g.globalAlpha = a * 0.9; g.lineWidth = 0.6; g.beginPath(); let on = false;
-      for (let i = 1; i < n - 4; i++) { const u = i / (n - 1), gap = Math.sin(i * 2.7 + ph * 3 + b * 1.9) > 0.35; const ax = pts[i][0] - pts[i - 1][0], ay = pts[i][1] - pts[i - 1][1], l = Math.hypot(ax, ay) || 1, off = b * wf(u) * 0.75;
-        const x = pts[i][0] - ay / l * off, y = pts[i][1] + ax / l * off; if (gap) { on = false; continue; } if (!on) { g.moveTo(x, y); on = true; } else g.lineTo(x, y); }
-      g.stroke(); }
-    g.globalAlpha = 1;
-  }
-  gustAt(x) { let a = 0; for (const g of this.gusts) { const k = Math.min(1, g.t / 0.6) * Math.min(1, (g.life - g.t) / 0.8); a += g.str * k * Math.exp(-Math.pow((x - g.front) / 200, 2)) * g.dir; } return a; }
-  stepGusts(g, s, dt, mode) {
-    const quiet = s.arena || s.phase === 'standoff';
-    this.gustNext -= dt; if (this.gustNext <= 0 && !quiet && (s.phase === 'play' || mode === 'title')) { this.addGust(s.wind.w >= 0 ? 1 : -1, 0.6 + Math.random() * 0.5); this.gustNext = 5 + Math.random() * 5; }
-    let lvl = 0;
-    for (let i = this.gusts.length - 1; i >= 0; i--) {
-      const G = this.gusts[i]; G.t += dt; G.front += G.dir * G.speed * dt; if (G.t > G.life) { this.gusts.splice(i, 1); continue; }
-      const k = Math.min(1, G.t / 0.6) * Math.min(1, (G.life - G.t) / 0.8) * (quiet ? 0.3 : 1); lvl = Math.max(lvl, G.str * k);
-      // leaves and petals ride the front
-      if (Math.random() < (this.reduced ? 0.15 : 0.5) * k) { const key = CHAPTERS[this.ch].key, y = -groundH(this.ch, G.front) - 20 - Math.random() * 200; this.spawn(key === 'castle' ? PETAL : key === 'snow' ? SNOW : LEAF, G.front - G.dir * 40, y, G.dir * G.speed * 0.9, (Math.random() - 0.5) * 30, 2.5, key === 'snow' ? 1.6 : 5 + Math.random() * 3, key === 'snow' ? '#f4f1ea' : Math.random() < 0.5 ? CHAPTERS[this.ch].accent : INK); }
-      // dry-brush wind strokes that curl at their leading end and fade
-      for (const st of G.strokes) {
-        const x1 = G.front + st.off * G.dir, x0 = x1 - G.dir * st.len, base = -groundH(this.ch, x1) - st.h, pts = [];
-        for (let j = 0; j <= 14; j++) { const u = j / 14, x = lerp(x0, x1, u), y = base + Math.sin(u * 3 + st.ph + G.t * 2) * 6; pts.push([x, y]); }
-        const y1 = pts[pts.length - 1][1];
-        for (let j = 1; j <= 5; j++) { const an = j / 5 * Math.PI * 0.95, r = st.curl * (1 - j / 14); pts.push([x1 + G.dir * Math.sin(an) * r, y1 - (1 - Math.cos(an)) * r]); }
-        this.windStroke(g, pts, st.w * k, 0.13 * k, st.ph);
-      }
-    }
-    this.gustLevel = lvl;
   }
   // a kill: hit-stop, the painted fall along the cut, a still moment, then the ink bleeds away. A beaten boss kneels and stays.
   castChapter(ch) {
@@ -303,7 +219,7 @@ export class Renderer {
         case 'domino': { const fg = this.figs.get(c.id); if (fg) fg.kick = Math.sign(c.x - s.p.x) * 8; this.shake = Math.max(this.shake, 0.4); for (let i = 0; i < 6; i++) this.spawn(MOTE, c.x, gy(c.x) - 4, (Math.random() - 0.5) * 120, -20 - Math.random() * 30, 0.6, 3, INK); break; }
         case 'swap': this.swapT = this.time; this.pfig.ghosts.length = 0; this.pfig.tr = null; this.pfig.cn = ''; for (let i = 0; i < 8; i++) this.spawn(MOTE, c.x + (Math.random() - 0.5) * 20, gy(c.x) - 40 - Math.random() * 30, (Math.random() - 0.5) * 120, -30 - Math.random() * 40, 0.5, 2.5 + Math.random() * 2.5, INK); break;
         case 'gift': this.giftT = this.time; this.dissolveAt(s.p.x, gy(s.p.x), acc, 24, true); break;
-        case 'gust': this.gust = { t: 0, x: c.x, tx: c.tx }; this.addGust(c.tx >= c.x ? 1 : -1, 1.5, true); break;
+        case 'gust': if (this.world) this.world.callWind(c.x, c.tx); break;
         case 'socut': this.zan = 1.1; this.hitstop = 5; if (s.so) { this.corpses.push({ who: s.so.type, clip: 'die2', hold: this.cast.has(s.so.type, 'sotell') ? 'sotell' : 'idle', wait: 0.72, x: s.so.oppX, face: -1, fig: this.ofig, t: 0, dir: 1, slide: 0, landed: false }); this.ofig = newFig(); } this.cutFx = { t: 0, x: s.so ? s.so.oppX : c.x }; this.flash = this.reduced ? 0 : 0.9; this.redPulse = this.reduced ? 0.4 : 1; break;
         case 'clear': if (c.boss) this.expr = { k: 'win', t: 2.5 }; this.sheathe = 0; { const l = this.vicLast ?? -1; let v = Math.floor(Math.random() * 3); if (v === l) v = (v + 1) % 3; this.vic = v; this.vicLast = v; } this.addGust(1, 1.3); break;
         case 'jump': this.pfig.sqv = -3; break;
@@ -340,56 +256,15 @@ export class Renderer {
     }
   }
 
-  // ---------- props ----------
-  drawProps(g, list, wind, layer) {
-    if (!list || !list.length) return;
-    const v = this.v, t = this.time, spr = this.sprites;
-    for (const pr of list) {
-      const f = pr.f, K = v.k * (1 + (v.zoom - 1) * f);
-      const sx = v.W / 2 + (pr.x - v.camX * f) * K; if (sx < -260 * K || sx > v.W + 260 * K) continue;
-      const wx = f === 1 ? pr.x : v.camX + (pr.x - v.camX * f) * K / (v.k * v.zoom);
-      const by = pr.base != null ? pr.base : -groundH(this.ch, wx) * (f === 1 ? 1 : 1) + (pr.dy || 0) + (f === 1 ? 0 : -v.camY * (1 - f));
-      const sy = v.cy + (by - v.camY * f + 100) * K;
-      const gw = this.gustAt(f === 1 ? pr.x : v.camX + (pr.x - v.camX * f));
-      const sway = ((this.fx && f > 0.85 ? this.fx.part(wx, pr) : 0) /* [inkfx] grass and bamboo part round bodies */ + wind * (pr.flex || 0.04) + gw * (pr.kind === 'grass' ? 0.22 : 0.07) + Math.sin(t * (0.9 + pr.seed) + pr.x * 0.01) * 0.012 * (0.5 + Math.abs(wind))) * (this.reduced ? 0.6 : 1);
-      if (pr.kind === 'spr') {
-        const S = spr[pr.set][pr.i % spr[pr.set].length]; let a = pr.a;
-        if (layer === 'front') { const cx = Math.abs(sx - v.W / 2) / (v.W / 2); a *= clamp(cx * 7 - 4.2, 0, 1) * (1 - this.lb); if (a <= 0.05) continue; } // [inkfx] a near trunk leaves the middle quickly: a half-faded one read as a pale streak
-        const c = Math.cos(sway), sn = Math.sin(sway), sc = pr.sc || 1;
-        g.setTransform(K * c * sc, K * sn * sc, -K * sn * sc, K * c * sc, sx, sy); g.globalAlpha = a;
-        g.drawImage(S.c, -S.ax, -S.ay, S.w, S.h);
-      } else if (pr.kind === 'grass') {
-        drawGrass(g, pr, K, sx, sy, sway, floraFor(this.ch, v.k)); // [inkfx flora]
-      } else if (pr.kind === 'lantern') {
-        g.setTransform(K, 0, 0, K, sx, sy);
-        g.globalAlpha = 0.9; g.strokeStyle = '#121317'; g.lineCap = 'round'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 4); g.lineTo(1, -98); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(-1, -96); g.lineTo(18, -100); g.stroke();
-        const sw = Math.sin(t * 1.6 + pr.seed * 6) * 0.12 + wind * 0.12, lx = Math.sin(sw) * 14, ly = -96 + 2 + Math.cos(sw) * 14;
-        const gr = g.createRadialGradient(16 + lx, ly, 2, 16 + lx, ly, 70); gr.addColorStop(0, rgba('#f6efdc', 0.5)); gr.addColorStop(1, rgba('#f6efdc', 0));
-        g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(16 + lx - 70, ly - 70, 140, 140);
-        g.strokeStyle = INK; g.lineWidth = 0.8; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(16, -98); g.lineTo(16 + lx, ly - 7); g.stroke();
-        g.fillStyle = '#f7f0de'; g.globalAlpha = 0.95; g.beginPath(); g.ellipse(16 + lx, ly, 5.5, 8, sw, 0, 6.3); g.fill();
-        g.strokeStyle = INK; g.globalAlpha = 0.7; g.lineWidth = 1; g.stroke();
-      }
-    }
-    g.globalAlpha = 1;
-  }
-
   // ---------- world objects ----------
-  drawInteractables(g, s, mode) {
-    const C = CHAPTERS[this.ch], t = this.time;
-    for (const e of s.ev) {
-      if (e.t === 'hidden' && !e.done) {
-        const gy = -groundH(this.ch, e.x), vis = e.revealed ? 0.9 : 0.28;
-        g.globalAlpha = vis; const S = this.sprites.hidden[0]; g.drawImage(S.c, e.x - S.ax, gy - S.ay, S.w, S.h); g.globalAlpha = 1;
-      }
-      if (e.t === 'shrine' && e.blessed) { if (Math.random() < 0.08) this.spawn(SMOKE, e.x + 2, -groundH(this.ch, e.x) - 26, 4, -14, 2.5, 3, INK); }
-    }
-    const fx = s.fox; if (fx && fx.st !== 'gone') this.drawFox(g, fx, C);
-    if (fx && fx.charm && fx.st !== 'gone') { const e = s.ev[fx.ev], x = e.path[e.path.length - 1] + 10, y = -groundH(this.ch, x); g.globalAlpha = 0.85 + Math.sin(t * 3) * 0.1; g.fillStyle = C.accent; g.beginPath(); g.ellipse(x, y - 26, 4, 6, 0, 0, 6.3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
+  drawInteractables(g, s, mode) { // shrines, haiku stones and hidden charms are drawn by world.js; here the fox and what it carries
+    const C = CHAPTERS[this.ch], t = this.time, fx = s.fox; void mode; if (!fx || fx.st === 'gone') return;
+    this.drawFox(g, fx, C);
+    if (fx.charm) { const e = s.ev[fx.ev], x = e.path[e.path.length - 1] + 26, y = -groundH(this.ch, x); g.globalAlpha = 0.85 + Math.sin(t * 3) * 0.1; g.fillStyle = C.accent; g.beginPath(); g.ellipse(x, y - 20, 4, 6, 0, 0, 6.3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
   }
   drawFox(g, fx, C) {
-    const x = lerp(fx.ox ?? fx.x, fx.x, this.alpha), y = -groundH(this.ch, x);
-    this.foxFig.t += 1 / 60; drawFoxFig(g, x, y, fx.face || 1, fx.st === 'run', this.time, 23, this.boilN, this.reduced);
+    const x = lerp(fx.ox ?? fx.x, fx.x, this.alpha), y = -groundH(this.ch, x); void C;
+    if (this.world) { this.world.fox(g, this, x, y, fx); this.worldTransform(g, 1); }
   }
   figFor(id) { let f = this.figs.get(id); if (!f) { f = newFig(); this.figs.set(id, f); } return f; }
   shadow(g, x, w, lift = 0) { const y = -groundH(this.ch, x) + 1; g.globalAlpha = 0.17 / (1 + lift * 0.02); g.fillStyle = INK; g.beginPath(); g.ellipse(x, y, w, 3.6, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; }
@@ -467,7 +342,7 @@ export class Renderer {
     // glint: four-point star
     const r = (tell.red ? 18 : 13) * (0.4 + k * 0.6) * (0.5 + fade * 0.5), x = tip[0], y = tip[1];
     g.save(); g.translate(x, y); g.rotate(age * 2);
-    const hot = tell.red && this.red > 0.3; // against the red sky the unblockable glint burns white with a dark core
+    const hot = false; // against the red sky the unblockable glint burns white with a dark core
     g.globalAlpha = fade; g.fillStyle = hot ? '#fff6e6' : tell.red ? RED : '#fffaf0';
     g.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.18 : r, an = (i / 8) * Math.PI * 2; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill();
     g.strokeStyle = tell.red ? mix(RED, INK, 0.4) : INK; g.lineWidth = 0.9; g.stroke();
@@ -513,25 +388,6 @@ export class Renderer {
   }
   stepParticles(g, s, dt, wind, mode) {
     const v = this.v, C = CHAPTERS[this.ch], key = C.key, acc = C.accent, t = this.time;
-    // weather spawns across the visible world
-    const halfW = v.W / 2 / (v.k * v.zoom), top = v.camY - 100 - (v.cy / (v.k * v.zoom)), bot = v.camY + (v.H - v.cy) / (v.k * v.zoom) - 100;
-    const rate = { bamboo: 2.2, terraces: 5, torii: 1.2, snow: this.reduced ? 26 : 70, castle: 6 }[key] * (s.phase === 'standoff' ? 0.15 : 1);
-    this.weatherAcc += dt * rate * (1 + this.red * 1.5);
-    while (this.weatherAcc > 1) {
-      this.weatherAcc -= 1;
-      const x = v.camX + (Math.random() * 2.2 - 1.1) * halfW - wind * 120, y = top + Math.random() * (bot - top) * 0.5 - 20;
-      if (this.red > 0.3 && Math.random() < 0.5) { const pc = REDP[key].part; const q = this.spawn(key === 'snow' ? SNOW : key === 'castle' ? PETAL : LEAF, x, top + Math.random() * (bot - top) * 0.6, 0, 20, 6, key === 'snow' ? 1.6 : 5, pc); continue; }
-      if (key === 'snow') this.spawn(SNOW, x, top - 10 + Math.random() * 40, 0, 30 + Math.random() * 30, 9, 0.7 + Math.random() * 1.6, '#f4f1ea');
-      else if (key === 'castle') this.spawn(PETAL, x, y, 0, 10, 8, 2 + Math.random() * 1.8, acc);
-      else if (key === 'terraces') { if (Math.random() < 0.7) this.spawn(GOLD, x, top + (bot - top) * (0.35 + Math.random() * 0.5), 0, -4, 6, 0.8 + Math.random() * 1.2, acc); else this.spawn(LEAF, x, y, 0, 10, 8, 5 + Math.random() * 3, INK); }
-      else if (key === 'torii') { if (Math.random() < 0.6) this.spawn(MIST, x, top + (bot - top) * (0.4 + Math.random() * 0.5), 0, 0, 9, 40 + Math.random() * 60, C.paper); else this.spawn(LEAF, x, y, 0, 10, 8, 5, INK); }
-      else this.spawn(LEAF, x, y, 0, 12, 8, 6 + Math.random() * 4, Math.random() < 0.5 ? acc : INK);
-    }
-    // wind gust: leaves stream from the ronin toward what the wind wants you to find
-    if (this.gust) {
-      const G = this.gust; G.t += dt; if (G.t > 2.6) this.gust = null;
-      else if (G.t < 2.0) for (let i = 0; i < (this.reduced ? 1 : 3); i++) { const sx = s.p.x - Math.sign(G.tx - s.p.x) * 60 + (Math.random() - 0.5) * 80, gy = -groundH(this.ch, s.p.x); const p = this.spawn(GUST, sx, gy - 20 - Math.random() * 110, 0, 0, 2.6, 5 + Math.random() * 3, Math.random() < 0.6 ? acc : INK); if (p) { p.tx = G.tx; p.ty = -groundH(this.ch, G.tx) - 40 - Math.random() * 30; } }
-    }
     g.lineCap = 'round';
     for (const p of this.parts) {
       if (!p.on) continue;
@@ -647,7 +503,7 @@ export class Renderer {
     if (p.hp < this.hudHp) for (let i = p.hp; i < this.hudHp; i++) this.hudLost[i] = this.time;
     if (p.hp > this.hudHp) for (let i = this.hudHp; i < p.hp; i++) this.hudLost[i] = 0;
     this.hudHp = p.hp;
-    const dark = (this.scene.night ? 0.85 : 0) * (1 - this.red), hudInk = this.red > 0.5 ? '#f0e2d0' : INK; // [inkfx] on the red: no glow, pale ink
+    const dark = (this.scene.night ? 0.85 : 0) * (1 - this.red), hudInk = INK;
     if (dark > 0.05) { const bw = Math.max(p.hpMax * step, s.resMax * 15 * u) + 44 * d, bh = 84 * u, cx = x0 + bw / 2 - 24 * d, cy = y0 + 20 * u;
       g.save(); g.translate(cx, cy); g.scale(1, bh / bw); const gr = g.createRadialGradient(0, 0, 0, 0, 0, bw * 0.62);
       gr.addColorStop(0, rgba(C.paper, 0.8)); gr.addColorStop(0.4, rgba(C.paper, 0.62)); gr.addColorStop(0.75, rgba(C.paper, 0.22)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-bw, -bw, bw * 2, bw * 2); g.restore(); }
@@ -657,7 +513,7 @@ export class Renderer {
       if (on) {
         ribbon(g, [x, yy + 0.8 * u, x + L * 0.35, yy - 0.2 * u, x + L * 0.7, yy + 0.3 * u, x + L, yy - 0.5 * u], (q) => 5.6 * u * prof(q), hudInk, 0.9, 0);
         // dry-brush: paper showing through where the bristles ran out
-        g.globalAlpha = 0.55; g.strokeStyle = this.red > 0.5 ? '#7a2a1c' : C.paper; g.lineWidth = 0.55 * u; g.lineCap = 'round'; g.beginPath();
+        g.globalAlpha = 0.55; g.strokeStyle = C.paper; g.lineWidth = 0.55 * u; g.lineCap = 'round'; g.beginPath();
         g.moveTo(x + (7 + i % 3) * u, yy - 1 * u); g.lineTo(x + L + 0.5 * u, yy - 1.3 * u); g.moveTo(x + (11 + i % 2 * 2) * u, yy + 1.2 * u); g.lineTo(x + L + 0.5 * u, yy + 1 * u); g.stroke(); g.globalAlpha = 1;
         continue;
       }
@@ -685,7 +541,7 @@ export class Renderer {
       const B = BOSSES[boss.boss], bw = this.portrait ? W * 0.42 : Math.min(W * 0.42, 420 * d), bx = this.portrait ? W - bw - 22 * d : (W - bw) / 2, by = top + (this.portrait ? 36 : 32) * d;
       const intro = this.bossCard ? this.time - this.bossCard.t0 : 9;
       if (intro < 3.6) { const a = clamp(intro / 0.6, 0, 1) * clamp((3.6 - intro) / 0.6, 0, 1); g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; const mx = this.discX || W / 2, my = this.discY || H * 0.36, mr = this.discR || H * 0.12, fsz = Math.round(Math.min(H * 0.07, (mr * 1.55) / Math.max(2, [...B.jp].length))); /* [inkfx] the name sits inside the moon */
-        g.fillStyle = INK; g.font = `700 ${fsz}px ${JP}`; g.fillText(B.jp, mx, my); g.font = `italic ${Math.round(Math.max(13 * d, H * 0.024))}px ${SERIF}`; g.fillStyle = this.red > 0.5 ? '#f0e2d0' : INK; g.fillText(B.name, mx, this.portrait ? my + fsz * 0.95 + 4 * d : my + mr * 1.12 + 8 * d); /* [inkfx] portrait: above the moon, clear of the heads */ g.restore(); }
+        g.fillStyle = INK; g.font = `700 ${fsz}px ${JP}`; g.fillText(B.jp, mx, my); g.font = `italic ${Math.round(Math.max(13 * d, H * 0.024))}px ${SERIF}`; g.fillStyle = INK; g.fillText(B.name, mx, this.portrait ? my + fsz * 0.95 + 4 * d : my + mr * 1.12 + 8 * d); /* [inkfx] portrait: above the moon, clear of the heads */ g.restore(); }
       g.save();
       if (dark > 0.05 && this.red < 0.05) { const cx = bx + bw / 2, cy = by - 6 * d, rx = bw * 0.62; g.translate(cx, cy); g.scale(1, (44 * d) / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, rgba(C.paper, 0.62)); gr.addColorStop(0.45, rgba(C.paper, 0.4)); gr.addColorStop(0.8, rgba(C.paper, 0.12)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.setTransform(1, 0, 0, 1, 0, 0); }
       const fr = clamp(boss.hp / boss.hpMax, 0, 1);
@@ -760,43 +616,3 @@ export function drawSeal(g, x, y, s, paper) {
   g.restore();
 }
 
-// ---------- sprites and props ----------
-function buildSprites(ch, scale) {
-  const C = CHAPTERS[ch], key = C.key, acc = C.accent, R = rng(500 + ch);
-  const mkS = (w, h, ax, ay, fn) => { const c = makeCanvas(w * scale, h * scale), g = c.getContext('2d'); g.setTransform(scale, 0, 0, scale, ax * scale, ay * scale); fn(g); return { c, w, h, ax, ay }; };
-  const S = { bamboo: [], bambooF: [], torii: [], hidden: [], branch: [] };
-  if (key === 'bamboo') {
-    for (let i = 0; i < 6; i++) { const h = 420 + R() * 120, w = 6 + R() * 3, sd = Math.floor(R() * 1e9); S.bamboo.push(mkS(200, h + 40, 100, h + 20, (g) => bamboo(g, rng(sd), 0, 0, h, w, { a: 0.85, wash: acc, leaves: 1.2 }))); }
-    for (let i = 0; i < 3; i++) { const h = 760, w = 16 + R() * 6, sd = Math.floor(R() * 1e9); S.bambooF.push(mkS(300, h + 40, 150, h + 20, (g) => bamboo(g, rng(sd), 0, 0, h, w, { a: 0.95, wash: acc, leaves: 1.4, leafScale: 1.3 }))); }
-  }
-  if (key === 'torii') { for (let i = 0; i < 3; i++) { const sd = Math.floor(R() * 1e9); S.torii.push(mkS(150, 190, 75, 180, (g) => torii(g, rng(sd), 0, 0, 170, 120, { red: acc, a: 0.92 }))); } for (let i = 0; i < 2; i++) { const sd = Math.floor(R() * 1e9); S.bambooF.push(mkS(140, 760, 70, 740, (g) => { const r = rng(sd); stroke(g, [[0, 0, 1], [3, -360, 0.95], [0, -720, 0.9]], { w: 26, alpha: 0.9, dry: 0.5, seed: sd, taper: [0, 0], tip: 1 }); for (let k = 0; k < 8; k++) stroke(g, [[-10 + r() * 20, -r() * 700, 0.5], [-8 + r() * 16, -r() * 700, 0.3]], { w: 2, alpha: 0.4, dry: 0.8, seed: sd + k }); })); } }
-  if (key === 'snow') for (let i = 0; i < 2; i++) { const sd = Math.floor(R() * 1e9); S.bambooF.push(mkS(260, 600, 130, 580, (g) => { const r = rng(sd); pine(g, r, 0, 0, 560, { a: 0.92, ink: '#121317' }); })); }
-  if (key === 'castle' || key === 'terraces') for (let i = 0; i < 2; i++) { const sd = Math.floor(R() * 1e9); S.branch.push(mkS(520, 260, 0, 0, (g) => {
-    const r = rng(sd); stroke(g, [[0, 30, 1], [160, 60, 0.8], [330, 110, 0.5], [480, 190, 0.2]], { w: 14, alpha: 0.92, dry: 0.55, seed: sd, taper: [0, 0.6] });
-    for (let k = 0; k < 7; k++) { const x0 = 60 + r() * 380, y0 = 40 + (x0 / 480) * 140; stroke(g, [[x0, y0, 0.6], [x0 + 30 + r() * 40, y0 + 30 + r() * 40, 0.2]], { w: 4, alpha: 0.85, dry: 0.6, seed: sd + k });
-      if (key === 'castle') for (let m = 0; m < 12; m++) drop(g, x0 + 30 + r() * 50 - 10, y0 + 20 + r() * 50 - 10, 2 + r() * 4, acc, 0.45 + r() * 0.3); else for (let m = 0; m < 6; m++) leaf(g, x0 + 30, y0 + 30, 0.5 + r() * 2, 16 + r() * 10, 3, INK, 0.8); }
-  })); }
-  S.hidden.push(mkS(80, 80, 40, 70, (g) => { const r = rng(77 + ch); rock(g, r, 0, 2, 40, 34, { a: 0.85 }); g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-18, -22); g.quadraticCurveTo(0, -15, 18, -22); g.stroke(); for (const sx of [-8, 0, 8]) { g.lineWidth = 0.9; g.beginPath(); g.moveTo(sx, -19); g.lineTo(sx + 2, -13); g.lineTo(sx - 1, -10); g.lineTo(sx + 2, -6); g.stroke(); } g.globalAlpha = 0.55; g.fillStyle = acc; g.beginPath(); g.arc(0, -40, 4, 0, 6.3); g.fill(); }));
-  return S;
-}
-function buildProps(ch) {
-  const C = CHAPTERS[ch], key = C.key, L = C.len, R = rng(900 + ch), acc = C.accent;
-  const back = [], front = [], grass = [], ground = [];
-  const sp = (set, x, f, a, o = {}) => Object.assign({ kind: 'spr', set, i: Math.floor(R() * 99), x, f, a, seed: R(), flex: 0.05 }, o);
-  if (key === 'bamboo') {
-    // groves of two to five stalks with open paper between them
-    for (let x = -200; x < L + 400; x += 380 + R() * 520) { const n = 2 + Math.floor(R() * 4); for (let i = 0; i < n; i++) back.push(sp('bamboo', x + i * (22 + R() * 30), 0.9, 0.55 + R() * 0.4, { dy: 6, flex: 0.06 })); }
-    for (let x = 300; x < L + 400; x += 600 + R() * 700) front.push(sp('bambooF', x * 1.28, 1.28, 0.95, { dy: 120, flex: 0.03 }));
-  }
-  if (key === 'torii') {
-    // the thousand gates: long runs of torii right behind the path
-    // [inkfx] fewer gates, spaced, each one paler as the line recedes into the mist: more empty paper than gate
-    for (let x = 300; x < L; x += 0) { const run = 260 + R() * 260; let k = 0; for (let xx = x; xx < Math.min(L, x + run); xx += 120 + R() * 70, k++) back.push(sp('torii', xx, 1, Math.max(0.3, 0.78 - k * 0.16), { dy: 3, flex: 0, sc: 0.95 - k * 0.06 })); x += run + 700 + R() * 600; }
-  }
-  if (key === 'snow') { for (let x = 300; x < L; x += 0) { ground.push({ kind: 'lantern', x, f: 1, seed: R() }); x += 380 + R() * 160; } for (let x = 600; x < L + 400; x += 900 + R() * 700) front.push(sp('bambooF', x * 1.3, 1.3, 0.9, { dy: 160, flex: 0.02 })); }
-  // lanterns must match the static posts in the ground band: same RNG sequence there, so place by the same rule
-  if (key === 'castle' || key === 'terraces') for (let x = 400; x < L + 400; x += 900 + R() * 800) front.push(sp('branch', x * 1.25, 1.25, 0.92, { base: -560, flex: 0.02 }));
-  // grass and rice in front of the feet (short) and behind (taller)
-  floraProps(ch, grass, back); // [inkfx flora] painted clumps in clusters with bare gaps (bamboo, terraces, castle)
-  return { back, front, grass, ground };
-}
