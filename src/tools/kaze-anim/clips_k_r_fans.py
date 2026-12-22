@@ -58,8 +58,8 @@ C['dodge'] = qk([(0, mk(LEAF, y=27, x=-3, yaw=6, hy=4, rw=0, lw=-10, hw=.6, qw=.
     (20, mk(G, yaw=-340, hy=-352, ss=-354, rw=gr-360, lw=gl-360))], 21, .42, None, G, vel=300)
 FLICK = mk(B, F(42, -34, 0, -62, 6, -4), y=27, x=7, yaw=-14, st=-24, pitch=20, sb=-8, ra=40, rr=28.4, rs=6, sa=66, ss=10, la=-150, lr=27, ls=-3, hp=-8, rk=20, lk=8, lens=.6)
 C['parry'] = clip(ends(tk([(0, mk(GD, x=0, ra=0, rr=18, sa=100, ss=60)), (1, mk(FLICK, y=26, ra=4, sa=20, st=-6, ss=40)), (2, FLICK), (7.6, still(FLICK, y=-.8, sa=6, ra=3, sb=-3)), (10.4, mk(G, F(34, -28), y=29, x=-3)), (13, G)], 14), None, G), fps=40)
-KNEEL = mk(G, F(22, -22, 0, -80, 6, 8), y=22, x=0, yaw=34, st=-6, pitch=18, sb=32, hp=38, ra=-74, rr=26, rs=6, re=10, sa=-60, ss=10, la=-96, lr=24, ls=-4, le=10, rk=22, lk=14, mood=1.)
-C['dead'] = dying(G, dict(hurt=AR['hurt'], tip=dict(ra=-40, sa=-30, la=-80, lr=22), lie=dict(ra=-4, rs=9, sa=6, ss=-20, la=8, lr=22, ls=-6)), KNEEL)
+KNEEL = mk(G, F(22, -22, 0, -80, 6, 8), y=25, x=0, yaw=34, st=-6, pitch=18, sb=32, hp=38, ra=-52, rr=26, rs=8, re=10, sa=-16, ss=10, la=-110, lr=20, ls=-4, le=10, rk=22, lk=14, mood=1.)
+C['dead'] = dying(G, dict(hurt=AR['hurt'], tip=dict(ra=-30, sa=20, ss=-30, la=-40, lr=22), lie=dict(ra=-10, rs=9, sa=62, ss=-52, la=24, lr=24, ls=-8)), KNEEL)
 C['gale'] = clip(ends(tk([(0, G), (3.4, SCOOP0), (7.4, still(SCOOP0, y=-1.8, st=-4)), (9, mk(SCOOP1, y=26, ra=0, sa=6, la=20, pitch=34, sb=2)), (10, mk(SCOOP1, ra=26, sa=36, la=52)), (11, SCOOP1), (19, still(SCOOP1, y=-.8, ra=6, sa=8, la=7, sb=-4)), (24, mk(G, F(35, -28, -10, 0), y=29, x=-3, ra=0, sa=24, la=120)), (27, G)], 28), G, G), seg=[(9, .20), (7, .15), (12, .27)], ev=9)
 # afterwards: the arms come down like something settling on water, one fan stops in front of his mouth
 END = dict(C['heavy']['poses'][25])

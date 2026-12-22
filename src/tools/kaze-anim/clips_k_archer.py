@@ -26,7 +26,7 @@ C['charge'] = stride(G, w, 20, RUN, 180, 180, stance=.36, lift=1.8, hipadd=-8, f
 C['shoot'] = blow3([(0, G), (4, NOCK), (5.4, still(NOCK, hp=3)), (8.6, LIFT), (10, still(LIFT, y=.4)), (13.4, mk(FULL, y=34, x=-7, rr=13, la=8, ra=164, draw=.86)), (15, FULL), (19, still(FULL, y=-.5, rr=-.3)), (22, still(FULL, y=-1., rr=-.6, sb=-1)), (23, mk(LOOSE_, rr=22)), (24, LOOSE_), (26, still(LOOSE_, sa=-10, sb=-2, ra=4)), (33, still(LOOSE_, sa=-16, sb=-1, ra=6, y=.4)),
     (37, R(mk(G, F(-26, 31, 0, 0), y=37, x=-5, sa=-40, la=-20))), (41, R(mk(G, y=39.6))), (43, R(G))], (23, 3, 18), A, dict(hp=.4))
 # ---- the other shot: the bow above his head, the whole man long; and down on to one knee as it opens
-HIGHL = mk(LIFT, F(-16, 16, 0, 0), y=50, la=74, ra=78, rr=24, sa=16, hp=-16, sb=-12)
+HIGHL = mk(LIFT, F(-16, 16, 0, 0), y=47, la=66, ra=72, rr=24, sa=30, hp=-16, sb=-12)
 C['atk_b'] = blow3([(0, G), (3.4, mk(NOCK, y=44)), (7.4, HIGHL), (10.6, still(HIGHL, y=.4, sb=-2)), (14, mk(DEEP, y=32, rfy=2, rr=14, la=26, ra=150, draw=.7)), (16, DEEP), (19, still(DEEP, y=-.3, rr=-.3)), (22, still(DEEP, y=-.7, rr=-.6, sb=-1)), (23, mk(DEEPL, rr=22)), (24, DEEPL), (26, still(DEEPL, sa=-10, sb=-2, ra=4)), (33, still(DEEPL, sa=-16, sb=-1, ra=6)),
     (37.6, R(mk(G, F(-27, 30, -30, 0), y=33, x=-3, sa=-40, la=-20))), (41, R(mk(G, y=39))), (43, R(G))], (23, 3, 18), A, dict(hp=.4))
 C['guard'] = seq([(0, G), (3, mk(GUARDP, y=38, sa=36)), (6, GUARDP)], 7, .175)

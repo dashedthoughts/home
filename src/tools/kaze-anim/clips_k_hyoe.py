@@ -17,6 +17,8 @@ def feet(P, steps):
                 u = min(u, 1.); e = u*u*(3-2*u); X[i] = x+(x1-x)*e; Y[i] = y+(y1-y)*e+h*max(0., np.sin(np.pi*u)); Z[i] = z+(z1-z)*e; W[i] = -24*r*np.sin(np.pi*u)*(1-u)*(1 if x1 >= x else .5) if u < 1 else 0.
             x, y, z = x1, y1, z1
         for i in range(n): P[i][s+'fx'] = X[i]; P[i][s+'fy'] = Y[i]; P[i][s+'fz'] = Z[i]; P[i][s+'fp'] = float(np.clip(P[i][s+'fp']+W[i], -88, 60))
+def wrap(d):
+    for q in ('ra', 'la'): d[q] = (d[q]+194) % 360-194      # the shoulder rides up with the angle, so the angle has to be the honest one
 def tip(d):
     d = dict(REST, **d)
     J = solve(d, LOOK['B']); return J['rwr']+unit(J['rwr']-J['rel'])*1.9+J['sd']*(LOOK['blade']+(3.6 if LOOK['weapon'] == 'katana' else 0.))
@@ -55,7 +57,7 @@ def play(A, keys, n, steps=(), bury=(), pins=(), lag=None):
         if K[-1][0] < b-1 or len(K) == 1: K = K+[(max(b, K[-1][0]+1), dict(K[-1][1]))]
         Q = keyed(K, n, lag=lag or {})
         for i in range(a if j else 0, n): P[i] = Q[i]
-    for d in P: d['drawn'] = 1. if d['drawn'] > .5 else 0.
+    for d in P: d['drawn'] = 1. if d['drawn'] > .5 else 0.; wrap(d)
     feet(P, steps); [pin(P, *q) for q in pins]; clear(P, bury); return P
 def move(A, keys, n, dur, **k): return clip(play(A, keys, n, **k), dur=dur)
 def blow(A, keys, ns, ts, **k): c = clip(play(A, keys, sum(ns), **k), seg=list(zip(ns, ts)), ev=ns[0]); c['seg3'] = list(ns); return c
@@ -87,16 +89,16 @@ def fit(d, X=121., Y=148.):
 FIT = {}
 def done(C, **fix):
     for n, c in C.items():
-        q = [fit(d) for d in c['poses']]; FIT[n] = q
+        [wrap(d) for d in c['poses']]; q = [fit(d) for d in c['poses']]; FIT[n] = q
         for d in c['poses']:
             for q in ('mood', 'gourd', 'draw', 'arrow'): d.setdefault(q, 0.)
             d.update(fix)
     return C
 # ---- who he is: a gate. The club stands in the road, he stands behind it, and nobody passes
 N = dict(two=0., saya=0., drawn=1., cam=14., lens=.5, mood=0., hr=0.)
-G = mk(GUARD, N, F(23, -25, 0, 0, 14, -10), y=32, x=-10, yaw=60, st=-10, pitch=3, sb=3, sr=0, ra=-8, rr=28.4, rs=0, re=30, sa=-81, ss=0, la=-74, lr=17, ls=-9, le=70, lopen=0., hp=6, hy=16, rk=44, lk=46)
+G = mk(GUARD, N, F(23, -25, 0, 0, 14, -10), y=32, x=-10, yaw=60, st=-10, pitch=3, sb=3, sr=0, ra=-5.5, rr=28.2, rs=0, re=30, sa=-81, ss=0, la=-74, lr=17, ls=-9, le=70, lopen=0., hp=6, hy=16, rk=44, lk=46)
 S = mk(G, F(24, -26, 0, -50, 14, -8), y=26, x=0, yaw=50, st=-8, pitch=48, sb=14, ra=150, rr=25, rs=0, re=30, sa=128, ss=6, la=-78, lr=28, ls=4, le=20, hp=-14, hy=8, rk=40, lk=30)
-POST = (round(float(tip(G)[0]), 1), 0.)
+POST = tuple(float(v) for v in tip(G)[:2])
 # ---- overhead: drags the weight back, up, stands as tall as a gate, and the gate comes down
 HEFT = mk(G, y=26, x=-8, yaw=84, st=-24, pitch=28, sb=16, two=1., ra=-104, rr=24, rs=0, sa=-150, re=30, hp=0, hy=10)
 PILLAR = mk(G, dict(lfp=-46), y=46, x=-9, yaw=44, st=-10, pitch=-12, sb=-18, two=1., ra=104, rr=25, rs=-2, sa=-226, ss=0, re=40, le=40, hp=8, hy=8, rk=24, lk=24, lens=.4)
@@ -167,7 +169,7 @@ SEAT = mk(BOW, y=17, x=-4, pitch=2, sb=10, hp=20, ra=-62, rr=24, sa=-24, la=-72,
 C['fall'] = move(mk(BLOWN, x=-8), [(2, ('=', BLOWN, dict(x=-13))), (7, ('+', dict(sb=-4, y=-1, sa=6))), (12, dict(x=-6, y=36, pitch=10, sb=16, hp=24, ra=0, sa=-60, la=-70, lr=22, rfp=0)), (17, ('+', dict(sb=3, y=-1))), (21, ('=', SEAT, dict(y=20, sb=20, hp=36))), (24, ('=', SEAT, dict(sb=16, hp=30))), (32, ('=', SEAT, dict(sb=2, hp=-4))), (36, ('+', dict(sb=-1))), (47, ('=', BOW)), (53, ('=', BOW))], 54, 2.22, steps=[('l', 0, 2, -30, dict(h=1)), ('l', 9, 13, -20), ('r', 17, 21, -14, dict(h=1)), ('l', 18, 21, -19, dict(h=1))])
 C['fall']['hold'] = True
 C['down'] = loop_(BOW, 26, 2.55, lambda p, s, l: dict(y=-.3*(1-s), sb=-2.6*s, hp=-1.5*l))
-C['die1'] = move(mk(BLOWN, x=-7), [(1.5, ('=', BLOWN, dict(x=-10, y=40))), (4, dict(y=46, x=-12, pitch=-8, sb=-6, hp=-10, ra=0, sa=-70, rr=26, la=-50, rfp=0)), (10, ('+', dict(sb=-2, y=.5, x=-1.5))), (13, dict(y=34, x=-19, pitch=-34, sb=-8, ra=50, sa=20, la=60, hp=-34, rfp=20)), (16, dict(y=13, x=-28, pitch=-78, sb=-6, hp=-80, ra=100, rr=27, rs=9, sa=80, la=120, rfp=60, lfp=50)), (17.5, dict(y=15, pitch=-74, sb=2)), (19, dict(y=12, pitch=-85, sb=2, hp=-86, ra=172, rr=16, sa=179, la=160, rfp=54, lfp=46)), (24, ('+', dict(y=-.4)))], 32, 1.0,
+C['die1'] = move(mk(BLOWN, x=-7), [(1.5, ('=', BLOWN, dict(x=-10, y=40))), (4, dict(y=46, x=-12, pitch=-8, sb=-6, hp=-10, ra=0, sa=-70, rr=26, la=-50, rfp=0)), (10, ('+', dict(sb=-2, y=.5, x=-1.5))), (13, dict(y=34, x=-19, pitch=-34, sb=-8, ra=50, sa=20, la=60, hp=-34, rfp=20)), (16, dict(y=13, x=-28, pitch=-78, sb=-6, hp=-80, ra=100, rr=27, rs=9, sa=80, la=120, rfp=60, lfp=50)), (17.5, dict(y=15, pitch=-74, sb=2)), (19, dict(y=12, pitch=-85, sb=2, hp=-86, ra=196, rr=16, sa=185, la=196, rfp=54, lfp=46)), (24, ('+', dict(y=-.4)))], 32, 1.0,
     steps=[('l', 0, 2, -22, dict(h=1)), ('r', 1, 4, 8), ('r', 12, 16, 15, dict(y=10, h=0, roll=0)), ('r', 16, 19, 15, dict(y=2, h=0, roll=0)), ('l', 12, 17, 2, dict(y=5, h=0, roll=0)), ('l', 17, 19, 4, dict(y=1, h=0, roll=0))])
 C['die2'] = move(mk(OPEN, y=26, sb=22), [(3, ('=', OPEN, dict(sb=36))), (10, dict(y=30, x=-2, pitch=0, sb=2, hp=-8, ra=-8, rr=27, sa=-83, la=-74, lr=17, ls=-9, le=70, lopen=0., yaw=56, lfp=-20)), (15, ('+', dict(y=.5, sb=-2))), (20, dict(y=28, sb=8, hp=14)), (26, ('+', dict(y=-1, sb=3, hp=6))), (31, dict(y=24, sb=16, hp=40, pitch=10)), (34, ('+', dict(y=-.4, hp=3)))], 40, 1.53, steps=[('r', 4, 9, 23)], bury=[(0, 40)], pins=[(10, 40, (28., 0.))])      # he dies on his feet, on his post
 C['die1']['hold'] = C['die2']['hold'] = True
