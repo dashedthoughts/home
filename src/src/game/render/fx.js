@@ -25,7 +25,7 @@ export function createSmoke(n) {
   geo.setAttribute('aP', pa); geo.setAttribute('aA', aa); geo.instanceCount = n;
   const mat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false,
-    vertexShader: 'attribute vec4 aP; attribute vec4 aA; varying vec2 vUv; varying vec4 vA; varying float vR; void main(){ vUv = uv; vA = aA; vR = aP.x * 3.1; float c = cos(vR), s = sin(vR); vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xy += mat2(c, s, -s, c) * position.xy * aP.w; gl_Position = projectionMatrix * mv; if (aA.a <= 0.) gl_Position = vec4(2., 2., 2., 1.); }',
+    vertexShader: 'attribute vec4 aP; attribute vec4 aA; varying vec2 vUv; varying vec4 vA; varying float vR; void main(){ vUv = uv; vA = aA; vR = aP.x * 3.1; float c = cos(vR), s = sin(vR); vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xy += mat2(c, s, -s, c) * position.xy * aP.w; gl_Position = projectionMatrix * mv; float ln = length(mv.xyz); vec4 nq = projectionMatrix * vec4(mv.xyz * (1. - min(aP.w * 1.2, ln * .6) / ln), 1.); gl_Position.z = nq.z / nq.w * gl_Position.w; if (aA.a <= 0.) gl_Position = vec4(2., 2., 2., 1.); }',
     fragmentShader: `varying vec2 vUv; varying vec4 vA; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main(){ float d = length(vUv - .5) * 2.; float a = smoothstep(1., .1, d) * (.45 + .75 * vn(vUv * 4.)); gl_FragColor = vec4(vA.rgb, a * vA.a); }`,
   });

@@ -132,7 +132,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   const BLACK = col('#ffffff'), shadow = (r, w, l, a = 0.86) => shades.add(r.position.x, r.position.y + 0.012, r.position.z, w, BLACK, a, l, -r.rotation.y, r.rotation.x);
   function tails(v, k, near) { // tail lamps and head lamps as soft light
     v.root.updateMatrixWorld(); shadow(v.root, v.bike ? 0.75 : v.W * 2.75, v.L * 1.22);
-    for (const p of v.lamps.tail) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] + 0.05).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.7 + 1.5 * k, RED, 0.22 + 0.7 * k); }
+    for (const p of v.lamps.tail) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] + 0.05).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.7 + 1.5 * k, RED, 0.2 + 0.5 * k); }
     if (near) { W3.set(0, 0.03, v.L / 2 + 0.9).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, v.W * 3.2, RED, 0.05 + 0.24 * k, 3.4, -v.root.rotation.y, v.root.rotation.x); }
     for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] - 0.08).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3); }
   }
