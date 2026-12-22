@@ -16,7 +16,7 @@ export const ATK = {
   dthrust: { wind: 0.55, act: 0.12, rec: 0.25, reach: 168, dmg: 1, next: 'thrust' },
   lunge: { wind: 0.75, act: 0.22, rec: 1.0, reach: 120, dash: 140, dmg: 2, red: 1 },
   sweep: { wind: 0.7, act: 0.16, rec: 0.85, reach: 175, dmg: 1, red: 1, low: 1 },
-  shoot: { wind: 0.85, act: 0.06, rec: 0.95, arrow: 540, dmg: 1 },
+  shoot: { wind: 0.85, act: 0.06, rec: 0.95, arrow: 620, dmg: 1 },
   overhead: { wind: 0.85, act: 0.14, rec: 0.95, reach: 118, dmg: 2 },
   bash: { wind: 0.65, act: 0.16, rec: 0.85, reach: 96, dmg: 1, red: 1, push: 170 },
   flurry: { wind: 0.5, act: 0.1, rec: 0.18, reach: 96, dmg: 1, next: 'flurry2' },
@@ -49,8 +49,18 @@ export const BOSSES = {
     p1: [['cut', 2], ['combo', 2], ['rthrust', 1], ['thrust', 1]], p2: [['flurry', 3], ['lunge', 2], ['sweep', 1], ['overhead', 1]], feint: [0.3, 0.55] },
 };
 
+// What answers what, by the weight of things. Steel meets steel: a cut or a thrust can be parried. A club crushes a raised
+// blade: slip it. A sweep at the shins: jump it. An arrow is too small and too fast for a blade: the wind turns it, or roll.
+export const CRUSH = { brute: 1, hyoe: 1 };
+export function answerTo(f, atk) { const A = ATK[atk] || {}; return A.arrow ? 'wind' : A.low ? 'jump' : A.red || CRUSH[f.boss || f.type] ? 'dodge' : 'parry'; }
+// how much of him there is to move
+export const MASS = { bandit: 1, spear: 1, archer: 0.8, duelist: 0.9, brute: 2.2, gonroku: 1.7, ono: 1.1, shizu: 0.9, hyoe: 2.6, sotetsu: 1.1 };
+
 // Combat rules (sim.js hurtFoe). Every number here is something the player can see happen.
 export const COMBAT = {
+  slipT: 0.7, slipOver: 0.4, slipBonus: 1, // a blow dodged at the last moment: he overextends this much longer and the next cut within slipT bites deeper
+  gustV: 1150, gustR: 520, gustCd: 2.4, gustTurn: 190, gustPush: 260, // the fighting gust: front speed, reach, cooldown; an arrow this close when it is called goes back to its archer; light men are pushed
+  domino: 130, // a man thrown faster than this into another knocks him off balance
   slash: 1, heavy: 2, counter: 3, arrow: 2, // damage of a landed cut on a regular foe
   bossQuick: 0.65, // a landed quick cut on a boss, as a share of a normal hit
   riposteBoss: 3, // a riposte on an opened boss (regular foes die to it)
