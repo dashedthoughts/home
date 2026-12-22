@@ -14,6 +14,9 @@ Resume a stopped one from its script with its run id; do not start it afresh. Wo
 Added 21:00: owner said "Look at Forza Horizon 6 for the way they've made the map for the race" (method only). Workflow `pass-and-routes`, branch wt/r-pass (from wt/r-map):
 an original mountain pass as a fourth map, several race routes per map, roads and race starts found by driving. City workers told: streets must feel lived in.
 Owner said "Stay on this one": no extra cloud machines, no other branches pushed. When merging Redline work branches here, squash (a scratch script with a local path sits in wt/r-map history).
+Added 21:05: owner on the eighties car: "Leave it and just do not change anything at all for that. The testarosa should look like the testarosa." VESPERA 12 is locked as at commit
+8c95259 (wt/r-wedge undoes the redraw in a642ec8; it wins over wt/r-cars). Also "check the driving physics and the physics in general, and the lighting in general, properly":
+workflow `physics-and-light`, branches wt/r-phys and wt/r-light.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
