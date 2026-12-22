@@ -146,6 +146,7 @@ class Figure:
         return X
 
     def sweeps(s, J, X):
+        return []      # the cloth ends where it ends: strokes laid past it read as clutter
         out = []
         for g, x in zip(s.g, X):
             G = x.reshape(g.nr, g.na, 3); na, nr = g.na, g.nr

@@ -30,7 +30,7 @@ def act(keys, n, seg=None, lag=None, a=None, b=None, post=None, **k):
     return clip(ends(P, a, b), seg=seg, **k)
 
 # ---- the key drawings
-GATHER = mk(G, F(23, -30, 0, -20, 10, 20), y=27, x=-11, yaw=48, st=-24, pitch=36, sb=20, sr=6, ra=-116, rr=26, rs=-6, sa=-170, ss=-6, hp=2, hy=8, re=20, le=20, rk=30, lk=30)
+GATHER = mk(G, F(23, -30, 0, -20, 10, 20), y=26.5, x=-10, yaw=46, st=-24, pitch=48, sb=22, sr=4, ra=-143, rr=27.5, rs=-3, sa=-166, ss=0, hp=-4, hy=8, re=20, le=20, rk=30, lk=30)
 ARCH = mk(G, F(17, -18, 24, -10, 6, 10), y=41, x=-13, yaw=52, st=-26, pitch=-20, sb=-24, ra=112, rr=22, rs=-2, sa=208, ss=8, hp=14, hy=10, re=50, le=44, rk=20, lk=40)
 REACH = mk(G, F(40, -31, 14, -68, 7, 4), rfy=7, lfy=4, y=41, x=6, yaw=26, st=-4, pitch=26, sb=4, ra=66, rr=28.4, rs=0, sa=78, ss=6, hp=-4, hy=8, re=30, le=30, lens=.6)
 CUT = mk(G, F(46, -36, 0, -66, 4, -8), y=28, x=10, yaw=16, st=10, pitch=38, sb=14, ra=0, rr=28.4, rs=0, sa=-8, ss=16, hp=4, hy=8, rk=14, lk=6, lens=.75)
@@ -46,7 +46,7 @@ BLOWN = mk(G, F(24, -33, 18, 0, 6, 4), y=36, x=-10, yaw=20, st=30, pitch=-26, sb
 FOLD = mk(G, F(13, -36, 26, -10, 8, 4), y=37, x=-19, yaw=30, st=-4, pitch=48, sb=50, hp=34, hr=8, ra=-14, rr=28, rs=6, sa=-24, ss=24, two=0., lopen=1., la=-2, lr=26, ls=-4, le=8, rk=14, lk=20, mood=1.)
 PITCHED = mk(G, F(40, -24, 0, -76), y=30, x=14, yaw=30, st=-16, pitch=48, sb=6, hp=-24, hr=-8, ra=172, rr=27, rs=8, sa=150, ss=14, **ONE, la=10, lr=26, ls=-8, le=14, mood=1.)
 BLOCKED = mk(G, F(27, -36, 24, 0), y=28, x=-15, yaw=44, st=-6, pitch=-28, sb=-24, ra=16, rr=27, rs=-3, sa=118, ss=-6, re=12, le=12, hp=2, hy=8, rk=16, lk=26, mood=1.)
-HIGH = mk(G, F(32, -34, 0, -74), y=24, x=-2, yaw=30, st=0, pitch=6, sb=2, ra=36, rr=28.4, rs=0, sa=160, ss=8, re=6, le=6, hp=4, hy=10, mood=1.)
+HIGH = mk(G, F(33, -36, 0, -74), y=23, x=-4, yaw=34, st=-6, pitch=22, sb=16, ra=43, rr=25, rs=0, sa=166, ss=8, re=6, le=6, hp=4, hy=10, mood=1.)
 SLIDE = mk(G, F(36, -38, 0, -62), y=25, x=1, yaw=30, st=10, pitch=30, sb=14, ra=40, rr=28.4, rs=6, sa=186, ss=24, re=10, le=10, hp=8, hy=14)
 AIRW = mk(G, F(10, -26, -40, -84), rfy=20, lfy=26, y=50, x=0, yaw=50, st=-26, pitch=-8, sb=-26, ra=116, rr=23, rs=-2, sa=214, ss=8, re=50, le=44, hp=2, rk=30, lk=20)
 AIRC = mk(G, F(30, -30, 10, -84), rfy=18, lfy=24, y=47, x=4, yaw=8, st=24, pitch=46, sb=30, ra=-58, rr=28.4, rs=2, sa=-62, ss=10, hp=-12, lens=.7)
@@ -75,7 +75,7 @@ C['slash1b'] = cut([(0, mk(W1B, x=-3, y=31, st=-26)), (2.4, W1B), (3.2, mk(E1B, 
 W2B = mk(G, F(16, -18, -20, -14, 8, 12), rfy=21, y=45, x=-9, yaw=50, st=-24, pitch=-14, sb=-20, ra=100, rr=23, rs=-2, sa=172, ss=8, re=50, le=44, hp=10, hy=10, rk=26, lk=16)
 E2B = mk(G, F(45, -33, 0, -74, 6, -8), y=22, x=12, yaw=20, st=8, pitch=46, sb=26, ra=-30, rr=28.4, rs=0, sa=-27, ss=14, re=10, le=10, hp=4, hy=8, rk=26, lens=.75)
 C['slash2b'] = cut([(0, mk(W2B, y=42, rfy=10, x=-7, ra=92, sa=152, pitch=-14, sb=-16)), (2.4, still(W2B, x=-2, pitch=-6, sb=-3)), (3.2, mk(REACH, y=39, ra=54, sa=70)), (4, mk(E2B, y=27, ra=6, sa=4, sb=16, pitch=40)), (5.2, mk(E2B, y=22)), (6.4, mk(E2B, y=20.6, sa=-31, ra=-33, sb=29)), (8, E2B), (14, still(E2B, y=-.6, sb=2)),
-    (18, mk(G, F(36, -36), y=28, x=1.5, ra=-48, sa=0, st=-10)), (21.4, G)], 4, 4, 14, .07, .08, .26)
+    (18, mk(G, F(36, -36), y=28, x=1.5, ra=-48, sa=0, st=-10)), (21, G)], 4, 4, 14, .07, .08, .26)
 # once right round, out of a crouch, arm flung open behind the blade
 def spin():
     f = lambda **k: k
@@ -130,8 +130,8 @@ for nm, dr in (('run', 0), ('runsword', 1)):
     P, st = stride(24, nm, FLY, 15., .30, bodyrun(dr)); C[nm] = clip(P, loop=True, stride=st, dur=sum(C1[nm]['dt']), vel=C1[nm]['vel'])
 def stalk():
     """hunting: the hat does not rise or fall, only the legs move"""
-    f = pose_loop([(0, dict(y=32.6, x=1., st=-24., sb=17., sa=24., ra=-52., yaw=36.)), (.18, dict(y=31.4, x=-1., st=-20., sb=18., sa=21., ra=-54., yaw=33.)), (.42, dict(y=32.8, x=2., st=-15., sb=16., sa=22., ra=-52., yaw=29.)), (.5, dict(y=32.6, x=1., st=-14., sb=17., sa=24., ra=-52., yaw=28.)), (.68, dict(y=31.4, x=-1., st=-18., sb=18., sa=21., ra=-54., yaw=31.)), (.92, dict(y=32.8, x=2., st=-23., sb=16., sa=22., ra=-52., yaw=35.))])
-    P, st = stride(24, 'stalk', [-58, (.67, -24, 6, -62), (.76, -8, 10, -44), (.86, 16, 9, -8), (.94, 29, 5, 10)], 26., .60, f)
+    f = pose_loop([(0, dict(y=35.5, x=1., st=-24., sb=17., sa=24., ra=-52., yaw=36.)), (.18, dict(y=34.7, x=-1., st=-20., sb=18., sa=21., ra=-54., yaw=33.)), (.42, dict(y=35.7, x=2., st=-15., sb=16., sa=22., ra=-52., yaw=29.)), (.5, dict(y=35.5, x=1., st=-14., sb=17., sa=24., ra=-52., yaw=28.)), (.68, dict(y=34.7, x=-1., st=-18., sb=18., sa=21., ra=-54., yaw=31.)), (.92, dict(y=35.7, x=2., st=-23., sb=16., sa=22., ra=-52., yaw=35.))])
+    P, st = stride(24, 'stalk', [-34, (.67, -24, 2.5, -30), (.76, -8, 4., -18), (.86, 16, 3.5, -2), (.94, 29, 2., 8)], 26., .60, f)
     return clip(P, loop=True, stride=st, dur=sum(C1['stalk']['dt']), vel=C1['stalk']['vel'])
 C['stalk'] = stalk()
 def uneven(p, k=.13): return p-k*np.sin(2*np.pi*p)/(2*np.pi)*2      # quick in, long out
@@ -170,7 +170,7 @@ IN2 = mk(G, F(34, -32, 0, -60, 8, 6), y=22, x=-3, yaw=26, st=-28, pitch=48, sb=2
 OUT2 = mk(UNDER, F(48, -38, 0, -74, 4, -8), y=25, x=11, yaw=38, st=24, pitch=40, sb=6, ra=122, rr=28.4, rs=6, sa=127, ss=8, la=-52, lr=26, ls=-6, hp=-8, lens=.7)
 C['counter2'] = cut([(0, still(IN2, y=5, x=2)), (2.2, IN2), (4, still(IN2, y=-1, st=-4)), (5, mk(OUT2, y=26, x=7, yaw=16, st=2, pitch=48, sb=14, ra=-14, sa=-8, ss=26)), (6, mk(OUT2, y=24, pitch=52, sb=12, ra=-100, rr=26, rs=12, sa=-90, ss=66, st=20)), (7.2, mk(OUT2, y=23, pitch=48, ra=196, sa=206)), (8.4, OUT2), (10, still(OUT2, ra=-5, sa=-9)), (20, still(OUT2, y=-1, sa=-6, ra=-3)), (24.5, mk(G, F(37, -37), y=28, x=2, ra=64, rr=20, sa=96, two=.6, st=-10)), (27, mk(G, y=31, ra=-10, rr=20, sa=48, two=1.)), (29, G)], 5, 7, 18, .08, .12, .34)
 for i in range(6, 8): C['counter2']['poses'][i]['ra'] = (-100, 205)[i-6]; C['counter2']['poses'][i]['sa'] = (-90, 214)[i-6]
-SR = mk(UNDER, F(46, -41, 0, -78, 4, -8), y=22.5, x=5.5, yaw=40, st=18, pitch=60, sb=13, ra=-200, rr=28.4, rs=6, sa=-202, ss=8, re=8, la=-66, lr=27.5, ls=-3, le=6, hp=-16, lens=.7)
+SR = mk(UNDER, F(43, -41, 0, -78, 4, -8), y=22.5, x=5.5, yaw=40, st=18, pitch=60, sb=13, ra=-200, rr=28.4, rs=6, sa=-202, ss=8, re=8, la=-66, lr=27.5, ls=-3, le=6, hp=-16, lens=.7)
 # thrown out of a full run: the split, and the blade comes over the top of it
 C['slashrun'] = cut([(0, SPLIT), (2, still(SPLIT, y=2, sa=4, sb=-4)), (3, mk(SPLIT, F(43, -42, 14, -78), rfy=8, y=36, ra=104, rr=28, sa=118, ss=6, st=6)), (4, mk(CUT, F(47, -41, 6, -80), rfy=4, lfy=8, y=30, x=8, pitch=44, ra=10, sa=10)), (5, mk(CUT, F(48, -37, 0, -74), y=25, x=12, pitch=46, ra=-24, sa=-30)), (6.2, mk(SR, y=21.5, x=8, ra=-120, sa=-130, ss=40)), (7.4, SR), (9, still(SR, y=-1.5, ra=-5, sa=-7)), (15, still(SR, y=-1, ra=-3, sa=-4)), (19.5, mk(G, F(37, -37), y=27, x=2, pitch=34, ra=-90, sa=-60, ss=40, two=.5, st=0)), (23, G)], 4, 6, 14, .07, .08, .24)
 # ---- in the air
@@ -205,18 +205,18 @@ C['guard'] = wait(K, 20, 1.25, braced)
 # struck on the steel. His feet plough back, his spine takes it like a bow, and he pushes out of it again
 C['block'] = act([(0, mk(BLOCKED, y=30, x=-8, sb=-10, pitch=-10)), (1, BLOCKED), (2.2, still(BLOCKED, y=-1, x=-.6, sb=-4, sa=8)), (5, still(BLOCKED, y=-1., x=1, sb=3, sa=2)), (7, mk(K, x=-4, y=27, pitch=12, sb=10, mood=.6)), (10, mk(K, mood=0.))], 11, seg=[(2, .035), (4, .155), (5, .12)], b=K)
 # from above: he goes down on a knee under it, arms locked, blade across the sky
-C['block2'] = act([(0, mk(HIGH, y=30, ra=42, sa=150, pitch=10)), (1, mk(HIGH, y=20.5, sa=172, ra=30, rr=25, sb=12, pitch=12, hp=12)), (2.4, HIGH), (5, still(HIGH, y=-1, ra=-2, sa=4)), (7.2, mk(K, F(31, -36, 0, -60), y=28, ra=8, sa=122, mood=.5)), (10, mk(K, mood=0.))], 11, seg=[(2, .035), (4, .155), (5, .12)], b=K)
+C['block2'] = act([(0, mk(HIGH, y=30, ra=42, sa=150, pitch=10)), (1, mk(HIGH, y=20, sa=178, ra=34, rr=22, sb=26, pitch=28, hp=14)), (2.4, HIGH), (5, still(HIGH, y=-1, ra=-2, sa=4)), (7.2, mk(K, F(31, -36, 0, -60), y=28, ra=8, sa=122, mood=.5)), (10, mk(K, mood=0.))], 11, seg=[(2, .035), (4, .155), (5, .12)], b=K)
 # low and hard: blade thrown down across his shins, back rounded over it, head coming up to look
 LOWB = mk(G, F(27, -40, 0, -40), y=27, x=-10, yaw=40, st=-4, pitch=42, sb=34, ra=-26, rr=28, rs=2, sa=-66, ss=8, re=20, le=20, hp=8, hy=12, rk=30, mood=1.)
 C['block3'] = act([(0, mk(LOWB, y=31, x=-4, sa=-40, ra=-14)), (1, mk(LOWB, y=25, x=-12, sa=-82, ra=-34, sb=40, hp=20)), (2.4, LOWB), (5, still(LOWB, y=-.8, sa=-3)), (7.2, mk(K, x=-4, y=29, ra=-34, sa=10, pitch=26, sb=20, mood=.5)), (10, mk(K, mood=0.))], 11, seg=[(2, .035), (4, .155), (5, .12)], b=K)
 # the turn of the blade: he goes INTO it with his whole length
 PAR = mk(G, F(42, -38, 0, -68), y=28, x=6, yaw=6, st=26, pitch=30, sb=10, ra=26, rr=28.4, rs=6, sa=60, ss=30, hp=0, lens=.7)
-C['parry'] = act([(0, mk(K, y=28, x=-3, ra=4, sa=112, st=-30)), (1, mk(PAR, y=30, sa=86, ra=14, ss=0, yaw=20, st=8)), (2, PAR), (4, still(PAR, y=-1, sa=-12, ss=14, st=6)), (8.6, still(PAR, y=-1.6, sa=-14, ss=16, st=6)), (11, mk(G, F(34, -37), y=29, x=2, ra=-20, sa=24, st=-8)), (13, G)], 14, seg=[(2, .03), (7, .20), (5, .12)], b=G)
+C['parry'] = act([(0, mk(K, y=28, x=-3, ra=4, sa=112, st=-30)), (1, mk(PAR, y=30, sa=86, ra=14, ss=0, yaw=20, st=8)), (2, PAR), (4, still(PAR, y=-1, sa=-12, ss=14, st=6)), (8.6, still(PAR, y=-1.6, sa=-14, ss=16, st=6)), (11, mk(G, F(34, -37), y=28, x=1, ra=-20, sa=24, st=-8)), (13, G)], 14, seg=[(2, .03), (7, .20), (5, .12)], b=G)
 # or beats it into the ground
 DNP = mk(G, F(41, -38, 0, -70), y=24, x=7, yaw=24, st=18, pitch=42, sb=24, ra=-30, rr=28.4, rs=6, sa=-15, ss=22, re=14, le=14, hp=2, lens=.7)
-C['parry2'] = act([(0, mk(K, y=36, x=-2, ra=26, sa=118, pitch=6, sb=2)), (1, mk(DNP, y=30, ra=0, sa=10, pitch=32, sb=14)), (2, DNP), (3.4, still(DNP, y=-2.4, sa=-6, ra=-4, sb=3)), (8.6, still(DNP, y=-1.4, sa=-3)), (11, mk(G, F(34, -37), y=29, x=2, ra=-56, sa=0, st=-12)), (13, G)], 14, seg=[(2, .03), (7, .20), (5, .12)], b=G)
+C['parry2'] = act([(0, mk(K, y=36, x=-2, ra=26, sa=118, pitch=6, sb=2)), (1, mk(DNP, y=30, ra=0, sa=10, pitch=32, sb=14)), (2, DNP), (3.4, still(DNP, y=-2.4, sa=-6, ra=-4, sb=3)), (8.6, still(DNP, y=-1.4, sa=-3)), (11, mk(G, F(34, -37), y=28, x=1, ra=-56, sa=0, st=-12)), (13, G)], 14, seg=[(2, .03), (7, .20), (5, .12)], b=G)
 # or simply is not under it: the steel runs down his own and off behind him
-C['parry3'] = act([(0, mk(K, y=29, x=-2, ra=16, sa=124)), (1, mk(SLIDE, y=28, sa=160, ra=34)), (2, SLIDE), (4.6, still(SLIDE, y=-2, sa=9, sb=3)), (7.4, still(SLIDE, y=-2.4, sa=12, sb=4, x=1)), (9, mk(SLIDE, y=27, ra=20, sa=150, rr=25, ss=60, pitch=30)), (11, mk(G, F(34, -37), y=29, x=2, ra=-20, sa=60, ss=30)), (13, G)], 14, seg=[(2, .03), (7, .20), (5, .12)], b=G)
+C['parry3'] = act([(0, mk(K, y=29, x=-2, ra=16, sa=124)), (1, mk(SLIDE, y=28, sa=160, ra=34)), (2, SLIDE), (4.6, still(SLIDE, y=-2, sa=9, sb=3)), (7.4, still(SLIDE, y=-2.4, sa=12, sb=4, x=1)), (9, mk(SLIDE, y=27, ra=20, sa=150, rr=25, ss=60, pitch=30)), (11, mk(G, F(34, -37), y=28, x=1, ra=-20, sa=60, ss=30)), (13, G)], 14, seg=[(2, .03), (7, .20), (5, .12)], b=G)
 
 # ---- pain. One drawing to break him, a long moment broken, then he drags himself back into his feet
 C['hit'] = act([(0, mk(BLOWN, y=38, x=-5, sb=-20, pitch=-16, ra=14, sa=50)), (1, BLOWN), (2.4, still(BLOWN, x=-3, y=-1.5, sb=-6, ra=10, la=12, sa=10)), (6, still(BLOWN, x=-3, y=-2.4, sb=-4, ra=6, la=8, sa=8)), (9.5, mk(FOLD, F(26, -40, 0, -30), y=26, x=-8, pitch=36, sb=30, hp=22, two=.4, ra=-54, sa=0)), (15, mk(G, mood=0.))], 16, seg=[(2, .03), (5, .16), (9, .17)], b=mk(G, mood=0.))
@@ -282,12 +282,12 @@ C['idle'] = wait(S, 30, 30/11, rest)
 # ---- he calls the wind: all of him wound back, then one open palm at the end of a straight line
 WC = mk(G, F(24, -34, 0, -30, 10, 10), y=25, x=-11, yaw=14, st=-34, pitch=30, sb=22, ra=-150, rr=25, rs=4, sa=182, ss=10, **ONE, la=-160, lr=24, ls=-2, le=16, hp=0, hy=8, rk=28, lk=24)
 WP = mk(G, F(46, -38, 0, -72, 4, -8), y=25, x=8, yaw=40, st=26, pitch=36, sb=12, ra=-188, rr=28, rs=6, sa=180, ss=10, **ONE, la=4, lr=29, ls=-2, le=10, hp=-4, hy=8, lens=.7)
-WU = mk(WP, F(42, -36, 0, -66), y=30, x=5, pitch=10, sb=-12, la=46, lr=29.5, hp=-20, ra=-174, sa=196)
+WU = mk(WP, F(42, -36, 0, -66), y=28, x=6, pitch=10, sb=-12, la=46, lr=29.5, hp=-20, ra=-174, sa=196)
 C['gale'] = cut([(0, G), (3, still(WC, y=3, x=4, la=20)), (5, WC), (7.6, still(WC, y=-1.4, st=-5)), (8.4, mk(WP, y=29, x=1, yaw=26, st=0, la=-50, lr=24)), (9, WP), (11, still(WP, y=-1.2, la=2)), (13, mk(WU, la=36)), (14.6, WU), (17.5, still(WU, y=-.8, la=4)), (23, mk(G, F(34, -37), y=30, x=1, two=.4, ra=-100, sa=300, la=-30, lr=22)), (27, mk(G, sa=382))], 9, 7, 12, .20, .15, .27)
 C['gale']['poses'][-1] = dict(C['gale']['poses'][-1], **G); C['gale']['poses'][0].update(G)
 W0 = mk(S, F(22, -28, 0, -26, 10, 10), y=30, x=-9, yaw=50, st=20, pitch=26, sb=20, ra=-168, rr=26, rs=6, re=16, hp=2, hy=10, hr=0, ropen=1., rk=26, lk=24)
 P0 = mk(S, F(44, -37, 0, -72, 4, -8), y=26, x=7, yaw=-10, st=30, pitch=36, sb=12, ra=4, rr=29.5, rs=2, re=12, hp=-4, hy=8, hr=0, ropen=1., lens=.7)
-U0 = mk(P0, F(40, -36, 0, -66), y=31, x=4, pitch=10, sb=-10, ra=48, hp=-18)
+U0 = mk(P0, F(40, -36, 0, -66), y=30, x=3, pitch=16, sb=-14, ra=33, hp=-16)
 C['gale0'] = cut([(0, S), (3, still(W0, y=6, x=4, ra=30)), (5, W0), (7.6, still(W0, y=-1.4, st=4, ra=-6)), (8.4, mk(P0, y=29, x=1, yaw=16, st=10, ra=-70, rr=25)), (9, P0), (11, still(P0, y=-1.2, ra=2)), (13, mk(U0, ra=38)), (14.6, U0), (17.5, still(U0, y=-.8, ra=4)), (22, mk(S, F(18, -18, 0, -20), y=43, x=0, ra=-30, rr=25, ropen=.5, pitch=8)), (27, S)], 9, 7, 12, .20, .15, .27)
 C['gale0']['poses'][-1].update(S); C['gale0']['poses'][0].update(S)
 
@@ -322,16 +322,16 @@ def quiet(keys, n, seg, post=None, a=S, b=S, lag=SOFT, **k):
 LK = mk(S, y=49, x=.8, yaw=30, pitch=6, sb=3, st=0, hp=-13, hy=10, hr=-2, ra=-40, rr=19.5, rs=-3, re=18, ropen=.0)
 C['look'] = quiet([(0, S), (3, still(S, y=-.5, sb=1., hp=2)), (7, mk(S, hp=-9, sb=4, ra=-80, rr=25, re=8)), (12, still(LK, sb=1, y=-.4)), (14, LK), (24, still(LK, y=.3, hp=-1)), (27, still(LK, hy=-14, hp=-1, st=-2)), (34, still(LK, hy=-14, hp=0, st=-2, y=-.2)), (41, still(S, y=-.5, sb=1.5, hp=3)), (46, S)], 47, [(9, .34), (6, .42), (20, 1.52), (12, .66)])
 # the brim comes down over his eyes and stays there
-HT = mk(S, y=48.0, x=-1.6, yaw=30, sb=11, hp=29, hy=14, ra=-40, rr=17, rs=-1, re=28, ropen=.6)
-def hat_down(P): pin(P, 'r', lambda J, i: brim(J, 24, 16.8)+np.array([-2.6, -2.2, 1.5]), 4, 11.5, 28, 35)
+HT = mk(S, y=47.4, x=-2, yaw=30, sb=15, hp=30, hy=14, ra=-40, rr=17, rs=-1, re=0, ropen=.6)
+def hat_down(P): pin(P, 'r', lambda J, i: brim(J, 14, 18.4)+np.array([.6, .4, 1.2]), 4, 11.5, 28, 35)
 C['hat'] = quiet([(0, S), (10, mk(S, ra=-30, rr=17, re=30, hp=6, sb=6, ropen=.6)), (13, mk(HT, hp=6, sb=6, y=48.6)), (18, HT), (28, still(HT, y=-.4, sb=1, hp=1)), (34, mk(S, hp=17, sb=9, y=48.2, ra=-80, rr=25)), (39, S)], 40, [(12, .80), (6, .50), (11, 1.17), (11, .90)], hat_down)
 # something is falling out of the sky. He puts out a hand for it
 SK = mk(S, y=49.6, x=-1.4, yaw=26, pitch=-4, sb=-9, st=2, hp=-36, hy=20, hr=3, ra=-14, rr=27, rs=3, re=4, ropen=1.)
 C['sky'] = quiet([(0, S), (6, mk(S, y=49, sb=1, hp=-14, ra=-84)), (11, mk(SK, ra=-70, rr=24, ropen=.7)), (16, SK), (25, still(SK, y=.3, sb=-1, hp=-2, ra=1.5)), (28, still(SK, hp=36, sb=8, ropen=0, rr=-3)), (31, mk(S, hp=16, ra=-60, rr=21, sb=8, ropen=0.)), (35, S)], 36, [(10, .72), (6, .42), (10, 1.21), (10, .90)])
 # the cold. He pulls the scarf up to his mouth and sinks into it
-SC = mk(S, y=47.8, x=-1.4, yaw=38, sb=11, hp=18, hy=18, ra=0, rr=15, rs=-2, re=30, ropen=0.)
+SC = mk(S, y=47.8, x=-1.4, yaw=38, sb=11, hp=18, hy=18, ra=0, rr=15, rs=-2, re=4, ropen=.3)
 def scarf_up(P):
-    def at(J, i): u = sm3(float(np.clip((i-15)/4., 0, 1))); return J['nk']+J['Fn'][:, 0]*(9.6-.6*u)+J['Fn'][:, 2]*(2.6-1.*u)+J['Fn'][:, 1]*(-2.4+3.8*u)
+    def at(J, i): u = sm3(float(np.clip((i-15)/4., 0, 1))); return J['nk']+J['Fn'][:, 0]*(13.5-1.5*u)+J['Fn'][:, 2]*(2.6-1.*u)+J['Fn'][:, 1]*(-2.4+3.8*u)
     pin(P, 'r', at, 4, 13, 33, 40)
 C['scarf'] = quiet([(0, S), (5, still(S, y=-.4, sb=2, hp=1)), (13, mk(SC, sb=5, hp=0, y=48.6)), (15.5, mk(SC, sb=4, hp=-3, y=48.8)), (20, SC), (32, still(SC, y=-.5, sb=1.5, hp=2, hr=2)), (38, mk(S, y=48.2, sb=9, hp=14, ra=-76, rr=25)), (43, S)], 44, [(14, .85), (6, .42), (13, 1.18), (11, .85)], scarf_up)
 # ---- into the wind
@@ -353,7 +353,7 @@ C['bow'] = quiet([(0, S), (4, mk(S, y=49.4, sb=2, pitch=0, hp=2, yaw=26)), (12, 
 TK = mk(S, F(22, -26, 0, -80, 10, 8), y=21.5, x=2, yaw=34, st=10, pitch=40, sb=28, hp=30, hy=12, hr=0, ra=-54, rr=28, rs=3, re=6, rk=28, lk=6)
 C['take'] = act([(0, S), (6, still(TK, y=3, sb=-4)), (8.4, TK), (15, still(TK, y=-.6, sb=2)), (21, mk(S, F(12, -13, 0, -20), y=44, pitch=12, sb=14, hp=24, ra=-24, rr=17, rs=-2, re=22)), (26, mk(S, ra=-20, rr=15.5, rs=-4, re=22, hp=22, sb=8)), (31, S)], 32, seg=[(8, .22), (8, .28), (16, .50)], a=S, b=S)
 # ---- one mouthful, on his feet, with the enemy still there
-HE = mk(G, F(30, -34, 0, -40), y=38, x=-4, yaw=26, st=6, pitch=-14, sb=-18, hp=-38, hy=12, ra=-128, rr=27, rs=8, re=10, sa=-164, ss=16, two=0., la=42, lr=13, ls=5, le=66, lopen=0., gourd=1.)
+HE = mk(G, F(30, -34, 0, -40), y=36, x=-5, yaw=14, st=4, pitch=-12, sb=-16, hp=-24, hy=8, ra=-128, rr=27, rs=8, re=10, sa=-164, ss=16, two=0., la=30, lr=23.5, ls=9, le=-10, lopen=0., gourd=1.)
 C['heal'] = act([(0, mk(G, gourd=0.)), (5, mk(G, F(30, -35, 0, -44), y=34, pitch=16, sb=14, two=0., ra=-116, rr=26, rs=7, sa=-150, ss=30, la=-74, lr=18, ls=1, le=16, lopen=0., hp=10, gourd=0.)), (6, dict(gourd=1.)), (10, still(HE, y=-1, hp=6, sb=3)), (12, HE), (20, still(HE, hp=-5, sb=-4, la=2)), (24, mk(G, F(31, -36), y=33, two=0., ra=-100, rr=25, rs=6, sa=-120, ss=50, la=-60, lr=18, ls=2, lopen=0., sb=18, hp=8, gourd=1.)), (25, dict(gourd=0.)), (29, mk(G, gourd=0.))], 30, seg=[(10, .20), (11, .37), (9, .18)], a=mk(G, gourd=0.), b=mk(G, gourd=0.))
 for i, d in enumerate(C['heal']['poses']): d['gourd'] = float(6 <= i < 25)
 # ---- down onto his heels

@@ -196,6 +196,9 @@ def turned(d, a):
 def KNP(G, x, y=25., r=-22, l=-27, **q):
     """on both knees; r and l are how far behind the hips the toes are"""
     return mk(G, LIMP, F((x+r)/KF, (x+l)/KF), dict(rfp=-82, lfp=-84, rfy=1, lfy=1, rk=26, lk=26), mk(dict(x=x, y=y, yaw=28, st=0, sr=0, hr=0, pitch=0, sb=8, hp=20, hy=14, ra=-96, rr=26, rs=6, la=-84, lr=25, ls=-2), **q))
+def KNL(G, x, y=25., r=22, l=27, turn=168., **q):
+    """on both knees with his back to you, looking the other way"""
+    return mk(G, LIMP, F((x+r)/KF, (x+l)/KF), TOE(turn, turn, turn), dict(rfp=-82, lfp=-84, rfy=1, lfy=1, rk=26, lk=26), mk(dict(x=x, y=y, yaw=turn, st=0, sr=0, roll=0, hr=0, pitch=0, sb=8, hp=20, hy=turn-6, ra=-84, rr=26, rs=6, la=-96, lr=25, ls=-2), **q))
 def tree(G, th, xt, way=1, y=8., **q):
     """stiff as a post about his own toes (way 1: on to his face) or heels (way -1: on to his back)"""
     s, c = np.sin(th*D2R), np.cos(th*D2R); x = xt+way*(49.+(10. if way > 0 else 4.)*s*s)*s; h = 50.6*c+y*s**3

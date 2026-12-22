@@ -196,6 +196,7 @@ export function chooseDuel(cast, so, who, fig, dt) { // the man across from him 
 // A cut is one loaded stroke: the brush lands, swells through the belly of the arc, splits into bristles and dries from the
 // tail. The path is the blade's own path through the drawings, turned about the hands so a fast arc stays an arc.
 function arcOf(c, i0, i1) {
+  { const ang = (i) => Math.atan2(c.tip[i][1] - c.base[i][1], c.tip[i][0] - c.base[i][0]), d = (a, b) => { let q = b - a; while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; return q; }; let sw = 0; for (let i = i0; i < i1; i++) sw += d(ang(i), ang(i + 1)); for (let n = 0; n < 4 && i0 > 0 && Math.abs(sw) < 1.3; n++) { const q = d(ang(i0 - 1), ang(i0)); if (q * sw < 0 && Math.abs(sw) > 0.2) break; if (Math.abs(q) < 0.03) break; sw += q; i0--; } }
   // the ink is the air the blade itself has crossed: hands and angle are followed drawing by drawing, so stroke and steel always agree
   const K = []; let last = null, turn = 0; const pol = c.pack.who.includes('spear') || c.pack.who.includes('ono') || c.pack.who === 'brute';
   for (let i = i0; i <= i1; i++) { const T = c.tip[i], B = c.base[i], dx = T[0] - B[0], dy = T[1] - B[1], l = Math.hypot(dx, dy); let a = l > 5 || last == null ? Math.atan2(dy, dx) : last; if (last != null) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; turn += a - last; } last = a; K.push([B[0], B[1], a, l]); }
@@ -206,16 +207,17 @@ function arcOf(c, i0, i1) {
   const cr = (a, b, d, e, t) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
   for (let i = 0; i <= N; i++) { const s = (i / N) * seg, k = clamp(s | 0, 0, Math.max(0, seg - 1)), t = s - k, A = Q[Math.max(0, k - 1)], B = Q[k], D = Q[Math.min(seg, k + 1)], E = Q[Math.min(seg, k + 2)], v = (n) => cr(A[n], B[n], D[n], E[n], t); const a = B[2] + (D[2] - B[2]) * t, l = Math.max(4, B[3] + (D[3] - B[3]) * t), nx = Math.cos(a), ny = Math.sin(a); P.push([v(0) + nx * l, v(1) + ny * l, nx, ny, clamp(l, pol ? 40 : 26, 62), i0 + p0 + s]); }
   if (P.thrust) { // a point has no arc: the ink runs along the line it drove down
-    const a = P[0], z = P[N], dx = z[0] - a[0], dy = z[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; for (let i = 0; i <= N; i++) { const u = i / N; P[i][0] = a[0] + dx * u + ux * 26 * u; P[i][1] = a[1] + dy * u + uy * 26 * u; P[i][2] = -uy; P[i][3] = ux; } }
+    const a = P[0], z = P[N], dx = z[0] - a[0], dy = z[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; P.stub = l < 14 || Math.abs(ux * z[2] + uy * z[3]) < 0.72; // a short sideways flick is no thrust: it leaves nothing
+    for (let i = 0; i <= N; i++) { const u = i / N; P[i][0] = a[0] + dx * u + ux * 26 * u; P[i][1] = a[1] + dy * u + uy * 26 * u; P[i][2] = -uy; P[i][3] = ux; } }
   // even steps along the edge and no corners, so the brush runs round in one breath
   const th = P.thrust, sm = (Q, n, it) => { for (let r = 0; r < it; r++) { let pv = Q[0].slice(); for (let i = 1; i < Q.length - 1; i++) { const cu = Q[i].slice(); for (let c = 0; c < n; c++) Q[i][c] = (pv[c] + 2 * Q[i][c] + Q[i + 1][c]) / 4; pv = cu; } } };
   sm(P, 5, 14); const D = [0]; for (let i = 1; i <= N; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const Z = [], tot = D[N] || 1;
   for (let i = 0, k = 0; i <= N; i++) { const d = tot * i / N; while (k < N - 1 && D[k + 1] < d) k++; const u = clamp((d - D[k]) / Math.max(1e-6, D[k + 1] - D[k]), 0, 1), q = P[k].map((v, c) => v + (P[k + 1][c] - v) * u), l = Math.hypot(q[2], q[3]) || 1; q[2] /= l; q[3] /= l; Z.push(q); }
-  sm(Z, 5, 10); Z.thrust = th; return Z;
+  sm(Z, 5, 10); Z.thrust = th; Z.stub = th && P.stub; return Z;
 }
 export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
 export function drawSlash(g, S, dt, headFrame) {
-  const P = S.P, n = P.length; if (n < 3) return false;
+  const P = S.P, n = P.length; if (n < 3 || P.stub) return false;
   if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][5] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
   const k = clamp(S.t / S.dry, 0, 1); if (k >= 1) return false; const head = S.head; if (head < 2) return true;
   const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + q[2] * q[4] * (r - 1)) * f * S.sc, y - (q[1] + q[3] * q[4] * (r - 1)) * S.sc]; };

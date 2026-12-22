@@ -52,8 +52,29 @@ hold_at(C['idle2']['poses'], w, 11, 22, 10.5, 63.4, centre=43.)
 for i_ in (10, 23): _p = C['idle2']['poses']; _p[i_].update({q: .5*(_p[i_-1][q]+_p[i_+1][q]) for q in ('ra', 'rr', 'rs', 'slide')})
 # ---- going down
 C['die1'] = thrown_arch(w, G, 34, 1., X=(-14, -27, -33, -41, -47), Y=(46, 46, 10), wp=(4, 17, 46, 180, -14.), hatk=dict(rel=4, T=17, x1=6, a1=-360, g=360.), legs=(16, 26), arms=(50, 90))
-C['die5'] = thrown_fold(w, G, 38, 38/31, X=(-14, -29, -35, -41, -45, -49), wp=(4, 18, 40, 180, -14.), hatk=dict(rel=3, T=17, x1=10, a1=-360, g=360.), end=BACK(G, -49, r=(48, 1, 54), l=(46, 1, 40), ra=-6, la=172, hr=12))
-C['die3'] = spun(w, mk(G, sa=20), 40, 1.38, (4, 18, 46, -180, -14.), 1, up=48, hatk=dict(rel=5, T=18, x1=20, a1=360, g=360.))
+def die5():
+    """off his feet like something thrown away: shoulders first, heels over his head, and he comes out of it face down with the road still going by"""
+    a = dict(LIMP); T_ = lambda x, r, l, rp, lp, ry_, ly, **q: mk(G, a, FT(x, r, l, rp, lp, ry_, ly), mk(dict(x=x, yaw=22, st=0, sr=0, hr=0, roll=0, rk=12, lk=12, rs=6, ls=-4), **q))
+    e = mk(FACE(G, -50, r=(-60, 1, -86), l=(-50, 1, -80), lk=90, ra=6, la=184), pitch=85-360, hp=84-360)
+    k = [(0, mk(KNOCK, a, x=-9, y=41, pitch=10, sb=42, hp=36, ra=-10, la=6)), (2.5, T_(-19, 42, 22, 28, -30, 8, 2, y=43, pitch=-26, sb=34, hp=16, ra=20, rr=28, la=34, lr=28)), (5.5, T_(-31, 47, 45, 34, 20, 34, 24, y=36, pitch=-66, sb=20, hp=-30, ra=36, rr=28.4, la=54, lr=28)), (8, T_(-37, 46, 45, 50, 34, 40, 28, y=31, pitch=-84, sb=12, hp=-56, ra=60, rr=28.4, la=76, lr=28)),
+         (10.6, T_(-42, 30, 42, 80, 60, 62, 46, y=20, pitch=-126, sb=30, hp=-80, ra=100, rr=28, la=70, lr=28), 'in'), (13, T_(-46, 2, 26, 110, 90, 78, 64, y=30, pitch=-168, sb=24, hp=-130, ra=170, rr=27, la=20, lr=27), 'out'), (15.4, T_(-50, -30, 0, 160, 130, 58, 76, y=33, pitch=-204, sb=14, hp=-176, ra=196, rr=27, la=-10, lr=27)), (18, T_(-54, -44, -34, 220, 190, 22, 44, y=26, pitch=-240, sb=8, hp=-226, ra=250, rr=27, la=-60, lr=26)),
+         (20.4, mk(e, FT(-54, -58, -48, -80+360, -70+360, 6, 14), x=-54, y=10, pitch=-268, sb=14, ra=330, la=-140), 'in'), (22, mk(e, FT(-52, -60, -50, -86+360, -80+360, 2, 1), x=-52, y=11.6, pitch=-271, ra=356, la=-170)), (24.4, mk(e, rfp=274, lfp=280, ra=366, la=-176)), (37, mk(e, rfp=274, lfp=280, ra=366, la=-176))]
+    c = clip(K(k, 38, dict(hp=.5)), dur=38/31); let_go(c, w, 3, 18, 34, 180., -14.); c['hold'] = True; hat_off(c, w, 9, 14, -10, -360, z1=8., g=360.); return c
+C['die5'] = die5()
+def die3():
+    """the butt bites in the road and he does not let go: the blow takes the rest of him, and he streams from his own shaft like a banner; then he slips off, and it is the shaft that falls last"""
+    BX = 0.; A_ = lambda i: float(np.interp(i, [0, 3, 6, 9, 14, 16], [80, 92, 100, 97, 99, 97]))
+    H = lambda x, r, l, rp, lp, ry_, ly, **q: mk(G, LIMP, FT(x, r, l, rp, lp, ry_, ly), mk(dict(two=0., lopen=1., x=x, yaw=24, st=0, sr=0, hr=0, rk=12, lk=12, ls=-3, lens=.2), **q)); e = FACE(G, -56, r=(-60, 1, -86), l=(-50, 1, -84), lk=90, ra=4, rr=26, la=-14, lr=24)
+    k = [(0, mk(KNOCK, x=-9, y=42, pitch=8, sb=30, hp=26, la=14, ra=6)), (2.5, H(-20, 16, 4, -20, -60, 6, 8, y=47, pitch=24, sb=24, hp=10, la=16, lr=28, ra=0)), (6, H(-40, -42, -24, -70, -90, 38, 58, y=60, pitch=72, sb=2, hp=20, la=10, lr=28, ra=8)), (9, H(-43, -46, -38, -76, -96, 46, 66, y=62, pitch=80, sb=-4, hp=26, la=12, lr=28, ra=8)), (14, H(-44, -48, -42, -80, -98, 42, 62, y=60, pitch=82, sb=-6, hp=30, la=10, lr=28, ra=8)),
+         (16, H(-47, -48, -44, -80, -94, 42, 54, y=54, pitch=80, sb=-10, hp=40, la=20, lr=28, ra=30)), (21, mk(e, x=-53, y=9.6, pitch=79, sb=-8, hp=60, rfy=18, lfy=14, ra=30, la=30), 'in'), (22.4, mk(e, x=-54.5, y=11.4, pitch=88, rfy=3, lfy=2)), (24.4, e, 'in'), (25.6, mk(e, y=e['y']+1.)), (27, e), (39, e)]
+    P = K(k, 40, dict(hp=.4))
+    for i in range(0, 15):
+        a = A_(i)*D2R; q = dict(P[i]); q['sa'] = A_(i); hx, hy_ = BX+62*np.cos(a), 62*np.sin(a); u = min(1., (i+1)/3.)
+        grab(q, w, 'r', hx, hy_, hold=True); grab(q, w, 'l', BX+72*np.cos(a), 72*np.sin(a))
+        for h in ('ra', 'rr')+(('la', 'lr') if i > 3 else ()): P[i][h] = float(P[i][h]*(1-u)+q[h]*u)
+        P[i]['sa'] = A_(i); P[i]['slide'] = -19.*u-6*(1-u); P[i]['ss'] = 0.
+    c = clip(P, dur=1.38); let_go(c, w, 15, 15, 40, 0.); c['hold'] = True; hat_off(c, w, 6, 15, 24, 360, g=360.); return c
+C['die3'] = die3()
 def die2():
     """he keeps his feet by the shaft; then he goes down it, hand under hand; when it falls, he does"""
     k_ = lambda y, **q: KNP(G, -5, y=y, sa=89., grip=-13., two=1., **q)

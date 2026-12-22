@@ -67,7 +67,7 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     cut = lambda a: a[cy:cy+H, cx:cx+W]
     hem = np.zeros(32); fray = np.full(32, .3)
     for g in fig.g:
-        if not (g.kind == 'hak' and not g.long): hem[g.part] = g.UV[:, 0].max(); fray[g.part] = {'slv': .12, 'tail': .24, 'hak': .20, 'cape': .28, 'scarf': .18, 'ribbon': .2, 'mane': .4}[g.kind]
+        if not (g.kind == 'hak' and not g.long): hem[g.part] = g.UV[:, 0].max(); fray[g.part] = {'slv': .16, 'tail': .36, 'hak': .32, 'cape': .38, 'scarf': .22, 'ribbon': .2, 'mane': .45}[g.kind]
     zb, pid, nr, uv = raster(V, N, UV, T, PT, W, H, s, ox, oy, hem, fray, seed)
     # a weapon driven into the earth ends where the earth begins (a little ragged, never sliced by the edge of the sheet)
     gy = max(0, int(oy+4.*s))
@@ -90,7 +90,7 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     tn = cv2.GaussianBlur(tn, (0, 0), s*.06); tn = np.clip((tn-.5)*2.2+.5, 0, 1)
     # calm: a chip of paper smaller than a thumb is painted over, a chip of ink inside an open plane is left out
     for inv in (0, 1):
-        b = ((tn < .5) if not inv else (tn >= .5)) & cov & (pid != BLADE); n, lb, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), 8); small = st[:, cv2.CC_STAT_AREA] < (9. if not inv else 5.)*s*s; small[0] = False; k = small[lb] & ~np.isin(pid, (EYE, COLLAR)); tn = np.where(k, 0. if inv else 1., tn)
+        b = ((tn < .5) if not inv else (tn >= .5)) & cov & (pid != BLADE); n, lb, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), 8); small = st[:, cv2.CC_STAT_AREA] < (24. if not inv else 12.)*s*s; small[0] = False; k = small[lb] & ~np.isin(pid, (EYE, COLLAR)); tn = np.where(k, 0. if inv else 1., tn)
     tn = np.clip((cv2.GaussianBlur(tn.astype(np.float32), (0, 0), s*.16)-.5)*3.2+.5, 0, 1)
     # the blade: a sliver of paper held by two lines of ink
     bl = (pid == BLADE).astype(np.uint8)
