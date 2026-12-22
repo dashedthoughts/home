@@ -47,6 +47,7 @@ def job(a):
 def home(w):
     """the files a character's moves live in: the first set, then the later ones"""
     M = ['ren', 'ren2'] if w == 'ren' else ['arms:'+w, 'arms2:'+w] if w.startswith('r_') else ['foes:'+w, 'foes2:'+w, 'boss2:'+w]
+    M += ['k_ren'] if w == 'ren' else [f'k_{w}:{w}']   # the redrawn keys win over everything before them
     if os.environ.get('SET') == '1': M = M[:1]
     return [m for m in M if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"clips_{m.split(':')[0]}.py")) and clips(m)]
 def clips(m):
