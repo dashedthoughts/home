@@ -190,7 +190,7 @@ export class Game {
   }
   _goTo(v, slow = true) {
     if (this.ui.mode === 'walk') return;
-    const k = Math.min(1.7, this._aspectK()); this._userActed = true;
+    const k = Math.min(v.k || 1.7, this._aspectK()); this._userActed = true;
     let yaw = v.yaw;
     // a street view stays between the two rows of shops, however far a tall screen pushes it back
     if (v.street) { const s = Math.acos(Math.min(1, 8 / (v.dist * k * Math.cos(v.pitch)))); yaw = v.street > 0 ? -s : s - Math.PI; }
@@ -372,9 +372,9 @@ export class Game {
     if (this._askT > 0) { this._askT -= h; if (this._askT <= 0) { this._askT = null; this._ask(); } }
     if (this._wakeT > 0) { this._wakeT -= h; if (this._wakeT <= 0) this._wake(this._wakeR, true); }
     this._wakeStep(h);
-    // the last favour ends above the rooftops, with the sky in the picture and the pointer free again
-    if (this._finT > 0) { this._finT -= h; if (this._finT <= 0) { this.setMode('build'); this._goTo({ target: [38, 21, 46], yaw: -1.6, pitch: 0.2, dist: 70 }); } }
-    for (const q of S.shows) { q.t += h; if (q.t > q.next && q.t < q.end) { q.next = q.t + (q.t > q.end - 4 ? 0.24 : 0.4 + Math.random() * 0.7); const walk = ui.mode === 'walk', a = walk ? this.walker.yaw : this.orbit.yaw, c = walk ? this.walker.pos : this.orbit.target; const f = walk ? 62 : 38, o = (Math.random() - 0.5) * 62; this._shell(c[0] - Math.sin(a) * f + Math.cos(a) * o, 38 + Math.random() * 17, c[2] - Math.cos(a) * f - Math.sin(a) * o); } }
+    // the last favour ends at the red gate, with the sky in the picture and the pointer free again
+    if (this._finT > 0) { this._finT -= h; if (this._finT <= 0) { this.setMode('build'); this._goTo({ target: [32, 12, 45], yaw: -1.62, pitch: 0.09, dist: 46, k: 1.25 }); } }
+    for (const q of S.shows) { q.t += h; if (q.t > q.next && q.t < q.end) { q.next = q.t + (q.t > q.end - 4 ? 0.24 : 0.4 + Math.random() * 0.7); const walk = ui.mode === 'walk', a = walk ? this.walker.yaw : this.orbit.yaw, c = walk ? this.walker.pos : this.orbit.target; const f = walk ? 62 : 38, o = (Math.random() - 0.5) * 40; this._shell(c[0] - Math.sin(a) * f + Math.cos(a) * o, 34 + Math.random() * 17, c[2] - Math.cos(a) * f - Math.sin(a) * o); } }
     this.life.step(h, this.renderer.camera.position);
     S.wet += ((ui.rain ? 1 : 0) - S.wet) * Math.min(1, h * 0.5);
     this._catStep(h);
