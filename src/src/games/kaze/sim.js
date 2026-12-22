@@ -220,7 +220,7 @@ function startFight(s, e) {
 // ---------- player ----------
 function wantAction(s, I) {
   const p = s.p;
-  for (const k of ['dodge', 'parry', 'heavy', 'slash', 'up', 'heal', 'interact']) if (pressed(s, I, k)) { p.buf = k; p.bufT = P.buffer; }
+  for (const k of ['dodge', 'parry', 'heavy', 'slash', 'up', 'heal', 'interact']) if (pressed(s, I, k) && (k !== 'interact' || s.near)) { p.buf = k; p.bufT = P.buffer; }
   // the parry window runs from the moment of the press, even if the ronin is still busy and the guard comes up a beat later
   if (pressed(s, I, 'parry')) { p.prevPress = p.pressAt ?? -9; p.pressAt = s.t; }
   if (p.bufT > 0) p.bufT -= DT; else p.buf = null;
