@@ -3,8 +3,13 @@
 Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site.
 
 ## Running since 19:00 IST, 22 December
-Three workflows: Redline Tokyo (wf_20c35f21-fdf, ends on wt/r-road), KAZE (wf_36ac9f8f-d9a, ends on wt/k-figure), and kits plus other games
+Five workflows: Redline Tokyo (wf_20c35f21-fdf, ends on wt/r-road), KAZE (wf_36ac9f8f-d9a, ends on wt/k-figure), and kits plus other games
 (wf_564f09ea-412: wt/r-kit-marks, r-kit-signs, r-kit-life feed the Tokyo city; wt/g-kumite and wt/g-machi merge on their own).
+Added 19:35 to 19:45: Suzuka map and card-game signs (wf_9b555b5f-e1e: wt/r-suzuka, wt/r-kit-cards); better Tokyo layout, connected world, free drive,
+police heat levels 0 to 5 and four new cars (wf_c6835af3-2b6: wt/r-map, wt/r-cops, wt/r-cars). The owner's words for all of it are in rv/BRIEF.md:
+"Actually model a Suzuka side track too" / "make the signs cool, take inspiration from Alice in Borderland" / "Surely the map can be better. Make the cops
+NFS cool too. Introduce a few more variants of the cars too like a Testarossa and LaFerrari" / "They should be connected. And have a free drive too. Have
+different heat levels too." Cars and signs are original designs in that spirit: no maker's name, badge or exact body, nothing lifted from the show.
 Resume a stopped one from its script with its run id; do not start it afresh. Worker brief and the lead's notes: scratchpad rv/BRIEF.md.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
