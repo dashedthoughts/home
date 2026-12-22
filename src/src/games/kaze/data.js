@@ -213,8 +213,8 @@ export const ENDING = [
 // The night, told in pictures (scenes.js): which painting is up, which words sit under it, and when, in seconds.
 // One line at a time, with silence between them; the picture always arrives before the words.
 export function storyOf(s) {
-  if (s.phase === 'ending') return { from: 3, end: 23.5, scenes: [['night5', 3, 10.4], ['ending_house', 10, 24]], lines: [[ENDING[0], 4.6, 9.8], [ENDING[1], 11.8, 16.6], [ENDING[2], 17.4, 23]] };
-  if (s.prologue) return { from: 0, end: 23, scenes: [['prologue_ferry', 0, 14.4], ['prologue_letter', 14, 24]], lines: [[PROLOGUE[0], 1.4, 5.4], [PROLOGUE[1], 5.8, 9.4], [PROLOGUE[2], 9.8, 13.4], [PROLOGUE[3], 16.6, 22.4]] };
+  if (s.phase === 'ending') return { from: 3, end: 23.5, scenes: [['night5', 3, 10.4], ['ending_house', 10.4, 24]], lines: [[ENDING[0], 4.6, 9.8], [ENDING[1], 11.8, 16.6], [ENDING[2], 17.4, 23]] };
+  if (s.prologue) return { from: 0, end: 23, scenes: [['prologue_ferry', 0, 14.2], ['prologue_letter', 14.2, 24]], lines: [[PROLOGUE[0], 1.4, 5.4], [PROLOGUE[1], 5.8, 9.4], [PROLOGUE[2], 9.8, 13.4], [PROLOGUE[3], 16.6, 22.4]] };
   const m = MEMORIES[s.ch] || [], o = OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)];
   return { from: 0, end: 19, scenes: [['night' + (s.ch + 1), 0, 20]], lines: [[m[0], 1.4, 7], [m[1], 7.5, 13.4], [o, 14.6, 18.6]].filter((l) => l[0]) };
 }

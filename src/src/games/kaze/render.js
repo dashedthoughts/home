@@ -4,6 +4,7 @@
 import { INK, rng, clamp, lerp, makeCanvas, rgba, mix, makePaper, makeGrain, ribbon, leaf, drop, stroke } from './brush.js';
 import { CHAPTERS, groundH, ATK, COMBAT, BOSSES, HAIKU, BOSS_LINES, DIFF, OPENINGS, DEATH_LINES, SHRINE_LINE, ARMS, armsAt, storyOf } from './data.js';
 import { makePlates, plateStep, HINT } from './plates.js';
+import { drawScene, preloadScene, dropScenes } from './scenes.js';
 import { Cast, show, drawFrame, newFig, chooseRonin, roninSet, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC } from './actors.js';
 import { P as PT, standoffPose } from './sim.js';
 import { Cine } from './cine.js';
@@ -84,6 +85,7 @@ export class Renderer {
     if (this.giftDue && !this.cine.active && s.phase === 'play' && (this.giftDue.t -= ui.paused ? 0 : dt) <= 0) { this.cine.start('gift', this.giftDue.arm); this.giftDue = null; }
     if (this.cine.active) { if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels })) return; } // a grand scene owns the screen
     this.cine.idle(); { const b = s.arena && s.arena.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
+    if (mode === 'play' && this.drawStory(g, s, W, H, 1)) return; // a painting of that night owns the screen
     this.updateCamera(s, dt, mode);
     if (!this.pm) this.pm = makePlates();
     this.plateNow = mode === 'play' ? plateStep(this.pm, s, s.cues, this.plateInput) : null; this.plateInput = false;
@@ -125,9 +127,25 @@ export class Renderer {
       this.drawHUD(g, s, ui);
     }
     if (s.phase === 'dead') { g.globalAlpha = clamp((s.pt - 0.5) / 0.8, 0, 0.45); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    if (mode === 'play') this.drawStory(g, s, W, H, 0);
     this.lastS = s; if (this.plateNow && !ui.paused) this.drawPlate(g, this.plateNow, ui); // the pause veil owns the screen: no plate under the menu
   }
 
+  // the story's paintings (storyOf in data.js says which and when). whole: only if a picture covers everything, so the world can rest
+  drawStory(g, s, W, H, whole) {
+    const live = s.phase === 'narr' || s.phase === 'ending';
+    if (!live) { // fetch the next one while its fight is on; let go of the last one once he walks again
+      const next = s.prologue ? 'prologue_ferry' : s.arena && s.arena.boss ? 'night' + (s.ch + 1) : '';
+      if (next && this.scFor !== next) { this.scFor = next; preloadScene(next); if (next === 'night5') preloadScene('ending_house'); }
+      if (this.scUp && s.phase === 'play' && s.pt > 1) { this.scUp = false; dropScenes(); this.scFor = ''; } return false;
+    }
+    // the world sinks into ink, the painting comes up out of it, and each picture gives way to the next through the same ink
+    const S = storyOf(s), t = s.pt - S.from, SINK = 0.7; if (t <= 0 || (whole && t < SINK)) return false; if (!whole && t >= SINK) return true;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; this.scUp = true;
+    if (t < SINK) { preloadScene(S.scenes[0][0]); g.globalAlpha = t / SINK; g.fillStyle = 'rgb(27,23,20)'; g.fillRect(0, 0, W, H); g.restore(); return true; }
+    let k = 0; while (k < S.scenes.length - 1 && s.pt >= S.scenes[k + 1][1]) k++; const [id, t0, t1] = S.scenes[k], T0 = k ? t0 : t0 + SINK, nx = S.scenes[k + 1];
+    drawScene(g, id, s.pt - T0, W, H, { dur: Math.min(t1, S.end) - T0, reduced: this.reduced, fadeOut: true, ink: true, next: nx && nx[0] }); g.restore(); return true;
+  }
   // ---------- the duel mood ----------
   updateMood(s, dt, mode) {
     const boss = s.arena && s.arena.boss ? s.foes.find((f) => f.boss) : null;
