@@ -2,7 +2,7 @@
 // media/kaze/fig/<who>.<d|m>.bin: a length, a JSON index, then one WebP sheet per clip. This module fetches the packs,
 // decodes clips as they are needed, chooses the drawing for each moment from the sim's own clock, and paints the sword's
 // ink. It never writes to the sim.
-import { INK, clamp, lerp, ribbon } from './brush.js';
+import { INK, clamp, lerp, ribbon, brushTex } from './brush.js';
 import { P as PT, standoffPose } from './sim.js';
 import { SIZE, ATK, ARMS } from './data.js';
 
@@ -192,14 +192,19 @@ function arcOf(c, i0, i1) {
   // the ink is the air the blade itself has crossed: hands and angle are followed drawing by drawing, so stroke and steel always agree
   const K = []; let last = null, turn = 0; const pol = c.pack.who.includes('spear') || c.pack.who.includes('ono') || c.pack.who === 'brute';
   for (let i = i0; i <= i1; i++) { const T = c.tip[i], B = c.base[i], dx = T[0] - B[0], dy = T[1] - B[1], l = Math.hypot(dx, dy); let a = l > 5 || last == null ? Math.atan2(dy, dx) : last; if (last != null) { while (a - last > Math.PI) a -= 2 * Math.PI; while (a - last < -Math.PI) a += 2 * Math.PI; turn += a - last; } last = a; K.push([B[0], B[1], a, l]); }
-  // a stroke ends where the blade stops or turns back
+  // a stroke ends where the blade stops or turns back, and only the last of the swing leaves ink
   let m = K.length; const way = Math.sign(turn) || 1; while (m > 3 && Math.abs(K[m - 1][2] - K[m - 2][2]) < 0.09) m--; let p0 = 0; while (p0 < m - 3 && (K[p0 + 1][2] - K[p0][2]) * way < 0.05) p0++;
+  while (p0 < m - 3 && Math.abs(K[m - 1][2] - K[p0 + 1][2]) > 1.75) p0++;
   const P = [], N = 84, Q = K.slice(p0, m), seg = Q.length - 1, swept = seg > 0 ? Math.abs(Q[seg][2] - Q[0][2]) : 0; P.thrust = swept < 0.75;
   const cr = (a, b, d, e, t) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
   for (let i = 0; i <= N; i++) { const s = (i / N) * seg, k = clamp(s | 0, 0, Math.max(0, seg - 1)), t = s - k, A = Q[Math.max(0, k - 1)], B = Q[k], D = Q[Math.min(seg, k + 1)], E = Q[Math.min(seg, k + 2)], v = (n) => cr(A[n], B[n], D[n], E[n], t); const a = B[2] + (D[2] - B[2]) * t, l = Math.max(4, B[3] + (D[3] - B[3]) * t), nx = Math.cos(a), ny = Math.sin(a); P.push([v(0) + nx * l, v(1) + ny * l, nx, ny, clamp(l, pol ? 40 : 26, 62), i0 + p0 + s]); }
   if (P.thrust) { // a point has no arc: the ink runs along the line it drove down
     const a = P[0], z = P[N], dx = z[0] - a[0], dy = z[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; for (let i = 0; i <= N; i++) { const u = i / N; P[i][0] = a[0] + dx * u + ux * 26 * u; P[i][1] = a[1] + dy * u + uy * 26 * u; P[i][2] = -uy; P[i][3] = ux; } }
-  return P;
+  // even steps along the edge and no corners, so the brush runs round in one breath
+  const th = P.thrust, sm = (Q, n, it) => { for (let r = 0; r < it; r++) { let pv = Q[0].slice(); for (let i = 1; i < Q.length - 1; i++) { const cu = Q[i].slice(); for (let c = 0; c < n; c++) Q[i][c] = (pv[c] + 2 * Q[i][c] + Q[i + 1][c]) / 4; pv = cu; } } };
+  sm(P, 5, 14); const D = [0]; for (let i = 1; i <= N; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const Z = [], tot = D[N] || 1;
+  for (let i = 0, k = 0; i <= N; i++) { const d = tot * i / N; while (k < N - 1 && D[k + 1] < d) k++; const u = clamp((d - D[k]) / Math.max(1e-6, D[k + 1] - D[k]), 0, 1), q = P[k].map((v, c) => v + (P[k + 1][c] - v) * u), l = Math.hypot(q[2], q[3]) || 1; q[2] /= l; q[3] /= l; Z.push(q); }
+  sm(Z, 5, 10); Z.thrust = th; return Z;
 }
 export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
 export function drawSlash(g, S, dt, headFrame) {
@@ -207,18 +212,14 @@ export function drawSlash(g, S, dt, headFrame) {
   if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][5] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
   const k = clamp(S.t / S.dry, 0, 1); if (k >= 1) return false; const head = S.head; if (head < 2) return true;
   const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + q[2] * q[4] * (r - 1)) * f * S.sc, y - (q[1] + q[3] * q[4] * (r - 1)) * S.sc]; };
-  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.015 + u * 0.93, 0, 1)), 0.8) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.30 * S.w * (S.foe ? (S.big ? 0.85 : 0.6) : 1), soft = S.foe && !S.big;
-  // the body of the stroke
-  g.fillStyle = soft ? '#3a332c' : INK; g.globalAlpha = (soft ? 0.7 : 0.94) * (1 - k * k); g.beginPath();
-  for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.008 * Math.sin(j * 0.8 + S.seed)); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); }
-  for (let j = head; j >= a0; j--) { const q = at(j, S.len - W * belly(j) * (0.86 + 0.14 * Math.sin(j * 0.37 + S.seed))); g.lineTo(q[0], q[1]); } g.closePath(); g.fill();
-  // bristles: split hairs inside and behind the belly, skipping where the brush ran dry
-  g.lineCap = 'round'; const N = soft ? 8 : 15;
-  for (let b = 0; b < N; b++) { const v = b / (N - 1), r = S.len - W * (0.75 + 1.25 * v) + 0.012 * Math.sin(b * 5.1), sd = S.seed + b * 7.3; g.strokeStyle = S.red && b % 5 === 1 ? '#c1121f' : soft ? '#3a332c' : INK; g.globalAlpha = (0.85 - 0.45 * v) * (1 - k); g.lineWidth = (2.3 - 1.4 * v) * (soft ? 0.8 : 1); g.beginPath(); let on = 0;
-    for (let j = a0; j <= head; j++) { const u = j / n, gap = Math.sin(j * 0.21 + sd) + Math.sin(j * 0.083 + sd * 2.7) > 1.15 - 1.2 * v - k * 1.2 || Math.abs(u - 0.55) > 0.5 - 0.22 * v; if (gap) { on = 0; continue; } const q = at(j, r); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); }
-  // the paper left bare by the bristles
-  if (!soft) { g.strokeStyle = '#f3ecdc'; for (let b = 0; b < 4; b++) { const sd = S.seed * 3 + b * 5.1; g.globalAlpha = 0.9 * (1 - k); g.lineWidth = b === 1 ? 1.7 : 0.9; g.beginPath(); let on = 0; for (let j = a0 + 1; j < head; j++) { if (Math.sin(j * 0.16 + sd) < -0.25) { on = 0; continue; } const q = at(j, S.len - W * belly(j) * (0.18 + 0.2 * b)); on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = 1; } g.stroke(); } }
-  if (S.red) { g.strokeStyle = '#c1121f'; g.globalAlpha = 0.95 * (1 - k); g.lineWidth = 3.2 * S.red; g.beginPath(); for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.045); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); } g.stroke(); }
+  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.015 + u * 0.93, 0, 1)), 0.8) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.115 * S.w * (S.foe ? 0.8 : 1), soft = S.foe && !S.big;
+  g.globalAlpha = 1; const col = soft ? '#5f564b' : INK, th = 1 - k * k, sd = Math.floor(S.seed);
+  // one pass of a real brush: hair marks and dry breaks keep their place on the path, so the ink never swims
+  const pass = (tex, r0, wide) => {
+    for (let j = a0; j < head; j++) { if (P[j][1] < 1) continue; /* ink stays above the ground */ const h = W * wide * belly(j), hh = W * wide * belly(j + 1), p = at(j, S.len + r0 - h / 2), q = at(j + 1, S.len + r0 - hh / 2), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 0.05) continue; const w = Math.max(1, h * P[j][4] * S.sc), nx = P[j][2] * f, ny = -P[j][3];
+      g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(dy, dx)); if (nx * dy - ny * dx < 0) g.scale(1, -1); g.drawImage(tex, j / (n - 1) * (tex.width - 14), 0, tex.width / (n - 1), tex.height, -0.6, -w / 2, L + 1.4 + w * 0.03, w); g.restore(); }
+  };
+  pass(brushTex(col, sd, 0.75), 0, th); // one stroke, and nothing else: the paper round it does the work
   g.globalAlpha = 1; return true;
 }
 export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], b = S.P[S.head]; const q = (p) => [S.x + (p[0] + p[2] * p[4] * (r - 1)) * S.face * SC, S.y - (p[1] + p[3] * p[4] * (r - 1)) * SC]; return [q(a), q(b)]; };
