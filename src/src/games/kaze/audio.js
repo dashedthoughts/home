@@ -170,6 +170,17 @@ export class Audio {
       case 'pluck': this.pluck(SCALE[[0, 3, 5][(c.step - 1) % 3]], t, 0.14); break;
       case 'haiku': [5, 3, 2, 0].forEach((k, i) => this.pluck(SCALE[k], t + 0.4 + i * 0.3, 0.12)); break;
       case 'boss': this.taiko(t, 0.5); this.taiko(t + 0.6, 0.35); this.taiko(t + 1.0, 0.55, 0.85); this.drumT = 2.4; break;
+      case 'cine': { const b = c.b; // the grand scenes
+        if (b === 'slam') { this.duckT = 1; this.taiko(t, 0.75, 0.55); this.taiko(t + 0.09, 0.4, 0.5); this.noiseHit(t, 240, 0.7, 0.22, 'lowpass'); }
+        else if (b === 'stroke') this.noiseHit(t, 700, 0.55, 0.13, 'bandpass', 0.7, 3200);
+        else if (b === 'clash') { this.taiko(t, 0.5, 0.9); this.ring(t + 0.02, 1100 + Math.random() * 500, 0.09, 1.3); this.noiseHit(t, 1800, 0.2, 0.14, 'bandpass', 0.7, 400); }
+        else if (b === 'grand') { for (let i = 0; i < 7; i++) this.taiko(t + i * 0.15, 0.22 + i * 0.05, 0.7); this.noiseHit(t, 300, 2.2, 0.16, 'bandpass', 0.6, 1500); }
+        else if (b === 'gale') { this.taiko(t, 0.8, 0.6); this.noiseHit(t, 500, 1.5, 0.24, 'bandpass', 0.5, 2600); this.ring(t, 520, 0.06, 2.4); }
+        else if (b === 'hush') this.duckT = 2.8;
+        else if (b === 'cut') { this.duckT = 2; this.ring(t, 1900, 0.14, 2.6); this.noiseHit(t, 5200, 0.22, 0.2, 'bandpass', 0.6, 700); }
+        else if (b === 'break') { this.taiko(t, 0.8, 0.5); this.noiseHit(t, 260, 0.9, 0.2, 'lowpass'); this.pluck(SCALE[0], t + 0.7, 0.14); this.pluck(SCALE[2], t + 1.1, 0.12); }
+        else if (b === 'sheathe') { this.noiseHit(t - 0, 2400, 0.3, 0.06, 'bandpass', 2, 3600); this.ring(t + 0.42, 2300, 0.05, 0.5); this.taiko(t + 0.44, 0.25, 1.2); }
+        break; }
       case 'phase2': this.taiko(t, 0.6, 0.75); this.ring(t + 0.1, 700, 0.05, 1.5); break;
       case 'standoff': this.taiko(t, 0.3, 0.8); break;
       case 'sodraw': this.ring(t, 1800, 0.06, 0.8); break;

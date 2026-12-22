@@ -159,7 +159,7 @@ export default function Home() {
           const list = projects.filter((p) => p.category === cat);
           if (!list.length) return null;
           return (
-            <div className="cat" key={cat}>
+            <div className={`cat${list.length === 1 ? ' cat--one' : ''}`} key={cat}>
               <p className="cat__label reveal">
                 <span>[{cat.toUpperCase()}]</span>
                 <span className="cat__count">{String(list.length).padStart(2, '0')} {list.length === 1 ? 'FILE' : 'FILES'}</span>
@@ -243,6 +243,7 @@ export default function Home() {
             <a href={SITE.resume} target="_blank" rel="noreferrer">Résumé (PDF) ↗</a>
             <a href={SITE.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
             <a href={SITE.reddit} target="_blank" rel="noreferrer">Reddit ↗</a>
+            <Link to="/chill">Night shift (focus room) ›</Link>
             <Link to="/system">Design system ›</Link>
           </div>
         </div>

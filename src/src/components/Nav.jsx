@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { SITE } from '../data/content.js';
 import { getMood, setMood } from '../lib/store.js';
 import Logo from './Logo.jsx';
+import Dock from './Dock.jsx';
 
 const LINKS = [
   { href: '#work', label: 'CASE FILES' },
@@ -52,7 +53,7 @@ export default function Nav() {
     window.dispatchEvent(new CustomEvent('nc2:mood', { detail: next }));
   };
 
-  return (
+  return (<>
     <nav className="nav" aria-label="Main">
       <a className="skip-link" href="#content" onClick={skip}>Skip to content</a>
       <Link to="/" className="nav__brand" aria-label="Anuraag Dash, home">
@@ -95,8 +96,9 @@ export default function Nav() {
           aria-pressed={mood === 'outrun'}
           title="Switch mood: Street (Midnight Tokyo) or Outrun (sunset synthwave)"
         >
-          MOOD: {mood.toUpperCase()}
+          <span className="nav__moodk">MOOD: </span>{mood.toUpperCase()}
         </button>
     </nav>
-  );
+    {pathname !== '/chill' && <Dock />}
+  </>);
 }
