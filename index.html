@@ -2089,6 +2089,16 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
   .kz-menu .kz-btn { min-height: 44px; }
 }
 
+/* the night, told in pictures: one line at a time in the dark foot of the painting */
+.kz-story { position: absolute; inset: 0; cursor: pointer; pointer-events: none; color: #f6f0e2; }
+.kz-story.is-on { pointer-events: auto; }
+.kz-story p { position: absolute; left: 50%; bottom: max(7.5%, calc(env(safe-area-inset-bottom) + 34px)); width: min(44ch, calc(100% - 40px)); margin: 0; transform: translate(-50%, 6px); text-align: center; text-wrap: balance; font: italic 400 clamp(1.1rem, 3.3vh, 1.75rem) / 1.4 var(--kz-it); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.75), 0 0 3px rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.8s ease, transform 1.6s ease; }
+.kz-story p.is-on { opacity: 1; transform: translate(-50%, 0); }
+.kz-pausebtn { z-index: 3; }
+.kz-story small { position: absolute; right: calc(env(safe-area-inset-right) + 64px); top: max(21px, env(safe-area-inset-top)); font: italic 400 0.85rem / 1 var(--kz-it); opacity: 0; transition: opacity 1.2s ease; text-shadow: 0 0 6px rgba(0, 0, 0, 0.7); }
+.kz-story small.is-on { opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .kz-story p { transition: opacity 0.4s linear; transform: translate(-50%, 0); } }
+
 /* NEON KUMITE (組手) · versus fighter. Canvas play field + DOM menus on top. */
 .nk { position: absolute; inset: 0; overflow: hidden; background: #07050c; color: var(--ink); font-family: var(--f-body); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .nk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -2598,5 +2608,5 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 </style>
 </head><body><div id="root"></div>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
-<script type="module" src="./assets/app-PQKTSNLL.js"></script>
+<script type="module" src="./assets/app-ZKTM2R5Y.js"></script>
 </body></html>
