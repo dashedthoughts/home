@@ -116,7 +116,8 @@ export function roadMaterial() {
           float ds = mod(s + 4.5, 9.) - 4.5;
           e = .5 * (lampE(vec2(x - 2.7, ds * .6), 5.) + lampE(vec2(x + 2.7, ds * .6), 5.)) + .16;
         }
-        vec3 light = uAmb * .7 + vT * e * 2.3 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
+        vec3 lampW = mix(vT, vec3(dot(vT, vec3(.33))), .62 * (1. - vL.x)); // the lamp's colour belongs in the wet streaks, not in the asphalt. The tunnel stays amber
+        vec3 light = uAmb * .7 + lampW * e * 2.3 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
         light += vec3(1., .95, .84) * headlight(vWp, N) * 5.;
         vec3 col = alb * light;
 
@@ -181,12 +182,14 @@ export function facadeMaterial() {
       void main(){
         float seed = floor(vF.z * 997. + .5) / 997., style = floor(vF.w + .5);
         vec3 n = normalize(vNn), V = normalize(cameraPosition - vWp);
-        vec3 wall = mix(vec3(.026, .028, .038), vec3(.05, .042, .04), h11(seed * 71.)) * (.7 + .5 * h11(seed * 13.));
+        float wk = h11(seed * 71.); // four families: blue-black glass, pale concrete, green tile, brick
+        vec3 wall = (wk < .4 ? vec3(.02, .023, .034) : wk < .7 ? vec3(.052, .054, .058) : wk < .87 ? vec3(.028, .043, .042) : vec3(.068, .036, .028)) * (.6 + .8 * h11(seed * 13.));
         vec3 col;
         if (n.y > .5) { col = wall * .5; }
         else {
           vec2 uv = vF.xy;
           vec2 cell = style < .5 ? vec2(1.7, 3.7) : style < 1.5 ? vec2(3.3, 3.) : style < 2.5 ? vec2(2.6, 3.2) : style < 3.5 ? vec2(7., 5.) : vec2(1.35, 3.9);
+          cell *= mix(vec2(.78, .9), vec2(1.5, 1.14), vec2(h11(seed * 19.), h11(seed * 83.))); // no two buildings share a grid
           vec2 q = uv / cell, id = floor(q), f = fract(q), fw = fwidth(q);
           vec4 m = style < .5 ? vec4(.04, .96, .24, .86) : style < 1.5 ? vec4(.2, .8, .22, .78) : style < 2.5 ? vec4(.14, .86, .2, .8) : style < 3.5 ? vec4(.1, .9, .72, .9) : vec4(.03, .97, .05, .95);
           float ax = max(fw.x, .02), ay = max(fw.y, .02);
@@ -199,7 +202,8 @@ export function facadeMaterial() {
           on = clamp(on, 0., 1.) * step(.4, vF.y);
           float avg = style < .5 || style > 3.5 ? .27 : .23;
           float a = clamp(max(fw.x, fw.y) * 1.6 - .35, 0., 1.);
-          win = mix(win, cover, a); on = mix(on, mix(on, avg, .85), a);
+          float bay = 3. + floor(4. * h11(seed * 7.)), pier = step(mod(id.x, bay), .5) * step(.45, h11(seed * 41.)) * smoothstep(0., ax * 1.5, f.x) * smoothstep(1., 1. - ax * 1.5, f.x) * (1. - a); // blind columns, gone before they can shimmer
+          win = mix(win, cover, a) * (1. - pier); on = mix(on, mix(on, avg, .85), a);
           vec3 warm = mix(uWin[0], uWin[1], step(.45, h11(seed * 31. + floor(id.y * .34) * .7)));
           if (style > .5 && style < 2.5) warm = mix(uWin[1], uWin[0], step(.7, r));
           vec3 tint = mix(warm, uWin[2 + int(step(.5, h11(seed * 5.)))], step(.965, h21(id * 1.7 + seed)));
@@ -211,20 +215,20 @@ export function facadeMaterial() {
           room *= mix(1., .75 + .25 * sin(g.x * 9. + r * 20.), 1. - a);
           room = mix(room, .7, a);
           float lum = .5 + .8 * h21(id * 7.7 + seed * 3.);
-          col = wall * (1. + .3 * step(f.y, .06));
+          col = wall * (1. + .3 * step(f.y, .06)) * (1. + .3 * pier);
           vec3 glass = mix(uFog, uFogTop, .5) * (.12 + .7 * spow(1. - max(0., dot(n, V)), 3.));
           col = mix(col, glass, win * .9);
           col += tint * win * on * room * lum * (style > 2.5 && style < 3.5 ? .5 : .92);
           // balconies
           if (style > .5 && style < 1.5) col *= 1. - .45 * smoothstep(.24, .2, f.y) * smoothstep(.02, .05, f.y);
           // street glow climbing the first floors
-          col += uGlowC * wall * 9. * vH.y * exp(-vF.y / 7.) + uAmb * wall * 1.2;
+          col += mix(uGlowC, vec3(dot(uGlowC, vec3(.33))), .6) * wall * 7. * vH.y * exp(-vF.y / 7.) + uAmb * wall * 1.2;
           // the crown
           float top = vH.x - vF.y;
           float crown = step(.6, h11(seed * 47.)) * step(26., vH.x) * smoothstep(.75, .55, abs(top - 1.6));
           col += mix(uWin[0], uWin[3], h11(seed * 3.)) * crown * .85;
         }
-        col += wall * uDay * vec3(5., 3., 2.6) * (.4 + .6 * max(0., n.x * -.7 + n.y * .5));
+        col += wall * uDay * vec3(5., 3., 2.6) * (.4 + .6 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });

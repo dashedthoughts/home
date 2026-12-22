@@ -8,6 +8,7 @@ const LAMP = { skyway: '#ffc98f', lantern: '#ffb07a', tunnel: '#ffb35c', docks: 
 export const lampGap = (path) => (path.closed ? path.L / Math.round(path.L / 38) : 15);
 const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const LAMPC = Object.fromEntries(Object.entries(LAMP).map(([k, v]) => [k, col(v)]));
+const WHITER = Object.fromEntries(Object.entries(LAMPC).map(([k, c]) => { const m = (c[0] + c[1] + c[2]) / 3; return [k, c.map((v) => v * 0.38 + m * 0.62)]; })); // what concrete does with that light
 
 /** baked lamplight at (x, height) for a wall point */
 export function lampAt(path, s, x, y, wl, wr) {
@@ -93,9 +94,9 @@ function buildWalls(S) {
         for (let k = 1; k < prof.length; k++) {
           const [a, ya] = prof[k - 1], [q, yq, c, glow = 0] = prof[k];
           const p0 = pt(o0, a, ya), p1 = pt(o1, a, ya), p2 = pt(o1, q, yq), p3 = pt(o0, q, yq);
-          const lit = inTun ? 1.25 : 0.5 + 2.6 * lampAt(path, (s0 + s1) / 2, (p0[3] + p3[3]) / 2, (ya + yq) / 2, o0.wl, o0.wr);
-          const lc = LAMPC[d] || [1, 1, 1], cc = glow > 0 ? c : [c[0] * lit * lc[0], c[1] * lit * lc[1], c[2] * lit * lc[2]];
-          if (side < 0) quad(b, p0, p1, p2, p3, cc, glow); else quad(b, p1, p0, p3, p2, cc, glow);
+          const lc = inTun ? LAMPC[d] : WHITER[d] || [1, 1, 1], litAt = (s, o, x) => { if (glow > 0) return c; const l = inTun ? 1.25 : 0.5 + 2.6 * lampAt(path, s, x, (ya + yq) / 2, o.wl, o.wr); return [c[0] * l * lc[0], c[1] * l * lc[1], c[2] * l * lc[2]]; };
+          const c0 = litAt(s0, o0, (p0[3] + p3[3]) / 2), c1 = litAt(s1, o1, (p1[3] + p2[3]) / 2); // light at both ends, so it flows along the wall instead of stepping
+          if (side < 0) quad(b, p0, p1, p2, p3, c0, glow, true, c1); else quad(b, p1, p0, p3, p2, c1, glow, true, c0);
         }
         // reflector posts: a tick every 20 m that streams past
         if (!inTun && i % (st * 5) === 0) {

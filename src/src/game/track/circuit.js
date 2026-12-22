@@ -219,7 +219,7 @@ export const branches = [
   }),
   buildBranch({
     id: 'cut', name: 'CONTAINER CUT', jp: '貨物道', d: 'docks', w: 4.0, s0: 3478, s1: 4022,
-    pieces: [S(26), C(44, 78), S(60, { free: 1 }), C(58, -54), S(60, { free: 1 }), C(60, 20, { fit: 1 }), S(24)],
+    pieces: [S(26), C(70, 78), S(60, { free: 1 }), C(76, -54), S(60, { free: 1 }), C(76, 20, { fit: 1 }), S(24)], // open bends, so 70 m shorter is also a second quicker
   }),
 ];
 export const paths = [MAIN, ...branches.map((b) => b.path)];
