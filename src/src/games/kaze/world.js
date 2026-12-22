@@ -154,12 +154,12 @@ export class World {
     if (mid) this.layer(g, v, mid, dev); if (this.C.life) this.lives(g, v, mid ? mid.f : 0.3, 0); this.mists(g, v, 1); this.shafts(g, v);
     this.props(g, v, NEAR, 0, this.nearF - 0.01); if (near) this.layer(g, v, near, dev); this.props(g, v, NEAR, this.nearF - 0.01, 9); this.shine(g, v, 0, 0.99); this.lives(g, v, near ? near.f : 0.6, 1);
     this.weather(g, v, 0); if (dim) this.layer(g, v, dim, dev); this.veil(g, v, C.veil || 0.5);
-    this.props(g, v, BACK); if (bk) this.layer(g, v, bk, dev); this.lives(g, v, 1, 2); this.lamps(g, v);
+    this.props(g, v, BACK); if (bk) this.layer(g, v, bk, dev); this.spins(g, v); this.lives(g, v, 1, 2); this.lamps(g, v);
     // a fight: the mist comes in behind the two of them and clears the stage
     this.veil(g, v, 0.62 * this.arenaK * (1 - 0.35 * this.duel) + 0.2 * this.calm, 190);
     this.interact(g, v, s);
     const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 190) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } this.layer(g, v, gr, 1); }
-    this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
+    this.reflect(g, v); this.shine(g, v, 0.99, 9); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
   }
   // until the paint arrives: a wash of paper and one line of ink to stand on
   plain(g, r, keep) {
@@ -170,7 +170,7 @@ export class World {
   sun(g, v, x) {
     const L = this.C.sun; if (!L || !L.length) return; let i = 0; while (i + 1 < L.length && L[i + 1][0] - 450 < v.camX) i++;
     let q = L[i]; if (i > 0 && v.camX < L[i][0]) { const p = L[i - 1], t = smooth((v.camX - L[i][0] + 450) / 450); q = p[4] === 0 ? [0, q[1], q[2], q[3], q[4] * t] : L[i][4] === 0 ? [0, p[1], p[2], p[3], p[4] * (1 - t)] : p.map((a, j) => lerp(a, q[j], t)); }
-    const D = this.C.duel, e = D ? smooth(this.duel) : 0, sx = D ? lerp(q[1], D[0], e) : q[1], sy = D ? lerp(q[2], D[1], e) : q[2], sc = D ? lerp(q[3], D[2] * (1 + 0.12 * this.duel2), e) : q[3], al = D ? Math.max(q[4], e) : q[4], dy = v.portrait ? 0.1 : 0;
+    const D = this.C.duel, e = D ? smooth(this.duel) : 0, sx = D ? lerp(q[1], D[0], e) : q[1], sy = D ? lerp(q[2], D[1], e) : q[2], sc = D ? lerp(q[3], D[2] * (1 + 0.12 * this.duel2), e) : q[3], al = D ? Math.max(q[4], e) : q[4], dy = v.portrait ? 0.1 : 0; this.sunAt = al > 0.05 ? [sx * v.W, sc * (v.portrait ? 0.85 : 1)] : null;
     this.put(g, 'sun', sx * v.W, (sy + dy) * v.H, sc * v.k * (v.portrait ? 0.85 : 1), al * this.dev); 
   }
   // the duel: wet black cloud bleeds down from the top of the sheet; deeper when he stops holding back
@@ -190,6 +190,12 @@ export class World {
   shine(g, v, f0, f1) {
     const G = this.glints; if (!G) return; for (const q of G) { if (q.f < f0 || q.f >= f1) continue; const [sx, sy, K] = this.at(v, q.x + Math.sin(this.t * 0.3 + q.ph) * 14, q.y, q.f, q.f); if (sx < -90 * K || sx > v.W + 90 * K || sy > v.H + 10) continue; const a = Math.sin(this.t * q.sp + q.ph); if (a > 0.05) this.put(g, 'rip' + q.i, sx, sy, K * q.k, a * 0.75 * this.dev, q.i % 2 ? 1 : -1); }
   }
+  // the sun lying in standing water below the path
+  reflect(g, v) {
+    const L = this.C.refl, q = this.sunAt; if (!L || !q) return; let a = 0; for (const [x0, x1] of L) a = Math.max(a, clamp(Math.min(v.camX - x0 + 120, x1 - v.camX + 120) / 300, 0, 1)); if (a < 0.02) return;
+    const K = v.k * v.zoom, y = v.cy + (100 + (this.C.reflY ?? 40)) * K; this.put(g, 'refl', q[0] + Math.sin(this.t * 0.6) * 3 * K, y, K * q[1], a * (0.8 + 0.12 * Math.sin(this.t * 0.9)) * this.dev); this.put(g, 'refl', q[0] + Math.sin(this.t * 0.47 + 2) * 7 * K, y + 3 * K, K * q[1] * 1.02, a * 0.22 * this.dev, -1);
+  }
+  spins(g, v) { const L = this.C.spin; if (L) for (const q of L) { const [sx, sy, K] = this.at(v, q[1], q[2] - groundH(this.ch, q[1]), q[3], q[3]); if (sx > -200 * K && sx < v.W + 200 * K) this.put(g, q[0], sx, sy, K * (q[5] || 1), this.dev, 1, this.reduced ? 0.3 : this.t * q[4]); } }
   lamps(g, v) {
     const L = this.C.lamps; if (!L) return; for (let i = 0; i < L.length; i++) { const q = L[i], f = q[4] || 1, [sx, sy, K] = this.at(v, q[0], q[1] - (f === 1 ? groundH(this.ch, q[0]) : 0), f, f); if (sx < -120 * K || sx > v.W + 120 * K) continue;
       const fl = this.reduced ? 1 : 0.88 + 0.07 * Math.sin(this.t * 7.3 + i * 4) + 0.05 * Math.sin(this.t * 13.1 + i); this.put(g, 'glow', sx, sy + 14 * K, K * (q[3] || 1) * (0.96 + 0.05 * fl), 0.9 * fl * this.dev); if (q[2]) this.put(g, q[2], sx, sy, K * (q[5] || 1), this.dev, 1, this.sway(q[0], 0.09, i * 0.37)); }

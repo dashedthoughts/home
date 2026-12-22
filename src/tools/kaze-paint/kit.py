@@ -64,3 +64,64 @@ def bamboos(st, prefix, n, h, w, D, pig, lpig, s, leafD, L, seed=0, side=1.5, st
                 if ghost: spray(S, q[0], q[1] + 8, a + .25 * d, l * .9, int(R.integers(2, 4)), L * 1.1, leafD * .3, ghost, int(R.integers(1e9)), .4)
                 spray(S, q[0], q[1], a, l, int(R.integers(2, 5)), L, leafD * R.uniform(.7, 1.15), lpig, int(R.integers(1e9)), .35)
         st.sprite(f'{prefix}{i}', wsp, h * 1.08 + 20, wsp / 2, h * 1.08, s, p)
+
+# ---------- the country between chapters ----------
+def terraces(S, cx, base, w, levels, h, D=1.2, fill=GOLD, fD=.5, pig=INK, seed=0, flood=.35, curl=.10, narrow=.55, lw=3.):
+    """a hillside cut into steps: every step a long loaded contour, its field a wash or bare paper where water stands"""
+    R = RNG(seed); X = S.xs(); prev = None
+    for i in range(levels):
+        t = i / max(1, levels - 1); ww = w * (narrow + (1 - narrow) * t); y0 = base - h * (1 - t ** .82); a = h / levels * R.uniform(.5, 1.1); f1, f2 = R.uniform(.006, .012), R.uniform(0, 6); sx = cx + R.uniform(-.06, .06) * w
+        yy = lambda x, y0=y0, a=a, f1=f1, f2=f2, ww=ww, sx=sx: y0 + a * math.sin(x * f1 + f2) * .5 + a * .3 * math.sin(x * f1 * 2.7 + f2 * 2) + curl * h * ((x - sx) / ww) ** 2
+        L, Rr = sx - ww, sx + ww; step = h / levels * (.6 + 1.0 * t)
+        pts = [(L + (Rr - L) * j / 24, yy(L + (Rr - L) * j / 24)) for j in range(25)]
+        m = S.mask(pts + [(p[0], p[1] + step * 2.2 + 3) for p in pts[::-1]], blur=.6); e = np.clip(np.minimum(X - L, Rr - X) / (w * .22), 0, 1)[None, :]
+        S.cover((m * e).astype(np.float32)); wet = R.random() < flood
+        if not wet: Y = S.ys()[:, None]; S.wash((m * e * np.clip(1.15 - (Y - y0) / (step * 1.7), .15, 1)).astype(np.float32), fD * R.uniform(.6, 1.2), fill, edge=.4, gran=.5, cloud=.9, cell=70, seed=seed + i)
+        S.stroke([(p[0], p[1], R.uniform(.6, 1.15) * (.35 + .65 * min(1, (p[0] - L) / (w * .2), (Rr - p[0]) / (w * .2)))) for p in pts], lw * (.6 + .9 * t), D * R.uniform(.7, 1.1), dry=(R.uniform(.05, .4), R.uniform(.6, 1.)), taper=(.12, .2), pig=pig, wet=.3, side=-.4)
+        if wet:
+            for _ in range(5): x = R.uniform(L + w * .1, Rr - w * .3); l = R.uniform(20, 90); y = yy(x) + step * R.uniform(.3, .9); S.stroke([(x, y, .5), (x + l * .5, y, 1), (x + l, y, .4)], R.uniform(1, 2.6), D * .4, dry=(.1, .9), pig=pig, wet=.4)
+        else:
+            for _ in range(int(ww / 7)): x = R.uniform(L + w * .1, Rr - w * .1); y = yy(x) + step * R.uniform(.2, .8); S.stroke([(x, y, 1), (x + R.uniform(-1, 2), y - R.uniform(3, 7) * (.5 + t), .3)], 1.5, D * R.uniform(.3, .8), dry=(0, .6), pig=mixp(pig, fill, .4), wet=.2)
+
+def rice(S, x, y, n, h, seed=0, D=2.2, pig=INK, ear=GOLD, eD=1.4, lean=.35, spread=30):
+    """ripe rice: a sheaf of quick strokes, each ear bowing over with its own weight"""
+    R = RNG(seed)
+    for i in range(n):
+        x0 = x + R.normal() * spread * .35; l = h * R.uniform(.7, 1.1); a = lean * R.uniform(.3, 1.5) + R.normal() * .12; tx, ty = x0 + math.sin(a) * l, y - math.cos(a) * l; S.stroke([(x0, y, 1), ((x0 + tx) / 2 - a * 6, (y + ty) / 2, .8), (tx, ty, .4)], R.uniform(1.4, 2.8), D * R.uniform(.5, 1.05), dry=(0, .5), taper=(.02, .3), pig=pig if i % 3 else mixp(pig, ear, .6), wet=.3)
+        d = 1 if a > -.02 else -1; el = h * R.uniform(.24, .4); P = [(tx + d * el * t * .8, ty - el * .16 * math.sin(t * 3) + el * .85 * t * t, 1 - .5 * t) for t in np.linspace(0, 1, 5)]; S.stroke(P, 1.3, D * .7, dry=(0, .5), pig=pig)
+        for k in range(9): t = .15 + k / 9 * .85; j = t * 4; p, q = P[int(min(3, j))], P[int(min(3, j)) + 1]; f = j - int(min(3, j)); px, py = p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f; S.stroke([(px, py, .8), (px + d * R.uniform(1, 3), py + R.uniform(2, 5.5), 1)], h * .034 + 1, eD * R.uniform(.7, 1.2), dry=(0, .3), taper=(.1, .4), pig=ear, wet=.5)
+    for i in range(n // 2): x0 = x + R.normal() * spread * .4; a = R.uniform(-1, 1); l = h * R.uniform(.3, .6); S.stroke([(x0, y, 1), (x0 + a * l * .4, y - l * .8, .9), (x0 + a * l * .95, y - l * .75, .2)], R.uniform(1.8, 3.4), D * R.uniform(.5, 1), dry=(0, .6), taper=(.02, .5), pig=pig, wet=.3)
+
+def sheaf(S, x, y, h, seed=0, D=2.2, ear=GOLD, eD=1.2):
+    """cut rice hung head down over a pole"""
+    R = RNG(seed)
+    for i in range(int(16)): a = R.uniform(-.34, .34); w = R.uniform(2, 5); c = i % 5 == 0; S.stroke([(x + a * 8, y, .7), (x + a * h * .5, y + h * .5, 1), (x + a * h * .8 + R.uniform(-2, 2), y + h * R.uniform(.8, 1.08), .5)], w, D * R.uniform(.4, .9) if c else eD * R.uniform(.5, 1.2), dry=(R.uniform(0, .3), R.uniform(.5, 1)), taper=(.05, .3), pig=INK if c else ear, wet=.3)
+    S.stroke([(x - 6, y + h * .17, .8), (x + 6, y + h * .17, 1)], 3, D, dry=(0, .4))
+
+def rack(S, x0, x1, y, h, seed=0, D=2.6, ear=GOLD, rows=2, gap=17):
+    R = RNG(seed)
+    for r in range(rows):
+        yy = y - h + r * h * .42
+        for x in np.arange(x0 + 12, x1 - 8, gap): R.random() < .93 and sheaf(S, x + R.uniform(-2, 2), yy - 2, h * .44, int(R.integers(1e6)), D * .85, ear)
+        S.stroke([(x0 - 10, yy + 1, 1), ((x0 + x1) / 2, yy + 2.5, .9), (x1 + 12, yy - 1, .9)], 4.4, D, dry=(0, .6), taper=(.02, .06))
+    for x in np.linspace(x0, x1, max(2, int((x1 - x0) / 105) + 1)): S.stroke([(x - 9, y + 3, 1.1), (x + 2, y - h - 14, .8)], 5, D, dry=(0, .5), taper=(.02, .1)); S.stroke([(x + 10, y + 3, 1.1), (x - 3, y - h - 12, .8)], 4.4, D, dry=(.1, .6), taper=(.02, .1))
+
+def small_man(S, x, y, h, D=2.4, lean=.0, walk=None, load=None, hat=True, seed=0, pig=INK, tint=None):
+    """a person far away: hat, coat, two legs. Never more than eight strokes"""
+    k = h / 40; q = lambda a, b, p=1: (x + a * k + lean * b * k, y - b * k, p); s = math.sin(walk) if walk is not None else 0
+    S.stroke([q(0, 16, 1), q(3 * s, 8, .8), q(7 * s, 0, .6)], 4.6 * k, D, dry=(0, .3), taper=(0, .1), pig=pig); S.stroke([q(-1, 16, 1), q(-3 * s, 8, .8), q(-7 * s, 0, .6)], 4.4 * k, D * .9, dry=(0, .4), taper=(0, .1), pig=pig)
+    m = S.mask([q(-5, 13)[:2], q(-4.6, 26)[:2], q(-2, 32)[:2], q(3, 32)[:2], q(5, 25)[:2], q(5.6, 13)[:2]], rough=.4 * k, cell=8, blur=.4); S.cover(m); S.wash(m, D * .85, tint or pig, edge=.4, cell=10); S.stroke([q(2, 28, .7), q(6, 22, .8), q(8, 18 + 2 * s, .5)], 2.8 * k, D, dry=(0, .3), pig=pig)
+    if hat: S.stroke([q(-9.5, 33.5, .3), q(-3, 38, 1), q(1, 40, 1.1), (q(10, 34, .3))], 4.6 * k, D * 1.1, dry=(0, .25), taper=(.05, .1), pig=pig)
+    else: dab(S, q(1, 36)[0], q(1, 36)[1], 3.6 * k, D, pig, 1, bl=.15)
+    if load: S.stroke([q(-21, 29, .5), q(0, 32, 1), q(21, 29, .5)], 1.7 * k, D, dry=(0, .3), pig=pig); [(S.stroke([q(a, 29, 1), q(a, 17, 1)], .9 * k, D * .8), dab(S, q(a, 13)[0], q(a, 13)[1], 4.6 * k, D * .8, load, 3, bl=.2)) for a in (-20, 20)]
+
+def person_set(st, s=2.2):
+    def walk(S, i): small_man(S, 0, abs(math.cos(i / 6 * 6.283)) * -.8, 40, 2.3, .06, i / 6 * 6.283, seed=i)
+    def carry(S, i): small_man(S, 0, abs(math.cos(i / 6 * 6.283)) * -1., 40, 2.3, .08, i / 6 * 6.283, load=OCHRE, seed=i)
+    def farm(S, i):  # cutting: down, gather, up
+        b = [0, .5, 1., .8][i]; x = 0; k = 1; hx, hy = 6 + 13 * b, -33 + 15 * b
+        S.stroke([(0, -17, 1), (-3, -8, .8), (-5, 0, .6)], 4.6, 2.3, dry=(0, .3), taper=(0, .1)); S.stroke([(1, -17, 1), (5, -9, .8), (4, 0, .6)], 4.6, 2.2, dry=(0, .3), taper=(0, .1)); S.stroke([(-1, -16, 1), (1 + 4 * b, -25 + 4 * b, 1.1), (hx - 4, hy + 4, .8)], 10, 2.1, dry=(0, .3), taper=(.05, .1)); S.stroke([(hx - 9, hy + 1 - 2 * (1 - b), .3), (hx - 1, hy - 5, 1), (hx + 1, hy - 5.6, 1.1), (hx + 9.5, hy + 1 + 4 * b, .3)], 4.6, 2.5, dry=(0, .25), taper=(.05, .1)); S.stroke([(hx - 5, hy + 7, .8), (hx - 1, hy + 14, .9), (hx + 4, hy + 17 + 3 * b, .5)], 2.8, 2.3, dry=(0, .3))
+    st.sprite('walk', 60, 60, 30, 52, s, walk, frames=6); st.sprite('carry', 70, 60, 35, 52, s, carry, frames=6); st.sprite('farm', 70, 60, 30, 52, s, farm, frames=4)
+
+def crow(S, i, D=2.6):
+    b = i * 1.5; S.stroke([(-15, 1 - b * .4, .3), (-5, -5, 1), (5, -9 + b * .3, 1), (10, -13 + b, .7)], 9, D, dry=(0, .3), taper=(.1, .1)); dab(S, 9, -14 + b, 4.4, D, INK, 1, bl=.15); S.stroke([(12, -14.5 + b, 1), (19, -12.5 + b * 1.6, .2)], 3, D, taper=(0, .3)); S.stroke([(-13, 1, .8), (-23, 6, .4)], 5, D, dry=(0, .7)); [S.stroke([(q, -3, 1), (q + 1, 4, .7)], 1.4, D) for q in (-1, 3)]

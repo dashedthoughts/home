@@ -9,6 +9,7 @@ def storm(S, seed, D):  # two wet clouds hung from the top corners, with runs; t
     S.splat(S.R.choice([-1, 1]) * 330, 190, 40, 70, (.8, 4), D)
 for i in range(2): st.sprite(f'storm{i}', 1000, 330, 500, 0, .85, lambda S, i=i: storm(S, 5 + i * 9, 1.9))
 for i in range(3): st.sprite(f'blot{i}', 340, 340, 170, 170, 1.0, lambda S, i=i: (bloom(S, ell(S, 0, 0, 165, 165, 2) * 1.35, 2.6, INK, 31 + i * 5, 58, .5, .05, .42, .62, .35), S.splat(0, 0, 40, 90, (.8, 4), 2.4)))
+person_set(st); st.sprite('crow', 60, 40, 28, 28, 2., crow, frames=2)
 def glow(S): X, Y = np.meshgrid(S.xs(), S.ys()); d = np.hypot(X, Y); n = S.noise(40, 4, seed=3); S.ink((np.exp(-(d / 42) ** 1.5) * np.clip((118 - d) / 60, 0, 1) * (.55 + .7 * n) * .62).astype(np.float32), AMBER)
 st.sprite('glow', 240, 240, 120, 120, .6, glow)
 
