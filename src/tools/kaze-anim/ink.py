@@ -1,5 +1,6 @@
 """The brush. Takes the raster buffers of one drawing and paints it: loaded black, wet edges, dry streaks, bare paper.
-Noise lives on the cloth (uv), so the brushwork belongs to the garment; the seed changes every second drawing, so it breathes."""
+Noise lives on the cloth (uv), so the brushwork belongs to the garment, and it holds still: the man moves, the ink on him does not flicker.
+Few, large shapes: a black mass, two or three open planes of paper, a clean edge."""
 import numpy as np, numba as nb, cv2
 from figure import *
 from raster import raster, vn
@@ -18,7 +19,7 @@ def tones(pid, nrm, uv, thr, amp, L, s, seed):
             sh = (n0*L[0]+n1*L[1]+n2*L[2])/l; u, v = uv[y, x, 0], uv[y, x, 1]
             big = vn(u*.035+p*7, v*.13+p, 11)-.5                       # which strokes the painter chose to leave open
             bri = vn(u*.035+p*5, v*.62, 31+seed)*.62+vn(u*.07, v*1.7+p*9, 32+seed)*.38-.5
-            q = sh-thr[p]+big*.75*amp[p]+bri*1.15*amp[p]
+            q = sh-thr[p]+big*.75*amp[p]+bri*.42*amp[p]
             t = 1.-min(1., max(0., q*5.5+.5))
             T[y, x] = t
     return T
@@ -52,7 +53,7 @@ def noise(k, H, W, cell):
 def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=None, wash=.0):
     """box = (x0, y0, x1, y1) in units. Returns RGBA uint8 at `scale` px per unit.
     trails: ink the body has flung behind it this instant: [(points, half width, dryness, tone)]. drops: [(x, y, r, vx, vy)]."""
-    s = scale*ss; W = int(round((box[2]-box[0])*s)); H = int(round((box[3]-box[1])*s)); ox, oy = -box[0]*s, box[3]*s
+    seed = 0; s = scale*ss; W = int(round((box[2]-box[0])*s)); H = int(round((box[3]-box[1])*s)); ox, oy = -box[0]*s, box[3]*s
     (V, N, UV, T, PT), C = fig.mesh(J, P, X)
     C = [c for c in C if np.max(np.asarray(c['p'], float)[:, 1]) > -1.4]; C = [dict(c, p=project(c['p'], P)) for c in C]; V = project(V, P); N = turn(N, P)
     fig.anch = {k: project(v, P) for k, v in fig.anch.items()}
@@ -66,7 +67,7 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     cut = lambda a: a[cy:cy+H, cx:cx+W]
     hem = np.zeros(32); fray = np.full(32, .3)
     for g in fig.g:
-        if not (g.kind == 'hak' and not g.long): hem[g.part] = g.UV[:, 0].max(); fray[g.part] = {'slv': .34, 'tail': .5, 'hak': .46, 'cape': .55, 'scarf': .30, 'ribbon': .4, 'mane': .5}[g.kind]
+        if not (g.kind == 'hak' and not g.long): hem[g.part] = g.UV[:, 0].max(); fray[g.part] = {'slv': .12, 'tail': .24, 'hak': .20, 'cape': .28, 'scarf': .18, 'ribbon': .2, 'mane': .4}[g.kind]
     zb, pid, nr, uv = raster(V, N, UV, T, PT, W, H, s, ox, oy, hem, fray, seed)
     # a weapon driven into the earth ends where the earth begins (a little ragged, never sliced by the edge of the sheet)
     gy = max(0, int(oy+4.*s))
@@ -87,6 +88,10 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     cov8 = cov.astype(np.uint8); ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*max(1, int(round(r)))+1,)*2)
     gap = cv2.GaussianBlur(cv2.dilate(e*(tn > .5), ell(s*.24)), (0, 0), s*.10); tn = tn*(1-np.clip(gap*1.7-.2, 0, 1)*np.clip((gn-.40)*4, 0, 1))
     tn = cv2.GaussianBlur(tn, (0, 0), s*.06); tn = np.clip((tn-.5)*2.2+.5, 0, 1)
+    # calm: a chip of paper smaller than a thumb is painted over, a chip of ink inside an open plane is left out
+    for inv in (0, 1):
+        b = ((tn < .5) if not inv else (tn >= .5)) & cov & (pid != BLADE); n, lb, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), 8); small = st[:, cv2.CC_STAT_AREA] < (9. if not inv else 5.)*s*s; small[0] = False; k = small[lb] & ~np.isin(pid, (EYE, COLLAR)); tn = np.where(k, 0. if inv else 1., tn)
+    tn = np.clip((cv2.GaussianBlur(tn.astype(np.float32), (0, 0), s*.16)-.5)*3.2+.5, 0, 1)
     # the blade: a sliver of paper held by two lines of ink
     bl = (pid == BLADE).astype(np.uint8)
     if bl.any(): core = cv2.erode(bl, ell(s*.18)); out = cv2.dilate(bl, ell(s*.16)); tn = np.where(core > 0, .04, np.where((out > 0) & (zb < 1e8) & (cov | (out > 0)) & (bl > 0), .96, tn)); 
@@ -96,7 +101,7 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     # ragged silhouette
     f1 = cut(noise(900+seed, FH, FW, s*1.1))
     f2 = cut(noise(910, FH, FW, s*4))
-    a = cv2.GaussianBlur(cov.astype(np.float32), (0, 0), s*.24); a = np.clip((a-(.46+.34*(f1-.5)+.30*(f2-.5)))/.14, 0, 1)
+    a = cv2.GaussianBlur(cov.astype(np.float32), (0, 0), s*.24); a = np.clip((a-(.46+.10*(f1-.5)+.22*(f2-.5)))/.14, 0, 1)
     if bl.any(): a = np.maximum(a, cv2.GaussianBlur(cv2.dilate(bl, ell(s*.10)).astype(np.float32), (0, 0), .6)); tn = np.where((cv2.dilate(bl, ell(s*.12)) > 0) & ~cov, .96, tn)
     red = np.isin(pid, fig.L.get('red', [SASH])).astype(np.float32); tone = tn.astype(np.float32)
     zc = np.where(cov, zb, -1e9).astype(np.float32); free = np.full((H, W), -1e9, np.float32)
