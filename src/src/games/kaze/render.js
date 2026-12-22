@@ -236,7 +236,12 @@ export class Renderer {
         case 'surprise': this.hitstop = Math.max(this.hitstop, 4); break; // [combat cue] caught unready: a held beat on the cut
         case 'drawtell': break; // [inkfx] the tell is drawn by InkFx.tell (tell.js): drop, drain, tendrils, splash and ring
         case 'hurt': this.pfig.hitN = (c.x - s.p.x) * s.p.face < 0 ? 'hit2' : Math.random() < 0.5 ? 'hit' : 'hit3'; this.pHitDmg = c.dmg || 1; this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 4 : 2); this.pfig.kick = (s.p.x >= c.x ? 1 : -1) * (c.dmg > 1 ? 10 : 6); this.nudge.x += (s.p.x >= c.x ? 1 : -1) * 3; this.pfig.sqv = -5; /* [inkfx] spatter is InkFx.burst */ this.hurtT = 0.6; this.shake = 0.7; break;
-        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = { t0: this.time, red: c.red, how: c.how }; break; }
+        // the body winds up first; only an archer's aim is drawn from the start (it is the one blow that comes from far away)
+        case 'windup': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? { t0: this.time, red: true, how: 'wind', aim: 1 } : null; break; }
+        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = c.how === 'wind' ? null : { t0: this.time, red: c.red, how: c.how, lead: c.lead }; if (c.how === 'wind') { const f = s.foes.find((q) => q.id === c.id), d = f ? f.face : 1; this.ring(c.x + d * 40, gy(c.x) - 84, 0.55); } break; }
+        case 'foeswing': if (c.m > 1.5 && (c.atk === 'overhead' || c.atk === 'bash')) { const f = s.foes.find((q) => q.id === c.id), x = c.x + (f ? f.face : 1) * 70; this.shake = Math.max(this.shake, 0.3); for (let i = 0; i < 6; i++) this.spawn(MOTE, x + (Math.random() - 0.5) * 30, gy(x) - 3, (Math.random() - 0.5) * 110, -14 - Math.random() * 26, 0.6, 3 + Math.random() * 2, INK); } break;
+        case 'winded': for (let i = 0; i < 6; i++) this.spawn(SMOKE, c.x + (Math.random() - 0.5) * 16, gy(c.x) - 34 - Math.random() * 20, (Math.random() - 0.5) * 26, -10 - Math.random() * 14, 0.7, 4 + Math.random() * 4, INK); break; // out of breath
+        case 'pivot': for (let i = 0; i < 7; i++) this.spawn(MOTE, c.x - c.face * (6 + Math.random() * 10), gy(c.x) - 2, -c.face * (30 + Math.random() * 70), -8 - Math.random() * 14, 0.45, 2.5 + Math.random() * 2, INK); break; // the heel turns in the dirt
         case 'feint': { const fig = this.figs.get(c.id); if (fig) { fig.tell = null; const f = s.foes.find((q) => q.id === c.id); if (f && (f.type === 'duelist' || f.boss === 'shizu' || f.boss === 'sotetsu')) fig.spinT = 0.38; } break; }
         case 'squall': this.pfig.call = 1; this.squall = { t: 0, x: c.x }; this.addGust(c.face, 1.2, true); this.shake = Math.max(this.shake, 0.2); for (let i = 0; i < 26; i++) { const d = i % 2 ? 1 : -1; this.spawn(i % 5 ? MOTE : PETAL, c.x + d * Math.random() * 30, gy(c.x) - Math.random() * 90, d * (260 + Math.random() * 420), -20 - Math.random() * 60, 0.9 + Math.random() * 0.6, 2 + Math.random() * 3, i % 5 ? INK : acc); } break;
         case 'turned': case 'scattered': case 'knocked': { const y = gy(c.x) - (c.y || 60); this.ring(c.x, y, c.k === 'turned' ? 1.1 : 0.6); for (let i = 0; i < 6; i++) this.spawn(DROP, c.x, y, (Math.random() - 0.5) * 260, -60 - Math.random() * 160, 0.8, 0.8 + Math.random() * 1.6, INK); if (c.k === 'turned') this.hitstop = Math.max(this.hitstop, 3); if (c.k === 'knocked') { this.pfig.kick = -s.p.face * 3; this.hitstop = Math.max(this.hitstop, 1); } break; }
@@ -324,7 +329,7 @@ export class Renderer {
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; for (let j = 0; j < 5; j++) this.spawn(MOTE, x2 + (Math.random() - 0.5) * 10, y2, -p.face * (30 + Math.random() * 60), -12 - Math.random() * 20, 0.5, 2.5 + Math.random() * 2, INK); if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
     this.lastP = { x: px }; this.shadow(g, px, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick;
     // a dodge leaves his own wet print on the air
-    const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
+    const GH = fig.ghosts; if (((p.st === 'dodge' && !p.tired) || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
     if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
     const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
@@ -361,7 +366,44 @@ export class Renderer {
     }
     g.globalAlpha = 1;
   }
+  // The glint says what to do and when. White star: steel, parry it. A red stroke along the ground: jump. A heavy red drop over
+  // the weapon: slip it. A thin red line from the bow to his chest: the wind. Each holds until the blow lands.
+  drawGlint(g, tell, tip, head, face) {
+    const age = this.time - tell.t0, L = tell.lead || 0.42; if (!tell.aim && age > L + 0.12) return;
+    const k = clamp(age / 0.09, 0, 1), fade = tell.aim ? 1 : clamp(1 - (age - L + 0.04) / 0.16, 0, 1), col = tell.red ? RED : INK, x = head[0], gy = (q) => -groundH(this.ch, q);
+    this.drawEdgeWarning(g, tell, x, gy(x) - 62, clamp(age / 0.12, 0, 1) * fade, col);
+    if (tell.aim) {
+      const px = this.lastP ? this.lastP.x : x + face * 200, py = gy(px) - 66, u = clamp(age / 0.8, 0, 1), dx = px - tip[0], dy = py - tip[1];
+      g.strokeStyle = RED; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = i / 9, b = a + 0.045 + 0.06 * u; g.globalAlpha = (0.2 + 0.6 * u) * (0.75 + 0.25 * Math.sin(i * 2.4)); g.lineWidth = 0.9 + 0.9 * u; g.beginPath(); g.moveTo(tip[0] + dx * a, tip[1] + dy * a); g.lineTo(tip[0] + dx * b, tip[1] + dy * b); g.stroke(); }
+    } else if (tell.how === 'jump') {
+      // one flat dry stroke at shin height, flicked up at the end: over it
+      const e = this.reduced ? 1 : k, l = 150 * e, P = []; for (let i = 0; i <= 12; i++) { const v = i / 12, q = x + face * (18 + l * v); P.push(q, gy(q) - 7 - (v > 0.8 ? Math.pow((v - 0.8) / 0.2, 2) * 20 * e : 0)); }
+      ribbon(g, P, (v) => 10 * Math.pow(Math.sin(Math.PI * clamp(v * 0.9 + 0.08, 0, 1)), 0.6), RED, 0.88 * fade, 0);
+      for (let b = 0; b < 3; b++) { const y = -13 + b * 4.5, q0 = x + face * (40 + b * 17), q1 = x + face * (18 + l * (0.72 + b * 0.09)); dryLine(g, q0, gy(q0) + y, q1, gy(q1) + y, 1.3, 0.7 * fade, '#f3ecdc'); }
+    } else if (tell.how === 'dodge') {
+      // a heavy drop gathers over the weapon and sinks toward it as the blow comes
+      const u = clamp(age / L, 0, 1), sink = this.reduced ? 0 : u * u * 12, r = 10.5 * (0.45 + 0.55 * k), X = tip[0], Y = tip[1] - 24 + sink;
+      g.globalAlpha = 0.24 * fade; g.fillStyle = RED; g.beginPath(); g.arc(X, Y, r * 2, 0, 6.3); g.fill();
+      g.globalAlpha = 0.95 * fade; g.beginPath(); g.moveTo(X, Y - r * 2.5); g.bezierCurveTo(X + r * 0.35, Y - r * 1.2, X + r * 1.1, Y - r * 0.5, X + r, Y + r * 0.2); g.bezierCurveTo(X + r * 0.9, Y + r * 1.25, X - r * 0.9, Y + r * 1.25, X - r, Y + r * 0.2); g.bezierCurveTo(X - r * 1.1, Y - r * 0.5, X - r * 0.35, Y - r * 1.2, X, Y - r * 2.5); g.fill();
+      g.strokeStyle = mix(RED, INK, 0.5); g.lineWidth = 1.3; g.stroke(); g.globalAlpha = 0.6 * fade; g.fillStyle = '#fff6e6'; g.beginPath(); g.ellipse(X - r * 0.38, Y - r * 0.05, r * 0.16, r * 0.34, 0.3, 0, 6.3); g.fill();
+    } else {
+      const r = 15 * (0.4 + k * 0.6) * (0.6 + fade * 0.4);
+      g.save(); g.translate(tip[0], tip[1]); if (!this.reduced) g.rotate(age * 1.4); g.globalAlpha = fade; g.fillStyle = '#fffaf0'; g.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.2 : r, an = (i / 8) * Math.PI * 2; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.globalAlpha = fade * 0.5; g.beginPath(); g.arc(0, 0, r * 0.62, 0, 6.3); g.stroke(); g.restore();
+    }
+    g.globalAlpha = 1;
+  }
+  // nobody strikes from outside the picture unannounced: a brush wedge at the edge of the frame, on his side and at his height
+  drawEdgeWarning(g, tell, x, y, a, col) {
+    const v = this.v, K = v.k * v.zoom, sx = v.W / 2 + (x - v.camX) * K, m = 14 * v.k; if (a <= 0 || (sx > m && sx < v.W - m)) return;
+    const d = sx <= m ? -1 : 1, X = d < 0 ? 0 : v.W, Y = clamp(v.cy + (100 + y - v.camY) * K, v.H * 0.15, v.H * 0.85), u = v.k * (this.portrait ? 1.1 : 1);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    ribbon(g, [X - d * 46 * u, Y - 3 * u, X - d * 24 * u, Y + 1 * u, X + d * 4 * u, Y], (q) => (3 + 30 * q * q) * u, col, 0.9 * a, 0);
+    for (let i = -1; i <= 1; i++) ribbon(g, [X - d * (62 + i * i * -8) * u, Y + i * 9 * u, X - d * 34 * u, Y + i * 11 * u], (q) => 2.2 * u * Math.sin(Math.PI * q), col, 0.6 * a, 0);
+    g.restore(); g.globalAlpha = 1;
+  }
   drawTell(g, tell, tip, head, face) {
+    if (tell.how) return this.drawGlint(g, tell, tip, head, face);
     const age = this.time - tell.t0; if (age > 0.5) return;
     const k = clamp(age / 0.12, 0, 1), fade = clamp(1 - (age - 0.18) / 0.32, 0, 1);
     // brush flick: a quick dark stroke above the head
@@ -526,16 +568,17 @@ export class Renderer {
     if (s.phase === 'narr' || s.phase === 'ending' || s.phase === 'credits' || s.phase === 'fin' || s.phase === 'haiku') return;
     const top = this.lb > 0.1 ? H * 0.1 * this.lb + 8 * d : 0;
     const x0 = 22 * d, y0 = top + 18 * d, u = 1.05 * d * (this.portrait ? 1.1 : 1), step = 23 * u;
-    if (this.hudSim !== s) { this.hudSim = s; this.hudHp = p.hp; this.hudLost = []; }
-    if (p.hp < this.hudHp) for (let i = p.hp; i < this.hudHp; i++) this.hudLost[i] = this.time;
-    if (p.hp > this.hudHp) for (let i = this.hudHp; i < p.hp; i++) this.hudLost[i] = 0;
-    this.hudHp = p.hp;
+    if (this.hudSim !== s) { this.hudSim = s; this.hudHp = Math.ceil(p.hp); this.hudLost = []; }
+    const hp = Math.ceil(p.hp); // (the sim deals in whole strokes; this is only a safety net)
+    if (hp < this.hudHp) for (let i = hp; i < this.hudHp; i++) this.hudLost[i] = this.time;
+    if (hp > this.hudHp) for (let i = this.hudHp; i < hp; i++) this.hudLost[i] = 0;
+    this.hudHp = hp;
     const dark = (this.scene.night ? 0.85 : 0) * (1 - this.red), hudInk = INK;
     if (dark > 0.05) { const bw = Math.max(p.hpMax * step, s.resMax * 15 * u) + 44 * d, bh = 84 * u, cx = x0 + bw / 2 - 24 * d, cy = y0 + 20 * u;
       g.save(); g.translate(cx, cy); g.scale(1, bh / bw); const gr = g.createRadialGradient(0, 0, 0, 0, 0, bw * 0.62);
       gr.addColorStop(0, rgba(C.paper, 0.8)); gr.addColorStop(0.4, rgba(C.paper, 0.62)); gr.addColorStop(0.75, rgba(C.paper, 0.22)); gr.addColorStop(1, rgba(C.paper, 0)); g.globalAlpha = dark; g.fillStyle = gr; g.fillRect(-bw, -bw, bw * 2, bw * 2); g.restore(); }
     for (let i = 0; i < p.hpMax; i++) {
-      const x = x0 + i * step, on = i < p.hp, yy = y0 + 10 * u + (i % 2 ? 0.5 : -0.4) * u, L = 18 * u;
+      const x = x0 + i * step, on = i < hp, yy = y0 + 10 * u + (i % 2 ? 0.5 : -0.4) * u, L = 18 * u;
       const prof = (q) => Math.pow(Math.sin(Math.PI * Math.min(1, q * 0.9 + 0.1)), 0.45);
       if (on) {
         ribbon(g, [x, yy + 0.8 * u, x + L * 0.35, yy - 0.2 * u, x + L * 0.7, yy + 0.3 * u, x + L, yy - 0.5 * u], (q) => 5.6 * u * prof(q), hudInk, 0.9, 0);
