@@ -27,13 +27,16 @@ export function envAt(hour) {
     skyAmb: lerp3(a[5], b[5], t), dirCol: lerp3(a[6], b[6], t), blockGain: lerp(a[7], b[7], t), emGain: lerp(a[8], b[8], t),
     night: lerp(a[9], b[9], t), stars: lerp(a[10], b[10], t), exposure: lerp(a[11], b[11], t),
   };
-  // sun path: rises east (+x) at 6, sets west at 18, leaning south (+z)
-  const sa = (hour - 6) / 12 * Math.PI;
+  // sun path: rises east (+x) at 6, sets west (behind the shrine) at about 18:20, leaning south (+z)
+  const sa = (hour - 6) / 12.4 * Math.PI;
   const sun = [Math.cos(sa), Math.sin(sa), 0.45];
   const sl = Math.hypot(...sun); out.sunDir = sun.map((v) => v / sl);
   const moon = [-0.45, 0.62, 0.64]; const ml = Math.hypot(...moon); out.moonDir = moon.map((v) => v / ml);
   out.sunVis = Math.max(0, Math.min(1, out.sunDir[1] * 6 + 0.3));
   // the directional light follows the sun by day and the moon by night
-  out.lightDir = out.sunDir[1] > 0.05 ? out.sunDir : out.moonDir;
+  // one hands over to the other in the dark: both are faded out where they change places, so nothing jumps
+  const DUSK = 0.04, y = out.sunDir[1], byDay = y > DUSK, k0 = Math.min(1, Math.abs(y - DUSK) / (byDay ? 0.12 : 0.16)), k = k0 * k0 * (3 - 2 * k0);
+  out.lightDir = byDay ? out.sunDir : out.moonDir;
+  out.dirCol = out.dirCol.map((v) => v * k);
   return out;
 }

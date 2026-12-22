@@ -5,7 +5,8 @@ import { envAt } from './render/env.js';
 import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks.js';
 import { GY } from './core/gen.js';
 import { TEMPLATES } from './core/starters.js';
-import { sleepingBlock, wakeList, REGIONS } from './core/sleep.js';
+import { sleepingBlock, wakeList, rehang, REGIONS } from './core/sleep.js';
+import { WAKE_VIEWS, END_STREET, END_WIDE, viewFor, clearView, askView, eyeOf } from './core/views.js';
 import { Pad } from './pad.js';
 import { Life } from './core/life.js';
 import { Editor, rotateStamp, overlapsBox } from './core/editor.js';
@@ -23,7 +24,7 @@ const isTouchDevice = () => typeof window !== 'undefined' && (navigator.maxTouch
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TOOLS = ['place', 'remove', 'paint', 'pick', 'box', 'line', 'select', 'stamp'];
 export const DEFAULT_HOTBAR = ['wood', 'plaster', 'rooftile', 'glass', 'lantern', 'neonpink', 'flowers', 'crate', 'paintcoral'].map((k) => ID[k]);
-const DH = 17.35; // the story opens late in the afternoon and each favour moves the evening on
+const DH = 17.5; // the story opens late in the afternoon and each favour moves the evening on
 const PRESETS = {
   opening: { target: [22, 7, 44], yaw: -1.84, pitch: 0.3, dist: 48 }, // the shrine corner, looking down the shopping street
   openingTall: { target: [17, 9, 38], yaw: -1.8, pitch: 0.36, dist: 47 },
@@ -60,7 +61,7 @@ export class Game {
     this.ui = {
       mode: 'build', tool: 'place', slot: 0, hotbar: (lsGet('hotbar') || DEFAULT_HOTBAR).slice(0, 9), mirrorX: false, mirrorZ: false,
       canUndo: false, canRedo: false, hour: DH, drift: true, cycle: false, rain: false, snow: false, boxMode: 'fill', boxH: 0, selection: null,
-      stamp: null, stampRot: 0, locked: false, coach: 3, intro: false, more: false, doing: null, shot: null, toast: null, photo: false, fov: 60, tilt: 0.25, panel: null,
+      stamp: null, stampRot: 0, locked: false, coach: 3, intro: false, show: null, tray: false, more: false, doing: null, shot: null, toast: null, photo: false, fov: 60, tilt: 0.25, panel: null,
       hoverName: '', quality: this.renderer.qualityName, saving: false, template: 'tokyo',
     };
     while (this.ui.hotbar.length < 9) this.ui.hotbar.push(DEFAULT_HOTBAR[this.ui.hotbar.length]);
@@ -70,7 +71,8 @@ export class Game {
     const auto = lsGet('auto');
     if (auto) { try { w = decodeWorld(auto); this.ui.template = auto.template || 'tokyo'; } catch { w = null; } }
     if (!w) { w = sleepingBlock().world; this.req.done = []; fresh = true; }
-    this.world = w; this.life = new Life(w);
+    this.woken = new Set(); if (!fresh) this._catchUp(w, auto.woken);
+    this.world = w; this.life = new Life(w); this.audio.warmth = this._warmth();
     if (this.storyOn && this.req.done.length) this.ui.hour = this._storyHour();
     else if (!this.storyOn) this.ui.hour = 18.9;
     this.editor = new Editor(w); this.editor.onChange = () => this._edited();
@@ -111,17 +113,42 @@ export class Game {
   }
   skipIntro() { if (!this.ui.intro) return; this.ui.intro = false; this._introT = 9; this._askSoon(0.25); this.emit(); }
   _askSoon(sec) { this._askT = sec; }
-  // the neighbour steps up and speaks
-  _ask() {
+  // how far the evening has come, 0..1: the music, the passers-by and the chimneys all follow it
+  _warmth() { return this.ui.template === 'tokyo' ? Math.min(1, this.req.done.length / REQUESTS.length) : this.ui.template === 'empty' ? 0.35 : 1; }
+  _extras() { return this.ui.template === 'tokyo' ? Math.min(6, Math.ceil(this.req.done.length * 0.6)) : 6; }
+  // A street that was left in the middle of waking up is finished on return, once: `woken` is what the save says has
+  // already come on, and from then on every block there is the player's, a shutter they put back included.
+  // A save from before there was such a list also gets its street lanterns hung the way they hang now
+  _catchUp(w, woken) {
+    const old = !Array.isArray(woken), tk = this.ui.template === 'tokyo'; this.woken = new Set(old ? [] : woken);
+    let n = 0; if (old && (tk || this.ui.template === 'bloom')) n += rehang(w);
+    if (tk) for (const r of REQUESTS) if (this.req.done.includes(r.id)) for (const q of [...(r.wakesFirst || []), ...r.wakes]) {
+      if (this.woken.has(q)) continue; this.woken.add(q);
+      const L = wakeList(w, sleepingBlock().patches, q); if (q === 'strings') L.push(...this._oldStrings(w)); n += L.length; for (const [x, y, z, b] of L) w.setRaw(x, y, z, b);
+    }
+    if (n) w.relight(); if (n || old) { this._dirtySave = true; this._saveT = performance.now(); }
+  }
+  // older saves hung the lanterns lower down: find them wherever they are over the street
+  _oldStrings(w) { const out = []; for (let y = GY + 3; y < GY + 14; y++) for (let z = 41; z <= 50; z++) for (let x = 0; x < 78; x++) if (w.get(x, y, z) === ID.lanternoff) out.push([x, y, z, (x + z) % 2 ? ID.paperlamp : ID.lantern]); return out; }
+  // the neighbour steps up and speaks. `look`: turn the camera to them (not when the player is holding it)
+  _ask(look = false) {
     const r = this.request; if (!r) { this.life.asker = null; return; }
     if (r.wakesFirst) this._wake(r.wakesFirst);
     this.life.ask(r.who); this.ui.doing = null; this.req.open = true;
     this.audio.talk(RESIDENTS[r.who].pitch, r.text.length);
+    const [px, pz] = RESIDENTS[r.who].post, p = this.life.has(r.who);
+    if (look && p) { const v = askView(this.world, { x: px, y: Math.max(GY, p.y), z: pz }, this.orbit.yaw, { aspect: this._aspect(), dist: 25 }); this._goTo({ ...v, fixed: true }); }
     this.emit();
+  }
+  // what must stay in plain sight: the shop that is opening, or the neighbour whose card is open
+  _lane() {
+    const L = this.life, q = this._show; let to = null;
+    if (this.ui.mode === 'build' && !this.ui.photo) { if (q) to = q.lane; else if (L.asker && this.req.open && !this.ui.doing) { const [x, z] = RESIDENTS[L.asker].post; to = [[x, GY + 1.6, z], [x, GY + 3.2, z]]; } }
+    L.lane = to ? { eye: eyeOf(this.orbitGoal), to } : null;
   }
   _populate() {
     this.life.setWorld(this.world);
-    if (this.ui.template === 'tokyo') { for (const id of aboutNow(this.req.done)) this.life.resident(id); const n = this.req.done.length; this.life.extras(n >= 10 ? 6 : n >= 7 ? 4 : n >= 4 ? 2 : 0); }
+    if (this.ui.template === 'tokyo') { for (const id of aboutNow(this.req.done)) this.life.resident(id); this.life.extras(this._extras()); }
     else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(6); }
     else { const sp = (this.world.meta && this.world.meta.spawn) || { x: 48, z: 48 }; this.life.extras(4, [Math.max(3, sp.x - 14), Math.max(3, sp.z - 14), Math.min(92, sp.x + 14), Math.min(92, sp.z + 14)]); }
   }
@@ -129,7 +156,7 @@ export class Game {
   requestProgress() { const r = this.request; if (!r || r.photo || r.walk) return 0; return progress(r, this.world, this.baseWorld); }
   _checkRequest() {
     if (this._askT !== null && this._askT !== undefined) return;
-    const r = this.request; if (!r || r.photo || this.ui.reqDone) return;
+    const r = this.request; if (!r || r.photo || this.ui.reqDone || this._show) return;
     if (r.walk) { const [x, z, R] = r.walk; if (this.ui.mode === 'walk' && Math.hypot(this.walker.pos[0] - x, this.walker.pos[2] - z) < R) this.completeRequest(r); return; }
     const p = this.requestProgress();
     if (p !== this.ui.reqProgress) { if (p > (this.ui.reqProgress || 0) && p < r.need) this.audio.tick(p / r.need); this.ui.reqProgress = p; this.emit(); }
@@ -147,14 +174,61 @@ export class Game {
     if (r.id === 'bench') this._sitSomewhere(r);
     if (r.cat && this.sim.cat) this._catToTop(r.box);
     if (r.gift === 'flowers') for (const [x, b] of [[60, 'crate'], [67, 'crate'], [59, 'crate']]) { if (!this.world.get(x, GY, 41)) { this.world.set(x, GY, 41, ID[b]); this.world.set(x, GY + 1, 41, ID.flowers); } }
-    this.ui.reqDone = { id: r.id, who: r.who, title: r.title, thanks: r.thanks, news: r.news, finale: !!r.finale, n: this.req.done.length };
+    this.audio.warmth = this._warmth();
     if (['stamp', 'box', 'paint', 'remove'].includes(this.ui.tool)) this.ui.tool = 'place';
     this.renderer.setGhost(null); this.renderer.setStampGhost(null); this.drag = null;
-    const n = this.req.done.length; this.life.extras(n >= 10 ? 6 : n >= 7 ? 4 : n >= 4 ? 2 : 0);
-    if (r.finale) this._finale();
-    else this._wakeT = 2.4, this._wakeR = r.wakes;
+    const n = this.req.done.length; this.life.extras(this._extras());
+    if (r.finale) { this._show = { r, t: 0, k: 9 }; this.ui.show = { id: r.id, who: r.who, text: r.thanks, n, k: 0 }; this._finale(); }
+    else { this._show = { r, t: 0, k: 0, hands: false }; this.ui.show = { id: r.id, who: r.who, text: r.thanks, n, k: 0 }; }
     this.emit();
   }
+  // What a favour is for. The neighbour says thank you; the camera goes and stands in front of the part of the block
+  // that is about to wake; the lights come on from the street up; a breath; then the next neighbour. No buttons, and
+  // a click moves it on. If the player takes hold of the camera it is theirs, and the rest happens without it.
+  _showStep(h) {
+    const q = this._show; if (!q || this.ui.photo) return; q.t += h;
+    if (q.k === 9) { // the last one: the street and the sky for a while, every dark window coming on, then a cut to the street from above
+      if (!q.lit && (q.cut || q.t > q.at + 1.4)) { q.lit = 1; this._wake(q.r.wakes); }
+      if (q.t > 8.5 && !q.cut && !q.hands) { q.cut = 1; this.ui.show = { ...this.ui.show, cut: true }; this.emit(); }
+      if (q.t > 9.1 && q.cut === 1) { q.cut = 2; this._goTo(END_WIDE); this.orbit = { ...this.orbitGoal, target: [...this.orbitGoal.target] }; this._ease = 0; this._turn = 1; this.ui.show = { ...this.ui.show, cut: false }; this.emit(); }
+      if (q.t > 15) this.skipShow();
+      return;
+    }
+    const { r } = q, last = r.wakes[r.wakes.length - 1], v = WAKE_VIEWS[last];
+    if (q.k === 0 && q.t > 1.9) {
+      q.k = 1; if (last && !q.hands) this._goTo({ ...v, see: [v.target] });
+      const F = last && REGIONS[last].fronts; // whoever stands in front of the shop has until the lights to step aside
+      if (F) { const [x0, , z] = F[0], x1 = F[F.length - 1][1]; q.front = [x0, x1, z]; q.lane = [0, 0.5, 1].flatMap((k) => [1, 3.4].map((y) => [x0 + 0.5 + (x1 - x0) * k, GY + y, z + 0.5])).concat(v.keep || []); }
+    }
+    if (q.k === 1 && q.t > (last ? 3.5 : 2)) {
+      q.k = 2; q.w = q.t; this.ui.show = { ...this.ui.show, text: r.news, k: 1 }; this._wake(r.wakes);
+      if (q.front) { this._lane(); this.life.visit(...q.front); } // and people come to look, from the sides
+      this.emit();
+    }
+    const then = v && v.then && !q.hands; // the front first, then the sign above it as it comes on
+    if (then && q.k === 2 && !q.moved && q.t > q.w + 2.1) { q.moved = true; this._goTo({ ...v.then, see: [v.then.target] }); }
+    if (q.k === 2 && !this.wakeQ.length && q.t > q.w + (last ? (then ? 7 : 5.6) : 2.4)) this.skipShow();
+  }
+  // A click, a tap or a key while the scene plays. The one that comes straight after the last block is only a brisk hand:
+  // nothing happens for a moment. After that the first moves on to the lights, and another, once they are coming on, to the
+  // next neighbour. The last evening is the same: not before the street has been seen, then the wide view, then the card.
+  nudge() {
+    const q = this._show; if (!q || this.ui.mode === 'walk' || this.ui.photo) return;
+    if (q.k === 9) { if (q.at === undefined || q.t < q.at + 4.5 || q.cut === 1) return; if (!q.cut && !q.hands) { q.t = Math.max(q.t, 8.51); return; } if (!q.cut || q.t > 10.2) this.skipShow(); return; }
+    if (q.t < 1.2) return;
+    if (q.k === 0) q.t = Math.max(q.t, q.r.wakes.length ? 2.9 : 2.01); // the camera sets off now, the lights follow it
+    else if (q.k === 2 && q.t > q.w + 0.8) this.skipShow();
+  }
+  // on to the next neighbour (anything still asleep wakes up on the way)
+  skipShow() {
+    const q = this._show; if (!q) return;
+    if (q.k === 9 && !q.lit) this._wake(q.r.wakes);
+    if (q.k === 9) { if (q.cut === 1 || !q.cut && !q.hands) { this._goTo(END_WIDE); this._turn = 1; } this._show = null; this.ui.show = null; this.ui.reqDone = { id: q.r.id, who: q.r.who, n: this.req.done.length, finale: true }; this.emit(); return; }
+    if (q.k < 2) this._wake(q.r.wakes);
+    this._show = null; this.ui.show = null; this._ask(!q.hands); this.emit();
+  }
+  // the player has taken hold of the camera: it is theirs from here on
+  _hand() { this._turn = 0; if (this._show) this._show.hands = true; }
   _sitSomewhere(r) {
     const [x0, y0, z0, x1, y1, z1] = r.box; const seats = [];
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (this.world.get(x, y0, z) === ID.slabwood) seats.push([x, z]);
@@ -172,30 +246,22 @@ export class Game {
     Object.assign(c, { state: 'hop', from: [c.x, c.y, c.z], to: [best[0] + 0.5, best[1] + 1, best[2] + 0.5], hop: -0.4, next: 'sit' });
   }
   // light a part of the block up, voxel by voxel, and send the camera to watch
-  _wake(regions, look = false) {
+  _wake(regions) {
     const { patches } = sleepingBlock(); let all = [];
-    for (const q of regions) all = all.concat(wakeList(this.world, patches, q));
-    if (!all.length) return;
-    this.wakeQ.push({ list: all, i: 0, rate: Math.max(1, all.length / (2.4 * 60)), acc: 0 });
-    if (look) { const v = this._regionView(regions[regions.length - 1]); if (v) this._goTo(v); }
+    for (const q of regions) { all = all.concat(wakeList(this.world, patches, q)); if (q === 'strings') all = all.concat(this._oldStrings(this.world).filter(([x, y, z]) => !all.some((a) => a[0] === x && a[1] === y && a[2] === z))); }
+    if (!all.length) { regions.forEach((q) => this.woken.add(q)); return; }
+    this.wakeQ.push({ regions, list: all, i: 0, rate: all.length / ((all.length > 400 ? 5 : 3) * 60), acc: 0 });
     this.audio.shutter();
   }
-  _regionView(name) {
-    const r = REGIONS[name]; if (!r) return null;
-    const own = { karaoke: [[70, 11, 43], -1.5, 0.1, 27], homes: [[69, 9, 52], -2.05, 0.3, 34], arches: [[76, 7, 45], -1.571, 0.16, 34], canal: [[36, 7, 78], -1.35, 0.4, 56], east: [[91, 16, 39], -1.0, 0.2, 46], southhomes: [[40, 8, 86], -1.9, 0.4, 60], vending: [[42, 6, 57], 0.3, 0.4, 32] }[name];
-    if (own) return { target: own[0], yaw: own[1], pitch: own[2], dist: own[3] };
-    const f = r.fronts ? r.fronts[0] : null; if (!f) return null;
-    const x = (r.box[0] + r.box[3]) / 2, tall = r.box[4] > 40 && name !== 'sento';
-    return f[2] === 39 ? { target: [x, tall ? 12 : 9, 40], yaw: -1.28, pitch: tall ? 0.1 : 0.22, dist: tall ? 34 : 28, street: 1 } : { target: [x, 9, 51], yaw: -1.86, pitch: 0.26, dist: 28, street: -1 };
-  }
+  _aspect() { const r = this.stage.getBoundingClientRect(); return clamp(r.width / Math.max(1, r.height), 0.45, 2.4); }
+  // send the camera somewhere. The view is checked against the block as it stands and nudged until it is clear
   _goTo(v, slow = true) {
     if (this.ui.mode === 'walk') return;
-    const k = Math.min(v.k || 1.7, this._aspectK()); this._userActed = true;
-    let yaw = v.yaw;
-    // a street view stays between the two rows of shops, however far a tall screen pushes it back
-    if (v.street) { const s = Math.acos(Math.min(1, 8 / (v.dist * k * Math.cos(v.pitch)))); yaw = v.street > 0 ? -s : s - Math.PI; }
+    this._turn = 0; const aspect = this._aspect(); v = viewFor(v, aspect); const k = Math.min(v.k || 1.7, this._aspectK()); this._userActed = true;
+    const q = v.fixed ? { ...v, dist: v.dist * (v.k ? k : 1) } : clearView(this.world, { target: v.target, yaw: v.yaw, pitch: v.pitch, dist: v.dist * k }, { aspect, see: v.see || [] });
+    let yaw = q.yaw;
     while (yaw - this.orbitGoal.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - this.orbitGoal.yaw < -Math.PI) yaw += Math.PI * 2;
-    this.orbitGoal = { target: [...v.target], yaw, pitch: v.pitch, dist: v.dist * k };
+    this.orbitGoal = { target: [...q.target], yaw, pitch: q.pitch, dist: q.dist };
     this._ease = slow && !this.reduced ? 1 : 0;
   }
   _finale() {
@@ -205,19 +271,19 @@ export class Game {
     this.audio.fanfare();
   }
   requestAction(a) {
-    const r = this.request;
+    const r = this.request; this._turn = 0;
     if (a === 'later') { this.req.open = false; }
     else if (a === 'open') { this.req.open = true; if (r) this.audio.talk(RESIDENTS[r.who].pitch, 24); }
-    else if (a === 'next') { this.ui.reqDone = null; this._ask(); if (this.request) { const v = PRESETS.opening; const p = this.life.has(this.request.who); if (p) this._goTo({ target: [p.x, 7, p.z], yaw: this.request.look.yaw, pitch: Math.min(0.4, this.request.look.pitch), dist: Math.min(36, v.dist) }); } }
-    else if (a === 'off') { this.req.off = true; this.life.asker = null; }
+    else if (a === 'next') { if (this._show) { this.skipShow(); return; } this.ui.reqDone = null; this._ask(true); }
+    else if (a === 'off') { this.req.off = true; this.life.asker = null; const q = this._show; if (q && (q.k < 2 || q.k === 9 && !q.lit)) this._wake(q.r.wakes); this._show = null; this.ui.show = null; } // what was earned still comes on
     else if (a === 'on') { this.req.off = false; this.req.open = true; this._askSoon(0.3); }
     else if (a === 'do' && r) { // take the favour on: the right tool in hand, the camera on the spot
-      this.ui.doing = r.id; this.audio.click(); this.ui.panel = null;
+      this.ui.doing = r.id; this.audio.click(); this.ui.panel = null; this.ui.tray = false; this._ownColour = false;
       if (r.walk) { this.setMode('walk'); this.walker.spawn(56, 46, Math.PI / 2); this.walker.yaw = Math.PI / 2; this.walker.pitch = 0.08; this.emit(); lsSet('story', this.req); return; }
       if (this.ui.mode === 'walk') this.setMode('build');
-      if (r.look) this._goTo(r.look);
+      if (r.look) this._goTo({ ...r.look, see: r.photo ? [] : [r.spot] });
       if (r.bar) { this.ui.hotbar = [...r.bar.map((k) => ID[k]), ...this.ui.hotbar.filter((i) => !r.bar.includes(BLOCKS[i].key))].slice(0, 9); this.ui.slot = 0; }
-      else if (r.block) { const id = ID[r.block]; const at = this.ui.hotbar.indexOf(id); if (at >= 0) this.ui.slot = at; else { this.ui.hotbar = [id, ...this.ui.hotbar].slice(0, 9); this.ui.slot = 0; } }
+      else if (r.block) { const id = ID[r.block]; const at = this.ui.hotbar.indexOf(id); if (at >= 0 && at < 6) this.ui.slot = at; else { this.ui.hotbar = [id, ...this.ui.hotbar.filter((i) => i !== id)].slice(0, 9); this.ui.slot = 0; } } // a phone shows the first six
       if (r.stamp) { this.ui.stamp = this.stamps.find((q) => q.name === r.stamp) || this.ui.stamp; this.ui.stampRot = r.rot || 0; }
       if (r.tool) { this.ui.tool = r.tool; if (r.tool === 'box') this.ui.boxMode = 'fill', this.ui.boxH = 0; }
       if (r.photo) { const T = this.sim.trainT % 48; this.sim.trainT += 48 - T - 7; this.ui.photo = true; this.ui.fov = 45; }
@@ -373,12 +439,15 @@ export class Game {
     else if (ui.drift && ui.hour < 21) ui.hour = Math.min(21, ui.hour + h / 50);
     S.snow += ((ui.snow ? 1 : 0) - S.snow) * Math.min(1, h * (ui.snow ? 0.22 : 0.5));
     if (this._askT > 0) { this._askT -= h; if (this._askT <= 0) { this._askT = null; this._ask(); } }
-    if (this._wakeT > 0) { this._wakeT -= h; if (this._wakeT <= 0) this._wake(this._wakeR, true); }
+    this._showStep(h);
+    if (this._turn && !this._show && !this.ui.reqDone) this._turn = 0;
+    if (this._turn && !this.reduced && !this.drag) { this._turn += h; this.orbitGoal.yaw += h * 0.012 * Math.cos((this._turn - 1) * 0.3); } // the slowest sway, two degrees either way so no roof ever slides in, until a hand takes over
     this._wakeStep(h);
+    this._steamStep(h);
     // the last favour ends at the red gate, with the sky in the picture and the pointer free again
-    if (this._finT > 0) { this._finT -= h; if (this._finT <= 0) { this.setMode('build'); this._goTo({ target: [32, 12, 45], yaw: -1.62, pitch: 0.09, dist: 46, k: 1.25 }); } }
+    if (this._finT > 0) { this._finT -= h; if (this._finT <= 0) { this.keys.clear(); this.pad.still = this.pad.moved; this.setMode('build'); this._goTo(END_STREET); if (this._show) this._show.at = this._show.t; } }
     for (const q of S.shows) { q.t += h; if (q.t > q.next && q.t < q.end) { q.next = q.t + (q.t > q.end - 4 ? 0.24 : 0.4 + Math.random() * 0.7); const walk = ui.mode === 'walk', a = walk ? this.walker.yaw : this.orbit.yaw, c = walk ? this.walker.pos : this.orbit.target; const f = walk ? 62 : 38, o = (Math.random() - 0.5) * 40; this._shell(c[0] - Math.sin(a) * f + Math.cos(a) * o, 34 + Math.random() * 17, c[2] - Math.cos(a) * f - Math.sin(a) * o); } }
-    this.life.step(h, this.renderer.camera.position);
+    this._lane(); this.life.step(h, this.renderer.camera.position);
     S.wet += ((ui.rain ? 1 : 0) - S.wet) * Math.min(1, h * 0.5);
     this._catStep(h);
     this._petalStep(h);
@@ -386,16 +455,26 @@ export class Game {
     this._cameraStep(h);
   }
 
+  // the boiler is lit: smoke from the bathhouse chimney, steam from under Kenta's curtain
+  _steamStep(h) {
+    if (this.reduced || this.ui.template !== 'tokyo' && this.ui.template !== 'bloom') return;
+    this._steamT = (this._steamT || 0) - h; if (this._steamT > 0) return; this._steamT = 0.3;
+    const all = this.ui.template === 'bloom', on = (id) => (all || this.req.done.includes(id)) && !(this._show && this._show.r.id === id && this._show.k < 2), d = 1 - 0.62 * (this.env ? this.env.night : 0), W = this.world;
+    const col = [0.93 * d, 0.89 * d, 0.92 * d], R = () => Math.random() - 0.5;
+    if (on('bench') && W.get(15, 45, 60)) this._spark([15 + R(), 46.4, 61 + R()], [0.7 + R() * 0.3, 1.5 + R() * 0.4, -0.35 + R() * 0.3], 7 + R() * 2, col, 1.5, 2, -0.05, 0.05);
+    if (on('ramen') && W.get(39, GY + 5, 39)) this._spark([36 + Math.random() * 7, GY + 3.6, 40.3], [R() * 0.3, 0.9, 0.55], 2.6 + R(), col, 0.55, 2, -0.1, 0.3);
+  }
   _wakeStep(h) {
     for (const q of this.wakeQ) {
+      const some = Math.ceil(q.list.length / 220); // the last one is a big one: no more sparks and chimes than the others
       q.acc += q.rate * (h * 60);
       while (q.acc >= 1 && q.i < q.list.length) {
         q.acc--; const [x, y, z, b] = q.list[q.i++];
         this.world.set(x, y, z, b);
-        if (BLOCKS[b].em > 0.5 && q.i % 5 === 0) { this.burst(x + 0.5, y + 0.5, z + 0.5, 3, [BLOCKS[b].color, '#fff2d0'], 0.8); }
-        if (q.i % 9 === 0) this.audio.twinkle(q.i / q.list.length);
+        if (BLOCKS[b].em > 0.5 && q.i % (5 * some) === 0) { this.burst(x + 0.5, y + 0.5, z + 0.5, 3, [BLOCKS[b].color, '#fff2d0'], 0.8); }
+        if (q.i % (9 * some) === 0) this.audio.twinkle(q.i / q.list.length);
       }
-      if (q.i >= q.list.length) { this._dirtySave = true; this._saveT = performance.now(); }
+      if (q.i >= q.list.length) { q.regions.forEach((k) => this.woken.add(k)); this._dirtySave = true; this._saveT = performance.now(); }
     }
     if (this.wakeQ.length && this.wakeQ.every((q) => q.i >= q.list.length)) this.wakeQ.length = 0;
   }
@@ -460,6 +539,7 @@ export class Game {
     if (k.has('Equal') || k.has('NumpadAdd')) g.dist *= 1 - h * 1.5; if (k.has('Minus') || k.has('NumpadSubtract')) g.dist *= 1 + h * 1.5;
     g.pitch = clamp(g.pitch, 0.06, 1.48); g.dist = clamp(g.dist, 10, 240);
     g.target[0] = clamp(g.target[0], -16, this.world.W + 16); g.target[2] = clamp(g.target[2], -16, this.world.D + 16); g.target[1] = clamp(g.target[1], 0, this.world.H);
+    if (pan || strafe || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].some((c) => k.has(c))) this._hand();
     // a slow drift on the opening view until the visitor touches anything
     if (this.ui.intro) { this._introT += h; if (this._introT > 5.2) this.skipIntro(); }
     if (!this._userActed && !this.ui.intro && !this.reduced && !this.frozen && this.ui.template === 'tokyo') { this._drift = (this._drift || 0) + h; g.yaw = PRESETS.opening.yaw + Math.sin(this._drift * 0.05) * 0.1; }
@@ -536,7 +616,7 @@ export class Game {
     return true;
   }
   applyTool(tool, h, opts = {}) {
-    if (!h) return false;
+    if (!h) return false; this._turn = 0;
     const ed = this.editor, now = this.sim.t;
     if (tool === 'place') {
       const [x, y, z] = this._placeCell(h);
@@ -598,28 +678,28 @@ export class Game {
 
   // ---------------- saves ----------------
   autosave() {
-    const data = encodeWorld(this.world, { template: this.ui.template, saved: Date.now() });
+    const data = encodeWorld(this.world, { template: this.ui.template, woken: [...this.woken], saved: Date.now() });
     if (!lsSet('auto', data)) { this.toast('Browser storage is full. Use Export to keep your build.', 4000); return false; }
     this._dirtySave = false; return true;
   }
   slots() { return [1, 2, 3].map((i) => { const s = lsGet('slot' + i); return s ? { i, name: s.name || `Slot ${i}`, saved: s.saved || 0 } : { i, empty: true }; }); }
   saveSlot(i, name) {
-    const data = encodeWorld(this.world, { template: this.ui.template, saved: Date.now(), name: (name || `Slot ${i}`).slice(0, 32) });
+    const data = encodeWorld(this.world, { template: this.ui.template, woken: [...this.woken], saved: Date.now(), name: (name || `Slot ${i}`).slice(0, 32) });
     if (lsSet('slot' + i, data)) this.toast(`Saved to ${data.name}`); else this.toast('Browser storage is full. Use Export instead.', 4000);
     this.emit();
   }
-  loadSlot(i) { const s = lsGet('slot' + i); if (!s) return; try { this._load(decodeWorld(s)); this.ui.template = s.template || 'tokyo'; this.toast(`Loaded ${s.name || 'slot ' + i}`); } catch (e) { this.toast('That save could not be read'); } }
+  loadSlot(i) { const s = lsGet('slot' + i); if (!s) return; try { const w = decodeWorld(s); this.wakeQ.length = 0; this.ui.template = s.template || 'tokyo'; this._catchUp(w, s.woken); this._load(w); this.toast(`Loaded ${s.name || 'slot ' + i}`); } catch (e) { this.toast('That save could not be read'); } }
   deleteSlot(i) { lsDel('slot' + i); this.emit(); }
-  exportJSON() { return JSON.stringify(encodeWorld(this.world, { template: this.ui.template, saved: Date.now(), name: 'MACHI export' })); }
+  exportJSON() { return JSON.stringify(encodeWorld(this.world, { template: this.ui.template, woken: [...this.woken], saved: Date.now(), name: 'MACHI export' })); }
   importJSON(text) {
-    try { const w = decodeWorld(parseImport(text)); if (w.W !== this.world.W || w.H !== this.world.H || w.D !== this.world.D) { const big = new (this.world.constructor)(this.world.W, this.world.H, this.world.D); for (let y = 0; y < Math.min(w.H, big.H); y++) for (let z = 0; z < Math.min(w.D, big.D); z++) for (let x = 0; x < Math.min(w.W, big.W); x++) big.setRaw(x, y, z, w.get(x, y, z)); big.meta = w.meta; big.relight(); this._load(big); } else this._load(w); this.toast('Imported'); return true; }
+    try { const o = parseImport(text), w = decodeWorld(o); this.woken = new Set(Array.isArray(o.woken) ? o.woken : Object.keys(REGIONS)); this.wakeQ.length = 0; if (w.W !== this.world.W || w.H !== this.world.H || w.D !== this.world.D) { const big = new (this.world.constructor)(this.world.W, this.world.H, this.world.D); for (let y = 0; y < Math.min(w.H, big.H); y++) for (let z = 0; z < Math.min(w.D, big.D); z++) for (let x = 0; x < Math.min(w.W, big.W); x++) big.setRaw(x, y, z, w.get(x, y, z)); big.meta = w.meta; big.relight(); this._load(big); } else this._load(w); this.toast('Imported'); return true; }
     catch (e) { this.toast(`Import failed: ${e.message}`, 3500); return false; }
   }
   newWorld(template) {
     const T = TEMPLATES[template]; if (!T) return;
-    this.ui.reqProgress = 0; this.ui.reqDone = null; this.ui.doing = null; this.sim.shows = []; this.wakeQ.length = 0; this._finT = 0; this._askT = null; this._wakeT = 0;
+    this.ui.reqProgress = 0; this.ui.reqDone = null; this.ui.doing = null; this.ui.show = null; this._show = null; this.sim.shows = []; this.wakeQ.length = 0; this.woken = new Set(); this._finT = 0; this._askT = null;
     if (template === 'tokyo') { this.req.done = []; this.req.off = false; this.req.open = true; lsSet('story', this.req); }
-    this.ui.template = template; this._load(T.make());
+    this.ui.template = template; this.audio.warmth = this._warmth(); this._load(T.make());
     this.ui.rain = false; this.ui.snow = false;
     if (template === 'tokyo') { this.ui.hour = DH; this.ui.drift = true; this._userActed = false; this.camera('opening'); if (!this.reduced) this._startIntro(); else this._askSoon(0.4); }
     else { this.ui.hour = template === 'bloom' ? 20.4 : template === 'district' ? 19.2 : 16.6; this.ui.drift = false; this.camera(template === 'bloom' ? 'night' : 'south'); }
@@ -627,7 +707,7 @@ export class Game {
     this.autosave();
   }
   _load(w) {
-    this.world = w;
+    this.world = w; this._turn = 0;
     this.editor.setWorld(w); this.walker.world = w; this.walker = Object.assign(new Walker(w), {});
     this.renderer.setWorld(w); this.renderer.flush();
     this._initCat(); this._initPetals(); this._populate();
@@ -676,7 +756,7 @@ export class Game {
     if (this.sim.cat) R.setCat(this.sim.cat);
     R.setPetals(this.sim.petals, this.sim.nPetals);
     const F = this.sim.sparks, SP = this.sparkP, SC = this.sparkC, ns = Math.min(900, F.length);
-    for (let i = 0; i < ns; i++) { const q = F[i], k = q.life / q.max; SP[i * 3] = q.p[0]; SP[i * 3 + 1] = q.p[1]; SP[i * 3 + 2] = q.p[2]; SC[i * 4] = q.col[0]; SC[i * 4 + 1] = q.col[1]; SC[i * 4 + 2] = q.col[2]; SC[i * 4 + 3] = q.glow ? -q.size * Math.min(1, k * 1.8) : q.size * Math.min(1, k * 2.5); }
+    for (let i = 0; i < ns; i++) { const q = F[i], k = q.life / q.max; SP[i * 3] = q.p[0]; SP[i * 3 + 1] = q.p[1]; SP[i * 3 + 2] = q.p[2]; SC[i * 4] = q.col[0]; SC[i * 4 + 1] = q.col[1]; SC[i * 4 + 2] = q.col[2]; SC[i * 4 + 3] = q.glow === 2 ? -(100 * Math.max(1, Math.round(34 * Math.min(1, (1 - k) * 5) * k)) + q.size * (1 + (1 - k) * 2.6)) : q.glow ? -q.size * Math.min(1, k * 1.8) : q.size * Math.min(1, k * 2.5); }
     R.setSparks(SP, SC, ns);
     const walkers = this.life.people, sh = walkers.map((p) => [p.x, p.sit > 0.5 ? p.y : p.y, p.z, 0.72 * (p.look.scale || 1)]);
     if (this.sim.cat) sh.push([this.sim.cat.x, this.sim.cat.y, this.sim.cat.z, 0.42]);
@@ -688,7 +768,7 @@ export class Game {
     const t = this._trainState();
     let trainLoud = 0;
     if (t.on) { const c = R.camera.position; const dz = Math.max(0, Math.abs(c.z - (t.z - t.dir * R.train.len / 2)) - R.train.len / 2); trainLoud = clamp(1 - Math.hypot(c.x - t.x, c.y - t.y, dz) / 160, 0, 1); }
-    this.audio.update(this.held ? 0 : dt, { rain: this.sim.wet, train: this.held ? 0 : trainLoud, night: this.env.night, snow: this.sim.snow, people: this.life.people.length });
+    this.audio.update(this.held ? 0 : dt, { rain: this.sim.wet, train: this.held ? 0 : trainLoud, night: this.env.night, snow: this.sim.snow, people: this.life.people.length, warmth: this._warmth() });
     const ui = this.ui;
     const tilt = this.settings.tilt && ui.mode === 'build' && !this.touch ? (ui.photo ? ui.tilt : 0.45) : ui.photo ? ui.tilt : 0;
     R.render({ tilt, focus: 0.55, bloom: 0.8, vignette: ui.photo ? 0.4 : 0.28, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });
@@ -696,7 +776,7 @@ export class Game {
   // the "here" marker and the pin over whoever is asking
   _spotStep() {
     const r = this.request, ui = this.ui, R = this.renderer;
-    const on = r && ui.doing === r.id && !ui.reqDone && !ui.photo && ui.mode === 'build';
+    const on = r && ui.doing === r.id && !ui.reqDone && !ui.show && !ui.photo && ui.mode === 'build';
     if (on && r.spot) {
       const [x, y, z] = r.spot, box = r.id === 'floor' || r.id === 'crates' ? [61, 4, 21, 66, 6, 38] : r.id === 'shop' ? [60, 5, 31, 67, 8, 39] : r.id === 'mural' ? [33, 4, 25, 33, 8, 38] : r.id === 'ramen' ? [34, 8, 40, 45, 9, 40] : r.id === 'canal' ? [18, 4, 80, 38, 6, 84] : r.id === 'garden' ? [30, 23, 54, 37, 25, 61] : [x - 2, y, z - 2, x + 2, y + 2, z + 2];
       R.setSpot(box, this.sim.t);
@@ -704,7 +784,7 @@ export class Game {
     else R.setSpot(null);
     // screen position of the asker's head
     const pin = this.pinEl; if (!pin) return;
-    const p = r && !ui.reqDone && !ui.intro && this.life.asker && ui.doing !== r.id ? this.life.has(this.life.asker) : null;
+    const p = r && !ui.reqDone && !ui.show && !ui.intro && this.life.asker && ui.doing !== r.id ? this.life.has(this.life.asker) : null;
     if (!p) { pin.style.opacity = 0; pin.style.pointerEvents = 'none'; return; }
     const v = (this._pv || (this._pv = new THREE.Vector3())).set(p.x, p.y + 4.6 * (p.look.scale || 1), p.z).project(R.camera);
     const [w, h] = R.size, vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
@@ -726,7 +806,7 @@ export class Game {
   }
   _updateHover() {
     const ui = this.ui, R = this.renderer;
-    if (ui.photo || ui.reqDone || ui.intro) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
+    if (ui.photo || ui.reqDone || ui.intro || ui.show || (this.drag && this.drag.kind === 'sweep' && this.touch)) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
     let h = null;
     if (ui.mode === 'walk') h = this.pick();
     else if (this.pointer.inside && (!this.touch || ui.pad) && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);
@@ -798,11 +878,12 @@ export class Game {
       return;
     }
     const tool = this.ui.tool;
-    if (e.button === 0 && ['box', 'line', 'select'].includes(tool) && !e.altKey && !this.ui.photo) {
+    if (e.button === 0 && ['box', 'line', 'select'].includes(tool) && !e.altKey && !this.ui.photo && !this._show) {
       const h = this.pick(x, y);
       if (h) { const a = this.shapeAnchor(h, tool); this.drag = { kind: 'shape', a, b: a, x, y, id: e.pointerId }; this.set({ dragging: true }); return; }
       this.drag = { kind: 'none', id: e.pointerId }; this.toast('Start the shape on the lot. Right-drag or Alt-drag to move the camera', 2200); return;
     }
+    if (e.button === 0 && !e.shiftKey && this._sweepStart(x, y, e.pointerId)) return;
     this.drag = { kind: e.button === 0 && !e.shiftKey ? 'orbit' : 'pan', x, y, sx: x, sy: y, moved: false, button: e.button, id: e.pointerId, t: performance.now() };
   }
   _move(e) {
@@ -815,13 +896,33 @@ export class Game {
     const r = this.stage.getBoundingClientRect();
     this.pointer = { x, y, inside: x >= 0 && y >= 0 && x <= r.width && y <= r.height };
     const d = this.drag; if (!d || d.kind === 'shape' || d.kind === 'none') return;
+    if (d.kind === 'sweep') { this._sweep(x, y); return; }
     this._userActed = true;
     const dx = x - d.x, dy = y - d.y; d.x = x; d.y = y;
     if (Math.hypot(x - d.sx, y - d.sy) > 5) d.moved = true;
     if (!d.moved) return;
     this._orbitDrag(d.kind, dx, dy);
   }
+  // Painting the wall and clearing the crates are strokes, not ten separate clicks: press on the glowing patch and sweep.
+  // Anywhere else the same drag still turns the camera.
+  _sweepCell(h) {
+    const r = this.request; if (!h || h.ground || !r || this.ui.doing !== r.id || this.ui.show || !['paint', 'remove'].includes(r.tool) || this.ui.tool !== r.tool) return false;
+    const [x0, y0, z0, x1, y1, z1] = r.box; if (h.x < x0 || h.x > x1 || h.y < y0 || h.y > y1 || h.z < z0 || h.z > z1) return false;
+    const key = BLOCKS[h.id].key; return r.less ? r.ids.includes(key) : true;
+  }
+  _sweepStart(x, y, id) {
+    if (this.ui.photo) return false; const h = this.pick(x, y); if (!this._sweepCell(h)) return false;
+    this.drag = { kind: 'sweep', id, x, y, sx: x, sy: y, moved: true, done: true, seen: new Set() }; this._sweep(x, y); return true;
+  }
+  _sweep(x, y) {
+    const d = this.drag, n = Math.max(1, Math.ceil(Math.hypot(x - d.x, y - d.y) / 12));
+    for (let i = 1; i <= n; i++) { const h = this.pick(d.x + (x - d.x) * i / n, d.y + (y - d.y) * i / n); if (!this._sweepCell(h)) continue; const k = `${h.x},${h.y},${h.z}`; if (d.seen.has(k)) continue; if (this.request.less && d.seen.size && this.sim.t - d.at < 0.07) break; d.seen.add(k); d.at = this.sim.t; this.applyTool(this.ui.tool, h); }
+    d.x = x; d.y = y;
+  }
+  // the next stroke takes the next colour, until the player picks one themselves
+  _sweepEnd(d) { if (this.request && this.request.bar && d.seen.size && !this._ownColour) { this.ui.slot = (this.ui.slot + 1) % this.request.bar.length; this.emit(); } }
   _orbitDrag(kind, dx, dy) {
+    this._hand();
     const g = this.orbitGoal, s = this.settings.sens;
     if (kind === 'orbit') { g.yaw -= dx * 0.0058 * s; g.pitch = clamp(g.pitch + dy * 0.0046 * s * (this.settings.invertY ? -1 : 1), 0.06, 1.48); }
     else { const k = g.dist * 0.0016, sn = Math.sin(g.yaw), cs = Math.cos(g.yaw); g.target[0] += (-cs * dx - sn * dy) * k; g.target[2] += (sn * dx - cs * dy) * k; }
@@ -830,9 +931,11 @@ export class Game {
     const [x, y] = this._local(e);
     if (e.pointerType === 'touch') return this._touchUp(e, x, y, cancel);
     const d = this.drag; this.drag = null;
+    if (d && d.kind === 'sweep') { this._sweepEnd(d); return; }
     if (!d || cancel || this.ui.mode === 'walk') return;
     if (d.kind === 'none') return;
     if (d.kind === 'shape') { this.set({ dragging: false }); if (d.a && d.b) this._commitShape(this.ui.tool, d.a, d.b); return; }
+    if (!d.moved && this._show) { this.nudge(); return; }
     if (!d.moved && !this.ui.photo) {
       const h = this.pick(x, y);
       if (d.button === 0) this.applyTool(this.ui.tool, h);
@@ -844,6 +947,7 @@ export class Game {
     e.preventDefault(); this._userActed = true;
     if (e.altKey || this.ui.mode === 'walk') { const n = this.ui.hotbar.length; this.ui.slot = (this.ui.slot + (e.deltaY > 0 ? 1 : n - 1)) % n; this.emit(); return; }
     if (this.drag && this.drag.kind === 'shape') { this.ui.boxH = clamp(this.ui.boxH + (e.deltaY < 0 ? 1 : -1), -30, 40); this.emit(); return; }
+    this._hand();
     const g = this.orbitGoal; g.dist = clamp(g.dist * Math.exp(e.deltaY * 0.0012), 10, 240);
   }
   _key(e, down) {
@@ -856,7 +960,7 @@ export class Game {
     }
     this.audio.resume(); this._userActed = true; if (this.ui.intro && code !== 'Tab') { this.skipIntro(); return; }
     if (code === 'Space' && !e.repeat) this._jumpPressed = true;
-    this.keys.add(code);
+    if (!e.repeat) this.keys.add(code); // a key still held when the picture changes hands must be pressed again
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); return; }
     if (ctrl && code === 'KeyY') { e.preventDefault(); this.redo(); return; }
@@ -866,8 +970,9 @@ export class Game {
     if (code === 'Tab') { e.preventDefault(); this.setMode(this.ui.mode === 'walk' ? 'build' : 'walk'); return; }
     if (code === 'Escape') { if (this.ui.panel) this.closePanel(); else if (this.ui.photo) this.set({ photo: false }); else if (this.ui.selection) { this.set({ selection: null }); this.renderer.setGhost(null); } else if (this.ui.mode !== 'walk' || !this.ui.locked) this.set({ panel: 'menu' }); return; }
     if (e.repeat) return;
+    if (this._show && this.ui.mode !== 'walk' && (code === 'Space' || code === 'Enter')) { e.preventDefault(); this.nudge(); return; }
     const digit = /^Digit([1-9])$/.exec(code);
-    if (digit) { this.ui.slot = +digit[1] - 1; this.emit(); return; }
+    if (digit) { this.ui.slot = +digit[1] - 1; this._ownColour = true; this.emit(); return; }
     if (code === 'KeyE') { e.preventDefault(); this.keys.clear(); this.set({ panel: this.ui.panel === 'palette' ? null : 'palette' }); if (document.pointerLockElement) document.exitPointerLock(); return; }
     if (code === 'Slash' || code === 'KeyH') { this.set({ panel: this.ui.panel === 'help' ? null : 'help' }); return; }
     if (code === 'KeyO') { this.set({ photo: !this.ui.photo, panel: null }); return; }
@@ -886,10 +991,11 @@ export class Game {
     if (this.ui.mode === 'walk') return; // walk mode uses the on-screen controls (handled in the UI layer) + look drag
     if (this.touches.size === 1) {
       const tool = this.ui.tool;
+      if (this._sweepStart(x, y, e.pointerId)) return;
       this.drag = { kind: 'touch', id: e.pointerId, moved: false, t: performance.now(), sx: x, sy: y, x, y };
       clearTimeout(this._lp);
-      if (!this.ui.photo) this._lp = setTimeout(() => { const d = this.drag; if (d && d.kind === 'touch' && !d.moved) { d.done = true; const h = this.pick(d.sx, d.sy); if (['box', 'line', 'select'].includes(tool)) { this.shapeTap(h, true); } else if (this.applyTool('remove', h)) { try { navigator.vibrate && navigator.vibrate(12); } catch { /* fine */ } } } }, 480);
-    } else { clearTimeout(this._lp); if (this.drag) this.drag.moved = true; this._pinch = null; }
+      if (!this.ui.photo && !this._show) this._lp = setTimeout(() => { const d = this.drag; if (d && d.kind === 'touch' && !d.moved) { d.done = true; const h = this.pick(d.sx, d.sy); if (['box', 'line', 'select'].includes(tool)) { this.shapeTap(h, true); } else if (this.applyTool('remove', h)) { try { navigator.vibrate && navigator.vibrate(12); } catch { /* fine */ } } } }, 480);
+    } else { clearTimeout(this._lp); if (this.drag && this.drag.kind === 'sweep') { this._sweepEnd(this.drag); this.drag.kind = 'touch'; } if (this.drag) this.drag.moved = true; this._pinch = null; }
   }
   _touchMove(e, x, y) {
     const t = this.touches.get(e.pointerId); if (!t) return;
@@ -897,6 +1003,7 @@ export class Game {
     if (this.ui.mode === 'walk') { if (this.lookId === e.pointerId) { const s = 0.005 * this.settings.sens; this.walker.yaw -= dx * s; this.walker.pitch = clamp(this.walker.pitch - dy * s * (this.settings.invertY ? -1 : 1), -1.4, 1.4); } return; }
     if (this.touches.size === 1) {
       const d = this.drag; if (!d) return;
+      if (d.kind === 'sweep') { this._sweep(x, y); return; }
       if (Math.hypot(x - d.sx, y - d.sy) > 9) { d.moved = true; clearTimeout(this._lp); }
       if (d.moved) this._orbitDrag('orbit', dx * 1.2, dy * 1.2);
     } else if (this.touches.size === 2) {
@@ -913,6 +1020,8 @@ export class Game {
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     clearTimeout(this._lp); this.drag = null;
+    if (d.kind === 'sweep') { this._sweepEnd(d); return; }
+    if (this._show && !d.moved && !cancel && this.ui.mode !== 'walk') { this.nudge(); return; }
     if (cancel || d.moved || d.done || this.ui.mode === 'walk' || this.ui.photo) return;
     const h = this.pick(x, y);
     if (['box', 'line', 'select'].includes(this.ui.tool)) this.shapeTap(h);
@@ -939,7 +1048,8 @@ export class Game {
       reset() { g.newWorld('tokyo'); g.skipIntro(); return this.state(); },
       game: g, skipIntro: () => g.skipIntro(), favour: (a) => g.requestAction(a),
       finish: () => { const r = g.request; if (r) g.completeRequest(r); return r && r.id; },
-      jump: (n) => { const { patches } = sleepingBlock(); g.newWorld('tokyo'); g.skipIntro(); for (let i = 0; i < n; i++) { const r = REQUESTS[i]; g.req.done.push(r.id); for (const q of [...(r.wakesFirst || []), ...r.wakes]) for (const [x, y, z, b] of wakeList(g.world, patches, q)) g.world.setRaw(x, y, z, b); } g.world.relight(); g._populate(); g.ui.hour = g._storyHour(); g.renderer.flush(); g._askT = null; g._ask(); },
+      skipShow: () => g.skipShow(), sweep: (pts) => { const [a, ...b] = pts; const ok = g._sweepStart(a[0], a[1], 1); if (ok) { for (const p of b) { g.sim.t += 0.1; g._sweep(p[0], p[1]); } const d = g.drag; g.drag = null; g._sweepEnd(d); } return ok; },
+      jump: (n) => { const { patches } = sleepingBlock(); g.newWorld('tokyo'); g.skipIntro(); for (let i = 0; i < n; i++) { const r = REQUESTS[i]; g.req.done.push(r.id); for (const q of [...(r.wakesFirst || []), ...r.wakes]) for (const [x, y, z, b] of wakeList(g.world, patches, q)) g.world.setRaw(x, y, z, b); } g.world.relight(); g._populate(); g.audio.warmth = g._warmth(); g.ui.hour = g._storyHour(); g.renderer.flush(); g._askT = null; g._ask(true); },
       template: (t) => g.newWorld(t),
       setMode: (m) => { g.setMode(m); if (m === 'walk') { try { document.exitPointerLock(); } catch { /* fine */ } } return g.ui.mode; },
       place: (x, y, z, id) => { const b = typeof id === 'string' ? ID[id] : id; return g.editor.place(x, y, z, b); },

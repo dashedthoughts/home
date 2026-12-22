@@ -157,8 +157,8 @@ void main(){
   } else if (pat == 8) { // leaves: alpha cutout clusters
     vec3 q = floor(vPos * 4.0 + n * 0.01);
     float k = hash3(q);
-    if (k < 0.3 && vFlags < 0.5) discard;
-    col *= 0.72 + 0.5 * k;
+    if (k < 0.2 && vFlags < 0.5) discard;
+    col *= 0.84 + 0.3 * k;
     em *= uNight;
     if (vFlags > 0.5) { // cross plants: blossom dots
       vec2 c2 = fract(vec2(length(lp.xz - 0.5) * 3.0, lp.y * 3.0));
@@ -206,8 +206,10 @@ void main(){
       em *= mix(0.18, 1.0, uNight);
     } else {
       vec3 r = reflect(normalize(vW - cameraPosition), n);
-      col = mix(pal.rgb, skyColor(r) * 0.6, 0.45);
-      gloss = 0.4;
+      float fr2 = pow(1.0 - abs(dot(normalize(vW - cameraPosition), n)), 3.0); // nobody home: dark, with a sheen of sky at a slant
+      vec3 sk = skyColor(r); sk = mix(sk, vec3(dot(sk, vec3(0.33))) * vec3(0.8, 0.95, 1.2), 0.6);
+      col = mix(pal.rgb * (0.8 + 0.5 * h), sk * 0.5, 0.1 + 0.4 * fr2);
+      gloss = 0.12;
     }
     col = mix(col, vec3(0.08, 0.08, 0.09), fr); em *= 1.0 - fr;
     bevel = 0.0;
@@ -287,9 +289,11 @@ void main(){
   }
   // ---- lighting ----
   float aoF = vAo < 0.5 ? 0.38 : vAo < 1.5 ? 0.6 : vAo < 2.5 ? 0.8 : 1.0;
+  if (pat == 8) aoF = mix(aoF, 1.0, 0.45);
   float sky = vLit.x;
   vec3 bl = vLit.yzw;
   vec3 blk = pow(bl, vec3(2.0)) * uBlockGain;
+  blk = mix(blk, vec3(dot(blk, vec3(0.35, 0.45, 0.2))), 0.24); // tubes tint a wall, they do not dye it
   float hemi = 0.6 + 0.4 * n.y + (n.y < -0.5 ? -0.25 : 0.0);
   vec3 amb = uSkyAmb * pow(sky, 1.7) * hemi;
   float sunVis = smoothstep(0.82, 1.0, sky);

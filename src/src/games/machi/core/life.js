@@ -15,8 +15,8 @@ const EXTRAS = [
 ];
 
 export class Life {
-  constructor(world, rnd = Math.random) { this.world = world; this.rnd = rnd; this.people = []; this.asker = null; this.gather = null; }
-  setWorld(w) { this.world = w; this.people = []; this.asker = null; this.gather = null; }
+  constructor(world, rnd = Math.random) { this.world = world; this.rnd = rnd; this.people = []; this.asker = null; this.gather = null; this.lane = null; }
+  setWorld(w) { this.world = w; this.people = []; this.asker = null; this.gather = null; this.lane = null; }
   standY(x, z, from) {
     const w = this.world; x = Math.floor(x); z = Math.floor(z);
     if (x < 0 || z < 0 || x >= w.W || z >= w.D) return GY;
@@ -46,6 +46,40 @@ export class Life {
   // who is waiting to ask, and where the camera is, so they can face it
   ask(id) { this.asker = id; const p = id && this.resident(id, true); if (p) { const r = RESIDENTS[id]; p.goal = [...r.post]; p.state = 'walk'; p.t = 12; p.sitAt = null; p.sit = 0; } }
   sitOn(id, x, y, z, yaw) { const p = this.has(id); if (p) { p.sitAt = [x, y, z, yaw]; p.goal = [x + Math.sin(yaw) * 1.4, z + Math.cos(yaw) * 1.4]; p.state = 'walk'; p.t = 9; } }
+  // The lane: { eye, to: [points] }, what the player is meant to be looking at. While it is set nobody stands or strolls
+  // between the two. Would somebody at x, z cover any of it?
+  inLane(x, z, y = GY, tall = 4.6) {
+    const L = this.lane; if (!L) return false; const [ex, ey, ez] = L.eye;
+    for (const [px, py, pz] of L.to) {
+      const dx = px - ex, dz = pz - ez, D = Math.hypot(dx, dz) || 1, along = ((x - ex) * dx + (z - ez) * dz) / D; if (along < 0 || along > D - 0.9) continue;
+      if (Math.abs((x - ex) * -dz + (z - ez) * dx) / D < 1.15 && ey + (py - ey) * along / D < y + tall) return true;
+    }
+    return false;
+  }
+  // does the walk there cross the lane? Stepping out of it is fine
+  crosses(p, x, z) { let out = !this.inLane(p.x, p.z, p.y); for (let i = 1; i <= 8; i++) { const c = this.inLane(p.x + (x - p.x) * i / 8, p.z + (z - p.z) * i / 8, p.y); if (c && (out || i === 8)) return true; if (!c) out = true; } return false; }
+  // the nearest place to stand that covers nothing
+  sidestep(p) {
+    for (let r = 1.5; r < 14; r += 1.25) for (let k = 0; k < 12; k++) {
+      const a = k * 0.5236 + p.phase, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+      if (this.free(x, z, p.y) < 0 || this.inLane(x, z, p.y) || this.crosses(p, x, z) || this.people.some((o) => o !== p && Math.hypot(o.x - x, o.z - z) < 1.3)) continue;
+      return [x, z];
+    }
+    return null;
+  }
+  // a door opens: the nearest few wander over and stand to the sides of it, never between it and the camera.
+  // Fronts at z 39 face south, at z 52 north
+  visit(x0, x1, front, n = 3) {
+    const s = front < 46 ? 1 : -1, cx = (x0 + x1) / 2, spots = [];
+    for (let x = x0 - 6; x <= x1 + 6; x += 0.9) for (const d of [2.4, 3.8, 5.4]) { const z = front + 0.5 + s * d; if (this.free(x, z, GY) >= 0 && !this.inLane(x, z)) spots.push([x, z, Math.max(0, x0 - x, x - x1) + d * 0.4]); }
+    spots.sort((a, b) => a[2] - b[2]);
+    const near = this.people.filter((p) => p.id !== this.asker && p.state !== 'sit' && p.z > 38 && p.z < 54).sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx)), took = [];
+    for (const p of near) {
+      if (took.length >= n) break; const at = spots.find((q) => took.every((t) => Math.hypot(t[0] - q[0], t[1] - q[1]) > 1.9) && !this.crosses(p, q[0], q[1])); if (!at) continue; took.push(at);
+      p.goal = [at[0], at[1]]; p.state = 'walk'; p.t = 16; p.sitAt = null; p.look2 = Math.atan2(cx - at[0], front + 0.5 - at[1]); p.lookT = 7;
+    }
+    return took.length;
+  }
   hop(id) { const p = this.has(id); if (p) p.hopT = 1; }
   gatherAt(x, z, r) { this.gather = [x, z, r]; this.people.forEach((p, i) => { const a = i * 2.4, q = 2.2 + r * Math.sqrt((i + 0.5) / this.people.length); p.goal = [x + Math.cos(a) * q, z + Math.abs(Math.sin(a)) * q * 0.7]; p.state = 'walk'; p.t = 30; p.sitAt = null; p.speed = Math.max(p.speed, 3); }); }
   step(h, cam) {
@@ -53,13 +87,17 @@ export class Life {
     for (const p of this.people) {
       p.t -= h; p.blinkT -= h; if (p.blinkT < 0) p.blinkT = 2 + R() * 4; p.blink = p.blinkT < 0.12 ? 1 : 0;
       const asking = this.asker === p.id;
+      if (this.lane && !asking && p.state !== 'sit') { // out of the picture, please
+        p.laneT = (p.laneT || 0) - h;
+        if (p.laneT <= 0) { p.laneT = 0.4; const g = p.state === 'walk' && p.goal; if (g ? this.inLane(g[0], g[1], p.y) || this.crosses(p, g[0], g[1]) : this.inLane(p.x, p.z, p.y)) { const q = this.sidestep(p); if (q) { p.goal = q; p.state = 'walk'; p.t = 8; p.rush = 1.5; } else if (g && !this.inLane(p.x, p.z, p.y)) { p.goal = null; p.state = 'idle'; p.t = 1; } } }
+      }
       let want = null, moving = false;
       if (p.state === 'walk' && p.goal) {
         const dx = p.goal[0] - p.x, dz = p.goal[1] - p.z, d = Math.hypot(dx, dz);
         if (d < 0.35 || p.t <= 0) { p.state = p.sitAt ? 'sit' : 'idle'; p.t = 2 + R() * 6; p.goal = null; }
         else {
           want = Math.atan2(dx, dz);
-          const sp = p.speed * h; let ok = false;
+          if (p.rush > 0) p.rush -= h; const sp = p.speed * h * (p.rush > 0 ? 1.8 : 1); let ok = false;
           for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) { const a = want + turn, nx = p.x + Math.sin(a) * sp, nz = p.z + Math.cos(a) * sp, g = this.free(nx + Math.sin(a) * 0.3, nz + Math.cos(a) * 0.3, p.y); const g2 = g >= 0 ? this.free(nx, nz, p.y) : -1; if (g2 >= 0) { p.x = nx; p.z = nz; p.gy = g2; want = a; ok = true; break; } }
           moving = ok; if (!ok) { p.stuck = (p.stuck || 0) + h; if (p.stuck > 0.6) { p.stuck = 0; p.state = p.sitAt ? 'sit' : 'idle'; p.t = 1; p.goal = null; } } else p.stuck = 0;
         }
@@ -69,8 +107,9 @@ export class Life {
       } else if (p.state === 'idle') {
         if (asking && cam) want = Math.atan2(cam.x - p.x, cam.z - p.z);
         else if (this.gather) want = Math.PI; // everyone looks up over the shrine
+        else if (p.lookT > 0) { p.lookT -= h; want = p.look2; p.t = Math.max(p.t, 0.5); }
         else if (p.t <= 0) {
-          const A = p.area; for (let k = 0; k < 8; k++) { const x = A[0] + R() * (A[2] - A[0]), z = A[1] + R() * (A[3] - A[1]); if (Math.hypot(x - p.x, z - p.z) < 26 && this.free(x, z, p.y) >= 0) { p.goal = [x, z]; p.state = 'walk'; p.t = 14; break; } }
+          const A = p.area; for (let k = 0; k < 8; k++) { const x = A[0] + R() * (A[2] - A[0]), z = A[1] + R() * (A[3] - A[1]); if (Math.hypot(x - p.x, z - p.z) < 26 && this.free(x, z, p.y) >= 0 && !(this.lane && this.crosses(p, x, z))) { p.goal = [x, z]; p.state = 'walk'; p.t = 14; break; } }
           if (p.state === 'idle') p.t = 1;
         }
       }

@@ -147,7 +147,7 @@ function backSide(L, y0, y1, step = 6, litP = 0.4) {
   for (let y = y0; y + 3 <= y1; y += step) for (let u = 1; u + 1 < L.w - 1; u += 4) {
     const lit = g.chance(litP), m = lit ? (g.chance(0.3) ? 'shoji' : 'window') : 'darkglass';
     for (let wy = y + 1; wy <= y + 3; wy++) { L.set(u, wy, d, m); L.set(u + 1, wy, d, m); }
-    if (g.chance(0.4)) L.set(u + 2, y + 1, d + 1, 'vendwhite');
+    if (g.chance(0.4)) L.set(u + 2, y + 1, d + 1, 'metal');
     if (g.chance(0.2)) L.set(u, y, d + 1, 'slabconc');
   }
   if (L.w > 4) for (let y = GY; y <= y1; y++) L.set(L.w - 2, y, d + 1, 'pole'); // drain pipe
@@ -169,7 +169,7 @@ function shell(L, { top, wall, band = null, groundH = 7, floorH = 6, litP = 0.55
       const lit = g.chance(litP);
       const mat = lit ? winMat : 'darkglass';
       for (let wy = y + 2; wy <= y + 4; wy++) { L.set(u, wy, 0, mat); if (u + 1 < L.w - 1) L.set(u + 1, wy, 0, mat); }
-      if (g.chance(ac)) L.set(u, y + 1, -1, 'vendwhite'); // air-con unit under the window
+      if (g.chance(ac)) L.set(u, y + 1, -1, 'metal'); // air-con unit under the window
     }
     for (const side of [0, 1]) if (sideWin[side]) {
       const u = side ? L.w - 1 : 0;
@@ -637,19 +637,21 @@ function eastStrip(g) {
   g.mark('east', 88, GY, 8, 95, top + 1, 63);
 }
 
+// strings of red and paper lanterns across the shotengai, well over people's heads. They leave the sky open in front
+// of the shrine gate; along the shrine wall, where there is no shop to tie them to, a wooden post holds the line.
+export const STRINGS = { x: [3, 22, 28, 35, 49, 56, 69, 76], y: GY + 8, z: [42, 44, 47, 49] };
 function lanternStrings(g) {
-  // strings of red and paper lanterns across the shotengai, hung from the facades just above head height
-  for (let x = 3; x < 78; x += 6) {
-    const y = GY + 6;
-    g.wire([x + 0.5, y + 1.25, 39.6], [x + 0.5, y + 1.25, 52.4], 0.9);
-    const red = (x / 6) % 2 < 1;
-    for (const z of [42, 45, 48]) {
-      const isRed = red ? z !== 45 : z === 45;
+  const { x: xs, y, z: zs } = STRINGS;
+  xs.forEach((x, i) => {
+    if (x < 30) for (let k = GY + 1; k <= y + 2; k++) g.set(x, k, 39, 'pole');
+    g.wire([x + 0.5, y + 1.5, 39.6], [x + 0.5, y + 1.5, 53.1], 0.75);
+    zs.forEach((z, k) => {
+      const isRed = (i + k) % 2 === 0;
       g.set(x, y, z, isRed ? 'lantern' : 'paperlamp');
-      g.meta.lamps.push([x + 0.5, GY, z + 0.5, 2.6, isRed ? 1 : 0]); // a small pool of light on the paving below
-    }
-  }
-  g.mark('lanterns', 3, GY + 6, 42, 77, GY + 6, 48);
+      g.meta.lamps.push([x + 0.5, GY, z + 0.5, 3, isRed ? 1 : 0]); // a small pool of light on the paving below
+    });
+  });
+  g.mark('lanterns', 3, y, 42, 77, y, 49);
 }
 function powerLines(g) {
   // back lane poles with three sagging wires each

@@ -374,10 +374,10 @@ export class Renderer {
       g.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(C.length), 4).setUsage(THREE.DynamicDrawUsage)); // rgb + size (negative = glows)
       this.sparks = new THREE.Points(g, new THREE.ShaderMaterial({
         uniforms: { uScale: this.petals.material.uniforms.uScale },
-        vertexShader: `attribute vec4 aC; uniform float uScale; varying vec3 vC; varying float vG;
-          void main(){ vC = aC.rgb; vG = step(aC.a, 0.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(uScale * abs(aC.a) / max(-mv.z, 0.5), 1.0, 40.0); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `varying vec3 vC; varying float vG;
-          void main(){ vec2 p = gl_PointCoord - 0.5; if (vG > 0.5) { float d = length(p) * 2.0; float k = smoothstep(1.0, 0.0, d); gl_FragColor = vec4(vC * (0.6 + k), k * k); } else { float sh = p.y < -0.16 ? 1.12 : p.x > 0.16 ? 0.72 : 0.92; gl_FragColor = vec4(vC * sh, 1.0); } }`,
+        vertexShader: `attribute vec4 aC; uniform float uScale; varying vec3 vC; varying float vG; varying float vS; // vS: smoke, its strength
+          void main(){ vC = aC.rgb; vG = step(aC.a, 0.0); vS = 0.0; float sz = abs(aC.a), top = 40.0; if (aC.a < -99.0) { vS = floor(sz / 100.0) / 100.0; sz = mod(sz, 100.0); top = 150.0; } vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(uScale * sz / max(-mv.z, 0.5), 1.0, top); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `varying vec3 vC; varying float vG; varying float vS;
+          void main(){ vec2 p = gl_PointCoord - 0.5; if (vS > 0.0) { gl_FragColor = vec4(vC, vS * smoothstep(1.0, 0.1, length(p) * 2.0)); } else if (vG > 0.5) { float d = length(p) * 2.0; float k = smoothstep(1.0, 0.0, d); gl_FragColor = vec4(vC * (0.6 + k), k * k); } else { float sh = p.y < -0.16 ? 1.12 : p.x > 0.16 ? 0.72 : 0.92; gl_FragColor = vec4(vC * sh, 1.0); } }`,
         transparent: true, depthWrite: false, blending: THREE.NormalBlending }));
       this.sparks.frustumCulled = false; this.sparks.renderOrder = 8; this.scene.add(this.sparks);
     }
