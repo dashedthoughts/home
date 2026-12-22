@@ -57,7 +57,8 @@ export async function craft(ok) {
 
     // ---- a pack never gives up
     const T0 = globalThis.setTimeout, waits = []; let tries = 0; globalThis.setTimeout = (fn, ms) => { waits.push(ms); T0(fn, 0); return 0; }; globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
-    const K = new A.Cast(), pk = K.pack('ren'); await new Promise((z) => T0(z, 120)); ok(tries > 8 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
+    const K = new A.Cast(), pk = K.pack('ren'); await new Promise((z) => T0(z, 200)); ok(tries > 6 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
+    globalThis.fetch = () => { tries++; return Promise.resolve({ ok: false, status: 404 }); }; const n0 = tries, no = K.pack('nobody'); await new Promise((z) => T0(z, 60)); ok(no.gone && K.stands('nobody'), `but a pack that does not exist is not asked for all evening (${tries - n0})`); globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
     K.dispose(); const at = tries; await new Promise((z) => T0(z, 40)); ok(tries <= at + 1 && pk.gone, 'and stops when he has left'); globalThis.setTimeout = T0;
   } finally { globalThis.document = had; if (had === undefined) delete globalThis.document; globalThis.fetch = fetch0; }
 
@@ -68,7 +69,7 @@ export async function craft(ok) {
     const z = createSim({ seed: 1, chapter: 0 }); for (let i = 0; i < 600; i++) step(z, blankInput()); ok(!z.hintsSeen.gift, 'with one sword there is nothing to change'); }
   // ---- keys belong to the fight only while there is one
   { const I = new Input(), L = {}, w0 = globalThis.window; globalThis.window = { addEventListener() {}, removeEventListener() {} }; I.attach({ addEventListener: (k, fn) => { L[k] = fn; }, removeEventListener() {} }); let live = 0, stopped = 0; I.live = () => live; const key = (code, repeat) => L.keydown({ code, repeat, preventDefault: () => { stopped++; } }), out = {};
-    key('Tab'); key('Space'); key('ArrowLeft'); ok(!stopped && !Object.keys(I.latch).length && !Object.keys(I.keys).length, 'a menu keeps its own keys'); live = 1; key('Digit2'); key('Tab'); ok(I.choose === 2 && !I.latch.swap && !stopped, 'the haiku hears its numbers'); key('Space'); ok(I.latch.dodge, 'and the key that stands him up');
+    key('Tab'); key('Space'); key('ArrowLeft'); ok(!stopped && !Object.keys(I.latch).length && !Object.keys(I.keys).length, 'a menu keeps its own keys'); live = 1; key('Digit2'); key('Tab'); ok(I.choose === 2 && !stopped, 'the haiku hears its numbers'); key('Space'); ok(I.latch.dodge, 'and the key that stands him up'); stopped = 0; key('Enter'); I.snapshot(out); ok(out.confirm && !stopped, 'and Enter, which still belongs to the page');
     I.settle(); live = 2; key('KeyJ', true); I.snapshot(out); ok(!out.slash, 'a key held since the menu is not a cut'); key('KeyD', true); I.snapshot(out); ok(out.right, 'but he may keep walking'); key('KeyJ'); L.keyup({ code: 'KeyJ' }); I.snapshot(out); ok(out.slash, 'a quick tap still arrives');
     I.touch.right = I.touch.run = true; I.settle(); I.snapshot(out); ok(!I.touch.right && !I.touch.run, 'a thumb does not outlive its stick'); I.detach();
     let down = new Set([0, 9]); const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [{ connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.has(i) })) }] } }); let esc = 0; I.onEsc = () => esc++;

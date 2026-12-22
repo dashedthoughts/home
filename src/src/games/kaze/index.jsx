@@ -80,7 +80,7 @@ class Engine {
     } else if (this.screen === 'play' && !this.manual) {
       this.cineI = null; this.wetT = 0;
       const slow = this.slowF > 0 && !this.reduced(); if (this.slowF > 0) this.slowF--;
-      this.acc += dt * (slow ? 0.25 : 1); let n = 0;
+      if (this.r.hitstop > 0) this.acc = 0; else this.acc += dt * (slow ? 0.25 : 1); let n = 0; // a blow that lands stops time for both men; what is pressed meanwhile is kept
       while (this.acc >= DT && n < 6) { this.stepOnce(); this.acc -= DT; n++; }
       if (n === 6) this.acc = 0;
     }
@@ -101,6 +101,7 @@ class Engine {
   }
   handleCues(s) {
     for (const c of s.cues) {
+      if (c.heard) continue; c.heard = true; // (the list is emptied when a frame is drawn: on a slow machine several steps share one frame, and each sound was made for each of them)
       this.audio.cue(c, s);
       if (c.k === 'parry' || c.k === 'reflect') this.slowF = 5;
       if (c.k === 'kill' && !s.foes.some((f) => f.st !== 'dead')) this.slowF = 5;
@@ -257,7 +258,7 @@ function Controls({ E, act }) {
 function PlayLayer({ E, ui, act, onExit }) {
   const s = E.s;
   return (<>
-    {!ui.cine && <button type="button" className="kz-pausebtn" onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>}
+    <button type="button" className="kz-pausebtn" onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
     {(ui.phase === 'narr' || ui.phase === 'ending') && <Story E={E} s={s} key={ui.phase + s.ch + (s.prologue ? 'p' : '')} />}
     {ui.phase === 'credits' && <Credits E={E} />}
