@@ -61,13 +61,15 @@ function boss(phase2) {
 }
 // Victory: the phrase resolves (2 bars, then back to calm); ending: the full theme once, simply
 function victory() { return { flute: [[[0, 'A4', 1], [1, 'G4', 1], [2, 'Eb4', 2]], [[0, 'D4', 4]]], pluck: [[[0, 'D4', 4]], [[0, 'D3', 4]]] }; }
+// The night: a low drone, and the theme trying to begin. Each memory lets one more of its notes through (audio.js counts them).
+function night() { return { drone: rep([[0, 'D2', 4]], 4), flute: [[], [[0, 'A3', 2], [2, 'Bb3', 1], [3, 'A3', 1]], [[0, 'G3', 3]], [[0, 'Eb3', 1.5], [1.5, 'G3', 2.5]]] }; }
 function ending() { return { flute: toBars(THEME, 16), drone: rep([[0, 'D3', 4]], 16), pluck: arps(0) }; }
 
 export const CH_KEYS = ['bamboo', 'terraces', 'torii', 'snow', 'castle'];
 export const TEMPO = { bamboo: 76, terraces: 72, torii: 60, snow: 66, castle: 72 };
 export const SCORE = {};
-for (const k of CH_KEYS) SCORE[k] = { calm: calm(k), fight: fight(), standoff: standoff(), boss: boss(false), boss2: boss(true), victory: victory(), ending: ending() };
-export const STATE_SCALE = { calm: 'in', fight: 'in', standoff: 'in', victory: 'in', ending: 'in', boss: 'iwato', boss2: 'iwato' };
+for (const k of CH_KEYS) SCORE[k] = { calm: calm(k), fight: fight(), standoff: standoff(), boss: boss(false), boss2: boss(true), victory: victory(), ending: ending(), night: night() };
+export const STATE_SCALE = { calm: 'in', fight: 'in', standoff: 'in', victory: 'in', ending: 'in', night: 'in', boss: 'iwato', boss2: 'iwato' };
 export const loopBars = (state) => Object.values(SCORE.bamboo[state])[0].length;
 // the bar clock: the time of the next bar line at or after t
 export function nextBar(t, t0, barDur) { const n = Math.ceil((t - t0) / barDur - 1e-9); return t0 + n * barDur; }

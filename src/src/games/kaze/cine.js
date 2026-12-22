@@ -2,7 +2,7 @@
 // changes stance, once at the last cut. Drawn live (never a video), so they are sharp on any screen; any press ends them.
 // Space: the origin is the middle of the screen, one unit is H/900 (landscape) or W/620 (portrait).
 import { INK, rng, clamp, lerp, smooth, makeCanvas } from './brush.js';
-import { drawFrame, frameAt } from './actors.js';
+import { drawFrame, frameAt, sizeOf } from './actors.js';
 import { BOSSES, ARMS } from './data.js';
 const RED = '#b3161a', PAPER = '#f4eddd', TAU = Math.PI * 2;
 const E = (a, b, t) => smooth(a, b, t), out = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3), inn = (u) => Math.pow(clamp(u, 0, 1), 3);
@@ -87,17 +87,20 @@ const IMG = {
 };
 const ATTACK = { gonroku: ['cut', 'flurry'], ono: ['lunge', 'sweep'], shizu: ['flurry', 'rthrust'], hyoe: ['overhead', 'sweep'], sotetsu: ['rthrust', 'cut2'] };
 
+// how each master's exchange is cut: seconds a picture is held. Sotetsu has none; he only stands there.
+const EDIT = { gonroku: [0.9, 0.85], ono: [0.35, 0.35, 1.05], shizu: [0.4, 0.4, 0.95], hyoe: [1.75], sotetsu: [] };
 export class Cine {
   constructor(cast) { this.cast = cast; this.on = null; this.beat = null; }
   // before it is needed: fetch and wet the close-up drawings
-  warm(boss) { const a = this.cast.pack('x_ren'), b = this.cast.pack('x_' + boss); for (const k of ['runsword', 'dash', 'heavy', 'counter', 'guardin', 'sheathe']) a.warm(k); for (const k of ['shift', 'fall', ...ATTACK[boss]]) b.warm(k); const I = IMG[boss], T = this.todo = []; for (let m = 0; m < 8; m++) T.push(() => brushMask(m)); T.push(culm); for (const [c, s] of [[INK, 2], [RED, 1], [INK, 1], [RED, 2], [INK, 3], [RED, 3], [INK, 4], [RED, 5]]) T.push(() => splat(c, s));
+  warm(boss) { if (!IMG[boss]) return; if (!this.cast.has('x_' + boss, 'fall')) this.cast.pack(boss).warm('fall'); for (const k in ARMS) if (ARMS[k].from === boss && ARMS[k].fig) { this.cast.pack('x_' + ARMS[k].fig).warm('guardidle'); this.cast.pack(ARMS[k].fig).warm('guardidle'); } const a = this.cast.pack('x_ren'), b = this.cast.pack('x_' + boss); for (const k of ['runsword', 'dash', 'heavy', 'counter', 'guardin', 'sheathe']) a.warm(k); for (const k of ['shift', 'fall', ...ATTACK[boss]]) b.warm(k); const I = IMG[boss], T = this.todo = []; for (let m = 0; m < 8; m++) T.push(() => brushMask(m)); T.push(culm); for (const [c, s] of [[INK, 2], [RED, 1], [INK, 1], [RED, 2], [INK, 3], [RED, 3], [INK, 4], [RED, 5]]) T.push(() => splat(c, s));
     const cs = [INK, RED, PAPER, I.tint, I.sky[1], I.dark ? '#6b7894' : '#fffaf0', '#5d0a0d']; if (boss === 'hyoe') cs.push('#4a1510', '#9c2c10', '#d9611a', '#f5a53a', '#ffe2a0', '#e07a1c'); if (boss === 'sotetsu') cs.push('#7d1016', '#d8483a'); for (const c of cs) for (let m = 0; m < 8; m++) T.push(() => brushTex(c, m & 3, m > 3 ? 0.8 : 0.6)); }
   idle() { if (this.todo && this.todo.length) this.todo.shift()(); } // one small job a frame, while the duel is still being announced
-  start(kind, boss) { if (kind === 'gift') { const A = ARMS[boss]; if (A && A.from) this.on = { kind, boss: A.from, arm: boss, t: 0, n: 0, T: 7 }; return; } if (!IMG[boss]) return; this.on = { kind, boss, t: 0, n: 0, T: kind === 'shift' ? 6.4 : 6.6 }; }
+  start(kind, boss) { if (kind === 'gift') { const A = ARMS[boss]; if (A && A.from) this.on = { kind, boss: A.from, arm: boss, t: 0, n: 0, T: 5.4 }; return; } if (!IMG[boss]) return; this.on = { kind, boss, t: 0, n: 0, T: kind === 'shift' ? 6.4 : kind === 'ran' ? 6.2 : 6.6 }; }
+  ask() { if (this.on && this.on.t > 0.4) this.on.note = this.on.t; } // a key was pressed: say how to go on
   skip() { if (this.on && this.on.t > 0.5) this.on.t = Math.max(this.on.t, this.on.T - 0.45); }
   get active() { return !!this.on; }
   // the pose `n` of a figure, `s` screen units to a body unit
-  fig(g, who, n, t, x, y, s, face) {
+  fig(g, who, n, t, x, y, s, face, alone) { if (!alone) s *= sizeOf(who); // two people in one picture stand at their true heights
     for (const w of ['x_' + who, who]) { if (!this.cast.ready(w) || !this.cast.has(w, n)) continue; const c = this.cast.get(w, n); if (!c || c.st !== 3) continue; drawFrame(g, c, t < 0 ? 0 : frameAt(c, t), x, y, face, 1, s); return true; } return false;
   }
   dur(who, n) { const c = this.cast.get('x_' + who, n) || this.cast.get(who, n); return c ? c.dur : 1; }
@@ -118,9 +121,10 @@ export class Cine {
     const o = this.on; if (!o) return false; o.pt = o.t; o.t += dt; if (o.t >= o.T) { this.on = null; return false; }
     const { W, H } = view, port = W / H < 1.1, u = port ? W / 620 : H / 900, V = { hw: W / 2 / u, hh: H / 2 / u, u, port, labels: view.labels || {} };
     g.setTransform(u, 0, 0, u, W / 2, H / 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.lineCap = 'round';
-    (o.kind === 'gift' ? this.gift : o.kind === 'shift' ? this.shift : this.fall).call(this, g, o, V, view.reduced);
+    (o.kind === 'gift' ? this.gift : o.kind === 'shift' ? this.shift : o.kind === 'ran' ? this.ran : this.fall).call(this, g, o, V, view.reduced);
     // the bars of a film, and the ink that closes the scene
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#0d0b09'; const b = H * (port ? 0.13 : 0.085) * out(o.t * 4); g.fillRect(0, 0, W, b); g.fillRect(0, H - b, W, b);
+    if (o.note != null && o.t - o.note < 2 && view.skip) { g.globalAlpha = 0.75 * clamp((2 - (o.t - o.note)) * 2, 0, 1); g.fillStyle = PAPER; g.font = `italic ${Math.round(Math.max(13, 17 * u))}px Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(view.skip, W / 2, H - b / 2); g.globalAlpha = 1; }
     const f = E(o.T - 0.42, o.T, o.t); if (f > 0) { g.globalAlpha = f; g.fillStyle = PAPER; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } return true;
   }
   // ---------- what he hands over ----------
@@ -130,7 +134,7 @@ export class Cine {
     lay(g, brushTex(INK, 1, 0.6), (w) => [px - 420 + 840 * w, fy + 10], 60, 0, out((t - 0.2) / 0.6), 24, 0.3); this.fig(g, A.fig, 'guardidle', t * 0.8, px, fy, sc, 1);
     const tx = V.port ? 0 : V.hw * 0.4, ty = V.port ? 300 : -130; if (!V.port) this.kanji(g, V, A.jp, V.hw - 130, -V.hh * 0.45, 130, (t - 0.4) / 0.8, INK);
     g.textAlign = 'center'; g.fillStyle = INK; g.globalAlpha = E(0.6, 1.1, t); g.font = `italic ${V.port ? 44 : 58}px Georgia,serif`; g.fillText(A.name, tx, ty); g.globalAlpha = E(1.1, 1.6, t); g.font = `italic ${V.port ? 25 : 27}px Georgia,serif`; const words = A.note.split('. ').map((x) => x.replace(/\.$/, '') + '.'); words.forEach((x, i) => { let y = ty + 58 + i * 40, line = ''; void y; line = x; g.fillText(line, tx, ty + 58 + i * 40, V.hw * (V.port ? 1.8 : 0.95)); });
-    g.globalAlpha = E(1.9, 2.4, t); g.fillStyle = RED; g.fillText(`${V.labels.swap || 'C'}: change what you carry`, tx, ty + 58 + words.length * 40 + 34); g.globalAlpha = 1;
+    g.globalAlpha = E(1.5, 2, t); g.fillStyle = RED; g.fillText(`${V.labels.swap || 'C'}: change what you carry`, tx, ty + 58 + words.length * 40 + 34); g.globalAlpha = 1;
   }
   // ---------- one: the master changes stance ----------
   shift(g, o, V, calm) {
@@ -140,41 +144,57 @@ export class Cine {
       const bw = V.port ? 300 : 380; lay(g, brushTex(I.dark ? '#e07a1c' : I.tint, 7, 0.8), (v) => { const a = lerp(2.5, 7.9, v); return [Math.cos(a) * bw * 1.05 + 20, Math.sin(a) * bw * 0.92 - 10]; }, 150, 0, out((t - 0.12) / 0.7), 60, 0.35);
       if (t > 0.5) throwInk(g, INK, 2, V.port ? -60 : -230, 170, 620, (t - 0.5) / 0.35, 0.4);
       const kx = V.port ? -V.hw + 104 : V.hw - 200, ks = V.port ? 120 : I.kan.length > 1 ? 200 : 280; this.kanji(g, V, I.kan, kx, V.port ? -V.hh + 300 : -170, ks, (t - 0.45) / 0.6, I.dark ? '#ffe0a8' : INK);
-      this.fig(g, B, 'shift', 0.1 + t * 0.62, V.port ? 20 : -30, 420 + 30 * u, (V.port ? 5.0 : 6.1) * K, -1); g.restore();
+      this.fig(g, B, 'shift', 0.1 + t * 0.62, V.port ? 20 : -30, 420 + 30 * u, (V.port ? 5.0 : 6.1) * K, -1, 1); g.restore();
       const nm = BOSSES[B] && BOSSES[B].name; if (nm && t > 0.8) { g.globalAlpha = E(0.8, 1.2, t); g.fillStyle = I.dark ? PAPER : INK; g.font = 'italic 34px Georgia,serif'; g.textAlign = 'center'; g.fillText(nm, V.port ? 0 : V.hw - 220, V.port ? V.hh * 0.68 : 262); g.globalAlpha = 1; }
       if (t < 0.16 && !calm) { g.globalAlpha = 1 - t / 0.16; g.fillStyle = INK; g.fillRect(-V.hw, -V.hh, V.hw * 2, V.hh * 2); g.globalAlpha = 1; } return;
     }
-    if (t < 3.7) { // three exchanges, each a single held drawing in motion
-      const q = (t - 1.95) / 0.583, i = Math.min(2, q | 0), v = q - i, e = out(v * 1.15), bg = i === 1 ? PAPER : '#a81418', ink = i === 1 ? RED : PAPER, dir = i % 2 ? -1 : 1; this.at(1.96 + i * 0.583, 'clash');
+    if (t < 3.7 && !EDIT[B].length) { // he does not fight at all: two people on bare paper, no sound, one petal going by
+      const q = (t - 1.95) / 1.75, sc = V.port ? 2.1 : 3, gy = 250, x0 = V.port ? 170 : 420; this.flat(g, V, PAPER); lay(g, brushTex(INK, 1, 0.55), (w) => [-V.hw * 1.1 + V.hw * 2.2 * w, gy + 8 + Math.sin(w * 5) * 4], 34, 0, 1, 24, 0.2);
+      this.fig(g, B, 'guard', 9, x0, gy, sc, -1); this.fig(g, 'ren', 'guardidle', t, -x0, gy, sc, 1);
+      g.save(); g.translate(lerp(V.hw * 0.7, -V.hw * 0.6, q), -120 + 170 * q + 26 * Math.sin(q * 9)); g.rotate(q * 7); g.fillStyle = '#d98a9c'; g.beginPath(); g.ellipse(0, 0, 11, 5 + 4 * Math.abs(Math.cos(q * 12)), 0, 0, TAU); g.fill(); g.restore(); return;
+    }
+    if (t < 3.7) { // the exchange: each cut a single held drawing in motion, and each master cut to his own time
+      const L = EDIT[B]; let n = 0, s0 = 1.95; while (n < L.length - 1 && t >= s0 + L[n]) s0 += L[n++]; const one = B === 'shizu' || L.length < 3, i = L.length === 1 ? 0 : n % 3, v = clamp((t - s0) / L[n], 0, 1), e = out(v * 1.15), light = one ? B === 'shizu' : i === 1, bg = light ? PAPER : '#a81418', dir = i % 2 ? -1 : 1, last = n === L.length - 1; this.at(s0 + 0.01, 'clash');
       this.flat(g, V, bg); g.save(); g.rotate([-0.12, 0.09, -0.05][i]); const z = 1.12 + 0.1 * e; g.scale(z, z);
-      const sp = V.hw * 2.6; for (let j = 0; j < 9; j++) { const y = -V.hh * 1.1 + j * V.hh * 0.27 + 20 * Math.sin(j * 3.1); lay(g, brushTex(i === 1 ? INK : '#5d0a0d', 1 + (j % 2), 0.7), (w) => [dir * (-sp / 2 + sp * w), y], 20 + 110 * Math.pow((j * 0.618) % 1, 2), clamp(e * 1.2 - 0.95 - j * 0.02, 0, 1), clamp(e * 1.7 - j * 0.03, 0, 1), 48, 0.85); }
+      const sp = V.hw * 2.6; for (let j = 0; j < 9; j++) { const y = -V.hh * 1.1 + j * V.hh * 0.27 + 20 * Math.sin(j * 3.1); lay(g, brushTex(light ? INK : '#5d0a0d', 1 + (j % 2), 0.7), (w) => [dir * (-sp / 2 + sp * w), y], 20 + 110 * Math.pow((j * 0.618) % 1, 2), clamp(e * 1.2 - 0.95 - j * 0.02, 0, 1), clamp(e * 1.7 - j * 0.03, 0, 1), 48, 0.85); }
       const gap = V.port ? 120 : 190, sc = V.port ? 3.4 : 4.5, rn = ['heavy', 'dash', 'counter'][i], bn = [ATTACK[B][0], ATTACK[B][1], ATTACK[B][0]][i];
-      this.fig(g, B, bn, this.dur(B, bn) * (0.3 + 0.34 * v), dir * (gap + 30 * (1 - e)), 330, sc * K, -dir); this.fig(g, 'ren', rn, this.dur('ren', rn) * (0.3 + 0.36 * v), -dir * (gap + 60 * (1 - e)), 330, sc, dir);
-      const A = (w) => { const a = lerp(i === 1 ? 0.5 : -2.4, i === 1 ? -2.6 : 0.7, w), r = V.port ? 260 : 390; return [dir * (-gap * 0.8 + Math.cos(a) * r), 40 + Math.sin(a) * r * 0.9]; }; lay(g, brushTex(i === 1 ? INK : PAPER, 5, 0.9), A, 120, clamp(v * 1.6 - 0.75, 0, 1), out(v * 3), 44, 0.8);
-      if (v > 0.12) throwInk(g, i === 1 ? RED : INK, 1 + i, dir * 10, -30, 520, (v - 0.12) / 0.25, i * 2); g.restore();
-      if (!calm && v < 0.1) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(-V.hw, -V.hh, V.hw * 2, V.hh * 2); g.globalCompositeOperation = 'source-over'; } void ink; return;
+      this.fig(g, B, bn, this.dur(B, bn) * (0.3 + 0.34 * v), dir * (gap + 30 * (1 - e)), 330, sc, -dir); this.fig(g, 'ren', rn, this.dur('ren', rn) * (0.3 + 0.36 * v), -dir * (gap + 60 * (1 - e)), 330, sc, dir);
+      const A = (w) => { const a = lerp(i === 1 ? 0.5 : -2.4, i === 1 ? -2.6 : 0.7, w), r = V.port ? 260 : 390; return [dir * (-gap * 0.8 + Math.cos(a) * r), 40 + Math.sin(a) * r * 0.9]; }; lay(g, brushTex(light ? INK : PAPER, 5, 0.9), A, 120, clamp(v * 1.6 - 0.75, 0, 1), out(v * 3), 44, 0.8);
+      if (v > 0.12) throwInk(g, light ? RED : INK, 1 + i, dir * 10, -30, 520, (v - 0.12) / 0.25, i * 2); g.restore();
+      if (!calm && last && t - s0 < 0.06) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(-V.hw, -V.hh, V.hw * 2, V.hh * 2); g.globalCompositeOperation = 'source-over'; } return;
     }
     // the whole sky answers him, and one small man stands in front of it with the wind
     const v = (t - 3.7) / 2.7, k = clamp(v * 1.7, 0, 1); this.at(3.71, 'grand'); this.at(4.75, 'gale'); this.sky(g, V, I.sky, I.dark); g.save(); const z = 1.16 - 0.12 * out(v * 1.4); g.scale(z, z); I.draw(g, t, V, k);
     const x0 = V.port ? 150 : V.hw * 0.42, gy = V.hh * (V.port ? 0.6 : 0.74), sc = V.port ? 1.7 : 2.0; g.fillStyle = INK; lay(g, brushTex(INK, 1, 0.55), (w) => [-V.hw * 1.2 + V.hw * 2.4 * w, gy + 8 + Math.sin(w * 5) * 5], 46, 0, 1, 24, 0.1);
-    this.fig(g, B, 'shift', 0.95 + v * 0.3, x0, gy, sc * 1.05 * K, -1); this.fig(g, 'ren', t < 4.75 ? 'guardin' : 'heavy', t < 4.75 ? t - 3.7 : (t - 4.75) * 0.8 + 0.1, -x0, gy, sc, 1);
-    if (t > 4.75) { const w = (t - 4.75) / 1.1, ax = -x0 + 30, ay = gy - 60 * sc; for (let j = 0; j < 9; j++) { const tex = brushTex(j % 4 === 1 ? RED : j % 4 === 3 ? PAPER : INK, 1 + (j % 3), 0.85), d = j / 9, R0 = 0.55 + d * 0.75, f = clamp(w * 1.35 - j * 0.045, 0, 1), P = (q) => { const e = q * q * (3 - 2 * q), hx = lerp(ax - 150 * (1 - q) * d, x0 + 60 - d * 110, e), lift = Math.sin(Math.PI * Math.pow(q, 0.82)) * V.hh * 0.95 * R0; return [hx + Math.sin(q * 7 + j) * 12, ay - lift + q * q * 60 + (j - 4) * 7 * (1 - q)]; }; lay(g, tex, P, (120 - j * 7) * (V.port ? 0.7 : 1), clamp(f * 1.35 - 1, 0, 1), out(f), 54, 0.94); } if (w > 0.55) { throwInk(g, INK, 4, x0 + 10, gy - 70, 640, (w - 0.55) / 0.3, 1.1); throwInk(g, RED, 5, x0 - 20, gy - 90, 420, (w - 0.62) / 0.3, 2); this.fig(g, B, 'shift', 1.2, x0 + 40 * out((w - 0.55) * 2), gy, sc * 1.05 * K, -1); } }
+    this.fig(g, B, 'shift', 0.95 + v * 0.3, x0, gy, sc, -1); this.fig(g, 'ren', t < 4.75 ? 'guardin' : 'heavy', t < 4.75 ? t - 3.7 : (t - 4.75) * 0.8 + 0.1, -x0, gy, sc, 1);
+    if (t > 4.75) { const w = (t - 4.75) / 1.1, ax = -x0 + 30, ay = gy - 60 * sc; for (let j = 0; j < 9; j++) { const tex = brushTex(j % 4 === 1 ? RED : j % 4 === 3 ? PAPER : INK, 1 + (j % 3), 0.85), d = j / 9, R0 = 0.55 + d * 0.75, f = clamp(w * 1.35 - j * 0.045, 0, 1), P = (q) => { const e = q * q * (3 - 2 * q), hx = lerp(ax - 150 * (1 - q) * d, x0 + 60 - d * 110, e), lift = Math.sin(Math.PI * Math.pow(q, 0.82)) * V.hh * 0.95 * R0; return [hx + Math.sin(q * 7 + j) * 12, ay - lift + q * q * 60 + (j - 4) * 7 * (1 - q)]; }; lay(g, tex, P, (120 - j * 7) * (V.port ? 0.7 : 1), clamp(f * 1.35 - 1, 0, 1), out(f), 54, 0.94); } if (w > 0.55) { throwInk(g, INK, 4, x0 + 10, gy - 70, 640, (w - 0.55) / 0.3, 1.1); throwInk(g, RED, 5, x0 - 20, gy - 90, 420, (w - 0.62) / 0.3, 2); } }
+    g.restore();
+  }
+  // ---------- the last lesson: he was never beaten, he was only obeyed ----------
+  ran(g, o, V) {
+    const t = o.t, I = IMG[o.boss], gy = V.hh * (V.port ? 0.44 : 0.56), sc = V.port ? 1.8 : 2.4; this.at(0.001, 'hush'); this.sky(g, V, I.sky, 0); g.save(); const z = 1.1 - 0.012 * t; g.scale(z, z);
+    g.globalAlpha = E(0, 1.2, t); g.fillStyle = '#b81b1f'; g.beginPath(); g.arc(V.port ? 60 : V.hw * 0.34, -60, V.port ? 210 : 290, 0, TAU); g.fill(); g.globalAlpha = 1;
+    lay(g, brushTex(INK, 1, 0.55), (w) => [-V.hw * 1.2 + V.hw * 2.4 * w, gy + 8 + Math.sin(w * 5) * 5], 46, 0, 1, 24, 0.1);
+    // he kneels under the red moon, small and straight; the boy goes out of the picture the way he did that night
+    this.fig(g, o.boss, 'fall', Math.max(0, t - 1.6) * 0.62, V.port ? 60 : V.hw * 0.34, gy, sc, -1);
+    const rx = (V.port ? -20 : -V.hw * 0.06) - t * (V.port ? 120 : 190); if (rx > -V.hw - 220) this.fig(g, 'ren', 'run', (t * 1.05) % this.dur('ren', 'run'), rx, gy, sc, -1);
+    for (let i = 0; i < 9; i++) { const p = PET[i * 3], q = ((p.x + 1) / 2 + t * 0.09 * p.v) % 1; g.fillStyle = '#d98a9c'; g.save(); g.translate(V.hw * (1.1 - 2.2 * q), p.y * V.hh * 0.7 + 60 * q + 18 * Math.sin(t * 1.6 + p.p)); g.rotate(p.p + t * 1.4); g.beginPath(); g.ellipse(0, 0, 8 * p.z, 3 + 3 * Math.abs(Math.cos(t * 2 + p.p)), 0, 0, TAU); g.fill(); g.restore(); }
     g.restore();
   }
   // ---------- two: the last cut ----------
   fall(g, o, V, calm) {
-    const t = o.t, I = IMG[o.boss], B = o.boss, K = B === 'hyoe' ? 0.92 : 1, gy = V.hh * (V.port ? 0.5 : 0.6), x0 = V.port ? 150 : 380, sc = V.port ? 1.8 : 2.3; this.at(0.001, 'hush'); this.at(1.5, 'cut'); this.at(2.9, 'break'); this.at(5.2, 'sheathe');
+    const t = o.t, I = IMG[o.boss], B = o.boss, gy = V.hh * (V.port ? 0.5 : 0.6), x0 = V.port ? 150 : 380, sc = V.port ? 1.8 : 2.3; this.at(0.001, 'hush'); this.at(1.5, 'cut'); this.at(2.9, 'break'); this.at(5.2, 'sheathe');
     if (t < 4.1) { // two people, a line of ground, and no sound
       const done = t > 1.5, br = clamp((t - 2.9) / 1.2, 0, 1), z = 1 + 0.035 * t + (done ? 0.03 : 0); this.sky(g, V, I.sky, I.dark); g.save(); g.scale(z, z); I.draw(g, done && t < 2.9 ? 1.5 + (t - 1.5) * 0.02 : t < 1.5 ? t * 0.35 : 1.53 + (t - 2.9), V, done ? 1 + br : 0.85 + t * 0.1); 
-      lay(g, brushTex(INK, 1, 0.55), (w) => [-V.hw * 1.2 + V.hw * 2.4 * w, gy + 8 + Math.sin(w * 5) * 5], 46, 0, 1, 24, 0.1); const u = clamp((t - 1.5) / 0.16, 0, 1);
-      this.fig(g, B, done && t > 2.9 ? 'fall' : ATTACK[B][0], done && t > 2.9 ? (t - 2.9) * 0.55 : 0.12, 60, gy, sc * K, -1);
+      lay(g, brushTex(INK, 1, 0.55), (w) => [-V.hw * 1.2 + V.hw * 2.4 * w, gy + 8 + Math.sin(w * 5) * 5], 46, 0, 1, 24, 0.1); const u = clamp((t - 1.5) / 0.16, 0, 1); if (t > 2.9) throwInk(g, INK, 1, 250, gy - 170, 380, (t - 2.9) / 0.22, 0.5);
+      this.fig(g, B, done && t > 2.9 ? 'fall' : ATTACK[B][0], done && t > 2.9 ? (t - 2.9) * 0.55 : 0.12, 60, gy, sc, -1);
       if (!done) this.fig(g, 'ren', 'guardin', t, -x0, gy, sc, 1); else if (u >= 1) this.fig(g, 'ren', 'dash', this.dur('ren', 'dash') * lerp(0.62, 0.9, clamp((t - 1.66) / 2, 0, 1)), 60 + x0, gy, sc, 1);
       if (done) { const e = clamp((t - 1.5) / 0.2, 0, 1), P = (w) => [-V.hw * 1.15 + V.hw * 2.3 * w, gy - 120 * sc / 2 + 70 - 150 * w + 34 * Math.sin(w * 3)]; lay(g, brushTex(INK, 1, 0.7), P, 96, clamp((t - 3) * 0.9, 0, 1), e, 60, 0.7); lay(g, brushTex(RED, 2, 0.8), (w) => { const p = P(w); return [p[0], p[1] + 30]; }, 46, clamp((t - 2.9) * 0.9, 0, 1), clamp(e * 1.1 - 0.1, 0, 1), 60, 0.8); }
-      if (t > 2.9) throwInk(g, RED, 1, 70, gy - 62 * sc, 560, (t - 2.9) / 0.22, 0.5); g.restore();
+      g.restore();
       if (done && t < 1.62 && !calm) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(-V.hw, -V.hh, V.hw * 2, V.hh * 2); g.globalCompositeOperation = 'source-over'; } return;
     }
     // he puts the sword away; behind him, everything he was afraid of settles as ink
-    const v = (t - 4.1) / 2.5; this.sky(g, V, I.dark ? ['#e9dcc6', '#d9a566'] : [PAPER, I.sky[1]]); g.save(); const z = 1.02 + 0.05 * v; g.scale(z, z); throwInk(g, RED, 3, V.port ? 40 : 160, -40, V.port ? 760 : 1050, 0.55 + v, 0.2);
+    const v = (t - 4.1) / 2.5; this.sky(g, V, I.dark ? ['#e9dcc6', '#d9a566'] : [PAPER, I.sky[1]]); g.save(); const z = 1.02 + 0.05 * v; g.scale(z, z); throwInk(g, INK, 3, V.port ? 60 : 260, -60, V.port ? 760 : 1050, 0.55 + v, 0.2);
     lay(g, brushTex(INK, 1, 0.7), (w) => [V.hw * 1.1 - V.hw * 2.2 * w, V.hh * 0.5 + Math.sin(w * 4) * 30], 130, 0, out(v * 2.2), 40, 0.3); this.fig(g, 'ren', 'sheathe', v * this.dur('ren', 'sheathe') * 1.15, V.port ? -10 : -80, 440, V.port ? 4.9 : 5.8, 1); g.restore();
   }
 }
