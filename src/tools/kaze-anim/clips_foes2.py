@@ -64,8 +64,15 @@ def lean_on(c, who, a, b, tip, ang, k='r', ease=3):
         grab(q, who, k, tip[0]-np.cos(s*D2R)*L, tip[1]-np.sin(s*D2R)*L, hold=True)
         for h in (k+'a', k+'r'): P[i][h] = float(P[i][h]*(1-w)+q[h]*w)
     return c
-def end_flat(k, n, G): return k+[(n-2, G), (n-1, G)]                 # the last two drawings are the stance itself
-OFF = dict(two=0., lopen=1.)
+def clear(c, who):
+    """a held weapon never goes through the floor: turn it the least that keeps it out"""
+    for p in c['poses']:
+        if p.get('loose', 0) > .5: continue
+        g, J = grip_at(p, who); y = g[1]+J['sd'][1]*p.get('slide', 0); up = 1 if J['sd'][1] < 0 else -1
+        for q in np.arange(0, 100, 1.5):
+            a = [z for z in (p['sa']+q, p['sa']-q) if low(who, z) <= y+.2]
+            if a: p['sa'] = float(a[0]); break
+    return c
 
 # ============================================================ fidgets
 def idle2(who):
@@ -162,17 +169,17 @@ def die3(who):
     G = GS[who]; n = 40; Y = G['yaw']; z = dict(rfz=5, lfz=-5); zt = dict(rfz=-4, lfz=5)
     V = dict(bandit=dict(up=1., arm=1.), archer=dict(up=.7, arm=.6), spear=dict(up=.6, arm=.5), duelist=dict(up=.4, arm=.3), brute=dict(up=.7, arm=.9))[who]; a = V['arm']
     R, L = G['rfx'], G['lfx']
-    k = [(0, mk(G, F(R, L, 8, -10), y=44, x=-4, yaw=Y+22, st=16, pitch=-8, sb=-10, hp=-14, hr=8, hy=10, two=0., lopen=1., ra=10+20*a, rr=23, rs=3, sa=G['sa']+30, la=-10, lr=22, **z)),
-         (4, mk(G, F(R, L, 14, -26), y=44.5, x=-7, yaw=Y+62, st=26, pitch=-6, sb=-12, sr=8, hp=-20, hr=12, hy=50, two=0., lopen=1., ra=40*a, rr=27, rs=8, sa=G['sa']+20, la=60*a-20, lr=26, ls=-4, **z, **TOE(Y+62, 50, 40))),
-         (9, mk(G, F(R, L, -24, -10), y=45.5, x=-9, yaw=138, st=22, pitch=-4, sb=-6, sr=4, hp=-14, hy=120, two=0., lopen=1., ra=-30+20*a, rr=26, rs=8, la=30*a+140, lr=26, ls=-3, rfz=1, lfz=0, **TOE(138, 130, 120))),
-         (14, mk(G, F(R-4, L, -40, 0, 2, 0), y=45, x=-13, yaw=178, st=6, pitch=2, sb=8, hp=8, hy=172, two=0., lopen=1., ra=-60, rr=25, rs=4, la=230, lr=25, ls=-2, **zt, **TOE(178, 176, 178))),
-         (17, mk(G, F(-16, L, -20, 0, 6, 0), y=45, x=-18, yaw=184, st=-4, pitch=4, sb=10, hp=14, hy=178, two=0., lopen=1., ra=-88, rr=24, rs=3, la=258, lr=24, ls=-1, **zt, **TOE(184, 180, 182))),
-         (20, mk(G, F(-37, L, 6, -8, 0, 0), y=43, x=-24, yaw=184, st=-10, pitch=4, sb=4, hp=-4, hy=178, two=0., lopen=1., ra=-106, rr=24, rs=3, la=276, lr=25, ls=-1, **zt, **TOE(184, 180, 182))),
-         (25, mk(G, F(-37, L, 0, -24, 0, 0), y=42.5, x=-28, yaw=184, st=-6, pitch=0, sb=-6, hp=-18, hy=178, two=0., lopen=1., ra=-98, rr=26, rs=4, la=268, lr=26, ls=-1, **zt, **TOE(184, 180, 182))),
-         (30, mk(G, F(-37, L-1, -14, -54, 0, 1), y=31, x=-36, yaw=184, st=-6, pitch=28, sb=12, hp=20, hy=178, two=0., lopen=1., ra=-118, rr=25, rs=5, la=286, lr=25, ls=-2, **zt, **TOE(184, 180, 182))),
-         (34, mk(G, F(-28, L+2, -62, -82, 1, 1), y=13, x=-44, yaw=184, st=-4, pitch=70, sb=10, hp=62, hy=178, two=0., lopen=1., ra=-150, rr=25, rs=8, la=316, lr=25, ls=-5, **zt, **TOE(184, 180, 182)))]
-    E = mk(G, F(-9, 1, -86, -88, 1, 1), y=8., x=-49, yaw=184, st=0, pitch=85, sb=3, hp=85, hy=184, hr=0, sr=0, two=0., lopen=1., ra=-176, rr=26, rs=9, la=356, lr=25, ls=-8, **zt, **TOE(184, 180, 182))
-    k += [(36, mk(E, y=8.4)), (37.4, mk(E, y=9.3, pitch=83, sb=5)), (39, E)]
+    k = [(0, mk(G, F(R, L, 8, -10), y=43, x=-4, yaw=Y+22, st=16, pitch=-8, sb=-10, hp=-14, hr=8, hy=10, two=0., lopen=1., ra=10+20*a, rr=23, rs=3, sa=G['sa']+30, la=-10, lr=22, **z)),
+         (4, mk(G, F(R, L, 14, -26), y=43, x=-7, yaw=Y+62, st=26, pitch=-6, sb=-12, sr=8, hp=-20, hr=12, hy=50, two=0., lopen=1., ra=40*a, rr=27, rs=8, sa=G['sa']+20, la=60*a-20, lr=26, ls=-4, **z, **TOE(Y+62, 50, 40))),
+         (9, mk(G, F(R, L, -24, -10), y=44, x=-8, yaw=138, st=22, pitch=-4, sb=-6, sr=4, hp=-14, hy=120, two=0., lopen=1., ra=-30+20*a, rr=26, rs=8, la=30*a+140, lr=26, ls=-3, rfz=1, lfz=0, **TOE(138, 130, 120))),
+         (14, mk(G, F(2, L, -34, 0, 5, 0), y=45, x=-11, yaw=178, st=6, pitch=2, sb=8, hp=8, hy=172, two=0., lopen=1., ra=-60, rr=25, rs=4, la=230, lr=25, ls=-2, **zt, **TOE(178, 176, 178))),
+         (18, mk(G, F(-22, L, 0, 0, 0, 0), y=44.5, x=-15, yaw=184, st=-6, pitch=3, sb=8, hp=12, hy=178, two=0., lopen=1., ra=-96, rr=25, rs=3, la=266, lr=25, ls=-1, **zt, **TOE(184, 180, 182))),
+         (23, mk(G, F(-22, L, 0, 0, 0, 0), y=46, x=-15, yaw=184, st=-4, pitch=-5, sb=-7, hp=-18, hy=178, two=0., lopen=1., ra=-88, rr=26.5, rs=4, la=270, lr=26.5, ls=-1, **zt, **TOE(184, 180, 182)))]
+    Z = dict(two=0., lopen=1., yaw=184, hy=178, rk=60, lk=60, **zt, **TOE(184, 180, 182)); fwd = who in ('bandit', 'spear', 'brute')
+    def tip(th, x, y, slip, ra, la, **q): return mk(G, F((-20+slip)/KF, (-15+slip)/KF, -th*.98, -th*.98, .3, .3), x=x, y=y/1.0853, pitch=th-4, st=-2, ra=ra, rr=26, rs=6, la=la, lr=26, ls=-4, **Z, **q)
+    k += [(28, tip(16, -26, 49.5, 0, -92, 270, sb=2, hp=-6)), (31.5, tip(44, -46, 38.5, 3, -112 if fwd else -76, 276, sb=6, hp=22)), (33.6, tip(70, -56, 23, 9, -140 if fwd else -56, 292, sb=8, hp=50))]
+    E = tip(88, -63, 8.8, 16, -174 if fwd else -8, 356, sb=3, hp=84, hr=0, sr=0); E.update(pitch=85, rfx=(-63+60)/KF, lfx=(-63+56)/KF, rs=9, ls=-8, hy=184)
+    k += [(35, mk(E, y=8.4)), (36.6, mk(E, y=9.7, pitch=83, sb=5)), (38, E), (39, E)]
     k = [(t, {**d, 'sa': d['sa'] if t < 5 else G['sa']+10}) for t, d in k]
     c = clip(keyed(k, n, lag=dict(hp=.6, hy=.7)), fps=29 if who != 'brute' else 26)
     T = dict(bandit=(5, 19, 34, 27+20-720-27-20), archer=(6, 17, 22, 90), spear=(6, 17, 12, 0), duelist=(7, 16, 30, 0-360), brute=(6, 17, 34, -180))[who]
@@ -183,25 +190,25 @@ def die4(who):
     G = GS[who]; n = 50; KN = dict(rfp=-80, lfp=-84, rfy=1, lfy=1)
     a = mk(G, F(15, -19, 0, 0), y=43, x=-5, yaw=G['yaw']+6, st=8, pitch=12, sb=22, hp=28, two=0., lopen=1., ra=-62, rr=19, rs=3, sa=G['sa']-30, la=-50, lr=13, ls=7)
     b = mk(a, F(13, -20, 0, -22), y=37, x=-5, pitch=14, sb=24, hp=34)
-    K = mk(G, F(-8, -14), **{**KN}, y=22.5, x=2, yaw=22, st=2, pitch=2, sb=6, hp=20, hy=14, two=0., lopen=1.)
+    K = mk(G, F(-16, -23), **{**KN}, y=25.4, x=1, yaw=22, st=2, pitch=2, sb=6, hp=20, hy=14, two=0., lopen=1.)
     LOOSE = dict(ra=-80, rr=27, rs=5, re=6, la=-96, lr=27, ls=-3, le=6)
     if who == 'bandit':     # looks at his own hand, does not believe it
-        m = [(15, mk(K, y=20.5, sb=14, hp=26, ra=-60, rr=24, sa=-34, la=-56, lr=14, ls=6)), (18, mk(K, y=21.4, sb=10, ra=-66, rr=25, la=-50, lr=14, ls=6)), (24, mk(K, y=21.6, sb=8, **{**LOOSE, 'la': -10, 'lr': 17, 'ls': 5, 'le': 30}, hp=26)), (31, mk(K, y=21.6, sb=9, **{**LOOSE, 'la': 2, 'lr': 18, 'ls': 5, 'le': 30}, hp=22)), (35, mk(K, y=21.8, sb=0, pitch=-2, **{**LOOSE, 'la': -60, 'lr': 22}, hp=-14))]; T = (19, 8, 34, 0)
+        m = [(15, mk(K, y=23.4, sb=14, hp=26, ra=-60, rr=24, sa=-34, la=-56, lr=14, ls=6)), (18, mk(K, y=24.8, sb=10, ra=-66, rr=25, la=-50, lr=14, ls=6)), (24, mk(K, y=25, sb=8, **{**LOOSE, 'la': -10, 'lr': 17, 'ls': 5, 'le': 30}, hp=26)), (31, mk(K, y=25, sb=9, **{**LOOSE, 'la': 2, 'lr': 18, 'ls': 5, 'le': 30}, hp=22)), (35, mk(K, y=25.8, sb=0, pitch=-2, **{**LOOSE, 'la': -60, 'lr': 22}, hp=-14))]; T = (19, 8, 34, 0)
     elif who == 'archer':   # sits back on his heels, head down, quite still
-        m = [(15, mk(K, y=20.5, sb=12, hp=26, ra=-52, rr=14, rs=-6, la=-50, lr=24, sa=-10, lopen=0.)), (20, mk(K, F(-6, -12), **KN, y=17.5, x=-4, sb=14, pitch=2, hp=34, ra=-50, rr=14, rs=-6, la=-62, lr=25, sa=-4, lopen=0.)), (28, mk(K, F(-6, -12), **KN, y=17, x=-4, sb=19, pitch=4, hp=44, ra=-50, rr=14, rs=-6, la=-70, lr=26)), (36, mk(K, F(-6, -12), **KN, y=17.2, x=-3, sb=21, pitch=6, hp=48, ra=-54, rr=15, rs=-5, la=-76, lr=26))]; T = (25, 6, 36, 90)
+        m = [(15, mk(K, y=23.4, sb=12, hp=26, ra=-52, rr=14, rs=-6, la=-50, lr=24, sa=-10, lopen=0.)), (20, mk(K, F(-16, -23), **KN, y=18.7, x=-8, sb=14, pitch=2, hp=34, ra=-50, rr=14, rs=-6, la=-62, lr=25, sa=-4, lopen=0.)), (28, mk(K, F(-16, -23), **KN, y=18.2, x=-8, sb=19, pitch=4, hp=44, ra=-50, rr=14, rs=-6, la=-70, lr=26)), (36, mk(K, F(-16, -23), **KN, y=18.4, x=-7, sb=21, pitch=6, hp=48, ra=-54, rr=15, rs=-5, la=-76, lr=26))]; T = (25, 6, 36, 90)
     elif who == 'spear':    # holds himself up on the shaft, hand over hand going down it
-        m = [(15, mk(K, y=21, sb=10, hp=24, ra=0, rr=20, sa=88, la=-46, lr=14, ls=6)), (18, mk(K, y=21.6, sb=8, hp=22, ra=0, rr=20, sa=89, la=-46, lr=14, ls=6)), (27, mk(K, y=21.6, sb=2, pitch=-1, hp=-6, ra=0, rr=20, sa=90, la=-60, lr=17, ls=4)), (35, mk(K, y=21, sb=10, pitch=4, hp=26, ra=-10, rr=22, sa=88, la=-80, lr=24, ls=0))]; T = (36, 13, 4, 0)
+        m = [(15, mk(K, y=23.6, sb=10, hp=24, ra=0, rr=20, sa=88, la=-46, lr=14, ls=6)), (18, mk(K, y=25, sb=8, hp=22, ra=0, rr=20, sa=89, la=-46, lr=14, ls=6)), (27, mk(K, y=25.6, sb=2, pitch=-1, hp=-6, ra=0, rr=20, sa=90, la=-60, lr=17, ls=4)), (35, mk(K, y=24.6, sb=10, pitch=4, hp=26, ra=-10, rr=22, sa=88, la=-80, lr=24, ls=0))]; T = (36, 13, 6, 0)
     elif who == 'duelist':  # kneels as he was taught to, lays the sword down, bows
-        m = [(15, mk(K, y=21, sb=8, hp=20, ra=-54, rr=24, sa=-20, la=-60, lr=16, ls=6)), (21, mk(K, F(-6, -9), **KN, y=18, x=-3, sb=3, pitch=1, hp=6, ra=-56, rr=24, sa=-10, la=-64, lr=22, ls=1)), (27, mk(K, F(-6, -9), **KN, y=17.5, x=-3, sb=14, pitch=16, hp=26, ra=-58, rr=28, sa=-3, la=-64, lr=22, ls=1)), (32, mk(K, F(-6, -9), **KN, y=18, x=-3, sb=2, pitch=0, hp=2, ra=-64, rr=23, sa=0, la=-64, lr=22, ls=1)), (37, mk(K, F(-6, -9), **KN, y=18, x=-2, sb=3, pitch=2, hp=8, ra=-66, rr=22, la=-66, lr=22, ls=1))]; T = (27, 3, 44, 0)
+        m = [(15, mk(K, y=23.6, sb=8, hp=20, ra=-54, rr=24, sa=-20, la=-60, lr=16, ls=6)), (21, mk(K, F(-16, -23), **KN, y=19.2, x=-7, sb=3, pitch=1, hp=6, ra=-56, rr=24, sa=-10, la=-64, lr=22, ls=1)), (27, mk(K, F(-16, -23), **KN, y=18.7, x=-7, sb=14, pitch=16, hp=26, ra=-58, rr=28, sa=-3, la=-64, lr=22, ls=1)), (32, mk(K, F(-16, -23), **KN, y=19.2, x=-7, sb=2, pitch=0, hp=2, ra=-64, rr=23, sa=0, la=-64, lr=22, ls=1)), (37, mk(K, F(-16, -23), **KN, y=19.2, x=-6, sb=3, pitch=2, hp=8, ra=-66, rr=22, la=-66, lr=22, ls=1))]; T = (27, 3, 44, 0)
     else:                   # the ground shakes when his knees reach it; he props on the club, and it goes
-        m = [(14, mk(K, y=19.8, sb=20, hp=30, ra=-40, rr=24, sa=-70, la=-60, lr=20, ls=6)), (17, mk(K, y=21.8, sb=16, pitch=4, hp=26, ra=-40, rr=24, sa=-72, la=-60, lr=20, ls=6)), (25, mk(K, y=21.4, sb=20, pitch=8, hp=34, ra=-40, rr=24, sa=-74, la=-66, lr=22, ls=5)), (30, mk(K, y=22.2, sb=8, pitch=1, hp=2, ra=-40, rr=24, sa=-72, la=-70, lr=23, ls=4)), (36, mk(K, y=22, sb=12, pitch=5, hp=16, ra=-46, rr=24, sa=-62, la=-80, lr=25, ls=2))]; T = (37, 8, 52, 0)
-    E = mk(G, F(-29, -36), **{**KN, 'rfp': -86, 'lfp': -88}, y=8, x=2, yaw=24, st=0, pitch=85, sb=3, hp=85, hy=24, two=0., lopen=1., ra=-172, rr=25, rs=9, la=-186, lr=25, ls=-7, re=8, le=8)
+        m = [(14, mk(K, y=22.8, sb=20, hp=30, ra=-40, rr=24, sa=-70, la=-60, lr=20, ls=6)), (17, mk(K, y=25, sb=16, pitch=4, hp=26, ra=-40, rr=24, sa=-72, la=-60, lr=20, ls=6)), (25, mk(K, y=24.6, sb=20, pitch=8, hp=34, ra=-40, rr=24, sa=-74, la=-66, lr=22, ls=5)), (30, mk(K, y=25.6, sb=8, pitch=1, hp=2, ra=-40, rr=24, sa=-72, la=-70, lr=23, ls=4)), (36, mk(K, y=25.2, sb=12, pitch=5, hp=16, ra=-46, rr=24, sa=-62, la=-80, lr=25, ls=2))]; T = (37, 8, 52, 0)
+    E = mk(G, F(-26, -23), **{**KN, 'rfp': -86, 'lfp': -88}, y=8, x=30, rk=70, lk=70, yaw=24, st=0, pitch=85, sb=3, hp=85, hy=24, two=0., lopen=1., ra=-172, rr=25, rs=9, la=-186, lr=25, ls=-7, re=8, le=8)
     if who in ('spear', 'duelist'): E.update(la=8, lr=22, ls=-5)
     if who == 'archer': E.update(ra=-14, rr=18, rs=3)
-    lst = m[-1][1]; f1 = mk(lst, F(-13, -19), **KN, y=20, x=4, pitch=24, sb=22, hp=34, ra=-100, rr=26, rs=6, la=-104, lr=26); f2 = mk(E, F(-22, -28), **KN, y=13.5, x=5, pitch=62, sb=16, hp=60, ra=-140, rr=26, la=-150 if E['la'] < -90 else -60, lr=25)
+    lst = m[-1][1]; f1 = mk(lst, F(-17, -24), **KN, y=25, x=13, pitch=26, sb=22, hp=34, ra=-100, rr=26, rs=6, la=-104, lr=26); f2 = mk(E, F(-22, -26), **KN, y=16, x=24, pitch=62, sb=16, hp=60, ra=-140, rr=26, la=-150 if E['la'] < -90 else -60, lr=25)
     k = [(0, a), (4, mk(a, F(15, -20, 0, -8), y=41.5, x=-7)), (8, b)]+m+[(40, f1), (43, f2), (45, E), (46.4, mk(E, y=9.2, pitch=83, sb=5)), (48, E), (49, E)]
     c = clip(keyed(k, n, lag=dict(hp=.8)), fps=28)
-    if who == 'brute': lean_on(c, who, 14, 36, (46, 3.4), lambda i: -66+3*np.sin((i-14)*.2)+max(0, i-31)*2.2)
+    if who == 'brute': lean_on(c, who, 13, 36, (48, 3.6), lambda i: -66+3*np.sin((i-14)*.2)+max(0, i-31)*2.2)
     if who == 'spear':
         for i in range(8, 37):
             p = c['poses'][i]; w = min(1., (i-7)/7.); q = grab(dict(p), who, 'r', 24, 62-.55*max(0, i-15), hold=True); u = w*w*(3-2*w)
@@ -223,10 +230,10 @@ def die5(who):
          (19, mk(a, FT(x(-51), 40, 42, 66, 58, 22*kick+6, 8*kick+4), y=9.2, x=x(-51), yaw=Y+4, pitch=-90, sb=0, hp=-86, ra=30, rr=27, rs=10, la=18, lr=25, ls=-6)),
          (22, mk(a, FT(x(-53), 46, 46, 58, 54, 1, 1), y=8.2, x=x(-53), yaw=Y+4, pitch=-85, sb=-2, hp=-86, ra=0, rr=27, rs=11, la=2, lr=25, ls=-6)),
          (24, mk(a, FT(x(-54), 44, 45, 58, 54, 5*kick, 3*kick), y=9., x=x(-54), yaw=Y+4, pitch=-84, sb=-1, hp=-84, ra=8, rr=27, rs=11, la=8, lr=25, ls=-6)),
-         (27, mk(a, FT(x(-54.5), 45, 46, 56, 52, 1, 1), y=8.2, x=x(-54.5), yaw=Y+4, pitch=-85, sb=1, hp=-88, hr=0, ra=-4, rr=27, rs=11, la=-2, lr=25, ls=-6))]
+         (27, mk(a, FT(x(-54.5), 50, 51, 56, 52, 1, 1), y=8.2, x=x(-54.5), yaw=Y+4, pitch=-85, sb=1, hp=-88, hr=0, ra=0, rr=27, rs=11, la=2, lr=25, ls=-6))]
     E = mk(k[-1][1]); 
     if who in ('bandit', 'duelist'):    # one knee stays up a moment, then lets go
-        k[-2] = (24, mk(k[-2][1], FT(x(-54), 26, 45, 10, 54, 1, 3*kick))); k[-1] = (27, mk(E, FT(x(-54.5), 25, 46, 6, 52, 0, 1))); E = mk(E, FT(x(-54.5), 34, 46, 30, 52, 0, 1), rk=48, hy=30); k.append((31, mk(E, FT(x(-54.5), 26, 46, 8, 52, 0, 1))))
+        k[-2] = (24, mk(k[-2][1], FT(x(-54), 26, 45, 10, 54, 1, 3*kick))); k[-1] = (27, mk(E, FT(x(-54.5), 25, 49, 6, 52, 0, 1))); E = mk(E, FT(x(-54.5), 47, 51, 50, 52, 0, 1), rk=48, hy=30); k.append((30, mk(E, FT(x(-54.5), 27, 50, 8, 52, 0, 1))))
     if who == 'archer': E = mk(E, la=24, lr=14, ls=2)
     if who == 'spear': E = mk(E, ra=176, rr=26, rs=10)
     k += [(35, E), (37, E)]
@@ -238,7 +245,7 @@ NEW = ('idle2', 'fear', 'charge', 'stun2', 'die3', 'die4', 'die5')
 ALL = {w: {k: globals()[k](w) for k in NEW} for w in FOES}
 for who, cs in ALL.items():
     for k in cs:
-        c = cs[k] = copy.deepcopy(cs[k])
+        c = cs[k] = clear(copy.deepcopy(cs[k]), who) if k != 'charge' else copy.deepcopy(cs[k])
         for d in c['poses']:
             for q in ('mood', 'gourd', 'draw', 'arrow'): d.setdefault(q, 0.)
             d['drawn'] = 1.
