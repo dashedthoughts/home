@@ -1,22 +1,34 @@
-# The revamp: where it stands and how to restart it (22 Dec 2026, pause 12:15 to 14:00 IST)
+# Resume notes
 
-Saved on this branch: everything finished or half finished. Nothing here is published; `main` still serves the previous build.
+Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site.
 
-State
-- All five suites green on the merged branch at 12:07 IST. Redline (dbb7622), Kumite (5d3f18f), ITO+MACHI (07ef04a) and KAZE world (f55da6d) are merged here.
-- Redline and Kumite: finished by their agents. Mine to do: look at them closely; Kumite matchups are lopsided (Sayo beats Suzu 88%, Suzu beats Rin 76%) and its stage select is plain; Redline facades repeat and the road light leans brown.
-- MACHI: suite green; its agent still has favours 10 to 12, postcard, menus, weather, walk mode, landscape phone, real clicks and taps, reduced motion and gamepad to check.
-- KAZE figures: `actors.js` and `render.js` now know about the second set of drawings (variants of every cut, block and parry, zan1 to zan3 and chiburi after the last blow,
-  gale and gale0 for the wind, hat, sky, scarf, gust while standing; for foes idle2, fear, charge, die3 to die5, stun2, atk_b; for bosses enter, taunt, idle2, walk2, hurt, atk_b, atk_c).
-  A clip that is not in the pack is simply not chosen. `enter` for bosses is NOT hooked yet, and FORM2 in actors.js (which attack atk_b and atk_c stand in for) must be matched to the comment at the top of clips_boss2.py.
-- `pack.py` finds clips in clips_ren2, clips_arms2, clips_foes2 and clips_boss2 by itself.
-- Second set of drawings: all three animators had a full draft on disk at the pause (clips_ren2 25 clips 634 drawings, clips_foes2 40 clips 1,361, clips_boss2 35 clips 1,301; clips_arms2.py not started).
-  None has been through the art director yet, none is baked. Bake cache and packs hold 6,809 drawings; r_spear has 12 of its clips, r_fans none, so those two weapons are incomplete in the packs.
-- KAZE world: ground repainted in all chapters (not yet looked at while panning), eight story paintings packed under key "9" of painted.json (preview: scratchpad kw/c9.png). Next: scenes.js that moves them, animals and villagers frame by frame, then hooks in render.js and .kz-narr in kaze.css.
+## Restart at 7pm IST, 22 December: what the owner asked for
+> Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
+> Add some more physics like NFS Underground. And then the neons should anyways be there and of course the Outrun mode.
 
-Restart
-1. From src/tools/kaze-anim (SKIP=1 keeps finished clips in $KAZE_CACHE): `SKIP=1 NP=4 python3 pack.py shizu,hyoe,sotetsu,r_split,r_spear,r_fans`, then the same with `CINE=1`.
-2. Resume the drawings workflow (run wf_08433fe7-7b0; it writes clips_ren2, clips_arms2, clips_foes2, clips_boss2.py). Partly written files are on this branch: continue them.
-3. Resume the agents: ITO+MACHI ab27bbd47b3e40108, KAZE world ae94c4435a27b8dde (tell both to merge claude/vibrant-curie-0x7eb2 first). Redline ae576cb6edfb53b18 and Kumite aab0b90307e3eae6d only for fixes.
-4. Bake the new clips (`SKIP=1 NP=4 python3 pack.py ren,bandit,archer,spear,duelist,brute,gonroku,ono,shizu,hyoe,sotetsu,r_split,r_spear,r_fans`), then `python3 pack.py --merge <repo>/media/kaze/fig`.
-5. Review every game by eye; director critique of all games and the site; fix; README, arcade covers and taglines; full test; publish; smoke test.
+### Redline: Tokyo
+- One night loop: Shinjuku's neon streets, a ramp up to the elevated expressway, Daikoku parking area with its spiral ramps
+  (cars parked up under the lamps, a place to stop and look), back down into Shibuya and a drift across the big crossing
+  with the crowd held behind the lights.
+- Physics: weight transfer you can see, clutch kick and handbrake entry, drift chains with a multiplier, gears with a shift
+  window, a drag launch, nitrous, slipstream, tyre temperature kept simple, a small tuning bench (grip, drift, top speed).
+- Neon: signs on both sides of the street, wet road reflections, underglow. Outrun mode: sunset sky, grid horizon, music.
+- Everything original: invented cars, names, signs and rivals. Real places are fine; real makes, logos, shop brands,
+  landmark signs, songs and another game's track, interface or cars are not.
+- Keep the present circuit as its own choice. Phone: all of it with thumbs, at a steady frame rate.
+
+### KAZE: finish
+- The owner's last verdict on the figures: too crowded, too much paint, clunky, also in motion.
+- Done: calm brush, nothing laid past the cloth, sliding step, each cut of a combo has its own drawing, two foes at most,
+  one star as the only tell, landscape kept out from behind the fighters.
+- Paint with `KAZE_CACHE=<dir> NP=4 python3 src/tools/kaze-anim/pack.py <who,who>`; unchanged moves are skipped by signature.
+  `CINE=1` paints the close-ups. `pack.py --merge media/kaze/fig` writes what the game loads.
+- A nice value does nothing across process groups here. Raise the group: `echo -17 > /proc/<pid>/autogroup` (five times faster).
+- Still to do: fresh reviewers on real play in all five chapters, desktop and phone: "is it crowded or clunky?" Fix what they find.
+
+## Tests (from src/)
+`npm run build`; `node test/sim.test.mjs` (Redline); `node src/games/{kaze,kumite,ito,machi}/test.mjs`.
+
+## Publish
+Built site only (no src/, no DESIGN.md) to `main`: index.html 404.html README.md poster.jpg resume.pdf site.json .nojekyll
+.gitignore assets cases media photos p. Then `git merge -s ours origin/main` on the branch.
