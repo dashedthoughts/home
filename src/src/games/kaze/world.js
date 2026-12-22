@@ -69,7 +69,7 @@ export class World {
   step(r, s, dt, mode) {
     this.dt = dt; this.t += dt; this.reduced = r.reduced; this.shelf.sweep(); this.setChapter(s.ch, r);
     const v = r.v, fight = !!(s.arena || s.phase === 'standoff'), boss = s.arena && s.arena.boss;
-    this.arenaK += ((fight ? 1 : 0) - this.arenaK) * (1 - Math.exp(-dt * 1.6)); this.calm += ((s.phase === 'standoff' ? 1 : 0) - this.calm) * (1 - Math.exp(-dt * 2));
+    this.arenaK += ((fight ? 1 : 0) - this.arenaK) * (1 - Math.exp(-dt * 2.6)); this.calm += ((s.phase === 'standoff' ? 1 : 0) - this.calm) * (1 - Math.exp(-dt * 2));
     this.duel = r.red; this.duel2 = r.red2; void boss;
     this.half = v.W / 2 / (v.k * v.zoom); this.mode = mode; this.s = s;
     if (this.dev < 1 && this.shelf.get(this.pre + 'atlas')) this.dev = Math.min(1, this.dev + dt / 1.4);
@@ -184,7 +184,8 @@ export class World {
   // the duel: wet black cloud bleeds down from the top of the sheet; deeper when he stops holding back
   duelSky(g, v) {
     const e = smooth(this.duel); if (e < 0.01) return; const u = v.W / 1000, d2 = this.duel2;
-    this.put(g, 'storm0', v.W * 0.5, lerp(-190, -26 + 34 * d2, e) * u, u * 1.08, 0.85 * e, 1); this.put(g, 'storm1', v.W * (0.5 + Math.sin(this.t * 0.05) * 0.02), lerp(-240, -70 + 60 * d2, e) * u, u * 1.15, (0.45 + 0.4 * d2) * e, -1);
+// (the storm that used to pour in over every duel is gone: the sky stays empty, and darkens a little for his last stance)
+    if (d2 > 0.01) this.put(g, 'storm1', v.W * (0.5 + Math.sin(this.t * 0.05) * 0.02), lerp(-240, -96, d2) * u, u * 1.15, 0.28 * d2 * e, -1);
   }
   mists(g, v, pass) {
     const u = v.k * v.zoom, w = this.s.wind.w; for (let i = 0; i < 3; i++) {
