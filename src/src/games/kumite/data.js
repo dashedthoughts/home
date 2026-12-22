@@ -5,6 +5,7 @@
 //   hit/hurt boxes are [x0, y0, x1, y1] relative to the fighter's feet.
 //   h: 'high' | 'mid' (block either way), 'low' (crouch-block), 'over' (stand-block), 'throw' (cannot be blocked)
 //   tier: 1 light, 2 heavy, 3 special/EX, 4 super. Cancels go up a tier on contact (lights may chain twice).
+//   minY: a dive waits until this height on the way up, so a jump always shows before the overhead lands.
 //   kd: 0 no knockdown, 1 knockdown, 2 launch (juggle). lv = [back speed, up speed] for launches.
 export const TIER = { L: 1, H: 2, S: 3, U: 4, T: 0 };
 const D = { tier: 1, st: 4, ac: 2, rc: 8, dmg: 30, hs: 12, bs: 8, h: 'high', push: 6, kd: 0, jug: 1, mg: 22, chip: 0, cancel: true };
@@ -24,7 +25,7 @@ export const FIGHTERS = {
     id: 'rin', name: 'RIN', full: 'Rin Hayase', jp: '早瀬 凛', color: '#b8ff2e', ink: '#101208',
     style: 'Rushdown', bio: 'A bike courier who hates waiting. Fast kicks, no patience, always in your face.', stats: [3, 5, 2, 5],
     quote: ['Signed, sealed, delivered. You owe me a tip.', 'Too slow. My bike has more fight in it.', 'Next drop is across town. Keep up.'],
-    hp: 960, power: 1.24, walkF: 4.3, walkB: 3.4, jumpV: 12.4, jumpX: 4.7, grav: 0.62, dashF: [16, 118], dashB: [18, 92], hw: 25, hh: 158, ch: 102, scale: 0.96, meterRate: 1.1,
+    hp: 985, power: 1.24, walkF: 4.3, walkB: 3.4, jumpV: 12.4, jumpX: 4.7, grav: 0.62, dashF: [16, 118], dashB: [18, 92], hw: 25, hh: 158, ch: 102, scale: 0.96, meterRate: 1.1,
     moves: {
       L5: M({ name: 'Flick Jab', st: 3, ac: 2, rc: 7, dmg: 28, hs: 12, bs: 8, hit: [26, 108, 72, 136], push: 6 }),
       H5: M({ name: 'Courier Roundhouse', tier: 2, st: 8, ac: 3, rc: 16, dmg: 76, hs: 19, bs: 13, h: 'high', hit: [24, 92, 94, 132], push: 10, mg: 40 }),
@@ -35,7 +36,7 @@ export const FIGHTERS = {
       S: M({ name: 'Relay Knee', tier: 3, st: 10, ac: 4, rc: 21, dmg: 86, hs: 20, bs: 15, h: 'mid', kd: 2, lv: [2.8, 8.5], hit: [8, 68, 60, 124], push: 12, mg: 60, vel: [[3, 12, 7.5]], inv: [[2, 14, 'p']], sc: 1 }),
       fS: M({ name: 'Spoke Drop', tier: 3, st: 18, ac: 4, rc: 14, dmg: 80, hs: 18, bs: 10, h: 'over', hit: [10, 36, 72, 104], push: 9, mg: 60, vel: [[2, 20, 4.2]], hop: [3, 21, 46], inv: [[3, 21, 'p']] }),
       bS: M({ name: 'Kickstand', tier: 3, st: 4, ac: 6, rc: 25, dmg: 100, hs: 22, bs: 18, h: 'mid', kd: 2, lv: [1.6, 10.5], hit: [4, 84, 52, 182], push: 6, mg: 60, inv: [[0, 7, 's']], hop: [4, 24, 60], sc: 1 }),
-      jS: M({ name: 'Drop Off', tier: 3, st: 5, ac: 34, rc: 0, dmg: 62, hs: 16, bs: 9, h: 'over', air: 1, dive: [7.2, -8.5], landRec: 10, landRecHit: 5, hit: [6, -8, 48, 30], push: 7, mg: 50, chip: 0 }),
+      jS: M({ name: 'Drop Off', tier: 3, st: 9, minY: 62, ac: 34, rc: 0, dmg: 62, hs: 15, bs: 9, h: 'over', air: 1, dive: [7.2, -8.5], landRec: 10, landRecHit: 5, hit: [6, -8, 48, 30], push: 7, mg: 50, chip: 0 }),
       EX: M({ name: 'Express Knee', tier: 3, st: 6, ac: 10, rc: 22, dmg: 56, hs: 20, bs: 14, h: 'mid', kd: 2, lv: [2.2, 11], jug: 0, hits: 2, gap: 6, hit: [8, 60, 64, 140], push: 4, mg: 0, cost: 500, vel: [[2, 16, 9]], inv: [[0, 9, 's']] }),
       SU: M({ name: 'Last Mile', tier: 4, st: 6, ac: 10, rc: 30, dmg: 60, hs: 30, bs: 18, h: 'mid', kd: 2, jug: 0, hit: [0, 40, 70, 150], push: 4, mg: 0, cost: 1000, vel: [[2, 16, 11]], inv: [[0, 12, 'a']],
         seq: { dur: 70, hits: [[8, 40], [16, 40], [24, 44], [32, 44], [42, 50], [56, 90]], hold: [[0, 64, 0], [40, 70, 0], [56, 62, 50]], rel: 56, lv: [3.5, 11] } }),
@@ -48,19 +49,19 @@ export const FIGHTERS = {
     quote: ['Not on the list. Not tonight.', 'Doors close at two. You closed early.', 'Walk it off. Somewhere else.'],
     hp: 1220, power: 1.36, walkF: 3.2, walkB: 2.1, jumpV: 11.6, jumpX: 3.5, grav: 0.66, dashF: [22, 92], dashB: [24, 72], hw: 34, hh: 184, ch: 120, scale: 1.12, meterRate: 1.0,
     moves: {
-      L5: M({ name: 'Palm Shove', st: 5, ac: 3, rc: 9, dmg: 40, hs: 14, bs: 9, h: 'high', hit: [28, 104, 86, 140], push: 8 }),
-      H5: M({ name: 'Hammer Fist', tier: 2, st: 12, ac: 4, rc: 18, dmg: 108, hs: 21, bs: 14, h: 'mid', hit: [30, 84, 108, 160], push: 12, mg: 45 }),
-      L2: M({ name: 'Shin Check', st: 6, ac: 3, rc: 10, dmg: 36, hs: 13, bs: 9, h: 'low', hit: [24, 0, 88, 30], push: 7 }),
+      L5: M({ name: 'Palm Shove', st: 5, ac: 3, rc: 9, dmg: 40, hs: 16, bs: 9, h: 'high', hit: [28, 104, 86, 140], push: 8 }),
+      H5: M({ name: 'Hammer Fist', tier: 2, st: 14, ac: 4, rc: 18, dmg: 104, hs: 21, bs: 14, h: 'mid', hit: [30, 84, 108, 160], push: 12, mg: 45 }),
+      L2: M({ name: 'Shin Check', st: 6, ac: 3, rc: 10, dmg: 36, hs: 16, bs: 9, h: 'low', hit: [24, 0, 88, 30], push: 7 }),
       H2: M({ name: 'Rising Elbow', tier: 2, st: 8, ac: 4, rc: 21, dmg: 96, hs: 20, bs: 12, h: 'mid', kd: 2, lv: [1.4, 9], hit: [8, 96, 66, 214], push: 8, mg: 45, inv: [[3, 13, 'air']] }),
       Lj: M({ name: 'Air Elbow', st: 5, ac: 6, rc: 8, dmg: 50, hs: 15, bs: 10, h: 'over', air: 1, hit: [10, 40, 52, 92], push: 6 }),
       Hj: M({ name: 'Body Drop', tier: 2, st: 9, ac: 6, rc: 8, dmg: 96, hs: 18, bs: 13, h: 'over', air: 1, hit: [-12, -12, 64, 50], push: 8, mg: 45 }),
-      S: M({ name: 'Last Call', tier: 3, st: 7, ac: 2, rc: 34, dmg: 170, h: 'throw', kd: 1, lv: [3.5, 7], hit: [16, 30, 86, 150], mg: 80,
+      S: M({ name: 'Last Call', tier: 3, st: 7, ac: 2, rc: 34, dmg: 170, h: 'throw', kd: 1, lv: [3.5, 7], hit: [16, 46, 82, 150], mg: 80,
         grab: { tech: false, dur: 50, rel: 40, hold: [[0, 46, 0], [18, 30, 130], [34, 40, 150], [40, 60, 0]] } }),
       fS: M({ name: 'Doorway Lariat', tier: 3, st: 15, ac: 6, rc: 20, dmg: 112, hs: 22, bs: 14, h: 'mid', kd: 1, hit: [10, 100, 96, 156], push: 14, mg: 60, vel: [[4, 20, 5.2]], armor: [[3, 20, 1]] }),
       bS: M({ name: 'Velvet Rope', tier: 3, st: 5, ac: 7, rc: 26, dmg: 150, h: 'throw', kd: 1, lv: [3, 6], hit: [0, 96, 86, 236], mg: 70, inv: [[0, 11, 'air']],
         grab: { tech: false, air: true, dur: 40, rel: 30, hold: [[0, 44, 120], [16, 40, 170], [30, 56, 0]] } }),
       dS: M({ name: 'Closing Stomp', tier: 3, st: 14, ac: 3, rc: 18, dmg: 72, bs: 14, h: 'low', kd: 1, hit: [0, 0, 158, 22], push: 10, mg: 60 }),
-      EX: M({ name: 'Closing Time', tier: 3, st: 2, ac: 3, rc: 30, dmg: 270, h: 'throw', kd: 1, lv: [4, 8], hit: [8, 24, 112, 160], mg: 0, cost: 500, inv: [[0, 5, 's']],
+      EX: M({ name: 'Closing Time', tier: 3, st: 5, ac: 3, rc: 30, dmg: 270, h: 'throw', kd: 1, lv: [4, 8], hit: [8, 24, 112, 160], mg: 0, cost: 500, inv: [[0, 8, 's']],
         grab: { tech: false, dur: 56, rel: 46, hold: [[0, 46, 0], [20, 20, 150], [38, 46, 170], [46, 62, 0]] } }),
       SU: M({ name: 'Lights Out', tier: 4, st: 3, ac: 4, rc: 40, dmg: 390, h: 'throw', kd: 1, lv: [5, 9], hit: [0, 0, 126, 176], mg: 0, cost: 1000, inv: [[0, 8, 'a']],
         grab: { tech: false, dur: 84, rel: 72, hits: [[14, 60], [30, 70], [48, 80]], hold: [[0, 50, 0], [14, 50, 60], [30, 40, 180], [52, 20, 230], [72, 70, 0]] } }),
@@ -85,7 +86,7 @@ export const FIGHTERS = {
         proj: { at: 10, x: 30, y: 140, vx: 5.2, vy: 5.2, life: 70, r: 15, kind: 'lance', dmg: 76, hs: 20, bs: 10, h: 'mid', kd: 2, lv: [2, 8], push: 6, chip: 0.14 } }),
       dS: M({ name: 'Static Mine', tier: 3, st: 12, ac: 1, rc: 18, dmg: 84, h: 'low', mg: 40,
         proj: { at: 12, x: 96, y: 0, vx: 0, vy: 0, life: 260, r: 16, kind: 'mine', arm: 18, dmg: 74, hs: 20, bs: 14, h: 'low', kd: 2, lv: [1.5, 9], push: 6, chip: 0.14 } }),
-      bS: M({ name: 'Arc Field', tier: 3, st: 5, ac: 6, rc: 27, dmg: 92, hs: 20, bs: 16, h: 'mid', kd: 2, lv: [3.2, 8], hit: [-56, 0, 66, 176], push: 10, mg: 60, inv: [[0, 6, 's']] }),
+      bS: M({ name: 'Arc Field', tier: 3, st: 5, ac: 6, rc: 27, dmg: 120, hs: 20, bs: 16, h: 'mid', kd: 2, lv: [3.2, 8], hit: [-68, 0, 84, 176], push: 10, mg: 60, inv: [[0, 6, 's']] }),
       EX: M({ name: 'Moth Volley', tier: 3, st: 9, ac: 1, rc: 22, dmg: 60, h: 'mid', mg: 0, cost: 500,
         proj: { at: 9, x: 46, y: 82, vx: 9.5, vy: 0, life: 110, r: 18, kind: 'volley', dmg: 60, hits: 2, gap: 5, hs: 22, bs: 14, h: 'mid', kd: 2, lv: [3, 8], push: 8, chip: 0.14, jug: 0 } }),
       SU: M({ name: 'Swarm Protocol', tier: 4, st: 10, ac: 34, rc: 26, dmg: 40, hs: 14, bs: 10, h: 'mid', kd: 2, lv: [3, 10], jug: 0, hits: 8, gap: 4, hit: [40, 82, 720, 140], push: 1.6, mg: 0, cost: 1000, inv: [[0, 12, 'a']] }),
@@ -105,9 +106,9 @@ export const FIGHTERS = {
       Lj: M({ name: 'Flip Kick', st: 4, ac: 7, rc: 6, dmg: 38, hs: 14, bs: 10, h: 'over', air: 1, hit: [-24, 8, 42, 62], push: 5 }),
       Hj: M({ name: 'Axe Drop', tier: 2, st: 8, ac: 5, rc: 8, dmg: 72, hs: 17, bs: 12, h: 'over', air: 1, hit: [0, -10, 56, 46], push: 7, mg: 40 }),
       S: M({ name: 'Shade Step', tier: 3, st: 14, ac: 0, rc: 16, dmg: 0, mg: 20, inv: [[2, 16, 'a']], tp: { at: 12, dx: -72 } }),
-      fS: M({ name: 'Moon Arc', tier: 3, st: 15, ac: 5, rc: 12, dmg: 84, hs: 18, bs: 10, h: 'over', hit: [0, 40, 74, 112], push: 8, mg: 60, vel: [[2, 20, 6]], hop: [2, 22, 70], inv: [[4, 18, 'low']] }),
+      fS: M({ name: 'Moon Arc', tier: 3, st: 15, ac: 5, rc: 15, dmg: 84, hs: 18, bs: 10, h: 'over', hit: [0, 40, 74, 112], push: 8, mg: 60, vel: [[2, 20, 6]], hop: [2, 22, 70], inv: [[4, 18, 'low']] }),
       dS: M({ name: 'Low Shade', tier: 3, st: 9, ac: 9, rc: 20, dmg: 62, bs: 9, h: 'low', kd: 1, hit: [10, 0, 72, 30], push: 9, mg: 60, vel: [[4, 18, 8]], lp: [3, 20, 44], sc: 1 }),
-      bS: M({ name: 'Mirror Veil', tier: 3, st: 2, ac: 0, rc: 22, dmg: 0, mg: 20, parry: [2, 24], follow: 'VS' }),
+      bS: M({ name: 'Mirror Veil', tier: 3, st: 2, ac: 0, rc: 24, dmg: 0, mg: 20, parry: [2, 16], follow: 'VS' }),
       VS: M({ name: 'Veil Strike', tier: 3, st: 5, ac: 4, rc: 16, dmg: 120, hs: 24, bs: 14, h: 'mid', kd: 2, lv: [3, 9], hit: [0, 20, 76, 170], push: 8, mg: 60, inv: [[0, 9, 'a']], hidden: 1 }),
       EX: M({ name: 'Shade Strike', tier: 3, st: 14, ac: 4, rc: 18, dmg: 120, hs: 24, bs: 14, h: 'mid', kd: 2, lv: [2.5, 10], jug: 0, hit: [4, 40, 74, 160], push: 8, mg: 0, cost: 500, inv: [[0, 14, 'a']], tp: { at: 10, dx: -64 } }),
       SU: M({ name: 'Black Lantern', tier: 4, st: 6, ac: 10, rc: 30, dmg: 60, hs: 30, bs: 18, h: 'mid', kd: 2, jug: 0, hit: [0, 30, 120, 170], push: 4, mg: 0, cost: 1000, vel: [[2, 16, 12]], inv: [[0, 14, 'a']],
