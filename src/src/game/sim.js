@@ -440,7 +440,7 @@ export function createSim(opts = {}) {
         S.held = press;
         emit({ type: 'go', launch: S.launch });
       }
-    } else if (!S.roll && !S.launch && !S.held && S.raceT < 0.35 && (input.up || input.throttle > 0.5 || input.boost)) { // a beat late still counts: that is what 'as the lights turn green' means to a hand
+    } else if (!R.rolling && !S.launch && !S.held && S.raceT < 0.35 && (input.up || input.throttle > 0.5 || input.boost)) { // a beat late still counts: that is what 'as the lights turn green' means to a hand
       S.launch = S.raceT < 0.18 ? 'perfect' : 'good'; S.held = true;
       B.kick = Math.max(B.kick, S.launch === 'perfect' ? 0.45 : 0.2); S.boost = Math.min(1, S.boost + (S.launch === 'perfect' ? 0.3 : 0.12)); B.V = Math.max(B.V, S.launch === 'perfect' ? 2.6 : 1.2);
       emit({ type: 'launch', launch: S.launch });

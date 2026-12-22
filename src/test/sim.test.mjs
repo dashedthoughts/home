@@ -139,6 +139,7 @@ check('a well timed start beats a held throttle', () => {
 });
 check('a time trial starts rolling: the clock waits for the line, and nobody meets a wall on the way', () => {
   for (const hands of [(i) => { i.up = true; }, () => {}, driver(EXPERT), driver(KEYS)]) { let at = -1, t = 0; const r = play({ config: { mode: 'trial' }, max: 4, hands, each: (S) => { t += STEP; if (S.roll) { assert.equal(S.raceT, 0); assert.equal(S.rec.length, 0); } else if (at < 0) at = t; } }); say('rolling', at.toFixed(2), 's to the line'); assert.ok(at > 1.2 && at < 2.6, `${at}`); assert.ok(!r.all.some((e) => e.type === 'wall' && r.S.raceT < 0.1)); assert.equal(r.ev.go, 1); }
+  const tap = play({ config: { mode: 'trial' }, max: 4, hands: (i, S) => { i.up = S.raceT > 0.05; } }); assert.ok(!tap.ev.launch, 'no standing start, no launch bonus');
 });
 check('the table gives everyone a time, in order, and a race lap leaves a ghost', () => {
   const { end } = play({ config: { mode: 'race', difficulty: 'chill' }, hands: driver(EXPERT), seed: 2 }), t = end.standings; say('table', t.map((r) => `${r.name} ${r.home.toFixed(1)}`).join('  '));
