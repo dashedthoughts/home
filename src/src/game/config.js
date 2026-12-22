@@ -110,7 +110,7 @@ export const DEFAULT_CONFIG = {
   time: 'tokyo',
   weather: 'clear',
   difficulty: 'street',
-  assist: false,     // steers with the road and keeps you off the walls
+  assist: null,      // steers with the road and keeps you off the walls: null = on for touch, off for keys
   police: true,
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)

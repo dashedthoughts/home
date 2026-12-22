@@ -15,7 +15,7 @@ const KEYS = {
 };
 const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const clock = (t, d = 2) => { if (!t) return '-:--.--'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
-const cap = (n) => n[0] + n.slice(1).toLowerCase();
+const cap = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase());
 const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
 
@@ -66,7 +66,7 @@ const Hud = forwardRef(function Hud({ touch, metric }, ref) {
       const c = t.corner, f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.bust > 0.05 ? 'bust' : f && !(c && c.brake) ? 'fork' : c && (c.level > 1 || c.brake) ? 'turn' : '';
       cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'bust' || (sign === 'turn' && c.brake));
       if (sign === 'turn') { const d = TURN[c.level]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(c.dir)); put('signT', c.brake ? 'Brake' : c.level === 3 ? 'Hairpin' : 'Tight turn'); put('signS', c.dist > 4 ? `${Math.round(c.dist / 5) * 5} m` : 'now'); }
-      else if (sign === 'fork') { const d = 'M12 23V14L4 5M12 14L20 5M20 11V5H14'; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); put('signT', f.name); put('signS', f.in ? 'You are in' : 'Shortcut, keep right'); }
+      else if (sign === 'fork') { const d = 'M12 23V14L4 5M12 14L20 5M20 11V5H14'; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); put('signT', cap(f.name)); put('signS', f.in ? 'You are in' : 'Shortcut, keep right'); }
       else if (sign === 'bust') { put('signT', 'Move!'); put('signS', 'They are boxing you in'); const d = 'M12 3v11M12 19v2'; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } }
       // the map
       const p = spot(t.pi, t.s, t.x); e.me.setAttribute('transform', `translate(${p[0].toFixed(0)} ${p[1].toFixed(0)}) rotate(${(p[2] * 57.2958).toFixed(0)})`);
@@ -143,7 +143,7 @@ export default function Shell() {
   const input = useCallback(() => eng()?.input, []);
 
   const update = useCallback((patch) => setCfg((c) => { const next = { ...c, ...patch }; setRaceConfig(next); return next; }), []);
-  const engineCfg = useMemo(() => ({ ...cfg, auto: cfg.auto == null && touch ? true : cfg.auto, radio: cfg.radio || 'dracula' }), [cfg, touch]);
+  const engineCfg = useMemo(() => ({ ...cfg, auto: cfg.auto == null && touch ? true : cfg.auto, assist: cfg.assist == null ? touch : cfg.assist, radio: cfg.radio || 'dracula' }), [cfg, touch]);
   useEffect(() => { if (ready) eng()?.configure(engineCfg); }, [engineCfg, ready]);
 
   // where the car sits beside the panels
@@ -186,7 +186,7 @@ export default function Shell() {
       case 'drift-end': if (e.t > 1.4) say(`${e.t.toFixed(1)} s drift`, '', '', 1100); break;
       case 'nearmiss': break;
       case 'lap': say(e.final ? 'Final lap' : `Lap ${e.lap}`, clock(e.t), '', 2400); break;
-      case 'split': { if (e.last) break; const b = getBestBy(`rl:lap:${L.cfg.car}`); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), e.name, d < 0 ? 'good' : 'slow', 1700); } break; }
+      case 'split': { if (e.last) break; const b = getBestBy(`rl:lap:${L.cfg.car}`); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') say(e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', clock(e.time), 'good', 1600); break;
       case 'outro': setToast(null); setPhase('end'); setTimeout(() => setShown(true), 700); break;
       case 'pad-start': if (L.phase === 'race') togglePause(); else begin(); break;
@@ -211,13 +211,13 @@ export default function Shell() {
   const begin = useCallback((patch) => {
     const g = eng(); if (!g) return; const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch);
     setRadioOn(true); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
-    g.configure({ ...c, auto: c.auto == null && touch ? true : c.auto, radio: c.radio || 'dracula' });
+    g.configure({ ...c, auto: c.auto == null && touch ? true : c.auto, assist: c.assist == null ? touch : c.assist, radio: c.radio || 'dracula' });
     const gh = c.mode === 'trial' ? getBestBy(`rl:ghost:${c.car}`) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
     document.activeElement?.blur?.();
   }, [touch, update]);
-  const garage = useCallback(() => { const g = eng(); if (!g) return; setFinal(null); setShown(false); setToast(null); setPaused(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, []);
-  const togglePause = useCallback((v) => { const g = eng(); if (!g || live.current.phase !== 'race') return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) g.pause(); else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); live.current.paused = n; }, []);
+  const garage = useCallback(() => { const g = eng(); if (!g) return; setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, []);
+  const togglePause = useCallback((v) => { const g = eng(); if (!g || live.current.phase !== 'race') return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) g.pause(); else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); setMore(false); live.current.paused = n; }, []);
 
   useEffect(() => {
     const down = (e) => {
@@ -255,7 +255,7 @@ export default function Shell() {
       {cfg.music && cfg.radio === 'link' && <input type="text" className="rl-link" defaultValue={cfg.radioLink || ''} placeholder="Paste a YouTube link" aria-label="YouTube link" onChange={(e) => { if (parseYT(e.target.value.trim())) update({ radioLink: e.target.value.trim() }); }} />}
       <label className="rl-range"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value={cfg.volume} onChange={(e) => update({ volume: +e.target.value })} /></label>
       <div className="rl-switches">
-        <Switch label="Steering help" checked={cfg.assist} onChange={(v) => update({ assist: v })} />
+        <Switch label="Steering help" checked={cfg.assist == null ? touch : cfg.assist} onChange={(v) => update({ assist: v })} />
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
@@ -300,7 +300,6 @@ export default function Shell() {
             <CircuitMap names>{LABELS.map(([id, t, x, y, a]) => <text key={id} x={x} y={y} textAnchor={a}>{t}</text>)}<path className="rl-map__start" d={`M${spot(0, 0, -34)[0]} ${spot(0, 0, -34)[1]}L${spot(0, 0, 34)[0]} ${spot(0, 0, 34)[1]}`} /></CircuitMap>
             <p><b>Kite Bay Loop</b><span>6 km, two shortcuts</span><span>{bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span></p>
           </aside>
-          {more && <section className="rl-more" aria-label="More options"><header><h2>More</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setMore(false)}>×</button></header>{options}</section>}
         </div>
       )}
 
@@ -313,12 +312,14 @@ export default function Shell() {
               <button type="button" className="rl-btn" onClick={() => begin()}>Restart</button>
               {cfg.mode === 'free' && <button type="button" className="rl-btn" onClick={() => { togglePause(false); eng()?.park(); }}>Park here</button>}
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
+              <button type="button" className="rl-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>More</button>
             </div>
             {!touch && <dl className="rl-keys">{[['↑ ↓ ← →', 'Drive (or WASD)'], ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Boost'], ['C', 'Camera'], ['R', 'Restart'], ['M', 'Mute']].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
-          <section className="rl-pause__opts">{options}</section>
         </div>
       )}
+
+      {more && (phase === 'garage' || paused) && <section className="rl-more" aria-label="More options"><header><h2>More</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setMore(false)}>×</button></header>{options}</section>}
 
       {phase === 'end' && final && shown && (
         <div className="rl-end" role="dialog" aria-label="Results">
