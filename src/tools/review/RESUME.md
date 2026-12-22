@@ -20,6 +20,7 @@ workflow `physics-and-light`, branches wt/r-phys and wt/r-light.
 Added 21:15: owner: "Actually look at the map ... in the city of Forza Horizon 6. It is a great recreation of how Tokyo actually looks. You can look at real footage and maps of Tokyo as
 well, so that it looks really that way. It is as detailed as the real Tokyo is." Workflow `true-tokyo`: wt/r-true (turn the mirrored map the right way, real lots as data), r-true-west,
 r-true-east (street walls from real lots). Real data in rv/refs/tokyo. OpenStreetMap credit is required on the Redline page.
+Run ids of the later three: pass-and-routes wf_ab04879d-361, physics-and-light wf_a7b33b4c-e2b, true-tokyo wf_2d018238-c74. State at 21:06: all eight alive; the KAZE sample sheet passed the gate.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
