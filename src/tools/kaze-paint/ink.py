@@ -27,10 +27,15 @@ DAWN = (0.05, 0.42, 0.62)
 def mixp(a, b, t): return tuple(a[i] * (1 - t) + b[i] * t for i in range(3))
 
 # ---------- noise and paper ----------
-def noise(h, w, cell, rng, oct=1, gain=0.5):
+def noise(h, w, cell, rng, oct=1, gain=0.5, rot=False):
     """smooth value noise in 0..1, `cell` pixels per feature (cell may be (cy, cx))"""
     cy, cx = cell if isinstance(cell, tuple) else (cell, cell)
     out = np.zeros((h, w), np.float32); amp = 1.0; tot = 0.0
+    if rot:  # every octave on a grid turned its own way, so nothing in the water lines up with the edges of the sheet
+        for o in range(oct):
+            g = rng.random((67, 71)).astype(np.float32); a = .55 + o * .83; c, q = math.cos(a) / cx, math.sin(a) / cx; M = np.float32([[c, -q, rng.random() * 60], [q, c, rng.random() * 60]])
+            n = cv2.warpAffine(g, M, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_WRAP); out += n * amp; tot += amp; amp *= gain; cx = max(1.5, cx / 2)
+        return out / tot
     for o in range(oct):
         gh, gw = max(2, int(math.ceil(h / cy)) + 3), max(2, int(math.ceil(w / cx)) + 3)
         g = rng.random((gh, gw)).astype(np.float32)
@@ -59,7 +64,7 @@ TOOTH = _tooth()
 
 # ---------- bristles ----------
 @njit(cache=True, fastmath=True)
-def _bristles(buf, tooth, xs, ys, ws, pr, nb, off, ink, res, bn, dry0, dry1, dryp, ox, oy, side):
+def _bristles(buf, tooth, xs, ys, ws, pr, nb, off, ink, res, bn, dry0, dry1, dryp, ox, oy, side, sa, sb):
     H, W = buf.shape; T = tooth.shape[0]; n = len(xs); m = bn.shape[1]
     for i in range(n):
         j0 = max(0, i - 1); j1 = min(n - 1, i + 1)
@@ -67,6 +72,7 @@ def _bristles(buf, tooth, xs, ys, ws, pr, nb, off, ink, res, bn, dry0, dry1, dry
         u = i / max(1, n - 1); w = ws[i] * 0.5; dr = dry0 + (dry1 - dry0) * u ** dryp
         rad = max(0.62, ws[i] / nb * 0.95); ir = int(rad + 1.5)
         for b in range(nb):
+            if u < sa[b] or u > sb[b]: continue
             v = bn[b, int(u * (m - 1))]
             reserve = res[b] * 0.62 + v * 0.38
             a = (reserve - dr) * 3.2 + 0.35 if dr > 0 else 1.0
@@ -135,7 +141,7 @@ class Sheet:
         """a damp clean brush lifts ink back out (light shafts, mist, moon)"""
         y, x = at or (0, 0); h, w = m.shape; self.A[y:y + h, x:x + w] *= (1 - m)[..., None]
     # ---- the brush ----
-    def stroke(self, pts, w, D=1.6, dry=(0, .35), wet=.35, taper=(.12, .5), pig=INK, seed=None, nb=None, side=0., pool=.5, jit=0., dryp=1.4, sm=True, press=None, bleed=0.):
+    def stroke(self, pts, w, D=1.6, dry=(0, .35), wet=.35, taper=(.12, .5), pig=INK, seed=None, nb=None, side=0., pool=.5, jit=0., dryp=1.4, sm=True, press=None, bleed=0., rag=0.):
         """pts [(x, y[, pressure])...] in world units, w = full width. dry = how thirsty the brush is at start and end (0 wet, 1 gone)."""
         s = self.s; P = [(self.X(p[0]), self.Y(p[1]), p[2] if len(p) > 2 else 1.) for p in pts]
         R = self.R if seed is None else RNG(seed)
@@ -159,7 +165,10 @@ class Sheet:
         c = max(3, nb // 5); ink = np.interp(np.linspace(0, c - 1, nb), np.arange(c), R.uniform(.55, 1., c)) * R.uniform(.8, 1., nb)
         res = np.interp(np.linspace(0, c - 1, nb), np.arange(c), R.random(c)) * .55 + R.random(nb) * .45
         L = max(6, int(n / (14 * s)) + 4); bn = cv2.resize(R.random((nb, L)).astype(np.float32), (max(24, L * 6), nb), interpolation=cv2.INTER_LINEAR).astype(np.float64)
-        _bristles(buf, TOOTH, xs, ys, ws, np.clip(.55 + .45 * p * env ** .5, .1, 1.15), nb, off, ink, res, bn, float(dry[0]), float(dry[1]), float(dryp), float(X0), float(Y0), float(side))
+        sa, sb = np.full(nb, -1.), np.full(nb, 2.)
+        if rag > 0:  # the hairs do not all land, or leave, together
+            e = min(.3, rag * mw / n); c2 = max(3, nb // 4); q = lambda: np.interp(np.linspace(0, c2 - 1, nb), np.arange(c2), R.random(c2)); sa = e * (.75 * off ** 2 + .8 * q() + .35 * R.random(nb)); sb = 1 - e * (.75 * off ** 2 + .8 * q() + .35 * R.random(nb))
+        _bristles(buf, TOOTH, xs, ys, ws, np.clip(.55 + .45 * p * env ** .5, .1, 1.15), nb, off, ink, res, bn, float(dry[0]), float(dry[1]), float(dryp), float(X0), float(Y0), float(side), sa, sb)
         if wet > 0:
             r = max(.6, min(mw * .16, 5 * s)) * (0.5 + wet); g = cv2.GaussianBlur(buf, (0, 0), r)
             body = np.clip(g * 1.25, 0, 1); rim = np.clip(buf - g, 0, 1) * pool * 1.6  # ink carried to the edge of a wet stroke

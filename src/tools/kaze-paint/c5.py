@@ -133,7 +133,7 @@ def ground(S):
     for x, sg in ((B0, 1), (B1, -1)):  # the banks, where the brush came down hard
         for i in range(18): q = x - sg * R.uniform(-8, 60); y = G(5, q) + 10; l = R.uniform(60, 180); S.stroke([(q, y, .9), (q + sg * R.uniform(-4, 14), y + l * .5, 1), (q + sg * R.uniform(-4, 24), y + l, .5)], R.uniform(10, 34), R.uniform(1., 2.7), dry=(R.uniform(.05, .5), 1.05), taper=(.05, .4), pig=SOOT, side=sg * .6)
     # the islet: a hump of earth the bridge rests on, with the well and the old tree
-    V = view(S, 4380, -30, 5040, 190); X = V.xs()[None, :]; Y = V.ys()[:, None]; u = (X - 4710) / 300; top = G(5, 4710) + 3 + 92 * np.clip(np.abs(u), 0, 1.2) ** 3.4 + 5 * (V.noise(40, 3, seed=9) - .5); V.cover((np.clip((Y - top) / 1.5, 0, 1) * (np.abs(u) < 1) * np.clip((112 + 10 * V.noise(60, 2, seed=3) - Y) / 3, 0, 1)).astype(np.float32)); bloom(V, (np.clip((Y - top) / 12, 0, 1) * np.clip((104 - Y) / 14, 0, 1) * (np.abs(u) < .97)).astype(np.float32) * .95, 1.1, SOOT, 15, 70, .7, .14)
+    V = view(S, 4380, -30, 5040, 190); X = V.xs()[None, :]; Y = V.ys()[:, None]; u = (X - 4710) / 300; top = G(5, 4710) + 3 + 116 * np.clip(np.abs(u), 0, 1.2) ** 3. + 5 * (V.noise(40, 3, seed=9) - .5); V.cover((np.clip((Y - top) / 1.5, 0, 1) * (np.abs(u) < 1) * np.clip((112 + 10 * V.noise(60, 2, seed=3) - Y) / 3, 0, 1)).astype(np.float32)); bloom(V, (np.clip((Y - top) / 12, 0, 1) * np.clip((104 - Y) / 14, 0, 1) * (np.abs(u) < .97)).astype(np.float32) * .95, 1.1, SOOT, 15, 70, .7, .14)
     slab(S, 5, 4440, 4980, 2.8, SOOT, 12, pale=0, under=.9, pools=.5, tint=(PK, .5)); water(S, 4360, 5060, 100, 130, 1., n=26, seed=18, pig=LP); [tuft(S, x, G(5, x) + 3, 6, R.uniform(10, 26), 1.6 if i % 2 else 2.4, GREEN if i % 2 else INK, .3, i, 2.) for i, x in enumerate(R.uniform(4440, 4980, 26))]
     for i in range(170): x = R.uniform(1900, 7200); dab(S, x, G(5, x) + R.uniform(-1, 4), R.uniform(1.4, 3), 1.1, [PK, RS][i % 2], i)
 st.layer('ground', 1, 1, -640, -70, 7240, 190, 1.4, ground)
@@ -153,7 +153,7 @@ st.sprite('shrine', 90, 90, 45, 80, 2., lambda S: shrine(S, 0, 0, 66, 2.3, 13, P
 def haiku(S): rock(S, 0, 4, 52, 90, 2.2, seed=23, base=.5); [S.stroke([(-11 + q * 11 + S.R.uniform(-3, 0), -72 + k * 10, .8), (-8 + q * 11 + S.R.uniform(-3, 3), -66 + k * 10, 1)], 2.4, 2.2, dry=(0, .5)) for q in range(3) for k in range(6 - q % 2)]; [dab(S, S.R.uniform(-34, 36), S.R.uniform(-8, 4), 3, 1.1, PK, i) for i in range(16)]
 st.sprite('haiku', 120, 120, 58, 106, 1.8, haiku)
 def petal(S, i, pig, D): m = S.mask([(-5, 0), (-2, -3.4 + .6 * i), (4, -3), (6, -.6), (4.6, .4), (6, 1.6), (2, 3.2 - .5 * i), (-3, 2)], blur=.4); S.wash(m, D, pig, edge=1.2, cell=5)
-for i in range(3): st.sprite(f'petala{i}', 18, 14, 9, 7, 2.2, lambda S, i=i: petal(S, i, PK, .7)); st.sprite(f'petalb{i}', 18, 14, 9, 7, 2.2, lambda S, i=i: petal(S, i, RS, .8))
+for i in range(3): st.sprite(f'petala{i}', 18, 14, 9, 7, 2.2, lambda S, i=i: petal(S, i, PK, .36)); st.sprite(f'petalb{i}', 18, 14, 9, 7, 2.2, lambda S, i=i: petal(S, i, RS, .42))
 
 R = np.random.default_rng(15)
 for x in np.arange(B0 + 40, B1 - 120, 172):
