@@ -127,7 +127,14 @@ class Figure:
             dr = 3.4 if g.kind in ('tail', 'cape') else 2.4
             if g.kind in ('scarf', 'ribbon', 'mane'): dr = 7.5 if g.kind == 'scarf' else 3.2 if g.kind == 'mane' else 5.
             g.step(s.pins(g, J0), s.pins(g, J1), c0, c1, dt, wind, sub=sub, iters=it, drag=dr, guide0=s.guide(g, J0), guide1=s.guide(g, J1))
-    def snapshot(s): return [g.X.copy() for g in s.g]
+    def snapshot(s):
+        out = []
+        for g in s.g:
+            X = g.X.copy()
+            if g.kind == 'scarf': # it may lift and whip, but never flies forward across the man in front of him
+                x0 = X[:3, 0].mean(); f = X[:, 0]-x0; X[:, 0] = x0+np.where(f > 6, 6+14*np.tanh((f-6)/40.), f)
+            out.append(X)
+        return out
     def wave(s, X, ph, amp=1.):
         X = list(X)
         for i, g in enumerate(s.g):
