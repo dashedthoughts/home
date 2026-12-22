@@ -180,12 +180,15 @@ export class Game {
     if (own) return { target: own[0], yaw: own[1], pitch: own[2], dist: own[3] };
     const f = r.fronts ? r.fronts[0] : null; if (!f) return null;
     const x = (r.box[0] + r.box[3]) / 2, tall = r.box[4] > 40 && name !== 'sento';
-    return f[2] === 39 ? { target: [x, tall ? 12 : 9, 40], yaw: -1.12, pitch: tall ? 0.1 : 0.22, dist: tall ? 40 : 32 } : { target: [x, 9, 51], yaw: -2.02, pitch: 0.26, dist: 32 };
+    return f[2] === 39 ? { target: [x, tall ? 12 : 9, 40], yaw: -1.28, pitch: tall ? 0.1 : 0.22, dist: tall ? 34 : 28, street: 1 } : { target: [x, 9, 51], yaw: -1.86, pitch: 0.26, dist: 28, street: -1 };
   }
   _goTo(v, slow = true) {
     if (this.ui.mode === 'walk') return;
     const k = Math.min(1.7, this._aspectK()); this._userActed = true;
-    let yaw = v.yaw; while (yaw - this.orbitGoal.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - this.orbitGoal.yaw < -Math.PI) yaw += Math.PI * 2;
+    let yaw = v.yaw;
+    // a street view stays between the two rows of shops, however far a tall screen pushes it back
+    if (v.street) { const s = Math.acos(Math.min(1, 8 / (v.dist * k * Math.cos(v.pitch)))); yaw = v.street > 0 ? -s : s - Math.PI; }
+    while (yaw - this.orbitGoal.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - this.orbitGoal.yaw < -Math.PI) yaw += Math.PI * 2;
     this.orbitGoal = { target: [...v.target], yaw, pitch: v.pitch, dist: v.dist * k };
     this._ease = slow && !this.reduced ? 1 : 0;
   }
