@@ -1,386 +1,231 @@
 // REDLINE engine: binds the simulation, the WebGL world, post-processing, audio and input.
-//   createRedline(canvas, { mode: 'attract' | 'play', config, lite, reducedMotion, onTick, onEvent })
+//   createRedline(canvas, { mode: 'attract' | 'play', view, config, lite, reducedMotion, onTick, onEvent })
 import * as THREE from 'three';
-import { createSim, MAX } from './sim.js';
+import { createSim, STEP } from './sim.js';
 import { createWorld } from './render/world.js';
 import { createPost } from './render/post.js';
 import { createAudio } from './audio.js';
-import { DEFAULT_CONFIG, QUALITY, resolveQuality } from './config.js';
+import { wrap } from './track/circuit.js';
+import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
 
 export function webglAvailable() {
-  try {
-    const c = document.createElement('canvas');
-    return !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
-  } catch {
-    return false;
-  }
+  try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch { return false; }
 }
-
-const STEP = 1 / 120;
+const HERO = { ...QUALITY.low, pixels: 0.42e6, bloom: 0.3, reach: 620 };
 
 export function createRedline(canvas, opts = {}) {
-  const onTick = opts.onTick || (() => {});
-  const onEvent = opts.onEvent || (() => {});
-  const lite = !!opts.lite; // hero backdrop: cheaper settings
-  const reduced = !!opts.reducedMotion;
+  const onTick = opts.onTick || (() => {}), onEvent = opts.onEvent || (() => {});
+  const lite = !!opts.lite, reduced = !!opts.reducedMotion;
   let cfg = { ...DEFAULT_CONFIG, ...(opts.config || {}) };
   if (reduced) cfg.effects = 'reduced';
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: true });
-  // if the GPU driver resets, don't leave a dead black canvas: tell the shell so it can rebuild
-  let lost = false;
+  let lost = false; // if the GPU driver resets, tell the shell so it can rebuild instead of leaving a dead black canvas
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; onEvent({ type: 'context-lost' }); });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const exposure = () => 0.88 * (cfg.weather === 'rain' ? 0.8 : 1); // rain is bright: take it down to 80%
-  renderer.toneMappingExposure = exposure();
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the final pass does both
+  renderer.info.autoReset = false;
 
   const audio = lite ? null : getAudio();
   const sim = createSim({ mode: opts.mode || 'attract', config: cfg, onEvent: handle });
-  const world = createWorld(renderer, cfg);
+  const world = createWorld(renderer, cfg, { lite });
 
-  // ---- resolution: device ratio capped by quality, then adapted to hold frame rate ----
-  let effective = resolveQuality(cfg.quality);
-  const q = () => QUALITY[effective];
-  let scale = 1; // dynamic resolution multiplier (0.7..1), changed rarely and smoothly
-  const pixelRatio = () => {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    const budget = lite ? 0.4e6 : q().pixels;
-    const fit = Math.sqrt(budget / (w * h));
-    return Math.max(0.45, Math.min(window.devicePixelRatio || 1, fit)) * scale;
-  };
+  // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
+  let effective = resolveQuality(cfg.quality), scale = 1;
+  const q = () => (lite ? HERO : QUALITY[effective]);
+  const pixelRatio = () => { const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight); return Math.max(0.45, Math.min(window.devicePixelRatio || 1, Math.sqrt(q().pixels / (w * h)))) * scale; };
+  const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom });
   renderer.setPixelRatio(pixelRatio());
-  let post = createPost(renderer, world.scene, world.camera, { samples: lite ? 0 : q().samples, bloom: lite ? 0.3 : q().bloom });
-
+  world.applyQuality(q());
+  let post = makePost();
   function resize() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(w, h, false);
-    post.setSize(w, h);
-    world.resize(w, h);
+    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight), pr = pixelRatio();
+    renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.setSize(w, h); world.resize(w, h); world.sizeMirror(w * pr, h * pr);
   }
-  world.applyQuality(lite ? { ...QUALITY.low, extras: false } : q());
-  // compile every shader up front (including things that appear later: tunnel, finale), so nothing hitches mid-run
-  try { world.precompile(renderer); } catch { /* best effort */ }
-  function rebuildPost() {
-    post.dispose();
-    renderer.setPixelRatio(pixelRatio());
-    post = createPost(renderer, world.scene, world.camera, { samples: lite ? 0 : q().samples, bloom: lite ? 0.3 : q().bloom });
-    world.applyQuality(lite ? { ...QUALITY.low, extras: false } : q());
-    resize();
-  }
-  const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
+  try { world.precompile(); } catch { /* best effort */ }
   resize();
+  function rebuild() { post.dispose(); renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); }
 
-  // ---- events: game feel lives here (sound + particles), then forwarded to the UI ----
+  // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e) {
-    const S = sim.S;
+    const S = sim?.S;
     switch (e.type) {
-      case 'shard': world.burst('shard', e.x); audio?.sfx('shard', e.chain); break;
-      case 'casefile': world.burst('file', S.x); audio?.sfx('file'); break;
+      case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
       case 'nearmiss': audio?.sfx('nearmiss'); break;
-      case 'slipstream': world.burst('slip', S.x); audio?.sfx('slip'); break;
-      case 'hit': world.burst('crash', e.x, e); audio?.sfx('crash', e.sev); break;
-      case 'slam': world.burst('slam', e.x); audio?.sfx('crash', 0.4); break;
-      case 'bump': world.burst('bump', e.x); audio?.sfx('scrape'); break;
-      case 'parried': audio?.sfx('ui'); break;
-      case 'blocked': audio?.sfx('count'); break;
-      case 'sprint': audio?.sfx('go'); break;
-      case 'scrape': audio?.sfx('scrape'); break;
-      case 'strike': world.burst('strike', e.x); audio?.sfx('hit'); break;
-      case 'struck': world.burst('strike', e.x); audio?.sfx('scrape'); break;
-      case 'whiff': audio?.sfx('ui'); break;
+      case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.sev); rumble(e.sev, 90 + 200 * e.sev); break;
+      case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.sev * 0.8); rumble(e.sev, 80 + 160 * e.sev); break;
+      case 'smash': world.burst('smash', 0, { S }); audio?.sfx('wood'); rumble(0.5, 120); break;
+      case 'shift': audio?.sfx(e.up ? 'shift' : 'pop'); break;
+      case 'drift-end': if (e.kick) audio?.sfx('slip'); break;
       case 'police': audio?.sfx('glitch'); break;
-      case 'power': world.burst(e.kind, e.x); audio?.sfx(e.kind === 'nitro' ? 'slip' : 'file'); break;
-      case 'busted': world.burst('hit', S.x); audio?.sfx('hit'); break;
-      case 'escaped': audio?.sfx('file'); break;
-      case 'glitch': audio?.sfx('glitch'); break;
+      case 'escaped': case 'overtake': audio?.sfx('split'); break;
+      case 'split': audio?.sfx('split'); break;
       case 'count': audio?.sfx('count'); break;
       case 'go': audio?.sfx('go'); break;
-      case 'over': audio?.sfx('over'); break; // the music plays on through the results
-      case 'junction': audio?.sfx('slip'); break;
-      case 'finale': audio?.sfx('file'); break;
-      case 'complete': audio?.engine(false, 0, false); break;
+      case 'over': audio?.sfx('over'); startOutro(e); break;
+      case 'complete': audio?.sfx(e.reason === 'finish' && e.pos > 1 && e.mode === 'race' ? 'split' : 'win'); startOutro(e); break;
       default:
     }
     onEvent(e);
   }
 
-  // ---- gamepad ----
-  let padStart = false;
-  function pollPad() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : null;
-    let p = null;
-    if (pads) for (let k = 0; k < pads.length; k++) if (pads[k] && pads[k].connected) { p = pads[k]; break; }
-    if (!p) return null;
-    const ax = Math.abs(p.axes[0]) > 0.15 ? p.axes[0] : 0;
-    const b = (i) => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.3));
-    const start = b(9);
-    if (start && !padStart) onEvent({ type: 'pad-start' });
-    padStart = start;
-    return { axis: ax + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), boost: b(0) || b(7) || b(5), brake: b(1) || b(6) || b(4) };
+  // ---- the closing shot: the run rolls on for a moment, a quick fade, then the car where it ended up
+  let outro = null;
+  function startOutro(e) {
+    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && e.mode === 'race' ? (e.pos === 1 ? 'win' : 'lose') : 'dawn';
+    outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : 1.7, done: false };
+  }
+  function stepOutro(dt) {
+    if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
+    outro.t += dt; const { t, cut } = outro;
+    post.lens.uFade.value = t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
+    if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); onEvent({ type: 'outro', kind: outro.kind }); }
   }
 
-  // ---- loop ----
-  let raf = 0, running = false, paused = false, last = 0, acc = 0, tick = 0;
-  let frameAvg = 16, slowFor = 0, fastFor = 0, lastScaleChange = 0;
-  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: 'chase' };
-  const keyInput = { left: false, right: false, boost: false, brake: false, strike: false, wheelie: false };
+  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera
+  const padWas = {};
+  let pad = null;
+  function pollPad() {
+    const list = navigator.getGamepads ? navigator.getGamepads() : null; let p = null;
+    if (list) for (let k = 0; k < list.length; k++) if (list[k] && list[k].connected) { p = list[k]; break; }
+    pad = p; if (!p) return null;
+    const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
+    hit(9, 'pad-start'); hit(3, 'pad-cam'); hit(0, 'pad-a');
+    let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
+    return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || v(5) > 0.5, hand: v(2) > 0.5 || v(1) > 0.5 };
+  }
+  function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
+
+  // ---- input the page writes to
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0 };
+  function feed() {
+    const p = pollPad(), I = sim.input;
+    I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
+    I.hand = input.hand || !!p?.hand; I.boost = input.boost || !!p?.boost;
+    I.axis = (p ? p.axis : 0) + input.axis; I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
+    I.auto = !p && (cfg.auto == null ? isPhone() || !!opts.touch : !!cfg.auto);
+  }
+
+  // ---- loop
+  let raf = 0, running = false, paused = false, last = 0, acc = 0, tick = 0, frameAvg = 16, slowFor = 0, fastFor = 0, lastScale = 0;
+  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: 'chase', orbit: null, frame: null };
+
+  function draw(dt) {
+    renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
+    world.update(sim, dt, fx);
+    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && !world.outro();
+    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
+    L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
+    L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
+    world.renderMirror();
+    post.render(dt || 0.016);
+  }
+  function sound() {
+    if (!audio || sim.mode !== 'play') return;
+    const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
+    let near = 1e9; for (const c of S.cops) near = Math.min(near, Math.abs(c.d - S.d));
+    audio.drive({ rpm: B.rpm, load: S.over || S.done ? 0.1 : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, wall: S.wall && B.V > 5, siren: S.cops.length && !S.over ? Math.max(0.15, 1 - near / 140) : 0, bike: !!S.car.bike });
+    audio.tunnel(S.tunnel);
+  }
+  function advanceSim(dt) { if (fx.view === 'showroom' || world.outro()) { acc = 0; return; } acc += dt; while (acc >= STEP) { sim.step(STEP); acc -= STEP; } }
 
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    const dtRaw = Math.min(0.1, (now - last) / 1000 || 0.016);
-    last = now;
+    const raw = Math.min(0.1, (now - last) / 1000 || 0.016); last = now;
     if (paused || lost) return;
-
-    // input merge (keys + touch + pad); attract mode drives itself
-    if (sim.mode === 'play') {
-      const pad = pollPad();
-      sim.input.left = keyInput.left;
-      sim.input.right = keyInput.right;
-      sim.input.boost = keyInput.boost || !!pad?.boost;
-      sim.input.brake = keyInput.brake || !!pad?.brake;
-      // one-shot actions: a press fires once
-      if (keyInput.strike) { sim.input.strike = true; keyInput.strike = false; }
-      if (keyInput.wheelie) { sim.input.wheelie = true; keyInput.wheelie = false; }
-      sim.input.axis = pad ? pad.axis : 0;
-    }
-
-    acc += Math.min(dtRaw, 0.05);
-    if (fx.view === 'showroom') acc = 0; // parked: the world holds still, only the camera moves
-    while (acc >= STEP) { sim.step(STEP); acc -= STEP; }
-    const dt = Math.min(dtRaw, 0.05);
-    const S = sim.S;
-    fx.full = cfg.effects !== 'reduced';
-    world.update(sim, dt, fx);
-
-    const L = post.lens;
-    const sp = S.speed / MAX;
-    L.uTime.value += dt;
-    // effects stay in the background: lighter speed blur, softer glitch and flash
-    L.uSpeed.value = fx.full ? sp * 0.6 : 0;
-    L.uGlitch.value = S.glitch > 0 ? (fx.full ? 0.3 + 0.2 * Math.random() : 0) : 0;
-    L.uFlash.value = fx.full && S.flash > 0 ? S.flash * 0.9 : 0;
-    L.uBoost.value = S.slip > 0 ? Math.min(1, S.slip) : 0;
-    const linesT = !lite && fx.full && fx.view !== 'showroom' && (S.overclock || S.slip > 0) ? Math.min(1, (sp - 0.7) * 2.5) : 0;
-    if (S.inTunnel && fx.full) L.uSpeed.value *= 1.35; // walls close in: the tunnel reads faster
-    if (lite) L.uSpeed.value *= 0.55;
-    L.uLines.value += (Math.max(0, linesT) - L.uLines.value) * Math.min(1, dt * 6);
-    if (fx.view === 'showroom') L.uSpeed.value = 0;
-    // the hero backdrop only needs 30fps: render every other frame, keep the sim at full rate
-    if (!lite || tick % 2 === 0) post.render(dt);
-
-    if (audio && sim.mode === 'play') { audio.engine(S.count <= 0 && !S.over, sp, S.overclock); audio.tunnel(!!S.inTunnel && !S.over); }
-
-    // dynamic resolution: keep ~60fps, recover when there's headroom
-    frameAvg += (dtRaw * 1000 - frameAvg) * 0.03;
-    // "fast" = holding 60 (a vsync-locked 60 Hz display never reports < 16.7 ms, so a < 15 ms test never recovered)
-    if (frameAvg > 21) { slowFor += dtRaw; fastFor = 0; } else if (frameAvg < 17.6) { fastFor += dtRaw; slowFor = 0; } else { slowFor = fastFor = 0; }
-    if (now - lastScaleChange > 5000) {
-      if (slowFor > 2.5 && scale > 0.7) { scale = Math.max(0.7, scale - 0.1); slowFor = 0; lastScaleChange = now; resize(); }
-      else if (slowFor > 3 && cfg.quality === 'auto' && effective !== 'low' && !lite) {
-        // AUTO governor: still slow at the lowest resolution step, so drop to LOW for this device
-        effective = 'low'; scale = 1; slowFor = 0; lastScaleChange = now;
-        rebuildPost();
-        onEvent({ type: 'quality-auto', to: 'low' });
-      }
-      else if (fastFor > 8 && scale < 1) { scale = Math.min(1, scale + 0.1); fastFor = 0; lastScaleChange = now; resize(); }
-    }
-
-    if (++tick % 6 === 0) emitTick();
+    if (sim.mode === 'play') feed();
+    const dt = Math.min(raw, 0.05);
+    advanceSim(dt); stepOutro(dt); sound();
+    tick++;
+    if (lite) { hold += dt; if (tick % 2 === 0) { draw(hold); hold = 0; } } else draw(dt); // the hero backdrop only needs 30
+    govern(raw, now);
+    if (tick % 3 === 0) emitTick();
+  }
+  let hold = 0;
+  function govern(raw, now) {
+    frameAvg += (raw * 1000 - frameAvg) * 0.03;
+    if (frameAvg > 21) { slowFor += raw; fastFor = 0; } else if (frameAvg < 17.6) { fastFor += raw; slowFor = 0; } else slowFor = fastFor = 0;
+    if (now - lastScale < 4000) return;
+    if (slowFor > 2 && scale > 0.7) { scale = Math.max(0.7, scale - 0.15); slowFor = 0; lastScale = now; resize(); }
+    else if (slowFor > 3 && cfg.quality === 'auto' && effective !== 'low' && !lite) { effective = 'low'; scale = 1; slowFor = 0; lastScale = now; rebuild(); onEvent({ type: 'quality-auto', to: 'low' }); }
+    else if (fastFor > 9 && scale < 1) { scale = Math.min(1, scale + 0.15); fastFor = 0; lastScale = now; resize(); }
   }
 
+  const T = {}, near = [];
   function emitTick() {
-    const S = sim.S;
-    onTick({
-      score: Math.round(S.score),
-      kmh: Math.round(S.speed * 3.6),
-      heat: Math.round(S.heat),
-      glitch: S.glitch > 0,
-      overclock: !!S.overclock,
-      slip: S.slip > 0,
-      draft: S.draft,
-      lives: S.lives,
-      maxLives: S.maxLives,
-      shards: S.shards,
-      files: S.files,
-      chain: S.chain,
-      mult: 1 + Math.min(4, Math.floor(S.chain / 6)),
-      nearMisses: S.nearMisses,
-      count: S.count,
-      over: S.over,
-      km: (S.dist / 1000).toFixed(1),
-      route: S.route,
-      sector: S.sector,
-      toJunction: Math.max(0, Math.round(S.nextJunction - S.z)),
-      finale: S.finale,
-      // a turn is coming when the road ahead bends hard and differently from where we are now
-      // the bend sign comes from the sim (sim.js updateBend): the old rule for what is a turn, looked for ~2.6 s ahead, held 1.5 s
-      bend: S.bend.dir * S.bend.level,
-      cam: fx.cam,
-      race: cfg.race !== false, free: cfg.race === false,
-      wanted: Math.floor((S.wanted || 0) + 1e-6),
-      heatOnYou: Math.min(1, (S.wanted || 0) % 1 || (S.wanted >= 3 ? 1 : 0)),
-      wet: !!S.wet, aqua: S.aqua > 0.5, tunnel: !!S.inTunnel, sprint: !!S.sprint, zen: !!cfg.zen,
-      ghost: S.ghost > 0 ? Math.ceil(S.ghost) : 0,
-      beside: !!(cfg.race !== false && S.rival && ((Math.abs(S.rival.z - S.z) < 6 && Math.abs(S.rival.x - S.x) < 4.4) || (S.cops || []).some((k) => Math.abs(k.z - S.z) < 6 && Math.abs(k.x - S.x) < 4.4)) && S.strikeCd <= 0),
-      copGap: S.cops && S.cops.length ? Math.round(Math.min(...S.cops.map((k) => S.z - k.z))) : null,
-      cops: S.cops ? S.cops.length : 0,
-      bust: Math.min(1, S.bust || 0),
-      swarm: (S.swarmT || 0) > 0,
-      pos: S.pos,
-      rivalGap: Math.round(S.rival ? S.rival.z - S.z : 0),
+    const S = sim.S, B = S.B;
+    near.length = 0; for (const r of S.rivals) near.push({ id: r.id, s: wrap(r.d), x: r.x });
+    let ahead = null, behind = null; for (const r of S.rivals) { const g = r.d - S.d; if (g > 0 && (!ahead || g < ahead.g)) ahead = { name: r.name, g }; if (g <= 0 && (!behind || g > behind.g)) behind = { name: r.name, g }; }
+    const pace = Math.max(12, B.V);
+    Object.assign(T, {
+      kmh: Math.round(Math.abs(B.V) * 3.6), heat: Math.round(Math.min(100, S.boost * 100)), gear: B.V < -0.3 ? 'R' : B.gear, rpm: B.rpm, boost: S.boost, boosting: B.boosting, drift: B.drift ? B.driftT : 0, draft: S.draft,
+      hp: S.hp, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
+      files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
+      rivals: near, cops: S.cops.map((c) => wrap(c.d)), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
     });
+    onTick({ ...T });
   }
 
-  function start() {
-    if (running) return;
-    running = true;
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
-  }
-
-  // reduced motion in attract (the hero, the garage): no loop, one settled frame for the current view.
-  // The camera, fov and light blends ease towards their targets over time, so step them to rest first;
-  // the showroom holds one three-quarter angle instead of orbiting.
+  function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+  // reduced motion on the home page and in the garage: no loop, one settled frame
   const stillNow = () => reduced && sim.mode === 'attract';
   function still() {
-    if (fx.view !== 'showroom') for (let i = 0; i < 30; i++) sim.step(STEP);
-    const orbit = fx.orbit;
-    if (fx.view === 'showroom' && orbit == null) fx.orbit = 0.6;
-    fx.full = false;
-    for (let i = 0; i < 40; i++) world.update(sim, 0.05, fx);
-    fx.orbit = orbit;
-    for (let i = 0; i < 3; i++) post.render(0.016);
-    emitTick();
+    if (fx.view !== 'showroom') for (let i = 0; i < 60; i++) sim.step(STEP);
+    const was = fx.orbit; if (fx.view === 'showroom' && was == null) fx.orbit = 0.6;
+    fx.full = false; for (let i = 0; i < 30; i++) world.update(sim, 0.05, fx); draw(0); fx.orbit = was; emitTick();
   }
+  const clearInput = () => Object.keys(input).forEach((k) => { input[k] = typeof input[k] === 'boolean' ? false : 0; });
+  const music = () => cfg.music && cfg.radio === 'synth';
 
   const api = {
-    input: keyInput,
-    start() {
-      if (reduced && sim.mode === 'attract') return;
-      start();
-    },
-    pause() { paused = true; audio?.engine(false, 0, false); },
-    resume() {
-      paused = false; last = performance.now();
-      if (reduced && sim.mode === 'attract') return; // the still frame stays still, as in start()
-      if (!running) start();
-    },
+    input,
+    start() { if (!stillNow()) start(); },
+    pause() { paused = true; audio?.quiet(); },
+    resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
-    restart() {
-      Object.keys(keyInput).forEach((k) => (keyInput[k] = false));
-      sim.reset();
-      paused = false;
-      if (stillNow()) {
-        // back to the garage under reduced motion: stop the loop the race was using and hold a still
-        running = false;
-        cancelAnimationFrame(raf);
-        still();
-        return;
-      }
-      if (!running) start();
-      emitTick();
+    restart(seed) {
+      clearInput(); outro = null; world.setOutro(null); post.lens.uFade.value = 0; acc = 0;
+      sim.reset(typeof seed === 'number' ? seed : undefined); world.snap(); paused = false;
+      if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
+      if (!running) start(); emitTick();
     },
-    cycleCam() {
-      const order = ['chase', 'far', 'bumper'];
-      fx.cam = order[(order.indexOf(fx.cam) + 1) % order.length];
-      emitTick();
-      return fx.cam;
-    },
-    orbit(a) { fx.orbit = a; },
-    get scene() { return world.scene; }, // test hook // test hook: freeze the showroom camera at an angle (null = orbit)
-    setView(v) {
-      fx.view = v;
-      if (v === 'showroom') {
-        sim.S.speed = 0;
-        sim.S.x = 0;
-        sim.S.vx = 0;
-        sim.S.overclock = false;
-        sim.S.slip = 0;
-        sim.S.cars.length = 0;
-        sim.S.shardList.length = 0;
-      }
-      if (stillNow() && !running) still();
-    },
+    cycleCam() { const o = ['chase', 'far', 'bumper']; fx.cam = o[(o.indexOf(fx.cam) + 1) % o.length]; world.snap(); return fx.cam; },
+    orbit(a) { fx.orbit = a; if (stillNow() && !running) still(); },
+    /** where the car sits in the showroom and closing shots: -0.5..0.5 of the screen, and how close */
+    frame(f) { fx.frame = f; if (!running || paused) draw(0); },
+    setView(v) { fx.view = v; world.snap(); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m);
-      if (m === 'play' && audio) {
-        audio.unlock();
-        audio.configure({ sound: cfg.sound, music: (cfg.music && cfg.radio === 'synth'), volume: cfg.volume });
-        if ((cfg.music && cfg.radio === 'synth')) audio.musicStart();
-      }
-      if (m !== 'play') audio?.engine(false, 0, false); // engine note off; music keeps going in the menus
+      if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
+      if (m !== 'play') audio?.quiet();
     },
     configure(next) {
-      const prevQ = cfg.quality;
-      cfg = { ...cfg, ...next };
-      if (reduced) cfg.effects = 'reduced';
-      renderer.toneMappingExposure = exposure();
-      sim.configure(cfg);
-      world.applyConfig(cfg);
-      if (audio) {
-        audio.configure({ sound: cfg.sound, music: (cfg.music && cfg.radio === 'synth'), volume: cfg.volume });
-        if (sim.mode === 'play' && !sim.S.over) (cfg.music && cfg.radio === 'synth') ? audio.musicStart() : audio.musicStop();
-      }
-      if (prevQ !== cfg.quality) {
-        effective = resolveQuality(cfg.quality);
-        scale = 1;
-        rebuildPost();
-      }
-      if (stillNow() && !running) still();
-      else if (!running || paused) { world.update(sim, 0, fx); post.render(0); }
+      const pq = cfg.quality; cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
+      sim.configure(cfg); world.applyConfig(cfg);
+      if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
+      if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); scale = 1; rebuild(); }
+      if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
-    // test hook: advance the simulation by `sec` seconds, then draw one frame
-    advance(sec) {
-      if (fx.view === 'showroom') sec = 0;
-      Object.assign(sim.input, { left: keyInput.left, right: keyInput.right, boost: keyInput.boost, brake: keyInput.brake });
-      if (keyInput.strike) { sim.input.strike = true; keyInput.strike = false; }
-      if (keyInput.wheelie) { sim.input.wheelie = true; keyInput.wheelie = false; }
-      const n = Math.round(sec / STEP);
-      for (let i = 0; i < n; i++) {
-        sim.step(STEP);
-        if (i % 12 === 0) world.update(sim, STEP * 12, fx);
-      }
-      world.update(sim, 0.016, fx);
-      post.render(0.016);
-      emitTick();
+    park() { sim.park(); },
+    setGhost(g) { sim.setGhost(g); },
+    /** test hook: run the game forward by `sec` seconds, then draw one frame */
+    advance(sec, dtDraw = 1 / 30) {
+      feed(); let left = sec;
+      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); stepOutro(d); world.update(sim, d, fx); left -= d; }
+      draw(1e-4); emitTick();
     },
-    uiSound(name) { audio?.unlock(); audio?.sfx(name); },
-    state: () => sim.S,
-    drawList: () => {
-      const rows = {};
-      world.scene.traverseVisible((o) => {
-        if (!(o.isMesh || o.isLine || o.isPoints)) return;
-        const k = (o.material?.type || '?') + (o.isInstancedMesh ? ' (instanced)' : '');
-        rows[k] = rows[k] || { n: 0, tris: 0 };
-        rows[k].n++;
-        const g = o.geometry, idx = g.index ? g.index.count : g.attributes.position.count;
-        rows[k].tris += Math.round((idx / 3) * (o.isInstancedMesh ? o.count : 1));
-      });
-      return rows;
-    },
+    uiSound(n) { audio?.unlock(); audio?.sfx(n); },
+    state: () => sim.S, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
     quality: () => effective,
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
-    get lens() { return post.lens; },
-    get mode() { return sim.mode; },
-    destroy() {
-      running = false;
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      audio?.engine(false, 0, false);
-      audio?.musicStop();
-      post.dispose();
-      world.dispose();
-      renderer.dispose();
-    },
+    get lens() { return post.lens; }, get mode() { return sim.mode; },
+    destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); audio?.quiet(); audio?.musicStop(); post.dispose(); world.dispose(); renderer.dispose(); },
   };
-  if (fx.view === 'showroom') api.setView('showroom');
-  else if (stillNow()) still();
+  ro.observe(canvas);
+  if (stillNow()) still();
   return api;
 }

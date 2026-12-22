@@ -40,44 +40,28 @@ export const GLOWS = [
   { name: 'OFF', color: null },
 ];
 
-// Time of day sets the sky, fog, light and the colour of the city.
+// Time of day: sky, haze, ambient light and the colour of the windows. Blacks stay black; colour comes from lamps.
+// win = warm, neutral, and two accents that only a few windows get. body = moon or sun: direction, size (radians), colour
 export const TIMES = {
-  // the default world: a sleepless city at 2am. Fluorescent whites, sodium amber, red beacons, red haze on the horizon.
   tokyo: {
-    name: 'MIDNIGHT TOKYO',
-    zenith: '#02040c', horizon: '#141c40', glow: '#ff3326', fog: '#0a0d1e',
-    body: { kind: 'moon', color: '#f4f1ff', size: 70, y: 280 },
-    hemi: ['#5a6cff', '#040509', 0.35], key: ['#c8d4ff', 0.25],
-    windows: ['#eef4ff', '#ffd39a', '#ff2a3a', '#8feaff'], stars: 0.06, fogDensity: 0.0032,
-    searchlights: true,
+    name: 'MIDNIGHT', zenith: '#03050d', horizon: '#141c38', glow: '#8a5a3c', fog: '#0a0e1c', fogTop: '#161f3c', amb: '#27304f',
+    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0.35, body: [-0.5, 0.42, -0.75, 0.028], bodyColor: '#e8ecff', haze: 0.0013, day: 0,
   },
   dusk: {
-    name: 'DUSK',
-    zenith: '#0a0726', horizon: '#ff5a4e', glow: '#ffb347', fog: '#2b1140',
-    body: { kind: 'moon', color: '#ffe9d6', size: 120, y: 190 },
-    hemi: ['#ff9a6a', '#0b0720', 0.65], key: ['#ffc58a', 0.5],
-    windows: ['#00e5ff', '#ffb347', '#ffe36b', '#7ff3ff'], stars: 0.8, fogDensity: 0.0024,
+    name: 'DUSK', zenith: '#0c1033', horizon: '#8a3f45', glow: '#d9774a', fog: '#2a2038', fogTop: '#5a3448', amb: '#4a4468',
+    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0.25, body: [0.6, 0.3, -0.7, 0.032], bodyColor: '#ffe9d6', haze: 0.0013, day: 0.12,
   },
   midnight: {
-    name: 'NEON BLUE',
-    zenith: '#02030c', horizon: '#1f2f7a', glow: '#3a5bff', fog: '#0b1030',
-    body: { kind: 'moon', color: '#dfe9ff', size: 70, y: 260 },
-    hemi: ['#4a62ff', '#05060f', 0.45], key: ['#9fb4ff', 0.3],
-    windows: ['#00f0ff', '#ff2bd6', '#b8ff2e', '#e6ecff'], stars: 1.0, fogDensity: 0.0036,
+    name: 'BLUE HOUR', zenith: '#040a22', horizon: '#1f3f78', glow: '#4a78b8', fog: '#0c1a36', fogTop: '#1b3462', amb: '#30477a',
+    win: ['#ffd29a', '#eef4ff', '#ffb060', '#8fd8ff'], stars: 0.6, body: [-0.5, 0.42, -0.75, 0.03], bodyColor: '#dfe9ff', haze: 0.0012, day: 0,
   },
   dawn: {
-    name: 'DAWN',
-    zenith: '#1a1440', horizon: '#ffb36b', glow: '#ffd36b', fog: '#7a3a5c',
-    body: { kind: 'sun', color: '#ffd84a', size: 150, y: 110 },
-    hemi: ['#ffb07a', '#1a1022', 0.7], key: ['#ffcf8a', 0.5],
-    windows: ['#fcee0a', '#ff8a3d', '#ff2bd6', '#ffe2b0'], stars: 0, fogDensity: 0.0038,
+    name: 'DAWN', zenith: '#22305e', horizon: '#f09a62', glow: '#ffb27a', fog: '#6b5468', fogTop: '#c98468', amb: '#6d6a90',
+    win: ['#ffc98a', '#fff1d8', '#ff9a4a', '#a9dcff'], stars: 0, body: [-0.86, 0.075, -0.5, 0.05], bodyColor: '#ffd9a0', haze: 0.0012, day: 0.55,
   },
   outrun: {
-    name: 'OUTRUN',
-    zenith: '#120828', horizon: '#ff3f8e', glow: '#ff7a59', fog: '#5a1650',
-    body: { kind: 'sun', color: '#ffe36b', size: 270, y: 150 },
-    hemi: ['#ff5aa0', '#120a1e', 0.55], key: ['#ff9a7a', 0.35],
-    windows: ['#fcee0a', '#00f0ff', '#ff2bd6', '#ffb36b'], stars: 0.15, fogDensity: 0.0042,
+    name: 'OUTRUN', zenith: '#150a33', horizon: '#c23a72', glow: '#ff7a59', fog: '#35163f', fogTop: '#7a2a5a', amb: '#4d3468',
+    win: ['#ffd08a', '#ffe9c0', '#ff7ab0', '#8fe9ff'], stars: 0.2, body: [0.15, 0.14, -1, 0.16], bodyColor: '#ffb35c', haze: 0.0013, day: 0.16, sun: true,
   },
 };
 
