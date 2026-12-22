@@ -12,16 +12,16 @@ LOOSE_ = mk(FULL, arrow=0., draw=0., ra=176, rr=28, rs=-3, re=10, la=2, sa=-14, 
 DEEP = mk(G, F(-27, 33, -78, 0, 1, 0, 30, 4), y=26, x=-4, yaw=88, st=0, pitch=-12, sb=-12, la=12, lr=29, ra=170, rr=12, rs=0, re=80, sa=6, ss=0, hp=4, hy=8, draw=1., arrow=1., rk=-70, lk=12, lens=.62, cam=18.)
 DEEPL = mk(DEEP, arrow=0., draw=0., ra=186, rr=28, rs=-2, re=10, la=10, sa=-8, pitch=-16, sb=-16)
 GUARDP = f(G, F(-26, 16, -10, 0), y=39, x=-8, yaw=74, st=-6, pitch=-8, sb=-4, la=14, lr=18, le=30, ls=2, sa=30, ra=-150, rr=22, hp=6)
-KNOCK = f(G, F(-26, 20, -10, 32, 0, 3), y=43, x=-14, yaw=44, st=-24, pitch=-26, sb=-32, ra=-160, rr=27, la=48, lr=27, sa=40, hp=-42, hr=-10, hy=14)
-FOLD = lg(26, G, F(-30, 22, -40, 0), y=32, x=-12, yaw=80, st=6, pitch=36, sb=44, sr=-8, ra=-56, rr=14, rs=-6, la=-118, lr=26, sa=-60, hp=54, hy=-8)
-DOWNK = mk(G, F(-22, 18, -80, 0, 1, 0), y=25, x=-6, yaw=62, st=0, pitch=26, sb=28, la=-62, lr=24, le=10, sa=-10, ra=-44, rr=16, rs=-6, re=20, hp=24, hy=14, rk=-70, lk=30)
+KNOCK = f(G, F(-26, 20, -10, 32, 0, 3), y=43, x=-14, yaw=44, st=-24, pitch=-26, sb=-32, ra=-160, rr=27, la=48, lr=27, sa=40, hp=-12, hr=-8, hy=16)
+FOLD = lg(26, G, F(-30, 22, -40, 0), y=33, x=-12, yaw=62, st=4, pitch=42, sb=34, sr=-4, ra=-66, rr=15, rs=-4, la=-16, lr=28, sa=-34, hp=18, hy=6)
+DOWNK = mk(G, F(-34, 16, -78, 0, 1, 0), y=25, x=-12, yaw=54, st=4, pitch=32, sb=26, la=-34, lr=28, le=6, sa=2, ra=-112, rr=26, rs=4, re=8, hp=20, hy=14, rk=-50, lk=24)
 KEYS = dict(guard=(G, 0), nock=(NOCK, 0), lift=(LIFT, 0), full=(FULL, 0), loose=(LOOSE_, 60), deep=(DEEP, 0), deepl=(DEEPL, 60), guardp=(GUARDP, 0), knock=(KNOCK, 0), fold=(FOLD, 0), downk=(DOWNK, 0))
 C = {}
 HP = dict(hp=.6, hy=.5); A = (.85, .06, .7); NB = dict(two=0., lopen=0.)
 def R(d): return mk(d, ra=d['ra']+360)
 C['idle'] = breath(G, 26, .45, 1.73, lambda p, a, b, d: dict(la=G['la']-.6*b, sa=G['sa']-.5*b))
 C['walk'] = stride(G, w, flex=14, hipadd=4, amp=dict(hip=1.2, knee=.8, ank=.85), up=lambda p, c, s, c2, G: dict(yaw=52-4*c, st=4+4*c, pitch=8, sb=4, hy=12, la=-40+1.4*c2, sa=-34+1.4*c2, ra=-110-6*c, rr=22))
-C['charge'] = stride(G, w, 20, RUN, 180, 180, stance=.36, lift=1.8, hipadd=-8, flex=8, amp=dict(hip=1.34, knee=.98), up=lambda p, c, s, c2, G: dict(yaw=34-7*c, pitch=42+c2, sb=12, st=2+8*c, roll=1.4*s, hp=-4, hy=10, la=-150+5*c, lr=26, sa=196+2*c2, ra=-56-46*c, rr=21, rs=0, re=22))
+C['charge'] = stride(G, w, 20, RUN, 180, 180, stance=.36, lift=1.8, hipadd=-8, flex=8, amp=dict(hip=1.34, knee=.98), up=lambda p, c, s, c2, G: dict(yaw=36-6*c, pitch=38+c2, sb=10, st=2+7*c, roll=1.4*s, hp=-4, hy=10, la=-14+2*c2, lr=28, ls=0, sa=-30+3*c2, ra=-150-16*c, rr=25, rs=2, re=16))
 # ---- the shot. An arrow, no hurry; up; and open, and down, until everything is one line; then his hands are simply apart
 C['shoot'] = blow3([(0, G), (4, NOCK), (5.4, still(NOCK, hp=3)), (8.6, LIFT), (10, still(LIFT, y=.4)), (13.4, mk(FULL, y=34, x=-7, rr=13, la=8, ra=164, draw=.86)), (15, FULL), (19, still(FULL, y=-.5, rr=-.3)), (22, still(FULL, y=-1., rr=-.6, sb=-1)), (23, mk(LOOSE_, rr=22)), (24, LOOSE_), (26, still(LOOSE_, sa=-10, sb=-2, ra=4)), (33, still(LOOSE_, sa=-16, sb=-1, ra=6, y=.4)),
     (37, R(mk(G, F(-26, 31, 0, 0), y=37, x=-5, sa=-40, la=-20))), (41, R(mk(G, y=39.6))), (43, R(G))], (23, 3, 18), A, dict(hp=.4))

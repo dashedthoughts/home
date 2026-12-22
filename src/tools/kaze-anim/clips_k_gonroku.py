@@ -2,7 +2,7 @@
 from clips_ren import *
 from cam import project
 import clips_foes
-LOOK = dict(clips_foes.LOOKS['gonroku'], cape=25., tails=19.); LOOKS = {'gonroku': LOOK}; C = {}
+LOOK = dict(clips_foes.LOOKS['gonroku'], cape=None, tails=24.); LOOKS = {'gonroku': LOOK}; C = {}
 def F(r, l, rp=0, lp=0, rz=5, lz=-5): return dict(rfx=r, lfx=l, rfp=rp, lfp=lp, rfy=0, lfy=0, rfa=12, lfa=16, rfz=rz, lfz=lz)      # both feet on the ground unless a step lifts one
 # ---- the desk: poses pile up, feet only move when they step, the blade stays out of the earth unless it is meant to be in it
 def feet(P, steps):
