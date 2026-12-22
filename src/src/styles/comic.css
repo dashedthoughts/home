@@ -212,3 +212,27 @@
   .cf__pager a { min-height: 56px; }
   .deckstage__tools button, .deckstage__tools a { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
 }
+
+/* a slide on its own: upright phones lay a wide slide on its side, so it fills the long edge */
+.deckbig[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.deckbig__view { position: relative; min-width: 0; min-height: 0; overflow: hidden; container-type: size; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+.deckbig__view img { position: absolute; left: 50%; top: 50%; max-width: none; width: 100cqw; height: 100cqh; object-fit: contain; transform: translate(-50%, -50%); }
+.deckbig.is-tall .deckbig__view { overflow-y: auto; touch-action: pan-y pinch-zoom; }
+.deckbig.is-tall .deckbig__view img { position: static; width: 100%; height: auto; transform: none; background: #fff; }
+.deckbig__bar { display: grid; grid-template-columns: 52px auto 52px 1fr; align-items: center; justify-items: center; padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); background: #12101a; border-top: 1px solid rgba(255,255,255,.08); }
+.deckbig__bar button { width: 52px; height: 48px; font: 400 1.7rem / 1 var(--f-display); color: var(--data); }
+.deckbig__bar button:disabled { opacity: 0.3; }
+.deckbig__bar button:focus-visible { outline-offset: -4px; }
+.deckbig__bar .deckbig__x { justify-self: end; font-size: 1.15rem; color: var(--signal); }
+@media (orientation: portrait) { .deckbig.is-wide .deckbig__view img { width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg); } }
+@media (orientation: landscape) {
+  .deckbig[open] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .deckbig__bar { grid-template: 52px auto 52px 1fr / auto; padding: 8px calc(4px + env(safe-area-inset-right, 0px)) 8px 4px; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); }
+  .deckbig__bar .deckbig__x { align-self: end; justify-self: center; }
+}
+
+/* the address of this file, for a chat */
+.cf__link { grid-column: 1 / -1; min-height: 36px; padding: 0 12px; font: 400 0.72rem / 1 var(--f-mono); letter-spacing: var(--track-hud); color: var(--data); background: var(--bg-panel); border: 1px dashed color-mix(in srgb, var(--data) 45%, transparent); }
+.cf__link:hover { color: var(--signal); border-color: currentColor; }
+input.cf__link { width: 100%; letter-spacing: 0; }
+@media (max-width: 760px) { .cf__link { min-height: 48px; } }
