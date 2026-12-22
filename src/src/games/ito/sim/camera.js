@@ -53,6 +53,7 @@ export function stepCam(city, cam, pl, hx, hy, hz, dt, o) {
   const ox = cam.px - hx, oy = cam.py - wy, oz = cam.pz - hz, ol = Math.hypot(ox, oy, oz), cap = 1.7;
   if (ol > cap) { cam.px = hx + (ox / ol) * cap; cam.py = wy + (oy / ol) * cap; cam.pz = hz + (oz / ol) * cap; }
 
+  cam.calm = o.reduced;
   if (o.assist && o.manual > 1.1 && pl.mode !== MODE.ZIP) {
     if (pl.mode === MODE.WALL) { // look along the run, a little away from the wall; up the face when climbing
       const ty = pl.wallUp ? Math.atan2(pl.wnx, pl.wnz) : Math.atan2(-pl.vx - pl.wnx * 6, -pl.vz - pl.wnz * 6);
@@ -69,7 +70,7 @@ export function stepCam(city, cam, pl, hx, hy, hz, dt, o) {
   cam.bias += (wantBias - cam.bias) * Math.min(1, dt * 3.2);
 
   const portrait = o.aspect < 1 ? 1 - o.aspect : 0;
-  const wantArm = 3.45 + Math.min(sp, 60) * 0.02 + (pl.mode === MODE.GROUND ? 0.9 : 0) + portrait * 2.6;
+  const wantArm = 3.45 + Math.min(sp, 60) * 0.02 + (pl.mode === MODE.GROUND ? 0.9 : 0) + (pl.dive ? 1.2 : 0) + portrait * 2.6;
   // when the arm is squeezed, climb over the courier's head instead of pressing into their back
   const yaw = cam.yaw + cam.bias;
   const cast = (pitch) => { const cp = Math.cos(pitch); return sweep(city, hx, wy, hz, Math.sin(yaw) * cp, -Math.sin(pitch) + 0.12, Math.cos(yaw) * cp, wantArm + 0.6); };

@@ -37,7 +37,8 @@ export const STORY = {
     drone: {
       card: 'A love letter against a company drone.',
       start: 'He wrote this at my counter for a year. The company sent a drone with a form letter to the same door. Get there first.',
-      mid: [8, 'The drone does not know what is in the envelope. You do.'],
+      mid: [3, 'It only knows the streets. See the gold knot, straight on and up? You know the roofs.'],
+      late: 'The drone does not know what is in the envelope. You do.',
       who: 'The writer', thanks: 'You read it? No? You are smiling like you read it.',
       end: 'She said yes, by the way. She said it before she opened it.',
     },
@@ -64,6 +65,8 @@ export const STORY = {
     },
   },
   medal: { gold: 'Gold', silver: 'Silver', bronze: 'Bronze', none: 'Delivered' },
+  morning: ['Sit. It is on the house. It was always on the house.', 'When you have eaten, go and look at the tower. They are still up there, all thousand.'],
+  cut: 'That is not on its map.',
   free: ['No deliveries. Just air. Thirty of my mother’s cranes blew off the shelf, if you see any.', 'Take a photograph or two. I never get to see the top of things.'],
   cranes: { 1: 'One of my mother’s. They always land somewhere with a view.', 10: 'Ten. She would fold them while the broth cooked.', 20: 'Twenty. I am running out of string to hang them.', 30: 'That is all thirty. I am fine. It is the steam.' },
   photo: { tower: 'So that is what it looks like from up there.', stall: 'That is my roof! It needs sweeping.', gate: 'I met my husband under that gate.', torii: 'Pink already. Nobody told me.', chimney: 'Still smoking. Good.', jib: 'They have been building that one since I was forty.', whale: 'You will not believe me, but I have waved at it for years.', train: 'Tell him he is two minutes late.' },

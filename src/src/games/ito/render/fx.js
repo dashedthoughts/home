@@ -170,6 +170,48 @@ export function createFx(scene, sim, opts = {}) {
   })));
   craneGlow.frustumCulled = false;
   group.add(craneGlow);
+  // ---------- a thousand paper birds: one draw call. They leave the tower deck and spiral out into the sunrise; at rest they
+  // hang on forty strings from the spire. All the motion is in the vertex shader, so it costs the same whether they fly or not. ----------
+  const BN = 1000, bs = new Float32Array(BN * 4), LM = sim.city.landmark;
+  for (let k = 0; k < BN; k++) bs.set([(k % 40) / 40, (Math.floor(k / 40) + 0.5) / 25, (k * 0.618034) % 1, (k * 0.754878 + 0.31) % 1], k * 4);
+  const birdGeo = keep(new THREE.InstancedBufferGeometry()); birdGeo.setAttribute('position', craneGeo.attributes.position); birdGeo.setAttribute('normal', craneGeo.attributes.normal); birdGeo.setAttribute('iS', new THREE.InstancedBufferAttribute(bs, 4)); birdGeo.instanceCount = BN;
+  const birdMat = keep(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...shared, uAge: { value: 0 }, uStill: { value: 0 }, uBig: { value: 1 }, uAt: { value: new THREE.Vector3(LM.x, 0, LM.z) } },
+    vertexShader: /* glsl */ `
+      attribute vec4 iS; uniform float uAge; uniform float uStill; uniform float uBig; uniform float uTime; uniform vec3 uAt; varying vec3 vN; varying vec3 vC; varying vec3 vW;
+      vec3 path(float age) {
+        float a = max(0.0, age - iS.z * 2.4), o = 1.0 - exp(-a * 0.5), th = iS.x * 6.2832 + a * (0.75 - iS.w * 0.4) + iS.y * 3.0;
+        float r = 3.0 + (7.0 + 62.0 * iS.w * iS.w + 9.0 * iS.y) * o;
+        return uAt + vec3(cos(th) * r, 184.0 + (iS.y * 118.0 - 62.0) * o + sin(a * 1.2 + iS.w * 40.0) * 2.2 * o, sin(th) * r);
+      }
+      void main() {
+        vec3 p = position * (0.42 + 0.2 * iS.w) * uBig, c, f;
+        if (uStill > 0.5) {
+          float th = iS.x * 6.2832, k = 0.16 + 0.84 * iS.y; c = uAt + vec3(cos(th) * 12.5 * k, mix(221.0, 185.5, k), sin(th) * 12.5 * k);
+          float w = th * 3.0 + iS.y * 9.0; f = vec3(cos(w), 0.0, sin(w)); p *= 0.85;
+        } else {
+          c = path(uAge); f = path(uAge + 0.06) - c; f = length(f) > 1e-4 ? normalize(f) : vec3(0.0, 0.0, 1.0); p.y += abs(p.x) * sin(uAge * (8.0 + 4.0 * iS.w) + iS.z * 60.0) * 0.55;
+          p *= smoothstep(iS.z * 2.4, iS.z * 2.4 + 0.25, uAge);
+        }
+        vec3 s = normalize(cross(vec3(0.0, 1.0, 0.0), f)), u = cross(f, s); mat3 M = mat3(s, u, f);
+        vN = M * normal; vec3 w = c + M * p; vW = w;
+        float h = fract(iS.w * 7.0 + iS.x * 3.0); vC = h < 0.52 ? vec3(1.0, 0.97, 0.9) : h < 0.68 ? vec3(0.95, 0.24, 0.3) : h < 0.82 ? vec3(1.0, 0.78, 0.25) : h < 0.92 ? vec3(0.98, 0.6, 0.7) : vec3(0.22, 0.6, 0.62);
+        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `${GLSL_COMMON}
+      varying vec3 vN; varying vec3 vC; varying vec3 vW;
+      void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float b = cel(dot(n, uSun)); vec3 c = vC * (b > 0.9 ? 1.04 : b > 0.5 ? 0.86 : 0.66); gl_FragColor = vec4(fogIt(c, length(vW - uCamPos) * 0.4), 161.0 / 255.0); }` }));
+  const birds = new THREE.Mesh(birdGeo, birdMat); birds.frustumCulled = false; birds.visible = false; group.add(birds);
+  const strPos = []; for (let k = 0; k < 40; k++) { const th = (k / 40) * Math.PI * 2; strPos.push(LM.x, 221, LM.z, LM.x + Math.cos(th) * 12.5, 185, LM.z + Math.sin(th) * 12.5); }
+  const strGeo = keep(new THREE.BufferGeometry()); strGeo.setAttribute('position', new THREE.Float32BufferAttribute(strPos, 3));
+  const strings = new THREE.LineSegments(strGeo, keep(new THREE.ShaderMaterial({ ...overlay(), vertexShader: 'void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.91, 0.15, 0.25, 0.75); }' }))); strings.visible = false; group.add(strings);
+
+  // the gold knot over the roofs in the race
+  const gb = propBuilder();
+  for (const sg of [-1, 1]) { gb.add('torus', '#ffcf2e', { s: [1.5, 0.85, 1.6], p: [sg * 1.55, 0.35, 0], r: [0, 0, sg * 0.45], em: 0.9, id: 228 }); gb.add('box', '#ffcf2e', { s: [0.4, 2.3, 0.22], p: [sg * 0.75, -1.35, 0], r: [0, 0, sg * 0.42], em: 0.9, id: 228 }); }
+  gb.add('ball', '#fff6e0', { s: [0.72, 0.62, 0.62], em: 1, id: 229 });
+  const gold = new THREE.Mesh(keep(gb.geometry()), bowMat); gold.visible = false; group.add(gold);
+  const goldHalo = new THREE.Mesh(halo.geometry, haloMat); goldHalo.visible = false; goldHalo.scale.setScalar(2.1); group.add(goldHalo);
+
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
   // ---------- onomatopoeia stickers (pooled sprites) ----------
@@ -254,6 +296,10 @@ export function createFx(scene, sim, opts = {}) {
       }
       cranes.instanceMatrix.needsUpdate = true;
       craneGlow.visible = cranesHidden !== true;
+      const B = o.birds; birds.visible = !!B; strings.visible = !!(B && B.still);
+      if (B) { birdMat.uniforms.uAge.value = B.age; birdMat.uniforms.uStill.value = B.still ? 1 : 0; birdMat.uniforms.uBig.value = B.big || 1; }
+      gold.visible = goldHalo.visible = !!o.gold;
+      if (o.gold) { gold.position.set(o.gold.x, o.gold.y + (reduced ? 0 : Math.sin(t * 2) * 0.4), o.gold.z); gold.rotation.y = Math.atan2(camera.position.x - o.gold.x, camera.position.z - o.gold.z); gold.scale.setScalar(2.3); goldHalo.position.copy(o.gold); goldHalo.lookAt(camera.position); }
       // stickers: pop, hold, fade
       // stickers sit beside the courier (never on top of them), sized to the screen, pop, hold, fade
       camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -340,9 +386,9 @@ function makeCraneGeometry() {
     // wings, raised in a V
     [0.15, 0.15, 0.35, 1.5, 0.8, -0.1, 0.15, 0.15, -0.35], [-0.15, 0.15, 0.35, -1.5, 0.8, -0.1, -0.15, 0.15, -0.35],
     // neck and head
-    [0, 0, 0.6, 0.08, 0.1, 0.65, 0, 0.9, 1.2], [0, 0.9, 1.2, 0, 0.75, 1.5, 0.05, 0.85, 1.25],
+    [-0.1, 0.04, 0.5, 0.12, 0.12, 0.5, 0, 0.95, 1.2], [0, 0.9, 1.2, 0, 0.75, 1.5, 0.05, 0.85, 1.25],
     // tail
-    [0, 0, -0.6, 0.08, 0.1, -0.65, 0, 0.95, -1.2],
+    [-0.1, 0.04, -0.5, 0.12, 0.12, -0.5, 0, 0.95, -1.2],
   ];
   const P = [];
   for (const t of tris) P.push(...t);

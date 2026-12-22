@@ -7,6 +7,7 @@ export const P = {
   G: 22, // gravity, m/s2 (a bit heavier than Earth: snappier arcs)
   R: 0.55, // body radius
   DRAG: 0.0014, // quadratic air drag
+  PERFECT_UP: 9, PERFECT_FWD: 7, PERFECT_TOP: 44, PERFECT_AIM: 0.35, PERFECT_TURN: 0.45, EARLY: 0.5, // a perfect release keeps this much climb, throws the rest forward and adds this much speed (less when you are already near the top)
   VMAX: 54,
   LMIN: 9,
   REEL: 1.4, // line shortens this fast while held (m/s): propulsive
@@ -446,7 +447,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
 
   // ---- zip ----
   // (a plain swing press does it too when they are above you: the last line of a job always lands)
-  const goalZip = pl.zipAim === -2 && input.goal && (zipDown || (swingDown && pl.mode === MODE.AIR && (input.goal.y > pl.y + 5 || (input.goal.dynamic && Math.hypot(input.goal.x - pl.x, input.goal.z - pl.z) < 45))));
+  const goalZip = pl.zipAim === -2 && input.goal && (zipDown || (swingDown && !input.goal.gold && pl.mode === MODE.AIR && (input.goal.y > pl.y + 5 || (input.goal.dynamic && Math.hypot(input.goal.x - pl.x, input.goal.z - pl.z) < 45))));
   if (goalZip && pl.mode !== MODE.ZIP) {
     const go = input.goal;
     pl.zx = go.x; pl.zy = go.y - (go.box === undefined ? 0 : 0.8); pl.zz = go.z; pl.zBox = go.box ?? -1; pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
@@ -464,7 +465,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   // ---- dash ----
   if (dashDown && pl.dash >= 1 && pl.mode !== MODE.ZIP) {
     pl.dash -= 1; pl.dashT = 0;
-    let dx = cdx, dy = Math.max(-0.25, Math.min(0.45, cdy)) + 0.12, dz = cdz;
+    let dx = cdx, dy = Math.max(pl.vy < -4 ? -0.02 : -0.25, Math.min(0.45, cdy)) + 0.12, dz = cdz;
     if (wl > 0.2) { dx = dx * 0.5 + wx * 0.5; dz = dz * 0.5 + wz * 0.5; }
     const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
     const sp0 = Math.hypot(pl.vx, pl.vy, pl.vz);
@@ -478,7 +479,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   // ---- swing input ----
   if (swingDown) pl.wantAttach = true;
   if (!input.swing) pl.wantAttach = false;
-  if (pl.mode === MODE.SWING && swingUp) release(pl, ev);
+  if (pl.mode === MODE.SWING && swingUp) release(pl, ev, false, wx, wz);
 
   const dive = !!input.dive && (pl.mode === MODE.AIR) && pl.y > 9;
   if (pl.dive && !dive && pl.mode === MODE.AIR && pl.diveT > 0.18) { pl.pull = P.PULL; ev.push({ type: 'swoop' }); }
@@ -591,24 +592,34 @@ export function attach(city, pl, a, ev) {
   ev.push({ type: 'attach', x: pl.lx, y: pl.ly, z: pl.lz });
 }
 
-// the "perfect" window: on the way up, climbing 9-58 degrees, past the bottom, with some speed (the HUD cues it)
+// the "perfect" window: on the way up, just past the bottom and up to 37 degrees of climb, with some speed (the HUD cues it)
 export function perfectWindow(pl) {
   if (pl.mode !== MODE.SWING || pl.lineT <= 0.35 || pl.vy <= 1) return false;
   const sp = Math.hypot(pl.vx, pl.vy, pl.vz);
   const climb = pl.vy / Math.max(sp, 1e-6);
   const ny = (pl.y - pl.ay) / Math.max(pl.L, 1);
-  return climb > 0.15 && climb < 0.85 && ny > -0.9 && sp > 14;
+  return climb > 0.04 && climb < 0.6 && ny > -0.999 && sp > 14;
 }
-function release(pl, ev, auto = false) {
+function release(pl, ev, auto = false, wx = 0, wz = 0) {
   const sp = Math.hypot(pl.vx, pl.vy, pl.vz);
   // a release on the way up throws you forward and up; the sweet spot is "perfect"
   const rising = (pl.vy > 1 && pl.lineT > 0.35) || auto;
   const perfect = !auto && perfectWindow(pl);
   if (rising) {
     const hs = Math.hypot(pl.vx, pl.vz) || 1;
-    const b = perfect ? 3.6 : 2.2;
-    pl.vx += (pl.vx / hs) * b; pl.vz += (pl.vz / hs) * b; pl.vy += perfect ? 4.2 : 2.5;
-    if (perfect) { pl.vx *= 1.03; pl.vz *= 1.03; }
+    if (perfect) { // the climb turns into distance: a low, long throw
+      const up = Math.min(pl.vy, P.PERFECT_UP), nh = Math.sqrt(Math.max(0, sp * sp - up * up)) + P.PERFECT_FWD * Math.max(0, Math.min(1, (P.PERFECT_TOP - sp) / 14));
+      let a = Math.atan2(pl.vx, pl.vz);
+      if (Math.hypot(wx, wz) > 0.2) { // and it goes where you are steering, so a corner is a place to be good at
+        let d = Math.atan2(wx, wz) - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        a += Math.max(-P.PERFECT_TURN, Math.min(P.PERFECT_TURN, d * P.PERFECT_AIM));
+      }
+      pl.vx = Math.sin(a) * nh; pl.vz = Math.cos(a) * nh; pl.vy = up + 1;
+    } else { // too early and the throw is small; too late and some of the climb is lost, but it still carries you on
+      if (!auto && pl.vy > 0.6 * sp && pl.vy > 10) { const nh = Math.sqrt(sp * sp - 100) * 0.85; pl.vx *= Math.max(1, nh / hs); pl.vz *= Math.max(1, nh / hs); pl.vy = 10; }
+      const k = auto || pl.vy > 0.3 * sp ? 1 : P.EARLY;
+      pl.vx += (pl.vx / hs) * 2.2 * k; pl.vz += (pl.vz / hs) * 2.2 * k; pl.vy += 2.5 * k;
+    }
   }
   pl.mode = MODE.AIR; pl.aIdx = -1; pl.releaseT = 0; pl.airT = 0; pl.aimT = 0;
   // which trick the courier does: small lets-go are plain, good ones flip (the renderer picks the pose from this)
@@ -766,7 +777,7 @@ function stepZip(city, pl, dt, ev) {
     const hx = dx / Math.max(d, 1e-6), hz = dz / Math.max(d, 1e-6);
     const hl = Math.hypot(hx, hz) || 1;
     pl.vx = (hx / hl) * 9; pl.vz = (hz / hl) * 9; pl.vy = 0;
-    if (pl.zBox >= 0) { land(city, pl, pl.zBox, ev); pl.rollT = 0.3; } else { // a hook in mid air: it slings you on, up
+    if (pl.zBox >= 0) { land(city, pl, pl.zBox, ev); pl.rollT = 0.3; } else if (pl.zBox === -2) { landOn(pl, -2, 0, 0, ev); pl.rollT = 0.3; } else { // a hook in mid air: it slings you on, up
       pl.mode = MODE.AIR; pl.airT = 0; pl.kickT = 0; pl.releaseT = 0; pl.aimT = 0; pl.hop = true; pl.flip = 1 + (pl.swingCount++ % 4);
       pl.vx = (hx / hl) * 11; pl.vz = (hz / hl) * 11; pl.vy = 15; ev.push({ type: 'sling' }); return;
     }
