@@ -22,6 +22,9 @@ export const LAMP_H = 8.4, TUBE_H = 5.3;
 export const COMMON = /* glsl */ `
 uniform vec3 uFog, uFogTop, uAmb, uGlowC, uHeadP, uHeadD;
 uniform float uTime, uFogD, uHeadI, uWet, uDay;
+float spow(float a, float b){ return pow(max(a, 1e-6), b); }
+vec3 spow(vec3 a, vec3 b){ return pow(max(a, vec3(1e-6)), b); }
+float sq(float a){ return a * a; }
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
@@ -68,7 +71,7 @@ export function roadMaterial() {
         // asphalt: fine grain up close, long polished wheel tracks, patches, joints
         float grain = mix(.5, h21(floor(vP * 26.)), smoothstep(26., 4., dist));
         float blot = vn(vP * vec2(.55, .13)), blot2 = vn(vP * vec2(.22, .03) + 9.);
-        float track = 0.; for (int i = 0; i < 4; i++) { float c = (float(i) - 1.5) * wb * .5; track += exp(-pow((abs(x - c) - .8) * 2.4, 2.)); }
+        float track = 0.; for (int i = 0; i < 4; i++) { float c = (float(i) - 1.5) * wb * .5; track += exp(-sq((abs(x - c) - .8) * 2.4)); }
         vec3 alb = vec3(.036, .037, .044) * (.72 + .36 * blot + .24 * grain) * (1. - .28 * track);
         float joint = vL.x < .5 ? line(mod(s + 9., 18.) - 9., .035, as) * smoothstep(120., 30., dist) : 0.;
         alb *= 1. - .5 * joint;
@@ -105,7 +108,7 @@ export function roadMaterial() {
             float ds = mod(s - off + G * .5, G) - G * .5;
             e += lampE(vec2(x - lx, ds), lh) + lampE(vec2(x - lx, abs(ds) - G), lh);
             float hs = mod(hit.y - off + G * .5, G) - G * .5;
-            spec += exp(-pow((hit.x - lx) / (.5 + rough * 2.2), 2.)) * exp(-pow(hs / (1.2 + rough * 9.), 2.)) * step(t, 90.);
+            spec += exp(-sq((hit.x - lx) / (.5 + rough * 2.2))) * exp(-sq(hs / (1.2 + rough * 9.))) * step(t, 90.);
             if (vL.y > .5) break;
           }
           e *= .95;
@@ -118,7 +121,7 @@ export function roadMaterial() {
         vec3 col = alb * light;
 
         // reflections: a real mirror of the city, pulled long and broken up by the surface
-        float fres = .03 + .97 * pow(1. - max(0., dot(N, V)), 5.);
+        float fres = .03 + .97 * spow(1. - max(0., dot(N, V)), 5.);
         vec3 sky = mix(uFogTop, uFog, .35) * .8 + uGlowC * uDay * .25;
         vec3 refl = sky + vT * spec * mix(3.2, .0, uMirror) * (1. - uDay);
         if (uMirror > .5) {
@@ -129,7 +132,7 @@ export function roadMaterial() {
           float str = mix(.15, .03, pud) * smoothstep(1., 22., dist);
           vec3 a = vec3(0.); float wsum = 0.;
           float jit = h21(gl_FragCoord.xy) - .5;
-          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7.; float w = 1. - .75 * abs(t - .4); a += texture2D(tMirror, m + vec2(bump * .3 * t, (t - .4) * str * 2.)).rgb * w; wsum += w; }
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7.; float w = 1. - .75 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2(bump * .3 * t, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; wsum += w; }
           refl = a / wsum;
         }
         float k = mix(.22, 1., pud) * mix(.55, 1.15, wet) * (1. - .75 * paint) * (1. - .6 * kb);
@@ -156,7 +159,7 @@ export function structMaterial({ side = THREE.FrontSide } = {}) {
         if (vC.a < -.5) { // glazed tiles: grout, a sheen from the tubes, a grimy skirting
           vec2 t = vec2(dot(vWp.xz, normalize(vec2(-n.z, n.x) + 1e-4)), vWp.y * 1.02) / vec2(.62, .31); vec2 f = abs(fract(t) - .5), fw = fwidth(t); float a = smoothstep(.6, .15, max(fw.x, fw.y));
           g = mix(1., 1. - .45 * smoothstep(.44, .49, max(f.x, f.y)), a) * (.9 + .16 * h21(floor(t)) * a);
-          vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * pow(1. - abs(dot(V, n)), 3.); }
+          vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * spow(1. - abs(dot(V, n)), 3.); }
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * vec3(1., .95, .85) * headlight(vWp, n) * 4.;
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
@@ -209,7 +212,7 @@ export function facadeMaterial() {
           room = mix(room, .7, a);
           float lum = .5 + .8 * h21(id * 7.7 + seed * 3.);
           col = wall * (1. + .3 * step(f.y, .06));
-          vec3 glass = mix(uFog, uFogTop, .5) * (.12 + .7 * pow(1. - max(0., dot(n, V)), 3.));
+          vec3 glass = mix(uFog, uFogTop, .5) * (.12 + .7 * spow(1. - max(0., dot(n, V)), 3.));
           col = mix(col, glass, win * .9);
           col += tint * win * on * room * lum * (style > 2.5 && style < 3.5 ? .5 : .92);
           // balconies
@@ -294,11 +297,11 @@ export function stageMaterial() {
         float paint = bay * (.6 + .4 * vn(vP * 4.)); alb = mix(alb, vec3(.5, .49, .46), paint);
         vec3 light = uAmb * .9 + vec3(1., .82, .62) * (2.1 * exp(-r * r / 34.) + .12) * (1. - uDay * .5) + vec3(1., .6, .4) * uDay * .5;
         vec3 col = alb * light; float pud = smoothstep(.42, .62, blot);
-        float fres = .04 + .96 * pow(1. - max(0., V.y), 5.); vec3 refl = mix(uFogTop, uFog, .5) * .7;
+        float fres = .04 + .96 * spow(1. - max(0., V.y), 5.); vec3 refl = mix(uFogTop, uFog, .5) * .7;
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5;
           float str = mix(.05, .008, pud) * smoothstep(0., 9., dist); vec3 a = vec3(0.); float ws = 0.;
-          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); a += texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb * w; ws += w; }
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }
         col += refl * (fres * .95 + .1) * mix(.5, 1., pud) * (1. - .7 * paint);
@@ -325,7 +328,7 @@ export function poolMaterial({ gain = 1 } = {}) {
         gl_Position = projectionMatrix * modelViewMatrix * p; }`,
     fragmentShader: /* glsl */ `
       uniform float uGain; varying vec2 vUv; varying vec3 vCol;
-      void main(){ float d = length(vUv - .5) * 2.; float a = pow(max(0., 1. - d), 2.); gl_FragColor = vec4(vCol * a * uGain, 1.); }`,
+      void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); a *= a; gl_FragColor = vec4(vCol * a * uGain, 1.); }`,
   });
 }
 
@@ -341,13 +344,13 @@ export function skyMaterial() {
       varying vec3 vD;
       float tower(float a, float n, float seed, float lo, float hi, out float id){
         float q = a * n; id = floor(q); float f = fract(q);
-        float h = lo + (hi - lo) * pow(h11(id + seed), 2.2);
+        float h = lo + (hi - lo) * spow(h11(id + seed), 2.2);
         float w = .5 + .5 * h11(id * 3.7 + seed);
         return step(abs(f - .5), w * .5) * h;
       }
       void main(){
         vec3 d = normalize(vD); float y = d.y, az = atan(d.x, -d.z) / 6.28318 + .5;
-        vec3 col = mix(uHor, uZen, pow(clamp(y * 1.15, 0., 1.), .5));
+        vec3 col = mix(uHor, uZen, spow(clamp(y * 1.15, 0., 1.), .5));
         col += uBand * exp(-max(y, 0.) * 11.) * .5;
         float cl = vn(vec2(d.x * 4.3 + d.z * 1.7, y * 14. + d.z * 2.1) + 3.) * .6 + vn(vec2(d.x * 9. - d.z * 3., y * 40. + d.z * 5.)) * .4;
         col += (uBand * .5 + uHor * .4) * smoothstep(.45, .95, cl) * smoothstep(.02, .16, y) * smoothstep(.6, .18, y) * .32;
@@ -395,7 +398,7 @@ export function waterMaterial() {
         float id = floor(az * n / 6.28318);
         float col1 = step(.55, h11(id * 1.37)) * (.4 + .6 * h11(id * 3.1));
         float len = smoothstep(.34, .01, -v.y + a * .05);
-        vec3 c = mix(uFog * .6, uFogTop * .9, pow(1. - abs(v.y), 6.) * .8);
+        vec3 c = mix(uFog * .6, uFogTop * .9, spow(1. - abs(v.y), 6.) * .8);
         c += uWin[int(h11(id * 7.7) * 3.99)] * col1 * len * (.55 + .75 * smoothstep(-.1, .5, a)) * .34;
         c += vec3(1., .55, .35) * uDay * .3 * smoothstep(.2, .7, a);
         gl_FragColor = vec4(fogged(c, vWp), 1.);
@@ -418,7 +421,7 @@ export function groundMaterial(mask, box) {
         vec2 q = abs(fract(p / vec2(74., 58.)) - .5) * vec2(74., 58.);
         float street = max(smoothstep(31.5, 32.5, q.x), smoothstep(23.5, 24.5, q.y));
         vec3 c = vec3(.012, .013, .02) * (.7 + .6 * vn(p * .11));
-        float lamps = exp(-pow(length(vec2(q.x - 37., mod(p.y, 19.) - 9.5)) / 6., 2.)) + exp(-pow(length(vec2(q.y - 29., mod(p.x, 19.) - 9.5)) / 6., 2.));
+        float lamps = exp(-sq(length(vec2(q.x - 37., mod(p.y, 19.) - 9.5)) / 6.)) + exp(-sq(length(vec2(q.y - 29., mod(p.x, 19.) - 9.5)) / 6.));
         c += street * (vec3(.03, .028, .03) + vec3(1., .66, .38) * lamps * .2);
         c += uAmb * .06 + vec3(1., .95, .85) * headlight(vWp, vec3(0., 1., 0.)) * .1;
         gl_FragColor = vec4(fogged(c, vWp), 1.);

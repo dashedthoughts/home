@@ -157,10 +157,10 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n;
         float glow = vM.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
-          float f = pow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
+          float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
         vec3 R = reflect(-V, n);
-        float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * pow(1. - nv, 5.) * (1. - vM.y * .8);
+        float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
         vec3 refl = city(R, vP, vM.y);
         ${glass ? /* glsl */ `
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
@@ -170,11 +170,11 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float up = n.y * .5 + .5;
         vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);
-        vec3 L = mix(uRc, vec3(dot(uRc, vec3(.33))), .35) * uLamp * (.1 + .75 * pow(max(0., n.y), 1.5)) * .9 + uDay * vec3(1., .6, .4) * (.25 + .5 * max(0., dot(n, normalize(vec3(-.6, .35, -.5)))));
-        if (uEnv.w > .5) L = vec3(1., .97, .93) * (.42 * pow(max(0., n.y), 1.4) + .05 + .16 * smoothstep(.2, 1., dot(n, normalize(vec3(-.5, .3, -.8)))));
+        vec3 L = mix(uRc, vec3(dot(uRc, vec3(.33))), .35) * uLamp * (.1 + .75 * spow(max(0., n.y), 1.5)) * .9 + uDay * vec3(1., .6, .4) * (.25 + .5 * max(0., dot(n, normalize(vec3(-.6, .35, -.5)))));
+        if (uEnv.w > .5) L = vec3(1., .97, .93) * (.42 * spow(max(0., n.y), 1.4) + .05 + .16 * smoothstep(.2, 1., dot(n, normalize(vec3(-.5, .3, -.8)))));
         // metal flake: the base coat brightens face-on and sparkles close up
-        float fl = vM.z; float spark = fl > .02 ? pow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
-        vec3 base = alb * (amb + L) * (1. + fl * (.8 * pow(nv, 2.) - .25));
+        float fl = vM.z; float spark = fl > .02 ? spow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
+        vec3 base = alb * (amb + L) * (1. + fl * (.8 * spow(nv, 2.) - .25));
         base += alb * fl * city(normalize(mix(R, n, .55)), vP, .9) * .55 + alb * spark * fl * L * 1.6;
         vec3 spec = refl * F * max(.12, 1. - vM.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, vM.x));
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);

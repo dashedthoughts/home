@@ -95,7 +95,7 @@ export const RIVALS = [
 // AUTO (default) resolves to BALANCED on desktops and LOW on phones, and steps down to LOW by itself if a machine can't hold the frame rate.
 export const QUALITY = {
   auto: { name: 'AUTO' },
-  low: { name: 'LOW', pixels: 0.62e6, samples: 0, bloom: 0.25, mirror: 0, reach: 520, detail: 0.6 },
+  low: { name: 'LOW', pixels: 0.72e6, samples: 2, bloom: 0.25, mirror: 0, reach: 520, detail: 0.6 },
   balanced: { name: 'BALANCED', pixels: 1.25e6, samples: 4, bloom: 0.4, mirror: 0.35, reach: 900, detail: 1 },
   high: { name: 'HIGH', pixels: 2.4e6, samples: 4, bloom: 0.5, mirror: 0.5, reach: 1400, detail: 1 },
 };

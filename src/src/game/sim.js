@@ -58,7 +58,7 @@ export function createSim(opts = {}) {
     Object.assign(S, {
       time: 0, raceT: 0, count: play ? 3.4 : 0, lastCount: 9, launchAt: -1, launch: '',
       mode: cfg.mode, laps: R.laps, lap: 1, lapT: 0, bestLap: 0, lapTimes: [], splits: [], allSplits: [], sector: 0,
-      pi: 0, bs: 0, d: play ? (R.rivals ? GRID[3] : -12) : 40 + (seed != null ? 0 : rnd() * 3000), x: play && R.rivals ? 2.6 : 0,
+      pi: 0, bs: 0, d: play ? (R.rivals ? GRID[3] : -12) : (seed != null ? 40 : [40, 1150, 4200, 4320][Math.floor(rnd() * 4)]), x: play && R.rivals ? 2.6 : 0,
       B: freshBody(car), car, boost: play ? 0.35 : 0, draft: 0, hp: 1, over: false, overT: 0, reason: '', done: false, doneT: 0,
       found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, top: 0, dist: 0, hits: 0,
       cars: [], rivals: [], cops: [], chase: 0, lost: 0, chaseCd: play ? 18 : 0, bust: 0, escaped: 0,

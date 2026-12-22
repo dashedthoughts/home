@@ -32,7 +32,7 @@
 .rl-map__cop { fill: #4a7dff; stroke: #fff; stroke-width: 12; animation: rl-cop 420ms steps(2) infinite; }
 @keyframes rl-cop { 50% { fill: #ff2340; } }
 .rl-map__file { fill: var(--signal); opacity: .95; }
-.rl-map text { fill: #f3f1ea; font: 600 66px / 1 var(--f-display); paint-order: stroke; stroke: rgba(5, 6, 10, .7); stroke-width: 14px; }
+.rl-map text { fill: #f3f1ea; font: 600 92px / 1 var(--f-display); paint-order: stroke; stroke: rgba(5, 6, 10, .7); stroke-width: 14px; }
 
 /* ---------------------------------------------------------------- HUD */
 .rl-hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .55); font-family: var(--f-display); font-variant-numeric: tabular-nums; }
@@ -121,7 +121,8 @@
 .rl-hud--touch .rl-bl { top: calc(var(--g) + 62px); bottom: auto; gap: 6px; }
 .rl-hud--touch .rl-files b { font-size: 1.15rem; }
 .rl-hud--touch .rl-hp i { width: 78px; }
-.rl--touch .rl-how { bottom: auto; top: calc(var(--g) + 58px); }
+.rl--touch .rl-how { bottom: auto; top: calc(var(--g) + 66px); }
+.rl--touch .rl-toast.low { top: calc(var(--g) + 126px); }
 
 /* ---------------------------------------------------------------- garage */
 .rl-garage { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms; background: linear-gradient(90deg, rgba(5, 6, 10, .82), rgba(5, 6, 10, .55) 28%, transparent 48%); pointer-events: none; }
@@ -160,7 +161,7 @@
 .rl-go { display: flex; gap: 10px; }
 .rl-go .rl-btn--go { flex: 1; min-height: 58px; font-size: 1.45rem; }
 .rl-go .rl-btn { min-height: 58px; }
-.rl-loop { position: absolute; right: var(--g); bottom: var(--g); width: clamp(190px, 21vw, 290px); }
+.rl-loop { position: absolute; right: var(--g); bottom: var(--g); width: clamp(190px, 23vw, 330px); }
 .rl-loop p { margin: 12px 0 0; display: grid; gap: 2px; text-align: right; font: 500 1rem / 1.2 var(--f-display); color: #dcdad2; text-shadow: 0 1px 5px rgba(0, 0, 0, .8); }
 .rl-loop b { font-size: 1.25rem; color: #f3f1ea; }
 .rl-more { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); padding: var(--g); display: grid; align-content: start; gap: 16px; background: #08090e; overflow-y: auto; animation: rl-drawer 240ms cubic-bezier(.2, .9, .2, 1); }
@@ -249,6 +250,9 @@
   .rl-table { display: none; } .rl-figs b { font-size: 1.35rem; } .rl-splits { padding: 6px 0; }
   .rl-end__btns .rl-btn, .rl-end__btns .rl-btn--go { min-height: 46px; flex: 1; font-size: 1.05rem; padding: 0 12px !important; }
   .rl-pause { align-content: start; }
+  .rl-end section { padding: 10px 0 0; } .rl-end__head { display: flex; align-items: baseline; gap: 12px; } .rl-end__head h2 { font-size: 2rem; white-space: nowrap; } .rl-end__head p { font-size: .92rem; margin: 0; line-height: 1.2; }
+  .rl-end__btns { position: sticky; bottom: 0; padding: 6px 0 10px; background: rgba(8, 9, 13, .9); }
+  .rl-opened ul { margin-top: 6px; } .rl-opened a { padding: 6px 9px; font-size: .95rem; } .rl-figs b { line-height: 1; }
 }
 /* ---------------------------------------------------------------- tall screens (phones upright) */
 @media (max-aspect-ratio: 9/10) {
@@ -265,7 +269,7 @@
   .rl-table { display: none; }
   .rl-sign { top: calc(var(--g) + 96px); } .rl-toast { top: calc(var(--g) + 172px); }
   .rl-how { white-space: normal; width: max-content; max-width: calc(100vw - 2 * var(--g)); }
-  .rl--touch .rl-how { top: calc(var(--g) + 168px); }
+  .rl--touch .rl-how { top: calc(var(--g) + 168px); } .rl--touch .rl-toast.low { top: calc(var(--g) + 236px); }
   .rl-hud--touch .rl-br { bottom: 214px; }
   .rl-count { top: 26%; } .rl-count span { padding: 0 30px; }
 }

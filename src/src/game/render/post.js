@@ -19,6 +19,7 @@ const Final = {
       vec3 col;
       if (b < .0008) col = texture2D(tDiffuse, vUv).rgb;
       else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) col += texture2D(tDiffuse, vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)).rgb; col /= 5.; }
+      if (!(col.r + col.g + col.b < 1e4)) col = vec3(0.);
       col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .12 + vec3(1.) * uFlash * .25;
       col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
       col = aces(col);
@@ -34,6 +35,8 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5 }
   composer.addPass(new RenderPass(scene, camera));
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.34, 0.5, 1.0);
   composer.addPass(bp);
+  // one bad pixel must never be able to spread through the blur and take the whole frame with it
+  bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; if (!(texel.r + texel.g + texel.b < 1e4)) texel = vec4(0.);'); bp.materialHighPassFilter.needsUpdate = true;
   const fin = new ShaderPass(Final); composer.addPass(fin);
   return {
     composer, lens: fin.uniforms, bloom: bp,
