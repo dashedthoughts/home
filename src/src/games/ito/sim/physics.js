@@ -7,7 +7,7 @@ export const P = {
   G: 24, // gravity, m/s2 (a bit heavier than Earth: snappier arcs)
   R: 0.55, // body radius
   DRAG: 0.0014, // quadratic air drag
-  VMAX: 62,
+  VMAX: 54,
   LMIN: 9,
   REEL: 1.4, // line shortens this fast while held (m/s): propulsive
   RESCUE: 34, // low-altitude rescue reel speed
@@ -15,19 +15,23 @@ export const P = {
   PUMP: 6.5, // forward input at the bottom of the arc adds this much tangential accel
   BRAKE: 3,
   STEER: 13,
-  AIR: 7,
+  AIR: 12,
   DIVE_G: 2.2,
-  DASH: 10, // speed added on top of max(current, DASH_MIN)
+  DASH: 8, // speed added on top of max(current, DASH_MIN)
   DASH_MIN: 24,
   DASH_N: 3,
-  DASH_RE: 2.6, // s per charge
-  CRUISE: 40, // above this, extra drag (DRAG2 per m/s over) keeps top speed for dives and dashes
-  DRAG2: 0.22,
+  DASH_RE: 3.4, // s per charge
+  CRUISE: 34, // above this, extra drag (DRAG2 per m/s over) keeps top speed for dives and dashes
+  DRAG2: 0.3,
   ZIP_V: 46,
   WALL_T: 1.5,
-  BOUNCE_H: 24, // street bounce height
   RUN: 15,
-  JUMP: 9.5,
+  STREET: 21, // the street is for sprinting back up to the roofs
+  JUMP: 10.5,
+  LAUNCH: 20, // jump from the street: the lines catch the kerb and throw you up
+  HOP: 9, // one spare hop per flight when there is nothing to throw a line at
+  STEP: 2.4, // ledges up to this high are vaulted without losing speed
+  PULL: 0.5, // s: letting go of a dive swoops the fall into forward speed
   AMIN: 16, AMAX: 72, AIDEAL: 40, // anchor distance window
 };
 
@@ -42,6 +46,7 @@ export function newPlayer() {
     aim: -1, zipAim: -1, aimT: 0, prevSwing: false, prevDash: false, prevZip: false, prevJumpLock: 0,
     dashT: 9, kickT: 9, releaseT: 9, perfectT: 9, bounceT: 9, closeT: 0, swingCount: 0, wantAttach: false,
     yaw: 0, // facing (renderer)
+    turn: 0, vrad: 0, pull: 0, hop: true, hopT: 9, flip: 0, vaultT: 9, gait: 0, impact: 0, plat: 0, street: false,
   };
 }
 
@@ -52,6 +57,13 @@ export function swingCore(s, dt, ex, ey, ez, reel, P_) {
   const G = P_.G;
   let dx = s.x - s.ax, dy = s.y - s.ay, dz = s.z - s.az;
   let d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+  // the line comes tight like elastic: the outward speed you arrived with stretches it and dies away (no jerk)
+  if (s.vrad > 0.05) { s.L += s.vrad * dt; dx *= 1 + (s.vrad * dt) / d; dy *= 1 + (s.vrad * dt) / d; dz *= 1 + (s.vrad * dt) / d; s.x = s.ax + dx; s.y = s.ay + dy; s.z = s.az + dz; d += s.vrad * dt; s.vrad *= Math.exp(-9 * dt); }
+  // and the arc bends toward where you want to go over a third of a second instead of snapping
+  if (s.turn > 1e-3 || s.turn < -1e-3) {
+    const a = s.turn * (1 - Math.exp(-7 * dt)), c = Math.cos(a), sn = Math.sin(a), vx = s.vx, vz = s.vz;
+    s.vx = vx * c + vz * sn; s.vz = vz * c - vx * sn; s.turn -= a;
+  }
   // low-altitude rescue: never let the bottom of the arc reach the street
   const Lsafe = s.ay - (s.fl || 0) - P_.CLEAR;
   let newL = s.L;
@@ -111,6 +123,7 @@ export function swingCore(s, dt, ex, ey, ez, reel, P_) {
 // and bend the horizontal heading toward the intended direction (dx, dz) by up to TURN radians: the swing reads intent.
 export const TURN = 0.9;
 export function attachRedirect(s, dx = 0, dz = 0) {
+  s.turn = 0; s.vrad = 0;
   if (dx || dz) {
     const hs = Math.hypot(s.vx, s.vz);
     if (hs > 1) {
@@ -118,8 +131,7 @@ export function attachRedirect(s, dx = 0, dz = 0) {
       let d = want - cur;
       while (d > Math.PI) d -= 2 * Math.PI;
       while (d < -Math.PI) d += 2 * Math.PI;
-      const a = cur + Math.max(-TURN, Math.min(TURN, d));
-      s.vx = Math.sin(a) * hs; s.vz = Math.cos(a) * hs;
+      s.turn = Math.max(-TURN, Math.min(TURN, d)); // applied gradually in swingCore
     }
   }
   let nx = s.x - s.ax, ny = s.y - s.ay, nz = s.z - s.az;
@@ -132,11 +144,12 @@ export function attachRedirect(s, dx = 0, dz = 0) {
     const ts = Math.sqrt(tx * tx + ty * ty + tz * tz);
     const keep = ts > 0.5 ? Math.sqrt(ts * ts + 0.55 * vr * vr) / ts : 1;
     s.vx = tx * keep; s.vy = ty * keep; s.vz = tz * keep;
+    s.vrad = Math.min(vr, 26);
   }
 }
 
 // ---------------- prediction: is a swing on this anchor safe for `horizon` seconds? ----------------
-const probe = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, L: 0, fl: 0 };
+const probe = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, L: 0, fl: 0, turn: 0, vrad: 0 };
 const qbuf = new Int32Array(256);
 export function sphereHits(city, x, y, z, r, ignore = -1) {
   if (y - r < 0) return true;
@@ -149,6 +162,10 @@ export function sphereHits(city, x, y, z, r, ignore = -1) {
     const qz = z < b.z0 ? b.z0 : z > b.z1 ? b.z1 : z;
     const ddx = x - qx, ddy = y - qy, ddz = z - qz;
     if (ddx * ddx + ddy * ddy + ddz * ddz < r * r) return true;
+  }
+  for (let k = 0; k < city.dyn.length; k++) {
+    const b = city.dyn[k];
+    if (b.i !== ignore && x > b.x0 - r && x < b.x1 + r && y > b.y0 - r && y < b.y1 + r && z > b.z0 - r && z < b.z1 + r) return true;
   }
   return false;
 }
@@ -184,7 +201,7 @@ export function pivotFor(A, a, x, z, dx, dz, out) {
   out.x = A[a * 4] + dz * cut; out.z = A[a * 4 + 2] - dx * cut; out.y = A[a * 4 + 1];
   return out;
 }
-const cand = new Int32Array(1024), candS = new Float32Array(1024);
+const cand = new Int32Array(2048), candS = new Float32Array(2048);
 const pv = { x: 0, y: 0, z: 0 };
 // guide (during a delivery run): {x, y, z, k} = the next ring and how hard to lean toward it. The desired direction
 // bends toward the ring, and when the ring is near, the anchor whose predicted swing passes closest to it wins.
@@ -234,7 +251,7 @@ export function chooseAnchor(city, pl, fx, fz, P_ = P, maxChecks = 7, guide = nu
       if (alat < 3) s -= 0.3;
       if (alat > 30) s -= (alat - 30) / 30;
       if (A[a * 4 + 1] - P_.CLEAR < pr * 0.6) s -= 0.6; // rescue would cut this line very short
-      if (n < 1024) { cand[n] = a; candS[n] = s; n++; }
+      if (n < 2048) { cand[n] = a; candS[n] = s; n++; }
     }
   }
   for (let check = 0; check < maxChecks && n > 0; check++) {
@@ -286,9 +303,9 @@ const hit = { n: 0, nx: 0, ny: 0, nz: 0, box: -1 };
 export function resolve(city, pl) {
   hit.n = 0; hit.box = -1;
   const R = P.R;
-  const c = city.bgrid.at(pl.x, pl.z);
-  for (let k = 0; k < c.length; k++) {
-    const b = city.boxes[c[k]];
+  const c = city.bgrid.at(pl.x, pl.z), nc = c.length;
+  for (let k = 0; k < nc + city.dyn.length; k++) {
+    const b = k < nc ? city.boxes[c[k]] : city.dyn[k - nc];
     const x = pl.x, y = pl.y, z = pl.z;
     if (x < b.x0 - R || x > b.x1 + R || y < b.y0 - R || y > b.y1 + R || z < b.z0 - R || z > b.z1 + R) continue;
     const qx = x < b.x0 ? b.x0 : x > b.x1 ? b.x1 : x;
@@ -370,6 +387,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   const dashDown = input.dash && !pl.prevDash, zipDown = input.zip && !pl.prevZip;
   pl.prevSwing = input.swing; pl.prevDash = input.dash; pl.prevZip = input.zip;
   pl.dash = Math.min(P.DASH_N, pl.dash + dt / P.DASH_RE);
+  pl.hopT += dt; pl.vaultT += dt;
   pl.dashT += dt; pl.kickT += dt; pl.releaseT += dt; pl.perfectT += dt; pl.bounceT += dt; pl.landT += dt;
   if (pl.closeT > 0) pl.closeT -= dt;
 
@@ -390,10 +408,23 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
       }
     }
     pl.zipAim = pl.mode === MODE.ZIP ? -1 : chooseZip(city, pl, cdx, cdy, cdz, input.zipCone || 0.9);
+    // someone is waiting on a roof within reach: the zip goes straight to them
+    const go = input.goal;
+    if (go && pl.mode !== MODE.ZIP) {
+      const ox = go.x - pl.x, oy = go.y - pl.y, oz = go.z - pl.z, r = Math.hypot(ox, oy, oz), hr = Math.hypot(ox, oz) || 1;
+      if (r > 12 && r < 95 && (ox * fx + oz * fz) / hr > 0.4 && segmentClear(city, pl.x, pl.y + 0.5, pl.z, go.x, go.y + 0.6, go.z, 0.2, go.box ?? -1)) pl.zipAim = -2;
+    }
   }
 
   // ---- zip ----
-  if (zipDown && pl.zipAim >= 0 && pl.mode !== MODE.ZIP) {
+  // (a plain swing press does it too when they are above you: the last line of a job always lands)
+  const goalZip = pl.zipAim === -2 && input.goal && (zipDown || (swingDown && pl.mode === MODE.AIR && input.goal.y > pl.y + 5));
+  if (goalZip && pl.mode !== MODE.ZIP) {
+    const go = input.goal;
+    pl.zx = go.x; pl.zy = go.y - (go.box === undefined ? 0 : 0.8); pl.zz = go.z; pl.zBox = go.box ?? -1; pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
+    ev.push({ type: 'zip' });
+  } else if (zipDown && pl.zipAim >= 0 && pl.mode !== MODE.ZIP && pl.dash >= 1) {
+    pl.dash -= 1;
     const PR = city.perches, k = pl.zipAim;
     pl.zx = PR[k * 4]; pl.zy = PR[k * 4 + 1] + P.R + 0.05; pl.zz = PR[k * 4 + 2]; pl.zBox = PR[k * 4 + 3];
     pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
@@ -418,7 +449,8 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   if (!input.swing) pl.wantAttach = false;
   if (pl.mode === MODE.SWING && swingUp) release(pl, ev);
 
-  const dive = !!input.dive && (pl.mode === MODE.AIR);
+  const dive = !!input.dive && (pl.mode === MODE.AIR) && pl.y > 9;
+  if (pl.dive && !dive && pl.mode === MODE.AIR && pl.diveT > 0.18) { pl.pull = P.PULL; ev.push({ type: 'swoop' }); }
   if (dive) pl.diveT += dt; else if (pl.mode !== MODE.AIR) pl.diveT = 0;
   pl.dive = dive;
 
@@ -459,6 +491,15 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
       pl.vx += (wx * P.AIR - pl.vx * dr) * dt;
       pl.vz += (wz * P.AIR - pl.vz * dr) * dt;
       pl.vy += (-G * gm - pl.vy * dr) * dt;
+      if (pl.pull > 0) { // out of the dive: rotate the fall toward the horizon, keeping the speed
+        pl.pull -= dt;
+        const hs = Math.hypot(pl.vx, pl.vz) || 1e-6, sp = Math.hypot(hs, pl.vy);
+        if (pl.vy < 0) {
+          const a = Math.min(0, Math.atan2(pl.vy, hs) + 3.4 * dt);
+          const nh = Math.cos(a) * sp, ux = hs > 1 ? pl.vx / hs : fx, uz = hs > 1 ? pl.vz / hs : fz;
+          pl.vx = ux * nh; pl.vz = uz * nh; pl.vy = Math.sin(a) * sp;
+        } else pl.pull = 0;
+      }
       if (dive) { // dive: tuck forward, convert height into speed later
         const hs = Math.hypot(pl.vx, pl.vz);
         if (hs > 1) { pl.vx += (pl.vx / hs) * 4 * dt; pl.vz += (pl.vz / hs) * 4 * dt; }
@@ -468,21 +509,20 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
       collide(city, pl, ev);
       // holding swing in the air: attach as soon as a good anchor exists (forgiving)
       if (pl.mode === MODE.AIR && input.swing && pl.aim >= 0 && (pl.wantAttach || (pl.vy < 4 && pl.releaseT > 0.3)) && pl.kickT > 0.12) attach(city, pl, pl.aim, ev);
+      // nothing in reach: one hop off the line per flight, so a press always does something
+      else if (pl.mode === MODE.AIR && swingDown && pl.aim < 0 && pl.hop && pl.airT > 0.12) {
+        pl.hop = false; pl.hopT = 0; pl.vy = Math.max(pl.vy, 0) * 0.4 + P.HOP; pl.vx += fx * 3; pl.vz += fz * 3;
+        ev.push({ type: 'hop' });
+      }
     }
   }
 
-  // ---- street: never a death. Bounce off an awning or car roof. ----
-  if (pl.y < P.R + 0.2) {
-    pl.y = P.R + 0.2;
-    const hs = Math.hypot(pl.vx, pl.vz);
-    pl.vy = Math.sqrt(2 * G * P.BOUNCE_H);
-    const keep = Math.max(0.85, Math.min(1, 12 / Math.max(hs, 1)));
-    pl.vx *= keep; pl.vz *= keep;
-    if (hs < 8) { // nearly stopped: nudge forward so the bounce goes somewhere
-      pl.vx += fx * 8; pl.vz += fz * 8;
-    }
-    pl.mode = MODE.AIR; pl.aIdx = -1; pl.bounceT = 0;
-    ev.push({ type: 'bounce', x: pl.x, z: pl.z });
+  // ---- street: never a death. Roll, keep sprinting, and jump back up. ----
+  if (pl.y < P.R && pl.mode !== MODE.GROUND) {
+    if (pl.mode === MODE.SWING) release(pl, ev, true);
+    const fall = -pl.vy;
+    pl.y = P.R;
+    if (pl.vy <= 0.5) landOn(pl, -2, fall, 0, ev);
   }
   // ---- soft city limits ----
   const lim = HALF - 25;
@@ -499,7 +539,8 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   }
   // facing
   const hs = Math.hypot(pl.vx, pl.vz);
-  if (pl.mode === MODE.WALL) pl.yaw = Math.atan2(-pl.wnx, -pl.wnz) + Math.PI;
+  if (pl.mode === MODE.WALL) pl.yaw = pl.wallUp ? Math.atan2(-pl.wnx, -pl.wnz) : Math.atan2(pl.vx, pl.vz);
+  else if (pl.mode === MODE.GROUND) { const rz = pl.vz - pl.plat; if (Math.hypot(pl.vx, rz) > 1.2) pl.yaw = Math.atan2(pl.vx, rz); }
   else if (hs > 1.5) pl.yaw = Math.atan2(pl.vx, pl.vz);
   void tmp; void t;
 }
@@ -511,7 +552,7 @@ export function attach(city, pl, a, ev) {
   pl.ax = pv.x; pl.ay = pv.y; pl.az = pv.z; pl.fl = roofBelow(city, pv.x, pv.z, pv.y - 1);
   pl.aIdx = a;
   attachRedirect(pl, pl.aimDx, pl.aimDz);
-  pl.mode = MODE.SWING; pl.lineT = 0; pl.wantAttach = false; pl.rose = false;
+  pl.mode = MODE.SWING; pl.lineT = 0; pl.hop = true; pl.pull = 0; pl.wantAttach = false; pl.rose = false;
   const side = pl.aimDx * (pl.lz - pl.z) - pl.aimDz * (pl.lx - pl.x) > 0 ? 1 : -1;
   pl.side = side; pl.hand = side;
   pl.swingCount++;
@@ -539,39 +580,57 @@ function release(pl, ev, auto = false) {
     if (perfect) { pl.vx *= 1.03; pl.vz *= 1.03; }
   }
   pl.mode = MODE.AIR; pl.aIdx = -1; pl.releaseT = 0; pl.airT = 0; pl.aimT = 0;
+  // which trick the courier does: small lets-go are plain, good ones flip (the renderer picks the pose from this)
+  pl.flip = !rising ? 0 : perfect || sp > 30 ? 1 + ((pl.swingCount * 7 + (sp | 0)) % 4) : (pl.swingCount % 3 === 0 ? 5 : 0);
   if (perfect) pl.perfectT = 0;
   ev.push({ type: 'release', perfect, rising, auto, lineT: pl.lineT, speed: sp });
 }
 
+// the box you stand on; -2 is the street
+const STREET = { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9, y0: -1, y1: 0, i: -2, vz: 0 };
+export const floorOf = (city, r) => (r >= 0 ? city.boxes[r] : STREET);
+
 function land(city, pl, box, ev) {
   const b = city.boxes[box];
-  const fall = -pl.vy;
-  pl.y = b.y1 + P.R; pl.vy = 0;
-  pl.mode = MODE.GROUND; pl.roof = box; pl.aIdx = -1; pl.groundT = 0;
-  const hs = Math.hypot(pl.vx, pl.vz);
-  pl.rollT = fall > 9 || hs > 13 ? 0.45 : 0;
-  pl.landT = 0;
-  ev.push({ type: 'land', hard: fall > 14, roll: pl.rollT > 0, x: pl.x, y: b.y1, z: pl.z, fall });
+  landOn(pl, box, -pl.vy, b.y1, ev, b.vz || 0);
+}
+function landOn(pl, box, fall, y, ev, plat = 0) {
+  pl.y = y + P.R; pl.vy = 0;
+  pl.mode = MODE.GROUND; pl.roof = box; pl.aIdx = -1; pl.groundT = 0; pl.hop = true; pl.pull = 0; pl.plat = plat; pl.street = box === -2;
+  const hs = Math.hypot(pl.vx, pl.vz - plat);
+  pl.rollT = (fall > 11 && hs > 5) || hs > 16 ? 0.5 : 0;
+  pl.landT = 0; pl.impact = fall;
+  ev.push({ type: 'land', hard: fall > 16, roll: pl.rollT > 0, x: pl.x, y, z: pl.z, fall, street: box === -2 });
 }
 
 function collide(city, pl, ev) {
+  const px = pl.vx, pz = pl.vz, py = pl.vy;
   const h = resolve(city, pl);
   if (!h.n) return;
   const b = city.boxes[h.box];
   if (h.ny > 0) { // top face: land (rooftop keeps momentum)
-    if (pl.vy <= 2.5 && pl.mode !== MODE.ZIP) land(city, pl, h.box, ev);
+    if (pl.vy <= 2.5 && pl.mode !== MODE.ZIP) { pl.vy = Math.min(pl.vy, py); land(city, pl, h.box, ev); }
     return;
   }
   if (h.ny < 0) { pl.vy = Math.min(pl.vy, -1); return; }
+  const hs = Math.hypot(px, pz), sp = Math.hypot(hs, py), over = b.y1 - (pl.y - P.R);
+  // a low ledge or a parapet: vault it and keep the speed
+  if (over < P.STEP && over > 0 && hs > 3 && px * h.nx + pz * h.nz < 0 && pl.mode !== MODE.ZIP) { vault(pl, b, px, pz, over, ev); return; }
   // wall: becomes a wall-run if moving with intent
-  const hs = Math.hypot(pl.vx, pl.vz);
-  const sp = Math.hypot(hs, pl.vy);
-  if ((pl.mode === MODE.AIR || pl.mode === MODE.SWING || pl.mode === MODE.GROUND) && (sp > 6 || pl.mode === MODE.SWING) && b.y1 - pl.y > 1.2) {
-    startWall(pl, h.nx, h.nz, h.box, sp, ev);
+  if ((pl.mode === MODE.AIR || pl.mode === MODE.SWING || pl.mode === MODE.GROUND) && (sp > 6 || pl.mode === MODE.SWING) && b.y1 - pl.y > 1.2 && !b.vz) {
+    pl.vx = px; pl.vz = pz;
+    startWall(pl, h.nx, h.nz, h.box, sp, ev, Math.max(0, -(px * h.nx + pz * h.nz)));
   }
 }
+function vault(pl, b, vx, vz, over, ev) {
+  pl.mode = MODE.AIR; pl.aIdx = -1; pl.airT = 0; pl.kickT = 0; pl.vaultT = 0;
+  pl.vx = vx; pl.vz = vz; pl.vy = Math.max(pl.vy, Math.sqrt(2 * P.G * (over + 0.5)));
+  pl.y = Math.max(pl.y, b.y1 + P.R * 0.98); // hands on the edge, hips over it
+  ev.push({ type: 'vault' });
+}
 
-function startWall(pl, nx, nz, box, entry, ev) {
+function startWall(pl, nx, nz, box, entry, ev, slam = 0) {
+  pl.hop = true; pl.pull = 0;
   pl.mode = MODE.WALL; pl.aIdx = -1; pl.wnx = nx; pl.wnz = nz; pl.wallBox = box; pl.wallT = 0;
   // velocity along the wall
   const vn = pl.vx * nx + pl.vz * nz;
@@ -580,8 +639,8 @@ function startWall(pl, nx, nz, box, entry, ev) {
   // head-on: run up the wall with the speed you brought; glancing: run along it
   pl.wallUp = along < 8;
   if (pl.wallUp) { pl.vy = Math.max(pl.vy, Math.min(entry * 0.85, 30), 10); pl.vx *= 0.5; pl.vz *= 0.5; }
-  else { pl.vy = Math.max(pl.vy * 0.4, 2.5); const k = Math.max(1, (entry * 0.9) / along); pl.vx *= k; pl.vz *= k; }
-  ev.push({ type: 'wall', up: pl.wallUp });
+  else { pl.vy = Math.max(pl.vy * 0.4, 4); const k = Math.max(1, (entry * 0.9) / along); pl.vx *= k; pl.vz *= k; }
+  ev.push({ type: 'wall', up: pl.wallUp, slam });
 }
 
 function wallKick(pl, ev, strong) {
@@ -606,14 +665,15 @@ function stepWall(city, pl, dt, swingDown, ev) {
   if (pl.wnz > 0) pl.z = b.z1 + R; else if (pl.wnz < 0) pl.z = b.z0 - R;
   // topped out: hop over onto the roof
   if (pl.y > b.y1 - 0.2) {
-    pl.vy = 7.5; pl.vx -= pl.wnx * 5; pl.vz -= pl.wnz * 5; pl.y = b.y1 + 0.1;
-    pl.mode = MODE.AIR; pl.kickT = 0; pl.airT = 0;
+    pl.vy = 7.5; pl.vx -= pl.wnx * 6; pl.vz -= pl.wnz * 6; pl.y = b.y1 + 0.1;
+    pl.mode = MODE.AIR; pl.kickT = 0; pl.airT = 0; pl.vaultT = 0;
     ev.push({ type: 'vault' });
     return;
   }
   // ran off the end of the face
   const off = pl.wnx !== 0 ? pl.z < b.z0 - 0.2 || pl.z > b.z1 + 0.2 : pl.x < b.x0 - 0.2 || pl.x > b.x1 + 0.2;
-  if (off || pl.y < b.y0 + 0.5) { pl.mode = MODE.AIR; pl.vx += pl.wnx * 2; pl.vz += pl.wnz * 2; pl.kickT = 0; return; }
+  if (pl.y < P.R + 0.3 && pl.vy < 0) { pl.y = P.R; landOn(pl, -2, -pl.vy, 0, ev); return; }
+  if (off || (b.y0 > 1 && pl.y < b.y0 + 0.5)) { pl.mode = MODE.AIR; pl.vx += pl.wnx * 2; pl.vz += pl.wnz * 2; pl.kickT = 0; return; }
   if (swingDown || pl.wallT > P.WALL_T || (pl.wallUp && pl.vy < -2)) wallKick(pl, ev, swingDown);
   // other boxes (a setback above, a neighbour)
   const h = resolve(city, pl);
@@ -621,43 +681,48 @@ function stepWall(city, pl, dt, swingDown, ev) {
 }
 
 function stepGround(city, pl, dt, wx, wz, wl, swingDown, ev) {
-  const b = city.boxes[pl.roof];
-  pl.groundT += dt;
+  const b = floorOf(city, pl.roof), plat = b.vz || 0, street = pl.roof === -2;
+  pl.groundT += dt; pl.plat = plat;
   if (pl.rollT > 0) pl.rollT -= dt;
-  const hs = Math.hypot(pl.vx, pl.vz);
+  let vx = pl.vx, vz = pl.vz - plat; // relative to what you stand on (a train roof carries you)
+  const hs = Math.hypot(vx, vz), RUN = street ? P.STREET : P.RUN;
   if (wl > 0.1) {
-    const tx = wx * P.RUN, tz = wz * P.RUN;
-    if (hs > P.RUN) { // carry momentum, steer it
-      const k = Math.max(P.RUN, hs - 5 * dt) / hs;
-      const dirx = pl.vx / hs * 0.9 + wx * 0.1 * (hs / P.RUN), dirz = pl.vz / hs * 0.9 + wz * 0.1 * (hs / P.RUN);
+    const tx = wx * RUN, tz = wz * RUN;
+    if (hs > RUN) { // carry momentum, steer it
+      const k = Math.max(RUN, hs - 5 * dt) / hs;
+      const dirx = vx / hs + wx * 5 * dt, dirz = vz / hs + wz * 5 * dt;
       const dl = Math.hypot(dirx, dirz) || 1;
-      pl.vx = (dirx / dl) * hs * k; pl.vz = (dirz / dl) * hs * k;
+      vx = (dirx / dl) * hs * k; vz = (dirz / dl) * hs * k;
     } else {
-      const ax = tx - pl.vx, az = tz - pl.vz, al = Math.hypot(ax, az), m = 45 * dt;
-      if (al > m) { pl.vx += (ax / al) * m; pl.vz += (az / al) * m; } else { pl.vx = tx; pl.vz = tz; }
+      const ax = tx - vx, az = tz - vz, al = Math.hypot(ax, az), m = 48 * dt;
+      if (al > m) { vx += (ax / al) * m; vz += (az / al) * m; } else { vx = tx; vz = tz; }
     }
   } else {
-    const dec = (hs > P.RUN ? 8 : 30) * dt;
-    if (hs > dec) { pl.vx -= (pl.vx / hs) * dec; pl.vz -= (pl.vz / hs) * dec; } else { pl.vx = 0; pl.vz = 0; }
+    const dec = (hs > RUN ? 10 : 30) * dt;
+    if (hs > dec) { vx -= (vx / hs) * dec; vz -= (vz / hs) * dec; } else { vx = 0; vz = 0; }
   }
-  pl.vy = 0;
+  pl.gait += Math.hypot(vx, vz) * dt;
+  pl.vx = vx; pl.vz = vz + plat; pl.vy = 0;
   pl.x += pl.vx * dt; pl.z += pl.vz * dt;
   pl.y = b.y1 + P.R;
   if (swingDown) {
-    pl.vy = P.JUMP; pl.mode = MODE.AIR; pl.airT = 0; pl.y += 0.05;
+    pl.vy = street ? P.LAUNCH : P.JUMP; pl.mode = MODE.AIR; pl.airT = 0; pl.y += 0.05; pl.kickT = street ? 0 : pl.kickT;
+    if (street && hs < 12) { const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw); pl.vx += fx * 7; pl.vz += fz * 7; }
     pl.wantAttach = true;
-    ev.push({ type: 'jump' });
+    ev.push({ type: 'jump', street });
     return;
   }
-  // walked off the edge
+  // walked off the edge: a running step off a roof becomes a leap
   if (pl.x < b.x0 - 0.1 || pl.x > b.x1 + 0.1 || pl.z < b.z0 - 0.1 || pl.z > b.z1 + 0.1) {
-    pl.mode = MODE.AIR; pl.airT = 0; pl.vy = Math.min(2.5, hs * 0.1); return;
+    pl.mode = MODE.AIR; pl.airT = 0; pl.vy = Math.min(4, hs * 0.25); return;
   }
+  const px = pl.vx, pz = pl.vz;
   const h = resolve(city, pl);
   if (h.n && h.ny === 0) {
-    const sp = Math.hypot(pl.vx, pl.vz);
-    if (sp > 6 && city.boxes[h.box].y1 - pl.y > 1.2) startWall(pl, h.nx, h.nz, h.box, sp + 4, ev);
-  }
+    const q = city.boxes[h.box], sp = Math.hypot(px, pz), over = q.y1 - (pl.y - P.R);
+    if (over < P.STEP && over > 0 && sp > 2) vault(pl, q, px, pz, over, ev);
+    else if (sp > 6 && over > 1.7 && !q.vz) { pl.vx = px; pl.vz = pz; startWall(pl, h.nx, h.nz, h.box, sp + 4, ev, street ? 0 : sp * 0.3); }
+  } else if (h.n && h.ny > 0 && h.box !== pl.roof) { pl.roof = h.box; pl.street = false; }
 }
 
 function stepZip(city, pl, dt, ev) {
@@ -670,14 +735,17 @@ function stepZip(city, pl, dt, ev) {
     const hx = dx / Math.max(d, 1e-6), hz = dz / Math.max(d, 1e-6);
     const hl = Math.hypot(hx, hz) || 1;
     pl.vx = (hx / hl) * 9; pl.vz = (hz / hl) * 9; pl.vy = 0;
-    if (pl.zBox >= 0) { land(city, pl, pl.zBox, ev); pl.rollT = 0.3; } else { pl.mode = MODE.AIR; }
+    if (pl.zBox >= 0) { land(city, pl, pl.zBox, ev); pl.rollT = 0.3; } else { // a hook in mid air: it slings you on, up
+      pl.mode = MODE.AIR; pl.airT = 0; pl.kickT = 0; pl.releaseT = 0; pl.aimT = 0; pl.hop = true; pl.flip = 1 + (pl.swingCount++ % 4);
+      pl.vx = (hx / hl) * 11; pl.vz = (hz / hl) * 11; pl.vy = 15; ev.push({ type: 'sling' }); return;
+    }
     ev.push({ type: 'perch' });
     return;
   }
   pl.vx = (dx / d) * v; pl.vy = (dy / d) * v; pl.vz = (dz / d) * v;
   pl.x += pl.vx * dt; pl.y += pl.vy * dt; pl.z += pl.vz * dt;
   const h = resolve(city, pl);
-  if (h.n && h.box !== pl.zBox && h.ny === 0) { startWall(pl, h.nx, h.nz, h.box, 30, ev); pl.wallUp = true; }
+  if (h.n && h.box !== pl.zBox && h.ny === 0) { startWall(pl, h.nx, h.nz, h.box, 30, ev); pl.wallUp = true; pl.vy = Math.max(pl.vy, 16); }
 }
 
 void boxesInRect; void qbuf;
