@@ -457,7 +457,8 @@ export class Renderer {
       const [x0, y0, z0, x1, y1, z1] = q.sg.box; let n = 0, t = 0;
       for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { t++; if (this.world.get(x, y, z)) n++; }
       q.mesh.visible = n >= t * 0.75;
-      const off = isOff(this.world.get(x0, y0, z0)); if (off !== q.off) { q.off = off; q.mesh.material.color.setScalar(off ? 0.2 : 1); q.mesh.material.opacity = off ? 0.75 : 1; }
+      let on = 0, dead = 0; for (let y = y0 - 2; y <= y1 + 2; y++) for (let z = z0 - 2; z <= z1 + 2; z++) for (let x = x0 - 2; x <= x1 + 2; x++) { const b = this.world.get(x, y, z); if (!b) continue; if (isOff(b)) dead++; else if (BLOCKS[b].em > 0.3) on++; }
+      const off = dead > on; if (off !== q.off) { q.off = off; q.mesh.material.color.setScalar(off ? 0.2 : 1); q.mesh.material.opacity = off ? 0.75 : 1; }
     }
   }
 

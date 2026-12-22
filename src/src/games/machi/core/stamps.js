@@ -28,7 +28,7 @@ function shopFront(s, wall, awn, awn2, trade) {
 export function buildStamps() {
   const S = [];
   const add = (group, ...a) => { const st = make(...a); st.group = group; S.push(st); return st; };
-  add('Street', 'Bench', 4, 2, 2, (s) => { for (let x = 0; x < 4; x++) { s(x, 0, 1, 'slabwood'); s(x, 0, 0, 'slabwood'); s(x, 1, 0, 'slabwood'); } s(0, 0, 0, 'darkwood'); s(3, 0, 0, 'darkwood'); });
+  add('Street', 'Bench', 4, 2, 2, (s) => { for (let x = 0; x < 4; x++) { s(x, 0, 1, 'slabwood'); s(x, 0, 0, 'slabwood'); s(x, 1, 0, 'slabwood'); } });
   add('Street', 'Street lamp', 3, 9, 1, (s) => { for (let y = 0; y < 8; y++) s(0, y, 0, 'pole'); s(1, 7, 0, 'steel'); s(2, 7, 0, 'slabconc'); s(2, 6, 0, 'paperlamp'); s(0, 8, 0, 'slabconc'); });
   add('Street', 'Vending machine', 2, 4, 1, (s) => { for (const x of [0, 1]) { s(x, 0, 0, 'black'); s(x, 1, 0, 'vendred'); s(x, 2, 0, 'screen'); s(x, 3, 0, 'konbini'); } });
   add('Street', 'Lantern string', 1, 2, 9, (s) => { for (let z = 0; z < 9; z += 2) s(0, 0, z, z % 4 ? 'paperlamp' : 'lantern'); });

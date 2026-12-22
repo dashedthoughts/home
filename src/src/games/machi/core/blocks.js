@@ -94,7 +94,7 @@ add('crate', 'Crate', 'Build', '#c79a5e', { pat: 'crate', sound: 'wood' });
 // how things look while the block is asleep: shutters down, tubes and lanterns off
 add('shutter', 'Shop shutter', 'Build', '#8d9aa0', { pat: 'shutter', sound: 'metal' });
 add('neonoff', 'Dead neon', 'none', '#6b6370', { pat: 'panel', hidden: true });
-add('lanternoff', 'Unlit lantern', 'none', '#b9a489', { pat: 'lantern', shape: 'lantern', pass: 'clear', solid: false, hidden: true });
+add('lanternoff', 'Unlit lantern', 'none', '#9a7f72', { pat: 'lantern', shape: 'lantern', pass: 'clear', solid: false, hidden: true });
 add('paneloff', 'Unlit panel', 'none', '#8b9298', { pat: 'panel', hidden: true });
 add('shojioff', 'Dark shoji', 'none', '#b8a88c', { pat: 'shoji', sound: 'wood', hidden: true });
 add('placeholder', 'Unknown block', 'none', '#ff00ff', { pat: 'placeholder', hidden: true });
