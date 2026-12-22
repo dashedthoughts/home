@@ -263,6 +263,17 @@ console.log('9. plates');
   { const { s } = arena('brute', 'overhead'); const c = run(s, 45, (I, i) => { I.parry = i === 27 || i > 28; }); ok(c.includes('crushed') && c.includes('hurt') && !c.includes('parry'), 'a club cannot be parried'); }
   { const { s, f } = arena('brute', 'overhead'); const c = run(s, 45, (I, i) => { if (i === 26) { I.dodge = true; I.left = true; } }); ok(c.includes('slip') || c.includes('evade') || !c.includes('hurt'), 'it can be slipped'); void f; }
   { const { s, f } = arena('spear', 'sweep', 110); const c = run(s, 50, (I, i) => { I.up = i >= 20 && i < 34; }); ok(!c.includes('hurt'), 'a sweep can be jumped'); void f; }
+  // the four things he can carry, and what each one answers
+  { const give = (s, a) => { s.arms = ['sword', 'split', 'spear', 'fans']; s.p.arm = a; };
+    { const { s, f } = arena('brute', 'overhead'); give(s, 'split'); const c = run(s, 45, (I, i) => { I.parry = i >= 27; }); ok(c.includes('parry') && f.st === 'opened' && !c.includes('hurt'), 'the splitter can meet a club'); }
+    { const { s } = arena('archer', 'shoot', 380); give(s, 'spear'); const c = run(s, 110, (I) => { I.parry = true; }); ok(c.includes('knocked') && !c.includes('hurt'), 'the spear wheel knocks an arrow down'); }
+    { const { s, f } = arena('archer', 'shoot', 380); give(s, 'fans'); let at = -1; const c = run(s, 170, (I, i, q) => { const z = q.arrows.find((y) => !y.ref); if (z && at < 0 && Math.abs(z.x - q.p.x) < 70) at = i; I.parry = at >= 0 && i < at + 14; }); ok(c.includes('reflect') && f.hp < 9 && !c.includes('hurt'), 'a timed fan throws an arrow back'); }
+    { const { s } = arena('archer', 'shoot', 380); give(s, 'split'); const c = run(s, 110, (I) => { I.parry = true; }); ok(c.includes('hurt'), 'the splitter does not stop an arrow'); }
+    for (const a of ['sword', 'split', 'spear', 'fans']) { const { s, f } = arena('duelist', 'cut', a === 'spear' ? 150 : 88); give(s, a); f.st = 'rec'; f.stt = 0; const h = f.hp; const c = run(s, 40, (I, i) => { I.slash = i === 0; }); ok(c.includes('cut') && f.hp < h, `${a} lands from its own measure`); }
+    { const { s } = arena('bandit', 'cut'); s.arms = ['sword']; run(s, 3, (I, i) => { I.swap = i === 1; }); ok(s.p.arm === 'sword', 'nothing to change to before anyone has given it'); s.arms = ['sword', 'split']; run(s, 3, (I, i) => { I.swap = i === 1; }); ok(s.p.arm === 'split', 'he changes hands'); }
+    for (let ch = 0; ch < 5; ch++) { const s = createSim({ chapter: ch }); ok(s.arms.length === Math.min(4, ch + 1), `chapter ${ch + 1} starts with ${s.arms.length} weapons`); }
+    for (const a of ['split', 'spear', 'fans']) { const s = createSim({ seed: 5, chapter: 3, arm: a }); s.card = null; const m = makeBot({ seed: 5 }); let n = 0; while (s.ch === 3 && s.phase !== 'fin' && n++ < 60 * 300) { step(s, botInput(s, m)); s.cues.length = 0; } ok(s.ch === 4, `chapter 4 can be walked with ${a}`); }
+  }
   { const push = (type) => { const { s, f } = arena(type, 'cut', 90); f.st = 'rec'; f.stt = 0; f.atk = 'cut'; const x0 = f.x; run(s, 60, (I, i) => { I.heavy = i === 0; }); return f.x - x0; }; const l = push('duelist'), h = push('brute'); ok(l > h * 1.4, `weight: a heavy cut throws a duelist ${l.toFixed(0)} and a brute ${h.toFixed(0)}`); }
 }
 

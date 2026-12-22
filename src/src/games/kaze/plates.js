@@ -6,6 +6,7 @@ import { BOSSES } from './data.js';
 import { BOSS_LINES, DEATH_LINES, SHRINE_LINE, OPENINGS } from './data.js';
 export const HINT = {
   parry: { keys: ['parry'], text: 'White glint: steel on steel. Parry' }, dodge: { keys: ['dodge'], text: 'Red: too heavy for a blade. Slip past it' },
+  gift: { keys: ['swap'], text: 'Change what you carry' },
   arrow: { keys: ['wind', 'dodge'], text: 'No blade stops an arrow. Call the wind, or roll' },
   riposte: { keys: ['slash'], text: 'He is open. Strike now' }, heavy: { keys: ['heavy'], text: 'A heavy cut breaks a guard' },
   focus: { keys: ['focus'], text: 'Hold to face him. Release when he draws' }, wind: { keys: ['wind'], text: 'Ask the wind the way' },

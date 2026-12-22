@@ -56,6 +56,28 @@ export function answerTo(f, atk) { const A = ATK[atk] || {}; return A.arrow ? 'w
 // how much of him there is to move
 export const MASS = { bandit: 1, spear: 1, archer: 0.8, duelist: 0.9, brute: 2.2, gonroku: 1.7, ono: 1.1, shizu: 0.9, hyoe: 2.6, sotetsu: 1.1 };
 
+// The four things he can carry. Each is given to him by someone he has beaten, and each answers danger its own way.
+// parry: what a timed guard turns ('steel' cuts and thrusts, 'crush' clubs and heavy blows); win: how wide that window is;
+// arrows: what a raised guard does to an arrow ('through', 'drop' it knocks it down, 'return' a timed guard throws it back).
+// gm: how much each blocked cut fills a guard; push: how far a landed cut throws a man.
+const S3 = (a, b, c) => [a, b, c];
+export const ARMS = {
+  sword: { jp: '早瀬', name: 'The Hayase blade', short: 'Blade', fig: null, from: null, note: 'Turns steel. A clean parry opens him.',
+    slash: S3({ wind: 0.07, act: 0.08, rec: 0.24, reach: 104 }, { wind: 0.07, act: 0.08, rec: 0.26, reach: 104 }, { wind: 0.12, act: 0.1, rec: 0.42, reach: 112 }), heavy: { wind: 0.36, act: 0.1, rec: 0.46, reach: 122 }, counter: { wind: 0.08, act: 0.12, rec: 0.34, reach: 150 },
+    dmg: 1, hdmg: 2, gm: 1, push: 1, parry: { steel: 1 }, win: 1, arrows: 'through', step: 70, run: 1 },
+  split: { jp: '竹割', name: 'The Splitter', short: 'Splitter', fig: 'r_split', from: 'gonroku', note: 'Slow and heavy. Breaks guards, and it can meet a club.',
+    slash: S3({ wind: 0.17, act: 0.1, rec: 0.36, reach: 112 }, { wind: 0.17, act: 0.1, rec: 0.38, reach: 112 }, { wind: 0.26, act: 0.12, rec: 0.52, reach: 122 }), heavy: { wind: 0.48, act: 0.12, rec: 0.58, reach: 140, dash: 260 }, counter: { wind: 0.1, act: 0.12, rec: 0.36, reach: 130 },
+    dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.75, arrows: 'through', step: 100, run: 0.9 },
+  spear: { jp: '案山子', name: 'The Scarecrow Spear', short: 'Spear', fig: 'r_spear', from: 'ono', note: 'Keeps them far away. Its wheel knocks arrows down.',
+    slash: S3({ wind: 0.11, act: 0.08, rec: 0.28, reach: 158 }, { wind: 0.11, act: 0.08, rec: 0.3, reach: 162 }, { wind: 0.2, act: 0.12, rec: 0.46, reach: 158 }), heavy: { wind: 0.38, act: 0.1, rec: 0.46, reach: 168 }, counter: { wind: 0.09, act: 0.12, rec: 0.34, reach: 185 },
+    dmg: 0.9, hdmg: 2, gm: 1, push: 1.35, parry: { steel: 1 }, win: 0.7, arrows: 'drop', step: 45, run: 0.96 },
+  fans: { jp: '鉄扇', name: 'The Gatekeeper Fans', short: 'Fans', fig: 'r_fans', from: 'shizu', note: 'Close and quick. A timed guard throws arrows back.',
+    slash: S3({ wind: 0.05, act: 0.07, rec: 0.17, reach: 84 }, { wind: 0.05, act: 0.07, rec: 0.18, reach: 86 }, { wind: 0.1, act: 0.09, rec: 0.32, reach: 98 }), heavy: { wind: 0.3, act: 0.1, rec: 0.4, reach: 150 }, counter: { wind: 0.08, act: 0.12, rec: 0.32, reach: 130 },
+    dmg: 0.7, hdmg: 1.4, gm: 0.7, push: 0.7, parry: { steel: 1 }, win: 1.35, arrows: 'return', step: 105, run: 1.08 },
+};
+export const ARM_ORDER = ['sword', 'split', 'spear', 'fans'];
+export const armsAt = (ch) => ARM_ORDER.filter((a, i) => i <= ch);
+
 // Combat rules (sim.js hurtFoe). Every number here is something the player can see happen.
 export const COMBAT = {
   slipT: 0.7, slipOver: 0.4, slipBonus: 1, // a blow dodged at the last moment: he overextends this much longer and the next cut within slipT bites deeper

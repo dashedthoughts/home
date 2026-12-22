@@ -4,7 +4,7 @@
 // ink. It never writes to the sim.
 import { INK, clamp, lerp, ribbon } from './brush.js';
 import { P as PT, standoffPose } from './sim.js';
-import { ATK } from './data.js';
+import { ATK, ARMS } from './data.js';
 
 export const SC = 1.15; // world units per drawing unit: hat top about 122
 const BASE = 'media/kaze/fig/', PX = { d: 2.2, m: 1.25 };
@@ -84,8 +84,10 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   // steel: the sword comes out when a fight begins and goes home, slowly, when it is over
   if (fig.steel == null) fig.steel = !!p.drawn;
   if (!still[st]) { if (st !== 'dodge' && st !== 'air' && st !== 'hit' && st !== 'heal' && st !== 'bow' && st !== 'take' && st !== 'sit' && st !== 'dead' && st !== 'focus' && st !== 'iai') fig.steel = true; }
+  // the things he was given have no scabbard: he carries them in his hands, on the road too
+  const arm = p.arm && p.arm !== 'sword' && s.phase === 'play'; if (arm) { fig.steel = true; fig.calm = 0; if (fig.tr && fig.tr.n !== 'land') fig.tr = null; }
   if (p.drawn && !fig.steel && s.phase !== 'standoff' && still[st]) { fig.steel = true; if (sp < 60) fig.tr = { n: 'draw', t: 0 }; }
-  if (!p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
+  if (!arm && !p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
   const steel = fig.steel;
   if (st === 'move' || st === 'idle') {
     const D = 1 / SC;
@@ -121,6 +123,9 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   return play('idle');
 }
 
+// which set of drawings: the blade's, or those of the weapon in his hands (rites and standoffs always belong to the blade)
+export function roninSet(cast, s, p, sel) { const w = ARMS[p.arm] && ARMS[p.arm].fig; return w && s.phase !== 'standoff' && s.phase !== 'ending' && sel && cast.ready(w) && cast.p.get(w).clips[sel.n] ? w : 'ren'; }
+
 // ---------- which drawing: everyone else ----------
 const ALIAS = { combo: ['cut'], dthrust: ['thrust', 'rthrust', 'cut'], thrust: ['thrust', 'rthrust'], rthrust: ['rthrust', 'thrust'], cut2: ['cut2', 'cut'], bash: ['bash', 'overhead'], sweep: ['sweep', 'cut2', 'cut'], lunge: ['lunge', 'rthrust', 'thrust'], overhead: ['overhead', 'cut'] };
 const pickClip = (cast, who, names) => { for (const n of names) if (cast.has(who, n)) return n; return 'idle'; };
@@ -154,22 +159,35 @@ export function chooseDuel(cast, so, who, fig, dt) { // the man across from him 
 // A cut is one loaded stroke: the brush lands, swells through the belly of the arc, splits into bristles and dries from the
 // tail. The path is the blade's own path through the drawings, turned about the hands so a fast arc stays an arc.
 function arcOf(c, i0, i1) {
-  const key = i0 + ':' + i1; c.arcs = c.arcs || {}; if (c.arcs[key]) return c.arcs[key]; const out = []; let pa = null;
-  for (let i = i0; i < i1; i++) {
-    const a = c.tip[i], b = c.tip[i + 1], A = c.base[i], B = c.base[i + 1]; let an = Math.atan2(a[1] - A[1], a[0] - A[0]), bn = Math.atan2(b[1] - B[1], b[0] - B[0]); if (pa != null) while (an - pa > Math.PI) an -= 2 * Math.PI; if (pa != null) while (an - pa < -Math.PI) an += 2 * Math.PI;
-    while (bn - an > Math.PI) bn -= 2 * Math.PI; while (bn - an < -Math.PI) bn += 2 * Math.PI; const ra = Math.hypot(a[0] - A[0], a[1] - A[1]), rb = Math.hypot(b[0] - B[0], b[1] - B[1]), n = Math.max(2, Math.ceil(Math.abs(bn - an) / 0.045));
-    for (let j = 0; j < n; j++) { const u = j / n; out.push([lerp(A[0], B[0], u), lerp(A[1], B[1], u), lerp(an, bn, u), lerp(ra, rb, u), i + u]); } pa = bn;
+  // the ink follows the path of the blade's point, smoothed (Catmull-Rom), each point carrying the way out from his body
+  const T = [], B = []; for (let i = i0; i <= i1; i++) { T.push(c.tip[i]); B.push(c.base[i]); }
+  // drop the overshoot: a stroke ends where the point turns back on itself
+  let m = T.length; for (let i = 2; i < T.length; i++) { const ax = T[i - 1][0] - T[i - 2][0], ay = T[i - 1][1] - T[i - 2][1], bx = T[i][0] - T[i - 1][0], by = T[i][1] - T[i - 1][1]; if (ax * bx + ay * by < 0 && Math.hypot(ax, ay) > 6) { m = i; break; } } T.length = m; B.length = m;
+  let cx = 0, cy = 0, L = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, along = 0, len = 0;
+  for (let i = 0; i < m; i++) { cx += B[i][0] / m; cy += B[i][1] / m; const l = Math.hypot(T[i][0] - B[i][0], T[i][1] - B[i][1]); L = Math.max(L, l); x0 = Math.min(x0, T[i][0]); x1 = Math.max(x1, T[i][0]); y0 = Math.min(y0, T[i][1]); y1 = Math.max(y1, T[i][1]);
+    if (i) { const dx = T[i][0] - T[i - 1][0], dy = T[i][1] - T[i - 1][1]; len += Math.hypot(dx, dy); along += (dx * (T[i][0] - B[i][0]) + dy * (T[i][1] - B[i][1])) / (l || 1); } }
+  L = clamp(L, 24, 50); const P = [], N = 72; P.thrust = len > 10 && along / len > 0.86 && x1 - x0 < 90;
+  if (!P.thrust && x1 - x0 > 60 && y1 - y0 < (x1 - x0) * 0.24) {
+    // a level cut turns round him: seen from the side it is a long flat crescent passing in front
+    const right = T[m - 1][0] >= T[0][0], rx = Math.max(70, (x1 - x0) * 0.56), ry = rx * 0.34, ox = (x0 + x1) / 2 + 24, oy = (y0 + y1) / 2 + 10;
+    for (let i = 0; i <= N; i++) { const u = i / N, a = (right ? 212 + 146 * u : 358 - 146 * u) * Math.PI / 180, nx = Math.cos(a) * ry, ny = Math.sin(a) * rx, nl = Math.hypot(nx, ny) || 1; P.push([ox + Math.cos(a) * rx, oy + Math.sin(a) * ry, nx / nl, ny / nl, 30, i0 + 1 + u * Math.max(1, m - 2)]); }
+    return P;
   }
-  const l = c.tip[i1], L = c.base[i1]; out.push([L[0], L[1], pa ?? 0, Math.hypot(l[0] - L[0], l[1] - L[1]), i1]);
-  return (c.arcs[key] = out);
+  const cr = (a, b, d, e, t) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t), seg = m - 1;
+  for (let i = 0; i <= N; i++) { const s = (i / N) * seg, k = Math.min(seg - 1, s | 0), t = s - k, A = T[Math.max(0, k - 1)], Q = T[k], R = T[k + 1], E = T[Math.min(seg, k + 2)]; P.push([cr(A[0], Q[0], R[0], E[0], t), cr(A[1], Q[1], R[1], E[1], t), 0, 1, L, i0 + s]); }
+  for (let r = 0; r < 3; r++) for (let i = 1; i < N; i++) { P[i][0] = (P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4; P[i][1] = (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4; }
+  // outward: across the path, away from his hands, turning smoothly
+  const a = P[0], z = P[N], mid = P[N >> 1], side = Math.sign((z[1] - a[1]) * (mid[0] - cx) - (z[0] - a[0]) * (mid[1] - cy)) || 1;
+  for (let i = 0; i <= N; i++) { const p = P[Math.max(0, i - 3)], q = P[Math.min(N, i + 3)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; P[i][2] = side * dy / l; P[i][3] = -side * dx / l; }
+  return P;
 }
-export function newSlash(c, i0, i1, x, y, face, o = {}) { return { P: arcOf(c, i0, i1), c, x, y, face, t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
+export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
 export function drawSlash(g, S, dt, headFrame) {
   const P = S.P, n = P.length; if (n < 3) return false;
-  if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][4] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
+  if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][5] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
   const k = clamp(S.t / S.dry, 0, 1); if (k >= 1) return false; const head = S.head; if (head < 2) return true;
-  const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + Math.cos(q[2]) * q[3] * r) * f * SC, y - (q[1] + Math.sin(q[2]) * q[3] * r) * SC]; };
-  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.06 + u * 0.86, 0, 1)), 0.75) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.30 * S.w * (S.foe ? 0.5 : 1);
+  const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + q[2] * q[4] * (r - 1)) * f * SC, y - (q[1] + q[3] * q[4] * (r - 1)) * SC]; };
+  const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.015 + u * 0.93, 0, 1)), 0.8) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.30 * S.w * (S.foe ? 0.5 : 1);
   // the body of the stroke
   g.fillStyle = S.foe ? '#4a423a' : INK; g.globalAlpha = (S.foe ? 0.55 : 0.94) * (1 - k * k); g.beginPath();
   for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.008 * Math.sin(j * 0.8 + S.seed)); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); }
@@ -183,7 +201,7 @@ export function drawSlash(g, S, dt, headFrame) {
   if (S.red) { g.strokeStyle = '#c1121f'; g.globalAlpha = 0.95 * (1 - k); g.lineWidth = 3.2 * S.red; g.beginPath(); for (let j = a0; j <= head; j++) { const q = at(j, S.len + 0.045); j === a0 ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); } g.stroke(); }
   g.globalAlpha = 1; return true;
 }
-export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], b = S.P[S.head]; const q = (p) => [S.x + (p[0] + Math.cos(p[2]) * p[3] * r) * S.face * SC, S.y - (p[1] + Math.sin(p[2]) * p[3] * r) * SC]; return [q(a), q(b)]; };
+export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], b = S.P[S.head]; const q = (p) => [S.x + (p[0] + p[2] * p[4] * (r - 1)) * S.face * SC, S.y - (p[1] + p[3] * p[4] * (r - 1)) * SC]; return [q(a), q(b)]; };
 
 // ---------- the tower shield: planks, an iron rim, and a way to lose it ----------
 export function drawShield(g, x, y, rot, face, alpha = 1) {

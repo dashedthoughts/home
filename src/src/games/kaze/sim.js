@@ -1,8 +1,8 @@
 // KAZE simulation: pure, deterministic, fixed 60 Hz. No DOM, no Math.random, no wall clock.
 // State is a plain object. step(s, input) advances one tick and pushes render/audio cues into s.cues.
-import { DIFF, ATK, FOES, BOSSES, CHAPTERS, groundH, HAIKU, COMBAT, answerTo, MASS } from './data.js';
+import { DIFF, ATK, FOES, BOSSES, CHAPTERS, groundH, HAIKU, COMBAT, answerTo, MASS, ARMS, ARM_ORDER, armsAt } from './data.js';
 export const DT = 1 / 60;
-const KEYS = ['left', 'right', 'up', 'down', 'run', 'walk', 'dodge', 'slash', 'heavy', 'parry', 'focus', 'interact', 'wind', 'heal', 'confirm', 'cancel'];
+const KEYS = ['left', 'right', 'up', 'down', 'run', 'walk', 'dodge', 'slash', 'heavy', 'parry', 'focus', 'interact', 'wind', 'heal', 'swap', 'confirm', 'cancel'];
 export const blankInput = () => { const o = { choose: 0 }; for (const k of KEYS) o[k] = false; return o; };
 
 function rnd(s) { let a = (s.r = (s.r + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -27,7 +27,8 @@ export function createSim(o = {}) {
     nid: 1, token: 0, tokenCD: 0, slow: 0, cues: [], prev: blankInput(), stats: { tele: {}, teleMin: 9, teleViol: 0, kills: 0, deaths: 0, parries: 0, standoffWins: 0, hits: 0, blocks: 0, blindBlocks: 0, guardBreaks: 0, surprise: 0, nothing: 0 },
     done: false, endT: 0, lethalUnlocked: false, idle: 0,
   };
-  s.p = { x: 120, y: 0, vx: 0, vy: 0, face: 1, hp: 4, hpMax: 4, res: 1, resF: 0, st: 'idle', stt: 0, combo: 0, buf: null, bufT: 0, parryT: 9, parryOk: false, lastRel: -9, ifr: 0, hitDone: false, ox: 120, oy: 0, drawn: false, recoil: 0, cid: 0 };
+  s.arms = ARM_ORDER.filter((a) => armsAt(o.chapter ?? 0).includes(a) || (o.arms || []).includes(a));
+  s.p = { arm: s.arms.includes(o.arm) ? o.arm : 'sword', swapT: 0, x: 120, y: 0, vx: 0, vy: 0, face: 1, hp: 4, hpMax: 4, res: 1, resF: 0, st: 'idle', stt: 0, combo: 0, buf: null, bufT: 0, parryT: 9, parryOk: false, lastRel: -9, ifr: 0, hitDone: false, ox: 120, oy: 0, drawn: false, recoil: 0, cid: 0 };
   loadChapter(s, o.chapter ?? 0, o.checkpoint ?? 0);
   if (o.prologue) { s.prologue = true; s.phase = 'narr'; s.card = null; }
   return s;
@@ -157,6 +158,7 @@ function stepPlay(s, I) {
     if (s.t - s.arena.clearT > (s.arena.boss ? 2.6 : 0.8)) {
       ev.done = true; const boss = s.arena.boss; s.arena = null; s.foes = []; s.arrows = [];
       cue(s, 'clear', { boss });
+      const gift = boss && ARM_ORDER.find((a) => ARMS[a].from === ev.boss); if (gift && !s.arms.includes(gift)) { s.arms = ARM_ORDER.filter((a) => a === gift || s.arms.includes(a)); cue(s, 'gift', { arm: gift }); }
       if (boss) { p.res = s.resMax; s.phase = 'narr'; s.pt = 0; if (s.ch === CHAPTERS.length - 1) { s.phase = 'ending'; s.pt = 0; } }
     }
   }
@@ -223,6 +225,11 @@ function updatePlayer(s, I) {
   const p = s.p, d = D(s);
   p.stt += DT; if (p.ifr > 0) p.ifr -= DT; p.parryT += DT; if (p.recoil > 0) p.recoil -= DT;
   wantAction(s, I);
+  if (p.swapT > 0) p.swapT -= DT;
+  if (pressed(s, I, 'swap') && s.arms.length > 1 && p.swapT <= 0 && (canAct(p) || p.st === 'guard' || ((p.st === 'slash' || p.st === 'heavy') && p.hitDone))) {
+    // changing hands is quick, and it may cancel the tail of a cut: that is how two weapons become one sentence
+    p.arm = s.arms[(s.arms.indexOf(p.arm) + 1) % s.arms.length]; p.swapT = 0.22; p.combo = 0; if (p.y <= 0) setP(p, 'idle'); cue(s, 'swap', { x: p.x, arm: p.arm });
+  }
   // after a block the ronin is thrown back: no new cut until the recoil passes (a buffered cut waits for it)
   if (p.recoil > 0 && (p.buf === 'slash' || p.buf === 'heavy')) p.bufT = Math.max(p.bufT, DT * 2);
   const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
@@ -233,7 +240,7 @@ function updatePlayer(s, I) {
     case 'idle': case 'move': case 'air': {
       // on the road the ronin runs by default (walk to stroll); in a fight or a standoff he walks unless told to run
       const fightPace = !!s.arena || s.phase === 'standoff';
-      const sp = fightPace ? (I.run ? P.run : P.walk) : (I.walk ? P.walk : P.run);
+      const sp = (fightPace ? (I.run ? P.run : P.walk) : (I.walk ? P.walk : P.run)) * (fightPace ? ARMS[p.arm].run : 1);
       const tv = dir * sp;
       if (!fightPace && p.y <= 0 && tv * p.vx >= 0 && Math.abs(tv) > Math.abs(p.vx)) p.vx += Math.sign(tv) * Math.min(Math.abs(tv) - Math.abs(p.vx), P.run / P.runRamp * DT); // ramps up: walk blends into run
       else p.vx += (tv - p.vx) * Math.min(1, DT * (p.y > 0 ? 5 : 14));
@@ -273,8 +280,8 @@ function updatePlayer(s, I) {
       break;
     }
     case 'slash': {
-      const A = P.slash[p.combo];
-      p.vx += ((p.stt < A.wind + A.act ? p.face * 70 : 0) - p.vx) * Math.min(1, DT * 12);
+      const W = ARMS[p.arm], A = W.slash[p.combo];
+      p.vx += ((p.stt < A.wind + A.act ? p.face * W.step : 0) - p.vx) * Math.min(1, DT * 12);
       if (!p.hitDone && p.stt >= A.wind) { p.hitDone = true; playerHit(s, 'slash', A.reach, p.combo); }
       if (p.stt >= A.wind + A.act) {
         if (p.buf === 'slash' && p.combo < 2 && p.recoil <= 0) { p.buf = null; p.combo++; setP(p, 'slash', true); break; }
@@ -284,8 +291,8 @@ function updatePlayer(s, I) {
       break;
     }
     case 'heavy': case 'counter': {
-      const A = p.st === 'heavy' ? P.heavy : P.counter;
-      p.vx += ((p.stt > A.wind * 0.6 && p.stt < A.wind + A.act ? p.face * (p.st === 'counter' ? 520 : 150) : 0) - p.vx) * Math.min(1, DT * 14);
+      const A = ARMS[p.arm][p.st];
+      p.vx += ((p.stt > A.wind * 0.6 && p.stt < A.wind + A.act ? p.face * (p.st === 'counter' ? 520 : A.dash || 150) : 0) - p.vx) * Math.min(1, DT * 14);
       if (!p.hitDone && p.stt >= A.wind) { p.hitDone = true; playerHit(s, p.st, A.reach, 0); }
       if (p.stt >= A.wind + A.act + A.rec) setP(p, 'idle');
       if (p.st === 'heavy' && p.stt >= A.wind + A.act && (p.buf === 'dodge' || p.buf === 'parry')) setP(p, 'idle');
@@ -353,13 +360,14 @@ function bowEffect(s) {
   else if (e.t === 'hidden') { e.done = e.found = true; if (!s.hidden.includes(e.id)) { s.hidden.push(e.id); s.resMax = Math.min(5, s.resMax + 1); } p.res = s.resMax; p.hp = p.hpMax; cue(s, 'secret', { x: e.x, id: e.id }); }
 }
 
-function parryWin(s) { return D(s).parry * (s.charms.includes('fox1') ? 1.2 : 1) + COMBAT.parryEarly; }
+function parryWin(s) { return D(s).parry * ARMS[s.p.arm].win * (s.charms.includes('fox1') ? 1.2 : 1) + COMBAT.parryEarly; }
 // a blow landing now is parried if the guard came from a fresh press no longer ago than the window
 export function parryLive(s) { const p = s.p; return p.st === 'guard' && p.parryOk && s.t - p.parryAt <= parryWin(s) + 1e-9; }
 
 function playerHit(s, kind, reach, combo) {
   const p = s.p; let any = false;
-  cue(s, 'swing', { kind, combo, x: p.x, face: p.face });
+  cue(s, 'swing', { kind, combo, x: p.x, face: p.face, arm: p.arm });
+  if (p.arm === 'fans' && kind === 'heavy') for (const a of s.arrows) if (!a.ref && !a.wild && !a.stuck && (a.x - p.x) * p.face > 0 && Math.abs(a.x - p.x) < 320) { a.ref = true; a.vx = -a.vx * 1.2; a.vy = 60; cue(s, 'turned', { x: a.x, y: a.y }); } // the fans' heavy cut is a gust
   for (const f of s.foes) {
     if (f.st === 'dead') continue; // a foe still walking in, or a boss between phases, can be cut like anyone else
     const dx = (f.x - p.x) * p.face; if (dx < -12 || dx > reach + f.w / 2) continue;
@@ -384,7 +392,7 @@ export function foeGuarded(s, f) {
 function committed(f) { return f.st === 'act' || (f.st === 'wind' && (f.boss || f.stt > 0.12)); }
 
 function hurtFoe(s, f, kind) {
-  const p = s.p, F = foeDef(f), C = COMBAT, away = f.x >= p.x ? 1 : -1, mid = (f.x + p.x) / 2;
+  const p = s.p, W = ARMS[p.arm], F = foeDef(f), C = COMBAT, away = f.x >= p.x ? 1 : -1, mid = (f.x + p.x) / 2;
   const blade = kind === 'slash' || kind === 'heavy' || kind === 'counter';
   // 1. an opened foe (parried, or his guard broken): the riposte. Regular foes die; a boss takes a deep cut.
   if (f.st === 'opened' && kind !== 'arrow') {
@@ -396,7 +404,7 @@ function hurtFoe(s, f, kind) {
   if (!f.engaged && blade && !foeGuarded(s, f)) {
     f.engaged = true; s.stats.hits++; s.stats.surprise++; cue(s, 'surprise', { x: f.x, id: f.id, boss: f.boss });
     if (!f.boss) { const hp = f.hp; f.hp = 0; cue(s, 'cut', { x: f.x, id: f.id, kind, dmg: Math.max(2, hp), surprise: 1 }); return killFoe(s, f, 'surprise'); }
-    const dmg = kind === 'slash' ? C.slash : kind === 'heavy' ? C.heavy : C.counter;
+    const dmg = kind === 'slash' ? W.dmg : kind === 'heavy' ? W.hdmg : C.counter;
     f.hp -= dmg; cue(s, 'cut', { x: f.x, id: f.id, kind, dmg, surprise: 1 });
     if (f.hp <= 0) return killFoe(s, f, kind);
     setF(s, f, 'stagger'); f.stunT = C.surpriseBossStun; f.kb = away * 200; f.lastCid = p.cid; return;
@@ -405,7 +413,7 @@ function hurtFoe(s, f, kind) {
   // 3. a raised guard blocks. Each block fills his guard meter; the hit that fills it breaks the guard and opens him.
   if ((kind === 'slash' || kind === 'heavy') && foeGuarded(s, f)) {
     const max = foeGuardMax(f);
-    f.gm += kind === 'heavy' ? (f.shield ? max : 2) : 1; f.gmT = 0;
+    f.gm += kind === 'heavy' ? (f.shield ? max : 2 * W.gm) : W.gm; f.gmT = 0;
     if (f.gm >= max - 1e-6) {
       f.gm = 0; f.guard = 0; f.shield = 0; s.stats.guardBreaks++;
       cue(s, 'guardbreak', { x: f.x, id: f.id, boss: f.boss });
@@ -421,12 +429,12 @@ function hurtFoe(s, f, kind) {
     return;
   }
   // 4. it lands. Every landed hit costs him health, shows the cut, and moves him.
-  const base = kind === 'slash' ? C.slash : kind === 'arrow' ? C.arrow : kind === 'heavy' ? C.heavy : C.counter;
+  const base = kind === 'slash' ? W.dmg : kind === 'arrow' ? C.arrow : kind === 'heavy' ? W.hdmg : C.counter;
   const slip = blade && p.slip > 0 ? C.slipBonus : 0; if (slip) { p.slip = 0; cue(s, 'slipcut', { x: f.x, id: f.id }); }
   const dmg = base * (f.boss && kind === 'slash' ? C.bossQuick : 1) + slip, mass = MASS[f.boss || f.type] || 1;
   f.hp -= dmg; s.stats.hits++; cue(s, 'cut', { x: f.x, id: f.id, kind, dmg });
   if (f.hp <= 0) return killFoe(s, f, kind);
-  f.kb = away * (kind === 'slash' ? (f.boss ? 60 : 165) : 400) / mass;
+  f.kb = away * (kind === 'slash' ? (f.boss ? 60 : 165) : 400) * (blade ? W.push : 1) / mass;
   if (f.st === 'shift') return; // the boss is already reeling back into his second stance
   if (f.boss && f.phase === 1 && f.hp <= f.hpMax / 2) { setF(s, f, 'shift'); f.phase = 2; cue(s, 'phase2', { x: f.x, boss: f.boss }); if (BOSSES[f.boss].shieldP2) f.shield = 1; return; }
   if (f.boss) {
@@ -593,8 +601,9 @@ function strikePlayer(s, f, A, cont) {
   }
   const guarding = p.st === 'guard' && (f.x - p.x) * p.face > -6;
   const how = answerTo(f, f.atk);
-  if (guarding && how !== 'parry') cue(s, 'crushed', { x: (p.x + f.x) / 2, id: f.id });
-  if (guarding && how === 'parry') {
+  const W = ARMS[p.arm], meets = how === 'parry' || (how === 'dodge' && W.parry.crush && parryLive(s));
+  if (guarding && !meets) cue(s, 'crushed', { x: (p.x + f.x) / 2, id: f.id });
+  if (guarding && meets) {
     if (parryLive(s)) {
       p.parryOk = false; p.turtle = 0; s.stats.parries++; setF(s, f, 'opened'); cue(s, 'parry', { x: (p.x + f.x) / 2, id: f.id }); s.slow = 0.18;
       p.resF += 0.5; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); }
@@ -638,6 +647,9 @@ function updateArrows(s) {
       if (Math.abs(a.x - p.x) < 18 && p.st !== 'dead') {
         if (p.ifr > 0) { if (!a.missed) { a.missed = 1; cue(s, 'evade', { x: p.x }); } continue; }
         if (p.y > a.y - 14) continue;
+        const front = p.st === 'guard' && (a.vx < 0) === (p.face > 0), how = ARMS[p.arm].arrows;
+        if (front && how === 'drop') { a.wild = true; a.vx *= -0.18; a.vy = 190; cue(s, 'knocked', { x: a.x, y: a.y }); continue; }
+        if (front && how === 'return') { if (parryLive(s)) { p.parryOk = false; a.ref = true; a.vx = -a.vx * 1.25; a.vy = 60; s.stats.parries++; cue(s, 'reflect', { x: a.x, y: a.y }); p.resF += 0.5; if (p.resF >= 1) { p.resF -= 1; p.res = Math.min(s.resMax, p.res + 1); } } else { a.wild = true; a.vx *= -0.18; a.vy = 190; cue(s, 'knocked', { x: a.x, y: a.y }); } continue; }
         if (p.st === 'guard') { cue(s, 'pierced', { x: a.x }); s.hintsSeen.arrow = 0; hint(s, 'arrow'); } // a blade is a hand's breadth of steel: it goes past
         a.dead = true; hurtPlayer(s, D(s).dmg, a.x - a.vx, 120);
       }

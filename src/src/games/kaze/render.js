@@ -3,10 +3,10 @@
 // paper grain (multiply), letterbox, calligraphy cards, HUD.
 import { INK, rng, clamp, lerp, makeCanvas, rgba, mix, makePaper, makeGrain, ribbon, leaf, drop, stroke } from './brush.js';
 import { buildScene, paintSky, bamboo, torii, pine, rock, TW, REDP, paintRedSky } from './scenery.js';
-import { CHAPTERS, groundH, ATK, COMBAT, BOSSES, HAIKU, BOSS_LINES, DIFF, OPENINGS, DEATH_LINES, SHRINE_LINE } from './data.js';
+import { CHAPTERS, groundH, ATK, COMBAT, BOSSES, HAIKU, BOSS_LINES, DIFF, OPENINGS, DEATH_LINES, SHRINE_LINE, ARMS, armsAt } from './data.js';
 import { makePlates, plateStep, HINT } from './plates.js';
 import { drawFoxFig } from './fox.js';
-import { Cast, show, drawFrame, newFig, chooseRonin, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC } from './actors.js';
+import { Cast, show, drawFrame, newFig, chooseRonin, roninSet, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC } from './actors.js';
 import { P as PT, standoffPose } from './sim.js';
 import { InkFx } from './inkfx.js'; import { floraFor, floraProps, drawGrass } from './flora.js'; import { Life } from './life.js'; // [inkfx] ink effects + ambient life (owned by the ink-effects engineer)
 export const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif';
@@ -242,8 +242,9 @@ export class Renderer {
   // a kill: hit-stop, the painted fall along the cut, a still moment, then the ink bleeds away. A beaten boss kneels and stays.
   castChapter(ch) {
     if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1);
-    const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) S.add(f); if (e.boss) S.add(e.boss); } this.cast.chapter([...S]);
+    const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) S.add(f); if (e.boss) S.add(e.boss); } for (const a of armsAt(ch + 1)) if (ARMS[a].fig) S.add(ARMS[a].fig); this.cast.chapter([...S]);
     const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash']) R.warm(k);
+    this.armWarm = null;
   }
   killed(s, c) {
     const f = s.foes.find((q) => q.id === c.id); if (!f) return;
@@ -292,8 +293,16 @@ export class Renderer {
         case 'surprise': this.hitstop = Math.max(this.hitstop, 4); break; // [combat cue] caught unready: a held beat on the cut
         case 'drawtell': break; // [inkfx] the tell is drawn by InkFx.tell (tell.js): drop, drain, tendrils, splash and ring
         case 'hurt': this.pHitDmg = c.dmg || 1; this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 4 : 2); this.pfig.kick = (s.p.x >= c.x ? 1 : -1) * (c.dmg > 1 ? 10 : 6); this.nudge.x += (s.p.x >= c.x ? 1 : -1) * 3; this.pfig.sqv = -5; /* [inkfx] spatter is InkFx.burst */ this.hurtT = 0.6; this.shake = 0.7; break;
-        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = { t0: this.time, red: c.red }; break; }
+        case 'tell': { const fig = this.figs.get(c.id); if (fig) fig.tell = { t0: this.time, red: c.red, how: c.how }; break; }
         case 'feint': { const fig = this.figs.get(c.id); if (fig) { fig.tell = null; const f = s.foes.find((q) => q.id === c.id); if (f && (f.type === 'duelist' || f.boss === 'shizu' || f.boss === 'sotetsu')) fig.spinT = 0.38; } break; }
+        case 'squall': this.squall = { t: 0, x: c.x }; this.addGust(c.face, 1.2, true); this.shake = Math.max(this.shake, 0.2); for (let i = 0; i < 26; i++) { const d = i % 2 ? 1 : -1; this.spawn(i % 5 ? MOTE : PETAL, c.x + d * Math.random() * 30, gy(c.x) - Math.random() * 90, d * (260 + Math.random() * 420), -20 - Math.random() * 60, 0.9 + Math.random() * 0.6, 2 + Math.random() * 3, i % 5 ? INK : acc); } break;
+        case 'turned': case 'scattered': case 'knocked': { const y = gy(c.x) - (c.y || 60); this.ring(c.x, y, c.k === 'turned' ? 1.1 : 0.6); for (let i = 0; i < 6; i++) this.spawn(DROP, c.x, y, (Math.random() - 0.5) * 260, -60 - Math.random() * 160, 0.8, 0.8 + Math.random() * 1.6, INK); if (c.k === 'turned') this.hitstop = Math.max(this.hitstop, 3); if (c.k === 'knocked') { this.pfig.kick = -s.p.face * 3; this.hitstop = Math.max(this.hitstop, 1); } break; }
+        case 'slip': this.slipT = 0.7; this.hitstop = Math.max(this.hitstop, 2); this.zan = Math.max(this.zan, 0.12); break;
+        case 'slipcut': this.hitstop = Math.max(this.hitstop, 5); this.shake = Math.max(this.shake, 0.6); break;
+        case 'crushed': this.pfig.kick = -s.p.face * 12; this.hitstop = Math.max(this.hitstop, 4); this.shake = Math.max(this.shake, 0.9); this.sparks(c.x, gy(c.x) - 60, 8); break;
+        case 'domino': { const fg = this.figs.get(c.id); if (fg) fg.kick = Math.sign(c.x - s.p.x) * 8; this.shake = Math.max(this.shake, 0.4); for (let i = 0; i < 6; i++) this.spawn(MOTE, c.x, gy(c.x) - 4, (Math.random() - 0.5) * 120, -20 - Math.random() * 30, 0.6, 3, INK); break; }
+        case 'swap': this.swapT = this.time; this.pfig.ghosts.length = 0; this.pfig.tr = null; this.pfig.cn = ''; for (let i = 0; i < 8; i++) this.spawn(MOTE, c.x + (Math.random() - 0.5) * 20, gy(c.x) - 40 - Math.random() * 30, (Math.random() - 0.5) * 120, -30 - Math.random() * 40, 0.5, 2.5 + Math.random() * 2.5, INK); break;
+        case 'gift': this.giftT = this.time; this.dissolveAt(s.p.x, gy(s.p.x), acc, 24, true); break;
         case 'gust': this.gust = { t: 0, x: c.x, tx: c.tx }; this.addGust(c.tx >= c.x ? 1 : -1, 1.5, true); break;
         case 'socut': this.zan = 1.1; this.hitstop = 5; if (s.so) { this.corpses.push({ who: s.so.type, clip: 'die2', hold: this.cast.has(s.so.type, 'sotell') ? 'sotell' : 'idle', wait: 0.72, x: s.so.oppX, face: -1, fig: this.ofig, t: 0, dir: 1, slide: 0, landed: false }); this.ofig = newFig(); } this.cutFx = { t: 0, x: s.so ? s.so.oppX : c.x }; this.flash = this.reduced ? 0 : 0.9; this.redPulse = this.reduced ? 0.4 : 1; break;
         case 'clear': if (c.boss) this.expr = { k: 'win', t: 2.5 }; this.sheathe = 0; { const l = this.vicLast ?? -1; let v = Math.floor(Math.random() * 3); if (v === l) v = (v + 1) % 3; this.vic = v; this.vicLast = v; } this.addGust(1, 1.3); break;
@@ -404,7 +413,7 @@ export class Renderer {
       if (f.st === 'opened') this.drawOpened(g, geo.Hd, f.stt);
     }
     if (s.so && s.so.st !== 'cut') this.drawStandoffOpp(g, s, dt);
-    this.drawArrows(g, s, a, acc);
+    this.drawArrows(g, s, a, acc); this.drawSquall(g, dt);
     // the ronin
     const fig = this.pfig; fig.t += dt; fig.kick = (fig.kick || 0) * Math.exp(-dt * 10);
     const hold = held || (this.zan > 0 && (p.st === 'slash' || p.st === 'heavy' || p.st === 'counter') && fig.sel && p.stt > 0.16);
@@ -414,9 +423,10 @@ export class Renderer {
     this.lastP = { x: px }; this.shadow(g, px, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick;
     // a dodge leaves his own wet print on the air
     const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 17) GH.push([...fig.shown, 1]); } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[5] -= dt * 4.6; if (q[5] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[5] * 0.34); }
-    const geo = show(this.cast, g, fig, 'ren', fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
+    if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
+    const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
-    const A = p.st === 'slash' ? PT.slash[p.combo || 0] : p.st === 'heavy' ? PT.heavy : p.st === 'counter' ? PT.counter : null, key = A ? p.cid + ':' + p.st + (p.combo || 0) : '';
+    const AW = ARMS[p.arm] || ARMS.sword, A = p.st === 'slash' ? AW.slash[p.combo || 0] : p.st === 'heavy' ? AW.heavy : p.st === 'counter' ? AW.counter : null, key = A ? p.cid + ':' + p.st + (p.combo || 0) : '';
     if (geo && A && geo.c.st === 3 && p.stt > A.wind * 0.6 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = this.fr(c, A.wind * 0.55), i1 = this.fr(c, A.wind + A.act + 0.03), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.7 : p.combo === 2 ? 1.35 : 1.05, len: big ? 1.3 : 1.16, red: big ? 1 : 0, dry: big ? 0.36 : 0.24 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
     else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 20 : 9); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
     if (fig.pfx && geo) fig.crossPt = [(geo.tip[0] + geo.G[0]) / 2, (geo.tip[1] + geo.G[1]) / 2]; else fig.crossPt = null;
@@ -425,7 +435,29 @@ export class Renderer {
   }
   fr(c, t) { let i = 0; while (i < c.n - 1 && c.T[i + 1] <= t) i++; return i; }
   drawArrows(g, s, a, acc) {
-    for (const ar of s.arrows) { const x = lerp(ar.ox ?? ar.x, ar.x, a), y = -groundH(this.ch, x) - ar.y, d = Math.sign(ar.vx); g.lineCap = 'round'; dryLine(g, x - d * 120, y, x - d * 20, y, 2.4, 0.3); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x - d * 30, y); g.lineTo(x, y); g.stroke(); g.fillStyle = INK; g.beginPath(); g.moveTo(x + d * 7, y); g.lineTo(x - d * 2, y - 3); g.lineTo(x - d * 2, y + 3); g.fill(); g.fillStyle = '#c1121f'; g.beginPath(); g.moveTo(x - d * 34, y); g.lineTo(x - d * 40, y - 4); g.lineTo(x - d * 30, y - 3.4); g.lineTo(x - d * 25, y); g.lineTo(x - d * 30, y + 3.4); g.lineTo(x - d * 40, y + 4); g.fill(); if (ar.ref) { g.fillStyle = acc; g.beginPath(); g.arc(x, y, 2.5, 0, 6.3); g.fill(); } }
+    for (const ar of s.arrows) {
+      const x = lerp(ar.ox ?? ar.x, ar.x, a), y = -groundH(this.ch, x) - ar.y, d = Math.sign(ar.vx) || 1, fly = !ar.wild && !ar.stuck, L = 44;
+      const al = ar.stuck ? clamp((7 - ar.stuck) / 1.2, 0, 1) : 1, an = ar.stuck ? (ar.lay ??= Math.PI / 2 - d * (0.45 + Math.random() * 0.5)) : ar.wild ? (ar.spin || 0) * d : Math.atan2(-(ar.vy || 0), ar.vx);
+      if (fly) dryLine(g, x - d * (L + 96), y + (ar.vy || 0) * 0.16, x - d * L * 0.8, y + (ar.vy || 0) * 0.05, 2.6, 0.32);
+      g.save(); g.globalAlpha = al; g.translate(x, y); g.rotate(an); g.lineCap = 'round'; g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 2.1; g.beginPath(); g.moveTo(-L, 0); g.lineTo(ar.stuck ? -3 : 0, 0); g.stroke();
+      if (!ar.stuck) { g.beginPath(); g.moveTo(8, 0); g.lineTo(-3, -3.4); g.lineTo(-3, 3.4); g.fill(); }
+      g.lineWidth = 1.5; g.strokeStyle = ar.ref ? RED : INK; g.beginPath(); for (let k = 0; k < 4; k++) { g.moveTo(-L + k * 3.4, 0); g.lineTo(-L - 4 + k * 3.4, -4.4); g.moveTo(-L + k * 3.4, 0); g.lineTo(-L - 4 + k * 3.4, 4.4); } g.stroke(); g.restore();
+    }
+    g.globalAlpha = 1;
+  }
+  // the wind he calls in a fight: two tall brush crescents that race out from him, dry bristles streaming behind
+  drawSquall(g, dt) {
+    const q = this.squall; if (!q) return; q.t += dt; const u = q.t / 0.62; if (u >= 1) { this.squall = null; return; }
+    const r = 40 + 620 * (1 - Math.pow(1 - u, 1.7)), fade = Math.pow(1 - u, 1.15), gy = -groundH(this.ch, q.x);
+    for (const d of [-1, 1]) {
+      const X = q.x + d * r, h = 165 + 80 * u, N = 22, sd = q.x * 0.1 + d, pt = (v, o) => { const e = 2 * v - 1; return [X - d * (o + (70 + 40 * u) * e * e * (0.75 + 0.25 * e)), gy - 4 - h * v + Math.sin(v * 9 + q.t * 14 + o) * 1.6]; };
+      const P = []; for (let i = 0; i <= N; i++) { const z = pt(i / N, 0); P.push(z[0], z[1]); }
+      ribbon(g, P, (v) => 21 * (0.45 + 0.55 * fade) * Math.pow(Math.sin(Math.PI * clamp(v * 0.94 + 0.03, 0, 1)), 0.8), INK, 0.8 * fade, 0);
+      g.lineCap = 'round'; for (let b = 0; b < 16; b++) { const o = 8 + b * 4.2; g.strokeStyle = b % 7 === 3 ? RED : INK; g.globalAlpha = fade * (0.7 - b * 0.035); g.lineWidth = 2.3 - b * 0.09; g.beginPath(); let on = 0; for (let i = 1; i < N; i++) { const v = i / N; if (Math.sin(i * 0.55 + sd + b * 7.3) + Math.sin(i * 0.23 + b * 2.7) > 0.75 - b * 0.05) { on = 0; continue; } const z = pt(v, o); on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = 1; } g.stroke(); }
+      g.strokeStyle = '#f3ecdc'; for (let b = 0; b < 3; b++) { g.globalAlpha = fade * 0.8; g.lineWidth = 1.1; g.beginPath(); let on = 0; for (let i = 2; i < N - 1; i++) { if (Math.sin(i * 0.6 + b * 4 + sd) < -0.2) { on = 0; continue; } const z = pt(i / N, -4 + b * 4); on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = 1; } g.stroke(); }
+      for (let i = 0; i < 9; i++) { const v = (i + 0.7) / 9.6, z = pt(v, 60), l = (100 + 70 * Math.sin(i * 2.3)) * (0.5 + u); dryLine(g, z[0], z[1], z[0] - d * l, z[1] + 6 * Math.sin(i * 1.7), 3 - (i % 3) * 0.8, 0.45 * fade); }
+    }
+    g.globalAlpha = 1;
   }
   drawTell(g, tell, tip, head, face) {
     const age = this.time - tell.t0; if (age > 0.5) return;
@@ -596,6 +628,14 @@ export class Renderer {
     g.beginPath(); g.moveTo(cx - 2.2 * u, cy - 0.9 * u); g.quadraticCurveTo(cx, cy - 0.2 * u, cx + 2.2 * u, cy - 0.9 * u); g.lineWidth = 0.8 * u; g.globalAlpha = a * (fill >= 1 ? 0.8 : 0.3); g.strokeStyle = '#7a2a1c'; g.stroke();
     g.restore();
   }
+  armIcon(g, arm, R, ink) {
+    g.save(); g.rotate(-0.78);
+    if (arm === 'split') { ribbon(g, [-R, 0, -R * 0.35, 0], () => R * 0.2, ink, 1, 0); g.fillStyle = ink; g.beginPath(); g.moveTo(-R * 0.32, -R * 0.2); g.lineTo(R * 0.8, -R * 0.34); g.lineTo(R, R * 0.1); g.lineTo(R * 0.7, R * 0.36); g.lineTo(-R * 0.32, R * 0.2); g.fill(); }
+    else if (arm === 'spear') { ribbon(g, [-R * 1.05, 0, R * 0.55, 0], () => R * 0.13, ink, 1, 0); g.fillStyle = ink; g.beginPath(); g.moveTo(R * 1.1, 0); g.lineTo(R * 0.62, -R * 0.22); g.lineTo(R * 0.42, 0); g.lineTo(R * 0.62, R * 0.22); g.fill(); g.fillStyle = RED; g.fillRect(R * 0.28, -R * 0.14, R * 0.12, R * 0.28); }
+    else if (arm === 'fans') { g.rotate(0.78 - Math.PI / 2); g.translate(-R * 0.55, 0); g.strokeStyle = ink; g.lineWidth = R * 0.08; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(i * 0.34) * R * 1.25, Math.sin(i * 0.34) * R * 1.25); g.stroke(); } g.strokeStyle = RED; g.lineWidth = R * 0.24; g.beginPath(); g.arc(0, 0, R * 1.2, -1.06, 1.06); g.stroke(); }
+    else { ribbon(g, [-R, R * 0.08, -R * 0.42, 0], () => R * 0.17, ink, 1, 0); g.fillStyle = ink; g.fillRect(-R * 0.42, -R * 0.24, R * 0.1, R * 0.48); ribbon(g, [-R * 0.3, 0, R * 0.4, -R * 0.02, R * 1.05, -R * 0.24], (v) => R * 0.15 * (1 - v * v * 0.85), ink, 1, 0); }
+    g.restore();
+  }
   drawHUD(g, s, ui) {
     // top left, nearly nothing: a row of short dry-brush ink dashes for health (a lost one cracks, blots, and leaves a
     // faint ghost), three small gourds for resolve. On the dark or red sky a soft paper bloom sits behind, never a box.
@@ -633,6 +673,12 @@ export class Renderer {
       const f = on ? 1 : i === p.res && p.resF > 0 ? p.resF : 0; this.gourd(g, cx, cy, u * 1.12, f, 1);
     }
     g.globalAlpha = 1;
+    // what is in his hands, and whether the wind will answer yet
+    { const ax = x0 + Math.max(p.hpMax * step, s.resMax * 15 * u) + 20 * u, ay = y0 + 20 * u, W2 = ARMS[p.arm] || ARMS.sword, pop = clamp(1 - (this.time - (this.swapT ?? -9)) / 0.35, 0, 1), R = (15 + 5 * pop) * u, wd = s.wind.cd > 0 ? 1 - s.wind.cd / (s.wind.cdMax || 3.2) : 1;
+      g.save(); g.translate(ax, ay); g.lineCap = 'round'; g.strokeStyle = hudInk; g.globalAlpha = 0.16; g.lineWidth = 2.6 * u; g.beginPath(); g.arc(0, 0, R + 4 * u, 0, 6.3); g.stroke();
+      g.globalAlpha = wd >= 1 ? 0.85 : 0.5; g.beginPath(); g.arc(0, 0, R + 4 * u, -1.9, -1.9 + 5.9 * wd); g.stroke();
+      g.globalAlpha = 0.92; this.armIcon(g, p.arm, R * 0.92, hudInk); g.restore();
+      if (s.arms.length > 1) { const lab = this.swapLabel && this.swapLabel(); g.globalAlpha = 0.8; g.fillStyle = hudInk; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `italic ${Math.round(12.5 * u)}px ${SERIF}`; g.fillText(W2.short, ax + 26 * u, ay - (lab ? 6 : 0) * u); if (lab) { g.globalAlpha = 0.5; g.font = `${Math.round(9.5 * u)}px ${SERIF}`; g.fillText(lab, ax + 26 * u, ay + 8 * u); } } g.globalAlpha = 1; }
     // boss: his name small, and under it one long brush stroke that dries away from the right as he is hurt
     const boss = s.foes.find((f) => f.boss && f.st !== 'dead') || (s.arena && s.arena.boss ? s.foes.find((f) => f.boss) : null);
     if (boss && s.arena && s.arena.boss) {
