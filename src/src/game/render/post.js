@@ -1,111 +1,44 @@
-// Post-processing: HDR scene → bloom → lens pass (speed blur, chromatic aberration, glitch, vignette, grain) → tone map.
+// One HDR target, a restrained bloom, and one final pass that does everything else: tone map, a touch of edge blur at speed,
+// vignette. No film grain, no scanlines, no colour fringing. The picture should look like a clean night, not a filter.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-const LensShader = {
-  uniforms: {
-    tDiffuse: { value: null },
-    uTime: { value: 0 },
-    uSpeed: { value: 0 },     // 0..1.5 → radial speed blur + CA
-    uGlitch: { value: 0 },    // 0..1 → block tearing + RGB split
-    uFlash: { value: 0 },     // red impact flash
-    uBoost: { value: 0 },     // slipstream: cyan rim
-    uGrain: { value: 0.028 },
-    uAspect: { value: 1.7 },
-    uLines: { value: 0 },
-  },
-  vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+const Final = {
+  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float uTime, uSpeed, uGlitch, uFlash, uBoost, uGrain, uAspect, uLines;
-    varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uSpeed, uBoost, uFade, uExp, uAspect, uFlash; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main() {
-      vec2 uv = vUv;
-      // glitch: horizontal block displacement
-      if (uGlitch > 0.0) {
-        float row = floor(uv.y * 26.0);
-        float t = floor(uTime * 18.0);
-        float on = step(1.0 - 0.35 * uGlitch, h(vec2(row, t)));
-        uv.x += (h(vec2(t, row)) - 0.5) * 0.12 * on * uGlitch;
-      }
-      vec2 c = uv - vec2(0.5, 0.56);
-      float r = length(c * vec2(uAspect, 1.0));
-      // speed: radial blur toward the vanishing point, only at the edges
-      float sp = max(0.0, uSpeed - 0.55);
-      float blur = sp * sp * 0.05 * smoothstep(0.35, 1.0, r);
-      float ca = 0.001 + uSpeed * 0.0025 + uGlitch * 0.008;
-      vec3 col = vec3(0.0);
-      vec2 dir = normalize(c + 1e-5) * ca * r;
-      if (blur < 0.0005) {
-        col = vec3(texture2D(tDiffuse, uv + dir).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir).b);
-      } else {
-        const int N = 5;
-        for (int i = 0; i < N; i++) {
-          vec2 o = c * (1.0 - blur * float(i) / float(N - 1));
-          col.r += texture2D(tDiffuse, vec2(0.5, 0.56) + o + dir).r;
-          col.g += texture2D(tDiffuse, vec2(0.5, 0.56) + o).g;
-          col.b += texture2D(tDiffuse, vec2(0.5, 0.56) + o - dir).b;
-        }
-        col /= float(N);
-      }
-      // cel-anime speed lines: thin radial streaks that flicker at the frame edges
-      if (uLines > 0.0) {
-        float ang = atan(c.y, c.x * uAspect);
-        float id = floor(ang * 90.0);
-        float t = floor(uTime * 24.0);
-        float on = step(0.86, h(vec2(id, t)));
-        float w = smoothstep(0.5, 0.0, abs(fract(ang * 90.0) - 0.5) - 0.38);
-        col += vec3(1.0, 0.96, 0.9) * on * w * smoothstep(0.42, 1.0, r) * uLines * 0.28;
-      }
-      // film grade: crush blacks, warm the highlights, red halation around hot spots
-      float lum = dot(col, vec3(0.299, 0.587, 0.114));
-      col = mix(col, col * vec3(1.08, 0.96, 0.9), smoothstep(0.4, 1.6, lum));
-      col += vec3(0.35, 0.04, 0.0) * smoothstep(1.2, 4.0, lum) * 0.5;
-      col = max(col - 0.012, 0.0) * 1.02;
-      // impact flash & boost rim
-      col += vec3(1.0, 0.05, 0.15) * uFlash * smoothstep(0.2, 1.0, r) * 1.5;
-      col += vec3(0.0, 0.9, 1.0) * uBoost * smoothstep(0.55, 1.1, r) * 0.6;
-      // vignette + grain + faint scanlines
-      col *= 1.0 - smoothstep(0.55, 1.25, r) * 0.55;
-      col += (h(uv * 800.0 + uTime) - 0.5) * uGrain;
-      col *= 0.97 + 0.03 * sin(gl_FragCoord.y * 1.6);
-      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+    void main(){
+      vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
+      float b = uSpeed * smoothstep(.45, 1.15, r) * .045;
+      vec3 col;
+      if (b < .0008) col = texture2D(tDiffuse, vUv).rgb;
+      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) col += texture2D(tDiffuse, vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)).rgb; col /= 5.; }
+      col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .12 + vec3(1.) * uFlash * .25;
+      col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
+      col = aces(col);
+      col = mix(pow(col * 12.92 / 12.92, vec3(1. / 2.2)), vec3(.027, .02, .04), uFade);
+      gl_FragColor = vec4(col + (h(gl_FragCoord.xy + .5) - .5) / 255., 1.);
     }`,
 };
 
 export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5 } = {}) {
-  const size = renderer.getSize(new THREE.Vector2());
-  const pr = renderer.getPixelRatio();
+  const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.62, 0.42, 0.92);
-  composer.addPass(bloomPass);
-  const lens = new ShaderPass(LensShader);
-  composer.addPass(lens);
-  composer.addPass(new OutputPass());
-
+  const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.34, 0.5, 1.0);
+  composer.addPass(bp);
+  const fin = new ShaderPass(Final); composer.addPass(fin);
   return {
-    composer,
-    lens: lens.uniforms,
-    bloom: bloomPass,
-    setSize(w, h) {
-      composer.setPixelRatio(renderer.getPixelRatio());
-      composer.setSize(w, h);
-      bloomPass.resolution.set(w * bloom, h * bloom);
-      lens.uniforms.uAspect.value = w / h;
-    },
-    render(dt) {
-      composer.render(dt);
-    },
-    dispose() {
-      composer.dispose();
-      rt.dispose();
-    },
+    composer, lens: fin.uniforms, bloom: bp,
+    setSize(w, h) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); const k = bloom * renderer.getPixelRatio(); bp.setSize(w * k, h * k); fin.uniforms.uAspect.value = w / h; },
+    render(dt) { composer.render(dt); },
+    dispose() { composer.dispose(); bp.dispose(); rt.dispose(); },
   };
 }
