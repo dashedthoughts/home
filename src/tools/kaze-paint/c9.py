@@ -172,8 +172,12 @@ L('night3', 'near', 1.2, c_near, y0=180)
 def torch(S, i, n=6): p = i / n * 6.283; [S.stroke([(q * 3, 0, 1), (q * 2 + 4 * math.sin(p + q), -14, 1), (q + 7 * math.sin(p + q * .7 + 1), -30 - 5 * math.cos(p + q), .2)], 9 - abs(q), 1.1, dry=(0, .6), taper=(.05, .5), pig=HOT if q % 2 else FIRE, wet=.7) for q in (-2, -1, 0, 1, 2)]
 st.sprite('torch', 60, 60, 30, 48, 1.4, torch, frames=6)
 def flame(S, i, n=8):
+    """one licking tongue of a big fire, eight drawings; the foot of it melts away so that it can stand anywhere"""
     R = RNG(9)
-    for q in range(15): a = R.uniform(-60, 60); h = R.uniform(90, 230) * math.exp(-(a / 60) ** 2); p = R.uniform(0, 6.28); w = lambda t: 26 * t * math.sin(i / n * 6.283 + p - t * 3.4); S.stroke([(a, 0, 1.1), (a * .9 + w(.35), -h * .35, 1), (a * .7 + w(.7), -h * .7, .55), (a * .55 + w(1.) + 12, -h * (1 + .06 * math.sin(i / n * 6.283 + p)), .1)], R.uniform(20, 44), R.uniform(.45, .95), dry=(0, R.uniform(.3, .9)), taper=(.05, .5), pig=[FIRE, HOT, VERM][q % 3], wet=.8, seed=q + 50)
+    for q in range(17):
+        a = R.uniform(-1, 1); a = a * abs(a) ** .3 * 52; h = R.uniform(120, 262) * math.exp(-(a / 44) ** 2); p = R.uniform(0, 6.28); w = lambda t: 30 * t * math.sin(i / n * 6.283 + p - t * 3.6); y0 = R.uniform(-14, 12)
+        S.stroke([(a * .5, y0, .3), (a * 1.05 + w(.18), y0 - h * .16, 1), (a * .95 + w(.42), -h * .42, .95), (a * .6 + w(.72), -h * .74, .45), (a * .4 + w(1.) + 14, -h * (1 + .07 * math.sin(i / n * 6.283 + p)), .06)], R.uniform(14, 34), R.uniform(.4, .85), dry=(0, R.uniform(.3, .9)), taper=(.2, .5), pig=[FIRE, HOT, VERM, HOT][q % 4], wet=.8, seed=q + 50)
+    k = np.clip((10 - S.ys()[:, None]) / 84, 0, 1).astype(np.float32); k = k * k * (3 - 2 * k); S.A *= k[..., None]; S.C *= k
 st.sprite('flame', 240, 290, 110, 270, .65, flame, frames=8)
 
 # ---------------------------------------------------------------- night four: the pass, one lantern
