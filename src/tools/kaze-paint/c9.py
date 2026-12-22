@@ -71,9 +71,9 @@ L('ferry', 'near', 1.35, f_near, y0=0, s=.9)
 
 # ---------------------------------------------------------------- the letter: a table seen from above, one lamp
 def t_table(S):
-    R = S.R; full(S); S.wash(np.ones((S.h, S.w), np.float32), 2.1, SOOT, edge=0, cloud=.25, cell=260, gran=.4, seed=3)
+    R = S.R; full(S); S.cover(np.ones((S.h, S.w), np.float32), (.93, .84, .72)); S.wash(np.ones((S.h, S.w), np.float32), 1.75, SOOT, edge=0, cloud=.35, cell=260, gran=.4, seed=3)
     for i in range(6): y = Y0 + 160 * i + 20; S.stroke([(X0, y, 1), (0, y + 3, 1), (X1, y, 1)], 5, 2.2, dry=(0, .5), taper=(0, 0))
-    glints(S, X0 - 100, X1, Y0, Y1, 150, 5, .34, (.93, .80, .60), (3, 16), (160, 700)); X, Y = XY(S); d = np.hypot((X - 520) / 1.25, Y + 330); S.wash(np.clip(d / 1000 - .32, 0, 1).astype(np.float32), 3.2, INK, edge=0)
+    glints(S, X0 - 100, X1, Y0, Y1, 150, 5, .34, (.93, .80, .60), (3, 16), (160, 700)); [S.stroke([(X0, y0 + R.uniform(-4, 4), .6), (X0 + 700, y0 + R.uniform(-8, 8), 1), (X1 - 500, y0 + R.uniform(-8, 8), 1), (X1, y0, .6)], R.uniform(1.5, 5), R.uniform(.5, 1.4), dry=(.1, .95)) for y0 in R.uniform(Y0, Y1, 70)]; X, Y = XY(S); d = np.hypot((X - 520) / 1.25, Y + 330); S.wash(np.clip(d / 1000 - .32, 0, 1).astype(np.float32), 3.2, INK, edge=0)
 L('letter', 'table', .3, t_table, q=56)
 def t_things(S):
     X, Y = XY(S); disc = lambda x, y, r: np.clip((r - np.hypot(X - x, Y - y)) * S.s, 0, 1).astype(np.float32); m = np.clip(1 - np.hypot((X - 560) / 260, (Y + 330) / 200), 0, 1).astype(np.float32); S.cover(m ** 1.5 * .55, (1., .80, .46))
@@ -141,10 +141,10 @@ def bale(S, x, y, r, seed):
     [S.stroke([at(a, .15) + (1,), at(a + .3, .95) + (.7,)], r * .07, 3., dry=(0, .9)) for a in np.linspace(0, 6.1, 22)]; S.stroke([at(a, 1) + (1,) for a in np.linspace(0, 6.3, 26)], r * .12, 3.1, dry=(0, .5)); S.stroke([at(a, .5) + (1,) for a in np.linspace(0, 6.3, 20)], r * .06, 3., dry=(0, .6))
 def coin(S, x, y): V = view(S, x - 14, y - 9, x + 14, y + 9); m = V.mask([(x + math.cos(a) * 9, y + math.sin(a) * 4) for a in np.linspace(0, 6.28, 14)[:-1]]); V.cover(m, (.98, .95, .88)); V.wash(m, .4, INK, edge=2., ew=1.)
 def b_front(S):
-    R = dark(S, 330, 6); stick(S, 'mother', -420, 352, 3.3, 1); stick(S, 'kid1', -312, 356, 2.0, -1); stick(S, 'kid4', -520, 356, 2.1, 1)
-    for i, (x, y, r) in enumerate(((-860, 300, 74), (-716, 304, 70), (-790, 178, 72), (-640, 330, 56))): bale(S, x, y, r, i + 3)
-    m = S.mask([(450, 300), (640, 290), (656, 392), (462, 402)], rough=1.5, cell=20); S.cover(m, (.62, .52, .42)); S.wash(m, 2.8, SOOT, edge=.8); S.stroke([(440, 298, 1), (650, 286, 1)], 16, 3.1, dry=(0, .3)); S.stroke([(470, 210, 1), (664, 206, 1), (690, 280, 1)], 18, 3.1, dry=(0, .4)); [S.stroke([(a, 292, 1), (a + 6, 396, 1)], 7, 3) for a in (490, 610)]
-    [coin(S, 440 + abs(R.normal()) * 130 - 150 * R.random(), 392 + R.random() * 36) for _ in range(110)]; [coin(S, 550 + a, 292 - 24 * R.random() * (1 - abs(a) / 100)) for a in R.uniform(-80, 80, 40)]
+    R = dark(S, 300, 6); X, Y = XY(S); glow_ = np.clip(1 - np.hypot((X + 420) / 330, (Y - 262) / 60), 0, 1).astype(np.float32); S.cover(glow_ ** 1.4 * .5, (1., .62, .34)); stick(S, 'mother', -420, 266, 3.3, 1); stick(S, 'kid1', -312, 270, 2.0, -1); stick(S, 'kid4', -520, 270, 2.1, 1)
+    for i, (x, y, r) in enumerate(((-860, 224, 74), (-716, 228, 70), (-790, 102, 72), (-640, 250, 56))): bale(S, x, y, r, i + 3)
+    m = S.mask([(450, 180), (640, 170), (656, 272), (462, 282)], rough=1.5, cell=20); S.cover(m, (.62, .52, .42)); S.wash(m, 2.8, SOOT, edge=.8); S.stroke([(440, 178, 1), (650, 166, 1)], 16, 3.1, dry=(0, .3)); S.stroke([(470, 90, 1), (664, 86, 1), (690, 160, 1)], 18, 3.1, dry=(0, .4)); [S.stroke([(a, 172, 1), (a + 6, 276, 1)], 7, 3) for a in (490, 610)]
+    [coin(S, 440 + abs(R.normal()) * 130 - 150 * R.random(), 268 + R.random() * 34) for _ in range(110)]; [coin(S, 550 + a, 172 - 24 * R.random() * (1 - abs(a) / 100)) for a in R.uniform(-80, 80, 40)]
 L('night2', 'front', 1.15, b_front, y0=60, s=.95, q=70)
 st.sprite('soldier', 400, 430, 150, 408, .85, lambda S, i: stick(S, 'spearwalk', 0, 0, 2.3, 1, i), frames=12)
 
@@ -152,7 +152,7 @@ st.sprite('soldier', 400, 430, 150, 408, .85, lambda S, i: stick(S, 'spearwalk',
 def c_sky(S): full(S, (.945, .932, .905)); top_wash(S, 170, 1.15, BLUE, 7, .8); glow(S, -700, 90, 360, 1.3, FIRE, .7); smoke_clouds(S, [(-560, -330, 640, 200, 1.1), (520, -400, 620, 150, 1.)], 1.3, 51, BLUE)
 L('night3', 'sky', .05, c_sky)
 def c_hill(S):
-    mountain(S, [(-200, 120), (60, 30), (300, -60), (520, -110), (760, -60), (980, -10)], D=.7, fade=130, seed=16, line=.9, folds=6, cun='axe', cunD=.6, mist=(60, 150), pig=BLUE, trees=22, treeh=26); tiled_roof(S, -720, 70, 330, 90, 50, 2.5, SOOT, 5, up=22); tongues(S, -700, 60, 260, 170, 26, 8, .15, .9); [cedar(S, x, 176, h, 2.2, int(x) + 999, BLUE) for x, h in ((640, 260), (720, 320), (800, 250), (870, 340), (940, 280), (560, 190))]
+    mountain(S, [(-1000, 150), (-560, 150), (-200, 122), (60, 30), (300, -60), (520, -110), (760, -60), (980, -10)], D=.7, fade=130, seed=16, line=.9, folds=6, cun='axe', cunD=.6, mist=(60, 150), pig=BLUE, trees=22, treeh=26); tiled_roof(S, -720, 70, 330, 90, 50, 2.5, SOOT, 5, up=22); tongues(S, -700, 60, 260, 170, 26, 8, .15, .9); [cedar(S, x, 176, h, 2.2, int(x) + 999, BLUE) for x, h in ((640, 260), (720, 320), (800, 250), (870, 340), (940, 280), (560, 190))]
 L('night3', 'hill', .2, c_hill, y0=-260, y1=200)
 def c_road(S):
     m = S.mask([(X0, 170), (-200, 160), (200, 150), (X1, 128), (X1, 474), (X0, 474)], rough=6, cell=60); S.cover(m, (.945, .932, .905)); S.wash(m * S.grad(130, 420, .25, 1.).astype(np.float32), 1.1, BLUE, edge=.5, cloud=1., cell=140); water(S, X0, X1, 176, 330, 1.3, SOOT, 60, 4)
@@ -207,7 +207,7 @@ def e_two(S):
     a = stick(S, 'master', -170, 0, 3.75, 1); b = stick(S, 'ladtake', 172, 6, 3.1, -1); h0, h1 = a['rwr'], b['rwr']; A = (h0[0] - 74, h0[1] - 8); Bq = (h1[0] + 78, h1[1] - 16); curve = [(A[0] + (Bq[0] - A[0]) * t, A[1] + (Bq[1] - A[1]) * t - 13 * math.sin(t * math.pi), 1) for t in np.linspace(0, 1, 9)]
     paper_stroke(S, curve, 22, (1., .90, .74), .98, (0, .05), (.01, .01)); S.stroke(curve[:7], 13, 3.1, dry=(0, .05), taper=(.02, .0)); S.stroke(curve[6:], 12, 3.1, dry=(0, .1), taper=(0, .03)); q = curve[6]; S.stroke([(q[0] - 2, q[1] - 15, 1), (q[0] + 3, q[1] + 15, 1)], 7, 3.1, taper=(.05, .05)); r = curve[4]; S.stroke([(r[0], r[1] + 3, 1), (r[0] - 9, r[1] + 26, .9), (r[0] + 5, r[1] + 56, .3)], 7, 1.9, dry=(0, .6), pig=VERM); S.stroke([(r[0] + 8, r[1] + 3, 1), (r[0] + 12, r[1] + 22, .8), (r[0] + 3, r[1] + 44, .2)], 5, 1.9, dry=(0, .6), pig=VERM)
 L('night5', 'two', 1, e_two, -460, -480, 440, 30, 1., 74)
-def e_front(S): dark(S, 366, 43); burnt_post(S, 860, 480, 760, 80, -.06); S.stroke([(X0, -430, 1), (-420, -392, 1), (-120, -404, .5)], 60, 3.1, dry=(0, .8), taper=(0, .1)); S.stroke([(-900, -470, 1), (-860, 474, 1)], 74, 3.1, dry=(0, .4), taper=(0, 0))
+def e_front(S): dark(S, 334, 43); burnt_post(S, 860, 480, 760, 80, -.06); S.stroke([(X0, -430, 1), (-420, -392, 1), (-120, -404, .5)], 60, 3.1, dry=(0, .8), taper=(0, .1)); S.stroke([(-900, -470, 1), (-860, 474, 1)], 74, 3.1, dry=(0, .4), taper=(0, 0))
 L('night5', 'front', 1.4, e_front, s=.7)
 
 # ---------------------------------------------------------------- the house: morning
@@ -238,13 +238,13 @@ def h_two(S):
     for x in (-66, 66): m = S.mask([(x - 26, -78), (x + 26, -78), (x + 15, -54), (x - 15, -54)], rough=.4, cell=10); S.cover(m, (.99, .97, .94)); S.wash(m, .5, INK, edge=1.6, ew=2); S.stroke([(x - 27, -78, 1), (x + 27, -78, 1)], 4, 2.8, dry=(0, .2)); S.stroke([(x - 12, -52, 1), (x + 12, -52, 1)], 5, 2.8); S.stroke([(x - 20, -86, 1), (x + 34, -80, .8)], 2.4, 2.8)
     S.stroke([(-8, -56, 1), (12, -56, 1)], 14, 2.6); dab(S, 2, -70, 13, 2.8, INK, 3, bl=.1); S.stroke([(12, -70, 1), (24, -76, .8)], 4, 2.8)
 L('house', 'two', 1, h_two, -520, -350, 520, 70, 1., 74)
-def h_near(S): dark(S, 356, 53); cx, cy = 640, 356; m = S.mask([(cx - 170, cy + 8), (cx - 60, cy - 58), (cx, cy - 78), (cx + 60, cy - 58), (cx + 170, cy + 8), (cx, cy + 22)], rough=1); S.cover(m, (.93, .87, .74)); S.wash(m, .5, OCHRE, edge=1.); [S.stroke([(cx, cy - 76, .6), (cx + a * 165, cy + 10, 1)], 5, 2.5, dry=(0, .8)) for a in np.linspace(-.95, .95, 17)]; S.stroke([(cx - 172, cy + 8, .8), (cx, cy + 22, 1), (cx + 172, cy + 8, .8)], 8, 3., dry=(0, .3))
+def h_near(S): dark(S, 318, 53); cx, cy = 660, 330; m = S.mask([(cx - 170, cy + 8), (cx - 60, cy - 58), (cx, cy - 78), (cx + 60, cy - 58), (cx + 170, cy + 8), (cx, cy + 22)], rough=1); S.cover(m, (.93, .87, .74)); S.wash(m, .5, OCHRE, edge=1.); [S.stroke([(cx, cy - 76, .6), (cx + a * 165, cy + 10, 1)], 5, 2.5, dry=(0, .8)) for a in np.linspace(-.95, .95, 17)]; S.stroke([(cx - 172, cy + 8, .8), (cx, cy + 22, 1), (cx + 172, cy + 8, .8)], 8, 3., dry=(0, .3))
 L('house', 'near', 1.2, h_near, y0=220)
 
 if __name__ == '__main__':
     if '-p' in sys.argv: st.save()
     if '-s' not in sys.argv:  # flat composites, two to a row
-        ids = ['ferry', 'letter', 'night1', 'night2', 'night3', 'night4', 'night5', 'house']; I = []; W, H = 1000, 562; u = H / 900; at = {'ferry-boat': (-60, 190), 'night1-giant': (-250, 278), 'night5-two': (0, 296), 'house-two': (0, 322)}
+        ids = ['ferry', 'letter', 'night1', 'night2', 'night3', 'night4', 'night5', 'house']; I = []; W, H = 1000, 562; u = H / 900; at = {'ferry-boat': (-60, 190), 'night1-giant': (-250, 278), 'night5-two': (0, 272), 'house-two': (0, 272)}
         for d in ids:
             im = np.ones((H, W, 3), np.float32) * np.float32(PAPER)
             for l in st.layers:
