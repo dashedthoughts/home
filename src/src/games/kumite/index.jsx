@@ -7,8 +7,9 @@ import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor } from './stages.js
 import { STORY, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
-import { drawFighter, sideColor, solve, LOOKS, stillChains } from './rig.js';
-import { BASE } from './anim.js';
+import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES } from './figure.js';
+import { stillPose } from './anim.js';
+import { solve } from './skel.js';
 import { createEngine } from './engine.js';
 
 const LS = 'nc2:kumite:';
@@ -23,27 +24,23 @@ const totalDmg = (m) => { const G = m.seq || m.grab; const extra = G && G.hits ?
 const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 'Throw' };
 
 // ---------------------------------------------------------------- portraits drawn with the actual rig
-function Portrait({ id, pose = 'win', size = 160, flip = false, dim = false, alt = false }) {
+// crop: 'bust' fills the card with head and shoulders, 'full' shows the whole figure
+function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
   const ref = useRef(null);
   useEffect(() => {
-    const c = ref.current; if (!c) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = size * dpr; c.height = size * 1.25 * dpr;
-    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
-    const bg = g.createLinearGradient(0, 0, 0, size * 1.25); bg.addColorStop(0, '#16121f'); bg.addColorStop(1, '#0b0910'); g.fillStyle = bg; g.fillRect(0, 0, size, size * 1.25);
-    g.fillStyle = col; g.globalAlpha = 0.22; for (let y = 0; y < size * 1.25; y += 7) for (let x = (y / 7) % 2 * 3.5; x < size; x += 7) { g.beginPath(); g.arc(x, y, 2.2 * (y / (size * 1.25)), 0, 7); g.fill(); } g.globalAlpha = 1;
-    g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(0, size * 0.95); g.lineTo(size, size * 0.7); g.lineTo(size, size * 0.82); g.lineTo(0, size * 1.07); g.fill(); g.globalAlpha = 1;
-    // frame from the skeleton: head near the top, chest and arms filling the card
-    const P0 = BASE[id][pose] || BASE[id].stance; const J = solve(LOOKS[id], P0); const r = LOOKS[id].head;
-    const top = J.head[1] + r * 1.25, bottom = J.hip[1] - 6; const H = size * 1.25;
-    const s = Math.min((H * 0.86) / (top - bottom), size / 70);
-    const cx = (J.head[0] + J.chest[0]) / 2;
-    g.save(); g.setTransform(dpr * s * (flip ? -1 : 1), 0, 0, -dpr * s, dpr * (size / 2 + (flip ? 1 : -1) * cx * s), dpr * (H * 0.06 + top * s));
-    try { drawFighter(g, id, P0, { lw: 2.2, light: [0.5 * (flip ? -1 : 1), 0.85], rim: col, rimDir: -1, win: pose === 'win', alt, chains: stillChains(id, P0) }); } catch (e) { /* draw failure leaves the background */ }
-    g.restore();
-    if (dim) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, size, size * 1.25); }
-  }, [id, pose, size, flip, dim, alt]);
-  return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * 1.25 }} aria-hidden="true" />;
+    const c = ref.current; if (!c) return; const W = size, H = size * ratio;
+    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
+    const { p, H: hands, F } = stillPose(id, pose); const J = solve(id, p); const cloth = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cloth, J, 0, 0, 1, 1, -0.16 + 0.05 * Math.sin(i * 0.2));
+    const r = J.B.head; const top = J.H[1] + r * 1.75, bot = crop === 'full' ? -8 : J.W[1] - (crop === 'face' ? -28 : 4); const s = H * 0.96 / (top - bot); const cx = crop === 'full' ? J.P[0] + 3 : J.H[0] * 0.5 + J.N[0] * 0.5 + 3;
+    // the figure goes to its own layer first: shadows are painted "on what is already there"
+    const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W / 2 - cx * s), dpr * (H * 0.03 + top * s));
+    drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cloth, 0, 0, 1, 1), rim: col, px: s, lw: Math.max(1, Math.min(1.7, 3.4 / s)), alt });
+    if (!bare) { g.fillStyle = '#1b1030'; g.fillRect(0, 0, W, H); g.save(); g.translate(W * 0.5, H * 0.5); g.scale(flip ? -1 : 1, 1); g.fillStyle = col; g.beginPath(); g.moveTo(-W * 0.1, -H * 0.6); g.lineTo(W * 0.6, -H * 0.6); g.lineTo(W * 0.6, H * 0.6); g.lineTo(-W * 0.45, H * 0.6); g.fill(); g.fillStyle = 'rgba(20,10,34,0.2)'; for (let y = -H / 2; y < H / 2; y += 8) for (let x = -W / 2 + ((y / 8) & 1) * 4; x < W / 2; x += 8) { const d = 3 * Math.max(0, 0.5 - y / H); if (d > 0.3) { g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); } } g.restore(); }
+    g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(L, 0, 0, W, H); g.restore();
+    if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); }
+  }, [id, pose, size, flip, dim, alt, crop, ratio, bare]);
+  return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
 }
 function StageThumb({ id }) {
   const ref = useRef(null);
