@@ -161,8 +161,8 @@ export class World {
     if (far) this.layer(g, v, far, dev); this.duelSky(g, v); this.birds(g, v); this.mists(g, v, 0);
     if (mid) this.layer(g, v, mid, dev); this.lives(g, v, mid ? mid.f : 0.3, 0); this.mists(g, v, 1); this.shafts(g, v);
     this.props(g, v, NEAR, 0, this.nearF - 0.01); if (near) this.layer(g, v, near, dev); this.props(g, v, NEAR, this.nearF - 0.01, 9); this.shine(g, v, 0, 0.99); this.lives(g, v, near ? near.f : 0.6, 1);
-    this.weather(g, v, 0); if (dim) this.layer(g, v, dim, dev); this.veil(g, v, C.veil || 0.5);
-    this.props(g, v, BACK); if (bk) this.layer(g, v, bk, dev); this.spins(g, v); this.lives(g, v, 1, 2); this.lamps(g, v);
+    this.weather(g, v, 0); if (dim) this.layer(g, v, dim, dev * (1 - 0.65 * this.arenaK)); this.veil(g, v, C.veil || 0.5);
+    this.props(g, v, BACK); if (bk) this.layer(g, v, bk, dev * (1 - 0.65 * this.arenaK)); this.spins(g, v); this.lives(g, v, 1, 2); this.lamps(g, v);
     // a fight: the mist comes in behind the two of them and clears the stage
     this.hush(g, v, x); this.interact(g, v, s);
     const gr = L('ground'); if (gr) { const y0 = v.cy + (C.floor || 190) * v.k * v.zoom + 98 * v.k * v.zoom; if (y0 < H) { g.fillStyle = C.floorC ? css(C.floorC) : this.paper; g.fillRect(0, y0, W, H - y0); } if (!this.settled(v, gr)) { const k = v.k * v.zoom; g.fillStyle = this.paper; g.beginPath(); g.moveTo(-9, H + 9); for (let x = -9; x <= W + 30; x += 20) g.lineTo(x, v.cy + (-groundH(this.ch, v.camX + (x - W / 2) / k) - v.camY + 101) * k); g.lineTo(W + 9, H + 9); g.fill(); } this.layer(g, v, gr, 1); }
