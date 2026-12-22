@@ -65,8 +65,12 @@
 .nk-card__jp { font: 700 .85rem/1.2 'Noto Sans JP', sans-serif; color: var(--ink); }
 .nk-card__style { font: 700 .75rem/1.2 var(--f-display); letter-spacing: .14em; color: var(--ink-muted); text-transform: uppercase; }
 .nk-card__tag { position: absolute; top: 8px; left: 8px; background: var(--c); color: #07050c; font: 700 .8rem/1 var(--f-display); padding: 4px 8px; }
-.nk-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
+.nk-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
 .nk-stage { display: flex; flex-direction: column; gap: 4px; padding: 0 0 10px; border: 2px solid rgba(255,255,255,.12); background: #0e0c15; align-items: center; }
+.nk-stage__fact { font: 400 .74rem/1.35 var(--f-body, sans-serif); color: var(--ink-muted); text-align: center; padding: 2px 8px 0; }
+.nk-stage b { text-align: center; padding: 0 4px; }
+.nk-dim--stage { background: linear-gradient(180deg, rgba(18,7,38,.62) 0%, rgba(18,7,38,.3) 60%, rgba(18,7,38,.12)); }
+@media (max-width: 560px) { .nk-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .nk-stage:hover, .nk-stage:focus-visible { border-color: var(--signal); outline: none; transform: translateY(-3px); }
 .nk-stage b { font: 700 1rem/1 var(--f-display); letter-spacing: .1em; } .nk-stage .nk-jp { font-size: .8rem; color: var(--ink-muted); }
 .nk-stagethumb { width: 100%; aspect-ratio: 220 / 124; display: block; }

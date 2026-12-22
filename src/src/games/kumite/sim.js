@@ -5,7 +5,7 @@ import { FIGHTERS, moveTotal } from './data.js';
 export const B = { U: 1, D: 2, L: 4, R: 8, LP: 16, HP: 32, SP: 64 };
 export const FPS = 60;
 export const STAGE_L = 0, STAGE_R = 1100, MAX_SEP = 500;
-const HOLD_SPREAD = 1.4, PUSH_PAD = 20; // PUSH_PAD keeps a visible gap between bodies, also in the corner
+const HOLD_SPREAD = 1.4, PUSH_PAD = 24; // PUSH_PAD keeps a visible gap between bodies, also in the corner
 const BUF = 6, COMBO_WIN = 3, CW = 10, JUG_MAX = 3, JUG_G = 0.56, TECH_WIN = 10;
 const INTRO_LEN = 110, INTRO_FIGHT = 76, ROUND_FRAMES = 60 * 60, KO_LEN = 190, TIMEOVER_LEN = 150;
 const STAND_ST = new Set(['idle', 'walk', 'crouch', 'guard']);
@@ -406,7 +406,7 @@ function updateGrab(S, a, d) {
     const away = Math.sign(d.x - a.x) || a.face;
     d.st = d.hp <= 0 ? 'ko' : 'juggle'; d.sf = 0; d.vx = lv[0] * away; d.vy = lv[1]; d.y = Math.max(d.y, 1); d.jug = JUG_MAX; d.heldBy = -1;
     ev(S, 'hit', { x: d.x, y: d.y + 80, str: 3, p: a.side, dmg: m.dmg, big: 1 });
-    a.hs = 10; d.hs = 10;
+    a.hs = 7; d.hs = 7;
     if (d.hp <= 0) ko(S, d, a);
   }
   if (t >= G.dur) { a.grab = null; a.face = d.x >= a.x ? 1 : -1; toNeutral(a); }
@@ -449,6 +449,7 @@ function projHits(S) {
   for (let i = S.proj.length - 1; i >= 0; i--) {
     const p = S.proj[i]; const d = S.f[1 - p.owner]; const a = S.f[p.owner];
     if (p.life <= 0) continue;
+    if (p.kind === 'mine' && p.age === p.def.arm) ev(S, 'arm', { p: p.owner, x: p.x });
     if (p.kind === 'mine' && p.age < p.def.arm) continue;
     if (p.next > p.age) continue;
     const box = p.kind === 'mine' ? [p.x - p.r, 0, p.x + p.r, 30] : [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r];
@@ -486,7 +487,7 @@ function applyHit(S, a, d, m, proj) {
     if (chip) { d.hp = Math.max(S.training ? 1 : 0, d.hp - chip); }
     d.st = 'block'; d.sf = 0; d.stun = m.bs; d.crouchBlk = held(d, B.D) ? 1 : 0; d.mv = null;
     d.pv = m.push; d.pdir = away; d.pushFrom = proj ? -1 : a.side;
-    const hs = Math.round(5 + m.dmg / 30); d.hs = hs; if (!proj) a.hs = hs;
+    const hs = Math.round(3 + m.dmg / 45); d.hs = hs; if (!proj) a.hs = hs;
     a.meter = Math.min(1000, a.meter + (m.mg || 30) * 0.5 * charOf(a).meterRate); d.meter = Math.min(1000, d.meter + (m.mg || 30) * 0.3);
     a.blocks = (a.blocks || 0) + 1; d.blocked = (d.blocked || 0) + 1;
     ev(S, 'block', { x: ex, y: ey, str, p: a.side, chip, low: m.h === 'low' });
@@ -498,7 +499,7 @@ function applyHit(S, a, d, m, proj) {
     const dm = moveOf(d); const ar = dm.armor[0];
     if (d.mf >= ar[0] && d.mf <= ar[1]) {
       d.armor--; const dmg = Math.round(m.dmg * 0.5); d.hp = Math.max(S.training ? 1 : 0, d.hp - dmg);
-      const hs = Math.round(7 + m.dmg / 18); d.hs = hs; if (!proj) a.hs = hs;
+      const hs = Math.min(8, Math.round(4 + m.dmg / 26)); d.hs = hs; if (!proj) a.hs = hs;
       ev(S, 'armor', { x: ex, y: ey, p: d.side, dmg });
       if (d.hp <= 0) ko(S, d, a);
       return;
@@ -510,7 +511,7 @@ function applyHit(S, a, d, m, proj) {
   const dmg = dealDamage(S, a, d, m.dmg * (counter ? 1.2 : 1), proj ? { cost: proj.cost, tier: 3 } : m);
   a.meter = Math.min(1000, a.meter + (m.mg || 30) * charOf(a).meterRate); d.meter = Math.min(1000, d.meter + (m.mg || 30) * 0.4);
   if (!proj) a.contactHit = 1;
-  const hs = Math.min(17, Math.round(7 + m.dmg / 14));
+  const hs = Math.min(9, Math.round(4 + m.dmg / 24)); // short and dry: enough to feel, never long enough to stall the picture
   d.hs = hs; if (!proj) a.hs = hs;
   d.mv = null; d.grab = null;
   if (!proj && m.seq && a.st === 'atk') { // cinematic super: lock the opponent into the sequence
@@ -746,3 +747,5 @@ export function summary(S) {
     proj: S.proj.length,
   };
 }
+// the lesson counts a special when it comes out, not when it touches: bolts, mines, vanishes and grabs do not all hit
+export const specialOut = (f) => f.st === 'atk' && /^([fbdj]?S|EX)$/.test(f.mv) && f.mf >= moveOf(f).st;

@@ -268,7 +268,8 @@ export function makeAnimator(id) {
   A.trail = (f) => { // world path of the limb while it is fast: the renderer turns it into a smear
     const m = f.st === 'atk' ? FIGHTERS[id].moves[f.mv] : null; let k = m && f.mf >= m.st - 3 && f.mf <= m.st + Math.min(m.ac, 8) + 2 ? limbOf(f.mv) : null; if (f.st === 'grab' && f.grab && f.grab.seq) k = ['HL', 'HR', 'BR'].reduce((a, b) => (A.J[a][0] > A.J[b][0] ? a : b));
     if (!k) { if (f.hs <= 0) A.smear.splice(0, 2); return; } if (A.limb !== k) { A.limb = k; A.smear.length = 0; }
-    if (f.hs > 0 && A.smear.length) return; const q = A.J[k]; A.smear.push([f.x + (A.dx + q[0] * sc) * f.face, f.y + (q[1] - q[2] * 0.17) * sc]); if (A.smear.length > 7) A.smear.shift();
+    // the stroke reaches the point of contact, waits there with the blow, and is gone the moment the limb comes back
+    const held = f.hs > 0; if (m && f.contact && !held) { A.smear.length = 0; A.stuck = 0; return; } if (held && A.stuck) return; A.stuck = held ? 1 : 0; const q = A.J[k]; A.smear.push([f.x + (A.dx + q[0] * sc) * f.face, f.y + (q[1] - q[2] * 0.17) * sc]); if (A.smear.length > 5) A.smear.shift();
   };
   // the striking hand or foot, for smears and for the hitbox check
   A.tip = (f) => { const m = f.st === 'atk' && FIGHTERS[id].moves[f.mv]; return m && m.hit ? tipOf(A.J, m, ['HL', 'HR', 'BL', 'BR', 'KL', 'KR', 'EL', 'ER']) : null; };

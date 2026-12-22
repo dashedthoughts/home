@@ -30,6 +30,8 @@ const PLAN = {
     close: { combo: 3.4, throw: 1.4, fS: 1, S: 0.7, wait: 0.7, L5: 1 }, mid: { walk: 2.4, dS: 1, fS: 0.8, H5: 1.2, jump: 1.2, dash: 1.4, S: 0.4, wait: 0.6 }, far: { walk: 3, dash: 2, S: 0.6, jump: 0.6, wait: 0.4 } },
 };
 
+// EASY and NORMAL Ganji does not lean on the armoured charge: those CPUs react too slowly to stop it, and one move would win every fight
+const GANJI_SOFT = { ...PLAN.ganji, farP: 'H5', punish: [['H5'], ['L5', 'H5']], close: { ...PLAN.ganji.close, S: 1.9, SU: 1.2 }, mid: { ...PLAN.ganji.mid, fS: 0.2 } };
 function rngOf(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function pick(rng, w) { let t = 0; for (const k in w) t += w[k]; let r = rng() * t; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return Object.keys(w)[0]; }
 
@@ -47,7 +49,7 @@ export function aiInput(ai, S, side) {
   const o = ai.hist[(ai.hi - 1 - Math.min(ai.delay, Math.max(0, ai.hi - 1))) & 63] || ai.hist[(ai.hi - 1) & 63];
   if (S.phase !== 'fight') { ai.plan = []; return 0; }
   trackPattern(ai, S, o);
-  const P = PLAN[me.id];
+  const P = me.id === 'ganji' && ai.lvl < 3 ? GANJI_SOFT : PLAN[me.id];
   const dist = Math.abs(o.x - me.x);
   const out = (bits) => resolve(bits, me);
 
@@ -99,7 +101,7 @@ export function aiInput(ai, S, side) {
       if (pk) { startCombo(ai, me, pk === 'L5' || pk === 'L2' ? [pk, 'H5', P.punish[0][2] || 'S'] : [pk, P.punish[1][1] || 'S'], L.confirm); return out(runPlan(ai, S, me, op, o) || 0); }
       setPlan(ai, [press(BK, 1), wait(1), press(BK, 1)]); return out(runPlan(ai, S, me, op, o) || 0);
     }
-    if (o.st === 'atk' && dist < 150) { startCombo(ai, me, dist < 80 ? P.punish[0] : P.punish[1], 1); return out(runPlan(ai, S, me, op, o) || 0); }
+    if (o.st === 'atk' && dist < 150) { startCombo(ai, me, dist < 84 ? P.punish[0] : P.punish[1], 1); return out(runPlan(ai, S, me, op, o) || 0); }
     if (o.st === 'atk' && dist < 300 && P.farP) { setPlan(ai, [press(INPUT[P.farP])]); return out(runPlan(ai, S, me, op, o) || 0); }
   }
   if (me.st === 'air') return out(airPlay(ai, me, o, dist, P));
@@ -155,7 +157,7 @@ export function aiInput(ai, S, side) {
       ai.wkey = key;
       const left = o.m.st + o.m.ac + o.m.rc - (o.mf + ai.delay);
       const p = L.whiff * (ai.rep && ai.rep.mv === o.mv ? 1.3 : 1);
-      if (left >= 7 && rng() < p) { startCombo(ai, me, dist < 85 ? P.punish[0] : P.punish[1], L.confirm); return out(runPlan(ai, S, me, op, o) || 0); }
+      if (left >= 7 && rng() < p) { startCombo(ai, me, dist < 89 ? P.punish[0] : P.punish[1], L.confirm); return out(runPlan(ai, S, me, op, o) || 0); }
     }
   }
   // anti-air: one decision per jump
@@ -198,7 +200,7 @@ export function aiInput(ai, S, side) {
   // ---- neutral decision
   if (ai.think > 0) { ai.think--; return out(ai.hold); }
   ai.think = Math.round(L.think[0] + rng() * (L.think[1] - L.think[0]));
-  const band = dist < 95 ? 'close' : dist < 210 ? 'mid' : 'far';
+  const band = dist < 99 ? 'close' : dist < 214 ? 'mid' : 'far';
   const w = { ...P[band] };
   if (band === 'mid' && ai.atkT && ai.atkT.filter((t) => S.frame - t < 150).length >= 4 && rng() < L.read) { w.walk = (w.walk || 0) * 0.3; w.dash = 0; w.wait = (w.wait || 0) + 2; }
   if (band === 'close' && ai.atkT && ai.atkT.filter((t) => S.frame - t < 150).length >= 4 && rng() < L.read) { w.combo = (w.combo || 0) * 0.4; w.L5 = (w.L5 || 0) + 1; }
@@ -206,7 +208,7 @@ export function aiInput(ai, S, side) {
   if (o.st === 'down' || o.st === 'rise') { ai.hold = dist > P.pref[1] ? F : 0; return out(ai.hold); }
   if (me.meter >= 1000 && w.SU == null && P.superAfter) w.combo = (w.combo || 0) + 1;
   if (me.id === 'sayo' && op.id === 'rin') { w.dS = (w.dS || 0) * 0.4; w.fS = (w.fS || 0) * 0.4; w.bS = (w.bS || 0) + 0.8; w.H2 = (w.H2 || 0) + 0.8; w.wait = (w.wait || 0) + 0.8; } // Rin is too quick to slide at: wait, vanish, sweep
-  if (me.id === 'suzu' && op.id === 'sayo' && dist < 260) { w.S = (w.S || 0) * 0.25; w.H2 = (w.H2 || 0) * 0.6; w.fS = 0; w.wait = (w.wait || 0) + 2.4; w.bS = (w.bS || 0) + 0.4; w.L2 = (w.L2 || 0) + 0.8; } // she slides in low: sit low and answer
+  if (me.id === 'suzu' && op.id === 'sayo' && dist < 260) { w.S = (w.S || 0) * 0.25; w.H2 = (w.H2 || 0) * 0.6; w.fS = 0; w.dS = (w.dS || 0) + 1.5; w.bS = (w.bS || 0) + 0.4; w.L2 = (w.L2 || 0) + 0.8; } // she slides in low: leave a mine in her way
   if (me.id === 'suzu' && S.proj.some((p) => p.owner === side && p.kind === 'bolt')) { w.S = 0; w.EXb = 0; }
   if (me.id === 'suzu' && S.proj.some((p) => p.owner === side && p.kind === 'mine')) w.dS = 0;
   if (me.meter < 500) w.EXb = 0;
@@ -239,8 +241,8 @@ export function aiInput(ai, S, side) {
     case 'dash': setPlan(ai, [press(F, 1), wait(1), press(F, 1)]); break;
     case 'backdash': setPlan(ai, [press(BK, 1), wait(1), press(BK, 1)]); break;
     case 'jump': setPlan(ai, [press(B.U | F, 2)]); break;
-    case 'throw': if (dist < 98) setPlan(ai, [press(B.LP | B.HP)]); else setPlan(ai, [press(F, 6), press(B.LP | B.HP)]); break;
-    case 'combo': if (dist > 94) ai.hold = F; else startCombo(ai, me, P.combos[Math.floor(rng() * P.combos.length)], L.confirm); break;
+    case 'throw': if (dist < 102) setPlan(ai, [press(B.LP | B.HP)]); else setPlan(ai, [press(F, 6), press(B.LP | B.HP)]); break;
+    case 'combo': if (dist > 98) ai.hold = F; else startCombo(ai, me, P.combos[Math.floor(rng() * P.combos.length)], L.confirm); break;
     case 'EXb': setPlan(ai, [press(B.SP | B.HP)]); break;
     default: if (INPUT[act] != null) setPlan(ai, [press(INPUT[act])]); if (me.id === 'sayo' && act === 'S') { ai.plan.push({ k: 'free', max: 40 }); startFollow(ai, me); } break;
   }
