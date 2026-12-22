@@ -174,7 +174,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
       camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
       const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + 1.1 + tp * L + jy * 0.5, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
     }
-    cam.first = false; camera.fov = fovFor(cam.fov); if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right
+    cam.first = false; camera.fov = fovFor(cam.fov); if (lite && fx.frame) { camera.fov /= fx.frame.zoom; shift.x = fx.frame.x; shift.y = fx.frame.y; } else if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right (tall screens send their own frame)
   }
   /** a camera that looks at a point: used by the showroom and the closing shots */
   function orbitCam(p, az, el, dist, ty, fov, sx = 0, sy = 0) {

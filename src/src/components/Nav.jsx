@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SITE } from '../data/content.js';
-import { getMood, setMood } from '../lib/store.js';
+import { useMood } from '../lib/mood.js';
+import { focusOn, jumpTo } from '../lib/scroll.js';
 import Logo from './Logo.jsx';
 import Dock from './Dock.jsx';
 
@@ -13,9 +14,10 @@ const LINKS = [
 ];
 
 export default function Nav() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const go = useNavigate();
   const home = pathname === '/';
-  const [mood, setM] = useState(getMood());
+  const [mood, toggleMood] = useMood();
   const row = useRef(null);
 
   // mark the link row when it overflows so CSS can fade its end
@@ -36,31 +38,30 @@ export default function Nav() {
     const main = document.querySelector('main');
     const target = main?.querySelector('h1, h2') || main;
     if (!target) return;
-    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
+    focusOn(target);
     target.scrollIntoView({ block: 'start' });
   };
 
   const jump = (e, id) => {
     e.preventDefault();
-    document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' });
+    jumpTo(id.slice(1));
   };
-  const toggleMood = () => {
-    const next = mood === 'street' ? 'outrun' : 'street';
-    document.documentElement.dataset.mood = next;
-    setMood(next);
-    setM(next);
-    window.dispatchEvent(new CustomEvent('nc2:mood', { detail: next }));
+  // already home: the logo is the way back to the top
+  const toTop = (e) => {
+    if (!home || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (hash) go('/', { replace: true });
+    jumpTo();
   };
 
   return (<>
     <nav className="nav" aria-label="Main">
       <a className="skip-link" href="#content" onClick={skip}>Skip to content</a>
-      <Link to="/" className="nav__brand" aria-label="Anuraag Dash, home">
+      <Link to="/" className="nav__brand" onClick={toTop} aria-label="Anuraag Dash, home">
         <Logo size={38} />
         <span className="nav__word">
           <b>ANURAAG DASH</b>
-          <i>● ONLINE · NIGHT BUILD</i>
+          <i>BRAND AT UNILEVER</i>
         </span>
       </Link>
       <div className="nav__links" ref={row}>
@@ -89,6 +90,7 @@ export default function Nav() {
           LINKEDIN
         </a>
       </div>
+      <a href={SITE.resume} target="_blank" rel="noreferrer" className="nav__cv">RÉSUMÉ</a>
       <button
           type="button"
           className="nav__mood"

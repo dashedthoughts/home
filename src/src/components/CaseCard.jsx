@@ -25,7 +25,8 @@ function inside(slug) {
 }
 
 // Case card: a colour field, the deck's own cover set at an angle, and big editorial type.
-export default function CaseCard({ p, fileNo }) {
+// won: this file was picked up in REDLINE, so it carries the stamp.
+export default function CaseCard({ p, fileNo, won = false }) {
   const { cover, label } = inside(p.slug);
   return (
     <Link to={`/p/${p.slug}`} className="tile reveal" style={{ '--c': SWATCH[p.slug] || '#ff5a36' }}>
@@ -35,10 +36,12 @@ export default function CaseCard({ p, fileNo }) {
         {(p.brand || p.brandUrl) && (
           <img className="tile__brand" src={p.brandUrl || `https://cdn.simpleicons.org/${p.brand}/ffffff`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />
         )}
+        {won && <span className="tile__stamp">Brought<br />home</span>}
       </span>
       <span className="tile__body">
         <h3 className="tile__title">{p.title}</h3>
         <span className="tile__tagline">{p.tagline}</span>
+        {won && <span className="sr-only">Brought home from Redline.</span>}
         {label && <span className="tile__meta">{label}<i aria-hidden="true">→</i></span>}
       </span>
     </Link>

@@ -1,12 +1,18 @@
 import { SITE } from '../data/content.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import useMedia from '../lib/useMedia.js';
 
-
+// touch screens and people who asked for less motion get a row to swipe; the rest get the slow drift
+const HELD = '(max-width: 760px), (hover: none), (prefers-reduced-motion: reduce)';
 const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
 
 // Reads /photos from the repo at runtime: dropping a file in that folder is all it takes.
 export default function PhotoStrip() {
   const [photos, setPhotos] = useState([]);
+  const [open, setOpen] = useState(null); // the photo on show, whole
+  const box = useRef(null);
+  const held = useMedia(HELD);
+  useEffect(() => { if (open) box.current.showModal(); }, [open]);
   useEffect(() => {
     // eslint-disable-next-line no-undef
     const baked = typeof __PHOTOS__ !== 'undefined' ? __PHOTOS__.map((name) => ({ name, download_url: null })) : [];
@@ -30,14 +36,18 @@ export default function PhotoStrip() {
       .catch(() => {});
   }, []);
   const items = photos.length ? photos : Array.from({ length: 5 }, () => null);
-  const loop = [...items, ...items];
-  return (
-    <div className="photos">
+  const loop = held ? items : [...items, ...items]; // the drift needs a second copy to loop
+  const name = (p, i) => (/^[a-z]+[-_ ]?\d+$/i.test(p.name.replace(IMG, '')) ? `Photograph by Anuraag, ${(i % items.length) + 1} of ${items.length}` : p.name.replace(IMG, '').replace(/[-_]/g, ' '));
+  return (<>
+    {/* tabbing to a photo off the edge scrolls the strip; put it back when the keyboard leaves */}
+    <div className={`photos${held ? ' photos--held' : ''}`} onBlur={(e) => { if (!held && !open && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.scrollLeft = 0; }}>
       <div className="photos__track" style={{ '--count': items.length }}>
         {loop.map((p, i) => (
           <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined}>
             {p ? (
-              <img src={p.src} alt={/^[a-z]+[-_ ]?\d+$/i.test(p.name.replace(IMG, '')) ? `Photograph by Anuraag, ${(i % items.length) + 1} of ${items.length}` : p.name.replace(IMG, '').replace(/[-_]/g, ' ')} loading="lazy" />
+              <button type="button" aria-haspopup="dialog" tabIndex={i >= items.length ? -1 : undefined} onClick={() => setOpen({ src: p.src, alt: name(p, i) })}>
+                <img src={p.src} alt={name(p, i)} loading="lazy" />
+              </button>
             ) : (
               <span className="photo__empty">
                 NO SIGNAL
@@ -50,5 +60,8 @@ export default function PhotoStrip() {
         ))}
       </div>
     </div>
-  );
+    <dialog className="photobig" ref={box} aria-label={open?.alt} onClose={() => setOpen(null)}>
+      {open && <button type="button" onClick={() => box.current.close()} aria-label="Close photo"><img src={open.src} alt={open.alt} /></button>}
+    </dialog>
+  </>);
 }

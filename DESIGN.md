@@ -12,7 +12,7 @@ The site uses the genre's grammar (hard neon on black, HUD chrome, glitch), but 
 ## Principles
 Sources: Katie Dill's Power, Craft, Beauty framework (via the `intentional-design` skill, which summarises her Lenny's Podcast talk "How to scale intent, quality, and artistry with AI" and the Stripe Developers interview). The two YouTube links could not be opened from the build environment (network policy), so the skill's summary is the source, not a transcript.
 
-1. **Power first.** The game exists to send people to the work. Every five shards decrypts a real case file; the results screen links straight to them; cards on the home page show DECRYPTED once found. Nothing is ever locked: all files stay readable.
+1. **Power first.** The game exists to send people to the work. Ten case files lie on the loop; the results screen links straight to them; cards on the home page carry a BROUGHT HOME stamp once found. Nothing is ever locked: all files stay readable.
 2. **Craft: same meaning, same treatment.** Yellow `--signal` is the one loud colour per view (CTAs, focus, the logo). Cyan `--data` is information. Red `--alert` is impact and hard shadow, never small text. These roles hold on the site and in the game HUD.
 3. **Beauty that serves use.** Effects live in display type, frames and the canvas; body copy sits on calm surfaces. Every animation has a reduced-motion path, and the game has a Reduced Effects toggle (no shake, flashes, tearing or speed blur).
 4. **Encode intent in tokens.** Components read role tokens only (`lab/src/src/styles/tokens.css`). The MOOD toggle swaps roles, never components. The `/system` page reads the values live.
