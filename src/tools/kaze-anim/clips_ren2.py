@@ -96,7 +96,7 @@ def scarf():
             J = solve(d, B2); w = ramp(i, 5, 13, 21, 31); reach(d, 'l', J['koi']+J['sayad']*1.5, 1.); reach(d, 'l', lt(J, i), w); d['saya'] = 0.
     return clip(ends(P, S, S), seg=[(14, .95), (8, .5), (9, .75), (13, 1.1)])
 C['scarf'] = scarf()
-GU = mk(F(15, -21, 0, -34), y=43, x=4, yaw=30, pitch=17, sb=13, st=0, hp=13, hy=10, drawn=0., two=0., saya=1., ra=26, rr=25, rs=-5, re=34, le=26, ropen=1., rk=12, lk=14)
+GU = mk(F(15, -21, 0, -34), y=43, x=4, yaw=30, pitch=17, sb=13, st=0, hp=13, hy=10, drawn=0., two=0., saya=1., ra=10, rr=25, rs=-5, re=34, le=26, ropen=1., rk=12, lk=14)
 def gust():
     P = []
     for i in range(24):
@@ -106,6 +106,64 @@ def gust():
 C['gust'] = gust()
 C['gustin'] = clip(ends(steps(keyed([(0, STAND), (3, mk(GU, x=-1.5, y=48, pitch=-3, sb=2, hp=4, ra=-40, rr=20, re=30)), (7, mk(GU, x=4, y=43.6, pitch=15, sb=13)), (10, GU)], 11, lag=dict(ra=.4, hp=.6)), r=[(0, 5, 0), (6, 15, 0)], l=[(0, -6, 0), (1, -6, 0), (5, -21, -20), (8, -21, -34)]), STAND, GU), dur=.42, vel=110.)
 C['gustout'] = clip(ends(steps(keyed([(0, GU), (4, mk(GU, x=1, y=46, pitch=7, sb=8, ra=-10, rr=20, re=30, hp=8)), (9, mk(STAND, ra=-92, y=49, sb=5.5, hp=7)), (13, STAND)], 14, lag=dict(ra=.4, hp=.8)), r=[(2, 15, 0), (8, 5, 0)], l=[(5, -21, -34), (11, -6, 0)]), GU, STAND), dur=.62, vel=20.)
+
+# ---- a second way of cutting. Same clock as the first; nothing else in common
+def strike(keys, seg, t, r=None, l=None, lag=None, lr=1., ll=1., fy=None, post=None, a=None, b=GUARD, **k):
+    nw, na, nr = seg; P = keyed(keys, nw+na+nr, lag=lag or dict(hp=.6, hy=.6)); steps(P, r=r, lift=lr); steps(P, l=l, lift=ll)
+    if fy: footyaw(P, *fy)
+    if post: post(P)
+    return clip(ends(P, a, b), seg=[(nw, t[0]), (na, t[1]), (nr, t[2])], ev=nw, **k)
+def dirs(az, el): # a direction in space -> the sword's two angles
+    c = np.cos(el*D2R); return np.arctan2(np.sin(el*D2R), c*np.cos(az*D2R))/D2R, np.arcsin(np.clip(c*np.sin(az*D2R), -1, 1))/D2R
+def round_(P):
+    """turns: the hand is given as azimuth hz, distance hr_, height hh from the throat; the blade as azimuth bz and rise be"""
+    for d in P:
+        if 'hz' not in d: continue
+        J = solve(d, B2); a = d.pop('hz')*D2R; q = d.pop('hd_'); h = d.pop('hh'); d['sa'], d['ss'] = dirs(d.pop('bz'), d.pop('be')); reach(d, 'r', J['nk']+np.array([np.cos(a)*q, h, np.sin(a)*q]))
+# from the left hip, backhand, opening like a door
+WB1 = mk(GUARD, y=40.5, x=-2, yaw=-12, st=-30, pitch=12, sb=15, ra=-80, rr=15, rs=-11, sa=200, ss=-14, re=16, le=14, hp=3, hy=8)
+EB1 = mk(GUARD, y=40, x=12, yaw=40, st=16, pitch=4, sb=0, ra=20, rr=29, rs=3, sa=32, ss=14, re=18, two=0., la=-158, lr=25, ls=-3, le=12, lopen=1., hp=2, hy=8)
+C['slash1b'] = strike([(0, mk(WB1, x=-1, y=42, st=-22, ra=-74, sa=188)), (1.5, WB1), (4, mk(EB1, x=7, y=39, yaw=16, st=-2, pitch=10, sb=8, ra=-24, rr=26, rs=-3, sa=0, ss=0, two=0., la=-100, lr=20)), (5.2, mk(EB1, x=10, y=39.4, yaw=30, st=8, ra=6, sa=20, ss=10, sb=0, la=-138)), (7, EB1),
+    (9.5, mk(EB1, y=38.6, x=13, ra=28, rr=28.5, sa=44, ss=20, sb=-4, st=22)), (13, mk(EB1, y=39.4, x=12, ra=25, rr=28, sa=41, ss=18)), (16.5, mk(GUARD, y=43.5, x=5, ra=-10, rr=21, sa=50, two=.7)), (20, GUARD)], (4, 5, 13), (.07, .08, .24),
+    r=[(0, 14, 6), (3.8, 35, 0), (12, 35, 0), (17, 17, 0)], l=[(0, -18, -20), (4, -20, -42), (13, -20, -40), (19, -17, -24)])
+# level, and the shoulders walk through it: the left foot passes, his back comes round
+WB2 = mk(GUARD, y=48, x=-2, yaw=52, st=26, pitch=-2, sb=0, ra=20, rr=12.5, rs=9, sa=6, ss=168, re=44, le=40, hp=5, hy=14)
+EB2 = mk(GUARD, y=44, x=17, yaw=-24, st=-42, pitch=8, sb=4, ra=-42, rr=21, rs=-14, sa=-16, ss=-152, re=30, le=30, hp=4, hy=-6)
+C['slash2b'] = strike([(0, mk(WB2, x=0, y=47, yaw=40, st=16, ss=140)), (1.6, WB2), (4, mk(EB2, x=10, y=46, yaw=14, st=8, ra=-2, rr=26, rs=0, sa=3, ss=24)), (5.2, mk(EB2, x=13.5, y=45, yaw=-4, st=-14, ra=-12, rr=27.5, rs=-6, ss=-42, sa=0)), (7, EB2),
+    (9.5, mk(EB2, x=18.5, y=43, yaw=-30, st=-48, ss=-164, sa=-19)), (13, mk(EB2, x=15, y=45, yaw=-20, st=-38, ss=-156, sa=-17)), (17, mk(GUARD, x=5, y=46.5, yaw=20, st=-10, ra=-34, rr=17, rs=-8, sa=24, ss=-40)), (21, GUARD)], (4, 5, 14), (.07, .08, .26),
+    l=[(0, -14, -20), (4.6, 34, 0), (10.5, 34, 0), (16.5, -15, -22), (20, -17, -24)], r=[(0, 14, 0), (5, -6, -30), (13, -6, -34), (19, 17, 0)], lr=.25)
+# once round and out the front
+def spin():
+    k = [(0, dict(yaw=-34, st=-26, hy=6, y=44, x=0, pitch=8, sb=10, hz=-88, hd_=15, hh=-13, bz=-150, be=8)), (1.6, dict(yaw=-62, st=-30, hy=-22, y=41, x=1, pitch=12, sb=16, hz=-112, hd_=13, hh=-15, bz=-160, be=2)), (3.4, dict(yaw=-140, st=-2, hy=-104, y=40, x=6, hz=-150, hd_=14, hh=-14, bz=-120, be=-4)),
+        (4.4, dict(yaw=-190, st=10, hy=-222, y=40.4, x=8, hz=-182, hd_=15, hh=-14, bz=-124, be=-6)), (5.6, dict(yaw=-252, st=16, hy=-312, y=39, x=10, pitch=12, sb=14, hz=-232, hd_=18, hh=-14, bz=-184, be=-6)),
+        (7, dict(yaw=-326, st=12, hy=-346, y=37, x=13, pitch=14, sb=14, hz=-340, hd_=26, hh=-16, bz=-318, be=-5)), (8.2, dict(yaw=-362, st=-4, hy=-350, y=35, x=16, hz=-378, hd_=27, hh=-18, bz=-388, be=-8)), (10, dict(yaw=-388, st=-26, hy=-356, y=32.5, x=18, pitch=16, sb=18, hz=-448, hd_=22, hh=-20, bz=-486, be=6)),
+        (13, dict(yaw=-396, st=-34, hy=-358, y=31.5, x=18.5, pitch=17, sb=21, hz=-468, hd_=21, hh=-20, bz=-516, be=17)), (20, dict(yaw=-394, st=-32, hy=-356, y=32.2, x=18, sb=20, hz=-466, hd_=21, hh=-20, bz=-512, be=16)), (26, dict(yaw=-350, st=-14, hy=-347, y=41, x=8, pitch=8, sb=11, hz=-384, hd_=17, hh=-14, bz=-420, be=12))]
+    J = solve(dict(REST, **GUARD), B2); v = J['rwr']-J['nk']; sd = J['sd']; g = dict(hz=np.arctan2(v[2], v[0])/D2R-360, hd_=np.hypot(v[0], v[2]), hh=v[1], bz=np.arctan2(sd[2], sd[0])/D2R-360, be=np.arcsin(sd[1])/D2R)
+    k.append((31.5, dict({q: GUARD[q] for q in ('y', 'x', 'st', 'pitch', 'sb')}, yaw=34-360, hy=14-360, **g)))
+    k[0] = (0, {**GUARD, **k[0][1]})
+    return strike(k, (7, 6, 20), (.12, .10, .42), lag=dict(hp=.6), post=round_, r=[(0, 17, 0), (1.5, 17, -10), (3.6, 17, -26), (7.2, 38, 0, 6), (19, 38, 0, 6), (25, 17, 0)], l=[(0, -14, -20), (.4, -14, -20), (3.4, -9, -16, 5), (7, -11, -40, 3), (10, -19, -54, -5), (22, -19, -50), (30, -17, -24)], ll=.6,
+        fy=([(0, 0), (1.5, -30), (3.6, -120), (7.2, -345), (33, -336)], [(0, -20), (3.4, -150), (7, -300), (10, -372), (33, -364)]))
+C['slash3b'] = spin()
+# heavy, from the ground up
+GA = mk(GUARD, y=33, x=-9, yaw=66, st=-18, pitch=18, sb=20, ra=-118, rr=21, rs=4, sa=-166, ss=14, re=14, le=20, hp=-2, hy=14, rk=18, lk=26)
+UPP = mk(GUARD, y=53.5, x=14, yaw=14, st=4, pitch=0, sb=-12, ra=76, rr=27.5, rs=-3, sa=84, re=26, le=26, hp=-12, hy=10)
+def fly(P):
+    for i, d in enumerate(P):
+        h = 5.*np.sin(np.pi*np.clip((i-21)/5.2, 0, 1)); d['rfy'] += h; d['lfy'] += h*1.1; d['y'] += h*.55
+C['heavy2'] = strike([(0, GUARD), (4, mk(GUARD, y=44, x=-2, ra=-52, rr=20, sa=-2)), (8, mk(GA, y=39.5, x=-5, yaw=52, st=-10, sa=-92, ss=16, ra=-84, rr=20, pitch=11, sb=14)), (12.5, GA), (17, mk(GA, y=31, x=-11, yaw=72, st=-22, sa=-172, pitch=21, sb=23)), (18.6, mk(GA, y=34, x=-3, yaw=56, sa=-150, ra=-110)),
+    (20, mk(UPP, y=41, x=7, yaw=26, st=-2, pitch=12, sb=10, ra=-38, rr=27, sa=-26, ss=6, hp=0)), (21.4, mk(UPP, y=48.5, x=11, ra=18, rr=29, sa=32, pitch=5, sb=-2)), (23, UPP), (25, mk(UPP, y=52, x=14.5, ra=88, rr=25.5, sa=106, sb=-15, hp=-10)), (27.4, mk(UPP, y=40, x=11, ra=86, rr=22, sa=112, pitch=5, sb=2, hp=4)), (29, mk(UPP, y=39, x=10.5, ra=84, rr=21.5, sa=110, pitch=7, sb=5, hp=6)),
+    (34, mk(UPP, y=40.5, x=9.5, ra=80, rr=21, sa=106, pitch=6, sb=4, hp=6)), (40, mk(GUARD, y=43, x=4, ra=-6, rr=19.5, sa=56)), (44.4, GUARD)], (20, 6, 20), (.36, .10, .46), a=GUARD, post=fly, lag=dict(hp=.8, hy=.8),
+    r=[(0, 17, 0), (5, 17, 6), (10, 13, 10), (16.5, 13, 10), (20, 27, -6), (21, 27, -30), (23, 26, -58), (26, 27, -6), (27, 27, 0), (35, 27, 0), (41, 17, 0)], l=[(0, -17, -24), (3, -17, -24), (8, -23, -12), (18, -23, -20), (20, -22, -50), (21, -20, -62), (25, -10, -64), (27, -13, -34), (34, -13, -34), (41, -17, -24)], ll=.8)
+# inside his guard, and the blade is drawn back through him on the way past
+IN2 = mk(GUARD, y=36, x=3, yaw=20, st=-8, pitch=20, sb=20, ra=-54, rr=14, rs=-6, sa=-6, ss=-6, re=24, le=24, hp=0, hy=10)
+PA2 = mk(GUARD, y=31, x=23, yaw=58, st=26, pitch=18, sb=10, ra=-172, rr=27, rs=2, sa=-9, ss=172, re=14, two=0., la=-34, lr=25, ls=-3, le=14, lopen=1., hp=14, hy=30, rk=22, lk=16)
+C['counter2'] = strike([(0, mk(IN2, y=39, x=0, ra=-40, sa=16)), (2.4, IN2), (5, mk(PA2, y=32, x=14, yaw=30, st=0, pitch=24, sb=18, ra=-46, rr=19, rs=6, sa=-8, ss=34, two=.7, hp=2, hy=12)), (6.4, mk(PA2, x=18, yaw=44, st=14, ra=-92, rr=20, rs=9, ss=92, two=0.)), (8.4, PA2), (12, mk(PA2, x=25, y=30, ss=184, ra=-178, st=30, sa=-14)), (19, mk(PA2, x=24, y=30.8, ss=181, ra=-177, st=29, sa=-12)),
+    (24, mk(GUARD, x=9, y=41, yaw=38, st=2, ra=-96, rr=21, rs=6, sa=8, ss=96, two=.5, hp=8)), (28.4, GUARD)], (5, 7, 18), (.08, .12, .34), r=[(0, 17, 0), (.5, 17, 0), (5.2, 44, 0), (19.5, 44, 0), (25, 17, 0)], l=[(0, -17, -26), (4, -16, -44), (9, -19, -62), (20, -19, -60), (27, -17, -24)], ll=.4)
+# thrown out of a full run
+RL = mk(GUARD, y=46, x=2, yaw=26, st=8, pitch=20, sb=18, ra=-132, rr=26, rs=4, sa=15, ss=166, re=10, two=0., la=-26, lr=22, ls=-3, le=18, lopen=1., hp=0, hy=10)
+LL = mk(GUARD, y=27.5, x=21, yaw=2, st=16, pitch=38, sb=14, ra=-8, rr=29, rs=2, sa=3, ss=-10, re=12, two=0., la=-164, lr=26, ls=-3, le=10, lopen=1., hp=-6, hy=8, rk=22, lk=8)
+C['slashrun'] = strike([(0, RL), (1.6, mk(RL, y=45, x=5, yaw=34, st=14, ra=-140, ss=170, pitch=23)), (4, mk(LL, y=35, x=13, yaw=20, st=4, pitch=31, sb=17, ra=-38, rr=28, rs=6, sa=-9, ss=44, la=-90, lr=22)), (5.4, mk(LL, y=30, x=17, yaw=10, st=10, ra=-20, sa=-4, ss=14, la=-140)), (8, LL), (10.5, mk(LL, y=26.6, x=22, ss=-34, rs=-4, st=20, ra=-6)),
+    (14, mk(LL, y=28, x=20.5, ss=-32, rs=-4, pitch=35)), (18.5, mk(GUARD, y=40, x=8, ra=-46, rr=22, sa=4, ss=-6, two=.7, pitch=12, sb=12)), (22.4, GUARD)], (4, 6, 14), (.07, .08, .24), r=[(0, 6, 0), (4.6, 47, 0), (14, 47, 0), (19, 17, 0)], l=[(0, -14, -46), (5, -20, -64), (14, -20, -66), (21, -17, -24)], ll=.5, lr=1.3)
 def finish():
     for k in C.values():
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.pop('F_', None)
