@@ -317,7 +317,7 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
       )}
       <div className="ito-hud__self" aria-hidden="true"><span className="ito-hud__speed" ref={r.speed}><i /></span><span className="ito-hud__dash" ref={r.dash}><i /><i /><i /></span></div>
       <div className="ito-hud__chain" data-on="0" aria-hidden="true"><b ref={r.chain} /><span>in a row</span></div>
-      {m && <div className="ito-hud__mark" ref={r.mark} aria-hidden="true"><i /><span ref={r.markD} /></div>}
+      {m && <div className="ito-hud__mark" ref={r.mark} style={{ display: 'none' }} aria-hidden="true"><i /><span ref={r.markD} /></div>}
       {m && m.cut && <div className="ito-hud__mark ito-hud__mark--cut" ref={r.cut} style={{ display: 'none' }} aria-hidden="true"><i /><span ref={r.cutD} /></div>}
       <div className="ito-hud__noline" ref={r.noline} data-on="0" aria-hidden="true">Nothing to hold. Steer to a wall.</div>
     </div>

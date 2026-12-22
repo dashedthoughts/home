@@ -718,9 +718,9 @@ export class Game {
     if (this.slowT > 2.5) {
       this.slowT = 0;
       const R = this.renderer;
-      if ((R.pixelScale || 1) > 0.55) { R.pixelScale = (R.pixelScale || 1) * 0.8; R.resize(R.size[0], R.size[1], true); }
-      else if (R.qualityName === 'high') R.setQuality('balanced');
-      else if (R.qualityName === 'balanced') { R.setQuality('low'); this._initPetals(); }
+      if ((R.pixelScale || 1) > 0.65) { R.pixelScale = (R.pixelScale || 1) * 0.8; R.resize(R.size[0], R.size[1], true); }
+      else if (R.qualityName === 'high') { R.pixelScale = 1; R.setQuality('balanced'); } // a cheaper look first, at full sharpness; blur is the last resort
+      else if (R.qualityName === 'balanced') { R.pixelScale = 1; R.setQuality('low'); this._initPetals(); }
       this.ui.quality = R.qualityName; this.emit();
     }
   }

@@ -312,5 +312,17 @@ section('6. Walker collision');
   ok(Math.abs(s.pos[0] - 13.45) < 0.02 && Math.abs(s.pos[1] - 4) < 0.02, `steps up a block, stops at a 2-high wall (x ${s.pos[0].toFixed(2)}, y ${s.pos[1].toFixed(2)})`);
 }
 
+console.log('\n7. The menu holds the street still');
+{
+  const { Game } = await import('./game.js');
+  for (const panel of ['menu', 'help', 'new']) {
+    const g = Object.create(Game.prototype); g.ui = { panel, hour: 18, cycle: true, drift: true, rain: true, snow: true }; g.sim = { t: 5, trainT: 3, wet: 0, snow: 0, shows: [] }; g._askT = 1; g._finT = 1;
+    const before = JSON.stringify([g.ui, g.sim, g._askT, g._finT]);
+    for (let i = 0; i < 600; i++) g.simTick(1 / 60);
+    ok(JSON.stringify([g.ui, g.sim, g._askT, g._finT]) === before, `ten seconds with "${panel}" open: clock, train, weather and favours have not moved`);
+  }
+  const open = Object.create(Game.prototype); ok([null, 'time', 'palette'].every((panel) => { open.ui = { panel }; return !open.held; }), 'the block list and the time slider leave the street running');
+}
+
 console.log(`\n${fails ? 'SOME CHECKS FAILED' : 'ALL MACHI CHECKS PASSED'}: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
