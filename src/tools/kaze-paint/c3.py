@@ -61,7 +61,7 @@ def biggate(S):
     for a in (-74, -24, 26, 76): S.cover(S.mask([(x + a - 6, y - 212), (x + a + 8, y - 212), (x + a + 2, y - 199), (x + a + 12, y - 199), (x + a + 2, y - 176), (x + a - 2, y - 192), (x + a - 10, y - 192)])); S.stroke([(x + a, y - 212, 1), (x + a + 5, y - 200, 1), (x + a, y - 178, .5)], 2, 1.6)
     y -= 34
     for i in range(24): tuft(S, x + S.R.choice([-146, 146]) + S.R.normal() * 24, y + 2, 7, S.R.uniform(12, 30), 2.3, INK, .3, i, 2.)
-    S.splat(x + 190, y - 330, 50, 60, (.6, 4), 2.6, RED)
+    
 st.piece('back', 'biggate', 420, -370, 560, 400, 1.45, biggate)
 def fallen(S):  # the clearing half way: one gate has given up
     x, y = 3420, G(3, 3420) + 8; K = dict(pig=DEEP, dry=(0, .6)); 
@@ -80,7 +80,7 @@ st.piece('back', 'bell', 4290, G(3, 4460) - 300, 350, 330, 1.45, bell)
 def bellsp(S): m = S.mask([(-26, 0), (-24, 8), (-31, 70), (31, 70), (24, 8), (26, 0), (0, -10)], rough=.4, cell=20); S.cover(m); bloom(S, m * 1.1, 2.4, INK, 3, 26, .6, .06); [S.stroke([(-28 - k, 12 + k * 26, 1), (28 + k, 12 + k * 26, 1)], 2.6, 1., pig=GOLD, dry=(.1, .7)) for k in range(3)]; S.stroke([(-33, 70, 1), (33, 70, 1)], 6, 2.8); S.stroke([(0, -8, 1), (0, -20, 1)], 7, 2.8); dab(S, 0, 50, 6, .9, GOLD, 1)
 st.sprite('bell', 80, 110, 40, 24, 1.6, bellsp)
 def lastgate(S):
-    x, y = 6120, G(3, 6120) + 10; torii(S, x, y, 296, 2.8, RED, 8, True, w=350); S.splat(x - 230, y - 270, 40, 50, (.6, 4), 2.6, RED); S.splat(x + 200, y - 40, 24, 40, (.6, 3), 2.6, INK)
+    x, y = 6120, G(3, 6120) + 10; torii(S, x, y, 296, 2.8, RED, 8, True, w=350); 
 st.piece('dim', 'lastgate', 5790, G(3, 6120) - 430, 660, 450, 1.35, lastgate)
 def edgepine(S):
     x, y = 6720, G(3, 6720) + 6; q = lambda a, b, p=1: (x + a, y - b, p)
@@ -99,7 +99,7 @@ def ground(S):
         while x < b:
             l = R.uniform(30, 46); y = G(3, x) + 1; S.stroke([(x, y, 1), (x + 1, y + R.uniform(9, 15), .7)], 3, 2.6, dry=(0, .6)); S.stroke([(x, y + 13, .6), (x + l * .9, y + 13 + R.uniform(-1, 1), 1)], R.uniform(2, 5), R.uniform(1., 2.4), dry=(0, .9)); R.random() < .5 and S.stroke([(x + 6, y + 24, .5), (x + l, y + 25, 1)], 2.4, 1.2, dry=(.1, .9)); x += l
     # the cliff: below the path there is only weather
-    for x in (5290, 5480, 5700, 6010, 6420, 6660, 6900, 7200):
+    for x in ():  # (bare: the drips said nothing)
         for j in range(int(R.integers(2, 5))): a = x + R.normal() * 40; l = R.uniform(70, 170); y = G(3, a) + R.uniform(12, 26); S.stroke([(a, y, .8), (a + R.uniform(-8, 8), y + l * .5, 1), (a + R.uniform(-16, 16), y + l, .6)], R.uniform(16, 52), R.uniform(.5, 2.), dry=(R.uniform(.3, .6), 1.08), taper=(.04, .5), side=.4, dryp=1.5)
     V = view(S, 4640, -450, 7540, 190); cloudsea(V, 5230, 7540, -345, 80, 21, .34, 9)
 st.layer('ground', 1, 1, -640, -540, 7540, 190, 1.4, ground)
@@ -132,9 +132,9 @@ R = np.random.default_rng(9)
 def gates(a, b, gap, sc=(.9, 1.05)):
     x = a
     while x < b: st.prop(f'gate{R.integers(3)}', x, 'back', 1, 8, R.uniform(*sc), R.random() < .5, 1, 0); x += gap * R.uniform(.92, 1.08)
-gates(1330, 1880, 104); gates(2080, 2640, 98); gates(3700, 4180, 108); gates(4960, 5380, 112, (.8, .95))
+gates(1340, 1900, 236); gates(2090, 2640, 236); gates(3700, 4100, 236); gates(4960, 5380, 236, (.8, .95))
 for x, fl in ((560, 0), (850, 1), (1960, 0), (2030, 1), (3170, 0), (5420, 0), (5560, 1)): st.prop('foxstone', x, 'back', 1, 4, 1., fl, 1, 0)
-for x in (-260, -120, 60, 160, 1060, 1180, 2800, 2920, 3060, 3560, 4240): st.prop(f'cedar{R.integers(2)}', x * .84, 'near', .84, 40 + G(3, x) * .84, R.uniform(.7, 1.), R.random() < .5, .6, .012)
+for x in (-200, 160, 1100, 2900, 3560): st.prop(f'cedar{R.integers(2)}', x * .84, 'near', .84, 40 + G(3, x) * .84, R.uniform(.7, 1.), R.random() < .5, .6, .012)
 F = 1.4
 for x in (1440, 2160, 2560, 3800, 4090, 5100): st.prop('leg0', x * F, 'front', F, 40, 1.05, R.random() < .5, 1, 0)
 for x in (420, 980, 1720, 2860, 3380, 4320, 4720, 6700): st.prop(f'bough{R.integers(2)}', x * F, 'top', F, -30, R.uniform(.95, 1.25), R.random() < .5, 1, .03)
@@ -142,12 +142,8 @@ for i in range(110):
     x = R.uniform(-560, 7300)
     if noise1(x, 7, 160) < .54 or 5780 < x < 6420: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.2), R.random() < .5, 1, .2)
-st.extra = dict(accent='#c9452c', veil=.60, mistA=1, floor=560, sun=[[-900, .24, .30, .5, .95], [2100, .24, .30, .5, 0], [4650, .5, .42, 1.12, 1]], birds=['bird', [[200, 7], [3400, 6], [5900, 9]]], lamps=[[4460, -168, 'bell', 0, 1, 1.]], wx=['leafa', 'leafb', 'leafa'], wrate=1.5,
-    smoke=[['smoke', 1840, -280, 0, 1, 1, 0, 1, .5]])
-st.cast('foxtrot', s=1.5)
-st.folk('woman', 3990, 'sweep', 'wbow', d=-1, fps=11)
-st.beast('fox', 3330, r=430)
-for x, d in ((2185, 1), (2335, -1), (2402, 1), (4740, 1), (4888, -1), (4960, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
+st.extra = dict(accent='#c9452c', veil=.60, mistA=1, floor=560, sun=[[-900, .24, .30, .5, .95], [2100, .24, .30, .5, 0], [4650, .5, .42, 1.12, 1]], birds=['bird', [[200, 7], [3400, 6], [5900, 9]]], lamps=[[4460, -168, 'bell', 0, 1, 1.]], wx=['leafa', 'leafb', 'leafa'], wrate=1.5)
+# one living thing in a chapter, where the page is otherwise bare
 st.beast('deer', 480, -2, d=-1)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')

@@ -13,8 +13,7 @@ def glow(S): X, Y = np.meshgrid(S.xs(), S.ys()); d = np.hypot(X, Y); n = S.noise
 st.sprite('glow', 240, 240, 120, 120, .6, glow)
 
 # what lives along the whole road: posed in beast_cast.py and story_cast.py, drawn by the brush that draws the fighters
-for n, s in (('crowsit', 1.6), ('crowfly', 1.5), ('crowup', 1.5), ('heronwalk', 1.2), ('heronfish', 1.2), ('heronup', 1.2), ('heron', 1.2), ('foxsit', 1.5), ('foxrun', 1.5), ('carpa', 1.1), ('carpb', 1.1), ('vbow', 1.9), ('wbow', 1.9), ('kidwave', 1.9), ('deergraze', 1.3), ('deerlook', 1.3), ('deerstand', 1.3), ('deerrun', 1.3)): st.cast(n, s=s)
-st.cast('angler', tool='rod', s=1.9); st.cast('sweep', tool='broom', s=1.9)
+for n, s in (('heronwalk', 1.2), ('heronfish', 1.2), ('heronup', 1.2), ('heron', 1.2), ('foxsit', 1.5), ('foxrun', 1.5), ('vbow', 1.9), ('deergraze', 1.3), ('deerlook', 1.3), ('deerstand', 1.3), ('deerrun', 1.3)): st.cast(n, s=s)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     def show():
