@@ -21,6 +21,9 @@ Added 21:15: owner: "Actually look at the map ... in the city of Forza Horizon 6
 well, so that it looks really that way. It is as detailed as the real Tokyo is." Workflow `true-tokyo`: wt/r-true (turn the mirrored map the right way, real lots as data), r-true-west,
 r-true-east (street walls from real lots). Real data in rv/refs/tokyo. OpenStreetMap credit is required on the Redline page.
 Run ids of the later three: pass-and-routes wf_ab04879d-361, physics-and-light wf_a7b33b4c-e2b, true-tokyo wf_2d018238-c74. State at 21:06: all eight alive; the KAZE sample sheet passed the gate.
+PAUSED 21:17 at the owner's request, restart 00:00 IST on 23 December (scheduled task). All eight workflows stopped; unfinished work is committed on the local wt/* branches as
+"Saved for the pause" (tests not run). Resume each with resumeFromRunId. All eight at once overloaded the machine (load 52 to 60 on 4 cores): start KAZE, more-iron,
+redline-tokyo and one-world first, the rest as those finish. A bundle of the wt/* branches was sent to the owner as a backup.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
