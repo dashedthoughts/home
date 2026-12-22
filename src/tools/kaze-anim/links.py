@@ -18,7 +18,7 @@ def mix(a, b, u, drag=None):
         if not isinstance(p, (int, float, np.floating)) or not isinstance(q, (int, float, np.floating)): o[k] = p if u < .5 and p is not None else q; continue
         if k not in LIN: q = p+((q-p+180.) % 360.-180.)
         w = u if not drag else float(np.clip(u*(1+drag.get(k, 0.))-drag.get(k, 0.)*(1 if u < 1 else 0), 0, 1)); o[k] = p+(q-p)*w
-    return o
+    return {k: v for k, v in o.items() if v is not None}      # legs given by angles in one and by footprints in the other: only one of them may speak
 DRAG = dict(ra=.18, rr=.12, sa=.34, ss=.3, hp=.2, la=.16)       # the body leads, the hand follows, the point arrives last
 def tween(a, b, n, out=True):
     """n drawings strictly between a and b; the feet go one after the other, each lifted while it travels"""
