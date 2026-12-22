@@ -34,6 +34,8 @@ CHECK 02:10 IST, 23 December: MACHI merged and live. All eight Redline, KAZE and
 03:25 IST: wt/r-join is the Redline trunk (road, joined world, police, cars, true Tokyo, Suzuka, cards); all 13 Redline test files pass and I played it. Not published: the drive judge found walls that steer,
 a drift that will not hold and a lorry that throws the car; wt/r-phys is fixing them. Then merge wt/r-phys, wt/r-light, wt/r-true, wt/r-road, wt/r-pass into wt/r-join, squash into the work branch, test, publish.
 03:35 IST: Kumite merged and live; more-iron (wf_564f09ea-412) is finished. Left there: at NORMAL, Closing Stomp (81%), Arc Field (78%) and Palm Shove (66%) pressed over and over still win; EASY favours Ganji.
+04:15 IST: lighting fixed on wt/r-light (already merged into wt/r-true and wt/r-road). Foxfire Pass is built on wt/r-pass and being checked. Still running: wf_20c35f21-fdf (fix), wf_2d018238-c74 (tokyo:fix),
+wf_a7b33b4c-e2b (physics:fix, lighting:recheck), wf_ab04879d-361 (pass:check, then race routes). Join order at the end: r-phys, r-light, r-true, r-road, r-pass into wt/r-join.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
