@@ -99,11 +99,11 @@ st.piece('dim', 'racks', 2760, -140, 830, 190, 1.4, racks)
 def ground(S):
     R = RNG(77); base(S, 2); K = dict(w=(9, 18))
     # the dike: a black line with the sky on both sides of it
-    slab(S, 2, -640, 960, 2.7, EARTH, 3, body=.8, under=.35, pools=.3, drips=.8, pale=0, L=(260, 560)); V = view(S, -640, 0, 980, 190); water(V, -640, 940, 34, 186, .9, n=80, seed=6, pig=IG); bloom(V, ell(V, 60, 190, 700, 80), .4, GO, 8, 130, .8, .25)
+    slab(S, 2, -640, 960, 2.7, EARTH, 3, body=.8, under=.35, pools=.3, drips=.8, pale=0, L=(260, 560)); V = view(S, -640, 0, 980, 190); water(S, -640, 900, 34, 186, .9, n=80, seed=6, pig=IG); bloom(V, ell(V, 60, 190, 700, 80), .4, GO, 8, 130, .8, .25)
     for x in range(-560, 900, 74): xx = x + R.uniform(-20, 20); yy = R.uniform(60, 170); [S.stroke([(xx + R.uniform(-5, 5), yy, 1), (xx + R.uniform(-14, 14), yy - R.uniform(14, 34) * (yy / 120), .2)], 2.4, 2.2, dry=(0, .5)) for _ in range(5)]
     slab(S, 2, 940, 1880, 2.7, INK, 4, pale=.4, tint=(GO, .5)); slab(S, 2, 1860, 3700, 2.7, INK, 5, tint=(GO, .8), pale=.3, under=1.1, pools=.8)
     for i in range(90): x = R.uniform(1880, 3660); y = G(2, x) + 22 + R.random() * 120; tuft(S, x, y, 4, R.uniform(8, 17), R.uniform(.7, 2.2), INK if i % 3 else GO, .2, i, 1.8)
-    slab(S, 2, 3690, 4940, 2.7, EARTH, 7, pale=0, tint=None, under=.4, pools=.4, body=.8); V = view(S, 3700, -10, 4930, 190); water(V, 3720, 4900, 40, 186, .9, n=64, seed=16, pig=IG); bloom(V, ell(V, 4420, 185, 420, 70), .36, GO, 18, 120, .8, .25)
+    slab(S, 2, 3690, 4940, 2.7, EARTH, 7, pale=0, tint=None, under=.4, pools=.4, body=.8); V = view(S, 3700, -10, 4930, 190); water(S, 3720, 4860, 40, 186, .9, n=64, seed=16, pig=IG); bloom(V, ell(V, 4420, 185, 420, 70), .36, GO, 18, 120, .8, .25)
     for i in range(16): x = R.uniform(3720, 4900); reed(S, x, 190, R.uniform(60, 120), 2.3, INK, R.uniform(.05, .28), 90 + i, plume=i % 2)
     slab(S, 2, 4920, 5820, 2.7, INK, 9, pale=.4, tint=(GO, .7), under=1.1); slab(S, 2, 5800, 7540, 2.8, INK, 11, pale=.2, tint=(HOT, .7), under=.8, pools=.7, L=(420, 820), w=(12, 26))
     for i in range(150): x = R.uniform(5820, 7300); y = G(2, x) + R.random() ** 1.3 * 120 + 4; S.stroke([(x, y, .5), (x + R.uniform(10, 34), y + R.uniform(-4, 4), .6)], R.uniform(1.2, 3), R.uniform(.7, 2.4), dry=(0, .7), pig=[INK, GO, HOT][i % 3])

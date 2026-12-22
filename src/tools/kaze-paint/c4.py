@@ -35,7 +35,8 @@ st.layer('far', FAR, .05, -680, -420, 1760, 50, 1.15, far)
 def drift(S, pts, D=.35, seed=0, pig=ICE, fade=60):
     """a snow hill: paper, a loaded blue edge where it turns from the moon, and wind-combed dry strokes"""
     S = view(S, pts[0][0] - 4, min(p[1] for p in pts) - 20, pts[-1][0] + 4, S.y1); R = RNG(seed); P = catmull(np.array([(p[0], p[1], 1) for p in pts], float), 8); xs = S.xs(); ty = np.interp(xs, P[:, 0], P[:, 1]); d = S.ys()[:, None] - ty[None, :]; ins = ((xs > P[0, 0]) & (xs < P[-1, 0]))[None, :]; e = np.clip(np.minimum(xs - P[0, 0], P[-1, 0] - xs) / 60, 0, 1)[None, :]
-    S.cover((np.clip(d * S.s + .5, 0, 1) * ins * np.clip(1 - (d - 60) / 60, 0, 1) * np.clip(np.minimum(xs - P[0, 0], P[-1, 0] - xs) / 90, 0, 1)[None, :]).astype(np.float32)); S.wash((np.exp(-np.clip(d, 0, None) / fade) * (d > 0) * ins * e * np.clip(S.noise((fade, 200), 3, seed=seed) * 2.2 - .5, 0, 1.2)).astype(np.float32), D, pig, edge=.2, gran=.3, cloud=.5, cell=70, seed=seed)
+    k = np.clip(np.minimum(xs - P[0, 0], P[-1, 0] - xs) / (.30 * (P[-1, 0] - P[0, 0])), 0, 1); k = (k * k * (3 - 2 * k))[None, :]
+    S.cover((np.clip(d * S.s + .5, 0, 1) * ins * np.clip(1 - (d - 60) / 60, 0, 1) * k).astype(np.float32)); S.wash((np.exp(-np.clip(d, 0, None) / fade) * (d > 0) * ins * k * np.clip(S.noise((fade, 200), 3, seed=seed) * 2.2 - .5, 0, 1.2)).astype(np.float32), D, pig, edge=.2, gran=.3, cloud=.5, cell=70, seed=seed)
     S.stroke([(p[0], p[1], .4 + .9 * R.random()) for p in P[::4]], 3, D * 2.4, dry=(.1, .8), taper=(.15, .3), pig=pig, wet=.4)
     for i in range(int((P[-1, 0] - P[0, 0]) / 42)): l = R.uniform(40, 170); x = R.uniform(P[0, 0], max(P[0, 0] + 1, P[-1, 0] - l)); o = R.uniform(8, fade * 1.6); Q = [(x + l * j / 5, float(np.interp(x + l * j / 5, P[:, 0], P[:, 1])) + o, 1) for j in range(6)]; S.stroke(Q, R.uniform(1.5, 8), D * R.uniform(.3, 1.1), dry=(R.uniform(.2, .6), 1.05), taper=(.2, .4), pig=pig, wet=.3)
 
@@ -118,7 +119,7 @@ def ground(S):
     V = view(S, c0 - 60, S.y0, c1 + 60, S.y1); wob = 16 * (noise(V.h, 1, (26 * S.s, 1), R, 3) - .5); X = V.xs()[None, :]; mv = (np.clip((X - c0 - 14 - wob) / 5, 0, 1) * np.clip((c1 - 14 + wob - X) / 5, 0, 1)).astype(np.float32); d = V.ys()[:, None] - G(4, 4200)
     V.C *= (1 - mv).reshape(mv.shape + (1,) * (V.C.ndim - 2)); V.A *= (1 - mv)[..., None]; g = (mv * np.clip(d / 26, 0, 1)).astype(np.float32); V.cover(g); V.wash((g * np.clip(1.3 - d / 170, .1, 1.2) * np.clip(V.noise((50, 160), 3, seed=6) * 2 - .3, .15, 1.2)).astype(np.float32), .8, ICE, edge=.3, gran=.5, cloud=.8, cell=70, seed=61)
     for x, sg in ((c0, 1), (c1, -1)):
-        for i in range(16): a = x - sg * R.uniform(0, 70) + sg * 6; y = G(4, a) + 14; l = R.uniform(70, 190); S.stroke([(a, y, .9), (a + sg * R.uniform(-6, 14), y + l * .5, 1), (a + sg * R.uniform(-4, 22), y + l, .5)], R.uniform(8, 30), R.uniform(1., 2.6), dry=(R.uniform(.1, .5), 1.05), taper=(.05, .4), pig=BL, side=sg * .6)
+        for i in range(26): a = x - sg * R.uniform(-34, 64) + sg * 6; y = G(4, a) + 14; l = R.uniform(90, 270); S.stroke([(a, y, .9), (a + sg * R.uniform(-6, 14), y + l * .5, 1), (a + sg * R.uniform(-4, 22), y + l, .5)], R.uniform(8, 30), R.uniform(1., 2.6), dry=(R.uniform(.1, .5), 1.05), taper=(.05, .4), pig=BL, side=sg * .6)
     for x in np.arange(c0 - 8, c1 + 10, 14.5): y = G(4, x); S.cover(S.mask([(x, y), (x + 12, y), (x + 12, y + 7), (x, y + 7)])); S.stroke([(x, y + 4, 1), (x + 12.5, y + 4 + R.uniform(-1, 1), 1)], 7.5, 2.7, dry=(0, .5), taper=(0, .02)); snowline(S, [(x, y + 1), (x + 6, y), (x + 12, y + 1)], 3, int(x), .2)
     S.stroke([(x, G(4, x) + 11, 1) for x in np.linspace(c0 - 10, c1 + 10, 9)], 3, 2.4, dry=(0, .7))
 st.layer('ground', 1, 1, -640, -140, 7540, 190, 1.4, ground)
