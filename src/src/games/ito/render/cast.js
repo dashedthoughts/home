@@ -13,7 +13,7 @@ const FOLK_VERT = `
 
 export const FOLK = {
   hana: { top: '#2f8f83', skin: '#e8b48c', hair: '#8d8794', bun: 1, apron: '#fff6e0', kerchief: '#e5484d', short: 0.94 },
-  student: { top: '#3a62c4', skin: '#f0c49c', hair: '#2a1a3a', hat: '#ff6f91', trousers: '#2f2b45' },
+  student: { top: '#3a62c4', skin: '#f0c49c', hair: '#2a1a3a', trousers: '#2f2b45' }, // the pink hat is what you bring her
   night: { top: '#ff8f5a', skin: '#d9a07a', hair: '#1f1630', helmet: '#ffd25a', trousers: '#4a5a86' },
   gran: { top: '#9b6fc0', skin: '#edc4a0', hair: '#e8e4ee', bun: 1, short: 0.86, skirt: 1 },
   kid: { top: '#ffd25a', skin: '#f3c79f', hair: '#3b2430', short: 0.68, trousers: '#e5484d' },
@@ -33,15 +33,19 @@ export function folkGeometry(o) {
   p.add('ball', o.hair, { s: [0.275, 0.25, 0.265], p: [0, 1.81, -0.05], id: 9, b: 3 });
   if (o.bun) p.add('ball', o.hair, { s: [0.13, 0.13, 0.13], p: [0, 2.07, -0.12], id: 10, b: 3 });
   if (o.beard) p.add('ball', o.hair, { s: [0.17, 0.12, 0.1], p: [0, 1.58, 0.18], id: 9, b: 3 });
-  if (o.hat) p.add('hemi', o.hat, { s: [0.3, 0.3, 0.3], p: [0, 1.82, -0.02], id: 11, b: 3 }).add('ball', '#fff6e0', { s: [0.09, 0.09, 0.09], p: [0, 2.16, -0.02], id: 12, b: 3 });
   if (o.kerchief) p.add('hemi', o.kerchief, { s: [0.29, 0.25, 0.28], p: [0, 1.83, -0.03], r: [-0.15, 0, 0], id: 11, b: 3 });
   if (o.helmet) p.add('hemi', o.helmet, { s: [0.32, 0.28, 0.32], p: [0, 1.8, 0], id: 11, b: 3 });
   if (o.cap) p.add('cyl', o.cap, { s: [0.29, 0.14, 0.29], p: [0, 1.98, 0], id: 11, b: 3 }).add('box', '#1a1230', { s: [0.36, 0.03, 0.2], p: [0, 1.92, 0.26], id: 12, b: 3 });
   for (const s of [-1, 1]) p.add('ball', '#2a1a3a', { s: [0.032, 0.05, 0.02], p: [s * 0.09, 1.71, 0.25], id: 13, b: 3 }).add('ball', '#ff9a8a', { s: [0.045, 0.024, 0.014], p: [s * 0.15, 1.65, 0.225], id: 7, b: 3 });
-  p.add('box', '#b5523f', { s: [0.09, 0.022, 0.02], p: [0, 1.6, 0.25], id: 14, b: 3 });
+  p.add('hemi', '#8f2f38', { s: [0.075, 0.075, 0.02], p: [0, 1.632, 0.247], r: [Math.PI, 0, 0], id: 14, b: 3 }); // pleased to see you
   return p.geometry(true);
 }
 
+function hatGeometry() { // on its own, because for most of the first night it is in your bag
+  const p = propBuilder();
+  p.add('hemi', '#ff6f91', { s: [0.31, 0.32, 0.31], p: [0, 1.82, -0.02], id: 11, b: 3 }).add('torus', '#fff6e0', { s: [0.27, 0.27, 0.34], p: [0, 1.84, -0.02], r: [Math.PI / 2, 0, 0], id: 12, b: 3 }).add('ball', '#fff6e0', { s: [0.1, 0.1, 0.1], p: [0, 2.18, -0.02], id: 12, b: 3 });
+  return p.geometry(true);
+}
 function kittenGeometry() {
   const p = propBuilder(), c = '#ffffff';
   p.add('ball', c, { s: [0.26, 0.25, 0.4], p: [0, 0.34, 0], id: 1 }).add('ball', c, { s: [0.27, 0.24, 0.24], p: [0, 0.66, 0.36], id: 1, b: 3 });
@@ -76,9 +80,13 @@ export function createCast(scene, sim) {
   const mkFolk = (key, seed = 0) => { const m = new THREE.Mesh(keep(folkGeometry(FOLK[key])), keep(propMaterial({ head: FOLK_HEAD, vert: FOLK_VERT, uniforms: { uWave: { value: 0 }, uSeed: { value: seed } } }))); m.material.uniforms.uIdAdd.value = 60 + seed * 20; const s = 1.25 * (FOLK[key].short || 1); m.scale.setScalar(s); group.add(m); return m; };
   // Hana behind her counter, a few regulars on the stools at dawn
   const S = sim.city.stall, hana = mkFolk('hana', 1); hana.position.set(S.x + 0.6, 0, S.z - 0.9); hana.scale.setScalar(1.12);
-  const regulars = ['student', 'night', 'gran', 'driver', 'writer'].map((k, i) => { const m = mkFolk(k, 2 + i); m.position.set(S.x - 2.6 + i * 1.3, 0.12, S.z + 1.75); m.rotation.y = Math.PI; m.scale.multiplyScalar(0.78); m.visible = false; return m; });
+  const hatGeo = keep(hatGeometry()), hatOn = (m) => { const h = new THREE.Mesh(hatGeo, m.material); m.add(h); return h; };
+  const regulars = ['student', 'night', 'gran', 'driver', 'writer'].map((k, i) => { const m = mkFolk(k, 2 + i); m.position.set(S.x - 2.6 + i * 1.3, 0.12, S.z + 1.75); m.rotation.y = Math.PI; m.scale.multiplyScalar(0.78); m.visible = false; if (k === 'student') hatOn(m); return m; });
+  // the last morning: everyone you met tonight, out on a roof to look
+  const extras = ['keeper', 'kid'].map((k, i) => { const m = mkFolk(k, 21 + i); m.visible = false; return m; }), crowd = [...regulars, ...extras];
   const who = ['student', 'night', 'gran', null, 'writer', 'driver', 'keeper', null];
   sim.runs.forEach((r, i) => { const q = r.rings[r.rings.length - 1]; if (!q || !q.person || !who[i]) return; const m = mkFolk(who[i], 8 + i); m.position.set(q.x, q.y - 1.4, q.z); folk[i] = m; });
+  const hat = folk[0] ? hatOn(folk[0]) : null; let hatK = 0, gather = null;
   const COAT = ['#ff9a3c', '#f4ecd8', '#4a4258', '#c98f5a', '#9fa6b8'];
   const kg = keep(kittenGeometry());
   const kittens = COAT.map((c, i) => { const mat = keep(propMaterial({ head: 'attribute float aBone; uniform vec3 uCoat; uniform float uSeed;', uniforms: { uCoat: { value: new THREE.Color(c) }, uSeed: { value: i * 2.1 } }, vert: 'if (aCol.r > 0.99 && aCol.b > 0.99) vC = uCoat; if (aBone > 1.5 && aBone < 2.5) p.x += sin(uTime * 3.0 + uSeed + p.y * 2.0) * (p.y - 0.35) * 0.4; if (aBone > 2.5) { p.x += sin(uTime * 1.3 + uSeed) * 0.05; p.y += sin(uTime * 2.2 + uSeed) * 0.015; }' })); const m = new THREE.Mesh(kg, mat); m.scale.setScalar(1.7); m.visible = false; group.add(m); return m; });
@@ -90,16 +98,30 @@ export function createCast(scene, sim) {
 
   return {
     group, hana, folk,
-    dawn(on) { for (const m of regulars) m.visible = on; },
+    dawn(on) { // back on their stools
+      gather = null; for (const m of extras) m.visible = false;
+      hana.position.set(S.x + 0.6, 0, S.z - 0.9); hana.rotation.y = 0; hana.scale.setScalar(1.12);
+      regulars.forEach((m, i) => { m.visible = on; m.position.set(S.x - 2.6 + i * 1.3, 0.12, S.z + 1.75); m.rotation.y = Math.PI; m.scale.setScalar(1.25 * 0.78 * (FOLK[['student', 'night', 'gran', 'driver', 'writer'][i]].short || 1)); m.material.uniforms.uWave.value = 0; });
+    },
+    // everyone in a row at { x, y, z } looking along (dx, dz), a gap in the middle for what they are looking at
+    gather(g) {
+      gather = g; const rx = -g.dz, rz = g.dx, put = (m, u, back, k) => { m.visible = true; m.position.set(g.x + rx * u - g.dx * back, g.y, g.z + rz * u - g.dz * back); m.rotation.y = Math.atan2(g.dx, g.dz) - u * 0.05; m.scale.setScalar(k); };
+      [[-1.5, 0.2], [2.9, 0.15], [-3.7, 0.1], [5.3, 0.3], [4.1, 0.9], [-4.9, 0.7], [-2.5, -0.25]].forEach(([u, b], i) => put(crowd[i], u, b, 1.25 * (FOLK[['student', 'night', 'gran', 'driver', 'writer', 'keeper', 'kid'][i]].short || 1)));
+      put(hana, 1.6, -0.1, 1.25 * FOLK.hana.short);
+      kittens.forEach((m, i) => put(m, [0.75, 2.3, -0.7, -3.1, 3.5][i], [-0.9, -0.8, -0.95, -0.8, -0.85][i], 1.35));
+    },
     update(o) { // { run, r, t, x, y, z (courier) }
       const { run, x, y, z, t } = o;
       const face = (m) => { m.rotation.y = Math.atan2(x - m.position.x, z - m.position.z); };
-      hana.material.uniforms.uWave.value += ((Math.hypot(x - S.x, z - S.z) < 45 ? 1 : 0) - hana.material.uniforms.uWave.value) * 0.06;
+      if (gather) { // arms go up one after another
+        [...crowd, hana].forEach((m, i) => { const w = m.material.uniforms.uWave; w.value += ((o.wave > 0.25 + (i * 5 % 8) * 0.16 ? 1 : 0) - w.value) * 0.12; });
+      } else hana.material.uniforms.uWave.value += ((Math.hypot(x - S.x, z - S.z) < 45 ? 1 : 0) - hana.material.uniforms.uWave.value) * 0.06;
       for (const k in folk) { const m = folk[k], on = run && run.idx === +k; m.visible = !!on; if (on) { face(m); const d = Math.hypot(x - m.position.x, y - m.position.y, z - m.position.z); m.material.uniforms.uWave.value = run.done ? 0 : d < 120 ? 1 : 0; } }
-      const host = run && run.done ? folk[run.idx] : null; parcel.visible = !!host && o.given;
+      const host = run && run.done ? folk[run.idx] : null; parcel.visible = !!host && o.given && !(run.idx === 0 && o.wear);
+      if (hat) { hat.visible = !!(run && run.idx === 0 && run.done && o.wear); hatK = hat.visible ? Math.min(1, hatK + 0.09) : 0; hat.position.y = (1 - hatK) * (1 - hatK) * 0.7; }
       if (parcel.visible) { const a = host.rotation.y; parcel.position.set(host.position.x + Math.sin(a) * 0.62, host.position.y + 1.12 + Math.sin(t * 5) * 0.03, host.position.z + Math.cos(a) * 0.62); parcel.rotation.y = a; }
       const seek = run && run.found;
-      kittens.forEach((m, i) => { m.visible = !!seek; if (!seek) return; const h = o.r.hides[i]; m.position.set(h.x, h.y - 0.9, h.z); face(m); if (run.found[i]) m.position.y += Math.abs(Math.sin(t * 6 + i)) * 0.5; });
+      if (!gather) kittens.forEach((m, i) => { m.visible = !!seek; if (!seek) return; const h = o.r.hides[i]; m.position.set(h.x, h.y - 0.9, h.z); face(m); if (run.found[i]) m.position.y += Math.abs(Math.sin(t * 6 + i)) * 0.5; });
       carp.visible = !!(run && run.carp); if (carp.visible) { const c = run.carp; const dx = c.x - carp.position.x, dz = c.z - carp.position.z, dy = c.y - carp.position.y; if (dx * dx + dz * dz > 1e-5) { const a = Math.atan2(dx, dz); let e = a - carp.rotation.y; while (e > Math.PI) e -= 6.2832; while (e < -Math.PI) e += 6.2832; carp.rotation.y += e * 0.12; carp.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz)) * 0.7; } carp.position.set(c.x, c.y + 4, c.z); carp.scale.setScalar(run.done ? 1 : 1.15); }
       drone.visible = !!(run && run.rival); if (drone.visible) { const v = run.rival; const a = Math.atan2(v.fx, v.fz); let e = a - drone.rotation.y; while (e > Math.PI) e -= 6.2832; while (e < -Math.PI) e += 6.2832; drone.rotation.y += e * 0.1; drone.rotation.z = -e * 0.5; drone.rotation.x = run.started && !v.done ? 0.28 : 0; drone.position.x += (v.x - drone.position.x) * 0.25; drone.position.y += (v.y + Math.sin(t * 3) * 0.3 - drone.position.y) * 0.25; drone.position.z += (v.z - drone.position.z) * 0.25; if (Math.hypot(v.x - drone.position.x, v.z - drone.position.z) > 30) drone.position.set(v.x, v.y, v.z); drone.scale.setScalar(1.3); }
     },
