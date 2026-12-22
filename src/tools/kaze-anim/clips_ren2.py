@@ -96,7 +96,7 @@ def scarf():
             J = solve(d, B2); w = ramp(i, 5, 13, 21, 31); reach(d, 'l', J['koi']+J['sayad']*1.5, 1.); reach(d, 'l', lt(J, i), w); d['saya'] = 0.
     return clip(ends(P, S, S), seg=[(14, .95), (8, .5), (9, .75), (13, 1.1)])
 C['scarf'] = scarf()
-GU = mk(F(17, -24, 0, -40), y=41.5, x=4, yaw=26, pitch=19, sb=14, st=-6, hp=15, hy=10, drawn=0., two=0., saya=1., ra=34, rr=21.5, rs=-3, re=2, le=26, ropen=1., rk=12, lk=14)
+GU = mk(F(17, -24, 0, -40), y=41.5, x=4, yaw=26, pitch=19, sb=14, st=-6, hp=15, hy=10, drawn=0., two=0., saya=1., ra=20, rr=22.5, rs=-3, re=4, le=26, ropen=1., rk=12, lk=14)
 def gust():
     P = []
     for i in range(24):
