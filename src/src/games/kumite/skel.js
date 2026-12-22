@@ -87,7 +87,7 @@ export function solve(id, p) {
     if (k) pole = rotAbout(pole, v, k * D2R);
     let [K, A2] = ik(Q, A, B.thigh, B.shin, pole);
     if (K[1] < 8 && y > -2) { // a knee never sinks through the floor: swing it up and out instead
-      let lo = 0, hi = 1; const at = (u) => ik(Q, A, B.thigh, B.shin, norm([pole[0] * (1 - u * 0.5), pole[1] + u * 1.6, pole[2] + sgn * u * 0.5]));
+      let lo = 0, hi = 1; const at = (u) => ik(Q, A, B.thigh, B.shin, norm([pole[0] * (1 - u * 0.6), pole[1] + u * 3, pole[2] * (1 - u * 0.5) + u * 0.7]));
       for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (at(m)[0][1] < 8) lo = m; else hi = m; } [K, A2] = at(hi);
     }
     const dx = [A2[0] - A[0], A2[1] - A[1], A2[2] - A[2]]; // out of reach: the whole foot follows the ankle

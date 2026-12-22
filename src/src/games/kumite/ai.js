@@ -175,8 +175,8 @@ export function aiInput(ai, S, side) {
       if (p.vy > 0) ai.pact = 'block';
     }
     if (ai.pact === 'special') {
-      const sp = { suzu: B.SP, sayo: rng() < 0.5 ? B.D | B.SP : B.SP, ganji: F | B.SP, rin: F | B.SP }[me.id];
-      if (sp && pd < (me.id === 'ganji' ? 150 : me.id === 'suzu' ? 260 : me.id === 'rin' ? 110 : 160) && pd > (me.id === 'rin' ? 70 : 60)) { ai.pact = 'block'; setPlan(ai, [press(sp)]); return out(runPlan(ai, S, me, op, o)); }
+      const sp = { suzu: B.SP, sayo: rng() < 0.5 ? B.D | B.SP : B.SP, ganji: F | B.SP, rin: B.SP }[me.id];
+      if (sp && pd < (me.id === 'ganji' ? 150 : me.id === 'suzu' ? 260 : me.id === 'rin' ? 150 : 160) && pd > 50) { ai.pact = 'block'; setPlan(ai, [press(sp)]); return out(runPlan(ai, S, me, op, o)); }
       if (!sp) ai.pact = 'jump';
     }
     const jw = me.id === 'ganji' ? [128, 168] : [122, 190];
@@ -205,13 +205,14 @@ export function aiInput(ai, S, side) {
   if (band === 'close') w.throw = (w.throw || 0) + Math.min(3, (me.blocks || 0) * L.throwBias * 2);
   if (o.st === 'down' || o.st === 'rise') { ai.hold = dist > P.pref[1] ? F : 0; return out(ai.hold); }
   if (me.meter >= 1000 && w.SU == null && P.superAfter) w.combo = (w.combo || 0) + 1;
-  if (me.id === 'suzu' && op.id === 'sayo' && dist < 280) { w.S = (w.S || 0) * 0.3; w.dS = (w.dS || 0) + 0.8; w.H2 = (w.H2 || 0) + 0.4; } // her slide goes under bolts at this range
+  if (me.id === 'suzu' && op.id === 'sayo' && dist < 280) { w.S = (w.S || 0) * 0.3; w.dS = (w.dS || 0) + 1.6; w.H2 = (w.H2 || 0) + 1.2; w.fS = 0; w.back = (w.back || 0) * 0.4; w.wait = (w.wait || 0) + 2.2; w.bS = (w.bS || 0) + 0.6; } // her slide goes under bolts at this range
   if (me.id === 'suzu' && S.proj.some((p) => p.owner === side && p.kind === 'bolt')) { w.S = 0; w.EXb = 0; }
   if (me.id === 'suzu' && S.proj.some((p) => p.owner === side && p.kind === 'mine')) w.dS = 0;
   if (me.meter < 500) w.EXb = 0;
   if (me.meter < 1000) w.SU = 0;
   if (op.id === 'suzu' && band === 'far') { w.walk = (w.walk || 0) + 2; w.dash = (w.dash || 0) + 1; if (me.id === 'sayo') w.S = (w.S || 0) + 0.5; }
   if (S.proj.some((p) => p.owner !== side && p.kind === 'mine' && (p.x - me.x) * me.face > 0 && (p.x - me.x) * me.face < 160)) { w.dash = 0; }
+  ai.slides = me.id === 'suzu' && op.id === 'sayo';
   const act = pick(rng, w);
   ai.hold = 0;
   if (band === 'close' && op.st !== 'down' && rng() < L.guess * (op.id === 'ganji' ? 0.7 : 0.35)) { // respect the throw: jab, back off or jump
@@ -237,8 +238,8 @@ export function aiInput(ai, S, side) {
     case 'dash': setPlan(ai, [press(F, 1), wait(1), press(F, 1)]); break;
     case 'backdash': setPlan(ai, [press(BK, 1), wait(1), press(BK, 1)]); break;
     case 'jump': setPlan(ai, [press(B.U | F, 2)]); break;
-    case 'throw': if (dist < 72) setPlan(ai, [press(B.LP | B.HP)]); else setPlan(ai, [press(F, 6), press(B.LP | B.HP)]); break;
-    case 'combo': if (dist > 85) ai.hold = F; else startCombo(ai, me, P.combos[Math.floor(rng() * P.combos.length)], L.confirm); break;
+    case 'throw': if (dist < 98) setPlan(ai, [press(B.LP | B.HP)]); else setPlan(ai, [press(F, 6), press(B.LP | B.HP)]); break;
+    case 'combo': if (dist > 94) ai.hold = F; else startCombo(ai, me, P.combos[Math.floor(rng() * P.combos.length)], L.confirm); break;
     case 'EXb': setPlan(ai, [press(B.SP | B.HP)]); break;
     default: if (INPUT[act] != null) setPlan(ai, [press(INPUT[act])]); if (me.id === 'sayo' && act === 'S') { ai.plan.push({ k: 'free', max: 40 }); startFollow(ai, me); } break;
   }
@@ -248,6 +249,7 @@ export function aiInput(ai, S, side) {
 
 // Crouch or stand guard: follow the heights the player has actually been using (a read, not an input peek).
 function guardLow(ai, rng) {
+  if (ai.slides) return rng() < 0.85; // Sayo slides under everything: Suzu guards low against her
   if (ai.rep && ai.rep.h === 'over') return false;
   if (ai.rep && ai.rep.h === 'low') return true;
   const h = ai.hts || []; const over = h.filter((x) => x === 'over').length, low = h.filter((x) => x === 'low').length;
