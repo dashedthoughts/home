@@ -186,7 +186,7 @@ export default function Ito({ onExit }) {
       {live && touch && <TouchControls engine={engineRef} />}
       {live && <button type="button" className="ito-pausebtn" onClick={() => doPause(true)} aria-label="Pause"><i /><i /></button>}
       {toast && live && <div className="ito-toast" role="status">{toast}</div>}
-      {radio && playing && !paused && !result && <Dispatch key={radio.key} who={radio.who} text={radio.text} low={!!photo} onClose={() => setRadio(null)} />}
+      {radio && playing && !paused && !result && (!photo || (photo.shot && photo.shot.sight)) && <Dispatch key={radio.key} who={radio.who} text={radio.text} low={!!photo} onClose={() => setRadio(null)} />}
       {photo && <Viewfinder photo={photo} touch={touch} engine={engineRef} onShoot={shoot} onAgain={() => setPhoto({ shot: null })} onClose={() => setCam(false)} />}
       {paused && !panel && (
         <Card title="Paused" label="Paused">

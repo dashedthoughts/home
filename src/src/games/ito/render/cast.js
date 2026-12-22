@@ -83,6 +83,9 @@ export function createCast(scene, sim) {
   const kg = keep(kittenGeometry());
   const kittens = COAT.map((c, i) => { const mat = keep(propMaterial({ head: 'attribute float aBone; uniform vec3 uCoat; uniform float uSeed;', uniforms: { uCoat: { value: new THREE.Color(c) }, uSeed: { value: i * 2.1 } }, vert: 'if (aCol.r > 0.99 && aCol.b > 0.99) vC = uCoat; if (aBone > 1.5 && aBone < 2.5) p.x += sin(uTime * 3.0 + uSeed + p.y * 2.0) * (p.y - 0.35) * 0.4; if (aBone > 2.5) { p.x += sin(uTime * 1.3 + uSeed) * 0.05; p.y += sin(uTime * 2.2 + uSeed) * 0.015; }' })); const m = new THREE.Mesh(kg, mat); m.scale.setScalar(1.7); m.visible = false; group.add(m); return m; });
   const carp = new THREE.Mesh(keep(carpGeometry()), keep(propMaterial({ side: THREE.DoubleSide, head: 'attribute float aBone;', vert: 'p.x += sin(uTime * 5.0 - p.z * 0.9) * 0.16 * (3.2 - p.z) * 0.4; if (aBone > 1.5) p.x += sin(uTime * 6.0 + p.y) * 0.12 * abs(p.y);' }))); carp.visible = false; carp.rotation.order = 'YXZ'; group.add(carp);
+  const pb = propBuilder(); pb.add('box', '#c98f5a', { s: [0.62, 0.5, 0.5], id: 1 }).add('box', '#e8263f', { s: [0.09, 0.52, 0.52], id: 2 }).add('box', '#e8263f', { s: [0.64, 0.52, 0.09], id: 2 });
+  for (const q of [-1, 1]) pb.add('torus', '#e8263f', { s: [0.13, 0.09, 0.1], p: [q * 0.12, 0.33, 0], r: [0, 0, q * 0.5], id: 3 });
+  const parcel = new THREE.Mesh(keep(pb.geometry(false)), keep(propMaterial())); parcel.visible = false; group.add(parcel);
   const drone = new THREE.Mesh(keep(droneGeometry()), keep(propMaterial())); drone.visible = false; drone.rotation.order = 'YXZ'; group.add(drone);
 
   return {
@@ -92,7 +95,9 @@ export function createCast(scene, sim) {
       const { run, x, y, z, t } = o;
       const face = (m) => { m.rotation.y = Math.atan2(x - m.position.x, z - m.position.z); };
       hana.material.uniforms.uWave.value += ((Math.hypot(x - S.x, z - S.z) < 45 ? 1 : 0) - hana.material.uniforms.uWave.value) * 0.06;
-      for (const k in folk) { const m = folk[k], on = run && run.idx === +k; m.visible = !!on; if (on) { face(m); const d = Math.hypot(x - m.position.x, y - m.position.y, z - m.position.z); m.material.uniforms.uWave.value = run.done ? 1 : d < 120 ? 1 : 0; } }
+      for (const k in folk) { const m = folk[k], on = run && run.idx === +k; m.visible = !!on; if (on) { face(m); const d = Math.hypot(x - m.position.x, y - m.position.y, z - m.position.z); m.material.uniforms.uWave.value = run.done ? 0 : d < 120 ? 1 : 0; } }
+      const host = run && run.done ? folk[run.idx] : null; parcel.visible = !!host && o.given;
+      if (parcel.visible) { const a = host.rotation.y; parcel.position.set(host.position.x + Math.sin(a) * 0.62, host.position.y + 1.12 + Math.sin(t * 5) * 0.03, host.position.z + Math.cos(a) * 0.62); parcel.rotation.y = a; }
       const seek = run && run.found;
       kittens.forEach((m, i) => { m.visible = !!seek; if (!seek) return; const h = o.r.hides[i]; m.position.set(h.x, h.y - 0.9, h.z); face(m); if (run.found[i]) m.position.y += Math.abs(Math.sin(t * 6 + i)) * 0.5; });
       carp.visible = !!(run && run.carp); if (carp.visible) { const c = run.carp; const dx = c.x - carp.position.x, dz = c.z - carp.position.z, dy = c.y - carp.position.y; if (dx * dx + dz * dz > 1e-5) { const a = Math.atan2(dx, dz); let e = a - carp.rotation.y; while (e > Math.PI) e -= 6.2832; while (e < -Math.PI) e += 6.2832; carp.rotation.y += e * 0.12; carp.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz)) * 0.7; } carp.position.set(c.x, c.y + 4, c.z); carp.scale.setScalar(run.done ? 1 : 1.15); }

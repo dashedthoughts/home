@@ -69,7 +69,7 @@ export function stepCam(city, cam, pl, hx, hy, hz, dt, o) {
   cam.bias += (wantBias - cam.bias) * Math.min(1, dt * 3.2);
 
   const portrait = o.aspect < 1 ? 1 - o.aspect : 0;
-  const wantArm = 3.45 + Math.min(sp, 60) * 0.02 + (pl.mode === MODE.GROUND ? -0.3 : 0) + portrait * 2.6;
+  const wantArm = 3.45 + Math.min(sp, 60) * 0.02 + (pl.mode === MODE.GROUND ? 0.9 : 0) + portrait * 2.6;
   // when the arm is squeezed, climb over the courier's head instead of pressing into their back
   const yaw = cam.yaw + cam.bias;
   const cast = (pitch) => { const cp = Math.cos(pitch); return sweep(city, hx, wy, hz, Math.sin(yaw) * cp, -Math.sin(pitch) + 0.12, Math.cos(yaw) * cp, wantArm + 0.6); };
