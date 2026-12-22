@@ -59,7 +59,7 @@ export class Petals {
       if (c.k === 'kill' && c.boss && A === 2) { this.freeze = red ? 0 : 0.9; this.fallAll = true; }
       if (c.k === 'phase2' && A === 2 && !red) { this.storm = 2.6; this.stormDir = (s.wind && s.wind.w < 0) ? -1 : 1; for (const P of this.p) if (P.on && P.mode === 1 && Math.random() < 0.75) { P.mode = 4; P.vx = this.stormDir * (650 + Math.random() * 500); P.vy = (Math.random() - 0.5) * 120; P.vr = (Math.random() - 0.5) * 18; } } // the gust tears the ring apart
       if ((c.k === 'swing' || c.k === 'cut') && A === 2 && !red) this.cutNear(s, r);
-      if (c.k === 'step' && A >= 1 && !red) for (let k = 0; k < 2; k++) this.spawn(c.x + (Math.random() - 0.5) * 14, -groundH(r.ch, c.x) - 2, -s.p.face * (10 + Math.random() * 40) + (Math.random() - 0.5) * 30, -50 - Math.random() * 70, 2); // kicked up from the carpet
+      if (c.k === 'step' && A === 1 && !red) this.spawn(c.x + (Math.random() - 0.5) * 14, -groundH(r.ch, c.x) - 2, -s.p.face * (10 + Math.random() * 40) + (Math.random() - 0.5) * 30, -50 - Math.random() * 70, 2); // kicked up from the carpet
       if (c.k === 'chapter' || c.k === 'respawn') { for (const P of this.p) P.on = 0; this.fallAll = false; this.inten = 0; this.duelT = 0; }
     }
   }
@@ -74,7 +74,7 @@ export class Petals {
     const wind = s.wind ? s.wind.w : 0.4, ch = r.ch, camX = r.v.camX, half = r.v.W / (2 * r.v.k * r.v.zoom);
     // the duel: the vortex grows with time, more in the second phase
     if (A === 2 && boss && boss.st !== 'dead' && !this.fallAll) { this.duelT += dt; this.inten = Math.min(1, this.duelT / 22 + (boss.phase === 2 ? 0.4 : 0)); } else if (!this.fallAll) this.inten = Math.max(0, this.inten - dt * 0.3);
-    const vortex = A === 2 && !red && !this.fallAll && boss;
+    const vortex = null; // no ring of petals round the two men any more: a handful fall past, and never across a body
     const cx = vortex ? (s.p.x + boss.x) / 2 : 0, cy = vortex ? -groundH(ch, cx) - 70 : 0, rx = vortex ? Math.max(240, Math.abs(s.p.x - boss.x) / 2 + 170) : 0, ry = 64;
     this.vc = vortex ? { cx, cy, rx, ry } : null; this.vk = Math.min(1, (this.vk || 0) + dt * (vortex ? 0.8 : -1.5)); if (this.vk < 0) this.vk = 0;
     if (vortex) this.rib = (this.rib || 0) + (0.45 + this.inten * 0.85) * dt;
@@ -83,14 +83,14 @@ export class Petals {
     if (!vortex) this.gathered = false;
     // spawning
     if (!this.fallAll && A) {
-      const rate = red ? 2.5 : A === 2 ? 12 + this.inten * 18 : 6;
+      const rate = red ? 1 : A === 2 ? 1.1 + this.inten * 1.2 : 2.6;
       this.acc += rate * dt;
       while (this.acc >= 1) {
         this.acc -= 1; const up = wind >= 0 ? -1 : 1;
         const P = this.spawn(camX + up * (half + 40) + (Math.random() - 0.5) * 80, -groundH(ch, camX) - 30 - Math.random() * 380, red ? wind * 10 : (20 + wind * 70) * -up, red ? 14 : 12 + Math.random() * 18, 0);
         if (P && vortex && this.storm <= 0.6 && (this.nv || 0) < 60 + 90 * this.inten && Math.random() < 0.92) { P.mode = 1; P.x = cx + Math.cos(P.th) * rx * P.rf; P.y = cy + Math.sin(P.th) * ry * P.rf + P.yo; }
       }
-      if (this.storm > 0) { this.storm -= dt; for (let k = 0; k < 5; k++) { const P = this.spawn(camX - this.stormDir * (half + 60), -groundH(ch, camX) - Math.random() * 420, this.stormDir * (650 + Math.random() * 450), (Math.random() - 0.5) * 90, 4); if (P) P.vr = (Math.random() - 0.5) * 18; } }
+      if (this.storm > 0) { this.storm -= dt; if (Math.random() < 0.4) { const P = this.spawn(camX - this.stormDir * (half + 60), -groundH(ch, camX) - Math.random() * 420, this.stormDir * (650 + Math.random() * 450), (Math.random() - 0.5) * 90, 4); if (P) P.vr = (Math.random() - 0.5) * 18; } }
     }
     // motion
     let nv = 0;
@@ -121,7 +121,7 @@ export class Petals {
     this.nv = nv;
     // near the lens: a few big blurred petals (approach and duel), not while everything falls
     if (A && !red) for (const n of this.near) {
-      if (!n.on) { if (!this.fallAll && Math.random() < dt * 0.25) { n.on = 1; n.x = wind >= 0 ? -0.1 : 1.1; n.y = 0.1 + Math.random() * 0.7; n.vx = (wind >= 0 ? 1 : -1) * (0.05 + Math.random() * 0.05); n.vy = 0.015 + Math.random() * 0.02; n.v = (Math.random() * 3) | 0; n.rot = Math.random() * 6; n.t = 0; } continue; }
+      if (!n.on) { if (!this.fallAll && A === 1 && Math.random() < dt * 0.12) { n.on = 1; n.x = wind >= 0 ? -0.1 : 1.1; n.y = 0.1 + Math.random() * 0.7; n.vx = (wind >= 0 ? 1 : -1) * (0.05 + Math.random() * 0.05); n.vy = 0.015 + Math.random() * 0.02; n.v = (Math.random() * 3) | 0; n.rot = Math.random() * 6; n.t = 0; } continue; }
       n.t += dt; n.x += n.vx * dt; n.y += n.vy * dt + Math.sin(n.t * 1.3) * 0.01 * dt; n.rot += dt * 0.6; if (n.x < -0.2 || n.x > 1.2 || n.y > 1.2) n.on = 0;
     }
   }
@@ -136,14 +136,15 @@ export class Petals {
           px = x; py = y; } }
       g.globalAlpha = 1;
     }
-    const M = g.getTransform(), a = M.a, d = M.d, e = M.e, f = M.f;
+    const M = g.getTransform(), a = M.a, d = M.d, e = M.e, f = M.f, L = this.A === 2 && r.lastS; let body = 1;
     for (const P of this.p) {
       if (!P.on) continue;
+      if (L) { body = 1; for (const q of [L.p, ...L.foes]) { const dx = Math.abs(P.x - q.x), dy = -groundH(r.ch, q.x) - P.y; if (dx < 125 && dy < 190) body = Math.min(body, Math.max(0, (dx - 85) / 40, (dy - 160) / 30)); } if (body <= 0) continue; }
       if (P.mode === 1) { const isFront = Math.sin(P.th) > 0; if (isFront !== front) continue; } else if (!front) continue;
       const S = P.mode === 3 ? this.S.half : this.S.full[P.v], z = P.sz * (P.mode === 1 ? 1.45 + 0.45 * Math.sin(P.th) : P.mode === 3 ? 1.6 : P.mode === 4 ? 1.4 : 1);
       if (P.mode === 4) { const an = Math.atan2(P.vy, P.vx), st = 1 + Math.min(1.6, Math.abs(P.vx) / 600); const c0 = Math.cos(an), s0 = Math.sin(an); g.setTransform(a * c0 * z * st, d * s0 * z * st, -a * s0 * z * 0.7, d * c0 * z * 0.7, a * P.x + e, d * P.y + f); } // torn along the gust
       else { const cs = Math.cos(P.rot) * z, sn = Math.sin(P.rot) * z * (0.55 + 0.45 * Math.abs(Math.sin(P.t * 2.1 + P.ph))); g.setTransform(a * cs, d * sn, -a * sn, d * cs, a * P.x + e, d * P.y + f); } // the flutter flattens the dab
-      g.globalAlpha = P.ground ? 0.9 * (1 - P.ground / 2.2) : 0.92;
+      g.globalAlpha = (P.ground ? 0.9 * (1 - P.ground / 2.2) : 0.92) * body;
       g.drawImage(S.c, -S.w / 2, -S.h / 2, S.w, S.h);
     }
     g.setTransform(a, M.b, M.c, d, e, f); g.globalAlpha = 1;
