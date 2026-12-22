@@ -1,16 +1,17 @@
 // ITO engine: binds the pure simulation to WebGL, the camera, input, audio and the comic post pass.
 //   createIto(canvas, { reduced, settings, onEvent, onHud, ghosts }) -> engine
 import * as THREE from 'three';
-import { createSim, STEP, MODE, RING_R } from './sim/index.js';
+import { createSim, STEP, MODE, whaleAt } from './sim/index.js';
 import { createBot, botStep } from './sim/bot.js';
 import { perfectWindow } from './sim/physics.js';
-import { assistCamera } from './sim/assist.js';
-import { roofBelow, boxesInRect, segHitsBox } from './sim/city.js';
+import { newCam, stepCam } from './sim/camera.js';
+import { roofBelow, segmentClear } from './sim/city.js';
 import { createCityView } from './render/city.js';
 import { createHero } from './render/hero.js';
+import { createCast } from './render/cast.js';
 import { createFx } from './render/fx.js';
 import { createPost } from './render/post.js';
-import { skyMaterial, shared } from './render/materials.js';
+import { skyMaterial, shared, setHour } from './render/materials.js';
 import { createAudio } from './audio.js';
 
 export const QUALITY = {
@@ -22,7 +23,7 @@ export const isPhone = () => typeof navigator !== 'undefined' && navigator.maxTo
 export const resolveQuality = (q) => (QUALITY[q] ? q : isPhone() ? 'low' : 'balanced');
 
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-const cbuf = new Int32Array(256);
+export const FREE_HOURS = ['dusk', 'night', 'late', 'dawn', 'sunset'];
 
 export function webglOk() {
   try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; }
@@ -50,18 +51,21 @@ export function createIto(canvas, opts = {}) {
   sky.frustumCulled = false; sky.renderOrder = -1;
   scene.add(sky);
   let qName = resolveQuality(settings.quality);
-  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic });
+  setHour('dusk');
+  const lean = qName === 'low';
+  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean });
+  const cast = createCast(scene, sim);
   const hero = createHero(scene);
-  const ghost = createHero(scene, { ghost: true });
+  const ghost = createHero(scene, { ghost: true, geometry: hero.geometry });
   ghost.setVisible(false);
-  const fx = createFx(scene, sim, { reduced });
+  const fx = createFx(scene, sim, { reduced, lean });
   const post = createPost(renderer);
   if (reduced) { post.uniforms.uMis.value = 0; post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }
   const audio = createAudio();
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
   // ---------- resolution + governor ----------
-  let scale = 1, slowT = 0, fastT = 0, ema = 16;
+  let scale = 1, lagT = 0, fastT = 0, ema = 16;
   function pixelRatio() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     const fit = Math.sqrt(QUALITY[qName].pixels / (w * h));
@@ -88,7 +92,7 @@ export function createIto(canvas, opts = {}) {
   const keys = new Set();
   const latch = { swing: false, dash: false, zip: false }; // a tap shorter than one step still counts
   const inp = { mouseL: false, lockLook: false, dragLook: false, lastLook: -9, stickX: 0, stickY: 0, touch: { swing: false, dash: false, zip: false, dive: false } };
-  const cam = { yaw: 0, pitch: -0.12, roll: 0, fov: 66, tx: 0, ty: 0, tz: 0, init: false, shake: 0 };
+  const cam = Object.assign(newCam(), { shake: 0, kick: 0 });
   const look = (dx, dy, k = 0.0024) => {
     cam.yaw -= dx * k * settings.sens;
     cam.pitch -= dy * k * settings.sens * (settings.invertY ? -1 : 1);
@@ -98,15 +102,19 @@ export function createIto(canvas, opts = {}) {
   const KEYMAP = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, ShiftLeft: 1, ShiftRight: 1, KeyE: 1, KeyC: 1, ControlLeft: 1, ControlRight: 1, KeyQ: 1 };
   function onKey(e) {
     if (e.repeat && KEYMAP[e.code]) { e.preventDefault(); return; }
+    if (photo && e.type === 'keydown') { if (e.code === 'Space' || e.code === 'KeyF' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) onEvent({ type: 'shutter' }); return; } if (e.code === 'Escape') { onEvent({ type: 'photo', on: false }); return; } }
     if (e.type === 'keydown') {
+      if (phase === 'free' && !paused && e.code === 'KeyF') { onEvent({ type: 'photo', on: true }); e.preventDefault(); return; }
+      if (phase === 'free' && !paused && e.code === 'KeyT') { nextHour(); e.preventDefault(); return; }
       if (KEYMAP[e.code]) { keys.add(e.code); e.preventDefault(); audioKick(); if (e.code === 'Space') latch.swing = true; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') latch.dash = true; if (e.code === 'KeyE' || e.code === 'KeyQ') latch.zip = true; }
-      if (e.code === 'KeyR' && (phase === 'run' || phase === 'free')) { restart(); e.preventDefault(); }
+      if (e.code === 'KeyR' && (phase === 'run' || phase === 'free') && !paused) { restart(); e.preventDefault(); }
       if (e.code === 'Escape' || e.code === 'KeyP') onEvent({ type: 'escape' });
     } else keys.delete(e.code);
   }
   function onMouseDown(e) {
     if (phase === 'title' || paused) return;
     audioKick();
+    if (photo) { if (e.button === 0) onEvent({ type: 'shutter' }); else onEvent({ type: 'photo', on: false }); return; }
     if (e.button === 0) { inp.mouseL = true; latch.swing = true; }
     if (e.button === 2) { inp.dragLook = true; e.preventDefault(); }
     if (e.button === 0 && !isPhone() && document.pointerLockElement !== canvas && canvas.requestPointerLock && opts.pointerLock !== false) {
@@ -167,252 +175,234 @@ export function createIto(canvas, opts = {}) {
     latch.swing = latch.dash = latch.zip = false;
     I.dive = keys.has('KeyC') || keys.has('ControlLeft') || keys.has('ControlRight') || pad.dive || inp.touch.dive;
     I.yaw = cam.yaw; I.pitch = cam.pitch + 0.12;
-    I.zipCone = phase === 'tutorial' && tut.step === 3 ? 0.72 : 0.9;
+    I.zipCone = 0.9;
   }
 
   // ---------- phases ----------
-  let phase = 'title'; // title | tutorial | run | free | results
-  let paused = false, botOn = false, attract = false, freezeT = 0, clock = 0, acc = 0;
+  let phase = 'title'; // title | run | free | outro | results
+  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, freeHour = 0;
   const bot = createBot();
-  let ghostFrames = null;
-  const tut = { step: 0, done: false, t: 0 };
-  let runIdx = 0;
+  let ghostFrames = null, runIdx = 0;
+  const tut = { on: false, step: 0, t: 0, good: 0 }; // the first delivery teaches by nudging, never by stopping you
+  function setLight(name) { hourName = name; dawnK = 0; setHour(name); }
+  function nextHour() { freeHour = (freeHour + 1) % FREE_HOURS.length; setLight(FREE_HOURS[freeHour]); onEvent({ type: 'hour', hour: FREE_HOURS[freeHour] }); }
 
-  function snapCamera() {
-    const pl = S.pl;
-    cam.yaw = Math.atan2(-Math.sin(pl.yaw), -Math.cos(pl.yaw)) + 0; // behind the courier's facing
-    cam.yaw = wrap(pl.yaw + Math.PI);
-    cam.pitch = -0.12; cam.init = false;
-    sim.input.yaw = cam.yaw;
-  }
   function begin(p, n) {
-    phase = p; paused = false; freezeT = 0; acc = 0;
+    phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0;
     keys.clear(); inp.mouseL = false;
     fx.detach();
-    if (p === 'run') { runIdx = n; sim.startRun(n); ghostFrames = (opts.ghosts && opts.ghosts[n]) || null; }
-    else if (p === 'free') { sim.startFree(); ghostFrames = null; }
-    else if (p === 'tutorial') { sim.startFree(); tut.step = 0; tut.done = false; tut.t = 0; ghostFrames = null; }
-    else if (p === 'title') { sim.startRun(0); ghostFrames = null; }
-    // runs, free roam and the tutorial start on the run-1 roof edge (free roam from the same view)
+    cast.dawn(!!opts.finished);
+    if (p === 'run') { runIdx = n; sim.startRun(n); ghostFrames = (opts.ghosts && opts.ghosts[n]) || null; setLight(sim.runs[n].hour); tut.on = !!opts.coach && n === 0; tut.step = 0; tut.t = 0; tut.good = 0; }
+    else { ghostFrames = null; tut.on = false; if (p === 'free') { sim.startFree(); setLight(FREE_HOURS[freeHour]); } else { sim.startFree(TITLE.at); setLight('dusk'); } }
     const pl = S.pl;
-    cam.yaw = wrap(pl.yaw + Math.PI); cam.pitch = p === 'run' || p === 'title' ? sim.runs[S.run.idx].start.pitch : -0.12; cam.init = false;
+    if (p === 'title') { pl.zBox = pl.roof; }
+    cam.yaw = wrap(pl.yaw + Math.PI); cam.pitch = p === 'run' ? sim.runs[n].start.pitch : -0.12; cam.init = false; cam.len = undefined; cam.kick = 0; cam.roll = 0;
     inp.lastLook = clock; // hold that framing for a moment before the assist takes over
+    introT = p === 'run' && !reduced ? 1.7 : 0;
     sim.input.yaw = cam.yaw;
+    hero.reset(); ghost.reset();
     Object.assign(bot, createBot());
-    attract = p === 'title';
-    botOn = attract;
+    botOn = false;
     S.events.length = 0;
-    void snapCamera;
   }
+  // the title: the courier crouched on a corner over the tracks, the tower behind
+  const TITLE = (() => { const s = sim.runs[0].start, L = sim.city.landmark; return { at: { x: s.x, y: s.y, z: s.z, box: s.box, yaw: Math.atan2(-(L.x - s.x), -(L.z - s.z)) }, L }; })();
   function restart() {
-    if (phase === 'run') begin('run', runIdx); else if (phase === 'free') begin('free'); else if (phase === 'tutorial') begin('tutorial');
+    if (phase === 'run' || phase === 'outro') begin('run', runIdx); else if (phase === 'free') begin('free');
     onEvent({ type: 'restart' });
   }
 
   // ---------- events -> feel ----------
-  const hp = new THREE.Vector3();
   function handle(e) {
     const pl = S.pl;
     switch (e.type) {
       case 'attach': audio.sfx('fire'); setTimeout(() => audio.sfx('catch'), 90); fx.attach(pl.lx, pl.ly, pl.lz); break;
       case 'release':
         fx.detach();
-        if (e.rising) fx.sticker(e.perfect ? 'perfect' : 'shu', pl.x, pl.y + 1.6, pl.z, e.perfect ? 1.1 : 1);
+        if (e.perfect) { fx.sticker('perfect', pl.x, pl.y + 1.6, pl.z, 0.9); fx.burst('knot', pl.x, pl.y, pl.z, 8, 6, pl.vx * 0.6, pl.vy * 0.6, pl.vz * 0.6); cam.kick = reduced ? 0 : 7; }
         audio.sfx(e.perfect ? 'perfect' : 'release', Math.min(1, e.speed / 40));
-        if (e.perfect && !reduced && !botOn) freezeT = 0.12;
-        if (phase === 'tutorial' && tut.step === 1 && e.lineT > 0.35) tutNext();
+        if (tut.on && tut.step === 1 && e.lineT > 0.35) tutNext(); else if (tut.on && tut.step === 2 && e.rising && ++tut.good >= 2) tutNext();
         break;
-      case 'dash': fx.detach(); fx.sticker('byun', pl.x, pl.y + 1.2, pl.z, 1.0); audio.sfx('dash'); if (phase === 'tutorial' && tut.step === 2) tutNext(); break;
+      case 'dash': fx.detach(); fx.sticker('byun', pl.x, pl.y + 1.2, pl.z, 0.8); audio.sfx('dash'); cam.kick = reduced ? 0 : 6; if (tut.on && tut.step === 3) tutNext(); break;
       case 'zip': fx.attach(pl.zx, pl.zy, pl.zz); audio.sfx('zip'); break;
-      case 'perch': fx.detach(); fx.sticker('suta', pl.x, pl.y + 1.5, pl.z, 0.92); if (phase === 'tutorial' && tut.step === 3) tutNext(); break;
-      case 'land': if (e.hard) { fx.sticker('don', pl.x, pl.y + 1.2, pl.z, 1.08); cam.shake = reduced ? 0 : 0.25; } audio.sfx('land', e.hard ? 1 : 0.5); fx.detach(); break;
-      case 'bounce': fx.detach(); fx.sticker('don', pl.x, pl.y + 2, pl.z, 1.33); audio.sfx('bounce'); cam.shake = reduced ? 0 : 0.45; break;
-      case 'wall': fx.detach(); fx.sticker('zaza', pl.x, pl.y + 1.2, pl.z, 0.83); audio.sfx('wall'); break;
-      case 'kick': audio.sfx('kick'); break;
-      case 'vault': audio.sfx('kick'); break;
+      case 'perch': case 'sling': fx.detach(); fx.burst('dust', pl.x, pl.y - 0.5, pl.z, 6, 4); break;
+      case 'land': if (e.hard) { fx.sticker('don', pl.x, pl.y + 1.2, pl.z, 0.95); cam.shake = reduced ? 0 : 0.22; } fx.burst('dust', pl.x, pl.y - 0.5, pl.z, e.hard ? 16 : 7, 3 + Math.min(8, e.fall * 0.35)); audio.sfx('land', e.hard ? 1 : 0.5); fx.detach(); break;
+      case 'wall': fx.detach(); fx.burst('dust', pl.x - pl.wnx * 0.5, pl.y - 0.4, pl.z - pl.wnz * 0.5, 7, 4); audio.sfx('wall'); break;
+      case 'kick': case 'vault': case 'jump': case 'hop': audio.sfx('kick'); fx.burst('dust', pl.x, pl.y - 0.5, pl.z, 5, 3); break;
+      case 'swoop': cam.kick = reduced ? 0 : 5; audio.sfx('release', 0.6); break;
       case 'close': audio.sfx('close'); break;
-      case 'ring': audio.sfx(e.last ? 'finish' : 'ring'); break;
-      case 'crane': audio.sfx('crane'); fx.sticker('crane', pl.x, pl.y + 1.8, pl.z, 0.92); break;
-      case 'style': if (e.chain >= 3) audio.sfx('chain', e.chain); break;
-      case 'finish': phase = 'results'; break;
+      case 'ring': if (e.clean || e.last) fx.burst(e.last ? 'win' : 'knot', pl.x, pl.y, pl.z, e.last ? 60 : 16, e.last ? 13 : 8, pl.vx * 0.7, pl.vy * 0.5, pl.vz * 0.7); audio.sfx(e.last ? 'finish' : 'ring', e.i); if (e.clean && !reduced) cam.kick = Math.max(cam.kick, 3); break;
+      case 'grab': fx.sticker('zaza', pl.x, pl.y + 1.4, pl.z, 0.8); break;
+      case 'kitten': fx.sticker('ding', pl.x, pl.y + 1.8, pl.z, 0.8); break;
+      case 'bell': audio.sfx('bell', Math.max(0, 1 - e.near / 90)); break;
+      case 'crack': fx.burst('crack', pl.x, pl.y, pl.z, 14, 7); audio.sfx('crack'); break;
+      case 'spill': fx.burst('soup', pl.x, pl.y, pl.z, 14, 6); break;
+      case 'crane': audio.sfx('crane'); fx.sticker('crane', pl.x, pl.y + 1.8, pl.z, 0.8); fx.burst('win', pl.x, pl.y, pl.z, 20, 8); break;
+      case 'style': if (e.chain >= 3 && !(e.chain % 3)) audio.sfx('chain', e.chain); break;
+      case 'finish': phase = 'outro'; outroT = 0; slowT = reduced ? 0 : 0.55; tut.on = false; if (S.run.kind === 'climb') cast.dawn(true); break;
       default:
     }
-    if (e.type === 'attach' && phase === 'tutorial' && tut.step === 0) tut.wait = true;
     onEvent(e);
-    void hp;
   }
-  function tutNext() {
-    tut.step++;
-    onEvent({ type: 'tut', step: tut.step });
-    if (tut.step >= 4) { tut.done = true; }
-  }
+  function tutNext() { tut.step++; onEvent({ type: 'tut', step: tut.step }); if (tut.step >= 4) tut.on = false; }
 
   // ---------- camera ----------
-  // fraction (0..1) of the way from the courier to a camera `dist` away along -f before it touches a building
-  function castCam(fx, fy, fz, dist) {
-    const dx = -fx * dist, dy = -fy * dist + 0.9, dz = -fz * dist;
-    const px = cam.tx + dx, pz = cam.tz + dz;
-    const n = boxesInRect(sim.city, Math.min(cam.tx, px) - 1, Math.min(cam.tz, pz) - 1, Math.max(cam.tx, px) + 1, Math.max(cam.tz, pz) + 1, cbuf);
-    let tHit = 1;
-    for (let k = 0; k < n; k++) {
-      const b = sim.city.boxes[cbuf[k]];
-      if (!segHitsBox(b, cam.tx, cam.ty, cam.tz, dx, dy, dz, 0.45, 0, tHit)) continue;
-      let lo = 0, hi = tHit;
-      for (let it = 0; it < 12; it++) { const m = (lo + hi) / 2; if (segHitsBox(b, cam.tx, cam.ty, cam.tz, dx, dy, dz, 0.45, 0, m)) hi = m; else lo = m; }
-      tHit = Math.max(0.05, lo * 0.96);
-    }
-    if (cam.ty + dy * tHit < 1.2) tHit = Math.min(tHit, Math.max(0.05, (cam.ty - 1.2) / Math.max(1e-3, -dy)));
-    return tHit;
-  }
-  const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), lookAt = new THREE.Vector3();
+  const lookAt = new THREE.Vector3(), camO = { assist: true, manual: 9, target: null, aspect: 1.7, reduced, dtOk: true };
   function updateCamera(dt, hx, hy, hz) {
-    const pl = S.pl;
-    const sp = Math.hypot(pl.vx, pl.vy, pl.vz);
-    // follow the courier with a little lag; the swing stays inside the frame
-    if (!cam.init) { cam.tx = hx; cam.ty = hy + 1; cam.tz = hz; cam.init = true; }
-    const lag = 1 - Math.exp(-dt * (phase === 'results' ? 2 : 16));
-    cam.tx += (hx - cam.tx) * lag; cam.ty += (hy + 1.0 - cam.ty) * lag; cam.tz += (hz - cam.tz) * lag;
-    // auto-follow: when nobody is steering the camera, ease it behind the travel direction
-    const manualRecent = clock - inp.lastLook < 1.1;
-    const heading = Math.atan2(-pl.vx, -pl.vz);
-    const hs = Math.hypot(pl.vx, pl.vz);
+    const pl = S.pl, L = sim.city.landmark;
+    if (phase === 'title') { // low and close, drifting a little
+      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(L.x - hx, L.z - hz), d = 4.6 + w * 3.2, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
+      const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.55 + Math.sin(clock * 0.17) * 0.15;
+      camera.position.set(px, py, pz);
+      const rx = Math.cos(a), rz = -Math.sin(a); // frame right of the menu on wide screens, above it on tall ones
+      lookAt.set(hx + Math.sin(a) * 6 + rx * (w ? 0.6 : 3.1), hy + (w ? -1.1 : 1.25), hz + Math.cos(a) * 6 + rz * (w ? 0.6 : 3.1));
+      camera.lookAt(lookAt);
+      if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
+      return;
+    }
+    camO.assist = settings.assist && !botOn; camO.manual = clock - inp.lastLook; camO.aspect = camera.aspect;
+    camO.target = S.run && !S.run.done && phase === 'run' ? sim.target() : null;
     if (botOn) cam.yaw += wrap(sim.input.yaw - cam.yaw) * Math.min(1, dt * 5);
-    else if (settings.assist && !manualRecent && phase !== 'results') {
-      const ring = S.run && !S.run.done && phase === 'run' ? sim.runs[S.run.idx].rings[S.run.next] : null;
-      if (hs > 6 || (ring && pl.mode !== MODE.GROUND)) assistCamera(cam, pl, dt, ring);
+    if (phase === 'outro' || phase === 'results') { cam.yaw += dt * (reduced ? 0.05 : 0.22); cam.pitch += (-0.1 - cam.pitch) * Math.min(1, dt); camO.manual = 0; }
+    const yaw0 = cam.yaw, pit0 = cam.pitch;
+    if (introT > 0) { // come round from the front
+      introT = Math.max(0, introT - dt); const k = introT / 1.7, e = k * k * (3 - 2 * k);
+      cam.yaw = yaw0 + e * 2.5; cam.pitch = pit0 * (1 - e) - 0.02 * e; camO.manual = 0;
+      if (S.run && S.run.started) introT = Math.min(introT, 0.6);
     }
-    if (phase === 'results') cam.yaw += dt * 0.15;
-    const dist = 4.9 + Math.min(sp, 60) * 0.03 + (pl.mode === MODE.GROUND ? -0.4 : 0) + (camera.aspect < 1 ? 2.2 * (1 - camera.aspect) : 0);
-    // never clip into buildings: cast from the courier to the camera and pull in; if that leaves the camera
-    // inside the courier's shoulders, try a higher and a sideways angle instead
-    let best = null;
-    for (let c = 0; c < 6; c++) {
-      const yaw = cam.yaw + (c === 2 ? 0.55 : c === 3 ? -0.55 : c === 4 ? 1.1 : 0) - (c === 5 ? 0 : 0);
-      const pitch = c === 0 ? cam.pitch : c === 5 ? -1.3 : Math.min(cam.pitch, -0.75);
-      const cp = Math.cos(pitch), spi = Math.sin(pitch);
-      const fx = -Math.sin(yaw) * cp, fy = spi, fz = -Math.cos(yaw) * cp;
-      const tHit = castCam(fx, fy, fz, dist);
-      if (!best || tHit * dist > best.d + 0.3) best = { d: tHit * dist, t: tHit, fx, fy, fz, c };
-      if (tHit * dist > 2.8) break;
-    }
-    fwd.set(best.fx, best.fy, best.fz);
-    const tHit = best.t;
-    const dx = -fwd.x * dist, dy = -fwd.y * dist + 0.9, dz = -fwd.z * dist;
-    // pull in at once when a wall demands it, ease back out slowly (no snap from 1 m to 4 m)
-    const want = tHit;
-    cam.t = cam.t === undefined ? want : want < cam.t ? want : cam.t + (want - cam.t) * Math.min(1, dt * 2.5);
-    let px = cam.tx + dx * cam.t, py = Math.max(1.0, cam.ty + dy * cam.t), pz = cam.tz + dz * cam.t;
-    // switching between fallback angles is smoothed too
-    if (best.c !== cam.lastC && cam.px !== undefined) cam.blend = 1;
-    cam.blend = Math.max(0, (cam.blend || 0) - dt * 3.5);
-    if (cam.blend > 0) { const k = cam.blend * cam.blend; px += (cam.px - px) * k; py += (cam.py - py) * k; pz += (cam.pz - pz) * k; }
-    cam.lastC = best.c;
-    cam.px = px; cam.py = py; cam.pz = pz;
-    if (cam.shake > 0) { cam.shake -= dt; const a = cam.shake * 0.6; px += (Math.random() - 0.5) * a; py += (Math.random() - 0.5) * a; }
-    camera.position.set(px, py, pz);
-    // portrait screens: frame the courier higher, above the thumbs
-    const lift = camera.aspect < 1 ? -1.1 * (1 - camera.aspect) - 0.2 : 0.3;
-    lookAt.set(cam.tx + fwd.x * 6, cam.ty + fwd.y * 6 + lift, cam.tz + fwd.z * 6);
+    stepCam(sim.city, cam, pl, hx, hy, hz, dt, camO);
+    if (camO.manual === 0 && phase === 'run') { cam.yaw = yaw0; cam.pitch = pit0; }
+    let sx = 0, sy = 0;
+    if (cam.shake > 0) { cam.shake -= dt; const a = cam.shake * 0.7; sx = Math.sin(clock * 83) * a; sy = Math.sin(clock * 97 + 1) * a; }
+    camera.position.set(cam.x + sx, cam.y + sy, cam.z);
+    const lift = camera.aspect < 1 ? -1.0 * (1 - camera.aspect) - 0.15 : 0.12;
+    lookAt.set(camera.position.x + cam.fx * 6, camera.position.y + cam.fy * 6 + lift, camera.position.z + cam.fz * 6);
     camera.lookAt(lookAt);
-    // dutch angle on hard arcs: lean with the line
-    let roll = 0;
-    if (!reduced && pl.mode === MODE.SWING) {
-      tmpV.set(pl.ax - pl.x, 0, pl.az - pl.z);
-      const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
-      const lat = (tmpV.x * rx + tmpV.z * rz) / Math.max(pl.L, 1);
-      roll = Math.max(-0.12, Math.min(0.12, -lat * 0.25 * Math.min(1, sp / 30)));
-    }
-    cam.roll += (roll - cam.roll) * Math.min(1, dt * 3);
     camera.rotateZ(cam.roll);
-    const wantFov = 62 + Math.max(0, Math.min(1, (sp - 14) / 44)) * (reduced ? 8 : 12);
-    cam.fov += (wantFov - cam.fov) * Math.min(1, dt * 2.5);
-    if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+    const fov = photo ? photoFov : cam.fov;
+    if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
 
   // ---------- one fixed step ----------
   function simStep() {
-    if (botOn) {
-      if (!S.run || S.run.done) { if (attract) { sim.startRun((S.run ? S.run.idx + 1 : 0) % 3); Object.assign(bot, createBot()); } }
-      botStep(bot, sim, sim.input, STEP);
-    } else composeInput();
+    if (phase === 'title') { idleInput(); }
+    else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
+      idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
+      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; } }
+    } else if (botOn) { if (S.run) botStep(bot, sim, sim.input, STEP); } else composeInput();
     sim.step();
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
     S.events.length = 0;
-    if (phase === 'tutorial') {
-      tut.t += STEP;
-      if (tut.step === 0 && S.pl.mode === MODE.SWING && S.pl.lineT > 0.5) tutNext();
-    }
+    if (tut.on) { tut.t += STEP; if (tut.step === 0 && S.pl.mode === MODE.SWING && S.pl.lineT > 0.45) tutNext(); }
+    if (phase === 'outro') { outroT += STEP; if (outroT > 1.5) { phase = 'results'; onEvent({ type: 'results' }); } }
   }
+  function idleInput() { Object.assign(sim.input, { mx: 0, my: 0, swing: false, dash: false, zip: false, dive: false, yaw: cam.yaw, pitch: 0 }); }
 
   // ---------- render one frame ----------
-  const handPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), zipPos = new THREE.Vector3(), lineAnchor = new THREE.Vector3();
+  const handPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), zipPos = new THREE.Vector3(), lineAnchor = new THREE.Vector3(), route = [];
+  const gp = { mode: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ax: 0, ay: 0, az: 0, L: 30, x: 0, y: 0, z: 0, hand: 1, side: 1, rollT: 0, landT: 9, dashT: 9, releaseT: 9, kickT: 9, vaultT: 9, dive: false, pull: 0, flip: 0, gait: 0, impact: 0, wnx: 0, wnz: 1, zx: 0, zy: 0, zz: 0, zBox: -1, roof: -2 };
   let hudT = 0;
   function draw(dt, alpha, camDone = false) {
     const pl = S.pl;
     const x = pl.px + (pl.x - pl.px) * alpha, y = pl.py + (pl.y - pl.py) * alpha, z = pl.pz + (pl.z - pl.pz) * alpha;
     const t = S.t;
     shared.uTime.value = t;
+    // weather and light: the storm wears itself out as you climb, and the sun comes up
+    const run = S.run, r = run ? sim.runs[run.idx] : null;
+    let rain = 0;
+    if (r && r.rain && phase !== 'title') { const want = run.done ? 1 : Math.max(0, Math.min(1, (run.next / (r.rings.length - 1) - 0.62) / 0.38)); dawnK += (want - dawnK) * Math.min(1, dt * 0.5); setHour('storm', 'dawn', dawnK); rain = Math.max(0, 1 - dawnK * 1.7); }
     if (!camDone) updateCamera(dt, x, y, z);
     shared.uCamPos.value.copy(camera.position);
-    hero.update(pl, x, y, z, t);
-    hero.root.updateMatrixWorld(true);
+    hero.update(pl, x, y, z, t, dt);
+    hero.setVisible(!(cam.near && phase !== 'title') && !photo);
     hero.handWorld(pl.mode === MODE.ZIP ? 1 : pl.hand, handPos);
     // ghost of the best run
-    if (ghostFrames && phase === 'run' && S.run && S.run.started) {
-      const f = S.run.t * 10, i = Math.floor(f), k = f - i, G = ghostFrames, m = G.length / 5;
+    let gOn = false;
+    if (ghostFrames && phase === 'run' && run && run.started) {
+      const f = run.t * 10, i = Math.floor(f), k = f - i, G = ghostFrames, m = G.length / 5;
       if (i + 1 < m) {
         const a = i * 5, b = a + 5;
-        const gx = (G[a] + (G[b] - G[a]) * k) / 10, gy = (G[a + 1] + (G[b + 1] - G[a + 1]) * k) / 10, gz = (G[a + 2] + (G[b + 2] - G[a + 2]) * k) / 10;
-        const gp = { mode: G[a + 4], vx: (G[b] - G[a]), vy: (G[b + 1] - G[a + 1]), vz: (G[b + 2] - G[a + 2]), yaw: G[a + 3] / 100, ax: gx, ay: gy + 30, az: gz, L: 30, x: gx, y: gy, z: gz, hand: 1, side: 1, rollT: 0, landT: 9, dashT: 9, releaseT: 9, kickT: 9, dive: false, wnx: 0, wnz: 1, zx: gx, zy: gy, zz: gz };
-        ghost.setVisible(true);
-        ghost.update(gp, gx, gy, gz, t);
-      } else ghost.setVisible(false);
-    } else ghost.setVisible(false);
+        gp.x = (G[a] + (G[b] - G[a]) * k) / 10; gp.y = (G[a + 1] + (G[b + 1] - G[a + 1]) * k) / 10; gp.z = (G[a + 2] + (G[b + 2] - G[a + 2]) * k) / 10;
+        gp.mode = G[a + 4]; gp.vx = G[b] - G[a]; gp.vy = G[b + 1] - G[a + 1]; gp.vz = G[b + 2] - G[a + 2]; gp.yaw = G[a + 3] / 100; gp.gait += Math.hypot(gp.vx, gp.vz) * dt;
+        gp.ax = gp.zx = gp.x + gp.vx * 0.4; gp.ay = gp.zy = gp.y + 30; gp.az = gp.zz = gp.z + gp.vz * 0.4;
+        gOn = Math.hypot(gp.x - x, gp.y - y, gp.z - z) > 3;
+        if (gOn) ghost.update(gp, gp.x, gp.y, gp.z, t, dt);
+      }
+    }
+    ghost.setVisible(gOn);
+    cast.update({ run: phase === 'title' ? null : run, r, t, x, y, z });
     // reticles (only while you could use them)
-    const playing = phase === 'run' || phase === 'free' || phase === 'tutorial';
-    const A = sim.city.anchors;
+    const playing = (phase === 'run' || phase === 'free') && !photo;
+    const A = sim.city.anchors, PR = sim.city.perches;
     const showAim = playing && pl.aim >= 0 && pl.mode !== MODE.SWING && pl.mode !== MODE.ZIP;
     if (showAim) aimPos.set(A[pl.aim * 4], A[pl.aim * 4 + 1], A[pl.aim * 4 + 2]);
-    const PR = sim.city.perches;
-    const showZip = playing && pl.zipAim >= 0 && pl.mode !== MODE.ZIP;
+    const showZip = playing && pl.zipAim >= 0 && pl.mode !== MODE.ZIP && phase === 'free';
     if (showZip) zipPos.set(PR[pl.zipAim * 4], PR[pl.zipAim * 4 + 1] + 1.2, PR[pl.zipAim * 4 + 2]);
     if (pl.mode === MODE.SWING) lineAnchor.set(pl.lx, pl.ly, pl.lz); else if (pl.mode === MODE.ZIP) lineAnchor.set(pl.zx, pl.zy, pl.zz);
-    let rings = null;
-    if (S.run && !S.run.done && (phase === 'run' || phase === 'title')) { const R = sim.runs[S.run.idx].rings; rings = { next: R[S.run.next], after: R[S.run.next + 1] }; }
-    const sp = Math.hypot(pl.vx, pl.vy, pl.vz);
-    fx.update({ cue: playing && !reduced ? perfectWindow(pl) : false, cueStatic: playing && reduced && perfectWindow(pl), camera, dt, t, pl, handPos, aimPos: showAim ? aimPos : null, zipPos: showZip ? zipPos : null, rings, cranesHidden: phase === 'free' ? S.cranes : true, roofY: roofBelow(sim.city, x, z, y), speed: sp, hx: x, hy: y, hz: z, lineAnchor: pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? lineAnchor : null });
-    cityView.update(t, dt);
-    // post uniforms
+    route.length = 0;
+    if (run && !run.done && phase === 'run') {
+      const q = sim.target();
+      if (run.kind === 'seek') { if (q) { q.loose = q.found = true; route.push(q); } }
+      else if (run.kind === 'balloon') { /* the carp is its own marker */ }
+      else if (q) { route.push(q); for (let k = 1; k < 4 && !q.dynamic; k++) { const w = r.rings[run.next + k]; if (!w || w.dynamic) break; route.push(w); } q.loose = !!q.dynamic; }
+    }
+    const sp = Math.hypot(pl.vx, pl.vy, pl.vz), cueOn = playing && perfectWindow(pl);
+    fx.update({ cue: !reduced && cueOn, cueStatic: reduced && cueOn, camera, dt, t, pl, handPos, aimPos: showAim ? aimPos : null, zipPos: showZip ? zipPos : null, route: route.length ? route : null, cranesHidden: phase === 'free' ? S.cranes : true, roofY: roofBelow(sim.city, x, z, y), speed: sp, hx: x, hy: y, hz: z, rain, wind: S.wind, lineAnchor: pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? lineAnchor : null });
+    cityView.update(t);
     post.uniforms.uTime.value = t;
-    post.uniforms.uFrame.value = Math.floor(t * 12);
-    post.uniforms.uSpeed.value = reduced ? 0 : Math.max(0, Math.min(1, (sp - 34) / 26));
-    post.uniforms.uPanel.value = freezeT > 0 ? 1 : 0;
+    post.uniforms.uFrame.value = Math.floor(clock * 12);
+    post.uniforms.uSpeed.value = reduced || photo ? 0 : Math.max(0, Math.min(1, (sp - 36) / 26));
     renderer.info.reset();
     post.render(scene, camera);
     // HUD at ~30 Hz
     hudT -= dt;
     if (hudT <= 0) { hudT = 1 / 30; onHud(hudData(sp)); }
   }
-  const proj = new THREE.Vector3();
+  const proj = new THREE.Vector3(), hud = {};
   function hudData(sp) {
-    const pl = S.pl;
-    const d = { phase, speed: sp, dash: pl.dash, mode: pl.mode, chain: S.style.chain, score: S.style.score, cranes: S.craneCount, totalCranes: sim.cranes.length, tut: tut.step, canZip: pl.zipAim >= 0, canSwing: pl.aim >= 0 || pl.mode === MODE.SWING, noLine: (phase === 'run' || phase === 'free' || phase === 'tutorial') && pl.mode === MODE.AIR && pl.aim < 0 && pl.zipAim < 0 };
-    if (S.run) {
-      d.t = S.run.t; d.ring = S.run.next; d.rings = sim.runs[S.run.idx].rings.length; d.run = S.run.idx; d.started = S.run.started;
-      const q = sim.runs[S.run.idx].rings[S.run.next];
-      if (q && !S.run.done) {
-        d.dist = Math.hypot(q.x - pl.x, q.y - pl.y, q.z - pl.z);
+    const pl = S.pl, d = hud, run = S.run;
+    d.phase = phase; d.speed = sp; d.dash = pl.dash; d.chain = S.style.chain; d.cranes = S.craneCount; d.totalCranes = sim.cranes.length; d.tut = tut.on ? tut.step : -1; d.zipGoal = pl.zipAim === -2;
+    d.noLine = (phase === 'run' || phase === 'free') && pl.mode === MODE.AIR && pl.aim < 0 && pl.airT > 0.6 && pl.y > 6; d.dist = null; d.kind = null; d.t = null;
+    if (run) {
+      d.kind = run.kind; d.t = run.t; d.ring = run.next; d.rings = run.total; d.started = run.started; d.heat = run.heat; d.hp = run.hp; d.lead = run.rival ? run.rival.lead : 0; d.near = run.near;
+      const q = !run.done && phase === 'run' ? sim.target() : null;
+      if (q) {
+        d.dist = Math.hypot(q.x - pl.x, q.y - pl.y, q.z - pl.z); d.person = !!q.person;
         proj.set(q.x, q.y, q.z).project(camera);
-        const behind = proj.z > 1;
-        let sx = proj.x, sy = proj.y;
-        if (behind) { sx = -sx; sy = -sy; }
-        d.on = !behind && Math.abs(sx) < 0.92 && Math.abs(sy) < 0.88;
-        d.sx = sx; d.sy = sy;
-        d.rr = RING_R / Math.max(1, d.dist * Math.tan((camera.fov * Math.PI) / 360));
-        d.ang = Math.atan2(sy, sx);
+        const behind = proj.z > 1; let sx = proj.x, sy = proj.y; if (behind) { sx = -sx; sy = -sy; }
+        d.on = !behind && Math.abs(sx) < 0.92 && Math.abs(sy) < 0.88; d.sx = sx; d.sy = sy;
+        d.rr = 5 / Math.max(1, d.dist * Math.tan((camera.fov * Math.PI) / 360)); d.ang = Math.atan2(sy, sx);
       }
     }
     return d;
+  }
+
+  // ---------- photographs ----------
+  function sightInFrame() { // which thing worth keeping is in the middle of the frame, near enough and not behind a wall?
+    let best = null, bd = 0.62;
+    for (const s of sim.sights) {
+      const pts = s.any === 'jib' ? sim.city.jibs.map((j) => ({ x: j.x, y: j.y, z: j.z })) : s.any === 'chimney' ? sim.city.boxes.filter((b) => b.kind === 10).map((b) => ({ x: (b.x0 + b.x1) / 2, y: b.y1 - 4, z: (b.z0 + b.z1) / 2 })) : s.moving === 'train' ? sim.city.dyn.map((b) => ({ x: (b.x0 + b.x1) / 2, y: b.y1, z: Math.max(b.z0, Math.min(b.z1, camera.position.z)) })) : s.moving === 'whale' ? [whaleAt(S.t, {})] : [s];
+      for (const p of pts) {
+        const d = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); if (d > s.r) continue;
+        proj.set(p.x, p.y, p.z).project(camera); if (proj.z > 1) continue; const e = Math.hypot(proj.x, proj.y); if (e > bd) continue;
+        const k = Math.max(0, 1 - 9 / d); // stop short of the thing itself
+        if (!segmentClear(sim.city, camera.position.x, camera.position.y, camera.position.z, camera.position.x + (p.x - camera.position.x) * k, camera.position.y + (p.y - camera.position.y) * k, camera.position.z + (p.z - camera.position.z) * k, 0.05)) continue;
+        best = s; bd = e;
+      }
+    }
+    return best;
+  }
+  function snap() {
+    draw(0, 1);
+    const w = renderer.domElement.width, h = renderer.domElement.height, c = document.createElement('canvas'), W = 1200, H = Math.round((W * 2) / 3);
+    c.width = W + 80; c.height = H + 170;
+    const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, c.width, c.height);
+    const k = Math.max(W / w, H / h); g.save(); g.beginPath(); g.rect(40, 40, W, H); g.clip(); g.drawImage(renderer.domElement, 40 + (W - w * k) / 2, 40 + (H - h * k) / 2, w * k, h * k); g.restore();
+    const s = sightInFrame();
+    g.fillStyle = '#2a1a3a'; g.font = '700 40px "Rajdhani", sans-serif'; g.fillText(s ? s.name : 'Somewhere over the roofs', 44, H + 112);
+    g.fillStyle = '#e8263f'; g.font = '900 54px "Noto Sans JP", sans-serif'; g.textAlign = 'right'; g.fillText('糸', W + 36, H + 118);
+    audio.sfx('shutter');
+    return { url: c.toDataURL('image/jpeg', 0.9), sight: s ? s.id : null, name: s ? s.name : null };
   }
 
   // ---------- loop ----------
@@ -426,27 +416,26 @@ export function createIto(canvas, opts = {}) {
     // governor: watch the real frame time, scale resolution in steps
     ema += (real * 1000 - ema) * 0.05;
     if (settings.quality === 'auto') {
-      if (ema > 22) { slowT += real; fastT = 0; } else if (ema < 14) { fastT += real; slowT = 0; } else { slowT = Math.max(0, slowT - real); fastT = Math.max(0, fastT - real); }
-      if (slowT > 2 && scale > 0.55) { scale = Math.max(0.55, scale * 0.85); slowT = 0; resize(); }
+      if (ema > 22) { lagT += real; fastT = 0; } else if (ema < 14) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
+      if (lagT > 2 && scale > 0.55) { scale = Math.max(0.55, scale * 0.85); lagT = 0; resize(); }
       if (fastT > 6 && scale < 1) { scale = Math.min(1, scale * 1.1); fastT = 0; resize(); }
     }
     pollPad(real);
-    if (!paused && phase !== 'results') {
-      if (freezeT > 0) freezeT -= real;
-      else {
-        acc += real;
-        let n = 0;
-        while (acc >= STEP && n < 12) { simStep(); acc -= STEP; n++; }
-        if (n === 12) acc = 0;
-      }
+    const slow = photo ? 0.05 : slowT > 0 ? 0.3 : 1;
+    if (slowT > 0 && !paused) slowT -= real;
+    if (!paused) {
+      acc += real * slow;
+      let n = 0;
+      while (acc >= STEP && n < 12) { simStep(); acc -= STEP; n++; }
+      if (n === 12) acc = 0;
     }
     audio.update(Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz), S.pl.mode === MODE.SWING ? Math.min(1, Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz) / 45) : 0, !paused && phase !== 'title', real);
-    draw(real, Math.min(1, acc / STEP));
+    draw(paused ? 0 : real * (photo ? 0.05 : slow), Math.min(1, acc / STEP));
   }
   function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   function stop() { running = false; cancelAnimationFrame(raf); }
 
-  function onVis() { if (document.hidden) { if (phase !== 'title' && phase !== 'results' && !paused) onEvent({ type: 'escape', hidden: true }); audio.suspend(); } else audio.resume(); }
+  function onVis() { if (document.hidden) { if ((phase === 'run' || phase === 'free') && !paused) onEvent({ type: 'escape', hidden: true }); audio.suspend(); } else audio.resume(); }
   document.addEventListener('visibilitychange', onVis);
 
   begin('title');
@@ -479,27 +468,25 @@ export function createIto(canvas, opts = {}) {
     },
     tutorial: tut,
     setGhosts(g) { opts.ghosts = g; },
+    setStory(o) { Object.assign(opts, o); }, // { coach, finished }
+    nextHour,
+    get hour() { return hourName; },
+    photo(on) { photo = !!on && phase === 'free'; photoFov = 52; keys.clear(); inp.mouseL = false; },
+    zoom(k) { photoFov = Math.max(18, Math.min(75, photoFov + k)); },
+    snap,
     // ---- test hook ----
     advance(sec) {
       const n = Math.round(sec / STEP);
-      for (let k = 0; k < n; k++) {
-        if (freezeT > 0) freezeT -= STEP;
-        else if (phase !== 'results' && !paused) simStep();
-        clock += STEP;
-        const pl = S.pl;
-        updateCamera(STEP, pl.x, pl.y, pl.z);
-      }
+      for (let k = 0; k < n; k++) { if (!paused) simStep(); clock += STEP; const pl = S.pl; updateCamera(STEP, pl.x, pl.y, pl.z); hero.update(pl, pl.x, pl.y, pl.z, S.t, STEP); }
       acc = 0;
-      draw(Math.max(STEP, sec), 1, true);
+      draw(STEP, 1, true);
       return engine.state();
-    },
-    freeze(t) { freezeT = t; draw(0, 1);
     },
     bot(on) { botOn = !!on; Object.assign(bot, createBot()); },
     look: (yaw, pitch) => { cam.yaw = yaw; if (pitch !== undefined) cam.pitch = pitch; inp.lastLook = clock; },
     state() {
       const pl = S.pl;
-      return { phase, paused, t: S.t, mode: ['air', 'swing', 'wall', 'ground', 'zip'][pl.mode], pos: [pl.x, pl.y, pl.z], vel: [pl.vx, pl.vy, pl.vz], speed: Math.hypot(pl.vx, pl.vy, pl.vz), aim: pl.aim, zipAim: pl.zipAim, dash: pl.dash, run: S.run ? { idx: S.run.idx, t: S.run.t, next: S.run.next, done: S.run.done, rings: sim.runs[S.run.idx].rings.length } : null, chain: S.style.chain, cranes: S.craneCount, tut: tut.step, quality: qName, scale, fps: Math.round(1000 / ema) };
+      return { phase, paused, t: S.t, mode: ['air', 'swing', 'wall', 'ground', 'zip'][pl.mode], pos: [pl.x, pl.y, pl.z], vel: [pl.vx, pl.vy, pl.vz], speed: Math.hypot(pl.vx, pl.vy, pl.vz), aim: pl.aim, zipAim: pl.zipAim, dash: pl.dash, run: S.run ? { idx: S.run.idx, t: S.run.t, next: S.run.next, done: S.run.done, rings: S.run.total, v: S.run.v } : null, chain: S.style.chain, cranes: S.craneCount, tut: tut.step, quality: qName, scale, fps: Math.round(1000 / ema) };
     },
     stats() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixels: Math.round(post.rt.width * post.rt.height) }; },
     dispose() {
@@ -511,7 +498,7 @@ export function createIto(canvas, opts = {}) {
       canvas.removeEventListener('contextmenu', onCtx); window.removeEventListener('blur', onBlur);
       canvas.removeEventListener('webglcontextlost', onLost);
       if (document.pointerLockElement === canvas) document.exitPointerLock?.();
-      fx.dispose(); hero.dispose(); ghost.dispose(); cityView.dispose(); post.dispose();
+      fx.dispose(); cast.dispose(); ghost.dispose(); hero.dispose(); cityView.dispose(); post.dispose();
       sky.geometry.dispose(); sky.material.dispose();
       audio.dispose();
       renderer.dispose();

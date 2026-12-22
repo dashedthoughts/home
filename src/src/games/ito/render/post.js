@@ -14,7 +14,7 @@ export function createPost(renderer) {
     uPx: { value: new THREE.Vector2(1 / 4, 1 / 4) }, uRes: { value: new THREE.Vector2(4, 4) },
     uNear: { value: 0.3 }, uFar: { value: 3000 },
     uLine: { value: 1.4 }, uMis: { value: 1 }, uGrain: { value: 1 }, uHatch: { value: 1 },
-    uSpeed: { value: 0 }, uPanel: { value: 0 }, uTime: { value: 0 }, uFrame: { value: 0 }, uBoil: { value: 1 },
+    uSpeed: { value: 0 }, uTime: { value: 0 }, uFrame: { value: 0 }, uBoil: { value: 1 },
     uInk: { value: new THREE.Vector3(0.078, 0.039, 0.165) },
     uFlash: { value: 0 }, uVig: { value: 0.35 },
   };
@@ -24,7 +24,7 @@ export function createPost(renderer) {
     fragmentShader: /* glsl */ `
       uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uPx; uniform vec2 uRes;
       uniform float uNear; uniform float uFar; uniform float uLine; uniform float uMis; uniform float uGrain; uniform float uHatch;
-      uniform float uSpeed; uniform float uPanel; uniform float uTime; uniform float uFrame; uniform float uBoil; uniform vec3 uInk; uniform float uFlash; uniform float uVig;
+      uniform float uSpeed; uniform float uTime; uniform float uFrame; uniform float uBoil; uniform vec3 uInk; uniform float uFlash; uniform float uVig;
       varying vec2 vUv;
       float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
       float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -101,21 +101,6 @@ export function createPost(renderer) {
         col *= 1.0 + gr * 0.07 * uGrain;
         vec2 q = uv - 0.5;
         col *= 1.0 - dot(q, q) * uVig;
-        // ---- panel: perfect release freeze ----
-        if (uPanel > 0.0) {
-          vec2 px = uv * uRes;
-          float m = min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y));
-          float bw = uRes.y * 0.035;
-          float paper = 1.0 - step(bw, m);
-          float rule = step(bw, m) * (1.0 - step(bw + uRes.y * 0.008, m));
-          col = mix(col, vec3(0.97, 0.94, 0.86), paper * uPanel);
-          col = mix(col, uInk, rule * uPanel);
-          // burst behind: halftone radial focus
-          vec2 p = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
-          float a = atan(p.y, p.x);
-          float rays = step(0.5, fract(a * 9.0 / 3.14159));
-          col = mix(col, col * 1.18 + vec3(0.06, 0.0, 0.06), rays * smoothstep(0.25, 0.8, length(p)) * uPanel * 0.6);
-        }
         col += uFlash;
         gl_FragColor = vec4(col, 1.0);
       }`,
