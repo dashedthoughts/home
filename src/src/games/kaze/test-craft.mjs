@@ -1,0 +1,79 @@
+// KAZE seams, in node: the drawing chooser, the brushes and packs, and every scene and run starting and ending clean.
+// test.mjs runs this with the rest; alone: node src/games/kaze/test-craft.mjs. (Browser half: test/kaze-seams.cjs)
+import { createSim, step, blankInput, setDifficulty, DT } from './sim.js';
+import { BOSSES, ARMS, DIFF } from './data.js';
+import { Input } from './input.js';
+import { readFileSync } from 'node:fs';
+
+// a canvas that draws nothing and remembers nothing, enough to run the real painters
+const ctx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createImageData' ? (w, h) => ({ data: {}, width: w, height: h }) : /Gradient|Pattern/.test(String(k)) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+const canvas = () => ({ width: 0, height: 0, getContext() { return this._g || (this._g = ctx()); } });
+
+export async function craft(ok) {
+  const had = globalThis.document, fetch0 = globalThis.fetch; const A = await import('./actors.js'), C = await import('./cine.js'); // (loaded before the stand-in page exists)
+  // ---- the ronin's drawings answer to this moment, never to an old one
+  const names = 'idle run start stop walk jump land dodge look draw guardidle slash1 slash2 slash3 slash1b stalk guardin guard parry block runsword hit dash heavy sheathe counter airslash zan1 zan2 zan3 chiburi parry2 block2'.split(' ');
+  const clips = Object.fromEntries(names.map((n) => [n, { name: n, dur: 0.6, n: 12, st: 3 }])), asked = [];
+  const cast = { p: new Map([['ren', { clips }]]), has: () => true, get: (w, n) => { asked.push(n); return clips[n]; }, ready: () => true }, r = { cast, hitstop: 0 };
+  const P = (o) => Object.assign({ st: 'idle', stt: 0, vx: 0, vy: 0, y: 0, face: 1, drawn: true, combo: 0, cid: 1, arm: 'sword' }, o);
+  const run = (fig, list, foes = []) => { const out = [], s = { phase: 'play', pt: 0, wind: { gust: 0 }, foes }; for (const [st, sec, o] of list) for (let t = DT; t < sec; t += DT) { const q = A.chooseRonin(r, s, P(Object.assign({ st, stt: t }, o)), fig, DT, 'play'); if (out[out.length - 1] !== q.n) out.push(q.n); } return out; };
+  let f = A.newFig(); run(f, [['idle', 0.5]]); f.pfx = { t: 0, big: true }; run(f, [['guard', 0.05], ['slash', 0.4, { cid: 2 }], ['idle', 3]]); let q = run(f, [['guard', 0.6]]);
+  ok(q[0] === 'guardin', `a fresh guard three seconds after a parry opens with ${q[0]}, not the parry's bright drawing`);
+  f = A.newFig(); run(f, [['idle', 0.5]]); f.after = 'zan3'; f.afterCid = 1; q = run(f, [['move', 1, { vx: 255, drawn: false }], ['idle', 1, { drawn: false }], ['air', 0.5, { drawn: false }], ['idle', 2, { drawn: false }]]);
+  f.after = 'zan3'; f.afterCid = 1; const q2 = run(f, [['dodge', 0.4, { cid: 1 }], ['idle', 1]]); ok(!q2.includes('zan3'), 'a victory pose does not survive a roll');
+  f = A.newFig(); f.after = 'zan3'; f.afterCid = 4; q = run(f, [['slash', 0.5, { cid: 4 }], ['idle', 1, { cid: 4 }]]); ok(q.includes('zan3') && q.includes('chiburi'), `the cut that ends a fight still has its last pose (${q})`);
+  clips.slash1b.st = 0; f = A.newFig(); q = []; for (let i = 0; i < 12; i++) q.push(...run(f, [['slash', 0.2, { cid: 50 + i }], ['idle', 0.1]])); ok(!q.includes('slash1b') && asked.includes('slash1b'), 'a drawing that is not decoded is asked for, and not chosen');
+  f = A.newFig(); f.steel = false; f.home = { cid: 9 }; q = run(f, [['heavy', 0.5, { cid: 9 }], ['idle', 2, { cid: 9 }], ['move', 0.5, { cid: 9, vx: 120 }]], [{ st: 'dead' }]); ok(!q.some((n) => /heavy|draw|guardidle|stalk|zan/.test(n)), `after the last cut's painting the sword stays home (${q})`);
+  q = run(f, [['idle', 1, { cid: 9 }]], [{ st: 'ready' }]); ok(q[0] === 'draw', 'and comes out again when someone new stands there');
+
+  globalThis.document = { createElement: canvas };
+  try {
+    // ---- the grand scenes: every master's brushes are prepared, and no more than his scenes lay down
+    const asks = new Set(), clip = { dur: 1, n: 4, st: 3, f: Array(9).fill([0, 0, 1, 1, 0, 0]), T: [0, 0.2, 0.4, 0.6, 1], pack: { px: 1 }, bmp: {} }, pack = { warm() {}, clips: {} };
+    const cc = { pack: (w) => { asks.add(w); return pack; }, ready: () => true, has: () => true, get: () => clip }, c = new C.Cine(cc), g = ctx(); let worst = 0;
+    for (const b in BOSSES) {
+      C.dropBrushes(true); c.drop(true); asks.clear(); c.warm(b); while (c.todo && c.todo.length) c.idle(); const made = new Set(C.brushKeys()); worst = Math.max(worst, made.size);
+      const arm = Object.keys(ARMS).find((k) => ARMS[k].from === b && ARMS[k].fig), may = new Set(['x_ren', 'x_' + b, b, 'ren', arm && ARMS[arm].fig, arm && 'x_' + ARMS[arm].fig]);
+      ok(made.size > 10 && ![...asks].some((w) => !may.has(w) || /undefined|true/.test(w)), `${b}: warming asks only for his own packs (${[...asks]})`);
+      c.drop(true); for (const k of ['shift', 'fall', b === 'sotetsu' ? 'ran' : '', arm ? 'gift' : '']) for (const [W, H] of [[1688, 780], [780, 1688]]) for (const reduced of [false, true]) if (k) { c.start(k, k === 'gift' ? arm : b); for (let i = 0; i < 500 && c.on; i++) c.draw(g, 0.02, { W, H, reduced, labels: {} }); ok(!c.on, `${b} ${k}: the scene ends`); }
+      const used = new Set(C.brushKeys()), miss = [...used].filter((k) => !made.has(k)), idle = [...made].filter((k) => !used.has(k)); ok(!miss.length, `${b}: brushes painted in the middle of a scene: ${miss}`); ok(!idle.length, `${b}: brushes prepared for nothing: ${idle}`);
+      c.drop(true); ok(!C.brushKeys().length && !c.sheet && !c.flats, `${b}: the brushes are let go`);
+    }
+    console.log(`  scenes: five masters, at most ${worst} brushes and splashes each, all let go`);
+    // a scene waits for its people, but not for ever
+    clip.st = 1; c.start('shift', 'ono'); let n = 0; while (c.on.t === 0 && n < 100) { c.draw(g, DT, { W: 800, H: 400, labels: {} }); n++; } ok(n > 30 && n < 40, `a scene holds its breath 0.6 s for a drawing that does not come (${n} frames)`); c.on = null;
+    clip.st = 3; c.start('shift', 'ono'); c.draw(g, DT, { W: 800, H: 400, labels: {} }); ok(c.on.t > 0, 'and starts at once when he is there'); c.on = null;
+
+    // ---- the renderer: a new run, and the world after a painting, carry nothing over
+    const { registerHooks } = await import('node:module'); registerHooks({ load: (url, c0, next) => (url.endsWith('.json') ? { format: 'module', shortCircuit: true, source: 'export default ' + readFileSync(new URL(url), 'utf8') } : next(url, c0)) }); // (esbuild reads the json import for the page)
+    const { Renderer } = await import('./render.js'); globalThis.fetch = () => new Promise(() => {}); const R = new Renderer(canvas()); R.resize(844, 390, 1);
+    const s = createSim({ seed: 1, chapter: 0 }), ui = { mode: 'play', labels: {} }; R.frame(s, 1, DT, ui); s.p.cid = 7; s.p.st = 'slash'; s.p.stt = 0.1; s.arena = { ev: 0, x0: 0, x1: 900, boss: true }; s.foes = [{ id: 5, boss: 'gonroku', type: 'brute', x: 300, ox: 300, face: -1, st: 'dead', stt: 0, hp: 0, hpMax: 9, phase: 2 }];
+    s.cues.push({ k: 'kill', id: 5, boss: 'gonroku', x: 300, how: 'slash', t: 0 }); R.frame(s, 1, DT, ui); ok(R.cine.on && R.cine.on.kind === 'fall', 'the last cut opens its painting');
+    let k = 0; while (R.cine.on && k++ < 1200) R.frame(s, 1, DT, ui); const co = R.corpses.find((x) => x.boss);
+    ok(!R.cine.on && co && co.t >= 2.3 && co.landed && !R.inkFrame && !R.flash && R.hitstop <= 0 && !R.slashes.length && R.pfig.steel === false, `after it he is already down and nothing flashes (t ${co && co.t.toFixed(2)}, ink ${R.inkFrame}, flash ${R.flash}, stop ${R.hitstop})`);
+    R.cine.start('shift', 'gonroku'); R.giftT = 1; R.reset(); ok(!R.cine.on && !R.corpses.length && !R.figs.size && !R.cam.init && !R.slashes.length && !R.parts.some((p) => p.on), 'a new run finds a clean sheet');
+    ok(R.waiting(s).length > 0, 'with no drawings the fight waits'); for (const w of ['ren']) R.cast.pack(w).stood = true; s.foes = []; ok(!R.waiting(s).length, 'and goes on when they are there'); R.dispose();
+    ok(!C.brushKeys().length && !R.cast.p.size, 'leaving the game gives everything back');
+
+    // ---- a pack never gives up
+    const T0 = globalThis.setTimeout, waits = []; let tries = 0; globalThis.setTimeout = (fn, ms) => { waits.push(ms); T0(fn, 0); return 0; }; globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
+    const K = new A.Cast(), pk = K.pack('ren'); await new Promise((z) => T0(z, 200)); ok(tries > 6 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
+    globalThis.fetch = () => { tries++; return Promise.resolve({ ok: false, status: 404 }); }; const n0 = tries, no = K.pack('nobody'); await new Promise((z) => T0(z, 60)); ok(no.gone && K.stands('nobody'), `but a pack that does not exist is not asked for all evening (${tries - n0})`); globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
+    K.dispose(); const at = tries; await new Promise((z) => T0(z, 40)); ok(tries <= at + 1 && pk.gone, 'and stops when he has left'); globalThis.setTimeout = T0;
+  } finally { globalThis.document = had; if (had === undefined) delete globalThis.document; globalThis.fetch = fetch0; }
+
+  // ---- difficulty taken up on the way
+  { const s = createSim({ seed: 1, difficulty: 'blade' }); s.p.hp = 2; ok(setDifficulty(s, 'story') && s.diff === 'story' && s.p.hpMax === DIFF.story.hp && s.p.hp === DIFF.story.hp - 2, 'Story at a shrine: longer life, the same two wounds'); setDifficulty(s, 'lethal'); ok(s.p.hp >= 1 && s.p.hp <= s.p.hpMax, 'Lethal never kills by itself'); setDifficulty(s, 'blade', true); ok(s.p.hp === DIFF.blade.hp, 'a new chapter starts whole'); ok(!setDifficulty(s, 'nonsense') && s.diff === 'blade', 'an unknown difficulty is ignored'); }
+  // ---- the second weapon is spoken of once, on the quiet road, and not again after he has used it
+  { const s = createSim({ seed: 1, chapter: 1 }); let at = 0; for (let i = 0; i < 60 * 9 && !at; i++) { step(s, Object.assign(blankInput(), { right: true })); if (s.hint && s.hint.id === 'gift') at = s.t; } ok(at > 0 && !s.arena, `chapter 2 says how to change what he carries (${at.toFixed(1)} s)`); step(s, blankInput()); step(s, Object.assign(blankInput(), { swap: true })); step(s, blankInput()); ok(s.p.arm !== 'sword' && !(s.hint && s.hint.id === 'gift'), 'and the words go when he does it');
+    const z = createSim({ seed: 1, chapter: 0 }); for (let i = 0; i < 600; i++) step(z, blankInput()); ok(!z.hintsSeen.gift, 'with one sword there is nothing to change'); }
+  { const s = createSim({ seed: 1, chapter: 1 }); for (let i = 0; i < 30; i++) step(s, blankInput()); step(s, Object.assign(blankInput(), { up: true, interact: true, confirm: true })); step(s, blankInput()); ok(s.p.st === 'air', 'the A button, which also bows and sits, jumps where there is nothing to bow to'); }
+  // ---- keys belong to the fight only while there is one
+  { const I = new Input(), L = {}, w0 = globalThis.window; globalThis.window = { addEventListener() {}, removeEventListener() {} }; I.attach({ addEventListener: (k, fn) => { L[k] = fn; }, removeEventListener() {} }); let live = 0, stopped = 0; I.live = () => live; const key = (code, repeat) => L.keydown({ code, repeat, preventDefault: () => { stopped++; } }), out = {};
+    key('Tab'); key('Space'); key('ArrowLeft'); ok(!stopped && !Object.keys(I.latch).length && !Object.keys(I.keys).length, 'a menu keeps its own keys'); live = 1; key('Digit2'); key('Tab'); ok(I.choose === 2 && !stopped, 'the haiku hears its numbers'); key('Space'); ok(I.latch.dodge, 'and the key that stands him up'); stopped = 0; key('Enter'); I.snapshot(out); ok(out.confirm && !stopped, 'and Enter, which still belongs to the page');
+    I.settle(); live = 2; key('KeyJ', true); I.snapshot(out); ok(!out.slash, 'a key held since the menu is not a cut'); key('KeyD', true); I.snapshot(out); ok(out.right, 'but he may keep walking'); key('KeyJ'); L.keyup({ code: 'KeyJ' }); I.snapshot(out); ok(out.slash, 'a quick tap still arrives');
+    I.touch.right = I.touch.run = true; I.settle(); I.snapshot(out); ok(!I.touch.right && !I.touch.run, 'a thumb does not outlive its stick'); I.detach();
+    let down = new Set([0, 9]); const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [{ connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.has(i) })) }] } }); let esc = 0; I.onEsc = () => esc++;
+    I.pollPad(); ok(I.tap.ok && esc === 1, 'a pad press is one press'); I.settle(); I.snapshot(out); I.snapshot(out); ok(!out.up && !out.interact && esc === 1 && !I.tap.ok, 'the button that pressed Resume does not jump'); down = new Set(); I.pollPad(); down = new Set([0]); I.snapshot(out); ok(out.up, 'the next press does'); if (nav) Object.defineProperty(globalThis, 'navigator', nav); if (w0 === undefined) delete globalThis.window; else globalThis.window = w0; }
+}
+if (process.argv[1] && /test-craft\.mjs$/.test(process.argv[1])) { let n = 0, bad = 0; await craft((c, m) => { n++; if (!c) { bad++; console.log('  FAIL ' + m); } }); console.log(`${n - bad}/${n} seam checks passed`); process.exit(bad ? 1 : 0); }

@@ -156,7 +156,7 @@
 .kz-tb, .kz-heal { border: 1px solid rgba(42, 38, 34, 0.42); background: rgba(var(--kz-wash), 0.14); color: rgba(42, 38, 34, 0.9); font: italic 400 0.78rem / 1 var(--kz-it); opacity: 0.6; border-radius: 50%; transition: opacity 0.15s ease, background 0.15s ease; text-shadow: 0 0 4px rgba(var(--kz-wash), 0.9); }
 .kz-tb:active, .kz-heal:active { opacity: 1; background: rgba(42, 38, 34, 0.72); color: #efe4cc; text-shadow: none; }
 .kz-tb--ctx { border-color: rgba(184, 50, 30, 0.55); }
-.kz-heal { left: auto; top: auto; right: calc(max(16px, 3vw) + 150px); bottom: calc(max(14px, 3vh) + 150px); width: 46px; height: 46px; padding: 0; }
+.kz-heal { left: auto; top: auto; width: 46px; height: 46px; padding: 0; }
 @media (max-width: 720px), (max-height: 480px) {
   .kz-title { padding: 22px 22px; gap: 12px; background: linear-gradient(180deg, rgba(var(--kz-wash), 0.8) 0%, rgba(var(--kz-wash), 0.45) 40%, rgba(var(--kz-wash), 0.5) 70%, rgba(var(--kz-wash), 0.82) 100%); }
   .kz-title__name { font-size: 3.2rem; }
@@ -167,7 +167,6 @@
   .kz-title { justify-content: space-between; padding: 7vh 22px max(22px, 5vh); }
   .kz-title .kz-menu { margin-top: auto; }
   .kz-rotate { font: italic 0.8rem var(--kz-it); color: var(--kz-ink2); margin: 0 0 0 34px; }
-  .kz-heal { right: auto; left: max(16px, 3vw); bottom: calc(max(16px, 4vh) + 136px); }
 }
 @media (max-height: 480px) {
   .kz-title { flex-direction: column; flex-wrap: nowrap; justify-content: center; padding: 14px 28px; gap: 6px; background: radial-gradient(80% 140% at 0% 50%, rgba(var(--kz-wash), 0.82) 0%, rgba(var(--kz-wash), 0.5) 55%, rgba(var(--kz-wash), 0.28) 100%); }
@@ -176,7 +175,6 @@
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .kz-tb { font-size: 0.72rem; }
-  .kz-heal { right: calc(max(10px, 2vw) + 108px); bottom: 116px; width: 40px; height: 40px; font-size: 0.72rem; }
 }
 @media (prefers-reduced-motion: reduce) { .kz-dash { transition: none; } .kz-rings ellipse { animation: none; } }
 .kz-chj { font: 500 0.92rem / 1 var(--kz-jp); font-style: normal; color: var(--kz-ink2); margin-right: 14px; display: inline-block; min-width: 4.2em; }
@@ -199,19 +197,14 @@
 .kz-opt:focus-visible { outline: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: rgba(184, 50, 30, 0.75); }
 .kz-haiku .kz-h span { font-size: 0.95rem; }
 @media (hover: none) { .kz-menu .kz-btn:focus-visible, .kz-opt:focus-visible { text-decoration: none; } }
-/* [inkfx] phone pass: safe areas, clear of the duel letterbox, outlines that read over plates and the red sky */
+/* [inkfx] phone pass: safe areas, outlines that read over plates and the red sky */
 .kz-pad { right: calc(max(16px, 3vw) + env(safe-area-inset-right, 0px)); bottom: calc(max(14px, 3vh) + env(safe-area-inset-bottom, 0px)); }
 .kz-stick { left: calc(max(16px, 3vw) + env(safe-area-inset-left, 0px)); bottom: calc(max(16px, 4vh) + env(safe-area-inset-bottom, 0px)); }
-.kz-touch--lb .kz-pad { bottom: calc(10vh + 8px + env(safe-area-inset-bottom, 0px)); }
-.kz-touch--lb .kz-stick { bottom: calc(10vh + 10px + env(safe-area-inset-bottom, 0px)); }
 .kz .kz-tb, .kz .kz-heal { opacity: 0.92; border: 1.5px solid rgba(42, 38, 34, 0.72); background: rgba(var(--kz-wash), 0.5); box-shadow: 0 0 0 1px rgba(var(--kz-wash), 0.55); }
 .kz .kz-tb--ctx { border-color: rgba(184, 50, 30, 0.8); }
 @media (max-height: 480px) and (orientation: landscape) {
   .kz-pad { right: calc(max(10px, 2vw) + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   .kz-stick { left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .kz-touch--lb .kz-pad { bottom: calc(10vh + 6px + env(safe-area-inset-bottom, 0px)); }
-  .kz-touch--lb .kz-stick { bottom: calc(10vh + 8px + env(safe-area-inset-bottom, 0px)); }
-  .kz-heal { right: calc(max(10px, 2vw) + 108px + env(safe-area-inset-right, 0px)); }
 }
 
 /* changing what he carries: a small button above the wind */
@@ -237,3 +230,14 @@
 .kz-story small { position: absolute; right: calc(env(safe-area-inset-right) + 64px); top: max(21px, env(safe-area-inset-top)); font: italic 400 0.85rem / 1 var(--kz-it); opacity: 0; transition: opacity 1.2s ease; text-shadow: 0 0 6px rgba(0, 0, 0, 0.7); }
 .kz-story small.is-on { opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { .kz-story p { transition: opacity 0.4s linear; transform: translate(-50%, 0); } }
+
+/* every thumb has its own ground. The pad's square is not a button, only the circles in it are; Heal stands alone above the stick */
+.kz-touch > .kz-pad { pointer-events: none; } .kz-pad > * { pointer-events: auto; touch-action: none; }
+.kz-heal { right: auto; left: calc(max(16px, 3vw) + env(safe-area-inset-left, 0px)); bottom: calc(max(16px, 4vh) + 136px + env(safe-area-inset-bottom, 0px)); }
+.kz .kz-heal.is-off { visibility: hidden; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .kz-heal { left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(122px + env(safe-area-inset-bottom, 0px)); }
+}
+.kz--play .kz-pausebtn--bar { color: rgba(239, 230, 210, 0.75); text-shadow: 0 0 5px rgba(14, 12, 10, 0.8); } /* over the black bar of a duel or a painting */
+/* led by a pad: whatever has the focus says so, sliders and small words too */
+.kz[data-pad] input:focus, .kz[data-pad] .kz-seg button:focus, .kz[data-pad] .kz-key:focus { outline: 2px solid var(--kz-red); outline-offset: 3px; }

@@ -14,38 +14,43 @@ const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // ---------- packs ----------
 class Pack {
   constructor(who, tier, shelf) {
-    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.want = new Set(); this.fetch();
+    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.none = 0; this.want = new Set(); this.stood = false; this.fetch();
   }
   fetch() {
-    if (typeof fetch !== 'function') return;
+    if (typeof fetch !== 'function' || this.gone || this.clips || this.busy) return; this.busy = 1; clearTimeout(this.again);
     fetch(BASE + this.who + '.' + this.tier + '.bin').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((buf) => {
+      if (this.gone) return;
       const n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
       for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.st = 0; c.seen = 0; c.bytes = c.size[0] * c.size[1] * 4; c.buf = new Uint8Array(buf, 4 + n + c.o[0], c.o[1]); }
       this.clips = J; for (const k of this.want) this.warm(k);
-    }).catch(() => { if (this.err++ < 3) setTimeout(() => this.fetch(), 1200 * this.err); });
+    }).catch((e) => { this.err++; if (/^4/.test(e && e.message) && ++this.none > 2) this.gone = true; if (!this.gone) this.again = setTimeout(() => this.fetch(), Math.min(8000, 600 * 2 ** Math.min(this.err, 5))); }).then(() => { this.busy = 0; }); // it never gives up, a tunnel ends; only a pack the server does not have is let go after three askings
   }
   warm(k) { if (!this.clips) { this.want.add(k); return; } const c = this.clips[k]; if (c) this.shelf.decode(c); }
 }
 export class Cast {
-  constructor() { this.tier = 'd'; this.p = new Map(); this.live = []; this.bytes = 0; this.tick = 0; this.q = []; this.busy = 0; }
-  pick(k, dpr) { // the small set for phones and slow machines
+  constructor() { this.tier = 'd'; this.p = new Map(); this.live = []; this.bytes = 0; this.tick = 0; this.q = []; this.busy = 0; this.back = () => { for (const p of this.p.values()) p.fetch(); }; if (typeof addEventListener === 'function') addEventListener('online', this.back); }
+  dispose() { this.chapter([]); this.q.length = 0; if (typeof removeEventListener === 'function') removeEventListener('online', this.back); }
+  pick(k, dpr) { // the small set is for thin lines and small machines. A phone gets the full drawings (a duel stands closer than the small ones can bear) and a smaller purse
     const mem = typeof navigator !== 'undefined' && navigator.deviceMemory, save = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
-    this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.cap = this.tier === 'd' ? 380e6 : 150e6; void dpr;
+    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600;
+    this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.cap = phone ? 220e6 : this.tier === 'd' ? 380e6 : 150e6; void dpr;
   }
   pack(who) { let p = this.p.get(who); if (!p) { p = new Pack(who, this.tier, this); this.p.set(who, p); } return p; }
   // fetch what the chapter needs, drop what it does not
-  chapter(list) { for (const w of list) this.pack(w); for (const [k, p] of this.p) if (!list.includes(k)) { if (p.clips) for (const n in p.clips) this.free(p.clips[n]); this.p.delete(k); } }
+  chapter(list) { for (const w of list) this.pack(w); for (const [k, p] of this.p) if (!list.includes(k)) { p.gone = true; clearTimeout(p.again); if (p.clips) for (const n in p.clips) this.free(p.clips[n]); this.p.delete(k); } }
   free(c) { if (c.st === 3) { c.bmp.close && c.bmp.close(); this.bytes -= c.bytes; } c.bmp = null; c.st = 0; const i = this.live.indexOf(c); if (i >= 0) this.live.splice(i, 1); }
-  decode(c) { if (c.st) return; c.st = 1; this.q.push(c); this.pump(); }
+  decode(c) { if (c.st || this.tick < (c.later || 0)) return; c.st = 1; this.q.push(c); this.pump(); }
   pump() {
     while (this.busy < 3 && this.q.length) {
       const c = this.q.shift(); if (c.st !== 1) continue; c.st = 2; this.busy++;
-      createImageBitmap(new Blob([c.buf], { type: 'image/webp' })).then((b) => { this.busy--; if (c.st !== 2) { b.close && b.close(); } else { c.bmp = b; c.st = 3; c.seen = this.tick; this.bytes += c.bytes; this.live.push(c); this.trim(); } this.pump(); }).catch(() => { this.busy--; c.st = 0; this.pump(); });
+      createImageBitmap(new Blob([c.buf], { type: 'image/webp' })).then((b) => { this.busy--; if (c.st !== 2) { b.close && b.close(); } else { c.bmp = b; c.st = 3; c.seen = this.tick; this.bytes += c.bytes; this.live.push(c); this.trim(); } this.pump(); }).catch(() => { this.busy--; c.st = 0; c.bad = (c.bad || 0) + 1; c.later = this.tick + 30 * c.bad; this.pump(); });
     }
   }
   trim() { if (this.bytes < this.cap) return; const L = this.live.slice().sort((a, b) => a.seen - b.seen); for (const c of L) { if (this.bytes < this.cap * 0.85 || this.tick - c.seen < 240) break; this.free(c); } }
   get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = this.tick; return c; }
   has(who, name) { const p = this.p.get(who); return !p || !p.clips || !!p.clips[name]; }
+  // can he be drawn standing? asked once at his entrance: after that he always has a drawing to hold
+  stands(who) { const p = this.pack(who); if (p.stood || p.gone) return true; if (!p.clips) { p.want.add('idle'); return false; } const c = p.clips.idle; if (!c || c.st === 3 || c.bad > 3) return (p.stood = true); this.decode(c); return false; }
   ready(who) { const p = this.p.get(who); return !!(p && p.clips); }
 }
 
@@ -84,12 +89,17 @@ const owns = (cast, who, n) => { const p = cast.p.get(who); return !!(p && p.cli
 const lasts = (cast, who, n, d) => { const p = cast.p.get(who), c = p && p.clips && p.clips[n]; return c ? c.dur : d; };
 function other(cast, fig, n, key) { // choose once per move, never the one he used last
   const V = OTHER[n]; if (!V) return n; const m = fig.vm || (fig.vm = {}); if (fig.vk === key && fig.vo === n && fig.vn) return fig.vn;
-  const L = V.filter((q) => owns(cast, 'ren', q) && q !== m[n]), v = L.length ? L[(Math.random() * L.length) | 0] : n; fig.vk = key; fig.vo = n; fig.vn = m[n] = v; return v;
+  const all = V.filter((q) => owns(cast, 'ren', q)), C = all.length && cast.p.get('ren').clips; for (const q of all) if (C[q].st !== 3) cast.get('ren', q); // a drawing still wet is put to dry for the next time
+  const L = all.filter((q) => q !== m[n] && C[q].st === 3), v = L.length ? L[(Math.random() * L.length) | 0] : n; fig.vk = key; fig.vo = n; fig.vn = m[n] = v; return v;
 }
 export function chooseRonin(r, s, p, fig, dt, mode) {
   const cast = r.cast;
   const sp = Math.abs(p.vx), play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; };
-  const still = { idle: 1, move: 1 }; let st = mode === 'title' ? 'idle' : p.st; const was = fig.st; fig.st = st; fig.face = p.face;
+  const still = { idle: 1, move: 1 }; let st = mode === 'title' ? 'idle' : p.st; const was = fig.st, cut = st === 'slash' || st === 'heavy' || st === 'counter';
+  // after the painting of the last cut the sword is already home: the swing the world was in the middle of is over
+  if (fig.home) { if (mode === 'play' && (still[st] || cut) && p.cid === fig.home.cid && !s.foes.some((f) => f.st !== 'dead')) { if (cut) st = 'idle'; fig.steel = false; } else fig.home = null; }
+  fig.st = st; fig.face = p.face; if (st !== 'guard') fig.pfx = null; // the bright drawing belongs to the parry he made, not the next one
+  if (fig.after && !still[st] && !(cut && p.cid === fig.afterCid)) fig.after = ''; // nor the pose of a victory to a later moment
   if (mode === 'title') { fig.steel = false; return play('idle'); }
   if (s.phase === 'ending') { if (s.pt > 2.5) return s.pt - 2.5 < 1.33 ? { n: 'kneel', t: s.pt - 2.5 } : play('seiza'); return play('idle'); }
   // steel: the sword comes out when a fight begins and goes home, slowly, when it is over
@@ -97,7 +107,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   if (!still[st]) { if (st !== 'dodge' && st !== 'air' && st !== 'hit' && st !== 'heal' && st !== 'bow' && st !== 'take' && st !== 'sit' && st !== 'dead' && st !== 'focus' && st !== 'iai') fig.steel = true; }
   // the things he was given have no scabbard: he carries them in his hands, on the road too
   const arm = p.arm && p.arm !== 'sword' && s.phase === 'play'; if (arm) { fig.steel = true; fig.calm = 0; if (fig.tr && fig.tr.n !== 'land' && fig.tr.n !== 'gale' && fig.tr.n !== 'zan1' && !/^sw|end$/.test(fig.tr.n)) fig.tr = null; }
-  if (p.drawn && !fig.steel && s.phase !== 'standoff' && still[st]) { fig.steel = true; if (sp < 60) fig.tr = { n: 'draw', t: 0 }; }
+  if (p.drawn && !fig.steel && !fig.home && s.phase !== 'standoff' && still[st]) { fig.steel = true; if (sp < 60) fig.tr = { n: 'draw', t: 0 }; }
   if (!arm && !p.drawn && fig.steel && still[st]) { fig.calm = (fig.calm || 0) + dt; if (sp < 12 && fig.calm > 0.35 && !fig.tr) { fig.steel = false; fig.tr = { n: 'sheathe', t: 0 }; } else if (sp > 60 && fig.calm > 1.1) fig.steel = false; } else fig.calm = 0;
   const steel = fig.steel;
   if (st === 'move' || st === 'idle') {
