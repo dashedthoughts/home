@@ -11,6 +11,9 @@ police heat levels 0 to 5 and four new cars (wf_c6835af3-2b6: wt/r-map, wt/r-cop
 NFS cool too. Introduce a few more variants of the cars too like a Testarossa and LaFerrari" / "They should be connected. And have a free drive too. Have
 different heat levels too." Cars and signs are original designs in that spirit: no maker's name, badge or exact body, nothing lifted from the show.
 Resume a stopped one from its script with its run id; do not start it afresh. Worker brief and the lead's notes: scratchpad rv/BRIEF.md.
+Added 21:00: owner said "Look at Forza Horizon 6 for the way they've made the map for the race" (method only). Workflow `pass-and-routes`, branch wt/r-pass (from wt/r-map):
+an original mountain pass as a fourth map, several race routes per map, roads and race starts found by driving. City workers told: streets must feel lived in.
+Owner said "Stay on this one": no extra cloud machines, no other branches pushed. When merging Redline work branches here, squash (a scratch script with a local path sits in wt/r-map history).
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
