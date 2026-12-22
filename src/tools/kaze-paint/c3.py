@@ -142,8 +142,13 @@ for i in range(110):
     x = R.uniform(-560, 7300)
     if noise1(x, 7, 160) < .54 or 5780 < x < 6420: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(1, 5), R.uniform(.6, 1.2), R.random() < .5, 1, .2)
-st.extra = dict(accent='#c9452c', veil=.60, mistA=1, floor=560, sun=[[-900, .24, .30, .5, .95], [2100, .24, .30, .5, 0], [4650, .5, .42, 1.12, 1]], birds=['bird', [[200, 7], [3400, 6], [5900, 9]]], herons=[3300], lamps=[[4460, -168, 'bell', 0, 1, 1.]], wx=['leafa', 'leafb', 'leafa'], wrate=1.5,
-    life=[['carry', 900, -176, 0, 6, 5, 4, 260, .42], ['walk', 2000, 30, 1, 6, 6, -7, 460, .9], ['smoke', 1840, -280, 0, 1, 1, 0, 1, .5]])
+st.extra = dict(accent='#c9452c', veil=.60, mistA=1, floor=560, sun=[[-900, .24, .30, .5, .95], [2100, .24, .30, .5, 0], [4650, .5, .42, 1.12, 1]], birds=['bird', [[200, 7], [3400, 6], [5900, 9]]], lamps=[[4460, -168, 'bell', 0, 1, 1.]], wx=['leafa', 'leafb', 'leafa'], wrate=1.5,
+    smoke=[['smoke', 1840, -280, 0, 1, 1, 0, 1, .5]])
+st.cast('foxtrot', s=1.5)
+st.folk('woman', 3990, 'sweep', 'wbow', d=-1, fps=11)
+st.beast('fox', 3330, r=430)
+for x, d in ((2185, 1), (2335, -1), (2402, 1), (4740, 1), (4888, -1), (4960, 1)): st.beast('crow', x, d=d)   # they are on the road until the first blade is drawn
+st.beast('deer', 480, -2, d=-1)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 650, 1500, 2350, 2900, 3450, 4000, 4460, 5400, 6050], f'{K}/c3.png')

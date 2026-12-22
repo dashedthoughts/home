@@ -160,8 +160,12 @@ for i in range(70):
     if noise1(x, 9, 160) < .56 or 6240 < x < 6760 or bx0 - 20 < x < bx1 + 20: continue
     st.prop(f'tuft{R.integers(4)}', x, 'back' if R.random() < .6 else 'grass', 1, R.uniform(3, 7), R.uniform(.5, 1.1), R.random() < .5, 1, .2)
 lamps = [[x - 46, -146, 'lamp', .62, 1, 1.] for x in POSTS] + [[x + t * -30, -h * .62, 0, .4, 1, 1] for x, h, t in LIT] + [[6172, -36, 0, 1.5, 1, 1]]
-st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], herons=[], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9,
-    life=[['walk', 2060, -26, 1, 6, 4, 5, 420, .8], ['smoke', 6070, -196, 2, 1, 1, 0, 1, .9], ['crow', 3262, -205, 2, 2, .5, 0, 1, .9]])
+st.extra = dict(accent='#5f7fb0', veil=.52, snow=True, gustA=1.5, mistA=.9, sun=[[-900, .64, .36, 1., 1], [2350, .26, .26, .55, 1], [4950, .5, .40, 1.25, 1]], birds=['bird', [[3100, 5]]], lamps=lamps, wx=['flakea', 'flakea', 'flakeb'], wrate=9,
+    smoke=[['smoke', 6070, -196, 2, 1, 1, 0, 1, .9]])
+st.cast('porter', tool='yoke', s=1.9)
+st.folk('man', 4540, 'porter', 'vbow', d=-1, v=-62, r=380)   # he comes over the bridge to meet him, stops and bows
+st.beast('crow', 3262, -205, d=-1)
+st.beast('deer', 540, -2, d=-1); st.beast('deer', 4800, -2, d=-1)
 if __name__ == '__main__':
     K = os.environ.get('KAZE_OUT', '/tmp')
     if '-s' not in sys.argv: st.sheet([60, 650, 1300, 2150, 2650, 3250, 4210, 4900, 6050, 6500], f'{K}/c4.png')

@@ -1,13 +1,55 @@
 {
-  "about": "One height chart and one law of perspective for every picture. chart: standing height, crown to sole, ronin = 1. law: in picture units (y down, 0 in the middle) a grown man whose feet stand at y is k * (y - h) tall, h being the horizon. The painter (tools/kaze-paint) and scenes.js both work every size out from here; world: a grown man in units of the road.",
-  "chart": { "ronin": 1, "man": 1, "gonroku": 1.1, "ono": 1, "shizu": 0.94, "woman": 0.94, "hyoe": 1.14, "sotetsu": 0.97, "lad": 0.94, "child": 0.74, "small": 0.62 },
-  "law": {
-    "ferry": { "h": 40, "k": 1.36 },
-    "night1": { "h": 130, "k": 2.43 },
-    "night2": { "h": -60, "k": 1.32 },
-    "night3": { "h": 130, "k": 2.27 },
-    "night4": { "h": -140, "k": 0.7 },
-    "night5": { "h": 100, "k": 2.16 },
-    "house": { "h": -20, "k": 1.26 }
+ "about": "One height chart and one law of perspective for every picture. chart: standing height, crown to sole, ronin = 1. law: in picture units (y down, 0 in the middle) a grown man whose feet stand at y is k * (y - h) tall, h being the horizon. The painter (tools/kaze-paint) and scenes.js both work every size out from here; world: a grown man in units of the road.",
+ "chart": {
+  "ronin": 1,
+  "man": 1,
+  "gonroku": 1.1,
+  "ono": 1,
+  "shizu": 0.94,
+  "woman": 0.94,
+  "hyoe": 1.14,
+  "sotetsu": 0.97,
+  "lad": 0.94,
+  "child": 0.74,
+  "small": 0.62
+ },
+ "law": {
+  "ferry": {
+   "h": 40,
+   "k": 1.36
+  },
+  "night1": {
+   "h": 130,
+   "k": 2.43
+  },
+  "night2": {
+   "h": -60,
+   "k": 1.32
+  },
+  "night3": {
+   "h": 130,
+   "k": 2.27
+  },
+  "night4": {
+   "h": -140,
+   "k": 0.7
+  },
+  "night5": {
+   "h": 100,
+   "k": 2.16
+  },
+  "house": {
+   "h": -20,
+   "k": 1.26
   }
+ },
+ "beasts": {
+  "crow": 0.28,
+  "heron": 0.62,
+  "deer": 0.88,
+  "fox": 0.4,
+  "cat": 0.3,
+  "carp": 0.45,
+  "banner": 1.8
+ }
 }

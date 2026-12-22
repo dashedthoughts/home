@@ -28,7 +28,7 @@ def actor(sprite, name, who, w, h, ax, ay, s, frames, extra=None, k=2.4):
     def go(S, i=0): J = stick(S, name, 0, 0, k, 1, i); extra and extra(S, J, i, k)
     st.sprite(sprite, w, h, ax, ay, s, go, frames=frames); st.extra['stand'][sprite] = [round(fig(name)['stand'] * k, 2), who]
 CUR = ['']
-def L(id, name, f, paint, x0=X0, y0=Y0, x1=X1, y1=Y1, s=.8, q=62): CUR[0] = f'{id}-{name}'; st.layer(CUR[0], f, 0, x0, y0, x1, y1, s, paint, q)
+def L(id, name, f, paint, x0=X0, y0=Y0, x1=X1, y1=Y1, s=.8, q=57): CUR[0] = f'{id}-{name}'; st.layer(CUR[0], f, 0, x0, y0, x1, y1, s, paint, q)
 def full(S, col=None): S.cover(np.ones((S.h, S.w), np.float32), col)
 def XY(S): return np.meshgrid(S.xs(), S.ys())
 def top_wash(S, y1, D, pig, seed, p=1.2): n = noise(S.h, S.w, 330 * S.s, RNG(seed), 5, .55, rot=True); S.wash((S.grad(Y0, y1, 1, 0, p) * np.clip(n * 1.8 + .1, 0, 1.4)).astype(np.float32), D, pig, edge=0, cloud=.6, cell=170, seed=seed)
@@ -275,7 +275,7 @@ def h_near(S): dark(S, 318, 53); r = .17 * man('house', 316) * 1.15; cx, cy = 56
 L('house', 'near', 1.2, h_near, y0=220)
 
 if __name__ == '__main__':
-    if '-p' in sys.argv: st.save()
+    if '-p' in sys.argv: st.qa = 62; st.save()
     if '-s' not in sys.argv:  # flat composites, two to a row
         ids = ['ferry', 'letter', 'night1', 'night2', 'night3', 'night4', 'night5', 'house']; I = []; W, H = 1000, 562; u = H / 900; at = {'ferry-boat': (-60, 190), 'night1-giant': (-250, 278), 'night5-two': (0, 272), 'house-two': (0, 272)}
         for d in ids:

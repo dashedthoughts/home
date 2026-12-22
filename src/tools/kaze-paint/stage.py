@@ -5,7 +5,7 @@ from PIL import Image
 from ink import *
 from flora import *
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '../../..')); OUT = os.path.join(ROOT, 'media/kaze'); MAN = os.path.join(HERE, '../../src/games/kaze/painted.json')
-CACHE = os.environ.get('KAZE_CACHE', '/tmp/kaze-cache')
+CACHE = os.environ.get('KAZE_CACHE', '/tmp/kaze-cache'); PEOPLE = os.path.join(HERE, '../../src/games/kaze/people.json')
 GP = {1: [[0, 0], [1500, 10], [2400, -10], [3300, 20], [4200, 46], [4750, 46], [5200, 20], [6600, 20]],
       2: [[0, 0], [800, 0], [900, -22], [1700, -22], [1800, -44], [2600, -44], [2700, -22], [3600, -22], [3700, 0], [4800, 0], [4900, 22], [6900, 22]],
       3: [[0, 0], [600, 0], [1400, 120], [1850, 120], [2600, 250], [3050, 250], [3800, 370], [4350, 370], [5100, 480], [6600, 480], [6900, 480]],
@@ -61,6 +61,13 @@ class Stage:
             p = im.astype(np.float32) / 255; p[..., :3] *= p[..., 3:]; p = p if k == 1 else cv2.resize(p, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); a = p[..., 3:]; im = (np.dstack([np.clip(p[..., :3] / np.maximum(a, 1e-3), 0, 1), a]) * 255 + .5).astype(np.uint8)
             ys, xs = np.where(im[..., 3].max(1) > 5)[0], np.where(im[..., 3].max(0) > 5)[0]; y0, y1, x0, x1 = max(0, ys[0] - 1), ys[-1] + 2, max(0, xs[0] - 1), xs[-1] + 2; q = D['s'] * k
             self.sprites[f'{name}.{i}' if i else name] = dict(im=im[y0:y1, x0:x1], ax=-bx - x0 / q, ay=bY - y0 / q, s=round(q, 3), life=1)
+    # who and what lives here. Sizes come from people.json: a share of a grown man, who is 96.3 * 1.15 road units tall like the ronin
+    qa = 74; MAN = 96.3 * 1.15; TALL = dict(crow=42.7, heron=123., deer=142., fox=71., cat=63., carp=97., banner=172.)
+    def beast(self, k, x, y=0, p=2, d=1, **kw):
+        c = json.load(open(PEOPLE))['beasts'][k]; self.extra.setdefault('beasts', []).append(dict(k=k, x=x, y=y, p=p, d=d, sc=round(self.MAN * c / self.TALL[k], 3), **kw))
+    def folk(self, who, x, w, b=None, y=-3, d=1, src=None, k='man', **kw):
+        import pickle; c = json.load(open(PEOPLE))['chart'][who]; h = pickle.load(open(f'{CACHE}/story/{src or w}.pkl', 'rb'))['stand']
+        e = dict(k=k, x=x, y=y, p=2, d=d, w=w, sc=round(self.MAN * c / h, 3), **kw); e.update(dict(b=b) if b else {}); self.extra.setdefault('beasts', []).append(e)
     def prop(self, sp, x, z='back', f=1., dy=0., sc=1., flip=0, a=1., flex=.05, **k):
         """z: near (behind the path, parallax f), back (at the path, behind people), grass (in front of feet), front (close to the lens, hung from the bottom edge), top (hung from the top)"""
         self.props.append(dict(sp=sp, x=round(float(x), 1), z=z, f=f, dy=round(float(dy), 1), sc=round(float(sc), 3), flip=int(flip), a=round(float(a), 2), flex=flex, **k))
@@ -99,7 +106,7 @@ class Stage:
                 pos[nm] = (x, y); x += (w + 5) // 4 * 4 + 4; rh = max(rh, h)
             H = (y + rh + 3) // 4 * 4; atlas = np.zeros((H, AW, 4), np.uint8)
             for nm, S in sp: px, py = pos[nm]; h, w = S['im'].shape[:2]; atlas[py:py + h, px:px + w] = S['im']; out['sprites'][nm] = [px, py, w, h, round(S['ax'], 2), round(S['ay'], 2), S['s']] + ([1] if al else [])
-            used = max(pos[n_][0] + S['im'].shape[1] for n_, S in sp); t0 = total[0]; put(an, atlas[:, :used], 60 if al else 74, 60 if al else 72); out[an] = [used, H]; print(f'  {an} {used}x{H} {(total[0] - t0) / 1024:.0f} KB')
+            used = max(pos[n_][0] + S['im'].shape[1] for n_, S in sp); t0 = total[0]; put(an, atlas[:, :used], 58 if al else self.qa, 58 if al else self.qa - 2); out[an] = [used, H]; print(f'  {an} {used}x{H} {(total[0] - t0) / 1024:.0f} KB')
         z = dict(near=0, back=1, grass=2, front=3, top=4); out['props'] = [[p['sp'], p['x'], z[p['z']], p['f'], p['dy'], p['sc'], p['flip'], p['a'], p['flex']] for p in sorted(self.props, key=lambda p: (z[p['z']], p['f'], 0))]
         old[str(n)] = out; json.dump(old, open(MAN, 'w'), separators=(',', ':'), ensure_ascii=False)
         print(f'chapter {n}: full {total[0] / 1024:.0f} KB, half {total[1] / 1024:.0f} KB, {len(self.props)} props')
