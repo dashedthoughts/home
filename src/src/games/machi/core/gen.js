@@ -458,6 +458,10 @@ function sento(g) {
   for (let u = 10; u <= 12; u++) L.set(u, GY + 3, 0, 'norenred');
   L.set(6, GY + 4, 2, 'shoplight'); L.set(11, GY + 4, 2, 'shoplight');
   L.box(5, GY, 3, 12, GY + 3, 3, 'shoji');
+  // the long side wall, seen first by every visitor: timber frame, high steamy windows, a bench of firewood
+  for (const d of [0, 4, 8, 11]) L.box(17, GY, d, 17, top, d, 'darkwood');
+  for (const yy of [GY + 6, GY + 13]) L.box(17, yy, 0, 17, yy, 11, 'darkwood');
+  for (const d of [1, 5, 9]) for (let y = GY + 9; y <= GY + 11; y++) for (let k = 0; k < (d === 9 ? 2 : 3); k++) L.set(17, y, d + k, 'shoji');
   // big sign over the doors
   textSign(L, '湯', 5, top - 3, 'neoncyan', { border: 'neonblue', d: -1 });
   // tiled gable roof, gable end to the street, with a small cusped porch roof over the doors
@@ -557,6 +561,10 @@ function southBank(g) {
   // a second sakura by the bridge and a few green trees
   sakuraTree(g, 54, 86, { r: 5, h: 7, seed: 23 });
   sakuraTree(g, 30, 87, { r: 4, h: 6, seed: 31, leaf: 'leaves' });
+  // more cherry trees over the path, a flower meadow and two rows of vegetables
+  sakuraTree(g, 37, 91, { r: 5, h: 7, seed: 41 }); sakuraTree(g, 59, 88, { r: 4, h: 6, seed: 43 });
+  for (let i = 0; i < 90; i++) { const x = g.rand(28, 77), z = g.rand(85, 95); if (g.get(x, 3, z) === ID.grass && g.get(x, GY, z) === 0) g.set(x, GY, z, g.chance(0.45) ? 'flowers' : 'fern'); }
+  for (const z of [91, 93]) for (let x = 44; x <= 51; x++) { g.set(x, 3, z, 'soil'); g.set(x, GY, z, x % 2 ? 'fern' : 'leaves'); }
   // low houses with lit windows (their light falls on the water)
   const houses = [[0, 13], [16, 27], [62, 75]];
   for (const [a, b] of houses) {

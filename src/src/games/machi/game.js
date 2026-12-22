@@ -22,10 +22,10 @@ const isTouchDevice = () => typeof window !== 'undefined' && (navigator.maxTouch
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TOOLS = ['place', 'remove', 'paint', 'pick', 'box', 'line', 'select', 'stamp'];
 export const DEFAULT_HOTBAR = ['wood', 'plaster', 'rooftile', 'glass', 'lantern', 'neonpink', 'flowers', 'crate', 'paintcoral'].map((k) => ID[k]);
-const DH = 17.15; // the story opens late in the afternoon and each favour moves the evening on
+const DH = 17.35; // the story opens late in the afternoon and each favour moves the evening on
 const PRESETS = {
-  opening: { target: [25, 7, 41], yaw: -1.12, pitch: 0.36, dist: 54 }, // the shrine corner, looking down the shopping street
-  fly: { target: [46, 16, 46], yaw: -2.0, pitch: 0.62, dist: 128 }, // where the first visit begins
+  opening: { target: [22, 7, 44], yaw: -1.84, pitch: 0.3, dist: 48 }, // the shrine corner, looking down the shopping street
+  fly: { target: [44, 14, 47], yaw: -2.35, pitch: 0.6, dist: 118 }, // where the first visit begins
   night: { target: [30, 9, 46], yaw: -1.3, pitch: 0.42, dist: 72 },
   south: { target: [48, 12, 48], yaw: 0, pitch: 0.42, dist: 100 },
   north: { target: [48, 12, 48], yaw: Math.PI, pitch: 0.42, dist: 100 },
@@ -146,7 +146,7 @@ export class Game {
     this.renderer.setGhost(null); this.renderer.setStampGhost(null); this.drag = null;
     const n = this.req.done.length; this.life.extras(n >= 10 ? 6 : n >= 7 ? 4 : n >= 4 ? 2 : 0);
     if (r.finale) this._finale();
-    else this._wakeT = 1.5, this._wakeR = r.wakes;
+    else this._wakeT = 2.4, this._wakeR = r.wakes;
     this.emit();
   }
   _sitSomewhere(r) {
@@ -180,12 +180,15 @@ export class Game {
     if (own) return { target: own[0], yaw: own[1], pitch: own[2], dist: own[3] };
     const f = r.fronts ? r.fronts[0] : null; if (!f) return null;
     const x = (r.box[0] + r.box[3]) / 2, tall = r.box[4] > 40 && name !== 'sento';
-    return f[2] === 39 ? { target: [x, tall ? 12 : 9, 40], yaw: -1.12, pitch: tall ? 0.1 : 0.22, dist: tall ? 40 : 32 } : { target: [x, 9, 51], yaw: -2.02, pitch: 0.26, dist: 32 };
+    return f[2] === 39 ? { target: [x, tall ? 12 : 9, 40], yaw: -1.28, pitch: tall ? 0.1 : 0.22, dist: tall ? 34 : 28, street: 1 } : { target: [x, 9, 51], yaw: -1.86, pitch: 0.26, dist: 28, street: -1 };
   }
   _goTo(v, slow = true) {
     if (this.ui.mode === 'walk') return;
     const k = Math.min(1.7, this._aspectK()); this._userActed = true;
-    let yaw = v.yaw; while (yaw - this.orbitGoal.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - this.orbitGoal.yaw < -Math.PI) yaw += Math.PI * 2;
+    let yaw = v.yaw;
+    // a street view stays between the two rows of shops, however far a tall screen pushes it back
+    if (v.street) { const s = Math.acos(Math.min(1, 8 / (v.dist * k * Math.cos(v.pitch)))); yaw = v.street > 0 ? -s : s - Math.PI; }
+    while (yaw - this.orbitGoal.yaw > Math.PI) yaw -= Math.PI * 2; while (yaw - this.orbitGoal.yaw < -Math.PI) yaw += Math.PI * 2;
     this.orbitGoal = { target: [...v.target], yaw, pitch: v.pitch, dist: v.dist * k };
     this._ease = slow && !this.reduced ? 1 : 0;
   }
@@ -712,7 +715,7 @@ export class Game {
   }
   _updateHover() {
     const ui = this.ui, R = this.renderer;
-    if (ui.photo) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
+    if (ui.photo || ui.reqDone || ui.intro) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
     let h = null;
     if (ui.mode === 'walk') h = this.pick();
     else if (this.pointer.inside && !this.touch && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);

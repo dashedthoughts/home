@@ -13,21 +13,21 @@ const OPEN = new Set([ID.air, ID.glass, ID.shoji, ID.norenblue, ID.norenred, ID.
 
 // region boxes, and the shop fronts that get a shutter: [x0, x1, z, yTop]
 export const REGIONS = {
+  strings: { box: [0, GY + 6, 41, 77, GY + 6, 49] },
   shrine: { box: [0, 3, 0, 29, 30, 39] },
   sento: { box: [0, 4, 50, 17, 47, 64], fronts: [[5, 7, 52, GY + 3], [10, 12, 52, GY + 3]] },
-  ramen: { box: [34, 4, 8, 45, 47, 40], fronts: [[35, 44, 39, GY + 4]] },
+  ramen: { box: [34, 4, 8, 45, 47, 41], fronts: [[35, 44, 39, GY + 4]] },
   homes: { box: [62, 4, 50, 77, 30, 64] },
   southhomes: { box: [0, 4, 86, 77, 30, 95] },
-  kissa: { box: [48, 4, 50, 61, 47, 64], fronts: [[49, 60, 52, GY + 4]] },
-  bookshop: { box: [18, 4, 50, 27, 30, 64], fronts: [[19, 26, 52, GY + 4]] },
+  kissa: { box: [48, 4, 44, 61, 47, 64], fronts: [[49, 60, 52, GY + 4]] },
+  bookshop: { box: [18, 4, 46, 27, 30, 64], fronts: [[19, 26, 52, GY + 4]] },
   vending: { box: [40, 4, 52, 47, 12, 63] },
   arches: { box: [78, 4, 0, 87, 14, 95] },
   karaoke: { box: [68, 4, 8, 77, 47, 40], fronts: [[69, 76, 39, GY + 4]] },
   konbini: { box: [46, 4, 8, 59, 47, 40], fronts: [[47, 58, 39, GY + 4]] },
   canal: { box: [0, 4, 65, 77, 20, 85] },
-  izakaya: { box: [28, 4, 50, 39, 47, 64], fronts: [[29, 38, 52, GY + 4]] },
+  izakaya: { box: [28, 4, 46, 39, 47, 64], fronts: [[29, 38, 52, GY + 4]] },
   east: { box: [88, 4, 0, 95, 47, 95], fronts: [[89, 94, 39, GY + 4]] },
-  strings: { box: [0, GY + 6, 41, 77, GY + 6, 49] },
 };
 // things lying about that the awake block does not have
 export const CRATES = [[61, 0, 26], [62, 0, 26], [62, 1, 26], [64, 0, 29], [65, 0, 29], [65, 0, 30], [62, 0, 33], [65, 0, 35], [65, 1, 35], [64, 0, 35]].map(([x, y, z]) => [x, GY + y, z]);
@@ -61,4 +61,5 @@ export function wakeList(world, patches, region) {
   out.sort((a, b) => a[1] - b[1] || shut(a) - shut(b) || a[0] - b[0]);
   return out;
 }
-export const isOff = (id) => id === ID.neonoff || id === ID.lanternoff || id === ID.paneloff;
+const ISOFF = new Set(Object.values(OFF).map((k) => ID[k]));
+export const isOff = (id) => ISOFF.has(id);
