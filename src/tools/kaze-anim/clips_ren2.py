@@ -164,6 +164,47 @@ RL = mk(GUARD, y=46, x=2, yaw=26, st=8, pitch=20, sb=18, ra=-132, rr=26, rs=4, s
 LL = mk(GUARD, y=27.5, x=21, yaw=2, st=16, pitch=38, sb=14, ra=-8, rr=29, rs=2, sa=3, ss=-10, re=12, two=0., la=-164, lr=26, ls=-3, le=10, lopen=1., hp=-6, hy=8, rk=22, lk=8)
 C['slashrun'] = strike([(0, RL), (1.6, mk(RL, y=45, x=5, yaw=34, st=14, ra=-140, ss=170, pitch=23)), (4, mk(LL, y=35, x=13, yaw=20, st=4, pitch=31, sb=17, ra=-38, rr=28, rs=6, sa=-9, ss=44, la=-90, lr=22)), (5.4, mk(LL, y=30, x=17, yaw=10, st=10, ra=-20, sa=-4, ss=14, la=-140)), (8, LL), (10.5, mk(LL, y=26.6, x=22, ss=-34, rs=-4, st=20, ra=-6)),
     (14, mk(LL, y=28, x=20.5, ss=-32, rs=-4, pitch=35)), (18.5, mk(GUARD, y=40, x=8, ra=-46, rr=22, sa=4, ss=-6, two=.7, pitch=12, sb=12)), (22.4, GUARD)], (4, 6, 14), (.07, .08, .24), r=[(0, 6, 0), (4.6, 47, 0), (14, 47, 0), (19, 17, 0)], l=[(0, -14, -46), (5, -20, -64), (14, -20, -66), (21, -17, -24)], ll=.5, lr=1.3)
+
+# ---- taking it on the blade
+def brace(P, a, b, c, e, at=27.):       # left palm on the back of the blade
+    for i, d in enumerate(P):
+        w = ramp(i, a, b, c, e)
+        if w > 0:
+            J = solve(d, B2); g = J['rwr']-J['sd']*d.get('grip', 6.8); T = g*(1-w)+(J['rwr']+J['sd']*at-np.array([0, 2.2, 0]))*w; d['two'] = 0.; d['lopen'] = 1. if w > .5 else 0.; reach(d, 'l', T); d['le'] = 20+40*w
+    return P
+HI = mk(KAMAE, y=35, x=-5, yaw=30, st=10, pitch=-3, sb=-2, ra=61, rr=26, rs=3, sa=170, ss=-10, re=46, hp=-8, hy=12, rk=14, lk=4)
+def block2():
+    P = keyed([(0, mk(HI, y=41, x=-6, ra=52, rr=25, sa=158, sb=2, mood=1.)), (1.4, mk(HI, y=37, sa=172, mood=1.)), (3.2, mk(HI, y=33, x=-6.5, ra=57, rr=23, sa=175, pitch=-1, sb=4, hp=-2, mood=1.)), (5.4, mk(HI, y=35, x=-5.5, ra=58, rr=23, sa=168, mood=.8)), (8, mk(KAMAE, y=41, x=-4, ra=22, rr=19, sa=126, mood=.3)), (10, mk(KAMAE, mood=0.))], 11, lag=dict(hp=.5))
+    steps(P, r=[(0, 19, 0), (5.4, 19, 0), (8.6, 15, 0)], l=[(0, -14, -34), (3.2, -15, -68), (5.4, -15, -62), (9, -19, -18)], lift=.5); brace(P, -2, -1, 5, 8.6)
+    return clip(ends(P, None, KAMAE), fps=36)
+C['block2'] = block2()
+SHN = mk(KAMAE, y=41, x=-7, yaw=42, st=-6, pitch=15, sb=20, ra=-34, rr=25, rs=3, sa=-79, ss=6, re=26, le=26, hp=24, hy=14)
+C['block3'] = clip(ends(steps(keyed([(0, mk(SHN, x=-6, y=42.5, sa=-62, ra=-28, mood=1.)), (1.4, mk(SHN, sa=-84, mood=1.)), (3.2, mk(SHN, x=-9.5, y=39.5, sa=-99, ra=-38, rr=23, pitch=18, sb=23, mood=1.)), (5.4, mk(SHN, x=-8, y=40, sa=-88, mood=.8)), (7.8, mk(KAMAE, x=-5, y=42.5, ra=-26, rr=20, sa=-10, pitch=7, sb=11, hp=12, mood=.3)), (10, mk(KAMAE, mood=0.))], 11, lag=dict(hp=.5)),
+    r=[(0, 13, 0), (3, 6, 14), (5.4, 6, 10), (8.6, 15, 0)], l=[(0, -19, -18), (3, -23, -8), (5.4, -23, -10), (9.4, -19, -18)], lift=.6), None, KAMAE), fps=36)
+# two more answers. One strikes the blade down and out, the other lets it slide off over his head
+DNP = mk(KAMAE, y=39.5, x=7, yaw=40, st=8, pitch=13, sb=15, ra=-52, rr=26, rs=7, sa=-26, ss=34, re=18, le=16, hp=12)
+C['parry2'] = clip(ends(steps(keyed([(0, mk(KAMAE, x=0, y=45, ra=12, rr=20, sa=112)), (1.5, mk(DNP, x=4, y=42.5, ra=-14, rr=27, rs=3, sa=22, ss=16, pitch=8, sb=9, yaw=30, hp=8)), (3.2, mk(DNP, sa=-34, ss=42)), (4.6, mk(DNP, y=39, sa=-29, ra=-49)), (8.4, mk(DNP, x=6, y=40, sa=-24, ss=30)), (12.6, GUARD)], 14, lag=dict(hp=.4)),
+    r=[(0, 15, 0), (2, 25, 0), (8, 25, 0), (12, 17, 0)], l=[(0, -19, -20), (3, -20, -40), (8, -20, -38), (13, -17, -24)], lift=.5), None, GUARD), fps=40)
+OVH = mk(KAMAE, y=39, x=3, yaw=58, st=6, pitch=5, sb=6, ra=72, rr=25.5, rs=2, sa=203, ss=24, re=52, le=52, hp=8, hy=20)
+C['parry3'] = clip(ends(steps(keyed([(0, mk(KAMAE, x=0, ra=14, rr=19, sa=112)), (1.5, mk(OVH, x=2, y=41.5, yaw=44, st=-2, ra=50, rr=24.5, sa=158, ss=-6)), (4, OVH), (6.5, mk(OVH, y=38.6, x=4, yaw=66, st=12, ra=74, sa=208, ss=74)), (9, mk(OVH, y=41, x=4, yaw=48, st=4, ra=48, rr=24, sa=207, ss=132, re=34, le=34)), (12.4, mk(GUARD, sa=207, ss=180))], 14, lag=dict(hp=.4)),
+    r=[(0, 15, 0), (1, 15, 0), (4.5, 23, 0), (9, 23, 0), (12.6, 17, 0)], l=[(0, -19, -18), (4, -17, -34), (8, -17, -34), (13, -17, -24)], lift=.6), None, GUARD), fps=40)
+
+# ---- struck
+C['hit2'] = clip(ends(steps(keyed([(0, mk(GUARD, y=46, x=5, yaw=28, pitch=2, sb=-16, st=16, hp=-24, hr=-8, two=.0, ra=-128, rr=22, rs=6, sa=-70, la=-140, lr=22, ls=-3, lopen=1., mood=1.)), (2.6, mk(GUARD, y=43, x=12, pitch=20, sb=8, st=8, hp=-10, two=0., ra=-96, rr=25, rs=7, sa=-44, la=-62, lr=24, ls=-4, lopen=1., mood=1.)), (5.2, mk(GUARD, y=35, x=16, pitch=33, sb=24, st=-2, hp=16, two=0., ra=-62, rr=26, rs=6, sa=-28, la=-50, lr=25, ls=-3, lopen=1., mood=1.)),
+    (7.4, mk(GUARD, y=34, x=15.5, pitch=33, sb=27, st=-4, hp=26, two=0., ra=-62, rr=25, rs=5, sa=-22, la=-62, lr=23, ls=-3, lopen=1., mood=.9)), (11.4, mk(GUARD, y=41, x=6, pitch=14, sb=15, hp=14, ra=-52, rr=21, sa=8, two=.8, mood=.4)), (14.6, mk(GUARD, mood=0.))], 16, lag=dict(hp=.7, sa=.5, ra=.3)),
+    r=[(0, 14, -14), (.4, 14, -14), (3.8, 36, 0), (8.4, 36, 0), (13, 17, 0)], l=[(0, -14, -36), (4, -15, -58), (8, -15, -56), (14, -17, -24)]), None, GUARD), dur=.36)
+FO = mk(GUARD, y=42, x=-8, yaw=40, pitch=27, sb=33, st=-6, hp=30, hr=6, two=0., ra=-66, rr=25, rs=5, sa=-34, ss=8, la=-86, lr=14, ls=5, le=8, lopen=0., mood=1.)
+C['hit3'] = clip(ends(steps(keyed([(0, mk(FO, y=46, x=-6, pitch=20, sb=24, hp=10, ra=-20, rr=25, sa=22)), (2.6, mk(FO, y=43, x=-12, pitch=29, sb=36, hp=26, ra=-48, sa=-10)), (5.6, mk(FO, y=36.5, x=-11, pitch=27, sb=35, hp=36, sa=-40)), (8, mk(FO, y=37, x=-9, pitch=24, sb=32, hp=32, hr=2, sa=-38, mood=.8)), (12, mk(GUARD, y=42.5, x=-3, pitch=9, sb=14, hp=14, ra=-54, rr=21, sa=2, two=.7, mood=.4)), (14.6, mk(GUARD, mood=0.))], 16, lag=dict(hp=.8, sa=.6, ra=.4)),
+    r=[(0, 14, 0), (3, 14, 16), (4, 10, 0), (9.5, 10, 0), (13.4, 17, 0)], l=[(0, -16, 0), (.6, -16, 0), (4.4, -29, -8), (9, -29, -24), (14, -17, -24)]), None, GUARD), dur=.36)
+# a hop backwards; the point never leaves the enemy
+BK = mk(GUARD, y=45, x=-4, yaw=30, st=0, pitch=11, sb=10, ra=-20, rr=24, rs=-2, sa=6, ss=0, hp=3, hy=10, rk=18, lk=14)
+def back():
+    P = keyed([(0, mk(LOW, y=39.5, x=1, pitch=9, sb=11, sa=18)), (2, mk(BK, y=36.5, x=1, pitch=16, sb=15, ra=-34, rr=21, sa=12)), (5, mk(BK, y=50, x=-5, pitch=16, sb=8, ra=-12, rr=26, sa=2)), (9, mk(BK, y=51.5, x=-5, pitch=13, sb=14)), (12, mk(BK, y=44, x=-5, pitch=8, sb=11, ra=-26, rr=22, sa=12)), (14.4, mk(BK, y=36, x=-3, pitch=14, sb=18, ra=-46, rr=20, sa=20)), (16, mk(BK, y=36.4, x=-3, pitch=13, sb=17, ra=-46, rr=20, sa=20)), (19.6, GUARD)], 21, lag=dict(hp=.4, sa=.3))
+    a = lambda i, k: float(np.interp(i, [q[0] for q in k], [q[1] for q in k]))
+    for i, d in enumerate(P):
+        d.update(rfx=a(i, [(0, 19), (2, 19), (6, 21), (9, 19), (13, 17), (20, 17)]), rfy=6.5*np.sin(np.pi*np.clip((i-1.6)/12, 0, 1))**.8, rfp=a(i, [(0, 0), (2, -8), (3.4, -34), (6, -6), (9, 12), (13.4, 8), (15, 0), (20, 0)]), lfx=a(i, [(0, -19), (2.6, -19), (6, -14), (11, -20), (20, -17)]), lfy=5.5*np.sin(np.pi*np.clip((i-2.8)/8.6, 0, 1))**.8, lfp=a(i, [(0, -28), (3, -46), (7, -40), (11, -30), (14, -10), (20, -24)]))
+    return clip(ends(P, None, GUARD), dur=.42, vel=-260.)
+C['back'] = back()
 def finish():
     for k in C.values():
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.pop('F_', None)
