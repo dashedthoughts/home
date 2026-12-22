@@ -327,7 +327,7 @@ export class Renderer {
 
   // ---------- world objects ----------
   drawInteractables(g, s, mode) { // shrines, haiku stones and hidden charms are drawn by world.js; here the fox and what it carries
-    const C = CHAPTERS[this.ch], t = this.time, fx = s.fox; void mode; if (!fx || fx.st === 'gone') return;
+    const C = CHAPTERS[this.ch], t = this.time, fx = s.fox; void mode; if (!fx || fx.st === 'gone' || (s.arena && s.foes.some((f) => f.st !== 'dead'))) return; // it does not stay to watch a fight
     this.drawFox(g, fx, C);
     if (fx.charm) { const e = s.ev[fx.ev], x = e.path[e.path.length - 1] + 26, y = -groundH(this.ch, x); g.globalAlpha = 0.85 + Math.sin(t * 3) * 0.1; g.fillStyle = C.accent; g.beginPath(); g.ellipse(x, y - 20, 4, 6, 0, 0, 6.3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
   }
