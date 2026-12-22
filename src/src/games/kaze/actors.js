@@ -13,7 +13,7 @@ const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // ---------- packs ----------
 class Pack {
   constructor(who, tier, shelf) {
-    this.who = who; this.tier = tier; this.px = PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.want = new Set(); this.fetch();
+    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.want = new Set(); this.fetch();
   }
   fetch() {
     if (typeof fetch !== 'function') return;
