@@ -17,6 +17,46 @@ Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site
   landmark signs, songs and another game's track, interface or cars are not.
 - Keep the present circuit as its own choice. Phone: all of it with thumbs, at a steady frame rate.
 
+### Redline: the owner's second list (22 December, 17:40 IST). Same weight as the Tokyo brief
+> The game music small panel on bottom isn't visible and cool. Steering is too assisted. Steering and physics is poor, world of
+> detail is bad too. Add a cockpit view as well, switchable by Tab. Rain isn't fluid, city doesn't feel neon enough or detailed
+> like Cyberpunk either.
+
+- Their laptop has a strong graphics card (i9 and RTX 4070), so judge the look at HIGH: it is not a weak machine problem.
+- Steering: assist off by default on keys and truly off when off (no hidden pull to the road or the heading); slip and
+  counter-steer belong to the player. Touch keeps a light assist. Say what the assist does in the menu.
+- Cockpit view: a modelled cabin (wheel that turns, lit dials, mirror, rain on the glass, wipers). Tab cycles views; Tab must
+  not also move focus while driving, and the pad needs a button for it.
+- Rain: streaks that follow the car's speed, splashes, spray, drops running over the glass, ripples in the puddles.
+- City: far more signs, layered depth, street clutter, steam, people, wires, haze lit by the signs. Neon in the original sense:
+  the density of that genre, never that game's brands, districts, signs or cars.
+- The present panel is a YouTube embed, only on screen while paused, and it said "This video is unavailable" in our test browser.
+  Do not rest the game's music on an embed: the built-in synth should be the default and the embed an extra.
+- Music panel: bigger, readable, handsome, with the track name, a moving level and next and mute; clear of the thumb controls.
+
+### Redline: done at 18:00 on the 22nd, do not redo
+- Home page car: sharp at the screen's own resolution, seated on the road. Helmet, suit lights, true lean and hang-off posture
+  (the lean used to be wiped by `pose()`). "Back to arcade" on the menu, pause and results.
+- Still poor: how the bike steers and feels. Lean should lead the turn (counter-steer), and slow the change of direction.
+
+### KAZE: the owner's third list (22 December, with two pictures of chapter 1)
+> Huge difference in BG animation style. Maybe reduce the FPS too, to make it feel slower, more brushstroke like. The whole
+> experience should be involving. I liked the cut scene, make it more emphatic too.
+
+- What the pictures show: the scenery is soft watercolour with grain and bleeding edges; the ronin is a hard black cut-out with
+  crisp vector edges, a plain white sword with a thin outline and no paper in him. Bring them together from both sides: dry-brush
+  edges, ink that thins and pools, grain through the black, the same paper and the same key colour on figures and land.
+- The big tree's trunk is a flat grey wedge with straight edges under a painted crown, and its rope band floats. Paint it properly.
+- The site's scanlines lie over the game: turn them off on game pages.
+- Hold drawings longer (on threes and fours, about 8 a second, contact frames longest); scenery boils at the same rate.
+  Input, movement and hits stay at full rate: the drawing is slow, the controls are not.
+- Also theirs: "Unnatural running on this one, and an issue with the motion and ground interface." In the picture the ground is a
+  loose stroke at several heights and in places missing: the ronin's feet sit under one stroke, the spearman runs above another
+  with both feet tucked and nothing planted. Give the ground one readable line the soles meet; lock the planted foot to the world
+  through its whole contact; match step length to speed; body drops on contact and rises on push-off; a touch of ink where a
+  foot lands. Redraw the foes' runs (the spearman hops upright with his spear level: lean him in, long strides, weight behind it).
+- Cut scenes: longer holds, bigger figures, stronger light and dark, silence before the cut, one stroke that crosses the screen.
+
 ### KAZE: finish
 - The owner's last verdict on the figures: too crowded, too much paint, clunky, also in motion.
 - Done: calm brush, nothing laid past the cloth, sliding step, each cut of a combo has its own drawing, two foes at most,

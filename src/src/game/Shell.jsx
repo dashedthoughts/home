@@ -290,7 +290,7 @@ export default function Shell() {
 
       {phase === 'garage' && (
         <div className={`rl-garage ${ready ? 'in' : ''}`}>
-          <header className="rl-top"><Link to="/arcade">Arcade</Link><Link to="/">Portfolio</Link></header>
+          <header className="rl-top"><Link to="/arcade">‹ Back to arcade</Link><Link to="/">Portfolio</Link></header>
           <section className="rl-panel">
             <h1>REDLINE</h1>
             <p className="rl-story">{STORY.title}</p>
@@ -307,7 +307,7 @@ export default function Shell() {
             </div>
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).map(([k, m]) => [k, m.name])} onChange={(v) => update({ mode: v })} />
             <p className="rl-mode">{MODES[cfg.mode].blurb}</p>
-            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => begin()} disabled={!ready}>{ready ? 'Drive' : 'Warming up'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>More</button></div>
+            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => begin()} disabled={!ready}>{ready ? 'Drive' : 'Warming up'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>More</button><Link className="rl-btn" to="/arcade">Arcade</Link></div>
           </section>
           <aside className="rl-loop">
             <CircuitMap names>{LABELS.map(([id, t, x, y, a]) => <text key={id} x={x} y={y} textAnchor={a}>{t}</text>)}<path className="rl-map__start" d={`M${spot(0, 0, -34)[0]} ${spot(0, 0, -34)[1]}L${spot(0, 0, 34)[0]} ${spot(0, 0, 34)[1]}`} /></CircuitMap>
@@ -326,6 +326,7 @@ export default function Shell() {
               {cfg.mode === 'free' && <button type="button" className="rl-btn" onClick={() => { togglePause(false); eng()?.park(); }}>Park here</button>}
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
               <button type="button" className="rl-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>More</button>
+              <Link className="rl-btn" to="/arcade">Back to arcade</Link>
             </div>
             {!touch && <dl className="rl-keys">{[['↑ ↓ ← →', 'Drive (or WASD)'], ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Boost'], ['C', 'Camera'], ['R', 'Restart'], ['M', 'Mute']].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
@@ -360,7 +361,8 @@ export default function Shell() {
             <div className="rl-end__btns">
               <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => begin()}>{final.mode === 'race' ? 'Race again' : 'Go again'}</button>
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
-              {final.mode !== 'trial' && final.best > 0 ? <button type="button" className="rl-btn" onClick={() => begin({ mode: 'trial' })}>Beat that lap</button> : <Link className="rl-btn" to="/">Portfolio</Link>}
+              {final.mode !== 'trial' && final.best > 0 ? <button type="button" className="rl-btn" onClick={() => begin({ mode: 'trial' })}>Beat that lap</button> : null}
+              <Link className="rl-btn" to="/arcade">Back to arcade</Link>
             </div>
           </section>
         </div>

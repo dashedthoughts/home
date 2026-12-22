@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 
-export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13 };
-const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM } = SLOT;
+export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
+const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -79,7 +79,7 @@ class Mesh {
 const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
 
 // ---------------------------------------------------------------- the shader
-const PAL = 14;
+const PAL = 15;
 export function vehicleMaterial({ glass = false, instanced = false } = {}) {
   const u = {
     ...U,
@@ -190,7 +190,7 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(PAINT, paint.body, 0.08, 0.04, paint.flake ?? 0.4, 0); set(STRIPE, paint.stripe, 0.05, 0.08, 0, 0);
   set(TRIM, '#08080a', 0.045, 0.12, 0, 0); set(RUBBER, '#111113', 0.035, 0.8, 0, 0); set(METAL, '#6c7078', 0.55, 0.3, 0, 0);
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, tail, 0.04, 0.1, 0, 0.9); set(CLOTH, cloth, 0.03, 0.8, 0, 0); set(DRL, drl, 0.04, 0.1, 0, 1.6);
-  set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, '#1040ff', 0.04, 0.1, 0, 0.12); set(RIM, rim, 0.5, 0.2, 0, 0);
+  set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, '#1040ff', 0.04, 0.1, 0, 0.12); set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
   return mat;
 }
 
@@ -454,6 +454,44 @@ export function buildTow() {
 }
 
 // ---------------------------------------------------------------- TSUBAME and its rider
+// The rider's helmet: a smooth dark shell drawn to a point at the jaw, a visor that wraps to the ears, and lines of light laid
+// into it. Ours, not anybody's film prop: the light runs brow to nape, once along the jaw, and once down the back.
+function helmet(r, hi) {
+  const cs = Math.cos(0.1), sn = Math.sin(0.1);
+  const at = (u, v, k = 1) => { // u round the head from the face, v up and down
+    const cu = Math.cos(u), su = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v), f = Math.max(0, cu), bk = Math.max(0, -cu), low = Math.max(0, -sv);
+    const x = 0.117 * su * cv ** 0.85 * (1 - 0.3 * low * f) * (1 - 0.14 * bk), y = (sv > 0 ? 0.13 : 0.122) * sv + 0.012 * bk * cv, z = -(cu > 0 ? 0.142 : 0.158) * cu * cv ** 0.9 - 0.05 * f * f * Math.max(0, Math.sin(-2 * v)) + 0.02 * bk * bk * Math.max(0, Math.sin(2.4 * v));
+    return [x * k, 1.325 + (y * cs - z * sn) * k, -0.33 + (y * sn + z * cs) * k];
+  };
+  const P = Math.PI;
+  r.surf((u, v) => at(u, v), lin(-P, P, hi ? 40 : 18), lin(-P / 2 + 0.02, P / 2 - 0.02, hi ? 24 : 11), TRIM);
+  const top = curve([[-1.5, 0.12], [-0.9, 0.42], [0, 0.56], [0.9, 0.42], [1.5, 0.12]]), bot = curve([[-1.5, 0.02], [-0.9, -0.16], [0, -0.3], [0.9, -0.16], [1.5, 0.02]]);
+  r.surf((u, t) => at(u, bot(u) + (top(u) - bot(u)) * t, 1.022), lin(-1.5, 1.5, hi ? 30 : 14), lin(0, 1, hi ? 8 : 4), LENS);
+  const line = (path, u0, u1, w, n) => r.surf((u, t) => at(u, path(u) + t * w, 1.034), lin(u0, u1, hi ? n : n >> 1), [-1, 0, 1], LINE);
+  const brow = curve([[0, 0.66], [0.9, 0.52], [1.55, 0.2], [2.2, 0.06], [2.85, -0.3]]), jaw = curve([[0, -0.62], [0.6, -0.44], [1.3, -0.2], [2, -0.12]]);
+  line((u) => brow(Math.abs(u)), -2.85, 2.85, 0.042, 60); line((u) => jaw(Math.abs(u)), -1.9, 1.9, 0.032, 40);
+  r.surf((v, t) => at(P + (t * 0.055) / Math.max(0.3, Math.cos(v)), v, 1.034), lin(0.02, 1.25, hi ? 16 : 8), [-1, 0, 1], LINE);
+}
+
+// How a rider corners: the hips slide off the seat to the inside, the shoulders go further and lower, the head goes with them but
+// stays nearly level and looks through the bend, the inside knee opens, the outside one grips. Hands and feet stay where they are.
+function hang(geo, rest, parts, lean) {
+  const k = Math.max(-1, Math.min(1, lean / 0.85)), s = Math.sign(k), m = Math.abs(k), P = geo.attributes.position.array, C = (t) => Math.max(0, Math.min(1, t));
+  const ro = lean * 0.5, yw = -lean * 0.55, cr = Math.cos(ro), sr = Math.sin(ro), cy = Math.cos(yw), sy = Math.sin(yw);
+  for (const [name, a, b] of parts) for (let i = a * 3; i < b * 3; i += 3) {
+    let x = rest[i], y = rest[i + 1], z = rest[i + 2];
+    if (name === 'back') { const h = C((y - 0.95) / 0.32); x += s * m * (0.1 + 0.11 * h); y -= m * (0.025 + 0.055 * h); }
+    else if (name === 'head') { let X = x, Y = y - 1.25, Z = z + 0.25; const X1 = X * cy + Z * sy; Z = -X * sy + Z * cy; X = X1 * cr - Y * sr; Y = X1 * sr + Y * cr; x = X + s * m * 0.27; y = Y + 1.25 - m * 0.085; z = Z - 0.25; }
+    else if (name === 'arm') { const w = C((y - 0.88) / 0.36), q = w * w * (3 - 2 * w); x += s * m * 0.205 * q; y -= m * 0.08 * q; }
+    else if (name === 'thigh' || name === 'shin') {
+      const inside = x * s > 0, t = name === 'thigh' ? 1 - C((z + 0.02) / 0.44) : C((y - 0.42) / 0.37), hip = name === 'thigh' ? 1 - t : 0; // t = 1 at the knee
+      x += s * m * ((inside ? 0.25 : 0.035) * t + 0.1 * hip); y -= m * ((inside ? 0.05 : -0.01) * t + 0.025 * hip); if (inside) z += m * 0.07 * t;
+    }
+    P[i] = x; P[i + 1] = y; P[i + 2] = z;
+  }
+  geo.attributes.position.needsUpdate = true;
+}
+
 export function buildBike(q = 1) {
   const m = new Mesh(), g = new Mesh(), hi = q > 0.6, a = hi ? 16 : 9, b = hi ? 16 : 9, W = 0.31, zf = -0.72, zr = 0.7;
   const lamps = { head: [[0, 0.86, -0.86]], tail: [[0, 0.98, 0.98]], pipe: [[0.16, 0.565, 0.76]] };
@@ -478,18 +516,23 @@ export function buildBike(q = 1) {
   m.tube([[0.1, 0.4, 0.05, 0.035, 0.035], [0.15, 0.42, 0.35, 0.05, 0.05], [0.16, 0.56, 0.72, 0.055, 0.055]], METAL, 6, hi ? 14 : 8); m.cyl(0.16, 0.565, 0.735, 0.04, 0.04, 0.02, RUBBER, 'z', 10);
   body([[0, 0.65, zf - 0.26, 0.03, 0.01], [0, 0.68, zf - 0.02, 0.075, 0.03], [0, 0.6, zf + 0.26, 0.06, 0.015]], PAINT, 0.6); // front guard
   g.surf((t, u) => { const z = -0.78 + t * 0.36; return [Math.sin(u) * (0.07 + 0.09 * t), 0.955 + 0.2 * t * (0.55 + 0.45 * Math.cos(u)) + 0.03 * Math.cos(u), z]; }, lin(0, 1, 8), lin(-1.5, 1.5, 11), LENS);
-  // ---- the rider, tucked in
-  const r = new Mesh();
-  r.tube([[0, 0.98, 0.46, 0.15, 0.13], [0, 1.1, 0.3, 0.17, 0.14], [0, 1.24, 0.05, 0.19, 0.13], [0, 1.27, -0.14, 0.2, 0.11], [0, 1.24, -0.24, 0.08, 0.08]], CLOTH, a, b, 0.85); // back
-  r.tube([[0, 1.24, 0.24, 0.05, 0.03], [0, 1.35, 0.08, 0.075, 0.05], [0, 1.355, -0.08, 0.06, 0.04], [0, 1.33, -0.16, 0.03, 0.02]], STRIPE, 8, 8); // hump
-  r.ball(0, 1.31, -0.34, 0.125, 0.135, 0.155, PAINT, hi ? 20 : 12, hi ? 14 : 8, [0.1, 0, 0]); r.ball(0, 1.315, -0.378, 0.113, 0.068, 0.135, LENS, hi ? 18 : 10, hi ? 10 : 6); r.tube([[0, 1.445, -0.36, 0.035, 0.006], [0, 1.44, -0.25, 0.04, 0.012], [0, 1.36, -0.17, 0.03, 0.01]], STRIPE, 6, 6);
-  r.mirrorX(() => {
-    r.tube([[0.17, 1.25, -0.12, 0.07, 0.07], [0.27, 1.06, -0.12, 0.055, 0.055], [0.29, 0.9, -0.33, 0.045, 0.045]], CLOTH, 8, 9); r.ball(0.28, 0.86, -0.36, 0.045, 0.045, 0.055, RUBBER, 8, 6); r.ball(0.19, 1.27, -0.12, 0.075, 0.065, 0.08, STRIPE, 10, 7);
-    r.tube([[0.09, 0.97, 0.42, 0.1, 0.1], [0.23, 0.87, 0.18, 0.085, 0.09], [0.25, 0.79, -0.02, 0.065, 0.07]], CLOTH, 8, 9); r.ball(0.265, 0.79, -0.045, 0.062, 0.07, 0.06, STRIPE, 9, 7);
-    r.tube([[0.25, 0.78, -0.02, 0.062, 0.065], [0.23, 0.6, 0.2, 0.055, 0.06], [0.2, 0.44, 0.36, 0.045, 0.05]], CLOTH, 8, 9); r.tube([[0.2, 0.46, 0.4, 0.045, 0.05], [0.2, 0.39, 0.28, 0.045, 0.035], [0.2, 0.38, 0.18, 0.035, 0.025]], RUBBER, 5, 8);
+  // ---- the rider, tucked in. Each part keeps its range of points so the body can move (see hang below)
+  const r = new Mesh(), parts = [], part = (name, fn) => { const c = r.c; fn(); parts.push([name, c, r.c]); };
+  part('back', () => {
+    r.tube([[0, 0.98, 0.46, 0.15, 0.13], [0, 1.1, 0.3, 0.165, 0.135], [0, 1.23, 0.05, 0.175, 0.12], [0, 1.25, -0.14, 0.175, 0.1], [0, 1.22, -0.24, 0.08, 0.08]], CLOTH, a, b, 0.85);
+    r.tube([[0, 1.24, 0.24, 0.05, 0.03], [0, 1.335, 0.08, 0.07, 0.045], [0, 1.34, -0.08, 0.055, 0.035], [0, 1.31, -0.16, 0.03, 0.02]], TRIM, 8, 8); // hump, with the light down its spine
+    r.tube([[0, 1.15, 0.44, 0.008, 0.005], [0, 1.275, 0.24, 0.011, 0.006], [0, 1.38, 0.08, 0.012, 0.006], [0, 1.374, -0.08, 0.008, 0.005]], LINE, 12, 6);
   });
+  part('head', () => helmet(r, hi));
+  part('arm', () => r.mirrorX(() => {
+    r.tube([[0.16, 1.23, -0.1, 0.066, 0.066], [0.31, 1.04, -0.05, 0.05, 0.052], [0.285, 0.9, -0.32, 0.038, 0.04]], CLOTH, 9, 9); r.ball(0.28, 0.87, -0.35, 0.042, 0.042, 0.055, RUBBER, 8, 6); r.ball(0.178, 1.245, -0.1, 0.07, 0.06, 0.08, TRIM, 10, 7);
+    r.tube([[0.24, 1.235, -0.1, 0.006, 0.006], [0.364, 1.05, -0.045, 0.006, 0.006], [0.326, 0.905, -0.31, 0.005, 0.005]], LINE, 9, 5);
+  }));
+  part('thigh', () => r.mirrorX(() => r.tube([[0.09, 0.97, 0.42, 0.1, 0.1], [0.23, 0.87, 0.18, 0.085, 0.09], [0.25, 0.79, -0.02, 0.065, 0.07]], CLOTH, 8, 9)));
+  part('shin', () => r.mirrorX(() => { r.ball(0.265, 0.79, -0.045, 0.062, 0.07, 0.06, TRIM, 9, 7); r.tube([[0.25, 0.78, -0.02, 0.062, 0.065], [0.23, 0.6, 0.2, 0.055, 0.06], [0.2, 0.44, 0.36, 0.045, 0.05]], CLOTH, 8, 9); r.tube([[0.314, 0.76, -0.01, 0.005, 0.005], [0.287, 0.6, 0.2, 0.006, 0.006], [0.246, 0.45, 0.35, 0.005, 0.005]], LINE, 8, 5); }));
+  part('foot', () => r.mirrorX(() => r.tube([[0.2, 0.46, 0.4, 0.045, 0.05], [0.2, 0.39, 0.28, 0.045, 0.035], [0.2, 0.38, 0.18, 0.035, 0.025]], RUBBER, 5, 8)));
   const wheel = (w) => { const n = new Mesh(), h = w / 2, R = W, T = Math.PI * 2, sg = hi ? 36 : 18; n.surf((i, t) => { const c = Math.cos(i), s = Math.sin(i); return [h * s, Math.cos(t) * (R - 0.07 + 0.07 * c), Math.sin(t) * (R - 0.07 + 0.07 * c)]; }, lin(-2.2, 2.2, 12), lin(0, T, sg), RUBBER); n.surf((x, t) => [x, Math.cos(t) * (R - 0.085), Math.sin(t) * (R - 0.085)], [-h * 0.7, h * 0.7], lin(0, T, sg), RIM); for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const A = (k / 5) * T + s * 0.13; n.box(0, Math.cos(A) * 0.13, Math.sin(A) * 0.13, 0.03, 0.2, 0.018, RIM, { rx: A }); } n.cyl(0, 0, 0, 0.045, 0.045, w * 0.8, TRIM, 'x', 12); for (const s of [-1, 1]) n.cyl(s * (h * 0.62), 0, 0, 0.135, 0.135, 0.006, METAL, 'x', sg, false); return n.build(); };
-  return { body: m.build(), rider: r.build(), glass: g.build(), wheelGeos: [wheel(0.12), wheel(0.19)], wheels: [[0, W, zf, 1], [0, W, zr, 1]], wr: W, tw: 0.15, lamps, L: 2.05, W: 0.3 };
+  return { body: m.build(), rider: r.build(), parts, glass: g.build(), wheelGeos: [wheel(0.12), wheel(0.19)], wheels: [[0, W, zf, 1], [0, W, zr, 1]], wr: W, tw: 0.15, lamps, L: 2.05, W: 0.3 };
 }
 
 // ---------------------------------------------------------------- a drivable vehicle: body on springs, wheels that steer and turn
@@ -503,7 +546,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
-  if (bike) { body.add(rider); add(G.rider, mat, rider); }
+  const rideGeo = bike ? G.rider.clone() : null; let hung = 0;
+  if (bike) { body.add(rider); add(rideGeo, mat, rider); }
   const gl = add(G.glass, glass); gl.renderOrder = 6;
   const wheels = G.wheels.map(([x, y, z, sg], i) => {
     const hub = new THREE.Group(); hub.position.set(x, y, z); root.add(hub);
@@ -522,11 +566,13 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     /** pose the springs: pitch (nose up +), roll (leans right +), heave, steer angle, wheel travel in metres since last call */
     pose(pitch, roll, heave, steer, travel) {
       v.spinA = (v.spinA - travel / v.wr) % (Math.PI * 2); v.steer = steer;
-      if (bike) { root.rotation.z = 0; body.rotation.set(pitch, 0, 0); body.position.y = heave; for (const w of wheels) { w.spin.rotation.x = v.spinA; w.hub.rotation.y = w.front ? -steer * 0.4 : 0; w.hub.position.y = w.y; } return; }
+      if (bike) { body.rotation.set(pitch, 0, 0); body.position.y = heave; for (const w of wheels) { w.spin.rotation.x = v.spinA; w.hub.rotation.y = w.front ? -steer * 0.4 : 0; w.hub.position.y = w.y; } return; }
       body.rotation.set(pitch, 0, -roll); body.position.y = heave;
       for (const w of wheels) { w.spin.rotation.x = v.spinA; w.hub.rotation.y = w.front ? -steer : 0; }
     },
-    dispose() { mat.dispose(); glass.dispose(); },
+    /** the rider's weight, lean in radians (right +) */
+    ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
+    dispose() { mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
   return v;
 }

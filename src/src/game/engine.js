@@ -14,7 +14,10 @@ export const getAudio = () => (audioSingleton ||= createAudio());
 export function webglAvailable() {
   try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch { return false; }
 }
-const HERO = { ...QUALITY.low, pixels: 0.42e6, bloom: 0.3, reach: 620 };
+// The first thing anybody sees gets a sharp picture: a full pixel for every point on a laptop, and it climbs from there if the machine is quick.
+const HERO = isPhone() ? { ...QUALITY.low, pixels: 0.95e6, samples: 4, bloom: 0.3, reach: 620 } : { ...QUALITY.balanced, pixels: 1.6e6, bloom: 0.35, mirror: 0.35, reach: 800 };
+const HERO_LIGHT = { ...QUALITY.low, pixels: 0.42e6, bloom: 0.3, reach: 620 }; // what a machine that cannot hold it gets instead
+const SHARP = 2.6; // times the pixel budget a quick machine may climb to
 
 export function createRedline(canvas, opts = {}) {
   const onTick = opts.onTick || (() => {}), onEvent = opts.onEvent || (() => {});
@@ -27,15 +30,18 @@ export function createRedline(canvas, opts = {}) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; onEvent({ type: 'context-lost' }); });
   renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the final pass does both
   renderer.info.autoReset = false;
+  // a real graphics card starts at full sharpness; anything else starts modest and climbs if it has time to spare
+  const strong = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return /RTX|GTX 1[06-9]|RX [5-9]\d{3}|Arc.*A[57]|Apple M\d/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch { return false; } })();
 
   const audio = lite ? null : getAudio();
   const sim = createSim({ mode: opts.mode || 'attract', config: cfg, onEvent: handle });
   const world = createWorld(renderer, cfg, { lite });
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
-  let effective = resolveQuality(cfg.quality), scale = 1;
-  const q = () => (lite ? HERO : QUALITY[effective]);
-  const pixelRatio = () => { const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight); return Math.max(0.45, Math.min(window.devicePixelRatio || 1, Math.sqrt(q().pixels / (w * h)))) * scale; };
+  let effective = resolveQuality(cfg.quality), scale = strong && !isPhone() && (lite || cfg.quality === 'auto') ? Math.sqrt(SHARP) : 1, ceil = Infinity;
+  let hero = HERO;
+  const q = () => (lite ? hero : QUALITY[effective]);
+  const pixelRatio = () => { const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight); return Math.max(0.45, Math.min(window.devicePixelRatio || 1, Math.sqrt(q().pixels / (w * h)) * scale)); };
   const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom });
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
@@ -150,9 +156,11 @@ export function createRedline(canvas, opts = {}) {
     frameAvg += (raw * 1000 - frameAvg) * 0.03;
     if (frameAvg > 21) { slowFor += raw; fastFor = 0; } else if (frameAvg < 17.6) { fastFor += raw; slowFor = 0; } else slowFor = fastFor = 0;
     if (now - lastScale < 4000) return;
-    if (slowFor > 2 && scale > 0.7) { scale = Math.max(0.7, scale - 0.15); slowFor = 0; lastScale = now; resize(); }
-    else if (slowFor > 3 && cfg.quality === 'auto' && effective !== 'low' && !lite) { effective = 'low'; scale = 1; slowFor = 0; lastScale = now; rebuild(); onEvent({ type: 'quality-auto', to: 'low' }); }
-    else if (fastFor > 9 && scale < 1) { scale = Math.min(1, scale + 0.15); fastFor = 0; lastScale = now; resize(); }
+    const top = Math.min(ceil, lite || cfg.quality === 'auto' ? Math.sqrt(isPhone() ? 1.6 : SHARP) : 1), sharp = renderer.getPixelRatio() >= (window.devicePixelRatio || 1) * 0.99;
+    if (slowFor > 2 && scale > 0.7) { scale = Math.max(0.7, scale - 0.15); ceil = Math.max(1, scale); slowFor = 0; lastScale = now; resize(); } // it could not hold that: do not try it again
+    else if (slowFor > 3 && lite && hero !== HERO_LIGHT) { hero = HERO_LIGHT; scale = ceil = 1; slowFor = 0; lastScale = now; rebuild(); }
+    else if (slowFor > 3 && cfg.quality === 'auto' && effective !== 'low' && !lite) { effective = 'low'; scale = ceil = 1; slowFor = 0; lastScale = now; rebuild(); onEvent({ type: 'quality-auto', to: 'low' }); }
+    else if (fastFor > (scale < 1 ? 9 : 4) && scale < top && !sharp) { scale = Math.min(top, scale + 0.2); fastFor = 0; lastScale = now; resize(); }
   }
 
   const T = {}, near = [];
@@ -207,7 +215,7 @@ export function createRedline(canvas, opts = {}) {
       const pq = cfg.quality; cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
       sim.configure(cfg); world.applyConfig(cfg);
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
-      if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); scale = 1; rebuild(); }
+      if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); scale = 1; ceil = Infinity; rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
     park() { sim.park(); },

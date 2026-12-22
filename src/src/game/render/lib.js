@@ -280,7 +280,7 @@ export function shadeMaterial() {
   return base({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     vertexShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = instanceColor.r; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`,
-    fragmentShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vec2 p = abs(vUv - .5) * 2.; vec2 q = max(p - vec2(.55, .68), 0.) / vec2(.45, .32); float a = smoothstep(1., 0., length(q)); gl_FragColor = vec4(0., 0., 0., a * a * vA); }`,
+    fragmentShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vec2 p = abs(vUv - .5) * 2.; vec2 q = max(p - vec2(.22, .5), 0.) / vec2(.78, .5); float a = 1. - smoothstep(0., 1., length(q)); gl_FragColor = vec4(0., 0., 0., a * vA); }`,
   });
 }
 // the lookout deck: wet concrete with the bay in it, one warm pool of light, painted bays
