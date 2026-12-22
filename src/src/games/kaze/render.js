@@ -5,7 +5,7 @@ import { INK, rng, clamp, lerp, makeCanvas, rgba, mix, makePaper, makeGrain, rib
 import { CHAPTERS, groundH, ATK, COMBAT, BOSSES, HAIKU, BOSS_LINES, DIFF, OPENINGS, DEATH_LINES, SHRINE_LINE, ARMS, armsAt, storyOf } from './data.js';
 import { makePlates, plateStep, HINT } from './plates.js';
 import { drawScene, preloadScene, dropScenes } from './scenes.js';
-import { Cast, show, drawFrame, newFig, chooseRonin, roninSet, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC } from './actors.js';
+import { Cast, show, drawFrame, newFig, chooseRonin, roninSet, chooseFoe, chooseDuel, newSlash, drawSlash, slashEnd, drawShield, dryLine, SC, sizeOf } from './actors.js';
 import { P as PT, standoffPose } from './sim.js';
 import { Cine } from './cine.js';
 import { World } from './world.js'; // the painted world: sky, land, weather, wind, transitions (see world.js)
@@ -58,6 +58,7 @@ export class Renderer {
       zoom = clamp(fit, 1, s.arena.boss ? 1.32 : 1.28) + (s.arena.boss ? this.red2 * 0.06 : 0);
     }
     else if (s.phase === 'ending') { tx = px + 60; zoom = 0.92; }
+    if (s.lesson && s.lesson.t > 1 && s.arena) { const f = s.foes.find((q) => q.boss), far = f ? Math.abs(f.x - px) : 0; tx = far > 260 ? px + (f && f.x > px ? 1 : -1) * 90 : tx; zoom = far > 260 ? 1 : zoom; }
     if (this.reduced && zoom > 1) zoom = 1 + (zoom - 1) * 0.5;
     if (!c.init) { c.x = tx; c.y = -groundH(this.ch, px); c.zoom = zoom; c.init = true; }
     const kk = 1 - Math.exp(-dt * (s.phase === 'standoff' ? 1.6 : 3.2));
@@ -82,9 +83,8 @@ export class Renderer {
     if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World());
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
-    if (this.giftDue && !this.cine.active && s.phase === 'play' && (this.giftDue.t -= ui.paused ? 0 : dt) <= 0) { this.cine.start('gift', this.giftDue.arm); this.giftDue = null; }
     if (this.cine.active) { if (mode !== 'play') this.cine.on = null; else if (this.cine.draw(g, ui.paused ? 0 : dt, { W, H, reduced: this.reduced, labels: ui.labels })) return; } // a grand scene owns the screen
-    this.cine.idle(); { const b = s.arena && s.arena.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
+    this.cine.idle(); { const bf = s.arena && s.arena.boss && s.foes.find((f) => f.boss), b = bf && bf.boss; if (b && this.cineFor !== b) { this.cineFor = b; this.cine.warm(b); } }
     if (mode === 'play' && this.drawStory(g, s, W, H, 1)) return; // a painting of that night owns the screen
     this.updateCamera(s, dt, mode);
     if (!this.pm) this.pm = makePlates();
@@ -163,7 +163,7 @@ export class Renderer {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = C.paper; g.fillRect(0, 0, W, H);
     this.worldTransform(g, 1);
     g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); for (let x = this.v.camX - 900; x < this.v.camX + 900; x += 20) { const y = -groundH(this.ch, x); x === this.v.camX - 900 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
-    for (const F of this.lastFigs) if (F[0].st === 3) drawFrame(g, F[0], F[1], F[2], F[3], F[4]);
+    for (const F of this.lastFigs) if (F[0].st === 3) drawFrame(g, F[0], F[1], F[2], F[3], F[4], 1, F[5]);
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   // ---------- the wind (world.js writes it) ----------
@@ -181,7 +181,7 @@ export class Renderer {
   // a kill: hit-stop, the painted fall along the cut, a still moment, then the ink bleeds away. A beaten boss kneels and stays.
   castChapter(ch) {
     if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1);
-    const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) S.add(f); if (e.boss) { S.add(e.boss); S.add('x_ren'); S.add('x_' + e.boss); } } this.cineFor = null; this.giftDue = null; for (const a of armsAt(ch + 1)) if (ARMS[a].fig) S.add(ARMS[a].fig); this.cast.chapter([...S]);
+    const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) S.add(f); if (e.boss) { S.add(e.boss); S.add('x_ren'); S.add('x_' + e.boss); } } this.cineFor = null; for (const a of armsAt(ch + 1)) if (ARMS[a].fig) S.add(ARMS[a].fig); this.cast.chapter([...S]);
     const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash']) R.warm(k);
     this.armWarm = null;
   }
@@ -192,6 +192,7 @@ export class Renderer {
     if (!f.boss) { const pk = this.cast.p.get(who), L = (c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? ['die1', 'die5', 'die3'] : ['die2', 'die4', 'die3']).filter((n) => pk && pk.clips && pk.clips[n] && n !== this.lastVar); if (L.length) clip = L[(Math.random() * L.length) | 0]; } this.lastVar = clip;
     for (const q of s.foes) if (q !== f && !q.boss && q.st !== 'dead' && Math.abs(q.x - f.x) < 460) { const F2 = this.figs.get(q.id); if (F2 && pkHas(this.cast, q.type, 'fear')) F2.act = { n: 'fear', t: -Math.random() * 0.12 }; } // the others see it
     if (!s.foes.some((q) => q !== f && q.st !== 'dead')) this.pfig.after = s.p.st === 'heavy' ? 'zan1' : s.p.st === 'counter' ? 'zan2' : 'zan3';
+    for (const q of this.corpses) if (!q.boss) q.hurry = 1; // the ones before him are already ink
     this.corpses.push({ who, clip, x: f.x, face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
     this.hitstop = Math.max(this.hitstop, c.boss ? 8 : 5); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) { S.red = 1; S.dry = 0.42; } }
   }
@@ -200,7 +201,7 @@ export class Renderer {
       const c = this.corpses[i]; if (this.hitstop <= 0) c.t += dt; const wait = c.wait || 0, t = Math.max(0, c.t - wait), D = c.D || (c.D = c.boss ? 2.2 : (pkHas(this.cast, c.who, c.clip) || {}).dur || 1.3), land = c.boss ? 1.4 : D * 0.72;
       const x = c.x + c.dir * c.slide * (1 - Math.pow(1 - clamp(t / 0.5, 0, 1), 2)), y = -groundH(this.ch, x);
       if (t >= land && !c.landed) { c.landed = true; this.shake = Math.max(this.shake, 0.25); for (let j = 0; j < 12; j++) this.spawn(MOTE, x + (Math.random() - 0.4) * 60 * c.dir, y - 3, (Math.random() - 0.5) * 80, -14 - Math.random() * 14, 0.9, 3 + Math.random() * 3, INK); }
-      let al = 1; if (!c.boss) { const still = D + 3.2; al = clamp(1 - (t - still) / 1.4, 0, 1); if (t > still && Math.random() < 0.5) this.spawn(MOTE, x + (Math.random() - 0.5) * 70, y - Math.random() * 16, wind * 30, -14, 1.5, 3 + Math.random() * 4, INK); if (al <= 0) { this.corpses.splice(i, 1); continue; } }
+      let al = 1; if (!c.boss) { const still = c.hurry ? D : D + 2.2; al = clamp(1 - (t - still) / 1.4, 0, 1); if (t > still && Math.random() < 0.5) this.spawn(MOTE, x + (Math.random() - 0.5) * 70, y - Math.random() * 16, wind * 30, -14, 1.5, 3 + Math.random() * 4, INK); if (al <= 0) { this.corpses.splice(i, 1); continue; } }
       g.globalAlpha = 0.14 * al; g.fillStyle = INK; g.beginPath(); g.ellipse(x - c.face * 14 * clamp(t, 0, 1), y + 1, 26, 3.5, 0, 0, 6.3); g.fill();
       show(this.cast, g, c.fig, c.who, c.clip === 'fall' && t > 2.2 && this.cast.has(c.who, 'down') ? { n: 'down', t } : { n: wait && c.t < wait ? c.hold : c.clip, t: wait && c.t < wait ? 0 : t }, x, y, c.face, al);
     }
@@ -219,7 +220,7 @@ export class Renderer {
         case 'cut': { const fg = this.figs.get(c.id); const dir = Math.sign(c.x - s.p.x) || 1; if (fg) { fg.sqv = 5; fg.kick = dir * (c.dmg > 1 ? 9 : 5); } this.hitstop = Math.max(this.hitstop, c.dmg > 1 ? 3 : 2); this.nudge.x += dir * (c.dmg > 1 ? 4 : 2); }
           /* [inkfx] spatter is InkFx.burst */ this.shake = Math.max(this.shake, c.dmg > 1 ? 0.6 : 0.3); break;
         case 'riposte': this.hitstop = 4; this.nudge.x += Math.sign(c.x - s.p.x) * 5; if (s.arena && s.arena.boss && !this.reduced) this.inkFrame = 2; /* [inkfx] spatter is InkFx.burst */ this.shake = 0.8; this.flash = 0.6; break;
-        case 'kill': { this.killT = this.time; this.killed(s, c); if (c.boss && !ui.manual) this.cine.start('fall', c.boss); if (c.boss) this.fallLine = { t0: this.time, boss: c.boss }; if (c.boss && !this.reduced) this.inkFrame = 3; const fig = this.figs.get(c.id); if (fig) fig.dieT = this.time; /* [inkfx] the kill's ink is InkFx (burst, strands, pool) */ if (c.boss) { this.flash = 1; this.shake = 1; } break; }
+        case 'kill': { this.killT = this.time; this.killed(s, c); if (c.boss && !ui.manual) this.cine.start(c.how === 'ran' ? 'ran' : 'fall', c.boss); if (c.boss) this.fallLine = { t0: this.time, boss: c.boss }; if (c.boss && !this.reduced) this.inkFrame = 3; const fig = this.figs.get(c.id); if (fig) fig.dieT = this.time; /* [inkfx] the kill's ink is InkFx (burst, strands, pool) */ if (c.boss) { this.flash = 1; this.shake = 1; } break; }
         case 'parry': case 'reflect': this.expr = { k: 'wide', t: 0.7 };
           { const fo = s.foes.find((q) => q.id === c.id), atk = fo && fo.atk ? fo.atk : '', last = this.pfig.lastParry; let kind = atk === 'sweep' ? 'low' : atk === 'overhead' || atk === 'cut2' ? 'high' : last === 'turn' ? 'high' : 'turn'; if (kind === last && atk !== 'sweep' && atk !== 'overhead') kind = kind === 'high' ? 'turn' : 'high';
             this.pfig.pfx = { t: 0, big: true }; this.pfig.lastParry = kind; } this.hitstop = 3; { const fg = this.figs.get(c.id); if (fg) fg.kick = Math.sign(c.x - s.p.x) * 6; this.pfig.kick = -s.p.face * 4; } if (this.red > 0.5 && !this.reduced) this.inkFrame = 1; /* [inkfx] the parry mark is InkFx.parryAt */ this.flash = Math.max(this.flash, 0.5); break;
@@ -244,7 +245,7 @@ export class Renderer {
         case 'crushed': this.pfig.kick = -s.p.face * 12; this.hitstop = Math.max(this.hitstop, 4); this.shake = Math.max(this.shake, 0.9); this.sparks(c.x, gy(c.x) - 60, 8); break;
         case 'domino': { const fg = this.figs.get(c.id); if (fg) fg.kick = Math.sign(c.x - s.p.x) * 8; this.shake = Math.max(this.shake, 0.4); for (let i = 0; i < 6; i++) this.spawn(MOTE, c.x, gy(c.x) - 4, (Math.random() - 0.5) * 120, -20 - Math.random() * 30, 0.6, 3, INK); break; }
         case 'swap': this.swapT = this.time; this.pfig.ghosts.length = 0; this.pfig.tr = null; this.pfig.cn = ''; for (let i = 0; i < 8; i++) this.spawn(MOTE, c.x + (Math.random() - 0.5) * 20, gy(c.x) - 40 - Math.random() * 30, (Math.random() - 0.5) * 120, -30 - Math.random() * 40, 0.5, 2.5 + Math.random() * 2.5, INK); break;
-        case 'gift': this.giftT = this.time; if (!ui.manual) this.giftDue = { arm: c.arm, t: 2.7 }; this.cast.pack('x_' + ARMS[c.arm].fig).warm('guardidle'); this.dissolveAt(s.p.x, gy(s.p.x), acc, 24, true); break;
+        case 'gift': this.giftT = this.time; if (!ui.manual) this.cine.start('gift', c.arm); this.dissolveAt(s.p.x, gy(s.p.x), acc, 24, true); break;
         case 'gust': this.pfig.call = 1; if (this.world) this.world.callWind(c.x, c.tx); break;
         case 'socut': this.zan = 1.1; this.hitstop = 5; if (s.so) { this.corpses.push({ who: s.so.type, clip: 'die2', hold: this.cast.has(s.so.type, 'sotell') ? 'sotell' : 'idle', wait: 0.72, x: s.so.oppX, face: -1, fig: this.ofig, t: 0, dir: 1, slide: 0, landed: false }); this.ofig = newFig(); } this.cutFx = { t: 0, x: s.so ? s.so.oppX : c.x }; this.flash = this.reduced ? 0 : 0.9; this.redPulse = this.reduced ? 0.4 : 1; break;
         case 'clear': if (c.boss) this.expr = { k: 'win', t: 2.5 }; this.sheathe = 0; { const l = this.vicLast ?? -1; let v = Math.floor(Math.random() * 3); if (v === l) v = (v + 1) % 3; this.vic = v; this.vicLast = v; } this.addGust(1, 1.3); break;
@@ -305,7 +306,7 @@ export class Renderer {
       this.shadow(g, fx, who === 'brute' || who === 'hyoe' || who === 'gonroku' ? 34 : 26);
       const strike = f.st === 'act' && f.atk !== 'shoot'; const geo = show(this.cast, g, fig, who, fig.sel, fx + jit, fy, f.face); if (!geo) continue; fig.lastGeo = geo; this.lastFigs.push(fig.shown);
       if (f.shield) { fig.shield = 1; const push = f.st === 'act' && f.atk === 'bash' ? 26 : f.st === 'block' ? -5 : 0, up = (f.guard || 0) >= 0.6 || f.st === 'block' || push; drawShield(g, geo.Hd[0] + f.face * (up ? 25 + push : 15), fy - (up ? 3 : 1), up ? 0.03 : 0.16, f.face); }
-      if (strike && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + 4), fx, fy, f.face, { foe: 1, dry: 0.16, w: f.boss ? 1.5 : 1, red: ATK[f.atk].red ? 1 : 0 }); this.slashes.push(fig.sl); } } }
+      if (strike && fig.slFor !== f.atk + s.tick % 1) { if (!fig.sl) { const S3 = geo.c.seg3; if (S3) { fig.sl = newSlash(geo.c, Math.max(0, S3[0] - 1), Math.min(geo.c.n - 1, S3[0] + 4), fx, fy, f.face, { foe: 1, size: sizeOf(who), dry: 0.16, w: f.boss ? 1.5 : 1, red: ATK[f.atk].red ? 1 : 0 }); this.slashes.push(fig.sl); } } }
       if (fig.sl) { if (strike) { fig.sl.x = fx; fig.sl.y = fy; fig.sl.hf = geo.i; } else { fig.sl.hf = null; fig.sl = null; } }
       if (f.boss === 'gonroku' && f.st === 'act' && f.atk === 'lunge' && !fig.slammed && f.stt > 0.06) { fig.slammed = true; this.crack(fx + f.face * 78, -groundH(this.ch, fx + f.face * 78), f.face); this.shake = Math.max(this.shake, 0.6); }
       if (f.st !== 'act') fig.slammed = false;
@@ -323,7 +324,7 @@ export class Renderer {
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; for (let j = 0; j < 5; j++) this.spawn(MOTE, x2 + (Math.random() - 0.5) * 10, y2, -p.face * (30 + Math.random() * 60), -12 - Math.random() * 20, 0.5, 2.5 + Math.random() * 2, INK); if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
     this.lastP = { x: px }; this.shadow(g, px, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick;
     // a dodge leaves his own wet print on the air
-    const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 17) GH.push([...fig.shown, 1]); } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[5] -= dt * 4.6; if (q[5] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[5] * 0.34); }
+    const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
     if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
     const geo = show(this.cast, g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut

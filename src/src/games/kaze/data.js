@@ -112,7 +112,7 @@ export const COMBAT = {
   // before the window opens or after it closes still wins; the first standoff runs its clock at drawTeachSlow from the tell
   drawTell: 0.42, drawGrace: 0.08, drawTeachSlow: 0.4,
   parryEarly: 0.1, parryHold: 0.32, parrySpam: 0.25,
-  bossIntro: 3.4, introGap: 200, // a boss speaks from this far away for this long before the duel begins
+  bossIntro: 1.4, introGap: 200, // a boss speaks from this far away before the duel begins (speech()); after a death he only waits this long
   dashT: 0.16, // the dash through a foe crosses in this long (ease-out), the rest of the dodge is the skid and recovery
   turnT: 0.12, // a foe whose back is to the ronin turns to face him after this long
   vaultReach: 140, vaultPast: 110, // a dodge toward a foe this close dashes through him, landing this far past his hip
@@ -130,7 +130,7 @@ export const CHAPTERS = [
     id: 1, key: 'bamboo', jp: '竹の朝', en: 'Bamboo Morning', accent: '#8fae74', paper: '#efe8d5', ground: 'grass', len: 6600, wind: 0.45,
     groundPts: [[0, 0], [1500, 10], [2400, -10], [3300, 20], [4200, 46], [4750, 46], [5200, 20], [6600, 20]],
     ev: [
-      { t: 'shrine', x: 300 }, { t: 'fight', x: 1250, foes: ['bandit'] }, { t: 'hidden', x: 2050, id: 'c1h' },
+      { t: 'shrine', x: 300 }, { t: 'fight', x: 1250, foes: ['bandit'], say: 'Put that down, and walk on.' }, { t: 'hidden', x: 2050, id: 'c1h' },
       { t: 'fight', x: 2750, foes: ['bandit', 'bandit'] }, { t: 'standoff', x: 3450, foes: ['bandit'], feints: [0, 0] },
       { t: 'shrine', x: 3950 }, { t: 'haiku', x: 4480 }, { t: 'fight', x: 5100, foes: ['bandit', 'archer'] },
       { t: 'shrine', x: 5700 }, { t: 'boss', x: 6150, boss: 'gonroku' },
@@ -140,10 +140,10 @@ export const CHAPTERS = [
     id: 2, key: 'terraces', jp: '黄金の棚田', en: 'Golden Terraces', accent: '#c8963a', paper: '#f0e3c6', ground: 'earth', len: 6900, wind: 0.35,
     groundPts: [[0, 0], [800, 0], [900, -22], [1700, -22], [1800, -44], [2600, -44], [2700, -22], [3600, -22], [3700, 0], [4800, 0], [4900, 22], [6900, 22]],
     ev: [
-      { t: 'shrine', x: 260 }, { t: 'fight', x: 1150, foes: ['spear'] },
+      { t: 'shrine', x: 260 }, { t: 'haiku', x: 960 }, { t: 'fight', x: 1500, foes: ['spear'], say: 'Ten years we have watched this road.' },
       { t: 'fox', x: 1950, path: [2280, 2620], id: 'fox1' },
       { t: 'fight', x: 3050, foes: ['bandit', 'spear'] }, { t: 'standoff', x: 3650, foes: ['bandit', 'bandit'], feints: [0, 1] },
-      { t: 'shrine', x: 4150 }, { t: 'haiku', x: 4620 }, { t: 'fight', x: 5300, foes: ['spear', 'archer'] },
+      { t: 'shrine', x: 4150 }, { t: 'fight', x: 5100, foes: ['spear', 'archer'] },
       { t: 'shrine', x: 5950 }, { t: 'boss', x: 6420, boss: 'ono' },
     ],
   },
@@ -151,9 +151,9 @@ export const CHAPTERS = [
     id: 3, key: 'torii', jp: '千の鳥居', en: 'A Thousand Gates', accent: '#c4442b', paper: '#ece8de', ground: 'stone', len: 6900, wind: 0.3,
     groundPts: [[0, 0], [600, 0], [1400, 120], [1850, 120], [2600, 250], [3050, 250], [3800, 370], [4350, 370], [5100, 480], [6600, 480], [6900, 480]],
     ev: [
-      { t: 'shrine', x: 250 }, { t: 'fight', x: 950, foes: ['archer', 'bandit'] }, { t: 'hidden', x: 1650, id: 'c3h' },
-      { t: 'fight', x: 2250, foes: ['brute'] }, { t: 'standoff', x: 2850, foes: ['bandit', 'duelist'], feints: [1, 2] },
-      { t: 'shrine', x: 3250 }, { t: 'haiku', x: 4100 }, { t: 'fight', x: 4800, foes: ['brute', 'archer'] },
+      { t: 'shrine', x: 250 }, { t: 'standoff', x: 1000, foes: ['bandit', 'duelist'], feints: [1, 2], say: 'Forty of us started. Hand it over.' }, { t: 'hidden', x: 1750, id: 'c3h' },
+      { t: 'fight', x: 2450, foes: ['archer', 'bandit'] },
+      { t: 'shrine', x: 3250 }, { t: 'haiku', x: 3500 }, { t: 'fight', x: 4150, foes: ['brute'] }, { t: 'fight', x: 4850, foes: ['brute', 'archer'] },
       { t: 'shrine', x: 5450 }, { t: 'boss', x: 5980, boss: 'shizu' },
     ],
   },
@@ -161,10 +161,9 @@ export const CHAPTERS = [
     id: 4, key: 'snow', jp: '雪の峠', en: 'The Snow Pass', accent: '#6d8fb4', paper: '#e7e6e1', ground: 'snow', len: 7000, wind: 0.75,
     groundPts: [[0, 0], [1000, 30], [2000, 10], [3000, 60], [4000, 40], [5000, 80], [6000, 60], [7000, 60]],
     ev: [
-      { t: 'shrine', x: 250 }, { t: 'fight', x: 1000, foes: ['bandit', 'bandit'] },
+      { t: 'shrine', x: 250 }, { t: 'fight', x: 1000, foes: ['duelist', 'archer'], say: 'The lord is dead. We still want it.' },
       { t: 'fox', x: 1700, path: [2020, 2380], id: 'fox2' },
-      { t: 'fight', x: 2800, foes: ['brute', 'bandit'] }, { t: 'standoff', x: 3450, foes: ['bandit', 'spear', 'duelist'], feints: [1, 2] },
-      { t: 'shrine', x: 3950 }, { t: 'haiku', x: 4450 }, { t: 'fight', x: 5250, foes: ['duelist', 'archer'] },
+            { t: 'shrine', x: 3950 }, { t: 'haiku', x: 4450 }, { t: 'standoff', x: 5250, foes: ['bandit', 'spear', 'duelist'], feints: [1, 2] },
       { t: 'shrine', x: 6000 }, { t: 'boss', x: 6500, boss: 'hyoe' },
     ],
   },
@@ -197,7 +196,7 @@ export const PROLOGUE = [
   'Ten years ago soldiers came to the Hayase school at night, and it burned.',
   'You were sixteen. You ran, with the master\'s sword in your arms.',
   'You have called yourself a thief ever since.',
-  'Then a letter. "Come home. Bring the sword."',
+  'Then a letter. "Come home. Bring the sword. They will ask you why."',
 ];
 export const OPENINGS = [
   'The bamboo is taller than when you left. It did not wait for you.',
@@ -211,7 +210,7 @@ export const NARRATION = [PROLOGUE.join(' '), ...OPENINGS.slice(1)];
 
 // what each of them saw that night, told on the way to the next chapter
 export const MEMORIES = [
-  ['What Gonroku saw: the roof coming down, and six children under his coat.', 'He counted heads at the river. One was missing. He has been angry for ten years because he counted you.'],
+  ['What Gonroku saw: the roof coming down, and the smallest ones under his coat.', 'He counted heads at the river. One was missing. He has been angry for ten years because he counted you.'],
   ['What \u014cno saw: soldiers who walked past the silver, the rice and the children.', 'They only ever asked one thing. Where is the sword?'],
   ['What Shizu saw: a barefoot boy at the gate, carrying something too long for him.', 'And forty torches, turning to follow him.'],
   ['What Hy\u014de saw: forty pilgrims who asked him to light the pass. They were not pilgrims.', 'He never slept well again. So he lights it for everyone.'],
@@ -229,11 +228,23 @@ export function storyOf(s) {
   const m = MEMORIES[s.ch] || [], o = OPENINGS[Math.min(OPENINGS.length - 1, s.ch + 1)];
   return { from: 0, end: 19, scenes: [['night' + (s.ch + 1), 0, 20]], lines: [[m[0], 1.4, 7], [m[1], 7.5, 13.4], [o, 14.6, 18.6]].filter((l) => l[0]) };
 }
+// one for each chapter, said once at each shrine
 export const DEATH_LINES = [
-  'The grass is soft here. Get up when you\'re ready.',
-  'The wind waited. It will wait again.',
-  'Breathe. The road has not gone anywhere.',
+  'The grass is soft here. Get up.',
+  'The frogs did not even stop.',
+  'She will only sweep around you.',
+  'The snow is warm. Do not believe it.',
+  'He can hear you breathing. Get up.',
 ];
+// the last duel cannot be won with a cut: he has to be shown (sim.js, 'lesson')
+export const LESSON = ['Again. As you did that night.', 'Run, boy.'];
+// How tall everyone stands beside the ronin (1). Every drawing of a person, in a fight or in a grand scene, is scaled by this.
+export const SIZE = { bandit: 0.98, archer: 0.97, spear: 1, duelist: 1, brute: 1.1, gonroku: 1.1, ono: 1, shizu: 0.94, hyoe: 1.13, sotetsu: 0.97 };
+// What a master says before the duel, line by line: [text, from, to] in seconds after he appears, and when it is over.
+export function speech(id) {
+  const out = []; let t = 0.4; for (const x of BOSS_LINES[id].before) { const d = Math.min(3.2, 1.2 + x.length / 26); out.push([x, t, t + d]); t += d + 0.25; }
+  return { lines: out, end: t + 0.45 };
+}
 export const SHRINE_LINE = 'Someone left rice here. Rest.';
 // What each of them says before the duel, and as they fall.
 export const BOSS_LINES = {
@@ -265,7 +276,7 @@ export const HAIKU = [
   { jp: '朝焼け', en: 'Morning glow', lines: [
     ['Petals in the well', 'Rain on the old roof', 'Tea steam at sunrise'],
     ['two cups set out on the step', 'my hands smell of oil and rain', 'someone has swept the doorway'],
-    ['I am home, I think', 'nothing in my hands', 'the wind goes on north'] ] },
+    ['I can smell the rice', 'the gate is open', 'my hands will not rest'] ] },
 ];
 
 export const CHARMS = {
