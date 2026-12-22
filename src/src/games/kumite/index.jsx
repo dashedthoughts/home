@@ -470,6 +470,7 @@ export default function NeonKumite({ onExit }) {
   // ---------- render
   const showTouch = screen === 'fight' && !paused && !overlay && (settings.touch === 'on' || (settings.touch === 'auto' && coarse)) && mode !== 'attract';
   if (eng.current) eng.current.R.touch = (settings.touch === 'on' || (settings.touch === 'auto' && coarse)) && mode !== 'attract';
+  if (eng.current) eng.current.R.empty = screen === 'stage';
   const E = eng.current;
   const ladder = arcade ? arcade.ladder : [];
   const p1ch = FIGHTERS[pick.p1];

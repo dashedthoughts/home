@@ -185,7 +185,7 @@ export function makeAnimator(id) {
     const intro = S.phase === 'intro' && S.round === 1 && A.intro; let mvx = f.x - lastX;
     // walk-ons: the drawing starts off to the side and travels in
     if (intro) { const I = K.INTRO[id], n = I.run || I.walk || 0; const v = (I.run ? 9.4 : 2.9); const nd = -v * Math.max(0, n - S.pt) * 1; const skid = I.run && S.pt >= n && S.pt < n + 1 ? 0 : 0; mvx = (nd - A.dx + skid) * f.face; if (key === '') { A.dx = nd; mvx = 0; } A.dx = nd; }
-    else A.dx = 0;
+    else A.dx = (A.off || 0) * f.face; // see breathe(): a little air between two bodies that stand close
     lastX = f.x;
     if (f.face !== face) { // turn on the spot: relabel, then let the blend carry the hips and shoulders round through the camera
       face = f.face; last = mirror(last); vel = mirror(vel, true); off = mirror(off, true); ov = mirror(ov, true); ft = [ft[1], ft[0]]; key += '!';
@@ -256,7 +256,7 @@ export function makeAnimator(id) {
     const C = f.st === 'grab' && f.grab && L.grab[f.grab.mv]; let on = 0; if (C && C.grip && d.st === 'held') for (let i = 0; i < C.grip.length; i += 2) if (f.sf >= C.grip[i] && f.sf <= C.grip[i + 1]) on = 1;
     gw += (on - gw) * (on ? 0.42 : 0.5); if (gw < 0.02) { gw = 0; return; } if (d.st !== 'held' && gw < 0.5) { gw = 0; return; }
     const p = A.pose, N = A.J.N; const to = (q) => [((d.x + (D.dx || 0) * d.face + q[0] * d.face * D.sc - f.x) * f.face) / sc - N[0], (d.y + q[1] * D.sc - f.y) / sc - N[1], q[2]];
-    const V = D.J; const a = to([(V.N[0] * 2 + V.SL[0]) / 3, (V.N[1] * 2 + V.SL[1]) / 3 - 8, V.SL[2] * 0.6]), b = to([(V.W[0] + V.N[0] * 1.4 + V.SR[0]) / 3.4, (V.W[1] + V.N[1] * 1.4 + V.SR[1]) / 3.4, V.SR[2] * 0.7 + 4]);
+    const V = D.J; const a = to([(V.N[0] * 2 + V.SL[0]) / 3, (V.N[1] * 2 + V.SL[1]) / 3 - 24, V.SL[2] * 0.6]), b = to([(V.W[0] + V.N[0] * 1.4 + V.SR[0]) / 3.4, (V.W[1] + V.N[1] * 1.4 + V.SR[1]) / 3.4 - 12, V.SR[2] * 0.7 + 4]);
     const e = sm(gw); for (const [k, q, wd] of [['l', a, 1], ['r', b, f.grab && f.grab.mv === 'SU' && f.sf < 34 && f.sf > 8 ? 0 : 1]]) { p[CI[k + 'x']] = lerp(p[CI[k + 'x']], q[0], e * wd); p[CI[k + 'y']] = lerp(p[CI[k + 'y']], q[1], e * wd); p[CI[k + 'z']] = lerp(p[CI[k + 'z']], q[2], e * wd); }
     A.J = solve(id, p); A.hands = [5, 5];
   };
@@ -274,5 +274,11 @@ export function makeAnimator(id) {
   // the striking hand or foot, for smears and for the hitbox check
   A.tip = (f) => { const m = f.st === 'atk' && FIGHTERS[id].moves[f.mv]; return m && m.hit ? tipOf(A.J, m, ['HL', 'HR', 'BL', 'BR', 'KL', 'KR', 'EL', 'ER']) : null; };
   return A;
+}
+// Two people standing toe to toe read as one shape. The rules keep their distance; the drawings stand up to ten units further back each, eased, with the feet still planted.
+const APART = new Set(['idle', 'walk', 'crouch', 'guard', 'block', 'hit', 'atk', 'land', 'jsq', 'win', 'tech']);
+export function breathe(S, A0, A1) {
+  const [a, b] = S.f, d = Math.abs(a.x - b.x), on = a.y < 1 && b.y < 1 && APART.has(a.st) && APART.has(b.st); const w = on ? clamp((122 - d) * 0.5, 0, 10) : 0, s = a.x <= b.x ? -1 : 1;
+  for (const [A, q] of [[A0, s], [A1, -s]]) { const o = A.off || 0; A.off = Math.abs(w * q - o) < 0.05 ? w * q : o + (w * q - o) * 0.16; }
 }
 export const WALK_STRIDE = (id) => K.GAIT[id].stride;

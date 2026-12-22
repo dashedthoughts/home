@@ -2,7 +2,7 @@
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
 import { makeStamp, makeCloth, stepCloth, clothLocal, FACES } from './figure.js';
-import { makeAnimator, stillPose } from './anim.js';
+import { makeAnimator, stillPose, breathe } from './anim.js';
 import { solve } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
 import { drawHud } from './hud.js';
@@ -56,7 +56,7 @@ export function createRenderer(canvas) {
           vf.a.struck(e.str, react);
           // one thin mark per hit, in the air between the two of them: level with the striking limb, on the near edge of the body, never on it
           const limb = att.st === 'atk' && af.a.limbOf(att.mv), edge = def.x - side * FIGHTERS[def.id].hw * 0.95; let y = e.y; if (limb && !e.seq) y = clamp(att.y + af.a.limbAt(att.mv, limb)[1] * af.a.sc, 14, def.y + FIGHTERS[def.id].hh - 14); if (e.seq) y = def.y + 60 + rnd() * 50;
-          mark(edge, y, e.str, e.counter ? '#ff6a4d' : '#ffe27a', side);
+          mark(edge + (vf.a.off || 0), y, e.str, e.counter ? '#ff6a4d' : '#ffe27a', side);
           if (!R.reduced) { R.cam.shake = Math.max(R.cam.shake, [0.6, 1.4, 2.6, 4][e.str] * (e.seq ? 0.6 : 1)); R.cam.pv += side * [0.4, 1, 2, 3][e.str]; if (e.str >= 2) R.cam.zv += e.str * 0.004; }
           audio && audio.hit(e.str, e.counter); stageEvent(R.stage, 'hit', e.str, e.x);
           break;
@@ -114,6 +114,7 @@ export function createRenderer(canvas) {
     R.supOff = (R.supOff || 0) + ((R.superT > 4 ? 1 : 0) - (R.supOff || 0)) * 0.2;
     if (R.drone.cast > 0) R.drone.cast--;
     tickStage(R.stage, S);
+    S.f.forEach((f, i) => bind(i, f.id)); breathe(S, R.fr[0].a, R.fr[1].a);
     S.f.forEach((f, i) => { bind(i, f.id).a.tick(f, S.f[1 - i], S); });
     S.f.forEach((f, i) => { R.fr[i].a.grip(f, S.f[1 - i], R.fr[1 - i].a); });
     S.f.forEach((f, i) => {
@@ -145,10 +146,10 @@ export function createRenderer(canvas) {
     const headY = H * (R.portrait ? 0.15 : 0.13), lowY = Math.max(baseGy, H * 0.95), topW = Math.max(...S.f.map((f) => f.y + FIGHTERS[f.id].hh * 1.04));
     // the camera rises with a jump, then pulls back a little: heads never go under the bars and the feet on the ground stay in the picture
     const ks0 = cameraScale(W, H, R.portrait, touchL, sep), ks = ks0 * Math.max(0.74, Math.min(1, (lowY - headY) / (topW * ks0 * cam.zoom))); cam.base = cam.base && !opts.snap ? cam.base + (ks - cam.base) * 0.12 : ks;
-    const scale = cam.base * cam.zoom * breathe * (1 + (R.portrait ? 0.42 : S.phase === 'ko' ? 0.24 : 0.2) * fo);
+    const scale = cam.base * cam.zoom * breathe * (1 + (R.portrait ? 0.42 : touchL ? 0.06 : 0.2) * fo);
     const gyT = Math.min(lowY, Math.max(baseGy, headY + topW * cam.base * cam.zoom));
     cam.gyOff = (cam.gyOff || 0) + (gyT - baseGy - (cam.gyOff || 0)) * (opts.snap ? 1 : 0.2);
-    const gy = Math.round(baseGy + cam.gyOff + (R.portrait ? fo * H * 0.05 : touchL ? H * (0.18 * sm(R.supOff || 0) + 0.075 * fo * (1 - (R.supOff || 0))) : -H * 0.05 * sm(R.supOff || 0)));
+    const gy = Math.round(baseGy + cam.gyOff + (R.portrait ? fo * H * 0.05 : touchL ? H * (0.14 * sm(R.supOff || 0) + 0.075 * fo * (1 - (R.supOff || 0))) : -H * 0.05 * sm(R.supOff || 0)));
     const half = W / scale / 2;
     let cx = (a.x + b.x) / 2 + cam.push; cx = cx + (cam.fx - cx) * fo;
     cx = Math.max(STAGE_L + Math.min(half, (STAGE_R - STAGE_L) / 2) - 24, Math.min(STAGE_R - Math.min(half, (STAGE_R - STAGE_L) / 2) + 24, cx));
@@ -156,7 +157,8 @@ export function createRenderer(canvas) {
     cam.x += (cx - cam.x) * (opts.snap ? 1 : 0.25); cam.scale = scale; cam.gy = gy; cam.W = W; cam.H = H; cam.t = R.t; cam.lowFx = R.lowFx;
     const shx = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0, shy = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0; R.shx = shx; R.shy = shy;
     const toS = (x, y) => [(x - cam.x) * scale + W / 2 + shx, gy - y * scale + shy];
-    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
+    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
+    if (R.empty) return; // the stage list shows the place, not the fight
     const sup = R.superT > 0;
     if (sup) superBack(S, W, H, toS);
     // each fighter is drawn once, to its own canvas; the body, its reflection are stamps of that drawing
@@ -222,7 +224,7 @@ export function createRenderer(canvas) {
   // Suzu's drone: a small moth-winged quadcopter that hangs behind her shoulder and swoops in front to fire
   function drawDrone(f, sx, sy, s) {
     const m = moveOf(f), d = R.drone; const casting = (f.st === 'atk' && m && (m.proj || f.mv === 'SU') && f.mf < m.st + m.ac + 8) || (R.superT > 0 && R.superBy === f.side); const low = f.st === 'atk' && (f.mv === 'S' || f.mv === 'dS');
-    const tx = f.x + f.face * (casting ? 62 : -72), ty = f.y + (casting ? (f.mv === 'SU' ? 112 : f.mv === 'fS' ? 150 : low ? 84 : 92) : 172) + Math.sin(R.frame * 0.05) * 5; if (!d.init || Math.abs(d.x - tx) > 420) { d.x = tx; d.y = ty; d.init = 1; }
+    const tx = f.x + f.face * (casting ? 62 : -90), ty = f.y + (casting ? (f.mv === 'SU' ? 112 : f.mv === 'fS' ? 150 : low ? 84 : 92) : 156) + Math.sin(R.frame * 0.05) * 5; if (!d.init || Math.abs(d.x - tx) > 420) { d.x = tx; d.y = ty; d.init = 1; }
     if (d.f !== R.frame) { d.vx = (d.vx || 0) * 0.72 + (tx - d.x) * 0.075; d.vy = (d.vy || 0) * 0.72 + (ty - d.y) * 0.075; d.x += d.vx; d.y += d.vy; d.f = R.frame; }
     const x = sx + (d.x - f.x) * R.cam.scale, y = sy - (d.y - f.y) * R.cam.scale;
     ctx.save(); ctx.translate(x, y); ctx.rotate(clamp((d.vx || 0) * 0.03, -0.4, 0.4)); ctx.scale(s * f.face, s); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 6, 0, 18, '#00f0ff', 0.35); ctx.globalCompositeOperation = 'source-over';
@@ -258,8 +260,6 @@ export function createRenderer(canvas) {
       if (f.st !== 'atk' || f.mv !== 'SU' || f.id !== 'suzu') continue; const m = moveOf(f); if (f.mf < m.st || f.mf >= m.st + m.ac) continue; const u = f.mf - m.st, open = Math.min(1, (u + 1) / 4) * Math.min(1, (m.ac - u) / 5);
       const [x0, y0] = toS(f.x + f.face * 66, f.y + 111), [x1] = toS(beamEnd(S, f, m), 0); const h = 24 * scale * open * (0.9 + 0.1 * Math.sin(R.frame * 2.1)); const band = (hh, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0, y0 - hh * 0.35); ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.04, y0 - hh, x0 + (x1 - x0) * 0.12, y0 - hh); ctx.lineTo(x1, y0 - hh * 1.1); ctx.lineTo(x1, y0 + hh * 1.1); ctx.lineTo(x0 + (x1 - x0) * 0.12, y0 + hh); ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.04, y0 + hh, x0, y0 + hh * 0.35); ctx.closePath(); ctx.fill(); };
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; band(h, '#00c8f0', 0.6); ctx.globalCompositeOperation = 'source-over'; band(h * 0.5, '#f2ffff', 1); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, x0, y0, h * 1.6, '#9ffcff', 0.7);
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; for (let k = 0; k < 2; k++) { bolt(x0, y0, x1, y0, 14, h * 1.1, k + 1); ctx.stroke(); }
-      ctx.fillStyle = '#d8feff'; for (let k = 0; k < 12; k++) { const t = (R.frame * 0.05 + k / 12) % 1, xx = x0 + (x1 - x0) * t, yy = y0 + Math.sin(k * 3 + R.frame * 0.5) * h * 1.2, q = 7 * scale; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - q * f.face * 1.6, yy - q); ctx.lineTo(xx - q * f.face, yy); ctx.lineTo(xx - q * f.face * 1.6, yy + q); ctx.fill(); }
       ctx.restore();
     }
   }
@@ -303,8 +303,8 @@ export function createRenderer(canvas) {
     const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = R.portrait ? H * 0.12 : Math.min(H * 0.13, 120), y = R.portrait ? H * 0.68 : H * 0.985 - bh, d = left ? 1 : -1; // under their feet
     if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh) { const p = stillPose(f.id, 'portrait'); const st = makeStamp(); const kk = (bh * R.dpr) / 40; st.render(solve(f.id, p.p), kk, { hands: p.H, face: FACES.focus, rim: ch.color, px: kk / R.dpr, lw: 0.8, alt: R.superBy === 1 && S.f[0].id === S.f[1].id }); const J = solve(f.id, p.p); R.cut = { id: f.id, h: bh, st, hx: J.H[0], hy: J.H[1], k: bh / 40 }; }
     ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inT) * W * -d, 0); const band = (o, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-40, y + 6 - o); ctx.lineTo(W + 40, y - 4 - o); ctx.lineTo(W + 40, y + bh - 2 + o); ctx.lineTo(-40, y + bh + 8 + o); ctx.closePath(); }; band(4, '#0d0a14'); ctx.fill(); band(0, ch.color); ctx.fill(); ctx.save(); band(0, ch.color); ctx.clip();
-    const fx = left ? W * 0.3 : W * 0.7; ctx.fillStyle = '#0d0a14'; ctx.globalAlpha = out * 0.25; ctx.beginPath(); ctx.arc(fx, y + bh * 0.5, bh * 0.75, 0, 7); ctx.fill(); ctx.globalAlpha = out; R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * R.cut.k + d * k * 0.25, y + bh * 0.56 + R.cut.hy * R.cut.k, R.cut.k, d); ctx.restore();
-    const sz = Math.min(bh * 0.4, W * 0.07); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * 0.42 : W * 0.58; ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#0d0a14'; ctx.strokeText(mv.name.toUpperCase(), tx, y + bh * 0.48); ctx.fillStyle = '#fff'; ctx.fillText(mv.name.toUpperCase(), tx, y + bh * 0.48); ctx.font = `700 ${Math.max(11, sz * 0.36)}px Rajdhani, sans-serif`; ctx.fillStyle = '#0d0a14'; ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.82);
+    const fx = left ? W * (R.portrait ? 0.2 : 0.3) : W * (R.portrait ? 0.8 : 0.7); ctx.fillStyle = '#0d0a14'; ctx.globalAlpha = out * 0.25; ctx.beginPath(); ctx.arc(fx, y + bh * 0.5, bh * 0.75, 0, 7); ctx.fill(); ctx.globalAlpha = out; R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * R.cut.k + d * k * 0.25, y + bh * 0.56 + R.cut.hy * R.cut.k, R.cut.k, d); ctx.restore();
+    let sz = Math.min(bh * 0.4, W * 0.07); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * (R.portrait ? 0.45 : 0.42) : W * (R.portrait ? 0.55 : 0.58); ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; const room = (left ? W - tx : tx) - 14, nw = ctx.measureText(mv.name.toUpperCase()).width; if (nw > room) { sz *= room / nw; ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; } ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#0d0a14'; ctx.strokeText(mv.name.toUpperCase(), tx, y + bh * 0.48); ctx.fillStyle = '#fff'; ctx.fillText(mv.name.toUpperCase(), tx, y + bh * 0.48); ctx.font = `700 ${Math.max(11, sz * 0.36)}px Rajdhani, sans-serif`; ctx.fillStyle = '#0d0a14'; ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.82);
     ctx.restore();
   }
   return R;

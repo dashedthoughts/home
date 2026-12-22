@@ -4,7 +4,7 @@
 // a limb goes through the floor, or a strike does not reach its own hitbox on the frame it can hit.
 import { createMatch, step, B } from './sim.js';
 import { FIGHTERS, ROSTER, moveTotal } from './data.js';
-import { makeAnimator, moveClip } from './anim.js';
+import { makeAnimator, moveClip, breathe } from './anim.js';
 import { BODY, JOINTS, V } from './skel.js';
 import { createAI, aiInput } from './ai.js';
 
@@ -33,7 +33,7 @@ export function checkMotion({ verbose = false, matches = 6 } = {}) {
       if (f.st === 'atk' && f.mf === FIGHTERS[f.id].moves[f.mv].st && f.hs === 0 && inputs !== 'ai') { const m = FIGHTERS[f.id].moves[f.mv]; if (m.hit && m.ac && !m.proj && f.mv !== 'SU' && f.mv !== 'dS') { const b = m.hit; let best = 1e9; for (const k of ['HL', 'HR', 'BL', 'BR', 'KL', 'KR', 'EL', 'ER', 'AL', 'AR', 'P', 'N']) { const x = J[k][0] * sc, y = J[k][1] * sc; best = Math.min(best, Math.hypot(Math.max(b[0] - x, 0, x - b[2] - 18), Math.max(b[1] - y, 0, y - b[3]))); } note('reach', best, 14, where); } }
     });
   }
-  const run = (S, A, a, b, mode) => { step(S, a, b); for (const e of S.events) if (e.t === 'hit' || e.t === 'block') A[1 - e.p].struck(e.str, S.f[1 - e.p].react); [0, 1].forEach((i) => A[i].tick(S.f[i], S.f[1 - i], S)); [0, 1].forEach((i) => A[i].grip(S.f[i], S.f[1 - i], A[1 - i])); look(S, A, mode); };
+  const run = (S, A, a, b, mode) => { step(S, a, b); for (const e of S.events) if (e.t === 'hit' || e.t === 'block') A[1 - e.p].struck(e.str, S.f[1 - e.p].react); breathe(S, A[0], A[1]); [0, 1].forEach((i) => A[i].tick(S.f[i], S.f[1 - i], S)); [0, 1].forEach((i) => A[i].grip(S.f[i], S.f[1 - i], A[1 - i])); look(S, A, mode); };
   // 1) every move of every fighter, on its own
   for (const id of ROSTER) for (const mv in FIGHTERS[id].moves) {
     const m = FIGHTERS[id].moves[mv]; if (m.hidden) continue; if (!moveClip(id, mv)) { bad.push(`${id} ${mv} has no clip`); continue; }
