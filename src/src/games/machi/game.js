@@ -6,6 +6,7 @@ import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks
 import { GY } from './core/gen.js';
 import { TEMPLATES } from './core/starters.js';
 import { sleepingBlock, wakeList, REGIONS } from './core/sleep.js';
+import { Pad } from './pad.js';
 import { Life } from './core/life.js';
 import { Editor, rotateStamp, overlapsBox } from './core/editor.js';
 import { Walker } from './core/walker.js';
@@ -25,6 +26,7 @@ export const DEFAULT_HOTBAR = ['wood', 'plaster', 'rooftile', 'glass', 'lantern'
 const DH = 17.35; // the story opens late in the afternoon and each favour moves the evening on
 const PRESETS = {
   opening: { target: [22, 7, 44], yaw: -1.84, pitch: 0.3, dist: 48 }, // the shrine corner, looking down the shopping street
+  openingTall: { target: [17, 9, 38], yaw: -1.8, pitch: 0.36, dist: 47 },
   fly: { target: [44, 14, 47], yaw: -2.35, pitch: 0.6, dist: 118 }, // where the first visit begins
   night: { target: [30, 9, 46], yaw: -1.3, pitch: 0.42, dist: 72 },
   south: { target: [48, 12, 48], yaw: 0, pitch: 0.42, dist: 100 },
@@ -75,8 +77,7 @@ export class Game {
     this.walker = new Walker(w);
     this.renderer.setWorld(w);
     this.renderer.flush();
-    this.orbit = { target: [...PRESETS.opening.target], yaw: PRESETS.opening.yaw, pitch: PRESETS.opening.pitch, dist: PRESETS.opening.dist * this._aspectK() };
-    this.orbitGoal = { ...this.orbit, target: [...this.orbit.target] };
+    this.orbit = this._opening(); this.orbitGoal = this._opening();
     this.sim = { t: 0, trainT: 22, cat: null, petals: new Float32Array(700 * 3), petalV: new Float32Array(600 * 4), nPetals: 0, wet: 0, snow: 0, stepT: 0, sparks: [], shows: [] };
     this.sparkP = new Float32Array(900 * 3); this.sparkC = new Float32Array(900 * 4); this.wakeQ = [];
     this._initCat(); this._initPetals(); this._populate();
@@ -87,6 +88,7 @@ export class Game {
     this.paused = false; this.hidden = false;
     this.frameT = 0; this.ft = 16; this.slowT = 0; this.fastT = 0;
     this.raycaster = new THREE.Raycaster();
+    this.pad = new Pad(this);
     this._bind();
     this._applyEnv();
     this._last = performance.now();
@@ -100,6 +102,8 @@ export class Game {
   get request() { return this.storyOn ? nextRequest(this.req) : null; }
   get resident() { const r = this.request; return r ? RESIDENTS[r.who] : null; }
   _storyHour() { const n = this.req.done.length; return n >= REQUESTS.length ? 21 : n ? REQUESTS[n - 1].hour : DH; }
+  // the first view. A tall screen gets its own: closer in, with the shrine and the cherry tree in the middle
+  _opening() { const k = this._aspectK(), p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; return { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; }
   _startIntro() {
     const k = this._aspectK(), f = PRESETS.fly;
     this.orbit = { ...f, target: [...f.target], dist: f.dist * Math.min(1.3, k) };
@@ -129,6 +133,8 @@ export class Game {
     if (r.walk) { const [x, z, R] = r.walk; if (this.ui.mode === 'walk' && Math.hypot(this.walker.pos[0] - x, this.walker.pos[2] - z) < R) this.completeRequest(r); return; }
     const p = this.requestProgress();
     if (p !== this.ui.reqProgress) { if (p > (this.ui.reqProgress || 0) && p < r.need) this.audio.tick(p / r.need); this.ui.reqProgress = p; this.emit(); }
+    else if (this._missed) this.toast(r.less ? 'Not that one. Look for the crates on the glowing patch.' : `That can stay. ${RESIDENTS[r.who].name} needs one on the glowing patch.`, 3200, 'undo');
+    this._missed = false;
     if (p >= r.need) this.completeRequest(r);
   }
   completeRequest(r) {
@@ -176,7 +182,7 @@ export class Game {
   }
   _regionView(name) {
     const r = REGIONS[name]; if (!r) return null;
-    const own = { homes: [[69, 9, 52], -2.05, 0.3, 34], arches: [[78, 9, 32], -1.1, 0.3, 46], canal: [[36, 7, 78], -1.35, 0.4, 56], east: [[91, 16, 39], -1.0, 0.2, 46], southhomes: [[40, 8, 86], -1.9, 0.4, 60], vending: [[42, 6, 57], 0.3, 0.4, 32] }[name];
+    const own = { karaoke: [[70, 11, 43], -1.5, 0.1, 27], homes: [[69, 9, 52], -2.05, 0.3, 34], arches: [[76, 7, 45], -1.571, 0.16, 34], canal: [[36, 7, 78], -1.35, 0.4, 56], east: [[91, 16, 39], -1.0, 0.2, 46], southhomes: [[40, 8, 86], -1.9, 0.4, 60], vending: [[42, 6, 57], 0.3, 0.4, 32] }[name];
     if (own) return { target: own[0], yaw: own[1], pitch: own[2], dist: own[3] };
     const f = r.fronts ? r.fronts[0] : null; if (!f) return null;
     const x = (r.box[0] + r.box[3]) / 2, tall = r.box[4] > 40 && name !== 'sento';
@@ -184,7 +190,7 @@ export class Game {
   }
   _goTo(v, slow = true) {
     if (this.ui.mode === 'walk') return;
-    const k = Math.min(1.7, this._aspectK()); this._userActed = true;
+    const k = Math.min(v.k || 1.7, this._aspectK()); this._userActed = true;
     let yaw = v.yaw;
     // a street view stays between the two rows of shops, however far a tall screen pushes it back
     if (v.street) { const s = Math.acos(Math.min(1, 8 / (v.dist * k * Math.cos(v.pitch)))); yaw = v.street > 0 ? -s : s - Math.PI; }
@@ -195,7 +201,7 @@ export class Game {
   _finale() {
     this.life.gatherAt(15, 42, 8);
     this.sim.shows = [{ t: 0, next: 0.6, end: this.reduced ? 4 : 26 }];
-    this.ui.drift = false; this.ui.hour = Math.max(this.ui.hour, 20.8);
+    this.ui.drift = false; this.ui.hour = Math.max(this.ui.hour, 20.8); this._finT = 1.3;
     this.audio.fanfare();
   }
   requestAction(a) {
@@ -326,7 +332,7 @@ export class Game {
   _shell(x, y, z) {
     const sets = [['#ffd45a', '#fff3c8'], ['#ff5a8a', '#ffd0dc'], ['#5ad8ff', '#e2f8ff'], ['#b58aff', '#f0e2ff'], ['#ff7a3a', '#ffe08a'], ['#8dff6a', '#f2ffd0']], s = sets[(Math.random() * sets.length) | 0];
     const N = this.reduced ? 40 : 130, R = 15 + Math.random() * 9;
-    for (let i = 0; i < N; i++) { const u = 1 - 2 * (i + 0.5) / N, a = i * 2.39996, q = Math.sqrt(1 - u * u), k = R * (i % 3 ? 1 : 0.55), c = parseInt(s[i % 3 ? 0 : 1].slice(1), 16); this._spark([x, y, z], [Math.cos(a) * q * k, u * k, Math.sin(a) * q * k], 1.7 + Math.random() * 0.8, [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], 1.15, true, 3.4, 1.25); }
+    for (let i = 0; i < N; i++) { const u = 1 - 2 * (i + 0.5) / N, a = i * 2.39996, q = Math.sqrt(1 - u * u), k = R * (i % 3 ? 1 : 0.55), c = parseInt(s[i % 3 ? 0 : 1].slice(1), 16); this._spark([x, y, z], [Math.cos(a) * q * k, u * k, Math.sin(a) * q * k], 1.7 + Math.random() * 0.8, [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], 1.75, true, 3.4, 1.25); }
     this.audio.boom();
   }
   _petalStep(h) {
@@ -366,7 +372,9 @@ export class Game {
     if (this._askT > 0) { this._askT -= h; if (this._askT <= 0) { this._askT = null; this._ask(); } }
     if (this._wakeT > 0) { this._wakeT -= h; if (this._wakeT <= 0) this._wake(this._wakeR, true); }
     this._wakeStep(h);
-    for (const q of S.shows) { q.t += h; if (q.t > q.next && q.t < q.end) { q.next = q.t + (q.t > q.end - 4 ? 0.28 : 0.7 + Math.random() * 0.9); const walk = ui.mode === 'walk', a = walk ? this.walker.yaw : this.orbit.yaw, c = walk ? this.walker.pos : this.orbit.target; const f = walk ? 62 : 30, o = (Math.random() - 0.5) * 56; this._shell(c[0] - Math.sin(a) * f + Math.cos(a) * o, (walk ? 40 : 46) + Math.random() * 16, c[2] - Math.cos(a) * f - Math.sin(a) * o); } }
+    // the last favour ends at the red gate, with the sky in the picture and the pointer free again
+    if (this._finT > 0) { this._finT -= h; if (this._finT <= 0) { this.setMode('build'); this._goTo({ target: [32, 12, 45], yaw: -1.62, pitch: 0.09, dist: 46, k: 1.25 }); } }
+    for (const q of S.shows) { q.t += h; if (q.t > q.next && q.t < q.end) { q.next = q.t + (q.t > q.end - 4 ? 0.24 : 0.4 + Math.random() * 0.7); const walk = ui.mode === 'walk', a = walk ? this.walker.yaw : this.orbit.yaw, c = walk ? this.walker.pos : this.orbit.target; const f = walk ? 62 : 38, o = (Math.random() - 0.5) * 40; this._shell(c[0] - Math.sin(a) * f + Math.cos(a) * o, 34 + Math.random() * 17, c[2] - Math.cos(a) * f - Math.sin(a) * o); } }
     this.life.step(h, this.renderer.camera.position);
     S.wet += ((ui.rain ? 1 : 0) - S.wet) * Math.min(1, h * 0.5);
     this._catStep(h);
@@ -417,7 +425,7 @@ export class Game {
       this.ui.mode = 'walk';
       if (!['place', 'remove'].includes(this.ui.tool)) this.ui.tool = 'place';
       this.renderer.setGhost(null); this.renderer.setStampGhost(null);
-      if (!this.touch) this.requestLock();
+      if (!this.touch && !this.ui.pad) this.requestLock();
     } else {
       this.ui.mode = 'build';
       if (document.pointerLockElement) try { document.exitPointerLock(); } catch { /* fine */ }
@@ -483,9 +491,8 @@ export class Game {
         this.walker.yaw = Math.atan2(-(tx - x), -(tz - z)); this.walker.pitch = Math.atan2(ty - e[1], Math.hypot(tx - x, tz - z));
       } else {
         if (this.ui.mode !== 'build') { this.ui.mode = 'build'; }
-        const dist = p.dist * this._aspectK();
-        this.orbitGoal = { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist };
-        this.orbit = { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist };
+        const v = () => (preset === 'opening' ? this._opening() : { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist: p.dist * this._aspectK() });
+        this.orbitGoal = v(); this.orbit = v();
       }
       this._cameraStep(0);
       this.emit();
@@ -532,13 +539,13 @@ export class Game {
       const [x, y, z] = this._placeCell(h);
       if (!this._canPlaceAt(x, y, z)) return false;
       const id = this._selectedId();
-      if (ed.place(x, y, z, id)) { this.audio.pop(now, BLOCKS[id].sound); this.renderer.pop(x, y, z, id); this.puff(x, y, z, 7, id); this._catNotice(x, y, z); this._placed(); return true; }
+      if (ed.place(x, y, z, id)) { this.audio.pop(now, BLOCKS[id].sound); this.renderer.pop(x, y, z, id); this.puff(x, y, z, 7, id); this._catNotice(x, y, z); this._placed(tool); return true; }
     } else if (tool === 'remove') {
       if (h.ground) return false;
-      if (ed.remove(h.x, h.y, h.z)) { this.audio.thud(BLOCKS[h.id].sound); this.puff(h.x, h.y, h.z, 16, h.id); this._placed(); return true; }
+      if (ed.remove(h.x, h.y, h.z)) { this.audio.thud(BLOCKS[h.id].sound); this.puff(h.x, h.y, h.z, 16, h.id); this._placed(tool); return true; }
     } else if (tool === 'paint') {
       if (h.ground) return false;
-      if (ed.place(h.x, h.y, h.z, this._selectedId())) { this.audio.pop(now, 'paint'); this.renderer.pop(h.x, h.y, h.z, this._selectedId()); this.puff(h.x + h.nx * 0.6, h.y, h.z + h.nz * 0.6, 8, this._selectedId()); this._placed(); return true; }
+      if (ed.place(h.x, h.y, h.z, this._selectedId())) { this.audio.pop(now, 'paint'); this.renderer.pop(h.x, h.y, h.z, this._selectedId()); this.puff(h.x + h.nx * 0.6, h.y, h.z + h.nz * 0.6, 8, this._selectedId()); this._placed(tool); return true; }
     } else if (tool === 'pick') {
       if (h.ground || !h.id) return false;
       let id = h.id; const b = BLOCKS[id]; if (b.base) id = ID[b.base + 'N']; if (b.hidden && !b.base) return false;
@@ -550,7 +557,7 @@ export class Game {
     } else if (tool === 'stamp') {
       const s = this._stampFor(h); if (!s) return false;
       const [x, y, z] = this._placeCell(h);
-      if (ed.stamp(s.st, x, y, z, s.rot)) { const rs = rotateStamp(s.st, s.rot), ox = x - Math.floor(rs.w / 2), oz = z - Math.floor(rs.d / 2); this.audio.drop(rs.w * rs.h * rs.d); this.renderer.popStamp(rs, ox, y, oz); const ids = rs.data.filter((b) => b); for (let k = 0; k < 22; k++) this.puff(ox + Math.random() * rs.w - 0.5, y, oz + Math.random() * rs.d - 0.5, 1, ids[(Math.random() * ids.length) | 0]); this._catNotice(x, y, z); this._placed(); if (!this.ui.doing) this.toast(`${s.st.name} placed`, 2600, 'undo'); return true; }
+      if (ed.stamp(s.st, x, y, z, s.rot)) { const rs = rotateStamp(s.st, s.rot), ox = x - Math.floor(rs.w / 2), oz = z - Math.floor(rs.d / 2); this.audio.drop(rs.w * rs.h * rs.d); this.renderer.popStamp(rs, ox, y, oz); const ids = rs.data.filter((b) => b); for (let k = 0; k < 22; k++) this.puff(ox + Math.random() * rs.w - 0.5, y, oz + Math.random() * rs.d - 0.5, 1, ids[(Math.random() * ids.length) | 0]); this._catNotice(x, y, z); this._placed(tool); if (!this.ui.doing) this.toast(`${s.st.name} placed`, 2600, 'undo'); return true; }
     }
     return false;
   }
@@ -583,7 +590,7 @@ export class Game {
   letter(ch, neon) { const s = letterStamp(ch, neon, null); if (s) { s.letter = true; this.setStamp(s); } }
   undo() { if (this.editor.undo()) { this.audio.click(); this.toast('Undone', 2600, 'redo'); } else this.toast('Nothing to undo', 1200); }
   redo() { if (this.editor.redo()) { this.audio.click(); this.toast('Redone', 2600, 'undo'); } }
-  _placed() { this._userActed = true; this._reqT = 0; }
+  _placed(tool = this.ui.tool) { this._userActed = true; this._reqT = 0; this._missed = !!this.request && this.ui.doing === this.request.id && tool === this.request.tool; }
   _edited() { this.ui.canUndo = this.editor.canUndo; this.ui.canRedo = this.editor.canRedo; this._dirtySave = true; this._saveT = performance.now(); clearTimeout(this._autoT); this._autoT = setTimeout(() => { if (this._dirtySave && this.running) this.autosave(); }, 2000); this.emit(); }
 
   // ---------------- saves ----------------
@@ -607,7 +614,7 @@ export class Game {
   }
   newWorld(template) {
     const T = TEMPLATES[template]; if (!T) return;
-    this.ui.reqProgress = 0; this.ui.reqDone = null; this.ui.doing = null; this.sim.shows = []; this.wakeQ.length = 0; this._askT = null; this._wakeT = 0;
+    this.ui.reqProgress = 0; this.ui.reqDone = null; this.ui.doing = null; this.sim.shows = []; this.wakeQ.length = 0; this._finT = 0; this._askT = null; this._wakeT = 0;
     if (template === 'tokyo') { this.req.done = []; this.req.off = false; this.req.open = true; lsSet('story', this.req); }
     this.ui.template = template; this._load(T.make());
     this.ui.rain = false; this.ui.snow = false;
@@ -646,6 +653,7 @@ export class Game {
     const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
     if (this.hidden || this.paused || this.frozen) return;
     this.frameT += dt;
+    this.pad.step(dt);
     const H = 1 / 60;
     let acc = (this._acc || 0) + dt, n = 0;
     while (acc >= H && n < 6) { this.simTick(H); acc -= H; n++; }
@@ -687,7 +695,7 @@ export class Game {
     const r = this.request, ui = this.ui, R = this.renderer;
     const on = r && ui.doing === r.id && !ui.reqDone && !ui.photo && ui.mode === 'build';
     if (on && r.spot) {
-      const [x, y, z] = r.spot, box = r.id === 'floor' || r.id === 'crates' ? [61, 4, 21, 66, 6, 38] : r.id === 'shop' ? [60, 5, 31, 67, 8, 39] : r.id === 'mural' ? [33, 4, 25, 33, 8, 38] : r.id === 'ramen' ? [34, 8, 40, 45, 9, 40] : r.id === 'canal' ? [18, 4, 80, 38, 6, 84] : r.id === 'garden' ? [29, 23, 53, 38, 25, 62] : [x - 2, y, z - 2, x + 2, y + 2, z + 2];
+      const [x, y, z] = r.spot, box = r.id === 'floor' || r.id === 'crates' ? [61, 4, 21, 66, 6, 38] : r.id === 'shop' ? [60, 5, 31, 67, 8, 39] : r.id === 'mural' ? [33, 4, 25, 33, 8, 38] : r.id === 'ramen' ? [34, 8, 40, 45, 9, 40] : r.id === 'canal' ? [18, 4, 80, 38, 6, 84] : r.id === 'garden' ? [30, 23, 54, 37, 25, 61] : [x - 2, y, z - 2, x + 2, y + 2, z + 2];
       R.setSpot(box, this.sim.t);
     } else if (r && r.walk && ui.mode === 'walk' && !ui.reqDone) R.setSpot([12, 4, 37, 18, 9, 41], this.sim.t);
     else R.setSpot(null);
@@ -718,7 +726,7 @@ export class Game {
     if (ui.photo || ui.reqDone || ui.intro) { R.setHover(null); R.setStampGhost(null); R.setPlaceGhost(0); this.hit = null; return; }
     let h = null;
     if (ui.mode === 'walk') h = this.pick();
-    else if (this.pointer.inside && !this.touch && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);
+    else if (this.pointer.inside && (!this.touch || ui.pad) && !(this.drag && this.drag.kind !== 'shape')) h = this.pick(this.pointer.x, this.pointer.y);
     else if (this.touch && this.drag && this.drag.kind === 'shape') h = this.drag.lastHit;
     this.hit = h;
     const name = h && !h.ground ? BLOCKS[h.id].name : '';
@@ -795,7 +803,7 @@ export class Game {
     this.drag = { kind: e.button === 0 && !e.shiftKey ? 'orbit' : 'pan', x, y, sx: x, sy: y, moved: false, button: e.button, id: e.pointerId, t: performance.now() };
   }
   _move(e) {
-    const [x, y] = this._local(e);
+    const [x, y] = this._local(e); if (this.ui.pad && Math.hypot(e.movementX, e.movementY) > 2) this.pad.release();
     if (e.pointerType === 'touch') return this._touchMove(e, x, y);
     if (this.ui.mode === 'walk') {
       if (this.ui.locked) { const s = 0.0024 * this.settings.sens; this.walker.yaw -= e.movementX * s; this.walker.pitch = clamp(this.walker.pitch - e.movementY * s * (this.settings.invertY ? -1 : 1), -1.5, 1.5); }
@@ -911,7 +919,7 @@ export class Game {
   shapeTap(h) {
     if (!h) return;
     const tool = this.ui.tool, a = this.shapeAnchor(h, tool);
-    if (!this._shapeA) { this._shapeA = a; this.renderer.setGhost([...a, ...a], tool === 'select' ? 'select' : this.ui.boxMode); this.toast('Now tap the opposite corner', 1600); }
+    if (!this._shapeA) { this._shapeA = a; this.renderer.setGhost([...a, ...a], tool === 'select' ? 'select' : this.ui.boxMode); this.toast(this.ui.pad ? 'Now press A on the opposite corner' : 'Now tap the opposite corner', 1600); }
     else { const A = this._shapeA; this._shapeA = null; this._commitShape(tool, A, a); this.renderer.setGhost(null); }
   }
   get pendingCorner() { return !!this._shapeA; }
