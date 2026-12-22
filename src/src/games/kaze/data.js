@@ -74,7 +74,7 @@ export const ARMS = {
     dmg: 1, hdmg: 2, gm: 1, push: 1, parry: { steel: 1 }, win: 1, arrows: 'through', step: 70, run: 1 },
   split: { jp: '竹割', name: 'The Splitter', short: 'Splitter', fig: 'r_split', from: 'gonroku', note: 'Slow and heavy. Breaks guards, and it can meet a club.', parryRes: 0.5,
     slash: S3({ wind: 0.17, act: 0.1, rec: 0.36, reach: 112 }, { wind: 0.17, act: 0.1, rec: 0.38, reach: 112 }, { wind: 0.26, act: 0.12, rec: 0.52, reach: 122 }), heavy: { wind: 0.48, act: 0.12, rec: 0.58, reach: 140, dash: 260 }, counter: { wind: 0.1, act: 0.12, rec: 0.36, reach: 130 },
-    dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.85, arrows: 'through', step: 100, run: 0.9 },
+    dmg: 1.7, hdmg: 3.4, gm: 2, push: 1.7, parry: { steel: 1, crush: 1 }, win: 0.95, arrows: 'through', step: 100, run: 0.9 },
   spear: { jp: '案山子', name: 'The Scarecrow Spear', short: 'Spear', fig: 'r_spear', from: 'ono', note: 'Keeps them far away. Its wheel knocks arrows down.', parryRes: 0.5,
     slash: S3({ wind: 0.11, act: 0.08, rec: 0.28, reach: 158 }, { wind: 0.11, act: 0.08, rec: 0.3, reach: 162 }, { wind: 0.2, act: 0.12, rec: 0.46, reach: 158 }), heavy: { wind: 0.38, act: 0.1, rec: 0.46, reach: 168 }, counter: { wind: 0.09, act: 0.12, rec: 0.34, reach: 185 },
     dmg: 0.9, hdmg: 2, gm: 1, push: 1.35, parry: { steel: 1 }, win: 0.7, arrows: 'drop', step: 45, run: 0.96 },
@@ -96,7 +96,7 @@ export const COMBAT = {
   dodgeRest: 0.75, dodgeTired: 0.1, dashTired: 0.16, // breath: a roll begun this soon after the last one barely protects him (a tired dash, only while he crosses)
   turnReach: 220, // behind his guard he turns to a man this close at his back
   setAt: 170, // a man who has seen him stops this far off and sets his feet, guard up, before he comes on
-  maxFoes: 2, sight: 430, // never more than this many in a fight at once (the rest wait their turn); nobody shoots from further away
+  maxFoes: 2, hintRead: 2.4, sight: 430, // never more than this many in a fight at once (the rest wait their turn); nobody shoots from further away
   surpriseBossStun: 0.5, // a boss caught before he has fought: a full cut and a long stagger (regular foes die)
   bossFlinch: 0.22, // the first landed quick cut of a combo staggers a boss this long
   bossPoise: 1.4, // after that flinch he will not flinch again from quick cuts for this long
