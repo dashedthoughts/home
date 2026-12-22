@@ -13,18 +13,32 @@ export function keyName(code) {
 }
 export function createInput() {
   const down = new Set();
+  // A press and release that both fall between two simulation steps (a fast tap on a slow phone) must still count:
+  // each new press is kept until the next step has read it.
+  const tapped = [new Set(), new Set()]; let touch = 0, touchTap = 0;
+  const mute = [0, 0]; // attack buttons that were down when the match began, ignored until they are let go
   const I = {
-    keys: JSON.parse(JSON.stringify(DEFAULT_KEYS)), touch: 0, pads: [null, null], padBits: [0, 0], padPrev: [0, 0], override: [null, null], start: [false, false],
-    onKey(e, isDown) { if (isDown) down.add(e.code); else down.delete(e.code); },
-    clear() { down.clear(); I.touch = 0; },
+    keys: JSON.parse(JSON.stringify(DEFAULT_KEYS)), pads: [null, null], padBits: [0, 0], padPrev: [0, 0], override: [null, null], start: [false, false],
+    get touch() { return touch; },
+    set touch(v) { touchTap |= v & ~touch; touch = v; },
+    onKey(e, isDown) { if (isDown) { down.add(e.code); tapped[0].add(e.code); tapped[1].add(e.code); } else down.delete(e.code); },
+    clear() { down.clear(); tapped[0].clear(); tapped[1].clear(); touch = touchTap = 0; },
+    // a new match: presses made in the menus are not part of it. A direction already held still counts, the button that chose the stage does not.
+    begin() {
+      tapped[0].clear(); tapped[1].clear(); touchTap = 0;
+      for (const p of [0, 1]) { let b = I.padBits[p] | (p ? 0 : touch); for (const a of ACTIONS) for (const c of I.keys[p][a]) if (down.has(c)) b |= BIT[a]; mute[p] = b & (B.LP | B.HP | B.SP); }
+    },
     isDown: (c) => down.has(c),
     claims(code) { return I.keys.some((m) => ACTIONS.some((a) => m[a].includes(code))); },
     bits(p) {
       if (I.override[p] != null) return I.override[p];
-      let b = 0; const m = I.keys[p];
-      for (const a of ACTIONS) for (const c of m[a]) if (down.has(c)) b |= BIT[a];
+      let b = 0, t = 0; const m = I.keys[p];
+      for (const a of ACTIONS) for (const c of m[a]) { if (down.has(c)) b |= BIT[a]; else if (tapped[p].has(c)) t |= BIT[a]; }
+      tapped[p].clear();
       b |= I.padBits[p];
-      if (p === 0) b |= I.touch;
+      if (p === 0) { b |= touch; t |= touchTap; touchTap = 0; }
+      if (b & 15) t &= ~15; // a direction held now beats one that was only brushed
+      b |= t; mute[p] &= b; b &= ~mute[p];
       if ((b & B.L) && (b & B.R)) b &= ~(B.L | B.R); // SOCD: neutral on left+right
       if ((b & B.U) && (b & B.D)) b &= ~B.D;
       return b;

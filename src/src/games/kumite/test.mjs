@@ -232,6 +232,118 @@ for (const a of ROSTER) for (const [k, bits] of [['S', B.SP], ['fS', B.R | B.SP]
   S.f[0].x = 470; S.f[1].x = 620; S.f[0].meter = 480; let out = 0; for (let i = 0; i < 70; i++) { step(S, i < 3 ? bits : 0, 0); if (specialOut(S.f[0])) out = 1; } ok(out, `${a} ${k} counts as a special in the lesson`);
 }
 
+// ---------------------------------------------------------------- 7c) fair play: no unblockable set-ups, no unseen overheads, throws that work on the CPU, no lost taps
+console.log('[7c] fair play');
+{
+  // a normal throw on the CPU lands about as often as its level says (it once escaped every single one)
+  for (const [level, lo, hi] of [[1, 0.9, 1], [2, 0.7, 0.93], [4, 0.15, 0.45]]) {
+    let land = 0; const N = 160;
+    for (let n = 0; n < N; n++) {
+      const S = createMatch({ p1: 'rin', p2: 'ganji', training: true }), ai = createAI(level, 300 + n); S.refill = false; S.f[0].x = 500; S.f[1].x = 584;
+      let out = 0; for (let i = 0; i < 60 && !out; i++) { step(S, i < 1 ? B.LP | B.HP : 0, S.f[1].st === 'held' ? aiInput(ai, S, 1) : 0); if (S.f[1].st === 'tech') out = 1; else if (S.f[1].hp < S.f[1].maxhp) out = 2; }
+      ok(out, 'the throw connected'); if (out === 2) land++;
+    }
+    console.log(`    throws that land on ${['', 'EASY', 'NORMAL', 'HARD', 'RIVAL'][level]}: ${Math.round((100 * land) / N)}%`); ok(land / N >= lo && land / N <= hi, `throws land ${land}/${N} at level ${level}`);
+  }
+  // no jump shows its overhead sooner than 18 frames after Up when it is also safe on block: that would be too fast to see and free to throw out
+  for (const a of ROSTER) for (const [k, bits] of [['Lj', B.LP], ['Hj', B.HP], ['jS', B.SP]]) if (FIGHTERS[a].moves[k]) for (const gap of [60, 80, 100, 130]) for (let at = 4; at < 22; at++) {
+    const S = createMatch({ p1: a, p2: 'suzu', training: true }); S.refill = false; const [f, d] = S.f; f.x = 450; d.x = 450 + gap; let hit = -1, fa = -1, fd = -1;
+    for (let i = 0; i < 90 && (fa < 0 || fd < 0); i++) { step(S, (i < 5 ? B.R : 0) | (i < 1 ? B.U : 0) | (i === at ? bits : 0), f.x < d.x ? B.R : B.L); if (hit < 0 && S.events.some((e) => e.t === 'block' || e.t === 'hit')) hit = i; else if (hit >= 0) { if (fa < 0 && f.st === 'idle') fa = i; if (fd < 0 && ['idle', 'walk', 'guard'].includes(d.st)) fd = i; } }
+    if (hit >= 0 && hit < 18) ok(fd - fa <= -3, `${a} ${k}: overhead lands ${hit} frames after Up and is ${fd - fa} on block`);
+  }
+  // Suzu's mine under a rising opponent plus a jump-in: some guard, held or switched once, always survives
+  const G = [B.L, B.R, B.L | B.D, B.R | B.D]; let hard = 0, sd = 3; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let n = 0; n < 260; n++) {
+    const dist = 70 + Math.floor(r() * 50), mineT = Math.floor(r() * 10), up = 24 + Math.floor(r() * 12), hitT = up + 6 + Math.floor(r() * 22), bits = r() < 0.6 ? B.HP : B.LP;
+    const free = (g) => { const S = createMatch({ p1: 'suzu', p2: 'rin', training: true }); S.refill = false; const [f, d] = S.f; f.x = 500; d.x = 500 + dist; d.st = 'down'; d.sf = 0;
+      for (let i = 0; i < 120; i++) { step(S, i >= mineT && i < mineT + 2 ? B.D | B.SP : i >= up && i < up + 4 ? B.U | (d.x > f.x ? B.R : B.L) : i >= hitT && i < hitT + 2 ? bits : 0, g(i)); if (S.events.some((e) => e.t === 'hit' && e.p === 0)) return false; } return true; };
+    if (G.some((g) => free(() => g))) continue; hard++;
+    let way = false; for (const g of G) for (const h of G) if (g !== h) for (let t = 44; t < 90 && !way; t += 2) way = free((i) => (i < t ? g : h));
+    ok(way, `mine and jump-in cannot be blocked (distance ${dist}, mine ${mineT}, jump ${up}, attack ${hitT})`);
+  }
+  console.log(`    260 mine and jump-in set-ups, ${hard} need a change of guard, none is unblockable`);
+  { // an armed mine catches a slide, and a planted low kick still clears it
+    const S = duel('suzu', 'sayo', 330); run(S, (i) => (i < 2 ? B.D | B.SP : 0), 0, 50); S.f[1].x = 725; const e = evs(S, 0, (i) => (i < 2 ? B.D | B.SP : 0), 40); ok(S.f[1].hp < S.f[1].maxhp && !e.includes('fizzle'), 'sliding over a mine sets it off');
+    const T = duel('suzu', 'sayo', 330); run(T, (i) => (i < 2 ? B.D | B.SP : 0), 0, 50); T.f[1].x = T.proj[0].x + 62; const q = evs(T, 0, (i) => (i < 2 ? B.D | B.LP : B.D), 12); ok(T.f[1].hp === T.f[1].maxhp && q.includes('fizzle'), 'a low kick clears a mine'); }
+  { // a tap that starts and ends between two steps still counts, once; a held key is unchanged; opposite directions still cancel out
+    const { createInput } = await import('./input.js'); const I = createInput(); const key = (c, d) => I.onKey({ code: c }, d);
+    key('KeyJ', true); key('KeyJ', false); ok(I.bits(0) === B.LP && I.bits(0) === 0, 'a fast tap is read exactly once');
+    I.touch |= B.HP; I.touch &= ~B.HP; ok(I.bits(0) === B.HP && I.bits(0) === 0, 'a fast touch tap is read exactly once');
+    key('KeyD', true); ok(I.bits(0) === B.R && I.bits(0) === B.R, 'a held key stays held'); key('KeyA', true); key('KeyA', false); ok(I.bits(0) === B.R, 'a brushed key does not fight a held one'); key('KeyA', true); ok(I.bits(0) === 0, 'left and right together are neutral');
+    key('KeyK', true); I.clear(); ok(I.bits(0) === 0, 'clear forgets everything');
+    // a match opens clean: nothing pressed in the menus is played in it, and the button that chose the stage counts again only after it is let go
+    for (const c of ['KeyS', 'KeyW', 'KeyL', 'KeyJ']) { key(c, true); key(c, false); } I.touch |= B.SP; I.touch &= ~B.SP; key('KeyD', true); key('KeyJ', true); I.begin();
+    const S = createMatch({ p1: 'rin', p2: 'ganji', training: true }), seen = []; for (let i = 0; i < 12; i++) { step(S, I.bits(0), 0); seen.push(S.f[0].st); } ok(seen.every((s) => s === 'walk'), `keys from the menus are not played in training (${seen.join(' ')})`);
+    key('KeyJ', false); key('KeyD', false); I.bits(0); key('KeyJ', true); ok(I.bits(0) === B.LP, 'the next press counts'); key('KeyJ', false); I.begin(); key('KeyJ', true); key('KeyJ', false); ok(I.bits(0) === B.LP, 'also when it falls before the first step');
+    I.clear(); I.padBits = [B.LP | B.HP, 0]; I.begin(); ok(I.bits(0) === 0, 'a pad button held from the menus waits too'); I.padBits = [0, 0]; I.bits(0); I.padBits = [B.HP, 0]; ok(I.bits(0) === B.HP, 'and works after it is let go');
+    const { readFileSync } = await import('node:fs'); ok(/E\.start = [\s\S]*?input\.begin\(\)[\s\S]*?E\.stepOnce = /.test(readFileSync(new URL('./engine.js', import.meta.url), 'utf8')), 'the engine opens every match with input.begin'); }
+  for (const a of ROSTER) for (const [bits, mv] of [[B.LP, 'L5'], [B.HP, 'H5']]) { const S = duel(a, 'ganji', 200); step(S, bits, 0); ok(S.f[0].mv === mv && S.f[0].st === 'atk', `${a} ${mv} starts on the very frame it is pressed`); }
+}
+
+// ---------------------------------------------------------------- 7d) counterplay: every strong move has an answer, and no button wins on its own
+console.log('[7d] counterplay');
+{
+  // Mirror Veil really hits what it catches, on the ground and in the air (a caught jump-in once floated away untouched) ...
+  for (const p of ROSTER) for (const [k, bits, air] of [['H5', B.HP, 0], ['Hj', B.HP, 1], ['Lj', B.LP, 1]]) {
+    let caught = 0, struck = 0;
+    for (const gap of air ? [90, 120, 150, 190] : [95]) for (let at = air ? 8 : 1; at < (air ? 34 : 2); at += 2) for (let v = 1; v < 44; v += 3) {
+      const S = duel(p, 'sayo', gap); let pr = 0; for (let i = 0; i < 90; i++) { step(S, air && i < 5 ? B.U | B.R : i === at ? bits : 0, i === v ? B.R | B.SP : 0); if (S.events.some((e) => e.t === 'parry')) pr = 1; }
+      if (pr) { caught++; if (S.f[0].hp < S.f[0].maxhp) struck++; }
+    }
+    ok(caught > 0 && struck === caught, `Mirror Veil caught ${p} ${k} ${caught} times and struck ${struck}`);
+  }
+  // ... with either of them against either wall: she must turn to the side she really ended up on
+  for (const p of ROSTER) for (const wall of ['L', 'R']) for (const who of [0, 1]) {
+    let caught = 0, struck = 0, far = 0; const right = (wall === 'R') === (who === 1); // is Sayo to the right of the attacker?
+    for (const gap of [70, 95, 125, 160]) for (const bits of [B.HP, B.LP]) for (let at = 8; at < 34; at += 4) for (let v = 1; v < 44; v += 4) {
+      const S = duel(p, 'sayo', 100), [f, d] = S.f, s = right ? 1 : -1, hw = FIGHTERS[who ? 'sayo' : p].hw, w = wall === 'R' ? STAGE_R - hw : STAGE_L + hw;
+      if (who) { d.x = w; f.x = w - s * gap; } else { f.x = w; d.x = w + s * gap; } f.face = s; d.face = -s; const to = s > 0 ? B.R : B.L; let pr = 0;
+      for (let i = 0; i < 90; i++) { step(S, i < 5 ? B.U | to : i === at ? bits : 0, i === v ? to | B.SP : 0); if (S.events.some((e) => e.t === 'parry')) { pr = 1; if (d.face !== (f.x >= d.x ? 1 : -1)) far++; } }
+      if (pr) { caught++; if (f.hp < f.maxhp) struck++; }
+    }
+    ok(caught > 20 && struck === caught && !far, `Mirror Veil at the ${wall} wall, ${who ? 'Sayo' : p} cornered: caught ${p} ${caught} times, struck ${struck}, faced away ${far}`);
+  }
+  // ... and it can be waited out: the stance ends before the move does
+  { const m = FIGHTERS.sayo.moves.bS; ok(moveTotal(m) - m.parry[1] >= 8, 'Mirror Veil leaves an opening at its end');
+    let hit = 0; for (let t = 0; t < 26; t++) { const S = duel('rin', 'sayo', 90); const e = evs(S, (i) => (i === t ? B.LP : 0), (i) => (i === 0 ? B.R | B.SP : 0), 40); if (e.includes('hit') && !e.includes('parry')) hit++; } ok(hit >= 5, `a jab at the end of the stance lands (${hit} timings)`); }
+  // Ganji's super grab is not a riddle: whoever sees the flash and holds Up is gone, whoever stands still is not
+  for (const q of ROSTER) { const go = (r) => { const S = duel('ganji', q, 100); S.f[0].meter = 1000; return evs(S, (i) => (i < 2 ? B.LP | B.HP | B.SP : 0), (i) => (i >= r ? B.U : 0), 130).includes('grab'); }; ok(go(999), `Lights Out grabs a standing ${q}`); for (const r of [0, 15, 30, 45, 58]) ok(!go(r), `${q} jumps out of Lights Out after ${r} frames`); }
+  // his light attacks still lead into the slower Hammer Fist
+  for (const b of [B.LP, B.D | B.LP]) { const S = duel('ganji', 'rin', 85); let best = 0; for (let i = 0; i < 70; i++) { step(S, i === 0 ? b : i > 7 && i < 14 && (i & 1) ? B.HP : 0, best ? B.R : 0); best = Math.max(best, S.f[1].combo.hits); } ok(best === 2, 'Ganji: light into Hammer Fist is a true combo'); }
+  // a fighter hit out of the air by a super is drawn down, never snapped to the floor
+  { let worst = 0; for (let at = 6; at < 40; at += 2) { const S = duel('rin', 'ganji', 120); S.f[0].meter = 1000; let y = 0; for (let i = 0; i < 140; i++) { step(S, i >= at && i < at + 2 ? B.LP | B.HP | B.SP : 0, i < 3 ? B.U : 0); if (S.f[1].st === 'held' && S.f[1].sf <= 8) worst = Math.max(worst, Math.abs(S.f[1].y - y)); y = S.f[1].y; } } ok(worst < 26, `caught in the air: moved ${worst.toFixed(0)} px in one frame`); }
+  // loops: any two attacks repeated in the corner, at five rhythms, against someone who guards as soon as they can
+  { let top = 0, who = ''; const E = { L5: B.LP, L2: B.D | B.LP, H5: B.HP, H2: B.D | B.HP, S: B.SP, fS: B.R | B.SP, bS: B.L | B.SP, dS: B.D | B.SP };
+    for (const p of ROSTER) for (const a in E) for (const b in E) for (const gap of [0, 2, 5, 9, 14]) {
+      const S = duel(p, 'rin', 0), [f, d] = S.f; d.x = STAGE_R - 25; f.x = d.x - FIGHTERS[p].hw - 50; d.hp = d.maxhp = 1e6; let q = 0, w = 0, last = null, open = 0;
+      for (let i = 0; i < 420; i++) { f.meter = 0; const free = f.st === 'idle' || f.st === 'crouch' || (f.st === 'atk' && f.contact && f.mv !== last); let x = 0; if (free && w-- <= 0 && !(i & 1)) { x = E[q++ & 1 ? b : a]; w = gap; last = f.mv; } else if (f.st === 'idle' && d.x - f.x > 90) x = B.R; step(S, x, open ? B.R : 0); const h = d.combo.hits; if (h) open = 1; if (h > top) { top = h; who = `${p} ${a} ${b}`; } }
+    }
+    console.log(`    longest repeated string without meter: ${top} hits (${who})`); ok(top <= 10, `no infinite: ${top} hits from ${who}`); }
+  // the same with eyes open: launch, touch the falling body at a chosen height, launch again as it lands. Two such loops once killed from full health.
+  // The other side does the least clever thing that should work: hold the right guard. After the first string nothing may land.
+  { let top = 0, who = '', n = 0; const E = { L5: B.LP, L2: B.D | B.LP, H5: B.HP, H2: B.D | B.HP, S: B.SP, fS: B.R | B.SP, bS: B.L | B.SP, dS: B.D | B.SP }, FREE = ['idle', 'walk', 'crouch', 'guard'];
+    const script = (p, q, a, b, high, late, guard) => { const S = duel(p, q, 100), [f, d] = S.f; d.x = STAGE_R - FIGHTERS[q].hw; f.x = d.x - FIGHTERS[p].hw - FIGHTERS[q].hw - 28; let last = '', w = 0, hits = 0, prev = 0;
+      for (let i = 0; i < 700; i++) { f.meter = 0; d.hp = d.maxhp; let x = 0; const far = d.x - f.x > 94;
+        if (FREE.includes(f.st)) { if (!hits) x = E[a]; else if (d.st === 'juggle' && last !== b) { if (d.vy < 0 && d.y < high) x = E[b]; } else if (d.st === 'juggle' || d.st === 'down' || d.st === 'rise') x = 0; else if (last !== a) { if (w-- <= 0) x = E[a]; } else if (far && f.st !== 'crouch') x = B.R; }
+        if (x & prev & 112) x = 0; prev = x; const m = f.st === 'atk' ? moveOf(f) : null, h = S.proj.length ? S.proj[0].def.h : m ? m.h : 'mid';
+        step(S, x, guard === 'mash' ? (hits ? [0, B.LP, 0, B.HP, 0, B.SP][i % 6] : 0) : hits ? B.R | (h === 'over' ? 0 : B.D) : 0); if (f.st === 'atk' && f.mf <= 1) { if (f.mv === b && last !== b) w = late; last = f.mv; } for (const e of S.events) if (e.t === 'hit' && e.p === 0) hits++; }
+      return hits; };
+    for (const p of ROSTER) for (const a in E) { const m = FIGHTERS[p].moves[a]; if (!m || (m.proj || m).kd !== 2) continue;
+      for (const b of ['L5', 'L2', 'H5']) for (const high of [75, 95, 130]) for (const late of [0, 3, 6]) { const h = script(p, 'ganji', a, b, high, late, 'guard'); n++; if (h > top) { top = h; who = `${p} ${a} ${b}`; } } }
+    console.log(`    ${n} launch, touch, launch scripts in the corner: at most ${top} hits on a guard (${who})`); ok(top <= 8, `no state-driven loop: ${top} hits from ${who}`);
+    for (const [p, a] of [['suzu', 'fS'], ['rin', 'bS']]) for (const q of ROSTER) for (const late of [0, 2, 4, 6]) for (const g of ['guard', 'mash']) { const h = script(p, q, a, 'L5', p === 'suzu' ? 95 : 75, late, g); ok(h <= 8, `${p} ${a}, jab, ${a} on ${q} (${g}, ${late} late): ${h} hits`); } }
+  // one button pressed for a whole round: walk into range and do it again. Two grabs in a row teach every level above EASY to stop standing there
+  { const spam = (p, bits, k, lv, n, mix = 0) => { let w = 0; for (let g = 0; g < n; g++) { const S = createMatch({ p1: p, p2: ROSTER[g % 4] }), ai = createAI(lv, 900 + g * 7), [me, op] = S.f, m = FIGHTERS[p].moves[k], range = m.hit[2] + FIGHTERS[op.id].hw - 6; let prev = 0, c = 0;
+      for (let t = 0; t < 60 * 75 && S.round === 1 && S.phase !== 'match'; t++) { const f = op.x > me.x ? B.R : B.L, b = ['idle', 'walk', 'crouch', 'guard'].includes(me.st) && Math.abs(op.x - me.x) < range && !['down', 'rise', 'juggle'].includes(op.st) && !(prev & 112) ? (mix && c++ % 4 === 3 ? B.LP : bits) : f; prev = b; step(S, b, aiInput(ai, S, 1)); }
+      const r = S.rounds[0]; w += !r || r.w < 0 ? 0.5 : r.w === 0 ? 1 : 0; } return (100 * w) / n; };
+    const NAME = { TH: 'throws', S: 'Last Call', L5: 'jabs' };
+    for (const [k, bits, who, max] of [['TH', B.LP | B.HP, ROSTER, { 2: 45, 3: 30, 4: 15 }], ['S', B.SP, ['ganji'], { 2: 50, 3: 40, 4: 40 }], ['L5', B.LP, ROSTER, { 3: 65, 4: 45 }]]) { const say = [];
+      for (const lv in max) { const r = who.map((p) => spam(p, bits, k, +lv, who.length > 1 ? 16 : 40)); say.push(`vs ${['', 'EASY', 'NORMAL', 'HARD', 'RIVAL'][lv]} ${r.map((x) => x.toFixed(0) + '%').join(' ')}`); who.forEach((p, i) => ok(r[i] <= max[lv], `${p}: only ${NAME[k]} beats level ${lv} ${r[i].toFixed(0)}% of the time, at most ${max[lv]}%`)); }
+      console.log(`    only ${NAME[k]}: ${say.join(' · ')}`); }
+    // the same with a jab after every third grab, so that the answer is to the habit and not to a perfect row of one button
+    for (const [p, k, bits, max] of [['rin', 'TH', B.LP | B.HP, 45], ['ganji', 'TH', B.LP | B.HP, 45], ['ganji', 'S', B.SP, 55]]) { const r = spam(p, bits, k, 2, 32, 1); console.log(`    ${p}, three ${NAME[k]} and a jab: vs NORMAL ${r.toFixed(0)}%`); ok(r <= max, `${p}: three ${k} and a jab beat NORMAL ${r.toFixed(0)}% of the time`); } }
+}
+
 // ---------------------------------------------------------------- 8) motion: planted feet stay put, limbs keep their length, nothing jumps between two drawings
 console.log('[8] motion of the drawn fighters');
 {

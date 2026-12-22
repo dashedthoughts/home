@@ -37,6 +37,7 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     E.S = createMatch({ p1: c.p1, p2: c.p2, stage: c.stage, training: c.mode === 'training' || c.mode === 'lesson' });
     E.lesson = c.mode === 'lesson' ? { i: 0, n: 0, t: 0, pause: 0, done: 0, over: false } : null; if (E.lesson) { E.S.f[0].x = 470; E.S.f[1].x = 620; E.S.refill = true; E.S.meterRefill = false; }
     if (c.mode === 'training') { E.S.refill = E.training.refill; E.S.meterRefill = E.training.meter; }
+    if (input && input.begin) input.begin();
     E.seed = (E.seed * 31 + 7) % 100000;
     E.ais = [c.cpu[0] ? createAI(c.levels ? c.levels[0] : c.level, E.seed + 1) : null, c.cpu[1] || c.mode === 'training' ? createAI(c.levels ? c.levels[1] : c.level, E.seed + 2) : null];
     R.reset(); R.setStage(c.stage); R.box = c.mode === 'arcade' ? { who: c.p1, last: !!c.rival } : null; R.training = c.mode === 'training' ? E.training : null; R.hitboxes = c.mode === 'training' && E.training.boxes;

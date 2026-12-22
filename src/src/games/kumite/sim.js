@@ -6,7 +6,8 @@ export const B = { U: 1, D: 2, L: 4, R: 8, LP: 16, HP: 32, SP: 64 };
 export const FPS = 60;
 export const STAGE_L = 0, STAGE_R = 1100, MAX_SEP = 500;
 const HOLD_SPREAD = 1.4, PUSH_PAD = 24; // PUSH_PAD keeps a visible gap between bodies, also in the corner
-const BUF = 6, COMBO_WIN = 3, CW = 10, JUG_MAX = 3, JUG_G = 0.56, TECH_WIN = 10;
+const TWIN_GUARD = 10, BUF = 6, COMBO_WIN = 3, CW = 10, JUG_MAX = 3, JUG_G = 0.56, TECH_WIN = 10;
+const RESET_SAFE = 10; // knocked upright out of the air: the landing (4) and the first moments on the feet cannot be hit, or launcher, jab, launcher never ends
 const INTRO_LEN = 110, INTRO_FIGHT = 76, ROUND_FRAMES = 60 * 60, KO_LEN = 190, TIMEOVER_LEN = 150;
 const STAND_ST = new Set(['idle', 'walk', 'crouch', 'guard']);
 const ACTIONABLE = new Set(['idle', 'walk', 'crouch', 'guard']);
@@ -19,7 +20,7 @@ function mkFighter(id, side) {
   return {
     id, side, x: 0, y: 0, vx: 0, vy: 0, face: side ? -1 : 1, hp: c.hp, maxhp: c.hp, meter: 0,
     st: 'idle', sf: 0, mv: null, mf: 0, hitN: 0, nextHit: 0, contact: 0, contactHit: 0, chain: 0, hs: 0, stun: 0,
-    pv: 0, pdir: 0, pushFrom: -1, jug: 0, combo: { hits: 0, dmg: 0, spent: 0 }, tinv: 0, armor: 0, airUsed: 0,
+    pv: 0, pdir: 0, pushFrom: -1, jug: 0, combo: { hits: 0, dmg: 0, spent: 0 }, tinv: 0, sinv: 0, armor: 0, airUsed: 0,
     inp: 0, prev: 0, ba: { L: 99, H: 99, S: 99 }, ra: { L: 99, H: 99, S: 99 }, tapF: -99, tapB: -99, dashReq: null, dashReqT: 0, dashDir: 0,
     react: 'gut', crouchBlk: 0, grab: null, heldBy: -1, landRec: 0, counter: 0, blocks: 0, lastHitBy: null, idleT: 0, prevSt: 'idle', wins: 0, upgrade: 0,
   };
@@ -133,6 +134,7 @@ function pushTop(f) { const c = charOf(f); return crouching(f) ? c.ch * 0.7 : c.
 
 function invType(f) {
   // returns a set-like string of invulnerabilities right now
+  if (f.sinv > 0) return 'a';
   if (['down', 'rise', 'held', 'grab', 'reset', 'tech', 'dead', 'win'].includes(f.st)) return 'a';
   if (f.st === 'juggle' && f.jug >= JUG_MAX) return 'juglim';
   if (f.st === 'dash' && f.dashDir < 0 && f.sf < 7) return 'a';
@@ -152,16 +154,18 @@ function vulnerable(d, a, m, isProj) {
   if (d.tinv > 0 && m.h === 'throw' && !m.grab?.air) return false;
   return true;
 }
-function throwable(d, air) {
-  if (air) return isAir(d) && (d.st === 'air' || d.st === 'atk' || d.st === 'jsq') && d.y > 18;
+function throwable(d, air) { // the four frames before a jump are safe from grabs: holding Up is the answer to every throw, also after the flash of Lights Out
+  if (air) return isAir(d) && (d.st === 'air' || d.st === 'atk') && d.y > 18;
   if (isAir(d) || d.y > 0.01) return false;
   if (d.tinv > 0) return false;
-  return ['idle', 'walk', 'crouch', 'guard', 'atk', 'land', 'jsq'].includes(d.st) || (d.st === 'dash' && d.dashDir > 0);
+  return ['idle', 'walk', 'crouch', 'guard', 'atk', 'land'].includes(d.st) || (d.st === 'dash' && d.dashDir > 0);
 }
-function canBlock(d, h, fromX) {
+function canBlock(d, h, fromX, src) {
   if (h === 'throw') return false;
   if (isAir(d)) return false;
   if (!(ACTIONABLE.has(d.st) || d.st === 'block')) return false;
+  // a strike and a projectile landing together would ask for two guards at once: whoever blocks the first is safe from the second for a moment
+  if (d.st === 'block' && d.blkSrc !== src && d.sf < TWIN_GUARD) return held(d, B.L) !== held(d, B.R);
   if (!holdsAway(d, fromX)) return false;
   const down = held(d, B.D);
   if (h === 'low' && !down) return false;
@@ -206,6 +210,7 @@ function tryActions(S, f, o) {
     const nm = c.moves[id];
     if (!inAtk) {
       if (air && (f.st !== 'air' || f.airUsed)) return false;
+      if (nm && nm.minY && f.vy > 0 && f.y < nm.minY) { for (const k of ks) f.ba[k] = 0; return false; } // too low on the way up: keep the press and dive once she is high enough to be seen
       if (startMove(S, f, id, false)) { consume(f, ...ks); return true; }
     } else {
       const m = moveOf(f);
@@ -257,6 +262,7 @@ function updateFighter(S, f, o) {
   const c = charOf(f);
   f.sf++;
   if (f.tinv > 0) f.tinv--;
+  if (f.sinv > 0) f.sinv--;
   switch (f.st) {
     case 'atk': {
       f.mf++;
@@ -313,7 +319,7 @@ function updateFighter(S, f, o) {
       break;
     case 'reset':
       f.x += f.vx; f.y += f.vy; f.vy -= JUG_G;
-      if (f.y <= 0 && f.vy < 0) { f.y = 0; f.vy = 0; f.vx = 0; f.st = 'land'; f.landRec = 4; f.sf = 0; f.jug = 0; }
+      if (f.y <= 0 && f.vy < 0) { f.y = 0; f.vy = 0; f.vx = 0; f.st = 'land'; f.landRec = 4; f.sf = 0; f.sinv = RESET_SAFE; f.tinv = RESET_SAFE + 2; }
       break;
     case 'down': if (f.sf >= 34) { f.st = 'rise'; f.sf = 0; } break;
     case 'rise': if (f.sf >= 18) { f.tinv = 4; toNeutral(f); } break;
@@ -381,7 +387,7 @@ function holdAt(path, t) {
 }
 const BACK_HOLD = [[0, 40, 0], [14, 0, 86], [28, -58, 12]];
 function beginGrab(S, a, d, m, seq) {
-  a.st = 'grab'; a.sf = 0; a.grab = { mv: a.mv, seq: !!seq, done: {} };
+  a.st = 'grab'; a.sf = 0; a.grab = { mv: a.mv, seq: !!seq, done: {}, y0: d.y };
   d.st = 'held'; d.sf = 0; d.heldBy = a.side; d.mv = null; d.vx = d.vy = 0; d.pv = 0; d.hs = 0; a.hs = 0;
   ev(S, seq ? 'seq' : 'grab', { p: a.side, x: (a.x + d.x) / 2, y: 100 });
 }
@@ -391,7 +397,7 @@ function updateGrab(S, a, d) {
   const path = a.grabBack ? BACK_HOLD : G.hold;
   const [dx, dy] = holdAt(path, t);
   // hold positions are spread out so the two bodies read as two people, not one blob
-  if (d.st === 'held') { d.x = clampX(a.x + a.face * dx * HOLD_SPREAD, charOf(d).hw); d.y = dy; d.face = d.x > a.x ? -1 : 1; }
+  if (d.st === 'held') { d.x = clampX(a.x + a.face * dx * HOLD_SPREAD, charOf(d).hw); d.y = t < 6 ? a.grab.y0 + (dy - a.grab.y0) * (t / 6) : dy; /* caught in the air: drawn down over a few frames, not snapped */ d.face = d.x > a.x ? -1 : 1; }
   // throw tech
   if (G.tech && d.st === 'held' && t <= TECH_WIN && d.ra.L <= t && d.ra.H <= t && Math.abs(d.ra.L - d.ra.H) < COMBO_WIN) {
     for (const [f, s] of [[a, -1], [d, 1]]) { f.st = 'tech'; f.sf = 0; f.pv = 7; f.pdir = s * Math.sign(d.x - a.x || a.face); f.y = 0; f.mv = null; }
@@ -453,7 +459,8 @@ function projHits(S) {
     if (p.kind === 'mine' && p.age < p.def.arm) continue;
     if (p.next > p.age) continue;
     const box = p.kind === 'mine' ? [p.x - p.r, 0, p.x + p.r, 30] : [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r];
-    if (!hurtboxes(d).some((h) => ov(box, h))) continue;
+    const hb = hurtboxes(d); if (p.kind === 'mine') hb.length = Math.min(1, hb.length); // a body trips a mine, a kicking foot clears it
+    if (!hb.some((h) => ov(box, h))) continue;
     if (!vulnerable(d, a, p.def, true)) continue;
     const P = p.def;
     const parried = isParrying(d);
@@ -469,20 +476,23 @@ function projHits(S) {
 function isParrying(d) { const m = moveOf(d); return d.st === 'atk' && m && m.parry && d.mf >= m.parry[0] && d.mf <= m.parry[1]; }
 function veil(S, d, a) { // Mirror Veil counter: slip next to the attacker and strike
   startMove(S, d, charOf(d).moves.bS.follow || 'VS', true);
-  d.x = clampX(a.x + a.face * (charOf(a).hw + charOf(d).hw + 2), charOf(d).hw); d.face = a.x >= d.x ? 1 : -1; d.y = 0;
+  d.x = clampX(a.x + a.face * (charOf(a).hw + charOf(d).hw + 2), charOf(d).hw); d.y = 0;
   if (Math.abs(d.x - a.x) < charOf(a).hw + charOf(d).hw) d.x = clampX(a.x - a.face * (charOf(a).hw + charOf(d).hw + 2), charOf(d).hw); // attacker against the wall: slip in behind
-  if (a.st !== 'grab' && a.st !== 'held') { a.st = 'hit'; a.stun = 26; a.sf = 0; a.react = 'gut'; a.mv = null; a.hs = 8; if (isAir(a)) { a.st = 'reset'; a.vy = 2; a.vx = 0; } }
+  d.face = a.x >= d.x ? 1 : -1; // only now is it settled which side she is on
+  if (a.st !== 'grab' && a.st !== 'held') { a.st = 'hit'; a.stun = 26; a.sf = 0; a.react = 'gut'; a.mv = null; a.hs = 8; if (isAir(a)) { a.st = 'juggle'; a.jug = 0; a.vy = 3; a.vx = 0; } }
 }
 
 function applyHit(S, a, d, m, proj) {
-  const fromX = proj ? proj.x - proj.vx * 4 : a.x;
+  const fromX = proj && proj.vx ? proj.x - proj.vx * 4 : a.x; // a mine is blocked away from its owner, so stepping over it is never a riddle
   const isSuper = m.tier === 4;
   const str = m.tier >= 4 ? 3 : m.dmg >= 90 ? 3 : m.dmg >= 60 ? 2 : m.dmg >= 35 ? 1 : 0;
   const ex = proj ? proj.x : (a.x + d.x) / 2 + (d.x > a.x ? 8 : -8);
   const ey = proj ? proj.y : Math.max(20, Math.min(d.y + charOf(d).hh - 20, a.y + (m.hit ? (m.hit[1] + m.hit[3]) / 2 : 100)));
   const away = Math.sign(d.x - fromX) || -d.face;
   if (!proj) { a.contact = 1; a.hitN++; a.nextHit = a.mf + (m.gap || 99); }
-  if (canBlock(d, m.h, fromX)) {
+  const src = proj ? 1 : 0;
+  if (canBlock(d, m.h, fromX, src)) {
+    d.blkSrc = src;
     const chip = Math.round(m.dmg * (m.chip || 0));
     if (chip) { d.hp = Math.max(S.training ? 1 : 0, d.hp - chip); }
     d.st = 'block'; d.sf = 0; d.stun = m.bs; d.crouchBlk = held(d, B.D) ? 1 : 0; d.mv = null;
@@ -551,14 +561,15 @@ function strikes(S, a, d, pending) {
   if (!m.hit || !m.ac || a.mf < a.nextHit || a.mf < m.st || a.mf >= m.st + m.ac) return;
   if (a.hitN >= (m.hits || 1)) return;
   const box = wbox(a, m.hit);
-  if (!m.grab) for (let i = S.proj.length - 1; i >= 0; i--) { // strikes pop enemy mines
+  if (!m.grab && !m.lp) for (let i = S.proj.length - 1; i >= 0; i--) { // strikes pop enemy mines; sliding over one sets it off instead
     const p = S.proj[i];
     if (p.owner !== a.side && p.kind === 'mine' && ov(box, [p.x - p.r, 0, p.x + p.r, 30])) { S.proj.splice(i, 1); ev(S, 'fizzle', { x: p.x, y: 14, kind: 'mine', pop: 1 }); }
   }
   if (m.grab) {
     if (d.st === 'held' || !throwable(d, !!m.grab.air)) return;
     const c = charOf(d);
-    const body = [d.x - c.hw, d.y, d.x + c.hw, d.y + c.hh];
+    const dm = d.st === 'atk' ? moveOf(d) : null, low = dm && dm.lp && d.mf >= dm.lp[0] && d.mf <= dm.lp[1];
+    const body = [d.x - c.hw, d.y, d.x + c.hw, d.y + (low ? dm.lp[2] : c.hh)]; // a slide goes under hands that reach for the chest
     if (!ov(box, body)) return;
     if (!vulnerable(d, a, m, false)) return;
     pending.push({ a, d, m, grab: 1 });
@@ -651,7 +662,7 @@ function simFrame(S, ending) {
   }
   // combos end when the defender is free again
   for (const f of S.f) {
-    if (ACTIONABLE.has(f.st) || f.st === 'air' || f.st === 'land' || f.st === 'rise' || f.st === 'tech') {
+    if (ACTIONABLE.has(f.st) || f.st === 'air' || (f.st === 'land' && !f.sinv) || f.st === 'rise' || f.st === 'tech') {
       if (f.combo.hits) ev(S, 'comboEnd', { p: 1 - f.side, hits: f.combo.hits, dmg: f.combo.dmg });
       f.combo.hits = 0; f.combo.dmg = 0; f.combo.spent = 0; f.jug = 0;
     }
