@@ -68,7 +68,7 @@ export const TIMES = {
 export const WEATHER = {
   clear: { name: 'CLEAR', grip: 1.0, brake: 1, rain: 0, wet: 0.55 },
   // rain: less grip and longer braking. Tunnels stay dry.
-  rain: { name: 'RAIN', grip: 0.84, brake: 0.8, rain: 1, wet: 1.0 },
+  rain: { name: 'RAIN', grip: 0.8, brake: 0.78, rain: 1, wet: 1.0 },
 };
 
 // difficulty = how quick the other drivers are and how much traffic there is
