@@ -361,7 +361,10 @@ export class Game {
     const z = dir > 0 ? -150 + s : this.world.D + 150 - s;
     return { on: true, x: meta.train.x, y: meta.train.y, z, dir };
   }
+  // the menu, its controls page and the new-block page hold the street still: no train, no clock, no weather, no people
+  get held() { const p = this.ui.panel; return p === 'menu' || p === 'help' || p === 'new'; }
   simTick(h) {
+    if (this.held) return;
     const S = this.sim;
     S.t += h; S.trainT += h;
     const ui = this.ui;
@@ -685,7 +688,7 @@ export class Game {
     const t = this._trainState();
     let trainLoud = 0;
     if (t.on) { const c = R.camera.position; const dz = Math.max(0, Math.abs(c.z - (t.z - t.dir * R.train.len / 2)) - R.train.len / 2); trainLoud = clamp(1 - Math.hypot(c.x - t.x, c.y - t.y, dz) / 160, 0, 1); }
-    this.audio.update(dt, { rain: this.sim.wet, train: trainLoud, night: this.env.night, snow: this.sim.snow, people: this.life.people.length });
+    this.audio.update(this.held ? 0 : dt, { rain: this.sim.wet, train: this.held ? 0 : trainLoud, night: this.env.night, snow: this.sim.snow, people: this.life.people.length });
     const ui = this.ui;
     const tilt = this.settings.tilt && ui.mode === 'build' && !this.touch ? (ui.photo ? ui.tilt : 0.45) : ui.photo ? ui.tilt : 0;
     R.render({ tilt, focus: 0.55, bloom: 0.8, vignette: ui.photo ? 0.4 : 0.28, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });

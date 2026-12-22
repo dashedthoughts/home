@@ -30,8 +30,8 @@ export default function Ito({ onExit }) {
   const [lostGl, setLostGl] = useState(false);
   const [toast, setToast] = useState(null);
   const [radio, setRadio] = useState(null);
-  const toastT = useRef(0), later = useRef([]);
-  const say = useCallback((text, who = STORY.who) => { setRadio({ text, who, key: Math.random() }); engineRef.current?.sfx('radio'); }, []);
+  const cutSaid = useRef(false), toastT = useRef(0), later = useRef([]);
+  const say = useCallback((text, who = STORY.who) => { setRadio({ text, who, key: Math.random(), at: performance.now() }); engineRef.current?.sfx('radio'); }, []);
   const soon = (f, ms) => { later.current.push(setTimeout(f, ms)); };
   const pop = (text) => { setToast(text); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 1900); };
   const screenRef = useRef(screen); screenRef.current = screen;
@@ -86,10 +86,13 @@ export default function Ito({ onExit }) {
     soon(() => say(STORY.jobs[MISSIONS[n].id].start), 500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [say]);
-  const startFree = useCallback(() => {
+  const startFree = useCallback((morning = false) => {
     const e = engineRef.current; if (!e) return;
-    e.begin('free'); enter({ kind: 'free' }); setTut(-1);
-    soon(() => say(STORY.free[0]), 700); soon(() => say(STORY.free[1]), 14000);
+    e.setStory({ coach: false, finished: morning || (load(KEY, {}).best || {}).dawn != null });
+    if (morning) e.begin('free', 'dawn'); else e.begin('free');
+    enter({ kind: 'free' }); setTut(-1);
+    const L = morning ? STORY.morning : STORY.free;
+    soon(() => say(L[0]), morning ? 1200 : 700); soon(() => say(L[1]), 14000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [say]);
   const toMenu = useCallback((to = 'title') => { const e = engineRef.current; if (!e) return; e.begin('title'); setMode(null); setScreen(to); setPaused(false); setPanel(null); setPhoto(null); setResult(null); quiet(); }, []);
@@ -117,11 +120,22 @@ export default function Ito({ onExit }) {
     switch (ev.type) {
       case 'escape':
         if (photo) { setCam(false); break; }
+        if (result) break;
         if (panel) { setPanel(null); break; }
         if (screenRef.current === 'play') doPause(!pausedRef.current || !!ev.hidden); else if (screenRef.current === 'jobs') setScreen('title');
         break;
+      case 'menu': { // keys and pad on any menu: move the light, press it
+        const root = canvasRef.current?.parentElement; if (!root) break;
+        if (ev.back) { if (screenRef.current === 'jobs') setScreen('title'); else if (panel) setPanel(null); else if (pausedRef.current) doPause(false); break; }
+        const list = [...root.querySelectorAll('button:not([disabled]), a[href]')].filter((b) => b.offsetParent && !b.closest('.ito-hud') && !b.classList.contains('ito-pausebtn')), i = list.indexOf(document.activeElement);
+        if (ev.ok) (i >= 0 ? list[i] : root.querySelector('[data-next="1"] .ito-tag') || root.querySelector('.ito-btn--go') || list[0])?.click();
+        else if (list.length) list[i < 0 ? 0 : (i + ev.d + list.length) % list.length].focus();
+        break;
+      }
+      case 'cut': if (!cutSaid.current) { cutSaid.current = true; say(STORY.cut); soon(() => say(STORY.jobs.drone.late), 6000); } break;
+      case 'go': if (touch && tut >= 0 && radio) { const k = radio.key; soon(() => setRadio((v) => (v && v.key === k ? null : v)), Math.max(0, 2000 - (performance.now() - radio.at))); } break; // on a phone the lesson needs the room
       case 'tut': setTut(ev.step); if (ev.step >= 4) soon(() => setTut(-1), 1500); break;
-      case 'restart': quiet(); setTut(mode && mode.kind === 'run' && mode.n === 0 && best.first == null ? 0 : -1); break;
+      case 'restart': quiet(); setResult(null); if (screenRef.current === 'results') setScreen('play'); setTut(mode && mode.kind === 'run' && mode.n === 0 && best.first == null ? 0 : -1); break;
       case 'photo': setCam(ev.on); break;
       case 'shutter': if (photo && !photo.shot) shoot(); else if (photo) setPhoto({ shot: null }); break;
       case 'hour': pop(HOUR[ev.hour]); break;
@@ -130,7 +144,8 @@ export default function Ito({ onExit }) {
       case 'fell': pop('Back on the roof of the train'); break;
       case 'finish': {
         const n = ev.idx, m = MISSIONS[n], prev = best[m.id], isBest = better(m, ev.v, prev);
-        if (isBest) { const nb = { ...best, [m.id]: ev.v }; setBest(nb); persist({ best: nb }); save(`${KEY}:g${n}`, e.S.ghostRec.slice()); }
+        if (isBest) { const nb = { ...best, [m.id]: ev.v }; setBest(nb); persist({ best: nb }); save(`${KEY}:g${n}`, e.S.ghostRec.slice()); e.setGhosts(ghosts()); }
+        if (m.id === 'first') e.setStory({ coach: false });
         setResult({ n, v: ev.v, t: ev.t, top: ev.top, chain: ev.chain, isBest, prev, medal: ev.medal });
         setRadio(null); setTut(-1);
         if (document.pointerLockElement) document.exitPointerLock?.();
@@ -174,7 +189,7 @@ export default function Ito({ onExit }) {
             <p className="ito-title__premise">{STORY.premise}</p>
             <nav className="ito-title__menu">
               <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={play}>{done ? `Deliveries ${done}/8` : 'Start the first delivery'}</button>
-              <button type="button" className="ito-btn" onClick={startFree}>Free roam</button>
+              <button type="button" className="ito-btn" onClick={() => startFree()}>Free roam</button>
               <div className="ito-row"><button type="button" className="ito-btn ito-btn--quiet" onClick={() => setPanel('settings')}>Settings</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onExit}>Exit</button></div>
             </nav>
           </div>
@@ -198,7 +213,7 @@ export default function Ito({ onExit }) {
         </Card>
       )}
       {panel === 'settings' && <Settings settings={settings} onChange={updateSettings} onClose={() => setPanel(null)} />}
-      {screen === 'results' && result && <Results r={result} onNext={() => startRun((result.n + 1) % 8)} onRetry={() => startRun(result.n)} onMenu={() => toMenu('jobs')} onFree={startFree} />}
+      {screen === 'results' && result && <Results r={result} touch={touch} onNext={() => startRun((result.n + 1) % 8)} onRetry={() => engineRef.current?.restart()} onMenu={() => toMenu('jobs')} onFree={() => startFree(true)} />}
     </div>
   );
 }
@@ -244,7 +259,7 @@ function Jobs({ best, next, onRun, onBack }) {
 }
 
 function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
-  const r = { time: useRef(null), ring: useRef(null), bar: useRef(null), barT: useRef(null), mark: useRef(null), markD: useRef(null), dash: useRef(null), chain: useRef(null), cranes: useRef(null), noline: useRef(null), speed: useRef(null), root: useRef(null) };
+  const r = { time: useRef(null), ring: useRef(null), bar: useRef(null), barT: useRef(null), mark: useRef(null), markD: useRef(null), cut: useRef(null), cutD: useRef(null), dash: useRef(null), chain: useRef(null), cranes: useRef(null), noline: useRef(null), speed: useRef(null), root: useRef(null) };
   const m = mode && mode.kind === 'run' ? MISSIONS[mode.n] : null;
   useEffect(() => {
     register((d) => {
@@ -261,9 +276,9 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
       }
       if (r.cranes.current) set(r.cranes, `${d.cranes}/${d.totalCranes}`);
       if (r.noline.current) r.noline.current.dataset.on = d.noLine ? '1' : '0';
-      const k = r.mark.current;
-      if (k) {
-        if (d.dist == null) k.style.display = 'none';
+      const pin = (k, kd, d) => {
+        if (!k) return;
+        if (!d || d.dist == null) k.style.display = 'none';
         else {
           k.style.display = '';
           const host = k.parentElement, W = host.clientWidth, H = host.clientHeight, L = 40, R = W - 40, T = 96, Bt = H - (touch ? Math.min(250, H * 0.46) : 60);
@@ -275,9 +290,10 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
             if (!d.on || q < 1) { X = cx + ux * q; Y = cy + uy * q; }
           }
           k.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px)`; k.dataset.off = d.on ? '0' : '1'; k.style.setProperty('--a', `${-d.ang}rad`);
-          set(r.markD, `${Math.round(d.dist)} m`);
+          set(kd, `${Math.round(d.dist)} m`);
         }
-      }
+      };
+      pin(r.mark.current, r.markD, d); pin(r.cut.current, r.cutD, d.cut);
     });
     return () => register(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -302,6 +318,7 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
       <div className="ito-hud__self" aria-hidden="true"><span className="ito-hud__speed" ref={r.speed}><i /></span><span className="ito-hud__dash" ref={r.dash}><i /><i /><i /></span></div>
       <div className="ito-hud__chain" data-on="0" aria-hidden="true"><b ref={r.chain} /><span>in a row</span></div>
       {m && <div className="ito-hud__mark" ref={r.mark} aria-hidden="true"><i /><span ref={r.markD} /></div>}
+      {m && m.cut && <div className="ito-hud__mark ito-hud__mark--cut" ref={r.cut} style={{ display: 'none' }} aria-hidden="true"><i /><span ref={r.cutD} /></div>}
       <div className="ito-hud__noline" ref={r.noline} data-on="0" aria-hidden="true">Nothing to hold. Steer to a wall.</div>
     </div>
   );
@@ -356,7 +373,7 @@ function Settings({ settings, onChange, onClose }) {
   );
 }
 
-function Results({ r, onNext, onRetry, onMenu, onFree }) {
+function Results({ r, touch, onNext, onRetry, onMenu, onFree }) {
   const m = MISSIONS[r.n], j = STORY.jobs[m.id], last = r.n === 7;
   const goal = r.medal === 'gold' ? null : r.medal === 'silver' ? 'gold' : r.medal === 'bronze' ? 'silver' : 'bronze';
   return (
@@ -367,7 +384,7 @@ function Results({ r, onNext, onRetry, onMenu, onFree }) {
         <p className="ito-res__hana"><b aria-hidden="true">花</b>{j.end}</p>
         <div className="ito-row">
           {last ? <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={onFree}>Fly in the morning</button> : <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={onNext}>Next delivery</button>}
-          <button type="button" className="ito-btn" onClick={onRetry}>Again</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onMenu}>All deliveries</button>
+          <button type="button" className="ito-btn" onClick={onRetry}>Again{!touch && <kbd>R</kbd>}</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onMenu}>All deliveries</button>
         </div>
       </div>
     </div>

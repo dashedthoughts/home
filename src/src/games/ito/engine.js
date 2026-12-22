@@ -1,7 +1,7 @@
 // ITO engine: binds the pure simulation to WebGL, the camera, input, audio and the comic post pass.
 //   createIto(canvas, { reduced, settings, onEvent, onHud, ghosts }) -> engine
 import * as THREE from 'three';
-import { createSim, STEP, MODE, whaleAt } from './sim/index.js';
+import { createSim, STEP, MODE, P, whaleAt } from './sim/index.js';
 import { createBot, botStep } from './sim/bot.js';
 import { perfectWindow } from './sim/physics.js';
 import { newCam, stepCam, sweep } from './sim/camera.js';
@@ -102,18 +102,29 @@ export function createIto(canvas, opts = {}) {
   const KEYMAP = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, ShiftLeft: 1, ShiftRight: 1, KeyE: 1, KeyC: 1, ControlLeft: 1, ControlRight: 1, KeyQ: 1 };
   function onKey(e) {
     if (e.repeat && KEYMAP[e.code]) { e.preventDefault(); return; }
+    // on a menu the keys belong to the menu: Space and Enter press the lit button. A press left over from flying does not count.
+    if (!photo && (paused || phase === 'title' || phase === 'outro' || phase === 'results') && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyR') {
+      const act = e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter', el = document.activeElement, on = el && el !== document.body && el.closest && el.closest('button, a, input, select, textarea');
+      if (act && phase === 'outro') { e.preventDefault(); if (e.type === 'keydown') skipFin(); return; }
+      if (act && performance.now() - menuAt < 400) { e.preventDefault(); return; }
+      if (on) return;
+      if (KEYMAP[e.code]) e.preventDefault();
+      if (act && e.type === 'keydown') { e.preventDefault(); onEvent({ type: 'menu', ok: true }); }
+      return;
+    }
     if (photo && e.type === 'keydown') { if (e.code === 'Space' || e.code === 'KeyF' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) onEvent({ type: 'shutter' }); return; } if (e.code === 'Escape') { onEvent({ type: 'photo', on: false }); return; } }
     if (e.type === 'keydown') {
       if (phase === 'free' && !paused && e.code === 'KeyF') { onEvent({ type: 'photo', on: true }); e.preventDefault(); return; }
       if (phase === 'free' && !paused && e.code === 'KeyT') { nextHour(); e.preventDefault(); return; }
       if (KEYMAP[e.code]) { keys.add(e.code); e.preventDefault(); audioKick(); if (e.code === 'Space') latch.swing = true; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') latch.dash = true; if (e.code === 'KeyE' || e.code === 'KeyQ') latch.zip = true; }
-      if (e.code === 'KeyR' && (phase === 'run' || phase === 'free') && !paused) { restart(); e.preventDefault(); }
+      if (e.code === 'KeyR' && phase !== 'title' && !paused) { restart(); e.preventDefault(); }
       if (e.code === 'Escape' || e.code === 'KeyP') onEvent({ type: 'escape' });
     } else keys.delete(e.code);
   }
   function onMouseDown(e) {
     if (phase === 'title' || paused) return;
     audioKick();
+    if (phase === 'outro') { skipFin(); return; }
     if (photo) { if (e.button === 0) onEvent({ type: 'shutter' }); else onEvent({ type: 'photo', on: false }); return; }
     if (e.button === 0) { inp.mouseL = true; latch.swing = true; }
     if (e.button === 2) { inp.dragLook = true; e.preventDefault(); }
@@ -138,7 +149,9 @@ export function createIto(canvas, opts = {}) {
   window.addEventListener('blur', onBlur);
   function audioKick() { if (!audio.started) audio.start(); }
 
-  const pad = { swing: false, dash: false, zip: false, dive: false, mx: 0, my: 0, start: false, back: false };
+  const skipFin = () => { if (fin.on && fin.t > 1.5) outroT = 99; }; // any fresh press ends the last scene
+  let menuAt = 0; // when the current menu came up
+  const pad = { nav: '', swing: false, dash: false, zip: false, dive: false, mx: 0, my: 0, start: false, back: false };
   function pollPad(dt) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : null;
     let p = null;
@@ -153,9 +166,14 @@ export function createIto(canvas, opts = {}) {
     pad.dash = b(2) || b(4);
     pad.zip = b(3);
     pad.dive = b(1) || b(6);
+    // menus: the stick or the cross moves, A presses
+    const menu = !photo && (paused || phase === 'title' || phase === 'results');
+    const nav = b(0) ? 'ok' : b(12) || pad.my > 0.6 ? 'up' : b(13) || pad.my < -0.6 ? 'down' : b(14) || pad.mx < -0.6 ? 'left' : b(15) || pad.mx > 0.6 ? 'right' : b(1) ? 'back' : '';
+    if (menu && nav && nav !== pad.nav && performance.now() - menuAt > 400) { audioKick(); if (nav === 'back') onEvent({ type: 'menu', back: true }); else onEvent({ type: 'menu', ok: nav === 'ok', d: nav === 'up' || nav === 'left' ? -1 : 1 }); }
+    pad.nav = nav;
     const start = b(9), back = b(8);
     if (start && !pad.start) onEvent({ type: 'escape' });
-    if (back && !pad.back && (phase === 'run' || phase === 'free')) restart();
+    if (back && !pad.back && phase !== 'title' && !paused) restart();
     pad.start = start; pad.back = back;
     if (pad.swing || pad.dash) audioKick();
   }
@@ -180,25 +198,27 @@ export function createIto(canvas, opts = {}) {
 
   // ---------- phases ----------
   let phase = 'title'; // title | run | free | outro | results
-  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, freeHour = 0;
+  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, dawnT = 0, freeHour = 0, freeFrom = null;
+  const fin = { on: false, t: 0, shot: -1, seen: false }; // the last scene
   const bot = createBot();
   let ghostFrames = null, runIdx = 0;
   const tut = { on: false, step: 0, t: 0, good: 0 }; // the first delivery teaches by nudging, never by stopping you
-  function setLight(name) { hourName = name; dawnK = 0; setHour(name); }
+  function setLight(name) { hourName = name; dawnK = 0; dawnT = S.t; setHour(name); }
   function nextHour() { freeHour = (freeHour + 1) % FREE_HOURS.length; setLight(FREE_HOURS[freeHour]); onEvent({ type: 'hour', hour: FREE_HOURS[freeHour] }); }
 
-  function begin(p, n) {
-    phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0;
+  // o.retry: straight back to flying, no introduction. begin('free', 'dawn') is the morning after, at Hana's stall.
+  function begin(p, n, o = {}) {
+    phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; fin.on = false; fin.t = 0; fin.shot = -1; menuAt = performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
     keys.clear(); inp.mouseL = false;
     fx.detach();
     cast.dawn(!!opts.finished);
     if (p === 'run') { runIdx = n; sim.startRun(n); ghostFrames = (opts.ghosts && opts.ghosts[n]) || null; setLight(sim.runs[n].hour); tut.on = !!opts.coach && n === 0; tut.step = 0; tut.t = 0; tut.good = 0; }
-    else { ghostFrames = null; tut.on = false; if (p === 'free') { sim.startFree(FREE_AT); setLight(FREE_HOURS[freeHour]); } else { sim.startFree(TITLE.at); setLight('dusk'); } }
+    else { ghostFrames = null; tut.on = false; if (p === 'free') { freeFrom = n || null; if (n === 'dawn') freeHour = FREE_HOURS.indexOf('dawn'); sim.startFree(n === 'dawn' ? MORNING_AT : FREE_AT); setLight(FREE_HOURS[freeHour]); } else { sim.startFree(TITLE.at); setLight('dusk'); } }
     const pl = S.pl;
     if (p === 'title') { pl.zBox = pl.roof; }
     cam.yaw = wrap(pl.yaw + Math.PI); cam.pitch = p === 'run' ? sim.runs[n].start.pitch : -0.12; cam.init = false; cam.len = undefined; cam.kick = 0; cam.roll = 0;
     inp.lastLook = clock; // hold that framing for a moment before the assist takes over
-    introT = p === 'run' && !reduced ? 1.7 : 0;
+    introT = p === 'run' && !reduced && !o.retry ? 1.7 : 0;
     sim.input.yaw = cam.yaw;
     hero.reset(); ghost.reset();
     Object.assign(bot, createBot());
@@ -218,9 +238,22 @@ export function createIto(canvas, opts = {}) {
     }
     return best || sim.runs[1].start;
   })();
+  // the morning after: on the street, on your way to the last free place at the counter
+  const MORNING_AT = { x: sim.city.stall.x + 0.6, y: P.R, z: sim.city.stall.z + 8.5, yaw: 0, box: -2 };
+  // where everybody stands to see it: a roof west of the tower with the sunrise straight behind it
+  const VIEW = (() => {
+    const L = sim.city.landmark, az = Math.atan2(0.9, 0.25); let best = null, bs = 1e9;
+    for (const r of sim.city.roofs) {
+      const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, D = Math.hypot(L.x - cx, L.z - cz); if (!r.top || r.z1 - r.z0 < 13 || r.y > 90 || D < 200 || D > 420) continue;
+      const e = Math.abs(wrap(Math.atan2(L.x - cx, L.z - cz) - az)); if (e > 0.3) continue;
+      const dx = (L.x - cx) / D, dz = (L.z - cz) / D, q = ((r.x1 - r.x0) / 2 - 1.4) / Math.abs(dx || 1e-3), x = cx + dx * q, z = cz + dz * q;
+      const s = e * 200 + (190 - sweep(sim.city, x, r.y + 3, z, dx, 0, dz, 190, 0.5)) + (12 - sweep(sim.city, x, r.y + 3, z, -dx, 0, -dz, 12, 0.5)) * 6; if (s < bs) { bs = s; best = { x, y: r.y, z, dx, dz }; }
+    }
+    return best;
+  })();
   const TITLE = { at: FREE_AT, L: sim.city.landmark };
   function restart() {
-    if (phase === 'run' || phase === 'outro') begin('run', runIdx); else if (phase === 'free') begin('free');
+    if (phase === 'run' || phase === 'outro' || phase === 'results') begin('run', runIdx, { retry: true }); else if (phase === 'free') begin('free', freeFrom);
     onEvent({ type: 'restart' });
   }
 
@@ -243,7 +276,8 @@ export function createIto(canvas, opts = {}) {
       case 'kick': case 'vault': case 'jump': case 'hop': audio.sfx('kick'); fx.burst('dust', pl.x, pl.y - 0.5, pl.z, 5, 3); break;
       case 'swoop': cam.kick = reduced ? 0 : 5; audio.sfx('release', 0.6); break;
       case 'close': audio.sfx('close'); break;
-      case 'ring': if (e.clean || e.last) fx.burst(e.last ? 'win' : 'knot', pl.x, pl.y, pl.z, e.last ? 60 : 16, e.last ? 13 : 8, pl.vx * 0.7, pl.vy * 0.5, pl.vz * 0.7); audio.sfx(e.last ? 'finish' : 'ring', e.i); if (e.clean && !reduced) cam.kick = Math.max(cam.kick, 3); break;
+      case 'ring': if (e.clean || e.last) fx.burst(e.last ? 'win' : 'knot', pl.x, pl.y, pl.z, e.last ? 60 : 16, e.last ? 13 : 8, pl.vx * 0.7, pl.vy * 0.5, pl.vz * 0.7); if (!e.last || S.run.kind !== 'climb') audio.sfx(e.last ? 'finish' : 'ring', e.i); if (S.run.kind === 'climb' && e.i === 11) audio.hush(2); if (e.clean && !reduced) cam.kick = Math.max(cam.kick, 3); break;
+      case 'cut': fx.sticker('perfect', pl.x, pl.y + 1.6, pl.z, 1.1); fx.burst('win', pl.x, pl.y, pl.z, 40, 11, pl.vx * 0.7, pl.vy * 0.5, pl.vz * 0.7); audio.sfx('crane'); break;
       case 'grab': fx.sticker('zaza', pl.x, pl.y + 1.4, pl.z, 0.8); break;
       case 'kitten': fx.sticker('ding', pl.x, pl.y + 1.8, pl.z, 0.8); break;
       case 'bell': audio.sfx('bell', Math.max(0, 1 - e.near / 90)); break;
@@ -251,7 +285,7 @@ export function createIto(canvas, opts = {}) {
       case 'spill': fx.burst('soup', pl.x, pl.y, pl.z, 14, 6); break;
       case 'crane': audio.sfx('crane'); fx.sticker('crane', pl.x, pl.y + 1.8, pl.z, 0.8); fx.burst('win', pl.x, pl.y, pl.z, 20, 8); break;
       case 'style': if (e.chain >= 3 && !(e.chain % 3)) audio.sfx('chain', e.chain); break;
-      case 'finish': fx.clear(); phase = 'outro'; outroT = 0; slowT = reduced ? 0 : 0.55; tut.on = false; if (S.run.kind === 'climb') cast.dawn(true); break;
+      case 'finish': fx.clear(); phase = 'outro'; outroT = 0; slowT = reduced ? 0 : 0.55; tut.on = false; menuAt = performance.now(); if (S.run.kind === 'climb') { slowT = 0; fin.on = true; fin.t = fin.seen ? SHOT[1] : 0; if (fin.seen) outroT = 4.4; fin.seen = true; fin.shot = -1; if (VIEW) cast.gather(VIEW); audio.sunrise(); } break;
       default:
     }
     onEvent(e);
@@ -274,15 +308,16 @@ export function createIto(canvas, opts = {}) {
       return;
     }
     camO.assist = settings.assist && !botOn; camO.manual = clock - inp.lastLook; camO.aspect = camera.aspect;
-    camO.target = S.run && !S.run.done && phase === 'run' ? sim.target() : null;
+    camO.target = S.run && !S.run.done && phase === 'run' ? (S.run.toCut ? sim.runs[S.run.idx].cut : sim.target()) : null;
     if (botOn) cam.yaw += wrap(sim.input.yaw - cam.yaw) * Math.min(1, dt * 5);
+    if (fin.on) { finaleCam(hx, hy, hz); return; }
     const at = (phase === 'outro' || phase === 'results') && S.run ? sim.runs[S.run.idx].rings.at(-1) : null;
     if (at && at.person && pl.mode === MODE.GROUND && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
-      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 4.6 : 6.4;
+      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 4.6 : 7.3;
       if (!hand.on) { let bestF = -1; for (const sg of [1, -1]) { const rx = uz * sg, rz = -ux * sg, f = sweep(sim.city, mx, hy + 0.9, mz, rx * 0.96 - ux * 0.28, 0.08, rz * 0.96 - uz * 0.28, D, 0.4); if (f > bestF + 0.3) { bestF = f; hand.s = sg; hand.d = f; } } hand.on = true; hand.k = 0; hand.p.copy(camera.position); hand.q.copy(camera.quaternion); hand.f = camera.fov; }
       hand.k = Math.min(1, hand.k + dt / (reduced ? 0.01 : 1.1)); const e = hand.k * hand.k * (3 - 2 * hand.k), sg = hand.s, bx = uz * sg * 0.96 - ux * 0.28, bz = -ux * sg * 0.96 - uz * 0.28, px = mx + bx * hand.d, pz = mz + bz * hand.d;
-      camera.position.set(px, hy + 1.05, pz); const rx = bz, rz = -bx; // screen right
-      lookAt.set(mx - rx * (wide ? 1.7 : 0), hy + (wide ? 0.75 : -1.5), mz - rz * (wide ? 1.7 : 0)); camera.lookAt(lookAt);
+      camera.position.set(px, hy + 1.05, pz); const rx = bz, rz = -bx, near = hand.d; // screen right
+      lookAt.set(mx - rx * (wide ? 1.7 : 0), hy + (wide ? 0.75 : 1.05 - near * 0.255), mz - rz * (wide ? 1.7 : 0)); camera.lookAt(lookAt);
       camera.position.lerpVectors(hand.p, camera.position, e); hand.t.copy(camera.quaternion); camera.quaternion.slerpQuaternions(hand.q, hand.t, e);
       camera.fov = hand.f + (50 - hand.f) * e; camera.updateProjectionMatrix(); cam.near = false; return;
     }
@@ -307,10 +342,30 @@ export function createIto(canvas, opts = {}) {
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
 
+  // the ending, three pictures: the birds leave the deck into the sun; the people who came out to look; what they see
+  const SHOT = [2.9, 5.1];
+  const place = (px, py, pz, lx, ly, lz, fov) => { camera.position.set(px, py, pz); lookAt.set(lx, ly, lz); camera.lookAt(lookAt); camera.fov = fov; camera.updateProjectionMatrix(); cam.near = false; };
+  function finaleCam(hx, hy, hz) {
+    const T = fin.t, tall = camera.aspect < 1, V = VIEW, move = reduced ? 0 : 1; fin.shot = T < SHOT[0] || !V ? 0 : T < SHOT[1] ? 1 : 2;
+    if (fin.shot === 0) {
+      const sx = 0.963, sz = 0.268, e = move * Math.min(1, T / SHOT[0]), b = (tall ? 6.6 : 4.8) + e * 1.6, r = tall ? 0.5 : -1.9; // courier on the left, the sun on the right
+      place(hx - sx * b - sz * r, hy + 0.7 + e * 0.5, hz - sz * b + sx * r, hx + sx * 30 - sz * r * 2.2, hy + (tall ? 3.4 : 4.6), hz + sz * 30 + sx * r * 2.2, tall ? 62 : 50);
+    } else if (fin.shot === 1) {
+      const e = move * (T - SHOT[0]) / (SHOT[1] - SHOT[0]), rx = -V.dz, rz = V.dx, s = 1.1 - e * 1.4, D = tall ? 7.5 : 6.4;
+      place(V.x + V.dx * D + rx * s, V.y + 1.5, V.z + V.dz * D + rz * s, V.x + rx * s * 0.4, V.y + 1.9, V.z + rz * s * 0.4, tall ? 58 : 46);
+    } else {
+      const e = move * (1 - Math.exp(-(T - SHOT[1]) * 0.35)), b = (tall ? 9.5 : 8.6) - e * 0.8, rx = -V.dz, rz = V.dx, o = tall ? 0 : -0.28; // wide: tower to the right of the card
+      place(V.x - V.dx * b, V.y + 2.5 + e * 0.35, V.z - V.dz * b, V.x + (V.dx + rx * o) * 100 - V.dx * b, V.y + 2.5 + (tall ? 4 : 19), V.z + (V.dz + rz * o) * 100 - V.dz * b, tall ? 72 : 47);
+    }
+  }
+
   // ---------- one fixed step ----------
   function simStep() {
     if (phase === 'title') { idleInput(); }
-    else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
+    else if (fin.on) { // stand at the rail and watch
+      idleInput(); fin.t += STEP; const pl = S.pl, q = sim.runs[S.run.idx].rings.at(-1);
+      if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
+    } else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
       idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
       if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1; const k = Math.min(1, STEP * 5), w = d > 0.3 ? 1 / d : 0; if (d < 1.5 && w) { pl.x += (q.x - dx * w * 1.7 - pl.x) * k; pl.z += (q.z - dz * w * 1.7 - pl.z) * k; } pl.yaw += wrap(Math.atan2(dx, dz) - pl.yaw) * k; } }
     } else if (botOn) { if (S.run) botStep(bot, sim, sim.input, STEP); } else composeInput();
@@ -318,7 +373,7 @@ export function createIto(canvas, opts = {}) {
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
     S.events.length = 0;
     if (tut.on) { tut.t += STEP; if (tut.step === 0 && S.pl.mode === MODE.SWING && S.pl.lineT > 0.45) tutNext(); }
-    if (phase === 'outro') { outroT += STEP; if (outroT > 1.5) { phase = 'results'; onEvent({ type: 'results' }); } }
+    if (phase === 'outro') { outroT += STEP; if (outroT > (fin.on ? 7 : 1.5)) { phase = 'results'; menuAt = performance.now(); onEvent({ type: 'results' }); } }
   }
   function idleInput() { Object.assign(sim.input, { mx: 0, my: 0, swing: false, dash: false, zip: false, dive: false, yaw: cam.yaw, pitch: 0 }); }
 
@@ -334,11 +389,11 @@ export function createIto(canvas, opts = {}) {
     // weather and light: the storm wears itself out as you climb, and the sun comes up
     const run = S.run, r = run ? sim.runs[run.idx] : null;
     let rain = 0;
-    if (r && r.rain && phase !== 'title') { const want = run.done ? 1 : Math.max(0, Math.min(1, (run.next / (r.rings.length - 1) - 0.62) / 0.38)); dawnK += (want - dawnK) * Math.min(1, dt * 0.5); setHour('storm', 'dawn', dawnK); rain = Math.max(0, 1 - dawnK * 1.7); }
+    if (r && r.rain && phase !== 'title') { const want = run.done ? 1 : Math.max(0, Math.min(1, (run.next / (r.rings.length - 1) - 0.62) / 0.38)); const adt = Math.max(0, Math.min(5, t - dawnT)); dawnT = t; dawnK += (want - dawnK) * (1 - Math.exp(-adt * (run.done ? 2 : 0.5))); setHour('storm', 'dawn', dawnK); rain = Math.max(0, 1 - dawnK * 1.7); }
     rainNow = rain;
     if (!camDone) updateCamera(dt, x, y, z);
     shared.uCamPos.value.copy(camera.position);
-    pl.given = !!(S.run && S.run.done && hand.on && hand.k > 0.35);
+    pl.given = !!(S.run && S.run.done && (fin.on || (hand.on && hand.k > 0.35)));
     hero.update(pl, x, y, z, t, dt);
     hero.setVisible(!(cam.near && phase !== 'title') && !photo);
     hero.handWorld(pl.mode === MODE.ZIP ? 1 : pl.hand, handPos);
@@ -356,7 +411,7 @@ export function createIto(canvas, opts = {}) {
       }
     }
     ghost.setVisible(gOn);
-    cast.update({ run: phase === 'title' ? null : run, r, t, x, y, z, given: pl.given });
+    cast.update({ run: phase === 'title' ? null : run, r, t, x, y, z, given: pl.given, wear: hand.on && hand.k > 0.8, wave: fin.on ? fin.t - SHOT[0] : 0 });
     // reticles (only while you could use them)
     const playing = (phase === 'run' || phase === 'free') && !photo;
     const A = sim.city.anchors, PR = sim.city.perches;
@@ -373,7 +428,9 @@ export function createIto(canvas, opts = {}) {
       else if (q) { route.push(q); for (let k = 1; k < 4 && !q.dynamic; k++) { const w = r.rings[run.next + k]; if (!w || w.dynamic) break; route.push(w); } q.loose = !!q.dynamic; }
     }
     const sp = Math.hypot(pl.vx, pl.vy, pl.vz), cueOn = playing && perfectWindow(pl);
-    fx.update({ cue: !reduced && cueOn, cueStatic: reduced && cueOn, camera, dt, t, pl, handPos, aimPos: showAim ? aimPos : null, zipPos: showZip ? zipPos : null, route: route.length ? route : null, cranesHidden: phase === 'free' ? S.cranes : true, roofY: roofBelow(sim.city, x, z, y), speed: sp, hx: x, hy: y, hz: z, rain, wind: S.wind, lineAnchor: pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? lineAnchor : null });
+    const near8 = r && r.cut && phase === 'run' && !run.done && run.next >= r.cut.at - 1 && run.next < r.cut.to;
+    const birds = fin.on ? { age: reduced ? 9 : fin.t + 0.35, still: reduced, big: fin.shot === 2 ? 3 : 1 } : opts.finished && phase !== 'run' && phase !== 'outro' && phase !== 'results' ? { age: 0, still: true, big: 1 } : null;
+    fx.update({ birds, gold: near8 ? r.cut : null, cue: !reduced && cueOn, cueStatic: reduced && cueOn, camera, dt, t, pl, handPos, aimPos: showAim ? aimPos : null, zipPos: showZip ? zipPos : null, route: route.length ? route : null, cranesHidden: phase === 'free' ? S.cranes : true, roofY: roofBelow(sim.city, x, z, y), speed: sp, hx: x, hy: y, hz: z, rain, wind: S.wind, lineAnchor: pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? lineAnchor : null });
     cityView.update(t);
     post.uniforms.uTime.value = t;
     post.uniforms.uFrame.value = Math.floor(clock * 12);
@@ -397,6 +454,11 @@ export function createIto(canvas, opts = {}) {
         proj.set(q.x, q.y, q.z).project(camera);
         const behind = proj.z > 1; let sx = proj.x, sy = proj.y; if (behind) { sx = -sx; sy = -sy; }
         d.on = !behind && Math.abs(sx) < 0.92 && Math.abs(sy) < 0.88; d.sx = sx; d.sy = sy;
+        d.cut = null; const g = sim.runs[run.idx].cut;
+        if (g && run.next >= g.at - 1 && run.next < g.to) { // the other way
+          proj.set(g.x, g.y, g.z).project(camera); const bh = proj.z > 1, gx = bh ? -proj.x : proj.x, gy = bh ? -proj.y : proj.y;
+          d.cut = { on: !bh && Math.abs(gx) < 0.92 && Math.abs(gy) < 0.88, sx: gx, sy: gy, ang: Math.atan2(gy, gx), dist: Math.hypot(g.x - pl.x, g.y - pl.y, g.z - pl.z) };
+        }
         d.rr = 5 / Math.max(1, d.dist * Math.tan((camera.fov * Math.PI) / 360)); d.ang = Math.atan2(sy, sx);
       }
     }
@@ -431,6 +493,9 @@ export function createIto(canvas, opts = {}) {
     return { url: c.toDataURL('image/jpeg', 0.9), sight: s ? s.id : null, name: s ? s.name : null };
   }
 
+  // metres to the nearest carriage
+  function trainNear() { const p = S.pl; let d = 1e9; for (const b of sim.city.dyn) d = Math.min(d, Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1), Math.max(b.z0 - p.z, 0, p.z - b.z1))); return d; }
+
   // ---------- loop ----------
   let raf = 0, last = 0, running = false;
   function frame(now) {
@@ -455,6 +520,7 @@ export function createIto(canvas, opts = {}) {
       while (acc >= STEP && n < 12) { simStep(); acc -= STEP; n++; }
       if (n === 12) acc = 0;
     }
+    audio.near(paused || phase === 'title' ? null : trainNear(), S.run && S.run.rival && !paused ? Math.hypot(S.run.rival.x - S.pl.x, S.run.rival.y - S.pl.y, S.run.rival.z - S.pl.z) : null);
     audio.update(Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz), S.pl.mode === MODE.SWING ? Math.min(1, Math.hypot(S.pl.vx, S.pl.vy, S.pl.vz) / 45) : 0, !paused && phase !== 'title', real, paused ? 0 : rainNow);
     draw(paused ? 0 : real * (photo ? 0.05 : slow), Math.min(1, acc / STEP));
   }
@@ -473,7 +539,7 @@ export function createIto(canvas, opts = {}) {
     get paused() { return paused; },
     begin, restart,
     pause(on) {
-      paused = on;
+      paused = on; menuAt = performance.now();
       keys.clear(); inp.mouseL = false;
       if (on && document.pointerLockElement === canvas) document.exitPointerLock?.();
     },
