@@ -194,7 +194,7 @@ export class Renderer {
     for (const q of s.foes) if (q !== f && !q.boss && q.st !== 'dead' && Math.abs(q.x - f.x) < 460) { const F2 = this.figs.get(q.id); if (F2 && pkHas(this.cast, q.type, 'fear')) F2.act = { n: 'fear', t: -Math.random() * 0.12 }; } // the others see it
     if (!s.foes.some((q) => q !== f && q.st !== 'dead')) this.pfig.after = s.p.st === 'heavy' ? 'zan1' : s.p.st === 'counter' ? 'zan2' : 'zan3';
     for (const q of this.corpses) if (!q.boss) q.hurry = 1; // the ones before him are already ink
-    this.corpses.push({ who, clip, x: f.x, face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
+    this.corpses.push({ who, clip, x: f.x + (fig.sep || 0), face: f.face, fig, t: 0, dir, slide: clip === 'die5' ? 110 : clip === 'die1' ? (c.how === 'heavy' || c.how === 'counter' ? 74 : 36) : clip === 'die3' ? 24 : 10, landed: false, boss: !!f.boss });
     this.hitstop = Math.max(this.hitstop, c.boss ? 15 : 9); this.zan = c.boss ? 0.7 : 0.32; if (!this.reduced) this.push = c.boss ? 0.12 : 0.05; this.nudge.x += dir * (c.boss ? 7 : 5); if (this.slashes.length) { const S = this.slashes[this.slashes.length - 1]; if (!S.foe) S.dry = 0.24; }
   }
   drawCorpses(g, dt, wind) {
@@ -299,11 +299,15 @@ export class Renderer {
   drawEntities(g, s, dt, mode) {
     this.lastFigs.length = 0; this.cast.tick++;
     const C = CHAPTERS[this.ch], acc = C.accent, a = this.alpha, t = this.time, p = s.p, px = lerp(p.ox, p.x, a), py = -groundH(this.ch, px) - lerp(p.oy, p.y, a), held = this.hitstop > 0;
+    // two men are two shapes: however close the blades bring them, the picture keeps a sword's length of paper between (rules untouched)
+    const kS = held ? 0 : 1 - Math.exp(-dt * 16); let best = null, bd = 1e9; for (const f of s.foes) { if (f.st === 'dead' || f.st === 'enter' || f.st === 'lesson') continue; const q = Math.abs(f.x - p.x); if (q < bd) { bd = q; best = f; } }
+    const loose = p.st === 'dodge' || p.st === 'dead' || !best, gapN = loose ? 0 : Math.max(0, 152 - bd), wayN = best ? Math.sign(best.x - p.x) || p.face : 0; this.sepP = (this.sepP || 0) + (-wayN * gapN * 0.5 - (this.sepP || 0)) * kS;
     // the ink of a cut lies on the paper behind both men, never across them
     for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
     for (const f of s.foes) {
       if (f.st === 'dead') continue; const fig = this.figFor(f.id), who = f.boss || f.type; fig.t += dt; fig.kick = (fig.kick || 0) * Math.exp(-dt * 10);
-      const fx = (held && fig.lastX != null ? fig.lastX : lerp(f.ox, f.x, a)) + fig.kick, fy = -groundH(this.ch, fx); fig.lastX = fx - fig.kick;
+      const dN = f.x - p.x, gN = loose || f.st === 'enter' || f.st === 'lesson' ? 0 : Math.max(0, 152 - Math.abs(dN)); fig.sep = (fig.sep || 0) + ((Math.sign(dN) || p.face) * gN * 0.5 - (fig.sep || 0)) * kS;
+      const fx = (held && fig.lastX != null ? fig.lastX : lerp(f.ox, f.x, a) + fig.sep) + fig.kick, fy = -groundH(this.ch, fx); fig.lastX = fx - fig.kick;
       const jit = held && (f.st === 'stun' || f.st === 'stagger' || f.st === 'opened') && !this.reduced ? ((this.hitstop | 0) % 2 ? 2.2 : -2.2) : 0; // struck: the drawing itself shudders
       if (!held || !fig.sel) fig.sel = chooseFoe(this.cast, f, who, fig, dt, (DIFF[s.diff].rec || 1) * (f.boss ? COMBAT.bossRec[f.phase - 1] : COMBAT.foeRec));
       // his blow, too, is held on its longest drawing while time stands still
@@ -330,7 +334,7 @@ export class Renderer {
     if (fig.far && fig.far.k === p.cid + p.st + (p.combo || 0) && fig.sel.t < fig.far.t) fig.sel = { n: fig.sel.n, t: fig.far.t }; // (and never steps back from it)
     if (p.st === 'dodge' && p.stt > 0.05 && p.stt < 0.36 && Math.random() < (this.reduced ? 0.3 : 0.9)) { const gx = px - p.dodgeDir * 22; this.spawn(MOTE, gx + (Math.random() - 0.5) * 16, -groundH(this.ch, gx) - 2, -p.dodgeDir * (40 + Math.random() * 60), -10 - Math.random() * 20, 0.7, 3 + Math.random() * 3, INK); if (C.key === 'snow') this.spawn(SNOW, gx, -groundH(this.ch, gx) - 3, -p.dodgeDir * 80, -60 - Math.random() * 40, 1.2, 1.6, '#f4f1ea'); if (C.key === 'castle') this.spawn(PETAL, gx, -groundH(this.ch, gx) - 4, -p.dodgeDir * 60, -40, 2, 2.4, acc); }
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; for (let j = 0; j < 5; j++) this.spawn(MOTE, x2 + (Math.random() - 0.5) * 10, y2, -p.face * (30 + Math.random() * 60), -12 - Math.random() * 20, 0.5, 2.5 + Math.random() * 2, INK); if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
-    this.lastP = { x: px }; this.shadow(g, px, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick;
+    this.lastP = { x: px }; this.shadow(g, px + this.sepP, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick + this.sepP;
     // a dodge leaves his own wet print on the air
     const GH = fig.ghosts; if ((p.st === 'dodge' || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { GH.push([...fig.shown, 1]); if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } drawFrame(g, q[0], q[1], q[2], q[3], q[4], q[6] * 0.2, q[5]); }
     if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
