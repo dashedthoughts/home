@@ -69,7 +69,7 @@ export function createAudio() {
 
   function apply() {
     if (!ac) return;
-    master.gain.setTargetAtTime(cfg.sound ? cfg.volume : 0, ac.currentTime, 0.05);
+    master.gain.setTargetAtTime(cfg.sound ? cfg.volume * 1.6 : 0, ac.currentTime, 0.05);
     musicBus.gain.setTargetAtTime(cfg.music ? 0.32 : 0, ac.currentTime, 0.1);
   }
 
