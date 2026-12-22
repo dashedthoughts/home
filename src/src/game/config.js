@@ -28,8 +28,8 @@ export const LIVERIES = [
   { name: 'MIDNIGHT', body: '#0d1a3c', stripe: '#00f0ff', trim: '#0b0b12', flake: 0.9 },
   { name: 'ROSSO', body: '#a80a1c', stripe: '#f5f2ea', trim: '#111111', flake: 0.35 },
   { name: 'EMBER', body: '#d6480c', stripe: '#1a0d0f', trim: '#1a0d0f', flake: 0.6 },
-  { name: 'GHOST', body: '#7d8696', stripe: '#b8ff2e', trim: '#1b1b22', flake: 1 },
-  { name: 'JADE', body: '#0b4a3a', stripe: '#e9c46a', trim: '#0d1412', flake: 0.8 },
+  { name: 'GHOST', body: '#7d8696', stripe: '#b8ff2e', trim: '#1b1b22', flake: 1, lock: 'win', how: 'Win a race' },
+  { name: 'JADE', body: '#0b4a3a', stripe: '#e9c46a', trim: '#0d1412', flake: 0.8, lock: 'files', how: 'Find 5 files' },
 ];
 
 export const GLOWS = [

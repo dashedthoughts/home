@@ -241,10 +241,9 @@ export function buildCity(S, F, G, atlas, add, { detail = 1 } = {}) {
   {
     const { x, z, y, h } = LOOKOUT, b = S.at(x, z), c = Math.cos(h), s = Math.sin(h), at = (u, yy, f) => [x + c * u + s * f, y + yy, z + s * u - c * f];
     block(F.at(x, z), x, z, 44, 40, 0, y - 0.3, h, 0.31, 1, 1);
-    box(b, mat(x, y - 0.15, z, 44.6, 0.3, 40.6, h), [0.07, 0.07, 0.078]);
+    box(b, mat(x, y - 0.19, z, 44.6, 0.3, 40.6, h), [0.04, 0.04, 0.045]);
     for (const u of [-22, 22]) box(b, mat(...at(u, 0.5, 0), 0.3, 1.1, 40, h), [0.11, 0.11, 0.12]);
     box(b, mat(...at(0, 0.35, 20), 44, 0.8, 0.3, h), [0.11, 0.11, 0.12]); box(b, mat(...at(0, 1.1, 20), 44, 0.08, 0.08, h), [0.2, 0.2, 0.22]);
-    for (let u = -18; u <= 18; u += 4.5) box(b, mat(...at(u, 0.012, 3), 0.12, 0.02, 9, h), [0.35, 0.34, 0.31]);
     for (const u of [-15, 15]) { beam(b, ...at(u, 0, 18), ...at(u, 6, 18), 0.14, [0.05, 0.05, 0.06]); box(b, mat(...at(u, 6, 17.4), 0.9, 0.08, 1.2, h), rgb('#ffd3a0', 0.9), 0.4); lights.push([...at(u, 5.9, 17.4), 4]); }
     for (let k = 0; k < 2; k++) { const p = at(-19 + k * 1.3, 1, -14); panel(G.at(x, z), atlas.uv[`vend${k}`], ...at(-19 + k * 1.3, 1.02, -13.55), 1.1, 1.95, h + Math.PI, 1.1); box(b, mat(...p, 1.1, 1.95, 0.8, h), [0.12, 0.12, 0.12]); }
   }

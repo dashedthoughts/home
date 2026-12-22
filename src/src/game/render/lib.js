@@ -69,7 +69,7 @@ export function roadMaterial() {
         float grain = mix(.5, h21(floor(vP * 26.)), smoothstep(26., 4., dist));
         float blot = vn(vP * vec2(.55, .13)), blot2 = vn(vP * vec2(.22, .03) + 9.);
         float track = 0.; for (int i = 0; i < 4; i++) { float c = (float(i) - 1.5) * wb * .5; track += exp(-pow((abs(x - c) - .8) * 2.4, 2.)); }
-        vec3 alb = vec3(.052, .053, .062) * (.78 + .32 * blot + .2 * grain) * (1. - .22 * track);
+        vec3 alb = vec3(.036, .037, .044) * (.72 + .36 * blot + .24 * grain) * (1. - .28 * track);
         float joint = vL.x < .5 ? line(mod(s + 9., 18.) - 9., .035, as) * smoothstep(120., 30., dist) : 0.;
         alb *= 1. - .5 * joint;
         // paint: solid edges, dashed lanes. Kept bright: this is what you steer by
@@ -113,7 +113,7 @@ export function roadMaterial() {
           float ds = mod(s + 4.5, 9.) - 4.5;
           e = .5 * (lampE(vec2(x - 2.7, ds * .6), 5.) + lampE(vec2(x + 2.7, ds * .6), 5.)) + .16;
         }
-        vec3 light = uAmb * .9 + vT * e * 2.7 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
+        vec3 light = uAmb * .7 + vT * e * 2.3 * (1. - uDay * .7) + vec3(1., .62, .42) * uDay * .35;
         light += vec3(1., .95, .84) * headlight(vWp, N) * 5.;
         vec3 col = alb * light;
 
@@ -124,16 +124,16 @@ export function roadMaterial() {
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.);
           vec2 m = mp.xy / mp.w;
-          float bump = (vn(vP * vec2(5., 1.6)) - .5) * mix(.02, .004, pud) + (vn(vP * vec2(1.3, .5)) - .5) * .008;
+          float bump = ((vn(vP * vec2(9., 3.2)) - .5) * mix(.012, .003, pud) + (h21(gl_FragCoord.xy + 7.) - .5) * mix(.012, .002, pud)) * smoothstep(60., 4., dist);
           m.x += bump * .7;
-          float str = mix(.055, .012, pud) * smoothstep(0., 30., dist);
+          float str = mix(.15, .03, pud) * smoothstep(1., 22., dist);
           vec3 a = vec3(0.); float wsum = 0.;
           float jit = h21(gl_FragCoord.xy) - .5;
-          for (int i = 0; i < 6; i++) { float t = (float(i) + jit) / 5.; float w = 1. - .7 * abs(t - .35); a += texture2D(tMirror, m + vec2(bump * .3 * t, (t - .3) * str * 2.)).rgb * w; wsum += w; }
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7.; float w = 1. - .75 * abs(t - .4); a += texture2D(tMirror, m + vec2(bump * .3 * t, (t - .4) * str * 2.)).rgb * w; wsum += w; }
           refl = a / wsum;
         }
         float k = mix(.22, 1., pud) * mix(.55, 1.15, wet) * (1. - .75 * paint) * (1. - .6 * kb);
-        col += refl * (fres * .85 + .05) * k * 1.25;
+        col += refl * (fres * .8 + .07) * k * 1.5;
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });
@@ -153,6 +153,10 @@ export function structMaterial({ side = THREE.FrontSide } = {}) {
       void main(){
         vec3 n = normalize(vNn);
         float g = .9 + .2 * vn(vWp.xz * .7 + vWp.y * 1.3);
+        if (vC.a < -.5) { // glazed tiles: grout, a sheen from the tubes, a grimy skirting
+          vec2 t = vec2(dot(vWp.xz, normalize(vec2(-n.z, n.x) + 1e-4)), vWp.y * 1.02) / vec2(.62, .31); vec2 f = abs(fract(t) - .5), fw = fwidth(t); float a = smoothstep(.6, .15, max(fw.x, fw.y));
+          g = mix(1., 1. - .45 * smoothstep(.44, .49, max(f.x, f.y)), a) * (.9 + .16 * h21(floor(t)) * a);
+          vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * pow(1. - abs(dot(V, n)), 3.); }
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * vec3(1., .95, .85) * headlight(vWp, n) * 4.;
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
@@ -264,11 +268,50 @@ export function glowMaterial({ gain = 1, fog = true } = {}) {
   });
 }
 
+// where a car stands: the dark patch that seats it on the road
+export function shadeMaterial() {
+  return base({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    vertexShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = instanceColor.r; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`,
+    fragmentShader: /* glsl */ `varying vec2 vUv; varying float vA; void main(){ vec2 p = abs(vUv - .5) * 2.; vec2 q = max(p - vec2(.55, .68), 0.) / vec2(.45, .32); float a = smoothstep(1., 0., length(q)); gl_FragColor = vec4(0., 0., 0., a * a * vA); }`,
+  });
+}
+// the lookout deck: wet concrete with the bay in it, one warm pool of light, painted bays
+export function stageMaterial() {
+  return base({
+    uniforms: { ...roadUniforms, uCar: { value: new THREE.Vector3() }, uAx: { value: new THREE.Vector2(0, 1) } },
+    vertexShader: /* glsl */ `varying vec3 vWp; varying vec2 vP; void main(){ vP = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON}
+      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar; varying vec3 vWp; varying vec2 vP;
+      float ln(float x, float w){ float a = max(fwidth(x), .004); return 1. - smoothstep(w - a, w + a, abs(x)); }
+      void main(){
+        vec3 V = normalize(cameraPosition - vWp); float dist = length(cameraPosition - vWp), r = length(vWp.xz - uCar.xz);
+        float blot = vn(vP * .55) * .6 + vn(vP * 1.7 + 4.) * .4, grain = mix(.5, h21(floor(vP * 40.)), smoothstep(18., 3., dist));
+        vec3 alb = vec3(.034, .035, .041) * (.7 + .4 * blot + .2 * grain);
+        vec2 jt = abs(fract(vP / 5. + .5) - .5) * 5.; alb *= 1. - .4 * max(ln(jt.x, .02), ln(jt.y, .02));
+        float bay = ln(mod(vP.x + 2.4, 4.8) - 2.4, .06) * step(abs(vP.y + 1.), 5.2) * step(6., abs(vP.x)); float ring = 0.;
+        float paint = bay * (.6 + .4 * vn(vP * 4.)); alb = mix(alb, vec3(.5, .49, .46), paint);
+        vec3 light = uAmb * .9 + vec3(1., .82, .62) * (2.1 * exp(-r * r / 34.) + .12) * (1. - uDay * .5) + vec3(1., .6, .4) * uDay * .5;
+        vec3 col = alb * light; float pud = smoothstep(.42, .62, blot);
+        float fres = .04 + .96 * pow(1. - max(0., V.y), 5.); vec3 refl = mix(uFogTop, uFog, .5) * .7;
+        if (uMirror > .5) {
+          vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5;
+          float str = mix(.05, .008, pud) * smoothstep(0., 9., dist); vec3 a = vec3(0.); float ws = 0.;
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); a += texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb * w; ws += w; }
+          refl = a / ws;
+        }
+        col += refl * (fres * .95 + .1) * mix(.5, 1., pud) * (1. - .7 * paint);
+        gl_FragColor = vec4(fogged(col, vWp), 1.);
+      }`,
+  });
+}
+
 // flat pools of light lying on the road (tail lamps, underglow, beams, files)
 export function poolMaterial({ gain = 1 } = {}) {
   return base({
     uniforms: { uGain: { value: gain } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
     vertexShader: /* glsl */ `
       varying vec2 vUv; varying vec3 vCol;
       void main(){ vUv = uv; vCol = vec3(1.);
@@ -306,10 +349,10 @@ export function skyMaterial() {
         vec3 d = normalize(vD); float y = d.y, az = atan(d.x, -d.z) / 6.28318 + .5;
         vec3 col = mix(uHor, uZen, pow(clamp(y * 1.15, 0., 1.), .5));
         col += uBand * exp(-max(y, 0.) * 11.) * .5;
-        float cl = vn(vec2(az * 26., y * 14.) + 3.) * .6 + vn(vec2(az * 60., y * 40.)) * .4;
+        float cl = vn(vec2(d.x * 4.3 + d.z * 1.7, y * 14. + d.z * 2.1) + 3.) * .6 + vn(vec2(d.x * 9. - d.z * 3., y * 40. + d.z * 5.)) * .4;
         col += (uBand * .5 + uHor * .4) * smoothstep(.45, .95, cl) * smoothstep(.02, .16, y) * smoothstep(.6, .18, y) * .32;
         vec2 g = vec2(az * 420., y * 200.); float s = h21(floor(g));
-        col += vec3(.9, .95, 1.) * step(.988, s) * smoothstep(.45, 0., length(fract(g) - .5)) * uStars * smoothstep(.12, .4, y) * (.6 + .4 * sin(uTime * (1. + s * 3.) + s * 40.));
+        col += vec3(.9, .95, 1.) * step(.9925, s) * smoothstep(.2, 0., length(fract(g) - .5)) * uStars * fract(s * 917.) * smoothstep(.12, .4, y) * (.6 + .4 * sin(uTime * (1. + s * 3.) + s * 40.));
         // moon or sun
         float r = acos(clamp(dot(d, normalize(uBody.xyz)), -1., 1.)) / uBody.w;
         float disc = smoothstep(1.03, .97, r);

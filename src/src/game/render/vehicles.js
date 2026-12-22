@@ -168,9 +168,9 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
         vec3 alb = vC;
         float up = n.y * .5 + .5;
-        vec3 amb = uAmb * (.35 + .75 * up) + uGlowC * .035 * (1. - up);
+        vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);
-        vec3 L = uRc * uLamp * (.28 + 1.1 * max(0., n.y)) * 1.15 + uDay * vec3(1., .6, .4) * (.25 + .5 * max(0., dot(n, normalize(vec3(-.6, .35, -.5)))));
+        vec3 L = mix(uRc, vec3(dot(uRc, vec3(.33))), .35) * uLamp * (.1 + .75 * pow(max(0., n.y), 1.5)) * .9 + uDay * vec3(1., .6, .4) * (.25 + .5 * max(0., dot(n, normalize(vec3(-.6, .35, -.5)))));
         if (uEnv.w > .5) L = vec3(1., .97, .93) * (.42 * pow(max(0., n.y), 1.4) + .05 + .16 * smoothstep(.2, 1., dot(n, normalize(vec3(-.5, .3, -.8)))));
         // metal flake: the base coat brightens face-on and sparkles close up
         float fl = vM.z; float spark = fl > .02 ? pow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
@@ -321,7 +321,7 @@ export function buildCar(spec, q = 1, { driver = true, police = false, taxi = fa
       m.patch(Sd, [[-0.86, 0.045], [0.86, 0.045], [0.86, 0.085], [-0.86, 0.085]], STRIPE, 0.006, 22, 2);                                  // a coloured blade along the sill
       m.patch(Sd, [[-0.6, 0.12], [-0.592, 0.12], [-0.53, 0.99], [-0.538, 0.99]], RUBBER, 0.003, 2, 12); m.patch(Sd, [[0.4, 0.12], [0.408, 0.12], [0.545, 0.99], [0.537, 0.99]], RUBBER, 0.003, 2, 12);  // door
       m.patch(Sd, [[0.22, 0.79], [0.4, 0.8], [0.4, 0.825], [0.22, 0.815]], TRIM, 0.005, 4, 2);
-      m.patch(tail, [[0.3, 0.0], [0.98, 0.0], [0.98, 0.16], [0.36, 0.3]], RUBBER, 0.004, 8, 3);
+      m.patch(tail, [[0.0, 0.0], [0.995, 0.0], [0.995, 0.3], [0.0, 0.36]], TRIM, 0.004, 12, 4);
       const e = tail(0.24, 0.42); m.cyl(e[0], e[1], e[2] + 0.0, 0.062, 0.055, 0.14, METAL, 'z', hi ? 20 : 10, true); m.cyl(e[0], e[1], e[2] + 0.02, 0.05, 0.05, 0.02, RUBBER, 'z', hi ? 18 : 10);
       for (const u of [0.36, 0.58, 0.8]) { const p = tail(u, 0); m.box(p[0], 0.27, Z1 - 0.2, 0.014, 0.15, 0.36, TRIM, { rx: -0.2 }); }
       lamps.head.push(nose(0.78, 0.74)); lamps.tail.push(tail(0.8, 0.74));
