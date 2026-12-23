@@ -17,7 +17,7 @@ export const placeName = (id) => MAPS[id].name.replace(/ (Night )?Loop$/, '');
 /** a district as people say it: Daikoku PA, not Daikoku Pa */
 export const district = (n) => placeWord(n).replace(/^the /, 'The ');
 const speed = (v, metric) => `${Math.round(v * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`;
-const GLYPH = { drift: 'M-8 7C-8-1-1-3 1-6M-1 8C-1 2 5 1 7-3M4-5l4 1-1 4', camera: 'M-8 5A9 9 0 1 1 8 5M0 3L5-3', garage: 'M-8 7V-2L0-7l8 5V7M-4 7V1H4V7', file: 'M-7-5H7V5H-7ZM-7-5L0 1L7-5', photo: 'M-8-3H-4L-2-6H2L4-3H8V7H-8ZM0-1a3 3 0 1 0 .1 0', race: 'M-7 8V-7H7V8M-7-2H7M-3.5-7V-2M0-7V-2M3.5-7V-2' };
+const GLYPH = { drift: 'M-8 7C-8-1-1-3 1-6M-1 8C-1 2 5 1 7-3M4-5l4 1-1 4', camera: 'M-8 5A9 9 0 1 1 8 5M0 3L5-3', garage: 'M-8 7V-2L0-7l8 5V7M-4 7V1H4V7', file: 'M-7-5H7V5H-7ZM-7-5L0 1L7-5', photo: 'M-8-3H-4L-2-6H2L4-3H8V7H-8ZM0-1a3 3 0 1 0 .1 0', race: 'M-7 8V-7H7V8M-7-2H7M-3.5-7V-2M0-7V-2M3.5-7V-2', safe: 'M-9 1L0-7L9 1M0 3a2 2 0 1 0 .1 0' };
 export const Mark = ({ kind, at, r = 1, ...p }) => <g className={`rl-mark rl-mark--${kind}`} transform={`translate(${at[0].toFixed(0)} ${at[1].toFixed(0)}) scale(${r})`} {...p}><circle r="15" /><path d={GLYPH[kind]} /></g>;
 
 const Glyph = ({ kind }) => <svg className={`rl-map rl-mark rl-mark--${kind}`} viewBox="-17 -17 34 34" aria-hidden="true"><circle r="15" /><path d={GLYPH[kind]} /></svg>;
@@ -48,7 +48,7 @@ export const MiniMap = forwardRef(function MiniMap({ map, touch }, ref) {
       cops.current?.tick(t); const p = spot(t.pi, t.s, t.x), h = p[2] * RAD; if (w.a == null) w.a = h; w.a += ((h - w.a + 540) % 360 + 360) % 360 - 180; // the short way round, so it never spins
       e.world.style.transition = w.jump > 0 ? 'none' : ''; if (w.jump > 0) w.jump--;
       e.world.style.transform = `rotate(${(-w.a).toFixed(2)}deg) translate(${(-p[0]).toFixed(1)}px, ${(-p[1]).toFixed(1)}px)`;
-      SPOTS.forEach((s, i) => { const n = e[`s${i}`], near = Math.hypot(s.at[0] - p[0], s.at[1] - p[1]) < 460; if (w[`s${i}`] !== near) { w[`s${i}`] = near; n.style.display = near ? '' : 'none'; } if (near) n.setAttribute('transform', `translate(${s.at[0].toFixed(0)} ${s.at[1].toFixed(0)}) rotate(${w.a.toFixed(0)}) scale(2)`); });
+      const den = t.police?.heat > 0 && t.police.den; SPOTS.forEach((s, i) => { const n = e[`s${i}`], far = Math.hypot(s.at[0] - p[0], s.at[1] - p[1]), way = den && s.kind === 'safe' && s.id === den.id, near = far < 460 || way, k = way && far > 225 ? 225 / far : 1; /* the way to a safe house stays on the edge of the glass */ if (w[`s${i}`] !== near) { w[`s${i}`] = near; n.style.display = near ? '' : 'none'; } if (near) n.setAttribute('transform', `translate(${(p[0] + (s.at[0] - p[0]) * k).toFixed(0)} ${(p[1] + (s.at[1] - p[1]) * k).toFixed(0)}) rotate(${w.a.toFixed(0)}) scale(${way ? 2.6 : 2})`); });
       const k = t.rivals[0], q = k && spot(0, k.s, k.x); e.rival.style.display = k ? '' : 'none'; if (k) { e.rival.setAttribute('cx', q[0].toFixed(0)); e.rival.setAttribute('cy', q[1].toFixed(0)); }
       if (w.f !== t.files) { w.f = t.files; A.FILES.forEach((_, i) => { e[`f${i}`].style.display = t.found.includes(i) ? 'none' : ''; }); }
     },

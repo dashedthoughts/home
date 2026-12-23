@@ -648,7 +648,7 @@ export function policeHud(S, police) {
   return {
     heat: S.heat, heatBar: S.heatBar, seen: S.seen, cooldown: S.cooldown, hiding: !!S.hiding, bust: S.bust, nick: S.nick > 0, bounty: Math.round(S.bounty), chase: S.chase, takedowns: S.takedowns, flat: S.flat, radio: S.radio, bestChase: S.bestChase, bank: Math.round(S.bank || 0),
     units: S.cops.filter((u) => u.job !== 'beat' && (u.lights || u.sees) && !u.out).map((u) => ({ id: u.id, pi: u.pi, s: u.pi ? u.bs : wrap(u.d), x: u.x, role: u.role, parked: u.job === 'parked' })),
-    calm: police.calm(),
+    den: S.den, house: S.house, calm: police.calm(),
     // whoever is behind you, nearest first: how far, and how far to the side
     rear: !hot || S.nick > 0 ? [] : S.cops.filter((u) => u.lights && !u.out && u.pi === S.pi).map((u) => ({ id: u.id, dist: -(S.pi ? u.bs - S.bs : u.d - S.d), side: u.x - S.x, role: u.role })).filter((u) => u.dist > 3.5 && u.dist < 80).sort((a, b) => a.dist - b.dist).slice(0, 3),
     closure: hot && S.closure && S.closure.d > S.d ? { near: !!S.closure.said, s: wrap(S.closure.d), side: S.closure.side, dist: S.closure.d - S.d } : null, hides: hot && !S.seen ? police.hides() : [], canBreak: S.bust > 0.45 && S.boost > 0.08,

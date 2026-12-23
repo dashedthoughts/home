@@ -133,7 +133,7 @@ export default {
     // ---- where everything stands. Few things, and dark between them. side -1 is the drop, 1 the hill
     const lamp = (s, side, gain = 1, color = '#ffc98f') => ({ s: Math.round(s), side, gain, color });
     const lamps = [
-      lamp(L - 40, 1), lamp(20, 1), lamp(110, 1), lamp(mid(at.teahouse) - 20, 1), lamp(at.vend.s0 + 20, 1, 0.8, '#dff1ff'),
+      lamp(L - 40, 1), lamp(20, 1), lamp(110, 1), lamp(mid(at.teahouse) - 30, 1), lamp(at.vend.s0 + 20, 1, 0.8, '#dff1ff'),
       lamp(at.outgallery.s0 + 24, 1), ...['h0', 'h1', 'h2', 'h3', 'h4', 'h5'].map((k) => lamp(mid(at[k]), -Math.sign(at[k].deg))),
       lamp(at.summit.s0 + 30, 1), lamp(at.blind.s0 + 14, -1), lamp(mid(at.d2), -1), lamp(at.run2.s0 + 40, 1),
       lamp(at.dam.s0 + 20, -1, 0.8, '#cfe4ff'), lamp(at.dam.s0 + 95, -1, 0.8, '#cfe4ff'), lamp(at.dam.s0 + 170, -1, 0.8, '#cfe4ff'), lamp(at.dam.s1 - 14, -1, 0.8, '#cfe4ff'),

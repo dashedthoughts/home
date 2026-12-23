@@ -1,5 +1,6 @@
 // The sound of the police, made on the spot: three sirens that bend as they pass you, a helicopter, and a radio that clicks, mumbles and hisses.
 // audio.bus() gives { ac, out, noise } once the player has touched something; until then every call here does nothing.
+import { passing } from './safehouse.js';
 const C = 343, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // how each kind of car sings: how low, how high, sweeps a second, and whether it slides or steps
 const SONG = { patrol: [620, 1180, 0.32, 'slide'], swift: [700, 1420, 2.6, 'slide'], heavy: [340, 470, 0.9, 'step'], elite: [880, 1175, 1.5, 'step'] };
@@ -43,7 +44,10 @@ export function createPoliceAudio(bus) {
     else if (name === 'takedown') { tone('sine', 120, 26, 1.1, 0.5); tone('triangle', 880, 220, 0.8, 0.07, 0.05); }
     else if (name === 'spiked') for (let i = 0; i < 4; i++) tone('square', 300 - i * 30, 60, 0.12, 0.18, i * 0.045);
     else if (name === 'unseen') { tone('triangle', 520, 390, 0.5, 0.08); tone('triangle', 390, 260, 0.7, 0.07, 0.22); }
-    else if (name === 'found') { tone('square', 700, 1050, 0.12, 0.09); tone('square', 700, 1050, 0.12, 0.09, 0.15); }
+    else if (name === 'safe-in' || name === 'safe-open' || name === 'safe-shut') { // a roller shutter: a run of slats over a drum, and the bar landing on the floor. Shut: only the rattle of a knock on it
+      const down = name === 'safe-in', m = name === 'safe-shut' ? 5 : 26, len = name === 'safe-shut' ? 0.22 : 0.85; for (let i = 0; i < m; i++) { const at = (i / m) * len, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n.noise; b.type = 'bandpass'; b.frequency.value = 1500 + (i % 3) * 420 + (down ? -i : i) * 22; b.Q.value = 3; g.gain.setValueAtTime(0.2 * (0.6 + (i % 2) * 0.4), t + at); g.gain.exponentialRampToValueAtTime(0.0008, t + at + 0.05); s.connect(b); b.connect(g); g.connect(n.out); s.start(t + at, (i * 0.11) % 1, 0.07); }
+      if (down) { tone('sine', 92, 38, 0.4, 0.42, len + 0.05); tone('square', 190, 90, 0.09, 0.09, len + 0.05); }
+    } else if (name === 'found') { tone('square', 700, 1050, 0.12, 0.09); tone('square', 700, 1050, 0.12, 0.09, 0.15); }
   }
   function quiet() { if (!N) return; const t = N.ac.currentTime; for (const h of N.horns) h.g.gain.setTargetAtTime(0, t, 0.12); N.heli.g.gain.setTargetAtTime(0, t, 0.15); }
   return { update, radio, cue, quiet };
@@ -53,6 +57,7 @@ const near = [], P = { x: 0, z: 0 };
 export function listen(S, camera, place) {
   near.length = 0; const m = camera.matrixWorld.elements, ear = (x, z, d) => ((x - camera.position.x) * m[0] + (z - camera.position.z) * m[2]) / Math.max(6, d);
   for (const u of S.cops) { if (!u.lights || u.out) { u.wasD = null; continue; } place(u, P); const d = Math.hypot(P.x - camera.position.x, P.z - camera.position.z); if (d > 420) continue; const rate = u.wasD == null || S.time - u.wasT > 0.3 ? 0 : (u.wasD - d) / Math.max(0.001, S.time - u.wasT); if (u.wasD == null || S.time > u.wasT) { u.rate = (u.rate || 0) + (rate - (u.rate || 0)) * 0.2; u.wasD = d; u.wasT = S.time; } near.push({ id: u.id, role: u.role, dist: d, rate: u.rate || 0, side: ear(P.x, P.z, d) }); }
+  const K = S.house, by = K && K.phase === 'held' && K.chase ? passing(K.t) : null; if (by !== null) near.push({ id: 0, role: 'patrol', dist: 16 + Math.hypot(by, 9), rate: -Math.sign(by) * 20, side: Math.max(-1, Math.min(1, by / 14)) }); // going by outside the shutter
   near.sort((a, b) => a.dist - b.dist); const h = S.heli, hd = h ? Math.hypot(h.x - camera.position.x, h.y - camera.position.y, h.z - camera.position.z) : 0;
   return { units: near.slice(0, 3), heli: h ? { dist: hd, side: ear(h.x, h.z, hd) } : null };
 }

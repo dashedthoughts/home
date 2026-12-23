@@ -15,15 +15,20 @@ import * as TRACK from './track/circuit.js';
 const { sample, gap, wrap } = TRACK, H90 = Math.PI / 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * (3 - 2 * t);
 /** the plan every house shares, in metres. face = from the edge of the road to the door, stand = where the car stops behind it */
-export const PLAN = { face: 5, stand: 6.4, door: 2.35, doorH: 3.1, half: 5.6, deep: 12.6, bay: 3.9, open: 6.2 };
-export const RULES = { far: 140, near: 70, again: 180, ask: 150, V: 17, hold: 5, calm: 3, pointer: 1500 };
+export const PLAN = { face: 5, stand: 6.4, door: 2.35, doorH: 3.1, half: 5.6, deep: 11.6, bay: 3.9, open: 6.2 };
+/** the floor inside lies a hand above the road, which slopes past the door */
+export const LIFT = 0.16;
+/** two cars going by outside while the shutter is down: how far along the road the nearest one is (or null), t seconds into the wait */
+export const PASSES = [[0.3, 1], [1.85, -1]];
+export function passing(t) { for (const [t0, dir] of PASSES) { const u = (t - t0) / 1.9; if (u >= 0 && u <= 1) return (u * 2 - 1) * 26 * dir; } return null; }
+export const RULES = { far: 140, near: 70, again: 180, ask: 110, V: 17, hold: 5, calm: 3, pointer: 1500 };
 export const WHY = { open: 'open', seen: 'seen', used: 'used' };
 
 const frames = new WeakMap();
 /** every house of the map you are on: the road at its door, and where its walls are. Counted the way you are facing */
-export function houses(list = TRACK.HOUSES) {
+export function houses(list = TRACK.HOUSES, road = TRACK.main) {
   let F = frames.get(list); if (F) return F;
-  F = list.map((h, i) => { const o = sample(TRACK.main, h.s, {}), w = h.side < 0 ? o.wl : o.wr; return { ...h, i, o, w, door: w + PLAN.face, stand: w + PLAN.face + PLAN.stand, lane: -h.side * o.bl * 0.5 }; }); // lane = the middle of the lane that is yours, on the plan
+  F = list.map((h, i) => { const o = sample(road, h.s, {}), w = h.side < 0 ? o.wl : o.wr; return { ...h, i, o, w, door: w + PLAN.face, stand: w + PLAN.face + PLAN.stand, lane: -h.side * o.bl * 0.5 }; }); // lane = the middle of the lane that is yours, on the plan
   frames.set(list, F); return F;
 }
 /** a place on the plan of a house, out in the world */
@@ -56,7 +61,7 @@ export function createDen(ctx) {
   function reset() { shut = {}; S.den = S.house = null; was = false; }
   /** may you come in? Only a chase that has lost you, or is far enough behind, gets the shutter up */
   function why(h) { return (shut[key(h)] || 0) > S.time ? WHY.used : S.heat && !(!S.seen || police.behind() > RULES.far) ? WHY.seen : WHY.open; }
-  const ahead = (h) => gap(h.s, wrap(S.d));
+  const ahead = (h) => gap(wrap(S.d), h.s);
 
   /** every step on a free drive: the nearest door ahead, the prompt, and saying yes to it */
   function look(press) {
@@ -99,7 +104,8 @@ export function createDen(ctx) {
       return true;
     }
     if (K.phase === 'held') {
-      K.turn = ease(clamp((K.t - 0.7) / 3, 0, 1)); K.th = H90 + Math.PI * K.turn; put(h, K, 0);
+      K.turn = ease(clamp((K.t - (K.chase ? 2.3 : 0.2)) / 2.5, 0, 1)); // it waits in the dark until they have gone
+      K.th = H90 + Math.PI * K.turn; put(h, K, 0);
       if (K.t > (K.chase ? RULES.hold : RULES.calm) || (hit && K.t > 0.4) || (H.skip && K.t > 0.4)) out(K, h);
       return true;
     }
@@ -130,6 +136,6 @@ export function createDen(ctx) {
     /** any key, any tap: enough of the quiet */
     skip() { if (S.house?.phase === 'held') H.skip = true; },
     /** test and photo hook: how long that door is still shut */
-    closed: (h) => Math.max(0, (shut[key(h)] || 0) - S.time), turnIn: (i) => turnIn(houses()[i]),
+    closed: (h) => Math.max(0, (shut[key(h)] || 0) - S.time), at: (i) => houses()[i], turnIn: (i) => turnIn(houses()[i]),
   };
 }
