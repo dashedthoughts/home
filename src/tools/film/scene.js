@@ -20,7 +20,7 @@ export function* buildTokyo({ S, F, G, add, addBatch }) {
 
   // ---- the bridge, hung on the road that is already there
   { const B = SCENE.bridge, half = main.WL[Math.round(B.mid / main.ds)], m = B.towers, x = (m[0].x + m[1].x) / 2, z = (m[0].z + m[1].z) / 2, h = m[0].h;
-    const deck = (u) => sample(main, B.mid + u, o).y - W + 0.02, opt = { span: B.span, side: 60, width: half * 2 + 4.2, towerH: 91, truss: 6.8, roadway: false, posts: false, deck, light: dusk ? 0.16 : 1, lamp: dusk ? '#ffd9b0' : '#f2fff4', haze: dusk ? 0.3 : 0.42, hang: [true, true] };
+    const deck = (u) => sample(main, B.mid + u, o).y - W + 0.02, opt = { span: B.span, side: 60, width: half * 2 + 4.2, towerH: 91, truss: 6.8, roadway: false, posts: false, deck, light: dusk ? 0.16 : 0.62, lamp: dusk ? '#ffd9b0' : '#f2fff4', haze: dusk ? 0.3 : 0.42, hang: [true, true] };
     put(makeBridge({ ...opt, quality: 'high', lod: false }), x, W, z, Math.PI / 2 - h); upside(makeBridge({ ...opt, quality: 'low', lod: false }), x, W, z, Math.PI / 2 - h);
     for (const t of m) { if (!dusk) { glints.push([t.x, t.z, 92, 9, '#dfeaff', 0.6]); air.add(t.x, t.y + 14, t.z, 60, '#a9c4ff', 0.3); } } }
 
