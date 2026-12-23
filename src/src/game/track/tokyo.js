@@ -180,7 +180,7 @@ export default {
     const q0 = P((at.spiral.s0 + at.spiral.s1) / 2, at.spiral.R), ox = q0.x, oz = q0.z;
     const ISLANDS = [[[-176, -120], [-146, -152], [118, -152], [150, -70], [162, -20], [230, 30], [240, 330], [200, 376], [-130, 376], [-176, 330]].map(([x, z]) => [R1(x + ox), R1(z + oz)])];
     const PORT = [[-6000, 1060], ...SHORE.slice(6).reverse(), [-190, 170], [-6000, 170]];   // the container yard over the tunnel
-    const LOOKOUT = { x: R1(-141 + ox), z: R1(-117 + oz), y: STREET, h: 55 * RAD }; // at the sea wall, outside the ring: the bridge and the Tower fill the picture behind a parked car
+    const LOOKOUT = { x: R1(-141 + ox), z: R1(-117 + oz), y: STREET, h: 55 * RAD, stand: [-15, -4] }; // at the sea wall, outside the ring: the bridge and the Tower fill the picture behind a parked car
 
     const SCENE = scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz });
     const SQUARE = Array.from({ length: 16 }, (_, i) => [SCENE.crossing.x + Math.cos(i * Math.PI / 8) * 92, SCENE.crossing.z + Math.sin(i * Math.PI / 8) * 92]);
