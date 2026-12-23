@@ -516,13 +516,13 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 }
 
 /* ---------- the home page's drive: the film's first picture, and the film over it ---------- */
-.drive { --pic: url('./media/drive/wide-street.webp'); overflow: hidden; background: #07050c var(--pic) 74% 58% / cover no-repeat; }
-[data-mood='outrun'] .drive { --pic: url('./media/drive/wide-outrun.webp'); }
+.drive { --pic: url('./media/drive/wide-street.webp?3'); overflow: hidden; background: #07050c var(--pic) 74% 58% / cover no-repeat; }
+[data-mood='outrun'] .drive { --pic: url('./media/drive/wide-outrun.webp?3'); }
 .drive video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: 74% 58%; opacity: 0; }
 .drive--live video { opacity: 1; }
 @media (max-aspect-ratio: 11/10) {
-  .drive { --pic: url('./media/drive/tall-street.webp'); background-position: 50% 100%; }
-  [data-mood='outrun'] .drive { --pic: url('./media/drive/tall-outrun.webp'); }
+  .drive { --pic: url('./media/drive/tall-street.webp?3'); background-position: 50% 100%; }
+  [data-mood='outrun'] .drive { --pic: url('./media/drive/tall-outrun.webp?3'); }
   .drive video { object-position: 50% 100%; }
 }
 

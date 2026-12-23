@@ -1,11 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { calm } from '../lib/scroll.js';
 
-// The home page's drive: past the Tower and over the bridge, filmed out of the game itself (tools/film-drive.cjs), one exact picture
-// at a time. A film starts at once on any graphics chip; the engine is only fetched where somebody drives.
+// The home page's drive: past the Tower and over the bridge, out of a tunnel and into the next, filmed out of the game itself (tools/film), one exact
+// picture at a time, in one take that ends where it begins. A film starts at once on any graphics chip; the engine is only fetched where somebody drives.
 // media/drive/<wide|tall>-<street|outrun>: .av1.mp4, .h264.mp4, .webp = its first picture (site.css lays it underneath, template.html
 // asks for it early), .json = the speedometer, ten numbers a second.
-const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', KEY = 'nc2:drive';
+const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', KEY = 'nc2:drive', TAKE = '?3'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 const mood = () => (document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'street');
 const saving = () => { const c = navigator.connection; return !!(c?.saveData || /2g/.test(c?.effectiveType || '')); };
 const wished = () => { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } }; // somebody who has motion turned off started it by hand: it stays on
@@ -34,11 +34,11 @@ const Drive = forwardRef(function Drive({ className = '', label, onState, onSpee
       if (!seen || document.hidden) v.pause(); else v.play().catch((e) => { if (!dead && e.name === 'NotAllowedError') { setState('still'); window.addEventListener('pointerdown', go, { once: true }); } }); // a phone saving its battery: the first touch starts it
     };
     const live = () => { if (!dead) setState('live'); };
-    const lost = () => { if (dead || !v.getAttribute('src')) return; if (left.length) { v.src = `${name}.${left.shift()}.mp4`; go(); } else setState('failed'); };
+    const lost = () => { if (dead || !v.getAttribute('src')) return; if (left.length) { v.src = `${name}.${left.shift()}.mp4${TAKE}`; go(); } else setState('failed'); };
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((l) => { seen = l.at(-1).isIntersecting; go(); }) : null; io?.observe(v);
     v.muted = true; v.addEventListener('playing', live); v.addEventListener('error', lost); document.addEventListener('visibilitychange', go);
-    canSmall().then((s) => { if (dead) return; left = s ? ['av1', 'h264'] : ['h264', 'av1']; v.src = `${name}.${left.shift()}.mp4`; go(); });
-    fetch(`${name}.json`).then((r) => r.json()).then((s) => { speeds = s; }).catch(() => {});
+    canSmall().then((s) => { if (dead) return; left = s ? ['av1', 'h264'] : ['h264', 'av1']; v.src = `${name}.${left.shift()}.mp4${TAKE}`; go(); });
+    fetch(`${name}.json${TAKE}`).then((r) => r.json()).then((s) => { speeds = s; }).catch(() => {});
     tick = setInterval(() => { if (!v.paused && speeds.length) hear.current.onSpeed?.(speeds[Math.floor(v.currentTime * 10) % speeds.length]); }, 200);
     return () => {
       dead = true; clearInterval(tick); io?.disconnect(); document.removeEventListener('visibilitychange', go); window.removeEventListener('pointerdown', go);
