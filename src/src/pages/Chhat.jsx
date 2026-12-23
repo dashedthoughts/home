@@ -4,6 +4,7 @@ import source from '../pieces/chhat/scene.js?raw';
 import { YEAR, MONTHS } from '../pieces/chhat/scene.js';
 import { createRenderer } from '../pieces/chhat/render.js';
 import { createPanel } from '../pieces/chhat/panel.js';
+import { can, toggle as fullScreen, useFullscreen } from '../lib/fullscreen.js';
 
 // छत · CHHAT — a year on the terrace. The scene on the left is drawn, dot by dot, by the code on
 // the right (the real source of scene.js), which follows whichever function is busiest.
@@ -12,6 +13,7 @@ import { createPanel } from '../pieces/chhat/panel.js';
 const MONTH_KEYS = MONTHS.map((m) => m[0]);
 const wrap = (t) => ((t % YEAR) + YEAR) % YEAR;
 const pad = (n, w = 3) => String(n).padEnd(w, ' ');
+const PHONE = '(max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)'; // LANES.md: the two phone conditions
 const say = (el, s) => { const n = el?.firstChild; if (n && n.data !== s) n.data = s; }; // the letters change, the page does not
 
 function CodePanel({ bodyRef, stateRef }) {
@@ -29,6 +31,7 @@ function CodePanel({ bodyRef, stateRef }) {
 export default function Chhat() {
   const [params] = useSearchParams();
   const reel = params.get('reel') === '1';
+  const phone = useMemo(() => (reel || typeof matchMedia === 'undefined' ? { matches: false } : matchMedia(PHONE)), [reel]), full = useFullscreen();
   const calm = useMemo(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const canvasRef = useRef(null), screenRef = useRef(null), bodyRef = useRef(null), runRef = useRef(null);
   const statusRef = useRef(null), clockRef = useRef(null), scrubRef = useRef(null);
@@ -47,14 +50,15 @@ export default function Chhat() {
     if (!seen.current.picture && !reel) { follow(t); return null; } // the picture is off the screen: only the code goes on
     const out = r.draw(t);
     const s = out.stats;
-    say(statusRef.current, `${out.season.padEnd(7, ' ')} · drops ${pad(s.drops)} · boats ${s.boats} · diyas ${pad(s.diyas, 2)} · kites ${s.kites} · ${out.month}`);
-    say(clockRef.current, `t ${t.toFixed(2).padStart(5, '0')}s`);
+    // a phone has room for the counts alone: the season stands with the clock, the month is lit under the slider
+    say(statusRef.current, phone.matches ? `drops ${pad(s.drops)}   boats ${s.boats}   diyas ${pad(s.diyas, 2)}   kites ${s.kites}` : `${out.season.padEnd(7, ' ')} · drops ${pad(s.drops)} · boats ${s.boats} · diyas ${pad(s.diyas, 2)} · kites ${s.kites} · ${out.month}`);
+    say(clockRef.current, `${phone.matches ? `${out.season} · ` : ''}t ${t.toFixed(2).padStart(5, '0')}s`);
     if (scrubRef.current && document.activeElement !== scrubRef.current) scrubRef.current.value = String(t);
     follow(t);
     const m = MONTHS.indexOf(out.month);
     setMonth((x) => (x === m ? x : m));
     return out;
-  }, [follow, reel]);
+  }, [follow, reel, phone]);
 
   // renderer + sizing
   useEffect(() => {
@@ -157,6 +161,7 @@ export default function Chhat() {
           <Link to="/arcade" className="chhat__back">← arcade</Link>
           <h1 className="chhat__title"><span lang="hi">छत</span> · Chhat</h1>
           <p className="chhat__sub">a year on the terrace · one loop, 24 seconds</p>
+          {can() && <button type="button" className="chhat__full" aria-pressed={full} aria-label="Full screen" onClick={fullScreen}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={full ? 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5' : 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'} /></svg></button>}
         </header>
       )}
       <div className="chhat__stage">
@@ -186,7 +191,7 @@ export default function Chhat() {
         <p className="chhat__note">
           The flat concrete roof of an old town house, from April round to March. Every dot is one cell of a 96 × 104 grid,
           coloured by the code beside it; nothing is random, so any moment of the year always looks the same.
-          Space pauses, the arrow keys step a month.
+          <span className="chhat__keys">Space pauses, the arrow keys step a month.</span>
         </p>
       )}
     </main>
