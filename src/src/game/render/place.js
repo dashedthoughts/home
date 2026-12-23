@@ -8,6 +8,7 @@ import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named, only } 
 import { buildTrack, trackLight, waterGeometry, groundMask } from './track3d.js';
 import { atlasSteps, buildCity } from './city.js';
 import { buildLinks } from './links.js';
+import { dockOf, matsOf, texturesOf } from './dock.js';
 
 const col = (h) => new THREE.Color(h), RED = col('#ff1420'), WARM = col('#fff0d8');
 
@@ -56,26 +57,13 @@ function* build(P, lite, quality) {
   if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands
 }
 
-/** a drawing goes to the graphics card in strips, so that a big one does not hold up a frame */
-const pos = new THREE.Vector2();
-export function* upload(renderer, tex) {
-  const im = tex.image; if (!im?.getContext || im.width * im.height < 6e5) { renderer.initTexture(tex); return; }
-  const mips = tex.generateMipmaps, W = im.width, H = im.height, h = Math.max(64, Math.floor(3e5 / W)), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W;
-  tex.source.dataReady = false; renderer.initTexture(tex); tex.source.dataReady = true; yield; // room for it first
-  for (let y = 0; y < H; y += h) { const n = Math.min(h, H - y); c.height = n; g.drawImage(im, 0, -y); const part = new THREE.CanvasTexture(c); tex.generateMipmaps = mips && y + h >= H; renderer.copyTextureToTexture(part, tex, null, pos.set(0, tex.flipY ? H - y - n : y)); part.dispose(); if (y + h < H) yield; }
-  tex.generateMipmaps = mips;
-}
-export const matsOf = (o) => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []);
-export const texturesOf = (k) => [k.map, ...Object.values(k.uniforms || {}).map((u) => u.value)].filter((v) => v?.isTexture && !v.isRenderTargetTexture);
-
 export function createPlace(id, lite, quality = 'high') {
   const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], textures: [], city: {}, tick() {}, files: 0 };
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
   let what = ''; const step = () => within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return r.done; } finally { only(null); } });
   function* gpu(renderer, camera, stage) {
-    const M = new Map(), T = new Set(P.textures); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) { M.set(k, o); texturesOf(k).forEach((t) => T.add(t)); } }); yield;
+    const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;
     for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
-    for (const t of T) { yield* named(`picture ${t.image?.width}x${t.image?.height}`, upload(renderer, t)); yield 'picture'; }
   }
   Object.assign(P, {
     /** all of it, now */
@@ -83,22 +71,22 @@ export function createPlace(id, lite, quality = 'high') {
     /** as much of it as fits in so many milliseconds. True when all of it stands */
     some(ms) { const t0 = performance.now(); while (!made && performance.now() - t0 < ms) made = step(); return made; },
     /**
-     * The same while somebody drives: call it every frame with how many milliseconds it may take. First the work, then the shaders, then one
-     * thing after another is handed to the graphics card in a picture nobody sees. Says true when it can come into view without a hitch.
+     * The same while somebody drives: call it every frame with how many milliseconds it may take, and how many bytes it may hand over. First the
+     * work, then the shaders, then one thing after another goes to the graphics card (dock.js). Says true when it can come into view without a hitch.
      * log(ms, what) hears how long every slice took
      */
     spread: (renderer, camera) => {
-      let phase = 0, list = null, i = 0, ready = false; const stage = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(4, 4);
-      return (budget, log) => {
-        const t0 = performance.now(); let t = t0;
-        while (phase < 4 && performance.now() - t0 < budget) {
+      let phase = 0, list = null, i = 0, ready = false, now = null; const stage = new THREE.Scene(), dock = dockOf(renderer);
+      return (budget, log, bytes = 9e5) => {
+        const t0 = performance.now(), b0 = dock.sent; let t = t0;
+        while (phase < 4 && performance.now() - t0 < budget && dock.sent - b0 < bytes) {
           const k = phase;
           if (phase === 0) { if ((made = step())) phase = 1; }
           else if (phase === 1) { list ||= gpu(renderer, camera, stage); const r = list.next(); what = r.value || ''; if (r.done) { phase = 2; renderer.compileAsync(P.root, camera, stage).then(() => { ready = true; }, () => { ready = true; }); } }
-          else if (phase === 2) { if (!ready) break; phase = 3; list = []; P.root.traverse((o) => { if (o.isMesh) list.push(o); }); }
-          else if (i >= list.length) { rt.dispose(); phase = 4; }
-          else { const o = list[i++], up = o.parent, was = [o.frustumCulled, o.visible]; o.frustumCulled = false; o.visible = true; stage.add(o); const r = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(stage, camera); renderer.setRenderTarget(r); [o.frustumCulled, o.visible] = was; up.add(o); }
-          const n = performance.now(); log?.(n - t, k, k === 3 ? (list[i - 1] ? list[i - 1].geometry.attributes.position.count + '/' + Object.values(list[i - 1].material.uniforms || {}).filter((u) => u.value?.isTexture).map((u) => u.value.image?.width + 'x' + u.value.image?.height) : '') : what); t = n;
+          else if (phase === 2) { if (!ready) break; phase = 3; list = []; P.root.traverse((o) => { if (o.isMesh || o.isPoints) list.push(o); }); P.root.updateMatrixWorld(); }
+          else if (!now && i >= list.length) phase = 4;
+          else { now ||= dock.load(list[i++], list[i - 1].material, () => !gone); if (now.next().done) now = null; }
+          const n = performance.now(); log?.(n - t, k, k === 3 ? (list[i - 1] ? list[i - 1].geometry.attributes.position.count + ' points' : '') : what); t = n;
         }
         return phase === 4;
       };

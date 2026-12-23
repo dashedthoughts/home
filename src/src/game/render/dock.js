@@ -1,0 +1,54 @@
+// THE DOCK: everything the graphics card has to be handed, a little at a time. A block of Shibuya is ten megabytes of corners and the sheet its
+// signs are cut from is sixty: handed over in one go, either holds a picture up for longer than anybody forgives. So room is made for a thing first,
+// then it is filled in pieces of a quarter of a megabyte, and whoever calls decides after every piece whether there is room for another in this frame.
+// What is not wholly across is not drawn (warm.js holds the gate). There is one dock for each renderer, because what is across stays across.
+import * as THREE from 'three';
+
+export const PIECE = 262144, SMALL = 49152; // bytes. What is smaller than SMALL goes at once
+/** how soon a thing is wanted: metres from the eye to its nearest edge. What lies behind the way you go is no hurry. e = { x, z, dx, dz } */
+export const soon = (x, z, r, e) => { const u = x - e.x, v = z - e.z, d = Math.max(0, Math.hypot(u, v) - r); return d > 30 && u * e.dx + v * e.dz < 0 ? 30 + (d - 30) * 2.5 : d; };
+/** a long array in pieces: [first element, how many] */
+export function* pieces(length, bytesEach, piece = PIECE) { const n = Math.max(1, Math.floor(piece / bytesEach)); for (let i = 0; i < length; i += n) yield [i, Math.min(n, length - i)]; }
+/** the real materials of a thing, whether or not something plain is standing in for them just now (warm.js) */
+export const matsOf = (o) => { const m = o.userData.real || o.material; return Array.isArray(m) ? m : m ? [m] : []; };
+export const texturesOf = (k) => { const l = []; if (k.map?.isTexture) l.push(k.map); for (const n in k.uniforms) { const v = k.uniforms[n].value; if (v?.isTexture && !v.isRenderTargetTexture && !l.includes(v)) l.push(v); } return l; };
+
+const docks = new WeakMap();
+export const dockOf = (renderer) => { let d = docks.get(renderer); if (!d) docks.set(renderer, (d = createDock(renderer))); return d; };
+
+function createDock(renderer) {
+  const gl = renderer.getContext(), across = new WeakSet(), stage = new THREE.Scene(), lens = new THREE.PerspectiveCamera(), at = new THREE.Vector2(); stage.matrixWorldAutoUpdate = false;
+  let rt = null, sent = 0;
+  const has = (o) => { if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
+  /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own
+   *  part of the shader. Big arrays are not handed over here: they come back as [buffer, array], to be filled */
+  function put(o, m) {
+    const big = [], t = renderer.getRenderTarget(), G = o.geometry, r = G.drawRange, part = [r.start, r.count], many = o.count, was = [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask];
+    rt ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    gl.bufferData = (where, a, use) => { const P = WebGL2RenderingContext.prototype.bufferData; if (!ArrayBuffer.isView(a)) return P.call(gl, where, a, use); if (a.byteLength <= SMALL) { sent += a.byteLength; return P.call(gl, where, a, use); } P.call(gl, where, a.byteLength, use); return big.push([gl.getParameter(where === gl.ELEMENT_ARRAY_BUFFER ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING), a]); };
+    o.material = m; o.children = []; o.visible = true; o.frustumCulled = false; o.layers.mask = 1; stage.children = [o]; G.setDrawRange(0, 3); if (o.isInstancedMesh) o.count = Math.min(1, many);
+    try { renderer.setRenderTarget(rt); renderer.render(stage, lens); } finally { delete gl.bufferData; renderer.setRenderTarget(t); stage.children = []; G.setDrawRange(...part); if (o.isInstancedMesh) o.count = many; [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask] = was; }
+    return big;
+  }
+  /** a drawing, in strips. The small versions of it are made by the card when the last strip is there */
+  function* picture(t) {
+    if (across.has(t) || !t.image || !(t.version > 0)) return; const im = t.image, W = im.width, H = im.height, data = im.data && ArrayBuffer.isView(im.data) ? im.data : null, size = data ? data.byteLength : W * H * 4 || 0;
+    if (size < PIECE * 1.5 || !(data || im.getContext) || t.isCompressedTexture || t.isCubeTexture) { renderer.initTexture(t); sent += size; across.add(t); yield; return; }
+    const mips = t.generateMipmaps, h = Math.max(4, Math.floor((PIECE * H) / size)), c = data ? null : document.createElement('canvas'), g = c?.getContext('2d'), each = data ? data.length / H : 0; if (c) c.width = W;
+    t.source.dataReady = false; renderer.initTexture(t); t.source.dataReady = true; yield; // room for it first
+    for (let y = 0; y < H; y += h) {
+      const n = Math.min(h, H - y), last = y + h >= H; let part;
+      if (data) { part = new THREE.DataTexture(data.subarray(y * each, (y + n) * each), W, n, t.format, t.type); part.needsUpdate = true; } else { c.height = n; g.drawImage(im, 0, -y); part = new THREE.CanvasTexture(c); }
+      t.generateMipmaps = mips && last; renderer.copyTextureToTexture(part, t, null, at.set(0, t.flipY ? H - y - n : y)); part.dispose(); sent += (size * n) / H; if (!last) yield;
+    }
+    t.generateMipmaps = mips; across.add(t); yield;
+  }
+  /** a thing with its drawings and all its points, piece by piece. m: a material whose shader is ready. still(o): does anybody want it still? */
+  function* load(o, m, still = () => true) {
+    for (const k of matsOf(o)) for (const t of texturesOf(k)) { yield* picture(t); if (!still(o)) return; }
+    const big = put(o, m); yield;
+    for (const [buffer, a] of big) for (const [i, n] of pieces(a.length, a.BYTES_PER_ELEMENT)) { if (!still(o)) return; gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i * a.BYTES_PER_ELEMENT, a, i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); sent += n * a.BYTES_PER_ELEMENT; yield; }
+    across.add(o.geometry);
+  }
+  return { has, put, picture, load, /** bytes handed over so far */ get sent() { return sent; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
+}
