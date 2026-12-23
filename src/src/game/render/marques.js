@@ -1,61 +1,15 @@
 // Four more cars for the garage, all our own: an eighties twelve with blades down its sides, a hybrid with the air running through
-// it, a nineties twin turbo on a tuner's diet, and a light saloon with bare steel arches. An era each, never a maker.
+// it, a nineties twin turbo on a tuner's diet, and a northern one with a visor for a windscreen (marques/skadi.js). An era each, never a maker.
 //
 // Each spec is the same curves as the others in vehicles.js plus:  cut(z, H, y) = how deep the flank is cut in there, metres
 // rake(z, y) = how far a point near the nose or the tail leans back or forward
 // dip(z, a) = how far the deck drops, a = 0 on the centre line to 1 at the edge · zs = extra stations where the shape turns fast
 // wrR, twR, archR = the rear axle's own sizes · poke, camber = how the wheels sit, front and rear · sz, seatUp = where the seats are
+// visor = no painted pillars, rails or roof panel from the shared builder: faces(c) lays the roof and the engine cover round the glass itself
 // faces(c) = everything laid on the body. Forward is -z, right is +x, metres. seat = what the cabin in cockpit.js needs.
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const mix = (a, b, t) => a + (b - a) * t, gauss = (x, w) => Math.exp(-((x / w) ** 2));
-
-// ---------------------------------------------------------------- small tools shared by the four
-/** a shut line, or any thin strip, along a path in a surface's own parameters; d = its width in the same parameters */
-const cut = (c, f, p, q, d, n = 10, slot = c.RUBBER, lift = 0.003) => c.m.patch(f, [p, q, [q[0] + d[0], q[1] + d[1]], [p[0] + d[0], p[1] + d[1]]], slot, lift, n, 2);
-/** a band along the flank between two heights in metres, y0(z) to y1(z): level stays level, whatever the bottom of the body does */
-const belt = (c, z0, z1, y0, y1, slot, lift = 0.004, n = 8, k = 2) => c.m.surf((z, t) => { const y = mix(y0(z), y1(z), t), p = c.Sd(z, c.hAt(z, y)); return [p[0] + lift, y, p[2]]; }, c.lin(z0, z1, c.hi ? n : Math.ceil(n * 0.6)), c.lin(0, 1, k), slot);
-/** a black corner where the nose (d = -1) or the tail (d = 1) meets the flank, so no hair of paint shows down the edge between two panels */
-const corner = (c, d, y0, y1, slot, n = 5) => { const Z = d < 0 ? c.Z0 : c.Z1; c.m.surf((k, t) => { const y = mix(y0, y1, t), q = c.Sd(Z, c.hAt(Z, y)); return [q[0] + mix(-0.014, 0.011, Math.min(1, k * 2)), y, q[2] + d * mix(0.012, -0.012, Math.max(0, k * 2 - 1))]; }, [0, 0.5, 1], c.lin(0, 1, c.hi ? n : 3), slot); };
-/** a plate standing along the car at x, cut to an outline of [z, y] points */
-function plate(c, M, x, pts, th, slot, lean = 0) {
-  const s = new c.THREE.Shape(pts.map(([z, y]) => new c.THREE.Vector2(z, y))), g = new c.THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false, curveSegments: 4 });
-  g.applyMatrix4(new c.THREE.Matrix4().set(0, 0, 1, x - th / 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)); if (lean) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) + (P.getY(i) - pts[0][1]) * lean); g.computeVertexNormals(); }
-  return M.geo(g, slot);
-}
-/** a wing across the car. y(x), z(x) take -1..1 */
-function foil(c, M, { half, y, z, chord, th = 0.03, camber = 0.03, slot, tilt = 0 }) {
-  const T = Math.PI * 2;
-  M.surf((x, a) => { const co = Math.cos(a), t = 0.5 + 0.5 * co, up = th * Math.sin(a) * Math.sqrt(1 - 0.8 * t), Z = (t - 0.5) * chord, Y = up - camber * 4 * t * (1 - t) + tilt * (t - 0.5) * chord; return [x * half, y(x) + Y, z(x) + Z]; }, c.lin(-1, 1, c.hi ? 15 : 7), c.lin(0, T, c.hi ? 18 : 10), slot);
-  for (const s of [-1, 1]) M.surf((t, k) => { const u = (1 - t) * Math.PI, up = th * Math.sin(u) * Math.sqrt(1 - 0.8 * t) * k; return [s * half, y(s) + up - camber * 4 * t * (1 - t) + tilt * (t - 0.5) * chord, z(s) + (t - 0.5) * chord]; }, c.lin(0, 1, 7), [-1, 1], slot);
-}
-/** a body-coloured blade standing over a channel: follows the uncut skin outside, the floor of the channel inside */
-function blade(c, z0, z1, y0, y1, slot, { out = 0.004, rake = 0, inset = 0.02 } = {}) { // y0(z), y1(z) = bottom and top edge
-  const n = c.hi ? 16 : 7, zs = c.lin(z0, z1, n), O = (z, t) => { const zz = z + rake * (t - 0.5), y = mix(y0(zz), y1(zz), t); return [c.skin(zz, c.hAt(zz, y))[0] + out, y, zz]; }, I = (z, t) => { const p = O(z, t); return [c.Sd(p[2], c.hAt(p[2], p[1]))[0] - inset, p[1], p[2]]; };
-  c.m.surf(O, zs, [0, 0.5, 1], slot);
-  for (const t of [0, 1]) c.m.surf((z, k) => { const a = O(z, t), b = I(z, t); return [mix(a[0], b[0], k), a[1], a[2]]; }, zs, [0, 1], slot);
-  for (const z of [z0, z1]) c.m.surf((t, k) => { const a = O(z, t), b = I(z, t); return [mix(a[0], b[0], k), a[1], a[2]]; }, [0, 0.5, 1], [0, 1], slot);
-}
-const round = (c, p, r, slot, { ring = c.METAL, d = 1, glass = true } = {}) => { // a round lamp: bowl, ring, light in the middle. d = which way it looks
-  const n = c.hi ? 22 : 10; if (glass) c.m.cyl(p[0], p[1], p[2] - d * 0.004, r, r, 0.012, c.LENS, 'z', n); if (ring != null) c.m.geo(new c.THREE.TorusGeometry(r, r * 0.11, 6, n).translate(p[0], p[1], p[2] + d * 0.006), ring);
-  c.m.geo(new c.THREE.TorusGeometry(r * 0.68, r * 0.2, 6, n).translate(p[0], p[1], p[2] + d * 0.006), slot); c.m.ball(p[0], p[1], p[2] + d * 0.004, r * 0.3, r * 0.3, r * 0.18, slot, c.hi ? 10 : 6, c.hi ? 6 : 4);
-};
-const pipe = (c, x, y, z, r, len = 0.14, slot = c.METAL) => { const n = c.hi ? 22 : 10; c.m.cyl(x, y, z, r, r * 0.94, len, slot, 'z', n, true); c.m.cyl(x, y, z + len * 0.2, r * 0.84, r * 0.84, 0.01, c.RUBBER, 'z', n); c.m.geo(new c.THREE.TorusGeometry(r * 0.94, r * 0.09, 6, n).translate(x, y, z + len / 2), slot); };
-
-// number plates: our own letters, a few strokes each, so they can be read from beside the car
-const GL = { A: '0002 0221 0121 2120 0111', B: '0002 0212 1211 0111 1121 2120 0020', C: '2202 0200 0020', E: '2202 0200 0020 0111', H: '0002 2022 0121', I: '1012', K: '0002 0122 0120', L: '0200 0020', M: '0002 0211 1122 2220', N: '0002 0220 2022', O: '0002 0222 2220 2000', P: '0002 0222 2221 2101', R: '0002 0222 2221 2101 1120', S: '2202 0201 0121 2120 2000', T: '0222 1210', U: '0200 0020 2022', V: '0210 1022', X: '0022 0220', Y: '0211 2211 1110', Z: '0222 2200 0020', 0: '0002 0222 2220 2000', 1: '1012 1201', 2: '0222 2221 2101 0100 0020', 3: '0222 2220 2000 0121', 4: '0201 0121 2220', 5: '2202 0201 0121 2120 2000', 6: '2202 0200 0020 2021 2101', 7: '0222 2210', 8: '0002 0222 2220 2000 0121', 9: '0020 2022 2202 0201 0121', '-': '0121' };
-export function tag(c, p, d, text, w = 0.34, h = 0.105, ink = 0.012) { // p = where, d = +1 looks back, -1 looks forward
-  c.m.box(p[0], p[1], p[2], w, h, 0.012, c.RIM); if (!c.hi) return;
-  const n = text.length, gw = (w * 0.84) / n, gh = h * 0.56, x0 = -(w * 0.84) / 2 + gw * 0.18, z = p[2] + d * ink, t = 0.0055;
-  [...text].forEach((ch, k) => (GL[ch] || '').split(' ').filter(Boolean).forEach((s) => {
-    const [a, b, e, f] = [...s].map(Number), sx = gw * 0.3, sy = gh / 2, X0 = x0 + k * gw + a * sx, Y0 = -gh / 2 + b * sy, X1 = x0 + k * gw + e * sx, Y1 = -gh / 2 + f * sy, L = Math.hypot(X1 - X0, Y1 - Y0) || 1, nx = (-(Y1 - Y0) / L) * t, ny = ((X1 - X0) / L) * t, ex = ((X1 - X0) / L) * t * 0.9, ey = ((Y1 - Y0) / L) * t * 0.9;
-    c.m.surf((i, j) => [p[0] + d * (mix(X0 - ex, X1 + ex, i) + nx * (j * 2 - 1)), p[1] + mix(Y0 - ey, Y1 + ey, i) + ny * (j * 2 - 1), z], [0, 1], [0, 1], c.RUBBER);
-  }));
-}
-/** a mirror on a thin arm */
-function mirror(c, z, { y = 0.15, x = 0.08, w = 0.1, h = 0.055, slot = c.PAINT, arm = c.TRIM } = {}) {
-  const X = c.hw(z) + x, Y = c.ys(z) + y, m = c.m; m.ball(X, Y, z, w, h, 0.07, slot, c.hi ? 16 : 8, c.hi ? 10 : 5); m.box(X, Y, z + 0.05, w * 1.55, h * 1.35, 0.018, c.LENS); m.tube([[c.hw(z) - 0.1, c.ys(z) - 0.01, z - 0.03, 0.016, 0.028], [X - w * 0.7, Y - h * 0.5, z - 0.005, 0.011, 0.024]], arm, 4, 6);
-}
+import { clamp, ss, mix, gauss, cut, belt, corner, plate, foil, round, pipe, tag, mirror } from './marques/tools.js';
+import { skadi, fork } from './marques/skadi.js';
+export { tag };
 
 // ---------------------------------------------------------------- VESPERA 12
 // The LOOK was asked for by the owner, three times; how it DRIVES stays locked, every number of it in config.js, its wheels and where they stand, and
@@ -290,71 +244,13 @@ const ryusei = {
   },
 };
 
-// ---------------------------------------------------------------- HIBARI 18
-// Four doors, a flat bonnet, big windows, nothing on it that does not need to be. The arches are bare steel, cut wide and welded on.
-const hibari = {
-  L: 4.22, wr: 0.302, zf: -1.27, zr: 1.18, tw: 0.215, twR: 0.225, arch: 0.352, sill: 0.17, tail0: 0.3, floor1: 0.12, nose0: 0.18, lip: 0,
-  hw: [[-2.11, 0.7], [-2.07, 0.755], [-1.9, 0.778], [-1.0, 0.788], [0, 0.792], [1.6, 0.785], [2.03, 0.765], [2.08, 0.745], [2.11, 0.7]],
-  ys: [[-2.11, 0.695], [-1.9, 0.722], [-1.27, 0.76], [-0.7, 0.79], [0.5, 0.825], [1.18, 0.842], [1.9, 0.848], [2.11, 0.835]],
-  yc: [[-2.11, 0.71], [-1.9, 0.742], [-1.27, 0.79], [-0.75, 0.83], [0.5, 0.85], [1.18, 0.866], [1.9, 0.874], [2.11, 0.862]],
-  prof: [[0, 0.05], [0.1, 0.014], [0.45, 0.0], [0.64, 0.0], [0.67, 0.014], [0.72, 0.018], [0.94, 0.026], [1, 0.05]], scallop: 0, bulge: 0.045, bulgeR: 0.03, peak: 0.12,
-  roof: [[-0.82, 0.8], [-0.55, 0.945], [-0.12, 1.185], [0.02, 1.245], [0.3, 1.282], [0.78, 1.284], [1.06, 1.25], [1.32, 1.07], [1.5, 0.905]],
-  cab: [[-0.82, 0.63], [-0.4, 0.69], [0.2, 0.705], [0.95, 0.692], [1.5, 0.62]], cz: [-0.82, 1.5], tumble: 0.14, square: 0.5,
-  rail: 0.97, screen: [-0.79, -0.07], roofPanel: [-0.02, 0.97], style: 'marque', wheel: 'steel', mirrors: true, poke: [0.075, 0.085], camber: [0.05, 0.03], sz: -0.1, seatUp: 0.08, bench: 0.92,
-  seat: { eye: [0.36, 1.075, 0.33], tip: 0.115, base: [0.815, -0.8], head: [1.215, -0.05], wb: 0.71, wt: 0.61, wheel: [0.36, 0.69, -0.13], tilt: 0.38, rim: 0.19, dy: 0.055, style: 'box', cut: -0.78, roof: 1, sq: 0.62, hood: 1.1 },
-  faces(c) {
-    const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S, AX } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RIM } = c; void RIM;
-    // a black panel across the front: square lamps at the ends, bars between, a thin steel bumper
-    m.patch(nose, [[-0.985, 0.58], [0.985, 0.58], [0.98, 0.93], [-0.98, 0.93]], RUBBER, 0.004, 14, 4); if (hi) for (let k = 0; k < 4; k++) m.patch(nose, [[-0.46, 0.63 + k * 0.068], [0.46, 0.63 + k * 0.068], [0.46, 0.65 + k * 0.068], [-0.46, 0.65 + k * 0.068]], TRIM, 0.014, 8, 2);
-    m.patch(nose, [[-0.66, 0.08], [0.66, 0.08], [0.62, 0.34], [-0.62, 0.34]], RUBBER, 0.004, 12, 4); m.patch(nose, [[-0.36, 0.12], [0.36, 0.12], [0.36, 0.3], [-0.36, 0.3]], METAL, 0.01, 8, 3);
-    c.slab(m, (x) => c.plan(x) - 0.07, 0.8, 0.12, 0.018, 0.36, TRIM, 0, S.zf - S.arch - 0.012);
-    const bar = (y, r, z0, w) => m.tube([[-w, y, z0 + 0.3, r * 0.7, r], [-w + 0.02, y, z0 + 0.05, r * 0.75, r], [-w * 0.86, y, z0 - 0.035, r * 0.8, r], [0, y, z0 - 0.075, r * 0.8, r], [w * 0.86, y, z0 - 0.035, r * 0.8, r], [w - 0.02, y, z0 + 0.05, r * 0.75, r], [w, y, z0 + 0.3, r * 0.7, r]], METAL, hi ? 26 : 12, hi ? 10 : 6, 0.6);
-    bar(0.445, 0.034, Z0, 0.79);
-    m.mirrorX(() => {
-      for (const [a, b] of [[0.5, 0.71], [0.735, 0.95]]) { m.patch(nose, [[a, 0.635], [b, 0.635], [b, 0.88], [a, 0.88]], METAL, 0.012, 4, 3); m.patch(nose, [[a + 0.012, 0.655], [b - 0.012, 0.655], [b - 0.012, 0.86], [a + 0.012, 0.86]], LENS, 0.016, 4, 3); m.patch(nose, [[a + 0.03, 0.69], [b - 0.03, 0.69], [b - 0.03, 0.82], [a + 0.03, 0.82]], HEAD, 0.02, 4, 3); }
-      m.patch(Sd, [[Z0, 0.63], [Z0 + 0.13, 0.64], [Z0 + 0.13, 0.88], [Z0, 0.88]], LENS, 0.005, 3, 3); m.patch(Sd, [[Z0 + 0.02, 0.71], [Z0 + 0.1, 0.72], [Z0 + 0.1, 0.8], [Z0 + 0.02, 0.8]], DRL, 0.009, 2, 2); lamps.head.push(nose(0.76, 0.76));
-      // two extra lamps on the bumper
-      round(c, [0.21, 0.545, Z0 - 0.115], 0.074, DRL, { d: -1 }); m.cyl(0.21, 0.545, Z0 - 0.08, 0.074, 0.05, 0.06, TRIM, 'z', hi ? 20 : 10); m.box(0.21, 0.47, Z0 - 0.075, 0.03, 0.06, 0.03, METAL);
-      // a tow strap
-      m.surf((t, u) => [0.5 + 0.035 * (u - 0.5), 0.25 - 0.12 * t, Z0 - 0.05 - 0.03 * Math.sin(t * 3)], lin(0, 1, 6), [0, 1], STRIPE);
-      // arches: a flat flare welded to the body, the weld, the turned lip
-      for (const [w, r, A] of AX) {
-        const n = hi ? 26 : 11, K = w < 0 ? 0 : 1, wide = 0.082 + 0.006 * K, a0 = -0.12, a1 = Math.PI + 0.12, B = (a, t) => { const R = A + 0.075 * (1 - t) - 0.004, y = Math.max(r - 0.06, r + Math.sin(a) * R); const z = w + Math.cos(a) * R; return [mix(c.skin(z, c.hAt(z, Math.min(y, c.ys(z) - 0.01)))[0] - 0.004, c.hw(w) + wide - 0.004 - 0.02 * Math.abs(Math.cos(a)) ** 4, clamp(t * 1.3, 0, 1) ** 0.8), y, z]; };
-        m.surf(B, lin(a0, a1, n), hi ? [0, 0.2, 0.4, 0.6, 0.8, 1] : [0, 0.5, 1], METAL); m.surf((a, t) => { const p = B(a, 1); return [p[0] - 0.05 * t, p[1] - 0.003 * t, p[2]]; }, lin(a0, a1, n), [0, 1], METAL);
-        if (hi) for (let k = 0; k < 15; k++) { const p = B(0.02 + (k / 14) * (Math.PI - 0.04), 0.0); m.ball(p[0] + 0.004, p[1], p[2], 0.009, 0.009, 0.009, RUBBER, 5, 4); }
-      }
-      // four doors, their handles, a black strip in the crease, colour along the sill
-      if (mid) { cut(c, Sd, [-0.72, 0.06], [-0.7, 0.995], [0.008, 0], 10); cut(c, Sd, [0.2, 0.06], [0.2, 0.995], [0.008, 0], 10); cut(c, Sd, [0.74, 0.45], [0.96, 0.995], [0.008, 0], 10); } for (const z of [0.03, 0.72]) m.patch(Sd, [[z, 0.8], [z + 0.12, 0.8], [z + 0.12, 0.85], [z, 0.85]], TRIM, 0.01, 3, 2);
-      const b = (z) => c.hAt(z, S.sill + 0.69 * (c.ys(z) - S.sill)); for (const [p, q] of [[-0.8, 0.72], [-2.05, -1.72], [1.64, 2.05]]) m.patch(Sd, [[p, b(p) - 0.028], [q, b(q) - 0.028], [q, b(q) + 0.028], [p, b(p) + 0.028]], RUBBER, 0.007, 10, 2);
-      m.patch(Sd, [[-0.82, 0.06], [0.74, 0.06], [0.74, 0.13], [-0.82, 0.13]], STRIPE, 0.004, 14, 2);
-      // windows: thin black frames, a pillar in the middle, one in the body's colour at the back
-      m.patch(canopy, [[0.17, 0.05], [0.25, 0.05], [0.25, S.rail], [0.17, S.rail]], TRIM, 0.007, 3, 6); m.patch(canopy, [[0.9, 0.05], [0.95, 0.05], [0.94, S.rail], [0.9, S.rail]], TRIM, 0.006, 2, 6); m.patch(canopy, [[1.06, 0.05], [1.48, 0.05], [1.44, S.rail], [1.0, S.rail]], PAINT, 0.007, 6, 6);
-      if (hi) m.tube([[canopy(-0.05, S.rail - 0.1)[0] + 0.004, canopy(-0.05, S.rail - 0.1)[1] + 0.012, -0.05, 0.008, 0.01], [canopy(0.45, S.rail - 0.1)[0] + 0.004, canopy(0.45, S.rail - 0.1)[1] + 0.012, 0.45, 0.008, 0.01], [canopy(1.0, S.rail - 0.1)[0] + 0.004, canopy(1.0, S.rail - 0.1)[1] + 0.012, 1.0, 0.008, 0.01]], METAL, 8, 5); // the gutter
-      mirror(c, -0.5, { y: 0.1, x: 0.07, w: 0.078, h: 0.058, slot: TRIM });
-      // bonnet and boot: shut lines, two pins, a row of slots
-      if (mid) { cut(c, deck, [-2.04, 0.0], [-2.04, 0.9], [0.008, 0], 6); cut(c, deck, [-2.04, 0.9], [-0.88, 0.9], [0, 0.01], 12); cut(c, deck, [-0.88, 0.0], [-0.88, 0.9], [0.008, 0], 6); cut(c, deck, [1.56, 0.0], [1.56, 0.88], [0.008, 0], 6); cut(c, deck, [1.56, 0.88], [2.06, 0.88], [0, 0.01], 6); }
-      { const p = deck(-1.94, 0.6); m.cyl(p[0], p[1] + 0.008, p[2], 0.018, 0.018, 0.014, METAL, 'y', 10); } if (hi) for (let k = 0; k < 5; k++) m.patch(deck, [[-1.36 + k * 0.075, 0.24], [-1.33 + k * 0.075, 0.24], [-1.33 + k * 0.075, 0.56], [-1.36 + k * 0.075, 0.56]], RUBBER, 0.004, 2, 4);
-      // tail: a square lamp cut in three
-      m.patch(tail, [[0.42, 0.56], [0.985, 0.56], [0.985, 0.88], [0.42, 0.88]], RUBBER, 0.01, 6, 4); for (const [a, b2, s] of [[0.45, 0.6, DRL], [0.62, 0.78, TAIL], [0.8, 0.965, TAIL]]) m.patch(tail, [[a, 0.6], [b2, 0.6], [b2, 0.84], [a, 0.84]], s === DRL ? METAL : s, 0.018, 3, 3); m.patch(Sd, [[Z1 - 0.13, 0.6], [Z1, 0.6], [Z1, 0.86], [Z1 - 0.13, 0.86]], TAIL, 0.006, 3, 2); lamps.tail.push(tail(0.79, 0.72));
-      m.patch(tail, [[0, 0.0], [0.97, 0.0], [0.97, 0.16], [0, 0.16]], RUBBER, 0.012, 8, 3);
-    });
-    m.tube([[-0.79, 0.45, Z1 - 0.32, 0.026, 0.034], [-0.77, 0.45, Z1 - 0.04, 0.028, 0.034], [-0.66, 0.45, Z1 + 0.05, 0.028, 0.034], [0, 0.45, Z1 + 0.07, 0.028, 0.034], [0.66, 0.45, Z1 + 0.05, 0.028, 0.034], [0.77, 0.45, Z1 - 0.04, 0.028, 0.034], [0.79, 0.45, Z1 - 0.32, 0.026, 0.034]], METAL, hi ? 26 : 12, hi ? 10 : 6, 0.6);
-    // a duck tail, the plate, one long pipe
-    m.surf((u, t) => { const p = deck(Z1 - 0.2 + 0.2 * t, u * 0.97); return [p[0], p[1] + 0.006 + 0.085 * Math.max(0, t) ** 1.7 * (1 - 0.3 * u ** 6), Z1 - 0.2 + 0.24 * t + 0.03 * (1 - u * u)]; }, lin(-1, 1, 13), lin(0, 1, 6), PAINT); m.surf((u, t) => { const p = deck(Z1, u * 0.97); return [p[0], p[1] + (0.091 - 0.025 * u ** 6) * (1 - t) - 0.01 * t, Z1 + 0.04 + 0.03 * (1 - u * u) - 0.03 * t]; }, lin(-1, 1, 13), [0, 1], TRIM);
-    { const p = tail(0, 0.72); tag(c, [0, p[1], p[2] + 0.014], 1, 'HIB-18', 0.32, 0.12); }
-    { const p = tail(-0.6, 0.05); pipe(c, p[0], p[1] - 0.015, p[2] + 0.06, 0.05, 0.3); lamps.pipe.push([p[0], p[1] - 0.015, p[2] + 0.2]); }
-    // the cage: a hoop behind the seats and two stays
-    if (mid) { m.tube([[-0.6, 0.6, 0.62, 0.02, 0.02], [-0.5, 1.2, 0.62, 0.02, 0.02], [0.5, 1.2, 0.62, 0.02, 0.02], [0.6, 0.6, 0.62, 0.02, 0.02]], METAL, 16, 6); for (const s of [-1, 1]) m.tube([[s * 0.5, 1.18, 0.62, 0.018, 0.018], [s * 0.5, 0.84, 1.28, 0.018, 0.018]], METAL, 3, 6); }
-  },
-};
-
-export const MARQUES = { vespera, tenrai, ryusei, hibari };
+export const MARQUES = { vespera, tenrai, ryusei, skadi };
 
 /** what the cabin builder needs to seat the driver in each: the same shape as SEATS in cockpit.js */
 export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).map(([k, s]) => [k, s.seat]));
 
 // ---------------------------------------------------------------- wheels: x = across, the outside face at +h
-const P2 = (x, r, a) => [x, Math.cos(a) * r, Math.sin(a) * r], TAU = Math.PI * 2;
+const TAU = Math.PI * 2;
 export const WHEELS = {
   // a five pointed star: broad flat spokes in one face with the rim, five clear windows between them, one nut in the middle. The wide back wheel wears it deeper
   five({ m, rr, h, q, lin, lathe, RIM, TRIM, RUBBER, METAL }) {
@@ -384,10 +280,5 @@ export const WHEELS = {
     }
     m.cyl(h - D + 0.012, 0, 0, 0.036, 0.046, 0.05, RIM, 'x', 14); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; m.cyl(h - D + 0.014, Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.0085, 0.0085, 0.03, TRIM, 'x', 6); }
   },
-  // pressed steel: a deep dish with eight slots round it
-  steel({ m, rr, h, q, lin, lathe, RIM, RUBBER, METAL }) {
-    const R = rr * 0.9; lathe([[h, rr], [h - 0.006, rr - 0.016], [h - 0.06, R], [h - 0.085, R - 0.02]], RIM); lathe([[h - 0.085, R - 0.02], [h - 0.055, rr * 0.62], [h - 0.045, rr * 0.5], [h - 0.06, rr * 0.36], [h - 0.055, 0.01]], RIM);
-    const n = 8; for (let k = 0; k < n; k++) { const a0 = (k / n) * TAU; m.surf((t, v) => { const a = a0 + (v - 0.5) * 0.44 * Math.sin(Math.PI * clamp(t, 0.02, 0.98)) ** 0.35, r = rr * (0.655 + 0.15 * t); return P2(h - 0.055 - 0.03 * ((r - rr * 0.62) / (R - 0.02 - rr * 0.62)) + 0.0035, r, a); }, lin(0, 1, q > 0.5 ? 6 : 3), lin(0, 1, q > 0.5 ? 6 : 3), RUBBER); }
-    m.ball(h - 0.052, 0, 0, 0.02, 0.05, 0.05, METAL, 14, 8); if (q > 0.7) for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.4; m.cyl(h - 0.045, Math.cos(a) * 0.072, Math.sin(a) * 0.072, 0.009, 0.009, 0.03, METAL, 'x', 6); }
-  },
+  fork, // SKADI V8, beside its drawing
 };
