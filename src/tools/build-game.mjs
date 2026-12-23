@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, existsSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, resolve } from 'node:path';
+import { workers } from './workers.mjs';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [id, outArg] = process.argv.slice(2);
 if (!id || !outArg) { console.error('usage: node tools/build-game.mjs <id> <outdir>'); process.exit(1); }
@@ -16,7 +17,7 @@ createRoot(document.getElementById('root')).render(<main className="gamehost gam
 const result = await build({
   stdin: { contents: entrySrc, resolveDir: join(here, 'src'), loader: 'jsx', sourcefile: 'solo-entry.jsx' },
   bundle: true, splitting: true, format: 'esm', outdir: OUT, entryNames: 'game-[hash]', chunkNames: 'chunk-[hash]', minify: false, sourcemap: 'inline',
-  jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, target: ['es2020'], legalComments: 'none', metafile: true, logLevel: 'warning',
+  jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"', ...(id === 'kaze' ? await workers(here, OUT) : {}) }, target: ['es2020'], legalComments: 'none', metafile: true, logLevel: 'warning',
   loader: { '.json': 'json', '.glsl': 'text' },
 });
 const entry = Object.keys(result.metafile.outputs).find((f) => basename(f).startsWith('game-') && f.endsWith('.js'));

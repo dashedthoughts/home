@@ -188,9 +188,9 @@ const TEX = new Map();
 export function brushTex(col, seed, dry) {
   const m = (seed & 3) + (dry > 0.72 ? 4 : 0), key = col + m; if (TEX.has(key)) return TEX.get(key); const a = brushMask(m), c = makeCanvas(a.width, a.height), g = c.getContext('2d'); g.drawImage(a, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); TEX.set(key, c); return c;
 }
-export function brushMask(m) {
-  if (TEX.has(m)) return TEX.get(m); const seed = 1 + (m & 3), dry = m > 3 ? 0.82 : 0.6;
-  const W = 1100, H = 190, c = makeCanvas(W, H), g = c.getContext('2d'), D = g.createImageData(W, H), R = rng(seed * 977 + 5);
+// the bare brush: hairs, dry breaks and all, as plain numbers (how black, 0 to 255). Worked out ahead by the painter (mix.js), here if it is wanted first
+export function* maskJob(m) {
+  const seed = 1 + (m & 3), dry = m > 3 ? 0.82 : 0.6, W = 1100, H = 190, A = new Uint8ClampedArray(W * H), R = rng(seed * 977 + 5);
   const hair = Array.from({ length: H }, () => R()), load = Array.from({ length: H }, () => R()), st = Array.from({ length: H }, () => R() * 46), en = Array.from({ length: H }, () => R());
   const NX = 64, grid = Array.from({ length: (NX + 2) * 48 }, () => R());
   const nz = (x, y) => { const X = x * NX / W, Y = y * 46 / H, i = X | 0, j = Y | 0, u = X - i, v = Y - j, q = (a, z) => grid[(z % 48) * (NX + 2) + a]; return lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); };
@@ -199,11 +199,19 @@ export function brushMask(m) {
     for (let x = 0; x < W; x++) {
       const u = x / W; if (x < st[y] * (0.3 + e)) continue; if (u > 0.8 + 0.2 * en[y] * (1.15 - e * 0.4)) continue;
       const wet = 1.25 - u * dry - e * e * 0.62 - Math.max(0, e - 0.86) * 5, k = row * 0.66 + nz(x, y) * 0.5, a = clamp((wet - k) * 5, 0, 1);
-      if (a <= 0) continue; const p = (y * W + x) * 4; D.data[p + 3] = a * 255;
+      if (a > 0) A[y * W + x] = a * 255;
     }
+    if (y % 8 === 7) yield;
   }
+  return { w: W, h: H, a: A };
+}
+let early = null; export const masksFrom = (fn) => { early = fn; }; // (cine.js: the ones that were ordered on the title page)
+export function brushMask(m) {
+  if (TEX.has(m)) return TEX.get(m); let K = early && early(m); if (!K) { const J = maskJob(m); let r; do r = J.next(); while (!r.done); K = r.value; }
+  const c = makeCanvas(K.w, K.h), g = c.getContext('2d'), D = g.createImageData(K.w, K.h); for (let i = 0, d = D.data; i < K.a.length; i++) if (K.a[i]) d[i * 4 + 3] = K.a[i];
   g.putImageData(D, 0, 0); TEX.set(m, c); return c;
 }
+export const hasMask = (m) => TEX.has(m);
 // a phone has no room for every colour of five masters: what was dipped for one chapter goes with it. all: the eight bare strokes too
 export const texKeys = () => [...TEX.keys()].filter((k) => typeof k === 'string');
 export function dropTex(all) { for (const [k, c] of TEX) if (all || typeof k === 'string') { c.width = c.height = 0; TEX.delete(k); } }
