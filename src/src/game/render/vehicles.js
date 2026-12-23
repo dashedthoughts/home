@@ -122,11 +122,12 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       #endif
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
       void main(){
-        int k = int(aS + .5);
+        int k = int(aS + .5); vec3 at = position;
         #ifndef FLEET
+          if (uWrap.z > 0. && k == ${TRIM} && at.z < uWrap.w) { vec3 v = normalize(at - (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix)); at += v * .013 / max(.25, abs(dot(v, normal))); } // teeth across an intake: a slat shows what you would see behind it, or every tooth has steps in it
           if (k == ${STRIPE} && uWrap.x > 0.) k = ${PAINT}; // under a livery the car's own stripe is painted over
         #endif
-        vC = uCol[k]; vM = uMt[k]; vL = position;
+        vC = uCol[k]; vM = uMt[k]; vL = at;
         mat4 m = modelMatrix;
         #ifdef FLEET
           m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + aI.a * 2.2;
@@ -190,7 +191,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
         ${glass || instanced ? '' : /* glsl */ `if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
           float up; vec4 q = film(vL, vW.xyz, up); vec3 e = q.rgb / max(q.a, .004);
-          float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : uWrap.z * step(vL.z, uWrap.w) * (1. - up) * smoothstep(.7, .8, min(e.r, min(e.g, e.b)))); // teeth, and only teeth, cross an intake
+          float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : uWrap.z * step(vL.z, uWrap.w) * (1. - up) * max(smoothstep(.12, .66, 2.5 * min(e.r, min(e.g, e.b)) - 1.5 * max(e.r, max(e.g, e.b))), smoothstep(.28, .42, e.g - e.b) * smoothstep(.75, .88, e.r))); // teeth (all that is nearly white, or gold) cross an intake, nothing else does
           alb = mix(alb, e * (e * (e * .3053 + .6822) + .0125), on); mt = mix(mt, vec4(.05, mix(.5, uWrap.y, smoothstep(.78, .97, q.a)), 0., 0.), on); }`}
         float glow = mt.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
