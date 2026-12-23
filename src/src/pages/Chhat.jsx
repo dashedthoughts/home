@@ -1,25 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import source from '../pieces/chhat/scene.js?raw';
-import { YEAR, MONTHS, focusAt } from '../pieces/chhat/scene.js';
+import { YEAR, MONTHS } from '../pieces/chhat/scene.js';
 import { createRenderer } from '../pieces/chhat/render.js';
-import { tokenize, functionMap } from '../pieces/chhat/highlight.js';
+import { createPanel } from '../pieces/chhat/panel.js';
 
 // छत · CHHAT — a year on the terrace. The scene on the left is drawn, dot by dot, by the code on
 // the right (the real source of scene.js), which follows whichever function is busiest.
 // #/chhat?reel=1 is a fixed 1080×1920 layout for recording; window.__piece drives it frame by frame.
 
-const LINES = source.replace(/\s+$/, '').split('\n');
-const FN = functionMap(LINES);
 const MONTH_KEYS = MONTHS.map((m) => m[0]);
-const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const wrap = (t) => ((t % YEAR) + YEAR) % YEAR;
 const pad = (n, w = 3) => String(n).padEnd(w, ' ');
-
-// 1600 lines and 20000 words of code: handed to the browser as one piece of text, not built word by word
-const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-let listing = null;
-const listed = () => (listing ||= { __html: LINES.map((l, n) => `<div class="cp__ln"><i>${n + 1}</i><code>${tokenize(l).map(([c, s]) => (c === 'ws' || c === 'plain' ? safe(s) : `<span class="t-${c}">${safe(s)}</span>`)).join('')}</code></div>`).join('') });
+const say = (el, s) => { const n = el?.firstChild; if (n && n.data !== s) n.data = s; }; // the letters change, the page does not
 
 function CodePanel({ bodyRef, stateRef }) {
   return (
@@ -28,7 +21,7 @@ function CodePanel({ bodyRef, stateRef }) {
         <span>chhat.js</span>
         <span className="cp__run" ref={stateRef}><i>●</i> running · 30 fps</span>
       </header>
-      <div className="cp__body" ref={bodyRef} tabIndex={0} dangerouslySetInnerHTML={listed()} />
+      <div className="cp__body" ref={bodyRef} tabIndex={0} />
     </section>
   );
 }
@@ -40,61 +33,38 @@ export default function Chhat() {
   const canvasRef = useRef(null), screenRef = useRef(null), bodyRef = useRef(null), runRef = useRef(null);
   const statusRef = useRef(null), clockRef = useRef(null), scrubRef = useRef(null);
   const tRef = useRef(0), frozen = useRef(false), playingRef = useRef(true);
-  const rendererRef = useRef(null), panel = useRef({ fn: null, cur: -1, lineH: 0 });
+  const rendererRef = useRef(null), panel = useRef(null), seen = useRef({ code: true, picture: true });
   const [playing, setPlaying] = useState(true);
   const [month, setMonth] = useState(0);
 
-  // move the code panel to the function at work: a pure function of t, so the reel is repeatable
-  const follow = useCallback((t) => {
-    const body = bodyRef.current;
-    if (!body) return;
-    const P = panel.current;
-    if (!P.lineH) P.lineH = body.firstChild?.offsetHeight || 20;
-    const f = focusAt(t), now = FN[f.name], before = FN[f.prev];
-    if (!now) return;
-    const view = body.clientHeight;
-    const top = (fn) => Math.max(0, (fn ? fn.start : 0) * P.lineH - view * 0.2);
-    body.scrollTop = before ? top(before) + (top(now) - top(before)) * ease((t - f.since) / 0.55) : top(now);
-    const kids = body.children;
-    if (P.fn !== f.name) {
-      if (P.span) for (let n = P.span.start; n <= P.span.end; n++) kids[n]?.classList.remove('is-fn');
-      for (let n = now.start; n <= now.end; n++) kids[n]?.classList.add('is-fn');
-      P.fn = f.name; P.span = now;
-    }
-    // the line being "run": a cursor stepping through the body
-    const len = Math.max(1, now.end - now.start - 1);
-    const cur = now.start + 1 + (Math.floor((t - f.since) * 3.2) % len);
-    if (cur !== P.cur) {
-      kids[P.cur]?.classList.remove('is-cur');
-      kids[cur]?.classList.add('is-cur');
-      P.cur = cur;
-    }
-  }, []);
+  // the panel goes with the picture, unless nobody can see it
+  const follow = useCallback((t) => { if (seen.current.code || reel) panel.current?.follow(t); }, [reel]);
 
   const paint = useCallback(() => {
     const r = rendererRef.current;
     if (!r) return null;
     const t = tRef.current;
+    if (!seen.current.picture && !reel) { follow(t); return null; } // the picture is off the screen: only the code goes on
     const out = r.draw(t);
     const s = out.stats;
-    if (statusRef.current) {
-      statusRef.current.textContent = `${out.season.padEnd(7, ' ')} · drops ${pad(s.drops)} · boats ${s.boats} · diyas ${pad(s.diyas, 2)} · kites ${s.kites} · ${out.month}`;
-    }
-    if (clockRef.current) clockRef.current.textContent = `t ${t.toFixed(2).padStart(5, '0')}s`;
+    say(statusRef.current, `${out.season.padEnd(7, ' ')} · drops ${pad(s.drops)} · boats ${s.boats} · diyas ${pad(s.diyas, 2)} · kites ${s.kites} · ${out.month}`);
+    say(clockRef.current, `t ${t.toFixed(2).padStart(5, '0')}s`);
     if (scrubRef.current && document.activeElement !== scrubRef.current) scrubRef.current.value = String(t);
     follow(t);
     const m = MONTHS.indexOf(out.month);
     setMonth((x) => (x === m ? x : m));
     return out;
-  }, [follow]);
+  }, [follow, reel]);
 
   // renderer + sizing
   useEffect(() => {
     const cv = canvasRef.current, box = screenRef.current;
     const r = createRenderer(cv, { calm });
     rendererRef.current = r;
+    let was = '';
     const fit = () => {
       const b = box.getBoundingClientRect();
+      if (was === (was = `${b.width}x${b.height}x${devicePixelRatio}`)) return;
       const dpr = reel ? 1 : Math.min(2, window.devicePixelRatio || 1);
       const s = r.size(b.width, b.height, dpr);
       cv.style.width = `${s.width}px`;
@@ -106,6 +76,21 @@ export default function Chhat() {
     fit();
     return () => ro?.disconnect();
   }, [calm, reel, paint]);
+
+  // the code, after the first picture. What is off the screen is not worked on
+  useEffect(() => {
+    const body = bodyRef.current, P = panel.current = createPanel(body, source);
+    const measure = () => { P.measure(); P.follow(tRef.current); };
+    const ro = new ResizeObserver(measure), io = new IntersectionObserver((l) => {
+      for (const e of l) seen.current[e.target === body ? 'code' : 'picture'] = e.isIntersecting;
+      paint();
+    });
+    const read = () => { if (body.matches(':focus-visible')) P.all(true); }, leave = () => { P.all(false); measure(); };
+    ro.observe(body); io.observe(body); io.observe(screenRef.current);
+    body.addEventListener('focus', read); body.addEventListener('blur', leave);
+    document.fonts?.ready.then(measure);
+    return () => { ro.disconnect(); io.disconnect(); body.removeEventListener('focus', read); body.removeEventListener('blur', leave); };
+  }, [paint]);
 
   // the clock: one year every 24 s (much slower when motion is reduced)
   useEffect(() => {
@@ -145,11 +130,6 @@ export default function Chhat() {
   useEffect(() => {
     const t = document.title;
     document.title = 'छत · Chhat · a year on the terrace';
-    // a calm monospace for the code; falls back to the system's if it cannot load
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap';
-    document.head.appendChild(link);
     const key = (e) => {
       if (e.target instanceof HTMLInputElement && e.key !== ' ') return;
       if (e.key === ' ') { e.preventDefault(); toggle(); }
@@ -163,7 +143,6 @@ export default function Chhat() {
     document.documentElement.classList.add('is-chhat'); // no site-wide scanlines over the dots
     return () => {
       document.title = t;
-      link.remove();
       removeEventListener('keydown', key);
       document.documentElement.classList.remove('is-reel', 'is-chhat');
     };
