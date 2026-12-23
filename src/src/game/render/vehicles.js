@@ -192,7 +192,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         ${glass || instanced ? '' : /* glsl */ `if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
           float up; vec4 q = film(vL, vW.xyz, up); vec3 e = q.rgb / max(q.a, .004);
           float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : uWrap.z * step(vL.z, uWrap.w) * (1. - up) * max(smoothstep(.12, .66, 2.5 * min(e.r, min(e.g, e.b)) - 1.5 * max(e.r, max(e.g, e.b))), smoothstep(.28, .42, e.g - e.b) * smoothstep(.75, .88, e.r))); // teeth (all that is nearly white, or gold) cross an intake, nothing else does
-          alb = mix(alb, e * (e * (e * .3053 + .6822) + .0125), on); mt = mix(mt, vec4(.05, mix(.5, uWrap.y, smoothstep(.78, .97, q.a)), 0., 0.), on); }`}
+          alb = mix(alb, e * (e * (e * .3053 + .6822) + .0125), on); mt = mix(mt, vec4(.05, mix(.5, uWrap.y, smoothstep(.78, .97, q.a)), 0., 0.), on); mt.y = max(mt.y, .68 * on * max(0., uFuzz - 1.)); }`} // from the seat you look along the bonnet, where any gloss is all mirror: there the film is matt, so you see the picture
         float glow = mt.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
