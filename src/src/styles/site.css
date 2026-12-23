@@ -704,7 +704,7 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
 /* ---------- a phone held upright: the drive takes whatever the words leave, and everything ends above the dock ---------- */
 @media (max-width: 760px) and (orientation: portrait) {
   .on-wide { display: none; } .on-phone { display: inline; }
-  .hero { min-height: calc(100svh - var(--dock)); grid-template-rows: minmax(150px, 1fr) auto; align-items: stretch; padding: var(--bar) var(--gutter) var(--sp-4); }
+  .hero { min-height: calc(100svh - var(--dock)); grid-template-rows: minmax(150px, 1fr) auto; align-items: stretch; padding: var(--bar) var(--gutter) var(--sp-4); background: var(--bg); }
   .hero .drive { position: relative; grid-area: 1 / 1; height: auto; margin-inline: calc(var(--gutter) * -1); }
   .hero__shade { display: none; }
   .hero__panel { grid-area: 2 / 1; display: block; padding-top: var(--sp-2); }
