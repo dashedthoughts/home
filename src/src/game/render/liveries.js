@@ -153,7 +153,8 @@ ART.breaker = { crop: ['left', -0.45, 0.55, 1.15], shine: 0.12, draw(P, M) {
   const grain = (c, a, b, u, v, col) => { const R = dice(3); c.strokeStyle = col; c.lineWidth = 0.0016; for (let i = 0; i < 70; i++) { const y = u + (v - u) * R(), k = R() * 6; c.beginPath(); c.moveTo(a, y); for (let x = a; x <= b; x += 0.35) c.lineTo(x, y + 0.006 * Math.sin(x * 3 + k)); c.stroke(); } };
   const crest = [D.z - 0.36, Y(0.86)]; // where the lip hangs
   P.side((c, at) => {
-    const g = c.createLinearGradient(0, Y(1.15), 0, Y(0.35)); g.addColorStop(0, '#9fc0c8'); g.addColorStop(1, SKY); c.fillStyle = g; c.fillRect(-3, 0, 6, 1.4); grain(c, -2.5, 2.5, 0, 1.35, 'rgba(120,100,60,.16)');
+    const g = c.createLinearGradient(0, Y(1.15), 0, Y(0.35)); g.addColorStop(0, '#86aebd'); g.addColorStop(0.55, '#a9c5c6'); g.addColorStop(1, SKY); // darker behind the crest, so the foam stands out
+    c.fillStyle = g; c.fillRect(-3, 0, 6, 1.4); grain(c, -2.5, 2.5, 0, 1.35, 'rgba(120,100,60,.16)');
     // the sea in front of it, two rows of small water
     for (const [u, a, col, k] of [[0.36, 0.05, B[3], 0], [0.24, 0.045, B[2], 1.7]]) { const L = []; for (let x = -2.6; x <= D.z + 0.7; x += 0.05) L.push([x, Y(u) + a * Math.sin(x * 5.2 + k) + a * 0.4 * Math.sin(x * 11 + k)]); poly(c, [...L, [D.z + 0.7, 0], [-2.6, 0]], col); c.strokeStyle = INK; c.lineWidth = 0.009; c.beginPath(); L.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.stroke(); const top = along(L.filter((_, i) => i % 6 === 0), 90).filter(([x]) => Math.sin(x * 5.2 + k) > 0.1); foam(c, top, () => 0.024, INK, FOAM); }
     // the great one: a hollow face, a back that runs out over the tail, and stripes that follow both
@@ -246,7 +247,7 @@ ART.night24 = { crop: ['left', -0.17, 0.5, 0.95], shine: 0.09, draw(P, M) {
     c.fillStyle = CREAM; c.beginPath(); c.moveTo(-3, -1); c.lineTo(nz - 0.12, -1); c.quadraticCurveTo(nz - 0.1, M.sill + 0.3, nz + 0.06, 1.4); c.lineTo(-3, 1.4); c.fill(); c.strokeStyle = RED; c.lineWidth = 0.022; c.beginPath(); c.moveTo(nz - 0.075, -1); c.quadraticCurveTo(nz - 0.055, M.sill + 0.3, nz + 0.105, 1.4); c.stroke();
     clock(c, D.z + 0.06, D.y, k); const x0 = D.z + 0.06 + k + 0.07, x1 = M.Z1 + 0.1, y = (x) => mix(D.y, M.ys(M.zr) - 0.09, ss(D.b - 0.35, M.zr - 0.2, x)); // the hours: one stroke each along the back wing, the moon fills, then the sun
     c.lineCap = 'butt'; const top = (x, o) => y(x) + o; for (const [o, w, col] of [[0.05, 0.036, CREAM], [0.012, 0.012, RED]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = x0; x <= x1; x += 0.03) c[x === x0 ? 'moveTo' : 'lineTo'](x, top(x, o)); c.stroke(); c.beginPath(); for (let x = D.z + 0.06 - k - 0.07, i = 0; x > nz + 0.16; x -= 0.03, i++) { const e = ss(M.zf + M.af + 0.1, M.zf + 0.1, x); c[i ? 'lineTo' : 'moveTo'](x, mix(D.y, M.ys(M.zf) - 0.09, e) + o); } c.stroke(); }
-    for (let i = 0; i < 4; i++) moon(c, D.z + 0.06 + k + 0.1 + i * 0.1, D.y - 0.075, 0.032, [0.15, 0.4, 0.7, 1][i]); moon(c, mix(M.zr + M.ar, M.Z1, 0.42), M.low(M.zr + M.ar + 0.1) + 0.2, 0.062, 2);
+    for (let i = 0; i < 4; i++) moon(c, D.z + 0.06 + k + 0.1 + i * 0.1, D.y - 0.075, 0.032, [0.15, 0.4, 0.7, 1][i]); moon(c, mix(M.zr + M.ar, M.Z1, 0.42), mix(M.low(mix(M.zr + M.ar, M.Z1, 0.42)), M.ys(M.Z1), 0.42), 0.062, 2);
     P.word(c, 'KUMOI & SON', D.a + 0.3, M.sill + 0.09, 0.034, CREAM, { w: 1.1 }); P.word(c, 'WATCHES', D.a + 0.3, M.sill + 0.045, 0.022, CREAM, { w: 1 }); P.word(c, 'TSUKIMI COFFEE', D.b - 0.3, M.sill + 0.06, 0.028, CREAM, { w: 1 }); void at;
   });
   P.top((c) => {
