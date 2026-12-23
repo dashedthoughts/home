@@ -510,6 +510,12 @@ export function createPolice(ctx) {
   function away(bored = false) {
     const r = record(), best = keep(r); H.known = bored ? 0 : S.heat + 0.5; S.chaseCd = ctx.rules().laps ? 28 : bored ? 30 : 14; fill(0.4); say(bored ? (S.heat > 2 ? 'tired' : 'bored') : 'gone', 'Control', 5); finish(); S.chase = 0; emit({ type: 'escaped', ...r, best, bored, total: S.bank });
   }
+  /** a shutter came down between you and them: the chase is over, once, the bounty is yours and nobody remembers the car */
+  function safe(name) {
+    if (!S.heat || S.nick > 0) return null; const r = record(), best = keep(r); r.heat = Math.max(r.heat, S.heat); H.known = 0; S.chaseCd = 30; say('gone', 'Control', 5); finish(); S.chase = 0; emit({ type: 'escaped', ...r, best, bored: false, safe: name, total: S.bank }); return r;
+  }
+  /** how far off the nearest of them is who could still see you turn in. The helicopter counts as right above you */
+  function behind() { let m = S.heli?.sees ? 0 : 1e4; for (const u of S.cops) if (free(u) && u.job !== 'beat' && u.lights) m = Math.min(m, u.pi === S.pi ? Math.abs(lead(u)) : Math.abs(u.d - S.d)); return m; }
   /** the run ends with them still after you. Over the line, or parked where they cannot see you, counts as a getaway. Stopping in front of them does not */
   function flag(reason) {
     if (!S.heat || S.nick > 0 || S.bounty < 1) return null; const r = { ...record(), kept: reason === 'finish' || reason === 'files' || (reason === 'park' && !S.seen) }; if (r.kept) keep(r); S.bounty = 0; return r;
@@ -599,7 +605,7 @@ export function createPolice(ctx) {
       if (H.fresh > 0) H.fresh -= S.seen && H.seenBy ? 99 : dt;
       H.push += (clamp(S.pi ? 0.9 : S.B.V / Math.max(18, lineSpeed(profile(S.car), S.d)), 0, 1.1) - H.push) * dt * 0.2; H.slow = Math.max(0, H.slow + (H.push < 0.8 ? (S.B.V > 6 && S.seen ? dt : 0) : -dt * 2)); if (H.slow > 62 * S.heat && S.heat < 3 && S.bust < 0.05) { away(true); return; }
       H.top = S.heat > 2 ? (H.top || 0) + dt : 0; if (mild() && H.top > 50 && S.bust < 0.05 && !S.closure && !H.lock) { away(true); return; } // a normal race: a hard minute at the top level, then the road is yours again
-      dispatch(dt); closeRoad(dt); look(dt); if (S.heat) caught(dt);
+      dispatch(dt); closeRoad(dt); look(dt); if (S.heat && !S.house) caught(dt);
     }
     if (S.nick > 0) { S.nick -= dt; if (S.nick <= 0) { S.nick = 0; S.chaseCd = 20; finish(); S.chase = 0; ctx.released(); emit({ type: 'released' }); } }
     watchBlock(dt); fly(dt);
@@ -623,7 +629,7 @@ export function createPolice(ctx) {
 
   reset();
   return {
-    reset, step, sight, hides: () => hides, raise, start, flag,
+    reset, step, sight, hides: () => hides, raise, start, flag, safe, behind, word: (kind) => say(kind, pickName(), 5),
     /** the player turned flashes off */
     calm: () => ctx.cfg().effects === 'reduced',
     /** is anybody near enough to arrest you? Then nothing puts your car back on the road for free */

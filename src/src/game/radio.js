@@ -32,6 +32,7 @@ export const RADIO = {
   search: ['Check the side roads.', 'Look in the alleys. Look under the bridges.', 'It has to be somewhere in {place}.'],
   found: ['There.', 'Found them. {place}.', '{colour} {car}, moving. Go.'],
   gone: ['Call it off. They are gone.', 'Back to the station. Nobody say a word.', 'We will see that car tomorrow. We always do.'],
+  safeSeen: ['I can see you turning in. Nice shutter.', 'They are trying a door. It is not opening.', 'Somebody has a garage here. Watch the shutters.'],
   bored: ['Let them go. I have seen bicycles go faster.', 'This one is only going home. So am I.', 'Call it off. My tea is getting cold.'],
   tired: ['That is enough damage for one night. Everybody back.', 'Call it off. I am not writing up another car.'],
   bust: ['Engine off. Hands where I can see them.', 'That is it. Stay there.'],
