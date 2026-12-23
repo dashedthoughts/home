@@ -4,7 +4,7 @@
 import { THREE, CW, CH, clamp } from './kit.js';
 
 const F = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
-export const SAY = { playing: 'now playing', waiting: 'Press N to play', off: 'Music off. N to play' }; // the same words as the strip on the screen, Radio.jsx
+export const SAY = { playing: 'now playing', loading: 'Loading', waiting: 'Press N to play', off: 'Music off. N to play' }; // the same words as the strip on the screen, Radio.jsx
 export function createDials() {
   const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   /** words: size in pixels, weight, and another family if the car has its own */
