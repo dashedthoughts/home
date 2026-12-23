@@ -31,6 +31,9 @@ export function record(r, c, e) {
 }
 const distance = (r) => { const a = routeArt(r), n = r.full ? 2 : a.laps; return n > 1 ? `${n} laps of ${a.km} km` : `${a.km} km`; };
 
+/** one against one: a ring where it starts and a chequered flag where it ends. k = how big */
+export const Ends = ({ route, k }) => { const { A, Z } = routeArt(route); return (
+  <><circle className="rl-route__from" cx={A[0]} cy={A[1]} r={62 * k} style={{ '--k': k }} /><g className="rl-route__flag" transform={`translate(${Z[0]} ${Z[1]}) scale(${(k * 1.15).toFixed(3)})`}><rect x="-84" y="-84" width="168" height="168" />{[0, 2, 4, 6, 8, 10, 12, 14].map((i) => { const y = i >> 2, x = (i & 3) + (y & 1); return <path key={i} d={`M${-72 + x * 36} ${-72 + y * 36}h36v36h-36z`} />; })}</g></>); };
 /** a race drawn: its road over a faint map, a bar where it starts, squares where it ends */
 export function RouteMap({ route, whole = false, className = '', children }) {
   const a = routeArt(route), A = art(route.map), k = whole ? 1 : a.K;
@@ -39,6 +42,7 @@ export function RouteMap({ route, whole = false, className = '', children }) {
       {(whole || !route.full) && <path className="rl-route__rest" d={A.LOOP} />}
       <path className="rl-route__case" d={a.d} /><path className="rl-route__road" d={a.d} />
       <path className="rl-route__start" d={a.START} />{a.END && <path className="rl-route__end" d={a.END} />}
+      {route.kind === 'duel' && <Ends route={route} k={k} />}
       {children}
     </svg>
   );

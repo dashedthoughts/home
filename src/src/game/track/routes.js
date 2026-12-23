@@ -65,7 +65,7 @@ export const DUELS = [
   head('pass', 'steps-up', 'Fox Steps', 560, 2340, 'at the summit'),
   head('pass', 'valley-down', 'Summit to the Valley', 2560, 4765, 'on the valley road'),
   head('pass', 'dam-shrine', 'Dam to the Shrine', 5000, 6647, 'past the shrine gate'),
-  head('pass', 'steps-down', 'Down the Steps', 2000, 6445, 'at the shrine gate', true),
+  head('pass', 'steps-down', 'Down the Steps', 2000, 6495, 'just past the shrine gate', true),
   head('pass', 'dam-valley', 'Shrine to the Valley', 6300, 4610, 'on the valley road', true),
   head('pass', 'gallery-dam', 'Gallery to the Dam', 590, 5540, 'by the dam', true),
 ];
