@@ -317,10 +317,10 @@ export function createSim(opts = {}) {
   }
 
   // ------------------------------------------------------------------ police: all of it lives in police.js
+  const patrolled = () => mode === 'play' && !!rules().police && cfg.police !== false && S.route?.police !== false && mapId !== 'suzuka'; // a race circuit is no business of the police
   const police = createPolice({
     S, input, emit, rnd: () => rnd(), rules, cfg: () => cfg, profile, lineSpeed, fill, jolt, contact, end, released, weather: () => WEATHER[cfg.weather] || WEATHER.clear,
-    awake: () => mode === 'play' && !!rules().police && cfg.police !== false && S.route?.police !== false,
-    on: () => mode === 'play' && !!rules().police && cfg.police !== false && S.route?.police !== false && !S.done && !S.over && S.count <= 0,
+    awake: patrolled, on: () => patrolled() && !S.done && !S.over && S.count <= 0,
   });
 
   // what there is to do in free drive, and who else is about: roam.js

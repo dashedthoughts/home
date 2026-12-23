@@ -577,7 +577,7 @@ export function createPolice(ctx) {
     const C = S.closure; if (C) { C.d = -C.d; C.gap = -C.gap; C.side = -C.side; [C.wl, C.wr] = [C.wr, C.wl]; for (const b of [...C.barriers, ...C.flares]) { b.d = -b.d; b.x = -b.x; if (b.vs) { b.vs = -b.vs; b.vx = -b.vx; } } C.passed = C.said = true; }
   }
   /** through the tunnel onto another map: whoever was right behind you comes too, the rest are called again on the other side */
-  function arrive(cops) { S.posts = []; H.posted = false; S.cops = cops; for (const u of cops) { u.take = u.asked = 0; show(u); } S.strips = []; S.closure = null; S.heli = null; S.beat = null; onMap = TRACK.main; hides = hidesOf(); H.learn.clear(); H.d0 = null; H.call = 3; H.blockT = 12; }
+  function arrive(cops) { S.posts = []; H.posted = false; S.cops = cops; for (const u of cops) { u.take = u.asked = 0; show(u); } S.strips = []; S.closure = null; S.heli = null; S.beat = null; onMap = TRACK.main; hides = hidesOf(); H.learn.clear(); H.d0 = null; H.call = 3; H.blockT = 12; if (!ctx.awake()) { S.cops = []; if (S.heat) away(false); } } // onto the race circuit: they turn back at the gate, and you got away
   /** 0 = well inside what the car can do, 1 = flat out */
   const keen = () => clamp((H.push - 0.62) / 0.28, 0, 1);
   function step(dt) {

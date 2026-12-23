@@ -154,4 +154,9 @@ check('let go means let go: whoever stood round you, there is an open lane in fr
     const near = S.cops.filter((u) => !u.pi && u.d - S.d > 0 && u.d - S.d < 30 && Math.abs(u.x - S.x) < (u.w + S.car.w) / 2 + 0.2); assert.equal(near.length, 0, `${map} ${s}, ${again ? 'asked' : 'let go'}: ${near.map((u) => `${(u.d - S.d).toFixed(1)} m on, ${(u.x - S.x).toFixed(1)} across, out ${u.out}, ${u.W}`)} still in front of you`); assert.ok(Math.abs(S.B.phi) < 0.1);
     const d0 = S.dist; let t = 0; for (; t < 9 && S.dist - d0 < 40; t += STEP) { const k = T.curvature(T.main, S.d + 4), P = T.sample(T.main, S.d, {}); Object.assign(sim.input, { up: S.B.V < 13, down: false, axis: clamp(k * 14 - (S.B.phi + S.B.beta) * 2.4 - (S.x - clamp(S.x, 2.4 - P.bl, P.br - 2.4)) * 0.2, -1, 1) }); S.cars = []; sim.step(STEP); } assert.ok(t < 9, `${map} ${s}: ${(S.dist - d0).toFixed(0)} m in nine seconds`); }
 });
+check('Suzuka is a race circuit: no patrol, no parked car, no heat, and a chase ends at its gate', () => {
+  T.useMap('suzuka'); const ev = [], sim = createSim({ mode: 'play', seed: 3, config: { mode: 'roam', car: 'wedge', map: 'suzuka' }, onEvent: (e) => ev.push(e) }), S = sim.S, go = driver(0.95); S.count = 0;
+  for (let t = 0; t < 70; t += STEP) { go(sim.input, S, sim); sim.step(STEP); assert.ok(!S.heat && !S.cops.length && !S.posts.length && !S.beat, `police at ${t.toFixed(1)} s`); }
+  S.heat = 3; S.chase = 40; S.bounty = 900; sim.police.arrive([]); for (let i = 0; i < 60; i++) sim.step(STEP); assert.equal(S.heat, 0); assert.equal(S.cops.length, 0); assert.equal(ev.filter((e) => e.type === 'escaped').length, 1); T.useMap('tokyo');
+});
 console.log(`\nREDLINE police: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
