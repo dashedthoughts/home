@@ -1,0 +1,65 @@
+// The songs: real records, played by YouTube's own player from the uploads of the artists and their labels. Nothing is copied or stored here,
+// the player stays in sight while it plays (YouTube asks for 200 x 200 at the least), and nothing is fetched from YouTube before somebody wants music.
+export const SONGS = [
+  { v: 'MV_3Dpw-BRY', name: 'Nightcall', by: 'Kavinsky' },
+  { v: '08C987fQEKU', name: 'Victory Lap', by: 'Fred again.. x Skepta x PlaqueBoyMax' },
+  { v: 'pFptt7Cargc', name: 'Let It Happen', by: 'Tame Impala' },
+  { v: 'N8ZAx_OvKpM', name: 'Roadgame', by: 'Kavinsky' },
+  { v: 'l4UkYBr1NnA', name: 'Marea', by: 'Fred again.. and The Blessed Madonna' },
+  { v: '2SUwOgmvzK4', name: 'The Less I Know The Better', by: 'Tame Impala' },
+  { v: '1LaBS0oElZA', name: 'Odd Look', by: 'Kavinsky and The Weeknd' },
+  { v: 'qJ1GBL1TPLg', name: 'Danielle', by: 'Fred again..' },
+  { v: '2g5xkLqIElU', name: 'Borderline', by: 'Tame Impala' },
+  { v: '41_svUt5_e0', name: 'ProtoVision', by: 'Kavinsky' },
+];
+
+let api = null;
+/** YouTube's player script, once. A promise that fails when it is blocked or does not answer */
+const loadApi = () => (api ||= new Promise((ok, no) => {
+  if (window.YT?.Player) { ok(window.YT); return; }
+  const before = window.onYouTubeIframeAPIReady, t = setTimeout(() => no(new Error('no answer')), 12000); window.onYouTubeIframeAPIReady = () => { before?.(); clearTimeout(t); ok(window.YT); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { clearTimeout(t); no(new Error('blocked')); }; document.head.append(s);
+}).catch((e) => { api = null; throw e; }));
+
+/**
+ * One player for one garage. state: idle | loading | playing | paused. onGone() is told when no song can be played here, so the game can put
+ * its own tracks on. load = how to get the API (the test brings its own)
+ */
+export function createSongs({ onGone = () => {}, load = loadApi, start = 0, wait = 15000 } = {}) {
+  let list = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '';
+  const subs = new Set(), tell = () => subs.forEach((f) => f()), set = (s) => { if (s !== state) { state = s; tell(); } };
+  const custom = () => list !== SONGS, now = () => list[i] || list[0];
+  const watch = (ms = wait) => { clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') skip(); }, ms); }; // a song that never starts is passed over
+  function gone() { wanted = false; clearTimeout(guard); try { player?.stopVideo?.(); } catch { /* it never got that far */ } bad = 0; set('idle'); onGone(); }
+  function skip() { if (dead || !wanted) return; bad++; if (bad >= Math.min(4, list.length)) { gone(); return; } i = (i + 1) % list.length; put(); }
+  function put() { const s = now(); own = ''; if (!player) return; state = 'loading'; tell(); watch(); if (s.list) player.loadPlaylist({ listType: 'playlist', list: s.list }); else player.loadVideoById(s.v); }
+  function begin() {
+    if (up) return up; if (!box) return null; const s = now();
+    const home = box, mine = () => !dead && home === box; // the panel can be put away and come back: an old player has no say any more
+    return (up = load().then((YT) => new Promise((ok) => {
+      if (!mine()) return; const el = document.createElement('div'); box.replaceChildren(el);
+      const p = new YT.Player(el, { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com', ...(s.v ? { videoId: s.v } : {}), playerVars: { autoplay: 1, playsinline: 1, rel: 0, disablekb: 1, fs: 0, origin: window.location.origin, ...(s.list ? { listType: 'playlist', list: s.list } : {}) },
+        events: {
+          onReady: () => { if (!mine()) return; player = p; p.setVolume?.(vol); if (now() !== s) put(); else if (wanted) p.playVideo(); else p.pauseVideo?.(); ok(); },
+          onStateChange: ({ data }) => { if (!mine()) return; if ((data === -1 || data === 3) && state === 'loading') watch(wait * 5); // it is there, but an advert or a slow line comes first
+            if (data === 1) { if (hush) { hush = false; p.pauseVideo(); return; } wanted = true; bad = 0; clearTimeout(guard); own = custom() ? p.getVideoData?.()?.title || '' : ''; state = 'playing'; tell(); } else if (data === 2) { if (wanted && state === 'playing') wanted = false; set('paused'); } else if (data === 0 && !now().list) { i = (i + 1) % list.length; put(); } },
+          onError: () => mine() && skip(), // taken down, or not allowed on other people's pages
+        } });
+    })).catch(() => { up = null; if (!dead) gone(); }));
+  }
+  return {
+    on(f) { subs.add(f); return () => subs.delete(f); },
+    /** the element the picture lives in. Moving it would start the song again, so it is given once */
+    mount(el) { if (!el || box === el) return; box = el; if (up) { try { player?.destroy?.(); } catch { /* its place is gone already */ } player = null; up = null; } if (wanted) begin(); },
+    play() { wanted = true; hush = false; if (player) { set('loading'); watch(); player.playVideo(); } else { set('loading'); watch(); begin(); } },
+    pause() { hush = state === 'loading'; wanted = false; clearTimeout(guard); player?.pauseVideo?.(); set(state === 'idle' ? 'idle' : 'paused'); },
+    next(d = 1) { wanted = true; hush = false; const s = now(); if (s.list && player) { if (d > 0) player.nextVideo(); else player.previousVideo(); return; } i = (i + d + list.length) % list.length; bad = 0; if (player) put(); else { set('loading'); watch(); begin(); } tell(); },
+    /** a link of the visitor's own, { v, list }, or null for the songs above */
+    use(own_) { const L = own_ ? [{ ...own_, name: 'Your link', by: 'YouTube' }] : SONGS, same = own_ ? custom() && list[0].v === own_.v && list[0].list === own_.list : !custom(); if (same) return; list = L; i = 0; bad = 0; if (player && wanted) put(); tell(); },
+    volume(v) { vol = Math.round(Math.max(0, Math.min(1, v)) * 100); player?.setVolume?.(vol); },
+    state: () => state, index: () => i, wanted: () => wanted, song: () => ({ ...now(), ...(own ? { name: own } : {}) }),
+    /** 0..1 through the song */
+    progress() { const d = player?.getDuration?.() || 0; return d ? Math.min(1, (player.getCurrentTime?.() || 0) / d) : 0; },
+    destroy() { dead = true; wanted = false; clearTimeout(guard); subs.clear(); try { player?.destroy?.(); } catch { /* gone already */ } player = null; },
+  };
+}
