@@ -128,7 +128,7 @@ export default {
     const mid = (p) => (p.s0 + p.s1) / 2;
     const GALLERY = [Math.round(at.gallery.s0 + 8), Math.round(at.gallery.s1 - 8)], SPUR = [Math.round(at.mouth.s0 + 16), Math.round(at.spurout.s0 + 14)];
     for (const [i, d] of [[1, 'bore']]) { const p = branches[i - 1].path; p.TUN = [[52, p.L - 46]]; for (let j = 0; j <= p.n; j++) p.D[j] = d; }
-    const LOOKOUT = { ...P(at.blind.s0 + 36, -9.5), h: 122 * RAD, g: 0, near: 6 }; // the lay-by on the blind crest: nose to the city
+    const LOOKOUT = { ...P(at.blind.s0 + 36, -9.5), h: 122 * RAD, g: 0, near: 6, stand: [-4.5, 3.1] }; // the lay-by on the blind crest: nose to the city
 
     // ---- where everything stands. Few things, and dark between them. side -1 is the drop, 1 the hill
     const lamp = (s, side, gain = 1, color = '#ffc98f') => ({ s: Math.round(s), side, gain, color });

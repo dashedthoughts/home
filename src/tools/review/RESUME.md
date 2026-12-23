@@ -14,11 +14,12 @@ Everything was stopped and saved; nothing is running. The owner's words since th
 What cost time so far: twelve workers on four cores without a graphics card, each making its own builds and pictures, several in the same files, and nothing published until all was done.
 So from now on: AT MOST FIVE workers at once, one owner per file, small things live first, one check and one run of the 35 tests per PUBLISH (not per worker), film rendering only when nobody else needs the machine.
 
-ROUND 1, small and live first (lead alone, no workers needed)
- - Rain: done in code (roofAt in track/circuit.js, dry() in render/rain.js, test/roof.test.mjs 9 of 9 on all maps both ways). Left: look at it: rv/seq/rain.cjs <build> new tokyo (then kite, pass, suzuka; chase and seat).
- - Spoiler: the black blade is out of vehicles.js, a painted tail edge follows the body. Left: look at it: rv/seq/tail.cjs <build> new (the old one is rv/seq/rain/t-old-*.jpg, front only).
- - The empty shadow when another car is picked in the garage: old car stays until the new one is ready, picked car built first.
- - Tests, publish. Carries the new VESPERA 12 and TENRAI tail lamp live too.
+ROUND 1 is DONE and published before the pause (the owner: "Finish whatever is almost done and then take that pause"):
+ - Rain stops under every roof. Spoiler blade gone from VANTA GT in the game, garage and loading pictures; the HOME FILM still shows it until it is filmed again (round 2).
+ - A picked car is on the stage in the next picture (warm.js: userData.now). New VESPERA 12 and TENRAI tail lamp are live.
+ - "Car loads in between a barrier": on Foxfire Pass the car was parked INSIDE the wall. LOOKOUT.stand in track/pass.js and track/tokyo.js now says where a car has open floor;
+   loading pictures retaken with src/tools/redline-stills.cjs. Left for the garage worker: the picture shows VANTA GT in Bone whatever was saved, the black page before it, picking another
+   place, every start position, Kite Bay and Foxfire a little dark.
 ROUND 2, Redline and home (three workers)
  - TENRAI nose: agent a49cb2951cf6b8887, wt/n-cars e95231d (continue it with SendMessage; it had just begun).
  - Garage, loading picture, starts: wt/n-gar (nothing written yet). Home film: wt/n-film 9077190 (filming tools begun). Script home-and-garage-fix, run wf_308cd7c0-4b9. Merge the work branch first: the film needs the new tail.
