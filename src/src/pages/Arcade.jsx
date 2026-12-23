@@ -17,7 +17,8 @@ export default function Arcade() {
       <header className="arcade__head">
         <p className="hud-label">// BASEMENT LEVEL · ゲームセンター</p>
         <h1 className="arcade__title">ARCADE</h1>
-        <p className="arcade__lede">
+        <p className="arcade__lede arcade__lede--short">{COUNT[GAMES.length] || GAMES.length} games, all built for this site. Nothing to install: just touch and play.</p>
+        <p className="arcade__lede arcade__lede--long">
           {COUNT[GAMES.length] || GAMES.length} games, all original, all built for this site. They run in the browser
           with nothing to install: keyboard on a laptop, touch on a phone. Each one downloads only when you open it.
         </p>

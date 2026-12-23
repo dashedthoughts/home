@@ -90,6 +90,41 @@ html.is-chhat body::before, html.is-chhat body::after { display: none; }
 @media (max-width: 339px) { .chhat__status p:last-child { white-space: pre-wrap; } }
 @media (prefers-reduced-motion: reduce) { .cp__ln { transition: none; } }
 
+/* ---------- phones (never the reel) ---------- */
+.chhat__full { display: none; }
+@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .chhat:not(.chhat--reel) { --edge: max(var(--gutter), var(--sl), var(--sr)); padding: var(--st) var(--edge) calc(var(--sb) + 16px); }
+  .chhat__back { display: inline-flex; align-items: center; min-height: 44px; padding-right: 6px; font-size: 13px; color: var(--ch-ink); }
+  .chhat__full { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; color: var(--ch-ink); background: none; border: 0; }
+  .chhat__full svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .chhat__sub { font-size: 12px; }
+  .chhat:not(.chhat--reel) .chhat__status { font-size: 12px; }
+  .chhat__play { width: 44px; height: 44px; font-size: 13px; }
+  .chhat__scrub input { height: 44px; margin: -10px 0 0; } .chhat__scrub { gap: 0; } .chhat__scrub ol { font-size: 12px; }
+  .chhat__keys { display: none; }
+  .chhat:not(.chhat--reel) .cp__body { font-size: 12px; } .chhat:not(.chhat--reel) .cp::after { top: 42px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .chhat__top { align-items: center; gap: 0 10px; margin-bottom: 12px; } .chhat__title { font-size: 1.7rem; } .chhat__sub { order: 1; width: 100%; }
+}
+/* on its side: the picture at full height, everything to press beside it, the code below */
+@media (max-height: 500px) and (orientation: landscape) {
+  .chhat:not(.chhat--reel) { --pic: min(100svh - var(--st) - var(--sb), (100vw - 2 * var(--edge) - 274px) * 104 / 96); display: grid; grid-template-columns: calc(var(--pic) * 96 / 104) minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; gap: 0 22px; padding-bottom: var(--sb); }
+  .chhat:not(.chhat--reel) :is(.chhat__stage, .chhat__left) { display: contents; }
+  .chhat:not(.chhat--reel) .chhat__screen { grid-area: 1 / 1 / span 4; width: 100%; }
+  .chhat:not(.chhat--reel) .chhat__top { grid-area: 1 / 2; align-items: center; gap: 0 14px; width: 100%; margin: 0; }
+  .chhat__sub { order: 1; width: 100%; }
+  .chhat:not(.chhat--reel) .chhat__status { grid-area: 3 / 2; padding: 0 0 10px; } .chhat__status p { white-space: pre-wrap; }
+  .chhat:not(.chhat--reel) .chhat__controls { grid-area: 4 / 2; }
+  .chhat:not(.chhat--reel) .cp { grid-area: 5 / 1 / auto / -1; width: 100%; height: calc(100svh - var(--st) - var(--sb)); margin: 18px 0 0; }
+  .chhat__note { grid-area: 6 / 1 / auto / -1; }
+}
+@media (min-width: 761px) and (max-height: 500px) and (orientation: landscape) { .chhat:not(.chhat--reel) .chhat__note { grid-area: 2 / 2; align-self: center; margin: 0; font-size: 13px; text-align: left; } }
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
+  .chhat__top { gap: 0 8px !important; } .chhat__back { padding: 0; } .chhat__title { font-size: 1.3rem; }
+  .chhat__status p:last-child { max-width: 24ch; }
+}
+
 /* reel: a fixed 1080×1920 frame for recording (#/chhat?reel=1) */
 html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 .chhat--reel { width: 1080px; height: 1920px; padding: 0; background: #070909; overflow: hidden; }
