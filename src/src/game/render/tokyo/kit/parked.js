@@ -176,7 +176,7 @@ const WORK = ['van', 'truck', 'bus'], workGeometry = (kind) => { const t = build
 const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, () => (kind === 'kei' ? keiGeometry(level) : kind === 'scooter' ? scooterGeometry(level) : kind === 'bike' ? bikeGeometry(level) : WORK.includes(kind) ? workGeometry(kind) : carGeometry(kind, level, open)));
 /** model every kind of car once, a step each: for a map that is built while somebody drives */
-export function* modelCars({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' ? [false] : [false, true]) { shape(k, level, open); yield; } }
+export function* modelCars({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' || k === 'cab' || plain(k) ? [false] : [false, true]) { shape(k, level, open); yield; } }
 export const KINDS = ['gt', 'box', 'long', 'coupe', 'hatch', 'cab', 'kei', 'van', 'truck', 'bus', 'scooter', 'bike'];
 
 export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0, seed = 1, near, lamp = '#ffd9ae', lampLight = 0.75, walls = 0.9, dry = null } = {}) {

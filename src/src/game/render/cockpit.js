@@ -409,7 +409,7 @@ export function createCockpit(renderer) {
     /** aims the lens that looks back */
     aimRear(me) { const c = rear.cam; v.set(0, D.bike ? 1.3 : D.eye[1] + 0.1, 0.9).applyMatrix4(me.root.matrixWorld); c.position.copy(v); me.root.getWorldQuaternion(q); c.quaternion.copy(q).multiply(q2.setFromEuler(e.set(-0.045, Math.PI, 0))); if (D.bike) c.quaternion.multiply(q2.setFromEuler(e.set(0, 0, -(me.leanNow || 0) * 0.6))); c.updateMatrixWorld(); return c; },
     draw(target, world) { const u = [gM.uniforms, gS.uniforms]; for (const g of u) { g.tWorld.value = world.texture; g.uRes.value.set(world.width, world.height); } renderer.setRenderTarget(target); renderer.clearDepth(); renderer.render(scene, camera); },
-    precompile(me, k, p) { this.fit(me, k, p); renderer.compile(scene, camera); },
+    precompile(me, k, p) { this.fit(me, k, p); return renderer.compile(scene, camera); },
     dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
   };
 }

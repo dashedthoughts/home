@@ -154,7 +154,7 @@ export default function Shell() {
   const [phase, setPhase] = useState('garage'); // garage | race | end
   const [paused, setPaused] = useState(false);
   const [more, setMore] = useState(false);
-  const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [want, setWant] = useState(false), bar = useRef(null); // want: Drive was pressed before the city stood
+  const [ready, setReady] = useState(false), [laying, setLaying] = useState(false), [stocked, setStocked] = useState(false), [want, setWant] = useState(false), bar = useRef(null); // want: Drive was pressed before the city stood
   const [toast, setToast] = useState(null);
   const [count, setCount] = useState(0);
   const [how, setHow] = useState(-1);
@@ -215,6 +215,7 @@ export default function Shell() {
     if (e.type === 'complete' || e.type === 'over') policeNews(e, say);
     switch (e.type) {
       case 'laying': setLaying(e.on); break;
+      case 'stocked': setStocked(true); break;
       case 'count': setCount(e.n); break;
       case 'go': setCount(-1); setTimeout(() => setCount((c) => (c < 0 ? 0 : c)), 700); if (e.launch) say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); else if (e.fault) say(e.fault === 'spin' ? 'Wheelspin' : 'Slow start', e.fault === 'spin' ? 'Hold fewer revs next time' : 'Hold more revs next time', 'slow', 1700); if (!getBestBy('rl:learned')) setHow(0); break;
       case 'launch': say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); break;
@@ -276,6 +277,7 @@ export default function Shell() {
   const origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
+    if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
     setPanel(null); live.current.panel = null; if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
     clearTimeout(shownT.current); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
@@ -286,7 +288,7 @@ export default function Shell() {
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.();
   }, [say, touch, update, diary, songs, song]);
-  useEffect(() => { if (ready && want) { setWant(false); begin(); } }, [ready, want, begin]);
+  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 120); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
   /** the car on the map of everything. In a tunnel between two maps: how far along it */
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
   const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);

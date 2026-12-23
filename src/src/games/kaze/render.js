@@ -68,7 +68,7 @@ export class Renderer {
   // who the picture still lacks: the ronin, or anyone standing in front of him. The fight waits for its ink (index.jsx, tick)
   waiting(s) {
     if (this.ch !== s.ch || (s.phase !== 'play' && s.phase !== 'standoff' && s.phase !== 'haiku')) return []; const C = this.cast, L = [];
-    if (!C.stands('ren')) L.push(s.p.x); for (const f of s.foes) if (f.st !== 'dead' && !C.stands(f.boss || f.type)) L.push(f.x); if (s.so && s.so.st !== 'cut' && !C.stands(s.so.type)) L.push(s.so.oppX); return L;
+    if (!C.stands('ren', 2)) L.push(s.p.x); for (const f of s.foes) if (f.st !== 'dead' && !C.stands(f.boss || f.type)) L.push(f.x); if (s.so && s.so.st !== 'cut' && !C.stands(s.so.type)) L.push(s.so.oppX); return L;
   }
   // one slow turn of the brush where he will stand
   drawWet(g, x, t) {
@@ -129,7 +129,7 @@ export class Renderer {
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
     this.alpha = alpha; this.simT = s ? s.t : 0; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
-    this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); const world = this.world || (this.world = new World()); this.cine.world = world;
+    this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); if (this.lineFor !== s || this.lineMode !== ui.mode || (this.lineN = (this.lineN || 0) + 1) > 30) { this.lineFor = s; this.lineMode = ui.mode; this.lineN = 0; this.line(s, ui.mode || 'play', ui.fresh); } const world = this.world || (this.world = new World()); this.cine.world = world;
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
     let thru = false, W_ = null; if (this.cine.active) { const on = this.cine.on; W_ = { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip }; if (on.kind === 'fall' || on.kind === 'ran') { for (const k of ['idle', 'walk']) this.cast.get('ren', k); for (const k of ['fall', 'down']) if (this.cast.has(on.boss, k)) this.cast.get(on.boss, k); } /* what the world will show when the painting is over must be dry by then */ if (mode !== 'play') this.cine.on = null; else if (this.cine.thru) { thru = true; W_.dt = ui.paused ? 0 : dt; if (on.t > 1) this.sceneOver(on); dt = 0; } /* the land shows behind the paper: it is painted first, and stands still */ else if (this.cine.draw(g, ui.paused ? 0 : dt, W_)) return; else this.sceneOver(on); } // a grand scene owns the screen
@@ -140,7 +140,7 @@ export class Renderer {
     this.updateCamera(s, dt, mode); this.clearThumbs(s, dt, ui.touch && mode === 'play');
     if (!this.pm) this.pm = makePlates();
     this.plateNow = mode === 'play' ? plateStep(this.pm, s, s.cues, this.plateInput) : null; this.plateInput = false;
-    if (!this.fx) { this.fx = new InkFx(); } this.lite = (this.dpr || 1) < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01; this.fx.pre(s, this, dt); // [inkfx]
+    if (!this.fx) { this.fx = new InkFx(); } this.lite = !!ui.lite; this.fx.pre(s, this, dt); // [inkfx]
     this.consume(s, ui);
     this.nudge.x *= Math.exp(-dt * 14); this.nudge.y *= Math.exp(-dt * 14); if (this.zan > 0) this.zan -= dt;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 3); if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 4);
@@ -242,6 +242,18 @@ export class Renderer {
     for (const a of new Set([...(this.arms || []), ...armsAt(ch)])) if (ARMS[a] && ARMS[a].fig) for (const k of ['slash1', 'slash2', 'guardidle', 'guard']) this.cast.pack(ARMS[a].fig).warm(k); // the first cut after a change of hands must already be dry
     for (const w of S) if (w !== 'ren' && !w.startsWith('x_') && !w.startsWith('r_')) for (const k of ['idle', 'walk']) this.cast.pack(w).warm(k);
     this.armWarm = null;
+  }
+  // what is to be fetched, in the order he will need it: himself, the men on the road ahead, the rest of him, the master, what is given at the end,
+  // and then the first men of the next place. The title asks for the man on it; when that is there, for the first steps of the road
+  line(s, mode, fresh) {
+    const ch = this.ch, n = typeof navigator !== 'undefined' && navigator.connection, lean = !!(n && n.saveData), L = [['ren', 0]], had = new Set(), man = (w) => { if (had.has(w)) return 0; had.add(w); L.push([w], ['x_' + w]); return 1; }, fig = (a) => ARMS[a] && ARMS[a].fig && man(ARMS[a].fig);
+    const road = (c, x) => (CHAPTERS[c].events || CHAPTERS[c].ev || []).filter((e) => e.x >= x && ((e.foes && e.foes.length) || e.boss));
+    if (mode !== 'play') { if (!this.pfig.last) this.quiet = this.time; if (this.time - (this.quiet || 0) > 1 && !lean) { L.push(['ren', 1]); if (fresh && ch === 0) preloadScene('prologue_ferry'); const e = road(ch, 0)[0]; if (e) (e.foes || [e.boss]).forEach(man); L.push(['x_ren', 0]); } return this.cast.order(L); }
+    L.push(['ren', 1]); if (s.p.arm !== 'sword') fig(s.p.arm); if (s.card) L.push(['x_ren', 0]); let k = 0; const late = () => { if (k++ === 1) L.push(['ren', 2], ['x_ren', 0]); };
+    for (const e of road(ch, s.p.x - 700)) { for (const w of e.foes || []) man(w); if (e.boss) { man(e.boss); } L.push(['x_ren', 1]); late(); } late(); late();
+    for (const a of s.arms || []) fig(a); for (const a of armsAt(ch + 1)) fig(a); L.push(['x_ren', 0], ['ren', 3]); for (const e of road(ch, 0)) { for (const w of e.foes || []) man(w); if (e.boss) man(e.boss); }
+    if (!lean && ch < 4 && s.p.x > (s.len || 6000) * 0.45) { for (const e of road(ch + 1, 0).slice(0, 2)) (e.foes || []).forEach(man); }
+    this.cast.order(L);
   }
   killed(s, c) {
     const f = s.foes.find((q) => q.id === c.id); if (!f) return;

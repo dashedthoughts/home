@@ -12,10 +12,10 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uSpeed, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
     // a few drops on the lens: they land, sit, slip a little and dry. xy = how far each bends the picture, z = where it is
@@ -26,9 +26,9 @@ const Final = {
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
       float b = uSpeed * smoothstep(.45, 1.15, r) * .045;
       vec3 col;
-      if (b < .0008) col = ok3(texture2D(tDiffuse, vUv).rgb);
-      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) col += ok3(texture2D(tDiffuse, vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)).rgb); col /= 5.; }
-      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec3 q = ok3(texture2D(tDiffuse, clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998)).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
+      if (b < .0008) col = ok3(texture2D(tDiffuse, vUv).rgb + texture2D(tBloom, vUv).rgb);
+      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) { vec2 q = vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(texture2D(tDiffuse, q).rgb + texture2D(tBloom, q).rgb); } col /= 5.; }
+      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 at = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(texture2D(tDiffuse, at).rgb + texture2D(tBloom, at).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
       col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .12 + vec3(1.) * uFlash * .25;
       col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
@@ -40,7 +40,7 @@ const Final = {
 
 export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, cabin = null } = {}) {
   const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
-  const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples });
+  const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false }); // nobody reads the depth afterwards
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const cp = new CockpitPass(() => cabin); composer.addPass(cp);
@@ -51,8 +51,12 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   // three.js stops each blur where its bell is still at 0.6 of its height, which draws a square round every lamp. A narrower bell is gone by the edge
   for (const m of bp.separableBlurMaterials) { const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
   const fin = new ShaderPass(Final); composer.addPass(fin);
+  // the glow is added in the last pass: laying it over the picture first cost a second full screen with every sample of it, and a second resolve
+  const quad = bp.fsQuad, paint = quad.render.bind(quad); quad.render = (r) => { if (quad.material !== bp.blendMaterial) paint(r); }; fin.uniforms.tBloom.value = bp.renderTargetsHorizontal[0].texture;
   return {
     composer, lens: fin.uniforms, bloom: bp, seat: cp,
+    /** every material the passes draw with, so that their shaders can be asked for in time */
+    materials: () => [bp.materialHighPassFilter, ...bp.separableBlurMaterials, bp.compositeMaterial, fin.material, ...(cabin ? [cp.q.material] : [])],
     setSize(w, h) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); const k = bloom * renderer.getPixelRatio(); bp.setSize(w * k, h * k); fin.uniforms.uAspect.value = w / h; },
     render(dt) { composer.render(dt); },
     dispose() { composer.dispose(); bp.dispose(); cp.dispose(); rt.dispose(); },

@@ -1,10 +1,10 @@
 // A place: everything of one map that does not move by itself. The world (world.js) holds one of them and lends it the cars, the weather and
 // the camera. A place can be built at once (the menu) or in slices while you drive towards it (free drive), and is given back a little at a time.
 import * as THREE from 'three';
-import { paths, DISTRICTS, GROUND, SCENE, LOOKOUT, BLOCKS, mapId, flipped, linksOpen, route, useMap, openLinks } from '../track/circuit.js';
+import { main, HOME, sample, paths, DISTRICTS, GROUND, SCENE, LOOKOUT, BLOCKS, mapId, flipped, linksOpen, route, useMap, openLinks } from '../track/circuit.js';
 import { isPhone } from '../config.js';
 import { waterMaterial, groundMaterial, structMaterial, facadeMaterial, signMaterial, glowMaterial, stageMaterial, setAir } from './lib.js';
-import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named } from './batch.js';
+import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named, only } from './batch.js';
 import { buildTrack, trackLight, waterGeometry, groundMask } from './track3d.js';
 import { atlasSteps, buildCity } from './city.js';
 import { buildLinks } from './links.js';
@@ -15,6 +15,12 @@ const col = (h) => new THREE.Color(h), RED = col('#ff1420'), WARM = col('#fff0d8
 export function within(id, open, fn) {
   const was = [mapId, flipped, linksOpen, route]; useMap(id); openLinks(open);
   try { return fn(); } finally { openLinks(was[2]); useMap(was[0], was[1], was[3]); }
+}
+
+/** what can be seen from the home page's stretch of road: near it all round, further off only ahead of the car */
+function homeScope() {
+  const at = [], o = {}, known = new Map(); for (let s = HOME.s - 30; s < HOME.to + 30; s += 24) { sample(main, s, o); at.push([o.x, o.z, Math.sin(o.h), -Math.cos(o.h)]); }
+  return (x, z) => { const k = Math.floor(x / 24) * 4096 + Math.floor(z / 24); if (!known.has(k)) known.set(k, at.some(([a, b, c, d]) => { const u = x - a, v = z - b, n = Math.hypot(u, v); return n < 280 || (n < 820 && u * c + v * d > n * 0.6); })); return known.get(k); };
 }
 
 function* build(P, lite, quality) {
@@ -52,22 +58,22 @@ function* build(P, lite, quality) {
 
 /** a drawing goes to the graphics card in strips, so that a big one does not hold up a frame */
 const pos = new THREE.Vector2();
-function* upload(renderer, tex) {
+export function* upload(renderer, tex) {
   const im = tex.image; if (!im?.getContext || im.width * im.height < 6e5) { renderer.initTexture(tex); return; }
   const mips = tex.generateMipmaps, W = im.width, H = im.height, h = Math.max(64, Math.floor(3e5 / W)), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W;
   tex.source.dataReady = false; renderer.initTexture(tex); tex.source.dataReady = true; yield; // room for it first
   for (let y = 0; y < H; y += h) { const n = Math.min(h, H - y); c.height = n; g.drawImage(im, 0, -y); const part = new THREE.CanvasTexture(c); tex.generateMipmaps = mips && y + h >= H; renderer.copyTextureToTexture(part, tex, null, pos.set(0, tex.flipY ? H - y - n : y)); part.dispose(); if (y + h < H) yield; }
   tex.generateMipmaps = mips;
 }
-const mats = (o) => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []);
-const texturesOf = (k) => [k.map, ...Object.values(k.uniforms || {}).map((u) => u.value)].filter((v) => v?.isTexture && !v.isRenderTargetTexture);
+export const matsOf = (o) => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []);
+export const texturesOf = (k) => [k.map, ...Object.values(k.uniforms || {}).map((u) => u.value)].filter((v) => v?.isTexture && !v.isRenderTargetTexture);
 
 export function createPlace(id, lite, quality = 'high') {
   const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], textures: [], city: {}, tick() {}, files: 0 };
-  const steps = build(P, lite, quality); let made = false, gone = null, kept = null;
-  let what = ''; const step = () => within(id, !lite, () => { const r = steps.next(); what = r.value || what; return r.done; });
+  const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
+  let what = ''; const step = () => within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return r.done; } finally { only(null); } });
   function* gpu(renderer, camera, stage) {
-    const M = new Map(), T = new Set(P.textures); P.root.traverse((o) => { for (const k of mats(o)) if (!M.has(k)) { M.set(k, o); texturesOf(k).forEach((t) => T.add(t)); } }); yield;
+    const M = new Map(), T = new Set(P.textures); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) { M.set(k, o); texturesOf(k).forEach((t) => T.add(t)); } }); yield;
     for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
     for (const t of T) { yield* named(`picture ${t.image?.width}x${t.image?.height}`, upload(renderer, t)); yield 'picture'; }
   }
@@ -101,9 +107,9 @@ export function createPlace(id, lite, quality = 'high') {
     enter(scene) { scene.add(P.root); trackLight(); setAir(P.city.air); const f = P.city.before || []; scene.onBeforeRender = (gl, _s, cam) => { for (const g of f) g(gl, cam); }; },
     /** give it back to the graphics card: all of it at once, or with a number, that many things and true when there is nothing left. now = the place in use: what the two share stays */
     free(some = Infinity, now = null) {
-      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of mats(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.shut.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
-      for (let n = 0; n < some && gone.length; n++) { const m = gone.pop(); if (!kept.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); for (const k of mats(m)) if (!kept.has(k)) { for (const t of texturesOf(k)) if (!kept.has(t)) t.dispose(); k.dispose(); } }
-      if (gone.length) return false; for (const x of P.textures) x.dispose(); P.textures.length = 0; return true;
+      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.shut.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
+      for (let n = 0; n < some && gone.length; n++) { const m = gone.pop(); if (!kept.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); for (const k of matsOf(m)) if (!kept.has(k)) { for (const t of texturesOf(k)) if (!kept.has(t)) t.dispose(); k.dispose(); } }
+      if (gone.length) return false; for (const x of P.textures) x.dispose(); P.textures.length = 0; P.city.forget?.(); P.city = {}; return true;
     },
   });
   return P;

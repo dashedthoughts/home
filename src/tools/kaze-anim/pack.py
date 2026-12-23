@@ -1,4 +1,5 @@
 """Bake: python3 pack.py who[,who] [clip,clip]   -> cache of painted clips;  python3 pack.py --merge outdir -> what the game loads."""
+# after --merge, run node order.mjs: it lays the drawings in the order they are needed and writes src/games/kaze/packs.js, by which the page asks for the files
 import sys, os, json, time, io, importlib, hashlib, struct
 for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "NUMBA_NUM_THREADS"): os.environ.setdefault(k, "1")   # four painters, four cores: no thread fights another
 import numpy as np, cv2

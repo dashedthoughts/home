@@ -7,10 +7,12 @@ import { Input, keyName, ACTIONS } from './input.js';
 import { makeStore, DEFAULT_KEYS } from './save.js';
 import { Audio } from './audio.js';
 import { groundH } from './data.js';
+import { makePace } from '../pace.js';
 import { CHAPTERS, HAIKU, DIFF, CHARMS, storyOf } from './data.js';
 
 const ACTION_LABEL = { left: 'Move left', right: 'Move right', up: 'Jump', down: 'Crouch', run: 'Walk (hold)', dodge: 'Dodge roll', slash: 'Quick cut', heavy: 'Heavy cut', parry: 'Parry / guard', focus: 'Focus (standoff)', interact: 'Bow, sit, take', wind: 'Call the wind', heal: 'Heal (uses resolve)', swap: 'Change weapon' };
 
+const SHARP = 2.75e6; // pixels: the drawings hold no more than this shows, and a big screen would only pay for them
 class Engine {
   constructor(cv, onUi, onExit) {
     this.cv = cv; this.onUi = onUi; this.onExit = onExit;
@@ -113,7 +115,7 @@ class Engine {
   }
   draw(dt, mode) {
     const s = this.s; this.audio.extGust = this.r.gustLevel || 0; this.audio.scene = this.r.cine.on ? this.r.cine.on.kind : ''; this.audio.update(s, dt, this.screen);
-    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', skip: this.input.mode === 'touch' ? 'Hold to go on' : this.input.mode === 'pad' ? 'A to go on' : 'Enter to go on', manual: this.manual, wet: this.wetT || 0, paused: mode === 'play' && this.screen !== 'play' });
+    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', skip: this.input.mode === 'touch' ? 'Hold to go on' : this.input.mode === 'pad' ? 'A to go on' : 'Enter to go on', manual: this.manual, wet: this.wetT || 0, lite: this.dprCap < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01, fresh: !(this.progress.chapter > 0 || this.progress.checkpoint > 0), paused: mode === 'play' && this.screen !== 'play' });
     this.emit();
   }
   emit(force) {
@@ -133,9 +135,9 @@ export default function Game({ onExit }) {
     const E = new Engine(cv, setUi, onExit); eng.current = E; E.root = el;
     E.input.attach(window);
     E.dprCap = 2;
-    const fit = () => { const r = el.getBoundingClientRect(); E.r.resize(r.width, r.height, Math.min(E.dprCap, window.devicePixelRatio || 1)); }; E.fit = fit;
+    const fit = () => { const r = el.getBoundingClientRect(); E.r.resize(r.width, r.height, Math.min(E.dprCap, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height))))); }; E.fit = fit;
     fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && ro.observe(el); window.addEventListener('resize', fit);
-    let raf = 0; const loop = (t) => { raf = requestAnimationFrame(loop); try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
+    let raf = 0; const pace = makePace(), loop = (t) => { raf = requestAnimationFrame(loop); if (!pace(t)) return; try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
     if (!(typeof location !== 'undefined' && /noloop/.test(location.search))) raf = requestAnimationFrame(loop);
     const vis = () => { if (!document.hidden) { if (E.hushed) { E.hushed = false; E.audio.resume(); } } else if (E.screen === 'play') E.togglePause(); else if (!E.audio.paused) { E.hushed = true; E.audio.suspend(); } }; // hidden, the title's wind stops too
     document.addEventListener('visibilitychange', vis);

@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameCanvas from './GameCanvas.jsx';
-import { jumpTo } from '../lib/scroll.js';
+import { calm, jumpTo } from '../lib/scroll.js';
 import { SITE } from '../data/content.js';
 
 // The first screen. build.mjs also renders this once into index.html, so it paints before any script arrives.
 export default function Hero() {
-  const [tele, setTele] = useState({ kmh: 0, heat: 0 });
   const box = useRef(null), panel = useRef(null), view = useRef(null);
+  const [state, setState] = useState('loading');
+  // the speed is written straight into the page a few times a second: nothing else up here has to be drawn again for it
+  const kmh = useRef(null), heat = useRef(null), told = useRef(0);
+  const setTele = useCallback((s) => { const now = performance.now(); if (now - told.current < 180 || !kmh.current) return; told.current = now; kmh.current.textContent = `${s.kmh} KM/H`; heat.current.style.transform = `scaleX(${s.heat / 100})`; }, []);
 
   // On a tall screen the words fill the lower part, so the lens tilts until the car sits in the gap above them.
   const aim = useCallback(() => {
@@ -35,6 +38,7 @@ export default function Hero() {
         lite
         onTick={setTele}
         onReady={aim}
+        onState={setState}
         label="Animated backdrop: a courier car on autopilot down a neon night highway"
       />
       <div className="hero__shade" aria-hidden="true" />
@@ -87,10 +91,14 @@ export default function Hero() {
 
       <aside className="hero__tele" aria-label="Backdrop telemetry">
         <span>AUTOPILOT</span>
-        <b>{tele.kmh} KM/H</b>
-        <span className="heatbar heatbar--sm">
-          <i style={{ width: `${tele.heat}%` }} />
-        </span>
+        {state === 'still' && !calm() ? (
+          <button type="button" className="hero__wake" onClick={() => view.current?.wake()}>START THE DRIVE ▸</button>
+        ) : (<>
+          <b ref={kmh}>0 KM/H</b>
+          <span className="heatbar heatbar--sm">
+            <i ref={heat} style={{ width: '100%', transform: 'scaleX(0)', transformOrigin: '0 50%' }} />
+          </span>
+        </>)}
         <Link to="/play">TAKE THE WHEEL ›</Link>
       </aside>
     </header>

@@ -125,6 +125,7 @@ export function createPost(renderer) {
       renderer.setRenderTarget(null);
       renderer.render(pscene, pcam);
     },
+    jobs: () => [[pscene, pcam, null]],
     dispose() { rt.dispose(); rt.depthTexture?.dispose(); mat.dispose(); quad.geometry.dispose(); },
   };
 }

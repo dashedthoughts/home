@@ -1,5 +1,6 @@
 // MACHI controller: owns the world, editor, walker, renderer, sim (train, cat, petals, time) and input.
 import * as THREE from 'three';
+import { makePace } from '../pace.js';
 import { Renderer, QUALITY } from './render/engine.js';
 import { envAt } from './render/env.js';
 import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks.js';
@@ -78,7 +79,6 @@ export class Game {
     this.editor = new Editor(w); this.editor.onChange = () => this._edited();
     this.walker = new Walker(w);
     this.renderer.setWorld(w);
-    this.renderer.flush();
     this.orbit = this._opening(); this.orbitGoal = this._opening();
     this.sim = { t: 0, trainT: 22, cat: null, petals: new Float32Array(700 * 3), petalV: new Float32Array(600 * 4), nPetals: 0, wet: 0, snow: 0, stepT: 0, sparks: [], shows: [] };
     this.sparkP = new Float32Array(900 * 3); this.sparkC = new Float32Array(900 * 4); this.wakeQ = [];
@@ -95,6 +95,8 @@ export class Game {
     this._applyEnv();
     this._last = performance.now();
     this.running = true;
+    // the street is cut into blocks a little at a time while the driver reads the shaders: nothing hangs, and the first picture is whole
+    this.drying = true; this._pace = makePace(); this.renderer.warm(() => !this.running).then(() => { this.dried = true; });
     this._raf = requestAnimationFrame((t) => this._frame(t));
     this._exposeHook();
     if (fresh && !this.reduced) this._startIntro(); else if (fresh) this._askSoon(0.4); else this._askSoon(1.2);
@@ -733,7 +735,8 @@ export class Game {
   _frame(now) {
     if (!this.running) return;
     this._raf = requestAnimationFrame((t) => this._frame(t));
-    const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
+    if (!this._pace(now)) return; const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
+    if (this.drying) { if (this.renderer.processDirty(12) || !this.dried) return; this.drying = false; this.renderer.flush(); return; }
     if (this.hidden || this.paused || this.frozen) return;
     this.frameT += dt;
     this.pad.step(dt);

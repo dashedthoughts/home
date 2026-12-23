@@ -22,7 +22,7 @@ export default function Arcade() {
           with nothing to install: keyboard on a laptop, touch on a phone. Each one downloads only when you open it.
         </p>
       </header>
-      <Cabinets />
+      <Cabinets first />
       <section className="pieces" aria-label="Pieces">
         <p className="pieces__label"><span>// PIECES · NOT GAMES, JUST TO WATCH</span><span>01</span></p>
         <PieceCard />

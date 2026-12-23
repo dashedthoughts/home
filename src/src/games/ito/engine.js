@@ -1,6 +1,8 @@
 // ITO engine: binds the pure simulation to WebGL, the camera, input, audio and the comic post pass.
 //   createIto(canvas, { reduced, settings, onEvent, onHud, ghosts }) -> engine
 import * as THREE from 'three';
+import { warm } from '../warm.js';
+import { makePace } from '../pace.js';
 import { createSim, STEP, MODE, P, whaleAt } from './sim/index.js';
 import { createBot, botStep } from './sim/bot.js';
 import { perfectWindow } from './sim/physics.js';
@@ -37,7 +39,7 @@ export function createIto(canvas, opts = {}) {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-  renderer.info.autoReset = false;
+  renderer.info.autoReset = false; renderer.debug.checkShaderErrors = false; // (asking after each one holds the page up)
   renderer.autoClear = true;
   let lost = false;
   const onLost = (e) => { e.preventDefault(); lost = true; onEvent({ type: 'contextlost' }); };
@@ -498,10 +500,10 @@ export function createIto(canvas, opts = {}) {
   function trainNear() { const p = S.pl; let d = 1e9; for (const b of sim.city.dyn) d = Math.min(d, Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1), Math.max(b.z0 - p.z, 0, p.z - b.z1))); return d; }
 
   // ---------- loop ----------
-  let raf = 0, last = 0, running = false;
+  let raf = 0, last = 0, running = false, over = false;
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (lost || !canvas.clientWidth || !canvas.clientHeight) return;
+    if (!pace(now) || lost || !canvas.clientWidth || !canvas.clientHeight) return;
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
     last = now;
     clock += real;
@@ -532,13 +534,13 @@ export function createIto(canvas, opts = {}) {
   document.addEventListener('visibilitychange', onVis);
 
   begin('title');
-  start();
+  const pace = makePace(), ready = warm(renderer, [[scene, camera, post.rt], ...post.jobs()], () => over).then((ok) => { if (ok) start(); return ok; });
 
   const engine = {
     sim, S, camera, renderer, scene,
     get phase() { return phase; },
     get paused() { return paused; },
-    begin, restart,
+    begin, restart, ready,
     pause(on) {
       paused = on; menuAt = performance.now();
       keys.clear(); inp.mouseL = false;
@@ -583,7 +585,7 @@ export function createIto(canvas, opts = {}) {
     },
     stats() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixels: Math.round(post.rt.width * post.rt.height) }; },
     dispose() {
-      stop();
+      over = true; stop();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey);

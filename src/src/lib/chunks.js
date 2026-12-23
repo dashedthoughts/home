@@ -1,0 +1,78 @@
+// Pages that download on demand: their code, their sheet, the head start while a finger is still on the link,
+// and what happens when a page left open since the last release asks for a file that is gone.
+import { createElement, lazy, useState } from 'react';
+
+/* global __SHEETS__ */ // { play: './assets/play-1a2b3c4d.css', ... } from build.mjs
+const SHEETS = typeof __SHEETS__ === 'undefined' ? {} : __SHEETS__;
+const sheets = {};
+/** a page's own rules, in the place they had when everything was one sheet */
+export function sheet(name) {
+  if (!SHEETS[name]) return Promise.resolve();
+  return (sheets[name] ||= new Promise((done, fail) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = SHEETS[name]; l.onload = done;
+    l.onerror = () => { delete sheets[name]; l.remove(); fail(new Error(`the sheet ${name} did not load`)); };
+    const next = name === 'play' && document.getElementById('after-play');
+    if (next) next.before(l); else document.head.append(l);
+  }));
+}
+
+// a page's chunk names the chunks it needs only once it is here itself; the list in the head (build.mjs) asks for them all at once
+function announce(key) {
+  for (const f of window.__ahead?.[key] || []) {
+    const css = /css$/.test(f), href = `./assets/${f}`;
+    if (css || document.head.querySelector(`link[href="${href}"]`)) continue;
+    const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = href; document.head.append(l);
+  }
+}
+
+/** like React.lazy, but once .preload(true) is through, the page is drawn at once, with no empty frame first.
+    key: its line in the list; name: its sheet. .preload() alone fetches both and leaves this page's rules as they are */
+export function later(key, load, name) {
+  let page = null, code = null, all = null;
+  const fetchCode = () => (code ||= (announce(key), load().catch((e) => { code = null; throw e; })));
+  const get = () => (all ||= Promise.all([fetchCode(), sheet(name)]).then(([m]) => { page = m.default; return m; }, (e) => { all = null; throw e; }));
+  const Wait = lazy(() => { const p = get(); busy(p); return p; });
+  function Later(props) { const [Page] = useState(() => page || Wait); return createElement(Page, props); }
+  Later.preload = (now) => {
+    if (now || !SHEETS[name]) return get();
+    if (!sheets[name] && !document.head.querySelector(`link[href="${SHEETS[name]}"]`)) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'style'; l.href = SHEETS[name]; document.head.append(l); }
+    return fetchCode();
+  };
+  return Later;
+}
+
+// the page you are on stays until the next one is there; if that takes a moment, a thin line at the top says so (site.css)
+let waiting = 0;
+function busy(p) {
+  waiting += 1; document.documentElement.classList.add('is-fetching');
+  const end = () => { waiting -= 1; if (!waiting) document.documentElement.classList.remove('is-fetching'); };
+  p.then(end, end);
+}
+
+// ---- a new release ----
+// Every release has new file names and the old ones are gone. Is the page still the one the site serves?
+const mine = () => document.querySelector('script[type="module"][src*="/app-"]')?.getAttribute('src').split('/').pop();
+export async function newer() {
+  const live = (await (await fetch('./', { cache: 'no-cache' })).text()).match(/assets\/(app-[\w-]+\.js)/)?.[1];
+  return live && mine() && live !== mine() ? live : null;
+}
+/** reload, but only if there is something newer to get, and only once for it. → is a reload under way? */
+export async function refresh() {
+  try {
+    const live = await newer();
+    if (!live || sessionStorage.getItem('nc2:fresh') === live) return false;
+    sessionStorage.setItem('nc2:fresh', live);
+    window.location.reload();
+    return true;
+  } catch { return false; } // offline, or no storage to count in: leave the page as it is
+}
+const LOST = /dynamically imported module|Importing a module script failed|did not load/i;
+export function watchReleases() {
+  // code asked for outside a page (a card's drawing, the next page fetched early)
+  window.addEventListener('unhandledrejection', (e) => { if (LOST.test(e.reason?.message || '')) refresh(); });
+  // a tab somebody comes back to after a while: look once, and take the new release at the next change of page
+  let seen = Date.now(), old = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden || old || Date.now() - seen < 9e5) return; seen = Date.now(); newer().then((n) => { old = !!n; }, () => {}); });
+  window.addEventListener('hashchange', () => { if (old) refresh(); });
+}

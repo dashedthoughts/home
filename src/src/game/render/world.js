@@ -26,7 +26,8 @@ const TCOL = ['#b9bec6', '#14161c', '#5b1118', '#1c3357', '#c9a227', '#3b4a42'];
 const KINDS = ['sedan', 'hatch', 'van', 'truck', 'cab', 'bus'], NT = 20, LOOKS = { cab: ['#07080b', '#07080b', '#0b1024', '#07080b', '#b07a08', '#0a2a1e'], bus: ['#c9c6b8', '#b9c3c6', '#c9b892', '#a9bda6', '#c9c6b8', '#b9c3c6'] }; // cab and bus are looks: the road knows them as a sedan and a truck
 const RED = col('#ff1420'), WARM = col('#fff0d8'), AMBER = col('#ff9a1f'), BLUEF = col('#3d8dff'), HOT = col('#dcecff'), YEL = col('#ffd21a');
 
-export function createWorld(renderer, cfg0, { lite = false, place: laid = null } = {}) {
+export function createWorld(renderer, cfg0, { lite = false, watch = false, place: laid = null } = {}) { // watch: nobody will drive here, so no cabin, no rivals, no police and no barriers
+  const bare = lite || watch;
   let cfg = cfg0;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.7, 0.12, 4200);
   scene.matrixWorldAutoUpdate = true;
@@ -35,7 +36,7 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
   // ---- the place
   const skyMat = skyMaterial(), sky = add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), skyMat)); sky.frustumCulled = false; sky.renderOrder = -10;
   let place = laid || createPlace(mapId, lite, cfg.quality).now(); place.enter(scene); // place.js: the map itself, everything that stands still
-  const races = lite ? null : createRaces(scene); // barriers, start and finish, and the gates of free drive
+  const races = bare ? null : createRaces(scene); // barriers, start and finish, and the gates of free drive
   const leaving = []; // the maps behind you, given back bit by bit
 
   // ---- moving things
@@ -44,11 +45,12 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
   const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
   let me = null;
+  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram.isReady())) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there: until then you drive from outside
   function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: 1 }); add(me.root); }
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
-  const cabin = lite ? null : createCockpit(renderer); let seated = false, unit = 'kmh', radio = null;
-  const rivals = lite ? [] : RIVALS.map((r) => { const v = createVehicle(r.car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }); v.root.visible = false; add(v.root); return v; });
+  const cabin = bare ? null : createCockpit(renderer); let seated = false, unit = 'kmh', radio = null;
+  const rivals = bare ? [] : RIVALS.map((r) => { const v = createVehicle(r.car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }); v.root.visible = false; add(v.root); return v; });
   let ghost = null, tow = null;
   const fleet = {};
   for (const k of KINDS) {
@@ -103,7 +105,7 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
     reach = q.reach; mk = q.mirror; roadUniforms.uMirror.value = mk ? 1 : 0; cabin?.sizeRear(mk); rain.density(mk ? 1 : 0.5); U.uAir.value = q.reach > 1000 ? 3 : mk ? 2 : 1;
     if (!mk && mirror) { mirror.dispose(); soft.dispose(); mirror = soft = null; }
   }
-  function sizeMirror(w, h) { if (!mk) return; const W = Math.max(64, Math.round(w * mk)), H = Math.max(64, Math.round(h * mk)); if (!mirror) { mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }); /* a thin slanted light without it is a row of dashes, and the road draws each dash long */ soft = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }); } else { mirror.setSize(W, H); soft.setSize(W, H); } wipe.material.uniforms.t.value = mirror.texture; wipe.material.uniforms.h.value = 2.6 / H; roadUniforms.tMirror.value = soft.texture; }
+  function sizeMirror(w, h) { if (!mk) return; const W = Math.max(64, Math.round(w * mk)), H = Math.max(64, Math.round(h * mk)); if (!mirror) { mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }); /* a thin slanted light without it is a row of dashes, and the road draws each dash long */ soft = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }); } else { mirror.setSize(W, H); soft.setSize(W, H); } wipe.material.uniforms.t.value = mirror.texture; wipe.material.uniforms.h.value = 2.6 / H; roadUniforms.tMirror.value = soft.texture; }
   function renderMirror() {
     if (!mk || !mirror) return;
     // reflect the camera in the road under the car
@@ -175,7 +177,7 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
-  const police = lite ? null : createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }), cops = police ? police.duo : [];
+  const police = bare ? null : createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }), cops = police ? police.duo : [];
 
   // ---- camera state
   const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9 };
@@ -197,7 +199,7 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
     cam.pitch += (Math.atan(o.g) - cam.pitch) * (cam.first ? 1 : ease(5, dt));
     cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
     me.mat.uniforms.uFuzz.value = mode === 'bonnet' || mode === 'cockpit' ? (me.kind === 'vespera' ? 1 : 2) : 0; // close over your own paint a sharp grid of windows is noise
-    if (mode === 'cockpit' && cabin) { // from the seat: the head leans away from the bend, looks into it, and into a slide
+    if (mode === 'cockpit' && seated) { // from the seat: the head leans away from the bend, looks into it, and into a slide
       const sp = clamp(V / 80, 0, 1.15), f = (fx.full ? 57 + 8 * Math.pow(sp, 1.5) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
       cabin.look(camera, me, B, cam.look * 0.9 - B.beta * 0.62, dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.6) * 0.01 : 0, first: cam.first, t: clock });
       cam.first = false; camera.fov = fovFor(cam.fov); return;
@@ -244,14 +246,14 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
     const S = sim.S; clock += dt; U.uTime.value += dt; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
     if (leaving.length && leaving[0].free(5, place)) leaving.shift();
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
-    if (!lite) races.update(S, sim.mode === 'play');
+    races?.update(S, sim.mode === 'play');
     glows.begin(); pools.begin(); shades.begin();
     if (fx.view === 'showroom') { seated = false; showroom(dt, fx); finish(dt); return; }
     if (park) { seated = false; closing(sim, dt, fx); finish(dt); return; }
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play';
     // the hero car
-    seated = play && fx.cam === 'cockpit' && !!cabin; me.root.visible = !seated && !(play && me.bike && fx.cam === 'bonnet');
+    { const was = seated; seated = play && fx.cam === 'cockpit' && inside(); if (was !== seated) cam.first = true; } me.root.visible = !seated && !(play && me.bike && fx.cam === 'bonnet');
     me.leanNow = me.bike ? B.lean : 0; // the sim leans the bike: the lean leads the turn
     seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0);
     const steer = clamp(B.delta * (me.bike ? 1 : 1.15), -0.62, 0.62); // the real angle of the front wheels, slides and all
@@ -410,9 +412,8 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
     snap() { cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     time: () => look, sizeMirror,
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },
-    precompile() { cabin?.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf()); police?.warm(); for (const v of rivals) v.root.visible = true; for (const p of place.props) p.m.visible = true; renderer.compile(scene, camera); for (const v of rivals) v.root.visible = false; police?.hide(); },
-    /** the same while the page stays alive: every shader is handed over at once, the card builds them side by side, and the promise is kept when those of the first picture are ready */
-    precompiled() { police?.warm(); for (const v of rivals) v.root.visible = true; for (const p of place.props) p.m.visible = true; const done = renderer.compileAsync(scene, camera); for (const v of rivals) v.root.visible = false; police?.hide(); cabin?.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf()); return done; },
+    /** the seat, the police and the closing shots: things a drive will want that are not on the scene when it opens (warm.js builds what they need) */
+    stock: () => [() => { police?.warm(); police?.hide(); }, inside], wipe: wipe.material,
     /** another map at once, from the menu. circuit.js already has it in use */
     move(laid) { const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); if (cfg.weather) applyConfig(cfg); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     /** the next map, to be built while you drive: a function to call every frame (place.js, spread), with .into(from, to) for when it is ready */

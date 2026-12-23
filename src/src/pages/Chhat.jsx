@@ -16,22 +16,19 @@ const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u
 const wrap = (t) => ((t % YEAR) + YEAR) % YEAR;
 const pad = (n, w = 3) => String(n).padEnd(w, ' ');
 
+// 1600 lines and 20000 words of code: handed to the browser as one piece of text, not built word by word
+const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let listing = null;
+const listed = () => (listing ||= { __html: LINES.map((l, n) => `<div class="cp__ln"><i>${n + 1}</i><code>${tokenize(l).map(([c, s]) => (c === 'ws' || c === 'plain' ? safe(s) : `<span class="t-${c}">${safe(s)}</span>`)).join('')}</code></div>`).join('') });
+
 function CodePanel({ bodyRef, stateRef }) {
-  const rows = useMemo(() => LINES.map(tokenize), []);
   return (
     <section className="cp" aria-label="The source code of the scene">
       <header className="cp__head">
         <span>chhat.js</span>
         <span className="cp__run" ref={stateRef}><i>●</i> running · 30 fps</span>
       </header>
-      <div className="cp__body" ref={bodyRef} tabIndex={0}>
-        {rows.map((toks, n) => (
-          <div className="cp__ln" key={n}>
-            <i>{n + 1}</i>
-            <code>{toks.map(([c, s], k) => (c === 'ws' || c === 'plain' ? s : <span className={`t-${c}`} key={k}>{s}</span>))}</code>
-          </div>
-        ))}
-      </div>
+      <div className="cp__body" ref={bodyRef} tabIndex={0} dangerouslySetInnerHTML={listed()} />
     </section>
   );
 }
@@ -112,14 +109,15 @@ export default function Chhat() {
 
   // the clock: one year every 24 s (much slower when motion is reduced)
   useEffect(() => {
-    let raf = 0, last = performance.now(), drawn = -1;
+    let raf = 0, last = performance.now(), drawn = -1, shown = -99;
     const speed = calm ? 0.3 : 1;
     const tick = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!frozen.current && playingRef.current) tRef.current = wrap(tRef.current + dt * speed);
       // paused: only repaint when something moved t (the scrubber, a month button)
-      if (!frozen.current && tRef.current !== drawn) { paint(); drawn = tRef.current; }
+      // and 30 pictures a second, whatever the screen can do: every dot is worked out again for each one
+      if (!frozen.current && tRef.current !== drawn && now - shown > 1000 / 30 - 4) { paint(); drawn = tRef.current; shown = now; }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
