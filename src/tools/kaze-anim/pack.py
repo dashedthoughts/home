@@ -1,5 +1,6 @@
-"""Bake: python3 pack.py who[,who] [clip,clip]   -> cache of painted clips;  python3 pack.py --merge outdir -> what the game loads."""
-# after --merge, run node order.mjs: it lays the drawings in the order they are needed and writes src/games/kaze/packs.js, by which the page asks for the files
+"""Bake: python3 pack.py who[,who] [clip,clip]   -> cache of painted clips;  python3 pack.py --merge outdir -> what the game loads;
+python3 pack.py --into outdir -> the same, but only the moves in the cache change."""
+# after --merge or --into, run node order.mjs: it lays the drawings in the order they are needed and writes src/games/kaze/packs.js, by which the page asks for the files
 import sys, os, json, time, io, importlib, hashlib, struct
 for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "NUMBA_NUM_THREADS"): os.environ.setdefault(k, "1")   # four painters, four cores: no thread fights another
 import numpy as np, cv2
@@ -41,7 +42,7 @@ def sig(who, name):
 def job(a):
     who, name = a; key = who.split(':')[-1] if ':' in who else 'ren'; pf = f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{key}/{name}"; sg = sig(who, name)
     if os.path.exists(pf+'.json') and os.path.exists(pf+'.sig') and open(pf+'.sig').read() == sg: return f'{key}/{name} same'
-    t0 = time.time(); fig, c, JS, X = build(who, name); (importlib.import_module('close').up(fig, bool(os.environ.get('CINE'))) if c.get('close') else None); H = holds.held(c, fig.B, JS); pick = H['pick']; dts = H['dt']; n = len(pick)     # posed and thrown at thirty a second, painted on threes and fours
+    t0 = time.time(); fig, c, JS, X = build(who, name); (importlib.import_module('close').up(fig, bool(os.environ.get('CINE'))) if c.get('close') else None); H = holds.held(dict(c, at=c['at'][::2]) if os.environ.get('CINE') and c.get('cloth') else c, fig.B, JS); pick = H['pick']; dts = H['dt']; n = len(pick)     # posed and thrown at thirty a second, painted on threes and fours (a stride in a close-up: every second of its drawings)
     if os.environ.get('CINE'): key = 'x_'+key
     D = []; M = []; OD = []; OM = []; tip = []; base = []; hd = []; nape = []
     for i in pick:
@@ -62,7 +63,8 @@ def job(a):
     for tag, L, O, q in (("d", D, OD, 60), ("m", M, OM, 56)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
     m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, feet=[holds.feet(c, JS, fig.B)[i] for i in pick], **out)      # feet: per drawing [right, left], where the ball of a standing foot is; null in the air
-    if c['loop'] and c.get('stride'): m['stride'] = round(holds.stride(c, JS, fig.B), 1)
+    if c['loop'] and c.get('stride'):
+        e = len(JS)//(c.get('cloth') or len(JS)); m['stride'] = round(holds.stride(dict(c, poses=c['poses'][::e], dt=[d*e for d in c['dt'][::e]]), JS[::e], fig.B), 1)      # measured on 24 steps, however many are painted: he covers the same ground
     if way: m['path'] = way
     for k, v in (('seg3', H['seg3']), ('ev', H['ev']), *((k, c.get(k)) for k in ('hold', 'beats', 'sa', 'sz'))):
         if v is not None: m[k] = v
@@ -89,8 +91,19 @@ def merge(out):
             open(f'{out}/{who}.{t}.bin', 'wb').write(struct.pack('<I', len(J))+J+blob[t]); tot += len(J)+len(blob[t])
         print(who, len(ms), 'clips', *[os.path.getsize(f'{out}/{who}.{t}.bin')//1024 for t in 'dm'])
     print('frames', nf, 'total MB', round(tot/1e6, 1))
+def into(out):
+    """only the moves lying in the cache go into the packs that are already there; every other drawing stays as it is, byte for byte"""
+    for who in sorted(os.listdir(CACHE)):
+        for t in 'dm':
+            f = f'{out}/{who}.{t}.bin'; b = open(f, 'rb').read(); n = struct.unpack('<I', b[:4])[0]; J = json.loads(b[4:4+n]); blob = b''; was = len(b)
+            for k, m in J.items():
+                p = f'{CACHE}/{who}/{k}'; w = b[4+n+m['o'][0]:4+n+sum(m['o'])]
+                if os.path.exists(p+'.json'): q = json.load(open(p+'.json')); w = open(f'{p}.{t}.webp', 'rb').read(); J[k] = {**{a: v for a, v in q.items() if a not in 'dm'}, **q[t]}
+                J[k]['o'] = [len(blob), len(w)]; blob += w
+            H = json.dumps(J, separators=(',', ':')).encode(); open(f, 'wb').write(struct.pack('<I', len(H))+H+blob); print(f'{who}.{t}', was//1024, 'k ->', (4+len(H)+len(blob))//1024, 'k')
 if __name__ == '__main__':
     if sys.argv[1] == '--merge': merge(sys.argv[2]); sys.exit()
+    if sys.argv[1] == '--into': into(sys.argv[2]); sys.exit()
     J = []
     for w in sys.argv[1].split(','):
         M = home(w); C = {k for m in M for k in clips(m)}; only = sys.argv[2].split(',') if len(sys.argv) > 2 else CINE[w].split(',') if os.environ.get('CINE') else C

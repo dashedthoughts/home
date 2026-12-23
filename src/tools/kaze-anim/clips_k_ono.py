@@ -122,7 +122,8 @@ def walk():
 C['walk'] = walk()
 def hop():
     """one leg, the pole across his shoulders: a long hop, a short hop, never the same twice running"""
-    n = 24; S = 96.; out = []; T = [(0., .24, .29), (.53, .25, .22)]          # (lands at, stands for, flies for) of the loop
+    from gaits import picks, WALKHELD, CLOTH
+    n = 48; S = 96.; out = []; T = [(0., .24, .29), (.53, .25, .22)]          # (lands at, stands for, flies for) of the loop
     for i in range(n):
         p = i/n; d = dict(REST, **S2)
         for j, (t0, a, b) in enumerate(T):
@@ -132,7 +133,7 @@ def hop():
             elif a <= u < a+b:
                 q = (u-a)/b; h = np.sin(np.pi*q); d['lfx'] = 1.5+S*(-a/2+(a/2+T[1-j][1]/2)*(q*q*(3-2*q))); d['lfy'] = (10 if j == 0 else 6)*h; d['y'] = 47+(11 if j == 0 else 6)*h; d['pitch'] = -8*h; d['sb'] = -6*h; d['lfp'] = -26*(1-q)-14*h+8*q*(1-h); d['rfx'] = 28-3*h; d['rfy'] = 32+9*h; d['hp'] = 3-6*h; d['la'] = -58+34*h; d['sa'] = 2+6*h; d['x'] = 1.5-3*q; d['hr'] = (8 if j else -8)*np.cos(np.pi*q)
         out.append(d)
-    return clip(out, loop=True, stride=S, dur=C0['walk2'], vel=60.)
+    return clip(out, loop=True, stride=S, dur=C0['walk2'], vel=60., at=picks(n, WALKHELD, 1.), cloth=CLOTH)
 C['walk2'] = hop()
 # ---------------------------------------------------------------- struck
 RK = mk(S1, F(20, -24, 34, 0, 18, 0), y=41, x=-22, yaw=54, pitch=0, sb=0, lean=-34, bow=-8, ra=24, rr=26, sa=38, la=-20, hp=-26, hr=10)

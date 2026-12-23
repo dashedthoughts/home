@@ -22,6 +22,7 @@ const LEAF = 1, PETAL = 2, DROP = 3, MOTE = 4, SNOW = 5, MIST = 6, SPARK = 7, GO
 
 const pkHas = (cast, who, n) => { const p = cast.p.get(who); return p && p.clips ? p.clips[n] : null; };
 const lastOf = (s) => { if (s.phase === 'standoff') return s.so && s.so.idx >= s.so.n - 1 ? s.so.type : ''; let n = 0, w = ''; for (const f of s.foes) if (f.st !== 'dead') { n++; w = f.boss ? '' : f.type; } return n === 1 ? w : ''; }; // the last man of a fight: his fall is put to dry before it is needed
+const NEAR = [0, 1, 0, 2, 3]; // which part of x_ren holds the picture a chapter opens with (OPENING in kill.js, PARTS in tools/kaze-anim/order.mjs)
 export class Renderer {
   constructor(cv) {
     this.cv = cv; this.g = cv.getContext('2d', { alpha: false });
@@ -246,12 +247,12 @@ export class Renderer {
   // what is to be fetched, in the order he will need it: himself, the men on the road ahead, the rest of him, the master, what is given at the end,
   // and then the first men of the next place. The title asks for the man on it; when that is there, for the first steps of the road
   line(s, mode, fresh) {
-    const ch = this.ch, n = typeof navigator !== 'undefined' && navigator.connection, lean = !!(n && n.saveData), L = [['ren', 0]], had = new Set(), man = (w) => { if (had.has(w)) return 0; had.add(w); L.push([w], ['x_' + w]); return 1; }, fig = (a) => ARMS[a] && ARMS[a].fig && man(ARMS[a].fig);
+    const ch = this.ch, n = typeof navigator !== 'undefined' && navigator.connection, lean = !!(n && n.saveData), L = [['ren', 0]], had = new Set(), man = (w) => { if (had.has(w)) return 0; had.add(w); L.push([w], ['x_' + w]); return 1; }, fig = (a) => ARMS[a] && ARMS[a].fig && man(ARMS[a].fig), near = () => L.push(['x_ren', NEAR[ch % 5]]);
     const road = (c, x) => (CHAPTERS[c].events || CHAPTERS[c].ev || []).filter((e) => e.x >= x && ((e.foes && e.foes.length) || e.boss));
-    if (mode !== 'play') { if (!this.pfig.last) this.quiet = this.time; if (this.time - (this.quiet || 0) > 1 && !lean) { L.push(['ren', 1]); if (fresh && ch === 0) preloadScene('prologue_ferry'); const e = road(ch, 0)[0]; if (e) (e.foes || [e.boss]).forEach(man); L.push(['x_ren', 0]); } return this.cast.order(L); }
-    L.push(['ren', 1]); if (s.p.arm !== 'sword') fig(s.p.arm); if (s.card) L.push(['x_ren', 0]); let k = 0; const late = () => { if (k++ === 1) L.push(['ren', 2], ['x_ren', 0]); };
-    for (const e of road(ch, s.p.x - 700)) { for (const w of e.foes || []) man(w); if (e.boss) { man(e.boss); } L.push(['x_ren', 1]); late(); } late(); late();
-    for (const a of s.arms || []) fig(a); for (const a of armsAt(ch + 1)) fig(a); L.push(['x_ren', 0], ['ren', 3]); for (const e of road(ch, 0)) { for (const w of e.foes || []) man(w); if (e.boss) man(e.boss); }
+    if (mode !== 'play') { if (!this.pfig.last) this.quiet = this.time; if (this.time - (this.quiet || 0) > 1 && !lean) { L.push(['ren', 1]); if (fresh && ch === 0) preloadScene('prologue_ferry'); const e = road(ch, 0)[0]; if (e) for (const w of e.foes || [e.boss]) L.push([w]); near(); } return this.cast.order(L); } // on the title no close-up but the one the chapter opens with
+    L.push(['ren', 1]); if (s.p.arm !== 'sword') fig(s.p.arm); if (s.card) near(); let k = 0; const late = () => { if (k++ === 1) L.push(['ren', 2], ['x_ren']); };
+    for (const e of road(ch, s.p.x - 700)) { for (const w of e.foes || []) man(w); if (e.boss) { man(e.boss); } L.push(['x_ren', 4]); late(); } late(); late();
+    for (const a of s.arms || []) fig(a); for (const a of armsAt(ch + 1)) fig(a); L.push(['x_ren'], ['ren', 3]); for (const e of road(ch, 0)) { for (const w of e.foes || []) man(w); if (e.boss) man(e.boss); }
     if (!lean && ch < 4 && s.p.x > (s.len || 6000) * 0.45) { for (const e of road(ch + 1, 0).slice(0, 2)) (e.foes || []).forEach(man); }
     this.cast.order(L);
   }
