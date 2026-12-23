@@ -114,7 +114,7 @@ export default {
       ],
       waterPoly: [[1560, -900], [1500, -300], [1330, 160], [1120, 560], [980, 980], [900, 1700], [3000, 1700], [3000, -900]],
       GROUND: { y: -0.3, cut: -99, box: [880, -920, 2140, 2640] },
-      LOOKOUT: { x: grid.x, z: grid.z, y: grid.y, h: grid.h - 0.12, g: grid.g },
+      LOOKOUT: { x: grid.x, z: grid.z, y: grid.y, h: grid.h - 0.12, g: grid.g, finish: { me: [2.6, 9], second: [-2.4, 11.5], first: [-2.8, 14.5], rest: [[9.4, 3.4], [9, 0.8], [6, -1.8]] } },
       LABELS: [['Turn 1', 570, 370, 'end'], ['S curves', 50, 590, 'end'], ['Degner', -620, 330, 'middle'], ['Hairpin', -650, -330, 'middle'], ['Spoon', -1500, -420, 'middle'], ['130R', -630, -40, 'start'], ['Chicane', -290, -200, 'middle']],
       SCENE: { circuit: true, title: 'SUZUKA NIGHT RACE', cross: CROSS, wheel: { x: 330, z: 150, r: 26 }, pit: { from: L - 230, to: L + 330 }, stand: { from: L - 210, to: L + 420 } },
     };
