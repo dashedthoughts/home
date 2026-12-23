@@ -68,8 +68,8 @@ function drive(t, put, cls, metric) {
   const R = t.sprint, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? `${Math.max(0, Math.round(R.left / 10) * 10)} m` : Z ? Z.pts.toLocaleString('en-GB') : '';
   put('lap', R ? `Against ${cap(R.who)}` : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
   put('gap', R ? `${Math.abs(Math.round(R.lead))} m ${R.lead >= 0 ? 'ahead' : 'behind'}` : Z && Z.best ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
-  const P = t.prompt, ask = t.over || t.done ? '' : t.meet ? fill(ROAM.race, { who: cap(t.meet.who) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
-  cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !t.meet && !!P?.slow); }
+  const P = t.prompt, K = t.police?.house, A = ROAM.safe, ask = t.over || t.done ? '' : K ? (K.phase === 'held' && K.t > 0.8 ? (coarse() ? A.tap : A.go) : '') : P?.kind === 'safe' ? fill(P.slow ? A.slow : P.state !== 'open' ? A[P.state] : P.heat ? A.hide : A.rest, { name: cap(P.text) }) : t.meet ? fill(ROAM.race, { who: cap(t.meet.who) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
+  cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !!K || (!t.meet && (!!P?.slow || (P?.kind === 'safe' && P.state !== 'open')))); cls('ask', 'safe', !K && P?.kind === 'safe' && P.state === 'open'); }
 }
 const gapTo = (t) => (t.field > 1 && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : t.field > 1 && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
@@ -227,7 +227,7 @@ export default function Shell() {
       case 'zone': case 'camera': case 'sprint': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
       case 'heading': case 'sprint-on': case 'sprint-off': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
       case 'pad-map': if (L.cfg.mode === 'roam' && (L.phase === 'race' || L.phase === 'garage')) toggleMap(); break;
-      case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'nabbed': policeNews(e, say); break;
+      case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'nabbed': case 'safe': case 'safe-shut': policeNews(e, say); break;
       case 'overtake': if (L.cfg.mode === 'roam') break; say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
       case 'overtaken': if (L.cfg.mode === 'roam') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
@@ -238,7 +238,7 @@ export default function Shell() {
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (D.clear && e.pos === 1 ? '100 m clear' : e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), e.pos === 1 || !D ? 'good' : 'slow', 1600); } break;
       case 'outro': setToast(null); setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
       case 'pad-start': if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
-      case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
+      case 'pad-a': skip(); if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
       case 'pad-cam': if (L.phase === 'race' && !L.paused) nextCam(); break;
       case 'chain-lost': if (e.pts > 200) say('Drift lost', `${Math.round(e.pts).toLocaleString('en-US')} points gone`, 'slow', 1200); break;
       case 'shift': if (L.cfg.gears === 'manual' && e.up && e.grade === 'perfect') say('Perfect shift', '', 'good', 650); break;
@@ -252,7 +252,7 @@ export default function Shell() {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
-    hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); if (t.roam && diary.note(t)) reward();
+    rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); if (t.roam && diary.note(t)) reward();
     const { how: i, phase: p } = live.current, L = lesson.current; if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
     const I = eng()?.sim.input; if (!I) return; const id = HOW[i].id, on = id === 'steer' ? I.left || I.right || Math.abs(I.axis) > 0.3 : id === 'brake' ? I.down || I.brake > 0.3 : id === 'drift' ? t.drift > 0.25 : t.boosting;
@@ -300,10 +300,13 @@ export default function Shell() {
   const toggleMap = useCallback(() => { const { panel: p, phase: f, final: end } = live.current; if (p === 'map') { drop(); return; } if (p || end) return; if (f === 'race') togglePause(true); setPanel('map'); live.current.panel = 'map'; }, [drop, togglePause]);
   const goTo = useCallback((p) => { const st = startOf(p); eng()?.uiSound('ui'); if (live.current.phase === 'race') begin({ mode: 'roam', map: st.map, start: st }); else { update({ map: st.map, start: st }); setPanel(null); live.current.panel = null; } }, [begin, update]);
 
+  /** any key, tap or button while the shutter is down: open it */
+  const skip = () => { const g = eng(); if (g?.state()?.house) g.sim.den.skip(); };
   useEffect(() => {
     const down = (e) => {
       const { phase: p, paused: z } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return;
       if (live.current.panel) { if (e.code === 'Escape' || (e.code === 'KeyM' && live.current.panel === 'map')) { e.preventDefault(); drop(); } return; }
+      if (p === 'race' && !z && !e.repeat && e.code !== 'Escape' && e.code !== 'KeyP') skip();
       if (p === 'race' && !z) {
         if (e.code === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) nextCam(); return; } // in menus Tab stays Tab
         if (KEYS[e.code]) { const i = input(); if (i) i[KEYS[e.code]] = true; e.preventDefault(); return; }
@@ -372,7 +375,7 @@ export default function Shell() {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 ? 'rl--grid' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''}`} ref={rootRef}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 ? 'rl--grid' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''}`} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onStep={(v) => bar.current?.style.setProperty('--p', v)} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} roam={roam} hold={hold} />}

@@ -106,6 +106,7 @@ export function createPoliceView(h) {
   }
 
   // ---- per frame
+  let guest = null; // one lamp that belongs to no car: a siren going by outside a shut door (safehouses.js)
   function update(S, dt, { play, on, still = false }) {
     clock += dt * (still ? 0.4 : 1); calm = still; // with flashes turned off the lamps turn slowly and never strobe
     glows.begin(); pools.begin(); near.length = 0;
@@ -131,7 +132,7 @@ export function createPoliceView(h) {
       if (u.out) { if (u.outT < 1.2 && B.V > 6 && Math.random() < dt * 90) spray(v, (Math.random() - 0.5) * 1.6, 0.2, 3, B.V, sin, cos); if (Math.random() < dt * 15) { V.set(0, 0.9, -1.4).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 1.5, cos * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 0.5, 3, 0.34, 1.8, 0.07, 0.068, 0.072); } if (u.outT > 0.2 && u.outT < 6) { V.set(0, 0.7, -1.5).applyMatrix4(v.root.matrixWorld); glows.add(V.x, V.y, V.z, 1.6 + Math.random() * 0.8, FIRE, 0.5 * (1 - u.outT / 6)); } }
       else if (u.hp < u.car.hp * 0.45 && Math.random() < dt * 14) { V.set(0, 0.95, -1.4).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.45, 1.3, cos * B.V * 0.45, 0.35, 2.4, 0.24, 1.0, 0.08, 0.08, 0.09); }
     }
-    road(S, dt); fly(S, dt);
+    road(S, dt); fly(S, dt); if (guest) { const a = clock * 6.6; near.push({ d: 0, x: guest.x, y: guest.y, z: guest.z, rx: Math.sin(a), rz: -Math.cos(a), bx: Math.sin(PI - a), bz: -Math.cos(PI - a), k: guest.k * 1.4 }); guest = null; }
     near.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near[i], p = U.uCopP.value[i], d = U.uCopD.value[i]; if (q && q.d < 150) { p.set(q.x, q.y, q.z, q.k); d.set(q.rx, q.rz, q.bx, q.bz); } else p.w = 0; }
     glows.end(); pools.end();
   }
@@ -156,5 +157,5 @@ export function createPoliceView(h) {
   }
   /** the closing shot calls these itself */
   const frame = { begin() { glows.begin(); pools.begin(); near.length = 0; }, end() { near.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near[i], p = U.uCopP.value[i]; if (q) { p.set(q.x, q.y, q.z, q.k); U.uCopD.value[i].set(q.rx, q.rz, q.bx, q.bz); } else p.w = 0; } glows.end(); pools.end(); } };
-  return { duo, update, hide, burst, beacon, frame, clear() { skids.clear(); for (const v of held.values()) { v.id = 0; v.root.visible = false; } held.clear(); }, all: () => Object.values(pool).flat(), warm() { for (const k in LOOK) while (pool[k].length < (k === 'patrol' || k === 'swift' ? 2 : 1)) make(k); for (const m of [barriers[0], strips[0], heli, beam]) m.visible = true; for (const v of Object.values(pool).flat()) v.root.visible = true; } };
+  return { duo, guest(q) { guest = q; }, update, hide, burst, beacon, frame, clear() { skids.clear(); for (const v of held.values()) { v.id = 0; v.root.visible = false; } held.clear(); }, all: () => Object.values(pool).flat(), warm() { for (const k in LOOK) while (pool[k].length < (k === 'patrol' || k === 'swift' ? 2 : 1)) make(k); for (const m of [barriers[0], strips[0], heli, beam]) m.visible = true; for (const v of Object.values(pool).flat()) v.root.visible = true; } };
 }
