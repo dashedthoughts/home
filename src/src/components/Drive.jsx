@@ -5,7 +5,7 @@ import { calm } from '../lib/scroll.js';
 // picture at a time, in one take that ends where it begins. A film starts at once on any graphics chip; the engine is only fetched where somebody drives.
 // media/drive/<wide|tall>-<street|outrun>: .av1.mp4, .h264.mp4, .webp = its first picture (site.css lays it underneath, template.html
 // asks for it early), .json = the speedometer, ten numbers a second.
-const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', KEY = 'nc2:drive', TAKE = '?4'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
+const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', KEY = 'nc2:drive', TAKE = '?5'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 const mood = () => (document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'street');
 const saving = () => { const c = navigator.connection; return !!(c?.saveData || /2g/.test(c?.effectiveType || '')); };
 const wished = () => { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } }; // somebody who has motion turned off started it by hand: it stays on
