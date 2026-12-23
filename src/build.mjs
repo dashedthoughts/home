@@ -30,6 +30,8 @@ for (const [k, files] of Object.entries(SHEETS)) {
   const css = (await cssOf(files)).replace(/url\((["']?)\.\//g, 'url($1../'), f = `${k}-${createHash('sha256').update(css).digest('hex').slice(0, 8)}.css`;
   writeFileSync(join(OUT, f), css); sheets[k] = `./assets/${f}`;
 }
+// width by height of a plain (lossy) WebP picture, so the row of photos never jumps
+const shapeOf = (f) => { const b = readFileSync(f); return b.toString('latin1', 12, 16) === 'VP8 ' ? +((b.readUInt16LE(26) & 0x3fff) / (b.readUInt16LE(28) & 0x3fff)).toFixed(3) : 1.5; };
 const skipGames = {
   name: 'skip-games',
   setup(b) { b.onResolve({ filter: /games\/registry\.js$/ }, () => ({ path: join(here, 'src/games/registry.stub.js') })); },
@@ -61,7 +63,7 @@ const result = await build({
   define: {
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
-    __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => f.slice(0, -9)) : []),
+    __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => [f.slice(0, -9), shapeOf(join(SITE, 'media/photos', f))])) : {}),
     __PHOTOS__: JSON.stringify(existsSync(join(SITE, 'photos')) ? readdirSync(join(SITE, 'photos')).filter((f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f)).sort() : []),
   },
   target: ['es2020'],
