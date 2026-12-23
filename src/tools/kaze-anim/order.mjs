@@ -3,10 +3,10 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const FIG = new URL('../../../media/kaze/fig/', import.meta.url), OUT = new URL('../../src/games/kaze/packs.js', import.meta.url);
-// what each part holds; whatever is not named goes into the part marked *
+// what each part holds; whatever is not named goes into the part marked *. x_ren: one part for each picture a chapter opens with (OPENING in kill.js, NEAR in render.js)
 export const PARTS = {
   ren: [['idle'], ['run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'turn', 'draw', 'guardidle', 'stalk', 'guardin', 'guard', 'slash1', 'slash2', 'slash3', 'runsword', 'parry', 'block', 'hit', 'dash', 'heavy', 'counter', 'airslash', 'sheathe', 'gustin', 'gust', 'gustout', 'zan1', 'chiburi', 'heal', 'dead'], ['focusin', 'focus', 'iai', '*'], ['look', 'hat', 'sky', 'scarf']],
-  x_ren: [['look', 'sheathe', 'guardin', 'runsword'], ['*']],
+  x_ren: [['look'], ['sheathe'], ['guardin'], ['runsword'], ['*']],
 };
 const P = {}, V = {};
 for (const f of readdirSync(FIG).filter((q) => q.endsWith('.bin')).sort()) {

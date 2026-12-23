@@ -97,6 +97,7 @@ class Engine {
     const G = this.gov; if (!G || this.manual) return; const s = this.s, r = this.r, play = this.screen === 'play', still = !play || (!r.cine.on && r.hitstop <= 0 && (s.phase === 'play' || s.phase === 'haiku')), calm = still && (!play || (!s.arena && Math.abs(r.cam.vx) < 60));
     if (G.frame(now, { down: still && !s.foes.some((f) => f.st === 'wind' || f.st === 'act'), up: calm }) && this.fit) this.fit();
   }
+  foot(x) { if (Math.abs(x - this.footX) < 40) return; this.footX = x; const s = this.s; if (this.screen === 'play') this.audio.cue({ k: 'step', x, run: Math.abs(s.p.vx) > 200 }, s); }
   stepOnce() {
     const s = this.s; const I = this.botOn ? botInput(s, this.bot) : this.input.snapshot(this.I);
     if (!this.botOn && this.input.mode === 'touch' && this.touchCtx) this.applyTouchContext(I);
@@ -113,7 +114,7 @@ class Engine {
   handleCues(s) {
     for (const c of s.cues) {
       if (c.heard) continue; c.heard = true; // (the list is emptied when a frame is drawn: on a slow machine several steps share one frame, and each sound was made for each of them)
-      this.audio.cue(c, s);
+      if (c.k !== 'step') this.audio.cue(c, s); else if (s.p.st === 'move' && !(Math.abs(c.x - this.footX) < 135)) this.foot(c.x); // (his steps are heard when a drawn foot comes down; this one only when no drawing told of it)
       if (c.k === 'parry' || c.k === 'reflect' || (c.k === 'kill' && !s.foes.some((f) => f.st !== 'dead'))) this.thaw = { t: 0, big: 1 };
       if (c.k === 'haiku') { this.haiku.push({ ch: c.ch, jp: HAIKU[c.ch].jp, lines: c.lines, when: Date.now() }); this.store.saveHaiku(this.haiku); }
       if (this.newDiff && (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'respawn')) { setDifficulty(s, this.newDiff, c.k !== 'checkpoint'); this.newDiff = null; }
@@ -153,6 +154,7 @@ export default function Game({ onExit }) {
     window.addEventListener('touchstart', onTouch, { passive: true }); window.addEventListener('touchend', offTouch); window.addEventListener('touchcancel', offTouch);
     // fonts used on the canvas (title cards, boss names, seal)
     try { document.fonts && document.fonts.load('700 40px "Noto Sans JP"', '竹の朝黄金棚田千鳥居雪峠暁城風割権六案山子大野門番静灯籠兵衛早瀬宗鉄'); } catch (e) { /* ignore */ }
+    E.r.onFoot = (x) => E.foot(x);
     E.r.swapLabel = () => E.input.labels().swap;
     E.r.cine.beat = (b) => E.audio.cue({ k: 'cine', b, arm: E.s.p.arm }, E.s);
     window.__game = {

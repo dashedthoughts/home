@@ -98,7 +98,7 @@ C['heavy2'] = cut([(0, G), (4, mk(DIG, y=28, x=-6, pitch=40, ra=-110, sa=-140)),
 
 # ---- on the move (gaits.py does the feet): a steady lean from the ankles, the brim level, arms that pump, steel low behind him with give in the wrist
 KF = (B2['thigh']+B2['shank']+B2['ankle'])/51.6*1.06
-from gaits import runner, walker, picks
+from gaits import runner, walker, picks, RUNHELD, WALKHELD, CLOTH
 def turns(p):
     """the two waves of a stride: once round (which side leads) and twice round (every footfall); late is how far behind the hips a part arrives"""
     return lambda late=0.: np.cos(2*np.pi*(p-late)), lambda late=0.: np.cos(4*np.pi*(p-late))
@@ -109,9 +109,7 @@ def bodyrun(drawn):
         else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=.3, ra=-78-50*c(.02), rr=22.-.5*c(.02), rs=5., re=0., rb=1.8, le=26.)
         return b
     return f
-RUNHELD = [(0., 1.5), (.115, 1.), (.27, 1.35), (.40, 1.05)]      # he lands (longest), sinks, drives, flies
-WALKHELD = [(0., 1.35), (.125, 1.), (.27, 1.), (.40, 1.05)]
-def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=picks(len(P), held, T))
+def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=picks(len(P), held, T), cloth=CLOTH)
 for nm, dr in (('run', 0), ('runsword', 1)): C[nm] = going(runner(B2, S=206., x0=14., body=bodyrun(dr)), 206., .92, RUNHELD)
 def stalk(p, d):
     """hunting: the hat does not rise or fall, only the legs move"""
@@ -236,7 +234,7 @@ C['sheathe'] = act([(0, G), (4, mk(SH1, F(26, -24, 0, -30), y=40, ra=-18, rr=25,
 for i, d in enumerate(C['sheathe']['poses']): d['drawn'] = float(i < 27)
 
 # ---- setting off, pulling up, turning round
-RUN_ = C['run']['poses']; FLY_, LAND = RUN_[22], RUN_[0]
+RUN_ = runner(B2, n=24, S=206., x0=14., body=bodyrun(0)); FLY_, LAND = RUN_[22], RUN_[0]
 def as_is(P, **ix):
     for i, q in ix.items(): P[int(i[1:])] = dict(REST, **q)
     return P

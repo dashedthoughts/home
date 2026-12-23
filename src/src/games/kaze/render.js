@@ -27,6 +27,7 @@ const spent = (n, dt) => { const q = n - dt * 60; return q < 0.3 ? 0 : q; }; // 
 // a value with a speed of its own, drawn to `to` without ever overshooting; `lag`: how many seconds it trails a target that moves evenly. The same at any frame rate
 const spring = (c, k, v, to, lag, dt) => { const o = 2 / lag, e = Math.exp(-o * dt), d = c[k] - to, q = (c[v] + o * d) * dt; c[v] = (c[v] - o * q) * e; c[k] = to + (d + q) * e; };
 const ease = (c, k, v, to, rate, soft, dt) => { c[v] += ((to - c[k]) * (1 - Math.exp(-dt * rate)) / dt - c[v]) * soft; c[k] += c[v] * dt; };
+const NEAR = [0, 1, 0, 2, 3]; // which part of x_ren holds the picture a chapter opens with (OPENING in kill.js, PARTS in tools/kaze-anim/order.mjs)
 export class Renderer {
   constructor(cv) {
     this.cv = cv; this.g = cv.getContext('2d', { alpha: false });
@@ -138,7 +139,7 @@ export class Renderer {
   // ---------- frame ----------
   frame(s, alpha, dt, ui) {
     this.alpha = alpha; this.fdt = dt; this.simT = s ? s.t : 0; this.time += dt; this.reduced = !!ui.reduced; this.boilN = this.reduced ? 0 : Math.floor(this.time * 12);
-    this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); if (this.lineFor !== s || this.lineMode !== ui.mode || (this.lineN = (this.lineN || 0) + 1) > 30) { this.lineFor = s; this.lineMode = ui.mode; this.lineN = 0; this.line(s, ui.mode || 'play', ui.fresh); } const world = this.world || (this.world = new World()); this.cine.world = world;
+    this.arms = s.arms; if (s.ch !== this.ch) this.setChapter(s.ch); if (this.lineFor !== s || this.lineMode !== ui.mode || (this.lineN = (this.lineN || 0) + 1) > 30) { if (this.lineFor !== s || this.lineMode !== ui.mode) this.begun = this.time; this.lineFor = s; this.lineMode = ui.mode; this.lineN = 0; this.line(s, ui.mode || 'play', ui.fresh); } const world = this.world || (this.world = new World()); this.cine.world = world;
     const g = this.g, v = this.v, W = v.W, H = v.H, C = CHAPTERS[this.ch];
     const mode = ui.mode || 'play';
     let thru = false, W_ = null; if (this.cine.active) { const on = this.cine.on; W_ = { W, H, reduced: this.reduced, labels: ui.labels, skip: ui.skip }; if (on.kind === 'fall' || on.kind === 'ran') { for (const k of ['idle', 'walk']) this.cast.get('ren', k); for (const k of ['fall', 'down']) if (this.cast.has(on.boss, k)) this.cast.get(on.boss, k); } /* what the world will show when the painting is over must be dry by then */ if (mode !== 'play') this.cine.on = null; else if (this.cine.thru) { thru = true; W_.dt = ui.paused ? 0 : dt; if (on.t > 1) this.sceneOver(on); dt = 0; } /* the land shows behind the paper: it is painted first, and stands still */ else if (this.cine.draw(g, ui.paused ? 0 : dt, W_)) return; else this.sceneOver(on); } // a grand scene owns the screen
@@ -255,12 +256,12 @@ export class Renderer {
   // what is to be fetched, in the order he will need it: himself, the men on the road ahead, the rest of him, the master, what is given at the end,
   // and then the first men of the next place. The title asks for the man on it; when that is there, for the first steps of the road
   line(s, mode, fresh) {
-    const ch = this.ch, n = typeof navigator !== 'undefined' && navigator.connection, lean = !!(n && n.saveData), L = [['ren', 0]], had = new Set(), man = (w) => { if (had.has(w)) return 0; had.add(w); L.push([w], ['x_' + w]); return 1; }, fig = (a) => ARMS[a] && ARMS[a].fig && man(ARMS[a].fig);
+    const ch = this.ch, n = typeof navigator !== 'undefined' && navigator.connection, lean = !!(n && n.saveData), L = [['ren', 0]], had = new Set(), man = (w) => { if (had.has(w)) return 0; had.add(w); L.push([w], ['x_' + w]); return 1; }, fig = (a) => ARMS[a] && ARMS[a].fig && man(ARMS[a].fig), hush = mode === 'play' && this.time - (this.begun || 0) < 12, near = () => L.push(['x_ren', NEAR[ch % 5]]);
     const road = (c, x) => (CHAPTERS[c].events || CHAPTERS[c].ev || []).filter((e) => e.x >= x && ((e.foes && e.foes.length) || e.boss));
-    if (mode !== 'play') { if (!this.pfig.last) this.quiet = this.time; if (this.time - (this.quiet || 0) > 1 && !lean) { L.push(['ren', 1]); if (fresh && ch === 0) preloadScene('prologue_ferry'); const e = road(ch, 0)[0]; if (e) (e.foes || [e.boss]).forEach(man); L.push(['x_ren', 0]); } return this.cast.order(L); }
-    L.push(['ren', 1]); if (s.p.arm !== 'sword') fig(s.p.arm); if (s.card) L.push(['x_ren', 0]); let k = 0; const late = () => { if (k++ === 1) L.push(['ren', 2], ['x_ren', 0]); };
-    for (const e of road(ch, s.p.x - 700)) { for (const w of e.foes || []) man(w); if (e.boss) { man(e.boss); } L.push(['x_ren', 1]); late(); } late(); late();
-    for (const a of s.arms || []) fig(a); for (const a of armsAt(ch + 1)) fig(a); L.push(['x_ren', 0], ['ren', 3]); for (const e of road(ch, 0)) { for (const w of e.foes || []) man(w); if (e.boss) man(e.boss); }
+    if (mode !== 'play') { if (!this.pfig.last) this.quiet = this.time; if (this.time - (this.quiet || 0) > 1 && !lean) { L.push(['ren', 1]); if (fresh && ch === 0) preloadScene('prologue_ferry'); const e = road(ch, 0)[0]; if (e) for (const w of e.foes || [e.boss]) L.push([w]); near(); } return this.cast.order(L); } // on the title no close-up but the one the chapter opens with
+    L.push(['ren', 1]); if (s.p.arm !== 'sword') fig(s.p.arm); if (s.card) near(); let k = 0; const late = () => { if (k++ === 1) L.push(['ren', 2], ['x_ren']); };
+    for (const e of road(ch, s.p.x - 700)) { if (hush && e.x > s.p.x + 2600) break; for (const w of e.foes || []) man(w); if (e.boss) { man(e.boss); } L.push(['x_ren', 4]); late(); } late(); late(); if (hush) { this.cast.order(L); return; } // (in the first seconds only what the next fight needs: a quick line would fetch the whole chapter before he has taken a step)
+    for (const a of s.arms || []) fig(a); for (const a of armsAt(ch + 1)) fig(a); L.push(['x_ren'], ['ren', 3]); for (const e of road(ch, 0)) { for (const w of e.foes || []) man(w); if (e.boss) man(e.boss); }
     if (!lean && ch < 4 && s.p.x > (s.len || 6000) * 0.45) { for (const e of road(ch + 1, 0).slice(0, 2)) (e.foes || []).forEach(man); }
     this.cast.order(L);
   }
@@ -387,7 +388,7 @@ export class Renderer {
   tread(fig, x, face, sel, w = 1) {
     if (!sel || sel.u == null) { fig.pl = null; fig.tph = null; return; } let hit = 0, X = x; const P = fig.plant, ph = Math.floor((fig.gp + 0.1) * 2);
     if (P) { if (fig.pl !== P && (!fig.pl || Math.abs(fig.pl.wx - P.wx) > 12)) { hit = 1; X = P.wx; } fig.pl = P; } else if (fig.lastGeo || fig.geo) { if (fig.tph != null && ph !== fig.tph && !(((fig.last || {}).c || {}).feet)) { hit = 1; X = x + face * 13; } }
-    fig.tph = ph; if (hit && this.fx) this.fx.touch(X, -groundH(this.ch, X), face, w);
+    fig.tph = ph; if (hit && this.fx) this.fx.touch(X, -groundH(this.ch, X), face, w); if (hit && fig === this.pfig && this.onFoot) this.onFoot(X);
   }
   drawEntities(g, s, dt, mode) {
     this.lastFigs.length = 0; this.cast.tick++;

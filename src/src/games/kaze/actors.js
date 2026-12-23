@@ -91,10 +91,11 @@ export const frameAt = (c, t) => {
 };
 // a held drawing keeps its standing foot where it came down. He himself moves on evenly, so the drawing leans over that foot, a few degrees at most,
 // and is upright again with the next one. -> how far the ground end of the drawing is to be moved, in pixels
-export function plant(fig, c, i, x, face, S) {
+// u: how far round the stride he is, so that the foot is upright in the middle of its drawing even when the picture comes late or he walks backwards
+export function plant(fig, c, i, x, face, S, u) {
   const F = c.feet && c.feet[i]; if (!F || !c.stride || (F[0] == null && F[1] == null)) { fig.plant = null; return 0; }
   let P = fig.plant; const max = 18 * S; if (P && (P.c !== c || P.face !== face || F[P.s] == null || Math.abs(P.wx - x - face * F[P.s] * S) > max)) P = null;
-  if (!P) { const s = F[0] == null ? 1 : F[1] == null ? 0 : F[0] > F[1] ? 0 : 1; P = fig.plant = { c, face, s, wx: x + face * S * (F[s] + clamp(c.stride * c.dt[i] / c.dur / 2, 0, 17)) }; }
+  if (!P) { const s = F[0] == null ? 1 : F[1] == null ? 0 : F[0] > F[1] ? 0 : 1; P = fig.plant = { c, face, s, wx: x + face * S * (F[s] + clamp(c.stride * ((c.T[i] + c.dt[i] / 2) / c.dur - u), -17, 17)) }; }
   return P.wx - x - face * F[P.s] * S;
 }
 export const newFig = () => ({ t: 0, cn: '', ct: 0, gp: Math.random(), steel: null, tr: null, last: null, ghosts: [], kick: 0 });
@@ -111,11 +112,11 @@ export const point = (q, x, y, face, scale = SC) => [x + q[0] * face * scale, y 
 
 // the figure `fig` of character `who` shows sel = {n: clip, t: seconds} or {n, u: 0..1 round the cycle} or {n, i: frame}
 export function show(cast, g, fig, who, sel, x, y, face, alpha = 1) {
-  let c = sel && cast.get(who, sel.n), i = 0;
-  if (c && c.st === 3) { i = sel.i != null ? clamp(sel.i | 0, 0, c.n - 1) : sel.u != null ? frameAt(c, (((sel.u % 1) + 1) % 1) * c.dur) : frameAt(c, sel.t || 0); fig.last = { c, i }; }
-  else if (fig.last && fig.last.c.st === 3) { c = fig.last.c; i = fig.last.i; } // the next clip is still wet: hold the last drawing
+  let c = sel && cast.get(who, sel.n), i = 0, u = sel && sel.u != null ? ((sel.u % 1) + 1) % 1 : 0;
+  if (c && c.st === 3) { i = sel.i != null ? clamp(sel.i | 0, 0, c.n - 1) : sel.u != null ? frameAt(c, u * c.dur) : frameAt(c, sel.t || 0); fig.last = { c, i }; }
+  else if (fig.last && fig.last.c.st === 3) { c = fig.last.c; i = fig.last.i; u = c.T[i] / c.dur; } // the next clip is still wet: hold the last drawing
   else return fig.geo || null;
-  const S = SC * sizeOf(who), ft = sel && sel.u != null ? plant(fig, c, i, x, face, S) : ((fig.plant = null), 0), lean = (q) => { q[0] += ft * (1 - (y - q[1]) / (100 * S)); return q; }; drawFrame(g, c, i, x, y, face, alpha, S, ft); fig.shown = [c, i, x, y, face, S];
+  const S = SC * sizeOf(who), ft = sel && sel.u != null ? plant(fig, c, i, x, face, S, u) : ((fig.plant = null), 0), lean = (q) => { q[0] += ft * (1 - (y - q[1]) / (100 * S)); return q; }; drawFrame(g, c, i, x, y, face, alpha, S, ft); fig.shown = [c, i, x, y, face, S];
   const tip = lean(point(c.tip[i], x, y, face, S)), G = lean(point(c.base[i], x, y, face, S)), Hd = lean(point(c.head[i], x, y, face, S));
   return (fig.geo = { tip, G, Hd, N: [Hd[0], Hd[1] + 14], c, i, x, y, face });
 }
