@@ -361,14 +361,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function standAt(v, x, y, z, h, S = null) { const L0 = LOOKOUT, LAMPC = place.LAMPC; if (v === me) place.stageM.uniforms.uCar.value.set(x, y, z); v.root.visible = true; v.root.position.set(x, y, z); tilt(L0.g || 0, 0, h - L0.h, TL); v.root.rotation.set(TL.pitch, -h, (v.bike ? 0.12 : 0) + TL.roll, 'YXZ'); v.root.userData.roll = TL.roll; const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway || LAMPC.lot || LAMPC.grid || LAMPC.crest); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
   const hideOthers = () => { for (const v of rivals) v.root.visible = false; police?.hide(); for (const k in fleet) fleet[k].im.visible = false; files.visible = false; if (ghost) ghost.visible = false; if (tow) tow.root.visible = false; rain.mesh.visible = cfg.weather === 'rain'; };
   function showroom(dt, fx) {
-    hideOthers(); U.uHeadI.value = 0; const st = LOOKOUT.stand || [0, 6], p = at(st[0], st[1]); // stand: where the map has open floor all round a car (metres right, metres ahead)
-    const h = LOOKOUT.h + 2.55;
+    hideOthers(); U.uHeadI.value = 0; const st = LOOKOUT.stand || [0, 6], p = at(st[0], st[1]), h = LOOKOUT.h + 2.55 + (st[2] || 0); // stand: where the map has open floor all round a car (metres right, metres ahead, turned by)
     standAt(me, p[0], p[1], p[2], h); me.pose(0, 0, 0, 0.32, 0); me.brake(0); tails(me, 0.05, false); me.leanNow = 0; me.ride(0);
     const az = fx.orbit != null ? fx.orbit : 0.55 + 0.42 * Math.sin(clock * 0.16 + 0.4), v = fx.frame || VF;
     orbitCam(me.root.position, h + az, me.bike ? 0.07 : 0.1, (me.bike ? 4.6 : 7.6) * (v.zoom || 1), me.bike ? 0.72 : 0.52, 34, v.x, v.y);
     mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0); still(p[0], p[1], p[2], h, dt);
   }
-  const VF = { x: 0, y: 0, zoom: 1 };
+  const VF = { x: 0, y: 0, zoom: 1 }, FINISH = { me: [-1.2, 9], second: [-6.2, 11.5], first: [-7.4, 14.5], rest: [[5.6, 3.4], [9, 0.8], [12.4, -1.8]] }; // where the cars stand at the end, metres right and ahead of the lookout; a map without the room says its own
+
   // ---------------------------------------------------------------- closing shots: where the car ended up
   function setOutro(kind) { park = kind ? { kind, t: 0, set: false } : null; if (!kind) { setTime(cfg.time); if (tow) tow.root.visible = false; cam.first = true; me.root.rotation.z = 0; } }
   function closing(sim, dt, fx) {
@@ -376,8 +376,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     me.root.visible = true; me.brake(0); me.ride(0); me.leanNow = 0;
     if (K.kind === 'win' || K.kind === 'lose' || K.kind === 'dawn') {
       if (first) setTime(K.kind === 'lose' ? 'midnight' : 'dawn', K.kind !== 'lose'); if (K.kind !== 'lose') rain.mesh.visible = false; lampK.env.set(0.4, 30, 0, 0); // the sunrise belongs to whoever got there first
-      const n = L0.near || 0, p = at(-1.2, 9 - n), h = L0.h - 0.5; /* near = how much less room there is before the wall than in a car park */ standAt(me, p[0], p[1], p[2], h, S); me.pose(0, 0, 0, -0.3, 0); tails(me, 0.1, false);
-      if (K.kind !== 'dawn') rivals.forEach((v, i) => { const lead = K.kind === 'lose' && i === 0, q = lead ? at(-7.4, 14.5 - n) : K.kind === 'win' && i === 0 ? at(-6.2, 11.5 - n) : at(5.6 + i * 3.4, 3.4 - n - i * 2.6); standAt(v, q[0], q[1], q[2], L0.h - 0.5 + i * 0.05, S); v.pose(0, 0, 0, 0, 0); v.brake(0); tails(v, 0.06, false); });
+      const F = L0.finish || FINISH, p = at(...F.me), h = L0.h - 0.5; standAt(me, p[0], p[1], p[2], h, S); me.pose(0, 0, 0, -0.3, 0); tails(me, 0.1, false);
+      if (K.kind !== 'dawn') rivals.forEach((v, i) => { const lead = K.kind === 'lose' && i === 0, w = lead ? F.first : K.kind === 'win' && i === 0 ? F.second : F.rest[i]; if (!w) return; const q = at(...w); standAt(v, q[0], q[1], q[2], L0.h - 0.5 + i * 0.05, S); v.pose(0, 0, 0, 0, 0); v.brake(0); tails(v, 0.06, false); });
       const T = Math.min(1, K.t / 9), z = 1 - (1 - T) ** 3;
       orbitCam(me.root.position, h + Math.PI + 0.75 - 0.4 * z, 0.09 + 0.05 * z, (me.bike ? 6.4 : 8.8) * (f.zoom || 1) - 0.8 * z, 0.95, 42, f.x, f.y);
       mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0); still(p[0], p[1], p[2], h, dt);

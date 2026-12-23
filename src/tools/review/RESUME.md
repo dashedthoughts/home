@@ -17,6 +17,8 @@ So from now on: AT MOST FIVE workers at once, one owner per file, small things l
 ROUND 1 is DONE and published before the pause (the owner: "Finish whatever is almost done and then take that pause"):
  - Rain stops under every roof. Spoiler blade gone from VANTA GT in the game, garage and loading pictures; the HOME FILM still shows it until it is filmed again (round 2).
  - A picked car is on the stage in the next picture (warm.js: userData.now). New VESPERA 12 and TENRAI tail lamp are live.
+ - After the owner said "Car still seems to be in the barriers": tools/redline-room.cjs measures every parked car against the real triangles (garage and finish, all maps; run it after any
+   change to a lookout). It found the pass still touching, and finish cars inside walls on the pass and at Suzuka: LOOKOUT.finish and stand now place them; the lay-by chain hides for pictures.
  - "Car loads in between a barrier": on Foxfire Pass the car was parked INSIDE the wall. LOOKOUT.stand in track/pass.js and track/tokyo.js now says where a car has open floor;
    loading pictures retaken with src/tools/redline-stills.cjs. Left for the garage worker: the picture shows VANTA GT in Bone whatever was saved, the black page before it, picking another
    place, every start position, Kite Bay and Foxfire a little dark.
