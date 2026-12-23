@@ -18,6 +18,10 @@ const LOOK = {
   elite: { kind: 'yoru', police: false, paint: { body: '#060609', stripe: '#c0122a', trim: '#050507', flake: 0.55 }, bar: [0, 0.62, -2.08, 0.42], hidden: true },
 };
 
+/** the shapes these cars are made of, for whoever builds them ahead of time (shapes in vehicles.js) */
+const fine = (role) => (role === 'elite' ? 0.6 : 0.5);
+export const COP_SHAPES = Object.entries(LOOK).map(([role, l]) => [l.kind, fine(role), !!l.police]);
+
 /** boxes, balls and rods with a paint slot, joined into one shape the vehicle shader can draw */
 function joined(list) {
   const p = [], n = [], s = [], ix = []; let c = 0;
@@ -44,7 +48,7 @@ export function createPoliceView(h) {
   // the cars come from a pool that grows as they are needed, so a run that never meets the captain never builds her car
   const pool = { patrol: [], swift: [], heavy: [], elite: [] }, held = new Map(); let no = 11;
   function make(role) {
-    const L = LOOK[role], v = createVehicle(L.kind, L.paint, { q: role === 'elite' ? 0.6 : 0.5, police: !!L.police }); v.role = role; v.look = L; v.root.visible = false; if (L.scale) v.root.scale.set(...L.scale);
+    const L = LOOK[role], v = createVehicle(L.kind, L.paint, { q: fine(role), police: !!L.police }); v.role = role; v.look = L; v.root.visible = false; if (L.scale) v.root.scale.set(...L.scale);
     if (L.ram) v.body.add(new THREE.Mesh(ramG, v.mat)); if (L.hidden) v.body.add(new THREE.Mesh(grilleG, v.mat));
     if (L.plate) { no += 7; const m = number(String(no % 90 + 10), L.plate); for (const sg of [-1, 1]) { const d = new THREE.Mesh(plateG, m); d.scale.set(0.72, 0.8, 1); d.position.set(sg * (v.W + 0.012), 0.64, 0.12); d.rotation.set(0, (sg * PI) / 2, 0); d.renderOrder = 5; v.body.add(d); } }
     add(v.root); pool[role].push(v); v.id = 0; return v;

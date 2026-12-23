@@ -53,7 +53,7 @@
    "block": "2aaf7852-775b-8123-95b8-d87e389b6346",
    "kind": "pdf",
    "file": "makemytrip-maps/isb-swots-up-mmt.pdf",
-   "bytes": 4391167,
+   "bytes": 3774117,
    "name": "ISB_SWOTs_Up_MMT.pdf",
    "pages": [
     "makemytrip-maps/isb-swots-up-mmt/p-1.jpg",
@@ -107,7 +107,7 @@
    "block": "2abf7852-775b-802c-bf16-ec0a11043a28",
    "kind": "mp4",
    "file": "reelationships/swpm-demo-1.mp4",
-   "bytes": 7319004,
+   "bytes": 6865076,
    "name": "SWPM_Demo_(1).mp4",
    "w": 848,
    "h": 480,
@@ -118,7 +118,7 @@
    "block": "2aaf7852-775b-81f4-bc69-ea7f7c1d2ac2",
    "kind": "pdf",
    "file": "reelationships/reelationships-user-research.pdf",
-   "bytes": 551041,
+   "bytes": 542084,
    "name": "Reelationships_User_Research.pdf",
    "pages": [
     "reelationships/reelationships-user-research/p-01.jpg",
@@ -175,7 +175,7 @@
    "block": "2aaf7852-775b-81f7-8482-e1b09c10c72e",
    "kind": "pdf",
    "file": "reelationships/reelationships-product-brief.pdf",
-   "bytes": 4040993,
+   "bytes": 3987064,
    "name": "Reelationships_Product_Brief.pdf",
    "pages": [
     "reelationships/reelationships-product-brief/p-01.jpg",
@@ -202,7 +202,7 @@
    "block": "2abf7852-775b-80d5-b2ef-d8d36d6d1f92",
    "kind": "pdf",
    "file": "spotify-remixed/blitz-spotifyai.pdf",
-   "bytes": 3844066,
+   "bytes": 3842657,
    "name": "Blitz_spotifyAI.pdf",
    "pages": [
     "spotify-remixed/blitz-spotifyai/p-1.jpg",
@@ -221,7 +221,7 @@
    "block": "2abf7852-775b-8074-9078-c5122e6813a8",
    "kind": "pdf",
    "file": "tathya-dpi/tathya.pdf",
-   "bytes": 927795,
+   "bytes": 1213072,
    "name": "Tathya.pdf",
    "pages": [
     "tathya-dpi/tathya/p-01.jpg",
@@ -248,7 +248,7 @@
    "block": "2aaf7852-775b-81b0-af78-c2b3ef6ed736",
    "kind": "pdf",
    "file": "zepto-teardown/zepto-teardown.pdf",
-   "bytes": 908463,
+   "bytes": 899967,
    "name": "ZEPTO_Teardown.pdf",
    "pages": [
     "zepto-teardown/zepto-teardown/p-1.jpg",
@@ -266,7 +266,7 @@
    "block": "2abf7852-775b-8053-9a39-e7e9f0cc0e5f",
    "kind": "pdf",
    "file": "zerodha-teardown/zerodha-teardown.pdf",
-   "bytes": 306354,
+   "bytes": 277624,
    "name": "ZERODHA_Teardown.pdf",
    "pages": [
     "zerodha-teardown/zerodha-teardown/p-1.jpg",
