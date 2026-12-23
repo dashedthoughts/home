@@ -56,6 +56,8 @@ export function openLinks(on) {
 }
 /** free drive, for as long as a head to head lasts: every turning along its route is shut, all the others stay open. null = everything open again */
 export function closeRoads(r) { if (shutFor === r) return; shutFor = r; for (const M of [built[mapId], turned[mapId]]) if (M) shape(M); joined(); }
+/** the head to head whose turnings are shut now, or null */
+export const shutNow = () => (shutFor?.map === mapId ? shutFor : null);
 /** the stretch of lap that shuts for a route, the usual way round: { a, b, L: its edges on the left, R: and on the right }. It begins and ends where no turning is half open */
 export function shutStretch(id, r) {
   const M = getMap(id), m = M.main, all = (M.duels ||= {}); if (all[r.id]) return all[r.id]; const [A, B] = M.widths([]), L = Float64Array.from(m.openL), R = Float64Array.from(m.openR), n = m.n, at = (i) => ((i % n) + n) % n;

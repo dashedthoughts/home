@@ -101,12 +101,12 @@ export function createDuel(ctx) {
   }
   /** the road belongs to the two of you: whoever is on it keeps to the edge and stops, and is gone as soon as he is out of sight */
   function sweep(dt) {
-    if ((H.sweep -= dt) > 0) return; H.sweep = 0.2; const D = S.duel, yes = D.phase !== 'offer', a = yes ? S.d - 80 : D.from - 60, b = D.to + 120, see = D.phase === 'race' ? 330 : 230;
+    if ((H.sweep -= dt) > 0) return; H.sweep = 0.2; const D = S.duel, yes = D.phase !== 'offer', a = yes ? S.d - 80 : D.from - 60, b = D.to + 240, see = D.phase === 'race' ? 330 : 230;
     const stay = (c) => { const g = c.d - S.d; if (c.d < a || c.d > b) return true; if (yes) c.aside = 1; return Math.abs(g) < 60 || (g > 0 && g < see && !ctx.hidden(c.d)); };
     S.cars = S.cars.filter(stay); if (S.posts.length) S.posts = S.posts.filter(stay);
   }
   /** may a new car be put there? */
-  const free = (d) => { const D = S.duel; return !D || D.phase === 'done' || d < (D.phase === 'offer' ? D.from - 60 : S.d - 80) || d > D.to + 120; };
+  const free = (d) => { const D = S.duel; return !D || D.phase === 'done' || d < (D.phase === 'offer' ? D.from - 60 : S.d - 80) || d > D.to + 240; };
 
   function finish() {
     const D = S.duel, R = S.rivals[0], M = S.marks, won = !D.home && !D.late, speed = (v) => Math.max(14, v), secs = won ? Math.max(0.01, (D.to - R.d) / speed(R.V)) : D.late ? null : Math.max(0.01, D.t - D.his), rec = (M.duels[D.id] ||= { beat: 0, t: 0 }), k = FOES.indexOf(D.idx);
@@ -155,8 +155,8 @@ export function createDuel(ctx) {
 
   return {
     reset, menu, roam, brain, watch, limit, free, on, off, again: () => { if (S.duel?.phase === 'done') again(S.duel.result.next); },
-    /** no thanks: he goes home, and somebody else turns up later */
-    decline() { if (S.duel?.phase === 'offer') off('no', 40); },
+    /** no thanks: he goes home, and somebody else turns up later. Or: I have read who won */
+    decline() { const p = S.duel?.phase; if (p === 'offer') off('no', 40); else if (p === 'done' && S.roam) S.duel.idle = 99; },
     /** you turned round: an offer is off, a race goes on (sim.js does not turn the map during one) */
     turn() { if (S.duel) off('turned', 20); },
     leave() { S.duel = null; S.rivals = []; H.wait = Math.max(H.wait, 20); TRACK.closeRoads(null); },
