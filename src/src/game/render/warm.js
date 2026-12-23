@@ -47,7 +47,8 @@ export function createWarm(renderer, scene, camera) {
     waiting = waiting.filter((k) => { if (performance.now() - t0 > ms || !k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
     return !waiting.length;
   }
-  const rest = () => { const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };
+  let plains = null; /* the plain ones are built after the start of the drive and before everything else */
+  const rest = () => { if (!plains) { plains = true; for (const [m, many] of plain.all()) { const o = many ? new THREE.InstancedMesh(quad, m, 1) : new THREE.Mesh(quad, m); kindOf(o, m); } } const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };
   /** what the lens sees as things stand */
   function inView(wide) { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, camera); /* the city hides what is far as the picture begins (blocks.js) */
     lookFrom(wide); const l = [];
@@ -93,7 +94,7 @@ export function createWarm(renderer, scene, camera) {
     /** these before all others, in this order. more: after what was wished for before */
     wish(list, more = false) { if (!more) wishes.clear(); for (const o of list) if (!wishes.has(o)) wishes.set(o, wishes.size); want(list); lined = -1e9; },
     /** is everything wished for there? plainly: a plain thing in its place will do */
-    have(plainly = false) { for (const o of wishes.keys()) { const r = recs.get(o); if (!r || (!r.on && late.has(o)) || (!plainly && r.k.some((k) => k.state < 2))) return false; } return true; },
+    have(plainly = stand) { for (const o of wishes.keys()) { const r = recs.get(o); if (!r || (!r.on && late.has(o)) || (!plainly && r.k.some((k) => k.state < 2))) return false; } return true; },
     /** plain things may stand in from now on */
     standIn(on) { if (stand === on) return; stand = on; for (const k of kinds.values()) for (const o of k.held) if (recs.get(o)) gate(o); },
     at(x, z, dx = 0, dz = 0, lens = true) { eye.x = x; eye.z = z; eye.dx = dx; eye.dz = dz; eye.lens = lens; },

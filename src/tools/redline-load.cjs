@@ -23,8 +23,8 @@ function probe({ slow, slots, film }) {
   const wrap = (n, g) => { const old = P[n]; P[n] = function (...a) { return g.call(this, old, a); }; };
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const stall = (p, what) => { const t = ready.get(p); if (t > performance.now()) { L.stalls.push([Math.round(performance.now()), Math.round(t - performance.now()), what]); ready.set(p, 0); } };
-  wrap('linkProgram', function (old, a) { f.links++; if (window.__redline) L.log.push([Math.round(performance.now()), new Error().stack.split('\n').slice(3, 12).map((l) => l.trim().split(' ')[1]).join('<')]); let i = 0; for (let k = 1; k < slots; k++) if (lanes[k] < lanes[i]) i = k; if (slow) { lanes[i] = Math.max(performance.now(), lanes[i]) + slow[0] + rnd() * (slow[1] - slow[0]); ready.set(a[0], lanes[i]); } return old.apply(this, a); });
-  wrap('getProgramParameter', function (old, a) { if (a[1] === X) return performance.now() >= (ready.get(a[0]) || 0) && (!film || old.apply(this, a)); stall(a[0], 'param'); return old.apply(this, a); });
+  wrap('linkProgram', function (old, a) { f.links++; if (window.__redline) L.log.push([Math.round(performance.now()), (this.getAttachedShaders(a[0])[1] && this.getShaderSource(this.getAttachedShaders(a[0])[1]).replace(/\s+/g, ' ').slice(-260)) || '']); let i = 0; for (let k = 1; k < slots; k++) if (lanes[k] < lanes[i]) i = k; if (slow) { lanes[i] = Math.max(performance.now(), lanes[i]) + slow[0] + rnd() * (slow[1] - slow[0]); ready.set(a[0], lanes[i]); } return old.apply(this, a); });
+  wrap('getProgramParameter', function (old, a) { if (a[1] === X) return performance.now() >= (ready.get(a[0]) || 0); stall(a[0], 'param'); return old.apply(this, a); });
   wrap('useProgram', function (old, a) { if (a[0]) stall(a[0], 'use'); return old.apply(this, a); });
   for (const n of ['getUniformLocation', 'getActiveUniform', 'getAttribLocation']) wrap(n, function (old, a) { stall(a[0], n); return old.apply(this, a); });
   const bytes = (n, what) => { if (window.__redline?.mode === 'play') f.up += n; else { f.before += n; return; } if (n > 2e5) f.big += ` ${what}:${Math.round(n / 1024)}`; };
@@ -52,7 +52,7 @@ function probe({ slow, slots, film }) {
   // every frame: the callbacks of the page, timed, then what it did. Work between two frames (the city is laid there) counts for the frame after it
   window.requestAnimationFrame = (cb) => raf(() => {
     const t = performance.now(), snap = L.film && t >= L.film.next; if (round === null) { round = t; raf(() => {}); queueMicrotask(() => {}); }
-    if (snap) { L.paint = true; } const a = now(); let took = 0; try { cb(t); } finally { took = now() - a; if (snap) { L.paint = false; const c = document.querySelector('canvas'); if (c && f.calls) { L.shots.push([+(t - L.film.t0).toFixed(0), c.toDataURL('image/jpeg', 0.86)]); L.film.next = t + L.film.every; if (t - L.film.t0 > L.film.long) L.film = null; } L.skew += now() - a - 8; } else f.cpu += took; }
+    if (snap) { L.paint = true; } const a = now(), n0 = f.calls; let took = 0; try { cb(t); } finally { took = now() - a; if (snap) { L.paint = false; const c = document.querySelector('canvas'); if (c && f.calls > n0 + 40) { L.shots.push([+(t - L.film.t0).toFixed(0), c.toDataURL('image/jpeg', 0.86)]); L.film.next = t + L.film.every; if (t - L.film.t0 > L.film.long) L.film = null; } L.skew += now() - a - 8; } else f.cpu += took; }
     round = null;
   });
   L.shots = []; let last = 0;
