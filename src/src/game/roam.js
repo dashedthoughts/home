@@ -3,17 +3,15 @@
 // The road runs both ways here and people keep to the left. Distances are always counted the way you are facing (turnRound in sim.js),
 // so forwards is up, oncoming cars have dir -1 and a negative V, and nothing in this file needs to know which way round the lap that is.
 //
-// Read by the HUD (all on S): prompt { kind, text } = what the action key does here · meet = a rival with its lamps flashing · sprint = the race
-// you are in { who, left, lead } · zone = the drift spot you are in { id, name, pts, best } · run = the way through a tunnel between two maps, on the
-// clock { id, name, V, best }, V = your average so far · marks = the records { zones, cams, wins, runs, races (the gates you have found) }, saved by the page.
+// Read by the HUD (all on S): prompt { kind, text } = what the action key does here · duel = the head to head with a
+// courier, from the moment he waits for you to the result (duel.js) · zone = the drift spot you are in { id, name, pts, best } · run = the way through a tunnel between two maps, on the
+// clock { id, name, V, best }, V = your average so far · marks = the records { zones, cams, wins, runs, races (the gates you have found), duels (id: { beat, t }) }, saved by the page.
 import * as TRACK from './track/circuit.js';
 import { GATES } from './track/routes.js';
-import { RIVALS, CARS } from './config.js';
 
 const { sample, wrap, gap } = TRACK;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const KINDS = [['truck', 0.14], ['van', 0.26], ['sedan', 0.34], ['hatch', 0.26]];
-export const SPRINT = 1800;
 
 export function createRoam(ctx) {
   const { S, emit, rnd, input } = ctx, W = {};
@@ -22,14 +20,15 @@ export function createRoam(ctx) {
 
   function reset() {
     const old = ctx.cfg().marks || {};
-    Object.assign(S, { prompt: null, meet: null, sprint: null, zone: null, run: null, marks: { zones: { ...old.zones }, cams: { ...old.cams }, wins: { ...old.wins }, runs: { ...old.runs }, races: { ...old.races } } });
+    Object.assign(S, { prompt: null, zone: null, run: null, marks: { zones: { ...old.zones }, cams: { ...old.cams }, wins: { ...old.wins }, runs: { ...old.runs }, races: { ...old.races }, duels: Object.fromEntries(Object.entries(old.duels || {}).map(([k, v]) => [k, { ...v }])) } }); ctx.duel.reset();
     if (S.roam) S.found = (old.files?.[TRACK.mapId] || []).slice(), S.files = S.found.length;
-    H = { carT: 0, meetT: 25, was: false, d0: null, last: -1, full: false };
+    H = { carT: 0, was: false, d0: null, full: false };
   }
 
   // ---------------------------------------------------------------- people on their way somewhere
   function kind(slow) { let r = rnd(); for (const [k, p] of KINDS) if ((r -= p) < 0) return k === 'truck' && slow && rnd() < 0.4 ? 'van' : k; return 'hatch'; }
   function put(at, dir) {
+    if (!ctx.duel.free(at)) return false; // two cars have that road to themselves
     const s = wrap(at), D = TRACK.DISTRICTS[TRACK.districtAt(TRACK.main, s)]; if (!(D?.gap || D?.open) || (!D.slow && S.cars.some((c) => Math.abs(c.d - at) < 26)) || S.rivals.some((c) => Math.abs(c.d - at) < 26)) return false;
     const k = kind(D.slow); const lane = -dir * (D.slow ? (rnd() < 0.55 ? 0.28 : 0.68) : rnd() < 0.5 ? 0.25 : 0.75);
     if (S.cars.some((c) => Math.abs(c.d - at) < (c.f * lane > 0 && Math.abs(c.f - lane) < 0.2 ? 24 : 9))) return false;
@@ -56,7 +55,7 @@ export function createRoam(ctx) {
     const q = S.d + (slow ? 230 + rnd() * 480 : 620 + rnd() * 90); if (q < S.d + 560 && !round(q)) return; put(q, dir);
   }
 
-  // ---------------------------------------------------------------- the couriers. They flash their lamps; you decide
+  // ---------------------------------------------------------------- a courier on his way home. Everything else about them is in duel.js
   function cruise(R, dt) { // out for a drive, in its lane, behind whatever is in front
     const D = R.dir; let v = R.V * D, want = R.gone ? 40 : Math.abs(R.d - S.d) < 70 && S.B.V > 12 && D > 0 ? clamp(S.B.V + 1 - (R.d - S.d) * 0.06, 14, 44) : 24; sample(TRACK.main, R.d, W);
     want = Math.min(want, ctx.laneSpeed(R.d) * 0.8);
@@ -65,30 +64,6 @@ export function createRoam(ctx) {
     if (R.hit > 0) { R.hit -= dt; want *= 0.7; }
     R.brake = want < v - 1; v = Math.max(0, v + clamp(want - v, -12 * dt, 7 * dt)); R.V = v * D;
     const lane = (D > 0 ? -W.bl : W.br) * 0.5; R.vx += (clamp((lane - R.x) * 0.8, -2.4, 2.4) - R.vx) * (1 - Math.exp(-dt * 4)); R.x += R.vx * dt; R.tx = R.x; R.beta *= Math.exp(-dt * 3); R.yaw += R.yawR * dt; R.yawR += (-26 * R.yaw - 8 * R.yawR) * dt; R.roll *= Math.exp(-dt * 5); R.d += R.V * dt;
-  }
-  function call(R) { H.meetT = 45 + rnd() * 40; if (R) R.gone = true; }
-  function rivals(dt, act) {
-    const R = S.rivals[0]; S.meet = null;
-    if (!R) {
-      if (S.heat || S.pi || S.B.V < 8 || (H.meetT -= dt) > 0) return;
-      const d = S.d + 420 + rnd() * 120, D = TRACK.DISTRICTS[TRACK.districtAt(TRACK.main, d)]; if (!D?.gap && !TRACK.SCENE?.circuit) { H.meetT = 3; return; }
-      let i = (rnd() * RIVALS.length) | 0; if (i === H.last) i = (i + 1) % RIVALS.length; H.last = i; const r = RIVALS[i], c = CARS[r.car]; sample(TRACK.main, d, W);
-      S.rivals.push(ctx.driver({ ...r, idx: i, d, x: -W.bl * 0.5, tx: -W.bl * 0.5, V: 24, spec: c, w: c.w, l: c.l, mass: c.mass, dir: 1, flash: 0 })); return;
-    }
-    const g = R.d - S.d, race = S.sprint; R.flash = 0;
-    if (race) {
-      R.dir = 1; ctx.stepDriver(R, dt, 0.975 * ctx.pace() * RIVALS[R.idx].pace * (g > 40 ? 0.94 : g < -40 ? 1.02 : 1), 999);
-      race.left = Math.max(0, race.to - S.d); race.lead = -g; race.t += dt;
-      const mine = S.d >= race.to, theirs = R.d >= race.to;
-      if (onLink() || S.nick > 0) { S.sprint = null; call(R); emit({ type: 'sprint-off', who: R.name }); }
-      else if (mine || theirs || Math.abs(g) > 420) { const won = mine || (!theirs && g < 0); S.sprint = null; call(R); if (won) { S.marks.wins[R.id] = (S.marks.wins[R.id] || 0) + 1; ctx.fill(0.5); } emit({ type: 'sprint', won, who: R.name, by: Math.abs(g), wins: S.marks.wins[R.id] || 0 }); }
-      return;
-    }
-    cruise(R, dt);
-    if (Math.abs(g) > 760 || (R.gone && Math.abs(g) > 260) || onLink()) { S.rivals = []; if (!R.gone) H.meetT = 20; return; }
-    if (R.gone || R.dir < 0 || S.pi || S.heat || g > 60 || g < -40) return;
-    R.flash = 1; S.meet = { who: R.name, id: R.id }; if (!R.said) { R.said = true; emit({ type: 'meet', who: R.name }); }
-    if (act) { S.sprint = { who: R.name, id: R.id, to: S.d + SPRINT, left: SPRINT, lead: -g, t: 0 }; S.meet = null; R.defend = 0; R.think = 0; act.used = true; emit({ type: 'sprint-on', who: R.name }); }
   }
 
   // ---------------------------------------------------------------- places: drift spots, cameras, stops
@@ -123,7 +98,7 @@ export function createRoam(ctx) {
   function stops(act) {
     S.prompt = null; if (S.pi) return; const s = here(), flat = TRACK.flipped ? wrap(-s) : s; // races are written down the usual way round
     let gate = null; for (const g of GATES[TRACK.mapId]) { const far = Math.abs(gap(flat, g.s)); if (far < 95 && !S.marks.races[g.route]) { S.marks.races[g.route] = 1; emit({ type: 'race-found', id: g.route, name: g.name, n: Object.keys(S.marks.races).length }); } if (far < g.r) gate = g; }
-    if (S.heat || S.sprint) return;
+    if (S.heat || (S.duel && S.duel.phase !== 'offer')) return;
     if (gate) { const fast = Math.abs(S.B.V) > 14; S.prompt = { kind: 'gate', text: gate.name, route: gate.route, slow: fast }; if (act && !act.used && !fast) { act.used = true; emit({ type: 'gate', id: gate.route, name: gate.name }); } return; }
     // a photo stops the world by itself. For the garage you slow to near walking pace, but need not stand still: a phone's throttle is automatic
     for (const p of TRACK.STOPS) if (Math.abs(gap(s, p.s)) < p.r) { const fast = p.kind === 'garage' && Math.abs(S.B.V) > 14; S.prompt = { kind: p.kind, text: p.name, slow: fast }; if (act && !act.used && !fast) {  act.used = true; emit({ type: p.kind, id: p.id, name: p.name }); } return; }
@@ -131,17 +106,18 @@ export function createRoam(ctx) {
 
   function step(dt, driving) {
     const press = !!input.act && !H.was; H.was = !!input.act; const act = press && driving ? { used: false } : null;
-    rivals(dt, act); zones(); cameras(); tunnel(dt); stops(act);
+    ctx.duel.roam(dt, act, cruise); if (ctx.duel.on()) { H.d0 = null; S.zone = S.prompt = null; return; } // nothing else asks for you while you race
+    zones(); cameras(); tunnel(dt); stops(act);
   }
 
   return {
-    reset, step, traffic,
+    reset, step, traffic, round,
     turn(turned) {
-      H.d0 = H.bs = S.run = null; const R = S.rivals[0]; if (S.sprint) { emit({ type: 'sprint-off', who: S.sprint.who }); S.sprint = null; call(R); }
+      H.d0 = H.bs = S.run = null; ctx.duel.turn(); const R = S.rivals[0];
       if (R) { turned(R); R.dir = -R.dir; R.V = -R.V; R.vx = -R.vx; R.tx = -R.tx; }
     },
     /** you are off this map for now */
-    leave() { zones(); S.zone = null; S.sprint = null; S.meet = null; S.prompt = null; const F = (H.files ||= {}); F[TRACK.mapId] = S.found.slice(); },
-    arrive() { const kept = H.files?.[TRACK.mapId] || ctx.cfg().marks?.files?.[TRACK.mapId] || []; S.found = kept.slice(); S.files = S.found.length; H.d0 = H.bs = null; H.in = S.pi; H.full = false; H.meetT = Math.max(H.meetT, 20); },
+    leave() { zones(); S.zone = null; ctx.duel.leave(); S.prompt = null; const F = (H.files ||= {}); F[TRACK.mapId] = S.found.slice(); },
+    arrive() { const kept = H.files?.[TRACK.mapId] || ctx.cfg().marks?.files?.[TRACK.mapId] || []; S.found = kept.slice(); S.files = S.found.length; H.d0 = H.bs = null; H.in = S.pi; H.full = false; },
   };
 }
