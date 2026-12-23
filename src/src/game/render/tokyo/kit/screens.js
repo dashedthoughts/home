@@ -58,7 +58,7 @@ const material = (u) => new THREE.ShaderMaterial({
     // a carp from above: x along the body, nose at -1
     vec4 koi(vec2 p, float t, float s){
       float wag = (p.x + 1.) * .5; p.y += .17 * wag * wag * sin(p.x * 2.6 - t * 5. + s) + .03 * sin(-t * 5. + s);
-      float x = clamp((p.x + 1.) / 1.62, 0., 1.), w = .25 * pow(max(sin(3.14159 * pow(x, .62)), 0.), .72) + .012;
+      float x = clamp((p.x + 1.) / 1.62, 0., 1.), w = .25 * pow(max(sin(3.14159 * pow(max(x, 0.), .62)), 0.), .72) + .012;
       float d = max(abs(p.y) - w, max(-1. - p.x, p.x - .62));
       float tl = clamp((p.x - .5) / .55, 0., 1.), td = max(abs(p.y) - .03 - .26 * tl * tl, max(.5 - p.x, p.x - 1.05 - .14 * abs(p.y) / .3 + .1)); 
       vec2 f = vec2(p.x + .42, abs(p.y) - .2); float fin = length((mat2(.8, -.6, .6, .8) * f - vec2(.1, .05)) * vec2(1., 2.4)) - .15;

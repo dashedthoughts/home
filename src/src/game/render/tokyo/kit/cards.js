@@ -167,7 +167,7 @@ function airMaterial() {
         else if (vT > 2.5) { // the light of a suit on its own board, in its own shape: each half with its own tubes, or all of it, filled, when it is called
           float d = edge(vUv, uOn > .5 ? uSuit : vB.x), out1 = max(d, 0.), round = smoothstep(${REACH.toFixed(2)}, .75, length(vUv));
           if (uOn > .5) { float cold = abs(abs(uSuit - 1.5) - 1.5) < .5 ? .45 : 1., foot = uSuit > 2.5 ? step(abs(vUv.x), .2) * step(vUv.y, .2) : step(vUv.y, -.6) * step(uSuit, .5); // white light spreads further than red, so it gets less
-            a = d < 0. ? cold * (.3 + .6 * exp(d * 7.)) + 1.3 * exp(-pow((d + .13) / .016, 2.)) * (1. - foot) : .8 * cold * exp(-out1 * 7.) * round; }
+            a = d < 0. ? cold * (.3 + .6 * exp(d * 7.)) + 1.3 * exp(-(d + .13) * (d + .13) / .000256) * (1. - foot) : .8 * cold * exp(-out1 * 7.) * round; }
           else a = (exp(-abs(d) * 9.) + .22 * step(d, 0.)) * round * smoothstep(-.12, .12, vUv.x * vB.y);
         }
         else { float x = abs(vUv.x), y = vUv.y; float layer = .5 + .6 * vn(vec2(y * 11. - uTime * .03, 3. + x * .6)) + .7 * smoothstep(.5, .85, vn(vec2(y * 5. + 7., uTime * .02 + vUv.x * .35))); a = (exp(-x * x * 9.) * .7 + exp(-x * x * 3.) * .3) * (1. - x * x) * layer * spow(1. - y, 1.6) * (.22 + .78 * exp(-y * 3.4)); k *= .35; }
