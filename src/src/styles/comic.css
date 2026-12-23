@@ -179,10 +179,10 @@
   .cf__title { margin-top: 6px; font-size: 2.1rem; }
   .cf__story { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); padding-inline: 4px; }
   .cf__story p { max-width: 68ch; }
-  .cf__story .scribble { width: max-content; max-width: calc(100% - 36px); margin: 12px 18px 18px; }
-  .cf__story .scribble__ring { left: -20px; width: calc(100% + 36px); top: -15px; height: calc(100% + 30px); }
+  .cf__story .scribble { width: max-content; max-width: calc(100% - 44px); margin: 24px 22px 22px; }
+  .cf__story .scribble__ring { left: -26px; width: calc(100% + 50px); top: -19px; height: calc(100% + 38px); }
   .cf .tags .tag, .cf__single i, .cf__tabs button i, .cf__pager span, .cf__link, .cf .embedstage__chrome, .deckstage__tools button, .deckstage__tools a { font-size: 0.75rem; }
-  .cf__pager a { min-height: 60px; align-content: center; gap: 5px; } .cf__pager b { white-space: normal; text-wrap: balance; } .cf .cf__link { min-height: 48px; }
+  .cf__pager a { min-height: 60px; align-content: start; padding-block: 12px; gap: 5px; } .cf__pager b { white-space: normal; text-wrap: balance; } .cf .cf__link { min-height: 48px; }
 
   .cf__stage { display: block; }
   .cf__tabs, .cf__single { margin-bottom: 10px; }
@@ -195,12 +195,11 @@
   .deckstage__read { position: absolute; z-index: 1; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 44px; padding: 0 20px; white-space: nowrap; font: 700 0.9rem / 1 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: #0d0d0d; background: var(--signal); clip-path: var(--shape-sm); }
   .deckstage__bar { grid-template-columns: 1fr auto; gap: 8px; padding: 6px 8px 8px 2px; }
   .deckstage__turn button { width: 48px; height: 44px; font-size: 2.3rem; }
-  .deckstage__turn .deckstage__count:only-child { padding-left: 12px; }
   .deckstage__tools button, .deckstage__tools a { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
   .deckstage__thumbs { grid-column: 1 / -1; order: 3; padding-left: 8px; scrollbar-width: none; }
   .deckstage__thumbs button { width: 76px; }
 
-  .embedstage { height: min(72svh, 760px); }
+  .embedstage { grid-template-columns: minmax(0, 1fr); height: min(72svh, 760px); }
   .embedstage--still { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; height: auto; aspect-ratio: 16 / 10; padding: 14px 8px 18px 16px; background: #15131c center / cover; }
   .embedstage--still::before { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(10,9,16,.88) 62%); }
   .embedstage--still > * { position: relative; }
@@ -220,9 +219,17 @@
   .cf__panel { gap: 6px; padding: 0 var(--sp-4) 14px; }
   .cf__panel .sfx__ch { font-size: 1.8rem; }
   .cf__title { margin-top: 6px; font-size: 1.85rem; } .is-long .cf__title { font-size: 1.42rem; line-height: 1.02; }
-  .cf__tagline { font-size: 1.05rem; line-height: 1.25; }
+  .cf__pager { margin-bottom: 14px; }
+  .cf__tagline { font-size: clamp(0.94rem, 4.3vw, 1.05rem); line-height: 1.25; }
   .deckstage__view.is-tall { max-height: clamp(230px, 100svh - 360px, 60svh); } /* 'Tap to read' above the dock */
   .cf__single { font-size: clamp(0.8rem, 3.75vw, 0.95rem); letter-spacing: 0.02em; } .cf__single i { display: none; } /* the count under the page says how many */
+}
+/* the smallest upright phones: the file's number goes, so that what there is to press stands above the dock */
+@media (max-width: 760px) and (max-height: 600px) and (orientation: portrait) {
+  .cf__panel .strip--cap, .cf__panel .caption { display: none; }
+  .cf__title { margin-top: 0; }
+  .deckstage__view.is-tall { max-height: calc(100svh - 335px); }
+  .embedstage--still { aspect-ratio: 2 / 1; }
 }
 /* on its side: the work first, as tall as the screen under the bar, and what turns it in a column at its right */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -242,7 +249,7 @@
   .deckstage__turn button { width: 48px; background: #15131c; }
   .deckstage__thumbs { display: none; }
   .deckstage__tools { display: grid; justify-items: stretch; gap: 8px; }
-  .embedstage--still { background-position: 50% 62%; }
+  .embedstage--still { background-position: 50% 48%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .deckstage__view img, .cf__panel::before { animation: none !important; }

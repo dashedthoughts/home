@@ -23,6 +23,7 @@ export default function Viewer({ items, at, onTurn, onClose, label, from, turn =
   const screen = useRef({ ours: full, together: full }).current; // who asked for the full screen
   const [big, setBig] = useState(false);
   const [dir, setDir] = useState(0);
+  const told = useRef(false); if (big) told.current = true; // whoever has enlarged a page needs no hint
   const [read, setRead] = useState({}); // sizes nobody told us, read from the pictures
   const w0 = it.w || read[it.src]?.[0], h0 = it.h || read[it.src]?.[1];
 
@@ -35,7 +36,7 @@ export default function Viewer({ items, at, onTurn, onClose, label, from, turn =
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // ---- where the picture lies
   const fit = useCallback(() => {
-    const W = view.current.clientWidth, H = view.current.clientHeight, r = w0 / h0, lies = turn && !it.tall && H > W && r > 1.05;
+    const W = view.current.clientWidth, H = view.current.clientHeight, r = w0 / h0, lies = turn && !it.tall && W <= 760 && H > W && r > 1.05;
     const w = it.tall ? Math.min(W, w0, 1100) : Math.min(...(lies ? [H, W * r] : [W, H * r]), w0); // never past its real pixels
     return { W, H, w, h: w / r, lies, most: Math.min(4, Math.max(2, w0 / w)) };
   }, [w0, h0, turn, it.tall]);
@@ -146,7 +147,7 @@ export default function Viewer({ items, at, onTurn, onClose, label, from, turn =
           <img ref={pic} src={it.src} alt={it.alt} draggable="false" onLoad={ready} style={{ visibility: w0 ? undefined : 'hidden', ...(it.small && { backgroundImage: `url("${it.small}")` }) }} />
         </div>
       </div>
-      {it.tall && <p className="viewer__hint" aria-hidden="true">Tap twice to enlarge, or turn the phone</p>}
+      {it.tall && !told.current && <p className="viewer__hint" aria-hidden="true">Tap twice to enlarge, or turn the phone</p>}
       <div className="viewer__bar">
         <span className="viewer__label" aria-hidden="true">{label}</span>
         {n > 1 && <span className="viewer__turn">
