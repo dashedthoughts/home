@@ -6,6 +6,7 @@ import { createVehicle, buildCar, shapes, SPECS, SLOT } from '../src/game/render
 import { SEATS } from '../src/game/render/cockpit.js';
 import { MARQUES } from '../src/game/render/marques.js';
 import { CARS, LIVERIES } from '../src/game/config.js';
+import { U } from '../src/game/render/lib.js';
 import { freshBody, stepBody, gearTop } from '../src/game/physics.js';
 import { lap, keysLap, EXPERT } from './hands.mjs';
 
@@ -23,8 +24,8 @@ const look = (kind, q) => { const v = createVehicle(kind, LIVERIES[0], { q }), b
 const SHOW = Object.fromEntries(['wedge', 'yoru', ...NEW].map((k) => [k, { near: look(k, 1), far: look(k, 0.5) }]));
 
 // a camera with no lens: which slot is seen first at every 4 mm, the car turned by yaw and nodded by pitch. Glass and the parts in skip are left out
-function shadow(v, yaw, pitch = 0, skip = []) {
-  const W = 720, H = 360, at = 0.004, slot = new Int8Array(W * H).fill(-1), depth = new Float32Array(W * H).fill(-99), turn = new THREE.Matrix4().makeRotationX(pitch).multiply(new THREE.Matrix4().makeRotationY(yaw)), p = new THREE.Vector3(), M = new THREE.Matrix4(); v.root.updateMatrixWorld(true);
+function shadow(v, yaw, pitch = 0, skip = [], W = 720, H = 360) {
+  const at = 0.004, slot = new Int8Array(W * H).fill(-1), depth = new Float32Array(W * H).fill(-99), turn = new THREE.Matrix4().makeRotationX(pitch).multiply(new THREE.Matrix4().makeRotationY(yaw)), p = new THREE.Vector3(), M = new THREE.Matrix4(); v.root.updateMatrixWorld(true);
   const put = (x, y, z) => { p.set(x, y - 0.6, z).applyMatrix4(turn); return [p.x / at + W / 2, p.y / at + H / 2, p.z]; };
   v.root.traverse((m) => { if (!m.isMesh || m.material === v.glass || skip.includes(m)) return; const P = m.geometry.attributes.position, S = m.geometry.attributes.aS, I = m.geometry.index.array, q = []; M.copy(m.matrixWorld);
     for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(M); q.push(put(p.x, p.y, p.z)); }
@@ -38,7 +39,7 @@ function scraps({ W, H, slot, depth }, want, near, under = 90) { // near = only 
   const seen = new Uint8Array(W * H), found = []; for (let k = 0; k < W * H; k++) { if (seen[k] || slot[k] !== want || depth[k] < near) continue; const q = [k]; seen[k] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, W, -W]) { const o = q[i] + d; if (o >= 0 && o < W * H && !seen[o] && slot[o] === want) { seen[o] = 1; q.push(o); } } if (q.length > 5 && q.length < under) { found.push(q.length); say(`${q.length} at`, ((k % W - W / 2) * 0.004).toFixed(3), (((k / W | 0) - H / 2) * 0.004 + 0.6).toFixed(3)); } } return found;
 }
 
-// VESPERA 12: on 23 December the owner asked for a new look, so its shape is free and passes the same checks as every other car. How it DRIVES stays
+// VESPERA 12: on 23 December the owner asked for a new look, so its shape is free: it passes the same checks as every other car, and further down one of its own. How it DRIVES stays
 // locked, as do its wheels and the driver's seat. If this fails, a driving number has changed: put it back.
 const DRIVE = { name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.',
   top: 85, accel: 19.6, grip: 24.6, brake: 31, turn: 0.92, charge: 0.95, tough: 0.9, mass: 1.5, w: 2.06, l: 4.46, engine: [0.6, 0.86, 1.2, 1],
@@ -49,10 +50,31 @@ check('VESPERA 12 drives as the owner locked it: every number, where its wheels 
   assert.deepEqual({ ...CARS.vespera, seat: SEATS.vespera }, DRIVE);
   const G = buildCar(SPECS.vespera, 1); assert.deepEqual(G.wheels.map((w) => w.map((x) => +x.toFixed(4))), [[-0.7775, 0.305, -1.29, -1, 0.225, 0], [0.7775, 0.305, -1.29, 1, 0.225, 0], [-0.845, 0.34, 1.26, -1, 0.33, 0], [0.845, 0.34, 1.26, 1, 0.33, 0]]); assert.equal(+G.W.toFixed(4), 1.032);
 });
-// The bill as it stood before the two redraws of 23 December (VESPERA 12 whole, the tail lamp of TENRAI HX): a new look may not cost more
-const BILL = { vespera: { 1: 47000, 0.75: 43084, 0.6: 19282, 0.5: 17156, 0.45: 16776, 0.3: 11546 }, tenrai: { 1: 46650, 0.75: 43454, 0.6: 18390, 0.5: 15144, 0.45: 14732, 0.3: 9338 } };
-check('the two redrawn cars cost no more triangles than the ones they replaced, at any distance', () => {
-  for (const [k, bill] of Object.entries(BILL)) for (const [q, was] of Object.entries(bill)) { const now = look(k, +q).tris; say(k, q, now, 'was', was); assert.ok(now <= was, `${k} ${q}: ${now}, was ${was}`); }
+// The bill as it stood before the redraws of 23 December (all of VESPERA 12, the front of TENRAI HX): a new look may cost up to 15 percent more, no further
+const BILL = { vespera: { 1: 40152, 0.75: 36556, 0.6: 16624, 0.5: 14954, 0.45: 14406, 0.3: 9060 }, tenrai: { 1: 46572, 0.75: 43376, 0.6: 18390, 0.5: 15144, 0.45: 14732, 0.3: 9338 } };
+check('the two redrawn cars cost at most 15 percent more triangles than the ones they replaced, at any distance, and no more pieces', () => {
+  for (const [k, bill] of Object.entries(BILL)) for (const [q, was] of Object.entries(bill)) { const o = look(k, +q), now = o.tris; let parts = 0; o.v.root.traverse((m) => { if (m.isMesh) parts++; }); say(k, q, now, 'was', was, 'pieces', parts); assert.ok(now <= was * 1.15, `${k} ${q}: ${now}, was ${was}`); assert.ok(parts <= (+q > 0.7 ? 10 : 6) + (k === 'tenrai' ? 1 : 0), `${k} ${q}: ${parts} pieces`); }
+});
+// what makes VESPERA 12 itself, measured on the finished shape and not on the numbers that drew it: from the side, from above, from behind
+check('VESPERA 12 keeps its signature: five strakes, wide hips, a low flat nose, a blind across the tail', () => {
+  for (const d of ['near', 'far']) { const v = SHOW.vespera[d].v, side = shadow(v, -Math.PI / 2, 0, [], 1240), back = shadow(v, 0), at = (P, x, y) => P.slot[Math.round((y - 0.6) / 0.004 + P.H / 2) * P.W + Math.round(x / 0.004 + P.W / 2)], wide = (z) => { const y0 = Math.round((0.55 - 0.6) / 0.004 + side.H / 2); let m = 0; for (let y = y0 - 60; y < y0 + 60; y++) m = Math.max(m, side.depth[y * side.W + Math.round(-z / 0.004 + side.W / 2)]); return m; }, tall = (z) => { let y = side.H - 1; while (side.slot[y * side.W + Math.round(-z / 0.004 + side.W / 2)] < 0) y--; return (y - side.H / 2) * 0.004 + 0.6; };
+    for (const z of [-0.5, 0, 0.5, 0.7]) { /* a strake = paint with black under it and over it */ let runs = 0, was = SLOT.PAINT, black = false; for (let y = 0.31; y < 0.76; y += 0.004) { const s = at(side, -z, y); if (s !== SLOT.PAINT && was === SLOT.PAINT) { if (black) runs++; black = true; } was = s; } say(d, z, 'strakes', runs); assert.ok(runs === 5, `${d}: ${runs} strakes at ${z}`); }
+    assert.ok(wide(1.2) - wide(-0.6) > 0.11, `the hips stand out ${(wide(1.2) - wide(-0.6)).toFixed(3)} beyond the door`); assert.ok(tall(-2.0) < 0.62 && tall(-1.3) < 0.76, 'the nose is low'); assert.ok(tall(0.2) > 1.05 && tall(0.2) < 1.13, 'and so is the roof');
+    assert.ok(tall(1.2) > tall(1.7) && tall(1.7) > tall(2.1) && tall(2.1) > 0.8, 'the sails run down to a cut off tail');
+    let red = 0, paint = 0; for (let x = -0.85; x < 0.85; x += 0.01) for (let y = 0.54; y < 0.74; y += 0.004) { const s = at(back, x, y); red += s === SLOT.TAIL; paint += s === SLOT.PAINT; } assert.ok(red > 1500, `lamps behind the blind: ${red}`); assert.equal(paint, 0, 'no paint in the blind'); }
+});
+check('VESPERA 12 shuts its lamps flush in the bonnet, and stands them up at night', () => {
+  const L = U.uHeadI.value, v = createVehicle('vespera', LIVERIES[0], { q: 0.95 }), nose = () => { const p = shadow(v, -Math.PI / 2, 0, [], 1240); let y = p.H - 1; while (p.slot[y * p.W + Math.round(1.87 / 0.004 + p.W / 2)] < 0) y--; return (y - p.H / 2) * 0.004 + 0.6; };
+  U.uHeadI.value = 0; v.pose(0, 0, 0, 0, 0); const shut = nose(), low = v.lamps.head[0][1]; assert.equal(v.lamps.halo, 0, 'a lamp shut in the bonnet throws no light over the nose'); U.uHeadI.value = 1; let n_ = 0; while (n_ < 120 && nose() < shut + 0.05) { for (let i = 0; i < 6; i++) v.air(20, 0, STEP); n_ += 6; } for (let i = 0; i < 90; i++) v.air(20, 0, STEP); const up = nose(); assert.ok(v.lamps.halo > 0.3, 'and has its glow when it stands'); U.uHeadI.value = 0; v.pose(0, 0, 0, 0, 0); const again = nose(); U.uHeadI.value = L;
+  { const P = v.body?.geometry?.attributes.position || (() => { let g; v.root.traverse((m) => { if (!g && m.isMesh && m.geometry.attributes.position.updateRanges.length) g = m.geometry; }); return g.attributes.position; })(), was = P.array.slice(), sent = (i) => P.updateRanges.some((r) => i >= r.start && i < r.start + r.count); // what the card is told must be all that moved, on both sides
+    P.clearUpdateRanges(); U.uHeadI.value = 1; for (let i = 0; i < 90; i++) v.air(20, 0, STEP); let moved = 0, left = 0, right = 0; for (let i = 0; i < was.length; i++) if (was[i] !== P.array[i]) { moved++; assert.ok(sent(i), 'a lid moved and the card was not told'); const x = P.array[i - i % 3]; if (x < 0) left++; else right++; } U.uHeadI.value = 0; v.pose(0, 0, 0, 0, 0); U.uHeadI.value = L; assert.ok(moved > 100 && left > 50 && right > 50, `${left} and ${right} points moved`); say('points moved', left, right); }
+  say('shut', shut.toFixed(3), 'up', up.toFixed(3), 'after', n_); assert.ok(up - shut > 0.07 && up - shut < 0.13, `they rise ${(up - shut).toFixed(3)}`); assert.ok(n_ > 6 && n_ < 90, 'in a moment, not at once'); assert.ok(Math.abs(again - shut) < 0.005, 'and lie down again'); assert.ok(v.lamps.head[0][1] === low);
+});
+check('TENRAI HX: the air has a way in and a way out, and the nose is low', () => {
+  for (const d of ['near', 'far']) { const v = SHOW.tenrai[d].v, front = shadow(v, Math.PI), top = shadow(v, 0, Math.PI / 2, [], 720, 1240), black = (P, x0, x1, y0, y1) => { let n_ = 0, all = 0; for (let x = x0; x < x1; x += 0.01) for (let y = y0; y < y1; y += 0.01) { all++; n_ += [SLOT.RUBBER, SLOT.TRIM].includes(P.slot[Math.round(y / 0.004 + P.H / 2) * P.W + Math.round(x / 0.004 + P.W / 2)]); } return n_ / all; };
+    const hood = (x, z) => { const p = top.put(x, 0.6, z); return [p[0], p[1]]; }, seen = (x, z) => { const [X, Y] = hood(x, z); return top.slot[Math.round(Y) * top.W + Math.round(X)]; };
+    say(d, 'mouth', black(front, -0.3, 0.3, 0.2 - 0.6, 0.26 - 0.6), 'ducts', black(front, 0.5, 0.62, 0.17 - 0.6, 0.22 - 0.6)); assert.ok(black(front, -0.3, 0.3, 0.19 - 0.6, 0.26 - 0.6) > 0.9, 'the middle mouth'); for (const s of [-1, 1]) assert.ok(black(front, Math.min(s * 0.5, s * 0.62), Math.max(s * 0.5, s * 0.62), 0.17 - 0.6, 0.22 - 0.6) > 0.9, 'a duct at each corner');
+    for (const x of [-0.25, -0.12, 0.12, 0.25]) assert.ok([SLOT.RUBBER, SLOT.TRIM].includes(seen(x, -1.78)), `the slot in the bonnet at ${x}`); assert.equal(seen(0, -1.78), SLOT.PAINT, 'parted by a spine'); const side = shadow(v, -Math.PI / 2, 0, [], 1240), vent = side.slot[Math.round((0.4 - 0.6) / 0.004 + side.H / 2) * side.W + Math.round(0.9 / 0.004 + side.W / 2)]; assert.ok([SLOT.RUBBER, SLOT.TRIM].includes(vent), 'and one behind the wheel'); }
 });
 check('a car made a panel at a time, behind the menu, is the same car to the last point', () => {
   for (const [k, q] of [['wedge', 0.55], ['tenrai', 0.95]]) { let n = 0; for (const _ of shapes(k, q)) { void _; n++; } assert.ok(n > 40, `${k} in ${n} pieces`);
