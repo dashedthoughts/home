@@ -25,7 +25,7 @@ const TCOL = ['#b9bec6', '#14161c', '#5b1118', '#1c3357', '#c9a227', '#3b4a42'];
 const KINDS = ['sedan', 'hatch', 'van', 'truck', 'cab', 'bus'], NT = 20, LOOKS = { cab: ['#07080b', '#07080b', '#0b1024', '#07080b', '#b07a08', '#0a2a1e'], bus: ['#c9c6b8', '#b9c3c6', '#c9b892', '#a9bda6', '#c9c6b8', '#b9c3c6'] }; // cab and bus are looks: the road knows them as a sedan and a truck
 const RED = col('#ff1420'), WARM = col('#fff0d8'), AMBER = col('#ff9a1f'), BLUEF = col('#3d8dff'), HOT = col('#dcecff'), YEL = col('#ffd21a');
 
-export function createWorld(renderer, cfg0, { lite = false } = {}) {
+export function createWorld(renderer, cfg0, { lite = false, place: laid = null } = {}) {
   let cfg = cfg0;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.7, 0.12, 4200);
   scene.matrixWorldAutoUpdate = true;
@@ -33,7 +33,7 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
   const add = (o, { mirror = true } = {}) => { scene.add(o); if (!mirror) hideInMirror.push(o); return o; };
   // ---- the place
   const skyMat = skyMaterial(), sky = add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), skyMat)); sky.frustumCulled = false; sky.renderOrder = -10;
-  let place = createPlace(mapId, lite, cfg.quality).now(); place.enter(scene); // place.js: the map itself, everything that stands still
+  let place = laid || createPlace(mapId, lite, cfg.quality).now(); place.enter(scene); // place.js: the map itself, everything that stands still
   const races = lite ? null : createRaces(scene); // barriers, start and finish, and the gates of free drive
   const leaving = []; // the maps behind you, given back bit by bit
 
@@ -409,8 +409,10 @@ export function createWorld(renderer, cfg0, { lite = false } = {}) {
     time: () => look, sizeMirror,
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },
     precompile() { cabin?.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf()); police?.warm(); for (const v of rivals) v.root.visible = true; for (const p of place.props) p.m.visible = true; renderer.compile(scene, camera); for (const v of rivals) v.root.visible = false; police?.hide(); },
+    /** the same while the page stays alive: every shader is handed over at once, the card builds them side by side, and the promise is kept when those of the first picture are ready */
+    precompiled() { police?.warm(); for (const v of rivals) v.root.visible = true; for (const p of place.props) p.m.visible = true; const done = renderer.compileAsync(scene, camera); for (const v of rivals) v.root.visible = false; police?.hide(); cabin?.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf()); return done; },
     /** another map at once, from the menu. circuit.js already has it in use */
-    move() { const old = place; place = createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); if (cfg.weather) applyConfig(cfg); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
+    move(laid) { const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); if (cfg.weather) applyConfig(cfg); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     /** the next map, to be built while you drive: a function to call every frame (place.js, spread), with .into(from, to) for when it is ready */
     prepare(id) {
       const next = createPlace(id, lite), work = next.spread(renderer, camera);

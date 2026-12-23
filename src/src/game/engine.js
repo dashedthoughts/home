@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createSim, STEP } from './sim.js';
 import { createPace } from './pace.js';
 import { createWorld } from './render/world.js';
+import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
 import { createAudio } from './audio.js';
 import { wrap, sample, paths, useMap, map, mapOf, mapId, ways } from './track/circuit.js';
@@ -24,6 +25,23 @@ const HERO = isPhone() ? { ...QUALITY.low, pixels: 0.95e6, samples: 4, bloom: 0.
 const HERO_LIGHT = { ...QUALITY.low, pixels: 0.42e6, bloom: 0.3, reach: 620 }; // what a machine that cannot hold it gets instead
 const SHARP = 2.6; // times the pixel budget a quick machine may climb to
 
+const breathe = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+/**
+ * The same, and the page stays alive meanwhile. The city is laid a slice at a time, the shaders are built side by side, and the promise is kept
+ * when the first picture can be drawn without a wait. onStep(0..1) hears how far it is; alive() false = nobody is waiting any more
+ */
+export async function openRedline(canvas, opts = {}, { onStep = () => {}, alive = () => true } = {}) {
+  const cfg = { ...DEFAULT_CONFIG, ...(opts.config || {}) }, lite = !!opts.lite, slice = lite ? 7 : 14; await breathe();
+  useMap(cfg.map); const place = createPlace(mapId, lite, cfg.quality); let n = 0;
+  while (!place.some(slice)) { if (!alive()) { place.free(); return null; } onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); await breathe(); }
+  if (!alive()) { place.free(); return null; }
+  onStep(0.72); await breathe();
+  const g = createRedline(canvas, { ...opts, place }); onStep(0.82);
+  await Promise.race([g.shaders, new Promise((r) => { setTimeout(r, 15000); })]).catch(() => {}); // a card that never answers still gets its picture
+  if (!alive()) { g.destroy(); return null; }
+  g.open(); onStep(1); return g;
+}
+
 export function createRedline(canvas, opts = {}) {
   const onTick = opts.onTick || (() => {}), onEvent = opts.onEvent || (() => {});
   const lite = !!opts.lite, reduced = !!opts.reducedMotion;
@@ -35,6 +53,7 @@ export function createRedline(canvas, opts = {}) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; onEvent({ type: 'context-lost' }); });
   renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the final pass does both
   renderer.info.autoReset = false;
+  renderer.debug.checkShaderErrors = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // asking costs a wait for every shader: only where it is worked on
   // a real graphics card starts at full sharpness; anything else starts modest and climbs if it has time to spare
   const strong = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return /RTX|GTX 1[06-9]|RX [5-9]\d{3}|Arc.*A[57]|Apple M\d/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch { return false; } })();
 
@@ -42,7 +61,7 @@ export function createRedline(canvas, opts = {}) {
   useMap(cfg.map); // before anything is measured or built: sim and world both read the map in use
   const pace = createPace(STEP);
   const sim = createSim({ mode: opts.mode || 'attract', home: lite, config: cfg, onEvent: handle });
-  let world = createWorld(renderer, cfg, { lite });
+  let world = createWorld(renderer, cfg, { lite, place: opts.place }), shut = !!opts.place; // shut: nothing is drawn until the shaders are there
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
   let effective = resolveQuality(cfg.quality), scale = strong && !isPhone() && (lite || cfg.quality === 'auto') ? Math.sqrt(SHARP) : 1, ceil = Infinity;
@@ -58,12 +77,12 @@ export function createRedline(canvas, opts = {}) {
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.setSize(w, h); world.resize(w, h); world.sizeMirror(w * pr, h * pr);
   }
   const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
-  try { world.precompile(); } catch { /* best effort */ }
+  let shaders = Promise.resolve(); try { if (shut) shaders = world.precompiled(); else world.precompile(); } catch { /* best effort */ }
   resize();
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
-  function changeMap() {
+  function changeMap(laid) {
     useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
-    sim.setGhost(null); sim.reset(); world.applyConfig(cfg); world.move();
+    sim.setGhost(null); sim.reset(); world.applyConfig(cfg); world.move(laid);
     try { world.precompile(); } catch { /* best effort */ }
     world.snap();
   }
@@ -160,6 +179,7 @@ export function createRedline(canvas, opts = {}) {
   /** the scene as it is between two steps of the game (pace.js) */
   function move(dt) { pace.show(sim.S); try { world.update(sim, dt, fx); } finally { pace.back(sim.S); } }
   function draw(dt) {
+    if (shut) return;
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
     move(dt);
     const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
@@ -184,11 +204,13 @@ export function createRedline(canvas, opts = {}) {
   const rate = (S) => (S.slow > 0 ? 0.3 : 1);
   function advanceSim(dt) { if (fx.view === 'showroom' || fx.view === 'photo' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
+  let laying = null; // another map, being laid from the menu
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now;
     if (paused || lost) return;
+    if (laying && frameAvg > 34) return; // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed();
     const dt = Math.min(raw, 0.05);
     advanceSim(dt); pass(dt); stepOutro(dt); sound();
@@ -241,8 +263,15 @@ export function createRedline(canvas, opts = {}) {
   const clearInput = () => Object.keys(input).forEach((k) => { input[k] = typeof input[k] === 'boolean' ? false : 0; });
   const music = () => cfg.music && (!cfg.radio || cfg.radio === 'synth');
 
+  async function lay(L) {
+    while (!L.place.some(9)) { await breathe(); if (laying !== L) return; }
+    await Promise.race([renderer.compileAsync(L.place.root, world.camera, new THREE.Scene()), new Promise((r) => { setTimeout(r, 10000); })]).catch(() => {});
+    if (laying === L) api.configure(L.next);
+  }
+
   const api = {
     input,
+    shaders, open() { shut = false; if (stillNow()) still(); },
     start() { if (!stillNow()) start(); },
     pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
     resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
@@ -268,9 +297,13 @@ export function createRedline(canvas, opts = {}) {
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
       if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },
-    configure(next) {
+    /** soon: another map may take its time. It is laid beside the one you look at and changes places with it when it is ready */
+    configure(next, soon = false) {
+      const to = mapOf(next.map || cfg.map); let laid = null;
+      if (soon && running && !shut && to !== mapOf(cfg.map)) { if (laying?.id === to) laying.next = next; else { laying?.place.free(); laying = { id: to, next, place: createPlace(to, lite, cfg.quality) }; lay(laying); onEvent({ type: 'laying', on: true }); } return; }
+      if (laying) { if (laying.id === to) laid = laying.place.now(); else laying.place.free(); laying = null; onEvent({ type: 'laying', on: false }); }
       const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
-      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(); else world.applyConfig(cfg);
+      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(cfg);
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
       if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); scale = 1; ceil = Infinity; rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
@@ -293,9 +326,9 @@ export function createRedline(canvas, opts = {}) {
     quality: () => effective,
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
     ways: () => ways, mapId: () => mapId, get lens() { return post.lens; }, get mode() { return sim.mode; },
-    destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); audio?.quiet(); radio?.quiet(); audio?.musicStop(); post.dispose(); world.dispose(); renderer.dispose(); },
+    destroy() { running = false; laying?.place.free(); laying = null; cancelAnimationFrame(raf); ro.disconnect(); audio?.quiet(); radio?.quiet(); audio?.musicStop(); post.dispose(); world.dispose(); renderer.dispose(); },
   };
   ro.observe(canvas);
-  if (stillNow()) still();
+  if (stillNow() && !shut) still();
   return api;
 }

@@ -74,6 +74,8 @@ export function createPlace(id, lite, quality = 'high') {
   Object.assign(P, {
     /** all of it, now */
     now() { while (!made) made = step(); return P; },
+    /** as much of it as fits in so many milliseconds. True when all of it stands */
+    some(ms) { const t0 = performance.now(); while (!made && performance.now() - t0 < ms) made = step(); return made; },
     /**
      * The same while somebody drives: call it every frame with how many milliseconds it may take. First the work, then the shaders, then one
      * thing after another is handed to the graphics card in a picture nobody sees. Says true when it can come into view without a hitch.

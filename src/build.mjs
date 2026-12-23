@@ -14,7 +14,7 @@ const SITE = join(here, '..');
 const ROOT = process.env.OUT_DIR ? resolve(process.env.OUT_DIR) : SITE;
 const OUT = join(ROOT, 'assets');
 const gameCss = existsSync(join(here, 'src/styles/games')) ? readdirSync(join(here, 'src/styles/games')).filter((f) => f.endsWith('.css')).sort().map((f) => 'src/styles/games/' + f) : [];
-const CSS = ['src/styles/tokens.css', 'src/styles/site.css', 'src/styles/play.css', 'src/styles/comic.css', 'src/styles/arcade.css', 'src/styles/chhat.css', ...gameCss].filter((f) => existsSync(join(here, f)));
+const CSS = ['src/styles/type-jp.css', 'src/styles/tokens.css', 'src/styles/site.css', 'src/styles/play.css', 'src/styles/comic.css', 'src/styles/arcade.css', 'src/styles/chhat.css', ...gameCss].filter((f) => existsSync(join(here, f)));
 
 mkdirSync(ROOT, { recursive: true });
 rmSync(OUT, { recursive: true, force: true });
