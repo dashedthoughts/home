@@ -97,6 +97,34 @@
 .rl-mark--safe circle { fill: #04100c; stroke: #a8ffd8; stroke-width: 2.4; }
 .rl-mark--safe path { stroke: #a8ffd8; fill: none; stroke-width: 3; }
 .rl-ask.safe { box-shadow: inset 4px 0 0 #a8ffd8; }
+/* what they say on the radio goes under it */
+.rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 196px); }
+@media (max-height: 520px) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 138px); } .rl-police--touch .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 190px); } .rl-police--touch .rl-den b { display: none !important; } }
+@media (max-aspect-ratio: 9/10) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 300px); } }
 /* the held breath: only the heat, going down, and a word on how to leave */
 .rl--hid .rl-pausebtn, .rl--hid .rl-viewbtn, .rl--hid .rl-mapbtn, .rl--hid .rl-dial, .rl--hid .rl-fm--drive, .rl--hid .rl-how, .rl--hid .rl-touch, .rl--hid .rl-tl, .rl--hid .rl-tr, .rl--hid .rl-bl, .rl--hid .rl-sign { visibility: hidden; }
 @media (max-height: 520px) { .rl-den svg { width: 24px; height: 23px; } .rl-den b { font-size: .9rem !important; } .rl-den span { font-size: .86rem !important; } }
+
+/* ---- caught: the cut scene and the numbers after it (BustedCard.jsx) */
+.rl--nabbed .rl-hud, .rl--nabbed .rl-dials, .rl--nabbed .rl-fm, .rl--nabbed .rl-slit, .rl--nabbed .rl-toast, .rl--nabbed .rl-how, .rl--nabbed .rl-touch, .rl--nabbed .rl-pausebtn, .rl--nabbed .rl-viewbtn, .rl--nabbed .rl-mapbtn { visibility: hidden !important; pointer-events: none !important; }
+.rl-nab { --bar: max(11vh, 44px); position: absolute; inset: 0; z-index: 5; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+.rl-nab::before, .rl-nab::after { content: ''; position: absolute; left: 0; right: 0; height: var(--bar); background: #05060a; pointer-events: none; transition: transform 420ms ease; }
+.rl-nab::before { top: 0; animation: rl-bar 380ms ease both; } .rl-nab::after { bottom: 0; animation: rl-bar2 380ms ease both; }
+.rl-nab.done::before { transform: translateY(-100%); animation: none; } .rl-nab.done::after { transform: translateY(100%); animation: none; }
+@keyframes rl-bar { from { transform: translateY(-100%); } } @keyframes rl-bar2 { from { transform: translateY(100%); } }
+.rl-nab__say { position: absolute; z-index: 1; left: var(--g); right: var(--g); bottom: 0; height: var(--bar); display: flex; align-items: center; justify-content: center; gap: .6em; margin: 0; text-align: center; font-size: clamp(1.05rem, 2vw, 1.45rem); line-height: 1.15; animation: rl-fade 200ms both; }
+.rl-nab__say b { color: #b9adff; white-space: nowrap; }
+.rl-nab__skip { position: absolute; right: var(--g); top: 0; height: var(--bar); display: flex; align-items: center; z-index: 1; font-size: 1rem; line-height: 1.2; color: #b9bbc4; animation: rl-fade 300ms 500ms both; }
+.rl-nab section { position: absolute; left: clamp(var(--g), 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(420px, calc(100vw - 2 * var(--g))); display: flex; flex-direction: column; gap: 16px; }
+.rl-nab.done { background: linear-gradient(90deg, rgba(5, 6, 10, .86), rgba(5, 6, 10, .6) 32%, transparent 56%); animation: rl-fade 260ms both; }
+.rl-nab h2 { margin: 0; font: 700 clamp(3.4rem, 8vw, 5.6rem) / .82 var(--f-display); letter-spacing: -.01em; }
+.rl-nab h2 span { display: inline-block; padding: .1em .16em .12em; margin-left: -.02em; color: #fff; background: #d3102f; transform: rotate(-4deg); transform-origin: 0 100%; animation: rl-stamp 190ms cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes rl-stamp { from { transform: rotate(-9deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } }
+.rl-nab section > p { margin: 0; font-size: 1.3rem; line-height: 1.25; font-weight: 500; } .rl-nab .rl-nab__note { font-size: 1.05rem; color: #c3c6d0; }
+.rl-nab dl { display: flex; gap: 28px; margin: 0; } .rl-nab dl div { display: flex; flex-direction: column; gap: 3px; } .rl-nab dt { font-size: 1.05rem; color: #c3c6d0; } .rl-nab dd { margin: 0; font-size: 2.1rem; font-weight: 700; line-height: 1; } .rl-nab .lost dd { color: #ff6d7c; }
+.rl-nab__heat { display: flex; align-items: center; gap: 12px; font-size: 1.15rem; font-weight: 700; } .rl-nab__heat ol { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; } .rl-nab__heat li { width: 30px; height: 9px; background: rgba(255, 255, 255, .16); transform: skewX(-20deg); } .rl-nab__heat li.on { background: #ff4056; }
+.rl-nab__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+@media (max-height: 480px) { .rl-nab section { gap: 9px; width: min(360px, 52vw); } .rl-nab h2 { font-size: 3rem; } .rl-nab section > p { font-size: 1.12rem; } .rl-nab .rl-nab__note { font-size: 1rem; } .rl-nab dd { font-size: 1.6rem; } .rl-nab dt { font-size: 1rem; } .rl-nab__btns .rl-btn { min-height: 44px; padding: 0 14px !important; } }
+@media (max-aspect-ratio: 9/10) { .rl-nab section { left: var(--g); right: var(--g); width: auto; top: auto; bottom: calc(var(--g) + env(safe-area-inset-bottom, 0px)); transform: none; } .rl-nab.done { background: linear-gradient(0deg, rgba(5, 6, 10, .93) 38%, rgba(5, 6, 10, .45) 58%, transparent 72%); } .rl-nab__btns .rl-btn { flex: 1 1 40%; } .rl-nab__btns .rl-btn--go { flex-basis: 100%; } .rl-nab { --bar: 15vh; } }
+.rl--calm .rl-nab::before, .rl--calm .rl-nab::after, .rl--calm .rl-nab h2 span { animation: rl-fade 500ms both; }
+@media (prefers-reduced-motion: reduce) { .rl-nab::before, .rl-nab::after, .rl-nab h2 span { animation: rl-fade 500ms both; transition: none; } }

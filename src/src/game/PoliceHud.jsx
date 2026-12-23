@@ -89,7 +89,6 @@ export function policeNews(e, say) {
       const [a, b] = fill(e.bored ? W.bored : W.escaped, e.bounty); say(a, best && old ? `${b}. ${W.best}` : b, 'good', 2800); break;
     }
     case 'complete': case 'over': if (e.chase?.kept) remember(e.chase); break;
-    case 'nabbed': if (!e.over) say(...fill(W.busted, e.lost), 'bad', 3000); break;
     case 'safe': say(...(e.chase ? fill(W.safeIn, e.bounty) : W.safeRest), 'good', 3200); break;
     case 'safe-shut': say(...W[e.why === 'seen' ? 'safeShutSeen' : 'safeShutUsed'], 'bad', 1900); break;
     default:
