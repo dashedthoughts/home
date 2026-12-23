@@ -31,7 +31,7 @@ export function createWarm(renderer, scene, camera) {
   }
   function settle() {
     if (!waiting.length) return true;
-    waiting = waiting.filter((k) => { if (!k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); k.state = 2; for (const o of k.held) if (matsOf(o).every((m) => (kinds.get(NAME(o, m))?.state ?? 0) === 2)) o.layers.mask = 1; k.held = []; k.o = k.m = null; return false; });
+    waiting = waiting.filter((k) => { if (k.prog.program) { if (!k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; for (const o of k.held) if (matsOf(o).every((m) => (kinds.get(NAME(o, m))?.state ?? 0) === 2)) o.layers.mask = 1; k.held = []; k.o = k.m = null; return false; });
     return !waiting.length;
   }
   const rest = () => { const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };

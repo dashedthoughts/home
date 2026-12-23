@@ -45,7 +45,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
   const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
   let me = null;
-  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram.isReady())) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there: until then you drive from outside
+  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
+  let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
   function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: 1 }); me.root.traverse((o) => { o.userData.now = true; }); add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
@@ -258,7 +259,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play';
     // the hero car
-    { const was = seated; seated = play && fx.cam === 'cockpit' && inside(); if (was !== seated) cam.first = true; } me.root.visible = !seated && !(play && me.bike && fx.cam === 'bonnet');
+    { const was = seated; seated = play && fx.cam === 'cockpit' && sit(); if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !seated && !(play && me.bike && fx.cam === 'bonnet');
     me.leanNow = me.bike ? B.lean : 0; // the sim leans the bike: the lean leads the turn
     seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0);
     const steer = clamp(B.delta * (me.bike ? 1 : 1.15), -0.62, 0.62); // the real angle of the front wheels, slides and all
@@ -418,10 +419,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     snap() { cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     time: () => look, sizeMirror,
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },
-    /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need).
+    /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need). The seat first: its shaders take longest.
      *  Call the first with the milliseconds it may take until it says true, then the next */
     all: () => makeLater(),
-    stock: () => [makeLater, ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); }), all(inside)],
+    stock: () => [all(inside), makeLater, ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     spare: sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })()), wipe: wipe.material,
     /** another map at once, from the menu. circuit.js already has it in use */
