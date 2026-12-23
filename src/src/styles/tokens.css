@@ -64,6 +64,19 @@
   --container: 1200px;
   --gutter: clamp(16px, 4vw, 40px);
 
+  /* ---- the screen's own edges: nothing to press or read lies closer than this (notch, round corners, home bar) ----
+     The two phone conditions, written the same way everywhere, never both at once:
+       upright      @media (max-width: 760px) and (orientation: portrait)
+       on its side  @media (max-height: 500px) and (orientation: landscape) */
+  --sl: max(14px, env(safe-area-inset-left, 0px));
+  --sr: max(14px, env(safe-area-inset-right, 0px));
+  --st: max(14px, env(safe-area-inset-top, 0px));
+  --sb: max(14px, env(safe-area-inset-bottom, 0px));
+
+  /* ---- size of menus and dials on big screens: 1 up to 1536 x 960, 1.67 at 2560 x 1440, never over 1.75.
+     A plain number, calc(1rem * var(--ui)). Not used by anything yet ---- */
+  --ui: 1;
+
   /* ---- edges ---- */
   --bw: 3px;
   --bw-thin: 1px;
@@ -86,6 +99,10 @@
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   color-scheme: dark;
+}
+
+@supports (width: calc(1px * tan(atan2(100vw, 1px)))) {
+  :root { --ui: clamp(1, min(tan(atan2(100vw, 1536px)), tan(atan2(100vh, 820px))), 1.75); }
 }
 
 /* ---- mood: outrun · sunset synthwave. Roles swap, plus a sunset sky behind the page ---- */
