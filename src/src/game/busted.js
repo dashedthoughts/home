@@ -112,11 +112,11 @@ export const WORDS = {
   },
 };
 /**
- * the numbers, the one line, and what the officer says. e = the event the police send when they have you: { lost, time, heat, takedowns, over };
+ * the numbers, the one line, and what the officer says. e = the event the police send when they have you: { lost, time, heat, takedowns, over, captain (she is there herself) };
  * den = the nearest safe house then, if there was one; bank = what you had put away before
  */
 export function report(e, den = null, bank = 0, pick = Math.random()) {
   const L = WORDS.lines, O = WORDS.officer, nice = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase()), one = (a) => a[Math.min(a.length - 1, Math.floor(pick * a.length))], num = (n) => Math.round(n).toLocaleString('en-GB');
-  const line = den && den.why !== 'used' && den.dist < 900 && den.dist > 30 ? one(L.house).replace('{house}', nice(den.name)).replace('{n}', String(Math.round(den.dist / 10) * 10)) : e.heat >= 5 ? one(L.captain) : e.takedowns >= 2 ? one(L.wrecked).replace('{n}', String(e.takedowns)) : e.time < 25 ? one(L.short) : e.lost >= 4000 ? one(L.rich).replace('{n}', num(e.lost)) : one(L.plain);
-  return { time: e.time, heat: Math.min(5, Math.max(1, Math.floor(e.heat))), wrecked: e.takedowns, lost: Math.round(e.lost), over: !!e.over, line, officer: one(e.heat >= 5 ? O.captain : e.heat >= 3 ? O.high : O.low), note: e.over ? WORDS.race : bank > 0 ? WORDS.bank.replace('{n}', num(bank)) : '' };
+  const line = den && den.why !== 'used' && den.dist < 900 && den.dist > 30 ? one(L.house).replace('{house}', nice(den.name)).replace('{n}', String(Math.round(den.dist / 10) * 10)) : e.captain ? one(L.captain) : e.takedowns >= 2 ? one(L.wrecked).replace('{n}', String(e.takedowns)) : e.time < 25 ? one(L.short) : e.lost >= 4000 ? one(L.rich).replace('{n}', num(e.lost)) : one(L.plain);
+  return { time: e.time, heat: Math.min(5, Math.max(1, Math.floor(e.heat))), wrecked: e.takedowns, lost: Math.round(e.lost), over: !!e.over, line, officer: one(e.captain ? O.captain : e.heat >= 3 ? O.high : O.low), note: e.over ? WORDS.race : bank > 0 ? WORDS.bank.replace('{n}', num(bank)) : '' };
 }

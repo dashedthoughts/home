@@ -79,7 +79,7 @@ export function createBusted(h) {
         shades.add(x, g + 0.014, z, 0.75, BLACK, 0.75, 0.75, O.h); if (O.back) shades.add(x + Math.sin(O.h) * 1.25, g + 0.013, z - Math.cos(O.h) * 1.25, 0.62, BLACK, 0.5, 2.7, O.h); // and the long shadow their headlamps give them
       }
       // the lens
-      const q = P.shots[A.i], u = A.i === 3 ? A.u : A.u * A.u * (3 - 2 * A.u); camera.position.set(mix(q.p0[0], q.p1[0], u), mix(q.p0[1], q.p1[1], u), mix(q.p0[2], q.p1[2], u)); camera.up.set(0, 1, 0); if (q.last) camera.up.set(Math.sin(P.st.h), 0, -Math.cos(P.st.h)); camera.lookAt(mix(q.t0[0], q.t1[0], u), mix(q.t0[1], q.t1[1], u), mix(q.t0[2], q.t1[2], u)); camera.fov = h.fovFor(q.fov); if (A.i === 3) { h.shift.x = frame.x; h.shift.y = frame.y; } // beside the numbers
+      const q = P.shots[A.i], u = A.i === 3 ? A.u : A.u * A.u * (3 - 2 * A.u); camera.position.set(mix(q.p0[0], q.p1[0], u), mix(q.p0[1], q.p1[1], u), mix(q.p0[2], q.p1[2], u)); camera.up.set(0, 1, 0); if (q.last) camera.up.set(Math.sin(P.st.h), 0, -Math.cos(P.st.h)); camera.lookAt(mix(q.t0[0], q.t1[0], u), mix(q.t0[1], q.t1[1], u), mix(q.t0[2], q.t1[2], u)); camera.fov = h.fovFor(q.fov * (A.i < 2 && camera.aspect < 0.9 ? 1.35 : 1)); /* an upright phone would cut the car in half */ if (A.i === 3) { h.shift.x = frame.x; h.shift.y = frame.y; } // beside the numbers
       h.police.cone(camera.position); return blackAt(t, still);
     },
   };

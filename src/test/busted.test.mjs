@@ -27,7 +27,7 @@ if (!only) {
   });
   check('the numbers and the line fit what happened, in plain words', () => {
     const e = { lost: 5210.4, time: 83, heat: 3.6, takedowns: 0, over: false }, den = { name: 'SHED NINE', dist: 412, why: 'seen' }; assert.ok(/Shed Nine/.test(report(e, den).line) && /410/.test(report(e, den).line)); assert.ok(!/Shed/.test(report(e, { ...den, why: 'used' }).line), 'a shut door is no comfort'); assert.equal(report(e).lost, 5210); assert.equal(report(e).heat, 3);
-    assert.ok(/Arakawa/.test(report({ ...e, heat: 5 }).line)); assert.ok(/2/.test(report({ ...e, takedowns: 2 }, null, 0, 0).line)); assert.ok(/12,300/.test(report(e, null, 12300).note)); assert.equal(report({ ...e, over: true }, null, 900).note, WORDS.race); assert.ok(WORDS.lines.short.includes(report({ ...e, time: 12 }).line));
+    assert.ok(/Arakawa/.test(report({ ...e, heat: 5, captain: true }).line)); assert.ok(!/Arakawa/.test(report({ ...e, heat: 5 }).line), 'only when she is really there'); assert.ok(/2/.test(report({ ...e, takedowns: 2 }, null, 0, 0).line)); assert.ok(/12,300/.test(report(e, null, 12300).note)); assert.equal(report({ ...e, over: true }, null, 900).note, WORDS.race); assert.ok(WORDS.lines.short.includes(report({ ...e, time: 12 }).line));
     const all = []; (function walk(o) { for (const v of Object.values(o)) typeof v === 'string' ? all.push(v) : walk(v); })(WORDS); for (const s of all) assert.ok(!/[\u2013\u2014]/.test(s) && s.length < 64, s);
     for (let p = 0; p < 1; p += 0.05) for (const h of [1, 3, 5]) for (const t of [10, 90]) for (const k of [0, 3]) { const r = report({ lost: 10, time: t, heat: h, takedowns: k }, null, 0, p); assert.ok(r.line && r.officer && !/[{}]/.test(r.line + r.officer + r.note)); }
   });
