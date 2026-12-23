@@ -256,8 +256,8 @@ function StampBar({ g, ui }) {
   const pickLetter = (ch, col = neon) => { setTxt(ch); g.letter(ch, col); };
   return (
     <div className="m-tray" role="toolbar" aria-label="Pieces">
-      <div className="m-tray__tabs" role="tablist">
-        {[...groups, 'Signs'].map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{k}</button>)}
+      <div className="m-tray__tabs">
+        <div className="m-tray__names" role="tablist">{[...groups, 'Signs'].map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={(e) => { setTab(k); const b = e.currentTarget, n = b.parentElement; n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }}>{k}</button>)}</div>
         <button type="button" className="m-turn" title="Turn the piece (R)" onClick={() => { g.audio.click(); g.set({ stampRot: (ui.stampRot + 1) % 4 }); }}><Icon n="turn" s={18} />Turn</button>
       </div>
       {tab !== 'Signs' ? (
@@ -469,10 +469,12 @@ function PhotoPanel({ g, ui }) {
   const r = g.request, forTrain = r && r.photo && !ui.reqDone;
   useEffect(() => { if (!forTrain) return undefined; const id = setInterval(tick, 250); return () => clearInterval(id); }, [forTrain]);
   const wait = forTrain ? Math.ceil(g.trainIn()) : 0;
+  useEffect(() => { if (matchMedia('(max-width: 760px) and (orientation: portrait)').matches && ui.fov === 45) g.set({ fov: 75 }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- upright the frame is only a band across the screen: a wider lens fills it as well
   const shoot = () => {
     if (card) return;
     g.audio.click(); g.audio.click(); setFlash((n) => n + 1);
-    const shot = g.renderer.print(1392, 812, { tilt: ui.tilt, focus: 0.55, bloom: 0.8, vignette: 0.4, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });
+    const [w, h] = g.renderer.size, zoom = w < h ? h / (w / 1392 * 812) : 1; // upright: what stands in the frame, not a much wider picture
+    const shot = g.renderer.print(1392, 812, { zoom, tilt: ui.tilt, focus: 0.55, bloom: 0.8, vignette: 0.4, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });
     const t = TEMPLATES[ui.template];
     const c = postcard(shot, { hour: fmtHour(ui.hour), place: ui.template === 'tokyo' ? 'The block' : t ? t.name : 'The block', n: g.req.done.length, weather: ui.snow ? 'snow' : ui.rain ? 'rain' : '' });
     setCard(c.toDataURL('image/jpeg', 0.92)); g.onPhoto();

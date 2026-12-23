@@ -793,7 +793,8 @@ export class Game {
     const v = (this._pv || (this._pv = new THREE.Vector3())).set(p.x, p.y + 4.6 * (p.look.scale || 1), p.z).project(R.camera);
     const [w, h] = R.size, top = this.touch ? (w > h ? 112 : 164) : 0, vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 && (0.5 - v.y * 0.5) * h > top; // on a phone not under the strip, which says the same
     pin.style.opacity = vis ? 1 : 0; pin.style.pointerEvents = vis ? 'auto' : 'none';
-    if (vis) pin.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - (this.reduced ? 0 : Math.abs(Math.sin(this.sim.t * 2.4)) * 6)).toFixed(1)}px)`;
+    const edge = !this.touch ? 0 : w > h ? 82 : 36; // on a phone never half off the glass
+    if (vis) pin.style.transform = `translate(${clamp((v.x * 0.5 + 0.5) * w, edge, w - edge).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - (this.reduced ? 0 : Math.abs(Math.sin(this.sim.t * 2.4)) * 6)).toFixed(1)}px)`;
   }
   /** the size the stage took since the last picture. → was there a new one? */
   _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
