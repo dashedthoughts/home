@@ -1,24 +1,20 @@
 // REDLINE audio · everything is synthesized with WebAudio (no files, no licensing).
 // Created lazily on the first user gesture (browsers block audio before that).
 
-const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
-
-// A short original synth loop in A minor: bass on 8ths, a sparse arp on 16ths.
-const BPM = 112;
-const BASS = [45, 45, 57, 45, 43, 43, 55, 43, 41, 41, 53, 41, 43, 43, 55, 47];
-const ARP = [69, 72, 76, 72, 67, 71, 74, 71, 65, 69, 72, 69, 67, 71, 74, 79];
+import { createMusic, TRACKS } from './music.js';
 
 export function createAudio() {
   let ac = null;
   let master, sfxBus, musicBus, noiseBuf, echoSend, inTunnel = false, E = null;
   let cfg = { sound: true, music: true, volume: 0.7 };
-  let musicOn = false, nextNote = 0, step = 0, timer = 0;
+  let mu = null, musicOn = false, timer = 0, want = 0, muffled = 0, feelV = 0.4, feelN = false; const heard = new Set();
+  const told = () => heard.forEach((f) => f());
 
   function init() {
     if (ac) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
-    ac = new AC();
+    ac = new AC(); ac.onstatechange = told;
     master = ac.createGain();
     master.connect(ac.destination);
     const comp = ac.createDynamicsCompressor();
@@ -39,8 +35,8 @@ export function createAudio() {
     tone.frequency.value = 1800;
     sfxBus.connect(echoSend); echoSend.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(comp);
     musicBus = ac.createGain();
-    musicBus.gain.value = 0.32;
-    musicBus.connect(comp);
+    musicBus.gain.value = 0.42;
+    musicBus.connect(master); // it has its own compressor
 
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -70,7 +66,7 @@ export function createAudio() {
   function apply() {
     if (!ac) return;
     master.gain.setTargetAtTime(cfg.sound ? cfg.volume * 1.6 : 0, ac.currentTime, 0.05);
-    musicBus.gain.setTargetAtTime(cfg.music ? 0.32 : 0, ac.currentTime, 0.1);
+    musicBus.gain.setTargetAtTime(cfg.music ? 0.42 : 0, ac.currentTime, 0.1);
   }
 
   function env(g, t, a, peak, dcy) {
@@ -111,62 +107,11 @@ export function createAudio() {
     s.stop(t + dur + 0.05);
   }
 
-  // ---- music scheduler (lookahead) ----
-  function schedule() {
-    if (!musicOn || !ac) return;
-    const spb = 60 / BPM / 4; // 16th note
-    while (nextNote < ac.currentTime + 0.15) {
-      const i = step % 16;
-      const bar = Math.floor(step / 16) % 4;
-      if (i % 2 === 0) {
-        const n = BASS[(bar * 4 + i / 2) % 16];
-        const o = ac.createOscillator();
-        const f = ac.createBiquadFilter();
-        const g = ac.createGain();
-        o.type = 'sawtooth';
-        o.frequency.value = NOTE(n - 12);
-        f.type = 'lowpass';
-        f.frequency.setValueAtTime(900, nextNote);
-        f.frequency.exponentialRampToValueAtTime(160, nextNote + spb * 1.8);
-        env(g, nextNote, 0.005, 0.35, spb * 1.8);
-        o.connect(f); f.connect(g); g.connect(musicBus);
-        o.start(nextNote); o.stop(nextNote + spb * 2);
-      }
-      if (i % 4 === 0) {
-        // kick
-        const o = ac.createOscillator();
-        const g = ac.createGain();
-        o.frequency.setValueAtTime(140, nextNote);
-        o.frequency.exponentialRampToValueAtTime(42, nextNote + 0.12);
-        env(g, nextNote, 0.002, 0.6, 0.16);
-        o.connect(g); g.connect(musicBus);
-        o.start(nextNote); o.stop(nextNote + 0.2);
-      }
-      if (i === 4 || i === 12) {
-        // snare: noise burst
-        const s = ac.createBufferSource();
-        s.buffer = noiseBuf;
-        const f = ac.createBiquadFilter();
-        f.type = 'highpass';
-        f.frequency.value = 1800;
-        const g = ac.createGain();
-        env(g, nextNote, 0.002, 0.22, 0.12);
-        s.connect(f); f.connect(g); g.connect(musicBus);
-        s.start(nextNote, Math.random() * 0.5); s.stop(nextNote + 0.15);
-      }
-      if (bar >= 2 || i % 2 === 1) {
-        const o = ac.createOscillator();
-        const g = ac.createGain();
-        o.type = 'square';
-        o.frequency.value = NOTE(ARP[(i + bar * 3) % 16]);
-        env(g, nextNote, 0.003, 0.05, spb * 0.9);
-        o.connect(g); g.connect(musicBus);
-        o.start(nextNote); o.stop(nextNote + spb);
-      }
-      nextNote += spb;
-      step++;
-    }
-  }
+  // ---- the radio: music.js writes a quarter of a second ahead; this keeps it fed
+  function pumpMusic() { if (musicOn && mu && ac.state === 'running' && mu.run(ac.currentTime + 0.28)) { want = mu.index(); told(); } }
+  function play(i, bar = 0) { want = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length; if (musicOn && mu) mu.start(want, bar); told(); }
+  // nobody wants a radio playing in a tab they cannot see
+  let hid = false; document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { if (ac.state === 'running') { hid = true; ac.suspend(); } } else if (hid) { hid = false; ac.resume(); } });
 
   return {
     unlock() {
@@ -177,17 +122,18 @@ export function createAudio() {
       cfg = { ...cfg, ...c };
       apply();
     },
-    musicStart() {
-      if (!ac || musicOn) return;
-      musicOn = true;
-      nextNote = ac.currentTime + 0.05;
-      step = 0;
-      timer = setInterval(schedule, 40);
+    /** for the police sounds: the context, where effects go, and a second of noise. Null until the page is allowed to make sound */
+    bus: () => (ac && ac.state === 'running' && cfg.sound ? { ac, out: sfxBus, noise: noiseBuf } : null),
+    musicStart() { if (!ac || musicOn) return; mu ||= createMusic(ac, musicBus); musicOn = true; mu.start(want); mu.feel(feelV, feelN, muffled); clearInterval(timer); timer = setInterval(pumpMusic, 60); pumpMusic(); told(); },
+    musicStop() { if (!musicOn) return; musicOn = false; clearInterval(timer); mu?.stop(); told(); },
+    /** the radio, for the panel and the dashboard */
+    radio: {
+      tracks: TRACKS.map(({ id, name, mood, bpm }) => ({ id, name, mood, bpm })), index: () => want, playing: () => musicOn && !!ac && ac.state === 'running', progress: () => (musicOn && mu ? mu.progress() : 0),
+      next: () => play(want + 1), prev: () => play(want - 1), set: (id) => { const i = TRACKS.findIndex((t) => t.id === id); if (i >= 0 && i !== want) play(i); },
+      levels(out) { if (musicOn && mu) return mu.levels(out); out.fill(0); return out; }, on(f) { heard.add(f); return () => heard.delete(f); },
     },
-    musicStop() {
-      musicOn = false;
-      clearInterval(timer);
-    },
+    /** how the drive feels to the music: speed 0..1, nitrous, and whether it should sound far off (paused) */
+    feel(v, nos, paused) { feelV = v; feelN = nos; muffled = paused ? 2 : inTunnel ? 1 : 0; mu?.feel(v, nos, muffled); },
     tunnel(on) {
       if (!ac || on === inTunnel) return;
       inTunnel = on;
@@ -249,6 +195,21 @@ export function createAudio() {
         case 'shift':
           noise(0.07, 0.12, 900, 300, 'lowpass'); tone('square', 120, 60, 0.06, 0.09);
           break;
+        case 'perfect': // the change, and a bright tick for getting it right
+          noise(0.05, 0.13, 1100, 300, 'lowpass'); tone('square', 140, 60, 0.05, 0.1); tone('triangle', 1568, 1568, 0.07, 0.07, 0.02);
+          break;
+        case 'purge': // the lines are bled before the shove
+          noise(0.34, 0.2, 6400, 2600, 'highpass');
+          break;
+        case 'clutch':
+          noise(0.06, 0.16, 700, 220, 'lowpass'); tone('sawtooth', 190, 420, 0.16, 0.06, 0.02);
+          break;
+        case 'chain-up':
+          tone('triangle', 520 * 2 ** (Math.min(8, p) / 12), 780 * 2 ** (Math.min(8, p) / 12), 0.09, 0.08);
+          break;
+        case 'chain-lost':
+          tone('triangle', 330, 150, 0.22, 0.09);
+          break;
         case 'pop':
           noise(0.05, 0.14, 500, 160, 'lowpass'); noise(0.04, 0.1, 700, 200, 'lowpass', 0.07);
           break;
@@ -275,7 +236,7 @@ export function createAudio() {
     },
     destroy() {
       musicOn = false;
-      clearInterval(timer);
+      clearInterval(timer); mu = null;
       if (ac) ac.close();
       ac = null;
     },

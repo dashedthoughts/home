@@ -1,10 +1,8 @@
 // REDLINE · every line a player reads during a run lives here. Plain and short: one idea, no wordplay you have to decode.
-// The story: ten case files are loose on the Kite Bay Loop tonight. Pick them up before sunrise. Three other couriers want them too.
+// The story: ten case files are loose on the loop tonight, whichever city it is. Pick them up before sunrise. Three other couriers want them too.
 export const STORY = {
   title: 'Ten case files are loose on the loop tonight. Race the other couriers, and pick them up on the way.',
   fileOpen: 'Case file {n} of 10', fileLast: 'That is all ten',
-  police: ['Police behind you', 'Outrun them, or keep moving above 60 km/h'],
-  escaped: ['You lost them', 'Boost refilled'],
   final: ['Final lap', ''],
   mistake: '{who} braked too late',
 };
@@ -18,11 +16,36 @@ export const ENDS = {
   busted: { title: 'Busted', line: 'They boxed you in. Next time, do not stop.' },
   zen: { title: 'Sunrise', line: 'Nothing to win. Nice drive, though.' },
   park: { title: 'Parked', line: 'The city is not going anywhere.' },
+  speed: { win: '{v}. Nobody went faster.', lose: '{v}. {who} did {m}.' },
+  drift: { win: '{v} points. Nobody scored more.', lose: '{v} points. {who} has {m}.' },
+  duel: { won: 'You beat {who}', lost: '{who} won', clear: ['You got 100 m clear.', '{who} got 100 m clear of you.'], line: ['First to the finish.', 'First to the finish. Stay close and wait for a mistake.'] },
   files: { title: 'All ten files', line: 'Every case file is home. That is the whole portfolio.' },
 };
+/** the first line of a race, by kind: what wins it */
+export const GOAL = { circuit: '{n} laps', sprint: 'First to the finish wins', duel: 'Cross first, or get 100 m clear', speed: 'Your highest speed counts', drift: 'Your drift points count' };
 export const HOW = [
   { id: 'steer', keys: '← →', touch: 'Slide your left thumb to steer', text: 'Steer' },
   { id: 'brake', keys: '↓', touch: 'Hold BRAKE before the corner', text: 'Brake before the corner' },
   { id: 'drift', keys: 'SPACE', touch: 'Turn and tap DRIFT', text: 'Turn and tap the handbrake to drift' },
-  { id: 'boost', keys: 'SHIFT', touch: 'Tap BOOST', text: 'Drifting fills the boost. Use it' },
+  { id: 'boost', keys: 'SHIFT', touch: 'Tap NITRO', text: 'Drifting fills the nitrous. Use it' },
 ];
+
+// ---------------------------------------------------------------- free drive
+export const ROAM = {
+  title: 'Four places, one road. Take any exit, turn round anywhere, find the case files.',
+  start: ['Free drive', 'Take any exit'],
+  heading: ['Next stop, {name}', ['Road radio: the {road} is moving well tonight.', 'Road radio: {name} ahead. Stay on the {road}.', 'Road radio: long tunnel, then {name}.']],
+  chased: 'Road radio: police car in the {road}. Give it room.',
+  arrive: ['{name}', 'New roads ahead'],
+  run: { first: 'Through the tunnel at {v} on average', best: '{v} through the tunnel. Your best', was: '{v} through the tunnel. Your best is {n}', name: 'Average' },
+  allFiles: 'That is all ten on this map', paint: ['New paint: {name}', 'You can change it in a garage'],
+  meet: ['{who} flashed you', 'Want to race?'], race: 'Race {who}',
+  sprintOn: ['Go', 'First to the end of 1.8 km'], sprintWon: ['You beat {who}', '{by} m clear. Wins: {n}'], sprintLost: ['{who} got there first', 'By {by} m'], sprintOff: 'Race called off',
+  zone: '{n} points', best: 'Your best', old: 'Best {n}', camera: '{v} on camera',
+  recover: 'Back on the road',
+  found: ['Race found: {name}', 'Stop at the gate to start it'],
+  stop: { garage: 'Change car', photo: 'Take a photo', gate: 'Race {name}' }, slow: 'Stop for {name}',
+  exit: { 1: 'Exit, keep right', [-1]: 'Exit, keep left' }, cut: { 1: 'Side road, keep right', [-1]: 'Side road, keep left' }, turnIn: 'You are in',
+  kinds: { drift: 'Drift spot', camera: 'Speed camera', garage: 'Garage', photo: 'Lookout', file: 'Case file', race: 'Race' },
+  none: 'No record yet',
+};

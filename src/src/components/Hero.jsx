@@ -16,7 +16,7 @@ export default function Hero() {
     const tall = W / H <= 1.1, nav = document.querySelector('.nav')?.offsetHeight || 61;
     const y = (nav + panel.current.offsetTop) / 2;
     if (tall) box.current.style.setProperty('--car-y', `${Math.round(y)}px`); else box.current.style.removeProperty('--car-y');
-    view.current?.engine?.frame(tall ? { x: 0, y: CAR - y / H, zoom: ZOOM } : null);
+    view.current?.engine?.frame(tall ? { x: 0, y: 0.5 + FOOT - (panel.current.offsetTop || H) / H, zoom: ZOOM } : null);
   }, []);
   useEffect(() => {
     aim();
@@ -97,5 +97,5 @@ export default function Hero() {
   );
 }
 
-// where the chase camera puts the car on a tall screen with a straight lens (share of the height), and how close to bring it
-const CAR = 0.615, ZOOM = 1.05;
+// the backdrop on a tall screen, in shares of its height
+const FOOT = 0.105, ZOOM = 0.8; // wheels just over the headline, the horizon a tenth of the screen above that, the Tower in what is left

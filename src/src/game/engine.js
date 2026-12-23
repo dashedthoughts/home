@@ -2,15 +2,20 @@
 //   createRedline(canvas, { mode: 'attract' | 'play', view, config, lite, reducedMotion, onTick, onEvent })
 import * as THREE from 'three';
 import { createSim, STEP } from './sim.js';
+import { createPace } from './pace.js';
 import { createWorld } from './render/world.js';
 import { createPost } from './render/post.js';
 import { createAudio } from './audio.js';
-import { wrap } from './track/circuit.js';
+import { wrap, sample, paths, useMap, map, mapOf, mapId, ways } from './track/circuit.js';
+import { policeHud } from './police.js';
+import { createPoliceAudio, listen } from './police-audio.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
+import * as CONFIG from './config.js';
 
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
 
+export const CAMS = ['chase', 'cockpit', 'bonnet', 'far'];
 export function webglAvailable() {
   try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch { return false; }
 }
@@ -33,16 +38,18 @@ export function createRedline(canvas, opts = {}) {
   // a real graphics card starts at full sharpness; anything else starts modest and climbs if it has time to spare
   const strong = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return /RTX|GTX 1[06-9]|RX [5-9]\d{3}|Arc.*A[57]|Apple M\d/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch { return false; } })();
 
-  const audio = lite ? null : getAudio();
-  const sim = createSim({ mode: opts.mode || 'attract', config: cfg, onEvent: handle });
-  const world = createWorld(renderer, cfg, { lite });
+  const audio = lite ? null : getAudio(), radio = audio && createPoliceAudio(() => audio.bus());
+  useMap(cfg.map); // before anything is measured or built: sim and world both read the map in use
+  const pace = createPace(STEP);
+  const sim = createSim({ mode: opts.mode || 'attract', home: lite, config: cfg, onEvent: handle });
+  let world = createWorld(renderer, cfg, { lite });
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
   let effective = resolveQuality(cfg.quality), scale = strong && !isPhone() && (lite || cfg.quality === 'auto') ? Math.sqrt(SHARP) : 1, ceil = Infinity;
   let hero = HERO;
   const q = () => (lite ? hero : QUALITY[effective]);
   const pixelRatio = () => { const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight); return Math.max(0.45, Math.min(window.devicePixelRatio || 1, Math.sqrt(q().pixels / (w * h)) * scale)); };
-  const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom });
+  const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: world.cabin });
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
   let post = makePost();
@@ -53,20 +60,49 @@ export function createRedline(canvas, opts = {}) {
   const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
   try { world.precompile(); } catch { /* best effort */ }
   resize();
+  /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
+  function changeMap() {
+    useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
+    sim.setGhost(null); sim.reset(); world.applyConfig(cfg); world.move();
+    try { world.precompile(); } catch { /* best effort */ }
+    world.snap();
+  }
+
+  // ---- free drive: the next map is built while you are in the tunnel that leads to it. The road goes round until it is there (sim.js, tube)
+  let coming = null, idle = 0; const work = { on: false, worst: 0, all: [], swap: 0 };
+  function pass(dt) {
+    const N = sim.S.roam ? sim.S.next : null;
+    if (!N) { if (coming && (idle += dt) > 6) { coming.drop(); coming = null; } return; } // turned back
+    idle = 0; if (coming && coming.id !== N.to) { coming.drop(); coming = null; }
+    if (!coming) { coming = world.prepare(N.to); handle({ type: 'heading', to: N.to, name: N.name, road: N.road }); }
+    const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null);
+    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; work.swap = performance.now() - t; } }
+    work.worst = Math.max(work.worst, performance.now() - t);
+  }
   function rebuild() { post.dispose(); renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); }
 
   // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e) {
     const S = sim?.S;
     switch (e.type) {
+      case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
       case 'nearmiss': audio?.sfx('nearmiss'); break;
       case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.sev); rumble(e.sev, 90 + 200 * e.sev); break;
       case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.sev * 0.8); rumble(e.sev, 80 + 160 * e.sev); break;
       case 'smash': world.burst('smash', 0, { S }); audio?.sfx('wood'); rumble(0.5, 120); break;
-      case 'shift': audio?.sfx(e.up ? 'shift' : 'pop'); break;
+      case 'shift': audio?.sfx(e.up ? (e.grade === 'perfect' && cfg.gears === 'manual' ? 'perfect' : 'shift') : 'pop'); break;
+      case 'purge': case 'clutch': case 'chain-lost': audio?.sfx(e.type); break;
+      case 'chain-up': audio?.sfx('chain-up', e.mult); break;
+      case 'chain': if (e.pts) audio?.sfx('split'); break;
       case 'drift-end': if (e.kick) audio?.sfx('slip'); break;
-      case 'police': audio?.sfx('glitch'); break;
+      case 'police': radio?.cue('heat'); break;
+      case 'heat': if (e.level > 1) radio?.cue('heat'); break;
+      case 'radio': radio?.radio(e.text, e.dur, e.who); break;
+      case 'unseen': case 'found': case 'spiked': radio?.cue(e.type); break;
+      case 'unit-wall': case 'unit-hit': world.burst('police', 0, { ...e, S }); if (Math.abs((S.cops.find((u) => u.id === e.id)?.d ?? 1e9) - S.d) < 60) audio?.sfx('crash', e.sev * 0.5); break;
+      case 'takedown': world.burst('police', 0, { ...e, S }); if (e.mine) { radio?.cue('takedown'); audio?.sfx('crash', 1); rumble(1, 320); } break;
+      case 'breakout': audio?.sfx('slip'); break;
       case 'escaped': case 'overtake': audio?.sfx('split'); break;
       case 'split': audio?.sfx('split'); break;
       case 'count': audio?.sfx('count'); break;
@@ -88,10 +124,10 @@ export function createRedline(canvas, opts = {}) {
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
     outro.t += dt; const { t, cut } = outro;
     post.lens.uFade.value = t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
-    if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); onEvent({ type: 'outro', kind: outro.kind }); }
+    if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind }); }
   }
 
-  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera
+  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, on the left stick puts you back in your lane. Bumpers change gear (RB is boost in automatic)
   const padWas = {};
   let pad = null;
   function pollPad() {
@@ -99,44 +135,54 @@ export function createRedline(canvas, opts = {}) {
     if (list) for (let k = 0; k < list.length; k++) if (list[k] && list[k].connected) { p = list[k]; break; }
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
-    hit(9, 'pad-start'); hit(3, 'pad-cam'); hit(0, 'pad-a');
+    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a');
     let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
-    return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || v(5) > 0.5, hand: v(2) > 0.5 || v(1) > 0.5 };
+    return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || v(1) > 0.5, shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
   function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
 
   // ---- input the page writes to
-  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0 };
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false };
   function feed() {
     const p = pollPad(), I = sim.input;
     I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
+    I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act;
     I.hand = input.hand || !!p?.hand; I.boost = input.boost || !!p?.boost;
     I.axis = (p ? p.axis : 0) + input.axis; I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
     I.auto = !p && (cfg.auto == null ? isPhone() || !!opts.touch : !!cfg.auto);
   }
 
   // ---- loop
-  let raf = 0, running = false, paused = false, last = 0, acc = 0, tick = 0, frameAvg = 16, slowFor = 0, fastFor = 0, lastScale = 0;
-  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: 'chase', orbit: null, frame: null };
+  let raf = 0, running = false, paused = false, last = 0, tick = 0, frameAvg = 16, slowFor = 0, fastFor = 0, lastScale = 0;
+  let lensCam = ''; audio?.radio.set(cfg.track);
+  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: null, photo: null };
 
+  /** the scene as it is between two steps of the game (pace.js) */
+  function move(dt) { pace.show(sim.S); try { world.update(sim, dt, fx); } finally { pace.back(sim.S); } }
   function draw(dt) {
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
-    world.update(sim, dt, fx);
-    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && !world.outro();
+    move(dt);
+    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
     L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
+    L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
-    world.renderMirror();
+    post.seat.enabled = world.seated(); world.renderMirror(); world.renderRear();
     post.render(dt || 0.016);
   }
+  const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
   function sound() {
     if (!audio || sim.mode !== 'play') return;
-    const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
-    let near = 1e9; for (const c of S.cops) near = Math.min(near, Math.abs(c.d - S.d));
-    audio.drive({ rpm: B.rpm, load: S.over || S.done ? 0.1 : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, wall: S.wall && B.V > 5, siren: S.cops.length && !S.over ? Math.max(0.15, 1 - near / 140) : 0, bike: !!S.car.bike });
-    audio.tunnel(S.tunnel);
+    const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom' || fx.view === 'photo') return;
+    const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
+    audio.drive({ rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, wall: S.wall && B.V > 5, siren: 0, bike: !!S.car.bike });
+    audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 78), !!B.boosting && !S.over, false); dash();
   }
-  function advanceSim(dt) { if (fx.view === 'showroom' || world.outro()) { acc = 0; return; } acc += dt; while (acc >= STEP) { sim.step(STEP); acc -= STEP; } }
+  // the radio's name and its bars for the screen in the car
+  const bandsOut = new Float32Array(24), radioInfo = { name: '', state: 'off', levels: bandsOut };
+  function dash() { const R = audio?.radio; if (!R) return; /* the home page has no sound */  const mix = cfg.music && !music() && cfg.mix; radioInfo.state = mix ? 'playing' : !music() ? 'off' : R.playing() ? 'playing' : 'waiting'; radioInfo.name = mix || R.tracks[R.index()].name; if (radioInfo.state !== 'playing') bandsOut.fill(0); else if (fx.cam === 'cockpit') R.levels(bandsOut); world.setRadio(radioInfo); }
+  const rate = (S) => (S.slow > 0 ? 0.3 : 1);
+  function advanceSim(dt) { if (fx.view === 'showroom' || fx.view === 'photo' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
   function frame(now) {
     if (!running) return;
@@ -145,10 +191,10 @@ export function createRedline(canvas, opts = {}) {
     if (paused || lost) return;
     if (sim.mode === 'play') feed();
     const dt = Math.min(raw, 0.05);
-    advanceSim(dt); stepOutro(dt); sound();
+    advanceSim(dt); pass(dt); stepOutro(dt); sound();
+    govern(raw, now); // before the picture: a new size empties the canvas
     tick++;
     if (lite) { hold += dt; if (tick % 2 === 0) { draw(hold); hold = 0; } } else draw(dt); // the hero backdrop only needs 30
-    govern(raw, now);
     if (tick % 3 === 0) emitTick();
   }
   let hold = 0;
@@ -163,6 +209,8 @@ export function createRedline(canvas, opts = {}) {
     else if (fastFor > (scale < 1 ? 9 : 4) && scale < top && !sharp) { scale = Math.min(top, scale + 0.2); fastFor = 0; lastScale = now; resize(); }
   }
 
+  // the shift light: climbs through the last of the revs and reaches 1 where a change is perfect
+  const { SHIFT = { from: 0.9 } } = { ...CONFIG }, TOPG = 6, shiftWindow = (B) => (B.gear >= TOPG || B.shift > 0 || B.V < 1 ? 0 : Math.max(0, Math.min(1, (B.rpm - SHIFT.from + 0.2) / 0.2)));
   const T = {}, near = [];
   function emitTick() {
     const S = sim.S, B = S.B;
@@ -173,8 +221,12 @@ export function createRedline(canvas, opts = {}) {
       kmh: Math.round(Math.abs(B.V) * 3.6), heat: Math.round(Math.min(100, S.boost * 100)), gear: B.V < -0.3 ? 'R' : B.gear, rpm: B.rpm, boost: S.boost, boosting: B.boosting, drift: B.drift ? B.driftT : 0, draft: S.draft,
       hp: S.hp, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
       nearMisses: S.nearMisses, roll: S.roll, files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
-      rivals: near, cops: S.cops.map((c) => wrap(c.d)), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
+      rivals: near, police: policeHud(S, sim.police), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
+      chain: S.chain.live ? { pts: Math.round(S.chain.pts), mult: S.chain.mult, held: S.chain.gap } : null, score: S.score, temp: B.temp, revs: S.count > 0 ? S.revs : 0, roam: S.roam, map: mapId, next: S.next, prompt: S.prompt, meet: S.meet, sprint: S.sprint, zone: S.zone, run: S.run, onto: !S.next && S.pi && ways[S.pi - 1].link ? map.place.name : '', manual: cfg.gears === 'manual', wrong: S.wrong,
+      goal: S.goal, duel: S.duel, left: S.end && !S.route?.loop ? Math.max(0, S.end - S.d) : 0, route: S.route?.id || '',
     });
+    // what the dials want, whether or not the car model of the day measures it
+    Object.assign(T, { nos: B.nos ?? S.boost, nosOn: B.nosOn ?? B.boosting, tyre: B.tyre ?? B.temp, draft: B.draft ?? S.draft, shiftWin: B.shiftWin ?? shiftWindow(B), chain: S.chain && S.chain.live ? { pts: Math.round(S.chain.score ?? S.chain.pts ?? 0), mult: S.chain.mult || 1, held: S.chain.gap || 0 } : null });
     onTick({ ...T });
   }
 
@@ -187,33 +239,38 @@ export function createRedline(canvas, opts = {}) {
     fx.full = false; for (let i = 0; i < 30; i++) world.update(sim, 0.05, fx); draw(0); fx.orbit = was; emitTick();
   }
   const clearInput = () => Object.keys(input).forEach((k) => { input[k] = typeof input[k] === 'boolean' ? false : 0; });
-  const music = () => cfg.music && cfg.radio === 'synth';
+  const music = () => cfg.music && (!cfg.radio || cfg.radio === 'synth');
 
   const api = {
     input,
     start() { if (!stillNow()) start(); },
-    pause() { paused = true; audio?.quiet(); },
+    pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
     resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
-      clearInput(); outro = null; world.setOutro(null); post.lens.uFade.value = 0; acc = 0;
+      clearInput(); outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
       sim.reset(typeof seed === 'number' ? seed : undefined); world.snap(); paused = false;
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();
     },
-    cycleCam() { const o = ['chase', 'far', 'bumper']; fx.cam = o[(o.indexOf(fx.cam) + 1) % o.length]; world.snap(); return fx.cam; },
+    cycleCam() { fx.cam = CAMS[(CAMS.indexOf(fx.cam) + 1) % CAMS.length]; world.recut(); return fx.cam; },
+    setCam(c) { if (CAMS.includes(c)) { fx.cam = c; world.recut(); } },
     orbit(a) { fx.orbit = a; if (stillNow() && !running) still(); },
     /** where the car sits in the showroom and closing shots: -0.5..0.5 of the screen, and how close */
     frame(f) { fx.frame = f; if (!running || paused) draw(0); },
-    setView(v) { fx.view = v; world.snap(); if (stillNow() && !running) still(); },
+    /** the lookout: everything stands still and the camera goes round the car. p = { az, el, dist }, null to drive on */
+    photo(p) { if (!p) { if (fx.view === 'photo') api.setView('chase'); return; } if (fx.view !== 'photo') { audio?.quiet(); radio?.quiet(); clearInput(); } fx.photo = p; fx.view = 'photo'; },
+    /** what is on the screen now, as a picture file */
+    picture() { draw(1e-4); return new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.94)); },
+    setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m);
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
-      if (m !== 'play') audio?.quiet();
+      if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },
     configure(next) {
-      const pq = cfg.quality; cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
-      sim.configure(cfg); world.applyConfig(cfg);
+      const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
+      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(); else world.applyConfig(cfg);
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
       if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); scale = 1; ceil = Infinity; rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
@@ -221,17 +278,22 @@ export function createRedline(canvas, opts = {}) {
     park() { sim.park(); },
     setGhost(g) { sim.setGhost(g); },
     /** test hook: run the game forward by `sec` seconds, then draw one frame */
-    advance(sec, dtDraw = 1 / 30) {
+    /** test hook: how long each slice of building the next map took. work(true) starts counting */
+    work(on) { if (on != null) { work.on = on; work.worst = work.swap = 0; work.all.length = 0; } return { ...work, building: !!coming, leaving: world.leaving() }; },
+    advance(sec, dtDraw = 1 / 30, picture = true) {
       feed(); let left = sec;
-      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); stepOutro(d); world.update(sim, d, fx); left -= d; }
-      draw(1e-4); emitTick();
+      while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); pass(d); stepOutro(d); move(d); left -= d; } dash();
+      if (picture) draw(1e-4); emitTick();
     },
+    /** the radio, and a way to work its buttons from a click (browsers only allow sound after one) */
+    get radio() { return audio?.radio; },
+    tune(cmd) { if (!audio) return; audio.unlock(); cfg = { ...cfg, music: true, radio: 'synth' }; audio.configure({ sound: cfg.sound, music: true, volume: cfg.volume }); if (cmd === 'next') audio.radio.next(); if (cmd === 'prev') audio.radio.prev(); audio.musicStart(); },
     uiSound(n) { audio?.unlock(); audio?.sfx(n); },
     state: () => sim.S, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
     quality: () => effective,
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
-    get lens() { return post.lens; }, get mode() { return sim.mode; },
-    destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); audio?.quiet(); audio?.musicStop(); post.dispose(); world.dispose(); renderer.dispose(); },
+    ways: () => ways, mapId: () => mapId, get lens() { return post.lens; }, get mode() { return sim.mode; },
+    destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); audio?.quiet(); radio?.quiet(); audio?.musicStop(); post.dispose(); world.dispose(); renderer.dispose(); },
   };
   ro.observe(canvas);
   if (stillNow()) still();

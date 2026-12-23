@@ -1,7 +1,11 @@
 // Static geometry, merged by neighbourhood: each bucket is one draw call per material, culled as a whole.
 import * as THREE from 'three';
 
-export const CELL = 260;
+export const CELL = 380;
+/** a builder that may or may not come in steps, as steps */
+export function* some(g) { const r = g && g.next ? yield* g : g; yield; return r; }
+/** run a stepwise builder to its end in one go */
+export const finish = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
 class Buf {
   constructor(spec) { this.spec = spec; this.a = {}; for (const k in spec) this.a[k] = []; this.idx = []; this.n = 0; }
   geometry() {
@@ -12,9 +16,9 @@ class Buf {
   }
 }
 export class Batch {
-  constructor(spec) { this.spec = spec; this.cells = new Map(); }
+  constructor(spec, cell = CELL) { this.spec = spec; this.cell = cell; this.cells = new Map(); }
   at(x, z) {
-    const k = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+    const k = `${Math.floor(x / this.cell)},${Math.floor(z / this.cell)}`;
     let b = this.cells.get(k);
     if (!b) this.cells.set(k, (b = new Buf(this.spec)));
     return b;
@@ -25,7 +29,12 @@ export class Batch {
     this.cells.clear();
     return out;
   }
+  /** the same, one tile at a time: step through it over as many frames as you like. take(mesh) gets each one */
+  *steps(mat, take) { for (const [k, b] of [...this.cells]) { if (b.n) { const m = new THREE.Mesh(b.geometry(), mat); m.matrixAutoUpdate = false; m.userData.static = true; take(m); } this.cells.delete(k); yield; } }
 }
+
+/** the same steps, each with a name, so a long one can be found in the log */
+export function* named(name, steps) { for (let i = 0; ; i++) { const r = steps.next(); if (r.done) return r.value; yield `${name} ${i}${r.value ? ` ${r.value}` : ''}`; } }
 
 // ---- structures: position, normal, baked colour (a = glow)
 export const structBatch = () => new Batch({ position: 3, normal: 3, aC: 4 });
@@ -73,7 +82,7 @@ export function cyl(b, x, y, z, r0, r1, h, seg, c, glow = 0, cap = true) {
 export const rgb = (hex, k = 1) => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
 
 // ---- facades: position, normal, aF (u, height, seed, style), aH (face height, base glow)
-export const facadeBatch = () => new Batch({ position: 3, normal: 3, aF: 4, aH: 2 });
+export const facadeBatch = () => new Batch({ position: 3, normal: 3, aF: 4, aH: 2 }, 640) /* few triangles, so bigger tiles */;
 /** one block of building: heading h, footprint w x d, from y0 up by hgt */
 export function block(b, x, z, w, d, y0, hgt, h, seed, style, glow, baseY = y0) {
   const c = Math.cos(h), s = Math.sin(h), corner = (u, vv) => [x + c * u - s * vv, z + s * u + c * vv];

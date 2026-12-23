@@ -1,19 +1,29 @@
-// The road and everything bolted to it: asphalt, kerbs, walls, tunnel, lamps, bridge, corner boards, water, city floor.
+// The road and everything bolted to it, on either map: asphalt, kerbs, walls, tunnel, lamps, corner boards, water, city floor.
+// Everything here reads the map in use when it is called. What a district looks like is in its row of DISTRICTS (lamp, wall, open, bare).
 import * as THREE from 'three';
-import { paths, main, branches, corners, sample, lookup, wrap, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, waterPoly } from '../track/circuit.js';
-import { roadMaterial, glowMaterial, LAMP_H, TUBE_H } from './lib.js';
-import { quad, box, mat, beam, cyl, rgb, panel, shade } from './batch.js';
+import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId } from '../track/circuit.js';
+import { U, roadMaterial, roadUniforms, structMaterial, signMaterial, glowMaterial, coneMaterial, mastAt, LAMP_H, TUBE_H } from './lib.js';
+import { quad, box, mat, beam, cyl, rgb, panel, shade, structBatch, signBatch } from './batch.js';
+import { pier } from './tokyo/highroad.js';
+import { onSideRoad } from './kit.js';
+import { lightAt } from './pass/lamps.js';
 
-const LAMP = { skyway: '#ffc98f', lantern: '#ffb07a', tunnel: '#ffb35c', docks: '#d5efe4', bridge: '#dfe8ff', coil: '#e3dcff' };
-export const lampGap = (path) => (path.closed ? path.L / Math.round(path.L / 38) : 15);
+const dark = (path) => !!SCENE?.pass && !path.tube; // the pass: no lamps at regular steps, only the few in SCENE.lamps
+export const lampGap = (path) => (dark(path) ? 1e5 : path.closed ? path.L / Math.round(path.L / 38) : path.TUN ? 30 : 15); // a link road's lamps repeat with its tunnel (BEAT in build.js)
 const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-const LAMPC = Object.fromEntries(Object.entries(LAMP).map(([k, v]) => [k, col(v)]));
-const WHITER = Object.fromEntries(Object.entries(LAMPC).map(([k, c]) => { const m = (c[0] + c[1] + c[2]) / 3; return [k, c.map((v) => v * 0.38 + m * 0.62)]; })); // what concrete does with that light
+let LAMPC = {}, WHITER = {}; // lamp colours of the map in use, and what concrete does with that light
+export function tint() {
+  LAMPC = Object.fromEntries(Object.entries(DISTRICTS).map(([k, d]) => [k, col(d.lamp)]));
+  WHITER = Object.fromEntries(Object.entries(LAMPC).map(([k, c]) => { const m = (c[0] + c[1] + c[2]) / 3; return [k, c.map((v) => v * 0.38 + m * 0.62)]; }));
+}
 
 /** baked lamplight at (x, height) for a wall point */
 export function lampAt(path, s, x, y, wl, wr) {
+  if (path.twin) { s = path.L - s; x = -x; [wl, wr] = [wr, wl]; path = path.twin; } // driven the other way, the lamps stay where they are
+  if (SCENE?.circuit && !path.TUN) return 0.4 + 0.42 * mastAt(s, x < 0 ? x / wl : x / wr, path.L); // floodlit: brighter under a mast, like the road
+  if (dark(path)) { sample(path, path.closed ? wrap(s) : s, Q); return 0.55 * lightAt(Q.x + Math.cos(Q.h) * x, Q.y + y, Q.z + Math.sin(Q.h) * x).e; }
   const G = lampGap(path), h = LAMP_H - y; let e = 0;
-  if (!path.closed) { const ds = ((s + G / 2) % G + G) % G - G / 2, q = (4.6 * 4.6) / (Math.max(1, 4.6 - y) ** 2 + ds * ds + x * x + 4); return Math.min(1, q * q) * 0.9; }
+  if (!path.closed && !path.TUN) { const ds = ((s + G / 2) % G + G) % G - G / 2, q = (4.6 * 4.6) / (Math.max(1, 4.6 - y) ** 2 + ds * ds + x * x + 4); return Math.min(1, q * q) * 0.9; }
   for (const sd of [-1, 1]) {
     const lx = sd < 0 ? -(wl - 1.5) : wr - 1.5, off = sd < 0 ? 0 : G / 2, ds = ((s - off + G / 2) % G + G) % G - G / 2;
     for (const d of [ds, Math.abs(ds) - G]) { const q = (LAMP_H * LAMP_H) / (Math.max(2, h) ** 2 + d * d + (x - lx) ** 2); e += Math.min(1.4, q * q); }
@@ -22,12 +32,18 @@ export function lampAt(path, s, x, y, wl, wr) {
 }
 
 // ---------------------------------------------------------------- asphalt
-function buildRoads(add) {
+/** a real street of the city: grey kerbs and town paint, never a racing circuit's red and white */
+const inTown = (d) => mapId === 'tokyo' && DISTRICTS[d]?.wall === 'street';
+/** a car park is not a circuit either: no painted kerbs, and three arrows to a bend */
+const inLot = (d) => mapId === 'tokyo' && d === 'lot';
+function* buildRoads(add) {
   const roadMat = roadMaterial();
   const kerbL = new Float32Array(main.n + 1), kerbR = new Float32Array(main.n + 1);
   for (const c of corners) { // inside of the bend through it, outside on the way out
+    if (SCENE?.pass) break; // gutters up there, no racing kerbs
+    if (DISTRICTS[districtAt(main, c.mid)].open || inTown(districtAt(main, c.mid)) || inLot(districtAt(main, c.mid))) continue;
     const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid);
-    for (let i = 0; i <= main.n; i++) {
+    for (let i = Math.max(0, Math.floor((p.s0 - 46) / main.ds)), end = Math.min(main.n, Math.ceil((p.s1 + 46) / main.ds)); i <= end; i++) {
       const s = i * main.ds, f = Math.min(1, Math.max(0, Math.min(s - (p.s0 - 4), p.s1 + 4 - s) / 10));
       const o = Math.min(1, Math.max(0, Math.min(s - (c.mid + 6), p.s1 + 46 - s) / 12));
       const e = Math.min(1, Math.max(0, Math.min(s - (p.s0 - 46), p.s0 + 12 - s) / 12));
@@ -35,21 +51,22 @@ function buildRoads(add) {
       a[i] = Math.max(a[i], f); b[i] = Math.max(b[i], o, e);
     }
   }
-  paths.forEach((path, pi) => {
-    const G = lampGap(path), chunk = 80;
+  for (let i = 0; i <= main.n; i++) if (inTown(main.D[Math.min(i, main.n - 1)])) kerbL[i] = kerbR[i] = -1; // -1 = town paint, see roadMaterial
+  for (const [pi, path] of paths.entries()) {
+    const G = lampGap(path), own = dark(path), link = !!path.tube, chunk = link ? 80 : 130, s0 = link ? path.tube[0] : 0; // both drawings of a link tunnel count from where it starts, so changing one for the other shows nothing
     for (let c = 0; c < path.n; c += chunk) {
       const P = [], N = [], A = [], W = [], Lt = [], T = [], D = [], I = [];
       const end = Math.min(path.n, c + chunk);
       for (let i = c; i <= end; i++) {
         const h = path.H[i], ch = Math.cos(h), sh = Math.sin(h), cam = path.CAM[i], g = path.G[i];
-        const wl = path.WL[i], wr = path.WR[i], wb = path.WB ? path.WB[i] : path.WR[i];
+        const wl = path.WL[i], wr = path.WR[i], wa = path.WA ? path.WA[i] : wl, wb = path.WB ? path.WB[i] : wr;
         const n = new THREE.Vector3(sh * -g + ch * Math.sin(cam), 1, -ch * -g + sh * Math.sin(cam)).normalize();
-        const s = i * path.ds, tun = path.closed && TUNNELS.some((t) => s > t[0] && s < t[1]) ? 1 : 0;
+        const s = i * path.ds, tun = (path.closed ? TUNNELS : path.TUN || []).some((t) => s > t[0] && s < t[1]) ? 1 : 0;
         const tc = LAMPC[path.D[Math.min(i, path.n)]];
         for (const x of [-wl - 0.6, -wl * 0.5, 0, wr * 0.5, wr + 0.6]) {
-          P.push(path.X[i] + ch * x, path.Y[i] - Math.sin(cam) * x, path.Z[i] + sh * x);
-          N.push(n.x, n.y, n.z); A.push(x, s); W.push(wl, wr, wb, G);
-          Lt.push(tun, pi ? 1 : 0, pi ? 0 : kerbL[i], pi || wr > wb + 0.3 ? 0 : kerbR[i]); T.push(...tc); D.push(sh, -ch);
+          P.push(path.X[i] + ch * x, path.Y[i] - Math.sin(cam) * x, path.Z[i] + sh * x); const lit = own ? lightAt(path.X[i] + ch * x, path.Y[i], path.Z[i] + sh * x) : null;
+          N.push(n.x, n.y, n.z); A.push(x, s - s0); W.push(wl, wr, wb, lit ? -1 - lit.e : G); // below zero: how much lamplight there is, worked out here
+          Lt.push(tun, link ? -1 : pi ? 1 : 0, pi || (wl > wa + 0.3 && kerbL[i] > 0) ? 0 : kerbL[i], pi || (wr > wb + 0.3 && kerbR[i] > 0) ? 0 : kerbR[i]); T.push(...(lit ? lit.c : tc)); D.push(sh, -ch);
         }
         if (i < end) for (let k = 0; k < 4; k++) { const a = (i - c) * 5 + k, b = a + 5; I.push(a, a + 1, b + 1, a, b + 1, b); }
       }
@@ -58,84 +75,114 @@ function buildRoads(add) {
       f('position', P, 3); f('normal', N, 3); f('aP', A, 2); f('aW', W, 4); f('aL', Lt, 4); f('aT', T, 3); f('aD', D, 2);
       geo.setIndex(I); geo.computeBoundingSphere();
       const m = new THREE.Mesh(geo, roadMat); m.matrixAutoUpdate = false; m.userData.road = true;
-      add(m);
+      add(m); yield;
     }
-  });
+  }
   return roadMat;
 }
 
 // ---------------------------------------------------------------- walls: a profile pulled along each edge
-const CONC = [0.105, 0.107, 0.12], DARK = [0.03, 0.031, 0.04], STEEL = [0.16, 0.17, 0.19];
+const CONC = [0.105, 0.107, 0.12], DARK = [0.03, 0.031, 0.04], STEEL = [0.16, 0.17, 0.19], PAVE = [0.05, 0.051, 0.058], RAIL = [0.3, 0.3, 0.3];
 function wallProfile(d) { // [out from the asphalt edge, height, colour, glow] points; a segment uses the colour of its END point
-  const led = rgb(DISTRICTS[d].color, 0.5);
-  if (d === 'tunnel') return [[0.45, 0], [0.6, 0.9, DARK], [0.62, 1.0, rgb('#ffb35c', 0.3), 0.5], [0.72, 1.05, STEEL], [0.8, 1.5, [0.13, 0.13, 0.12], -1], [0.8, 1.75, [0.16, 0.025, 0.015], -1], [0.8, 3.5, [0.15, 0.148, 0.135], -1], [0.75, 3.65, DARK], [0.1, 5.2, [0.05, 0.048, 0.045]], [-1.2, 5.9, [0.03, 0.03, 0.032]]];
-  if (d === 'docks') return [[0.42, 0], [0.58, 0.28, CONC], [0.72, 0.86, CONC], [0.74, 0.92, led, 0.3], [1.02, 0.92, CONC], [1.1, 0, CONC]];
-  if (d === 'lantern') return [[0.45, 0], [0.47, 0.34, [0.09, 0.085, 0.085]], [0.5, 0.4, led, 0.28], [0.9, 0.4, [0.1, 0.095, 0.09]], [0.92, 0.18, DARK], [3.4, 0.2, [0.03, 0.031, 0.037]], [3.42, -0.4, DARK]];
+  const led = mapId === 'tokyo' ? rgb(DISTRICTS[d].lamp, 0.3) : rgb(DISTRICTS[d].color, 0.5); // on real roads the line of light is a row of plain lamps
+  const k = DISTRICTS[d].wall;
+  if (k === 'tunnel') return [[0.45, 0], [0.6, 0.9, DARK], [0.62, 1.0, rgb('#ffb35c', 0.3), 0.5], [0.72, 1.05, STEEL], [0.8, 1.5, [0.21, 0.206, 0.19], -1], [0.8, 1.75, [0.2, 0.03, 0.018], -1], [0.8, 3.5, [0.24, 0.235, 0.215], -1], [0.75, 3.65, DARK], [0.1, 5.2, [0.05, 0.048, 0.045]], [-1.2, 5.9, [0.03, 0.03, 0.032]]];
+  if (k === 'quay') return [[0.42, 0], [0.58, 0.28, CONC], [0.72, 0.86, CONC], [0.74, 0.92, led, 0.3], [1.02, 0.92, CONC], [1.1, 0, CONC]];
+  // a town street: a low kerb, four metres of pavement, a white guard rail you slide along. null = nothing between these two points
+  if (k === 'street' && mapId !== 'kite') return [[0.42, 0], [0.46, 0.14, CONC], [0.6, 0.15, CONC], [4.6, 0.17, PAVE], [4.62, -0.45, DARK], [0.62, 0.42, null], [0.6, 0.5, RAIL], [0.62, 0.68, null], [0.6, 0.8, RAIL], [0.74, 0.8, RAIL]];
+  if (k === 'plaza') return [[0.45, 0], [0.5, 0.05, CONC], [0.75, 0.06, CONC], [9, 0.08, PAVE], [9.02, -0.45, DARK]];
+  if (k === 'lot') return [[0.42, 0], [0.48, 0.42, CONC], [0.5, 0.5, [0.5, 0.42, 0.06]], [0.72, 0.5, CONC], [0.78, -0.45, CONC]];
+  if (k === 'street') return [[0.45, 0], [0.47, 0.34, [0.09, 0.085, 0.085]], [0.5, 0.4, led, 0.28], [0.9, 0.4, [0.1, 0.095, 0.09]], [0.92, 0.18, DARK], [3.4, 0.2, [0.03, 0.031, 0.037]], [3.42, -0.4, DARK]];
   return [[0.45, 0], [0.55, 0.78, CONC], [0.56, 0.84, led, 0.34], [0.62, 0.98, CONC], [0.98, 0.98, CONC], [1.05, -1.5, CONC], [-1.4, -2.3, DARK]];
 }
-function buildWalls(S) {
+export function* buildWalls(S, list) {
   const steps = (path) => Math.max(1, Math.round(4 / path.ds));
-  const o0 = {}, o1 = {};
-  paths.forEach((path) => {
-    const st = steps(path);
+  const o0 = {}, o1 = {}, om = {};
+  // where a shortcut leaves the main road and comes back to it, nothing that belongs to the one may stand in the other
+  const NEAR = 120, meets = branches.filter((b) => b.path && b.s0 !== undefined);
+  /** the stretch of the OTHER road that runs beside this bit of this one: [road, from, to] */
+  const beside = (path, s) => {
+    const out = [];
+    for (const b of meets) {
+      if (path === b.path) { if (s < NEAR) out.push([main, b.s0 - 40, b.s0 + NEAR + 40]); if (path.L - s < NEAR) out.push([main, b.s1 - NEAR - 40, b.s1 + 40]); }
+      else if (path === main) { if (Math.abs(wrap(s - b.s0 + 40)) < NEAR + 80) out.push([b.path, 0, NEAR + 40]); if (Math.abs(wrap(s - b.s1 + NEAR + 40)) < NEAR + 80) out.push([b.path, b.path.L - NEAR - 40, b.path.L]); }
+    }
+    return out;
+  };
+  /** is this point over that road's asphalt, clear of its edge line? */
+  const over = (p, [road, a, b]) => {
+    const at = (s) => sample(road, road.closed ? wrap(s) : Math.min(Math.max(s, 0), road.L), om), d2 = () => (p[0] - om.x) ** 2 + (p[2] - om.z) ** 2; let best = 1e9, s = a;
+    for (let q = a; q <= b; q += 6) { at(q); const d = d2(); if (d < best) { best = d; s = q; } }
+    if (best > 900) return false; for (let k = 0; k < 2; k++) { at(s); s += (p[0] - om.x) * Math.sin(om.h) - (p[2] - om.z) * Math.cos(om.h); } if (!road.closed && (s < -0.5 || s > road.L + 0.5)) return false;
+    at(s); const x = (p[0] - om.x) * Math.cos(om.h) + (p[2] - om.z) * Math.sin(om.h); return Math.abs(p[1] - om.y) < 2 && x > -om.wl + 0.3 && x < om.wr - 0.3;
+  };
+  const mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const blocks = (near, p0, p1, p2, p3) => near.length > 0 && [p0, p1, p2, p3, mid(p0, p1), mid(p2, p3), mid(p0, p3), mid(p1, p2), mid(p0, p2)].some((p) => near.some((r) => over(p, r)));
+  const side_ = onSideRoad(), bay = (s, side) => (SCENE?.bays || []).some((b) => b.side === side && s > b.s0 && s < b.s1);
+  for (const path of list) {
+    const st = steps(path), roofs = path.closed ? TUNNELS : path.TUN || [];
     for (let i = 0; i < path.n; i += st) {
+      if (i % (st * 16) === 0) yield;
       const j = Math.min(path.n, i + st), s0 = i * path.ds, s1 = j * path.ds;
       sample(path, s0, o0); sample(path, Math.min(s1, path.closed ? path.L - 0.001 : path.L), o1);
       if (path.closed && j === path.n) sample(path, 0, o1);
       let d = path.D[Math.min(i + 1, path.n)];
-      const inTun = path.closed && TUNNELS.some((t) => s0 + 1 > t[0] && s0 < t[1]);
-      if (d === 'tunnel' && !inTun) d = 'docks';
-      if (!path.closed && d === 'lantern') d = 'lantern';
+      const inTun = roofs.some((t) => s0 + 1 > t[0] && s0 < t[1]);
+      if (DISTRICTS[d].bare && !inTun) d = DISTRICTS[d].bare;
       const prof = wallProfile(d);
       const b = S.at((o0.x + o1.x) / 2, (o0.z + o1.z) / 2);
+      const near = beside(path, s0);
       for (const side of [-1, 1]) {
         const pt = (o, out, y) => { const x = side * ((side < 0 ? o.wl : o.wr) + out); return [o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x, x]; };
-        // the far side of a fork's mouth: no wall across it
+        if (path === main && Math.abs(side < 0 ? o0.wl - o1.wl : o0.wr - o1.wr) > 2) continue; // no wall across the mouth of a fork
+        const wide = prof[3]?.[0] > 2 ? prof[3][0] : 0, bare = wide && blocks(near, pt(o0, 1.2, 0), pt(o1, 1.2, 0), pt(o1, wide, 0), pt(o0, wide, 0)), cross = path === main && wide && !inTun && [o0, o1].some((o) => [0.9, 2.6, wide - 0.2].some((u) => side_(...pt(o, u, 0).slice(0, 3))));
         for (let k = 1; k < prof.length; k++) {
-          const [a, ya] = prof[k - 1], [q, yq, c, glow = 0] = prof[k];
-          const p0 = pt(o0, a, ya), p1 = pt(o1, a, ya), p2 = pt(o1, q, yq), p3 = pt(o0, q, yq);
-          const lc = inTun ? LAMPC[d] : WHITER[d] || [1, 1, 1], litAt = (s, o, x) => { if (glow > 0) return c; const l = inTun ? 1.25 : 0.5 + 2.6 * lampAt(path, s, x, (ya + yq) / 2, o.wl, o.wr); return [c[0] * l * lc[0], c[1] * l * lc[1], c[2] * l * lc[2]]; };
+          const [a, ya] = prof[k - 1], [q, yq, c, glow = 0] = prof[k]; if (!c || ((bare || cross) && q > 1) || (c === RAIL && path === main && bay((s0 + s1) / 2, side))) continue;
+          const p0 = pt(o0, a, ya), p1 = pt(o1, a, ya), p2 = pt(o1, q, yq), p3 = pt(o0, q, yq); if (blocks(near, p0, p1, p2, p3)) continue;
+          const lc = inTun ? LAMPC[d] : WHITER[d] || [1, 1, 1], litAt = (s, o, x) => { if (glow > 0) return c; const l = inTun ? 1.25 : 0.2 + 2.9 * lampAt(path, s, x, (ya + yq) / 2, o.wl, o.wr); return [c[0] * l * lc[0], c[1] * l * lc[1], c[2] * l * lc[2]]; };
           const c0 = litAt(s0, o0, (p0[3] + p3[3]) / 2), c1 = litAt(s1, o1, (p1[3] + p2[3]) / 2); // light at both ends, so it flows along the wall instead of stepping
           if (side < 0) quad(b, p0, p1, p2, p3, c0, glow, true, c1); else quad(b, p1, p0, p3, p2, c1, glow, true, c0);
         }
         // reflector posts: a tick every 20 m that streams past
-        if (!inTun && i % (st * 5) === 0) {
-          const t = pt(o0, 0.42, 0.55);
+        if (!inTun && i % (st * 5) === 0 && !DISTRICTS[d].open) {
+          const t = pt(o0, 0.42, 0.55); if (!near.some((r) => over(pt(o0, 0.1, 0.55), r) || over(pt(o0, 0.6, 0.55), r)))
           box(b, mat(t[0], t[1], t[2], 0.06, 0.16, 0.34, o0.h), side < 0 ? [0.9, 0.42, 0.1] : [0.75, 0.8, 0.9], 0.12);
         }
       }
-      if (d !== 'lantern' && d !== 'docks' && d !== 'tunnel') { // the belly of the viaduct
+      if (DISTRICTS[d].wall === 'rail') { // the belly of the viaduct
         const L0 = -(o0.wl - 1.4), R0 = o0.wr - 1.4, L1w = -(o1.wl - 1.4), R1 = o1.wr - 1.4;
         const q = (o, x) => [o.x + Math.cos(o.h) * x, o.y - 2.3, o.z + Math.sin(o.h) * x];
         quad(b, q(o0, R0), q(o0, L0), q(o1, L1w), q(o1, R1), DARK);
       }
       if (inTun) { // ceiling and its two rows of tubes
         const q = (o, x, y = 5.9) => [o.x + Math.cos(o.h) * x, o.y + y, o.z + Math.sin(o.h) * x];
-        quad(b, q(o0, o0.wr - 1.2), q(o0, -o0.wl + 1.2), q(o1, -o1.wl + 1.2), q(o1, o1.wr - 1.2), [0.03, 0.03, 0.032]);
+        quad(b, q(o0, o0.wr - 0.7, 5.88), q(o0, -o0.wl + 0.7, 5.88), q(o1, -o1.wl + 0.7, 5.88), q(o1, o1.wr - 0.7, 5.88), [0.03, 0.03, 0.032]); // a little wider than the walls lean, so no bend can open a slit
         if (i % (st * 2) === 0) for (const x of [-2.7, 2.7]) quad(b, q(o0, x + 0.2, TUBE_H), q(o0, x - 0.2, TUBE_H), q(o1, x - 0.2, TUBE_H), q(o1, x + 0.2, TUBE_H), rgb('#ffbe72', 0.8), 0.45);
       }
     }
-  });
+  }
 }
 
 // ---------------------------------------------------------------- lamps
-function buildLamps(S, add) {
+function* buildLamps(S, add, list) {
   const heads = [], o = {};
-  paths.forEach((path) => {
+  for (const path of list) {
     const G = lampGap(path), n = Math.round(path.L / G);
     for (let k = 0; k < n; k++) for (const side of [-1, 1]) {
-      const s = k * G + (side > 0 ? G / 2 : 0);
-      if (path.closed && TUNNELS.some((t) => s > t[0] - 4 && s < t[1] + 4)) continue;
+      const s = k * G + (side > 0 ? G / 2 : 0); if (side < 0 && k % 24 === 23) yield;
+      if ((path.closed ? TUNNELS : path.TUN || []).some((t) => s > t[0] - 4 && s < t[1] + 4)) continue;
       sample(path, s, o);
       const d = path.D[Math.min(path.n, Math.round(s / path.ds) % (path.n + 1))], lc = LAMPC[d];
+      if (DISTRICTS[d].roof) continue; // a deck overhead carries its own lamps
       const at = (x, y) => [o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x];
       const b = S.at(o.x, o.z);
-      if (!path.closed) { // Needle Alley and the Container Cut: bulbs on a wire
+      if (!path.closed && !path.TUN) { // the shortcuts: bulbs on a wire
         if (side > 0) continue;
         const a = at(-o.wl - 1.2, 5.4), c = at(o.wr + 1.2, 5.4), m = at(0, 4.7);
         beam(b, ...a, ...m, 0.03, DARK); beam(b, ...m, ...c, 0.03, DARK);
-        box(b, mat(m[0], m[1] - 0.18, m[2], 0.5, 0.42, 0.5, o.h), lc, 0.35);
-        heads.push([m[0], m[1] - 0.2, m[2], lc, 2.6]);
+        if (mapId === 'tokyo') { cyl(b, m[0], m[1] - 0.3, m[2], 0.05, 0.17, 0.12, 8, DARK); cyl(b, m[0], m[1] - 0.42, m[2], 0.1, 0.13, 0.12, 8, lc.map((v) => v * 0.7), 0.3); } // a shaded bulb
+        else box(b, mat(m[0], m[1] - 0.18, m[2], 0.5, 0.42, 0.5, o.h), lc, 0.35);
+        heads.push([m[0], m[1] - 0.35, m[2], lc, mapId === 'tokyo' ? 1 : 1.5]);
         continue;
       }
       const e = side < 0 ? -o.wl : o.wr, base = at(e + side * 0.8, 0.6), top = at(e + side * 0.8, LAMP_H - 0.2), tip = at(e - side * 1.7, LAMP_H + 0.1);
@@ -144,32 +191,35 @@ function buildLamps(S, add) {
       const hd = at(e - side * 1.5, LAMP_H);
       box(b, mat(hd[0], hd[1] + 0.06, hd[2], 1.1, 0.1, 0.34, o.h), steel);
       box(b, mat(hd[0], hd[1] - 0.02, hd[2], 0.95, 0.05, 0.26, o.h), lc, 0.75);
-      heads.push([hd[0], hd[1] - 0.05, hd[2], lc, 3.4]);
+      heads.push([hd[0], hd[1] - 0.05, hd[2], lc, 1.5]);
     }
-  });
-  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 0.55 }), heads.length), m = new THREE.Matrix4(), c = new THREE.Color();
+  }
+  yield;
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 0.9 }), heads.length), m = new THREE.Matrix4(), c = new THREE.Color();
   heads.forEach(([x, y, z, lc, r], i) => { m.makeScale(r, r, r).setPosition(x, y, z); im.setMatrixAt(i, m); im.setColorAt(i, c.setRGB(...lc)); });
   im.frustumCulled = false; im.userData.glow = true; add(im);
+  const rain = new THREE.InstancedMesh(im.geometry, coneMaterial(), heads.length); heads.forEach(([x, y, z, lc], i) => { rain.setMatrixAt(i, m.makeTranslation(x, y, z)); rain.setColorAt(i, c.setRGB(...lc).multiplyScalar(0.3)); });
+  rain.frustumCulled = false; rain.visible = false; rain.renderOrder = 7; rain.userData.cone = true; add(rain);
   return heads;
 }
 
 // ---------------------------------------------------------------- piers, bridge, tunnel mouths, corner boards, gantries
-function buildFurniture(S, G, atlas) {
+function* buildFurniture(S, G, atlas) {
   const o = {}, conc = [0.05, 0.052, 0.062];
-  // viaduct piers
-  for (let s = 0; s < LAP_LENGTH; s += 32) {
-    sample(main, s, o);
-    const d = main.D[Math.round(s / main.ds)];
-    if (o.y < 6 || (d === 'bridge' && s > 4420 && s < 4990)) continue;
+  // viaduct piers. Not where a bridge hangs, not in the railway's way
+  const B = SCENE ? SCENE.bridge : { towers: [{ s: 4540 }, { s: 4850 }], from: 4420, to: 4990 };
+  for (const path of paths) for (let s = 0; s < path.L; s += 32) {
+    sample(path, s, o); if (((s / 32) | 0) % 5 === 0) yield;
+    if (o.y < 6 || (path === main && s > B.from && s < B.to)) continue;
     // not through the road below
     let clear = true;
-    for (let t = 0; t < main.n; t += 3) if (main.Y[t] < o.y - 5 && Math.hypot(main.X[t] - o.x, main.Z[t] - o.z) < main.WL[t] + 4) { clear = false; break; }
-    if (!clear) continue;
-    const b = S.at(o.x, o.z);
-    box(b, mat(o.x, o.y - 2.9, o.z, o.wl * 1.75, 1.3, 2.2, o.h), conc);
+    for (const p of paths) for (let t = 0; clear && t < p.n; t += 3) if (p.Y[t] < o.y - 5 && Math.hypot(p.X[t] - o.x, p.Z[t] - o.z) < Math.max(p.WL[t], p.WR[t]) + 4) clear = false;
+    if (!clear || (SCENE && SCENE.train.path.some(([x, z], i, a) => i && toSegment(o.x, o.z, a[i - 1], [x, z]) < SCENE.train.half + 4))) continue;
+    const b = S.at(o.x, o.z); if (mapId === 'tokyo') { pier(b, o); continue; }
+    box(b, mat(o.x, o.y - 2.9, o.z, o.bl * 1.75, 1.3, 2.2, o.h), conc);
     box(b, mat(o.x, (o.y - 3.4) / 2 - 1, o.z, 3, o.y - 1.4, 2, o.h), conc);
   }
-  // KITE BRIDGE: two kite-shaped towers, fanned stays, a thin line of light up each edge
+  if (mapId === 'kite') { // KITE BRIDGE: two kite-shaped towers, fanned stays, a thin line of light up each edge
   const white = [0.2, 0.215, 0.25], led = rgb('#9fcaff', 0.8);
   for (const s of [4540, 4850]) {
     sample(main, s, o); const b = S.at(o.x, o.z), c = Math.cos(o.h), sn = Math.sin(o.h), y = o.y;
@@ -186,7 +236,7 @@ function buildFurniture(S, G, atlas) {
       const x = k * (Q.wl + 0.9);
       beam(b, ...at(k * 0.7, 56 - i * 1.6), Q.x + Math.cos(Q.h) * x, Q.y + 0.6, Q.z + Math.sin(Q.h) * x, 0.1, [0.16, 0.175, 0.21]);
     }
-  }
+  } }
   // tunnel mouths: a lit portal
   for (const [s, dir] of [[TUNNELS[0][0], 1], [TUNNELS[0][1], -1]]) {
     sample(main, s, o); const b = S.at(o.x, o.z), c = Math.cos(o.h), sn = Math.sin(o.h);
@@ -198,32 +248,38 @@ function buildFurniture(S, G, atlas) {
     for (const k of [-1, 1]) box(b, mat(...at(k * (W + 0.25), 3, dir * -1.6), 0.18, 5.9, 0.2, o.h), rgb('#ffb35c', 0.9), 0.5);
     if (dir > 0) panel(G.at(o.x, o.z), atlas.uv.underline, ...at(0, 7.7, -1.65), 13, 1.9, o.h, 1.2);
   }
+  yield;
   // chevrons on the outside of every corner that needs a brake
+  const aside = onSideRoad(), RS = structBatch(), RG = signBatch(); // the town's: its own drawing, put out for a race and taken in afterwards
   for (const c of corners) {
-    const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), step = c.R < 50 ? 7 : 11;
-    for (let s = p.s0 + 2; s < Math.min(p.s1, p.s0 + 180); s += step) {
-      sample(main, s, o); const side = -c.dir, x = side * ((side < 0 ? o.wl : o.wr) + 0.8);
-      if (side > 0 && o.wr > lookup(main, main.WB, s) + 0.4) continue;
+    if (DISTRICTS[districtAt(main, c.mid)].open) continue; // a square is read from its paint and its crowd
+    const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), lot = inLot(districtAt(main, c.mid)), step = lot ? 13 : c.R < 50 ? 7 : 11, town = inTown(districtAt(main, c.mid)); if (town && c.R > 60) continue; // a street bend you can take flat needs no board
+    for (let s = p.s0 + (town ? 8 : 2); s < Math.min(p.s1, p.s0 + (town ? 62 : lot ? 40 : 180)); s += town ? 9 : step) {
+      sample(main, s, o); const side = -c.dir, x = side * ((side < 0 ? o.wl : o.wr) + (town ? 1.62 : 0.8));
+      if ((side < 0 ? o.wl - o.bl : o.wr - o.br) > 0.4) continue; // not across the mouth of a fork
       const face = o.h + c.dir * -0.5, yy = o.y - Math.sin(o.cam) * x + 1.75;
       const px = o.x + Math.cos(o.h) * x, pz = o.z + Math.sin(o.h) * x;
+      if (aside(px, o.y, pz, 0.8)) continue; // nor hanging into a side road that runs along the bend
+      if (town) { // a street event's barrier: a white and orange block of water with a lit arrow on it
+        const b = RS.at(px, pz), g = yy - 1.6, w = [0.5, 0.5, 0.48], q = [0.62, 0.16, 0.02]; for (const [dy, hh, t, c1] of [[0.14, 0.28, 0.62, w], [0.46, 0.36, 0.46, q], [0.8, 0.32, 0.34, w]]) box(b, mat(px, g + dy, pz, 2.2, hh, t, face), c1);
+        for (const k of [-0.8, 0.8]) beam(b, px + Math.cos(face) * k, g + 0.9, pz + Math.sin(face) * k, px + Math.cos(face) * k, g + 1.2, pz + Math.sin(face) * k, 0.06, DARK);
+        box(b, mat(px, g + 1.5, pz, 1.42, 0.86, 0.1, face), DARK); panel(RG.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.07, g + 1.5, pz + Math.cos(face) * 0.07, 1.3, 0.76, face, 1.2); continue;
+      }
       panel(G.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px, yy, pz, 1.9, 1.5, face, 1.5);
       beam(S.at(px, pz), px, yy - 1.6, pz, px, yy - 0.7, pz, 0.1, DARK);
     }
   }
-  // forks: a nose of chevrons and a gantry with both names
+  // forks: a nose of chevrons and a gantry with both names. (Tokyo's gantries stand in tokyo/highroad.js)
   for (const br of branches) {
     sample(main, br.s0, o);
-    const mid = lookup(main, main.WB, br.s0) + 0.6 + 0.3;
+    const k = br.side, mid = k * ((k < 0 ? o.bl : o.br) + 0.9), i = branches.indexOf(br);
     const at = (x, yy, f = 0) => [o.x + Math.cos(o.h) * x + Math.sin(o.h) * f, o.y + yy, o.z + Math.sin(o.h) * x - Math.cos(o.h) * f];
     const b = S.at(o.x, o.z);
     cyl(b, ...at(mid, 0, 1.2), 0.62, 0.62, 1.15, 10, [0.75, 0.6, 0.05], 0.1);
-    panel(G.at(o.x, o.z), atlas.uv.split, ...at(mid, 2, 1), 1.5, 1.6, o.h, 1.6);
-    gantry(S, G, br.s0 - 62, [[atlas.uv[br.id === 'alley' ? 'signAlleyL' : 'signCutL'], -0.42, 7.2], [atlas.uv[br.id === 'alley' ? 'signAlleyR' : 'signCutR'], 0.62, 7.2]], br.o0 + br.w);
+    panel(G.at(o.x, o.z), atlas.uv.split, ...at(mid, 2, 1), 1.5, 1.6, o.h, 0.8);
+    if (mapId !== 'tokyo') gantry(S, G, br.s0 - 62, [[atlas.uv[`fork${i}L`], k < 0 ? -0.62 : -0.42, 7.2], [atlas.uv[`fork${i}R`], k < 0 ? 0.42 : 0.62, 7.2]], br.o0 + k * br.w);
   }
-  gantry(S, G, 900, [[atlas.uv.signLantern, 0, 9]]);
-  gantry(S, G, 3170 + 160, []);
-  gantry(S, G, 4060, [[atlas.uv.signBridge, 0, 9]]);
-  gantry(S, G, 5150, [[atlas.uv.signCoil, 0, 9]]);
+  if (mapId !== 'tokyo') for (const [s, sign] of GANTRIES) gantry(S, G, s, [[atlas.uv[sign], 0, 9]]);
   // start line: a proper arch with the lights in it
   {
     sample(main, 0, o); const b = S.at(o.x + 1, o.z), at = (x, yy, f = 0) => [o.x + Math.cos(o.h) * x + Math.sin(o.h) * f, o.y + yy, o.z + Math.sin(o.h) * x - Math.cos(o.h) * f];
@@ -233,19 +289,19 @@ function buildFurniture(S, G, atlas) {
     panel(G.at(o.x, o.z), atlas.uv.start, ...at(0, 7.7, -0.85), w * 1.7, 1.5, o.h, 1.5);
     panel(G.at(o.x, o.z), atlas.uv.start, ...at(0, 7.7, 0.85), w * 1.7, 1.5, o.h + Math.PI, 1.5);
   }
-  // sector lines overhead: small amber number boards
-  const Q0 = {};
-  for (const s of [1474, 3313, 4332]) { sample(main, s, Q0); }
+  return [RS, RG];
 }
+const toSegment = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 const Q = {};
-function gantry(S, G, s, signs, right = 0) {
+/** signs: [uv, -1..1 across, width]. reach = how far out it must stand on one side, below zero on the left. back = read by whoever comes the other way */
+export function gantry(S, G, s, signs, reach = 0, back = false) {
   const o = sample(main, s, {}), b = S.at(o.x, o.z), at = (x, yy, f = 0) => [o.x + Math.cos(o.h) * x + Math.sin(o.h) * f, o.y + yy, o.z + Math.sin(o.h) * x - Math.cos(o.h) * f];
-  const L = -o.wl - 1, R = Math.max(o.wr, right) + 1, st = [0.07, 0.072, 0.08];
+  const L = Math.min(-o.wl, reach) - 1, R = Math.max(o.wr, reach) + 1, st = [0.07, 0.072, 0.08];
   if (!signs.length) return;
   beam(b, ...at(L, 0), ...at(L, 7.4), 0.36, st); beam(b, ...at(R, 0), ...at(R, 7.4), 0.36, st);
   for (const [y, f] of [[7.3, 0], [6.5, 0], [7.3, 0.6]]) beam(b, ...at(L, y, f), ...at(R, y, f), 0.16, st);
   const c = (L + R) / 2, w = (R - L) / 2;
-  for (const [uv, x, ww] of signs) panel(G.at(o.x, o.z), uv, ...at(c + x * w, 6.7, -0.35), ww, ww * 0.34, o.h, 0.95);
+  for (const [uv, x, ww] of signs) panel(G.at(o.x, o.z), uv, ...at(c + x * w, 6.7, back ? 0.95 : -0.35), ww, ww * 0.34, o.h + (back ? Math.PI : 0), 0.95);
 }
 
 // ---------------------------------------------------------------- water, ground
@@ -259,26 +315,23 @@ export function waterGeometry() {
   g.computeBoundingSphere();
   return g;
 }
-export const inWater = (x, z) => {
-  let r = false;
-  for (let i = 0, j = waterPoly.length - 1; i < waterPoly.length; j = i++) { const [a, b] = waterPoly[i], [c, d] = waterPoly[j]; if ((b > z) !== (d > z) && x < ((c - a) * (z - b)) / (d - b) + a) r = !r; }
-  return r;
-};
-/** what the ground must not cover: the water, and the road where it dips below street level */
-export const GROUND_BOX = [-700, -500, 2600, 2100];
+/** what the ground must not cover: the water (but not its islands), and the road where it dips below street level. One pixel a metre */
 export function groundMask() {
-  const c = document.createElement('canvas'); c.width = 2600; c.height = 2100; const g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.strokeStyle = '#fff';
-  g.beginPath(); waterPoly.forEach(([x, z], i) => (i ? g.lineTo : g.moveTo).call(g, x + 700, z + 500)); g.fill();
-  for (let i = 0; i < main.n; i++) if (main.Y[i] < 1.2 && main.Y[i + 1] < 1.2) { g.lineWidth = (main.WL[i] + 1.4) * 2; g.lineCap = 'butt'; g.beginPath(); g.moveTo(main.X[i] + 700, main.Z[i] + 500); g.lineTo(main.X[i + 1] + 700.5, main.Z[i + 1] + 500); g.stroke(); }
+  const [X0, Z0, W, H] = GROUND.box, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const fill = (poly) => { g.beginPath(); poly.forEach(([x, z], i) => (i ? g.lineTo : g.moveTo).call(g, x - X0, z - Z0)); g.fill(); };
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; fill(waterPoly);
+  g.fillStyle = '#0f0'; ISLANDS.forEach(fill); (GROUND.plain || []).forEach(fill);
+  for (const p of paths) for (let i = 0; i < p.n; i++) if (p.Y[i] < GROUND.cut && p.Y[i + 1] < GROUND.cut && !(p.TUN && p.Y[i] < GROUND.y - 7.4)) { g.lineWidth = (p.WL[i] + 1.4) * 2; g.lineCap = 'butt'; g.beginPath(); g.moveTo(p.X[i] - X0, p.Z[i] - Z0); g.lineTo(p.X[i + 1] - X0 + 0.5, p.Z[i + 1] - Z0); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace;
   return t;
 }
-export function buildTrack(S, G, atlas, add) {
-  const roadMat = buildRoads(add);
-  buildWalls(S);
-  const heads = buildLamps(S, add);
-  buildFurniture(S, G, atlas);
-  return { roadMat, heads };
+/** the light that belongs to a map as a whole: call it when the map comes into view, not while it is being built */
+export function trackLight() { const race = SCENE?.circuit; roadUniforms.uFlood.value = race ? 1 : 0; U.uCity.value = SCENE?.pass ? 0 : race ? 0.22 : 1; U.uDeep.value = race ? 0.45 : mapId === 'tokyo' ? 1 : 0.6; U.uHigh.value = SCENE?.pass ? 1 : 0; }
+/** in steps, so that it can be spread over frames */
+export function* buildTrack(S, G, atlas, add) {
+  tint(); yield* buildRoads(add);
+  const race = SCENE?.circuit || SCENE?.pass, list = race ? paths.filter((p) => p.tube) : paths; // a circuit brings its own verges, walls, masts and boards (render/suzuka), and so does the mountain (render/pass); only its link roads are built here
+  yield* buildWalls(S, list); yield* buildLamps(S, add, list); yield;
+  if (!race) { const [RS, RG] = yield* buildFurniture(S, G, atlas), out = new THREE.Group(), put = (m) => { m.matrixAutoUpdate = false; out.add(m); }; yield* RS.steps(structMaterial({ side: THREE.DoubleSide }), put); yield* RG.steps(signMaterial(atlas.tex), put); out.userData.race = true; out.visible = false; if (out.children.length) add(out); }
 }
 export { wrap, shade, WALL };

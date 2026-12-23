@@ -1,0 +1,84 @@
+/* REDLINE · police: heat, bounty, the radio, and the two bars */
+.rl-police { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-display); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); color: #f3f1ea; }
+.rl-heat { position: absolute; left: var(--g); top: calc(var(--g) + 88px); width: 176px; display: grid; gap: 7px; opacity: 0; transform: translateX(-10px); transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.rl-heat.show { opacity: 1; transform: none; }
+.rl-heat ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.rl-heat li { position: relative; height: 12px; background: rgba(8, 9, 14, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transform: skewX(-14deg); overflow: hidden; }
+.rl-heat li::after { content: ''; position: absolute; inset: 0; background: #ff4a4f; transform-origin: 0 50%; transform: scaleX(var(--v, 0)); opacity: .7; }
+.rl-heat li.on::after { transform: none; opacity: 1; }
+.rl-heat p { display: flex; align-items: baseline; gap: 8px; margin: 0; line-height: 1; }
+.rl-heat b { font-size: 1.5rem; }
+.rl-heat span { font-size: 1rem; font-weight: 600; opacity: .85; white-space: nowrap; }
+.rl-heat i { display: none; position: relative; height: 7px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.rl-heat i::after, .rl-bust i::after { content: ''; position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--v, 0)); background: #7fd0ff; }
+.rl-heat.lost i { display: block; }
+.rl-heat.lost b { display: none; }
+.rl-heat.lost span { color: #a9defc; opacity: 1; font-size: 1.1rem; }
+.rl-heat.lost li.on::after { opacity: .45; }
+
+.rl-call { position: absolute; left: var(--g); top: calc(var(--g) + 156px); width: min(290px, 30vw); padding: 8px 12px 9px; background: rgba(8, 9, 14, .74); opacity: 0; transition: opacity 120ms ease-out; }
+.rl-call.show { opacity: 1; }
+.rl-call b { display: block; font-size: .95rem; line-height: 1.1; color: #b9a6ff; }
+.rl-call span { font-size: 1.1rem; font-weight: 600; line-height: 1.18; }
+
+.rl-bust { position: absolute; left: 50%; top: var(--g); min-width: 250px; padding: 11px 18px 13px; display: grid; gap: 9px; text-align: center; background: #d4101f; text-shadow: none; opacity: 0; transform: translate(-50%, -14px); transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.rl-bust.show { opacity: 1; transform: translate(-50%, 0); }
+.rl-bust b { font-size: 1.35rem; line-height: 1; white-space: nowrap; }
+.rl-bust i { position: relative; display: block; height: 9px; background: rgba(0, 0, 0, .4); overflow: hidden; }
+.rl-bust i::after { background: #fff; }
+
+/* the way through a closed road */
+.rl-gap { position: absolute; left: 50%; top: var(--g); display: flex; align-items: center; gap: 14px; padding: 9px 18px 9px 14px; background: #f3f1ea; color: #0c0d12; text-shadow: none; opacity: 0; transform: translate(-50%, -14px); transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.rl-gap.show { opacity: 1; transform: translate(-50%, 0); }
+.rl-gap svg { width: 60px; height: 34px; flex: none; }
+.rl-gap path { fill: none; stroke: #d4101f; stroke-width: 5; }
+.rl-gap .way { stroke: #0c0d12; }
+.rl-gap[data-side="-1"] .way { transform: translateX(-17px); }
+.rl-gap[data-side="1"] .way { transform: translateX(17px); }
+.rl-gap b { display: block; font-size: 1.35rem; line-height: 1; white-space: nowrap; }
+.rl-gap span { font-size: 1rem; font-weight: 600; }
+.rl-bust.show ~ .rl-gap { opacity: 0; }
+
+/* who is behind you: light coming in over the bottom edge of the glass */
+.rl-rear { position: absolute; inset: auto 0 0; height: 84px; overflow: hidden; }
+.rl-rear i { position: absolute; left: 50%; bottom: 0; width: 300px; height: 84px; margin-left: -150px; transform-origin: 50% 100%; opacity: 0; transition: opacity 160ms ease-out; font-style: normal; }
+.rl-rear i.show { opacity: var(--a, 1); }
+.rl-rear i::before, .rl-rear i::after { content: ''; position: absolute; bottom: 0; width: 150px; height: 84px; }
+.rl-rear i::before { left: 0; background: linear-gradient(#ff2036, #ff2036) 100% 100% / 74px 10px no-repeat, radial-gradient(100% 100% at 100% 100%, rgba(255, 24, 48, .85), rgba(255, 24, 48, .28) 45%, transparent 72%); animation: rl-lamp 480ms steps(1) infinite; }
+.rl-rear i::after { right: 0; background: linear-gradient(#3d6bff, #3d6bff) 0 100% / 74px 10px no-repeat, radial-gradient(100% 100% at 0 100%, rgba(44, 86, 255, .95), rgba(44, 86, 255, .3) 45%, transparent 72%); animation: rl-lamp 480ms -240ms steps(1) infinite; }
+.rl-rear b { position: absolute; z-index: 1; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 1.45rem; line-height: 1; text-shadow: 0 1px 5px rgba(0, 0, 0, .9); }
+@keyframes rl-lamp { 0% { opacity: 1; } 50% { opacity: .38; } }
+/* flashes turned off in the options: the marks stay, they just hold still */
+.rl-rear.calm i::before, .rl-rear.calm i::after { animation: none; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .rl-rear i::before, .rl-rear i::after { animation: none; opacity: .8; } }
+.rl-kept { flex-basis: 100%; margin: 2px 0 0; font-size: 1.05rem; font-weight: 600; line-height: 1.25; opacity: .9; text-shadow: none; }
+
+.rl-map .rl-map__cop.blind { fill: #8d97b5; animation: none; }
+.rl-map .rl-map__hide { fill: none; stroke: #7fd0ff; stroke-width: 18; }
+.rl-map .rl-map__block { stroke: #ff4a4f; stroke-width: 44; stroke-linecap: butt; }
+
+@media (max-height: 520px) {
+  .rl-heat { top: calc(var(--g) + 54px); width: 140px; gap: 5px; } .rl-heat li { height: 9px; } .rl-heat b { font-size: 1.2rem; } .rl-heat span { font-size: .92rem; }
+  .rl-call { top: calc(var(--g) + 108px); width: 210px; padding: 6px 10px 7px; } .rl-call span { font-size: .96rem; } .rl-call b { font-size: .84rem; }
+  .rl-bust { padding: 8px 14px 10px; min-width: 200px; gap: 6px; } .rl-bust b { font-size: 1.1rem; }
+}
+@media (max-aspect-ratio: 9/10) {
+  .rl-heat { top: calc(var(--g) + 74px); width: 150px; gap: 5px; } .rl-heat b { font-size: 1.25rem; } .rl-heat span { font-size: .95rem; }
+  .rl-call { top: calc(var(--g) + 252px); width: min(300px, calc(100vw - 2 * var(--g))); }
+  .rl-bust, .rl-gap { top: calc(var(--g) + 124px); }
+}
+/* thumbs on the glass: the files counter has the top left corner, so the police sit under it */
+@media (max-height: 520px) {
+  .rl-police--touch .rl-heat { top: calc(var(--g) + 114px); width: 132px; }
+  .rl-police--touch .rl-call { top: calc(var(--g) + 164px); }
+}
+@media (max-aspect-ratio: 9/10) {
+  .rl-police--touch .rl-heat { top: calc(var(--g) + 130px); }
+  .rl-police--touch .rl-call { top: calc(var(--g) + 262px); }
+}
+/* a phone held upright: the pedals reach almost to the edge, so the distance sits on the mark itself */
+@media (orientation: portrait) { .rl-police--touch .rl-rear b { bottom: 1px; font-size: 1.15rem; } }
+/* one sign at a time: while the way through a closed road is up, the next bend can wait */
+.rl-police:has(.rl-gap.show) ~ .rl-sign { opacity: 0; }
+/* held upright the bounty is on the left of the same line, so the sign goes to the right edge */
+@media (max-aspect-ratio: 9/10) { .rl-police--touch ~ .rl-sign { left: auto; right: var(--g); transform: translateY(-14px); } .rl-police--touch ~ .rl-sign.show { transform: none; } }

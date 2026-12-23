@@ -1,4 +1,4 @@
-// Things that move for a moment: glows, light pools, tyre smoke, sparks, debris, skid marks, rain. All pooled, nothing allocated per frame.
+// Things that move for a moment: glows, light pools, tyre smoke, sparks, skid marks (rain has its own file). All pooled, nothing allocated per frame.
 import * as THREE from 'three';
 import { U, glowMaterial, poolMaterial, shadeMaterial } from './lib.js';
 
@@ -12,7 +12,7 @@ export function createGlows(n, { gain = 1, flat = false, shade = false } = {}) {
   let k = 0;
   return {
     mesh: m, begin() { k = 0; },
-    add(x, y, z, s, col, a = 1, sz = s, h = 0, pitch = 0) { if (k >= n) return; if (flat) M.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, -h, 0, 'YXZ')), S.set(s, 1, sz)); else M.makeScale(s, s, s).setPosition(x, y, z); m.setMatrixAt(k, M); C.copy(col).multiplyScalar(a); m.setColorAt(k, C); k++; },
+    add(x, y, z, s, col, a = 1, sz = s, h = 0, pitch = 0, roll = 0) { if (k >= n) return; if (flat) M.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, -h, roll, 'YXZ')), S.set(s, 1, sz)); else M.makeScale(s, s, s).setPosition(x, y, z); m.setMatrixAt(k, M); C.copy(col).multiplyScalar(a); m.setColorAt(k, C); k++; },
     end() { m.count = k; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; },
   };
 }
@@ -23,16 +23,17 @@ export function createSmoke(n) {
   const P = new Float32Array(n * 4), A = new Float32Array(n * 4);
   const pa = new THREE.InstancedBufferAttribute(P, 4).setUsage(THREE.DynamicDrawUsage), aa = new THREE.InstancedBufferAttribute(A, 4).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aP', pa); geo.setAttribute('aA', aa); geo.instanceCount = n;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false,
+  const thin = { value: 1 }, mat = new THREE.ShaderMaterial({
+    uniforms: { ...U, uThin: thin }, transparent: true, depthWrite: false,
     vertexShader: 'attribute vec4 aP; attribute vec4 aA; varying vec2 vUv; varying vec4 vA; varying float vR; void main(){ vUv = uv; vA = aA; vR = aP.x * 3.1; float c = cos(vR), s = sin(vR); vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xy += mat2(c, s, -s, c) * position.xy * aP.w; gl_Position = projectionMatrix * mv; float ln = length(mv.xyz); vec4 nq = projectionMatrix * vec4(mv.xyz * (1. - min(aP.w * 1.2, ln * .6) / ln), 1.); gl_Position.z = nq.z / nq.w * gl_Position.w; if (aA.a <= 0.) gl_Position = vec4(2., 2., 2., 1.); }',
-    fragmentShader: `varying vec2 vUv; varying vec4 vA; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-      void main(){ float d = length(vUv - .5) * 2.; float a = smoothstep(1., .1, d) * (.45 + .75 * vn(vUv * 4.)); gl_FragColor = vec4(vA.rgb, a * vA.a); }`,
+    fragmentShader: `uniform float uThin; varying vec2 vUv; varying vec4 vA; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+      void main(){ float d = length(vUv - .5) * 2.; float a = smoothstep(1., .1, d) * (.45 + .75 * vn(vUv * 4.)); gl_FragColor = vec4(vA.rgb, a * vA.a * uThin); }`,
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 7;
   const p = Array.from({ length: n }, () => ({ t: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 1, a: 0, r: 0, gg: 0, b: 0 })); let k = 0;
   return {
-    mesh,
+    mesh, thin, // thin: how much of it this picture shows
+    carry(f) { p.forEach(f); }, // to another map (world.js, prepare)
     emit(x, y, z, vx, vy, vz, size, grow, a, life, r, g, b) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; o.s = size; o.g = grow; o.a = a; o.r = r; o.gg = g; o.b = b; },
     update(dt) {
       let live = false;
@@ -50,6 +51,7 @@ export function createSparks(n) {
   const p = Array.from({ length: n }, () => ({ t: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, f: 0 })); let k = 0;
   return {
     mesh,
+    carry(f) { p.forEach(f); },
     emit(x, y, z, vx, vy, vz, life, floor) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; o.f = floor; },
     update(dt) {
       let live = false;
@@ -77,15 +79,4 @@ export function createSkids(n) {
     },
     clear() { A.fill(0); last[0] = last[1] = null; geo.attributes.aA.needsUpdate = true; },
   };
-}
-
-export function createRain(n = 700) {
-  const geo = new THREE.BufferGeometry(), P = new Float32Array(n * 6), E2 = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); P.set([x, y, z, x, y, z], i * 6); E2[i * 2 + 1] = 1; }
-  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(E2, 1));
-  const mat = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uVel: { value: new THREE.Vector3() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'attribute float aE; uniform float uTime; uniform vec3 uVel; varying float vA; void main(){ vec3 B = vec3(26., 14., 26.); vec3 w = position * B; w.y -= uTime * 19.; w = cameraPosition - B * .5 + mod(w - cameraPosition, B); vec3 v = vec3(0., -19., 0.) - uVel; w += v * aE * .022; vA = 1. - aE * .8; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
-    fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(vec3(.42, .5, .62) * vA * .42, 1.); }' });
-  const mesh = new THREE.LineSegments(geo, mat); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 9;
-  return { mesh, vel: mat.uniforms.uVel.value };
 }

@@ -1,163 +1,320 @@
-// REDLINE handling. Pure maths, fixed step, no allocation. One function drives the player's car.
+// REDLINE handling. Pure maths, fixed step, no allocation. stepBody drives the player's car or bike.
 //
-// The car lives in road space: s along the road, x to the side, V speed, phi the direction it is TRAVELLING relative to
-// the road, beta how far the nose is turned away from that (the slide). heading = phi + beta. That split is what makes
-// the car readable: steering turns the nose at once, the tyres then bend the path as hard as their grip allows, and the
-// difference between the two is the slide you see.
+// The car is a proper two-axle car in an arcade tune. It has a nose (heading), a direction it is really travelling, and a yaw rate.
+// Nothing here knows where the road goes, apart from turning road space with it: hands off, the car goes straight on.
 //
-//   grip   the tyres can pull `lat` m/s² sideways. Radius = V² / lat, so too fast means a wider arc (understeer), never a snap.
-//   drift  a brake tap or the handbrake while turning lets the rear go. The nose hangs in, the car turns tighter than grip
-//          allows, bleeds a little speed and fills the boost. Steer in to tighten, steer out to widen, let go to straighten.
-//   weight braking loads the front (sharper turn-in), full brake plus full lock shares the grip between the two.
+//   tyres     each axle pushes sideways by its slip angle: up to a peak, then gently down (tyre()). Past the peak it slides.
+//   load      brakes and lift-off put weight on the front (it tucks in), power puts it on the rear, bends lean on the outside pair.
+//   circle    a tyre that is busy braking or driving has less left for cornering. That is what a drift is held with.
+//   steering  a rack: full lock asks for all the front tyres have, never far more. Steering into a slide opens the lock further.
+//   springs   the road pushes the body up in a dip and drops away under it at a crest, and the tyres carry that much more or less.
+//
+// Road space: s along the road, x to the side. V = speed (negative when reversing), phi = direction of travel against the road,
+// beta = how far the nose is turned away from that (the slide). heading = phi + beta. r = yaw rate, clockwise (right) +.
+import { GEARBOX, SHIFT, NITROUS, TYRES } from './config.js';
+
 export const DT = 1 / 120;
 export const GEARS = 6;
+export const BOOST_TOP = NITROUS.top, BOOST_ACC = NITROUS.shove;
+const SUB = 2, PI = Math.PI;
+export const TOOTH = 1.5; // metres from one kerb tooth to the next
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const BOOST_TOP = 11, BOOST_ACC = 9;
+const wrapA = (a) => (a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a);
 
 export function freshBody(car) {
   return {
-    V: 0, phi: 0, beta: 0, bRate: 0, steer: 0, lat: 0, long: 0,
-    gear: 1, rpm: 0.15, shift: 0, shifted: 0, throttle: 0, brake: 0,
-    drift: 0, driftT: 0, driftOut: 0, brakeHeld: 0, idle: 9, fresh: true, kick: 0, boosting: false,
-    pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, slip: 0, under: 0, car,
+    V: 0, phi: 0, beta: 0, r: 0, steer: 0, delta: 0, lat: 0, long: 0,
+    gear: 1, rpm: 0.15, shift: 0, limT: 0, grade: '', throttle: 0, brake: 0, rev: false,
+    drift: 0, driftT: 0, driftIn: 0, driftOut: 0, liftT: 9, clutch: 0, spin: 0, bog: 0, kick: 0,
+    boosting: false, purge: 0, boostOff: 9, temp: TYRES.start, af: 0, ar: 0, loadX: 0, loadY: 0,
+    lean: 0, leanR: 0, wheelie: 0, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1
+    pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, road: 0, slip: 0, under: 0, car,
   };
 }
 
-/** top of each gear as a fraction of top speed */
-const TOP_OF = [0, 0.2, 0.36, 0.53, 0.7, 0.87, 1.2];
+/** what the state of the tyres does to the grip: cold and overheated both cost a little */
+export const tempGrip = (t) => 1 - 0.05 * clamp((TYRES.warm - t) / 0.3, 0, 1) - 0.1 * clamp((t - TYRES.hot) / 0.3, 0, 1);
 
-/** V m/s -> lateral grip m/s² */
-export const gripAt = (car, V, env) => (car.grip + 0.0007 * V * V) * env.grip;
+/** V m/s -> the most the car can pull sideways, m/s² */
+export const gripAt = (car, V, env) => (car.grip + (car.aero ?? 0.0007) * V * V) * env.grip;
+/** what the brakes can do, m/s² */
+export const stopAt = (car) => car.brake * TYRES.stop;
+const G = 9.8;
+
+/** the tyre: rises to 1 at a slip of 1, then falls away gently towards sin(C * 90 degrees) */
+const PEAK = {};
+export function tyre(s, C) { const k = (PEAK[C] ||= Math.tan(PI / (2 * C))); return Math.sin(C * Math.atan(k * s)); }
+
+/** speed at the red line in gear g */
+export const gearTop = (car, g) => car.top * (car.tops || GEARBOX.tops)[g] * (car.gearing || 1);
+/** the engine's shape: [push from low down, where it is strongest, how fast it fades past that, how suddenly it arrives] */
+const ENGINE = [0.72, 0.72, 1.5, 0.8];
+const torque = (r, [low, at, fade, rush] = ENGINE) => (r < at ? low + (1 - low) * Math.min(1, r / at) ** rush : 1 - fade * (r - at) ** 2);
+/** engine push at the wheels, m/s², flat out */
+export function thrustAt(car, V, g) {
+  const r = Math.abs(V) / gearTop(car, g);
+  return car.accel * (car.pull || GEARBOX.pull)[g] / (car.gearing || 1) * torque(r, car.engine) * (r > 1 ? clamp(1 - (r - 1) * (g === GEARS ? 6 : 60), 0, 1) : 1);
+}
+/** what is left of the push in the best gear once the air has had its share: how the other drivers accelerate */
+export function pullAt(car, V) { let m = 0; for (let g = 1; g <= GEARS; g++) m = Math.max(m, thrustAt(car, V, g)); return m - drag(car) * V * V; }
+/** where to hold the wheel to pull a share f (-1..1) of the grip: the other way round through the rack and the tyre */
+export const wheelFor = (car, f) => { const a = Math.min(1, Math.abs(f)); return Math.sign(f) * (car.bike ? a : 0.68 * a + 0.32 * a ** 6); };
+/** air: set so that top gear runs out of push exactly at the car's top speed */
+const drag = (car) => (car.cd ||= thrustAt(car, car.top, GEARS) / (car.top * car.top));
+
+/** change the direction and speed of travel without turning the car: what a knock does */
+export function setTravel(B, along, across) {
+  const head = B.phi + B.beta, V = Math.hypot(along, across), nose = Math.cos(head) * along + Math.sin(head) * across;
+  // thrown back off something, it rolls backwards with its nose where it was: it does not turn round
+  if (B.V < 0 ? nose <= 0 || V > 10 : nose < 0 && (B.car.bike || (V < 10 && nose < -0.5 * V))) { B.V = -V; if (V > 0.3) B.phi = Math.atan2(-across, -along); }
+  else { B.V = V; if (V > 0.3) B.phi = Math.atan2(across, along); }
+  B.beta = wrapA(head - B.phi); B.rev = B.V < 0;
+}
+/** a knock that spins the car (a bike is thrown off its lean instead) */
+export function nudge(B, dr) { if (B.car.bike) B.leanR += clamp(dr, -3, 3) * 0.9; else B.r += dr; }
+
+function gearbox(B, inp, env, dt, ev, V) {
+  const car = B.car, manual = !!env.manual;
+  if (B.shift > 0) B.shift -= dt;
+  const g = B.gear, raw = V / gearTop(car, g);
+  B.limT = raw > 0.995 ? B.limT + dt : 0;
+  let go = 0;
+  if (manual) { if (inp.gup && g < GEARS && B.shift <= 0.04) go = 1; else if (inp.gdn && g > 1 && V / gearTop(car, g - 1) < 1.04) go = -1; }
+  else if (B.shift <= 0) {
+    if (g < GEARS && raw > (B.throttle > 0.5 ? (B.drift ? 0.995 : 0.965) : 0.8)) go = 1;
+    else if (g > 1 && V / gearTop(car, g - 1) < (B.throttle > 0.5 ? 0.8 : 0.66)) go = -1;
+  }
+  if (go) {
+    B.gear += go; B.grade = '';
+    if (go > 0 && manual && B.throttle > 0.5) {
+      const from = g === 1 ? SHIFT.first : SHIFT.from;
+      B.grade = B.limT > SHIFT.grace ? 'late' : B.rpm >= from ? 'perfect' : B.rpm > from - 0.14 ? 'good' : 'early';
+    }
+    B.shift = go < 0 ? 0.07 : B.grade === 'perfect' ? SHIFT.perfect : B.grade === 'late' ? SHIFT.late : SHIFT.normal;
+    if (B.grade === 'perfect') B.kick = Math.max(B.kick, SHIFT.kick);
+    B.limT = 0; ev.shift = go; ev.grade = B.grade;
+  }
+  // the needle: wheelspin and a slipping clutch show on it
+  const show = clamp(V / gearTop(car, B.gear) + 0.3 * B.spin + 0.12 * B.clutch, 0.14 + 0.12 * B.throttle, B.limT > 0 ? 0.985 + 0.02 * Math.sin(B.limT * 90) : 1.03);
+  B.rpm += (show - B.rpm) * (1 - Math.exp(-dt * (B.shift > 0 ? 40 : 26)));
+}
 
 /**
- * B body, inp { steer -1..1, throttle 0..1, brake 0..1, hand bool, boost bool }, env { grip, brake, k (road curvature), draft 0..1,
- * boost 0..1 (what is in the tank), assist, wheel (kerb under it) }. Returns events in ev (bit flags reused each step).
+ * B body, inp { steer -1..1, throttle 0..1, brake 0..1, hand, boost, gup, gdn (change gear, one tick each), analog }, env { grip, brake, k road curvature, x, cam road
+ * bank (right side down +), slope, draft 0..1, boost 0..1 (in the tank), canBoost, assist 0..1, help -1..1 (what the assist would steer), manual, kerb,
+ * top, locked }. Things that happened this step are left in ev: drift, driftEnd, shift, grade, purge, clutch.
  */
 export function stepBody(B, inp, env, dt, ev) {
-  const car = B.car;
-  // ---- steering: the first tick already moves; quick off centre, slower to full lock at speed, quickest back to centre
-  const V = B.V, sp = clamp(V / 80, 0, 1.2);
-  const want = clamp(inp.steer, -1, 1);
-  const back = want === 0 || Math.sign(want) !== Math.sign(B.steer || want);
-  const rate = 1.12 * ((back ? 11 : 6.6 - 2.4 * sp) * (0.75 + 0.25 * car.turn));
-  B.steer += clamp(want - B.steer, -rate * dt, rate * dt);
-  const st = B.steer;
+  const car = B.car, V = Math.abs(B.V), sp = clamp(V / 80, 0, 1.2);
 
-  // ---- pedals (analogue ramps on digital keys)
-  B.throttle += clamp(inp.throttle - B.throttle, -9 * dt, 7 * dt);
+  // ---- hands. The assist is a light second hand on the same wheel: you can see it move, and yours always wins
+  let want = clamp(inp.steer, -1, 1);
+  if (env.assist) want = clamp(want + env.assist * (env.help || 0) * (1 - Math.abs(want)), -1, 1);
+  const st0 = B.steer, back = want === 0, flip = want * st0 < 0;
+  // keys: quick off centre, a touch slower at speed; let go and the wheel runs back and settles, it does not snap
+  const rate = inp.analog || env.assist ? 13 : flip ? 11 : back ? 9.5 * (0.3 + 0.7 * Math.min(1, Math.abs(st0) * 1.8)) : (7.4 - 1.4 * sp) * (0.7 + 0.3 * car.turn);
+  B.steer += clamp(want - st0, -rate * dt, rate * dt);
+
+  // ---- feet
+  const th0 = B.throttle;
+  B.throttle += clamp(inp.throttle - B.throttle, -10 * dt, 7 * dt);
   B.brake += clamp(inp.brake - B.brake, -12 * dt, 9 * dt);
-  const braking = B.brake > 0.05;
-  // a tap = pressed and let go inside a third of a second, out of the blue (not a pump of the brakes)
-  let tap = false;
-  if (inp.brake > 0.5) { B.brakeHeld += dt; B.idle = 0; } else {
-    tap = B.brakeHeld > 0.02 && B.brakeHeld < 0.32 && B.fresh;
-    if (B.brakeHeld > 0) B.fresh = false;
-    B.brakeHeld = 0; B.idle += dt;
-    if (B.idle > 0.8) B.fresh = true;
-  }
+  // clutch kick: a quick lift and straight back on, while turning
+  if (inp.brake > 0.1) B.liftT = 9;
+  else if (inp.throttle < 0.25) { if (th0 > 0.8 && B.liftT === 9) B.liftT = 0; else if (B.liftT < 9) B.liftT = Math.min(8, B.liftT + dt); }
+  else { if (inp.throttle > 0.8 && B.liftT > 0.03 && B.liftT < 0.22 && Math.abs(want) > 0.5 && V > 11 && !car.bike && !env.locked) { B.clutch = 1; ev.clutch = true; } B.liftT = 9; }
+  B.clutch = Math.max(0, B.clutch - dt / 0.42);
+  B.spin = Math.max(0, B.spin - dt / 0.9); B.bog = Math.max(0, B.bog - dt / 0.7);
 
-  const g = gripAt(car, V, env);
+  gearbox(B, inp, env, dt, ev, V);
 
-  // ---- drift: in
-  if (!B.drift && V > 17 && !env.locked) {
-    if (Math.abs(st) > 0.3 && Math.abs(want) > 0.3 && (inp.hand || (tap && Math.abs(st) > 0.5))) {
-      B.drift = Math.sign(want); B.driftT = 0; B.driftOut = 0;
-      B.bRate += B.drift * 1.6 * car.slide;
-      ev.drift = true;
-    }
-  }
+  // ---- nitrous: a short purge, then the shove
+  const press = env.canBoost && inp.boost && env.boost > 0 && V > 5;
+  if (press) { if (B.boostOff > 0.5) { B.purge = NITROUS.purge; ev.purge = true; } B.boostOff = 0; } else B.boostOff += dt;
+  if (B.purge > 0) B.purge -= dt;
+  B.boosting = press && B.purge <= 0;
 
-  // ---- longitudinal
-  let acc = 0;
-  const boost = env.canBoost && inp.boost && env.boost > 0 && V > 6;
-  B.boosting = boost;
-  const top = car.top * env.top + (boost ? BOOST_TOP : 0) + 5 * env.draft;
-  if (B.shift > 0) B.shift -= dt;
-  if (B.throttle > 0.02 && !(B.brake > 0.5)) {
-    const r = V / top, pull = car.accel * (1 - 0.62 * Math.min(1, r)) * Math.max(0, 1 - r ** 5);
-    acc += pull * B.throttle * (B.shift > 0 ? 0.35 : 1) * (0.82 + 0.18 * env.grip);
-    if (boost) acc += BOOST_ACC;
-    acc += 2.6 * env.draft;
-  }
-  if (V > top) acc -= 7 * Math.min(1, (V - top) / 6) + 1.5;
-  if (B.throttle < 0.05) acc -= 2.2 + 0.045 * V;                       // lifting off: engine braking
-  if (B.brake > 0) acc -= car.brake * env.brake * B.brake * (V > 0.5 ? 1 : 0);
-  if (inp.hand && V > 1) acc -= 7;
+  // ---- the road under it: az = how hard it pushes up (a dip +) or falls away (a crest -), m/s²
+  const az = env.az || 0; B.load += (clamp(1 + az / G, 0.6, 1.4) - B.load) * (1 - Math.exp(-dt * 14));
 
-  // ---- lateral
-  let lim = g * (1 - 0.3 * B.brake * Math.abs(st));                    // the friction circle: brake and turn share the tyres
-  const load = 1 + 0.1 * clamp(-B.long / 30, 0, 1) - 0.05 * clamp(B.long / 14, 0, 1);
-  let demand, bWant;
-  B.under = 0;
-  if (B.drift) {
-    B.driftT += dt;
-    const rel = clamp(st * B.drift, -1, 1);
-    demand = B.drift * g * (0.8 + 0.44 * rel + (inp.hand ? 0.08 : 0));
-    bWant = B.drift * (0.4 + 0.2 * rel) * car.slide * clamp((V - 8) / 16, 0.3, 1);
-    acc -= (B.throttle > 0.3 ? 2.6 + 3.4 * Math.max(0, rel) : 9);
-    // ---- drift: out
-    const release = Math.abs(want) < 0.15 || rel < -0.45;
-    B.driftOut = release ? B.driftOut + dt : 0;
-    if (B.driftOut > 0.16 || V < 13 || inp.brake > 0.5 && B.brakeHeld > 0.25) {
-      if (B.driftT > 0.7) { B.kick = clamp(B.driftT / 2.4, 0.3, 1); ev.kick = B.kick; }
-      B.drift = 0; ev.driftEnd = B.driftT;
-    }
-  } else {
-    const kMax = Math.min(1 / 7.5, (1.02 * g) / Math.max(36, V * V));   // full lock asks for all the grip there is, and no more
-    demand = clamp(st * kMax * V * V * load, -lim, lim);
-    // ask for more than the tyres have (full lock at speed, or on the brakes) and the front washes wide: squeal, scrub
-    const over = Math.max(0, Math.abs(st) - 0.86) / 0.14;
-    if (over > 0 && V > 24) { B.under = over * clamp((V - 24) / 30, 0, 1); demand *= 1 - 0.05 * B.under; acc -= 3.2 * B.under; }
-    bWant = 0.05 * clamp(demand / g, -1, 1) + 0.05 * st * (1 - B.under);
-  }
-  if (B.kick > 0) { const k = Math.min(B.kick, dt * 1.6); B.kick -= k; if (V < top + 6) acc += (k / dt) * 6.5; }
+  // ---- push along the nose, m/s²
+  const top = car.top * (env.top || 1);
+  let drive = 0;
+  if (B.throttle > 0.02 && B.shift <= 0) drive = thrustAt(car, V, B.gear) * B.throttle * (1 - 0.45 * B.bog);
+  // the engine has to get its push through the tyres; the nitrous shoves the car itself, and still costs the tyres some of their sideways hold
+  let shove = B.boosting ? BOOST_ACC * clamp((top + BOOST_TOP - V) / 12, 0, 1) : 0;
+  if (B.kick > 0) { const k = Math.min(B.kick, dt * 1.6); B.kick -= k; if (V < top + 6) drive += (k / dt) * 5; }
+  if (env.top && env.top < 1) { const k = clamp((top - V) / 5, 0, 1); drive *= k; shove *= k; }
+  const air = drag(car) * V * V * (1 - 0.42 * env.draft) + 0.25;
+  const coast = B.throttle < 0.05 && !B.clutch ? (1.6 + 3.4 * clamp(V / gearTop(car, B.gear), 0, 1.1)) : 0;
 
-  // the path answers in under a tenth of a second
-  const resp = (13 - 3.5 * Math.min(1, sp)) * (0.6 + 0.4 * car.turn);
-  B.lat += (demand - B.lat) * (1 - Math.exp(-resp * dt));
+  if (car.bike) bike(B, inp, env, dt, ev, want, drive, air, coast, shove);
+  else for (let i = 0; i < SUB; i++) carStep(B, inp, env, dt / SUB, drive, air, coast, shove);
 
-  const nV = clamp(V + acc * dt, inp.brake > 0.5 && !(inp.throttle > 0.1) && V < 0.6 ? -7 : 0, 130);
-  if (V < 0.6 && inp.brake > 0.5) B.V = Math.max(-7, V - 6 * dt); else B.V = V < 0 ? Math.min(0.1, V + (inp.throttle > 0.1 ? 20 : 8) * dt) : nV;
-  B.long += (acc - B.long) * (1 - Math.exp(-dt * 12));
+  wheels(B, inp, env, dt);
+  slide(B, inp, env, dt, ev);
 
-  // direction of travel, relative to the road
-  const Vs = Math.max(3, Math.abs(V));
-  let dphi = (B.lat / Vs) * Math.min(1, Math.abs(V) / 5) - env.k * (V * Math.cos(B.phi)) / Math.max(0.35, 1 - env.x * env.k);
-  // the road's own help: hands off, the car settles along the road and follows a little of the bend
-  const free = 1 - Math.min(1, Math.abs(st) * 1.6);
-  const follow = env.assist ? 0.92 : 0.34 * free;
-  if (!B.drift) {
-    dphi += follow * env.k * V;
-    dphi -= (env.assist ? 2.4 : 1.15) * free * B.phi;
-    if (env.assist) dphi += clamp((env.aim - env.x) * 0.05, -0.1, 0.1) * free * 2.2;
-  }
-  // never let it turn round: a firm hand past ~60 degrees
-  const head = B.phi + B.beta;
-  if (Math.abs(B.phi) > 0.95) dphi -= (B.phi - Math.sign(B.phi) * 0.95) * 6;
-  B.phi += dphi * dt;
+  // ---- tyre heat: one number. Sliding makes it, air and water take it away
+  const work = (Math.max(0, Math.abs(B.ar) - 0.6) + Math.max(0, Math.abs(B.af) - 0.6)) * Math.min(1, V / 25) * 0.075 + Math.abs(B.lat) * 0.0011 + B.spin * 0.12 + B.brake * 0.02 * Math.min(1, V / 25);
+  B.temp = clamp(B.temp + (Math.min(work, 0.16) - (B.temp - 0.2) * (0.045 + 0.0006 * V) * (env.wet ? 1.6 : 1)) * dt, 0, 1.3);
 
-  // the nose: a damped spring onto the slide angle the tyres want
-  const w = B.drift ? 7.5 : 10.5 * (0.7 + 0.3 * car.turn), z = B.drift ? 0.85 : 0.78;
-  B.bRate += (w * w * (bWant - B.beta) - 2 * z * w * B.bRate) * dt;
-  B.beta += B.bRate * dt;
-  if (Math.abs(head) > 1.5) B.bRate -= Math.sign(head) * 20 * dt;
-  B.slip = Math.abs(B.beta) * Math.min(1, Math.abs(V) / 12);
-
-  // ---- gears: six, automatic, with a real gap in the pull
-  const r = Math.abs(V) / car.top;
-  if (B.shift <= 0) {
-    if (B.gear < GEARS && r > TOP_OF[B.gear] * (B.throttle > 0.5 ? 1 : 0.86)) { B.gear++; B.shift = 0.13; ev.shift = 1; }
-    else if (B.gear > 1 && r < TOP_OF[B.gear - 1] * 0.8) { B.gear--; B.shift = 0.07; ev.shift = -1; }
-  }
-  const lo = TOP_OF[B.gear - 1] * 0.55, hi = TOP_OF[B.gear];
-  const rpm = clamp(0.28 + 0.72 * (r - lo) / (hi - lo), 0.14, 1.02);
-  B.rpm += (rpm - B.rpm) * (1 - Math.exp(-dt * (B.shift > 0 ? 34 : 18)));
-
-  // ---- the body on its springs (for the eye: squat, dive, roll)
-  // nose up + (it squats when it pulls, dives when it brakes); right side down + (the body rolls out of the bend, never into it)
-  const pT = clamp(B.long / 30, -1, 0.62) * 0.045, rT = -clamp(B.lat / 26, -1.3, 1.3) * 0.055;
-  B.pRate += (150 * (pT - B.pitch) - 15 * B.pRate) * dt; B.pitch += B.pRate * dt;
-  B.rRate += (130 * (rT - B.roll) - 13 * B.rRate) * dt; B.roll += B.rRate * dt;
-  B.hRate += (260 * (0 - B.heave) - 17 * B.hRate) * dt; B.heave += B.hRate * dt;
+  // ---- the body on its springs, for the eye. Nose up +, right side down + (it rolls out of the bend)
+  const pT = clamp(B.long / 30, -1, 0.62) * (car.bike ? 0.05 : 0.05), rT = -clamp(B.lat / 26, -1.3, 1.3) * (car.bike ? 0.01 : car.soft || 0.055);
+  B.pRate += (150 * (pT - B.pitch) - 13 * B.pRate) * dt; B.pitch += B.pRate * dt;
+  B.rRate += (120 * (rT - B.roll) - 11 * B.rRate) * dt; B.roll += B.rRate * dt;
+  // a dip squashes the springs, a crest lets them out. Kerb teeth and coarse tarmac come through as a shake, quicker the faster you go
+  B.hRate += (-260 * B.heave - 17 * B.hRate - 1.9 * az) * dt; B.heave = clamp(B.heave + B.hRate * dt, -0.075, 0.075);
+  B.road = (B.road + V * dt) % 1e4; const w = B.road, k = Math.min(1, V / 9);
+  B.bump = k * ((env.kerb ? 0.008 * Math.sin((w / TOOTH) * 2 * PI) : 0) + (0.0006 + 0.0016 * Math.min(1, V / 80) ** 2) * (Math.sin(w * 1.31) + Math.sin(w * 2.17 + 1) + 0.6 * Math.sin(w * 3.4 + 2)));
   return B;
+}
+
+/** a tyre never pulls for nothing: the nearer it is to its limit l, the more of the push x goes into turning the wheel faster */
+const grab = (x, l) => (x > 0 ? x * (1 - TYRES.slip * Math.min(1, x / l) ** 3) : x);
+
+// ------------------------------------------------------------------ four wheels
+function carStep(B, inp, env, h, drive, air, coast, shove) {
+  const car = B.car, wb = car.wb, a = wb * (1 - car.front), b = wb * car.front;       // axle distances from the centre of mass
+  const psi = B.phi + B.beta; let u = B.V * Math.cos(B.beta), v = -B.V * Math.sin(B.beta), r = B.r;
+  const spd = Math.abs(B.V), U = Math.max(4, Math.abs(u)), way = u < -0.5 ? -1 : 1;
+  const g = gripAt(car, spd, env) * tempGrip(B.temp) * B.load, gn = car.grip;
+
+  // ---- weight: how much of the grip each axle has right now
+  const nf = clamp(car.front - car.shift * (B.loadX / gn), 0.2, 0.8), side = clamp((B.loadY / gn) ** 2, 0, 1.3);
+  const capF = g * nf * car.gripF * (1 + car.barF * (1 - side)), capR = g * (1 - nf) * car.gripR * (1 + car.barR * (1 - side)) * (env.kerb ? 0.93 : 1);
+
+  // ---- steering. Lock is set by speed so that full lock is the front tyres' best; into a slide the wheel can go further
+  const vf = Math.atan2(v + a * r, U), lock = Math.min(car.lock, (wb * g) / Math.max(25, spd * spd) + car.peakF * 1.12 - car.peakR * 0.55);
+  const st = B.steer * (0.5 + 0.5 * Math.abs(B.steer)), away = vf * B.beta < 0 && way > 0 ? clamp((Math.abs(B.beta) - 0.03) / 0.08, 0, 1) * vf : 0, into = st * away > 0 ? Math.abs(away) * car.counter : 0;
+  let delta = clamp(st * (lock + into) + away * car.caster * (env.assist ? 1 : TYRES.caster) * (1 - Math.abs(st)) * Math.min(1, spd / 10), -0.95, 0.95);
+  // in line, the wheels never turn past what the front tyres can use. At town speed that is far less than the rack allows
+  if (way > 0) { const most = car.peakF * 1.1; delta = clamp(delta, Math.min(0, vf - most), Math.max(0, vf + most)); }
+  B.delta = delta;
+
+  // ---- along the tyres: drive and brakes. The valve eases the rear brakes as the weight comes off them
+  const stop = stopAt(car) * env.brake * B.brake, rear = (1 - car.bias) * ((1 - nf) / (1 - car.front)) ** 2.2, dir = u > 0.3 ? -1 : u < -0.3 ? 1 : 0;
+  let xf = drive * (1 - car.rwd), xr = drive * car.rwd - coast * (u > 0.5 ? 1 : 0);
+  const reversing = inp.brake > 0.5 && u < 0.6 && !(inp.throttle > 0.1);
+  if (reversing) xr = u > -9 ? -7 : 0;
+  else { xf += dir * stop * (1 - rear); xr += dir * stop * rear; }
+  const lf = capF * TYRES.long, lr = capR * TYRES.long;
+  // the circle: driving the rear costs it sideways hold (car.power says how much), and a clutch kick breaks it loose for a moment
+  let qf = Math.abs(xf) / lf, qr = (xr > 0 ? (xr + shove * car.rwd) * car.power * TYRES.mix : Math.abs(xr)) / lr + 0.62 * (car.snap || 1) * B.clutch * car.rwd + 0.5 * B.spin
+    + (car.gas || TYRES.gas) * car.rwd ** 3 * B.throttle * clamp((Math.abs(B.ar) - (car.at || TYRES.at)) * 1.5, 0, 1); // already sliding: the driven wheels spin up, so the throttle holds the slide
+  if (xr > lr) { xr = lr * 0.92; B.spin = Math.max(B.spin, 0.5); } else { if (B.spin > 0) xr *= 1 - 0.32 * B.spin; xr = grab(xr, lr); }
+  xf = grab(xf, lf);
+  // the anti-lock: brakes may take nearly all of a tyre in a straight line, and leave some of it to steer with in a bend
+  const most = 0.95 - 0.17 * Math.min(1, Math.abs(st));
+  if (xf > lf * 0.95) xf = lf * 0.95; else if (xf < -lf * most) xf = -lf * most;
+  if (xr < -lr * most) xr = -lr * most;
+  qf = Math.min(qf, xf < 0 ? most : 0.94); qr = Math.min(qr, xr < 0 && !B.clutch ? most : 0.94);
+  let holdF = Math.sqrt(1 - qf * qf), holdR = Math.sqrt(1 - qr * qr);
+
+  // ---- across the tyres: slip angles
+  const cd = Math.cos(delta), sd = Math.sin(delta), wy = v + a * r;
+  const af = Math.atan2(wy * cd - u * sd, Math.max(4, Math.abs(u * cd + wy * sd))), ar = Math.atan2(v - b * r, U);
+  B.af = af / car.peakF; B.ar = ar / car.peakR;
+  let yf = -capF * holdF * tyre(B.af, car.fallF), yr = -capR * holdR * tyre(B.ar, car.fallR);
+  if (inp.hand && !env.locked && spd > 1) { yr = -capR * 0.72 * Math.sin(ar); xr = -capR * 0.62 * Math.cos(ar) * Math.sign(u || 1); B.throttle = Math.min(B.throttle, 0.6); }
+
+  // ---- the sum (brakes pull back along the road, drive pulls where the wheel points)
+  const pull = Math.max(0, xf);
+  let ax = xf * cd - yf * sd + xr + shove - (spd > 0.05 ? (air * u) / Math.max(1, spd) : 0) - G * (env.slope || 0) * 0.6 * Math.cos(psi);
+  const bank = G * (env.cam || 0), ay = yf * cd + pull * sd + yr + bank * Math.cos(psi);
+  ax += bank * Math.sin(psi);
+  const kerb = env.kerb && spd > 8 ? Math.sin((B.road / TOOTH) * 2 * PI) * 0.9 : 0;
+  // the body is calm while the tyres grip, and free to swing once they let go: past 30 degrees or so it resists again
+  const ab = Math.abs(B.beta), loose = inp.hand || B.clutch > 0.2 ? 0 : 1 - clamp((ab - 0.06) / TYRES.fin, 0, 1);
+  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - (r - B.lat / Math.max(8, spd)) * car.fin * loose * Math.min(3, (spd * spd) / 2000) + kerb;
+
+  if (spd < 0.6 && B.throttle < 0.05 && !reversing) { u *= 1 - 8 * h; v *= 1 - 8 * h; r *= 1 - 8 * h; ax = 0; }
+  if (!reversing && stop > 0.5 && Math.abs(u) < stop * h) { u = 0; ax = 0; }
+  const nu = u + (ax + r * v) * h, nv = v + (ay - r * u) * h, nr = r + rd * h;
+
+  // ---- back to speed, direction and slide
+  const V = Math.hypot(nu, nv);
+  B.rev = V < 10 && nu < -0.2 * V ? true : nu > 0 || V > 12 ? false : B.rev;
+  const s = B.rev ? -1 : 1, bet = V > 0.02 ? -Math.atan2(nv * s, nu * s) : 0;
+  const ds = (Math.cos(B.phi) * B.V) / Math.max(0.35, 1 - env.x * env.k);
+  const npsi = psi + (nr - env.k * ds) * h;
+  B.V = s * V; B.r = nr; B.phi = wrapA(npsi - bet); B.beta = wrapA(npsi - B.phi);
+
+  // what the driver (and the camera) feels: across and along the way it is going
+  const cb = Math.cos(bet), sb = Math.sin(bet), latA = ay * cb + ax * sb * s, longA = ax * cb - ay * sb;
+  B.lat += (latA - B.lat) * (1 - Math.exp(-h * 30)); B.long += (longA - B.long) * (1 - Math.exp(-h * 14));
+  B.loadX += (ax - B.loadX) * (1 - Math.exp(-h * 9)); B.loadY += (ay - B.loadY) * (1 - Math.exp(-h * 11));
+}
+
+// ------------------------------------------------------------------ two wheels: it goes where it leans
+const HANG = 1.14;
+function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
+  const car = B.car, V = Math.abs(B.V), g = gripAt(car, V, env) * tempGrip(B.temp) * B.load, rev = B.V < 0 ? -1 : 1, up = 1 - Math.min(1, Math.abs(B.lean) * 1.3);
+  let stop = stopAt(car) * env.brake * B.brake;
+  // it touched something: the bars shake for a second, and nobody opens the throttle until they stop
+  if (B.wob > 0) { drive *= 1 - 0.75 * Math.min(1, B.wob * 1.6); B.leanR += 9 * Math.min(1, B.wob) * Math.sin(B.wob * 17) * dt * Math.min(1, V / 12); B.wob = Math.max(0, B.wob - dt); }
+  // the back tyre lets go if the engine asks for more than it has. Leaned over it has little to spare, and the bike's own electronics hold the engine to that
+  const along = g * TYRES.long * (car.bite || 1), most = along * 0.98; if (drive > most) { drive = most; B.spin = Math.max(B.spin, 0.35); }
+  drive = grab(Math.min(drive, along * Math.sqrt(Math.max(0.05, 1 - Math.min(1, B.lat / g) ** 2))), along) + shove;
+  // along: the front wheel lifts under power and the rear under hard brakes, and the rider keeps both close to the road
+  const lift = clamp((drive - 13) / 9, 0, 1) * clamp((34 - V) / 14, 0, 1) * clamp(V / 5, 0, 1) * B.throttle * up, stoppie = clamp((stop - 14.5) / 5, 0, 1) * clamp((V - 4) / 10, 0, 1) * up;
+  B.wheelie += (lift * 0.2 - stoppie * 0.075 - B.wheelie) * (1 - Math.exp(-dt * 4.5));
+  // hard brakes stand it up: whatever the front tyre spends on stopping is not there to turn with, so it runs wide until you let go
+  const heavy = clamp((stop / G - 0.7) / 1.1, 0, 1);
+  const q = Math.min(0.92, Math.hypot(Math.max(drive * 0.6, stop) / along, inp.hand ? 0.35 : 0)), hold = Math.sqrt(1 - q * q);
+  // the hands ask for a lean. Getting there takes time, more of it at speed: the wheels are gyroscopes. A bend at a given pace needs one lean and
+  // no other: the one that balances it against its weight. The rider hanging off the inside saves it a few degrees
+  const ask = want * Math.min(g * 0.99, (V * V) / 5.2) * (1 - 0.55 * heavy), target = Math.atan(ask / (G * HANG));
+  const w = (11.5 - 3.8 * clamp(V / 80, 0, 1)) * (inp.hand ? 1.12 : 1), quick = (5.2 - 1.6 * clamp(V / 80, 0, 1)) * (1 - 1.3 * clamp(B.wheelie, 0, 0.4));
+  const pull = clamp(w * w * (target - B.lean) - 1.75 * w * B.leanR, -48, 48);
+  B.leanR = clamp(B.leanR + pull * dt, -quick, quick); B.lean = clamp(B.lean + B.leanR * dt, -1.12, 1.12);
+  // the bars go the other way first: that is what tips it in, and the wheels step out from under it for a moment
+  const lean = G * HANG * Math.tan(B.lean), cap = g * hold, over = Math.max(0, Math.abs(lean) - cap) / g;
+  const lat = clamp(lean, -cap, cap) - 0.045 * pull * Math.min(1, V / 14);
+  B.steer = clamp((V < 9 ? want : (B.lean / car.lean) * 0.55) - pull * 0.011 * Math.min(1, V / 12), -1, 1); B.delta = B.steer * 0.3 / (1 + V * 0.02);
+  B.lat += (lat - B.lat) * (1 - Math.exp(-dt * 26));
+  B.under = clamp(over * 5, 0, 1); B.af = Math.abs(B.lat) / g + over * 2; B.ar = B.af;
+  let ax = drive * (1 - 0.6 * B.spin) - air - coast - stop - (inp.hand ? 8 : 0) - B.under * 4 - G * (env.slope || 0) * 0.6;
+  const reversing = inp.brake > 0.5 && B.V < 0.6 && !(inp.throttle > 0.1);
+  if (reversing) B.V = Math.max(-4, B.V - 4 * dt);
+  else if (B.V < 0) B.V = Math.min(0.05, B.V + (drive + stop + 3) * dt);
+  else B.V = Math.max(0, B.V + (V < 0.4 && !(drive > 0) ? -V * 6 : ax) * dt);
+  B.long += (ax * rev - B.long) * (1 - Math.exp(-dt * 12));
+  const Vs = Math.max(2.5, V);
+  B.r = clamp(((B.lat + G * (env.cam || 0)) / Vs) * Math.min(1, V / 2) * rev, -3, 3);
+  B.phi = wrapA(B.phi + (B.r - (env.k * V * rev * Math.cos(B.phi)) / Math.max(0.35, 1 - env.x * env.k)) * dt);
+  const bT = 0.045 * clamp(B.lat / g, -1, 1) + (inp.hand && V > 8 ? 0.09 * clamp(B.lean * 2, -1, 1) : 0) + 0.12 * over * Math.sign(B.lean);
+  // knocked sideways, the nose comes back round to the way it is going, but no quicker than a hand can turn it
+  B.beta += clamp((bT - B.beta) * (1 - Math.exp(-dt * 7)), -2.6 * dt, 2.6 * dt);
+  B.loadX = B.long; B.loadY = B.lat;
+}
+
+// ------------------------------------------------------------------ how fast the wheels go round, and what they rub off on the road
+function wheels(B, inp, env, dt) {
+  const V = Math.abs(B.V), u = B.V * Math.cos(B.beta), locked = inp.hand && !env.locked && V > 1, slow = Math.min(1, V / 9);
+  const out = B.car.bike ? 0 : 0.22 * B.throttle * clamp(Math.abs(B.ar) - 1.2, 0, 1) * slow, spin = Math.max(B.spin, 0.6 * B.clutch);
+  const wr = locked ? 0 : u < 0 ? u : Math.max(u * (1 + 1.5 * spin + out), u + 7 * spin) * (1 - 0.1 * B.brake);
+  B.wr += (wr - B.wr) * (1 - Math.exp(-dt * (locked ? 30 : 45)));
+  if (B.car.bike && B.wheelie > 0.03) B.wf *= 1 - 0.3 * dt; // in the air it only coasts
+  else B.wf += (u * (1 - 0.26 * B.brake * slow) - B.wf) * (1 - Math.exp(-dt * 45));
+  const drag = (w) => clamp((Math.abs(w - u) / Math.max(5, V) - 0.1) * 1.5, 0, 1);
+  B.rubR = clamp(Math.min(0.75, Math.max(0, Math.abs(B.ar) - 1.1) * 0.5) * slow + drag(B.wr), 0, 1);
+  B.rubF = clamp(Math.min(0.6, Math.max(0, Math.abs(B.af) - 1.15) * 0.4) * slow + (B.car.bike && B.wheelie > 0.03 ? 0 : drag(B.wf)), 0, 1);
+}
+
+// ------------------------------------------------------------------ is it sliding? (the renderer, the sound and the score all ask)
+function slide(B, inp, env, dt, ev) {
+  const V = Math.abs(B.V), car = B.car, ab = Math.abs(B.beta);
+  B.slip = Math.min(1.2, ab) * Math.min(1, V / 12);
+  if (car.bike) { B.drift = 0; B.driftT = 0; return; }
+  B.under = V > 10 && ab < 0.3 ? clamp((Math.abs(B.af) - 1.05) / 0.9, 0, 1) * clamp((V - 10) / 14, 0, 1) : 0;
+  const sliding = V > 10 && B.V > 0 && !env.locked && ab > (B.drift ? 0.1 : 0.17) && Math.abs(B.ar) > (B.drift ? 0.7 : 1.15);
+  if (!B.drift) {
+    B.driftIn = sliding ? B.driftIn + dt : 0;
+    if (B.driftIn > 0.07) { B.drift = Math.sign(B.beta); B.driftT = 0; B.driftOut = 0; ev.drift = true; }
+    return;
+  }
+  B.driftT += dt;
+  if (sliding && Math.sign(B.beta) !== B.drift) { B.drift = Math.sign(B.beta); ev.swap = true; }
+  B.driftOut = sliding ? 0 : B.driftOut + dt;
+  if (B.driftOut > 0.12 || env.locked) { ev.driftEnd = B.driftT; B.drift = 0; B.driftIn = 0; }
 }
