@@ -3,13 +3,14 @@ import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-do
 import { InkDefs } from './components/Comic.jsx';
 import ScrollKeeper from './components/ScrollKeeper.jsx';
 import { gameById } from './games/registry.js';
+import { coverOf } from './components/GameCover.jsx';
 import { later, refresh } from './lib/chunks.js';
 
 // Every page is its own chunk, so a deep link fetches that page and not the home page too.
 const Home = later('', () => import('./pages/Home.jsx'));
 const Project = later('p', () => import('./pages/Project.jsx'));
 const System = later('system', () => import('./pages/System.jsx'));
-const Chill = later('chill', () => import('./pages/Chill.jsx'));
+const Chill = later('chill', () => import('./pages/Chill.jsx'), 'chill');
 const Arcade = later('arcade', () => import('./pages/Arcade.jsx'));
 const Chhat = later('chhat', () => import('./pages/Chhat.jsx'));
 const Play = later('play', () => import('./pages/Play.jsx'), 'play');
@@ -20,11 +21,12 @@ function Game() { const Host = hostFor(useParams().id); return <Host />; }
 /** the page behind an address, fetched ahead. how: 'now' it is about to be drawn, 'near' somebody is pointing at it (a game's own code comes too), 'soon' just in case */
 export function warm(path, how = 'soon') {
   const [a, b] = path.split(/[?#]/)[0].split('/').filter(Boolean), near = how === 'near', now = how === 'now';
-  const go = (p) => p.catch(() => {}); // the click will ask again, and that one is looked after
+  const go = (p) => p.catch(() => {}), game = a === 'play' ? 'redline' : a === 'arcade' && gameById(b)?.load ? b : ''; // the click will ask again, and that one is looked after
+  if (game && (near || now)) new Image().src = coverOf(game);
   if (a === 'play') { if (near) { go(import('./game/Shell.jsx')); go(import('./game/engine.js')); } return go(Play.preload(now)); }
   if (a === 'arcade' && b) { const g = gameById(b); if (g?.route) return warm(g.route, how); if (near && g?.load) go(g.load()); return go(hostFor(b).preload(now)); }
   if (a === 'p' && b) return go(Project.preload().then((m) => { if (near) m.ahead(b); }));
-  return go(({ system: System, chill: Chill, arcade: Arcade, chhat: Chhat }[a] || (!a || ['work', 'memes', 'photos', 'contact', 'content'].includes(a) ? Home : Project)).preload());
+  return go(({ system: System, chill: Chill, arcade: Arcade, chhat: Chhat }[a] || (!a || ['work', 'memes', 'photos', 'contact', 'content'].includes(a) ? Home : Project)).preload(now));
 }
 
 // A page that fails to load or to draw must not leave an empty screen.
