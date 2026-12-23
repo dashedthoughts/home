@@ -230,8 +230,8 @@
 .rl-about dl div { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
 .rl-about dt { font: 600 .92rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
 .rl-about dd { margin: 0; height: 5px; border-radius: 2px; background: linear-gradient(90deg, #f3f1ea calc(var(--v) * 100%), rgba(255, 255, 255, .18) 0); }
-.rl-paints { display: flex; align-items: center; gap: 9px; }
-.rl-paints button { position: relative; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.rl-paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl-paints button { position: relative; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .rl-paints [aria-checked='true'] { box-shadow: 0 0 0 3px #07080c, 0 0 0 5px #f3f1ea; }
 .rl-paints .shut { opacity: .4; cursor: not-allowed; }
 .rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 9px; margin: -2px 0 0 -5.5px; border-radius: 1px; background: #fff; box-shadow: 0 -5px 0 -2px #fff; }
