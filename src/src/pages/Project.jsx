@@ -130,10 +130,10 @@ function DeckStage({ d, stack }) {
       <div className="deckstage__bar">
         <span className="deckstage__turn">
           {n > 1 && <button type="button" onClick={() => go((c) => c - 1)} aria-disabled={i === 0} aria-label="Previous page">‹</button>}
-          <span className="deckstage__count" aria-live="polite">{pad(i + 1)} <i>/ {pad(n)}</i></span>
+          {(n > 1 || !stack) && <span className="deckstage__count" aria-live="polite">{pad(i + 1)} <i>/ {pad(n)}</i></span>}
           {n > 1 && <button type="button" onClick={() => go((c) => c + 1)} aria-disabled={i === n - 1} aria-label="Next page">›</button>}
         </span>
-        <ol className="deckstage__thumbs" ref={strip} hidden={stack && n === 1}>
+        {(n > 1 || !stack) && <ol className="deckstage__thumbs" ref={strip}>
           {d.files.map((f, k) => (
             <li key={f}>
               <button type="button" className={k === i ? 'on' : ''} onClick={() => go(k)} aria-label={`Page ${k + 1}`} aria-current={k === i ? 'true' : undefined}>
@@ -141,7 +141,7 @@ function DeckStage({ d, stack }) {
               </button>
             </li>
           ))}
-        </ol>
+        </ol>}
         <span className="deckstage__tools">
           <button type="button" ref={opener} onClick={full} aria-label="Full screen">⤢</button>
           <a href={ROOT + d.pdf} download aria-label={`Download PDF, ${d.mb} MB`}>PDF ↓</a>
@@ -260,7 +260,7 @@ export default function Project() {
     </Scribble>
   </>);
   const head = (
-    <div className={`cf__panel${p.title.length > 26 ? ' is-long' : ''}`}>
+    <div className={`cf__panel${p.title.length > 22 ? ' is-long' : ''}`}>
       <Halftone corner="br" cols={22} rows={14} />
       <Strip tone="signal" className="strip--cap" />
       <SFX word={`${p.sticker}!`} />
