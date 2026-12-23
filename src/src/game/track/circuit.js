@@ -3,7 +3,7 @@
 // constant; derive it per map instead (keyed by mapId), or take the map object itself from getMap(id).
 //
 // The maths is in build.js, each lap in its own file: tokyo.js (the default), kitebay.js and suzuka.js.
-import { buildMap, inPoly, reverseMap, loopMap } from './build.js';
+import { buildMap, inPoly, reverseMap, loopMap, sample as along } from './build.js';
 import tokyo from './tokyo.js';
 import kite from './kitebay.js';
 import suzuka from './suzuka.js';
@@ -78,6 +78,19 @@ export function mainS(pi, s) {
   return b.s0 + (Math.max(0, Math.min(b.path.L, s)) / b.path.L) * (b.s1 - b.s0);
 }
 export const inTunnel = (pi, s) => { if (pi) { const t = allPaths[pi].TUN; return !!t && s > t[0][0] && s < t[0][1]; } s = wrap(s); for (const t of TUNNELS) if (s > t[0] && s < t[1]) return true; return false; };
+/** The roof you are under, or the one just ahead or just behind on this road, whichever way you are going: { inside, a, b = its mouths [x, z, and the way in] (null = too
+ * far off to matter), line = a line down the middle of it, bend = how much that line curves, reach = metres either side of that line that are dry, top = up to what height }. null = open sky */
+export function roofAt(pi, s, far = 110) {
+  const path = pi ? allPaths[pi] : main, all = pi ? path.TUN : TUNNELS; if (!all || !all.length) return null;
+  let t = null, off = far; for (const q of all) { let d; if (pi) d = Math.max(q[0] - s, s - q[1], 0); else d = wrap(s) > q[0] && wrap(s) < q[1] ? 0 : Math.min(wrap(q[0] - s), wrap(s - q[1])); if (d < off) { off = d; t = q; } } if (!t) return null;
+  const here = along(path, s, {}), inside = off === 0, mouth = (m, way) => {
+    const d = pi ? m - s : gap(wrap(s), m); if (Math.abs(d) > far || (pi && (m < 1 || m > path.L - 1))) return null; // at the end of a link road the tunnel simply goes on, on the next map
+    const o = along(path, m, {}); return Math.cos(o.h - here.h) < 0.35 ? null : [o.x, o.z, Math.sin(o.h) * way, -Math.cos(o.h) * way, o.y, o.h, Math.max(o.wl, o.wr)]; };
+  const a = mouth(t[0], 1), b = mouth(t[1], -1), near = inside ? null : a && b ? ((pi ? Math.abs(s - t[0]) : Math.abs(gap(wrap(s), t[0]))) < (pi ? Math.abs(s - t[1]) : Math.abs(gap(wrap(s), t[1]))) ? a : b) : a || b; if (!inside && !near) return null;
+  const open = !pi && !!SCENE?.gallery && Math.abs((flipped ? LAP_LENGTH - t[1] : t[0]) - SCENE.gallery[0]) < 1.5, [x, z, y, h, w] = near ? [near[0], near[1], near[4], near[5], near[6]] : [here.x, here.z, here.y, here.h, Math.max(here.wl, here.wr)];
+  let bend = 0; if (open) { let n = 0; for (const q of [-60, 60]) { const p = wrap((near ? (near === a ? t[0] : t[1]) : s) + q); if (p < t[0] || p > t[1]) continue; const o = along(path, p, {}), dx = o.x - x, dz = o.z - z; bend += (2 * (dx * Math.cos(h) + dz * Math.sin(h))) / (dx * dx + dz * dz); n++; } if (n) bend /= n; } // fitted to where the road really goes: bends ease in
+  return { inside, a: a && a.slice(0, 4), b: b && b.slice(0, 4), line: [x, z, Math.sin(h), -Math.cos(h)], bend, reach: open ? w + 2 : inside ? 1e4 : w + 9, top: y + (open || !inside ? 16 : 1e4) };
+}
 export const inWater = (x, z) => inPoly(waterPoly, x, z) && !ISLANDS.some((p) => inPoly(p, x, z));
 
 export function lineAt(s, A = LINE) { const f = wrap(s) / LINE_STEP, i = (f | 0) % LINE_N, t = f - (f | 0); return A[i] + (A[(i + 1) % LINE_N] - A[i]) * t; }

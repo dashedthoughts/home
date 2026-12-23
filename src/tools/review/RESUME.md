@@ -2,6 +2,39 @@
 
 Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site.
 
+## START HERE: 17:00 IST, 23 December (paused 15:40 at the owner's request: "Take a pause till 5pm. Just think about what all to do efficiently.")
+Everything was stopped and saved; nothing is running. The owner's words since the last publish, all still open:
+1. "Redline loading screen is off. Car loads in between a barrier. Home Screen doesn't feel outrun, it feels disjointed in between since a different background loads. Tenrai front is aerodynamically off."
+2. "There's rain in the tunnels man. Fix that."
+3. "I need an Agera like car too. Swap it for one of the dumb cars." (SKADI V8 replaces HIBARI 18)
+4. "Also do a better job on the interior. It's the same for all. Look at Ferrari and McLaren and Honda for inspiration."
+5. "Spoiler on the curved back of the main car looks off too. Fix that as well everywhere. Just get rid of that straight black line." (VANTA GT; "everywhere" = game, garage, loading pictures, home film)
+6. Before those: the phone round, KAZE smoothness, more NFS.
+
+What cost time so far: twelve workers on four cores without a graphics card, each making its own builds and pictures, several in the same files, and nothing published until all was done.
+So from now on: AT MOST FIVE workers at once, one owner per file, small things live first, one check and one run of the 35 tests per PUBLISH (not per worker), film rendering only when nobody else needs the machine.
+
+ROUND 1 is DONE and published before the pause (the owner: "Finish whatever is almost done and then take that pause"):
+ - Rain stops under every roof. Spoiler blade gone from VANTA GT in the game, garage and loading pictures; the HOME FILM still shows it until it is filmed again (round 2).
+ - A picked car is on the stage in the next picture (warm.js: userData.now). New VESPERA 12 and TENRAI tail lamp are live.
+ - After the owner said "Car still seems to be in the barriers": tools/redline-room.cjs measures every parked car against the real triangles (garage and finish, all maps; run it after any
+   change to a lookout). It found the pass still touching, and finish cars inside walls on the pass and at Suzuka: LOOKOUT.finish and stand now place them; the lay-by chain hides for pictures.
+ - "Car loads in between a barrier": on Foxfire Pass the car was parked INSIDE the wall. LOOKOUT.stand in track/pass.js and track/tokyo.js now says where a car has open floor;
+   loading pictures retaken with src/tools/redline-stills.cjs. Left for the garage worker: the picture shows VANTA GT in Bone whatever was saved, the black page before it, picking another
+   place, every start position, Kite Bay and Foxfire a little dark.
+ROUND 2, Redline and home (three workers)
+ - TENRAI nose: agent a49cb2951cf6b8887, wt/n-cars e95231d (continue it with SendMessage; it had just begun).
+ - Garage, loading picture, starts: wt/n-gar (nothing written yet). Home film: wt/n-film 9077190 (filming tools begun). Script home-and-garage-fix, run wf_308cd7c0-4b9. Merge the work branch first: the film needs the new tail.
+   Design the film with stills and strips only; the big render runs alone, after the others have finished.
+ - Publish.
+ROUND 3, phone (four lanes at once, then three): script phone-round-build, run wf_bc77968b-c9d; foundations are finished and come back from the run's memory. Each lane is about two thirds done and saved in its branch
+   (wt/l-pages a4b9c05, l-cases 812809d, l-redline 46b29d4, l-bikes 7b2d203, l-fights 19ce7d4, l-calm e162ea4, l-tilt 411d884). Tell each: "your earlier work is in this branch, read the log and the diff, carry on from there".
+   Order: redline, pages, cases, tilt; then bikes, fights, calm. Join, one check, publish by itself, ask the owner to try the iPhone.
+ROUND 4, SKADI V8 and the interiors: script redline-hypercar-and-cabins, run wf_0fa5e3a6-b1b (nothing written yet). First the car and the cabin kit with VANTA GT, then the other cabins two at a time. Drawing code only, so the film can render meanwhile
+   only if the load stays under 6. Publish the car as soon as it is good; the cabins follow.
+ROUND 5, KAZE: agent aff002e00dae544a2, wt/n-kaze 8de16d3 (with wt/n-kart in it). Then NFS (rv/NFS.md), then speed and full screen as in PLAN.md.
+If round 2 waits for the film, round 3 goes ahead: they touch different files except Shell.jsx and world.js (Redline lane keeps to layout, garage worker to staging).
+
 ## Running since 19:00 IST, 22 December
 Five workflows: Redline Tokyo (wf_20c35f21-fdf, ends on wt/r-road), KAZE (wf_36ac9f8f-d9a, ends on wt/k-figure), and kits plus other games
 (wf_564f09ea-412: wt/r-kit-marks, r-kit-signs, r-kit-life feed the Tokyo city; wt/g-kumite and wt/g-machi merge on their own).
@@ -15,6 +48,7 @@ Added 21:00: owner said "Look at Forza Horizon 6 for the way they've made the ma
 an original mountain pass as a fourth map, several race routes per map, roads and race starts found by driving. City workers told: streets must feel lived in.
 Owner said "Stay on this one": no extra cloud machines, no other branches pushed. When merging Redline work branches here, squash (a scratch script with a local path sits in wt/r-map history).
 Added 21:05: owner on the eighties car: "Leave it and just do not change anything at all for that. The testarosa should look like the testarosa." VESPERA 12 is locked as at commit
+(until 23 December, when the owner asked for a new look: the shape is free since then, the driving numbers stay locked in cars.test)
 8c95259 (wt/r-wedge undoes the redraw in a642ec8; it wins over wt/r-cars). Also "check the driving physics and the physics in general, and the lighting in general, properly":
 workflow `physics-and-light`, branches wt/r-phys and wt/r-light.
 Added 21:15: owner: "Actually look at the map ... in the city of Forza Horizon 6. It is a great recreation of how Tokyo actually looks. You can look at real footage and maps of Tokyo as
@@ -97,7 +131,7 @@ speed.html (not linked, noindex): the owner opens it on the real laptop, it time
 - Music while driving: a 354 x 62 strip with a drawn sleeve, the name, live bars, mute and next. The strip and the screen in the car read
   one state (`audio.radio`, engine.js `dash()`). The "Take a photo" prompt sits above the strip.
 - Mirrors: always a picture of the road behind, on LOW too. Tyre smoke is thinned in that picture only (`smoke.thin`), or it whites them out.
-- Bonnet view: `uFuzz` 2 = deep paint for every car but VESPERA 12, which keeps 1 and its old camera seat (locked).
+- Bonnet view: `uFuzz` 2 = deep paint for every car.
 - Results: below 800 px of height the rows close up so police, files and an unlock all fit over the buttons.
 - Balance (cars.test, VERBOSE=1): no single winner; Tokyo on keys is the tight one (2.6 s between TENRAI and VESPERA, limit 2.8).
 
@@ -179,3 +213,15 @@ Built site only (no src/, no DESIGN.md) to `main`: index.html 404.html README.md
 - Not judged by anyone fresh yet: motion at real speed, standoffs, last stances, the grand scenes.
 - Kumite: Sayo beats Suzu too often (78%).
 - The two directors for Gonroku, Ono, Hyoe and the foes were stopped while re-checking; their edits are in.
+
+## 16:40 IST, 23 December: the owner's newest list, worked on BEFORE rounds 2 to 5
+"Loading in Shibuya and high crowd areas is a problem. Have better shader loading. And then safe houses maybe to escape chases and a cut scene on getting busted maybe. Head to head races aren't working well
+either. Make the Testarossa look more like a Testarossa. And add some liveries to the cars. Like say a Roxy/ Rexy"
+Five lanes in rv/x-load, x-chase, x-duel, x-cars (with TENRAI's front), x-paint, branches wt/x-*. Loading is published first, by itself. SKADI, the interiors, the phone round, the home film and KAZE follow as below.
+Runs: loading wf_962cf0f6-e04 (script redline-shibuya-loading), the other four wf_ba22c8a1-a56 (script redline-chase-duel-cars-liveries). Each lane is built, then checked by a second worker.
+Join order: load (publish), cars, paint, duel, chase; all 36 tests plus tools/redline-room.cjs, publish. Five workers are already running: start nothing else until a lane is done.
+The owner on head to head, 16:50: "There was no start and finish or map or route in H2H". Cause: the free drive sprint (roam.js, S.sprint) is an unseen 1800 m from where you accept. The first duel worker was stopped and its lane given to its own run, redline-head-to-head (wt/x-duel), with this as the first job and a list
+(start line and count, finish gate, route on both maps, a card before and after, all maps, both directions). The lead checks each of these by eye before publishing.
+17:30, the owner: "Finish everything go go go". So no pauses between rounds. Phone lanes that do not touch Redline are running again: wf_2b82797c-aa5 (script phone-round-second-half; joins into wt/l-all).
+After the Redline five are joined and live: SKADI and the interiors (script redline-hypercar-and-cabins), Redline's phone screens and tilt (wt/l-redline, wt/l-tilt), garage stage and black start (wt/n-gar), then the home film
+(wt/n-film, alone on the machine), KAZE (wt/n-kaze), speed, full screen.

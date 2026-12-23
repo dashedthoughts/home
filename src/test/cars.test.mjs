@@ -1,16 +1,15 @@
 // The cars themselves, checked without a screen: sound geometry, a fair triangle bill, a seat for the driver, and a character each.
 //   node test/cars.test.mjs     VERBOSE=1 prints the measurements
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { createVehicle, buildCar, SPECS, SLOT } from '../src/game/render/vehicles.js';
+import { createVehicle, buildCar, shapes, SPECS, SLOT } from '../src/game/render/vehicles.js';
 import { SEATS } from '../src/game/render/cockpit.js';
 import { MARQUES } from '../src/game/render/marques.js';
 import { CARS, LIVERIES } from '../src/game/config.js';
 import { freshBody, stepBody, gearTop } from '../src/game/physics.js';
 import { lap, keysLap, EXPERT } from './hands.mjs';
 
-let n = 0, failed = 0; const NEW = Object.keys(MARQUES), LOCKED = 'vespera', FREE = NEW.filter((k) => k !== LOCKED), // LOCKED: the owner wants this one left exactly as it is, small flaws and all
+let n = 0, failed = 0; const NEW = Object.keys(MARQUES),
   STEP = 1 / 120, DEG = 180 / Math.PI;
 const check = (name, f) => { try { f(); n++; console.log(`ok ${name}`); } catch (e) { failed++; console.log(`FAILED ${name}\n    ${e.message}`); } };
 const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
@@ -39,30 +38,32 @@ function scraps({ W, H, slot, depth }, want, near, under = 90) { // near = only 
   const seen = new Uint8Array(W * H), found = []; for (let k = 0; k < W * H; k++) { if (seen[k] || slot[k] !== want || depth[k] < near) continue; const q = [k]; seen[k] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, W, -W]) { const o = q[i] + d; if (o >= 0 && o < W * H && !seen[o] && slot[o] === want) { seen[o] = 1; q.push(o); } } if (q.length > 5 && q.length < under) { found.push(q.length); say(`${q.length} at`, ((k % W - W / 2) * 0.004).toFixed(3), (((k / W | 0) - H / 2) * 0.004 + 0.6).toFixed(3)); } } return found;
 }
 
-// VESPERA 12 is locked by the owner. "Leave it and just do not change anything at all for that." If this fails, the car has changed: put it back.
-// Do not store new prints to make it pass. They were taken from the car as it stood at commit 8c95259, to a hundredth of a millimetre.
-const PRINT = { // quality: [points in the body, body and glass, the whole car on its wheels]
-  1: [23216, 'de8a11a7548c17c4', 'aa09b6d6996e4cbd'], 0.75: [21925, 'c3a63898e341d6a9', '425869381c417424'], 0.5: [8367, 'f1a0c8124ef39683', '309e0d0f4e28778f'],
-  0.45: [8285, 'f309ec2ec0ba11a8', '2dfed028a4cf026e'], 0.3: [5682, '7e429f510a0be3ae', '71053b3f71823b35'],
-};
+// VESPERA 12: on 23 December the owner asked for a new look, so its shape is free and passes the same checks as every other car. How it DRIVES stays
+// locked, as do its wheels and the driver's seat. If this fails, a driving number has changed: put it back.
 const DRIVE = { name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.',
   top: 85, accel: 19.6, grip: 24.6, brake: 31, turn: 0.92, charge: 0.95, tough: 0.9, mass: 1.5, w: 2.06, l: 4.46, engine: [0.6, 0.86, 1.2, 1],
   wb: 2.55, front: 0.43, shift: 0.18, turnInertia: 2, lock: 0.56, gripF: 1.05, gripR: 1.055, barF: 0.1, barR: 0.07, peakF: 0.18, peakR: 0.115, fallF: 1.45, fallR: 1.36, rwd: 1, power: 0.92, bias: 0.6, counter: 1, caster: 0.45, calm: 1.25, fin: 11, wide: 0.38, soft: 0.04,
   stats: { SPEED: 0.95, LAUNCH: 0.7, GRIP: 0.86, SLIDE: 0.62 },
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1, roof: 1, sq: 0.45, hood: 0.98 } };
-function print(o) { const h = createHash('sha256'), num = (a) => { h.update(Buffer.from(Int32Array.from(a, (x) => Math.round(x * 1e5 + 0.137)).buffer)); }, geo = (g) => { for (const k of ['position', 'normal', 'aS']) num(g.attributes[k].array); h.update(Buffer.from(Int32Array.from(g.index.array).buffer)); };
-  for (const g of o.geos) geo(g); num(o.nums); return h.digest('hex').slice(0, 16); }
-const tell = (G) => [G.wr, G.tw, G.L, G.W, ...G.wheels.flat(), ...[G.lamps.head, G.lamps.tail, G.lamps.pipe].flatMap((l) => [l.length, ...l.flat()])];
-check('VESPERA 12 is the car the owner locked: every point, wheel, lamp, seat and number', () => {
-  const got = {}; for (const q of [1, 0.75, 0.5, 0.45, 0.3]) { const G = buildCar(SPECS.vespera, q), v = createVehicle('vespera', LIVERIES[0], { q }), geos = [], at = []; assert.equal(G.aero, null); v.root.updateMatrixWorld(true); v.root.traverse((m) => { at.push(...m.matrixWorld.elements); if (m.isMesh && m.geometry.attributes.aS) geos.push(m.geometry); }); assert.ok(geos.length >= 6); got[q] = [G.body.attributes.position.count, print({ geos: [G.body, G.glass], nums: tell(G) }), print({ geos, nums: at })]; }
-  say('print', JSON.stringify(got)); assert.deepEqual(got, PRINT); assert.deepEqual({ ...CARS.vespera, seat: SEATS.vespera }, DRIVE);
+check('VESPERA 12 drives as the owner locked it: every number, where its wheels stand, and the seat', () => {
+  assert.deepEqual({ ...CARS.vespera, seat: SEATS.vespera }, DRIVE);
+  const G = buildCar(SPECS.vespera, 1); assert.deepEqual(G.wheels.map((w) => w.map((x) => +x.toFixed(4))), [[-0.7775, 0.305, -1.29, -1, 0.225, 0], [0.7775, 0.305, -1.29, 1, 0.225, 0], [-0.845, 0.34, 1.26, -1, 0.33, 0], [0.845, 0.34, 1.26, 1, 0.33, 0]]); assert.equal(+G.W.toFixed(4), 1.032);
+});
+// The bill as it stood before the two redraws of 23 December (VESPERA 12 whole, the tail lamp of TENRAI HX): a new look may not cost more
+const BILL = { vespera: { 1: 47000, 0.75: 43084, 0.6: 19282, 0.5: 17156, 0.45: 16776, 0.3: 11546 }, tenrai: { 1: 46650, 0.75: 43454, 0.6: 18390, 0.5: 15144, 0.45: 14732, 0.3: 9338 } };
+check('the two redrawn cars cost no more triangles than the ones they replaced, at any distance', () => {
+  for (const [k, bill] of Object.entries(BILL)) for (const [q, was] of Object.entries(bill)) { const now = look(k, +q).tris; say(k, q, now, 'was', was); assert.ok(now <= was, `${k} ${q}: ${now}, was ${was}`); }
+});
+check('a car made a panel at a time, behind the menu, is the same car to the last point', () => {
+  for (const [k, q] of [['wedge', 0.55], ['tenrai', 0.95]]) { let n = 0; for (const _ of shapes(k, q)) { void _; n++; } assert.ok(n > 40, `${k} in ${n} pieces`);
+    const a = createVehicle(k, LIVERIES[0], { q }).body.children[0].geometry, b = buildCar(SPECS[k], q).body; for (const n_ of ['position', 'normal', 'aS']) assert.deepEqual(a.attributes[n_].array, b.attributes[n_].array); assert.deepEqual(a.index.array, b.index.array); }
 });
 check('the black panels at the back lie on the paint, whole: no scraps of body colour come through', () => {
-  const torn = []; for (const k of FREE) for (const d of ['near', 'far']) { const bits = scraps(shadow(SHOW[k][d].v, 0), SLOT.PAINT, SPECS[k].L / 2 - 0.02); if (bits.length) torn.push(`${k} ${d}: ${bits}`); } say('scraps', torn.join('; ') || 'none'); assert.deepEqual(torn, []);
+  const torn = []; for (const k of NEW) for (const d of ['near', 'far']) { const bits = scraps(shadow(SHOW[k][d].v, 0), SLOT.PAINT, SPECS[k].L / 2 - 0.02); if (bits.length) torn.push(`${k} ${d}: ${bits}`); } say('scraps', torn.join('; ') || 'none'); assert.deepEqual(torn, []);
 });
 // a hit is bad when it is nothing at all, or paint, seat or metal more than a hand's width in: nearer than that is the arch's own edge
 check('nobody can see into a car through its wheel arches', () => {
-  const open = []; for (const k of Object.keys(SHOW).filter((q) => q !== LOCKED)) for (const d of ['near', 'far']) for (const yaw of [-Math.PI / 2 - 0.8, -Math.PI / 2, -Math.PI / 2 + 0.8]) for (const pitch of [0, -0.1]) { const v = SHOW[k][d].v, s = SPECS[k], hubs = []; for (const w of v.wheels) w.hub.traverse((m) => hubs.push(m)); const pic = shadow(v, yaw, pitch, hubs); let bad = 0, n_ = 0; const what = new Set();
+  const open = []; for (const k of Object.keys(SHOW)) for (const d of ['near', 'far']) for (const yaw of [-Math.PI / 2 - 0.8, -Math.PI / 2, -Math.PI / 2 + 0.8]) for (const pitch of [0, -0.1]) { const v = SHOW[k][d].v, s = SPECS[k], hubs = []; for (const w of v.wheels) w.hub.traverse((m) => hubs.push(m)); const pic = shadow(v, yaw, pitch, hubs); let bad = 0, n_ = 0; const what = new Set();
     for (const w of v.wheels.filter((q) => q.sg > 0)) { const A = (w.front ? s.arch : s.archR || s.arch) - 0.02, z0 = w.hub.position.z, x = w.hub.position.x + w.tw / 2; for (let a = 0.05; a < Math.PI; a += 0.1) for (let r = 0.12; r < 1; r += 0.12) { const [X, Y, Z] = pic.put(x, w.y + Math.sin(a) * A * r, z0 + Math.cos(a) * A * r), i = Math.round(Y) * pic.W + Math.round(X); if (pic.depth[i] > Z) continue; n_++; if (![SLOT.RUBBER, SLOT.TRIM].includes(pic.slot[i]) && (pic.slot[i] < 0 || Z - pic.depth[i] > 0.25)) { bad++; what.add(pic.slot[i]); } } }
     assert.ok(n_ > 100); if (bad > n_ * 0.006) open.push(`${k} ${d} ${yaw.toFixed(1)} ${pitch}: ${bad} of ${n_}, slots ${[...what]}`); } say('open arches', open.join('; ') || 'none'); assert.deepEqual(open, []);
 });
