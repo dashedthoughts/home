@@ -1,7 +1,7 @@
 // The picture: builds the map in use once, then every frame puts the vehicles, lights, effects and camera where the sim says.
 import { pass } from './tokyo/blocks.js';
 import * as THREE from 'three';
-import { paths, main, sample, wrap, inTunnel, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
+import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -88,7 +88,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const city = place.city; if (!look?.sun || !city.sunAt) return;
     const want = city.sunAt(S, view), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), e = camera.matrixWorld.elements, face = Math.atan2(-e[8], e[10]), snap = sunAz === null || view === 'showroom' || cam.first;
     if (snap) sunAz = want; else if (Math.abs(turn(want - sunAz)) > 0.001 && Math.abs(turn(sunAz - face)) > 1) { const d = turn(want - sunAz), through = Math.abs(turn(want - face)) > 1 && Math.sign(turn(face - sunAz)) === Math.sign(d) && Math.abs(turn(face - sunAz)) < Math.abs(d), way = through ? -Math.sign(d) : Math.sign(d); sunAz += way * Math.min(Math.abs(d), dt * 0.9); }
-    const under = S.pi === 0 && view !== 'showroom' && inTunnel(S.pi, S.d); sunUp += ((under ? 0 : 1) - sunUp) * (snap ? 1 : Math.min(1, dt * 5)); U.uSunC.value.set('#ff7a3a').multiplyScalar(sunMax * sunUp); // no sun in the tunnel
+    const under = view !== 'showroom' && S.tunnel; sunUp += ((under ? 0 : 1) - sunUp) * (snap ? 1 : Math.min(1, dt * 5)); U.uSunC.value.set('#ff7a3a').multiplyScalar(sunMax * sunUp); // no sun in the tunnel
     const b = look.body, k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), 0.125, -Math.cos(sunAz), b[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize();
   }
   function applyConfig(next) {
@@ -226,7 +226,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       camera.up.set(0, 1, 0); const ya = hh + cam.look * 0.8; camera.lookAt(px + Math.sin(ya) * 30, py + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0));
     } else {
       const tall = lite && fx.frame, D = cam.dist, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
-      let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (inTunnel(S.pi, S.d)) cy0 = Math.min(cy0, py + 4.4);
+      let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (S.tunnel) cy0 = Math.min(cy0, py + 4.4);
       camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
       const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
     }
@@ -322,11 +322,11 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (seated) { cabin.update(me, camera, { neonL: NEL, neonR: NER, B, S, dt, steer: clamp(B.steer - (B.drift ? B.beta * 1.5 : 0), -1, 1), unit, rain: S.wetNow, tunnel: S.tunnel, lamps: LP, lampC: lampK.c, neon: S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6), s, half: (o.wl + o.wr) / 2, radio, lite: mk < 0.3 }); cabin.sync(camera); }
   }
   // what the weather needs to know: which lamps are near, what the signs are lit with, how fast the lens is going, and where the next roof is
-  let sprayK = 0; const NEL = new THREE.Color(), NER = new THREE.Color(), WV = new THREE.Vector3(), TU = [0, 0];
+  let sprayK = 0; const NEL = new THREE.Color(), NER = new THREE.Color(), WV = new THREE.Vector3();
   function weather(S, dt, path, s) {
     lampsBy(path, s, S.tunnel); const k = S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6); if (!place.signsAt) { neonAt(s, 0, NEL).multiplyScalar(k); neonAt(s, 50, NER).multiplyScalar(k); } else for (const c of [NEL, NER]) c.multiplyScalar(0.42 / (1 + Math.max(c.r, c.g, c.b) * 0.6)); // the real ones, where the map knows them
-    let a = null, b = null; if (S.wetNow || rain.group.visible) for (let q = -24; q <= 72; q += 6) { if (inTunnel(S.pi, S.d + q)) { if (a == null) a = q; b = q + 6; } } if (a != null) { TU[0] = a <= -24 ? -200 : a; TU[1] = b >= 72 ? 400 : b; }
-    sample(path, s, o); const h = o.h + S.B.phi, V = S.B.V; WV.set(Math.sin(h) * V, o.g * V, -Math.cos(h) * V); rain.mesh.visible = S.wetNow; rain.road(path, s); rain.update(dt, camera, WV, LP, lampK.c, NEL, NER, a == null ? null : TU, seated ? 1.9 : 0.7);
+    const roof = S.wetNow || rain.group.visible ? roofAt(S.pi, s) : null; // on the road you are really on, link roads and shortcuts too
+    sample(path, s, o); const h = o.h + S.B.phi, V = S.B.V; WV.set(Math.sin(h) * V, o.g * V, -Math.cos(h) * V); rain.mesh.visible = S.wetNow; rain.road(path, s); rain.update(dt, camera, WV, LP, lampK.c, NEL, NER, roof, seated ? 1.9 : 0.7);
   }
   const still = (x, y, z, h, dt) => { LP.forEach((p, i) => { p[0] = x + (i - 3) * 7; p[1] = y + 8; p[2] = z + 6; p[3] = i === 3 ? 1 : 0; }); NEL.setScalar(0); WV.set(0, 0, 0); rain.road(null, 0, v1.set(x, y, z), h); rain.update(dt, camera, WV, LP, lampK.c, NEL, NEL, null); seated = false; }; // standing still, out of the seat
   // the street lamps that matter: one just behind, the rest ahead
@@ -397,7 +397,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       sample(path, s, o); const T = Math.min(1, K.t / 10), z = 1 - (1 - T) ** 3;
       const far = (me.bike ? 7.4 : 9.4) * (f.zoom || 1); if (first || K.far !== far) { K.far = far; K.az = roomFor(path, s, me.root.position, o.h, far, !wreck); }
       orbitCam(me.root.position, o.h + (wreck ? Math.PI + K.az * (1 - 0.26 * z) : K.az * (0.74 + 0.26 * z)), 0.1 + 0.03 * z, far, 1.0, 44, f.x, f.y);
-      if (inTunnel(S.pi, S.d)) camera.position.y = Math.min(camera.position.y, o.y + 4.5);
+      if (S.tunnel) camera.position.y = Math.min(camera.position.y, o.y + 4.5);
       camera.updateMatrixWorld(); mp.set(o.x, o.y, o.z); mn.set(0, 1, 0); rain.mesh.visible = S.wetNow && !S.tunnel; still(o.x, o.y, o.z, o.h, dt);
     }
   }

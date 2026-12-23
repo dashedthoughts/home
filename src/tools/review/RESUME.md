@@ -2,6 +2,36 @@
 
 Branch: `claude/vibrant-curie-0x7eb2` (source). `main` holds only the built site.
 
+## START HERE: 17:00 IST, 23 December (paused 15:40 at the owner's request: "Take a pause till 5pm. Just think about what all to do efficiently.")
+Everything was stopped and saved; nothing is running. The owner's words since the last publish, all still open:
+1. "Redline loading screen is off. Car loads in between a barrier. Home Screen doesn't feel outrun, it feels disjointed in between since a different background loads. Tenrai front is aerodynamically off."
+2. "There's rain in the tunnels man. Fix that."
+3. "I need an Agera like car too. Swap it for one of the dumb cars." (SKADI V8 replaces HIBARI 18)
+4. "Also do a better job on the interior. It's the same for all. Look at Ferrari and McLaren and Honda for inspiration."
+5. "Spoiler on the curved back of the main car looks off too. Fix that as well everywhere. Just get rid of that straight black line." (VANTA GT; "everywhere" = game, garage, loading pictures, home film)
+6. Before those: the phone round, KAZE smoothness, more NFS.
+
+What cost time so far: twelve workers on four cores without a graphics card, each making its own builds and pictures, several in the same files, and nothing published until all was done.
+So from now on: AT MOST FIVE workers at once, one owner per file, small things live first, one check and one run of the 35 tests per PUBLISH (not per worker), film rendering only when nobody else needs the machine.
+
+ROUND 1, small and live first (lead alone, no workers needed)
+ - Rain: done in code (roofAt in track/circuit.js, dry() in render/rain.js, test/roof.test.mjs 9 of 9 on all maps both ways). Left: look at it: rv/seq/rain.cjs <build> new tokyo (then kite, pass, suzuka; chase and seat).
+ - Spoiler: the black blade is out of vehicles.js, a painted tail edge follows the body. Left: look at it: rv/seq/tail.cjs <build> new (the old one is rv/seq/rain/t-old-*.jpg, front only).
+ - The empty shadow when another car is picked in the garage: old car stays until the new one is ready, picked car built first.
+ - Tests, publish. Carries the new VESPERA 12 and TENRAI tail lamp live too.
+ROUND 2, Redline and home (three workers)
+ - TENRAI nose: agent a49cb2951cf6b8887, wt/n-cars e95231d (continue it with SendMessage; it had just begun).
+ - Garage, loading picture, starts: wt/n-gar (nothing written yet). Home film: wt/n-film 9077190 (filming tools begun). Script home-and-garage-fix, run wf_308cd7c0-4b9. Merge the work branch first: the film needs the new tail.
+   Design the film with stills and strips only; the big render runs alone, after the others have finished.
+ - Publish.
+ROUND 3, phone (four lanes at once, then three): script phone-round-build, run wf_bc77968b-c9d; foundations are finished and come back from the run's memory. Each lane is about two thirds done and saved in its branch
+   (wt/l-pages a4b9c05, l-cases 812809d, l-redline 46b29d4, l-bikes 7b2d203, l-fights 19ce7d4, l-calm e162ea4, l-tilt 411d884). Tell each: "your earlier work is in this branch, read the log and the diff, carry on from there".
+   Order: redline, pages, cases, tilt; then bikes, fights, calm. Join, one check, publish by itself, ask the owner to try the iPhone.
+ROUND 4, SKADI V8 and the interiors: script redline-hypercar-and-cabins, run wf_0fa5e3a6-b1b (nothing written yet). First the car and the cabin kit with VANTA GT, then the other cabins two at a time. Drawing code only, so the film can render meanwhile
+   only if the load stays under 6. Publish the car as soon as it is good; the cabins follow.
+ROUND 5, KAZE: agent aff002e00dae544a2, wt/n-kaze 8de16d3 (with wt/n-kart in it). Then NFS (rv/NFS.md), then speed and full screen as in PLAN.md.
+If round 2 waits for the film, round 3 goes ahead: they touch different files except Shell.jsx and world.js (Redline lane keeps to layout, garage worker to staging).
+
 ## Running since 19:00 IST, 22 December
 Five workflows: Redline Tokyo (wf_20c35f21-fdf, ends on wt/r-road), KAZE (wf_36ac9f8f-d9a, ends on wt/k-figure), and kits plus other games
 (wf_564f09ea-412: wt/r-kit-marks, r-kit-signs, r-kit-life feed the Tokyo city; wt/g-kumite and wt/g-machi merge on their own).
