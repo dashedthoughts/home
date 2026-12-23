@@ -143,6 +143,7 @@ export default {
     for (let s = SPUR[0] + 10; s < SPUR[1]; s += 26) lamps.push({ ...lamp(s, 0, 0.9, '#ffa630'), roof: true });
     lamps.sort((a, b) => a.s - b.s);
     const hair = M.corners.filter((c) => c.R < 30 || c.name);
+    const HOUSES = [{ id: 'barn', kind: 'barn', name: 'TEA HOUSE BARN', jp: '茶屋の納屋', s: Math.round(at.teahouse.s0 + 8), side: 1 }, { id: 'mill', kind: 'barn', name: 'OLD SAWMILL', jp: '旧製材所', s: Math.round(at.runb3.s0 + 68), side: -1 }]; // safe houses (game/safehouse.js), each on level ground of its own (pads)
     const SCENE = {
       pass: true, lamps, gallery: GALLERY, spur: SPUR,
       bars: hair.map((c) => ({ s: Math.round(c.s - 26), dir: c.dir })),               // red bars across the road where you should be braking
@@ -151,7 +152,7 @@ export default {
       view: { x: LOOKOUT.x, y: LOOKOUT.y + 1.6, z: LOOKOUT.z, h: 122 * RAD },              // what the lay-by looks at: nothing stands in this wedge
       lay: { s: Math.round(at.blind.s0 + 36), half: 15 },                              // the lay-by on the crest, on the drop side
       gate: P(6), tea: P(mid(at.teahouse), at.teahouse.w + 7.6), vend: P(at.vend.s0 + 24, at.vend.w + 1.7),
-      pads: [{ ...P(mid(at.teahouse), at.teahouse.w + 7), r: 9.5, g: 0 }, ...[16, 26, 36, 46, 56].map((d) => ({ ...P(at.blind.s0 + d, -10), r: 9, low: 0.35 })), { ...P(at.vend.s0 + 24, at.vend.w + 2.2), r: 2.4 }], // level ground beside the road
+      pads: [{ ...P(mid(at.teahouse), at.teahouse.w + 7), r: 9.5, g: 0 }, ...[16, 26, 36, 46, 56].map((d) => ({ ...P(at.blind.s0 + d, -10), r: 9, low: 0.35 })), { ...P(at.vend.s0 + 24, at.vend.w + 2.2), r: 2.4 }, ...HOUSES.map((q) => { const o = P(q.s); return { ...P(q.s, q.side * ((q.side < 0 ? o.wl : o.wr) + 11)), r: 11, g: 0 }; })], // level ground beside the road
       // light that comes from no lamp post: s along the lap, x across, y up
       shine: [{ s: Math.round(at.vend.s0 + 24), x: at.vend.w + 0.2, y: 1.5, k: 1.1, color: '#dbeeff' }, { s: 6, x: -5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: 6, x: 5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: Math.round(mid(at.dam)), x: 6.5, y: 4.2, k: 0.7, color: '#ffd9a0' }],
       grid: [{ side: 1, from: Math.round(at.leg2.s0 + 6), to: Math.round(at.h3.s0 - 4) }, { side: 1, from: Math.round(at.togallery.s0 + 4), to: Math.round(at.gallery.s0) }, { side: 1, from: Math.round(at.run.s0 + 20), to: Math.round(at.runa.s1) }], // cuttings held up by a concrete grid
@@ -186,6 +187,7 @@ export default {
       // free drive
       ZONES: [{ id: 'steps', name: 'Fox Steps', p: 0, from: Math.round(at.h1.s0 - 20), to: Math.round(at.h5.s1) }, { id: 'last', name: 'Last Steps', p: 0, from: Math.round(at.d1.s0 - 40), to: Math.round(at.d2.s1) }],
       CAMERAS: [{ id: 'dam', name: 'Night Dam', s: Math.round(at.dam.s1 - 70) }, { id: 'crest', name: 'Blind Crest', s: Math.round(at.blind.s0) }],
+      HOUSES,
       STOPS: [{ id: 'tea', kind: 'garage', name: 'TEA HOUSE', s: Math.round(mid(at.teahouse)), r: 34 }, { id: 'lookout', kind: 'photo', name: 'SUMMIT LOOKOUT', s: Math.round(at.blind.s0 + 36), r: 36 }],
     };
   },

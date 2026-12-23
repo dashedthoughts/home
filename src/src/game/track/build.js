@@ -226,7 +226,7 @@ export function reverseMap(M) {
     corners: M.corners.map((c) => ({ ...c, s: L - c.end + 6, end: L - c.s, mid: L - c.mid, dir: -c.dir })).reverse(),
     TUNNELS: M.TUNNELS.map(back).reverse(), BURIED: M.BURIED.map(back).reverse(), FILE_SPOTS: M.FILE_SPOTS.map(at), BLOCKS: M.BLOCKS.map(at), POLICE_POSTS: M.POLICE_POSTS.map((p) => ({ ...at(p), turned: true })),
     SECTORS: [], GANTRIES: [], TURNS: (M.TURNS || []).map((t) => ({ ...t, s: L - t.s, h: t.h + Math.PI })), ZONES: (M.ZONES || []).map((z) => ({ ...z, from: (z.p ? len(z.p) : L) - z.to, to: (z.p ? len(z.p) : L) - z.from })),
-    CAMERAS: (M.CAMERAS || []).map((c) => ({ ...c, s: L - c.s })), STOPS: (M.STOPS || []).map((c) => ({ ...c, s: L - c.s, x: -c.x })),
+    CAMERAS: (M.CAMERAS || []).map((c) => ({ ...c, s: L - c.s })), STOPS: (M.STOPS || []).map((c) => ({ ...c, s: L - c.s, x: -c.x })), HOUSES: (M.HOUSES || []).map((c) => ({ ...c, s: L - c.s, side: -c.side })),
   };
 }
 
@@ -258,7 +258,7 @@ export function loopMap(M, def) {
   const s0 = b.s0 - def.from, place_ = (s) => (s >= def.from ? s - def.from : L - (def.from - s)), corners = M.corners.filter((c) => c.s > b.s1 && c.end < b.s0 + 30).map((c) => ({ ...c, s: place_(c.s), end: Math.min(s0, place_(c.s) + c.end - c.s), mid: place_(c.s) + c.mid - c.s }));
   for (const p of b.path.pieces) if (p.R && Math.abs(p.deg) > 35) corners.push({ s: s0 + p.s0 + p.ease * 0.5, end: s0 + p.s1, mid: s0 + (p.s0 + p.s1) / 2, dir: Math.sign(p.deg), R: p.R, deg: Math.abs(p.deg), level: p.R < 45 ? 3 : p.R < 80 ? 2 : 1, name: '' });
   corners.sort((a, c) => a.s - c.s);
-  return { ...M, round: true, main: P, paths: [P, ...M.paths.slice(1)], ways: M.ways.map((w) => ({ ...w, s0: NaN, s1: NaN })), LAP_LENGTH: L, TURN_TOTAL: P.H[n] - P.H[0], corners, ...racingLine(P), TUNNELS: [], BURIED: [], SECTORS: [], FILE_SPOTS: [], POLICE_POSTS: [], GANTRIES: [], ZONES: [], CAMERAS: [], STOPS: [], TURNS: [] };
+  return { ...M, round: true, main: P, paths: [P, ...M.paths.slice(1)], ways: M.ways.map((w) => ({ ...w, s0: NaN, s1: NaN })), LAP_LENGTH: L, TURN_TOTAL: P.H[n] - P.H[0], corners, ...racingLine(P), TUNNELS: [], BURIED: [], SECTORS: [], FILE_SPOTS: [], POLICE_POSTS: [], GANTRIES: [], ZONES: [], CAMERAS: [], STOPS: [], HOUSES: [], TURNS: [] };
 }
 
 // ---------------------------------------------------------------- queries (no allocation)
