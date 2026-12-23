@@ -40,7 +40,7 @@ const WALKS = {
   opening: opening('#/arcade/machi', (t) => t.includes('MACHI needs WebGL')),
   redline: async ({ go, wait, shot, tap, p, T }) => {
     await go('#/play'); await p.waitForFunction(() => window.__redline && !document.querySelector('.rl-load'), null, { timeout: 60000 }); await wait(2.5); await shot('redline-menu');
-    for (const n of ['More', 'Tune']) { await tap(`.rl-go button:text-is("${n}")`); await wait(0.6); await shot(`redline-${n.toLowerCase()}`); await tap(`.rl-go button:text-is("${n}")`, '.rl-more .rl-x'); await wait(0.3); }
+    for (const n of ['More', 'Tune']) { await tap(`.rl-go button:text-is("${n}")`); await wait(0.6); await shot(`redline-${n.toLowerCase()}`); await tap('.rl-more .rl-x'); await wait(0.3); }
     await tap('button.rl-from'); await wait(1.5); await shot('redline-map'); await p.keyboard.press('Escape'); await wait(0.4);
     await tap('.rl-go button:text-is("Drive")'); await wait(9); await shot('redline-drive');
     if (T) await tap('.rl-pausebtn'); else await p.keyboard.press('Escape'); await wait(1); await shot('redline-pause');
@@ -80,25 +80,28 @@ for (const w of want) if (!known.has(w)) { console.log(`no screen called ${w}: s
 // ---- read one screen. Runs in the page, → a list of faults in words
 function read({ touch, edge }) {
   const W = innerWidth, H = innerHeight, out = [], say = (kind, what) => out.push(`${kind}: ${what}`);
-  const css = (x) => getComputedStyle(x), name = (x) => (x.getAttribute?.('aria-label') || x.innerText || x.alt || x.placeholder || String(x.className?.baseVal ?? x.className) || x.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 28);
+  const css = (x) => getComputedStyle(x), name = (x) => (x.getAttribute?.('aria-label') || x.innerText?.trim() || x.alt || x.placeholder || x.querySelector?.('img')?.alt || String(x.className?.baseVal ?? x.className) || x.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 28);
   const shown = (x) => x.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (() => { let o = 1; for (let e = x; e; e = e.parentElement) o *= +css(e).opacity; return o > 0.12; })();
   const up = (x, f) => { for (let e = x; e && e !== document.documentElement; e = e.parentElement) if (f(e)) return e; return null; };
   const flows = (x) => !up(x, (e) => css(e).position === 'fixed'); // it goes up and down with the page
   const scrolls = document.documentElement.scrollHeight > H + 4 && css(document.documentElement).overflowY !== 'hidden', atEnd = scrollY + H >= document.documentElement.scrollHeight - 4;
   /** what is left of a box after everything round it that cuts or scrolls. side, down: it can be brought into view that way */
-  const cutBy = (x, r) => { const b = { l: r.left, t: r.top, r: r.right, b: r.bottom, side: false, down: false }; for (let e = x.parentElement, pos = css(x).position; e && e !== document.body; e = e.parentElement) { const s = css(e); if (pos === 'fixed') break; if (pos === 'absolute' && s.position === 'static') continue; pos = s.position; if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const q = e.getBoundingClientRect(); if (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 2) b.side = true; if (/auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 2) b.down = true; if (s.animationName !== 'none') b.side = true; b.l = Math.max(b.l, q.left); b.r = Math.min(b.r, q.right); b.t = Math.max(b.t, q.top); b.b = Math.min(b.b, q.bottom); } return b; };
+  const cutBy = (x, r) => { const b = { l: r.left, t: r.top, r: r.right, b: r.bottom, side: false, down: false }; for (let e = x.parentElement, pos = css(x).position; e && e !== document.body; e = e.parentElement) { const s = css(e); if (pos === 'fixed') break; if (pos === 'absolute' && s.position === 'static') continue; pos = s.position; if (s.animationName !== 'none') b.side = true; if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const q = e.getBoundingClientRect(); if (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 2) b.side = true; if (/auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 2) b.down = true; b.l = Math.max(b.l, q.left); b.r = Math.min(b.r, q.right); b.t = Math.max(b.t, q.top); b.b = Math.min(b.b, q.bottom); } return b; };
   const PRESS = 'a[href],button,input,select,textarea,[role=button],[role=radio],[role=switch],[role=tab],[role=slider]';
   const things = [];
   for (const x of document.querySelectorAll('body *')) {
     if (x.closest('script,style,noscript,svg text') || x.closest('.sr-only,.skip-link')) continue;
     const press = x.matches(PRESS), own = [...x.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()); if (!press && !own.length) continue; if (!shown(x)) continue;
-    let r = x.getBoundingClientRect(); if (r.width < 3 || r.height < 3) continue;
-    if (!press) { const g = document.createRange(); let l = 1e9, t = 1e9, q = -1e9, b = -1e9; for (const n of own) { g.selectNodeContents(n); for (const c of g.getClientRects()) { l = Math.min(l, c.left); t = Math.min(t, c.top); q = Math.max(q, c.right); b = Math.max(b, c.bottom); } } if (q < l) continue; const lead = Math.max(0, (b - t - parseFloat(css(x).fontSize)) / 2) * 0.6; r = { left: l, top: t + lead, right: q, bottom: b - lead, width: q - l, height: b - t - 2 * lead }; }
+    const lines = []; let r = x.getBoundingClientRect(); if (r.width < 3 || r.height < 3) continue;
+    if (!press) { const g = document.createRange(); let l = 1e9, t = 1e9, q = -1e9, b = -1e9; for (const n of own) { g.selectNodeContents(n); for (const c of g.getClientRects()) { const m = Math.max(0, (c.height - parseFloat(css(x).fontSize)) / 2) * 0.6; lines.push({ l: c.left, r: c.right, t: c.top + m, b: c.bottom - m }); l = Math.min(l, c.left); t = Math.min(t, c.top); q = Math.max(q, c.right); b = Math.max(b, c.bottom); } } if (q < l) continue; const lead = Math.max(0, (b - t - parseFloat(css(x).fontSize)) / 2) * 0.6; r = { left: l, top: t + lead, right: q, bottom: b - lead, width: q - l, height: b - t - 2 * lead }; }
     const b = cutBy(x, r); if (b.r - b.l < 3 || b.b - b.t < 3 || b.t >= H || b.b <= 0 || b.l >= W || b.r <= 0) { if (!b.side && !b.down && !flows(x) && b.r - b.l > 3 && b.b - b.t > 3) say('off the screen', name(x)); continue; }
-    things.push({ x, press, r, b, flow: flows(x), size: parseFloat(css(x).fontSize), own: own.length > 0 });
+    // what the eye takes for it: a bare link is its words, not the whole line it can be pressed on
+    const s = css(x), v = { ...b }; if (press && x.innerText && s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none' && s.boxShadow === 'none' && parseFloat(s.borderTopWidth) === 0) { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(); v.l = Math.max(v.l, q.left); v.r = Math.min(v.r, q.right); v.t = Math.max(v.t, q.top); v.b = Math.min(v.b, q.bottom); }
+    const parts = (lines.length ? lines : [v]).map((q) => ({ l: Math.max(q.l, v.l), r: Math.min(q.r, v.r), t: Math.max(q.t, v.t), b: Math.min(q.b, v.b) }));
+    things.push({ x, press, r, b, parts, flow: flows(x), size: parseFloat(css(x).fontSize), own: own.length > 0 });
   }
   // text too small to read (Japanese beside Latin and the numbers on a map count too)
-  const tiny = {}; for (const t of things) if (t.own && t.size < 11.95) (tiny[t.size.toFixed(1)] ||= []).push(name(t.x)); for (const [s, a] of Object.entries(tiny)) say('small text', `${s} px: ${[...new Set(a)].slice(0, 5).join(' | ')}`);
+  const tiny = {}; for (const t of things) if (t.own && t.size && t.size < 11.95) (tiny[t.size.toFixed(1)] ||= []).push(name(t.x)); for (const [s, a] of Object.entries(tiny)) say('small text', `${s} px: ${[...new Set(a)].slice(0, 5).join(' | ')}`);
   // to press, with a finger. A link inside a sentence may be as high as its line, and a border that catches the finger outside the drawing counts
   if (touch) for (const t of things.filter((q) => q.press)) {
     const w = t.r.width, h = t.r.height; if (Math.min(w, h) >= 43.5) continue;
@@ -111,27 +114,32 @@ function read({ touch, edge }) {
   // what the eye sees: everything answers to the point, also what a finger goes through
   const all = document.createElement('style'); all.textContent = '*,*::before,*::after{pointer-events:auto!important}'; document.head.append(all);
   const solid = (e) => { const s = css(e), a = s.backgroundColor.match(/rgba?\(([^)]+)\)/)?.[1].split(/[ ,/]+/)[3]; return (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && (a === undefined || +a > 0.85)) || /IMG|VIDEO|CANVAS|IFRAME/.test(e.tagName) && +s.opacity > 0.8; };
-  const seenAt = (t, x, y) => { for (const e of document.elementsFromPoint(x, y)) { if (e === t.x || t.x.contains(e) || e.contains(t.x)) return null; if (solid(e) && shown(e)) return e; } return null; };
+  const seenAt = (t, x, y) => { const pile = document.elementsFromPoint(x, y); if (!pile.some((e) => e === t.x || t.x.contains(e))) return null; for (const e of pile) { if (e === t.x || t.x.contains(e) || e.contains(t.x)) return null; if (solid(e) && shown(e)) return e; } return null; };
   for (const t of things) { let n = 0, over = null; for (const fx of [0.08, 0.5, 0.92]) for (const fy of [0.15, 0.5, 0.85]) { const c = seenAt(t, Math.min(W - 1, Math.max(0, t.b.l + (t.b.r - t.b.l) * fx)), Math.min(H - 1, Math.max(0, t.b.t + (t.b.b - t.b.t) * fy))); if (c) { n++; over = c; } } t.hid = n / 9; t.over = over; }
-  all.remove();
+  // a panel that opens over a menu covers it: that is its job
+  const sheet = (e) => { const q = e.getBoundingClientRect(); return q.width * q.height > W * H * 0.2 && solid(e); }, sheetOf = (t) => up(t.x, sheet);
+  const panelOver = (a, b, x, y) => { const s = sheetOf(a); if (!s || s.contains(b.x)) return false; const pile = document.elementsFromPoint(x, y), i = pile.indexOf(s), j = pile.findIndex((e) => e === b.x || b.x.contains(e)); return i >= 0 && (j < 0 || i < j); };
   const loose = (t) => t.flow && scrolls; // half under a bar only until somebody scrolls
-  for (const t of things) if (t.hid > 0 && t.hid < 0.99 && !(loose(t) && !(atEnd && !flows(t.over)) && !flows(t.over))) say('half covered', `${name(t.x)}, by ${name(t.over)}`);
+  for (const t of things) if (t.hid > 0 && t.hid < 0.99 && !up(t.over, (e) => !e.contains(t.x) && sheet(e)) && !(loose(t) && !(atEnd && !flows(t.over)) && !flows(t.over))) say('half covered', `${name(t.x)}, by ${name(t.over)}`);
   const seen = things.filter((t) => t.hid < 0.99), big = (t) => (t.b.r - t.b.l) * (t.b.b - t.b.t) > W * H * 0.35;
   if (atEnd && scrolls) for (const t of things) if (t.flow && t.hid >= 0.99 && t.over && !flows(t.over)) say('under a bar at the end of the page', `${name(t.x)}, under ${name(t.over)}`);
   if (scrolls && scrollY < 2) for (const t of things) if (t.press && t.flow && t.hid > 0.3 && t.over && !flows(t.over) && t.b.b - t.b.t < 80) say('behind a bar on the first screen', `${name(t.x)}, under ${name(t.over)}`);
   const said = new Set();
   for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) {
     const a = seen[i], b = seen[j]; if (a.x.contains(b.x) || b.x.contains(a.x) || (a.x.textContent.length === 1 && b.x.textContent.length === 1) || big(a) || big(b) || (loose(a) !== loose(b))) continue;
-    const w = Math.min(a.b.r, b.b.r) - Math.max(a.b.l, b.b.l), h = Math.min(a.b.b, b.b.b) - Math.max(a.b.t, b.b.t); if (w <= 4 || h <= 4) continue;
+    let x = 0, y = 0; for (const p of a.parts) for (const q of b.parts) if (Math.min(p.r, q.r) - Math.max(p.l, q.l) > 4 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 4) { x = (Math.min(p.r, q.r) + Math.max(p.l, q.l)) / 2; y = (Math.min(p.b, q.b) + Math.max(p.t, q.t)) / 2; }
+    if (!x || panelOver(a, b, x, y) || panelOver(b, a, x, y)) continue;
     const k = `${name(a.press ? a.x : a.x.closest(PRESS) || a.x)} x ${name(b.press ? b.x : b.x.closest(PRESS) || b.x)}`; if (!said.has(k)) { said.add(k); say('on top of each other', k); }
   }
+  const told = {}, once = (kind, t, n) => { const a = told[kind] ||= []; if (!a.some((e) => e.contains(t.x))) { a.push(t.x); say(kind, n); } };
   for (const t of seen) {
     const q = t.b, held = !loose(t), n = name(t.x); if (big(t)) continue;
-    if (!q.side && (t.r.left < -2 || t.r.right > W + 2)) say('cut off at the side', n);
-    if (!q.side && (t.r.left < q.l - 3 || t.r.right > q.r + 3) && css(t.x).textOverflow !== 'ellipsis') say('cut off at the side', `${n} (by its box)`);
+    if (!q.side && !t.x.closest('pre,code') && (t.r.left < -2 || t.r.right > W + 2)) say('cut off at the side', n);
+    if (!q.side && (t.r.left < q.l - 3 || t.r.right > q.r + 3) && css(t.x).textOverflow !== 'ellipsis' && !t.x.closest('pre,code')) say('cut off at the side', `${n} (by its box)`);
+    if (t.press && !t.flow && q.down && (t.b.b - t.b.t) < t.r.height * 0.8) say('note, in view only after scrolling', n);
     if (held && !q.down && (t.r.top < -2 || t.r.bottom > H + 2)) say('cut off above or below', n);
-    if (edge.left && !q.side && (q.l < edge.left - 1 || q.r > W - edge.right + 1)) say('behind the notch', n);
-    if (edge.bottom && held && !q.down && q.b > H - edge.bottom + 1) say('on the home bar', n);
+    if (edge.left && !q.side && (q.l < edge.left - 1 || q.r > W - edge.right + 1)) once('behind the notch', t, n);
+    if (edge.bottom && held && !q.down && q.b > H - edge.bottom + 1) once('on the home bar', t, n);
   }
   for (const i of [...document.images, ...document.querySelectorAll('video,canvas')]) {
     const w0 = i.naturalWidth || i.videoWidth || i.width, h0 = i.naturalHeight || i.videoHeight || i.height; if (!w0 || !h0 || (i.tagName === 'CANVAS' && w0 === 300 && h0 === 150) || i.clientWidth < 8 || !shown(i) || (css(i).objectFit !== 'fill')) continue;
@@ -139,7 +147,7 @@ function read({ touch, edge }) {
   }
   for (const x of document.querySelectorAll('button,i,span,b')) { const r = x.offsetWidth, h = x.offsetHeight; if (r > 9 && r < 120 && css(x).borderRadius === '50%' && Math.abs(r - h) > 2 && shown(x)) say('oval', `${name(x)} ${r}x${h}`); }
   const wide = document.documentElement.scrollWidth; if (wide > W + 1) say('scrolls sideways', `${wide} in ${W}`);
-  return [...new Set(out)];
+  all.remove(); return [...new Set(out)];
 }
 
 (async () => {
@@ -159,14 +167,17 @@ function read({ touch, edge }) {
         const shot = async (n, more) => {
           if (!more && !left.has(n)) return; const file = `${n}_${size}.jpg`;
           if (KEYS) for (let i = 0; i < 3; i++) await p.keyboard.press('Tab');
+          await p.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); // what was pressed last has been drawn
           await p.screenshot({ path: path.join(OUT, file), type: 'jpeg', quality: 88, timeout: 45000 });
           const f = [...await p.evaluate(read, { touch: T, edge }), ...errors.splice(0).map((e) => `error: ${e}`)];
-          const before = done.get(walk) || new Set(), fresh = f.filter((x) => !before.has(x)); done.set(walk, new Set([...before, ...f])); bad += fresh.length;
+          const before = done.get(walk) || new Set(), fresh = f.filter((x) => !before.has(x)); done.set(walk, new Set([...before, ...f])); const real = fresh.filter((x) => !x.startsWith('note')); bad += real.length;
           let diff = ''; if (AGAINST && fs.existsSync(path.join(AGAINST, file))) { const c = spawnSync('compare', ['-metric', 'AE', '-fuzz', '4%', path.join(AGAINST, file), path.join(OUT, file), 'null:']); const n0 = parseFloat(String(c.stderr)); diff = c.status > 1 ? ', not the same size as before' : `, ${(n0 / (w * h * (phone ? 4 : 1)) * 100).toFixed(2)}% changed`; }
-          tell(`${file.slice(0, -4)}${diff}: ${fresh.length ? '' : 'nothing found'}`); for (const x of fresh) tell(`   ${x}`);
+          tell(`${file.slice(0, -4)}${diff}: ${real.length ? '' : 'nothing found'}`);
+          const kinds = {}; for (const x of fresh) { const i = x.indexOf(': '); (kinds[x.slice(0, i)] ||= []).push(x.slice(i + 2)); }
+          for (const [k, a] of Object.entries(kinds)) { console.log(`   ${k}${a.length > 1 ? ` (${a.length})` : ''}: ${a.slice(0, 8).join(' | ')}${a.length > 8 ? ' | ...' : ''}`); log.push(`   ${k} (${a.length}): ${a.join(' | ')}`); }
           left.delete(n); if (!left.size && !(DOWN && n === walk)) throw STOP;
         };
-        const tap = async (sel, other) => { if (await p.locator(sel).first().click({ timeout: 4000, force: true }).then(() => true, () => false)) return; if (typeof other === 'function') await p.evaluate(other); else if (other) await p.locator(other).first().click({ timeout: 4000, force: true }).catch(() => tell(`   nothing to press: ${other}`)); else tell(`   nothing to press: ${sel}`); };
+        const tap = async (sel, other) => { if (await p.locator(sel).first().waitFor({ state: 'attached', timeout: other ? 4000 : 10000 }).then(() => true, () => false)) { await p.locator(sel).first().click({ timeout: 30000, force: true }).catch(() => tell(`   could not press: ${sel}`)); return; } if (typeof other === 'function') await p.evaluate(other); else if (other) await p.locator(other).first().click({ timeout: 4000, force: true }).catch(() => tell(`   nothing to press: ${other}`)); else tell(`   nothing to press: ${sel}`); };
         const down = async (n) => { for (let i = 2; i < 24; i++) { const more = await p.evaluate(() => { const y = scrollY; scrollBy({ top: innerHeight * 0.8, behavior: 'instant' }); return scrollY > y + 2; }); if (!more) break; await wait(0.7); await shot(`${n}-${i}`, true); } if (!left.size) throw STOP; };
         const game = async (f) => { await p.waitForFunction(() => window.__game, null, { timeout: 30000 }); await p.evaluate(`(${f})(window.__game)`); };
         const go = async (hash) => { await p.goto('about:blank'); await p.goto(url + hash, { waitUntil: 'load' }); };
