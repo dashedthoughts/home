@@ -6,7 +6,7 @@
 //   {open && <Viewer items={[...]} at={3} onTurn={(i) => ...} onClose={() => ...} label="Photographs" from={button} />}
 //
 // items: { src, alt } and, where known, w and h in real pixels (saves a jump), small (a tiny copy to show until src is
-//   there), tall (a page to read: as wide as the window, scrolls down).
+//   there: needs w and h, a good guess will do), tall (a page to read: as wide as the window, scrolls down).
 // from:  what gets the focus back (else whatever had it).   turn: on an upright phone a wide picture lies along the long side.
 // full:  the caller has just put the page on the whole screen for this: leaving one leaves the other.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -24,8 +24,8 @@ export default function Viewer({ items, at, onTurn, onClose, label, from, turn =
   const [big, setBig] = useState(false);
   const [dir, setDir] = useState(0);
   const told = useRef(false); if (big) told.current = true; // whoever has enlarged a page needs no hint
-  const [read, setRead] = useState({}); // sizes nobody told us, read from the pictures
-  const w0 = it.w || read[it.src]?.[0], h0 = it.h || read[it.src]?.[1];
+  const [read, setRead] = useState({}); // sizes nobody told us, or told us wrongly, read from the pictures
+  const w0 = read[it.src]?.[0] || it.w, h0 = read[it.src]?.[1] || it.h;
 
   // ---- in and out
   useLayoutEffect(() => { // first, so that there is a size to lay the picture out in
@@ -72,7 +72,7 @@ export default function Viewer({ items, at, onTurn, onClose, label, from, turn =
 
   const go = useCallback((d) => { const to = at + d; if (to < 0 || to >= n) return false; setDir(d); setBig(false); onTurn(to); return true; }, [at, n, onTurn]);
   const ready = (e) => {
-    const im = e.currentTarget; if (!it.w) setRead((m) => ({ ...m, [it.src]: [im.naturalWidth, im.naturalHeight] }));
+    const im = e.currentTarget; if (!it.w || Math.abs(im.naturalWidth / it.w - 1) > 0.02) setRead((m) => ({ ...m, [it.src]: [im.naturalWidth, im.naturalHeight] }));
     im.style.backgroundImage = 'none';
     for (const k of [at + 1, at - 1]) if (items[k]) new Image().src = items[k].src; // the neighbours, once this one is here
   };
