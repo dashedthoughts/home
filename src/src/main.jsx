@@ -24,5 +24,4 @@ ready.then(() => {
       </HashRouter>
     </StrictMode>,
   );
-  setTimeout(() => window.__jp?.(), 1500); // Japanese type for the arcade signs, once the page is up
 });

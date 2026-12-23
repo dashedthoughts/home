@@ -8,13 +8,13 @@ const webgl2 = () => { try { return !!document.createElement('canvas').getContex
 // React shell around the REDLINE engine, which is loaded on demand (its own chunk).
 // mode="attract" → autopilot backdrop. mode="play" → driven by the Play page.
 const GameCanvas = forwardRef(function GameCanvas(
-  { mode = 'attract', view = 'chase', config, lite = false, lockTime = false, onTick, onEvent, onReady, className = '', label, autoPause = true },
+  { mode = 'attract', view = 'chase', config, lite = false, lockTime = false, onTick, onEvent, onReady, onStep, className = '', label, autoPause = true },
   ref,
 ) {
   const canvasRef = useRef(null);
   const engine = useRef(null);
-  const cbs = useRef({ onTick, onEvent, onReady });
-  cbs.current = { onTick, onEvent, onReady };
+  const cbs = useRef({});
+  cbs.current = { onTick, onEvent, onReady, onStep };
   const [state, setState] = useState('loading'); // loading | live | still | failed
   const [nonce, setNonce] = useState(0); // bumps to rebuild the engine after a GPU reset
 
@@ -27,10 +27,10 @@ const GameCanvas = forwardRef(function GameCanvas(
     const sync = () => g && (document.hidden || !sync.visible ? g.pause() : g.resume());
     sync.visible = true;
     import('../game/engine.js')
-      .then(({ createRedline }) => {
+      .then(async ({ openRedline }) => {
         if (dead) return;
         const moodTime = () => (lite && !lockTime ? { time: document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'tokyo' } : {});
-        g = createRedline(canvasRef.current, {
+        const made = await openRedline(canvasRef.current, {
           mode, view, lite, config: { ...(config || {}), ...moodTime() },
           reducedMotion: reduced(),
           onTick: (s) => cbs.current.onTick?.(s),
@@ -42,7 +42,9 @@ const GameCanvas = forwardRef(function GameCanvas(
             }
             cbs.current.onEvent?.(e);
           },
-        });
+        }, { onStep: (v) => cbs.current.onStep?.(v), alive: () => !dead });
+        if (!made) return;
+        g = made;
         engine.current = g;
         if (lite) { onMood = () => g.configure(moodTime()); window.addEventListener('nc2:mood', onMood); }
         window.__redline = g; // debug/test handle
