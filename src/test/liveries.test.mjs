@@ -1,0 +1,61 @@
+// The liveries: each one draws on every car, on both sides, has a name, and old saved garages still open.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import esbuild from 'esbuild';
+import { ATLAS, ART, drawWrap, thumb, DUMMY } from '../src/game/render/liveries.js';
+import { WRAPS, LIVERIES, CARS, DEFAULT_CONFIG, paintFor, wrapOf, isPale } from '../src/game/config.js';
+
+// a sheet of paper that only remembers where the pen has been
+globalThis.Path2D = class { constructor(d) { assert.ok(/^M/.test(d)); } };
+function paper(w, h) {
+  let m = [1, 0, 0, 1, 0, 0], clip = null, stack = [], pts = [];
+  const bad = (a) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) throw new Error('a number that is not one'); };
+  const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+  const at = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]], marks = {}, cols = new Set();
+  const ink = (what) => { if (what === 'stroke') cols.add(String(c.strokeStyle)); else cols.add(String(c.fillStyle)); const k = clip ? clip.join() : 'none'; (marks[k] ||= 0); const X = pts.map((p) => p[0]), Y = pts.map((p) => p[1]); if (!clip || (Math.max(...X) >= clip[0] && Math.min(...X) <= clip[0] + clip[2] && Math.max(...Y) >= clip[1] && Math.min(...Y) <= clip[1] + clip[3])) marks[k]++; };
+  const c = { canvas: { width: w, height: h }, marks, cols, fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1,
+    save() { stack.push([m, clip]); }, restore() { assert.ok(stack.length, 'restore without save'); [m, clip] = stack.pop(); }, depth: () => stack.length,
+    setTransform(...a) { bad(a); m = a; }, transform(...a) { bad(a); m = mul(m, a); }, translate(x, y) { bad([x, y]); m = mul(m, [1, 0, 0, 1, x, y]); }, scale(x, y) { bad([x, y]); m = mul(m, [x, 0, 0, y, 0, 0]); }, rotate(a) { bad([a]); m = mul(m, [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]); },
+    beginPath() { pts = []; }, closePath() {}, clip() { if (!clip && pts.box) clip = pts.box; }, rect(x, y, a, b) { bad([x, y, a, b]); pts = [at(x, y), at(x + a, y + b)]; if (m[1] === 0) pts.box = [...at(x, y), a * m[0], b * m[3]]; },
+    moveTo(x, y) { bad([x, y]); pts.push(at(x, y)); }, lineTo(x, y) { bad([x, y]); pts.push(at(x, y)); }, quadraticCurveTo(...a) { bad(a); pts.push(at(a[2], a[3])); }, bezierCurveTo(...a) { bad(a); pts.push(at(a[4], a[5])); },
+    arc(x, y, r) { bad([x, y, r]); assert.ok(r >= 0, 'a circle turned inside out'); pts.push(at(x, y)); }, ellipse(x, y, a, b) { bad([x, y, a, b]); assert.ok(a >= 0 && b >= 0, 'an oval turned inside out'); pts.push(at(x, y)); },
+    fill() { ink('fill'); }, stroke() { ink('stroke'); }, clearRect() {}, drawImage() {},
+    fillRect(x, y, a, b) { bad([x, y, a, b]); pts = [at(x, y), at(x + a, y + b)]; ink('fill'); }, strokeRect(x, y, a, b) { bad([x, y, a, b]); pts = [at(x, y), at(x + a, y + b)]; ink('stroke'); }, createLinearGradient: () => ({ addColorStop() {} }) };
+  return c;
+}
+
+// the measure of each real car. three.js comes along in the bundle, no screen is needed for the shapes
+const dir = fs.mkdtempSync('/tmp/liveries-'), out = `${dir}/v.mjs`;
+await esbuild.build({ stdin: { contents: "export { createVehicle, measure, SPECS } from './src/game/render/vehicles.js';", resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+const { createVehicle, measure } = await import(out); fs.rmSync(dir, { recursive: true });
+
+const A = ATLAS, SIDES = { left: [0, A.left, A.W, A.right - 1], right: [0, A.right, A.W, A.right - 1], top: [0, A.top, A.W, 2 * A.HW * A.K], front: [0, A.face, A.rear, A.HF * A.KF], back: [A.rear, A.face, 2 * A.HW * A.KB, A.HF * A.KB] };
+{ const b = Object.values(SIDES); for (const [i, p] of b.entries()) { assert.ok(p[0] + p[2] <= A.W + 1 && p[1] + p[3] <= A.H + 1, 'a view hangs over the edge of the sheet'); for (const q of b.slice(i + 1)) assert.ok(p[0] + p[2] <= q[0] + 1 || q[0] + q[2] <= p[0] + 1 || p[1] + p[3] <= q[1] + 1 || q[1] + q[3] <= p[1] + 1, 'two views on top of each other'); } }
+
+const cars = Object.keys(CARS).map((k) => { const v = createVehicle(k, paintFor({ livery: 0 }), { q: 1 }), M = measure(k, { lamps: v.lamps }); assert.ok(M.Z0 < M.zf && M.zf < M.zr && M.zr < M.Z1, k); v.dispose?.(); return [k, M]; });
+assert.ok(cars.length >= 6);
+for (const w of WRAPS) for (const [k, M] of cars) for (const pale of [false, true]) {
+  const c = paper(A.W, A.H), look = drawWrap(c, w.id, { ...M, pale }, 1); assert.ok(look && look.shine >= 0, w.id); assert.equal(c.depth(), 0, `${w.id} leaves the sheet turned`);
+  for (const [n, b] of Object.entries(SIDES)) { const hits = Object.entries(c.marks).filter(([q]) => { const r = q.split(',').map(Number); return r.every((v, i) => Math.abs(v - b[i]) < 2); }).reduce((s, [, v]) => s + v, 0); assert.ok(hits > (n === 'left' || n === 'right' ? 8 : 0), `${w.id} on ${k}: nothing drawn on the ${n} (${hits})`); }
+  assert.ok(c.cols.size >= 3, `${w.id} has hardly any colour`);
+}
+assert.equal(drawWrap(paper(A.W, A.H), 'nobody', cars[0][1], 1), null);
+for (const w of WRAPS) assert.ok(thumb({ width: 112, height: 80, getContext: () => paper(112, 80) }, w.id, '#102030'), `${w.id} has no small picture`);
+assert.ok(DUMMY.lamp && Object.values(ART).every((a) => a.crop && SIDES[a.crop[0]]));
+
+// names, notes, and what is earned
+assert.ok(WRAPS.length >= 7 && new Set(WRAPS.map((w) => w.id)).size === WRAPS.length);
+for (const w of WRAPS) { assert.ok(ART[w.id] && w.name && w.note, w.id); assert.ok(!/[\u2013\u2014]/.test(w.name + w.note + (w.how || '')), `${w.id}: a long dash`); assert.ok(!w.best || CARS[w.best], w.id); if (w.lock) assert.ok(w.how && LIVERIES.some((l) => l.lock === w.lock && l.how === w.how) && wrapOf(w.lock) === w, `${w.id}: nothing pays for it`); }
+assert.equal(WRAPS.filter((w) => w.lock).length, 2);
+
+// what the car wears
+assert.equal(DEFAULT_CONFIG.wrap, ''); assert.equal(paintFor(DEFAULT_CONFIG).wrap, undefined); assert.equal(paintFor({ livery: 3 }).body, LIVERIES[3].body);
+{ const a = paintFor({ livery: 2, wrap: 'pond', quality: 'high' }); assert.equal(a.body, LIVERIES[2].body); assert.equal(a.wrap, 'pond'); assert.equal(a.small, false); assert.equal(paintFor({ livery: 2, wrap: 'pond', quality: 'high' }), a, 'the same coat every time it is asked for'); assert.equal(paintFor({ livery: 2, wrap: 'pond', quality: 'low' }).small, true); assert.ok(isPale(LIVERIES[0].body) && !isPale(LIVERIES[2].body)); }
+
+// garages saved before there were liveries, and ones with a livery we do not have
+const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = String(v); }, removeItem: (k) => delete box[k] }; globalThis.window ??= globalThis;
+const { getRaceConfig, setRaceConfig } = await import('../src/lib/store.js');
+box['nc2:redline'] = JSON.stringify({ car: 'yoru', livery: 4, quality: 'high', v: 2 }); let g = getRaceConfig(); assert.equal(g.livery, 4); assert.equal(g.wrap, ''); assert.equal(paintFor(g).body, LIVERIES[4].body);
+box['nc2:redline'] = JSON.stringify({ car: 'yoru', livery: 1, wrap: 'gone', v: 2 }); assert.equal(getRaceConfig().wrap, '');
+setRaceConfig({ ...g, wrap: 'gulp' }); assert.equal(getRaceConfig().wrap, 'gulp');
+console.log(`liveries: ${WRAPS.length} drawn on ${cars.length} vehicles, both sides, light and dark paint`);

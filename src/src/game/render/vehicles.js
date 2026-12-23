@@ -240,13 +240,14 @@ export function measure(kind, G) {
   return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill: S.sill, hw, ys, yc: curve(S.yc), edge: (z) => hw(z) - r1, low, roof: curve(S.roof), cz: S.cz, screen: S.screen, roofPanel: S.roofPanel, rail: S.rail, lamp: G.lamps.head[0], tail: G.lamps.tail[0] };
 }
 // the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
-let worn = null; // { id, kind, small, tex }
-function wear(mat, id, kind, G, small) {
-  const u = mat.uniforms, W = typeof document !== 'undefined' && id; if (!u.uWrap) return;
+let worn = null; // { key, tex, look }
+function wear(mat, p, kind, G) {
+  const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${pale}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
+  if (!u.uWrap) return;
   if (!W) { u.tWrap.value = BLANK; u.uWrap.value.x = 0; return; }
-  if (!worn || worn.id !== id || worn.kind !== kind || worn.small !== small) {
-    worn?.tex.dispose(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, measure(kind, G), k); if (!look) { worn = null; u.tWrap.value = BLANK; u.uWrap.value.x = 0; return; }
-    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { id, kind, small, tex, look }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+  if (worn?.key !== key) {
+    worn?.tex.dispose(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { worn = null; u.tWrap.value = BLANK; u.uWrap.value.x = 0; return; }
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
   u.tWrap.value = worn.tex; u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
 }
@@ -679,7 +680,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   const v = {
     root, body, mat, glass, wheels, rider, kind, spec, bike, lamps: G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-    paint(p) { dress(mat, p, v.opts); dress(glass, p, v.opts); wear(mat, p.wrap, kind, G, !!p.small); },
+    paint(p) { dress(mat, p, v.opts); dress(glass, p, v.opts); wear(mat, p, kind, G); },
     opts: {},
     brake(k) { mat.uniforms.uMt.value[TAIL].w = 0.75 + 2.6 * k; },
     beacon(t) { const m = mat.uniforms.uMt.value, a = Math.sin(t * 14) > 0; m[RED].w = a ? 3 : 0.1; m[BLUE].w = a ? 0.1 : 3.4; },
@@ -706,7 +707,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
     dispose() { mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
-  wear(mat, paint.wrap, kind, G, !!paint.small);
+  wear(mat, paint, kind, G);
   return v;
 }
 export { TUBE_H };

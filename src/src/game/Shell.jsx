@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
-import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
+import { CARS, LIVERIES, wrapOf, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, ROAM } from './story.js';
@@ -12,6 +12,7 @@ import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, setBestBy } from
 import { useTitle } from '../lib/title.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
+import LiveryRow, { nextWrap } from './Livery.jsx';
 import Dials, { why } from './Dials.jsx';
 import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
@@ -28,6 +29,7 @@ const num = (n) => Math.round(n).toLocaleString('en-GB');
 const credit = <>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></>;
 const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const clock = (t, d = 2) => { if (!t) return '-:--.--'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
+const prize = (k) => `${paintOf(k).name} paint${wrapOf(k) ? `, ${wrapOf(k).name} livery` : ''}`; // what a feat pays
 const cap = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase());
 const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -195,7 +197,7 @@ export default function Shell() {
     if (counts && e.rec) { const g = getBestBy(ghostKey) || null; if (!g || best < g.t) setBestBy(ghostKey, { t: best, rec: e.rec }); } // ghost2: rolling start, race laps too
     const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null;
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
-    const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push('GHOST paint'); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(`${paintOf(k).name} paint`); }
+    const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push(prize('win')); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(prize(k)); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
     const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium';
     const other = e.standings.find((s) => s.home && !s.you), apart = other && e.time ? Math.max(0.1, Math.abs(e.time - other.home)) : 0, E = ENDS[k]; // the winner, or whoever came second to you
@@ -207,7 +209,7 @@ export default function Shell() {
   /** a goal of free drive reached: the paint is yours at once, and you hear about it when the last message has been read */
   const reward = useCallback(() => {
     const u = live.current.unlocks, now = earned(diary.get(), getBestBy('rl:files') || [], u); if (!now.length) return; const nu = { ...u }; for (const k of now) nu[k] = 1;
-    live.current.unlocks = nu; setBestBy('rl:unlocks', nu); setUnlocks(nu); setTimeout(() => { if (live.current.phase === 'race') say(fill(ROAM.paint[0], { name: now.map((k) => paintOf(k).name).join(', ') }), ROAM.paint[1], 'good', 3200); }, 2500);
+    live.current.unlocks = nu; setBestBy('rl:unlocks', nu); setUnlocks(nu); setTimeout(() => { if (live.current.phase === 'race') say(fill(ROAM.paint[0], { name: now.map((k) => `${paintOf(k).name}${wrapOf(k) ? `, and the ${wrapOf(k).name} livery` : ''}`).join(', ') }), ROAM.paint[1], 'good', 3200); }, 2500);
   }, [diary, say]);
 
   const onEvent = useCallback((e) => {
@@ -239,6 +241,7 @@ export default function Shell() {
       case 'outro': setToast(null); setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
       case 'pad-start': if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
       case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
+      case 'pad-lb': case 'pad-rb': if ((L.phase === 'garage' && !L.panel) || L.panel === 'garage') { update({ wrap: nextWrap(L.cfg.wrap || '', e.type === 'pad-rb' ? 1 : -1, L.unlocks) }); eng()?.uiSound('ui'); } break; // the bumpers walk along the liveries
       case 'pad-cam': if (L.phase === 'race' && !L.paused) nextCam(); break;
       case 'chain-lost': if (e.pts > 200) say('Drift lost', `${Math.round(e.pts).toLocaleString('en-US')} points gone`, 'slow', 1200); break;
       case 'shift': if (L.cfg.gears === 'manual' && e.up && e.grade === 'perfect') say('Perfect shift', '', 'good', 650); break;
@@ -364,6 +367,7 @@ export default function Shell() {
       {Object.entries(CARS).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { update({ car: k }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
     </div>
   );
+  const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
   const paintsRow = (
     <div className="rl-paints" role="radiogroup" aria-label="Paint">
       {LIVERIES.map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={cfg.livery === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => !shut && update({ livery: i })} />; })}
@@ -400,7 +404,7 @@ export default function Shell() {
               <p><b>{car.kind}</b>{car.blurb}</p>
               <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /></div>)}</dl>
             </div>
-            {paintsRow}
+            {paintsRow}{wrapsRow}
             <div className="rl-maps" role="radiogroup" aria-label="Map">
               {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
             </div>
@@ -442,7 +446,7 @@ export default function Shell() {
       {panel === 'garage' && phase === 'race' && (
         <section className="rl-stop" role="dialog" aria-modal="true" aria-label="Garage">
           <h2>Garage</h2><p>{car.blurb}</p>
-          {carsRow}{paintsRow}
+          {carsRow}{paintsRow}{wrapsRow}
           <button type="button" className="rl-btn rl-btn--go" onClick={drop} autoFocus>Drive on</button>
         </section>
       )}
