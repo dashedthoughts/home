@@ -73,7 +73,9 @@ export function createIto(canvas, opts = {}) {
     const fit = Math.sqrt(QUALITY[qName].pixels / (w * h));
     return Math.max(0.4, Math.min(window.devicePixelRatio || 1, 2, fit)) * scale;
   }
+  let sized = false; // a new size empties the canvas, so it waits for the top of the next frame and is drawn over at once
   function resize() {
+    sized = false;
     if (canvas.clientWidth < 1 || canvas.clientHeight < 1) return; // collapsed (route exit): keep the last size
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const pr = pixelRatio();
@@ -86,7 +88,7 @@ export function createIto(canvas, opts = {}) {
     post.uniforms.uHatch.value = QUALITY[qName].hatch;
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
-  const ro = new ResizeObserver(resize);
+  const ro = new ResizeObserver(() => { sized = true; });
   ro.observe(canvas);
   resize();
 
@@ -507,6 +509,7 @@ export function createIto(canvas, opts = {}) {
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
     last = now;
     clock += real;
+    if (sized) resize();
     // governor: watch the real frame time, scale resolution in steps
     ema += (real * 1000 - ema) * 0.05;
     if (settings.quality === 'auto') {
@@ -551,7 +554,7 @@ export function createIto(canvas, opts = {}) {
       settings = { ...settings, ...s };
       audio.setSound(settings.sound); audio.setMusic(settings.music);
       qName = resolveQuality(settings.quality);
-      if (q0 !== qName || s.quality) { scale = 1; resize(); }
+      if (q0 !== qName || s.quality) { scale = 1; sized = true; }
     },
     get settings() { return settings; },
     audioStart: audioKick,

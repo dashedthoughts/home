@@ -100,11 +100,13 @@ export function createRedline(canvas, opts = {}) {
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
   let post = makePost();
+  let sized = false; // a new size empties the canvas: it waits for the next picture, and goes just before it
   function resize() {
+    sized = false;
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight), pr = pixelRatio();
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.setSize(w, h); world.resize(w, h); world.sizeMirror(w * pr, h * pr);
   }
-  const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
+  const ro = new ResizeObserver(() => { if (running && !paused) sized = true; else { resize(); draw(0); } });
   resize();
   const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, opened = 0, held = 0, extras = []; // stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses a slice at a time. Says false when nobody wants it any more */
@@ -252,7 +254,7 @@ export function createRedline(canvas, opts = {}) {
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    if (paused || lost) { last = now; return; }
+    if (paused || lost) { if (sized && !lost) { resize(); draw(0); } last = now; return; }
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
     const raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now;
     if (held) { warm.look(); if (warm.settle() || now > held) { held = 0; last = now; } else return; } // the old picture stands until the new city can be drawn
@@ -261,7 +263,7 @@ export function createRedline(canvas, opts = {}) {
     const dt = Math.min(raw, 0.05);
     advanceSim(dt); pass(dt); stepOutro(dt); sound();
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
-    govern(now, raw); draw(dt); drew = now; // a new size comes before the picture: it empties the canvas
+    if (sized) resize(); govern(now, raw); draw(dt); drew = now; // a new size comes before the picture: it empties the canvas
     stock();
     if (tick % 3 === 0) emitTick();
   }
@@ -351,7 +353,7 @@ export function createRedline(canvas, opts = {}) {
       sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(cfg);
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
       if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); }
-      if (stillNow() && !running) still(); else if (!running || paused) draw(0);
+      if (stillNow() && !running) still(); else if (!running || paused || pq !== cfg.quality) draw(0);
     },
     park() { sim.park(); },
     setGhost(g) { sim.setGhost(g); },
