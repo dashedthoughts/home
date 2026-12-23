@@ -112,6 +112,27 @@ export const LIVERIES = [
   { name: 'BLOSSOM', body: '#d98aa2', line: '#ffffff', stripe: '#fff4f0', trim: '#1a1216', flake: 0.4, lock: 'tenfiles', how: 'Find all ten case files' },
 ];
 
+// A livery goes over the paint: a film with the paint showing wherever it is cut away. Drawn in render/liveries.js, to the measure of the car it is on.
+// line, stripe = the lights and small parts that go with it · seen = the colour the police call out · best = the car it was drawn for · crop = the part its
+// button shows: [metres from the nose, height, metres wide]. '' = bare paint. Saved by id, so the order here is free
+export const WRAPS = [
+  { id: 'gulp', name: 'GULP', note: 'Big green lizard. Has not had lunch.', seen: '#3f9b3a', stripe: '#f3d13a', line: '#c8f04a' },
+  { id: 'nibble', name: 'NIBBLE', note: 'Small pink one. Worse manners.', seen: '#ff5fa8', stripe: '#2fd0c0', line: '#ff8ad8' },
+  { id: 'breaker', name: 'BREAKER', note: 'One wave, cut in wood, printed in blue.', seen: '#1f4f9a', stripe: '#efe6d0', line: '#bfe4ff', best: 'ryusei' },
+  { id: 'pond', name: 'KOI POND', note: 'Your paint is the water.', seen: '', stripe: '#f0552a', line: '#ffb48a', best: 'yoru' },
+  { id: 'after', name: 'AFTER DARK', note: 'A city you can drive, drawn like a circuit.', seen: '#12131f', stripe: '#ff3d8b', line: '#38e0ff', best: 'tenrai' },
+  { id: 'night24', name: 'LONG NIGHT 24', note: 'Sixties paint for a race that ends at breakfast.', seen: '', stripe: '#f3ead2', line: '#ffd9a0', best: 'wedge', lock: 'win', how: 'Win a race' },
+  { id: 'sawtooth', name: 'SAWTOOTH', note: 'Hard edges only. No curves were used.', seen: '#f3efe6', stripe: '#ff4a1c', line: '#ff7a3a', best: 'vespera' },
+  { id: 'inkstorm', name: 'INKSTORM', note: 'Torn paper and one very large brush.', seen: '#ece5d6', stripe: '#c8261c', line: '#ff5a4a', lock: 'files', how: 'Find 5 files' },
+];
+let lastPaint = null;
+/** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
+export function paintFor(c) {
+  const L = LIVERIES[c.livery] || LIVERIES[0], W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}|${W?.id || ''}|${small}`;
+  if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, key } : { ...L, seen: L.body, key };
+  return lastPaint;
+}
+
 export const GLOWS = [
   { name: 'CYAN', color: '#00f0ff' },
   { name: 'MAGENTA', color: '#ff2bd6' },
@@ -192,7 +213,8 @@ export const DEFAULT_CONFIG = {
   start: null,       // where free drive begins: { map, s, flip }. s counts the way the car faces. null = the map's own start
   mode: 'roam',      // roam | race | trial | zen
   car: 'wedge',
-  livery: 0,
+  livery: 0,         // the paint, a number in LIVERIES: saved settings from before the liveries mean this
+  wrap: '',          // the livery over it, an id in WRAPS
   glow: 4,
   time: 'tokyo',
   weather: 'clear',

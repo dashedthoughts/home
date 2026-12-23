@@ -10,7 +10,7 @@
 import * as TRACK from './track/circuit.js';
 import { stepBody, freshBody, gripAt, stopAt, gearTop, wheelFor, setTravel, nudge } from './physics.js';
 import { box, boxOf, boxBack, strike, rail, scrape, edgeSlope, way } from './hits.js';
-import { LIVERIES } from './config.js';
+import { paintFor } from './config.js';
 import { RADIO, CAPTAIN, colourWord, placeWord, speak } from './radio.js';
 
 const maybe = (name) => TRACK[name];               // things only some maps have
@@ -101,7 +101,7 @@ export function createPolice(ctx) {
   }
 
   // ---------------------------------------------------------------- words
-  const about = () => { const c = ctx.cfg(), L = LIVERIES[c.livery] || LIVERIES[0], D = TRACK.DISTRICTS[S.district] || {}; return { car: S.car.bike ? 'motorbike' : (S.car.kind || 'car').toLowerCase(), colour: colourWord(L.body), place: placeWord(D.name) }; };
+  const about = () => { const c = ctx.cfg(), L = paintFor(c), D = TRACK.DISTRICTS[S.district] || {}; return { car: S.car.bike ? 'motorbike' : (S.car.kind || 'car').toLowerCase(), colour: colourWord(L.seen), place: placeWord(D.name) }; };
   /** p = how much it matters. A line that matters more cuts in; one that matters less is dropped, not saved up */
   function say(kind, who = 'Control', p = 1) {
     if (!RADIO[kind] || ctx.quiet?.()) return;

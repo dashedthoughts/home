@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
+import { ATLAS, drawWrap } from './liveries.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
@@ -81,6 +82,20 @@ const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) /
 
 // ---------------------------------------------------------------- the shader
 const PAL = 15;
+// A livery is one picture (liveries.js) laid on the car from five sides: left, right, above, front, back. The panel's own direction says which, so nothing
+// is stretched over an arch or the roof, and it is measured in the car's own metres, so it cannot swim. Every car has the sampler bound, a blank of one
+// pixel when it wears none: choosing a livery makes no new shader. alpha 0 = the paint underneath shows · 0.75 = matt film · 1 = gloss film
+const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
+const fl = (v) => v.toFixed(3), FILM = /* glsl */ `
+      uniform sampler2D tWrap; uniform vec4 uWrap; varying vec4 vW; // is there one, shine of the gloss film, do its teeth cross the dark parts of the nose, how far back those go
+      vec4 lay(vec2 px, vec2 dx, vec2 dy){ const vec2 S = 1. / vec2(${fl(ATLAS.W)}, ${fl(ATLAS.H)}); return textureGrad(tWrap, px * S, dx * S, dy * S); }
+      vec4 film(vec3 p, vec3 n, out float up){
+        const float K = ${fl(ATLAS.K)}, F = ${fl(ATLAS.KF)}, B = ${fl(ATLAS.KB)}; vec3 a = abs(n), dx = dFdx(p), dy = dFdy(p); vec4 c = vec4(0.);
+        vec2 w = vec2(a.y - max(a.x, a.z), a.x - a.z); w = clamp(w / max(fwidth(w), vec2(1e-4)) + .5, 0., 1.); up = w.x; float s = p.x < 0. ? -1. : 1.;
+        if (w.x > 0.) c += w.x * lay(vec2((p.z + ${fl(ATLAS.HL)}) * K, ${fl(ATLAS.top)} + (${fl(ATLAS.HW)} - clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)})) * K), vec2(dx.z, -dx.x) * K, vec2(dy.z, -dy.x) * K);
+        if (w.x < 1. && w.y > 0.) c += (1. - w.x) * w.y * lay(vec2((${fl(ATLAS.HL)} - s * p.z) * K, (s > 0. ? ${fl(ATLAS.right)} : ${fl(ATLAS.left)}) + (${fl(ATLAS.HS)} - clamp(p.y, .01, ${fl(ATLAS.HS - 0.01)})) * K), vec2(-s * dx.z, -dx.y) * K, vec2(-s * dy.z, -dy.y) * K);
+        if (w.x < 1. && w.y < 1.) { float y = ${fl(ATLAS.HF)} - clamp(p.y, .01, ${fl(ATLAS.HF - 0.01)}), x = clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)}); c += (1. - w.x) * (1. - w.y) * (p.z < 0. ? lay(vec2((${fl(ATLAS.HW)} - x) * F, ${fl(ATLAS.face)} + y * F), -dx.xy * F, -dy.xy * F) : lay(vec2(${fl(ATLAS.rear)} + (${fl(ATLAS.HW)} + x) * B, ${fl(ATLAS.face)} + y * B), vec2(dx.x, -dx.y) * B, vec2(dy.x, -dy.y) * B)); }
+        return c; }`;
 export function vehicleMaterial({ glass = false, instanced = false } = {}) {
   const u = {
     ...U,
@@ -95,26 +110,35 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uFuzz: { value: 0 },                            // 1 = bodywork shows passing windows as a soft shine
     uSg: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uSgC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0)) }, // the nearest real signs: where, how big, what colour
   };
+  if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; }
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
     vertexShader: /* glsl */ `
       attribute float aS; uniform vec3 uCol[${PAL}]; uniform vec4 uMt[${PAL}];
       #ifdef FLEET
         attribute vec4 aI;  // paint, brake
+      #else
+        uniform vec4 uWrap; varying vec4 vW; // the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
       #endif
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
       void main(){
-        int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vL = position;
+        int k = int(aS + .5);
+        #ifndef FLEET
+          if (k == ${STRIPE} && uWrap.x > 0.) k = ${PAINT}; // under a livery the car's own stripe is painted over
+        #endif
+        vC = uCol[k]; vM = uMt[k]; vL = position;
         mat4 m = modelMatrix;
         #ifdef FLEET
           m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + aI.a * 2.2;
+        #else
+          vW = vec4(normal, k == ${PAINT} ? 1. : k == ${TRIM} || k == ${RUBBER} || k == ${METAL} ? .5 : 0.);
         #endif
         vec4 w = m * vec4(position, 1.); vP = w.xyz; vN = mat3(m) * normal;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz;
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;${glass || instanced ? '' : FILM}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
@@ -163,32 +187,35 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
           seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
       void main(){
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n;
-        float glow = vM.w;
+        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
+        ${glass || instanced ? '' : /* glsl */ `if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
+          float up; vec4 q = film(vL, vW.xyz, up); vec3 e = q.rgb / max(q.a, .004);
+          float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : uWrap.z * step(vL.z, uWrap.w) * (1. - up) * smoothstep(.7, .8, min(e.r, min(e.g, e.b)))); // teeth, and only teeth, cross an intake
+          alb = mix(alb, e * (e * (e * .3053 + .6822) + .0125), on); mt = mix(mt, vec4(.05, mix(.5, uWrap.y, smoothstep(.78, .97, q.a)), 0., 0.), on); }`}
+        float glow = mt.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
         vec3 R = reflect(-V, n);
-        float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
-        vec3 refl = city(R, vP, vM.y), fall, seen; signs(vP, n, R, vM.y, fall, seen); refl += seen * 3.4;
+        float nv = clamp(dot(n, V), 0., 1.), F = mt.x + (1. - mt.x) * spow(1. - nv, 5.) * (1. - mt.y * .8);
+        vec3 refl = city(R, vP, mt.y), fall, seen; signs(vP, n, R, mt.y, fall, seen); refl += seen * 3.4;
         ${glass ? /* glsl */ `
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05);
         gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
-        vec3 alb = vC;
         float up = n.y * .5 + .5;
         vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);
         vec3 L = mix(uRc, vec3(dot(uRc, vec3(.33))), .35) * uLamp * (.1 + .75 * spow(max(0., n.y), 1.5)) * .74 + uDay * vec3(1., .6, .4) * (.25 + .5 * max(0., dot(n, normalize(vec3(.34, .3, .94)))));
         if (uEnv.w > .5) L = vec3(1., .97, .93) * (.42 * spow(max(0., n.y), 1.4) + .05 + .16 * smoothstep(.2, 1., dot(n, normalize(vec3(-.5, .3, -.8)))));
         // metal flake: the base coat brightens face-on and sparkles close up
-        float fl = vM.z; float spark = fl > .02 ? spow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
+        float fl = mt.z; float spark = fl > .02 ? spow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
         float seat = max(0., uFuzz - 1.); spark *= 1. - seat; // over your own bonnet the paint is dark and deep, and what it mirrors is the picture: no glitter, no putty
         float still = 1. - .66 * uSt; amb *= still; L *= still;
         vec3 base = alb * (amb + L) * (1. + fl * (.8 * spow(nv, 2.) - .25));
         base += alb * fl * city(normalize(mix(R, n, .55)), vP, .9) * .55 * still + alb * spark * fl * L * 1.6;
         base += alb * fall * 1.6 / (1. + .6 * max(fall.r, max(fall.g, fall.b))); base *= 1. - .55 * seat * smoothstep(.3, .9, n.y);
-        vec3 spec = refl * F * max(.12, 1. - vM.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, vM.x)) * (1. + 1.4 * seat);
+        vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
         vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
         gl_FragColor = vec4(fogged(c, vP), 1.);`}
@@ -204,6 +231,24 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, tail, 0.04, 0.1, 0, 0.9); set(CLOTH, cloth, 0.03, 0.8, 0, 0); set(DRL, drl, 0.04, 0.1, 0, 1.6);
   set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, '#1040ff', 0.04, 0.1, 0, 0.12); set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
   return mat;
+}
+/** the car as a livery's brush needs it: its own wheels, sills, shoulders, roof and lamps, in metres. liveries.js draws to these, never to numbers of its own */
+export function measure(kind, G) {
+  if (kind === 'bike') { const k = (v) => () => v; return { kind, bike: true, L: 2, Z0: -1, Z1: 1, zf: -0.72, zr: 0.7, af: 0.31, ar: 0.31, ry: 0.31, rr: 0.31, sill: 0.42, hw: k(0.24), ys: k(0.86), yc: k(0.98), edge: k(0.12), low: k(0.4), roof: k(1), cz: [-0.4, 0.3], screen: [-0.4, -0.1], roofPanel: [-0.1, 0.2], rail: 0.9, lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; }
+  const S = SPECS[kind], hw = curve(S.hw), ys = curve(S.ys), Z0 = -S.L / 2, Z1 = S.L / 2, ar = S.archR || S.arch, ry = S.wrR || S.wr, r1 = curve(S.prof)(1);
+  const low = (z) => S.sill + (S.nose0 - S.sill) * ss(S.zf - S.arch, Z0, z) + (S.tail0 - S.sill) * ss(S.zr + ar, Z1, z);
+  return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill: S.sill, hw, ys, yc: curve(S.yc), edge: (z) => hw(z) - r1, low, roof: curve(S.roof), cz: S.cz, screen: S.screen, roofPanel: S.roofPanel, rail: S.rail, lamp: G.lamps.head[0], tail: G.lamps.tail[0] };
+}
+// the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
+let worn = null; // { id, kind, small, tex }
+function wear(mat, id, kind, G, small) {
+  const u = mat.uniforms, W = typeof document !== 'undefined' && id; if (!u.uWrap) return;
+  if (!W) { u.tWrap.value = BLANK; u.uWrap.value.x = 0; return; }
+  if (!worn || worn.id !== id || worn.kind !== kind || worn.small !== small) {
+    worn?.tex.dispose(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, measure(kind, G), k); if (!look) { worn = null; u.tWrap.value = BLANK; u.uWrap.value.x = 0; return; }
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { id, kind, small, tex, look }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+  }
+  u.tWrap.value = worn.tex; u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
 }
 
 // ---------------------------------------------------------------- car bodies from a spec
@@ -629,12 +674,12 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
     return { hub, spin, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
-  const wing = G.aero ? new THREE.Group() : null; if (wing) { wing.position.set(...spec.wing.at); body.add(wing); add(G.aero, mat, wing); } // the one that moves
+  const wing = G.aero ? new THREE.Group() : null; if (wing) { wing.position.set(...spec.wing.at); body.add(wing); const g = G.aero, [x, y, z] = spec.wing.at; if (!g.userData.home) { g.translate(x, y, z); g.userData.home = true; } add(g, mat, wing).position.set(-x, -y, -z); } // the one that moves
   const flap = { up: 0, tilt: 0 };
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   const v = {
     root, body, mat, glass, wheels, rider, kind, spec, bike, lamps: G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-    paint(p) { dress(mat, p, v.opts); dress(glass, p, v.opts); },
+    paint(p) { dress(mat, p, v.opts); dress(glass, p, v.opts); wear(mat, p.wrap, kind, G, !!p.small); },
     opts: {},
     brake(k) { mat.uniforms.uMt.value[TAIL].w = 0.75 + 2.6 * k; },
     beacon(t) { const m = mat.uniforms.uMt.value, a = Math.sin(t * 14) > 0; m[RED].w = a ? 3 : 0.1; m[BLUE].w = a ? 0.1 : 3.4; },
@@ -661,6 +706,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
     dispose() { mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
+  wear(mat, paint.wrap, kind, G, !!paint.small);
   return v;
 }
 export { TUBE_H };
