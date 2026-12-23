@@ -213,3 +213,8 @@ Built site only (no src/, no DESIGN.md) to `main`: index.html 404.html README.md
 - Not judged by anyone fresh yet: motion at real speed, standoffs, last stances, the grand scenes.
 - Kumite: Sayo beats Suzu too often (78%).
 - The two directors for Gonroku, Ono, Hyoe and the foes were stopped while re-checking; their edits are in.
+
+## 16:40 IST, 23 December: the owner's newest list, worked on BEFORE rounds 2 to 5
+"Loading in Shibuya and high crowd areas is a problem. Have better shader loading. And then safe houses maybe to escape chases and a cut scene on getting busted maybe. Head to head races aren't working well
+either. Make the Testarossa look more like a Testarossa. And add some liveries to the cars. Like say a Roxy/ Rexy"
+Five lanes in rv/x-load, x-chase, x-duel, x-cars (with TENRAI's front), x-paint, branches wt/x-*. Loading is published first, by itself. SKADI, the interiors, the phone round, the home film and KAZE follow as below.
