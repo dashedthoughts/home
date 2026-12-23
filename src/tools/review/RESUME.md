@@ -237,3 +237,4 @@ Tell each worker: your earlier work is in this branch, read the log and the diff
  5. Phone: pages 101c902 and cases a0e6b66 are DONE; bikes 0f67df4 and calm 0cca1fb half way; fights 19ce7d4 not begun again; then join and check into wt/l-all. Script phone-round-second-half.
  6. Then: Redline phone screens and tilt (l-redline, l-tilt), garage stage and black start (n-gar), home film (n-film, alone on the machine), KAZE (n-kaze), NFS, speed, full screen.
 The prompts are in the scripts redline-shibuya-loading, redline-chase-duel-cars-liveries, redline-head-to-head, phone-round-second-half under the session's workflows/scripts folder.
+In-car EQ (owner, 23 Dec evening): LIVE; engine.js dash(), eq.js, Shell.jsx told(), cockpit.js SAY.loading. WHEN JOINING THE INTERIORS: add `loading: 'Loading'` to SAY in render/cabins/dials.js, let every cabin show SAY[d.radio] when nothing plays, and run rv/eqcar.cjs <build> stub|synth on each cabin.
