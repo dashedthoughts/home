@@ -172,7 +172,8 @@ function pane(f, g, nu = 17, nv = 9) {
 const CW = 1024, CH = 256, SPLIT = 640, UV_DIAL = [0, 0, SPLIT / CW, 1], UV_MID = [SPLIT / CW, 0, 1, 1];
 
 // ---------------------------------------------------------------- a car's cabin
-function buildCabin(D) {
+// boxy: square door mirrors, for the car that wears them outside (VESPERA 12)
+function buildCabin(D, boxy = false) {
   const m = new Mesh(), w = new Mesh(), scr = panels(), mir = panels(), gt = D.style === 'gt', dy = D.dy, [by, bz] = D.base, [hy, hz] = D.head, X = 0.36; m.fine = true;
   // the dash: one profile from the bottom of the screen over the lip and down to the knees
   const zp = curve((gt ? [bz, -0.72, -0.47, -0.375, -0.352, -0.366, -0.42, -0.43, -0.37, -0.4] : [bz, -0.6, -0.46, -0.37, -0.352, -0.352, -0.372, -0.385, -0.37, -0.4]).map((v, i) => [i, v]));
@@ -214,7 +215,7 @@ function buildCabin(D) {
     if (!gt) { m.tube([[s * (D.wb - 0.035), by - 0.05, bz + 0.1, 0.011, 0.011], [s * (D.wt - 0.03), hy - 0.02, hz + 0.05, 0.011, 0.011], [s * (D.wt - 0.03), hy - 0.005, hz + 0.5, 0.011, 0.011]], RUBBER, 14, 10); } // the cage
     // the mirrors: on the doors, or out on the wings the old way
     const mx = gt ? 0.985 : 0.8, my = gt ? 0.862 : by + 0.085, mz = gt ? -0.52 : -1.16, W = gt ? 0.17 : 0.135, H = gt ? 0.092 : 0.082, ry = -s * (gt ? 0.28 : 0.12);
-    m.geo(new THREE.SphereGeometry(1, 20, 12).scale(W * 0.6, H * 0.66, 0.05).translate(0, 0, -0.052).applyMatrix4(mat4(s * mx, my, mz, 0, ry)), BODY); m.geo(new THREE.BoxGeometry(W * 1.06, H * 1.1, 0.014).applyMatrix4(mat4(s * mx, my, mz + 0.004, 0, ry)), RUBBER); panel(mir, mat4(s * mx, my, mz + 0.0125, 0, ry), W, H, s > 0 ? [0.64, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.36, 0.9]);
+    m.geo((boxy ? new THREE.BoxGeometry(W * 1.14, H * 1.2, 0.09) : new THREE.SphereGeometry(1, 20, 12).scale(W * 0.6, H * 0.66, 0.05)).translate(0, 0, -0.052).applyMatrix4(mat4(s * mx, my, mz, 0, ry)), BODY); m.geo(new THREE.BoxGeometry(W * 1.06, H * 1.1, 0.014).applyMatrix4(mat4(s * mx, my, mz + 0.004, 0, ry)), RUBBER); panel(mir, mat4(s * mx, my, mz + 0.0125, 0, ry), W, H, s > 0 ? [0.64, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.36, 0.9]);
     if (gt) m.tube([[s * 0.8, belt + 0.01, -0.5, 0.012, 0.03], [s * 0.93, my - 0.03, mz - 0.02, 0.01, 0.026]], RUBBER, 4, 8); else m.tube([[s * 0.78, by - 0.07, mz - 0.02, 0.012, 0.016], [s * 0.8, my - 0.03, mz - 0.02, 0.009, 0.012]], RUBBER, 4, 8);
   }
   // header, lining, visors, the middle mirror
@@ -357,7 +358,7 @@ export function createCockpit(renderer) {
   let cab = null, D = SEATS.wedge, kind = '', bonnetMat = null, paint = null; const made = {}, wheel = new THREE.Group(), arms = [0, 1].map(() => mesh(armG, mat)), charm = mesh(charmG, mat); root.add(wheel);
   const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
   function build(k, G) {
-    if (made[k]) return made[k]; const S = SEATS[k], c = S.bike ? buildSaddle(S) : buildCabin(S);
+    if (made[k]) return made[k]; const S = SEATS[k], c = S.bike ? buildSaddle(S) : buildCabin(S, k === 'vespera');
     // the bonnet is the car's own: every triangle ahead of the screen
     const P = G.attributes.position, I = G.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > S.cut || (S.bike && ((x > 0.2 && y > 0.8 && z > -0.62) || (S.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
     const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); b.setIndex(keep); c.bonnet = b; return (made[k] = c);

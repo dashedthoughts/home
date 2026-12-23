@@ -5,6 +5,7 @@ import { createSim, STEP } from './sim.js';
 import { createPace } from './pace.js';
 import { createGovernor } from './govern.js';
 import { createWorld } from './render/world.js';
+import { shapes } from './render/vehicles.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
 import { createWarm, sendEarly } from './render/warm.js';
@@ -45,7 +46,8 @@ export async function openRedline(canvas, opts = {}, { onStep = () => {}, alive 
   while (!place.some(slice)) { if (!alive()) return quit(); onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); if (early && performance.now() - lastly > 90) { early(place.root); lastly = performance.now(); } await (rest || turn)(); }
   mark('laid'); if (opts.when) await opts.when; if (!alive()) return quit();
   renderer ||= createRenderer(canvas); (early || sendEarly(renderer))(place.root); onStep(0.72); await turn();
-  const g = createRedline(canvas, { ...opts, place, renderer }); onStep(0.8);
+  let t = performance.now(); for (const _ of shapes(CONFIG.CARS[cfg.car] ? cfg.car : 'wedge', 1)) if (performance.now() - t > slice) { void _; await turn(); if (!alive()) return quit(); t = performance.now(); } // your car, a panel at a time: the world finds it ready
+  const g = createRedline(canvas, { ...opts, place, renderer }); onStep(0.8); await turn();
   if (!(await g.prepare({ alive, turn, onStep: (v) => onStep(0.8 + 0.2 * v) }))) { g.destroy(); return null; }
   g.open(); mark('open'); onStep(1); return g;
 }
@@ -90,6 +92,7 @@ export function createRedline(canvas, opts = {}) {
   const pace = createPace(STEP);
   const sim = createSim({ mode: opts.mode || 'attract', home: lite, config: cfg, onEvent: handle });
   let world = createWorld(renderer, cfg, { lite, watch: !!opts.watch, place: opts.place }), shut = !!opts.place; // shut: nothing is drawn until the shaders are there
+  if (opts.view !== 'showroom') world.all(); // no menu to make the other cars behind: all of them now, before the shaders are counted
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
   let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
@@ -106,7 +109,7 @@ export function createRedline(canvas, opts = {}) {
   }
   const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
   resize();
-  const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, opened = 0, held = 0, extras = []; // stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
+  const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, opened = 0, held = 0, extras = [], shelf = false; // stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses a slice at a time. Says false when nobody wants it any more */
   async function prepare({ alive = () => true, turn = breathe, onStep: tell = () => {} } = {}) {
     move(0); move(0); /* the second time the city knows where the lens is */ const see = warm.first([...post.materials(), world.wipe]), all = Math.max(1, warm.counts().waiting), things = warm.hand(see), t0 = performance.now(); let drawings = false;
@@ -117,8 +120,8 @@ export function createRedline(canvas, opts = {}) {
   }
   /** behind the first picture, a little in every frame: the shaders of everything that may still come, then the rest of the city goes to the card */
   function stock() {
-    if (stocked === 'all' || !fence.passed()) return;
-    if (!stocked) { if (extras.length) { if (!(tick % 6)) extras.shift()(); } else if (warm.more()) { stocked = true; onEvent({ type: 'stocked' }); } return; }
+    if (stocked === 'all') { if (fx.view === 'showroom' && !lite && !shelf && !(tick % 3)) shelf = world.spare(4); return; } if (!fence.passed()) return;
+    if (!stocked) { if (extras.length) { if (extras[0](6)) extras.shift(); } else if (warm.more()) { stocked = true; onEvent({ type: 'stocked' }); } return; }
     if (lite || warm.idle(3)) stocked = 'all'; else fence.set();
   }
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
@@ -316,7 +319,7 @@ export function createRedline(canvas, opts = {}) {
     input,
     prepare, open() { shut = false; opened = performance.now(); world.snap(); if (opts.view === 'showroom') extras = world.stock(); if (stillNow()) { still(); (async () => { while (!gone && api.stocking(true)) await pause(30); if (!gone && !running) draw(0); })(); } },
     /** is something still missing that a drive would want? hurry: all of it at once, somebody is waiting. Nobody waits longer than eight seconds */
-    stocking(hurry) { if (!stocked) { if (hurry) while (extras.length) extras.shift()(); if (!extras.length && warm.more(!!hurry)) stocked = true; } return !stocked && performance.now() - opened < 8000; },
+    stocking(hurry) { if (!stocked) { if (hurry) while (extras.length) if (extras[0](Infinity)) extras.shift(); if (!extras.length && warm.more(!!hurry)) stocked = true; } return !stocked && performance.now() - opened < 8000; },
     start() { if (!stillNow()) start(); },
     pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
     resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },

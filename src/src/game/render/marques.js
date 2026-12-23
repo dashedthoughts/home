@@ -53,93 +53,75 @@ function mirror(c, z, { y = 0.15, x = 0.08, w = 0.1, h = 0.055, slot = c.PAINT, 
 }
 
 // ---------------------------------------------------------------- VESPERA 12
-// LOCKED by the owner, 22 December: "It is wedged. Let it be that way. Leave it and just do not change anything at all for that."
-// Nothing about this car changes: not the lines below, not its entry in config.js, not even a small flaw. test/cars.test.mjs holds its fingerprint.
-// The shared body builder has moved on since (closed arches, corners that meet), so this one brings the shell it was drawn on, as it was then.
-function firstShell({ m, S, q, hi, mid, Z0, Z1, AX, aR, hw, ys, yc, prof, low, side, lin, PAINT, RUBBER }) {
-  m.tiny = 1e-16;
-  const front = (z, x) => S.bulge * (1 - clamp(x / Math.max(0.3, hw(z)), -1, 1) ** 2) * Math.max(0, 1 - (z - Z0) / 0.95) ** 2;
-  const rear = (z, x) => S.bulgeR * (1 - clamp(x / Math.max(0.3, hw(z)), -1, 1) ** 2) * Math.max(0, 1 - (Z1 - z) / 0.8) ** 2;
-  const deck = (z, u) => { z = clamp(z, Z0, Z1); const xs = hw(z) - prof(1), a = Math.abs(u), k = 1 - ss(S.peak * 0.25, S.peak + 0.28, 1 - a), y = yc(z) + (ys(z) - yc(z)) * k, x = xs * u; return [x, y + 0.018 * (1 - u * u), z - front(z, x) + rear(z, x)]; };
-  const nose = (u, v) => { const e = side(1)(Z0, v), x = e[0] * u; return [x, e[1] + (v > 0.98 ? 0.018 * (1 - u * u) : 0.018 * (1 - u * u) * v), Z0 - S.bulge * (1 - u * u) - 0.045 * Math.sin(Math.PI * clamp(v, 0, 1)) * (1 - u ** 6)]; };
-  const tail = (u, v) => { const e = side(1)(Z1, v), x = e[0] * u, top = deck(Z1, u)[1]; return [x, e[1] + (top - ys(Z1)) * ss(0.5, 1, v), Z1 + S.bulgeR * (1 - u * u) + 0.03 * Math.sin(Math.PI * clamp(v, 0, 1)) * (1 - u ** 8) - 0.1 * (1 - ss(0, 0.5, v)) * (1 - u ** 8)]; };
-  const draw = () => {
-    const zs = new Set(), ns = Math.round(14 + 40 * q); for (let i = 0; i <= ns; i++) zs.add(+(Z0 + (S.L * (1 - Math.cos((Math.PI * i) / ns))) / 2 * 0.5 + (S.L * i) / ns * 0.5).toFixed(4));
-    if (mid) for (const z of S.zs) zs.add(z);
-    for (const [w, r, a] of AX) { const k = Math.round(6 + 12 * q); for (let i = 0; i <= k; i++) zs.add(+(w - a * Math.cos((Math.PI * i) / k) * 0.9999).toFixed(4)); const dz = Math.sqrt(a ** 2 - (r - S.sill) ** 2); zs.add(w - dz); zs.add(w + dz); }
-    const Z = [...zs].sort((a, b) => a - b).filter((z, i, A) => !i || z - A[i - 1] > 0.004), hs = hi ? lin(0, 1, 27) : mid ? lin(0, 1, 11) : [0, 0.3, 0.7, 1];
-    const KR = [0, 0.26, 0.36, 0.66, 0.78, 1], bend = mid ? (z, k) => { const w = ss(S.zf + S.arch, S.zf + S.arch + 0.12, z) * (1 - ss(S.zr - aR - 0.02, S.zr - aR + 0.02, z)); if (w <= 0) return k; const b = low(z), t = ys(z) - b, R = [0, ...S.rows(z).map((y) => clamp((y - b) / t, 0, 1)), 1]; let i = 0; while (i < 4 && k > KR[i + 1]) i++; return k + (R[i] + (R[i + 1] - R[i]) * (k - KR[i]) / (KR[i + 1] - KR[i]) - k) * w; } : (z, k) => k;
-    for (const sg of [-1, 1]) { const F = side(sg); m.surf((z, k) => F(z, bend(z, k)), Z, hs, PAINT); }
-    m.surf(deck, Z, lin(-1, 1, hi ? 37 : mid ? 13 : 7), PAINT);
-    const nu = lin(-1, 1, hi ? 21 : 9), nv = lin(0, 1, hi ? 9 : 5); m.surf(nose, nu, nv, PAINT); m.surf(tail, nu, nv, PAINT);
-    for (const sg of [-1, 1]) for (const [w, r, A] of AX) m.surf((a, x) => [sg * x, r + Math.sin(a) * (A - 0.004), w + Math.cos(a) * (A + 0.002)], lin(-0.3, Math.PI + 0.3, hi ? 18 : 9), [0.56, hw(w) - 0.05], RUBBER);
-  };
-  return { deck, nose, tail, draw };
-}
-// A flat wedge drawn with a ruler. Lamps that stand up out of the nose, four blades that fan open along the door and feed the
-// radiators in the hips, a blind of slats across the tail with round lamps burning behind it.
-const VP = { z0: -0.5, z1: 0.83 }, vLo = (z) => mix(0.4, 0.31, ss(-0.5, 0.8, z)), vHi = (z) => mix(0.52, 0.735, ss(-0.55, 0.75, z));
-const vespera = { shell: firstShell,
+// A new look, asked for by the owner on 23 December. Only the LOOK is new: how it DRIVES stays locked, every number of it in config.js,
+// its wheels and where they stand, and the driver's seat. test/cars.test.mjs holds those (DRIVE).
+// An eighties twelve drawn with a ruler: a long flat bonnet with lamps that stand up out of it, five strakes from the front of the door
+// into the side intake, a low roof whose back corners run on as two buttresses over a flat slatted deck, and a blind across the tail with the lamps behind it.
+const vLo = (z) => mix(0.375, 0.325, ss(-0.8, 0.8, z)), vHi = (z) => mix(0.6, 0.735, clamp((z + 0.8) / 1.6, 0, 1)), vIn = (y) => -0.755 + (y - 0.36) * 0.24; // the channel: its bottom, its top, and where it starts at a height
+const vespera = {
   L: 4.46, wr: 0.305, wrR: 0.34, zf: -1.29, zr: 1.26, tw: 0.225, twR: 0.33, arch: 0.338, archR: 0.375, sill: 0.15, tail0: 0.33, floor1: 0.16, nose0: 0.18, lip: 0.012,
-  hw: [[-2.23, 0.76], [-2.17, 0.82], [-1.95, 0.868], [-1.6, 0.89], [-1.29, 0.9], [-0.85, 0.885], [-0.4, 0.875], [0.05, 0.89], [0.5, 0.945], [0.9, 1.0], [1.26, 1.02], [1.8, 1.005], [2.1, 0.975], [2.18, 0.95], [2.23, 0.915]],
-  ys: [[-2.23, 0.425], [-2.0, 0.49], [-1.6, 0.635], [-1.29, 0.695], [-0.9, 0.7], [0, 0.765], [0.8, 0.835], [1.26, 0.87], [2.0, 0.885], [2.23, 0.88]],
-  yc: [[-2.23, 0.42], [-1.6, 0.572], [-1.05, 0.7], [-0.4, 0.77], [0.8, 0.83], [1.5, 0.85], [2.23, 0.868]],
-  prof: [[0, 0.075], [0.09, 0.03], [0.35, 0.004], [0.5, 0], [0.53, 0.0], [0.57, 0.007], [0.6, 0.009], [0.9, 0.04], [1, 0.07]], scallop: 0, bulge: 0.1, bulgeR: 0.03, peak: 0.26,
-  zs: [-0.5, -0.4, 0.78, 0.81, 0.83, 0.85, 0.87],
-  cut: (z, H, y) => 0.085 * ss(VP.z0, 0.55, z) * (1 - ss(0.83, 0.87, z)) * ss(vLo(z) - 0.03, vLo(z) + 0.012, y) * (1 - ss(vHi(z) - 0.012, vHi(z) + 0.02, y)), rows: (z) => [vLo(z) - 0.03, vLo(z) + 0.012, vHi(z) - 0.012, vHi(z) + 0.02],
-  roof: [[-1.06, 0.69], [-0.6, 0.865], [-0.2, 1.02], [0.02, 1.078], [0.3, 1.095], [0.62, 1.085], [0.95, 1.02], [1.4, 0.925], [1.66, 0.865]],
-  cab: [[-1.06, 0.6], [-0.7, 0.69], [-0.2, 0.735], [0.4, 0.73], [0.9, 0.67], [1.3, 0.6], [1.66, 0.54]], cz: [-1.06, 1.66], tumble: 0.2, square: 0.5,
-  rail: 0.86, screen: [-1.0, -0.12], roofPanel: [-0.06, 0.66], style: 'marque', wheel: 'turbine', sz: -0.12, mirrors: true, poke: [0.012, 0.012],
+  hw: [[-2.23, 0.79], [-2.18, 0.838], [-2.0, 0.872], [-1.6, 0.892], [-1.29, 0.9], [-0.85, 0.89], [-0.4, 0.886], [0.05, 0.905], [0.5, 0.955], [0.9, 1.003], [1.26, 1.02], [1.8, 1.012], [2.1, 0.99], [2.19, 0.965], [2.23, 0.925]],
+  ys: [[-2.23, 0.505], [-2.12, 0.533], [-1.29, 0.672], [-1.02, 0.714], [-0.7, 0.742], [0.9, 0.848], [1.26, 0.862], [2.0, 0.868], [2.23, 0.866]],
+  yc: [[-2.23, 0.505], [-2.12, 0.53], [-1.29, 0.662], [-1.02, 0.708], [-0.7, 0.745], [0.6, 0.832], [1.0, 0.846], [2.23, 0.858]],
+  prof: [[0, 0.07], [0.1, 0.024], [0.38, 0.0], [0.6, 0.002], [0.88, 0.026], [0.96, 0.036], [1, 0.05]], scallop: 0, bulge: 0.075, bulgeR: 0.03, peak: 0.2,
+  zs: [-0.8, -0.74, -0.68, -0.6, 0.79, 0.815, 0.835, 0.85, 0.866],
+  cut: (z, H, y) => (0.03 * ss(-0.78, -0.64, z) + 0.085 * ss(-0.5, 0.6, z)) * (1 - ss(0.825, 0.868, z)) * ss(vLo(z) - 0.03, vLo(z) + 0.012, y) * (1 - ss(vHi(z) - 0.012, vHi(z) + 0.02, y)), rows: (z) => [vLo(z) - 0.03, vLo(z) + 0.012, vHi(z) - 0.012, vHi(z) + 0.02],
+  roof: [[-1.06, 0.695], [-0.6, 0.875], [-0.2, 1.025], [0.02, 1.076], [0.25, 1.09], [0.5, 1.084], [0.66, 1.05], [0.9, 0.93], [1.06, 0.845]],
+  cab: [[-1.06, 0.62], [-0.7, 0.7], [-0.2, 0.735], [0.4, 0.735], [0.75, 0.69], [1.06, 0.6]], cz: [-1.06, 1.06], tumble: 0.2, square: 0.5,
+  rail: 0.86, screen: [-1.0, -0.12], roofPanel: [-0.06, 0.6], style: 'marque', wheel: 'five', sz: -0.12, mirrors: true, poke: [0.012, 0.012],
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1.0, roof: 1, sq: 0.45, hood: 0.98 },
   faces(c) {
-    const { m, g, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS } = c; void g;
-    // the nose: a wide slot, side lamps in its corners, a bumper line and a chin
-    m.patch(nose, [[-0.94, 0.3], [0.94, 0.3], [0.94, 0.68], [-0.94, 0.68]], RUBBER, 0.004, 18, 4);
-    if (hi) for (let k = 0; k < 3; k++) m.patch(nose, [[-0.6, 0.37 + k * 0.1], [0.6, 0.37 + k * 0.1], [0.6, 0.395 + k * 0.1], [-0.6, 0.395 + k * 0.1]], TRIM, 0.014, 14, 2);
-    c.slab(m, (x) => c.plan(x) - 0.045, 0.84, 0.125, 0.02, 0.4, TRIM);
-    if (hi) m.patch(nose, [[-1, 0.76], [1, 0.76], [1, 0.79], [-1, 0.79]], RUBBER, 0.003, 16, 2);
+    const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RED } = c;
+    const nv = (y) => (y - 0.18) / 0.325, tv = (y) => (y - 0.33) / 0.536, on = (z, y) => [z, c.hAt(z, y)]; // heights in metres on the nose, the tail and the side
+    // the front: slats from edge to edge with a lamp behind each end, the same idea as the tail, and a black chin under a bar of paint
+    m.patch(nose, [[-0.97, nv(0.315)], [0.97, nv(0.315)], [0.97, nv(0.435)], [-0.97, nv(0.435)]], RUBBER, 0.004, 14, 3);
+    for (let k = 0; k < (hi ? 3 : 1); k++) { const y = hi ? 0.342 + k * 0.032 : 0.37; m.patch(nose, [[-0.69, nv(y)], [0.69, nv(y)], [0.69, nv(y + 0.012)], [-0.69, nv(y + 0.012)]], TRIM, 0.018, 9, 2); }
+    m.patch(nose, [[-1, 0], [1, 0], [1, nv(0.235)], [-1, nv(0.235)]], TRIM, 0.004, 12, 2); c.slab(m, (x) => c.plan(x) - 0.018, 0.85, 0.13, 0.02, 0.4, RUBBER, 0, S.zf - S.arch - 0.012);
     m.mirrorX(() => {
-      m.patch(nose, [[0.66, 0.36], [0.92, 0.36], [0.92, 0.62], [0.66, 0.62]], LENS, 0.01, 6, 3); m.patch(nose, [[0.68, 0.41], [0.8, 0.41], [0.8, 0.57], [0.68, 0.57]], DRL, 0.014, 4, 2);
-      m.patch(Sd, [[Z0, 0.4], [Z0 + 0.17, 0.44], [Z0 + 0.17, 0.57], [Z0, 0.59]], DRL, 0.004, 4, 2);
-      // pop-up lamps: a lid hinged at the back, a square glass with two lights in it
-      const a = 0.42, b = 0.74, zf = -1.83, zb = -1.47, hx = c.hw(zf) - 0.06, P = (z, u) => deck(z, u), up = 0.135;
-      const lid = (t, u) => { const z = mix(zf, zb, t), p = P(z, mix(a, b, u)); return [p[0], p[1] + 0.012 + up * (1 - t) - 0.012 * (1 - (2 * u - 1) ** 2) * 0, p[2]]; }; void hx;
-      m.patch(deck, [[zf - 0.03, a - 0.02], [zb + 0.01, a - 0.02], [zb + 0.01, b + 0.02], [zf - 0.03, b + 0.02]], RUBBER, 0.003, 5, 4);
-      m.surf(lid, lin(0, 1, 6), lin(0, 1, 5), PAINT); m.surf((t, u) => { const p = lid(t, u); return [p[0], p[1] - 0.014, p[2]]; }, [0, 1], [0, 1], TRIM); m.surf((u, k) => { const p = lid(0, u); return [p[0], p[1] - 0.016 * k, p[2] - 0.004]; }, [0, 1], [0, 1], PAINT);
-      m.surf((u, k) => { const p = lid(0, u), q = P(zf, mix(a, b, u)); return [p[0], mix(p[1] - 0.014, q[1], k), p[2] + 0.004]; }, lin(0, 1, 3), [0, 1], LENS);
-      for (const u of [0, 1]) m.surf((t, k) => { const p = lid(t, u), q = P(p[2], mix(a, b, u)); return [p[0], mix(p[1] - 0.01, q[1], k), p[2]]; }, lin(0, 1, 5), [0, 1], TRIM);
-      for (const u of [0.27, 0.73]) { const p = lid(0, u), q = P(zf, mix(a, b, u)); round(c, [p[0], (p[1] + q[1]) / 2 - 0.004, zf - 0.014], 0.05, HEAD, { d: -1, ring: METAL, glass: false }); }
+      m.patch(nose, [[0.71, nv(0.328)], [0.955, nv(0.328)], [0.955, nv(0.422)], [0.71, nv(0.422)]], LENS, 0.01, 4, 2); m.patch(nose, [[0.735, nv(0.35)], [0.935, nv(0.35)], [0.935, nv(0.4)], [0.735, nv(0.4)]], DRL, 0.015, 4, 2);
+      m.patch(Sd, [on(Z0 + 0.012, 0.328), on(Z0 + 0.17, 0.328), on(Z0 + 0.15, 0.422), on(Z0 + 0.012, 0.422)], LENS, 0.004, 4, 2); m.patch(Sd, [on(Z0 + 0.03, 0.35), on(Z0 + 0.13, 0.35), on(Z0 + 0.122, 0.4), on(Z0 + 0.03, 0.4)], DRL, 0.008, 3, 2);
+      // lift-up lamps: a square-cut pod in body colour, two oblong glasses in a black face
+      const a = 0.47, b = 0.83, zf = -1.84, zb = -1.5, up = 0.1, lid = (t, u) => { const p = deck(mix(zf, zb, t), mix(a, b, u)); return [p[0], p[1] + 0.012 + up * (1 - t), p[2]]; }, F = (u, k) => { const p = lid(0, u), q = deck(zf, mix(a, b, u)); return [p[0], mix(p[1] - 0.014, q[1], k), p[2] + 0.012]; };
+      m.patch(deck, [[zf - 0.02, a - 0.018], [zb + 0.012, a - 0.018], [zb + 0.012, b + 0.018], [zf - 0.02, b + 0.018]], RUBBER, 0.003, 4, 3);
+      m.surf(lid, [0, 0.5, 1], lin(0, 1, 4), PAINT); m.surf((u, k) => { const p = lid(0, u); return [p[0], p[1] - 0.016 * k, p[2]]; }, [0, 0.5, 1], [0, 1], PAINT); m.surf((u, k) => { const p = lid(0, u); return [p[0], p[1] - 0.016, p[2] + 0.02 * k]; }, [0, 1], [0, 1], TRIM);
+      for (const u of [0, 1]) m.surf((t, k) => { const p = lid(t, u), q = deck(mix(zf, zb, t), mix(a, b, u)); return [p[0], mix(p[1], q[1], k), p[2]]; }, [0, 0.5, 1], [0, 1], PAINT);
+      m.surf(F, lin(0, 1, 3), [0, 1], TRIM); for (const [u0, u1] of [[0.07, 0.475], [0.525, 0.93]]) { m.surf((u, k) => { const p = F(mix(u0, u1, u), mix(0.12, 0.84, k)); return [p[0], p[1], p[2] - 0.004]; }, [0, 1], [0, 1], METAL); m.surf((u, k) => { const p = F(mix(u0 + 0.025, u1 - 0.025, u), mix(0.19, 0.77, k)); return [p[0], p[1], p[2] - 0.007 - 0.012 * Math.sin(Math.PI * clamp(k, 0, 1)) * Math.sin(Math.PI * clamp(u, 0, 1)) ** 0.5]; }, lin(0, 1, hi ? 7 : 3), lin(0, 1, hi ? 5 : 3), HEAD); }
       { const p = lid(0, 0.5); lamps.head.push([p[0], p[1] - 0.06, zf - 0.02]); }
-      // bonnet: shut lines and two flush ducts that widen as they go back
-      if (mid) { cut(c, deck, [-2.1, 0.0], [-2.1, 0.34], [0.008, 0], 6); cut(c, deck, [-2.1, 0.34], [-1.12, 0.5], [0, 0.01], 12); m.patch(deck, [[-1.42, 0.2], [-1.14, 0.12], [-1.14, 0.3], [-1.42, 0.215]], RUBBER, 0.003, 8, 4); }
-      // the channel and the four blades: each starts further back than the one below, and they open like a hand
-      m.patch(Sd, [[0.62, c.hAt(0.62, vLo(0.62) + 0.02)], [0.845, c.hAt(0.84, vLo(0.84) + 0.02)], [0.845, c.hAt(0.84, vHi(0.84) - 0.02)], [0.62, c.hAt(0.62, vHi(0.62) - 0.02)]], RUBBER, 0.004, 5, 8);
-      m.surf((z, t) => { const y = mix(vLo(z) + 0.004, vHi(z) - 0.004, t), p = Sd(z, c.hAt(z, y)); return [p[0] + 0.003, y, z]; }, lin(-0.36, 0.7, hi ? 22 : 8), lin(0, 1, hi ? 8 : 4), RUBBER);
-      for (let k = 0; k < 4; k++) { const f = (k + 0.62) / 4.35, mid0 = (z) => mix(vLo(z), vHi(z), f), w = (z) => mix(0.011, 0.022, ss(-0.5, 0.8, z)); blade(c, -0.44 + k * 0.13, 0.835, (z) => mid0(z) - w(z), (z) => mid0(z) + w(z), PAINT, { rake: -0.05, out: 0.006 }); }
-      // flank: a rubbing strip in the crease with a hair of colour over it, the door, a slim catch
-      const belt = (z) => c.hAt(z, S.sill + 0.575 * (c.ys(z) - S.sill)), low = (z) => c.hAt(z, 0.215);
-      for (const [a0, a1] of [[-2.2, -1.68], [-0.93, -0.56], [1.76, 2.2]]) m.patch(Sd, [[a0, belt(a0) - 0.02], [a1, belt(a1) - 0.02], [a1, belt(a1) + 0.02], [a0, belt(a0) + 0.02]], RUBBER, 0.006, 8, 2);
-      m.patch(Sd, [[-0.92, 0.0], [0.86, 0.0], [0.86, low(0.86)], [-0.92, low(-0.92)]], TRIM, 0.004, 20, 3); m.patch(Sd, [[-0.92, low(-0.92)], [0.86, low(0.86)], [0.86, low(0.86) + 0.014], [-0.92, low(-0.92) + 0.014]], STRIPE, 0.006, 20, 2);
-      if (mid) { cut(c, Sd, [-0.74, 0.08], [-0.62, 0.995], [0.008, 0], 14); cut(c, Sd, [0.33, 0.78], [0.4, 0.995], [0.008, 0], 6); cut(c, Sd, [0.3, 0.03], [0.32, 0.26], [0.008, 0], 5); }
-      m.patch(Sd, [[0.12, 0.885], [0.3, 0.885], [0.3, 0.92], [0.12, 0.92]], TRIM, 0.007, 4, 2);
-      // three gills let into the top of the hip
-      if (mid) for (let k = 0; k < 3; k++) m.patch(deck, [[0.98 + k * 0.1, 0.77], [1.03 + k * 0.1, 0.77], [1.06 + k * 0.1, 0.96], [1.01 + k * 0.1, 0.96]], RUBBER, 0.004, 3, 5);
-      // glasshouse: a dark pillar, then a quarter light, then the buttress down to the tail
-      m.patch(canopy, [[0.4, 0.06], [0.58, 0.06], [0.52, S.rail], [0.36, S.rail]], TRIM, 0.006, 4, 6); m.patch(canopy, [[1.02, 0.06], [1.62, 0.06], [1.6, S.rail], [0.86, S.rail]], PAINT, 0.007, 8, 6);
-      mirror(c, -0.56, { y: 0.12, x: 0.07, w: 0.095, h: 0.05 });
-      // the tail: a black blind, round lamps behind it
-      for (const u of [0.45, 0.68]) { const p = tail(u, 0.63); round(c, [p[0], p[1], p[2] + 0.006], 0.073, TAIL, { ring: null }); }
-      lamps.tail.push(tail(0.57, 0.63));
-      for (const u of [0.3, 0.395]) { const p = tail(u, 0.13); pipe(c, p[0], p[1] + 0.005, p[2] + 0.04, 0.04, 0.16); } { const p = tail(0.35, 0.13); lamps.pipe.push([p[0], p[1], p[2] + 0.12], [-p[0], p[1], p[2] + 0.12]); }
-      m.patch(tail, [[0.02, 0.06], [0.96, 0.06], [0.96, 0.3], [0.02, 0.3]], TRIM, 0.004, 10, 3);
+      // bonnet: one shut line and a slatted vent under the screen
+      if (mid) { cut(c, deck, [-2.12, 0.0], [-2.12, 0.42], [0.008, 0], 5); cut(c, deck, [-2.12, 0.42], [-1.225, 0.42], [0, 0.009], 12); }
+      m.patch(deck, [[-1.225, 0], [-1.075, 0], [-1.075, 0.62], [-1.225, 0.6]], RUBBER, 0.003, 4, 6); for (let k = 0; k < (hi ? 3 : 1); k++) m.surf((u, t) => { const p = deck(-1.214 + k * 0.047 + 0.028 * t, u); return [p[0], p[1] + 0.004 + 0.01 * t, p[2]]; }, lin(0, 0.59, 5), [0, 1], TRIM);
+      // the channel along the door, black, and the five strakes that run down it. They stop short of the hip, so the mouth behind them is open
+      m.surf((s, t) => { const y1 = mix(0.38, 0.6, t), z = mix(vIn(y1), 0.856, s), y = mix(vLo(z) + 0.004, vHi(z) - 0.004, t), p = Sd(z, c.hAt(z, y)); return [p[0] + 0.004, y, z]; }, [...lin(0, 0.93, hi ? 22 : 9), 0.96, 0.985, 1], lin(0, 1, hi ? 8 : 4), RUBBER);
+      for (let k = 0; k < 5; k++) { const f = (k + 0.5) / 5, y = (z) => mix(vLo(z), vHi(z), f), w = (z) => mix(0.0125, 0.0215, ss(-0.8, 0.8, z)); blade(c, vIn(mix(0.38, 0.6, f)) + 0.02, 0.755, (z) => y(z) - w(z), (z) => y(z) + w(z), PAINT, { rake: 0.01, out: 0.005 }); }
+      // flank: black below, a hair of colour over it, the door, its catch
+      const low = (z) => c.hAt(z, 0.232); m.patch(Sd, [[-0.947, 0.0], [0.879, 0.0], [0.879, low(0.879)], [-0.947, low(-0.947)]], TRIM, 0.004, 20, 3); m.patch(Sd, [[-0.947, low(-0.947)], [0.879, low(0.879)], [0.879, low(0.879) + 0.014], [-0.947, low(-0.947) + 0.014]], STRIPE, 0.006, 20, 2);
+      m.patch(Sd, [[Z0, 0], [-1.64, 0], on(-1.636, 0.235), on(Z0, 0.235)], TRIM, 0.005, 6, 2); m.patch(Sd, [[1.648, 0], [Z1, 0], on(Z1, 0.4), on(1.64, 0.4)], TRIM, 0.005, 6, 2);
+      if (mid) { cut(c, Sd, [-0.83, 0.13], [-0.72, 0.995], [0.007, 0], 12); cut(c, Sd, [0.36, 0.86], [0.38, 0.995], [0.007, 0], 3); cut(c, Sd, [0.33, 0.13], [0.335, 0.26], [0.007, 0], 3); }
+      m.patch(Sd, [on(0.14, 0.752), on(0.3, 0.763), on(0.3, 0.782), on(0.14, 0.771)], TRIM, 0.006, 3, 2); m.patch(Sd, [on(2.04, 0.6), on(2.16, 0.6), on(2.16, 0.64), on(2.04, 0.64)], RED, 0.005, 3, 2);
+      // glasshouse: a black pillar, then the buttress. Outside it carries the line of the glass on to the hip, inside it drops to the deck
+      m.patch(canopy, [[0.4, 0.06], [0.56, 0.06], [0.5, S.rail], [0.36, S.rail]], TRIM, 0.006, 4, 6);
+      const top = c.curve([[0.34, 1.05], [0.62, 1.022], [1.2, 0.946], [1.98, 0.872]]), ox = c.curve([[0.34, 0.716], [0.8, 0.752], [1.98, 0.83]]), tx = c.curve([[0.34, 0.505], [0.62, 0.535], [1.2, 0.628], [1.98, 0.77]]), wd = (z) => mix(0.075, 0.1, ss(0.4, 1.9, z)), zz = lin(0.44, 1.98, hi ? 20 : 8), fl = (z, x) => deck(z, x / (c.hw(z) - 0.05))[1] - 0.012, out = (z, t) => [mix(ox(z), tx(z), t), mix(fl(z, ox(z)), top(z), t), z];
+      m.surf(out, zz, [0, 0.5, 1], PAINT); m.surf((z, t) => [tx(z) - wd(z) * t, top(z) + 0.006 * Math.sin(Math.PI * t), z], zz, [0, 0.5, 1], PAINT); m.surf((z, t) => { const x = tx(z) - wd(z) - 0.03 * t; return [x, mix(top(z), fl(z, x), t), z]; }, zz, [0, 1], PAINT); m.surf((t, k) => { const p = out(1.98, t); return [p[0] - k * wd(1.98), p[1], p[2]]; }, [0, 1], [0, 1], PAINT);
+      m.patch(out, [[0.58, 0.16], [1.18, 0.16], [0.74, 0.8], [0.6, 0.8]], LENS, 0.005, 6, 4, new c.THREE.Vector3(1, 0, 0));
+      // mirrors: a square-shouldered box on a black foot
+      { const z = -0.6, X = c.hw(z) + 0.075, Y = c.ys(z) + 0.125, ring = [[-0.095, 0.036], [-0.082, 0.05], [0.07, 0.058], [0.098, 0.036], [0.098, -0.04], [0.078, -0.054], [-0.082, -0.05], [-0.095, -0.036], [-0.095, 0.036]];
+        const R = (t, i) => { const q = ring[clamp(Math.round(i), 0, 8)], k = 1 - 0.42 * Math.max(0, t) ** 2.2; return [X + q[0] * k - 0.018 * t, Y + q[1] * k - 0.006 * t, z + 0.05 - 0.135 * t]; }; // a square-shouldered shell, narrower at the front
+        for (let i = 0; i < 8; i++) m.surf((t, j) => { const a = R(t, i), b2 = R(t, i + 1); return [mix(a[0], b2[0], j), mix(a[1], b2[1], j), a[2]]; }, hi ? [0, 0.4, 0.75, 1] : [0, 1], [0, 1], PAINT); m.surf((i, r) => { const p = R(1, i); return [mix(X - 0.018, p[0], r), mix(Y - 0.006, p[1], r), p[2]]; }, lin(0, 8, 9), [0, 1], PAINT);
+        m.surf((i, r) => { const p = R(0, i); return [mix(X, p[0], r), mix(Y, p[1], r), p[2] - 0.006]; }, lin(0, 8, 9), [0, 0.96], LENS); m.box(X - 0.08, Y - 0.088, z, 0.17, 0.034, 0.085, TRIM, { rz: 0.5 }); }
+      // behind the blind: one wide lamp each side
+      m.patch(tail, [[0.4, tv(0.578)], [0.94, tv(0.578)], [0.94, tv(0.78)], [0.4, tv(0.78)]], TAIL, 0.017, hi ? 5 : 4, 2); lamps.tail.push(tail(0.68, tv(0.655)));
+      for (const u of [0.5, 0.605]) { const p = tail(u, 0.02); pipe(c, p[0], p[1] + 0.012, p[2] + 0.07, 0.043, 0.17); } { const p = tail(0.55, 0.02); lamps.pipe.push([p[0], p[1] + 0.012, p[2] + 0.16], [-p[0], p[1] + 0.012, p[2] + 0.16]); }
     });
-    m.patch(tail, [[-0.965, 0.36], [0.965, 0.36], [0.955, 0.9], [-0.955, 0.9]], RUBBER, 0.004, 18, 4);
-    const ns = hi ? 7 : 4; for (let k = 0; k < ns; k++) { const v = 0.4 + (k * 0.47) / (ns - 1); m.surf((u, t) => { const p = tail(u * 0.96, v); return [p[0], p[1] + (t < 0.5 ? 0.008 : -0.008) - 0.002, p[2] + (t < 0.25 || t > 0.75 ? 0.006 : 0.034)]; }, lin(-1, 1, 15), [0, 0.3, 0.7, 1], k === ns - 1 ? PAINT : TRIM); }
-    m.surf((u, t) => { const p = deck(Z1 - 0.2 + 0.24 * t, u * 0.98); return [p[0], p[1] + 0.012 + 0.05 * ss(0, 1, t), Z1 - 0.2 + 0.25 * t + 0.03 * (1 - u * u)]; }, lin(-1, 1, 15), lin(0, 1, 5), PAINT); m.surf((u, t) => { const p = deck(Z1 + 0.04, u * 0.98); return [p[0], p[1] + 0.062 - 0.05 * t, Z1 + 0.05 + 0.03 * (1 - u * u) - 0.06 * t]; }, lin(-1, 1, 15), [0, 1], TRIM);
-    { const p = tail(0, 0.18); tag(c, [0, p[1], p[2] + 0.014], 1, 'VES-12', 0.34, 0.105, 0.0075); }
-    // slats over the engine, and the little scoop on the roof that feeds it
-    for (let k = 0; k < (hi ? 8 : 4); k++) { const z = 0.76 + (k * (hi ? 1 : 2)) * 0.108, w = 0.66 - k * (hi ? 0.012 : 0.024); m.surf((x, t) => { const p = canopy(z + t * 0.088, Math.PI / 2 - x); return [p[0], p[1] + 0.01 + 0.026 * t, p[2]]; }, lin(-w, w, 9), [0, 1], TRIM); }
-    const sc = (t, a0) => { const z = 0.3 + 0.36 * t, y = c.roof(z), r = 0.16 * (1 - 0.25 * t), k = Math.max(0, Math.sin(a0)) ** 0.6; return [Math.cos(a0) * r, y + 0.004 + 0.062 * k * (1 - t ** 3), z]; }; m.surf(sc, lin(0, 1, 7), lin(0, Math.PI, 11), PAINT); m.surf((r, a0) => { const p = sc(0, a0); return [p[0] * r, mix(c.roof(0.3), p[1], r), p[2] + 0.004]; }, [0, 0.94], lin(0, Math.PI, 11), RUBBER);
+    // the tail: a black panel the whole width, slats across it, a bar of paint under it, black below that
+    m.patch(tail, [[-0.975, tv(0.505)], [0.975, tv(0.505)], [0.965, tv(0.802)], [-0.965, tv(0.802)]], RUBBER, 0.011, 14, hi ? 3 : 6);
+    const ns = hi ? 6 : 4; for (let k = 0; k < ns; k++) { const y = 0.525 + (k * 0.257) / (ns - 1); m.surf((u, t) => { const p = tail(u * 0.968, tv(y)); return [p[0], y + (t < 0.5 ? 0.0105 : -0.0105), p[2] + (t < 0.25 || t > 0.75 ? 0.006 : 0.036)]; }, lin(-1, 1, 13), [0, 0.3, 0.7, 1], RUBBER); }
+    m.patch(tail, [[-0.99, 0], [0.99, 0], [0.99, tv(0.4)], [-0.99, tv(0.4)]], TRIM, 0.005, 14, 2);
+    // the edge of the deck, turned up a finger's width
+    const lip = (u, t) => { const p = deck(Z1, u * 0.985); return [p[0], p[1] + 0.006 + 0.03 * t * t, p[2] - 0.16 * (1 - t) + 0.022 * t]; }; m.surf(lip, lin(-1, 1, 13), [0, 0.5, 1], PAINT); m.surf((u, t) => { const p = lip(u, 1); return [p[0], p[1] - 0.045 * t, p[2] - 0.012 * t]; }, lin(-1, 1, 13), [0, 1], PAINT);
+    { const p = tail(0, tv(0.44)); tag(c, [0, p[1], p[2] + 0.018], 1, 'VES-12', 0.34, 0.105, 0.0075); }
+    // the deck between the buttresses: flat, black, slatted from the back glass to the tail
+    m.patch(deck, [[1.0, -0.56], [1.96, -0.6], [1.96, 0.6], [1.0, 0.56]], RUBBER, 0.004, 5, 5);
+    for (let k = 0; k < (hi ? 10 : 5); k++) { const z = 1.05 + k * (hi ? 0.09 : 0.18), w = mix(0.545, 0.585, (z - 1) / 0.95); m.surf((u, t) => { const p = deck(z + 0.055 * t, u * w); return [p[0], p[1] + 0.008 + 0.018 * t, p[2]]; }, lin(-1, 1, 5), [0, 1], TRIM); m.surf((u, t) => { const p = deck(z + 0.055, u * w); return [p[0], p[1] + 0.026 - 0.02 * t, p[2]]; }, lin(-1, 1, 5), [0, 1], TRIM); }
   },
 };
 
@@ -161,7 +143,7 @@ const tenrai = {
   rail: 0.9, screen: [-1.14, -0.2], roofPanel: [-0.14, 0.62], roofSlot: 2, style: 'marque', wheel: 'blade', sz: -0.2, mirrors: true, wing: { at: [0, 0.9, 1.95], rise: 0.13, tilt: [0.16, 0.62] },
   seat: { eye: [0.36, 0.945, 0.29], tip: 0.11, base: [0.7, -1.14], head: [1.05, -0.17], wb: 0.74, wt: 0.58, wheel: [0.36, 0.602, -0.14], tilt: 0.42, rim: 0.17, dy: -0.03, style: 'gt', cut: -1.12, roof: 1, sq: 0.4, hood: 1.0 },
   faces(c) {
-    const { m, aero, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LINE, LENS } = c; void LENS;
+    const { m, aero, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LINE, LENS, RED, CALIPER } = c;
     // front: a low mouth split by a keel, a duct at each corner, the splitter standing off on two stays
     m.patch(nose, [[-0.97, 0.03], [0.97, 0.03], [0.84, 0.6], [-0.84, 0.6]], RUBBER, 0.004, 18, 5); if (hi) for (const v of [0.18, 0.34, 0.48]) m.patch(nose, [[-0.84, v], [0.84, v], [0.84, v + 0.03], [-0.84, v + 0.03]], TRIM, 0.016, 16, 2);
     m.patch(nose, [[-0.045, 0.04], [0.045, 0.04], [0.13, 0.66], [-0.13, 0.66]], PAINT, 0.03, 4, 6);
@@ -191,14 +173,20 @@ const tenrai = {
       // glasshouse: dark all round
       m.patch(canopy, [[0.36, 0.05], [0.56, 0.05], [0.44, S.rail], [0.3, S.rail]], TRIM, 0.006, 4, 6); m.patch(canopy, [[0.7, 0.05], [1.58, 0.05], [1.56, S.rail], [0.66, S.rail]], TRIM, 0.006, 8, 6);
       mirror(c, -0.74, { y: 0.15, x: 0.12, w: 0.1, h: 0.04 });
-      // the tail: open, with one thin lamp bent round each corner and two fat pipes high in the middle
-      m.patch(tail, [[0.4, 0.885], [0.99, 0.885], [0.99, 0.925], [0.4, 0.925]], TAIL, 0.014, 12, 2); m.patch(tail, [[0.93, 0.5], [0.975, 0.5], [0.99, 0.9], [0.945, 0.9]], TAIL, 0.014, 2, 6); m.patch(Sd, [[2.02, 0.915], [2.3, 0.885], [2.3, 0.925], [2.02, 0.94]], TAIL, 0.008, 8, 2);
-      { const p = tail(0.115, 0.7); pipe(c, p[0], p[1], p[2] + 0.0, 0.066, 0.13); lamps.pipe.push([p[0], p[1], p[2] + 0.06], [-p[0], p[1], p[2] + 0.06]); } lamps.tail.push(tail(0.82, 0.85));
+      // the tail lamp: ONE line of light either side of the pipes, dead level, that kicks up over the hip and runs out to a point on the flank.
+      // Heights are in metres, so it stays straight while the bodywork above it rolls. A bright core in fluted red glass, in a smoked black channel
+      { const vAt = (u, y) => { let a = 0, b = 1; for (let i = 0; i < 13; i++) { const v = (a + b) / 2; if (tail(u, v)[1] < y) a = v; else b = v; } return (a + b) / 2; }, bend = (u) => 0.022 * Math.log(1 + Math.exp(Math.min(40, (u - 0.7) / 0.022)));
+        const at = (s, dy, off) => { // s 0..1 from the middle to the corner, 1..2 along the flank
+          const k = clamp(s - 1, 0, 1), u = Math.min(s, 1), y = 0.684 + 0.4 * bend(u) + 0.026 * k + dy * (1 - k * k), z = mix(Z1, 1.84, k), p = s <= 1 ? tail(u, vAt(u, y)) : Sd(z, c.hAt(z, y)), o = mix(0.6 * u ** 8, 1, ss(0, 0.4, k)), d = Math.hypot(1, o); return [p[0] + (off * o) / d, p[1], p[2] + (off * (1 - 0.8 * ss(0, 0.4, k))) / d]; };
+        const n = hi ? [...lin(0.215, 0.64, 7), ...lin(0.66, 0.76, 6), ...lin(0.8, 1, 7)] : [0.215, 0.62, 0.69, 0.74, 0.88, 1], f = lin(1, 2, hi ? 9 : 4);
+        const band = (lo, up, off, slot, crown = 0) => { for (const q of [n, f]) m.surf((s, t) => at(s, mix(lo, up, t), off + crown * (1 - (2 * t - 1) ** 2)), q, crown && hi ? [0, 0.25, 0.5, 0.75, 1] : [0, 1], slot); };
+        band(-0.044, 0.04, 0.02, LENS); band(-0.031, 0.03, 0.025, RED); band(-0.0145, 0.0135, 0.029, TAIL, 0.008);
+        if (hi) for (let k = 0; k < 66; k++) { const s0 = 0.232 + k * 0.0195; m.surf((i, t) => at(s0 + 0.0085 * i + 0.009 * t, mix(-0.031, 0.03, t), 0.0265), [0, 1], [0, 1], CALIPER); } }
+      { const p = tail(0.115, 0.7); pipe(c, p[0], p[1], p[2] + 0.0, 0.066, 0.13); lamps.pipe.push([p[0], p[1], p[2] + 0.06], [-p[0], p[1], p[2] + 0.06]); } lamps.tail.push(tail(0.8, 0.8));
       for (const u of [0.14, 0.38, 0.62, 0.86]) { const p = tail(u, 0); plate(c, m, p[0], [[Z1 - 0.62, 0.16], [Z1 + 0.02, 0.24], [Z1 + 0.05, 0.42], [Z1 - 0.1, 0.46], [Z1 - 0.62, 0.2]], 0.012, TRIM); }
     });
-    m.patch(tail, [[-0.97, 0], [0.97, 0], [0.93, 0.8], [-0.93, 0.8]], RUBBER, 0.012, 20, 6); if (hi) for (let k = 0; k < 4; k++) m.patch(tail, [[-0.9, 0.36 + k * 0.1], [0.9, 0.36 + k * 0.1], [0.9, 0.375 + k * 0.1], [-0.9, 0.375 + k * 0.1]], TRIM, 0.022, 16, 2);
+    m.patch(tail, [[-0.97, 0], [0.97, 0], [0.93, 0.8], [-0.93, 0.8]], RUBBER, 0.012, 20, 6); if (hi) for (let k = 0; k < 2; k++) m.patch(tail, [[-0.9, 0.36 + k * 0.1], [0.9, 0.36 + k * 0.1], [0.9, 0.375 + k * 0.1], [-0.9, 0.375 + k * 0.1]], TRIM, 0.022, 16, 2);
     { const p = tail(0, 0.27); tag(c, [0, p[1], p[2] + 0.05], 1, 'TNR-01', 0.32); }
-    m.patch(tail, [[-0.05, 0.86], [0.05, 0.86], [0.05, 0.94], [-0.05, 0.94]], STRIPE, 0.012, 3, 2);
     // a spine from the roof to the tail
     m.surf((z, t) => { const h = 0.05 * ss(0.62, 1.0, z) * (1 - 0.4 * ss(1.7, 2.15, z)), y = Math.max(z < 1.6 ? c.roof(z) : 0, deck(z, 0)[1]); return [0.012 * (1 - 2 * Math.abs(t)) * 0 + (t * 0.02) * (1 - 0.6 * (1 - Math.abs(t))), y - 0.02 + (h + 0.02) * (1 - Math.abs(t)), z]; }, lin(0.62, 2.16, hi ? 18 : 8), [-1, -0.2, 0, 0.2, 1], PAINT);
     // the wing that moves: its own part, hinged where it stands
@@ -337,11 +325,14 @@ export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).map(([k, s]) 
 // ---------------------------------------------------------------- wheels: x = across, the outside face at +h
 const P2 = (x, r, a) => [x, Math.cos(a) * r, Math.sin(a) * r], TAU = Math.PI * 2;
 export const WHEELS = {
-  // a flat fan of an eighties racer: a dished ring and eighteen swept vanes
-  turbine({ m, rr, h, q, seg, lin, lathe, RIM, TRIM, METAL }) {
-    const n = q > 0.5 ? 18 : 9, r0 = rr * 0.28, r1 = rr * 0.86; lathe([[h - 0.02, rr - 0.012], [h - 0.004, rr * 0.93], [h - 0.012, r1], [h - 0.035, r1 - 0.004]], RIM); lathe([[h - 0.03, r1], [h - 0.05, r0]], TRIM);
-    for (let k = 0; k < n; k++) { const a0 = (k / n) * TAU, w = (TAU / n) * 0.62; m.surf((t, v) => { const r = r0 * 0.9 + (r1 + 0.004 - r0 * 0.9) * t; return P2(h - 0.012 - 0.026 * v - 0.004 * (1 - t), r, a0 + 0.34 * t + v * w); }, lin(0, 1, q > 0.5 ? 6 : 3), [0, 0.5, 1], RIM); }
-    lathe([[h - 0.012, r0], [h - 0.004, r0 * 0.7], [h - 0.004, 0.012]], RIM); m.cyl(h + 0.004, 0, 0, 0.03, 0.036, 0.03, TRIM, 'x', 6); void seg; void METAL;
+  // five broad flat spokes that open towards the rim, set deep in a polished lip, one nut in the middle
+  five({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL }) {
+    const R = rr * 0.885, n = q > 0.5 ? 8 : 3; lathe([[h - 0.002, rr], [h - 0.004, rr - 0.012], [h - 0.03, R + 0.004], [h - 0.06, R - 0.002]], METAL);
+    for (let k = 0; k < 5; k++) {
+      const a0 = (k / 5) * TAU, f = (t, v) => { const r = 0.03 + (R - 0.026) * t, u = (v - 0.5) * 2 * (0.034 + 0.044 * Math.max(0, t) ** 2.2), x = h - 0.075 + 0.05 * Math.max(0, t) ** 1.4 - 0.006 * (2 * v - 1) ** 2; return [x, Math.cos(a0) * r - Math.sin(a0) * u, Math.sin(a0) * r + Math.cos(a0) * u]; };
+      m.surf(f, lin(0, 1, n), [0, 0.5, 1], RIM); if (q > 0.5) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.04 * e, p[1], p[2]]; }, lin(0, 1, n), [0, 1], RIM);
+    }
+    m.cyl(h - 0.066, 0, 0, 0.05, 0.056, 0.03, TRIM, 'x', 14); m.cyl(h - 0.046, 0, 0, 0.02, 0.026, 0.03, METAL, 'x', 6);
   },
   // seven split blades from a small hub, dark, with a bright edge
   blade({ m, rr, h, q, lin, lathe, RIM, TRIM }) {
