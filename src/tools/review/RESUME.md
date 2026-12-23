@@ -15,6 +15,7 @@ Added 21:00: owner said "Look at Forza Horizon 6 for the way they've made the ma
 an original mountain pass as a fourth map, several race routes per map, roads and race starts found by driving. City workers told: streets must feel lived in.
 Owner said "Stay on this one": no extra cloud machines, no other branches pushed. When merging Redline work branches here, squash (a scratch script with a local path sits in wt/r-map history).
 Added 21:05: owner on the eighties car: "Leave it and just do not change anything at all for that. The testarosa should look like the testarosa." VESPERA 12 is locked as at commit
+(until 23 December, when the owner asked for a new look: the shape is free since then, the driving numbers stay locked in cars.test)
 8c95259 (wt/r-wedge undoes the redraw in a642ec8; it wins over wt/r-cars). Also "check the driving physics and the physics in general, and the lighting in general, properly":
 workflow `physics-and-light`, branches wt/r-phys and wt/r-light.
 Added 21:15: owner: "Actually look at the map ... in the city of Forza Horizon 6. It is a great recreation of how Tokyo actually looks. You can look at real footage and maps of Tokyo as
@@ -97,7 +98,7 @@ speed.html (not linked, noindex): the owner opens it on the real laptop, it time
 - Music while driving: a 354 x 62 strip with a drawn sleeve, the name, live bars, mute and next. The strip and the screen in the car read
   one state (`audio.radio`, engine.js `dash()`). The "Take a photo" prompt sits above the strip.
 - Mirrors: always a picture of the road behind, on LOW too. Tyre smoke is thinned in that picture only (`smoke.thin`), or it whites them out.
-- Bonnet view: `uFuzz` 2 = deep paint for every car but VESPERA 12, which keeps 1 and its old camera seat (locked).
+- Bonnet view: `uFuzz` 2 = deep paint for every car.
 - Results: below 800 px of height the rows close up so police, files and an unlock all fit over the buttons.
 - Balance (cars.test, VERBOSE=1): no single winner; Tokyo on keys is the tight one (2.6 s between TENRAI and VESPERA, limit 2.8).
 
