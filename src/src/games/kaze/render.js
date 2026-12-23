@@ -393,13 +393,16 @@ export class Renderer {
     this.lastFigs.length = 0; this.cast.tick++;
     const C = CHAPTERS[this.ch], acc = C.accent, a = this.alpha, t = this.time, p = s.p, px = lerp(p.ox, p.x, a), py = -groundH(this.ch, px) - lerp(p.oy, p.y, a), held = this.hitstop > 0;
     // two men are two shapes: however close the blades bring them, the picture keeps a sword's length of paper between (rules untouched)
-    const kS = held ? 0 : 1 - Math.exp(-dt * 16); let best = null, bd = 1e9; for (const f of s.foes) { if (f.st === 'dead' || f.st === 'enter' || f.st === 'lesson') continue; const q = Math.abs(f.x - p.x); if (q < bd) { bd = q; best = f; } }
-    const loose = p.st === 'dodge' || p.st === 'dead' || !best, gapN = loose ? 0 : Math.max(0, 152 - bd), wayN = best ? Math.sign(best.x - p.x) || p.face : 0; this.sepP = (this.sepP || 0) + (-wayN * gapN * 0.5 - (this.sepP || 0)) * kS;
+    const go = held ? 0 : dt; let best = null, bd = 1e9; for (const f of s.foes) { if (f.st === 'dead' || f.st === 'enter' || f.st === 'lesson') continue; const q = Math.abs(f.x - p.x); if (q < bd) { bd = q; best = f; } }
+    const loose = p.st === 'dodge' || p.st === 'dead' || !best, gapN = loose ? 0 : Math.max(0, 152 - bd), wayN = best ? Math.sign(best.x - p.x) || p.face : 0; 
+    // (the rules may set him a hand's breadth aside in one step, when two bodies touch: the drawing takes a moment over it)
+    if (this.sepP == null) this.sepP = this.sepV = 0; if (this.lastP && go > 0) { const d = px - this.lastP.x, m = p.vx * go * 1.3, off = d - clamp(d, Math.min(0, m), Math.max(0, m)); if (Math.abs(off) > 1.2 && Math.abs(off) < 30) this.sepP -= off; }
+    if (go > 0) spring(this, 'sepP', 'sepV', -wayN * gapN * 0.5, 0.12, go);
     // the ink of a cut lies on the paper behind both men, never across them
     for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
     for (const f of s.foes) {
       if (f.st === 'dead') continue; const fig = this.figFor(f.id), who = f.boss || f.type; fig.t += dt; if (!held) fig.kick = (fig.kick || 0) * Math.exp(-dt * 10); // (a blow throws him back, time stops there, and only then does he recover)
-      const dN = f.x - p.x, gN = loose || f.st === 'enter' || f.st === 'lesson' ? 0 : Math.max(0, 152 - Math.abs(dN)); fig.sep = (fig.sep || 0) + ((Math.sign(dN) || p.face) * gN * 0.5 - (fig.sep || 0)) * kS;
+      const dN = f.x - p.x, gN = loose || f.st === 'enter' || f.st === 'lesson' ? 0 : Math.max(0, 152 - Math.abs(dN)); if (fig.sep == null) fig.sep = fig.sepV = 0; if (go > 0) spring(fig, 'sep', 'sepV', (Math.sign(dN) || p.face) * gN * 0.5, 0.12, go);
       const fx = lerp(f.ox, f.x, a) + fig.sep + fig.kick, fy = -groundH(this.ch, fx);
       const jit = held && (f.st === 'stun' || f.st === 'stagger' || f.st === 'opened') && !this.reduced ? ((this.hitstop | 0) % 2 ? 2.2 : -2.2) * Math.min(1, this.hitstop / 2.5) : 0; // struck: the drawing itself shudders, and is still again when time goes on
       if (!held || !fig.sel) fig.sel = chooseFoe(this.cast, f, who, fig, dt, (DIFF[s.diff].rec || 1) * (f.boss ? COMBAT.bossRec[f.phase - 1] : COMBAT.foeRec));
