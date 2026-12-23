@@ -143,7 +143,7 @@ export function createRedline(canvas, opts = {}) {
     if (!(tick % 8)) aim(); if (!fence.passed()) return; const across = warm.ship(bytes, long, false, true); if (across && stocked) stocked = 'all'; else if (!across) fence.set();
   }
   /** is the start of the drive ready? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
-  function ready() { if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length) return false; if (warm.have()) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
+  function ready() { if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
   function changeMap(laid) {
     useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
@@ -278,7 +278,7 @@ export function createRedline(canvas, opts = {}) {
     if (paused || lost) { last = now; return; }
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
     raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 2500; world.recut(); } } // set down somewhere else: the old picture stands until that place is there
-    if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() && (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
+    if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() &&  (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
     if (laying && frameAvg > 34) return; if (hurried && raw > 0.05 && tick % 3 && fx.view === 'showroom') { tick++; stock(); return; } // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed();
     const dt = Math.min(raw, 0.05);
