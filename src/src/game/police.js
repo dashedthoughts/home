@@ -458,7 +458,7 @@ export function createPolice(ctx) {
 
   // ---------------------------------------------------------------- the helicopter: a heavy thing that has to turn round
   function fly(dt) {
-    const want = S.heat >= 4 && lvl().heli && S.nick <= 0 && !S.over && !S.done; let h = S.heli;
+    let h = S.heli; const want = S.heat >= 4 && lvl().heli && !S.done && (h || (S.nick <= 0 && !S.over)); // one that is there when they have you keeps its lamp on you
     if (!h) { if (!want) return; sample(TRACK.main, S.d - 420, A); h = S.heli = { x: A.x, y: A.y + 90, z: A.z, vx: 0, vz: 0, lx: A.x, lz: A.z, lvx: 0, lvz: 0, sees: false, lostT: 0, on: 1, h: 0, bank: 0, away: false }; say('heliUp', 'Nightjar', 3); }
     h.away = !want; sample(TRACK.paths[S.pi], S.pi ? S.bs : S.d, A); const px = A.x + Math.cos(A.h) * S.x, pz = A.z + Math.sin(A.h) * S.x, head = A.h + S.B.phi, V = S.B.V;
     const cover = S.tunnel || (S.pi && hides.some((q) => q.pi === S.pi && q.kind === 'alley')) || under();

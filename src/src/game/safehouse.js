@@ -85,7 +85,7 @@ export function createDen(ctx) {
   function coming(h) { for (const c of S.cars) { const far = (h.s - wrap(c.d)) * (c.dir || 1); if ((c.dir || 1) < 0 && far > -7 && far < 19 && Math.abs(c.V) > 1) return true; } return false; }
   /** put the car where the plan says */
   function put(h, K, V) {
-    const B = S.B; S.d = ctx.near(h.s) + K.a; S.x = K.u * h.side; ctx.still(V); B.phi = K.th * h.side; B.rpm = 0.15 + V * 0.045; B.throttle = 0.12 + V * 0.03; S.brakeLight = K.phase === 'in' && V < H.V - 1e-4; H.V = V; S.wall = 0; S.kerb = false; S.off = 0; S.draft = 0; S.wrong = S.stuck = 0;
+    const B = S.B; S.d = ctx.near(h.s) + K.a; S.x = K.u * h.side; ctx.still(V); B.phi = K.th * h.side; B.rpm = 0.15 + V * 0.045; B.throttle = 0.12 + V * 0.03; S.brakeLight = K.phase === 'in' && V < H.V - 1e-4; H.V = V; S.wall = 0; S.kerb = false; S.off = 0; S.draft = 0; B.rubF = B.rubR = B.slip = B.drift = B.kick = 0; B.boosting = false; S.wrong = S.stuck = 0;
     const out = (K.u - h.w - 0.2) / (PLAN.face - 1); K.floor = ease(clamp(out, 0, 1));
   }
   function step(dt) {

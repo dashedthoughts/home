@@ -16,6 +16,7 @@ import { createRain } from './rain.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
 import { createRaces } from './races.js';
 import { createHouses } from './safehouses.js';
+import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
@@ -183,7 +184,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
-  let police = null, cops = []; if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; }));
+  let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
   // ---- camera state
   const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9 };
@@ -372,8 +373,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const VF = { x: 0, y: 0, zoom: 1 }, FINISH = { me: [-1.2, 9], second: [-6.2, 11.5], first: [-7.4, 14.5], rest: [[5.6, 3.4], [9, 0.8], [12.4, -1.8]] }; // where the cars stand at the end, metres right and ahead of the lookout; a map without the room says its own
 
   // ---------------------------------------------------------------- closing shots: where the car ended up
-  function setOutro(kind) { park = kind ? { kind, t: 0, set: false } : null; if (!kind) { setTime(cfg.time); if (tow) tow.root.visible = false; cam.first = true; me.root.rotation.z = 0; } }
+  function setOutro(kind) { arrest?.end(); park = kind ? { kind, t: 0, set: false } : null; if (!kind) { setTime(cfg.time); if (tow) tow.root.visible = false; cam.first = true; me.root.rotation.z = 0; } }
   function closing(sim, dt, fx) {
+    if (park.kind === 'busted' && arrest) { const S = sim.S, path = paths[S.pi], s = S.pi ? S.bs : S.d; park.t += dt; if (!park.set) { park.set = true; hideOthers(); } else { rain.mesh.visible = cfg.weather === 'rain'; for (const k in fleet) fleet[k].im.visible = false; } district(S, 0); park.black = arrest.draw(S, park.t, dt, !fx.full, fx.frame || VF); sample(path, s, o); mp.set(o.x, o.y, o.z); mn.set(0, 1, 0); rain.mesh.visible = S.wetNow && !S.tunnel; camera.updateMatrixWorld(); still(o.x, o.y, o.z, o.h, dt); return; }
     const L0 = LOOKOUT, S = sim.S, K = park, first = !K.set; K.t += dt; hideOthers(); K.set = true; const f = fx.frame || VF; U.uHeadI.value = 0;
     me.root.visible = true; me.brake(0); me.ride(0); me.leanNow = 0;
     if (K.kind === 'win' || K.kind === 'lose' || K.kind === 'dawn') {
@@ -415,7 +417,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   return {
-    scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, cabin, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind,
+    scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, cabin, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind, outroTime: () => (park ? park.t : 0), skipOutro(t) { if (park) park.t = Math.max(park.t, t); }, outroBlack: () => park?.black || 0, get arrest() { return arrest; },
     recut() { cam.first = true; }, // a new lens, the same night
     snap() { cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     time: () => look, sizeMirror,

@@ -12,6 +12,7 @@ import { createWarm, sendEarly } from './render/warm.js';
 import { createAudio } from './audio.js';
 import { wrap, sample, paths, useMap, map, mapOf, mapId, ways, HOME } from './track/circuit.js';
 import { policeHud } from './police.js';
+import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
@@ -165,6 +166,7 @@ export function createRedline(canvas, opts = {}) {
       case 'unseen': case 'found': case 'spiked': case 'safe-in': case 'safe-shut': case 'safe-open': radio?.cue(e.type); break;
       case 'unit-wall': case 'unit-hit': world.burst('police', 0, { ...e, S }); if (Math.abs((S.cops.find((u) => u.id === e.id)?.d ?? 1e9) - S.d) < 60) audio?.sfx('crash', e.sev * 0.5); break;
       case 'takedown': world.burst('police', 0, { ...e, S }); if (e.mine) { radio?.cue('takedown'); audio?.sfx('crash', 1); rumble(1, 320); } break;
+      case 'nabbed': e.report = report(e, S.den, S.bank); e.who = S.radio?.who || 'Control'; e.text = S.radio?.text || ''; nabbed = e; if (!e.over && sim.mode === 'play') startOutro({ reason: 'busted', free: true }); break;
       case 'released': post.lens.uFade.value = 1; world.recut(); break; // a blink, and the road is yours again
       case 'breakout': audio?.sfx('slip'); break;
       case 'escaped': case 'overtake': audio?.sfx('split'); break;
@@ -179,17 +181,25 @@ export function createRedline(canvas, opts = {}) {
   }
 
   // ---- the closing shot: the run rolls on for a moment, a quick fade, then the car where it ended up
-  let outro = null;
+  let outro = null, nabbed = null; // nabbed = the arrest it is about
   function startOutro(e) {
     const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && e.mode === 'race' ? (e.pos === 1 ? 'win' : 'lose') : 'dawn';
-    outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : 1.7, done: false };
+    outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : 1.7, done: false, free: !!e.free, cue: 0 };
   }
   function stepOutro(dt) {
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
     outro.t += dt; const { t, cut } = outro;
     post.lens.uFade.value = t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
-    if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind }); }
+    if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
+    if (outro.done && outro.kind === 'busted') { // the arrest: cut on sound (busted.js says when), and black between the pictures if nothing may move
+      const s = world.outroTime(); post.lens.uFade.value = Math.max(post.lens.uFade.value, world.outroBlack());
+      for (; outro.cue < CUES.length && s >= CUES[outro.cue][0]; outro.cue++) { const [at, name] = CUES[outro.cue]; if (name === 'bust-stamp') onEvent({ type: 'stamp' }); if (name === 'hush') { onEvent({ type: 'hush' }); continue; } if (s - at > 0.6) continue; if (name !== 'line') radio?.cue(name); else if (nabbed && world.arrest?.plan?.officer) { radio?.radio(nabbed.report.officer, 2.6, nabbed.who); onEvent({ type: 'officer', who: nabbed.who, text: nabbed.report.officer }); } }
+    }
   }
+  /** a key during the arrest: straight to the numbers. True if there was something to skip */
+  function skipScene() { if (!outro || outro.kind !== 'busted') return false; const s = world.outroTime(); if (!outro.done || s < SKIP || s >= STAMP) return false; world.skipOutro(STAMP); return true; }
+  /** they let you go, in a free drive: a blink, and the road is yours */
+  function endScene() { if (!outro || !outro.free) return; outro = null; world.setOutro(null); post.lens.uFade.value = 1; sim.S.nick = Math.min(sim.S.nick || 0.001, 0.001); sim.S.radio = null; }
 
   // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, on the left stick puts you back in your lane. Bumpers change gear (RB is boost in automatic)
   const padWas = {};
@@ -231,7 +241,7 @@ export function createRedline(canvas, opts = {}) {
     const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
     L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
-    L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
+    L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
     post.seat.enabled = world.seated(); world.renderMirror(); world.renderRear();
     post.render(dt || 0.016); clock.end();
@@ -367,7 +377,7 @@ export function createRedline(canvas, opts = {}) {
       if (picture) draw(1e-4); emitTick();
     },
     /** the radio, and a way to work its buttons from a click (browsers only allow sound after one) */
-    get radio() { return audio?.radio; },
+    get radio() { return audio?.radio; }, skipScene, endScene,
     tune(cmd) { if (!audio) return; audio.unlock(); cfg = { ...cfg, music: true, radio: 'synth' }; audio.configure({ sound: cfg.sound, music: true, volume: cfg.volume }); if (cmd === 'next') audio.radio.next(); if (cmd === 'prev') audio.radio.prev(); audio.musicStart(); },
     uiSound(n) { audio?.unlock(); audio?.sfx(n); },
     state: () => sim.S, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,

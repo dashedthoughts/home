@@ -92,7 +92,7 @@ function build(h, road, Q, T, uv) {
   const nameY = h.kind === 'garage' ? 3.98 : 3.95, c0 = at(0, f - 0.12, nameY); panel(T.at(o.x, o.z), uv[h.id], ...c0, 6.1, 0.49, o.h + h.side * Math.PI / 2, 0.55);
   block(0, f - 0.55, 4.86, 0.06, 1.1, 0.06, L.trim, out); block(0, f - 1.05, 4.78, 0.44, 0.3, 0.12, L.trim, out); block(0, f - 1.05, 4.7, 0.36, 0.22, 0.03, [1, 0.86, 0.62], { glow: 0.6 });
   // the arm the mark hangs on, out over the kerb
-  const su = h.w + 2.7, sa = 3.6; block(sa, (su - 1.3 + f) / 2, 7.45, 0.12, f - su + 1.3, 0.12, L.trim, out); for (const y of [4.2, 7.36]) block(sa, su, y, 0.24, 3.2, 0.12, L.trim, out); for (const u of [su - 1.55, su + 1.55]) block(sa, u, 5.78, 0.24, 0.12, 3.2, L.trim, out); if (top < 7.4) block(sa, f + 0.1, 5.9, 0.2, 0.2, 3.3, L.trim, out);
+  const su = h.w + 2.7, sa = 3.6; block(sa, (su - 1.6 + f) / 2, 8.12, 0.12, f - su + 1.6, 0.12, L.trim, out); for (const y of [4.18, 8.02]) block(sa, su, y, 0.24, 3.94, 0.12, L.trim, out); for (const u of [su - 1.91, su + 1.91]) block(sa, u, 6.1, 0.24, 0.12, 3.94, L.trim, out); if (top < 8) block(sa, f + 0.1, 6.2, 0.2, 0.2, 4, L.trim, out);
 
   // ---- inside
   const back = f + DEEP, FL = [0.2, 0.196, 0.185], IW = L.wood ? [0.24, 0.16, 0.1] : [0.34, 0.35, 0.33], IL = L.wood ? [0.17, 0.11, 0.07] : [0.13, 0.2, 0.185];
@@ -113,7 +113,7 @@ function build(h, road, Q, T, uv) {
   for (const sd of [-1, 1]) { for (const y of [1.5, 2.15]) block(sd * (BAY - 0.2), f + 4.4, y, 0.38, 4.4, 0.05, [0.2, 0.2, 0.2], { nv: 1 }); for (let i = 0; i < 12; i++) { const y = i % 2 ? 1.53 : 2.18, u = f + 2.5 + i * 0.34; if (rnd() < 0.3) drum(sd * (BAY - 0.2), u, y, 0.1, 0.24, i % 3 ? [0.3, 0.3, 0.28] : [0.35, 0.09, 0.04], {}, 8); else block(sd * (BAY - 0.2), u, y + 0.15, 0.28, 0.28, 0.3, [[0.28, 0.2, 0.11], [0.09, 0.14, 0.2], [0.24, 0.22, 0.18]][i % 3]); } for (let i = 0; i < 3; i++) drum(sd * (BAY - 0.42), f + 1.35, i * 0.23, 0.33, 0.21, [0.022, 0.022, 0.024], {}, 12); }
   // a calendar and a clock that stopped
   sheet([[-3.1, back - 0.02, 1.7], [-2.6, back - 0.02, 1.7], [-2.6, back - 0.02, 2.4], [-3.1, back - 0.02, 2.4]], [0, -1, 0], [0.5, 0.48, 0.42]); sheet([[-3.1, back - 0.03, 2.1], [-2.6, back - 0.03, 2.1], [-2.6, back - 0.03, 2.4], [-3.1, back - 0.03, 2.4]], [0, -1, 0], [0.42, 0.08, 0.05]);
-  return { h, share, at, Y, nrm, sign: [sa, su], lamp: at(0, f - 1.05, 4.62), mark: at(sa, su, 5.78) };
+  return { h, share, at, Y, nrm, sign: [sa, su], lamp: at(0, f - 1.05, 4.62), mark: at(sa, su, 6.1) };
 }
 
 export function createHouses(scene, { glows, pools }) {
@@ -133,7 +133,7 @@ export function createHouses(scene, { glows, pools }) {
   /** the light inside: 1 = tubes on, 0 = only the lamp on the bench. Rewritten when somebody touches the switch, not in between */
   function power(q, k) { if (q.power === k) return; q.power = k; const A = q.parts[0].geometry.attributes.aC, P = A.array; q.full ||= Float32Array.from(P); for (let i = 0; i < q.share.length; i++) { const s = 1 - q.share[i] * (1 - k); if (q.share[i]) for (let c = 0; c < 3; c++) P[i * 4 + c] = q.full[i * 4 + c] * s; } A.needsUpdate = true; const D = q.shutter.geometry.attributes.aC, s = 0.16 + 0.84 * k; q.slats ||= Float32Array.from(D.array); for (let i = 0; i < q.gaps; i++) for (let c = 0; c < 3; c++) D.array[i * 4 + c] = q.slats[i * 4 + c] * s; D.needsUpdate = true; }
   /** the mark over the kerb, read from both ways: its picture changes when the door does */
-  function board(q) { const b = signBatch(), c = b.at(0, 0), h = q.h; for (const back of [0, 1]) panel(c, B.uv.open, ...q.mark, 3, 3, h.o.h + back * Math.PI, 1.5); const f = 0.14; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1; c.a.position[i * 3] += Math.sin(h.o.h) * f * s; c.a.position[i * 3 + 2] -= Math.cos(h.o.h) * f * s; } const m = b.meshes(glass)[0]; q.board = m; q.state = 'open'; return m; }
+  function board(q) { const b = signBatch(), c = b.at(0, 0), h = q.h; for (const back of [0, 1]) panel(c, B.uv.open, ...q.mark, 3.7, 3.7, h.o.h + back * Math.PI, 1.5); const f = 0.14; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1; c.a.position[i * 3] += Math.sin(h.o.h) * f * s; c.a.position[i * 3 + 2] -= Math.cos(h.o.h) * f * s; } const m = b.meshes(glass)[0]; q.board = m; q.state = 'open'; return m; }
   function show(q, state) { if (q.state === state) return; q.state = state; const A = q.board.geometry.attributes.uv, u = B.uv[state], g = q.board.geometry.attributes.aG; for (let i = 0; i < 8; i++) { A.setXY(i, i % 4 === 0 || i % 4 === 3 ? u[0] : u[2], i % 4 < 2 ? u[1] : u[3]); g.setX(i, state === 'open' ? 1.5 : 1.0); } A.needsUpdate = g.needsUpdate = true; }
   function lay() {
     clear(); of = mapId; const M = getMap(mapId), H = houses(M.HOUSES || [], M.main); group = new THREE.Group(); group.matrixAutoUpdate = false; if (H.length) {
@@ -149,9 +149,9 @@ export function createHouses(scene, { glows, pools }) {
       if (of !== mapId) lay(); const K = S.house;
       for (const q of list) {
         const d = Math.hypot(q.h.o.x - cam.position.x, q.h.o.z - cam.position.z), on = d < 1100; for (const m of q.parts) m.visible = on; if (!on) continue;
-        const mine = K && K.i === q.h.i, why = den ? den.why(q.h) : 'open', state = mine || why === 'open' ? 'open' : 'shut'; show(q, state); const col = state === 'open' ? MC : RC, big = 1 + Math.min(d, 260) * 0.016; lift(q, mine ? 1 - K.shut : 0); power(q, mine && K.phase === 'held' && K.chase ? (K.t < 0.12 ? 1 : K.t < DARK ? 0 : K.t < DARK + 0.1 || quiet ? 1 : K.t < DARK + 0.2 ? 0.35 : 1) : 1);
+        const mine = K && K.i === q.h.i, why = den ? den.why(q.h) : 'open', state = mine || why === 'open' ? 'open' : 'shut'; show(q, state); const col = state === 'open' ? MC : RC, big = 1 + Math.min(d, 300) * 0.02; lift(q, mine ? 1 - K.shut : 0); power(q, mine && K.phase === 'held' && K.chase ? (K.t < 0.12 ? 1 : K.t < DARK ? 0 : K.t < DARK + 0.1 || quiet ? 1 : K.t < DARK + 0.2 ? 0.35 : 1) : 1);
         // the one lamp: on top of the mark. It burns, it does not blink
-        glows.add(q.mark[0], q.mark[1] + 2.0, q.mark[2], 1.5 * big, col, state === 'open' ? 0.95 : 0.6); if (d > 300) continue; glows.add(q.lamp[0], q.lamp[1], q.lamp[2], 1.5, WARM, 0.5); const g = q.at(3.6, q.h.w + 1.4, 0.04), l = q.at(0, q.h.door - 1.5, 0.04); pools.add(g[0], g[1], g[2], 7, col, state === 'open' ? 0.2 : 0.12, 7); pools.add(l[0], l[1], l[2], 6, WARM, 0.2, 6);
+        glows.add(q.mark[0], q.mark[1] + 2.5, q.mark[2], 1.9 * big, col, state === 'open' ? 1.5 : 0.9); if (d > 300) continue; glows.add(q.lamp[0], q.lamp[1], q.lamp[2], 1.5, WARM, 0.5); const g = q.at(3.6, q.h.w + 1.4, 0.04), l = q.at(0, q.h.door - 1.5, 0.04); pools.add(g[0], g[1], g[2], 7, col, state === 'open' ? 0.2 : 0.12, 7); pools.add(l[0], l[1], l[2], 6, WARM, 0.2, 6);
         if (mine && K.shut < 0.98) { const p = q.at(0, q.h.door - 1, 0.05); pools.add(p[0], p[1], p[2], 6.4, WARM, 0.5 * (1 - K.shut), 8, q.h.o.h + Math.PI / 2); }
         if (!mine || K.phase !== 'held') { tint(q, 0.34, 0.22, 0.1, 0.06); continue; }
         // the held breath: sirens go by outside, and their light comes in between the slats. Slow: each colour comes round less than twice a second

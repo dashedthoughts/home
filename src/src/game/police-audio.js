@@ -47,7 +47,11 @@ export function createPoliceAudio(bus) {
     else if (name === 'safe-in' || name === 'safe-open' || name === 'safe-shut') { // a roller shutter: a run of slats over a drum, and the bar landing on the floor. Shut: only the rattle of a knock on it
       const down = name === 'safe-in', m = name === 'safe-shut' ? 5 : 26, len = name === 'safe-shut' ? 0.22 : 0.85; for (let i = 0; i < m; i++) { const at = (i / m) * len, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n.noise; b.type = 'bandpass'; b.frequency.value = 1500 + (i % 3) * 420 + (down ? -i : i) * 22; b.Q.value = 3; g.gain.setValueAtTime(0.2 * (0.6 + (i % 2) * 0.4), t + at); g.gain.exponentialRampToValueAtTime(0.0008, t + at + 0.05); s.connect(b); b.connect(g); g.connect(n.out); s.start(t + at, (i * 0.11) % 1, 0.07); }
       if (down) { tone('sine', 92, 38, 0.4, 0.42, len + 0.05); tone('square', 190, 90, 0.09, 0.09, len + 0.05); }
-    } else if (name === 'found') { tone('square', 700, 1050, 0.12, 0.09); tone('square', 700, 1050, 0.12, 0.09, 0.15); }
+    } else if (name === 'bust-in') { for (const [f, at] of [[98, 0], [147, 0.02], [174.6, 0.05], [196, 0.09]]) tone('sawtooth', f, f * 0.985, 2.6, 0.055, at); tone('sine', 84, 30, 1.3, 0.5); } // one low chord, let go of slowly
+    else if (name === 'bust-off') { tone('square', 1900, 700, 0.03, 0.16); tone('sine', 150, 60, 0.07, 0.35); tone('sawtooth', 74, 22, 0.75, 0.13, 0.05); tone('square', 1500, 600, 0.025, 0.1, 0.24); } // the relay, the engine running down, the lamps
+    else if (name === 'bust-walk') for (let i = 0; i < 4; i++) { const at = 0.08 + i * 0.66, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n.noise; b.type = 'bandpass'; b.frequency.value = i % 2 ? 1250 : 1050; b.Q.value = 1.2; g.gain.setValueAtTime(0.2, t + at); g.gain.exponentialRampToValueAtTime(0.0008, t + at + 0.09); s.connect(b); b.connect(g); g.connect(n.out); s.start(t + at, 0.2 + i * 0.13, 0.1); tone('sine', 105, 52, 0.09, 0.2, at); } // boots on wet road
+    else if (name === 'bust-stamp') { tone('sine', 130, 32, 0.6, 0.6); tone('square', 210, 60, 0.07, 0.2); tone('triangle', 2100, 1300, 0.12, 0.05, 0.01); }
+    else if (name === 'found') { tone('square', 700, 1050, 0.12, 0.09); tone('square', 700, 1050, 0.12, 0.09, 0.15); }
   }
   function quiet() { if (!N) return; const t = N.ac.currentTime; for (const h of N.horns) h.g.gain.setTargetAtTime(0, t, 0.12); N.heli.g.gain.setTargetAtTime(0, t, 0.15); }
   return { update, radio, cue, quiet };
