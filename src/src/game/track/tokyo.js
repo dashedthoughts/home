@@ -190,7 +190,7 @@ export default {
       SECTORS: [{ s: branches[0].s1 + 30, name: 'SHINJUKU' }, { s: at.drop.s1, name: 'SHIBA PARK' }, { s: at.lotin.s0, name: 'HARBOUR' }, { s: L, name: 'BAYSHORE' }],
       ATTRACT: [at.scramble.s0 - 170, at.gate.s0 - 40, at.ring2.s0 - 40, at.split.s0 + 120, at.ginza.s0 - 60, at.bridge.s0 - 20, at.wangan.s0 + 10],
       // The home page: on the avenue, the Tower dead ahead, five seconds short of the square at a town speed, held for `hold` seconds
-      HOME: { s: at.scramble.s0 - 154, V: 32, hold: 9 },
+      HOME: { s: at.scramble.s0 - 154, V: 32, hold: 9, to: at.out.s1 - 24 }, // to: there the picture fades and starts again from s, so only this much of the city has to stand behind the page
       FILE_SPOTS: [
         { p: 0, s: 300, x: 5.4 }, { p: 0, s: at.trees.s0 + 60, x: -4.2 }, { p: 1, s: 150, x: 0.4 }, { p: 0, s: at.offices.s0 + 190, x: 4 }, { p: 3, s: 250, x: 1.4 },
         { p: 0, s: at.ginza.s0 + 120, x: -5 }, { p: 4, s: 210, x: 2 }, { p: 0, s: at.bridge.s0 + 300, x: 4.4 }, { p: 2, s: 152, x: 0 }, { p: 0, s: at.wangan.s0 + 520, x: -4.8 },

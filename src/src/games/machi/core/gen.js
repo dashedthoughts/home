@@ -229,7 +229,7 @@ function vendingMachine(g, x, z, face, body = 'vendred') {
 }
 
 // ---------- the Tokyo corner ----------
-export function tokyo(seed = 1977) {
+export function tokyo(seed = 1977, unlit = false) { // unlit: the caller goes on building and lights it himself
   const w = new World(W, H, D);
   const g = new Gen(w, seed);
   ground(g, 'asphalt');
@@ -259,7 +259,7 @@ export function tokyo(seed = 1977) {
   g.meta.cat = { x: 16, z: 33 };
   g.meta.spawn = { x: 21, z: 46, yaw: -Math.PI / 2 }; // on the shotengai, looking east down the street
   w.meta = g.meta;
-  w.relight();
+  if (!unlit) w.relight();
   return w;
 }
 

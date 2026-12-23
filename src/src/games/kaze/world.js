@@ -19,24 +19,28 @@ const NEAR = 0, BACK = 1, GRASS = 2, FRONT = 3, TOP = 4;
 
 // ---------- pictures: files are fetched once per chapter, decoded only while they are near the lens ----------
 class Shelf {
-  constructor() { this.m = new Map(); this.half = false; this.tick = 0; }
+  constructor() { this.m = new Map(); this.half = false; this.tick = 0; this.line = []; this.lines = 0; this.go = false; }
   add(name, keep) {
     let e = this.m.get(name); if (e) return e;
     e = { name, blob: null, img: null, st: 0, seen: 0, keep, fade: 0, err: 0 }; this.m.set(name, e);
-    const url = BASE + name + (this.half ? '-h' : '') + '.webp';
-    if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
-      fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => { e.blob = b; e.st = 1; }).catch(() => { e.st = 9; });
-    } else if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { e.img = im; e.st = 3; e.keep = true; }; im.onerror = () => { e.st = 9; }; im.src = url; }
+    const url = e.url = BASE + name + (this.half ? '-h' : '') + '.webp';
+    if (typeof createImageBitmap === 'function' && typeof fetch === 'function') { this.line.push(e); this.send(); } else if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { e.img = im; e.st = 3; e.keep = true; }; im.onerror = () => { e.st = 9; }; im.src = url; }
     return e;
   }
+  // what the lens has asked for comes at once; the rest of the place one by one, when he is on the road (go) and nothing else is wanted
+  send() {
+    for (let i = 0; i < this.line.length && this.lines < 8; i++) if (this.line[i].want) this.bring(this.line.splice(i--, 1)[0], 'high');
+    while (this.go && this.line.length && this.lines < 2) this.bring(this.line.shift(), 'low');
+  }
+  bring(e, priority) { this.lines++; fetch(e.url, { priority }).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => { e.blob = b; if (e.st === 0) e.st = 1; }).catch(() => { if (e.st === 0) e.st = 9; }).then(() => { this.lines--; this.send(); }); }
   // the picture if it is ready, else null (and it starts to decode)
   get(name) {
-    const e = this.m.get(name); if (!e) return null; e.seen = this.tick;
+    const e = this.m.get(name); if (!e) return null; e.seen = this.tick; if (e.st === 0 && !e.want) { e.want = true; this.send(); }
     if (e.st === 1) { e.st = 2; createImageBitmap(e.blob).then((b) => { if (e.st === 2) { e.img = b; e.st = 3; e.fade = e.fade || 0; } else b.close && b.close(); }).catch(() => { e.st = e.err++ < 2 ? 1 : 9; }); }
     return e.st === 3 ? e : null;
   }
   sweep() { this.tick++; if (this.tick % 90) return; for (const e of this.m.values()) if (!e.keep && e.st === 3 && this.tick - e.seen > 480) { e.img.close && e.img.close(); e.img = null; e.st = 1; } }
-  drop(prefix) { for (const [k, e] of this.m) if (k.startsWith(prefix)) { if (e.img && e.img.close) e.img.close(); e.st = 8; this.m.delete(k); } }
+  drop(prefix) { for (const [k, e] of this.m) if (k.startsWith(prefix)) { if (e.img && e.img.close) e.img.close(); e.st = 8; this.m.delete(k); } this.line = this.line.filter((e) => e.st !== 8); }
 }
 
 // a pooled falling or drifting thing: leaf, petal, flake
@@ -73,7 +77,7 @@ export class World {
   // ---------- per frame ----------
   step(r, s, dt, mode) {
     this.dt = dt; this.t += dt; this.reduced = r.reduced;
-    const tk = Math.floor(this.t * (r.reduced ? 4 : HOLD)), ft = Math.floor(this.t * FLY); this.tick = tk; this.T = tk / (r.reduced ? 4 : HOLD); this.beat = ft !== this.ftick; this.ftick = ft; this.shelf.sweep(); this.setChapter(s.ch, r);
+    const tk = Math.floor(this.t * (r.reduced ? 4 : HOLD)), ft = Math.floor(this.t * FLY); this.tick = tk; this.T = tk / (r.reduced ? 4 : HOLD); this.beat = ft !== this.ftick; this.ftick = ft; this.shelf.sweep(); this.setChapter(s.ch, r); if (mode === 'play' && !this.shelf.go) { this.shelf.go = true; this.shelf.send(); }
     const v = r.v, fight = !!(s.arena || s.phase === 'standoff'), boss = s.arena && s.arena.boss;
     this.arenaK += ((fight ? 1 : 0) - this.arenaK) * (1 - Math.exp(-dt * 4)); this.calm += ((s.phase === 'standoff' ? 1 : 0) - this.calm) * (1 - Math.exp(-dt * 2));
     this.duel = r.red; this.duel2 = r.red2; void boss;

@@ -6,6 +6,9 @@ export const CELL = 380;
 export function* some(g) { const r = g && g.next ? yield* g : g; yield; return r; }
 /** run a stepwise builder to its end in one go */
 export const finish = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+// The home page drives one stretch of the lap: what can never come into view from there goes nowhere (place.js says what that is)
+const lost = { push() {}, length: 0 }, NOWHERE = { a: new Proxy({}, { get: () => lost }), idx: lost, get n() { return 0; }, set n(_v) {} };
+let scope = null; export const only = (f) => { scope = f; };
 class Buf {
   constructor(spec) { this.spec = spec; this.a = {}; for (const k in spec) this.a[k] = []; this.idx = []; this.n = 0; }
   geometry() {
@@ -18,6 +21,7 @@ class Buf {
 export class Batch {
   constructor(spec, cell = CELL) { this.spec = spec; this.cell = cell; this.cells = new Map(); }
   at(x, z) {
+    if (scope && !scope(x, z)) return NOWHERE;
     const k = `${Math.floor(x / this.cell)},${Math.floor(z / this.cell)}`;
     let b = this.cells.get(k);
     if (!b) this.cells.set(k, (b = new Buf(this.spec)));
@@ -44,6 +48,7 @@ const L1 = new THREE.Vector3(0.35, 0.8, 0.45).normalize();
 export const shade = (nx, ny, nz) => 0.5 + 0.32 * ny + 0.22 * (nx * L1.x + nz * L1.z);
 
 export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true, far = c) { // counter-clockwise from outside; far = colour of p1 and p2, when light changes along it
+  if (b === NOWHERE) return;
   e1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); e2.set(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
   if (e2.lengthSq() < 1e-9) e2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]); // a triangle written as a quad (the caps)
   nn.crossVectors(e1, e2).normalize();
@@ -54,6 +59,7 @@ export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true, far = c) { // co
 const v = new THREE.Vector3();
 /** a box through matrix m (unit cube centred at the origin) */
 export function box(b, m, c, glow = 0, bottom = true) {
+  if (b === NOWHERE) return;
   const P = [];
   for (const [x, y, z] of [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]]) { v.set(x / 2, y / 2, z / 2).applyMatrix4(m); P.push([v.x, v.y, v.z]); }
   const q = (a, bb, cc, d) => quad(b, P[a], P[bb], P[cc], P[d], c, glow);

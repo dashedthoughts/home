@@ -27,7 +27,7 @@ export function* buildMarks(ctx) {
 
   yield;
   // ---- the harbour bridge, hung on the road that is already there
-  { const B = SCENE.bridge, [A, C] = B.towers, x = (A.x + C.x) / 2, z = (A.z + C.z) / 2, mid = (A.s + C.s) / 2, h = A.h, W = SCENE.water.y, o = {};
+  if (!lite) { const B = SCENE.bridge, [A, C] = B.towers, x = (A.x + C.x) / 2, z = (A.z + C.z) / 2, mid = (A.s + C.s) / 2, h = A.h, W = SCENE.water.y, o = {};
     const deck = (u) => sample(main, mid + u, o).y - W + 0.02, span = C.s - A.s, opt = { span, side: Math.min(A.s - B.anchors[0].s, B.anchors[1].s - C.s) - 6, width: A.half * 2 + 4.2, towerH: 91, truss: 6.8, roadway: false, posts: false, deck, light: 1.12, hang: [-1, 1].map((e) => under(mid + e * (span / 2 + Math.min(A.s - B.anchors[0].s, B.anchors[1].s - C.s) + 7))) };
     hang(makeBridge({ ...opt, quality: q }), { x, y: W, z, ry: Math.PI / 2 - h }); yield;
     if (!phone) mirrored(makeBridge({ ...opt, quality: 'low', lod: false, light: 0.9 }), { x, y: W, z, ry: Math.PI / 2 - h });
@@ -46,7 +46,7 @@ export function* buildMarks(ctx) {
     ctx.done.railway = true; ctx.railLine = v.line; }
   yield;
 
-  yield* views(ctx); yield; yield* buildHighroad(ctx); yield* buildDaikoku(ctx); yield* buildBay(ctx); yield* buildWorks(ctx);
+  yield* views(ctx); yield; yield* buildHighroad(ctx); if (!lite) { yield* buildDaikoku(ctx); yield* buildBay(ctx); yield* buildWorks(ctx); } // the home page never gets to the water
   void lights; void placed;
 }
 

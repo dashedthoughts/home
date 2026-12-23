@@ -9,7 +9,7 @@ const SWATCH = {
 };
 
 // project artwork that should front a tile instead of the deck's first page
-const COVERS = { reelationships: 'cases/reelationships/cover.jpg' };
+const COVERS = { reelationships: 'cases/reelationships/cover-800.webp' };
 
 function inside(slug) {
   const body = caseStudies[slug] || [];
@@ -19,7 +19,7 @@ function inside(slug) {
   const video = body.some((b) => b[0] === 'video');
   const d = decks[0];
   const own = COVERS[slug];
-  const cover = own ? { src: ROOT + own, tall: false, full: true } : d ? { src: `${ROOT}${d.dir}/${d.files[0]}-800.jpg`, tall: d.ratio < 0.95 } : null;
+  const cover = own ? { src: ROOT + own, tall: false, full: true } : d ? { src: `${ROOT}${d.dir}/${d.files[0]}-800.webp`, tall: d.ratio < 0.95 } : null;
   const parts = [pages ? (decks.length > 1 ? `${decks.length} decks · ${pages} pages` : `${pages}-page deck`) : null, live ? 'live prototype' : null, video ? 'demo' : null].filter(Boolean);
   return { cover, label: parts.join(' · ') };
 }

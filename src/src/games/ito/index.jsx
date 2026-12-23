@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MISSIONS, medalFor, better } from './sim/missions.js';
 import { STORY } from './story.js';
+import { loadFonts } from './render/fonts.js';
+
+const engine = () => import('./engine.js'); engine().catch(() => {}); // on its way as soon as this file is here
 
 const KEY = 'nc2:ito3';
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -43,16 +46,17 @@ export default function Ito({ onExit }) {
   useEffect(() => {
     let disposed = false, eng = null;
     (async () => {
-      const [{ createIto, webglOk }, { loadFonts }] = await Promise.all([import('./engine.js'), import('./render/textures.js')]);
+      const fonts = loadFonts(), { createIto, webglOk } = await engine();
       if (disposed) return;
       if (!webglOk()) { setScreen('nogl'); return; }
-      await loadFonts();
+      await fonts;
       if (disposed || !canvasRef.current) return;
       const saved = load(KEY, {}), b = saved.best || {};
       try {
         eng = createIto(canvasRef.current, { reduced: reducedMotion(), settings: { ...DEFAULT_SETTINGS, ...saved.settings }, ghosts: ghosts(), coach: b.first == null, finished: b.dawn != null, onEvent: (e) => onEventRef.current(e), onHud: (d) => hudRef.current && hudRef.current(d) });
       } catch (err) { console.warn('ITO: WebGL setup failed', err); setScreen('nogl'); return; }
       if (saved.cranes) { const c = eng.S.cranes; saved.cranes.split('').forEach((x, i) => { if (x === '1' && i < c.length) c[i] = 1; }); eng.S.craneCount = [...c].filter(Boolean).length; }
+      await eng.ready; if (disposed) return;
       engineRef.current = eng;
       setScreen('title');
       window.__game = {

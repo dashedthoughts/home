@@ -199,7 +199,7 @@ function Analog({ t }) {
 
 // ---------------------------------------------------------------- drive controls: scene + speed
 const SCENES = [['outrun', 'Outrun'], ['tokyo', 'Midnight Tokyo'], ['dusk', 'Dusk'], ['midnight', 'Neon Blue'], ['dawn', 'Dawn']];
-function Drive({ engine, dim, setDim, vibe, setVibe }) {
+function Drive({ engine, asleep, wake, dim, setDim, vibe, setVibe }) {
   const [scene, setScene] = useState(load('chillScene', 'outrun'));
   const [speed, setSpeed] = useState(load('chillSpeed', 0.8));
   useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine]);
@@ -216,6 +216,7 @@ function Drive({ engine, dim, setDim, vibe, setVibe }) {
       </label>
       <label className="ch-rng"><span>Cruise</span><input type="range" min="0.25" max="1.3" step="0.05" value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Cruising speed" /><b>{Math.round(speed * 252)}</b></label>
       <label className="ch-rng"><span>Dim</span><input type="range" min="0" max="0.75" step="0.05" value={dim} onChange={(e) => { setDim(+e.target.value); save('chillDim', +e.target.value); }} aria-label="Dim the screen" /></label>
+      {asleep && <button type="button" className="ch-vibe" onClick={wake}>Start the drive</button>}
       <button type="button" className="ch-vibe" aria-pressed={vibe} onClick={() => setVibe((v) => !v)}>{vibe ? 'Show' : 'Vibe'} <kbd>H</kbd></button>
     </div>
   );
@@ -234,8 +235,9 @@ function Notes() {
   );
 }
 
-// ---------------------------------------------------------------- music: any YouTube link; Nightcall by default (official upload)
-const DEFAULT_SONG = { v: 'MV_3Dpw-BRY', list: 'RDMV_3Dpw-BRY', title: 'Nightcall Mix', by: 'YouTube Mix · Kavinsky' };
+// ---------------------------------------------------------------- music: any YouTube link; Roadgame by default. YouTube is not touched before somebody presses play
+const DEFAULT_SONG = { v: 'N8ZAx_OvKpM', title: 'Roadgame', by: 'Kavinsky' };
+const OLD = 'MV_3Dpw-BRY'; // the default before this one: its owner does not let other sites play it
 const parseYT = (str) => {
   const list = String(str).match(/[?&]list=([\w-]+)/);
   const v = String(str).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || String(str).match(/^([\w-]{11})$/);
@@ -246,24 +248,30 @@ const ytSrc = (s) => (s.list
   : `https://www.youtube-nocookie.com/embed/${s.v}?autoplay=1&loop=1&playlist=${s.v}&rel=0`);
 
 function Music() {
-  const [song, setSong] = useState(() => { const x = load('song2', null); return x && (x.v || x.list) ? x : DEFAULT_SONG; });
+  const [song, setSong] = useState(() => { const x = load('song2', null); return x && (x.v || x.list) && x.v !== OLD ? x : DEFAULT_SONG; });
+  const [on, setOn] = useState(false);
   const [draft, setDraft] = useState('');
   const pick = (e) => {
     e.preventDefault();
     const r = parseYT(draft.trim());
     if (!r) return;
     const next = { ...r, title: r.list ? 'Your mix' : 'Your track', by: 'YouTube' };
-    setSong(next); save('song2', next); setDraft('');
+    setSong(next); save('song2', next); setDraft(''); setOn(true);
     if (r.v) fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${r.v}&format=json`).then((x) => x.json()).then((j) => { const n = { ...next, title: j.title, by: j.author_name }; setSong(n); save('song2', n); }).catch(() => {});
   };
   return (
     <section className="ch-card ch-music" aria-label="Music">
       <span className="ch-k">NOW PLAYING <i>{song.title}</i></span>
-      <iframe className="ch-yt" src={ytSrc(song)} title={`${song.title} · ${song.by}`} allow="autoplay; encrypted-media" />
+      {on ? <iframe className="ch-yt" src={ytSrc(song)} title={`${song.title} · ${song.by}`} allow="autoplay; encrypted-media" /> : (
+        <button type="button" className="ch-cover ch-cover--front" onClick={() => setOn(true)} aria-label={`Play ${song.title}, ${song.by}, on YouTube`}>
+          <span className="ch-cover__t"><b>{song.title}</b><i>{song.by} · YouTube</i></span>
+          <span className="ch-cover__play" aria-hidden="true">▶</span>
+        </button>
+      )}
       <form className="ch-pick" onSubmit={pick}>
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste a YouTube video, playlist or Mix" aria-label="YouTube link" />
         <button type="submit" className="ch-btn">LOAD</button>
-        {song.list !== DEFAULT_SONG.list && <button type="button" className="ch-btn" title="Back to Nightcall" aria-label="Back to Nightcall" onClick={() => { setSong(DEFAULT_SONG); save('song2', DEFAULT_SONG); }}>↺</button>}
+        {(song.v !== DEFAULT_SONG.v || song.list) && <button type="button" className="ch-btn" title="Back to Roadgame" aria-label="Back to Roadgame" onClick={() => { setSong(DEFAULT_SONG); save('song2', DEFAULT_SONG); }}>↺</button>}
       </form>
     </section>
   );
@@ -295,6 +303,7 @@ export default function Chill() {
   const canvas = useRef(null);
   const [now, setNow] = useState(new Date());
   const [rain, setRain] = useState(false);
+  const [asleep, setAsleep] = useState(false); // a data saver or a small machine keeps the still picture until asked
   const [dim, setDim] = useState(load('chillDim', 0.2));
   const [vibe, setVibe] = useState(false);
   const [shown, setShown] = useState(() => load('chillShown', { timer: true, search: true, music: true, notes: true }));
@@ -343,8 +352,10 @@ export default function Chill() {
         ref={canvas}
         mode="attract"
         lockTime
+        polite
         autoPause
         className="chill__bg"
+        onState={(s) => setAsleep(s === 'still')}
         config={{ time: load('chillScene', 'outrun'), cruise: load('chillSpeed', 0.8), weather: rain ? 'rain' : 'clear', difficulty: 'chill', effects: 'full', signs: 'tokyo', car: load('chillRide', 'wedge') }}
         label="Ambient backdrop: a car on autopilot down a sunset highway"
       />
@@ -380,7 +391,7 @@ export default function Chill() {
       </aside>
 
       <div className="ch-bottom">
-        <Drive engine={engine} dim={dim} setDim={setDim} vibe={vibe} setVibe={setVibe} />
+        <Drive engine={engine} asleep={asleep} wake={() => canvas.current?.wake()} dim={dim} setDim={setDim} vibe={vibe} setVibe={setVibe} />
         <nav className="ch-dock" aria-label="Show or hide tools">
           {[['timer', '◷', 'Timer'], ['search', '⌕', 'Search'], ['music', '♪', 'Music'], ['notes', '✎', 'Notes']].map(([k, g, n]) => (
             <button key={k} type="button" aria-pressed={!!shown[k]} className={shown[k] ? 'on' : ''} onClick={() => toggle(k)} title={`${shown[k] ? 'Hide' : 'Show'} ${n}`}>

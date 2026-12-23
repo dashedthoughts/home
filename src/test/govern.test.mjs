@@ -1,0 +1,27 @@
+// The automatic sharpness against made-up machines and a made-up clock. Cost of a picture = fixed + per million points x points.
+import assert from 'node:assert/strict'; import { createGovernor, FLOOR } from '../src/game/govern.js';
+const SCREEN = 1707 * 1067, RATIO = 1.5, BASE = 1.25e6, SHARP = Math.sqrt(2.6);
+/** drive a machine for so many seconds. card(points in millions, second) -> ms of the card's time; page: ms of the page's own work; clock: does the browser lend the card's clock */
+function run({ card, page = () => 4, clock = true, hz = 60, scale = 1, secs = 20, quality = null }) {
+  let base = BASE, plain = Math.sqrt(base / SCREEN), t = 0, low = 0; const G = createGovernor({ top: SHARP, scale, budget: 13, canLow: true }), log = [], late = [], tick = 1000 / hz, q = [];
+  while (t < secs * 1000) {
+    const pr = Math.min(RATIO, plain * G.scale), mp = (SCREEN * pr * pr) / 1e6, c = card(mp, t / 1000), work = Math.max(c, page(t / 1000)), gap = Math.ceil(work / tick - 0.001) * tick; // the screen waits for whole refreshes
+    t += gap; q.push(c); late.push([t, gap]); const r = G.frame(t, gap, clock && q.length > 3 ? q.shift() : null, RATIO / plain);
+    if (r) { if (r.low) { low++; base = 0.72e6; plain = Math.sqrt(base / SCREEN); } log.push([+(t / 1000).toFixed(2), +G.scale.toFixed(2)]); quality?.(); }
+  }
+  const pr = Math.min(RATIO, plain * G.scale), end = (SCREEN * pr * pr) / 1e6; return { log, low, end, pr, ms: card(end, secs), late, slowSecs: late.filter(([a, g]) => g > 20).reduce((a, [, g]) => a + g, 0) / 1000 };
+}
+const say = (n, r) => console.log(`${n}: ${r.end.toFixed(2)} Mpx at ${r.pr.toFixed(2)}, card ${r.ms.toFixed(1)} ms, ${r.log.length} changes ${JSON.stringify(r.log)}, ${r.slowSecs.toFixed(1)} s of slow frames${r.low ? ', went to LOW' : ''}`);
+
+{ const r = run({ card: (m) => 1 + m * 1.1, scale: SHARP }); say('RTX 4070', r); assert.equal(r.log.length, 0, 'a strong card is left alone'); assert.ok(r.pr >= 1.33, 'and gets all it may climb to'); }
+{ const r = run({ card: (m) => 2 + m * 9, scale: 0.9 }); say('Intel', r); assert.ok(r.ms <= 14.6 && r.ms > 7.5, 'fits its budget and uses it'); assert.ok(r.log.length <= 3, 'finds its level and stays'); assert.ok(r.slowSecs < 0.5); }
+{ const r = run({ card: (m) => 4 + m * 26, scale: 0.9 }); say('very slow', r); assert.ok(r.low === 1, 'goes to LOW when smaller is not enough'); assert.ok(r.log.find(([, s]) => s < 0.9)[0] < 0.6, 'the first step comes within 0.6 s'); assert.ok(r.log.length < 9, 'no hunting'); }
+{ const r = run({ card: (m) => (2 + m * 5) * 2.4, scale: SHARP }); say('strong by name, busy', r); assert.ok(r.log[0][0] < 0.7, 'it notices at once'); assert.ok(r.ms < 14.6); assert.ok(r.slowSecs < 1.2); }
+{ const r = run({ card: (m, t) => (2 + m * 3) * (t > 5 && t < 12 ? 3 : 1), scale: 1.2, secs: 90 }); say('something else took the card for 7 s', r); assert.ok(r.end > 1.9, 'and it recovers'); }
+{ const r = run({ card: (m) => 2 + m * 14, clock: false, scale: 1 }); say('no clock, slow card', r); assert.ok(r.slowSecs < 2.5, 'gaps tell too, only later'); assert.ok(r.log.length <= 8); }
+{ const r = run({ card: (m) => 1 + m, page: () => 25, clock: false, scale: 1, secs: 25 }); say('no clock, slow page', r); assert.ok(r.end >= 1.2, 'it is not the pixels, so they come back'); }
+{ const r = run({ card: (m) => 1 + m, page: () => 25, scale: 1, secs: 25 }); say('clock, slow page', r); assert.equal(r.log.filter(([, s]) => s < 1).length, 0, 'the card is not to blame and stays sharp'); }
+{ const r = run({ card: (m) => 1 + m * 1.5, hz: 240, scale: SHARP }); say('240 Hz', r); assert.ok(r.pr >= 1.33); }
+{ const r = run({ card: (m) => 300 + m * 500, clock: false, scale: 1, secs: 60 }); say('no graphics card at all', r); assert.equal(r.low, 1); assert.ok(r.log[0][0] < 14); }
+{ const G = createGovernor({ scale: 1, top: 1.6 }); let r = null; for (let t = 0; t < 400; t += 16) r ||= G.frame(t, 16, 9); assert.equal(G.frame(9000, 8600, null), null, 'coming back to the page is not a slow frame'); assert.ok(FLOOR < 1); }
+console.log('ok: the picture finds its size');

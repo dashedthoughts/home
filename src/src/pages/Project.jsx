@@ -34,6 +34,12 @@ function shape(body) {
 }
 
 const HANDHELD = '(max-width: 1000px), (pointer: coarse)';
+// the same three sizes for every deck page: 160 for the strip, 800 and 1600 for the stage (tools/webp.py)
+const page = (d, k, w) => `${ROOT}${d.dir}/${d.files[k]}${w === 1600 ? '' : `-${w}`}.webp`;
+const SIZES = '(max-width: 1000px) 100vw, 62vw';
+const early = (d, k) => { const im = new Image(); im.sizes = SIZES; im.srcset = `${page(d, k, 800)} 800w, ${page(d, k, 1600)} 1600w`; };
+/** somebody is pointing at this file: its first page can start coming */
+export function ahead(slug) { const d = shape(caseStudies[slug] || []).items[0]; if (d?.kind === 'deck') early(d.data, 0); }
 const upright = () => window.innerHeight > window.innerWidth;
 
 function DeckStage({ d }) {
@@ -48,7 +54,7 @@ function DeckStage({ d }) {
   const [pinched, setPinched] = useState(false);
   const tall = d.ratio < 0.95;
   const n = d.files.length;
-  const src = (k, w) => `${ROOT}${d.dir}/${d.files[k]}${w === 800 ? '-800' : ''}.jpg`;
+  const src = (k, w) => page(d, k, w);
   const go = useCallback((k) => setI((cur) => Math.max(0, Math.min(n - 1, typeof k === 'function' ? k(cur) : k))), [n]);
 
   useEffect(() => {
@@ -61,12 +67,10 @@ function DeckStage({ d }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
   useEffect(() => {
-    // keep the active thumbnail in view, preload the neighbours
+    // keep the active thumbnail in view
     // scroll the strip itself; scrollIntoView would also scroll the page
     const el = strip.current, li = el?.children[i];
     if (el && li) el.scrollTo({ left: li.offsetLeft - (el.clientWidth - li.offsetWidth) / 2, behavior: calm() ? 'instant' : 'smooth' });
-    [i + 1, i - 1].filter((k) => k >= 0 && k < n).forEach((k) => { const im = new Image(); im.src = src(k, 1600); });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
   const full = () => {
@@ -106,15 +110,21 @@ function DeckStage({ d }) {
     <div className="deckstage" ref={stage}>
       <div
         className={`deckstage__view ${tall ? 'is-tall' : ''}`}
-        style={{ '--ratio': d.ratio }}
+        style={{ '--ratio': d.ratio, ...(!tall && { containerType: 'size' }) }}
         {...(tall ? { tabIndex: 0, role: 'region', 'aria-label': `${d.label}, page ${i + 1}, scrollable` } : {})}
         {...finger(false)}
       >
         <img
           key={i}
           src={src(i, 800)}
+          width={1600}
+          height={Math.round(1600 / d.ratio)}
+          fetchpriority="high"
+          onLoad={() => [i + 1, i - 1].filter((k) => k >= 0 && k < n).forEach((k) => early(d, k))}
           srcSet={`${src(i, 800)} 800w, ${src(i, 1600)} 1600w`}
-          sizes="(max-width: 1000px) 100vw, 62vw"
+          sizes={SIZES}
+          // its own place from the start, with the strip's small copy in it until the page itself is there
+          style={{ ...(!tall && { width: `min(100cqw, 100cqh * ${d.ratio}, 1600px)` }), aspectRatio: d.ratio, backgroundImage: `url("${src(i, 160)}")`, backgroundSize: '100% 100%' }}
           alt={`${d.label}, page ${i + 1} of ${n}`}
           draggable="false"
         />
@@ -127,7 +137,7 @@ function DeckStage({ d }) {
           {d.files.map((f, k) => (
             <li key={f}>
               <button type="button" className={k === i ? 'on' : ''} onClick={() => go(k)} aria-label={`Page ${k + 1}`} aria-current={k === i ? 'true' : undefined}>
-                <img src={src(k, 800)} alt="" loading="lazy" decoding="async" />
+                <img src={src(k, 160)} alt="" loading="lazy" decoding="async" />
               </button>
             </li>
           ))}

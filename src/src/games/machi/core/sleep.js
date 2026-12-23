@@ -37,7 +37,7 @@ let cache = null;
 // { world (asleep), patches: { region: [x, y, z, asleepId, awakeId, ...] } }
 export function sleepingBlock() {
   if (!cache) {
-    const w = tokyo(); // built once, then copied: the block is asked for three times while the game starts
+    const w = tokyo(undefined, true); // built once, then copied: the block is asked for three times while the game starts
     const patches = {}, seen = new Uint8Array(w.N);
     for (const [name, r] of Object.entries(REGIONS)) {
       const p = []; const [x0, y0, z0, x1, y1, z1] = r.box;

@@ -60,7 +60,7 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
   yield* L.steps(structMaterial({ side: 2, haze: 0.34 }), add);
   const at = map.at; yield;
   return {
-    lights: kit.lights, glints, signs: ctx.signs, yard: true, air: air.bake(), before: ctx.before,
+    lights: kit.lights, glints, signs: ctx.signs, yard: true, air: air.bake(), before: ctx.before, forget() { buildStreets.stats = null; }, // or the numbers for the tests keep the whole town in memory
     tick(dt, clock, state, calm, camera, reach = 1400) {
       const p = camera.position;
       for (const h of hung) { const d = Math.hypot(h.x - p.x, h.z - p.z) - h.r, on = d < (h.far > 1e5 ? 1e9 : Math.min(h.far, reach)) && (!h.when || h.when(d)); h.g.visible = h.was = on; if (on && h.update) h.update(dt, clock, state, camera); }

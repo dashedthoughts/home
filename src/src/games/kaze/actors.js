@@ -6,6 +6,7 @@ import { INK, clamp, lerp, ribbon, brushTex, makeCanvas } from './brush.js';
 import { inkSheet } from './bristle.js';
 import { P as PT, standoffPose } from './sim.js';
 import { SIZE, ATK, ARMS } from './data.js';
+import { PACKS } from './packs.js';
 
 export const SC = 1.15; // world units per drawing unit: hat top about 122
 export const sizeOf = (who) => SIZE[who.startsWith('x_') ? who.slice(2) : who] || 1; // how tall he stands beside the ronin (data.js)
@@ -13,34 +14,60 @@ const BASE = 'media/kaze/fig/', PX = { d: 3, m: 1.6 };
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- packs ----------
+// The file of a pack lies in parts, in the order they are needed (packs.js). A part comes by itself, as a byte range, and every clip can be
+// decoded as soon as its own bytes are there. A server that knows no ranges sends the whole file, and that is fine too.
 class Pack {
   constructor(who, tier, shelf) {
-    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.none = 0; this.want = new Set(); this.stood = false; this.fetch();
+    this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.none = 0; this.want = new Set(); this.stood = false;
+    const P = PACKS[who] && PACKS[who][tier]; this.v = P ? P[0] : ''; this.ends = P ? P.slice(1) : [Infinity]; this.has = this.ends.map(() => 0); /* 0 not here, 1 on its way, 2 here */ this.rush = new Set(); this.wait = false;
   }
-  fetch() {
-    if (typeof fetch !== 'function' || this.gone || this.clips || this.busy) return; this.busy = 1; clearTimeout(this.again);
-    fetch(BASE + this.who + '.' + this.tier + '.bin').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((buf) => {
-      if (this.gone) return;
-      const n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-      for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.st = 0; c.seen = 0; c.bytes = c.size[0] * c.size[1] * 4; c.buf = new Uint8Array(buf, 4 + n + c.o[0], c.o[1]); }
-      this.clips = J; for (const k of this.want) this.warm(k);
-    }).catch((e) => { this.err++; if (/^4/.test(e && e.message) && ++this.none > 2) this.gone = true; if (!this.gone) this.again = setTimeout(() => this.fetch(), Math.min(8000, 600 * 2 ** Math.min(this.err, 5))); }).then(() => { this.busy = 0; }); // it never gives up, a tunnel ends; only a pack the server does not have is let go after three askings
+  get whole() { return this.has.every((h) => h === 2); }
+  // the part that is to come next of those asked for: the first one brings the index, so it goes before the others
+  next(i) { if (this.gone || this.wait || this.has.includes(1) || this.has[i] === 2) return -1; return this.clips ? i : 0; }
+  need(i) { if (this.gone || this.has[i] === 2 || this.rush.has(i)) return; this.rush.add(i); this.shelf.send(); }
+  fetch(i, rush) {
+    if (typeof fetch !== 'function' || this.gone) return; this.has[i] = 1; const S = this.shelf, from = i ? this.ends[i - 1] : 0, to = this.ends[i]; S.lines++; clearTimeout(this.again); this.stop = typeof AbortController === 'function' ? new AbortController() : null;
+    const o = { priority: rush ? 'high' : 'low' }; if (this.stop) o.signal = this.stop.signal; if (this.ends.length > 1) o.headers = { Range: `bytes=${from}-${to - 1}` };
+    fetch(BASE + this.who + '.' + this.tier + '.bin' + (this.v ? '?v=' + this.v : ''), o).then(async (r) => {
+      if (!r.ok) throw new Error(r.status); const at = r.status === 206 ? from : 0, all = r.status !== 206, size = all ? this.ends[this.ends.length - 1] : to - from; let buf = null, n = 0;
+      if (r.body && r.body.getReader && size < 1e9) { const R = r.body.getReader(); buf = new Uint8Array(size); for (;;) { const { done, value } = await R.read(); if (this.gone) { R.cancel().catch(() => {}); return; } if (done) break; if (n + value.length > buf.length) { const b = new Uint8Array(n + value.length + 65536); b.set(buf.subarray(0, n)); buf = b; } buf.set(value, n); n += value.length; this.open(buf, at, n); } }
+      else { buf = new Uint8Array(await r.arrayBuffer()); n = buf.length; if (this.gone) return; this.open(buf, at, n); }
+      if (!this.clips || (size < 1e9 && n < size)) throw new Error('cut short'); this.err = 0;
+      if (all) this.has.fill(2); else this.has[i] = 2; for (let k = 0; k < this.has.length; k++) if (this.has[k] === 2) this.rush.delete(k);
+    }).catch((e) => { this.err++; if (/^4/.test(e && e.message) && ++this.none > 2) this.gone = true; if (!this.gone) { this.wait = true; this.again = setTimeout(() => this.retry(), Math.min(8000, 600 * 2 ** Math.min(this.err, 5))); } }).then(() => { S.lines--; if (this.has[i] === 1) this.has[i] = 0; S.send(); }); // it never gives up, a tunnel ends; only a pack the server does not have is let go after three askings
   }
-  warm(k) { if (!this.clips) { this.want.add(k); return; } const c = this.clips[k]; if (c) this.shelf.decode(c); }
+  retry() { clearTimeout(this.again); if (this.wait) { this.wait = false; this.shelf.send(); } }
+  // n bytes of the file, from `at` on, are in buf: take out the index, then every clip that is complete
+  open(buf, at, n) {
+    if (!this.clips) {
+      if (at || n < 4) return; const len = new DataView(buf.buffer, buf.byteOffset).getUint32(0, true); if (n < 4 + len) return; const J = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len)));
+      for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.st = 0; c.seen = 0; c.bytes = c.size[0] * c.size[1] * 4; c.buf = null; c.a = 4 + len + c.o[0]; c.b = c.a + c.o[1]; c.part = this.ends.findIndex((e) => c.b <= e); }
+      this.clips = J;
+    }
+    for (const k in this.clips) { const c = this.clips[k]; if (!c.buf && c.a >= at && c.b <= at + n) { c.buf = buf.subarray(c.a - at, c.b - at); if (this.want.delete(k)) this.shelf.decode(c); } }
+  }
+  warm(k) { const c = this.clips && this.clips[k]; if (c && c.buf) this.shelf.decode(c); else if (!this.clips || c) this.want.add(k); }
 }
 export class Cast {
-  constructor() { this.tier = 'd'; this.p = new Map(); this.live = []; this.bytes = 0; this.tick = 0; this.q = []; this.busy = 0; this.back = () => { for (const p of this.p.values()) p.fetch(); }; if (typeof addEventListener === 'function') addEventListener('online', this.back); }
-  dispose() { this.chapter([]); this.q.length = 0; if (typeof removeEventListener === 'function') removeEventListener('online', this.back); }
+  constructor() { this.tier = 'd'; this.p = new Map(); this.live = []; this.bytes = 0; this.tick = 0; this.q = []; this.busy = 0; this.lines = 0; this.plan = null; this.back = () => { for (const p of this.p.values()) p.retry(); }; if (typeof addEventListener === 'function') addEventListener('online', this.back); }
+  dispose() { this.chapter([]); this.plan = []; this.q.length = 0; if (typeof removeEventListener === 'function') removeEventListener('online', this.back); }
   pick(k, dpr) { // the small set is for thin lines and small machines. A phone gets the full drawings (a duel stands closer than the small ones can bear) and a smaller purse
     const mem = typeof navigator !== 'undefined' && navigator.deviceMemory, save = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
     const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600;
     this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.cap = phone ? 220e6 : this.tier === 'd' ? 380e6 : 150e6; void dpr;
   }
-  pack(who) { let p = this.p.get(who); if (!p) { p = new Pack(who, this.tier, this); this.p.set(who, p); } return p; }
-  // fetch what the chapter needs, drop what it does not
-  chapter(list) { for (const w of list) this.pack(w); for (const [k, p] of this.p) if (!list.includes(k)) { p.gone = true; clearTimeout(p.again); if (p.clips) for (const n in p.clips) this.free(p.clips[n]); this.p.delete(k); } }
+  pack(who) { let p = this.p.get(who); if (!p) { p = new Pack(who, this.tier, this); this.p.set(who, p); if (!this.plan) p.need(0); } return p; }
+  // what is to come, in the order it is needed: [who, part], or [who] for all of him (render.js, order). Two lines at a time; what somebody is waiting for goes before everything
+  order(plan) { this.plan = plan; this.send(); }
+  send() {
+    let i = 0; for (const p of this.p.values()) for (const k of p.rush) { const n = p.next(k); if (n >= 0 && this.lines < 6) p.fetch(n, true); if (!p.gone) i++; }
+    if (i || !this.plan) return;
+    for (const [who, k] of this.plan) { if (this.lines >= 2) return; const p = this.pack(who); for (let j = k || 0; j < (k == null ? p.ends.length : k + 1); j++) { const n = p.next(j); if (n >= 0) { p.fetch(n, false); break; } } }
+  }
+  // the packs of a chapter; the others go
+  chapter(list) { this.plan = this.plan || []; for (const [k, p] of this.p) if (!list.includes(k)) { p.gone = true; clearTimeout(p.again); if (p.stop) p.stop.abort(); if (p.clips) for (const n in p.clips) this.free(p.clips[n]); this.p.delete(k); } }
   free(c) { if (c.st === 3) { c.bmp.close && c.bmp.close(); this.bytes -= c.bytes; } c.bmp = null; c.st = 0; const i = this.live.indexOf(c); if (i >= 0) this.live.splice(i, 1); }
-  decode(c) { if (c.st || this.tick < (c.later || 0)) return; c.st = 1; this.q.push(c); this.pump(); }
+  decode(c) { if (!c.buf) { c.pack.want.add(c.name); c.pack.need(c.part); return; } if (c.st || this.tick < (c.later || 0)) return; c.st = 1; this.q.push(c); this.pump(); }
   pump() {
     while (this.busy < 3 && this.q.length) {
       const c = this.q.shift(); if (c.st !== 1) continue; c.st = 2; this.busy++;
@@ -48,11 +75,12 @@ export class Cast {
     }
   }
   trim() { if (this.bytes < this.cap) return; const L = this.live.slice().sort((a, b) => a.seen - b.seen); for (const c of L) { if (this.bytes < this.cap * 0.85 || this.tick - c.seen < 240) break; this.free(c); } }
-  get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = this.tick; return c; }
+  get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); p.need(0); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = this.tick; return c; }
   has(who, name) { const p = this.p.get(who); return !p || !p.clips || !!p.clips[name]; }
-  // can he be drawn standing? asked once at his entrance: after that he always has a drawing to hold
-  stands(who) { const p = this.pack(who); if (p.stood || p.gone) return true; if (!p.clips) { p.want.add('idle'); return false; } const c = p.clips.idle; if (!c || c.st === 3 || c.bad > 3) return (p.stood = true); this.decode(c); return false; }
-  ready(who) { const p = this.p.get(who); return !!(p && p.clips); }
+  // can he be drawn, and has he everything he fights with (the first `parts` parts, or all of him)? asked once at his entrance: after that he always has a drawing to hold
+  stands(who, parts = 99) { const p = this.pack(who); if (p.stood || p.gone) return true; let all = true; for (let i = 0; i < p.ends.length && i < parts; i++) if (p.has[i] !== 2) { p.need(i); all = false; } if (!p.clips) { p.want.add('idle'); return false; } if (!all) { p.warm('idle'); return false; } const c = p.clips.idle; if (!c || c.st === 3 || c.bad > 3) return (p.stood = true); this.decode(c); return false; }
+  all(who) { const p = this.p.get(who); return !!(p && p.clips && p.whole); } // every drawing of him is here
+  ready(who) { const p = this.p.get(who); return !!(p && p.clips); } // his index is here: his drawings can be asked for
 }
 
 export const frameAt = (c, t) => {
@@ -99,7 +127,7 @@ const owns = (cast, who, n) => { const p = cast.p.get(who); return !!(p && p.cli
 const lasts = (cast, who, n, d) => { const p = cast.p.get(who), c = p && p.clips && p.clips[n]; return c ? c.dur : d; };
 function other(cast, fig, n, key) { // choose once per move, never the one he used last
   const V = OTHER[n]; if (!V) return n; const m = fig.vm || (fig.vm = {}); if (fig.vk === key && fig.vo === n && fig.vn) return fig.vn;
-  const all = V.filter((q) => owns(cast, 'ren', q)), C = all.length && cast.p.get('ren').clips; for (const q of all) if (C[q].st !== 3) cast.get('ren', q); // a drawing still wet is put to dry for the next time
+  const all = V.filter((q) => owns(cast, 'ren', q)), C = all.length && cast.p.get('ren').clips; for (const q of all) if (C[q].st !== 3 && C[q].buf !== null) cast.get('ren', q); // a drawing still wet is put to dry for the next time
   const L = all.filter((q) => q !== m[n] && C[q].st === 3), v = L.length ? L[(Math.random() * L.length) | 0] : n; fig.vk = key; fig.vo = n; fig.vn = m[n] = v; return v;
 }
 export function chooseRonin(r, s, p, fig, dt, mode) {
@@ -167,7 +195,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
 }
 
 // which set of drawings: the blade's, or those of the weapon in his hands (rites and standoffs always belong to the blade)
-export function roninSet(cast, s, p, sel) { const w = ARMS[p.arm] && ARMS[p.arm].fig; return w && s.phase !== 'standoff' && s.phase !== 'ending' && sel && cast.ready(w) && cast.p.get(w).clips[sel.n] ? w : 'ren'; }
+export function roninSet(cast, s, p, sel) { const w = ARMS[p.arm] && ARMS[p.arm].fig; return w && s.phase !== 'standoff' && s.phase !== 'ending' && sel && cast.all(w) && cast.p.get(w).clips[sel.n] ? w : 'ren'; }
 
 // ---------- which drawing: everyone else ----------
 const ALIAS = { combo: ['cut'], dthrust: ['thrust', 'rthrust', 'cut'], thrust: ['thrust', 'rthrust'], rthrust: ['rthrust', 'thrust'], cut2: ['cut2', 'cut'], bash: ['bash', 'overhead'], sweep: ['sweep', 'cut2', 'cut'], lunge: ['lunge', 'rthrust', 'thrust'], overhead: ['overhead', 'cut'] };

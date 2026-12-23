@@ -43,11 +43,11 @@
   --success: var(--c-acid);      /* pickups, "online", decrypted */
   --fill-deep: var(--c-night);
 
-  /* ---- type ---- */
+  /* ---- type ("Hold" is the visitor's own font, cut to the same measure until ours lands: styles/type.css) ---- */
   --f-name: 'NEMESYS', 'Rajdhani', sans-serif;
-  --f-display: 'Rajdhani', 'Chakra Petch', sans-serif;
-  --f-body: 'Chakra Petch', system-ui, sans-serif;
-  --f-mono: 'Share Tech Mono', ui-monospace, monospace;
+  --f-display: 'Rajdhani', 'Rajdhani Hold', 'Chakra Petch', sans-serif;
+  --f-body: 'Chakra Petch', 'Chakra Petch Hold', system-ui, sans-serif;
+  --f-mono: 'Share Tech Mono', 'Share Tech Mono Hold', ui-monospace, monospace;
   --fs-hero: clamp(3rem, 9vw, 7.5rem);
   --fs-h1: clamp(2.25rem, 5vw, 3.75rem);
   --fs-h2: clamp(1.75rem, 3.2vw, 2.5rem);

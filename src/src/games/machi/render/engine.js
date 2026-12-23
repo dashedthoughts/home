@@ -1,5 +1,6 @@
 // MACHI renderer: chunk meshes, sky, entities, particles, overlays and a light post pass. One per game.
 import * as THREE from 'three';
+import { warm } from '../../warm.js';
 import { BLOCKS, hexLinear, ID } from '../core/blocks.js';
 import { meshChunk, meshWorld } from '../core/mesher.js';
 import { CS } from '../core/world.js';
@@ -38,6 +39,7 @@ export class Renderer {
   constructor(canvas, { quality = 'balanced', reduced = false } = {}) {
     this.canvas = canvas;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false, preserveDrawingBuffer: false });
+    this.gl.debug.checkShaderErrors = false; // (asking after each one holds the page up)
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; // shaders output display-ready colour
     this.gl.toneMapping = THREE.NoToneMapping;
     this.gl.setClearColor(0x05060c, 1);
@@ -683,6 +685,11 @@ export class Renderer {
     P.refl = new THREE.WebGLRenderTarget(Math.max(1, w >> 1), Math.max(1, h >> 1), { ...opt, depthBuffer: true });
     P.rts = [P.scene_rt, P.half, P.blur, P.refl, ...P.d, ...P.u];
     P.w = w; P.h = h;
+  }
+  // every shader of the first picture, read by the driver before it is drawn
+  warm(gone) {
+    const P = this.post, J = [[this.scene, this.camera, P ? P.scene_rt : null]]; if (P) for (const m of [P.bright, P.down, P.up, P.comp]) { const s = new THREE.Scene(); s.add(new THREE.Mesh(P.quad.geometry, m)); J.push([s, P.cam, m === P.comp ? null : P.half]); }
+    return warm(this.gl, J, gone);
   }
   _disposePost() {
     if (!this.post) return;
