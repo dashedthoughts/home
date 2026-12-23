@@ -24,20 +24,21 @@ function curve(p) {
 }
 
 class Mesh {
-  constructor() { this.p = []; this.n = []; this.s = []; this.i = []; this.c = 0; this.tiny = 1e-26; } // tiny = a cross product shorter than this (squared) points nowhere
+  constructor() { this.p = []; this.n = []; this.s = []; this.i = []; this.c = 0; this.jobs = null; } // jobs = a list: the points of its surfaces are worked out later, a few at a time (buildCar). null = at once
+  /** n more points, and the work that fills them in: at once, or later into arrays made in one go */
+  room(n, fill) { this.c += n; if (this.jobs) { this.jobs.push(() => { if (!this.p.length) { this.p = new Float32Array(this.c * 3); this.n = new Float32Array(this.c * 3); } fill(this.p, this.n); }); return this; } const { p, n: N } = this; for (let k = 0; k < n; k++) { p.push(0, 0, 0); N.push(0, 0, 0); } fill(p, N); return this; }
   /** a surface f(a,b) -> [x,y,z] over a grid of parameters */
   surf(f, as, bs, slot, lift = 0) {
-    const st = this.c, e = 1e-3, A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3();
-    const a0 = as[0], a1 = as[as.length - 1], b0 = bs[0], b1 = bs[bs.length - 1], sa = (a1 - a0) || 1, sb = (b1 - b0) || 1;
-    for (const a of as) for (const b of bs) {
-      const q = f(a, b), u0 = f(a - e * sa, b), u1 = f(a + e * sa, b), v0 = f(a, b - e * sb), v1 = f(a, b + e * sb);
-      A.set(u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]); B.set(v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]);
-      N.crossVectors(A, B); if (N.lengthSq() < this.tiny) N.set(0, 1, 0); N.normalize();
-      this.p.push(q[0] + N.x * lift, q[1] + N.y * lift, q[2] + N.z * lift); this.n.push(N.x, N.y, N.z); this.s.push(slot); this.c++;
-    }
-    const w = bs.length;
-    for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < w - 1; j++) { const k = st + i * w + j; this.i.push(k, k + w, k + w + 1, k, k + w + 1, k + 1); }
-    return this;
+    const st = this.c, w = bs.length, n = as.length * w, { s: Sl, i: I } = this; for (let k = 0; k < n; k++) Sl.push(slot);
+    for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < w - 1; j++) { const k = st + i * w + j; I.push(k, k + w, k + w + 1, k, k + w + 1, k + 1); }
+    return this.room(n, (P, Nn) => {
+      const e = 1e-3, a0 = as[0], a1 = as[as.length - 1], b0 = bs[0], b1 = bs[bs.length - 1], ea = e * ((a1 - a0) || 1), eb = e * ((b1 - b0) || 1); let k = st * 3;
+      for (const a of as) for (const b of bs) {
+        const q = f(a, b), u0 = f(a - ea, b), u1 = f(a + ea, b), v0 = f(a, b - eb), v1 = f(a, b + eb), ax = u1[0] - u0[0], ay = u1[1] - u0[1], az = u1[2] - u0[2], bx = v1[0] - v0[0], by = v1[1] - v0[1], bz = v1[2] - v0[2];
+        let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = x * x + y * y + z * z; if (l < 1e-26) { x = z = 0; y = l = 1; } l = 1 / (Math.sqrt(l) || 1); x *= l; y *= l; z *= l;
+        P[k] = q[0] + x * lift; P[k + 1] = q[1] + y * lift; P[k + 2] = q[2] + z * lift; Nn[k] = x; Nn[k + 1] = y; Nn[k + 2] = z; k += 3;
+      }
+    });
   }
   /** a detail laid on a surface: four corners in the surface's own parameters. out = +1 / -1 picks the outside */
   patch(f, c, slot, lift = 0.004, na = 6, nb = 3, out = null) {
@@ -55,11 +56,9 @@ class Mesh {
     return this.geo(g.applyMatrix4(m), slot);
   }
   geo(g, slot) {
-    const P = g.attributes.position, N = g.attributes.normal, st = this.c;
-    for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.s.push(slot); }
-    this.c += P.count;
-    if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(st + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.i.push(st + i);
-    return this;
+    const P = g.attributes.position, N = g.attributes.normal, st = this.c, n = P.count; for (let i = 0; i < n; i++) this.s.push(slot);
+    if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(st + g.index.getX(i)); else for (let i = 0; i < n; i++) this.i.push(st + i);
+    return this.room(n, (p, q) => { for (let i = 0, k = st * 3; i < n; i++, k += 3) { p[k] = P.getX(i); p[k + 1] = P.getY(i); p[k + 2] = P.getZ(i); q[k] = N.getX(i); q[k + 1] = N.getY(i); q[k + 2] = N.getZ(i); } });
   }
   ball(x, y, z, rx, ry, rz, slot, a = 16, b = 10, rot = null) { const g = new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz); if (rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot))); g.computeVertexNormals(); return this.geo(g.translate(x, y, z), slot); }
   cyl(x, y, z, r0, r1, len, slot, axis = 'z', seg = 16, open = false) { const g = new THREE.CylinderGeometry(r0, r1, len, seg, 1, open); if (axis === 'z') g.rotateX(Math.PI / 2); if (axis === 'x') g.rotateZ(Math.PI / 2); return this.geo(g.translate(x, y, z), slot); }
@@ -74,7 +73,8 @@ class Mesh {
     };
     return this.surf(f, lin(0, n, seg), lin(0, Math.PI * 2, ring), slot);
   }
-  mirrorX(fn) { const a = this.c, ai = this.i.length; fn(); const n = this.c - a, m = this.i.length; for (let k = a; k < a + n; k++) { this.p.push(-this.p[k * 3], this.p[k * 3 + 1], this.p[k * 3 + 2]); this.n.push(-this.n[k * 3], this.n[k * 3 + 1], this.n[k * 3 + 2]); this.s.push(this.s[k]); } for (let k = ai; k < m; k += 3) this.i.push(this.i[k] + n, this.i[k + 2] + n, this.i[k + 1] + n); this.c += n; return this; }
+  mirrorX(fn) { const a = this.c, ai = this.i.length; fn(); const n = this.c - a, m = this.i.length, { s: S, i: I } = this; for (let k = a; k < a + n; k++) S.push(S[k]); for (let k = ai; k < m; k += 3) I.push(I[k] + n, I[k + 2] + n, I[k + 1] + n);
+    return this.room(n, (P, N) => { for (let k = a * 3, o = (a + n) * 3; k < (a + n) * 3; k += 3, o += 3) { P[o] = -P[k]; P[o + 1] = P[k + 1]; P[o + 2] = P[k + 2]; N[o] = -N[k]; N[o + 1] = N[k + 1]; N[o + 2] = N[k + 2]; } }); }
   build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(this.s, 1)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
@@ -250,8 +250,10 @@ export const SPECS = {
 };
 
 /** q 0..1 = how fine. driver = someone in the seat */
-export function buildCar(spec, q = 1, { driver = true, police = false, taxi = false } = {}) {
-  const S = spec, m = new Mesh(), g = new Mesh(), Z0 = -S.L / 2, Z1 = S.L / 2, hi = q > 0.7, mid = q > 0.35; m.fine = hi;
+export function buildCar(spec, q = 1, o) { const w = carSteps(spec, q, o); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
+/** the same, a panel at a time: call next() while there is time. The last one has the car */
+function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}) {
+  const S = spec, jobs = [], m = new Mesh(), g = new Mesh(), Z0 = -S.L / 2, Z1 = S.L / 2, hi = q > 0.7, mid = q > 0.35; m.fine = hi; m.jobs = g.jobs = jobs;
   const AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], aR = AX[1][2], tw = [S.tw, S.twR || S.tw], own = !!S.faces, sz = S.sz || 0; // each axle: z, tyre radius, arch radius
   const hw = curve(S.hw), ys = curve(S.ys), yc = curve(S.yc), prof = curve(S.prof), roof = curve(S.roof), cab = curve(S.cab);
   const low = (z) => { // the bottom edge: sill, arches, and a lift towards the tail
@@ -270,20 +272,18 @@ export function buildCar(spec, q = 1, { driver = true, police = false, taxi = fa
     return [sg * x, y, z];
   };
   const side = (sg) => flank(sg, S.cut);
-  const shell = S.shell?.({ m, S, q, hi, mid, Z0, Z1, AX, aR, hw, ys, yc, prof, low, side, lin, PAINT, RUBBER }); // a locked car keeps the shell it was drawn on
-  const deck = shell?.deck || ((z, u) => { // u -1..1 across
+  const deck = ((z, u) => { // u -1..1 across
     z = clamp(z, Z0, Z1); const xs = hw(z) - prof(1), a = Math.abs(u), k = 1 - ss(S.peak * 0.25, S.peak + 0.28, 1 - a); let y = yc(z) + (ys(z) - yc(z)) * k - (S.dip ? S.dip(z, a) : 0);
     const x = xs * u; if (S.dip) { const d = aR * aR - (z - S.zr) ** 2; if (d > 0) y += Math.max(0, AX[1][1] + Math.sqrt(d) + 0.012 - y) * ss(0.42, 0.56, Math.abs(x)); } // never down into the wheel arch
     return [x, y + 0.018 * (1 - u * u), z - front(z, u) + rear(z, u)];
   });
-  const nose = shell?.nose || ((u, v) => { const e = side(1)(Z0, v), x = e[0] * u; const c = 0.018 * (1 - u * u); return [x, e[1] + c * v + (deck(Z0, u)[1] - ys(Z0) - c) * ss(0.5, 1, v), Z0 - S.bulge * (1 - u * u) - 0.045 * Math.sin(Math.PI * clamp(v, 0, 1)) * (1 - u ** 6)]; });
-  const tail = shell?.tail || ((u, v) => { const e = side(1)(Z1, v), x = e[0] * u, top = deck(Z1, u)[1]; return [x, e[1] + (top - ys(Z1)) * ss(0.5, 1, v), Z1 + S.bulgeR * (1 - u * u) + 0.03 * Math.sin(Math.PI * clamp(v, 0, 1)) * (1 - u ** 8) - 0.1 * (1 - ss(0, 0.5, v)) * (1 - u ** 8)]; });
+  const nose = ((u, v) => { const e = side(1)(Z0, v), x = e[0] * u; const c = 0.018 * (1 - u * u); return [x, e[1] + c * v + (deck(Z0, u)[1] - ys(Z0) - c) * ss(0.5, 1, v), Z0 - S.bulge * (1 - u * u) - 0.045 * Math.sin(Math.PI * clamp(v, 0, 1)) * (1 - u ** 6)]; });
+  const tail = ((u, v) => { const e = side(1)(Z1, v), x = e[0] * u, top = deck(Z1, u)[1]; return [x, e[1] + (top - ys(Z1)) * ss(0.5, 1, v), Z1 + S.bulgeR * (1 - u * u) + 0.03 * Math.sin(Math.PI * clamp(v, 0, 1)) * (1 - u ** 8) - 0.1 * (1 - ss(0, 0.5, v)) * (1 - u ** 8)]; });
   const canopy = (z, a) => { // a 0..pi, right side to left side
     z = clamp(z, S.cz[0], S.cz[1]); const b = Math.min(ys(z), yc(z)) - 0.05, H = roof(z) - b, c = Math.cos(a), s = Math.max(0, Math.sin(a));
     const x = c * (1 + S.square - S.square * c * c) * cab(z), yn = s ** 0.72;
     return [x * (1 - S.tumble * yn * yn), b + H * yn, z];
   };
-  if (shell) shell.draw(); else {
   // stations: dense where it curves
   const zs = new Set(), hard = []; const ns = Math.round(14 + 40 * q); for (let i = 0; i <= ns; i++) zs.add(+(Z0 + (S.L * (1 - Math.cos((Math.PI * i) / ns))) / 2 * 0.5 + (S.L * i) / ns * 0.5).toFixed(4));
   if (S.zs && mid) for (const z of S.zs) zs.add(z);
@@ -300,10 +300,10 @@ export function buildCar(spec, q = 1, { driver = true, police = false, taxi = fa
     const n = hi ? 20 : 10, x0 = hw(w) - tw[i] - 0.082 + (S.poke?.[i] || 0), P = (t) => { const e = t < 0 ? 1 : -1, z = w + e * (A + 0.002); if (t < 0 || t > 1) { const d = Math.min(1, t < 0 ? -t : t - 1), y1 = low(w + e * (A + 0.003)), y = r + (y1 - r) * d; return [side(1)(w + e * (A + 0.003), clamp((y - y1) / (ys(z) - y1), 0, 1))[0], y, z]; } const a = t * Math.PI; return [side(1)(w + Math.cos(a) * A * 0.9998, 0)[0], r + Math.sin(a) * (A - 0.002), w + Math.cos(a) * (A + 0.002)]; };
     const T = [-1, -0.001, ...lin(0, 1, n), 1.001, 2]; m.surf((t, k) => { const p = P(t); return [x0 + (p[0] - 0.003 - x0) * k, p[1], p[2]]; }, T, [0, 1], RUBBER); if (mid) m.surf((t, k) => { const p = P(t); return [x0, r - 0.05 + (p[1] - r + 0.05) * k, w + (p[2] - w) * k]; }, T, [0, 1], RUBBER);
   }); });
-  }
   m.surf((z, x) => [x * (hw(z) - 0.1), S.sill + 0.03 + (S.floor1 || 0.12) * ss(S.zr + 0.3, Z1, z), z], lin(Z0 + 0.1, Z1 - 0.02, 8), [-1, 1], RUBBER);
-  if (own && !shell) { const y = S.sill + 0.03 + S.floor1; m.surf((x, t) => [x * (hw(Z1) - 0.03), y + (tail(x, 0)[1] + 0.02 - y) * t, Z1 - 0.03], lin(-1, 1, 7), [0, 1], RUBBER); } // and up to the bumper, so nobody looks in from behind
+  if (own) { const y = S.sill + 0.03 + S.floor1; m.surf((x, t) => [x * (hw(Z1) - 0.03), y + (tail(x, 0)[1] + 0.02 - y) * t, Z1 - 0.03], lin(-1, 1, 7), [0, 1], RUBBER); } // and up to the bumper, so nobody looks in from behind
 
+  yield;
   // ---- glasshouse
   const cz = lin(S.cz[0], S.cz[1], Math.round(8 + 22 * q)), ca = lin(0, Math.PI, Math.round(9 + 18 * q));
   g.surf(canopy, cz, ca, LENS);
@@ -331,11 +331,12 @@ export function buildCar(spec, q = 1, { driver = true, police = false, taxi = fa
   // mirrors
   if (!S.mirrors) m.mirrorX(() => { const z = S.screen[0] + (S.style === 'gt' ? 0.62 : 0.42), y = ys(z) + 0.14, x = hw(z) + 0.07; m.ball(x, y, z, 0.105, 0.062, 0.075, PAINT, hi ? 14 : 8, hi ? 9 : 5); m.box(x, y, z + 0.055, 0.16, 0.08, 0.02, LENS); m.box(x - 0.1, y - 0.06, z, 0.18, 0.025, 0.05, TRIM, { rz: 0.5 }); });
 
+  yield;
   // the outline seen from above, for the splitter
   const plan = (x) => { const e = side(1)(Z0, 0.3)[0], a = Math.abs(x); if (a < e) return Z0 - S.bulge * (1 - (a / e) ** 2); let z = Z0; while (z < Z0 + 0.7 && hw(z) - 0.05 < a) z += 0.01; return z; };
   // ---- faces
   const Sd = side(1);
-  const lamps = { head: [], tail: [], pipe: [] }, aero = new Mesh(); aero.fine = hi;
+  const lamps = { head: [], tail: [], pipe: [] }, aero = new Mesh(); aero.fine = hi; aero.jobs = jobs;
   if (own) {
     const hAt = (z, y) => clamp((y - low(z)) / (ys(z) - low(z)), 0, 1); // the side's own parameter at a height in metres
     S.faces({ THREE, m, g, aero, S, Z0, Z1, hi, mid, hw, ys, yc, roof, low, deck, nose, tail, canopy, plan, Sd, skin: flank(1, null), hAt, lamps, AX, tw, slab, lin, ss, clamp, curve, ...SLOT });
@@ -368,8 +369,8 @@ export function buildCar(spec, q = 1, { driver = true, police = false, taxi = fa
     m.patch(tail, [[-0.99, 0.5], [0.99, 0.5], [0.97, 0.88], [-0.97, 0.88]], TRIM, 0.004, 20, 4);
     m.patch(tail, [[-0.99, 0.68], [0.99, 0.68], [0.99, 0.745], [-0.99, 0.745]], TAIL, 0.012, 24, 2);
     m.mirrorX(() => { m.patch(Sd, [[2.02, 0.7], [2.3, 0.68], [2.3, 0.745], [2.04, 0.735]], TAIL, 0.01, 8, 2); m.patch(tail, [[0.62, 0.6], [0.97, 0.6], [0.97, 0.64], [0.62, 0.64]], TAIL, 0.012, 8, 2); });
-    // splitter, diffuser, tail lip, engine louvres
-    slab(m, (x) => plan(x) - 0.05, 0.9, 0.115, 0.022, 0.4, TRIM); slab(m, (x) => Z1 + 0.035 + S.bulgeR * (1 - (x / 0.66) ** 2), 0.655, 0.978, 0.014, -0.12, TRIM, -0.035);
+    // splitter, engine louvres
+    slab(m, (x) => plan(x) - 0.05, 0.9, 0.115, 0.022, 0.4, TRIM);
     for (let k = 0; k < (hi ? 5 : 3); k++) { const z = 1.02 + k * 0.13; m.surf((x, t) => { const p = canopy(z + t * 0.085, Math.PI / 2 - x); return [p[0], p[1] + 0.012 + 0.022 * t, p[2]]; }, lin(-0.62 + k * 0.03, 0.62 - k * 0.03, 11), [0, 1], TRIM); }
     m.mirrorX(() => m.tube([[hw(0) - 0.05, S.sill - 0.012, -0.95, 0.07, 0.014], [hw(0) + 0.03, S.sill - 0.016, 0, 0.08, 0.014], [hw(0) + 0.05, S.sill - 0.012, 0.93, 0.07, 0.014]], TRIM, 8, 6));
   } else if (S.style === 'box') {
@@ -416,6 +417,7 @@ export function buildCar(spec, q = 1, { driver = true, police = false, taxi = fa
     const y = roof(0.45) + 0.03; m.box(0, y + 0.01, 0.45, 1.1, 0.03, 0.3, TRIM); m.box(-0.34, y + 0.075, 0.45, 0.44, 0.1, 0.24, RED); m.box(0.34, y + 0.075, 0.45, 0.44, 0.1, 0.24, BLUE); m.box(0, y + 0.07, 0.45, 0.2, 0.09, 0.22, TRIM);
   }
   if (taxi) { const y = roof(0.3) + 0.02; m.box(0, y + 0.07, 0.3, 0.5, 0.14, 0.2, DRL, { taper: 0.8 }); }
+  yield; for (const f of jobs) { f(); yield; }
   return { body: m.build(), glass: g.build(), aero: aero.c ? aero.build() : null, wheels: [0, 0, 1, 1].map((k, i) => { const sg = i % 2 ? 1 : -1, z = AX[k][0]; return [sg * (hw(z) - tw[k] / 2 - 0.022 + (S.poke?.[k] || 0)), AX[k][1], z, sg, tw[k], S.camber?.[k] || 0]; }), wr: S.wr, tw: S.tw, lamps, L: S.L, W: hw(S.zr) + (S.poke?.[1] || 0) };
 }
 /** a flat blade whose front edge follows a curve */
@@ -601,12 +603,19 @@ export function buildBike(q = 1) {
 
 // ---------------------------------------------------------------- a drivable vehicle: body on springs, wheels that steer and turn
 const cache = {};
-const once = (k, f) => (cache[k] ||= f());
+const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w));
+/** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
+export function* shapes(kind, q = 1, police = false) {
+  if (kind === 'bike') { once(`bike${q}`, () => buildBike(q)); return; }
+  const k = carKey(kind, q, police); if (!cache[k]) { const G = yield* carSteps(SPECS[kind], q, { police }); cache[k] ||= G; }
+  for (const [, y, , , w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); }
+}
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const mat = dress(vehicleMaterial(), paint), glass = dress(vehicleMaterial({ glass: true }), paint);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC };
-  const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(`${kind}${q}${police}`, () => buildCar(spec, q, { police }));
+  const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
@@ -616,8 +625,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const wheels = G.wheels.map(([x, y, z, sg, tw = G.tw, camber = 0], i) => {
     const hub = new THREE.Group(); hub.position.set(x, y, z); hub.rotation.z = sg * camber; frame.add(hub);
     const spin = new THREE.Group(); hub.add(spin);
-    const geo = bike ? G.wheelGeos[i] : once(`w${kind}${q}${y}${tw}`, () => buildWheel(y, tw, q, spec.wheel || spec.style)); const o = add(geo, mat, spin); if (sg < 0) o.rotation.y = Math.PI;
-    if (!bike && q > 0.7) { const c = add(once(`c${kind}${y}${tw}`, () => buildCaliper(y, tw)), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
+    const geo = bike ? G.wheelGeos[i] : wheelOf(kind, q, y, tw); const o = add(geo, mat, spin); if (sg < 0) o.rotation.y = Math.PI;
+    if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
     return { hub, spin, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
   const wing = G.aero ? new THREE.Group() : null; if (wing) { wing.position.set(...spec.wing.at); body.add(wing); add(G.aero, mat, wing); } // the one that moves
