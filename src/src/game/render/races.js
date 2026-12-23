@@ -13,10 +13,18 @@ import { box, mat, beam, quad, rgb, panel, signBatch, structBatch } from './batc
 const DARK = [0.03, 0.031, 0.04], STEEL = [0.07, 0.072, 0.08], RAIL = [0.17, 0.172, 0.17], RED = [0.5, 0.03, 0.03], WHITE = [0.5, 0.5, 0.48], AMBER = rgb('#ff9a1f', 1), GATE = '#7dffd0', GO = '#fcee0a';
 const EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
 
+/** lays boards [name, w, h] out in rows on a sheet W wide that is as tall as they need: { H, at: { name: [x, y] } } */
+export function sheet(list, W = 1024) {
+  const at = {}; let x = 0, y = 0, row = 0;
+  for (const [name, w, h] of list) { if (x + w > W) { x = 0; y += row + 4; row = 0; } at[name] = [x, y]; x += w + 4; row = Math.max(row, h); }
+  let H = 512; while (H < y + row) H *= 2; return { H, at };
+}
+/** every board one map needs */
+export const boardsOf = (id) => [['right', 198, 104], ['left', 198, 104], ['closed', 400, 104], ['finish', 1000, 96], ...GATES[id].map((p) => [`start-${p.route}`, 1000, 96]), ...GATES[id].map((p) => [`gate-${p.route}`, 500, 120])];
 /** the boards: arrows either way, start, finish, closed, and the names of this map's races */
 function boards(id) {
-  const W = 1024, H = 1024, c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d'); let px = 0, py = 0;
-  const cell = (name, w, h, draw) => { if (px + w > W) { px = 0; py += h + 4; } cells.push([px, py, w, h, draw]); uv[name] = [(px + 1) / W, 1 - (py + h - 1) / H, (px + w - 1) / W, 1 - (py + 1) / H]; px += w + 4; };
+  const W = 1024, { H, at } = sheet(boardsOf(id), W), c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d');
+  const cell = (name, w, h, draw) => { const [px, py] = at[name]; cells.push([px, py, w, h, draw]); uv[name] = [(px + 1) / W, 1 - (py + h - 1) / H, (px + w - 1) / W, 1 - (py + 1) / H]; };
   const txt = (s, x, y, size, col, max, a = 'center', w = 700) => { g.textAlign = a; g.textBaseline = 'middle'; g.fillStyle = col; do g.font = `${w} ${size}px ${EN}`; while (g.measureText(s).width > max && (size -= 2) > 12); g.fillText(s, x, y); };
   for (const d of [1, -1]) cell(d > 0 ? 'right' : 'left', 198, 104, (w, h) => { g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, w, h); g.save(); if (d < 0) { g.translate(w, 0); g.scale(-1, 1); } g.fillStyle = '#ffd21a'; for (const x of [14, 72, 130]) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 26, 12); g.lineTo(x + 54, h / 2); g.lineTo(x + 26, h - 12); g.lineTo(x, h - 12); g.lineTo(x + 28, h / 2); g.fill(); } g.restore(); });
   cell('closed', 400, 104, (w, h) => { g.fillStyle = '#121214'; g.fillRect(0, 0, w, h); txt('ROAD CLOSED', w / 2, h / 2 + 4, 66, '#ffb21a', w - 30); });
