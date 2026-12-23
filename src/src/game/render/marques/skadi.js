@@ -26,7 +26,7 @@ export const skadi = {
   rake: (z, y) => (z < -1.7 ? 0.1 * (1 - ss(0.66, 0.78, (y - 0.112) / (0.303 + 0.6 * (z + 2.05)))) * (1 - ss(-2.05, -1.74, z)) : z > 1.7 ? -0.1 * (1 - ss(0.36, 0.62, y)) * ss(1.72, 2.05, z) : 0),
   dip: (z, a) => { const z0 = vent(a); return 0.06 * ss(z0 - 0.02, z0 + 0.02, z) * (1 - ss(z0 + 0.06, z0 + 0.42, z)) * ss(1 / 9, 1 / 6, a) * (1 - ss(4 / 9, 0.5, a)); },
   visor: true, even: true, style: 'marque', wheel: 'fork', sz: -0.05, mirrors: true, poke: [0.012, 0.012],
-  seat: { eye: [0.36, 0.95, 0.3], tip: 0.11, base: [0.685, -1.03], head: [1.05, -0.19], wb: 0.75, wt: 0.57, wheel: [0.36, 0.607, -0.14], tilt: 0.42, rim: 0.174, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97 },
+  seat: { eye: [0.36, 0.95, 0.3], tip: 0.11, base: [0.685, -1.03], head: [1.05, -0.19], wb: 0.75, wt: 0.57, wheel: [0.36, 0.655, -0.14], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97 },
   faces(c) {
     const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS } = c;
     const nv = (y) => (y - c.low(Z0)) / (c.ys(Z0) - c.low(Z0)), tv = (y) => (y - c.low(Z1)) / (c.ys(Z1) - c.low(Z1)), at = (y) => () => y;

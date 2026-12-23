@@ -19,7 +19,7 @@ const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, SLEEVE, 
 // eye = the driver's eyes. base/head = bottom and top edge of the windscreen (y, z). sit = how the lens tips down
 export const SEATS = {
   wedge: { eye: [0.36, 0.975, 0.355], tip: 0.115, base: [0.735, -0.95], head: [1.1, 0.0], wb: 0.76, wt: 0.6, wheel: [0.36, 0.614, -0.142], tilt: 0.42, rim: 0.174, dy: 0, style: 'gt', cut: -0.95, roof: 1 },
-  yoru: { eye: [0.36, 1.085, 0.35], tip: 0.12, base: [0.872, -0.72], head: [1.225, -0.02], wb: 0.73, wt: 0.62, wheel: [0.36, 0.735, -0.13], tilt: 0.38, rim: 0.186, dy: 0.108, style: 'box', cut: -0.7, roof: 1 },
+  yoru: { eye: [0.36, 1.085, 0.35], tip: 0.135, base: [0.872, -0.72], head: [1.225, -0.02], wb: 0.73, wt: 0.62, wheel: [0.36, 0.732, -0.13], tilt: 0.36, rim: 0.176, dy: 0.108, style: 'box', cut: -0.7, roof: 1 },
   bike: { eye: [0, 1.37, 0.2], tip: 0.2, base: [0.985, -0.8], head: [1.185, -0.44], wb: 0.13, wt: 0.15, style: 'bike', cut: 0.3, roof: 0, bike: true },
   ...COCKPITS, // the four from marques.js measure their own
 };
