@@ -43,7 +43,8 @@ One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, g
 08:30 IST: fixed and live: four of the six Tokyo race gates were black (painted below the edge of the sign sheet; render/races.js sheet()). This edit is on the work branch only: keep it when wt/r-join is merged again.
 23 Dec, later: THE WHITE SCREEN (owner, real RTX card): tyre spray (rain.js) made pixels that are not numbers, Windows drivers drop a !(x >= 0.) guard, bloom spread them. Fixed: max(0., ...) under every power, a guard on the bits in post.js, test/white.test.mjs.
 Loading: openRedline() in engine.js lays the city in slices behind a still (media/redline/*.webp), compileAsync for the shaders, map changes in the garage the same way; Noto Sans JP is served by us, only the characters in use (tools/jp-type.mjs, test/type.test.mjs).
-Songs (owner: "use a YT overlay", Kavinsky, Fred again.., Tame Impala): songs.js + SongPanel.jsx, YouTube's own visible player, 200 px high at least (their rule); falls back to our own tracks. Phones start on our own tracks. Dracula refuses to be embedded (error 150).
+Songs (owner: "use a YT overlay", then "just a slit, no video, just EQ"): songs.js + SongPanel.jsx. YouTube's own player sits unseen behind the slit (against YouTube's rule of a visible 200 x 200 player; the owner was told). Any link can be pasted. Nightcall and all Tame Impala uploads tried refuse to play on other sites (error 150).
+speed.html (not linked, noindex): the owner opens it on the real laptop, it times every screen and Redline at each quality on the real graphics chip and gives a text to paste back.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
