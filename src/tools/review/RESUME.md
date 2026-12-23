@@ -220,5 +220,5 @@ either. Make the Testarossa look more like a Testarossa. And add some liveries t
 Five lanes in rv/x-load, x-chase, x-duel, x-cars (with TENRAI's front), x-paint, branches wt/x-*. Loading is published first, by itself. SKADI, the interiors, the phone round, the home film and KAZE follow as below.
 Runs: loading wf_962cf0f6-e04 (script redline-shibuya-loading), the other four wf_ba22c8a1-a56 (script redline-chase-duel-cars-liveries). Each lane is built, then checked by a second worker.
 Join order: load (publish), cars, paint, duel, chase; all 36 tests plus tools/redline-room.cjs, publish. Five workers are already running: start nothing else until a lane is done.
-The owner on head to head, 16:50: "There was no start and finish or map or route in H2H". Cause: the free drive sprint (roam.js, S.sprint) is an unseen 1800 m from where you accept. Sent to the duel worker with a list
+The owner on head to head, 16:50: "There was no start and finish or map or route in H2H". Cause: the free drive sprint (roam.js, S.sprint) is an unseen 1800 m from where you accept. The first duel worker was stopped and its lane given to its own run, redline-head-to-head (wt/x-duel), with this as the first job and a list
 (start line and count, finish gate, route on both maps, a card before and after, all maps, both directions). The lead checks each of these by eye before publishing.
