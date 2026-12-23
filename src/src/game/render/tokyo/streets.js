@@ -5,7 +5,7 @@
 //   houses.js   the buildings the kit does not have.   signs.js  gate, arches, boards, banners.   floor.js  paving and paint
 //   kit/        fronts, signs, screens, people, clutter, parked cars, and the other signs (cards.js)
 // Places come from SCENE (track/tokyo.js). Nothing here stands on the road, and the avenue keeps its view of the Tower.
-import { main, map, SCENE, DISTRICTS, sample, branches, inWater } from '../../track/circuit.js';
+import { main, map, KEEP, SCENE, DISTRICTS, sample, branches, inWater } from '../../track/circuit.js';
 import { U, COMMON, roadUniforms } from '../lib.js';
 import { kitUniforms, mergeSteps, Kit, lin } from './kit/signbase.js';
 import { makeFront } from './kit/fronts.js';
@@ -23,7 +23,7 @@ import { buildEast } from './east.js';
 import { trees as plant } from './marks.js';
 import { glassCorner, screenHouse, station, boutique, store, clockHouse, banner } from './houses.js';
 import { createWalls } from './walls.js';
-import { onSideRoad } from '../kit.js';
+import { keepClear, onSideRoad } from '../kit.js';
 import { createKerb } from './kerbside.js';
 import { buildWest, bent } from './west.js';
 
@@ -135,7 +135,7 @@ export function* buildStreets(ctx) {
   // paving, the four zebras and the one that crosses them, stop lines, and the yellow tiles along every kerb
   const ring = (side, out) => { for (const [a, b, kind, lift] of [[0.76, 26, GROUND.STONE, 0.09], [0.95, 1.55, GROUND.DOT, 0.1], [4.4, 4.7, GROUND.BAR, 0.1]]) { const S = []; for (let s = at.scramble.s0 - 2; s <= at.scramble.s1 + 6; s += 3) { const p = spot(lap, s, side, a), e = spot(lap, s, side, Math.min(b, out)), y = o2.y + lift; S.push(side < 0 ? [[e.x, y, e.z], [p.x, y, p.z], s] : [[p.x, y, p.z], [e.x, y, e.z], s]); } floor.strip(kind, S); } }; ring(-1, 26); ring(1, 15);
   yield;
-  for (const z of C.zebras) if (z.id !== 'diagonal2') for (let t = -z.len / 2; t < z.len / 2; t += C.bar * 2) floor.rect(GROUND.ZEBRA, z.x + sin(z.h) * (t + C.bar / 2), z.y + 0.028, z.z - cos(z.h) * (t + C.bar / 2), z.h, z.id === 'diagonal' ? 9.5 : z.wide, C.bar);
+  for (const z of C.zebras) for (let t = -z.len / 2; t < z.len / 2; t += C.bar * 2) floor.rect(GROUND.ZEBRA, z.x + sin(z.h) * (t + C.bar / 2), z.y + 0.028, z.z - cos(z.h) * (t + C.bar / 2), z.h, z.wide, C.bar);
   yield;
   for (const s of [at.scramble.s0 - 4, at.scramble.s1 + 4]) { lap.at(s, o); floor.rect(GROUND.ZEBRA, o.x, o.y + 0.028, o.z, o.h, o.wl + o.wr - 1.2, 0.45); }
   yield;
@@ -143,9 +143,10 @@ export function* buildStreets(ctx) {
 
   yield;
   // ---- the crowd at the lights: a few hundred, umbrellas up, faces lit by their phones. All of them behind the kerb
-  const crowds = [], folk = [], people = (x, z, r2, opt, far = 150) => { const dry = ([a, b]) => clearOfRoads(a, b, 0.5, 0.5, 0, 0.5); if (opt.people) opt = { ...opt, people: opt.people.filter((p) => dry([p.x, p.z])) }; if (opt.lanes) opt = { ...opt, lanes: opt.lanes.map((l) => { let [a, b] = [l[0], l[l.length - 1]]; if (l.length > 2) return l; for (let i = 0; i < 12 && !dry(a); i++) a = [a[0] + (b[0] - a[0]) * 0.06, a[1] + (b[1] - a[1]) * 0.06]; for (let i = 0; i < 12 && !dry(b); i++) b = [b[0] + (a[0] - b[0]) * 0.06, b[1] + (a[1] - b[1]) * 0.06]; return [a, b]; }) }; for (const p of opt.people || []) folk.push([p.x, p.z]); for (const l of opt.lanes || []) folk.push(...l); const c = makePeople({ quality: q, rain: 0.5, ...opt }); yard.thing(c.group, { x, z, r: r2, far, mfar: 24 }); for (const m of c.group.children) if (m.renderOrder > 0) yard.thing(m, { x, z, r: r2, far: 34, mfar: 0 }); /* a shadow under a shoe is not seen from across the street */ crowds.push({ c, x, z, r: r2 + far }); return c; }, each = phone ? 6 : lite ? 13 : 24;
+  // the ground kept free of houses round the crossing is where people stand, so it does not count against them
+  const footway = keepClear(KEEP.filter((k) => Math.hypot(k.x0 - C.x, k.z0 - C.z) > 1)), crowds = [], folk = [], people = (x, z, r2, opt, far = 150) => { const dry = ([a, b]) => footway(a, b, 0.5, 0.5, 0, 0.5); if (opt.people) opt = { ...opt, people: opt.people.filter((p) => dry([p.x, p.z])) }; if (opt.lanes) opt = { ...opt, lanes: opt.lanes.map((l) => { let [a, b] = [l[0], l[l.length - 1]]; if (l.length > 2) return l; for (let i = 0; i < 12 && !dry(a); i++) a = [a[0] + (b[0] - a[0]) * 0.06, a[1] + (b[1] - a[1]) * 0.06]; for (let i = 0; i < 12 && !dry(b); i++) b = [b[0] + (a[0] - b[0]) * 0.06, b[1] + (a[1] - b[1]) * 0.06]; return [a, b]; }) }; for (const p of opt.people || []) folk.push([p.x, p.z]); for (const l of opt.lanes || []) folk.push(...l); const c = makePeople({ quality: q, rain: 0.5, ...opt }); yard.thing(c.group, { x, z, r: r2, far, mfar: 24 }); for (const m of c.group.children) if (m.renderOrder > 0) yard.thing(m, { x, z, r: r2, far: 34, mfar: 0 }); /* a shadow under a shoe is not seen from across the street */ crowds.push({ c, x, z, r: r2 + far }); return c; }, each = phone ? 6 : lite ? 13 : 24;
   yield;
-  { const outer = C.crowd.filter((c) => c.w > 9), inner = C.crowd.filter((c) => c.w <= 9), bunch = (list, n) => { for (let i = 0; i < list.length; i += n) { const g = list.slice(i, i + n), who = [], mx = g.reduce((a, c) => a + c.x, 0) / g.length, mz = g.reduce((a, c) => a + c.z, 0) / g.length; for (const c of g) { const taken = []; for (let k = 0, t = 0; k < each && t < 260; t++) { const u = (r() - 0.5) * c.w, v = (Math.pow(r(), 1.5) - 0.5) * c.d; if (taken.some((e) => Math.hypot(e[0] - u, e[1] - v) < 0.72)) continue; taken.push([u, v]); k++; const x = c.x + cos(c.h) * u - sin(c.h) * v, z = c.z + sin(c.h) * u + cos(c.h) * v; who.push({ x, z, y: C.y + 0.1, h: heading(c.h) + (r() + r() - 1) * 0.75 }); } } people(mx, mz, 26, { people: who, seed: i + 3 }, 180); } }; bunch(outer, 6); bunch(inner, 6); }
+  { const outer = C.crowd.filter((c) => c.w > 9), inner = C.crowd.filter((c) => c.w <= 9), bunch = (list, n) => { for (let i = 0; i < list.length; i += n) { const g = list.slice(i, i + n), who = [], mx = g.reduce((a, c) => a + c.x, 0) / g.length, mz = g.reduce((a, c) => a + c.z, 0) / g.length; for (const c of g) { const taken = [], many = Math.hypot(c.x - C.x, c.z - C.z) < 46 ? each * 0.6 : each * 0.25; /* most of them where the road turns past, a few further off */ for (let k = 0, t = 0; k < each && t < 260; t++) { const u = (r() - 0.5) * c.w, v = (Math.pow(r(), 1.5) - 0.5) * c.d; if (taken.some((e) => Math.hypot(e[0] - u, e[1] - v) < 0.72)) continue; taken.push([u, v]); k++; const x = c.x + cos(c.h) * u - sin(c.h) * v, z = c.z + sin(c.h) * u + cos(c.h) * v; const p = { x, z, y: C.y + 0.1, h: heading(c.h) + (r() + r() - 1) * 0.75 }; if (k <= many) who.push(p); } } people(mx, mz, 26, { people: who, seed: i + 3 }, 180); } }; bunch(outer, 6); bunch(inner, 6); }
   yield;
   for (const a of arms) { const p = (s, u) => [a.x + sin(a.h) * s + cos(a.h) * u, a.z - cos(a.h) * s + sin(a.h) * u], lanes = a.id === 'tower' ? [[p(16, -11), p(16, 11)], [p(17.5, 11), p(17.5, -11)], [p(5, 10.6), p(80, 10.6)], [p(80, -10.6), p(5, -10.6)]] : [-0.6, -0.25, 0.2, 0.6].map((u) => [p(a.from + 1, u * a.half), p(a.from + 65, u * a.half)]); const m = p(40, 0); people(m[0], m[1], 40, { lanes, count: phone ? 10 : lite ? 26 : 46, seed: a.half * 10, y: C.y + 0.12 }, 120); }
   yield;

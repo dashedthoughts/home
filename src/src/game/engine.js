@@ -121,6 +121,7 @@ export function createRedline(canvas, opts = {}) {
       case 'unseen': case 'found': case 'spiked': radio?.cue(e.type); break;
       case 'unit-wall': case 'unit-hit': world.burst('police', 0, { ...e, S }); if (Math.abs((S.cops.find((u) => u.id === e.id)?.d ?? 1e9) - S.d) < 60) audio?.sfx('crash', e.sev * 0.5); break;
       case 'takedown': world.burst('police', 0, { ...e, S }); if (e.mine) { radio?.cue('takedown'); audio?.sfx('crash', 1); rumble(1, 320); } break;
+      case 'released': post.lens.uFade.value = 1; world.recut(); break; // a blink, and the road is yours again
       case 'breakout': audio?.sfx('slip'); break;
       case 'escaped': case 'overtake': audio?.sfx('split'); break;
       case 'split': audio?.sfx('split'); break;

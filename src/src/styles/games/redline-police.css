@@ -64,7 +64,7 @@
 }
 @media (max-aspect-ratio: 9/10) {
   .rl-heat { top: calc(var(--g) + 74px); width: 150px; gap: 5px; } .rl-heat b { font-size: 1.25rem; } .rl-heat span { font-size: .95rem; }
-  .rl-call { top: calc(var(--g) + 252px); width: min(300px, calc(100vw - 2 * var(--g))); }
+  .rl-call { top: calc(var(--g) + 300px); width: min(300px, calc(100vw - 2 * var(--g))); }
   .rl-bust, .rl-gap { top: calc(var(--g) + 124px); }
 }
 /* thumbs on the glass: the files counter has the top left corner, so the police sit under it */
@@ -74,7 +74,7 @@
 }
 @media (max-aspect-ratio: 9/10) {
   .rl-police--touch .rl-heat { top: calc(var(--g) + 130px); }
-  .rl-police--touch .rl-call { top: calc(var(--g) + 262px); }
+  .rl-police--touch .rl-call { top: calc(var(--g) + 300px); } .rl:has(.rl-chain.show) .rl-police--touch .rl-call { top: calc(var(--g) + 366px); } /* under the big words, never through them */
 }
 /* a phone held upright: the pedals reach almost to the edge, so the distance sits on the mark itself */
 @media (orientation: portrait) { .rl-police--touch .rl-rear b { bottom: 1px; font-size: 1.15rem; } }

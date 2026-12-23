@@ -65,6 +65,8 @@ float sq(float a){ return a * a; }
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+/* the same noise on a band that closes: n cells round the sky, so no seam where south meets itself */
+float vw(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x, n), b = mod(i.x + 1., n); return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.)), h21(vec2(b, i.y + 1.)), f.x), f.y); }
 // the coloured light that signs and lamps leave in the air at a place
 vec3 airAt(vec3 p){
   vec2 m = (p.xz - uAirBox.xy) / uAirBox.zw; if (uAir < .5 || m.x < 0. || m.y < 0. || m.x > 1. || m.y > 1.) return vec3(0.);
@@ -546,7 +548,7 @@ export function skyMaterial() {
         lit = mix(lit, mix(vec3(.62, .1, .36), vec3(1.3, .42, .2), near * low) * (.35 + .9 * fine), uSun * .85);
         // stars only in the gaps
         if (away > .01) { // long thin bars of cloud lie over the violet, their undersides still rose
-          float bar = vn(vec2(az * 26. + 3., y * 46. + vn(vec2(az * 9., 2.)) * 5.)) * .62 + vn(vec2(az * 70., y * 120.)) * .38, edge = vn(vec2(az * 26. + 3., (y - .012) * 46. + vn(vec2(az * 9., 2.)) * 5.)) * .62 + vn(vec2(az * 70., (y - .012) * 120.)) * .38;
+          float bar = vw(vec2(az * 26. + 3., y * 46. + vw(vec2(az * 9., 2.), 9.) * 5.), 26.) * .62 + vw(vec2(az * 70., y * 120.), 70.) * .38, edge = vw(vec2(az * 26. + 3., (y - .012) * 46. + vw(vec2(az * 9., 2.), 9.) * 5.), 26.) * .62 + vw(vec2(az * 70., (y - .012) * 120.), 70.) * .38;
           float k = smoothstep(.5, .66, bar) * smoothstep(.03, .1, y) * smoothstep(.52, .22, y) * away; col = mix(col, mix(vec3(.2, .06, .27), vec3(1.05, .3, .42), clamp((bar - edge) * 5. + .35, 0., 1.) * exp(-max(y, 0.) * 3.2)), k * .85); cl *= 1. - away * .7; }
         vec2 g = vec2(az * 420., y * 200.); float s = h21(floor(g));
         col += vec3(.9, .95, 1.) * step(.9925, s) * smoothstep(.2, 0., length(fract(g) - .5)) * max(uStars, away * .75) * fract(s * 917.) * smoothstep(.12, .4, y) * (.6 + .4 * sin(uTime * (1. + s * 3.) + s * 40.)) * (1. - cl);

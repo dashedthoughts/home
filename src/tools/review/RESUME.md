@@ -98,6 +98,18 @@ Songs (owner: "use a YT overlay", Kavinsky, Fred again.., Tame Impala): songs.js
 - Results: below 800 px of height the rows close up so police, files and an unlock all fit over the buttons.
 - Balance (cars.test, VERBOSE=1): no single winner; Tokyo on keys is the tight one (2.6 s between TENRAI and VESPERA, limit 2.8).
 
+### Redline: joined on the 23rd (wt/r-join), do not redo
+- wt/r-phys, wt/r-light, wt/r-road and wt/r-pass are merged here. All 31 suites pass. One race of each kind was driven by a bot through the menus to the results.
+- Fixed while joining: a road block that broke on narrow roads, bikes on the pass, a wreck stuck in a link tunnel, a bounty carried into the next race,
+  stage names, the closing shot on the pass, the slanted crossing at the scramble, the Outrun sky seam, the pause menu on a low window, police words on a phone.
+- Records from both earlier live builds (e11dcc6 Kite Bay, 23ae5a6 Tokyo) load: laps, splits and ghosts.
+- Still open: Tokyo streets draw up to 2.9M triangles at HIGH (cockpit with mirrors) and nobody has timed it on a real graphics card.
+- After two judges on the joined game: the post at a split is solid (no sideways jump), a release by the police leaves an open lane, Tokyo road
+  signs stand clear of their boards (no flicker), first lesson in free drive, free drive goes on from the gate you stopped at, the closing camera
+  always stands on the road (`render/shots.js`), people at Daikoku behind the barrier, the scramble's crowd on both kerbs, dark ground under the
+  race map and numbers, one row of buttons on a phone on its side. New checks: `test/shots.test.mjs`, and lines in hits, police, streets, tokyo-kit.
+
+
 ### KAZE: the owner's third list (22 December, with two pictures of chapter 1)
 > Huge difference in BG animation style. Maybe reduce the FPS too, to make it feel slower, more brushstroke like. The whole
 > experience should be involving. I liked the cut scene, make it more emphatic too.

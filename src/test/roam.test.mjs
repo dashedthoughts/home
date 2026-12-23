@@ -20,7 +20,7 @@ const off = (S) => { const q = T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {}); r
 /** hands for the road ahead: keep to `x` (metres), hold `v`, slow for bends. Works on every road, because every road runs forwards */
 function hold(sim, x, v = 30, lat = 15) {
   const S = sim.S, i = sim.input, B = S.B, V = Math.max(3, Math.abs(B.V)), p = T.paths[S.pi], s = S.pi ? S.bs : S.d; let vm = v;
-  if (T.mapId === 'pass' && !(S.pi && T.ways[S.pi - 1].link)) { const w = T.sample(p, s, {}); x = clamp(x, 2.9 - w.wl, w.wr - 2.9); } // eight metres of road, not twenty. With 2 m the lap below still passes, but the long random drive at the end then spends its time against the rails and hardly ever gets turned round
+  if (T.mapId === 'pass' && !(S.pi && T.ways[S.pi - 1].link)) { const w = T.sample(p, s, {}); x = Math.abs(x) > (x < 0 ? w.bl : w.br) ? clamp(x, 2.9 - w.wl, w.wr - 2.9) : clamp(x, 2.9 - w.bl, w.br - 2.9); /* where a slip road begins there is room to one side, with a post in it: only for somebody who means to leave */ } // eight metres of road, not twenty. With 2 m the lap below still passes, but the long random drive at the end then spends its time against the rails and hardly ever gets turned round
   for (let g = 0; g < 90; g += 6) vm = Math.min(vm, Math.sqrt(lat / Math.max(Math.abs(T.curvature(p, s + g)), 1e-4) + (lat > 15 ? 40 : 16) * g));
   if (S.pi && !T.ways[S.pi - 1].link) for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 4 && b.s - S.bs < 45) x = b.x > 0 ? -1.6 : 1.6;
   const k = T.curvature(p, s + V * 0.12), want = clamp((x - S.x) * 0.06, -0.35, 0.35), f = k * (Math.abs(k) > 0.035 ? 15 : 26) + (want - B.phi - B.beta * 0.5) * 2.6;

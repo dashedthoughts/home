@@ -601,7 +601,7 @@ export function createPolice(ctx) {
       H.top = S.heat > 2 ? (H.top || 0) + dt : 0; if (mild() && H.top > 50 && S.bust < 0.05 && !S.closure && !H.lock) { away(true); return; } // a normal race: a hard minute at the top level, then the road is yours again
       dispatch(dt); closeRoad(dt); look(dt); if (S.heat) caught(dt);
     }
-    if (S.nick > 0) { S.nick -= dt; if (S.nick <= 0) { S.nick = 0; S.chaseCd = 20; finish(); S.chase = 0; emit({ type: 'released' }); } }
+    if (S.nick > 0) { S.nick -= dt; if (S.nick <= 0) { S.nick = 0; S.chaseCd = 20; finish(); S.chase = 0; ctx.released(); emit({ type: 'released' }); } }
     watchBlock(dt); fly(dt);
     const d0 = H.d0 ?? S.d; if (S.strips.length) spikes(d0); H.d0 = S.d;
     for (const u of S.cops) {

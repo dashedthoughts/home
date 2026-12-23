@@ -87,10 +87,11 @@ function sheetFor(list) { // every sign of one build must sit on one sheet
 
 // ---------------------------------------------------------------- steel
 const STEEL = [0.3, 0.33, 0.33], DARK = [0.12, 0.13, 0.135], CON = [0.25, 0.25, 0.25];
+const FACE = 0.12; // the lettering stands this far in front of the middle of a board, 7 cm clear of its backing: any closer and the two flicker through each other from down the road
 /** a board, face to +z, its middle at x, y, z. lampsOn: a bar of floodlights in front of its lower edge */
 function board(k, s, x, y, z, w, h, q, lampsOn) {
   k.signs.push({ s, w, h, ppm: q === 3 ? (w < 1.5 ? 180 : 96) : 60, k, at: k.S.n }); const m = s.kind === 'message';
-  k.S.quad([x - w / 2, y - h / 2, z + 0.06], [x + w / 2, y - h / 2, z + 0.06], [x + w / 2, y + h / 2, z + 0.06], [x - w / 2, y + h / 2, z + 0.06], [1, 1, 1], m ? 0 : 1, { mode: m ? 6 : 5, seed: lampsOn ? 1 : 0.35, uv: [[0, 0], [1, 0], [1, 1], [0, 1]] });
+  k.S.quad([x - w / 2, y - h / 2, z + FACE], [x + w / 2, y - h / 2, z + FACE], [x + w / 2, y + h / 2, z + FACE], [x - w / 2, y + h / 2, z + FACE], [1, 1, 1], m ? 0 : 1, { mode: m ? 6 : 5, seed: lampsOn ? 1 : 0.35, uv: [[0, 0], [1, 0], [1, 1], [0, 1]] });
   const e = 0.05; k.S.box(x, y, z, w + e, h + e, 0.1, DARK, 0.4); // its back and edge
   { const n = Math.max(1, Math.round(w / 1.4)), p = w / n; for (let i = 0; i < n; i++) k.S.box(x - w / 2 + (i + 0.5) * p, y, z - 0.062, p - 0.04, h - 0.04, 0.024, [0.3 + 0.05 * (i % 2), 0.32 + 0.05 * (i % 2), 0.33 + 0.05 * (i % 2)], 0.9, { skip: 'x' }); if (q > 1) k.S.box(x + w * 0.36, y - h * 0.34, z - 0.08, 0.36, 0.22, 0.01, [0.7, 0.68, 0.6], 0.9); } // from behind: bare zinc sheets side by side, and the works plate
   if (q > 1 && w > 1.5) { for (let i = 0; i < 4; i++) k.B.add([x - w / 2 + 0.1, y - h / 2 + 0.25 + (i * (h - 0.5)) / 3, z - 0.1], [x + w / 2 - 0.1, y - h / 2 + 0.25 + (i * (h - 0.5)) / 3, z - 0.1], 0.07, STEEL, { flood: 0.4 }); }

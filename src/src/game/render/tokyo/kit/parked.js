@@ -179,7 +179,7 @@ const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, (
 export function* modelCars({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' ? [false] : [false, true]) { shape(k, level, open); yield; } }
 export const KINDS = ['gt', 'box', 'long', 'coupe', 'hatch', 'cab', 'kei', 'van', 'truck', 'bus', 'scooter', 'bike'];
 
-export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0, seed = 1, near, lamp = '#ffd9ae', lampLight = 0.75, walls = 0.9 } = {}) {
+export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0, seed = 1, near, lamp = '#ffd9ae', lampLight = 0.75, walls = 0.9, dry = null } = {}) {
   const r = dice(seed * 17 + 5), list = [], people = [], NEAR = near ?? (quality === 'high' ? 26 : quality === 'mid' ? 16 : 9), top = quality === 'high' ? 2 : 1, low = 0, col = new THREE.Color();
   const lin3 = (h) => { col.set(h); return [col.r, col.g, col.b]; };
   function put(c, row = {}) {
@@ -189,7 +189,7 @@ export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0,
     if (street && r() < (c.owner ?? owners)) stand(p);
   }
   function stand(p) { // someone with their car: leaning on the wing, crouched at a wheel, looking into the engine, or two of them talking
-    const c = Math.cos(p.h), s = Math.sin(p.h), P = (x, z, h, kind, o = {}) => people.push({ x: p.x + x * c + z * s, z: p.z - x * s + z * c, y: p.y, h: p.h + h, kind, ...o }), F = p.S.L / 2, W = p.S.W, a = r(), g = r() < 0.5 ? 1 : -1;
+    const c = Math.cos(p.h), s = Math.sin(p.h), F = p.S.L / 2, P = (x, z, h, kind, o = {}) => { for (let f = z; ; f -= 0.3) { const X = p.x + x * c + f * s, Z = p.z - x * s + f * c; if (!dry || dry(X, Z)) return people.push({ x: X, z: Z, y: p.y, h: p.h + h, kind, ...o }); if (f < F + 0.6) return 0; } }, /* nearer to the car while there is no room, or not at all */ W = p.S.W, a = r(), g = r() < 0.5 ? 1 : -1;
     if (p.open) { P(g * (W + 0.32), F - 0.75, -g * 1.75, 'talk'); if (a < 0.7) P(-g * 0.35, F + 0.55, Math.PI + 0.2 * g, r.pick(['filming', 'puffer', 'phone'])); }
     else if (a < 0.4) P(g * (W + 0.27), F * 0.35, g * 1.45, 'lean'); else if (a < 0.55) P(g * (W + 0.62), F * 0.55, -g * 1.5, 'crouch'); else if (a < 0.8) { P(g * 0.5, F + 0.75, r.in(-0.5, 0.2) + g * 0.9, 'talk'); P(g * 1.35, F + 1.0, -g * 1.3, r.pick(['puffer', 'bucket', 'phoneW'])); } else P(r.in(-0.6, 0.6), F + 2.0, Math.PI + r.in(-0.2, 0.2), 'filming');
   }
@@ -224,6 +224,6 @@ export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0,
     group, cars: list, crowd,
     update(t, dt = 0, cam = null) { if (cam) { given = true; eye.copy(cam.isCamera ? cam.position : cam).applyMatrix4(un.copy(group.matrixWorld).invert()); } if (last.distanceToSquared(eye) > 4) sort(); crowd?.update(t, dt, cam); },
     dispose() { for (const m of meshes.values()) { m.im.geometry.dispose(); m.im.dispose(); } soft?.geometry.dispose(); crowd?.dispose(); mat.dispose(); group.removeFromParent(); },
-    get stats() { const o = {}; for (const [k, m] of meshes) o[k] = Math.round(m.im.geometry.index.count / 3); return { cars: list.length, owners: people.length, ...count(group), each: o }; },
+    folk: people, get stats() { const o = {}; for (const [k, m] of meshes) o[k] = Math.round(m.im.geometry.index.count / 3); return { cars: list.length, owners: people.length, ...count(group), each: o }; },
   };
 }
