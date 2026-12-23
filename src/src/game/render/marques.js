@@ -119,7 +119,7 @@ const tenrai = {
   rail: 0.9, railAt: (z) => mix(0.2, 0.9, clamp((z + 1.18) / 1.0, 0, 1)), screen: [-1.14, -0.2], roofPanel: [-0.14, 0.62], roofSlot: 2, style: 'marque', wheel: 'blade', sz: -0.2, mirrors: true, wing: { at: [0, 0.9, 1.95], rise: 0.13, tilt: [-0.1, -0.98] },
   seat: { eye: [0.36, 0.945, 0.29], tip: 0.11, base: [0.7, -1.14], head: [1.05, -0.17], wb: 0.74, wt: 0.58, wheel: [0.36, 0.64, -0.2], tilt: 0.38, rim: 0.17, dy: -0.03, style: 'gt', cut: -1.12, roof: 1, sq: 0.4, hood: 1.0 },
   faces(c) {
-    const { m, aero, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LINE, LENS, RED, CALIPER } = c;
+    const { m, aero, stay, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LINE, LENS, RED, CALIPER } = c;
     // THE FRONT, from the road up. A flat splitter with a real edge to it, standing out from under the nose; above it a sharp leading edge, low in the middle, and the face
     // set back in its shade. Air has three ways in and three ways out: the middle mouth cools the car and comes out of the slot in the bonnet, each corner duct feeds the
     // wheel and leaves behind it, and what goes under the splitter runs the length of the floor to the fins at the back
@@ -176,7 +176,7 @@ const tenrai = {
     m.surf((z, t) => { const h = 0.05 * ss(0.62, 1.0, z) * (1 - 0.4 * ss(1.7, 2.15, z)), y = Math.max(z < 1.6 ? c.roof(z) : 0, deck(z, 0)[1]); return [0.012 * (1 - 2 * Math.abs(t)) * 0 + (t * 0.02) * (1 - 0.6 * (1 - Math.abs(t))), y - 0.02 + (h + 0.02) * (1 - Math.abs(t)), z]; }, lin(0.62, 2.16, hi ? 18 : 8), [-1, -0.2, 0, 0.2, 1], PAINT);
     // the wing that moves: its own part, hinged where it stands
     foil(c, aero, { half: 0.79, y: (x) => 0.035 - 0.02 * x * x, z: (x) => 0.03 - 0.05 * x * x, chord: 0.3, th: 0.02, camber: 0.022, slot: PAINT, tilt: 0.05 }); aero.surf((x, t) => [x * 0.77, 0.062 - 0.02 * x * x, 0.155 - 0.05 * x * x + 0.018 * t], lin(-1, 1, 11), [0, 1], TAIL);
-    aero.mirrorX(() => { aero.box(0.42, -0.08, 0.02, 0.02, 0.2, 0.07, TRIM, { rx: -0.1 }); aero.box(0.792, 0.02, 0.0, 0.012, 0.075, 0.32, TRIM); });
+    (hi ? stay : aero).mirrorX(() => { (hi ? stay : aero).box(0.42, -0.17, 0.0, 0.02, 0.4, 0.07, TRIM); }); /* legs of their own only where you see them */ aero.mirrorX(() => { aero.box(0.792, 0.02, 0.0, 0.012, 0.075, 0.32, TRIM); });
   },
 };
 
