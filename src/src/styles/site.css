@@ -662,12 +662,8 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
   .nav { gap: var(--sp-3); }
   .nav__word b { font-size: clamp(0.68rem, calc(7.6vw - 15.2px), 0.95rem); }  .nav__word i { font-size: 0.75rem; letter-spacing: 0.06em; } .nav__cv { min-height: 44px; padding: 0 10px; font-size: 0.75rem; letter-spacing: 0.08em; }
   .section { padding-block: var(--sp-7); }
-  .terminal__links { row-gap: 0; }
-  .terminal__mood { display: inline-flex; align-items: center; min-height: 44px; }
   .meme-wall { display: flex; gap: var(--sp-5); margin-inline: calc(var(--gutter) * -1); padding: 10px calc(var(--gutter) + 6px) var(--sp-5); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; align-items: flex-start; }
   .meme-wall::-webkit-scrollbar { display: none; } .meme-wall > .meme { flex: 0 0 78vw; scroll-snap-align: center; }
-  .terminal__links a, .footer__build a { display: inline-flex; align-items: center; min-height: 44px; }
-  .terminal__mail { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-width: 760px) and (orientation: portrait) and (prefers-reduced-motion: reduce) { .dock a, .dock a::before { transition: none; } }
 
@@ -695,7 +691,7 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
 /* under a finger every photograph is whole, in its own shape (--r, from PhotoStrip), all on one middle line */
 @media (hover: none), (max-width: 760px) and (orientation: portrait) {
   .photos--held .photos__track { align-items: center; }
-  .photos--held .photo { scroll-snap-align: center; width: min(84vw, 560px, calc(60svh * var(--r))); aspect-ratio: var(--r); }
+  .photos--held .photo { scroll-snap-align: center; width: min(84vw, 560px, calc(42svh * var(--r))); aspect-ratio: var(--r); }
 }
 .photobig, .deckbig { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff; background: #000; }
 .photobig::backdrop, .deckbig::backdrop { background: #000; }
@@ -718,6 +714,12 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .hero__sub { font-size: 1rem; line-height: 1.5; } .hero__sub b { white-space: nowrap; }
   .hero .btn-row { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: var(--sp-3); margin: var(--sp-4) 0 0; }
   .hero .btn { justify-content: center; padding: 0 4px; font-size: 0.9rem; letter-spacing: 0.04em; white-space: nowrap; } .hero .btn__k { display: none; }
+  .project__ways { display: grid; grid-template-columns: 1.15fr 1.1fr 0.9fr; gap: var(--sp-3); }
+  .project__ways .btn { justify-content: center; padding: 0 4px; font-size: 0.9rem; letter-spacing: 0.04em; white-space: nowrap; }
+  .system { padding-top: calc(var(--bar) - 8px); }
+  .memes .btn-row { gap: var(--sp-3); margin-bottom: 0; } .memes .btn { padding-inline: 14px; font-size: 0.92rem; letter-spacing: 0.04em; white-space: nowrap; }
+  .terminal__links { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--sp-3); justify-items: start; }
+  .terminal__links > :nth-child(4) { order: 1; grid-column: 1 / -1; } .terminal__mood { order: 2; grid-column: 1 / -1; }
   .hero__tele { display: contents; } .hero__tele > :not(.hero__pause) { display: none; }
   .hero__pause { position: relative; z-index: 2; grid-area: 1 / 1; align-self: end; justify-self: end; top: auto; right: auto; margin: 0 calc(8px - var(--gutter)) 12px 0; }
 }
@@ -734,6 +736,13 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .hero__pause::before { content: ''; position: absolute; inset: 6px; z-index: -1; background: color-mix(in srgb, var(--bg) 62%, transparent); clip-path: var(--shape-sm); }
   .hero__pause svg { width: 16px; height: 16px; }
   .photo figcaption { font-size: 0.75rem; }
+  .nav { background: var(--bg); }
+  #photos .lede { margin-bottom: var(--sp-3); } .photos { padding-bottom: var(--sp-2); }
+  .tile__body { flex: 1; grid-template-rows: auto 1fr auto; }
+  .br-wide { display: none; }
+  .terminal__links { row-gap: 0; } .terminal__links a, .terminal__mail, .terminal__mood, .footer__build a { display: inline-flex; align-items: center; min-height: 44px; }
+  .project--404 { display: grid; align-content: center; min-height: 100svh; padding-top: var(--bar); padding-bottom: var(--sb); }
+  .project--404 .project__title { margin-bottom: var(--sp-3); } .project__lost { margin-bottom: var(--sp-5); } .project__ways { flex-wrap: nowrap; }
 }
 
 /* ---------- a phone on its side: one thin bar, words left, car right, all on one screen ---------- */
@@ -746,8 +755,6 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .nav__cv { position: relative; display: inline-flex; order: 2; margin-left: 0; min-height: 44px; padding: 0 10px; border: 0; font-size: 0.75rem; letter-spacing: 0.08em; }
   .nav__cv::before { content: ''; position: absolute; inset: 7px 0; border: 1px solid currentColor; pointer-events: none; }
   .nav__cv:hover { background: none; color: var(--signal); }
-  .terminal__mood { display: inline-flex; align-items: center; min-height: 44px; }
-  .terminal__links { row-gap: 0; } .terminal__links a, .terminal__mail, .footer__build a { display: inline-flex; align-items: center; min-height: 44px; }
 
   .hero { align-items: center; padding: 56px var(--gutter) var(--sb); }
   .hero__quote { display: none; }
@@ -771,4 +778,10 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .cat { margin-bottom: var(--sp-6); }
   .grid, .home .cabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
   .photos--held .photo { height: 74svh; width: calc(74svh * var(--r)); }
+  .cat--one .grid { grid-template-columns: 1fr; } .cat--one .tile { flex-direction: row; } .cat--one .tile__field { flex: 0 0 44%; aspect-ratio: 21 / 9; }
+  .cat--one .tile__cover { width: 46%; } .cat--one .tile__body { flex: 1; align-content: center; grid-template-rows: none; padding: var(--sp-4) var(--sp-5); } .cat--one .tile__title { font-size: 1.45rem; }
+  .memes .meme-wall { grid-template-columns: repeat(2, minmax(0, 290px)); max-width: none; padding-inline: 8px; } .reddit-neon { width: 130px; }
+  .project--404 { --bar: 46px; } .system { padding-top: 24px; }
+  .system .hud-label { margin-top: var(--sp-4); } .system .on-wide { display: none; } .system .on-phone { display: inline; }
+  .project__lost { max-width: none; }
 }

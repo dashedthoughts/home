@@ -175,7 +175,7 @@ function read({ touch, edge }) {
           tell(`${file.slice(0, -4)}${diff}: ${real.length ? '' : 'nothing found'}`);
           const kinds = {}; for (const x of fresh) { const i = x.indexOf(': '); (kinds[x.slice(0, i)] ||= []).push(x.slice(i + 2)); }
           for (const [k, a] of Object.entries(kinds)) { console.log(`   ${k}${a.length > 1 ? ` (${a.length})` : ''}: ${a.slice(0, 8).join(' | ')}${a.length > 8 ? ' | ...' : ''}`); log.push(`   ${k} (${a.length}): ${a.join(' | ')}`); }
-          left.delete(n); if (!left.size && !(DOWN && n === walk)) throw STOP;
+          left.delete(n); if (!more && !left.size && !(DOWN && n === walk)) throw STOP;
         };
         const tap = async (sel, other) => { if (await p.locator(sel).first().waitFor({ state: 'attached', timeout: other ? 4000 : 10000 }).then(() => true, () => false)) { await p.locator(sel).first().click({ timeout: 30000, force: true }).catch(() => tell(`   could not press: ${sel}`)); return; } if (typeof other === 'function') await p.evaluate(other); else if (other) await p.locator(other).first().click({ timeout: 4000, force: true }).catch(() => tell(`   nothing to press: ${other}`)); else tell(`   nothing to press: ${sel}`); };
         const down = async (n) => { for (let i = 2; i < 24; i++) { const more = await p.evaluate(() => { const y = scrollY; scrollBy({ top: innerHeight * 0.8, behavior: 'instant' }); return scrollY > y + 2; }); if (!more) break; await wait(0.7); await shot(`${n}-${i}`, true); } if (!left.size) throw STOP; };
