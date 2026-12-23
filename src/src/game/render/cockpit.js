@@ -317,9 +317,9 @@ function createDials() {
       T(d.track || 'Radio', x + 22, 194, 34, '#fff', 'left'); T(SAY[d.radio] || SAY.off, x + 22, 226, 22, '#8e98b0', 'left', 600);
     },
     pods(d) { g.fillStyle = '#050506'; g.fillRect(SPLIT, 0, CW - SPLIT, CH); const ink = '#ffb25a'; gauge(SPLIT + 64, 64, 60, d.nos, 4, 1, ink, 0, '#ff5a1f'); gauge(SPLIT + 192, 64, 60, d.tyre, 4, 0.85, ink, 0, '#ff5a1f'); gauge(SPLIT + 320, 64, 60, d.load, 4, 0.9, ink, 0, '#ff5a1f'); T('NOS', SPLIT + 64, 104, 18, ink); T('TYRE', SPLIT + 192, 104, 18, ink); T('TURBO', SPLIT + 320, 104, 18, ink);
-      g.fillStyle = '#1d1206'; g.fillRect(SPLIT + 8, 164, 368, 84); T(d.radio === 'waiting' ? SAY.waiting : d.radio === 'playing' ? d.track : SAY.off, SPLIT + 20, 192, 32, '#ffcf8a', 'left'); const L = d.levels; for (let i = 0; i < 24; i++) { const v = L ? L[Math.floor((i / 24) * L.length)] : 0.03; g.fillStyle = '#ff8a3c'; g.fillRect(SPLIT + 20 + i * 14.6, 242 - v * 28, 11, v * 28 + 2); } },
+      g.fillStyle = '#1d1206'; g.fillRect(SPLIT + 8, 164, 368, 84); T(d.radio === 'playing' ? d.track : SAY[d.radio] || SAY.off, SPLIT + 20, 192, 32, '#ffcf8a', 'left'); const L = d.levels; for (let i = 0; i < 24; i++) { const v = L ? L[Math.floor((i / 24) * L.length)] : 0.03; g.fillStyle = '#ff8a3c'; g.fillRect(SPLIT + 20 + i * 14.6, 242 - v * 28, 11, v * 28 + 2); } },
   };
-  const SAY = { playing: 'now playing', waiting: 'Press N to play', off: 'Music off. N to play' }; // the same words as the strip on the screen, Radio.jsx
+  const SAY = { playing: 'now playing', loading: 'Loading', waiting: 'Press N to play', off: 'Music off. N to play' }; // the same words as the strip on the screen, Radio.jsx
   return { tex, draw(style, d) { if (style === 'gt') { paint.gt(d); paint.mid(d); } else if (style === 'box') { paint.box(d); paint.pods(d); } else paint.bike(d); tex.needsUpdate = true; }, dispose() { tex.dispose(); } };
 }
 
