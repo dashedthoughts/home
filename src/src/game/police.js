@@ -149,7 +149,7 @@ export function createPolice(ctx) {
     if (S.posts.length) S.posts = S.posts.filter((u) => { const g = u.d - S.d; return g > -130 && g < 760; });
     if (S.heat || (H.postT = (H.postT ?? 0) - 1) > 0) return; H.postT = 20; const fresh = !H.posted; H.posted = true;
     TRACK.POLICE_POSTS.forEach((p, i) => {
-      const g = wrap(p.s - S.d); if (S.route && (S.d + g < S.from + 400 || S.d + g > S.end - 200)) return; if (g > 700 || (!fresh && g < 345) || S.posts.some((u) => u.post === i) || S.cops.some((u) => u.role === 'patrol' && Math.abs(u.d - S.d - g) < 30)) return;
+      const g = wrap(p.s - S.d); if (ctx.taken?.(S.d + g)) return; if (S.route && (S.d + g < S.from + 400 || S.d + g > S.end - 200)) return; if (g > 700 || (!fresh && g < 345) || S.posts.some((u) => u.post === i) || S.cops.some((u) => u.role === 'patrol' && Math.abs(u.d - S.d - g) < 30)) return;
       sample(TRACK.main, p.s, W); S.posts.push(unit('patrol', { d: S.d + g, x: p.x * ((p.x < 0 ? W.bl : W.br) - 1.35), phi: p.turned ? PI : 0, job: 'parked', lights: false, post: i }));
     });
   }

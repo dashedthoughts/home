@@ -24,6 +24,7 @@ export const mapOf = (id) => (DEFS[id] ? id : DEFAULT_MAP);
 const built = {}, turned = {}, loops = {};
 export let linksOpen = false;
 export let route = null; // the race route the roads are set for (routes.js): only the shortcuts it names are open, everything else is shut. null = a full lap, or free drive
+let shutFor = null; // free drive: the head to head whose stretch of road has every way off it shut (closeRoads)
 export let allPaths, allWays; // paths and ways, with the link roads even when they are shut
 /** a map's whole data, built the first time somebody asks. Does not change which one is in use */
 export function getMap(id) { id = mapOf(id); if (!built[id]) { built[id] = buildMap(DEFS[id]); shape(built[id]); } return built[id]; }
@@ -50,15 +51,27 @@ export function useMap(id, flip = false, way = null) {
 useMap(DEFAULT_MAP);
 /** the slip roads to the other maps are shut off by a barrier in every mode but free drive. Both ways round and every map at once */
 export function openLinks(on) {
-  linksOpen = !!on; if (on) route = null; for (const M of [...Object.values(built), ...Object.values(turned)]) shape(M);
+  linksOpen = !!on; shutFor = null; if (on) route = null; for (const M of [...Object.values(built), ...Object.values(turned)]) shape(M);
   joined();
 }
+/** free drive, for as long as a head to head lasts: every turning along its route is shut, all the others stay open. null = everything open again */
+export function closeRoads(r) { if (shutFor === r) return; shutFor = r; for (const M of [built[mapId], turned[mapId]]) if (M) shape(M); joined(); }
+/** the stretch of lap that shuts for a route, the usual way round: { a, b, L: its edges on the left, R: and on the right }. It begins and ends where no turning is half open */
+export function shutStretch(id, r) {
+  const M = getMap(id), m = M.main, all = (M.duels ||= {}); if (all[r.id]) return all[r.id]; const [A, B] = M.widths([]), L = Float64Array.from(m.openL), R = Float64Array.from(m.openR), n = m.n, at = (i) => ((i % n) + n) % n;
+  const same = (i) => Math.abs(m.openL[at(i)] - A[at(i)]) + Math.abs(m.openR[at(i)] - B[at(i)]) < 0.02; let i0 = Math.round(((r.back ? r.to : r.from) - (r.back ? 60 : 20)) / m.ds), i1 = Math.round(((r.back ? r.from : r.to) + (r.back ? 20 : 60)) / m.ds); if (i1 < i0) i1 += n;
+  while (!same(i0) && i0 < i1) i0 += r.back ? -1 : 1; while (!same(i1) && i1 > i0) i1 += r.back ? -1 : 1;
+  for (let i = i0; i <= i1; i++) { const k = at(i); L[k] = A[k]; R[k] = B[k]; if (k === 0) { L[n] = A[0]; R[n] = B[0]; } }
+  return (all[r.id] = { a: i0 * m.ds, b: i1 * m.ds, L, R, back: null });
+}
 /** may you turn into ways[i] now? In free drive everything is open. In a race: the shortcuts its route names, or on a full lap all of them. A road that only goes round again is for its own race */
-function joined() { allPaths = map.paths; allWays = map.ways; const n = map.branches.length; paths = linksOpen ? allPaths : allPaths.slice(0, n + 1); ways = linksOpen ? allWays : allWays.slice(0, n); isOpen = ways.map((b) => linksOpen || (route ? !!route.ways?.includes(b.id) : !b.back)); }
+function joined() { allPaths = map.paths; allWays = map.ways; const n = map.branches.length; paths = linksOpen ? allPaths : allPaths.slice(0, n + 1); ways = linksOpen ? allWays : allWays.slice(0, n); isOpen = ways.map((b) => (linksOpen ? !shutHere(b.s0) : route ? !!route.ways?.includes(b.id) : !b.back)); }
+function shutHere(s) { if (shutFor?.map !== mapId || !(s === s)) return false; const Z = shutStretch(mapId, shutFor), q = flipped ? LAP_LENGTH - s : s; return [q - LAP_LENGTH, q, q + LAP_LENGTH].some((k) => k > Z.a && k < Z.b); }
 /** the lap's edges as they are now: wide where a road that is open leaves it or joins it. A route's are worked out once, both ways round */
 function shape(M) {
   const m = M.main; if (M.round) return; let W = null;
   if (route && route.map === M.id && !linksOpen) { const all = (built[M.id].routes ||= {}); W = (all[route.id] ||= built[M.id].widths(route.ways || [])); if (M.flip) W = all[`${route.id}-back`] ||= [Float64Array.from(W[1]).reverse(), Float64Array.from(W[0]).reverse()]; }
+  if (linksOpen && shutFor?.map === M.id) { const Z = shutStretch(M.id, shutFor); W = M.flip ? Z.back ||= [Float64Array.from(Z.R).reverse(), Float64Array.from(Z.L).reverse()] : [Z.L, Z.R]; }
   const k = linksOpen ? 'open' : 'shut'; m.WL = W ? W[0] : m[`${k}L`] || m.WL; m.WR = W ? W[1] : m[`${k}R`] || m.WR;
 }
 /** where you are on the ordinary lap, counted the usual way round, whichever road this race runs on: for whatever was built along that lap */
