@@ -35,8 +35,9 @@ export function createWarm(renderer, scene, camera) {
     for (const k of r.k) if (k.state < 2) { k.held.push(o); if (!k.state && (eager || o.userData.now)) send([k]); }
     gate(o, r);
   }
-  function walk(o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i]); }
-  const meetAll = () => walk(scene);
+  let round = 0;
+  function walk(o, all) { if (!all && !o.visible) return; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i], all); }
+  const meetAll = () => walk(scene, true);
   /** hand these to the card. No waiting: three.js would only ask how it went, and that is what costs */
   function send(list) {
     for (const k of list) { if (k.state) continue; k.state = 1; const one = k.o.material; k.o.material = k.m; renderer.compile(only(k.o), camera, k.o.userData.post ? stage : scene); k.o.material = one; k.prog = props.get(k.m).currentProgram; waiting.push(k); }
@@ -108,7 +109,7 @@ export function createWarm(renderer, scene, camera) {
     /** the shaders of everything else, a few milliseconds at a time, never more than some in the card's hands. all = no more patience. True when all of them are built */
     more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
-    look(ms, bytes = Infinity) { meetAll(); settle(ms); urgent(bytes); },
+    look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); urgent(bytes); },
     counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size }),
     dispose() { quad.dispose(); dock.dispose(); kinds.clear(); late.clear(); wishes.clear(); },
   };
