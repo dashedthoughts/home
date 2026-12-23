@@ -35,7 +35,7 @@ const WALKS = {
   work: at('work'), memes: at('memes'), photos: at('photos'), contact: at('contact'),
   case: page('#/p/zepto-teardown'),
   system: page('#/system'), lost: page('#/nowhere'), hall: page('#/arcade'),
-  chill: async ({ go, wait, shot, tap, down, T }) => { await go('#/chill'); await wait(4); await shot('chill'); if (DOWN) await down('chill'); if (T) { const row = async (n) => { await tap(`.ch-thumb [aria-controls="ch-${n}"]`); await wait(0.6); }; await row('drive'); await shot('chill-drive'); await row('music'); await shot('chill-music'); await row('music'); } await tap(T ? '.ch-thumb [aria-pressed]' : '.ch-hide'); await wait(1.5); await shot('chill-vibe'); },
+  chill: async ({ go, wait, shot, tap, down, p }) => { await go('#/chill'); await wait(4); const thumb = await p.locator('.ch-thumb').isVisible(); await shot('chill'); if (DOWN) await down('chill'); if (thumb) { const row = async (n) => { await tap(`.ch-thumb [aria-controls="ch-${n}"]`); await wait(0.6); }; await row('drive'); await shot('chill-drive'); await row('music'); await shot('chill-music'); await row('music'); } await tap(thumb ? '.ch-thumb [aria-pressed]' : '.ch-hide'); await wait(1.5); await shot('chill-vibe'); },
   chhat: page('#/chhat', 3),
   opening: opening('#/arcade/machi', (t) => t.includes('MACHI needs WebGL')),
   redline: async ({ go, wait, shot, tap, p, T }) => {
