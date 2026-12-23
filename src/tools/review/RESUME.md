@@ -39,6 +39,7 @@ wf_a7b33b4c-e2b (physics:fix, lighting:recheck), wf_ab04879d-361 (pass:check, th
 04:45 IST: true Tokyo (wf_2d018238-c74) is finished. wt/r-join moved up to its last commit d2c4ee1 (all Redline test files run there; race mode looked at). Left to join: r-phys, r-light (lighting:finish), r-road, r-pass (race routes).
 06:15 IST: the 5-hour usage limit stopped the last four workers at about 04:50. Their unfinished work is committed on wt/r-phys, wt/r-light, wt/r-road, wt/r-pass; findings and logs are in rv/left/.
 One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, game fixes, join on wt/r-join, two judges, final fixes). If it stops: save each worktree as a commit, then resume that run ID.
+08:15 IST: the new Redline (wt/r-join 1cbdc7d plus its last four small edits) is merged and published at the owner's word "complete fast". All 26 test runs pass. The two judges and the final fixes of wf_45223d6e-753 run on; what they find goes out as a small update.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
@@ -84,6 +85,14 @@ One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, g
 - Home page car: sharp at the screen's own resolution, seated on the road. Helmet, suit lights, true lean and hang-off posture
   (the lean used to be wiped by `pose()`). "Back to arcade" on the menu, pause and results.
 - Still poor: how the bike steers and feels. Lean should lead the turn (counter-steer), and slow the change of direction.
+
+### Redline: done on the 23rd (wt/r-road), do not redo
+- Music while driving: a 354 x 62 strip with a drawn sleeve, the name, live bars, mute and next. The strip and the screen in the car read
+  one state (`audio.radio`, engine.js `dash()`). The "Take a photo" prompt sits above the strip.
+- Mirrors: always a picture of the road behind, on LOW too. Tyre smoke is thinned in that picture only (`smoke.thin`), or it whites them out.
+- Bonnet view: `uFuzz` 2 = deep paint for every car but VESPERA 12, which keeps 1 and its old camera seat (locked).
+- Results: below 800 px of height the rows close up so police, files and an unlock all fit over the buttons.
+- Balance (cars.test, VERBOSE=1): no single winner; Tokyo on keys is the tight one (2.6 s between TENRAI and VESPERA, limit 2.8).
 
 ### KAZE: the owner's third list (22 December, with two pictures of chapter 1)
 > Huge difference in BG animation style. Maybe reduce the FPS too, to make it feel slower, more brushstroke like. The whole

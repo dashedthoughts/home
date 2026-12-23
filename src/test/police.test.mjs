@@ -1,0 +1,150 @@
+// REDLINE police, checked without a screen: heat, honesty, road blocks, getting away and getting caught.
+//   node test/police.test.mjs          VERBOSE=1 prints the measurements
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createSim, STEP } from '../src/game/sim.js';
+import { gripAt, wheelFor } from '../src/game/physics.js';
+import { UNITS, LEVELS, TOW, DRAWN, hidesOf, policeHud } from '../src/game/police.js';
+import { MODES, CARS } from '../src/game/config.js';
+import { RADIO, POLICE_WORDS, colourWord, speak } from '../src/game/radio.js';
+import * as T from '../src/game/track/circuit.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
+let n = 0, failed = 0; const check = (name, f) => { try { f(); n++; console.log(`ok ${name}`); } catch (e) { failed++; console.log(`FAILED ${name}\n    ${e.message}`); } };
+
+/** somebody who can drive: the line, round whatever is in the way, through the gap in a road block. pace 1 = nothing left */
+function driver(pace = 0.92) {
+  return (inp, S, sim) => {
+    const B = S.B, V = Math.max(1, B.V), prof = sim.profile(S.car), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length], P = T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {});
+    let tx, k, aim; const C = S.closure, near = C && C.d - S.d > 0 && C.d - S.d < 170;
+    if (S.pi) { tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) tx = b.x > 0 ? -1.6 : 1.6; k = T.curvature(T.paths[S.pi], S.bs + V * 0.12); aim = 26; }
+    else {
+      tx = near ? C.gap : T.lineAt(S.d + V * 0.3);
+      if (!near && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (!o.pi && g > -5 && g < look && Math.abs(o.x - c) < (o.w + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
+      aim = Math.min(at(S.d + V * 0.05), at(S.d + V * 0.2)) * pace; if (near) aim = Math.min(aim, 44); k = T.curvature(T.main, S.d + V * 0.12);
+    }
+    const phi = clamp((tx - S.x) * 0.035, -0.3, 0.3), soon = B.phi + (B.lat / Math.max(8, V) - P.k * V) * 0.06, slip = Math.sign(B.beta) * Math.max(0, Math.abs(B.beta) - 0.1), ov = V - aim;
+    inp.axis = clamp(wheelFor(S.car, (k * V * V + (phi - soon) * V * 2.8) / gripAt(S.car, V, { grip: S.pi ? 1.5 : 1 })) - slip * 1.6, -1, 1); inp.down = ov > 1.2; inp.up = ov < 0.6; inp.boost = S.boost > 0.25 && Math.abs(k) < 0.004 && aim > V + 3; inp.auto = false;
+    inp.reset = V < 3 && S.time % 1.2 < 0.05;
+  };
+}
+function chase({ level = 0, hold = true, seed = 1, max = 60, mode = 'free', hands = driver(), each, until, config = {} }) {
+  const ev = {}, log = []; let end = null; const sim = createSim({ mode: 'play', seed, config: { mode, ...config }, onEvent: (e) => { ev[e.type] = (ev[e.type] || 0) + 1; log.push(e); if (!end && ['escaped', 'nabbed', 'over'].includes(e.type)) end = e; } });
+  let t = 0; while (t < 12 + seed || sim.S.pi) { hands.warm ? hands.warm(sim.input, sim.S, sim) : driver()(sim.input, sim.S, sim); sim.step(STEP); t += STEP; } end = null;
+  if (level) sim.police.force(level, hold); t = 0; while (t < max && !(until ? until(sim.S, ev) : end)) { hands(sim.input, sim.S, sim); sim.step(STEP); each?.(sim.S, sim, t); t += STEP; }
+  return { S: sim.S, sim, ev, end, t, log };
+}
+const sit = (inp, S, sim) => { if (!S.heat) return driver()(inp, S, sim); Object.assign(inp, { up: false, down: S.B.V > 1, axis: 0, boost: false }); };
+
+check('five levels, each with more to deal with than the last', () => {
+  assert.equal(LEVELS.length, 6); for (let i = 2; i <= 5; i++) { const a = LEVELS[i - 1], b = LEVELS[i]; assert.ok(b.squad.length >= a.squad.length && b.cool > a.cool && b.see > a.see && b.pull < a.pull, `level ${i}`); }
+  assert.ok(!LEVELS[2].block && LEVELS[3].rolling && !LEVELS[3].still && LEVELS[4].still && LEVELS[4].heli && !LEVELS[3].heli); assert.deepEqual(LEVELS[5].squad.filter((r) => r === 'elite').length, 2); assert.equal(LEVELS[1].boxes + LEVELS[1].pits, 0, 'level 1 only follows'); // one car on you, a second waiting further on
+  assert.ok(UNITS.patrol.top < UNITS.swift.top && UNITS.swift.top < UNITS.elite.top && UNITS.heavy.mass > 2 * UNITS.swift.mass); assert.ok(TOW <= 0.3, 'the help a distant car gets stays small');
+});
+check('heat climbs one level at a time, stops at 3 in a race and at 5 on a free drive, and never starts in a trial', () => {
+  for (const [mode, top] of [['free', 5], ['race', 3], ['trial', 0], ['zen', 0]]) {
+    assert.equal(MODES[mode].police ? MODES[mode].heat : 0, top); const { sim } = chase({ mode, max: 0 }), seen = [0]; sim.S.chaseCd = 0;
+    for (let i = 0; i < 60; i++) { if (MODES[mode].police) sim.police.raise(0.5); if (sim.S.heat !== seen.at(-1)) seen.push(sim.S.heat); assert.ok(sim.S.heatBar >= 0 && sim.S.heatBar <= 1); }
+    assert.deepEqual(seen, Array.from({ length: top + 1 }, (_, i) => i), mode);
+  }
+});
+check('they remember a car that got away, and forget it if you drive quietly', () => {
+  const { S, sim } = chase({ max: 0 }); const run = () => { S.cops = []; S.cars = []; S.B.V = 20; sim.step(STEP); }; const lose = () => { let t = 0; while (S.heat && t < 90) { run(); t += STEP; } assert.equal(S.heat, 0); };
+  S.heat = 0; S.chaseCd = 0; sim.police.start('spotted'); const first = S.heat; lose(); S.chaseCd = 0; sim.police.start('spotted'); assert.equal(first, 1); assert.equal(S.heat, 2, 'the second chase starts harder'); lose();
+  for (let t = 0; t < 260 && !S.heat; t += STEP) { S.beat = null; run(); } if (S.heat) return; S.chaseCd = 0; sim.police.start('spotted'); assert.equal(S.heat, 1, 'and is forgotten in time');
+});
+check('they drive by the rules: no car appears in view, jumps, or beats its own top speed', () => {
+  for (const level of [1, 3, 5]) {
+    const was = new Map(); let jump = 0, fast = 0, made = 0, first = true;
+    chase({ level, max: 45, seed: level, until: () => false, each: (S, sim) => {
+      for (const u of S.cops) {
+        const p = was.get(u.id), ds = Math.abs(u.d - S.d);
+        const post = T.POLICE_POSTS.some((q) => Math.abs(T.gap(T.wrap(u.d), q.s)) < 25); // one that was parked by the road all along may of course pull out
+        if (!p && !first && !post) { made++; assert.ok(ds > 90, `${u.role} appeared ${ds.toFixed(0)} m away`); if (ds < 640) assert.ok(u.pi || S.pi || !sim.police.sight(0, S.d, S.x, 0, u.d, 0) || u.d < S.d - 225, `${u.role} (${u.job}) appeared in plain sight at ${(u.d - S.d).toFixed(0)} m`); }
+        if (p && p.pi === u.pi && !u.pi) jump = Math.max(jump, Math.abs(u.d - p.d) - Math.abs(u.V) * STEP * 1.3);
+        fast = Math.max(fast, u.B.V / u.car.top); was.set(u.id, { d: u.d, pi: u.pi });
+      } first = false; } });
+    say(`level ${level}: ${made} called, furthest jump ${jump.toFixed(2)} m, fastest ${(fast * 100).toFixed(0)}% of top`); assert.ok(jump < 1.6, `moved ${jump.toFixed(2)} m in one step`); assert.ok(fast < 1.12, `${fast.toFixed(2)} of its top speed`);
+  }
+});
+check('the first level can be lost, but takes some driving; the captain is another matter', () => {
+  const one = [1, 2, 3, 4, 5, 6].map((seed) => chase({ level: 1, seed, max: 200 })), five = [1, 2, 3].map((seed) => chase({ level: 5, seed, max: 240 }));
+  say('level 1', one.map((r) => `${r.end?.type} ${r.t.toFixed(0)}s`).join(', ')); say('level 5', five.map((r) => `${r.end?.type} ${r.t.toFixed(0)}s`).join(', '));
+  assert.ok(one.filter((r) => r.end?.type === 'escaped').length >= 5 && one.every((r) => r.end?.type !== 'nabbed'), 'level 1 should be there to be lost'); const avg = (a) => a.reduce((s, r) => s + r.t, 0) / a.length; assert.ok(avg(one) > 35 && one.every((r) => r.t > 18), `level 1 is a chase, not a formality: ${avg(one).toFixed(0)} s`); assert.ok(five.every((r) => r.end?.type !== 'escaped' || r.t > 60), 'nobody walks away from the captain'); assert.ok(five.filter((r) => r.end?.type === 'escaped').length <= 1, 'level 5 let too many go');
+});
+check('a road block always has one gap a car fits through, seen from far enough away, with no spikes in it', () => {
+  let made = 0; for (let seed = 1; seed <= 10; seed++) {
+    const { S, sim } = chase({ max: 0, seed }); sim.police.force(4, true); const at = [300, 900, 1500, 2300, 3300, 4200].map((d) => S.d + d)[seed % 6]; if (T.inTunnel(0, T.wrap(at))) continue; S.cops.length = 0; S.strips.length = 0; S.closure = null; sim.police.block('static', at); const C = S.closure; made++;
+    const wide = 2 * C.half; assert.ok(wide >= Math.max(...Object.values(CARS).map((c) => c.w)) + 1.6, `gap ${wide}`); assert.ok(C.gap - C.half > -C.wl - 0.5 && C.gap + C.half < C.wr + 0.5, 'the gap is on the road');
+    for (const u of S.cops) if (u.job === 'parked') assert.ok(Math.abs(u.x - C.gap) - u.w / 2 >= C.half - 0.45, `a parked ${u.role} stands in the gap`); for (const s of S.strips) assert.ok(Math.abs(s.x - C.gap) - s.w / 2 >= C.half - 0.05, 'spikes in the gap');
+  } assert.ok(made >= 6);
+});
+check('spikes cost grip and speed for a while, then you are whole again', () => {
+  const { S, sim } = chase({ max: 0 }); S.flat = 1; const e = { grip: 1, top: 1 }; sim.police.tyres(e); assert.ok(e.grip < 0.75 && e.top < 0.65); S.flat = 0; const w = { grip: 1, top: 1 }; sim.police.tyres(w); assert.deepEqual(w, { grip: 1, top: 1 });
+});
+check('stop and they box you in: a free drive loses the bounty and goes on, a race ends', () => {
+  const r = chase({ level: 3, hands: sit, max: 60, until: (S, ev) => ev.released }); assert.ok(r.ev.boxed >= 1, 'no warning first'); assert.equal(r.ev.nabbed, 1); assert.ok(!r.ev.over); assert.equal(r.S.bounty, 0); assert.equal(r.S.heat, 0); assert.ok(r.S.chaseCd > 5, 'and a breather');
+  const race = chase({ level: 2, mode: 'race', hands: sit, max: 60, until: (S, ev) => ev.over }); assert.equal(race.end?.type === 'nabbed' || race.S.reason === 'busted', true); assert.equal(race.S.reason, 'busted'); for (let i = 0; i < 240; i++) race.sim.step(STEP); assert.ok(race.S.B.V > -0.5, `caught, and still rolling backwards at ${race.S.B.V}`);
+});
+check('boost is a last chance once the bar is half full', () => {
+  let used = 0; const r = chase({ level: 2, max: 40, hands: (inp, S, sim) => { sit(inp, S, sim); if (S.bust > 0.55 && !used) { S.boost = 1; inp.boost = true; used = S.bust; } }, until: (S, ev) => ev.breakout || ev.nabbed }); assert.equal(r.ev.breakout, 1); assert.ok(r.S.bust < used);
+});
+check('out of sight the bar fills, and lying low in a hiding place fills it faster', () => {
+  const run = (hide) => { const { S, sim } = chase({ max: 0 }); sim.police.force(2, true); const h = hidesOf().find((q) => q.pi === 0 && !q.name.includes('LINE')) || hidesOf()[0]; S.cops.length = 0; S.pi = h.pi; if (h.pi) S.bs = h.s; S.d = Math.floor(S.d / T.LAP_LENGTH) * T.LAP_LENGTH + h.d + (hide ? 0 : 60); S.x = h.x * (hide ? 1 : 0); S.B.V = 0; S.cars = []; let t = 0; while (S.heat && t < 40) { S.cops = []; S.cars = []; Object.assign(sim.input, { up: false, down: S.B.V > 0.5 }); sim.step(STEP); t += STEP; } return t; };
+  const open = run(false), hid = run(true); say(`lost in ${open.toFixed(1)} s in the open, ${hid.toFixed(1)} s hidden`); assert.ok(open < 30 && hid < open * 0.65, `${open} ${hid}`); assert.ok(hidesOf().length >= 4, 'enough places to hide');
+});
+check('a hit on the back wheel turns you round the way a real one would, and hits knock them out', () => {
+  const { S, sim } = chase({ max: 0 }); S.cars = []; Object.assign(S.B, { V: 40, phi: 0, beta: 0, r: 0 }); S.x = 0; sim.input.axis = 0; sim.police.force(3, true); S.cops.length = 0; const u = sim.police.add('swift', { d: S.d - 3.5, x: 1.9, V: 41, phi: -0.14 }); u.touched = 0; const r0 = S.B.r; let r1 = 0; for (let i = 0; i < 24; i++) { S.cars = []; sim.step(STEP); r1 = Math.max(r1, S.B.r - r0); } assert.ok(r1 > 0.25, `pushed on the back right, the nose should come right: ${r1.toFixed(2)}`);
+  let down = null; const w = chase({ max: 0 }); w.sim.police.force(3, true); w.S.cops.length = 0; const v = w.sim.police.add('patrol', { d: w.S.d + 12, x: w.S.x, V: 5 }); for (let i = 0; i < 240 && !down; i++) { w.S.cars = []; w.S.B.V = 55; w.S.x = v.x; w.sim.step(STEP); if (v.out) down = v; } assert.ok(down, 'a flat out hit should finish a patrol car'); assert.ok(w.ev.takedown >= 1 && w.S.takedowns >= 1);
+});
+check('no car is ever on the road that the renderer could not draw', () => {
+  const most = {}; for (const seed of [2, 6, 12]) { const h = driver(seed % 4 ? 0.8 : 0.92); chase({ level: seed === 2 ? 5 : 4 + (seed % 2), seed, max: 110, hands: h, until: () => false, each: (S) => { const n = {}; for (const u of S.cops) n[u.role] = (n[u.role] || 0) + 1; for (const k in n) { most[k] = Math.max(most[k] || 0, n[k]); assert.ok(n[k] <= DRAWN[k], `${n[k]} ${k} at once`); } } }); }
+  const { S, sim } = chase({ max: 0 }); sim.police.force(4, true); S.cops.length = 0; const made = [0, 1, 2, 3, 4, 5, 6].map((i) => sim.police.add('heavy', { d: S.d + 20 + i * 9, x: 2, job: 'parked' })).filter(Boolean); assert.equal(made.length, DRAWN.heavy, 'the next one is refused while you can see them all');
+  made[0].d = S.d - 300; made[0].out = 1; assert.ok(sim.police.add('heavy', { d: S.d + 300, x: 2 }), 'a wreck far behind makes way'); assert.ok(!S.cops.includes(made[0])); say('most at once', JSON.stringify(most));
+});
+check('R does not get you out of an arrest, and is still free when nobody is near', () => {
+  const tap = (level, seed) => { let k = 0; return chase({ level, seed, max: 90, hands: (inp, S, sim) => { sit(inp, S, sim); k++; inp.reset = S.bust > 0.3 && k % 60 < 30; } }); };
+  for (const level of [1, 2, 3]) for (const seed of [1, 4]) { const r = tap(level, seed); assert.equal(r.end?.type, 'nabbed', `level ${level}, seed ${seed}: ${r.end?.type || 'still free'} after ${r.t.toFixed(0)} s`); }
+  const { S, sim } = chase({ max: 0 }); S.cars = []; S.cops = []; S.B.V = 0; S.B.phi = 1.2; sim.input.reset = true; sim.step(STEP); assert.ok(S.B.V > 8 && Math.abs(S.B.phi) < 0.1, 'nobody near: back on the road and rolling');
+});
+check('a moving road block always leaves room to pass, for as long as it lasts', () => {
+  let made = 0, least = 99; for (const level of [3, 4, 5]) for (const at of [300, 700, 2500, 3300, 3700]) {
+    const { S, sim } = chase({ max: 0, seed: made + 1 }); sim.police.force(level, true); Object.assign(S, { cops: [], cars: [], strips: [], closure: null, pi: 0 }); S.d = Math.ceil(S.d / T.LAP_LENGTH) * T.LAP_LENGTH + at - 260; S.x = 0; sim.police.block('rolling', S.d + 260); const wall = S.cops.slice(), K = wall[0].block; assert.ok(wall.length >= 2); made++;
+    for (let t = 0; t < 13; t += STEP) { S.cars = []; S.cops = S.cops.filter((u) => wall.includes(u)); S.pi = 0; S.d = Math.max(S.d, wall[0].d - 24); S.x = 0; S.B.V = Math.max(0, wall[0].B.V); S.B.phi = 0; sim.step(STEP); if (K.cars.length < 2) break;
+      const p = T.sample(T.main, T.wrap(wall[0].d), {}), xs = wall.filter((u) => Math.abs(u.d - wall[0].d) < 7).map((u) => [u.x - u.w / 2, u.x + u.w / 2]).sort((a, b) => a[0] - b[0]); let from = -p.wl - T.WALL, room = 0; for (const [a, b] of xs) { room = Math.max(room, a - from); from = Math.max(from, b); } room = Math.max(room, (T.main.WB ? T.lookup(T.main, T.main.WB, wall[0].d) : p.wr) + T.WALL - from); least = Math.min(least, room); }
+  } say(`${made} moving blocks, least room ${least.toFixed(1)} m`); assert.ok(least >= 3.6, `closed to ${least.toFixed(2)} m`);
+});
+check('a moving road block fits any road: on the mountain, two cars wide, one car may be all of it, and nothing ever loses its place', () => {
+  let made = 0; for (const map of Object.keys(T.MAPS)) { T.useMap(map); for (let s = 200; s < T.LAP_LENGTH - 300; s += 310) for (const level of [3, 5]) {
+    const sim = createSim({ mode: 'play', seed: s, config: { mode: 'race', car: 'bike', map, difficulty: 'redline' } }), S = sim.S; S.count = 0; sim.police.force(level, true); Object.assign(S, { cops: [], cars: [], strips: [], closure: null, pi: 0 }); S.d = s; S.B.V = 30; sim.police.block('rolling', s + 260); if (!S.cops.length) continue; made++;
+    const at = T.sample(T.main, T.wrap(s + 260), {}); assert.ok(S.cops.length === 1 || S.cops.length * 2.1 + 4.4 <= at.bl + at.br, `${map}: ${S.cops.length} abreast at ${s}`); for (let i = 0; i < 90; i++) sim.step(STEP); for (const u of S.cops) assert.ok([u.d, u.x, u.V].every(Number.isFinite), `${map} ${s}: a police car is nowhere`);
+  } } T.useMap(T.DEFAULT_MAP); assert.ok(made > 100, `${made}`);
+});
+check('ordinary traffic keeps the way to the gap clear', () => {
+  let met = 0, plugged = 0; for (let seed = 1; seed <= 12; seed++) { const done = new Set(); chase({ level: 4, seed, max: 70, until: () => false, each: (S) => { const C = S.closure; if (!C || S.pi || done.has(C) || C.d - S.d > 150 || C.d - S.d < 100) return; done.add(C); met++; if (S.cars.some((o) => C.d - o.d > 3 && C.d - o.d < 150 && Math.abs(o.x - C.gap) < C.half + o.w / 2 - 0.6)) plugged++; } }); }
+  say(`${met} closed roads met, traffic in line with the gap at ${plugged}`); assert.ok(met >= 8); assert.ok(plugged <= met * 0.1, `${plugged} of ${met}`);
+});
+check('when it is over they all go home, and only ramming a police car breaks the quiet', () => {
+  for (const seed of [1, 4, 5]) for (const how of ['away', 'caught']) {
+    const { S, sim } = chase({ max: 0, seed }); sim.police.force(4, true); S.cops.length = 0; S.strips.length = 0; S.closure = null; sim.police.block('static', S.d + 330); sim.police.add('heavy', { d: S.d + 420, x: 2, V: 0, phi: Math.PI, dir: -1, job: 'wait', closure: S.closure });
+    if (how === 'away') { S.seen = false; S.unseen = 9; S.cooldown = 0.9999; S.cops = S.cops.filter((u) => u.job !== 'tail'); S.x = 0; for (let t = 0; t < 6 && S.heat; t += STEP) { S.cooldown = Math.max(S.cooldown, 0.9999); S.seen = false; sim.step(STEP); } } else { S.nick = 0.02; for (let i = 0; i < 9; i++) sim.step(STEP); }
+    assert.equal(S.heat, 0, how); assert.ok(S.chaseCd > 5); assert.ok(!S.cops.some((u) => u.job === 'wait' || u.job === 'ram'), `${how}: a truck is still waiting`); assert.equal(S.strips.length, 0);
+    S.hits += 5; S.nearMisses += 5; for (let i = 0; i < 60; i++) { S.cars = []; S.cops = []; S.hits++; S.B.V = 30; sim.step(STEP); } assert.equal(S.heat, 0, 'crashing in the quiet time woke them'); assert.equal(S.heatBar, 0);
+    const u = sim.police.add('patrol', { d: S.d + 9, x: S.x, V: 5, job: 'tail' }); for (let i = 0; i < 90 && !S.heat; i++) { S.cars = []; S.B.V = 45; S.x = u.x; sim.step(STEP); } assert.ok(S.heat > 0, 'ramming one should');
+  }
+});
+check('heat is for what you do: a slow driver is not hunted, and one patrol car lets a slow car go', () => {
+  const far = (pace) => { const { S, sim } = chase({ max: 0, seed: 3 }); S.chaseCd = 0; sim.police.start('spotted'); const h = driver(pace); let t = 0; for (; t < 90 && S.heat; t += STEP) { S.seen = true; S.unseen = 0; S.cooldown = 0; S.cars = []; S.hits = 0; S.nearMisses = 0; S.cops = S.cops.filter((u) => Math.abs(u.d - S.d) > 12); h(sim.input, S, sim); sim.step(STEP); } return { up: S.heat + S.heatBar, t, S }; };
+  const fast = far(0.94), slow = far(0.62); say(`90 s in sight: flat out ${fast.up.toFixed(2)}, slow ${slow.up.toFixed(2)} and let go after ${slow.t.toFixed(0)} s`); assert.ok(fast.up > 1.5); assert.equal(slow.S.heat, 0); assert.ok(slow.t > 45 && slow.t < 85, `${slow.t}`);
+});
+check('the flag counts as getting away; stopping in front of them does not', () => {
+  const run = (reason) => { const r = chase({ level: 2, mode: reason === 'park' || reason === 'slip' ? 'free' : 'race', max: 6, until: () => false }), { S, sim, log } = r; S.bounty = 4000; const bank = S.bank; if (reason === 'finish') { S.lap = S.laps; S.sector = T.SECTORS.length - 1; S.d = S.laps * T.LAP_LENGTH - 0.4; S.pi = 0; S.B.V = 40; S.B.phi = 0; for (let i = 0; i < 9 && !S.done; i++) sim.step(STEP); } else { S.seen = reason !== 'slip'; sim.park(); } const e = log.find((x) => x.type === 'complete'); assert.ok(e, reason); return { e, bank, S }; };
+  const f = run('finish'); assert.ok(f.e.chase.kept && f.e.bounty >= f.bank + 4000, `${f.e.bounty}`); assert.ok(f.e.bestChase.bounty >= 4000); const p = run('park'); assert.equal(p.e.chase.kept, false); assert.equal(p.e.chase.bounty, 4000); assert.equal(p.e.bounty, Math.round(p.bank)); assert.ok(run('slip').e.chase.kept);
+});
+check('the page gets what it needs', () => { const r = chase({ level: 4, max: 12, until: () => false }), h = policeHud(r.S, r.sim.police); for (const k of ['heat', 'heatBar', 'cooldown', 'bust', 'bounty', 'units', 'hides', 'seen', 'rear']) assert.ok(h[k] !== undefined, k); assert.equal(h.heat, 4); assert.ok(h.bounty > 0); });
+check('every line on the radio is short, plain and finished', () => {
+  const words = [...Object.values(RADIO).flat(), ...Object.values(POLICE_WORDS).flat()], o = { car: 'grand tourer', colour: colourWord('#d9d9d9'), place: 'Lantern Row' }; assert.ok(words.length > 80);
+  for (const w of words) { const s = speak(w.replace('{n}', '100').replace('{side}', 'left'), o); assert.ok(!/[\u2013\u2014{}]|undefined|TODO/.test(s), s); assert.ok(s.length < 100, s); }
+  for (const f of ['PoliceHud.jsx', 'radio.js', 'police.js']) assert.ok(!/[\u2013\u2014]/.test(readFileSync(new URL(`../src/game/${f}`, import.meta.url), 'utf8')), `a long dash in ${f}`);
+});
+console.log(`\nREDLINE police: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
