@@ -22,6 +22,8 @@ class Brush {
   top(fn) { const A = ATLAS; this.view(A.K, 0, -A.K, A.HL * A.K, A.top + A.HW * A.K, [0, A.top, A.W, 2 * A.HW * A.K], fn, 1, 'top'); }
   front(fn) { const A = ATLAS; this.view(-A.KF, 0, -A.KF, A.HW * A.KF, A.face + A.HF * A.KF, [0, A.face, A.rear, A.HF * A.KF], fn, -1, 'front'); }
   back(fn) { const A = ATLAS; this.view(A.KB, 0, -A.KB, A.rear + A.HW * A.KB, A.face + A.HF * A.KB, [A.rear, A.face, 2 * A.HW * A.KB, A.HF * A.KB], fn, 1, 'back'); }
+  /** the right side is the left one in a mirror. For a skin, before anything with words goes on */
+  twin() { const { c, k } = this, A = ATLAS, w = A.W * k, h = (A.right - 1) * k; c.save(); c.setTransform(-1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(c.canvas, 0, A.left * k, w, h, -Math.round(2 * A.HL * A.K * k), A.right * k, w, h); c.restore(); }
   all(fn) { this.side(fn); this.top(fn); this.front(fn); this.back(fn); }
   /** the whole car in one colour */
   coat(col) { this.all((c) => { c.fillStyle = col; c.fillRect(-3, -3, 6, 6); }); }
@@ -51,12 +53,13 @@ const cornerOf = (M) => { let z = M.Z0; while (z < M.zf && (M.hw(z + 0.01) - M.h
  *  2 on the centre line. shape(c, r) draws one, pointing back */
 function skin(P, M, { r0, r1, tone, shape, step = 1.5, row = 1.9 }) {
   const size = (z) => mix(r0, r1, clamp((z - M.Z0) / M.L, 0, 1) ** 0.85), cols = []; for (let z = M.Z0 - 0.25; z < M.Z1 + 0.35; z += size(z) * step) cols.push(z);
-  const cover = (c, a, b, t) => { for (let i = cols.length - 1; i >= 0; i--) { const z = cols[i], r = size(z), d = r * row; for (let v = Math.floor(a / d) * d + (i % 2 ? d / 2 : 0); v < b; v += d) { c.fillStyle = tone(z, t(z, v), P.rnd()); c.save(); c.translate(z, v); shape(c, r); c.restore(); } } };
-  P.side((c) => { P.rnd = dice(11); cover(c, 0.05, 1.36, (z, y) => clamp((y - M.sill) / (M.ys(z) - M.sill), 0, 1.6)); });
+  const cover = (c, a, b, t, on) => { for (let i = cols.length - 1; i >= 0; i--) { const z = cols[i], r = size(z), d = r * row; for (let v = Math.floor(a / d) * d + (i % 2 ? d / 2 : 0); v < b; v += d) { if (!on(z, v, r)) continue; c.fillStyle = tone(z, t(z, v), P.rnd()); c.save(); c.translate(z, v); shape(c, r); c.restore(); } } };
+  const flank = (c) => { P.rnd = dice(11); cover(c, 0.05, 1.36, (z, y) => clamp((y - M.sill) / (M.ys(z) - M.sill), 0, 1.6), (z, y, r) => M.bike || (y < (z > M.cz[0] - 0.15 ? 1.36 : M.ys(z) + 0.25 + r) && Math.hypot(z - M.zf, y - M.ry) > M.af - 0.05 - 2 * r && Math.hypot(z - M.zr, y - M.rr) > M.ar - 0.05 - 2 * r)); }; // what no panel will show is not drawn
+  if (P.crop) P.side(flank); else { P.left(flank); P.twin(); }
   // the two ends: rows that point up over the nose, and down over the tail
-  const end = (c, y0, y1, r, dir, z) => { const d = r * row, h = r * step; for (let i = 0, n = Math.ceil((y1 - y0) / h); i <= n; i++) { const y = dir > 0 ? y1 - i * h : y0 + i * h; for (let x = -1.15 + (i % 2 ? d / 2 : 0); x < 1.15; x += d) { c.fillStyle = tone(z, clamp((y - M.sill) / (M.ys(z) - M.sill), 0, 1.2), P.rnd()); c.save(); c.translate(x, y); c.rotate(dir * Math.PI / 2); shape(c, r); c.restore(); } } };
+  const end = (c, y0, y1, r, dir, z) => { const d = r * row, h = r * step; for (let i = 0, n = Math.ceil((y1 - y0) / h); i <= n; i++) { const y = dir > 0 ? y1 - i * h : y0 + i * h; for (let x = -1.15 + (i % 2 ? d / 2 : 0); x < 1.15; x += d) { c.fillStyle = tone(z, clamp((y - M.sill) / (M.ys(z) - M.sill), 0, 1.2), P.rnd(), true); c.save(); c.translate(x, y); c.rotate(dir * Math.PI / 2); shape(c, r); c.restore(); } } };
   P.front((c) => { P.rnd = dice(13); end(c, M.low(M.Z0) + 0.05, M.ys(M.Z0) + 0.12, r0 * 1.7, 1, M.Z0); }); P.back((c) => { P.rnd = dice(14); end(c, M.low(M.Z1) - 0.2, M.ys(M.Z1) + 0.2, r1, -1, M.Z1); });
-  P.top((c) => { P.rnd = dice(12); cover(c, -1.12, 1.12, (z, x) => 2 - clamp(Math.abs(x) / M.edge(z), 0, 1)); });
+  P.top((c) => { P.rnd = dice(12); cover(c, -1.12, 1.12, (z, x) => 2 - clamp(Math.abs(x) / M.edge(z), 0, 1), (z, x, r) => Math.abs(x) < M.hw(z) + 0.12 + r); });
 }
 /** one tooth from a to b along the lip, its tip at t. k = -1 hangs, 1 stands */
 const tooth = (c, x0, x1, y, k, l, lean, col, line, w = 0.006) => { const m = (x0 + x1) / 2, q = (x1 - x0) / 2, y0 = y - k * l * 0.12; c.beginPath(); c.moveTo(x0, y0); c.bezierCurveTo(x0 + q * 0.05, y + k * l * 0.55, m + lean - q * 0.3, y + k * l * 0.85, m + lean, y + k * l); c.bezierCurveTo(m + lean + q * 0.3, y + k * l * 0.85, x1 - q * 0.05, y + k * l * 0.55, x1, y0); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = line; c.lineWidth = w; c.stroke(); };
@@ -77,15 +80,16 @@ function head(P, M, D) {
   const E = [...D.eye], dy = 0, q = yt - ly; let zt = lz; if (!up && q > 0.02) { E[1] = clamp(q / 0.6, E[1], E[1] * 1.45); zt = M.Z0 + 0.03 - clamp(q / E[1], 0, 0.8) * E[2]; } // a lamp under the edge of the bonnet: the ring on the front and the ring on top meet on that edge
   // an eye is one ball round the lamp, seen from three sides. The lamp is its pupil
   const eye = (c, a, b, ra, rb, brow) => { oval(c, a, b, ra + 0.03, rb + 0.03, D.dark); oval(c, a, b, ra, rb, D.white); oval(c, a, b, ra * 0.8, rb * 0.8, D.iris); oval(c, a, b, ra * 0.52, rb * 0.6, D.dark); if (brow) brow(); };
-  const lashes = (c, x, y, s, a, b) => { c.strokeStyle = D.dark; c.lineWidth = 0.014; for (let i = 0; i < (D.lash || 0); i++) { const t = 0.35 + i * 0.42; c.beginPath(); c.moveTo(x + s * Math.cos(t) * a, y + Math.sin(t) * b); c.quadraticCurveTo(x + s * Math.cos(t) * a * 1.4, y + Math.sin(t) * b * 1.35, x + s * Math.cos(t - 0.12) * a * 1.75, y + Math.sin(t + 0.1) * b * 1.9); c.stroke(); } };
+  // three small feathers that stand up off the outer corner of the eye
+  const tufts = (c, x, y, s, a, b) => { if (!D.tuft) return; for (let i = 2; i >= 0; i--) { const t = 0.3 + i * 0.46, g = t + 0.12, l = 0.085 + 0.022 * i, X = x + s * Math.cos(t) * (a + 0.02), Y = y + Math.sin(t) * (b + 0.02), dx = s * Math.cos(g), dy = Math.sin(g), at = (u, v) => [X + dx * l * u - dy * l * v, Y + dy * l * u + dx * l * v]; c.beginPath(); c.moveTo(...at(-0.15, -0.16)); c.quadraticCurveTo(...at(0.55, -0.36), ...at(1.1, 0.04)); c.quadraticCurveTo(...at(0.5, 0.34), ...at(-0.15, 0.16)); c.closePath(); c.fillStyle = D.tuft; c.fill(); c.strokeStyle = D.dark; c.lineWidth = 0.009; c.stroke(); } };
   P.front((c) => {
     c.fillStyle = D.chin; c.fillRect(-2, -1, 4, 1 + yb + (yt - yb) * 0.2); jaws(c, -xj - 0.12, xj + 0.12, lipF, lowF, D.teethF, false);
-    for (const s of [-1, 1]) { oval(c, s * 0.15, yt - 0.03, 0.05, 0.022, D.dark, s * 0.35); eye(c, s * lx, ly + dy, E[0], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(s * (lx - E[0] * 1.35), ly + dy + E[1] * 0.55); c.quadraticCurveTo(s * lx, ly + dy + E[1] * 1.5, s * (lx + E[0] * 1.5), ly + dy + E[1] * 1.75); c.stroke(); }); lashes(c, s * lx, ly + dy, s, E[0], E[1]); }
+    for (const s of [-1, 1]) { oval(c, s * 0.15, yt - 0.03, 0.05, 0.022, D.dark, s * 0.35); eye(c, s * lx, ly + dy, E[0], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(s * (lx - E[0] * 1.35), ly + dy + E[1] * 0.55); c.quadraticCurveTo(s * lx, ly + dy + E[1] * 1.5, s * (lx + E[0] * 1.5), ly + dy + E[1] * 1.75); c.stroke(); }); tufts(c, s * lx, ly + dy, s, E[0], E[1]); }
   });
   P.side((c) => {
     { const a = Math.min(zj - 0.14, M.Z0 - 0.1); jaws(c, a, zc, lipS, lowS, Math.round((D.teethS * (zc - a)) / (zc - zj + 0.14)), true); }
     c.strokeStyle = D.dark; c.lineWidth = 0.02; c.beginPath(); c.arc(zc - 0.012, yC + 0.035, 0.06, -1.9, 1.1); c.stroke(); // the dimple at the end of a grin
-    eye(c, lz, ly + dy, E[2], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(lz - E[2] * 1.3, ly + dy + E[1] * 0.7); c.quadraticCurveTo(lz, ly + dy + E[1] * 1.6, lz + E[2] * 1.5, ly + dy + E[1] * 1.5); c.stroke(); }); lashes(c, lz, ly + dy, 1, E[2], E[1]);
+    eye(c, lz, ly + dy, E[2], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(lz - E[2] * 1.3, ly + dy + E[1] * 0.7); c.quadraticCurveTo(lz, ly + dy + E[1] * 1.6, lz + E[2] * 1.5, ly + dy + E[1] * 1.5); c.stroke(); }); tufts(c, lz, ly + dy, 1, E[2], E[1]);
   });
   P.top((c) => { for (const s of [-1, 1]) { eye(c, zt, s * lx, E[2], E[0]); oval(c, M.Z0 + 0.02, s * 0.15, 0.05, 0.05, D.dark); } });
   return { zj, xj, zc, yC, yU, yL };
@@ -100,8 +104,11 @@ const ribbon = (c, L, w, col) => { const n = L.length - 1; poly(c, [...L.map(([x
 const cutOut = (c, f) => { c.save(); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; f(); c.restore(); };
 /** take the shine off: this part of the film is matt */
 const dull = (P) => P.crop || P.all((c) => { c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(-3, -3, 6, 6); });
-/** where things go between the wheels: the door's middle, its height, and how long it is */
-const doorOf = (M) => { const a = M.zf + M.af, b = M.zr - M.ar, z = mix(a, b, 0.42); return { a, b, z, len: b - a, y: mix(M.sill, M.ys(z), 0.54), h: M.ys(z) - M.sill }; };
+/** where things go between the wheels: the door's middle, its height, and how long it is. n = where a number can be read: [z, y, size], and split = that is not the door, because strakes
+ *  or a duct cut the door up (split in vehicles.js), but the back wing */
+const doorOf = (M) => { const a = M.zf + M.af, b = M.zr - M.ar, z = mix(a, b, 0.42), y = mix(M.sill, M.ys(z), 0.54), w0 = M.zr + M.ar, q = mix(w0, M.Z1, 0.4); return { a, b, z, len: b - a, y, h: M.ys(z) - M.sill, split: !!M.split, n: M.split ? [q, mix(M.low(q), M.ys(q), 0.53), Math.min(M.Z1 - w0, M.ys(q) - M.low(q)) * 0.3] : [z, y, 0.2] }; };
+/** the number on an egg, with a few spots */
+const hatch = (P, c, n, [x, y, r], ink, shell, spots, col) => { const k = r / 0.2; egg(c, x, y, r, ink); egg(c, x, y, r * 0.91, shell); for (const [a, b, q] of spots) disc(c, x + a * k, y + b * k, q * k, col); P.word(c, n, x, y - 0.01 * k, 0.19 * k, ink, { w: 1.5, gap: 2 }); };
 /** three claws, dragged */
 const claws = (P, c, x, y, l, dark, turn) => { c.save(); c.translate(x, y); c.rotate(turn); for (let i = 0; i < 4; i++) { const v = (i - 1.5) * l * 0.2, s = 1 - 0.14 * Math.abs(i - 1.3), L = along([[-l * 0.5 * s + i * 0.02, v], [0, v + l * 0.05], [l * 0.5 * s + i * 0.02, v - l * 0.03]], 14), w = (t) => l * 0.05 * s * Math.sin(Math.PI * clamp(t, 0, 1)) ** 0.7 * (1.25 - 0.6 * t); ribbon(c, L, (t) => w(t) + 0.009, dark); cutOut(c, () => ribbon(c, L, w, '#000')); } c.restore(); };
 const egg = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + r * 1.32); c.bezierCurveTo(x + r * 0.62, y + r * 1.3, x + r * 1.08, y + r * 0.35, x + r, y - r * 0.18); c.bezierCurveTo(x + r * 0.9, y - r * 1.28, x - r * 0.9, y - r * 1.28, x - r, y - r * 0.18); c.bezierCurveTo(x - r * 1.08, y + r * 0.35, x - r * 0.62, y + r * 1.3, x, y + r * 1.32); c.fill(); };
@@ -113,37 +120,43 @@ ART.gulp = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, M)
   const saddle = (z, t) => t > 0.5 && Math.abs((((z - M.zf + 0.1) / 0.46) % 1 + 1) % 1 - 0.5) < 0.06 + 0.2 * ss(0.5, 1.7, t); // dark bands, wide on the spine, to a point on the flank
   skin(P, M, { r0: 0.015, r1: 0.082, step: 1.42, row: 1.72, shape: (c, r) => { c.strokeStyle = 'rgba(8,40,20,.75)'; PEBBLE(c, r); }, tone: (z, t, r) => { if (t < 0.17) return r < 0.7 ? G[0] : '#e2d890'; const k = t < 0.27 ? 1 : t < 0.52 ? 2 : t < 1.3 ? 3 : 4; return saddle(z, t) ? G[5] : r > 0.93 && t > 0.3 ? G[k - 1] : G[k]; } });
   const H = head(P, M, { dark: INK, gum: '#d1495b', maw: '#3a0b14', tongue: '#e0647a', tooth: '#fffaea', tooth2: '#f8f1de', chin: G[0], white: '#ffe23a', iris: '#ffb01e', lip: 0.02, curl: 0.6, teethF: 11, teethS: 4, fang: 0.86, under: 0.5, lean: 0.35, brow: 0.055, eye: [0.17, 0.09, 0.2] }); void H;
-  P.side((c, at) => {
+  P.side((c) => {
     // the arms. We do not talk about the arms
-    const x = D.a + 0.13, y = D.y + 0.03, arm = (w, col) => { for (const [L, k] of [[along([[x - 0.02, y + 0.07], [x + 0.08, y - 0.005], [x + 0.13, y - 0.045]], 10), 0.04], [along([[x + 0.13, y - 0.045], [x + 0.06, y - 0.085], [x - 0.03, y - 0.075]], 10), 0.026]]) { ribbon(c, L, (t) => k * (1.15 - 0.4 * t) + w, col); disc(c, L[10][0], L[10][1], k * 0.8 + w, col); } }; arm(0.012, INK); arm(0, G[2]);
+    const x = D.a + 0.4, y = D.y + 0.05, arm = (w, col) => { for (const [L, k] of [[along([[x - 0.02, y + 0.07], [x + 0.08, y - 0.005], [x + 0.13, y - 0.045]], 10), 0.04], [along([[x + 0.13, y - 0.045], [x + 0.06, y - 0.085], [x - 0.03, y - 0.075]], 10), 0.026]]) { ribbon(c, L, (t) => k * (1.15 - 0.4 * t) + w, col); disc(c, L[10][0], L[10][1], k * 0.8 + w, col); } }; arm(0.012, INK); arm(0, G[2]);
     for (const [a, b] of [[-0.03, -0.062], [-0.028, -0.088]]) poly(c, [[x + a, y + b + 0.011], [x + a - 0.052, y + b - 0.016], [x + a, y + b - 0.011]], G[0]);
     P.word(c, 'DO NOT LAUGH', x + 0.07, y - 0.145, 0.022, INK, { w: 1 });
-    egg(c, D.z + 0.12, D.y - 0.01, 0.2, INK); egg(c, D.z + 0.12, D.y - 0.01, 0.182, G[0]); for (const [a, b, r] of [[-0.11, 0.09, 0.02], [0.1, 0.13, 0.026], [0.13, -0.07, 0.018], [-0.12, -0.1, 0.024], [0.02, 0.2, 0.014]]) disc(c, D.z + 0.12 + a, D.y - 0.01 + b, r, '#cfc06a'); P.word(c, '65', D.z + 0.12, D.y - 0.02, 0.19, INK, { w: 1.5, gap: 2 });
-    if (!M.bike) { claws(P, c, D.b - 0.16, D.y + 0.06, 0.46, INK, at === 'left' ? -0.95 : -0.95); P.word(c, 'SHE STARTED IT', M.zr + M.ar + 0.28, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
+    hatch(P, c, '65', D.split ? D.n : [D.z + 0.12, D.y - 0.01, 0.2], INK, G[0], [[-0.11, 0.09, 0.02], [0.1, 0.13, 0.026], [0.13, -0.07, 0.018], [-0.12, -0.1, 0.024], [0.02, 0.2, 0.014]], '#cfc06a');
+    if (!M.bike && !D.split) { claws(P, c, D.b - 0.16, D.y + 0.06, 0.46, INK, -0.95); P.word(c, 'SHE STARTED IT', M.zr + M.ar + 0.28, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
     P.word(c, 'KOBAYU BATHS', D.z + 0.02, M.sill + 0.045, 0.03, INK, { w: 1 });
   });
   P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '65', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: Math.PI / 2 }); P.word(c, 'YOU ARE IN BITING RANGE', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
 } };
-// NIBBLE: a small one. Feathers, a blue crest, freckles, lashes, a great many small teeth and one of gold
+// NIBBLE: a small one. Feathers, a blue crest and brows to match, freckles, a great many small teeth and one of gold
 ART.nibble = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, M) {
   const G = ['#fff0e6', '#ffc4da', '#ff8dbd', '#fb5a9d', '#d92f7f', '#8f1a5c'], INK = '#3b0a2c', SEA = '#1fc4bb', D = doorOf(M); P.coat(INK);
   const spots = []; { const R = dice(5); for (let z = M.zf + 0.25; z < M.Z1; z += 0.17 + 0.05 * spots.length / 9) spots.push([z, 0.62 + 0.3 * (spots.length % 2) + 0.1 * R(), 0.055 + 0.035 * clamp((z - M.Z0) / M.L, 0, 1)]); }
-  skin(P, M, { r0: 0.015, r1: 0.066, step: 1.35, row: 1.7, shape: (c, r) => { c.strokeStyle = 'rgba(94,14,66,.55)'; FEATHER(c, r); }, tone: (z, t, r) => { const zig = 0.05 * Math.sin(z * 19);
-    if (t > 1.74 + zig) return r < 0.35 ? '#0f8f94' : SEA; if (t > 1.62 + zig) return G[5]; if (t < 0.2) return G[0]; const h = M.ys(z) - M.sill; for (const [a, b, q] of spots) { const e = Math.hypot(z - a, (t - b) * h * (t > 1 ? 1.4 : 1)); if (e < q) return e < q * 0.5 ? G[1] : G[5]; }
+  skin(P, M, { r0: 0.015, r1: 0.066, step: 1.35, row: 1.7, shape: (c, r) => { c.strokeStyle = 'rgba(94,14,66,.55)'; FEATHER(c, r); }, tone: (z, t, r, end) => { const zig = 0.05 * Math.sin(z * 19);
+    if (t > 1.74 + zig) return r < 0.35 ? '#0f8f94' : SEA; if (t > 1.62 + zig) return G[5]; if (t < 0.2) return G[0]; const h = M.ys(z) - M.sill; if (!end) for (const [a, b, q] of spots) { const e = Math.hypot(z - a, (t - b) * h * (t > 1 ? 1.4 : 1)); if (e < q) return e < q * 0.5 ? G[1] : G[5]; }
     return G[clamp((t < 0.32 ? 1 : t < 0.6 ? 2 : t < 1.2 ? 3 : 4) - (r > 0.9 ? 1 : 0), 1, 4)]; } });
-  const H = head(P, M, { dark: INK, gum: '#ff2f76', maw: '#4a0a2a', tongue: '#ff8fb0', tooth: '#ffffff', tooth2: '#fff0e8', gold: 6, chin: '#ffa9c8', white: '#fff6ea', iris: '#27cfc6', lip: 0.026, curl: 0.8, teethF: 19, teethS: 7, fang: 0.62, under: 0.44, lean: 0.15, brow: 0.026, eye: [0.17, 0.09, 0.2], lash: 3 }); void H;
+  const H = head(P, M, { dark: INK, gum: '#ff2f76', maw: '#4a0a2a', tongue: '#ff8fb0', tooth: '#ffffff', tooth2: '#fff0e8', gold: 6, chin: '#ffa9c8', white: '#fff6ea', iris: '#27cfc6', lip: 0.026, curl: 0.8, teethF: 19, teethS: 7, fang: 0.62, under: 0.44, lean: 0.15, brow: 0.026, eye: [0.17, 0.09, 0.2], tuft: SEA }); void H;
   P.side((c) => {
     for (const [a, b, r] of [[0.02, 0.13, 0.016], [0.07, 0.16, 0.012], [0.08, 0.1, 0.013]]) disc(c, H.zj + a + 0.12, H.yC + b - 0.02, r, G[5]); // freckles
-    egg(c, D.z + 0.04, D.y - 0.01, 0.2, INK); egg(c, D.z + 0.04, D.y - 0.01, 0.182, G[0]); for (const [a, b, r] of [[-0.1, 0.1, 0.022], [0.11, 0.11, 0.018], [0.12, -0.09, 0.024], [-0.13, -0.08, 0.016]]) disc(c, D.z + 0.04 + a, D.y - 0.01 + b, r, '#ffb3cf'); P.word(c, '66', D.z + 0.04, D.y - 0.02, 0.19, INK, { w: 1.5, gap: 2 });
-    // somebody has had a bite of the back wing. The paint shows
-    if (!M.bike) { const bx = D.b - 0.08, by = M.ys(D.b) - 0.02; const teeth = (q) => { c.beginPath(); for (let i = 0; i < 7; i++) { const a = Math.PI * (1.02 + (i / 6) * 0.96); c.moveTo(bx, by); c.arc(bx + Math.cos(a) * 0.2, by + Math.sin(a) * 0.2, 0.052 + q, 0, TAU); } c.arc(bx, by, 0.205, 0, TAU); c.fill(); }; c.fillStyle = INK; teeth(0.014); cutOut(c, () => teeth(0)); P.word(c, 'HE STARTED IT', M.zr + M.ar + 0.27, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
+    hatch(P, c, '66', D.split ? D.n : [D.z + 0.04, D.y - 0.01, 0.2], INK, G[0], [[-0.1, 0.1, 0.022], [0.11, 0.11, 0.018], [0.12, -0.09, 0.024], [-0.13, -0.08, 0.016]], '#ffb3cf');
+    // somebody has had a bite of the back wing: it opens into the dark over the wheel, and there are crumbs
+    if (!M.bike) { const bx = M.zr - M.ar * 0.8, by = M.rr + M.ar * 0.66, bite = (q) => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = 0.75 + (i / 5) * 2.75, X = bx + Math.cos(a) * 0.13, Y = by + Math.sin(a) * 0.13; c.moveTo(X, Y); c.arc(X, Y, 0.042 + q, 0, TAU); } c.moveTo(bx, by); c.arc(bx, by, 0.135 + q, 0, TAU); c.moveTo(M.zr, M.rr); c.arc(M.zr, M.rr, M.ar + 0.004, 0, TAU); c.fill(); }; c.fillStyle = INK; bite(0.02); c.fillStyle = G[0]; bite(0.011); c.fillStyle = '#0b070a'; bite(0);
+      for (const [a, l, r] of [[2.2, 0.24, 0.014], [2.6, 0.27, 0.009], [1.7, 0.235, 0.008], [2.9, 0.23, 0.011]]) { const X = bx + Math.cos(a) * l, Y = by + Math.sin(a) * l; poly(c, [[X - r, Y], [X, Y + r * 1.2], [X + r, Y + r * 0.2], [X + r * 0.2, Y - r]], G[0]); }
+      if (!D.split) P.word(c, 'HE STARTED IT', M.zr + M.ar + 0.27, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
     P.word(c, 'TSUKIMI SOFT SERVE', D.z + 0.02, M.sill + 0.045, 0.03, INK, { w: 1 });
   });
   P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '66', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: Math.PI / 2 }); P.word(c, 'SMALL. NOT KIND.', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
 } };
 // ---------------------------------------------------------------- BREAKER: a wave cut in wood. It stands up out of the back wheel and falls on the door
-/** foam along a line (points with the way out, from along): a white cap with a cloud's edge */
-const foam = (c, L, size, ink, col, seed = 31) => { for (const w of [0.008, 0]) { const q = dice(seed); c.fillStyle = w ? ink : col; L.forEach(([x, y, a, b], i) => { const t = i / (L.length - 1), s = size(t) * (0.72 + 0.56 * q()), o = s * (0.1 + 0.5 * q()); disc(c, x + a * o, y + b * o, s * 0.62 + w, c.fillStyle); disc(c, x - a * s * 0.3, y - b * s * 0.3, s * 0.5 + w, c.fillStyle); }); } };
+/** foam along a line (points with the way out, from along): a white cap with a cloud's edge, one cloud against the next, and a few strokes of the knife inside */
+const foam = (c, L, size, ink, col, seed = 31) => {
+  const q = dice(seed), N = L.length - 1, at = []; let next = 0, run = 0; for (let i = 0; i <= N; i++) { if (i) run += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); if (run < next) continue; const s = size(i / N) * (0.7 + 0.6 * q()); at.push([...L[i], s, s * (0.05 + 0.4 * q())]); next = run + s * 0.8; }
+  for (const w of [0.008, 0]) { c.fillStyle = w ? ink : col; for (const [x, y, a, b, s, o] of at) { disc(c, x + a * o, y + b * o, s * 0.62 + w, c.fillStyle); disc(c, x - a * s * 0.3, y - b * s * 0.3, s * 0.55 + w, c.fillStyle); } }
+  c.strokeStyle = ink; c.lineWidth = 0.0045; at.forEach(([x, y, a, b, s, o], i) => { if (s < 0.028 || i % 2) return; const g = Math.atan2(b, a); c.beginPath(); c.arc(x + a * o * 0.4, y + b * o * 0.4, s * 0.36, g - 1.3, g + 0.6); c.stroke(); });
+};
 /** and where it breaks: claws of water, each a hook that curls over. at = [x, y, which way it reaches, how long, which way it curls] */
 const hooks = (c, list, ink, col) => { for (const w of [0.008, 0]) for (const [x, y, a, l, k] of list) { const P2 = []; let g = a, X = x, Y = y; for (let i = 0; i <= 9; i++) { P2.push([X, Y]); X += Math.cos(g) * l * 0.13; Y += Math.sin(g) * l * 0.13; g += k * (0.12 + 0.05 * i); } ribbon(c, along(P2, 20), (t) => l * 0.17 * (1 - Math.max(0, t)) ** 0.75 + w * (1 - 0.5 * t), w ? ink : col); } };
 /** the old pattern of waves: circles in rows, each row over the last */
@@ -151,34 +164,38 @@ const scallops = (c, x0, x1, y0, y1, r, cols, keep = () => true) => { for (let j
 ART.breaker = { crop: ['left', -0.45, 0.55, 1.15], shine: 0.12, draw(P, M) {
   const INK = '#10254f', B = ['#1c3f7c', '#2f68ab', '#6fa9d2', '#b9d9e6'], FOAM = '#f7f1e2', SKY = '#efe2c4', SUN = '#d9402c', D = doorOf(M), h = D.h, y0 = M.sill, Y = (t) => y0 + h * t; P.coat(SKY);
   const grain = (c, a, b, u, v, col) => { const R = dice(3); c.strokeStyle = col; c.lineWidth = 0.0016; for (let i = 0; i < 70; i++) { const y = u + (v - u) * R(), k = R() * 6; c.beginPath(); c.moveTo(a, y); for (let x = a; x <= b; x += 0.35) c.lineTo(x, y + 0.006 * Math.sin(x * 3 + k)); c.stroke(); } };
-  const crest = [D.z - 0.36, Y(0.86)]; // where the lip hangs
-  P.side((c, at) => {
-    const g = c.createLinearGradient(0, Y(1.15), 0, Y(0.35)); g.addColorStop(0, '#86aebd'); g.addColorStop(0.55, '#a9c5c6'); g.addColorStop(1, SKY); // darker behind the crest, so the foam stands out
+  const at = (u, v) => [D.z + 0.12 - u * h * 1.2, Y(v)], nose = M.low(M.Z0) + (M.ys(M.Z0) - M.low(M.Z0)) * 0.75, fan = [INK, FOAM, B[1], FOAM, B[0]]; // the wave in its own measure: u forward from the crest, v up the door
+  P.side((c, on) => {
+    const g = c.createLinearGradient(0, Y(1.15), 0, Y(0.35)); g.addColorStop(0, '#7fa9ba'); g.addColorStop(0.62, '#93b8c0'); g.addColorStop(1, '#b4cdcd'); // darker behind the crest and in the hollow, so the foam stands out
     c.fillStyle = g; c.fillRect(-3, 0, 6, 1.4); grain(c, -2.5, 2.5, 0, 1.35, 'rgba(120,100,60,.16)');
     // the sea in front of it, two rows of small water
-    for (const [u, a, col, k] of [[0.36, 0.05, B[3], 0], [0.24, 0.045, B[2], 1.7]]) { const L = []; for (let x = -2.6; x <= D.z + 0.7; x += 0.05) L.push([x, Y(u) + a * Math.sin(x * 5.2 + k) + a * 0.4 * Math.sin(x * 11 + k)]); poly(c, [...L, [D.z + 0.7, 0], [-2.6, 0]], col); c.strokeStyle = INK; c.lineWidth = 0.009; c.beginPath(); L.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.stroke(); const top = along(L.filter((_, i) => i % 6 === 0), 90).filter(([x]) => Math.sin(x * 5.2 + k) > 0.1); foam(c, top, () => 0.024, INK, FOAM); }
-    // the great one: a hollow face, a back that runs out over the tail, and stripes that follow both
-    const back = (o) => [[crest[0] + 0.06 + o * 0.5, crest[1] - o * 0.15], [crest[0] + 0.3 + o * 0.35, Y(1.12) - o], [D.b - 0.1, Y(1.26) - o * 1.05], [M.zr + 0.35, Y(1.1) - o * 0.95], [M.Z1 + 0.3, Y(0.82) - o * 0.8]], face = (o) => [[crest[0] + 0.06 + o * 0.5, crest[1] - o * 0.15], [D.z + 0.02 + o, Y(0.74) - o * 0.1], [D.z + 0.1 + o * 1.1, Y(0.42)], [D.z - 0.06 + o * 1.2, Y(0.14)], [D.z - 0.5 + o * 1.5, Y(-0.12)], [D.z - 1.2 + o * 1.7, Y(-0.4)]];
-    const body = (o) => [...along(back(o), 26), [M.Z1 + 0.4, -0.4], ...along(face(o), 26).reverse()].map((p) => [p[0], p[1]]);
-    [[-0.012, INK], [0, B[0]], [0.055, B[2]], [0.085, B[0]], [0.15, B[1]], [0.185, B[0]], [0.25, B[3]], [0.272, B[0]], [0.34, B[1]], [0.385, B[0]]].forEach(([o, col]) => poly(c, body(o), col));
-    c.strokeStyle = INK; c.lineWidth = 0.006; for (const o of [0.055, 0.15, 0.25]) { const L = along(back(o), 26); c.beginPath(); L.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }
-    foam(c, along(back(-0.01), 46).map(([x, y, a, b]) => [x, y, -a, -b]).map(([x, y, a, b]) => (b < 0 ? [x, y, -a, -b] : [x, y, a, b])), (t) => mix(0.075, 0.035, t), INK, FOAM);
-    // the lip: a row of claws, the longest in front
-    const lip = along([[crest[0] + 0.36, Y(0.9)], [crest[0] + 0.12, Y(0.97)], [crest[0] - 0.02, Y(0.86)], [crest[0] + 0.05, Y(0.7)], [crest[0] + 0.22, Y(0.62)]], 13), q = dice(17); hooks(c, lip.map(([x, y], i) => [x, y, Math.PI * (0.86 + 0.045 * i) + 0.3 * (q() - 0.5), (i % 2 ? 0.13 : 0.2) * (1.15 - Math.abs(i - 6) * 0.05), 1]), INK, FOAM); foam(c, lip, () => 0.085, INK, FOAM, 5);
-    { const R = dice(9); for (let i = 0; i < 34; i++) disc(c, crest[0] - 0.02 - 0.62 * R() ** 1.4, Y(0.5 + 0.55 * R()), 0.005 + 0.011 * R(), i % 3 ? FOAM : B[1]); }
+    for (const [u, a, col, k] of [[0.3, 0.045, B[3], 0], [0.17, 0.04, B[2], 1.7]]) { const L = []; for (let x = -2.6; x <= D.z + 0.7; x += 0.02) L.push([x, Y(u) + a * Math.sin(x * 5.2 + k) + a * 0.4 * Math.sin(x * 11 + k)]); poly(c, [...L, [D.z + 0.7, 0], [-2.6, 0]], col); c.strokeStyle = INK; c.lineWidth = 0.008; c.beginPath(); L.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.stroke(); let cap = []; const done = () => { if (cap.length > 8) foam(c, along(cap.filter((_, i) => i % 4 === 0), 60).map(([x, y, a2, b2]) => [x, y, b2 < 0 ? -a2 : a2, Math.abs(b2)]), (t) => 0.012 + 0.02 * Math.sin(Math.PI * t), INK, FOAM); cap = []; }; for (const p of L) (Math.sin(p[0] * 5.2 + k) > 0.45 ? cap.push(p) : done()); done(); }
+    // the great one. Its edge runs from the tail up over the crest, out to the tip of the lip, back into the hollow and down the face to the front wheel
+    const over = [[M.Z1 + 0.4, Y(0.72)], [M.zr + 0.4, Y(0.98)], [D.b + 0.1, Y(1.12)], at(-0.32, 1.1), at(0.02, 1.0), at(0.34, 0.86), at(0.56, 0.62), at(0.6, 0.46)], hollow = [at(0.6, 0.46), at(0.46, 0.6), at(0.24, 0.66), at(0.02, 0.58), at(-0.1, 0.38), at(-0.02, 0.17), at(0.26, 0.0), at(0.75, -0.14), at(1.5, -0.3)];
+    const E = [...along(over, 60), ...along(hollow, 60).slice(1)], body = () => { c.beginPath(); E.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.lineTo(D.z - 1.2, -1); c.lineTo(M.Z1 + 0.4, -1); c.closePath(); }; body(); c.fillStyle = B[0]; c.fill();
+    // stripes: one that keeps its distance from that edge, the others run along the back, turn over and pour down the face
+    const hx = at(-0.1, 0)[0], stripe = (o) => [[M.Z1 + 0.5, Y(0.7) - o], [M.zr + 0.4, Y(0.98) - o], [Math.max(D.b, hx + o + 0.34), Y(1.1) - o * 1.02], [hx + o * 1.05 + 0.17, Y(0.93) - o * 0.85], [hx + o, Y(0.45) - o * 0.2], [at(-0.02, 0)[0] + o * 0.98, Y(0.17) - o * 0.35], [at(0.26, 0)[0] + o * 0.8, Y(0) - o * 0.8], [at(0.75, 0)[0] + o * 0.6, Y(-0.14) - o]];
+    c.save(); body(); c.clip(); c.lineJoin = 'round'; for (const [o, col] of [[0.095, B[2]], [0.058, B[0]], [0.012, INK]]) { c.strokeStyle = col; c.lineWidth = o * 2; c.beginPath(); E.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }
+    for (const [o, w, col] of [[0.155, 0.018, B[1]], [0.215, 0.009, B[3]], [0.29, 0.024, B[1]], [0.375, 0.008, B[2]]]) ribbon(c, along(stripe(o), 70), (t) => w * (0.65 + 0.5 * ss(0.3, 0.6, t)), col); c.restore();
+    // the claws: they grow toward the tip and all curl the same way, down and back. Then the foam they come out of
+    const lip = along([at(0.12, 0.95), at(0.34, 0.84), at(0.55, 0.62), at(0.585, 0.46)], 40), q = dice(17), claw = []; for (let i = 0; i < 11; i++) { const t = i / 10, [x, y] = lip[Math.round(t * 40)]; claw.push([x, y, Math.PI * mix(0.86, 1.16, t) + 0.2 * (q() - 0.5), (i % 2 ? 0.17 : 0.25) * mix(0.8, 1.1, t), 1]); } hooks(c, claw, INK, FOAM);
+    foam(c, [...along(over.slice(0, 5), 160), ...along(over.slice(4), 80).slice(1)].map(([x, y, a, b]) => [x, y, -a, -b]).map(([x, y, a, b]) => (b > 0 || x < D.z - 0.3 ? [x, y, a, b] : [x, y, -a, -b])), (t) => mix(0.034, 0.062, ss(0.2, 0.7, t)) * (1 - 0.45 * ss(0.8, 1, t)), INK, FOAM);
+    { const R = dice(9), [px, py] = at(0.62, 0.7); for (let i = 0; i < 26; i++) disc(c, px - 0.42 * R() ** 1.3, py + h * 0.5 * (R() - 0.45), 0.004 + 0.01 * R(), i % 3 ? FOAM : B[1]); }
+    // the pattern of the bonnet comes round the nose and the tail as far as the wheels
+    c.save(); c.beginPath(); c.rect(-3, -1, 3 + M.zf - M.af * 0.6, 4); c.clip(); scallops(c, -2.6, M.zf, M.low(M.Z0) - 0.3, nose, 0.115, fan); c.restore(); const zt = M.zr + M.ar * 0.7, yt = M.ys(M.Z1) - 0.3; scallops(c, zt, M.Z1 + 0.3, 0, yt, 0.115, fan, (x, y) => y < mix(M.sill - 0.05, yt, ss(zt, M.Z1 - 0.05, x)));
     // the printer's mark, and who paid
-    c.fillStyle = SUN; c.fillRect(M.zr + M.ar + 0.1, Y(0.34), 0.062, 0.15); P.word(c, 'NAMI', M.zr + M.ar + 0.131, Y(0.34) + 0.075, 0.032, SKY, { turn: at === 'left' ? Math.PI / 2 : -Math.PI / 2, w: 1 }); P.word(c, 'NAGISA TIDE TABLES', D.z + 0.5, M.sill + 0.05, 0.028, FOAM, { w: 1 });
+    c.fillStyle = SUN; c.fillRect(D.z + 0.6, M.sill + 0.09, 0.062, 0.15); P.word(c, 'NAMI', D.z + 0.631, M.sill + 0.165, 0.032, SKY, { turn: on === 'left' ? Math.PI / 2 : -Math.PI / 2, w: 1 }); P.word(c, 'NAGISA TIDE TABLES', D.z + 0.62, M.sill + 0.05, 0.028, FOAM, { w: 1 });
   });
   P.top((c) => {
     const z0 = M.screen[0], zb = M.roofPanel[1]; grain(c, -2.5, 2.5, -1.1, 1.1, 'rgba(120,100,60,.16)');
     disc(c, z0 - 0.42, 0, 0.36, SUN); // a red sun over the bonnet, and the pattern of waves rising to it
     scallops(c, -2.6, z0, -1.2, 1.2, 0.115, [INK, FOAM, B[1], FOAM, B[0]], (x, y) => { const k = z0 - 0.42 - x + 0.1 * Math.cos(y * 4); return k > 0.28 && k < 9; }); 
     // behind the lip: the back of the wave, over the roof and the tail
-    const edge = (o) => { const L = []; for (let i = 0; i <= 40; i++) { const x = mix(-1.2, 1.2, i / 40); L.push([crest[0] + 0.34 + o + 0.09 * Math.cos(x * 3.2) - 0.25 * (1 - Math.min(1, Math.abs(x))) , x]); } return L; };
+    const edge = (o) => { const L = []; for (let i = 0; i <= 40; i++) { const x = mix(-1.2, 1.2, i / 40); L.push([D.z + 0.08 + o + 0.09 * Math.cos(x * 3.2) - 0.25 * (1 - Math.min(1, Math.abs(x))) , x]); } return L; };
     [[-0.012, INK], [0, B[0]], [0.12, B[2]], [0.17, B[0]], [0.42, B[1]], [0.5, B[0]], [0.9, B[3]], [0.94, B[0]], [1.35, B[1]], [1.45, B[0]], [1.9, B[2]], [1.96, B[0]]].forEach(([o, col]) => poly(c, [...edge(o), [3, 1.2], [3, -1.2]], col)); const E = along(edge(0).filter((_, i) => i % 4 === 0), 30), q = dice(23); hooks(c, E.map(([x, y], i) => [x, y, Math.PI + 0.5 * (q() - 0.5), i % 2 ? 0.16 : 0.24, y > 0 ? 1 : -1]), INK, FOAM); foam(c, E, () => 0.1, INK, FOAM, 6);
   });
-  P.front((c) => { const yt = M.ys(M.Z0), yb = M.low(M.Z0); scallops(c, -1.2, 1.2, yb - 0.3, yb + (yt - yb) * 0.75, 0.115, [INK, FOAM, B[1], FOAM, B[0]]); c.strokeStyle = INK; c.lineWidth = 0.01; });
-  P.back((c) => { c.fillStyle = B[0]; c.fillRect(-2, 0, 4, 2); scallops(c, -1.2, 1.2, 0, M.ys(M.Z1) - 0.3, 0.115, [INK, FOAM, B[1], FOAM, B[0]]); });
+  P.front((c) => { const yt = M.ys(M.Z0), yb = M.low(M.Z0); scallops(c, -1.2, 1.2, yb - 0.3, yb + (yt - yb) * 0.75, 0.115, fan); c.strokeStyle = INK; c.lineWidth = 0.01; });
+  P.back((c) => { c.fillStyle = B[0]; c.fillRect(-2, 0, 4, 2); scallops(c, -1.2, 1.2, 0, M.ys(M.Z1) - 0.3, 0.115, fan); });
 } };
 
 // ---------------------------------------------------------------- KOI POND: the paint is the water. Fish, leaves, and the rings where something came up
@@ -245,14 +262,14 @@ ART.night24 = { crop: ['left', -0.17, 0.5, 0.95], shine: 0.09, draw(P, M) {
   P.side((c, at) => {
     // the cap over the nose ends in a clean curve, with a thin line after it
     c.fillStyle = CREAM; c.beginPath(); c.moveTo(-3, -1); c.lineTo(nz - 0.12, -1); c.quadraticCurveTo(nz - 0.1, M.sill + 0.3, nz + 0.06, 1.4); c.lineTo(-3, 1.4); c.fill(); c.strokeStyle = RED; c.lineWidth = 0.022; c.beginPath(); c.moveTo(nz - 0.075, -1); c.quadraticCurveTo(nz - 0.055, M.sill + 0.3, nz + 0.105, 1.4); c.stroke();
-    clock(c, D.z + 0.06, D.y, k); const x0 = D.z + 0.06 + k + 0.07, x1 = M.Z1 + 0.1, y = (x) => mix(D.y, M.ys(M.zr) - 0.09, ss(D.b - 0.35, M.zr - 0.2, x)); // the hours: one stroke each along the back wing, the moon fills, then the sun
-    c.lineCap = 'butt'; const top = (x, o) => y(x) + o; for (const [o, w, col] of [[0.05, 0.036, CREAM], [0.012, 0.012, RED]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = x0; x <= x1; x += 0.03) c[x === x0 ? 'moveTo' : 'lineTo'](x, top(x, o)); c.stroke(); c.beginPath(); for (let x = D.z + 0.06 - k - 0.07, i = 0; x > nz + 0.16; x -= 0.03, i++) { const e = ss(M.zf + M.af + 0.1, M.zf + 0.1, x); c[i ? 'lineTo' : 'moveTo'](x, mix(D.y, M.ys(M.zf) - 0.09, e) + o); } c.stroke(); }
-    for (let i = 0; i < 4; i++) moon(c, D.z + 0.06 + k + 0.1 + i * 0.1, D.y - 0.075, 0.032, [0.15, 0.4, 0.7, 1][i]); moon(c, mix(M.zr + M.ar, M.Z1, 0.42), mix(M.low(mix(M.zr + M.ar, M.Z1, 0.42)), M.ys(M.Z1), 0.42), 0.062, 2);
+    const [cx, cy, cr] = D.split ? D.n : [D.z + 0.06, D.y, k]; clock(c, cx, cy, cr); const x0 = cx + cr + 0.07, x1 = M.Z1 + 0.1, y = (x) => mix(D.y, M.ys(M.zr) - 0.09, ss(D.b - 0.35, M.zr - 0.2, x)); // the hours: one stroke each along the back wing, the moon fills, then the sun
+    c.lineCap = 'butt'; const top = (x, o) => y(x) + o; for (const [o, w, col] of [[0.05, 0.036, CREAM], [0.012, 0.012, RED]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = x0; !D.split && x <= x1; x += 0.03) c[x === x0 ? 'moveTo' : 'lineTo'](x, top(x, o)); c.stroke(); c.beginPath(); for (let x = D.split ? M.Z1 + 0.1 : cx - cr - 0.07, i = 0; x > nz + 0.16; x -= 0.03, i++) { const e = ss(M.zf + M.af + 0.1, M.zf + 0.1, x); c[i ? 'lineTo' : 'moveTo'](x, D.split ? M.ys(x) - 0.07 + o * 0.7 : mix(D.y, M.ys(M.zf) - 0.09, e) + o); } c.stroke(); }
+    if (!D.split) for (let i = 0; i < 4; i++) moon(c, D.z + 0.06 + k + 0.1 + i * 0.1, D.y - 0.075, 0.032, [0.15, 0.4, 0.7, 1][i]); if (!D.split) moon(c, mix(M.zr + M.ar, M.Z1, 0.42), mix(M.low(mix(M.zr + M.ar, M.Z1, 0.42)), M.ys(M.Z1), 0.42), 0.062, 2);
     P.word(c, 'KUMOI & SON', D.a + 0.3, M.sill + 0.09, 0.034, CREAM, { w: 1.1 }); P.word(c, 'WATCHES', D.a + 0.3, M.sill + 0.045, 0.022, CREAM, { w: 1 }); P.word(c, 'TSUKIMI COFFEE', D.b - 0.3, M.sill + 0.06, 0.028, CREAM, { w: 1 }); void at;
   });
   P.top((c) => {
     c.fillStyle = CREAM; const e = (o) => { c.beginPath(); c.moveTo(-3, -1.3); c.lineTo(nz + 0.07 + o, -1.3); c.lineTo(nz + 0.07 + o, -M.edge(nz)); c.bezierCurveTo(nz + 0.1 + o, -0.6, nz + 0.28 + o, -0.42, nz + 0.5 + o, 0); c.bezierCurveTo(nz + 0.28 + o, 0.42, nz + 0.1 + o, 0.6, nz + 0.07 + o, M.edge(nz)); c.lineTo(nz + 0.07 + o, 1.3); c.lineTo(-3, 1.3); c.closePath(); }; c.fillStyle = RED; e(0.055); c.fill(); cutOut(c, () => { e(0.033); c.fill(); }); c.fillStyle = CREAM; e(0); c.fill();
-    clock(c, nz + 0.12, 0, 0.26, Math.PI / 2); clock(c, M.Z1 - 0.42, 0, 0.25, -Math.PI / 2); const r = (M.roofPanel[0] + M.roofPanel[1]) / 2; for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(M.screen[0] - 0.5, s * 0.2 - 0.05, 4, 0.1); c.fillStyle = RED; c.fillRect(M.screen[0] - 0.5, s * 0.115 - 0.013, 4, 0.026); } clock(c, M.Z1 - 0.42, 0, 0.25, -Math.PI / 2); void r;
+    clock(c, M.lid ? M.Z0 + M.lid : nz + 0.12, 0, M.lid ? 0.17 : 0.26, Math.PI / 2); clock(c, M.Z1 - 0.42, 0, 0.25, -Math.PI / 2); const r = (M.roofPanel[0] + M.roofPanel[1]) / 2; for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(M.screen[0] - 0.5, s * 0.2 - 0.05, 4, 0.1); c.fillStyle = RED; c.fillRect(M.screen[0] - 0.5, s * 0.115 - 0.013, 4, 0.026); } clock(c, M.Z1 - 0.42, 0, 0.25, -Math.PI / 2); void r;
   });
   P.front((c) => { c.fillStyle = CREAM; c.fillRect(-2, -1, 4, 4); P.word(c, 'KEEP THE LIGHTS ON', 0, M.ys(M.Z0) - 0.035, 0.026, M.pale ? PALE : INK, { w: 1 }); });
   P.back((c) => { for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(s * 0.2 - 0.05, M.ys(M.Z1) - 0.14, 0.1, 1); c.fillStyle = RED; c.fillRect(s * 0.115 - 0.013, M.ys(M.Z1) - 0.14, 0.026, 1); } });
@@ -268,9 +285,9 @@ ART.sawtooth = { crop: ['left', -0.1, 0.5, 1.5], shine: 0.06, draw(P, M) {
   P.side((c) => {
     side(c); c.fillStyle = WHITE; const f = start - 0.35; poly(c, [[-3, 0], [f - pitch + 0.9, 0], [f - pitch + 0.9, 0], [M.zf - 0.5, 0], [M.zf + 0.12, M.ys(M.zf + 0.12)], [M.zf + 0.12, 1.4], [-3, 1.4]], WHITE); for (let k = 0; k < 4; k++) { const x = M.zf - 0.56 - k * 0.075; poly(c, [[x, 0], [x + 0.05, 0], [x + 0.67, 1.4 * 0.62 + 0.2], [x + 0.62, 1.4 * 0.62 + 0.2]], C[3 - k]); }
     c.fillStyle = INK; c.fillRect(-3, -1, 6, 1 + M.sill + 0.075);
-    const x = D.z + 0.02; poly(c, [[x - 0.34, D.y - 0.19], [x + 0.2, D.y - 0.19], [x + 0.34, D.y + 0.16], [x - 0.2, D.y + 0.16]], INK); poly(c, [[x - 0.315, D.y - 0.175], [x + 0.19, D.y - 0.175], [x + 0.314, D.y + 0.145], [x - 0.19, D.y + 0.145]], WHITE); P.word(c, '88', x, D.y - 0.015, 0.22, INK, { w: 1.55, gap: 2, slant: 0.2 }); P.word(c, 'SHIRONAMI FERRY LINE', D.z + 0.05, M.sill + 0.035, 0.03, WHITE, { w: 1.1, slant: 0.2 });
+    const [x, y, r] = D.split ? D.n : [D.z + 0.02, D.y, 0.2], q = D.split ? r / 0.27 : 1, para = (a, b, u, v, col) => poly(c, [[x - a * q, y - u * q], [x + b * q, y - u * q], [x + a * q, y + v * q], [x - b * q, y + v * q]], col); para(0.34, 0.2, 0.19, 0.16, INK); para(0.314, 0.19, 0.175, 0.145, WHITE); P.word(c, '88', x, y - 0.015 * q, 0.22 * q, INK, { w: 1.55, gap: 2, slant: 0.2 }); P.word(c, 'SHIRONAMI FERRY LINE', D.z + 0.05, M.sill + 0.035, 0.03, WHITE, { w: 1.1, slant: 0.2 });
   });
-  P.top((c) => { c.fillStyle = WHITE; c.fillRect(-3, -2, 6, 4); top(c); const e = M.zf + 0.12; for (const s of [1, -1]) poly(c, [[-3, 0], [e + 0.62, 0], [e, s * M.edge(e)], [e, s * 1.3], [-3, s * 1.3]], WHITE); for (let k = 0; k < 4; k++) for (const s of [1, -1]) { const x = e - 0.04 - k * 0.075; poly(c, [[x, s * 1.3], [x, s * M.edge(x)], [x + 0.62, 0], [x + 0.57, 0], [x - 0.05, s * M.edge(x)], [x - 0.05, s * 1.3]], C[3 - k]); } P.word(c, '88', M.Z0 + 0.55, 0, 0.26, INK, { w: 1.55, gap: 2, turn: Math.PI / 2 }); });
+  P.top((c) => { c.fillStyle = WHITE; c.fillRect(-3, -2, 6, 4); top(c); const e = M.zf + 0.12; for (const s of [1, -1]) poly(c, [[-3, 0], [e + 0.62, 0], [e, s * M.edge(e)], [e, s * 1.3], [-3, s * 1.3]], WHITE); for (let k = 0; k < 4; k++) for (const s of [1, -1]) { const x = e - 0.04 - k * 0.075; poly(c, [[x, s * 1.3], [x, s * M.edge(x)], [x + 0.62, 0], [x + 0.57, 0], [x - 0.05, s * M.edge(x)], [x - 0.05, s * 1.3]], C[3 - k]); } P.word(c, '88', M.Z0 + (M.lid || 0.55), 0, M.lid ? 0.19 : 0.26, INK, { w: 1.55, gap: 2, turn: Math.PI / 2 }); });
   P.front((c) => { c.fillStyle = WHITE; c.fillRect(-2, -1, 4, 4); const b = M.low(M.Z0); for (let k = 0; k < 4; k++) for (const s of [1, -1]) poly(c, [[0, b + 0.2 - k * 0.045], [s * 1.2, b + 0.44 - k * 0.045], [s * 1.2, -1], [0, -1]], C[k]); for (const s of [1, -1]) poly(c, [[0, b + 0.02], [s * 1.2, b + 0.26], [s * 1.2, -1], [0, -1]], INK); });
   P.back((c) => { c.fillStyle = INK; c.fillRect(-2, -1, 4, 4); const t = M.ys(M.Z1); for (let k = 0; k < 4; k++) for (const s of [1, -1]) poly(c, [[0, t - 0.36 - k * 0.07], [s * 1.2, t + 0.12 - k * 0.07], [s * 1.2, t + 0.05 - k * 0.07], [0, t - 0.43 - k * 0.07]], C[k]); });
 } };
