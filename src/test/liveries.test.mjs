@@ -39,6 +39,9 @@ for (const w of WRAPS) for (const [k, M] of cars) for (const pale of [false, tru
   for (const [n, b] of Object.entries(SIDES)) { const hits = Object.entries(c.marks).filter(([q]) => { const r = q.split(',').map(Number); return r.every((v, i) => Math.abs(v - b[i]) < 2); }).reduce((s, [, v]) => s + v, 0); assert.ok(hits > (n === 'left' || n === 'right' ? 8 : 0), `${w.id} on ${k}: nothing drawn on the ${n} (${hits})`); }
   assert.ok(c.cols.size >= 3, `${w.id} has hardly any colour`);
 }
+// the eye goes on the lamp: on the lid itself when the lamps lift out of the bonnet, up or down. And a number stands clear of strakes and wheels
+{ const down = { lamps: { head: [[0.7, 0.46, -2.2]], tail: [[0.6, 0.6, 2.2]] }, lids: [{ open: [0.66, 0.7, -1.88] }] }; assert.deepEqual(measure('vespera', down).lamp, [0.66, 0.7, -1.88]); assert.deepEqual(measure('vespera', { lamps: down.lamps }).lamp, down.lamps.head[0]); }
+for (const [k, M] of cars) assert.equal(!!M.split, k === 'vespera' || k === 'tenrai', k);
 assert.equal(drawWrap(paper(A.W, A.H), 'nobody', cars[0][1], 1), null);
 for (const w of WRAPS) assert.ok(thumb({ width: 112, height: 80, getContext: () => paper(112, 80) }, w.id, '#102030'), `${w.id} has no small picture`);
 assert.ok(DUMMY.lamp && Object.values(ART).every((a) => a.crop && SIDES[a.crop[0]]));
