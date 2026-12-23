@@ -7,8 +7,9 @@ import { SEATS } from '../src/game/render/cockpit.js';
 import { MARQUES } from '../src/game/render/marques.js';
 import { CARS, LIVERIES } from '../src/game/config.js';
 import { U } from '../src/game/render/lib.js';
-import { freshBody, stepBody, gearTop } from '../src/game/physics.js';
+import { freshBody, stepBody, gearTop, gripAt } from '../src/game/physics.js';
 import { lap, keysLap, EXPERT } from './hands.mjs';
+import * as STORE from '../src/lib/store.js';
 
 let n = 0, failed = 0; const NEW = Object.keys(MARQUES),
   STEP = 1 / 120, DEG = 180 / Math.PI;
@@ -76,6 +77,32 @@ check('TENRAI HX: the air has a way in and a way out, and the nose is low', () =
     say(d, 'mouth', black(front, -0.3, 0.3, 0.2 - 0.6, 0.26 - 0.6), 'ducts', black(front, 0.5, 0.62, 0.17 - 0.6, 0.22 - 0.6)); assert.ok(black(front, -0.3, 0.3, 0.19 - 0.6, 0.26 - 0.6) > 0.9, 'the middle mouth'); for (const s of [-1, 1]) assert.ok(black(front, Math.min(s * 0.5, s * 0.62), Math.max(s * 0.5, s * 0.62), 0.17 - 0.6, 0.22 - 0.6) > 0.9, 'a duct at each corner');
     for (const x of [-0.25, -0.12, 0.12, 0.25]) assert.ok([SLOT.RUBBER, SLOT.TRIM].includes(seen(x, -1.78)), `the slot in the bonnet at ${x}`); assert.equal(seen(0, -1.78), SLOT.PAINT, 'parted by a spine'); const side = shadow(v, -Math.PI / 2, 0, [], 1240), vent = side.slot[Math.round((0.4 - 0.6) / 0.004 + side.H / 2) * side.W + Math.round(0.9 / 0.004 + side.W / 2)]; assert.ok([SLOT.RUBBER, SLOT.TRIM].includes(vent), 'and one behind the wheel'); }
 });
+// SKADI V8, measured on the finished shape: near and far, so it is itself in a race as well as in the garage
+check('SKADI V8 is one drop of glass on a low, short body: no painted pillar in the visor, the roof floating on black, one line down to the tail', () => {
+  const DARK = [SLOT.RUBBER, SLOT.TRIM];
+  for (const d of ['near', 'far']) { const v = SHOW.skadi[d].v, G = SHOW.skadi[d], side = shadow(v, -Math.PI / 2, 0, [], 1240), front = shadow(v, Math.PI), back = shadow(v, 0), top = shadow(v, 0, Math.PI / 2, [], 720, 1240);
+    const px = (P, x, y) => Math.round((y - 0.6) / 0.004 + P.H / 2) * P.W + Math.round(x / 0.004 + P.W / 2), at = (P, x, y) => P.slot[px(P, x, y)], tall = (z) => { let y = side.H - 1; while (side.slot[y * side.W + Math.round(-z / 0.004 + side.W / 2)] < 0) y--; return (y - side.H / 2) * 0.004 + 0.6; }, wide = (y, z) => side.depth[px(side, -z, y)];
+    // proportion: length, height, the cabin well forward, hardly anything in front of the wheel
+    assert.ok(G.box[5] - G.box[2] < 4.6 && G.box[4] < 1.16, `${d}: ${(G.box[5] - G.box[2]).toFixed(2)} long, ${G.box[4].toFixed(2)} high`); assert.ok(SPECS.skadi.zf - SPECS.skadi.arch - G.box[2] < 0.6, 'almost no overhang in front');
+    let peak = -9, best = 0; for (let z = -1.2; z < 1.6; z += 0.02) if (tall(z) > best) { best = tall(z); peak = z; } assert.ok(peak < 0.45, `the highest point is forward: ${peak}`); for (let z = 0.5, was = tall(0.4); z < 1.7; z += 0.1) { const y = tall(z); assert.ok(y < was + 0.002 && was - y < 0.05, `${d}: a step in the line at ${z.toFixed(1)}`); was = y; }
+    // the visor from the front: no paint between the roof and the bonnet, from pillar to pillar
+    let paint = 0; for (let x = -0.5; x <= 0.5; x += 0.02) for (let y = 0.82; y < 0.96; y += 0.01) if (at(front, x, y) === SLOT.PAINT) { const p = front.depth[px(front, x, y)]; if (p > 0.35) paint++; } assert.equal(paint, 0, `${d}: paint in the visor`);
+    const seen = (x, z) => { const p = top.put(x, 0.6, z); return top.slot[Math.round(p[1]) * top.W + Math.round(p[0])]; }; assert.equal(seen(0, 0.2), SLOT.PAINT, 'a roof panel'); for (const z of [-0.18, 0.57]) assert.ok(DARK.includes(seen(0, z)), `${d}: and black before and behind it, at ${z}`);
+    // the flank: the skin sinks from the door on, and the wing stands over the end of it. Air in at the front, out through the bonnet, the arches and the tail
+    assert.ok(wide(0.5, -0.3) - wide(0.5, 0.45) > 0.05, `${d}: the door leads it in`); assert.ok(DARK.includes(at(side, -0.55, 0.5)), 'the intake is open'); assert.ok(wide(0.5, 0.8) - wide(0.5, 0.6) > 0.12, `${d}: and the edge of the wing stands over it: ${(wide(0.5, 0.8) - wide(0.5, 0.6)).toFixed(3)}`); assert.equal(at(side, -0.8, 0.5), SLOT.PAINT);
+    for (const x of [-0.75, -0.3, 0, 0.3, 0.75]) assert.ok(DARK.includes(at(front, x, 0.29)), `${d}: the mouth at ${x}`); for (const x of [-0.8, -0.74, -0.68, 0.68, 0.74, 0.8]) for (const y of [0.18, 0.22, 0.26, 0.3]) assert.ok(DARK.includes(at(front, x, y)), `${d}: paint in the corner duct at ${x}, ${y}`); assert.ok(DARK.includes(seen(0.25, -1.5)) && DARK.includes(seen(-0.25, -1.5)), `${d}: the way out in the bonnet`); assert.equal(seen(0, -1.5), SLOT.PAINT);
+    // the lamps: in front only in the two almonds, behind one ring a side in a black band
+    let red = [0, 0], stray = 0; for (let x = -0.95; x < 0.95; x += 0.006) for (let y = 0.4; y < 0.9; y += 0.006) if (at(back, x, y) === SLOT.TAIL) { if (Math.abs(x) > 0.3 && y > 0.58 && y < 0.8) red[x > 0 ? 1 : 0]++; else stray++; } say(d, 'red', red, 'stray', stray, 'peak', peak.toFixed(2)); assert.ok(red[0] > 40 && Math.abs(red[0] - red[1]) < red[0] * 0.2 && !stray); for (const x of [-0.25, 0.25]) assert.ok(DARK.includes(at(back, x, 0.68)), 'in a black band');
+    assert.ok(v.wheels.every((w) => w.front || w.tw > v.wheels.find((q) => q.front).tw + 0.05), 'wider wheels at the back'); }
+});
+check('SKADI V8 costs no more than the heaviest of the cars that were there, at any distance, and no more pieces', () => {
+  for (const q of [1, 0.75, 0.6, 0.5, 0.45, 0.3]) { const o = look('skadi', q), most = Math.max(...['wedge', 'yoru', 'vespera', 'tenrai', 'ryusei'].map((k) => look(k, q).tris)); let parts = 0; o.v.root.traverse((m) => { if (m.isMesh) parts++; }); say(q, o.tris, 'of', most, 'pieces', parts); assert.ok(o.tris <= most, `${q}: ${o.tris} of ${most}`); assert.ok(parts <= (q > 0.7 ? 10 : 6), `${q}: ${parts} pieces`); }
+});
+check('a saved game with a car that has left opens on another, and its laps and ghosts go along', () => {
+  const box = new Map(), was = globalThis.localStorage; globalThis.localStorage = { get length() { return box.size; }, key: (i) => [...box.keys()][i], getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+  const put = (k, v) => box.set(`nc2:${k}`, JSON.stringify(v)); put('redline', { v: 2, car: 'hibari', livery: 3 }); put('best:rl:lap:hibari', { t: 100, splits: [1] }); put('best:rl:lap:yoru', { t: 101 }); put('best:rl:ghost2:tokyo:hibari', { t: 180, rec: [1, 2] }); put('best:rl:lap:suzuka:hibari', { t: 110 }); put('best:rl:lap:suzuka:yoru', { t: 105 });
+  const { getRaceConfig, getBestBy } = STORE, c = getRaceConfig(); assert.equal(c.car, 'yoru'); assert.equal(c.livery, 3); assert.deepEqual([getBestBy('rl:lap:yoru').t, getBestBy('rl:ghost2:tokyo:yoru').rec.length, getBestBy('rl:lap:suzuka:yoru').t], [100, 2, 105]); assert.ok(![...box.keys()].some((k) => k.includes('hibari')), 'nothing left behind'); put('redline', { v: 2, car: 'nobody' }); assert.equal(getRaceConfig().car, 'wedge'); globalThis.localStorage = was;
+});
 check('a car made a panel at a time, behind the menu, is the same car to the last point', () => {
   for (const [k, q] of [['wedge', 0.55], ['tenrai', 0.95]]) { let n = 0; for (const _ of shapes(k, q)) { void _; n++; } assert.ok(n > 40, `${k} in ${n} pieces`);
     const a = createVehicle(k, LIVERIES[0], { q }).body.children[0].geometry, b = buildCar(SPECS[k], q).body; for (const n_ of ['position', 'normal', 'aS']) assert.deepEqual(a.attributes[n_].array, b.attributes[n_].array); assert.deepEqual(a.index.array, b.index.array); }
@@ -110,10 +137,12 @@ check('each one drives like itself', () => {
   const run = (k, V, T, f) => { const b = roll(k, V); let slide = 0; for (let t = 0; t < T; t += STEP) { stepBody(b, press(f(t)), env, STEP, {}); slide = Math.max(slide, Math.abs(b.beta) * DEG); } return { V: b.V, slide }; };
   const M = {}; for (const k of NEW) M[k] = { launch: run(k, 0, 1, () => ({ throttle: 1 })).V, two: run(k, 0, 4, () => ({ throttle: 1 })).V, top: run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6, lift: run(k, 35, 2, (t) => ({ steer: 1, throttle: t < 0.8 ? 0.5 : 0 })).slide, power: run(k, 25, 3, () => ({ steer: 1, throttle: 1 })).slide }, say(k, JSON.stringify(M[k], (q, v) => (typeof v === 'number' ? +v.toFixed(1) : v)));
   assert.ok(NEW.every((k) => k === 'tenrai' || M[k].launch < M.tenrai.launch - 1), 'the hybrid leaves first'); assert.ok(M.ryusei.launch < M.tenrai.launch && M.ryusei.two / M.ryusei.launch > 1.1 * M.tenrai.two / M.tenrai.launch, 'the turbos arrive late');
-  assert.ok(M.hibari.top < M.ryusei.top - 15 && M.ryusei.top < M.vespera.top, 'the saloon is the slow one'); assert.ok(M.hibari.power > 20 && M.hibari.power > M.ryusei.power + 10, 'and slides on the throttle alone'); assert.ok(M.vespera.lift > M.tenrai.lift + 6, 'lift in the wedge and the tail comes round');
+  for (const [k, c] of Object.entries(CARS)) if (k !== 'skadi' && !c.bike) { assert.ok(run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6 < M.skadi.top - 5, `${k} is as fast as the northern one`); for (let g = 1; g <= 6; g++) assert.ok(gearTop(c, g) < gearTop(CARS.skadi, g) - 2, `${k}: gear ${g} is as long`); }
+  assert.ok(M.skadi.launch < M.tenrai.launch - 5 && M.skadi.two > M.ryusei.two && M.skadi.two > M.vespera.two, 'it builds first, and then it shoves'); const out = (k, throttle) => run(k, 12, 3, () => ({ steer: 1, throttle })).slide; say('out of a slow corner, flat and on half', NEW.map((k) => `${k} ${out(k, 1).toFixed(1)} ${out(k, 0.5).toFixed(1)}`).join('  '));
+  assert.ok(out('skadi', 1) > 6 && out('skadi', 1) < 45 && out('skadi', 1) > out('vespera', 1) + 2 && out('skadi', 0.5) < out('skadi', 1) - 2, 'out of a slow one it wants a careful right foot, and thanks you for it'); assert.ok(gripAt(CARS.skadi, 70, env) - gripAt(CARS.skadi, 0, env) > 1.6 * (gripAt(CARS.vespera, 70, env) - gripAt(CARS.vespera, 0, env)), 'the air holds it down'); assert.ok(M.vespera.lift > M.tenrai.lift + 6, 'lift in the wedge and the tail comes round');
 });
 check('no one car wins everywhere: the quick ones are close on every map, and the maps have different winners', () => {
-  const QUICK = ['tenrai', 'vespera', 'ryusei'], first = {};
+  const QUICK = ['tenrai', 'vespera', 'ryusei', 'skadi'], first = {};
   for (const map of ['kite', 'tokyo']) { const all = {}; for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) { const t = QUICK.map((c) => drive(map, c)); all[who] = t; say(map, who, QUICK.map((c, i) => `${c} ${t[i].toFixed(1)}`).join('  ')); assert.ok(Math.max(...t) - Math.min(...t) < 0.015 * Math.min(...t), `${map}, ${who}: ${t.map((x) => x.toFixed(1))}`); }
     first[map] = [all.expert, all.keys].map((t) => QUICK[t.indexOf(Math.min(...t))]); }
   say('first, expert then keys', JSON.stringify(first)); assert.notEqual(first.kite[0], first.tokyo[0]); assert.ok(new Set([...first.kite, ...first.tokyo]).size > 1, 'one car wins everything');
