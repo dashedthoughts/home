@@ -19,11 +19,11 @@ async function open(route,ready,max=40000){f.src='about:blank';await wait(250);c
     if(d.querySelector('#root > :not([data-static])')&&(!ready||ready(w,d))){full=Math.round(performance.now()-t0);break}}
   const net=()=>{const r=w.performance.getEntriesByType('resource');return `${r.length} files, ${Math.round(r.reduce((a,x)=>a+(x.transferSize||0),0)/1024)} KB over the line`};
   return{w,line:()=>{first=Math.round(w.performance.getEntriesByName('first-contentful-paint')[0]?.startTime||first);return `first paint ${first} ms, stands ${full||'NOT in time'} ms, stuck ${Math.round(long.reduce((a,x)=>a+x,0))} ms in ${long.length} blocks (longest ${Math.round(Math.max(0,...long))}), ${net()}`}}}
-const live=(w,d)=>d.querySelector('.game-canvas--live');
+const live=(w,d)=>d.querySelector('.game-canvas--live, .drive--live');
 async function run(){P.className='small';f.className='on';$('a').remove();const old={};for(const k of Object.keys(localStorage))old[k]=localStorage.getItem(k);
   try{
     log(`SPEED ${new Date().toISOString()}`);log(navigator.userAgent);log(`window ${innerWidth}x${innerHeight} at ${devicePixelRatio}, screen ${screen.width}x${screen.height}, ${navigator.hardwareConcurrency} threads, ${navigator.deviceMemory||'?'} GB, net ${navigator.connection?.effectiveType||'?'} ${navigator.connection?.downlink||'?'} Mbit ${navigator.connection?.rtt||'?'} ms`);
-    log(`graphics, as the site asks: ${gpu('high-performance')}`);log(`graphics, saving power: ${gpu('low-power')}`);log(`graphics, by default: ${gpu('default')}`);
+    log(`motion ${matchMedia('(prefers-reduced-motion: reduce)').matches?'REDUCED (Windows animation effects are off)':'on'}, data saver ${navigator.connection?.saveData?'ON':'off'}`);log(`graphics, as the site asks: ${gpu('high-performance')}`);log(`graphics, saving power: ${gpu('low-power')}`);log(`graphics, by default: ${gpu('default')}`);
     const L=[['#/','home',live],['#/arcade','arcade',(w,d)=>d.querySelector('main img')],['#/p/ferrari','case file',(w,d)=>d.querySelector('main img')],['#/chill','night shift',live],['#/arcade/kaze','KAZE',(w,d)=>d.querySelector('.kz-title')],['#/arcade/kumite','KUMITE',(w,d)=>d.querySelector('main canvas')],['#/arcade/ito','ITO',(w,d)=>d.querySelector('main canvas')],['#/arcade/machi','MACHI',(w,d)=>d.querySelector('main canvas')]];
     let n=0;for(const [r,name,ok] of L){say(`${++n} of ${L.length+1}: ${name}`);const o=await open(r,ok);await wait(1200);const a=await frames(3000);log(`\n${name}: ${o.line()}\n   ${a}`)}
     say(`${n+1} of ${n+1}: Redline`);const o=await open('#/play',live);await wait(800);log(`\nREDLINE garage: ${o.line()}\n   ${await frames(3000)}`);

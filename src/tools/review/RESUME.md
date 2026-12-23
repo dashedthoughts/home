@@ -45,6 +45,7 @@ One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, g
 Loading: openRedline() in engine.js lays the city in slices behind a still (media/redline/*.webp), compileAsync for the shaders, map changes in the garage the same way; Noto Sans JP is served by us, only the characters in use (tools/type.mjs, test/type.test.mjs).
 Songs (owner: "use a YT overlay", then "just a slit, no video, just EQ"): songs.js + SongPanel.jsx. YouTube's own player sits unseen behind the slit (against YouTube's rule of a visible 200 x 200 player; the owner was told). Any link can be pasted. Nightcall and all Tame Impala uploads tried refuse to play on other sites (error 150).
 23 Dec, 11:00 IST: SPEED round live: wt/s-paint, s-home, s-arcade, s-redline joined by hand in wt/s-join (own fonts, chunks fetched ahead, KAZE figures in parts, shaders side by side, govern.js reads the card clock). Their independent judges have not run yet. Next: home film (rv/film), cars (wt/n-cars, rv/CARS.md), rv/NFS.md, KAZE smoothness.
+HOME CAR: now a film (components/Drive.jsx, media/drive, tools/film-drive.cjs + .sh): Tower then bridge, 15.2 s loop, no 3D on home. Known flaw to fix in the world and refilm: the bridge side cables stop a little short of their anchor blocks.
 speed.html (not linked, noindex): the owner opens it on the real laptop, it times every screen and Redline at each quality on the real graphics chip and gives a text to paste back.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for

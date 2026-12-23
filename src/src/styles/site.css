@@ -515,6 +515,17 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
   .glitch::before, .glitch::after { display: none; }
 }
 
+/* ---------- the home page's drive: the film's first picture, and the film over it ---------- */
+.drive { --pic: url('./media/drive/wide-street.webp'); overflow: hidden; background: #07050c var(--pic) 74% 58% / cover no-repeat; }
+[data-mood='outrun'] .drive { --pic: url('./media/drive/wide-outrun.webp'); }
+.drive video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: 74% 58%; opacity: 0; }
+.drive--live video { opacity: 1; }
+@media (max-aspect-ratio: 11/10) {
+  .drive { --pic: url('./media/drive/tall-street.webp'); background-position: 50% 100%; }
+  [data-mood='outrun'] .drive { --pic: url('./media/drive/tall-outrun.webp'); }
+  .drive video { object-position: 50% 100%; }
+}
+
 /* ---------- game canvas shell: still frame first, live render fades in ---------- */
 .game-canvas { overflow: hidden; background: #07050c; }
 .game-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 600ms var(--ease-snap); }
@@ -905,13 +916,13 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .dock a, .dock a::before { transition: none; } }
 
 /* ---------- tall screens: the car drives in the gap between the nav and the words ---------- */
-/* Hero.jsx measures the gap and sets --car-y for the live lens; these rules put the still frame's car in the same place */
+/* Hero.jsx measures where the words begin (--words); the film sits above that line, the car's wheels just over the headline */
 @media (max-aspect-ratio: 11/10) {
-  .hero { --car-y: 34svh; }
-  .hero .game-poster { background: linear-gradient(180deg, transparent calc(var(--car-y) + 40px), #07050c calc(var(--car-y) + 150px)), #07050c url('./media/poster.webp') 72.5% calc(var(--car-y) - 351px) / auto 540px no-repeat; }
+  .hero .drive { bottom: auto; height: calc(var(--words, var(--gap, 34svh)) - 12px); }
+  .drive::after { content: ''; position: absolute; inset: auto 0 0; height: 26px; background: linear-gradient(transparent, var(--bg)); }
 }
 @media (max-width: 1100px) and (orientation: portrait) {
-  .hero { --gap: clamp(196px, 31svh, 340px); --car-y: calc((61px + var(--gap)) / 2); align-items: start; padding-top: var(--gap); }
+  .hero { --gap: clamp(196px, 31svh, 340px); align-items: start; padding-top: var(--gap); }
   .hero__shade { background: linear-gradient(180deg, transparent calc(var(--gap) - 46px), color-mix(in srgb, var(--bg) 74%, transparent) calc(var(--gap) + 26px), color-mix(in srgb, var(--bg) 92%, transparent) calc(var(--gap) + 190px)); }
   .hero__panel { display: flex; flex-direction: column; }
   .hero__quote { order: 1; margin: var(--sp-4) 0 0; }

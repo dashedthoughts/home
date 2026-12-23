@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import GameCanvas from './GameCanvas.jsx';
-import { calm, jumpTo } from '../lib/scroll.js';
+import Drive from './Drive.jsx';
+import { jumpTo } from '../lib/scroll.js';
 import { SITE } from '../data/content.js';
 
 // The first screen. build.mjs also renders this once into index.html, so it paints before any script arrives.
@@ -9,37 +9,27 @@ export default function Hero() {
   const box = useRef(null), panel = useRef(null), view = useRef(null);
   const [state, setState] = useState('loading');
   // the speed is written straight into the page a few times a second: nothing else up here has to be drawn again for it
-  const kmh = useRef(null), heat = useRef(null), told = useRef(0);
-  const setTele = useCallback((s) => { const now = performance.now(); if (now - told.current < 180 || !kmh.current) return; told.current = now; kmh.current.textContent = `${s.kmh} KM/H`; heat.current.style.transform = `scaleX(${s.heat / 100})`; }, []);
+  const kmh = useRef(null), heat = useRef(null);
+  const setSpeed = useCallback((v) => { if (!kmh.current) return; kmh.current.textContent = `${v} KM/H`; heat.current.style.transform = `scaleX(${Math.max(0.1, Math.min(1, (v - 120) / 60)).toFixed(2)})`; }, []);
 
-  // On a tall screen the words fill the lower part, so the lens tilts until the car sits in the gap above them.
-  const aim = useCallback(() => {
-    const W = box.current?.clientWidth, H = box.current?.clientHeight;
-    if (!W || !H) return;
-    const tall = W / H <= 1.1, nav = document.querySelector('.nav')?.offsetHeight || 61;
-    const y = (nav + panel.current.offsetTop) / 2;
-    if (tall) box.current.style.setProperty('--car-y', `${Math.round(y)}px`); else box.current.style.removeProperty('--car-y');
-    view.current?.engine?.frame(tall ? { x: 0, y: 0.5 + FOOT - (panel.current.offsetTop || H) / H, zoom: ZOOM } : null);
-  }, []);
+  // On a tall screen the words fill the lower part: the film takes the gap above them (--words, site.css)
   useEffect(() => {
+    const aim = () => { if (box.current && panel.current) box.current.style.setProperty('--words', `${panel.current.offsetTop}px`); };
     aim();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(aim);
     ro.observe(box.current);
     return () => ro.disconnect();
-  }, [aim]);
+  }, []);
 
   return (
     <header className="hero" ref={box}>
-      <GameCanvas
+      <Drive
         ref={view}
-        mode="attract"
         className="hero__canvas"
-        lite
-        onTick={setTele}
-        onReady={aim}
+        onSpeed={setSpeed}
         onState={setState}
-        label="Animated backdrop: a courier car on autopilot down a neon night highway"
+        label="Animated backdrop: a courier car on autopilot, past Tokyo Tower and over the harbour bridge at night"
       />
       <div className="hero__shade" aria-hidden="true" />
 
@@ -91,7 +81,7 @@ export default function Hero() {
 
       <aside className="hero__tele" aria-label="Backdrop telemetry">
         <span>AUTOPILOT</span>
-        {state === 'still' && !calm() ? (
+        {state === 'still' ? (
           <button type="button" className="hero__wake" onClick={() => view.current?.wake()}>START THE DRIVE ▸</button>
         ) : (<>
           <b ref={kmh}>0 KM/H</b>
@@ -104,6 +94,3 @@ export default function Hero() {
     </header>
   );
 }
-
-// the backdrop on a tall screen, in shares of its height
-const FOOT = 0.105, ZOOM = 0.8; // wheels just over the headline, the horizon a tenth of the screen above that, the Tower in what is left
