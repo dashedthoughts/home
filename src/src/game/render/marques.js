@@ -117,7 +117,7 @@ const tenrai = {
   roof: [[-1.2, 0.67], [-0.8, 0.85], [-0.4, 1.01], [0, 1.092], [0.28, 1.1], [0.7, 1.05], [1.1, 0.965], [1.62, 0.84]],
   cab: [[-1.2, 0.5], [-0.9, 0.62], [-0.4, 0.715], [0, 0.715], [0.4, 0.62], [0.8, 0.45], [1.2, 0.29], [1.62, 0.15]], cz: [-1.2, 1.62], tumble: 0.25, square: 0.32,
   rail: 0.9, railAt: (z) => mix(0.2, 0.9, clamp((z + 1.18) / 1.0, 0, 1)), screen: [-1.14, -0.2], roofPanel: [-0.14, 0.62], roofSlot: 2, style: 'marque', wheel: 'blade', sz: -0.2, mirrors: true, wing: { at: [0, 0.9, 1.95], rise: 0.13, tilt: [0.16, 0.62] },
-  seat: { eye: [0.36, 0.945, 0.29], tip: 0.11, base: [0.7, -1.14], head: [1.05, -0.17], wb: 0.74, wt: 0.58, wheel: [0.36, 0.602, -0.14], tilt: 0.42, rim: 0.17, dy: -0.03, style: 'gt', cut: -1.12, roof: 1, sq: 0.4, hood: 1.0 },
+  seat: { eye: [0.36, 0.945, 0.29], tip: 0.11, base: [0.7, -1.14], head: [1.05, -0.17], wb: 0.74, wt: 0.58, wheel: [0.36, 0.64, -0.2], tilt: 0.38, rim: 0.17, dy: -0.03, style: 'gt', cut: -1.12, roof: 1, sq: 0.4, hood: 1.0 },
   faces(c) {
     const { m, aero, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LINE, LENS, RED, CALIPER } = c;
     // THE FRONT, from the road up. A flat splitter with a real edge to it, standing out from under the nose; above it a sharp leading edge, low in the middle, and the face
@@ -195,7 +195,7 @@ const ryusei = {
   roof: [[-0.8, 0.865], [-0.52, 0.99], [-0.15, 1.145], [0.12, 1.212], [0.42, 1.23], [0.8, 1.195], [1.2, 1.105], [1.6, 1.01], [1.92, 0.955]],
   cab: [[-0.8, 0.62], [-0.45, 0.705], [0.05, 0.735], [0.55, 0.722], [1.05, 0.65], [1.55, 0.52], [1.92, 0.4]], cz: [-0.8, 1.92], tumble: 0.21, square: 0.36,
   rail: 0.9, screen: [-0.75, -0.02], roofPanel: [0.04, 0.95], style: 'marque', wheel: 'star', mirrors: true, poke: [0.014, 0.014], camber: [0.025, 0.02], seatUp: 0.06,
-  seat: { eye: [0.36, 1.045, 0.35], tip: 0.12, base: [0.865, -0.77], head: [1.165, 0.0], wb: 0.74, wt: 0.6, wheel: [0.36, 0.727, -0.13], tilt: 0.38, rim: 0.182, dy: 0.1, style: 'box', cut: -0.76, roof: 1, sq: 0.55, hood: 1.12 },
+  seat: { eye: [0.36, 1.045, 0.35], tip: 0.12, base: [0.865, -0.77], head: [1.165, 0.0], wb: 0.74, wt: 0.6, wheel: [0.36, 0.69, -0.13], tilt: 0.38, rim: 0.178, dy: 0.1, style: 'box', cut: -0.76, roof: 1, sq: 0.55, hood: 1.12 },
   faces(c) {
     const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS } = c; void Z0;
     // a big open mouth with the cooler in it and its pipes going off either side
