@@ -4,6 +4,8 @@
 // ink. It never writes to the sim.
 import { INK, clamp, lerp, ribbon, brushTex, makeCanvas } from './brush.js';
 import { inkSheet } from './bristle.js';
+import { Pot } from './mixer.js';
+import { SPX, shieldX, shieldY, shieldSpec } from './strokes.js';
 import { P as PT, standoffPose } from './sim.js';
 import { SIZE, ATK, ARMS } from './data.js';
 import { PACKS } from './packs.js';
@@ -265,13 +267,14 @@ function arcOf(c, i0, i1) {
   sm(Z, 5, 10); if (W) for (const q of Z) { const k = clamp(q[5] | 0, 0, W.d.length - 1), u = q[5] - k; q[5] = W.d[k] + ((W.d[k + 1] ?? W.d[k]) - W.d[k]) * u; } Z.thrust = th; Z.stub = th && P.stub; return Z;
 }
 export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
+const GREY = '#5f564b'; export const cutDips = () => [INK, GREY].flatMap((c) => [0, 1, 2, 3].map((m) => () => brushTex(c, m, 0.75))); // the brushes of his cuts and theirs, dipped before the first one
 export function drawSlash(g, S, dt, headFrame) {
   const P = S.P, n = P.length; if (n < 3 || P.stub) return false;
   if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][5] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
   const k = clamp(S.t / S.dry, 0, 1); if (k >= 1) return false; const head = S.head; if (head < 2) return true;
   const tail = head * smooth(k) * 0.8, f = S.face, x = S.x, y = S.y, at = (j, r) => { const q = P[clamp(j | 0, 0, n - 1)]; return [x + (q[0] + q[2] * q[4] * (r - 1)) * f * S.sc, y - (q[1] + q[3] * q[4] * (r - 1)) * S.sc]; };
   const belly = (j) => { const u = (j - tail) / Math.max(1, head - tail); return Math.pow(Math.sin(Math.PI * clamp(0.015 + u * 0.93, 0, 1)), 0.8) * (1 - 0.6 * k); }, a0 = Math.ceil(tail), W = 0.115 * S.w * (S.foe ? 0.8 : 1), soft = S.foe && !S.big;
-  g.globalAlpha = 1; const col = soft ? '#5f564b' : INK, th = 1 - k * k, sd = Math.floor(S.seed);
+  g.globalAlpha = 1; const col = soft ? GREY : INK, th = 1 - k * k, sd = Math.floor(S.seed);
   // one pass of a real brush: hair marks and dry breaks keep their place on the path, so the ink never swims
   const pass = (tex, r0, wide) => {
     for (let j = a0; j < head; j++) { if (P[j][1] < 1) continue; /* ink stays above the ground */ const h = W * wide * belly(j), hh = W * wide * belly(j + 1), p = at(j, S.len + r0 - h / 2), q = at(j + 1, S.len + r0 - hh / 2), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 0.05) continue; const w = Math.max(1, h * P[j][4] * S.sc), nx = P[j][2] * f, ny = -P[j][3];
@@ -285,15 +288,18 @@ export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], 
 // ---------- the tower shield: planks, an iron rim, and a way to lose it ----------
 // the brute's door of planks: two loads of the same black his robe is made of, the bars left as worn paper, one red turn of the brush.
 // (x, y) is the foot of it; flat 0..1: how far it has gone down on its face (then only its thickness shows)
-let SH = null; const SPX = 5;
+let SH = null, shPots = null;
+// its three passes of ink are mixed as soon as a man who carries one is on the road ahead (render.js, castChapter)
+export const orderShield = () => { if (!SH && !shPots) shPots = [0, 1, 2].map((i) => new Pot('shield', [i])); };
+export function shieldWork(ms) { if (!shPots) return false; if (shPots.every((p) => p.work(ms))) { SH = paintShield(); return true; } return !shPots[0].far; }
 function paintShield() {
-  const w = 40 * SPX, h = 98 * SPX, X = (x) => (x + 19) * SPX, Y = (y) => (y + 91) * SPX, L = (x0, y0, x1, y1, W, o) => ({ P: (u) => [X(lerp(x0, x1, u) + Math.sin(u * 5 + x0) * 0.35), Y(lerp(y0, y1, u) + Math.sin(u * 4 + y0) * 0.3)], W: W * SPX, load: 1, press: () => 1, speed: () => 0.6, frayed: 0.2, ...o });
-  const c = makeCanvas(w, h), g = c.getContext('2d'), lay = (lines, op, a = 1, col) => { const S = inkSheet({ w, h, lines, drops: [], bleed: 0.02, col }); g.globalCompositeOperation = op; g.globalAlpha = a; g.drawImage(S.upto(1), 0, 0); S.free(); };
+  const w = 40 * SPX, h = 98 * SPX, X = shieldX, Y = shieldY; orderShield();
+  const c = makeCanvas(w, h), g = c.getContext('2d'), lay = (i, op, a = 1) => { const S = inkSheet(shieldSpec(i), shPots[i].force()); g.globalCompositeOperation = op; g.globalAlpha = a; g.drawImage(S.upto(1), 0, 0); S.free(); if (i === 2) shPots = null; };
   const body = () => { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60, q = Math.sin(i * 2.4) * 0.5 + Math.sin(i * 5.1) * 0.35, [x, y] = a < 0.15 ? [lerp(-10, 12.5, a / 0.15), -84 + q * 1.4] : a < 0.5 ? [12.5 + q * 0.5, lerp(-83, 0, (a - 0.15) / 0.35)] : a < 0.65 ? [lerp(13, -10, (a - 0.5) / 0.15), 0.5 + q] : [-10.5 + q * 0.5, lerp(0, -84, (a - 0.65) / 0.35)]; g[i ? 'lineTo' : 'moveTo'](X(x), Y(y)); } g.closePath(); g.fill(); };
   g.fillStyle = '#ece4d4'; body(); { const G = g.createLinearGradient(X(-10), 0, X(13), Y(0) * 0.12); G.addColorStop(0, 'rgba(19,16,14,0.9)'); G.addColorStop(0.55, 'rgba(19,16,14,0.86)'); G.addColorStop(1, 'rgba(19,16,14,0.66)'); g.fillStyle = G; body(); } // thinned ink first, so his arm is behind it
-  lay([L(-5, -85.5, -4.4, -10, 12.5, { seed: 5, load: 1.3 }), L(-5.4, 1.5, -5, -44, 11, { seed: 6, load: 1.2, frayed: 0.5 }), L(5.6, -84.5, 6.8, 1, 12, { seed: 9, load: 0.8, frayed: 0.35, speed: (u) => 0.4 + 0.9 * u })], 'source-over');
-  lay([L(-10, -66, 13, -64.6, 3.6, { seed: 21, load: 0.62, frayed: 0.5 }), L(12, -20.4, -9, -22, 4.2, { seed: 27, load: 0.55, frayed: 0.6 }), L(0.8, -80, 1.4, -34, 1.7, { seed: 31, load: 0.6, frayed: 0.6 }), L(9.4, -58, 9.8, -6, 1.4, { seed: 33, load: 0.5, frayed: 0.7 }), L(-6.6, -52, -6.2, -30, 1.1, { seed: 37, load: 0.45, frayed: 0.7 })], 'source-atop', 0.92, [226, 217, 199]);
-  lay([{ P: (u) => { const a = -2.2 + u * 5.7, r = 6.6 - 0.5 * u; return [X(1.6 + Math.cos(a) * r), Y(-43 + Math.sin(a) * r * 1.06)]; }, W: 3.3 * SPX, load: 1, press: (u) => 1.1 - 0.55 * u, speed: (u) => 0.4 + u, frayed: 0.5, seed: 41, red: 1 }], 'source-over'); return c;
+  lay(0, 'source-over');
+  lay(1, 'source-atop', 0.92);
+  lay(2, 'source-over'); return c;
 }
 export function drawShield(g, x, y, rot, face, alpha = 1, flat = 0) {
   if (!SH) SH = paintShield(); g.save(); g.translate(x, y); g.scale(face, 1); g.rotate(rot); g.scale(1 - 0.62 * flat, 1); g.globalAlpha = alpha; g.drawImage(SH, -19, -91, 40, 98); g.restore(); g.globalAlpha = 1;

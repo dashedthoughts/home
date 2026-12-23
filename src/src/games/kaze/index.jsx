@@ -8,6 +8,7 @@ import { makeStore, DEFAULT_KEYS } from './save.js';
 import { Audio } from './audio.js';
 import { groundH } from './data.js';
 import { makePace } from '../pace.js';
+import { makeGovern } from '../govern.js';
 import { CHAPTERS, HAIKU, DIFF, CHARMS, storyOf } from './data.js';
 
 const ACTION_LABEL = { left: 'Move left', right: 'Move right', up: 'Jump', down: 'Crouch', run: 'Walk (hold)', dodge: 'Dodge roll', slash: 'Quick cut', heavy: 'Heavy cut', parry: 'Parry / guard', focus: 'Focus (standoff)', interact: 'Bow, sit, take', wind: 'Call the wind', heal: 'Heal (uses resolve)', swap: 'Change weapon' };
@@ -32,7 +33,7 @@ class Engine {
     const ch = o.chapter ?? 0, cp = o.checkpoint ?? 0;
     this.s = createSim({ seed: (o.seed ?? (Date.now() & 0xffff)) | 0, difficulty: diff, chapter: ch, checkpoint: cp, resMax: o.fresh ? 3 : P.resMax, charms: o.fresh ? [] : P.charms, hidden: o.fresh ? [] : P.hidden, arms: o.fresh ? [] : P.arms, arm: o.fresh ? 'sword' : o.arm || P.arm, prologue: ch === 0 && cp === 0 && !o.noPrologue });
     this.acc = 0; this.r.reset(); this.input.settle(); this.screen = 'play'; this.lastSaved = ''; this.saveProgress();
-    this.newDiff = null; this.finSaved = false; this.keep = false; this.cineI = null; this.holdT = 0; this.slowF = 0; this.wetT = 0;
+    this.newDiff = null; this.finSaved = false; this.keep = false; this.cineI = null; this.holdT = 0; this.thaw = null; this.wetT = 0; this.gov && this.gov.pause(performance.now());
     this.audio.resume(); this.audio.start(); this.emit(true);
   }
   toTitle(ch) { this.r.reset(); this.input.settle(); this.screen = 'title'; this.titleSim = createSim({ seed: 7, chapter: ch }); this.audio.resume(); this.emit(true); }
@@ -63,9 +64,7 @@ class Engine {
   tick(now) {
     const dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0.016); this.last = now;
     if (this.frozen) return;
-    // quality governor: if frames stay slow for 3 s, render fewer pixels (DPR 2 -> 1.5 -> 1)
-    this.ema = this.ema ? this.ema * 0.95 + dt * 0.05 : dt;
-    if (this.ema > 0.026 && this.dprCap > 1 && !this.manual) { this.slowT = (this.slowT || 0) + dt; if (this.slowT > 3) { this.dprCap = Math.max(1, this.dprCap - 0.5); this.slowT = 0; this.ema = 0.016; this.fit && this.fit(); } } else this.slowT = 0;
+    this.sharpen(now);
     if (!this.manual && (this.screen !== 'play' || this.s.phase === 'haiku' || this.s.phase === 'fin')) this.menuPad();
     const s = this.s;
     if (this.screen === 'title' || this.screen === 'chapters' || this.screen === 'scroll' || (this.screen === 'settings' && this.prevScreen === 'title') || (this.screen === 'controls' && this.prevScreen === 'title')) {
@@ -81,12 +80,22 @@ class Engine {
       this.wetT = (this.wetT || 0) + dt; this.acc = 0; this.input.pollPad(); this.input.latch = {};
     } else if (this.screen === 'play' && !this.manual) {
       this.cineI = null; this.wetT = 0;
-      const slow = this.slowF > 0 && !this.reduced(); if (this.slowF > 0) this.slowF--;
-      if (this.r.hitstop > 0) { this.acc = 0; if (!this.botOn) this.input.hold(this.s.prev); } else this.acc += dt * (slow ? 0.25 : 1); let n = 0; // a blow that lands stops time for both men; what is pressed meanwhile is kept
+      if (this.r.hitstop > 0) { if (!this.thaw || this.thaw.t > 0) this.thaw = { t: 0, big: 0 }; if (!this.botOn) this.input.hold(this.s.prev); } else this.acc += this.pace(dt); let n = 0; // a blow that lands stops time for both men, just where they are; what is pressed meanwhile is kept
       while (this.acc >= DT && n < 6) { this.stepOnce(); this.acc -= DT; n++; }
       if (n === 6) this.acc = 0;
     }
     this.draw(dt, 'play');
+  }
+  // how much of this picture's time goes by. After a blow has stopped it, time does not jump on, it gets going again: in a twentieth of a second,
+  // and a little slower after a parry or the last man (told in seconds, so it is the same on every screen)
+  pace(dt) {
+    const Z = this.thaw; if (!Z) return dt; const T = Z.big ? 0.1 : 0.05, k0 = Z.big ? 0.2 : 0.4, a = Math.min(Z.t, T), b = Math.min(Z.t + dt, T); Z.t += dt; if (Z.t >= T) this.thaw = null;
+    if (this.reduced()) return dt; return dt - (1 - k0) * ((b - a) - (b * b - a * a) / (2 * T));
+  }
+  // fewer points when the machine cannot keep up, and all of them again when it can (govern.js). The size changes only when nothing is going on
+  sharpen(now) {
+    const G = this.gov; if (!G || this.manual) return; const s = this.s, r = this.r, play = this.screen === 'play', still = !play || (!r.cine.on && r.hitstop <= 0 && (s.phase === 'play' || s.phase === 'haiku')), calm = still && (!play || (!s.arena && Math.abs(r.cam.vx) < 60));
+    if (G.frame(now, { down: still && !s.foes.some((f) => f.st === 'wind' || f.st === 'act'), up: calm }) && this.fit) this.fit();
   }
   stepOnce() {
     const s = this.s; const I = this.botOn ? botInput(s, this.bot) : this.input.snapshot(this.I);
@@ -105,8 +114,7 @@ class Engine {
     for (const c of s.cues) {
       if (c.heard) continue; c.heard = true; // (the list is emptied when a frame is drawn: on a slow machine several steps share one frame, and each sound was made for each of them)
       this.audio.cue(c, s);
-      if (c.k === 'parry' || c.k === 'reflect') this.slowF = 5;
-      if (c.k === 'kill' && !s.foes.some((f) => f.st !== 'dead')) this.slowF = 5;
+      if (c.k === 'parry' || c.k === 'reflect' || (c.k === 'kill' && !s.foes.some((f) => f.st !== 'dead'))) this.thaw = { t: 0, big: 1 };
       if (c.k === 'haiku') { this.haiku.push({ ch: c.ch, jp: HAIKU[c.ch].jp, lines: c.lines, when: Date.now() }); this.store.saveHaiku(this.haiku); }
       if (this.newDiff && (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'respawn')) { setDifficulty(s, this.newDiff, c.k !== 'checkpoint'); this.newDiff = null; }
       if (c.k === 'checkpoint' || c.k === 'chapter' || c.k === 'secret' || c.k === 'charm' || c.k === 'gift' || c.k === 'swap') this.saveProgress();
@@ -115,7 +123,7 @@ class Engine {
   }
   draw(dt, mode) {
     const s = this.s; this.audio.extGust = this.r.gustLevel || 0; this.audio.scene = this.r.cine.on ? this.r.cine.on.kind : ''; this.audio.update(s, dt, this.screen);
-    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', skip: this.input.mode === 'touch' ? 'Hold to go on' : this.input.mode === 'pad' ? 'A to go on' : 'Enter to go on', manual: this.manual, wet: this.wetT || 0, lite: this.dprCap < Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) - 0.01, fresh: !(this.progress.chapter > 0 || this.progress.checkpoint > 0), paused: mode === 'play' && this.screen !== 'play' });
+    this.r.frame(s, this.manual ? 1 : Math.min(1, this.acc / DT), dt, { mode, reduced: this.reduced(), labels: this.input.labels(), touch: this.input.mode === 'touch', skip: this.input.mode === 'touch' ? 'Hold to go on' : this.input.mode === 'pad' ? 'A to go on' : 'Enter to go on', manual: this.manual, wet: this.wetT || 0, lite: !!this.gov && this.gov.level > 0, fresh: !(this.progress.chapter > 0 || this.progress.checkpoint > 0), paused: mode === 'play' && this.screen !== 'play' });
     this.emit();
   }
   emit(force) {
@@ -134,8 +142,8 @@ export default function Game({ onExit }) {
     const cv = cvRef.current, el = stage.current;
     const E = new Engine(cv, setUi, onExit); eng.current = E; E.root = el;
     E.input.attach(window);
-    E.dprCap = 2;
-    const fit = () => { const r = el.getBoundingClientRect(); E.r.resize(r.width, r.height, Math.min(E.dprCap, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height))))); }; E.fit = fit;
+    E.gov = makeGovern();
+    const fit = () => { const r = el.getBoundingClientRect(), top = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height)))); E.r.resize(r.width, r.height, E.gov.levels([top, 1.5, 1])); }; E.fit = fit;
     fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && ro.observe(el); window.addEventListener('resize', fit);
     let raf = 0; const pace = makePace(), loop = (t) => { raf = requestAnimationFrame(loop); if (!pace(t)) return; try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
     if (!(typeof location !== 'undefined' && /noloop/.test(location.search))) raf = requestAnimationFrame(loop);
