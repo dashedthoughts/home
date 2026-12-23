@@ -100,9 +100,9 @@ export function drawRan(C, g, o, V, calm) {
   C.at(0.001, 'hush'); C.at(0.6, 'rushbig'); C.at(3.3, 'body');
   g.globalAlpha = (calm ? clamp(t / 0.4, 0, 1) : [0.35, 0.7, 1][Math.min(2, Math.floor(t / 0.12))]) * al; C.sheetOf(g, V);
   if (t < 4.1) {
-    const u = calm ? (t > 0.8 ? 1 : 0) : clamp((eighth(t) - 0.5) / 1.5, 0, 1); show(C, g, V, S, u * 0.8 + (u >= 1 ? 0.2 : 0), lerp(1, 0.6, clamp((t - 3) / 1, 0, 1)));
+    const u = calm ? (t > 0.8 ? 1 : 0) : clamp((eighth(t) - 0.5) / 1.5, 0, 1), r = clamp((t - 0.5) / 1.5, 0, 1); show(C, g, V, S, u * 0.8 + (u >= 1 ? 0.2 : 0), lerp(1, 0.6, clamp((t - 3) / 1, 0, 1)));
     C.put(g, o.boss, o.fall, clamp(eighth(t - 2) / 1.6, 0, 1) * D * 0.7, f[0], f[1], f[2], -1, 1);
-    const x = lerp(V.port ? 60 : 200, -V.hw - 260, u), y = V.port ? lerp(340, 520, u) : 330; if (u < 1 && !calm) C.put(g, 'ren', 'run', (Math.floor(t * 12) / 12 * 1.05) % C.dur('ren', 'run'), x, y, V.port ? 3.6 : 4.6, -1, 1); return;
+    const x = lerp(V.port ? 60 : 200, -V.hw - 260, r), y = V.port ? lerp(340, 520, r) : 330; if (r < 1 && !calm) { const s = V.port ? 3.6 : 4.6, c = C.cast.get('ren', 'run'), D = C.dur('ren', 'run'); C.put(g, 'ren', 'run', Math.abs(x - (V.port ? 60 : 200)) / (((c && c.stride) || 196) * s) * D % D, x, y, s, -1, 1); } return; // (he runs on evenly, a stride of ground to a stride of drawings)
   }
   const s = V.port ? 8 : 12.5; C.put(g, o.boss, o.fall, D * lerp(0.7, 1, clamp(eighth(t - 4.3) / 1, 0, 1)), V.port ? 10 : 170, V.port ? 640 : 740, s, -1, al);
 }

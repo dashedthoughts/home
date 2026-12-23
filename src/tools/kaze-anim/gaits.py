@@ -28,7 +28,7 @@ def legs(p, B, S, stance, x0, hip, swing=SWING, tall=False, ends=((.55, 38., -16
     ks = [(0., a1[0]-h1[0], a1[1]-h1[1], f1)]+[(k[0], k[1], k[2]-(hip(stance+k[0]*(1-stance))[1] if tall else 0.), k[3]) for k in swing]+[(1., a0[0]-h0[0], a0[1]-h0[1], roll[0][1])]
     t = [k[0] for k in ks]; f = CubicSpline(t, np.array([k[1:] for k in ks]), bc_type=tuple((1, np.array([-S*(1-stance)*e[0], e[1], e[2]])) for e in ends)); ax, ay, fp = f(u)
     bx, by = _base(ax+hx, ay+hy, float(fp), B, fwd); return bx/KL, max(.25, by), float(fp)
-def runner(B, n=24, S=206., stance=.265, x0=17., y=((0., 51.2), (.10, 48.8), (.27, 51.9), (.39, 53.4)), x=((0., -.6), (.14, -.8), (.29, 1.6), (.42, .6)), swing=SWING, body=None, width=3.2, turn=(2., 4.), knee=(8., 8.), **leg):
+def runner(B, n=48, S=206., stance=.265, x0=17., y=((0., 51.2), (.10, 48.8), (.27, 51.9), (.39, 53.4)), x=((0., -.6), (.14, -.8), (.29, 1.6), (.42, .6)), swing=SWING, body=None, width=3.2, turn=(2., 4.), knee=(8., 8.), **leg):
     """n drawings of one whole stride. y, x: the pelvis over half a stride (the other half is the same); body(p) -> every other number"""
     KL = (B['thigh']+B['shank']+B['ankle'])/51.6; k = B['thigh']+B['shank']+B['ankle']; k = k/56.   # his own leg length
     Y = ring_([(q*2, v*k) for q, v in y]); X = ring_([(q*2, v*k) for q, v in x]); sw = [(a, b*k, c*k, d) for a, b, c, d in swing]; out = []
@@ -41,7 +41,7 @@ def runner(B, n=24, S=206., stance=.265, x0=17., y=((0., 51.2), (.10, 48.8), (.2
     return out
 # walking: the leg swings through low; here the third number is how high the ankle is over the ground
 STEP = [(.14, -.25, 13.5, -58), (.32, -.12, 13., -44), (.5, .05, 9.5, -24), (.68, .20, 7.6, -4), (.85, .295, 7.4, 9)]
-def walker(B, n=24, S=100., stance=.60, x0=.29, y=((0., 47.2), (.12, 46.6), (.30, 48.4), (.42, 48.)), x=((0., 0.), (.25, 0.)), swing=STEP, lift=1., heel=10., push=-52., **k):
+def walker(B, n=48, S=100., stance=.60, x0=.29, y=((0., 47.2), (.12, 46.6), (.30, 48.4), (.42, 48.)), x=((0., 0.), (.25, 0.)), swing=STEP, lift=1., heel=10., push=-52., **k):
     """the same man in no hurry: heel first, over the flat of the foot, off the toes; the hips hardly rise"""
     sw = [(a, b*S, 4+(c-4)*lift, d) for a, b, c, d in swing]; g = (B['thigh']+B['shank']+B['ankle'])/56.
     return runner(B, n, S, stance, x0*S, y, x, [(a, b, c/g, d) for a, b, c, d in sw], tall=True, ends=((.5, 22., -60.), (.1, -14., 0.)), roll=((0., heel), (.13, 0.), (.55, 0.), (.80, push*.42), (1., push)), **k)
@@ -49,10 +49,14 @@ def picks(n, half, T):
     """held drawings of a stride: half = [(phase, share)] for the step on the right foot; the left one is the same half a stride on"""
     w = sum(s for _, s in half)*2; return [(int(round((p+o)*n)) % n, T*s/w) for o in (0., .5) for p, s in half]
 
-WALKHELD = [(0., 1.35), (.125, 1.), (.27, 1.), (.40, 1.05)]
-RUNHELD = [(0., 1.5), (.115, 1.), (.27, 1.35), (.40, 1.05)]
+# A stride is painted sixteen times, evenly, every third of the 48 posed: the world goes by at sixty a second under him, and with eight drawings he tipped over each
+# foot like a stake. Held drawings belong to the blows, not to the legs. The cloth is still thrown 24 times a stride (CLOTH, prev.py), as it was when there were
+# eight: it falls the same way, and the old drawings are still among the new ones, line for line. Two lists, for the moves ask which of the two they were given
+CLOTH = 24
+WALKHELD = [(i/16, 1.) for i in range(8)]
+RUNHELD = [(i/16, 1.) for i in range(8)]
 TROT = [(.13, -27, -37, -84), (.25, -26, -31, -88), (.37, -17, -28.5, -72), (.49, -5, -30, -50), (.60, 8, -33, -32), (.71, 17, -37, -16), (.82, 21, -42, -2), (.92, 19, -46, 3)]
-def trot(B, n=24, S=136., x0=13.5, stance=.35, dip=0., bob=1., swing=TROT, **k):
+def trot(B, n=48, S=136., x0=13.5, stance=.35, dip=0., bob=1., swing=TROT, **k):
     """a man running in a fight: the same mechanics with shorter steps, kept low"""
     m = 51.; y = [(q, m-dip+(v-m)*bob) for q, v in ((0., 50.8), (.11, 48.6), (.31, 51.8), (.42, 52.8))]; return runner(B, n, S, stance, x0, y, swing=swing, **k)
 def ride(P, fn):
@@ -62,8 +66,8 @@ def ride(P, fn):
         x = d['x']; q = fn(i/n, d); d.update({k: float(v) for k, v in q.items()}); dx = (d['x']-x)/KL
         if abs(dx) > 1.: d['rfx'] += dx; d['lfx'] += dx
     return P
-def stroll(B, fn, n=24, S=100., T=1., held=WALKHELD, run=False, y=0., **k):
+def stroll(B, fn, n=48, S=100., T=1., held=WALKHELD, run=False, y=0., **k):
     """a whole walking clip for the fighters of the road: y lowers the hips"""
     if run: P = trot(B, n, S, dip=-y, body=lambda p, d: {}, **k)
     else: P = walker(B, n, S, y=tuple((q, v+y) for q, v in k.pop('hips', ((0., 50.6), (.12, 50.2), (.30, 52.2), (.42, 51.8)))), body=lambda p, d: {}, **k)
-    return ride(P, fn), dict(loop=True, stride=S, stance=k.get('stance', .35 if run else .60), dur=T, at=picks(n, held, T))
+    return ride(P, fn), dict(loop=True, stride=S, stance=k.get('stance', .35 if run else .60), dur=T, at=picks(n, held, T), cloth=CLOTH)
