@@ -672,8 +672,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     air(V, brake, dt) {
       if (lids) { const L = G.lids[0].k, to = U.uHeadI.value > 0.9 ? 1 : 0; if (L !== to) lift(G, clamp(L + clamp(to - L, -dt * 2.4, dt * 2.4), 0, 1)); }
       if (!wing) return; const w = spec.wing, k = 1 - Math.exp(-dt * 7), up = clamp((V - 14) / 18, 0, 1), t = brake > 0.3 && V > 12 ? 1 : up * (1 - 0.75 * clamp((V - 62) / 16, 0, 1)); // flat out it lies down again
-      flap.up += (Math.max(up, t) - flap.up) * k; flap.tilt += (t - flap.tilt) * Math.min(1, k * 1.6);
-      wing.position.y = w.at[1] + w.rise * flap.up; wing.rotation.x = brake > 0.3 && V > 12 ? w.tilt[1] * flap.tilt : w.tilt[0] * flap.tilt;
+      flap.up += (Math.max(up, t) - flap.up) * k; const stand = brake > 0.3 && V > 12; flap.tilt += ((stand ? w.tilt[1] : w.tilt[0] * t) - flap.tilt) * (1 - Math.exp(-dt * (stand ? 13 : 5))); // up in a sixth of a second, down again in its own time
+      wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; // minus: the back edge rises and the blade faces the wind
     },
     /** the rider's weight, lean in radians (right +) */
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
