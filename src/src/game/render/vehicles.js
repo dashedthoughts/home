@@ -343,10 +343,10 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
   const plan = (x) => { const e = side(1)(Z0, 0.3)[0], a = Math.abs(x); if (a < e) return Z0 - S.bulge * (1 - (a / e) ** 2); let z = Z0; while (z < Z0 + 0.7 && hw(z) - 0.05 < a) z += 0.01; return z; };
   // ---- faces
   const Sd = side(1);
-  const lids = [], lamps = { head: [], tail: [], pipe: [] }, aero = new Mesh(); aero.fine = hi; aero.jobs = jobs;
+  const lids = [], lamps = { head: [], tail: [], pipe: [] }, aero = new Mesh(); aero.fine = hi; aero.jobs = jobs; const stay = new Mesh(); stay.fine = hi; stay.jobs = jobs; // the blade that turns, and the legs that only rise with it
   if (own) {
     const hAt = (z, y) => clamp((y - low(z)) / (ys(z) - low(z)), 0, 1); // the side's own parameter at a height in metres
-    S.faces({ THREE, m, g, aero, S, Z0, Z1, hi, mid, hw, ys, yc, roof, low, deck, nose, tail, canopy, plan, Sd, skin: flank(1, null), hAt, lamps, lids, AX, tw, slab, lin, ss, clamp, curve, ...SLOT });
+    S.faces({ THREE, m, g, aero, stay, S, Z0, Z1, hi, mid, hw, ys, yc, roof, low, deck, nose, tail, canopy, plan, Sd, skin: flank(1, null), hAt, lamps, lids, AX, tw, slab, lin, ss, clamp, curve, ...SLOT });
   } else if (S.style === 'gt') {
     // front: one dark mouth, two side ducts, blade lamps wrapping the corner
     m.patch(nose, [[-0.56, 0.1], [0.56, 0.1], [0.44, 0.5], [-0.44, 0.5]], RUBBER, 0.004, 14, 4);
@@ -425,7 +425,7 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
   }
   if (taxi) { const y = roof(0.3) + 0.02; m.box(0, y + 0.07, 0.3, 0.5, 0.14, 0.2, DRL, { taper: 0.8 }); }
   yield; for (const f of jobs) { f(); yield; }
-  return { body: m.build(), glass: g.build(), aero: aero.c ? aero.build() : null, wheels: [0, 0, 1, 1].map((k, i) => { const sg = i % 2 ? 1 : -1, z = AX[k][0]; return [sg * (hw(z) - tw[k] / 2 - 0.022 + (S.poke?.[k] || 0)), AX[k][1], z, sg, tw[k], S.camber?.[k] || 0]; }), wr: S.wr, tw: S.tw, lamps, lids, L: S.L, W: hw(S.zr) + (S.poke?.[1] || 0) };
+  return { body: m.build(), glass: g.build(), aero: aero.c ? aero.build() : null, stay: stay.c ? stay.build() : null, wheels: [0, 0, 1, 1].map((k, i) => { const sg = i % 2 ? 1 : -1, z = AX[k][0]; return [sg * (hw(z) - tw[k] / 2 - 0.022 + (S.poke?.[k] || 0)), AX[k][1], z, sg, tw[k], S.camber?.[k] || 0]; }), wr: S.wr, tw: S.tw, lamps, lids, L: S.L, W: hw(S.zr) + (S.poke?.[1] || 0) };
 }
 /** a flat blade whose front edge follows a curve */
 function slab(m, edge0, w, y, t, depth, slot, rise = 0, end = 9) { // end = it goes no further back than this: where the wheel arch starts
@@ -645,7 +645,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
     return { hub, spin, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
-  const wing = G.aero ? new THREE.Group() : null; if (wing) { wing.position.set(...spec.wing.at); body.add(wing); add(G.aero, mat, wing); } // the one that moves
+  const wing = G.aero ? new THREE.Group() : null; if (wing) { wing.position.set(...spec.wing.at); body.add(wing); add(G.aero, mat, wing); } const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; legs.position.copy(wing.position); body.add(legs); add(G.stay, mat, legs); } // the one that moves
   const flap = { up: 0, tilt: 0 }, lids = G.lids?.length ? G : null; if (lids) lift(G, U.uHeadI.value > 0.9 ? 1 : 0); // lift-up lamps stand when the lamps are fully lit: at night, not in the garage or against a low sun
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   const v = {
@@ -673,7 +673,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       if (lids) { const L = G.lids[0].k, to = U.uHeadI.value > 0.9 ? 1 : 0; if (L !== to) lift(G, clamp(L + clamp(to - L, -dt * 2.4, dt * 2.4), 0, 1)); }
       if (!wing) return; const w = spec.wing, k = 1 - Math.exp(-dt * 7), up = clamp((V - 14) / 18, 0, 1), t = brake > 0.3 && V > 12 ? 1 : up * (1 - 0.75 * clamp((V - 62) / 16, 0, 1)); // flat out it lies down again
       flap.up += (Math.max(up, t) - flap.up) * k; const stand = brake > 0.3 && V > 12; flap.tilt += ((stand ? w.tilt[1] : w.tilt[0] * t) - flap.tilt) * (1 - Math.exp(-dt * (stand ? 13 : 5))); // up in a sixth of a second, down again in its own time
-      wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; // minus: the back edge rises and the blade faces the wind
+      wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; if (legs) legs.position.y = wing.position.y; // minus: the back edge rises and the blade faces the wind
     },
     /** the rider's weight, lean in radians (right +) */
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
