@@ -46,7 +46,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
   let me = null;
   let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram.isReady())) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there: until then you drive from outside
-  function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: 1 }); add(me.root); }
+  function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: 1 }); me.root.traverse((o) => { o.userData.now = true; }); add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
   const cabin = bare ? null : createCockpit(renderer); let seated = false, unit = 'kmh', radio = null;
