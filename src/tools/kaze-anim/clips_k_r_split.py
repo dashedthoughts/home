@@ -82,8 +82,8 @@ def carried(G, P, S, T, held, base, o):
     """the same legs under every weapon; o says what this one does to his back and arms, on the two waves of the stride"""
     n = len(P); keep = {k: v for k, v in G.items() if k in REST and not LEGS(k)}; keep.update(cam=G.get('cam', 14.), lens=.5)
     for i, d in enumerate(P): p = i/n; w = (np.cos(2*np.pi*(p-.03)), np.sin(2*np.pi*(p-.03)), np.cos(4*np.pi*(p-.14))); d.update(keep); d.update(base(*w)); d.update({k: float(v(*w) if callable(v) else v) for k, v in o.items()})
-    return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=gaits.picks(n, held, T))
-WALKHELD = [(0., 1.35), (.125, 1.), (.27, 1.), (.40, 1.05)]; RUNHELD = [(0., 1.5), (.115, 1.), (.27, 1.35), (.40, 1.05)]
+    return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=gaits.picks(n, held, T), cloth=gaits.CLOTH)
+from gaits import RUNHELD, WALKHELD
 def stalker(G, hy=10, **o):
     """low and quiet: the hips ride level, the feet are put down and stay down, the weapon does not move"""
     P = gaits.walker(LB['B'], S=100., x0=.29, y=((0., 45.), (.12, 44.4), (.30, 45.2), (.42, 45.4)), lift=.72, heel=5., body=lambda p, d: {})
