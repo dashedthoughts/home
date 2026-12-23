@@ -20,7 +20,7 @@
 function pre(as,href){var l=d.createElement('link');if(as){l.rel='preload';l.as=as}else l.rel='modulepreload';l.href=href;d.head.appendChild(l);return l}
 var mood='street';try{if(JSON.parse(localStorage.getItem('nc2:mood')||'"street"')!=='street')mood='outrun'}catch(e){}d.documentElement.dataset.mood=mood;
 window.__site=fetch('site.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}});
-if(!h||h==='#/'||h.indexOf('#/#')===0||h.indexOf('#/?')===0){pre('image','./media/drive/'+(matchMedia('(max-aspect-ratio: 11/10)').matches?'tall':'wide')+'-'+mood+'.webp?3').fetchPriority='high'}else{c.add('deep');if(!/^(play|chhat)$/.test(k)&&!(k==='arcade'&&m[2]))c.add('deep-nav')}
+if(!h||h==='#/'||h.indexOf('#/#')===0||h.indexOf('#/?')===0){pre('image','./media/drive/'+(matchMedia('(max-aspect-ratio: 11/10)').matches?'tall':'wide')+'-'+mood+'.webp?4').fetchPriority='high'}else{c.add('deep');if(!/^(play|chhat)$/.test(k)&&!(k==='arcade'&&m[2]))c.add('deep-nav')}
 window.__ahead=R;if(k==='arcade'&&R[m[2]])k=m[2];(R[k]||R[k==='work'||k==='memes'||k==='photos'||k==='contact'||k==='content'?'':'p']).forEach(function(f){pre(/css$/.test(f)?'style':'','./assets/'+f)})})();</script>
 <style>/*__CSS__*/</style><style id="after-play">/*__CSS_AFTER_PLAY__*/</style>
 </head><body><div id="root"><div data-static><!--__STATIC__--></div><div data-bar><!--__BAR__--></div></div>
