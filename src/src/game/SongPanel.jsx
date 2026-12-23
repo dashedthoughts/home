@@ -20,7 +20,7 @@ export default function SongPanel({ songs, on, mode, touch, hush, onPlay, onPaus
         <button type="button" title={muteKey ? 'M' : undefined} aria-label={live ? 'Pause the song' : 'Play the song'} aria-pressed={!live} onClick={press(live ? onPause : () => { onPlay(); songs.play(); })}><svg viewBox="0 0 24 24">{live ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M7 4v16l13-8z" />}</svg></button>
         <button type="button" title="N" aria-label="Next song" onClick={press(() => { onPlay(); songs.next(); })}><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5l10 7L4 19z" /></svg></button>
       </div>
-      {menu && <form className="rl-slit__link" onSubmit={send}><input type="text" inputMode="url" value={text} placeholder="Paste any YouTube link" aria-label="YouTube link" aria-invalid={bad} onChange={(e) => { setText(e.target.value); setBad(false); }} /><button type="submit">{bad ? 'Not a link' : text.trim() ? 'Play' : 'Our list'}</button></form>}
+      {menu && <form className="rl-slit__link" onSubmit={send}><input type="text" inputMode="url" value={text} placeholder="Paste any YouTube link" aria-label="YouTube link" aria-invalid={bad} onChange={(e) => { setText(e.target.value); setBad(false); }} />{(text.trim() || link) && <button type="submit">{bad ? 'Not a link' : text.trim() ? 'Play' : 'Our list'}</button>}</form>}
     </section>
   );
 }
