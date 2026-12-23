@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Speed test · home</title>
+<style>html,body{margin:0;height:100%;background:#0b0c11;color:#f3f1ea;font:600 16px/1.45 system-ui,sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;visibility:hidden}iframe.on{visibility:visible}
+#p{position:fixed;z-index:2;left:20px;top:20px;width:min(560px,calc(100vw - 40px));box-sizing:border-box;padding:20px;background:#0b0c11;border:1px solid #444;max-height:calc(100vh - 40px);overflow:auto}#p.small{width:auto;max-width:360px;padding:9px 14px;font-size:14px}h1{margin:0 0 8px;font-size:22px}
+button{margin:10px 8px 0 0;padding:11px 20px;border:0;background:#fcee0a;color:#111;font:700 16px system-ui;cursor:pointer}textarea{width:100%;height:42vh;box-sizing:border-box;margin-top:12px;background:#000;color:#e8e6df;border:1px solid #444;font:13px/1.4 ui-monospace,Consolas,monospace}.small .big,.big.off{display:none}</style></head><body>
+<iframe id="f" title="The page being timed"></iframe>
+<div id="p"><div class="big" id="a"><h1>Speed test</h1><p>This opens each screen of the site and times it on this machine, then drives Redline for a few seconds at each quality. It takes about two minutes. Keep this tab in front and the window at its usual size, and do not touch anything until it is done. Nothing is sent anywhere: you get a text to copy.</p><button id="go">Start</button></div><div id="s"></div><div class="big off" id="z"><button id="c">Copy the report</button><textarea id="t" readonly></textarea></div></div>
+<script>
+const $=(i)=>document.getElementById(i),f=$('f'),P=$('p'),out=[],wait=(ms)=>new Promise(r=>setTimeout(r,ms)),say=(t)=>{$('s').textContent=t},log=(t)=>{out.push(t)};
+const gpu=(pref)=>{try{const c=document.createElement('canvas').getContext('webgl2',{powerPreference:pref}),e=c.getExtension('WEBGL_debug_renderer_info'),n=e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER);c.getExtension('WEBGL_lose_context')?.loseContext();return n}catch{return 'none'}};
+let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away++});
+const base=new URL('./',location.href).href;
+/** frame times of the page inside the frame, for so many ms */
+const frames=(ms)=>new Promise(r=>{const w=f.contentWindow,d=[];let l=0,s=0;const g=(t)=>{if(l)d.push(t-l);else s=t;l=t;if(t-s<ms)w.requestAnimationFrame(g);else{d.sort((a,b)=>a-b);const q=(p)=>d[Math.min(d.length-1,Math.floor(d.length*p))]||0;r(`${Math.round(1000*d.length/(l-s))} fps, middle ${q(.5).toFixed(1)} ms, slow 5% ${q(.95).toFixed(1)}, worst ${q(1).toFixed(0)}`)}};w.requestAnimationFrame(g);setTimeout(()=>r('no frames'),ms+9000)});
+/** opens a page anew and times it. ready = what tells that it stands */
+async function open(route,ready,max=40000){f.src='about:blank';await wait(250);const t0=performance.now();f.src=`${base}?speed=${Date.now()}${route}`;let w,first=0,long=[],full=0;
+  while(performance.now()-t0<max){await wait(15);w=f.contentWindow;let d;try{d=w.document}catch{continue}if(!d||w.location.href==='about:blank')continue;
+    if(!w.__sp){w.__sp=1;try{new w.PerformanceObserver(l=>l.getEntries().forEach(e=>long.push(e.duration))).observe({type:'longtask',buffered:true})}catch{}}
+    if(!first){const e=w.performance.getEntriesByName('first-contentful-paint')[0];if(e)first=Math.round(e.startTime)}
+    if(d.querySelector('#root > :not([data-static])')&&(!ready||ready(w,d))){full=Math.round(performance.now()-t0);break}}
+  const net=()=>{const r=w.performance.getEntriesByType('resource');return `${r.length} files, ${Math.round(r.reduce((a,x)=>a+(x.transferSize||0),0)/1024)} KB over the line`};
+  return{w,line:()=>{first=Math.round(w.performance.getEntriesByName('first-contentful-paint')[0]?.startTime||first);return `first paint ${first} ms, stands ${full||'NOT in time'} ms, stuck ${Math.round(long.reduce((a,x)=>a+x,0))} ms in ${long.length} blocks (longest ${Math.round(Math.max(0,...long))}), ${net()}`}}}
+const live=(w,d)=>d.querySelector('.game-canvas--live');
+async function run(){P.className='small';f.className='on';$('a').remove();const old={};for(const k of Object.keys(localStorage))old[k]=localStorage.getItem(k);
+  try{
+    log(`SPEED ${new Date().toISOString()}`);log(navigator.userAgent);log(`window ${innerWidth}x${innerHeight} at ${devicePixelRatio}, screen ${screen.width}x${screen.height}, ${navigator.hardwareConcurrency} threads, ${navigator.deviceMemory||'?'} GB, net ${navigator.connection?.effectiveType||'?'} ${navigator.connection?.downlink||'?'} Mbit ${navigator.connection?.rtt||'?'} ms`);
+    log(`graphics, as the site asks: ${gpu('high-performance')}`);log(`graphics, saving power: ${gpu('low-power')}`);log(`graphics, by default: ${gpu('default')}`);
+    const L=[['#/','home',live],['#/arcade','arcade',(w,d)=>d.querySelector('main img')],['#/p/ferrari','case file',(w,d)=>d.querySelector('main img')],['#/chill','night shift',live],['#/arcade/kaze','KAZE',(w,d)=>d.querySelector('.kz-title')],['#/arcade/kumite','KUMITE',(w,d)=>d.querySelector('main canvas')],['#/arcade/ito','ITO',(w,d)=>d.querySelector('main canvas')],['#/arcade/machi','MACHI',(w,d)=>d.querySelector('main canvas')]];
+    let n=0;for(const [r,name,ok] of L){say(`${++n} of ${L.length+1}: ${name}`);const o=await open(r,ok);await wait(1200);const a=await frames(3000);log(`\n${name}: ${o.line()}\n   ${a}`)}
+    say(`${n+1} of ${n+1}: Redline`);const o=await open('#/play',live);await wait(800);log(`\nREDLINE garage: ${o.line()}\n   ${await frames(3000)}`);
+    const w=o.w,R=()=>w.__redline,go=w.document.querySelector('.rl-btn--go'),t0=performance.now();go?.click();await wait(300);await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));log(`Drive pressed, first picture after ${Math.round(performance.now()-t0-300)} ms`);
+    if(R()){for(const q of ['auto','high','low']){try{R().configure({quality:q})}catch(e){log(e.message);continue}say(`Redline, ${q}`);await wait(q==='auto'?2500:3500);const c=w.document.querySelector('.game-canvas canvas, canvas');log(`Redline driving, ${q} (is ${R().quality?.()}), canvas ${c?.width}x${c?.height}: ${await frames(6000)}`)}}else log('no handle on the engine');
+    log(`\nleft the tab ${away} times`);
+  }catch(e){log('STOPPED: '+e.message)}
+  f.src='about:blank';f.className='';localStorage.clear();for(const k in old)localStorage.setItem(k,old[k]); // your own records and settings, as they were
+  P.className='';say('Done. Copy this and paste it in the chat.');$('t').value=out.join('\n');$('z').classList.remove('off');window.__report=out.join('\n')}
+$('go').onclick=run;$('c').onclick=async()=>{$('t').select();try{await navigator.clipboard.writeText($('t').value)}catch{document.execCommand('copy')}$('c').textContent='Copied'};
+</script></body></html>

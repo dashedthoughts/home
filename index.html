@@ -14,7 +14,7 @@
 <meta property="og:image:width" content="1600"/>
 <meta property="og:image:height" content="900"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<link rel="modulepreload" href="./assets/chunk-USVWS3UO.js"/><link rel="modulepreload" href="./assets/chunk-DZBSU66X.js"/><link rel="modulepreload" href="./assets/chunk-WY4OWN4H.js"/><link rel="modulepreload" href="./assets/chunk-TQGRCVML.js"/><link rel="modulepreload" href="./assets/chunk-24F7OL4N.js"/><link rel="modulepreload" href="./assets/chunk-HXD4ON2B.js"/><link rel="modulepreload" href="./assets/chunk-GJGWRRBJ.js"/><link rel="modulepreload" href="./assets/chunk-XWEMTPJF.js"/><link rel="modulepreload" href="./assets/chunk-4HL2XML2.js"/><link rel="modulepreload" href="./assets/chunk-MYDM7ZDC.js"/>
+<link rel="modulepreload" href="./assets/chunk-X3OVSG4E.js"/><link rel="modulepreload" href="./assets/chunk-DZBSU66X.js"/><link rel="modulepreload" href="./assets/chunk-WY4OWN4H.js"/><link rel="modulepreload" href="./assets/chunk-QEJ7XUJ3.js"/><link rel="modulepreload" href="./assets/chunk-XGF7EO3M.js"/><link rel="modulepreload" href="./assets/chunk-HXD4ON2B.js"/><link rel="modulepreload" href="./assets/chunk-GJGWRRBJ.js"/><link rel="modulepreload" href="./assets/chunk-XWEMTPJF.js"/><link rel="modulepreload" href="./assets/chunk-4HL2XML2.js"/><link rel="modulepreload" href="./assets/chunk-MYDM7ZDC.js"/>
 <script>/* first things first: links from site.json; the poster on home */
 (function(){var d=document,h=location.hash,l=d.createElement('link');
 window.__site=fetch('site.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}});
@@ -1133,6 +1133,7 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
 .rl-tl, .rl-tr, .rl-bl, .rl-br { position: absolute; }
 .rl-hud::before { content: ''; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgba(5, 6, 10, .66), rgba(5, 6, 10, .34) 55%, transparent); } /* lit windows go by behind the numbers */
 .rl-tl { top: var(--g); left: var(--g); display: flex; gap: 18px; align-items: flex-start; }
+.rl-tl { isolation: isolate; } .rl-tl::before { content: ''; position: absolute; z-index: -1; inset: -40px -56px -34px; background: radial-gradient(closest-side, rgba(5, 6, 10, .6), rgba(5, 6, 10, .42) 55%, transparent); } /* a faint dark patch behind the numbers: signs are as bright as they are */
 .rl-pos { display: flex; align-items: baseline; }
 .rl-pos b { font-size: clamp(3rem, 6vw, 4.6rem); line-height: .8; letter-spacing: -.02em; }
 .rl-pos span { font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 600; opacity: .7; margin-left: 2px; }
@@ -1239,14 +1240,14 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
 .rl-sign span { font-size: 1rem; font-weight: 600; opacity: .85; white-space: nowrap; }
 .rl-sign.brake { background: #d4101f; text-shadow: none; }
 
-.rl-toast { position: absolute; top: calc(var(--g) + 72px); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; font-family: var(--f-display); text-shadow: 0 2px 10px rgba(0, 0, 0, .7); animation: rl-in 180ms ease-out; max-width: min(92vw, 560px); }
+.rl-toast { position: absolute; top: calc(var(--g) + 72px); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; font-family: var(--f-display); text-shadow: 0 2px 10px rgba(0, 0, 0, .7); animation: rl-in 180ms ease-out; width: max-content; max-width: min(92vw, 560px); }
 .rl-toast b { display: block; font-size: clamp(1.4rem, 2.6vw, 2rem); line-height: 1.05; }
-.rl-toast span { font-size: 1.05rem; font-weight: 600; opacity: .9; }
+.rl-toast span { display: block; line-height: 1.25; font-size: 1.05rem; font-weight: 600; opacity: .9; }
 .rl-toast.good b { color: #a6f08a; }
 .rl-toast.slow b, .rl-toast.bad b { color: #ff8b84; }
 .rl-toast.file b { color: var(--signal); }
 @keyframes rl-in { from { opacity: 0; transform: translate(-50%, 10px); } }
-.rl-pausebtn { position: absolute; top: calc(var(--g) - 4px); right: calc(var(--g) + clamp(120px, 15vw, 190px) + 12px); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; opacity: .8; }
+.rl-pausebtn { position: absolute; top: calc(var(--g) - 4px); right: calc(var(--g) + clamp(120px, 15vw, 190px) + 12px); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; opacity: .8; background: radial-gradient(closest-side, rgba(5, 6, 10, .75), rgba(5, 6, 10, .5) 55%, transparent) !important; }
 .rl-pausebtn i { width: 5px; height: 18px; background: #f3f1ea; border-radius: 1px; }
 .rl-pausebtn:hover { opacity: 1; }
 .rl-viewbtn { position: absolute; top: calc(var(--g) - 4px); right: calc(var(--g) + clamp(120px, 15vw, 190px) + 56px); width: 44px; height: 44px; display: grid; place-items: center; opacity: .8; }
@@ -1371,7 +1372,7 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
 
 /* ---------------------------------------------------------------- pause and results */
 .rl--paused .rl-hud, .rl--paused .rl-pausebtn, .rl--paused .rl-toast, .rl--paused .rl-count { visibility: hidden; }
-.rl-pause { position: absolute; inset: 0; display: grid; grid-template-columns: min(380px, 100%); align-content: center; padding-left: clamp(14px, 8vw, 120px) !important; padding: var(--g); background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .6) 45%, rgba(5, 6, 10, .3)); overflow-y: auto; }
+.rl-pause { position: absolute; inset: 0; display: grid; grid-template-columns: min(380px, 100%); align-content: safe center; padding-left: clamp(14px, 8vw, 120px) !important; padding: var(--g); background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .6) 45%, rgba(5, 6, 10, .3)); overflow-y: auto; }
 .rl-pause section { display: grid; gap: 18px; align-content: start; }
 .rl-pause__btns { display: grid; gap: 8px; }
 .rl-keys { margin: 6px 0 0; display: grid; gap: 9px; }
@@ -1424,6 +1425,7 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
 
 /* laptops: everything on the card without scrolling */
 @media (max-height: 800px) {
+  .rl-pause section { gap: 14px; } .rl-pause__btns { grid-template-columns: 1fr 1fr; } .rl-pause__btns .rl-btn--go { grid-column: 1 / -1; } .rl-keys { gap: 2px; margin: 0; } .rl-keys dt, .rl-keys dd { font-size: .98rem; line-height: 1.3; }
   .rl-end section { gap: 9px; padding: 16px 0 0; } .rl-end__head h2 { font-size: 2.9rem; } .rl-end__head p { margin-top: 4px; font-size: 1rem; line-height: 1.3; }
   .rl-figs b { font-size: 1.5rem; } .rl-figs span { font-size: .95rem; } .rl-figs--more { margin-top: -3px; } .rl-figs--more b { font-size: 1.15rem; } .rl-news { font-size: 1.05rem; line-height: 1.2; } .rl-end .rl-kept { margin: 0; font-size: .95rem; line-height: 1.25; }
   .rl-table li { padding: 0; line-height: 1.42; font-size: 1rem; } .rl-splits { padding: 6px 0; } .rl-opened h3 { font-size: 1rem; } .rl-opened ul { margin-top: 6px; gap: 5px; } .rl-opened a { padding: 6px 9px; font-size: .95rem; } .rl-end__btns .rl-btn--go { min-height: 48px; font-size: 1.25rem; } .rl-end__btns .rl-btn { min-height: 42px; }
@@ -1453,6 +1455,12 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .rl-end section { padding: 10px 0 0; } .rl-end__head { display: flex; align-items: baseline; gap: 12px; } .rl-end__head h2 { font-size: 2rem; white-space: nowrap; } .rl-end__head p { font-size: .92rem; margin: 0; line-height: 1.2; }
   .rl-end__btns { position: sticky; bottom: 0; padding: 6px 0 10px; background: rgba(8, 9, 13, .9); }
   .rl-opened ul { margin-top: 6px; } .rl-opened a { padding: 6px 9px; font-size: .95rem; } .rl-figs b { line-height: 1; }
+}
+/* a phone on its side: one row of buttons, and no sentence cut in half above them */
+@media (max-height: 420px) {
+  .rl-end .rl-kept, .rl-end__btns .rl-again { display: none; } .rl-end__btns { gap: 5px; }
+  .rl-end__btns .rl-btn, .rl-end__btns .rl-btn--go { flex: 1 0 auto !important; padding: 0 7px !important; font-size: .92rem; white-space: nowrap; }
+  .rl-end__btns::before { content: ''; position: absolute; inset: auto 0 100%; height: 16px; background: linear-gradient(0deg, rgba(8, 9, 13, .9), transparent); pointer-events: none; }
 }
 /* ---------------------------------------------------------------- tall screens (phones upright) */
 @media (min-aspect-ratio: 9/10) {
@@ -1551,7 +1559,7 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
 .rl-route__start { stroke: var(--gate); stroke-width: calc(40px * var(--k)); stroke-linecap: butt !important; }
 .rl-route__end { stroke: var(--signal); stroke-width: calc(40px * var(--k)); stroke-linecap: butt !important; }
 .rl-tr .rl-route__rest { opacity: .8; } .rl-tr > .rl-route { overflow: hidden; border-radius: 8px; } /* only this race's part of the map, or the rest is drawn over the road */
-.rl-tr > .rl-map:not(.rl-mini) { max-height: 40vh; } .rl--touch .rl-tr > .rl-map:not(.rl-mini) { max-height: 100px; } /* the hills are tall: on a phone the map must stay clear of the brake sign */
+.rl-tr > .rl-map:not(.rl-mini) { box-sizing: border-box; width: calc(100% + 16px); max-height: 40vh; margin: -8px; padding: 8px; background: var(--glass); border-radius: 12px; } .rl--touch .rl-tr > .rl-map:not(.rl-mini) { max-height: 100px; } /* the hills are tall: on a phone the map must stay clear of the brake sign */
 .rl-world header p { margin: 0 auto 0 22px; font: 500 1.15rem / 1 var(--f-display); color: #cfd0d8; } .rl-world header p b { color: #f3f1ea; } .rl-world header p.done b { color: var(--signal); }
 .rl-races { grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 16px; }
 .rl-races__maps { display: flex; gap: 8px; }
@@ -2984,7 +2992,7 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 }
 @media (max-aspect-ratio: 9/10) {
   .rl-heat { top: calc(var(--g) + 74px); width: 150px; gap: 5px; } .rl-heat b { font-size: 1.25rem; } .rl-heat span { font-size: .95rem; }
-  .rl-call { top: calc(var(--g) + 252px); width: min(300px, calc(100vw - 2 * var(--g))); }
+  .rl-call { top: calc(var(--g) + 300px); width: min(300px, calc(100vw - 2 * var(--g))); }
   .rl-bust, .rl-gap { top: calc(var(--g) + 124px); }
 }
 /* thumbs on the glass: the files counter has the top left corner, so the police sit under it */
@@ -2994,7 +3002,7 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 }
 @media (max-aspect-ratio: 9/10) {
   .rl-police--touch .rl-heat { top: calc(var(--g) + 130px); }
-  .rl-police--touch .rl-call { top: calc(var(--g) + 262px); }
+  .rl-police--touch .rl-call { top: calc(var(--g) + 300px); } .rl:has(.rl-chain.show) .rl-police--touch .rl-call { top: calc(var(--g) + 366px); } /* under the big words, never through them */
 }
 /* a phone held upright: the pedals reach almost to the edge, so the distance sits on the mark itself */
 @media (orientation: portrait) { .rl-police--touch .rl-rear b { bottom: 1px; font-size: 1.15rem; } }
@@ -3006,5 +3014,5 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 </head><body><div id="root"><div data-static><main id="content" class="home"><nav class="nav" aria-label="Main"><a class="skip-link" href="#content">Skip to content</a><a class="nav__brand" aria-label="Anuraag Dash, home" href="#/"><svg class="logo" viewBox="-4 -4 132 72" width="78.28" height="38" aria-hidden="true" focusable="false"><path d="M10 0 H124 L114 64 H0 Z" class="logo__badge"></path><g class="logo__plate logo__plate--c"><path d="M14 54 L31 9 H43 L60 54 H48.5 L37 21 L25.5 54 Z"></path><path d="M64 9 H86 Q110 9 110 31.5 Q110 54 86 54 H64 Z M75 19 V44 H85 Q98.5 44 98.5 31.5 Q98.5 19 85 19 Z" fill-rule="evenodd"></path></g><g class="logo__plate logo__plate--m"><path d="M14 54 L31 9 H43 L60 54 H48.5 L37 21 L25.5 54 Z"></path><path d="M64 9 H86 Q110 9 110 31.5 Q110 54 86 54 H64 Z M75 19 V44 H85 Q98.5 44 98.5 31.5 Q98.5 19 85 19 Z" fill-rule="evenodd"></path></g><g class="logo__ink"><path d="M14 54 L31 9 H43 L60 54 H48.5 L37 21 L25.5 54 Z"></path><path d="M64 9 H86 Q110 9 110 31.5 Q110 54 86 54 H64 Z M75 19 V44 H85 Q98.5 44 98.5 31.5 Q98.5 19 85 19 Z" fill-rule="evenodd"></path></g><path d="M22 40 L54 31 L56 37 L24 46 Z" class="logo__slash"></path><g class="logo__speed"><path d="M98 58 H124"></path><path d="M104 62 H126"></path></g></svg><span class="nav__word"><b>ANURAAG DASH</b><i>BRAND AT UNILEVER</i></span></a><div class="nav__links"><a href="#work">CASE FILES</a><a href="#memes">MEMES</a><a href="#photos">PHOTOS</a><a href="#contact">CONTACT</a><a class="nav__play" href="#/play">REDLINE ▸</a><a class="nav__arcade" href="#/arcade">ARCADE ◆</a><a class="nav__chill" href="#/chill">NIGHT SHIFT ☾</a><a href="resume.pdf" target="_blank" rel="noreferrer" class="nav__ext">RESUME</a><a href="https://www.linkedin.com/in/adash14/" target="_blank" rel="noreferrer" class="nav__ext">LINKEDIN</a></div><a href="resume.pdf" target="_blank" rel="noreferrer" class="nav__cv">RÉSUMÉ</a><button type="button" class="nav__mood" aria-pressed="false" title="Switch mood: Street (Midnight Tokyo) or Outrun (sunset synthwave)"><span class="nav__moodk">MOOD: </span>STREET</button></nav><nav class="dock" aria-label="Sections"><a class="" href="#/#work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"></path></svg><span>Work</span></a><a class="" href="#/#arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg><span>Play</span></a><a class="" href="#/#memes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-4 4v-4H4zM8.5 9v1.6M15.5 9v1.6M9 12.6c2 1.6 4 1.6 6 0"></path></svg><span>Memes</span></a><a class="" href="#/#photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3zM12 9.5a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2z"></path></svg><span>Photos</span></a><a class="" href="#/#contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"></path></svg><span>Chat</span></a></nav><header class="hero"><div class="game-canvas game-canvas--loading hero__canvas"><div class="game-poster" aria-hidden="true"></div><canvas role="img" aria-label="Animated backdrop: a courier car on autopilot down a neon night highway"></canvas></div><div class="hero__shade" aria-hidden="true"></div><div class="hero__panel"><blockquote class="hero__quote">“Aut viam inveniam aut faciam.”<cite>~ Hannibal // find a way, or make one</cite></blockquote><p class="hud-label hero__hi"><span class="caret-mark">&gt;</span> HELLO THERE, I&#x27;M<span class="caret">_</span></p><h1 class="hero__name" aria-label="Anuraag Dash"><span class="hero__word"><span class="hero__ch" style="--d:0ms" aria-hidden="true">A</span><span class="hero__ch" style="--d:45ms" aria-hidden="true">N</span><span class="hero__ch" style="--d:90ms" aria-hidden="true">U</span><span class="hero__ch" style="--d:135ms" aria-hidden="true">R</span><span class="hero__ch" style="--d:180ms" aria-hidden="true">A</span><span class="hero__ch" style="--d:225ms" aria-hidden="true">A</span><span class="hero__ch" style="--d:270ms" aria-hidden="true">G</span></span><span class="hero__word"><span class="hero__ch" style="--d:315ms" aria-hidden="true">D</span><span class="hero__ch" style="--d:360ms" aria-hidden="true">A</span><span class="hero__ch" style="--d:405ms" aria-hidden="true">S</span><span class="hero__ch" style="--d:450ms" aria-hidden="true">H</span></span></h1><p class="hero__sub">Marketer, math-head, and resident Ferrari wonk. Brand wiz and traveling salesman (pun intended) at <b><img class="inline-brand" src="https://cdn.simpleicons.org/unilever/00A0DF" alt=""/> Unilever</b>. Scaled Reddit&#x27;s <b>r/memes</b> from 15.9M to <b>35.4M members</b>. <b>ISB</b> MBA grad and recovering engineer.</p><div class="btn-row"><a class="btn btn--signal" href="mailto:anur.dash@gmail.com">PING ME <span class="btn__k">↗</span></a><a class="btn btn--ghost" href="#work">OPEN CASE FILES ↓</a><a class="btn btn--data" href="#/play">PLAY REDLINE ▸</a></div></div><aside class="hero__tele" aria-label="Backdrop telemetry"><span>AUTOPILOT</span><b>0 KM/H</b><span class="heatbar heatbar--sm"><i style="width:0%"></i></span><a href="#/play">TAKE THE WHEEL ›</a></aside></header></main></div></div>
 <script>window.__t0=performance.now()</script>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
-<script type="module" src="./assets/app-JZMVONQL.js"></script>
+<script type="module" src="./assets/app-OILP5EPQ.js"></script>
 </body></html>
