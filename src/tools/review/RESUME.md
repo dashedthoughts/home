@@ -218,3 +218,5 @@ Built site only (no src/, no DESIGN.md) to `main`: index.html 404.html README.md
 "Loading in Shibuya and high crowd areas is a problem. Have better shader loading. And then safe houses maybe to escape chases and a cut scene on getting busted maybe. Head to head races aren't working well
 either. Make the Testarossa look more like a Testarossa. And add some liveries to the cars. Like say a Roxy/ Rexy"
 Five lanes in rv/x-load, x-chase, x-duel, x-cars (with TENRAI's front), x-paint, branches wt/x-*. Loading is published first, by itself. SKADI, the interiors, the phone round, the home film and KAZE follow as below.
+Runs: loading wf_962cf0f6-e04 (script redline-shibuya-loading), the other four wf_ba22c8a1-a56 (script redline-chase-duel-cars-liveries). Each lane is built, then checked by a second worker.
+Join order: load (publish), cars, paint, duel, chase; all 36 tests plus tools/redline-room.cjs, publish. Five workers are already running: start nothing else until a lane is done.
