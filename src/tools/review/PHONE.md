@@ -23,6 +23,21 @@ HOME (components/Drive.jsx)
 - iPhone Low Power Mode refuses to start any video: then fall back to a moving picture that is not a video (animated WebP/AVIF cut from the same film, or stills on a canvas).
 - Likely bug: the "first touch starts it" fallback listens for pointerdown, which iPhones do not count as a touch that may start video. Use touchend/click.
 
+## On its side, and tilt to steer (owner, 23 Dec: "Allow phone to work in landscape and gyro use too.")
+Landscape: every page and every game must work fully with the phone on its side, not only survive it.
+- template.html's viewport has no viewport-fit=cover, so env(safe-area-inset-*) is always 0: add it, then keep controls clear of the notch and the home bar on both sides.
+- iPhone sideways in Safari leaves only about 330 to 390 px of height: menus in two columns, Drive always in view, nothing cut off.
+- Turning the phone mid-drive must not restart, lose the race or leave the picture stretched: resize, reframe the camera, let go of held buttons.
+- Do not force an orientation (iPhone Safari has no orientation lock): offer "better on its side" once in Redline, easy to dismiss.
+Tilt (none exists yet; touch steering is Touch in game/Shell.jsx and writes input().axis, -1 to 1; tilt should feed the same axis):
+- Redline first: a Steering choice, Thumb or Tilt, in the menu and in pause, remembered. Thumb stays the default. With Tilt the left thumb zone goes, brake/drift/nitro stay.
+- iPhone asks permission: DeviceOrientationEvent.requestPermission() must be called straight from a tap (the choice itself, or Drive after a reload) and only on https. Refused or no sensor: say so in one line and go back to Thumb. Never ask on page load.
+- Work out the roll from gravity against the screen's own angle (screen.orientation.angle, window.orientation as fallback), so upright, left side and right side all steer the right way; take the grip at the start of the drive as straight ahead, with a "Set straight" button in pause.
+- Small dead zone, about 25 to 30 degrees for full lock, a gentle curve, light smoothing under 50 ms so it does not feel laggy; sensitivity in Tune. Same steering limits as the thumb, no added help.
+- Pause and going out of the page zero the axis; the lesson card's words change to match ("Tilt the phone to steer").
+- Then see where else tilt really helps (Machi/ITO riding, looking around in the photo stop); not in KAZE or Kumite unless it plays better.
+- Test here by sending made-up deviceorientation/devicemotion events at every screen angle, with permission granted, refused and missing. How it FEELS can only be judged on the owner's phone: ask.
+
 ## Still to sweep (not looked at yet in this round)
 Home sections, every case file, memes, photos, system, resume links, arcade hall, Night Shift, KAZE, Kumite, Chhat, Machi and the other cabinets: menu, playing, paused, results. Also Redline's map, races, garage stop, photo, pause, results.
 Look for: things on top of each other, cut off or off screen, squashed pictures, sideways scrolling, text under 12 px, targets under 44 px, content behind the notch or browser bar.
