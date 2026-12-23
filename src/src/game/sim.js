@@ -318,7 +318,7 @@ export function createSim(opts = {}) {
 
   // ------------------------------------------------------------------ police: all of it lives in police.js
   const police = createPolice({
-    S, input, emit, rnd: () => rnd(), rules, cfg: () => cfg, profile, lineSpeed, fill, jolt, contact, end, weather: () => WEATHER[cfg.weather] || WEATHER.clear,
+    S, input, emit, rnd: () => rnd(), rules, cfg: () => cfg, profile, lineSpeed, fill, jolt, contact, end, released, weather: () => WEATHER[cfg.weather] || WEATHER.clear,
     awake: () => mode === 'play' && !!rules().police && cfg.police !== false && S.route?.police !== false,
     on: () => mode === 'play' && !!rules().police && cfg.police !== false && S.route?.police !== false && !S.done && !S.over && S.count <= 0,
   });
@@ -384,9 +384,10 @@ export function createSim(opts = {}) {
     const right = P.wr + P.gr + WALL - half, left = -(P.wl + P.gl + WALL - half);
     S.wallT = Math.max(0, S.wallT - dt); S.steelT = Math.max(0, S.steelT - dt);
     let side = 0;
-    if (S.x > right) { S.x = right; side = 1; } else if (S.x < left) { S.x = left; side = -1; }
+    const give = S.clipT > 0 ? ASIDE(Math.abs(B.V)) * dt : 99; // the wall that begins behind a post takes over as gently as the post did
+    if (S.x > right) { S.x = Math.max(right, S.x - give); side = 1; } else if (S.x < left) { S.x = Math.min(left, S.x + give); side = -1; }
     if (side) {
-      const into = rail(B, side, edgeSlope(S.pi, S.pi ? S.bs : S.d, side), dt);
+      const into = rail(B, side, S.clipT > 0 ? 0 : edgeSlope(S.pi, S.pi ? S.bs : S.d, side), dt);
       if (into > 1.6) {
         const sev = clamp(into / 20, 0, 1), two = S.car.bike && into > 4;
         if (into > 3) lose();
@@ -413,6 +414,27 @@ export function createSim(opts = {}) {
     S.sand = (r ? path.SR : path.SL)[Math.min(path.n, Math.round(lapS() / path.ds))] > 0.5;
     const B = S.B; if (B.V > 9) B.V = Math.max(9, B.V - S.off * (S.sand ? 9 + 0.24 * B.V : 3 + 0.13 * B.V) * dt);
   }
+
+  /** where the post stands that parts the lap from the way off it: metres from the middle */
+  const noseOf = (b) => (b.side > 0 ? P.br + 0.6 : -(P.bl + 0.6));
+  /** the yellow post at every split. It does not move: square into it and you stop at its face; catch it with a corner and it scrapes you off to that side, a hand's width at a time */
+  function noses(dt) {
+    const B = S.B, dir = B.V * Math.cos(B.phi) < 0 ? -1 : 1; S.clipT = Math.max(0, (S.clipT || 0) - dt);
+    for (let i = 0; i < ways.length; i++) {
+      if (!isOpen[i] || (dir < 0 && !S.roam)) continue; const b = ways[i], g = dir * (wrap((dir > 0 ? b.s0 : b.s1) - S.d + L / 2) - L / 2); if (!(g >= 0 && g < 6)) continue; // a way that only leaves, or only joins, has no other end (NaN)
+      const mid = noseOf(b), A = meBox(), sa = A.s; Object.assign(boxB, { s: S.d + dir * (g + 0.9), x: mid, h: 0, hl: 0.3, hw: 0.35, vs: 0, vx: 0, r: 0, m: Infinity, k: 0 }); if (!overlap(A, boxB)) continue;
+      const n = mid < S.x ? -1 : 1, half = A.hw * Math.abs(Math.cos(A.h)) + A.hl * Math.abs(Math.sin(A.h)), dx = Math.abs(mid - S.x), V = Math.abs(B.V); // n = which side of you it is on
+      if (dx < S.car.w * 0.3) {
+        const into = strike(A, boxB, 0.14, 0.3, true) || 0; meBack(A, sa);
+        if (into > 1.6 && S.steelT <= 0) { S.steelT = S.wallT = 0.3; const cost = into > 8 ? hurt(0.05 + into / 420) : 0; if (into > 3) lose(); if (into > 8) S.hits++; jolt(0.2 + 0.35 * Math.min(1, into / 20)); emit({ type: 'wall', side: n, sev: clamp(into / 16, 0.1, 1), cost, x: mid }); }
+        continue;
+      }
+      const deep = half + 0.35 - dx; if (deep <= 0) continue;
+      if (S.clipT <= 0) { const k = clamp(deep / (half * 0.4 + 0.35), 0.2, 1); B.V *= 1 - 0.28 * k; if (V > 5) { nudge(B, -n * 1.6 * k); lose(); const cost = V > 15 ? hurt(0.08 * k) : 0; jolt(0.5 * k); emit({ type: 'wall', side: n, sev: 0.7 * k, cost, x: mid }); } }
+      S.clipT = 0.35; S.x -= n * Math.min(deep, ASIDE(V) * dt); if (B.V * Math.sin(B.phi) * n > 0) setTravel(B, B.V * Math.cos(B.phi), 0);
+    }
+  }
+  const ASIDE = (V) => clamp(1 + V * 0.14, 1.5, 7); // m/s sideways while the post goes by: slow enough to see, quick enough to be clear of it
 
   // ------------------------------------------------------------------ the end of a run
   function end(reason) {
@@ -489,17 +511,21 @@ export function createSim(opts = {}) {
     C.live = false; const total = Math.round(C.pts * C.mult); if (total >= CHAIN.min) emit({ type: 'chain-lost', pts: total });
     C.pts = 0; C.mult = 1; C.t = 0;
   }
-  /** never back on the road behind the car that was in your way: the clearest lane, and whoever stands in it is gone */
+  /** never back on the road behind the car that was in your way: the clearest lane, and whoever stands in it is gone. That goes for police too, once they have let you go */
+  const inTheWay = (g) => g > -7 && g < 34;
   function clearWay() {
-    const L = -P.bl + 2.2, R = P.br - 2.2, near = S.cars.filter((c) => c.d - S.d > -7 && c.d - S.d < 34), room = (x) => Math.min(9, ...near.map((c) => Math.abs(c.x - x) - c.w / 2)); let best = S.x, most = room(S.x) + 0.8;
+    const L = -P.bl + 2.2, R = P.br - 2.2, near = [...S.cars, ...(S.heat ? [] : S.cops.filter((k) => !k.pi)), ...S.posts].filter((c) => inTheWay(c.d - S.d)), gap = (c, x) => Math.abs(c.x - x) - across(c) / 2, room = (x) => Math.min(9, ...near.map((c) => gap(c, x))); let best = S.x, most = room(S.x) + 0.8;
     for (let k = -4; k <= 4; k++) { const x = L + ((k + 4) / 8) * (R - L), r = room(x) - Math.abs(x - S.x) * 0.05; if (r > most) { most = r; best = x; } }
-    S.x = best; if (room(best) < 1.6) S.cars = S.cars.filter((c) => !near.includes(c) || Math.abs(c.x - best) - c.w / 2 >= 1.6);
+    S.x = best; if (room(best) >= 1.6) return; const stay = (c) => !near.includes(c) || gap(c, best) >= 1.6; S.cars = S.cars.filter(stay); S.cops = S.cops.filter(stay);
   }
   /** in a side road: beside whatever is parked there, on the side with more room. A wreck in the way there is gone, as it is on the lap */
   function gapBy() {
     for (const k of S.blocks) if (!k.soft && k.p === S.pi && !k.gone && k.s - S.bs > -6 && k.s - S.bs < 40 && Math.abs(k.x - S.x) < (k.w + S.car.w) / 2 + 0.3) { const l = P.wl + k.x - k.w / 2, r = P.wr - k.x - k.w / 2; S.x = r > l ? k.x + k.w / 2 + r / 2 : k.x - k.w / 2 - l / 2; }
-    if (!police.crowd()) S.through = S.through.filter((c) => c.pi !== S.pi || c.bs - S.bs < -7 || c.bs - S.bs > 34 || Math.abs(c.x - S.x) - c.w / 2 >= 1.6);
+    const stay = (c) => c.pi !== S.pi || !inTheWay(c.bs - S.bs) || Math.abs(c.x - S.x) - across(c) / 2 >= 1.6; if (!police.crowd()) S.through = S.through.filter(stay); if (!S.heat) S.cops = S.cops.filter(stay);
   }
+  const still = (V) => Object.assign(S.B, { V, phi: 0, beta: 0, r: 0, steer: 0, lat: 0, long: 0, lean: 0, leanR: 0, loadX: 0, loadY: 0, spin: 0, clutch: 0, drift: 0, gear: 1, rev: false });
+  /** the police have let you go: your car stands along the road with an open lane in front of it */
+  function released() { still(0); if (S.pi) gapBy(); else { S.x = clamp(S.x, -P.bl + 2.2, P.br - 2.2); clearWay(); } S.wrong = S.stuck = 0; S.safe = 1.5; }
   /** facing the wrong way, or nose into a wall and going nowhere, for three seconds (or asked): set back on the road, pointing along it */
   function recover(dt, racing) {
     const B = S.B, ask = input.reset && !S.resetWas; S.resetWas = input.reset;
@@ -507,13 +533,13 @@ export function createSim(opts = {}) {
     S.stuck = racing && S.raceT > 2 && inp.throttle > 0.5 && Math.abs(B.V) < 1.5 ? S.stuck + dt : 0;
     if (!racing || !(ask || S.wrong > 3 || S.stuck > 2.5)) return;
     const held = police.crowd(); if (held && Math.abs(B.V) > 6 && Math.cos(B.phi + B.beta) > 0.5) return; // nothing wrong with the car: no
-    const V = S.roam ? 0 : held ? 1.5 : 9; Object.assign(B, { V, phi: 0, beta: 0, r: 0, steer: 0, lat: 0, long: 0, lean: 0, leanR: 0, loadX: 0, loadY: 0, spin: 0, clutch: 0, drift: 0, gear: 1, rev: false });
+    const V = S.roam ? 0 : held ? 1.5 : 9; still(V);
     S.x = S.roam ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
   }
   /** a sensible speed for this bit of road */
   const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.86, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit
   /** free drive: the middle of the lane you are nearest to, or where you are if you are heading for a way off */
-  const lane = () => { const b = S.x < 0 ? P.bl : P.br, f = S.x / b; return Math.abs(f) > 1 ? S.x : Math.sign(f || -1) * (Math.abs(f) > 0.5 ? 0.75 : 0.25) * b; };
+  const lane = () => { const b = S.x < 0 ? P.bl : P.br, f = S.x / b, F = S.fork, mid = F ? F.side * (b + 0.6) : 99; if (F && F.dist < 90 && Math.abs(S.x - mid) < 2.4) return mid + (S.x > mid ? 2.4 : -2.4); /* never straight at the post of a split */ return Math.abs(f) > 1 ? S.x : Math.sign(f || -1) * (Math.abs(f) > 0.5 ? 0.75 : 0.25) * b; };
   /** where a careful pair of hands would hold the wheel now: along the lane, and into a slide */
   const HANDSOFF = 0.33; // what is left of the light assist when nobody steers: next to nothing on a mountain road
   function hands() {
@@ -642,17 +668,12 @@ export function createSim(opts = {}) {
       } else if (S.bs < 0 && b.s0 === b.s0) { S.d = near(b.s0) + S.bs; S.x += b.o0; S.pi = 0; S.bs = 0; } // backed out of it
       else S.d = near(mainS(S.pi, S.bs));
     } else {
-      S.d += c * dt;
+      S.d += c * dt; noses(dt);
       const s0 = wrap(d0), s1 = wrap(S.d);
       for (let i = 0; i < ways.length; i++) {
         if (!isOpen[i]) continue; const b = ways[i], on = s0 < b.s0 && s1 >= b.s0 && s1 - s0 < 99, back = S.roam && s0 > b.s1 && s1 <= b.s1 && s0 - s1 < 99; // drove in at its start, or backed in at its end
         if (on || back) {
-          const mid = b.side > 0 ? P.br + 0.6 : -(P.bl + 0.6), out = (S.x - mid) * b.side; // mid = the nose of the split, out = how far past it
-          if (Math.abs(out) < S.car.w / 2 + 0.35) { // clipped it: glance off to the nearer side
-            const to = S.x >= mid ? 1 : -1; S.x = mid + to * (S.car.w / 2 + 0.7);
-            B.V *= 0.72; nudge(B, to * 2); lose(); const cost = hurt(0.08); jolt(0.5); emit({ type: 'wall', side: -to, sev: 0.7, cost, x: mid });
-          }
-          if ((S.x - mid) * b.side > 0) { S.pi = i + 1; S.bs = on ? s1 - b.s0 : b.path.L - (b.s1 - s1); S.x -= on ? b.o0 : b.o1; emit({ type: 'fork', name: b.name, i: S.pi, link: b.link }); break; }
+          if ((S.x - noseOf(b)) * b.side > 0) { S.pi = i + 1; S.bs = on ? s1 - b.s0 : b.path.L - (b.s1 - s1); S.x -= on ? b.o0 : b.o1; emit({ type: 'fork', name: b.name, i: S.pi, link: b.link }); break; }
         }
       }
     }

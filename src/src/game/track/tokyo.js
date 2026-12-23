@@ -238,8 +238,8 @@ export default {
 //   crossing   { x, y, z, r }  middle of the scramble and the radius of open asphalt round it
 //     .arms    five streets: { id, h (away from the square), x, z (its mouth), half (kerb to middle), len, drive (cars race on it) }. As at the real
 //              crossing: avenue west, north, tower east (under the tracks), south past the station, center-gai north-west
-//     .zebras  { id, x, z, h (the way people walk), len (along the walk), wide (across it), y }  one on each street and ONE long diagonal, from the
-//              station to the mouth of center-gai. Bars run across the walk: paint bars BAR metres deep and `wide` long, one every 2 x BAR along `len`
+//     .zebras  { id, x, z, h (the way people walk), len (along the walk), wide (across it), y }  one on each street, ONE long diagonal, from the
+//              station to the mouth of center-gai, and a shorter slant the other way on the avenue's side. Bars run across the walk: paint bars BAR metres deep and `wide` long, one every 2 x BAR along `len`
 //     .crowd   strips where people wait: { x, z, h (they look this way), w (along the kerb), d (deep), y }. Clear of the driven road
 //     .corners building plots round the square: { id, x, z, h (faces the square), w, d }  the big screens go here
 //   rail       the first railway bridge over the lap, where Omotesando begins: { s, x, z, h (of the track), y (underside), half }
@@ -321,6 +321,7 @@ function scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz }) {
         zebra('west', west.x, west.z, 0, 27, 6.5), zebra('north', north.x, north.z, north.h + Math.PI / 2, 26, 6.5),
         zebra('east', cx + 29, cz + 2, 3 * RAD, 24, 8), zebra('south', cx - 5, cz + 29, 100 * RAD, 23, 8),
         zebra('diagonal', cx + 3, cz - 1, 146 * RAD, 38, 9.5),
+        zebra('slant', cx - 22, cz + 11.3, 30 * RAD, 51, 9.5), // the first fifty metres past the near one were bare tarmac
       ],
       crowd,
       corners: [{ id: 'station', x: cx + 45, z: cz + 58, h: 322 * RAD, w: 34, d: 26 }, { id: 'thin', x: cx + 51, z: cz - 52, h: 225 * RAD, w: 26, d: 20 }, { id: 'round', x: cx - 18, z: cz - 68, h: 165 * RAD, w: 32, d: 26 }, { id: 'slab', x: cx - 66, z: cz - 27, h: 108 * RAD, w: 30, d: 26 }, { id: 'wedge', x: cx - 48, z: cz + 58, h: 40 * RAD, w: 36, d: 30 }],

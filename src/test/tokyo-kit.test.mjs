@@ -30,4 +30,12 @@ assert(L.hasJapanese);
   const c = makePeople({ polygon: [[0, 0], [30, 0], [30, 20], [0, 20]], count: 80, walk: 0.5, seed: 4 }), kinds = () => new Map(c.people.map((p) => [p, p.kind])), dry = kinds(), changed = () => { const now = kinds(); return c.people.filter((p) => now.get(p) !== dry.get(p)).length; };
   c.update(1, 1 / 60); assert.equal(changed(), 0); U.uWet.value = 1; c.update(1.02, 1 / 60); assert(changed() > 20, `${changed()} of 80 took cover`); U.uWet.value = 0.55; c.update(1.04, 1 / 60); assert.equal(changed(), 0, 'and down again after it');
 }
+{ // a road sign's lettering stands clear of the board behind it: 1 cm apart, the two swapped places from frame to frame down the road
+  const R = await import(K + 'gantry.js'); for (const q of ['high', 'mid', 'low']) for (const p of [R.makeRoadSign({ sign: { kind: 'guide', to: 'shibuya', arrow: 'up' }, bottom: 2.6, quality: q }), R.makeGantry({ width: 14, signs: [{ kind: 'guide', to: 'shibuya' }, { kind: 'message', jp: '安全運転', en: 'Drive safely' }], quality: q })]) {
+    const g = p.group.children[0].geometry, P = g.attributes.position, U = Object.values(g.attributes).find((a) => a.itemSize === 4 && a.array.some((v) => v > 4.5 && v < 6.5)), I = g.index.array, V = (i) => [P.getX(i), P.getY(i), P.getZ(i)]; let faces = 0;
+    const quads = []; for (let i = 0; i < I.length; i += 6) { const v = [...new Set(I.slice(i, i + 6))].map(V), z = v.map((a) => a[2]), x = v.map((a) => a[0]), y = v.map((a) => a[1]); if (Math.max(...z) - Math.min(...z) < 1e-6) quads.push({ z: z[0], x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), sign: Math.round(U.getZ(I[i])) > 4 }); }
+    for (const f of quads.filter((k) => k.sign)) { faces++; for (const b of quads) if (!b.sign && b.x0 < f.x1 && b.x1 > f.x0 && b.y0 < f.y1 && b.y1 > f.y0 && b.z < f.z + 0.02) assert(f.z - b.z >= 0.05, `${q}: ${(f.z - b.z).toFixed(3)} m clear`); }
+    assert(faces > 0, 'the sign was found');
+  }
+}
 console.log('tokyo kit: ok');

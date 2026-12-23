@@ -221,7 +221,7 @@ export default function Shell() {
       case 'casefile': { if (L.cfg.mode === 'roam') { diary.save(eng()?.state(), eng()?.mapId()); setBestBy('rl:files', [...new Set([...(getBestBy('rl:files') || []), e.idx])]); reward(); } const p = projects[e.idx]; if (p) { addDecrypted(p.slug); say(p.title, e.n >= 10 ? (L.cfg.mode === 'roam' ? ROAM.allFiles : STORY.fileLast) : STORY.fileOpen.replace('{n}', e.n), 'file', 2400); } break; }
       case 'garage': case 'photo': if (L.phase === 'race' && !L.panel) { keep(); setToast(null); if (e.type === 'garage') { eng()?.setView('showroom'); eng()?.uiSound('ui'); } setPanel(e.type); live.current.panel = e.type; } break;
       case 'race-found': diary.save(eng()?.state(), eng()?.mapId()); say(fill(ROAM.found[0], { name: e.name }), ROAM.found[1], 'good', 2600); break;
-      case 'gate': if (L.phase === 'race' && !L.panel) { keep(); eng()?.uiSound('ui'); origin.current = live.current.cfg.start || { map: eng().mapId(), s: 0, flip: false }; begin({ mode: 'race', map: eng().mapId(), route: e.id }, true); } break;
+      case 'gate': if (L.phase === 'race' && !L.panel) { const at = keep(); eng()?.uiSound('ui'); origin.current = at || { map: eng().mapId(), s: 0, flip: false }; begin({ mode: 'race', map: eng().mapId(), route: e.id }, true); } break;
       case 'arrive': diary.save(); setCfg((c) => { const next = { ...c, map: e.map, start: null }; setRaceConfig(next); return next; }); break;
       case 'zone': case 'camera': case 'sprint': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
       case 'heading': case 'sprint-on': case 'sprint-off': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
@@ -268,10 +268,10 @@ export default function Shell() {
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
   const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; update(patch); }, [update]);
   // ---------------------------------------------------------------- flow
-  /** free drive: what you did and where you are, written down */
+  /** free drive: what you did and where you are, written down. Hands back the place, because the settings only have it after the next draw */
   const keep = useCallback(() => {
     const g = eng(), { cfg: c, phase: p } = live.current; if (!g || c.mode !== 'roam' || p !== 'race') return; const S = g.state(); if (!S.roam) return;
-    diary.save(S, g.mapId()); const start = { map: g.mapId(), s: ((S.d % main.L) + main.L) % main.L, flip: !!main.twin }; setCfg((q) => { const next = { ...q, map: start.map, start }; setRaceConfig(next); return next; });
+    diary.save(S, g.mapId()); const start = { map: g.mapId(), s: ((S.d % main.L) + main.L) % main.L, flip: !!main.twin }; setCfg((q) => { const next = { ...q, map: start.map, start }; setRaceConfig(next); return next; }); return start;
   }, [diary]);
   const origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
@@ -281,7 +281,7 @@ export default function Shell() {
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
-    if (c.mode === 'roam' && getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200);
+    if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
     if (way && c.mode === 'race') say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, GOAL[way.kind].replace('{n}', way.laps), '', 3600);
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.();
@@ -483,7 +483,7 @@ export default function Shell() {
               <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => begin()}>{final.duel && final.pos === 1 && final.reason === 'finish' ? `Next: ${cap(foeOf(beaten(final.way)).name)}` : final.mode === 'race' ? 'Race again' : 'Go again'}</button>
               {origin.current ? <button type="button" className="rl-btn" onClick={driveOn}>Free drive</button> : race && <button type="button" className="rl-btn" onClick={() => { garage(); setPanel('races'); live.current.panel = 'races'; }}>Pick a race</button>}
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
-              {final.mode !== 'trial' && final.best > 0 && (!final.way || final.way.loop) ? <button type="button" className="rl-btn" onClick={() => begin({ mode: 'trial' })}>Beat that lap</button> : null}
+              {final.mode !== 'trial' && final.best > 0 && (!final.way || final.way.loop) ? <button type="button" className="rl-btn rl-again" onClick={() => begin({ mode: 'trial' })}>Beat that lap</button> : null}
               <Link className="rl-btn" to="/arcade">Back to arcade</Link>
             </div>
           </section>

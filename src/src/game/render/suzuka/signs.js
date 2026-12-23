@@ -7,7 +7,7 @@ import { drawSuit, figure, SUITS } from '../tokyo/kit/cardart.js';
 import { takeover } from '../tokyo/kit/cards.js';
 
 const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif', EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
-export const BOARDS = [['NAMIURA TYRES', '#f2efe6', '#0d2a6b'], ['TOBIUO FUEL', '#ffd21a', '#141414'], ['ORIBE GLASS', '#0e4f48', '#eaf6ee'], ['SUZUMUSHI AUDIO', '#d4101f', '#fff3df'], ['HARUKAZE SODA', '#e9eef5', '#0a7f8c'], ['KAWASEMI BRAKES', '#101218', '#ff8a3c'],
+export const BOARDS = [['NAMIURA TYRES', '#f2efe6', '#0d2a6b'], ['TOBIUO FUEL', '#ffd21a', '#141414'], ['ORIBE GLASS', '#0e4f48', '#eaf6ee'], ['SUZUMUSHI AUDIO', '#d4101f', '#fff3df'], ['HARUKAZE SODA', '#e9eef5', '#0a7f8c'], ['MUKUDORI BRAKES', '#101218', '#ff8a3c'],
   ['ASAGIRI HOTEL', '#27466f', '#fff3df'], ['MOMIJI NOODLES', '#c8102e', '#ffe2a8'], ['TSUKIMI LAMPS', '#141420', '#ffe9a0'], ['ISOBE MARINE', '#0b5c7a', '#e8f6f4'], ['YAMABIKO RADIO', '#4b2a86', '#f5ecff'], ['HACHI TOOLS', '#f2a531', '#26120a']];
 /** the lap everybody has to beat until they have one of their own, in seconds */
 export const HOUSE = 110;

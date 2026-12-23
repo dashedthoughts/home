@@ -15,6 +15,7 @@ import { createGlows, createSmoke, createSparks, createSkids } from './fx.js';
 import { createRain } from './rain.js';
 import { createPoliceView } from './police.js';
 import { createRaces } from './races.js';
+import { roomFor } from './shots.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -387,7 +388,8 @@ export function createWorld(renderer, cfg0, { lite = false, place: laid = null }
       }
       if (!wreck) police?.frame.end();
       sample(path, s, o); const T = Math.min(1, K.t / 10), z = 1 - (1 - T) ** 3;
-      orbitCam(me.root.position, o.h + (wreck ? Math.PI + 0.95 - 0.25 * z : 0.75 + 0.3 * z), 0.1 + 0.03 * z, (me.bike ? 7.4 : 9.4) * (f.zoom || 1), 1.0, 44, f.x, f.y);
+      const far = (me.bike ? 7.4 : 9.4) * (f.zoom || 1); if (first || K.far !== far) { K.far = far; K.az = roomFor(path, s, me.root.position, o.h, far, !wreck); }
+      orbitCam(me.root.position, o.h + (wreck ? Math.PI + K.az * (1 - 0.26 * z) : K.az * (0.74 + 0.26 * z)), 0.1 + 0.03 * z, far, 1.0, 44, f.x, f.y);
       if (inTunnel(S.pi, S.d)) camera.position.y = Math.min(camera.position.y, o.y + 4.5);
       camera.updateMatrixWorld(); mp.set(o.x, o.y, o.z); mn.set(0, 1, 0); rain.mesh.visible = S.wetNow && !S.tunnel; still(o.x, o.y, o.z, o.h, dt);
     }
