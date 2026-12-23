@@ -9,6 +9,7 @@ import { shapes } from './render/vehicles.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
 import { createWarm, sendEarly } from './render/warm.js';
+import { createPalette } from './render/palette.js';
 import { raced, planOf } from './track/routes.js';
 import { createAudio } from './audio.js';
 import { wrap, sample, paths, useMap, map, mapOf, mapId, ways, HOME } from './track/circuit.js';
@@ -42,13 +43,13 @@ const breathe = () => new Promise((r) => { const c = new MessageChannel(); c.por
  */
 export async function openRedline(canvas, opts = {}, { onStep = () => {}, alive = () => true, rest = null } = {}) { // rest: the pause between two slices, for a page that comes first
   const cfg = { ...DEFAULT_CONFIG, ...(opts.config || {}) }, lite = !!opts.lite, slice = opts.gentle ? 8 : lite ? 7 : 14, turn = opts.gentle ? nextFrame : breathe; await turn();
-  let renderer = opts.when ? null : createRenderer(canvas), early = renderer && sendEarly(renderer), lastly = 0; // no WebGL: it says so here, before any work is done
+  let renderer = opts.when ? null : createRenderer(canvas), early = renderer && sendEarly(renderer), palette = renderer && createPalette(renderer, cfg.map), lastly = 0; // no WebGL: it says so here, before any work is done
   useMap(cfg.map); const place = createPlace(mapId, lite, cfg.quality), quit = () => { place.free(); if (renderer) letGo(renderer); return null; }; let n = 0;
-  while (!place.some(slice)) { if (!alive()) return quit(); onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); if (early && performance.now() - lastly > 90) { early(place.root); lastly = performance.now(); } await (rest || turn)(); }
+  while (!place.some(slice)) { if (!alive()) return quit(); palette?.next(); onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); if (early && performance.now() - lastly > 90) { early(place.root); lastly = performance.now(); } await (rest || turn)(); }
   mark('laid'); if (opts.when) await opts.when; if (!alive()) return quit();
   renderer ||= createRenderer(canvas); (early || sendEarly(renderer))(place.root); onStep(0.72); await turn();
   let t = performance.now(); for (const _ of shapes(CONFIG.CARS[cfg.car] ? cfg.car : 'wedge', 1)) if (performance.now() - t > slice) { void _; await turn(); if (!alive()) return quit(); t = performance.now(); } // your car, a panel at a time: the world finds it ready
-  const g = createRedline(canvas, { ...opts, place, renderer }); onStep(0.8); await turn();
+  const g = createRedline(canvas, { ...opts, place, renderer, palette }); onStep(0.8); await turn();
   if (!(await g.prepare({ alive, turn, onStep: (v) => onStep(0.8 + 0.2 * v) }))) { g.destroy(); return null; }
   g.open(); mark('open'); onStep(1); return g;
 }
@@ -133,14 +134,14 @@ export function createRedline(canvas, opts = {}) {
   }
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
-  const GIVE = { drive: [7e5, 2], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  const GIVE = { drive: [6e5, 2], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried, [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
     if (stocked === 'all') { if (menu && !shelf && !(tick % 3)) shelf = world.spare(4); return; }
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     if (extras.length && extras[0](rush ? 12 : 6)) extras.shift();
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(tick % 8)) aim(); if (!fence.passed()) return; const across = warm.ship(bytes, long, false, true); if (across && stocked) stocked = 'all'; else if (!across) fence.set();
+    if (!(tick % 8)) aim(); if (!fence.passed()) return; const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
   }
   /** is the start of the drive ready? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
   function ready() { if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
@@ -246,7 +247,7 @@ export function createRedline(canvas, opts = {}) {
   function draw(dt) {
     if (shut) return;
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
-    move(dt); if (running) warm.look(3, sim.mode === 'play' && raw < 0.04 ? 9e5 : 3e6); else warm.look(Infinity); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
+    move(dt); if (running) warm.look(3, sim.mode === 'play' && raw < 0.04 ? 6e5 : 2.4e6); else warm.look(Infinity); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
     world.scene.updateMatrixWorld(); clock.begin();
     const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
@@ -341,8 +342,8 @@ export function createRedline(canvas, opts = {}) {
   const api = {
     input,
     prepare, open() { shut = false; opened = performance.now(); world.snap(); if (opts.view === 'showroom') extras = world.stock(); if (stillNow()) { still(); (async () => { while (!gone && api.stocking(true)) await pause(30); if (!gone && !running) draw(0); })(); } else if (opts.view !== 'showroom') warm.standIn(true); },
-    /** is something still missing that a drive would want? hurry: somebody has pressed Drive and is waiting. Nobody waits longer than eight seconds */
-    stocking(hurry) { const now = performance.now(); if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } return !ready() && now - (hurried || opened) < 8000; },
+    /** is something still missing that a drive would want? hurry: somebody has pressed Drive and is waiting. Nobody waits longer than six seconds, and whoever presses again (skip) does not wait at all */
+    stocking(hurry, skip) { const now = performance.now(); if (skip) hurried = now - 6000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } return !ready() && now - (hurried || opened) < 6000; },
     start() { if (!stillNow()) start(); },
     pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
     resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
