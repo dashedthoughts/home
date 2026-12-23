@@ -4,7 +4,7 @@
 // What a drive wants first is said with wish(list): its shaders and its points go before everything else. After that, near things go before far ones.
 // If a shader is late all the same, something plain in the same colours stands in for the thing (plain.js), so that a street never has a hole in it.
 import * as THREE from 'three';
-import { dockOf, matsOf, soon } from './dock.js';
+import { dockOf, matsOf, texturesOf, soon } from './dock.js';
 import { plainFor } from './plain.js';
 
 const only = (o) => ({ traverse: (f) => f(o), traverseVisible() {} }); // three.js wants a scene: this is one with a single thing on it
@@ -35,7 +35,7 @@ export function createWarm(renderer, scene, camera) {
     for (const k of r.k) if (k.state < 2) { k.held.push(o); if (!k.state && (eager || o.userData.now)) send([k]); }
     gate(o, r);
   }
-  let round = 0;
+  let round = 0, art = null;
   function walk(o, all) { if (!all && !o.visible) return; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i], all); }
   const meetAll = () => walk(scene, true);
   /** hand these to the card. No waiting: three.js would only ask how it went, and that is what costs */
@@ -88,7 +88,7 @@ export function createWarm(renderer, scene, camera) {
   const want = (list) => { const l = new Set(); for (const o of list) { if (!recs.has(o)) meet(o); for (const k of recs.get(o).k) l.add(k); } send([...l]); };
   return {
     /** the shaders of the first picture. extra = passes. What it sees is wished for */
-    first(extra = []) { meetAll(); send(passes(extra)); const see = inView(0.62); want(see); this.wish(inView(0.9)); },
+    first(extra = []) { meetAll(); send(passes(extra)); const see = inView(0.62); want(see); this.wish(inView(0.97)); },
     settle, left: () => rest().length + waiting.length,
     /** what the lens sees from here, for a wish. wide: see inView */
     view(wide = 0.75) { meetAll(); return inView(wide); },
@@ -101,11 +101,13 @@ export function createWarm(renderer, scene, camera) {
     at(x, z, dx = 0, dz = 0, lens = true) { eye.x = x; eye.z = z; eye.dx = dx; eye.dz = dz; eye.lens = lens; },
     /** new passes take over the shaders of the old ones. To be called before those are thrown away: a shader nobody holds is gone, and building it again stops the picture */
     keep(list) { send(passes(list)); },
-    sent: () => dock.sent,
+    sent: () => dock.sent, pieces: (n) => dock.size(n),
     /** is everything across that stands nearer than so many metres? */
     round(metres) { for (const o of late) if (here(o) && far(o) < metres) return false; return true; },
     /** hand things over until so many bytes or milliseconds are gone. wished: only what was wished for. since: what look() has handed over in this frame counts too. True when there is nothing left to hand over */
     ship(bytes, ms, wished = false, since = false) { const t0 = performance.now(), b = since ? from : dock.sent; if (dock.sent - b >= bytes) return false; while (dock.sent - b < bytes && performance.now() - t0 < ms) if (!piece(wished)) return wished || !late.size; return false; },
+    /** the way of the very first picture, which nobody sees being made: only the drawings go over beforehand, big ones first of all. The points go with the picture itself, that is quickest. True when it can be made */
+    drawings(ms) { const t0 = performance.now(); art ||= (function* () { for (const o of wishes.keys()) for (const m of matsOf(o)) for (const t of texturesOf(m)) yield* dock.picture(t); })(); while (performance.now() - t0 < ms) if (art.next().done) { for (const o of wishes.keys()) { const r = recs.get(o); dock.trust(o); for (const k of r.k) if (k.state === 2) k.put = true; across(o, r); } return true; } return false; },
     /** the shaders of everything else, a few milliseconds at a time, never more than some in the card's hands. all = no more patience. True when all of them are built */
     more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */

@@ -18,7 +18,7 @@ export const dockOf = (renderer) => { let d = docks.get(renderer); if (!d) docks
 
 function createDock(renderer) {
   const gl = renderer.getContext(), across = new WeakSet(), stage = new THREE.Scene(), lens = new THREE.PerspectiveCamera(), at = new THREE.Vector2(); stage.matrixWorldAutoUpdate = false;
-  let rt = null, sent = 0;
+  let rt = null, sent = 0, piece = PIECE;
   const has = (o) => { if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
   /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own
    *  part of the shader. Big arrays are not handed over here: they come back as [buffer, array], to be filled */
@@ -33,8 +33,8 @@ function createDock(renderer) {
   /** a drawing, in strips. The small versions of it are made by the card when the last strip is there */
   function* picture(t) {
     if (across.has(t) || !t.image || !(t.version > 0)) return; const im = t.image, W = im.width, H = im.height, data = im.data && ArrayBuffer.isView(im.data) ? im.data : null, size = data ? data.byteLength : W * H * 4 || 0;
-    if (size < PIECE * 1.5 || !(data || im.getContext) || t.isCompressedTexture || t.isCubeTexture) { renderer.initTexture(t); sent += size; across.add(t); yield; return; }
-    const mips = t.generateMipmaps, h = Math.max(4, Math.floor((PIECE * H) / size)), c = data ? null : document.createElement('canvas'), g = c?.getContext('2d'), each = data ? data.length / H : 0; if (c) c.width = W;
+    if (size < piece * 1.5 || !(data || im.getContext) || t.isCompressedTexture || t.isCubeTexture) { renderer.initTexture(t); sent += size; across.add(t); yield; return; }
+    const mips = t.generateMipmaps, h = Math.max(4, Math.floor((piece * H) / size)), c = data ? null : document.createElement('canvas'), g = c?.getContext('2d'), each = data ? data.length / H : 0; if (c) c.width = W;
     t.source.dataReady = false; renderer.initTexture(t); t.source.dataReady = true; yield; // room for it first
     for (let y = 0; y < H; y += h) {
       const n = Math.min(h, H - y), last = y + h >= H; let part;
@@ -47,8 +47,8 @@ function createDock(renderer) {
   function* load(o, m, still = () => true) {
     for (const k of matsOf(o)) for (const t of texturesOf(k)) { yield* picture(t); if (!still(o)) return; }
     const big = put(o, m); yield;
-    for (const [buffer, a] of big) for (const [i, n] of pieces(a.length, a.BYTES_PER_ELEMENT)) { if (!still(o)) return; gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i * a.BYTES_PER_ELEMENT, a, i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); sent += n * a.BYTES_PER_ELEMENT; yield; }
+    for (const [buffer, a] of big) for (const [i, n] of pieces(a.length, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i * a.BYTES_PER_ELEMENT, a, i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); sent += n * a.BYTES_PER_ELEMENT; yield; }
     across.add(o.geometry);
   }
-  return { has, put, picture, load, /** bytes handed over so far */ get sent() { return sent; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
+  return { has, put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
 }

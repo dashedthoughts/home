@@ -114,12 +114,12 @@ export function createRedline(canvas, opts = {}) {
   const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, opened = 0, held = 0, extras = [], shelf = false, hurried = 0, ahead = 0; // hurried: when Drive was pressed. ahead: how far along the first stretch of the drive somebody has looked, see peek. stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses piece by piece. Says false when nobody wants it any more */
   async function prepare({ alive = () => true, turn = breathe, onStep: tell = () => {} } = {}) {
-    move(0); move(0); /* the second time the city knows where the lens is */ aim(); warm.first([...post.materials(), world.wipe]); const all = Math.max(1, warm.counts().waiting), t0 = performance.now(); let there = false, stop = 15000;
+    move(0); move(0); /* the second time the city knows where the lens is */ warm.pieces(lite ? 1048576 : 1.6e7); /* nothing moves behind the still picture, so the pieces may be big. On the home page other things move */ aim(); warm.first([...post.materials(), world.wipe]); const all = Math.max(1, warm.counts().waiting), t0 = performance.now(); let there = false, stop = 15000, sent = 0; // sent: a card that is busy with shaders takes its time to answer, but it can be handed more meanwhile
     for (;;) { // a card that never answers still gets its picture, without whatever is missing
       if (!alive()) return false; const done = warm.settle(), t = performance.now() - t0; if (done && stop === 15000) { mark('shaders'); stop = t + 2500; } if ((done && there) || t > stop) break; tell(0.8 * (1 - warm.counts().waiting / all));
-      if (there) await pause(8); else if (fence.passed()) { there = warm.ship(1.2e7, 14, true); fence.set(); await turn(); } else await pause(4);
+      if (there) await pause(8); else if (fence.passed() || performance.now() - sent > 40) { there = lite ? warm.ship(2.4e7, 30, true) : warm.drawings(80); fence.set(); sent = performance.now(); await turn(); } else await pause(4);
     }
-    tell(1); return alive();
+    if (!there) { warm.pieces(Infinity); if (lite) warm.ship(Infinity, Infinity, true); else warm.drawings(Infinity); } warm.pieces(); tell(1); return alive(); // out of patience: the rest at once, so that the first picture has no holes
   }
   // ---- the drive that is about to start. Behind the garage somebody has already driven its first stretch: what the lens sees there is made ready first
   const AHEAD = [0, 30, 70, 120, 180, 260, 350], START = {};
@@ -141,7 +141,7 @@ export function createRedline(canvas, opts = {}) {
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     if (extras.length && extras[0](rush ? 12 : 6)) extras.shift();
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(tick % 8)) aim(); if (!fence.passed()) return; const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
+    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : undefined); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
   }
   /** is the start of the drive ready? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
   function ready() { if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
