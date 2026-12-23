@@ -226,3 +226,14 @@ The owner on head to head, 16:50: "There was no start and finish or map or route
 After the Redline five are joined and live: SKADI and the interiors (script redline-hypercar-and-cabins), Redline's phone screens and tilt (wt/l-redline, wt/l-tilt), garage stage and black start (wt/n-gar), then the home film
 (wt/n-film, alone on the machine), KAZE (wt/n-kaze), speed, full screen.
 18:10: cars (VESPERA 12, TENRAI HX) joined, tested and LIVE. SKADI and the interiors are running: wf_09941095-ff3, script rv/skadi-cabins.js, worktrees n-skadi, n-cab, n-cab-a/b/c, n-cabs.
+
+## PAUSED UNTIL 05:30, 24 December (owner, 18:33: "Push SKADI and interiors fast and pause the rest for 530am tomorrow")
+Only wf_09941095-ff3 (SKADI, interiors) goes on tonight; publish SKADI as soon as it has been checked, the interiors when they are. Everything below is stopped, committed in its own worktree, nothing live, nothing joined.
+Tell each worker: your earlier work is in this branch, read the log and the diff, carry on. At most five to seven workers. Merge the work branch into each lane first: SKADI will have replaced HIBARI 18 and changed cockpit, config and vehicles.
+ 1. Liveries: wt/x-paint 13457b5. Built (eight, garage row, tests); the sceptic was half way (report in wf_ba22c8a1-a56/journal.jsonl). Finish the check on the new VESPERA, TENRAI and SKADI bodies, publish.
+ 2. Loading: wt/x-load b99bab7. Built nearly to the end (stand-ins, start made ready behind the garage, uploads in pieces, shaders asked for before the map stands); last measurements and the sceptic are missing. Publish by itself.
+ 3. Head to head: wt/x-duel 61f717b. Routes, card, gates, route on the maps, result are in; the rival's driving, balance and tests are not finished; then the sceptic. The lead looks at every map by eye.
+ 4. Safe houses and busted: wt/x-chase b09b2a0. Both in, final tests and the sceptic missing.
+ 5. Phone: pages 101c902 and cases a0e6b66 are DONE; bikes 0f67df4 and calm 0cca1fb half way; fights 19ce7d4 not begun again; then join and check into wt/l-all. Script phone-round-second-half.
+ 6. Then: Redline phone screens and tilt (l-redline, l-tilt), garage stage and black start (n-gar), home film (n-film, alone on the machine), KAZE (n-kaze), NFS, speed, full screen.
+The prompts are in the scripts redline-shibuya-loading, redline-chase-duel-cars-liveries, redline-head-to-head, phone-round-second-half under the session's workflows/scripts folder.
