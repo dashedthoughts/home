@@ -66,7 +66,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const m = dress(vehicleMaterial({ instanced: true }), { body: '#888', stripe: '#2b3550', trim: '#111', flake: 0.2 }, { rim: '#4a4d55' });
     if (k === 'van' || k === 'truck') { const c = m.uniforms.uCol.value, t = m.uniforms.uMt.value; c[SLOT.DRL].set('#c9cdbf'); t[SLOT.DRL].w = 0.3; c[SLOT.CALIPER].set('#ff8a1c'); t[SLOT.CALIPER].w = 0.14; t[SLOT.RED].w = 0.2; c[SLOT.RUBBER].set('#08080a'); } // the plate under its lamp, amber glass, reflectors if (k === 'bus') { m.uniforms.uMt.value[SLOT.DRL].w = 0.55; m.uniforms.uCol.value[SLOT.LINE].set('#ffa21c'); m.uniforms.uCol.value[SLOT.STRIPE].set('#0f5a3a'); }
 
-    const im = new THREE.InstancedMesh(geo, m, NT); im.count = 0; im.frustumCulled = false; add(im); fleet[k] = { im, aI, m, g, n: 0 };
+    const im = new THREE.InstancedMesh(geo, m, NT); im.count = 0; im.name = 'traffic'; im.frustumCulled = false; add(im); fleet[k] = { im, aI, m, g, n: 0 };
   }));
   // the ten case files: a yellow folder you can read from a long way off
   const fileG = (() => { // two covers standing a little open, a thick sheaf between them that shows on three sides, the tab, a label and an elastic band
