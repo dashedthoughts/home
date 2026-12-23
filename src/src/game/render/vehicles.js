@@ -369,9 +369,8 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
     m.patch(tail, [[-0.99, 0.5], [0.99, 0.5], [0.97, 0.88], [-0.97, 0.88]], TRIM, 0.004, 20, 4);
     m.patch(tail, [[-0.99, 0.68], [0.99, 0.68], [0.99, 0.745], [-0.99, 0.745]], TAIL, 0.012, 24, 2);
     m.mirrorX(() => { m.patch(Sd, [[2.02, 0.7], [2.3, 0.68], [2.3, 0.745], [2.04, 0.735]], TAIL, 0.01, 8, 2); m.patch(tail, [[0.62, 0.6], [0.97, 0.6], [0.97, 0.64], [0.62, 0.64]], TAIL, 0.012, 8, 2); });
-    // splitter, tail lip, engine louvres
+    // splitter, engine louvres
     slab(m, (x) => plan(x) - 0.05, 0.9, 0.115, 0.022, 0.4, TRIM);
-    { const lip = (u, t) => { const p = deck(Z1, u * 0.985); return [p[0], p[1] + 0.004 + 0.022 * t * t * (1 - 0.6 * u * u), p[2] - 0.2 * (1 - t) + 0.018 * t]; }; m.surf(lip, lin(-1, 1, hi ? 21 : 9), [0, 0.35, 0.7, 1], PAINT); m.surf((u, t) => { const p = lip(u, 1); return [p[0], p[1] - 0.04 * t, p[2] - 0.014 * t]; }, lin(-1, 1, hi ? 21 : 9), [0, 1], PAINT); } // the tail turns up in the body's own metal and follows its curve from side to side
     for (let k = 0; k < (hi ? 5 : 3); k++) { const z = 1.02 + k * 0.13; m.surf((x, t) => { const p = canopy(z + t * 0.085, Math.PI / 2 - x); return [p[0], p[1] + 0.012 + 0.022 * t, p[2]]; }, lin(-0.62 + k * 0.03, 0.62 - k * 0.03, 11), [0, 1], TRIM); }
     m.mirrorX(() => m.tube([[hw(0) - 0.05, S.sill - 0.012, -0.95, 0.07, 0.014], [hw(0) + 0.03, S.sill - 0.016, 0, 0.08, 0.014], [hw(0) + 0.05, S.sill - 0.012, 0.93, 0.07, 0.014]], TRIM, 8, 6));
   } else if (S.style === 'box') {

@@ -20,7 +20,7 @@ export function createWarm(renderer, scene, camera) {
   const NAME = (o, m) => `${m.id}|${o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0}|${o.isPoints ? 1 : 0}`; // what makes the same material need another shader
   function meet(o) {
     const m = o.material; if (of.get(o) === m) return; of.set(o, m); let ok = true;
-    for (const x of matsOf(o)) { const n = NAME(o, x); let k = kinds.get(n); if (!k) { kinds.set(n, (k = { m: x, o, state: 0, prog: null, held: [] })); if (eager) send([k]); } if (k.state < 2) { ok = false; k.held.push(o); } }
+    for (const x of matsOf(o)) { const n = NAME(o, x); let k = kinds.get(n); if (!k) { kinds.set(n, (k = { m: x, o, state: 0, prog: null, held: [] })); if (eager || o.userData.now) send([k]); } if (k.state < 2) { ok = false; k.held.push(o); } }
     o.layers.mask = ok ? 1 : 0;
   }
   const meetAll = () => scene.traverse((o) => { if (drawn(o)) meet(o); });
