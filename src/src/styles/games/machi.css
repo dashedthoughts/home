@@ -159,7 +159,7 @@
 .m-help dd { margin: 0; font-size: 14px; line-height: 1.35; }
 .m-new { width: min(760px, calc(100% - 24px)); }
 .m-new__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(208px, 1fr)); gap: 10px; margin-top: 14px; }
-.m-new__c { display: grid; gap: 4px; text-align: left; padding: 7px 7px 11px; border: 2px solid transparent; border-radius: 11px; background: rgba(0, 0, 0, 0.28); }
+.m-new__c { display: grid; align-content: start; gap: 4px; text-align: left; padding: 7px 7px 11px; border: 2px solid transparent; border-radius: 11px; background: rgba(0, 0, 0, 0.28); }
 .m-new__c:hover { background: rgba(255, 236, 200, 0.1); }
 .m-new__c.on { border-color: var(--m-acc); }
 .m-new__c.on small { color: var(--m-acc); }
@@ -257,7 +257,8 @@
   .m-seg button { min-height: 44px; min-width: 44px; padding: 0 11px; } .m-top .m-seg { padding: 0; } .machi .m-top .m-seg button:not(.on) span { display: none; }
   .m-icon { min-width: 44px; height: 44px; } .m-input, .m-btn, .m-btn--sm, .m-chip, .m-check, .m-tray__tabs button, .m-toast__btn, .m-job__b { min-height: 44px; } .m-mini { width: 44px; height: 44px; }
   .m-neons button { width: 44px; height: 44px; background-clip: padding-box; border-width: 5px; border-color: transparent; } .m-neons { gap: 0; } .m-kana__k { width: 44px; height: 44px; }
-  .m-row input[type='range'] { height: 44px; } .m-row { gap: 0; }
+  .m-row { margin: 6px 0; } .m-row--btns { gap: 6px; }
+  .m-menu .gamebar > * { font: 600 15px/1 var(--f-display); }
   .m-hotbar__name { display: none; }
   .machi.has-panel :is(.m-tools, .m-hotbar, .m-ctx, .m-tray, .m-held, .m-stick, .m-wbtns, .m-wblock, .m-pin, .m-cross) { visibility: hidden; }
   /* one message at a time, in one place at the top: a note stands in for the favour strip until it is gone */
@@ -305,8 +306,8 @@
   .machi .m-line { bottom: var(--sb); min-height: 60px; } .m-line img { height: 56px; } .m-line p { font-size: 17px; }
   .m-palette { top: var(--st); bottom: var(--sb); max-height: none; left: var(--sl); right: var(--sr); width: auto; transform: none; padding: 10px 12px; }
   .m-menu { top: var(--st); left: var(--sl); right: var(--sr); width: auto; max-height: calc(100% - var(--st) - var(--sb)); padding: 8px 14px 10px; }
-  .m-menu__body { columns: 2; column-gap: 28px; } .m-menu__body > div { break-inside: avoid; } .m-menu h3 { margin-top: 8px; } .m-menu .gamebar { padding-top: 8px; }
-  .m-pop { top: calc(var(--st) + 60px); width: 366px; max-height: calc(100% - var(--st) - var(--sb) - 60px); overflow-y: auto; padding: 8px 14px; }
+  .m-menu__body { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; } .m-menu h3 { margin-top: 8px; } .m-menu .gamebar { padding-top: 8px; }
+  .m-pop { top: calc(var(--st) + 60px); width: 380px; max-height: calc(100% - var(--st) - var(--sb) - 60px); overflow-y: auto; padding: 6px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; grid-auto-flow: dense; } .m-pop > :not(.m-check) { grid-column: 1 / -1; margin: 0; } .m-pop .m-check { font-size: 14px; white-space: nowrap; } .m-pop .m-chip { flex: 1; }
   .m-help, .m-new { left: var(--sl); right: var(--sr); top: var(--st); width: auto; transform: none; max-height: calc(100% - var(--st) - var(--sb)); padding: 10px 16px; } .m-help dl { columns: 2; column-gap: 28px; margin: 6px 0; } .m-help dl div { break-inside: avoid; grid-template-columns: 104px 1fr; } .m-new__grid { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); margin-top: 8px; }
   .m-intro { gap: 3px; padding-bottom: max(9vh, calc(6vh + 8px), var(--sb)); } .m-intro__t { font-size: 62px; }
   /* the camera: the buttons stand at the side, not on the picture */
