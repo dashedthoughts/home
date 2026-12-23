@@ -8,13 +8,15 @@ import { sample } from '../track/circuit.js';
 
 const NL = 8, NF = 10, STEP = 4, BACK = 6; // lamps, road frames, metres between frames, how far behind the car they start
 const LIGHT = /* glsl */ `
-  uniform vec4 uLm[${NL}]; uniform vec3 uLmC, uNeL, uNeR; uniform vec4 uRoad; uniform vec3 uTun; uniform float uOn;
+  uniform vec4 uLm[${NL}]; uniform vec3 uLmC, uNeL, uNeR; uniform vec4 uRoad, uTa, uTb, uTl; uniform vec3 uTr; uniform float uOn;
   // light reaching a drop. The nearer it is to the line between you and the lamp, the harder it glints
   vec3 rainLight(vec3 p, float back){ vec3 v = normalize(p - cameraPosition), c = uAmb * .55; float k = 0.;
     for (int i = 0; i < ${NL}; i++) { vec3 d = uLm[i].xyz - p; float q = dot(d, d); vec3 l = d / sqrt(q); float f = .35 + back * pow(max(0., dot(v, l)), 5.) * 2.4; k += uLm[i].w * f * (26. / (9. + q)) * smoothstep(-.35, .5, l.y); }
     c += uLmC * k; vec3 h = p - uHeadP; float hd = length(h), a = dot(h / hd, uHeadD); c += vec3(.95, .97, 1.) * uHeadI * (smoothstep(.93, .992, a) + .22 * smoothstep(.75, .96, a)) * 24. / (16. + hd * hd * .5) * smoothstep(55., 20., hd);
     float side = dot(p.xz - uRoad.xy, vec2(-uRoad.w, uRoad.z)); c += uNeL * smoothstep(3., -9., side) + uNeR * smoothstep(-3., 9., side); return c; }
-  float dry(vec3 p){ float al = dot(p.xz - uRoad.xy, uRoad.zw); return smoothstep(uTun.x - .5, uTun.x + 1.5, al) * smoothstep(uTun.y + .5, uTun.y - 1.5, al); }`; // 1 = under a roof
+  // 1 = under a roof: past the nearer mouth and not yet out of the further one. From outside only what lies behind the mouth itself is dry, not the sky beside it
+  float dry(vec3 p){ vec2 l = p.xz - uTl.xy; float off = max(abs(uTr.z * dot(l, l) * .5 + l.x * uTl.w - l.y * uTl.z) - uTr.x, p.y - uTr.y); return smoothstep(-.5, 1.5, dot(p.xz - uTa.xy, uTa.zw)) * smoothstep(-.5, 1.5, dot(p.xz - uTb.xy, uTb.zw)) * (1. - smoothstep(0., 2., off)); }`;
+const FAR = [-1e5, 0, 1, 0]; // a mouth too far off to matter: everything is inside it
 
 const quad = (extra, n) => { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); const A = new Float32Array(n * 4); for (let i = 0; i < A.length; i++) A[i] = extra(); g.setAttribute('aR', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = n; return g; };
 const lit = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, premultipliedAlpha: true };
@@ -22,7 +24,7 @@ const lit = { transparent: true, depthWrite: false, blending: THREE.CustomBlendi
 export function createRain({ lite = false } = {}) {
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const group = new THREE.Group(); group.visible = false;
-  const shared = { ...U, uLm: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 99, 0, 0)) }, uLmC: { value: new THREE.Color() }, uNeL: { value: new THREE.Color() }, uNeR: { value: new THREE.Color() }, uRoad: { value: new THREE.Vector4(0, 0, 0, 1) }, uTun: { value: new THREE.Vector3(1e5, 1e5 + 1, 0) }, uOn: { value: 0 },
+  const shared = { ...U, uLm: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 99, 0, 0)) }, uLmC: { value: new THREE.Color() }, uNeL: { value: new THREE.Color() }, uNeR: { value: new THREE.Color() }, uRoad: { value: new THREE.Vector4(0, 0, 0, 1) }, uTa: { value: new THREE.Vector4() }, uTb: { value: new THREE.Vector4() }, uTl: { value: new THREE.Vector4() }, uTr: { value: new THREE.Vector3(-1e6, 0, 0) }, uOn: { value: 0 },
     uCamV: { value: new THREE.Vector3() }, uWind: { value: new THREE.Vector3() }, uFwd: { value: new THREE.Vector3(0, 0, -1) }, uPx: { value: 0.001 }, uCut: { value: 0.7 }, uF: { value: Array.from({ length: NF }, () => new THREE.Vector4()) }, uG: { value: Array.from({ length: NF }, () => new THREE.Vector4()) }, uS: { value: 0 } };
 
   // ---- streaks. size = the box, lo..hi = how long a streak may get, wide = metres across
@@ -91,11 +93,11 @@ export function createRain({ lite = false } = {}) {
       for (let i = 0; i < NF; i++) { const a = i * STEP - BACK; if (path) { sample(path, path.closed ? s + a : Math.max(0, Math.min(path.L, s + a)), o); sc.uF.value[i].set(o.x, o.y, o.z, o.h); sc.uG.value[i].set(o.cam, o.wl, o.wr, 0); } else { sc.uF.value[i].set(p.x + Math.sin(h) * a, p.y, p.z - Math.cos(h) * a, h); sc.uG.value[i].set(0, 8, 8, 0); } }
       if (path) sample(path, s, o); else { o.x = p.x; o.z = p.z; o.h = h; } sc.uRoad.value.set(o.x, o.z, Math.sin(o.h), -Math.cos(o.h)); sc.uS.value = path ? s - BACK : 0;
     },
-    /** lamps [[x, y, z, strength]...], tun = [from, to] metres ahead under a roof (or null), vel = the lens through the air */
-    update(dt, camera, vel, lamps, lampC, neonL, neonR, tun, cut = 0.7) {
+    /** lamps [[x, y, z, strength]...], roof = roofAt() of circuit.js (or null), vel = the lens through the air */
+    update(dt, camera, vel, lamps, lampC, neonL, neonR, roof, cut = 0.7) {
       const raining = this.mesh.visible; on += ((raining ? 1 : 0) - on) * (dt ? 1 - Math.exp(-dt * 3) : 1); if (raining && on > 0.99) on = 1; sc.uOn.value = on; group.visible = on > 0.01; U.uRain.value = on;
       for (let i = 0; i < NL; i++) { const p = lamps[i]; if (p) sc.uLm.value[i].set(p[0], p[1], p[2], p[3]); else sc.uLm.value[i].w = 0; } sc.uLmC.value.copy(lampC); sc.uNeL.value.copy(neonL).multiplyScalar(0.55); sc.uNeR.value.copy(neonR).multiplyScalar(0.55);
-      sc.uTun.value.set(tun ? tun[0] : 1e5, tun ? tun[1] : 1e5 + 1, 0); sc.uCamV.value.copy(vel); const t = U.uTime.value; sc.uWind.value.set(1.4 + 2.1 * Math.sin(t * 0.21), 0, 1.7 * Math.cos(t * 0.17)); camera.getWorldDirection(fw); fw.y *= 0.3; sc.uFwd.value.copy(fw); sc.uPx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(300, this.h || 720); sc.uCut.value = cut;
+      sc.uTa.value.set(...(roof?.a || FAR)); sc.uTb.value.set(...(roof?.b || FAR)); if (roof) { sc.uTl.value.set(...roof.line); sc.uTr.value.set(roof.reach, roof.top, roof.bend); } else sc.uTr.value.set(-1e6, 0, 0); sc.uCamV.value.copy(vel); const t = U.uTime.value; sc.uWind.value.set(1.4 + 2.1 * Math.sin(t * 0.21), 0, 1.7 * Math.cos(t * 0.17)); camera.getWorldDirection(fw); fw.y *= 0.3; sc.uFwd.value.copy(fw); sc.uPx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(300, this.h || 720); sc.uCut.value = cut;
     },
     h: 720,
     mesh: { visible: false }, // is it raining? The layers fade towards the answer

@@ -387,7 +387,7 @@ export default function Shell() {
       {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 
-      <div className={`rl-still ${ready ? 'gone' : ''}`} style={{ backgroundImage: `url(./media/redline/${mapOf(cfg.map)}.webp)` }} aria-hidden="true" />
+      <div className={`rl-still ${ready ? 'gone' : ''}`} style={{ backgroundImage: `url(./media/redline/${mapOf(cfg.map)}.webp?2)` }} aria-hidden="true" />
       {(!ready || laying) && <div className={`rl-load ${laying ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
       {phase === 'garage' && (
         <div className="rl-garage in">
