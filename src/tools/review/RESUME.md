@@ -37,6 +37,8 @@ a drift that will not hold and a lorry that throws the car; wt/r-phys is fixing 
 04:15 IST: lighting fixed on wt/r-light (already merged into wt/r-true and wt/r-road). Foxfire Pass is built on wt/r-pass and being checked. Still running: wf_20c35f21-fdf (fix), wf_2d018238-c74 (tokyo:fix),
 wf_a7b33b4c-e2b (physics:fix, lighting:recheck), wf_ab04879d-361 (pass:check, then race routes). Join order at the end: r-phys, r-light, r-true, r-road, r-pass into wt/r-join.
 04:45 IST: true Tokyo (wf_2d018238-c74) is finished. wt/r-join moved up to its last commit d2c4ee1 (all Redline test files run there; race mode looked at). Left to join: r-phys, r-light (lighting:finish), r-road, r-pass (race routes).
+06:15 IST: the 5-hour usage limit stopped the last four workers at about 04:50. Their unfinished work is committed on wt/r-phys, wt/r-light, wt/r-road, wt/r-pass; findings and logs are in rv/left/.
+One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, game fixes, join on wt/r-join, two judges, final fixes). If it stops: save each worktree as a commit, then resume that run ID.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
