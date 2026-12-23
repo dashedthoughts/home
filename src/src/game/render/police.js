@@ -88,7 +88,7 @@ export function createPoliceView(h) {
   // the beam: a cone of lit haze, brightest near the lamp, open at the end
   const beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uTime: U.uTime },
     vertexShader: 'varying float vL; varying vec3 vN, vP; void main(){ vL = position.y; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'uniform float uA, uTime; varying float vL; varying vec3 vN, vP; void main(){ float f = pow(abs(dot(normalize(vN), normalize(cameraPosition - vP))), 1.8); float haze = .75 + .25 * sin(vP.x * .21 + uTime * 1.3) * sin(vP.y * .17 - uTime * .7) ; gl_FragColor = vec4(vec3(.72, .84, 1.) * f * haze * uA * (.16 + .84 * pow(1. - vL, 1.6)), 1.); }' });
+    fragmentShader: 'uniform float uA, uTime; varying float vL; varying vec3 vN, vP; void main(){ float f = pow(abs(dot(normalize(vN), normalize(cameraPosition - vP))), 1.8); float haze = .75 + .25 * sin(vP.x * .21 + uTime * 1.3) * sin(vP.y * .17 - uTime * .7) ; gl_FragColor = vec4(vec3(.72, .84, 1.) * f * haze * uA * (.16 + .84 * pow(max(0., 1. - vL), 1.6)), 1.); }' });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.035, 1, 40, 1, true).translate(0, 0.5, 0), beamM); beam.frustumCulled = false; beam.renderOrder = 7; beam.visible = false; add(beam); hideInMirror.push(beam);
   const UP = new THREE.Vector3(0, 1, 0);
   function fly(S, dt) {

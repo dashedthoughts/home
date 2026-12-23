@@ -41,7 +41,7 @@ export function createRain({ lite = false } = {}) {
           vec3 e = smoothstep(vec3(0.), vec3(.16), q) * smoothstep(vec3(1.), vec3(.84), q); float a = e.x * e.y * e.z * smoothstep(uCut, uCut + 1.6, D) * min(1., want / least) * uOn * (1. - dry(w));
           vec4 mv = viewMatrix * vec4(p, 1.); a *= smoothstep(.15, .5, -mv.z);
           vC = vec4(rainLight(w, 1.) * ${gain.toFixed(3)}, a); vC.a *= exp(-pow(uFogD * D * 1.4, 2.)); vQ = vec2(position.x * 2., position.y + .5); gl_Position = a < .003 ? vec4(2., 2., 2., 1.) : projectionMatrix * mv; }`,
-      fragmentShader: `varying vec2 vQ; varying vec4 vC; void main(){ float x = exp(-vQ.x * vQ.x * ${soft.toFixed(1)}), y = smoothstep(0., .1, vQ.y) * pow(1. - vQ.y, .8); float a = x * y * vC.a; gl_FragColor = vec4(vC.rgb * a, a * .1); }` }));
+      fragmentShader: `varying vec2 vQ; varying vec4 vC; void main(){ float x = exp(-vQ.x * vQ.x * ${soft.toFixed(1)}), y = smoothstep(0., .1, vQ.y) * pow(max(0., 1. - vQ.y), .8); float a = x * y * vC.a; gl_FragColor = vec4(vC.rgb * a, a * .1); }` }));
     m.frustumCulled = false; m.renderOrder = 9; group.add(m); some.push([m.geometry, n]);
   }
   streaks(lite ? 280 : 1000, [26, 15, 26], 0.006, 0.4, 1.9, 0.027, 2.3, 2.2);
@@ -70,14 +70,14 @@ export function createRain({ lite = false } = {}) {
   const spray = new THREE.Mesh(sg, new THREE.ShaderMaterial({ ...lit, side: THREE.DoubleSide, uniforms: shared,
     vertexShader: /* glsl */ `
       attribute vec4 aA, aB, aC; ${COMMON} ${LIGHT} varying vec2 vQ; varying vec3 vC; varying vec4 vD; // aA place and heading, aB speed 0..1, side offset, fin, strength, aC red, seed, pitch
-      void main(){ float t = position.y + .5, u = position.x * 2., k = aB.x, x, y, z = .05 + t * (1.1 + 4.6 * k); float rise = (.16 + .95 * k) * (1. - pow(1. - t, 1.7));
+      void main(){ float t = position.y + .5, u = position.x * 2., k = aB.x, x, y, z = .05 + t * (1.1 + 4.6 * k); float rise = (.16 + .95 * k) * (1. - pow(max(0., 1. - t), 1.7));
         if (aB.z < .5) { x = aB.y + u * (.12 + sqrt(t) * (.3 + .55 * k)) + sign(aB.y) * t * (.1 + .3 * k) + .07 * t * sin(t * 6. - uTime * 11. + aC.y * 3.); y = .04 + rise * (.72 - .5 * u * u * t); } else { x = aB.y + sin(t * 5. + uTime * 9. + aC.y) * .05 * t; y = .03 + (u * .5 + .5) * (rise * 1.35 + .1); }
         float c = cos(aA.w), s = sin(aA.w); vec3 p = aA.xyz + vec3(c * x - s * z, y - z * aC.z, s * x + c * z); vC = rainLight(p + vec3(0., .4, 0.), .6) * .5 + uAmb * .45 + vec3(1., .05, .06) * aC.x * exp(-t * 6.) * .4; vQ = vec2(u, t); vD = vec4(k, aB.w, aC.y, aB.z);
         vec4 mv = viewMatrix * vec4(p, 1.); vD.y *= smoothstep(.6, 2.4, -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `
       ${COMMON} varying vec2 vQ; varying vec3 vC; varying vec4 vD;
       void main(){ float t = vQ.y, u = vQ.x, ru = uTime * (7. + 9. * vD.x); float n = vn(vec2(u * (2.2 + t * 2.) + vD.z * 7., t * 7. - ru)) * .55 + vn(vec2(u * 6. - vD.z * 3. + t * 2., t * 15. - ru * 1.8)) * .45, fine = vn(vec2(u * 30. + vD.z, t * 44. - ru * 3.));
-        float top = vD.w > .5 ? smoothstep(1., -.2, u) : 1. - u * u; float a = smoothstep(.0, .07, t) * pow(1. - t, 1.7) * top * (vD.w > .5 ? 1. : 1. - .5 * u * u) * smoothstep(.2, .75, n + .18 * fine) * (.55 + .45 * fine) * vD.y; if (a < .004) discard; gl_FragColor = vec4(vC * a, a * .42); }` }));
+        float top = vD.w > .5 ? smoothstep(1., -.2, u) : 1. - u * u; float a = smoothstep(.0, .07, t) * pow(max(0., 1. - t), 1.7) * top * (vD.w > .5 ? 1. : 1. - .5 * u * u) * smoothstep(.2, .75, n + .18 * fine) * (.55 + .45 * fine) * vD.y; if (a < .004) discard; gl_FragColor = vec4(vC * a, a * .42); }` }));
   spray.frustumCulled = false; spray.renderOrder = 7; let ns = 0;
 
   // ---- light, wind and road, once a frame

@@ -7,12 +7,16 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { CockpitPass } from './cockpit.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
+// One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
+// is one that Windows drivers are allowed to throw away, and they do. This one reads the bits of the number, which nothing can optimise out.
+const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
+
 const Final = {
   uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uSpeed, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
     // a few drops on the lens: they land, sit, slip a little and dry. xy = how far each bends the picture, z = where it is
     vec3 lens(vec2 uv){ vec3 o = vec3(0.); for (int i = 0; i < 2; i++) { float fi = float(i), n = 3.2 + 2.6 * fi; vec2 p = uv * vec2(uAspect, 1.) * n + fi * 4.7, c = floor(p); float s = h(c + fi * 31.), t = uT * (.16 + .1 * s) + s * 11., k = floor(t), f = t - k; float a = h(c * 1.7 + k * 3.1 + fi), b = h(c * 2.3 + k * 5.3); if (a > .2 * uLens) continue;
@@ -22,10 +26,10 @@ const Final = {
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
       float b = uSpeed * smoothstep(.45, 1.15, r) * .045;
       vec3 col;
-      if (b < .0008) col = texture2D(tDiffuse, vUv).rgb;
-      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) col += texture2D(tDiffuse, vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)).rgb; col /= 5.; }
-      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec3 q = texture2D(tDiffuse, clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998)).rgb; col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
-      if (!(col.r + col.g + col.b >= 0.)) col = vec3(0.); col = min(col, vec3(12.));
+      if (b < .0008) col = ok3(texture2D(tDiffuse, vUv).rgb);
+      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) col += ok3(texture2D(tDiffuse, vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)).rgb); col /= 5.; }
+      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec3 q = ok3(texture2D(tDiffuse, clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998)).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
+      col = min(ok3(col), vec3(12.));
       col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .12 + vec3(1.) * uFlash * .25;
       col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
       col = aces(col); col = col * col / (col + .0032); // a toe: the last of the haze goes to black, everything a driver reads stays where it was
@@ -42,8 +46,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   const cp = new CockpitPass(() => cabin); composer.addPass(cp);
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   composer.addPass(bp);
-  // one bad pixel must never be able to spread through the blur and take the whole frame with it
-  bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; if (!(texel.r + texel.g + texel.b >= 0.)) texel = vec4(0.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); bp.materialHighPassFilter.needsUpdate = true; // red and blue tubes glow as soon as white ones do
+  bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); bp.materialHighPassFilter.needsUpdate = true; // red and blue tubes glow as soon as white ones do
   bp.compositeMaterial.uniforms.bloomFactors.value = [1, 0.75, 0.42, 0.16, 0.05]; // light clings to what burns: the wide veil turned walls and sky to milk
   // three.js stops each blur where its bell is still at 0.6 of its height, which draws a square round every lamp. A narrower bell is gone by the edge
   for (const m of bp.separableBlurMaterials) { const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }

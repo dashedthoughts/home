@@ -209,7 +209,7 @@ function steamMaterial() {
         float t = fract(uTime * (.085 + .03 * iQ.w) + iQ.x), H = iQ.y; vec3 p = iP.xyz; p.y += H * pow(t, .8);
         float a = uTime * .23 + iP.x * .13; p.x += (sin(a) * .5 + .75) * t * t * H * .42 + sin(uTime * .8 + iQ.w * 20. + t * 5.) * .12 * t; p.z += cos(a * .8) * t * t * H * .22;
         float s = iP.w * (.7 + 3.4 * pow(t, .75)); float rot = iQ.w * 6.28 + uTime * (iQ.w - .5) * .5, c = cos(rot), n = sin(rot); vQ = position.xy;
-        vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.); mv.xy += mat2(c, n, -n, c) * position.xy * s; vA = iQ.z * smoothstep(0., .1, t) * pow(1. - t, 1.5) * smoothstep(.5, 2.5, -mv.z); vS = iQ.w * 40. + t * .7; vP = p + vec3(0., position.y * s, 0.);
+        vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.); mv.xy += mat2(c, n, -n, c) * position.xy * s; vA = iQ.z * smoothstep(0., .1, t) * pow(max(0., 1. - t), 1.5) * smoothstep(.5, 2.5, -mv.z); vS = iQ.w * 40. + t * .7; vP = p + vec3(0., position.y * s, 0.);
         gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `
       ${STREET}

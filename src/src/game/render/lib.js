@@ -425,7 +425,7 @@ export function coneMaterial() {
     vertexShader: /* glsl */ `uniform float uFogD; varying vec2 vUv; varying vec3 vCol;
       void main(){ vec4 c = instanceMatrix * vec4(0., 0., 0., 1.); vec2 to = cameraPosition.xz - c.xz; float D = length(to); to /= max(D, .1); vUv = uv; float k = uFogD * D; vCol = instanceColor * exp(-k * k * .6) * smoothstep(3., 12., D);
         vec3 w = c.xyz + vec3(-to.y, 0., to.x) * position.x * 7.6 + vec3(0., (position.y - .5) * 7.4, 0.); gl_Position = D > 170. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-    fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vCol; void main(){ float y = 1. - vUv.y, w = .05 + .95 * y, x = abs(vUv.x - .5) * 2. / w; float a = pow(max(0., 1. - x * x), 2.) * pow(1. - y, 1.6) * .5 / (.35 + y * 2.6); gl_FragColor = vec4(vCol * a, 1.); }`,
+    fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vCol; void main(){ float y = 1. - vUv.y, w = .05 + .95 * y, x = abs(vUv.x - .5) * 2. / w; float a = pow(max(0., 1. - x * x), 2.) * pow(max(0., 1. - y), 1.6) * .5 / (.35 + y * 2.6); gl_FragColor = vec4(vCol * a, 1.); }`,
   });
 }
 
