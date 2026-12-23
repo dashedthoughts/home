@@ -1,6 +1,7 @@
 // MACHI controller: owns the world, editor, walker, renderer, sim (train, cat, petals, time) and input.
 import * as THREE from 'three';
 import { makePace } from '../pace.js';
+import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
 import { Renderer, QUALITY } from './render/engine.js';
 import { envAt } from './render/env.js';
 import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks.js';
@@ -860,8 +861,10 @@ export class Game {
     on(c, 'contextmenu', (e) => e.preventDefault());
     on(window, 'keydown', (e) => this._key(e, true));
     on(window, 'keyup', (e) => this._key(e, false));
-    on(window, 'blur', () => this.keys.clear());
-    on(document, 'visibilitychange', () => { this.hidden = document.hidden; if (this.hidden) { this.audio.suspend(); if (this._dirtySave) this.autosave(); } else { this._last = performance.now(); this.audio.resume(); } });
+    on(window, 'blur', () => this.rest());
+    on(window, 'resize', () => { this.stick = null; this.touchJump = false; }); // a phone was turned: nothing is held any more
+    this._unbind.push(onFull(() => { if (!isFull()) this.rest(); }));
+    on(document, 'visibilitychange', () => { this.hidden = document.hidden; if (this.hidden) { this.rest(); this.audio.suspend(); if (this._dirtySave) this.autosave(); } else { this._last = performance.now(); this.audio.resume(); } });
     on(window, 'pagehide', () => { if (this._dirtySave) this.autosave(); });
     on(document, 'pointerlockchange', () => { this.ui.locked = document.pointerLockElement === c; this.emit(); });
     this._ro = new ResizeObserver(() => { const r = s.getBoundingClientRect(); this._sized = [r.width, r.height]; }); // taken up by the next frame
@@ -989,6 +992,11 @@ export class Game {
     if (code === 'KeyR') { this.set({ stampRot: (this.ui.stampRot + 1) % 4 }); return; }
     if (code === 'KeyF') { this.set({ boxMode: this.ui.boxMode === 'fill' ? 'clear' : 'fill' }); return; }
     if (code === 'Delete' || code === 'Backspace') { if (this.ui.selection) this.clearSelection(); return; }
+  }
+  /** somebody rang, or the window is gone. Walking, and on a phone always, the town waits behind its menu; at a desk building just goes on */
+  rest() {
+    const ui = this.ui; this.keys.clear(); this.stick = null; this.touchJump = false;
+    if (!ui.panel && !ui.photo && !ui.intro && !ui.show && (this.touch || ui.mode === 'walk')) this.set({ panel: 'menu' });
   }
   // ---- touch ----
   _touchDown(e, x, y) {

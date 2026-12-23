@@ -7,7 +7,9 @@ import { TEMPLATES } from './core/starters.js';
 import { REQUESTS, RESIDENTS } from './core/requests.js';
 import { stampThumb, worldThumb, portrait } from './thumbs.js';
 import { postcard } from './postcard.js';
-import { LOOK } from './look.js';
+import GameBar from '../../components/GameBar.jsx';
+import TurnHint from '../../components/TurnHint.jsx';
+import { useAwake } from '../../lib/awake.js';
 
 // ---------- block swatches: tiny isometric cubes drawn once on a canvas ----------
 const swatchCache = new Map();
@@ -70,9 +72,9 @@ export default function Machi({ onExit }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const g = gref.current;
   const ui = g ? g.ui : null;
+  useAwake(!!ui && !g.held);
   return (
     <div className={`machi ${ui && ui.dragging ? 'is-dragging' : ''} ${asking(g, ui) ? 'is-asking' : ''} ${ui && ui.intro ? 'is-intro' : ''} ${ui && ui.show && !ui.photo ? 'is-show' : ''} ${ui && ui.show && ui.show.cut ? 'is-cut' : ''} ${ui && ui.tool === 'stamp' ? 'has-tray' : ''} ${ui && ui.panel ? 'has-panel' : ''} ${ui ? `is-${ui.mode}` : ''} ${ui && ui.photo ? 'is-photo' : ''} ${g && g.touch ? 'is-touch' : ''}`} ref={stage}>
-      <style>{LOOK}</style>
       <canvas className="machi__gl" ref={canvas} aria-label="MACHI voxel town. Build mode: click to place, right-click to remove, drag to orbit." tabIndex={0} />
       {err && <div className="m-error"><b>MACHI needs WebGL</b><p>{err}</p><button type="button" className="m-btn" onClick={onExit}>Back to the arcade</button></div>}
       {g && <Hud g={g} ui={ui} onExit={onExit} />}
@@ -88,6 +90,7 @@ function Hud({ g, ui, onExit }) {
       <h1 className="m-intro__t"><span lang="ja">街</span>MACHI</h1>
       <p>The block has gone quiet.</p><p>One evening, twelve small favours. Let us wake it up.</p>
       <button type="button" className="m-intro__skip" onClick={() => g.skipIntro()}>{g.touch ? 'Tap' : 'Click'} to begin</button>
+      <TurnHint />
     </div>
   );
   return (
@@ -364,6 +367,9 @@ function Menu({ g, ui, onExit }) {
   return (
     <section className="m-panel m-menu" role="dialog" aria-label="Menu">
       <div className="m-panel__head"><h2>Menu</h2><button type="button" className="m-icon" aria-label="Close" onClick={() => g.closePanel()}><Icon n="close" /></button></div>
+      <div className="m-menu__body">
+      <TurnHint />
+      <div>
       <h3>Saves</h3>
       <ul className="m-slots">
         {g.slots().map((sl) => (
@@ -383,17 +389,20 @@ function Menu({ g, ui, onExit }) {
         <button type="button" className="m-btn m-btn--signal" onClick={() => g.set({ panel: 'new' })}>Start another block</button>
         <button type="button" className="m-btn" onClick={() => g.set({ panel: 'help' })}>Controls</button>
       </div>
+      </div>
+      <div>
       <h3>Settings</h3>
       <div className="m-row"><span>Quality</span>
         <div className="m-seg m-seg--sm">{['auto', 'low', 'balanced', 'high'].map((q) => <button key={q} type="button" className={s.quality === q ? 'on' : ''} onClick={() => g.saveSettings({ quality: q })}>{q === 'auto' ? `Auto (${ui.quality})` : q[0].toUpperCase() + q.slice(1)}</button>)}</div>
       </div>
       <label className="m-check"><input type="checkbox" checked={!g.req.off} onChange={(e) => g.requestAction(e.target.checked ? 'on' : 'off')} /> Favours for the neighbours ({g.req.done.length} of {REQUESTS.length} done)</label>
-      <label className="m-check"><input type="checkbox" checked={s.sound} onChange={(e) => g.saveSettings({ sound: e.target.checked })} /> Sound</label>
       <label className="m-check"><input type="checkbox" checked={!!s.music} disabled={!s.sound} onChange={(e) => g.saveSettings({ music: e.target.checked })} /> Lo-fi music</label>
       <label className="m-check"><input type="checkbox" checked={s.invertY} onChange={(e) => g.saveSettings({ invertY: e.target.checked })} /> Invert look</label>
       <label className="m-check"><input type="checkbox" checked={s.tilt} onChange={(e) => g.saveSettings({ tilt: e.target.checked })} /> Miniature focus in build view</label>
       <label className="m-row"><span>Look sensitivity</span><input type="range" min="0.3" max="2.5" step="0.05" value={s.sens} onChange={(e) => g.saveSettings({ sens: +e.target.value })} aria-label="Look sensitivity" /></label>
-      <button type="button" className="m-btn m-btn--exit" onClick={() => { g.autosave(); onExit && onExit(); }}>Exit to arcade</button>
+      </div>
+      </div>
+      <GameBar sound={!!s.sound} onSound={(on) => g.saveSettings({ sound: on })} onExit={onExit && (() => { g.autosave(); onExit(); })} />
     </section>
   );
 }
