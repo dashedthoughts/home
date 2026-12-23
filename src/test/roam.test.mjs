@@ -41,7 +41,7 @@ check('turning round moves nothing: the car, its speed and everybody else stay w
     S.B.phi = 1.6; S.B.beta = 0.3; const was = world(S), them = people(), f = T.flipped; S.B.V = 20; const go = world(S);
     sim.step(STEP); assert.notEqual(T.flipped, f); const is = world(S); assert.ok(Math.hypot(is.x - was.x, is.z - was.z) < 0.6, `you jumped ${Math.hypot(is.x - was.x, is.z - was.z)}`);
     assert.ok(Math.hypot(is.vx - go.vx, is.vz - go.vz) < 2, `and threw your speed away: ${map} ${[go.vx, go.vz, is.vx, is.vz].map((v) => v.toFixed(1))} x ${S.x.toFixed(1)}`); assert.ok(Math.abs(wrapA(is.nose - go.nose)) < 0.1); assert.ok(Math.cos(S.B.phi + S.B.beta) > 0.2, 'you face forwards now');
-    const now = people(); let gone = 0; for (const [c, a] of them) { const b = now.get(c); if (!b) { gone++; continue; } assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5, `${map}: somebody else jumped ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(1)}`); } assert.ok(gone <= 1 && them.size > 0, `${map}: ${gone} of ${them.size} vanished`);
+    const now = people(); let gone = 0; for (const [c, a] of them) { const b = now.get(c); if (!b) { gone++; continue; } assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5, `${map}: somebody else jumped ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(1)}`); } assert.ok(gone <= 1 && (them.size > 0 || map === 'suzuka'), /* a circuit without traffic or police: nobody there to vanish */ `${map}: ${gone} of ${them.size} vanished`);
     assert.equal(T.useMap(map, f).id, map);
   }
 });
@@ -66,8 +66,8 @@ check('the tunnel lets you out on the other map, with your speed, your damage, t
       sim.police.force(4, true); const k = sim.police.add('swift', { pi: S.pi, bs: S.bs - 25, d: S.d - 25, x: 1, V: 38 }); let held = 0;
       for (let t = 0; t < 30 && held < 2; t += STEP) { hold(sim, -2, 40); sim.step(STEP); held = of('hold').length; assert.equal(S.pi, i + 1); assert.ok(S.bs < w.path.tube[1]); assert.ok(Math.abs(k.bs - S.bs) < 140 || k.out, 'the car behind was left in the loop'); }
       assert.equal(held, 2, 'no way to wait for a slow machine'); assert.ok(S.next.here); const before = { V: S.B.V, x: S.x, phi: S.B.phi, t: S.time, heat: S.heat, u: S.bs - w.path.tube[0], tail: S.bs - k.bs };
-      const c = sim.cross(); assert.ok(c && T.mapId === w.link.to && T.flipped === flip); const b = T.ways[S.pi - 1]; assert.equal(b.link.to, map); assert.ok(Math.abs(S.bs - b.path.tube[0] - before.u) < 1e-6); assert.deepEqual([S.B.V, S.x, S.B.phi, S.time, S.heat, S.hp >= 0.7], [before.V, before.x, before.phi, before.t, before.heat, true]);
-      if (!k.out) { assert.ok(S.cops.includes(k)); assert.ok(Math.abs(S.bs - k.bs - before.tail) < 1e-6); }
+      const c = sim.cross(); assert.ok(c && T.mapId === w.link.to && T.flipped === flip); const b = T.ways[S.pi - 1]; assert.equal(b.link.to, map); assert.ok(Math.abs(S.bs - b.path.tube[0] - before.u) < 1e-6); const track = T.mapId === 'suzuka'; /* the police turn back at its gate */ assert.deepEqual([S.B.V, S.x, S.B.phi, S.time, S.heat, S.hp >= 0.7], [before.V, before.x, before.phi, before.t, track ? 0 : before.heat, true]);
+      if (track) assert.equal(S.cops.length, 0); else if (!k.out) { assert.ok(S.cops.includes(k)); assert.ok(Math.abs(S.bs - k.bs - before.tail) < 1e-6); }
       let t = 0; for (; t < 60 && S.pi; t += STEP) { hold(sim, S.pi ? -2 : -3, 26); sim.step(STEP); } assert.equal(S.pi, 0, `never came out on ${T.mapId}`); assert.ok(Math.abs(T.gap(S.d, b.s1)) < 30); assert.ok(off(S) < 1.2); }); }
 });
 check('people drive on the left, both ways, and nobody appears in front of you', () => {
