@@ -316,9 +316,19 @@
 .rl-end__btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .rl-end__btns .rl-btn--go { flex: 1 0 100%; min-height: 58px; font-size: 1.4rem; }
 .rl-end__btns .rl-btn:not(.rl-btn--go) { flex: 1; }
-.rl-radio { position: absolute; right: var(--g); bottom: var(--g); width: 240px; height: 135px; z-index: 5; transform: translateX(200vw); }
-.rl-radio.show { transform: none; }
-.rl-radio iframe { width: 100%; height: 100%; border: 0; border-radius: 3px; }
+.rl-yt { position: absolute; z-index: 4; left: var(--g); bottom: calc(var(--g) + 44px); width: 322px; background: #08090e; box-shadow: 0 10px 34px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .13); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); color: #f3f1ea; font-family: var(--f-display); animation: rl-fm 260ms cubic-bezier(.2, .9, .2, 1); }
+.rl-yt__pic { display: none; height: 200px; background: #000; } .rl-yt.seen .rl-yt__pic { display: block; }
+.rl-yt__pic > *, .rl-yt__pic iframe { display: block; width: 100%; height: 100%; border: 0; }
+.rl-yt__bar { display: flex; align-items: center; height: 64px; padding: 0 5px 0 14px; gap: 8px; }
+.rl-yt__txt { flex: 1; min-width: 0; display: grid; gap: 5px; } .rl-yt__txt b, .rl-yt__txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.05; }
+.rl-yt__txt b { font-size: 1.06rem; } .rl-yt__txt span { font-size: .88rem; font-weight: 600; color: #cfcbc2; }
+.rl-yt__txt i { height: 5px; --p: 0; background: linear-gradient(90deg, #ff4f8b, #ffd21a) 0 0 / calc(var(--p) * 100%) 100% no-repeat, rgba(255, 255, 255, .13); -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 5px); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 5px); }
+.rl-yt .rl-fm__btns button { width: 38px; height: 52px; }
+.rl-yt--garage { left: calc(var(--g) + min(430px, 100vw - 2 * var(--g)) + 34px); bottom: var(--g); }
+.rl-yt--pause { left: max(560px, 44vw); bottom: var(--g); }
+.rl-yt--end { left: var(--g); bottom: var(--g); }
+.rl--touch .rl-yt { width: 200px; left: var(--g); bottom: auto; top: calc(var(--g) + 44px); } .rl--touch .rl-yt__bar { height: 50px; padding-left: 10px; gap: 2px; } .rl--touch .rl-yt__txt b { font-size: .92rem; } .rl--touch .rl-yt__txt span { font-size: .78rem; } .rl--touch .rl-yt .rl-fm__btns button { width: 40px; height: 46px; }
+.rl--touch .rl-yt--garage { left: auto; right: var(--g); top: calc(var(--g) + 54px); }
 
 /* laptops: everything on the card without scrolling */
 @media (max-height: 800px) {

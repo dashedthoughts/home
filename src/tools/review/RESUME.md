@@ -41,6 +41,9 @@ wf_a7b33b4c-e2b (physics:fix, lighting:recheck), wf_ab04879d-361 (pass:check, th
 One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, game fixes, join on wt/r-join, two judges, final fixes). If it stops: save each worktree as a commit, then resume that run ID.
 08:15 IST: the new Redline (wt/r-join 1cbdc7d plus its last four small edits) is merged and published at the owner's word "complete fast". All 26 test runs pass. The two judges and the final fixes of wf_45223d6e-753 run on; what they find goes out as a small update.
 08:30 IST: fixed and live: four of the six Tokyo race gates were black (painted below the edge of the sign sheet; render/races.js sheet()). This edit is on the work branch only: keep it when wt/r-join is merged again.
+23 Dec, later: THE WHITE SCREEN (owner, real RTX card): tyre spray (rain.js) made pixels that are not numbers, Windows drivers drop a !(x >= 0.) guard, bloom spread them. Fixed: max(0., ...) under every power, a guard on the bits in post.js, test/white.test.mjs.
+Loading: openRedline() in engine.js lays the city in slices behind a still (media/redline/*.webp), compileAsync for the shaders, map changes in the garage the same way; Noto Sans JP is served by us, only the characters in use (tools/jp-type.mjs, test/type.test.mjs).
+Songs (owner: "use a YT overlay", Kavinsky, Fred again.., Tame Impala): songs.js + SongPanel.jsx, YouTube's own visible player, 200 px high at least (their rule); falls back to our own tracks. Phones start on our own tracks. Dracula refuses to be embedded (error 150).
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.
