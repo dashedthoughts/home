@@ -2,7 +2,7 @@
 // <every> and <offset> share the work between several of these (3 0, 3 1, 3 2). Pictures already there are left alone, so it can be stopped and started.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const [, , root, out, mood, shape, first, last, every = 1, off = 0, more = ''] = process.argv;
-const [w, h] = (process.env.SIZE || (shape === 'tall' ? '840x600' : '1680x944')).split('x').map(Number);
+const [w, h] = (process.env.SIZE || (shape === 'tall' ? '1680x1200' : '1680x944')).split('x').map(Number);
 const type = { '.html': 'text/html', '.js': 'text/javascript' };
 fs.mkdirSync(out, { recursive: true });
 const server = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); }).listen(0, async () => {
