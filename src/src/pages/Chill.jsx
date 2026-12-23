@@ -236,8 +236,8 @@ function Notes() {
   );
 }
 
-// ---------------------------------------------------------------- music: any YouTube link; Roadgame by default. YouTube is not touched before somebody presses play
-const DEFAULT_SONG = { v: 'N8ZAx_OvKpM', title: 'Roadgame', by: 'Kavinsky' };
+// ---------------------------------------------------------------- music: any YouTube link; Superhero by default. YouTube is not touched before somebody presses play
+const DEFAULT_SONG = { v: 'BZlgYDu1PTs', title: 'Superhero', by: 'Metro Boomin, Future and Chris Brown' };
 const OLD = 'MV_3Dpw-BRY'; // the default before this one: its owner does not let other sites play it
 const parseYT = (str) => {
   const list = String(str).match(/[?&]list=([\w-]+)/);
@@ -272,7 +272,7 @@ function Music() {
       <form className="ch-pick" onSubmit={pick}>
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste a YouTube video, playlist or Mix" aria-label="YouTube link" />
         <button type="submit" className="ch-btn">LOAD</button>
-        {(song.v !== DEFAULT_SONG.v || song.list) && <button type="button" className="ch-btn" title="Back to Roadgame" aria-label="Back to Roadgame" onClick={() => { setSong(DEFAULT_SONG); save('song2', DEFAULT_SONG); }}>↺</button>}
+        {(song.v !== DEFAULT_SONG.v || song.list) && <button type="button" className="ch-btn" title="Back to Superhero" aria-label="Back to Superhero" onClick={() => { setSong(DEFAULT_SONG); save('song2', DEFAULT_SONG); }}>↺</button>}
       </form>
     </section>
   );
