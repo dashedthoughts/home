@@ -1,4 +1,5 @@
 // The pictures behind Redline's menu while the city is laid (media/redline/<map>.webp), taken from the real garage: node tools/redline-stills.cjs <built site> <out dir>
+// The address in Shell.jsx ends in ?2: count it up after new pictures, or browsers go on showing the old ones.
 // Run it again whenever VANTA GT, a garage or its light changes. Then tools/webp.py turns the JPEGs into WebP.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'); const [root, out, only] = process.argv.slice(2);
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp' };
