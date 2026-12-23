@@ -18,6 +18,9 @@ const PATCH = {
     ["if (dir > 0) panel(G.at(o.x, o.z), atlas.uv.underline, ...at(0, 7.7, -1.65), 13, 1.9, o.h, 1.2);", ''],
     ["const led = mapId === 'tokyo' ? rgb(DISTRICTS[d].lamp, 0.3)", "const led = window.FILM.mood === 'outrun' ? rgb('#ff3fa4', 1.5) : mapId === 'tokyo' ? rgb(DISTRICTS[d].lamp, 0.3)"],
   ],
+  'render/post.js': [
+    ['bp.compositeMaterial.uniforms.bloomFactors.value =', 'bp.highPassUniforms.luminosityThreshold.value = 0.3; bp.highPassUniforms.smoothWidth.value = 0.9; bp.compositeMaterial.uniforms.bloomFactors.value ='], // a tube thinner than a point lights up in one picture and not in the next: here it begins to glow gradually
+  ],
   'render/batch.js': [
     ['const k = glow > 0 || !sh ? 1 : shade(nn.x, nn.y, nn.z), i = b.n;', 'const [nx, nz] = window.FILM.turn ? window.FILM.turn(nn, p0[2]) : [nn.x, nn.z], k = glow > 0 || !sh ? 1 : shade(nx, nn.y, nz), i = b.n;'],
   ],
