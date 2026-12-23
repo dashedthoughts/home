@@ -61,7 +61,9 @@ html.is-chhat body::before, html.is-chhat body::after { display: none; }
 .cp__run i { font-style: normal; color: #7ee0a0; margin-right: 4px; }
 .cp__body { overflow: hidden; padding: 6px 0 40vh; font-size: 12.5px; scrollbar-width: none; outline: none; font-variant-ligatures: none; }
 .cp__body:focus-visible { overflow-y: auto; }
-.cp__ln { content-visibility: auto; position: relative; display: grid; grid-template-columns: 4ch 1fr; gap: 1.6ch; padding-left: 0.6ch; height: 1.6em; line-height: 1.6em; white-space: pre; color: #c9d1cc;
+.cp__rows { position: relative; }
+.cp__rows .cp__ln { position: absolute; inset: 0 0 auto; }
+.cp__ln { position: relative; display: grid; grid-template-columns: 4ch 1fr; gap: 1.6ch; padding-left: 0.6ch; height: 1.6em; line-height: 1.6em; white-space: pre; color: #c9d1cc;
   transition: background-color 0.3s; }
 .cp__ln i { font-style: normal; text-align: right; color: #849591; user-select: none; }
 .cp__ln code { font: inherit; overflow: hidden; }
