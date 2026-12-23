@@ -40,6 +40,7 @@ wf_a7b33b4c-e2b (physics:fix, lighting:recheck), wf_ab04879d-361 (pass:check, th
 06:15 IST: the 5-hour usage limit stopped the last four workers at about 04:50. Their unfinished work is committed on wt/r-phys, wt/r-light, wt/r-road, wt/r-pass; findings and logs are in rv/left/.
 One run now finishes everything: redline-finish, wf_45223d6e-753 (three parts, game fixes, join on wt/r-join, two judges, final fixes). If it stops: save each worktree as a commit, then resume that run ID.
 08:15 IST: the new Redline (wt/r-join 1cbdc7d plus its last four small edits) is merged and published at the owner's word "complete fast". All 26 test runs pass. The two judges and the final fixes of wf_45223d6e-753 run on; what they find goes out as a small update.
+08:30 IST: fixed and live: four of the six Tokyo race gates were black (painted below the edge of the sign sheet; render/races.js sheet()). This edit is on the work branch only: keep it when wt/r-join is merged again.
 
 ## Restart at 7pm IST, 22 December: what the owner asked for
 > Can you model Redline through the streets of Tokyo? Like Daikoku PA, Shinjuku, Shibuya crossing drift.

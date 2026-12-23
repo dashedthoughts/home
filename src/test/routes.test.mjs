@@ -8,6 +8,7 @@ import { ROUTES, GATES, KINDS, CLEAR, planOf, routesOf, raced } from '../src/gam
 import { RIVALS, MODES, keyOf } from '../src/game/config.js';
 import { routeArt, art, roads } from '../src/game/map.js';
 import { driver } from './hands.mjs';
+import { sheet, boardsOf } from '../src/game/render/races.js';
 import * as T from '../src/game/track/circuit.js';
 
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
@@ -23,6 +24,10 @@ if (!only) {
     for (const r of ROUTES) { assert.ok(r.name && r.line && !/[–—]/.test(r.name + r.line), r.id); for (const w of r.ways || []) assert.ok(T.getMap(r.map).branches.some((b) => b.id === w), `${r.id}: no road called ${w}`); const a = routeArt(r); assert.ok(a.d.length > 100 && a.lift && +a.km > 1, r.id); }
     const shape = short.map((r) => { const p = planOf(r), m = T.getMap(r.map).main, o = {}; let w = 0; for (let i = 0; i < 100; i++) { const s = r.back ? r.from - (p.len * i) / 100 : (r.from || 0) + (p.len * i) / 100; T.sample(m, ((s % m.L) + m.L) % m.L, o); w += o.wl + o.wr; } return { id: r.id, kind: r.kind, km: p.len / 1000, rise: p.high - p.low, w: w / 100 }; }); say(shape.map((q) => `${q.id} ${q.km.toFixed(1)} km, ${q.rise.toFixed(0)} m, ${q.w.toFixed(1)} m wide`).join(' | '));
 for (const a of shape) for (const b of shape) if (a.id < b.id && a.kind === b.kind) assert.ok(Math.abs(a.km - b.km) > 0.3 || Math.abs(a.rise - b.rise) > 5 || Math.abs(a.w - b.w) > 1, `${a.id} and ${b.id} are the same race twice`);
+  });
+  check('every board is on the painted sheet, and none lies over another', () => { // four of Tokyo's six gates once stood black, painted below the edge
+    for (const id in T.MAPS) { const list = boardsOf(id), { H, at } = sheet(list); assert.equal(Math.log2(H) % 1, 0); for (const g of GATES[id]) assert.ok(at[`gate-${g.route}`] && at[`start-${g.route}`], g.route);
+      for (const [n, w, h] of list) { const [x, y] = at[n]; assert.ok(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= H, `${id}: ${n} is off the sheet`); for (const [m, u, v] of list) if (m !== n) { const [p, q] = at[m]; assert.ok(x + w <= p || p + u <= x || y + h <= q || q + v <= y, `${id}: ${n} lies over ${m}`); } } }
   });
   check('old races and old records are where they were', () => {
     assert.equal(keyOf('race', { map: 'kite', car: 'wedge' }), 'rl:race'); assert.equal(keyOf('lap', { map: 'tokyo', car: 'wedge' }), 'rl:lap:tokyo:wedge'); assert.equal(keyOf('race', { map: 'suzuka', car: 'wedge', route: null }), 'rl:race:suzuka');
