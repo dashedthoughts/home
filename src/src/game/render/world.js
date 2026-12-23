@@ -2,7 +2,7 @@
 import { pass } from './tokyo/blocks.js';
 import * as THREE from 'three';
 import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
-import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
+import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
 import { lampAt, lampGap } from './track3d.js';
@@ -43,7 +43,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 110), sparks = createSparks(90), skids = createSkids(420), rain = createRain({ lite }), shades = createGlows(140, { flat: true, shade: true });
   for (const o of [glows, pools, shades, smoke, sparks, skids]) add(o.mesh); add(rain.group); add(rain.spray);
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
-  const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
+  const paintOf = () => paintFor(cfg);
   let me = null;
   let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram.isReady())) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there: until then you drive from outside
   function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: 1 }); me.root.traverse((o) => { o.userData.now = true; }); add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
@@ -92,8 +92,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const b = look.body, k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), 0.125, -Math.cos(sunAz), b[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize();
   }
   function applyConfig(next) {
-    const p = cfg; cfg = next;
-    if (next.car !== p.car) makePlayer(); else if (next.livery !== p.livery) me.paint(paintOf());
+    const p = cfg, was = paintOf(); cfg = next;
+    if (next.car !== p.car) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain;
   }
   applyConfig(cfg);
