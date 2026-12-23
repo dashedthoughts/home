@@ -46,6 +46,8 @@ Routes: `#/` home · `#/p/<slug>` case study · `#/arcade` the arcade · `#/arca
 1. `cd src && npm install`
 2. `npm test` runs the REDLINE sim and the four arcade game suites.
 3. `npm run build` writes `../index.html`, `../assets/` and `../p/`. It also prints the nav and hero into `index.html` as plain HTML, so the first screen paints before any script arrives.
+   A game's rules and its Japanese letters are a sheet of their own in `assets/`, fetched with the game (`src/src/lib/chunks.js`).
+   New Japanese words on a page or a sign: `node tools/type.mjs` (`test/type.test.mjs` tells). New case, arcade or photo pictures: `python3 tools/webp.py`.
 4. Commit only the built files to `main`. Pages rebuilds in about a minute; check with a cache-busting query (`?v=…`) because the CDN caches hard.
 
 ## The arcade
