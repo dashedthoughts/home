@@ -225,3 +225,4 @@ The owner on head to head, 16:50: "There was no start and finish or map or route
 17:30, the owner: "Finish everything go go go". So no pauses between rounds. Phone lanes that do not touch Redline are running again: wf_2b82797c-aa5 (script phone-round-second-half; joins into wt/l-all).
 After the Redline five are joined and live: SKADI and the interiors (script redline-hypercar-and-cabins), Redline's phone screens and tilt (wt/l-redline, wt/l-tilt), garage stage and black start (wt/n-gar), then the home film
 (wt/n-film, alone on the machine), KAZE (wt/n-kaze), speed, full screen.
+18:10: cars (VESPERA 12, TENRAI HX) joined, tested and LIVE. SKADI and the interiors are running: wf_09941095-ff3, script rv/skadi-cabins.js, worktrees n-skadi, n-cab, n-cab-a/b/c, n-cabs.
