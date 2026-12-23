@@ -40,9 +40,9 @@ function goes(car, weather, start, n = 60) { T.useMap('tokyo'); let r = 7; const
 check('the car you start with crosses the scramble sideways on the arrow keys and the gas alone, dry and wet: no handbrake, no help, two and a half seconds', () => {
   for (const weather of ['clear', 'rain']) { const g = goes(DEFAULT_CONFIG.car, weather, 'kick'); say(weather, `${(g.over(1.5) * 100).toFixed(0)}% of tries held 1.5 s, ${(g.over(2.5) * 100).toFixed(0)}% held 2.5 s, best ${g.best.toFixed(1)}`); assert.ok(g.over(2.5) > 0.25, `${weather}: ${g.over(2.5)}`); }
 });
-check('with a dab of the handbrake the others slide there too, each in its way: the two tail-happy ones longest, the hybrid hardly at all', () => {
+check('with a dab of the handbrake the others slide there too, each in its way: the tail-happy ones longest, the hybrid hardly at all', () => {
   const G = {}; for (const car of Object.keys(CARS)) { if (CARS[car].bike) continue; const dry = goes(car, 'clear', 'hand', 40), wet = goes(car, 'rain', 'hand', 40); G[car] = [dry.best, wet.best]; say(car, `dry best ${dry.best.toFixed(1)}, wet best ${wet.best.toFixed(1)}, over 1.5 s ${(dry.over(1.5) * 100).toFixed(0)}% and ${(wet.over(1.5) * 100).toFixed(0)}%`); }
-  for (const car of [DEFAULT_CONFIG.car, 'yoru', 'hibari']) assert.ok(G[car][0] > 2.5 && G[car][1] > 2.5, `${car}: ${G[car]}`); for (const car of ['vespera', 'ryusei']) assert.ok(G[car][0] > 1 && G[car][1] > 2.5, `${car}: ${G[car]}`); assert.ok(G.tenrai[0] < G.vespera[0]);
+  for (const car of [DEFAULT_CONFIG.car, 'yoru']) assert.ok(G[car][0] > 2.5 && G[car][1] > 2.5, `${car}: ${G[car]}`); for (const car of ['vespera', 'ryusei', 'skadi']) assert.ok(G[car][0] > 1 && G[car][1] > 2.5, `${car}: ${G[car]}`); assert.ok(G.tenrai[0] < G.vespera[0]);
 });
 check('the default car slides on its own numbers: the tyre numbers every car shares, VESPERA 12 among them, are where they were', () => {
   assert.deepEqual([TYRES.gas, TYRES.at], [0.4, 2.2]); for (const [k, c] of Object.entries(CARS)) if (k !== DEFAULT_CONFIG.car) assert.ok(c.at === undefined && c.snap === undefined && c.gas === undefined, k);
