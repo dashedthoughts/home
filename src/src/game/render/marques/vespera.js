@@ -19,9 +19,9 @@ export const vespera = {
   prof: [[0, 0.055], [0.1, 0.018], [0.35, 0.0], [0.62, 0.0], [0.86, 0.014], [0.955, 0.026], [1, 0.044]], scallop: 0, bulge: 0.085, bulgeR: 0, peak: 0.22,
   zs: [-0.82, -0.78, -0.72, -0.64, 0.735, 0.752, 0.765, 0.78, 0.795, 0.81],
   cut: (z, H, y) => (0.03 * ss(-0.8, -0.66, z) + 0.09 * ss(-0.5, 0.6, z)) * (1 - ss(0.768, 0.797, z)) * ss(vLo(z) - 0.02, vLo(z) + 0.008, y) * (1 - ss(vHi(z) - 0.008, vHi(z) + 0.018, y)), rows: (z) => [vLo(z) - 0.02, vLo(z) + 0.008, vHi(z) - 0.008, vHi(z) + 0.018],
-  roof: [[-1.0, 0.715], [-0.55, 0.893], [-0.2, 1.03], [-0.03, 1.076], [0.16, 1.092], [0.4, 1.088], [0.56, 1.066], [0.7, 1.0], [0.92, 0.85]],
-  cab: [[-1.0, 0.69], [-0.7, 0.735], [-0.2, 0.755], [0.4, 0.755], [0.7, 0.735], [0.92, 0.69]], cz: [-1.0, 0.92], tumble: 0.25, square: 0.5, crown: 0.52, // crown = how square the shoulders of the glass are
-  rail: 0.8, railAt: (z) => mix(0.13, 0.8, clamp((z + 0.98) / 0.84, 0, 1)), screen: [-0.96, -0.1], roofPanel: [-0.05, 0.56], style: 'marque', wheel: 'five', rim: 0.71, sz: -0.12, mirrors: true, poke: [0.012, 0.012], amber: true, blind: true,
+  roof: [[-1.0, 0.715], [-0.55, 0.92], [-0.2, 1.087], [-0.03, 1.143], [0.16, 1.163], [0.4, 1.16], [0.56, 1.14], [0.7, 1.05], [0.92, 0.81]],
+  cab: [[-1.0, 0.7], [-0.7, 0.758], [-0.2, 0.788], [0.4, 0.79], [0.7, 0.77], [0.92, 0.72]], cz: [-1.0, 0.92], tumble: 0.25, square: 0.5, crown: 0.36, // crown = how square the shoulders of the glass are
+  rail: 0.8, railAt: (z) => mix(0.13, 0.8, clamp((z + 0.98) / 0.84, 0, 1)), screen: [-0.96, -0.1], roofPanel: [-0.05, 0.56], style: 'marque', wheel: 'five', rim: 0.71, sz: -0.12, mirrors: true, poke: [0.012, 0.012], amber: true, blind: true, tread: true,
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1.0, roof: 1, sq: 0.45, hood: 0.98 },
   faces(c) {
     const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RED, BLUE: AMBER } = c; // this car has no blue lamp, so that slot is its amber one (amber: true)
@@ -65,6 +65,8 @@ export const vespera = {
       });
       const g = nose(0.73, nv(0.392)), p = spin(lid(0, 0.5), phi); lamps.head.push([g[0], 0.46, g[2] - 0.02]); c.lids.push({ from: at0, to: m.c, y: hy, z: zb, phi, lamp: lamps.head[0], shut: [...lamps.head[0]], open: [p[0], p[1] - 0.055, p[2] - 0.02] });
       m.mirrorX(() => m.patch(deck, [[zf - 0.012, a - 0.013], [zb + 0.01, a - 0.013], [zb + 0.01, b + 0.013], [zf - 0.012, b + 0.013]], RUBBER, 0.003, 4, 3)); }
+    // what you see through the back window: two dark headrests against the light and the mirror between them
+    if (hi) { m.mirrorX(() => m.tube([[0.34, 0.9, 0.545, 0.02, 0.02], [0.34, 0.905, 0.545, 0.12, 0.045], [0.34, 0.97, 0.55, 0.13, 0.05], [0.34, 1.03, 0.555, 0.115, 0.045], [0.34, 1.045, 0.555, 0.02, 0.02]], RUBBER, 9, 12, 0.6)); m.box(0, 1.045, -0.22, 0.19, 0.052, 0.025, RUBBER); m.box(0, 1.085, -0.21, 0.03, 0.05, 0.02, RUBBER); }
     sailsOf(c, tailOf(c));
   },
 };
