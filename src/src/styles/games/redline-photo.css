@@ -43,5 +43,15 @@
   .ph-bar { height: auto; flex-wrap: wrap; gap: 0 8px; padding: 0 8px 5px; } .ph-tray { order: -1; flex: 1 0 100%; height: 52px; padding: 0 6px 0 2px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); gap: 10px; } .ph-tray .ph-gap { display: none; } .ph .ph-pick button { padding: 0 5.5px !important; font-size: .94rem; } .ph-tray:has(.ph-pick + i + .ph-pick) { gap: 4px; }
   .ph-bar nav { flex: 1; justify-content: space-between; } .ph-bar nav button { height: 48px; padding: 0 5px !important; } .ph-bar nav button::after { left: 5px; right: 5px; }
 }
-@media (max-aspect-ratio: 9/10) and (max-width: 520px) { .ph-tray { flex: 1 1 0; border: 0; } .ph-end { order: -1; } .ph-bar nav { flex: 1 0 100%; border-top: 1px solid rgba(255, 255, 255, .1); } .ph-bar nav button { min-width: 48px; } } /* the six names have a line to themselves, wide enough for a thumb; Save stands at the end of the line above */
+/* a phone: every choice in view, on as many lines as it takes. Under them the six names; upright, the way back and Hide stand over the left end of the strip and Save over the right one, sideways they have the end of the lower line */
+@media (max-aspect-ratio: 9/10) and (max-width: 520px), (max-width: 900px) and (max-height: 520px) {
+  .ph-bar.ph-bar { height: auto; flex-wrap: wrap; gap: 0 8px; padding: 0 6px 2px; bottom: calc(var(--gb) - 4px); width: calc(100vw - var(--gl) - var(--gr) + 12px); } .ph-bar .ph-tray { order: -1; flex: 1 0 100%; box-sizing: border-box; height: auto; min-height: 52px; flex-wrap: wrap; overflow: visible; gap: 0 10px; padding: 4px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); -webkit-mask-image: none; mask-image: none; }
+  .ph-tray .ph-pick { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; } .ph-tray .ph-slide { flex: 1 1 60px; min-width: 0; } .ph-tray .ph-gap { display: none; } .ph .ph-tray :is(.ph-pick button, .ph-chip) { padding: 0 8px !important; }
+}
+@media (max-aspect-ratio: 9/10) and (max-width: 520px) {
+  .ph-bar nav { flex: 1 0 100%; } .ph-bar nav button { flex: 1; min-width: 44px; } .ph-end { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); gap: 8px; } .ph .ph-end .ph-chip { position: static; } .ph .ph-end .ph-chip:first-child { order: 1; } .ph-end .ph-take { order: 2; margin-left: auto; min-width: 84px; }
+}
+@media (max-width: 350px) and (max-aspect-ratio: 9/10) { .ph .ph-tray :is(.ph-pick button, .ph-chip) { padding: 0 5px !important; } .ph .ph-bar nav button { padding: 0 2px !important; font-size: .92rem; } }
+@media (max-width: 900px) and (max-height: 520px) and (min-aspect-ratio: 9/10) { .ph-bar nav { flex: 1; } .ph-end { gap: 6px; } .ph .ph-end .ph-chip { position: static; background: none !important; } .ph-tray { justify-content: center; } }
+@media (max-width: 960px) and (max-height: 520px) and (min-width: 901px) { .ph-bar { bottom: calc(var(--gb) - 4px); width: calc(100vw - var(--gl) - var(--gr)); } .ph .ph-pick button, .ph .ph-chip { padding: 0 6px !important; min-width: 44px; } .ph-tray { gap: 4px; padding-left: 6px; } }
 @media (prefers-reduced-motion: reduce) { .ph-bar, .ph-spot { animation: none; } .ph-blink { animation-name: ph-dim; } }
