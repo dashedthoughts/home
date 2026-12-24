@@ -2,7 +2,7 @@
 
 (READY lines come here, newest on top.)
 
-READY (this commit) KUMITE third stage, the HELIPAD ROOF, as the lead asked: one huge lit sign seen from behind. Three letters as tall as a house, black and the wrong way round, their cold light standing in the air; the warm glow of the city below; wind sock; two people. Picture: `kumite-roof-1.webp` (a fight in it). This replaces 7e5b08a (the round tank), which is withdrawn.
+READY 87e5e94 KUMITE third stage, the HELIPAD ROOF, as the lead asked: one huge lit sign seen from behind. Three letters as tall as a house, black and the wrong way round, their cold light standing in the air; the warm glow of the city below; wind sock; two people. Picture: `kumite-roof-1.webp` (a fight in it). This replaces 7e5b08a (the round tank), which is withdrawn.
 
 ### What the roof step is (25 December)
 - Merged `origin/claude/art-kumite` 280725e first; no clash.
