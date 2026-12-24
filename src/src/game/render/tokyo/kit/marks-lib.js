@@ -144,7 +144,7 @@ function lampMaterial({ gain = 1, mist = false, ...o }) { // mist: no bright hea
         float px = 2. * d / (projectionMatrix[1][1] * uRes), S = max(s, px * 5.);
         float b = iC.a > 0. ? .12 + .88 * smoothstep(-.15, .75, sin(uTime * 2.6 + iC.a * 6.2832)) : 1.;
         mv.xy += position.xy * S; mv.xyz *= 1. - min(min(s * .3, 1.5) / length(mv.xyz), .5);
-        float k = uFogD * uHaze * d; vCol = iC.rgb * b * exp(-k*k*.6 - k*.2) * pow(s / S, .7);
+        float k = uFogD * uHaze * d; vCol = iC.rgb * b * exp(-k*k*.6 - k*.2) * pow(s / S, .7) * smoothstep(s * .08, s * .85, d); // gone before the lens is in it: the wide light round a bridge tower lay over the whole picture as a grey veil, and vanished in one step
         vUv = position.xy; gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `uniform float uGain; varying vec2 vUv; varying vec3 vCol; void main(){ float a = max(0., 1. - length(vUv) * 2.); a = ${mist ? 'a * a * (3. - 2. * a) * .5' : 'pow(a, 2.6) * .5 + pow(a, 9.) * 1.1'}; gl_FragColor = vec4(vCol * a * uGain, 1.); }`,

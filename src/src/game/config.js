@@ -48,14 +48,14 @@ export const CARS = {
     rwd: 1, power: 0.92, bias: 0.64, counter: 1.1, caster: 0.55, calm: 1.3, fin: 12, wide: 0.37, soft: 0.06,
     stats: { SPEED: 0.86, LAUNCH: 0.68, GRIP: 0.85, SLIDE: 0.66 },
   },
-  // half the weight of the others, short gears, more steering lock than sense
-  hibari: {
-    name: 'HIBARI 18', kind: 'Drift saloon', blurb: 'Four doors, bare steel arches, no weight. Slow in a line, silly sideways.',
-    top: 75.5, accel: 19.1, grip: 23, brake: 30, turn: 1.25, charge: 1.75, tough: 0.8, mass: 1, w: 1.76, l: 4.25, engine: [0.7, 0.78, 1.6, 0.9],
-    tops: [0, 0.27, 0.43, 0.58, 0.74, 0.89, 1.08], pull: [0, 1, 0.84, 0.69, 0.55, 0.45, 0.37],
-    wb: 2.45, front: 0.52, shift: 0.17, turnInertia: 1.4, lock: 0.8, gripF: 1.04, gripR: 1.09, barF: 0.06, barR: 0.09, peakF: 0.165, peakR: 0.125, fallF: 1.4, fallR: 1.18,
-    rwd: 1, power: 1.48, bias: 0.66, counter: 1.2, caster: 0.75, calm: 1.2, fin: 13, wide: 0.34, soft: 0.085,
-    stats: { SPEED: 0.5, LAUNCH: 0.66, GRIP: 0.68, SLIDE: 1 },
+  // light, slippery and very long in the gears: the turbos build, then it never stops pulling. The air holds it down in quick bends; out of a slow one the back is yours to mind
+  skadi: {
+    name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'Builds, then shoves for ever. The air holds it down in quick bends. Out of slow ones, mind your right foot.',
+    top: 88, accel: 19.6, grip: 22.6, aero: 0.0014, brake: 32, turn: 1, charge: 0.9, tough: 1.15, mass: 1.1, w: 2.02, l: 4.4, engine: [0.52, 0.7, 0.9, 1.5],
+    tops: [0, 0.28, 0.45, 0.61, 0.77, 0.92, 1.07], pull: [0, 1, 0.8, 0.64, 0.51, 0.42, 0.36],
+    wb: 2.68, front: 0.45, shift: 0.14, turnInertia: 1.8, lock: 0.58, gripF: 1.015, gripR: 1.09, barF: 0.09, barR: 0.08, peakF: 0.17, peakR: 0.118, fallF: 1.43, fallR: 1.26,
+    rwd: 1, power: 1.28, bias: 0.62, counter: 1.05, caster: 0.5, calm: 1.3, fin: 12, wide: 0.38, soft: 0.035,
+    stats: { SPEED: 1, LAUNCH: 0.72, GRIP: 0.88, SLIDE: 0.6 },
   },
   bike: {
     name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip.',

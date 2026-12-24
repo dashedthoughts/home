@@ -411,7 +411,7 @@ export function glowMaterial({ gain = 1, fog = true } = {}) {
         #ifdef USE_INSTANCING_COLOR
           vCol = instanceColor;
         #endif
-        float k = uFogD * -mv.z; vCol *= mix(1., exp(-k*k*.6), uFogOn);
+        float k = uFogD * -mv.z; vCol *= mix(1., exp(-k*k*.6), uFogOn) * smoothstep(s * .2, s * 1.1, -mv.z); // gone before the lens is in it: a big one would lie over the whole picture and then vanish in one step
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
