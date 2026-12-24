@@ -125,7 +125,7 @@ export function createPoliceView(h) {
       const v = take(u); if (!v) continue; const g = u.d - S.d; v.root.visible = Math.abs(g) < 900; if (!v.root.visible) continue;
       const path = paths[u.pi], s = u.pi ? u.bs : u.d, B = u.B, sc = v.look.scale ? v.look.scale[1] : 1; let lift = 0, flip = 0;
       if (u.out === 2) { const t = clamp(u.outT / 1.35, 0, 1), a = (u.spin > 0 ? 1 : -1) * PI * (u.id % 2 ? 2 : 3) * (1 - (1 - t) ** 2.2); flip = a; lift = ((1 - Math.cos(a)) / 2) * 1.32 * sc + Math.abs(Math.sin(a)) * 0.55 * (1.4 - t); }
-      seat(v.root, path, s, u.x, B.phi + B.beta, 0, lift); if (flip) v.root.rotation.z += flip; else if (u.tipR || u.tipP) { v.root.rotation.z -= u.tipR; v.root.rotation.x += u.tipP; v.root.position.y += Math.sin(Math.abs(u.tipR)) * v.W * 0.8 + Math.sin(Math.abs(u.tipP)) * 1.4; }
+      seat(v.root, path, s, u.x, B.phi + B.beta, 0, lift); if (flip) v.root.rotation.z += flip; else if (u.tipR || u.tipP) { v.root.rotation.z -= u.tipR; v.root.rotation.x += u.tipP; v.root.position.y += Math.sin(Math.abs(u.tipR)) * v.W * 0.8 + Math.max(Math.sin(Math.abs(u.tipP)) * 1.4, Math.sin(Math.abs(u.tipP)) * 2.45 - 0.08); }
       const steer = clamp(B.steer * 0.42 / (1 + Math.abs(B.V) * 0.012), -0.6, 0.6); if (scene) v.pose(0, 0, 0, clamp(B.steer * 0.42, -0.5, 0.5), 0); else v.pose(B.pitch * 1.4, B.roll * 1.5, B.heave + B.bump + (u.scrape && B.V > 5 ? Math.sin(clock * 60) * 0.006 : 0), steer, B.wf * dt, B.wr * dt);
       light(v, path, s, u.x, S); v.brake(u.out || u.job === 'parked' ? 0 : u.brake ? 1 : 0); v.root.updateMatrixWorld();
       if (flip) { v.mat.uniforms.uMt.value[TAIL].w = 0.2; } else tails(v, u.out ? 0.02 : u.job === 'parked' ? 0.04 : u.brake ? 1 : 0.12, Math.abs(g) < 70 && !u.out && u.job !== 'parked');

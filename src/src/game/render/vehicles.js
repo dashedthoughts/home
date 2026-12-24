@@ -735,6 +735,14 @@ function lift(G, k) {
     for (const q of [a.position, a.normal]) { q.addUpdateRange(A, B - A); q.needsUpdate = true; } for (let i = 0; i < 3; i++) L.lamp[i] = L.shut[i] + (L.open[i] - L.shut[i]) * k; }
 }
 // ---------------------------------------------------------------- a drivable vehicle: body on springs, wheels that steer and turn
+/** the most a body nods and rolls for the eye (radians), and the air that is always left under its lowest part (metres) */
+export const SWAY = [0.05, 0.075], CLEAR = 0.03; const soft = (v, most) => most * Math.tanh(v / most);
+/** the underside of a body as a few points: in every stretch of its length the lowest and the outermost one, left and right */
+function bellyOf(G) {
+  const P = G.body.attributes.position.array, at = new Map(); for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1]; if (y > 0.5) continue; const k = `${Math.round(P[i + 2] / 0.35)}${x < 0 ? 'l' : 'r'}`;
+    for (const [q, f] of [['a', y], ['b', y - Math.abs(x) * 0.08], ['c', y - Math.abs(P[i + 2]) * 0.06]]) { const o = at.get(k + q); if (!o || f < o[0]) at.set(k + q, [f, x, y, P[i + 2]]); } }
+  return Float32Array.from([...new Set([...at.values()].map((o) => o.slice(1).join()))].flatMap((t) => t.split(',').map(Number)));
+}
 const cache = {};
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
 const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
@@ -755,6 +763,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   mat.uniforms.uBend.value = O.bend || 0;
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC };
   const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
+  const belly = bike ? null : (G.belly ||= bellyOf(G));
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
   const skin = add(G.body, mat);
   const rider = bike ? new THREE.Group() : null;
@@ -812,6 +821,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
         body.rotation.set(pitch, 0, 0); body.position.set(0, heave + zp * Math.sin(pitch), zp * (1 - Math.cos(pitch)));
         frame.rotation.x = tip; frame.position.set(0, zt * Math.sin(tip), zt * (1 - Math.cos(tip))); // about the spot where the tyre that stays down touches
         for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * 0.4 : 0; w.hub.position.y = w.y; } return; }
+      pitch = soft(pitch, SWAY[0]); roll = soft(roll, SWAY[1]); // it leans on its springs as far as they go, and then they are at the stop
+      const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); let low = 9; for (let i = 0; i < belly.length; i += 3) low = Math.min(low, (belly[i + 1] * cr - belly[i] * sr) * cp - belly[i + 2] * sp);
+      v.gap = low + heave; if (v.gap < CLEAR) { heave = CLEAR - low; v.gap = CLEAR; } // the lowest part of it stays clear of the road, whatever the springs do
       body.rotation.set(pitch, 0, -roll); body.position.y = heave;
       for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer : 0; }
     },
