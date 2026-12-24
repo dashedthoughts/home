@@ -17,7 +17,8 @@ export const shared = {
   uWin: { value: 1 }, uNeon: { value: 1 }, uStars: { value: 1 }, uDisc: V3(1, 0.94, 0.78), uDiscR: { value: 0.9975 }, uWet: { value: 0 }, uCloud: { value: 0.3 },
   uFlicker: { value: 1 }, // 0 when reduced motion
   uCamPos: V3(),
-  uNz: { value: null }, uCl: { value: null }, uShT: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
+  uBolt: { value: new THREE.Vector4(1, 0, 0, 0) }, // lightning: where it stands (x, z), how bright, how much of the fork is still there
+  uNz: { value: null }, uCl: { value: null }, uClIn: { value: 0 }, uShT: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
 };
 // the painted textures, made once for each engine and let go with it
 export function paintTextures(lean, phone) {
@@ -35,8 +36,8 @@ export const HOURS = {
   dusk: H({ zen: [0.05, 0.095, 0.23], mid: [0.23, 0.225, 0.42], hor: [0.62, 0.36, 0.42], glow: [1, 0.5, 0.2], fog: [0.23, 0.215, 0.37], fogD: 0.0021, amb: [0.42, 0.5, 0.84], key: [1.55, 0.78, 0.36], sun: [-0.94, 0.19, 0.3], win: 1, neon: 1, stars: 0.35, disc: [1, 0.72, 0.4], discR: 0.9991, wet: 0.75, cloud: 0.62 }),
   night: H({ zen: [0.022, 0.035, 0.1], mid: [0.065, 0.085, 0.2], hor: [0.2, 0.17, 0.3], glow: [0.52, 0.3, 0.32], fog: [0.09, 0.095, 0.19], fogD: 0.0023, amb: [0.2, 0.245, 0.43], key: [0.2, 0.27, 0.42], sun: [-0.62, 0.42, -0.66], win: 1, neon: 1.1, stars: 1, disc: [0.96, 0.94, 0.86], discR: 0.99935, wet: 0.85, cloud: 0.4 }),
   sunset: H({ zen: [0.16, 0.2, 0.4], mid: [0.56, 0.35, 0.42], hor: [0.94, 0.5, 0.33], glow: [1, 0.72, 0.36], fog: [0.6, 0.38, 0.4], fogD: 0.0018, amb: [0.42, 0.4, 0.6], key: [1.3, 0.78, 0.42], sun: [-0.92, 0.3, -0.28], win: 0.8, neon: 0.7, stars: 0, disc: [1, 0.86, 0.58], discR: 0.9988, wet: 0.35, cloud: 0.78 }),
-  late: H({ zen: [0.012, 0.03, 0.085], mid: [0.03, 0.075, 0.16], hor: [0.07, 0.19, 0.27], glow: [0.17, 0.36, 0.4], fog: [0.045, 0.105, 0.18], fogD: 0.0024, amb: [0.15, 0.235, 0.4], key: [0.26, 0.38, 0.5], sun: [0.45, 0.6, 0.6], win: 0.72, neon: 1, stars: 1, disc: [0.86, 0.95, 1], discR: 0.99945, wet: 0.7, cloud: 0.35 }),
-  storm: H({ zen: [0.05, 0.07, 0.115], mid: [0.105, 0.145, 0.21], hor: [0.2, 0.26, 0.33], glow: [0.29, 0.34, 0.39], fog: [0.14, 0.19, 0.26], fogD: 0.0044, amb: [0.29, 0.36, 0.49], key: [0.13, 0.15, 0.18], sun: [-0.3, 0.85, 0.4], win: 1, neon: 1, stars: 0, disc: [0.27, 0.35, 0.44], discR: 1.1, wet: 1, cloud: 1 }),
+  late: H({ zen: [0.012, 0.03, 0.085], mid: [0.03, 0.075, 0.16], hor: [0.11, 0.27, 0.36], glow: [0.24, 0.47, 0.5], fog: [0.06, 0.135, 0.22], fogD: 0.0024, amb: [0.15, 0.235, 0.4], key: [0.26, 0.38, 0.5], sun: [0.45, 0.6, 0.6], win: 0.72, neon: 1, stars: 1, disc: [0.86, 0.95, 1], discR: 0.99945, wet: 0.7, cloud: 0.35 }),
+  storm: H({ zen: [0.05, 0.07, 0.115], mid: [0.105, 0.145, 0.21], hor: [0.29, 0.37, 0.45], glow: [0.42, 0.5, 0.55], fog: [0.17, 0.23, 0.31], fogD: 0.0046, amb: [0.29, 0.36, 0.49], key: [0.13, 0.15, 0.18], sun: [-0.3, 0.85, 0.4], win: 1, neon: 1, stars: 0, disc: [0.27, 0.35, 0.44], discR: 1.1, wet: 1, cloud: 1 }),
   dawn: H({ zen: [0.25, 0.39, 0.62], mid: [0.62, 0.58, 0.66], hor: [0.98, 0.7, 0.5], glow: [1, 0.86, 0.58], fog: [0.7, 0.6, 0.6], fogD: 0.0015, amb: [0.5, 0.52, 0.7], key: [1.25, 0.86, 0.56], sun: [0.9, 0.2, 0.25], win: 0.5, neon: 0.35, stars: 0, disc: [1, 0.95, 0.76], discR: 0.9988, wet: 0.6, cloud: 0.72 }),
 };
 const SLOTS = [['zen', 'uZen'], ['mid', 'uMid'], ['hor', 'uHor'], ['glow', 'uGlowC'], ['fog', 'uFogC'], ['amb', 'uAmb'], ['key', 'uKey'], ['disc', 'uDisc']];
@@ -50,7 +51,7 @@ export function setHour(a, b = a, k = 0) {
 }
 
 export const GLSL_COMMON = /* glsl */ `
-uniform float uTime; uniform float uDot; uniform vec2 uRes; uniform vec3 uFogC; uniform float uFogD; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uAmb; uniform float uWin; uniform float uNeon; uniform float uWet; uniform float uFlicker; uniform vec3 uCamPos;
+uniform float uTime; uniform float uDot; uniform vec2 uRes; uniform vec3 uFogC; uniform float uFogD; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uAmb; uniform float uWin; uniform float uNeon; uniform float uWet; uniform float uFlicker; uniform vec3 uCamPos; uniform vec4 uBolt;
 float hash11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float hash21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float halftone(vec2 fc, float cov, float cell) {
@@ -76,7 +77,8 @@ vec3 air(vec3 c, vec3 w, float k) {
   vec3 d = w - uCamPos; float dist = length(d), f = 1.0 - exp(-dist * uFogD * k * (0.75 + 0.6 * exp(-max(w.y, 0.0) / 40.0)));
   float to = 0.5 + 0.5 * dot(normalize(d.xz + vec2(1e-4)), normalize(uSun.xz + vec2(1e-4)));
   vec3 a = mix(uFogC, mix(uHor, uGlowC, 0.5), pow(to, 5.0) * 0.62);
-  return mix(c, a, clamp(f, 0.0, 0.94));
+  float b = max(0.0, dot(normalize(d.xz + vec2(1e-4)), uBolt.xy)); b = uBolt.z * pow(b, 5.0); a += vec3(0.5, 0.61, 0.78) * b * smoothstep(110.0, 420.0, dist); c *= 1.0 - 0.5 * b * smoothstep(420.0, 90.0, dist); // the haze lights up behind the towers, the towers do not
+  return mix(c, a, clamp(f * (1.0 - 0.45 * b * smoothstep(300.0, 90.0, dist)), 0.0, 0.94));
 }
 float sunAt(vec3 w, vec3 n) {
   float face = smoothstep(0.02, 0.1, dot(n, uSun)), v = 1.0;
@@ -154,7 +156,7 @@ export function buildingMaterial(tex, lean = false) {
           col = wall;
           if (pane + cloth > 0.004) {
           vec2 g2 = vRow > 0.5 && vRow < 2.5 || vRow > 3.5 && vRow < 4.5 ? vec2(floor(id.x / 3.0), id.y) : id;
-          float row = hash21(vec2(id.y, vSeed)), rate = clamp(vLit * (0.2 + 0.9 * row * row) * uWin, 0.0, 0.9), who = hash21(g2 + vSeed * 13.1), lit = step(who, rate), kind = hash21(g2.yx * 1.9 + vSeed);
+          float row = hash21(vec2(id.y, vSeed)), rate = clamp(vLit * (0.2 + 0.9 * row * row) * uWin, 0.0, 0.9), band = step(0.8, hash21(vec2(vSeed * 7.3, 2.0))) * step(abs(id.y - 5.0 - floor(hash21(vec2(vSeed * 3.1, 6.0)) * 7.0)), 1.0) * (1.0 - smoothstep(0.5, 0.9, uKey.r)), who = hash21(g2 + vSeed * 13.1), lit = step(who, mix(rate, 1.0, band)), kind = band > 0.5 ? 0.3 : hash21(g2.yx * 1.9 + vSeed); rate = mix(rate, 1.0, band);
           vec3 lamp = kind < 0.6 ? vec3(1.0, 0.74, 0.4) : kind < 0.82 ? vec3(0.98, 0.9, 0.7) : kind < 0.94 ? vec3(0.78, 0.93, 0.9) : vec3(0.55, 0.7, 1.0);
           float fark = smoothstep(0.18, 0.5, px); vec3 room = lamp * 0.62;
           ${lean ? 'room *= 0.7 + 0.5 * f.y;' : `if (lit > 0.5 && pane > 0.01 && fark < 0.99) { // a room with depth
@@ -338,16 +340,17 @@ export function bakeClouds(renderer, lean) {
       gl_FragColor = vec4(clamp((s1 - 0.25) * 1.9, 0.0, 1.0), smoothstep(0.1, 0.34, b), edge, clamp((s1 - s2) * 5.0 + 0.45, 0.0, 1.0)); }` });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   // first a small one at once, then the fine one a strip a frame: the opening never waits for the sky
-  const few = new THREE.WebGLRenderTarget(512, 128, { depthBuffer: false, wrapS: THREE.RepeatWrapping }), N = lean ? 8 : 16; let step = -20; shared.uCl.value = few.texture;
+  const few = new THREE.WebGLRenderTarget(512, 128, { depthBuffer: false, wrapS: THREE.RepeatWrapping }), N = lean ? 8 : 16, blank = new THREE.DataTexture(new Uint8Array([0, 0, 128, 115]), 1, 1); let step = -40; blank.needsUpdate = true; shared.uCl.value = blank; shared.uClIn.value = 0;
   const paint = (t) => { const w = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.render(sc, cam); renderer.setRenderTarget(w); };
   return {
     job: [sc, cam, rt],
     draw() {
-      if (step >= N) return; if (step < 0) { if (step === -20) paint(few); step++; return; }
+      if (step > -20) shared.uClIn.value = Math.min(1, shared.uClIn.value + 0.03); // a clear sky first, then they drift in
+      if (step >= N) return; if (step < 0) { if (++step === -20) { paint(few); shared.uCl.value = few.texture; } return; }
       const h = rt.height / N; rt.scissorTest = true; rt.scissor.set(0, step * h, rt.width, h); rt.texture.generateMipmaps = step === N - 1; paint(rt);
       if (++step === N) { shared.uCl.value = rt.texture; few.dispose(); }
     },
-    dispose() { rt.dispose(); few.dispose(); mat.dispose(); q.geometry.dispose(); if (shared.uCl.value === rt.texture || shared.uCl.value === few.texture) shared.uCl.value = null; },
+    dispose() { rt.dispose(); few.dispose(); blank.dispose(); mat.dispose(); q.geometry.dispose(); if ([rt.texture, few.texture, blank].includes(shared.uCl.value)) shared.uCl.value = null; },
   };
 }
 export function skyMaterial() {
@@ -357,7 +360,7 @@ export function skyMaterial() {
     vertexShader: /* glsl */ `varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
-      uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlowC; uniform sampler2D uCl;
+      uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlowC; uniform sampler2D uCl; uniform float uClIn;
       uniform vec3 uDisc; uniform float uDiscR; uniform float uStars; uniform float uCloud;
       varying vec3 vD;
       vec3 skyCol(vec3 d) {
@@ -380,13 +383,22 @@ export function skyMaterial() {
         c = mix(c, mix(uDisc, vec3(1.0, 0.97, 0.9), 0.45), show * (1.0 - smoothstep(rr * 0.96, rr * 1.02, r)));
         // clouds: high streaks, then the banks along the edge; dark bodies, burning undersides
         vec2 cu = vec2(az / 6.28318 + 0.5 + uTime * 0.00012, sqrt(clamp(h, 0.0, 0.98)));
-        vec4 k = textureGrad(uCl, cu, vec2(length(dFdx(d)) / 6.28318, 0.0), vec2(0.0, length(dFdy(d)) * 0.6 / max(cu.y, 0.2)));
+        vec4 k = textureGrad(uCl, cu, vec2(length(dFdx(d)) / 6.28318, 0.0), vec2(0.0, length(dFdy(d)) * 0.6 / max(cu.y, 0.2))); k.rg *= uClIn;
         float up = step(0.0, h), hi = smoothstep(1.0 - uCloud * 0.85, 1.32 - uCloud * 0.7, k.r) * smoothstep(0.03, 0.2, h);
         vec3 fire = mix(mix(uHor, uGlowC, 0.35 + 0.65 * to * to), vec3(1.0, 0.9, 0.7), 0.12 * to), body = mix(mix(uMid, uZen, 0.3), uHor, 0.16 + 0.2 * to);
         float under = smoothstep(0.42, 0.72, k.a) * smoothstep(0.75, 0.15, h);
         c = mix(c, mix(body, fire, under * (0.35 + 0.65 * to)), hi * 0.86 * up);
         float bk = k.g * smoothstep(0.1, 0.5, uCloud) * up, lip = smoothstep(0.5, 0.74, k.b);
         c = mix(c, mix(mix(body, mix(uFogC, uHor, 0.3), 0.35), fire, lip * (0.18 + 0.82 * to * to)), bk * 0.93);
+        // lightning inside the bank: one side of the sky opens, and everything in front of it is a cut-out
+        if (uBolt.z > 0.004) {
+          float side = max(0.0, dot(normalize(d.xz + vec2(1e-4)), uBolt.xy)), core = pow(side, 14.0) * exp(-h * 3.2), wide = pow(side, 3.0) * exp(-h * 1.6);
+          float mass = clamp(0.35 + 1.1 * (k.b * 0.6 + k.r * 0.6) - 0.35 * k.g, 0.2, 1.4);
+          c += vec3(0.6, 0.72, 0.9) * uBolt.z * (core * 1.25 + wide * 0.5) * mass * up;
+          float x = dot(d.xz, vec2(-uBolt.y, uBolt.x)), bend = (vn(h * 26.0, 3.0) - 0.5) * 0.09 + (vn(h * 90.0, 5.0) - 0.5) * 0.028, lineW = 0.0016 + 0.0026 * h;
+          float fork = smoothstep(lineW * 2.0, lineW * 0.6, abs(x - bend)) + 0.6 * smoothstep(lineW * 1.6, lineW * 0.4, abs(x - bend - (0.3 - h) * 0.42 - (vn(h * 60.0, 8.0) - 0.5) * 0.04)) * step(h, 0.3) * step(0.13, h);
+          c += vec3(0.95, 0.97, 1.0) * min(fork, 1.0) * uBolt.w * step(0.5, side) * smoothstep(0.55, 0.36, h) * up;
+        }
         // a mountain a long way off, straight west, and the hills before it
         float mw = abs(atan(d.z, -d.x)), slope = 0.118 - 0.21 * mw + 0.1 * mw * mw, peak = min(slope, 0.101 + 0.0035 * sin(mw * 160.0) * step(mw, 0.09));
         float px = fwidth(h) + 1e-5; vec3 low = mix(mix(uHor, uGlowC, to * to * 0.8), uFogC, 0.0), mt = mix(mix(uMid, uFogC, 0.6), low, 0.28 + 0.3 * smoothstep(0.1, 0.0, h));
@@ -444,7 +456,9 @@ export function leafMaterial(map) {
         vec3 p = r * position * vec3(1.0, aTint.w, 1.0) * aAt.w; p.x += sin(uTime * 1.3 + aAt.x + position.y * 3.0) * 0.04; vW = p + aAt.xyz; vN = r * aC; vUv = uv; vT = aTint.rgb; vI = 20.0 + mod(floor(aAt.x * 3.1 + aAt.z * 1.7), 60.0); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
     fragmentShader: /* glsl */ `${GLSL_COMMON}${GLSL_LIGHT} uniform sampler2D uMap; varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vT; flat varying float vI;
       void main() { vec4 t = texture2D(uMap, vUv); vec3 n = normalize(vN); float s = sunAt(vW, n), two = smoothstep(-0.1, 0.1, dot(n, normalize(vec3(uSun.x, 0.8, uSun.z))) + (t.r - 0.6) * 0.9); if (t.a < 0.42) discard;
-        vec3 c = shade(vT * (0.42 + 0.6 * two) * (0.75 + 0.4 * t.r), n, vW, 0.6 + 0.4 * two, s * smoothstep(0.35, 0.6, t.r + 0.1)); gl_FragColor = vec4(air(c, vW, 1.0), vI / 255.0); }`,
+        // three tones: the tops take the sky, the middle is leaf, the undersides are dark except where a street lamp stands below
+        float top = step(0.62, n.y * 0.62 + t.r * 0.62), lamp = exp(-max(vW.y - 3.0, 0.0) / 2.6) * uNeon * max(0.0, 0.35 - n.y);
+        vec3 c = shade(vT * mix(0.34, 0.8, two) * (0.75 + 0.4 * t.r), n, vW, 0.6 + 0.4 * two, s * smoothstep(0.35, 0.6, t.r + 0.1)); c += (vT * 0.5 + 0.06) * uAmb * top * 0.55 + vT * vec3(1.5, 0.85, 0.4) * lamp * 0.8; gl_FragColor = vec4(air(c, vW, 1.0), vI / 255.0); }`,
   });
 }
 

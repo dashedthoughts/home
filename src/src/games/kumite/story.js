@@ -53,7 +53,7 @@ export const STORY = {
     rin: ['1:58. The box arrives sealed and two minutes early.', 'Ganji pays the tip in grilled chicken. She eats it on the ride home.'],
     ganji: ['His pay is in the box. All three months of it.', 'He buys a round for everyone he knocked down tonight.'],
     suzu: ['The core is in the box. Her drone flies again before sunrise.', 'She writes Rin a bill for the trouble, then tears it up.'],
-    sayo: ['She opens the box on the roof, under the tower.', 'A drone core, a doorman’s pay and a note that says FRAGILE.', 'She tapes it shut and leaves it at the right door.'],
+    sayo: ['She opens the box on the roof, under the water tank.', 'A drone core, a doorman’s pay and a note that says FRAGILE.', 'She tapes it shut and leaves it at the right door.'],
   },
 };
 export const bant = (a, b) => STORY.banter[a + '>' + b] || null;
