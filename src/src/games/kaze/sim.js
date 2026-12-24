@@ -101,9 +101,14 @@ function warn(s, f) {
   const how = answerWith(f, f.atk, s.p.arm), id = how === 'wind' ? { drop: 'arrowdrop', return: 'arrowback' }[ARMS[s.p.arm].arrows] || 'arrow' : how; if (s.hintsSeen[id] || (how === 'parry' && s.ch !== 0) || bladesMove(s)) return false;
   hint(s, id, f.id); f.plan = f.atk; f.atk = null; return true;
 }
+// the first man on the road waits: he has said his piece, and whoever has not cut anything yet is told how before the first blow
+function teachCut(s, f) {
+  if (s.ch !== 0 || s.hintsSeen.cut || !s.arena || s.arena.ev !== s.ev.findIndex((q) => q.t === 'fight') || bladesMove(s)) return false;
+  if (s.t - s.arena.t0 > 2.7) hint(s, 'cut', f.id); return true;
+}
 const WARN = { parry: 1, dodge: 1, jump: 1, arrow: 1, arrowdrop: 1, arrowback: 1 }, moved = (st) => st !== 'ready' && st !== 'approach';
 // a fight hint is about one foe's moment: it goes when that moment does (his attack resolves, his opening closes, he dies)
-const HINT_ENDS = { parry: moved, dodge: moved, jump: moved, arrow: moved, arrowdrop: moved, arrowback: moved, riposte: (st) => st !== 'opened', heavy: (st) => st === 'dead', club: (st) => st === 'dead' };
+const HINT_ENDS = { cut: moved, parry: moved, dodge: moved, jump: moved, arrow: moved, arrowdrop: moved, arrowback: moved, riposte: (st) => st !== 'opened', heavy: (st) => st === 'dead', club: (st) => st === 'dead' };
 function hintFoeState(s, f, st) { const h = s.hint; if (h && h.src === f.id && HINT_ENDS[h.id] && HINT_ENDS[h.id](st)) s.hint = null; }
 
 function updateWind(s, I) {
@@ -203,7 +208,11 @@ function stepPlay(s, I) {
     else if (e.t === 'fox' && !e.done && s.fox && s.fox.charm) s.near = { kind: 'take', ev: e.i };
   }
   if (s.near && s.near.kind === 'bow' && s.ch === 0) hint(s, 'bow');
-  if (s.ch === 0 && s.t > 9 && !s.arena) hint(s, 'wind');
+  if (s.ch === 0 && s.phase === 'play' && !s.arena && !(s.card && s.card.t < 4.4)) { // the first words anyone needs: how to walk, and which way; said again while he stands there, gone when he goes
+    const gone = s.cp > 0 || p.x > 200;
+    if (gone) { if (s.hint && s.hint.id === 'walk') s.hint = null; if (s.t > 9 && !s.hint) hint(s, 'wind'); }
+    else if (!s.hint && s.t > (s.walkT || 0)) { s.walkT = s.t + 9; s.hintsSeen.walk = 0; hint(s, 'walk'); }
+  }
   if (s.ch > 0 && !s.card && !s.arena && s.arms.length > 1 && p.arm === 'sword') hint(s, 'gift'); // on the quiet road, before anyone comes: he carries two things now
   if (p.hp <= 0 && p.st !== 'dead') die(s);
 }
@@ -232,7 +241,7 @@ function makeFoe(s, type, x, boss) {
 function startFight(s, e) {
   const boss = e.t === 'boss';
   const x0 = e.x - (boss ? 420 : 380), x1 = e.x + (boss ? 400 : 440);
-  s.arena = { ev: e.i, x0, x1, boss, clearT: 0 };
+  s.arena = { ev: e.i, x0, x1, boss, clearT: 0, t0: s.t };
   if (boss) { const f = makeFoe(s, null, e.x + 330, e.boss); f.tx = e.x + 160; s.foes.push(f); cue(s, 'boss', { boss: e.boss });
     // he says it once; after a death there is nothing left to say
     const said = s.spoken || (s.spoken = {}); s.introWords = !said[e.boss]; s.introLen = s.bossIntro = s.introWords ? speech(e.boss).end : COMBAT.bossIntro; said[e.boss] = 1; }
@@ -250,6 +259,7 @@ function wantAction(s, I) {
   const p = s.p;
   for (const k of ['dodge', 'parry', 'heavy', 'slash', 'up', 'heal', 'interact']) if (pressed(s, I, k) && (k !== 'interact' || s.near)) { p.buf = k; p.bufT = P.buffer; }
   // the parry window runs from the moment of the press, even if the ronin is still busy and the guard comes up a beat later
+  if (pressed(s, I, 'slash') || pressed(s, I, 'heavy')) s.hintsSeen.cut = 1; // he knows how
   if (pressed(s, I, 'parry')) { p.prevPress = p.pressAt ?? -9; p.pressAt = s.t; }
   if (p.bufT > 0) p.bufT -= DT; else p.buf = null;
 }
@@ -582,7 +592,7 @@ function updateFoe(s, f) {
       if (f.boss && s.bossIntro > 0) { mv = 0; f.st = 'ready'; break; } // he stands and speaks
       f.readyT -= DT * d.aggr;
       const inRange = keep ? dist < COMBAT.sight : dist <= Math.max(F.range, hold) + COMBAT.reachIn; // he steps in during the windup to close the rest
-      if (f.readyT <= 0 && inRange && !s.token && s.tokenCD <= 0 && !reading(s) && p.st !== 'dead' && s.phase === 'play') {
+      if (f.readyT <= 0 && inRange && !s.token && s.tokenCD <= 0 && !reading(s) && p.st !== 'dead' && s.phase === 'play' && !teachCut(s, f)) {
         const list = f.boss ? (f.phase === 2 ? F.p2 : F.p1) : F.moves;
         f.atk = pick(s, f.boss && (p.turtle || 0) >= 2 ? list.map((m) => [m[0], m[1] * (ATK[m[0]].red ? 4 : 1)]) : list);
         if (f.plan && list.some((m) => m[0] === f.plan)) f.atk = f.plan; f.plan = null; if (warn(s, f)) break;
