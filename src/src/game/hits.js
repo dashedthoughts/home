@@ -160,11 +160,16 @@ export function settle(o, dt) {
 export const behind = (v, g, brake) => Math.sqrt(Math.max(0, v) ** 2 + 2 * brake * Math.max(0, g));
 
 // ------------------------------------------------------------------ walls
+/** the mouth of a side road is a step in the wall and not a slope: nobody is thrown off a corner that is still two metres away. n = how many posts of the edge to look at, either way */
+export function stepped(pi, s, side, n = 2) {
+  const p = paths[pi], W = side > 0 ? p.WR : p.WL, i = Math.round((pi ? s : wrap(s)) / p.ds);
+  for (let j = i - n; j < i + n; j++) { const a = p.closed ? (j + p.n) % p.n : clamp(j, 0, p.n - 1); if (abs(W[a + 1] - W[a]) > 0.8 * p.ds) return true; }
+  return false;
+}
 /** how fast an edge moves across per metre of road, between two points either side of s. Where a road opens or ends there is no wall to measure */
 export function edgeSlope(pi, s, side, grass = true) {
   const p = paths[pi], at = pi ? s : wrap(s), one = (q) => { const z = pi ? clamp(q, 0, p.L) : wrap(q); return lookup(p, side > 0 ? p.WR : p.WL, z) + (grass && p.GL ? lookup(p, side > 0 ? p.GR : p.GL, z) : 0); };
-  // the mouth of a side road is a step in the wall and not a slope: nobody is thrown off a corner that is still two metres away
-  const W = side > 0 ? p.WR : p.WL, i = Math.round(at / p.ds); for (let j = i - 2; j < i + 2; j++) { const a = p.closed ? (j + p.n) % p.n : clamp(j, 0, p.n - 1); if (abs(W[a + 1] - W[a]) > 0.8 * p.ds) return 0; }
+  if (stepped(pi, s, side)) return 0;
   return (one(at + 2) - one(at - 2)) / 4;
 }
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */

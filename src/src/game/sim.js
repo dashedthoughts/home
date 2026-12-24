@@ -3,7 +3,7 @@
 // x = metres right of the centre line. The player can also be on a shortcut: pi = 1 or 2, with bs = distance along it.
 import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, SLOW, tuned } from './config.js';
 import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, setTravel, nudge, DT } from './physics.js';
-import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
+import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, stepped, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
 import { createPolice, UNITS } from './police.js';
 import { createRoam } from './roam.js';
 import { createDuel } from './duel.js';
@@ -172,7 +172,7 @@ export function createSim(opts = {}) {
   function fenced(c) {
     c.pin = 0; const p = paths[c.pi || 0], h = heading(c), far = c.l / 2 * Math.abs(Math.sin(h)) + c.w / 2 * Math.abs(Math.cos(h)) + 0.2; sample(p, at(c), Q); const R = Q.wr + Q.gr + FACE, L_ = Q.wl + Q.gl + FACE; if (c.x + far < R && c.x - far > -L_) return false;
     const b = boxOf(c, boxD), side = c.x > (R - L_) / 2 ? 1 : -1, s0 = b.s, vs = b.vs, vx = b.vx, u = wall(b, side, side > 0 ? R : L_, edgeSlope(c.pi || 0, at(c), side)); if (u === null) return false;
-    const far0 = b.x - c.x; if (Math.abs(far0) > 0.3) { if (c.eased === S.time) return false; c.eased = S.time; b.x = c.x + Math.sign(far0) * ASIDE(0) * 4 * STEP; } // the wall that begins behind a post moves it over, it does not throw it across
+    const far0 = b.x - c.x; if (Math.abs(far0) > 0.3 && stepped(c.pi || 0, b.s, side, 6)) { if (c.eased === S.time) return false; c.eased = S.time; b.x = c.x + Math.sign(far0) * ASIDE(0) * 4 * STEP; } // the wall that begins behind a post moves it over, it does not throw it across
     boxBack(c, b, s0); c.pin = side; if (u > 3) { jar(c, b.h, b.vs - vs, b.vx - vx, b.m); struck(c, Math.hypot(b.vs - vs, b.vx - vx)); if (u > 4 && Math.abs(c.d - S.d) < 90) emit({ type: 'clash', ...spot(b, way), sev: clamp(u / 20, 0, 1), pi: c.pi || 0, s: b.s, mat: stuff(c.pi || 0, b.s) }); }
     return true;
   }
@@ -379,7 +379,7 @@ export function createSim(opts = {}) {
   const stuff = (pi, s) => (DISTRICTS[districtAt(paths[pi], s)]?.wall === 'street' && mapId === 'tokyo' && !inTunnel(pi, s) ? 'rail' : 'stone');
   /** a change of speed of dv m/s in one blow, from the direction n. What it costs, what it shakes, and for a truly bad one the clock slows for a moment */
   function blow(A, dv, dvs, dvx, w) {
-    const full = cfg.effects !== 'reduced'; if (!S.down && full) jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { if (!S.down) S.tipR = S.tipRv = 0; if (dv > DOWN && !S.down && S.count <= 0 && !S.over) fall(-Math.sign(w.nx * (Math.abs(w.nx) > 0.2)) || (S.x > 0 ? -1 : 1)); }
+    const full = cfg.effects !== 'reduced'; if (!S.down && full) jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { if (!S.down) S.tipR = S.tipRv = 0; if (dv > (dv < 0.28 * S.vWas ? 18 : DOWN) && !S.down && S.count <= 0 && !S.over) fall(-Math.sign(w.nx * (Math.abs(w.nx) > 0.2)) || (S.x > 0 ? -1 : 1)); }
     const sev = clamp(dv / 24, 0, 1); S.daze = Math.max(S.daze, clamp((dv - 6) * 0.022, 0, 0.32)); // an arcade racer: you are back in it at once
     if (full) { S.B.pRate += clamp((dvs * Math.cos(A.h) + dvx * Math.sin(A.h)) * 0.07, -1.1, 1.1); S.B.rRate += clamp(-(dvx * Math.cos(A.h) - dvs * Math.sin(A.h)) * 0.09, -1, 1); S.B.hRate += clamp(dv * 0.03, 0, 0.5); }
     jolt(0.03 + 0.3 * sev + 0.2 * clamp((dv - 20) / 18, 0, 1)); if (dv > 20 && full && S.time - S.beatT > 8) { S.beatT = S.time; S.slow = Math.max(S.slow || 0, 0.05 + 0.07 * sev); }
@@ -389,7 +389,7 @@ export function createSim(opts = {}) {
   }
 
   /** a motorbike that hits something hard does not ride away from it: the front digs in, the back comes up, and it goes down on its side and slides until the road has stopped it */
-  const DOWN = 12; // m/s in one blow
+  const DOWN = 12; // m/s in one blow. A long flat scrape takes half as much again
   function fall(side) { S.down = 1e-4; S.downV = S.vWas || 0; S.again = 0; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = 0; S.jam = S.tryT = 0; emit({ type: 'down' }); }
   function fallen(dt) {
     const B = S.B, t = (S.down += dt), ease = (a, b) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, V = Math.abs(B.V);
@@ -400,8 +400,19 @@ export function createSim(opts = {}) {
     const back = S.roam && Math.cos(B.phi + B.beta) < 0; still(Math.max(3, Math.min(17, S.downV * 0.5))); if (back) B.phi = Math.PI; S.down = S.tipR = S.tipP = 0; S.safe = Math.max(S.safe, 1.2); emit({ type: 'up' });
   }
 
+  /** two wheels are thin: what only catches the corner of a car's tail is knocked aside and goes by, wobbling and a little slower. ov = how much of the two is in line */
+  const GRAZE = 0.5; // metres
+  function graze(o, dt) {
+    const mine = S.pi ? S.bs : S.d, half = (across(o) + S.car.w) / 2, n = Math.sign(S.x - o.x) || 1, ov = half - Math.abs(S.x - o.x), V = S.B.V * Math.cos(S.B.phi), g = (at(o) - mine) * Math.sign(V), len = (along(o) + S.car.l) / 2, close = Math.abs(V - o.V);
+    if (S.by === o && S.time - S.byT < 0.6 && ov > -0.1 && Math.abs(g) < len + 1) { if (dt && ov > 0) { S.x += n * Math.min(ov, 7 * dt); S.rubs = { t: S.time, ds: 0, x: -n * S.car.w / 2, v: close, mat: 'car' }; } return true; }
+    if (!dt || ov <= 0 || ov > GRAZE || close < 6 || (V - o.V) * Math.sign(V) < 0 || g > len + close * dt || g < len - 1.5 || (n > 0 ? P.wr + (P.gr || 0) - o.x : o.x + P.wl + (P.gl || 0)) < half + S.car.w / 2 + 0.2) return false;
+    const B = S.B, dv = Math.min(8, Math.abs(B.V) * (0.05 + 0.2 * ov)), ds = Math.sign(V) * S.car.l * 0.4, cost = blow(boxA, dv, -Math.sign(V) * dv, 0, { ns: Math.sign(V), nx: -n * 0.6 }); S.by = o; S.byT = S.time;
+    B.V -= Math.sign(B.V) * dv; B.wob = Math.max(B.wob, 0.45); B.leanR += n * 1.2; if (B.V * Math.sin(B.phi) * n < 0) setTravel(B, B.V * Math.cos(B.phi), 0); o.lastHit = S.time; lose();
+    emit({ type: 'hit', sev: 0.25, side: true, hard: false, cost, ds, x: S.x - n * S.car.w / 2, ns: Math.sign(V), nx: -n * 0.6, cs: ds, cx: -n * S.car.w / 2, h: B.phi + B.beta, slip: close, s: mine, pi: S.pi, dvs: -Math.sign(V) * dv, dvx: 0, dv, mat: 'car', who: o.name || o.kind, of: o.id, idx: o.idx, bs: -Math.sign(V) * o.l / 2, bx: n * o.w / 2, bh: heading(o), u: close, m: o.mass || 1, cop: o.kind === 'cop' }); return true;
+  }
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
+    if (S.car.bike && !S.down && !S.over && graze(o, dt)) return 0;
     const A = meBox(), b = boxOf(o, boxB); const folk = !S.car.bike && o.kind !== 'rival' && o.kind !== 'cop'; if (folk) { A.m *= PLOUGH; b.m = light(b.m); } else if (!S.car.bike && o.kind === 'cop') A.m *= PUNCH; const sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
     if (hit > 0 || Math.abs(way.slip) > 3) S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat: 'car' };
@@ -515,7 +526,7 @@ export function createSim(opts = {}) {
     S.off = path.GL ? clamp(out / 1.5, 0, 1) : 0; S.sand = false;
     if (!S.off) return;
     S.sand = (r ? path.SR : path.SL)[Math.min(path.n, Math.round(lapS() / path.ds))] > 0.5;
-    const B = S.B; if (B.V > (S.sand ? 13 : 16)) B.V = Math.max(S.sand ? 13 : 16, B.V - S.off * (S.sand ? 7 + 0.2 * B.V : 3 + 0.13 * B.V) * dt);
+    const B = S.B, low = S.sand ? 18 : 16, back = S.again > 0 && inp.throttle > 0.5 ? 0.3 : 1; if (B.V > low) B.V = Math.max(low, B.V - S.off * back * (S.sand ? 7 + 0.2 * B.V : 3 + 0.13 * B.V) * dt); // off the barrier behind it with your foot down it lets you out: you have paid already
   }
 
   /** where the post stands that parts the lap from the way off it: metres from the middle */
@@ -757,7 +768,7 @@ export function createSim(opts = {}) {
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
     if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.5; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
     if (S.kerb) env.grip *= 0.96;
-    if (S.off) env.grip *= 1 - 0.35 * S.off;
+    if (S.off) env.grip *= 1 - 0.35 * S.off * (S.again > 0 ? 0 : S.sand ? clamp((B.V - 12) / 25, 0.3, 1) : 1); // slow in the gravel, or just off a barrier, the tyres dig in and turn you back to the road
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing;
     // Off is off: with no assist nothing here touches the wheel. On, it is a hand worth less than half the lock that follows the lane and catches slides.
     // Zen, and the roll-out after the flag, get a whole chauffeur.
