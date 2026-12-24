@@ -50,7 +50,7 @@ html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: non
 .gamebar svg, .turnhint svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .gamebar > :hover { background: var(--bar-bg-on, color-mix(in srgb, currentColor 18%, transparent)); }
 .gamebar > :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-@container (max-width: 272px) { .gamebar > .gamebar__out { padding: 0 6px; gap: 4px; } }
+@container (max-width: 272px) { .gamebar.gamebar > .gamebar__out { padding: 0 6px; gap: 4px; font-size: .8125rem; letter-spacing: 0; } }
 @container (max-width: 430px) { .gamebar__more { display: none; } } /* no room for all the words: the pictures say it, and only the way out keeps its name */
 
 /* ---------- the one line about turning the phone (TurnHint.jsx) ---------- */
