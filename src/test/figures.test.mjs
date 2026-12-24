@@ -35,6 +35,6 @@ if (process.argv[1]?.endsWith('figures.test.mjs')) {
   for (const [k, w] of Object.entries(SHEET)) { const m = measure(CARS[k]); console.log(k.padEnd(10), cell(m.t100, w.t100), cell(m.t200, w.t200), cell(m.mile, w.mile), cell(m.top, w.top, 0), cell(m.stop, w.stop, 1), cell(m.g, w.g), `${m.g250.toFixed(2)}, ${m.stop200.toFixed(0)}, ${m.t300 ? m.t300.toFixed(1) : 'never'}`); }
   // and the air: what a car pulls beyond its standing grip grows with the square of its speed
   for (const c of Object.values(CARS)) { const at = (v) => gripAt(c, v, { grip: 1 }) - c.grip; assert.ok(Math.abs(at(80) - 4 * at(40)) < 1e-9); }
-  for (const k of Object.keys(CARS)) assert.ok(SHEET[k], `${k} has no figures`);
+  for (const [k, c] of Object.entries(CARS)) { const w = SHEET[k], [, kg, s, kmh, g] = c.papers; assert.ok(w, `${k} has no figures`); assert.deepEqual([s, kmh, g], [w.t100, w.top, w.g], `the garage says something else about ${k}`); assert.ok(Math.abs(c.mass * 1000 - kg - 80) < 25, `${k} is not the weight it says, and a driver`); }
   assert.equal(bad, 0, `${bad} figures are more than 5 percent out`); console.log('FIGURES: every car does what its papers say, within 5 percent');
 }

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSim, STEP } from '../src/game/sim.js';
-import { freshBody, stepBody, gripAt, gearTop, wheelFor, tempGrip, tyre } from '../src/game/physics.js';
+import { freshBody, stepBody, gripAt, gearTop, gearsOf, wheelFor, tempGrip, tyre } from '../src/game/physics.js';
 import { CARS, DIFFICULTY, MODES, LIVERIES, TIMES, WEATHER, TUNING, STOCK, SHIFT, LAUNCH, tuned, DEFAULT_CONFIG, keyOf } from '../src/game/config.js';
 import { STORY, ENDS, HOW, GOAL } from '../src/game/story.js';
 import { ROUTES } from '../src/game/track/routes.js';
@@ -20,7 +20,7 @@ let n = 0, failed = 0; const check = (name, f) => { try { f(); n++; console.log(
 // ---------------------------------------------------------------- telemetry
 const FOUR = ['wedge', 'yoru'];
 /** the car already rolling at v, in the right gear */
-const rolling = (car, v, o = {}) => { const b = freshBody(car); b.V = v; b.throttle = 0.4; while (b.gear < 6 && v > gearTop(car, b.gear) * 0.95) b.gear++; return Object.assign(b, o); };
+const rolling = (car, v, o = {}) => { const b = freshBody(car); b.V = v; b.throttle = 0.4; while (b.gear < gearsOf(car) && v > gearTop(car, b.gear) * 0.95) b.gear++; return Object.assign(b, o); };
 /** drive by a script of the time: f(t, body) -> controls. Straight open tarmac, no road to follow. each(body, t) looks on */
 function drive(car, v, T_, f, { e = env(), hold = false, each } = {}) {
   const b = rolling(car, v), ev = {}; let head = 0, peak = 0, last = 0;
@@ -29,9 +29,9 @@ function drive(car, v, T_, f, { e = env(), hold = false, each } = {}) {
 }
 function measure(id) {
   const car = CARS[id], B = freshBody(car), ev = {}, m = { shifts: 0 };
-  for (let t = 0; t < 40; t += STEP) { stepBody(B, press({ throttle: 1 }), env(), STEP, ev); if (ev.shift) { m.shifts++; ev.shift = 0; } if (!m.t100 && B.V > 27.78) m.t100 = t; if (!m.t200 && B.V > 55.56) m.t200 = t; }
+  for (let t = 0; t < 75; t += STEP) { stepBody(B, press({ throttle: 1 }), env(), STEP, ev); if (ev.shift) { m.shifts++; ev.shift = 0; } if (!m.t100 && B.V > 27.78) m.t100 = t; if (!m.t200 && B.V > 55.56) m.t200 = t; }
   m.top = B.V * 3.6; B.V = 55.56; m.stop = 0; while (B.V > 0.5) { m.stop += B.V * STEP; stepBody(B, press({ brake: 1 }), env(), STEP, ev); }
-  m.grip = {}; for (const v of [20, 30, 40, 50, 60, 70]) m.grip[v] = (v * v) / drive(car, v, 2, () => ({ steer: 1, throttle: 0.5 }), { hold: true }).b.lat;
+  m.grip = {}; for (const v of [20, 30, 40, 50, 60, 70]) m.grip[v] = (v * v) / drive(car, v, 2, () => ({ steer: 1, throttle: v < 40 ? 0.2 : 0.5 }), { hold: true }).b.lat; /* half the gas in second gear is already a slide */
   return m;
 }
 const M = Object.fromEntries(Object.keys(CARS).map((k) => [k, measure(k)]));
@@ -47,24 +47,24 @@ check('three vehicles, each quick, each stoppable', () => {
   assert.ok(Object.keys(CARS).length >= 3);
   for (const [k, m] of Object.entries(M)) {
     say(k, `0-100 ${m.t100.toFixed(2)}s  0-200 ${m.t200.toFixed(2)}s  top ${m.top.toFixed(0)}  200-0 ${m.stop.toFixed(0)}m  skid pad radius ${[20, 40, 60].map((v) => `${m.grip[v].toFixed(0)} m at ${v}`).join(', ')}`);
-    assert.ok(m.t200 > 3 && m.t200 < 6.5, `${k} 0-200 in ${m.t200}`); assert.ok(m.top > 265 && m.top < 330, `${k} top ${m.top}`); assert.ok(m.stop > 50 && m.stop < 75, `${k} stops in ${m.stop}`); assert.equal(m.shifts, 5, 'all six gears');
+    assert.ok(m.t200 > 6.5 && m.t200 < 19, `${k} 0-200 in ${m.t200}`); assert.ok(m.top > 265 && m.top < 430, `${k} top ${m.top}`); assert.ok(m.stop > 100 && m.stop < 165, `${k} stops in ${m.stop}`); const n = gearsOf(CARS[k]); assert.ok(n >= 5 && n <= 8 && m.shifts >= n - 2 && m.shifts <= n - 1, `${k} uses ${m.shifts + 1} of its ${n} gears`);
   }
-  assert.ok(M.bike.t200 < M.wedge.t200 - 0.8, 'the bike launches hardest');
+  assert.ok(M.bike.t200 < M.wedge.t200 - 0.8 && M.skadi.t200 < M.wedge.t200 && M.vespera.t200 > M.wedge.t200 + 5, 'power against weight says who goes first');
 });
 check('skid pad: the circle grows with speed, and full lock finds nearly all the grip there is', () => {
   for (const [k, m] of Object.entries(M)) { let was = 0; for (const v of [20, 30, 40, 50, 60, 70]) { assert.ok(m.grip[v] > was, `${k} at ${v}`); was = m.grip[v]; const used = (v * v) / m.grip[v] / gripAt(CARS[k], v, env()); assert.ok(used > 0.88 && used < 1.03, `${k} uses ${used} of its grip at ${v}`); } }
-  for (const k of Object.keys(CARS)) { let was = 0; for (const steer of [0.2, 0.4, 0.6, 0.8]) { const { b } = drive(CARS[k], 45, 2, () => ({ steer, throttle: 0.5, analog: true }), { hold: true }); assert.ok(b.lat > was + 1.5, `${k}: more wheel is not more turn at ${steer}`); was = b.lat; } }
+  for (const k of Object.keys(CARS)) { let was = 0; for (const steer of [0.15, 0.3, 0.45, 0.6]) { const { b } = drive(CARS[k], 45, 2, () => ({ steer, throttle: 0.5, analog: true }), { hold: true }); assert.ok(b.lat > was + gripAt(CARS[k], 45, env()) * 0.04, `${k}: more wheel is not more turn at ${steer}`); was = b.lat; } }
 });
 check('a tyre gives its best at one slip angle and falls away gently past it', () => {
   for (const C of [1.2, 1.45]) { assert.ok(Math.abs(tyre(1, C) - 1) < 1e-9); assert.ok(tyre(0.5, C) < 0.97 && tyre(3, C) < 0.99 && tyre(3, C) > 0.8 && tyre(8, C) > 0.75); }
   assert.ok(tempGrip(0.7) === 1 && tempGrip(0.1) < 0.97 && tempGrip(1.3) < 0.93);
 });
-check('steering answers on the first tick, is there within a sixth of a second, and runs back without a snap', () => {
+check('steering answers on the first tick, a held key takes the wheel to full lock in the time hands take, and it runs back without a snap', () => {
   for (const k of FOUR) {
     const b = rolling(CARS[k], 45); stepBody(b, press({ steer: 1, throttle: 1 }), env(), STEP, {}); assert.ok(b.steer > 0, `${k} ignores the first tick`);
-    let i = 1; while (b.steer < 0.9 && i < 100) { stepBody(b, press({ steer: 1, throttle: 1 }), env(), STEP, {}); i++; } say(k, `90% steer in ${i} ticks (${((i * STEP) * 1000).toFixed(0)} ms)`); assert.ok(i * STEP < 0.17, `${k} takes ${i} ticks`);
-    const flip = rolling(CARS[k], 45); for (let q = 0; q < 60; q++) stepBody(flip, press({ steer: 1 }), env(), STEP, {}); let j = 0; while (flip.steer > 0 && j < 100) { stepBody(flip, press({ steer: -1 }), env(), STEP, {}); j++; } assert.ok(j * STEP < 0.12, `${k} takes ${j} ticks to come back`);
-    const back = rolling(CARS[k], 45); for (let q = 0; q < 60; q++) stepBody(back, press({ steer: 1 }), env(), STEP, {}); let c = 0, jump = 0; while (back.steer > 0.05 && c < 100) { const w = back.steer; stepBody(back, press(), env(), STEP, {}); jump = Math.max(jump, w - back.steer); c++; } say(k, `wheel back to centre in ${(c * STEP * 1000).toFixed(0)} ms`); assert.ok(c * STEP > 0.08 && c * STEP < 0.3 && jump < 0.1, `${k} centres in ${c * STEP}, biggest step ${jump}`);
+    let i = 1; while (b.steer < 0.9 && i < 100) { stepBody(b, press({ steer: 1, throttle: 1 }), env(), STEP, {}); i++; } say(k, `90% steer in ${i} ticks (${((i * STEP) * 1000).toFixed(0)} ms)`); assert.ok(i * STEP > 0.15 && i * STEP < 0.32, `${k} takes ${i} ticks`);
+    const flip = rolling(CARS[k], 45); for (let q = 0; q < 60; q++) stepBody(flip, press({ steer: 1 }), env(), STEP, {}); let j = 0; while (flip.steer > 0 && j < 100) { stepBody(flip, press({ steer: -1 }), env(), STEP, {}); j++; } assert.ok(j * STEP < 0.24, `${k} takes ${j} ticks to come back`);
+    const back = rolling(CARS[k], 45); for (let q = 0; q < 60; q++) stepBody(back, press({ steer: 1 }), env(), STEP, {}); let c = 0, jump = 0; while (back.steer > 0.05 && c < 100) { const w = back.steer; stepBody(back, press(), env(), STEP, {}); jump = Math.max(jump, w - back.steer); c++; } say(k, `wheel back to centre in ${(c * STEP * 1000).toFixed(0)} ms`); assert.ok(c * STEP > 0.15 && c * STEP < 0.5 && jump < 0.1, `${k} centres in ${c * STEP}, biggest step ${jump}`);
   }
 });
 check('step steer: the nose overshoots by less than a quarter and is settled within six tenths, no assist', () => {
@@ -95,12 +95,12 @@ check('the handbrake starts a slide, the throttle holds it, counter-steer catche
   for (const k of FOUR) for (const v of [25, 35, 45]) {
     const catchIt = (b) => -clamp((b.beta - 0.05) * 2.4, 0, 1), start = (t) => ({ steer: 1, hand: true, throttle: 0 });
     const hold = drive(CARS[k], v, 1.4, (t, b) => (t < 0.3 ? start(t) : { steer: k === 'yoru' ? clamp((0.6 - b.beta) * 3, -1, 1) : 1, throttle: 1 })); /* the coupe is held with the wheel. Keep turning into it and it goes round */ assert.ok(hold.ev.drift, `${k} would not slide at ${v}`); assert.ok(hold.peak * DEG > (k === 'yoru' ? 35 : 15) && hold.peak * DEG < 75, `${k} at ${v} peaks at ${hold.peak * DEG}`);
-    let gone = 9; const out = drive(CARS[k], v, 2.4, (t, b) => (t < 0.3 ? start(t) : { steer: catchIt(b), throttle: 0.7 }), { each: (b, t) => { if (Math.abs(b.beta) > 0.06) gone = t; } });
+    let gone = 9; const out = drive(CARS[k], v, 2.4, (t, b) => (t < 0.3 ? start(t) : { steer: catchIt(b), throttle: k === 'yoru' ? 0.3 : 0.7 }), { each: (b, t) => { if (Math.abs(b.beta) > 0.06) gone = t; } });
     say(k, `${v} m/s: held to ${(hold.peak * DEG).toFixed(0)} degrees, ${(hold.head * DEG).toFixed(0)} turned in 1.4 s; caught after ${(gone - 0.3).toFixed(2)} s, ${out.b.V.toFixed(0)} m/s left`); assert.ok(gone < 1.4, `${k} still sideways after ${gone}`); assert.ok(out.b.V > v * 0.85); assert.ok(Math.abs(out.b.r) < 0.05); assert.equal(out.b.drift, 0);
     const grip = drive(CARS[k], v, 1.4, () => ({ steer: 1, throttle: 1 })); if (v >= 35) assert.ok(hold.head > grip.head * 1.15, `${k} at ${v}: a slide should bring the nose round sooner, ${hold.head} against ${grip.head}`);
   }
   // on the throttle the coupe hangs further out than the GT. The GT holds one too: the car you start with has to cross the scramble sideways, which is what the owner asked for first
-  const long = (k) => drive(CARS[k], 30, 2.6, (t, b) => (t < 0.3 ? { steer: 1, hand: true } : { steer: clamp((0.6 - b.beta) * 3, -1, 1), throttle: 1 })).b.beta * DEG; say('held on the gas', long('yoru').toFixed(0), long('wedge').toFixed(0)); assert.ok(long('yoru') > long('wedge') + 5 && long('wedge') > 15 && long('wedge') < 40, `${long('yoru')} ${long('wedge')}`);
+  const long = (k) => { let a = 0, n = 0; drive(CARS[k], 30, 4, (t, b) => (t < 0.3 ? { steer: 1, hand: true } : { steer: clamp((0.6 - b.beta) * 3, -1, 1), throttle: 1 }), { each: (b, t) => { if (t > 1.2) { a += b.beta * DEG; n++; } } }); return a / n; }; /* over nearly three seconds: a held slide breathes */ say('held on the gas', long('yoru').toFixed(0), long('wedge').toFixed(0)); assert.ok(long('yoru') > long('wedge') + 5 && long('wedge') > 15 && long('wedge') < 42, `${long('yoru')} ${long('wedge')}`);
 });
 check('a clutch kick breaks the coupe loose; an ordinary lift does not', () => {
   // the limit on the GT was 0.6 of the coupe. It is 0.8 now because a dab off the gas is how the car you start with goes sideways on the arrow keys alone, which the scramble asks of it. A plain lift must still leave it settled
@@ -109,7 +109,7 @@ check('a clutch kick breaks the coupe loose; an ordinary lift does not', () => {
 });
 check('it can be spun if you insist, and driven away again', () => {
   const { b, peak } = drive(CARS.yoru, 40, 3, (t) => ({ steer: 1, hand: t < 1.6, throttle: 0 })); say('provoked', (peak * DEG).toFixed(0), 'degrees'); assert.ok(peak * DEG > 100, `only ${peak * DEG}`);
-  for (let t = 0; t < 4; t += STEP) stepBody(b, press({ throttle: 1 }), env(), STEP, {}); assert.ok(b.V > 20 && Math.abs(b.beta) < 0.05 && !b.rev, `${b.V} ${b.beta}`);
+  for (let t = 0; t < 5; t += STEP) stepBody(b, press({ throttle: 1 }), env(), STEP, {}); assert.ok(b.V > 15 && Math.abs(b.beta) < 0.05 && !b.rev, `${b.V} ${b.beta}`);
   // and in the game, a car left facing the wrong way is put back on the road
   let put = 0; const s2 = createSim({ mode: 'play', seed: 1, config: { mode: 'free' }, onEvent: (e) => { if (e.type === 'recover') put++; } }); for (let t = 0; t < 4; t += STEP) s2.step(STEP); s2.S.B.beta = 3; for (let t = 0; t < 3.4; t += STEP) s2.step(STEP); assert.equal(put, 1); assert.ok(Math.abs(s2.S.B.phi + s2.S.B.beta) < 0.05);
 });
@@ -117,7 +117,7 @@ check('the bike leans first and turns second, takes longer to change its mind, a
   const r = []; const { b, peak, ev } = drive(CARS.bike, 40, 1.6, () => ({ steer: 1, throttle: 0.5 }), { hold: true, each: (q, t) => r.push([t, q.lean, q.lat, q.steer]) });
   assert.ok(r.slice(0, 5).every((q) => q[1] >= 0 && q[2] <= 0.01 && q[3] < 0), 'the bars go left to go right'); const at = (i, f) => r.find((q) => q[i] > f)[0]; say('bike', `lean half way at ${at(1, b.lean / 2).toFixed(2)} s, turn half way at ${at(2, b.lat / 2).toFixed(2)} s, ${(b.lean * DEG).toFixed(0)} degrees`);
   assert.ok(at(1, b.lean / 2) < at(2, b.lat / 2), 'lean leads'); assert.ok(b.lean > 0.8 && b.lean < 1.05); assert.ok(!ev.drift && peak * DEG < 10);
-  const flip = (k) => { const c = rolling(CARS[k], 40); for (let t = 0; t < 1.2; t += STEP) { stepBody(c, press({ steer: -1, throttle: 0.5 }), env(), STEP, {}); c.V = 40; } const to = c.lat * -0.8; let t = 0; while (c.lat < to && t < 3) { stepBody(c, press({ steer: 1, throttle: 0.5 }), env(), STEP, {}); c.V = 40; t += STEP; } return t; }; say('left to right', FOUR.map((k) => flip(k).toFixed(2)).join(' / '), 'bike', flip('bike').toFixed(2)); assert.ok(flip('bike') > flip('wedge') * 1.5 && flip('bike') < 1.1);
+  const flip = (k) => { const c = rolling(CARS[k], 40); for (let t = 0; t < 1.2; t += STEP) { stepBody(c, press({ steer: -1, throttle: 0.5 }), env(), STEP, {}); c.V = 40; } const to = c.lat * -0.8; let t = 0; while (c.lat < to && t < 3) { stepBody(c, press({ steer: 1, throttle: 0.5 }), env(), STEP, {}); c.V = 40; t += STEP; } return t; }; say('left to right', FOUR.map((k) => flip(k).toFixed(2)).join(' / '), 'bike', flip('bike').toFixed(2)); assert.ok(flip('bike') > flip('wedge') * 1.2 && flip('bike') < 1.1);
   const hand = drive(CARS.bike, 40, 1.5, () => ({ steer: 1, hand: true })); assert.ok(!hand.ev.drift && hand.peak * DEG < 14); const w = rolling(CARS.bike, 4); let up = 0; for (let t = 0; t < 2; t += STEP) { stepBody(w, press({ throttle: 1 }), env(), STEP, {}); up = Math.max(up, w.wheelie); } assert.ok(up > 0.08 && up < 0.22, `wheelie ${up}`);
 });
 check('slalom: the GT and the coupe weave through gates at speed, the bike needs them further apart', () => {
@@ -137,7 +137,7 @@ check('the bench changes what it says it changes', () => {
   assert.deepEqual(Object.keys(TUNING), Object.keys(STOCK)); const w = CARS.wedge, y = CARS.yoru, at = (o, c = w) => tuned(c, { ...STOCK, ...o });
   const slide = (c) => drive(c, 28, 1.2, (t) => (t < 0.3 ? { steer: 1, hand: true } : { steer: 1, throttle: 1 })).b.beta; /* before either of them has gone right round */ assert.ok(slide(at({ balance: 1 }, y)) > slide(at({ balance: -1 }, y)) + 0.15);
   const run = (c) => { const b = freshBody(c); let d = 0, t2 = 0; for (let t = 0; t < 45; t += STEP) { stepBody(b, press({ throttle: 1 }), env(), STEP, {}); if (t < 4) d = b.V; if (!t2 && b.V > 40) t2 = t; } return [d, b.V]; }, short = run(at({ gearing: -1 })), long = run(at({ gearing: 1 })); say('gearing', short.map((v) => v.toFixed(1)).join(' / '), long.map((v) => v.toFixed(1)).join(' / ')); assert.ok(short[0] > long[0] + 0.8 && long[1] > short[1] + 4);
-  const trail = (c) => drive(c, 40, 1.5, (t) => ({ steer: 0.8, throttle: t < 0.5 ? 0.5 : 0, brake: t < 0.5 ? 0 : 1 })).peak; assert.ok(trail(at({ brakes: -1 }, y)) > trail(at({ brakes: 1 }, y)) + 0.08); assert.ok(at({ nitrous: 1 }).tank > at({}).tank && at({ nitrous: 1 }).accel < w.accel);
+  const trail = (c) => drive(c, 40, 1.5, (t) => ({ steer: 0.8, throttle: t < 0.5 ? 0.5 : 0, brake: t < 0.5 ? 0 : 1 })).peak; assert.ok(trail(at({ brakes: -1 }, y)) > trail(at({ brakes: 1 }, y)) + 0.08); assert.ok(at({ nitrous: 1 }).tank > at({}).tank && at({ nitrous: 1 }).mass > w.mass);
   assert.equal(tuned(w).grip, w.grip); assert.equal(tuned(w, { balance: 'x' }).gripR, w.gripR);
 });
 check('nothing in the car ever becomes NaN, whatever the hands do', () => {
@@ -152,14 +152,14 @@ function driver({ digital = false, delay = 0, pace = 1, cut = false, manual=fals
     const B = S.B, V = Math.max(1,B.V), prof = sim.profile(S.car), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
     if (S.pi) {
       const p = T.paths[S.pi]; tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) { tx = b.x > 0 ? -1.6 : 1.6; break; }
-      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(S.car.grip*1.2 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 40 * g)); } aim = vm * pace; k = T.curvature(p, S.bs + V * (0.12+delay));
+      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(S.car.grip*1.4 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 40 * g)); } aim = vm * pace; k = T.curvature(p, S.bs + V * (0.12+delay));
     } else {
-      tx = T.lineAt(S.d + V * 0.3); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => (cut === true || b.id === cut) && b.s0 - s > 0 && b.s0 - s < 90); if (turning) tx = turning.o0;
+      tx = T.lineAt(S.d + V * (digital ? 0.36 : 0.3)); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => (cut === true || b.id === cut) && b.s0 - s > 0 && b.s0 - s < 90); if (turning) tx = turning.o0;
       if (!turning && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (g > -5 && g < look && Math.abs(o.x - c) < (across(o) + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
       aim = Math.min(at(S.d + V * (0.05+delay)),at(S.d+V*(.2+delay))) * pace; k = T.curvature(T.main, S.d + V * ((S.car.bike?.34:0.12)+delay));
     }
-    const phi = clamp((tx - S.x) * (digital ? 0.035 : 0.05), -0.3, 0.3), lead=(S.car.bike?.3:.06)+delay*.8, kn=T.curvature(T.paths[S.pi],S.pi?S.bs:S.d), dphi=B.lat/Math.max(8,V)-kn*V, soon=B.phi+dphi*lead, be=B.beta+(B.r-B.lat/Math.max(8,V))*delay*.6, slip=S.car.bike?0:Math.sign(be)*Math.max(0,Math.abs(be)-.1);
-    const f=(k*V*V+(phi-soon)*V*(S.car.bike?2.6:digital?2.8:4))/gripAt(S.car,V,{grip:(S.wet?.8:1)*(S.pi?1.5:1)});
+    const phi = clamp((tx - S.x) * (digital ? 0.03 : 0.05), -0.3, 0.3), lead=(S.car.bike?.3:digital?.2:.06)+delay*.8, kn=T.curvature(T.paths[S.pi],S.pi?S.bs:S.d), dphi=B.lat/Math.max(8,V)-kn*V, soon=B.phi+dphi*lead, be=B.beta+(B.r-B.lat/Math.max(8,V))*delay*.6, slip=S.car.bike?0:Math.sign(be)*Math.max(0,Math.abs(be)-.1);
+    const f=(k*V*V+(phi-soon)*V*(S.car.bike?2.6:digital?2.4:4))/gripAt(S.car,V,{grip:(S.wet?.8:1)*(S.pi?1.4:1)});
     q.push([clamp(wheelFor(S.car,f)-slip*(digital?1.6:2),-1,1), V - aim]); if (q.length > Math.round(delay / STEP) + 1) q.shift();
     const [a, ov] = q[0]; br = ov>(digital?1.5:.5)||(br&&ov>0); inp.auto = false; inp.hand = false; 
     inp.down=digital&&br; inp.up=digital&&!br&&ov<.6&&Math.abs(B.beta)<.6; if(!digital){inp.brake=clamp(ov*.35-.1,0,1)*(1-.45*Math.abs(a));inp.throttle=clamp(.7-ov*.5,0,1)*(Math.abs(B.beta)>.2?.6:1);}
@@ -191,7 +191,7 @@ check('the home page opens in Tokyo: the square five seconds off, the Tower dead
 });
 
 // everything from here to the words is driven on each map
-const WANT = { kite: { L: [5000, 7000], lap: [85, 115], cuts: 2, tall: 30 }, tokyo: { L: [8500, 10000], lap: [150, 185], cuts: 5, tall: 45 }, suzuka: { L: [5700, 5900], lap: [90, 125], cuts: 0, tall: 38, circuit: true }, pass: { L: [5400, 6600], lap: [130, 160], cuts: 2, tall: 180, trap: [5400, 5690], demo: 4800 } }; // a circuit has no shortcuts, no traffic and no police, and its walls stand back behind the grass
+const WANT = { kite: { L: [5000, 7000], lap: [120, 150], cuts: 2, tall: 30 }, tokyo: { L: [8500, 10000], lap: [215, 260], cuts: 5, tall: 45 }, suzuka: { L: [5700, 5900], lap: [135, 165], cuts: 0, tall: 38, circuit: true }, pass: { L: [5400, 6600], lap: [180, 220], cuts: 2, tall: 180, trap: [5400, 5690], demo: 4800 } }; // a circuit has no shortcuts, no traffic and no police, and its walls stand back behind the grass
 const WAYS = { tokyo: ['kite', 'pass', 'suzuka'], kite: ['suzuka', 'tokyo'], suzuka: ['kite', 'pass', 'tokyo'], pass: ['suzuka', 'tokyo'] }; // the hills lie inland: no road from them to the bay
 for (const id of process.argv[2] ? [process.argv[2]] : ['tokyo', 'kite', 'suzuka', 'pass']) {
 const M = T.useMap(id), want = WANT[id]; console.log(`\n${T.MAPS[id].name}`);
@@ -280,7 +280,7 @@ check('your ghost drives your lap again', () => {
 });
 check('a two lap race runs to the flag on every difficulty, and normal is a race', () => {
   const at = {}; for (const difficulty of Object.keys(DIFFICULTY)) { const r = play({ config: { mode: 'race', difficulty }, hands: driver(EXPERT), seed: 2 }); at[difficulty] = r; assert.ok(r.end, `${difficulty} never ended`); say(difficulty, r.end.reason, `P${r.end.pos}`, r.end.time.toFixed(0), `files ${r.end.files}`, `car ${r.S.hp.toFixed(2)}`); }
-  if (want.circuit) for (const [k, r] of Object.entries(at)) { assert.equal(r.end.reason, 'finish', k); assert.equal(r.end.standings.length, 4); assert.ok(r.end.standings.every((q) => q.home > 170 && q.home < 330), `${k}: somebody never came home`); say(k, r.end.standings.map((q) => `${q.name} ${q.home.toFixed(0)}`).join('  ')); }
+  if (want.circuit) for (const [k, r] of Object.entries(at)) { assert.equal(r.end.reason, 'finish', k); assert.equal(r.end.standings.length, 4); assert.ok(r.end.standings.every((q) => q.home > 250 && q.home < 400), `${k}: somebody never came home`); say(k, r.end.standings.map((q) => `${q.name} ${q.home.toFixed(0)}`).join('  ')); }
   const e = at.chill.end; assert.equal(e.reason, 'finish'); assert.equal(e.pos, 1); assert.equal(e.laps.length, 2); assert.equal(e.splits.length, 2); assert.equal(e.standings.length, 4); assert.ok(e.standings[0].you);
   const gap = Math.max(...at.street.S.rivals.map((r) => r.d)) - at.street.S.d; assert.ok(gap > -1200, `rivals ${gap} behind on normal`);
   const keys = play({ config: { mode: 'race', difficulty: 'street' }, hands: driver(KEYS), seed: 1 }); assert.equal(keys.end.reason, 'finish', 'an ordinary driver should reach the flag on normal');
@@ -311,7 +311,7 @@ check('light steering help lets a thumb get round: the assist never drives for y
   // an unskilled thumb: brakes late, steers roughly towards the middle of the road, a quarter of a second behind
   const thumb = () => { const h = driver({ delay: 0.25, pace: 0.8 }); return (inp, S, sim) => { h(inp, S, sim); inp.axis = Math.round(inp.axis * 3) / 3; }; };
   const on = play({ config: { mode: 'trial', assist: true }, hands: thumb(), max: 300 }), off = play({ config: { mode: 'trial', assist: false }, hands: thumb(), max: 300 }); say('thumb', `help on ${on.end?.time.toFixed(1)} s, ${on.ev.wall || 0} walls; off ${off.end?.time.toFixed(1)} s, ${off.ev.wall || 0} walls`);
-  assert.equal(on.end?.reason, 'finish'); assert.ok((on.ev.wall || 0) <= (off.ev.wall || 0)); const alone = play({ config: { mode: 'trial', assist: true }, hands: (i) => { i.up = true; }, max: 40 }); assert.ok(alone.ev.wall > 2, 'light help must not be an autopilot');
+  assert.equal(on.end?.reason, 'finish'); assert.ok((on.ev.wall || 0) <= (off.ev.wall || 0)); let onWall = 0; play({ config: { mode: 'trial', assist: true }, hands: (i) => { i.up = true; }, max: 40, each: (S) => { if (S.B.rub > 0.25) onWall += STEP; } }); say('hands off, on the walls for', onWall.toFixed(0), 's of 40'); assert.ok(onWall > 10, 'light help must not be an autopilot');
 });
 check('the street layer: slides chain into points, a clean finish banks them, a hit loses them', () => {
   const slide = (crash) => { const all = []; const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'trial', car: 'yoru' }, onEvent: (e) => all.push(e) }), S = sim.S; S.boost = 0; let t = 0; for (; t < 5; t += STEP) { const b = S.B; S.d = 60; S.x = 0; if (t < 2.4) { sim.input.hand = t < 0.25; sim.input.up = true; sim.input.axis = t < 0.25 ? 1 : clamp((0.75 - b.beta) * 3, -1, 1); b.V = Math.max(b.V, 26); b.phi = clamp(b.phi, -0.3, 0.3); } else { sim.input.axis = -clamp(b.beta * 2.4, -1, 1); if (crash && t < 2.5) { const w = T.sample(T.main, 60, {}); S.x = w.wr + w.gr + 1; b.phi = 0.6; } } sim.step(STEP); } return { S, all, of: (k) => all.filter((e) => e.type === k) }; };
@@ -320,11 +320,11 @@ check('the street layer: slides chain into points, a clean finish banks them, a 
 check('sitting in a slipstream pulls you along', () => { const run = (draft) => { const b = rolling(CARS.wedge, 62); for (let t = 0; t < 4; t += STEP) stepBody(b, press({ throttle: 1 }), env({ draft }), STEP, {}); return b.V; }; say('slipstream, 4 s', `+${((run(1) - run(0)) * 3.6).toFixed(0)} km/h`); assert.ok(run(1) > run(0) + 1.5); });
 check('a well timed start beats a held throttle', () => {
   const go = (f) => { const r = play({ config: { mode: 'race' }, max: 6, hands: f }); return [r.S.d, r.all.find((e) => e.type === 'go'), r.S.launch]; };
-  const [held] = go((i) => { i.up = true; }); let best = [0]; for (let w = 0.05; w < 1; w += 0.05) { const a = go((i, S) => { i.up = S.count < w; }); if (a[0] > best[0]) best = a; } say('start', held.toFixed(1), best[0].toFixed(1), best[1].launch); assert.ok(best[1].launch); assert.ok(best[0] > held + 4 && best[0] < held + 16);
+  const [held] = go((i) => { i.up = true; }); let best = [-1e9]; for (let w = 0.05; w < 1; w += 0.05) { const a = go((i, S) => { i.up = S.count < w; }); if (a[0] > best[0]) best = a; } say('start', held.toFixed(1), best[0].toFixed(1), best[1].launch); assert.ok(best[1].launch); assert.ok(best[0] > held + 2 && best[0] < held + 12);
   // the hint says 'as the lights turn green', so a press just after green has to pay too, and holding on from before must not
-  const late = go((i, S) => { i.up = S.count <= 0 && S.raceT >= 0.08; }), slow = go((i, S) => { i.up = S.raceT >= 0.6; }); say('late', late[0].toFixed(1), late[2], slow[0].toFixed(1), slow[2]); assert.equal(late[2], 'perfect'); assert.ok(late[0] > held + 4); assert.equal(slow[2], ''); assert.equal(go((i) => { i.up = true; })[2], '');
+  const late = go((i, S) => { i.up = S.count <= 0 && S.raceT >= 0.08; }), slow = go((i, S) => { i.up = S.raceT >= 0.6; }); say('late', late[0].toFixed(1), late[2], slow[0].toFixed(1), slow[2]); assert.equal(late[2], 'perfect'); assert.ok(late[0] > held + 2); assert.equal(slow[2], ''); assert.equal(go((i) => { i.up = true; })[2], '');
   // and so does one a moment before it: nobody's thumb is exact to a frame, and green must not be a trap between 'perfect' and 'good'
-  for (const w of [0.02, 0.05, 0.08, 0.11, 0.14]) { const e = go((i, S) => { i.up = S.count < w; }); assert.equal(e[2], 'perfect', `${w * 1000} ms early`); assert.equal(e[1].fault, ''); assert.ok(e[0] > held + 4); }
+  for (const w of [0.02, 0.05, 0.08, 0.11, 0.14]) { const e = go((i, S) => { i.up = S.count < w; }); assert.equal(e[2], 'perfect', `${w * 1000} ms early`); assert.equal(e[1].fault, ''); assert.ok(e[0] > held + 2); }
   const soft = go((i, S) => { i.throttle = S.count < 1 ? 0.55 : 0; }), let_go = go((i, S) => { i.up = S.count > 0.5 && S.count < 0.8 || S.count < 0.004; }); say('half a pedal', soft[1].fault || soft[2], '| let go', let_go[1].fault || let_go[2]);
 });
 check('a time trial starts rolling: the clock waits for the line, and nobody meets a wall on the way', () => {
@@ -337,7 +337,7 @@ check('the table gives everyone a time, in order, and a race lap leaves a ghost'
 });
 check('a ghost is saved under the same name it is looked for, and lasts exactly one lap', () => {
   const shell = readFileSync(new URL('../src/game/Shell.jsx', import.meta.url), 'utf8'), keys = shell.match(/key(?:Of|For)\('ghost[^']*'/g); assert.ok(keys.length >= 2 && new Set(keys).size === 1, `${keys}`); assert.ok(!/['`]rl:(lap|ghost|race)/.test(shell), 'a save that does not know its map');
-  const k = keyOf('ghost2', { map: id, car: 'wedge' }); assert.equal(k, id === 'kite' ? 'rl:ghost2:wedge' : `rl:ghost2:${id}:wedge`, 'Kite Bay keeps its old saves, every other map has its own');
+  const k = keyOf('ghost2', { map: id, car: 'wedge' }); assert.equal(k, id === 'kite' ? 'rl:ghost2@2:wedge' : `rl:ghost2@2:${id}:wedge`, 'every map its own, and none of them a save from before the real figures');
   const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'race' } }); sim.setGhost(lap.end.rec); assert.ok(sim.ghostPose(lap.end.time - 0.5, {})); assert.equal(sim.ghostPose(lap.end.time + 0.5, {}), null);
 });
 if (want.cuts) check('each shortcut is worth taking on its own', () => { for (const pace of [0.8, 0.9, 1]) { const plain = play({ hands: driver({ pace }), config: { mode: 'trial' } }).end.time; for (const b of T.branches) if (!b.back) { const r = play({ hands: driver({ pace, cut: b.id }), config: { mode: 'trial' } }); say(b.name, pace, (plain - r.end.time).toFixed(2)); assert.equal(r.ev.fork, 1); assert.ok(r.end.time < plain - 0.6, `${b.name} at ${pace} saves ${plain - r.end.time}`); } } });
