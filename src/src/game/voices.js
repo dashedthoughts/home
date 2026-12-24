@@ -21,8 +21,8 @@ export const VOICES = {
   yoru: { red: 8200, idle: 1050, fire: even(6, [1, 0.94, 1, 0.9, 1, 0.95]), edge: 23, tail: 60, own: 0.3, rough: [0.08, 0.3], rasp: [0.24, 0.2], pipe: [[205, 1.3, 5], [1450, 1.4, 6]], open: [500, 2400, 2600], gain: 0.88, turbo: [2100, 5200, 1], whine: [33, 0.5, 'road'], dump: 2, crackle: 1, box: 'dog' },
   // a flat twelve that breathes by itself, two banks of six, each heard on its own: metal, chain and intake
   vespera: { red: 6900, idle: 950, fire: even(12, [1, 0.66], [0, 4]), edge: 13, tail: 34, own: 0.22, rough: [0.1, 0.2], rasp: [0.12, 0.1], pipe: [[265, 1.2, 5], [980, 1.2, 4]], open: [600, 2200, 1900], gain: 0.79, whine: [9.5, 0.3, 'revs'], dump: 0, crackle: 0.35, box: 'gate' },
-  // a twelve that turns past nine thousand, all its pulses alike, and a motor singing over it
-  tenrai: { red: 9250, idle: 1100, fire: even(12, [1, 0.93]), edge: 8, tail: 26, own: 0.13, rough: [0.035, 0.12], rasp: [0.1, 0.06], pipe: [[640, 1, 4], [2500, 1.3, 6]], open: [700, 4600, 3600], gain: 0.66, whine: [58, 0.45, 'road'], dump: 0, crackle: 0.55, box: 'snap' },
+  // a twelve that turns past nine thousand, its pulses nearly alike (each bank a shade its own, an octave under the note), and a motor singing over it
+  tenrai: { red: 9250, idle: 1100, fire: even(12, [1, 0.85]), edge: 8, tail: 26, own: 0.13, rough: [0.035, 0.12], rasp: [0.1, 0.06], pipe: [[480, 0.9, 5], [2500, 1.3, 6]], open: [700, 4600, 3600], gain: 0.66, whine: [58, 0.45, 'road'], dump: 0, crackle: 0.55, box: 'snap' },
   // two rotors, a port that opens like a door: it stumbles at rest and buzzes like a saw at the top
   ryusei: { red: 8600, idle: 1000, fire: even(4, [1, 0.86, 0.97, 0.9]), edge: 7, tail: 56, own: 0.24, rough: [0.1, 0.62], rasp: [0.3, 0.3], pipe: [[330, 1.6, 4], [1750, 1.5, 7]], open: [600, 2500, 2700], gain: 1.15, turbo: [2400, 5600, 0.7], dump: 1, crackle: 1.3, box: 'gate' },
   // a V8 again, but short pipes, two big turbos and a hard edge: it barks where the other one rumbles
