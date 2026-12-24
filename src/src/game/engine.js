@@ -243,7 +243,7 @@ export function createRedline(canvas, opts = {}) {
     if (list) for (let k = 0; k < list.length; k++) if (list[k] && list[k].connected) { p = list[k]; break; }
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
-    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(13, 'pad-no');
+    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no');
     let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
     return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || v(1) > 0.5, shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }

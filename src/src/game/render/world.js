@@ -3,7 +3,7 @@ import { pass } from './tokyo/blocks.js';
 import * as THREE from 'three';
 import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
 import { rideOf, classOf } from '../racers.js';
-import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
+import { CARS, paintFor, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
 import { lampAt, lampGap } from './track3d.js';
@@ -45,7 +45,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const glows = createGlows(260, { gain: 1 }), pools = createGlows(60, { gain: 1, flat: true }), smoke = createSmoke(lite ? 24 : 300), sparks = createSparks(lite ? 60 : 420), skids = createSkids(420), rain = createRain({ lite }), shades = createGlows(140, { flat: true, shade: true });
   for (const o of [glows, pools, shades, smoke, sparks, skids]) add(o.mesh); add(rain.group); add(rain.spray);
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
-  const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
+  const paintOf = () => paintFor(cfg);
   let me = null;
   let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) sharpen(Infinity); /* the cabin takes its bonnet from the body: the near one */ if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
   let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
@@ -103,9 +103,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const b = look.body, k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), 0.125, -Math.cos(sunAz), b[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize();
   }
   function applyConfig(next) {
-    const p = cfg; cfg = next;
+    const p = cfg, was = paintOf(); cfg = next;
     if (!bare && classOf(next.car) !== classOf(p.car)) { RIVALS.forEach(hire); swap = later.length > 0; }
-    if (next.car !== p.car) makePlayer(); else if (next.livery !== p.livery) me.paint(paintOf());
+    if (next.car !== p.car) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
   }
   applyConfig(cfg);
@@ -522,7 +522,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     },
     get races() { return races; }, get place() { return place; }, leaving: () => leaving.length,
     /** gives everything back to the graphics card, so another map can be built with the same renderer */
-    dispose() { races?.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
+    dispose() { me?.dispose(); races?.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
   };
 }
 export { lerp };
