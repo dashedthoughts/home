@@ -646,7 +646,7 @@ export class Renderer {
   setQuality(name, force = false) {
     if (!QUALITY[name]) name = 'balanced';
     if (name === this.qualityName && !force) return;
-    this.qualityName = name; this.Q = QUALITY[name]; this._cheap();
+    if (this.crowns && name !== this.qualityName) { this.crowns.sig = null; this.crowns.dirty = true; } this.qualityName = name; this.Q = QUALITY[name]; this._cheap();
     this._disposePost();
     if (this.Q.post) { if (this.spare) { this.post = this.spare; this.spare = null; } else this._makePost(); }
     this.resize(this.size[0], this.size[1], true);
