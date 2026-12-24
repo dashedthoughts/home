@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY bb90d65 everything on the list: endings, weak phones, and the light of train and beacon on the fighters. Sheets 7 and 8
+
 READY 8a1c827 weak phones ease off step by step, four endings in the painted places, 571 KB before play on every visit. Sheet: sheet-7-endings-weak-phone.webp
 
 READY 01b7cd8 all three stages, fighters lit by each place, 571 KB before play. Sheet: sheet-6-three-places.webp
