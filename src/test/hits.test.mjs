@@ -187,6 +187,6 @@ check('the step in the wall where a side road begins is not a slope: nothing is 
   for (const map of Object.keys(T.MAPS)) { T.useMap(map); for (const w of T.ways) for (const at of [w.s0, w.s1]) if (at === at) for (let q = -8; q <= 8; q += 0.5) for (const side of [-1, 1]) { const k = edgeSlope(0, T.wrap(at + q), side); assert.ok(Math.abs(k) < 0.3, `${map}, ${w.name}, ${q} m: ${k.toFixed(2)}`); } }
 });
 check('a rival who is knocked keeps his nose where it was, and slews from there', () => {
-  for (const vx of [3, 8]) { const R = { kind: 'rival', d: 100, x: 0, V: 40, vx: 0, beta: 0, yaw: 0, yawR: 0, w: 1.9, l: 4.4, mass: 1 }, h = heading(R), b = boxOf(R, box()), s0 = b.s; b.vx = vx; b.vs = 34; boxBack(R, b, s0); assert.ok(Math.abs(heading(R) - h) < 1e-6 && R.vx === vx, `${((heading(R) - h) * DEG).toFixed(1)} degrees in one step`); }
+  for (const vx of [3, 8]) { const R = { kind: 'rival', d: 100, x: 0, V: 40, vx: 0, beta: 0, yaw: 0, yawR: 0, w: 1.9, l: 4.4, mass: 1 }, h = heading(R), seen = () => heading(R) + (R.nose || 0), b = boxOf(R, box()), s0 = b.s; b.vx = vx; b.vs = 34; boxBack(R, b, s0); assert.ok(Math.abs(seen() - h) < 1e-6 && R.vx === vx, `${((seen() - h) * DEG).toFixed(1)} degrees in one step`); }
 });
 console.log(`\nREDLINE contacts: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1); void KEYS; void stepBody; void gearTop;
