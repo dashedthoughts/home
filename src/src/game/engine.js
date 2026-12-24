@@ -202,7 +202,7 @@ export function createRedline(canvas, opts = {}) {
       case 'shift': audio?.sfx(e.up ? (e.grade === 'perfect' && cfg.gears === 'manual' ? 'perfect' : 'shift') : 'pop'); break;
       case 'purge': case 'clutch': case 'chain-lost': case 'slow-on': case 'slow-off': audio?.sfx(e.type); break;
       case 'chain-up': audio?.sfx('chain-up', e.mult); break;
-      case 'chain': if (e.pts) audio?.sfx('split'); break;
+      case 'chain': if (e.pts && (e.mult > 1 || !e.links)) audio?.sfx('split'); break;
       case 'drift-end': if (e.kick) audio?.sfx('slip'); break;
       case 'police': radio?.cue('heat'); break;
       case 'heat': if (e.level > 1) radio?.cue('heat'); break;

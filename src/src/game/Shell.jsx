@@ -213,11 +213,10 @@ export default function Shell() {
   // ---------------------------------------------------------------- the end of a run: what happened, what is new
   const settle = useCallback((e) => {
     const { cfg: c, unlocks: u } = live.current, news = [], key = keyFor('lap', c), ghostKey = keyFor('ghost2', c), R = raceOf(c), plan = R && !R.full ? planOf(R) : null, way = plan ? R : null, prev = getBestBy(key) || null;
-    let lapI = -1, best = 0; e.laps.forEach((t, i) => { if (!best || t < best) { best = t; lapI = i; } });
-    const splits = lapI >= 0 ? e.splits[lapI] : null, sat = best && (e.mode === 'race' || e.mode === 'trial'), counts = sat && !e.slowed, // a lap with slow time in it is no record and no ghost
-      isBest = !!(counts && (!prev || best < prev.t));
-    if (isBest) setBestBy(key, { t: best, splits });
-    if (counts && e.rec) { const g = getBestBy(ghostKey) || null; if (!g || best < g.t) setBestBy(ghostKey, { t: best, rec: e.rec }); } // ghost2: rolling start, race laps too
+    const quickest = (ok) => e.laps.reduce((b, t, i) => (ok(i) && (b < 0 || t < e.laps[b]) ? i : b), -1), lapI = quickest(() => true), fairI = quickest((i) => !e.slowed[i]); // a lap with slow time in it is no record and no ghost
+    const best = e.laps[lapI] || 0, fair = e.laps[fairI] || 0, splits = e.splits[lapI] || null, sat = e.mode === 'race' || e.mode === 'trial', isNew = !!(sat && fair && (!prev || fair < prev.t)), isBest = isNew && fairI === lapI;
+    if (isNew) setBestBy(key, { t: fair, splits: e.splits[fairI] });
+    if (sat && fair && e.rec) { const g = getBestBy(ghostKey) || null; if (!g || fair < g.t) setBestBy(ghostKey, { t: fair, rec: e.rec }); } // ghost2: rolling start, race laps too
     const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null; if (e.mode === 'race' && e.reason === 'finish') { setBestBy('rl:raced', (getBestBy('rl:raced') || 0) + 1); setBestBy('rl:form', Math.round((eng()?.sim.minds.form || 0) * 1000) / 1000); } // your first few races are a shade kinder
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
     const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push(prize('win')); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(prize(k)); }
@@ -227,7 +226,7 @@ export default function Shell() {
     const line = k === 'win' ? (apart && apart < 60 ? E.line : E.alone) : k === 'podium' && !(apart && apart < 3) ? E.far : E.files && e.found.length ? `${E.line} ${E.files}` : E.line;
     const m = c.units !== 'mph', his = e.duel && e.standings.find((q) => !q.you)?.home, G = way && e.reason === 'finish' && e.mode === 'race' && (way.kind === 'duel' ? e.duel : ENDS[way.kind]), next = G && G.win && e.standings[Math.max(0, e.pos - 2)], X = ENDS.duel; // a duel, a top speed and a drift are told in their own words
     const told = !G ? null : way.kind === 'duel' ? { title: (e.pos === 1 ? X.won : X.lost).replace('{who}', cap(G.who)), line: (G.late ? X.late : X.line[e.pos === 1 ? 0 : 1]).replace('{who}', cap(G.who)).replace('{gap}', `${Math.max(0.01, Math.abs(e.time - his)).toFixed(2)} s`) } : { title: E.title.replace('{pos}', NTH[e.pos]), line: (e.pos === 1 ? G.win : G.lose).replace('{v}', figure(way.kind, e.value, m)).replace('{who}', cap(next.name)).replace('{m}', figure(way.kind, next.value, m)) };
-    setFinal({ ...e, way, his, rec, plan, k: told && way.kind === 'duel' && e.pos > 1 ? 'podium' : k, best, prev, isBest, splitsOf: splits, news, slow: !!(sat && e.slowed && (!prev || best < prev.t)), seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : ''), ...told });
+    setFinal({ ...e, way, his, rec, plan, k: told && way.kind === 'duel' && e.pos > 1 ? 'podium' : k, best, prev, isBest, splitsOf: splits, news, slow: !!(sat && !(way && !way.loop) && e.slowed[lapI] && (!prev || best < prev.t)), seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : ''), ...told });
   }, [diary]);
   /** a goal of free drive reached: the paint is yours at once, and you hear about it when the last message has been read */
   const reward = useCallback(() => {
@@ -280,7 +279,7 @@ export default function Shell() {
       case 'chain-lost': if (e.pts > 200) say(e.links ? 'Chain lost' : 'Drift lost', `${Math.round(e.pts).toLocaleString('en-US')} points gone`, 'slow', 1200); break;
       case 'shift': if (L.cfg.gears === 'manual' && e.up && e.grade === 'perfect') say('Perfect shift', '', 'good', 650); break;
       case 'recover': say(ROAM.recover, '', '', 1200); break;
-      case 'chain': if (e.pts) say(`+${Math.round(e.pts).toLocaleString('en-US')}`, `${e.links ? 'Chain' : 'Drift'} ×${e.mult}`, 'good', 1300); break;
+      case 'chain': if (e.pts && (e.mult > 1 || !e.links)) say(`+${Math.round(e.pts).toLocaleString('en-US')}`, `${e.links ? 'Chain' : 'Drift'} ×${e.mult}`, 'good', 1300); break;
       default:
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
