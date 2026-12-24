@@ -385,7 +385,7 @@
 @media (max-aspect-ratio: 9/10) {
   .rl-garage { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 40%, rgba(5, 6, 10, .3) 62%, transparent 74%); }
   .rl-panel { top: auto; left: var(--g); right: var(--g); width: auto; gap: 12px; padding-bottom: calc(var(--g) + 4px); max-height: 100%; }
-  .rl-story { max-width: none; font-size: .98rem; } .rl-about { display: none; }
+  .rl-story, .rl-about { display: none; } /* the upper part of the screen is the car's */
   .rl-panel h1 { font-size: 3rem; }
   .rl-loop { display: none; }
   .rl-cars { gap: 5px; } .rl-cars button { padding: 7px 2px 7px 7px; } .rl-cars b { font-size: .95rem; letter-spacing: -.01em; white-space: nowrap; }

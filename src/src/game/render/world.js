@@ -359,14 +359,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // ---------------------------------------------------------------- the showroom: the car on the lookout, the whole bay behind it
   const at = (u, f, L0 = LOOKOUT) => [L0.x + Math.cos(L0.h) * u + Math.sin(L0.h) * f, L0.y + (L0.g || 0) * f, L0.z + Math.sin(L0.h) * u - Math.cos(L0.h) * f];
   const TL = {};
-  function standAt(v, x, y, z, h, S = null) { const L0 = LOOKOUT, LAMPC = place.LAMPC; if (v === me) place.stageM.uniforms.uCar.value.set(x, y, z); v.root.visible = true; v.root.position.set(x, y, z); tilt(L0.g || 0, 0, h - L0.h, TL); v.root.rotation.set(TL.pitch, -h, (v.bike ? 0.12 : 0) + TL.roll, 'YXZ'); v.root.userData.roll = TL.roll; const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway || LAMPC.lot || LAMPC.grid || LAMPC.crest); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
+  function standAt(v, x, y, z, h, S = null, L0 = LOOKOUT) { const LAMPC = place.LAMPC; if (v === me) place.stageM.uniforms.uCar.value.set(x, y, z); v.root.visible = true; v.root.position.set(x, y, z); tilt(L0.g || 0, 0, h - L0.h, TL); v.root.rotation.set(TL.pitch, -h, (v.bike ? 0.12 : 0) + TL.roll, 'YXZ'); v.root.userData.roll = TL.roll; const m = v.mat.uniforms; m.uRp.value.set(x, y, z); m.uRd.value.set(Math.sin(h), -Math.cos(h)); m.uRc.value.copy(LAMPC.skyway || LAMPC.lot || LAMPC.grid || LAMPC.crest); m.uEnv.value.set(0.6, 18, 0, S ? 0 : 1); m.uLamp.value = 0.75; m.uRs.value.set(0, 0, 7, 38); v.root.updateMatrixWorld(); }
   const hideOthers = () => { for (const v of rivals) v.root.visible = false; police?.hide(); for (const k in fleet) fleet[k].im.visible = false; files.visible = false; if (ghost) ghost.visible = false; if (tow) tow.root.visible = false; rain.mesh.visible = cfg.weather === 'rain'; };
   function showroom(dt, fx) {
-    hideOthers(); U.uHeadI.value = 0; const st = LOOKOUT.stand || [0, 6], p = at(st[0], st[1]), h = LOOKOUT.h + 2.55 + (st[2] || 0); // stand: where the map has open floor all round a car (metres right, metres ahead, turned by)
-    standAt(me, p[0], p[1], p[2], h); me.pose(0, 0, 0, 0.32, 0); me.brake(0); tails(me, 0.05, false); me.leanNow = 0; me.ride(0);
+    hideOthers(); U.uHeadI.value = 0; const L0 = LOOKOUT.stage || LOOKOUT, st = L0.stand || [0, 6], p = at(st[0], st[1], L0), h = L0.h + 2.55 + (st[2] || 0), g = L0.g || 0; // stage: where the car stands in the menu, set up for it on every map. stand: metres right, metres ahead, turned by
+    standAt(me, p[0], p[1], p[2], h, null, L0); me.pose(0, 0, 0, 0.32, 0); me.brake(0); tails(me, 0.05, false); me.leanNow = 0; me.ride(0);
     const az = fx.orbit != null ? fx.orbit : 0.55 + 0.42 * Math.sin(clock * 0.16 + 0.4), v = fx.frame || VF;
-    orbitCam(me.root.position, h + az, me.bike ? 0.07 : 0.1, (me.bike ? 4.6 : 7.6) * (v.zoom || 1), me.bike ? 0.72 : 0.52, 34, v.x, v.y);
-    mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0); still(p[0], p[1], p[2], h, dt);
+    orbitCam(me.root.position, h + az, (me.bike ? 0.06 : 0.075) + (LOOKOUT.stage ? 0 : 0.02), (me.bike ? 4.6 : 7.6) * (v.zoom || 1), me.bike ? 0.72 : 0.52, 34, v.x, v.y);
+    mp.set(p[0], p[1], p[2]); mn.set(-g * Math.sin(L0.h), 1, g * Math.cos(L0.h)).normalize(); still(p[0], p[1], p[2], h, dt); // the mirror lies on the ground the car stands on, a slope too
   }
   const VF = { x: 0, y: 0, zoom: 1 }, FINISH = { me: [-1.2, 9], second: [-6.2, 11.5], first: [-7.4, 14.5], rest: [[5.6, 3.4], [9, 0.8], [12.4, -1.8]] }; // where the cars stand at the end, metres right and ahead of the lookout; a map without the room says its own
 

@@ -8,6 +8,7 @@ import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, ROAM } from './story.js';
 import { RaceMenu, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { planOf } from './track/routes.js';
+import { lensFor, stillFor } from './still.js';
 import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, setBestBy } from '../lib/store.js';
 import { useTitle } from '../lib/title.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
@@ -180,7 +181,7 @@ export default function Shell() {
   // where the car sits beside the panels
   const compose = useCallback(() => {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
-    if (p === 'garage' || live.current.panel === 'garage') g.frame(tall ? { x: 0, y: 0.24, zoom: 1.12 } : h < 480 ? { x: 0.27, y: 0.03, zoom: 1.5 } : { x: 0.18, y: 0.1, zoom: 1.24 });
+    if (p === 'garage' || live.current.panel === 'garage') g.frame(lensFor(w, h)); // the still behind the menu is made with the same lens (still.js)
     else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
   }, []);
   useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready, panel]);
@@ -388,7 +389,7 @@ export default function Shell() {
       {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
       {phase === 'race' && how >= 0 && !paused && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 
-      <div className={`rl-still ${ready ? 'gone' : ''}`} style={{ backgroundImage: `url(./media/redline/${mapOf(cfg.map)}.webp?2)` }} aria-hidden="true" />
+      <div className={`rl-still ${ready ? 'gone' : ''}`} style={stillFor(mapOf(cfg.map))} aria-hidden="true" />
       {(!ready || laying) && <div className={`rl-load ${laying ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
       {phase === 'garage' && (
         <div className="rl-garage in">
