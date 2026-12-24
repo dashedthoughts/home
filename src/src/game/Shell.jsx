@@ -1,4 +1,4 @@
-import { Suspense, forwardRef, lazy, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
@@ -27,8 +27,17 @@ import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
 import { MiniMap, WorldMap, createDiary, roamNews, startOf, pickOf, district, fill } from './Roam.jsx';
 
-const NoPhoto = ({ onClose }) => { useEffect(onClose, [onClose]); return null; }; // its code did not come: drive on
-const Photo = lazy(() => Promise.all([import('./Photo.jsx'), sheet('photo')]).then(([m]) => m, () => ({ default: NoPhoto }))); // photo mode costs nothing until it is opened
+// photo mode costs nothing until you drive: its code comes once you are on the road, so it is there when you press. It is asked for again if it did not come
+let photoHere = null, photoAsked = null;
+const fetchPhoto = () => (photoAsked ||= Promise.all([import('./Photo.jsx'), sheet('photo')]).then(([m]) => { photoHere = m.default; }, (e) => { photoAsked = null; throw e; }));
+/** photo mode, or the wait for it. The road stands still all the while: a press on Photo never throws you back into the drive */
+function PhotoRoom(rest) {
+  const [at, setAt] = useState(photoHere ? 'here' : 'wait'), [n, setN] = useState(0);
+  useEffect(() => { if (photoHere) { setAt('here'); return undefined; } let gone = false; setAt('wait'); (async () => { for (const ms of [0, 700, 2000]) { await new Promise((r) => { setTimeout(r, ms); }); if (gone) return; try { await fetchPhoto(); if (!gone) setAt('here'); return; } catch { /* once more */ } } if (!gone) setAt('lost'); })(); return () => { gone = true; }; }, [n]);
+  if (at === 'here' && photoHere) { const Room = photoHere; return <Room {...rest} onLost={() => setAt('broken')} />; }
+  return <div className="rl-pause rl-photowait" role="dialog" aria-modal="true" aria-label="Photo mode"><section><h2>{at === 'wait' ? 'Opening photo mode' : 'Photo mode did not open'}</h2>{at !== 'wait' && <p>{at === 'lost' ? 'Its files did not arrive. The site may have been updated while you were driving.' : 'Something went wrong while it was opening.'}</p>}
+    <div className="rl-pause__btns">{at !== 'wait' && <button type="button" className="rl-btn rl-btn--go" onClick={() => { photoHere = at === 'broken' ? photoHere : null; setAt('wait'); setN((v) => v + 1); }}>Try again</button>}<button type="button" className="rl-btn" onClick={rest.onClose}>{rest.garage ? 'Garage' : 'Keep driving'}</button>{at === 'lost' && <button type="button" className="rl-btn" onClick={() => window.location.reload()}>Reload the page</button>}</div></section></div>;
+}
 const KEYS = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   Space: 'hand', ShiftLeft: 'boost', ShiftRight: 'boost', KeyX: 'boost', KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyT: 'reset', KeyF: 'act', KeyV: 'slow', KeyZ: 'slow',
@@ -363,6 +372,7 @@ export default function Shell() {
   /** put whatever is open away and drive on */
   const drop = useCallback(() => { const g = eng(), was = live.current.panel; setPanel(null); live.current.panel = null; if (was === 'photo') { document.activeElement?.blur?.(); g?.resume(); return; } if (!g || live.current.phase !== 'race') return; if (was === 'map') togglePause(false); else { document.activeElement?.blur?.(); g.setView('chase'); g.resume(); } }, [togglePause]);
   /** the picture stops where it is, and the photo mode takes over. From the road, from a pause or from the garage */
+  useEffect(() => { if (phase !== 'race') return undefined; const t = setTimeout(() => fetchPhoto().catch(() => {}), paused ? 0 : 6000); return () => clearTimeout(t); }, [phase, paused]);
   const photo = useCallback(() => { const g = eng(), { phase: p, panel: o, final: end } = live.current; if (!g || o || end || (p !== 'race' && p !== 'garage')) return; g.pause(); setPaused(false); setMore(false); setBench(false); setToast(null); live.current.paused = false; setPanel('photo'); live.current.panel = 'photo'; }, []);
   const toggleMap = useCallback(() => { const { panel: p, phase: f, final: end } = live.current; if (p === 'map') { drop(); return; } if (p || end) return; if (f === 'race') togglePause(true); setPanel('map'); live.current.panel = 'map'; }, [drop, togglePause]);
   const goTo = useCallback((p) => { const st = startOf(p); eng()?.uiSound('ui'); if (live.current.phase === 'race') begin({ mode: 'roam', map: st.map, start: st }); else { update({ map: st.map, start: st }); setPanel(null); live.current.panel = null; } }, [begin, update]);
@@ -529,7 +539,7 @@ export default function Shell() {
       {bench && phase === 'garage' && <section className="rl-more" aria-label="Tune the car"><header><h2>Tune</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setBench(false)}>×</button></header>{hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}<Tune tune={cfg.tune} onChange={(tune) => update({ tune })} /></section>}
       {panel === 'map' && <WorldMap duel={phase === 'race' && duel ? duel.route : null} diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}
       {panel === 'races' && phase === 'garage' && race && <RaceMenu cfg={cfg} metric={metric} onGo={(r) => pickRace(r, true)} onClose={(r) => pickRace(r, false)} />}
-      {panel === 'photo' && <Suspense fallback={null}><Photo game={game} garage={phase === 'garage'} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} /></Suspense>}
+      {panel === 'photo' && <PhotoRoom game={game} garage={phase === 'garage'} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} />}
       {panel === 'garage' && phase === 'race' && (
         <section className="rl-stop" role="dialog" aria-modal="true" aria-label="Garage">
           <h2>Garage</h2><p>{car.blurb}</p>
