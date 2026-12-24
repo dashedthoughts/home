@@ -146,10 +146,10 @@ export function createAudio() {
     drive(d) {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
-      const A = VOICES[d.voice] || (d.bike ? BIKE : PLAIN), f = A.f[0] + d.rpm * A.f[1];
+      const A = VOICES[d.voice] || (d.bike ? BIKE : PLAIN), f = (A.f[0] + d.rpm * A.f[1]) * (1 - 0.42 * (d.deep || 0)); // in slow time everything drops
       E.osc.forEach(({ o, g }, i) => { set(o.frequency, f * A.k[i], 0.022); if (E.voice !== A) g.setTargetAtTime(A.g[i], t, 0.02); }); E.voice = A;
       set(E.lp.frequency, A.lp[0] + d.rpm * A.lp[1] + d.load * A.lp[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, (0.045 + 0.05 * d.load + 0.03 * d.rpm) * (d.shift ? 0.45 : 1), 0.03);
+      set(E.out.gain, (0.045 + 0.05 * d.load + 0.03 * d.rpm + (d.boost ? 0.016 : 0)) * (d.shift ? 0.45 : 1), 0.03);
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); set(E.tyreF.frequency, 900 + d.V * 5 + d.slide * 160); 
       const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
       set(E.wind.gain, Math.min(0.17 + 0.17 * air, (d.V / 80) ** 2 * 0.15 + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
@@ -212,6 +212,18 @@ export function createAudio() {
           break;
         case 'purge': // the lines are bled before the shove
           noise(0.34, 0.2, 6400, 2600, 'highpass');
+          break;
+        case 'stage': // the nitrous lights: a low swell under a rush of air
+          tone('sawtooth', 46, 122, 0.55, 0.15); tone('sine', 70, 38, 0.4, 0.34); noise(0.7, 0.2, 500, 4200, 'bandpass');
+          break;
+        case 'spent': // and the tank is dry
+          noise(0.05, 0.16, 900, 300, 'lowpass'); noise(0.05, 0.11, 700, 240, 'lowpass', 0.09); noise(0.22, 0.06, 5200, 2400, 'highpass', 0.02);
+          break;
+        case 'slow-on':
+          tone('sine', 210, 48, 0.5, 0.26); noise(0.45, 0.12, 2600, 240, 'lowpass');
+          break;
+        case 'slow-off':
+          tone('sine', 60, 190, 0.28, 0.16); noise(0.25, 0.08, 300, 2600, 'bandpass');
           break;
         case 'clutch':
           noise(0.06, 0.16, 700, 220, 'lowpass'); tone('sawtooth', 190, 420, 0.16, 0.06, 0.02);
