@@ -105,7 +105,9 @@
 .rl-police--touch .rl-den b { display: none !important; } .rl:has(.rl-ask.safe.show) .rl-police--touch .rl-den { display: none; } /* the button says which door */
 @media (max-aspect-ratio: 9/10) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 300px); } .rl:has(.rl-heat.show .rl-den.show) .rl-toast { top: calc(var(--g) + 226px); } }
 /* the held breath: only the heat, going down, and a word on how to leave */
-.rl--hid .rl-pausebtn, .rl--hid .rl-viewbtn, .rl--hid .rl-mapbtn, .rl--hid .rl-dial, .rl--hid .rl-fm--drive, .rl--hid .rl-how, .rl--hid .rl-touch, .rl--hid .rl-tl, .rl--hid .rl-tr, .rl--hid .rl-bl, .rl--hid .rl-sign, .rl--hid .rl-fm { visibility: hidden !important; }
+.rl--hid .rl-viewbtn, .rl--hid .rl-mapbtn, .rl--hid .rl-dial, .rl--hid .rl-fm--drive, .rl--hid .rl-how, .rl--hid .rl-touch, .rl--hid .rl-tl, .rl--hid .rl-tr, .rl--hid .rl-bl, .rl--hid .rl-sign, .rl--hid .rl-fm { visibility: hidden !important; }
+/* a pause is always to be had: behind the shutter, and while the lens goes over the grid */
+.rl.rl--intro:not(.rl--paused, .rl--panel) .rl-pausebtn { visibility: visible; }
 /* nothing lies over the shutter then: with the thumbs' buttons gone there is room below */
 .rl--hid .rl-ask.info { left: 50%; right: auto; top: auto; bottom: calc(var(--g) + 20px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 0); }
 @media (max-height: 520px) { .rl--hid .rl-ask.info { left: auto; right: var(--g); bottom: calc(var(--g) + env(safe-area-inset-bottom, 0px)); transform: none; } }

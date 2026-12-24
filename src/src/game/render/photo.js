@@ -26,10 +26,10 @@ const LIN = 'uniform vec2 uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y
 const COC = `${LIN}uniform vec4 uF; float coc(float z){ float a = z - uF.x, s = max(0., abs(a) - uF.y); return sign(a) * uF.z * min(1., s / (z + uF.w)); }\n`;
 const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false });
 
-export function createPhoto(engine, { garage = false, reduced = false } = {}) {
+export function createPhoto(engine, { garage = false, end = false } = {}) { // end: the closing shot of a run. The car stands on the lookout, or where it was wrecked
   const K = engine.darkroom, { renderer, canvas, fx, sim, world, warm } = K, S = sim.S, cam = world.camera, quad = new FullScreenQuad();
   const set = { mm: 50, roll: 0, blur: 0.5, focus: 0, auto: true, ev: 0, look: 'plain', vig: 0.35, shape: 'full', time: K.cfg().time, weather: K.cfg().weather }, was = { time: set.time, weather: set.weather };
-  let rig = null, pose = null, car = null, start = null, raf = 0, dirty = 3, moved = true, gone = false, sized = '', busy = false, far = Infinity, free = null, dressed = true; const tun = S.tunnel && !garage;
+  let rig = null, pose = null, car = null, start = null, raf = 0, dirty = 3, moved = true, gone = false, sized = '', busy = false, far = Infinity, free = null, dressed = true; const yard = garage || (end && /win|lose|dawn/.test(world.outro())), tun = S.tunnel && !yard;
 
   // ---- targets: made at the first picture, sized with it
   const half = { type: THREE.HalfFloatType, depthBuffer: false }, full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.max(4, K.samples || 0) });
@@ -80,7 +80,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
   };
   function place() {
     const me = world.player(), r = me.root, H = me.bike ? 1.45 : 1.24; car = { x: r.position.x, y: r.position.y, z: r.position.z, h: -r.rotation.y, W: me.bike ? 0.42 : me.W, L: me.L, H };
-    const room = garage ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose }; fit(); set.mm = start.mm;
+    const room = yard ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose }; fit(); set.mm = start.mm;
   }
   /** the lens that has the whole car in the first picture, on a phone held either way */
   function fit() { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); start.mm = clamp(Math.round(a < 1 ? (18 * start.dist * a) / 2.75 : (18 / a) * (start.dist / 1.5)), 20, 50); }

@@ -1,6 +1,7 @@
 // The loop line over the street: a riveted steel viaduct on portal piers, overhead wire and sound barriers, and a lit commuter
 // train of plain steel cars with a green stripe, people standing in the windows. Both follow the same line.
 import * as THREE from 'three';
+import { finish } from '../../batch.js';
 import { Beams, Solids, Lamps, part, line as makeLine, clamp } from './marks-lib.js';
 
 export const TRACK = 1.95;      // each track's distance from the middle of the viaduct
@@ -11,7 +12,8 @@ const PAINT = [0.13, 0.185, 0.17], PAINT2 = [0.1, 0.135, 0.125], CON = [0.27, 0.
  * span: from pier to pier. gaps: [[from, to], ...] metres along where no pier may stand (a street passing under); the girders deepen there.
  * barrier: height of the sound barriers above the rails, 0 for none. under: strip lamps beneath the deck. Clear height under the girders is about height - 2.3.
  */
-export function makeViaduct({ line = null, length = 240, height = 7.6, span = 22, gaps = [], barrier = 0.95, wires = true, under = true, light = 1, quality = 'high', haze = 1 } = {}) {
+export const makeViaduct = (o) => finish(viaductSteps(o));
+export function* viaductSteps({ line = null, length = 240, height = 7.6, span = 22, gaps = [], barrier = 0.95, wires = true, under = true, light = 1, quality = 'high', haze = 1 } = {}) {
   const L = makeLine(line || [[-length / 2, height, 0], [length / 2, height, 0]]), q = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1;
   const B = new Beams(), S = new Solids(), G = new Lamps(), at = L.off.bind(L), ground = 0, W = 4.75;
   const straight = L.curve.isLineCurve3, inGap = (s) => gaps.some(([a, b]) => s > a - 1 && s < b + 1);
@@ -27,6 +29,7 @@ export function makeViaduct({ line = null, length = 240, height = 7.6, span = 22
   strip([[W, top], [W, top + 0.28], [-W, top + 0.28], [-W, top], [W, top]], 0, CON, 0.35);
   strip([[W - 0.5, top + 0.28], [W - 1, top + 0.42], [-W + 1, top + 0.42], [-W + 0.5, top + 0.28]], 0, [0.09, 0.085, 0.08], 0.2);
   for (const t of [-TRACK, TRACK]) for (const r of [-0.53, 0.53]) strip([[t + r + 0.035, -0.14], [t + r + 0.035, 0], [t + r - 0.035, 0], [t + r - 0.035, -0.14]], 0, RAIL, 0.6);
+  yield;
   // four girders, the outer pair with stiffeners you can count
   const gz = [-3.7, -1.35, 1.35, 3.7];
   for (const z of gz) { plate(z, bot, top, 0.05, PAINT, 0.8); plate(z, bot, bot + 0.07, 0.5, PAINT, 1.1); if (Math.abs(z) > 3) plate(z, top - 0.07, top, 0.5, PAINT, 0.6); }
@@ -35,14 +38,17 @@ export function makeViaduct({ line = null, length = 240, height = 7.6, span = 22
     for (const e of [-1, 1]) { const z = e * 3.7; B.add(at(s, bot + 0.05, z + e * 0.1), at(s, top - 0.05, z + e * 0.1), 0.16, PAINT, { d: 0.05, flood: 0.75 }); }
     if (q > 1 && Math.round(s / st) % 2 === 0) for (const e of [-1, 1]) B.add(at(s, top - 0.75, e * 3.75), at(s, top - 0.02, e * W), 0.1, PAINT, { flood: 0.8 }); // brackets under the walkway
   }
+  yield;
   for (let s = 1; s < L.length; s += q === 3 ? 3 : 6) { // cross frames between the girders
     B.add(at(s, top - 0.25, -3.7), at(s, top - 0.25, 3.7), 0.2, PAINT2, { flood: 0.8 }); if (q === 1) continue;
     B.add(at(s, bot + 0.2, -3.7), at(s, bot + 0.2, 3.7), 0.14, PAINT2, { flood: 1 });
     if (q === 3) for (let k = 0; k < 3; k++) { B.add(at(s, bot + 0.2, gz[k]), at(s, top - 0.3, gz[k + 1]), 0.1, PAINT2, { flood: 0.9 }); B.add(at(s, top - 0.3, gz[k]), at(s, bot + 0.2, gz[k + 1]), 0.1, PAINT2, { flood: 0.9 }); }
   }
+  yield;
   // rivet lines and pipes along the outer face
   for (const e of [-1, 1]) { const n = Math.ceil(L.length / (straight ? 24 : 5)); for (let i = 0; i < n; i++) { const a = (L.length * i) / n, b = (L.length * (i + 1)) / n; B.add(at(a, bot + 0.55, e * 3.98), at(b, bot + 0.55, e * 3.98), 0.11, CON, { flood: 0.9 }); if (q > 1) B.add(at(a, bot + 0.36, e * 3.94), at(b, bot + 0.36, e * 3.94), 0.06, PAINT2, { flood: 0.8 }); } }
 
+  yield;
   // sound barriers: ribbed panels between posts
   if (barrier) {
     for (const e of [-1, 1]) {
@@ -51,6 +57,7 @@ export function makeViaduct({ line = null, length = 240, height = 7.6, span = 22
       if (q === 3) for (let y = -0.3; y < barrier - 0.1; y += 0.32) { const n = Math.ceil(L.length / (straight ? 24 : 5)); for (let i = 0; i < n; i++) B.add(at((L.length * i) / n, y, e * (W - 0.01)), at((L.length * (i + 1)) / n, y, e * (W - 0.01)), 0.035, [0.17, 0.18, 0.19], { flood: 0.3 }); }
     }
   }
+  yield;
   // piers: two box columns, a haunched head, a footing painted for the traffic
   for (const s of piers) {
     const o = L.at(s, {}), ry = o.ry, H = o.p.y - ground, P = (y, z, u = 0) => at(s + u, y - H, z), cw = 0.95, yb = H + bot, wide = 3.55;
@@ -66,6 +73,7 @@ export function makeViaduct({ line = null, length = 240, height = 7.6, span = 22
   // where a street passes: a striped height bar and strip lamps
   for (const [a, b] of gaps) for (const e of [-1, 1]) { const m = Math.round((b - a) / 0.8); for (let i = 0; i < m; i++) B.add(at(a + ((b - a) * i) / m, bot - 0.1, e * 4.12), at(a + ((b - a) * (i + 1)) / m, bot - 0.1, e * 4.12), 0.24, i % 2 ? [0.75, 0.5, 0.03] : [0.03, 0.03, 0.03], { flood: 1.4 }); }
   if (under) for (let s = 4; s < L.length - 2; s += q === 1 ? 12 : 6) for (const z of q === 1 ? [0] : [-2.5, 2.5]) { B.add(at(s - 0.6, bot + 0.02, z), at(s + 0.6, bot + 0.02, z), 0.1, [0.82, 0.95, 1], { d: 0.07, glow: 2.6 * light }); const p = at(s, bot - 0.1, z); G.add(p[0], p[1], p[2], 3.4, [0.3, 0.36, 0.4]); }
+  yield;
   // overhead line: portal masts, a sagging messenger, a level contact wire, droppers
   if (wires) {
     const pitch = 44, n = Math.max(1, Math.round((L.length - 6) / pitch)), Y = 5.05, H = 6.6, mast = [0.3, 0.32, 0.33];

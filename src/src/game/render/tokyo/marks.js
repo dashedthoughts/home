@@ -9,9 +9,9 @@ import { main, map, paths, SCENE, sample, inWater } from '../../track/circuit.js
 import * as THREE from 'three';
 import { box, mat } from '../batch.js';
 import { Lamps, Solids, line as makeLine } from './kit/marks-lib.js';
-import { makeTower } from './kit/tower.js';
-import { makeBridge } from './kit/bridge.js';
-import { makeViaduct, makeTrain } from './kit/train.js';
+import { towerSteps } from './kit/tower.js';
+import { bridgeSteps } from './kit/bridge.js';
+import { viaductSteps, makeTrain } from './kit/train.js';
 import { makeBroadcastTower } from './kit/wheel.js';
 import { buildHighroad } from './highroad.js';
 import { buildDaikoku } from './daikoku.js';
@@ -29,8 +29,8 @@ export function* buildMarks(ctx) {
   // ---- the harbour bridge, hung on the road that is already there
   if (!lite) { const B = SCENE.bridge, [A, C] = B.towers, x = (A.x + C.x) / 2, z = (A.z + C.z) / 2, mid = (A.s + C.s) / 2, h = A.h, W = SCENE.water.y, o = {};
     const deck = (u) => sample(main, mid + u, o).y - W + 0.02, span = C.s - A.s, opt = { span, side: Math.min(A.s - B.anchors[0].s, B.anchors[1].s - C.s) - 6, width: A.half * 2 + 4.2, towerH: 91, truss: 6.8, roadway: false, posts: false, deck, light: 1.12, hang: [-1, 1].map((e) => under(mid + e * (span / 2 + Math.min(A.s - B.anchors[0].s, B.anchors[1].s - C.s) + 7))) };
-    hang(makeBridge({ ...opt, quality: q }), { x, y: W, z, ry: Math.PI / 2 - h }); yield;
-    if (!phone) mirrored(makeBridge({ ...opt, quality: 'low', lod: false, light: 0.9 }), { x, y: W, z, ry: Math.PI / 2 - h });
+    hang(yield* bridgeSteps({ ...opt, quality: q }), { x, y: W, z, ry: Math.PI / 2 - h }); yield;
+    if (!phone) mirrored(yield* bridgeSteps({ ...opt, quality: 'low', lod: false, light: 0.9 }), { x, y: W, z, ry: Math.PI / 2 - h });
     for (const t of [A, C]) { glints.push([t.x, t.z, 92, 9, '#dfeaff', 0.6]); air.add(t.x, t.y + 14, t.z, 60, '#a9c4ff', 0.34); }
     for (let s = B.from; s < B.to; s += 60) { sample(main, s, o); air.add(o.x, o.y + 10, o.z, 40, '#9fbcff', 0.1); } }
 
@@ -40,7 +40,7 @@ export function* buildMarks(ctx) {
     const at = nearest(P, R.x, R.z), v = { line: makeLine(P) }, len = v.line.length, n = Math.ceil(len / 230); // in lengths of 230 m, so only what is near is drawn
     // no pier in any street the line crosses: how long the gap is follows from how squarely it crosses
     const cuts = T.over.map((c) => { const s = nearest(P, c.x, c.z); sample(paths[c.p], c.s, o); const k = Math.max(0.35, Math.abs(Math.sin(c.h - o.h))); return [s - (c.half + 1.2 + 4.75 * Math.sqrt(1 - k * k)) / k - 1.4, s + (c.half + 1.2 + 4.75 * Math.sqrt(1 - k * k)) / k + 1.4]; });
-    for (let i = 0; i < n; i++) { const a = (len * i) / n, b = (len * (i + 1)) / n, m = v.line.off((a + b) / 2, 0, 0), Q = []; for (let s = a; s <= b + 0.1; s += (b - a) / 12) Q.push(v.line.off(Math.min(s, len), 0, 0)); const gap = cuts.filter(([p, q2]) => q2 > a && p < b).map(([p, q2]) => [p - a, q2 - a]), near = Math.hypot(m[0] - R.x, m[2] - R.z) < 260; hang(makeViaduct({ line: Q, height: rail, span: 26, gaps: gap, quality: near ? q : 'low', haze: 1 }), { at: [m[0], m[2]], r: (b - a) / 2 + 10, far: near ? 330 : 300 }); yield; }
+    for (let i = 0; i < n; i++) { const a = (len * i) / n, b = (len * (i + 1)) / n, m = v.line.off((a + b) / 2, 0, 0), Q = []; for (let s = a; s <= b + 0.1; s += (b - a) / 12) Q.push(v.line.off(Math.min(s, len), 0, 0)); const gap = cuts.filter(([p, q2]) => q2 > a && p < b).map(([p, q2]) => [p - a, q2 - a]), near = Math.hypot(m[0] - R.x, m[2] - R.z) < 260; hang(yield* viaductSteps({ line: Q, height: rail, span: 26, gaps: gap, quality: near ? q : 'low', haze: 1 }), { at: [m[0], m[2]], r: (b - a) / 2 + 10, far: near ? 330 : 300 }); yield; }
     const t = makeTrain({ line: v.line, cars: phone ? 6 : 10, speed: 17, wait: 90, phase: at + 40, quality: q === 'high' ? 'mid' : 'low', light: 1.25 }); hang(t, { r: 1100, far: 400, update: (dt, clock) => t.update(clock) }); yield;
     if (!lite) { const u = makeTrain({ line: v.line, cars: 8, speed: -15, track: -1, wait: 420, phase: 300, stripe: '#e0a020', quality: 'low', light: 1.2 }); hang(u, { r: 1100, far: 400, update: (dt, clock) => u.update(clock) }); }
     ctx.done.railway = true; ctx.railLine = v.line; }
@@ -55,7 +55,7 @@ function* tower(ctx0) {
   const { S, hang, air, placed, glints, q, r, plan } = ctx0;
   const { x, z, y, high, base } = SCENE.tower; placed.push([x, z, 152]); for (const [px, pz, R] of [[792, -84, 44], [860, -52, 50], [1150, 150, 40], [976, -160, 46], [952, -232, 46], [925, -300, 46]]) placed.push([...plan.at(px, pz), R]); // the park: nothing between the ring and the Tower
   yield;
-  hang(makeTower({ quality: q, light: 1.12 }), { x, y, z, ry: Math.PI / 2 });
+  hang(yield* towerSteps({ quality: q, light: 1.12 }), { x, y, z, ry: Math.PI / 2 });
   air.add(x, 26, z, 120, '#ff8a2c', 0.8); air.add(x, 60, z, 190, '#ff6a1c', 0.22);
   glints.push([x, z, high * 0.94, 26, '#ff7a24', 1.5]);
   // the garden: a paved round, low walls, floodlight boxes at its feet, a ring of clipped trees
@@ -84,21 +84,21 @@ function* park(ctx) {
 }
 
 /** every round tree anyone asked for: ctx.trees holds [x, y, z, size]. east.js plants them once the houses in the park have taken their ground. One instanced draw per neighbourhood */
-export function trees({ hang, trees: list, q }) {
+export function* trees({ hang, trees: list, q }) {
   const cells = new Map(), NEAR = 60, bark = [0.055, 0.046, 0.038], CROWN = [[0, 5.5, 0, 1.55], [1.55, 4.7, 0.6, 1.3], [-1.4, 4.9, -0.75, 1.35], [0.35, 4.6, -1.6, 1.2], [-0.6, 4.45, 1.55, 1.25], [1.1, 3.75, -0.7, 0.95], [-1.75, 3.9, 0.5, 0.95], [0.5, 6.3, 0.5, 0.9]];
   // a crown is eight dark masses with the sky between them, each one covered in small leaves that stand out of it every way: the edge is all leaf, never a ball
-  const shape = (low) => { const n = low ? 5 : 7, J = low ? 2 : 4, G = new Solids(), h = (i, p, c) => { const s = Math.sin(i * p + c * 7) * 43758.5; return s - Math.floor(s); };
+  const shape = function* (low) { const n = low ? 5 : 7, J = low ? 2 : 4, G = new Solids(), h = (i, p, c) => { const s = Math.sin(i * p + c * 7) * 43758.5; return s - Math.floor(s); };
     G.box(0, 1.7, 0, 0.3, 3.4, 0.3, bark, 0.7, { skip: 'tb' }); for (const [x, y, z, R] of low ? [] : CROWN.slice(1, 6)) { const L = Math.hypot(x, z); G.box(x * 0.45, 3.1 + (y - 3.1) * 0.45, z * 0.45, 0.11, Math.hypot(L, y - 3.1) * 0.95, 0.11, bark, 0.6, { skip: 'tb', ry: -Math.atan2(z, x), rz: -Math.atan2(L, y - 3.1) }); void R; }
-    CROWN.forEach(([cx, cy, cz, R], K) => { const c = [0.034 + 0.012 * h(K, 5.1, 1), 0.062 + 0.012 * h(K, 3.7, 2), 0.024], up = (v) => 0.3 + 0.75 * (0.5 - v / 2) + 0.35 * Math.max(0, (4.6 - cy) / 1.6); // the lamps stand below: the underside is lit, the top goes to the sky
+    for (const [K, [cx, cy, cz, R]] of CROWN.entries()) { yield; const c = [0.034 + 0.012 * h(K, 5.1, 1), 0.062 + 0.012 * h(K, 3.7, 2), 0.024], up = (v) => 0.3 + 0.75 * (0.5 - v / 2) + 0.35 * Math.max(0, (4.6 - cy) / 1.6); // the lamps stand below: the underside is lit, the top goes to the sky
       const P = (i, j) => { const a = ((i % n) / n) * 6.283 + j * 0.4 + K, v = (j / J) * Math.PI, k = R * (low ? 0.95 : 0.76) * (1 + 0.16 * Math.sin((i % n) * 2.4 + j * 3.1 + K)); return [cx + Math.cos(a) * Math.sin(v) * k, cy - Math.cos(v) * k * 0.85, cz + Math.sin(a) * Math.sin(v) * k]; }, N = (p) => { const x = p[0] - cx, y = p[1] - cy, z = p[2] - cz, l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, dark = c.map((e) => e * (low ? 0.7 : 0.38));
       for (let j = 0; j < J; j++) for (let i = 0; i < n; i++) { const q = [P(i + 1, j), P(i, j), P(i, j + 1), P(i + 1, j + 1)]; G.quad(...q, dark, q.map((p) => up((p[1] - cy) / R)), { n: q.map(N) }); }
       const m = Math.round((low ? 5 : 72) * R * R); for (let i = 0; i < m; i++) { const v = 1 - (2 * (i + 0.5)) / m, a = i * 2.39996 + K, e = Math.sqrt(1 - v * v), d = [Math.cos(a) * e, v, Math.sin(a) * e], k = R * (0.72 + 0.42 * h(i, 3.1, K)), p = [cx + d[0] * k, cy + d[1] * k * 0.88, cz + d[2] * k], s = low ? 0.5 : 0.16 + 0.14 * h(i, 5.3, K), t = h(i, 9.7, K) * 6.283, u = [-Math.sin(a), 0, Math.cos(a)], w = [-v * Math.cos(a), e, -v * Math.sin(a)], C = Math.cos(t), S = Math.sin(t), t1 = (h(i, 7.7, K) - 0.5) * 1.5, t2 = (h(i, 6.1, K) - 0.5) * 1.5, A = u.map((q, j) => -q * C + w[j] * S + d[j] * t1), B = u.map((q, j) => q * S + w[j] * C + d[j] * t2), q = (x, y) => p.map((o, j) => o + s * (A[j] * x + B[j] * y)), g = c.map((o) => o * (0.4 + 1.5 * h(i, 2.3, K) ** 2)), l = up(v) * (0.55 + 0.8 * h(i, 4.9, K)); G.quad(q(-1, 0.05), q(-0.1, -0.42), q(1.05, -0.05), q(0.1, 0.42), g, l, { n: [d, d, d, d] }); }
-    }); return G; };
+    } return G; };
   for (const t of list) { const k = `${Math.floor(t[0] / 180)},${Math.floor(t[2] / 180)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
-  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), far = shape(true), near = q === 'low' ? far : shape(false);
+  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), far = yield* shape(true), near = q === 'low' ? far : yield* shape(false); yield;
   for (const L of cells.values()) for (const [G, when] of q === 'low' ? [[far, null]] : [[near, (d) => d < NEAR], [far, (d) => d >= NEAR]]) { const wood = L.some((t) => Math.hypot(t[0] - SCENE.tower.x, t[2] - SCENE.tower.z) < 260), m = G.instanced(L.length, { haze: 0.8, flood: wood ? [1.3, 0.62, 0.24] : [1.15, 1.18, 1.25], floodDir: [0, -0.8, 0.2] }); // the hill burns with the Tower, the car park stands under white lamps
       let cx = 0, cz = 0; L.forEach(([x, y, z, s], i) => { M.makeScale(s, s, s).premultiply(T.makeRotationY(i * 1.7)).setPosition(x, y, z); m.setMatrixAt(i, M); cx += x / L.length; cz += z / L.length; });
-    m.name = 'trees'; m.computeBoundingSphere(); m.frustumCulled = true; hang({ group: new THREE.Group().add(m), stats: {} }, { at: [cx, cz], r: 130, far: 430, mfar: 40, when }); }
+    m.name = 'trees'; m.computeBoundingSphere(); m.frustumCulled = true; hang({ group: new THREE.Group().add(m), stats: {} }, { at: [cx, cz], r: 130, far: 430, mfar: 40, when }); yield; }
 }
 
 /** what you came to see stays in sight: no building between the ring and the Tower, nor between the high road and the wheel and the bridge */

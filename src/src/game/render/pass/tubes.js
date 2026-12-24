@@ -10,11 +10,11 @@ const key = (i, j) => i * 100003 + j;
 /** after everything stands: P = { root, statics, hideInMirror }. Gives back show(S), to be called every frame */
 export function* hideTubes({ root, statics, hideInMirror }) {
   const grid = new Map(), o = {}, tubes = [], plugs = root.children.filter((m) => m.userData.plug);
-  paths.forEach((p, pi) => { if (p.tube) for (let s = 0; s <= p.L; s += 6) { if (!deepIn(p, s)) continue; sample(p, s, o); const k = key(Math.floor(o.x / CELL), Math.floor(o.z / CELL)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([o.x, o.y, o.z, pi]); } });
+  for (const [pi, p] of paths.entries()) { if (p.tube) for (let s = 0; s <= p.L; s += 6) { if (!deepIn(p, s)) continue; sample(p, s, o); const k = key(Math.floor(o.x / CELL), Math.floor(o.z / CELL)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([o.x, o.y, o.z, pi]); } } yield;
   /** the link whose tunnel this point lies in, or 0 */
   const deep = (x, y, z, up = 8) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let w = 0, best = 99; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of grid.get(key(i + a, j + b)) || []) { const h = y - q[1], e = Math.abs(h - 3); if (h > -5 && h < up && e < best && (x - q[0]) ** 2 + (z - q[2]) ** 2 < 260) { best = e; w = q[3]; } } return w; };
   // and what shines on the slip road outside it: lamps, the lit edge of its walls and its mouth. They are switched off while the road is shut
-  const near = new Set(), slip = (x, z) => near.has(key(Math.floor(x / 12), Math.floor(z / 12))); paths.forEach((p) => { if (p.tube) for (let s = 0; s <= p.L; s += 6) if (!deepIn(p, s)) { sample(p, s, o); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.add(key(Math.floor(o.x / 12) + a, Math.floor(o.z / 12) + b)); } });
+  const near = new Set(), slip = (x, z) => near.has(key(Math.floor(x / 12), Math.floor(z / 12))); paths.forEach((p) => { if (p.tube) for (let s = 0; s <= p.L; s += 6) if (!deepIn(p, s)) { sample(p, s, o); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.add(key(Math.floor(o.x / 12) + a, Math.floor(o.z / 12) + b)); } }); yield;
   const take = (m, w) => { m.visible = false; m.userData.tube = w; tubes.push(m); };
   const sorted = () => { const by = new Map(); return { by, put(w, ...v) { if (!by.has(w)) by.set(w, []); by.get(w).push(...v); } }; };
   for (const m of [...root.children]) {

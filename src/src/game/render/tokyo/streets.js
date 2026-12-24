@@ -12,7 +12,7 @@ import { makeFront } from './kit/fronts.js';
 import { makeScreen } from './kit/screens.js';
 import { addBlade, addSign, findSign, signAtlas } from './kit/signs.js';
 import { posePeople, makePeople } from './kit/people.js';
-import { makeClutter, heading } from './kit/clutter.js';
+import { clutterSteps, heading } from './kit/clutter.js';
 import { paintCards } from './kit/cardart.js';
 import { makeParked, modelCars } from './kit/parked.js';
 import { makeSuit, makeCards, makeArrow, makeCountdown, makeRules, makePlayers, makeBeam, makeShutters, makeCover, makeFlood, takeover, setCalm } from './kit/cards.js';
@@ -21,7 +21,7 @@ import { createFloor, GROUND } from './floor.js';
 import { box, boards, streetGate, streetArch, roofBoard } from './signs.js';
 import { buildEast } from './east.js';
 import { trees as plant } from './marks.js';
-import { glassCorner, screenHouse, station, boutique, store, clockHouse, banner } from './houses.js';
+import { glassSteps, screenHouse, station, boutique, store, clockHouse, banner } from './houses.js';
 import { createWalls } from './walls.js';
 import { keepClear, onSideRoad } from '../kit.js';
 import { createKerb } from './kerbside.js';
@@ -113,7 +113,7 @@ export function* buildStreets(ctx) {
   yield;
   yield* paintCards({ quality: HI });
   { // north-east: the glass corner. Its nose looks back down the avenue
-    const k = K[1], [x, z] = front(k), g = glassCorner({ floors: 11, R: 7, wing: 14, gap: [16.3, 27.4], seed: 2, quality: HI }); lit(g, x, base, z, k.h, 24, { reach: 2.4, haze: 1 }); const [sx, sz] = front(k, 0, 0.32); screen({ shape: 'corner', w: 30, h: 10.4, y: 16.7, radius: 7, shows: ['koi', 'dancer', 'waves', 'type'], seed: 3 }, sx, base, sz, k.h, 1.2);
+    const k = K[1], [x, z] = front(k), g = yield* glassSteps({ floors: 11, R: 7, wing: 14, gap: [16.3, 27.4], seed: 2, quality: HI }); lit(g, x, base, z, k.h, 24, { reach: 2.4, haze: 1 }); const [sx, sz] = front(k, 0, 0.32); screen({ shape: 'corner', w: 30, h: 10.4, y: 16.7, radius: 7, shows: ['koi', 'dancer', 'waves', 'type'], seed: 3 }, sx, base, sz, k.h, 1.2);
     const [bx, bz] = front(k, 0, -9); lit(roofBoard({ key: 'b0', w: 17, quality: HI }), bx, base + g.size.h + 1, bz, k.h, 6, { haze: 0.2 });
   }
   yield;
@@ -260,7 +260,7 @@ export function* buildStreets(ctx) {
   // ================================================================ hand it all over
   for (const k of posters.values()) if (k.n) parts.push(boards(k));
   yield;
-  for (const k of loose.values()) if (k.n) { const p = k.done(); parts.push(p); }
+  for (const k of loose.values()) if (k.n) { parts.push(yield* k.doneSteps()); yield; }
   yield;
   { const m = yield* mergeSteps(parts, { cell: 148 }); for (const e of [...m.meshes, ...m.rest]) { const s = e.geometry.boundingSphere, soft = e.renderOrder > 0; e.matrixAutoUpdate = false; yard.thing(e, { x: s.center.x, z: s.center.z, r: s.radius, far: soft ? 280 : e.userData.kit === 'east' ? 300 : 400, mfar: soft ? 0 : 110 }); } }
   yield;
@@ -268,7 +268,7 @@ export function* buildStreets(ctx) {
   yield;
   { // furniture, by neighbourhood; trees cost the most, so they keep to the middling model
     const cells = new Map(); for (const i of items) { const c = `${Math.floor(i.x / 100)},${Math.floor(i.z / 100)}`; if (!cells.has(c)) cells.set(c, []); cells.get(c).push(i.abs || i.kind === 'cables' ? { ...i, x: 0, z: 0, y: 0 } : i); }
-    for (const [c, list] of cells) { yield; const g = makeClutter({ quality: q === 'high' ? 'mid' : 'low', items: list, seed: c.length + list.length, cell: 1e6 }); for (const m of [...g.group.children]) { g.group.remove(m); m.userData.tiled = true; const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); yard.thing(m, { x: s.center.x, z: s.center.z, r: s.radius, far: 300, mfar: m.renderOrder > 0 ? 0 : 70 }); } }
+    for (const [c, list] of cells) { yield; const g = yield* clutterSteps({ quality: q === 'high' ? 'mid' : 'low', items: list, seed: c.length + list.length, cell: 1e6 }); for (const m of [...g.group.children]) { g.group.remove(m); m.userData.tiled = true; const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); yard.thing(m, { x: s.center.x, z: s.center.z, r: s.radius, far: 300, mfar: m.renderOrder > 0 ? 0 : 70 }); } }
   }
   ctx.signs = lamps.slice(); // a car passing them wears their light, see signsBy in ../world.js
   const wet = groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });
