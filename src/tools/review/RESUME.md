@@ -262,3 +262,4 @@ FILM: final set is take ?5 (all four, 23 Dec 17:52 UTC). After VESPERA's rear ch
 
 ## RUNNING SINCE 05:45 IST, 24 December
 Script rv/morning.js (args {lane}): lanes tenrai, vespera, yoru, aliseo (the open car, name ALISEO V6), drive (figures + handling), crash, load; worktrees rv/d-<lane>, wt/d-<lane> (load = rv/x-load). Each: maker, blind critic, finisher; the lead joins and publishes each by itself. Every car now has its own file in render/marques/. Still to start: lane tsubame, racers + head to head (x-duel), x-chase, x-paint (after the bodies), photo mode, garage stage, then phones, KAZE, Outrun films again.
+Further lanes are written in the same script: tsubame, chase, paint (after the car lanes), photo (needs worktree d-photo), racers (after drive and crash), stage (needs worktree d-stage).
