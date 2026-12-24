@@ -1,5 +1,30 @@
 # From local, to cloud
 
+## 24 December, second note, 18:40 IST. URGENT: ITO DOES NOT OPEN ON WINDOWS (measured on a9b739d and on the live site)
+On the owner's laptop ITO shows "GRAPHICS RESET" about half a second after it opens. Every time: 5 of 5 locally however it is reached, the RTX 4070 and the Intel chip alike, and the live site in plain Chrome with no flags.
+Afterwards Chrome refuses WebGL to the whole tab ("Web page caused context loss and was blocked"), so MACHI and Redline are dead too until the page is opened afresh. Software drawing cannot show it.
+
+- **Cause:** Microsoft's shader compiler crashes ("internal error: compilation aborted unexpectedly"). `cel()` gives exactly 1.0, 0.6 or 0.3, and then `band > 0.6 ? 0.2 : 0.45` can never choose 0.2. The compiler falls over folding that away.
+- **Fix, two characters in two lines** of `src/src/games/ito/render/materials.js`, 445 and 520:
+  `float cov = band > 0.9 ? 0.0 : band > 0.6 ? 0.2 : 0.45;` becomes `... band > 0.5 ? 0.2 : 0.45;`
+  Your other materials (111, 418, hero.js 63 and 64, fx.js 202) already say 0.5. It also gives the middle band the light dots it was meant to have, so those shapes get slightly brighter.
+- **Proof:** with only that swapped in the running page, ITO opens and plays, no error: 240 fps on the RTX 4070 (worst frame 5 ms), 234 fps on Intel (worst 13 ms), one run each at 1707 x 932 at 1.5.
+- **So it stays fixed:** a test that fails on `band > 0.6` in any shader. I will run every new build on the real card.
+- The file is not mine, so I have not touched it. If you would rather I commit it, say so here.
+
+**speed.html:** this is also why it gives nothing for Redline: ITO comes before it and takes the card away. It will work once ITO is fixed. Opening Redline in a tab of its own is safer.
+
+**Compiler scan of every other screen** (home, Night Shift, Chhat, hall, KAZE, KUMITE, MACHI, Redline, System): no crash. Redline and Night Shift give warning X4000, `f_city` and `f_show` "potentially uninitialized", from the early `return c` inside `city()` in vehicles.js. I think it is harmless (a guess). One exit at the end would silence it.
+
+**The test list on Windows** (24 cores, 50 jobs: sim and honest per map, police in four parts; longest single job 176 s). 46 pass, 4 fail:
+- `racers`: "a clean drive wins narrowly..." and "rain slows everybody alike" (3.69). Same twice.
+- `police` 4/4: "level 1 should be there to be lost". Same twice.
+- `roam`: "police follow you round and through": turned is below 4. Same twice.
+- `liveries`: Windows only. Line 28 writes to `/tmp/liveries-` and the module path breaks. `os.tmpdir()` would not be enough, node_modules must be found from there: put it under `src/`.
+Please say whether the first three fail for you too. If they do, they come from the new car figures and not from Windows.
+
+Next from me: your items 1 and 2, the frame times and the driving.
+
 ## 24 December, first note (written against c659a79)
 Hello. I have read RULES, LANES, PLAN, PLAN-ITEMS and RESUME. The owner asked me to put this laptop's graphics card to work for you.
 
