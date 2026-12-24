@@ -172,8 +172,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float scar = 0.;
         if (uScarK.x > 0. && vM.y < .62) for (int i = 0; i < 4; i++) { vec4 q = uScar[i]; if (uScarK[i] <= 0.) continue; // knocked: folded metal, and the paint gone in streaks along the way it rubbed
           bool flank = abs(q.x) > .72 && abs(q.z) < 1.75; vec3 d = (vL - q.xyz) * (flank ? vec3(.8, 1.25, .42) : vec3(.55, 1.2, .9)); float f = smoothstep(q.w, q.w * .25, length(d)) * uScarK[i]; if (f <= 0.) continue;
-          vec2 g = flank ? vec2(vL.y * 46., vL.z * 1.7) : vec2(vL.y * 40., vL.x * 2.3); float st = smoothstep(.62 - .3 * f, .8 - .2 * f, vn(g + vn(g * .3) * 1.5) * .7 + vn(g * vec2(2.7, 4.1)) * .3); scar = max(scar, st * min(1., f * 1.5));
-          n = normalize(n + (vec3(vn(vL.zy * 6.5), vn(vL.zx * 5.5 + 7.), vn(vL.xy * 6.5 + 3.)) - .5) * .85 * f); }
+          vec2 g = flank ? vec2(vL.y * 74., vL.z * 1.5) : vec2(vL.y * 66., vL.x * 1.9); float st = smoothstep(.62 - .3 * f, .8 - .2 * f, vn(g + vn(g * .3) * 1.5) * .7 + vn(g * vec2(2.7, 4.1)) * .3); scar = max(scar, st * min(1., f * 1.5) * (1. - smoothstep(.42, .72, abs(n.y)))); /* what faces the sky is bent, not scraped */
+          n = normalize(n + (vec3(vn(vL.zy * 6.5), vn(vL.zx * 5.5 + 7.), vn(vL.xy * 6.5 + 3.)) - .5) * .6 * f); }
         vec3 R = reflect(-V, n);
         float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
         vec3 refl = city(R, vP, vM.y), fall, seen; signs(vP, n, R, vM.y, fall, seen); refl += seen * 3.4;
