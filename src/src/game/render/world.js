@@ -318,7 +318,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (play && !lite) { // under the bonnet of a badly hurt car: steam for some seconds after a blow that burst the radiator, then smoke, the thicker and blacker the less of it is left
       const bad = clamp((0.5 - S.hp) / 0.4, 0, 1), dim = seated ? 0.45 : 1; if (steam > 0) steam -= dt; if (S.hp >= 0.5 && steam <= 0) owed = 0; else owed += dt * (S.hp < 0.5 ? 9 + 22 * bad : 0) + dt * (steam > 0 ? 24 * Math.min(1, steam) : 0);
       for (; owed >= 1; owed--) { const wet = steam > 0 && Math.random() < 0.75, c = wet ? 0.05 + 0.3 * (0.2 + lampAt(path, s, S.x, 0.8, 7, 7)) : 0.02 + (0.27 - 0.09 * bad) * (0.45 + lampAt(path, s, S.x, 0.8, 7, 7)), f = 0.55 + 0.25 * Math.random(); W3.set(steamX + rnd() * 0.7, 0.8, -me.L / 2 + 0.55 + Math.random() * 0.5).applyMatrix4(R.matrixWorld);
-        smoke.emit(W3.x, W3.y, W3.z, v1.x * B.V * f + rnd() * 0.5, (wet ? 1.9 : 1.3) + Math.random() * 0.8, v1.z * B.V * f + rnd() * 0.5, 0.28, wet ? 1.7 : 2.3, (wet ? 0.3 : 0.2 + 0.24 * bad) * dim, wet ? 0.8 : 1 + 0.5 * bad, c, c, c * 1.05); } }
+        smoke.emit(W3.x, W3.y, W3.z, v1.x * B.V * f + rnd() * 0.5, (wet ? 1.9 : 1.3) + Math.random() * 0.8, v1.z * B.V * f + rnd() * 0.5, 0.28, wet ? 1.7 : 2.3, (wet ? 0.3 : 0.26 + 0.34 * bad) * dim, wet ? 0.8 : 1 + 0.5 * bad, c, c, c * 1.05); } }
 
     sprayK = S.tunnel ? 0 : S.wetNow ? 1 : 0.22 * U.uWet.value; if (!seated) rain.fan(R.position, -R.rotation.y, B.V, me.bike ? 0.1 : me.W, me.bike ? 0.75 : 1.4, 0.5 + 0.5 * !!S.brakeLight, sprayK * 0.8, R.rotation.x);
     // the others
