@@ -33,7 +33,7 @@ export class Life {
   add(id, look, x, z, area, y = GY + 1) {
     let g = this.free(x, z, y);
     for (let k = 1; g < 0 && k < 40; k++) { const a = k * 2.4, r = 0.6 * Math.sqrt(k); const nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; g = this.free(nx, nz, y); if (g >= 0) { x = nx; z = nz; } }
-    const p = { id, look, x, z, y: g < 0 ? this.standY(x, z, y + 1) : g, yaw: this.rnd() * 6.28, state: 'idle', t: this.rnd() * 3, area, phase: this.rnd() * 6, swing: 0, sit: 0, wave: 0, blink: 0, blinkT: this.rnd() * 4, speed: 1.9 + this.rnd() * 0.8, squash: 0, hopT: 0 };
+    const p = { id, look, x, z, y: g < 0 ? this.standY(x, z, y + 1) : g, yaw: this.rnd() * 6.28, state: 'idle', t: this.rnd() * 3, area, phase: this.rnd() * 6, swing: 0, sit: 0, wave: 0, blink: 0, blinkT: this.rnd() * 4, speed: 1.7 + this.rnd() * 0.7, hopT: 0 };
     this.people.push(p); return p;
   }
   resident(id, atPost = false) {
@@ -44,7 +44,7 @@ export class Life {
   }
   extras(n, area = STREET) { for (let i = 0; i < Math.min(n, EXTRAS.length); i++) if (!this.has('x' + i)) this.add('x' + i, EXTRAS[i], area[0] + this.rnd() * (area[2] - area[0]), area[1] + this.rnd() * (area[3] - area[1]), area); }
   // who is waiting to ask, and where the camera is, so they can face it
-  ask(id) { this.asker = id; const p = id && this.resident(id, true); if (p) { const r = RESIDENTS[id]; p.goal = [...r.post]; p.state = 'walk'; p.t = 12; p.sitAt = null; p.sit = 0; } }
+  ask(id) { this.asker = id; const p = id && this.resident(id, true); if (p) { const r = RESIDENTS[id]; p.goal = [...r.post]; p.state = 'walk'; p.t = 12; p.talkT = 5; p.sitAt = null; p.sit = 0; } }
   sitOn(id, x, y, z, yaw) { const p = this.has(id); if (p) { p.sitAt = [x, y, z, yaw]; p.goal = [x + Math.sin(yaw) * 1.4, z + Math.cos(yaw) * 1.4]; p.state = 'walk'; p.t = 9; } }
   // The lane: { eye, to: [points] }, what the player is meant to be looking at. While it is set nobody stands or strolls
   // between the two. Would somebody at x, z cover any of it?
@@ -85,7 +85,7 @@ export class Life {
   step(h, cam) {
     const R = this.rnd;
     for (const p of this.people) {
-      p.t -= h; p.blinkT -= h; if (p.blinkT < 0) p.blinkT = 2 + R() * 4; p.blink = p.blinkT < 0.12 ? 1 : 0;
+      p.t -= h; p.blinkT -= h; if (p.talkT > 0 && p.state === 'idle') p.talkT -= h; if (p.blinkT < 0) p.blinkT = 2 + R() * 4; p.blink = p.blinkT < 0.12 ? 1 : 0;
       const asking = this.asker === p.id;
       if (this.lane && !asking && p.state !== 'sit') { // out of the picture, please
         p.laneT = (p.laneT || 0) - h;
@@ -115,16 +115,13 @@ export class Life {
       }
       if (want !== null) { let d = want - p.yaw; while (d > Math.PI) d -= 6.28319; while (d < -Math.PI) d += 6.28319; p.yaw += d * Math.min(1, h * 7); }
       // heights: step up and down smoothly, sit with the hips on the seat
-      const scale = 0.142 * (p.look.scale || 1);
-      const ground = p.state === 'sit' && p.sitAt ? p.sitAt[1] - 6 * scale : (() => { const g = this.standY(p.x, p.z, p.y + 1.05); return g < 0 ? p.y : g; })();
+      const ground = p.state === 'sit' && p.sitAt ? p.sitAt[1] : (() => { const g = this.standY(p.x, p.z, p.y + 1.05); return g < 0 ? p.y : g; })();
       p.y += (ground - p.y) * Math.min(1, h * 14);
       p.sit += ((p.state === 'sit' ? 1 : 0) - p.sit) * Math.min(1, h * 9);
       if (moving) p.phase += h * p.speed * 3.6;
       p.swing += ((moving ? Math.sin(p.phase) * 0.62 : 0) - p.swing) * Math.min(1, h * 16);
       p.wave += ((asking && p.state === 'idle' && Math.sin(p.blinkT * 1.1) > -0.2 ? 1 : 0) - p.wave) * Math.min(1, h * 8);
-      let lift = moving ? Math.abs(Math.sin(p.phase)) * 0.1 : 0;
-      if (p.hopT > 0) { p.hopT -= h * 0.9; const k = (1 - p.hopT) * 3 % 1; lift += Math.sin(k * Math.PI) * 0.9; p.wave = 1; }
-      p.lift = lift; p.squash = moving ? 0.02 * Math.cos(p.phase * 2) : 0.012 * Math.sin(p.blinkT * 2.4);
+      if (p.hopT > 0) { p.hopT -= h * 0.9; p.wave = 1; }
     }
   }
 }

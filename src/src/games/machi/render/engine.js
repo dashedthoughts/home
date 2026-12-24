@@ -2,11 +2,14 @@
 import * as THREE from 'three';
 import { warm } from '../../warm.js';
 import { BLOCKS, hexLinear, ID } from '../core/blocks.js';
-import { meshChunk, meshWorld } from '../core/mesher.js';
+import { meshChunk, meshWorld, FACES } from '../core/mesher.js';
 import { CS } from '../core/world.js';
-import { trainCar, cat as catModel, bike as bikeModel, person as personModel, slotColours, STAND_BACK } from '../core/models.js';
+import { trainCar } from '../core/models.js';
+import { bicycle } from './props.js';
+import { Actors } from './actors.js';
 import { isOff } from '../core/sleep.js';
-import { VOXEL_VERT, VOXEL_FRAG, TRANS_FRAG, SKY_VERT, SKY_FRAG, POST_VERT, BRIGHT_FRAG, DOWN_FRAG, UP_FRAG, COMP_FRAG, COMMON } from './shaders.js';
+import { VOXEL_VERT, VOXEL_FRAG, TRANS_FRAG, SKY_VERT, SKY_FRAG, POST_VERT, BRIGHT_FRAG, DOWN_FRAG, UP_FRAG, COMP_FRAG, COMMON, DEPTH_VERT, DEPTH_FRAG } from './shaders.js';
+import { leafSheet } from './leaves.js';
 
 export const QUALITY = {
   low: { name: 'Low', pixels: 0.5e6, post: false, petals: 140, rain: 700, bloom: 0, msaa: 0, fog: 1.25 },
@@ -20,6 +23,8 @@ function geomFrom(m) {
   g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
   g.setAttribute('aDat', new THREE.BufferAttribute(m.dat, 4));
   g.setAttribute('aLit', new THREE.BufferAttribute(m.lit, 4, true));
+  let nor = m.nor; if (!nor) { const n = m.pos.length / 3; nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const F = FACES[m.dat[i * 4 + 1]].n; for (let k = 0; k < 3; k++) nor[i * 4 + k] = F[k] * 127; } }
+  g.setAttribute('aNor', new THREE.BufferAttribute(nor, 4));
   g.setIndex(new THREE.BufferAttribute(m.idx, 1));
   g.computeBoundingSphere();
   return g;
@@ -62,8 +67,12 @@ export class Renderer {
       uFogCol: { value: new THREE.Vector3() }, uZenith: { value: new THREE.Vector3() }, uHorizon: { value: new THREE.Vector3() },
       uTrainA: { value: new THREE.Vector3(82.5, 0, 0) }, uTrainB: { value: new THREE.Vector3(82.5, 0, 1) }, uTrainCol: { value: new THREE.Vector3() },
       uWorldC: { value: new THREE.Vector2(48, 48) }, uFade: { value: new THREE.Vector2(74, 150) },
+      tLeaf: { value: null }, uSway: { value: reduced ? 0 : 1 }, tSun: { value: null }, uSunMat: { value: new THREE.Matrix4() }, uSunMap: { value: 0 }, uSunTex: { value: 1 / 2048 },
       tRefl: { value: null }, uReflOn: { value: 0 }, uScreen: { value: new THREE.Vector2(1, 1) },
     };
+    const lt = new THREE.CanvasTexture(leafSheet()); lt.colorSpace = THREE.NoColorSpace; lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; this.U.tLeaf.value = lt;
+    this.matDepth = new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide });
+    this.sunCam = new THREE.OrthographicCamera(-74, 74, 74, -74, 1, 300); this.sunAt = new THREE.Vector3(0, -9, 0); this.sunOld = true; this.sunT = 0;
     this.reflCam = new THREE.PerspectiveCamera();
     this.waterY = 1.82;
     this.matOpaque = new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, uniforms: this.U });
@@ -72,6 +81,7 @@ export class Renderer {
     this.matGhost = new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, defines: { ENTITY: 1, GHOST: 1 }, uniforms: { ...this.U, uEntLit: { value: new THREE.Vector4(1, 0.6, 0.6, 0.6) } }, transparent: true, depthWrite: false });
     this.worldGroup = new THREE.Group(); this.scene.add(this.worldGroup);
     this.chunks = [];
+    this.actors = new Actors(this.scene, this.U, (x, y, z) => this.litAt(x, y, z), { fine: quality === 'high' ? 2 : 1 });
     this._buildSky();
     this._buildOverlays();
     this._buildParticles();
@@ -112,7 +122,7 @@ export class Renderer {
       if (c[k]) { this.worldGroup.remove(c[k]); c[k].geometry.dispose(); c[k] = null; }
       if (buf.ni) { const mesh = new THREE.Mesh(geomFrom(buf), mat); mesh.matrixAutoUpdate = false; mesh.frustumCulled = true; this.worldGroup.add(mesh); c[k] = mesh; }
     }
-    this.world.dirty[ci] = 0;
+    this.world.dirty[ci] = 0; this.sunOld = true;
   }
   // remesh dirty chunks, nearest to `focus` first, within a time budget (ms). Returns how many remain.
   processDirty(budget = 4, focus = null) {
@@ -230,6 +240,18 @@ export class Renderer {
     this.env = e;
   }
 
+  // the street once more from where the sun stands, for the shadows: only when the sun or the street has moved
+  _sunMap() {
+    const d = this.U.uSunDir.value, now = performance.now(), w = this.world; if (d.y < 0.03) { this.U.uSunMap.value = 0; this.sunOld = true; return; }
+    if (!this.sunOld && this.sunAt.dot(d) > 0.99999) return; if (this.U.uSunMap.value && now - this.sunT < 220) return;
+    const N = this.qualityName === 'low' ? 1024 : 2048; if (!this.sunRT || this.sunRT.width !== N) { if (this.sunRT) this.sunRT.dispose(); this.sunRT = new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true }); this.U.tSun.value = this.sunRT.texture; this.U.uSunTex.value = 1 / N; }
+    const c = this.sunCam; c.position.set(w.W / 2 + d.x * 140, 14 + d.y * 140, w.D / 2 + d.z * 140); c.up.set(0, 1, 0); c.lookAt(w.W / 2, 14, w.D / 2); c.updateMatrixWorld(); c.updateProjectionMatrix();
+    const was = []; for (const k of this.chunks) if (k) { if (k.tr) { was.push([k.tr, k.tr.visible]); k.tr.visible = false; } if (k.op) k.op.material = this.matDepth; }
+    const col = this.gl.getClearColor(this._cc || (this._cc = new THREE.Color())).getHex(); this.gl.setClearColor(0xffffff, 1); this.gl.setRenderTarget(this.sunRT); this.gl.clear(); this.gl.render(this.worldGroup, c); this.gl.setClearColor(col, 1); this.gl.setRenderTarget(null);
+    for (const k of this.chunks) if (k && k.op) k.op.material = this.matOpaque; for (const [m, v] of was) m.visible = v;
+    this.U.uSunMat.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.U.uSunMap.value = 1; this.sunAt.copy(d); this.sunOld = false; this.sunT = now;
+  }
+
   // ---------------- entities: train, cat, bikes ----------------
   _buildEntities() {
     if (this.ents) for (const o of this.ents) { this.scene.remove(o); o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); }
@@ -246,24 +268,15 @@ export class Renderer {
       grp.visible = false; this.scene.add(grp); this.ents.push(grp);
       this.train = { grp, mat, len: 3 * (len + 0.6) };
     }
-    // cat: standing and sitting meshes under one pivot
-    this.cat = null;
-    if (meta.cat) {
-      const mat = this.entityMat(); const grp = new THREE.Group();
-      const ms = catModel(false), mt = catModel(true);
-      const a = mk(ms, mat), b = mk(mt, mat);
-      for (const [m, md] of [[a, ms], [b, mt]]) { m.position.set(-md.world.W * md.scale / 2, 0, -md.world.D * md.scale / 2); grp.add(m); }
-      b.visible = false; this.scene.add(grp); this.ents.push(grp);
-      this.cat = { grp, stand: a, sit: b, mat };
-    }
+    this.cat = !!meta.cat;
     // bikes
     this.bikes = [];
     const frames = [ID.tileblue, ID.vermilion, ID.cream];
     (meta.props || []).forEach((p, i) => {
       if (p.t !== 'bike') return;
-      const md = bikeModel(frames[i % 3]); const mat = this.entityMat();
-      const grp = new THREE.Group(); const m = mk(md, mat);
-      m.position.set(-md.world.W * md.scale / 2, 0, -md.world.D * md.scale / 2); grp.add(m);
+      const mat = this.entityMat(); mat.side = THREE.DoubleSide;
+      const grp = new THREE.Group(); const m = new THREE.Mesh(geomFrom(bicycle(frames[i % 3])), mat); m.rotation.z = 0.06;
+      grp.add(m);
       grp.position.set(p.x, p.y, p.z); grp.rotation.y = p.r + Math.PI / 2;
       this.scene.add(grp); this.ents.push(grp); this.bikes.push({ grp, mat, p });
     });
@@ -292,46 +305,12 @@ export class Renderer {
     this.U.uTrainCol.value.set(1.0, 0.9, 0.72).multiplyScalar(0.35 + 0.9 * n);
     T.mat.uniforms.uEntLit.value.set(...this.litAt(t.x, t.y + 3, Math.max(1, Math.min(this.world.D - 2, t.z))));
   }
-  setCat(c) {
-    const C = this.cat; if (!C) return;
-    C.grp.position.set(c.x, c.y + (c.bob || 0), c.z); C.grp.rotation.y = c.yaw;
-    C.stand.visible = !c.sit; C.sit.visible = !!c.sit;
-    C.mat.uniforms.uEntLit.value.set(...this.litAt(c.x, c.y + 0.5, c.z));
-  }
-
-  // ---------------- the neighbours: one mesh and one draw call each, posed in the vertex shader ----------------
-  clearPeople() {
-    if (this.people) for (const p of this.people.values()) { this.scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); }
-    this.people = new Map();
-  }
-  setPeople(list) { // list: [{ id, look, x, y, z, yaw, swing, sit, wave, blink, squash }]
-    const seen = new Set();
-    for (const q of list) {
-      seen.add(q.id);
-      let p = this.people.get(q.id);
-      if (!p) {
-        const md = personModel(q.look), m = meshWorld(md.world, true).opaque;
-        for (let i = 0; i < m.nv; i++) { const sp = STAND_BACK[m.dat[i * 4]]; m.dat[i * 4] = sp & 15; m.dat[i * 4 + 3] = sp >> 4; }
-        const pal = [], css = slotColours(q.look);
-        for (let i = 0; i < 96; i++) { const c = css[i] ? hexLinear(css[i]) : [0, 0, 0]; pal.push(new THREE.Vector4(c[0], c[1], c[2], 0)); }
-        const mat = new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, defines: { ENTITY: 1, PERSON: 1 }, uniforms: { ...this.U, uPal: { value: pal }, uEm: { value: new Array(96).fill(0) }, uEntLit: { value: new THREE.Vector4(1, 0, 0, 0) }, uPose: { value: new THREE.Vector4() } } });
-        const g = geomFrom(m); g.translate(0, 0, 0);
-        const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = true;
-        g.boundingSphere.radius *= 1.3;
-        this.scene.add(mesh);
-        p = { mesh, md }; this.people.set(q.id, p);
-      }
-      const s = p.md.scale, sq = q.squash || 0;
-      p.mesh.visible = !q.hidden;
-      p.mesh.rotation.y = q.yaw; const sx = s * (1 + sq * 0.5), sy = s * (1 - sq);
-      p.mesh.scale.set(sx, sy, sx);
-      const c = Math.cos(q.yaw), n = Math.sin(q.yaw), mx = p.md.mid * sx, mz = p.md.midZ * sx;
-      p.mesh.position.set(q.x - (c * mx + n * mz), q.y, q.z - (-n * mx + c * mz));
-      p.mesh.material.uniforms.uPose.value.set(q.swing || 0, q.sit || 0, q.wave || 0, q.blink || 0);
-      const l = this.litAt(q.x, q.y + 1.5, q.z); p.lit = p.lit || l.slice(); for (let i = 0; i < 4; i++) p.lit[i] += (l[i] - p.lit[i]) * 0.12;
-      p.mesh.material.uniforms.uEntLit.value.set(...p.lit);
-    }
-    for (const [id, p] of this.people) if (!seen.has(id)) { this.scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); this.people.delete(id); }
+  // ---------------- the neighbours and the cat: drawn figures, see actors.js ----------------
+  clearPeople() { if (this.actors) this.actors.clear(); }
+  // list: the life's people plus { asking, talking, hidden }; cat: the sim's cat or null; t: seconds
+  setPeople(list, cat, t) {
+    const cam = this.camera, px = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, this.size[1]);
+    this.actors.set(list, t, cam.position, px * (this.touchy ? 0.9 : 1.1), this.cat ? cat : null, this.qualityName === 'low' ? 42 : 95);
   }
   // soft contact shadows under everyone, one instanced draw
   setShadows(list) {
@@ -667,7 +646,7 @@ export class Renderer {
       bright: mat(BRIGHT_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0.72 } }),
       down: mat(DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } }),
       up: mat(UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } }),
-      comp: mat(COMP_FRAG, { tScene: { value: null }, tBloom: { value: null }, tBlur: { value: null }, uBloom: { value: 0.8 }, uTilt: { value: 0 }, uFocus: { value: 0.5 }, uVignette: { value: 0.35 }, uTexel: { value: new THREE.Vector2() } }),
+      comp: mat(COMP_FRAG, { tScene: { value: null }, tBloom: { value: null }, tBlur: { value: null }, tWide: { value: null }, uGrain: { value: 0.03 }, uFrame: { value: 0 }, uShaft: { value: new THREE.Vector4() }, uShaftCol: { value: new THREE.Vector3(1, 0.8, 0.6) }, uAspect: { value: 1 }, uBloom: { value: 0.8 }, uTilt: { value: 0 }, uFocus: { value: 0.5 }, uVignette: { value: 0.35 }, uTexel: { value: new THREE.Vector2() } }),
       rts: [],
     };
     P.quad.frustumCulled = false; P.scene.add(P.quad);
@@ -739,6 +718,7 @@ export class Renderer {
     this.rain.material.uniforms.uCam.value.copy(cam.position);
     this.U.uFogDensity.value = (opts.fog ?? 0.0032) * this.Q.fog;
     const gl = this.gl;
+    this._sunMap();
     const now = performance.now(); this._stepPops(Math.min(0.05, (now - (this._lastR || now)) / 1000)); this._lastR = now;
     if (!this.post) { this.U.uReflOn.value = 0; gl.setRenderTarget(null); gl.render(this.scene, cam); }
     else {
@@ -759,7 +739,9 @@ export class Renderer {
       const C = P.comp.uniforms;
       C.tScene.value = P.scene_rt.texture; C.tBloom.value = P.u[0].texture; C.tBlur.value = P.blur.texture;
       C.uBloom.value = this.Q.bloom * (opts.bloom ?? 0.75); C.uTilt.value = tilt; C.uFocus.value = opts.focus ?? 0.5; C.uVignette.value = opts.vignette ?? 0.3;
-      C.uTexel.value.set(1 / (P.w >> 1), 1 / (P.h >> 1));
+      C.uTexel.value.set(1 / (P.w >> 1), 1 / (P.h >> 1)); C.tWide.value = P.u[2].texture; C.uAspect.value = P.w / P.h; C.uFrame.value = this.reduced ? 0 : Math.floor(now / 1000 * 12) % 97;
+      const sd = this.skyU.uSunDir.value, fw = this._fw || (this._fw = new THREE.Vector3()), sp = this._sp || (this._sp = new THREE.Vector3()); cam.getWorldDirection(fw); const ahead = fw.dot(sd); sp.copy(sd).multiplyScalar(1000).add(cam.position).project(cam);
+      C.uShaft.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5, Math.max(0, Math.min(1, (ahead - 0.35) * 3)) * this.skyU.uSunVis.value * (1 - this.U.uNight.value * 0.8), 0); const sc = this.U.uSunCol.value, sm = Math.max(sc.x, sc.y, sc.z, 0.01); C.uShaftCol.value.set(sc.x / sm, sc.y / sm, sc.z / sm);
       this._pass(P.comp, null);
     }
     const info = gl.info.render;
@@ -792,7 +774,7 @@ export class Renderer {
     if (this.placeGhost) this.placeGhost.geometry = new THREE.BufferGeometry();
     if (this.pops) for (const p of this.pops) p.mesh.geometry = new THREE.BufferGeometry();
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); });
-    this.matOpaque.dispose(); this.matTrans.dispose(); this.matGhost.dispose();
+    if (this.sunRT) this.sunRT.dispose(); this.U.tLeaf.value.dispose(); this.matDepth.dispose(); this.matOpaque.dispose(); this.matTrans.dispose(); this.matGhost.dispose();
     this._disposePost();
     this.gl.dispose();
     try { this.gl.forceContextLoss(); } catch { /* already gone */ }
