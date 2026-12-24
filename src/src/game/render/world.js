@@ -411,14 +411,12 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const spotAt = (path, s, x, h, to) => { sample(path, path.closed ? s : clamp(s, 0, path.L), o); return to.set(o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + h, o.z + Math.sin(o.h) * x); };
   /** a direction on the road (along, across) in the world */
   const dirAt = (s, x, to) => to.set(Math.sin(o.h) * s + Math.cos(o.h) * x, 0, -Math.cos(o.h) * s + Math.sin(o.h) * x);
-  /** the paint keeps what happened to it, the four worst places of it, until the car is a new one again */
-  const puffed = [0, 0, 0, 0]; let scarS = 0, steam = 0, steamX = 0, owed = 0; const DP = { x: 0, y: 0, z: 0 }, DA = { x: 0, y: 0, z: 0 }, L3 = new THREE.Vector3(), U3 = new THREE.Vector3(), clean = () => { steam = owed = 0; for (const v of [me, ...rivals]) v?.heal(); if (!me) return; const u = me.mat.uniforms; u.uScarK.value.set(0, 0, 0, 0); };
-  function scratch(k) {
-    if (me.bike) return; const u = me.mat.uniforms, K = u.uScarK.value, W = u.uScar.value; me.root.updateMatrixWorld(); me.root.worldToLocal(L3.copy(G3)); L3.x = clamp(L3.x, -me.W, me.W); L3.z = clamp(L3.z, -me.L / 2, me.L / 2); L3.y = clamp(L3.y, 0.3, 0.62);
-    let at = -1; for (let i = 0; i < 4; i++) if (K.getComponent(i) > 0 && Math.hypot(W[i].x - L3.x, W[i].z - L3.z) < 0.55) at = i;
-    if (at < 0) { at = 0; for (let i = 1; i < 4; i++) if (K.getComponent(i) < K.getComponent(at)) at = i; if (K.getComponent(at) > k && K.getComponent(at) > 0.6) return; K.setComponent(at, 0); W[at].set(L3.x, L3.y, L3.z, 0); }
-    const n = Math.min(1, K.getComponent(at) + k); K.setComponent(at, n); W[at].w = 0.34 + 0.62 * n; if (!K.x) { W[0].copy(W[at]); K.x = n; K.setComponent(at, 0); }
-  }
+  /** the car keeps what happened to it (damage.js) until it is a new one again. A phone, and the car on the home page, keep the scratches and the dark lamps of it */
+  const puffed = [0, 0, 0, 0]; let scarS = 0, steam = 0, steamX = 0, owed = 0; const DP = { x: 0, y: 0, z: 0 }, DA = { x: 0, y: 0, z: 0 }, L3 = new THREE.Vector3(), U3 = new THREE.Vector3(), clean = () => { steam = owed = 0; for (const v of [me, ...rivals]) v?.heal(); };
+  const RUBBED = { rail: '#a3a6aa', stone: '#99958c', road: '#5c5b58' }, full = () => !lite && !isPhone(), paintedAs = (ev, S) => { const v = whoIs(ev); if (v) return v.mat.uniforms.uCol.value[SLOT.PAINT]; const c = ev.of != null && S.cars.find((q) => q.id === ev.of); return c ? tc.set((LOOKS[c.look] || (c.kind === 'van' || c.kind === 'truck' ? VCOL : TCOL))[c.paint] || '#888') : RUBBED[ev.mat] || RUBBED.stone; }; // what stays on the paint of whoever slid along it
+  const whoIs = (ev) => (ev.cop ? police?.car(ev.of) : ev.idx != null ? rivals[ev.idx] : null);
+  /** it slides along something at G3 */
+  function scratch(k) { const d = me.damage; if (!d) return; me.root.updateMatrixWorld(); me.root.worldToLocal(L3.copy(G3)); d.plain(!full()); d.rub(L3, k); }
   const RAIL = { sparks: 1, dust: 0 }, STONE = { sparks: 0.7, dust: 1 }, CAR = { sparks: 0.6, dust: 0.25 }, ROAD = { sparks: 1, dust: 0.1 }, matOf = (m) => (m === 'rail' ? RAIL : m === 'car' ? CAR : m === 'road' ? ROAD : STONE);
   /** metal on something: a fan of sparks thrown along the slide (T3) and off the surface (N3), from the whole width that touched. Most are gone at once and stay by the line, a few fly */
   function fan(n, V, hot, wide = 0.2) {
@@ -446,25 +444,29 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const him = ev.of != null && ev.idx == null && !ev.cop && dv > 4 ? S.cars.find((c) => c.id === ev.of) : null; if (him) { const q = tc.set((LOOKS[him.look] || (him.kind === 'van' || him.kind === 'truck' ? VCOL : TCOL))[him.paint] || '#888'); throwOut(1, 1 + 4 * big + 4 * huge, q.r * L, q.g * L, q.b * L, 0.16, 0.34 + 0.3 * huge); throwOut(2, 4 + 14 * big, 0.6 * L, 0.03 * L, 0.02 * L, 0.05, 0.12); } // and some of it is his: his paint, his lamps
     const puffs = Math.round((m.dust * (2 + 3 * k) + (4 + 2 * flat) * big + 4 * huge) * Q); for (let i = 0; i < puffs; i++) { const w = puffs > 3 ? ((i + 0.5) / puffs * 2 - 1) * (wide + 0.45) + rnd() * 0.3 : rnd() * wide, c = (m.dust === 1 ? 0.62 : 0.46) * (0.2 + 0.8 * lit) * (0.75 + 0.5 * Math.random()), up = Math.random(); at3(w, 0.2 + 0.4 * Math.random()); smoke.emit(W3.x, W3.y - 0.25 + up * 0.8, W3.z, T3.x * V * (0.16 + 0.36 * huge) + U3.x * (0.74 + 0.22 * up) + N3.x * (0.6 + 3 * k * Math.random()) * (1 - 0.6 * flat) - N3.z * w * (2.4 + 2 * flat) + rnd(), 0.4 + up * (1 + 1.8 * big) + 1.3 * flat * big, T3.z * V * (0.16 + 0.36 * huge) + U3.z * (0.74 + 0.22 * up) + N3.z * (0.6 + 3 * k * Math.random()) * (1 - 0.6 * flat) + N3.x * w * (2.4 + 2 * flat) + rnd(), 0.7 + 0.3 * big * Math.random(), 1.2 + 1.1 * k, 0.26 + 0.26 * big, 0.9 + Math.random() * 1, c, c * 0.97, c * 0.92); }
     if (mine && dv > 5) cam.hitT = clock;
-    if (mine && dv > 6 && !lite) scratch(0.08 + 0.45 * k);
-    if (mine) fold(ev, dv, huge); if (mine && dv > 24) { steam = Math.max(steam, 1 + 2 * huge); }
+    if (mine) fold(ev, dv, S); if (mine && dv > 24) { steam = Math.max(steam, 1 + 2 * huge); }
     if (mine && fx_.full) { // the lens. A knock takes it along with the car; in a real crash the car stops and the lens, which weighs something too, goes on into it, and swings back
       dirAt(ev.dvs || 0, ev.dvx || 0, N3); const q = Math.min(2.6, dv * 0.12), l = N3.length() || 1; if (q > 0.3) {
         const room = ev.type === 'wall' ? Math.max(0, (camera.position.x - G3.x) * N3.x / l + (camera.position.z - G3.z) * N3.z / l - 1) : 9, on = Math.min(1, huge * 3) * Math.min(1, room), n = (q * (1 - 2 * on) - 7 * huge * Math.min(1, room)) / l; // room = how far the lens itself is from that wall
         kick.vx += N3.x * n; kick.vz += N3.z * n; kick.vy += q * 0.16 - 2.4 * huge * on; kick.vr += clamp(-(ev.dvx || 0) * 0.02, -0.28, 0.28) * (1 + 2.4 * huge); kick.vp += clamp((ev.dvs || 0) * Math.cos(cam.yaw - o.h) * 0.03, -1, 1) * huge * on; } }
   }
-  /** the blow in the metal: where on the car, which way, how deep. It goes with the energy, so a scrape leaves none. Your own car, and the rival or the patrol car it ran into. Not on a phone */
-  const pressIn = (v, cs, cx, ns, nx, h, dv, huge) => { const c = Math.cos(h), n = Math.sin(h); DP.x = clamp(cx * c - cs * n, -v.W, v.W); DP.y = 0.52; DP.z = clamp(-(cs * c + cx * n), -v.L / 2, v.L / 2); DA.x = -(nx * c - ns * n); DA.z = ns * c + nx * n; return v.dent(DP, DA, (v === me ? (Math.abs(DA.z) > 0.7 ? 0.17 : 0.09) : (Math.abs(DA.z) > 0.7 ? 0.34 : 0.17)) * clamp((dv - 5) / 27, 0, 1) ** 1.3, 0.78); }; // the others: the bumper and no further, their doors are a skin of their own
-  function fold(ev, dv, huge) {
-    if (ev.h == null) return; { const c = Math.cos(ev.h), n = Math.sin(ev.h); steamX = clamp((ev.cx * c - ev.cs * n) * 0.6, -0.5, 0.5); } if (lite || isPhone() || dv < 11) return; pressIn(me, ev.cs, ev.cx, ev.ns, ev.nx, ev.h, dv, huge);
-    const v = ev.bs == null ? null : ev.cop ? police?.car(ev.of) : ev.idx != null ? rivals[ev.idx] : null; if (v?.root.visible) pressIn(v, ev.bs, ev.bx, -ev.ns, -ev.nx, ev.bh, ev.u * 0.8 / Math.sqrt(Math.max(1, (ev.m || 1) / 1.7)), huge); // a heavy one gives less
+  /** the blow in the metal: where on the car, which way, how hard. Your own car, and the rival or the patrol car it ran into */
+  const pressIn = (v, cs, cx, ns, nx, h, dv) => { if (!v.damage) return; const c = Math.cos(h), n = Math.sin(h); DP.x = clamp(cx * c - cs * n, -v.W, v.W); DP.y = 0.52; DP.z = clamp(-(cs * c + cx * n), -v.L / 2, v.L / 2); DA.x = -(nx * c - ns * n); DA.z = ns * c + nx * n; v.damage.plain(!full()); v.damage.hit(DP, DA, dv); };
+  function fold(ev, dv, S) {
+    if (ev.h == null) return; { const c = Math.cos(ev.h), n = Math.sin(ev.h); steamX = clamp((ev.cx * c - ev.cs * n) * 0.6, -0.5, 0.5); } if (dv < 4) return;
+    if (me.damage) { me.damage.colour(paintedAs(ev, S)); me.damage.vel.set(0, 0, -S.B.V).applyQuaternion(me.root.quaternion); pressIn(me, ev.cs, ev.cx, ev.ns, ev.nx, ev.h, dv); }
+    const v = ev.bs == null || dv < 8 ? null : whoIs(ev); if (v?.root.visible) { v.damage?.colour(me.mat.uniforms.uCol.value[SLOT.PAINT]); pressIn(v, ev.bs, ev.bx, -ev.ns, -ev.nx, ev.bh, ev.u * 0.8 / Math.sqrt(Math.max(1, (ev.m || 1) / 1.7))); } // a heavy one gives less
   }
   /** steel along a wall or along somebody's flank: for as long as it rubs, right where it rubs */
   function grind(S, dt) {
     if (flash_.t < 0.14) { flash_.t += dt; const a = (1 - flash_.t / 0.14) * flash_.k; if (a > 0) { glows.add(flash_.p.x, flash_.p.y, flash_.p.z, 1 + 1.2 * flash_.k, HOT, 0.8 * a); pools.add(flash_.p.x, flash_.p.y - 0.65, flash_.p.z, 5, HOT, 0.4 * a, 5); } }
+    if (me.damage && full()) { me.damage.wanted(); me.damage.fly(dt); }
+    if (me.damage?.list.length) { const O = me.mat.uniforms.uOut.value, l = me.lamps.made; // a car with one eye: the light round the one that still burns
+      if (O.x + O.y === 1 && l.halo !== 0) for (const p of l.head) { W3.set(p[0] * (O.x ? 1 : -1), p[1], p[2] - 0.08).applyMatrix4(me.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3 * (l.halo ?? 1)); }
+      if (O.z + O.w === 1) for (const p of l.tail) { W3.set(Math.abs(p[0]) * (O.z ? 1 : -1), p[1], p[2] + 0.04).applyMatrix4(me.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.42, RED, 0.2 / l.tail.length); } }
     U3.set(0, 0, 0); const R = S.rubs, B = S.B; if (!R || S.time - R.t > 0.05 || R.v < 4) { owe = 0; return; }
     const path = paths[S.pi], m = matOf(R.mat), a = Math.min(1, (R.v - 4) / 24); spotAt(path, (S.pi ? S.bs : S.d) + R.ds, S.x + R.x, 0.42, G3); if (R.mat === 'road') G3.y -= 0.36; ground.set(o); dirAt(0, -Math.sign(R.x) || 0, N3); const h = o.h + B.phi; T3.set(Math.sin(h), 0, -Math.cos(h));
-    scarS += dt * a; if (scarS > 0.25 && !lite) { scarS = 0; if (R.mat !== 'road') scratch(0.07); }
+    scarS += dt * a; if (scarS > 0.25) { scarS = 0; if (R.mat !== 'road') { if (R.mat !== 'car') me.damage?.colour(RUBBED[R.mat] || RUBBED.stone); scratch(0.07); } }
     owe += dt * (50 + 480 * a) * m.sparks * (lite ? 0.4 : 1); const n = Math.floor(owe); owe -= n; fan(n, B.V, 0.55 + 0.3 * a); const w = (0.35 + 0.65 * Math.random()) * a * m.sparks; glows.add(G3.x, G3.y, G3.z, 0.5 + 0.7 * w, HOT, 0.9 * w); pools.add(G3.x + N3.x * 0.5, o.y + 0.04, G3.z + N3.z * 0.5, 2.6, HOT, 0.35 * w, 3.4);
     if (Math.random() < dt * (6 + 22 * m.dust) * a) { const c = (m.dust === 1 ? 0.17 : 0.08) * (0.25 + lampAt(path, S.pi ? S.bs : S.d, S.x, 0.8, o.wl, o.wr)); smoke.emit(G3.x, G3.y, G3.z, T3.x * B.V * 0.4 + N3.x * 1.5, 0.6, T3.z * B.V * 0.4 + N3.z * 1.5, 0.35, 2.2, 0.2 * a, 0.7, c, c * 0.96, c * 0.9); }
   }
