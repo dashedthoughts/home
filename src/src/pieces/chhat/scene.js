@@ -241,7 +241,7 @@ function sky(Y) {
       const i = y * W + x, j = i * 3;
       let halo = 0, disc = 0;
       if (Y.glare + Y.disc > 0.005) {
-        const d = Math.hypot(x - Y.sunX, y - Y.sunY);
+        const dx = x - Y.sunX, dy = y - Y.sunY, d = Math.sqrt(dx * dx + dy * dy);
         halo = Y.glare * 0.32 * Math.exp(-d / 26) + Y.disc * 0.2 * Math.exp(-d / 7);
         disc = Y.disc * clamp(2.6 - d) * 0.32;
       }
@@ -781,7 +781,7 @@ function mangoTree(Y) {
       for (let k = 0; k < CLUMPS.length; k++) {
         const [, cy, r] = CLUMPS[k];
         const ox = swayX[k];
-        const q = 1 - Math.hypot(x + 0.5 - ox, (y + 0.5 - cy) * 1.1) / r;
+        const dx = x + 0.5 - ox, dy = (y + 0.5 - cy) * 1.1, q = 1 - Math.sqrt(dx * dx + dy * dy) / r;
         if (q > best) { best = q; bx = (x + 0.5 - ox) / r; by = (y + 0.5 - cy) / r; br = r; }
       }
       const tex = noise(x * 0.55 + breeze, y * 0.55, 41);
@@ -1533,7 +1533,7 @@ function fog(Y) {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x, j = i * 3, d = far[i];
-      let a = 0.28 * d ** 3 * (1 - Y.dusk * 0.5) * (1 - 0.6 * Y.summer * (d > 0.99 ? 1 : 0)) + 0.12 * Y.rain * d;
+      let a = 0.28 * d * d * d * (1 - Y.dusk * 0.5) * (1 - 0.6 * Y.summer * (d > 0.99 ? 1 : 0)) + 0.12 * Y.rain * d;
       if (Y.fog > 0) {
         const band = 0.75 + 0.25 * Math.sin(y * 0.16 - x * 0.025 + t * 0.7)
           + 0.35 * (noise((x - t * 2.2) * 0.06, y * 0.11, 161) - 0.5);

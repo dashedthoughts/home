@@ -106,12 +106,12 @@ export function createAudio() {
 
   return {
     // must be called from a user gesture
-    start() { if (!init()) return; if (ctx.state === 'suspended') ctx.resume().catch(() => {}); started = true; },
+    start() { if (!init()) return; if (ctx.state !== 'running') ctx.resume().catch(() => {}); started = true; }, // an iPhone calls it 'interrupted' after a phone call
     get started() { return started; },
     setSound(on) { soundOn = on; if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05); },
     setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.32 : 0, ctx.currentTime, 0.2); },
     suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
-    resume() { if (ctx && started && ctx.state === 'suspended') ctx.resume().catch(() => {}); },
+    resume() { if (ctx && started && ctx.state !== 'running') ctx.resume().catch(() => {}); },
     // what the band plays (a delivery id, 'free' or 'morning')
     mood(name) { const m = MOOD[name] || MOOD.free; hushT = 0; still = 0; if (name !== mdName) { md = m; mdName = name; beat = 0; } if (ctx) { nextBeat = ctx.currentTime + 0.15; musicTo(1, 0.6); } },
     hush(sec) { if (ctx) musicTo(0, sec); hushT = 1e9; }, // up the tower there is only the wind, the rain and the line

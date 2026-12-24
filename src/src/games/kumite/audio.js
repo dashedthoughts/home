@@ -11,7 +11,7 @@ export function createAudio() {
   let track = 0, playing = false, nextT = 0, step = 0, timer = null, bar = 0, seed = 7, calm = false;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   function init() {
-    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
+    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return true; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     try { ac = new AC(); } catch (e) { return false; }
     master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
@@ -87,7 +87,7 @@ export function createAudio() {
     music(i, quiet) { track = i % TRACKS.length; calm = !!quiet; if (!ac || !cfg.music) return; mus.gain.setTargetAtTime(cfg.musicVol * (calm ? 0.3 : 0.5), now(), 0.2); if (!playing) startMusic(); },
     stopMusic,
     suspend() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },
-    resume() { if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); },
+    resume() { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, // an iPhone calls it 'interrupted' after a phone call
     close() { stopMusic(); if (ac) { try { ac.close(); } catch (e) { /* closed already */ } ac = null; } },
   };
   function startMusic() { if (playing) return; playing = true; nextT = now() + 0.08; step = 0; timer = setInterval(sched, 30); }

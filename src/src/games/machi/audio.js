@@ -41,7 +41,7 @@ export class Audio {
     s.connect(f); f.connect(g); g.connect(this.comp); s.start();
     return g;
   }
-  resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume().catch(() => {}); }
+  resume() { const c = this.ensure(); if (c && c.state !== 'running') c.resume().catch(() => {}); } // an iPhone calls it 'interrupted' after a phone call
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
   setOn(on) { this.on = on; if (this.master) this.master.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.05); }
   _tone(freq, dur, { type = 'sine', gain = 0.2, attack = 0.004, slide = 0, verb = 0.3, when = 0 } = {}) {

@@ -64,7 +64,7 @@ export const Lead = forwardRef(function Lead(_, ref) {
   const el = useRef({}), was = useRef({}), r = (k) => (n) => { el.current[k] = n; };
   useImperativeHandle(ref, () => ({
     tick(t) {
-      const D = t.duel, e = el.current, w = was.current, show = !!D && (D.phase === 'line' || D.phase === 'race') && !t.done && !t.over; if (!e.box) return;
+      const D = t.duel, e = el.current, w = was.current, show = !!D && (D.phase === 'line' || D.phase === 'race') && !(D.phase === 'race' && t.count > 0) && !t.done && !t.over; /* on the grid the lit board with the name of the race stands there */ if (!e.box) return;
       if (w.show !== show) { w.show = show; e.box.classList.toggle('show', show); } if (!show) return;
       const roll = D.phase === 'line', near = !roll && D.left < 400, now = performance.now(), put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, state = roll ? 'roll' : D.home ? 'behind' : Math.abs(D.gap) < 2.5 ? '' : D.gap > 0 ? 'ahead' : 'behind';
       if (roll || D.home || !(now - (w.at || 0) < 200) || w.state !== state) { w.at = now; put('who', roll ? fill(DUEL.roll, { who: title(D.who) }) : D.home ? fill(DUEL.home, { who: title(D.who) }) : leads(D.gap, D.who)); if (w.state !== state) { w.state = state; e.box.dataset.at = state; } } // five times a second is as fast as anybody reads

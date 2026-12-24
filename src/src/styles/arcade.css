@@ -26,10 +26,69 @@
 .cab:hover .cab__go, .cab:focus-visible .cab__go { color: var(--accent); }
 @media (max-width: 1000px) { .cabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cab--lead { grid-row: auto; grid-template-rows: auto 1fr; } .cab--lead .cab__screen { aspect-ratio: 16 / 9; min-height: 0; } }
 @media (max-width: 560px) { .cabs { grid-template-columns: 1fr; gap: var(--sp-3); } .cab--lead { grid-column: auto; } .cab--lead .cab__title { font-size: 1.8rem; } }
-.gamehost { position: fixed; inset: 0; background: #07050c; z-index: 60; }
+.gamehost { position: fixed; inset: 0; background: #07050c; z-index: 60; touch-action: manipulation; -webkit-touch-callout: none; }
 .gamehost__stage { position: absolute; inset: 0; overflow: hidden; }
-.gamehost__loading, .gamehost__missing { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--ink); }
-.gamehost__loading b { font: 400 clamp(2.4rem, 8vw, 5rem) / 1 var(--f-name); color: var(--accent, var(--signal)); }
-.gamehost__loading span { font: 400 var(--fs-hud) / 1 var(--f-mono); letter-spacing: var(--track-hud); color: var(--ink-muted); animation: blink 1s steps(2) infinite; }
 html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: none; }
-@media (prefers-reduced-motion: reduce) { .cab, .cab__screen img { transition: none; } .cab:hover .cab__screen img { transform: none; } .gamehost__loading span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cab, .cab__screen img { transition: none; } .cab:hover .cab__screen img { transform: none; } }
+
+/* ---------- until a game can be drawn: its cabinet's picture, its name, a thin line (GameCover.jsx) ---------- */
+.cover { position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: #0b0910 center / cover; transition: opacity 480ms, visibility 0s 480ms; }
+.cover--gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8, 6, 13, .9), rgba(8, 6, 13, .5) 24%, transparent 52%); }
+.cover p { position: absolute; z-index: 1; left: max(var(--sl), var(--gutter)); right: max(var(--sr), var(--gutter)); bottom: calc(max(var(--sb), var(--gutter)) + 20px); display: grid; gap: 10px; }
+.cover p i { font: 700 1.05rem / 1 'Noto Sans JP', var(--f-display); font-style: normal; letter-spacing: .18em; color: var(--ink); }
+.cover p b { font: 400 clamp(2.7rem, min(13vw, 17vh), 6.4rem) / .95 var(--f-name); color: var(--accent); overflow-wrap: normal; }
+.cover__line { position: absolute; z-index: 1; left: max(var(--sl), var(--gutter)); right: max(var(--sr), var(--gutter)); bottom: max(var(--sb), var(--gutter)); height: 2px; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.cover__line i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; animation: cover-line 1.5s cubic-bezier(.6, 0, .4, 1) infinite; }
+.cover__line--known i { animation: none; transform: scaleX(var(--p)); transition: transform 300ms; }
+@keyframes cover-line { from { transform: translateX(-34%) scaleX(.34); } to { transform: translateX(100%) scaleX(.34); } }
+
+/* ---------- the one row in every game's title and pause menu (GameBar.jsx) ---------- */
+.gamebar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; color: var(--bar-ink, inherit); }
+.gamebar > * { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 44px; min-height: 44px; margin: 0; padding: 0 12px; font: 600 .9375rem / 1 var(--f-display); letter-spacing: .02em; color: inherit; text-decoration: none; white-space: nowrap; background: var(--bar-bg, color-mix(in srgb, currentColor 9%, transparent)); border: 1px solid var(--bar-edge, color-mix(in srgb, currentColor 26%, transparent)); border-radius: 0; cursor: pointer; touch-action: manipulation; }
+.gamebar svg, .turnhint svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gamebar > :hover { background: var(--bar-bg-on, color-mix(in srgb, currentColor 18%, transparent)); }
+.gamebar > :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@container (max-width: 272px) { .gamebar.gamebar > .gamebar__out { padding: 0 6px; gap: 4px; font-size: .8125rem; letter-spacing: 0; } }
+@container (max-width: 430px) { .gamebar__more { display: none; } } /* no room for all the words: the pictures say it, and only the way out keeps its name */
+
+/* ---------- the one line about turning the phone (TurnHint.jsx) ---------- */
+.turnhint { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0; padding-left: 12px; font: 600 .875rem / 1.25 var(--f-display); color: var(--bar-ink, inherit); background: var(--bar-bg, color-mix(in srgb, currentColor 9%, transparent)); }
+.turnhint button { flex: none; width: 44px; height: 44px; padding: 0; font: 400 1.25rem / 1 var(--f-body); color: inherit; background: none; border: 0; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .cover { transition: none; } .cover__line i { animation: none; transform: scaleX(.34); } .cover__line--known i { transform: scaleX(var(--p)); transition: none; } }
+
+/* ---------- the hall on a phone: a line of words, then the games. Upright one large and two by two; on its side three
+   across, then two ---------- */
+.arcade__lede--short { display: none; }
+@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .arcade { --edge: max(var(--gutter), var(--sl), var(--sr)); padding-inline: var(--edge); }
+  .arcade__head .hud-label, .arcade__lede--long { display: none; } .arcade__lede--short { display: block; }
+  .arcade__title { margin: 0; text-shadow: 4px 4px 0 var(--alert), -1px 0 var(--data); }
+  .arcade .cabs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: var(--sp-4); }
+  .arcade .cab { grid-row: auto; grid-template-rows: auto 1fr; -webkit-tap-highlight-color: transparent; }
+  .arcade .cab__screen, .arcade .cab--lead .cab__screen { aspect-ratio: 16 / 9; min-height: 0; }
+  .arcade .cab__foot, .arcade .piece__go { font-size: .75rem; letter-spacing: 0; } .arcade .piece__k { letter-spacing: .04em; white-space: nowrap; }
+  .arcade .cab:not(.cab--lead) .cab__body { grid-template-rows: auto auto 1fr; padding: 12px; }
+  .arcade .cab:not(.cab--lead) .cab__title { font-size: 1.3rem; }
+  .arcade .cab:not(.cab--lead) :is(.cab__foot, .cab__genre em) { display: none; }
+  .arcade .cab__genre { letter-spacing: .06em; white-space: nowrap; }
+  .arcade .cab__tag { line-height: 1.4; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .arcade { padding-top: calc(var(--bar, 61px) + 20px); }
+  .arcade__title { font-size: min(13.4vw, 5rem); }
+  .arcade__lede--short { margin: var(--sp-3) 0 0; font-size: 1rem; line-height: 1.45; }
+  .arcade .cab { grid-column: span 3; } .arcade .cab--lead { grid-column: 1 / -1; }
+  .arcade .cab--lead .cab__title { font-size: 1.8rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .arcade { padding-top: 58px; padding-bottom: var(--sb); }
+  .arcade__head { display: flex; align-items: center; gap: var(--sp-5); min-height: 40px; }
+  .arcade__title { flex: none; font-size: 2rem; text-shadow: 3px 3px 0 var(--alert), -1px 0 var(--data); }
+  .arcade__lede--short { max-width: none; margin: 0; font-size: .95rem; line-height: 1.35; }
+  .arcade .cabs { margin-top: 10px; }
+  .arcade .cab { grid-column: span 2; } .arcade .cab:nth-child(n + 4) { grid-column: span 3; } .arcade .cab:nth-child(n + 4) .cab__screen { aspect-ratio: 21 / 9; }
+  .arcade .cab--lead .cab__body { grid-template-rows: auto auto 1fr; padding: 12px; } .arcade .cab--lead .cab__title { font-size: 1.3rem; } .arcade .cab--lead :is(.cab__foot, .cab__genre em) { display: none; }
+  .arcade .pieces { margin-top: var(--sp-6); }
+}
