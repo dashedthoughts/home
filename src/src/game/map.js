@@ -26,6 +26,25 @@ export function art(id) {
     box: [x0, z0, w, h], L: M.LAP_LENGTH, home: M.HOME.s,
   });
 }
+const flat = {};
+/** the map in the garage: a box of W by H that nothing leaves. A tall map lies on its side; every name finds a place beside its road, off the lines and off the other names.
+ *  { W, H, move (the transform of the drawing), turn, NAMES: [[text, x, y]] } */
+export function plan(id, W = 330, H = 190) {
+  const A = art(id), [bx, bz, bw, bh] = A.box, turn = bh > bw * 1.12, w = turn ? bh : bw, h = turn ? bw : bh, key = `${A.id}:${W}:${H}`; if (flat[key]) return flat[key];
+  const gapX = 26, gapY = 22, k = Math.min((W - gapX * 2) / (w - 220), (H - gapY * 2) / (h - 220)), cx = bx + bw / 2, cz = bz + bh / 2; // 220 = the edge art() leaves round the road
+  const to = (x, z) => (turn ? [W / 2 + (z - cz) * k, H / 2 - (x - cx) * k] : [W / 2 + (x - cx) * k, H / 2 + (z - cz) * k]), road = [...A.LOOP.matchAll(/(-?\d+) (-?\d+)/g)].map((q) => to(+q[1], +q[2])), dot = Math.hypot(road[4][0] - road[3][0], road[4][1] - road[3][1]), NAMES = [], held = [];
+  for (const [text, x, z, side] of A.LABELS) {
+    const w2 = text.length * 3.35 + 3, own = to(x, z), at = to(x + (side === 'end' ? -170 : side === 'start' ? 170 : 0), z), near = road.reduce((m, q) => (Math.hypot(q[0] - own[0], q[1] - own[1]) < Math.hypot(m[0] - own[0], m[1] - own[1]) ? q : m)); let best = null;
+    for (let r = 12; r <= 24; r += 3) for (let i = 0; i < 24; i++) { // the nearest free place round the road's nearest point
+      const a = (i / 24) * Math.PI * 2, X = Math.min(W - w2 - 1, Math.max(w2 + 1, near[0] + Math.cos(a) * (r + w2 * Math.abs(Math.cos(a))))), Y = Math.min(H - 8, Math.max(8, near[1] + Math.sin(a) * r));
+      let cost = r * 0.5 + Math.hypot(X - at[0], Y - at[1]) * 0.12; for (const q of road) if (Math.abs(q[0] - X) < w2 + 5 && Math.abs(q[1] - Y) < 12) cost += 3 * dot; for (const o of held) if (Math.abs(o[0] - X) < w2 + o[2] + 6 && Math.abs(o[1] - Y) < 14) cost += 400;
+      if (!best || cost < best[3]) best = [X, Y, w2, cost];
+    }
+    if (best[3] > 90) continue; // no free place: the map reads better without that name
+    held.push(best); NAMES.push([text, +best[0].toFixed(1), +(best[1] + 4.4).toFixed(1)]);
+  }
+  return (flat[key] = { W, H, k, turn, NAMES, move: `translate(${W / 2} ${H / 2}) ${turn ? 'rotate(-90) ' : ''}scale(${k.toFixed(4)}) translate(${R(-cx)} ${R(-cz)})` });
+}
 const drawn = {};
 /** one race as a drawing: { d (its road), START, END (a line across it, none on laps), VIEW (just that part of the map), K (how much bigger that is than the whole map: lines keep their weight) } */
 export function routeArt(r) {
