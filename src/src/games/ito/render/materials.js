@@ -442,7 +442,7 @@ export function heroMaterial(color, id, emissive = 0) {
         c = mix(c, vec3(1.0, 0.35, 0.85), step(0.66, rim) * 0.45 * (1.0 - uEm));
         // a thin cream rim on the silhouette keeps the courier readable against dark walls
         c = mix(c, vec3(1.0, 0.96, 0.86), step(0.86, rim) * 0.8 * (1.0 - uEm));
-        float cov = band > 0.9 ? 0.0 : band > 0.6 ? 0.2 : 0.45;
+        float cov = band > 0.9 ? 0.0 : band > 0.5 ? 0.2 : 0.45;
         c = mix(c, c * 0.45, halftone(gl_FragCoord.xy, cov, uDot * 0.8) * (1.0 - uEm));
         c = mix(c, uColor * 1.15, uEm);
         gl_FragColor = vec4(c, uId);
@@ -517,7 +517,7 @@ export function flatMaterial(color, id, opts = {}) {
       void main() {
         float band = cel(dot(normalize(vN), uSun));
         vec3 c = light(uColor, band);
-        float cov = band > 0.9 ? 0.0 : band > 0.6 ? 0.2 : 0.45;
+        float cov = band > 0.9 ? 0.0 : band > 0.5 ? 0.2 : 0.45;
         c = mix(c, c * 0.45, halftone(gl_FragCoord.xy, cov, uDot) * (1.0 - uGlow));
         c = mix(c, uColor * 1.2, uGlow);
         c = fogIt(c, length(vW - uCamPos) * (1.0 - uGlow * 0.7));
