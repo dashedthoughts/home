@@ -1,7 +1,7 @@
 # Places in 3D: ITO and MACHI (branch claude/art-places-3d)
 
 READY lines go here, newest on top: `READY <commit> what it is`.
-READY (next commit) MACHI: first evening again, tree crown in clusters with light and shade, tile roofs, calmer far detail (machi-01, 04, 05). Signs not yet muted.
+READY 7bd4c2e MACHI: first evening again, tree crown in clusters with light and shade, tile roofs, calmer far detail (machi-01, 04, 05). Signs not yet muted.
 READY fdf46eb MACHI: first step. Sun and moon with real shadows, painted materials, new sky, round lanterns, grade and grain (machi-01..03).
 
 ## ITO
