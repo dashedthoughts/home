@@ -321,6 +321,7 @@
 .rl-switch input:checked + i::after { transform: translateX(20px); background: #0d0d0d; }
 .rl-switch input:focus-visible + i { outline: 2px solid var(--signal); outline-offset: 3px; }
 .rl-range { display: grid; grid-template-columns: 90px 1fr; align-items: center; font: 600 1rem / 1 var(--f-display); }
+.rl--touch .rl-range input { height: 44px; margin: 0; } .rl--touch .rl-range { min-height: 44px; }
 .rl-range input { accent-color: var(--signal); width: 100%; }
 .rl-link { width: 100%; font: 400 1rem / 1 var(--f-body); color: #f3f1ea; background: rgba(255, 255, 255, .08); border: 1px solid var(--hair); padding: 12px; border-radius: 3px; }
 
@@ -383,7 +384,7 @@
   .rl-pause section { gap: 14px; } .rl-pause__btns { grid-template-columns: 1fr 1fr; } .rl-pause__btns .rl-btn--go { grid-column: 1 / -1; } .rl-keys { gap: 2px; margin: 0; } .rl-keys dt, .rl-keys dd { font-size: .98rem; line-height: 1.3; }
   .rl-end section { gap: 9px; padding: 16px 0 0; } .rl-end__head h2 { font-size: 2.9rem; } .rl-end__head p { margin-top: 4px; font-size: 1rem; line-height: 1.3; }
   .rl-figs b { font-size: 1.5rem; } .rl-figs span { font-size: .95rem; } .rl-figs--more { margin-top: -3px; } .rl-figs--more b { font-size: 1.15rem; } .rl-news { font-size: 1.05rem; line-height: 1.2; } .rl-end .rl-kept { margin: 0; font-size: .95rem; line-height: 1.25; }
-  .rl-table li { padding: 0; line-height: 1.42; font-size: 1rem; } .rl-splits { padding: 6px 0; } .rl-opened h3 { font-size: 1rem; } .rl-opened ul { margin-top: 6px; gap: 5px; } .rl-opened a { padding: 6px 9px; font-size: .95rem; } .rl-end__btns .rl-btn--go { min-height: 48px; font-size: 1.25rem; } .rl-end__btns .rl-btn { min-height: 42px; }
+  .rl-table li { padding: 0; line-height: 1.42; font-size: 1rem; } .rl-splits { padding: 6px 0; } .rl-opened h3 { font-size: 1rem; } .rl-opened ul { margin-top: 6px; gap: 5px; } .rl-opened a { padding: 6px 9px; font-size: .95rem; } .rl-end__btns .rl-btn--go { min-height: 48px; font-size: 1.25rem; } .rl-end__btns .rl-btn { min-height: 44px; }
   .rl-end__btns { position: sticky; bottom: 0; padding: 14px 0 10px; background: linear-gradient(0deg, rgba(8, 9, 13, .94) 82%, transparent); }
 }
 /* ---------------------------------------------------------------- short screens (phones on their side) */
@@ -684,3 +685,51 @@
 /* a pause on a phone: the road darker behind the words, two buttons a row, the music above the home bar */
 @media (max-aspect-ratio: 9/10) { .rl--touch .rl-pause { background: rgba(5, 6, 10, .8); } .rl--touch .rl-pause__btns { grid-template-columns: 1fr 1fr; } .rl--touch .rl-pause__btns .rl-btn--go { grid-column: 1 / -1; min-height: 54px; } .rl.rl--touch.rl--paused .rl-fm.rl-fm { left: var(--gl); right: var(--gr); bottom: var(--gb); } }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch .rl-pause { background: linear-gradient(90deg, rgba(5, 6, 10, .92) 30%, rgba(5, 6, 10, .74) 56%, rgba(5, 6, 10, .35)); } .rl.rl--touch.rl--paused .rl-fm.rl-fm { right: var(--gr); bottom: var(--gb); } }
+/* in a race the numbers and the buttons keep clear of the notch, the round corners and the home bar too. --i* is how much further in than the usual margin each side has to be; without a notch all four are nothing */
+@media (max-aspect-ratio: 9/10), (max-height: 520px) {
+  .rl--race { --it: calc(var(--gt) - var(--g)); --ib: calc(var(--gb) - var(--g)); --il: calc(var(--gl) - var(--g)); --ir: calc(var(--gr) - var(--g)); }
+  .rl--race .rl-hud { inset: var(--it) var(--ir) var(--ib) var(--il); } .rl--race .rl-hud::before { inset: calc(-1 * var(--it)) calc(-1 * var(--ir)) auto calc(-1 * var(--il)); height: calc(150px + var(--it)); }
+  .rl--race .rl-rear { inset: auto calc(-1 * var(--ir)) calc(-1 * var(--ib)) calc(-1 * var(--il)); } .rl--race .rl-rear b { margin-bottom: var(--ib); } /* the police behind you light the very edge */
+  .rl--touch .rl-switch { min-height: 44px; } .rl--touch .rl-slit__link { height: 44px; }
+  .rl--race :is(.rl-pausebtn, .rl-viewbtn, .rl-mapbtn) { margin: var(--it) var(--ir) 0 0; }
+  .rl--race :is(.rl-count, .rl-toast) { margin-top: var(--it); } .rl--race.rl--touch .rl-how { margin-top: var(--it); }
+  .rl--race .rl-duel { margin: var(--it) var(--ir) 0 var(--il); } .rl--race .rl-skip { margin: 0 var(--ir) var(--ib) 0; }
+  .rl--race .rl-tb { margin: 0 var(--ir) var(--ib) 0; }
+  .rl--race .rl-stick:not([style]) { margin: calc(-30px - var(--ib)) 0 0 calc(-74px + var(--il)); } .rl--race .rl-stick__note { margin-bottom: var(--ib); }
+  .rl--race.rl--touch .rl-slit__btns { padding-right: 0; } .rl--race.rl--touch:not(.rl--paused) .rl-slit__btns button { width: 44px; height: 44px; }
+  .rl--race.rl--touch .rl-fm--slim::after { content: ''; position: absolute; inset: -5px 0; } .rl--race.rl--touch:not(.rl--paused) .rl-fm--slim.rl-fm { height: 44px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl-end { background: linear-gradient(270deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .84) 44%, rgba(5, 6, 10, .6) 56%, transparent 76%); } } /* the result is half the width here, and behind it may be a morning sky */
+@media (max-aspect-ratio: 9/10) { .rl--race.rl--touch:not(.rl--paused) .rl-fm { margin: var(--it) var(--ir) 0 0; } }
+/* on its side the music has the gap between the dial and the brake, and never more than that: a small phone keeps the two buttons and shows the name in a pause */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) {
+  .rl--race.rl--touch:not(.rl--paused) .rl-fm.rl-fm { left: calc(358px + var(--il)); bottom: var(--gb); width: auto; max-width: min(300px, calc(100vw - var(--il) - var(--ir) - 562px)); box-sizing: border-box; }
+  .rl--race.rl--touch:not(.rl--paused) .rl-slit.rl-slit { width: 226px; } .rl--race.rl--touch:not(.rl--paused) .rl-fm--wide { height: 48px; padding: 0; gap: 0; } .rl--race.rl--touch:not(.rl--paused) .rl-fm--wide .rl-fm__txt { padding: 0 4px 0 10px; }
+  .rl--race.rl--touch:not(.rl--paused) .rl-fm :is(b, .rl-fm__txt) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rl--race.rl--touch:not(.rl--paused) .rl-fm--wide :is(.rl-fm__art, .rl-fm__bars) { display: none; }
+}
+/* the start lights: two lines, a little to the left, so that the camera and the pause stay free beside them */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--race .rl-count { left: 45%; max-width: 296px; padding: 9px 14px; gap: 6px 8px; font-size: 1.05rem; } .rl--race .rl-count b { flex: 1 0 100%; margin: 0; text-align: center; }
+  .rl.rl--touch.rl--end .rl-fm.rl-fm { max-width: calc(100vw - var(--gl) - var(--gr) - min(410px, 56vw) - 12px); box-sizing: border-box; } }
+@media (max-aspect-ratio: 9/10) { .rl-end { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 50%, rgba(5, 6, 10, .74) 70%, rgba(5, 6, 10, .4) 80%, transparent 92%); } } /* the morning behind the word must not eat it */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 860px) { .rl--race.rl--touch:not(.rl--paused) .rl-slit__eq { display: none; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 760px) { .rl--race.rl--touch:not(.rl--paused) .rl-fm :is(.rl-slit__txt, .rl-fm__txt), .rl--race.rl--touch:not(.rl--paused) .rl-fm--slim b { display: none; } .rl--race.rl--touch:not(.rl--paused) .rl-slit.rl-slit { width: 88px; } .rl--race.rl--touch:not(.rl--paused) .rl-fm--slim .rl-fm__bars { width: 46px; } .rl.rl--touch.rl--paused .rl-fm--wide { width: 216px; } .rl.rl--touch:is(.rl--paused, .rl--end) .rl-fm--wide .rl-fm__art { display: none; } .rl.rl--touch .rl-fm--wide.rl-fm--wide .rl-fm__txt { padding-left: 14px; } .rl.rl--touch:is(.rl--paused, .rl--end) .rl-fm--wide .rl-fm__bars { width: 96px; } }
+@media (max-height: 380px) and (min-aspect-ratio: 9/10) { .rl-opened:not(:has(li)) { display: none; } } /* a new paint, a record and no file: the last line would be cut in half by the buttons */
+/* the result on a phone: a found case file is a way into the work, so its button is in sight and tall enough. On a short screen the sector times make room for it */
+.rl--touch .rl-opened a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; white-space: nowrap; }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) {
+  .rl--touch .rl-end section:has(.rl-opened li) .rl-splits { display: none; }
+  .rl--touch .rl-opened:has(li) { display: flex; align-items: center; gap: 10px; } .rl--touch .rl-opened h3 { flex: none; white-space: nowrap; } .rl--touch .rl-opened ul { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .rl--touch .rl-end__btns::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--gb); background: linear-gradient(rgba(8, 9, 13, .9), rgba(8, 9, 13, .5)); } /* nothing shows again under the buttons */
+  .rl--touch .rl-end section:has(.rl-opened li) .rl-end__btns::before { height: 6px; }
+}
+@media (max-aspect-ratio: 9/10) and (max-height: 620px) { .rl--touch .rl-end section { padding-top: calc(var(--gt) + 56px); } .rl--touch .rl-end section:has(.rl-opened li) .rl-splits { display: none; } } /* the music has the top */
+/* the songs in a pause and on the result: full size buttons, and beside the menu, never on it */
+.rl--touch:is(.rl--paused, .rl--end) .rl-slit__btns { padding-right: 0; } .rl--touch:is(.rl--paused, .rl--end) .rl-slit__btns button { width: 44px; height: 44px; } .rl--touch.rl--paused .rl-slit__link.rl-slit__link { height: 45px; }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch.rl--paused .rl-slit { width: min(226px, calc(100vw - var(--gl) - var(--gr) - 432px)); } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 720px) { .rl--touch.rl--paused .rl-slit__eq { display: none; } } /* the name of the song before its lights */
+/* what the game says goes under the lights and under the sign of the next bend, not across them */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { :where(.rl--touch:has(.rl-sign.show)) .rl-toast { top: 76px; } :where(.rl--touch.rl--grid) .rl-toast { top: 88px; } }
+/* free drive upright: the song leaves the five marks of the police free */
+@media (max-aspect-ratio: 9/10) { .rl--roam.rl--race.rl--touch:not(.rl--paused) .rl-slit { width: min(226px, calc(100vw - 196px)); } .rl--roam.rl--race.rl--touch:not(.rl--paused) .rl-slit__eq { display: none; } }
+/* a phone upright with the bars of the browser: the dial would lie over the car, so it stands over the stick */
+@media (max-aspect-ratio: 9/10) and (max-height: 740px) { .rl-hud--touch .rl-br { left: var(--g); bottom: 136px; width: 150px; transform: none; } .rl--touch .rl-stick__note { bottom: 222px; } .rl--touch .rl-lean { left: calc(var(--g) + 4px); bottom: 96px; margin-left: 0; } }
