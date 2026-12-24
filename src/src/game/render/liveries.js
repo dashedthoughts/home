@@ -127,7 +127,7 @@ ART.gulp = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, M)
     for (const [a, b] of [[-0.03, -0.062], [-0.028, -0.088]]) poly(c, [[x + a, y + b + 0.011], [x + a - 0.052, y + b - 0.016], [x + a, y + b - 0.011]], G[0]);
     P.word(c, 'DO NOT LAUGH', x + 0.07, y - 0.145, 0.022, INK, { w: 1 });
     hatch(P, c, '65', D.split ? D.n : [D.z + 0.12, D.y - 0.01, 0.2], INK, G[0], [[-0.11, 0.09, 0.02], [0.1, 0.13, 0.026], [0.13, -0.07, 0.018], [-0.12, -0.1, 0.024], [0.02, 0.2, 0.014]], '#cfc06a');
-    if (!M.bike && !D.split) { claws(P, c, D.b - 0.16, D.y + 0.06, 0.46, INK, -0.95); P.word(c, 'SHE STARTED IT', M.zr + M.ar + 0.28, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
+    if (!M.bike && !D.split) { claws(P, c, D.b - 0.16, D.y + 0.06, 0.46, INK, -0.95); if (M.kind !== 'aliseo') /* its corner turns right behind the wheel: no room for a word */ P.word(c, 'SHE STARTED IT', M.zr + M.ar + 0.28, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
     P.word(c, 'KOBAYU BATHS', D.z + 0.02, M.sill + 0.045, 0.03, INK, { w: 1 });
   });
   P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '65', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: -Math.PI / 2 }); if (!M.flap) P.word(c, 'YOU ARE IN BITING RANGE', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
@@ -146,7 +146,7 @@ ART.nibble = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, 
     // somebody has had a bite of the back wing: it opens into the dark over the wheel, and there are crumbs
     if (!M.bike) { const bx = M.zr - M.ar * 0.8, by = M.rr + M.ar * 0.66, bite = (q) => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = 0.75 + (i / 5) * 2.75, X = bx + Math.cos(a) * 0.13, Y = by + Math.sin(a) * 0.13; c.moveTo(X, Y); c.arc(X, Y, 0.042 + q, 0, TAU); } c.moveTo(bx, by); c.arc(bx, by, 0.135 + q, 0, TAU); c.moveTo(M.zr, M.rr); c.arc(M.zr, M.rr, M.ar + 0.004, 0, TAU); c.fill(); }; c.fillStyle = INK; bite(0.02); c.fillStyle = G[0]; bite(0.011); c.fillStyle = '#0b070a'; bite(0);
       for (const [a, l, r] of [[2.2, 0.24, 0.014], [2.6, 0.27, 0.009], [1.7, 0.235, 0.008], [2.9, 0.23, 0.011]]) { const X = bx + Math.cos(a) * l, Y = by + Math.sin(a) * l; poly(c, [[X - r, Y], [X, Y + r * 1.2], [X + r, Y + r * 0.2], [X + r * 0.2, Y - r]], G[0]); }
-      if (!D.split) P.word(c, 'HE STARTED IT', M.zr + M.ar + 0.27, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
+      if (!D.split && M.kind !== 'aliseo') P.word(c, 'HE STARTED IT', M.zr + M.ar + 0.27, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
     P.word(c, 'TSUKIMI SOFT SERVE', D.z + 0.02, M.sill + 0.045, 0.03, INK, { w: 1 });
   });
   P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '66', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: -Math.PI / 2 }); if (!M.flap) P.word(c, 'SMALL. NOT KIND.', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
