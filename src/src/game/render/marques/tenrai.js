@@ -133,11 +133,11 @@ export const tenrai = {
     m.mirrorX(() => { for (const [q, slot] of half) lay(m, q, slot); }); g.mirrorX(() => { for (const q of glass) lay(g, q, LENS); }); yield;
 
     // the light itself: ONE hair of light along the outer edge, the lit top of a dark blade, bright at the nose and dying away over the wheel; and two projectors in the dark under the glass
-    { const B = spline([[0, [0.612, -1.921]], [0.22, [0.704, -1.873]], [0.48, [0.808, -1.758]], [0.75, [0.876, -1.6]], [1, [0.897, -1.405]]]), IN = hi ? -0.0125 : -0.004, top = hi ? 0.0055 : 0.0012;
+    { const B = spline([[0, [0.612, -1.921]], [0.22, [0.704, -1.873]], [0.48, [0.808, -1.758]], [0.75, [0.876, -1.6]], [1, [0.897, -1.405]]]), IN = hi ? -0.0095 : -0.004, top = hi ? 0.0055 : 0.0012;
       const pt = (t, s) => { const a = B(t - 0.01), b = B(t + 0.01), l = hypot(b[0] - a[0], b[1] - a[1]), q = B(t), o = IN * ss(0, 0.1, t) * ss(1.25, 0.8, t) + s, x = q[0] + ((b[1] - a[1]) / l) * o, z = q[1] - ((b[0] - a[0]) / l) * o; return [x, height(x, z) - top, z]; };
       m.mirrorX(() => { line(m, pt, c, { w: hi ? 0.011 : 0.015, tip: 0.3, fade: 0.24, n: hi ? 30 : mid ? 12 : 6, foot: hi ? (t) => { const q = pt(t, 0), v = lampIn(q); return [q[0] + v[0], q[1] + v[1], q[2] + v[2]]; } : null });
-        if (hi) for (const [x, z, r] of [[0.672, -1.846, 0.027], [0.748, -1.758, 0.0215]]) barrel(m, frame([x, height(x, z) - 0.024, z], [0.1, 0.46, -0.88]), r, c);
-        else if (mid) for (const [x, z] of [[0.672, -1.846], [0.748, -1.758]]) lathe(m, frame([x, height(x, z) - 0.0014, z], [0, 1, -0.3]), [[0.011, 0], [0.0005, 0]], HEAD, { n: 8 }); }); } yield;
+        if (hi) for (const [x, z, r] of [[0.667, -1.84, 0.026], [0.741, -1.75, 0.0195]]) barrel(m, frame([x, height(x, z) - 0.024, z], [0.1, 0.46, -0.88]), r, c);
+        else if (mid) for (const [x, z] of [[0.667, -1.84], [0.741, -1.75]]) lathe(m, frame([x, height(x, z) - 0.0014, z], [0, 1, -0.3]), [[0.011, 0], [0.0005, 0]], HEAD, { n: 8 }); }); } yield;
     // ---------------------------------------------------------------- behind the openings, and under the car
     const n = (a, b) => (hi ? a : b), P = (x) => { let a = 0, b = END / 2; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; if (plan(q)[0] < x) a = q; else b = q; } return (a + b) / 2; }, Q = (x) => { let a = END / 2, b = END; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; if (plan(q)[0] > x) a = q; else b = q; } return (a + b) / 2; };
     const off = (p, d, y) => { const e = at(clamp(p, 0, END)); return [max(0, e.x - e.nx * d), y, e.z - e.nz * d]; };
@@ -178,8 +178,8 @@ export const tenrai = {
       // a bowl of black glass behind it with a small red eye at the bottom, and a low dome of clear glass over the lot (tailGlass, below). It lies back round the corner with the body
       { const [X, Y, R] = LAMP_R, F = frame([X, Y, 2.182], [0.42, 0, 1]), o = { n: n(32, 14), shape: oval(1.085, 1) }, L = (rows, slot, crisp) => lathe(m, F, rows, slot, { ...o, crisp });
         L([[R - 0.004, -0.1], [R - 0.004, -0.004], [R - 0.008, 0.003], [R - 0.014, 0.002], [R - 0.017, -0.006]], TRIM);
-        if (hi) { L([[R - 0.017, -0.006], [R * 0.73, -0.05]], RED); L([[R * 0.73, -0.05], [R * 0.72, -0.02]], TRIM); L([[R * 0.72, -0.02], [R * 0.7, -0.0165], [R * 0.62, -0.0165], [R * 0.6, -0.02]], GLOW); L([[R * 0.6, -0.02], [R * 0.57, -0.062]], TRIM);
-          L([[R * 0.57, -0.062], [R * 0.44, -0.078], [R * 0.3, -0.084]], LENS); L([[R * 0.3, -0.084], [R * 0.27, -0.074], [R * 0.2, -0.072]], METAL + 0.2, true); L([[R * 0.2, -0.072], [R * 0.1, -0.068], [0.0005, -0.067]], RED); tailGlass = () => lathe(g, F, [[R - 0.017, -0.006], [R * 0.55, 0.001], [0.0005, 0.004]], LENS, o); }
+        if (hi) { L([[R - 0.017, -0.006], [R * 0.73, -0.04]], RED); L([[R * 0.73, -0.04], [R * 0.72, -0.02]], TRIM); L([[R * 0.72, -0.02], [R * 0.7, -0.0165], [R * 0.62, -0.0165], [R * 0.6, -0.02]], GLOW); L([[R * 0.6, -0.02], [R * 0.57, -0.04]], TRIM);
+          L([[R * 0.57, -0.04], [R * 0.44, -0.047], [R * 0.3, -0.05]], LENS); L([[R * 0.3, -0.05], [R * 0.27, -0.044], [R * 0.2, -0.043]], METAL + 0.2, true); L([[R * 0.2, -0.043], [R * 0.1, -0.041], [0.0005, -0.04]], RED); tailGlass = () => lathe(g, F, [[R - 0.017, -0.006], [R * 0.55, 0.001], [0.0005, 0.004]], LENS, o); }
         else { L([[R - 0.017, -0.006], [R * 0.72, -0.012]], RED); L([[R * 0.72, -0.012], [R * 0.6, -0.012]], GLOW); L([[R * 0.6, -0.012], [R * 0.2, -0.014]], LENS); L([[R * 0.2, -0.014], [0.0005, -0.014]], RED); }
         lamps.tail.push([X, Y, 2.212]); }
       // two pipes a side in the lower corner, through a plate of their own
