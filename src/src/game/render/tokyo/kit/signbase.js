@@ -197,6 +197,7 @@ export function haloMaterial() {
 }
 
 const V3 = THREE.Vector3, a1 = new V3(), a2 = new V3(), nn = new V3(), pv = new V3(), S = Math.sqrt, u8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
+const spare = [], tm = new THREE.Matrix4(), te = new THREE.Euler(); // half a million small things are laid with these: nothing is thrown away on the way
 export class Kit {
   constructor(quality = 'high') {
     this.q = quality; this.hi = quality === 'high'; this.lo = quality === 'low';
@@ -206,7 +207,7 @@ export class Kit {
     this.pools = []; this.lamps = [];
   }
   /** everything drawn inside fn is moved: k.at(x, y, z, turn, () => ...) */
-  at(x, y, z, turn, fn, tilt = 0) { this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, turn, 0, 'YXZ')).setPosition(x, y, z)); fn(); this.m.copy(this.stack.pop()); return this; }
+  at(x, y, z, turn, fn, tilt = 0) { const was = spare.pop() || new THREE.Matrix4(); was.copy(this.m); this.m.multiply(tm.makeRotationFromEuler(te.set(tilt, turn, 0, 'YXZ')).setPosition(x, y, z)); fn(); this.m.copy(was); spare.push(was); return this; }
   vert(p, n, u, v, c, gain, kind, seed, fl, par, e) {
     pv.set(p[0], p[1], p[2]).applyMatrix4(this.m); this.P.push(pv.x, pv.y, pv.z);
     pv.set(n[0], n[1], n[2]).transformDirection(this.m); this.N.push(Math.round(pv.x * 127), Math.round(pv.y * 127), Math.round(pv.z * 127), 0);
@@ -217,15 +218,16 @@ export class Kit {
   /** four corners, counter-clockwise from the front. o: { gain, kind, uv: [u0, v0, u1, v1], seed, fl, wall, e, div } */
   quad(p0, p1, p2, p3, c, o = {}) {
     a1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); a2.set(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
-    const w = a1.length(), h = a2.length(), U0 = o.uv || [o.u || 0, o.v || 0, (o.u || 0) + w, (o.v || 0) + h];
+    const w = a1.length(), h = a2.length(), uv = o.uv, u0 = uv ? uv[0] : o.u || 0, v0 = uv ? uv[1] : o.v || 0, u1 = uv ? uv[2] : (o.u || 0) + w, v1 = uv ? uv[3] : (o.v || 0) + h;
     if (w < 1e-5 || h < 1e-5) a2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]);
-    nn.crossVectors(a1, a2).normalize(); const N = [nn.x, nn.y, nn.z], kind = o.kind || 0;
-    const nx = o.div ? Math.max(1, Math.min(24, Math.round(w / o.div))) : 1, ny = o.div ? Math.max(1, Math.min(40, Math.round(h / o.div))) : 1, st = this.n;
+    nn.crossVectors(a1, a2).normalize().transformDirection(this.m);
+    const nx = o.div ? Math.max(1, Math.min(24, Math.round(w / o.div))) : 1, ny = o.div ? Math.max(1, Math.min(40, Math.round(h / o.div))) : 1, st = this.n, { P, N, T, C, K, E, I } = this, M = this.m.elements, e = o.e; // the colour, the way it looks and the light are the same for all of it
+    const n0 = Math.round(nn.x * 127), n1 = Math.round(nn.y * 127), n2 = Math.round(nn.z * 127), c0 = u8(S(c[0]) * 255), c1 = u8(S(c[1]) * 255), c2 = u8(S(c[2]) * 255), c3 = u8((o.gain ?? 1) * 25), k0 = o.kind || 0, k1 = u8(o.seed || 0), k2 = o.fl || 0, k3 = u8(o.wall || 0), e0 = e ? u8(e[0] * 20) : 0, e1 = e ? u8(e[1] * 20) : 0, e2 = e ? u8(e[2] * 20) : 0;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const s = i / nx, t = j / ny, q = [0, 1, 2].map((k) => (p0[k] * (1 - s) + p1[k] * s) * (1 - t) + (p3[k] * (1 - s) + p2[k] * s) * t);
-      this.vert(q, N, U0[0] + (U0[2] - U0[0]) * s, U0[1] + (U0[3] - U0[1]) * t, c, o.gain ?? 1, kind, o.seed || 0, o.fl || 0, o.wall || 0, o.e);
+      const s = i / nx, t = j / ny, x = (p0[0] * (1 - s) + p1[0] * s) * (1 - t) + (p3[0] * (1 - s) + p2[0] * s) * t, y = (p0[1] * (1 - s) + p1[1] * s) * (1 - t) + (p3[1] * (1 - s) + p2[1] * s) * t, z = (p0[2] * (1 - s) + p1[2] * s) * (1 - t) + (p3[2] * (1 - s) + p2[2] * s) * t;
+      P.push(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); N.push(n0, n1, n2, 0); T.push(u0 + (u1 - u0) * s, v0 + (v1 - v0) * t); C.push(c0, c1, c2, c3); K.push(k0, k1, k2, k3); E.push(e0, e1, e2, 255);
     }
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = st + j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1; this.I.push(a, b, e, a, e, d); }
+    this.n += (nx + 1) * (ny + 1); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = st + j * (nx + 1) + i, d = a + nx + 1; I.push(a, a + 1, d + 1, a, d + 1, d); }
   }
   /** an upright panel facing +z (ry turns it): centre and size */
   panel(x, y, z, w, h, c, o = {}) { const f = () => this.quad([-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0], c, o); this.at(x, y, z, o.ry || 0, f, o.rx || 0); }
@@ -276,7 +278,7 @@ export class Kit {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127; let r = 0, g = 0, b = 0;
       for (const l of lamps) {
         // a sign is not a point: slide along its own height and width towards the vertex first
-        const dy0 = l.y - y, dx0 = l.x - x, hy = l.h / 2, hw = l.w / 2, dx = Math.abs(dx0) < hw ? 0 : dx0 - Math.sign(dx0) * hw, dy = Math.abs(dy0) < hy ? 0 : dy0 - Math.sign(dy0) * hy, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
+        const dz = l.z - z; if (dz > 14.2 || dz < -14.2) continue; const dy0 = l.y - y, dx0 = l.x - x, hy = l.h / 2, hw = l.w / 2, dx = Math.abs(dx0) < hw ? 0 : dx0 - Math.sign(dx0) * hw, dy = Math.abs(dy0) < hy ? 0 : dy0 - Math.sign(dy0) * hy, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
         const d = Math.sqrt(d2) + 1e-4, f = Math.max(0, (nx * dx + ny * dy + nz * dz) / d) * 0.75 + 0.25, e = (l.strength * f) / (0.55 + d2 * 0.9); r += l.color[0] * e; g += l.color[1] * e; b += l.color[2] * e;
       }
       const sh = 1 / (1 + 0.8 * Math.max(r, g, b)); r *= sh; g *= sh; b *= sh; // a shoulder: a wall beside ten lamps keeps its colour

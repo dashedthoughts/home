@@ -16,7 +16,7 @@ const ROOT = process.env.OUT_DIR ? resolve(process.env.OUT_DIR) : SITE;
 const OUT = join(ROOT, 'assets');
 // In the page itself: what every page uses. A game's rules (and its Japanese letters) are a file of their own, see lib/chunks.js.
 const CSS = ['type.css', 'tokens.css', 'site.css'], CSS_AFTER_PLAY = ['comic.css', 'arcade.css', 'type/chhat.css', 'chhat.css'];
-const SHEETS = { chill: ['chill.css'], play: ['type/redline.css', 'play.css', 'games/redline-police.css'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, [`type/${g}.css`, `games/${g}.css`]])) };
+const SHEETS = { chill: ['chill.css'], play: ['type/redline.css', 'play.css', 'games/redline-police.css'], photo: ['games/redline-photo.css'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, [`type/${g}.css`, `games/${g}.css`]])) };
 
 mkdirSync(ROOT, { recursive: true });
 rmSync(OUT, { recursive: true, force: true });
@@ -75,7 +75,7 @@ const result = await build({
 });
 const entry = Object.keys(result.metafile.outputs).find((f) => basename(f).startsWith('app-') && f.endsWith('.js'));
 const tpl = readFileSync(join(here, 'template.html'), 'utf8');
-for (const k of ['/*__CSS__*/', '/*__CSS_AFTER_PLAY__*/', '__ENTRY__', '"__AHEAD__"', '<!--__PRELOAD__-->', '<!--__STATIC__-->', '<!--__BAR__-->', '"__COVERS__"']) if (!tpl.includes(k)) throw new Error('template placeholder missing: ' + k);
+for (const k of ['/*__CSS__*/', '/*__CSS_AFTER_PLAY__*/', '__ENTRY__', '"__AHEAD__"', '__STILL__', '<!--__PRELOAD__-->', '<!--__STATIC__-->', '<!--__BAR__-->', '"__COVERS__"']) if (!tpl.includes(k)) throw new Error('template placeholder missing: ' + k);
 
 // The chunks the entry always needs, announced in the head so they download side by side.
 const outs = result.metafile.outputs, needs = (from, have = new Set()) => { const need = new Set(); (function walk(f) { if (need.has(f) || have.has(f)) return; need.add(f); for (const i of outs[f].imports) if (i.kind === 'import-statement' && !i.external) walk(i.path); })(from); return need; };
@@ -93,7 +93,10 @@ for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Proj
 const still = await build({ entryPoints: [join(here, 'src/static.jsx')], bundle: true, write: false, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], jsx: 'automatic', minify: true, external: ['*/game/engine.js', '*/index.jsx'], define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning' });
 const { default: hero, bar, covers } = await import('data:text/javascript;base64,' + Buffer.from(still.outputFiles[0].text).toString('base64'));
 
-const html = tpl.split('/*__CSS__*/').join(await cssOf(CSS)).split('/*__CSS_AFTER_PLAY__*/').join(await cssOf(CSS_AFTER_PLAY)).split('"__AHEAD__"').join(JSON.stringify(ahead)).split('__ENTRY__').join('./assets/' + basename(entry)).split('<!--__PRELOAD__-->').join(preload).split('<!--__STATIC__-->').join(hero).split('<!--__BAR__-->').join(bar).split('"__COVERS__"').join(JSON.stringify(covers));
+// The game's first picture is painted by the head of the page, by the same rule as in the game.
+const STILL = (await build({ entryPoints: [join(here, 'src/game/still.js')], bundle: true, write: false, format: 'iife', globalName: 'S', minify: true, target: 'es2019', logLevel: 'warning' })).outputFiles[0].text.trim().replace(/^var S=/, '').replace(/;$/, '');
+
+const html = tpl.split('/*__CSS__*/').join(await cssOf(CSS)).split('/*__CSS_AFTER_PLAY__*/').join(await cssOf(CSS_AFTER_PLAY)).split('"__AHEAD__"').join(JSON.stringify(ahead)).split('__STILL__').join(STILL).split('__ENTRY__').join('./assets/' + basename(entry)).split('<!--__PRELOAD__-->').join(preload).split('<!--__STATIC__-->').join(hero).split('<!--__BAR__-->').join(bar).split('"__COVERS__"').join(JSON.stringify(covers));
 writeFileSync(join(ROOT, 'index.html'), html);
 
 // p/<slug>/: a tiny page per case file. Chat apps and LinkedIn never see what follows a '#', so this is the address

@@ -1,12 +1,13 @@
 // What people built up here: rails, gutters, walls, lamps, mirrors, the gallery, three tunnels, the dam, and the few things worth stopping for.
 import * as THREE from 'three';
-import { main, map, branches, paths, sample, SCENE, WALL, TUNNELS } from '../../track/circuit.js';
+import { main, map, branches, paths, sample, SCENE, WALL, TUNNELS, HOUSES } from '../../track/circuit.js';
 import { box, mat, beam, cyl, quad, rgb, panel, structBatch, signBatch } from '../batch.js';
 import { glowMaterial, yardMaterial } from '../lib.js';
 import { solidMaterial, fallMaterial, shine } from './skin.js';
 import { makeSigns, boardMaterial } from './signs.js';
 import { lamps, lightAt } from './lamps.js';
 import { open } from './ground.js';
+import { buildYard } from './yard.js';
 
 const CONC = [0.15, 0.147, 0.138], OLD = [0.1, 0.098, 0.088], DARK = [0.03, 0.03, 0.032], RAIL = [0.34, 0.345, 0.34], POST = [0.16, 0.16, 0.155], RED = [0.42, 0.055, 0.022], WOOD = [0.085, 0.055, 0.035], ORANGE = [0.75, 0.28, 0.04], STONE = [0.13, 0.13, 0.125], WHITE = [0.6, 0.6, 0.56];
 export const frame = (path, s) => { const o = sample(path, path.closed ? ((s % path.L) + path.L) % path.L : s, {}), c = Math.cos(o.h), n = Math.sin(o.h), t = Math.sin(o.cam); return { ...o, at: (x, y = 0, f = 0) => [o.x + c * x + n * f, o.y - t * x + y + o.g * f, o.z + n * x - c * f] }; };
@@ -25,6 +26,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
         if (i % 16 === 0) yield; const s = i * st * path.ds, s1 = Math.min(path.L, (i + 1) * st * path.ds), a = frame(path, s), b = frame(path, s1), wa = side < 0 ? a.wl : a.wr, wb = side < 0 ? b.wl : b.wr;
         if (!open(path, s) || !open(path, s1) || (path.closed && (inn(s, S.gallery, -3) || inn(s, [dam.from, dam.to])))) continue;
         if (path.tube && (path.tube[0] > path.L / 2 ? s > path.mouth - 5 : s < path.mouth + 5)) continue;
+        if (path === main && HOUSES.some((h) => h.side === side && Math.abs((s + s1) / 2 - h.s) < 6.2)) continue; // the door of a safe house
         if (path === main && Math.abs(wa - wb) > 2) continue;                                   // the mouth of a side road
         if (path === main) { const lay = Math.abs(s - S.lay.s) < S.lay.half + 2 && side < 0; if (lay) continue; } // the lay-by has a wall of its own
         if ([a, b].some((o) => { const p = at0(o, 0.7, 0); return land.other(p[0], p[2], paths.indexOf(path)) < 1; })) continue; // on another road's asphalt
@@ -61,7 +63,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
   for (const c of map.corners) if (c.R < 30) { const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), sd = -c.dir, m = c.R < 22 ? 4 : 5; for (let i = 0; i < m; i++) { const s = p.s0 + (p.s1 - p.s0) * ((i + 0.6) / (m + 0.2)), o = frame(main, s), x = sd * ((sd < 0 ? o.wl : o.wr) + 1.0), q = o.at(x, 1.35); if ((sd < 0 ? o.wl - o.bl : o.wr - o.br) > 0.4) continue; board(c.dir > 0 ? 'chevR' : 'chevL', q, 0.95, 0.95, o.h - c.dir * 0.75); beam(B.at(q[0], q[2]), ...o.at(x, -0.7, 0.06), ...o.at(x, 0.95, 0.06), 0.07, POST); } }
   // signs on posts: which cell, where, how large, how high, which side, read by whom
   const posted = (cell, s, side, w, h, y = 2.2, back = false, e = 1.5) => { const o = frame(main, s), x = side * ((side < 0 ? o.wl : o.wr) + e), p = o.at(x, y); board(cell, p, w, h, o.h + (back ? Math.PI : 0)); beam(B.at(p[0], p[2]), ...o.at(x, -0.8, back ? -0.06 : 0.06), ...o.at(x, y + h / 2, back ? -0.06 : 0.06), 0.08, POST); };
-  for (const s of S.wide) posted('wide', s - 26, 1, 0.8, 1.05, 2.1);
+  for (const s of S.wide) posted('wide', s - (HOUSES.some((h) => Math.abs(h.s - s + 26) < 12) ? 46 : 26), 1, 0.8, 1.05, 2.1);
   for (const q of S.bars) if (!inn(q.s - 62, S.spur, 20) && !inn(q.s - 62, S.gallery, 6)) posted('bend', q.s - 62, q.dir > 0 ? 1 : -1, 1.05, 1.05, 2.2);
   posted('horn', at.blind.s0 - 46, 1, 0.85, 0.85, 2.2);
   branches.forEach((b) => { for (const [s, f] of [[b.s0, 1.4], [b.s1, -1.4]]) { const q = frame(main, s), x = b.side * ((b.side < 0 ? q.bl : q.br) + 0.9); cyl(B.at(q.x, q.z), ...q.at(x, -0.1, f), 0.42, 0.42, 1.05, 10, [0.6, 0.42, 0.03]); } posted(b.id, b.s0 - 42, b.side, 2.5, 0.88, 1.9, false, 2.1); });
@@ -109,6 +111,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
       const g = o.at(k * (w + 1.5), 0, -0.6); cyl(b, g[0], g[1] - 0.6, g[2], 0.36, 0.3, 0.8, 6, STONE); cyl(b, g[0], g[1] + 0.2, g[2], 0.13, 0.13, 0.85, 6, STONE); box(b, mat(g[0], g[1] + 1.4, g[2], 0.62, 0.62, 0.62, o.h), STONE); box(b, mat(g[0], g[1] + 1.4, g[2], 0.66, 0.36, 0.3, o.h), rgb('#ff9a4a', 0.9), 0.4); box(b, mat(g[0], g[1] + 1.4, g[2], 0.3, 0.36, 0.66, o.h), rgb('#ff9a4a', 0.9), 0.4); cyl(b, g[0], g[1] + 1.7, g[2], 0.62, 0.08, 0.42, 4, STONE); heads.push([g[0], g[1] + 1.4, g[2], [1, 0.45, 0.16], 1.6]); }
     const lift = (x) => 0.035 * Math.max(0, Math.abs(x) - w * 0.55) ** 2, span = (y, hh, t, over, col) => { const n = 10, W = w + over; for (let i = 0; i < n; i++) { const x0 = -W + (2 * W * i) / n, x1 = x0 + (2 * W) / n, c = (x0 + x1) / 2, a = Math.atan2(lift(x1) - lift(x0), x1 - x0); box(b, mat(...o.at(c, y + (lift(x0) + lift(x1)) / 2), (x1 - x0) * 1.03, hh, t, o.h, 0, a), col); } };
     span(H + 0.28, 0.42, 0.62, 1.25, RED); span(H + 0.56, 0.16, 0.86, 1.5, DARK); box(b, mat(...o.at(0, H - 1.05), w * 2 + 1.1, 0.4, 0.34, o.h), RED); box(b, mat(...o.at(0, H - 0.42), 0.85, 1.25, 0.2, o.h), DARK); for (const back of [0, 1]) board('plaque', o.at(0, H - 0.42, back ? 0.13 : -0.13), 0.74, 1.14, o.h + (back ? Math.PI : 0), 0.05); }
+  buildYard({ B, P, add, heads });
   // ---- the tea house, shut for the night: a deep roof, boarded front, a bench, a row of lanterns nobody lit
   { const s = mid(at.teahouse), o = frame(main, s), b = B.at(o.x, o.z), X = o.wr + 8.2, fr = X - 3, rd = [0.05, 0.052, 0.055]; const at1 = (u, y, f) => o.at(u, y - o.g * f, f);
     box(b, mat(...at1(X, 1.5, 0), 6, 3.4, 11, o.h), WOOD); for (const sd of [-1, 1]) { const p = (u, y, f) => at1(X + u, y, f); quad(b, p(sd * 4.6, 2.75, -6.6), p(sd * 4.6, 2.75, 6.6), p(0, 5.3, 6.1), p(0, 5.3, -6.1), rd); quad(b, p(sd * 4.6, 2.62, -6.6), p(sd * 4.6, 2.62, 6.6), p(0, 5.1, 6.1), p(0, 5.1, -6.1), WOOD); for (let i = 0; i <= 12; i++) beam(b, ...p(sd * 4.6, 2.86, -6.4 + i * 1.066), ...p(0, 5.38, -6.4 + i * 1.066), 0.09, DARK); quad(b, p(-3, 3.1, sd * 5.5), p(3, 3.1, sd * 5.5), p(0, 4.9, sd * 5.5), p(0, 4.9, sd * 5.5), [0.14, 0.125, 0.1]); }

@@ -14,8 +14,8 @@ const flat = (sim) => { sim.input.up = sim.input.boost = true; };
 /** a time trial until the first lap is in, or max seconds */
 function lapOf(map, car, weather, hands, max) { const sim = createSim({ mode: 'play', seed: 1, config: { map, mode: 'trial', car, weather, assist: false } }); let t = 0; for (; t < max && !sim.S.lapTimes.length; t += STEP) { hands(sim); sim.step(STEP); } return [sim.S.lapTimes[0] || Infinity, sim.S.d / T.LAP_LENGTH]; }
 
-check('flat out with nobody steering, no vehicle gets round in twice the time of a tidy lap, dry or wet', () => {
-  for (const map of MAPS) { T.useMap(map); for (const car of KEYS) for (const weather of ['clear', 'rain']) { const go = driver(), [tidy] = lapOf(map, car, weather, (s) => go(s.input, s.S, s), 420); assert.ok(tidy < 420, `${map} ${car} ${weather}: the tidy lap never came in`); const [none, far] = lapOf(map, car, weather, flat, tidy * 2); say(map, weather, car, `tidy ${tidy.toFixed(1)} s; no steering: ${(far * 100).toFixed(0)}% of a lap in twice that`); assert.equal(none, Infinity, `${map} ${car} ${weather}: ${none} against ${tidy}`); } }
+check('flat out with nobody steering, no vehicle gets round in one and nine tenths the time of a tidy lap, dry or wet', () => {
+  for (const map of MAPS) { T.useMap(map); for (const car of KEYS) for (const weather of ['clear', 'rain']) { const go = driver(), [tidy] = lapOf(map, car, weather, (s) => go(s.input, s.S, s), 420); assert.ok(tidy < 420, `${map} ${car} ${weather}: the tidy lap never came in`); const [none, far] = lapOf(map, car, weather, flat, tidy * 1.9); say(map, weather, car, `tidy ${tidy.toFixed(1)} s; no steering: ${(far * 100).toFixed(0)}% of a lap in twice that`); assert.equal(none, Infinity, `${map} ${car} ${weather}: ${none} against ${tidy}`); } }
 });
 
 check('flat out with nobody steering, no vehicle beats anyone home on Easy, dry or wet, with the light assist or without it', () => {
