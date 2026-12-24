@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, existsSync
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, resolve, sep } from 'node:path';
 import { projects, caseStudies } from './src/data/content.js';
+import { workers } from './tools/workers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..');
@@ -49,6 +50,7 @@ const rawText = {
     b.onLoad({ filter: /.*/, namespace: 'raw-text' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' }));
   },
 };
+const apart = process.env.SKIP_GAMES ? {} : await workers(here, OUT); // what runs on a thread of its own
 const result = await build({
   entryPoints: { app: join(here, 'src/main.jsx') },
   bundle: true,
@@ -61,6 +63,7 @@ const result = await build({
   jsx: 'automatic', // REQUIRED: classic transform → "React is not defined"
   // the photo folder as it was at build time: the strip shows these at once, then asks GitHub for anything newer
   define: {
+    ...apart,
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
     __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => [f.slice(0, -9), shapeOf(join(SITE, 'media/photos', f))])) : {}),

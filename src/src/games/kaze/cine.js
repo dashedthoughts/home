@@ -1,7 +1,8 @@
 // The grand scenes. Twice in every duel the fight stops being a fight and becomes a painting: once when the master
 // changes stance, once at the last cut. Drawn live (never a video), so they are sharp on any screen; any press ends them.
 // Space: the origin is the middle of the screen, one unit is H/900 (landscape) or W/620 (portrait).
-import { INK, rng, clamp, lerp, smooth, hash, makeCanvas, brushTex, brushMask, texKeys, dropTex, lay } from './brush.js';
+import { INK, rng, clamp, lerp, smooth, hash, makeCanvas, brushTex, brushMask, masksFrom, hasMask, texKeys, dropTex, lay } from './brush.js';
+import { Pot } from './mixer.js';
 export { lay };
 import { drawFrame, frameAt, sizeOf } from './actors.js';
 import { BOSSES, ARMS } from './data.js';
@@ -13,7 +14,11 @@ const JP = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","Noto 
 
 // brushes live only as long as the chapter that dipped them (a phone has no room for five masters' paints)
 export const brushKeys = () => texKeys();
-export const dropBrushes = (all) => dropTex(all); // all: the eight uncoloured strokes too, when he leaves the game
+export const dropBrushes = (all) => { dropTex(all); if (all && pots) { for (const p of pots) if (p) p.drop(); pots = null; } }; // all: the eight uncoloured strokes too, when he leaves the game
+// The eight bare brushes are ordered on the title page, those of the sword (4 to 7) first, so that no cut ever waits for its brush
+let pots = null; masksFrom((m) => { const p = pots && pots[m]; if (!p) return null; pots[m] = null; return p.force(); });
+export const orderBrushes = () => { if (!pots) pots = []; for (const m of [4, 5, 6, 7, 0, 1, 2, 3]) if (!pots[m] && !hasMask(m)) pots[m] = new Pot('mask', [m]); };
+export function brushWork(ms) { if (pots) for (const m of [4, 5, 6, 7, 0, 1, 2, 3]) { const p = pots[m]; if (!p) continue; if (p.work(ms)) { brushMask(m); return true; } if (!p.far) return true; } return false; }
 // each master's paper and his one word
 const IMG = { gonroku: { sky: ['#e7ecd2', '#a9bd7c'], tint: '#4d6b2c', kan: '割' }, ono: { sky: ['#fbe5b4', '#e29a3a'], tint: '#a54a12', kan: '鴉' }, shizu: { sky: ['#f5efe9', '#c9d3d6'], tint: '#2f2824', kan: '鳥居' }, hyoe: { sky: ['#1b2230', '#4b556b'], tint: '#e07a1c', dark: 1, kan: '灯' }, sotetsu: { sky: ['#f7e3de', '#d9a9a6'], tint: '#2f2824', kan: '月' } };
 // the colours each master's paintings dip a brush in (which of the eight strokes, 0 to 7).
@@ -26,7 +31,13 @@ export class Cine {
   // before it is needed: fetch and wet the close-up drawings
   warm(boss) { if (!IMG[boss]) return; if (!this.cast.has('x_' + boss, 'fall')) this.cast.pack(boss).warm('fall'); for (const k in ARMS) if (ARMS[k].from === boss && ARMS[k].fig) { this.cast.pack('x_' + ARMS[k].fig).warm('guardidle'); this.cast.pack(ARMS[k].fig).warm('guardidle'); } const a = this.cast.pack('x_ren'), b = this.cast.pack('x_' + boss); for (const k of ['runsword', 'dash', 'heavy', 'counter', 'guardin', 'sheathe', 'look', 'idle']) a.warm(k); for (const k of ['shift', 'fall', ...ATTACK[boss]]) b.warm(k); if (boss === 'sotetsu') this.cast.pack('ren').warm('run'); const T = this.todo = []; for (let m = 0; m < 8; m++) T.push(() => brushMask(m));
     for (const [c, ms] of [...DIPS[boss], ...DIPS.all]) for (const m of ms) T.push(() => brushTex(c, m & 3, m > 3 ? 0.8 : 0.6)); }
-  idle() { if (this.todo && this.todo.length) this.todo.shift()(); else if (this.duel.wet) this.duel.work(3); else if (this.inks.m && !this.inks.m.sheet) this.inks.work(3); else if (this.duel.m && !this.duel.m.land && this.duel.ask(this.world, this.duel.m.boss)) this.duel.land(this.world, this.duel.m.V, (q) => this.tooth(q, this.duel.m.V, 0.3)); else wipe.work(3); } // one small job a frame, while the duel is still being announced
+  // one small job a picture. What the painter in the next room has finished is taken in; what must be done here is done a little at a time, and
+  // in the middle of a fight (busy) only when it is for this fight
+  idle(ms = 3, busy = false) {
+    if (brushWork(ms)) return; if (this.todo && this.todo.length && !(pots && pots.some((p) => p))) { this.todo.shift()(); return; } const D = this.duel, K = this.inks;
+    if (D.wet) { if (D.work(ms)) return; } else if (D.m && !D.m.land && D.ask(this.world, D.m.boss)) { D.land(this.world, D.m.V, (q) => this.tooth(q, D.m.V, 0.3)); return; }
+    if (K.m && !K.m.sheet) { if (K.away || !busy) { if (K.work(ms)) return; } } if (!busy) wipe.work(ms);
+  }
   start(kind, boss) { if (kind === 'gift') { const A = ARMS[boss]; if (A && A.from) this.on = { kind, boss: A.from, arm: boss, t: 0, n: 0, T: 5.4 }; return; } if (!IMG[boss]) return; if (kind !== 'shift') return this.finish({ boss, arm: this.arm || 'sword', dir: 1 }); this.on = { kind, boss, t: 0, n: 0, T: 6.4 }; }
   // ---------- the finishing blows (kill.js). `next` is the picture whose stroke is being painted while the fight goes on ----------
   view(W, H) { const port = W / H < 1.1, u = port ? W / 620 : H / 900; return { hw: W / 2 / u, hh: H / 2 / u, u, port, small: port || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) }; }
@@ -87,7 +98,7 @@ export class Cine {
   mixed(o, view) { this.inks.prep(o.pic, this.view(view.W, view.H), o.seed, o.key); this.inks.work(24); return !!this.inks.m.sheet; }
   // returns true while the scene owns the screen
   draw(g, dt, view) {
-    const o = this.on; if (!o) return false; if (o.t === 0 && (o.wait || 0) < (o.kind === 'kill' ? 0.12 : 1) && !(this.dry(o) && (o.kind === 'gift' || (o.blow ? this.mixed(o, view) : this.set(o, view))))) { o.wait = (o.wait || 0) + dt; return true; } o.pt = o.t; o.t += dt; if (o.kind === 'open' && o.t > 1.8 && o.pt <= 1.8 && (o.held = (o.held || 0) + dt) < 4 && !this.here(OPENING[o.chapter.i % OPENING.length][0])) o.t = 1.8; /* the name stands on the black until the man is dry */ if (o.t >= o.T) { this.on = null; if (o.kind === 'shift') { this.moved = o.boss; this.duel.drop(); } return false; }
+    const o = this.on; if (!o) return false; if (o.t === 0 && (o.wait || 0) < (o.kind === 'kill' ? 0.12 : this.inks.away ? 3 : 1) && !(this.dry(o) && (o.kind === 'gift' || (o.blow ? this.mixed(o, view) : this.set(o, view))))) { o.wait = (o.wait || 0) + dt; return true; } o.pt = o.t; o.t += dt; if (o.kind === 'open' && o.t > 1.8 && o.pt <= 1.8 && (o.held = (o.held || 0) + dt) < 4 && !this.here(OPENING[o.chapter.i % OPENING.length][0])) o.t = 1.8; /* the name stands on the black until the man is dry */ if (o.t >= o.T) { this.on = null; if (o.kind === 'shift') { this.moved = o.boss; this.duel.drop(); } return false; }
     const { W, H } = view, port = W / H < 1.1, u = port ? W / 620 : H / 900, V = { hw: W / 2 / u, hh: H / 2 / u, u, port, labels: view.labels || {} };
     g.setTransform(u, 0, 0, u, W / 2, H / 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.lineCap = 'round';
     this.V = V; if (o.blow) { V.small = this.view(W, H).small; (o.kind === 'open' ? drawOpen : o.kind === 'kill' ? drawRoad : o.kind === 'ran' ? drawRan : drawEnd)(this, g, o, V, view.reduced); } else (o.kind === 'gift' ? this.gift : this.shift).call(this, g, o, V, view.reduced);

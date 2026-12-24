@@ -5,84 +5,33 @@
 // Every weapon and every master has a stroke of its own. A picture is made for a man on the left facing right and is turned
 // round when he stands the other way; it leans towards the side of the screen where the two were fighting.
 // Space: as in cine.js, the origin is the middle of the screen, one unit is H/900 (landscape) or W/620 (portrait).
-import { clamp, lerp, rng } from './brush.js';
-import { inkJob, inkSheet } from './bristle.js';
+import { clamp, lerp } from './brush.js';
+import { inkSheet } from './bristle.js';
+import { Pot, bare, clock } from './mixer.js';
+import { PICTURES, renAt, dip, wipeSpec } from './strokes.js';
+export { PICTURES };
 import { ARMS } from './data.js';
 import { frameAt, sizeOf } from './actors.js';
 
 export const ROAD_T = 1.6, END_T = 5.7, RAN_T = 6.2;
-export const path = (...p) => { // a smooth line through points
-  const n = p.length - 1; return (u) => { const s = clamp(u, 0, 1) * n, i = Math.min(n - 1, s | 0), t = s - i, a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)], q = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); return [q(0), q(1)]; };
-};
-export const ring = (x, y, rx, ry, a0, a1, tilt = 0) => (u) => { const a = lerp(a0, a1, u), X = Math.cos(a) * rx * (1 - 0.1 * u), Y = Math.sin(a) * ry * (1 - 0.1 * u); return [x + X * Math.cos(tilt) - Y * Math.sin(tilt), y + X * Math.sin(tilt) + Y * Math.cos(tilt)]; };
-// how the hand moves: `lean` presses hard and lets go, `whip` is fast in the middle
-export const lean = (a = 0.55, k = 2.2) => (u) => Math.min(1.05, 0.78 + u * 3.5) * (1 - a * Math.pow(u, k));
-export const whip = (hi = 1.1, at = 0.72) => (u) => 0.22 + hi * Math.sin(Math.PI * Math.min(1, u * at + 0.02));
 
 // who stands where, and the stroke. A pose is [clip, the second at which it is held, the second it starts from]; ren.pose may be a
 // different one for each weapon. L: landscape, P: a phone held upright. t: the thin dry arc at the point of the blade.
 const SWORD = { fall: ['heavy', 0.46, 0.3], rise: ['slash2', 0.2, 0.05], level: ['counter', 0.25, 0.05], split: ['heavy', 0.65, 0.4], spear: ['counter', 0.1, 0.03], leap: ['heavy', 0.45, 0.38], fans: ['counter', 0.25, 0.05], fans2: ['slash2', 0.2, 0.05] };
-// the thin second mark hangs from the point of his weapon: [pivot x, y, radius, from, to] in the pose's own units, or a dry thrust [x, y, length]
-const TIP = { fall: [15, 50, 112, 0.75, -0.5], rise: [0, 50, 104, 0.3, 1.6], level: [2, 48, 122, -0.75, 0.2], split: [12, 45, 126, 0.75, -0.5], spear: [130, 50, 70], leap: [22, 50, 116, 1.0, -0.4], fans: [12, 48, 82, 0.0, 1.2], fans2: [22, 47, 62, 1.2, -0.3], fin_sword: [8, 34, 118, 0.95, 0.06], fin_split: [12, 45, 126, 0.75, -0.5], fin_spear: [130, 50, 70], fin_fans: [12, 48, 82, 0.0, 1.2] };
 const ARMPOSE = { sword: ['fall', 'level', 'rise'], split: ['split'], spear: ['spear', 'leap'], fans: ['fans', 'fans2'] };
-export const PICTURES = {
-  // ---- the road, by weapon
-  sword_fall: { arm: 'sword', pose: 'fall', L: { ren: [-262, 398, 5.97], foe: [560, 385, 5.46], line: [[-600, -470], [-500, -120], [-140, 190], [330, 268], [760, 150]], W: 308, hit: [470, -110] },
-    P: { ren: [-84, 500, 3.96], foe: [130, 10, 3.89], line: [[-250, -520], [-240, -260], [-60, 60], [150, 210], [330, 190]], W: 217, hit: [110, -180] }, wet: -1 },
-  sword_level: { arm: 'sword', pose: 'level', fin: 1, L: { ren: [-336, 410, 6.1], foe: [482, 410, 5.59], line: [[-860, 40], [-420, 150], [120, 40], [520, -110], [860, -290]], W: 285, hit: [426, -90] },
-    P: { ren: [-70, 515, 3.83], foe: [110, 0, 3.89], line: [[-330, 300], [-180, 250], [30, 60], [170, -200], [280, -500]], W: 205, hit: [90, -210] }, wet: 1 },
-  sword_rise: { arm: 'sword', pose: 'rise', L: { ren: [-213, 425, 5.33], foe: [482, 420, 5.59], line: [[-720, 330], [-330, 392], [110, 250], [420, -80], [560, -480]], W: 319, hit: [403, -50] },
-    P: { ren: [-90, 535, 3.70], foe: [130, 100, 3.76], line: [[-320, 470], [-140, 500], [90, 330], [190, -40], [180, -560]], W: 217, hit: [100, -140] }, wet: -1 },
-  split: { arm: 'split', pose: 'split', fin: 1, L: { ren: [-280, 425, 6.6], foe: [627, 410, 5.59], line: [[330, -560], [300, -200], [262, 120], [240, 330]], W: 456, hit: [560, -70], pool: 74, heavy: 1 },
-    P: { ren: [-90, 550, 4.09], foe: [140, 80, 3.89], line: [[70, -760], [40, -380], [20, 60], [30, 330]], W: 308, hit: [140, -130], pool: 44, heavy: 1 }, wet: 1 },
-  spear: { arm: 'spear', pose: 'spear', fin: 1, L: { ren: [-370, 410, 5.97], foe: [582, 400, 5.59], line: [[-900, 96], [-300, 60], [300, -20], [900, -128]], W: 245, hit: [526, -140], straight: 1 },
-    P: { ren: [-90, 525, 3.43], foe: [130, -20, 3.89], line: [[-300, 560], [-120, 230], [60, -120], [250, -560]], W: 188, hit: [110, -220], straight: 1 }, wet: -1 },
-  spear_leap: { arm: 'spear', pose: 'leap', L: { ren: [-269, 410, 5.97], foe: [560, 410, 5.59], line: [[-690, 330], [-720, -120], [-300, -390], [260, -240], [520, 330]], W: 228, hit: [493, -110] },
-    P: { ren: [-90, 535, 3.43], foe: [140, 220, 3.76], line: [[-250, 330], [-280, -140], [-90, -430], [130, -300], [190, 160]], W: 171, hit: [120, -10] }, wet: 1 },
-  fans: { arm: 'fans', pose: 'fans', fin: 1, L: { ren: [-146, 425, 5.71], foe: [627, 410, 5.59], ring: [-120, 20, 500, 372, 2.5, 7.75, -0.08], W: 217, hit: [571, -70] },
-    P: { ren: [-40, 475, 3.70], foe: [130, -130, 3.50], ring: [-6, 160, 262, 400, 2.3, 7.2, 0.06], W: 148, hit: [110, -330] }, wet: 1 },
-  fans_wave: { arm: 'fans', pose: 'fans2', L: { ren: [-280, 425, 6.22], foe: [560, 410, 5.59], line: [[-820, -260], [-470, -370], [-170, -90], [150, 210], [500, 120], [830, -230]], W: 251, hit: [504, -80] },
-    P: { ren: [-60, 525, 3.70], foe: [120, 10, 3.76], line: [[330, -600], [40, -470], [-130, -210], [-20, 80], [170, 290], [330, 420]], W: 171, hit: [100, -200] }, wet: -1 },
-  // ---- the masters
-  gonroku: { boss: 'gonroku', pose: 'fall', L: { ren: [-370, 425, 6.22], foe: [526, 410, 5.97], line: [[250, -600], [170, -250], [30, 90], [-110, 400]], W: 502, hit: [470, -120], cleft: 1, heavy: 1 },
-    P: { ren: [-80, 560, 3.83], foe: [120, 50, 3.89], line: [[210, -760], [120, -380], [-20, 60], [-120, 380]], W: 331, hit: [90, -170], cleft: 1, heavy: 1 }, wet: 1 },
-  ono: { boss: 'ono', pose: 'fall', L: { ren: [-403, 360, 5.84], foe: [470, 350, 5.84], line: [[-900, 120], [-560, 330], [60, 392], [560, 250], [900, -170]], W: 308, hit: [414, -110], stalks: 1 },
-    P: { ren: [-90, 425, 3.56], foe: [130, -80, 3.76], line: [[-330, 110], [-230, 440], [40, 520], [220, 260], [250, -300]], W: 205, hit: [100, -270], stalks: 1 }, wet: -1 },
-  shizu: { boss: 'shizu', pose: 'level', L: { ren: [-347, 425, 5.71], foe: [414, 425, 5.84], line: [[-660, 440], [-640, 20], [-480, -330], [0, -395], [500, -330], [650, 10], [640, 380]], W: 205, hit: [370, -50] },
-    P: { ren: [-90, 525, 3.43], foe: [110, 100, 3.50], line: [[-245, 580], [-262, 60], [-215, -330], [0, -450], [215, -330], [258, 60], [240, 520]], W: 128, hit: [80, -100] }, wet: 1 },
-  hyoe: { boss: 'hyoe', pose: 'rise', L: { ren: [-448, 425, 5.84], foe: [448, 420, 5.71], line: [[170, 560], [-90, 260], [-40, -40], [190, -300], [160, -640]], W: 388, hit: [392, -80], bleed: 0.12 },
-    P: { ren: [-100, 560, 3.56], foe: [110, 130, 3.63], line: [[110, 760], [-80, 380], [-20, 40], [110, -300], [60, -760]], W: 251, hit: [70, -100], bleed: 0.12 }, wet: -1 },
-  sotetsu: { boss: 'sotetsu', ran: 1, L: { foe: [482, 350, 5.59], line: [[300, 300], [-60, 296], [-480, 318], [-900, 300]], W: 171, hit: null, straight: 1 },
-    P: { foe: [100, 200, 4.4], line: [[190, 250], [70, 330], [-110, 420], [-340, 470]], W: 190, hit: null, straight: 1 }, wet: 1 },
-};
 export const roadPictures = (arm) => Object.keys(PICTURES).filter((k) => PICTURES[k].arm === (arm || 'sword'));
 
-// where he stands: a finishing clip reaches further than the moves it replaces, so he starts further back
-const renAt = (G, key, V) => G.ren && (/^fin_/.test(key || '') ? [G.ren[0] - (V.port ? 22 : 70), G.ren[1], G.ren[2]] : G.ren);
-
-// everything the brush needs to know, in pixels of its own sheet
-function dip(id, V, seed, pose) {
-  const D = PICTURES[id], G = V.port ? D.P : D.L, px = Math.min(1, Math.sqrt((V.small ? 460e3 : 900e3) / (V.hw * V.hh * 4))) * Math.min(1, V.u * 1.15), w = Math.ceil(V.hw * 2 * px), h = Math.ceil(V.hh * 2 * px), R = rng(seed * 7 + 5), at = (P) => (u) => { const q = P(u); return [(q[0] + V.hw) * px, (q[1] + V.hh) * px]; };
-  const jig = (q) => q.map(([x, y], i) => (i ? [x + (R() - 0.5) * 34, y + (R() - 0.5) * 26] : [x, y])), P = G.ring ? ring(...G.ring) : path(...jig(G.line)), unit = Math.min(1, (V.port ? V.hh / 671 : V.hw / 800)); void unit;
-  const lines = [{ P: at(P), W: G.W * px * (0.94 + 0.12 * R()), load: G.heavy ? 1.3 : G.stalks ? 0.98 : 1.08, thirst: G.heavy ? 0.8 : G.stalks ? 1.15 : 0.95, press: G.straight ? lean(0.62, 1.4) : G.heavy ? lean(0.3, 3) : lean(), speed: G.straight ? whip(1.25, 0.86) : G.heavy ? whip(0.8, 0.7) : whip(), damp: (u) => 1 - 0.85 * Math.pow(u, 0.8), wet: D.wet, split: G.stalks ? 1.12 : 1, frayed: G.heavy ? 0.12 : 0.24, cleft: G.cleft ? (u) => 0.16 * Math.pow(clamp((u - 0.18) / 0.8, 0, 1), 1.3) - 0.02 : null, seed, from: 0, to: 0.8, pool: G.pool ? { r: G.pool * px, a: 0.03, k: 2.3 } : null }];
-  const R0 = renAt(G, pose, V), tp = R0 && TIP[pose]; if (tp) lines.push({ P: at((u) => { const [X, Y, r, a, b] = tp, q = b == null ? [X + r * u, Y + 4 * u] : [X + Math.cos(lerp(a, b, u)) * r * (1 + 0.05 * u), Y + Math.sin(lerp(a, b, u)) * r]; return [R0[0] + q[0] * R0[2], R0[1] - q[1] * R0[2]]; }), W: (V.port ? 28 : 42) * px, load: 0.62, press: (u) => 1.04 - 0.4 * u, speed: () => 0.8, seed: seed + 71, from: 0.82, to: 0.95, frayed: 0.4 });
-  const drops = [], p1 = P(0.62), p2 = P(0.72), dx = p2[0] - p1[0], dy = p2[1] - p1[1], l = Math.hypot(dx, dy) || 1, k = V.port ? 0.72 : 1, drop = (x, y, r, t, red) => drops.push([(x + V.hw) * px, (y + V.hh) * px, Math.max(1.1, r * px), t, red]);
-  if (!D.ran) for (let i = 0; i < 6; i++) { const q = P(0.5 + 0.4 * R()), o = (R() < 0.5 ? -1 : 1) * (G.W * 0.5 + 30 + 110 * R()) * k; drop(q[0] - dy / l * o, q[1] + dx / l * o, (i ? 2.5 + 8 * R() * R() : 13) * k, 0.88 + 0.1 * R()); }
-  let red = null; if (G.hit) { // the only red: one short dry thread, and what it let go of. It has a sheet of its own, because it is on him and goes where he goes
-    const L = 170 * k, a = clamp(Math.atan2(dy, dx) * 0.6 - 0.35, -1.1, 0.1), S = Math.ceil(L * 2.6 * px) * 2, lines = [], drops = [], hx = 0, hy = 0, at = (P) => (u) => { const q = P(u); return [q[0] * px + S * 0.3, q[1] * px + S * 0.62]; }, drop = (x, y, r, t) => drops.push([x * px + S * 0.3, y * px + S * 0.62, Math.max(1.1, r * px), t, 1]); red = { w: S, h: S, lines, drops, bleed: 0.01, px };
-    lines.push({ P: at(path([hx, hy], [hx + Math.cos(a) * L * 0.5, hy + Math.sin(a) * L * 0.5 - 34 * k], [hx + Math.cos(a) * L, hy + Math.sin(a) * L + 6 * k])), W: 26 * k * px, load: 0.95, press: (u) => 1.05 - 0.7 * u, speed: () => 0.7, seed: seed + 133, red: 1, from: 0, to: 1, frayed: 0.7 });
-    for (let i = 0; i < 6; i++) { const q = (1.05 + 0.75 * R()) * L, b = a + (R() - 0.5) * 0.5; drop(hx + Math.cos(b) * q, hy + Math.sin(b) * q + 20 * R(), (2 + 6 * R() * R()) * k, 0.9 + 0.09 * R()); } }
-  return { w, h, lines, drops, bleed: G.bleed || 0.095, red };
-}
-
-// ---------- the sheets: painted ahead, a few milliseconds a frame ----------
+// ---------- the sheets: painted ahead by the man in the next room (mixer.js), or here, a little a picture, when there is none ----------
 export class Inks {
   constructor() { this.m = null; }
   key(id, V, seed, pose) { return id + ':' + (pose || PICTURES[id].pose || 'fall') + ':' + seed + ':' + Math.round(V.hw) + 'x' + Math.round(V.hh) + ':' + V.u.toFixed(2); }
-  prep(id, V, seed, pose) { const key = this.key(id, V, seed, pose); if (this.m && this.m.key === key) return this.m; this.drop(); const o = dip(id, V, seed, pose || PICTURES[id].pose || 'fall'); return (this.m = { key, id, seed, o, job: inkJob(o), rjob: o.red && inkJob(o.red), red: null, sheet: null }); }
-  work(ms = 3) { const m = this.m; if (!m || m.sheet) return; const now = () => (typeof performance !== 'undefined' ? performance.now() : 0), t = now(); do { if (m.rjob) { const r = m.rjob.next(); if (r.done) { m.red = inkSheet(m.o.red, r.value); m.rjob = null; } continue; } const r = m.job.next(); if (r.done) { m.sheet = inkSheet(m.o, r.value); m.job = null; return; } } while (now() - t < ms); }
-  get(id, V, seed, pose) { const m = this.prep(id, V, seed, pose); while (!m.sheet) this.work(1000); return m.sheet; }
-  drop() { if (this.m && this.m.sheet) this.m.sheet.free(); if (this.m && this.m.red) this.m.red.free(); this.m = null; }
+  prep(id, V, seed, pose) { const key = this.key(id, V, seed, pose); if (this.m && this.m.key === key) return this.m; this.drop(); const A = [id, bare(V), seed, pose || PICTURES[id].pose || 'fall'], o = dip(...A); return (this.m = { key, id, seed, o, rpot: o.red && new Pot('red', A), pot: new Pot('kill', A), red: null, sheet: null }); }
+  // is it still being painted somewhere else? (then there is nothing to do here but wait)
+  get away() { const m = this.m; return !!(m && !m.sheet && m.pot.far); }
+  // true when it took some of this picture's time. The red thread is always ready before the stroke is
+  work(ms = 3) { const m = this.m; if (!m || m.sheet) return false; const t = clock(); if (!m.red && m.rpot) { const K = m.rpot.work(ms); if (!K) return !m.rpot.far; m.red = inkSheet(m.o.red, K); if (clock() - t >= ms) return true; } const K = m.pot.work(ms - (clock() - t)); if (!K) return !m.pot.far; m.sheet = inkSheet(m.o, K); return true; }
+  get(id, V, seed, pose) { const m = this.prep(id, V, seed, pose); if (!m.sheet) { if (!m.red && m.rpot) m.red = inkSheet(m.o.red, m.rpot.force()); m.sheet = inkSheet(m.o, m.pot.force()); } return m.sheet; }
+  drop() { const m = this.m; if (!m) return; m.pot.drop(); if (m.rpot) m.rpot.drop(); if (m.sheet) m.sheet.free(); if (m.red) m.red.free(); this.m = null; }
 }
 
 export const poseOf = (arm, id, n = 0) => { const D = PICTURES[id], L = ARMPOSE[arm || 'sword']; return D.pose && L.includes(D.pose) ? D.pose : L[n % L.length]; };
@@ -151,20 +100,19 @@ export function drawRan(C, g, o, V, calm) {
   C.at(0.001, 'hush'); C.at(0.6, 'rushbig'); C.at(3.3, 'body');
   g.globalAlpha = (calm ? clamp(t / 0.4, 0, 1) : [0.35, 0.7, 1][Math.min(2, Math.floor(t / 0.12))]) * al; C.sheetOf(g, V);
   if (t < 4.1) {
-    const u = calm ? (t > 0.8 ? 1 : 0) : clamp((eighth(t) - 0.5) / 1.5, 0, 1); show(C, g, V, S, u * 0.8 + (u >= 1 ? 0.2 : 0), lerp(1, 0.6, clamp((t - 3) / 1, 0, 1)));
+    const u = calm ? (t > 0.8 ? 1 : 0) : clamp((eighth(t) - 0.5) / 1.5, 0, 1), r = clamp((t - 0.5) / 1.5, 0, 1); show(C, g, V, S, u * 0.8 + (u >= 1 ? 0.2 : 0), lerp(1, 0.6, clamp((t - 3) / 1, 0, 1)));
     C.put(g, o.boss, o.fall, clamp(eighth(t - 2) / 1.6, 0, 1) * D * 0.7, f[0], f[1], f[2], -1, 1);
-    const x = lerp(V.port ? 60 : 200, -V.hw - 260, u), y = V.port ? lerp(340, 520, u) : 330; if (u < 1 && !calm) C.put(g, 'ren', 'run', (Math.floor(t * 12) / 12 * 1.05) % C.dur('ren', 'run'), x, y, V.port ? 3.6 : 4.6, -1, 1); return;
+    const x = lerp(V.port ? 60 : 200, -V.hw - 260, r), y = V.port ? lerp(340, 520, r) : 330; if (r < 1 && !calm) { const s = V.port ? 3.6 : 4.6, c = C.cast.get('ren', 'run'), D = C.dur('ren', 'run'); C.put(g, 'ren', 'run', Math.abs(x - (V.port ? 60 : 200)) / (((c && c.stride) || 196) * s) * D % D, x, y, s, -1, 1); } return; // (he runs on evenly, a stride of ground to a stride of drawings)
   }
   const s = V.port ? 8 : 12.5; C.put(g, o.boss, o.fall, D * lerp(0.7, 1, clamp(eighth(t - 4.3) / 1, 0, 1)), V.port ? 10 : 170, V.port ? 640 : 740, s, -1, al);
 }
 
 // ---------- the stroke that turns the page: one loaded brush goes over the whole screen, and the next picture is under it ----------
 export const wipe = {
-  key: '', job: null, sheet: null, up: -1,
-  prep(W, H) { const k = Math.min(1, Math.sqrt(400e3 / (W * H))), w = Math.ceil(W * k), h = Math.ceil(H * k), key = w + 'x' + h; if (this.key === key) return; this.drop(); this.key = key; const tall = h > w, L = tall ? h : w, A = tall ? w : h, P = (u) => { const a = L * (-0.04 + 1.1 * u), b = A * (0.5 + 0.05 * Math.sin(u * 4)); return tall ? [b, a] : [a, b]; };
-    this.o = { w, h, bleed: 0.03, lines: [{ P, W: A * 1.36, load: 1.5, thirst: 0.7, press: (u) => 1.02 - 0.1 * u, speed: () => 0.75, wet: 0, split: 0.86, seed: 8, frayed: 0.06, from: 0, to: 1 }] }; this.job = inkJob(this.o); },
-  work(ms = 3) { if (!this.job) return; const now = () => (typeof performance !== 'undefined' ? performance.now() : 0), t = now(); do { const r = this.job.next(); if (r.done) { this.sheet = inkSheet(this.o, r.value); this.job = null; return; } } while (now() - t < ms); },
-  drop() { if (this.sheet) this.sheet.free(); this.sheet = this.job = null; this.key = ''; },
+  key: '', pot: null, sheet: null,
+  prep(W, H) { const k = Math.min(1, Math.sqrt(400e3 / (W * H))), w = Math.ceil(W * k), h = Math.ceil(H * k), key = w + 'x' + h; if (this.key === key) return; this.drop(); this.key = key; this.o = wipeSpec(w, h); this.pot = new Pot('wipe', [w, h]); },
+  work(ms = 3) { if (!this.pot) return false; const K = this.pot.work(ms); if (!K) return !this.pot.far; this.sheet = inkSheet(this.o, K); this.pot = null; return true; },
+  drop() { if (this.pot) this.pot.drop(); if (this.sheet) this.sheet.free(); this.sheet = this.pot = null; this.key = ''; },
   // k: seconds since the cut (it begins before it). Laid down in three drawings, black for one, lifted in three
   over(g, W, H, k, flip) {
     if (k < -0.3 || k >= 0.36) return; this.prep(W, H); this.work(30); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = 'rgb(19,16,14)';
