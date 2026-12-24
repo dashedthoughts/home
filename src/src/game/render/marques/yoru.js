@@ -208,10 +208,10 @@ export function dish({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL, RUBBER, STRIPE
   const R = rr * 0.86, D = h > 0.135 ? 0.115 : 0.07, fine = q > 0.7; lathe([[h + 0.004, rr + 0.006], [h + 0.007, rr - 0.005], [h - 0.006, R + 0.01], [h - D + 0.012, R], [h - D - 0.01, R - 0.004]], METAL);
   for (let k = 0; k < 6; k++) {
     const a0 = (k / 6) * TAU, f = (t, v) => { const r = 0.03 + (R - 0.026) * t, u = (v - 0.5) * 2 * (0.05 - 0.018 * sin(PI * clamp(t, 0, 1) * 0.9) + 0.03 * max(0, t) ** 5), x = h - D + 0.026 - 0.022 * sin(PI * 0.5 * clamp(t, 0, 1)) - 0.011 * abs(2 * v - 1) ** 2.5; return [x, cos(a0) * r - sin(a0) * u, sin(a0) * r + cos(a0) * u]; };
-    m.surf(f, lin(0, 1, fine ? 7 : 3), fine ? [0, 0.12, 0.5, 0.88, 1] : [0, 1], RIM); if (fine) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.04 * e, p[1], p[2]]; }, lin(0, 1, 5), [0, 1], RIM);
-    if (q > 0.7) { const a = a0 + PI / 6; m.cyl(h - 0.012, cos(a) * (R + 0.012), sin(a) * (R + 0.012), 0.006, 0.006, 0.012, TRIM, 'x', 6); }
+    m.surf(f, lin(0, 1, fine ? 5 : 3), fine ? [0, 0.12, 0.5, 0.88, 1] : [0, 1], RIM); if (fine) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.04 * e, p[1], p[2]]; }, lin(0, 1, 4), [0, 1], RIM);
+    if (q > 0.7) { const a = a0 + PI / 6; m.cyl(h - 0.012, cos(a) * (R + 0.012), sin(a) * (R + 0.012), 0.006, 0.006, 0.012, TRIM, 'x', 5); }
   }
-  m.cyl(h - D + 0.03, 0, 0, 0.034, 0.05, 0.03, RIM, 'x', 16); if (fine) { m.cyl(h - D + 0.055, 0, 0, 0.017, 0.02, 0.05, STRIPE, 'x', 6); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.3; m.cyl(h - D + 0.04, cos(a) * 0.058, sin(a) * 0.058, 0.009, 0.009, 0.04, METAL, 'x', 6); } }
+  m.cyl(h - D + 0.03, 0, 0, 0.034, 0.05, 0.03, RIM, 'x', 12); if (fine) { m.cyl(h - D + 0.055, 0, 0, 0.017, 0.02, 0.05, STRIPE, 'x', 6); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.3; m.cyl(h - D + 0.04, cos(a) * 0.058, sin(a) * 0.058, 0.009, 0.009, 0.04, METAL, 'x', 5); } }
 }
 dish.deep = 0.06; // the brakes stand this much further in
 dish.tyre = (h, r, rr, q) => q < 0.7 ? [[-h, rr], [-h + 0.035, r - 0.012], [-h + 0.066, r], [h - 0.066, r], [h - 0.035, r - 0.012], [h, rr]] : [[-h, rr], [-h + 0.03, r - 0.018], [-h + 0.066, r], [h - 0.066, r], [h - 0.044, r - 0.006], [h - 0.026, r - 0.028], [h - 0.004, rr + 0.012], [h, rr]];
