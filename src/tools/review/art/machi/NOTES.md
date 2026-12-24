@@ -14,5 +14,5 @@ READY (this commit) step 1: drawn people, a real cat, painted portraits, and the
 6. Blocks keep their grid, but the grid no longer shows: paint, wear on free edges only, rain marks, tiled roofs that slope, round lanterns, moving cloth, sprays of leaves.
 7. The sun throws real shadows. Shade leans to violet, light to straw. Clouds are painted in three tones.
 8. Nothing about the rules, favours, controls, story or saves has changed.
-9. Cost: no pictures or sounds to download, no new package. The code grows by about 55 KB zipped before minifying.
+9. Cost: no pictures or sounds to download, no new package. The code grows by about 59 KB zipped before minifying.
 10. Cost on the card: one more picture of the street from the sun, drawn only when the sun or the street has moved. Far figures use a lighter mesh and no line. Not yet timed on a real phone.

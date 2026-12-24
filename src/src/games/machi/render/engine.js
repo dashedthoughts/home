@@ -228,7 +228,8 @@ export class Renderer {
       uSunCol: this.U.uSunCol, uStars: { value: 1 }, uNight: this.U.uNight, uExposure: this.U.uExposure, uTime: this.U.uTime, uFogCol: this.U.uFogCol, uSunVis: { value: 0 },
     };
     const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: this.skyU, side: THREE.BackSide, depthWrite: false }));
-    sky.renderOrder = -10; sky.frustumCulled = false;
+    sky.renderOrder = 10; // (last of the solid things: only the sky that shows is painted)
+    sky.frustumCulled = false;
     this.sky = sky; this.scene.add(sky);
   }
   setEnv(e) {
@@ -580,38 +581,39 @@ export class Renderer {
           gl_FragColor = vec4(pow(aces(col * uExposure), vec3(1.0 / 2.2)), 1.0); }`,
     }));
     this.petals.frustumCulled = false; this.scene.add(this.petals);
-    // rain: streaks wrapped in a box around the camera, animated entirely on the GPU
+    // rain: thin slips of light wrapped in a box around the camera, animated entirely on the GPU
     const RN = 2200;
-    const rp = new Float32Array(RN * 2 * 3), re = new Float32Array(RN * 2);
-    for (let i = 0; i < RN; i++) { const x = Math.random() * 80, y = Math.random() * 50, z = Math.random() * 80; for (let k = 0; k < 2; k++) { rp.set([x, y, z], (i * 2 + k) * 3); re[i * 2 + k] = k; } }
-    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(re, 1));
-    this.rain = new THREE.LineSegments(rg, new THREE.ShaderMaterial({
-      uniforms: { uTime: this.U.uTime, uCam: { value: new THREE.Vector3() }, uFogCol: this.U.uFogCol, uSkyAmb: this.U.uSkyAmb },
-      vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; varying float vA;
-        void main(){ vec3 box = vec3(80.0, 50.0, 80.0); vec3 p = position; p.y -= uTime * 46.0; p.x -= uTime * 4.0;
-          p = mod(p - uCam + box * 0.5, box) - box * 0.5 + uCam; p.y += aEnd * 1.6; p.x += aEnd * 0.14; vA = 1.0 - aEnd * 0.7;
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `uniform vec3 uFogCol; uniform vec3 uSkyAmb; varying float vA; void main(){ gl_FragColor = vec4(mix(vec3(0.55, 0.6, 0.72), uFogCol, 0.3) + uSkyAmb, 0.32 * vA); }`,
+    const rp = new Float32Array(RN * 12), re = new Float32Array(RN * 8), ri = [];
+    for (let i = 0; i < RN; i++) { const x = Math.random() * 56, y = Math.random() * 40, z = Math.random() * 56, v = i * 4; for (let k = 0; k < 4; k++) { rp.set([x, y, z], (v + k) * 3); re.set([k & 1, k >> 1], (v + k) * 2); } ri.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(re, 2)); rg.setIndex(ri);
+    this.rain = new THREE.Mesh(rg, new THREE.ShaderMaterial({
+      uniforms: { uTime: this.U.uTime, uCam: { value: new THREE.Vector3() }, uFogCol: this.U.uFogCol, uSkyAmb: this.U.uSkyAmb, uNight: this.U.uNight }, side: THREE.DoubleSide,
+      vertexShader: `attribute vec2 aEnd; uniform float uTime; uniform vec3 uCam; varying float vA; varying float vS;
+        void main(){ vec3 box = vec3(30.0, 24.0, 30.0); vec3 p = position; float s = fract(position.x * 7.31); p.y -= uTime * (40.0 + s * 12.0); p.x -= uTime * 4.0;
+          p = mod(p - uCam + box * 0.5, box) - box * 0.5 + uCam; vec4 a = viewMatrix * vec4(p, 1.0), b = viewMatrix * vec4(p + vec3(0.17, 1.9 + s, 0.0), 1.0); vec2 d = normalize(b.xy - a.xy + 0.00001);
+          vec4 q = mix(a, b, aEnd.x); q.xy += vec2(-d.y, d.x) * (aEnd.y - 0.5) * max(0.016, -a.z * 0.0011); vS = aEnd.y; vA = (1.0 - aEnd.x) * smoothstep(1.5, 5.0, -a.z) * smoothstep(26.0, 13.0, -a.z) * step(3.9, p.y);
+          gl_Position = projectionMatrix * q; }`,
+      fragmentShader: `uniform vec3 uFogCol; uniform vec3 uSkyAmb; uniform float uNight; varying float vA; varying float vS; void main(){ gl_FragColor = vec4(mix(vec3(0.62, 0.67, 0.78), uFogCol, 0.25) + uSkyAmb + vec3(0.12, 0.07, 0.02) * uNight, 0.5 * vA * (1.0 - abs(vS - 0.5) * 1.2)); }`,
       transparent: true, depthWrite: false,
     }));
     this.rain.frustumCulled = false; this.rain.visible = false; this.scene.add(this.rain);
   }
   _makeSnow() {
-    const N = 2600, p = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) p[i] = Math.random() * (i % 3 === 1 ? 50 : 80);
+    const N = 2600, p = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) p[i] = Math.random() * (i % 3 === 1 ? 34 : 56);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     this.snow = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: { uTime: this.U.uTime, uCam: this.rain.material.uniforms.uCam, uSkyAmb: this.U.uSkyAmb, uScale: this.petals.material.uniforms.uScale },
       vertexShader: `uniform float uTime; uniform vec3 uCam; uniform float uScale; varying float vA;
-        void main(){ vec3 box = vec3(80.0, 50.0, 80.0); vec3 p = position; float s = fract(position.x * 7.31); p.y -= uTime * (2.6 + s * 2.0); p.x += sin(uTime * 0.7 + position.z) * 1.4 - uTime * 0.8; p.z += cos(uTime * 0.5 + position.x) * 1.2;
-          p = mod(p - uCam + box * 0.5, box) - box * 0.5 + uCam; vec4 mv = viewMatrix * vec4(p, 1.0); vA = smoothstep(44.0, 22.0, length(p - uCam)) * smoothstep(1.0, 5.0, -mv.z);
-          gl_PointSize = clamp(uScale * (0.09 + 0.09 * s) / max(-mv.z, 0.5), 1.0, 12.0); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 uSkyAmb; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.72, 0.77, 0.88) + uSkyAmb * 0.6, smoothstep(1.0, 0.45, d) * 0.85 * vA); }`,
+        void main(){ vec3 box = vec3(27.0, 21.0, 27.0); vec3 p = position; float s = fract(position.x * 7.31); p.y -= uTime * (2.6 + s * 2.0); p.x += sin(uTime * 0.7 + position.z) * 1.4 - uTime * 0.8; p.z += cos(uTime * 0.5 + position.x) * 1.2;
+          p = mod(p - uCam + box * 0.5, box) - box * 0.5 + uCam; vec4 mv = viewMatrix * vec4(p, 1.0); vA = smoothstep(17.0, 11.0, length(p - uCam)) * smoothstep(1.0, 5.0, -mv.z);
+          gl_PointSize = clamp(uScale * (0.1 + 0.16 * s * s) / max(-mv.z, 0.5), 1.0, 22.0); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uSkyAmb; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.72, 0.77, 0.88) + uSkyAmb * 0.6, smoothstep(1.0, 0.35, d) * 0.9 * vA); }`,
       transparent: true, depthWrite: false }));
     this.snow.frustumCulled = false; this.snow.renderOrder = 7; this.scene.add(this.snow);
   }
   setSnow(k) { if (k > 0.02 && !this.snow) this._makeSnow(); if (this.snow) { this.snow.visible = k > 0.02; this.snow.geometry.setDrawRange(0, Math.floor(2600 * Math.min(1, k) * (this.Q.post ? 1 : 0.5))); } }
   setPetals(arr, n) { this.petalPos.set(arr.subarray(0, n * 3)); const g = this.petals.geometry; g.attributes.position.needsUpdate = true; g.setDrawRange(0, n); }
-  setRain(on, amount = 1) { this.rain.visible = on; this.rain.geometry.setDrawRange(0, Math.floor(this.Q.rain * amount) * 2); }
+  setRain(on, amount = 1) { this.rain.visible = on; this.rain.geometry.setDrawRange(0, Math.floor(this.Q.rain * amount) * 6); }
 
   // ---------------- quality + post ----------------
   setQuality(name, force = false) {
@@ -681,9 +683,10 @@ export class Renderer {
 
   // planar reflection of the scene in the water plane (oblique near-plane clip, as in three's Reflector)
   _renderReflection(cam) {
-    const P = this.post, wy = this.waterY;
+    const P = this.post, wet = this.U.uWet.value > 0.2 && this.U.uSnow.value < 0.5, wy = wet ? 4.005 : this.waterY; // after rain the street itself is the mirror
     this.U.uReflOn.value = 0;
     if (!P || !P.refl || wy === null || cam.position.y < wy + 0.05) return;
+    this.U.tRefl.value = null; // (never read the picture while it is being painted)
     const N = new THREE.Vector3(0, 1, 0), M = new THREE.Vector3(cam.position.x, wy, cam.position.z);
     const rot = new THREE.Matrix4().extractRotation(cam.matrixWorld);
     const view = M.clone().sub(cam.position).reflect(N).negate().add(M);
@@ -707,7 +710,7 @@ export class Renderer {
     this.gl.setRenderTarget(P.refl); this.gl.render(this.scene, rc);
     for (const o of hidden) o.visible = true;
     this.sky.position.copy(cam.position);
-    this.U.tRefl.value = P.refl.texture; this.U.uReflOn.value = 1;
+    this.U.tRefl.value = P.refl.texture; this.U.uReflOn.value = wet ? 2 : 1;
   }
 
   render(opts = {}) {

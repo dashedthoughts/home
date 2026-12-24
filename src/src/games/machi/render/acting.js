@@ -11,6 +11,7 @@ const drift = (t, s) => sin(t * 0.61 + s) * 0.5 + sin(t * 1.07 + s * 2.3) * 0.3 
 
 // numbers of a pose: hip offset xyz, then turn (nod, yaw, lean) of hips, spine, chest, neck, head; feet x lift z pitch yaw; hands xyz, elbow pole xyz, wrist turn xyz
 const N = 3 + 15 + 10 + 18, FL = 18, FR = 23, HL = 28, HR = 37;
+const LIFT = new Set(['smoke', 'phone', 'coffee', 'pockets', 'folded', 'runner', 'waiting']); // who puts a sole to the wall
 export const O = { hip: 0, hips: 3, spine: 6, chest: 9, neck: 12, head: 15, footL: FL, footR: FR, handL: HL, handR: HR };
 export const newPose = () => new Float32Array(N);
 export function blend(out, a, b, t) { for (let i = 0; i < N; i++) out[i] = mix(a[i], b[i], t); return out; }
@@ -88,7 +89,7 @@ export class Actor {
       const u = keys(t, 13, [[0, 0], [5.4, 0], [6.4, 1], [9, 1], [10.2, 0]]); this.stand(P, w * 0.4, t); H(1, mix(0.1, 0.42, u) * k, mix(Y.hip + 0.42 * k, Y.waist + 0.0 * k, u), mix(0.62, -0.42, u) * k, 1, mix(-0.4, 0, u), -0.6, 0.1, 0.4, 0.2); H(-1, -0.08 * k, Y.hip + 0.5 * k, 0.66 * k, 1, -0.4, -0.5, 0.1, 0.5, 0.2); P[O.chest] -= 0.12 * u; P[O.head] += 0.06; P[O.head + 1] += turn * 0.5; }
   }
   // back against a wall, one sole on it
-  leanBack(P, t) { this.idle(P, t); const k = this.k; P[2] -= 0.2 * k; P[1] -= 0.09 * k; P[0] = 0; P[O.hips] = -0.1; P[O.spine] -= 0.06; P[O.neck] += 0.08; P[O.hips + 1] = P[O.hips + 2] = P[O.spine + 2] = 0; this.foot(P, 1, this.F.hx, 0.34 * k, 0.15); this.foot(P, -1, -this.F.hx * 1.05, -0.42 * k, 0.1, 0.85 * k, -0.9); }
+  leanBack(P, t) { this.idle(P, t); const k = this.k; P[2] -= 0.2 * k; P[1] -= 0.09 * k; P[0] = 0; P[O.hips] = -0.1; P[O.spine] -= 0.06; P[O.neck] += 0.08; P[O.hips + 1] = P[O.hips + 2] = P[O.spine + 2] = 0; this.foot(P, 1, this.F.hx, 0.34 * k, 0.15); if (LIFT.has(this.d.act) && !this.d.apron && this.d.lower && this.d.lower.type === 'pants') this.foot(P, -1, -this.F.hx * 1.05, -0.42 * k, 0.1, 0.85 * k, -0.9); else this.foot(P, -1, -this.F.hx * 0.7, 0.5 * k, -0.1); }
   waveArm(P, t, w) { const k = this.k, Y = this.F.Y, s = this.d.hold ? 1 : -1, a = sin(t * 7.5), i = s > 0 ? HL : HR, v = [s * (0.95 + a * 0.17) * k, Y.chin + (0.42 + 0.04 * cos(t * 15)) * k, 0.38 * k, s * 0.9, -0.8, -0.2, -0.25, 0, -a * 0.35]; for (let q = 0; q < 9; q++) P[i + q] = mix(P[i + q], v[q], w); P[O.chest + 2] -= s * 0.05 * w; P[O.head + 2] += s * 0.06 * w; }
 
   // ---------- one step. q: what the street wants of this person ----------
@@ -106,7 +107,7 @@ export class Actor {
     if (q.hop > 0) { P[1] -= 0.0; const u = q.hop; this.arm(P, 1, 2.6 * u, 0.4, 0.35); this.arm(P, -1, 2.6 * u, 0.4, 0.35); }
     this.solve(P);
     // cloth and hair: drawn on twos, a beat behind the body
-    this.held += dt; if (this.held >= 1 / 12) { const h = min(0.12, this.held); this.held = 0; const C = this.cl, vel = this.spd / 6, lag = (p, vv, goal, kk, c) => { for (let i = 0; i < 3; i++) { C[vv] += ((goal - C[p]) * kk - C[vv] * c) * h / 3; C[p] += C[vv] * h / 3; } }; const wind = sin(t * 1.9 + this.seed) * 0.03 + sin(t * 3.1) * 0.02; lag('f', 'vf', this.legF - vel * 0.1 + wind, 90, 11); lag('b', 'vb', this.legB + vel * 0.32 + wind, 70, 9); lag('h', 'vh', vel * 0.6 + wind * 1.5 + abs(this.vyaw) * 0.05, 60, 7); lag('hz', 'vhz', clamp(-this.vyaw * 0.14, -0.6, 0.6) + sin(this.ph * TAU) * 0.14 * this.wWalk, 60, 7); }
+    this.held += dt; if (this.held >= 1 / 12) { const h = min(0.12, this.held); this.held = 0; const C = this.cl, vel = this.spd / 6, lag = (p, vv, goal, kk, c) => { for (let i = 0; i < 3; i++) { C[vv] += ((goal - C[p]) * kk - C[vv] * c) * h / 3; C[p] += C[vv] * h / 3; } }; const wind = sin(t * 1.9 + this.seed) * 0.03 + sin(t * 3.1) * 0.02; lag('f', 'vf', this.legF - vel * 0.1 + wind, 90, 11); lag('b', 'vb', this.legB + vel * 0.32 + wind, 70, 9); lag('h', 'vh', min(0.34, vel * 0.32) + wind * 1.5 + abs(this.vyaw) * 0.05, 60, 7); lag('hz', 'vhz', clamp(-this.vyaw * 0.14, -0.6, 0.6) + sin(this.ph * TAU) * 0.14 * this.wWalk, 60, 7); }
     this.pack();
   }
   // ---- matrices ----

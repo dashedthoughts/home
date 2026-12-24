@@ -467,6 +467,12 @@ export class Game {
     const all = this.ui.template === 'bloom', on = (id) => (all || this.req.done.includes(id)) && !(this._show && this._show.r.id === id && this._show.k < 2), d = 1 - 0.62 * (this.env ? this.env.night : 0), W = this.world;
     const col = [0.93 * d, 0.89 * d, 0.92 * d], R = () => Math.random() - 0.5;
     if (on('bench') && W.get(15, 45, 60)) this._spark([15 + R(), 46.4, 61 + R()], [0.7 + R() * 0.3, 1.5 + R() * 0.4, -0.35 + R() * 0.3], 7 + R() * 2, col, 1.5, 2, -0.05, 0.05);
+    // whoever is smoking: a thin line off the tip, a slow cloud when they breathe out
+    if (!this.reduced && this.renderer && this.renderer.actors) for (const p of this.life.people) if (p.look && this.renderer.actors.smokes(p.id) && p.state === 'idle') {
+      const A = this.renderer.actors, tip = A.point(p.id, 'handR'), m = A.point(p.id, 'head'), out = A.smokes(p.id).exhale; if (!tip || !m) continue;
+      this._spark([tip[0], tip[1] + 0.05, tip[2]], [R() * 0.05, 0.5, R() * 0.05], 1.6 + R() * 0.4, col, 0.09, 2, -0.1, 0.4);
+      if (out > 0.4) { const y = p.yaw + 0.6; this._spark([m[0] + Math.sin(y) * 0.4, m[1] + 0.12, m[2] + Math.cos(y) * 0.4], [Math.sin(y) * 1.1, 0.12, Math.cos(y) * 1.1], 2.4 + R(), col, 0.34, 2, -0.12, 0.9); }
+    }
     if (on('ramen') && W.get(39, GY + 5, 39)) this._spark([36 + Math.random() * 7, GY + 3.6, 40.3], [R() * 0.3, 0.9, 0.55], 2.6 + R(), col, 0.55, 2, -0.1, 0.3);
   }
   _wakeStep(h) {
@@ -766,7 +772,8 @@ export class Game {
     const walkers = this.life.people, sh = walkers.map((p) => [p.x, p.sit > 0.5 ? p.y - 0.6 : p.y, p.z, 0.62 * (p.look.scale || 1)]);
     if (this.sim.cat) sh.push([this.sim.cat.x, this.sim.cat.y, this.sim.cat.z, 0.42]);
     const asker = this.life.asker, up = !!this.life.gather;
-    R.setPeople(walkers.map((p) => ({ ...p, asking: p.id === asker, talking: p.id === asker && p.talkT > 0, lookUp: up ? 1 : 0 })), this.sim.cat, this.sim.t); R.setShadows(sh);
+    const C = R.camera.position, shy = this.ui.mode === 'walk' ? 0.9 : 4; // (nobody's back fills the lens)
+    R.setPeople(walkers.map((p) => ({ ...p, hidden: Math.hypot(p.x - C.x, p.z - C.z) < shy && C.y < p.y + 6, asking: p.id === asker, talking: p.id === asker && p.talkT > 0, lookUp: up ? 1 : 0 })), this.sim.cat, this.sim.t); R.setShadows(sh);
     R.setSnow(this.sim.snow);
     this._spotStep();
     R.setRain(this.sim.wet > 0.05, Math.min(1, this.sim.wet * 1.2));
