@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 8a1c827 weak phones ease off step by step, four endings in the painted places, 571 KB before play on every visit. Sheet: sheet-7-endings-weak-phone.webp
+
 READY 01b7cd8 all three stages, fighters lit by each place, 571 KB before play. Sheet: sheet-6-three-places.webp
 
 READY 3bd303c bars, clock, called words, menu, coat folds, Suzu's hair. Includes your engine.js change. Sheet: sheet-5-bars-coats.webp
