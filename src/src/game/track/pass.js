@@ -128,7 +128,9 @@ export default {
     const mid = (p) => (p.s0 + p.s1) / 2;
     const GALLERY = [Math.round(at.gallery.s0 + 8), Math.round(at.gallery.s1 - 8)], SPUR = [Math.round(at.mouth.s0 + 16), Math.round(at.spurout.s0 + 14)];
     for (const [i, d] of [[1, 'bore']]) { const p = branches[i - 1].path; p.TUN = [[52, p.L - 46]]; for (let j = 0; j <= p.n; j++) p.D[j] = d; }
-    const LOOKOUT = { ...P(at.blind.s0 + 36, -9.5), h: 122 * RAD, g: 0, stand: [2, 0.4], finish: { me: [-1.2, -4.5], second: [-6.4, -2.4], first: [-7.6, -2.4], rest: [] } }; // the lay-by is small: every car stands three metres or more from its wall (tools/redline-room.cjs measures it) // the lay-by on the blind crest: nose to the city
+    const LOOKOUT = { ...P(at.blind.s0 + 36, -9.5), h: 122 * RAD, g: 0, stand: [2, 0.4], finish: { me: [-1.2, -4.5], second: [-6.4, -2.4], first: [-7.6, -2.4], rest: [] } };
+    { const y = P(101, 24.5); LOOKOUT.stage = { x: y.x, y: y.y + 0.06, z: y.z, h: y.h + 90 * RAD, stand: [0, -1, 0] }; } // the gravel yard of the shrine, on the hill side of the road just past its gate (render/pass/yard.js)
+    // the lay-by is small: every car stands three metres or more from its wall (tools/redline-room.cjs measures it) // the lay-by on the blind crest: nose to the city
 
     // ---- where everything stands. Few things, and dark between them. side -1 is the drop, 1 the hill
     const lamp = (s, side, gain = 1, color = '#ffc98f') => ({ s: Math.round(s), side, gain, color });
@@ -152,9 +154,10 @@ export default {
       view: { x: LOOKOUT.x, y: LOOKOUT.y + 1.6, z: LOOKOUT.z, h: 122 * RAD },              // what the lay-by looks at: nothing stands in this wedge
       lay: { s: Math.round(at.blind.s0 + 36), half: 15 },                              // the lay-by on the crest, on the drop side
       gate: P(6), tea: P(mid(at.teahouse), at.teahouse.w + 7.6), vend: P(at.vend.s0 + 24, at.vend.w + 1.7),
-      pads: [{ ...P(mid(at.teahouse), at.teahouse.w + 7), r: 9.5, g: 0 }, ...[16, 26, 36, 46, 56].map((d) => ({ ...P(at.blind.s0 + d, -10), r: 9, low: 0.35 })), { ...P(at.vend.s0 + 24, at.vend.w + 2.2), r: 2.4 }, ...HOUSES.map((q) => { const o = P(q.s); return { ...P(q.s, q.side * ((q.side < 0 ? o.wl : o.wr) + 11)), r: 11, g: 0 }; })], // level ground beside the road
+      yard: { ...P(101, 24.5), r: 15.5 },
+      pads: [{ ...P(101, 24.5), r: 16.2, g: 0, low: 0.12 }, { ...P(mid(at.teahouse), at.teahouse.w + 7), r: 9.5, g: 0 }, ...[16, 26, 36, 46, 56].map((d) => ({ ...P(at.blind.s0 + d, -10), r: 9, low: 0.35 })), { ...P(at.vend.s0 + 24, at.vend.w + 2.2), r: 2.4 }, ...HOUSES.map((q) => { const o = P(q.s); return { ...P(q.s, q.side * ((q.side < 0 ? o.wl : o.wr) + 11)), r: 11, g: 0 }; })], // level ground beside the road
       // light that comes from no lamp post: s along the lap, x across, y up
-      shine: [{ s: Math.round(at.vend.s0 + 24), x: at.vend.w + 0.2, y: 1.5, k: 1.1, color: '#dbeeff' }, { s: 6, x: -5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: 6, x: 5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: Math.round(mid(at.dam)), x: 6.5, y: 4.2, k: 0.7, color: '#ffd9a0' }],
+      shine: [...[[-8.6, 9.4, 3.6, 1], [8.8, 8.6, 3.6, 1.15], [-0.4, 14.5, 3.4, 0.9], [12.5, -2, 2.4, 0.7], [-12.5, -1, 2.4, 0.7]].map(([u, f, y, k]) => ({ s: 101 - u, x: 24.5 + f, y, k, color: '#ff9d4e' })), { s: Math.round(at.vend.s0 + 24), x: at.vend.w + 0.2, y: 1.5, k: 1.1, color: '#dbeeff' }, { s: 6, x: -5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: 6, x: 5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: Math.round(mid(at.dam)), x: 6.5, y: 4.2, k: 0.7, color: '#ffd9a0' }],
       grid: [{ side: 1, from: Math.round(at.leg2.s0 + 6), to: Math.round(at.h3.s0 - 4) }, { side: 1, from: Math.round(at.togallery.s0 + 4), to: Math.round(at.gallery.s0) }, { side: 1, from: Math.round(at.run.s0 + 20), to: Math.round(at.runa.s1) }], // cuttings held up by a concrete grid
       // which side of the road the hill is on where the lie of the land leaves it open: 1 right, -1 left, 0 a cutting right through it. Along the valley the road goes round one spur, through its neck and round the next
       hill: [[at.shoulder.s0 + 20, at.es1.s1, 1], [at.wood1.s0 - 20, at.wood1.s1 - 20, 1], [at.wide2.s0, at.runb3.s0 + 130, 1], [at.runb3.s0 + 110, at.runb3.s1 - 12, -1], [at.runb4.s0 - 4, at.runb4.s1 - 20, 1], [at.runb4.s1 - 20, at.runc.s0 + 6, 0], [at.runc.s0 + 6, at.runc.s1 + 26, -1], [at.rund.s0 - 10, at.dam.s0 - 14, 1], [at.spurout.s0 + 20, at.home.s0 - 30, 1]],

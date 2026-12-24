@@ -7,6 +7,7 @@ import { solidMaterial, fallMaterial, shine } from './skin.js';
 import { makeSigns, boardMaterial } from './signs.js';
 import { lamps, lightAt } from './lamps.js';
 import { open } from './ground.js';
+import { buildYard } from './yard.js';
 
 const CONC = [0.15, 0.147, 0.138], OLD = [0.1, 0.098, 0.088], DARK = [0.03, 0.03, 0.032], RAIL = [0.34, 0.345, 0.34], POST = [0.16, 0.16, 0.155], RED = [0.42, 0.055, 0.022], WOOD = [0.085, 0.055, 0.035], ORANGE = [0.75, 0.28, 0.04], STONE = [0.13, 0.13, 0.125], WHITE = [0.6, 0.6, 0.56];
 export const frame = (path, s) => { const o = sample(path, path.closed ? ((s % path.L) + path.L) % path.L : s, {}), c = Math.cos(o.h), n = Math.sin(o.h), t = Math.sin(o.cam); return { ...o, at: (x, y = 0, f = 0) => [o.x + c * x + n * f, o.y - t * x + y + o.g * f, o.z + n * x - c * f] }; };
@@ -110,6 +111,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
       const g = o.at(k * (w + 1.5), 0, -0.6); cyl(b, g[0], g[1] - 0.6, g[2], 0.36, 0.3, 0.8, 6, STONE); cyl(b, g[0], g[1] + 0.2, g[2], 0.13, 0.13, 0.85, 6, STONE); box(b, mat(g[0], g[1] + 1.4, g[2], 0.62, 0.62, 0.62, o.h), STONE); box(b, mat(g[0], g[1] + 1.4, g[2], 0.66, 0.36, 0.3, o.h), rgb('#ff9a4a', 0.9), 0.4); box(b, mat(g[0], g[1] + 1.4, g[2], 0.3, 0.36, 0.66, o.h), rgb('#ff9a4a', 0.9), 0.4); cyl(b, g[0], g[1] + 1.7, g[2], 0.62, 0.08, 0.42, 4, STONE); heads.push([g[0], g[1] + 1.4, g[2], [1, 0.45, 0.16], 1.6]); }
     const lift = (x) => 0.035 * Math.max(0, Math.abs(x) - w * 0.55) ** 2, span = (y, hh, t, over, col) => { const n = 10, W = w + over; for (let i = 0; i < n; i++) { const x0 = -W + (2 * W * i) / n, x1 = x0 + (2 * W) / n, c = (x0 + x1) / 2, a = Math.atan2(lift(x1) - lift(x0), x1 - x0); box(b, mat(...o.at(c, y + (lift(x0) + lift(x1)) / 2), (x1 - x0) * 1.03, hh, t, o.h, 0, a), col); } };
     span(H + 0.28, 0.42, 0.62, 1.25, RED); span(H + 0.56, 0.16, 0.86, 1.5, DARK); box(b, mat(...o.at(0, H - 1.05), w * 2 + 1.1, 0.4, 0.34, o.h), RED); box(b, mat(...o.at(0, H - 0.42), 0.85, 1.25, 0.2, o.h), DARK); for (const back of [0, 1]) board('plaque', o.at(0, H - 0.42, back ? 0.13 : -0.13), 0.74, 1.14, o.h + (back ? Math.PI : 0), 0.05); }
+  buildYard({ B, P, add, heads });
   // ---- the tea house, shut for the night: a deep roof, boarded front, a bench, a row of lanterns nobody lit
   { const s = mid(at.teahouse), o = frame(main, s), b = B.at(o.x, o.z), X = o.wr + 8.2, fr = X - 3, rd = [0.05, 0.052, 0.055]; const at1 = (u, y, f) => o.at(u, y - o.g * f, f);
     box(b, mat(...at1(X, 1.5, 0), 6, 3.4, 11, o.h), WOOD); for (const sd of [-1, 1]) { const p = (u, y, f) => at1(X + u, y, f); quad(b, p(sd * 4.6, 2.75, -6.6), p(sd * 4.6, 2.75, 6.6), p(0, 5.3, 6.1), p(0, 5.3, -6.1), rd); quad(b, p(sd * 4.6, 2.62, -6.6), p(sd * 4.6, 2.62, 6.6), p(0, 5.1, 6.1), p(0, 5.1, -6.1), WOOD); for (let i = 0; i <= 12; i++) beam(b, ...p(sd * 4.6, 2.86, -6.4 + i * 1.066), ...p(0, 5.38, -6.4 + i * 1.066), 0.09, DARK); quad(b, p(-3, 3.1, sd * 5.5), p(3, 3.1, sd * 5.5), p(0, 4.9, sd * 5.5), p(0, 4.9, sd * 5.5), [0.14, 0.125, 0.1]); }
