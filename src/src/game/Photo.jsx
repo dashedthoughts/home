@@ -81,7 +81,7 @@ export default function Photo({ game, garage, touch, calm, onClose }) {
     <Slide label="Lens" wide show={`${Math.round(s.mm)} mm`} min={logs(LENS[0])} max={logs(LENS[1])} step={0.005} value={logs(s.mm)} onChange={(v) => set({ mm: Math.exp(v) })} />
     <Slide label="Height" show={`${ph.pose.y.toFixed(1)} m`} min={0.1} max={5} step={0.05} value={clamp(ph.pose.y, 0.1, 5)} onChange={(v) => { ph.height(v); again(); }} />
     <Slide label="Tilt" show={`${Math.round(s.roll)}°`} min={-25} max={25} step={1} value={s.roll} onChange={(v) => set({ roll: v })} />
-    <button type="button" className="ph-chip" onClick={() => ph.home()}>Start over</button></>
+    <button type="button" className="ph-chip" onClick={() => ph.home()}>Reset</button></>
     : tab === 'focus' ? <>
       <Slide label="Blur" wide show={s.blur < 0.03 ? 'Off' : `${Math.round(s.blur * 100)}`} min={0} max={1} step={0.01} value={s.blur} onChange={(v) => set({ blur: v })} />
       <Slide label="Distance" wide show={metresOf(s.focus || 6)} min={logs(0.6)} max={logs(150)} step={0.01} value={logs(clamp(s.focus || 6, 0.6, 150))} onChange={(v) => set({ focus: Math.exp(v) })} />

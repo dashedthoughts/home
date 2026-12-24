@@ -80,9 +80,10 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
   };
   function place() {
     const me = world.player(), r = me.root, H = me.bike ? 1.45 : 1.24; car = { x: r.position.x, y: r.position.y, z: r.position.z, h: -r.rotation.y, W: me.bike ? 0.42 : me.W, L: me.L, H };
-    const room = garage ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose };
-    const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); set.mm = clamp(Math.round(a < 1 ? (18 * pose.dist * a) / 2.3 : (18 / a) * (pose.dist / 1.5)), 24, 50); start.mm = set.mm; // the whole car is in the first picture, on a phone held either way
+    const room = garage ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose }; fit(); set.mm = start.mm;
   }
+  /** the lens that has the whole car in the first picture, on a phone held either way */
+  function fit() { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); start.mm = clamp(Math.round(a < 1 ? (18 * start.dist * a) / 2.3 : (18 / a) * (start.dist / 1.5)), 24, 50); }
   const wetNow = () => (garage ? S.wetNow : set.weather === 'rain' && !S.tunnel);
   /** the night as it stands, from here. The one thing of the drive that is touched is whether it rains, and it is put back at once */
   function look() { const w = S.wetNow, dt = dressed ? 1e-7 : 0; if (set.weather !== was.weather) S.wetNow = wetNow(); try { K.still(dt); } finally { S.wetNow = w; } dressed = true; }
@@ -114,7 +115,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
     on(f) { heard.add(f); return () => heard.delete(f); },
     /** what the hands do between two pictures: f(dt) → has anything moved? */
     hands(f) { step = f; },
-    draw() { sized = ''; touch(false); if (!raf) render(); }, dress: (cfg) => ({ ...cfg, time: set.time, weather: set.weather }),
+    draw() { const mm = start.mm; fit(); if (set.mm === mm && start.mm !== mm) { set.mm = start.mm; tell(); } sized = ''; touch(false); if (!raf) render(); }, dress: (cfg) => ({ ...cfg, time: set.time, weather: set.weather }),
     orbit(a, e) { pose.az += a; pose.el += e; touch(); },
     /** nearer or further. The step is a part of the way, so it is as fine close by as it is quick from afar */
     zoom(k) { if (free != null && k < 1 && free < pose.dist - 0.3) pose.dist = Math.max(0.6, free); pose.dist *= k; touch(); },
