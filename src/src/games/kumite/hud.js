@@ -1,5 +1,6 @@
 // NEON KUMITE · HUD, drawn on the canvas in screen space so it stays in lock-step with the sim.
 import { FIGHTERS } from './data.js';
+import { big } from '../big.js';
 const JP = '"Noto Sans JP", sans-serif';
 
 function bar(ctx, x, y, w, h, frac, trail, col, flip) {
@@ -34,15 +35,19 @@ function meter(ctx, x, y, w, h, v, col, flip, t) {
   ctx.restore();
 }
 
+/** on a big screen all of it grows together (k), as the menus do */
 export function drawHud(ctx, S, R, opts) {
-  const W = R.W, H = R.H; const t = R.t;
   if (opts.noHud || R.bare) return;
+  const k = big(R.W, R.H); ctx.save(); ctx.scale(k, k); hud(ctx, S, R, opts, k); ctx.restore();
+}
+function hud(ctx, S, R, opts, K) {
+  const W = R.W / K, H = R.H / K, edge = { l: R.edge.l / K, r: R.edge.r / K, t: R.edge.t / K }, koAt = R.koAt && [R.koAt[0] / K, R.koAt[1] / K]; const t = R.t;
   const narrow = W < 560;
-  const pad = Math.max(narrow ? 10 : Math.max(14, W * 0.025), R.edge.l, R.edge.r); // both sides alike, whichever side the notch is on
+  const pad = Math.max(narrow ? 10 : Math.max(14, W * 0.025), edge.l, edge.r); // both sides alike, whichever side the notch is on
   const bh = narrow ? 13 : Math.max(14, Math.min(22, H * 0.034));
   const tw = narrow ? 44 : Math.max(52, W * 0.06);
   const bw = (W - pad * 2 - tw - 12) / 2;
-  const by = Math.max(narrow ? 10 : Math.max(12, H * 0.035), R.edge.t > 14 ? R.edge.t : 0);
+  const by = Math.max(narrow ? 10 : Math.max(12, H * 0.035), edge.t > 14 ? edge.t : 0);
   S.f.forEach((f, i) => {
     const ch = FIGHTERS[f.id]; const fr = R.fr[i]; const flip = i === 1;
     const x = flip ? W - pad - bw : pad;
@@ -89,7 +94,7 @@ export function drawHud(ctx, S, R, opts) {
   if (R.ann) {
     const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.13 : 0.085), H * 0.11);
     const pop = k < 5 && !R.reduced ? 1.25 - k * 0.05 : 1; const alpha = k > a.life - 10 ? (a.life - k) / 10 : 1;
-    ctx.save(); ctx.translate(R.koAt ? R.koAt[0] : W / 2, H * (R.portrait ? 0.24 : R.koAt ? 0.4 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
+    ctx.save(); ctx.translate(koAt ? koAt[0] : W / 2, H * (R.portrait ? 0.24 : koAt ? 0.4 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
     if (!R.reduced) ctx.rotate(-0.06);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const font = /^[A-Z0-9 .]+$/.test(a.s) ? `400 ${sz}px NEMESYS, Bangers, Rajdhani, sans-serif` : `400 ${sz}px Bangers, Rajdhani, sans-serif`;
@@ -102,9 +107,9 @@ export function drawHud(ctx, S, R, opts) {
     ctx.restore();
   }
   // K.O.: lands with the body, on the side of the picture where nobody stands
-  if (R.koT > 0 && R.koAt) {
-    const k = R.koT, sz = R.koAt[1] * (k < 6 && !R.reduced ? 1.3 - k * 0.05 : 1);
-    ctx.save(); ctx.translate(R.koAt[0], H * (R.portrait ? 0.24 : 0.38)); ctx.rotate(R.reduced ? 0 : -0.06); ctx.globalAlpha = k > 38 ? Math.max(0, (46 - k) / 8) : 1;
+  if (R.koT > 0 && koAt) {
+    const k = R.koT, sz = koAt[1] * (k < 6 && !R.reduced ? 1.3 - k * 0.05 : 1);
+    ctx.save(); ctx.translate(koAt[0], H * (R.portrait ? 0.24 : 0.38)); ctx.rotate(R.reduced ? 0 : -0.06); ctx.globalAlpha = k > 38 ? Math.max(0, (46 - k) / 8) : 1;
     ctx.font = `400 ${sz}px Bangers, Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.12; ctx.strokeStyle = '#0b0b10'; ctx.strokeText('K.O.', 0, 0); ctx.fillStyle = '#ff3b5c'; ctx.fillText('K.O.', 0, 0); ctx.restore();
   }
   // training readout
