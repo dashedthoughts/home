@@ -151,6 +151,14 @@ check('the active wing lifts with speed, stands up on the brakes and lies down a
   const v = SHOW.tenrai.near.v, at = (V, b) => { for (let i = 0; i < 240; i++) v.air(V, b, STEP); return [v.wing.position.y, v.wing.rotation.x]; }; const rest = at(0, 0), fast = at(70, 0), stop = at(70, 1), back = at(0, 0);
   assert.ok(fast[0] > rest[0] + 0.03, 'it stays down'); assert.ok(Math.abs(stop[1]) > Math.abs(fast[1]) + 0.15, 'it does not brake'); assert.ok(stop[1] < -0.8, 'an air brake faces the wind: its back edge goes up, not its front'); for (let i = 0, a = back[1]; i < 90; i++) { v.air(60, i > 30 && i < 60 ? 1 : 0, STEP); assert.ok(Math.abs(v.wing.rotation.x - a) < 0.25, 'it snaps'); a = v.wing.rotation.x; } assert.ok(Math.abs(back[0] - rest[0]) < 0.01 && Math.abs(back[1] - rest[1]) < 0.02);
 });
+check('a crash folds the metal of this one car: deep on the nose, no broken points, the wheels and the shared shape left alone, and a new car has none of it', () => {
+  for (const k of ['wedge', 'yoru', ...NEW]) {
+    const v = createVehicle(k, LIVERIES[0], { q: 1 }), base = v.whole.attributes.position.array, was = base.slice(), went = () => { const P = v.metal.attributes.position.array; let most = 0, back = 0; for (let i = 0; i < P.length; i += 3) { const d = Math.hypot(P[i] - base[i], P[i + 1] - base[i + 1], P[i + 2] - base[i + 2]); most = Math.max(most, d); if (base[i + 2] > 0.6) back = Math.max(back, d); } return [most, back]; }, nose = { x: 0.3, y: 0.52, z: -v.L / 2 };
+    assert.ok(v.metal === v.whole && !v.dent(nose, { x: 0, y: 0, z: 1 }, 0.01), `${k}: a scrape leaves a dent`); assert.ok(v.dent(nose, { x: 0, y: 0, z: 1 }, 0.4, 1.2)); const [most, back] = went(); say(k, 'deepest', most.toFixed(2)); assert.ok(most > 0.2 && most < 0.55 && back === 0, `${k}: ${most} ${back}`);
+    for (let i = 0; i < 9; i++) v.dent({ x: 0.3, y: 0.52, z: -v.L / 2 }, { x: 0, y: 0, z: 1 }, 0.4, 1.2); v.dent({ x: v.W, y: 0.52, z: 0.4 }, { x: -1, y: 0, z: 0 }, 0.2, 1); assert.ok(went()[0] < 0.62, `${k}: there is no end to it: ${went()[0]}`);
+    for (const a of ['position', 'normal']) for (const x of v.metal.attributes[a].array) if (!Number.isFinite(x)) assert.fail(`${k}: a broken ${a}`); assert.deepEqual(base, was, `${k}: every car of this kind is dented`); const m = v.metal; v.heal(); assert.ok(v.metal === v.whole && !v.dents.length); v.dent(nose, { x: 0, y: 0, z: 1 }, 0.2); assert.ok(v.metal === m && went()[0] < 0.3, `${k}: the old dents came back`); v.dispose();
+  }
+});
 check('each one drives like itself', () => {
   const roll = (k, V) => { const b = freshBody(CARS[k]); b.V = V; b.throttle = 0.4; while (b.gear < gearsOf(CARS[k]) && V > gearTop(CARS[k], b.gear) * 0.95) b.gear++; return b; };
   const run = (k, V, T, f) => { const b = roll(k, V); let slide = 0; for (let t = 0; t < T; t += STEP) { stepBody(b, press(f(t)), env, STEP, {}); slide = Math.max(slide, Math.abs(b.beta) * DEG); } return { V: b.V, slide }; };
