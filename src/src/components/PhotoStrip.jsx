@@ -8,6 +8,8 @@ const HELD = '(max-width: 760px) and (orientation: portrait), (hover: none), (pr
 const SMALL = typeof __SMALL__ === 'undefined' ? {} : __SMALL__;
 const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
 
+let asked = false; // this visit
+
 // Reads /photos from the repo at runtime: dropping a file in that folder is all it takes.
 export default function PhotoStrip() {
   const [photos, setPhotos] = useState([]);
@@ -28,7 +30,8 @@ export default function PhotoStrip() {
     if (local && baked.length) show(baked);
     // is there anything newer? Asked when somebody gets near the photos, not while the first screen is loading
     let gone = false;
-    const ask = () => fetch(`https://api.github.com/repos/${SITE.photosRepo}/contents/${SITE.photosFolder}`)
+    if (local && asked) return undefined; // GitHub said no a moment ago: once a visit is enough
+    const ask = () => { asked = true; fetch(`https://api.github.com/repos/${SITE.photosRepo}/contents/${SITE.photosFolder}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((list) => {
         // a failed or rate-limited call keeps the build-time list and is not cached
@@ -37,7 +40,7 @@ export default function PhotoStrip() {
         try { sessionStorage.setItem(key, JSON.stringify(files)); } catch { /* ignore */ }
         show(files);
       })
-      .catch(() => {});
+      .catch(() => {}); };
     if (typeof IntersectionObserver === 'undefined') { ask(); return undefined; }
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: '1200px 0px' });
     io.observe(strip.current);

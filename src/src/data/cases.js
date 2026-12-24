@@ -170,7 +170,7 @@ export const caseStudies = {
     "dir": "cases/makemytrip-maps/isb-swots-up-mmt",
     "ratio": 1.7778,
     "label": "Problem hypothesis, user journey, prototypes & GTM",
-    "mb": 4.4
+    "mb": 3.8
    }
   ],
   [
@@ -512,7 +512,7 @@ export const caseStudies = {
     "dir": "cases/tathya-dpi/tathya",
     "ratio": 1.7778,
     "label": "Tathya: data as a DPI",
-    "mb": 0.9
+    "mb": 1.2
    }
   ],
   [
