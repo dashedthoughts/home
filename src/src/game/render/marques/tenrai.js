@@ -135,7 +135,7 @@ export const tenrai = {
     // the light itself: ONE hair of light along the outer edge, the lit top of a dark blade, bright at the nose and dying away over the wheel; and two projectors in the dark under the glass
     { const B = spline([[0, [0.612, -1.921]], [0.22, [0.704, -1.873]], [0.48, [0.808, -1.758]], [0.75, [0.876, -1.6]], [1, [0.897, -1.405]]]), IN = hi ? -0.0095 : -0.004, top = hi ? 0.0055 : 0.0012;
       const pt = (t, s) => { const a = B(t - 0.01), b = B(t + 0.01), l = hypot(b[0] - a[0], b[1] - a[1]), q = B(t), o = IN * ss(0, 0.1, t) * ss(1.25, 0.8, t) + s, x = q[0] + ((b[1] - a[1]) / l) * o, z = q[1] - ((b[0] - a[0]) / l) * o; return [x, height(x, z) - top, z]; };
-      m.mirrorX(() => { line(m, pt, c, { w: hi ? 0.011 : 0.015, tip: 0.3, fade: 0.24, n: hi ? 30 : mid ? 12 : 6, foot: hi ? (t) => { const q = pt(t, 0), v = lampIn(q); return [q[0] + v[0], q[1] + v[1], q[2] + v[2]]; } : null });
+      m.mirrorX(() => { line(m, pt, c, { slot: hi ? HEAD : DRL /* under the cover glass it needs the stronger of the two to stay a light */, w: hi ? 0.011 : 0.015, tip: 0.3, fade: 0.24, n: hi ? 30 : mid ? 12 : 6, foot: hi ? (t) => { const q = pt(t, 0), v = lampIn(q); return [q[0] + v[0], q[1] + v[1], q[2] + v[2]]; } : null });
         if (hi) for (const [x, z, r] of [[0.667, -1.84, 0.026], [0.741, -1.75, 0.0195]]) barrel(m, frame([x, height(x, z) - 0.024, z], [0.1, 0.46, -0.88]), r, c);
         else if (mid) for (const [x, z] of [[0.667, -1.84], [0.741, -1.75]]) lathe(m, frame([x, height(x, z) - 0.0014, z], [0, 1, -0.3]), [[0.011, 0], [0.0005, 0]], HEAD, { n: 8 }); }); } yield;
     // ---------------------------------------------------------------- behind the openings, and under the car
