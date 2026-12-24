@@ -62,6 +62,10 @@ export class Lamps {
     g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
     this.mesh = new THREE.Mesh(g, R.matOpaque); this.mesh.matrixAutoUpdate = false; R.scene.add(this.mesh); this.count = n; this.tris = m.idx.length / 3;
   }
-  step(now) { if (this.dirty && now - this.t > 160) { this.t = now; this.build(); } }
+  step(now) {
+    if (!this.dirty || now - this.t < 160) return;
+    this.t = now; const w = this.R.world, b = w.blocks, up = w.W * w.D; let sig = 0; for (let i = 0; i < b.length; i++) if (b[i] === LIGHT) sig = (Math.imul(sig, 31) + i * 4 + (b[i - up] ? 1 : 0) + (b[i + up] ? 2 : 0)) | 0;
+    if (sig !== this.sig || this.world !== w) { this.sig = sig; this.world = w; this.build(); } else this.dirty = false;
+  }
   dispose() { this.drop(); }
 }
