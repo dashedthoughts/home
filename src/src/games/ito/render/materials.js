@@ -237,7 +237,7 @@ export function screenMaterial(map) {
         vec2 uv = vec2(vUv.x, 1.0 - vUv.y) * 0.25;
         vec3 c = mix(texture2D(uMap, cellA + uv).rgb, texture2D(uMap, cellB + uv).rgb, useB);
         // a printed sheet under its own lamps, a little faded
-        c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.52) * vec3(1.0, 0.94, 0.86) * (0.62 + 0.42 * smoothstep(0.0, 0.7, vUv.y) - 0.1 * abs(fract(vUv.x * 3.0) - 0.5));
+        c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.42) * vec3(0.92, 0.82, 0.72) * (0.56 + 0.42 * smoothstep(0.0, 0.7, vUv.y) - 0.1 * abs(fract(vUv.x * 3.0) - 0.5));
         c = fogIt(c * (0.52 + 0.42 * uNeon), length(vW - uCamPos) * 0.7);
         gl_FragColor = vec4(c, vId);
       }`,
