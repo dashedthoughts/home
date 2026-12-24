@@ -14,6 +14,7 @@ export const SHEET = {
   tenrai:  { t100: 2.9, t200: 4.0, mile: 10.0, top: 350, stop: 32.0, g: 1.16 },
   ryusei:  { t100: 4.4, t200: 8.0, mile: 12.4, top: 290, stop: 34.5, g: 1.02 },
   skadi:   { t100: 2.8, t200: 5.0, mile: 10.4, top: 420, stop: 30.5, g: 1.3 },
+  aliseo:  { t100: 2.9, t200: 4.7, mile: 10.3, top: 330, stop: 31.0, g: 1.15 },
   bike:    { t100: 3.2, t200: 4.0, mile: 10.2, top: 303, stop: 38.0, g: 1.25 },
 };
 const env = (o = {}) => ({ grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, top: 1, locked: false, ...o });
