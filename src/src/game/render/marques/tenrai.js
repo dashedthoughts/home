@@ -89,8 +89,8 @@ export const tenrai = {
     const nP = hi ? 90 : mid ? 41 : 27, ps = [0]; { const w = (p) => { const z = plan(p)[1]; return z < -1.5 ? 1.25 : abs(z - ZF) < 0.45 || abs(z - ZR) < 0.46 ? 1.35 : z > 1.9 ? 1.5 : 0.85; }; let sum = 0; const N = 600, W = Array.from({ length: N }, (_, i) => w(((i + 0.5) / N) * END)); const all = W.reduce((a, b) => a + b, 0); for (let i = 0, k = 1; i < N; i++) { sum += W[i]; while (k < nP && sum >= (all * k) / nP) { ps.push(((i + 1) / N) * END); k++; } } ps.push(END); }
     const nW = hi ? 20 : mid ? 9 : 6, nK = hi ? 6 : mid ? 3 : 2, nT = hi ? 27 : mid ? 13 : 9, ts = [...lin(0, 1, nW + 1), ...lin(1, 2, nK + 1).slice(1), ...lin(2, 3, nT + 1).slice(1)];
     const own = (Y) => (a, b) => { if (b < 2) return S.normal(a, b, hull, null); const q = hull(a, b); return Y(q[0], q[2]); }, S = new Skin(hull, ps, ts, null), skinN = (a, b) => (b >= 2 ? own(nTop)(a, b) : S.normal(a, b, hull, null)); yield* S.fill();
-    const wall = [], top = [], wT = 2 * (ts.length - 1); S.tris.forEach((_, i) => { if (i % 3) return; const k = S.tris.slice(i, i + 3), t = max(S.b[k[0]], S.b[k[1]], S.b[k[2]]); (t <= 2 ? wall : top).push(...k); }); void wT;
-    let W = wall, T = top; const cutW = (g) => { const r = S.part(W, g); W = r.out; return r; }, cutT = (g) => { const r = S.part(T, g); T = r.out; return r; }, body_ = [];
+    const wall = [], top = []; S.tris.forEach((_, i) => { if (i % 3) return; const k = S.tris.slice(i, i + 3), t = max(S.b[k[0]], S.b[k[1]], S.b[k[2]]); (t <= 2 ? wall : top).push(...k); });
+    let W = wall, T = top; const cutW = (g) => { const r = S.part(W, g); W = r.out; return r; }, cutT = (g) => { const r = S.part(T, g); T = r.out; return r; };
     const inward = (d) => (q, a) => { const e = at(a); return [-e.nx * d, 0, -e.nz * d]; };
     // ---------------------------------------------------------------- the wall: arches, mouth, hollow, tail
     for (const [w, r, a] of [[ZF, RF, AF], [ZR, RR, AR]]) { const k = cutW((q) => (abs(q[2] - w) > a + 0.08 ? 0.08 : hypot(q[2] - w, q[1] - r) - a)); put(S.fold(k.seam, () => [-0.03, 0, 0]), PAINT); } yield;
@@ -99,7 +99,7 @@ export const tenrai = {
     if (hi) W = S.along(W, ...[0, 0.02, 0.04, 0.06].map((k) => (q, a, b) => (q[2] < 0.72 || q[2] > 1.35 || q[1] < 0.45 ? 1 : hipLine(q[1], q[2]) - k)));
     { const k = cutW((q) => (q[2] < 1.95 ? 0.1 : TAIL(q[0], q[1]))); put(S.fold(k.seam, inward(0.03)), PAINT); } yield;
     { const k = cutW((q, a, b) => (q[2] < 1.99 || b > 1.7 ? 0.1 : hypot(q[0] - LAMP_R[0], q[1] - LAMP_R[1]) - LAMP_R[2])); put(S.fold(k.seam, () => [0, 0, -0.07]), RUBBER); } yield;
-    { const before = W, k = cutW(inHollow); { const floor = [], lip = []; for (const e of k.seam) { const q = S.p[e[0]]; (q[2] > 0.36 && q[1] - ridge(q[2]) < 0.012 ? floor : lip).push(e); } put(S.fold(lip, () => [-0.016, 0, 0]), PAINT); put(S.fold(floor, () => [-0.012, 0, 0]), PAINT); put(S.fold(floor, () => [-0.14, 0, 0], 0.08), RUBBER); } const d = S.part(k.in, (q) => q[2] - 0.27 - 0.95 * (0.66 - q[1])); const row = (l, ...v) => S.along(l, ...v.map((k) => (q) => q[1] - ridge(q[2]) - k)); void before; yield;
+    { const k = cutW(inHollow); { const floor = [], lip = []; for (const e of k.seam) { const q = S.p[e[0]]; (q[2] > 0.36 && q[1] - ridge(q[2]) < 0.012 ? floor : lip).push(e); } put(S.fold(lip, () => [-0.016, 0, 0]), PAINT); put(S.fold(floor, () => [-0.012, 0, 0]), PAINT); put(S.fold(floor, () => [-0.14, 0, 0], 0.08), RUBBER); } const d = S.part(k.in, (q) => q[2] - 0.27 - 0.95 * (0.66 - q[1])); const row = (l, ...v) => S.along(l, ...v.map((k) => (q) => q[1] - ridge(q[2]) - k)); yield;
       const duct = (p, t) => { const q = hull(p, t); return [q[0] - max(0.12, sinkAt(q[2], q[1]) + 0.02), q[1], q[2]]; }; put(yield* S.take(d.out, { f: duct }), RUBBER); put(S.fold(d.seam, () => [-0.13, 0, 0], 0, hollow), RUBBER); { let l = row(d.in, ...(hi ? [0.008, 0.02, 0.036, 0.055, 0.075] : [0.03, 0.07])); yield; if (hi) l = S.along(l, (q) => q[1] - brow(min(0, q[2])) + 0.02, (q) => q[1] - brow(min(0, q[2])) + 0.06); put(yield* S.take(l, { f: hollow }), PAINT); } const x = S.part(k.out, inDuct); put(yield* S.take(x.in, { f: duct }), RUBBER); }
     if (mid) { // the seam that runs on from the mouth to the wheel, and past the wheel to the lamp
       const t = hi ? 0.0045 : 0.006, line = (g, w, lim, slot = RUBBER) => { const k = S.band(W, g, w, lim); W = k.out; return k.in; };
@@ -116,7 +116,7 @@ export const tenrai = {
     for (const cutX of [cutT, cutW]) { let L = cutX((q, a, b) => (b < 1 ? 0.2 : LAMP(q[0], q[2]))).in; put(yield* S.take(L, { own: skinN, sink: 0.004 }), LENS); }
     { const k = cutT((q) => (q[2] > -1.4 ? 0.2 : VENT(q[0], q[2]))), f = (p, t) => { const q = hull(p, t); return [q[0], q[1] - ventDeep(q[2]), q[2]]; }, d = S.part(k.in, (q) => q[2] + 1.8); put(yield* S.take(d.in, { f }), RUBBER); put(yield* S.take(d.out, { f }), PAINT); put(S.fold(k.seam, (q) => [0, -ventDeep(q[2]) - 0.001, 0]), PAINT); }
     for (const cutX of [cutT, cutW]) { const k = cutX((q, a, b) => (q[2] < 0.75 || b < 1.1 ? 0.2 : SCOOP(q[0], q[2]))), f = (p, t) => { const q = hull(p, t); return [q[0], q[1] - scoopDeep(q), q[2]]; }, d = S.part(k.in, (q) => 1.36 - 0.75 * (q[0] - 0.78) - q[2]); put(yield* S.take(d.in, { f }), RUBBER); put(yield* S.take(d.out, { f }), PAINT); put(S.fold(k.seam, (q) => [0, -scoopDeep(q) - 0.001, 0]), PAINT); }
-    { const k = cutT((q) => max(PANEL[1] - q[2], q[0] - PANEL[0]) * (q[2] > 1.7 ? 1 : 1)); put(yield* S.take(k.in, { own: own(nTop), sink: 0.014 }), TRIM); }
+    { const k = cutT((q) => max(PANEL[1] - q[2], q[0] - PANEL[0])); put(yield* S.take(k.in, { own: own(nTop), sink: 0.014 }), TRIM); }
     if (hi) { T = S.along(T, ...[-0.05, -0.022, 0, 0.022, 0.05].map((k) => (q) => (q[2] > -1.2 ? 1 : q[0] - ROWS(q[2])[5] - CREST - k)));
       const k = S.band(T, (q) => q[0] - ROWS(q[2])[5] - CREST + 0.0024, 0.0024, (q) => max(q[2] + 1.36, -2.2 - q[2])); T = k.out; put(yield* S.take(k.in, { own: own(nTop), sink: 0.002 }), RUBBER); } // the bonnet's two joints, along the edge of the wedge
     put(yield* S.take(W, {}), PAINT); put(yield* S.take(T, { own: own(nTop) }), PAINT);
@@ -144,9 +144,7 @@ export const tenrai = {
       m.surf((z, k) => { const x = sideX(z, 0.14); return [x + pick([-0.03, 0.012, 0.016, 0.012, -0.2], k), pick([0.142, 0.137, 0.127, 0.118, 0.114], k), z]; }, lin(ZF + AF - 0.02, ZR - AR + 0.02, n(18, 7)), [0, 1, 2, 3, 4], TRIM);
       // under all of it a flat floor
       m.surf((z, k) => { const e = abs(z - ZF) < AF ? 0.64 : abs(z - ZR) < AR ? 0.6 : max(0.02, (z < -2.1 ? 0.4 : sideX(z, 0.16)) - 0.02); return [e * k, 0.128, z]; }, [-2.2, -2.0, -1.8, ZF - AF - 0.001, ZF - AF + 0.001, ZF + AF - 0.001, ZF + AF + 0.001, -0.3, 0.5, ZR - AR - 0.001, ZR - AR + 0.001, 1.62], [0, 1], RUBBER);
-      yield_();
     });
-    function yield_() {}
     yield;
     // under the glass: a dark deck, and the engine lying in its bay
     m.surf((z, x) => [x * (z < 0.72 ? max(0.02, wide(max(-1.2, z)) - 0.02 - 0.5 * ss(-1.0, -1.35, z)) : mix(0.5, 0.2, (z - 0.72) / 1.25)), z < 0.72 ? min(0.728, crown(z - 0.4 * x * x * (1 - ss(-1, -0.4, z))) - 0.03) : 0.68, z], [-1.34, -1.2, -1.05, -0.9, -0.6, -0.2, 0.3, 0.719, 0.721, 1.3, 1.96], [-1, -0.6, 0, 0.6, 1], RUBBER);
@@ -169,7 +167,7 @@ export const tenrai = {
       { const zE = (x) => at(Q(x)).z + 0.03, pts = [[0.152, 0.112], ...flow([[0.152, 0.34], [0.16, 0.385], [0.2, 0.404]], n(6, 3)), ...flow([[0.45, 0.404], [0.49, 0.388], [0.517, 0.345]], n(6, 3)), [0.628, 0.112]], N = pts.length, I = pts.map((_, i) => i);
         const side = pts.map((p, i) => { const a = pts[max(0, i - 1)], b = pts[min(N - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), F = (i, d, back) => { const u = clamp(Math.floor(i), 0, N - 2), t = i - u, a = pts[u], b = pts[u + 1], c = side[u], e = side[u + 1], x = mix(a[0] + c[0] * d, b[0] + e[0] * d, t), y = mix(a[1] + c[1] * d, b[1] + e[1] * d, t); return [x, max(0.112, y), zE(x) - back - 0.12 * (0.404 - y)]; };
         for (const [d0, b0, d1, b1] of [[0, 0.24, 0, 0.004], [0, 0.004, 0.004, 0], [0.004, 0, 0.022, 0], [0.022, 0, 0.026, 0.004], [0.026, 0.004, 0.026, 0.2]]) m.surf((i, k) => F(i, mix(d0, d1, k), mix(b0, b1, k)), I, [0, 1], TRIM);
-        const X = lin(0, 1, n(6, 3)), xi = (y) => 0.178, xo = (y) => (y > 0.345 ? 0.49 : mix(0.6, 0.49, (y - 0.112) / 0.233)), roofY = (t) => mix(0.128, 0.378, max(0, t) ** 1.25); m.surf((t, x) => { const y = roofY(t), q = mix(xi(y), xo(y), x); return [q, y, mix(1.62, zE(q) - 0.035, t)]; }, lin(0, 1, n(9, 5)), X, RUBBER);
+        const X = lin(0, 1, n(6, 3)), xo = (y) => (y > 0.345 ? 0.49 : mix(0.6, 0.49, (y - 0.112) / 0.233)), roofY = (t) => mix(0.128, 0.378, max(0, t) ** 1.25); m.surf((t, x) => { const y = roofY(t), q = mix(0.178, xo(y), x); return [q, y, mix(1.62, zE(q) - 0.035, t)]; }, lin(0, 1, n(9, 5)), X, RUBBER);
         m.surf((x, a) => { const q = mix(0.178, 0.55, x); return [q, 0.222 + 0.006 * sin(a) + 0.02 * cos(a), zE(q) - 0.07 + 0.045 * cos(a)]; }, X, lin(0, PI * 2, n(11, 7)), METAL);
         if (mid) { for (const s of [0, 1]) m.surf((t, k) => [0.36 + s * 0.012, mix(0.112, 0.222, k), mix(1.95, zE(0.36) - 0.03, t)], [0, 1], [0, 1], TRIM); m.surf((s, k) => [0.36 + s * 0.012, mix(0.112, 0.222, k), zE(0.36) - 0.03], [0, 1], [0, 1], TRIM); }
         m.surf((x, k) => { const q = mix(0.6, 0.8, x); return [q, mix(0.2, 0.236, k), mix(1.88, at(Q(q)).z - 0.03, k)]; }, X, [0, 1], RUBBER); }
