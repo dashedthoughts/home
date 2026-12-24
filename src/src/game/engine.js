@@ -113,7 +113,7 @@ export function createRedline(canvas, opts = {}) {
   if (opts.view !== 'showroom') world.all(); // no menu to make the other cars behind: all of them now, before the shaders are counted
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
-  let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
+  let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, strong: card === 'strong', canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
   let hero = HERO; const G = createGovernor(limits());
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
@@ -143,7 +143,7 @@ export function createRedline(canvas, opts = {}) {
   /** where it starts: the place on the lap */
   function startOf() { if (MODES[cfg.mode]?.roam) return cfg.start?.s ?? HOME.s; const r = raced(cfg.mode, mapId, cfg.route), w = r && !r.full ? r : null, p = w && planOf(w); return p && !w.loop ? p.from : -12; }
   /** near things before far ones: near to the car, or in the garage to where the drive will start */
-  function aim() { const S = sim.S, menu = fx.view === 'showroom' && !lite; if (S.pi && !menu) { warm.at(world.camera.position.x, world.camera.position.z); return; } sample(paths[0], menu ? startOf() : S.d, START); const k = !menu && S.B.V < -1 ? -1 : 1; warm.at(START.x, START.z, Math.sin(START.h) * k, -Math.cos(START.h) * k, !menu); }
+  function aim() { const S = sim.S, menu = fx.view === 'showroom' && !lite; const far = menu ? 0 : Math.abs(S.B?.V || 0) * 2.6; /* what is wanted in two and a half seconds */ if (S.pi && !menu) { warm.at(world.camera.position.x, world.camera.position.z, 0, 0, true, far); return; } sample(paths[0], menu ? startOf() : S.d, START); const k = !menu && S.B.V < -1 ? -1 : 1; warm.at(START.x, START.z, Math.sin(START.h) * k, -Math.cos(START.h) * k, !menu, far); }
   function peek() {
     const back = AHEAD[ahead] === 'back'; if (back && !MODES[cfg.mode]?.rivals) { ahead++; return; }
     const S = sim.S, was = { d: S.d, x: S.x, pi: S.pi, tunnel: S.tunnel }, v = fx.view, seat = fx.cam; let see = null; Object.assign(S, { d: startOf() + (back ? 0 : AHEAD[ahead]), x: 0, pi: 0, tunnel: false }); fx.view = 'chase'; fx.peek = true; if (back) { fx.back = true; fx.cam = 'chase'; } world.recut();
@@ -153,22 +153,22 @@ export function createRedline(canvas, opts = {}) {
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
   const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
-  /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it. While you wait on the grid nothing rushes by, so it may be more */
-  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(1, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
+  /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
+  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
     const [bytes, ms] = rush ? GIVE.hurry : menu ? GIVE.menu : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
-    if (stocked === 'all') return;
+    if (stocked === 'all' && !warm.owes()) return; // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
     if (!world.place.made && laying && !rush) return; // it is about to be given back
     if (!world.place.made) { world.place.some(rush ? (raw > 0.05 ? 90 : 22) : left); warm.settle(2); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
     if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
+    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, true); if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); } } else if (!across) fence.set();
   }
   /** is the start of the drive ready, and has every shader been asked for? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
@@ -186,8 +186,8 @@ export function createRedline(canvas, opts = {}) {
     if (!N) { if (coming && (idle += dt) > 6) { coming.drop(); coming = null; } return; } // turned back
     idle = 0; if (coming && coming.id !== N.to) { coming.drop(); coming = null; }
     if (!coming) { coming = world.prepare(N.to); handle({ type: 'heading', to: N.to, name: N.name, road: N.road }); }
-    const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null, N.here ? 1.4e6 : 7e5);
-    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; work.swap = performance.now() - t; } }
+    warm.pieces(131072); const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null, N.here ? 1.4e6 : 7e5);
+    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; whereIs(sim.S, HERE); /* the numbers jump, the car does not: nobody was set down, so the picture need not wait */ work.swap = performance.now() - t; } }
     work.worst = Math.max(work.worst, performance.now() - t);
   }
   function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k in old.lens) if (k !== 'tDiffuse' && k !== 'tBloom') post.lens[k].value = old.lens[k].value; warm.keep(post.materials()); old.dispose(); } // the new passes first: they take over the shaders of the old ones
@@ -262,7 +262,7 @@ export function createRedline(canvas, opts = {}) {
     if (list) for (let k = 0; k < list.length; k++) if (list[k] && list[k].connected) { p = list[k]; break; }
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
-    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no');
+    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no'); hit(12, 'pad-up'); hit(1, 'pad-b');
     return { axis: stick(p.axes[0] || 0) + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
   function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
@@ -280,7 +280,7 @@ export function createRedline(canvas, opts = {}) {
   }
 
   // ---- loop
-  let raf = 0, running = false, paused = false, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
+  let raf = 0, running = false, paused = false, stood = 0, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
   let lensCam = ''; audio?.radio.set(cfg.track);
   const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
 
@@ -332,12 +332,12 @@ export function createRedline(canvas, opts = {}) {
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    if (paused || lost) { last = now; return; }
+    if (paused || lost) { last = now; if (paused && !dark && sim.mode === 'play') pollPad(); /* the pad is the only hand some players have: it has to open the menu it closed */ return; }
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
     raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
     if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() &&  (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
     if (laying && frameAvg > 34) return; if (hurried && raw > 0.05 && tick % 10 && fx.view === 'showroom') { tick++; stock(); return; } // a slow machine lays the next map first and draws afterwards
-    if (sim.mode === 'play') feed();
+    if (sim.mode === 'play') feed(); else if (!lite && fx.view === 'showroom') pollPad();
     const dt = Math.min(raw, 0.05);
     advanceSim(dt); pass(dt); stepOutro(dt); sound();
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
@@ -407,8 +407,8 @@ export function createRedline(canvas, opts = {}) {
     /** is something still missing that a drive would want? hurry: somebody has pressed Drive and is waiting. Nobody waits longer than six seconds for a shader, but a street with holes in it is not a street: its walls are waited for, on a slow machine a little longer. Whoever presses again (skip) does not wait at all */
     stocking(hurry, skip) { const now = performance.now(); if (skip && world.place.made) hurried = grown = now - 20000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } if (ready()) return false; return !world.place.made || now - Math.max(hurried || opened, grown) < (warm.have(true) ? 6000 : 20000); },
     start() { if (!stillNow()) start(); },
-    pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
-    resume() { api.develop(null); paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
+    pause() { if (!paused) stood = performance.now(); paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
+    resume() { api.develop(null); paused = false; if (opening?.at && stood) opening.at += performance.now() - stood; stood = 0; /* the grid waited too */ last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
       clearInput(); flag = -1; opening = fx.sweep = null; outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
@@ -423,14 +423,14 @@ export function createRedline(canvas, opts = {}) {
     frame(f) { fx.frame = f; if (!running || paused) draw(0); },
     /** photo mode: everything stands still as it is and d.draw() makes the pictures, until null gives back the drive to the very frame. The music plays on */
     develop(d) {
-      if (d) { world.sharpen(Infinity); /* a photograph is of the near form */ api.pause(); audio?.feel(0.35, false, false); clearInput(); world.hold(true); dark = d; return; } if (!dark) return;
+      if (d && dark) api.develop(null); if (d) { world.sharpen(Infinity); /* a photograph is of the near form */ api.pause(); audio?.feel(0.35, false, false); clearInput(); world.hold(true); dark = d; return; } if (!dark) return;
       const was = dark; dark = null; was.close(); fx.photo = null; world.hold(false); for (let i = 0; i < 17; i++) padWas[i] = true; resize(); draw(1e-7); // a button still down is not a new press
     },
     /** what the photo mode works with */
-    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still(dt) { move(dt); settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
+    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still(dt) { move(dt); if (fx.photo && world.outro()) { const c = world.camera; fx.photo(c); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); } /* the closing shot has a lens of its own */ settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
     setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
-      sim.setMode(m); hurried = 0; if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
+      sim.setMode(m); hurried = 0; if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
       if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },

@@ -12,11 +12,11 @@ export const fits = (o) => { const G = o.geometry; return !!o.isMesh && !o.isIns
 /** two materials that are one and the same: the same words, the same switches, and every number they are told is the very same one */
 const like = (a, b) => a === b || (a.isShaderMaterial && b.isShaderMaterial && a.vertexShader === b.vertexShader && a.fragmentShader === b.fragmentShader && ['side', 'transparent', 'blending', 'blendSrc', 'blendDst', 'depthWrite', 'depthTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'alphaTest', 'visible', 'name'].every((k) => a[k] === b[k]) && JSON.stringify(a.defines) === JSON.stringify(b.defines) && Object.keys(a.uniforms).length === Object.keys(b.uniforms).length && Object.keys(a.uniforms).every((k) => a.uniforms[k] === b.uniforms[k] || (b.uniforms[k] && a.uniforms[k].value?.isTexture && a.uniforms[k].value === b.uniforms[k].value)));
 const bytes = (G) => Object.values(G.attributes).reduce((n, a) => n + a.array.byteLength, G.index.count * 4);
-const nameOf = (o, all) => `${all.findIndex((m) => like(m, o.material))}|${o.renderOrder}|${o.castShadow}|${Object.entries(o.geometry.attributes).map(([k, a]) => `${k}${a.itemSize}${a.normalized}${a.array.constructor.name}`).join()}`;
+const nameOf = (o, a) => `${a}|${o.renderOrder}|${o.castShadow}|${Object.entries(o.geometry.attributes).map(([k, a]) => `${k}${a.itemSize}${a.normalized}${a.array.constructor.name}`).join()}`;
 
 export function* bundle(tiles, add, most = MOST) {
   const sets = new Map(), out = [], C = 700, part = (c) => Math.floor(c.x / C) * 1000 + Math.floor(c.z / C);
-  const all = []; for (const o of tiles) { o.updateWorldMatrix(true, false); if (!fits(o)) continue; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (!all.some((m) => like(m, o.material))) all.push(o.material); const n = nameOf(o, all); if (!sets.has(n)) sets.set(n, []); sets.get(n).push(o); } yield;
+  const all = [], known = new Map(); let seen = 0; for (const o of tiles) { if (++seen % 48 === 0) yield; o.updateWorldMatrix(true, false); if (!fits(o)) continue; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); let a = known.get(o.material); if (a === undefined) { a = all.findIndex((m) => like(m, o.material)); if (a < 0) a = all.push(o.material) - 1; known.set(o.material, a); } const n = nameOf(o, a); if (!sets.has(n)) sets.set(n, []); sets.get(n).push(o); } yield;
   for (const set of sets.values()) {
     set.sort((a, b) => part(a.geometry.boundingSphere.center) - part(b.geometry.boundingSphere.center)); // neighbours into the same bundle
     for (let i = 0; i < set.length;) { const l = []; let n = 0; while (i < set.length && (!l.length || n + bytes(set[i].geometry) < most)) { n += bytes(set[i].geometry); l.push(set[i++]); } if (l.length > 1) out.push(yield* join(l, add)); }
@@ -42,7 +42,7 @@ function room(k, tiles, points) {
 
 function* join(tiles, add) {
   const G = new THREE.BufferGeometry(), first = tiles[0].geometry, puts = {}; let points = 0, corners = 0; for (const { geometry: g } of tiles) { points += g.attributes.position.count; corners += g.index.count; }
-  for (const k in first.attributes) { const [a, put] = room(k, tiles, points); G.setAttribute(k, a); puts[k] = put; } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
+  for (const k in first.attributes) { const [a, put] = room(k, tiles, points); G.setAttribute(k, a); puts[k] = put; yield; } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
   let v = 0, i = 0; const ball = new THREE.Box3(), b = new THREE.Box3(), was = [];
   for (const o of tiles) { // each tile's own arrays are let go as soon as they are copied
     const g = o.geometry, n = g.attributes.position.count, m = g.index.count, I = g.index.array, J = G.index.array;
