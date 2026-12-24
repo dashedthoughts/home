@@ -2,7 +2,7 @@
 
 (READY lines come here, newest on top.)
 
-READY (this commit) KUMITE third stage, the HELIPAD ROOF, painted the same way: one round water tank on its legs, dark against the glow of the city that comes up from below; cold night on its shoulder; three people. Picture: `kumite-roof-1.webp` (a fight in it).
+READY 7e5b08a KUMITE third stage, the HELIPAD ROOF, painted the same way: one round water tank on its legs, dark against the glow of the city that comes up from below; cold night on its shoulder; three people. Picture: `kumite-roof-1.webp` (a fight in it).
 
 ### What the roof step is (25 December)
 - New: `tools/review/art/kumite/bake/roof.js`, four plates `media/kumite/roof-{far,wall,floor,crowd}.webp` (173 KB together), one entry `roof` in `PLACES`. Name, id and fact of the stage are unchanged. The old drawn roof is the fallback.
