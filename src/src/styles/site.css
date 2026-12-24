@@ -603,13 +603,12 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
 /* ---------- wide screens: use the width, and light the edges like a street at night ---------- */
 .photo picture, .cab__screen picture, .cover picture { display: contents; } picture source { display: none; }
 @media (min-width: 1537px) { .nav .logo { width: auto; height: 2.375rem; } }
-@media (min-width: 1600px) { :root { --container: 1440px; } }
-@media (min-width: 1900px) { :root { --container: max(1600px, min(80vw, 90rem)); } }
-@media (min-width: 1900px) {
+@media (min-width: 1600px) {
+  :root { --container: max(1440px, min(88vw, 90rem)); }
   /* the photographs run from edge to edge, and the quote stands beside the terminal instead of under it */
   #photos { content-visibility: visible; } .photos { margin-inline: calc(50% - 50vw); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
   .footer { display: grid; grid-template-columns: 47.5rem minmax(0, 1fr); column-gap: var(--sp-8); } .footer > * { grid-column: 1 / -1; } .footer > .terminal { grid-column: 1; }
-  .footer > .footer__quote { grid-column: 2; align-self: end; margin: 0; font-size: 1.25rem; }
+  .footer > .footer__quote { grid-column: 2; align-self: end; margin: 0; font-size: 1.25rem; text-wrap: balance; } .footer > .footer__quote br { display: none; }
 }
 .home { isolation: isolate; }
 .home::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;

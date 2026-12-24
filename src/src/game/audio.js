@@ -180,7 +180,7 @@ export function createAudio() {
       const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
+      set(E.out.gain, v.gain * (0.08 + 0.022 * d.load + 0.015 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
       if (E.due && t - E.due > 0.03) { E.due = 0; if (d.load < 0.15) letGo(v, d.rpm, t); } if (cut && !E.shift && v.box !== 'snap') breathe(v, 0.5); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
