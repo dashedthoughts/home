@@ -48,7 +48,9 @@ export function createRacers(ctx) {
   /** the bend after this place, and how far it is */
   const bend = (d) => { const s = wrap(d); let best = null, bd = 1e9; for (const c of TRACK.corners) { const g = wrap(c.s - s); if (g < bd) { bd = g; best = c; } } return [best, bd]; };
   const level = () => LEVELS[ctx.difficulty()] || LEVELS.street;
-  function reset(duel) { const L = level(); F = { L, duel, over: duel ? 14 : 26, form: L.start * ctx.soft(), slow: 0, hits: 0, mist: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02 }; for (const R of S.rivals) greet(R); }
+  /** how well you drove last time is what they expect of you now */
+  const known = (L) => { const f = F.form || ctx.known(); return f > 0.4 ? clamp(f, L.floor, L.roof) : L.start * ctx.soft(); };
+  function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02 }; for (const R of S.rivals) greet(R); }
   function greet(R) { Object.assign(R, { form: F.form, trim: 0, ease: 0, tank: TANK.start, plan: null, planCd: 2 + rnd() * 3, guarded: 0, smell: 0, late: 0, press: 0, level: 0 }); }
   /** a measured driver: how much of the best possible time he has made good, lately */
   const learn = (was, d, V, dt, prof, over) => { if (V < 0.5 && was < 0.5) return was; const best = ctx.lineSpeed(prof, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
@@ -64,9 +66,9 @@ export function createRacers(ctx) {
     const M = MANNERS[R.id], L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3;
     // ---- the level
     if (t > 6 && !(R.hit > 0)) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
-    const near = duel ? 22 : 55, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.05) * clamp(off / (duel ? 140 : 330), 0, 1) : (duel ? 0.05 : 0.03) * clamp(off / (duel ? 110 : 300), 0, 1); // out of your sight he looks after himself, or gets a move on
+    const near = duel ? 22 : 55, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.07) * clamp(off / (duel ? 140 : 300), 0, 1) : (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
     const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand;
-    if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(want - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.03); R.level = R.level ? R.level + clamp(want - R.level, -0.006 * dt, 0.006 * dt) : want; } // the last stretch is nobody's but yours
+    const rate = duel ? 0.012 : 0.006; if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(want - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.03); R.level = R.level ? R.level + clamp(want - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.02, R.level + R.trim);
     // ---- who is in front of him, and who is behind
     const seen = mine && g > 3 && g < 26, lights = seen && S.B.V > V * 0.8; R.guarded = Math.max(0, R.guarded - dt); R.planCd -= dt; R.late = M.late;

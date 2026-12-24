@@ -238,6 +238,8 @@ export function createSim(opts = {}) {
     }
     R.x += R.vx * dt; R.d += (R.V / Math.max(0.5, 1 - R.x * Q.k)) * dt; R.tx = R.x; R.think = 0; R.yaw = wrapA(h - lean()); R.roll *= Math.exp(-dt * 5); fenced(R); return true;
   }
+  /** away from the line they are as quick as the papers of the car say, a breath slower than a perfect start of yours */
+  const getaway = (c) => { if (!c.go) { let v = 0, t = 0; while (v < 27.8 && t < 12) { v += Math.max(0.4, pullAt(c, v)) * 0.02; t += 0.02; } c.go = c.papers ? clamp(t / (c.papers[2] * 0.92), 1, 1.5) : 1; } return c.go; };
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); if (R.loose > 0 && spun(R, dt)) return;
@@ -275,7 +277,7 @@ export function createSim(opts = {}) {
     const cut = lineSpeed(prof, R.d + 25) < lineSpeed(prof, R.d) - 0.6; let want = lineSpeed(prof, R.d + R.V * (cut ? 0.06 - (R.late || 0) : 0.06)) * (pace - (cut ? 0 : (R.late || 0) * 0.06)); // the late braker pays for it on the way out, the early one is on the power sooner
     want *= 1 - Math.min(0.05, Math.abs(R.x - line) * 0.008) * Math.min(1, Math.abs(Q.k) * 60);
     if (R.wide > 0) { R.wide -= dt; want *= 0.88; }
-    if (R.boost > 0) { R.boost -= dt; let k = 0; for (let t = -0.5; t < 2.6; t += 0.5) k = Math.max(k, Math.abs(sample(main, wrap(R.d + R.V * t), KS).k)); want = Math.min(want, lineSpeed(prof, R.d + 30)) + 9 * clamp(1 - (k * R.V * R.V) / 7, 0, 1); } // nitrous is for the straights: in a bend the tyres have nothing left to spend it on
+    if (R.boost > 0) { R.boost -= dt; let k = 0; for (let t = -0.5; t < 2.6; t += 0.5) k = Math.max(k, Math.abs(sample(main, wrap(R.d + R.V * t), KS).k)); want = Math.min(want, lineSpeed(prof, R.d + 30)) + NITROUS.top * clamp(1 - (k * R.V * R.V) / 7, 0, 1); } // nitrous is for the straights: in a bend the tyres have nothing left to spend it on
     want = Math.min(want, cap, R.lane ?? 999);
     let tow = 0;
     for (const o of others) {
@@ -296,7 +298,7 @@ export function createSim(opts = {}) {
     const tyres = clamp(road + clamp((wv - R.vx) * 9, -20, 20), -G, G), left = Math.sqrt(Math.max(0.04, 1 - (tyres / G) ** 2)); if (Math.abs(road) > G) want = Math.min(want, R.V - 2);
     const a = want - R.V;
     R.brake = a < -1.2;
-    R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) + (R.boost > 0 ? 7 : 0) + 2 * R.tow) * dt));
+    R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) * (R.V < 30 && R !== S.auto ? getaway(spec) : 1) + (R.boost > 0 ? NITROUS.shove * 0.9 : 0) + 2 * R.tow) * dt));
     const latA = Q.k * R.V * R.V; R.vx += (tyres - road) * Math.min(1, R.V / 6) * dt + (R.V < 6 ? clamp(wv - R.vx, -8 * dt, 8 * dt) : 0);
     R.x += R.vx * dt;
     const edge = Q.bl + 0.3 - across(R) / 2; if (Math.abs(R.x) > edge) { R.x = Math.sign(R.x) * edge; if (R.vx * R.x > 0) { R.V *= 1 - Math.min(0.3, Math.abs(R.vx) * 0.02); R.vx *= -0.1; } }
@@ -309,7 +311,7 @@ export function createSim(opts = {}) {
   }
 
   /** the other drivers' heads (racers.js): the level of the race, their plans, their mistakes. kind = 1 in your very first race, 0 after a few */
-  const minds = createRacers({ S, emit, rnd: () => rnd(), profile, lineSpeed, difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
+  const minds = createRacers({ S, emit, rnd: () => rnd(), profile, lineSpeed, difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, known: () => cfg.form || 0, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
   function stepRivals(dt) {
     if (S.hp > 0 && S.hp < 0.5 && !S.over && !S.done && S.time - (S.hurtT || 0) > 6) S.hp = Math.min(0.5, S.hp + dt * 0.03); // keep it clean for a while and the car comes back
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
