@@ -2,7 +2,7 @@
 // media/kaze/fig/<who>.<d|m>.bin: a length, a JSON index, then one WebP sheet per clip. This module fetches the packs,
 // decodes clips as they are needed, chooses the drawing for each moment from the sim's own clock, and paints the sword's
 // ink. It never writes to the sim.
-import { INK, clamp, lerp, ribbon, brushTex, makeCanvas } from './brush.js';
+import { INK, clamp, lerp, ribbon, brushMask, makeCanvas } from './brush.js';
 import { inkSheet } from './bristle.js';
 import { Pot } from './mixer.js';
 import { SPX, shieldX, shieldY, shieldSpec } from './strokes.js';
@@ -329,8 +329,13 @@ function arcOf(c, i0, i1) {
   for (let i = 0, k = 0; i <= N; i++) { const d = tot * i / N; while (k < N - 1 && D[k + 1] < d) k++; const u = clamp((d - D[k]) / Math.max(1e-6, D[k + 1] - D[k]), 0, 1), q = P[k].map((v, c) => v + (P[k + 1][c] - v) * u), l = Math.hypot(q[2], q[3]) || 1; q[2] /= l; q[3] /= l; Z.push(q); }
   sm(Z, 5, 10); if (W) for (const q of Z) { const k = clamp(q[5] | 0, 0, W.d.length - 1), u = q[5] - k; q[5] = W.d[k] + ((W.d[k + 1] ?? W.d[k]) - W.d[k]) * u; } Z.thrust = th; Z.stub = th && P.stub; return Z;
 }
-export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcOf(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
-const GREY = '#5f564b'; export const cutDips = () => [INK, GREY].flatMap((c) => [0, 1, 2, 3].map((m) => () => brushTex(c, m, 0.75))); // the brushes of his cuts and theirs, dipped before the first one
+const ARCS = new WeakMap(); // a clip's stroke never changes: worked out at its first cut and kept with the clip
+function arcFor(c, i0, i1) { let M = ARCS.get(c); if (!M) ARCS.set(c, M = new Map()); const k = i0 * 1000 + i1; let P = M.get(k); if (!P) M.set(k, P = arcOf(c, i0, i1)); return P; }
+export function newSlash(c, i0, i1, x, y, face, o = {}) { const P = arcFor(c, i0, i1); if (P.thrust) o = Object.assign({}, o, { w: (o.w || 1) * 0.42, len: 1.02 }); return { P, c, x, y, face, sc: SC * (o.size || 1), t: 0, i0, i1, live: 1, w: o.w || 1, len: o.len || 1.08, red: o.red || 0, foe: o.foe || 0, big: o.big || 0, dry: o.dry || 0.24, seed: Math.random() * 99, head: 0 }; }
+const GREY = '#5f564b', CUT = new Map();
+// a cut is under a hundred points wide: half the story's brush is all the hair it can show, and a quarter of the paint to carry
+function cutTex(col, m) { const key = col + (m & 3); let c = CUT.get(key); if (c) return c; c = makeCanvas(550, 95); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(brushMask((m & 3) + 4), 0, 0, 550, 95); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, 550, 95); (cutTex.pad || (cutTex.pad = makeCanvas(8, 8))).getContext('2d').drawImage(c, 0, 0, 8, 8); /* the browser puts the painting off until a sheet is first used: use it now, not in the cut */ CUT.set(key, c); return c; }
+export const cutDips = () => [INK, GREY].flatMap((c) => [0, 1, 2, 3].map((m) => () => cutTex(c, m))); // the brushes of his cuts and theirs, dipped before the first one
 export function drawSlash(g, S, dt, headFrame) {
   const P = S.P, n = P.length; if (n < 3 || P.stub) return false;
   if (headFrame != null) { let h = 0; while (h < n - 1 && P[h + 1][5] <= headFrame + 1) h++; S.head = Math.max(S.head, h); } else { S.live = 0; S.head = Math.min(n - 1, S.head + Math.ceil(dt * 420)); S.t += dt; }
@@ -341,9 +346,9 @@ export function drawSlash(g, S, dt, headFrame) {
   // one pass of a real brush: hair marks and dry breaks keep their place on the path, so the ink never swims
   const pass = (tex, r0, wide) => {
     for (let j = a0; j < head; j++) { if (P[j][1] < 1) continue; /* ink stays above the ground */ const h = W * wide * belly(j), hh = W * wide * belly(j + 1), p = at(j, S.len + r0 - h / 2), q = at(j + 1, S.len + r0 - hh / 2), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 0.05) continue; const w = Math.max(1, h * P[j][4] * S.sc), nx = P[j][2] * f, ny = -P[j][3];
-      g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(dy, dx)); if (nx * dy - ny * dx < 0) g.scale(1, -1); g.drawImage(tex, j / (n - 1) * (tex.width - 14), 0, tex.width / (n - 1), tex.height, -0.6, -w / 2, L + 1.4 + w * 0.03, w); g.restore(); }
+      g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(dy, dx)); if (nx * dy - ny * dx < 0) g.scale(1, -1); g.drawImage(tex, j / (n - 1) * (tex.width - 7), 0, tex.width / (n - 1), tex.height, -0.6, -w / 2, L + 1.4 + w * 0.03, w); g.restore(); }
   };
-  pass(brushTex(col, sd, 0.75), 0, th); // one stroke, and nothing else: the paper round it does the work
+  pass(cutTex(col, sd), 0, th); // one stroke, and nothing else: the paper round it does the work
   g.globalAlpha = 1; return true;
 }
 export const slashEnd = (S, r = 1) => { const a = S.P[Math.max(0, S.head - 1)], b = S.P[S.head]; const q = (p) => [S.x + (p[0] + p[2] * p[4] * (r - 1)) * S.face * SC, S.y - (p[1] + p[3] * p[4] * (r - 1)) * SC]; return [q(a), q(b)]; };

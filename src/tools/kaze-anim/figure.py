@@ -45,7 +45,7 @@ class Figure:
             g = Grid(R, False, STRAW, stiff=(1., 1., .45, .3)); g.kind = 'cape'; s.g.append(g)
 
         if L.get('mane'):
-            nr = 12; na = 12; t = np.linspace(0, 1, nr); wv = np.interp(t, [0, .3, .8, 1], [2.6, 3.4, 4.0, 2.0])*(L['mane']/45.)**.4
+            nr = 12; na = 12; t = np.linspace(0, 1, nr); wv = np.interp(t, [0, .3, .8, 1], [2.6, 3.3, 2.7, .7])*(L['mane']/45.)**.4
             R = np.stack([ring(np.array([0, -L['mane']*q, 0]), np.array([1., 0, 0]), np.array([0, 0, 1.]), w_, w_*1.15, na) for q, w_ in zip(t, wv)]); g = Grid(R, True, HAIR if L.get('manepart') is None else L['manepart'], stiff=(1., .6, .25, .05)); g.kind = 'mane'; s.g.append(g)
         for k, part, ln, w in ([('scarf', SCARF, L.get('scarflen', 74.), 3.7)] if L['scarf'] else [])+[('ribbon', L.get('ribbonpart', SASH), 23., 1.25)]*(1 if L.get('ribbon', True) else 0):
             nr = 19 if k == 'scarf' else 8; t = np.linspace(0, 1, nr)
@@ -122,7 +122,7 @@ class Figure:
     def simulate(s, J0, J1, dt, wind):
         c0, c1 = s.caps(J0), s.caps(J1); w0 = np.asarray(wind, float)
         for g in s.g:
-            wind = w0+np.array([-300., 6., 0]) if g.kind == 'scarf' else w0+np.array([-34., 0, 0]) if g.kind == 'ribbon' else w0+np.array([-46., -40., 0]) if g.kind == 'mane' else w0
+            wind = w0+np.array([-300., 6., 0]) if g.kind == 'scarf' else w0+np.array([-34., 0, 0]) if g.kind == 'ribbon' else w0+np.array([-90., -150., 0]) if g.kind == 'mane' else w0
             sub, it = (5, 7)
             dr = 3.4 if g.kind in ('tail', 'cape') else 2.4
             if g.kind in ('scarf', 'ribbon', 'mane'): dr = 7.5 if g.kind == 'scarf' else 3.2 if g.kind == 'mane' else 5.
@@ -133,6 +133,8 @@ class Figure:
             X = g.X.copy()
             if g.kind == 'scarf': # it may lift and whip, but never flies forward across the man in front of him
                 x0 = X[:3, 0].mean(); f = X[:, 0]-x0; X[:, 0] = x0+np.where(f > 4, 4-.75*(f-4), f)  # it folds back over his shoulder
+            if g.kind == 'mane': # long hair trails him; it never stands up on end like a paddle
+                y0 = X[:g.na, 1].mean(); r = X[:, 1]-y0; ex = np.maximum(0, r-1.); X[:, 1] -= ex*.9; X[:, 0] -= ex*.6
             out.append(X)
         return out
     def wave(s, X, ph, amp=1.):
@@ -182,8 +184,9 @@ class Figure:
             back = -unit(np.cross(unit(el-sh), Fn[:,2]))
             limb(m, sh, el, [(0, 3.15*gm, 2.95*gm, 0), (.35, 3.15*gm, 2.8*gm, .2), (.7, 2.75*gm, 2.5*gm, .1), (1, 2.35*gm, 2.4*gm, 0)], (SLV_R if sg > 0 else SLV_L) if L['sleeve'] else SKIN, back)
             if sg < 0 and L.get('onearm'): continue
-            limb(m, el, wr, [(0, 2.35*gm, 2.4*gm, 0), (.25, 2.75*gm, 2.55*gm, .2), (.6, 2.2*gm, 2.1*gm, .1), (1, 1.55*gm, 1.75*gm, 0)], SKIN, back)
-            if L['wraps']: limb(m, el+(wr-el)*.38, wr+(wr-el)*.02, [(0, 2.75*gm, 2.65*gm, .1), (.5, 2.5*gm, 2.4*gm, .1), (1, 1.95*gm, 2.05*gm, 0)], WRAP, back)
+            wk = .70 if L.get('bighand') else 1.   # a heavy forearm swells under the elbow and is a wrist again before the hand
+            limb(m, el, wr, [(0, 2.35*gm, 2.4*gm, 0), (.25, (2.95 if wk < 1 else 2.75)*gm, 2.55*gm, .2), (.6, 2.2*gm*(1+wk)/2, 2.1*gm*(1+wk)/2, .1), (1, 1.55*gm*wk, 1.75*gm*wk, 0)], SKIN, back)
+            if L['wraps']: limb(m, el+(wr-el)*.38, wr+(wr-el)*.02, [(0, 2.75*gm, 2.65*gm, .1), (.5, 2.5*gm*(1+wk)/2, 2.4*gm*(1+wk)/2, .1), (1, 1.95*gm*wk, 2.05*gm*wk, 0)], WRAP, back)
             # hand: a heavy man's is as wide as his arm asks, or it reads as a stump
             fa = unit(wr-el); hs = .45+.55*G if L.get('bighand') else 1.
             gripping = (k == 'r' and P['drawn'] > .5 and P['ropen'] < .5) or (k == 'l' and (P['two'] > .5 or P['saya'] > .5 or P['lopen'] < .5))
@@ -193,7 +196,7 @@ class Figure:
                 X_ = unit(fa-ax*np.dot(fa, ax)); Z_ = np.cross(X_, ax)
                 loft(m, [c-ax*2.3, c-ax*1.6, c, c+ax*1.5, c+ax*2.2], [X_]*5, [Z_]*5, [hs*q for q in (1.6, 2.2, 2.35, 2.2, 1.5)], [hs*q for q in (1.3, 1.75, 1.85, 1.7, 1.2)], SKIN, na=12, p=2.6)
                 for q in (-.7, .7): C.append(dict(p=[c+ax*q+X_*2.4+Z_*.5, c+ax*q+X_*1.2+Z_*1.9], w=.34, t=.72, b=.6, taper=.8))   # two fingers are enough for a fist
-                limb(m, wr-fa*.6, wr+fa*1.6, [(0, 1.7*gm, 1.8*gm, 0), (1, 1.7, 1.7, 0)], SKIN, back)
+                limb(m, wr-fa*.6, wr+fa*1.6, [(0, 1.7*gm*wk, 1.8*gm*wk, 0), (1, 1.7, 1.7, 0)], SKIN, back)
             else:
                 pn = unit(np.cross(fa, yup)+1e-6); up = np.cross(pn, fa); dr = unit(fa*.96 - np.sign(fa[0]+1e-6)*up*0 + np.array([0, -.18, 0]))
                 # an open hand: the palm, two pairs of fingers a little apart, and a thumb that stands off it. (A closed paddle reads as a stump)
@@ -273,10 +276,11 @@ class Figure:
         at = lambda hi, a, d=0.: o+u*(hi*H)+f*((np.interp(hi, h, fr) if np.cos(a) > 0 else np.interp(hi, h, bk))*np.cos(a)*hs+d)+z*(np.interp(hi, h, wd)*np.sin(a)*hs*(1+d*.1))
         # ear
         for sg in (1, -1):
-            e = at(.40, sg*1.62); loft(m, [e-u*1.6*hs, e-u*.8*hs, e+u*.6*hs, e+u*1.5*hs], [f]*4, [z]*4, np.array([.5, .95, 1.15, .6])*hs, np.array([.5, .8, .9, .6])*hs, SKIN, na=8)
+            e = at(.40, sg*1.62); loft(m, [e-u*1.6*hs, e-u*.8*hs, e+u*.6*hs, e+u*1.5*hs], [f]*4, [z]*4, np.array([.5, .95, 1.15, .6])*hs, np.array([.5, .8, .9, .6])*hs, EYE, na=8)
+            C.append(dict(p=[at(.47, sg*1.56, .7*0), at(.44, sg*1.66), at(.37, sg*1.60)], w=.5*hs, t=.72, b=1.6, taper=.8, k='face'))   # the fold of the ear
             # the face is three strokes: brow and lid in one, the mouth, the line of the jaw. Age and effort bend them
             t = P.get('mood', 0.); br = .015*t; old = L['face'] == 'old' or L['hair'] == 'old'
-            C.append(dict(p=[at(.545-br, sg*.20), at(.585-.02*old, sg*.52), at(.56-.03*old, sg*.98)], w=1.15*hs, t=.97, b=.6, taper=.75, k='face'))
+            C.append(dict(p=[at(.545-br, sg*.20), at(.585-.02*old, sg*.52), at(.56-.03*old, sg*.98)], w=.86*hs, t=.95, b=.6, taper=.95, k='face'))
             C.append(dict(p=[at(.475, sg*.36), at(.49, sg*.56), at(.465-.015*old, sg*.84)], w=.8*hs, t=.95, b=.6, taper=.7, k='face'))
             C.append(dict(p=[at(.225, 0, .15), at(.228-.012*t, sg*.32), at(.212, sg*.55)], w=(.5+.35*t)*hs, t=.85, b=.6, taper=.6, k='face'))
             C.append(dict(p=[at(.12, sg*1.0), at(.17, sg*1.28), at(.32, sg*1.46)], w=.42*hs, t=.5, b=.5, taper=.9, k='face'))
