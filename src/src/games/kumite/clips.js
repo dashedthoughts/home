@@ -226,3 +226,7 @@ export const CHARGE = {
   suzu: [[0, {}], [12, { hy: 99, cyaw: 30, hyaw: 40, rx: 30, ry: 18, rz: 12, re: 30, lx: 18, ly: -44, H: [4, 4], F: 'focus' }], [30, { rx: 29, ry: 20 }], [42, { hy: 102, lean: -8, lx: 10, ly: 54, le: 10, rx: -20, ry: -44, H: [0, 0], F: 'smirk' }], [60, { lx: 9, ly: 55 }]],
   sayo: [[0, {}], [12, { hy: 84, lean: 2, cyaw: 30, hyaw: 40, lx: 20, ly: -14, lw: 60, rx: 18, ry: -16, rz: 14, re: 50, rw: 60, ax: 18, bx: -14, H: [4, 4], F: 'calm' }], [32, { hy: 85 }], [42, { hy: 42, lean: 42, cyaw: 70, lx: 32, ly: -32, rx: -46, ry: 12, ax: 34, bx: -40, bp: 44, H: [2, 2], F: 'smirk' }], [60, { hy: 40 }]],
 };
+
+// ---------------------------------------------------------------- the grown figures stand on longer legs than the drawings above were blocked for: hips ride higher by the same share
+export const TALL = { rin: 1.055, ganji: 1.1, suzu: 1, sayo: 1 };
+for (const id in TALL) { const seen = new Set(), up = (o) => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o)) { o.forEach(up); return; } for (const k in o) if (k === 'hy' && o.hy > 30) o.hy = Math.round(o.hy * TALL[id] * 10) / 10; else if (k !== 'loop') up(o[k]); }; [STANCE, CROUCH, GUARD, GUARDC, AIR, MOVES, GRABS, GATHER, RISE, DASH, DASHB, FIDGET, INTRO, WIN, POSES, CHARGE].forEach((T) => up(T[id])); }

@@ -43,6 +43,6 @@ check('one against one: Otto first and kindest, Kurogane last and hardest, all o
   const at = [0, 2].map((foe) => race('pass', 'downhill-duel', 'average', { foe, form: 0.89 }).lead); assert.ok(at[0] > at[1], `${at}`); for (const q of at) assert.ok(Math.abs(q) < 4, `${q}`);
 });
 check('rain slows everybody alike: nobody reads a wet road as a slow driver', () => { // on Hard they were once four seconds behind plain hands on the keys
-  const q = race('tokyo', 'wrong-way-home', 'average', { difficulty: 'redline', weather: 'rain' }).lead; assert.ok(q > -6 && q < 2.5, `${q}`);
+  const q = [1, 2, 3].map((seed) => race('tokyo', 'wrong-way-home', 'average', { difficulty: 'redline', weather: 'rain', seed }).lead).sort((a, b) => a - b)[1]; /* the middle one of three nights: one alone swings by a second or two */ assert.ok(q > -6 && q < 2.5, `${q}`);
 });
 console.log(failed ? `racers: ${failed} FAILED, ${n} ok` : `racers: ${n} checks ok`); process.exit(failed ? 1 : 0);

@@ -7,7 +7,7 @@ import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor, drawBox } from './
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
-import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES } from './figure.js';
+import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
 import { solve } from './skel.js';
 import { createEngine } from './engine.js';
@@ -31,8 +31,10 @@ const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 
 
 // ---------------------------------------------------------------- portraits drawn with the actual rig
 // crop: 'bust' fills the card with head and shoulders, 'full' shows the whole figure
+// the painted figures arrive a moment after the page: draw again when one is here
+function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return whenReady((k) => { if (k === id) set((v) => v + 1); }); }, [id]); return n; }
 function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
-  const ref = useRef(null);
+  const ref = useRef(null), here = useFigure(id);
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = size, H = size * ratio;
     const wide = big(window.innerWidth, window.innerHeight) > 1, b = c.getBoundingClientRect(), dpr = Math.min(wide ? 4 : 2, (window.devicePixelRatio || 1) * (wide ? Math.max(1, b.width / W, b.height / H) : 1)); c.width = W * dpr; c.height = H * dpr; // on a big screen as many points as the place it stands in
@@ -45,7 +47,7 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     if (!bare) { g.fillStyle = '#1b1030'; g.fillRect(0, 0, W, H); g.save(); g.translate(W * 0.5, H * 0.5); g.scale(flip ? -1 : 1, 1); g.fillStyle = col; g.beginPath(); g.moveTo(-W * 0.1, -H * 0.6); g.lineTo(W * 0.6, -H * 0.6); g.lineTo(W * 0.6, H * 0.6); g.lineTo(-W * 0.45, H * 0.6); g.fill(); g.fillStyle = 'rgba(20,10,34,0.2)'; for (let y = -H / 2; y < H / 2; y += 8) for (let x = -W / 2 + ((y / 8) & 1) * 4; x < W / 2; x += 8) { const d = 3 * Math.max(0, 0.5 - y / H); if (d > 0.3) { g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); } } g.restore(); }
     g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(L, 0, 0, W, H); g.restore();
     if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); }
-  }, [id, pose, size, flip, dim, alt, crop, ratio, bare]);
+  }, [id, pose, size, flip, dim, alt, crop, ratio, bare, here]);
   return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
 }
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
@@ -172,7 +174,7 @@ function Lesson({ st, id, keys, coarse, onSkip, onGo }) {
 const ARCADE_STAGES = ['viaduct', 'alley', 'viaduct', 'roof']; // the roof is kept for the last fight
 // ---------------------------------------------------------------- the ending picture: the fighter, the place and the box
 function EndingArt({ id }) {
-  const ref = useRef(null);
+  const ref = useRef(null), here = useFigure(id);
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = 640, H = 360, d = Math.min(2, window.devicePixelRatio || 1); c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const stage = { rin: 'viaduct', ganji: 'alley', suzu: 'roof', sayo: 'roof' }[id];
     try {
@@ -181,7 +183,7 @@ function EndingArt({ id }) {
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
       drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', FIGHTERS[id].color);
     } catch (e) { /* the words still stand on their own */ }
-  }, [id]);
+  }, [id, here]);
   return <canvas ref={ref} className="nk-endart" aria-hidden="true" />;
 }
 

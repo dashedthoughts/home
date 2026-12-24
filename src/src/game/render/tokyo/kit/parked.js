@@ -9,9 +9,10 @@
 // owners 0..1: people about, dressed by people.js. near: metres of full detail
 import * as THREE from 'three';
 import { shoebox } from '../../marques/yoru.js';
-import { SPECS, SLOT, buildCar, buildWheel, buildCaliper, buildTraffic, vehicleMaterial, dress } from '../../vehicles.js';
+import { SPECS, SLOT, carSteps, buildWheel, buildCaliper, buildTraffic, vehicleMaterial, dress } from '../../vehicles.js';
 import { Prop, LIFE, STREET, COMMON, dice, count, lin, smooth } from './life-lib.js';
 import { softMesh } from './clutter.js';
+import { finish } from '../../batch.js';
 import { makePeople } from './people.js';
 
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, CALIPER, RIM, LINE, CLOTH } = SLOT;
@@ -52,19 +53,19 @@ function letters(b, text, x, y, z, h, s, tilt = 0, flip = 1) {
 }
 
 /** cut a mesh along planes [axis, sign, d] (kept inside where sign * p[axis] <= d): [what is outside, what is inside], clean edges */
-function saw(geo, planes, may) {
+function* saw(geo, planes, may) {
   const P = geo.attributes.position, N = geo.attributes.normal, S = geo.attributes.aS, I = geo.index, out = [[], []], put = (o, poly) => { for (let i = 1; i < poly.length - 1; i++) o.push(poly[0], poly[i], poly[i + 1]); };
   for (let i = 0; i < I.count; i += 3) {
-    let poly = [0, 1, 2].map((k) => { const v = I.getX(i + k); return [P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), S.getX(v)]; }); const mid = (k) => (poly[0][k] + poly[1][k] + poly[2][k]) / 3; if (!may(mid(0), mid(1), mid(2))) { put(out[0], poly); continue; }
+    if (i % 4500 === 4497) yield; let poly = [0, 1, 2].map((k) => { const v = I.getX(i + k); return [P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), S.getX(v)]; }); const mid = (k) => (poly[0][k] + poly[1][k] + poly[2][k]) / 3; if (!may(mid(0), mid(1), mid(2))) { put(out[0], poly); continue; }
     for (const [ax, sg, d] of planes) { const inn = [], off = []; for (let j = 0; j < poly.length; j++) { const a = poly[j], b = poly[(j + 1) % poly.length], da = sg * a[ax] - d, db = sg * b[ax] - d; (da <= 0 ? inn : off).push(a); if ((da < 0 && db > 0) || (da > 0 && db < 0)) { const t = da / (da - db), c = a.map((q, k) => q + (b[k] - q) * t); c[6] = a[6]; inn.push(c); off.push(c); } } if (off.length > 2) put(out[0], off); poly = inn; if (poly.length < 3) break; }
     if (poly.length > 2) put(out[1], poly);
   }
-  return out.map((o) => { const g = new THREE.BufferGeometry(), f = (a, b) => new THREE.Float32BufferAttribute(o.flatMap((v) => v.slice(a, b)), b - a); g.setAttribute('position', f(0, 3)); g.setAttribute('normal', f(3, 6)); g.setAttribute('aS', f(6, 7)); g.setIndex([...o.keys()]); return g; });
+  return out.map((o) => { const g = new THREE.BufferGeometry(), f = (a, b) => { const w = b - a, l = new Float32Array(o.length * w); for (let i = 0; i < o.length; i++) for (let k = 0; k < w; k++) l[i * w + k] = o[i][a + k]; return new THREE.BufferAttribute(l, w); }; g.setAttribute('position', f(0, 3)); g.setAttribute('normal', f(3, 6)); g.setAttribute('aS', f(6, 7)); g.setIndex([...o.keys()]); return g; });
 }
 /** cut the bonnet out of a body, hinge it at the screen, and put an engine under it */
-function lift(geo, S, hi) {
-  const z0 = -S.L / 2 + 0.34, z1 = S.cz[0] - 0.03, hy = at(S.yc, z1) + 0.01, W = Math.min(at(S.hw, z0), at(S.hw, z1)) * 0.76, half = () => W, [rest, hood] = saw(geo, [[2, -1, -z0], [2, 1, z1], [0, 1, W], [0, -1, W]], (x, y, z) => y > at(S.ys, z) - 0.075);
-  const M = new THREE.Matrix4().makeTranslation(0, hy, z1).multiply(new THREE.Matrix4().makeRotationX(0.98)).multiply(new THREE.Matrix4().makeTranslation(0, -hy, -z1)), U = M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.03, 0));
+function* lift(geo, S, hi) {
+  const z0 = -S.L / 2 + 0.34, z1 = S.cz[0] - 0.03, hy = at(S.yc, z1) + 0.01, W = Math.min(at(S.hw, z0), at(S.hw, z1)) * 0.76, half = () => W, [rest, hood] = yield* saw(geo, [[2, -1, -z0], [2, 1, z1], [0, 1, W], [0, -1, W]], (x, y, z) => y > at(S.ys, z) - 0.075);
+  yield; const M = new THREE.Matrix4().makeTranslation(0, hy, z1).multiply(new THREE.Matrix4().makeRotationX(0.98)).multiply(new THREE.Matrix4().makeTranslation(0, -hy, -z1)), U = M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.03, 0));
   const b = new Slots(), w = half(-1.4) - 0.02, L = z1 - z0, m = (z0 + z1) / 2, y0 = 0.4, top = at(S.yc, m) - 0.05, k = hi ? 12 : 7;
   b.ink2(RUBBER).face([-w, y0, z1], [w, y0, z1], [w, y0, z0], [-w, y0, z0]); b.ink2(TRIM); for (const s of [-1, 1]) b.face([s * w, y0, z0], [s * w, y0, z1], [s * w, top + 0.04, z1], [s * w, top + 0.02, z0]); b.face([-w, y0, z1], [w, y0, z1], [w, top + 0.04, z1], [-w, top + 0.04, z1]); b.face([-w, y0, z0], [w, y0, z0], [w, top - 0.03, z0], [-w, top - 0.03, z0]);
   b.ink2(METAL).box(0, top - 0.13, z0 + 0.09, w * 1.6, 0.2, 0.07, 0.01); b.ink2(TRIM).box(0, top - 0.02, z0 + 0.1, w * 1.7, 0.03, 0.12, 0.008);          // radiator and its shroud
@@ -83,12 +84,12 @@ function lift(geo, S, hi) {
 function proud(geo, level, all = 0) { const g = geo.clone(), P = g.attributes.position, N = g.attributes.normal, S = g.attributes.aS, k = level === 2 ? 1 : 1.7; for (let i = 0; i < P.count; i++) { const s = S.getX(i), x = P.getX(i), y = P.getY(i) - 0.55, z = P.getZ(i), out = N.getX(i) * x * 1.5 + N.getY(i) * y + N.getZ(i) * z < 0 ? -1 : 1, d = out * (all ? all * 0.012 : s === LENS ? 0.012 : s === HEAD || s === TAIL ? 0.02 : s === DRL ? 0.022 : 0) * k; if (d) P.setXYZ(i, P.getX(i) + N.getX(i) * d, P.getY(i) + N.getY(i) * d, P.getZ(i) + N.getZ(i) * d); } return g; }
 
 const WH = { gt: 'gt', box: 'box', long: 'box', coupe: 'gt', hatch: 'gt', cab: 'gt' };
-function carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
-  const S = BODY[kind], q = [0.18, 0.36, 0.55][level], c = buildCar(S, q, { driver: false }), list = []; let body = proud(c.body, level); const cab = kind === 'cab';
-  if (open) body = lift(body, S, level === 2); const drop = cab ? 0 : 0.035, D = new THREE.Matrix4().makeTranslation(0, -drop, 0); list.push([body, D, (s) => (s === RIM ? METAL : s)], [proud(c.glass, level, level ? 0.45 : 1), D, () => LENS]);
+function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
+  const S = BODY[kind], q = [0.18, 0.36, 0.55][level], c = yield* carSteps(S, q, { driver: false }), list = []; yield; let body = proud(c.body, level); yield; const cab = kind === 'cab';
+  if (open) body = yield* lift(body, S, level === 2); const drop = cab ? 0 : 0.035, D = new THREE.Matrix4().makeTranslation(0, -drop, 0); list.push([body, D, (s) => (s === RIM ? METAL : s)], [proud(c.glass, level, level ? 0.45 : 1), D, () => LENS]);
   const st = cab ? 0 : { gt: 0.42, box: -0.36, long: 0.3, coupe: 0.46, hatch: -0.3 }[kind], camber = cab ? 0 : 0.06, wq = [0, 0.18, 0.55][level];
   if (level) { const wg = buildWheel(c.wr, c.tw, wq, WH[kind]), cg = level === 2 && !cab ? buildCaliper(c.wr, c.tw) : null, E = new THREE.Euler(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); for (const [x, y, z, sg] of c.wheels) { E.set(0.4 + z, (sg < 0 ? Math.PI : 0) + (z < 0 ? st : 0), z < 0 ? 0 : 0, 'YXZ'); const M = new THREE.Matrix4().makeTranslation(x + sg * (cab ? 0 : 0.018), y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().compose(new THREE.Vector3(), Q.setFromEuler(E), one)); list.push([wg, M]); if (cg) { E.x = 0; list.push([cg, new THREE.Matrix4().makeTranslation(x + sg * 0.018, y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().makeRotationFromEuler(E))]); } } }
-  const b = new Slots(), ys = (z) => at(S.ys, z) - drop, seg = [6, 8, 14][level]; if (!level) for (const [x, y, z, sg] of c.wheels) b.at(x, y, z, 0, () => { b.ink2(RUBBER).lathe(0, 0, 0, [[c.wr, -c.tw / 2], [c.wr, c.tw / 2]], 10); const Y = -sg * (c.tw / 2 + 0.006), R = c.wr * 0.74; b.ink2(RIM); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + z, o = (e, q) => [Math.cos(a + e) * R * q, Y, Math.sin(a + e) * R * q]; b.face(...(sg < 0 ? [o(-0.6, 0.12), o(-0.2, 1), o(0.2, 1), o(0.6, 0.12)] : [o(0.6, 0.12), o(0.2, 1), o(-0.2, 1), o(-0.6, 0.12)])); } }, 0, Math.PI / 2);
+  yield; const b = new Slots(), ys = (z) => at(S.ys, z) - drop, seg = [6, 8, 14][level]; if (!level) for (const [x, y, z, sg] of c.wheels) b.at(x, y, z, 0, () => { b.ink2(RUBBER).lathe(0, 0, 0, [[c.wr, -c.tw / 2], [c.wr, c.tw / 2]], 10); const Y = -sg * (c.tw / 2 + 0.006), R = c.wr * 0.74; b.ink2(RIM); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + z, o = (e, q) => [Math.cos(a + e) * R * q, Y, Math.sin(a + e) * R * q]; b.face(...(sg < 0 ? [o(-0.6, 0.12), o(-0.2, 1), o(0.2, 1), o(0.6, 0.12)] : [o(0.6, 0.12), o(0.2, 1), o(-0.2, 1), o(-0.6, 0.12)])); } }, 0, Math.PI / 2);
   const Z1 = S.L / 2;
   if (kind === 'coupe') { // a ducktail and a tall wing on swan necks, side skirts, a lip
     b.ink2(TRIM); b.box(0, 1.17, Z1 - 0.16, 1.62, 0.022, 0.26, 0.008); for (const s of [-1, 1]) { b.box(s * 0.815, 1.13, Z1 - 0.14, 0.014, 0.17, 0.32, 0.005); b.bar([[s * 0.42, ys(Z1 - 0.35), Z1 - 0.36], [s * 0.42, 1.13, Z1 - 0.34], [s * 0.42, 1.19, Z1 - 0.22]], 0.013, 5); b.box(s * (at(S.hw, 0) - 0.02), S.sill - drop - 0.01, 0, 0.09, 0.03, 1.9, 0.01); } b.box(0, 0.09, -Z1 + 0.15, 1.22, 0.022, 0.3, 0.008);
@@ -100,7 +101,7 @@ function carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
     if (level === 2) { const gz = inv(S.roof, 1.2); b.ink2(TRIM).at(-0.42, 1.12, gz - 0.13, 0, () => b.box(0, 0, 0, 0.42, 0.18, 0.012), 0.62); letters(b, '空車', -0.42, 1.125, gz - 0.15, 0.15, LINE, -0.62); letters(b, 'タクシー', 0, ry + 0.075, 0.2 - 0.2, 0.085, RUBBER, 0.25); letters(b, 'タクシー', 0, ry + 0.075, 0.2 + 0.2, 0.085, RUBBER, 0.25, -1); }
     for (const s of [-1, 1]) { b.ink2(STRIPE); const x = (z) => s * (at(S.hw, z) + 0.006); for (let i = 0, n = 10; i < n; i++) { const a = -1.0 + (i / n) * 2.0, e = -1.0 + ((i + 1) / n) * 2.0, w = [x(a), x(e)]; b.face([w[0], 0.6, a], [w[1], 0.6, e], [w[1], 0.68, e], [w[0], 0.68, a]); } b.ink2(TRIM).bar([[s * 0.72, ys(-1.45), -1.5], [s * 0.78, ys(-1.45) + 0.17, -1.52]], 0.01, 5); b.box(s * 0.79, ys(-1.45) + 0.2, -1.52, 0.13, 0.1, 0.05, 0.02); }
   }
-  if (b.v) list.push([b.out()]); return { geo: weld(list), L: S.L, W: at(S.hw, S.zr), lamps: { head: c.lamps.head, tail: c.lamps.tail } };
+  yield; if (b.v) list.push([b.out()]); return { geo: weld(list), L: S.L, W: at(S.hw, S.zr), lamps: { head: c.lamps.head, tail: c.lamps.tail } };
 }
 
 // ---------------------------------------------------------------- a kei van: a tall small box, all corners rounded
@@ -175,9 +176,9 @@ const plain = (kind) => WORK.includes(kind) || kind === 'kei'; // one model for 
 const kindLamps = (p) => !WORK.includes(p.kind) || p.on > 0.5; // a lit bus at its stop has its cabin on, not its main beam
 const WORK = ['van', 'truck', 'bus'], workGeometry = (kind) => { const t = buildTraffic(kind); return { geo: t.body, L: t.L, W: t.W, lamps: t.lamps, both: 1 }; };
 const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
-const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, () => (kind === 'kei' ? keiGeometry(level) : kind === 'scooter' ? scooterGeometry(level) : kind === 'bike' ? bikeGeometry(level) : WORK.includes(kind) ? workGeometry(kind) : carGeometry(kind, level, open)));
+const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, () => (kind === 'kei' ? keiGeometry(level) : kind === 'scooter' ? scooterGeometry(level) : kind === 'bike' ? bikeGeometry(level) : WORK.includes(kind) ? workGeometry(kind) : finish(carGeometry(kind, level, open))));
 /** model every kind of car once, a step each: for a map that is built while somebody drives */
-export function* modelCars({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' || k === 'cab' || plain(k) ? [false] : [false, true]) { shape(k, level, open); yield; } }
+export function* modelCars({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' || k === 'cab' || plain(k) ? [false] : [false, true]) { const id = `${k}${level}${open ? 'o' : ''}`; if (BODY[k] && !cache.has(id)) { const made = yield* carGeometry(k, level, open); once(id, () => made); } else shape(k, level, open); yield; } }
 export const KINDS = ['gt', 'box', 'long', 'coupe', 'hatch', 'cab', 'kei', 'van', 'truck', 'bus', 'scooter', 'bike'];
 
 export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0, seed = 1, near, lamp = '#ffd9ae', lampLight = 0.75, walls = 0.9, dry = null } = {}) {

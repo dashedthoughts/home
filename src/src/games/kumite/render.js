@@ -1,7 +1,7 @@
 // NEON KUMITE · renderer. Reads the sim state, never writes it. Everything that moves is stepped once per sim frame, so test-hook advances are deterministic.
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
-import { makeStamp, makeCloth, stepCloth, clothLocal, FACES } from './figure.js';
+import { makeStamp, makeCloth, stepCloth, clothLocal, FACES, load } from './figure.js';
 import { makeAnimator, stillPose, breathe } from './anim.js';
 import { solve } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
@@ -35,7 +35,7 @@ export function createRenderer(canvas) {
     superT: 0, superBy: -1, superId: '', koT: 0, koWait: 0, koAt: null, training: null, seed: 1, drone: { x: 0, y: 0, cast: 0 }, cut: null,
   };
   function mkFR() { return { id: '', a: null, cloth: null, stamp: null, hpShown: 1, hpTrail: 1, trailHold: 0, meterShown: 0, face: { ...FACES.idle }, seen: -1 }; }
-  function bind(i, id) { const f = R.fr[i]; if (f.id !== id) { f.id = id; f.a = makeAnimator(id); f.cloth = makeCloth(id); f.stamp = f.stamp || makeStamp(); f.a.intro = R.intro === false ? 0 : 1; } return f; }
+  function bind(i, id) { const f = R.fr[i]; if (f.id !== id) { f.id = id; load(id); f.a = makeAnimator(id); f.cloth = makeCloth(id); f.stamp = f.stamp || makeStamp(); f.a.intro = R.intro === false ? 0 : 1; } return f; }
   const rnd = () => { R.seed = (R.seed * 16807) % 2147483647; return R.seed / 2147483647; };
 
   R.resize = (w, h, dpr) => {
@@ -157,7 +157,7 @@ export function createRenderer(canvas) {
     cam.x += (cx - cam.x) * (opts.snap ? 1 : 0.25); cam.scale = scale; cam.gy = gy; cam.W = W; cam.H = H; cam.t = R.t; cam.lowFx = R.lowFx;
     const shx = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0, shy = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0; R.shx = shx; R.shy = shy;
     const toS = (x, y) => [(x - cam.x) * scale + W / 2 + shx, gy - y * scale + shy];
-    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
+    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); if (!st.art || !st.art.ready) { ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); } drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
     if (R.empty) return; // the stage list shows the place, not the fight
     const sup = R.superT > 0;
     if (sup) superBack(S, W, H, toS);
