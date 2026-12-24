@@ -2,6 +2,7 @@
 // badge for the route (our own shape, nobody's emblem), arrows, distances, and the amber message board. All text comes from options.
 import * as THREE from 'three';
 import { Beams, Solids, Lamps, part } from './marks-lib.js';
+import { finish } from '../../batch.js';
 
 /** places a sign may name with one word: to: 'shibuya' */
 export const PLACES = {
@@ -140,9 +141,10 @@ const kit = () => ({ S: new Solids(), B: new Beams(), L: new Lamps(), signs: [] 
  * post: sign, bottom (height of its lower edge). lit: true hangs lamps on it.
  * sign: { kind: 'guide' | 'exit' | 'distance' | 'message' | 'km' | 'parking', to: 'shibuya' or jp + en, route: 'C1', arrow: 'up' | 'upleft' | ... | degrees | null, dist: '500 m', rows: [...], w, h }  blue: a town street, brown: a short cut
  */
-export function makeSigns({ list = [], quality = 'high', light = 1, haze = 1 } = {}) {
-  const q = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1, parts = list.map((o) => { const k = kit(); (o.type === 'post' ? post : gantry)(k, o, q); return [k, new THREE.Matrix4().makeRotationY(o.ry || 0).setPosition(...(o.at || [0, 0, 0]))]; });
-  const all = { signs: parts.flatMap(([k]) => k.signs) }, sheet = letter(all), S = new Solids(), B = new Beams(), L = new Lamps(); for (const [k, M] of parts) { S.append(k.S, M); B.append(k.B, M); L.append(k.L, M); }
+export const makeSigns = (o) => finish(signsSteps(o));
+export function* signsSteps({ list = [], quality = 'high', light = 1, haze = 1 } = {}) {
+  const q = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1, parts = []; for (const o of list) { const k = kit(); (o.type === 'post' ? post : gantry)(k, o, q); parts.push([k, new THREE.Matrix4().makeRotationY(o.ry || 0).setPosition(...(o.at || [0, 0, 0]))]); if (parts.length % 4 === 0) yield; } yield;
+  const all = { signs: parts.flatMap(([k]) => k.signs) }, sheet = letter(all), S = new Solids(), B = new Beams(), L = new Lamps(); yield; for (const [k, M] of parts) { S.append(k.S, M); B.append(k.B, M); L.append(k.L, M); } yield;
   const m = { haze, flood: [0.62 * light, 0.62 * light, 0.6 * light], floodDir: [0.2, -0.6, 0.7] };
   const p = part('road-signs', [S.mesh({ ...m, uniforms: { map: sheet.uniform }, key: 'signs' + sheet.tex.id, head: 'uniform sampler2D map;', look: LOOK }), B.mesh({ ...m, soft: q === 1 }), L.n ? L.mesh({ haze, gain: light }) : null], {}), free = p.dispose;
   p.dispose = () => { free(); sheet.free(); }; return p;
