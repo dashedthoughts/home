@@ -176,7 +176,7 @@ export const aliseo = {
 
     // ---------------------------------------------------------------- THE TAIL
     { const z = 2.2, y = 0.597, o = (k) => lin(0, 2 * PI, far(33, 13)).map((t) => { const cx = cos(t), sx = sin(t), yy = Math.sign(sx) * abs(sx) ** 0.55, xx = Math.sign(cx) * abs(cx) ** 0.4; return [xx * (0.17 + 0.018 * yy) * k , y + yy * 0.047 * (k - (1 - k) * 0.6), 0]; }), ring = (a, b, za, zb, s) => m.surf((i, t) => { const j = clamp(Math.round(i), 0, a.length - 1); return [mix(a[j][0], b[j][0], t), mix(a[j][1], b[j][1], t), mix(za, zb, t)]; }, a.map((_, i) => i), [0, 1], s), A = o(1), E = o(0.93), F = o(0.86);
-      ring(A, A, z - 0.12, z + 0.018, TRIM); ring(A, E, z + 0.018, z + 0.026, TRIM); ring(E, F, z + 0.026, z - 0.1, TRIM); m.box(0, y, z - 0.09, 0.33, 0.085, 0.005, RUBBER); for (const x of [-0.066, 0.066]) { m.cyl(x, y, z - 0.04, 0.0385, 0.0385, 0.11, METAL, 'z', far(20, 9), true); m.surf((a, k) => [x + cos(a) * (0.0385 - 0.006 * k), y + sin(a) * (0.0385 - 0.006 * k), z + 0.015], lin(0, 2 * PI, far(21, 10)), [0, 1], RIM); m.cyl(x, y, z - 0.03, 0.034, 0.034, 0.01, RUBBER, 'z', far(18, 9)); } lamps.pipe.push([0, y, z + 0.05]); }
+      ring(A, A, z - 0.12, z + 0.012, RUBBER); ring(A, E, z + 0.012, z + 0.018, RUBBER); ring(E, F, z + 0.018, z - 0.1, RUBBER); m.box(0, y, z - 0.09, 0.33, 0.085, 0.005, RUBBER); for (const x of [-0.066, 0.066]) { m.cyl(x, y, z - 0.04, 0.0385, 0.0385, 0.11, METAL, 'z', far(20, 9), true); m.surf((a, k) => [x + cos(a) * (0.0385 - 0.006 * k), y + sin(a) * (0.0385 - 0.006 * k), z + 0.015], lin(0, 2 * PI, far(21, 10)), [0, 1], RIM); m.cyl(x, y, z - 0.03, 0.034, 0.034, 0.01, RUBBER, 'z', far(18, 9)); } lamps.pipe.push([0, y, z + 0.05]); }
     plateText(c, [0, 0.385, 2.195], 'ALI-06', 0.34, 0.09, RIM + 0.1, RUBBER, { A: [[0, 0, 0, 1.3], [0, 1.3, 1, 2], [1, 2, 2, 1.3], [2, 1.3, 2, 0], [0, 0.72, 2, 0.72]] }, 0.0056); m.box(0, 0.385, 2.14, 0.35, 0.1, 0.09, RUBBER); // it stands clear of the panel above it, on a dark block
     m.mirrorX(() => {
       m.box(0.335, 0.4, 2.165, 0.15, 0.024, 0.02, TRIM, { ry: 0.05 }); m.box(0.335, 0.4, 2.1657, 0.128, 0.007, 0.01, TAIL + 0.14, { ry: 0.05 });
@@ -211,10 +211,10 @@ export function twin({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL }) {
   const TAU = PI * 2, R = rr - 0.014, near = q > 0.5; lathe([[h - 0.001, rr], [h - 0.004, rr - 0.012], [h - 0.016, R - 0.002]], RIM);
   const x = (t) => h - 0.052 + 0.046 * max(0, t) ** 1.8;
   for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
-    const a0 = (k / 5) * TAU, f = (t, v) => { const r = 0.036 + (R - 0.032) * t, w = mix(0.02, 0.036, ss(-0.05, 0.9, t)) * (1 + 0.35 * ss(0.86, 1, t)), sp = s * (0.0135 + 0.031 * max(0, t) ** 1.2), u = (v - 0.5) * w; return [x(t) - (v < 0.01 || v > 0.99 ? 0.004 : 0) - (v > 0.4 && v < 0.6 ? 0.009 * ss(0.05, 0.4, t) * (1 - 0.7 * ss(0.8, 1, t)) : 0), cos(a0) * r - sin(a0) * (sp + u), sin(a0) * r + cos(a0) * (sp + u)]; };
+    const a0 = (k / 5) * TAU, f = (t, v) => { const r = 0.036 + (R - 0.032) * t, w = mix(0.02, 0.032, ss(-0.05, 0.9, t)) * (1 + 0.4 * ss(0.86, 1, t)), sp = s * (0.0135 + 0.036 * max(0, t) ** 1.15), u = (v - 0.5) * w; return [x(t) - (v < 0.01 || v > 0.99 ? 0.004 : 0) - (v > 0.4 && v < 0.6 ? 0.009 * ss(0.05, 0.4, t) * (1 - 0.7 * ss(0.8, 1, t)) : 0), cos(a0) * r - sin(a0) * (sp + u), sin(a0) * r + cos(a0) * (sp + u)]; };
     const n = near ? 9 : 4; m.surf(f, lin(0, 1, n), near ? [0, 0.18, 0.5, 0.82, 1] : [0, 1], RIM); if (near) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.032 * e, p[1], p[2]]; }, lin(0, 1, n), [0, 1], RIM + 0.14);
   }
   m.cyl(h - 0.052, 0, 0, 0.045, 0.057, 0.03, RIM, 'x', 20); m.cyl(h - 0.034, 0, 0, 0.0225, 0.0265, 0.012, RIM + 0.05, 'x', 16); // the hub, closed with a plain cap
   if (q > 0.7) for (let k = 0; k < 5; k++) { const a = ((k + 0.5) / 5) * TAU; m.cyl(h - 0.042, cos(a) * 0.0365, sin(a) * 0.0365, 0.0055, 0.0055, 0.014, TRIM, 'x', 6); } void METAL;
 }
-twin.bed = 0.24; // how much darker the bed of the rim is than its face (vehicles.js, buildWheel)
+twin.bed = 2; // the bed of the rim is black (vehicles.js: buildWheel, SLOT.TRIM)
