@@ -1,3 +1,4 @@
+READY 6e162d5 the story pictures (style-4-story.webp): each night is one great black shape on a plain sky with small people, no paper outlines, no cartoon flames; close shots reframed. All five tests pass. media/kaze is smaller than at the start.
 READY 05e6e38 the first master, the brute and the bandit in torn cloth with real hands; the second master stalks. test.mjs and test-craft.mjs pass; the three site tests passed on the step before.
 READY 75acf84 the new run, ten great shapes behind the road, the long lens in standoffs. All five test files pass.
 
