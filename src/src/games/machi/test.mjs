@@ -148,7 +148,7 @@ const quads = (m) => m.ni / 6;
       // a cube face is two triangles on four vertices; rounded shapes (lanterns) own other runs of the index list, also in sixes
       let v = Infinity; for (let k = 0; k < 6; k++) v = Math.min(v, m.idx[q * 6 + k]);
       const id = m.dat[v * 4], f = m.dat[v * 4 + 1];
-      if (SHAPE[id] !== 0) continue;
+      if (SHAPE[id] !== 0 || m.dat[v * 4 + 3] >= 64) continue; // (64 and up: loose sheets of leaves, not cube faces)
       emitted++;
       const F = FACES[f];
       let cx = 0, cy = 0, cz = 0; for (let c = 0; c < 4; c++) { cx += m.pos[(v + c) * 3]; cy += m.pos[(v + c) * 3 + 1]; cz += m.pos[(v + c) * 3 + 2]; }

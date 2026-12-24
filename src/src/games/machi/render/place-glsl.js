@@ -50,7 +50,9 @@ void main(){
   float shape = floor(aDat.w / 64.0 + 0.01);
   vec3 cell = floor(p);
   float ph = cell.x * 1.7 + cell.z * 2.3 + cell.y * 0.7;
-  if (shape > 0.5 && shape < 1.5) { // a plant: the top leans with the wind
+  if (shape > 0.5 && shape < 1.5 && mod(aDat.w, 2.0) > 0.5) { // a loose sheet of leaves: it breathes
+    p += vec3(sin(uTime * 1.1 + p.y * 1.3 + p.z), sin(uTime * 0.9 + p.x * 1.7) * 0.6, cos(uTime * 1.3 + p.x + p.y)) * 0.045 * uSway;
+  } else if (shape > 0.5 && shape < 1.5) { // a plant: the top leans with the wind
     float h = fract(p.y);
     p.xz += vec2(sin(uTime * 1.7 + ph) + 0.4 * sin(uTime * 3.1 + ph * 2.0), cos(uTime * 1.3 + ph * 1.3)) * 0.06 * h * h * uSway;
   } else if (shape > 1.5 && shape < 2.5) { // cloth: hangs from its top edge, the hem swings most
@@ -85,13 +87,19 @@ void main(){
 // what the sun cannot reach: only depth is written, leaves keep their holes
 export const DEPTH_FRAG = /* glsl */`
 uniform vec4 uPal[96];
-varying vec3 vPos; varying float vId; varying float vFlags; varying vec3 vN;
-${P_COMMON}
+uniform sampler2D tN;
+varying vec3 vPos; varying float vId; varying float vFlags; varying float vFace; varying vec3 vN;
 void main(){
   int id = int(vId + 0.5);
   float pat = uPal[id].w;
-  float k = hash3(floor(vPos * 4.0 + vN * 0.01));
-  if (pat > 7.5 && pat < 8.5 && k < 0.3) discard;
+  int f = int(min(vFace, 5.0) + 0.5);
+  vec2 wuv = (f < 2) ? vPos.zy : (f < 4) ? vPos.xz : vPos.xy;
+  vec4 nC = texture2D(tN, wuv * 0.17);
+  vec4 nB = texture2D(tN, wuv * 0.5);
+  float fl = floor(vFlags + 0.5);
+  float tuftK = step(63.5, fl) * step(fl, 127.5) * mod(fl, 2.0);
+  float leaf = step(7.5, pat) * step(pat, 8.5);
+  if (leaf * tuftK > 0.5 && nC.g * 0.62 + nB.b * 0.38 < 0.5) discard;
   gl_FragColor = vec4(1.0);
 }
 `;
@@ -161,6 +169,8 @@ void main(){
   float fc = min(vFace, 6.0);
   int f = int(fc + 0.5);
   vec3 n = normalize(vN);
+  vec3 gN = normalize(cross(dFdx(vW), dFdy(vW)));
+  gN *= sign(dot(gN, cameraPosition - vW) + 0.00001);
   float fl = floor(vFlags + 0.5);
   float shape = floor(fl / 64.0 + 0.01);
   float bits = fl - shape * 64.0;
@@ -172,6 +182,8 @@ void main(){
   vec2 wuv = (f < 2) ? vPos.zy : (f < 4) ? vPos.xz : vPos.xy;
   bool side = f != 2 && f != 3;
   bool top = f == 2;
+  bool tuftB = shape > 0.5 && shape < 1.5 && mod(bits, 2.0) > 0.5;
+  if (pat == 4 && shape < 0.5) { n = gN; top = gN.y > 0.25; side = !top && gN.y > -0.5; } // roofs are drawn as true slopes
   float h = hash3(cell);
   // open edges of this face (set by the mesher): a real corner, a ledge, a foot on the ground, an eave overhead
   float eU0 = cube ? mod(bits, 2.0) : 0.0;
@@ -183,7 +195,7 @@ void main(){
   // the noise sheet, read up front: big blotches, fine tooth, long streaks down the wall
   vec4 nA = texture2D(tN, wuv * 0.0625 + vec2(0.37, 0.11) * fc);
   vec4 nB = texture2D(tN, wuv * 0.5);
-  vec4 nC = texture2D(tN, side ? vec2(wuv.x * 0.75, wuv.y * 0.05) : vec2(wuv.x * 0.05, wuv.y * 0.75));
+  vec4 nC = texture2D(tN, pat == 8 ? wuv * 0.17 : (f != 2 && f != 3) ? vec2(wuv.x * 0.75, wuv.y * 0.05) : vec2(wuv.x * 0.05, wuv.y * 0.75));
   float alongW = (f < 2) ? vPos.z : vPos.x;
   float tS = uTime * uFlicker;
   float seedS = hash2(vec2(floor(alongW / 3.0), 7.0));
@@ -241,35 +253,36 @@ void main(){
     col *= 1.0 - 0.4 * nail * near * float(side) * (1.0 - lacquer);
     col = mix(col, col * vec3(0.8, 0.86, 0.92) + 0.03, smoothstep(0.55, 0.9, nA.r) * 0.35 * (1.0 - lacquer)); // silvered by weather
     rough = 0.7; lip = 0.45;
-  } else if (pat == 4) { // roof tiles: rows of round tiles, each row with a lit lip over a dark gap
-    bool rowsAlongU = (eV0 + eV1) > (eU0 + eU1) - 0.5;
-    float across = rowsAlongU ? wuv.x : wuv.y;   // along the eave
-    float down = rowsAlongU ? uv.y : uv.x;       // across the step, toward the open edge
-    float dirDown = rowsAlongU ? (eV0 > 0.5 ? 1.0 : 0.0) : (eU0 > 0.5 ? 1.0 : 0.0);
-    if (dirDown > 0.5) down = 1.0 - down;
-    if (top || f == 3) {
+  } else if (pat == 4) { // roof tiles on a true slope: rows of round tiles, each row with a lit lip over a dark gap
+    vec2 sd = abs(gN.x) > abs(gN.z) ? vec2(sign(gN.x), 0.0) : vec2(0.0, sign(gN.z));          // downhill
+    float flat_ = 1.0 - smoothstep(0.08, 0.2, length(gN.xz));
+    if (flat_ > 0.5) sd = (eV0 + eV1) > (eU0 + eU1) - 0.5 ? vec2(0.0, eV0 > 0.5 ? -1.0 : 1.0) : vec2(eU0 > 0.5 ? -1.0 : 1.0, 0.0);
+    float across = dot(vPos.xz, vec2(sd.y, sd.x));
+    float down = dot(vPos.xz, sd);
+    if (top) {
       float ch = abs(fract(across * 3.0) - 0.5) * 2.0;        // 0 at the crown of a tile, 1 in the gutter between
       float crown = 1.0 - ch * ch;
       float row = fract(down * 2.0);                           // two rows of tile to a block
-      float lipT = smoothstep(0.86, 0.97, row);
-      float gapT = smoothstep(0.12, 0.0, row);
-      float tv = hash2(vec2(floor(across * 3.0), floor(down * 2.0) + cell.x * 7.0 + cell.z * 3.0 + cell.y));
-      col *= (0.55 + 0.6 * crown) * (0.84 + 0.3 * tv) * (0.9 + 0.2 * nB.r);
-      col *= 1.0 - 0.6 * gapT;
-      col += base * 0.9 * lipT * crown;
+      float lipT = smoothstep(0.8, 0.95, row);
+      float gapT = smoothstep(0.14, 0.0, row);
+      float tv = hash2(vec2(floor(across * 3.0), floor(down * 2.0)));
+      col *= (0.5 + 0.62 * crown) * (0.84 + 0.3 * tv) * (0.88 + 0.24 * nB.r);
+      col *= 1.0 - 0.62 * gapT * near;
+      col += base * (0.5 + 0.5 * near) * lipT * crown;
       col = mix(col, col * vec3(0.7, 0.85, 0.7) + vec3(0.0, 0.015, 0.0), smoothstep(0.6, 0.85, nA.g) * ch * 0.6); // moss in the gutters
-      gloss = 0.3 * crown;
-    } else { // the row of round tile ends you see from the street
-      float k = fract(across * 3.0) - 0.5;
-      float r = length(vec2(k, (uv.y - 0.62) * 0.75));
+      gloss = 0.32 * crown;
+    } else { // under the eave you see the row of round tile ends; a gable end is plain
+      float k = fract((f < 2 ? vPos.z : vPos.x) * 3.0) - 0.5;
+      float yy = fract(vPos.y * 2.0);
+      float r = length(vec2(k, (yy - 0.55) * 0.5));
       float disc = smoothstep(0.42, 0.36, r);
       float ring = smoothstep(0.06, 0.0, abs(r - 0.3));
-      col *= mix(0.42, 0.95, disc) * (0.85 + 0.25 * nB.r);
-      col *= 1.0 - 0.35 * ring * disc;
-      col += base * 0.5 * disc * smoothstep(0.1, 0.45, uv.y - 0.5 + 0.2);
-      gloss = 0.2 * disc;
+      float endRow = eV1 * step(0.5, lp.y);
+      vec3 ends = base * mix(0.4, 0.95, disc) * (0.85 + 0.25 * nB.r) * (1.0 - 0.35 * ring * disc) + base * 0.45 * disc * smoothstep(0.3, 0.75, yy);
+      col = mix(base * (0.5 + 0.2 * nB.r), ends, endRow);
+      gloss = 0.2 * disc * endRow;
     }
-    rough = 0.5; lip = 0.2;
+    rough = 0.5; lip = 0.0;
   } else if (pat == 5) { // corrugated tin: ribs, rust that starts at the fixings and runs down
     float u2 = side ? wuv.x : wuv.x;
     float rib = sin(u2 * 6.2831 * 4.0);
@@ -287,8 +300,8 @@ void main(){
     col *= (0.9 + 0.14 * sv) * (0.86 + 0.26 * nB.r) * (0.9 + 0.2 * nA.r);
     col = mix(col, col * 0.5, joint);
     col = mix(col, col * vec3(0.8, 0.9, 0.75), smoothstep(0.7, 0.9, nA.g) * joint); // a little green in the joints
-    float crack = smoothstep(0.012, 0.0, abs(nA.b - 0.5)) * step(0.72, sv);
-    col *= 1.0 - 0.3 * crack;
+    float crack = smoothstep(0.008, 0.0, abs(nA.r - 0.5)) * step(0.8, sv) * near;
+    col *= 1.0 - 0.2 * crack;
     gloss = 0.05; rough = 0.6; lip = 0.25;
   } else if (pat == 7) { // moss and grass
     col *= 0.7 + 0.6 * nB.g;
@@ -296,16 +309,17 @@ void main(){
     col = mix(col, col * vec3(0.6, 0.8, 0.7), smoothstep(0.55, 0.9, nA.g) * 0.6);
     if (side) col = mix(col, vec3(0.2, 0.15, 0.11) * (0.7 + 0.6 * nB.r), smoothstep(0.78, 0.6, lp.y + (nB.b - 0.5) * 0.25));
     rough = 0.3; lip = 0.0;
-  } else if (pat == 8) { // leaves and blossom: soft masses, a few round gaps, pale petals catching light; they stir
+  } else if (pat == 8) { // leaves and blossom: soft masses in three tones, pale petals catching light; they stir
     vec2 lw = wuv + vec2(sin(uTime * 1.3 + cell.y * 1.7 + wuv.y * 2.0), cos(uTime * 1.1 + cell.x)) * 0.02 * uFlicker;
     float k = hash2(floor(lw * 5.0) + cell.y);
-    if (shape > 0.5) { if (lp.y > 0.88 || (k < 0.22 && lp.y > 0.2)) kill = 1.0; }
-    float mass = smoothstep(0.25, 0.75, nA.r);                // big light and dark masses
-    float tuft = 1.0 - smoothstep(0.08, 0.5, nB.b);           // clusters: bright at the heart, dark between
-    col *= (0.62 + 0.42 * mass) * (0.72 + 0.5 * tuft);
-    col = mix(col, col * vec3(0.7, 0.66, 0.98), (1.0 - mass) * (1.0 - tuft) * 0.7);   // violet in the hollows
-    col += base * 0.3 * smoothstep(0.6, 0.8, nB.r) * tuft;                            // petals turned to the light
-    col *= 0.92 + 0.16 * k;
+    if (tuftB) { if (nC.g * 0.62 + nB.b * 0.38 < 0.5) kill = 1.0; }
+    else if (shape > 0.5) { if (lp.y > 0.88 || (k < 0.22 && lp.y > 0.2)) kill = 1.0; }
+    float lobe = nC.r + (nB.b - 0.5) * 0.22;                  // cloud-like lobes with scalloped edges
+    float t1 = smoothstep(0.4, 0.46, lobe), t2 = smoothstep(0.6, 0.66, lobe);
+    col = base * (0.5 + 0.3 * t1 + 0.3 * t2);
+    col = mix(col, col * vec3(0.74, 0.7, 1.0), (1.0 - t1) * 0.6);                   // violet in the hollows
+    col += base * 0.22 * smoothstep(0.7, 0.8, nB.a) * t1;                            // petals turned to the light
+    col *= tuftB ? 1.1 : 0.96;
     em *= uNight;
     aoMix = 0.5; rough = 0.0; lip = 0.0;
   } else if (pat == 10) { // neon tube
@@ -409,7 +423,7 @@ void main(){
   } else if (pat == 20) { // plaster: trowel sweeps, hairline cracks, a patch where it was mended
     float trowel = nA.b * 0.5 + nB.r * 0.5;
     col *= 0.9 + 0.16 * trowel;
-    col *= 1.0 - 0.12 * smoothstep(0.02, 0.0, abs(nA.r - 0.52)) * step(0.5, nA.g);
+    col *= 1.0 - 0.07 * smoothstep(0.012, 0.0, abs(nA.r - 0.52)) * step(0.62, nA.g) * near;
     col = mix(col, col * vec3(1.04, 1.02, 0.96) + 0.02, smoothstep(0.7, 0.72, nA.g) * 0.35);
     rough = 1.0; lip = 0.5;
   } else if (pat == 21) { // shoji: paper over a lattice, lamplight and moving shadows behind it

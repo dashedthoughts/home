@@ -1,6 +1,6 @@
 // MACHI chunk mesher: hidden-face culling, classic 4-level vertex AO, smooth coloured light, simple shapes.
 // Pure: returns typed arrays. Vertex = pos (3 f32) + dat (4 u8: id, face, ao, flags) + lit (4 u8: sky, r, g, b scaled 0..255).
-import { OPAQUE, SHAPE, TRANSPARENT, ID } from './blocks.js';
+import { OPAQUE, SHAPE, TRANSPARENT, ID, BLOCKS, PAT } from './blocks.js';
 import { CS } from './world.js';
 
 // face: 0 +X, 1 -X, 2 +Y, 3 -Y, 4 +Z, 5 -Z  => normal, origin offset, u, v (u x v = normal)
@@ -20,6 +20,13 @@ const WATER = ID.water, GLASS = ID.glass, CROSS = 8, CURTAIN = 9;
 // ground; 32: something overhangs it), shapes carry their kind in the top two bits (64 plant, 128 cloth, 192 lantern)
 const UVAX = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]];
 const F_PLANT = 64, F_CLOTH = 128, F_LANTERN = 192;
+// roof tiles are stored as steps and drawn as slopes: 1 a full block of roof, 2 a half block
+const ROOFY = new Uint8Array(256);
+for (const b of BLOCKS) if (b.pat === PAT.rooftile) ROOFY[b.id] = b.shape === 'cube' ? 1 : b.shape === 'slab' ? 2 : 0;
+// half done: on steep roofs the blocks under a half block still poke through the slope as small teeth. Off until slope() also lowers them.
+const SLOPE_ROOFS = false;
+const LEAFY = new Uint8Array(256);
+for (const b of BLOCKS) if (b.pat === PAT.leaf && b.shape === 'cube') LEAFY[b.id] = 1;
 
 class Buf {
   constructor(maxV) { this.pos = new Float32Array(maxV * 3); this.dat = new Uint8Array(maxV * 4); this.lit = new Uint8Array(maxV * 4); this.idx = new Uint32Array(maxV * 1.5); this.nv = 0; this.ni = 0; this.max = maxV; }
@@ -73,6 +80,17 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
     buf.nv += 4; buf.ni += 6;
   };
   const litB = new Uint8Array(16), aoB = new Uint8Array(4);
+  // ---- roofs: every corner of a roof's top sinks to the lowest roof that meets there, so steps become one slope ----
+  const colTop = (x, z, yr) => { for (let yy = yr + 2; yy >= yr - 2; yy--) { const r = ROOFY[blk(x, yy, z)]; if (r && yy >= 0) return yy + (r === 1 ? 1 : 0.5); } return 1e9; };
+  const cornerH = (px, pz, yr) => Math.min(colTop(px - 1, pz - 1, yr), colTop(px, pz - 1, yr), colTop(px - 1, pz, yr), colTop(px, pz, yr));
+  const slope = (buf, v0, y, topY) => {
+    for (let k = v0; k < buf.nv; k++) {
+      if (Math.abs(buf.pos[k * 3 + 1] - topY) > 1e-3) continue;
+      const px = buf.pos[k * 3], pz = buf.pos[k * 3 + 2];
+      if (px !== Math.round(px) || pz !== Math.round(pz)) continue;
+      const h = cornerH(px, pz, y); if (h < topY) buf.pos[k * 3 + 1] = h;
+    }
+  };
   // full-voxel face with AO + smooth light sampled in the neighbour layer
   const cubeFace = (buf, x, y, z, f, id, dy1) => {
     const F = FACES[f];
@@ -173,6 +191,19 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
       buf.nv += 4; buf.ni += 6;
     }
   };
+  // foliage does not end at the cube: a loose sheet of leaves stands off every open face and breaks the outline
+  const tuft = (buf, x, y, z, f, id) => {
+    const F = FACES[f], l = lit(x + F.n[0], y + F.n[1], z + F.n[2]);
+    const hsh = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791) ^ (f * 2654435761)) >>> 0;
+    const off = 0.16 + ((hsh & 255) / 255) * 0.2, grow = 0.34;
+    const v0 = buf.nv;
+    for (let c = 0; c < 4; c++) {
+      const [su, sv] = CORNERS[c];
+      const cu = su > 0 ? 1 + grow : -grow, cv = sv > 0 ? 1 + grow : -grow;
+      vert(buf, x + F.o[0] + F.u[0] * cu + F.v[0] * cv + F.n[0] * off, y + F.o[1] + F.u[1] * cu + F.v[1] * cv + F.n[1] * off, z + F.o[2] + F.u[2] * cu + F.v[2] * cv + F.n[2] * off, id, f, F_PLANT + 1, l);
+    }
+    tri(buf, v0, v0 + 1, v0 + 2); tri(buf, v0, v0 + 2, v0 + 3);
+  };
   const crossQuads = (buf, x, y, z, id) => {
     const l = lit(x, y, z);
     const P = [[0.15, 0.15, 0.85, 0.85], [0.85, 0.15, 0.15, 0.85]];
@@ -207,6 +238,7 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
         const buf = tr ? TR : OP;
         let top = 1;
         if (id === WATER && blk(x, y + 1, z) !== WATER) top = 0.82;
+        const v0 = buf.nv, leafy = LEAFY[id] === 1;
         for (let f = 0; f < 6; f++) {
           const F = FACES[f];
           const nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]);
@@ -214,8 +246,10 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
           if (tr && nb === id) continue;
           if (id === WATER && f !== 2 && nb === GLASS) continue;
           cubeFace(buf, x, y, z, f, id, top);
+          if (leafy && nb === 0 && f !== 3) tuft(buf, x, y, z, f, id);
         }
-      } else if (sh === 1) boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
+        if (SLOPE_ROOFS && ROOFY[id]) slope(buf, v0, y, y + 1);
+      } else if (sh === 1) { const v0 = OP.nv; boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0); if (SLOPE_ROOFS && ROOFY[id]) slope(OP, v0, y, y + 0.5); }
       else if (sh >= 2 && sh <= 5) {
         boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
         if (sh === 2) boxFaces(OP, x, y, z, id, 0, 0.5, 0, 1, 1, 0.5, 0);
