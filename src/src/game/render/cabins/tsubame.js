@@ -53,7 +53,7 @@ function build(D) {
     t.sweep([at(0.0, 0.112, 0.006), at(0.006, 0.108, -0.018), at(0.012, 0.101, -0.036)].map((p) => [...p, 1]), rrect(0.022, 0.017, 0.004, 2), DARK, { n: 6, up: up.toArray() }); t.turn(B(0.1), [[0.0112, 0], [0.0168, 0.0006], [0.0168, 0.0215], [0.0112, 0.022]], DARK, { seg: 20 });
     { const c = [at(0.013, 0.098, -0.034), at(0.014, 0.124, -0.054), at(0.015, 0.142, -0.068)]; t.tube([[...c[0], 0.0085, 0.0085], [...c[1], 0.0095, 0.0095], [...c[2], 0.0085, 0.0085]], METAL, 5, 14); t.tube([[...c[2], 0.006, 0.006], [...at(0.0155, 0.147, -0.072), 0.0062, 0.0062], [...at(0.0155, 0.15, -0.074), 0.0002, 0.0002]], GOLD, 3, 10);
       // the braided hose, down through the middle between the forks; and the cup with its fluid, upright, on a stay of its own
-      t.tube([[...at(0.0155, 0.146, -0.071), 0.0036, 0.0036], [s * 0.118, -0.028, -0.092, 0.0034, 0.0034], [s * 0.072, -0.018, -0.108, 0.0034, 0.0034], [s * 0.03, -0.06, -0.106, 0.0034, 0.0034], [s * 0.02, -0.14, -0.09, 0.0034, 0.0034]], EDGE, 18, 8);
+      t.tube([[...at(0.0155, 0.146, -0.071), 0.0036, 0.0036], [s * 0.134, -0.024, -0.075, 0.0034, 0.0034], [s * 0.088, -0.036, -0.071, 0.0034, 0.0034], [s * 0.06, -0.08, -0.08, 0.0034, 0.0034], [s * 0.058, -0.17, -0.105, 0.0034, 0.0034]], EDGE, 18, 8);
       const r = s > 0 ? 0.0195 : 0.0145, h = s > 0 ? 0.032 : 0.025, R = V(...c[1]).add(V(s * 0.002, 0.027, 0.012)), up3 = mat4(R.x, R.y, R.z, -Math.PI / 2 + 0.12);
       t.turn(up3, [[0.0001, 0, DARK], [r * 0.8, 0, DARK], [r * 0.94, 0.002, CUP], [r, 0.005, CUP], [r, h * 0.42, CUP], [r, h * 0.42 + 0.0002, GLOSS], [r, h - 0.009, GLOSS], [r * 1.1, h - 0.0085, DARK], [r * 1.1, h - 0.001, DARK], [r * 1.04, h, DARK], [r * 0.72, h, DARK], [r * 0.7, h - 0.0008, METAL], [0.0001, h - 0.0008, METAL]], DARK, { seg: 24 }); for (const q of [1, -1]) t.bolt(on(up3, q * r * 0.42, 0, h - 0.0008), 0.0026, DARK);
       t.tube([[R.x, R.y + 0.001, R.z, 0.0042, 0.0042], [R.x - s * 0.002, R.y - 0.012, R.z - 0.006, 0.004, 0.004], [...at(0.018, 0.112, -0.044), 0.004, 0.004]], RUBBER, 6, 8); }
@@ -62,7 +62,7 @@ function build(D) {
       const turn = s > 0 ? Math.PI / 2 : -Math.PI / 2, P = (a, b) => on(F, a, b, 0.0006, 0, 0, turn); // the keys stand upright for the rider
       if (s > 0) { t.key(P(0.0105, 0), 0.0165, 0.0085, { slot: HOT, out: 0.0042 }); t.key(P(0, 0), 0.018, 0.0075, { out: 0.0028, mark: KNOB }); t.turn(on(F, -0.0105, 0, 0.0004), [[0.0052, 0], [0.0052, 0.0026], [0.0044, 0.0032], [0.0001, 0.0032]], ACCENT, { seg: 16 }); }
       else { t.key(P(0.0112, 0), 0.0165, 0.007, { out: 0.0032, mark: LED }); t.key(P(0.0005, 0.0052), 0.0085, 0.009, { out: 0.0026, mark: KNOB }); t.key(P(0.0005, -0.0052), 0.0085, 0.009, { out: 0.0026, mark: KNOB }); t.turn(on(F, -0.0108, 0, 0.0004), [[0.0058, 0], [0.0058, 0.0014], [0.0038, 0.002], [0.0036, 0.0052], [0.0028, 0.006], [0.0001, 0.006]], METAL, { seg: 14 }); }
-      t.tube([[...at(-0.012, 0.092, 0.006), 0.0042, 0.0042], [...at(-0.016, 0.15, -0.012), 0.004, 0.004], [s * 0.07, -0.05, -0.062, 0.004, 0.004], [s * 0.035, -0.13, -0.07, 0.004, 0.004]], RUBBER, 14, 7); }
+      t.tube([[...at(-0.012, 0.092, 0.006), 0.0042, 0.0042], [...at(-0.016, 0.15, -0.012), 0.004, 0.004], [s * 0.085, -0.055, -0.056, 0.004, 0.004], [s * 0.058, -0.16, -0.056, 0.004, 0.004]], RUBBER, 14, 7); }
     // the bow that keeps another bike's bar out of the lever
     t.sweep([[-0.0, -0.085, 0.001], [0.001, -0.1, -0.02], [0.004, -0.1, -0.05], [0.006, -0.082, -0.077], [0.007, -0.05, -0.083]].map((p) => [...at(...p), 1]), fillet([[-0.0032, -0.0075], [0.0032, -0.0075], [0.0032, 0.0075], [-0.0032, 0.0075]], 0.0024, 2), CARBON, { n: 16, up: up.toArray(), cap: 0.002 });
     wrists.push(glove(t, M)); elbows.push(V(s * 0.46, 0.9, 0.17));
@@ -80,7 +80,7 @@ function build(D) {
   for (const a of [-0.86, -0.5, 0.5, 0.86]) { const p = glassAt(a, 0.09), n = V(p[0], 0.05, p[2] + 0.45).normalize(); m.turn(mat4(p[0], p[1], p[2], 0, Math.atan2(-n.x, -n.z)), [[0.007, -0.001], [0.007, 0.0012], [0.005, 0.0028], [0.0001, 0.0028]], DARK, { seg: 12 }); }
 
   // ---- inside the fairing: a carbon panel down each side, the painted shoulder outside it, one lip between them
-  const T = lin(0, 1, 20), sideLip = spline([[0.02, 1.012, -0.842], [0.1, 1.007, -0.812], [0.158, 0.994, -0.72], [0.19, 0.972, -0.61], [0.2, 0.93, -0.5], [0.2, 0.86, -0.38], [0.19, 0.78, -0.24]]), deep = spline([[0.02, 1.004, -0.8], [0.06, 1.0, -0.76], [0.088, 0.985, -0.68], [0.1, 0.96, -0.6], [0.108, 0.91, -0.5], [0.12, 0.83, -0.38], [0.12, 0.76, -0.24]]), out = spline([[0.02, 0.985, -0.88], [0.128, 0.972, -0.858], [0.205, 0.955, -0.74], [0.243, 0.915, -0.61], [0.258, 0.85, -0.5], [0.262, 0.76, -0.38], [0.25, 0.68, -0.24]]);
+  const T = lin(0, 1, 20), sideLip = spline([[0.02, 1.012, -0.842], [0.1, 1.007, -0.812], [0.158, 0.994, -0.72], [0.19, 0.972, -0.61], [0.2, 0.93, -0.5], [0.2, 0.86, -0.38], [0.19, 0.78, -0.24]]), deep = spline([[0.02, 1.004, -0.8], [0.06, 1.0, -0.76], [0.1, 0.985, -0.69], [0.14, 0.95, -0.6], [0.152, 0.89, -0.5], [0.154, 0.81, -0.38], [0.14, 0.74, -0.24]]), out = spline([[0.02, 0.985, -0.88], [0.128, 0.972, -0.858], [0.205, 0.955, -0.74], [0.243, 0.915, -0.61], [0.258, 0.85, -0.5], [0.262, 0.76, -0.38], [0.25, 0.68, -0.24]]);
   for (const s of [1, -1]) { const X = (p) => [s * p[0], p[1], p[2]];
     m.loft(T.map((q) => { const a = X(sideLip(q)), b = X(deep(q)); return lin(0, 1, 6).map((k) => [mix(a[0], b[0], k), mix(a[1], b[1], k) - 0.018 * Math.sin(Math.PI * k), mix(a[2], b[2], k)]); }), CARBON);
     m.loft(T.map((q) => { const a = X(sideLip(q)), b = X(out(q)); return lin(0, 1, 7).map((k) => [mix(a[0], b[0], k) + s * 0.014 * Math.sin(Math.PI * k), mix(a[1], b[1], k) + 0.014 * Math.sin(Math.PI * k), mix(a[2], b[2], k)]); }), BODY, { hard: 80 });
@@ -93,7 +93,7 @@ function build(D) {
     { const st = mir.p.length / 3, g = o.map(([x, y]) => [x * 0.94 + s * 0.0004, y * 0.88]), uv = s > 0 ? [0.56, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.44, 0.9], v = V(); for (const [x, y] of [[s * 0.008, 0], ...g]) { v.set(x, y, -0.0015).applyMatrix4(Q); mir.p.push(v.x, v.y, v.z); mir.u.push(mix(uv[0], uv[2], (x + 0.09) / 0.18), mix(uv[1], uv[3], (y + 0.036) / 0.072)); } for (let i = 0; i < g.length; i++) mir.i.push(st, st + 1 + i, st + 1 + ((i + 1) % g.length)); }
   }
   // the floor of it, dark, from the nose back under the tank: looms and ducts live there
-  m.surf((x, q) => [x * mix(0.05, 0.15, ss(0, 0.4, q)), mix(0.985, 0.72, ss(0, 0.8, q)) - 0.02 * (1 - x * x), mix(-0.8, -0.2, q)], lin(-1, 1, 7), lin(0, 1, 9), RUBBER);
+  m.loft(T.map((q) => { const [x, y, z] = deep(q), f = 0.02 + 0.13 * ss(0.05, 0.6, q); return [[-1, 0], [-0.97, 0.7], [-0.9, 1], [-0.45, 1.05], [0, 1.05], [0.45, 1.05], [0.9, 1], [0.97, 0.7], [1, 0]].map(([a, b]) => [a * x, y - b * f, z]); }), RUBBER);
 
   // ---- the display on its bracket: one carbon plate, two legs down to the nose
   const G = mat4(0, 1.142, -0.578, -0.36), GW = 0.252, GH = 0.126; m.plate(on(G, 0, 0, 0.001), rrect(GW + 0.014, GH + 0.014, 0.011, 5), 0.013, DARK, { bevel: 0.0022 }); m.face(on(G, 0, 0, 0.0012), rrect(GW + 0.008, GH + 0.008, 0.0085, 5), GLOSS); panel(scr, on(G, 0, 0, 0.0018), GW, GH, area(0, 0, CW, CH), 0, 0.006);
@@ -126,7 +126,7 @@ function face({ g, T, hot, clamp }, d) {
   for (let i = 0; i <= 16; i += 2) T(String(i), X + 10 + (i / 16) * (W - 24), 124, 30, i > 13 ? '#ff6a62' : GREY, 'center', 600);
   // the gear, in a frame that lights up with "change up now"
   const G = now || d.line; g.lineWidth = 7; g.strokeStyle = G; if (now) box(28, 158, 176, 226, G); else g.strokeRect(31.5, 161.5, 169, 219); T(String(d.gear), 116, 280, 236, now ? '#05070b' : INK);
-  T(String(d.speed), 664, 280, 292, INK, 'right'); T(d.unit, 684, 350, 48, GREY, 'left', 600);
+  T(String(d.speed), 676, 280, 278, INK, 'right'); T(d.unit, 690, 350, 45, GREY, 'left', 600);
   if (now) T('CHANGE UP', 1000, 178, 50, now, 'right'); else { T('LEAN', 806, 178, 34, GREY, 'left', 600); T(`${Math.min(64, Math.round((Math.atan(Math.abs(d.lat) / 9.81) * 180) / Math.PI))}°`, 1000, 176, 52, INK, 'right'); }
   // the bottle and the tyres
   const row = (y, name, k, c) => { T(name, 806, y, 34, GREY, 'left', 600); box(806, y + 22, 194, 18, DIM); box(806, y + 22, 194 * clamp(k, 0, 1), 18, c); };
