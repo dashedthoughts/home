@@ -33,6 +33,7 @@ export const HOW = [
 
 // ---------------------------------------------------------------- one against one
 export const DUEL = {
+  ways: { otto: 'Waits for your mistake', mira: 'Lives in your slipstream', kurogane: 'Brakes last, shuts the door' }, // how each of them races (racers.js), in a line
   yes: 'Race', no: 'Drive on', length: '{km} km, ends {ends}', win: 'Beaten here', best: 'Best {t}',
   roll: 'Roll up beside {who}', toStart: 'Start in {n}', toGo: 'Finish in {n}', level: 'Side by side', lead: 'You lead by {n} m', trail: '{who} leads by {n} m',
   home: '{who} is through the gate', soon: ['{who} got there first', 'You have {n} seconds to finish'],

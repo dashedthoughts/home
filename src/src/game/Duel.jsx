@@ -27,6 +27,7 @@ export const Offer = forwardRef(function Offer({ duel, touch, hold, onNo }, ref)
       <RouteMap route={r} />
       <div className="rl-duel__txt">
         <h2>{title(who)}<small>{CARS[duel.car].name}</small></h2>
+        <p className="rl-duel__way">{DUEL.ways[duel.rid]}</p>
         <p><b>{r.name}</b><span>{fill(DUEL.length, { km: a.km, ends: r.ends })}</span></p>
         <p className="rl-duel__win">{DUEL.win}<Beaten n={bits(rec?.beat || 0)} />{rec?.t > 0 && <span>{fill(DUEL.best, { t: clock(rec.t) })}</span>}</p>
       </div>
