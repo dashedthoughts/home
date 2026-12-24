@@ -211,6 +211,9 @@ C['parry3'] = act([(0, mk(K, y=29, x=-2, ra=16, sa=124)), (1, mk(SLIDE, y=28, sa
 C['hit'] = act([(0, mk(BLOWN, y=38, x=-5, sb=-20, pitch=-16, ra=14, sa=50)), (1, BLOWN), (2.4, still(BLOWN, x=-3, y=-1.5, sb=-6, ra=10, la=12, sa=10)), (6, still(BLOWN, x=-3, y=-2.4, sb=-4, ra=6, la=8, sa=8)), (9.5, mk(FOLD, F(26, -40, 0, -30), y=26, x=-8, pitch=36, sb=30, hp=22, two=.4, ra=-54, sa=0)), (15, mk(G, mood=0.))], 16, seg=[(2, .03), (5, .16), (9, .17)], b=mk(G, mood=0.))
 C['hit2'] = act([(0, mk(PITCHED, x=6, y=34, pitch=30, sb=-14)), (1, PITCHED), (2.4, still(PITCHED, x=3, y=-2, pitch=5)), (6, still(PITCHED, x=3, y=-3.4, pitch=6, hp=8, ra=-8, la=-8)), (9.6, mk(G, F(38, -30, 0, -60), y=24, x=6, pitch=42, sb=28, hp=14, ra=250, sa=290, two=.3, mood=.8)), (15, mk(G, ra=308, sa=382, mood=0.))], 16, seg=[(2, .03), (5, .16), (9, .17)], b=mk(G, mood=0.))
 C['hit3'] = act([(0, mk(FOLD, y=38, x=-11, pitch=36, sb=34, hp=16, ra=-20, sa=10)), (1, FOLD), (2.6, still(FOLD, x=-2, y=-3, sb=5, hp=5)), (6.4, still(FOLD, x=-1, y=-7, sb=3, hp=8, ra=-18, la=-24, rfp=-20)), (10, mk(G, F(28, -36, 0, -40), y=26, x=-5, pitch=38, sb=32, hp=18, two=.4, ra=-56, sa=0, mood=.6)), (15, mk(G, mood=0.))], 16, seg=[(2, .03), (5, .16), (9, .17)], b=mk(G, mood=0.))
+C['slash1']['swap'] = {7: 8}      # in drawing 7 the scarf falls behind his leg and is up again in the next
+# thrown back he comes forward again by way of two drawings, he is not there at once
+for nm in ('hit', 'hit2'): C[nm]['at'] = [(1, .06), (4, .13), (7, .02), (8, .02), (9, .04), (11, .035), (13, .035), (15, .02)]
 # ---- the end: thrown back; one step; the sword is a stick now; and then it is not enough
 KN = mk(G, F(22, -34, 0, -80, 10, 8), y=21, x=-6, yaw=40, st=-6, pitch=22, sb=36, hp=44, hy=16, hr=6, ra=-24, rr=26, rs=4, sa=-84, ss=4, two=0., lopen=0., la=-70, lr=16, ls=4, le=10, rk=28, lk=6, mood=1.)
 LIE = mk(G, F(-38, -40, -86, -88, 1, 1), y=7.8, x=12, pitch=85, sb=3, yaw=30, st=-8, hp=85, hy=10, hr=0, ra=-6, rr=26.5, rs=6, sa=-1, ss=0, two=0., la=-40, lr=14, ls=2, le=16, re=14, mood=0.)
@@ -297,6 +300,7 @@ C['gale0']['poses'][-1].update(S); C['gale0']['poses'][0].update(S)
 FU = mk(G, F(28, -35, 10, -20), y=35, x=-7, yaw=46, st=-12, pitch=-10, sb=-14, ra=98, rr=24, rs=4, re=46, sa=162, ss=10, **ONE, la=-120, lr=23, ls=-4, le=16, hp=8, lk=24)
 FD = mk(G, F(33, -36, 0, -46), y=31, x=1, yaw=10, st=20, pitch=34, sb=18, ra=-40, rr=28.4, rs=8, re=8, sa=-20, ss=38, **ONE, la=-140, lr=26, ls=-6, le=12, hp=14, lens=.7)
 C['chiburi'] = act([(0, G), (3, mk(FU, ra=30, sa=100, y=33)), (4.6, FU), (6, still(FU, y=-.8, sa=6)), (7, FD), (8.2, still(FD, y=-1.4, sa=-4, sb=3)), (10, FD), (17.4, still(FD, y=-.6, hp=3)), (25, G)], 26, seg=[(6, .17), (3, .06), (9, .40), (8, .27)], a=G, b=G, ev=7)
+C['chiburi']['at'] = [(1, .06), (2, .04), (4, .04), (5, .05), (9, .084), (14, .42), (20, .07), (22, .07), (25, .07)]      # the blade is on its way up before it is flung down
 
 # ---- how he stands when it is over
 # down on one knee with the blade still out behind him, the hat between him and what he has done
@@ -405,7 +409,7 @@ def finish():
 finish()
 FLOW = 'jump swjump land swland dodge back dash dashend airend swstop swstop2 slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash heavy heavy2 counter counter2 hit hit2 hit3 parry parry2 parry3 block block2 block3 guardin turn idle guardidle guard'.split()
 # and what carries him from one move into another is painted thirty times a second, twice as often as that; a blow comes home at twenty-four
-RATES = {**{k: 24. for k in 'slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash'.split()}, **{k: 30. for k in 'start stop stop2 stop3 stop4 wheel turn swturn swstart swstop swstop2 swstop3 swstop4 jump swjump land swland dodge back dash dashend airend guardin'.split()}}
+RATES = {**{k: 24. for k in 'slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash'.split()}, 'gale': 16., 'gale0': 16., **{k: 30. for k in 'start stop stop2 stop3 stop4 wheel turn swturn swstart swstop swstop2 swstop3 swstop4 jump swjump land swland dodge back dash dashend airend guardin'.split()}}
 REST_IN = {**{k: 'idle' for k in 'land stop stop2 stop3 stop4 turn'.split()}, **{k: 'guardidle' for k in 'swland dodge back dashend airend swstop swstop2 swstop3 swstop4 swturn slash1 slash2 slash3 slash1b slash2b slash3b slashrun heavy heavy2 counter counter2 hit hit2 hit3 block block2 block3 parry parry2 parry3'.split()}}
 # from any place in his stride into a move: two or three drawings on the way, from each quarter of the stride. (from, into, how far into that move they lead, how many, seconds each)
 VIA = [('run', 'jump', .055, 2, .025), ('run', 'guardin', .06, 2, .025), ('stalk', 'swjump', .055, 2, .025), ('run', 'dodge', .055, 2, .025), ('run', 'slashrun', .04, 2, .02), ('runsword', 'slashrun', .04, 2, .02), ('runsword', 'dodge', .055, 2, .025), ('runsword', 'guardin', .06, 2, .025), ('runsword', 'swjump', .055, 2, .025),
