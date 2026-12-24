@@ -83,7 +83,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
     const room = garage ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose }; fit(); set.mm = start.mm;
   }
   /** the lens that has the whole car in the first picture, on a phone held either way */
-  function fit() { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); start.mm = clamp(Math.round(a < 1 ? (18 * start.dist * a) / 2.3 : (18 / a) * (start.dist / 1.5)), 24, 50); }
+  function fit() { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); start.mm = clamp(Math.round(a < 1 ? (18 * start.dist * a) / 2.75 : (18 / a) * (start.dist / 1.5)), 20, 50); }
   const wetNow = () => (garage ? S.wetNow : set.weather === 'rain' && !S.tunnel);
   /** the night as it stands, from here. The one thing of the drive that is touched is whether it rains, and it is put back at once */
   function look() { const w = S.wetNow, dt = dressed ? 1e-7 : 0; if (set.weather !== was.weather) S.wetNow = wetNow(); try { K.still(dt); } finally { S.wetNow = w; } dressed = true; }
