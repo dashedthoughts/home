@@ -1,7 +1,8 @@
 // NEON KUMITE · renderer. Reads the sim state, never writes it. Everything that moves is stepped once per sim frame, so test-hook advances are deterministic.
+import { brush, burst, impact, inked } from './hits.js';
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
-import { makeStamp, makeCloth, stepCloth, clothLocal, FACES } from './figure.js';
+import { makeStamp, makeCloth, stepCloth, clothLocal, FACES, load } from './figure.js';
 import { makeAnimator, stillPose, breathe } from './anim.js';
 import { solve } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
@@ -35,7 +36,7 @@ export function createRenderer(canvas) {
     superT: 0, superBy: -1, superId: '', koT: 0, koWait: 0, koAt: null, training: null, seed: 1, drone: { x: 0, y: 0, cast: 0 }, cut: null,
   };
   function mkFR() { return { id: '', a: null, cloth: null, stamp: null, hpShown: 1, hpTrail: 1, trailHold: 0, meterShown: 0, face: { ...FACES.idle }, seen: -1 }; }
-  function bind(i, id) { const f = R.fr[i]; if (f.id !== id) { f.id = id; f.a = makeAnimator(id); f.cloth = makeCloth(id); f.stamp = f.stamp || makeStamp(); f.a.intro = R.intro === false ? 0 : 1; } return f; }
+  function bind(i, id) { const f = R.fr[i]; if (f.id !== id) { f.id = id; load(id); f.a = makeAnimator(id); f.cloth = makeCloth(id); f.stamp = f.stamp || makeStamp(); f.a.intro = R.intro === false ? 0 : 1; } return f; }
   const rnd = () => { R.seed = (R.seed * 16807) % 2147483647; return R.seed / 2147483647; };
 
   R.resize = (w, h, dpr) => {
@@ -43,7 +44,7 @@ export function createRenderer(canvas) {
     R.portrait = h > w * 1.05; R.stage = null; // rebuild layers at the new resolution
   };
   R.setStage = (id) => { if (R.stageId !== id) { R.stageId = id; R.stage = null; } };
-  R.reset = () => { const st = R.fr.map((f) => f.stamp); R.fr = [mkFR(), mkFR()]; R.fr.forEach((f, i) => { f.stamp = st[i]; }); R.fx.length = 0; R.ann = R.held = null; R.koWait = 0; R.koAt = null; R.boxHop = R.boxGlow = 0; R.combo = [null, null]; R.superT = 0; R.koT = 0; R.cam.shake = 0; R.cam.zoom = 1; R.cam.zv = 0; R.cam.push = R.cam.pv = 0; R.cam.focus = 0; };
+  R.reset = () => { const st = R.fr.map((f) => f.stamp); R.fr = [mkFR(), mkFR()]; R.fr.forEach((f, i) => { f.stamp = st[i]; }); R.fx.length = 0; R.imp = null; R.ann = R.held = null; R.koWait = 0; R.koAt = null; R.boxHop = R.boxGlow = 0; R.combo = [null, null]; R.superT = 0; R.koT = 0; R.cam.shake = 0; R.cam.zoom = 1; R.cam.zv = 0; R.cam.push = R.cam.pv = 0; R.cam.focus = 0; };
 
   // ---------------------------------------------------------- events → effects (called once per sim frame)
   R.onEvents = (S, events, audio) => {
@@ -57,6 +58,7 @@ export function createRenderer(canvas) {
           // one thin mark per hit, in the air between the two of them: level with the striking limb, on the near edge of the body, never on it
           const limb = att.st === 'atk' && af.a.limbOf(att.mv), edge = def.x - side * FIGHTERS[def.id].hw * 0.95; let y = e.y; if (limb && !e.seq) y = clamp(att.y + af.a.limbAt(att.mv, limb)[1] * af.a.sc, 14, def.y + FIGHTERS[def.id].hh - 14); if (e.seq) y = def.y + 60 + rnd() * 50;
           mark(edge + (vf.a.off || 0), y, e.str, e.counter ? '#ff6a4d' : '#ffe27a', side);
+          vf.kick = side * [0.5, 1, 2, 3][e.str] * 0.55; af.kick = side * 0.35; if (e.str >= 2 && !e.seq && !R.reduced && !(R.imp && R.imp.t < 24)) R.imp = { x: edge, y, t: 0, dir: side, hard: (e.str > 2 || def.hp <= 0) && R.frame - (R.paper || -999) > 150, n: R.frame }; if (R.imp && R.imp.t === 0 && R.imp.hard) R.paper = R.frame; // the pale one is rare: never a flicker
           if (!R.reduced) { R.cam.shake = Math.max(R.cam.shake, [0.6, 1.4, 2.6, 4][e.str] * (e.seq ? 0.6 : 1)); R.cam.pv += side * [0.4, 1, 2, 3][e.str]; if (e.str >= 2) R.cam.zv += e.str * 0.004; }
           audio && audio.hit(e.str, e.counter); stageEvent(R.stage, 'hit', e.str, e.x);
           break;
@@ -93,13 +95,14 @@ export function createRenderer(canvas) {
   function announce(s, sub, life) { R.ann = { s, sub, t: 0, life }; }
   // the body is on the ground: now the letters, the crowd and the falling notes, all together
   function koLand(S, audio) { R.koWait = 0; R.koT = 1; if (R.box && R.box.last && R.box.who !== 'rin' && S.f[0].wins === 1 && S.f[1].st === 'dead') R.boxGlow = 130; audio && audio.koLand(); stageEvent(R.stage, 'ko', 3, 550); }
-  function mark(x, y, str, col, dir) { R.fx.push({ k: 'mark', x, y, life: [4, 5, 6, 7][str], t: 0, r: [15, 21, 30, 40][str], col, a: (dir || 1) * (0.16 + (rnd() - 0.5) * 0.3) }); }
+  function mark(x, y, str, col, dir) { R.fx.push({ k: 'mark', x, y, life: [6, 7, 9, 11][str], t: 0, r: [12, 16, 22, 28][str], col, dir: dir || 1, n: R.frame, a: (dir || 1) * (0.16 + (rnd() - 0.5) * 0.3) }); }
   function dust(x, n, s, dir = 0) { if (R.lowFx) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1; R.fx.push({ k: 'dust', x: x + sd * (8 + rnd() * 14), y: 2, vx: sd * (0.6 + rnd() * 1.6) * s + dir * 1.6, vy: rnd() * 0.5 * s, life: 14 + rnd() * 8, t: 0, r: (3 + rnd() * 3.4) * s }); } }
 
   // advance render-only state one sim frame (deterministic with the sim)
   R.tick = (S) => {
     R.frame++; const cam = R.cam;
     for (let i = R.fx.length - 1; i >= 0; i--) { const p = R.fx[i]; p.t++; if (p.vx != null) { p.x += p.vx; p.y += p.vy; p.vx *= 0.9; p.vy *= 0.95; } if (p.t >= p.life) R.fx.splice(i, 1); }
+    if (R.imp && ++R.imp.t > 40) R.imp = null;
     if (R.ann) { R.ann.t++; if (R.ann.t > R.ann.life) R.ann = null; }
     for (let i = 0; i < 2; i++) if (R.combo[i]) { R.combo[i].t++; if (R.combo[i].done && R.combo[i].t > 70) R.combo[i] = null; }
     cam.shake *= 0.82; if (cam.shake < 0.2) cam.shake = 0;
@@ -119,7 +122,7 @@ export function createRenderer(canvas) {
     S.f.forEach((f, i) => { R.fr[i].a.grip(f, S.f[1 - i], R.fr[1 - i].a); });
     S.f.forEach((f, i) => {
       const fr = R.fr[i], A = fr.a; const x = f.x + A.dx * f.face; A.trail(f);
-      stepCloth(fr.cloth, A.J, x, f.y, f.face, A.sc, (R.stage && R.stage.wind || 0) + (S.freeze > 0 ? 0 : Math.sin(R.frame * 0.03) * 0.02)); fr.seen = R.frame;
+      stepCloth(fr.cloth, A.J, x, f.y, f.face, A.sc, (R.stage && R.stage.wind || 0) + (S.freeze > 0 ? 0 : Math.sin(R.frame * 0.03) * 0.02) + (fr.kick || 0)); if (fr.kick) fr.kick = Math.abs(fr.kick) < 0.04 ? 0 : fr.kick * 0.78; fr.seen = R.frame;
       if (A.step && f.id === 'ganji' && f.st !== 'idle') dust(x + f.face * 10, 1, 0.6);
       const hp = f.hp / f.maxhp; fr.hpShown = hp;
       if (hp < fr.hpTrail) { if (f.combo.hits > 0 || f.st === 'hit' || f.st === 'juggle' || f.st === 'held') fr.trailHold = 30; if (fr.trailHold > 0) fr.trailHold--; else fr.hpTrail = Math.max(hp, fr.hpTrail - 0.006); } else fr.hpTrail = hp;
@@ -157,7 +160,7 @@ export function createRenderer(canvas) {
     cam.x += (cx - cam.x) * (opts.snap ? 1 : 0.25); cam.scale = scale; cam.gy = gy; cam.W = W; cam.H = H; cam.t = R.t; cam.lowFx = R.lowFx;
     const shx = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0, shy = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0; R.shx = shx; R.shy = shy;
     const toS = (x, y) => [(x - cam.x) * scale + W / 2 + shx, gy - y * scale + shy];
-    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
+    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); if (!st.art || !st.art.ready) { ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); } drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
     if (R.empty) return; // the stage list shows the place, not the fight
     const sup = R.superT > 0;
     if (sup) superBack(S, W, H, toS);
@@ -166,7 +169,7 @@ export function createRenderer(canvas) {
     S.f.forEach((f, i) => {
       const fr = R.fr[i], A = fr.a, s = scale * A.sc; const key = [st.key[0] * f.face, st.key[1]], rs = (st.rimSide || -1) * f.face; const dn = Math.hypot(1, 0.7);
       const px = s * R.dpr * (R.lowFx ? 0.75 : 1); const face = fr.blink ? { ...fr.face, eye: 0.04 } : fr.face; const x = f.x + A.dx * f.face;
-      fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: [rs / dn, 0.7 / dn], px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
+      fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: [rs / dn, 0.7 / dn], amb: st.amb, lit: st.lit, tone: st.tone, px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
     });
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
     const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
@@ -177,11 +180,12 @@ export function createRenderer(canvas) {
     }
     for (let i = 0; i < 2; i++) shadow(S.f[i], R.fr[i], toS, scale);
     drawMines(S, toS, scale);
+    const im = R.imp && R.imp.t < 7 ? R.imp : null, paper = im && im.hard && im.t < 3; if (im) { const [ix, iy] = toS(im.x, im.y); impact(ctx, W, H, ix, iy, paper, paper ? 1 : 0.86 * Math.min(1, (7 - im.t) / 3), (im.n % 89) + (im.t >> 1), im.dir); }
     // everything that moves fast lies behind the two bodies; in front of them there is only one thin mark per hit
     for (let i = 0; i < 2; i++) behind(S, i, toS, scale, alt[i]);
     drawBeam(S, toS, scale);
     drawFx(toS, scale, 0);
-    for (const i of order) drawOne(S, i, toS, scale);
+    if (paper) { for (const i of order) ctx.drawImage(inked(W, H, R.dpr, i === order[1] ? '#17131a' : '#8f2f22', (g) => { const f = S.f[i], A = R.fr[i].a, [x, y] = toS(f.x + A.dx * f.face, f.y); R.fr[i].stamp.put(g, x, y, scale * A.sc, f.face); }), 0, 0, W, H); } else for (const i of order) drawOne(S, i, toS, scale);
     drawProjectiles(S, toS, scale);
     drawFx(toS, scale, 1);
     if (R.hitboxes) drawBoxes(S, toS, scale);
@@ -200,7 +204,7 @@ export function createRenderer(canvas) {
 
   function behind(S, i, toS, scale, alt) {
     const f = S.f[i], fr = R.fr[i], A = fr.a, ch = FIGHTERS[f.id]; const s = scale * A.sc; const [sx, sy] = toS(f.x + A.dx * f.face, f.y); const m = moveOf(f);
-    if (A.smear.length && !R.lowFx) smear(A.smear, alt ? '#ffffff' : ch.color, toS, scale, f.st === 'atk' && m && m.tier > 1 ? 1 : 0.7);
+    if (A.smear.length && !R.lowFx) smear(A.smear, f.id, alt, toS, scale, f.st === 'atk' && m && m.tier > 1 ? 1 : 0.7);
     if (f.st !== 'atk' || !m) return;
     if (f.mv === 'fS' && f.id === 'ganji' && f.armor > 0) aura(sx, sy - 100 * s, 92 * s, '#ff7a1f', 0.45);
     if (f.mv === 'bS' && f.id === 'sayo' && f.mf >= m.parry[0] && f.mf <= m.parry[1]) halo(sx, sy - 88 * s, 62 * s, 100 * s, '#ff7ae6');
@@ -213,11 +217,9 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = A.alpha; fr.stamp.put(ctx, sx, sy, s, f.face); ctx.globalAlpha = 1;
   }
   // the smear: a crescent through the last few positions of the striking limb, thick at the head and gone at the tail
-  function smear(P, col, toS, scale, k) {
+  function smear(P, id, alt, toS, scale, k) {
     const n = P.length; if (n < 3) return; let len = 0; for (let i = 1; i < n; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (len < 34) return;
-    const Q = P.map((q) => toS(q[0], q[1])); const A = [], B = []; for (let i = 0; i < n; i++) { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; const w = (i / (n - 1)) ** 1.4 * 9 * scale * k; A.push([Q[i][0] - (dy / d) * w, Q[i][1] + (dx / d) * w]); B.push([Q[i][0] + (dy / d) * w * 0.55, Q[i][1] - (dx / d) * w * 0.55]); }
-    const path = (A, B) => { ctx.beginPath(); ctx.moveTo(A[0][0], A[0][1]); for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(A[i][0], A[i][1], (A[i][0] + A[i + 1][0]) / 2, (A[i][1] + A[i + 1][1]) / 2); ctx.lineTo(A[n - 1][0], A[n - 1][1]); ctx.lineTo(B[n - 1][0], B[n - 1][1]); for (let i = n - 2; i > 0; i--) ctx.quadraticCurveTo(B[i][0], B[i][1], (B[i][0] + B[i - 1][0]) / 2, (B[i][1] + B[i - 1][1]) / 2); ctx.closePath(); };
-    ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = col; path(A, B); ctx.fill(); ctx.restore();
+    brush(ctx, P.map((q) => toS(q[0], q[1])), scale, k, id, alt, P[0][0] | 0);
   }
   function aura(x, y, r, col, a) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, r * (1 + 0.05 * Math.sin(R.t * 30)), col, a); ctx.restore(); }
   function halo(x, y, rx, ry, col) { ctx.save(); ctx.globalAlpha = 0.75; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore(); }
@@ -269,7 +271,7 @@ export function createRenderer(canvas) {
       if ((p.k === 'mark' || p.k === 'shield' ? 1 : 0) !== front) continue;
       const [x, y] = toS(p.x, p.y), k = p.t / p.life; ctx.globalCompositeOperation = 'source-over';
       if (p.k === 'mark') { // a slit of light standing across the blow, wide for one drawing and then a hair
-        const L = p.r * scale * (0.7 + k * 0.5), w = Math.max(0.8, p.r * 0.13 * scale * (1 - k)); ctx.save(); ctx.translate(x, y); ctx.rotate(p.a); ctx.globalAlpha = 1 - k * k; for (const [q, c] of [[1.7, p.col], [0.8, '#ffffff']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -L); ctx.quadraticCurveTo(w * q * 0.4, -w, w * q, 0); ctx.quadraticCurveTo(w * q * 0.4, w, 0, L); ctx.quadraticCurveTo(-w * q * 0.4, w, -w * q, 0); ctx.quadraticCurveTo(-w * q * 0.4, -w, 0, -L); ctx.fill(); } ctx.restore();
+burst(ctx, x, y, p.r, p.t, p.life, p.dir, p.a, p.col, scale, p.n % 97);
       }
       else if (p.k === 'shield') { ctx.globalAlpha = 0.9 * (1 - k); ctx.strokeStyle = '#d6f6ff'; ctx.lineWidth = 2.6 * (1 - k) + 0.8; const r = p.r * scale * (0.9 + k * 0.25), a0 = p.dir > 0 ? Math.PI : 0; ctx.beginPath(); ctx.arc(x + p.dir * r * 0.75, y, r, a0 - 0.9, a0 + 0.9); ctx.stroke(); }
       else if (p.k === 'dust') { ctx.globalAlpha = 0.34 * (1 - k); ctx.fillStyle = '#d9cfe2'; const r = p.r * scale * (0.6 + k * 0.8); ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.7, 0, 0, 7); ctx.fill(); }
