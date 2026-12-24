@@ -59,10 +59,10 @@ function* build(P, lite, quality) {
   waiting.unshift([S, structMaterial({ side: THREE.DoubleSide })], [F, facadeMaterial()], [G, signMaterial(atlas.tex)]);
   if (!city.more) for (const [b, m] of waiting) yield* named('tiles', b.steps(m, addStatic));
   else { // a town in two parts. What the garage looks out on stands now. The streets are laid while somebody chooses a car, and come into view all at once with the drive
-    const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); P.half = true; yield 'half';
+    const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); if (city.yard) yield* named('bundles', together(tilesOf(root).filter((m) => !m.userData.tile))); P.half = true; yield 'half';
     on = P.rest; root.add(P.rest, P.old); yield* city.more(); for (const [b, m] of waiting) { yield* named('tiles', b.sofar(m, addStatic, away)); b.cells.clear(); } away(P.beacons); P.beacons = beacons(); yield; signs(); yield; P.glow = city.glow(); yield; P.rest.updateMatrixWorld(true);
   }
-  if (city.yard) yield* named('bundles', together(city.more ? tilesOf(P.rest) : tilesOf(root)));
+  if (city.yard) yield* named('bundles', together((city.more ? tilesOf(P.rest) : tilesOf(root)).filter((m) => !m.userData.tile)));
   if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands
 }
 
@@ -82,7 +82,7 @@ export function createPlace(id, lite, quality = 'high') {
     /** the second part of a town comes into view, or stays out of it. The first time for good (keep) the tiles it replaces are thrown away */
     whole(on, keep) {
       if (P.kept || (on === P.rest.visible && !(on && keep))) return; if (on) P.now(); P.rest.visible = on; P.old.visible = !on; if (!on || !keep) return;
-      P.kept = true; const off = new Set(P.old.children); P.statics = P.statics.filter((o) => !off.has(o)); P.old.removeFromParent(); for (const m of off) { m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); } P.old.clear(); P.glow?.();
+      P.kept = true; const off = new Set(P.old.children); P.statics = P.statics.filter((o) => !off.has(o)); P.old.removeFromParent(); for (const m of off) { if (m.userData.tile) continue; /* its points lie among those of others */ m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); } P.old.clear(); P.glow?.();
     },
     /**
      * The same while somebody drives: call it every frame with how many milliseconds it may take, and how many bytes it may hand over. First the

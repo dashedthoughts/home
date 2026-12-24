@@ -64,7 +64,7 @@ function* tunnel({ S, hang }) {
 
 // ---------------------------------------------------------------- the signs, all on one green sheet
 function* signs({ hang, q }) {
-  const { at } = map, o = {}, aside = onSideRoad(), lists = { street: [], ring: [], bay: [] }, on = (s) => (s > at.ramp.s0 - 20 && s < at.drop.s1 ? 'ring' : s > at.river1.s0 && s < at.tunnel.s1 ? 'bay' : 'street');
+  const { at } = map, o = {}, aside = onSideRoad(), lists = { all: [] }, on = () => 'all'; // one part: parted by districts, each part reached so far that all of them were drawn at once, three times over
   const over = (s, sg, { left = 0, right = 0, clear = 5.5 } = {}) => { sample(main, s, o); const L = Math.max(o.wl, left) + 1.5, R = Math.max(o.wr, right) + 1.5, x = (R - L) / 2; lists[on(s)].push({ type: 'gantry', at: [o.x + Math.cos(o.h) * x, o.y, o.z + Math.sin(o.h) * x], ry: -o.h, width: L + R, clear, signs: sg }); };
   const post = (s, side, sign, off = 1.7) => { sample(main, s, o); const x = side * ((side < 0 ? o.wl : o.wr) + off), y = o.y - Math.sin(o.cam) * x, X = o.x + Math.cos(o.h) * x, Z = o.z + Math.sin(o.h) * x; if (!aside(X, y, Z, 0.4)) lists[on(s)].push({ type: 'post', at: [X, y, Z], ry: -o.h, sign }); }; // never in the mouth of a side road
   const shiba = { jp: '芝公園', en: 'Shiba-koen' }, blue = true;

@@ -44,7 +44,7 @@ export function* buildStreets(ctx) {
   const HI = q === 'high' ? 'high' : 'mid', LO = 'low', air = ctx.air || { add() {} }, o = {}, o2 = {}, wants = (a, b) => (lean ? a.slice(0, b) : a);
   const loose = new Map(), kitAt = (x, z) => { const c = `${Math.floor(x / 70)},${Math.floor(z / 70)}`; if (!loose.has(c)) loose.set(c, new Kit(HI)); return loose.get(c); }; let blades = 0;
   for (const sheet = signAtlas({ quality: q === 'low' ? 'mid' : 'high', lazy: true }); !sheet.step(6);) yield;
-  const yard = createYard(add, q === 'low' ? { near: 24, far: 300, puddle: 0 } : lite ? { near: 30, far: 420, puddle: 140 } : { near: 25 }), floor = createFloor(), parts = [], pools = [], lamps = [], items = [], theirs = placed.slice();
+  const yard = createYard(add, q === 'low' ? { near: 24, far: 300, puddle: 0 } : lite ? { near: 30, far: 420, puddle: 140 } : { near: 25, joined: true }), floor = createFloor(), parts = [], pools = [], lamps = [], items = [], theirs = placed.slice();
 
   yield;
   // ---------------------------------------------------------------- where things may stand
@@ -272,7 +272,7 @@ export function* buildStreets(ctx) {
   }
   ctx.signs = lamps.slice(); // a car passing them wears their light, see signsBy in ../world.js
   const wet = groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });
-  yield; (ctx.before || []).push(yard.open());
+  yield; { const sort = yield* yard.open(); (ctx.before || []).push(sort); }
   let glowAt = 0, calm = null; kitUniforms.uWall.value = 0.4;
   ticks.push((dt, clock, S, still) => {
     if (still !== calm) { calm = still; setCalm(still ? true : null); kitUniforms.uCalm.value = still ? 1 : 0; } // 'Camera shake and flashes' is off: steady signs, and no card called

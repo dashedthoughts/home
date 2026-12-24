@@ -53,9 +53,11 @@ export function kitMaterial() {
         #ifdef USE_INSTANCING                                          // one building, many addresses: other rooms are lit in each of them
           q = instanceMatrix * q; nq = mat3(instanceMatrix) * nq;
           if (aK.x > 4.5 && aK.x < 5.5) { vK.y = mod(aK.y + floor(instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 7.7), 251.); if (h1(vK.y + 3.) < .24) vC.a = vC.a > .3 ? .03 : .78; }
+        #else                                                          // the same building, its corners already at the address (blocks.js, shells): its rooms carry their own number, and 10 more on the kind
+          if (aK.x > 14.5) { vK.x = 5.; if (h1(vK.y + 3.) < .24) vC.a = vC.a > .3 ? .03 : .78; }
         #endif
         vec4 wp = modelMatrix * q; vWp = wp.xyz; vNn = mat3(modelMatrix) * nq;
-        gl_Position = projectionMatrix * viewMatrix * wp; if (aK.x > .5 && aK.x < 9.5) gl_Position.z -= (aK.x > 1.5 && aK.x < 4.5 ? 2.4e-6 : 1.6e-6) * gl_Position.w; // two centimetres proud of the wall is not enough for the depth buffer far down the street
+        gl_Position = projectionMatrix * viewMatrix * wp; if (vK.x > .5 && vK.x < 9.5) gl_Position.z -= (aK.x > 1.5 && aK.x < 4.5 ? 2.4e-6 : 1.6e-6) * gl_Position.w; // two centimetres proud of the wall is not enough for the depth buffer far down the street
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
