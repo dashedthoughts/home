@@ -274,7 +274,7 @@ export function createRedline(canvas, opts = {}) {
   // ---- loop
   let raf = 0, running = false, paused = false, last = 0, tick = 0, frameAvg = 16, drew = 0, raw = 0.016; const HERE = { x: 0, z: 0 };
   let lensCam = ''; audio?.radio.set(cfg.track);
-  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: null, photo: null };
+  const fx = { full: cfg.effects !== 'reduced', view: opts.view || 'chase', cam: !lite && CAMS.includes(cfg.cam) ? cfg.cam : 'chase', orbit: null, frame: opts.frame?.() || null, photo: null }; // opts.frame: the lens of the very first picture, so that it lies on the still before it
 
   /** the scene as it is between two steps of the game (pace.js) */
   function move(dt) { pace.show(sim.S); try { world.update(sim, dt, fx); } finally { pace.back(sim.S); } }
