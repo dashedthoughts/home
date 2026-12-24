@@ -6,7 +6,7 @@ import { useAwake } from '../lib/awake.js';
 
 export const WORDS = {
   label: 'Tilt to steer', how: 'Turn the phone like a wheel. However you hold it when the race starts is straight ahead.',
-  refused: 'Motion was not allowed, so you steer with the stick.', missing: 'No tilt sensor answers here, so you steer with the stick.',
+  refused: 'Motion was not allowed. The stick steers.', missing: 'No tilt sensor here. The stick steers.',
 };
 
 /**
