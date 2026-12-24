@@ -43,10 +43,10 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
       gl_FragColor = vec4(c / n, -lo > hi ? lo : hi); }`);
   // the lens: light is gathered from a disc. What lies behind never runs over the car, what lies in front runs over everything
   const lens = (N) => pass({ t: { value: small[0].texture }, uA, uR, uPx: { value: 0.002 } }, `uniform sampler2D t; uniform float uA, uR, uPx; varying vec2 vUv;
-    void main(){ float c0 = texture2D(t, vUv).a, m = uPx * 1.6; vec4 B = vec4(0.), F = vec4(0.);
-      for (int i = 0; i < ${N}; i++) { float r = sqrt((float(i) + .5) / ${N}.), a = float(i) * 2.39996323; vec2 q = r * uR * vec2(cos(a), sin(a)); vec4 s = texture2D(t, vUv + q / vec2(uA, 1.)); float l = r * uR;
-        B += vec4(s.rgb, 1.) * clamp((max(min(c0, s.a), 0.) - l + m) / m, 0., 1.); F += vec4(s.rgb, 1.) * clamp((-s.a - l + m) / m, 0., 1.) * step(uPx, -s.a); }
-      B.rgb /= max(B.a, 1e-4); F.rgb /= max(F.a, 1e-4); float f = clamp(F.a * 3.14159 / ${N}., 0., 1.); gl_FragColor = vec4(mix(B.rgb, F.rgb, f), f); }`);
+    void main(){ float c0 = texture2D(t, vUv).a, m = uPx * 1.6; vec4 B = vec4(0.), F = vec4(0.); float n = 0.;
+      for (int i = 0; i < ${N}; i++) { float r = sqrt((float(i) + .5) / ${N}.), a = float(i) * 2.39996323; vec2 q = r * uR * vec2(cos(a), sin(a)); vec4 s = texture2D(t, vUv + q / vec2(uA, 1.)); float l = r * uR, g = 1. + 5. * smoothstep(.55, 3.5, max(s.r, max(s.g, s.b))), f = clamp((-s.a - l + m) / m, 0., 1.) * step(uPx, -s.a); // a lamp keeps its strength and becomes a disc, instead of being thinned out to nothing
+        B += vec4(s.rgb, 1.) * g * clamp((max(min(c0, s.a), 0.) - l + m) / m, 0., 1.); F += vec4(s.rgb, 1.) * g * f; n += f; }
+      B.rgb /= max(B.a, 1e-4); F.rgb /= max(F.a, 1e-4); float f = clamp(n * 3.14159 / ${N}., 0., 1.); gl_FragColor = vec4(mix(B.rgb, F.rgb, f), f); }`);
   const live = lens(K.samples > 2 ? 84 : 56), fine = lens(220);
   const fill = pass({ t: { value: small[1].texture }, uS: { value: new THREE.Vector2() } }, 'uniform sampler2D t; uniform vec2 uS; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * 4.; for (int i = 0; i < 4; i++) { vec2 q = vec2(i < 2 ? -1. : 1., (i & 1) == 0 ? -1. : 1.); c += texture2D(t, vUv + q * uS) + 2. * texture2D(t, vUv + vec2(q.x + q.y, q.x - q.y) * .5 * uS * 1.4); } gl_FragColor = c / 16.; }');
   const mix = pass({ t: { value: full.texture }, d: { value: full.depthTexture }, b: { value: small[0].texture }, uNF, uF, uPx: { value: 0.002 } }, `${OK}${COC}uniform sampler2D t, d, b; uniform float uPx; varying vec2 vUv;
@@ -94,7 +94,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
     const g = Math.max(0.25, Math.min(0.5, 420 / H)); K.bloom.setSize(W * g, H * g); world.resize(W, H); world.sizeMirror(W, H); uA.value = W / H; pre.uniforms.uP.value.set(1 / W, 1 / H); mix.uniforms.uPx.value = 1 / H;
   }
   function picture(W, H, best = false) {
-    size(W, H); renderer.info.reset(); look(); warm.look(); world.renderMirror(); const box = best ? 1 / zoomTo : 1;
+    size(W, H); renderer.info.reset(); look(); warm.look(Infinity); world.renderMirror(); const box = best ? 1 / zoomTo : 1;
     renderer.setRenderTarget(full); renderer.clear(); renderer.render(world.scene, cam);
     const z = set.auto ? Math.max(0.4, focus()) : set.focus; if (set.auto) set.focus = z; const R = set.blur * 0.034 * clamp(Math.pow(set.mm / 50, 0.55), 0.62, 1.6) * box;
     uNF.value.set(cam.near, cam.far); uF.value.set(z, set.auto ? 1.75 : Math.min(1.2, z * 0.09), R * (1 + 0.35 * clamp(z / 12, 0, 1)), z * 0.18); uR.value = uF.value.z; let from = full;
@@ -107,7 +107,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
 
   const heard = new Set(), tell = () => { for (const f of heard) f(api); };
   let step = null, t0 = 0;
-  function frame(now) { if (gone) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (t0 || now)) / 1000); t0 = now; if (step?.(dt)) touch(); if (dirty > 0 || warm.counts().waiting) { dirty--; render(); if (!dirty) tell(); } }
+  function frame(now) { if (gone) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (t0 || now)) / 1000); t0 = now; if (step?.(dt)) touch(); if (K.fetch(8)) touch(false); if (dirty > 0) { dirty--; render(); if (!dirty) tell(); } }
   const touch = (m = true) => { dirty = Math.max(dirty, 2); if (m) moved = true; };
 
   const api = {
@@ -134,7 +134,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
     async save(sign = '', font = 'sans-serif') {
       if (busy || gone) return null; const w = canvas.clientWidth, h = canvas.clientHeight, b = frameBox(), a = (w * b.w) / (h * b.h), most = Math.min(8192, renderer.capabilities.maxTextureSize, renderer.capabilities.maxRenderbufferSize || 8192); let H = Math.sqrt((4 * w * h) / a), W = H * a; const k = Math.min(1, most / Math.max(W, H)); W = Math.round((W * k) / 2) * 2; H = Math.round((H * k) / 2) * 2;
       busy = true; let blob = null; try {
-        zoomTo = b.h; picture(W, H, true); let from = canvas;
+        zoomTo = b.h; K.fetch(700); picture(W, H, true); let from = canvas;
         if (sign) { const c = document.createElement('canvas'), g = c.getContext('2d'), q = Math.min(W, H); c.width = W; c.height = H; g.drawImage(canvas, 0, 0); g.font = `700 ${Math.round(q * 0.026)}px ${font}`; g.letterSpacing = `${(q * 0.026 * 0.34).toFixed(1)}px`; g.fillStyle = 'rgba(255,255,255,.86)'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = q * 0.008; g.fillText(sign, q * 0.045, H - q * 0.045); from = c; }
         const made = new Promise((r) => { from.toBlob(r, 'image/png'); }); zoomTo = 1; busy = false; sized = ''; render(); blob = await made; // what is on the canvas was read when it was asked for: it can go back to its size at once
       } finally { zoomTo = 1; busy = false; sized = ''; }

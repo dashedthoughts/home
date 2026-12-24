@@ -7,7 +7,7 @@ import { createPhoto, LOOKS, SHAPES, LENS } from './render/photo.js';
 import { TIMES, WEATHER } from './config.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), cap = (n) => n[0] + n.slice(1).toLowerCase();
-const TABS = [['camera', 'Camera'], ['focus', 'Focus'], ['light', 'Light'], ['look', 'Look'], ['frame', 'Frame']];
+const TABS = [['camera', 'Camera'], ['focus', 'Focus'], ['light', 'Light'], ['sky', 'Sky'], ['look', 'Look'], ['frame', 'Frame']];
 const metresOf = (z) => (z < 10 ? `${z.toFixed(1)} m` : z < 150 ? `${Math.round(z)} m` : 'Far');
 
 function Slide({ label, value, min, max, step, show, onChange, wide }) {
@@ -36,7 +36,9 @@ export default function Photo({ game, garage, touch, calm, onClose }) {
     if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); say('Done'); return; } catch (e) { if (e.name === 'AbortError') return; } } // no share sheet after all: it is saved like on a laptop
     if (link.current) URL.revokeObjectURL(link.current); const a = document.createElement('a'); a.href = link.current = URL.createObjectURL(got.blob); a.download = name; document.body.append(a); a.click(); a.remove(); say(`Saved, ${got.W} by ${got.H}`);
   }, [say, touch]);
-  const hide = useCallback((v) => { setBare((b) => (typeof v === 'boolean' ? v : !b)); pad.current?.focus({ preventScroll: true }); }, []);
+  const hide = useCallback((v) => { const to = typeof v === 'boolean' ? v : !live.current.bare; setBare(to); if (to && touch) say('Tap the picture for the controls', 1800); pad.current?.focus({ preventScroll: true }); }, [say, touch]);
+  // what is chosen can be seen, however narrow the strip is
+  useEffect(() => { const t = bar.current?.querySelector('.ph-tray'), b = t?.querySelector('[aria-checked=true]'); if (t) t.scrollLeft = b && b.offsetLeft + b.offsetWidth > t.offsetLeft + t.clientWidth - 24 ? b.offsetLeft - t.offsetLeft - 24 : 0; }, [tab, bare, ph]);
 
   // ---- the hands: keys and a pad held down move it smoothly, a picture at a time
   useEffect(() => {
@@ -88,10 +90,11 @@ export default function Photo({ game, garage, touch, calm, onClose }) {
       <button type="button" className="ph-chip" aria-pressed={s.auto} onClick={() => ph.change({ auto: true })}>On the car</button></>
       : tab === 'light' ? <>
         <Slide label="Exposure" show={`${s.ev > 0 ? '+' : ''}${s.ev.toFixed(1)}`} min={-2} max={2} step={0.1} value={s.ev} onChange={(v) => set({ ev: v })} />
+        <Slide label="Vignette" show={`${Math.round(s.vig * 100)}`} min={0} max={1} step={0.05} value={s.vig} onChange={(v) => set({ vig: v })} /></>
+        : tab === 'sky' ? <>
         {ph.tunnel ? <p className="ph-note">No sky in the tunnel</p> : <><Pick label="Time of day" value={s.time} options={Object.entries(TIMES).map(([k, t]) => [k, cap(t.name)])} onChange={(v) => set({ time: v })} /><i className="ph-gap" /><Pick label="Weather" value={s.weather} options={Object.entries(WEATHER).map(([k, t]) => [k, cap(t.name)])} onChange={(v) => set({ weather: v })} /></>}</>
         : tab === 'look' ? <>
-          <Pick label="Look" value={s.look} options={Object.entries(LOOKS).map(([k, l]) => [k, l.name])} onChange={(v) => set({ look: v })} /><i className="ph-gap" />
-          <Slide label="Vignette" show={`${Math.round(s.vig * 100)}`} min={0} max={1} step={0.05} value={s.vig} onChange={(v) => set({ vig: v })} /></>
+          <Pick label="Look" value={s.look} options={Object.entries(LOOKS).map(([k, l]) => [k, l.name])} onChange={(v) => set({ look: v })} /></>
           : <><Pick label="Frame" value={s.shape} options={Object.entries(SHAPES).map(([k, f]) => [k, f[0]])} onChange={(v) => set({ shape: v })} /><i className="ph-gap" /><button type="button" className="ph-chip" aria-pressed={sign} onClick={() => setSign((v) => !v)}>Signature</button></>;
 
   return (
@@ -103,7 +106,7 @@ export default function Photo({ game, garage, touch, calm, onClose }) {
       {blink > 0 && <div className="ph-blink" key={blink} aria-hidden="true" />}
       {note && <p className="ph-said" role="status">{note}</p>}
       {ph && (bare ? !touch && <button type="button" className="ph-back" onClick={() => hide(false)}>Controls<kbd>H</kbd></button> : (
-        <div className="ph-bar" ref={bar} role="group" aria-label="Photo controls">
+        <div className="ph-bar" ref={bar} role="group" aria-label="Photo controls" onPointerUp={() => setTimeout(() => pad.current?.focus({ preventScroll: true }), 0)}>{/* a click gives the arrows back to the camera */}
           <nav role="tablist" aria-label="Controls">{TABS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</nav>
           <div className="ph-tray" role="tabpanel">{tray}</div>
           <div className="ph-end"><button type="button" className="ph-chip" onClick={() => hide(true)}>Hide</button><button type="button" className="ph-chip" onClick={onClose}>{garage ? 'Garage' : 'Drive'}</button><button type="button" className="ph-take" onClick={shoot}>Save</button></div>
