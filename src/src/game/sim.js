@@ -723,7 +723,7 @@ export function createSim(opts = {}) {
     env.help = env.assist ? hands() : 0;
     if (racing && R.assist && B.V > cruise() + 1) { inp.throttle = 0; inp.brake = Math.max(inp.brake, 0.6); }
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
-    env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
+    env.tc = cfg.tc !== false; env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
     ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
     if (S.down) fallen(dt); else if (S.count <= 0) stepBody(B, inp, env, dt, ev);
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
