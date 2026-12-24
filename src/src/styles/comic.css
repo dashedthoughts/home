@@ -316,3 +316,4 @@ html:has(.viewer[open]) { overflow: hidden; }
 .cf__link { grid-column: 1 / -1; min-height: 36px; padding: 0 12px; font: 400 0.72rem / 1 var(--f-mono); letter-spacing: var(--track-hud); color: var(--data); background: var(--bg-panel); border: 1px dashed color-mix(in srgb, var(--data) 45%, transparent); }
 .cf__link:hover { color: var(--signal); border-color: currentColor; }
 input.cf__link { width: 100%; letter-spacing: 0; }
+@media (pointer: coarse) { .cf input.cf__link { font-size: 16px; } } /* smaller, and an iPhone enlarges the page for it */

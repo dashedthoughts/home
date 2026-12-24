@@ -14,7 +14,7 @@ const ARM_SOUND = {
 export class Audio {
   constructor() { this.ctx = null; this.on = false; this.vol = { volume: 0.7, music: 0.8, sfx: 0.9, muted: false }; this.nextPhrase = 4; this.drumT = 0; this.ks = new Map(); this.duck = 1; this.t = 0; }
   start(given) {
-    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && !this.paused) this.ctx.resume().catch(() => {}); return; }
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext); if (!AC && !given) return;
     try { this.ctx = given || new AC(); } catch (e) { return; }
     const c = this.ctx;
@@ -32,7 +32,7 @@ export class Audio {
   }
   setVolume(v) { Object.assign(this.vol, { volume: v.volume, music: v.music, sfx: v.sfx, muted: v.muted }); if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.vol.muted ? 0 : this.vol.volume * 0.9, t, 0.05); this.music.gain.setTargetAtTime(this.vol.music * 0.8, t, 0.05); this.sfx.gain.setTargetAtTime(this.vol.sfx, t, 0.05); this.amb.gain.setTargetAtTime(this.vol.sfx * 0.9, t, 0.05); }
   suspend() { this.paused = true; if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
-  resume() { this.paused = false; if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); }
+  resume() { this.paused = false; if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); } // an iPhone calls it 'interrupted' after a phone call
   dispose() { if (this.ctx) { try { this.ctx.close(); } catch (e) { /* ignore */ } } this.ctx = null; this.on = false; }
   env(g, t, a, peak, dur, rel) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
   // ---------- the score: stems on one bar clock ----------

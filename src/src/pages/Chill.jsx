@@ -13,9 +13,11 @@ const save = (k, v) => { try { localStorage.setItem('nc2:' + k, JSON.stringify(v
 
 // ---------------------------------------------------------------- sound: a soft two-note chime, no files
 let ac = null;
+// an iPhone lets sound begin only straight from a press: START opens it, so the bell rings when the time is up
+const bell = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch { /* no audio */ } };
 function chime() {
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    bell();
     [0, 0.18].forEach((t, i) => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = 'triangle';
@@ -169,7 +171,7 @@ function Clockwork() {
       </div>
       </>)}
       <div className="ch-row">
-        <button type="button" className="ch-btn ch-btn--go" onClick={() => setOn((o) => !o)}>{on ? 'PAUSE' : left < total ? 'RESUME' : 'START'}</button>
+        <button type="button" className="ch-btn ch-btn--go" onClick={() => { bell(); setOn((o) => !o); }}>{on ? 'PAUSE' : left < total ? 'RESUME' : 'START'}</button>
         <button type="button" className="ch-btn" onClick={() => { setOn(false); setLeft(total); }}>RESET</button>
         {mode === 'timer' ? (
           <label className="ch-min">
