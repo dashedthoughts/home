@@ -16,12 +16,12 @@ export function sendEarly(renderer) {
 
 const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
-const NEAR = 170; // metres. Nearer than this nothing may be missing: it goes before everything else
+const NEAR = 170; // metres. Nearer than this nothing may be missing: it goes before everything else. At speed it reaches further, see at()
 
 export function createWarm(renderer, scene, camera) {
   const kinds = new Map(), KEY = Symbol('warm'), recs = { get: (o) => o[KEY], has: (o) => !!o[KEY], set: (o, r) => { o[KEY] = r; } }, /* on the thing itself: every thing on the scene is asked in every picture */ props = renderer.properties, stage = new THREE.Scene(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dock = dockOf(renderer); stage.matrixWorldAutoUpdate = false;
   let fresh = false, eager = false, waiting = [], stand = false, turn = 0;
-  const late = new Set(), wishes = new Map(), eye = { x: 0, z: 0, dx: 0, dz: 0, lens: false }; // late: not across yet. eye: where the drive is, or will be. lens: it is where the camera is, so what it sees counts as near
+  const late = new Set(), wishes = new Map(), eye = { x: 0, z: 0, dx: 0, dz: 0, lens: false, near: NEAR }; // late: not across yet. eye: where the drive is, or will be. lens: it is where the camera is, so what it sees counts as near
   const NAME = (o, m) => `${m.id}|${o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0}|${o.isPoints ? 1 : 0}`; // what makes the same material need another shader
   const kindOf = (o, m) => { const n = NAME(o, m); let k = kinds.get(n); if (!k) kinds.set(n, (k = { m, o, state: 0, prog: null, held: [], put: false })); return k; };
   const plain = plainFor((m, o) => { const k = kindOf(o, m); if (!k.state) send([k]); return k.state === 2; }); // the plain ones are shaders too, small ones
@@ -89,7 +89,7 @@ export function createWarm(renderer, scene, camera) {
   let from = 0; const rush = [];
   function urgent(bytes) {
     from = dock.sent; if (!late.size || (!cur?.now && !fresh && turn++ % 2)) return; fresh = false; lookFrom(1); const p = camera.position; rush.length = 0;
-    for (const o of late) { if (o.isInstancedMesh && !o.count) continue; if (!o.visible || (o.frustumCulled && !frustum.intersectsObject(o)) || !shown(o)) continue; let d = 0; if (o.frustumCulled) { around(o); d = ball.center.distanceTo(p) - ball.radius; if (d > NEAR) continue; } if (here(o)) rush.push([d, o]); }
+    for (const o of late) { if (o.isInstancedMesh && !o.count) continue; if (!o.visible || (o.frustumCulled && !frustum.intersectsObject(o)) || !shown(o)) continue; let d = 0; if (o.frustumCulled) { around(o); d = ball.center.distanceTo(p) - ball.radius; if (d > eye.near) continue; } if (here(o)) rush.push([d, o]); }
     if (!rush.length) return; rush.sort((a, b) => b[0] - a[0]);
     while (dock.sent - from < bytes) { if (cur) { piece(); continue; } const o = rush.pop()?.[1]; if (!o) break; const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) continue; if (dock.has(o) && r.k.every((k) => k.put || k.state < 2)) { across(o, r); continue; } cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; }
   }
@@ -108,7 +108,9 @@ export function createWarm(renderer, scene, camera) {
     have(plainly = stand) { for (const o of wishes.keys()) { const r = recs.get(o); if (!r || (!r.on && late.has(o)) || (!plainly && r.k.some((k) => k.state < 2))) return false; } return true; },
     /** plain things may stand in from now on */
     standIn(on) { if (stand === on) return; stand = on; for (const k of kinds.values()) for (const o of k.held) if (recs.get(o)) gate(o); },
-    at(x, z, dx = 0, dz = 0, lens = true) { eye.x = x; eye.z = z; eye.dx = dx; eye.dz = dz; eye.lens = lens; },
+    at(x, z, dx = 0, dz = 0, lens = true, near = NEAR) { eye.x = x; eye.z = z; eye.dx = dx; eye.dz = dz; eye.lens = lens; eye.near = Math.max(NEAR, near); }, // near: metres within which nothing may be missing. Whoever drives faster looks further ahead
+    /** has anything come onto the scene that is not across yet? The other cars, the police, the houses of the next map come long after the city is there */
+    owes: () => late.size > 0,
     /** new passes take over the shaders of the old ones. To be called before those are thrown away: a shader nobody holds is gone, and building it again stops the picture */
     keep(list) { send(passes(list)); },
     sent: () => dock.sent, pieces: (n) => dock.size(n),
