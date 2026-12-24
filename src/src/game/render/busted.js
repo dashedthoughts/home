@@ -13,7 +13,7 @@ const Cy = (r0, r1, l, seg = 12) => new THREE.CylinderGeometry(r0, r1, l, seg), 
 
 /** one invented night patrolwoman: a long coat with pale bands, a flat cap, boots. No crest */
 function officer() {
-  const mat = dress(vehicleMaterial(), { body: '#0b0d13', stripe: '#3a3560', trim: '#040507', flake: 0 }), root = new THREE.Group(), leg = () => joined([[flat(Cy(0.092, 0.074, 0.5), 1.05), PAINT, 0, -0.22, 0], [flat(Cy(0.074, 0.078, 0.36), 1), PAINT, 0, -0.62, 0], [Bx(0.1, 0.08, 0.25), RUBBER, 0, -0.83, -0.045]]), mesh = (g, at) => { const m = new THREE.Mesh(g, mat); at.add(m); return m; };
+  const mat = dress(vehicleMaterial(), { body: '#06070a', stripe: '#1c1a30', trim: '#040507', flake: 0 }), root = new THREE.Group(), leg = () => joined([[flat(Cy(0.092, 0.074, 0.5), 1.05), PAINT, 0, -0.22, 0], [flat(Cy(0.074, 0.078, 0.36), 1), PAINT, 0, -0.62, 0], [Bx(0.1, 0.08, 0.25), RUBBER, 0, -0.83, -0.045]]), mesh = (g, at) => { const m = new THREE.Mesh(g, mat); at.add(m); return m; };
   const body = new THREE.Group(); body.position.y = 0.87; root.add(body);
   mesh(joined([
     [flat(Cy(0.165, 0.222, 0.66, 18), 0.72), PAINT, 0, -0.17, 0], [flat(Cy(0.215, 0.16, 0.44, 18), 0.62), PAINT, 0, 0.36, 0], [Ball(0.218, 0.075, 0.135), PAINT, 0, 0.575, 0], // the coat
@@ -26,7 +26,7 @@ function officer() {
   const arm = new THREE.Group(); arm.position.set(0.24, 0.55, 0); body.add(arm);
   mesh(joined([[flat(Cy(0.055, 0.047, 0.28), 1), PAINT, 0.03, -0.12, -0.02, 0.3, 0, 0.12], [flat(Cy(0.046, 0.038, 0.3), 1), PAINT, 0.045, -0.2, -0.2, 1.35, 0, 0], [Ball(0.045, 0.045, 0.055), RUBBER, 0.045, -0.165, -0.365], [Cy(0.02, 0.02, 0.2), TRIM, 0.045, -0.155, -0.43, Math.PI / 2, 0, 0], [Cy(0.034, 0.024, 0.07), METAL, 0.045, -0.155, -0.56, Math.PI / 2, 0, 0], [Cy(0.029, 0.029, 0.012), HEAD, 0.045, -0.155, -0.598, Math.PI / 2, 0, 0]]), arm);
   const legs = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.088, 0.87, 0); root.add(g); mesh(leg(), g); return g; }); root.visible = false; root.rotation.order = 'YXZ';
-  const m = mat.uniforms.uMt.value; m[HEAD].w = 7; mat.uniforms.uCol.value[METAL].set('#8f95a6'); m[METAL].x = 0.05; m[METAL].y = 0.6; mat.uniforms.uCol.value[CLOTH].set('#2c1e19'); m[PAINT].y = 0.5;
+  const m = mat.uniforms.uMt.value; m[HEAD].w = 7; mat.uniforms.uCol.value[METAL].set('#8f95a6'); m[METAL].x = 0.05; m[METAL].y = 0.6; mat.uniforms.uCol.value[CLOTH].set('#0d0908'); m[PAINT].y = 0.85; m[CLOTH].y = 0.9; // a shape with pale bands, not a face
   return { root, body, arm, legs, mat, uniforms: mat.uniforms, tip: new THREE.Vector3(0.045, -0.155, -0.63) };
 }
 

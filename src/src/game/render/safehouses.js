@@ -131,7 +131,7 @@ export function createHouses(scene, { glows, pools }) {
   /** what shines through between the slats: r, g, b */
   function tint(q, r, g, b, k) { const key = Math.round(r * 60) * 1e6 + Math.round(g * 60) * 1e3 + Math.round(b * 60) + k * 7; if (key === q.tint) return; q.tint = key; const A = q.shutter.geometry.attributes.aC; for (let i = q.gaps; i < A.count; i++) A.setXYZW(i, r, g, b, k); A.needsUpdate = true; }
   /** the light inside: 1 = tubes on, 0 = only the lamp on the bench. Rewritten when somebody touches the switch, not in between */
-  function power(q, k) { if (q.power === k) return; q.power = k; const A = q.parts[0].geometry.attributes.aC, P = A.array; q.full ||= Float32Array.from(P); for (let i = 0; i < q.share.length; i++) { const s = 1 - q.share[i] * (1 - k); if (q.share[i]) for (let c = 0; c < 3; c++) P[i * 4 + c] = q.full[i * 4 + c] * s; } A.needsUpdate = true; const D = q.shutter.geometry.attributes.aC, s = 0.16 + 0.84 * k; q.slats ||= Float32Array.from(D.array); for (let i = 0; i < q.gaps; i++) for (let c = 0; c < 3; c++) D.array[i * 4 + c] = q.slats[i * 4 + c] * s; D.needsUpdate = true; }
+  function power(q, k) { if (q.power === k) return; q.power = k; const A = q.parts[0].geometry.attributes.aC, P = A.array; q.full ||= Float32Array.from(P); for (let i = 0; i < q.share.length; i++) { const s = 1 - q.share[i] * (1 - k); if (q.share[i]) for (let c = 0; c < 3; c++) P[i * 4 + c] = q.full[i * 4 + c] * s; } A.needsUpdate = true; const D = q.shutter.geometry.attributes.aC, s = 0.03 + 0.97 * k; /* with the tubes off a shutter is black: only what comes in between its slats is light */ q.slats ||= Float32Array.from(D.array); for (let i = 0; i < q.gaps; i++) for (let c = 0; c < 3; c++) D.array[i * 4 + c] = q.slats[i * 4 + c] * s; D.needsUpdate = true; }
   /** the mark over the kerb, read from both ways: its picture changes when the door does */
   function board(q) { const b = signBatch(), c = b.at(0, 0), h = q.h; for (const back of [0, 1]) panel(c, B.uv.open, ...q.mark, 3.7, 3.7, h.o.h + back * Math.PI, 1.5); const f = 0.14; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1; c.a.position[i * 3] += Math.sin(h.o.h) * f * s; c.a.position[i * 3 + 2] -= Math.cos(h.o.h) * f * s; } const m = b.meshes(glass)[0]; q.board = m; q.state = 'open'; return m; }
   function show(q, state) { if (q.state === state) return; q.state = state; const A = q.board.geometry.attributes.uv, u = B.uv[state], g = q.board.geometry.attributes.aG; for (let i = 0; i < 8; i++) { A.setXY(i, i % 4 === 0 || i % 4 === 3 ? u[0] : u[2], i % 4 < 2 ? u[1] : u[3]); g.setX(i, state === 'open' ? 1.5 : 1.0); } A.needsUpdate = g.needsUpdate = true; }
@@ -156,7 +156,7 @@ export function createHouses(scene, { glows, pools }) {
         if (!mine || K.phase !== 'held') { tint(q, 0.34, 0.22, 0.1, 0.06); continue; }
         // the held breath: sirens go by outside, and their light comes in between the slats. Slow: each colour comes round less than twice a second
         let red = 0, blue = 0; const a = K.chase ? passing(K.t) : null; if (a !== null) { const near = Math.exp(-a * a / 60), turn = quiet ? 0.5 : 0.5 + 0.5 * Math.sin(K.t * 8.4); red = near * turn; blue = near * (1 - turn); for (let i = -2; i < 3; i++) { const p = q.at(clamp(i - a * 0.16, -3.2, 3.2), q.h.door + 2.4, 0.045); pools.add(p[0], p[1], p[2], 0.7, C.copy(RED).lerp(BLUE, 1 - turn), 0.5 * near, 5.2, q.h.o.h + Math.PI / 2 - a * 0.02); } W.a = a; }
-        W.k = Math.max(red, blue); W.red = red; W.blue = blue; tint(q, 0.1 + red * 1.0, 0.13 + blue * 0.16, 0.2 + blue * 1.2, 0.05 + 0.45 * W.k);
+        W.k = Math.max(red, blue); W.red = red; W.blue = blue; tint(q, 0.12 + red * 1.3, 0.15 + blue * 0.24, 0.24 + blue * 1.5, 0.08 + 0.6 * W.k);
       }
     },
     /** what the police view should add to its lamps while a siren goes by: { x, y, z, k }, or null */
@@ -164,7 +164,7 @@ export function createHouses(scene, { glows, pools }) {
     /** seat() has put the car on the road as if it went on for ever. On the ramp it climbs to the floor of the house and stands level */
     level(root, S) { const K = S.house, f = K.floor, Y = cur(S).o.y + LIFT + 0.02; root.position.y = mix(root.position.y, Y, f); root.rotation.x *= 1 - f; root.rotation.z *= 1 - f; root.userData.roll = (root.userData.roll || 0) * (1 - f); },
     /** the light a car stands in: under the tubes inside, the street's own outside */
-    light(m, S) { const f = S.house.floor, on = list[S.house.i]?.power ?? 1; if (f < 0.05) return; m.uLamp.value = mix(m.uLamp.value, 0.3 + 0.65 * on, f); m.uRc.value.lerp(WARM, f * 0.8); m.uEnv.value.x *= 1 - f * (0.97 - 0.17 * on); if (f > 0.9) { m.uSt.value = on > 0.5 ? 0 : 1; for (const c of m.uSgC.value) c.setScalar(0); m.uEnv.value.w = on > 0.5 ? 0.6 : 0; } },
+    light(m, S) { const f = S.house.floor, on = list[S.house.i]?.power ?? 1; if (f < 0.05) return; m.uLamp.value = mix(m.uLamp.value, 0.17 + 0.78 * on, f); m.uRc.value.lerp(WARM, f * 0.8); m.uEnv.value.x *= 1 - f * (0.97 - 0.17 * on); if (f > 0.9) { m.uSt.value = on > 0.5 ? 0 : 1; for (const c of m.uSgC.value) c.setScalar(0); m.uEnv.value.w = on > 0.5 ? 0.6 : 0; } },
     /** is this place inside a house? Then no rain falls there */
     roofed(p, S) { const K = S.house; if (!K) return false; const h = cur(S), x = p.x - h.o.x, z = p.z - h.o.z, u = (x * Math.cos(h.o.h) + z * Math.sin(h.o.h)) * h.side, a = x * Math.sin(h.o.h) - z * Math.cos(h.o.h); return Math.abs(a) < BAY && u > h.door && u < h.door + DEEP; },
     /**
@@ -181,7 +181,7 @@ export function createHouses(scene, { glows, pools }) {
         const k = 1 - Math.exp(-D * 1.5), q = 1 - Math.exp(-D * 5); eye.a += (Math.max(-10.5, Math.min(eye.a, -7.5)) - eye.a) * k; eye.u += (Math.min(h.w - 1.6, K.u) - eye.u) * k * 0.6; eye.y += (h.o.y + 1.75 - eye.y) * k; eye.la += (K.a + Math.cos(K.th) * 2 - eye.la) * q; eye.lu += (Math.min(K.u + Math.sin(K.th) * 2, h.door + 2) - eye.lu) * q;
         stand(eye.a, eye.u, eye.y); look(eye.la, eye.lu, Y + 1.0); camera.fov = fov(52); return true;
       }
-      if (K.phase === 'held') { const z = clamp(K.t / 5, 0, 1), s = 1 - (1 - z) ** 2; stand(mix(-3.05, -2.75, s), h.door + DEEP - mix(0.95, 1.25, s), Y + mix(1.5, 1.2, s)); look(0.35, h.stand - 1.5, Y + 0.85); camera.fov = fov(62); return true; }
+      if (K.phase === 'held') { const z = clamp(K.t / 5, 0, 1), s = 1 - (1 - z) ** 2; stand(mix(-3.05, -2.75, s), h.door + DEEP - mix(0.95, 1.25, s), Y + mix(1.5, 1.2, s)); const tall = camera.aspect < 0.9; look(tall ? -0.1 : 0.35, h.stand - (tall ? 0.1 : 1.5), Y + (tall ? 0.7 : 0.85)); camera.fov = fov(tall ? 72 : 62); return true; } // an upright phone would cut its nose off
       if (K.u < h.w + 2 && Math.abs(K.th) < 0.12) { eye.set = false; return false; }
       const c = Math.cos(K.th), n = Math.sin(K.th), far = Math.min(6.2, h.door + DEEP - 0.5 - K.u + 0.0); let a = K.a - c * 6.2, u = K.u - n * far; if (u > h.door - 0.4) a = clamp(a, -(u < h.door + 0.5 ? DW - 0.4 : BAY - 0.5), u < h.door + 0.5 ? DW - 0.4 : BAY - 0.5); stand(a, u, Y + 2.35); look(K.a + c * 6, K.u + n * 6, Y + 0.95); camera.fov = fov(56); return true;
     },
