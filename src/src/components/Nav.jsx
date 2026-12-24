@@ -84,7 +84,7 @@ export default function Nav() {
           NIGHT SHIFT<span aria-hidden="true"> ☾</span>
         </Link>
         <a href={SITE.resume} target="_blank" rel="noreferrer" className="nav__ext">
-          RESUME
+          RÉSUMÉ
         </a>
         <a href={SITE.linkedin} target="_blank" rel="noreferrer" className="nav__ext">
           LINKEDIN
