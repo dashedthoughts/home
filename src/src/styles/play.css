@@ -566,6 +566,7 @@
 @media (max-aspect-ratio: 9/10) {
   .rl-lead { top: calc(var(--g) + 142px); width: calc(100vw - 2 * var(--g)); box-sizing: border-box; padding: 10px 14px 11px; } .rl-lead b { font-size: 1.4rem; }
   .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 244px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 314px); } .rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 246px); --low: calc(var(--g) + 316px); }
+  .rl--touch .rl-mini { width: 96px; margin-left: auto; } /* clear of the music strip under it */
   .rl--duel-race .rl-lap span { display: none; } /* the name of the road would run under the camera button; the map and the bar say which race it is */
   .rl--duel-race.rl--touch .rl-how { left: var(--g); top: auto; bottom: 150px; transform: none; animation-name: rl-duel; max-width: calc(100vw - 2 * var(--g) - 124px); box-sizing: border-box; padding: 10px 14px; font-size: 1.05rem; }
   .rl-duel { right: var(--g); top: calc(var(--g) + 142px); width: auto; max-width: 420px; grid-template-columns: 88px 1fr; gap: 10px 14px; padding: 12px 12px 12px 16px; } .rl-duel .rl-map { max-height: 110px; } .rl-duel__txt { gap: 5px; } .rl-duel h2 { font-size: 1.5rem; } .rl-duel h2 small { display: inline; margin-left: 9px; font-size: .95rem; }
