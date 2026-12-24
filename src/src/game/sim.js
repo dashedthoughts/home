@@ -360,6 +360,7 @@ export function createSim(opts = {}) {
   function jolt(k) { if (cfg.effects !== 'reduced') { S.shake = Math.max(S.shake, k); } }
 
   /** you, as a box on the road, and what the knock did to you. Where you are changes too */
+  const PUNCH = 1.3; // an arcade racer: against traffic and patrol cars you weigh more than you do, so they fly and you drive on
   function meBox() { const A = bodyBox(S.B, boxA, S.pi ? S.bs : S.d, S.x, S.car.l, S.car.w); A.pin = S.pin; return A; }
   function meBack(A, s0) { if (S.pi) S.bs += A.s - s0; else S.d += A.s - s0; S.x = A.x; bodyBack(S.B, A); }
   /** where two skins touched, in metres along and across the road from the middle of the car they are counted from, and which way the knock came */
@@ -390,7 +391,7 @@ export function createSim(opts = {}) {
 
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
-    const A = meBox(), b = boxOf(o, boxB), sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
+    const A = meBox(), b = boxOf(o, boxB); if (!S.car.bike && o.kind !== 'rival') A.m *= PUNCH; const sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
     if (hit > 0 || Math.abs(way.slip) > 3) S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat: 'car' };
     if (Math.abs(o.V) < 4 && at.ds * Math.cos(S.B.phi + S.B.beta) > 0 && Math.abs(o.x - S.x) < (across(o) + S.car.w) / 2 + 0.6) { S.dam = o; S.damT = S.time; } // it stands in front of you: you will have to go round it
