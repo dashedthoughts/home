@@ -335,7 +335,7 @@ vec3 fogIt(vec3 c, float dist) { float f = 1.0 - exp(-dist * uFogD); return mix(
       void main() {
         float band = cel(dot(normalize(vN), uSun));
         vec3 c = light(uColor, band);
-        float cov = band > 0.9 ? 0.0 : band > 0.6 ? 0.2 : 0.45;
+        float cov = band > 0.9 ? 0.0 : band > 0.5 ? 0.2 : 0.45;
         c = mix(c, c * 0.45, halftone(gl_FragCoord.xy, cov, uDot) * (1.0 - uGlow));
         c = mix(c, uColor * 1.2, uGlow);
         c = fogIt(c, length(vW - uCamPos) * (1.0 - uGlow * 0.7));
