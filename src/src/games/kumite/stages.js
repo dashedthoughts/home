@@ -96,7 +96,7 @@ function walker(g, v, f) { // side view facing right, six drawings, with an umbr
 
 // ---------------------------------------------------------------- building a stage
 export function createStage(id, res = 1.6, o = {}) {
-  const S = STAGES[id] || STAGES.viaduct, R = rng(id.length * 977 + 13), st = { ...S, L: [], t: 0, res, excite: 0, train: { x: -2200, v: 0, wait: 90 }, puffs: [], people: [], walkers: [], hot: [], art: placeOf(id), reduced: !!o.reduced, crowdN: 0, spin: 0 };
+  const S = STAGES[id] || STAGES.viaduct, R = rng(id.length * 977 + 13), st = { ...S, L: [], t: 0, res, excite: 0, train: { x: -2200, v: 0, wait: 90 }, pulse: 0, puffs: [], people: [], walkers: [], hot: [], art: placeOf(id), reduced: !!o.reduced, crowdN: 0, spin: 0 };
   res = Math.min(2.4, Math.max(0.35, res));
   // a layer: k depth, x0..x1 in its own units (MID is its centre), h tall, foot = how far below its ground line the canvas goes
   const layer = (k, w, h, paint, q = 1, foot = 0) => { const r = Math.min(res * q, 4000 / w), c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2 - MID, h); paint(g, MID - w / 2, MID + w / 2); const L = { c, k, w, h, foot }; st.L.push(L); return L; };
@@ -168,11 +168,18 @@ export function createStage(id, res = 1.6, o = {}) {
 
 // ---------------------------------------------------------------- the street answers the fight
 export function stageEvent(st, kind, k = 1) { if (!st) return; const v = kind === 'ko' || kind === 'win' ? 1.5 : kind === 'super' ? 0.9 : kind === 'fight' ? 0.7 : [0.02, 0.05, 0.16, 0.34][k] || 0.1; st.excite = Math.min(1.6, st.excite + v); }
+// how strong the light that comes and goes is now, 0..1. Slow and soft on purpose: never more than two swells a second
+export function pulseOf(st) {
+  if (st.id === 'viaduct') { const d = (st.train.x - 522 - MID) / 1050; if (st.train.wait || Math.abs(d) >= 1) return 0; const e = 1 - d * d; return e * e * (0.88 + 0.12 * Math.sin(st.train.x * 0.02)); } // the last train goes over, its windows with it
+  if (st.id === 'roof') return Math.pow(0.5 + 0.5 * Math.sin(st.t * TAU / 156), 4); // the red lamp for the helicopters
+  return 0.55 + 0.25 * Math.sin(st.t * 0.021) + 0.12 * Math.sin(st.t * 0.057); // one old bulb
+}
 export function tickStage(st, S) { // once per sim frame, so everything here is repeatable
   if (!st) return; st.t++; st.excite *= 0.985; const e = st.excite;
   for (const p of st.people) { if (st.calm) { p.up = p.y = p.pose = 0; continue; } const on = e > p.bias; p.up += ((on ? 1 : 0) - p.up) * 0.14; p.y = st.reduced ? 0 : Math.abs(Math.sin(st.t * 0.16 + p.ph)) * 11 * p.up; p.pose = p.up > 0.45 ? (Math.sin(p.ph * 9) > 0.1 || e > 1 ? 1 : 2) : 0; }
   for (const w of st.walkers) { w.x += w.d * 0.95; if (w.x > 1330) w.x = -230; if (w.x < -230) w.x = 1330; w.f = ((st.t * 0.95) / 9 | 0) % 6; }
   const T = st.train; if (st.id === 'viaduct') { if (T.wait > 0) { T.wait--; if (!T.wait) { T.x = -900; T.v = 7.2; } } else { T.x += T.v; if (T.x > 2500) { T.wait = 420; } } }
+  st.pulse = pulseOf(st);
 }
 
 // ---------------------------------------------------------------- drawing
