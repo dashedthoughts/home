@@ -8,6 +8,7 @@
 // cars: [{ kind, x, z, y, h, paint, glow: '#hex' | false, open, on }] for hand placing. kinds: gt box long coupe hatch cab kei van truck bus scooter bike
 // owners 0..1: people about, dressed by people.js. near: metres of full detail
 import * as THREE from 'three';
+import { shoebox } from '../../marques/yoru.js';
 import { SPECS, SLOT, buildCar, buildWheel, buildCaliper, buildTraffic, vehicleMaterial, dress } from '../../vehicles.js';
 import { Prop, LIFE, STREET, COMMON, dice, count, lin, smooth } from './life-lib.js';
 import { softMesh } from './clutter.js';
@@ -34,8 +35,8 @@ function weld(list) {
 // ---------------------------------------------------------------- bodies: the house shapes, and new ones drawn out from them
 const stretch = (S, kx, ky, kz, more = {}) => { const z = (a) => a.map(([p, q]) => [p * kz, q]), k = (a, f) => a.map(([p, q]) => [p, q * f]); return { ...S, L: S.L * kz, zf: S.zf * kz, zr: S.zr * kz, hw: k(z(S.hw), kx), ys: k(z(S.ys), ky), yc: k(z(S.yc), ky), roof: k(z(S.roof), ky), cab: k(z(S.cab), kx), cz: S.cz.map((q) => q * kz), screen: S.screen.map((q) => q * kz), roofPanel: S.roofPanel.map((q) => q * kz), ...more }; };
 const BODY = {
-  gt: SPECS.wedge, box: SPECS.yoru,
-  long: stretch(SPECS.yoru, 1.02, 0.95, 1.07, { sill: 0.13 }),
+  gt: SPECS.wedge, box: shoebox,
+  long: stretch(shoebox, 1.02, 0.95, 1.07, { sill: 0.13 }),
   coupe: { ...stretch(SPECS.sedan, 1.02, 0.9, 0.97), sill: 0.14, wr: 0.33, tw: 0.25, tail0: 0.24, nose0: 0.15, bulge: 0.13, roof: [[-0.86, 0.835], [-0.4, 1.1], [-0.05, 1.205], [0.4, 1.225], [0.85, 1.16], [1.35, 1.0], [1.8, 0.89]], cab: [[-0.86, 0.68], [-0.3, 0.76], [0.6, 0.75], [1.8, 0.55]], cz: [-0.86, 1.8], screen: [-0.83, -0.12], roofPanel: [-0.04, 0.86] },
   hatch: { ...stretch(SPECS.hatch, 1.03, 0.95, 1), sill: 0.14, wr: 0.315, tw: 0.24, nose0: 0.15, tail0: 0.2 },
   cab: { ...stretch(SPECS.sedan, 0.97, 1.04, 0.98), roof: [[-0.98, 0.97], [-0.42, 1.36], [-0.1, 1.49], [0.5, 1.52], [1.02, 1.48], [1.42, 1.24], [1.68, 1.03]], cab: [[-0.98, 0.68], [-0.3, 0.77], [0.8, 0.78], [1.68, 0.66]], cz: [-0.98, 1.68], screen: [-0.95, -0.14], roofPanel: [-0.08, 1.04] },
