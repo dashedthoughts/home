@@ -4,8 +4,8 @@ READY lines, newest on top.
 READY 648f8ce train: a commuter car with a section, doors, lit glass with riders in silhouette, trucks, roof gear, a cab with lamps (train-1, train-2).
 READY 9676ce7 lamps: a warm light block with air under it hangs as a shade on a cord; one standing on something is a paper lamp in a wooden frame (lamps-1).
 READY 9676ce7 signs: worn enamel plates and dim lit boxes in quiet colours, one red tube sign a street, light on wall and paving (signs-1-dusk, signs-2-night, signs-3-day).
-READY (this commit) gate and stone lanterns: the shrine gate as turned posts leaning in, black sleeves, a tie beam with wedges, a tablet, two top beams lifting at the ends under a weather cap, a straw rope with folded papers; each stone lantern as a stepped foot, a shaft with a knot, a table, a light in a six post box, a low wide roof and a bud (shrine-train-sheet).
-READY (this commit) train by day: a second set of cars with dark glass; the lit set shows from dusk (shrine-train-sheet, bottom right).
+READY 814e9b0 gate and stone lanterns: the shrine gate as turned posts leaning in, black sleeves, a tie beam with wedges, a tablet, two top beams lifting at the ends under a weather cap, a straw rope with folded papers; each stone lantern as a stepped foot, a shaft with a knot, a table, a light in a six post box, a low wide roof and a bud (shrine-train-sheet).
+READY 814e9b0 train by day: a second set of cars with dark glass; the lit set shows from dusk (shrine-train-sheet, bottom right).
 READY f3d3e7d crown: one tree of three to five big masses with one light side and one shade side for the whole tree, one outline round the whole, a rim torn into tufts and gaps, a bent tapering trunk with limbs (crown-sheet: dusk, noon, night from near and far).
 
 ## What is where
