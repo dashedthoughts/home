@@ -120,7 +120,7 @@
 .ch-digital .ch-time { font-size: clamp(3.4rem, 5vw, 4.6rem); }
 .ch-pomo .ch-track { width: 100%; height: 60px; }
 .ch-pomo .ch-track__runner .runner { width: 36px; height: 48px; }
-.ch-track__runner { left: calc(var(--p) * (100% - 36px)); }
+.ch-track { position: relative; } .ch-track__runner { position: absolute; top: 0; left: calc(var(--p) * (100% - 36px)); transition: left 250ms linear; }
 /* chill: dim the world, or hide the UI and just watch */
 .chill__dim { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #05020b; transition: opacity var(--t-move); }
 .ch-vibe { margin-left: 8px; font: 700 0.66rem / 1 var(--f-mono); letter-spacing: .12em; color: var(--ink); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 6px 9px; cursor: pointer; }
@@ -242,12 +242,84 @@
   .ch-keep { position: absolute !important; left: -9999px !important; }
   .chill--vibe .ch-side, .chill--vibe .ch-ambient { display: none; }
 }
-/* short landscape phones: a pinned bar would cover the timer, so it sits at the end of the column instead */
-@media (max-width: 1100px) and (max-height: 500px) and (orientation: landscape) {
-  .chill { padding-bottom: 16px; }
-  .ch-bottom { position: relative; bottom: auto; margin-top: 8px; }
-}
 /* touch screens have no H key */
 @media (hover: none) { .ch-vibe kbd, .ch-unvibe kbd { display: none; } }
-@media (max-width: 760px) { .ch-dock button { padding: 9px 12px; } .ch-sel span, .ch-rng span { display: none; } .ch-sel::before { content: none; } }
-@media (max-width: 760px) { .ch-rng span { display: inline; font-size: .54rem; } .ch-rng input { width: 62px; } }
+.ch-thumb { display: none; } .ch-rounds i { font-style: normal; }
+
+/* ================= PHONES: the cards in one column, and one row for the thumb =================
+   The row: Drive and Music open over it, Vibe leaves only the drive. Upright it stands at the foot like the dock of the
+   other pages; on its side it sits beside the clock, and goes to the foot only in Vibe. */
+@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .chill { --edge: max(var(--gutter), var(--sl), var(--sr)); --row: var(--dock, 57px); display: grid; align-content: start; gap: 12px; padding: calc(var(--bar, 61px) + 14px) var(--edge) calc(var(--row) + 16px); }
+  .chill .game-poster { background-position: 52% 50%; } .chill .chill__bg--outrun-car .game-poster { background-position: 57% 50%; } /* the ride whole, in the middle */
+  .ch-side { display: contents !important; }
+  .ch-side > * { position: relative; z-index: 3; display: block !important; min-width: 0; margin: 0; }
+  .ch-side .ch-card:not(.ch-pomo) { grid-template-columns: minmax(0, 1fr); }
+  .ch-side .ch-card { padding: 14px 16px 16px; background: linear-gradient(180deg, rgba(14, 8, 26, .84), rgba(10, 5, 20, .78)); }
+  .ch-ambient { position: relative; margin: 0; gap: 12px; min-width: 0; }
+  .ch-ambient .ch-analog { width: 54px; height: 54px; }
+  .ch-ambient .ch-clock { font-size: 2.1rem; }
+  .ch-amb__wx { display: flex; align-items: center; margin-top: 2px; letter-spacing: .06em; color: #fff; }
+  .ch-amb__wx .ch-link { flex: none; width: 44px; height: 44px; margin: -14px 0; padding: 0; font-size: 1rem; }
+
+  /* a finger, and letters a tired eye can read */
+  .chill .ch-btn, .chill .ch-seg button, .chill .ch-face button { min-height: 44px; font-size: .75rem; }
+  .chill .ch-pick input, .chill .ch-min input, .chill .ch-notes textarea { font-size: 1rem; } .chill .ch-pick input, .chill .ch-min input { min-height: 44px; box-sizing: border-box; }
+  .ch-k, .ch-k i, .ch-line cite, .ch-rounds { font-size: .75rem; }
+
+  .ch-pomo { grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; align-items: center; gap: 12px; }
+  .ch-pomo > * { grid-column: 1 / -1; }
+  .ch-pomo .ch-seg button { flex: 1 1 auto; padding: 0 4px; letter-spacing: .04em; white-space: nowrap; }
+  .ch-pomo .ch-face { grid-column: 2; grid-row: 2; margin: 0; display: grid; gap: 0; }
+  .ch-pomo .ch-face button { padding: 0 0 0 12px; border: 0; border-left: 2px solid rgba(255, 255, 255, .16); letter-spacing: .08em; text-align: left; } .ch-pomo .ch-face button.on { border-color: var(--data); }
+  .ch-pomo .ch-digital, .ch-pomo .ch-dial { grid-column: 1; grid-row: 2; } .ch-pomo .ch-digital { justify-items: start; padding: 0; gap: 10px; } .ch-pomo .ch-dial { justify-self: center; }
+  .ch-side .ch-digital .ch-time { font-size: 3.6rem; line-height: .9; }
+  .ch-pomo .ch-track { height: 48px; border-bottom: 1px solid rgba(0, 229, 255, .25); }
+  .ch-pomo .ch-row { flex-wrap: nowrap; justify-content: flex-start; } .ch-pomo .ch-btn--go { flex: 1 1 0; } .ch-rounds, .ch-min { margin-left: 4px; white-space: nowrap; }
+  .ch-side .ch-notes textarea { min-height: 120px; height: 120px; }
+  .ch-side .ch-line { padding: 10px 14px; background: rgba(10, 5, 20, .5); opacity: 1; } .ch-side .ch-line cite { color: var(--ink); }
+
+  /* the row */
+  .ch-thumb { position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); box-sizing: border-box; height: var(--row); padding: 0 var(--edge) calc(var(--row) - 57px); background: var(--bg); border-top: 1px solid color-mix(in srgb, var(--data) 40%, transparent); transition: opacity var(--t-scene); }
+  .ch-thumb button { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 12px; font: 600 .9rem / 1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ch-thumb svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }
+  .ch-thumb button.on { color: var(--signal); } .ch-thumb button.on::before { content: ''; position: absolute; left: 18%; right: 18%; top: -1px; height: 3px; background: var(--signal); }
+  .ch-thumb button:focus-visible { outline: 2px solid var(--data); outline-offset: -4px; }
+
+  /* what opens over it. The song plays on while it is shut */
+  .chill .ch-bottom, .chill .ch-musicbox { position: fixed !important; z-index: 5; inset: auto 0 var(--row) !important; width: auto; margin: 0; padding: 0; visibility: hidden; opacity: 0 !important; transform: translateY(12px); transition: opacity var(--t-move), transform var(--t-move), visibility 0s var(--t-move); }
+  .chill .ch-bottom.is-open, .chill .ch-musicbox.is-open { visibility: visible; opacity: 1 !important; transform: none; pointer-events: auto; transition: opacity var(--t-move), transform var(--t-move); }
+  .chill .ch-musicbox .ch-card, .chill .ch-bottom .ch-drive--line { background: #0d0818; box-sizing: border-box; width: 100%; padding: 18px var(--edge); opacity: 1 !important; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+  .chill .ch-bottom .ch-drive--line { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: normal; justify-items: stretch; gap: 8px 14px; align-items: center; }
+  .ch-dock, .ch-hide { display: none !important; }
+  .ch-drive .ch-seg2 { gap: 0; border: 1px solid rgba(0, 229, 255, .3); } .ch-drive .ch-seg2 button { min-width: 58px; min-height: 44px; font-size: .75rem; letter-spacing: .08em; }
+  .ch-drive .ch-sel span { display: none; } .ch-drive .ch-sel select { width: 100%; min-height: 46px; padding: 0 10px; font-size: 1rem; letter-spacing: .04em; text-transform: none; }
+  .ch-drive .ch-rng { grid-column: 1 / -1; display: grid; grid-template-columns: 58px minmax(0, 1fr) 36px; gap: 14px; min-height: 44px; font-size: .75rem; letter-spacing: .08em; color: var(--ink); }
+  .ch-drive .ch-rng input { width: 100%; height: 44px; margin: 0; } .ch-drive .ch-rng b { font-size: 1rem; text-align: right; }
+  .ch-drive .ch-wake { grid-column: 1 / -1; min-height: 44px; font-size: .8rem; background: var(--signal); color: var(--on-signal); border: 0; }
+
+  .chill--vibe .ch-side > :not(.ch-musicbox) { display: none !important; }
+  .chill--vibe .ch-thumb { background: rgba(8, 4, 16, .55); border-color: transparent; }
+  .chill--quiet .ch-thumb { opacity: 0; pointer-events: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .chill { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 44px auto auto 1fr; gap: 10px 14px; padding: 54px var(--edge) calc(var(--sb) + 2px); }
+  .ch-ambient { grid-area: 1 / 1; align-self: center; } .ch-ambient > div { min-width: 0; } .ch-amb__wx > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ch-ambient .ch-analog { width: 42px; height: 42px; } .ch-ambient .ch-clock { font-size: 1.5rem; }
+  .ch-side .ch-card { padding: 12px 14px; gap: 8px; }
+  .ch-timerbox { grid-area: 2 / 1 / span 2; } .ch-side .ch-line { grid-area: 4 / 1; }
+  .ch-searchbox { grid-area: 2 / 2; } .ch-notes-wrap { grid-area: 3 / 2 / span 2; display: grid !important; }
+  .ch-side .ch-notes textarea { min-height: 84px; height: 100%; }
+  .ch-side .ch-digital .ch-time { font-size: 2.6rem; } .ch-side .ch-digital { gap: 6px; } .ch-side .ch-dial { width: 132px; } .ch-dial .ch-time { font-size: 1.6rem; } .ch-dial__read { gap: 4px; }
+  .ch-side .ch-track { order: 9; height: 36px; } .ch-pomo .ch-track__runner .runner { width: 27px; height: 36px; }
+
+  .chill:not(.chill--vibe) .ch-thumb { position: relative; z-index: 3; inset: auto; grid-area: 1 / 2; height: 44px; padding: 0; background: rgba(13, 8, 24, .84); border: 0; box-shadow: inset 0 0 0 1px var(--ch-edge); }
+  .chill:not(.chill--vibe) :is(.ch-bottom, .ch-musicbox) { position: absolute !important; z-index: 7; inset: 106px var(--edge) auto auto !important; width: calc(50% - var(--edge) - 7px); box-sizing: border-box; }
+  .chill:not(.chill--vibe) :is(.ch-musicbox .ch-card, .ch-bottom .ch-drive--line) { padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--ch-edge); }
+  .chill:has(.is-open) :is(.ch-searchbox, .ch-notes-wrap) { visibility: hidden; } /* it opens in their place */
+  .chill--vibe .ch-thumb { justify-content: center; grid-template-columns: repeat(3, 150px); }
+  .chill--vibe :is(.ch-bottom, .ch-musicbox) { inset: auto max(var(--edge), calc(50% - 220px)) var(--row) !important; }
+}
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
+  .chill:not(.chill--vibe) .ch-thumb button { gap: 6px; padding: 0 4px; font-size: .82rem; letter-spacing: .03em; } .ch-thumb svg { width: 19px; height: 19px; }
+  .ch-pomo .ch-btn { padding: 0 12px; } .ch-rounds i { display: none; }
+}

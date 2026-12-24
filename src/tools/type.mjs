@@ -3,6 +3,7 @@
 // styles/type.css        Latin (one file per weight) and the few Japanese characters the pages show. In every page.
 // styles/type/<game>.css  one Japanese file with everything that game shows. It comes with the game's sheet, and being
 //                         declared later it wins, so asking for any one of its signs brings them all.
+// styles/type/chhat.css   the code letters of Chhat, two weights in one file, cut to what scene.js and its page are written with
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,19 +22,21 @@ mkdirSync(TMP, { recursive: true }); mkdirSync(OUT, { recursive: true }); mkdirS
 const get = async (f) => { const p = join(TMP, f.split('/').pop()); if (!existsSync(p)) { const r = await fetch(RAW + f); if (!r.ok) throw new Error(`${r.status} ${f}`); writeFileSync(p, Buffer.from(await r.arrayBuffer())); } return p; };
 const spans = (cs) => { const r = []; for (const c of [...new Set(cs)].sort((a, b) => a - b)) if (r.length && c === r[r.length - 1][1] + 1) r[r.length - 1][1] = c; else r.push([c, c]); return r.map(([a, b]) => `U+${a.toString(16).toUpperCase()}${a === b ? '' : `-${b.toString(16).toUpperCase()}`}`).join(', '); };
 const old = readdirSync(OUT).filter((f) => f.endsWith('.woff2')), made = new Map();
-function cut(src, name, cs) { // → file name with its own content in it, so it can be kept for good
+function cut(src, name, cs, bare) { // → file name with its own content in it, so it can be kept for good
   const t = join(TMP, 'cut.woff2'), m = JSON.parse(execFileSync('python3', ['-c', `
 import sys,json
 from fontTools import subset
 from fontTools.ttLib import TTFont
 src,out,cs=sys.argv[1],sys.argv[2],json.loads(sys.argv[3])
 f=TTFont(src);have=set(f.getBestCmap());use=[c for c in cs if c in have]
-o=subset.Options();o.flavor='woff2';o.hinting=sys.argv[4]=='1' # Windows draws small Latin type by its hints
+o=subset.Options();o.flavor='woff2';o.hinting=sys.argv[4]=='1'
+if sys.argv[6]=='1':o.layout_features=[] # no joined signs in the code
+# Windows draws small Latin type by its hints
 s=subset.Subsetter(o);s.populate(unicodes=use);s.subset(f)
 for n in list(f['name'].names):
   if n.nameID in (1,3,4,6,16):n.string='SiteCut-'+sys.argv[5] # a changed font may not carry a reserved name
 f.flavor='woff2';f.recalcTimestamp=False;f.save(out)
-print(json.dumps(use))`, src, t, JSON.stringify(cs), /^noto/.test(name) ? '0' : '1', name]).toString()), b = readFileSync(t);
+print(json.dumps(use))`, src, t, JSON.stringify(cs), /^noto/.test(name) ? '0' : '1', name, bare ? '1' : '0']).toString()), b = readFileSync(t);
   const file = `${name}-${createHash('sha256').update(b).digest('hex').slice(0, 8)}.woff2`;
   writeFileSync(`${OUT}/${file}`, b); made.set(file, b.length); return { file, range: spans(m) };
 }
@@ -79,5 +82,8 @@ writeFileSync('src/styles/type.css', `/* Made by  node tools/type.mjs  (do not e
    (SIL Open Font License 1.1) and Permanent Marker (Apache License 2.0): see media/type/LICENSES.txt.
    "Hold" faces are the visitor's own Arial or Courier New at the same width and line height, so nothing moves when the real one lands. */\n${css.join('\n')}\n`);
 for (const [k, s] of Object.entries(G)) if (k !== 'page') writeFileSync(`src/styles/type/${k}.css`, `/* Made by  node tools/type.mjs : every Japanese character ${k} shows, in one file */\n${jpFace(cut(jp, `noto-jp-${k}`, codes(s)))}\n`);
+const code = await get('ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf'), mono = join(TMP, 'code-400-500.ttf'); if (!existsSync(mono)) py('fontTools.varLib.instancer', code, 'wght=400:500', '-o', mono);
+const written = codes(['src/pieces/chhat/scene.js', 'src/pages/Chhat.jsx'].map((f) => readFileSync(f, 'utf8')).join('')), chhat = cut(mono, 'jetbrainsmono', [...new Set([...latin.slice(0, 95), ...written])].filter((c) => c > 31), true);
+writeFileSync('src/styles/type/chhat.css', `/* Made by  node tools/type.mjs : JetBrains Mono (SIL Open Font License 1.1), the letters of the Chhat page and its code */\n${face('JetBrains Mono', '400 500', chhat.file, chhat.range)}\n`);
 for (const f of old) if (!made.has(f)) rmSync(`${OUT}/${f}`);
 for (const [f, n] of made) console.log(f.padEnd(44), (n / 1024).toFixed(1).padStart(6), 'KB');

@@ -6,37 +6,32 @@
 import { W, H, render } from './scene.js';
 
 const KNEE = 0.82; // above this, colours roll off softly instead of clipping
+// The curves are worked out once, finer than a screen can show, and looked up after that.
+const curve = (n, fine, f) => Float32Array.from({ length: n * fine + 1 }, (_, k) => f((k + 0.5) / fine));
+const TONE = curve(3, 2048, (v) => (KNEE + (1 - KNEE) * (1 - Math.exp(-(v - KNEE) / (1 - KNEE)))) * 255);
 
 function tone(v) {
   if (v <= KNEE) return v < 0 ? 0 : v * 255;
-  return (KNEE + (1 - KNEE) * (1 - Math.exp(-(v - KNEE) / (1 - KNEE)))) * 255;
+  return v < 3 ? TONE[(v * 2048) | 0] : 255;
 }
 
-// separable box blur on a small float RGB buffer, in place (uses tmp)
-function blur(src, tmp, r) {
-  const n = 2 * r + 1;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      let a = 0, b = 0, c = 0;
-      for (let k = -r; k <= r; k++) {
-        const xx = x + k < 0 ? 0 : x + k >= W ? W - 1 : x + k, j = (y * W + xx) * 3;
-        a += src[j]; b += src[j + 1]; c += src[j + 2];
-      }
-      const j = (y * W + x) * 3;
-      tmp[j] = a / n; tmp[j + 1] = b / n; tmp[j + 2] = c / n;
+// separable box blur of a picture with c numbers a dot, in place (uses tmp). The window slides: one number
+// goes in, one falls out, whatever its size.
+function pass(from, to, r, lines, line, n, step, c) {
+  const last = (n - 1) * step, reach = r * step, k = 1 / (2 * r + 1);
+  for (let l = 0; l < lines; l++) for (let q = 0; q < c; q++) {
+    const o = l * line + q;
+    let sum = from[o] * (r + 1);
+    for (let i = 1; i <= r; i++) sum += from[o + i * step];
+    for (let i = 0; i <= last; i += step) {
+      to[o + i] = sum * k;
+      sum += from[o + (i + reach + step > last ? last : i + reach + step)] - from[o + (i < reach ? 0 : i - reach)];
     }
   }
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      let a = 0, b = 0, c = 0;
-      for (let k = -r; k <= r; k++) {
-        const yy = y + k < 0 ? 0 : y + k >= H ? H - 1 : y + k, j = (yy * W + x) * 3;
-        a += tmp[j]; b += tmp[j + 1]; c += tmp[j + 2];
-      }
-      const j = (y * W + x) * 3;
-      src[j] = a / n; src[j + 1] = b / n; src[j + 2] = c / n;
-    }
-  }
+}
+function blur(src, tmp, r, c = 3) {
+  pass(src, tmp, r, H, W * c, W, c, c);
+  pass(tmp, src, r, W, c, H, W * c, c);
 }
 
 function makeCanvas(w, h) {
@@ -79,17 +74,20 @@ const cellHash = (i, n) => {
 // dots are identical: no moiré lines across the picture.
 function buildMask(pitch) {
   const cw = W * pitch, ch = H * pitch;
+  // how strong each dot is, one point a cell
+  const cells = makeCanvas(W, H), k = cells.getContext('2d'), im = k.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) im.data[i * 4 + 3] = (0.9 + 0.1 * cellHash(i, 1)) * VIG[i] * 255;
+  k.putImageData(im, 0, 0);
+  // the same disc everywhere, in one stroke; then its strength; then the dark field behind it all
   const mask = makeCanvas(cw, ch), m = mask.getContext('2d');
+  m.fillStyle = m.createPattern(dotTile(pitch), 'repeat');
+  m.fillRect(0, 0, cw, ch);
+  m.imageSmoothingEnabled = false;
+  m.globalCompositeOperation = 'destination-in';
+  m.drawImage(cells, 0, 0, cw, ch);
+  m.globalCompositeOperation = 'destination-over';
   m.fillStyle = 'rgb(16,17,18)';
   m.fillRect(0, 0, cw, ch);
-  const tile = dotTile(pitch);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      m.globalAlpha = (0.9 + 0.1 * cellHash(y * W + x, 1)) * VIG[y * W + x];
-      m.drawImage(tile, x * pitch, y * pitch);
-    }
-  }
-  m.globalAlpha = 1;
   return mask;
 }
 
@@ -107,20 +105,7 @@ const lift = (v, dark) => v * (GAIN + NIGHT_LIFT * dark * (1 - Math.min(1, Math.
 const BLOOM = 0.5;   // how much the glow adds
 const knee = (v) => 255 * (1 - Math.exp(-v / 255)); // soft ceiling for the glow, like tone()
 
-// single-channel box blur, in place
-function blur1(src, tmp, r) {
-  const n = 2 * r + 1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let a = 0;
-    for (let k = -r; k <= r; k++) a += src[y * W + Math.min(W - 1, Math.max(0, x + k))];
-    tmp[y * W + x] = a / n;
-  }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let a = 0;
-    for (let k = -r; k <= r; k++) a += tmp[Math.min(H - 1, Math.max(0, y + k)) * W + x];
-    src[y * W + x] = a / n;
-  }
-}
+const KNEES = curve(2048, 4, knee), soft = (v) => (v < 8192 ? KNEES[v | 0] : 255);
 
 export function createRenderer(canvas, opts = {}) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -128,10 +113,12 @@ export function createRenderer(canvas, opts = {}) {
   const W2 = W * 2, H2 = H * 2;
   const glow = makeCanvas(W2, H2), gctx = glow.getContext('2d');
   const baseImg = bctx.createImageData(W, H), glowImg = gctx.createImageData(W2, H2);
+  const light = new Float32Array(W * H * 3), wide = new Float32Array(W2 * H * 3);
   const up = new Float32Array(W2 * H2 * 3), upTmp = new Float32Array(W2 * H2 * 3);
   const glowA = new Float32Array(W * H * 3), glowB = new Float32Array(W * H * 3), tmp = new Float32Array(W * H * 3);
   const lum = new Float32Array(W * H), lumTmp = new Float32Array(W * H);
   const hist = new Uint32Array(256);
+  const breath = [new Float32Array(W * H), new Float32Array(W * H)], breathOf = [-1, -1]; // each dot's own brightness, this step and the next
   let mask = null, pitch = 0;
   let calm = !!opts.calm;
 
@@ -153,6 +140,9 @@ export function createRenderer(canvas, opts = {}) {
     // each dot breathes a little (±2.5%), on a cycle that closes with the year (6 steps a second)
     const step = ((t * 6) % 144 + 144) % 144, n0 = Math.floor(step), f = step - n0, n1 = (n0 + 1) % 144;
     const life = calm ? 0.0125 : 0.025, frame = Math.floor(((t * 30) % 720 + 720) % 720);
+    if (breathOf[1] === n0) { breath.reverse(); breathOf.reverse(); }
+    [n0, n1].forEach((n, k) => { if (breathOf[k] !== n) { breathOf[k] = n; for (let i = 0; i < W * H; i++) breath[k][i] = cellHash(i, n); } });
+    const [now, next] = breath;
     let mean = 0;
     for (let j = 0; j < W * H * 3; j += 3) mean += 0.3 * rgb[j] + 0.55 * rgb[j + 1] + 0.15 * rgb[j + 2];
     const m = mean / (W * H), dark = Math.min(1, Math.max(0, (0.4 - m) / 0.25));
@@ -168,7 +158,7 @@ export function createRenderer(canvas, opts = {}) {
     const lo = pct(0.02) * 0.65, hi = Math.max(lo + 0.05, pct(0.97));
     const stretch = Math.min(LEVELS_MAX, Math.max(1, (LEVELS_TOP - lo) / (hi - lo)));
     for (let i = 0, j = 0; i < W * H; i++, j += 3) {
-      const jit = 1 + life * (2 * (cellHash(i, n0) * (1 - f) + cellHash(i, n1) * f) - 1);
+      const jit = 1 + life * (2 * (now[i] * (1 - f) + next[i] * f) - 1);
       const dither = (cellHash(i, 1000 + frame) - 0.5) * 4;
       let r = lift(rgb[j], dark) * expose, g = lift(rgb[j + 1], dark) * expose, b = lift(rgb[j + 2], dark) * expose;
       r = lo + (r - lo) * stretch; g = lo + (g - lo) * stretch; b = lo + (b - lo) * stretch;
@@ -180,7 +170,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     // only dots brighter than their surroundings bloom: lamps, flames, sparks, not a bright sky
     lumTmp.set(lum);
-    blur1(lumTmp, tmp, 3);
+    blur(lumTmp, tmp, 3, 1);
     for (let i = 0, j = 0; i < W * H; i++, j += 3) {
       const v = lum[i], k = (Math.max(0, v - Math.max(0.8, lumTmp[i] + 0.12)) / Math.max(1e-3, v) + AMBIENT_GLOW * expose * Math.min(1, v * 1.4)) * VIG[i];
       glowA[j] = rgb[j] * k; glowA[j + 1] = rgb[j + 1] * k; glowA[j + 2] = rgb[j + 2] * k;
@@ -190,27 +180,40 @@ export function createRenderer(canvas, opts = {}) {
     blur(glowB, tmp, 3);
     // the glow goes up in two smooth steps (here to 2×, softened, then to the canvas), so sparks
     // get round halos rather than diamonds
-    for (let y = 0; y < H2; y++) {
-      const sy = Math.min(H - 1, Math.max(0, (y - 0.5) / 2)), y0 = Math.floor(sy), fy = sy - y0, y1 = Math.min(H - 1, y0 + 1);
-      for (let x = 0; x < W2; x++) {
-        const sx = Math.min(W - 1, Math.max(0, (x - 0.5) / 2)), x0 = Math.floor(sx), fx = sx - x0, x1 = Math.min(W - 1, x0 + 1);
-        const o = (y * W2 + x) * 3;
-        for (let c = 0; c < 3; c++) {
-          const v = (q) => glowA[q + c] * 190 + glowB[q + c] * 260;
-          const a = v((y0 * W + x0) * 3), b = v((y0 * W + x1) * 3), d = v((y1 * W + x0) * 3), e = v((y1 * W + x1) * 3);
-          up[o + c] = (a * (1 - fx) + b * fx) * (1 - fy) + (d * (1 - fx) + e * fx) * fy;
-        }
-      }
+    for (let j = 0; j < W * H * 3; j++) light[j] = glowA[j] * 190 + glowB[j] * 260;
+    // twice as wide, then twice as high: a new point lies a quarter or three quarters of the way between two dots
+    for (let y = 0; y < H; y++) for (let x = 0; x < W2; x++) {
+      const x0 = x ? (x - 1) >> 1 : 0, f1 = x ? (x & 1 ? 0.25 : 0.75) : 0;
+      const o = (y * W2 + x) * 3, a = (y * W + x0) * 3, b = (y * W + (x0 + 1 < W ? x0 + 1 : x0)) * 3;
+      wide[o] = light[a] * (1 - f1) + light[b] * f1;
+      wide[o + 1] = light[a + 1] * (1 - f1) + light[b + 1] * f1;
+      wide[o + 2] = light[a + 2] * (1 - f1) + light[b + 2] * f1;
     }
-    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
-      const o = (y * W2 + x) * 3, l = (y * W2 + Math.max(0, x - 1)) * 3, r = (y * W2 + Math.min(W2 - 1, x + 1)) * 3;
-      for (let c = 0; c < 3; c++) upTmp[o + c] = (up[l + c] + 2 * up[o + c] + up[r + c]) / 4;
+    const line = W2 * 3;
+    for (let y = 0; y < H2; y++) {
+      const y0 = y ? (y - 1) >> 1 : 0, f1 = y ? (y & 1 ? 0.25 : 0.75) : 0, f0 = 1 - f1;
+      const o = y * line, a = y0 * line, b = (y0 + 1 < H ? y0 + 1 : y0) * line;
+      for (let x = 0; x < line; x++) up[o + x] = wide[a + x] * f0 + wide[b + x] * f1;
+    }
+    // softened: a quarter, a half, a quarter, along and down
+    for (let y = 0; y < H2; y++) {
+      const o = y * line, e = o + line - 3;
+      for (let c = 0; c < 3; c++) {
+        upTmp[o + c] = (3 * up[o + c] + up[o + 3 + c]) / 4;
+        upTmp[e + c] = (3 * up[e + c] + up[e - 3 + c]) / 4;
+      }
+      for (let x = o + 3; x < e; x++) upTmp[x] = (up[x - 3] + 2 * up[x] + up[x + 3]) / 4;
     }
     const ga = glowImg.data;
-    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
-      const o = (y * W2 + x) * 3, u = (Math.max(0, y - 1) * W2 + x) * 3, d = (Math.min(H2 - 1, y + 1) * W2 + x) * 3, p = (y * W2 + x) * 4;
-      for (let c = 0; c < 3; c++) ga[p + c] = knee((upTmp[u + c] + 2 * upTmp[o + c] + upTmp[d + c]) / 4);
-      ga[p + 3] = 255;
+    for (let y = 0, p = 0; y < H2; y++) {
+      const u = y ? -line : 0, d = y < H2 - 1 ? line : 0;
+      for (let x = y * line, e = x + line; x < e; x += 3, p += 4) {
+        // a quarter of the sum, looked up four steps to a level: the sum itself is the place in the table
+        ga[p] = soft(upTmp[x + u] + 2 * upTmp[x] + upTmp[x + d]);
+        ga[p + 1] = soft(upTmp[x + 1 + u] + 2 * upTmp[x + 1] + upTmp[x + 1 + d]);
+        ga[p + 2] = soft(upTmp[x + 2 + u] + 2 * upTmp[x + 2] + upTmp[x + 2 + d]);
+        ga[p + 3] = 255;
+      }
     }
     bctx.putImageData(baseImg, 0, 0);
     gctx.putImageData(glowImg, 0, 0);
