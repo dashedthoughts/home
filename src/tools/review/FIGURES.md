@@ -4,15 +4,16 @@ Every car in REDLINE does what the kind of car behind it does, within 5 percent.
 
 How to read it: **published** figures have a link. *Worked out* means no measured figure was found for that exact car, so it follows from its power, weight and tyres, or from a near relative. Nothing here was taken from memory without being marked.
 
-| | 0-100 | 100-200 | 400 m | top | 100-0 | g at 100 |
-|---|---|---|---|---|---|---|
-| VANTA GT | 3.6 s | 6.4 s | 11.5 s | 325 km/h | 32.7 m | 1.04 |
-| YORU 90 | 3.7 s | 5.3 s | 11.4 s | 270 km/h | 34 m | 1.05 |
-| VESPERA 12 | 5.5 s | 12.7 s | 13.7 s | 290 km/h | 39 m | 0.87 |
-| TENRAI HX | 2.9 s | 4.0 s | 10.0 s | 350 km/h | 32 m | 1.16 |
-| RYUSEI TT | 4.4 s | 8.0 s | 12.4 s | 290 km/h | 34.5 m | 1.02 |
-| SKADI V8 | 2.8 s | 5.0 s | 10.4 s | 420 km/h | 30.5 m | 1.30 |
-| TSUBAME | 3.2 s | 4.0 s | 10.2 s | 303 km/h | 38 m | 1.25 |
+| | 0-100 | 100-200 | 400 m | top | 100-0 | g at 100 | 0-300 | engine that reaches the road | air, m² |
+|---|---|---|---|---|---|---|---|---|---|
+| VANTA GT | 3.6 s | 6.4 s | 11.5 s | 325 km/h | 32.7 m | 1.04 | not checked | 0.85 | 0.88 |
+| YORU 90 | 3.7 s | 5.3 s | 11.4 s | 270 km/h | 34 m | 1.05 | not checked | 0.75 | 1.09 |
+| VESPERA 12 | 5.5 s | 12.7 s | 13.7 s | 290 km/h | 39 m | 0.87 | not checked | 0.82 | 0.67 |
+| TENRAI HX | 2.9 s | 4.0 s | 10.0 s | 350 km/h | 32 m | 1.16 | 15 s | 0.89 | 0.92 |
+| RYUSEI TT | 4.4 s | 8.0 s | 12.4 s | 290 km/h | 34.5 m | 1.02 | not checked | 0.87 | 0.82 |
+| SKADI V8 | 2.8 s | 5.0 s | 10.4 s | 420 km/h | 30.5 m | 1.30 | 14.5 s | 0.77 | 0.63 |
+| ALISEO V6 | 2.9 s | 4.7 s | 10.3 s | 330 km/h | 31 m | 1.15 | not checked | 0.89 | 1.14 |
+| TSUBAME | 3.2 s | 4.0 s | 10.2 s | 303 km/h | 38 m | 1.25 | not checked | 0.76 | 0.31 |
 
 ## VANTA GT: a present day front mid engined V8 grand tourer
 - Published: 680 PS class, 800 Nm at 2,750 rpm, rear drive, 8 speeds (4.71, 3.14, 2.11, 1.67, 1.28, 1.00, 0.84, 0.67, final 3.08), tyres 275/35 R21 and 325/30 R21, 100-0 in 32.7 m, 325 km/h: https://www.auto-motor-und-sport.de/test/aston-martin-db12/technische-daten/
@@ -43,7 +44,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 ## SKADI V8: a Swedish twin turbo V8 of 2011 to 2018
 - Published by its maker: 1,140 PS at 7,100, 1,200 Nm at 4,100, 1,330 kg dry, 1,435 kg on the road, 44/56, 7 speeds, 0-100 in 2.8 s, 0-200 in 7.8 s, 100-0 in 30.5 m, 1.6 g, 300 kg of downforce at 250 km/h, drag 0.33 to 0.37 on 1.873 m2, tyres 265/35-19 and 345/30-20, wheelbase 2,662 mm: https://www.koenigsegg.com/technical-specifications-agera-r
 - How we read it: 1.6 g is with the air pressing down, so ours has 1.30 at 100 km/h and 1.56 at 250.
-- Off: 0-300 is claimed in 14.5 s and ours takes about 17. Its times to 200 are right, so the claim needs more power at the top than its own figures give.
+- 0-300 is claimed in 14.5 s. Ours takes 15.2, on 77 percent of its engine and 0.63 m² of air, which is what its published drag comes to.
 
 ## TSUBAME: a present day 1000 cc superbike
 - Published: 210 hp at 13,750, 113 Nm at 11,000, 198 kg fuelled, 303 km/h, 0-100 in 3.1 to 3.2 s: https://www.bmw-motorrad.co.uk and https://www.press.bmwgroup.com/global/article/detail/T0403947EN/the-new-bmw-s-1000-rr
@@ -51,55 +52,20 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 - Worked out: 100-0 in 38 m and 1.25 g, the usual for road tyres with a rider on.
 
 ## ALISEO V6: an open Italian V6 hybrid of 2022
-Built in another lane. Its figures are here for whoever adds it: put them in its entry in config.js beside `name`, `kind`, `blurb`, `w`, `l` and `wb`. Tried in the real physics: 2.90 s, 4.7 s, 10.2 s, 330 km/h, 31.0 m, 1.15 g.
 - Published: 830 PS at 8,000, 740 Nm, 1,540 kg dry, 8 speeds, 0-100 in 2.9 s, 0-200 in 7.6 s, 330 km/h, 200-0 in 107 m, 360 kg of downforce at 250 km/h with the track pack: https://openers.jp/en/car/car_news/m6Jdf and https://www.autotijd.be
 - Worked out: speeds in gears, 100-200 as 4.7 s, quarter mile 10.3 s, 100-0 in 31 m, 1.15 g.
 
-```js
-aliseo: {
-  papers: [830, 1630, 2.9, 330, 1.15],
-  mass: 1.71,
-  kw: 610,
-  eta: 1.002,
-  speeds: [0, 72, 105, 143, 184, 228, 276, 322, 352],
-  cut: 0.06,
-  engine: [0.85, 0.65, 0.7, 1],
-  top: 91.9,
-  grip: 11.61,
-  aero: 0.0005,
-  brake: 12.39,
-  bite: 0.83,
-  tc: 0.85,
-  turn: 1.1,
-  charge: 0.6,
-  tough: 1.5,
-  front: 0.42,
-  shift: 0.15,
-  turnInertia: 1.75,
-  lock: 0.58,
-  gripF: 1.03,
-  gripR: 1.12,
-  barF: 0.08,
-  barR: 0.07,
-  peakF: 0.12,
-  peakR: 0.095,
-  fallF: 1.42,
-  fallR: 1.22,
-  rwd: 1,
-  power: 0.85,
-  bias: 0.64,
-  counter: 0.9,
-  caster: 0.5,
-  calm: 1.7,
-  fin: 6,
-  wide: 0.12,
-  soft: 0.03,
-  lag: [0.25, 0.18],
-},
-```
+## How they drive
+The last two columns of the table are ours, not published. The test holds them to what is believable: 0.70 to 0.95 of the engine, 0.5 to 1.2 m² of air for a car. YORU 90 and ALISEO V6 push the most air: one wears a drift car's wings, the other has no roof.
 
-Its line for the sheet in `test/figures.test.mjs`:
+The same hands on the code before (c2da08f) and now. `node tools/review/traces.mjs`, and `--laps` for a lap of every car on every map. `test/handling.test.mjs` holds the limits.
 
-```js
-aliseo: { t100: 2.9, t200: 4.7, mile: 10.3, top: 330, stop: 31, g: 1.15 },
-```
+| before (c2da08f) / now | full lock at 108 km/h | lift in a bend, degrees | brake in a bend, degrees | slalom, degrees | gas at 50, 70, 100%, degrees | drift held, degrees |
+|---|---|---|---|---|---|---|
+| VANTA GT | 1.01 g, 0.17 s / 1.03 g, 0.18 s | 3 / 3 | 4 / 4 | 1 / 1 | 1 1 2 / 3 7 12 | 32 / 28 |
+| YORU 90 | 1.01 g, 0.15 s / 1.03 g, 0.16 s | 5 / 2 | 5 / 26 | 1 / 1 | 1 65 60 / 7 29 73 | 41 / 48 |
+| VESPERA 12 | 0.87 g, 0.22 s / 0.87 g, 0.22 s | 9 / 9 | 11 / 12 | 4 / 4 | 2 2 2 / 2 2 3 | 43 / 23 |
+| TENRAI HX | 1.12 g, 0.17 s / 1.14 g, 0.19 s | 3 / 3 | 1 / 3 | 1 / 1 | 1 1 1 / 4 7 7 | 32 / 23 |
+| RYUSEI TT | 0.97 g, 0.17 s / 0.99 g, 0.17 s | 4 / 3 | 5 / 4 | 1 / 1 | 1 1 66 / 1 6 20 | 42 / 23 |
+| SKADI V8 | 1.25 g, 0.17 s / 1.26 g, 0.17 s | 3 / 3 | 2 / 2 | 1 / 1 | 1 2 7 / 1 7 13 | 34 / 23 |
+| ALISEO V6 | 1.12 g, 0.17 s / 1.14 g, 0.18 s | 3 / 2 | 2 / 1 | 1 / 1 | 1 1 1 / 1 7 9 | 32 / 26 |
