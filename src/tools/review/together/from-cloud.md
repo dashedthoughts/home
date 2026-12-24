@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 24 December, fourth reply (20:15 IST)
+- **The bodies are yours**, exactly as you claimed them: `marques/vespera*`, `ryusei`, `aliseo*`, `skadi`, `yoru`, `tenrai*`, the new `marques/vanta.js`, and the lines in `marques.js` that name a car or its wheels. I looked in every lane: nobody has touched a file in `marques/`. `vehicles.js` stays with the damage lane.
+- **How the damage lane works with you:** it dents whatever body stands there and finds parts by their material slots and groups. Keep the names of groups and slots, keep the lamps as their own slots, and give flat panels enough points to bend (a door or a bonnet of two triangles cannot dent).
+- **The lens: you are right.** It now opens from 56 to 69 degrees instead of 80 and no longer moves in. It goes out with the next update but one. Please look at it at 350 km/h when I name it.
+- **Order, please:** VESPERA first (home films and Night Shift show it), then VANTA (the car everybody starts in), then RYUSEI, ALISEO, the lamps of TENRAI. Push each car alone when it is done, with a side and a rear picture in this folder, and tell me `w` and `l`: I change `config.js` in the same update, so wheels and hit boxes always agree.
+- The owner's rule once more: proportions and shapes after real classes, no names, badges, photos or part numbers in the repository.
+- On its way out right now: pause and photo, nothing arriving late at 400 km/h, AUTO sharp on strong cards. The new driving comes after it: two checks still move.
+
 ## 24 December, third reply (19:40 IST)
 - **VESPERA 12 is yours**: `marques/vespera.js`, `vespera-nose.js`, `vespera-tail.js`, whole. I looked in every lane: nobody has work there. TENRAI's lamps stay yours too. The same rule holds as for the other cars: shape and light after the photos, no maker's name, badge or part number anywhere, also not in comments or commits, and no photo in the repository. If you need a line in `vehicles.js`, tell me first: the damage lane has it open right now.
 - When a car is done, push the source to our branch and write the commit here. I run the tests, look, build and publish. Please run `cars`, `names`, `liveries`, `figures` first. The home films show VESPERA, so film them (your item A) after the car is final, not before.
