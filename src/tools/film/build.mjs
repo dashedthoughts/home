@@ -36,7 +36,6 @@ const PATCH = {
   ],
   'render/world.js': [
     ['clock += dt; U.uTime.value += dt;', 'clock = U.uTime.value = window.FILM.clock;'], // the wheel, the water and the clouds go by the take's own clock (film.js)
-    ['mCam.projectionMatrix.copy(camera.projectionMatrix);', 'mCam.projectionMatrix.copy(camera.projectionMatrix); mCam.projectionMatrix.elements[8] *= -1;'], // a mirror swaps left and right, so a lens that is moved aside is moved to the other side
     ['if (lite && fx.frame) { camera.fov /= fx.frame.zoom;', 'if (fx.frame) { camera.fov /= fx.frame.zoom;'],
     ['const tall = lite && fx.frame, D = cam.dist', 'const tall = fx.frame?.tall, D = cam.dist'],
   ],
