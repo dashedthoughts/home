@@ -17,6 +17,7 @@ export const ENDS = {
   busted: { title: 'Busted', line: 'They boxed you in. Next time, do not stop.' },
   zen: { title: 'Sunrise', line: 'Nothing to win. Nice drive, though.' },
   park: { title: 'Parked', line: 'The city is not going anywhere.' },
+  slowed: 'A lap with slow time in it does not count as a record.',
   speed: { win: '{v}. Nobody went faster.', lose: '{v}. {who} did {m}.' },
   drift: { win: '{v} points. Nobody scored more.', lose: '{v} points. {who} has {m}.' },
   duel: { won: 'You beat {who}', lost: '{who} won', line: ['First through the gate, by {gap}.', '{who} was first through the gate, by {gap}.'], late: '{who} was home long before you.' },
@@ -25,7 +26,7 @@ export const ENDS = {
 /** the first line of a race, by kind: what wins it */
 export const GOAL = { circuit: '{n} laps', sprint: 'First to the finish wins', duel: 'First through the gate wins', speed: 'Your highest speed counts', drift: 'Your drift points count' };
 export const HOW = [
-  { id: 'steer', keys: '← →', touch: 'Slide your left thumb to steer', text: 'Steer' },
+  { id: 'steer', keys: '← →', touch: 'Slide your left thumb to steer', tilt: 'Turn the phone to steer', text: 'Steer' },
   { id: 'brake', keys: '↓', touch: 'Hold BRAKE before the corner', text: 'Brake before the corner' },
   { id: 'drift', keys: 'SPACE', touch: 'Turn and tap DRIFT', text: 'Turn and tap the handbrake to drift' },
   { id: 'boost', keys: 'SHIFT', touch: 'Tap NITRO', text: 'Drifting fills the nitrous. Use it' },

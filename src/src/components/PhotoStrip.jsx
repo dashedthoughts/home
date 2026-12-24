@@ -48,7 +48,7 @@ export default function PhotoStrip() {
           <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined} style={{ '--r': p?.r || 1.5 }}>
             {p ? (
               <button type="button" aria-haspopup="dialog" tabIndex={i >= items.length ? -1 : undefined} onClick={() => setOpen({ src: p.src, alt: name(p, i) })}>
-                <img src={p.small || p.src} alt={name(p, i)} loading="lazy" decoding="async" onLoad={(e) => { const g = e.currentTarget; if (!p.small && g.naturalHeight) g.closest('.photo').style.setProperty('--r', g.naturalWidth / g.naturalHeight); }} />
+                <picture>{p.small && <source media="(min-width: 1537px)" srcSet={p.src} />}<img src={p.small || p.src} alt={name(p, i)} loading="lazy" decoding="async" onLoad={(e) => { const g = e.currentTarget; if (!p.small && g.naturalHeight) g.closest('.photo').style.setProperty('--r', g.naturalWidth / g.naturalHeight); }} /></picture>
               </button>
             ) : (
               <span className="photo__empty">

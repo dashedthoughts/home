@@ -7,6 +7,7 @@
 //   --dir   the built site (default: the repo root)
 //   --out   where <game>.jpg goes (default: media/arcade in the repo). Try a scratch folder first and look.
 //   --at    seconds of play before the picture, to pick another moment (default: per game, below)
+//   --fine  how many dots to a point: 2 gives the same picture in 1920x1080, for big screens (<game>-1920.webp)
 //   CHROME=/path/to/chromium uses that browser. Software GL is slow: allow a few minutes per game.
 //
 // The lead cabinet on a wide screen is nearly square, so the subject has to sit in the middle 540 px of the frame.
@@ -17,7 +18,7 @@ const pw = (() => { try { return require('playwright'); } catch { return require
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i < 0 ? d : args.splice(i, 2)[1]; };
 const DIR = path.resolve(opt('--dir', path.join(__dirname, '../..'))), OUT = path.resolve(opt('--out', path.join(__dirname, '../../media/arcade')));
-const AT = opt('--at', null);
+const AT = opt('--at', null), FINE = +opt('--fine', 1);
 const W = 960, H = 540;
 
 // Each `play` runs in the page and leaves one frame on the canvas, using the games' own test hooks.
@@ -44,7 +45,7 @@ server.listen(0, async () => {
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of args.length ? args : Object.keys(GAMES)) {
     const G = GAMES[id]; if (!G) { console.error(`no game called ${id}`); bad = 1; continue; }
-    const w = G.wide || W, page = await browser.newPage({ viewport: { width: w, height: H } });
+    const w = G.wide || W, page = await browser.newPage({ viewport: { width: w, height: H }, deviceScaleFactor: FINE });
     try {
       await page.goto(`http://127.0.0.1:${server.address().port}/#${G.route}`);
       await page.waitForFunction(G.ready, null, { timeout: 120000, polling: 500 });

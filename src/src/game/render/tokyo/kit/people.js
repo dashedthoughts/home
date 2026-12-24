@@ -209,7 +209,7 @@ export function makePeople(opts = {}) {
   const layer = (level) => {
     const B = bake(level), g = new THREE.InstancedBufferGeometry(); g.setIndex(B.index); g.setAttribute('position', B.aV); g.setAttribute('uv', B.uv);
     const at = ['iA', 'iB', 'iC'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, N) * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); g.instanceCount = 0;
-    const m = new THREE.Mesh(g, crowdMaterial(level)); m.frustumCulled = true; group.add(m); return { m, g, at, n: 0 };
+    const m = new THREE.Mesh(g, crowdMaterial(level)); m.frustumCulled = true; m.visible = false; group.add(m); return { m, g, at, n: 0 };
   };
   const near = layer(lvl), far = layer('far'); far.m.renderOrder = 4; near.m.renderOrder = 5; // after the ground's light pools, before the glows
   const ball = new THREE.Sphere(); { const b = new THREE.Box3(); for (const p of list) b.expandByPoint(new THREE.Vector3(p.x, p.y + 1, p.z)); if (N) b.getBoundingSphere(ball); ball.radius += walkers.length ? 3 : 1.6; near.g.boundingSphere = ball; far.g.boundingSphere = ball; }
