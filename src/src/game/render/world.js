@@ -155,6 +155,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function seat(root, path, s, x, rel, lean = 0, lift = 0) {
     sample(path, s, o); return stand(root, o, x, rel, lean, lift);
   }
+  const seam = { pi: 0, at: 0, x: 0 }; // where a side road meets the lap their slopes differ by a degree or two: the car tips over from one to the other, it does not snap
   /** knocked up onto two wheels or onto its nose (hits.js, jar): it turns about the wheels that stay down, so nothing sinks into the road */
   function tip(root, q, half, long, by = 1) { // by: from the seat you feel a third of it
     const r = (q.tipR || 0) * by, p = (q.tipP || 0) * by; if (!r && !p) return; root.rotation.z -= r; root.rotation.x += p; root.position.y += Math.sin(Math.abs(r)) * half + Math.max(Math.sin(Math.abs(p)) * long, Math.sin(Math.abs(p)) * long * 1.67 - 0.08); // the end that hangs out past the wheels stays above the road too
@@ -303,7 +304,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // the hero car
     { const was = seated; seated = play && !fx.photo && fx.cam === 'cockpit' && !fx.sweep && !S.down && S.house?.phase !== 'held' && sit(); /* off the bike there is no seat to look from */ if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !!fx.photo || (!seated && !(play && me.bike && fx.cam === 'bonnet' && !fx.sweep && !S.down));
     me.leanNow = me.bike ? B.lean : 0; // the sim leans the bike: the lean leads the turn
-    seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
+    seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); const pit = me.root.rotation.x; seam.x = seam.pi === S.pi ? seam.x * Math.exp(-dt * 12) : clamp(seam.at + seam.x - pit, -0.05, 0.05); seam.pi = S.pi; seam.at = pit; me.root.rotation.x += seam.x; if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
     me.ride(me.leanNow);

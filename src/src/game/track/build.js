@@ -105,7 +105,7 @@ function buildPath(id, pieces, h0, x0, z0, closed, linear) {
   box(WL, 10, 2); box(WR, 10, 2);
   for (let i = 0; i <= n; i++) {
     CAM[i] *= Math.max(-0.11, Math.min(0.11, r.K[i] * 5.2));     // banking into the bend (radians), right-hand down for right-handers
-    G[i] = (Y[ix(i + 1)] - Y[ix(i - 1)]) / (2 * r.ds);
+    G[i] = (Y[ix(i + 1)] - Y[ix(i - 1)]) / ((closed ? 2 : ix(i + 1) - ix(i - 1)) * r.ds);
   }
   box(CAM, 6, 2);
   return { id, n, ds: r.ds, L: r.L, X: r.X, Y, Z: r.Z, H: r.H, K: r.K, WL, WR, D, CAM, G, closed, pieces };
