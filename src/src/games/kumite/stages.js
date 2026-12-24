@@ -4,6 +4,7 @@
 //   roof:    a helipad above Hamamatsucho, the tower and the city all round.
 // Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
 // Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
+import { placeOf, paintBack, paintFloor } from './place.js';
 export const STAGES = {
   viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.1, wind: 0.02 },
   alley: { id: 'alley', name: 'RAIN ALLEY', jp: '雨の横丁', fact: '1:10 AM. It rains and the kitchens stay open.', key: [0.36, 0.93], rim: '#ff5cc8', rim2: '#ff5cc8', rimSide: -1, reflect: 0.3, wind: -0.03 },
@@ -78,7 +79,7 @@ function walker(g, v, f) { // side view facing right, six drawings, with an umbr
 
 // ---------------------------------------------------------------- building a stage
 export function createStage(id, res = 1.6, o = {}) {
-  const S = STAGES[id] || STAGES.viaduct, R = rng(id.length * 977 + 13), st = { ...S, L: [], t: 0, res, excite: 0, train: { x: -2200, v: 0, wait: 90 }, puffs: [], people: [], walkers: [], hot: [], reduced: !!o.reduced, crowdN: 0, spin: 0 };
+  const S = STAGES[id] || STAGES.viaduct, R = rng(id.length * 977 + 13), st = { ...S, L: [], t: 0, res, excite: 0, train: { x: -2200, v: 0, wait: 90 }, puffs: [], people: [], walkers: [], hot: [], art: placeOf(id), reduced: !!o.reduced, crowdN: 0, spin: 0 };
   res = Math.min(2.4, Math.max(0.35, res));
   // a layer: k depth, x0..x1 in its own units (MID is its centre), h tall, foot = how far below its ground line the canvas goes
   const layer = (k, w, h, paint, q = 1, foot = 0) => { const r = Math.min(res * q, 4000 / w), c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2 - MID, h); paint(g, MID - w / 2, MID + w / 2); const L = { c, k, w, h, foot }; st.L.push(L); return L; };
@@ -163,6 +164,7 @@ export const floorX = (cam, x, k) => cam.W / 2 + (x - cam.x) * k * cam.scale; //
 function sprite(ctx, s, x, y, k, flip = 1, sy = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(flip * k, k * sy); ctx.drawImage(s.c, -s.w / 2, -s.h, s.w, s.h + s.foot); ctx.restore(); }
 
 export function drawBack(ctx, st, cam) {
+  if (st.art && st.art.ready) { paintBack(ctx, st.art, st, cam); return; }
   const { W, H, gy, scale: s } = cam; const wy = base(cam, WALL);
   if (!st.skyG || st.skyH !== Math.round(gy / 24)) { st.skyH = Math.round(gy / 24); st.skyG = lin(ctx, 0, 0, 0, Math.max(60, wy - 80 * s), ...st.sky); } ctx.fillStyle = st.skyG; ctx.fillRect(-20, -20, W + 40, H + 40);
   const T = st.t || cam.t * 60;
@@ -179,6 +181,7 @@ function heli(ctx, st, cam, T) {
 function strings(ctx, st, cam) { const { W, scale: s } = cam, T = st.t || cam.t * 60, k = 0.72, y0 = Math.max(base(cam, k) - 262 * s, 34); if (!st.lan) st.lan = [['#ff5a3a', '祭'], ['#ffb040', '酒'], ['#ff5ac0', '夜']].map(([c, t]) => st.spr(80, 40, Math.min(2.4, st.res), (g) => lantern(g, 0, 0, 10, c, t), 40)); ctx.strokeStyle = '#2a1640'; ctx.lineWidth = 1.6 * s; ctx.beginPath(); for (let i = -2; i < 14; i++) { const x0 = sx(cam, i * 130 - 200, k), x1 = sx(cam, (i + 1) * 130 - 200, k); if (x1 < -60 || x0 > W + 60) continue; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 26 * s, x1, y0); } ctx.stroke(); for (let i = -2; i < 14; i++) for (let q = 1; q < 3; q++) { const u = q / 3, x = sx(cam, (i + u) * 130 - 200, k); if (x < -60 || x > W + 60) continue; ctx.save(); ctx.translate(x, y0 + 52 * s * u * (1 - u)); ctx.rotate(0.06 * Math.sin(T * 0.03 + i * 2 + q)); ctx.scale(s, s); const L = st.lan[(i + q + 6) % 3]; ctx.drawImage(L.c, -40, -26, 80, 80); ctx.restore(); } }
 export function drawFloor(ctx, st, cam) {
   const { W, H, gy, scale: s } = cam; const wy = base(cam, WALL), G = st.ground; const kN = 1 + (H - gy) / (CAMH * s); const T = st.t || cam.t * 60;
+  const art = st.art && st.art.ready; if (art) paintFloor(ctx, st.art, st, cam); else {
   if (!st.floG || st.floK !== Math.round(gy / 16) * 1000 + Math.round(s * 20)) { st.floK = Math.round(gy / 16) * 1000 + Math.round(s * 20); st.floG = lin(ctx, 0, wy, 0, Math.min(H, wy + 130 * s), G.far, mixH(G.far, G.near, 0.6), G.near); }
   ctx.fillStyle = st.floG; ctx.fillRect(-20, wy - 1, W + 40, H - wy + 40);
   const line = (x, k0, k1, w, c) => { const a = floorX(cam, x, k0), b = floorX(cam, x, k1); const y0 = gy + (k0 - 1) * CAMH * s, y1 = gy + (k1 - 1) * CAMH * s; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a - w * k0 * s, y0); ctx.lineTo(a + w * k0 * s, y0); ctx.lineTo(b + w * k1 * s, y1); ctx.lineTo(b - w * k1 * s, y1); ctx.fill(); }; const row = (k, h, c) => { ctx.fillStyle = c; ctx.fillRect(-20, gy + (k - 1) * CAMH * s - (h * k * s) / 2, W + 40, h * k * s); };
@@ -199,13 +202,14 @@ export function drawFloor(ctx, st, cam) {
     line(480, 0.86, 1.15, 13, 'rgba(255,255,255,0.42)'); line(620, 0.86, 1.15, 13, 'rgba(255,255,255,0.42)'); poly(ctx, [[floorX(cam, 490, 0.97), gy - 0.03 * CAMH * s], [floorX(cam, 610, 0.97), gy - 0.03 * CAMH * s], [floorX(cam, 610, 1.03), gy + 0.03 * CAMH * s], [floorX(cam, 490, 1.03), gy + 0.03 * CAMH * s]], 'rgba(255,255,255,0.42)');
     for (let i = 0; i < 14; i++) { const x = -200 + i * 115, on = ((T / 9 | 0) + i) % 14 < 4, px = floorX(cam, x, 0.7), py = gy - 0.3 * CAMH * s; ctx.fillStyle = on ? '#b0ffd0' : '#3f8a78'; ctx.beginPath(); ctx.arc(px, py, (on ? 3 : 2.2) * s, 0, 7); ctx.fill(); }
   }
+  }
   // the crowd stands at the back of the ground, in front of the wall
   for (const p of st.people) { const x = sx(cam, p.x, p.k); if (x < -40 * s || x > W + 40 * s) continue; const y = base(cam, p.k); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 3.2 * s, 0, 0, 7); ctx.fill(); const br = 1 + 0.008 * Math.sin(T * 0.045 + p.ph); sprite(ctx, st.pk[p.v][p.pose || 0], x, y - p.y * p.k * s, p.k * s, p.flip ? -1 : 1, br); }
   for (const w of st.walkers) { const x = sx(cam, w.x, w.s); if (x < -80 * s || x > W + 80 * s) continue; const y = base(cam, w.s); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 20 * s, 3.4 * s, 0, 0, 7); ctx.fill(); sprite(ctx, st.wk[w.v][w.f || 0], x, y, w.s * s, w.d); }
   // steam from the kitchens
   if (st.steam && !cam.lowFx) for (const [x, k] of st.steam) for (let i = 0; i < 5; i++) { const u = ((T * 0.004 + i / 5) % 1), px = sx(cam, x, k) + (Math.sin(u * 5 + i) * 9 + u * 16) * s, py = base(cam, k) - (30 + u * 110) * s, r = (14 + u * 30) * s; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.6; ctx.drawImage(st.puff.c, px - r, py - r, r * 2, r * 2); } ctx.globalAlpha = 1;
   // a soft band of light on the fighting line, so the two fighters always read first
-  if (!st.bandG || st.bandK !== st.floK) { st.bandK = st.floK; st.bandG = lin(ctx, 0, gy - 22 * s, 0, gy + 26 * s, 'rgba(255,236,220,0)', 'rgba(255,236,220,0.17)', 'rgba(255,236,220,0)'); } ctx.fillStyle = st.bandG; ctx.fillRect(-20, gy - 22 * s, W + 40, 48 * s);
+  if (!art && (!st.bandG || st.bandK !== st.floK)) { st.bandK = st.floK; st.bandG = lin(ctx, 0, gy - 22 * s, 0, gy + 26 * s, 'rgba(255,236,220,0)', 'rgba(255,236,220,0.17)', 'rgba(255,236,220,0)'); } if (!art) { ctx.fillStyle = st.bandG; ctx.fillRect(-20, gy - 22 * s, W + 40, 48 * s); }
 }
 
 // the box everybody wants: a taped carton marked FRAGILE. s is pixels per unit; open lifts the lid and lets the fighter's colour out
