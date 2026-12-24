@@ -95,7 +95,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function applyConfig(next) {
     const p = cfg; cfg = next;
     if (next.car !== p.car) makePlayer(); else if (next.livery !== p.livery) me.paint(paintOf());
-    setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain;
+    setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
   }
   applyConfig(cfg);
 

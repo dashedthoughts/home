@@ -647,7 +647,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     root, body, mat, glass, wheels, rider, kind, spec, bike, lamps: G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
     paint(p) { amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
-    roof(on) { if (!G.shut) return; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); },
+    roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); },
     opts: {},
     brake(k) { mat.uniforms.uMt.value[TAIL].w = 0.75 + 2.6 * k; },
     beacon(t) { const m = mat.uniforms.uMt.value, a = Math.sin(t * 14) > 0; m[RED].w = a ? 3 : 0.1; m[BLUE].w = a ? 0.1 : 3.4; },
@@ -676,7 +676,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
     dispose() { mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
-  v.roof(U.uRoof?.value > 0.5);
+  v.roof(false);
   return v;
 }
 export { TUBE_H };
