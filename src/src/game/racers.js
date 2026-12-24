@@ -68,8 +68,8 @@ export function createRacers(ctx) {
     if (t > 6 && !(R.hit > 0)) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
     const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand;
-    const rate = duel ? 0.012 : 0.006; if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(want - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.03); R.level = R.level ? R.level + clamp(want - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
-    let pace = Math.min(1.02, R.level + R.trim);
+    const rate = duel ? 0.012 : 0.006; if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(want - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); R.level = R.level ? R.level + clamp(want - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
+    let pace = Math.min(1.03, R.level + R.trim);
     // ---- who is in front of him, and who is behind
     const seen = mine && g > 3 && g < 26, lights = seen && S.B.V > V * 0.8; R.guarded = Math.max(0, R.guarded - dt); R.planCd -= dt; R.late = M.late;
     let prey = null, pg = 1e9; if (mine && g < -4 && g > -46) { prey = S.B; pg = -g; } for (const o of S.rivals) { const q = o.d - R.d; if (o !== R && q > 4 && q < 46 && q < pg) { prey = o; pg = q; } }
