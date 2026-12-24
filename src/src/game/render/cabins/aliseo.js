@@ -152,7 +152,7 @@ function face(ui, d) {
 }
 
 export default {
-  look: (p) => { const own = aliseo.tint[p.name] || p.line || '#9cc0dc', c = (k) => new THREE.Color(own).multiplyScalar(k); return {
+  look: (p) => { const own = (p.name === 'ROSSO' && aliseo.tint.ROSSO) || p.line || '#9cc0dc', c = (k) => new THREE.Color(own).multiplyScalar(k); return {
     dash: '#e6eefc', mood: ['#e8eeff', 0.7, 0.64, -0.43], thread: c(0.7),
     slots: { [S.GLOVE]: ['#26272c', 0.25, 0.62, FEEL.LEATHER], [SOFT]: ['#1d1d21', 0.28, 0.62, FEEL.LEATHER], [SUEDE]: ['#18181b', 0.06, 0.95, FEEL.SUEDE], [SKIN]: ['#8e1016', 0.3, 0.58, FEEL.LEATHER], [SEAT]: ['#222226', 0.2, 0.75, FEEL.PERF], [STITCH]: [c(0.62), 0.1, 0.8, 0], [B]: ['#a80f16', 0.7, 0.26, FEEL.PLAIN],
       [METAL]: ['#74777d', 0.95, 0.24, FEEL.BRUSHED], [DARK]: ['#1b1c20', 0.55, 0.42, FEEL.PLAIN], [CARBON]: ['#2b2d33', 0.65, 0.2, FEEL.WEAVE], [CARPET]: ['#1a1a1d', 0.05, 1, FEEL.CARPET], [LINING]: ['#141418', 0.4, 0.4, 0], [LED]: ['#e6efff', 0, 1, 0, 0.6], [BLUE]: ['#4fbaff', 0, 1, 0, 0.9] },
