@@ -182,7 +182,7 @@ export function createSim(opts = {}) {
         }
       }
       c.brake = want < v - 0.6;
-      if (c.hit) { const r = (2.5 + 4.5 * clamp((Math.abs(v) - 3) / 9, 0, 1)) * dt; v += clamp(-v, -r, r); } // slowly it only rolls, so a light one can be pushed out of the way
+      if (c.hit) { const r = (1.2 + 5.8 * clamp((Math.abs(v) - 3) / 9, 0, 1)) * dt; v += clamp(-v, -r, r); } // slowly it only rolls, so a light one can be pushed out of the way
        else v = Math.max(0, v + clamp(want - v, -stop * dt, 4 * dt));
       c.V = v * D;
       if (c.hit) {
