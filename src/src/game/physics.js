@@ -29,7 +29,7 @@ export function freshBody(car) {
     drift: 0, driftT: 0, driftIn: 0, driftOut: 0, liftT: 9, clutch: 0, spin: 0, bog: 0, kick: 0,
     boosting: false, purge: 0, boostOff: 9, temp: TYRES.start, af: 0, ar: 0, loadX: 0, loadY: 0,
     spool: 0, held: 0, lean: 0, leanR: 0, wheelie: 0, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1
-    pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, free: 0, ask: 0, road: 0, slip: 0, under: 0, car,
+    pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, free: 0, ask: 0, over: 0, road: 0, slip: 0, under: 0, car,
   };
 }
 
@@ -127,7 +127,7 @@ export function stepBody(B, inp, env, dt, ev) {
   const fast = V / 70, hold = (4 / (1 + 0.3 * fast)) * (0.95 + 0.4 * Math.min(1, now * 1.6)) * (0.75 + 0.25 * car.turn);
   const rate = inp.analog ? 9 : Math.abs(want) >= now && !flip ? hold * (1 + 1.4 * slip) : flip ? (6.4 / (1 + 0.45 * fast)) * (1 + 0.6 * slip) : (4.6 / (1 + 0.25 * fast)) * (0.35 + 0.65 * Math.min(1, now * 2.2)) * (1 + 0.6 * slip);
   // catching a slide: the first two thirds of the wheel point it down the road, and come at once. The rest throws the car over to the other side, and wants a key held on
-  const most = !inp.analog && slip > 0.7 && want * B.beta < 0 && now >= CATCH && !flip ? 1.1 : rate, to = B.steer + clamp(want - st0, -most * dt, most * dt);
+  const most = !inp.analog && slip > 0.7 && want * B.beta < 0 && now >= CATCH && !flip ? 1.7 : rate, to = B.steer + clamp(want - st0, -most * dt, most * dt);
   B.steer = most === rate && !inp.analog && slip > 0.7 && want * B.beta < 0 && Math.abs(to) > CATCH && now < CATCH ? Math.sign(to) * CATCH : to;
 
   // ---- feet
@@ -189,7 +189,7 @@ export function stepBody(B, inp, env, dt, ev) {
 /** a tyre never pulls for nothing: the nearer it is to its limit l, the more of the push x goes into turning the wheel faster. Past it, all of it does */
 const grab = (x, l) => (x > l ? l * (1 - TYRES.slip) : x > 0 ? x * (1 - TYRES.slip * (x / l) ** 3) : x);
 /** how fast the driven wheels slip for a push of q times what their tyres have, in the same measure as the slip angle. Next to nothing while they grip, and then, without a step, as fast as the engine cares to go */
-const spinOf = (q) => TYRES.spin * (q < 1 ? q ** 3 : 3 * q - 2), pushFor = (s) => { const k = s / TYRES.spin; return k < 1 ? Math.cbrt(k) : (k + 2) / 3; };
+const spinOf = (q) => TYRES.spin * (q < 1 ? q ** 4 : 3 * q - 2), pushFor = (s) => { const k = s / TYRES.spin; return k < 1 ? k ** 0.25 : (k + 2) / 3; };
 
 // ------------------------------------------------------------------ four wheels
 function carStep(B, inp, env, h, drive, air, coast, shove) {
@@ -217,7 +217,8 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   // clutch tells them you mean it, and they stay out of it until the car is straight again. A key is all or nothing and a foot is not, so on the keys every car has some:
   // hold the wheel and the gas right down for the best part of a second and it lets the tail go after all. Steering help minds the engine too, and sooner
   B.ask = clamp(B.ask + (Math.abs(st) > 0.85 && B.throttle > 0.9 && st * B.beta > -0.1 ? h / 1.2 : -h / 0.3), 0, 1.4);
-  if (inp.hand || (B.clutch > 0.2 && (inp.analog || B.ask > 0.2))) B.free = 1; else if (Math.abs(B.beta) < 0.1 && Math.abs(B.loadY) < 0.35 * gn) B.free = Math.max(0, B.free - h * 2);
+  B.over = Math.abs(st) > 0.85 ? B.over + h : Math.max(0, Math.min(B.over, 0.4) - h * 2);
+  if (inp.hand || (B.clutch > 0.2 && (inp.analog || B.over > 0.25))) B.free = 1; else if (Math.abs(B.beta) < 0.1 && Math.abs(B.loadY) < 0.35 * gn) B.free = Math.max(0, B.free - h * 2);
   const tc = B.free > 0 ? 0 : Math.min(env.tc === false ? 99 : Math.min(car.tc || 99, inp.analog ? 99 : TYRES.keys + 6 * Math.max(0, B.ask - 0.6)), env.assist ? 0.9 : 99);
   // in a straight line they let it dig in: it is only sideways that spin costs anything
   const ease = car.power * (1 + ((car.loose || 1) - 1) * (env.tc === false && car.tc ? 1 : B.free)); // with nobody minding it, a wheel that has begun to spin spins up
@@ -258,7 +259,7 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   const kerb = env.kerb && spd > 8 ? Math.sin((B.road / TOOTH) * 2 * PI) * 0.9 : 0;
   // the air on the tail holds it straight, more with every km/h (fin). The body is calm while the tyres grip, and free to swing once they let go: past 30 degrees or so it resists again
   const ab = Math.abs(B.beta), loose = B.held > 0 || B.clutch > 0.2 ? 0 : 1 - clamp((ab - 0.06) / TYRES.fin, 0, 1);
-  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 - 0.38 * B.held + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - (r - B.lat / Math.max(8, spd)) * car.fin * loose * Math.min(1.5 * (car.sure || 1), ((spd * spd) / 1500) ** (car.sure || 1)) + kerb;
+  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 - 0.38 * B.held + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - (r - B.lat / Math.max(8, spd)) * loose * (car.fin * Math.min(2.5 * (car.sure || 1), ((spd * spd) / 1500) ** (car.sure || 1)) + (car.rest || 0) * (1 - B.throttle) * Math.min(1, spd / 20) * (1 - B.free * clamp((Math.abs(st) - 0.4) / 0.4, 0, 1))) + kerb;
 
   if (spd < 0.6 && B.throttle < 0.05 && !reversing) { u *= 1 - 8 * h; v *= 1 - 8 * h; r *= 1 - 8 * h; ax = 0; }
   if (!reversing && stop > 0.5 && Math.abs(u) < stop * h) { u = 0; ax = 0; }

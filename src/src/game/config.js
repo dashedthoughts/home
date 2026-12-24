@@ -20,15 +20,15 @@ export const CARS = {
     mass: 1.87, kw: 500, eta: 0.85, speeds: [0, 65, 98, 145, 183, 240, 307, 365, 458], cut: 0.1, engine: [0.62, 0.48, 1.15, 0.9], lag: [0.11, 0.22], top: 90.6, grip: 10.8, aero: 0.0001, brake: 10.99, bite: 0.911, tc: 3,
     turn: 1, charge: 1, tough: 1, w: 1.98, l: 4.6,
     wb: 2.8, front: 0.49, shift: 0.18, turnInertia: 1.9, lock: 0.62, gripF: 1.03, gripR: 1.115, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2,
-    rwd: 1, power: 4.5, bias: 0.7, counter: 0.7, caster: 0.5, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05, cda: 0.878, loose: 2.6,
+    rwd: 1, power: 4.5, bias: 0.7, counter: 1, caster: 0.5, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05, cda: 0.878, loose: 2.6,
   },
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'More engine than tyre, and front wheels that turn for ever. Throw it in and hold it there.', papers: [780, 1370, 3.7, 270, 1.05],
     mass: 1.45, kw: 574, eta: 0.748, speeds: [0, 84, 126, 170, 214, 265], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 76.5, grip: 10.55, aero: 0.0001, brake: 10.37, bite: 0.868,
     turn: 1.28, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
-    wb: 2.55, front: 0.51, shift: 0.18, turnInertia: 1.42, lock: 1.1, gripF: 1.045, gripR: 1.15, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 8.7, bias: 0.79, counter: 0.92, caster: 0.6, calm: 2.95, fin: 2.2, wide: 0.74, soft: 0.075, sure: 4, cda: 1.09,
+    wb: 2.55, front: 0.51, shift: 0.115, turnInertia: 1.524, lock: 1.1, gripF: 1.045, gripR: 1.204, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
+    rwd: 1, power: 8.7, bias: 0.79, counter: 0.933, caster: 0.863, calm: 2.684, fin: 2.2, wide: 0.748, soft: 0.075, sure: 4, cda: 1.09, rest: 14.3,
   },
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
@@ -44,7 +44,7 @@ export const CARS = {
     mass: 1.66, kw: 708, eta: 0.887, speeds: [0, 83, 117, 157, 199, 249, 306, 372], cut: 0.05, engine: [0.945, 0.41, 1.2, 1.2], top: 97.4, grip: 12.1, aero: 0.00075, brake: 10.99, bite: 0.893, tc: 1.6,
     turn: 1.1, charge: 0.6, tough: 1.5, w: 2.02, l: 4.72,
     wb: 2.65, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03, cda: 0.92, loose: 2.8,
+    rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03, cda: 0.92, loose: 2.1,
   },
   // nothing, nothing, then everything: the push arrives late and all at once
   ryusei: {
@@ -52,7 +52,7 @@ export const CARS = {
     mass: 1.38, kw: 331, eta: 0.874, speeds: [0, 65, 112, 163, 226, 314], cut: 0.2, engine: [0.35, 0.57, 1.03, 1.9], lag: [0.7, 0.35], top: 81.2, grip: 9.91, aero: 0.0001, brake: 10.31, bite: 0.863,
     turn: 1.1, charge: 1.15, tough: 0.95, w: 1.97, l: 4.7,
     wb: 2.43, front: 0.5, shift: 0.18, turnInertia: 1.6, lock: 0.64, gripF: 1.03, gripR: 1.14, barF: 0.09, barR: 0.08, peakF: 0.13, peakR: 0.105, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 4, bias: 0.76, counter: 0.6, caster: 0.55, calm: 2, fin: 7, wide: 0.22, soft: 0.06, cda: 0.818, loose: 1.9,
+    rwd: 1, power: 4, bias: 0.76, counter: 1, caster: 0.55, calm: 2, fin: 7, wide: 0.22, soft: 0.06, cda: 0.818, loose: 1.9,
   },
   // light, slippery and very long in the gears: the turbos build, then it never stops pulling. Out of a slow bend the back is yours to mind
   skadi: {
@@ -68,7 +68,7 @@ export const CARS = {
     mass: 1.71, kw: 610, eta: 0.89, speeds: [0, 72, 105, 143, 184, 228, 276, 322, 352], cut: 0.05, engine: [0.6, 0.58, 1.2, 1.1], lag: [0.4, 0.22], top: 91.9, grip: 11.73, aero: 0.0005, brake: 12.2, bite: 0.907, tc: 2.2,
     turn: 1.12, charge: 0.8, tough: 1.1, w: 1.96, l: 4.57, open: true, voice: 'v6',
     wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03, cda: 1.14, loose: 3.2,
+    rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03, cda: 1.14, loose: 4.2,
   },
   bike: {
     name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip.', papers: [210, 198, 3.2, 303, 1.25],
