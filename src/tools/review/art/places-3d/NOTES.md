@@ -1,7 +1,7 @@
 # Four objects for MACHI (branch claude/art-places-3d-2, on top of claude/art-machi)
 
 READY lines, newest on top.
-READY (see log) crown: cherry and green crowns as clusters with a light side, a shadow side, a torn drawn edge, sky between, limbs, own falling petals (crown-1, crown-2).
+READY 6b06904 crown: cherry and green crowns as clusters with a light side, a shadow side, a torn drawn edge, sky between, limbs, own falling petals (crown-1, crown-2).
 
 ## What is where
 - `render/objects.js` ties the objects to the renderer from outside (it wraps `setWorld`, `remesh`, `render`, `dispose`).
