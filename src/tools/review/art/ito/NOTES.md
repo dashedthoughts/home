@@ -1,4 +1,24 @@
+READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
+
 # ITO: notes from the art worker (newest on top)
+
+## First READY step, 25 December
+
+Done since the style frames:
+1. The people who wait for you, Hana and her regulars: each on the courier's own sculpted body with their own age, face, clothes and way of standing. They wave, hold the parcel, sit on their stools, stoop.
+2. Knots are bows tied in thick cord, rings are a thin line. Sparks are small paper flakes. Sound words are small and one colour.
+3. Train with lit cars and people in them, rails, masts and wires, footbridge, shrine with paper doors and lanterns, the stall with a cloth curtain, the airship.
+4. Shut windows differ: blinds at their own height, some glass black, some with a lamp far in. Walls in the sun go pale, not white.
+5. Panels and buttons are dark glass with thin lines. The lesson card stands lower, though on a wide screen it still crosses the courier's shoes at the bottom of a swing.
+
+Checked: all four tests; pictures of the title, the first two deliveries, the last train, the ending, the morning, 390x844 and 844x390. Reduced motion on low quality ran one delivery without a fault.
+
+Not good enough yet, please read before publishing:
+- Opening is slower. On this machine, which has no graphics card and draws in software, it took about 3.1 to 3.7 seconds against 1.7 to 2.1 before. About 0.3 of that is real work before the shaders are handed over; the rest is shaders and first frames, which a real graphics card should do faster, but that is not measured.
+- Speed on a real phone and on Windows is not measured. Worth one look on each.
+- Triangles: 170 to 250 thousand in the deliveries looked at. The ending, with everyone on the roof, showed about 500 thousand before the train was made lighter; not counted again since.
+
+Next: quicker opening, cats, carp balloon and drone (still the old shapes in quieter colours), trees, the shadow on long walls that still shows steps, the late and storm hours, a closer look at movement.
 
 ## Style frames, 24 December
 
