@@ -199,17 +199,18 @@ function Analog({ t }) {
 
 // ---------------------------------------------------------------- drive controls: scene + speed
 const SCENES = [['outrun', 'Outrun'], ['tokyo', 'Midnight Tokyo'], ['dusk', 'Dusk'], ['midnight', 'Neon Blue'], ['dawn', 'Dawn']];
+const PAINT = { vespera: 'white', bike: 0 };
 function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe }) {
   const [scene, setScene] = useState(load('chillScene', 'outrun'));
   const [speed, setSpeed] = useState(load('chillSpeed', 0.8));
   useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine]);
   useEffect(() => { engine()?.configure({ cruise: speed }); save('chillSpeed', speed); }, [speed, engine]);
-  const [ride, setRide] = useState(load('chillRide', 'wedge'));
-  useEffect(() => { engine()?.configure({ car: ride }); save('chillRide', ride); }, [ride, engine]);
+  const [ride, setRide] = useState(load('chillRide', 'car') === 'bike' ? 'bike' : 'vespera'); // the car here is the white VESPERA 12 of the home page
+  useEffect(() => { engine()?.configure({ car: ride, livery: PAINT[ride] }); save('chillRide', ride); }, [ride, engine]);
   return (
     <div className="ch-drive ch-drive--line" role="group" aria-label="Drive">
       <span className="ch-seg2">
-        {[['wedge', 'Car'], ['bike', 'Bike']].map(([k, n]) => <button key={k} type="button" aria-pressed={ride === k} className={ride === k ? 'on' : ''} onClick={() => setRide(k)}>{n}</button>)}
+        {[['vespera', 'Car'], ['bike', 'Bike']].map(([k, n]) => <button key={k} type="button" aria-pressed={ride === k} className={ride === k ? 'on' : ''} onClick={() => setRide(k)}>{n}</button>)}
       </span>
       <label className="ch-sel"><span>Scene</span>
         <select value={scene} onChange={(e) => setScene(e.target.value)} aria-label="Scene">{SCENES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
@@ -306,7 +307,7 @@ export default function Chill() {
   const [rain, setRain] = useState(false);
   const [asleep, setAsleep] = useState(false); // a data saver or a small machine keeps the still picture until asked
   const [waiting, setWaiting] = useState(true);
-  const [still] = useState(() => `${['outrun', 'dusk', 'dawn'].includes(load('chillScene', 'outrun')) ? 'outrun' : 'tokyo'}-${load('chillRide', 'wedge') === 'bike' ? 'bike' : 'car'}`); // the picture that waits for the drive: the ride and the light you left it with
+  const [still] = useState(() => `${['outrun', 'dusk', 'dawn'].includes(load('chillScene', 'outrun')) ? 'outrun' : 'tokyo'}-${load('chillRide', 'car') === 'bike' ? 'bike' : 'car'}`); // the picture that waits for the drive: the ride and the light you left it with
   const [dim, setDim] = useState(load('chillDim', 0.2));
   const [vibe, setVibe] = useState(false);
   const [shown, setShown] = useState(() => load('chillShown', { timer: true, search: true, music: true, notes: true }));
@@ -360,7 +361,7 @@ export default function Chill() {
         autoPause
         className={`chill__bg chill__bg--${still}`}
         onState={(s) => { setAsleep(s === 'still'); setWaiting(s === 'loading'); }}
-        config={{ time: load('chillScene', 'outrun'), cruise: load('chillSpeed', 0.8), weather: rain ? 'rain' : 'clear', difficulty: 'chill', effects: 'full', signs: 'tokyo', car: load('chillRide', 'wedge') }}
+        config={{ time: load('chillScene', 'outrun'), cruise: load('chillSpeed', 0.8), weather: rain ? 'rain' : 'clear', difficulty: 'chill', effects: 'full', signs: 'tokyo', ...(load('chillRide', 'car') === 'bike' ? { car: 'bike', livery: 0 } : { car: 'vespera', livery: 'white' }) }}
         label="Ambient backdrop: a car on autopilot down a sunset highway"
       />
       <div className="chill__shade" aria-hidden="true" />
