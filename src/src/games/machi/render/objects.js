@@ -2,7 +2,7 @@
 // counter lamps. This file only ties them to the renderer, from outside, so that the renderer itself stays as it is.
 import { ID } from '../core/blocks.js';
 import { HOOK } from '../core/mesher.js';
-import { Crowns } from './crown.js';
+import { Crowns, barkHidden } from './crown.js';
 import { ShopSigns } from './signs.js';
 import { Lamps, lampKind } from './lamps.js';
 import * as THREE from 'three';
@@ -13,12 +13,12 @@ function geom(m) {
   g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g;
 }
 
-const SAKURA = ID.sakura, LEAVES = ID.leaves;
-HOOK.hide = (id, x, y, z, at) => id === SAKURA || id === LEAVES || lampKind(id, x, y, z, at) > 0;
+const SAKURA = ID.sakura, LEAVES = ID.leaves, BARK = ID.bark;
+HOOK.hide = (id, x, y, z, at) => id === SAKURA || id === LEAVES || (id === BARK && barkHidden(x, y, z)) || lampKind(id, x, y, z, at) > 0;
 
 export function installObjects(Renderer) {
   const P = Renderer.prototype, wrap = (name, after) => { const was = P[name]; P[name] = function (...a) { const r = was.apply(this, a); after.apply(this, a); return r; }; };
-  wrap('setWorld', function () { if (!this.crowns) this.crowns = new Crowns(this); this.crowns.dirty = true; this.crowns.t = 0; if (!this.lamps) this.lamps = new Lamps(this); this.lamps.dirty = true; this.lamps.t = 0; });
+  wrap('setWorld', function () { if (!this.crowns) this.crowns = new Crowns(this); this.crowns.dirty = true; this.crowns.t = 0; this.crowns.analyse(); this.world.markAll(); if (!this.lamps) this.lamps = new Lamps(this); this.lamps.dirty = true; this.lamps.t = 0; });
   wrap('remesh', function () { if (this.crowns) this.crowns.dirty = true; if (this.lamps) this.lamps.dirty = true; });
   const render = P.render; P.render = function (...a) { if (this.crowns && this.world && !this.lost) { const now = performance.now(); this.crowns.step(now); if (this.lamps) this.lamps.step(now); } return render.apply(this, a); };
   const buildSigns = P._buildSigns; P._buildSigns = function (...a) { if (!this.shopSigns) this.shopSigns = new ShopSigns(this); this.shopSigns.clear(); return buildSigns.apply(this, a); };
