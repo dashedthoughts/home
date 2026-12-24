@@ -216,8 +216,9 @@ export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0,
   const eye = new THREE.Vector3(1e6, 0, 0), last = new THREE.Vector3(1e9, 0, 0), un = new THREE.Matrix4(); let given = false;
   for (const m of meshes.values()) m.im.onBeforeRender = (_a, _b, cam) => { if (!given && cam.isPerspectiveCamera) eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(un.copy(group.matrixWorld).invert()); };
   function sort() {
-    last.copy(eye); for (const m of meshes.values()) m.n = 0;
-    for (const p of list) { const level = Math.hypot(p.x - eye.x, p.z - eye.z) < NEAR && !plain(p.kind) ? top : low, m = meshes.get(`${p.kind}${level}${p.open ? 'o' : ''}`), i = m.n++; M.makeRotationY(p.h + Math.PI).setPosition(p.x, p.y, p.z); m.im.setMatrixAt(i, M); m.aI.setXYZW(i, ...p.paint, p.tail); m.aU.setXYZW(i, ...p.g, p.hue + p.on * 0.49); }
+    last.copy(eye); let other = false; for (const p of list) { const x = p.x - eye.x, z = p.z - eye.z, near = x * x + z * z < NEAR * NEAR && !plain(p.kind); if (near !== p.near) { p.near = near; other = true; } } if (!other) return; // nobody has come near or gone away: the card has it all
+    for (const m of meshes.values()) m.n = 0;
+    for (const p of list) { const level = p.near ? top : low, m = meshes.get(`${p.kind}${level}${p.open ? 'o' : ''}`), i = m.n++; M.makeRotationY(p.h + Math.PI).setPosition(p.x, p.y, p.z); m.im.setMatrixAt(i, M); m.aI.setXYZW(i, ...p.paint, p.tail); m.aU.setXYZW(i, ...p.g, p.hue + p.on * 0.49); }
     for (const m of meshes.values()) { m.im.count = m.n; m.im.visible = m.n > 0; m.im.instanceMatrix.needsUpdate = m.aI.needsUpdate = m.aU.needsUpdate = true; }
   }
   sort();

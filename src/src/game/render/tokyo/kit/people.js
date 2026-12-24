@@ -216,24 +216,26 @@ export function makePeople(opts = {}) {
   const eye = new THREE.Vector3(1e6, 0, 0), last = new THREE.Vector3(1e9, 0, 0), inv = new THREE.Matrix4(); let given = false, big = lvl; void big;
   far.m.onBeforeRender = near.m.onBeforeRender = (_r, _s, cam) => { if (!given && cam.isPerspectiveCamera) eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(group.matrixWorld).invert()); }; // no camera handed in: remember who looked last
   const byDist = (a, b) => b.d - a.d;
-  function sort() { // far to near, so clear umbrellas show the people behind them
-    last.copy(eye); for (const p of list) p.d = Math.hypot(p.x - eye.x, p.z - eye.z) + (p.kind === 'bicycle' ? 0.02 : 0); list.sort(byDist);
+  let lay = -1; // who stands where in the list the card has: as long as nobody changes places it can keep it
+  function sort(fresh = false) { // far to near, so clear umbrellas show the people behind them
+    const jump = last.distanceToSquared(eye) > 64; last.copy(eye); for (let i = 0; i < N; i++) { const p = list[i], x = p.x - eye.x, z = p.z - eye.z; p.d = Math.sqrt(x * x + z * z) + (p.kind === 'bicycle' ? 0.02 : 0); }
+    if (jump) { list.sort(byDist); fresh = true; } else for (let i = 1; i < N; i++) { const p = list[i], d = p.d; let j = i - 1; if (list[j].d >= d) continue; fresh = true; for (; j >= 0 && list[j].d < d; j--) list[j + 1] = list[j]; list[j + 1] = p; } // from one picture to the next hardly anybody changes places: put right where they stand, without a new list
     let cut = N; while (cut > 0 && list[cut - 1].d < NEAR && N - cut < CAPN) cut--;
-    fill(far, 0, cut); fill(near, cut, N);
+    if (!fresh && cut === lay) return; lay = cut; fill(far, 0, cut); fill(near, cut, N);
   }
   function fill(l, a, b) {
     l.n = b - a; l.g.instanceCount = l.n; l.m.visible = l.n > 0; const [A, B, C] = l.at.map((q) => q.array);
     for (let i = a, o = 0; i < b; i++, o += 4) { const p = list[i]; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.h; B[o] = p.k; B[o + 1] = p.ph; B[o + 2] = p.rate; B[o + 3] = p.sc; C[o] = p.top; C[o + 1] = p.bot; C[o + 2] = p.acc; C[o + 3] = p.sd; }
     for (const q of l.at) { q.clearUpdateRanges(); q.addUpdateRange(0, l.n * 4); q.needsUpdate = true; }
   }
-  weather(); sort();
+  weather(); sort(true);
   return {
     group, people: list,
     /** t seconds, dt seconds, eye: the camera (or its position). Without it the last camera that drew the crowd is used */
     update(t, dt = 0, cam = null) {
       if (cam) { given = true; const p = cam.isCamera ? cam.position : cam; eye.copy(p).applyMatrix4(inv.copy(group.matrixWorld).invert()); }
       if (walkers.length && dt > 0) for (const p of walkers) step(p, Math.min(dt, 0.1));
-      if (weather() || (walkers.length && dt > 0) || last.distanceToSquared(eye) > 0.25) sort();
+      const other = weather(), walked = walkers.length > 0 && dt > 0; if (other || walked || last.distanceToSquared(eye) > 0.25) sort(other || walked);
     },
     dispose() { near.g.dispose(); far.g.dispose(); group.removeFromParent(); },
     get stats() { return { people: N, near: near.n, far: far.n, ...tally(group), trisNear: bake(lvl).tris, trisFar: bake('far').tris }; },
