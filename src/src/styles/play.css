@@ -363,7 +363,7 @@
   .rl-cars { gap: 4px; } .rl-cars button { min-height: 40px; padding: 5px 4px 5px 7px; } .rl-cars b { font-size: .95rem; }
   .rl-paints { flex-wrap: nowrap; gap: 5px; padding: 0 5px; } .rl-paints button { width: auto; flex: 0 1 32px; min-width: 0; height: auto; aspect-ratio: 1; } .rl-paints > span { display: none; }
   .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; }
-  .rl-wraps p { position: absolute; top: 9px; right: 0; width: calc(100% - 200px); margin: 0; font-size: .88rem; line-height: 1.15; text-align: right; } .rl-wraps b { margin: 0; } /* beside the name of the game: there is no line to spare below */
+  .rl-wraps p { position: absolute; top: 3px; right: 0; width: calc(100% - 200px); margin: 0; font-size: .88rem; line-height: 1.15; text-align: right; } .rl-wraps b { margin: 0; } /* beside the name of the game: there is no line to spare below */
   .rl-stop .rl-wraps p { position: static; width: auto; margin-top: 5px; text-align: left; }
   .rl-maps { grid-template-columns: repeat(4, auto); gap: 6px; } .rl-maps button { display: block; min-height: 38px; padding: 5px 8px; text-align: center; } .rl-maps .rl-map { display: none; } .rl-maps b { font-size: .95rem; white-space: nowrap; } .rl-maps i { display: none; }
   .rl-mode { margin-top: -2px; font-size: .92rem; }
@@ -405,7 +405,7 @@
   .rl-panel h1 { font-size: 3rem; }
   .rl-loop { display: none; }
   .rl-cars { gap: 5px; } .rl-cars button { padding: 7px 2px 7px 7px; } .rl-cars b { font-size: .95rem; letter-spacing: -.01em; white-space: nowrap; }
-  .rl-paints { gap: 5px; } .rl-paints span, .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; } .rl-wraps button { height: 40px; } .rl-seg--wide button { padding: 0 6px; }
+  .rl-paints { flex-wrap: nowrap; gap: 5px; padding: 0 4px; } .rl-paints button { flex: 0 1 28px; min-width: 0; height: auto; aspect-ratio: 1; } .rl-paints span, .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; } .rl-wraps button { height: 40px; } .rl-seg--wide button { padding: 0 6px; }
   .rl-maps button { grid-template-columns: 42px 1fr; gap: 9px; padding: 7px 9px; } .rl-maps .rl-map { width: 42px; height: 38px; } .rl-maps b { font-size: 1rem; }
   .rl-pause { grid-template-columns: minmax(0, 1fr); padding-left: var(--g) !important; }
   .rl-end { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 46%, rgba(5, 6, 10, .25) 68%, transparent 78%); }
