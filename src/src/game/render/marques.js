@@ -5,6 +5,7 @@
 // rake(z, y) = how far a point near the nose or the tail leans back or forward
 // dip(z, a) = how far the deck drops, a = 0 on the centre line to 1 at the edge · zs = extra stations where the shape turns fast
 // wrR, twR, archR = the rear axle's own sizes · poke, camber = how the wheels sit, front and rear · sz, seatUp = where the seats are
+// own(c) = a body of its own (marques/shell.js): the shared skin, glass and people stay away, and it makes all of them, a step at a time
 // visor = no painted pillars, rails or roof panel from the shared builder: faces(c) lays the roof and the engine cover round the glass itself
 // faces(c) = everything laid on the body. Forward is -z, right is +x, metres. seat = what the cabin in cockpit.js needs.
 import { ss, mix, tag } from './marques/tools.js';
@@ -13,9 +14,10 @@ import { vespera } from './marques/vespera.js';
 import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
 import { skadi, fork } from './marques/skadi.js';
+import { aliseo, twin as twist } from './marques/aliseo.js';
 export { tag };
 
-export const MARQUES = { yoru, vespera, tenrai, ryusei, skadi };
+export const MARQUES = { yoru, vespera, tenrai, ryusei, skadi, aliseo };
 
 /** what the cabin builder needs to seat the driver in each: the same shape as SEATS in cockpit.js */
 export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).filter(([, s]) => s.seat).map(([k, s]) => [k, s.seat]));
@@ -45,4 +47,5 @@ export const WHEELS = {
   twin, // TENRAI HX, beside its drawing
   fork, // SKADI V8, beside its drawing
   dish, // YORU 90, beside its drawing
+  twist, // ALISEO V6, beside its drawing
 };
