@@ -394,6 +394,18 @@ console.log('11. combat honesty');
   console.log(`  ${n} cuts on unready foes all landed; ${blocks} guard types block with a clash and counter; meters break in <= 4 quick / 2 heavy; ${clashes} blocks in play, all from a raised guard`);
 }
 
+// ---- 11a. the first words: how to walk (said until he goes), then how to cut (before the first blow, and only to who has not cut) ----
+{
+  const s = createSim({ seed: 1, chapter: 0 }), I = blankInput(), run = (sec, f) => { for (let i = 0; i < sec * 60; i++) { step(s, Object.assign(blankInput(), f || {})); s.cues.length = 0; } }; void I;
+  run(6); ok(s.hint && s.hint.id === 'walk', `standing still he is told how to walk (${s.hint && s.hint.id})`); run(9); ok(s.hintsSeen.walk && !s.hintsSeen.wind, 'and nothing else is said until he goes');
+  run(1, { right: true }); ok(!(s.hint && s.hint.id === 'walk'), 'walking takes the words away');
+  for (let i = 0; i < 60 * 12 && !s.arena; i++) step(s, Object.assign(blankInput(), { right: true })); let cut = 0, blow = 0, parry = 0;
+  for (let i = 1; i < 60 * 14 && !blow; i++) { step(s, blankInput()); s.cues.length = 0; if (s.hint && !s.hint.wait && s.hint.id === 'cut' && !cut) cut = i; if (s.hint && s.hint.id === 'parry' && !parry) parry = i; if (s.foes.some((f) => f.st === 'wind')) blow = i; }
+  ok(cut && parry > cut && blow > parry, `the first man waits: cut at ${(cut / 60).toFixed(1)}s, parry at ${(parry / 60).toFixed(1)}s, his first blow at ${(blow / 60).toFixed(1)}s`);
+  const z = createSim({ seed: 1, chapter: 0 }); let said = 0; for (let i = 0; i < 60 * 30 && z.p.x < 1240; i++) { step(z, Object.assign(blankInput(), { right: true, slash: i === 60 })); z.cues.length = 0; if (z.hint && z.hint.id === 'cut') said = 1; }
+  for (let i = 0; i < 60 * 6; i++) { step(z, blankInput()); z.cues.length = 0; if (z.hint && z.hint.id === 'cut') said = 1; } ok(!said, 'who has already cut the air is not told how');
+}
+
 // ---- 11b. spacing and hints: nobody stands inside anybody, foes hold a body and a half at rest, hints end with their moment ----
 {
   let closest = 1e9, rest = [], stale = 0, hints = 0;
