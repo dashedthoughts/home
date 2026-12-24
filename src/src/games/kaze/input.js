@@ -26,16 +26,18 @@ export class Input {
     this.blur = () => { this.keys = {}; this.settle(); };
     // right mouse button parries; the context menu is suppressed on the play surface
     this.md = (e) => { if (e.button === 2) { this.mouseParry = true; this.mode = 'kb'; } };
+    // the left button cuts: it is the first thing anyone with a mouse tries. (A finger makes mouse clicks of its own: only a real mouse counts)
+    this.pd = (e) => { if (e.pointerType === 'mouse' && e.button === 0 && e.target && e.target.tagName === 'CANVAS' && (!this.live || this.live() === 2)) { this.latch.slash = true; this.mode = 'kb'; } };
     this.mu = (e) => { if (e.button === 2) this.mouseParry = false; };
     this.cm = (e) => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); };
     target.addEventListener('keydown', this.kd); target.addEventListener('keyup', this.ku); window.addEventListener('blur', this.blur);
-    window.addEventListener('mousedown', this.md); window.addEventListener('mouseup', this.mu); window.addEventListener('contextmenu', this.cm);
+    window.addEventListener('mousedown', this.md); window.addEventListener('pointerdown', this.pd); window.addEventListener('mouseup', this.mu); window.addEventListener('contextmenu', this.cm);
     this.target = target;
   }
   // the screen has changed: fingers that were on the glass, presses still waiting and pad buttons still down belong to the last one.
   // (keys keep their true state: keyup is heard on every screen)
   settle() { this.latch = {}; for (const k in this.touch) this.touch[k] = false; this.mouseParry = false; for (const k in this.raw) if (this.raw[k] && !['left', 'right', 'run', 'walk'].includes(k)) this.hush[k] = 1; }
-  detach() { if (!this.target) return; this.target.removeEventListener('keydown', this.kd); this.target.removeEventListener('keyup', this.ku); window.removeEventListener('blur', this.blur); window.removeEventListener('mousedown', this.md); window.removeEventListener('mouseup', this.mu); window.removeEventListener('contextmenu', this.cm); }
+  detach() { if (!this.target) return; this.target.removeEventListener('keydown', this.kd); this.target.removeEventListener('keyup', this.ku); window.removeEventListener('blur', this.blur); window.removeEventListener('mousedown', this.md); window.removeEventListener('pointerdown', this.pd); window.removeEventListener('mouseup', this.mu); window.removeEventListener('contextmenu', this.cm); }
   isGameKey(c) { if (c === 'Space' || c.startsWith('Arrow')) return true; for (const a of ACTIONS) if (this.map[a].includes(c)) return true; return false; }
   pollPad() {
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []; const p = pads && [...pads].find((x) => x && x.connected);
@@ -71,7 +73,7 @@ export class Input {
   }
   labels() {
     if (this.mode === 'pad') return { left: 'LS', right: 'LS', up: 'A', dodge: 'B', slash: 'X', heavy: 'Y', parry: 'RB', focus: 'LT', interact: 'A', wind: 'LB', heal: 'Down', swap: 'R3' };
-    if (this.mode === 'touch') return { up: 'Stick up', dodge: 'Dodge', slash: 'Cut', heavy: 'Heavy', parry: 'Parry', focus: 'Focus', interact: 'Red circle', wind: 'Wind', heal: 'Heal', swap: 'Change' };
+    if (this.mode === 'touch') return { left: 'Stick', right: 'Stick', up: 'Stick up', dodge: 'Dodge', slash: 'Cut', heavy: 'Heavy', parry: 'Parry', focus: 'Focus', interact: 'Red circle', wind: 'Wind', heal: 'Heal', swap: 'Change' };
     const o = {}; for (const a of ACTIONS) o[a] = keyName(this.map[a][0]); return o;
   }
 }

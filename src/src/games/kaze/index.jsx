@@ -277,7 +277,7 @@ function Controls({ E, act }) {
   if (finger) return (<div className="kz-veil"><Panel wide title="Controls" jp="操作" foot={<Menu label="Controls">{back}</Menu>}><dl className="kz-hands">{HANDS.map(([n, t]) => <div key={n}><dt>{n}</dt><dd>{t}</dd></div>)}</dl></Panel></div>);
   return (<div className="kz-veil"><Panel wide title="Controls" jp="操作" foot={<Menu label="Controls" className="kz-menu--row">{back}<Btn onClick={act((e) => e.setSettings({ keys: null }))}>Reset keys</Btn></Menu>}>
     <div className="kz-ctl">{rows.map((a) => <div className="kz-ctl__r" key={a}><span>{ACTION_LABEL[a]}</span><button type="button" className={`kz-key${wait === a ? ' is-wait' : ''}`} onClick={() => remap(a)} aria-label={`Change key for ${ACTION_LABEL[a]}`}>{wait === a ? 'Press a key' : keyName(map[a][0])}</button></div>)}</div>
-    <p className="kz-muted">Parry also on right mouse. Heavy while guarding spends one resolve for a counter that cannot fail. Pad: X cut, Y heavy, RB parry, B dodge, A jump and interact, LT focus, LB wind, Down heal, right stick press changes weapon.</p></Panel></div>);
+    <p className="kz-muted">With a mouse: left button cuts, right button parries. Heavy while guarding spends one resolve for a counter that cannot fail. Pad: X cut, Y heavy, RB parry, B dodge, A jump and interact, LT focus, LB wind, Down heal, right stick press changes weapon.</p></Panel></div>);
 }
 
 function PlayLayer({ E, ui, act, onExit }) {
