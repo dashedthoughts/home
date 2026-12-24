@@ -78,6 +78,10 @@ check('people drive on the left, both ways, and nobody appears in front of you',
   for (let t = 0; t < 80; t += STEP) { hold(sim, -3, 24); sim.step(STEP); for (const c of S.cars) { if (!seen.has(c.id)) { seen.add(c.id); if (t > 0.1) near = Math.min(near, Math.abs(c.d - S.d)); } if (!c.hit) { if (c.dir > 0) on++; else back++; if (c.x * c.dir > 0.5) wrongSide++; } } }
   say(`${seen.size} cars, ${(on / (on + back) * 100).toFixed(0)}% going your way, the nearest arrived ${near.toFixed(0)} m off`); assert.ok(seen.size > 8 && on && back); assert.equal(wrongSide, 0); assert.ok(near > 200, `${near}`);
 });
+check('a mountain road two cars wide is not a town: a handful of cars about you, never a wall of them', () => { // it once had 27 on it, and one touch shut both lanes for good
+  const { sim, S } = make('pass', { s: 700 }); let most = 0, sum = 0, k = 0; for (let t = 0; t < 60; t += STEP) { hold(sim, -2, 30); sim.step(STEP); const near = S.cars.filter((c) => Math.abs(c.d - S.d) < 350).length; most = Math.max(most, near); sum += near; k++; }
+  say(`within 350 m: ${(sum / k).toFixed(1)} on average, ${most} at most`); assert.ok(most <= 9, `${most} cars`); assert.ok(sum / k > 0.8, 'nobody about');
+});
 check('a kind reset puts you in the left lane, facing the way you were going', () => {
   const { sim, S, of } = make('kite', { s: 900, flip: true }); for (let i = 0; i < 600; i++) { hold(sim, -3, 25); sim.step(STEP); } S.x = 6; S.B.phi = S.B.beta = 0.6; sim.input.reset = true; sim.step(STEP); sim.input.reset = false;
   assert.ok(T.flipped && of('recover').length === 1); assert.ok(S.x < -1.5 && Math.abs(S.B.phi) < 0.05 && S.B.V < 1);
