@@ -86,6 +86,7 @@ export function createPolice(ctx) {
   const lvl = () => LEVELS[clamp(S.heat, 1, 5)];
   const cap = () => { const h = Math.min(TRACK.map.HEAT ?? 5, ctx.rules().heat ?? 5); // a map may say how many it has room for
     return S.mode === 'race' && ctx.cfg().difficulty === 'chill' ? Math.min(2, h) : h; }; // a first race is not for losing to the police
+  const worn = () => (S.mode === 'roam' && S.heat > 2 ? clamp((H.top - 45 - 10 * S.heat) / 60, 0, 1) : 0); // free drive: hold out against the big levels and they wear down. 0 fresh, 1 = at the end of their night
   const mild = () => S.mode === 'race' && ctx.cfg().difficulty !== 'redline'; // in a race the police cost you places. Only on hard are they out to end it
   const hands = () => ({ chill: 0.9, street: 1, redline: 1.05 }[ctx.cfg().difficulty] || 1);
   const pick = (a) => a[(rnd() * a.length) | 0];
@@ -321,7 +322,7 @@ export function createPolice(ctx) {
       u.close = true; const aim = -(S.car.l * 0.5 + u.Ln * 0.28), e = g - aim; if (u.strike > 0) { u.strike -= dt; x = S.x - u.side * 0.2; v = V + 1.5; if (u.strike <= 0) { u.job = 'tail'; u.jobT = 2 + rnd() * 2; } }
       else { x = clamp(S.x - u.side * (hw + 0.55), -wl, wr); v = Math.min(lim * 1.02, V + clamp(-e * 1.3, -10, 16)); u.set = Math.abs(e) < 1.5 && Math.abs(Math.abs(S.x - u.x) - hw - 0.4) < 0.9 ? (u.set || 0) + dt : 0; if (u.set > 0.2) { u.set = 0; u.strike = 0.55; say('pit', u.name, 1); } if (Math.abs(x - S.x) < hw) { u.job = 'tail'; u.jobT = 1; } }
     } else { // sit behind, a little to one side so as to see past you
-      const back = 8 + V * (S.heat > 1 ? 0.06 : 0.12); x = clamp(S.x * 0.75 + line * 0.25 + (u.id % 2 ? 1.5 : -1.5) + Math.sin(S.time * 0.35 + u.wob) * 0.5, -wl, wr); /* off your corner and behind the lens: right on the bumper it filled the middle of your picture */ v = Math.min(lim, V + clamp((-g - back) * 0.6, -14, 24)); u.close = -g < 20;
+      const back = (8 + V * (S.heat > 1 ? 0.06 : 0.12)) * (1 + 3 * worn()); x = clamp(S.x * 0.75 + line * 0.25 + (u.id % 2 ? 1.5 : -1.5) + Math.sin(S.time * 0.35 + u.wob) * 0.5, -wl, wr); /* off your corner and behind the lens: right on the bumper it filled the middle of your picture */ v = Math.min(lim, V + clamp((-g - back) * 0.6, -14, 24)); u.close = -g < 20;
       if (V < 13) { const sg = u.id % 2 ? 1 : -1; if (-g < 20) x = clamp(S.x + sg * (hw + 0.4), -wl, wr); v = g > 2 && S.heat === 1 && tight() ? 9 : g > -2 ? 0 : clamp((-g - 1) * 0.9, 0, 14); } // you are slow: pull up beside you
       if (g > 0 && (S.heat === 1 || mild())) { const sg = (u.x > S.x ? wr - S.x : S.x + wl) > hw + 0.9 ? (u.x > S.x ? 1 : -1) : u.x > S.x ? -1 : 1; x = clamp(S.x + sg * (hw + 0.9), -wl, wr); } // on level 1, and in a race, a car that ends up ahead of you leaves you a way past
     }
@@ -391,7 +392,7 @@ export function createPolice(ctx) {
   const sweep = (d, r) => { for (const c of S.cars) if (Math.abs(c.d - d) < r) c.gone = true; };
   function dispatch(dt) {
     const T = lvl(); H.call -= dt; if (H.call > 0 || onLink() || S.cooldown > [0, 0.4, 0.4, 0.45, 0.5, 0.8][S.heat]) return; // once you have been out of sight for a while nobody new turns up in front of you: that lead is yours to finish
-    const on = S.cops.filter((c) => free(c) && c.job !== 'roll'), squad = mild() ? T.squad.slice(-2) : T.squad, want = squad.slice(); for (const c of on) { const i = want.indexOf(c.role); if (i >= 0) want.splice(i, 1); }
+    const on = S.cops.filter((c) => free(c) && c.job !== 'roll'), squad = mild() ? T.squad.slice(-2) : worn() > 0.6 ? T.squad.slice(0, -1) : T.squad, want = squad.slice(); for (const c of on) { const i = want.indexOf(c.role); if (i >= 0) want.splice(i, 1); }
     if (!want.length || on.length >= squad.length + 1) { H.call = 1; return; }
     const role = want[0], ahead = S.B.V > 12 && (S.heat === 1 ? on.length > 0 || H.fresh > 0 : rnd() < T.trap); // no use waiting further on for a car that has stopped
     for (let k = 0; k < 9; k++) {
@@ -491,7 +492,7 @@ export function createPolice(ctx) {
     S.hiding = spot && Math.abs(S.B.V) < 5 ? spot : null; S.spot = spot;
     if (H.scan <= 0) {
       H.scan = 0.2; let by = '';
-      const reach = T.see * (S.wetNow && !S.tunnel ? 0.8 : 1) * (1 + 0.35 * clamp((S.B.V - 45) / 45, 0, 1)); // at 300 km/h a gap of 150 m is not two seconds: they do not lose you for that
+      const reach = T.see * (1 - 0.65 * worn()) * (S.wetNow && !S.tunnel ? 0.8 : 1) * (1 + 0.35 * clamp((S.B.V - 45) / 45, 0, 1)); // at 300 km/h a gap of 150 m is not two seconds: they do not lose you for that
       for (const u of S.cops) { u.sees = false; if (u.out || u.leave) continue; const g = lead(u), ag = Math.abs(g); if (u.job === 'trap' && ag > 150) continue; if (S.hiding ? ag > 6 || Math.abs(S.B.V) < 3 && !S.seen : ag > (S.seen ? reach : reach * 0.6)) continue; u.sees = sight(u.pi, place(u), u.x, S.pi, s, S.x); if (u.sees) by = u.name; }
       if (S.heli && S.heli.sees) by = 'Nightjar';
       H.seenBy = by;
@@ -500,7 +501,7 @@ export function createPolice(ctx) {
     if (seen) { if (!S.seen && S.unseen > 2) { say('found', H.seenBy, 3); emit({ type: 'found' }); } S.seen = true; S.unseen = 0; S.cooldown = Math.max(0, S.cooldown - dt * 1.2); }
     else {
       S.unseen += dt; if (S.unseen > 1.2 && S.seen) { S.seen = false; say('lost', pickName(), 3); emit({ type: 'unseen' }); }
-      if (!S.seen) { S.cooldown += (dt / T.cool) * (S.hiding ? 2.4 : H.fresh > 0 ? 0.4 : 1); if (S.unseen > 5) say('search', 'Control', 1); }
+      if (!S.seen) { S.cooldown += (dt / T.cool) * (1 + 1.5 * worn()) * (S.hiding ? 2.4 : H.fresh > 0 ? 0.4 : 1); if (S.unseen > 5) say('search', 'Control', 1); }
     }
     if (S.cooldown >= 1) away();
   }
@@ -610,6 +611,7 @@ export function createPolice(ctx) {
       if (H.fresh > 0) H.fresh -= S.seen && H.seenBy ? 99 : dt;
       H.push += (clamp(S.pi ? 0.9 : S.B.V / Math.max(18, lineSpeed(profile(S.car), S.d)), 0, 1.1) - H.push) * dt * 0.2; H.slow = Math.max(0, H.slow + (H.push < 0.8 ? (S.B.V > 6 && S.seen ? dt : 0) : -dt * 2)); if (H.slow > 62 * S.heat && S.heat < 3 && S.bust < 0.05) { away(true); return; }
       H.top = S.heat > 2 ? (H.top || 0) + dt : 0; if (mild() && H.top > 50 && S.bust < 0.05 && !S.closure && !H.lock) { away(true); return; } // a normal race: a hard minute at the top level, then the road is yours again
+      if (S.mode === 'roam' && H.top > 130 + 20 * S.heat && S.bust < 0.05 && !S.closure && !H.lock) { away(true); return; }
       dispatch(dt); closeRoad(dt); look(dt); if (S.heat && !S.house) caught(dt);
     }
     if (S.nick > 0) { S.nick -= dt; if (S.nick <= 0) { S.nick = 0; S.chaseCd = 40; finish(); S.chase = 0; ctx.released(); emit({ type: 'released' }); } }
