@@ -48,11 +48,11 @@ const height = (x, z) => smax(drop(x, z), body(x, z) + fold(x, z), melt(z));
 // THE WALL below the shoulder: how far it stands in from the plan at a height
 const tuck = (e, y) => { const d = e.top - y; let t = 0.045 * max(0, (0.56 - y) / 0.42) ** 2 * (1 - e.front) * (1 - e.rear) + e.front * 0.03 * ss(0.02, 0.16, d) + e.rear * (0.05 * ss(0.05, 0.066, d) - 0.012 * ss(0, 0.05, d) - 0.012 * ss(0.08, 0.3, d)); for (const [w, r, a] of [[ZF, RF, AF], [ZR, RR, AR]]) { const q = hypot(e.z - w, y - r) - a; if (abs(q) < 0.24) t -= 0.009 * exp(-((q / 0.085) ** 2)) * ss(0.0, 0.2, d); } return t; };
 // THE HIP starts in a point under the shoulder and swells out behind one drawn line that falls from there to the arch of the wheel
-const hipLine = (y, z) => (z - 0.775) * 0.62 + (y - 0.775) * 0.785, muscle = (y, z) => { if (z < 0.7 || z > 1.8) return 0; const u = hipLine(y, z), v = (z - 0.775) * 0.785 - (y - 0.775) * 0.62; return u <= 0 || v <= 0 ? 0 : 0.02 * ss(0, 0.06, u) * (1 - ss(0.08, 0.55, u)) * ss(0.45, 0.58, y) * ss(0.06, 0.28, v); };
+const hipLine = (y, z) => (z - 0.775) * 0.62 + (y - 0.775) * 0.785, muscle = (y, z) => { if (z < 0.7 || z > 1.8) return 0; const u = hipLine(y, z), v = (z - 0.775) * 0.785 - (y - 0.775) * 0.62; return u <= 0 || v <= 0 ? 0 : 0.02 * ss(0, 0.06, u) * (1 - ss(0.08, 0.55, u)) * ss(0.45, 0.58, y) * ss(0.1, 0.34, v); };
 /** the whole half: p along the plan, t = 0..1 up the wall, 1..2 round the shoulder, 2..3 in to the middle */
 const hull = (p, t) => { p = clamp(p, 0, END); const e = at(p);
   if (t <= 1) { const y = e.low + (e.top - e.low) * t, k = tuck(e, y) - muscle(y, e.z); return [max(0, e.x - e.nx * k), y, e.z - e.nz * k]; }
-  if (t < 2) { const a = ((t - 1) * PI) / 2, k = e.r * (1 - cos(a)), x = e.x - e.nx * k, z = e.z - e.nz * k, y = body(x, z) - e.r * (1 - sin(a)); return [x + muscle(y, e.z) * (1 - ss(1.3, 2, t)), y, z]; }
+  if (t < 2) { const a = ((t - 1) * PI) / 2, k = e.r * (1 - cos(a)), x = e.x - e.nx * k, z = e.z - e.nz * k, y = body(x, z) - e.r * (1 - sin(a)); return [x + muscle(y, e.z) * (1 - ss(1, 1.8, t)), y, z]; }
   const w = t - 2, x = e.ex * (1 - w), z = e.ez + (e.cz - e.ez) * w; return [x, height(x, z), z]; };
 const up = (Y) => (x, z) => { const h = 1.2e-3, a = (Y(x - h, z) - Y(x + h, z)) / (2 * h), b = (Y(x, z - h) - Y(x, z + h)) / (2 * h), l = sqrt(a * a + b * b + 1); return [a / l, 1 / l, b / l]; };
 const nTop = up(height), nBody = up(body), nDrop = up(drop);
@@ -65,7 +65,7 @@ const inHollow = (q) => max(ridge(q[2]) - q[1], q[1] - brow(q[2]), -0.83 - q[2],
 
 // WHAT IS CUT OUT, seen from above (x, z), from the front or the back (x, y), from the side (z, y)
 const VENT = outline([[-0.1, -1.965], [0.12, -1.965], [0.168, -1.95, 0.02], [0.232, -1.5], [-0.1, -1.5]]), ventDeep = (z) => 0.095 * (1 - ss(-2.02, -1.6, z));
-const SCOOP = outline([...flow([[0.66, 1.3], [0.7, 1.08], [0.79, 0.9], [0.9, 0.79]], 8), ...flow([[0.905, 0.79], [0.932, 0.95], [0.94, 1.15], [0.932, 1.36]], 6), [0.66, 1.62, 0.05]]), scoopDeep = (z) => 0.09 * ss(0.8, 1.4, z);
+const SCOOP = outline([...flow([[0.66, 1.3], [0.7, 1.08], [0.79, 0.9], [0.9, 0.79]], 8), ...flow([[0.905, 0.79], [0.932, 0.95], [0.94, 1.15], [0.932, 1.36]], 6), [0.66, 1.62, 0.05]]), scoopDeep = (q) => min(0.09 * ss(0.8, 1.4, q[2]), max(0.01, q[1] - 0.765));
 const LAMP = outline([[0.893, -1.36], [0.918, -1.42], [0.878, -1.62], [0.808, -1.79], [0.705, -1.915, 0.05], [0.595, -1.945, 0.04], [0.612, -1.855, 0.04], [0.715, -1.72], [0.79, -1.58], [0.85, -1.42]]);
 const MOUTH = outline([[0.034, 0.08], [0.05, 0.19, 0.04], [0.026, 0.27, 0.08], [0.05, 0.352, 0.05], [0.3, 0.368], [0.63, 0.402, 0.05], [0.705, 0.24], [0.76, 0.17], [0.8, 0.08]]);
 const TAIL = outline([[-0.1, 0.655], [0.5, 0.66], [0.655, 0.65, 0.04], [0.795, 0.46, 0.05], [0.83, 0.33, 0.06], [0.79, 0.245, 0.05], [0.63, 0.232, 0.04], [0.58, 0.1], [-0.1, 0.1]]);
@@ -86,8 +86,8 @@ export const tenrai = {
   *faces(c) {
     const { m, g, aero, stay, hi, mid, lin, lamps } = c, { PAINT, TRIM, RUBBER, METAL, HEAD, TAIL: GLOW, DRL, LENS, RED } = c, half = [], glass = [], put = (q, slot) => half.push([q, slot]);
     // ---------------------------------------------------------------- the grid: close together where the plan turns and at the arches
-    const nP = hi ? 92 : mid ? 46 : 30, ps = [0]; { const w = (p) => { const z = plan(p)[1]; return z < -1.5 ? 1.25 : abs(z - ZF) < 0.45 || abs(z - ZR) < 0.46 ? 1.35 : z > 1.9 ? 1.5 : 0.85; }; let sum = 0; const N = 600, W = Array.from({ length: N }, (_, i) => w(((i + 0.5) / N) * END)); const all = W.reduce((a, b) => a + b, 0); for (let i = 0, k = 1; i < N; i++) { sum += W[i]; while (k < nP && sum >= (all * k) / nP) { ps.push(((i + 1) / N) * END); k++; } } ps.push(END); }
-    const nW = hi ? 20 : mid ? 9 : 6, nK = hi ? 6 : mid ? 3 : 2, nT = hi ? 29 : mid ? 14 : 9, ts = [...lin(0, 1, nW + 1), ...lin(1, 2, nK + 1).slice(1), ...lin(2, 3, nT + 1).slice(1)];
+    const nP = hi ? 90 : mid ? 41 : 27, ps = [0]; { const w = (p) => { const z = plan(p)[1]; return z < -1.5 ? 1.25 : abs(z - ZF) < 0.45 || abs(z - ZR) < 0.46 ? 1.35 : z > 1.9 ? 1.5 : 0.85; }; let sum = 0; const N = 600, W = Array.from({ length: N }, (_, i) => w(((i + 0.5) / N) * END)); const all = W.reduce((a, b) => a + b, 0); for (let i = 0, k = 1; i < N; i++) { sum += W[i]; while (k < nP && sum >= (all * k) / nP) { ps.push(((i + 1) / N) * END); k++; } } ps.push(END); }
+    const nW = hi ? 20 : mid ? 9 : 6, nK = hi ? 6 : mid ? 3 : 2, nT = hi ? 27 : mid ? 13 : 9, ts = [...lin(0, 1, nW + 1), ...lin(1, 2, nK + 1).slice(1), ...lin(2, 3, nT + 1).slice(1)];
     const own = (Y) => (a, b) => { if (b < 2) return S.normal(a, b, hull, null); const q = hull(a, b); return Y(q[0], q[2]); }, S = new Skin(hull, ps, ts, null), skinN = (a, b) => (b >= 2 ? own(nTop)(a, b) : S.normal(a, b, hull, null)); yield* S.fill();
     const wall = [], top = [], wT = 2 * (ts.length - 1); S.tris.forEach((_, i) => { if (i % 3) return; const k = S.tris.slice(i, i + 3), t = max(S.b[k[0]], S.b[k[1]], S.b[k[2]]); (t <= 2 ? wall : top).push(...k); }); void wT;
     let W = wall, T = top; const cutW = (g) => { const r = S.part(W, g); W = r.out; return r; }, cutT = (g) => { const r = S.part(T, g); T = r.out; return r; }, body_ = [];
@@ -115,7 +115,7 @@ export const tenrai = {
     // lamps lie across the shoulder, so both lists are cut
     for (const cutX of [cutT, cutW]) { let L = cutX((q, a, b) => (b < 1 ? 0.2 : LAMP(q[0], q[2]))).in; put(yield* S.take(L, { own: skinN, sink: 0.004 }), LENS); }
     { const k = cutT((q) => (q[2] > -1.4 ? 0.2 : VENT(q[0], q[2]))), f = (p, t) => { const q = hull(p, t); return [q[0], q[1] - ventDeep(q[2]), q[2]]; }, d = S.part(k.in, (q) => q[2] + 1.8); put(yield* S.take(d.in, { f }), RUBBER); put(yield* S.take(d.out, { f }), PAINT); put(S.fold(k.seam, (q) => [0, -ventDeep(q[2]) - 0.001, 0]), PAINT); }
-    for (const cutX of [cutT, cutW]) { const k = cutX((q, a, b) => (q[2] < 0.75 || b < 1.1 ? 0.2 : SCOOP(q[0], q[2]))), f = (p, t) => { const q = hull(p, t); return [q[0], q[1] - scoopDeep(q[2]), q[2]]; }, d = S.part(k.in, (q) => 1.36 - 0.75 * (q[0] - 0.78) - q[2]); put(yield* S.take(d.in, { f }), RUBBER); put(yield* S.take(d.out, { f }), PAINT); put(S.fold(k.seam, (q) => [0, -scoopDeep(q[2]) - 0.001, 0]), PAINT); }
+    for (const cutX of [cutT, cutW]) { const k = cutX((q, a, b) => (q[2] < 0.75 || b < 1.1 ? 0.2 : SCOOP(q[0], q[2]))), f = (p, t) => { const q = hull(p, t); return [q[0], q[1] - scoopDeep(q), q[2]]; }, d = S.part(k.in, (q) => 1.36 - 0.75 * (q[0] - 0.78) - q[2]); put(yield* S.take(d.in, { f }), RUBBER); put(yield* S.take(d.out, { f }), PAINT); put(S.fold(k.seam, (q) => [0, -scoopDeep(q) - 0.001, 0]), PAINT); }
     { const k = cutT((q) => max(PANEL[1] - q[2], q[0] - PANEL[0]) * (q[2] > 1.7 ? 1 : 1)); put(yield* S.take(k.in, { own: own(nTop), sink: 0.014 }), TRIM); }
     if (hi) { T = S.along(T, ...[-0.05, -0.022, 0, 0.022, 0.05].map((k) => (q) => (q[2] > -1.2 ? 1 : q[0] - ROWS(q[2])[5] - CREST - k)));
       const k = S.band(T, (q) => q[0] - ROWS(q[2])[5] - CREST + 0.0024, 0.0024, (q) => max(q[2] + 1.36, -2.2 - q[2])); T = k.out; put(yield* S.take(k.in, { own: own(nTop), sink: 0.002 }), RUBBER); } // the bonnet's two joints, along the edge of the wedge
