@@ -198,7 +198,7 @@ export function createCockpit(renderer) {
     if (made[k]) return made[k]; const seat = SEATS[k], c = cabinOf(k, seat).build(seat, k);
     // the bonnet is the car's own: every triangle ahead of the screen
     const P = G.attributes.position, I = G.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > seat.cut || (seat.bike && ((x > 0.2 && y > 0.8 && z > -0.62) || (seat.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
-    const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); b.setIndex(keep); c.bonnet = b; return (made[k] = c);
+    const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); if (seat.shy) { const s = b.attributes.aS.clone(); for (let i = 0; i < s.count; i++) if (s.getX(i) === 5 || s.getX(i) === 8) s.setX(i, 9); b.setAttribute('aS', s); } /* its lamps lie so far up the wings that you would look into them: from the seat they are glass and no more */ b.setIndex(keep); c.bonnet = b; return (made[k] = c);
   }
   /** the shade in the corners (kit.js, bake): worked out a few milliseconds at a time while the page has nothing better to do */
   let resting = false; const spare = globalThis.requestIdleCallback || ((f) => setTimeout(f, 30));
