@@ -232,7 +232,7 @@ export function createRedline(canvas, opts = {}) {
     if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind }); }
   }
 
-  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, on the left stick puts you back in your lane. Bumpers change gear (RB is boost in automatic)
+  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, on the left stick puts you back in your lane, down on the cross takes a photo. Bumpers change gear (RB is boost in automatic)
   const padWas = {};
   let pad = null;
   function pollPad() {
@@ -240,7 +240,7 @@ export function createRedline(canvas, opts = {}) {
     if (list) for (let k = 0; k < list.length; k++) if (list[k] && list[k].connected) { p = list[k]; break; }
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
-    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a');
+    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(13, 'pad-photo');
     let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
     return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || v(1) > 0.5, shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
@@ -365,6 +365,12 @@ export function createRedline(canvas, opts = {}) {
   /** no patience at all, for the test hooks: every car, every shader asked for, every wall across */
   function everything() { world.place.now(); while (extras.length) if (extras[0](Infinity)) extras.shift(); ahead = AHEAD.length; warm.look(); warm.more(true); warm.ship(Infinity, Infinity); }
 
+  /** the photo mode looks where the drive never did: the city round its camera is handed over as well. True when the picture has to be taken again */
+  function fetch(ms) {
+    const p = world.camera.position, b = warm.sent(), w = warm.counts().waiting; if (!world.place.made) { world.place.some(ms); return true; } warm.at(p.x, p.z); warm.more(false, 3);
+    if (!warm.round(1200)) warm.ship(ms > 100 ? Infinity : 4e6, ms); return warm.sent() !== b || warm.counts().waiting !== w;
+  }
+
   let hushed = false;
   const api = {
     input,
@@ -388,11 +394,11 @@ export function createRedline(canvas, opts = {}) {
     frame(f) { fx.frame = f; if (!running || paused) draw(0); },
     /** photo mode: everything stands still as it is and d.draw() makes the pictures, until null gives back the drive to the very frame. The music plays on */
     develop(d) {
-      if (d) { api.pause(); audio?.feel(0.35, false, false); clearInput(); world.hold(true); dark = d; return; } if (!dark) return;
+      if (d) { world.sharpen(Infinity); /* a photograph is of the near form */ api.pause(); audio?.feel(0.35, false, false); clearInput(); world.hold(true); dark = d; return; } if (!dark) return;
       const was = dark; dark = null; was.close(); fx.photo = null; world.hold(false); for (let i = 0; i < 17; i++) padWas[i] = true; resize(); draw(1e-7); // a button still down is not a new press
     },
     /** what the photo mode works with */
-    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still: move, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
+    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still(dt) { move(dt); settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
     setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m); hurried = 0; if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); } // nobody drives off in the far form of his car

@@ -243,6 +243,7 @@ export default function Shell() {
       case 'split': { if (e.last) break; const b = getBestBy(keyFor('lap', L.cfg)); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (D.clear && e.pos === 1 ? '100 m clear' : e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), e.pos === 1 || !D ? 'good' : 'slow', 1600); } break;
       case 'outro': setToast(null); setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
+      case 'pad-photo': photo(); break;
       case 'pad-start': if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
       case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
       case 'pad-cam': if (L.phase === 'race' && !L.paused) nextCam(); break;
