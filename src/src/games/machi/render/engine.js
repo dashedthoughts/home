@@ -7,6 +7,7 @@ import { CS } from '../core/world.js';
 import { trainCar, cat as catModel, bike as bikeModel, person as personModel, slotColours, STAND_BACK } from '../core/models.js';
 import { isOff } from '../core/sleep.js';
 import { VOXEL_VERT, VOXEL_FRAG, TRANS_FRAG, SKY_VERT, SKY_FRAG, POST_VERT, BRIGHT_FRAG, DOWN_FRAG, UP_FRAG, COMP_FRAG, COMMON } from './shaders.js';
+import { installPlace } from './place.js';
 
 export const QUALITY = {
   low: { name: 'Low', pixels: 0.5e6, post: false, petals: 140, rain: 700, bloom: 0, msaa: 0, fog: 1.25 },
@@ -798,3 +799,5 @@ export class Renderer {
     try { this.gl.forceContextLoss(); } catch { /* already gone */ }
   }
 }
+// the place (block materials, sun and shadow, sky, post, cables, weather) is drawn by place.js, which takes over those methods here
+installPlace(Renderer);

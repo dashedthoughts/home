@@ -13,7 +13,13 @@ export const FACES = [
   { n: [0, 0, -1], o: [0, 0, 0], u: [0, 1, 0], v: [1, 0, 0] },
 ];
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+// lantern profile: [height in the cell, radius, tilt of the normal (0 down, 1 level, 2 up)]
+const LANTERN = [[0.14, 0.15, 1], [0.2, 0.15, 1], [0.2, 0.2, 0], [0.29, 0.3, 0], [0.41, 0.345, 1], [0.57, 0.345, 1], [0.69, 0.3, 2], [0.78, 0.2, 2], [0.78, 0.15, 1], [0.84, 0.15, 1]];
 const WATER = ID.water, GLASS = ID.glass, CROSS = 8, CURTAIN = 9;
+// flags byte: cubes carry what the face touches (bits 1,2,4,8: an open edge at u=0, u=1, v=0, v=1 of the face; 16: its foot stands on the
+// ground; 32: something overhangs it), shapes carry their kind in the top two bits (64 plant, 128 cloth, 192 lantern)
+const UVAX = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]];
+const F_PLANT = 64, F_CLOTH = 128, F_LANTERN = 192;
 
 class Buf {
   constructor(maxV) { this.pos = new Float32Array(maxV * 3); this.dat = new Uint8Array(maxV * 4); this.lit = new Uint8Array(maxV * 4); this.idx = new Uint32Array(maxV * 1.5); this.nv = 0; this.ni = 0; this.max = maxV; }
@@ -42,7 +48,7 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
   const blk = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= D || y >= H ? 0 : y < 0 ? 255 : blocks[x + W * (z + D * y)]);
   const lit = (x, y, z) => (flat ? 15 : y >= H ? 15 : (x < 0 || z < 0 || x >= W || z >= D) ? 15 : y < 0 ? 0 : light[x + W * (z + D * y)]);
   const opq = (b) => b === 255 || OPAQUE[b] === 1;
-  const ao4 = new Int32Array(4), L = new Float32Array(16);
+  const ao4 = new Int32Array(4), L = new Float32Array(16), D3 = [0, 0, 0];
 
   const quad = (buf, x, y, z, f, id, aoArr, litArr, flags, dy0, dy1) => {
     if (buf.nv + 4 > buf.max) buf.grow();
@@ -87,7 +93,51 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
       const k = 17 / n;
       litB[c * 4] = Math.round(s * k); litB[c * 4 + 1] = Math.round(r * k); litB[c * 4 + 2] = Math.round(g * k); litB[c * 4 + 3] = Math.round(b * k);
     }
-    quad(buf, x, y, z, f, id, aoB, litB, 0, 0, dy1);
+    // which edges of this face are real corners, and what is under and over it
+    const ua = UVAX[f][0], va = UVAX[f][1]; let bits = 0;
+    D3[0] = D3[1] = D3[2] = 0;
+    D3[ua] = -1; if (!opq(blk(x + D3[0], y + D3[1], z + D3[2]))) bits |= 1;
+    D3[ua] = 1; if (!opq(blk(x + D3[0], y + D3[1], z + D3[2]))) bits |= 2;
+    D3[ua] = 0; D3[va] = -1; if (!opq(blk(x + D3[0], y + D3[1], z + D3[2]))) bits |= 4;
+    D3[va] = 1; if (!opq(blk(x + D3[0], y + D3[1], z + D3[2]))) bits |= 8;
+    if (f !== 2 && f !== 3) {
+      if (opq(blk(nx, y - 1, nz))) bits |= 16;
+      const up = blk(nx, y + 1, nz); if (opq(up) || (SHAPE[up] >= 1 && SHAPE[up] <= 5)) bits |= 32;
+    }
+    quad(buf, x, y, z, f, id, aoB, litB, bits, 0, dy1);
+  };
+  // free shapes: single vertices and triangles, flat light from the cell
+  const vert = (buf, px, py, pz, id, code, flags, l) => {
+    if (buf.nv + 1 > buf.max) buf.grow();
+    const k = buf.nv++;
+    buf.pos[k * 3] = px; buf.pos[k * 3 + 1] = py; buf.pos[k * 3 + 2] = pz;
+    buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = code; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = flags;
+    buf.lit[k * 4] = (l & 15) * 17; buf.lit[k * 4 + 1] = ((l >> 4) & 15) * 17; buf.lit[k * 4 + 2] = ((l >> 8) & 15) * 17; buf.lit[k * 4 + 3] = (l >> 12) * 17;
+    return k;
+  };
+  const tri = (buf, a, b, c) => { if (buf.ni + 3 > buf.idx.length) buf.grow(); buf.idx[buf.ni++] = a; buf.idx[buf.ni++] = b; buf.idx[buf.ni++] = c; };
+  // a paper lantern: a ribbed barrel between two dark caps, on a short cord. Normals go round in 24 steps at three tilts (code 6 + az + 24 * tilt)
+  const lanternShape = (buf, x, y, z, id) => {
+    const l = lit(x, y, z), S = 12, cx = x + 0.5, cz = z + 0.5;
+    const ring = (yy, r, tilt) => { const v0 = buf.nv; for (let i = 0; i <= S; i++) { const a = (i % S) / S * Math.PI * 2; vert(buf, cx + Math.cos(a) * r, y + yy, cz + Math.sin(a) * r, id, 6 + ((i % S) * 2) + 24 * tilt, F_LANTERN, l); } return v0; };
+    let prev = -1;
+    for (const [yy, r, tilt] of LANTERN) {
+      const v0 = ring(yy, r, tilt);
+      if (prev >= 0) for (let i = 0; i < S; i++) { tri(buf, prev + i + 1, prev + i, v0 + i); tri(buf, prev + i + 1, v0 + i, v0 + i + 1); }
+      prev = v0;
+    }
+    // lids
+    for (const [yy, code] of [[LANTERN[0][0], 3], [LANTERN[LANTERN.length - 1][0], 2]]) {
+      const c = vert(buf, cx, y + yy, cz, id, code, F_LANTERN, l), v0 = buf.nv;
+      for (let i = 0; i <= S; i++) { const a = (i % S) / S * Math.PI * 2; vert(buf, cx + Math.cos(a) * 0.15, y + yy, cz + Math.sin(a) * 0.15, id, code, F_LANTERN, l); }
+      for (let i = 0; i < S; i++) { if (code === 2) tri(buf, c, v0 + i + 1, v0 + i); else tri(buf, c, v0 + i, v0 + i + 1); }
+    }
+    // the cord it hangs by
+    const top = LANTERN[LANTERN.length - 1][0];
+    for (const [dx, dz, code] of [[0.012, 0, 4], [0, 0.012, 0]]) {
+      const a = vert(buf, cx - dx, y + top, cz - dz, id, code, F_LANTERN, l), b = vert(buf, cx + dx, y + top, cz + dz, id, code, F_LANTERN, l), c = vert(buf, cx + dx, y + 1, cz + dz, id, code, F_LANTERN, l), d = vert(buf, cx - dx, y + 1, cz - dz, id, code, F_LANTERN, l);
+      tri(buf, a, b, c); tri(buf, a, c, d); tri(buf, a, c, b); tri(buf, a, d, c);
+    }
   };
   // box faces for shapes: flat light from the cell itself, no AO
   const flatLit = new Uint8Array(16), flatAo = new Uint8Array([3, 3, 3, 3]);
@@ -134,7 +184,7 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
         for (let c = 0; c < 4; c++) {
           const k = v0 + c, p = pts[c];
           buf.pos[k * 3] = x + p[0]; buf.pos[k * 3 + 1] = y + p[1]; buf.pos[k * 3 + 2] = z + p[2];
-          buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = 2; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = 1;
+          buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = 2; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = F_PLANT;
           buf.lit[k * 4] = (l & 15) * 17; buf.lit[k * 4 + 1] = ((l >> 4) & 15) * 17; buf.lit[k * 4 + 2] = ((l >> 8) & 15) * 17; buf.lit[k * 4 + 3] = (l >> 12) * 17;
         }
         const i = buf.ni;
@@ -150,6 +200,7 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
     for (let x = x0; x < x1; x++, i++) {
       const id = blocks[i];
       if (id === 0) continue;
+      if (OP.ni + 2048 > OP.idx.length) OP.grow();
       const sh = SHAPE[id];
       if (sh === 0) {
         const tr = TRANSPARENT[id] === 1;
@@ -172,14 +223,14 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
         else if (sh === 4) boxFaces(OP, x, y, z, id, 0, 0.5, 0.5, 1, 1, 1, 0);
         else boxFaces(OP, x, y, z, id, 0, 0.5, 0, 0.5, 1, 1, 0);
       } else if (sh === 6) boxFaces(OP, x, y, z, id, 0.34, 0, 0.34, 0.66, 1, 0.66, 0);
-      else if (sh === 7) boxFaces(OP, x, y, z, id, 0.18, 0.08, 0.18, 0.82, 0.92, 0.82, 0);
+      else if (sh === 7) lanternShape(OP, x, y, z, id);
       else if (sh === CROSS) crossQuads(OP, x, y, z, id);
       else if (sh === CURTAIN) {
         // hang along whichever axis has neighbours (doorway frame); default along x
         const alongZ = !(OPAQUE[blk(x - 1, y, z)] || OPAQUE[blk(x + 1, y, z)] || SHAPE[blk(x - 1, y, z)] === CURTAIN || SHAPE[blk(x + 1, y, z)] === CURTAIN)
           && (OPAQUE[blk(x, y, z - 1)] || OPAQUE[blk(x, y, z + 1)] || SHAPE[blk(x, y, z - 1)] === CURTAIN || SHAPE[blk(x, y, z + 1)] === CURTAIN);
-        if (alongZ) boxFaces(OP, x, y, z, id, 0.46, 0.3, 0, 0.54, 1, 1, 2);
-        else boxFaces(OP, x, y, z, id, 0, 0.3, 0.46, 1, 1, 0.54, 2);
+        if (alongZ) boxFaces(OP, x, y, z, id, 0.47, 0.3, 0.004, 0.53, 0.97, 0.996, F_CLOTH + 1);
+        else boxFaces(OP, x, y, z, id, 0.004, 0.3, 0.47, 0.996, 0.97, 0.53, F_CLOTH);
       }
     }
   }
