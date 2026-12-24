@@ -62,7 +62,7 @@ function build(D) {
     const V = on(G, 0, 0.0, -0.01, 0.13, 0.05); m.turn(V, [[0.0052, 0], [0.0046, 0.02], [0.0043, 0.13], [0.0062, 0.1315], [0.0062, 0.138], [0.0085, 0.14, DARK], ...lin(-1.12, 1.25, 9).map((q) => [Math.cos(q) * 0.0208, 0.1585 + Math.sin(q) * 0.0208, DARK]), [0.0068, 0.1785, CHROME], [0.0001, 0.1787, CHROME]], CHROME, { seg: 24, hard: 44 });
     for (const k of [0, 1, 2]) rocker(on(G, (k - 1) * 0.036, -0.074, 0.0002), k === 1, k === 1 ? KNOB : OFFLAMP); // three more behind it, for the windows and the lamps that lift
     { const M = on(G, 0, 0.076, 0); m.turn(on(M, 0.045, 0, 0), [[0.0125, 0], [0.0125, 0.002], [0.0105, 0.0032], [0.01, 0.0014, RUBBER], [0.0001, 0.0014, RUBBER]], CHROME, { seg: 20 }); m.turn(on(M, 0.045, 0, 0.0014), [[0.0055, 0], [0.0052, 0.012], [0.0088, 0.0135], [0.0088, 0.018], [0.0001, 0.019]], DARK, { seg: 14 }); m.plate(on(M, -0.022, 0, 0.0006), rrect(0.075, 0.026, 0.002, 2), 0.001, RUBBER, { bevel: 0.0003 }); for (let k = 0; k < 6; k++) m.plate(on(M, -0.05 + k * 0.0112, 0, 0.0014), rrect(0.0034, 0.021, 0.0008, 1), 0.0014, DARK, { bevel: 0.0004 }); } } // a lighter and an ash tray, as they all had
-  m.sweep([[cx, T0(0.24) - 0.012, 0.21, 1], [cx, T0(0.36) + 0.018, 0.36, 1.03], [cx, T0(0.6) + 0.02, 0.8, 1.03]], fillet([[-0.075, -0.034], [0.075, -0.034], [0.07, 0.016], [-0.07, 0.016]], 0.012, 3), SKIN, { n: 7, cap: 0.006 });
+  m.sweep([[cx - 0.01, T0(0.3) - 0.014, 0.27, 1], [cx - 0.01, T0(0.4) + 0.006, 0.42, 1.03], [cx - 0.01, T0(0.6) + 0.01, 0.8, 1.03]], fillet([[-0.075, -0.034], [0.075, -0.034], [0.07, 0.016], [-0.07, 0.016]], 0.012, 3), SKIN, { n: 7, cap: 0.006 });
 
   // ---- the doors: a black ledge, tan below it with three long pleats, a square rest for the arm. Inside them the sill, tall and as wide as a hand
   const belt = by + 0.045, zs = [-0.66, -0.52, -0.4, -0.3, -0.2, -0.08, 0.1, 0.3, 0.7, 1.1];
@@ -103,7 +103,7 @@ function build(D) {
   w.turn(mat4(0, 0, -deep), [[0.038, -0.05], [0.042, -0.02], [0.054, -0.006, DARK], [0.0565, 0.001, DARK], [0.0555, 0.0036, DARK], [0.0375, 0.0036, DARK], [0.037, 0.0068, CHROME], [0.0355, 0.0082, CHROME], [0.0338, 0.0082, CHROME], [0.0332, 0.0064, RUBBER], [0.03, 0.0098, SOFT], [0.014, 0.0124, SOFT], [0.0001, 0.0127, SOFT]], SOFT, { seg: 32, hard: 34 });
   for (let k = 0; k < 6; k++) { const a = (k + 0.5) * (Math.PI / 3); w.bolt(mat4(Math.cos(a) * 0.0465, Math.sin(a) * 0.0465, -deep + 0.0036), 0.0042, METAL); }
   for (let k = 0; k < 5; k++) w.plate(mat4(0.0012 * (k - 2), (2 - k) * 0.0052, -deep + 0.0128), rrect(0.026 - Math.abs(k - 2) * 0.0036, 0.002, 0.0007, 1), 0.0014, ACCENT, { bevel: 0.0003 }); // our own mark: five blades, like the ones in the door
-  const wrists = hands(w, R, { r, grip: 0.22 }), elbows = [1, -1].map((s) => new THREE.Vector3(X + s * 0.3, 0.5, 0.3)); void STITCH; void SEAT;
+  const wrists = hands(w, R, { r, grip: 0.22 }), elbows = [1, -1].map((s) => new THREE.Vector3(X + s * 0.29, 0.562, 0.3)); void STITCH; void SEAT;
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
   return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D, belt), dash: [X, 0.79, -0.4], arm: 0.046 };
