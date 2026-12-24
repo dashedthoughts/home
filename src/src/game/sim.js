@@ -37,8 +37,11 @@ export function mulberry(seed) {
 const PROFILES = new WeakMap();
 function profile(car) {
   let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {}));
-  return (set[`${car.name}|${car.grip}|${car.brake}|${car.accel}|${car.top}`] ||= speedProfile({ lat: car.grip * (car.bike ? 0.88 : 0.94), brake: stopAt(car) * 0.94, accel: car.accel * 0.72, top: car.top }));
+  const m = car.bike ? 0.88 : 0.94;
+  return (set[`${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`] ||= speedProfile({ lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }));
 }
+/** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
+const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, cd: 0 });
 const LANES4 = [-0.75, -0.25, 0.25, 0.75];
 
 export function createSim(opts = {}) {
@@ -88,11 +91,11 @@ export function createSim(opts = {}) {
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
     });
     if (rivals) {
-      const side = duel ? 1.5 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((r, i) => driver({ ...r, idx: RIVALS.indexOf(r), d: T0 + (duel ? (lead ? -30 : -12) : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: CARS[r.car], w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
+      const side = duel ? 1.5 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((r, i) => driver({ ...r, idx: RIVALS.indexOf(r), d: T0 + (duel ? (lead ? -30 : -12) : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: inClass(CARS[r.car], CARS[cfg.car] || CARS.wedge), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
       S.field = 1 + S.rivals.length; S.pos = lead ? 1 : S.field; if (duel) S.duel = { who: S.rivals[0].name, lead, gap: 0, need: CLEAR };
     }
     if (solo && R.rivals) { S.goal = { kind: way.kind, value: 0, marks: RIVALS.map((r, i) => ({ name: r.name, v: way.kind === 'speed' ? Math.round(way.marks[i] * (0.5 + 0.5 * MARKS[cfg.difficulty])) : Math.round((way.marks[i] * MARKS[cfg.difficulty] ** 2) / 100) * 100 })) }; S.field = 4; S.pos = 4; }
-    if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : 40, spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
+    if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : 34, spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
     if (S.roll) { S.B.V = 50; S.B.gear = 1; while (gearTop(car, S.B.gear) < 52) S.B.gear++; S.B.rpm = 50 / gearTop(car, S.B.gear); }
     if (roam) { S.d = cfg.start?.s ?? HOME.s; sample(main, S.d, P); S.x = -P.bl * 0.5; }
     S.nextT = S.d + (roam ? 60 : play ? 260 : 120);
@@ -547,7 +550,7 @@ export function createSim(opts = {}) {
     let aim = line;
     if (!S.pi && env.assist === 1) for (const o of S.cars) { const g = o.d - S.d; if (g > -3 && g < 14 + Math.max(0, V - o.V) * 2.4 && Math.abs(o.x - aim) < 2.9 && !S.roam) aim = clamp(o.x + (o.x > 0 ? -3.4 : 3.4), -w, w); } // the chauffeur goes round people
     // it looks as far ahead as the car takes to answer: a tenth of a second on four wheels, a third on two
-    const lag = S.car.bike ? 0.34 : 0.12, k = S.pi ? sample(paths[S.pi], S.bs + V * lag, Q).k : sample(main, S.d + V * lag, Q).k;
+    const lag = S.car.bike ? 0.36 : 0.2, k = S.pi ? sample(paths[S.pi], S.bs + V * lag, Q).k : sample(main, S.d + V * lag, Q).k;
     const soon = B.phi + (B.lat / V - P.k * V) * lag * 0.8, phi = clamp((aim - S.x) * 0.045, -0.3, 0.3), f = (k * V * V + (phi - soon) * V * (S.car.bike ? 2.8 : 4)) / gripAt(S.car, V, env);
     const slip = S.car.bike ? 0 : Math.sign(B.beta) * Math.max(0, Math.abs(B.beta) - 0.12);
     return clamp(wheelFor(S.car, f) - slip * 2.2, -1, 1);
@@ -628,7 +631,7 @@ export function createSim(opts = {}) {
 
     // ---- the car
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
-    if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.5; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
+    if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.2; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
     if (S.kerb) env.grip *= 0.96;
     if (S.off) env.grip *= 1 - 0.45 * S.off;
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing;
@@ -636,7 +639,7 @@ export function createSim(opts = {}) {
     // Zen, and the roll-out after the flag, get a whole chauffeur.
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
     if (Math.abs(inp.steer) > 0.05) S.idle = 0; else if (racing && Math.abs(P.k) > 0.004) S.idle += dt;
-    env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.45 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
+    env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
     env.help = env.assist ? hands() : 0;
     if (racing && R.assist && B.V > cruise() + 1) { inp.throttle = 0; inp.brake = Math.max(inp.brake, 0.6); }
     env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
@@ -778,12 +781,12 @@ export function createSim(opts = {}) {
     const s = lapS(), V = S.B.V;
     S.corner = null; S.fork = null;
     if (S.pi) return;
-    const reach = Math.max(70, V * 2.6);
+    const reach = Math.max(70, V * 1.6 + (V * V) / (2 * stopAt(S.car))); // real brakes need real warning
     for (const c of corners) {
       let g = c.s - s; if (g < -L / 2) g += L;
       if (g < reach && s < c.mid && g > -40) {
-        const can = Math.sqrt(gripAt(S.car, 40, env) * c.R * 1.12);
-        S.corner = { name: c.name, call: !!c.call, dir: c.dir, level: c.level, dist: Math.max(0, g), can, brake: V > can * 1.04 && g < ((V * V - can * can) / (2 * stopAt(S.car) * 0.94)) + V * 0.45 };
+        const can = Math.sqrt(gripAt(S.car, 25, env) * c.R * 1.12);
+        S.corner = { name: c.name, call: !!c.call, dir: c.dir, level: c.level, dist: Math.max(0, g), can, brake: V > can * 1.04 && g < ((V * V - can * can) / (2 * stopAt(S.car) * 0.9)) + V * 0.6 };
         break;
       }
     }

@@ -67,7 +67,7 @@ function CircuitMap({ id, names, children, className = '' }) {
 function drive(t, put, cls, metric) {
   const R = t.sprint, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? `${Math.max(0, Math.round(R.left / 10) * 10)} m` : Z ? Z.pts.toLocaleString('en-GB') : '';
   put('lap', R ? `Against ${cap(R.who)}` : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
-  put('gap', R ? `${Math.abs(Math.round(R.lead))} m ${R.lead >= 0 ? 'ahead' : 'behind'}` : Z && Z.best ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
+  put('gap', R ? `${Math.abs(Math.round(R.lead))} m ${R.lead >= 0 ? 'ahead' : 'behind'}` : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
   const P = t.prompt, ask = t.over || t.done ? '' : t.meet ? fill(ROAM.race, { who: cap(t.meet.who) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
   cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !t.meet && !!P?.slow); }
 }
