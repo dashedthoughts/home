@@ -7,7 +7,7 @@ import reelOf from '../lib/reel.js';
 // asks for it early), .json = the speedometer, ten numbers a second, .reel = the same film as single pictures (lib/reel.js), fetched only
 // where a phone refuses to start a video.
 // It runs for everybody without a press, also with less motion or a saved line: the owner decided. Its own small button stops it.
-const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?5'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
+const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?6'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 const mood = () => (document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'street');
 // the smaller film only where the chip itself reads it; the other one plays on everything
 let small = null;
