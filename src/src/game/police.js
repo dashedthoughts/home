@@ -22,12 +22,13 @@ export const TOW = 0.3, HIDE = 640;
 /** how many cars of each kind the renderer keeps ready. Nobody is called past this, so there is never a car on the road that you cannot see */
 export const DRAWN = { patrol: 8, swift: 7, heavy: 5, elite: 5 };
 // ---------------------------------------------------------------- the cars. Same meanings as CARS in config.js
-const BASE = { grip: 23, brake: 31, turn: 1, charge: 1, tough: 1, wb: 2.75, front: 0.52, shift: 0.13, turnInertia: 2.15, lock: 0.6, gripF: 1, gripR: 1.12, barF: 0.1, barR: 0.08, peakF: 0.17, peakR: 0.12, fallF: 1.45, fallR: 1.2, rwd: 0.55, power: 0.92, bias: 0.64, counter: 0.95, caster: 0.4, calm: 1.6, fin: 14, wide: 0.36, soft: 0.06 };
+// real ones too: a V6 saloon, a fast coupe, a van full of people, and the best the prefecture could buy
+const BASE = { grip: 10, brake: 11, tc: 0.6, turn: 1, charge: 1, tough: 1, wb: 2.75, front: 0.53, shift: 0.17, turnInertia: 2, lock: 0.62, gripF: 1, gripR: 1.12, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2, rwd: 0.55, power: 0.92, bias: 0.64, counter: 0.95, caster: 0.4, calm: 1.6, fin: 5, wide: 0.36, soft: 0.06 };
 export const UNITS = {
-  patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 69, accel: 17, grip: 21.8, brake: 29, mass: 1.45, w: 1.86, l: 4.6, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
-  swift: { ...BASE, name: 'police swift', shape: 'swift', top: 82.5, accel: 21, grip: 24.8, mass: 1.35, w: 1.96, l: 4.6, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
-  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 61, accel: 15.5, grip: 19.5, brake: 26, mass: 3, w: 2.12, l: 5.2, wb: 3.1, turnInertia: 3, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
-  elite: { ...BASE, name: 'police elite', shape: 'elite', top: 85, accel: 22.5, grip: 25.6, brake: 33, mass: 1.35, w: 1.92, l: 4.5, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
+  patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 69, kw: 300, grip: 9.4, brake: 10.2, mass: 1.75, w: 1.86, l: 4.6, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
+  swift: { ...BASE, name: 'police swift', shape: 'swift', top: 84, kw: 470, grip: 10.6, brake: 11.4, mass: 1.65, w: 1.96, l: 4.6, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
+  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 61, kw: 500, grip: 8.4, brake: 9.4, mass: 3.4, w: 2.12, l: 5.2, wb: 3.1, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
+  elite: { ...BASE, name: 'police elite', shape: 'elite', top: 90, kw: 620, grip: 11.2, aero: 0.0002, brake: 12, mass: 1.6, w: 1.92, l: 4.5, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
 };
 // ---------------------------------------------------------------- the levels
 // squad = who should be after you · every = seconds between calls · boxes, pits, brakes = how often they try it, per second near you · trap = share of new
@@ -234,7 +235,7 @@ export function createPolice(ctx) {
     const g = -lead(u); env.draft = g > 100 && !u.leave ? TOW : 0; env.boost = u.boost; env.canBoost = u.boost > 0;
     drive(u, dt); env.grip = u.eg; ev.shift = 0;
     if (u.out) u.loose = true;
-    if (u.loose) { const b = bodyBox(B, bA, 0, u.x, u.Ln, u.W), q = Math.exp(-dt * 3), h = b.h; skid(b, dt, P.k, 0.85, Math.hypot(b.vs, b.vx) > 3 ? 0.6 : 0.3); setTravel(B, b.vs, b.vx); B.beta = wrapA(B.beta + b.h - h); B.r = b.r; B.pitch *= q; B.roll *= q; B.heave *= q; } // nobody at the wheel: it slides and scrapes to rest whichever way it was pushed
+    if (u.loose || (u.job === 'parked' && Math.abs(B.V) > 0.3)) { const b = bodyBox(B, bA, 0, u.x, u.Ln, u.W), q = Math.exp(-dt * 3), h = b.h; skid(b, dt, P.k, 0.85, Math.hypot(b.vs, b.vx) > 3 ? 0.6 : 0.3); setTravel(B, b.vs, b.vx); B.beta = wrapA(B.beta + b.h - h); B.r = b.r; B.pitch *= q; B.roll *= q; B.heave *= q; } // nobody at the wheel: it slides and scrapes to rest whichever way it was pushed
     else stepBody(B, inp, env, dt, ev);
     u.brake = inp.brake > 0.25; if (B.boosting) u.boost = Math.max(0, u.boost - dt * 0.3); else if (u.role === 'elite') u.boost = Math.min(0.6, u.boost + dt * 0.04);
     if (u.job === 'shoved') { B.V *= Math.exp(-dt * (B.V < 0 ? 5 : u.outT > 0.4 ? 0.9 : 0.25)); }
@@ -286,7 +287,7 @@ export function createPolice(ctx) {
     if (u.leave) { u.lights = false; v = Math.min(lim * 0.8, 24); x = u.dir < 0 ? (u.x < 0 ? -wl : wr) : clamp(3, -wl, wr); return set(u, x, v, wl, wr, dt); }
     if (S.nick > 0) { v = g > -7 ? 0 : clamp((-g - 6) * 0.7, 0, Math.min(lim, 14)); return set(u, u.x, v, wl, wr, dt); }
     if (u.job === 'trap') { u.lights = false; v = 0; x = u.x; if (g < 40 + V * 1.25) { u.job = tight() ? 'pull' : 'front'; u.jobT = 6; u.lights = true; } return set(u, x, v, wl, wr, dt); }
-    const back = same && V < 9 && Math.abs(wrapA(u.B.phi + u.B.beta)) < 1 && u.B.V < 14, missed = back && !S.hiding && S.unseen < 12 && g > 60 && g < 420; // you stopped after it had pulled out ahead: it comes back to look
+    const back = same && V < 9 && Math.abs(wrapA(u.B.phi + u.B.beta)) < 1.35 && u.B.V < 14, missed = back && !S.hiding && S.unseen < 12 && g > 60 && g < 420; // you stopped after it had pulled out ahead: it comes back to look
     if (!missed && !S.seen && S.unseen > (g < 0 ? 5 : 1.4)) { // for a few seconds they still know which way you went. After that they are looking for you: slower, lamps on, down one side and then the other
       v = Math.min(lim, 22 + 3 * S.heat); if (g > 260) v = Math.min(v, 9); x = clamp(line + Math.sin(S.time * 0.5 + u.wob) * 2.5, -wl, wr); if (!u.pi) follow(u, 0.5); return set(u, x, v, wl, wr, dt);
     }
