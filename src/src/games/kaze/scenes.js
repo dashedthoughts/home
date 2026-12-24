@@ -237,9 +237,9 @@ function letter(t, d) {
 // ---------- night one: the roof comes down, and three children under his coat ----------
 function night1(t, d) {
   const falls = [d * 0.24, d * 0.47, d * 0.7], g = V.g; let hit = 0, sh = 0; for (const f of falls) { const a = t - f - 0.95; if (a > 0) { hit = Math.max(hit, Math.exp(-a * 2.2)); sh += Math.exp(-a * 5) * Math.sin(a * 46) * 5; } } if (V.still) hit = sh = 0;
-  lay('sky'); glow(330, 20, 0.1, 620, 460, FIRE, 0.42 * flick(t, 1) + hit * 0.3); mist(5, 12, -240, 0.12, 420, 90, [40, 32, 28], 0.4, -18);
-  for (let i = 0; i < 5; i++) fire(300 + i * 92, -60 - 26 * (i % 2) + i * 14, 0.29, 1.5 + 0.5 * hash(i, 8), i * 1.7);
-  lay('hall', { y: sh * 0.4 + hit * 3 }); for (let i = 0; i < 6; i++) fire(120 + i * 104, 176, 0.31, 0.8 + 0.5 * hash(i, 9), i * 2.3 + 1, 0.85);
+  lay('sky'); glow(330, 20, 0.1, 620, 460, FIRE, 0.42 * flick(t, 1) + hit * 0.3); 
+  // one black roof, and a slit of fire under it that breathes. The flames themselves are never seen: only what they light
+  lay('hall', { y: sh * 0.4 + hit * 3 }); glow(500, 120, 0.3, 620, 120, FIRE, 0.22 * flick(t, 7) + hit * 0.3);
   // beams let go of the roof, one after another
   falls.forEach((f0, i) => {
     const a = t - f0; if (a < 0) return; const x0 = [300, 520, 190][i], y0 = -150, y1 = 206, T = 0.95, q = Math.min(1, a / T), y = lerp(y0, y1, q * q), rot = lerp([0.1, -0.35, 0.3][i], [-0.5, 0.42, 0.16][i], q); spr('beam', x0 + q * 26, y + (q >= 1 ? sh * 0.5 : 0), 0.5, 1.05, i & 1 ? -1 : 1, 1, rot);
@@ -250,12 +250,12 @@ function night1(t, d) {
   lay('wall'); mist(4, 15, 190, 0.7, 360, 44, [96, 62, 48], 0.36, -26);
   // he stands over them; the wind of the fire is in his coat, and he braces at every crash
   lay('giant', { x: -250, y: 278 + sh * 0.3, skew: Math.sin(t * 1.3) * 0.012 + Math.sin(t * 3.1) * 0.004 - hit * 0.02, sy: 1 + Math.sin(t * 1.7) * 0.004 - hit * 0.022 });
-  glow(-60, 200, 1, 330, 260, FIRE, 0.10 * flick(t, 4) + hit * 0.16); lay('ground', { y: sh * 0.3 }); embers(90, 41, -900, 900, 280, -470, 0.9, 92, 3, 0.95, -150); lay('front', { x: sh * 0.3 }); embers(16, 45, -900, 900, 420, -470, 1.6, 170, 6.5, 0.8, -260);
+  glow(-60, 220, 1, 300, 180, FIRE, 0.08 * flick(t, 4) + hit * 0.16); lay('ground', { y: sh * 0.3 }); embers(90, 41, -900, 900, 280, -470, 0.9, 92, 3, 0.95, -150); lay('front', { x: sh * 0.3 }); embers(16, 45, -900, 900, 420, -470, 1.6, 170, 6.5, 0.8, -260);
 }
 
 // ---------- night two: they walk past the silver, the rice and the children ----------
 function night2(t, d) {
-  const g = V.g; lay('fire'); glow(180, 60, 0.14, 700, 320, FIRE, 0.36 * flick(t, 1)); for (let i = 0; i < 9; i++) fire(-560 + i * 160 + 40 * hash(i, 3), 168, 0.14, 0.75 + 0.75 * hash(i, 4), i * 1.9, 0.8); embers(50, 51, -800, 800, 160, -240, 0.2, 60, 2.4, 0.9, 60); lay('paper');
+  const g = V.g; lay('fire'); glow(180, 60, 0.14, 700, 320, FIRE, 0.36 * flick(t, 1)); embers(40, 51, -800, 800, 160, -240, 0.2, 60, 2.4, 0.9, 60); lay('paper');
   { const l = [[-790, -424], [-376, -4], [464, 822]], f = 0.35; g.save(); g.beginPath(); for (const [a, b] of l) g.rect(X(a, f), Y(-184, f), X(b, f) - X(a, f), Y(150, f) - Y(-184, f)); g.clip();
     for (let i = 0; i < 9; i++) { const x = -1500 + (((i * 300 + 40 * hash(i, 5) + t * 104) % 2700) + 2700) % 2700, sc = (man(150) * 1.12) / Q.stand.shade[0]; if (x > -1000 && x < 1000) spr(fr('shade', 12, t + i * 0.41, 1.3), x, 158, f, sc, 1, 0.62 + 0.1 * flick(t, i)); } g.restore(); } lay('room');
   // light from the fire across the boards
@@ -273,7 +273,7 @@ const HILL = [[-130, 160], [60, 146], [230, 112], [340, 60], [480, 40], [600, 6]
 const along = (P, S, q) => { const L = clamp(q, 0, 1) * S[S.length - 1]; let i = 1; while (i < S.length - 1 && S[i] < L) i++; const u = (L - S[i - 1]) / (S[i] - S[i - 1]); return [lerp(P[i - 1][0], P[i][0], u), lerp(P[i - 1][1], P[i][1], u)]; };
 function night3(t, d) {
   const g = V.g, t0 = d * 0.16, v = 1560 / (d * 0.42), bx = -700 + v * Math.max(0, t - t0), seen = t0 + d * 0.255, tn = V.still ? 0 : t;
-  lay('sky'); glow(-700, 40, 0.1, 460, 300, FIRE, 0.4 * flick(t, 1)); lay('hill'); for (let i = 0; i < 4; i++) fire(-820 + i * 70, 78, 0.21, 0.9 + 0.4 * hash(i, 7), i * 1.3, 0.85);
+  lay('sky'); glow(-700, 40, 0.1, 460, 300, FIRE, 0.4 * flick(t, 1)); lay('hill'); 
   // forty men are forty points of fire on the far road, going down to the burning school. Then one of them sees the boy, and the word runs up the hill: every light flares, stops, and turns
   for (let i = 0; i < 38; i++) {
     const q0 = 0.02 + Math.pow(i / 39, 0.86), turn = seen + q0 * 1.5 + 0.12 * hash(i, 73), go = Math.min(tn, turn), back = Math.max(0, tn - turn - 0.5), q = q0 + 0.018 * (hash(i, 76) - 0.5) + 0.07 - 0.011 * go + 0.016 * back, a = clamp(Math.min(q * 30, (1.0 - q) * 24), 0, 1); if (a < 0.02) continue;
@@ -286,7 +286,7 @@ function night3(t, d) {
     const turn = seen + 0.1 + i * 0.45, go = Math.min(tn, turn), back = Math.max(0, tn - turn - 0.45), y = 176 + i * 9, x = [430, 610][i] - 24 * go + 34 * back, face = tn < turn ? -1 : 1, mv = tn < turn || back > 0, h = person('shade', 12, mv && !V.still ? t + i : 0.3, back > 0 ? 0.95 : 1.4, x, y, 0.45, face, 0.86), tx = x + face * h * 0.26, ty = y - h * 0.98, fl = tn > turn ? Math.exp(-(tn - turn) * 1.8) : 0;
     g.globalAlpha = V.k; g.strokeStyle = '#17120f'; g.lineWidth = 2.2 * V.u; g.beginPath(); g.moveTo(X(x + face * h * 0.17, 0.45), Y(y - h * 0.55, 0.45)); g.lineTo(X(tx, 0.45), Y(ty, 0.45)); g.stroke(); spr(fr('torch', 6, t + i, 0.5), tx, ty, 0.45, h / 130, 1, 1, back > 0 ? -0.3 : 0.2); glow(tx, ty - 8, 0.45, 84 + 70 * fl, 78 + 66 * fl, AMB, 0.6 * flick(t, i * 9) + 0.3 * fl); glow(tx, y + 6, 0.45, 80, 10, FIRE, 0.5);
   }
-  const run = () => { if (t < t0 - 0.1 || bx > 1200) return; glow(bx, 266, 0.92, 140, 12, [16, 20, 36], 0.6, false); person('boyrun', 12, t, clamp(290 / v, 0.7, 1.2), bx, 262, 0.92, 1); };
+  const run = () => { if (t < t0 - 0.1 || bx > 1200) return; glow(bx, 265, 0.92, 92, 8, [16, 20, 36], 0.6, false); person('boyrun', 12, t, clamp(191 / v, 0.7, 1.2), bx, 262, 0.92, 1); };
   if (bx < -500) { run(); lay('gate'); } else { lay('gate'); run(); }
   lay('near'); embers(26, 75, -960, -100, 230, -430, 0.8, 70, 2.8, 0.9, 260);
 }
@@ -304,17 +304,17 @@ function night4(t, d) {
     if (i === 1) { const s = Math.max(0, Math.sin(t * 0.8 + 1.7)) ** 30 * ss(0.3, 0.45, t / d); if (s > 0.04) { const gx = X(x + 0.07 * h, 0.45), gy = Y(y - 0.42 * h, 0.45), r = 36 * s * V.u; g.globalAlpha = s * V.k; g.strokeStyle = '#fffaf0'; g.lineWidth = 2.4 * V.u; g.beginPath(); g.moveTo(gx - r * 0.5, gy + r); g.lineTo(gx + r * 0.5, gy - r); g.moveTo(gx - r * 0.4, gy); g.lineTo(gx + r * 0.4, gy); g.stroke(); } }
   }
   snow(120, 85, 0.3, 34, 1.7, 0.85); mist(4, 36, 210, 0.7, 460, 44, [232, 238, 246], 0.4, 26);
-  const fl = flick(t, 1); lay('near'); glow(415, -27, 1.1, 300, 270, AMB, 0.42 * fl); glow(415, -27, 1.1, 90, 90, [255, 226, 160], 0.5 * fl); glow(330, 232, 0.8, 330, 46, AMB, 0.20 * fl);
-  for (let i = 0; i < 2; i++) { const q = ((t + i * 1.9) % 3.8) / 3.8; glow(530 - 70 * q, -44 - 26 * q, 1.1, 16 + 50 * q, 10 + 26 * q, [240, 244, 250], 0.5 * Math.sin(Math.min(1, q * 2.2) * Math.PI), false); }
-  lay('front', { rot: Math.sin(t * 0.7) * 0.004 }); snow(70, 88, 1.1, 74, 3, 0.95); snow(22, 91, 1.7, 130, 6.5, 0.8);
+  const fl = flick(t, 1); lay('near'); glow(479, 61, 1.1, 240, 210, AMB, 0.42 * fl); glow(479, 61, 1.1, 60, 60, [255, 226, 160], 0.5 * fl); glow(330, 232, 0.8, 330, 46, AMB, 0.20 * fl);
+  for (let i = 0; i < 2; i++) { const q = ((t + i * 1.9) % 3.8) / 3.8; glow(562 - 46 * q, 50 - 17 * q, 1.1, 11 + 33 * q, 7 + 17 * q, [240, 244, 250], 0.5 * Math.sin(Math.min(1, q * 2.2) * Math.PI), false); }
+  snow(70, 88, 1.1, 74, 3, 0.95); snow(22, 91, 1.7, 130, 6.5, 0.8);
 }
 
 // ---------- night five: the sword changes hands ----------
 function night5(t, d) {
-  lay('sky'); const f = flick(t, 1); glow(30, 60, 0.1, 760, 460, FIRE, 0.4 * f); mist(5, 61, -270, 0.12, 440, 90, [44, 34, 30], 0.42, 16); for (let i = 0; i < 8; i++) fire(-250 + i * 76, 164, 0.26, 1.2 + 0.9 * hash(i, 63), i * 1.7, 0.62); lay('back'); for (let i = 0; i < 5; i++) fire([-760, -640, -470, 520, 700][i], 172, 0.29, 0.8 + 0.4 * hash(i, 64), i * 2.1, 0.8);
+  lay('sky'); const f = flick(t, 1); glow(30, 60, 0.1, 760, 460, FIRE, 0.4 * f); lay('back'); glow(0, 130, 0.28, 400, 130, FIRE, 0.24 * flick(t, 5));
   mist(4, 65, 190, 0.5, 440, 50, [150, 84, 58], 0.36, 14); lay('yard'); embers(50, 66, -900, 900, 250, -470, 0.6, 58, 2.8, 0.95, 110);
   // he bends the last inch toward the boy; the boy takes the weight
-  const give = ss(0.18, 0.62, t / d); glow(0, 272, 1, 420, 22, [0, 0, 0], 0.55, false); lay('two', { y: 272, skew: Math.sin(t * 0.9) * 0.004, sy: 1 - give * 0.012 + Math.sin(t * 1.5) * 0.003 }); glow(0, 30, 1, 300, 90, [255, 214, 150], 0.22 * give * f);
+  const give = ss(0.18, 0.62, t / d); glow(0, 272, 1, 270, 14, [0, 0, 0], 0.55, false); lay('two', { y: 272, skew: Math.sin(t * 0.9) * 0.004, sy: 1 - give * 0.012 + Math.sin(t * 1.5) * 0.003 }); glow(0, 118, 1, 190, 60, [255, 214, 150], 0.22 * give * f);
   embers(46, 67, -900, 700, -470, 300, 1, 52, 3.4, 0.95, 160); lay('front'); embers(14, 69, -900, 800, -470, 420, 1.6, 90, 6.5, 0.75, 220);
 }
 
@@ -347,11 +347,11 @@ const boat = (t, d) => lerp(-190, 40, t / d), boy = (t, d) => Math.max(-560, -70
 const SHOTS = {
   prologue_ferry: [[0, 0, 0, 1, 0.03], [6.5, (t, d) => boat(t, d) + 6, 118, 2.5, 0.05], [10.9, 150, -20, 1.32, -0.06]],
   prologue_letter: [[0, 0, 0, 1, 0.03], [21.6, (t, d, tall) => (tall ? 16 : 60), 0, 1.5, 0.05]],
-  night1: [[0, 0, 0, 1, 0.03], [4.6, 330, -10, 1.8, 0.07], [8.0, -250, 38, 2.0, 0.05], [15.1, 0, 0, 1.12, -0.09]],
-  night2: [[0, 0, 0, 1, 0.03], [4.6, -395, 120, 2.0, 0.05], [8.0, 226, 12, 1.95, 0.05], [15.1, 0, 0, 1.12, -0.09]],
-  night3: [[0, -60, 0, 1, 0.03], [4.7, boy, 100, 2.1, 0.04], [8.1, 330, 70, 1.9, 0.07], [15.1, 0, 0, 1.12, -0.09]],
-  night4: [[0, 0, 0, 1, 0.03], [4.6, -470, 96, 2.0, 0.05], [8.0, 440, 70, 1.9, 0.06], [15.1, 0, 0, 1.12, -0.09]],
-  night5: [[0, 0, 0, 1, 0.04], [6.2, 0, 60, 2.1, 0.07]],
+  night1: [[0, 0, 0, 1, 0.03], [4.6, 60, 60, 1.7, 0.05], [8.0, -250, 128, 2.45, 0.05], [15.1, 0, 0, 1.12, -0.09]],
+  night2: [[0, 0, 0, 1, 0.03], [4.6, -500, 160, 2.7, 0.05], [8.0, 226, 70, 2.3, 0.05], [15.1, 0, 0, 1.12, -0.09]],
+  night3: [[0, -60, 0, 1, 0.03], [4.7, boy, 150, 2.6, 0.04], [8.1, 330, 70, 1.9, 0.07], [15.1, 0, 0, 1.12, -0.09]],
+  night4: [[0, 0, 0, 1, 0.03], [4.6, -440, 140, 2.5, 0.05], [8.0, 540, 110, 2.6, 0.06], [15.1, 0, 0, 1.12, -0.09]],
+  night5: [[0, 0, 0, 1, 0.04], [6.2, 0, 150, 3.0, 0.07]],
   ending_house: [[0, 0, 0, 1, 0.03], [18.6, 0, 140, 1.95, 0.05], [23.0, 0, 0, 1.0, 0]],
 };
 export const CUTS = SHOTS; let lastT = 0;
