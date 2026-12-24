@@ -2,7 +2,7 @@
 
 (READY lines come here, newest on top.)
 
-READY HEAD KUMITE viaduct in play behind the real fighters: one burning bar on the left, one great dark arch with a road through it, a crowd of people in shadow, the last train's light on the street. Pictures: `kumite-viaduct-1.webp` (both fighters), `kumite-viaduct-2.webp` (camera pulled back, train passing).
+READY afe05e6 KUMITE viaduct in play behind the real fighters: one burning bar on the left, one great dark arch with a road through it, a crowd of people in shadow, the last train's light on the street. Pictures: `kumite-viaduct-1.webp` (both fighters), `kumite-viaduct-2.webp` (camera pulled back, train passing).
 
 ### What the viaduct step is (25 December, 00:15 IST)
 - Built on the fighters' worker's own path traced street (`art/kumite/bake/viaduct.js`), not a second one. I took that file over for the place: the even row of lit arches is gone. Now, left to right: a shut arch, ONE bar that burns (the only warm light), one great arch 800 wide with a road, ribs, a rail, bicycles and the far side of the tracks in cold haze, then shut arches and one vending machine as the single cold accent. The street lamps are dimmer so the bar is the light.
