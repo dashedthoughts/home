@@ -98,7 +98,7 @@ export default {
     // a dozen points of coast: the bay the bridge crosses (east, south)
     waterPoly: [[-1600, 420], [60, 300], [150, 560], [120, 760], [-10, 900], [-120, 930], [-262, 1012], [-160, 1090], [120, 1110], [260, 1105], [320, 1040], [420, 960], [560, 1010], [900, 1020], [1100, 1500], [-1600, 1500]],
     ISLANDS: [],
-    LOOKOUT: { x: -330, z: -70, y: 33, h: 172 * RAD },
+    LOOKOUT: { x: -330, z: -70, y: 33, h: 172 * RAD, stage: { x: 69.7, z: 843.6, y: 1.3, h: -0.823, stand: [0, 7, 0.14], floor: [44, 40] } }, // stage: the quay across the water from the bridge
     GROUND: { y: -0.35, cut: 1.2, box: [-700, -500, 2600, 2100] }, // height of the city floor, roads lower than `cut` open it, and the map square the mask covers
     // overhead direction signs: distance, name in the sign atlas
     GANTRIES: [[900, 'signLantern'], [4060, 'signBridge'], [5150, 'signCoil']],

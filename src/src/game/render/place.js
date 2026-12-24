@@ -43,7 +43,7 @@ function* build(P, lite, quality) {
   const mask = groundMask(); yield 'mask';
   const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2).translate(600, GROUND.y, 500), groundMaterial(mask, GROUND.box, GROUND.sea))); ground.frustumCulled = false; hideInMirror.push(ground);
   P.stageM = stageMaterial();
-  if (!P.circuit && !city.yard) { const stage = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 40).rotateX(-Math.PI / 2), P.stageM)); stage.position.set(LOOKOUT.x, LOOKOUT.y, LOOKOUT.z); stage.rotation.y = -LOOKOUT.h; hideInMirror.push(stage); } // on a circuit the car is shown on the grid itself; Daikoku has laid its own yard
+  for (const [at, w, l] of [!P.circuit && !city.yard && [LOOKOUT, 44, 40], LOOKOUT.stage?.floor && [LOOKOUT.stage, ...LOOKOUT.stage.floor]].filter(Boolean)) { const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), P.stageM)); floor.position.set(at.x, at.y, at.z); floor.rotation.set(Math.atan(at.g || 0), -at.h, 0, 'YXZ'); hideInMirror.push(floor); } // on a circuit the car is shown on the grid itself; Daikoku has laid its own yard
   // beacons on the towers
   const beaconM = glowMaterial({ gain: 1.4 }), beacons = () => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), beaconM, city.lights.length), m = new THREE.Matrix4(), c = [null, RED, WARM, RED, WARM], s = [0, 7, 9, 16, 4]; city.lights.forEach(([x, y, z, k], i) => { m.makeScale(s[k], s[k], s[k]).setPosition(x, y, z); im.setMatrixAt(i, m); im.setColorAt(i, c[k]); }); im.frustumCulled = false; return add(im); }; P.beacons = beacons();
   // crates and stalls in the shortcuts
