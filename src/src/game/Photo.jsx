@@ -16,13 +16,13 @@ function Slide({ label, value, min, max, step, show, onChange, wide }) {
 }
 const Pick = ({ label, value, options, onChange }) => <div className="ph-pick" role="radiogroup" aria-label={label}>{options.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)}>{t}</button>)}</div>;
 
-export default function Photo({ game, garage, touch, calm, onClose }) {
+export default function Photo({ game, garage, touch, calm, onClose, onLost }) {
   const [ph, setPh] = useState(null), [, turn] = useState(0), [tab, setTab] = useState('look'), [bare, setBare] = useState(false), [sign, setSign] = useState(false), [note, setNote] = useState(''), [blink, setBlink] = useState(0), [spot, setSpot] = useState(null), [size, setSize] = useState([1, 1]);
-  const pad = useRef(null), bar = useRef(null), live = useRef({}), noteT = useRef(0), link = useRef(null); live.current = { ph, sign, onClose, bare };
+  const pad = useRef(null), bar = useRef(null), live = useRef({}), noteT = useRef(0), link = useRef(null); live.current = { ph, sign, onClose, onLost, bare };
   const again = useCallback(() => turn((n) => n + 1), []);
 
   useEffect(() => {
-    let p; try { p = createPhoto(game.current.engine, { garage }); } catch (e) { console.error(e); live.current.onClose(); return undefined; }
+    let p; try { p = createPhoto(game.current.engine, { garage }); } catch (e) { console.error(e); (live.current.onLost || live.current.onClose)(); return undefined; }
     setPh(p); const off = p.on(again), fit = () => setSize([window.innerWidth, window.innerHeight]); fit(); window.addEventListener('resize', fit);
     return () => { off(); window.removeEventListener('resize', fit); clearTimeout(noteT.current); p.close(); if (link.current) URL.revokeObjectURL(link.current); };
   }, [game, garage, again]);

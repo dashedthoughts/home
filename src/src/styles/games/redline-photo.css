@@ -31,7 +31,7 @@
 .ph--calm .ph-blink { animation-name: ph-dim; } @keyframes ph-dim { from { opacity: .28; } }
 .ph-spot { position: absolute; width: 54px; height: 54px; margin: -27px; border: 1.5px solid #f3f1ea; border-radius: 3px; opacity: 0; pointer-events: none; animation: ph-spot 900ms cubic-bezier(.2, .9, .2, 1); } @keyframes ph-spot { from { transform: scale(1.5); opacity: 0; } 30% { transform: none; opacity: .95; } 75% { opacity: .95; } 100% { opacity: 0; } }
 /* the page behind it: only the picture */
-.rl--photo > :not(.game-canvas):not(.ph):not(.rl-slit), .rl--photo > .rl-slit.hush { visibility: hidden !important; }
+.rl--photo > :not(.game-canvas):not(.ph):not(.rl-photowait):not(.rl-slit), .rl--photo > .rl-slit.hush { visibility: hidden !important; }
 @media (max-width: 960px) { /* a phone: Hide and Drive stand over the ends of the strip, so the strip itself stays slim */
   .ph-bar { gap: 6px; height: 52px; width: calc(100vw - 20px); bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 5px; } .ph-bar nav button { height: 52px; padding: 0 7px !important; font-size: .98rem; } .ph-bar nav button::after { left: 7px; right: 7px; bottom: 7px; }
   .ph-tray { padding-left: 12px; gap: 12px; } .ph .ph-pick button, .ph .ph-chip { height: 44px; padding: 0 8px !important; font-size: .98rem; } .ph .ph-take { height: 44px; min-width: 60px; margin: 0; padding: 0 13px !important; } .ph-slide { min-width: 80px; }
