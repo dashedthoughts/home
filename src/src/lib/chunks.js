@@ -4,7 +4,7 @@ import { createElement, lazy, useState } from 'react';
 
 /* global __SHEETS__ */ // { play: './assets/play-1a2b3c4d.css', ... } from build.mjs
 const SHEETS = typeof __SHEETS__ === 'undefined' ? {} : __SHEETS__;
-const sheets = {};
+const sheets = {}, ahead = new Set();
 /** a page's own rules, in the place they had when everything was one sheet */
 export function sheet(name) {
   if (!SHEETS[name]) return Promise.resolve();
@@ -36,7 +36,7 @@ export function later(key, load, name) {
   function Later(props) { const [Page] = useState(() => page || Wait); return createElement(Page, props); }
   Later.preload = (now) => {
     if (now || !SHEETS[name]) return get();
-    if (!sheets[name] && !document.head.querySelector(`link[href="${SHEETS[name]}"]`)) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'style'; l.href = SHEETS[name]; document.head.append(l); }
+    if (!sheets[name] && !ahead.has(name)) { ahead.add(name); fetch(SHEETS[name]).then((r) => r.text()).catch(() => ahead.delete(name)); } // into the browser's own store; a link to preload it would complain in the console if nobody goes there
     return fetchCode();
   };
   return Later;
