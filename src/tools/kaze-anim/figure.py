@@ -45,7 +45,7 @@ class Figure:
             g = Grid(R, False, STRAW, stiff=(1., 1., .45, .3)); g.kind = 'cape'; s.g.append(g)
 
         if L.get('mane'):
-            nr = 12; na = 12; t = np.linspace(0, 1, nr); wv = np.interp(t, [0, .3, .8, 1], [2.6, 3.4, 4.0, 2.0])*(L['mane']/45.)**.4
+            nr = 12; na = 12; t = np.linspace(0, 1, nr); wv = np.interp(t, [0, .3, .8, 1], [2.6, 3.3, 2.7, .7])*(L['mane']/45.)**.4
             R = np.stack([ring(np.array([0, -L['mane']*q, 0]), np.array([1., 0, 0]), np.array([0, 0, 1.]), w_, w_*1.15, na) for q, w_ in zip(t, wv)]); g = Grid(R, True, HAIR if L.get('manepart') is None else L['manepart'], stiff=(1., .6, .25, .05)); g.kind = 'mane'; s.g.append(g)
         for k, part, ln, w in ([('scarf', SCARF, L.get('scarflen', 74.), 3.7)] if L['scarf'] else [])+[('ribbon', L.get('ribbonpart', SASH), 23., 1.25)]*(1 if L.get('ribbon', True) else 0):
             nr = 19 if k == 'scarf' else 8; t = np.linspace(0, 1, nr)
@@ -122,7 +122,7 @@ class Figure:
     def simulate(s, J0, J1, dt, wind):
         c0, c1 = s.caps(J0), s.caps(J1); w0 = np.asarray(wind, float)
         for g in s.g:
-            wind = w0+np.array([-300., 6., 0]) if g.kind == 'scarf' else w0+np.array([-34., 0, 0]) if g.kind == 'ribbon' else w0+np.array([-46., -40., 0]) if g.kind == 'mane' else w0
+            wind = w0+np.array([-300., 6., 0]) if g.kind == 'scarf' else w0+np.array([-34., 0, 0]) if g.kind == 'ribbon' else w0+np.array([-90., -150., 0]) if g.kind == 'mane' else w0
             sub, it = (5, 7)
             dr = 3.4 if g.kind in ('tail', 'cape') else 2.4
             if g.kind in ('scarf', 'ribbon', 'mane'): dr = 7.5 if g.kind == 'scarf' else 3.2 if g.kind == 'mane' else 5.
@@ -133,6 +133,8 @@ class Figure:
             X = g.X.copy()
             if g.kind == 'scarf': # it may lift and whip, but never flies forward across the man in front of him
                 x0 = X[:3, 0].mean(); f = X[:, 0]-x0; X[:, 0] = x0+np.where(f > 4, 4-.75*(f-4), f)  # it folds back over his shoulder
+            if g.kind == 'mane': # long hair trails him; it never stands up on end like a paddle
+                y0 = X[:g.na, 1].mean(); r = X[:, 1]-y0; ex = np.maximum(0, r-1.); X[:, 1] -= ex*.9; X[:, 0] -= ex*.6
             out.append(X)
         return out
     def wave(s, X, ph, amp=1.):
