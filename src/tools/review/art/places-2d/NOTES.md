@@ -2,7 +2,7 @@
 
 (READY lines come here, newest on top.)
 
-READY HEAD KAZE great shapes, built on claude/art-kaze b99f7d4 (merged): chapter two's hill is no longer stacked strips, chapter four's mountain and notch have no cut edges, in chapter three the gate has left the page before the mountain comes. Picture: `kaze-shapes-1.webp` (four frames from play).
+READY 3f28b30 KAZE great shapes, built on claude/art-kaze b99f7d4 (merged): chapter two's hill is no longer stacked strips, chapter four's mountain and notch have no cut edges, in chapter three the gate has left the page before the mountain comes. Picture: `kaze-shapes-1.webp` (four frames from play).
 
 ### What the KAZE step is (25 December, 01:00 IST)
 - Only `tools/kaze-paint/giants.py`, three pairs of pictures and their lines in `painted.json`. No game code changed.
