@@ -10,8 +10,8 @@ import { GLOWS } from '../config.js';
 import SHEET from './ink-atlas.js';
 
 export const MOST = 40, EACH = 9, FEW = 6; // quads in all, pieces in the smoke of one tyre, and on a small machine
-export const LENS = { from: 2.5, whole: 3.4, near: 2.9 }, TOP = 0.95; // metres: nearer to the lens than the first nothing is drawn, past the second it has its full size. Smoke never stands higher than the door mirrors
-const WAY = 32, STEP = 0.2, GOES = [1.7, 2.6, 3.5, 4.6], RISES = [0.32, 0.44, 0.6, 0.76], WIDE = [0.7, 1.2, 1.7, 2.2]; // by how hard it slides, the first for wheels that only spin: how long the smoke is, how high, how far it spreads to its own side. Metres
+export const LENS = { from: 2.5, whole: 3.4, near: 2.9 }, TOP = 1.2; // metres: nearer to the lens than the first nothing is drawn, past the second it has its full size. Smoke never stands higher than the door mirrors
+const WAY = 32, STEP = 0.2, GOES = [1.7, 2.6, 3.5, 4.6], RISES = [0.4, 0.62, 0.86, 1.05], WIDE = [0.7, 1.2, 1.7, 2.2]; // by how hard it slides, the first for wheels that only spin: how long the smoke is, how high, how far it spreads to its own side. Metres
 const FPS = SHEET.fps, B = SHEET.books, LIFE = { whip: 0.5, near: 5 / FPS, crash: 7 / FPS, streak: 3 / FPS }, RANK = { near: 1, whip: 2, crash: 3 };
 const BONE = '#e8e2d4', DUSK = '#c3c8d6', COOL = '#767d95', PALE = '#fffaf0', YELLOW = '#ffd21a', HOT = '#ff3a1c', CYAN = '#00f0ff';
 for (const k in B) B[k].dusk = k === 'plume' ? 1 : 0; // smoke is darker down by the road
@@ -27,8 +27,8 @@ const material = (sheet) => new THREE.ShaderMaterial({
   fragmentShader: `uniform sampler2D tInk; uniform vec3 uTail; uniform vec3 uHot; uniform float uHeat; varying vec2 vUv; varying vec4 vF; varying vec4 vS; varying float vWay; varying float vLow;
     void main(){ vec4 m = texture2D(tInk, vUv); vec4 w = max(fwidth(m), vec4(.02)); vec4 k = clamp((m - .5) / w + .5, 0., 1.); vec3 c = k.rgb; float s = c.r + c.g + c.b; c /= max(s, 1.); s = min(s, 1.);
       float a = k.a * vF.a; if (a < .004) discard; float on = step(0., vWay); float u = max(vWay, 0.); float lamp = on * exp(-5. * u); float heat = on * uHeat * (1. - smoothstep(.12, .5, u));
-      vec3 red = mix(vec3(1.), vec3(1., .3, .27), lamp * min(1., uTail.r * 2.)); vec3 fill = vF.rgb * red + uTail * lamp * .16; vec3 shade = mix(vS.rgb * red, uHot, heat) + uTail * lamp * .08; a *= 1. - .5 * on * smoothstep(.55, 1., u);
-      gl_FragColor = vec4(vec3(.0035, .0035, .006) * (1. - s) + (fill * c.r + mix(vec3(1., .956, .871) * vS.a, vF.rgb * 1.25, on) * c.g + shade * c.b) * vLow, a); }`,
+      vec3 red = mix(vec3(1.), vec3(1., .3, .27), lamp * min(1., uTail.r * 2.)); vec3 fill = vF.rgb * red + uTail * lamp * .16; vec3 shade = mix(vS.rgb * red, uHot, heat) + uTail * lamp * .08; a *= (1. - .14 * on) * (1. - .7 * on * smoothstep(.45, 1., u)); vec3 inkc = mix(vec3(.0035, .0035, .006), vS.rgb * .3, on * .8); /* smoke has a soft dark edge, not a black one */
+      gl_FragColor = vec4(inkc * (1. - s) + (fill * c.r + mix(vec3(1., .956, .871) * vS.a, vF.rgb * 1.25, on) * c.g + shade * c.b) * vLow, a); }`,
 });
 
 /** the sheet, fetched on its own time. onto a canvas, because the dock hands those over in strips (dock.js) */
@@ -156,7 +156,7 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
       const dx = (PX[most] - PX[0]) * RX + (PY[most] - PY[0]) * RY + (PZ[most] - PZ[0]) * RZ, dy = (PX[most] - PX[0]) * UX + (PY[most] - PY[0]) * UY + (PZ[most] - PZ[0]) * UZ, dl = Math.hypot(dx, dy) || 1; let nx = -dy / dl * w.side * 0.6, ny = dx / dl * w.side * 0.6 + 0.6; { const l = Math.hypot(nx, ny) || 1; nx /= l; ny = Math.max(0.3, ny / l); }
       const size = Math.min(TOP, clamp(dl / 3.3, w.high * 0.55, w.high * 1.45) * Math.min(1, 0.35 + (long - w.free) / 2.2)); // as high as it was drawn for that length, or the curls would be pulled out long
       for (let i = 0; i <= most; i++) {
-        const u = i / most, full_ = 0.22 + 0.78 * ss(0, 0.36, u); let h = size * near(PX[i], PY[i], PZ[i]) * Math.min(1, Math.pow(Math.hypot(PX[i] - cx, PY[i] - cy, PZ[i] - cz) / Math.hypot(w.x - cx, w.y - cy, w.z - cz), 0.9)); /* it thins out, also where the lens would make it grow */
+        const u = i / most, full_ = 0.2 + 0.62 * ss(0, 0.4, u) + 0.4 * u; let h = size * near(PX[i], PY[i], PZ[i]) * Math.min(1, Math.pow(Math.hypot(PX[i] - cx, PY[i] - cy, PZ[i] - cz) / Math.hypot(w.x - cx, w.y - cy, w.z - cz), 0.45)); /* it billows as it leaves the tyre, but the lens does not make a wall of it. As thick at its end as at its start it was a rope */
         { const d = -((PX[i] - cx) * e[8] + (PY[i] - cy) * e[9] + (PZ[i] - cz) * e[10]); if (d < 0.5) h = 0; else { const X = ((PX[i] - cx) * RX + (PY[i] - cy) * RY + (PZ[i] - cz) * RZ) / d, Y = ((PX[i] - cx) * UX + (PY[i] - cy) * UY + (PZ[i] - cz) * UZ) / d, X1 = clamp(X + nx * h * full_ / d, lo, hi), X0 = clamp(X, lo, hi), in_ = 1 - ss(0, 0.05, Math.max(lo - Math.max(X, X + nx * h * full_ / d), Math.min(X, X + nx * h * full_ / d) - hi)); // in front of the car it stays under the sills
           if (in_ > 0) h *= 1 + (clamp((Math.min(under(X0), under(X1)) - Y) * d / Math.max(0.01, ny * h * full_), 0.12, 1) - 1) * in_; } }
         PH[i] = h; CX[i] = RX * nx + UX * ny; CY[i] = RY * nx + UY * ny; CZ[i] = RZ * nx + UZ * ny;
