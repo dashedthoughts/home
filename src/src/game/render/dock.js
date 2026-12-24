@@ -18,8 +18,8 @@ export const dockOf = (renderer) => { let d = docks.get(renderer); if (!d) docks
 
 function createDock(renderer) {
   const gl = renderer.getContext(), across = new WeakSet(), stage = new THREE.Scene(), lens = new THREE.PerspectiveCamera(), at = new THREE.Vector2(); stage.matrixWorldAutoUpdate = false;
-  let rt = null, sent = 0, piece = PIECE;
-  const has = (o) => { if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
+  let rt = null, sent = 0, piece = PIECE; const room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
+  const has = (o) => { if (o.userData.bundle) return true; if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
   /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own
    *  part of the shader. Big arrays are not handed over here: they come back as [buffer, array], to be filled */
   function put(o, m) {
@@ -46,9 +46,10 @@ function createDock(renderer) {
   /** a thing with its drawings and all its points, piece by piece. m: a material whose shader is ready. still(o): does anybody want it still? */
   function* load(o, m, still = () => true) {
     for (const k of matsOf(o)) for (const t of texturesOf(k)) { yield* picture(t); if (!still(o)) return; }
-    const big = put(o, m); yield;
-    for (const [buffer, a] of big) for (const [i, n] of pieces(a.length, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i * a.BYTES_PER_ELEMENT, a, i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); sent += n * a.BYTES_PER_ELEMENT; yield; }
+    if (o.userData.bundle) return; const big = put(o, m), part = o.geometry.userData.part; yield;
+    if (part) { const G = o.geometry; for (const [buffer, a] of big) room.set(a, buffer); if (!whole.has(G.index.array)) { big.length = 0; for (const x of [...Object.values(G.attributes), G.index]) if (room.has(x.array)) big.push([room.get(x.array), x.array, ...(x === G.index ? [part.i, part.m] : [part.v * x.itemSize, part.n * x.itemSize])]); } }
+    for (const [buffer, a, i0 = 0, all = a.length] of big) for (const [i, n] of pieces(all, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, (i0 + i) * a.BYTES_PER_ELEMENT, a, i0 + i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); sent += n * a.BYTES_PER_ELEMENT; yield; }
     across.add(o.geometry);
   }
-  return { has, put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
+  return { has, put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); if (o.geometry.userData.part) whole.add(o.geometry.index.array); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
 }
