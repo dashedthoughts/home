@@ -1,5 +1,7 @@
 # MACHI, art notes (newest on top)
 
+READY 97e7694 step 8: the corner store has a painted front, shelves, cold drinks, a till and magazines; the light on the ramen counter is a paper lamp; people sit, doze and hold the strap in the train (`machi-frame-5.webp`)
+
 READY a71c975 step 7: the objects at 0ff6c07 are in: signs, lamps, train by day and night, gate, stone lanterns, the new trees with their close round; the corner store's green and purple sign is old acrylic now
 
 READY a71c975 step 6: night rain on Low is within about 6% of the old game
@@ -58,9 +60,13 @@ How the quality is chosen on auto:
 - Green leaves with a trunk are a drawn tree. Green leaves without one (ivy, hedges, planters) keep their sprays: as clumps they hung as black lumps over the opening view. The rule is in `treeHidden` and one `continue` in `analyse()` of `render/crown.js`. Please keep both.
 - Trees are drawn anew when the quality changes.
 
+## The corner store, step 8
+
+- `render/store.js`: one painted sheet of 1024 by 1024, one mesh of about 30 triangles, one draw. It stands just in front of the blocks. A piece whose blocks are changed is not drawn. The front goes dark while the shop sleeps.
+- Against step 7 on Balanced, three runs each in turn: street 231 and 225 ms, from above 311 and 308, night rain 259 and 262. With the store filling the picture it adds about 15 ms to 218.
+- A light panel that stands alone on dark wood is drawn as a paper lamp, also when a player puts it there.
+
 ## Known and open
 
 - Night rain on Balanced is still about 1.3 times the old cost.
-- The corner store has a plain front and a blank white inside: it wants a drawn sign and shelves. The white box on the ramen counter wants to be a lamp.
-- The riders in the train look like signpost figures from close by.
 - Next: portraits that blink and talk, the cat's walk seen close.
