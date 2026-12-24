@@ -45,7 +45,7 @@ export function createWarm(renderer, scene, camera) {
   /** which of them are ready? ms: asking a new shader what it wants to be told takes a moment each, so in a drive only a few are opened in one frame */
   function settle(ms = Infinity) {
     if (!waiting.length) return true; const t0 = performance.now();
-    waiting = waiting.filter((k) => { if (performance.now() - t0 > ms || !k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
+    waiting = waiting.filter((k) => { if (k.prog.program) { if (performance.now() - t0 > ms || !k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
     return !waiting.length;
   }
   let plains = null; /* the plain ones are built after the start of the drive and before everything else */
