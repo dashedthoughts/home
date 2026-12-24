@@ -30,12 +30,14 @@ const col = (l) => l.map((h) => { const n = parseInt(h.slice(1), 16); return new
 
 const VERT = /* glsl */ `
   attribute vec4 aA; attribute vec4 aW;
-  uniform mat4 uB[${NB}]; uniform vec3 uLit[16]; uniform vec3 uShd[16]; uniform vec3 uFlow; uniform float uT; uniform float uBase;
+  uniform mat4 uB[${NB}]; uniform vec3 uLit[16]; uniform vec3 uShd[16]; uniform vec3 uFlow; uniform float uT; uniform float uBase; uniform vec2 uHang;
   varying vec3 vN; varying vec3 vW; varying vec3 vR; varying float vAo; flat varying vec3 vC; flat varying vec3 vD; flat varying float vI;
   void main() {
     float w2 = max(0.0, 1.0 - aW.x - aW.y);
     mat4 b = uB[int(aA.x + 0.5)] * aW.x + uB[int(aA.y + 0.5)] * aW.y + uB[int(aA.z + 0.5)] * w2;
     vec4 w = b * vec4(position, 1.0);
+    // an arm that hangs lets its shoulder down with it
+    float sd = position.x > 0.0 ? 1.0 : -1.0, cap = (1.0 - smoothstep(0.02, 0.1, length(position.xy - vec2(sd * 0.198, 1.452)))) * (sd > 0.0 ? uHang.x : uHang.y) * step(1.5, aA.w); w.xyz += mat3(uB[2]) * vec3(-sd * 0.016, -0.034, 0.0) * cap;
     float l = aW.w; vec3 wind = uFlow * l;
     wind *= 1.0 + 0.22 * sin(uT * 13.0 + position.y * 26.0 + position.x * 31.0);
     w.xyz += wind + vec3(0.0, length(uFlow) * 0.02, 0.0) * sin(uT * 17.0 + position.x * 40.0) * l;
@@ -53,20 +55,20 @@ export const FILM = /* glsl */ `
     float k = mix(kf, ks, uSelf * 0.8) + (ao - 0.8) * 0.8 + lift;
     float aa = fwidth(k) * 0.75 + 0.012;
     float a = smoothstep(0.16 - aa, 0.16 + aa, k), deep = smoothstep(-0.52 - aa, -0.52 + aa, k + (ao - 1.0) * 0.55);
-    vec3 warm = mix(vec3(0.86, 0.9, 1.02), vec3(1.0) * (0.5 + 0.62 * uKey), uSelf), cool = 0.62 + 0.62 * uAmb;
+    vec3 warm = mix(vec3(0.86, 0.9, 1.02), vec3(1.0) * (0.5 + 0.62 * uKey), uSelf), cool = 0.6 + 0.6 * uAmb;
     vec3 c = mix(shade * cool, lit * warm, a);
     c = mix(c * vec3(0.62, 0.6, 0.74), c, deep);
     // the burning sky behind: a hard edge of it on whatever turns toward it
     vec3 back = normalize(vec3(uSun.x, 0.25, uSun.z)); float f = 1.0 - max(dot(n, v), 0.0);
-    float rim = smoothstep(0.62, 0.7, f + 0.22 * dot(n, back)) * smoothstep(0.0, 0.25, dot(n, back) + 0.1) * smoothstep(0.45, 0.75, ao);
-    c = mix(c, uGlowC * 1.02, rim * (0.3 + 0.5 * uSelf + 0.25 * max(0.0, -dot(v, back))));
+    float rim = smoothstep(0.62, 0.7, f + 0.22 * dot(n, back)) * smoothstep(0.0, 0.25, dot(n, back) + 0.1) * smoothstep(0.76, 0.86, ao);
+    c = mix(c, uGlowC * 1.02, rim * (0.42 + 0.5 * uSelf + 0.25 * max(0.0, -dot(v, back))));
     // and a little of the street from below
     c += vec3(1.0, 0.56, 0.3) * 0.12 * uNeon * smoothstep(0.35, 0.8, -n.y) * exp(-max(w.y, 0.0) / 24.0);
     return c;
   }`;
 
 export function figureMaterials(uB, look = LOOK, face = null) {
-  const u = { ...shared, uB, uLit: { value: col(look.lit) }, uShd: { value: col(look.shade) }, uFlow: { value: new THREE.Vector3() }, uT: { value: 0 }, uBase: { value: 232 }, uSelf: { value: 0 }, uFace: { value: new THREE.Vector3(-0.5, 0, 0.6) }, uFaceT: { value: face }, uBlink: { value: 0 } };
+  const u = { ...shared, uB, uLit: { value: col(look.lit) }, uShd: { value: col(look.shade) }, uFlow: { value: new THREE.Vector3() }, uT: { value: 0 }, uHang: { value: new THREE.Vector2() }, uBase: { value: 232 }, uSelf: { value: 0 }, uFace: { value: new THREE.Vector3(-0.5, 0, 0.6) }, uFaceT: { value: face }, uBlink: { value: 0 } };
   const body = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: /* glsl */ `${GLSL_COMMON}${FILM}
     uniform sampler2D uFaceT; uniform float uBlink;
     varying vec3 vN; varying vec3 vW; varying vec3 vR; varying float vAo; flat varying vec3 vC; flat varying vec3 vD; flat varying float vI;
@@ -95,12 +97,12 @@ export function figureMaterials(uB, look = LOOK, face = null) {
     }` });
   const cloth = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: 'varying vec3 vN; varying vec3 vW; attribute vec2 aS; varying vec2 vS; void main() { vN = normal; vW = position; vS = aS; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `${GLSL_COMMON}${FILM} uniform vec3 uLit[16]; uniform vec3 uShd[16]; varying vec3 vN; varying vec3 vW; varying vec2 vS;
     void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float fold = 0.35 * sin(vS.x * 9.0 + vS.y * 2.6) * smoothstep(0.0, 0.3, vS.x);
-      vec3 c = film(uLit[14], uShd[14], n, vW, 0.92, 0.2 + fold); c = mix(c, c * 0.8, step(0.86, abs(vS.y)));
+      vec3 c = film(uLit[14], uShd[14], n, vW, 0.74, 0.32 + fold); float thru = uSelf * smoothstep(-0.2, 0.7, -dot(normalize(uCamPos - vW), uSun)); c = mix(c, vec3(1.0, 0.2, 0.13), 0.55 * thru) * vec3(1.0, 0.82, 0.86); c = mix(c, c * 0.8, step(0.86, abs(vS.y)));
       gl_FragColor = vec4(c, 246.0 / 255.0); }` });
   return { body, cloth, uniforms: u };
 }
 export function ghostMaterials(uB) {
-  const u = { ...shared, uB, uLit: { value: col(LOOK.lit) }, uShd: { value: col(LOOK.shade) }, uFlow: { value: new THREE.Vector3() }, uT: { value: 0 }, uBase: { value: 232 } };
+  const u = { ...shared, uB, uLit: { value: col(LOOK.lit) }, uShd: { value: col(LOOK.shade) }, uFlow: { value: new THREE.Vector3() }, uT: { value: 0 }, uHang: { value: new THREE.Vector2() }, uBase: { value: 232 } };
   return { uniforms: u, body: new THREE.ShaderMaterial({ uniforms: u, ...additive({}), vertexShader: VERT, fragmentShader: /* glsl */ `${GLSL_COMMON} varying vec3 vN; varying vec3 vW; void main() { float r = 1.0 - max(dot(normalize(vN), normalize(uCamPos - vW)), 0.0); gl_FragColor = vec4(vec3(0.45, 0.85, 1.0), 0.1 + 0.55 * r * r); }` }) };
 }
 

@@ -170,9 +170,10 @@ export function createHero(scene, opts = {}) {
       { const o = BIND.pack.o, r = BIND.pack.r; mk(bones[B.pack], bones[B.chest], o[0], o[1] - CHEST, o[2], r[0] + Math.max(-0.05, packA), 0, r[2] + packB); }
       if (pl.given) bones[B.pack].scale(v2.set(0.001, 0.001, 0.001));
       for (let k = 0; k < NB; k++) skin[k].multiplyMatrices(bones[k], BIND_INV[k]);
+      { const c = bones[B.chest].elements, H = (b) => { const a = bones[b].elements, d = (a[4] * c[4] + a[5] * c[5] + a[6] * c[6]) / (Math.hypot(a[4], a[5], a[6]) * Math.hypot(c[4], c[5], c[6])), k = Math.max(0, Math.min(1, (d - 0.72) / 0.26)); return k * k * (3 - 2 * k); }; U.uHang.value.set(H(B.uaL), H(B.uaR)); }
       mesh.visible = visible;
       // ---- hair, hem and scarf in the wind (hair and flutter are held for two drawings, like the rest of a drawn film) ----
-      wind.set(-pl.vx, -pl.vy, -pl.vz); const wk = Math.min(1, sp / 26);
+      wind.set(-pl.vx, -pl.vy, -pl.vz); if (pl.stage === 'lookout') { const s = U.uSun.value, g = 6.5 + Math.sin(t * 0.7) * 1.6; wind.set(-s.z * g, 2.2, s.x * g); } const wk = Math.min(1, sp / 26);
       v.copy(wind).multiplyScalar((0.2 * SC * (0.35 + 0.65 * wk)) / Math.max(sp, 9)); if (sp < 4) { v.x += 0.035 * Math.sin(t * 0.9); v.z += 0.03 * Math.cos(t * 0.7); v.y += 0.012; }
       flow.lerp(v, init ? 1 - Math.exp(-dt * 9) : 1); U.uFlow.value.copy(flow); U.uT.value = Math.floor(t * 12) / 12;
       if (U.uBlink) { blink = (t % 3.7 < 0.13 || (t % 11.3 > 5 && t % 11.3 < 5.12)) ? 1 : 0; U.uBlink.value = blink; }
@@ -202,6 +203,8 @@ export function createHero(scene, opts = {}) {
       }
       init = true;
     },
+    // how much of the low sun reaches them, eased
+    sunlit(k, dt) { if (U.uSelf) U.uSelf.value += (k - U.uSelf.value) * Math.min(1, dt * 7); },
     handWorld(s, out) { return out.copy(s > 0 ? handR : handL); },
     footWorld(s, out) { return out.setFromMatrixPosition(bones[s > 0 ? B.ftL : B.ftR]); },
     headWorld(out) { return out.set(0, 0.1, 0).applyMatrix4(bones[B.head]); },
