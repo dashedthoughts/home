@@ -38,7 +38,7 @@ export function* tailIn(T) {
   const { m, g, hi, mid, fine, lin, lamps, far, tailZ, side, inside, lace, PAINT, TRIM, RUBBER, METAL, TAIL, RED, RIM, LENS } = T, [ex, ey, er] = EYE;
   // THE LAMP: a barrel of red glass, a ring of light in two rows, and in the middle a bright bowl that goes in, with an eye of clear glass at the bottom
   m.mirrorX(() => {
-    const N = far(40, 14), A = lin(0, PI * 2, N + 1), lean = 0.13, zf = 2.176, F = frame([ex, ey, zf], [lean, 0, 1]), L = (rows, slot, crisp, M = m) => lathe(M, F, rows, slot, { n: N, crisp }), z = (a) => zf - lean * er * cos(a);
+    const N = far(40, 18), A = lin(0, PI * 2, N + 1), lean = 0.13, zf = 2.176, F = frame([ex, ey, zf], [lean, 0, 1]), L = (rows, slot, crisp, M = m) => lathe(M, F, rows, slot, { n: N, crisp }), z = (a) => zf - lean * er * cos(a);
     m.surf((a, t) => [ex + cos(a) * er, ey + sin(a) * er, mix(1.84, z(a) - 0.007, t)], A, [0, 1], RED + 0.16);
     L([[er, -0.007], [er - 0.0025, -0.0015], [er - 0.008, 0], [er - 0.013, -0.004]], RED + 0.08);
     if (hi) {
@@ -65,7 +65,7 @@ export function* tailIn(T) {
   // UNDER IT: the blade over the fins, the outlet behind it, the fins, and the floor that climbs to them
   m.mirrorX(() => {
     const X = lin(0.203, 0.668, far(25, 9)), zb = (x) => tailZ(x, 0.3), top = (x) => mix(0.4, 0.452, clamp((x - 0.27) / 0.36, 0, 1));
-    m.surf((x, k) => { const y = shelf(x), z = zb(x); return along_([[x, y + 0.004, z - 0.1], [x, y + 0.004, z - 0.004], [x, y, z + 0.003], [x, y - 0.007, z + 0.001], [x, y - 0.011, z - 0.008], [x, y - 0.011, z - 0.1]], k); }, X, [0, 1, 2, 3, 4, 5], TRIM);
+    m.surf((x, k) => { const y = shelf(x), z = zb(x); return along_([[x, y + 0.004, z - 0.1], [x, y + 0.004, z - 0.004], [x, y, z + 0.003], [x, y - 0.007, z + 0.001], [x, y - 0.011, z - 0.008], [x, y - 0.011, z - 0.1]], k); }, X, [1, 2, 3, 4, 5], TRIM); m.surf((x, k) => [x, shelf(x) + 0.0035, zb(x) - 0.005 - 0.095 * k], X, [0, 1], RUBBER);
     m.surf((x, t) => { const y = mix(shelf(x), top(x), t); return [x, y, zb(x) - 0.095]; }, X, [0, 1], RUBBER);
     // a red reflector in the outer corner of each
     { const Q = [[0.548, 0.427], [0.618, 0.434], [0.642, 0.338], [0.574, 0.362]], M = [0.5955, 0.39], P = (u, v, s) => { const e = [0, 1].map((d) => mix(mix(Q[3][d], Q[2][d], u), mix(Q[0][d], Q[1][d], u), v)); return e.map((q, d) => M[d] + (q - M[d]) * s); }, at = (u, v, s, d) => { const p = P(u, v, s); return [p[0], p[1], tailZ(p[0], 0.39) + d]; };
