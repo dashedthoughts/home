@@ -15,8 +15,13 @@ export function fineChunks(range) {
   const cell = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + HALF) / S)));
   return {
     at: (x, z) => b[cell(x) * N + cell(z)],
-    meshes(mat, keep) { b.forEach((c, k) => { if (!c.count) return; const m = new THREE.Mesh(keep(c.geometry()), mat); m.matrixAutoUpdate = false; list.push({ m, x: -HALF + (Math.floor(k / N) + 0.5) * S, z: -HALF + ((k % N) + 0.5) * S }); }); return list.map((q) => q.m); },
-    update() { const c = shared.uCamPos.value, R = range + S * 0.5; for (const q of list) q.m.visible = Math.max(Math.abs(q.x - c.x), Math.abs(q.z - c.z)) < R; },
+    // a piece is only put together when somebody comes near it: all of them that are close when the game opens, then one a frame, the next street before you turn into it
+    meshes(mat, keep) { const none = keep(new THREE.BufferGeometry()); b.forEach((c, k) => { if (!c.count) return; const m = new THREE.Mesh(none, mat); m.matrixAutoUpdate = false; m.visible = false; list.push({ m, c, keep, x: -HALF + (Math.floor(k / N) + 0.5) * S, z: -HALF + ((k % N) + 0.5) * S }); }); return list.map((q) => q.m); },
+    update() {
+      const c = shared.uCamPos.value, R = range + S * 0.5; let next = null, nd = 1e9, left = 1;
+      for (const q of list) { const d = Math.max(Math.abs(q.x - c.x), Math.abs(q.z - c.z)); if (q.c) { if (d < R * 0.6) { q.m.geometry = q.keep(q.c.geometry()); q.c = null; left = 0; } else if (d < nd) { nd = d; next = q; } } q.m.visible = d < R && !q.c; }
+      if (left && next) { next.m.geometry = next.keep(next.c.geometry()); next.c = null; next.m.visible = nd < R; }
+    },
   };
 }
 
@@ -52,9 +57,10 @@ export function dressWalls(city, fine, rnd, put) {
 }
 
 // poles, crossarms, cans, and the wires that cut the evening up
-export function poles(city, fine, rnd, put, keep) {
+export function poles(city, fine, rnd, put, keep, more = []) {
   const L = [], near = (x, z) => { let b = null, m = 1e9; for (const t of city.towers) { const q = Math.hypot((t.x0 + t.x1) / 2 - x, (t.z0 + t.z1) / 2 - z); if (q < m) { m = q; b = t; } } return b; };
   const wire = (a, b, sag) => { const n = 9; for (let k = 0; k < n; k++) for (const u of [k / n, (k + 1) / n]) L.push(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u); };
+  for (const q of more) wire(...q);
   const line = (ax, c, half, others, ow, side) => {
     let last = null;
     for (let u = -HALF + 26; u < HALF - 20; u += 27) {
