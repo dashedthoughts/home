@@ -87,8 +87,11 @@ const PAL = 15;
 // pixel when it wears none: choosing a livery makes no new shader. alpha 0 = the paint underneath shows · 0.75 = matt film · 1 = gloss film
 const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
 const fl = (v) => v.toFixed(3), FILM = /* glsl */ `
-      uniform sampler2D tWrap; uniform vec4 uWrap; varying vec4 vW; // is there one, shine of the gloss film, do its teeth cross the dark parts of the nose, how far back those go
+      uniform sampler2D tWrap; uniform vec4 uWrap; uniform float uNose[6]; varying vec4 vW; varying vec3 vE; // is there one, shine of the gloss film, do its teeth cross the dark parts of the nose, how far back those go
       vec4 lay(vec2 px, vec2 dx, vec2 dy){ const vec2 S = 1. / vec2(${fl(ATLAS.W)}, ${fl(ATLAS.H)}); return textureGrad(tWrap, px * S, dx * S, dy * S); }
+      // the nose as one smooth shell over its own holes: how far behind it a point lies, and which way it slopes there. The teeth are painted on that shell, so slats, mesh, cooler and the dark
+      // behind them all show the piece of tooth the eye would see there, and a tooth stays whole over a hole
+      float shell(vec3 p, out vec2 g){ float a = p.x * p.x, y = p.y - .4; g = vec2(2. * p.x * (uNose[1] + 2. * uNose[2] * a), uNose[3] + 2. * uNose[4] * y); return p.z - (uNose[0] + a * (uNose[1] + uNose[2] * a) + y * (uNose[3] + uNose[4] * y)); }
       vec4 film(vec3 p, vec3 a, vec3 dx, vec3 dy, vec2 fw, out float up){ // how fast things change from pixel to pixel comes in from outside: measured in a branch it is nonsense along the edge of every panel
         const float K = ${fl(ATLAS.K)}, F = ${fl(ATLAS.KF)}, B = ${fl(ATLAS.KB)}; vec4 c = vec4(0.);
         vec2 w = vec2(a.y - max(a.x, a.z), a.x - a.z); w = clamp(w / max(fw, vec2(1e-4)) + .5, 0., 1.); up = w.x; float s = p.x < 0. ? -1. : 1.;
@@ -112,7 +115,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uFuzz: { value: 0 },                            // 1 = bodywork shows passing windows as a soft shine
     uSg: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uSgC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0)) }, // the nearest real signs: where, how big, what colour
   };
-  if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; }
+  if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; u.uNose = { value: [0, 0, 0, 0, 0, 0] }; }
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
     vertexShader: /* glsl */ `
@@ -120,16 +123,15 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       #ifdef FLEET
         attribute vec4 aI;  // paint, brake
       #else
-        uniform vec4 uWrap; varying vec4 vW; // the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
+        uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
       #endif
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK; uniform vec4 uScar[4], uScarK;
       void main(){
-        int k = int(aS + .5); vec3 at = position;
+        int k = int(aS + .5);
         #ifndef FLEET
-          if (uWrap.z > 0. && k == ${TRIM} && at.z < uWrap.w) { vec3 v = normalize(at - (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix)); at += v * .013 / max(.25, abs(dot(v, normal))); } // teeth across an intake: a slat shows what you would see behind it, or every tooth has steps in it
-          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = abs(at.x) < .62 && abs(at.z - .22) < .58; k = cab && k == ${STRIPE} && at.y < 1.02 ? ${STRIPE} : cab && at.y < .92 ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there
+          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (aS > .0002 && aS < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
         #endif
-        vC = uCol[k]; vM = uMt[k]; vL = at; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = aS - float(int(aS + .5)); if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
+        vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = aS - float(int(aS + .5)); if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
         if (uScarK.x > 0. && length(position) > .5) for (int i = 0; i < 4; i++) { float kk = uScarK[i]; if (kk <= 0.) continue; vec4 q = uScar[i]; vec3 d = position - q.xyz; float f = smoothstep(q.w * .95, 0., length(d * vec3(1., .8, 1.))) * kk; if (f <= 0.) continue; // struck: the metal itself goes in
           float end = smoothstep(1.2, 1.7, abs(q.z)), cell = .55 + .45 * sin(position.x * 19. + position.z * 13. + position.y * 23.);
@@ -140,7 +142,9 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         #ifdef FLEET
           m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + aI.a * 2.2;
         #else
-          vW = vec4(normal, k == ${PAINT} ? 1. : k == ${TRIM} || k == ${RUBBER} || k == ${METAL} ? .5 : 0.);
+          { mat3 q = mat3(modelMatrix); vec3 e = cameraPosition - modelMatrix[3].xyz; vE = vec3(dot(e, q[0]) / dot(q[0], q[0]), dot(e, q[1]) / dot(q[1], q[1]), dot(e, q[2]) / dot(q[2], q[2])); }
+          vec3 way = normal; if (uWrap.w < -8. && way.y < 0.) way.y *= .4; // under the snout of a motorbike you see its face, not its back
+          vW = vec4(way, k == ${PAINT} ? 1. : k == ${TRIM} || k == ${RUBBER} || k == ${METAL} || k == ${RIM} ? .5 : 0.);
         #endif
         vec4 w = m * vec4(pos, 1.); vP = w.xyz; vN = mat3(m) * normal;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
@@ -198,9 +202,11 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       void main(){
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
         ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
+        vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
         if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
-          float up; vec4 q = film(vL, ab, dx, dy, fw, up); vec3 e = q.rgb / max(q.a, .004);
-          float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : uWrap.z * step(vL.z, uWrap.w) * (1. - up) * max(smoothstep(.12, .66, 2.5 * min(e.r, min(e.g, e.b)) - 1.5 * max(e.r, max(e.g, e.b))), smoothstep(.28, .42, e.g - e.b) * smoothstep(.75, .88, e.r))); // teeth (all that is nearly white, or gold) cross an intake, nothing else does
+          float up; vec4 q = film(fp, ab, dx, dy, fw, up); vec3 e = q.rgb / max(q.a, .004);
+          float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : hole * max(smoothstep(.12, .66, 2.5 * min(e.r, min(e.g, e.b)) - 1.5 * max(e.r, max(e.g, e.b))), smoothstep(.28, .42, e.g - e.b) * smoothstep(.75, .88, e.r))); // teeth (all that is nearly white, or gold) cross an intake, nothing else does
+          if (vW.w < .9) { float k = 1. - .8 * hole * smoothstep(.5, .9, q.a) * smoothstep(.42, .3, max(e.r, max(e.g, e.b))); alb *= k; mt.x *= k; } // and it is dark between them, also where a cooler shines
           alb = mix(alb, e * (e * (e * .3053 + .6822) + .0125), on); mt = mix(mt, vec4(.05, mix(.5, uWrap.y, smoothstep(.78, .97, q.a)), 0., 0.), on); mt.y = max(mt.y, on * max(.66 * smoothstep(.3, .8, n.y), .68 * max(0., uFuzz - 1.))); }`} // a film on a bonnet or a roof is satin: lacquer there is all mirror and washes the picture out. From the seat you look along the bonnet, where any gloss is all mirror: there the film is matt, so you see the picture
         gBend = uBend > .5 ? uBend * length(fwidth(n)) : 0.;
         float glow = mt.w;
@@ -269,6 +275,16 @@ function feel(G, S) {
   const line = (r) => { const o = r.map((v, i) => [Z0 + i * D, v]).filter(([, v]) => v > 0); return o.filter((_, i) => i % 3 === 0 || i === o.length - 1); }, roof = top.map((v, i) => Math.max(v, glass[i])), peak = Math.max(...roof), first = glass.findIndex((v) => v > 0), last = n - 1 - [...glass].reverse().findIndex((v) => v > 0), up = roof.findIndex((v) => v > peak - 0.025); let down = up; while (down < n - 1 && roof[down + 1] > peak - 0.09) down++;
   const at = (i) => Z0 + i * D; return { hw: line(wide), ys: line(high), sill, nose0, tail0, cz: [at(first), at(last)], screen: [at(first), at(up) - 0.03], roofPanel: [at(up) + 0.04, Math.max(at(up) + 0.3, at(down))] };
 }
+/** the front of a car as one smooth sheet, holes closed: z = n0 + n1 x^2 + n2 x^4 + n3 y + n4 y^2 (y from 0.4 up), laid through all the paint there that looks forward */
+export function shellOf(G, M) {
+  if (G.shell) return G.shell; const P = G.body.attributes.position.array, N = G.body.attributes.normal.array, a = G.body.attributes.aS.array, I = G.body.index.array, y0 = M.low(M.Z0) - 0.03, y1 = M.ys(M.Z0) + 0.03, f = (x, y) => [1, x * x, x ** 4, y - 0.4, (y - 0.4) ** 2], fore = new Map(); let n = [M.Z0, 0.3, 0.1, 0, 0];
+  for (let t = 0; t < I.length; t += 3) { const q = [I[t], I[t + 1], I[t + 2]]; if (Math.round(a[q[0]]) !== PAINT) continue; const at = q.map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), z = Math.min(...at.map((v) => v[2])), [u, v, w] = [0, 1, 2].map((d) => Math.abs(N[q[0] * 3 + d] + N[q[1] * 3 + d] + N[q[2] * 3 + d])); if (z > M.zf - M.af || w < u * 0.7 || w < v * 0.7) continue;
+    const m = Math.min(16, Math.max(1, Math.ceil(Math.max(...[0, 1, 2].map((d) => Math.max(...at.map((v) => v[d])) - Math.min(...at.map((v) => v[d])))) / 0.04))); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const [x, y, z] = [0, 1, 2].map((d) => (at[0][d] * i + at[1][d] * j + at[2][d] * (m - i - j)) / m); if (y < y0 || y > y1 || z > M.zf - M.af) continue; const cell = `${Math.round(Math.abs(x) / 0.08)} ${Math.round(y / 0.04)}`, was = fore.get(cell); if (!was || z < was[2]) fore.set(cell, [x, y, z]); } }
+  const pts = [...fore.values()]; // of all that looks forward, only what stands in front
+  for (let pass = 0; pass < 6; pass++) { const A = n.map((_, i) => n.map((_, j) => (i === j ? 1e-5 : 0))), b = n.map((v, i) => 1e-5 * v); for (const [x, y, z] of pts) { const v = f(x, y), off = z - v.reduce((s, q, i) => s + q * n[i], 0), k = pass && off > 0.03 ? 0.0009 / off ** 2 : 1; for (let i = 0; i < 5; i++) { b[i] += k * v[i] * z; for (let j = 0; j < 5; j++) A[i][j] += k * v[i] * v[j]; } } // what lies behind the sheet (the inside of an intake) counts less every time round
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) { const k = A[j][i] / A[i][i]; b[j] -= k * b[i]; for (let l = i; l < 5; l++) A[j][l] -= k * A[i][l]; } n = [0, 0, 0, 0, 0]; for (let i = 4; i >= 0; i--) n[i] = (b[i] - n.reduce((s, v, j) => s + (j > i ? A[i][j] * v : 0), 0)) / A[i][i]; }
+  return (G.shell = [...n, M.low(M.Z0) - 0.005]); // and how low it hangs: a splitter is not a lip
+}
 /** the car as a livery's brush needs it: its own wheels, sills, shoulders, roof and lamps, in metres. liveries.js draws to these, never to numbers of its own.
  *  Lamps that lift out of the bonnet: the eye is on the lid, whether they stand or lie when the picture is drawn */
 export function measure(kind, G) {
@@ -287,9 +303,9 @@ function wear(mat, p, kind, G) {
   if (!W) { if (worn && u.tWrap.value === worn.tex) shed(); bare(u); return; }
   if (worn?.key !== key) {
     shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { bare(u); return; }
-    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, nose: look.over && SPECS[kind] ? shellOf(G, measure(kind, G)) : [0, 0, 0, 0, 0, 0] }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
-  u.tWrap.value = worn.tex; u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
+  u.tWrap.value = worn.tex; u.uNose.value = worn.nose; u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
 }
 
 // ---------------------------------------------------------------- car bodies from a spec
