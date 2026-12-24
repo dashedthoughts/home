@@ -22,6 +22,7 @@ import LiveryRow, { nextWrap } from './Livery.jsx';
 import Dials, { why } from './Dials.jsx';
 import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
+import { crowd, fingers } from './press.js';
 import { createSongs } from './songs.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
@@ -36,7 +37,7 @@ function PhotoRoom(rest) {
   useEffect(() => { if (photoHere) { setAt('here'); return undefined; } let gone = false; setAt('wait'); (async () => { for (const ms of [0, 700, 2000]) { await new Promise((r) => { setTimeout(r, ms); }); if (gone) return; try { await fetchPhoto(); if (!gone) setAt('here'); return; } catch { /* once more */ } } if (!gone) setAt('lost'); })(); return () => { gone = true; }; }, [n]);
   if (at === 'here' && photoHere) { const Room = photoHere; return <Room {...rest} onLost={() => setAt('broken')} />; }
   return <div className="rl-pause rl-photowait" role="dialog" aria-modal="true" aria-label="Photo mode"><section><h2>{at === 'wait' ? 'Opening photo mode' : 'Photo mode did not open'}</h2>{at !== 'wait' && <p>{at === 'lost' ? 'Its files did not arrive. The site may have been updated while you were driving.' : 'Something went wrong while it was opening.'}</p>}
-    <div className="rl-pause__btns">{at !== 'wait' && <button type="button" className="rl-btn rl-btn--go" onClick={() => { photoHere = at === 'broken' ? photoHere : null; setAt('wait'); setN((v) => v + 1); }}>Try again</button>}<button type="button" className="rl-btn" onClick={rest.onClose}>{rest.garage ? 'Garage' : 'Keep driving'}</button>{at === 'lost' && <button type="button" className="rl-btn" onClick={() => window.location.reload()}>Reload the page</button>}</div></section></div>;
+    <div className="rl-pause__btns">{at !== 'wait' && <button type="button" className="rl-btn rl-btn--go" onClick={() => { photoHere = at === 'broken' ? photoHere : null; setAt('wait'); setN((v) => v + 1); }}>Try again</button>}<button type="button" className="rl-btn" onClick={rest.onClose}>{rest.back || 'Keep driving'}</button>{at === 'lost' && <button type="button" className="rl-btn" onClick={() => window.location.reload()}>Reload the page</button>}</div></section></div>;
 }
 const KEYS = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
@@ -149,14 +150,14 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
 
 /** let a key go. A tap on yes or on reset lasts at least one frame, however slow the machine */
 const release = (i, k) => { if (!i) return; if (k === 'act' || k === 'reset') setTimeout(() => { i[k] = false; }, 120); else i[k] = false; };
-const holder = (input) => (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); const i = input(); if (i) i[k] = true; }, onPointerUp: () => release(input(), k), onPointerCancel: () => release(input(), k), onContextMenu: (e) => e.preventDefault() });
+const holder = (input) => (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); const i = input(); if (i) i[k] = true; }, onPointerUp: () => release(input(), k), onPointerCancel: () => release(input(), k), onLostPointerCapture: () => release(input(), k), onContextMenu: (e) => e.preventDefault() });
 // ---------------------------------------------------------------- touch: a thumb anywhere on the left steers (or the phone itself, Tilt.jsx), three buttons on the right
 function Stick({ input, note, heard }) {
   const [st, setSt] = useState(null), id = useRef(null), x0 = useRef(0);
   const move = (e) => { if (e.pointerId !== id.current) return; const R = 58; let d = e.clientX - x0.current; if (Math.abs(d) > R) { x0.current += d - Math.sign(d) * R; d = Math.sign(d) * R; } const v = d / R, i = input(); if (i) i.axis = Math.sign(v) * Math.max(0, Math.abs(v) - 0.06) / 0.94; setSt((s) => s && { ...s, x: x0.current, d }); };
   const up = (e) => { if (e.pointerId !== id.current) return; id.current = null; const i = input(); if (i) i.axis = 0; setSt(null); };
   return (
-    <div className="rl-touch__zone" onPointerDown={(e) => { e.preventDefault(); heard(); if (id.current != null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); x0.current = e.clientX; setSt({ x: e.clientX, y: e.clientY, d: 0 }); }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div className="rl-touch__zone" onPointerDown={(e) => { e.preventDefault(); heard(); if (id.current != null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); x0.current = e.clientX; setSt({ x: e.clientX, y: e.clientY, d: 0 }); }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
       <div className="rl-stick" style={st ? { left: st.x, top: st.y, opacity: 1 } : undefined}><i style={{ transform: `translateX(${st ? st.d : 0}px)` }} /></div>
       {note && <p className="rl-stick__note" role="status">{note}</p>}
     </div>
@@ -209,10 +210,12 @@ export default function Shell() {
   const [panel, setPanel] = useState(null); // 'map' | 'garage' | 'photo' over the road, 'map' | 'races' | 'photo' in the garage
   useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-cars, .rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
   const diary = useMemo(createDiary, []);
-  const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
-  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro };
+  const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
+  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab, intro: !!intro, from: live.current.from || '', shut: !ready || laying || want };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
+  const grip = useCallback(() => keys.grip(input()), [input, keys]);
+  useEffect(() => crowd(rootRef.current), []);
 
   const update = useCallback((patch) => setCfg((c) => { const next = { ...c, ...patch }; setRaceConfig(next); return next; }), []);
   const engineCfg = useMemo(() => told(cfg, touch, yt, song), [cfg, touch, yt, song]);
@@ -260,6 +263,11 @@ export default function Shell() {
     if (e.type === 'complete' || e.type === 'over') policeNews(e, say);
     switch (e.type) {
       case 'laying': setLaying(e.on); break;
+      case 'context-lost': { // the card was reset, or a phone took it away while you were elsewhere. The canvas builds itself again (GameCanvas.jsx) and knows nothing of your drive: that starts again by itself, at a pause. A free drive from the same spot, a race from its grid
+        const race = L.phase === 'race' && !L.final; if (race) keep(); if (!race && L.panel !== 'photo') { if (L.phase !== 'race') break; }
+        setPanel(null); live.current.panel = null; if (L.phase === 'garage') break; clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setDuel(null); setIntro(null); live.current.intro = false; setCount(0); setHow(-1); setToast(null); setMore(false); setPaused(false); live.current.paused = false;
+        setPhase('garage'); live.current.phase = 'garage'; setReady(false); setStocked(false); broke.current = race; setWant(race); break;
+      }
       case 'stocked': setStocked(true); break;
       case 'count': setCount(e.n); break;
       case 'intro': setIntro(e.i < 0 ? null : e); live.current.intro = e.i >= 0; break;
@@ -275,7 +283,7 @@ export default function Shell() {
       case 'duel-home': say(fill(DUEL.soon[0], { who: cap(e.who) }), fill(DUEL.soon[1], { n: LATE }), 'slow', 2400); break;
       case 'duel-end': diary.save(eng()?.state(), eng()?.mapId()); setCount(0); setToast(null); setDuel({ ...eng().state().duel }); reward(); break;
       case 'duel-off': setDuel(null); setCount(0); if (e.live) say(DUEL.off, '', '', 1600); break;
-      case 'pad-no': if (L.nab) break; if (L.duel && !L.paused && !L.panel) refuse(); else photo(); break; // down on the cross: no to a race, and otherwise a photo
+      case 'pad-no': if (L.nab) break; if (L.paused && !L.panel) { step(1); break; } if (L.duel && !L.panel) refuse(); else photo(); break; // down on the cross: no to a race, and otherwise a photo
       case 'zone': case 'camera': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
       case 'heading': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
       case 'pad-map': if (!L.nab && L.cfg.mode === 'roam' && (L.phase === 'race' || L.phase === 'garage')) toggleMap(); break;
@@ -294,7 +302,9 @@ export default function Shell() {
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), `flag ${e.pos === 1 || !D ? 'good' : 'slow'}`, 2400); } break;
       case 'outro': setToast(null); if (e.kind === 'busted' && arrest.current) { setNab(arrest.current); live.current.nab = arrest.current; if (!e.free) setPhase('end'); break; } setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
       case 'pad-start': if (L.nab) nabKey(true); else if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
-      case 'pad-a': if (L.nab) { nabKey(true); break; } skip(); if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
+      case 'pad-up': if (L.paused && !L.panel) step(-1); break;
+      case 'pad-b': if (L.panel) drop(); else if (L.paused) togglePause(false); break;
+      case 'pad-a': if (L.nab) { nabKey(true); break; } if (L.paused && !L.panel) { step(0); break; } if (L.panel) break; skip(); if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
       case 'pad-lb': case 'pad-rb': if ((L.phase === 'garage' && !L.panel) || L.panel === 'garage') { update({ wrap: nextWrap(L.cfg.wrap || '', e.type === 'pad-rb' ? 1 : -1, L.unlocks) }); eng()?.uiSound('ui'); } break; // the bumpers walk along the liveries
       case 'pad-cam': if (L.nab) nabKey(false); else if (L.phase === 'race' && !L.paused) nextCam(); break;
       case 'chain-lost': if (e.pts > 200) say(e.links ? 'Chain lost' : 'Drift lost', `${Math.round(e.pts).toLocaleString('en-US')} points gone`, 'slow', 1200); break;
@@ -333,7 +343,7 @@ export default function Shell() {
     const g = eng(), { cfg: c, phase: p } = live.current; if (!g || c.mode !== 'roam' || p !== 'race') return; const S = g.state(); if (!S.roam) return;
     diary.save(S, g.mapId()); const start = { map: g.mapId(), s: ((S.d % main.L) + main.L) % main.L, flip: !!main.twin }; setCfg((q) => { const next = { ...q, map: start.map, start }; setRaceConfig(next); return next; }); return start;
   }, [diary]);
-  const arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
+  const again = useRef(null), arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
@@ -343,14 +353,14 @@ export default function Shell() {
     clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
-    g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race'; const show = fresh && c.mode === 'race' && g.openGrid(); live.current.intro = show; if (show) setIntro({ i: 0 });
+    g.setView('chase'); g.setMode('play'); g.restart(); grip(); setPhase('race'); live.current.phase = 'race'; const show = fresh && c.mode === 'race' && g.openGrid(); live.current.intro = show; if (show) setIntro({ i: 0 });
     if (stale) setBestBy('rl:figures', 1);
     if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
     if (way && c.mode === 'race' && !show) say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, way.kind === 'duel' ? `${DUEL.ways[foeOf(beaten(way)).id]}. ${fill(DUEL.length, { km: routeArt(way).km, ends: way.ends })}` : GOAL[way.kind].replace('{n}', way.laps), '', 3600);
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.(); if (rootRef.current) rootRef.current.scrollTop = 0; // a button below the edge of a low window had pulled the whole page up with it
-  }, [say, touch, update, diary, songs, song]);
-  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
+  }, [say, touch, update, diary, songs, song, grip]);
+  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); if (broke.current) { broke.current = false; again.current?.(); } return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
   /** the car on the map of everything. In a tunnel between two maps: how far along it */
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
   /** no to whoever is waiting, or the card about the last race put away */
@@ -366,24 +376,26 @@ export default function Shell() {
   }, [begin, driveOn]);
   /** a key or a button during an arrest: first it skips to the numbers, then (go) it takes the first choice */
   const nabKey = (go) => { const n = live.current.nab, g = eng(); if (!n || !g) return; if (!n.stamped) { g.skipScene(); return; } if (go) document.querySelector('.rl-nab .rl-btn--go')?.click(); };
-  const togglePause = useCallback((v) => { if (live.current.paused) tilt.take(); const g = eng(); if (!g || live.current.phase !== 'race' || live.current.nab) return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) { g.pause(); keep(); } else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); setMore(false); live.current.paused = n; }, [keep]);
+  const togglePause = useCallback((v) => { if (live.current.paused) tilt.take(); const g = eng(); if (!g || live.current.phase !== 'race' || live.current.nab) return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) { g.pause(); keep(); } else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); if (!n) grip(); setPaused(n); setMore(false); live.current.paused = n; }, [keep, grip]); again.current = () => togglePause(true);
   /** out of the race and back to free drive, where you are */
   const leave = useCallback(() => { togglePause(false); eng()?.sim.duel.off('left'); }, [togglePause]);
   /** put whatever is open away and drive on */
-  const drop = useCallback(() => { const g = eng(), was = live.current.panel; setPanel(null); live.current.panel = null; if (was === 'photo') { document.activeElement?.blur?.(); g?.resume(); return; } if (!g || live.current.phase !== 'race') return; if (was === 'map') togglePause(false); else { document.activeElement?.blur?.(); g.setView('chase'); g.resume(); } }, [togglePause]);
-  /** the picture stops where it is, and the photo mode takes over. From the road, from a pause or from the garage */
+  const drop = useCallback(() => { const g = eng(), was = live.current.panel; setPanel(null); live.current.panel = null; if (was === 'photo') { document.activeElement?.blur?.(); const back = live.current.from; live.current.from = ''; setFrom0(''); g?.resume(); if (back === 'Pause') togglePause(true); else if (!back) grip(); return; } if (!g || live.current.phase !== 'race') return; if (was === 'map') togglePause(false); else { document.activeElement?.blur?.(); g.setView('chase'); g.resume(); grip(); } }, [togglePause, grip]);
+  /** a pad in a menu: the cross walks along the buttons, A presses (0) */
+  const step = (d) => { const L = [...document.querySelectorAll('.rl-more :is(button, input), .rl-pause :is(button, a, input)')].filter((b) => !b.disabled && b.offsetParent), i = L.indexOf(document.activeElement); if (d) L[i < 0 ? 0 : (i + d + L.length) % L.length]?.focus(); else (i < 0 ? mainBtn.current : L[i])?.click(); };
+  /** the picture stops where it is, and the photo mode takes over. From the road, from a pause, from the garage or from the results, and it goes back to where it came from */
   useEffect(() => { if (phase !== 'race') return undefined; const t = setTimeout(() => fetchPhoto().catch(() => {}), paused ? 0 : 6000); return () => clearTimeout(t); }, [phase, paused]);
-  const photo = useCallback(() => { const g = eng(), { phase: p, panel: o, final: end } = live.current; if (!g || o || end || (p !== 'race' && p !== 'garage')) return; g.pause(); setPaused(false); setMore(false); setBench(false); setToast(null); live.current.paused = false; setPanel('photo'); live.current.panel = 'photo'; }, []);
+  const photo = useCallback(() => { const g = eng(), { phase: p, panel: o, paused: z, nab: n, shown: s, shut } = live.current; if (!g || o || n || (p === 'garage' && shut) || (p === 'end' && !s)) return; const back = p === 'garage' ? 'Garage' : p === 'end' ? 'Results' : z ? 'Pause' : ''; live.current.from = back; setFrom0(back); g.pause(); setPaused(false); setMore(false); setBench(false); setToast(null); live.current.paused = false; setPanel('photo'); live.current.panel = 'photo'; }, []);
   const toggleMap = useCallback(() => { const { panel: p, phase: f, final: end } = live.current; if (p === 'map') { drop(); return; } if (p || end) return; if (f === 'race') togglePause(true); setPanel('map'); live.current.panel = 'map'; }, [drop, togglePause]);
   const goTo = useCallback((p) => { const st = startOf(p); eng()?.uiSound('ui'); if (live.current.phase === 'race') begin({ mode: 'roam', map: st.map, start: st }); else { update({ map: st.map, start: st }); setPanel(null); live.current.panel = null; } }, [begin, update]);
 
   /** any key, tap or button while the shutter is down: open it */
-  const skip = () => { const g = eng(); if (live.current.nab) { nabKey(false); return; } if (live.current.intro) { g?.skipGrid(); return; } if (g?.state()?.house) g.sim.den.skip(); };
+  const skip = () => { const g = eng(); if (live.current.paused || live.current.panel) return; /* a tap in a menu, or a finger on the photograph, is not for the road */ if (live.current.nab) { nabKey(false); return; } if (live.current.intro) { g?.skipGrid(); return; } if (g?.state()?.house) g.sim.den.skip(); };
   useEffect(() => {
     const down = (e) => {
-      const { phase: p, paused: z } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return;
+      const { phase: p, paused: z } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return; keys.down(e);
       if (live.current.nab) { const btn = tag === 'BUTTON' || tag === 'A', shut = !live.current.nab.stamped; if (e.repeat) { e.preventDefault(); return; } if (shut) { if (!e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); nabKey(false); } } else if (e.code === 'KeyR' || (e.code === 'Enter' && !btn)) nabKey(true); else if (e.code === 'Escape') garage(); else if (KEYS[e.code] && !(btn && e.code === 'Space')) e.preventDefault(); return; }
-      if (live.current.panel) { if (e.code === 'Escape' || (e.code === 'KeyM' && live.current.panel === 'map')) { e.preventDefault(); drop(); } return; }
+      if (live.current.panel) { if (e.code === 'Escape' || (e.code === 'KeyM' && live.current.panel === 'map') || (e.code === 'KeyP' && !e.repeat && live.current.panel === 'photo')) { e.preventDefault(); drop(); } return; }
       if (p === 'race' && !z && !e.repeat && e.code !== 'Escape' && e.code !== 'KeyP') skip();
       if (p === 'race' && !z) {
         if (e.code === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) nextCam(); return; } // in menus Tab stays Tab
@@ -393,7 +405,7 @@ export default function Shell() {
       }
       if (e.repeat) return;
       if (e.code === 'Escape' && p === 'race') togglePause();
-      else if (e.code === 'KeyP' && (p === 'race' || p === 'garage')) photo();
+      else if (e.code === 'KeyP') photo();
       else if (e.code === 'KeyR' && p === 'race' && live.current.cfg.mode === 'roam') { const i = input(); if (i && !z) { i.reset = true; release(i, 'reset'); } } // nothing to restart here: it puts you back on the road
       else if (e.code === 'KeyR' && (p === 'race' || p === 'end')) begin();
       else if (e.code === 'KeyM' && !e.shiftKey && live.current.cfg.mode === 'roam' && p !== 'end') toggleMap();
@@ -403,11 +415,11 @@ export default function Shell() {
       else if (e.code === 'KeyB') update({ sound: !live.current.cfg.sound });
       else if (e.code === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') { if (p === 'garage' || p === 'end') begin(); else if (z) togglePause(false); }
     };
-    const up = (e) => { if (KEYS[e.code]) release(input(), KEYS[e.code]); };
+    const up = (e) => { keys.up(e); if (KEYS[e.code]) release(input(), KEYS[e.code]); };
     const away = () => { if (live.current.phase === 'race' && !live.current.paused && !live.current.final && !live.current.panel) togglePause(true); };
     const vis = () => { if (document.hidden) away(); };
     // a click on the song's picture is not leaving: the keys come straight back to the car
-    const left = () => setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0);
+    const left = () => { keys.clear(); setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
   }, [begin, input, nextCam, togglePause, update, drop, toggleMap, refuse, garage, photo]);
@@ -468,7 +480,7 @@ export default function Shell() {
       {phase === 'race' && roam && !paused && !panel && !final && duel?.result && <Verdict duel={duel} touch={touch} hold={hold} onNo={refuse} />}
       {phase === 'race' && <Dials ref={dials} touch={touch} metric={metric} />}
       {phase === 'race' && touch && !paused && !final && !panel && <Touch ref={pad} input={input} tilt={tilt} />}
-      {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onClick={() => togglePause()}><i /><i /></button>}
+      {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onPointerDown={(e) => e.stopPropagation()} onClick={() => togglePause()}><i /><i /></button>}
       {phase === 'race' && !final && touch && !paused && !panel && <button type="button" className="rl-viewbtn" aria-label="Change the view" onClick={nextCam}><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.6" /></svg></button>}
       {phase === 'race' && roam && touch && !final && !panel && !paused && <button type="button" className="rl-mapbtn" aria-label="Open the map" onClick={toggleMap} />}
       {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={tune} muteKey={cfg.mode !== 'roam'} />}
@@ -539,7 +551,7 @@ export default function Shell() {
       {bench && phase === 'garage' && <section className="rl-more" aria-label="Tune the car"><header><h2>Tune</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setBench(false)}>×</button></header>{hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}<Tune tune={cfg.tune} onChange={(tune) => update({ tune })} /></section>}
       {panel === 'map' && <WorldMap duel={phase === 'race' && duel ? duel.route : null} diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}
       {panel === 'races' && phase === 'garage' && race && <RaceMenu cfg={cfg} metric={metric} onGo={(r) => pickRace(r, true)} onClose={(r) => pickRace(r, false)} />}
-      {panel === 'photo' && <PhotoRoom game={game} garage={phase === 'garage'} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} />}
+      {panel === 'photo' && <PhotoRoom game={game} garage={phase === 'garage'} end={phase === 'end'} back={from0 === 'Pause' || from0 === 'Results' ? 'Back' : from0} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} />}
       {panel === 'garage' && phase === 'race' && (
         <section className="rl-stop" role="dialog" aria-modal="true" aria-label="Garage">
           <h2>Garage</h2><p>{car.blurb}</p>
@@ -597,6 +609,7 @@ export default function Shell() {
               <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => begin()}>{final.duel && final.pos === 1 && final.reason === 'finish' ? `Next: ${cap(foeOf(beaten(final.way)).name)}` : final.duel ? DUEL.again : final.mode === 'race' ? 'Race again' : 'Go again'}</button>
               {origin.current ? <button type="button" className="rl-btn" onClick={driveOn}>Free drive</button> : race && <button type="button" className="rl-btn" onClick={() => { garage(); setPanel('races'); live.current.panel = 'races'; }}>Pick a race</button>}
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
+              <button type="button" className="rl-btn" onClick={photo}>Photo</button>
               {final.mode !== 'trial' && final.best > 0 && (!final.way || final.way.loop) ? <button type="button" className="rl-btn rl-again" onClick={() => begin({ mode: 'trial' })}>Beat that lap</button> : null}
               <Link className="rl-btn" to="/arcade">Back to arcade</Link>
             </div>
