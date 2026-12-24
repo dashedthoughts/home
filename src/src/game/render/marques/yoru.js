@@ -53,7 +53,7 @@ const EYE = [[0.462, 0.535, 0.06], [0.6, 0.507, 0.09], [0.772, 0.516, 0.07], [0.
 const VENT = [[-0.2, -1.64], [0.25, -1.62, 0.04], [0.33, -1.2, 0.04], [-0.2, -1.18]], CUT = [[-0.2, 0.545], [0.53, 0.545, 0.05], [0.67, 0.41, 0.06], [0.7, 0.12], [-0.2, 0.12]];
 
 function* body(c) {
-  const { m, g, hi, mid, lin, wheels, lamps, driver, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM } = c, sk = yield* Skin.make(...cage(), hi ? 3 : mid ? 2 : 1, hi ? 0.988 : mid ? 0.93 : 0.85), half = [], pane = [];
+  const { m, g, hi, mid, lin, wheels, lamps, driver, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM } = c, sk = yield* Skin.make(...cage(), hi ? 3 : mid ? 2 : 1, hi ? 0.9905 : mid ? 0.93 : 0.85), half = [], pane = [];
   const at = (w, sg, a, b, near) => sk.at(w, sg, a, b, near), sideX = (z, y) => at(0, 1, y, z)?.[0] ?? 0.86, topY = (x, z) => at(1, 1, abs(x), z)?.[1] ?? 0.9, noseZ = (x, y) => at(2, -1, abs(x), y)?.[2] ?? -2, tailZ = (x, y) => at(2, 1, abs(x), y)?.[2] ?? 2;
   const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); };
   /** a panel gap: a fine dark line that lies on the skin along a path. w = the axis it is pushed onto, sg = from which side */
@@ -88,7 +88,7 @@ function* body(c) {
   // ---- the wheels' openings
   wheels.filter((w) => w[3] > 0).forEach(([, y, z], i) => {
     const X = i ? 0.5 : 0.45; sk.cut(circle(z, y, FLANGE - 0.022, hi ? 36 : mid ? 22 : 14), ZY, (x, h, k) => x > 0.45 && h < 0.86); // under the bolted on fender there is no body left to come through it
-    m.mirrorX(() => m.surf((r, t) => [X, y + sin(t) * ARCH * r * 1.01, z + cos(t) * ARCH * r * 1.01], [0, 1], lin(-0.5, PI + 0.5, hi ? 17 : 9), RUBBER));
+    m.mirrorX(() => m.surf((r, t) => [X, y + sin(t) * ARCH * r * (hi ? 1.01 : 1.05), z + cos(t) * ARCH * r * (hi ? 1.01 : 1.05)], [0, 1], lin(-0.78, PI + 0.78, hi ? 19 : 11), RUBBER));
   }); yield;
   // ---- the back: one dark window a side with four round lamps sunk in it, the body colour between them
   { const o = round(LAMPS.slice(1), hi ? 5 : 2); if (hi) seal(o, 1); const { out, rim } = sk.cut(o, XY, REAR), back = (d) => (p) => [p[0] - max(0, p[3]) * d * 0.5, p[1], p[2] - d]; half.push(...wall(rim, back(0.085), TRIM), ...move(out, back(0.08), RUBBER)); }
