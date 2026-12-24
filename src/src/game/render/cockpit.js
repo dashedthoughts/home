@@ -42,7 +42,7 @@ function cabinMaterial() {
       attribute float aS; attribute vec3 aX; uniform vec3 uCol[${NS}]; uniform vec4 uMt[${NS}]; uniform vec3 uCarP; uniform mat3 uCarR;
       varying vec3 vN, vP, vC, vX; varying vec4 vM;
       void main(){ int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vX = aX;
-        vP = (modelMatrix * vec4(position, 1.)).xyz - uCarP; vP = uCarR * vP; vN = uCarR * (mat3(modelMatrix) * normal);
+        vP = (modelMatrix * vec4(position, 1.)).xyz - uCarP; vP = uCarR * vP; mat3 mm = mat3(modelMatrix); vN = uCarR * (mm * (normal / vec3(dot(mm[0], mm[0]), dot(mm[1], mm[1]), dot(mm[2], mm[2])))); // the arms are stretched to fit, and a stretched normal leans the other way
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uAmb, uEye, uLc, uSideL, uSideR, uDashC, uThread, uMood; uniform vec2 uMoodP; uniform vec4 uL[${LIGHTS}], uRoof, uDash; uniform float uDay, uTime, uFlash;
