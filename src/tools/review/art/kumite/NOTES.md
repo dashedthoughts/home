@@ -1,6 +1,6 @@
 # NEON KUMITE, art notes (newest on top)
 
-READY this commit: Rin and Ganji redrawn, and the viaduct as a painted night street with a real crowd. Suzu, Sayo, the alley and the roof are still the old drawings.
+READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street with a real crowd. Suzu, Sayo, the alley and the roof are still the old drawings.
 
 ## State, 24 December, evening
 **Done:** Rin and Ganji in the new look through a whole fight, second colours for mirror matches, the viaduct with crowd, train, city and wet street.
