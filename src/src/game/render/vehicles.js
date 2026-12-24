@@ -661,7 +661,7 @@ export function* shapes(kind, q = 1, police = false) {
 }
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
-  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 1.25 : 0) + (v?.stop || 0) * 1.5; } }; let v = null; // lamps behind a blind are dark till they are lit
+  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
   const O = SPECS[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
