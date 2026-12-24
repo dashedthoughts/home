@@ -69,6 +69,7 @@ check('the tunnel lets you out on the other map, with your speed, your damage, t
       assert.equal(held, 2, 'no way to wait for a slow machine'); assert.ok(S.next.here); const before = { V: S.B.V, x: S.x, phi: S.B.phi, t: S.time, heat: S.heat, u: S.bs - w.path.tube[0], tail: S.bs - k.bs };
       const c = sim.cross(); assert.ok(c && T.mapId === w.link.to && T.flipped === flip); const b = T.ways[S.pi - 1]; assert.equal(b.link.to, map); assert.ok(Math.abs(S.bs - b.path.tube[0] - before.u) < 1e-6); const track = T.mapId === 'suzuka'; /* the police turn back at its gate */ assert.deepEqual([S.B.V, S.x, S.B.phi, S.time, S.heat, S.hp >= 0.7], [before.V, before.x, before.phi, before.t, track ? 0 : before.heat, true]);
       if (track) assert.equal(S.cops.length, 0); else if (!k.out) { assert.ok(S.cops.includes(k)); assert.ok(Math.abs(S.bs - k.bs - before.tail) < 1e-6); }
+      S.cops.length = 0; /* the officer has shown he comes along. Left there he does his job: he sits in front and holds these hands, which never go round anybody, at walking pace */
       let t = 0; for (; t < 75 && S.pi; t += STEP) { hold(sim, S.pi ? -2 : -3, 26); sim.step(STEP); } assert.equal(S.pi, 0, `never came out on ${T.mapId}`); assert.ok(Math.abs(T.gap(S.d, b.s1)) < 30); assert.ok(off(S) < 1.2); }); }
 });
 check('people drive on the left, both ways, and nobody appears in front of you', () => {
