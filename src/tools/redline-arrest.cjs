@@ -22,8 +22,8 @@ const sv = http.createServer((q, r) => { let p = path.join(root, decodeURICompon
   }
   // skipping, at any moment: the picture stays a picture
   const dark = await p.evaluate(async () => { const g = window.__redline, out = [], c = document.createElement('canvas'); c.width = 48; c.height = 27; const x = c.getContext('2d', { willReadFrequently: true }); const lum = async () => { const im = await createImageBitmap(await g.picture()); x.drawImage(im, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (48 * 27 * 3); };
-    for (const t of [0.2, 0.5, 0.9, 1.79, 1.81, 2.45, 3.39, 3.41, 4.4, 5.09, 5.11, 5.59, 5.7, 7]) { g.world.setOutro('busted'); g.advance(t, 1 / 60, false); const a = await lum(), did = g.skipScene(); g.advance(1 / 60, 1 / 60, false); out.push([t, +a.toFixed(1), did, +g.world.outroTime().toFixed(2), +(await lum()).toFixed(1)]); } return out; });
-  for (const [t, a, did, at, l] of dark) if (a < 4 || l < 4 || did !== (t >= 0.5 && t < 5.6) || (did && at < 5.6)) { bad = 1; console.log(`skip at ${t}: light ${a} then ${l}, ${did ? 'skipped' : 'stayed'} to ${at}`); }
+    for (const t of [0.2, 0.5, 0.9, 1.59, 1.61, 2.15, 3.04, 3.06, 4, 4.59, 4.61, 5.09, 5.2, 7]) { g.world.setOutro('busted'); g.advance(t, 1 / 60, false); const a = await lum(), did = g.skipScene(); g.advance(1 / 60, 1 / 60, false); out.push([t, +a.toFixed(1), did, +g.world.outroTime().toFixed(2), +(await lum()).toFixed(1)]); } return out; });
+  for (const [t, a, did, at, l] of dark) if (a < 4 || l < 4 || did !== (t >= 0.5 && t < 5.1) || (did && at < 5.1)) { bad = 1; console.log(`skip at ${t}: light ${a} then ${l}, ${did ? 'skipped' : 'stayed'} to ${at}`); }
   console.log(`${map}${flip ? ' back' : ''}: ${done} arrests, lens never nearer than ${low.toFixed(2)} m, ${officers} with an officer, ${spare} shots borrowed, skipped at ${dark.length} moments (light ${Math.min(...dark.map((d) => Math.min(d[1], d[4])))} at least)`);
   console.log(bad ? 'NOT GOOD' : 'arrests: ok'); await b.close(); sv.close(); process.exit(bad);
 });

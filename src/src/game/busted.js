@@ -1,12 +1,12 @@
 // Caught: what the cut scene shows, when, and from where. Pure numbers, so the checks can run it without a screen (test/busted.test.mjs).
-//   0 .. 1.8   boxed in: your car from the front, the cars that caught you round it, their lamps on the wet road
-//   1.8 .. 3.4 your brake lamps go out, and the headlamps with them
-//   3.4 .. 5.1 somebody walks into the light with a torch
-//   5.1 ..     from above; the stamp lands, the numbers follow, and the picture stays until you go on
+//   0 .. 1.6   boxed in: your car from the front, the cars that caught you round it, their lamps on the wet road
+//   1.6 .. 3.05 your brake lamps go out, and the headlamps with them
+//   3.05 .. 4.6 somebody walks into the light with a torch
+//   4.6 ..     from above; the stamp lands, the numbers follow, and the picture stays until you go on
 // Everything in it stands where the chase left it. The lens is looked for: on the asphalt, clear of every car, with a free line to what it shows.
 import { paths, sample } from './track/circuit.js';
 
-export const CUTS = [0, 1.8, 3.4, 5.1], LAMPS = 2.45, STAMP = 5.6, END = 6.4, SKIP = 0.5;
+export const CUTS = [0, 1.6, 3.05, 4.6], LAMPS = 2.15, STAMP = 5.1, END = 5.8, SKIP = 0.5;
 export const CUES = [[0, 'bust-in'], [CUTS[1], 'hush'], [LAMPS, 'bust-off'], [CUTS[2], 'bust-walk'], [CUTS[2] + 0.1, 'line'], [STAMP, 'bust-stamp']];
 /** how fast the lamps on their roofs go round here, against the 6.6 radians a second of a chase: a red and a blue flash each time round, never near three a second */
 export const LAMP_PACE = 0.6;
@@ -95,7 +95,7 @@ export const blackAt = (t, still) => { if (!still) return 0; let k = 0; for (let
 /** your lamps: brake 1..0, head 1..0 */
 export const lampsAt = (t, out = {}) => { out.brake = clamp(1 - (t - LAMPS) / 0.09, 0, 1); out.head = clamp(1 - (t - LAMPS - 0.22) / 0.16, 0, 1); return out; };
 /** how far along their way the officer is, 0..1, and how fast they walk there (m/s) */
-export const walkAt = (t) => ease(clamp((t - CUTS[2] + 0.35) / 2.1, 0, 1)) * 0.35 + clamp((t - CUTS[2] + 0.35) / 2.1, 0, 1) * 0.65;
+export const walkAt = (t) => ease(clamp((t - CUTS[2] + 0.35) / 1.9, 0, 1)) * 0.35 + clamp((t - CUTS[2] + 0.35) / 1.9, 0, 1) * 0.65;
 
 // ---- what is said about it
 export const WORDS = {

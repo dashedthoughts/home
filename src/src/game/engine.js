@@ -1,5 +1,6 @@
 // REDLINE engine: binds the simulation, the WebGL world, post-processing, audio and input.
 //   createRedline(canvas, { mode: 'attract' | 'play', view, config, lite, reducedMotion, onTick, onEvent })
+import { dance } from './eq.js';
 import * as THREE from 'three';
 import { createSim, STEP } from './sim.js';
 import { createPace } from './pace.js';
@@ -258,7 +259,14 @@ export function createRedline(canvas, opts = {}) {
   }
   // the radio's name and its bars for the screen in the car
   const bandsOut = new Float32Array(24), radioInfo = { name: '', state: 'off', levels: bandsOut };
-  function dash() { const R = audio?.radio; if (!R) return; /* the home page has no sound */  const mix = cfg.music && !music() && cfg.mix; radioInfo.state = mix ? 'playing' : !music() ? 'off' : R.playing() ? 'playing' : 'waiting'; radioInfo.name = mix || R.tracks[R.index()].name; if (radioInfo.state !== 'playing') bandsOut.fill(0); else if (fx.cam === 'cockpit') R.levels(bandsOut); world.setRadio(radioInfo); }
+  function dash() {
+    const R = audio?.radio; if (!R) return; // the home page has no sound
+    const yt = cfg.radio === 'songs' ? cfg.song : null; // one of YouTube's: it cannot be measured, so its bars keep a beat of their own (eq.js)
+    radioInfo.state = !cfg.music ? 'off' : yt ? (yt.state === 'playing' || yt.state === 'loading' ? yt.state : 'waiting') : !music() ? 'off' : R.playing() ? 'playing' : 'waiting';
+    radioInfo.name = yt ? yt.name : R.tracks[R.index()].name;
+    if (radioInfo.state !== 'playing') bandsOut.fill(0); else if (fx.cam === 'cockpit') { if (yt) dance(bandsOut, performance.now() / 1000); else R.levels(bandsOut); }
+    world.setRadio(radioInfo);
+  }
   const rate = (S) => (S.slow > 0 ? 0.3 : 1);
   function advanceSim(dt) { if (fx.view === 'showroom' || fx.view === 'photo' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
