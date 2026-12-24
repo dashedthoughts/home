@@ -12,7 +12,7 @@ const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
 export default function PhotoStrip() {
   const [photos, setPhotos] = useState([]);
   const [open, setOpen] = useState(null); // the photo on show, whole
-  const box = useRef(null);
+  const box = useRef(null), strip = useRef(null);
   const held = useMedia(HELD);
   useEffect(() => { if (open) box.current.showModal(); }, [open]);
   useEffect(() => {
@@ -24,25 +24,31 @@ export default function PhotoStrip() {
     const show = (list) => setPhotos(list.filter((f) => IMG.test(f.name)).slice(0, 16).map((f) => ({ src: local ? `${SITE.photosFolder}/${f.name}` : f.download_url, name: f.name, small: local && SMALL[f.name] ? `media/photos/${f.name}-800.webp` : null, r: SMALL[f.name] || 1.5 })));
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { /* private mode */ }
-    if (Array.isArray(cached) && cached.length) { show(cached); return; }
+    if (Array.isArray(cached) && cached.length) { show(cached); return undefined; }
     if (local && baked.length) show(baked);
-    fetch(`https://api.github.com/repos/${SITE.photosRepo}/contents/${SITE.photosFolder}`)
+    // is there anything newer? Asked when somebody gets near the photos, not while the first screen is loading
+    let gone = false;
+    const ask = () => fetch(`https://api.github.com/repos/${SITE.photosRepo}/contents/${SITE.photosFolder}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((list) => {
         // a failed or rate-limited call keeps the build-time list and is not cached
-        if (!Array.isArray(list) || !list.length) return;
+        if (gone || !Array.isArray(list) || !list.length) return;
         const files = list.map((f) => ({ name: f.name, download_url: f.download_url }));
         try { sessionStorage.setItem(key, JSON.stringify(files)); } catch { /* ignore */ }
         show(files);
       })
       .catch(() => {});
+    if (typeof IntersectionObserver === 'undefined') { ask(); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: '1200px 0px' });
+    io.observe(strip.current);
+    return () => { gone = true; io.disconnect(); };
   }, []);
   const items = photos.length ? photos : Array.from({ length: 5 }, () => null);
   const loop = held ? items : [...items, ...items]; // the drift needs a second copy to loop
   const name = (p, i) => (/^[a-z]+[-_ ]?\d+$/i.test(p.name.replace(IMG, '')) ? `Photograph by Anuraag, ${(i % items.length) + 1} of ${items.length}` : p.name.replace(IMG, '').replace(/[-_]/g, ' '));
   return (<>
     {/* tabbing to a photo off the edge scrolls the strip; put it back when the keyboard leaves */}
-    <div className={`photos${held ? ' photos--held' : ''}`} onBlur={(e) => { if (!held && !open && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.scrollLeft = 0; }}>
+    <div ref={strip} className={`photos${held ? ' photos--held' : ''}`} onBlur={(e) => { if (!held && !open && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.scrollLeft = 0; }}>
       <div className="photos__track" style={{ '--count': items.length }}>
         {loop.map((p, i) => (
           <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined} style={{ '--r': p?.r || 1.5 }}>

@@ -257,6 +257,11 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 .hero__pause:hover { color: var(--signal); }
 .hero__pause:focus-visible { outline-offset: -5px; }
 .on-phone { display: none; }
+/* a low laptop: all of the first screen, buttons too, above the edge of the window */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 760px) and (orientation: landscape) {
+  .hero { padding-top: 5.5rem; padding-bottom: var(--sp-6); } .hero__quote { margin-bottom: min(var(--sp-7), 5vh); }
+  .hero__name { font-size: min(var(--fs-hero), 17.5vh); margin-bottom: var(--sp-4); }
+}
 @media (max-width: 860px) {
   .hero { align-items: end; padding-bottom: var(--sp-6); }
   .hero__shade { background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 94%, transparent) 30%, color-mix(in srgb, var(--bg) 40%, transparent) 75%, transparent); }
