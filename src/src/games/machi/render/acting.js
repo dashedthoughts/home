@@ -122,6 +122,8 @@ export class Actor {
     let mx = -9, mn = 9; for (const [s, L] of [[1, 'L'], [-1, 'R']]) { const T = B['thigh' + L], S = B['shin' + L], F = B['foot' + L], a = A[L]; this.at(T, 0, pos); this.two(T, S, F, a, [sin(a[4]) * 0.35 + s * 0.05, 0, 1], this.Lt, this.Ls, -1); pos[F * 3] = a[0]; pos[F * 3 + 1] = a[1]; pos[F * 3 + 2] = a[2]; R = mulYX(a[4], -a[3]); this.R(F, R, -1); const E = B['toe' + L]; this.at(E, F, pos); R = mulYX(a[4], a[5] < 0.05 * this.k && a[3] < 0 ? 0 : -a[3] * 0.6); this.R(E, R, -1); const o = rot[T * 9 + 7], fw = Math.asin(clamp(-o, -1, 1)); mx = max(mx, fw); mn = min(mn, fw); }
     this.legF = max(0, mx) * 0.95; this.legB = max(0, -mn) * 0.9;
     for (const [b, i] of [[1, 6], [2, 9], [3, 12], [4, 15]]) { this.at(b, PARENT[b], pos); this.R(b, trunkR(P[i], P[i + 1], P[i + 2]), PARENT[b]); }
+    // a hand down in a pocket folds up small, or its fingers come out through the cloth
+    { const Y = this.F.Y, k = this.k, bx = this.d.build.hip + 0.1; this.fist = [1, -1].map((s) => { const i = s > 0 ? HL : HR; return 1 - 0.68 * (1 - sm(0.07 * k, 0.22 * k, hypot(P[i] - s * bx, P[i + 1] - Y.hip - 0.06 * k, P[i + 2] - 0.24))); }); }
     // hands: their place is given on the resting chest and carried along with it
     for (const [s, i, L] of [[1, HL, 'L'], [-1, HR, 'R']]) {
       const U = B['arm' + L], F = B['fore' + L], H = B['hand' + L]; this.at(U, 2, pos); const c = 18, d = [P[i] - J[2][0], P[i + 1] - J[2][1], P[i + 2] - J[2][2]], T = [0, 1, 2].map((r) => pos[6 + r] + rot[c + r * 3] * d[0] + rot[c + r * 3 + 1] * d[1] + rot[c + r * 3 + 2] * d[2]), pl = [0, 1, 2].map((r) => rot[c + r * 3] * P[i + 3] + rot[c + r * 3 + 1] * P[i + 4] + rot[c + r * 3 + 2] * P[i + 5]);
@@ -141,7 +143,7 @@ export class Actor {
   aim(b, yx, yy, yz, l, xx, xy, xz) { yx /= l; yy /= l; yz /= l; const n = hypot(yx, yy, yz) || 1; yx /= n; yy /= n; yz /= n; const q = xx * yx + xy * yy + xz * yz; xx -= yx * q; xy -= yy * q; xz -= yz * q; const m = hypot(xx, xy, xz) || 1; xx /= m; xy /= m; xz /= m; const zx = xy * yz - xz * yy, zy = xz * yx - xx * yz, zz = xx * yy - xy * yx, o = this.rot, i = b * 9; o[i] = xx; o[i + 1] = yx; o[i + 2] = zx; o[i + 3] = xy; o[i + 4] = yy; o[i + 5] = zy; o[i + 6] = xz; o[i + 7] = yz; o[i + 8] = zz; }
   pack() {
     const C = this.cl, pos = this.pos, J = this.J, o = this.rot, m = this.m; for (const [b, x, z] of [[B.hairA, C.h, C.hz], [B.hairB, C.h * 0.7, C.hz * 0.8], [B.clothF, -C.f, 0], [B.clothB, C.b, C.hz * 0.2]]) { this.at(b, PARENT[b], pos); this.R(b, trunkR(x, 0, z), PARENT[b]); }
-    for (let b = 0; b < NB; b++) { const i = b * 9, j = J[b]; for (let r = 0; r < 3; r++) { const a0 = o[i + r * 3], a1 = o[i + r * 3 + 1], a2 = o[i + r * 3 + 2]; m[b * 12 + r * 4] = a0; m[b * 12 + r * 4 + 1] = a1; m[b * 12 + r * 4 + 2] = a2; m[b * 12 + r * 4 + 3] = pos[b * 3 + r] - (a0 * j[0] + a1 * j[1] + a2 * j[2]); } }
+    for (let b = 0; b < NB; b++) { const i = b * 9, j = J[b], z = this.fist && (b === B.handL ? this.fist[0] : b === B.handR ? this.fist[1] : 1) || 1; for (let r = 0; r < 3; r++) { const a0 = o[i + r * 3] * z, a1 = o[i + r * 3 + 1] * z, a2 = o[i + r * 3 + 2] * z; m[b * 12 + r * 4] = a0; m[b * 12 + r * 4 + 1] = a1; m[b * 12 + r * 4 + 2] = a2; m[b * 12 + r * 4 + 3] = pos[b * 3 + r] - (a0 * j[0] + a1 * j[1] + a2 * j[2]); } }
   }
 }
 const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];

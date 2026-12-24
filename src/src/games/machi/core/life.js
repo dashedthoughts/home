@@ -90,8 +90,17 @@ export class Life {
     }
     return took.length;
   }
+  // where to go next: of a dozen places in reach, the one with the most room around it, so that nobody ends up in a knot
+  spot(p) {
+    const A = p.area, R = this.rnd; let best = null, most = 2.4;
+    for (let k = 0; k < 12; k++) {
+      const x = A[0] + R() * (A[2] - A[0]), z = A[1] + R() * (A[3] - A[1]); if (Math.hypot(x - p.x, z - p.z) > 26 || this.free(x, z, p.y) < 0 || (this.lane && this.crosses(p, x, z))) continue;
+      let room = 12; for (const q of this.people) if (q !== p) room = Math.min(room, Math.hypot((q.goal ? q.goal[0] : q.x) - x, (q.goal ? q.goal[1] : q.z) - z)); if (room > most) { most = room; best = [x, z]; }
+    }
+    return best;
+  }
   hop(id) { const p = this.has(id); if (p) p.hopT = 1; }
-  gatherAt(x, z, r) { this.gather = [x, z, r]; this.people.forEach((p, i) => { const a = i * 2.4, q = 2.2 + r * Math.sqrt((i + 0.5) / this.people.length); p.goal = [x + Math.cos(a) * q, z + Math.abs(Math.sin(a)) * q * 0.7]; p.state = 'walk'; p.t = 30; p.sitAt = null; p.speed = Math.max(p.speed, 3); }); }
+  gatherAt(x, z, r) { this.gather = [x, z, r]; this.people.forEach((p, i) => { const a = i * 2.4, q = 2.2 + r * Math.sqrt((i + 0.5) / this.people.length); p.goal = [x + Math.cos(a) * q, z + Math.abs(Math.sin(a)) * q * 0.7]; p.state = 'walk'; p.t = 30; p.sitAt = null; p.speed = Math.max(p.speed, 3); p.pace = 0; }); }
   step(h, cam) {
     const R = this.rnd;
     for (const p of this.people) {
@@ -107,9 +116,11 @@ export class Life {
         if (d < 0.35 || p.t <= 0) { p.state = p.sitAt ? 'sit' : 'idle'; p.t = 2 + R() * 6; p.wall = d < 0.35 && p.goal.length > 2 ? p.goal[2] : null; if (p.wall !== null) p.t += 12; p.goal = null; }
         else {
           want = Math.atan2(dx, dz);
-          if (p.rush > 0) p.rush -= h; const sp = p.speed * h * (p.rush > 0 ? 1.8 : 1); let ok = false;
+          if (p.rush > 0) p.rush -= h; const sp = (p.pace || p.speed) * h * (p.rush > 0 ? 1.8 : 1); let ok = false;
           if (p.goal.length > 2 && d < 1.2) { p.x += dx / d * Math.min(sp, d); p.z += dz / d * Math.min(sp, d); ok = true; } // the last step up to the wall
           else           for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) { const a = want + turn, nx = p.x + Math.sin(a) * sp, nz = p.z + Math.cos(a) * sp, g = this.free(nx + Math.sin(a) * 0.3, nz + Math.cos(a) * 0.3, p.y); const g2 = g >= 0 ? this.free(nx, nz, p.y) : -1; if (g2 >= 0) { p.x = nx; p.z = nz; p.gy = g2; want = a; ok = true; break; } }
+          // shoulders: nobody walks through anybody
+          for (const q of this.people) if (q !== p) { const ex = p.x - q.x, ez = p.z - q.z, e = Math.hypot(ex, ez); if (e < 1.15 && e > 0.001 && Math.abs(q.y - p.y) < 2) { const k = Math.min(1.15 - e, h * 2.4) / e, nx = p.x + ex * k, nz = p.z + ez * k, g = this.free(nx, nz, p.y); if (g >= 0) { p.x = nx; p.z = nz; } } }
           moving = ok; if (!ok) { p.stuck = (p.stuck || 0) + h; if (p.stuck > 0.6) { p.stuck = 0; p.state = p.sitAt ? 'sit' : 'idle'; p.t = 1; p.goal = null; } } else p.stuck = 0;
         }
       } else if (p.state === 'sit') {
@@ -122,7 +133,14 @@ export class Life {
         else if (p.lookT > 0) { p.lookT -= h; want = p.look2; p.t = Math.max(p.t, 0.5); }
         else if (p.lean && p.t > 0) want = p.wall;
         else if (p.t <= 0) {
-          const A = p.area; for (let k = 0; k < 8; k++) { const x = A[0] + R() * (A[2] - A[0]), z = A[1] + R() * (A[3] - A[1]); if (Math.hypot(x - p.x, z - p.z) < 26 && this.free(x, z, p.y) >= 0 && !(this.lane && this.crosses(p, x, z))) { if (this.people.some((q) => q !== p && Math.hypot((q.goal ? q.goal[0] : q.x) - x, (q.goal ? q.goal[1] : q.z) - z) < 2.4)) continue; const wall = this.lane || R() > 0.6 ? null : this.wallBy(x, z, p.y); p.goal = wall || [x, z]; p.state = 'walk'; p.t = 14; break; } }
+          const at = this.spot(p); if (at) {
+            const pal = !this.lane && R() < 0.35 && Math.hypot(at[0] - p.x, at[1] - p.z) > 9 ? this.people.find((q) => q !== p && q.state === 'idle' && q.area === p.area && q.id !== this.asker && !q.lean && !(q.lookT > 0) && !(q.talkT > 0) && Math.hypot(q.x - p.x, q.z - p.z) < 9) : null;
+            const wall = this.lane || pal || R() > 0.6 ? null : this.wallBy(at[0], at[1], p.y); p.goal = wall || at; p.state = 'walk'; p.t = 14; p.pace = 0;
+            if (pal) { // two go the same way, side by side, at one pace
+              const dx = at[0] - p.x, dz = at[1] - p.z, D = Math.hypot(dx, dz), s = (pal.x - p.x) * dz - (pal.z - p.z) * dx > 0 ? 1.5 : -1.5, gx = at[0] + dz / D * s, gz = at[1] - dx / D * s;
+              if (this.free(gx, gz, pal.y) >= 0) { pal.goal = [gx, gz]; pal.state = 'walk'; pal.wall = null; pal.t = p.t = 22; const ahead = ((pal.x - p.x) * dx + (pal.z - p.z) * dz) / D; pal.pace = 1.6 - Math.max(-0.35, Math.min(0.35, ahead * 0.06)); p.pace = 3.2 - pal.pace; }
+            }
+          }
           if (p.state === 'idle') p.t = 1;
         }
       }
