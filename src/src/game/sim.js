@@ -258,7 +258,7 @@ export function createSim(opts = {}) {
   const getaway = (c) => { if (!c.go) { let v = 0, t = 0; while (v < 27.8 && t < 12) { v += Math.max(0.4, pullAt(c, v)) * 0.02; t += 0.02; } c.go = c.papers ? clamp(t / (c.papers[2] * 0.92), 1, 1.5) : 1; } return c.go; };
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
-    sample(main, R.d, Q); if (R.loose > 0 && spun(R, dt)) return;
+    sample(main, R.d, Q); R.nose = (R.nose || 0) * Math.exp(-dt * 7); if (R.loose > 0 && spun(R, dt)) return;
     const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = profile(spec);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
