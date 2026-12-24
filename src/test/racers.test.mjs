@@ -18,6 +18,9 @@ function race(map, route, hands, o = {}) {
   const all = sim.standings(), me = all.find((r) => r.you).home, best = Math.min(...all.filter((r) => !r.you).map((r) => r.home)); say(map, route, o.car || 'wedge', hands, o.difficulty || '', `${(best - me).toFixed(1)} s`, `P${end.pos}`); return { lead: best - me, S, ev, form: sim.minds.form };
 }
 
+/** the middle one of three nights: one alone swings by a second or two, whoever drives */
+const night3 = (f) => [1, 2, 3].map(f).sort((a, b) => a - b)[1];
+
 check('three characters, and no two of them alike', () => {
   assert.deepEqual(Object.keys(MANNERS).sort(), RIVALS.map((r) => r.id).sort()); const { otto: o, mira: m, kurogane: k } = MANNERS;
   assert.equal(new Set([o.how, m.how, k.how]).size, 3); assert.ok(o.late < m.late && m.late < k.late, 'who brakes when'); assert.ok(o.guard === 0 && k.guard > m.guard, 'who shuts the door'); assert.ok(m.shot > k.shot && k.shot > o.shot, 'who empties the bottle');
@@ -36,13 +39,13 @@ check('no hand you can see: what they give and take changes by about a percent a
 });
 check('a clean drive wins narrowly, an average one is in the fight to the end, a sloppy one loses by seconds, in a slow, a middle and the fastest car', () => {
   for (const [map, route, car] of [['pass', 'hill-climb', 'wedge'], ['kite', 'lantern-dive', 'vespera'], ['pass', 'hill-climb', 'skadi']]) {
-    const g = race(map, route, 'good', { car }).lead, a = race(map, route, 'average', { car }).lead, s = race(map, route, 'sloppy', { car }).lead; assert.ok(g > -1 && g < 7, `${map} ${car}: good ${g.toFixed(1)}`); assert.ok(a > -7 && a < 4, `${map} ${car}: average ${a.toFixed(1)}`); assert.ok(s > -13 && s < 0, `${map} ${car}: sloppy ${s.toFixed(1)}`); assert.ok(g > a - 0.5 && a > s - 0.5);
+    const [g, a, s] = ['good', 'average', 'sloppy'].map((hands) => night3((seed) => race(map, route, hands, { car, seed }).lead)); assert.ok(g > -1 && g < 7, `${map} ${car}: good ${g.toFixed(1)}`); assert.ok(a > -7 && a < 4, `${map} ${car}: average ${a.toFixed(1)}`); assert.ok(s > -13 && s < 0, `${map} ${car}: sloppy ${s.toFixed(1)}`); assert.ok(g > a - 0.5 && a > s - 0.5);
   }
 });
 check('one against one: Otto first and kindest, Kurogane last and hardest, all of it within a few seconds', () => {
   const at = [0, 2].map((foe) => race('pass', 'downhill-duel', 'average', { foe, form: 0.89 }).lead); assert.ok(at[0] > at[1], `${at}`); for (const q of at) assert.ok(Math.abs(q) < 4, `${q}`);
 });
 check('rain slows everybody alike: nobody reads a wet road as a slow driver', () => { // on Hard they were once four seconds behind plain hands on the keys
-  const q = [1, 2, 3].map((seed) => race('tokyo', 'wrong-way-home', 'average', { difficulty: 'redline', weather: 'rain', seed }).lead).sort((a, b) => a - b)[1]; /* the middle one of three nights: one alone swings by a second or two */ assert.ok(q > -6 && q < 2.5, `${q}`);
+  const q = night3((seed) => race('tokyo', 'wrong-way-home', 'average', { difficulty: 'redline', weather: 'rain', seed }).lead); assert.ok(q > -6 && q < 2.5, `${q}`);
 });
 console.log(failed ? `racers: ${failed} FAILED, ${n} ok` : `racers: ${n} checks ok`); process.exit(failed ? 1 : 0);
