@@ -98,19 +98,19 @@ C['heavy2'] = cut([(0, G), (4, mk(DIG, y=28, x=-6, pitch=40, ra=-110, sa=-140)),
 
 # ---- on the move (gaits.py does the feet): a steady lean from the ankles, the brim level, arms that pump, steel low behind him with give in the wrist
 KF = (B2['thigh']+B2['shank']+B2['ankle'])/51.6*1.06
-from gaits import runner, walker, picks, HERORUN, HEROWALK, HERO
+from gaits import runner, walker, picks, HERORUN, HEROWALK, HERO, LOPE
 def turns(p):
     """the two waves of a stride: once round (which side leads) and twice round (every footfall); late is how far behind the hips a part arrives"""
     return lambda late=0.: np.cos(2*np.pi*(p-late)), lambda late=0.: np.cos(4*np.pi*(p-late))
 def bodyrun(drawn):
     def f(p, d):
-        c, c2 = turns(p); b = dict(yaw=24-6*c(), pitch=33+2*c2(.12), sb=9+2*c2(.16), st=2+13*c(.03), sr=0., roll=1.6*np.sin(2*np.pi*(p-.05)), hp=0., hy=10., hr=0., cam=14., lens=.5)
-        if drawn: b.update(drawn=1., two=0., saya=0., lopen=.3, ra=-122-9*c(.06), rr=25.+.8*c2(.2), rs=5., re=10., sa=203+6*c2(.24)+4*c(.16), ss=10., la=-80+43*c(.02), lr=19.5-1.*c(.02), ls=-3., le=0., lb=1.8)
-        else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=0., ra=-90-34*c(.02), rr=19.5+.8*c2(.2), rs=4., re=0., rb=1.8, le=26.)
+        c, c2 = turns(p); b = dict(yaw=20-9*c(), pitch=45+3*c2(.12), sb=13+3*c2(.16), st=4+17*c(.03), sr=0., roll=2.4*np.sin(2*np.pi*(p-.05)), hp=1., hy=8., hr=0., cam=14., lens=.55)
+        if drawn: b.update(drawn=1., two=0., saya=0., lopen=.3, ra=-142-10*c(.06), rr=27.+.8*c2(.2), rs=6., re=8., sa=190+6*c2(.24)+4*c(.16), ss=12., la=-84+52*c(.02), lr=21-1.*c(.02), ls=-3., le=0., lb=1.8)
+        else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=0., ra=-128-30*c(.02), rr=25.5+.8*c(.02), rs=5., re=0., rb=1.8, le=26.)      # one hand keeps the scabbard still, the other swings from the shoulder and goes by his hip
         return b
     return f
 def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=HERO['stance'] if held is HERORUN else .60, dur=T, vel=S/T, at=picks(len(P), held, T), cloth=len(P)//2)
-def hero(n=HERO['n'], dr=0): return runner(B2, n, HERO['S'], HERO['stance'], HERO['x0'], HERO['y'], HERO['x'], body=bodyrun(dr))
+def hero(n=HERO['n'], dr=0): return runner(B2, n, HERO['S'], HERO['stance'], HERO['x0'], HERO['y'], HERO['x'], swing=LOPE, body=bodyrun(dr))
 for nm, dr in (('run', 0), ('runsword', 1)): C[nm] = going(hero(dr=dr), HERO['S'], HERO['T'], HERORUN)
 def stalk(p, d):
     """hunting: the hat does not rise or fall, only the legs move"""

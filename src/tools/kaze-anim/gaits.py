@@ -58,7 +58,9 @@ RUNHELD = [(i/16, 1.) for i in range(8)]
 # The ronin himself, whom the eye never leaves: at a full run the picture changes forty-five times while he takes two steps, so his stride has forty drawings,
 # very nearly one for every picture; his walk and his stalk have thirty-two. The stride is no longer than a man's: 2.4 of his own heights, 160 footfalls a minute
 HERORUN, HEROWALK = [(i/40, 1.) for i in range(20)], [(i/32, 1.) for i in range(16)]
-HERO = dict(S=172., T=.745, stance=.30, x0=14., n=40, y=((0., 50.8), (.13, 48.3), (.30, 51.8), (.41, 53.0)), x=((0., -.6), (.15, -.8), (.32, 1.6), (.43, .6)))
+HERO = dict(S=188., T=.80, stance=.275, x0=15., n=40, y=((0., 47.6), (.13, 45.2), (.29, 49.2), (.40, 50.6)), x=((0., -.6), (.15, -1.), (.32, 2.2), (.43, .8)))
+# a long low lope: the thigh is thrown further forward, the heel comes up to the seat, and he hangs in the air a little longer than he stands
+LOPE = [(.13, -36, -30, -96), (.25, -34, -21.5, -104), (.37, -22, -17.5, -92), (.49, -5, -20.5, -64), (.60, 13, -24.5, -40), (.71, 27, -30, -22), (.82, 32, -37, -4), (.92, 27, -43.5, 4)]
 TROT = [(.13, -27, -37, -84), (.25, -26, -31, -88), (.37, -17, -28.5, -72), (.49, -5, -30, -50), (.60, 8, -33, -32), (.71, 17, -37, -16), (.82, 21, -42, -2), (.92, 19, -46, 3)]
 def trot(B, n=48, S=136., x0=13.5, stance=.35, dip=0., bob=1., swing=TROT, **k):
     """a man running in a fight: the same mechanics with shorter steps, kept low"""
