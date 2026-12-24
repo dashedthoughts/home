@@ -42,7 +42,7 @@ const area = (o) => o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]; ret
 
 export class Skin {
   /** P = where the skin has to pass, Q = quads between them. Work for a moment, then yield */
-  static *make(P, Q, level, small = 0.9925, hold = 5) {
+  static *make(P, Q, level, small = 0.988, hold = 5) {
     const R = ring(P, Q); let C = P.map((p) => [...p]); for (let k = 0; k < hold; k++) { const L = limit(C, Q, R); C = C.map((c, i) => [P[i][0] === 0 ? 0 : c[0] + P[i][0] - L[i][0], c[1] + P[i][1] - L[i][1], c[2] + P[i][2] - L[i][2]]); }
     yield; let q = Q; for (let k = 0; k < level; k++) { if (k === level - 1) { const w = q; [C, q] = finer(C, q); q.from = w; } else [C, q] = finer(C, q); yield; } const nq = q; C = limit(C, q, ring(C, q)); yield;
     const N = C.map(() => [0, 0, 0]); for (const f of q) { const [a, b, c, d] = f.map((i) => C[i]), u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of f) for (let k = 0; k < 3; k++) N[i][k] += n[k]; }
@@ -89,4 +89,3 @@ export function lay(M, T, both = true) {
   const st = M.c, n = V.length, w = both ? 2 : 1; for (let g = 0; g < w; g++) for (const s of S) M.s.push(s); for (const i of I) M.i.push(st + i); if (both) for (let i = 0; i < I.length; i += 3) M.i.push(st + n + I[i], st + n + I[i + 2], st + n + I[i + 1]);
   return M.room(n * w, (P, N) => { for (let g = 0; g < w; g++) for (let i = 0, k = (st + g * n) * 3; i < n; i++, k += 3) { const p = V[i], x = g ? -1 : 1; P[k] = p[0] * x; P[k + 1] = p[1]; P[k + 2] = p[2]; N[k] = p[3] * x; N[k + 1] = p[4]; N[k + 2] = p[5]; } });
 }
-export const mirrored = (T) => { const at = new Map(), f = (p) => { let q = at.get(p); if (!q) at.set(p, (q = [-p[0], p[1], p[2], -p[3], p[4], p[5]])); return q; }; return T.map(([a, b, c, s]) => [f(a), f(c), f(b), s]); };
