@@ -317,7 +317,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (S.house?.phase === 'held' && (me.dents.length || steam > 0)) clean(); // beaten out again behind the shutter of a safe house
     if (play && !lite) { // under the bonnet of a badly hurt car: steam for some seconds after a blow that burst the radiator, then smoke, the thicker and blacker the less of it is left
       const bad = clamp((0.5 - S.hp) / 0.4, 0, 1), dim = seated ? 0.45 : 1; if (steam > 0) steam -= dt; if (S.hp >= 0.5 && steam <= 0) owed = 0; else owed += dt * (S.hp < 0.5 ? 9 + 22 * bad : 0) + dt * (steam > 0 ? 24 * Math.min(1, steam) : 0);
-      for (; owed >= 1; owed--) { const wet = steam > 0 && Math.random() < 0.75, c = wet ? 0.05 + 0.3 * (0.2 + lampAt(path, s, S.x, 0.8, 7, 7)) : 0.075 - 0.045 * bad, f = 0.55 + 0.25 * Math.random(); W3.set(steamX + rnd() * 0.7, 0.8, -me.L / 2 + 0.55 + Math.random() * 0.5).applyMatrix4(R.matrixWorld);
+      for (; owed >= 1; owed--) { const wet = steam > 0 && Math.random() < 0.75, c = wet ? 0.05 + 0.3 * (0.2 + lampAt(path, s, S.x, 0.8, 7, 7)) : 0.02 + (0.27 - 0.09 * bad) * (0.45 + lampAt(path, s, S.x, 0.8, 7, 7)), f = 0.55 + 0.25 * Math.random(); W3.set(steamX + rnd() * 0.7, 0.8, -me.L / 2 + 0.55 + Math.random() * 0.5).applyMatrix4(R.matrixWorld);
         smoke.emit(W3.x, W3.y, W3.z, v1.x * B.V * f + rnd() * 0.5, (wet ? 1.9 : 1.3) + Math.random() * 0.8, v1.z * B.V * f + rnd() * 0.5, 0.28, wet ? 1.7 : 2.3, (wet ? 0.3 : 0.2 + 0.24 * bad) * dim, wet ? 0.8 : 1 + 0.5 * bad, c, c, c * 1.05); } }
 
     sprayK = S.tunnel ? 0 : S.wetNow ? 1 : 0.22 * U.uWet.value; if (!seated) rain.fan(R.position, -R.rotation.y, B.V, me.bike ? 0.1 : me.W, me.bike ? 0.75 : 1.4, 0.5 + 0.5 * !!S.brakeLight, sprayK * 0.8, R.rotation.x);
@@ -427,7 +427,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const V = mine ? Math.max(2, Math.abs(B.V)) : 14, slip = Math.min(1, Math.abs(ev.slip || 0) / 22), lit = 0.1 + 0.9 * lampAt(path, ev.s, ev.x, 0.8, o.wl, o.wr), Q = lite ? 0.4 : 1, wide = 0.35 + 0.75 * big; // wide = half the width of what was struck
     U3.multiplyScalar(mine ? Math.abs(B.V) * (1 - Math.min(1, Math.hypot(T3.x, T3.z))) : 0); // what is torn off goes on with the car it came from, also when it hit square on
     fan(Math.round((6 + 62 * k + 50 * slip + 34 * big + 110 * huge) * m.sparks ** 0.6 * Q), Math.max(V, 5 + 10 * k), 0.8 + 0.8 * k, wide);
-    if (dv > 5 && fx_.full) { flash_.t = 0; flash_.k = k * (0.4 + 0.6 * m.sparks) + 0.5 * huge; flash_.p.copy(G3); }
+    if (dv > 5 && fx_.full) { flash_.t = 0; flash_.k = k * (0.4 + 0.6 * m.sparks) + 0.5 * huge; const r = 0.5 + 0.6 * flash_.k; flash_.p.copy(G3).addScaledVector(N3, r * 0.5).addScaledVector(W3.copy(camera.position).sub(G3).normalize(), r * 0.5); flash_.p.y += 0.25; } // out from the wall and towards the lens by its own size, or the wall cuts it off in a straight line
     const L = 0.4 + 0.6 * lit, body = me.mat.uniforms.uCol.value[SLOT.PAINT], at3 = (w, out) => { W3.set(G3.x - N3.z * w + N3.x * out, G3.y, G3.z + N3.x * w + N3.z * out); };
     const flat = 1 - Math.min(1, Math.hypot(T3.x, T3.z)); // square on, the car itself is in the way of what flies back: it goes up, out to both sides, and a third of it on over the rail
     const throwOut = (kind, n, r, g, b, lo, hi) => { for (let i = 0; i < Math.round(n * Q); i++) { const w = rnd() * 2 * wide, over = Math.random() < 0.34 * flat, e = (over ? -1 : 1) * (1 + Math.random() * (1.5 + 6 * k)) * (1 - 0.55 * flat), f = V * (0.2 + 0.38 * huge + Math.random() * 0.5), a = w * (1 + 3 * k) + rnd() * (2 + 6 * k) + (w < 0 ? -1 : 1) * flat * (1.5 + 7 * k * Math.random()); at3(w, 0.1 + 0.25 * Math.random()); const go = 0.45 + 0.6 * Math.random(); smoke.shard(kind, W3.x, W3.y - 0.1 + Math.random() * (0.5 + 0.3 * flat), W3.z, T3.x * f + U3.x * go + N3.x * e - N3.z * a, 1.2 + Math.random() * (2 + 4.4 * k + 0.5 * huge) + 2.2 * flat * k, T3.z * f + U3.z * go + N3.z * e + N3.x * a, lo + (hi - lo) * Math.random(), 2.6 + Math.random() * 2.6, r, g, b); } };
@@ -452,7 +452,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   /** steel along a wall or along somebody's flank: for as long as it rubs, right where it rubs */
   function grind(S, dt) {
-    if (flash_.t < 0.14) { flash_.t += dt; const a = (1 - flash_.t / 0.14) * flash_.k; if (a > 0) { glows.add(flash_.p.x, flash_.p.y, flash_.p.z, 1.1 + 2.2 * flash_.k, HOT, 0.8 * a); pools.add(flash_.p.x, flash_.p.y - 0.4, flash_.p.z, 5, HOT, 0.4 * a, 5); } }
+    if (flash_.t < 0.14) { flash_.t += dt; const a = (1 - flash_.t / 0.14) * flash_.k; if (a > 0) { glows.add(flash_.p.x, flash_.p.y, flash_.p.z, 1 + 1.2 * flash_.k, HOT, 0.8 * a); pools.add(flash_.p.x, flash_.p.y - 0.65, flash_.p.z, 5, HOT, 0.4 * a, 5); } }
     U3.set(0, 0, 0); const R = S.rubs, B = S.B; if (!R || S.time - R.t > 0.05 || R.v < 4) { owe = 0; return; }
     const path = paths[S.pi], m = matOf(R.mat), a = Math.min(1, (R.v - 4) / 24); spotAt(path, (S.pi ? S.bs : S.d) + R.ds, S.x + R.x, 0.42, G3); if (R.mat === 'road') G3.y -= 0.36; ground.set(o); dirAt(0, -Math.sign(R.x) || 0, N3); const h = o.h + B.phi; T3.set(Math.sin(h), 0, -Math.cos(h));
     scarS += dt * a; if (scarS > 0.25 && !lite) { scarS = 0; if (R.mat !== 'road') scratch(0.07); }
@@ -534,7 +534,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need). The seat first: its shaders take longest.
      *  Call the first with the milliseconds it may take until it says true, then the next */
     all: () => makeLater(),
-    stock: () => [sharpen, all(inside), makeLater, ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
+    stock: () => [sharpen, all(inside), makeLater, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     sharpen,
     spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
