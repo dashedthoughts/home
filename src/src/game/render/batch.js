@@ -34,7 +34,9 @@ export class Batch {
     return out;
   }
   /** the same, one tile at a time: step through it over as many frames as you like. take(mesh) gets each one */
-  *steps(mat, take) { for (const [k, b] of [...this.cells]) { if (b.n) { const m = new THREE.Mesh(b.geometry(), mat); m.matrixAutoUpdate = false; m.userData.static = true; take(m); } this.cells.delete(k); yield; } }
+  *steps(mat, take) { yield* this.sofar(mat, take, null); }
+  /** the same for a town that comes in two parts: what stands so far, and the tiles stay open. The second time only tiles that have grown are made, whole, and left(mesh) hears which one each of them replaces */
+  *sofar(mat, take, left) { for (const [k, b] of [...this.cells]) { if (b.n && b.n !== b.made) { const m = new THREE.Mesh(b.geometry(), mat); m.matrixAutoUpdate = false; m.userData.static = true; if (b.mesh) left(b.mesh); b.mesh = m; b.made = b.n; take(m); } if (!left) this.cells.delete(k); yield; } }
 }
 
 /** the same steps, each with a name, so a long one can be found in the log */
