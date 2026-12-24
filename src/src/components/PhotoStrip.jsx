@@ -72,7 +72,7 @@ export default function PhotoStrip() {
       </div>
     </div>
     <dialog className="photobig" ref={box} aria-label={open?.alt} onClose={() => setOpen(null)}>
-      {open && <button type="button" onClick={() => box.current.close()} aria-label="Close photo"><img src={open.src} alt={open.alt} /></button>}
+      {open && <button type="button" onClick={() => box.current.close()} aria-label="Close photo"><img src={open.src} alt={open.alt} /><i aria-hidden="true">✕</i></button>}
     </dialog>
   </>);
 }
