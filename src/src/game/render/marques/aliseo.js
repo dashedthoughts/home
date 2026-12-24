@@ -46,7 +46,7 @@ let SHEET = null; const skin = () => (SHEET ||= sheet(net()));
 export const aliseo = {
   L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.25, twR: 0.31, arch: AF, archR: AR, sill: 0.12, poke: [0, 0], style: 'marque', wheel: 'twin', wing: { at: [0, 0.925, 2.16], rise: 0.07, tilt: [-0.16, -0.62] },
   hw: [[Z0, 0.5], [-1.9, 0.86], [-1.25, 0.955], [0, 0.893], [1.3, 0.982], [2.1, 0.9], [Z1, 0.8]], ys: [[Z0, 0.48], [-1.25, 0.77], [0, 0.752], [1.25, 0.858], [Z1, 0.892]], roof: [[-1.08, 0.8], [-0.2, 1.165], [0.3, 1.18], [0.5, 1.128], [1.7, 0.92]],
-  seat: { eye: [0.36, 0.95, 0.27], tip: 0.11, base: [0.735, -1.0], head: [1.06, -0.2], wb: 0.74, wt: 0.58, wheel: [0.36, 0.645, -0.17], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97, shy: true },
+  seat: { eye: [0.36, 0.95, 0.27], tip: 0.11, base: [0.735, -1.0], head: [1.06, -0.2], wb: 0.74, wt: 0.58, wheel: [0.36, 0.616, -0.17], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97, shy: true },
   opts: { rim: '#a7adb6', caliper: '#a80f18', bend: 1 }, tint: { ROSSO: '#9cc0dc' }, // silver wheels, and on the red the two stripes are pale blue
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, police, lin, lamps, shut } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RIM, CLOTH, CALIPER } = c, S = skin(), fine = q > 0.9; yield;
