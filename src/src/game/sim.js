@@ -321,7 +321,7 @@ export function createSim(opts = {}) {
   /** the other drivers' heads (racers.js): the level of the race, their plans, their mistakes. kind = 1 in your very first race, 0 after a few */
   const minds = createRacers({ S, emit, rnd: () => rnd(), profile, lineSpeed, wet: (d) => S.wetNow && !inTunnel(0, d), difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, known: () => cfg.form || 0, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
   function stepRivals(dt) {
-    if (S.hp > 0 && S.hp < 0.5 && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
+    if (S.hp > 0 && S.hp < 0.5 && mends() && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
     for (const R of S.rivals) {
       let pace = S.count > 0 ? 1 : S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d);
@@ -348,6 +348,7 @@ export function createSim(opts = {}) {
   const den = createDen({ S, input, emit, police, fill, near: (m) => near(m), still: (V) => still(V), bank: () => bank() }); // safe houses
 
   // ------------------------------------------------------------------ contact: two boxes, turned the way they really stand, sharing momentum (hits.js)
+  const mends = () => S.hp >= 0.15 || cfg.difficulty !== 'redline'; // on HARD a car that is nearly gone stays that way: there a wreck is a real ending
   function hurt(amount) {
     if (!rules().damage || mode !== 'play' || S.over || S.done) return 0;
     if (S.safe > 0) amount *= 0.25;
@@ -682,7 +683,7 @@ export function createSim(opts = {}) {
     if (S.slow > 0) S.slow = Math.max(0, S.slow - dt); // the engine runs the clock slower while this lasts
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * (0.6 + S.shake * 2));
     if (S.safe > 0) S.safe -= dt;
-    if (S.hp < 1 && !S.over && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(1, S.hp + dt * 0.03); // clean driving mends it
+    if (S.hp < 1 && mends() && !S.over && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(1, S.hp + dt * 0.03); // clean driving mends it
     if (mode !== 'play') { stepAttract(dt); return; }
 
     const B = S.B, R = rules(), W = WEATHER[cfg.weather] || WEATHER.clear;
