@@ -9,7 +9,7 @@ import { TAKE, PRE } from './road.js';
 const q = new URLSearchParams(location.search), mood = q.get('mood') || 'street', tall = q.get('shape') === 'tall', DUR = 27, FPS = 60, N = DUR * FPS;
 Object.assign(window.FILM, { mood, clock: 100 });
 Object.assign(CONFIG.QUALITY.high, { pixels: 1e9, samples: +(q.get('aa') || 4), mirror: +(q.get('mirror') || 0.5), bloom: 0.5, reach: 5000 });
-const g = createRedline(document.getElementById('c'), { mode: 'attract', view: 'chase', watch: true, config: { quality: 'high', time: mood === 'outrun' ? 'outrun' : 'tokyo', car: mood === 'outrun' ? 'vespera' : 'wedge', livery: 0, police: false, weather: 'clear', effects: 'full', glow: mood === 'outrun' ? 0 : 4 } });
+const g = createRedline(document.getElementById('c'), { mode: 'attract', view: 'chase', watch: true, config: { quality: 'high', time: mood === 'outrun' ? 'outrun' : 'tokyo', car: 'vespera', livery: 'white', police: false, weather: 'clear', effects: 'full', glow: mood === 'outrun' ? 0 : 4 } });
 g.pause();
 // how far along the take, in metres, and how fast: once round in DUR seconds, a breath quicker on the bridge
 const W = (Math.PI * 2) / DUR, V0 = TAKE / DUR, SW = 2.2, ST = 6, dist = (t) => V0 * t - (SW / W) * (Math.cos(W * (t - ST)) - Math.cos(-W * ST)), speed = (t) => V0 + SW * Math.sin(W * (t - ST));

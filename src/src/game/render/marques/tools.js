@@ -39,8 +39,8 @@ function write(c, p, d, text, w, gh, ink, slot, t = 0.0055, own = {}) { // own =
     c.m.surf((i, j) => [p[0] + d * (mix(X0 - ex, X1 + ex, i) + nx * (j * 2 - 1)), p[1] + mix(Y0 - ey, Y1 + ey, i) + ny * (j * 2 - 1), z], [0, 1], [0, 1], slot);
   }));
 }
-/** a plate that looks back, dark or light, with a raised edge and our own letters on it */
-export function plateText(c, p, text, w, h, slot, ink, own, t = 0.0048) { c.m.box(p[0], p[1], p[2], w, h, 0.01, slot); if (c.hi) { for (const s of [-1, 1]) { c.m.box(p[0], p[1] + s * (h / 2 - 0.008), p[2] + 0.006, w - 0.012, 0.0028, 0.002, ink); c.m.box(p[0] + s * (w / 2 - 0.008), p[1], p[2] + 0.006, 0.0028, h - 0.014, 0.002, ink); } write(c, p, 1, text, w * 0.94, h * 0.4, 0.0062, ink, t, own); } }
+/** a plate that looks back, dark or light, with a raised edge and our own letters on it . The letters stand 8 mm proud: some depth buffers are coarse and would let the plate eat them */
+export function plateText(c, p, text, w, h, slot, ink, own, t = 0.0048) { c.m.box(p[0], p[1], p[2], w, h, 0.01, slot); if (c.hi) { for (const s of [-1, 1]) { c.m.box(p[0], p[1] + s * (h / 2 - 0.008), p[2] + 0.012, w - 0.012, 0.0028, 0.004, ink); c.m.box(p[0] + s * (w / 2 - 0.008), p[1], p[2] + 0.012, 0.0028, h - 0.014, 0.004, ink); } write(c, p, 1, text, w * 0.94, h * 0.4, 0.0135, ink, t, own); } }
 /** a mirror on a thin arm */
 export function mirror(c, z, { y = 0.15, x = 0.08, w = 0.1, h = 0.055, slot = c.PAINT, arm = c.TRIM } = {}) {
   const X = c.hw(z) + x, Y = c.ys(z) + y, m = c.m; m.ball(X, Y, z, w, h, 0.07, slot, c.hi ? 16 : 8, c.hi ? 10 : 5); m.box(X, Y, z + 0.05, w * 1.55, h * 1.35, 0.018, c.LENS); m.tube([[c.hw(z) - 0.1, c.ys(z) - 0.01, z - 0.03, 0.016, 0.028], [X - w * 0.7, Y - h * 0.5, z - 0.005, 0.011, 0.024]], arm, 4, 6);

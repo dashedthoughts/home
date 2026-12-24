@@ -7,7 +7,7 @@ export const lensFor = (w, h) => (w / h < 0.9 ? { kind: 'tall', x: 0, y: 0.285, 
 /** how wide each picture is for its height */
 export const SHAPE = { wide: 2, low: 2.2, tall: 390 / 844 };
 /** the light of each place from the top of the picture to the bottom: what is there while the picture itself is still on its way */
-const TONE = { tokyo: ['#10131f', '#2a2433', '#1a1b23', '#121319'], suzuka: ['#12141f', '#2c2b35', '#22232a', '#17181d'], kite: ['#0b0f1f', '#1c2336', '#16181f', '#101217'], pass: ['#1c1210', '#3a231a', '#4a3a2e', '#3a2f27'] };
+const TONE = { tokyo: ['#3a2d30', '#50495c', '#46434c', '#2a2a33'], suzuka: ['#454343', '#474544', '#4c4641', '#2a2420'], kite: ['#0f0f1c', '#2c2829', '#3f3a3b', '#242122'], pass: ['#3a1e12', '#5c412e', '#857663', '#75634f'] };
 /** the still for a window. Both pictures are made with the same lens at the same height, so the middle of the lens in one has to lie on the middle in the other */
 export const stillFor = (map, w = window.innerWidth, h = window.innerHeight) => {
   const m = TONE[map] ? map : 'tokyo', L = lensFor(w, h), T = TONE[m];

@@ -1,5 +1,5 @@
 // KAZE (風): an ink-wash samurai journey. Host component: loop, menus, touch controls and the test hook.
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { createSim, step, DT, blankInput, setDifficulty } from './sim.js';
 import { botInput, makeBot } from './bot.js';
 import { Renderer, JP } from './render.js';
@@ -8,6 +8,11 @@ import { makeStore, DEFAULT_KEYS } from './save.js';
 import { Audio } from './audio.js';
 import { groundH } from './data.js';
 import { makePace } from '../pace.js';
+import { makeEdges } from '../edges.js';
+import GameBar from '../../components/GameBar.jsx';
+import TurnHint from '../../components/TurnHint.jsx';
+import { useAwake } from '../../lib/awake.js';
+import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
 import { makeGovern } from '../govern.js';
 import { CHAPTERS, HAIKU, DIFF, CHARMS, storyOf } from './data.js';
 
@@ -18,7 +23,7 @@ class Engine {
   constructor(cv, onUi, onExit) {
     this.cv = cv; this.onUi = onUi; this.onExit = onExit;
     this.store = makeStore(); this.settings = this.store.settings(); this.progress = this.store.progress(); this.haiku = this.store.haiku();
-    this.input = new Input(); this.input.setMap(this.settings.keys);
+    this.input = new Input(); if (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) this.input.mode = 'touch'; /* a phone, until a key or a pad says otherwise */ this.input.setMap(this.settings.keys);
     this.r = new Renderer(cv); this.audio = new Audio();
     this.screen = 'title'; this.manual = false; this.botOn = false; this.bot = makeBot({ secrets: true });
     this.I = blankInput(); this.acc = 0; this.last = 0; this.sig = '';
@@ -144,12 +149,14 @@ export default function Game({ onExit }) {
     const E = new Engine(cv, setUi, onExit); eng.current = E; E.root = el;
     E.input.attach(window);
     E.gov = makeGovern();
-    const fit = () => { const r = el.getBoundingClientRect(), top = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height)))); E.r.resize(r.width, r.height, E.gov.levels([top, 1.5, 1])); }; E.fit = fit;
-    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && ro.observe(el); window.addEventListener('resize', fit);
+    const edges = makeEdges(el);
+    const fit = () => { const r = el.getBoundingClientRect(), top = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height)))); E.r.edge = edges.read(); E.r.resize(r.width, r.height, E.gov.levels([top, 1.5, 1])); }; E.fit = fit;
+    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && (ro.observe(el), ro.observe(edges.el)); window.addEventListener('resize', fit);
     let raf = 0; const pace = makePace(), loop = (t) => { raf = requestAnimationFrame(loop); if (!pace(t)) return; try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
     if (!(typeof location !== 'undefined' && /noloop/.test(location.search))) raf = requestAnimationFrame(loop);
     const vis = () => { if (!document.hidden) { if (E.hushed) { E.hushed = false; E.audio.resume(); } } else if (E.screen === 'play') E.togglePause(); else if (!E.audio.paused) { E.hushed = true; E.audio.suspend(); } }; // hidden, the title's wind stops too
     document.addEventListener('visibilitychange', vis);
+    const offFull = onFull(() => { if (!isFull() && E.screen === 'play') E.togglePause(); }); // out of full screen is out of the fight for a moment
     const onTouch = (e) => { E.input.mode = 'touch'; E.emit(true); E.holdT = e.target && e.target.closest && e.target.closest('button') ? 0 : performance.now(); if (E.holdT && E.r.cine.on) E.r.cine.ask(); }, offTouch = () => { E.holdT = 0; };
     window.addEventListener('touchstart', onTouch, { passive: true }); window.addEventListener('touchend', offTouch); window.addEventListener('touchcancel', offTouch);
     // fonts used on the canvas (title cards, boss names, seal)
@@ -168,12 +175,12 @@ export default function Game({ onExit }) {
       start: (o) => E.newRun(o || {}), pause: () => { if (E.screen === 'play') E.togglePause(); }, resume: () => { E.manual = false; if (E.screen === 'pause') E.togglePause(); },
       screen: () => E.screen, go: (sc) => E.go(sc), render: () => E.draw(0.016, E.screen === 'play' ? 'play' : 'title'),
     };
-    return () => { cancelAnimationFrame(raf); ro && ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); window.removeEventListener('touchstart', onTouch); window.removeEventListener('touchend', offTouch); window.removeEventListener('touchcancel', offTouch); E.input.detach(); E.audio.dispose(); E.r.dispose(); if (window.__game && window.__game.engine === E) delete window.__game; };
+    return () => { cancelAnimationFrame(raf); ro && ro.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); offFull(); edges.remove(); window.removeEventListener('touchstart', onTouch); window.removeEventListener('touchend', offTouch); window.removeEventListener('touchcancel', offTouch); E.input.detach(); E.audio.dispose(); E.r.dispose(); if (window.__game && window.__game.engine === E) delete window.__game; };
   }, []);
   const E = eng.current;
   const act = useCallback((fn) => (e) => { e && e.preventDefault && e.preventDefault(); if (eng.current) { eng.current.audio.start(); fn(eng.current); force((x) => x + 1); } }, []);
-  const S = ui.screen;
-  return (
+  const S = ui.screen; useAwake(S === 'play');
+  return (<Finger.Provider value={!!E && E.input.mode === 'touch'}>
     <div className={`kz kz--${S}`} ref={stage}>
       <canvas className="kz__cv" ref={cvRef} aria-label="KAZE, an ink-wash samurai journey" />
       {E && S === 'title' && <Title E={E} act={act} onExit={onExit} />}
@@ -183,21 +190,24 @@ export default function Game({ onExit }) {
       {E && S === 'settings' && <Settings E={E} act={act} />}
       {E && S === 'controls' && <Controls E={E} act={act} />}
       {E && S === 'play' && <PlayLayer E={E} ui={ui} act={act} onExit={onExit} />}
-    </div>
+    </div></Finger.Provider>
   );
 }
 
-function Btn({ children, onClick, primary, autoFocus, ...rest }) { return <button type="button" className={`kz-btn${primary ? ' kz-btn--p' : ''}`} onClick={onClick} autoFocus={autoFocus} {...rest}>{children}</button>; }
-function Panel({ children, wide, title, jp }) { return <div className={`kz-panel${wide ? ' kz-panel--wide' : ''}`} role="dialog" aria-label={title}>{(title || jp) && <h2 className="kz-h"><span lang="ja">{jp}</span>{title}</h2>}{children}</div>; }
+// a finger needs no focus: it would only scroll the panel and mark a word nobody chose. Keys and pads start on the first one
+const Finger = createContext(false);
+function Btn({ children, onClick, primary, autoFocus, ...rest }) { const finger = useContext(Finger); return <button type="button" className={`kz-btn${primary ? ' kz-btn--p' : ''}`} onClick={onClick} autoFocus={autoFocus && !finger} {...rest}>{children}</button>; }
+function Panel({ children, foot, wide, title, jp }) { return <div className={`kz-panel${wide ? ' kz-panel--wide' : ''}`} role="dialog" aria-label={title}>{(title || jp) && <h2 className="kz-h"><span lang="ja">{jp}</span>{title}</h2>}{children && <div className="kz-body">{children}</div>}{foot}</div>; } // the title and the foot stay, what is between them scrolls
 
 // A menu is a column of italic words; one short ink dash slides to the word under the pointer or the focus.
+const Way = ({ E, onExit }) => <GameBar sound={!E.settings.muted} onSound={(on) => { E.audio.start(); E.setSettings({ muted: !on }); }} onExit={onExit} />;
 function Menu({ children, label, className = '' }) {
   const ref = useRef(null), dash = useRef(null);
-  const place = (el) => { const r = ref.current, d = dash.current; if (!r || !d || !el || !el.closest) return; const b = el.closest('button'); if (!b || b.disabled || !r.contains(b)) return; d.style.transform = `translateY(${b.offsetTop + b.offsetHeight / 2}px)`; d.style.opacity = '0.88'; };
+  const place = (el) => { const r = ref.current, d = dash.current; if (!r || !d || !el || !el.closest) return; const b = el.closest('button'); if (!b || b.disabled || !r.contains(b)) return; if (b.closest('.gamebar')) { d.style.opacity = '0'; return; } d.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop + b.offsetHeight / 2}px)`; d.style.opacity = '0.88'; };
   useEffect(() => { const r = ref.current; if (!r) return; const a = document.activeElement; place(a && r.contains(a) ? a : r.querySelector('button:not([disabled])')); });
   const key = (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const bs = [...ref.current.querySelectorAll('button:not([disabled])')]; if (!bs.length) return; const i = bs.indexOf(document.activeElement); const n = bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1) + (i < 0 ? 1 : 0)) % bs.length]; e.preventDefault(); n.focus(); };
   const back = () => { const r = ref.current, a = document.activeElement; if (r && a && r.contains(a)) place(a); };
-  return <nav ref={ref} className={`kz-menu ${className}`} aria-label={label} onFocus={(e) => place(e.target)} onMouseOver={(e) => place(e.target)} onMouseLeave={back} onKeyDown={key}><span className="kz-dash" ref={dash} aria-hidden="true" />{children}</nav>;
+  return <nav ref={ref} className={`kz-menu ${className}`} aria-label={label} onFocus={(e) => place(e.target)} onPointerOver={(e) => { if (e.pointerType === 'mouse') place(e.target); }} onMouseLeave={back} onKeyDown={key}><span className="kz-dash" ref={dash} aria-hidden="true" />{children}</nav>;
 }
 // ink rings drawn around the ronin's feet on the title, placed from the renderer's camera
 function Rings({ E }) {
@@ -219,58 +229,61 @@ function Title({ E, act, onExit }) {
         <Btn onClick={act((e) => e.go('scroll'))} aria-label={`Scroll of haiku${E.haiku.length ? `, ${E.haiku.length} kept` : ''}`}>Haiku{E.haiku.length ? <small>{E.haiku.length}</small> : null}</Btn>
         <Btn onClick={act((e) => e.go('settings'))} aria-label={`Settings, difficulty ${DIFF[E.settings.difficulty].name}`}>Settings</Btn>
         <Btn onClick={act((e) => e.go('controls'))}>Controls</Btn>
-        <Btn onClick={() => onExit && onExit()} aria-label="Return to the city">Leave</Btn>
+        <Way E={E} onExit={onExit} />
       </Menu>
-      <p className="kz-rotate">Best played in landscape.</p>
+      <TurnHint />
     </div>
   </>);
 }
 function Chapters({ E, act }) {
   const max = E.progress.finished ? 4 : E.progress.maxChapter;
-  return (<div className="kz-veil"><Panel title="Chapters" jp="章"><Menu label="Chapters">{CHAPTERS.map((c, i) => <Btn key={c.key} autoFocus={i === 0} disabled={i > max} onClick={act((e) => e.newRun({ chapter: i, checkpoint: 0, noPrologue: i > 0 }))}><span className="kz-chj" lang="ja">{c.jp}</span>{c.en}</Btn>)}<Btn onClick={act((e) => e.go('title'))}>Back</Btn></Menu></Panel></div>);
+  return (<div className="kz-veil"><Panel title="Chapters" jp="章" foot={<Menu label="Chapters" className="kz-menu--long">{CHAPTERS.map((c, i) => <Btn key={c.key} autoFocus={i === 0} disabled={i > max} onClick={act((e) => e.newRun({ chapter: i, checkpoint: 0, noPrologue: i > 0 }))}><span className="kz-chj" lang="ja">{c.jp}</span>{c.en}</Btn>)}<Btn onClick={act((e) => e.go('title'))}>Back</Btn></Menu>} /></div>);
 }
 function ScrollView({ E, act }) {
   const list = E.haiku.slice().reverse();
-  return (<div className="kz-veil"><Panel wide title="Scroll of haiku" jp="句">
+  return (<div className="kz-veil"><Panel wide title="Scroll of haiku" jp="句" foot={<Menu label="Scroll"><Btn autoFocus onClick={act((e) => e.go('title'))}>Back</Btn></Menu>}>
     {list.length ? <div className="kz-scroll">{list.map((h, i) => <figure key={i} className="kz-poem"><figcaption lang="ja">{h.jp}</figcaption>{h.lines.map((l, j) => <p key={j}>{l}</p>)}<small>{CHAPTERS[h.ch].en}</small></figure>)}</div> : <p className="kz-muted">Empty for now. There is one place to sit in every chapter; the wind knows where.</p>}
-    {E.progress.charms.length > 0 && <p className="kz-muted">Charms: {E.progress.charms.map((c) => CHARMS[c].name).join(', ')}.</p>}
-    <Menu label="Scroll"><Btn autoFocus onClick={act((e) => e.go('title'))}>Back</Btn></Menu></Panel></div>);
+    {E.progress.charms.length > 0 && <p className="kz-muted">Charms: {E.progress.charms.map((c) => CHARMS[c].name).join(', ')}.</p>}</Panel></div>);
 }
 function Pause({ E, act, onExit }) {
-  return (<div className="kz-veil"><Panel title="Paused" jp="休">
-    <Menu label="Paused"><Btn primary autoFocus onClick={act((e) => e.togglePause())}>Resume</Btn>
+  return (<div className="kz-veil"><Panel title="Paused" jp="休" foot={<Menu label="Paused" className="kz-menu--long"><Btn primary autoFocus onClick={act((e) => e.togglePause())}>Resume</Btn>
       <Btn onClick={act((e) => e.go('controls'))}>Controls</Btn><Btn onClick={act((e) => e.go('settings'))}>Settings</Btn>
       <Btn onClick={act((e) => { const s = e.s; e.newRun({ chapter: s.ch, checkpoint: s.cp, noPrologue: true, difficulty: e.newDiff || s.diff }); })}>Return to the last shrine</Btn>
       <Btn onClick={act((e) => e.toTitle(e.s.ch))}>Title screen</Btn>
-      <Btn onClick={() => onExit && onExit()}>Exit to the arcade</Btn></Menu></Panel></div>);
+      <Way E={E} onExit={onExit} /></Menu>} /></div>);
 }
 function Settings({ E, act }) {
   const st = E.settings, P = E.progress; const diffs = ['story', 'blade'].concat(P.lethal ? ['lethal'] : []);
   const slider = (k, label) => <label className="kz-row"><span>{label}</span><input type="range" min="0" max="1" step="0.05" value={st[k]} onChange={(e) => { E.setSettings({ [k]: +e.target.value }); }} /></label>;
-  return (<div className="kz-veil"><Panel title="Settings" jp="設定">
-    <div className="kz-row"><span>Difficulty</span><div className="kz-seg">{diffs.map((d) => <button type="button" key={d} className={st.difficulty === d ? 'is-on' : ''} aria-pressed={st.difficulty === d} onClick={act((e) => e.setSettings({ difficulty: d }))}>{DIFF[d].name}</button>)}</div></div>
+  return (<div className="kz-veil"><Panel title="Settings" jp="設定" foot={<Menu label="Settings"><Btn autoFocus onClick={act((e) => e.go(e.prevScreen || 'title'))}>Back</Btn></Menu>}>
+    <div className="kz-row kz-row--all"><span>Difficulty</span><div className="kz-seg">{diffs.map((d) => <button type="button" key={d} className={st.difficulty === d ? 'is-on' : ''} aria-pressed={st.difficulty === d} onClick={act((e) => e.setSettings({ difficulty: d }))}>{DIFF[d].name}</button>)}</div></div>
     <p className="kz-muted">{E.screen === 'settings' && E.prevScreen === 'pause' ? 'A new difficulty applies from the next chapter or shrine.' : 'Story widens every window. Lethal unlocks after the ending.'}</p>
     {slider('volume', 'Volume')}{slider('music', 'Music')}{slider('sfx', 'Effects')}
     <label className="kz-row"><span>Sound</span><input type="checkbox" checked={!st.muted} onChange={(e) => E.setSettings({ muted: !e.target.checked })} /></label>
-    <label className="kz-row"><span>Reduced effects</span><input type="checkbox" checked={E.reduced()} onChange={(e) => E.setSettings({ reduced: e.target.checked })} /></label>
-    <Menu label="Settings"><Btn autoFocus onClick={act((e) => e.go(e.prevScreen || 'title'))}>Back</Btn></Menu></Panel></div>);
+    <label className="kz-row"><span>Reduced effects</span><input type="checkbox" checked={E.reduced()} onChange={(e) => E.setSettings({ reduced: e.target.checked })} /></label></Panel></div>);
 }
+// the same page for a thumb: what is on the glass and what it does
+const HANDS = [
+  ['Stick', 'Left and right to walk, up to jump.'], ['Cut', 'A quick cut. Tap again to go on.'], ['Heavy', 'Slow, and it breaks a guard.'], ['Parry', 'Tap on the white glint. Hold to guard.'],
+  ['Dodge', 'A roll, for the dark glint.'], ['The red circle', 'Calls the wind. It turns into Bow, Sit, Take and Focus.'], ['Focus', 'Hold it, and let go when he draws.'], ['Heal', 'It appears when you are hurt.'],
+];
 function Controls({ E, act }) {
-  const [wait, setWait] = useState(null);
+  const [wait, setWait] = useState(null), finger = useContext(Finger);
   const map = E.input.map;
   useEffect(() => () => { E.input.capture = null; }, []);
   const remap = (a) => { setWait(a); E.input.capture = (code) => { E.input.capture = null; setWait(null); if (code !== 'Escape') { const keys = Object.assign({}, E.settings.keys || {}, { [a]: [code, ...(DEFAULT_KEYS[a].slice(1))] }); E.setSettings({ keys }); } }; };
   const rows = ACTIONS.filter((a) => a !== 'down');
-  return (<div className="kz-veil"><Panel wide title="Controls" jp="操作">
+  const back = <Btn autoFocus onClick={act((e) => e.go(e.prevScreen || 'title'))}>Back</Btn>;
+  if (finger) return (<div className="kz-veil"><Panel wide title="Controls" jp="操作" foot={<Menu label="Controls">{back}</Menu>}><dl className="kz-hands">{HANDS.map(([n, t]) => <div key={n}><dt>{n}</dt><dd>{t}</dd></div>)}</dl></Panel></div>);
+  return (<div className="kz-veil"><Panel wide title="Controls" jp="操作" foot={<Menu label="Controls" className="kz-menu--row">{back}<Btn onClick={act((e) => e.setSettings({ keys: null }))}>Reset keys</Btn></Menu>}>
     <div className="kz-ctl">{rows.map((a) => <div className="kz-ctl__r" key={a}><span>{ACTION_LABEL[a]}</span><button type="button" className={`kz-key${wait === a ? ' is-wait' : ''}`} onClick={() => remap(a)} aria-label={`Change key for ${ACTION_LABEL[a]}`}>{wait === a ? 'Press a key' : keyName(map[a][0])}</button></div>)}</div>
-    <p className="kz-muted">Parry also on right mouse. Heavy while guarding spends one resolve for a counter that cannot fail. Pad: X cut, Y heavy, RB parry, B dodge, A jump and interact, LT focus, LB wind, Down heal, right stick press changes weapon. Touch: stick on the left, four buttons on the right, ◎ for the context action.</p>
-    <Menu label="Controls" className="kz-menu--row"><Btn autoFocus onClick={act((e) => e.go(e.prevScreen || 'title'))}>Back</Btn><Btn onClick={act((e) => e.setSettings({ keys: null }))}>Reset keys</Btn></Menu></Panel></div>);
+    <p className="kz-muted">Parry also on right mouse. Heavy while guarding spends one resolve for a counter that cannot fail. Pad: X cut, Y heavy, RB parry, B dodge, A jump and interact, LT focus, LB wind, Down heal, right stick press changes weapon.</p></Panel></div>);
 }
 
 function PlayLayer({ E, ui, act, onExit }) {
   const s = E.s;
   return (<>
-    <button type="button" className={`kz-pausebtn${ui.cine || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>
+    {ui.phase !== 'fin' && <button type="button" className={`kz-pausebtn${ui.cine || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>}
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
     {(ui.phase === 'narr' || ui.phase === 'ending') && <Story E={E} s={s} key={ui.phase + s.ch + (s.prologue ? 'p' : '')} />}
     {ui.phase === 'credits' && <Credits E={E} />}
@@ -292,14 +305,15 @@ function Story({ E, s }) {
   </div>);
 }
 function HaikuPanel({ E, hk, act }) {
+  const finger = useContext(Finger);
   const H = HAIKU[hk.ch];
   const choose = (i) => act((e) => { e.input.script.choose = i + 1; setTimeout(() => { e.input.script.choose = 0; }, 120); });
   return (<div className="kz-haiku" role="dialog" aria-label="Compose a haiku">
     <h2 className="kz-h"><span lang="ja">{H.jp}</span>{H.en}</h2>
     <div className="kz-haiku__poem">{hk.picks.map((k, i) => <p key={i}>{H.lines[i][k]}</p>)}{!hk.done && <p className="kz-haiku__blank">…</p>}</div>
-    {!hk.done ? <div className="kz-haiku__opts">{H.lines[hk.step].map((l, i) => <button type="button" key={i} className="kz-opt" onClick={choose(i)} autoFocus={i === 0}><b>{i + 1}</b>{l}</button>)}</div>
+    {!hk.done ? <div className="kz-haiku__opts">{H.lines[hk.step].map((l, i) => <button type="button" key={i} className="kz-opt" onClick={choose(i)} autoFocus={i === 0 && !finger}><b>{i + 1}</b>{l}</button>)}</div>
       : <div className="kz-stack"><p className="kz-muted">Kept in your scroll.</p><Menu label="Rise"><Btn primary autoFocus onClick={act((e) => { e.input.script.confirm = true; setTimeout(() => { e.input.script.confirm = false; }, 120); })}>Rise</Btn></Menu></div>}
-    {!hk.done && <p className="kz-muted">Choose with 1, 2, 3. Dodge to stand up.</p>}
+    {!hk.done && (E.input.mode === 'touch' ? <button type="button" className="kz-up" onClick={act((e) => { e.input.script.dodge = true; setTimeout(() => { e.input.script.dodge = false; }, 120); })}>Stand up</button> : <p className="kz-muted">Choose with 1, 2, 3. Dodge to stand up.</p>)}
   </div>);
 }
 function Credits({ E }) {
@@ -315,9 +329,8 @@ function Credits({ E }) {
 function Fin({ E, act, onExit }) {
   return (<div className="kz-veil"><Panel title="The road ends here" jp="終">
     <p className="kz-muted">Lethal is now open: tighter windows, two cuts and you fall.</p>
-    <Menu label="The road ends"><Btn primary autoFocus onClick={() => onExit && onExit()}>Return to the city</Btn>
-      <Btn onClick={act((e) => { e.setSettings({ difficulty: 'lethal' }); e.newRun({ chapter: 0, checkpoint: 0, difficulty: 'lethal', fresh: true }); })}>Walk it again on Lethal</Btn>
-      <Btn onClick={act((e) => e.toTitle(4))}>Title screen</Btn></Menu></Panel></div>);
+    <Menu label="The road ends"><Btn primary autoFocus onClick={act((e) => { e.setSettings({ difficulty: 'lethal' }); e.newRun({ chapter: 0, checkpoint: 0, difficulty: 'lethal', fresh: true }); })}>Walk it again on Lethal</Btn>
+      <Btn onClick={act((e) => e.toTitle(4))}>Title screen</Btn><Way E={E} onExit={onExit} /></Menu></Panel></div>);
 }
 
 // Touch: a stick on the left, four buttons on the right, a context button above them.
