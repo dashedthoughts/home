@@ -77,7 +77,7 @@ export function tailOf(c) {
       if (hi) for (const q of [q0, q1]) m.surf((d, y) => G(q, y, d), [0.0325, 0.05], [y0 - 0.004, y1 + 0.004], RUBBER); };
     const row = (y0, y1, cells) => cells.forEach(([x0, x1, slot, base]) => pane(x0 > 1.2 ? x0 : qOf(x0), x1 > 1.2 ? x1 : qOf(x1), y0, y1, slot, base));
     row(0.654, 0.731, [[0.552, 0.664, RIM, 0.1], [0.671, 0.768, AMBER, 0.14], [0.775, 0.868, AMBER, 0.15], [0.875, END, AMBER, 0.16]]);
-    row(0.553, 0.647, [[0.552, 0.664, TAIL, 0.11], [0.671, 0.768, TAIL, 0.105], [0.775, 0.868, TAIL, 0.105], [0.875, END, TAIL, 0.11]]); { const p = F(0.74, 0.6); lamps.tail.push([p[0], p[1], p[2]]); }
+    row(0.553, 0.647, [[0.552, 0.664, TAIL, 0.085], [0.671, 0.768, TAIL, 0.08], [0.775, 0.868, TAIL, 0.08], [0.875, END, TAIL, 0.085]]); { const p = F(0.74, 0.6); lamps.tail.push([p[0], p[1], p[2]]); }
     if (hi) { m.surf((x, y) => G(x, y, 0.033), [0.542, 0.552], [FOOT, TOP], RUBBER); m.surf((x, y) => G(x, y, 0.034), [0.552, ...CORNER, END], [0.6435, 0.6575], RUBBER); } // the frame between the glasses
     // five flat blades in front of all that, matt black, standing a finger proud of the paint, and a post at each end that holds them
     const q1 = QS + 0.02, J = [...face_(0, FX, 9), ...CORNER.slice(1), q1], w = walk([[0.026, 0.0056], [-0.006, 0.0056], [-0.006, -0.0056], [0.026, -0.0056]]);
