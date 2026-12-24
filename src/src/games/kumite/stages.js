@@ -1,7 +1,7 @@
 // NEON KUMITE · three Tokyo night stages, painted in code. Every sign is an invented shop or a plain word in correct Japanese.
 //   viaduct: brick arches under the Shimbashi tracks, bars inside the arches, a train going over.
 //   alley:   the underpass in the rain: one great arch with a road through it, cold, one small lamp. (Its old lantern alley is the fallback drawing.)
-//   roof:    a helipad above Hamamatsucho, the tower and the city all round.
+//   roof:    a helipad above Hamamatsucho, a round water tank and the city all round.
 // Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
 // Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
 import { mixc as mix } from './cards.js';
