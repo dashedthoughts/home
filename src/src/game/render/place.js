@@ -38,7 +38,7 @@ function* build(P, lite, quality) {
   const S = structBatch(), F = facadeBatch(), G = signBatch();
   yield* named('road', buildTrack(S, G, atlas, (m) => { add(m); if (m.userData.cone) { P.cones = m; hideInMirror.push(m); } if (m.userData.road) { hideInMirror.push(m); statics.push(m); } if (m.userData.race) P.race = m; }));
   const roads = root.children.filter((m) => m.userData.road);
-  const together = function* (list) { P.bundles.push(...(yield* bundle(list, (m) => { root.add(m); }))); }, tilesOf = (g) => { const l = []; g.traverse((m) => { if (m.userData.static || m.userData.tiled) l.push(m); }); return l; };
+  const together = function* (list, to = root) { P.bundles.push(...(yield* bundle(list, (m) => { to.add(m); }))); }, tilesOf = (g) => { const l = []; g.traverse((m) => { if (m.userData.static || m.userData.tiled) l.push(m); }); return l; };
   const city = yield* named('city', buildCity({ S, F, G, atlas, add, addStatic, addBatch, detail: 1, lite, phone: isPhone(), quality, acts: !lite && !P.one })); P.tick = city.tick; P.city = city; if (city.air) P.textures.push(city.air.tex);
   if (city.yard) yield* named('bundles', together(roads));
   const signs = () => { if (!city.signs) return; P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } }; if (!city.more) signs(); // what a passing car can see itself lit by
@@ -62,7 +62,7 @@ function* build(P, lite, quality) {
     const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); if (city.yard) yield* named('bundles', together(tilesOf(root).filter((m) => !m.userData.tile))); P.half = true; yield 'half';
     on = P.rest; root.add(P.rest, P.old); yield* city.more(); for (const [b, m] of waiting) { yield* named('tiles', b.sofar(m, addStatic, away)); b.cells.clear(); } away(P.beacons); P.beacons = beacons(); yield; signs(); yield; P.glow = city.glow(); yield; P.rest.updateMatrixWorld(true);
   }
-  if (city.yard) yield* named('bundles', together((city.more ? tilesOf(P.rest) : tilesOf(root)).filter((m) => !m.userData.tile)));
+  if (city.yard) yield* named('bundles', together((city.more ? tilesOf(P.rest) : tilesOf(root)).filter((m) => !m.userData.tile), city.more ? P.rest : root)); // those of the streets come and go with the streets
   if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands
 }
 
