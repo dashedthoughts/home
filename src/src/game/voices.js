@@ -46,10 +46,12 @@ export function pulses(v, soft = false) {
   let seed = soft ? 7321 : 1931; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, AIR = 8192, air = new Float32Array(AIR), torn = new Float32Array(len);
   for (let i = 0, y = 0; i < AIR; i++) air[i] = y += (rnd() * 2 - 1 - y) * 0.3; for (let i = 0; i < len; i++) torn[i] = rasp * (shape[i] + 0.25 * Math.exp(-i / tail));
   const own = v.fire.map(() => [1 + (rnd() * 2 - 1) * v.own * 1.5, ((rnd() * 2 - 1) * v.own * 24 * STEPS) / 720]); // [how hard, how late]
+  const long = new Float32Array(n + len); // the end is folded back over the beginning, so the loop closes on itself
   for (let c = 0; c < LAPS; c++) for (let q = 0; q < v.fire.length; q++) {
-    const [when, w] = v.fire[q], at = Math.round((c + when) * STEPS + own[q][1] + (rnd() - 0.5) * rough * 8) + n * 2, a = w * own[q][0] * (1 + (rnd() - 0.5) * 2 * rough), from = Math.floor(rnd() * AIR);
-    for (let i = 0; i < len; i++) out[(at + i) % n] += a * (shape[i] + torn[i] * air[(from + i) & 8191]);
+    const [when, w] = v.fire[q], at = (Math.round((c + when) * STEPS + own[q][1] + (rnd() - 0.5) * rough * 8) + n) % n, a = w * own[q][0] * (1 + (rnd() - 0.5) * 2 * rough), from = Math.floor(rnd() * AIR);
+    for (let i = 0; i < len; i++) long[at + i] += a * (shape[i] + torn[i] * air[(from + i) & 8191]);
   }
+  for (let i = 0; i < n + len; i++) out[i < n ? i : i - n] += long[i];
   let last = out[n - 1]; for (let i = 0; i < n; i++) { const x = out[i]; out[i] = x - 0.955 * last; last = x; } // what leaves the end of a pipe is how fast the flow changes, not the flow: the overtones come forward
   let m = 0, p = 0; for (const s of out) m += s; m /= n; for (let i = 0; i < n; i++) { out[i] -= m; p += out[i] ** 2; } p = 0.25 / Math.sqrt(p / n); for (let i = 0; i < n; i++) out[i] *= p; // no steady pressure, and every loop as strong as the next
   return out;

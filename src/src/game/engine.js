@@ -321,7 +321,7 @@ export function createRedline(canvas, opts = {}) {
   const rate = (S) => (fx.pace = Math.min(1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag))); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
   // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
   let opening = null; const shut3 = () => { if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
-  function sweep(dt) { const n = sim.S.rivals.length, i = who(opening.t, n); if (i < 0) { shut3(); return; } if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
+  function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
   function advanceSim(dt) { fx.flag = flag < 0 ? 0 : Math.min(1, flag / 2.2); if (opening && fx.view !== 'showroom') { pace.hold(); sweep(dt); return; } if (fx.view === 'showroom' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
   let laying = null, aimed = ''; // another map, being laid from the menu

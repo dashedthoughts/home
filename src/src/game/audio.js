@@ -44,7 +44,7 @@ export function createAudio() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); // three seconds: one was short enough to hear it come round again
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    buildCar();
+    buildCar(); later(warm);
     apply();
     return true;
   }
@@ -65,12 +65,15 @@ export function createAudio() {
     E.jet = G(0, sfxBus); { const n = loop(1.3); n.connect(F('bandpass', 2300, 0.8, E.jet)); n.connect(F('lowpass', 210, 0.7, G(1.6, E.jet))); }
     E.wall = G(0, sfxBus); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
   }
-  // another car: its two loops take the place of the old ones, which fade out first. Made once for each engine, and kept
-  const loops = new Map();
+  // the loops are made one at a time while nothing is going on, from the first touch in the garage on, and kept: at the lights they are there
+  const loops = new Map(), later = (f) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
+  function loopOf(id, soft) { const k = id + soft; if (!loops.has(k)) { const b = ac.createBuffer(1, STEPS * LAPS, ac.sampleRate); b.getChannelData(0).set(pulses(VOICES[id], soft)); loops.set(k, b); } return loops.get(k); }
+  function warm() { if (!ac) return; for (const id in VOICES) for (const soft of [false, true]) if (!loops.has(id + soft)) { loopOf(id, soft); later(warm); return; } }
+  // another car: its two loops take the place of the old ones, which fade out first
   function seat(id) {
-    const v = VOICES[id], t = ac.currentTime; if (!loops.has(id)) loops.set(id, [false, true].map((soft) => { const b = ac.createBuffer(1, STEPS * LAPS, ac.sampleRate); b.getChannelData(0).set(pulses(v, soft)); return b; }));
+    const v = VOICES[id], t = ac.currentTime;
     for (const { n, g } of E.run || []) { g.gain.setTargetAtTime(0, t, 0.01); n.stop(t + 0.08); }
-    E.run = loops.get(id).map((b) => { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = b; n.loop = true; g.gain.value = 0; n.connect(g); g.connect(E.mix); n.playbackRate.value = (cycleHz(v, 0.15) * STEPS) / ac.sampleRate; n.start(t); return { n, g }; });
+    E.run = [false, true].map((soft) => { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = loopOf(id, soft); n.loop = true; g.gain.value = 0; n.connect(g); g.connect(E.mix); n.playbackRate.value = (cycleHz(v, 0.15) * STEPS) / ac.sampleRate; n.start(t); return { n, g }; });
     v.pipe.forEach(([f, q, db], i) => { const p = E.pipe[i]; p.frequency.setTargetAtTime(f, t, 0.01); p.Q.setTargetAtTime(q, t, 0.01); p.gain.setTargetAtTime(db, t, 0.01); });
     E.popN.playbackRate.setTargetAtTime(id === 'bike' ? 1.5 : id === 'wedge' ? 0.8 : 1, t, 0.01); E.v = v; E.id = id; E.spool = 0;
   }
@@ -79,7 +82,7 @@ export function createAudio() {
     if (t - E.lifted < 0.5) return; E.lifted = t; const g = E.pops.gain, k = 0.5 * v.crackle * Math.max(0, rpm - 0.4) / 0.6; g.cancelScheduledValues(t); if (k > 0.004) { g.setTargetAtTime(k, t + 0.05, 0.02); g.setTargetAtTime(0, t + 0.45, 0.32); }
     breathe(v);
   }
-  function breathe(v) { const k = E.spool; if (!v.dump || k < 0.45) return; E.spool = 0.1; if (v.dump === 1) noise(0.24, 0.11 * k, 5200, 1500, 'bandpass', 0.02); else for (let i = 0; i < 6; i++) noise(0.035, 0.2 * k * (1 - i * 0.13), 3000 - i * 260, 1300, 'bandpass', 0.02 + i * (0.036 + i * 0.0025)); }
+  function breathe(v, half = 1) { const k = E.spool * half; if (!v.dump || E.spool < 0.45) return; E.spool = 0.1; if (v.dump === 1) noise(0.24, 0.11 * k, 5200, 1500, 'bandpass', 0.02); else for (let i = 0; i < 6; i++) noise(0.035, 0.2 * k * (1 - i * 0.13), 3000 - i * 260, 1300, 'bandpass', 0.02 + i * (0.036 + i * 0.0025)); }
 
   function apply() {
     if (!ac) return;
@@ -163,7 +166,7 @@ export function createAudio() {
     tunnel(on) {
       if (!ac || on === inTunnel) return;
       inTunnel = on;
-      echoSend.gain.setTargetAtTime(on ? 0.5 : 0, ac.currentTime, 0.12);
+      echoSend.gain.setTargetAtTime(on ? 0.4 : 0, ac.currentTime, 0.12);
     },
     /** every frame: revs 0..1, load 0..1, speed m/s, slide 0..1, which car (voices.js), and what else is going on */
     drive(d) {
@@ -173,9 +176,9 @@ export function createAudio() {
       const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
+      set(E.out.gain, v.gain * (0.08 + 0.022 * d.load + 0.015 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
-      if (cut && !E.shift && v.box !== 'snap') breathe(v); E.shift = d.shift;
+      if (cut && !E.shift && v.box !== 'snap') breathe(v, 0.5); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
       if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * d.V : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0);
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); if (d.slide) { const f = (820 + d.V * 5 + d.slide * 170) * (1 + 0.05 * Math.sin(t * 9.1) + 0.035 * Math.sin(t * 23.7)); set(E.tyreF.frequency, f, 0.03); set(E.tyreF2.frequency, f * 1.52, 0.03); } // rubber catches and lets go: the cry wanders, and its overtone goes with it
