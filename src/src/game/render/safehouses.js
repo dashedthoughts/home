@@ -165,6 +165,8 @@ export function createHouses(scene, { glows, pools }) {
     level(root, S) { const K = S.house, f = K.floor, Y = cur(S).o.y + LIFT + 0.02; root.position.y = mix(root.position.y, Y, f); root.rotation.x *= 1 - f; root.rotation.z *= 1 - f; root.userData.roll = (root.userData.roll || 0) * (1 - f); },
     /** the light a car stands in: under the tubes inside, the street's own outside */
     light(m, S) { const f = S.house.floor, on = list[S.house.i]?.power ?? 1; if (f < 0.05) return; m.uLamp.value = mix(m.uLamp.value, 0.17 + 0.78 * on, f); m.uRc.value.lerp(WARM, f * 0.8); m.uEnv.value.x *= 1 - f * (0.97 - 0.17 * on); if (f > 0.9) { m.uSt.value = on > 0.5 ? 0 : 1; for (const c of m.uSgC.value) c.setScalar(0); m.uEnv.value.w = on > 0.5 ? 0.6 : 0; } },
+    /** your own lamps, 1 = on: they go out with the tubes and stay out until the street is quiet */
+    lamps(S) { const K = S.house; return K.phase !== 'held' || !K.chase ? 1 : K.t < DARK ? clamp(1 - (K.t - 0.12) / 0.14, 0, 1) : clamp((K.t - DARK - 0.45) / 0.1, 0, 1); },
     /** is this place inside a house? Then no rain falls there */
     roofed(p, S) { const K = S.house; if (!K) return false; const h = cur(S), x = p.x - h.o.x, z = p.z - h.o.z, u = (x * Math.cos(h.o.h) + z * Math.sin(h.o.h)) * h.side, a = x * Math.sin(h.o.h) - z * Math.cos(h.o.h); return Math.abs(a) < BAY && u > h.door && u < h.door + DEEP; },
     /**

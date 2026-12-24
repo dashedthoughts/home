@@ -172,6 +172,11 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     else { shadow(R, w * 1.5, v.L * 1.24, 0.55); shadow(R, w * 1.2, v.L * 1.06, 0.95); shadow(R, w * 1.08, v.L * 1.02, 0.9); }
     for (const q of v.wheels) { W3.set(q.hub.position.x, 0.014, q.hub.position.z).applyMatrix4(R.matrixWorld); shades.add(W3.x, W3.y, W3.z, v.bike ? 0.46 : v.tw * 2.3, BLACK, (v.bike ? 0.9 : 1) * (v.tip ? clamp(1 - Math.abs(v.tip) * (q.front === v.tip > 0 ? 9 : 0), 0, 1) : 1), v.wr * (v.bike ? 2.6 : 2.1), -R.rotation.y, R.rotation.x, R.userData.roll || 0); }
   }
+  let out = null; /** your own lamps, 1 = on .. 0 = out: nobody hides with the headlamps burning. Handed back as they were */
+  function douse(k) {
+    if (out && (k >= 1 || out.car !== me)) { out.m[SLOT.HEAD].w = out.head; out.m[SLOT.DRL].w = out.drl; out = null; } if (k >= 1) return;
+    const m = me.mat.uniforms.uMt.value; out ||= { car: me, m, head: m[SLOT.HEAD].w, drl: m[SLOT.DRL].w }; m[SLOT.HEAD].w = Math.max(0.02, out.head * k); m[SLOT.DRL].w = Math.max(0.02, out.drl * k); m[SLOT.TAIL].w *= 0.05 + 0.95 * k;
+  }
   function tails(v, k, near) { // tail lamps and head lamps as soft light
     plant(v);
     { let a = 0, y = 0, z = 0; const T = v.lamps.tail; for (const p of T) { a += Math.abs(p[0]) / T.length; y += p[1] / T.length; z = Math.max(z, p[2]); } for (const s of v.bike ? [0] : [-1, 1]) { W3.set(a * s, y, z + 0.04).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.42 + 0.34 * k, RED, 0.12 + 0.13 * k); } } // one small halo a side: the lamp itself burns, and the paint beside it keeps its colour
@@ -278,9 +283,9 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt, B.wr * dt, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
     me.ride(me.leanNow);
-    light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); if (me.root.visible) tails(me, S.brakeLight ? 1 : 0.12, true); else me.root.updateMatrixWorld();
+    light(me, path, s, S.x, S); if (S.house) houses.light(me.mat.uniforms, S); me.brake(S.brakeLight ? 1 : 0); const lit = S.house ? houses.lamps(S) : 1; if (lit < 1 || out) douse(lit); if (!me.root.visible) me.root.updateMatrixWorld(); else if (lit > 0.5) tails(me, S.brakeLight ? 1 : 0.12, true); else plant(me);
     // its headlights
-    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = 1 - U.uDay.value * 0.7;
+    const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit;
     const gl = GLOWS[cfg.glow]; if (gl && gl.color) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 : 0.6, fx.full);
     // tyres: marks, smoke, spray
@@ -429,7 +434,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const VF = { x: 0, y: 0, zoom: 1 }, FINISH = { me: [-1.2, 9], second: [-6.2, 11.5], first: [-7.4, 14.5], rest: [[5.6, 3.4], [9, 0.8], [12.4, -1.8]] }; // where the cars stand at the end, metres right and ahead of the lookout; a map without the room says its own
 
   // ---------------------------------------------------------------- closing shots: where the car ended up
-  function setOutro(kind) { arrest?.end(); park = kind ? { kind, t: 0, set: false } : null; if (!kind) { setTime(cfg.time); if (tow) tow.root.visible = false; cam.first = true; me.root.rotation.z = 0; } }
+  function setOutro(kind) { if (out) douse(1); arrest?.end(); park = kind ? { kind, t: 0, set: false } : null; if (!kind) { setTime(cfg.time); if (tow) tow.root.visible = false; cam.first = true; me.root.rotation.z = 0; } }
   function closing(sim, dt, fx) {
     if (park.kind === 'busted' && arrest) { const S = sim.S, path = paths[S.pi], s = S.pi ? S.bs : S.d; park.t += dt; if (!park.set) { park.set = true; hideOthers(); } else { rain.mesh.visible = cfg.weather === 'rain'; for (const k in fleet) fleet[k].im.visible = false; } district(S, 0); park.black = arrest.draw(S, park.t, dt, !fx.full, fx.frame || VF); sample(path, s, o); mp.set(o.x, o.y, o.z); mn.set(0, 1, 0); rain.mesh.visible = S.wetNow && !S.tunnel; camera.updateMatrixWorld(); still(o.x, o.y, o.z, o.h, dt); return; }
     const L0 = LOOKOUT, S = sim.S, K = park, first = !K.set; K.t += dt; hideOthers(); K.set = true; const f = fx.frame || VF; U.uHeadI.value = 0;
