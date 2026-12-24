@@ -26,7 +26,7 @@ function homeScope() {
 
 function* build(P, lite, quality) {
   const { root, statics, hideInMirror } = P, waiting = [];
-  const add = (o, { mirror = true } = {}) => { root.add(o); if (!mirror) hideInMirror.push(o); return o; };
+  let on = root; const add = (o, { mirror = true } = {}) => { on.add(o); if (!mirror) hideInMirror.push(o); return o; };
   const addStatic = (o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); statics.push(o); return add(o); };
   const addBatch = (b, m) => { waiting.push([b, m]); }; // turned into meshes at the end, a tile at a time
   // lamp colours by district. Cars stand in the same whitened light as the road
@@ -36,8 +36,8 @@ function* build(P, lite, quality) {
   const atlas = yield* named('signs', atlasSteps(lite, mapId)); P.textures.push(atlas.tex);
   const S = structBatch(), F = facadeBatch(), G = signBatch();
   yield* named('road', buildTrack(S, G, atlas, (m) => { add(m); if (m.userData.cone) { P.cones = m; hideInMirror.push(m); } if (m.userData.road) { hideInMirror.push(m); statics.push(m); } if (m.userData.race) P.race = m; }));
-  const city = yield* named('city', buildCity({ S, F, G, atlas, add, addStatic, addBatch, detail: 1, lite, phone: isPhone(), quality })); P.tick = city.tick; P.city = city; if (city.air) P.textures.push(city.air.tex);
-  if (city.signs) { P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } } // what a passing car can see itself lit by
+  const city = yield* named('city', buildCity({ S, F, G, atlas, add, addStatic, addBatch, detail: 1, lite, phone: isPhone(), quality, acts: !lite && !P.one })); P.tick = city.tick; P.city = city; if (city.air) P.textures.push(city.air.tex);
+  const signs = () => { if (!city.signs) return; P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } }; if (!city.more) signs(); // what a passing car can see itself lit by
   if (linksOpen) P.shut = yield* named('links', buildLinks({ S, add, addBatch, ground: city.ground || (() => GROUND.y) }));
   const water = add(new THREE.Mesh(waterGeometry(), waterMaterial(city.glints))); water.frustumCulled = false; hideInMirror.push(water); yield 'water';
   const mask = groundMask(); yield 'mask';
@@ -45,7 +45,7 @@ function* build(P, lite, quality) {
   P.stageM = stageMaterial();
   if (!P.circuit && !city.yard) { const stage = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 40).rotateX(-Math.PI / 2), P.stageM)); stage.position.set(LOOKOUT.x, LOOKOUT.y, LOOKOUT.z); stage.rotation.y = -LOOKOUT.h; hideInMirror.push(stage); } // on a circuit the car is shown on the grid itself; Daikoku has laid its own yard
   // beacons on the towers
-  { const im = P.beacons = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 1.4 }), city.lights.length), m = new THREE.Matrix4(), c = [null, RED, WARM, RED, WARM], s = [0, 7, 9, 16, 4]; city.lights.forEach(([x, y, z, k], i) => { m.makeScale(s[k], s[k], s[k]).setPosition(x, y, z); im.setMatrixAt(i, m); im.setColorAt(i, c[k]); }); im.frustumCulled = false; add(im); }
+  const beaconM = glowMaterial({ gain: 1.4 }), beacons = () => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), beaconM, city.lights.length), m = new THREE.Matrix4(), c = [null, RED, WARM, RED, WARM], s = [0, 7, 9, 16, 4]; city.lights.forEach(([x, y, z, k], i) => { m.makeScale(s[k], s[k], s[k]).setPosition(x, y, z); im.setMatrixAt(i, m); im.setColorAt(i, c[k]); }); im.frustumCulled = false; return add(im); }; P.beacons = beacons();
   // crates and stalls in the shortcuts
   const soft = BLOCKS.map((b, i) => ({ ...b, i })).filter((b) => b.soft);
   const stallG = (() => { const b = structBatch(), B = b.at(0, 0); box(B, boxMat(0, 0.45, 0, 1.4, 0.9, 1.9), [0.2, 0.12, 0.06]); box(B, boxMat(0, 1.75, 0, 1.7, 0.1, 2.2, 0, 0, 0.12), [0.45, 0.05, 0.04]); for (const x of [-0.65, 0.65]) for (const z of [-0.9, 0.9]) box(B, boxMat(x, 1.1, z, 0.06, 1.4, 0.06), [0.1, 0.08, 0.06]); box(B, boxMat(0, 1.02, 0, 1.2, 0.22, 1.6), [0.5, 0.25, 0.05]); box(B, boxMat(0, 1.5, 0.9, 0.24, 0.3, 0.24), [1, 0.6, 0.3], 0.4); return b.meshes(null)[0].geometry; })();
@@ -53,35 +53,44 @@ function* build(P, lite, quality) {
   const propM = structMaterial({ side: THREE.DoubleSide }); propM.vertexShader = propM.vertexShader.replace('vWp = position;', 'vec4 wp = modelMatrix * vec4(position, 1.); vWp = wp.xyz;').replace('vec4(position, 1.); }', 'wp; }').replace('vNn = normal;', 'vNn = mat3(modelMatrix) * normal;');
   P.props = soft.map((b) => { const m = new THREE.Mesh(b.kind === 'stall' ? stallG : crateG, propM); add(m); return { m, b }; }); yield 'props';
   waiting.unshift([S, structMaterial({ side: THREE.DoubleSide })], [F, facadeMaterial()], [G, signMaterial(atlas.tex)]);
-  for (const [b, m] of waiting) yield* named('tiles', b.steps(m, addStatic));
+  if (!city.more) for (const [b, m] of waiting) yield* named('tiles', b.steps(m, addStatic));
+  else { // a town in two parts. What the garage looks out on stands now. The streets are laid while somebody chooses a car, and come into view all at once with the drive
+    const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); P.half = true; yield 'half';
+    on = P.rest; root.add(P.rest, P.old); yield* city.more(); for (const [b, m] of waiting) { yield* named('tiles', b.sofar(m, addStatic, away)); b.cells.clear(); } away(P.beacons); P.beacons = beacons(); yield; signs(); yield; P.glow = city.glow(); yield; P.rest.updateMatrixWorld(true);
+  }
   if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands
 }
 
 export function createPlace(id, lite, quality = 'high') {
-  const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], textures: [], city: {}, tick() {}, files: 0 };
+  const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
-  let what = ''; const step = () => within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return r.done; } finally { only(null); } });
+  let what = ''; const step = () => within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return (P.made = r.done); } finally { only(null); } });
   function* gpu(renderer, camera, stage) {
     const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;
     for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
   }
   Object.assign(P, {
     /** all of it, now */
-    now() { while (!made) made = step(); return P; },
-    /** as much of it as fits in so many milliseconds. True when all of it stands */
-    some(ms) { const t0 = performance.now(); while (!made && performance.now() - t0 < ms) made = step(); return made; },
+    now() { P.one = true; while (!made) made = step(); return P; },
+    /** as much of it as fits in so many milliseconds. True when all of it stands, or with half: as much of it as the garage looks out on */
+    some(ms, half = false) { const enough = () => made || (half && P.half), t0 = performance.now(); while (!enough() && performance.now() - t0 < ms) made = step(); return enough(); },
+    /** the second part of a town comes into view, or stays out of it. The first time for good (keep) the tiles it replaces are thrown away */
+    whole(on, keep) {
+      if (P.kept || (on === P.rest.visible && !(on && keep))) return; if (on) P.now(); P.rest.visible = on; P.old.visible = !on; if (!keep) return;
+      P.kept = true; const off = new Set(P.old.children); P.statics = P.statics.filter((o) => !off.has(o)); P.old.removeFromParent(); for (const m of off) { m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); } P.old.clear(); P.glow?.();
+    },
     /**
      * The same while somebody drives: call it every frame with how many milliseconds it may take, and how many bytes it may hand over. First the
      * work, then the shaders, then one thing after another goes to the graphics card (dock.js). Says true when it can come into view without a hitch.
      * log(ms, what) hears how long every slice took
      */
-    spread: (renderer, camera) => {
+    spread: (renderer, camera, half = false) => { P.one = !half;
       let phase = 0, list = null, i = 0, ready = false, now = null; const stage = new THREE.Scene(), dock = dockOf(renderer);
       return (budget, log, bytes = 9e5) => {
         const t0 = performance.now(), b0 = dock.sent; let t = t0;
         while (phase < 4 && performance.now() - t0 < budget && dock.sent - b0 < bytes) {
           const k = phase;
-          if (phase === 0) { if ((made = step())) phase = 1; }
+          if (phase === 0) { if ((made = step()) || (half && P.half)) phase = 1; }
           else if (phase === 1) { list ||= gpu(renderer, camera, stage); const r = list.next(); what = r.value || ''; if (r.done) { phase = 2; renderer.compileAsync(P.root, camera, stage).then(() => { ready = true; }, () => { ready = true; }); } }
           else if (phase === 2) { if (!ready) break; phase = 3; list = []; P.root.traverse((o) => { if (o.isMesh || o.isPoints) list.push(o); }); P.root.updateMatrixWorld(); }
           else if (!now && i >= list.length) phase = 4;
