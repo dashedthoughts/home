@@ -29,7 +29,7 @@ export function freshBody(car) {
     drift: 0, driftT: 0, driftIn: 0, driftOut: 0, liftT: 9, clutch: 0, spin: 0, bog: 0, kick: 0,
     boosting: false, purge: 0, boostOff: 9, temp: TYRES.start, af: 0, ar: 0, loadX: 0, loadY: 0,
     spool: 0, held: 0, lean: 0, leanR: 0, wheelie: 0, wob: 0, touch: 0, rub: 0, wf: 0, wr: 0, rubF: 0, rubR: 0, // wf, wr = how fast the front and rear wheels go round (m/s at the tread); rubF, rubR = how hard they are being dragged, 0..1
-    pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, free: 0, ask: 0, over: 0, ease: 0, off: 0, road: 0, slip: 0, under: 0, car,
+    pitch: 0, pRate: 0, roll: 0, rRate: 0, heave: 0, hRate: 0, bump: 0, load: 1, free: 0, ask: 0, over: 0, ease: 0, off: 9, road: 0, slip: 0, under: 0, car,
   };
 }
 
@@ -195,7 +195,7 @@ const grab = (x, l) => (x > l ? l * (1 - TYRES.slip) : x > 0 ? x * (1 - TYRES.sl
 const spinOf = (q, late = 3) => TYRES.spin * (q < 1 ? q ** late : 3 * q - 2), pushFor = (s, late = 3) => { const k = s / TYRES.spin; return k < 1 ? k ** (1 / late) : (k + 2) / 3; };
 
 // ------------------------------------------------------------------ four wheels
-const easeOf = (B, st) => { const q = clamp((B.ease - 0.3) / 0.7, 0, 1); return Math.max(q * q * (3 - 2 * q), st * B.beta < 0 ? (Math.min(1, Math.abs(st) * 1.5) * TYRES.catch) / (B.car.hang || 1) ** 2 : 0); };
+const easeOf = (B, st) => { const q = clamp((B.ease - 0.3) / 0.7, 0, 1); return Math.max(q * q * (3 - 2 * q), st * B.beta < 0 ? (Math.min(1, Math.abs(st) * 1.5) * clamp((Math.abs(B.beta) - 0.1) / 0.1, 0, 1) * TYRES.catch) / (B.car.hang || 1) ** 2 : 0); };
 function carStep(B, inp, env, h, drive, air, coast, shove) {
   const car = B.car, wb = car.wb, a = wb * (1 - car.front), b = wb * car.front;       // axle distances from the centre of mass
   const psi = B.phi + B.beta; let u = B.V * Math.cos(B.beta), v = -B.V * Math.sin(B.beta), r = B.r;
