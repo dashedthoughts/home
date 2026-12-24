@@ -4,16 +4,11 @@ import { ID } from '../core/blocks.js';
 export const COMMON = /* glsl */`
 float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-#ifdef LOW
-uniform sampler2D tNoise; // the same soft noise painted once on a sheet: one look instead of four sums
+uniform sampler2D tNoise; // soft noise painted once on a sheet: one look instead of four sums
 float vnoise(vec2 p){ return texture2D(tNoise, p * 0.015625).r; }
-#else
-float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y); }
-#endif
 // the sun's own picture of the street: how much of it reaches here. Softer the further the thing that throws the shadow
-// from light to screen. On Low three square roots stand in for the power: the eye cannot tell them apart
-#ifdef LOW
+// from light to screen. Below High three square roots stand in for the power: the eye cannot tell them apart
+#ifndef HIGH
 vec3 film(vec3 c){ vec3 a = sqrt(max(c, 0.0)), b = sqrt(a); return clamp(0.585122 * a + 0.78314 * b - 0.368263 * sqrt(b), 0.0, 1.0); }
 #else
 vec3 film(vec3 c){ return pow(c, vec3(1.0 / 2.2)); }
@@ -29,10 +24,16 @@ float sunTap(vec2 p, float z){ vec2 g = p / uSunTex - 0.5, i = floor(g), f = g -
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
 float sunSeen(vec3 w, vec3 n, vec3 sd){
   if (uSunMap < 0.5) return 1.0;
-  vec4 q = uSunMat * vec4(w + n * 0.16 + sd * 0.12, 1.0); vec3 p = q.xyz * 0.5 + 0.5; vec2 e = abs(p.xy - 0.5);
+  float off = uSunTex > 0.0008 ? 2.4 : 1.0; // a coarse map needs more air between a surface and its own shadow
+  vec4 q = uSunMat * vec4(w + (n * 0.16 + sd * 0.12) * off, 1.0); vec3 p = q.xyz * 0.5 + 0.5; vec2 e = abs(p.xy - 0.5);
   if (uSunTex > 0.0008) return mix(step(p.z, unpackD(texture2D(tSun, p.xy))), 1.0, smoothstep(0.47, 0.495, max(e.x, e.y))); // a small card: one look
-  float s = sunTap(p.xy + vec2(0.35, 0.8) * uSunTex, p.z) + sunTap(p.xy + vec2(-0.8, -0.35) * uSunTex, p.z);
-  return mix(s * 0.5, 1.0, smoothstep(0.47, 0.495, max(e.x, e.y)));
+  float s = 0.0;
+#ifdef HIGH
+  s = 0.5 * sunTap(p.xy + vec2(0.35, 0.8) * uSunTex, p.z) + 0.5 * sunTap(p.xy + vec2(-0.8, -0.35) * uSunTex, p.z);
+#else
+  s = sunTap(p.xy, p.z);
+#endif
+  return mix(s, 1.0, smoothstep(0.47, 0.495, max(e.x, e.y)));
 }
 `;
 // the street as the sun sees it: depth only
@@ -278,14 +279,14 @@ void main(){
   // ---- lighting: a clear light side and a clear shadow side, as a painter would block it in ----
   float ao = clamp(vAo / 3.0, 0.0, 1.0), aoF = mix(0.42, 1.0, ao); if (pat == 8) aoF = mix(aoF, 1.0, 0.45);
   float sky = vLit.x; vec3 bl = vLit.yzw, blk = vec3(0.0);
-#ifdef LOW
+#ifndef HIGH
   blk = bl * bl * (0.72 + 0.28 * bl) * uBlockGain;
 #else
   blk = pow(bl, vec3(2.35)) * uBlockGain;
 #endif
   blk = mix(blk, vec3(dot(blk, vec3(0.38, 0.45, 0.17))) * vec3(1.12, 0.98, 0.82), 0.42); // tubes tint a wall, they do not dye it
   float hemi = 0.62 + 0.38 * n.y + (n.y < -0.5 ? -0.2 : 0.0); float open17 = 0.0;
-#ifdef LOW
+#ifndef HIGH
   open17 = sky * sky * (1.3 - 0.3 * sky);
 #else
   open17 = pow(sky, 1.7);
