@@ -156,7 +156,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   /** knocked up onto two wheels or onto its nose (hits.js, jar): it turns about the wheels that stay down, so nothing sinks into the road */
   function tip(root, q, half, long, by = 1) { // by: from the seat you feel a third of it
-    const r = (q.tipR || 0) * by, p = (q.tipP || 0) * by; if (!r && !p) return; root.rotation.z -= r; root.rotation.x += p; root.position.y += Math.sin(Math.abs(r)) * half + Math.sin(Math.abs(p)) * long;
+    const r = (q.tipR || 0) * by, p = (q.tipP || 0) * by; if (!r && !p) return; root.rotation.z -= r; root.rotation.x += p; root.position.y += Math.sin(Math.abs(r)) * half + Math.max(Math.sin(Math.abs(p)) * long, Math.sin(Math.abs(p)) * long * 1.67 - 0.08); // the end that hangs out past the wheels stays above the road too
   }
   // The signs a car is really passing: the few strongest within 30 m, from the list the city was built with (place.city.signs). They colour the
   // paint, the inside of the car and the rain. Each fades in and out with distance, so none of them pops
