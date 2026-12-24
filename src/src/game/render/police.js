@@ -6,6 +6,7 @@ import { U } from './lib.js';
 import { createVehicle, vehicleMaterial, dress, SLOT } from './vehicles.js';
 import { createGlows, createSkids } from './fx.js';
 import { DRAWN } from '../police.js';
+import { LAMP_PACE } from '../busted.js';
 
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, RED, BLUE, LENS } = SLOT;
 const col = (h) => new THREE.Color(h), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PI = Math.PI;
@@ -23,7 +24,7 @@ const fine = (role) => (role === 'elite' ? 0.6 : 0.5);
 export const COP_SHAPES = Object.entries(LOOK).map(([role, l]) => [l.kind, fine(role), !!l.police]);
 
 /** boxes, balls and rods with a paint slot, joined into one shape the vehicle shader can draw */
-function joined(list) {
+export function joined(list) {
   const p = [], n = [], s = [], ix = []; let c = 0;
   for (const [g, slot, ...m] of list) { if (m.length) g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(m[0], m[1], m[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(m[3] || 0, m[4] || 0, m[5] || 0)), new THREE.Vector3(1, 1, 1))); const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); s.push(slot); } const I = g.index; if (I) for (let i = 0; i < I.count; i++) ix.push(c + I.getX(i)); else for (let i = 0; i < P.count; i++) ix.push(c + i); c += P.count; }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setAttribute('aS', new THREE.Float32BufferAttribute(s, 1)); o.setIndex(ix); return o;
@@ -105,9 +106,13 @@ export function createPoliceView(h) {
     const bl = Math.sin(clock * 7) > 0.6; V.set(-1.1, 0, 0).applyMatrix4(heli.matrixWorld); glows.add(V.x, V.y, V.z, 2.4, CR, 0.7); V.set(1.1, 0, 0).applyMatrix4(heli.matrixWorld); glows.add(V.x, V.y, V.z, 2.4, GREENL, 0.6); if (bl) { V.set(0, 1.6, 6.5).applyMatrix4(heli.matrixWorld); glows.add(V.x, V.y, V.z, 5, WHITE, 1); }
   }
 
+  /** a lens inside the beam sees only its edges: the haze steps back round it. For the cut scene, whose lens stands beside your car */
+  function cone(p) { if (!beam.visible) return; beam.updateMatrixWorld(); V.copy(p); beam.worldToLocal(V); beamM.uniforms.uA.value *= V.y > 1.3 ? 1 : clamp((Math.hypot(V.x, V.z) / Math.max(0.035, V.y) - 1.1) / 0.7, 0, 1); }
+
   // ---- per frame
-  function update(S, dt, { play, on, still = false }) {
-    clock += dt * (still ? 0.4 : 1); calm = still; // with flashes turned off the lamps turn slowly and never strobe
+  let guest = null; // one lamp that belongs to no car: a siren going by outside a shut door (safehouses.js)
+  function update(S, dt, { play, on, still = false, scene = false }) { // scene: the cut scene of an arrest. Nobody moves, and nobody's lamps strobe
+    clock += dt * (still ? 0.4 : scene ? LAMP_PACE : 1); calm = still || scene; // with flashes turned off the lamps turn slowly and never strobe
     glows.begin(); pools.begin(); near.length = 0;
     const all = S.posts?.length ? S.cops.concat(S.posts) : S.cops;
     for (const [id, v] of held) if (!all.some((u) => u.id === id)) { v.id = 0; v.root.visible = false; v.root.rotation.z = 0; held.delete(id); for (let k = 0; k < 2; k++) skids.lay(id % 40 * 2 + k, 0, 0, 0, 0, 0, 0); }
@@ -118,12 +123,12 @@ export function createPoliceView(h) {
       const path = paths[u.pi], s = u.pi ? u.bs : u.d, B = u.B, sc = v.look.scale ? v.look.scale[1] : 1; let lift = 0, flip = 0;
       if (u.out === 2) { const t = clamp(u.outT / 1.35, 0, 1), a = (u.spin > 0 ? 1 : -1) * PI * (u.id % 2 ? 2 : 3) * (1 - (1 - t) ** 2.2); flip = a; lift = ((1 - Math.cos(a)) / 2) * 1.32 * sc + Math.abs(Math.sin(a)) * 0.55 * (1.4 - t); }
       seat(v.root, path, s, u.x, B.phi + B.beta, 0, lift); if (flip) v.root.rotation.z += flip; else if (u.tipR || u.tipP) { v.root.rotation.z -= u.tipR; v.root.rotation.x += u.tipP; v.root.position.y += Math.sin(Math.abs(u.tipR)) * v.W * 0.8 + Math.sin(Math.abs(u.tipP)) * 1.4; }
-      const steer = clamp(B.steer * 0.42 / (1 + Math.abs(B.V) * 0.012), -0.6, 0.6); v.pose(B.pitch * 1.4, B.roll * 1.5, B.heave + B.bump + (u.scrape && B.V > 5 ? Math.sin(clock * 60) * 0.006 : 0), steer, B.wf * dt, B.wr * dt);
+      const steer = clamp(B.steer * 0.42 / (1 + Math.abs(B.V) * 0.012), -0.6, 0.6); if (scene) v.pose(0, 0, 0, clamp(B.steer * 0.42, -0.5, 0.5), 0); else v.pose(B.pitch * 1.4, B.roll * 1.5, B.heave + B.bump + (u.scrape && B.V > 5 ? Math.sin(clock * 60) * 0.006 : 0), steer, B.wf * dt, B.wr * dt);
       light(v, path, s, u.x, S); v.brake(u.out || u.job === 'parked' ? 0 : u.brake ? 1 : 0); v.root.updateMatrixWorld();
       if (flip) { v.mat.uniforms.uMt.value[TAIL].w = 0.2; } else tails(v, u.out ? 0.02 : u.job === 'parked' ? 0.04 : u.brake ? 1 : 0.12, Math.abs(g) < 70 && !u.out && u.job !== 'parked');
       const R = v.root.position;
       if (u.lights && !u.out) lamps(v, clock + u.id * 0.37, R.x, R.y + (v.look.hidden ? 0.8 : 1.55 * sc), R.z, 1, u.pi === S.pi && g < -3 ? clamp(1.35 + g / 32, 0, 1) : 0); else { v.mat.uniforms.uMt.value[RED].w = 0.04; v.mat.uniforms.uMt.value[BLUE].w = 0.04; }
-      if (u.job === 'parked' || Math.abs(g) > 160 || dt <= 0) continue;
+      if (u.job === 'parked' || Math.abs(g) > 160 || dt <= 0 || scene) continue;
       // rubber, smoke and sparks: the same signs your own car gives
       const sin = Math.sin(o2h(path, s) + B.phi), cos = -Math.cos(o.h + B.phi), slide = Math.abs(B.V) > 3 ? B.rubR : 0, slot = (u.id % 40) * 2;
       if (!flip) for (let k = 0; k < 2; k++) { V.set((k ? 1 : -1) * (v.W - 0.12), 0.02, v.wheels[2].hub.position.z).applyMatrix4(v.root.matrixWorld); skids.lay(slot + k, V.x, V.y, V.z, -cos * 0.12, sin * 0.12, slide * 0.55); if (slide > 0.35 && Math.random() < dt * 30) smoke.emit(V.x, V.y + 0.15, V.z, sin * B.V * 0.2 + (Math.random() - 0.5) * 1.6, 0.8, cos * B.V * 0.2 + (Math.random() - 0.5) * 1.6, 0.6, 3.2, 0.42 * slide, 1.1, 0.16, 0.16, 0.18); else if (B.V > 24 && !S.tunnel && Math.random() < dt * (S.wet ? 26 : 5)) smoke.emit(V.x, V.y + 0.1, V.z, sin * B.V * 0.35, 0.9, cos * B.V * 0.35, 0.3, 1.9, S.wet ? 0.14 : 0.06, 0.55, 0.13, 0.13, 0.16); }
@@ -131,7 +136,7 @@ export function createPoliceView(h) {
       if (u.out) { if (u.outT < 1.2 && B.V > 6 && Math.random() < dt * 90) spray(v, (Math.random() - 0.5) * 1.6, 0.2, 3, B.V, sin, cos); if (Math.random() < dt * 15) { V.set(0, 0.9, -1.4).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 1.5, cos * B.V * 0.3 + (Math.random() - 0.5) * 0.5, 0.5, 3, 0.34, 1.8, 0.07, 0.068, 0.072); } if (u.outT > 0.2 && u.outT < 6) { V.set(0, 0.7, -1.5).applyMatrix4(v.root.matrixWorld); glows.add(V.x, V.y, V.z, 1.6 + Math.random() * 0.8, FIRE, 0.5 * (1 - u.outT / 6)); } }
       else if (u.hp < u.car.hp * 0.45 && Math.random() < dt * 14) { V.set(0, 0.95, -1.4).applyMatrix4(v.root.matrixWorld); smoke.emit(V.x, V.y, V.z, sin * B.V * 0.45, 1.3, cos * B.V * 0.45, 0.35, 2.4, 0.24, 1.0, 0.08, 0.08, 0.09); }
     }
-    road(S, dt); fly(S, dt);
+    road(S, dt); fly(S, dt); if (scene) { U.uHeliI.value *= 0.4; for (const q of near) q.k *= 0.34; } /* close up they would burn every white door pink */ if (guest) { const a = clock * 6.6; near.push({ d: 0, x: guest.x, y: guest.y, z: guest.z, rx: Math.sin(a), rz: -Math.cos(a), bx: Math.sin(PI - a), bz: -Math.cos(PI - a), k: guest.k * 1.4 }); guest = null; }
     near.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near[i], p = U.uCopP.value[i], d = U.uCopD.value[i]; if (q && q.d < 150) { p.set(q.x, q.y, q.z, q.k); d.set(q.rx, q.rz, q.bx, q.bz); } else p.w = 0; }
     glows.end(); pools.end();
   }
@@ -156,5 +161,5 @@ export function createPoliceView(h) {
   }
   /** the closing shot calls these itself */
   const frame = { begin() { glows.begin(); pools.begin(); near.length = 0; }, end() { near.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near[i], p = U.uCopP.value[i]; if (q) { p.set(q.x, q.y, q.z, q.k); U.uCopD.value[i].set(q.rx, q.rz, q.bx, q.bz); } else p.w = 0; } glows.end(); pools.end(); } };
-  return { duo, update, hide, burst, beacon, frame, clear() { skids.clear(); for (const v of held.values()) { v.id = 0; v.root.visible = false; } held.clear(); }, all: () => Object.values(pool).flat(), warm() { for (const k in LOOK) while (pool[k].length < (k === 'patrol' || k === 'swift' ? 2 : 1)) make(k); for (const m of [barriers[0], strips[0], heli, beam]) m.visible = true; for (const v of Object.values(pool).flat()) v.root.visible = true; } };
+  return { duo, cone, guest(q) { guest = q; }, update, hide, burst, beacon, frame, clear() { skids.clear(); for (const v of held.values()) { v.id = 0; v.root.visible = false; } held.clear(); }, all: () => Object.values(pool).flat(), warm() { for (const k in LOOK) while (pool[k].length < (k === 'patrol' || k === 'swift' ? 2 : 1)) make(k); for (const m of [barriers[0], strips[0], heli, beam]) m.visible = true; for (const v of Object.values(pool).flat()) v.root.visible = true; } };
 }

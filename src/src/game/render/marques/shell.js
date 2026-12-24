@@ -18,10 +18,17 @@ export function sheet(net) {
 
 /** lay a mesh on the sheet, then cut it. as, bs = where its lines run. cuts = [{ d(p) }]: below nought is inside. kind(p, inside[]) = what a piece is: a slot number, null for a hole, or a pocket { floor, wall, dir(p) }. A pocket
  * with a cover gets a pane of glass flush with the skin; one with glass: true is a pane itself */
-export function* carve(m, g, S, as, bs, cuts, kind) {
+export function* carve(m, g, S, as, bs, cuts, kind, fine = 0) {
   const V = [], add = (a, b) => { const p = S.at(a, b); p.a = a; p.b = b; V.push(p); return V.length - 1; }, w = bs.length; let T = [], mark = 0; // mark: a breath every so many points, so that nobody's picture waits for a body
   for (const a of as) { for (const b of bs) add(a, b); if (V.length > mark) { mark = V.length + 1500; yield; } } yield;
   for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < w - 1; j++) { const k = i * w + j, q = [k, k + 1, k + w + 1, k + w]; if ((i + j) & 1) T.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); else T.push([q[0], q[1], q[3]], [q[1], q[2], q[3]]); }
+  // a line that turns inside one piece would come out as a chord with a thorn on it: there the mesh is halved first, edge by edge, so that neighbours always agree
+  for (let round = 0; round < fine; round++) {
+    const Ds = cuts.map((c) => V.map((p) => c.d(p))), half = new Map(), split = (i, j) => { if (i > j) [i, j] = [j, i]; const k = i * 1e6 + j; let v = half.get(k); if (v !== undefined) return v; v = -1; const A = V[i], E = V[j], len = Math.hypot(A[0] - E[0], A[1] - E[1], A[2] - E[2]); let p = null;
+      if (len > 0.012) for (let c = 0; c < cuts.length; c++) { const a = Ds[c][i], b = Ds[c][j]; if (Math.min(Math.abs(a), Math.abs(b)) > len * 0.8) continue; if (!p) { const x = (A.a + E.a) / 2, y = (A.b + E.b) / 2; p = S.at(x, y); p.a = x; p.b = y; } const d = cuts[c].d(p); if (Math.abs(d) < len * 0.5 && (Math.abs(d - (a + b) / 2) > 0.0045 || (d > 0) !== (a > 0) && (d > 0) !== (b > 0))) { V.push(p); v = V.length - 1; break; } } half.set(k, v); return v; };
+    const out = []; for (const t of T) { const h = [split(t[0], t[1]), split(t[1], t[2]), split(t[2], t[0])], n = h.filter((v) => v >= 0).length; if (!n) { out.push(t); continue; } if (n === 3) { out.push([t[0], h[0], h[2]], [h[0], t[1], h[1]], [h[2], h[1], t[2]], [h[0], h[1], h[2]]); continue; }
+      const r = n === 1 ? h.findIndex((v) => v >= 0) : (h.findIndex((v) => v < 0) + 1) % 3, [a, b, e] = [t[r], t[(r + 1) % 3], t[(r + 2) % 3]]; if (n === 1) out.push([a, h[r], e], [h[r], b, e]); else { const x = h[r], y = h[(r + 1) % 3]; out.push([x, b, y], [a, x, y], [a, y, e]); } } T = out; yield;
+  }
   const edge = []; // for every cut: where its line runs
   for (let c = 0; c < cuts.length; c++) {
     const D = V.map((p) => cuts[c].d(p)), mid = new Map(), out = [], on = new Set(); D.forEach((d, i) => { if (Math.abs(d) < 2e-5) { D[i] = 0; on.add(i); } });
@@ -46,10 +53,10 @@ export function* carve(m, g, S, as, bs, cuts, kind) {
   yield;
   // the walls of the pockets: from the skin's edge, a hair of roundness, then down to the floor
   const wall = (k, i, j, other) => { // i to j the way round the pocket's own pieces go, so the pocket is on the left of it
-    const st = pos.length / 3, at = [V[i], V[j]], tx = at[1][0] - at[0][0], ty = at[1][1] - at[0][1], tz = at[1][2] - at[0][2], from = other && typeof other === 'object' ? other : null;
+    const st = pos.length / 3, at = [V[i], V[j]], colour = typeof k.wall === 'function' ? k.wall([0, 1, 2].map((d) => (V[i][d] + V[j][d]) / 2)) : k.wall, tx = at[1][0] - at[0][0], ty = at[1][1] - at[0][1], tz = at[1][2] - at[0][2], from = other && typeof other === 'object' ? other : null;
     for (const p of at) { const o = k.dir(p), base = from ? from.dir(p) : [0, 0, 0], l = Math.hypot(...o) || 1, r = Math.min(0.006 / l, 0.3), inX = p[4] * tz - p[5] * ty, inY = p[5] * tx - p[3] * tz, inZ = p[3] * ty - p[4] * tx;
       let n = [ty * o[2] - tz * o[1], tz * o[0] - tx * o[2], tx * o[1] - ty * o[0]]; const h = (Math.hypot(...n) || 1) * (n[0] * inX + n[1] * inY + n[2] * inZ < 0 ? -1 : 1); n = n.map((x) => x / h);
-      for (const f of [0, r, 1]) { pos.push(p[0] + mix(base[0], o[0], f), p[1] + mix(base[1], o[1], f), p[2] + mix(base[2], o[2], f)); nor.push(...(f ? n : [p[3], p[4], p[5]])); slot.push(typeof k.wall === 'function' ? k.wall(p) : k.wall); } }
+      for (const f of [0, r, 1]) { pos.push(p[0] + mix(base[0], o[0], f), p[1] + mix(base[1], o[1], f), p[2] + mix(base[2], o[2], f)); nor.push(...(f || k.crisp ? n : [p[3], p[4], p[5]])); slot.push(colour); } }
     for (let r = 0; r < 2; r++) idx.push(st + r, st + r + 1, st + 3 + r + 1, st + r, st + 3 + r + 1, st + 3 + r);
   };
   for (const [[a, i, j], b] of halves) { const A = a && typeof a === 'object', E = b && typeof b === 'object'; if (A && E && a.dir === b.dir) continue; if (A && (!E || (a.over || 0) >= (b.over || 0))) wall(a, j, i, b); else if (E) wall(b, i, j, a); }

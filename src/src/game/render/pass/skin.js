@@ -29,7 +29,8 @@ export const landMaterial = () => make({
       vec3 rock = mix(vec3(.062, .058, .053), vec3(.105, .094, .08), b) * (.62 + .76 * fine) * (1. - .55 * crack);
       rock = mix(rock, vec3(.03, .046, .022), smoothstep(.58, .8, a * .6 + big * .55) * .8);   // moss
       vec3 soil = mix(vec3(.05, .036, .022), vec3(.034, .044, .02), smoothstep(.35, .65, big * .6 + a * .4)) * (.6 + .8 * fine);
-      soil = mix(soil, vec3(.13, .06, .018), step(.8, h21(floor(p.xz * 5.))) * near * .7);      // fallen leaves
+      if (near > 0. && n.y > .5) { vec2 lp = p.xz * 6.5, li = floor(lp); float r1 = h21(li), r2 = h21(li + 7.3), t = r2 * 6.283; vec2 q = fract(lp) - .5 - (vec2(fract(r1 * 17.), fract(r2 * 31.)) - .5) * .4; q = vec2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x); float e = abs(q.x) * 1.1 + q.y * q.y * 9. - abs(q.y) * .4;
+        soil = mix(soil, mix(vec3(.12, .055, .018), vec3(.1, .026, .012), r2), step(.7, r1) * (1. - smoothstep(.2, .24 + fwidth(e), e)) * smoothstep(34., 14., d) * smoothstep(.5, .72, n.y)); } // fallen leaves, each with its own turn
       vec3 alb = mix(soil, rock, steep);
       if (vK.x > 1.5) {                                                                        // a cutting held up by a grid of concrete beams, planted between them
         vec2 q = vec2(vK.y, vK.z * 1.25) / 2.4, f = abs(fract(q) - .5), w = fwidth(q); float beam = max(smoothstep(.36 - w.x, .36 + w.x, f.x), smoothstep(.36 - w.y, .36 + w.y, f.y));
