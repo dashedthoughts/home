@@ -127,7 +127,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         int k = int(aS + .5); vec3 at = position;
         #ifndef FLEET
           if (uWrap.z > 0. && k == ${TRIM} && at.z < uWrap.w) { vec3 v = normalize(at - (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix)); at += v * .013 / max(.25, abs(dot(v, normal))); } // teeth across an intake: a slat shows what you would see behind it, or every tooth has steps in it
-          if (k == ${STRIPE} && uWrap.x > 0. && !(abs(at.x) < .62 && at.y < 1.02 && abs(at.z - .22) < .58)) k = ${PAINT}; // under a livery the car's own stripe is painted over, but not the seats
+          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = abs(at.x) < .62 && abs(at.z - .22) < .58; k = cab && k == ${STRIPE} && at.y < 1.02 ? ${STRIPE} : cab && at.y < .92 ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there
         #endif
         vC = uCol[k]; vM = uMt[k]; vL = at; float sh = aS - float(int(aS + .5)); if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         mat4 m = modelMatrix;
@@ -245,6 +245,8 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   return mat;
 }
 const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
+const FLAP = new Set(['aliseo', 'tenrai', 'skadi']); // a blade lies close over the tail: words there would be read twice
+const BOOT = { yoru: [0.27, 0.15], ryusei: [0.3, 0.17], wedge: [0.3, 0.17] }; // and room for one between the back window and the edge of the tail: how far in, how big. The others have an engine there
 const LID = { tenrai: [0.23, 0.135], yoru: [0.3, 0.19] }; // a duct opens in the middle of the bonnet: how far back from the nose there is room for a number, and how big it may be
 /** a car that brings its own body has no curves to read, so its painted panels are felt with a hand: how wide, how high the shoulder and the nose are, where the screen
  *  meets the bonnet and the roof is flat. Points every few centimetres on every painted piece, once, when the car first wears a livery */
@@ -263,7 +265,7 @@ export function measure(kind, G) {
   const S = SPECS[kind], Z0 = -S.L / 2, Z1 = S.L / 2, ar = S.archR || S.arch, ry = S.wrR || S.wr, bare = !(S.ys && S.screen && S.roofPanel && S.prof && S.nose0 != null), F = bare && G.body ? (G.felt ||= feel(G, S)) : {};
   const hw = curve(S.hw || F.hw), ys = curve(S.ys || F.ys), r1 = S.prof ? curve(S.prof)(1) : 0.12, sill = S.sill ?? F.sill, n0 = S.nose0 ?? F.nose0, t0 = S.tail0 ?? F.tail0;
   const low = (z) => sill + (n0 - sill) * ss(S.zf - S.arch, Z0, z) + (t0 - sill) * ss(S.zr + ar, Z1, z);
-  return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill, hw, ys, edge: (z) => hw(z) - r1, low, cz: S.cz || F.cz, screen: S.screen || F.screen, roofPanel: S.roofPanel || F.roofPanel, split: SPLIT[kind], lid: LID[kind], lamp: G.lids?.[0]?.open || G.lamps.head[0], tail: G.lamps.tail[0] };
+  return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill, hw, ys, edge: (z) => hw(z) - r1, low, cz: S.cz || F.cz, screen: S.screen || F.screen, roofPanel: S.roofPanel || F.roofPanel, split: SPLIT[kind], lid: LID[kind], boot: BOOT[kind], flap: FLAP.has(kind), lamp: G.lids?.[0]?.open || G.lamps.head[0], tail: G.lamps.tail[0] };
 }
 // the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
 let worn = null; // { key, tex, look }

@@ -129,7 +129,7 @@ ART.gulp = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, M)
     if (!M.bike && !D.split) { claws(P, c, D.b - 0.16, D.y + 0.06, 0.46, INK, -0.95); P.word(c, 'SHE STARTED IT', M.zr + M.ar + 0.28, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
     P.word(c, 'KOBAYU BATHS', D.z + 0.02, M.sill + 0.045, 0.03, INK, { w: 1 });
   });
-  P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '65', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: Math.PI / 2 }); P.word(c, 'YOU ARE IN BITING RANGE', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
+  P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '65', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: -Math.PI / 2 }); if (!M.flap) P.word(c, 'YOU ARE IN BITING RANGE', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
 } };
 // NIBBLE: a small one. Feathers, a blue crest and brows to match, freckles, a great many small teeth and one of gold
 ART.nibble = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, M) {
@@ -148,7 +148,7 @@ ART.nibble = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, 
       if (!D.split) P.word(c, 'HE STARTED IT', M.zr + M.ar + 0.27, M.low(M.zr + M.ar) + 0.2, 0.03, INK, { w: 1 }); }
     P.word(c, 'TSUKIMI SOFT SERVE', D.z + 0.02, M.sill + 0.045, 0.03, INK, { w: 1 });
   });
-  P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '66', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: Math.PI / 2 }); P.word(c, 'SMALL. NOT KIND.', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
+  P.top((c) => { const z = (M.roofPanel[0] + M.roofPanel[1]) / 2; P.word(c, '66', z, 0, 0.3, G[0], { w: 1.5, gap: 2, turn: -Math.PI / 2 }); if (!M.flap) P.word(c, 'SMALL. NOT KIND.', M.Z1 - 0.09, 0, 0.042, G[0], { w: 1.1, turn: -Math.PI / 2 }); });
 } };
 // ---------------------------------------------------------------- BREAKER: a wave cut in wood. It stands up out of the back wheel and falls on the door
 /** foam along a line (points with the way out, from along): a white cap with a cloud's edge, one cloud against the next, and a few strokes of the knife inside */
@@ -246,7 +246,7 @@ ART.after = { crop: ['left', -0.5, 0.42, 0.95], shine: 0.1, draw(P, M) {
   P.top((c) => {
     net(c, -2.4, 2.2, -1.05, 1.05, 9, 120); const s0 = M.screen[0], r = M.roofPanel;
     for (const s of [1, -1]) { road(c, [[M.Z0 - 0.2, s * 0.16], [s0 - 0.75, s * 0.16], [s0 - 0.5, s * 0.41], [r[0] + 0.1, s * 0.41], [r[0] + 0.25, s * 0.26], [r[1], s * 0.26], [r[1] + 0.24, s * 0.5], [M.Z1 + 0.2, s * 0.5]], 0.018, s > 0 ? C[0] : C[1], false); road(c, [[M.Z0 + 0.4, s * 0.5], [M.Z0 + 0.7, s * 0.5], [M.Z0 + 0.85, s * 0.65], [s0 - 0.1, s * 0.65]], 0.011, C[2]); }
-    road(c, [[M.Z0 + 0.3, 0], [s0 - 0.6, 0], [s0 - 0.52, 0.08], [s0 - 0.12, 0.08]], 0.01, C[2]); const x = s0 - 0.36, v = -0.18; disc(c, x, v, 0.055, C[1]); disc(c, x, v, 0.036, '#fff'); disc(c, x, v, 0.018, C[1]); P.word(c, 'YOU ARE HERE', x + 0.09, v, 0.034, '#ffffff', { turn: Math.PI / 2, w: 1 }); P.word(c, '3:33', (r[0] + r[1]) / 2, 0, 0.17, C[2], { turn: Math.PI / 2, w: 0.8 });
+    road(c, [[M.Z0 + 0.3, 0], [s0 - 0.6, 0], [s0 - 0.52, 0.08], [s0 - 0.12, 0.08]], 0.01, C[2]); const x = s0 - 0.36, v = -0.18; disc(c, x, v, 0.055, C[1]); disc(c, x, v, 0.036, '#fff'); disc(c, x, v, 0.018, C[1]); P.word(c, 'YOU ARE HERE', x + 0.09, v, 0.034, '#ffffff', { turn: Math.PI / 2, w: 1 }); P.word(c, '3:33', (r[0] + r[1]) / 2, 0, 0.17, C[2], { turn: -Math.PI / 2, w: 0.8 });
   });
   for (const f of ['front', 'back']) P[f]((c) => { const e = f === 'front', t = e ? M.ys(M.Z0) : M.ys(M.Z1); net(c, -1.1, 0.7, 0.1, t, 4, 34); road(c, e ? [[-1.2, t - 0.09], [-0.5, t - 0.09], [-0.42, t - 0.17], [0.42, t - 0.17], [0.5, t - 0.09], [1.2, t - 0.09]] : [[-1.2, D.y + 0.12], [1.2, D.y + 0.12]], 0.013, C[0], false); });
 } };
@@ -269,7 +269,7 @@ ART.night24 = { crop: ['left', -0.17, 0.5, 0.95], shine: 0.09, draw(P, M) {
   });
   P.top((c) => {
     c.fillStyle = CREAM; const e = (o) => { c.beginPath(); c.moveTo(-3, -1.3); c.lineTo(nz + 0.07 + o, -1.3); c.lineTo(nz + 0.07 + o, -M.edge(nz)); c.bezierCurveTo(nz + 0.1 + o, -0.6, nz + 0.28 + o, -0.42, nz + 0.5 + o, 0); c.bezierCurveTo(nz + 0.28 + o, 0.42, nz + 0.1 + o, 0.6, nz + 0.07 + o, M.edge(nz)); c.lineTo(nz + 0.07 + o, 1.3); c.lineTo(-3, 1.3); c.closePath(); }; c.fillStyle = RED; e(0.055); c.fill(); cutOut(c, () => { e(0.033); c.fill(); }); c.fillStyle = CREAM; e(0); c.fill();
-    clock(c, M.lid ? M.Z0 + M.lid[0] : nz + 0.12, 0, M.lid ? M.lid[1] : 0.26, Math.PI / 2); clock(c, M.Z1 - 0.42, 0, 0.25, -Math.PI / 2); const r = (M.roofPanel[0] + M.roofPanel[1]) / 2; for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(M.screen[0] - 0.5, s * 0.2 - 0.05, 4, 0.1); c.fillStyle = RED; c.fillRect(M.screen[0] - 0.5, s * 0.115 - 0.013, 4, 0.026); } clock(c, M.Z1 - 0.42, 0, 0.25, -Math.PI / 2); void r;
+    clock(c, M.lid ? M.Z0 + M.lid[0] : nz + 0.12, 0, M.lid ? M.lid[1] : 0.26, Math.PI / 2); const r = (M.roofPanel[0] + M.roofPanel[1]) / 2; for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(M.screen[0] - 0.5, s * 0.2 - 0.05, 4, 0.1); c.fillStyle = RED; c.fillRect(M.screen[0] - 0.5, s * 0.115 - 0.013, 4, 0.026); } if (M.boot) clock(c, M.Z1 - M.boot[0], 0, M.boot[1], -Math.PI / 2); void r;
   });
   P.front((c) => { c.fillStyle = CREAM; c.fillRect(-2, -1, 4, 4); P.word(c, 'KEEP THE LIGHTS ON', 0, M.ys(M.Z0) - 0.035, 0.026, M.pale ? PALE : INK, { w: 1 }); });
   P.back((c) => { for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(s * 0.2 - 0.05, M.ys(M.Z1) - 0.14, 0.1, 1); c.fillStyle = RED; c.fillRect(s * 0.115 - 0.013, M.ys(M.Z1) - 0.14, 0.026, 1); } });
@@ -330,7 +330,7 @@ export { ART };
 export function drawWrap(c, id, M, k = 1) { const A = ART[id]; if (!A) return null; const P = new Brush(c, M, k); A.draw(P, M); return A; }
 
 /** a car of no make, for the small pictures in the garage */
-export const DUMMY = { kind: 'none', L: 4.5, Z0: -2.25, Z1: 2.25, zf: -1.35, zr: 1.3, af: 0.39, ar: 0.4, ry: 0.35, rr: 0.35, sill: 0.15, hw: (z) => 0.95 - 0.2 * ss(-1.9, -2.25, z), ys: (z) => 0.62 + 0.2 * ss(-2.25, -1.4, z), yc: () => 0.75, edge: (z) => 0.89 - 0.2 * ss(-1.9, -2.25, z), low: () => 0.17, roof: () => 1.1, cz: [-0.95, 1.7], screen: [-0.9, -0.1], roofPanel: [0, 0.8], rail: 0.8, lamp: [0.56, 0.52, -2.2], tail: [0.55, 0.7, 2.25], pale: false };
+export const DUMMY = { kind: 'none', L: 4.5, Z0: -2.25, Z1: 2.25, zf: -1.35, zr: 1.3, af: 0.39, ar: 0.4, ry: 0.35, rr: 0.35, sill: 0.15, hw: (z) => 0.95 - 0.2 * ss(-1.9, -2.25, z), ys: (z) => 0.62 + 0.2 * ss(-2.25, -1.4, z), yc: () => 0.75, edge: (z) => 0.89 - 0.2 * ss(-1.9, -2.25, z), low: () => 0.17, roof: () => 1.1, cz: [-0.95, 1.7], screen: [-0.9, -0.1], roofPanel: [0, 0.8], rail: 0.8, boot: [0.42, 0.25], lamp: [0.56, 0.52, -2.2], tail: [0.55, 0.7, 2.25], pale: false };
 /** a small picture of a livery on a canvas, over the paint of the car: the part of it you would know it by */
 export function thumb(cv, id, paint = '#1d3cae', pale = false) {
   const A = ART[id], c = cv.getContext('2d'); if (!A) return false; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
