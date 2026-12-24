@@ -12,7 +12,7 @@ import { Lamps, Solids, line as makeLine } from './kit/marks-lib.js';
 import { towerSteps } from './kit/tower.js';
 import { bridgeSteps } from './kit/bridge.js';
 import { viaductSteps, makeTrain } from './kit/train.js';
-import { makeBroadcastTower } from './kit/wheel.js';
+import { broadcastSteps } from './kit/wheel.js';
 import { buildHighroad } from './highroad.js';
 import { buildDaikoku } from './daikoku.js';
 import { buildBay } from './bay.js';
@@ -23,7 +23,7 @@ export function* buildMarks(ctx) {
   yield* tower(ctx);
   yield;
   // ---- the far one, white and blue, a kilometre and a half behind the red one
-  { const FAR = plan.at(2560, 560), p = makeBroadcastTower({ quality: q === 'high' ? 'mid' : 'low', haze: 0.3 }); hang(p, { x: FAR[0], z: FAR[1], y: 0 }); }
+  { const FAR = plan.at(2560, 560), p = yield* broadcastSteps({ quality: q === 'high' ? 'mid' : 'low', haze: 0.3 }); hang(p, { x: FAR[0], z: FAR[1], y: 0 }); }
 
   yield;
   // ---- the harbour bridge, hung on the road that is already there
@@ -70,7 +70,7 @@ function* tower(ctx0) {
 function* park(ctx) {
   const { hang, clearOfRoads, r, q, air, plan } = ctx, { x: X, z: Z } = SCENE.tower, TX = 1030, spots = [], L = new Lamps(), low = q === 'low';
   yield;
-  for (let i = 0; i < (low ? 260 : 620); i++) { const a = r() * 6.283, d = 72 + Math.sqrt(r()) * 96, u = TX + Math.cos(a) * d - (r() < 0.25 ? 90 + r() * 80 : 0), v = Math.sin(a) * d * (u < TX - 170 ? 0.5 : 1) - (u < TX - 170 ? 40 : 0), [x, z] = plan.at(u, v); if (Math.hypot(x - X, z - Z) < 70 || (Math.abs(v) < 26 && u < TX) || !clearOfRoads(x, z, 5, 5, 0, 2.5)) continue; spots.push([x, z, 0.75 + r() * 0.75]); }
+  for (let i = 0; i < (low ? 260 : 620); i++) { if (i % 60 === 59) yield; const a = r() * 6.283, d = 72 + Math.sqrt(r()) * 96, u = TX + Math.cos(a) * d - (r() < 0.25 ? 90 + r() * 80 : 0), v = Math.sin(a) * d * (u < TX - 170 ? 0.5 : 1) - (u < TX - 170 ? 40 : 0), [x, z] = plan.at(u, v); if (Math.hypot(x - X, z - Z) < 70 || (Math.abs(v) < 26 && u < TX) || !clearOfRoads(x, z, 5, 5, 0, 2.5)) continue; spots.push([x, z, 0.75 + r() * 0.75]); }
   yield;
   for (const [x, z, k] of spots) { ctx.trees.push([x, 0.1, z, k]); if (ctx.trees.length % 9 === 0) L.add(x + 3, 3.4, z + 2, 3.4, [1.3, 0.9, 0.5]); }
   const g = new THREE.Group().add(L.mesh({ haze: 0.7 })); hang({ group: g, stats: {} }, { at: [X, Z], r: 190, far: 700 });

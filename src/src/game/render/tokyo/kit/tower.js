@@ -11,7 +11,7 @@ const isWhite = (y) => WHITES.some(([a, b]) => y > a && y < b);
 const FLOOD = ramp([[0, 1.5], [14, 1.32], [40, 0.95], [70, 0.7], [105, 0.54], [138, 0.5], [142, 0.62], [160, 0.6], [200, 0.4], [250, 0.4], [256, 0.32], [333, 0.2]]);
 const range = (a, b, step) => { const out = [a]; let y = a; while (y < b - 0.01) { const s = step(y); y = y + s * 1.5 > b ? b : y + s; out.push(y); } return out; };
 
-function lattice(q, near) { // q: 3 every member, 2 fewer, 1 far away. near: seen close to, so without the lift that carries it through haze
+function* lattice(q, near) { // q: 3 every member, 2 fewer, 1 far away. near: seen close to, so without the lift that carries it through haze
   const B = new Beams(), fat = q === 1 ? 1.75 : q === 2 ? 1.2 : 1;
   const add = (a, b, w, o = {}) => {
     const y = (a[1] + b[1]) / 2, far = near ? (q === 1 ? 0.85 : 1) : q === 1 ? 1.45 : 1.12, r = Math.hypot((a[0] + b[0]) / 2, (a[2] + b[2]) / 2), f = FLOOD(y) * (o.f || 1) * (1 + 0.14 * Math.sin(y * 0.9 + a[0])) * (y < 140 ? 1.12 - 0.22 * clamp(r / 60, 0, 1) : 1);
@@ -41,7 +41,7 @@ function lattice(q, near) { // q: 3 every member, 2 fewer, 1 far away. near: see
   // ---- the legs: four chords each, laced on all sides
   const legY = range(0, 141, (y) => LEG(y) * (q === 3 ? 0.78 : q === 2 ? 1.15 : 2.1));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const C = (ix, iz) => (y) => { const w = HALF(y), t = LEG(y); return [sx * (w - ix * t), y, sz * (w - iz * t)]; };
+    yield; const C = (ix, iz) => (y) => { const w = HALF(y), t = LEG(y); return [sx * (w - ix * t), y, sz * (w - iz * t)]; };
     const [o, a, b, i] = [C(0, 0), C(1, 0), C(0, 1), C(1, 1)];
     chord(o, legY, 0.95); chord(a, legY, 0.8); chord(b, legY, 0.8); if (q > 1) chord(i, legY, 0.7);
     brace(o, a, legY, 0.34, { x: q > 1 }); brace(o, b, legY, 0.34, { x: q > 1 });
@@ -49,7 +49,7 @@ function lattice(q, near) { // q: 3 every member, 2 fewer, 1 far away. near: see
   }
   // ---- the four walls
   for (let f = 0; f < 4; f++) {
-    const co = [1, 0, -1, 0][f], si = [0, 1, 0, -1][f], W = (u, y, d) => [co * u + si * d, y, -si * u + co * d], n = [si, 0, co];
+    yield; const co = [1, 0, -1, 0][f], si = [0, 1, 0, -1][f], W = (u, y, d) => [co * u + si * d, y, -si * u + co * d], n = [si, 0, co];
     const L = (y) => W(-(HALF(y) - LEG(y)), y, HALF(y)), R = (y) => W(HALF(y) - LEG(y), y, HALF(y));
     // the arch: springs from the legs, crown at 37 m, hung from the first level truss
     const y0 = 11, crown = 37.5, top = 45, N = q === 1 ? 10 : 18, xs = HALF(y0) - LEG(y0);
@@ -64,7 +64,7 @@ function lattice(q, near) { // q: 3 every member, 2 fewer, 1 far away. near: see
       const x = X(k), y = under(x); add(W(x, top, HALF(top)), W(x, y, HALF(y)), 0.34);
       const x2 = X(k < M / 2 ? k - 1 : k + 1), y2 = under(x2); if (Math.abs(x2) < tl) add(W(x, top, HALF(top)), W(x2, y2, HALF(y2)), 0.3);
     }
-    // level trusses and the big crosses between them
+    yield; // level trusses and the big crosses between them
     const lv = [45, 61, 75.5, 88.5, 100, 110.5, 120, 129, 137.5];
     lv.forEach((y, i) => {
       const h = i === 0 ? 3.4 : 2.1, m = Math.max(4, Math.round((2 * (HALF(y) - LEG(y))) / (h * (q === 3 ? 1.1 : 1.9)))), yy = Math.min(y + h, 141);
@@ -81,7 +81,7 @@ function lattice(q, near) { // q: 3 every member, 2 fewer, 1 far away. near: see
         add(ml, ql, 0.26); add(ml, pl, 0.26); add(mr, qr, 0.26); add(mr, pr, 0.26); add(tm, pl, 0.26); add(tm, pr, 0.26); add(bm, ql, 0.26); add(bm, qr, 0.26);
       }
     });
-    // ---- above the main deck: one slim square mast of crosses
+    yield; // ---- above the main deck: one slim square mast of crosses
     const uy = range(156, 246, (y) => HALF(y) * (q === 3 ? 0.78 : q === 2 ? 1.05 : 1.6)), P = (s) => (y) => W(s * HALF(y), y, HALF(y));
     chord(P(1), uy, 0.85); brace(P(-1), P(1), uy, 0.42, { hw: 0.5 });
     if (q > 1) for (let i = 0; i < uy.length - 1; i++) { const m = (uy[i] + uy[i + 1]) / 2, c = W(0, m, HALF(m)); add(P(-1)(m), c, 0.24); add(c, P(1)(m), 0.24); if (q > 2) { const t = uy[i + 1]; add(c, W(0, t, HALF(t)), 0.22); } }
@@ -150,7 +150,7 @@ function lights(q) {
 export const makeTower = (o) => finish(towerSteps(o));
 export function* towerSteps({ quality = 'high', lod = true, haze = 0.34, light = 1 } = {}) {
   const top = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1, m = { haze, flood: [2.9 * light, 1.95 * light, 1.15 * light], floodDir: [0.1, -1, 0.25] }, md = { ...m, flood: [1.5 * light, 1.18 * light, 0.86 * light] }, soft = quality === 'low';
-  const level = function* (q, near) { const a = lattice(q, near); yield; const l = [a.mesh({ ...m, ribbon: q === 1, soft })]; yield; l.push(decks(q).mesh(md)); yield; l.push(lights(q).mesh({ haze, gain: light })); yield; return l; }, levels = [];
+  const level = function* (q, near) { const a = yield* lattice(q, near); yield; const l = [a.mesh({ ...m, ribbon: q === 1, soft })]; yield; l.push(decks(q).mesh(md)); yield; l.push(lights(q).mesh({ haze, gain: light })); yield; return l; }, levels = [];
   const at = [[0, 3], [520, 2], [1300, 1]].filter(([, q]) => q <= top).map(([d, q], i) => [i ? d : 0, q]);
   for (const [d, q] of lod ? at : at.slice(0, 1)) levels.push([d, yield* level(q, !d)]);
   return part('tokyo-tower', [], { levels, extra: { height: 333, radius: 52 } });
