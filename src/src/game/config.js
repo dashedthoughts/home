@@ -28,7 +28,7 @@ export const CARS = {
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'More engine than tyre, and front wheels that turn for ever. Throw it in and hold it there.', papers: [1310, 1370, 2.3, 390, 1.69],
-    mass: 1.45, kw: 960, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 390], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 109.1, grip: 17.2, aero: 0.0008, brake: 18.35, bite: 0.768,
+    mass: 1.45, kw: 960, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 109.1, grip: 17.2, aero: 0.0008, brake: 18.35, bite: 0.768,
     turn: 1.28, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.172, turnInertia: 1.797, lock: 1.1, gripF: 1.045, gripR: 1.276, barF: 0.05, barR: 0.11, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
     rwd: 1, power: 15.763, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 0.86, rest: 14.249, late: 3.443, trail: 0.254, hang: 3,
