@@ -269,7 +269,7 @@ export class Renderer {
     const f = s.foes.find((q) => q.id === c.id); if (!f) return;
     const fig = this.figs.get(c.id) || newFig(); this.figs.delete(c.id); const dir = Math.sign(f.x - s.p.x) || 1, who = f.boss || f.type;
     let clip = f.boss ? 'fall' : c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? 'die1' : 'die2'; if (clip === this.lastVar && !f.boss && c.how !== 'heavy') clip = clip === 'die1' ? 'die2' : 'die1';
-    if (!f.boss) { const pk = this.cast.p.get(who), L = (c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? ['die1', 'die5', 'die3'] : ['die2', 'die4', 'die3']).filter((n) => pk && pk.clips && pk.clips[n] && n !== this.lastVar); if (L.length) clip = L[(Math.random() * L.length) | 0]; } this.lastVar = clip;
+    if (!f.boss) { const pk = this.cast.p.get(who), L = (c.how === 'heavy' || c.how === 'counter' || c.how === 'arrow' ? ['die1', 'die5', 'die3'] : ['die2', 'die4', 'die3']).filter((n) => pk && pk.clips && pk.clips[n] && n !== this.lastVar), dry = L.filter((n) => pk.clips[n].st === 3), D = dry.length ? dry : L; if (D.length) clip = D[(Math.random() * D.length) | 0]; const wet = L.find((n) => !pk.clips[n].st); if (wet) this.cast.decode(pk.clips[wet]); } /* (a fall whose ink is dry, so that he falls in this very picture; and another is opened for the next man) */ this.lastVar = clip;
     for (const q of s.foes) if (q !== f && !q.boss && q.st !== 'dead' && Math.abs(q.x - f.x) < 460) { const F2 = this.figs.get(q.id); if (F2 && pkHas(this.cast, q.type, 'fear')) F2.act = { n: 'fear', t: -Math.random() * 0.12 }; } // the others see it
     this.homeCid = s.p.cid; if (!s.foes.some((q) => q !== f && q.st !== 'dead')) { this.pfig.after = { heavy: 'zan1', counter: 'zan2', slash: 'zan3' }[s.p.st] || ''; this.pfig.afterCid = s.p.cid; } // only the cut that ended it has a last pose: a man who falls to his own arrow leaves none
     for (const q of this.corpses) if (!q.boss) q.hurry = 1; // the ones before him are already ink
@@ -403,7 +403,7 @@ export class Renderer {
     // the ink of a cut lies on the paper behind both men, never across them
     for (let i = this.slashes.length - 1; i >= 0; i--) { const S = this.slashes[i]; if (!drawSlash(g, S, held ? 0 : dt, S.hf)) this.slashes.splice(i, 1); }
     for (const f of s.foes) {
-      if (f.st === 'dead') continue; const fig = this.figFor(f.id), who = f.boss || f.type; fig.t += dt; if (!held) fig.kick = (fig.kick || 0) * Math.exp(-dt * 10); // (a blow throws him back, time stops there, and only then does he recover)
+      if (f.st === 'dead') continue; const fig = this.figFor(f.id), who = f.boss || f.type; if (!fig.kit) fig.kit = this.cast.kit(who); fig.t += dt; if (!held) fig.kick = (fig.kick || 0) * Math.exp(-dt * 10); // (a blow throws him back, time stops there, and only then does he recover)
       const dN = f.x - p.x, gN = loose || f.st === 'enter' || f.st === 'lesson' ? 0 : Math.max(0, 152 - Math.abs(dN)); if (fig.sep == null) fig.sep = fig.sepV = 0; if (go > 0) spring(fig, 'sep', 'sepV', (Math.sign(dN) || p.face) * gN * 0.5, 0.12, go);
       const fx = lerp(f.ox, f.x, a) + fig.sep + fig.kick, fy = -groundH(this.ch, fx);
       const jit = held && (f.st === 'stun' || f.st === 'stagger' || f.st === 'opened') && !this.reduced ? ((this.hitstop | 0) % 2 ? 2.2 : -2.2) * Math.min(1, this.hitstop / 2.5) : 0; // struck: the drawing itself shudders, and is still again when time goes on
