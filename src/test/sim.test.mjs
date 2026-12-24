@@ -162,7 +162,7 @@ function driver({ digital = false, delay = 0, pace = 1, cut = false, manual=fals
     const f=(k*V*V+(phi-soon)*V*(S.car.bike?2.6:digital?2.4:4))/gripAt(S.car,V,{grip:(S.wet?.8:1)*(S.pi?1.4:1)});
     q.push([clamp(wheelFor(S.car,f)-slip*(digital?1.6:2),-1,1), V - aim]); if (q.length > Math.round(delay / STEP) + 1) q.shift();
     const [a, ov] = q[0]; br = ov>(digital?1.5:.5)||(br&&ov>0); inp.auto = false; inp.hand = false; 
-    inp.down=digital&&br; inp.up=digital&&!br&&ov<.6&&Math.abs(B.beta)<.6; if(!digital){inp.brake=clamp(ov*.35-.1,0,1)*(1-.45*Math.abs(a));inp.throttle=clamp(.7-ov*.5,0,1)*(Math.abs(B.beta)>.2?.6:1);}
+    inp.down=digital&&br; inp.up=digital&&!br&&ov<.6&&Math.abs(B.beta)<.6; if(!digital){inp.brake=clamp(ov*.35-.1,0,1)*(1-.45*Math.abs(a));inp.throttle=clamp(.7-ov*.5,0,1)*clamp(1.15-Math.abs(B.beta)*2.2,.3,1)/* with real power the foot minds the tail */;}
     if (digital) { // taps: a share of each tenth of a second
       const w=(tick++%14)/14, back=phi-soon; st=Math.abs(a)>.8||Math.abs(a)>.12+w*.75?Math.sign(a):0; if((V<14||[...S.cars,...S.cops].some(o=>o.d>S.d&&o.d-S.d<(o.l+S.car.l)/2+.6&&Math.abs(o.x-S.x)<(across(o)+S.car.w)/2))&&Math.abs(back)>.06)st=Math.sign(back); /* crawling through sand or behind a wreck: hold the wheel over until it comes round */
       jam = jam < 0 ? Math.min(0, jam + STEP) : V < 7 && !S.pi && S.cars.some((o) => o.d > S.d && o.d - S.d < (o.l + S.car.l) / 2 + 1 && Math.abs(o.x - S.x) < (across(o) + S.car.w) / 2) ? jam + STEP : 0; if (jam > 2.5) jam = -1.2; if (jam < 0) { inp.up = false; inp.down = true; st = 0; } // shoving a wreck along gets nobody anywhere: back off it and go round

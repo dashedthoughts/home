@@ -27,7 +27,7 @@ const BASE = { grip: 10, brake: 11, tc: 0.6, turn: 1, charge: 1, tough: 1, wb: 2
 export const UNITS = {
   patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 69, kw: 300, grip: 9.4, brake: 10.2, mass: 1.75, w: 1.86, l: 4.6, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
   swift: { ...BASE, name: 'police swift', shape: 'swift', top: 84, kw: 470, grip: 10.6, brake: 11.4, mass: 1.65, w: 1.96, l: 4.6, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
-  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 61, kw: 460, grip: 8.4, brake: 9.4, mass: 3, w: 2.12, l: 5.2, wb: 3.1, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
+  heavy: { ...BASE, name: 'police heavy', shape: 'heavy', top: 61, kw: 500, grip: 8.4, brake: 9.4, mass: 3.4, w: 2.12, l: 5.2, wb: 3.1, turnInertia: 2.8, soft: 0.1, hp: 2.8, skill: 0.7, pace: 0.85, pay: 1800 },
   elite: { ...BASE, name: 'police elite', shape: 'elite', top: 90, kw: 620, grip: 11.2, aero: 0.0002, brake: 12, mass: 1.6, w: 1.92, l: 4.5, hp: 1.7, skill: 0.98, pace: 0.99, pay: 3000 },
 };
 // ---------------------------------------------------------------- the levels

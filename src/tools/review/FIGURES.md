@@ -46,17 +46,56 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 - Off: 0-300 is claimed in 14.5 s and ours takes about 17. Its times to 200 are right, so the claim needs more power at the top than its own figures give.
 
 ## TSUBAME: a present day 1000 cc superbike
-- Published: 210 hp at 13,750, 113 Nm at 11,000, 198 kg fuelled, 303 km/h, 0-100 in 3.1 to 3.2 s: https://www.bmw-motorrad.co.uk and https://www.press.bmwgroup.com
-- Published: 0-200 in 7.0 s, from an older test of its kind: https://www.motorradonline.de
+- Published: 210 hp at 13,750, 113 Nm at 11,000, 198 kg fuelled, 303 km/h, 0-100 in 3.1 to 3.2 s: https://www.bmw-motorrad.co.uk and https://www.press.bmwgroup.com/global/article/detail/T0403947EN/the-new-bmw-s-1000-rr
+- Published: 0-200 in 7.0 s, from an older test of its kind: https://www.motorradonline.de/supersportler/top-test-bmw-s-1000-rr-was-kann-der-bmw-supersportler
 - Worked out: 100-0 in 38 m and 1.25 g, the usual for road tyres with a rider on.
 
 ## ALISEO V6: an open Italian V6 hybrid of 2022
-Built in another lane. Its figures are here for whoever adds it.
+Built in another lane. Its figures are here for whoever adds it: put them in its entry in config.js beside `name`, `kind`, `blurb`, `w`, `l` and `wb`. Tried in the real physics: 2.90 s, 4.7 s, 10.2 s, 330 km/h, 31.0 m, 1.15 g.
 - Published: 830 PS at 8,000, 740 Nm, 1,540 kg dry, 8 speeds, 0-100 in 2.9 s, 0-200 in 7.6 s, 330 km/h, 200-0 in 107 m, 360 kg of downforce at 250 km/h with the track pack: https://openers.jp/en/car/car_news/m6Jdf and https://www.autotijd.be
 - Worked out: speeds in gears, 100-200 as 4.7 s, quarter mile 10.3 s, 100-0 in 31 m, 1.15 g.
 
 ```js
-ALISEO_OBJECT
+aliseo: {
+  papers: [830, 1630, 2.9, 330, 1.15],
+  mass: 1.71,
+  kw: 610,
+  eta: 1.002,
+  speeds: [0, 72, 105, 143, 184, 228, 276, 322, 352],
+  cut: 0.06,
+  engine: [0.85, 0.65, 0.7, 1],
+  top: 91.9,
+  grip: 11.61,
+  aero: 0.0005,
+  brake: 12.39,
+  bite: 0.83,
+  tc: 0.85,
+  turn: 1.1,
+  charge: 0.6,
+  tough: 1.5,
+  front: 0.42,
+  shift: 0.15,
+  turnInertia: 1.75,
+  lock: 0.58,
+  gripF: 1.03,
+  gripR: 1.12,
+  barF: 0.08,
+  barR: 0.07,
+  peakF: 0.12,
+  peakR: 0.095,
+  fallF: 1.42,
+  fallR: 1.22,
+  rwd: 1,
+  power: 0.85,
+  bias: 0.64,
+  counter: 0.9,
+  caster: 0.5,
+  calm: 1.7,
+  fin: 6,
+  wide: 0.12,
+  soft: 0.03,
+  lag: [0.25, 0.18],
+},
 ```
 
 Its line for the sheet in `test/figures.test.mjs`:
