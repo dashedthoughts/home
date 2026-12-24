@@ -6,6 +6,7 @@ import { BOSSES } from './data.js';
 import { BOSS_LINES, DEATH_LINES, SHRINE_LINE, OPENINGS, LESSON, speech } from './data.js';
 export const HINT = {
   parry: { keys: ['parry'], text: 'White glint: steel on steel. Parry' }, dodge: { keys: ['dodge'], text: 'Dark glint: too heavy for a blade. Slip past it' },
+  walk: { keys: ['right'], text: 'Walk on, to the right' }, cut: { keys: ['slash'], text: 'Strike, and strike again' },
   gift: { keys: ['swap'], text: 'Change what you carry' },
   arrowdrop: { keys: ['parry'], text: 'The spear can knock an arrow down. Raise your guard' }, arrowback: { keys: ['parry'], text: 'Iron fans throw arrows back. Time your guard' },
   club: { keys: ['swap'], text: 'He is heavier than a blade. Change what you carry' },
