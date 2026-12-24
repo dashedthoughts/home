@@ -71,6 +71,9 @@ function world({ orientation = true, motion = true, ask = null, angle = 0 } = {}
 for (const [n, ask] of [['no', () => Promise.resolve('denied')], ['not from a tap', () => Promise.reject(new Error('NotAllowedError'))], ['throws', () => { throw new Error('x'); }]]) { const P = world({ ask }); assert.equal(await P.T.start(), 'refused', n); assert.deepEqual(P.states, ['asking', 'refused']); await P.hold({ wheel: 20 }, 40); assert.equal(P.got.length, 0); }
 { const P = world({ orientation: false, motion: false }); assert.equal(await P.T.start(), 'missing', 'no such thing'); }
 { const P = world(), t = performance.now(), on = P.T.start(); globalThis.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: null, beta: null, gamma: null })); assert.equal(await on, 'missing', 'a laptop answers with nothing in it'); near(performance.now() - t, 1000, 200, 'within about a second'); assert.deepEqual(P.states, ['asking', 'missing']); }
+{ // the road is being laid and the page hears nothing for longer than a second: the sensor is not to blame
+  const P = world({ angle: 90 }), on = P.T.start(); await sleep(5); const t = performance.now(); while (performance.now() - t < 1300); await sleep(150); await P.hold({ angle: 90 }, 60); assert.equal(await on, 'on', 'a busy page'); P.T.stop();
+}
 { // set straight while the phone lies quite still and sends nothing: that grip counts, not the next one
   const P = world({ angle: 90 }), on = P.T.start(); await P.hold({ angle: 90, back: 30 }); await on; await P.hold({ angle: 90, back: 30, wheel: 12 }); assert.ok(P.v > 0.1); await sleep(700); P.T.straight(); assert.equal(P.v, 0, 'straight at once'); await P.hold({ angle: 90, back: 30, wheel: 32 }); assert.ok(P.v > 0.4, 'and the turn after it counts from there'); P.T.stop();
 }

@@ -46,22 +46,23 @@ export function createWheel({ smooth = 30, hold = 300 } = {}) {
 
 // ---------------------------------------------------------------- the phone
 const angleNow = () => { const a = globalThis.screen?.orientation?.angle ?? globalThis.orientation ?? 0; return ((Math.round(a / 90) * 90) % 360 + 360) % 360; };
-const PATIENCE = 1000, SECOND = 400; // ms: no reading by then and there is no sensor; no angles by then and gravity alone will do
+const PATIENCE = 1000, STEP = 100, SECOND = 400; // ms: no reading by then and there is no sensor; no angles by then and gravity alone will do
 
 export function createTilt({ onAxis = () => {}, onState = () => {} } = {}) {
   const wheel = createWheel(); let state = 'off', run = 0, going = null, forget = null, sent = 0;
   const say = (s) => { if (s !== state) { state = s; onState(s); } }, send = (v) => { if (v || sent) onAxis(sent = v); };
 
   function listen(mine, done) {
-    const w = globalThis, d = w.document, now = () => performance.now(), t0 = now(); let angles = false, up = null, seen = 0, wait = 0, rest = 0;
+    const w = globalThis, d = w.document, now = () => performance.now(), t0 = now(); let angles = false, up = null, seen = 0, wait = 0, rest = 0, left = PATIENCE;
     const put = (v) => { if (!v || mine !== run || d?.hidden) return; up = v; seen = now(); send(wheel.read(v, angleNow(), seen)); if (!rest) rest = setTimeout(settle, 60); done('on'); };
     // some browsers send nothing while the phone is quite still: the last reading is then where it stays
     const settle = () => { rest = 0; if (mine !== run || d?.hidden || !up) return; const t = now(); if (t - seen < 50) { rest = setTimeout(settle, 60); return; } send(wheel.read(up, angleNow(), t)); if (t - seen < 500) rest = setTimeout(settle, 60); };
     const turned = (e) => { if (e.beta == null || e.gamma == null) return; angles = true; put(upFrom(e.beta, e.gamma)); };
     const moved = (e) => { const g = e.accelerationIncludingGravity; if (angles || !g || g.x == null || now() - t0 < SECOND) return; put(upFromPull(g.x, g.y, g.z, /Apple/.test(w.navigator?.vendor))); };
     const away = () => { if (d.hidden) { up = null; send(0); } };
-    const late = () => { if (d?.hidden) wait = setTimeout(late, PATIENCE); else done('missing'); };
-    w.addEventListener('deviceorientation', turned); w.addEventListener('devicemotion', moved); d?.addEventListener('visibilitychange', away); wait = setTimeout(late, PATIENCE);
+    // the second is counted in short steps: while the page is busy laying a road no reading gets through, and that is not the sensor's fault
+    const late = () => { left = d?.hidden ? PATIENCE : left - STEP; if (left <= 0) done('missing'); else wait = setTimeout(late, STEP); };
+    w.addEventListener('deviceorientation', turned); w.addEventListener('devicemotion', moved); d?.addEventListener('visibilitychange', away); wait = setTimeout(late, STEP);
     const again = () => { if (up && mine === run) send(wheel.read(up, angleNow(), now())); };
     return { again, calm: () => clearTimeout(wait), stop() { done('off'); clearTimeout(wait); clearTimeout(rest); w.removeEventListener('deviceorientation', turned); w.removeEventListener('devicemotion', moved); d?.removeEventListener('visibilitychange', away); } };
   }
