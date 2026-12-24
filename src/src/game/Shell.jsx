@@ -401,7 +401,7 @@ export default function Shell() {
         <Switch label="Steering help" checked={cfg.assist == null ? touch : cfg.assist} onChange={(v) => update({ assist: v })} />
         <p className="rl-note">On: a light second hand follows the lane, catches slides and eases the engine when the back wheels spin. You still steer and brake. Off: nobody steers but you.</p>
         <Switch label="Traction control" checked={cfg.tc !== false} onChange={(v) => update({ tc: v })} />
-        <p className="rl-note">{HOLDS} have it, as the real ones do: the back steps out a little, then the engine waits. The handbrake puts it to sleep for one slide. Off: it is your right foot.</p>
+        <p className="rl-note">{HOLDS} have it, as the real ones do: the back steps out a little, then the engine waits. The handbrake puts it to sleep for one slide. On the arrow keys every car holds back a little in a bend, until you keep the wheel over and the gas down.</p>
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
