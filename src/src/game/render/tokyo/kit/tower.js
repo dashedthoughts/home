@@ -1,5 +1,6 @@
 // Tokyo Tower, 333 m, member by member: four lattice legs that curve in and grow together, an arch under each side, the main
 // deck at 150 m, the top deck at 250 m, the aerial above. Orange and white bands, warm floodlight from the feet up.
+import { finish } from '../../batch.js';
 import { Beams, Solids, Lamps, part, ring, rect, smooth, ramp, mix, mix3, clamp } from './marks-lib.js';
 
 const HALF = smooth([[0, 43.5], [15, 36.8], [40, 27.4], [60, 21.9], [80, 17.9], [100, 14.9], [125, 12.2], [145, 10.6], [170, 8.9], [200, 7.1], [225, 5.7], [250, 4.4]]); // centre line to the corner of a leg
@@ -146,9 +147,11 @@ function lights(q) {
  * quality 'high' | 'mid' | 'low'. With lod on (the default) a part made at high steps down by itself at 520 m and 1300 m.
  * haze: how much of the world's fog it takes (1 = all). A landmark wants to be seen across the city, so it takes a third.
  */
-export function makeTower({ quality = 'high', lod = true, haze = 0.34, light = 1 } = {}) {
+export const makeTower = (o) => finish(towerSteps(o));
+export function* towerSteps({ quality = 'high', lod = true, haze = 0.34, light = 1 } = {}) {
   const top = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1, m = { haze, flood: [2.9 * light, 1.95 * light, 1.15 * light], floodDir: [0.1, -1, 0.25] }, md = { ...m, flood: [1.5 * light, 1.18 * light, 0.86 * light] }, soft = quality === 'low';
-  const level = (q, near) => [lattice(q, near).mesh({ ...m, ribbon: q === 1, soft }), decks(q).mesh(md), lights(q).mesh({ haze, gain: light })];
+  const level = function* (q, near) { const a = lattice(q, near); yield; const l = [a.mesh({ ...m, ribbon: q === 1, soft })]; yield; l.push(decks(q).mesh(md)); yield; l.push(lights(q).mesh({ haze, gain: light })); yield; return l; }, levels = [];
   const at = [[0, 3], [520, 2], [1300, 1]].filter(([, q]) => q <= top).map(([d, q], i) => [i ? d : 0, q]);
-  return part('tokyo-tower', [], { levels: (lod ? at : at.slice(0, 1)).map(([d, q]) => [d, level(q, !d)]), extra: { height: 333, radius: 52 } });
+  for (const [d, q] of lod ? at : at.slice(0, 1)) levels.push([d, yield* level(q, !d)]);
+  return part('tokyo-tower', [], { levels, extra: { height: 333, radius: 52 } });
 }

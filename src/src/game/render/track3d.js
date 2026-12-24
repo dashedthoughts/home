@@ -145,7 +145,7 @@ export function* buildWalls(S, list) {
   for (const path of list) {
     const st = steps(path), roofs = path.closed ? TUNNELS : path.TUN || [], door = (s, side) => path === main && HOUSES.some((h) => h.side === side && Math.abs(s - h.s) < 6.2); // no wall before the door of a safe house: it lays its own ramp (safehouses.js)
     for (let i = 0; i < path.n; i += st) {
-      if (i % (st * 16) === 0) yield;
+      if (i % (st * 4) === 0) yield;
       const j = Math.min(path.n, i + st), s0 = i * path.ds, s1 = j * path.ds;
       sample(path, s0, o0); sample(path, Math.min(s1, path.closed ? path.L - 0.001 : path.L), o1);
       if (path.closed && j === path.n) sample(path, 0, o1);
