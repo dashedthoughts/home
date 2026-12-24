@@ -29,7 +29,7 @@ export function* carve(m, g, S, as, bs, cuts, kind) {
     for (const t of T) { const s = t.map((i) => Math.sign(D[i])); if (!(s.includes(1) && s.includes(-1))) { out.push(t); continue; }
       const z = s.indexOf(0); if (z >= 0) { const [a, b, e] = [t[z], t[(z + 1) % 3], t[(z + 2) % 3]], x = cross(b, e); out.push([a, b, x], [a, x, e]); continue; }
       const k = s[0] === s[1] ? 2 : s[1] === s[2] ? 0 : 1, a = t[k], b = t[(k + 1) % 3], e = t[(k + 2) % 3], x = cross(a, b), y = cross(a, e); out.push([a, x, y], [x, b, e], [x, e, y]); }
-    T = out; edge.push(on); if (c % 3 === 2) yield;
+    T = out; edge.push(on); if (c & 1) yield;
   }
   yield;
   // what every piece is, and out it goes: each kind has its own points, so a colour ends where it ends
@@ -58,14 +58,12 @@ export function* carve(m, g, S, as, bs, cuts, kind) {
 const mix = (a, b, t) => a + (b - a) * t;
 /** distance to a closed outline of [u, v] points, below nought inside */
 export function outline(pts, round = 0) {
-  const n = pts.length; return (u, v) => { let d = 1e9, inside = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, ay] = pts[j], [bx, by] = pts[i], ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * ex + (v - ay) * ey) / (ex * ex + ey * ey || 1))), x = u - ax - ex * t, y = v - ay - ey * t; d = Math.min(d, x * x + y * y); if ((ay > v) !== (by > v) && u < ax + (ex * (v - ay)) / ey) inside = !inside; } return (inside ? -Math.sqrt(d) : Math.sqrt(d)) - round; };
+  const n = pts.length, us = pts.map((p) => p[0]), vs = pts.map((p) => p[1]), b = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)]; return (u, v) => { const far = Math.max(b[0] - u, u - b[1], b[2] - v, v - b[3]); if (far > 0.03) return far; let d = 1e9, inside = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, ay] = pts[j], [bx, by] = pts[i], ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * ex + (v - ay) * ey) / (ex * ex + ey * ey || 1))), x = u - ax - ex * t, y = v - ay - ey * t; d = Math.min(d, x * x + y * y); if ((ay > v) !== (by > v) && u < ax + (ex * (v - ay)) / ey) inside = !inside; } return (inside ? -Math.sqrt(d) : Math.sqrt(d)) - round; };
 }
 /** the same, through the points on a smooth line. A point marked with a third value stays a corner */
 export function loop(pts, k = 6, round = 0) {
   const n = pts.length, out = []; for (let i = 0; i < n; i++) { const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n], a = p1[2] ? p1 : p0, b = p2[2] ? p2 : p3;
     for (let q = 0; q < k; q++) { const t = q / k, f = (d) => { const m1 = p1[2] ? (p2[d] - p1[d]) : (p2[d] - a[d]) / 2, m2 = p2[2] ? (p2[d] - p1[d]) : (b[d] - p1[d]) / 2, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p1[d] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[d] + (t3 - t2) * m2; }; out.push([f(0), f(1)]); } } return outline(out, round);
 }
-/** distance to an open line of [u, v] points, less half its width: for seams */
-export function line(pts, w) { return (u, v) => { let d = 1e9; for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * ex + (v - ay) * ey) / (ex * ex + ey * ey))), x = u - ax - ex * t, y = v - ay - ey * t; d = Math.min(d, x * x + y * y); } return Math.sqrt(d) - w / 2; }; }
 /** points on a smooth line through the given ones */
 export function smooth(pts, k = 5) { const n = pts.length, out = []; for (let i = 0; i < n - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)]; for (let q = 0; q < k; q++) { const t = q / k, t2 = t * t, t3 = t2 * t; out.push(p1.map((_, d) => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * t3))); } } out.push(pts[n - 1]); return out; }
