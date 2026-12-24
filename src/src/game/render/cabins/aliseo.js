@@ -115,7 +115,7 @@ function build(D) {
 
   // ---- the hard roof, for rain. It comes last, so that leaving it out is a shorter list and nothing more
   m.lid = m.i.length;
-  { const roofAt = (u, t) => { const p = SCREEN.at(u, 1); return [mix(p[0] * 1.02, u * 0.645, ss(0, 0.6, t)), mix(p[1] - 0.004, 1.135 - 0.045 * u * u, t) + 0.022 * Math.sin(Math.PI * t), mix(p[2] + 0.004, 0.62, t)]; }; m.loft([0, 0.03, 0.12, 0.3, 0.5, 0.75, 1].map((t) => lin(-1, 1, 15).map((u) => roofAt(u, t))), SUEDE);
+  { const roofAt = (u, t) => { const p = SCREEN.at(u, 1); return [mix(p[0] * 1.02, u * 0.645, ss(0, 0.6, t)), mix(p[1] - 0.004, 1.116 - 0.15 * Math.abs(u) ** 4.6, t) + 0.022 * Math.sin(Math.PI * t), mix(p[2] + 0.004, 0.62 - 0.12 * u ** 4, t)]; }; m.loft([0, 0.03, 0.12, 0.3, 0.5, 0.75, 1].map((t) => lin(-1, 1, 15).map((u) => roofAt(u, t))), SUEDE);
     for (const u of [-0.42, 0.42]) m.seam(m.trace(roofAt, [[u, 0.08], [u, 0.95]], 10), SUEDE, { two: true });
     for (const s of [-1, 1]) { m.sweep([-1, 0.1, 0.35, 0.7, 1].map((t) => { const q = t < 0 ? SCREEN.at(s, 0.93) : roofAt(s * 0.985, t); return [q[0], q[1] - 0.004, q[2] + (t < 0 ? 0.01 : 0), t < 0 ? 0.8 : 1]; }), rrect(0.044, 0.034, 0.008, 2), SOFT, { n: 12 }); const q = roofAt(s, 0.8); m.sweep([[s * 0.782, belt - 0.02, 0.44, 1.5], [s * 0.735, belt + 0.18, 0.46, 1.2], [q[0], q[1], q[2], 1.1]], rrect(0.05, 0.05, 0.008, 2), SOFT, { n: 7, up: [0, 0, 1] }); } }
 
