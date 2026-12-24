@@ -28,7 +28,7 @@ export const CARS = {
     mass: 1.45, kw: 574, eta: 0.98, speeds: [0, 88, 132, 178, 226, 278], cut: 0.06, engine: [0.5, 0.62, 0.9, 1.4], lag: [0.45, 0.3], top: 76.5, grip: 10.3, aero: 0.0001, brake: 10.3, bite: 0.86,
     turn: 1.4, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.18, turnInertia: 1.6, lock: 1.1, gripF: 1.045, gripR: 1.15, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 1.15, bias: 0.79, counter: 1.1, caster: 0.6, calm: 2.2, fin: 8.5, wide: 0.6, soft: 0.075, at: 1.3, gas: 1.3, snap: 2,
+    rwd: 1, power: 1.15, bias: 0.79, counter: 1.1, caster: 0.6, calm: 2.2, fin: 6.6, wide: 0.6, soft: 0.075, at: 1.3, gas: 1.3, snap: 2, sure: 2,
   },
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
@@ -83,7 +83,7 @@ export const SHIFT = { first: 0.8, from: 0.88, grace: 0.12, perfect: 0.35, norma
 export const LAUNCH = { climb: 2.2, fall: 1.6, perfect: [0.58, 0.86], good: [0.42, 0.965], late: [0.18, 0.35], early: 0.16 }; // early: a press this close before green is a press at green, not half a pedal
 export const NITROUS = { shove: 8, top: 12, purge: 0.12, burn: 0.34, start: 0.35 };
 // long = grip along the road against grip across it · eta = share of the engine's power that reaches the road · scrub = how far past the front tyres' best full lock goes · slip = share of a hard launch that only spins the wheel · mix = what the throttle costs the rear sideways · gas, at = how far the throttle keeps a slide going, once the rear is this many times past its best · caster = how far the wheel turns itself
-// into a slide with nobody holding it (all of it when Steering help is on) · fin = how gradually the tail stops following the nose (rad) · wide = how firmly a very wide slide is pulled back, into = how much of that goes if you steer further into the slide
+// into a slide with nobody holding it (all of it when Steering help is on) · fin = how firmly the tail follows the nose, more with speed; sure (optional) = how much more: with 2 a car is loose enough at town speed to swing from one slide into the next, and steady flat out · wide = how firmly a very wide slide is pulled back, into = how much of that goes if you steer further into the slide
 export const TYRES = { long: 1.3, eta: 0.85, slip: 0.14, scrub: 1.4, gas: 0.4, at: 2.2, mix: 0.8, fin: 0.24, caster: 0.75, wide: 6, into: 0.7, start: 0.45, warm: 0.5, hot: 0.9 };
 // drift chains: points for angle and speed, a multiplier that climbs with time and with every change of side, banked when you straighten up
 export const CHAIN = { rate: 40, step: 1.6, swap: 1, max: 8, grace: 0.9, min: 300, pass: 250, gift: 0.05 };

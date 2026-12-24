@@ -44,8 +44,8 @@ check('with a dab of the handbrake the others slide there too, each in its way: 
   const G = {}; for (const car of Object.keys(CARS)) { if (CARS[car].bike) continue; const dry = goes(car, 'clear', 'hand', 40), wet = goes(car, 'rain', 'hand', 40); G[car] = [dry.best, wet.best]; say(car, `dry best ${dry.best.toFixed(1)}, wet best ${wet.best.toFixed(1)}, over 1.5 s ${(dry.over(1.5) * 100).toFixed(0)}% and ${(wet.over(1.5) * 100).toFixed(0)}%`); }
   for (const car of [DEFAULT_CONFIG.car, 'yoru']) assert.ok(G[car][0] > 2.5 && G[car][1] > 2.5, `${car}: ${G[car]}`); for (const car of ['vespera', 'ryusei', 'skadi']) assert.ok(G[car][0] > 1 && G[car][1] > 2.5, `${car}: ${G[car]}`); assert.ok(G.tenrai[0] < G.vespera[0]);
 });
-check('the default car slides on its own numbers: the tyre numbers every car shares are where they were, and only the twelve and the drift coupe have a pair of their own beside it', () => {
-  assert.deepEqual([TYRES.gas, TYRES.at], [0.4, 2.2]); for (const [k, c] of Object.entries(CARS)) if (k !== DEFAULT_CONFIG.car && k !== 'vespera' && k !== 'yoru') assert.ok(c.at === undefined && c.snap === undefined && c.gas === undefined, k);
+check('the default car slides on its own numbers: the tyre numbers every car shares are where they were, and only the twelve and the drift coupe have a pair of their own beside it, and the northern car, whose engine is twice the size, a lighter foot', () => {
+  assert.deepEqual([TYRES.gas, TYRES.at], [0.4, 2.2]); for (const [k, c] of Object.entries(CARS)) if (k !== DEFAULT_CONFIG.car && k !== 'vespera' && k !== 'yoru') { assert.ok(c.at === undefined && c.snap === undefined, k); assert.ok(k === 'skadi' ? Math.abs(c.gas - TYRES.gas) <= 0.05 : c.gas === undefined, k); }
 });
 
 check('the rivals corner on your tyres: whatever they do, on the line, off it or on nitrous, wet or dry, their path never asks for more grip than there is', () => {
