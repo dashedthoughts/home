@@ -72,9 +72,9 @@ export class Input {
     return out;
   }
   labels() {
-    if (this.mode === 'pad') return { left: 'LS', right: 'LS', up: 'A', dodge: 'B', slash: 'X', heavy: 'Y', parry: 'RB', focus: 'LT', interact: 'A', wind: 'LB', heal: 'Down', swap: 'R3' };
-    if (this.mode === 'touch') return { left: 'Stick', right: 'Stick', up: 'Stick up', dodge: 'Dodge', slash: 'Cut', heavy: 'Heavy', parry: 'Parry', focus: 'Focus', interact: 'Red circle', wind: 'Wind', heal: 'Heal', swap: 'Change' };
-    const o = {}; for (const a of ACTIONS) o[a] = keyName(this.map[a][0]); return o;
+    if (this.mode === 'pad') return { left: 'LS', right: 'LS', up: 'A', dodge: 'B', slash: 'X', heavy: 'Y', parry: 'RB', focus: 'LT', interact: 'A', wind: 'LB', heal: 'Down', swap: 'R3', click: '', rclick: '' };
+    if (this.mode === 'touch') return { left: 'Stick', right: 'Stick', up: 'Stick up', dodge: 'Dodge', slash: 'Cut', heavy: 'Heavy', parry: 'Parry', focus: 'Focus', interact: 'Red circle', wind: 'Wind', heal: 'Heal', swap: 'Change', click: '', rclick: '' };
+    const o = { click: 'left click', rclick: 'right click' }; for (const a of ACTIONS) o[a] = keyName(this.map[a][0]); return o;
   }
 }
 export function keyName(c) {
