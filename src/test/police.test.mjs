@@ -42,7 +42,7 @@ function toHouse({ map = 'kite', id = 'four', flip = false, eyes = () => false, 
   T.useMap(map, flip); const h = houses().find((q) => q.id === id), log = [], sim = createSim({ mode: 'play', seed: 5, config: { mode, map, start: { s: h.s - 160, flip }, ...more }, onEvent: (e) => log.push(e) }), S = sim.S; let t = 0, first = null, done = 0;
   const cop = () => { S.cops = far < 1000 ? S.cops.filter((u) => u.mine) : []; if (far < 1000 && !S.cops.length) { const u = sim.police.add('patrol', { d: S.d - far, x: S.x, V: 0 }); if (u) u.mine = true; } for (const u of S.cops) { u.d = S.d - far; u.leave = false; } };
   S.B.V = 14; if (level) { sim.police.force(level); S.bounty = 1234; } while (t < max) {
-    if (!S.house || S.house.phase === 'in') { cop(); if (S.heat) { S.cooldown = 0; const see = eyes(t, S); S.seen = see; S.unseen = see ? 0 : 5; } } S.hp = S.house || done ? S.hp : 0.4; S.cars = S.house ? S.cars : [];
+    if (!S.house || S.house.phase === 'in' || S.house.phase === 'back') { cop(); if (S.heat) { S.cooldown = 0; const see = eyes(t, S); S.seen = see; S.unseen = see ? 0 : 5; } } S.hp = S.house || done ? S.hp : 0.4; S.cars = S.house ? S.cars : [];
     const ov = S.B.V - 14; Object.assign(sim.input, { up: ov < 0, down: ov > 1, axis: clamp((-S.x - (h.side < 0 ? 2.6 : 2.6)) * 0.06 - S.B.phi * 2, -1, 1), act: S.prompt?.kind === 'safe' && !S.prompt.slow && (greedy || S.prompt.state === 'open') && Math.round(t * 60) % 2 === 0 }); if (S.prompt?.kind === 'safe') first ||= { ...S.prompt, g: h.s - T.wrap(S.d) };
     sim.step(STEP); t += STEP; if (log.some((e) => e.type === 'safe-out') && (done += STEP) > after) break; if (!S.house && T.wrap(S.d) > h.s + 40 && !done) break;
   }
@@ -66,9 +66,10 @@ check('seen: the shutter stays shut, the radio says so, and the car stays yours'
   // nobody at the press, but somebody comes round the corner before the wheel is turned
   let went = 0; const late = toHouse({ far: 60, eyes: (t, S) => { if (S.house) went ||= t; return went > 0 && t > went + 0.4; } }); assert.ok(late.n('safe-in') === 1 && late.n('safe-shut') === 1 && !late.n('escaped') && !late.S.house, late.types.join(' ')); assert.ok(Math.abs(late.S.x) < 6 && late.S.heat > 0);
 });
-check('seen, but far enough behind counts too, and the helicopter does not', () => {
-  const r = toHouse({ eyes: () => true, far: RULES.far + 40 }); assert.equal(r.n('safe'), 1); assert.equal(r.n('escaped'), 1);
-  const { sim } = r; sim.S.heat = 4; sim.S.seen = true; sim.S.cops = []; sim.S.time += 999; assert.equal(sim.den.why(r.h), 'open'); sim.S.heli = { sees: true }; assert.equal(sim.den.why(r.h), 'seen');
+check('seen from a long way back is seen, and so is the lamp of the helicopter; seen half way in, you back out again and nothing is over', () => {
+  const r = toHouse({ eyes: () => true, far: 180, greedy: true }); assert.equal(r.n('safe'), 0); assert.ok(r.n('safe-shut') >= 1);
+  const { sim, h } = toHouse(); sim.S.heat = 4; sim.S.seen = false; sim.S.time += 999; assert.equal(sim.den.why(h), 'open'); sim.S.heli = { sees: true }; assert.equal(sim.den.why(h), 'seen'); sim.S.heli = null; sim.S.seen = true; sim.S.cops = []; assert.equal(sim.den.why(h), 'seen');
+  for (const deep of [0.5, 1.2]) { let phases = '', far = 0; const late = toHouse({ far: 90, eyes: (t, S) => { const K = S.house; if (K && !phases.endsWith(K.phase)) phases += ` ${K.phase}`; if (K) far = Math.max(far, K.u); return (K && K.th > deep) || phases.includes('back'); } }); assert.equal(phases, ' in back'); assert.ok(late.n('safe-shut') === 1 && !late.n('safe') && !late.n('escaped') && late.S.heat > 0 && !late.S.house && Math.abs(late.S.x) < 7, `${late.types} x ${late.S.x}`); assert.ok(far < late.h.door + 3); }
 });
 check('the same door again: shut for three minutes, then open, and a different door is not', () => {
   const { sim, S, h } = toHouse(); assert.ok(RULES.again >= 120 && RULES.again <= 300); assert.equal(sim.den.why(h), 'used'); assert.equal(sim.den.why(houses().find((q) => q.id !== h.id)), 'open'); S.time += RULES.again - 20; assert.equal(sim.den.why(h), 'used'); S.time += 21; assert.equal(sim.den.why(h), 'open');

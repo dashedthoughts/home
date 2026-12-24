@@ -516,8 +516,6 @@ export function createPolice(ctx) {
   function safe(name) {
     if (!S.heat || S.nick > 0) return null; const r = record(), best = keep(r); r.heat = Math.max(r.heat, S.heat); H.known = 0; S.chaseCd = 30; say('gone', 'Control', 5); finish(); S.chase = 0; emit({ type: 'escaped', ...r, best, bored: false, safe: name, total: S.bank }); return r;
   }
-  /** how far off the nearest of them is who could still see you turn in. The helicopter counts as right above you */
-  function behind() { let m = S.heli?.sees ? 0 : 1e4; for (const u of S.cops) if (free(u) && u.job !== 'beat' && u.lights) m = Math.min(m, u.pi === S.pi ? Math.abs(lead(u)) : Math.abs(u.d - S.d)); return m; }
   /** the run ends with them still after you. Over the line, or parked where they cannot see you, counts as a getaway. Stopping in front of them does not */
   function flag(reason) {
     if (!S.heat || S.nick > 0 || S.bounty < 1) return null; const r = { ...record(), kept: reason === 'finish' || reason === 'files' || (reason === 'park' && !S.seen) }; if (r.kept) keep(r); S.bounty = 0; return r;
@@ -631,7 +629,7 @@ export function createPolice(ctx) {
 
   reset();
   return {
-    reset, step, sight, fence: (u) => fence(u), hides: () => hides, raise, start, flag, safe, behind, word: (kind) => say(kind, pickName(), 5),
+    reset, step, sight, fence: (u) => fence(u), hides: () => hides, raise, start, flag, safe, word: (kind) => say(kind, pickName(), 5),
     /** the player turned flashes off */
     calm: () => ctx.cfg().effects === 'reduced',
     /** is anybody near enough to arrest you? Then nothing puts your car back on the road for free */
