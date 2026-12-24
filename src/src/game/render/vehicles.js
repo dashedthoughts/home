@@ -244,6 +244,7 @@ export function buildCar(spec, q = 1, o) { const w = carSteps(spec, q, o); let r
 /** the same, a panel at a time: call next() while there is time. The last one has the car */
 function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}) {
   const S = spec, jobs = [], m = new Mesh(), g = new Mesh(), Z0 = -S.L / 2, Z1 = S.L / 2, hi = q > 0.7, mid = q > 0.35; m.fine = hi; m.jobs = g.jobs = jobs;
+  if (S.body) return yield* ownBody(S, q, { driver }); // a car that brings its own skin
   const AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], aR = AX[1][2], tw = [S.tw, S.twR || S.tw], own = !!S.faces, bare = S.skin === false, sz = S.sz || 0; // each axle: z, tyre radius, arch radius
   const hw = curve(S.hw), ys = curve(S.ys), yc = curve(S.yc), prof = curve(S.prof), roof = curve(S.roof), cab = curve(S.cab);
   const End = S.end ?? Z1; // a car may bring a tail of its own: the shared skin then stops at S.end, and S.foot says how high the bottom edge runs behind the back wheel
@@ -420,6 +421,14 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
   yield; for (const f of jobs) { f(); yield; }
   return { body: m.build(), glass: g.build(), aero: aero.c ? aero.build() : null, stay: stay.c ? stay.build() : null, wheels: [0, 0, 1, 1].map((k, i) => { const sg = i % 2 ? 1 : -1, z = AX[k][0]; return [sg * (hw(z) - tw[k] / 2 - 0.022 + (S.poke?.[k] || 0)), AX[k][1], z, sg, tw[k], S.camber?.[k] || 0]; }), wr: S.wr, tw: S.tw, lamps, lids, L: S.L, W: hw(S.zr) + (S.poke?.[1] || 0) };
 }
+/** a car whose own file draws all of it: S.body(c) is a generator, and the shared skin, glass and faces stay out of it */
+function* ownBody(S, q, { driver }) {
+  const jobs = [], mesh = () => { const o = new Mesh(); o.fine = q > 0.7; o.jobs = jobs; return o; }, m = mesh(), g = mesh(), aero = mesh(), stay = mesh(), hw = curve(S.hw), AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], tw = [S.tw, S.twR || S.tw], lamps = { head: [], tail: [], pipe: [] }, lids = [];
+  const wheels = [0, 0, 1, 1].map((k, i) => { const sg = i % 2 ? 1 : -1, z = AX[k][0]; return [sg * (hw(z) - tw[k] / 2 - 0.022 + (S.poke?.[k] || 0)), AX[k][1], z, sg, tw[k], S.camber?.[k] || 0]; });
+  yield* S.body({ THREE, S, q, hi: q > 0.7, mid: q > 0.35, m, g, aero, stay, AX, tw, wheels, lamps, lids, driver, lin, ss, clamp, curve, ...SLOT });
+  yield; for (const f of jobs) { f(); yield; }
+  return { body: m.build(), glass: g.build(), aero: aero.c ? aero.build() : null, stay: stay.c ? stay.build() : null, wheels, wr: S.wr, tw: S.tw, lamps, lids, L: S.L, W: hw(S.zr) + (S.poke?.[1] || 0) };
+}
 /** a flat blade whose front edge follows a curve */
 function slab(m, edge0, w, y, t, depth, slot, rise = 0, end = 9) { // end = it goes no further back than this: where the wheel arch starts
   const edge = (x) => Math.min(end, edge0(x)), f = (dy) => (x, k) => [x, y + dy + rise * k, Math.min(end, edge(x) + depth * k)];
@@ -430,14 +439,15 @@ function slab(m, edge0, w, y, t, depth, slot, rise = 0, end = 9) { // end = it g
 export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   const m = new Mesh(), seg = Math.round(14 + 26 * q), rr = r * (style === 'box' ? 0.72 : style === 'five' ? 0.71 : style === 'fork' ? 0.8 : 0.77), h = w / 2, T = Math.PI * 2;
   const lathe = (pts, slot) => m.surf((i, a) => { const k = Math.min(pts.length - 2, Math.max(0, Math.floor(i))), t = i - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t; return [x, Math.cos(a) * y, Math.sin(a) * y]; }, pts.map((_, i) => i + (i === pts.length - 1 ? -0.002 : i ? 0 : 0.002)), lin(0, T, seg), slot);
-  if (tread && q > 0.7) { // a tyre you can see: dark grey rubber, a soft shoulder, four grooves cut round it
+  if (WHEELS[style]?.tyre) lathe(WHEELS[style].tyre(h, r, rr, q), RUBBER);
+  else if (tread && q > 0.7) { // a tyre you can see: dark grey rubber, a soft shoulder, four grooves cut round it
     const g = [-0.5, -0.17, 0.17, 0.5].flatMap((x) => { const a = x * h, d = 0.0045; return [[a - d, r], [a, r - 0.008], [a + d, r]]; }), W = RUBBER + 0.49;
     lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h - 0.002, r - 0.04]], RUBBER); lathe([[h, rr], [h + 0.004, rr + 0.02], [h + 0.002, r - 0.04]], RUBBER); for (const s of [-1, 1]) lathe([[s * (h + 0.002), r - 0.04], [s * (h - 0.003), r - 0.02], [s * (h - 0.014), r - 0.008], [s * (h - 0.03), r - 0.0015], [s * (h - 0.045), r]], W);
     const P = [[-h + 0.045, r], ...g, [h - 0.045, r]]; for (let i = 0; i < P.length - 1; i++) lathe([P[i], P[i + 1]], P[i][1] < r || P[i + 1][1] < r ? RUBBER + 0.25 : W);
   } else lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h, r - 0.03], [-h + 0.022, r - 0.006], [-h + 0.05, r], [h - 0.05, r], [h - 0.022, r - 0.006], [h, r - 0.03], [h + 0.004, rr + 0.02], [h, rr]], RUBBER);
   lathe([[h, rr + 0.004], [h + 0.006, rr - 0.004], [h - 0.012, rr - 0.018], [h - 0.05, rr - 0.03], [-h * 0.6, rr - 0.03]], RIM);
   // disc and caliper sit behind the spokes (the caliper turns with nothing: it is its own mesh)
-  m.cyl(h - 0.115, 0, 0, rr * 0.8, rr * 0.8, 0.02, METAL, 'x', seg); m.cyl(h - 0.1, 0, 0, rr * 0.4, rr * 0.4, 0.03, RUBBER, 'x', 14);
+  const deep = WHEELS[style]?.deep || 0; m.cyl(h - 0.115 - deep, 0, 0, rr * 0.8, rr * 0.8, 0.02, METAL, 'x', seg); m.cyl(h - 0.1 - deep, 0, 0, rr * 0.4, rr * 0.4, 0.03, RUBBER, 'x', 14);
   if (WHEELS[style]) { WHEELS[style]({ THREE, m, r, rr, h, q, seg, lin, lathe, ...SLOT }); return m.build(); }
   const ns = style === 'box' ? 6 : 5, dish = style === 'box' ? 0.075 : 0.045;
   for (let k = 0; k < ns; k++) {
@@ -616,7 +626,7 @@ function lift(G, k) {
 // ---------------------------------------------------------------- a drivable vehicle: body on springs, wheels that steer and turn
 const cache = {};
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
   if (kind === 'bike') { once(`bike${q}`, () => buildBike(q)); return; }
@@ -626,7 +636,7 @@ export function* shapes(kind, q = 1, police = false) {
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 1.25 : 0) + (v?.stop || 0) * 1.5; } }; let v = null; // lamps behind a blind are dark till they are lit
-  const amber = (m) => { if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
+  const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
   const mat = amber(dress(vehicleMaterial(), paint)), glass = dress(vehicleMaterial({ glass: true }), paint);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC };
   const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));

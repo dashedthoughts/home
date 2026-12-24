@@ -1,4 +1,4 @@
-// The cars that have a file of their own in marques/, all our own: an eighties twelve with blades down its sides, a hybrid with the air running through
+// The cars that have a file of their own in marques/, all our own: a drift coupe with a skin of its own (marques/yoru.js), an eighties twelve with blades down its sides, a hybrid with the air running through
 // it, a nineties twin turbo on a tuner's diet, and a northern one with a visor for a windscreen (marques/skadi.js). An era each, never a maker.
 //
 // Each spec is the same curves as the others in vehicles.js plus:  cut(z, H, y) = how deep the flank is cut in there, metres
@@ -8,7 +8,7 @@
 // visor = no painted pillars, rails or roof panel from the shared builder: faces(c) lays the roof and the engine cover round the glass itself
 // faces(c) = everything laid on the body. Forward is -z, right is +x, metres. seat = what the cabin in cockpit.js needs.
 import { ss, mix, tag } from './marques/tools.js';
-import { yoru } from './marques/yoru.js';
+import { yoru, dish } from './marques/yoru.js';
 import { vespera } from './marques/vespera.js';
 import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
@@ -44,4 +44,5 @@ export const WHEELS = {
   },
   twin, // TENRAI HX, beside its drawing
   fork, // SKADI V8, beside its drawing
+  dish, // YORU 90, beside its drawing
 };
