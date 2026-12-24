@@ -3,7 +3,7 @@
 // x = metres right of the centre line. The player can also be on a shortcut: pi = 1 or 2, with bs = distance along it.
 import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, tuned } from './config.js';
 import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, setTravel, nudge, DT } from './physics.js';
-import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, way, across, along, behind, heading, FACE, GRAB } from './hits.js';
+import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
 import { createPolice } from './police.js';
 import { createRoam } from './roam.js';
 import { HOLD } from './track/build.js';
@@ -372,11 +372,12 @@ export function createSim(opts = {}) {
 
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
   function contact(o, dt = 0) {
-    const A = meBox(), b = boxOf(o, boxB), sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, hit = strike(A, b, dt); if (hit === null) return 0;
+    const A = meBox(), b = boxOf(o, boxB), sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
     if (hit > 0 || Math.abs(way.slip) > 3) S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat: 'car' };
     if (hit < 0.02) return 0;
-    const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx), it = Math.hypot(b.vs - ws, b.vx - wx), hard = dv > 4 || it > 7; if (it > 2) jar(o, b.h, b.vs - ws, b.vx - wx, b.m); struck(o, it);
+    const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx); if (dv < 4) S.B.r = r0 + (S.B.r - r0) * (0.45 + 0.137 * dv); // a nudge is something a driver holds, a blow is not
+    const it = Math.hypot(b.vs - ws, b.vx - wx), hard = dv > 4 || it > 7; if (it > 2) jar(o, b.h, b.vs - ws, b.vx - wx, b.m); struck(o, it);
     if (hit > 1.2 && (S.time - (o.lastHit || -9) > 0.4 || dv > 6)) {
       o.lastHit = S.time; const sev = clamp((dv + it) / 34, 0.06, 1), cost = blow(A, dv, dvs, dvx, way);
       if (hard) { S.hits++; lose(); S.safe = Math.max(S.safe, 1.2); }
@@ -401,11 +402,12 @@ export function createSim(opts = {}) {
   /** the last word of a step: nobody is left standing in anybody else or in a wall, however many are piled up */
   function untangle() {
     const mine = S.pi ? S.through.filter((o) => o.pi === S.pi).concat(S.cops.filter((o) => o.pi === S.pi)) : others.filter((o) => !o.me), list = mine.filter((o) => Math.abs(at(o) - (S.pi ? S.bs : S.d)) < 160);
-    for (let n = 0; n < 14; n++) {
-      moved = false; for (const o of list) if (o.kind === 'cop' ? police.fence(o) : (o.hit || o.loose) && fenced(o)) { /* back inside */ }
+    for (let n = 0; n < 24; n++) {
+      moved = false; jam.on = n > 7; for (const o of list) if (o.kind === 'cop' ? police.fence(o) : (o.hit || o.loose) && fenced(o)) { /* back inside */ }
       walls(0); for (let i = 0; i < list.length; i++) { const o = list[i]; if (Math.abs(at(o) - (S.pi ? S.bs : S.d)) < 9) contact(o); for (let j = i + 1; j < list.length; j++) between(o, list[j]); }
       if (!moved) break;
     }
+    jam.on = false;
   }
 
   // ------------------------------------------------------------------ walls: they take the part of your speed that goes into them, and rub off some of the rest (hits.js)

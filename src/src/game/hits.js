@@ -86,8 +86,11 @@ export function strike(a, b, dt = 0, mu = GRAB.car, along = false) {
   let ia = a.m === Infinity || (a.pin && a.pin * c.nx < -0.25) ? 0 : 1 / a.m, ib = b.m === Infinity || (b.pin && b.pin * c.nx > 0.25) ? 0 : 1 / b.m;
   if (!ia && !ib) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(0.12, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; } // both against a wall: one of them has to go ahead of the other
   else { const w = (c.depth + 1e-4) / (ia + ib); a.s -= c.ns * w * ia; a.x -= c.nx * w * ia; b.s += c.ns * w * ib; b.x += c.nx * w * ib; }
+  if (jam.on) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(0.15, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; }
   return knock(a, b, mu);
 }
+/** wedged across a narrow road and going round in circles: from now on they also give way along it (sim.js, untangle) */
+export const jam = { on: false };
 /**
  * A body against the wall on one side (+1 right). lim = metres from the middle of the road to its face, slope = how fast it runs away from the
  * middle. Any corner of it may touch, and that corner is what gets pushed: the nose is thrown off the wall, the tail comes round and slaps it, and
