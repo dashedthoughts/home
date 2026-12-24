@@ -388,6 +388,7 @@
 }
 /* a phone on its side: one row of buttons, and no sentence cut in half above them */
 @media (max-height: 420px) {
+  .rl--garage .rl-line { display: none; } .rl--garage .rl-panel { padding: 2px 0; } .rl-panel h1 { font-size: 1.5rem; } .rl-cars button { min-height: 38px; } /* the whole menu, down to Drive, on a small phone held sideways: the figures are one turn of the phone away */
   .rl-end .rl-kept, .rl-end__btns .rl-again { display: none; } .rl-end__btns { gap: 5px; }
   .rl-end__btns .rl-btn, .rl-end__btns .rl-btn--go { flex: 1 0 auto !important; padding: 0 7px !important; font-size: .92rem; white-space: nowrap; }
   .rl-end__btns::before { content: ''; position: absolute; inset: auto 0 100%; height: 16px; background: linear-gradient(0deg, rgba(8, 9, 13, .9), transparent); pointer-events: none; }
