@@ -15,6 +15,8 @@ export function spline(p) {
     const A = (x1 - t) / h, B = (t - x0) / h; return A * y0 + B * y1 + (((A * A * A - A) * m[i] + (B * B * B - B) * m[i + 1]) * h * h) / 6;
   };
 }
+/** a smooth line through points on paper, as many points as you like */
+export function flow(pts, n = 24) { let s = 0; const f = spline(pts.map((p, i) => { if (i) s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return [s, p]; })); return Array.from({ length: n + 1 }, (_, i) => f((i / n) * s)); }
 export const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0); return Math.max(a, b) + (k > 0 ? (h * h) / (4 * k) : 0); }, smin = (a, b, k) => -smax(-a, -b, k);
 
 /** a closed outline as a distance: below nothing inside it. Points [x, y], or [x, y, r] with a round corner of its own; bow > 0 rounds the whole line through its points */
