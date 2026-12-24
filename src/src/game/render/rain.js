@@ -4,6 +4,7 @@
 // faster, and it is only as bright as the lamp, the headlight or the sign it happens to be falling past.
 import * as THREE from 'three';
 import { U, COMMON } from './lib.js';
+import { fresh } from './fx.js';
 import { sample } from '../track/circuit.js';
 
 const NL = 8, NF = 10, STEP = 4, BACK = 6; // lamps, road frames, metres between frames, how far behind the car they start
@@ -106,6 +107,6 @@ export function createRain({ lite = false } = {}) {
       const v = Math.min(1, Math.max(0, (V - 7) / 62)); if (v <= 0.02 || k <= 0.02) return; const x0 = p.x - Math.sin(h) * back, z0 = p.z + Math.cos(h) * back, y0 = p.y - Math.sin(pitch) * back;
       for (let i = 0; i < PER; i++) { if (ns >= N) return; const j = ns * 4, sd = w < 0.4 ? 0.001 * (i % 2 ? 1 : -1) : (i % 2 ? 1 : -1) * (w - 0.14); sA[j] = x0; sA[j + 1] = y0; sA[j + 2] = z0; sA[j + 3] = h; sB[j] = v; sB[j + 1] = sd; sB[j + 2] = i > 1 ? 1 : 0; sB[j + 3] = k * (0.25 + 0.75 * v) * (w < 0.4 && i % 2 ? 0 : 1); sC[j] = red; sC[j + 1] = i * 1.7 + w * 9; sC[j + 2] = Math.sin(pitch); ns++; }
     },
-    end() { sg.instanceCount = ns; spray.visible = ns > 0; if (ns) { aA.needsUpdate = aB.needsUpdate = aC.needsUpdate = true; } ns = 0; },
+    end() { sg.instanceCount = ns; spray.visible = ns > 0; if (ns) { fresh(aA, ns); fresh(aB, ns); fresh(aC, ns); } ns = 0; },
   };
 }

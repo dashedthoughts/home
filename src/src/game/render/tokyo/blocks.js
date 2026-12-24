@@ -12,9 +12,11 @@ import { roadUniforms } from '../lib.js';
 import { paths } from '../../track/circuit.js';
 import { soon } from '../dock.js';
 import { stretches } from '../bundle.js';
+import { fresh } from '../fx.js';
 
 /** which picture is being taken. rear: the one behind the car, for the mirrors, a hand high on the glass: plain walls, no people, nothing small, nothing far */
 export const pass = { rear: false };
+const flat = (x, z) => Math.sqrt(x * x + z * z); // Math.hypot leaves something behind to be swept up, every time: too much for what is asked thousands of times a picture
 export function createYard(add, { near = 35, far = 400, puddle = 150, joined = false } = {}) {
   const kinds = [], far_ = [], halos = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), NEAREST = near, REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
   const seen = () => { for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(ball.center) < -ball.radius) return false; return true; };
@@ -59,19 +61,19 @@ export function createYard(add, { near = 35, far = 400, puddle = 150, joined = f
   }
   /** the whole town is only gone through every forty metres: what cannot come into sight before then is left out until then */
   function roundUp() {
-    mid.copy(eye); close = []; for (const t of things) { if (Math.hypot(t.x - eye.x, t.z - eye.z) - t.r < Math.max(t.far, t.mfar) + STEP) close.push(t); else t.o.visible = false; }
-    for (const k of kinds) if (k.about) { k.about.length = 0; for (const p of k.at) if (Math.hypot(p.x - eye.x, p.z - eye.z) - k.r < REACH + STEP) k.about.push(p); }
+    mid.copy(eye); close = []; for (const t of things) { if (flat(t.x - eye.x, t.z - eye.z) - t.r < Math.max(t.far, t.mfar) + STEP) close.push(t); else t.o.visible = false; }
+    for (const k of kinds) if (k.about) { k.about.length = 0; for (const p of k.at) if (flat(p.x - eye.x, p.z - eye.z) - k.r < REACH + STEP) k.about.push(p); }
   }
   function sort(gl, cam) {
     const wet = roadUniforms.uMirror.value > 0.5, rt = gl.getRenderTarget(), pud = wet && !!rt && rt.texture === roadUniforms.tMirror.value;
     const back = pass.rear && !pud, N = pud || back ? 0 : wet ? near : near * 0.45, R = pud ? puddle : back ? 200 : wet ? far : far * 0.62;
     eye.setFromMatrixPosition(cam.matrixWorld); if (!pud) main.copy(eye); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     if (Math.hypot(eye.x - mid.x, eye.z - mid.z) > STEP) roundUp();
-    for (const t of close) { const q = Math.hypot(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
+    for (const t of close) { const q = flat(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
     for (const s of far_) s.begin();
     for (const k of kinds) {
       if (!k.about) continue; let a = 0, b = 0; const { A, B } = k; ball.radius = k.r; halos.length = 0;
-      for (const p of k.about) { const q = Math.hypot(p.x - eye.x, p.z - eye.z) - k.r; if (q > R) continue; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else { const joint = p.at && p.at.layers.mask !== 0; if (joint) p.shell.put(p.i, p.n); if (!joint) B.array.set(p.m.elements, 16 * b++); else if (k.glows) halos.push(p); } }
+      for (const p of k.about) { const dx = p.x - eye.x, dz = p.z - eye.z, D = dx * dx + dz * dz; if (D > (R + k.r) * (R + k.r)) continue; const q = Math.sqrt(D) - k.r; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else { const joint = p.at && p.at.layers.mask !== 0; if (joint) p.shell.put(p.i, p.n); if (!joint) B.array.set(p.m.elements, 16 * b++); else if (k.glows) halos.push(p); } }
       const walls = b; for (const p of halos) B.array.set(p.m.elements, 16 * b++); // those whose walls are drawn together still have their soft light
       if (A && a) { A.clearUpdateRanges(); A.addUpdateRange(0, a * 16); A.needsUpdate = true; } if (b) { B.clearUpdateRanges(); B.addUpdateRange(0, b * 16); B.needsUpdate = true; }
       for (const q of k.im) { q.im.count = q.near ? a : q.halo ? b : walls; q.im.visible = q.im.count > 0 && !((pud || back) && q.halo); }
@@ -91,11 +93,12 @@ function kerbs(by) {
 }
 /** Pools of colour on the wet ground, and, where the machine has no mirror to spare, the long streaks a lamp draws towards you.
  *  pools: [{ x, y, z, h, w, d, c: [r, g, b], live }]   lamps: [{ x, y, z, lo, hi, w, c, live }]. live: { color, strength } read every frame */
-export function groundLight({ pools, lamps: all, uniforms, COMMON, sum = 16, dry = 1, by = null }) { // sum: how much light ninety metres of street may lay down in all. dry: how much of a streak is left when it does not rain. by: only lamps that stand beside this road
+export function groundLight({ pools: every, lamps: all, uniforms, COMMON, sum = 16, dry = 1, by = null }) { // sum: how much light ninety metres of street may lay down in all. dry: how much of a streak is left when it does not rain. by: only lamps that stand beside this road
   // a street of six hundred signs must not add up to a white road: only the strongest few of every thirty metres lay a streak, fainter where they stand thick
   const near = new Map(), cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30), power = (p) => Math.max(...p.c) * p.w, kerb = kerbs(by); for (const p of all) { if (by && !kerb(p.x, p.y, p.z)) continue; const k = cell(p.x, p.z); if (!near.has(k)) near.set(k, []); near.get(k).push(p); }
   for (const l of near.values()) { l.sort((a, b) => power(b) - power(a)); l.length = Math.min(l.length, 6); l.sum = l.reduce((n, p) => n + power(p), 0); }
-  const lamps = [...near.values()].flat(), thin = lamps.map((p) => { let n = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += near.get(cell(p.x + i * 30, p.z + j * 30))?.sum || 0; return Math.min(1, sum / Math.max(n, 0.01)); });
+  const first = (l) => [...l.filter((p) => p.live), ...l.filter((p) => !p.live)], pools = first(every); // what changes its colour stands in front, so that of thousands only those few are sent again
+  const lamps = first([...near.values()].flat()), thin = lamps.map((p) => { let n = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += near.get(cell(p.x + i * 30, p.z + j * 30))?.sum || 0; return Math.min(1, sum / Math.max(n, 0.01)); });
   const out = [], P = grid(pools.length, [['iP', 4], ['iS', 2], ['iC', 3]]), L = grid(lamps.length, [['iP', 4], ['iS', 2], ['iC', 3], ['iK', 3]]);
   pools.forEach((p, i) => { P.attributes.iP.setXYZW(i, p.x, p.y, p.z, p.h || 0); P.attributes.iS.setXY(i, p.w, p.d); P.attributes.iC.setXYZ(i, ...p.c); });
   lamps.forEach((p, i) => { L.attributes.iP.setXYZW(i, p.x, p.y, p.z, p.lo); L.attributes.iS.setXY(i, p.hi, p.w); L.attributes.iC.setXYZ(i, ...p.c.map((v) => v * thin[i])); L.attributes.iK.setXYZ(i, ...kerb(p.x, p.y, p.z)); });
@@ -114,6 +117,6 @@ export function groundLight({ pools, lamps: all, uniforms, COMMON, sum = 16, dry
       void main(){ vec3 v = vWp - cameraPosition; float d = length(v), k = uFogD * d, fr = .1 + .6 * spow(1. - clamp(-v.y / d, 0., 1.), 4.) * smoothstep(130., 25., d), rip = mix(.5, vn(vec2(vK.y * .55, vK.z * 97.)), .6 * smoothstep(60., 12., d)); // broken along its own length only. Anything that changes across the view draws dark lines towards the eye
         float a = exp(-sq(vUv.x * 1.5)) * (1. - sq(vUv.x)) * smoothstep(0., .12, vUv.y) * smoothstep(1., .55, vUv.y) * smoothstep(.05, .85, rip + .16) * smoothstep(-.1, .8, vK.x); gl_FragColor = vec4(vC * a * fr * uNeon * (.25 + .9 * uWet) * (1. + .7 * uRain) * mix(${dry.toFixed(2)}, 1., uRain) * exp(-k * k - k * .35), 1.); }` }));
   a.renderOrder = 2; b.renderOrder = 3; for (const m of [a, b]) { m.frustumCulled = false; m.matrixAutoUpdate = false; if (m.geometry.instanceCount) out.push(m); }
-  const live = []; pools.forEach((p, i) => { if (p.live) live.push([P.attributes.iC, i, p]); }); lamps.forEach((p, i) => { if (p.live) live.push([L.attributes.iC, i, { live: p.live, k: p.k * thin[i] }]); });
-  return { meshes: out, update() { for (const [at, i, p] of live) { const c = p.live.color; at.setXYZ(i, c[0] * p.k, c[1] * p.k, c[2] * p.k); at.needsUpdate = true; } } };
+  const live = [[P.attributes.iC, pools.filter((p) => p.live)], [L.attributes.iC, lamps.filter((p) => p.live).map((p, i) => ({ live: p.live, k: p.k * thin[i] }))]];
+  return { meshes: out, update() { for (const [at, l] of live) { const A = at.array; let other = false; for (let i = 0; i < l.length; i++) { const { live: { color: c }, k } = l[i]; for (let q = 0; q < 3; q++) { const v = Math.fround(c[q] * k); if (A[i * 3 + q] !== v) { A[i * 3 + q] = v; other = true; } } } if (other) fresh(at, l.length); } } };
 }

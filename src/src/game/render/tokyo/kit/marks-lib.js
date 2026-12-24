@@ -253,10 +253,13 @@ export function line(src, length = 200) {
   let C = src; if (!C) C = new THREE.LineCurve3(new THREE.Vector3(-length / 2, 0, 0), new THREE.Vector3(length / 2, 0, 0));
   else if (Array.isArray(C)) { const P = C.map((p) => (Array.isArray(p) ? new THREE.Vector3(...p) : new THREE.Vector3(p.x, p.y, p.z))); C = P.length < 3 ? new THREE.LineCurve3(P[0], P[1]) : new THREE.CatmullRomCurve3(P, false, 'centripetal'); }
   C.arcLengthDivisions = Math.max(200, Math.ceil(C.getLength() / 2)); C.updateArcLengths(); const L = C.getLength(), t = new THREE.Vector3();
+  // a bend is a long sum, and ten bogies ask for it in every picture: each half metre of the line is worked out once and kept, and between two of them it runs straight
+  const CELL = 0.5, n = Math.ceil(L / CELL) + 1, kept = new Float64Array(n * 6), known = new Uint8Array(n), bent = !C.isLineCurve3;
+  const post = (i) => { const j = i * 6; if (!known[i]) { const q = Math.min(1, (i * CELL) / L); C.getPointAt(q, t); t.toArray(kept, j); C.getTangentAt(q, t); t.toArray(kept, j + 3); known[i] = 1; } return j; };
   return {
     length: L, curve: C,
     /** metres along to a point; past either end it carries on straight */
-    at(s, o = {}) { const q = clamp(s / L, 0, 1); o.p = C.getPointAt(q, o.p); C.getTangentAt(q, t); const over = s - q * L; o.p.addScaledVector(t, over); o.tx = t.x; o.ty = t.y; o.tz = t.z; o.ry = Math.atan2(-t.z, t.x); return o; },
+    at(s, o = {}) { const q = clamp(s / L, 0, 1); if (bent) { const e = q * L, i = Math.min(n - 2, Math.floor(e / CELL)), a = post(i), b = post(i + 1), k = Math.min(1, (e - i * CELL) / (Math.min(L, (i + 1) * CELL) - i * CELL || 1)), m = (c) => kept[a + c] + (kept[b + c] - kept[a + c]) * k; (o.p ||= new THREE.Vector3()).set(m(0), m(1), m(2)); t.set(m(3), m(4), m(5)).normalize(); } else { o.p = C.getPointAt(q, o.p); C.getTangentAt(q, t); } const over = s - q * L; o.p.addScaledVector(t, over); o.tx = t.x; o.ty = t.y; o.tz = t.z; o.ry = Math.atan2(-t.z, t.x); return o; },
     /** metres along, metres up, metres to the +z side (right hand side when looking along) */
     off(s, y, z) { const o = this.at(s, off), k = Math.hypot(o.tx, o.tz) || 1; return [o.p.x - (o.tz / k) * z, o.p.y + y, o.p.z + (o.tx / k) * z]; },
   };
