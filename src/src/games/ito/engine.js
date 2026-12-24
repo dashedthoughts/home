@@ -40,7 +40,7 @@ export function createIto(canvas, opts = {}) {
   let settings = { quality: 'auto', sens: 1, invertY: false, assist: true, sound: true, music: true, ...(opts.settings || {}) };
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // every shader here writes the colour it means; one kind of program for screen and picture
   renderer.info.autoReset = false; renderer.debug.checkShaderErrors = false; // (asking after each one holds the page up)
   renderer.autoClear = true;
   let lost = false;
@@ -56,21 +56,22 @@ export function createIto(canvas, opts = {}) {
   scene.add(sky);
   let qName = resolveQuality(settings.quality);
   setHour('dusk');
-  const lean = qName === 'low';
-  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean, phone: isPhone() });
+  const lean = qName === 'low', plain = lean || (qName !== 'high' && !strong(renderer.getContext())); // plain walls: no rooms behind the glass. High has them, and Medium where the card is quick
+  shared.uLean.value = lean ? 1 : 0;
+  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean, plain, phone: isPhone() });
   const cast = createCast(scene, sim);
   const hero = createHero(scene);
   const ghost = createHero(scene, { ghost: true, geometry: hero.geometry });
   ghost.setVisible(false);
   const fx = createFx(scene, sim, { reduced, lean });
-  const post = createPost(renderer, { lean }), clouds = bakeClouds(renderer, lean), shadow = createShadow(renderer, lean ? 1024 : 2048);
+  const post = createPost(renderer, { lean, plain }), clouds = bakeClouds(renderer, lean), shadow = createShadow(renderer, lean ? 1024 : 2048);
   for (const m of cityView.solid) shadow.add(m);
   if (reduced) { post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }
   const audio = createAudio();
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
   // ---------- resolution + governor ----------
-  let scale = 1, lagT = 0, fastT = 0, ema = 16; const rich = !isPhone() && strong(renderer.getContext());
+  let scale = 1, lagT = 0, fastT = 0, ema = 16, calm = 6, rose = false; const rich = !isPhone() && strong(renderer.getContext());
   function pixelRatio() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     const fit = Math.sqrt(QUALITY[qName].pixels * (rich && settings.quality === 'auto' ? 2.6 : 1) / (w * h));
@@ -520,15 +521,16 @@ export function createIto(canvas, opts = {}) {
     raf = requestAnimationFrame(frame);
     if (!pace(now) || lost || !canvas.clientWidth || !canvas.clientHeight) return;
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
-    last = now;
+    const gone = Math.min(0.3, Math.max(0, (now - last) / 1000 || 0)); last = now;
     clock += real;
     if (sized) resize();
     // governor: watch the real frame time, scale resolution in steps. The points a quick card got on top (scale over .63) stay only at 60 pictures a second
-    ema += (real * 1000 - ema) * 0.05;
-    if (settings.quality === 'auto') {
-      if (ema > (rich && scale > 0.63 ? 18 : 22)) { lagT += real; fastT = 0; } else if (ema < 14) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
-      if (lagT > 2 && scale > 0.55) { scale = Math.max(0.55, scale * 0.85); lagT = 0; resize(); }
-      if (fastT > 6 && scale < 1) { scale = Math.min(1, scale * 1.1); fastT = 0; resize(); }
+    // slow for .6 s: a smaller drawing, again every .6 s down to .55; still slow: no mirror and no smoothing. It climbs back after a quiet while, and waits twice as long each time that turns out too soon
+    ema += (real * 1000 - ema) * 0.12;
+    if (settings.quality === 'auto' && !behind.length) {
+      if (ema > (rich && scale > 0.63 ? 18 : 21)) { lagT += gone; fastT = 0; } else if (ema < 17.4) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
+      if (lagT > 0.6) { lagT = 0; if (rose) { rose = false; calm = Math.min(120, calm * 2); } if (scale > 0.55) { scale = Math.max(0.55, scale * 0.8); resize(); } else if (!post.spared) post.spare(true); }
+      if (fastT > calm && (scale < 1 || post.spared)) { fastT = 0; rose = true; if (post.spared) post.spare(false); else { scale = Math.min(1, scale * 1.12); resize(); } }
     }
     pollPad(real);
     const slow = photo ? 0.05 : slowT > 0 ? 0.3 : 1;
@@ -554,7 +556,7 @@ export function createIto(canvas, opts = {}) {
   const seen = Object.create(scene, { traverse: { value: (f) => scene.traverseVisible(f) } }), later = new Map(); let laterT = 0;
   scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) later.set(o.material, o); });
   // the first picture is the sky, the city, the street and the courier. Signs, lamps, leaves and traffic come on one kind a picture: a card meets each new kind of surface slowly, once
-  { const kinds = new Map(); scene.traverseVisible((o) => { if (!o.material || o.parent === scene || o.renderOrder === 0.9 || o.material === cityView.solid[0].material) return; o.layers.disableAll(); if (!kinds.has(o.material)) kinds.set(o.material, []); kinds.get(o.material).push(o); }); behind.push(...kinds.values()); }
+  { const kinds = new Map(); scene.traverseVisible((o) => { if (!o.material || o.parent === scene || o.renderOrder === 0.9 || o.renderOrder === -1 || o.material === cityView.solid[0].material) return; o.layers.disableAll(); if (!kinds.has(o.material)) kinds.set(o.material, []); kinds.get(o.material).push(o); }); behind.push(...kinds.values()); }
   const rest = (all) => {
     clearTimeout(laterT); if (over) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt);
     for (const [m, o] of later) { later.delete(m); if (renderer.properties.get(m).currentProgram) continue; renderer.compile(Object.create(scene, { traverse: { value: (f) => f(o) } }), camera); if (!all) break; }

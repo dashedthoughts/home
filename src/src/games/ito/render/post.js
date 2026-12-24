@@ -18,13 +18,13 @@ export function createPost(renderer, opts = {}) {
     uPx: { value: new THREE.Vector2(1 / 4, 1 / 4) }, uRes: { value: new THREE.Vector2(4, 4) },
     uNear: { value: 0.3 }, uFar: { value: 3000 }, uVP: { value: new THREE.Matrix4() }, uIVP: { value: new THREE.Matrix4() }, uCamPos: shared.uCamPos,
     uZen: shared.uZen, uMid: shared.uMid, uHor: shared.uHor, uGlowC: shared.uGlowC, uSun: shared.uSun, uNz: shared.uNz,
-    uLine: { value: 1.4 }, uGrain: { value: 1 }, uSpeed: { value: 0 }, uTime: shared.uTime, uFrame: { value: 0 }, uBoil: { value: 1 }, uFlash: { value: 0 }, uVig: { value: 0.5 }, uGlowK: { value: 1 },
+    uLine: { value: 1.4 }, uGrain: { value: 1 }, uSpeed: { value: 0 }, uTime: shared.uTime, uFrame: { value: 0 }, uBoil: { value: 1 }, uFlash: { value: 0 }, uVig: { value: 0.5 }, uGlowK: { value: 1 }, uWetOn: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, depthTest: false, depthWrite: false, vertexShader: VS,
     fragmentShader: /* glsl */ `
       uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tGlow; uniform sampler2D tWet; uniform sampler2D uNz; uniform vec2 uPx; uniform vec2 uRes;
-      uniform float uNear; uniform float uFar; uniform float uLine; uniform float uGrain; uniform float uSpeed; uniform float uTime; uniform float uFrame; uniform float uBoil; uniform float uFlash; uniform float uVig; uniform float uGlowK;
+      uniform float uNear; uniform float uFar; uniform float uLine; uniform float uGrain; uniform float uSpeed; uniform float uTime; uniform float uFrame; uniform float uBoil; uniform float uFlash; uniform float uVig; uniform float uGlowK; uniform float uWetOn;
       uniform mat4 uVP; uniform mat4 uIVP; uniform vec3 uCamPos; uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlowC; uniform vec3 uSun;
       varying vec2 vUv;
       float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
@@ -34,7 +34,7 @@ export function createPost(renderer, opts = {}) {
         vec2 uv = vUv; vec4 c0 = textureLod(tColor, uv, 0.0); vec3 col = c0.rgb;
         float raw = floor(c0.a * 255.0 + 0.5), idc = plain(c0.a), zc = lin(textureLod(tDepth, uv, 0.0).x);
         // ---- the wet street, mirrored small and laid back soft ----
-        if (raw > 251.5) {
+        if (raw > 251.5 && uWetOn > 0.5) {
           float wet = (raw - 252.0) / 3.0; vec4 fp = uIVP * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 rd = normalize(fp.xyz / fp.w - uCamPos); vec3 g = uCamPos + rd * min(-uCamPos.y / min(rd.y, -1e-4), 4000.0);
           vec2 rip = textureLod(uNz, g.xz / 7.0, 0.0).rg + textureLod(uNz, g.xz / 2.3 + 0.4, 0.0).gb - 1.0, w = rip * vec2(0.006, 0.014) * (1.3 - wet) * smoothstep(90.0, 10.0, zc); vec3 refl = vec3(0.0); float sum = 0.0;
           for (int k = -3; k <= 3; k++) { float y = float(k), q = exp(-y * y * 0.16); vec4 t = textureLod(tWet, uv + w + vec2(0.0, y * uPx.y * 5.0), 0.0); refl += t.rgb * q * t.a; sum += q * t.a; }
@@ -45,23 +45,24 @@ export function createPost(renderer, opts = {}) {
         float e = 0.0, e2 = 0.0; vec3 avg = vec3(0.0); vec2 d1 = uPx * uLine;
         for (int k = 0; k < 4; k++) {
           vec2 o = k == 0 ? vec2(1.0, 0.0) : k == 1 ? vec2(-1.0, 0.0) : k == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
-          vec4 cn = textureLod(tColor, uv + o * uPx, 0.0), cw = textureLod(tColor, uv + o * d1, 0.0); float id = plain(cw.a), z = lin(textureLod(tDepth, uv + o * d1, 0.0).x);
+          vec4 cw = textureLod(tColor, uv + o * d1, 0.0), cn = ${lean ? 'cw' : 'textureLod(tColor, uv + o * uPx, 0.0)'}; float id = plain(cw.a), z = lin(textureLod(tDepth, uv + o * d1, 0.0).x);
           avg += cn.rgb * 0.25; float dz = abs(z - zc) / max(min(z, zc), 1.0), inner = step(z, zc + 0.01);
           e += max(abs(id - idc) > 0.5 ? 1.0 : 0.0, smoothstep(0.06, 0.14, dz)) * (abs(id - idc) > 0.5 && dz < 0.004 ? 0.62 : 1.0);
           float hn = step(231.5, id) * step(id, 250.5), hc = step(231.5, idc) * step(idc, 250.5); if (max(hn, hc) > 0.5 && abs(hn - hc) > 0.5) e2 += 1.0;
         }
-        float seam = clamp(e * 0.5, 0.0, 1.0); col = mix(col, avg, seam * 0.5 * step(raw, 251.5));
+        float cloth = step(abs(raw - 246.0), 0.5), seam = clamp(e * 0.5, 0.0, 1.0); col = mix(col, avg, seam * 0.5 * (1.0 - 0.7 * cloth) * step(raw, 251.5));
         float hero = step(231.5, idc) * step(idc, 250.5), lum = dot(col, vec3(0.3, 0.55, 0.15));
         float press = 0.72 + 0.5 * (hash(floor(gl_FragCoord.xy / (uLine * 9.0))) - 0.5), fade = mix(mix(0.78, 0.3, smoothstep(40.0, 260.0, zc)) * press, 0.9, hero) * (1.0 - smoothstep(500.0, 1100.0, zc));
         fade *= 1.0 - 0.55 * smoothstep(0.55, 0.9, lum) * (1.0 - hero); // light eats the line
+        fade *= 1.0 - 0.75 * cloth; // the scarf keeps its red however thin it turns
         vec3 ink = col * vec3(0.3, 0.27, 0.38) + vec3(0.008, 0.006, 0.02);
-        col = mix(col, ink, max(seam * fade, clamp(e2 * 0.5, 0.0, 1.0) * 0.85));
+        col = mix(col, ink, max(seam * fade, clamp(e2 * 0.5, 0.0, 1.0) * 0.85 * (1.0 - 0.8 * cloth)));
         // ---- light on film ----
         vec3 gl = texture2D(tGlow, uv).rgb * uGlowK; col = 1.0 - (1.0 - min(col, 1.0)) * (1.0 - gl * vec3(0.9, 0.74, 0.7));
         // ---- speed: thin streaks from the edge, drawn on twos ----
-        vec2 p = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0); float r1 = length(p), an = atan(p.y, p.x) * 90.0, n = hash(vec2(floor(an), uFrame));
+        vec2 p = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0); float r1 = length(p); if (uSpeed > 0.02 && r1 > 0.46) { float an = atan(p.y, p.x) * 90.0, n = hash(vec2(floor(an), uFrame));
         float streak = step(0.9, n) * smoothstep(0.46, 0.95, r1) * smoothstep(0.0, 0.4, fract(an)) * (1.0 - smoothstep(0.6, 1.0, fract(an)));
-        col = mix(col, vec3(0.92, 0.9, 1.0), streak * uSpeed * 0.2);
+        col = mix(col, vec3(0.92, 0.9, 1.0), streak * uSpeed * 0.2); }
         // ---- the grade: cold in the dark, warm in the light, black that is never quite black ----
         col = max(col, 0.0); lum = dot(col, vec3(0.3, 0.55, 0.15));
         col = mix(col, col * col * (3.0 - 2.0 * col), 0.36); col += mix(vec3(0.014, 0.018, 0.042), vec3(0.018, 0.004, -0.012), smoothstep(0.0, 0.75, lum));
@@ -116,6 +117,8 @@ export function createPost(renderer, opts = {}) {
       gl_FragColor = vec4(c + texture2D(tB, vUv).rgb * uK, 1.0); }` });
   const gq = new THREE.Mesh(quad.geometry, pick); gq.frustumCulled = false; const gs = new THREE.Scene(); gs.add(gq);
   const pass = (m, a, b, k, out, w, h) => { gq.material = m; m.uniforms.tA.value = a; m.uniforms.tB.value = b; m.uniforms.uP.value.set(w, h); if (m.uniforms.uK) m.uniforms.uK.value = k; renderer.setRenderTarget(out); renderer.render(gs, pcam); };
+  // what a frame can do without: 0 nothing but the picture and its line, 1 and the glow, 2 and the mirror, 3 and the last smoothing. Low stops at the glow, Medium on a slower card at the mirror
+  const most = lean ? 1 : opts.plain ? 2 : 3; let level = 0, top = most; const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   let W = 4, H = 4; const ag = new THREE.Scene(), am = new THREE.Mesh(quad.geometry, smooth); am.frustumCulled = false; ag.add(am); const wg = new THREE.Scene(), wm = new THREE.Mesh(quad.geometry, wetMat); wm.frustumCulled = false; wg.add(wm); const sg = new THREE.Scene(), sm = new THREE.Mesh(quad.geometry, soft); sm.frustumCulled = false; sg.add(sm);
   return {
     rt, uniforms,
@@ -128,13 +131,19 @@ export function createPost(renderer, opts = {}) {
       uniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); uniforms.uIVP.value.copy(uniforms.uVP.value).invert();
       renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
-      pass(pick, rt.texture, null, 0, B[0], 1 / W, 1 / H); pass(soft, B[0].texture, B[0].texture, 0, B[1], 4 / W, 4 / H); pass(soft, B[1].texture, B[1].texture, 0, B[2], 8 / W, 8 / H);
-      pass(soft, B[2].texture, B[1].texture, 0.8, B[3], 16 / W, 16 / H); pass(soft, B[3].texture, B[0].texture, 0.55, B[4], 8 / W, 8 / H);
-      if (shared.uWet.value > 0.02) { gq.material = wetMat; renderer.setRenderTarget(wetRT); renderer.render(gs, pcam); }
-      renderer.setRenderTarget(outRT); renderer.render(pscene, pcam);
-      gq.material = smooth; renderer.setRenderTarget(null); renderer.render(gs, pcam);
+      const glow = level > 0, wet = level > 1 && shared.uWet.value > 0.02, sm2 = level > 2; uniforms.tGlow.value = glow ? B[4].texture : black; uniforms.uWetOn.value = wet ? 1 : 0;
+      if (glow) {
+        pass(pick, rt.texture, null, 0, B[0], 1 / W, 1 / H); pass(soft, B[0].texture, B[0].texture, 0, B[1], 4 / W, 4 / H); pass(soft, B[1].texture, B[1].texture, 0, B[2], 8 / W, 8 / H);
+        pass(soft, B[2].texture, B[1].texture, 0.8, B[3], 16 / W, 16 / H); pass(soft, B[3].texture, B[0].texture, 0.55, B[4], 8 / W, 8 / H);
+      }
+      if (wet) { gq.material = wetMat; renderer.setRenderTarget(wetRT); renderer.render(gs, pcam); }
+      renderer.setRenderTarget(sm2 ? outRT : null); renderer.render(pscene, pcam);
+      if (sm2) { gq.material = smooth; renderer.setRenderTarget(null); renderer.render(gs, pcam); }
+      if (level < top) level++;
     },
-    jobs: () => [[pscene, pcam, outRT], [ag, pcam, null], [gs, pcam, B[0]], [sg, pcam, B[0]], [wg, pcam, wetRT]],
-    dispose() { rt.dispose(); rt.depthTexture?.dispose(); for (const b of B) b.dispose(); outRT.dispose(); smooth.dispose(); wetRT.dispose(); wetMat.dispose(); mat.dispose(); pick.dispose(); soft.dispose(); quad.geometry.dispose(); },
+    jobs: () => [[pscene, pcam, null], [gs, pcam, B[0]], [sg, pcam, B[0]], ...(most > 1 ? [[wg, pcam, wetRT]] : []), ...(most > 2 ? [[ag, pcam, null]] : [])],
+    // go without the mirror and the smoothing when a machine cannot keep up, and take them back when it can
+    spare(on) { top = on ? 1 : most; level = Math.min(level, top); }, get spared() { return !lean && top === 1; },
+    dispose() { black.dispose(); rt.dispose(); rt.depthTexture?.dispose(); for (const b of B) b.dispose(); outRT.dispose(); smooth.dispose(); wetRT.dispose(); wetMat.dispose(); mat.dispose(); pick.dispose(); soft.dispose(); quad.geometry.dispose(); },
   };
 }

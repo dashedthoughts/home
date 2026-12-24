@@ -16,13 +16,14 @@ export const shared = {
   uZen: V3(), uMid: V3(), uHor: V3(), uGlowC: V3(),
   uWin: { value: 1 }, uNeon: { value: 1 }, uStars: { value: 1 }, uDisc: V3(1, 0.94, 0.78), uDiscR: { value: 0.9975 }, uWet: { value: 0 }, uCloud: { value: 0.3 },
   uFlicker: { value: 1 }, // 0 when reduced motion
-  uCamPos: V3(),
+  uCamPos: V3(), uLean: { value: 0 }, // 1 on Low: one shadow read, a painted sheen in place of the mirror
   uBolt: { value: new THREE.Vector4(1, 0, 0, 0) }, // lightning: where it stands (x, z), how bright, how much of the fork is still there
   uNz: { value: null }, uCl: { value: null }, uClIn: { value: 0 }, uShT: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
 };
 // the painted textures, made once for each engine and let go with it
 export function paintTextures(lean, phone) {
   const t = { nz: noiseTexture(256), mod: moduleTexture(lean ? 128 : 256), shop: shopTexture(lean ? 256 : 512) };
+  if (lean) t.mod.minFilter = t.shop.minFilter = THREE.LinearMipmapNearestFilter;
   if (lean || phone) t.mod.anisotropy = t.shop.anisotropy = lean ? 1 : 2;
   shared.uNz.value = t.nz;
   return { ...t, finish: t.shop.finish, dispose() { for (const k of ['nz', 'mod', 'shop']) t[k].dispose(); if (shared.uNz.value === t.nz) shared.uNz.value = null; } };
@@ -51,7 +52,7 @@ export function setHour(a, b = a, k = 0) {
 }
 
 export const GLSL_COMMON = /* glsl */ `
-uniform float uTime; uniform float uDot; uniform vec2 uRes; uniform vec3 uFogC; uniform float uFogD; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uAmb; uniform float uWin; uniform float uNeon; uniform float uWet; uniform float uFlicker; uniform vec3 uCamPos; uniform vec4 uBolt;
+uniform float uTime; uniform float uDot; uniform vec2 uRes; uniform vec3 uFogC; uniform float uFogD; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uAmb; uniform float uWin; uniform float uNeon; uniform float uWet; uniform float uFlicker; uniform vec3 uCamPos; uniform vec4 uBolt; uniform float uLean;
 float hash11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float hash21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float halftone(vec2 fc, float cov, float cell) {
@@ -84,7 +85,7 @@ float sunAt(vec3 w, vec3 n) {
   float face = smoothstep(0.02, 0.1, dot(n, uSun)), v = 1.0;
   vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float z = q.z - 0.0012; vec3 far = w - uCamPos;
   if (face < 0.004) v = 0.0; // turned away: nothing to look up
-  else if (dot(far, far) > 16000.0) v = textureLod(uShT, vec3(q.xy, z), 0.0);
+  else if (uLean > 0.5 || dot(far, far) > 16000.0) v = textureLod(uShT, vec3(q.xy, z), 0.0);
   else v = 0.25 * (textureLod(uShT, vec3(q.xy + vec2(0.00098, 0.00038), z), 0.0) + textureLod(uShT, vec3(q.xy + vec2(-0.00038, 0.00098), z), 0.0) + textureLod(uShT, vec3(q.xy - vec2(0.00098, 0.00038), z), 0.0) + textureLod(uShT, vec3(q.xy + vec2(0.00038, -0.00098), z), 0.0));
   vec2 b = step(vec2(0.002), q.xy) * step(q.xy, vec2(0.998)); v = mix(1.0, smoothstep(0.12, 0.88, v), b.x * b.y * uShOn);
   return v * face;
@@ -102,22 +103,65 @@ vec3 shade(vec3 base, vec3 n, vec3 w, float ao, float s) {
 
 // ---------- buildings: painted bays and floors, rooms with depth behind the glass, shops at the foot ----------
 // `lean`: a flat glow behind the glass instead of a room with depth
+// The wall on Low: three texture reads at most (the painted bay or the shop, one stain, one shadow), no room behind the glass, no mirrored sky
+const LEAN_WALL = /* glsl */ `
+      precision highp sampler2DArray;
+      ${GLSL_COMMON}${GLSL_LIGHT}
+      uniform sampler2DArray uMod; uniform sampler2DArray uShop;
+      varying vec3 vW; varying vec3 vN; varying float vU; varying vec3 vCol; flat varying float vId; flat varying float vSeed; flat varying float vLit; flat varying float vStyle; flat varying vec4 vGrid; flat varying float vRow; flat varying float vFoot; flat varying float vWide;
+      void main() {
+        vec3 n = vN, V = vW - uCamPos; bool vertical = abs(n.y) < 0.5, face = vLit > 0.0 && vertical, glow = vStyle > 29.5;
+        vec2 cell = vec2(vU / vGrid.x, (vW.y - vGrid.z) / vGrid.y), id = floor(cell), f = cell - id, dx = dFdx(cell), dy = dFdy(cell), sc = vec2(vU / 5.4, vW.y / 4.7), sdx = dFdx(sc), sdy = dFdy(sc);
+        vec2 sp = vertical ? vec2((abs(n.x) > 0.5 ? vW.z : vW.x) / 40.0 + vSeed, vW.y / 90.0) : vW.xz / 40.0; vec4 nz = textureLod(uNz, sp, floor(clamp(log2(dot(V, V)) * 0.5 - 4.1, 0.0, 6.0)));
+        vec3 base = mix(vec3(dot(vCol, vec3(0.3, 0.55, 0.15))), vCol, 0.86), col = vCol * (0.82 + 0.3 * uWin);
+        if (!glow) {
+          float s = sunAt(vW, n);
+          if (!face) {
+            vec3 b = base * (0.74 + 0.42 * (vertical ? nz.r : nz.g)); if (!vertical && vLit > 0.0) b = mix(vec3(0.3, 0.3, 0.35), b, 0.35) * (0.8 + 0.3 * step(0.52, nz.g));
+            col = shade(b, n, vW, 1.0, s);
+          } else if (vFoot > 1.0 && vW.y < 4.7) {
+            vec4 shop = textureGrad(uShop, vec3(fract(sc.x), sc.y, floor(hash21(vec2(floor(sc.x) * 1.7 + 0.3, vSeed * 31.0 + n.x * 3.0 + n.z)) * ${FRONTS}.0 * 0.999)), sdx, sdy);
+            col = mix(shade(shop.rgb, n, vW, 0.95, s), shop.rgb * (0.7 + 0.5 * uWin), shop.a);
+          } else {
+            vec2 g2 = vRow > 0.5 && vRow < 2.5 || vRow > 3.5 && vRow < 4.5 ? vec2(floor(id.x / 3.0), id.y) : id;
+            float who = hash21(g2 + vSeed * 13.1 + n.xz * 5.0), own = hash21(id * 1.31 + vSeed * 17.0), row = hash21(vec2(id.y, vSeed)), more = fract(own * 37.0);
+            float svc = step(hash21(vec2(id.x * 1.7 + 3.0, floor(vSeed * 41.0))), 0.13);
+            vec3 t = textureGrad(uMod, vec3(f, vRow * ${VARIANTS}.0 + (svc > 0.5 ? 3.0 : floor(own * 2.99))), dx, dy).rgb;
+            float band = step(abs(id.y - vGrid.w), 1.5) * (1.0 - smoothstep(0.5, 0.9, uKey.r)), rate = clamp(vLit * (0.2 + 0.9 * row * row) * uWin, 0.0, 0.9), lit = step(who, mix(rate, 1.0, band)), kind = fract(who * 23.0);
+            vec3 lamp = kind < 0.6 || band > 0.5 ? vec3(1.0, 0.74, 0.4) : kind < 0.82 ? vec3(0.98, 0.9, 0.7) : kind < 0.94 ? vec3(0.78, 0.93, 0.9) : vec3(0.55, 0.7, 1.0);
+            float pane = smoothstep(0.6, 0.9, t.g), cloth = smoothstep(0.24, 0.42, t.g) * (1.0 - pane);
+            vec3 wall = base * (0.8 + 0.34 * nz.r) * (1.0 - 0.24 * smoothstep(0.5, 0.86, nz.a)) * t.r * 1.6;
+            wall = mix(wall, vec3(0.13, 0.125, 0.17) * (0.5 + t.r), smoothstep(0.42, 0.14, t.b)); wall = mix(wall, mix(base, vec3(0.86, 0.81, 0.74), 0.62) * t.r * 1.25, smoothstep(0.58, 0.88, t.b));
+            if (vStyle > 9.5) { vec2 b2 = fract(vec2(vU / max(vWide, 1.0) * max(1.0, floor(vWide / 24.0 + 0.5)), vW.y / 26.0)); float m = min(abs(b2.x - b2.y), abs(b2.x + b2.y - 1.0)), beam = step(m, 0.03); wall = mix(wall, vec3(0.7, 0.68, 0.7), beam); pane *= 1.0 - beam; cloth *= 1.0 - beam; }
+            wall = shade(wall, n, vW, 0.92, s);
+            // painted panes: a lamp behind it, brighter under the ceiling; the dark ones keep a little of the sky, some a blind let half down
+            float blind = more < 0.42 ? step(1.0 - 0.2 - more * 1.4, f.y) : 0.0;
+            vec3 dark = mix(vec3(0.035, 0.045, 0.085), mix(uAmb * 0.16, uMid, 0.55), smoothstep(4.0, 60.0, vW.y) * (0.3 + 0.35 * own)) * (0.62 + 0.62 * more);
+            vec3 glass = mix(mix(dark, uAmb * 0.26, blind), lamp * (0.62 + 0.4 * uWin) * mix(0.46 + 0.32 * f.y, 0.44, blind), lit);
+            float shelf = step(f.y, 0.2 + 0.34 * fract(floor(f.x * 4.0) * 0.37 + who * 61.0)) * lit * (1.0 - blind) * (1.0 - smoothstep(30.0, 70.0, length(V))); glass *= 1.0 - 0.46 * shelf; // somebody's shelves against the light
+            vec3 drape = mix(uAmb * vec3(0.42, 0.38, 0.38) * (0.4 + t.r), lamp * vec3(0.98, 0.8, 0.66) * (0.42 + t.r * 0.6), lit);
+            col = mix(mix(wall, drape, cloth), glass, pane);
+          }
+        }
+        gl_FragColor = vec4(air(col, vW, glow ? 0.6 : 1.0), vId);
+      }`;
 export function buildingMaterial(tex, lean = false) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uMod: { value: tex.mod }, uShop: { value: tex.shop }, uMS: { value: MODULE.map((m) => new THREE.Vector2(...m)) } },
+    uniforms: { ...shared, uMod: { value: tex.mod }, uShop: { value: tex.shop } },
     vertexShader: /* glsl */ `
       attribute vec3 aCol; attribute float aId; attribute float aStyle; attribute float aSeed; attribute float aLit; attribute float aU; attribute vec3 aWall;
-      uniform vec2 uMS[${STYLES}];
+      invariant gl_Position;
       varying vec3 vW; varying vec3 vN; varying float vU; varying vec3 vCol; flat varying float vId; flat varying float vSeed; flat varying float vLit; flat varying float vStyle; flat varying vec4 vGrid; flat varying float vRow; flat varying float vFoot; flat varying float vWide;
+      float hv(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
       void main() {
         vW = position; vN = normal; vId = aId; vCol = aCol; vSeed = aSeed; vLit = aLit; vStyle = aStyle; vU = aU; vWide = aWall.x;
         // whole bays and whole floors: no window is ever cut by a corner
-        int row = aStyle > 9.5 ? 0 : aStyle > 8.5 ? 7 : int(aStyle + 0.5); vec2 m = uMS[row]; vRow = float(row);
+        int row = aStyle > 9.5 ? 0 : aStyle > 8.5 ? 7 : int(aStyle + 0.5); vec2 m = ${MODULE.map((m, k) => (k < MODULE.length - 1 ? `row == ${k} ? ` : '') + `vec2(${m.map((v) => v.toFixed(4))})`).join(' : ')}; vRow = float(row);
         vFoot = aWall.y < 0.5 ? 4.7 : 0.0; float y0 = aWall.y + vFoot, hh = max(aWall.z - y0, 0.5);
-        vGrid = vec4(max(aWall.x, 0.5) / max(1.0, floor(aWall.x / m.x + 0.4)), hh / max(1.0, floor(hh / m.y + 0.35)), y0, 0.0);
+        vGrid = vec4(max(aWall.x, 0.5) / max(1.0, floor(aWall.x / m.x + 0.4)), hh / max(1.0, floor(hh / m.y + 0.35)), y0, hv(aSeed * 7.3 + 2.0) > 0.8 ? 5.0 + floor(hv(aSeed * 3.1 + 6.0) * 7.0) : -99.0);
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: lean ? LEAN_WALL : /* glsl */ `
       precision highp sampler2DArray;
       ${GLSL_COMMON}${GLSL_LIGHT}
       uniform sampler2DArray uMod; uniform sampler2DArray uShop;
@@ -156,10 +200,10 @@ export function buildingMaterial(tex, lean = false) {
           col = wall;
           if (pane + cloth > 0.004) {
           vec2 g2 = vRow > 0.5 && vRow < 2.5 || vRow > 3.5 && vRow < 4.5 ? vec2(floor(id.x / 3.0), id.y) : id;
-          float row = hash21(vec2(id.y, vSeed)), rate = clamp(vLit * (0.2 + 0.9 * row * row) * uWin, 0.0, 0.9), band = step(0.8, hash21(vec2(vSeed * 7.3, 2.0))) * step(abs(id.y - 5.0 - floor(hash21(vec2(vSeed * 3.1, 6.0)) * 7.0)), 1.0) * (1.0 - smoothstep(0.5, 0.9, uKey.r)), who = hash21(g2 + vSeed * 13.1), lit = step(who, mix(rate, 1.0, band)), kind = band > 0.5 ? 0.3 : hash21(g2.yx * 1.9 + vSeed); rate = mix(rate, 1.0, band);
+          float row = hash21(vec2(id.y, vSeed)), rate = clamp(vLit * (0.2 + 0.9 * row * row) * uWin, 0.0, 0.9), band = step(abs(id.y - vGrid.w), 1.5) * (1.0 - smoothstep(0.5, 0.9, uKey.r)), who = hash21(g2 + vSeed * 13.1), lit = step(who, mix(rate, 1.0, band)), kind = band > 0.5 ? 0.3 : hash21(g2.yx * 1.9 + vSeed); rate = mix(rate, 1.0, band);
           vec3 lamp = kind < 0.6 ? vec3(1.0, 0.74, 0.4) : kind < 0.82 ? vec3(0.98, 0.9, 0.7) : kind < 0.94 ? vec3(0.78, 0.93, 0.9) : vec3(0.55, 0.7, 1.0);
           float fark = smoothstep(0.18, 0.5, px); vec3 room = lamp * 0.62;
-          ${lean ? 'room *= 0.7 + 0.5 * f.y;' : `if (lit > 0.5 && pane > 0.01 && fark < 0.99) { // a room with depth
+          if (lit > 0.5 && pane > 0.01 && fark < 0.99) { // a room with depth
           vec3 q = vec3((abs(n.x) > 0.5 ? V.z : V.x) * (n.x > 0.5 || n.z < -0.5 ? -1.0 : 1.0), V.y, max(-dot(V, n), 0.02)); vec3 bx = vec3(vGrid.x, vGrid.y, 3.6), p0 = vec3(f * bx.xy, 0.0);
           vec3 far = (step(0.0, q) * bx - p0) / (abs(q) + 1e-4) * sign(q + 1e-6); float tx = abs(far.x), ty = abs(far.y), tz = bx.z / q.z, tt = min(tx, min(ty, tz));
           vec3 hit = p0 + q * tt; vec3 hu = hit / bx;
@@ -168,7 +212,7 @@ export function buildingMaterial(tex, lean = false) {
           room *= 1.0 - 0.3 * hu.z * (1.0 - back);
           float shelf = back * step(hu.y, 0.3 + 0.4 * hash21(vec2(floor(hu.x * 5.0), id.x + id.y * 7.0 + vSeed))); room = mix(room, room * vec3(0.42, 0.34, 0.4), shelf * 0.85);
           room = mix(room, vec3(1.15, 1.08, 0.92), flr * up * step(abs(hu.x - 0.5), 0.3) * step(abs(hu.z - 0.4), 0.12));
-          }`}
+          }
           vec3 rd = reflect(vd, normalize(n + vec3(0.0, (rv - 0.5) * 0.05, 0.0) + (hash21(id + 3.7) - 0.5) * 0.05)); rd.y = abs(rd.y);
           float fres = 0.2 + 0.8 * pow(1.0 - clamp(-dot(vd, n), 0.0, 1.0), 3.0), open = smoothstep(6.0, 48.0, vW.y + rd.y * 60.0);
           vec3 refl = mix(uAmb * 0.16, skyCol(rd), open) , dark = mix(vec3(0.035, 0.045, 0.085), refl, clamp(fres * 1.15, 0.0, 0.92));
@@ -274,21 +318,15 @@ export function groundMaterial(city) {
       void main() {
         vec2 p = vW.xz; float dist = length(vW - uCamPos);
         vec4 n1 = texture2D(uNz, p / 61.0), n2 = texture2D(uNz, p / 13.0 + 0.3), n3 = texture2D(uNz, p / 3.1);
-        float onRoad = 0.0, mark = 0.0, amber = 0.0, kerb = 0.0, gutter = 0.0, rut = 0.0;
-        for (int i = 0; i < 7; i++) {
-          float dx = abs(p.x - uSX[i]), dz = abs(p.y - uSZ[i]), hx = uWX[i] * 0.5 - 3.0, hz = uWZ[i] * 0.5 - 3.0;
-          kerb = max(kerb, max(1.0 - step(0.16, abs(dx - hx - 0.1)), 1.0 - step(0.16, abs(dz - hz - 0.1))));
-          float rx = step(dx, hx), rz = step(dz, hz);
-          gutter = max(gutter, max(rx * smoothstep(hx - 1.5, hx, dx), rz * smoothstep(hz - 1.5, hz, dz)));
-          amber = max(amber, max(rx * step(abs(dx - 0.28), 0.07), rz * step(abs(dz - 0.28), 0.07)));
-          mark = max(mark, max(rx * step(abs(dx - hx * 0.5), 0.075) * step(0.55, fract(p.y / 9.0)), rz * step(abs(dz - hz * 0.5), 0.075) * step(0.55, fract(p.x / 9.0))));
-          mark = max(mark, max(rx * step(abs(dx - hx + 0.55), 0.075), rz * step(abs(dz - hz + 0.55), 0.075)));
-          rut = max(rut, max(rx * (1.0 - smoothstep(0.1, 0.55, abs(abs(fract(dx / (hx * 0.5)) - 0.5) * hx * 0.5 - 0.8))), rz * (1.0 - smoothstep(0.1, 0.55, abs(abs(fract(dz / (hz * 0.5)) - 0.5) * hz * 0.5 - 0.8)))));
-          onRoad = max(onRoad, max(rx, rz));
-        }
+        // the nearest street each way is all a point needs to know about
+        float bx = 1e9, bz = 1e9, wx = 8.0, wz = 8.0;
+        for (int i = 0; i < 7; i++) { float ax = abs(p.x - uSX[i]), az = abs(p.y - uSZ[i]); if (ax < bx) { bx = ax; wx = uWX[i]; } if (az < bz) { bz = az; wz = uWZ[i]; } }
+        float hx = wx * 0.5 - 3.0, hz = wz * 0.5 - 3.0, rx = step(bx, hx), rz = step(bz, hz), onRoad = max(rx, rz);
+        float kerb = max(1.0 - step(0.16, abs(bx - hx - 0.1)), 1.0 - step(0.16, abs(bz - hz - 0.1)));
+        float gutter = max(rx * smoothstep(hx - 1.5, hx, bx), rz * smoothstep(hz - 1.5, hz, bz)), amber = max(rx * step(abs(bx - 0.28), 0.07), rz * step(abs(bz - 0.28), 0.07));
+        float mark = max(max(rx * step(abs(bx - hx * 0.5), 0.075) * step(0.55, fract(p.y / 9.0)), rz * step(abs(bz - hz * 0.5), 0.075) * step(0.55, fract(p.x / 9.0))), max(rx * step(abs(bx - hx + 0.55), 0.075), rz * step(abs(bz - hz + 0.55), 0.075)));
+        float rut = max(rx * (1.0 - smoothstep(0.1, 0.55, abs(abs(fract(bx / (hx * 0.5)) - 0.5) * hx * 0.5 - 0.8))), rz * (1.0 - smoothstep(0.1, 0.55, abs(abs(fract(bz / (hz * 0.5)) - 0.5) * hz * 0.5 - 0.8))));
         // crossings at the edges of the nearest intersection
-        float bx = 1e9, bz = 1e9, hx = 0.0, hz = 0.0;
-        for (int i = 0; i < 7; i++) { float dx = abs(p.x - uSX[i]), dz = abs(p.y - uSZ[i]); if (dx < bx) { bx = dx; hx = uWX[i] * 0.5 - 3.0; } if (dz < bz) { bz = dz; hz = uWZ[i] * 0.5 - 3.0; } }
         float zx = step(bx, hx) * step(hz + 0.6, bz) * step(bz, hz + 4.6), zz = step(bz, hz) * step(hx + 0.6, bx) * step(bx, hx + 4.6), boxed = step(bx, hx + 5.0) * step(bz, hz + 5.0);
         mark = mix(mark, max(zx * step(0.5, fract(p.x / 1.1)), zz * step(0.5, fract(p.y / 1.1))), boxed); amber *= 1.0 - boxed; kerb *= 1.0 - step(bx, hx) * step(bz, hz);
         float nearK = 1.0 - smoothstep(20.0, 80.0, dist), wear = smoothstep(0.3, 0.62, n2.g * 0.6 + n3.b * 0.4);
@@ -304,16 +342,17 @@ export function groundMaterial(city) {
         col = mix(col, vec3(0.6, 0.59, 0.6), kerb * 0.8 * (1.0 - smoothstep(40.0, 160.0, dist)) * (1.0 - park));
         col = mix(col, vec3(0.74, 0.72, 0.7), mark * paint * mix(0.85, 0.3, far) * onRoad); col = mix(col, vec3(0.72, 0.5, 0.2), amber * paint * mix(0.8, 0.25, far));
         // lamps along the kerbs
-        float pool = 0.0;
-        for (int i = 0; i < 7; i++) {
-          float dx = abs(abs(p.x - uSX[i]) - (uWX[i] * 0.5 - 3.7)), dz = abs(abs(p.y - uSZ[i]) - (uWZ[i] * 0.5 - 3.7));
-          pool = max(pool, max(1.0 - smoothstep(0.0, 7.5, length(vec2(dx, mod(p.y, 24.0) - 12.0))), 1.0 - smoothstep(0.0, 7.5, length(vec2(dz, mod(p.x, 24.0) - 12.0)))));
-        }
+        vec2 ld = vec2(abs(bx - wx * 0.5 + 3.7), abs(bz - wz * 0.5 + 3.7)); float pool = max(1.0 - smoothstep(0.0, 7.5, length(vec2(ld.x, mod(p.y, 24.0) - 12.0))), 1.0 - smoothstep(0.0, 7.5, length(vec2(ld.y, mod(p.x, 24.0) - 12.0))));
         float s = sunAt(vW, vec3(0.0, 1.0, 0.0));
         float pud = smoothstep(0.62 - uWet * 0.34, 0.78 - uWet * 0.3, n1.g * 0.62 + n2.g * 0.24 + gutter * 0.3 + rut * 0.1 + 0.05) * (1.0 - park);
         float wet = clamp(uWet * (0.28 + 0.25 * onRoad) + pud * uWet, 0.0, 1.0) * (1.0 - park * 0.8);
         col *= 1.0 - 0.42 * wet;
         vec3 lit = shade(col, vec3(0.0, 1.0, 0.0), vW, 0.9, s) + col * vec3(1.35, 0.86, 0.46) * pool * pool * uWin * (0.35 + 0.65 * uNeon);
+        if (uLean > 0.5) { // no mirror on Low: the sheen is painted. Sky far down the street, shop light in long strokes along the kerb
+          vec3 d = (vW - uCamPos) / max(dist, 0.1); float fr = 0.1 + 0.9 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 4.0), shops = onRoad * (rx * smoothstep(hx * 0.35, hx, bx) + rz * (1.0 - rx) * smoothstep(hz * 0.35, hz, bz));
+          float broken = 0.55 + 0.9 * (n2.g * 0.5 + n3.b * 0.5 - 0.25), room = smoothstep(0.35, 0.75, n1.r * 0.6 + 0.4 * hash21(floor(vec2(rx > 0.5 ? p.y : p.x, rx) / 5.4)));
+          lit += (mix(uMid, uGlowC, 0.35) * 0.34 + vec3(1.0, 0.66, 0.34) * shops * room * 0.6 * uWin) * fr * wet * broken * (1.0 - smoothstep(180.0, 420.0, dist));
+        }
         gl_FragColor = vec4(air(lit, vW, 1.0), (252.0 + floor(wet * 3.0 + 0.5)) / 255.0);
       }`,
   });
