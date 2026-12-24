@@ -41,7 +41,7 @@ function profile(car) {
   return (set[`${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`] ||= speedProfile({ lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }));
 }
 /** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
-const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, cd: 0 });
+const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, grip: you.grip * (you.lock > 1 ? 0.88 : 1), cd: 0 }); // against a car set up to slide they leave more in hand: its grip is there only for as long as it is not sliding
 const LANES4 = [-0.75, -0.25, 0.25, 0.75];
 
 export function createSim(opts = {}) {

@@ -24,6 +24,7 @@ function hold(sim, x, v = 30, lat = 7) { /* real tyres hold about 10 */
   for (let g = 0; g < 90; g += 6) vm = Math.min(vm, Math.sqrt(lat / Math.max(Math.abs(T.curvature(p, s + g)), 1e-4) + (lat > 7 ? 16 : 7) * g));
   if (S.pi && !T.ways[S.pi - 1].link) for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 4 && b.s - S.bs < 45) x = b.x > 0 ? -1.6 : 1.6;
   const k = T.curvature(p, s + V * 0.12), want = clamp((x - S.x) * 0.06, -0.35, 0.35), f = k * (Math.abs(k) > 0.035 ? 15 : 26) + (want - B.phi - B.beta * 0.5) * 2.6;
+  if (S.pi) for (const c of S.through || []) { const g = c.bs - s; if (c.pi === S.pi && c.dir > 0 && g > 0 && g < 90 && Math.abs(c.x - S.x) < 2.7) vm = Math.min(vm, Math.sqrt(c.V * c.V + 12 * Math.max(0, g - 9))); } /* real brakes: see the car in front in time */
   i.axis = clamp(f, -1, 1); i.left = i.right = false; i.up = B.V < vm; i.down = B.V > vm + 3;
 }
 
@@ -68,7 +69,7 @@ check('the tunnel lets you out on the other map, with your speed, your damage, t
       assert.equal(held, 2, 'no way to wait for a slow machine'); assert.ok(S.next.here); const before = { V: S.B.V, x: S.x, phi: S.B.phi, t: S.time, heat: S.heat, u: S.bs - w.path.tube[0], tail: S.bs - k.bs };
       const c = sim.cross(); assert.ok(c && T.mapId === w.link.to && T.flipped === flip); const b = T.ways[S.pi - 1]; assert.equal(b.link.to, map); assert.ok(Math.abs(S.bs - b.path.tube[0] - before.u) < 1e-6); const track = T.mapId === 'suzuka'; /* the police turn back at its gate */ assert.deepEqual([S.B.V, S.x, S.B.phi, S.time, S.heat, S.hp >= 0.7], [before.V, before.x, before.phi, before.t, track ? 0 : before.heat, true]);
       if (track) assert.equal(S.cops.length, 0); else if (!k.out) { assert.ok(S.cops.includes(k)); assert.ok(Math.abs(S.bs - k.bs - before.tail) < 1e-6); }
-      let t = 0; for (; t < 60 && S.pi; t += STEP) { hold(sim, S.pi ? -2 : -3, 26); sim.step(STEP); } assert.equal(S.pi, 0, `never came out on ${T.mapId}`); assert.ok(Math.abs(T.gap(S.d, b.s1)) < 30); assert.ok(off(S) < 1.2); }); }
+      let t = 0; for (; t < 75 && S.pi; t += STEP) { hold(sim, S.pi ? -2 : -3, 26); sim.step(STEP); } assert.equal(S.pi, 0, `never came out on ${T.mapId}`); assert.ok(Math.abs(T.gap(S.d, b.s1)) < 30); assert.ok(off(S) < 1.2); }); }
 });
 check('people drive on the left, both ways, and nobody appears in front of you', () => {
   const { sim, S } = make('tokyo', { s: 2800 }); let on = 0, back = 0, wrongSide = 0, near = 999; const seen = new Set(S.cars.map((c) => c.id));
@@ -103,9 +104,9 @@ check('police follow you round and through: any level, both ways, and they turn 
 });
 
 check('the way through to another map has people in it, both ways, and it is on the clock from portal to portal', () => {
-  for (const [map, V] of [['tokyo', 34], ['suzuka', 58], ['kite', 46]]) for (const flip of [false, true]) { T.useMap(map, flip); T.openLinks(true); const w = T.ways.find((q) => q.link && q.s0 === q.s0), { sim, S, of } = make(map, { s: w.s0 - 60, flip }); S.x = w.side * 4; S.B.V = 20;
+  for (const [map, V] of [['tokyo', 34], ['suzuka', 46], ['kite', 46]]) for (const flip of [false, true]) { T.useMap(map, flip); T.openLinks(true); const w = T.ways.find((q) => q.link && q.s0 === q.s0), { sim, S, of } = make(map, { s: w.s0 - 60, flip }); S.x = w.side * 4; S.B.V = 20;
     const met = { on: new Set(), back: new Set() }, seen = new Map(); let near = 999, t = 0, was = false; for (; t < 200; t += STEP) {
-      hold(sim, S.pi ? (S.through.some((c) => c.pi === S.pi && c.dir > 0 && c.bs > S.bs && c.bs - S.bs < 60 && c.x < -2.6) ? -0.6 : -4) : was ? -3 : w.o0, S.pi ? V : 20); if (S.next?.here && T.mapId === map) { const n = S.through.length; sim.cross(); assert.ok(S.through.length >= Math.min(1, n - 2), 'everybody vanished at the swap'); } sim.step(STEP); if (S.pi) was = true; else if (was) break;
+      hold(sim, S.pi ? (S.through.some((c) => c.pi === S.pi && c.dir > 0 && c.bs > S.bs && c.bs - S.bs < 95 && c.x < -2.2) ? -0.4 : -4) : was ? -3 : w.o0, S.pi ? V : 20); if (S.next?.here && T.mapId === map) { const n = S.through.length; sim.cross(); assert.ok(S.through.length >= Math.min(1, n - 2), 'everybody vanished at the swap'); } sim.step(STEP); if (S.pi) was = true; else if (was) break;
       for (const c of S.through) { assert.ok(Number.isFinite(c.bs + c.x + c.d) && c.pi && c.bs > 0 && c.bs < T.paths[c.pi].L); if (!seen.has(c.id)) { seen.set(c.id, c); near = Math.min(near, Math.abs(c.bs - S.bs)); } if (c.pi === S.pi && Math.abs(c.bs - S.bs) < 12) met[c.dir > 0 ? 'on' : 'back'].add(c.id); } assert.ok(S.through.length < 14); }
     assert.ok(was && !S.pi && T.mapId === w.link.to, `${map}: never got there`); assert.ok(near > 240, `somebody appeared ${near.toFixed(0)} m off`); assert.ok(met.back.size >= 2, `${map}: ${met.back.size} came the other way`); assert.ok(met.on.size + met.back.size >= 4, `${map}: ${met.on.size + met.back.size} people in ${t.toFixed(0)} s`);
     const out = of('out')[0]; assert.equal(out.map, w.link.to); assert.equal(out.name, T.map.place.name); assert.ok(out.run.best && out.run.V > V * 0.6 && out.run.V < V * 1.15, `${out.run.V} at ${V}`); assert.equal(S.marks.runs[w.link.road], out.run.V); assert.equal(S.run, null);

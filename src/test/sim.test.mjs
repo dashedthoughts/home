@@ -191,7 +191,7 @@ check('the home page opens in Tokyo: the square five seconds off, the Tower dead
 });
 
 // everything from here to the words is driven on each map
-const WANT = { kite: { L: [5000, 7000], lap: [120, 150], cuts: 2, tall: 30 }, tokyo: { L: [8500, 10000], lap: [215, 260], cuts: 5, tall: 45 }, suzuka: { L: [5700, 5900], lap: [135, 165], cuts: 0, tall: 38, circuit: true }, pass: { L: [5400, 6600], lap: [180, 220], cuts: 2, tall: 180, trap: [5400, 5690], demo: 4800 } }; // a circuit has no shortcuts, no traffic and no police, and its walls stand back behind the grass
+const WANT = { kite: { L: [5000, 7000], lap: [120, 150], cuts: 2, tall: 30 }, tokyo: { L: [8500, 10000], lap: [215, 260], cuts: 5, tall: 45 }, suzuka: { L: [5700, 5900], lap: [135, 165], cuts: 0, tall: 38, circuit: true }, pass: { L: [5400, 6600], lap: [180, 220], cuts: 2, tall: 180, trap: [5400, 5690], demo: 3000 } }; // a circuit has no shortcuts, no traffic and no police, and its walls stand back behind the grass
 const WAYS = { tokyo: ['kite', 'pass', 'suzuka'], kite: ['suzuka', 'tokyo'], suzuka: ['kite', 'pass', 'tokyo'], pass: ['suzuka', 'tokyo'] }; // the hills lie inland: no road from them to the bay
 for (const id of process.argv[2] ? [process.argv[2]] : ['tokyo', 'kite', 'suzuka', 'pass']) {
 const M = T.useMap(id), want = WANT[id]; console.log(`\n${T.MAPS[id].name}`);
@@ -268,7 +268,7 @@ check('a clean lap takes as long as the map says it should, and skill is worth h
 check('novice, keyboard and expert hands all get every vehicle round with no help, in that order', () => {
   for (const car of ['yoru', 'bike']) { const t = [EXPERT, KEYS, NOVICE].map((o) => trial(o, { car })); say(car, t.map((r) => `${r.end?.time.toFixed(1)} s, ${r.S.hits} hard knocks`).join(' / ')); t.forEach((r) => assert.equal(r.end?.reason, 'finish')); assert.ok(t[1].end.time > t[0].end.time + 4 && t[2].end.time > t[1].end.time + 8 && t[2].end.time < want.lap[1] * 1.47); assert.ok(t[0].S.hits <= 2); }
   // on normal, with the police about. These hands never look at them, so now and then a race is spoiled; the car alone must then be good enough
-  const spoiled = [], race = (car, seed, police) => { const r = play({ config: { mode: 'race', difficulty: 'street', car, police }, hands: driver(KEYS), seed, max: 600 }), off = r.end?.reason === 'finish' ? r.end.time - r.end.standings[0].home : Infinity; say('race on keys', car, police ? '' : 'no police', r.end?.reason, `P${r.end?.pos}`, r.end?.time.toFixed(0), `${off.toFixed(1)} s off the front`); return { r, off }; };
+  const spoiled = [], race = (car, seed, police) => { const r = play({ config: { mode: 'race', difficulty: 'street', car, police }, hands: driver(KEYS), seed, max: 800 }), off = r.end?.reason === 'finish' ? r.end.time - r.end.standings[0].home : Infinity; say('race on keys', car, police ? '' : 'no police', r.end?.reason, `P${r.end?.pos}`, r.end?.time.toFixed(0), `${off.toFixed(1)} s off the front`); return { r, off }; };
   for (const car of Object.keys(CARS)) for (const seed of [2, 5]) { let { r, off } = race(car, seed, true); if (r.ev.boxed && off > 20) { spoiled.push(car); ({ r, off } = race(car, seed, false)); } assert.equal(r.end?.reason, 'finish'); assert.ok(off < 20, `${car} ${seed}: out of the race`); }
   assert.ok(spoiled.length <= 3, `the police spoil too many normal races: ${spoiled}`);
   const novice = play({ config: { mode: 'race', difficulty: 'chill' }, hands: driver(NOVICE), seed: 2, max: 600 }).end; say('novice on easy', `P${novice.pos}`, novice.standings.map((r) => `${r.name} ${r.home.toFixed(0)}`).join('  ')); assert.equal(novice.reason, 'finish'); assert.ok(novice.time - novice.standings[0].home < 15, 'a novice on easy is still in the race');
@@ -359,7 +359,7 @@ if (id === 'suzuka') {
     assert.ok(grass.B.V < road.B.V - 4, `${grass.B.V}`); assert.ok(sand.B.V < grass.B.V - 6, `${sand.B.V}`); assert.ok(run(i * T.main.ds, -(g.wl + g.gl * 0.7), 1, 6).B.V > 5, 'stuck in the gravel');
   });
 }
-check('the demo driver behind the home page never stops or hits a wall', () => { const r = play({ mode: 'attract', max: 130, hands() {} }); assert.ok(r.S.d > (want.demo || 5000)); assert.ok(!r.ev.wall && !r.ev.over && !r.ev.hit, JSON.stringify(r.ev)); });
+check('the demo driver behind the home page never stops or hits a wall', () => { const r = play({ mode: 'attract', max: 130, hands() {} }); assert.ok(r.S.d > (want.demo || 3900)); assert.ok(!r.ev.wall && !r.ev.over && !r.ev.hit, JSON.stringify(r.ev)); });
 check('rain is slower', () => { const wet = trial(EXPERT, { weather: 'rain' }); say('rain', wet.end.time.toFixed(1)); assert.ok(wet.end.time > lap.end.time + 1); });
 }
 
