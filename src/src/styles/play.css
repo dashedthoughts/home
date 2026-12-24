@@ -97,8 +97,8 @@
 .rl-tow span { margin-right: 5px; }
 .rl-tow svg { width: 13px; opacity: clamp(.25, calc((var(--v, 0) * 3 - var(--i)) * 1), 1); }
 .rl-tow path { fill: none; stroke: #8fd8ff; stroke-width: 4; }
-.rl-chain { position: absolute; left: 50%; top: calc(var(--g) + 78px); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: end; justify-content: center; column-gap: 12px; opacity: 0; transition: opacity 180ms; }
-.rl-chain.show { opacity: 1; }
+.rl-chain { position: absolute; left: 50%; top: calc(var(--g) + 78px); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: end; justify-content: center; column-gap: 12px; opacity: 0; }
+.rl-chain.show { opacity: 1; transition: opacity 180ms; } /* gone at once: what it came to is said in the same place */
 .rl-chain b { font-size: clamp(2.2rem, 4vw, 3.1rem); line-height: .85; letter-spacing: -.02em; font-style: italic; }
 .rl-chain em { font-style: italic; font-weight: 700; font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1; padding: 2px 14px 3px 12px; color: #0d0d0d; background: var(--signal); text-shadow: none; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .rl-chain i { grid-column: 1 / -1; height: 4px; margin-top: 8px; background: linear-gradient(90deg, #f3f1ea calc(var(--held, 1) * 100%), rgba(255, 255, 255, .22) 0); }
@@ -406,6 +406,7 @@
   .rl-tr { width: 104px; } .rl-pausebtn { right: calc(var(--g) + 112px); top: 8px; } .rl-viewbtn { right: calc(var(--g) + 158px); top: 8px; }
   .rl-sign { padding: 5px 14px 5px 8px; min-width: 150px; } .rl-sign svg { width: 32px; height: 32px; } .rl-sign b { font-size: 1.15rem; } .rl-sign span { font-size: .92rem; }
   .rl-toast { top: 66px; } .rl-toast b { font-size: 1.3rem; }
+  .rl-hud:has(.rl-chain.show) ~ .rl-toast:where(:not(.flag)) { top: var(--g); } .rl:has(.rl-sign.show) .rl-hud:has(.rl-chain.show) ~ .rl-toast:where(:not(.flag)) { top: calc(var(--g) + 142px); } /* over the chain: under it stands the car. A bend coming up has that place first */
   .rl-end section { gap: 10px; justify-content: safe center; width: min(410px, 56vw); margin-right: var(--g); }
   .rl-end__head h2 { font-size: 2.5rem; } .rl-end__head p { margin-top: 4px; font-size: 1rem; }
   .rl-table { display: none; } .rl-figs b { font-size: 1.35rem; } .rl-splits { padding: 6px 0; }
@@ -444,7 +445,7 @@
   .rl-end { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 46%, rgba(5, 6, 10, .25) 68%, transparent 78%); }
   .rl-end section { width: auto; margin: 0 var(--g); justify-content: flex-end; gap: 14px; }
   .rl-table { display: none; }
-  .rl-sign { top: calc(var(--g) + 142px); } .rl-chain { top: calc(var(--g) + 216px); } .rl-toast { top: calc(var(--g) + 214px); } .rl-hud:has(.rl-chain.show) ~ .rl-toast:not(.flag) { top: calc(var(--g) + 306px); }
+  .rl-sign { top: calc(var(--g) + 142px); } .rl-chain { top: calc(var(--g) + 216px); } .rl-toast { top: calc(var(--g) + 214px); } .rl-hud:has(.rl-chain.show) ~ .rl-toast:where(:not(.flag)) { top: calc(var(--g) + 306px); }
   /* the radio sits in a row of its own under the map, away from both thumbs */
   .rl--touch .rl-fm { left: auto; right: var(--g); bottom: auto; top: calc(var(--g) + 98px); } .rl--touch.rl--garage .rl-fm { left: auto; top: calc(var(--g) + 54px); }
   .rl--garage .rl-slit.rl-slit { left: var(--g); right: var(--g); bottom: auto; top: calc(var(--g) + 50px); width: auto; flex-wrap: nowrap; height: 40px; } /* one low row between the buttons and the roof of the car */
