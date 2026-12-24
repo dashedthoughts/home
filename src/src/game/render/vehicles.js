@@ -244,7 +244,8 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, '#1040ff', 0.04, 0.1, 0, 0.12); set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
   return mat;
 }
-const SPLIT = new Set(['vespera', 'tenrai']); // strakes, and a duct as long as the door: no place for a number. lid = how far back from the nose there is room for one on the bonnet, when a duct opens in the middle of it
+const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
+const LID = { tenrai: [0.23, 0.135], yoru: [0.3, 0.19] }; // a duct opens in the middle of the bonnet: how far back from the nose there is room for a number, and how big it may be
 /** a car that brings its own body has no curves to read, so its painted panels are felt with a hand: how wide, how high the shoulder and the nose are, where the screen
  *  meets the bonnet and the roof is flat. Points every few centimetres on every painted piece, once, when the car first wears a livery */
 function feel(G, S) {
@@ -262,7 +263,7 @@ export function measure(kind, G) {
   const S = SPECS[kind], Z0 = -S.L / 2, Z1 = S.L / 2, ar = S.archR || S.arch, ry = S.wrR || S.wr, bare = !(S.ys && S.screen && S.roofPanel && S.prof && S.nose0 != null), F = bare && G.body ? (G.felt ||= feel(G, S)) : {};
   const hw = curve(S.hw || F.hw), ys = curve(S.ys || F.ys), r1 = S.prof ? curve(S.prof)(1) : 0.12, sill = S.sill ?? F.sill, n0 = S.nose0 ?? F.nose0, t0 = S.tail0 ?? F.tail0;
   const low = (z) => sill + (n0 - sill) * ss(S.zf - S.arch, Z0, z) + (t0 - sill) * ss(S.zr + ar, Z1, z);
-  return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill, hw, ys, edge: (z) => hw(z) - r1, low, cz: S.cz || F.cz, screen: S.screen || F.screen, roofPanel: S.roofPanel || F.roofPanel, split: SPLIT.has(kind), lid: kind === 'tenrai' ? 0.3 : 0, lamp: G.lids?.[0]?.open || G.lamps.head[0], tail: G.lamps.tail[0] };
+  return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill, hw, ys, edge: (z) => hw(z) - r1, low, cz: S.cz || F.cz, screen: S.screen || F.screen, roofPanel: S.roofPanel || F.roofPanel, split: SPLIT[kind], lid: LID[kind], lamp: G.lids?.[0]?.open || G.lamps.head[0], tail: G.lamps.tail[0] };
 }
 // the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
 let worn = null; // { key, tex, look }
