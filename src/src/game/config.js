@@ -97,7 +97,11 @@ export const NITROUS = { shove: 8, top: 12, purge: 0.12, burn: 0.34, start: 0.35
 // into a slide with nobody holding it (all of it when Steering help is on) · fin = how firmly the tail follows the nose, more with speed; sure (optional) = how much more: with 2 a car is loose enough at town speed to swing from one slide into the next, and steady flat out · wide = how firmly a very wide slide is pulled back, into = how much of that goes if you steer further into the slide
 export const TYRES = { long: 1.3, eta: 0.85, slip: 0.14, scrub: 1.4, spin: 1.6, keys: 0.6, fin: 0.24, caster: 0.14, wide: 6, into: 0.7, start: 0.45, warm: 0.5, hot: 0.9 };
 // drift chains: points for angle and speed, a multiplier that climbs with time and with every change of side, banked when you straighten up
-export const CHAIN = { rate: 40, step: 1.6, swap: 1, max: 8, grace: 0.9, min: 300, pass: 250, gift: 0.05 };
+export const CHAIN = { rate: 40, step: 1.6, swap: 1, max: 8, grace: 0.9, min: 300, pass: 250, gift: 0.05,
+  // outside a drift race and a drift spot anything done well keeps it going: a close pass, a slipstream held, a crest taken light. Each one lifts the multiplier; hold = seconds you have to find the next
+  hold: 2.6, tow: 60, held: 0.8, crest: 200, light: 0.72, tip: 0.03 };
+// slow time: hold the key and the world runs at rate for up to lasts seconds of yours. Its own small meter: driving fast and clean fills it slowly, a close pass, a slide and a slipstream quicker. least = what it takes to begin. Never against the clock (time trial)
+export const SLOW = { rate: 0.42, lasts: 3, start: 0.4, least: 0.12, clean: 0.012, pass: 0.12, slide: 0.09, tow: 0.03, from: 22 };
 
 // the bench in the garage. Each dial runs -1 to 1 in quarters; 0 is how the car leaves the factory
 export const TUNING = {
@@ -250,6 +254,7 @@ export const DEFAULT_CONFIG = {
   tc: true,          // traction control, in the cars that have it (CARS.tc)
   assist: null,      // a light second hand on the wheel, and one eye on the wheelspin: null = on for touch, off for keys. Off means off
   police: true,
+  tilt: false,       // touch devices only: the phone itself is the wheel (Tilt.jsx)
   gears: 'auto',     // 'auto' | 'manual': change with Q and E, or the pad's bumpers
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys

@@ -40,7 +40,7 @@ const WMO = [
 const describe = (code, day) => { const w = WMO.find(([c]) => c.includes(code)) || WMO[0]; return { label: w[1], glyph: day ? w[2] : w[3], wet: code >= 51 && code < 70 || code >= 80 }; };
 
 function useWeather(onWet) {
-  const [w, setW] = useState({ place: 'TOKYO', note: 'Default city · share your location for yours', loading: true });
+  const [w, setW] = useState({ place: 'TOKYO', note: 'Default city · use yours', loading: true });
   const get = useCallback(async (lat, lon, place) => {
     try {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m&timezone=auto`);
@@ -287,7 +287,7 @@ function Music() {
       <span className="ch-k">NOW PLAYING <i>{song.title}</i></span>
       {on ? <iframe className="ch-yt" src={ytSrc(song)} title={`${song.title} · ${song.by}`} allow="autoplay; encrypted-media" /> : (
         <button type="button" className="ch-cover ch-cover--front" onClick={() => setOn(true)} aria-label={`Play ${song.title}, ${song.by}, on YouTube`}>
-          <span className="ch-cover__t"><b>{song.title}</b><i>{song.by} · YouTube</i></span>
+          <span className="ch-cover__t"><b>{song.title}</b><i>{song.by}</i></span>
           <span className="ch-cover__play" aria-hidden="true">▶</span>
         </button>
       )}

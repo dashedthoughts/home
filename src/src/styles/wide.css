@@ -1,0 +1,33 @@
+/* ---------- big screens: the menus and dials of the games keep the size they have on a 1536 x 820 laptop, whatever the screen ----------
+   --ui (tokens.css) is 1 up to there and 1.67 at 2560 x 1440. The pages do it with rem instead, see :root in tokens.css.
+   Left out: canvases, and what a game puts in its place by itself, counted in the screen's own pixels.
+   Inside zoom a vw or vh is larger by --ui too, so where one of them has the say it is divided again.
+   Nothing here touches a phone or a 1440 screen. */
+@media (min-width: 1537px) and (min-height: 821px) {
+  .rl > :not(.game-canvas, .rl-still, .rl-load, .ph), .ph > :is(.ph-bar, .ph-back, .ph-said),
+  .nk > :not(canvas, .nk-dim), .ito > :not(canvas), .kz > :not(canvas, .kz-rings),
+  .machi > :not(canvas, .m-pin), .machi > .m-pin > * { zoom: var(--ui); }
+  .rl .rl-rear { zoom: calc(1 / var(--ui)); }
+  .rl .rl-pause { zoom: calc(.9 * var(--ui)); } /* a long list of keys */
+
+  .nk .nk-pausebtn { top: calc(max(12px, 3.5vh / var(--ui)) + 44px); }
+  .rl:not(.rl--garage, .rl--end, .rl--paused) .rl-fm { left: max(calc(var(--g) + 216px), 21vw / var(--ui)); }
+  .rl .rl-loop { width: clamp(210px, 21vw / var(--ui), 360px); }
+  .rl .rl-tr > .rl-map:not(.rl-mini) { max-height: calc(40vh / var(--ui)); }
+  .rl.rl--paused .rl-fm { left: max(560px, 44vw / var(--ui)); }
+  .rl .rl-pause__map { width: min(42vw / var(--ui), 560px); } .rl .rl-pause__map .rl-map { max-height: calc(58vh / var(--ui)); }
+  .rl .rl-nab { --bar: calc(11vh / var(--ui)); }
+  .rl .ph-bar { width: min(1240px, 100vw / var(--ui) - 2 * var(--g)); }
+
+  .kz .kz-title { padding: calc(9vh / var(--ui)) calc(7vw / var(--ui)); } .kz .kz-haiku { right: calc(4vw / var(--ui)); }
+  .ito .ito-view__frame { height: min(74cqh / var(--ui), 60cqw / var(--ui)); max-width: none; }
+
+  .machi .m-card img { max-height: calc(100dvh / var(--ui) - 150px); }
+  .machi .m-intro::before, .machi .m-intro::after { height: calc(6vh / var(--ui)); }
+  .machi .m-intro { padding-bottom: calc(9vh / var(--ui)); }
+}
+/* a wide screen is a low one once it is enlarged: the garage menu closes up as play.css does it below 900 px */
+@media (min-width: 1537px) and (min-height: 901px) and (min-aspect-ratio: 1536 / 900) {
+  .rl .rl-panel { gap: 10px; padding: 12px 0; } .rl .rl-panel h1 { font-size: 3rem; } .rl .rl-maps button { padding: 5px 12px 5px 10px; } .rl .rl-maps .rl-map { height: 32px; }
+  .rl .rl-maps i, .rl .rl-wraps p i { display: none; } .rl .rl-go .rl-btn--go, .rl .rl-go .rl-btn { min-height: 52px; }
+}

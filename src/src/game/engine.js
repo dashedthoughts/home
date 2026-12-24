@@ -20,6 +20,7 @@ import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
+import { who, lasts } from './opening.js';
 import { gearsOf } from './physics.js';
 
 let audioSingleton = null;
@@ -137,21 +138,24 @@ export function createRedline(canvas, opts = {}) {
     if (!there) { warm.pieces(Infinity); if (lite) warm.ship(Infinity, Infinity, true); else warm.drawings(Infinity); } warm.pieces(); tell(1); return alive(); // out of patience: the rest at once, so that the first picture has no holes
   }
   // ---- the drive that is about to start. Behind the garage somebody has already driven its first stretch: what the lens sees there is made ready first
-  const AHEAD = [0, 30, 70, 120, 180, 260, 350], START = {};
+  const AHEAD = [0, 30, 70, 120, 180, 260, 350, 'back'], START = {}; // back: what stands behind the grid, for the opening of a race
   /** where it starts: the place on the lap */
   function startOf() { if (MODES[cfg.mode]?.roam) return cfg.start?.s ?? HOME.s; const r = raced(cfg.mode, mapId, cfg.route), w = r && !r.full ? r : null, p = w && planOf(w); return p && !w.loop ? p.from : -12; }
   /** near things before far ones: near to the car, or in the garage to where the drive will start */
   function aim() { const S = sim.S, menu = fx.view === 'showroom' && !lite; if (S.pi && !menu) { warm.at(world.camera.position.x, world.camera.position.z); return; } sample(paths[0], menu ? startOf() : S.d, START); const k = !menu && S.B.V < -1 ? -1 : 1; warm.at(START.x, START.z, Math.sin(START.h) * k, -Math.cos(START.h) * k, !menu); }
   function peek() {
-    const S = sim.S, was = { d: S.d, x: S.x, pi: S.pi, tunnel: S.tunnel }, v = fx.view; let see = null; Object.assign(S, { d: startOf() + AHEAD[ahead], x: 0, pi: 0, tunnel: false }); fx.view = 'chase'; fx.peek = true; world.recut();
-    try { world.update(sim, 0, fx); world.scene.updateMatrixWorld(); see = warm.view(); } finally { Object.assign(S, was); fx.view = v; fx.peek = false; world.recut(); world.update(sim, 0, fx); }
+    const back = AHEAD[ahead] === 'back'; if (back && !MODES[cfg.mode]?.rivals) { ahead++; return; }
+    const S = sim.S, was = { d: S.d, x: S.x, pi: S.pi, tunnel: S.tunnel }, v = fx.view, seat = fx.cam; let see = null; Object.assign(S, { d: startOf() + (back ? 0 : AHEAD[ahead]), x: 0, pi: 0, tunnel: false }); fx.view = 'chase'; fx.peek = true; if (back) { fx.back = true; fx.cam = 'chase'; } world.recut();
+    try { world.update(sim, 0, fx); world.scene.updateMatrixWorld(); see = warm.view(); } finally { Object.assign(S, was); fx.view = v; fx.cam = seat; fx.back = fx.peek = false; world.recut(); world.update(sim, 0, fx); }
     warm.wish(see, ahead++ > 0);
   }
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
   const GIVE = { drive: [6e5, 2], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
-    const menu = fx.view === 'showroom' && !lite, rush = menu && hurried, [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
+    const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
+    const [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
     if (stocked === 'all') return;
@@ -167,7 +171,7 @@ export function createRedline(canvas, opts = {}) {
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
   function changeMap(laid) {
-    useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
+    learnt = 0; useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
     sim.setGhost(null); sim.reset(); world.applyConfig(cfg); world.move(laid);
     world.snap(); stocked = false; ahead = 0; held = performance.now() + (laid ? 3000 : 8000); // one laid beside the old one is across already, but not yet let into the picture: a frame or two
   }
@@ -180,7 +184,7 @@ export function createRedline(canvas, opts = {}) {
     idle = 0; if (coming && coming.id !== N.to) { coming.drop(); coming = null; }
     if (!coming) { coming = world.prepare(N.to); handle({ type: 'heading', to: N.to, name: N.name, road: N.road }); }
     const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null, N.here ? 1.4e6 : 7e5);
-    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; work.swap = performance.now() - t; } }
+    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; work.swap = performance.now() - t; } }
     work.worst = Math.max(work.worst, performance.now() - t);
   }
   function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k in old.lens) if (k !== 'tDiffuse' && k !== 'tBloom') post.lens[k].value = old.lens[k].value; warm.keep(post.materials()); old.dispose(); } // the new passes first: they take over the shaders of the old ones
@@ -198,7 +202,7 @@ export function createRedline(canvas, opts = {}) {
       case 'down': case 'land': audio?.sfx('thump'); rumble(0.4, 90); break;
       case 'smash': world.burst('smash', 0, { S }); audio?.sfx('wood'); rumble(0.5, 120); break;
       case 'shift': audio?.sfx(e.up ? (e.grade === 'perfect' && cfg.gears === 'manual' ? 'perfect' : 'shift') : 'pop'); break;
-      case 'purge': case 'clutch': case 'chain-lost': audio?.sfx(e.type); break;
+      case 'purge': case 'clutch': case 'chain-lost': case 'slow-on': case 'slow-off': audio?.sfx(e.type); break;
       case 'chain-up': audio?.sfx('chain-up', e.mult); break;
       case 'chain': if (e.pts) audio?.sfx('split'); break;
       case 'drift-end': if (e.kick) audio?.sfx('slip'); break;
@@ -226,14 +230,15 @@ export function createRedline(canvas, opts = {}) {
   }
 
   // ---- the closing shot: the run rolls on for a moment, a quick fade, then the car where it ended up
-  let outro = null, nabbed = null; // nabbed = the arrest it is about
+  let flag = -1, outro = null, nabbed = null; // nabbed = the arrest it is about
   function startOutro(e) {
-    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && e.mode === 'race' ? (e.pos === 1 ? 'win' : 'lose') : 'dawn';
-    outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : 1.7, done: false, free: !!e.free, cue: 0 };
+    const kind = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'finish' && e.mode === 'race' ? (e.pos === 1 ? 'win' : 'lose') : 'dawn', line = e.reason === 'finish' && !e.duel?.late && cfg.effects !== 'reduced'; // over the line: time slows, and the lens walks round to the side of the car
+    flag = line ? 0 : -1;
+    outro = { kind, t: 0, cut: kind === 'wreck' ? 1.15 : kind === 'busted' ? 0.7 : line ? 2.5 : 1.7, done: false, free: !!e.free, cue: 0 };
   }
   function stepOutro(dt) {
     if (!outro) { post.lens.uFade.value = Math.max(0, post.lens.uFade.value - dt * 4); return; }
-    outro.t += dt; const { t, cut } = outro;
+    outro.t += dt; const { t, cut } = outro; if (flag >= 0) flag += dt;
     post.lens.uFade.value = t < cut ? Math.max(0, 1 - (cut - t) / 0.28) : Math.max(0, 1 - (t - cut) / 0.45);
     if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind, free: outro.free }); }
     if (outro.done && outro.kind === 'busted') { // the arrest: cut on sound (busted.js says when), and black between the pictures if nothing may move
@@ -246,7 +251,7 @@ export function createRedline(canvas, opts = {}) {
   /** they let you go, in a free drive: a blink, and the road is yours */
   function endScene() { if (!outro || !outro.free) return; outro = null; world.setOutro(null); post.lens.uFade.value = 1; sim.S.nick = Math.min(sim.S.nick || 0.001, 0.001); sim.S.radio = null; }
 
-  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, down says no to a race and otherwise takes a photo, on the left stick puts you back in your lane. Bumpers change gear (RB is boost in automatic)
+  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, down says no to a race and otherwise takes a photo, on the left stick puts you back in your lane. Bumpers change gear. In automatic RB is boost and LB slows time; with your own gears B does that
   const padWas = {};
   let pad = null;
   function pollPad() {
@@ -256,16 +261,17 @@ export function createRedline(canvas, opts = {}) {
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
     hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no');
     let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
-    return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || v(1) > 0.5, shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
+    return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
   function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
 
   // ---- input the page writes to
-  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false };
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, shiftUp: false, shiftDown: false, reset: false, act: false, slow: false };
   function feed() {
     const p = pollPad(), I = sim.input;
+    if (opening && p) { const on = p.throttle > 0.5 || p.boost; if (on && opening.idle) shut3(); else if (opening && !on) opening.idle = true; } // the trigger skips it too, once it has been let go
     I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
-    I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act;
+    I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act; I.slow = input.slow || !!p?.slow;
     I.hand = input.hand || !!p?.hand; I.boost = input.boost || !!p?.boost;
     I.axis = (p ? p.axis : 0) + input.axis; I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
     I.auto = !p && (cfg.auto == null ? isPhone() || !!opts.touch : !!cfg.auto);
@@ -284,20 +290,23 @@ export function createRedline(canvas, opts = {}) {
     move(dt); if (running) warm.look(3, sim.mode === 'play' && raw < 0.04 ? 6e5 : 2.4e6); else warm.look(Infinity); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
     settlePlaces(world.scene); clock.begin();
     const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 64), live = fx.view !== 'showroom' && !world.outro();
-    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
-    L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
+    const burn = !!(live && fx.full && S.B.boosting && !lite); if (burn && !lit && fired > 1) fired = 0; lit = burn; fired += dt; const punch = burn ? Math.max(0, 1 - fired / 0.7) : 0; // the moment the nitrous lights: the edges of the picture rush, and settle
+    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
+    L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 + punch : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
     post.seat.enabled = world.seated(); world.renderMirror(); world.renderRear();
     post.render(dt || 0.016); clock.end();
   }
+  let lit = false, fired = 9, burning = false;
   let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else
   const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
   function sound() {
     if (!audio || sim.mode !== 'play') return;
     const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
-    audio.drive({ rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, bike: !!S.car.bike, voice: S.car.voice, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
+    if (B.boosting !== burning) { burning = B.boosting; if (burning) audio.sfx('stage'); else if (S.boost < 0.02 && !S.over) audio.sfx('spent'); }
+    audio.drive({ deep: S.deep || 0, rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
     audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 78), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car
@@ -310,8 +319,12 @@ export function createRedline(canvas, opts = {}) {
     if (radioInfo.state !== 'playing') bandsOut.fill(0); else if (fx.cam === 'cockpit') { if (yt) dance(bandsOut, performance.now() / 1000); else R.levels(bandsOut); }
     world.setRadio(radioInfo);
   }
-  const rate = (S) => (fx.pace = 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09)); // a truly bad one: time holds its breath, and lets go again
-  function advanceSim(dt) { if (fx.view === 'showroom' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
+  const LINE = (t) => (t < 0 ? 1 : 0.3 + 0.7 * Math.min(1, Math.max(0, (t - 1.25) / 0.6)));
+  const rate = (S) => (fx.pace = Math.min(1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09), 1 - (1 - CONFIG.SLOW.rate) * (S.deep || 0), LINE(flag))); // a truly bad one: time holds its breath, and lets go again. deep: the slow key
+  // ---- the opening of a race (opening.js): the clock waits while the lens goes over the grid
+  let opening = null; const shut3 = () => { if (!opening) return false; opening = fx.sweep = null; world.recut(); onEvent({ type: 'intro', i: -1 }); return true; };
+  function sweep(dt) { const n = sim.S.rivals.length, late = performance.now() - (opening.at ??= performance.now()) > lasts(n) * 1400, i = late ? -1 : who(opening.t, n); /* a slow machine cuts it short: it is never longer than it was meant to be by much */ if (i < 0) { shut3(); return; } if (i !== opening.i) { opening.i = i; const r = i > 0 && i <= n ? opening.foes[i - 1] : null; onEvent({ type: 'intro', i, n, id: r?.id || '', name: r?.name || '', car: r?.car || '' }); } opening.t += dt; }
+  function advanceSim(dt) { fx.flag = flag < 0 ? 0 : Math.min(1, flag / 2.2); if (opening && fx.view !== 'showroom') { pace.hold(); sweep(dt); return; } if (fx.view === 'showroom' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
   let laying = null, aimed = ''; // another map, being laid from the menu
   function frame(now) {
@@ -355,7 +368,7 @@ export function createRedline(canvas, opts = {}) {
       goal: S.goal, duel: S.duel, left: S.end && !S.route?.loop ? Math.max(0, S.end - S.d) : 0, route: S.route?.id || '',
     });
     // what the dials want, whether or not the car model of the day measures it
-    Object.assign(T, { nos: B.nos ?? S.boost, nosOn: B.nosOn ?? B.boosting, tyre: B.tyre ?? B.temp, draft: B.draft ?? S.draft, shiftWin: B.shiftWin ?? shiftWindow(B), chain: S.chain && S.chain.live ? { pts: Math.round(S.chain.score ?? S.chain.pts ?? 0), mult: S.chain.mult || 1, held: S.chain.gap || 0 } : null });
+    Object.assign(T, { nos: B.nos ?? S.boost, nosOn: B.nosOn ?? B.boosting, tyre: B.tyre ?? B.temp, draft: B.draft ?? S.draft, shiftWin: B.shiftWin ?? shiftWindow(B), chain: S.chain && S.chain.live ? { pts: Math.round(S.chain.score ?? S.chain.pts ?? 0), mult: S.chain.mult || 1, left: Math.max(0, 1 - (S.chain.gap || 0) / (S.chain.links ? CONFIG.CHAIN.hold : CONFIG.CHAIN.grace)), word: S.chain.word } : null, calm: S.mode === 'trial' ? null : S.calm, calmOn: S.calmOn });
     onTick({ ...T });
   }
 
@@ -396,8 +409,8 @@ export function createRedline(canvas, opts = {}) {
     resume() { api.develop(null); paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
-      clearInput(); outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
-      sim.reset(typeof seed === 'number' ? seed : undefined); world.snap(); paused = false;
+      clearInput(); flag = -1; opening = fx.sweep = null; outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
+      sim.reset(typeof seed === 'number' ? seed : undefined); learnt = 0; world.snap(); paused = false;
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();
     },
@@ -425,12 +438,15 @@ export function createRedline(canvas, opts = {}) {
       if (soon && running && !shut && to !== mapOf(cfg.map)) { if (laying?.id === to) laying.next = next; else { laying?.place.free(); laying = { id: to, next, place: createPlace(to, lite, cfg.quality) }; lay(laying); onEvent({ type: 'laying', on: true }); } return; }
       if (laying) { if (laying.id === to) { laid = laying.place; if (!laid.half) laid.now(); } else laying.place.free(); laying = null; onEvent({ type: 'laying', on: false }); }
       const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
-      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(dark ? dark.dress(cfg) : cfg); if (fx.view === 'showroom' && stocked !== 'all') { const at = `${cfg.map} ${startOf()}`; if (at !== aimed) { aimed = at; ahead = 0; } }
+      learnt = 0; sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(dark ? dark.dress(cfg) : cfg); if (fx.view === 'showroom' && stocked !== 'all') { const at = `${cfg.map} ${startOf()}`; if (at !== aimed) { aimed = at; ahead = 0; } }
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
       if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
     },
     park() { sim.park(); },
+    /** the grid, looked over before the lights. False when there is nobody to show, or nothing may move */
+    openGrid() { const S = sim.S; if (cfg.effects === 'reduced' || S.roam || !S.rivals.length || !(S.count > 0)) return false; opening = fx.sweep = { t: 0, i: -1, foes: [...S.rivals].sort((a, b) => b.d - a.d) }; return true; },
+    skipGrid: () => shut3(),
     setGhost(g) { sim.setGhost(g); },
     /** test hook: run the game forward by `sec` seconds, then draw one frame */
     /** test hook: how long each slice of building the next map took. work(true) starts counting */

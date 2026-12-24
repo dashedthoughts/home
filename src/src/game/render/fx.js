@@ -17,7 +17,7 @@ export function createGlows(n, { gain = 1, flat = false, shade = false } = {}) {
   return {
     mesh: m, begin() { k = 0; },
     add(x, y, z, s, col, a = 1, sz = s, h = 0, pitch = 0, roll = 0) { if (k >= n) return; if (flat) M.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, -h, roll, 'YXZ')), S.set(s, 1, sz)); else M.makeScale(s, s, s).setPosition(x, y, z); m.setMatrixAt(k, M); C.copy(col).multiplyScalar(a); m.setColorAt(k, C); k++; },
-    end() { m.count = k; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; },
+    end() { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; },
   };
 }
 
