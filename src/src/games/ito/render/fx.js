@@ -60,7 +60,7 @@ export function createFx(scene, sim, opts = {}) {
     const waveAmp = (on ? Math.max(0, 1 - lineState.t / 0.35) : 0.6) * Math.min(2.2, len * 0.05);
     view.copy(camera.position).sub(hand).normalize();
     perp.crossVectors(dir, view).normalize();
-    const w0 = 0.045 + len * 0.0005;
+    const w0 = 0.034 + len * 0.0004;
     for (let k = 0; k < N; k++) {
       const u = k / (N - 1);
       const s = u * tipLen;
@@ -94,14 +94,19 @@ export function createFx(scene, sim, opts = {}) {
   const tGeo = keep(new THREE.BufferGeometry()); tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('aU', new THREE.BufferAttribute(tU, 2)); tGeo.setIndex(tIdx);
   const thread = new THREE.Mesh(tGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, side: THREE.DoubleSide, ...overlay({ side: THREE.DoubleSide }),
     vertexShader: 'attribute vec2 aU; varying vec2 vU; void main() { vU = aU; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-    fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vU; void main() { float e = abs(vU.y - 0.5) * 2.0; float run = smoothstep(0.8, 1.0, sin(vU.x * 0.22 - uTime * 7.0)); vec3 c = mix(vec3(1.0, 0.2, 0.3), vec3(1.0, 0.86, 0.6), run * 0.8); c = mix(c, vec3(0.3, 0.03, 0.14), smoothstep(0.7, 0.85, e)); gl_FragColor = vec4(c, (1.0 - smoothstep(0.9, 1.0, e)) * smoothstep(5.0, 22.0, vU.x) * 0.92); }` })));
+    fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vU; void main() { float e = abs(vU.y - 0.5) * 2.0; float run = smoothstep(0.8, 1.0, sin(vU.x * 0.22 - uTime * 7.0)); vec3 c = mix(vec3(1.0, 0.2, 0.3), vec3(1.0, 0.86, 0.6), run * 0.8); c = mix(c, vec3(0.3, 0.03, 0.14), smoothstep(0.84, 0.95, e)); gl_FragColor = vec4(c, (1.0 - smoothstep(0.9, 1.0, e)) * smoothstep(5.0, 22.0, vU.x) * 0.92); }` })));
   thread.frustumCulled = false; thread.visible = false; group.add(thread);
-  const bow = propBuilder();
-  for (const sg of [-1, 1]) { bow.add('torus', '#ff3a4e', { s: [1.5, 0.85, 1.6], p: [sg * 1.55, 0.35, 0], r: [0, 0, sg * 0.45], em: 0.75, id: 226 }); bow.add('box', '#ff3a4e', { s: [0.4, 2.3, 0.22], p: [sg * 0.75, -1.35, 0], r: [0, 0, sg * 0.42], em: 0.75, id: 226 }); }
-  bow.add('ball', '#ffb14a', { s: [0.72, 0.62, 0.62], em: 1, id: 227 });
+  // a bow tied in thick cord: two uneven loops, a wrapped knot, two loose ends
+  const cord = (B0, pts, r, c, em, id, shut) => { const cv = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), shut), g0 = new THREE.TubeGeometry(cv, shut ? 40 : 18, r, 7, shut); B0.add(g0, c, { em, id }); g0.dispose(); };
+  const tie = (B0, c, c2, id) => {
+    cord(B0, [[0, 0, 0], [0.8, 0.75, 0.16], [2.05, 1.32, 0.05], [2.85, 0.72, -0.1], [2.3, -0.02, -0.16], [1.05, -0.12, -0.05]], 0.17, c, 0.8, id, true); cord(B0, [[0, 0, 0], [-0.75, 0.85, 0.12], [-1.85, 1.62, 0.02], [-2.7, 1.12, -0.12], [-2.25, 0.2, -0.15], [-1.0, -0.08, -0.04]], 0.17, c, 0.8, id, true);
+    cord(B0, [[0.05, 0, 0.1], [0.35, -0.7, 0.18], [0.95, -1.5, 0.05], [0.9, -2.5, 0.12]], 0.15, c, 0.8, id); cord(B0, [[-0.05, 0, 0.1], [-0.3, -0.8, 0.2], [-0.55, -1.7, 0.02], [-1.15, -2.9, 0.1]], 0.15, c, 0.8, id);
+    for (const k of [-0.2, 0, 0.2]) cord(B0, [[k, 0.34, 0], [k * 0.9, 0, 0.36], [k * 1.1, -0.32, 0], [k, 0, -0.3]], 0.13, k ? c : c2, k ? 0.8 : 1, id + 1, true);
+  };
+  const bow = propBuilder(); tie(bow, '#f0283c', '#ff8a70', 226);
   const bowGeo = keep(bow.geometry()), bowMat = keep(propMaterial());
   const bows = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(bowGeo, bowMat); m.visible = false; group.add(m); return m; });
-  const haloMat = keep(new THREE.ShaderMaterial({ uniforms: { ...shared, uK: { value: 0 } }, ...overlay({ side: THREE.DoubleSide }), vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; void main() { vec2 q = vUv - 0.5; float r = length(q) * 2.0, a = atan(q.y, q.x); float ring = smoothstep(0.9, 0.93, r) * (1.0 - smoothstep(0.97, 1.0, r)); float gap = step(0.25, fract(a * 1.9099 + uTime * 0.12)); gl_FragColor = vec4(1.0, 0.93, 0.78, ring * gap * 0.85); }` }));
+  const haloMat = keep(new THREE.ShaderMaterial({ uniforms: { ...shared, uK: { value: 0 } }, ...overlay({ side: THREE.DoubleSide }), vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; void main() { vec2 q = vUv - 0.5; float r = length(q) * 2.0, a = atan(q.y, q.x); float ring = smoothstep(0.945, 0.958, r) * (1.0 - smoothstep(0.978, 0.99, r)) + 0.35 * smoothstep(0.86, 0.87, r) * (1.0 - smoothstep(0.876, 0.886, r)); float gap = step(0.25, fract(a * 1.9099 + uTime * 0.12)); gl_FragColor = vec4(1.0, 0.93, 0.78, ring * gap * 0.85); }` }));
   const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry(13, 13)), haloMat); halo.visible = false; group.add(halo);
   const beaconGeo = keep(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true)); beaconGeo.translate(0, 0.5, 0);
   const beacon = new THREE.Mesh(beaconGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay({ side: THREE.DoubleSide }), vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; void main() { float a = pow(1.0 - vUv.y, 1.6); float b = 0.8 + 0.2 * step(0.5, fract(vUv.y * 14.0 - uTime * 0.6)); gl_FragColor = vec4(1.0, 0.86, 0.45, a * b * 0.55); }` })));
@@ -138,10 +143,10 @@ export function createFx(scene, sim, opts = {}) {
   // ---------- paper bits: bursts at knots, landings, finishes ----------
   const PN = 220, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 4), pv0 = Array.from({ length: PN }, () => ({ x: 0, y: 0, z: 0, l: 0, m: 1, g: 9, d: 2 }));
   const pGeo = keep(new THREE.BufferGeometry()); pGeo.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pGeo.setAttribute('aC', new THREE.BufferAttribute(pc, 4));
-  const bits = new THREE.Points(pGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay(), vertexShader: 'uniform vec2 uRes; attribute vec4 aC; varying vec4 vC; void main() { vC = aC; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aC.a <= 0.0 ? 0.0 : clamp(0.26 * uRes.y / -mv.z, 2.0, 26.0) * (0.4 + 0.6 * aC.a); }', fragmentShader: 'varying vec4 vC; void main() { vec2 q = gl_PointCoord - 0.5; if (abs(q.x) + abs(q.y) > 0.5) discard; gl_FragColor = vec4(vC.rgb, min(1.0, vC.a * 3.0)); }' })));
+  const bits = new THREE.Points(pGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay(), vertexShader: 'uniform vec2 uRes; attribute vec4 aC; varying vec4 vC; varying float vA; void main() { vC = aC; vA = float(gl_VertexID) * 1.7 + (1.0 - aC.a) * 5.0; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aC.a <= 0.0 ? 0.0 : clamp(0.15 * uRes.y / -mv.z, 1.5, 11.0) * (0.4 + 0.6 * aC.a); }', fragmentShader: 'varying vec4 vC; varying float vA; void main() { vec2 q = gl_PointCoord - 0.5; float s = sin(vA), c = cos(vA); q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); if (abs(q.x) > 0.42 || abs(q.y) > 0.06 + 0.16 * abs(sin(vA * 2.3))) discard; gl_FragColor = vec4(vC.rgb, min(1.0, vC.a * 3.0)); }' })));
   bits.frustumCulled = false; group.add(bits);
   let bi = 0;
-  const HUES = { knot: ['#ff3a4e', '#ffb14a', '#fff6e0'], dust: ['#efe6f2', '#cfc4da'], win: ['#ff3a4e', '#ffd93a', '#18d7ff', '#fff6e0', '#ff8fb0', '#58d29a'], crack: ['#bdf3ff', '#ffffff'], soup: ['#ffb14a', '#ff8f5a'] };
+  const HUES = { knot: ['#ff3a4e', '#ff8a5c', '#f4e6d0'], dust: ['#efe6f2', '#cfc4da'], win: ['#e8304a', '#e9c27a', '#efe6d6', '#c2404f', '#f0d9b0'], crack: ['#bdf3ff', '#ffffff'], soup: ['#ffb14a', '#ff8f5a'] };
   for (const k in HUES) HUES[k] = HUES[k].map(hex);
   function burst(kind, x, y, z, n, sp, vx = 0, vy = 0, vz = 0) {
     const H = HUES[kind]; if (reduced) n = Math.ceil(n / 3);
@@ -206,9 +211,7 @@ export function createFx(scene, sim, opts = {}) {
   const strings = new THREE.LineSegments(strGeo, keep(new THREE.ShaderMaterial({ ...overlay(), vertexShader: 'void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.91, 0.15, 0.25, 0.75); }' }))); strings.visible = false; group.add(strings);
 
   // the gold knot over the roofs in the race
-  const gb = propBuilder();
-  for (const sg of [-1, 1]) { gb.add('torus', '#ffcf2e', { s: [1.5, 0.85, 1.6], p: [sg * 1.55, 0.35, 0], r: [0, 0, sg * 0.45], em: 0.9, id: 228 }); gb.add('box', '#ffcf2e', { s: [0.4, 2.3, 0.22], p: [sg * 0.75, -1.35, 0], r: [0, 0, sg * 0.42], em: 0.9, id: 228 }); }
-  gb.add('ball', '#fff6e0', { s: [0.72, 0.62, 0.62], em: 1, id: 229 });
+  const gb = propBuilder(); tie(gb, '#e8b440', '#fff0c8', 228);
   const gold = new THREE.Mesh(keep(gb.geometry()), bowMat); gold.visible = false; group.add(gold);
   const goldHalo = new THREE.Mesh(halo.geometry, haloMat); goldHalo.visible = false; goldHalo.scale.setScalar(2.1); group.add(goldHalo);
 
@@ -216,7 +219,7 @@ export function createFx(scene, sim, opts = {}) {
 
   // ---------- onomatopoeia stickers (pooled sprites) ----------
   const WORDS = {
-    shu: ['シュッ', '#ffe14a', '#ff2bd6'], don: ['ドン!', '#fff6e0', '#ff3355'], byun: ['ビュン', '#18e7ff', '#ff2bd6'],
+    shu: ['シュッ', '#ffe14a', '#ff2bd6'], don: ['ドン!', '#f4ecdc', '#8d1c30'], byun: ['ビュン', '#18e7ff', '#ff2bd6'],
     zaza: ['ズザッ', '#ffe14a', '#18e7ff'], suta: ['スタッ', '#fff6e0', '#18e7ff'], hyu: ['ヒュオッ', '#18e7ff', '#3b1d78'],
     perfect: ['いい!', '#ffe14a', '#e8263f'], crane: ['折り鶴', '#fff6e0', '#ff2bd6'], snap: ['パシャ', '#fff6e0', '#18e7ff'], ding: ['チリン', '#ffe14a', '#18e7ff'],
   };
