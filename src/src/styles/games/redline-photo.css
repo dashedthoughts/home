@@ -3,7 +3,7 @@
 .ph-pad { position: absolute; inset: 0; cursor: grab; touch-action: none; outline: none; } .ph-pad:active { cursor: grabbing; }
 .ph-frame { position: absolute; box-shadow: 0 0 0 200vmax rgba(4, 5, 8, .78); outline: 1px solid rgba(255, 255, 255, .3); pointer-events: none; }
 .ph-sign { position: absolute; font: 700 16px / 1 var(--f-display); letter-spacing: .34em; color: rgba(255, 255, 255, .86); text-shadow: 0 0 .3em rgba(0, 0, 0, .5); pointer-events: none; transform: translateY(.2em); }
-.ph-bar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1120px, calc(100vw - 2 * var(--g))); height: 58px; display: flex; align-items: center; gap: 18px; padding: 0 8px 0 6px; background: rgba(8, 9, 14, .84); border-radius: 5px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); animation: ph-in 220ms cubic-bezier(.2, .9, .2, 1); }
+.ph-bar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(1240px, calc(100vw - 2 * var(--g))); height: 58px; display: flex; align-items: center; gap: 18px; padding: 0 8px 0 6px; background: rgba(8, 9, 14, .84); border-radius: 5px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); animation: ph-in 220ms cubic-bezier(.2, .9, .2, 1); }
 @keyframes ph-in { from { opacity: 0; transform: translate(-50%, 14px); } }
 .ph-bar nav, .ph-end, .ph-pick { display: flex; align-items: center; flex: none; }
 .ph-bar button { font: 600 1rem / 1 var(--f-display); white-space: nowrap; }
