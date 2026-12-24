@@ -5,6 +5,7 @@
 //   tubes.js   link tunnels are not drawn from outside
 //   lamps.js   where the few lamps stand and what they light       mist.js   mist, leaves, foxfire        skin.js  the materials
 // ctx is the one tokyo/index.js writes down, and gives the same back.
+import { houses, PLAN } from '../../safehouse.js';
 import { map, paths, SCENE, LOOKOUT } from '../../track/circuit.js';
 import { U, COMMON, Air } from '../lib.js';
 import { makeLand, LAKE } from './land.js';
@@ -19,7 +20,7 @@ import { hideTubes } from './tubes.js';
 
 export function* buildPass({ G, atlas, add, addStatic, lite = false, phone = false }) {
   const land = yield* makeLand(), [x0, z0, x1, z1] = land.box, ticks = [], lights = [], air = new Air([-900, -560, 1300, 2160], 10); yield; void x0; void z0; void x1; void z1;
-  const clear = (x, z, r) => (SCENE.pads || []).some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2);
+  const clear = (x, z, r) => houses().some((h) => { const dx = x - h.o.x, dz = z - h.o.z, a = dx * Math.sin(h.o.h) - dz * Math.cos(h.o.h), u = (dx * Math.cos(h.o.h) + dz * Math.sin(h.o.h)) * h.side; return Math.abs(a) < 9 + r && u > h.w - 0.5 && u < h.door + PLAN.deep + 1; }) || (SCENE.pads || []).some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2);
   const ctx = { G, atlas, add, addStatic: (m) => { m.userData.hill = true; return addStatic(m); }, land, ticks, lights, air, lite, phone, clear };
   add(buildRange(RANGES.pass)); buildFarCity(ctx); yield;
   yield* buildGround(ctx);

@@ -135,7 +135,7 @@ export default {
     // ---- where everything stands. Few things, and dark between them. side -1 is the drop, 1 the hill
     const lamp = (s, side, gain = 1, color = '#ffc98f') => ({ s: Math.round(s), side, gain, color });
     const lamps = [
-      lamp(L - 40, 1), lamp(20, 1), lamp(110, 1), lamp(mid(at.teahouse) - 20, 1), lamp(at.vend.s0 + 20, 1, 0.8, '#dff1ff'),
+      lamp(L - 40, 1), lamp(20, 1), lamp(110, 1), lamp(mid(at.teahouse) - 30, 1), lamp(at.vend.s0 + 20, 1, 0.8, '#dff1ff'),
       lamp(at.outgallery.s0 + 24, 1), ...['h0', 'h1', 'h2', 'h3', 'h4', 'h5'].map((k) => lamp(mid(at[k]), -Math.sign(at[k].deg))),
       lamp(at.summit.s0 + 30, 1), lamp(at.blind.s0 + 14, -1), lamp(mid(at.d2), -1), lamp(at.run2.s0 + 40, 1),
       lamp(at.dam.s0 + 20, -1, 0.8, '#cfe4ff'), lamp(at.dam.s0 + 95, -1, 0.8, '#cfe4ff'), lamp(at.dam.s0 + 170, -1, 0.8, '#cfe4ff'), lamp(at.dam.s1 - 14, -1, 0.8, '#cfe4ff'),
@@ -145,6 +145,7 @@ export default {
     for (let s = SPUR[0] + 10; s < SPUR[1]; s += 26) lamps.push({ ...lamp(s, 0, 0.9, '#ffa630'), roof: true });
     lamps.sort((a, b) => a.s - b.s);
     const hair = M.corners.filter((c) => c.R < 30 || c.name);
+    const HOUSES = [{ id: 'barn', kind: 'barn', name: 'TEA HOUSE BARN', jp: '茶屋の納屋', s: Math.round(at.teahouse.s0 + 8), side: 1 }, { id: 'mill', kind: 'barn', name: 'OLD SAWMILL', jp: '旧製材所', s: Math.round(at.runb3.s0 + 68), side: -1 }]; // safe houses (game/safehouse.js), each on level ground of its own (pads)
     const SCENE = {
       pass: true, lamps, gallery: GALLERY, spur: SPUR,
       bars: hair.map((c) => ({ s: Math.round(c.s - 26), dir: c.dir })),               // red bars across the road where you should be braking
@@ -154,7 +155,7 @@ export default {
       lay: { s: Math.round(at.blind.s0 + 36), half: 15 },                              // the lay-by on the crest, on the drop side
       gate: P(6), tea: P(mid(at.teahouse), at.teahouse.w + 7.6), vend: P(at.vend.s0 + 24, at.vend.w + 1.7),
       yard: { ...P(101, 24.5), r: 15.5 },
-      pads: [{ ...P(101, 24.5), r: 16.2, g: 0, low: 0.12 }, { ...P(mid(at.teahouse), at.teahouse.w + 7), r: 9.5, g: 0 }, ...[16, 26, 36, 46, 56].map((d) => ({ ...P(at.blind.s0 + d, -10), r: 9, low: 0.35 })), { ...P(at.vend.s0 + 24, at.vend.w + 2.2), r: 2.4 }], // level ground beside the road
+      pads: [{ ...P(101, 24.5), r: 16.2, g: 0, low: 0.12 }, { ...P(mid(at.teahouse), at.teahouse.w + 7), r: 9.5, g: 0 }, ...[16, 26, 36, 46, 56].map((d) => ({ ...P(at.blind.s0 + d, -10), r: 9, low: 0.35 })), { ...P(at.vend.s0 + 24, at.vend.w + 2.2), r: 2.4 }, ...HOUSES.map((q) => { const o = P(q.s); return { ...P(q.s, q.side * ((q.side < 0 ? o.wl : o.wr) + 11)), r: 11, g: 0 }; })], // level ground beside the road
       // light that comes from no lamp post: s along the lap, x across, y up
       shine: [...[[-8.6, 9.4, 3.6, 1], [8.8, 8.6, 3.6, 1.15], [-0.4, 14.5, 3.4, 0.9], [12.5, -2, 2.4, 0.7], [-12.5, -1, 2.4, 0.7]].map(([u, f, y, k]) => ({ s: 101 - u, x: 24.5 + f, y, k: k * 0.8, color: '#ffc48c' })), { s: Math.round(at.vend.s0 + 24), x: at.vend.w + 0.2, y: 1.5, k: 1.1, color: '#dbeeff' }, { s: 6, x: -5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: 6, x: 5.4, y: 1.4, k: 0.8, color: '#ff9a4a' }, { s: Math.round(mid(at.dam)), x: 6.5, y: 4.2, k: 0.7, color: '#ffd9a0' }],
       grid: [{ side: 1, from: Math.round(at.leg2.s0 + 6), to: Math.round(at.h3.s0 - 4) }, { side: 1, from: Math.round(at.togallery.s0 + 4), to: Math.round(at.gallery.s0) }, { side: 1, from: Math.round(at.run.s0 + 20), to: Math.round(at.runa.s1) }], // cuttings held up by a concrete grid
@@ -189,6 +190,7 @@ export default {
       // free drive
       ZONES: [{ id: 'steps', name: 'Fox Steps', p: 0, from: Math.round(at.h1.s0 - 20), to: Math.round(at.h5.s1) }, { id: 'last', name: 'Last Steps', p: 0, from: Math.round(at.d1.s0 - 40), to: Math.round(at.d2.s1) }],
       CAMERAS: [{ id: 'dam', name: 'Night Dam', s: Math.round(at.dam.s1 - 70) }, { id: 'crest', name: 'Blind Crest', s: Math.round(at.blind.s0) }],
+      HOUSES,
       STOPS: [{ id: 'tea', kind: 'garage', name: 'TEA HOUSE', s: Math.round(mid(at.teahouse)), r: 34 }, { id: 'lookout', kind: 'photo', name: 'SUMMIT LOOKOUT', s: Math.round(at.blind.s0 + 36), r: 36 }],
     };
   },
