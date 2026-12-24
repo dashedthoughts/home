@@ -218,7 +218,7 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   // hold the wheel and the gas right down for the best part of a second and it lets the tail go after all. Steering help minds the engine too, and sooner
   B.ask = clamp(B.ask + (Math.abs(st) > 0.85 && B.throttle > 0.9 && st * B.beta > -0.1 ? h / 1.2 : -h / 0.3), 0, 1.4);
   B.over = Math.abs(st) > 0.85 ? B.over + h : Math.max(0, Math.min(B.over, 0.4) - h * 2);
-  if (inp.hand || (B.clutch > 0.2 && (inp.analog || B.over > 0.25))) B.free = 1; else if (Math.abs(B.beta) < 0.1 && Math.abs(B.loadY) < 0.35 * gn) B.free = Math.max(0, B.free - h * 2);
+  if (inp.hand || (B.clutch > 0.2 && (inp.analog || B.over > 0.25))) B.free = 1; else if ((Math.abs(B.beta) < 0.1 && Math.abs(B.loadY) < 0.35 * gn) || (car.tc && Math.abs(B.beta) < 0.17 && st * B.beta < 0)) /* straight again, or a small slide on its way to being caught */ B.free = Math.max(0, B.free - h * 2);
   const tc = B.free > 0 ? 0 : Math.min(env.tc === false ? 99 : Math.min(car.tc || 99, inp.analog ? 99 : TYRES.keys + 6 * Math.max(0, B.ask - 0.6)), env.assist ? 0.9 : 99);
   // in a straight line they let it dig in: it is only sideways that spin costs anything
   const ease = car.power * (1 + ((car.loose || 1) - 1) * (env.tc === false && car.tc ? 1 : B.free)); // with nobody minding it, a wheel that has begun to spin spins up
@@ -259,8 +259,9 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   ax += bank * Math.sin(psi);
   const kerb = env.kerb && spd > 8 ? Math.sin((B.road / TOOTH) * 2 * PI) * 0.9 : 0;
   // the air on the tail holds it straight, more with every km/h (fin). The body is calm while the tyres grip, and free to swing once they let go: past 30 degrees or so it resists again
+  // rest: with the foot off, or the hands off, a car made loose settles by itself, and with the wheel free it runs out straight, as the trail of real front wheels has it
   const ab = Math.abs(B.beta), loose = B.held > 0 || B.clutch > 0.2 ? 0 : 1 - clamp((ab - 0.06) / TYRES.fin, 0, 1);
-  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 - 0.38 * B.held + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - (r - B.lat / Math.max(8, spd)) * loose * (car.fin * Math.min(2.5 * (car.sure || 1), ((spd * spd) / 1500) ** (car.sure || 1)) + (inp.hand ? 0 : car.rest || 0) * (1 - B.throttle) * (1 - clamp((inp.brake || 0) * 2, 0, 1)) * Math.min(1, spd / 20) * (1 - B.free * clamp((Math.abs(st) - 0.4) / 0.4, 0, 1))) + kerb;
+  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 - 0.38 * B.held + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - loose * ((r - B.lat / Math.max(8, spd)) * car.fin * Math.min(2.5 * (car.sure || 1), ((spd * spd) / 1500) ** (car.sure || 1)) + (r - B.lat / Math.max(8, spd) * Math.min(1, Math.abs(st) * 4)) * (inp.hand ? 0 : car.rest || 0) * (1 - B.throttle * Math.min(1, Math.abs(st) * 4)) * (1 - clamp((inp.brake || 0) * 2, 0, 1)) * Math.min(1, spd / 20) * (1 - B.free * clamp((Math.abs(st) - 0.4) / 0.4, 0, 1))) + kerb;
 
   if (spd < 0.6 && B.throttle < 0.05 && !reversing) { u *= 1 - 8 * h; v *= 1 - 8 * h; r *= 1 - 8 * h; ax = 0; }
   if (!reversing && stop > 0.5 && Math.abs(u) < stop * h) { u = 0; ax = 0; }
