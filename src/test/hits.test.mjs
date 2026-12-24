@@ -13,7 +13,7 @@ import { driver } from './hands.mjs';
 
 const DEG = 180 / Math.PI, KEYS = Object.keys(CARS), MAPS = ['tokyo', 'kite', 'suzuka'];
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
-const check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', e.message); } };
+const only = process.env.ONLY, check = (name, f) => { if (only && !name.includes(only)) return; try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', e.message); } };
 const SIZE = { truck: [2.4, 8.6, 3.4], van: [1.95, 4.9, 1.5], sedan: [1.8, 4.5, 1], hatch: [1.8, 4, 0.95] };
 const other = (kind, o = {}) => { const [w, l, mass] = SIZE[kind]; return { id: 900 + Math.random(), kind, d: 0, x: 0, V: 0, f: 0, cruise: 0, vx: 0, yaw: 0, yawR: 0, paint: 0, hit: 0, brake: false, passed: false, w, l, mass, ...o }; };
 /** alone on the road at s, x metres across, doing V, with these others about */
@@ -124,5 +124,43 @@ check('the post at a split is a solid thing: square on you stop at its face, cli
 });
 check('stopped by the post, one press puts you back in a lane that leads past it', () => {
   T.useMap('tokyo'); T.openLinks(true); const w = T.ways[2], { sim, S, go } = scene('wedge', { map: 'tokyo', mode: 'roam', s: w.s0 - 16, V: 40 }); S.x = -(T.sample(T.main, w.s0, {}).bl + 0.6); go(1.5); assert.ok(S.B.V < 1); sim.input.reset = true; sim.step(STEP); sim.input.reset = false; go(4, (i) => { i.up = true; }); assert.ok(T.gap(T.wrap(S.d), w.s0) < -20 || S.d > w.s0 + 20, `${S.d} ${w.s0}`);
+});
+/** a straight, even piece of this map with walls on both sides */
+const straights = {}; const straight = (map) => { T.useMap(map); if (straights[map]) return straights[map]; for (let s = 200; s < T.LAP_LENGTH; s += 20) { let ok = true; for (let g = 0; g < 360 && ok; g += 10) { const a = T.sample(T.main, T.wrap(s + g), {}); if (Math.abs(a.k) > 0.001 || a.gr || Math.abs(a.wr - T.sample(T.main, T.wrap(s + g + 10), {}).wr) > 0.2) ok = false; } if (ok) return (straights[map] = s); } };
+const turn = (S) => Math.atan2(Math.sin(S.B.phi + S.B.beta), Math.cos(S.B.phi + S.B.beta));
+const quiet = (S, keep = []) => { S.cars = keep.slice(); S.rivals.length = 0; };
+check('into the wall at 30, 45, 60, 75 and 90 degrees, at 60, 150 and 280 km/h, in every vehicle: with the foot down, steering or not, you are off down the road in a second and a half', () => {
+  const HANDS = { 'gas only': (i) => { i.up = true; }, 'gas and wheel': (i, S) => { i.up = true; i.axis = Math.max(-1, Math.min(1, -turn(S) * 2)); }, 'gas and keys': (i, S) => { i.up = true; i.left = turn(S) > 0.1; i.right = turn(S) < -0.1; } }; let most = 0;
+  for (const mode of ['race', 'roam']) for (const [who, hands] of Object.entries(HANDS)) for (const car of KEYS) for (const deg of [30, 45, 60, 75, 90]) for (const kmh of [60, 150, 280]) {
+    const map = 'kite', s = straight(map), a = deg / DEG, V = kmh / 3.6, { sim, S, ev } = scene(car, { map, mode, s, V }); S.raceT = 5; S.pi = 0; quiet(S); S.B.phi = a; S.x = T.sample(T.main, s, {}).wr + 0.3 - (S.car.l / 2 + 0.12) * Math.sin(a) - (S.car.w / 2) * Math.cos(a) - 0.15 - V * Math.sin(a) * 0.03;
+    let hit = null, off = null, far = 0; for (let t = 0; t < 4 && off === null; t += STEP) { if (hit === null && ev.some((e) => e.type === 'wall')) hit = t; for (const k in sim.input) sim.input[k] = typeof sim.input[k] === 'boolean' ? false : 0; if (hit !== null) hands(sim.input, S); sim.step(STEP); quiet(S); far = Math.max(far, Math.abs(turn(S))); if (hit !== null && S.B.V * Math.cos(S.B.phi) > 5 && Math.abs(turn(S)) < 0.8) off = t - hit; }
+    const limit = car === 'bike' && S.hp < 1 && ev.some((e) => e.type === 'down') ? 2 : 1.5; assert.ok(hit !== null && off !== null && off <= limit, `${car}, ${mode}, ${who}, ${deg} degrees at ${kmh}: ${off === null ? 'still there after 4 s' : off.toFixed(2) + ' s'}`); assert.ok(far < 1.9, `${car}, ${mode}, ${who}, ${deg} at ${kmh}: turned ${(far * DEG).toFixed(0)} degrees`); if (car !== 'bike') most = Math.max(most, off);
+  }
+  say('longest, on four wheels', most.toFixed(2), 's');
+});
+check('a light lean on the barrier stays a light lean: the nose keeps to the road and most of the speed is kept', () => {
+  for (const car of KEYS) { if (CARS[car].bike) continue; const s = straight('kite'), { S, go } = scene(car, { s, V: 55 }); S.x = T.sample(T.main, s, {}).wr - S.car.w / 2 - 0.1; S.B.phi = 0.05; let most = 0; go(2.5, (i) => { quiet(S); i.up = true; i.axis = 0.15; most = Math.max(most, Math.abs(turn(S))); }); say(car, `${(most * DEG).toFixed(1)} degrees, ${S.B.V.toFixed(0)} m/s`); assert.ok(most < 8 / DEG && S.B.V > 35, `${car}: ${(most * DEG).toFixed(1)} degrees, ${S.B.V.toFixed(1)} m/s`); }
+});
+check('wedged between a wall and somebody standing there, on any map: nobody with a foot on a pedal is held for longer than four and a half seconds, and hardly anybody for two', () => {
+  let q = 12345; const r = (a = 0, b = 1) => a + (b - a) * ((q = (q * 16807) % 2147483647) / 2147483647); const long = [];
+  for (const map of Object.keys(T.MAPS)) for (let i = 0; i < 60; i++) {
+    const car = KEYS[i % 7]; T.useMap(map); let s; do s = r(200, T.LAP_LENGTH - 500); while (T.ways.some((w) => [w.s0, w.s1].some((m) => m === m && Math.abs(T.gap(s, m)) < 250)));
+    const P = T.sample(T.main, s, {}), side = r() < 0.5 ? -1 : 1, E = side > 0 ? P.wr + (P.gr || 0) : P.wl + (P.gl || 0), kind = ['truck', 'van', 'sedan', 'hatch'][i % 4], keep = [other(kind, { d: r(6, 14), x: side * (E - r(1.4, 3)), hit: 1, yaw: r() < 0.5 ? 0 : r(-1.5, 1.5) })];
+    const { sim, S, ev } = scene(car, { map, mode: i % 2 ? 'race' : 'roam', s, V: r(8, 85), cars: keep }); S.rivals.length = 0; S.B.phi = (side * r(5, 90)) / DEG; S.x = side * (E - r(3, 6)); let hit = null, held = null;
+    for (let t = 0; t < 9 && held === null; t += STEP) { S.cars = S.cars.filter((c) => keep.includes(c)); S.rivals.length = 0; /* put back on the road, you find the way clear */ if (hit === null && ev.some((e) => e.type === 'hit' || e.type === 'wall')) hit = t; for (const k in sim.input) sim.input[k] = typeof sim.input[k] === 'boolean' ? false : 0; sim.input.up = true; if (hit !== null && t - hit > 0.15) { const o = keep[0], tx = o.d > S.d - 3 && o.d - S.d < 25 ? o.x - Math.sign(o.x) * 4 : 0, e = turn(S) - Math.max(-0.5, Math.min(0.5, (tx - S.x) * 0.12)); sim.input.left = e > 0.08; sim.input.right = e < -0.08; if (S.B.V * Math.cos(S.B.phi) > 5 && Math.abs(turn(S)) < 0.8) held = t - hit; } sim.step(STEP); }
+    if (hit !== null) long.push([held ?? 9, `${map} ${car} against a ${kind}, number ${i}`]);
+  }
+  long.sort((a, b) => b[0] - a[0]); say(long.length, 'crashes; longest', long.slice(0, 5).map((l) => `${l[0].toFixed(1)} s ${l[1]}`).join('; ')); assert.ok(long.length > 180); assert.ok(long[0][0] < 4.5, `${long[0][0].toFixed(1)} s: ${long[0][1]}`); assert.ok(long.filter((l) => l[0] > 2).length < long.length * 0.08, `${long.filter((l) => l[0] > 2).length} of ${long.length} over two seconds`);
+});
+check('damage goes with the square of the blow: a knock at town speed is a scratch, 300 km/h is a quarter of the car', () => {
+  const hurt = (kmh) => { const s = straight('kite'), { S, go } = scene('wedge', { mode: 'race', s, V: kmh / 3.6 }); quiet(S); S.raceT = 5; S.hp = 1; S.B.phi = Math.PI / 2; S.x = T.sample(T.main, s, {}).wr - S.car.l / 2 - 0.6; go(0.2, () => quiet(S)); return 1 - S.hp; }, [a, b, c] = [50, 100, 300].map(hurt); say([a, b, c].map((x) => `${(x * 100).toFixed(1)}%`).join(' / ')); assert.ok(a > 0 && a < 0.03 && b > 0.03 && b < 0.08 && c > 0.2 && c < 0.4, `${a} ${b} ${c}`);
+});
+check('a bike does not ride away from a real crash: it goes down, slides, and is up again facing the road; a knock is only a wobble', () => {
+  const s = straight('kite'), run = (V, mode) => { const { S, go, ev } = scene('bike', { mode, s, V }); quiet(S); S.raceT = 5; S.B.phi = Math.PI / 2; S.x = T.sample(T.main, s, {}).wr - S.car.l / 2 - 1.2; let lie = 0, dive = 0; go(2.6, (i) => { quiet(S); i.up = ev.some((e) => e.type === 'wall'); if (S.down) { lie = Math.max(lie, Math.abs(S.tipR)); dive = Math.min(dive, S.tipP); } }); return { S, ev, lie, dive }; };
+  for (const mode of ['race', 'roam']) { const { S, ev, lie, dive } = run(35, mode); assert.ok(ev.some((e) => e.type === 'down') && ev.some((e) => e.type === 'up'), `${mode}: never went down`); assert.ok(lie > 1.2 && dive < -0.33, `${lie} ${dive}`); assert.ok(!S.down && Math.abs(turn(S)) < 0.5 && S.B.V > 3, `${mode}: ${turn(S)} ${S.B.V}`); }
+  assert.ok(!run(7, 'race').ev.some((e) => e.type === 'down'), 'fell over at walking pace');
+});
+check('with reduced motion the clock never slows, the picture never shakes and the body never rocks, however hard the blow', () => {
+  const s = straight('kite'); for (const effects of ['reduced', 'full']) { const { S, go } = scene('wedge', { s, V: 70, effects }); quiet(S); S.B.phi = Math.PI / 2; S.x = T.sample(T.main, s, {}).wr - S.car.l / 2 - 1.2; let slow = 0, shake = 0, kick = 0; go(1.5, () => { quiet(S); slow = Math.max(slow, S.slow || 0); shake = Math.max(shake, S.shake || 0); kick = Math.max(kick, Math.abs(S.tipR || 0), Math.abs(S.tipP || 0)); }); say(effects, slow.toFixed(2), shake.toFixed(2), kick.toFixed(3)); if (effects === 'reduced') assert.ok(slow === 0 && shake === 0 && kick === 0, `${slow} ${shake} ${kick}`); else assert.ok(shake > 0 && kick > 0); }
 });
 console.log(`\nREDLINE contacts: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1); void KEYS; void stepBody; void gearTop;

@@ -86,7 +86,7 @@ export function createSim(opts = {}) {
       found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0 }, perfects: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
-      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, tryAt: 0, tryPi: 0, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
+      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
       ghostAt: null, rec: [], recs: [], recT: 0, speed: 0, z: 0, auto: null, hurtT: 0, posT: -9, pressT: 0, wrong: 0, stuck: 0, gWas: 0, resetWas: false, wetNow: false,
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
@@ -154,8 +154,11 @@ export function createSim(opts = {}) {
     });
   }
   const at = (o) => (o.pi ? o.bs : o.d);
+  /** a wreck that has come to rest, until somebody moves it again: it costs nothing to leave alone */
+  const atRest = (c) => c.V * c.V + c.vx * c.vx < 0.0016 && Math.abs(c.yawR) < 0.03;
   /** somebody who has been knocked: no hands, no feet, four tyres dragging it to a stop wherever it was thrown (hits.js, skid) */
   function loose(c, dt, q, hold = 0.85) {
+    if (atRest(c)) { c.V = c.vx = c.yawR = 0; return; }
     const b = boxOf(c, boxD), h0 = b.h; skid(b, dt, q.k, hold, Math.hypot(b.vs, b.vx) > 3 ? 0.75 : 0.3); c.V = b.vs; c.vx = b.vx; c.yawR = b.r; c.yaw = wrapA(c.yaw + b.h - h0); c.x += b.vx * dt;
   }
   /** a car against the walls of the road it is on. Rivals and traffic hear about it the way you do */
@@ -197,7 +200,7 @@ export function createSim(opts = {}) {
       if (c.hit) loose(c, dt, Q);
       else { v = Math.max(0, v + clamp(want - v, -stop * dt, 4 * dt)); c.V = v * D; c.x += clamp(lane - c.x, -2 * dt, 2 * dt); }
       if (c.pi) { c.bs += c.V * dt; c.d = near(mainS(c.pi, c.bs)); } else c.d += c.V * dt;
-      if (c.hit) fenced(c); else c.pin = 0;
+      if (!c.hit) c.pin = 0; else if (c.V || c.vx || c.yawR) fenced(c);
     }
   }
 
@@ -296,7 +299,7 @@ export function createSim(opts = {}) {
     R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) + (R.boost > 0 ? 7 : 0) + 2 * R.tow) * dt));
     const latA = Q.k * R.V * R.V; R.vx += (tyres - road) * Math.min(1, R.V / 6) * dt + (R.V < 6 ? clamp(wv - R.vx, -8 * dt, 8 * dt) : 0);
     R.x += R.vx * dt;
-    const edge = Q.bl + 0.3 - across(R) / 2; if (Math.abs(R.x) > edge) { R.x = Math.sign(R.x) * edge; if (R.vx * R.x > 0) { R.V *= 1 - Math.min(0.3, Math.abs(R.vx) * 0.02); R.vx *= -0.1; } }
+    const edge = Q.bl + 0.3 - across(R) / 2; if (Math.abs(R.x) > edge) { R.x = Math.sign(R.x) * Math.max(edge, Math.abs(R.x) - 5 * dt); /* thrown wide of the lanes: he steers back in, he is not put back */ if (R.vx * R.x > 0) { R.V *= 1 - Math.min(0.3, Math.abs(R.vx) * 0.02); R.vx *= -0.1; } }
     // tight bends are taken with the tail out, wider in the coupe; everywhere else the nose just points a little in
     const loose = Math.abs(Q.k) > 0.012 && R.V > 16 ? 0.12 + 0.16 * (spec.power - 0.9) / 0.45 : 0.035;
     R.beta += (clamp(latA / 24, -1, 1) * loose - R.beta) * (1 - Math.exp(-dt * 4));
@@ -363,14 +366,26 @@ export function createSim(opts = {}) {
   /** where two skins touched, in metres along and across the road from the middle of the car they are counted from, and which way the knock came */
   const spot = (A, w) => ({ ds: w.cs, x: A.x + w.cx, ns: w.ns, nx: w.nx, slip: w.slip });
   /** what the edge of the road is made of here: it sounds and sparks like it */
-  const stuff = (pi, s) => (DISTRICTS[districtAt(paths[pi], s)]?.wall === 'street' && !inTunnel(pi, s) ? 'rail' : 'stone');
+  const stuff = (pi, s) => (DISTRICTS[districtAt(paths[pi], s)]?.wall === 'street' && mapId === 'tokyo' && !inTunnel(pi, s) ? 'rail' : 'stone');
   /** a change of speed of dv m/s in one blow, from the direction n. What it costs, what it shakes, and for a truly bad one the clock slows for a moment */
   function blow(A, dv, dvs, dvx, w) {
-    jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { S.tipR = S.tipRv = 0; }
-    const sev = clamp(dv / 24, 0, 1), full = cfg.effects !== 'reduced'; S.daze = Math.max(S.daze, clamp((dv - 4) * 0.045, 0, 0.7));
+    const full = cfg.effects !== 'reduced'; if (!S.down && full) jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { if (!S.down) S.tipR = S.tipRv = 0; if (dv > DOWN && !S.down && S.count <= 0 && !S.over) fall(-Math.sign(w.nx * (Math.abs(w.nx) > 0.2)) || (S.x > 0 ? -1 : 1)); }
+    const sev = clamp(dv / 24, 0, 1); S.daze = Math.max(S.daze, clamp((dv - 4) * 0.045, 0, 0.7));
     if (full) { S.B.pRate += clamp((dvs * Math.cos(A.h) + dvx * Math.sin(A.h)) * 0.07, -1.1, 1.1); S.B.rRate += clamp(-(dvx * Math.cos(A.h) - dvs * Math.sin(A.h)) * 0.09, -1, 1); S.B.hRate += clamp(dv * 0.03, 0, 0.5); }
     jolt(0.05 + 0.5 * sev); if (dv > 13 && full && S.time - S.beatT > 3) { S.beatT = S.time; S.slow = Math.max(S.slow || 0, 0.12 + 0.1 * sev); }
-    return dv > 4 ? hurt(0.01 + (dv - 4) * 0.0085) : 0;
+    return dv > 2.5 ? hurt(0.004 * dv + 0.00009 * dv * dv) : 0; // bent metal is energy, and that goes with the square
+  }
+
+  /** a motorbike that hits something hard does not ride away from it: the front digs in, the back comes up, and it goes down on its side and slides until the road has stopped it */
+  const DOWN = 12; // m/s in one blow
+  function fall(side) { S.down = 1e-4; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = 0; S.jam = S.tryT = 0; emit({ type: 'down' }); }
+  function fallen(dt) {
+    const B = S.B, t = (S.down += dt), ease = (a, b) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, V = Math.abs(B.V);
+    S.tipRv = S.tipPv = 0; S.tipP = -0.42 * Math.sin(Math.PI * clamp(t / 0.46, 0, 1)); S.tipR = S.downSide * 1.38 * ease(0.16, 0.46);
+    B.V -= Math.sign(B.V) * Math.min(V, 8.5 * dt); if (V > 0.6) B.beta = wrapA(B.beta + S.downR * dt); S.downR *= Math.exp(-dt * 1.4); B.throttle = B.brake = B.lat = B.long = B.lean = B.leanR = B.r = B.drift = 0; B.rpm += (0.15 - B.rpm) * dt * 3; B.wf = B.wr = B.V;
+    if (t > 0.2 && t < 1.1 && V > 2) S.rubs = { t: S.time, ds: 0, x: S.downSide * 0.5, v: V, mat: 'road' };
+    if (t < 1.15) return; // up again, in one go, pointing down the road
+    const back = S.roam && Math.cos(B.phi + B.beta) < 0; still(3); if (back) B.phi = Math.PI; S.down = S.tipR = S.tipP = 0; S.safe = Math.max(S.safe, 1.2); emit({ type: 'up' });
   }
 
   /** you and somebody else. dt = the step to look back over, 0 = only as they stand */
@@ -379,6 +394,7 @@ export function createSim(opts = {}) {
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
     if (hit > 0 || Math.abs(way.slip) > 3) S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat: 'car' };
     if (Math.abs(o.V) < 4 && at.ds * Math.cos(S.B.phi + S.B.beta) > 0 && Math.abs(o.x - S.x) < (across(o) + S.car.w) / 2 + 0.6) { S.dam = o; S.damT = S.time; } // it stands in front of you: you will have to go round it
+    if (dt && o.hit && !side && at.ds * S.B.V > 0 && S.B.V > 4) { const n = Math.sign(o.x - S.x + 1e-3) * (Math.abs(o.x) > (P.wr + P.wl) / 2 - 2.5 ? Math.sign(-o.x * (o.x - S.x) || 1) : 1); o.vx += n * 5 * dt; o.yawR += n * 1.6 * dt; } // nothing stays balanced on the nose of a car: it works its way off to one side
     if (hit < 0.02) return 0;
     const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx); if (dv < 4) S.B.r = r0 + (S.B.r - r0) * (0.45 + 0.137 * dv); // a nudge is something a driver holds, a blow is not
     const it = Math.hypot(b.vs - ws, b.vx - wx), hard = dv > 4 || it > 7; if (it > 2) jar(o, b.h, b.vs - ws, b.vx - wx, b.m); struck(o, it);
@@ -391,7 +407,7 @@ export function createSim(opts = {}) {
   }
   /** thrown dv m/s by somebody: ordinary people stop where they come to rest, another racer has a slide to catch */
   function struck(o, dv) {
-    if (o.kind === 'cop') { if (dv > 6) o.daze = Math.max(o.daze || 0, clamp((dv - 5) * 0.06, 0, 0.7)); return; }
+    if (o.kind === 'cop') { if (dv > 6) o.daze = Math.max(o.daze || 0, clamp((dv - 5) * 0.06, 0, o.pi ? 0.35 : 0.7)); /* in a tunnel there is nowhere to be thrown to */ return; }
     if (o.kind === 'rival') { if (dv > 1.5) o.hit = Math.max(o.hit, 0.5); if (dv > 3.5 || Math.abs(o.yawR) > 0.9) o.loose = Math.max(o.loose || 0, clamp(0.25 + dv * 0.05, 0.3, 1.3)); }
     else if (dv > 2.2 || Math.abs(o.yawR) > 0.35) o.hit ||= 0.001;
   }
@@ -402,16 +418,25 @@ export function createSim(opts = {}) {
     const da = Math.hypot(p.vs - v0, p.vx - v1), db = Math.hypot(q.vs - w0, q.vx - w1); struck(a, da); struck(b, db); if (da > 2) jar(a, p.h, p.vs - v0, p.vx - v1, p.m); if (db > 2) jar(b, q.h, q.vs - w0, q.vx - w1, q.m);
     if (u > 3 && Math.abs(sa - (a.pi ? S.bs : S.d)) < 90 && (a.pi || 0) === S.pi) emit({ type: 'clash', ...spot(p, way), sev: clamp((da + db) / 34, 0.05, 1), pi: a.pi || 0, s: sa, mat: 'car' });
   }
-  let moved = false;
-  /** the last word of a step: nobody is left standing in anybody else or in a wall, however many are piled up */
+  let moved = false; const pile = []; let turnN = 0;
+  /**
+   * The last word of a step: nobody is left standing in anybody else or in a wall, however many are piled up. The road is one long line, so everybody is put in order
+   * along it and only looks at whoever is next to him, and after the first look round only those who were moved by it look again (stir = the last round somebody was moved in)
+   */
   function untangle() {
-    const mine = S.pi ? S.through.filter((o) => o.pi === S.pi).concat(S.cops.filter((o) => o.pi === S.pi)) : others.filter((o) => !o.me), list = mine.filter((o) => Math.abs(at(o) - (S.pi ? S.bs : S.d)) < 160);
+    const mine = S.pi ? S.bs : S.d; pile.length = 0; for (const l of S.pi ? [S.through, S.cops] : [others]) for (const o of l) if (!o.me && (o.pi || 0) === S.pi && Math.abs(at(o) - mine) < 160) { let k = pile.length; const q = at(o); while (k > 0 && at(pile[k - 1]) > q) { pile[k] = pile[k - 1]; k--; } pile[k] = o; }
+    let mark = ++turnN, meToo = true; for (const o of pile) o.stir = o.hit && o.kind !== 'cop' && atRest(o) && o.stir !== mark - 1 ? 0 : mark; // whoever lies still is only asked by somebody who does not
     for (let n = 0; n < 24; n++) {
-      moved = false; jam.on = n > 7; for (const o of list) if (o.kind === 'cop' ? police.fence(o) : (o.hit || o.loose) && fenced(o)) { /* back inside */ }
-      walls(0); for (let i = 0; i < list.length; i++) { const o = list[i]; if (Math.abs(at(o) - (S.pi ? S.bs : S.d)) < 9) contact(o); for (let j = i + 1; j < list.length; j++) between(o, list[j]); }
-      if (!moved) break;
+      const next = ++turnN; let any = false, again = false; jam.on = n > 7; const stirred = (o) => { if (o) o.stir = next; else again = true; any = true; };
+      for (const o of pile) if (o.stir >= mark && (o.kind === 'cop' ? police.fence(o) : (o.hit || o.loose) && fenced(o))) { stirred(o); }
+      if (meToo) { moved = false; walls(0); if (moved) stirred(null); }
+      for (let i = 0; i < pile.length; i++) {
+        const o = pile[i], u = at(o); if ((meToo || o.stir >= mark) && Math.abs(u - mine) < 14) { moved = false; contact(o); if (moved) { stirred(o); stirred(null); } }
+        for (let j = i + 1; j < pile.length; j++) { const p = pile[j]; if (at(p) - u > o.l / 2 + 7.5) break; if (o.stir < mark && p.stir < mark) continue; moved = false; between(o, p); if (moved) { stirred(o); stirred(p); } }
+      }
+      mark = next; meToo = again; if (!any) break;
     }
-    jam.on = false;
+    jam.on = false; turnN++;
   }
 
   // ------------------------------------------------------------------ walls: they take the part of your speed that goes into them, and rub off some of the rest (hits.js)
@@ -440,7 +465,7 @@ export function createSim(opts = {}) {
    */
   function stuckTo(dt) {
     const B = S.B, h = wrapA(B.phi + B.beta), touch = S.wall || S.time - (S.rubs?.t ?? -9) < 0.15, V = Math.abs(B.V), gas = inp.throttle > 0.3 && !(inp.brake > 0.5);
-    if ((S.raceT < 0.5 && !S.roam) || S.count > 0 || S.over || !gas) { S.jam = 0; return; }
+    if ((S.raceT < 0.5 && !S.roam) || S.count > 0 || S.over || S.down || !gas) { S.jam = 0; return; }
     let to = 0, off = Math.abs(h), g = 1; if (S.roam && (Math.abs(inp.steer) > 0.3 && off > 0.9 ? Math.sign(inp.steer) !== -Math.sign(h) : off > 1.8)) { g = -1; to = Math.sign(h || 1) * Math.PI; } // free to go either way: whichever you are steering for
     const side = S.wall || (touch ? Math.sign(S.rubs?.x || 0) : S.jamSide || 0), along = B.V * Math.cos(B.phi) * g; if (touch) S.jamSide = side;
     to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * 0.85;
@@ -454,16 +479,16 @@ export function createSim(opts = {}) {
     else { const q = B.beta * Math.min(1, dt * 9); B.beta -= q; B.phi = wrapA(B.phi + q + w * dt); }
   }
   /** which side of the thing in front of you there is room on, -1 or +1 as the wheel turns (0 = nowhere). It keeps to its choice while it is the same thing */
+  const POST = { post: 0 };
   function round(g) {
-    const o = S.dam, half = across(o) / 2, l = o.x - half + P.wl + (P.gl || 0), r = P.wr + (P.gr || 0) - o.x - half, need = S.car.w + 0.4; if (Math.max(l, r) < need) return 0;
+    const o = S.dam; if (o.post) return o.post; const half = across(o) / 2, l = o.x - half + P.wl + (P.gl || 0), r = P.wr + (P.gr || 0) - o.x - half, need = S.car.w + 0.4; if (Math.max(l, r) < need) return 0;
     if (S.damOf !== o || (S.damSide < 0 ? l : r) < need) { S.damOf = o; const L = l < need ? 1e9 : S.x - o.x + half + S.car.w / 2, R = r < need ? 1e9 : o.x + half + S.car.w / 2 - S.x; S.damSide = L < R ? -1 : 1; } // the way round that is shorter from here
     return S.damSide * g;
   }
-  /** has it got anywhere since it touched something? S.tryT = seconds of trying without four metres to show for it. The driver is told, and then helped */
+  /** is it getting anywhere? S.tryT = seconds of pedal at walking pace with something in the way. The driver is told how to get out of it, and soon after that put back on the road (recover) */
   function trying(dt) {
-    const at = S.pi ? S.bs : S.d, on = S.time - (S.rubs?.t ?? -9) < 0.3 || S.wall, use = inp.throttle > 0.3 || inp.brake > 0.3; if (!on && !(S.tryT > 0)) return;
-    if (!(S.tryT > 0) || S.tryPi !== S.pi || Math.abs(at - S.tryAt) > 4) { S.tryAt = at; S.tryPi = S.pi; S.tryT = on && Math.abs(S.B.V) < 8 ? 1e-4 : 0; return; }
-    if (use) S.tryT += dt;
+    const V = Math.abs(S.B.V), t = S.time - (S.rubs?.t ?? -9), use = inp.throttle > 0.3 || inp.brake > 0.3;
+    if (V > 4 || t > 1.6 || S.over) S.tryT = Math.max(0, S.tryT - dt * (V > 4 ? 4 : 1)); else if (use && S.count <= 0) S.tryT += dt;
   }
   /** grass and gravel beyond the kerb (only a circuit has any): half the grip, and it drags at you. Gravel three times as hard */
   function verge(dt) {
@@ -484,7 +509,7 @@ export function createSim(opts = {}) {
       const mid = noseOf(b), A = meBox(), sa = A.s; Object.assign(boxB, { s: S.d + dir * (g + 0.9), x: mid, h: 0, hl: 0.3, hw: 0.35, vs: 0, vx: 0, r: 0, m: Infinity, k: 0 }); if (!overlap(A, boxB)) continue;
       const n = mid < S.x ? -1 : 1, half = A.hw * Math.abs(Math.cos(A.h)) + A.hl * Math.abs(Math.sin(A.h)), dx = Math.abs(mid - S.x), V = Math.abs(B.V); // n = which side of you it is on
       if (dx < S.car.w * 0.3) {
-        const vs = A.vs, vx = A.vx, into = strike(A, boxB, 0, GRAB.rail, true) || 0, at = spot(A, way); meBack(A, sa);
+        const vs = A.vs, vx = A.vx, into = strike(A, boxB, 0, GRAB.rail, true) || 0, at = spot(A, way); meBack(A, sa); S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: 0, mat: 'rail' }; if (V < 5) { S.dam = POST; S.damT = S.time; POST.post = -b.side * dir; } // standing against it with the foot down: round it on the side of the road you are on
         if (into > 1.6 && S.steelT <= 0) { S.steelT = S.wallT = 0.3; const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx), cost = blow(A, dv, dvs, dvx, way); if (into > 3) lose(); if (dv > 7) S.hits++; emit({ type: 'wall', side: n, sev: clamp(dv / 20, 0.1, 1), cost, ...at, s: sa, pi: 0, dvs, dvx, dv, mat: 'rail' }); }
         continue;
       }
@@ -588,9 +613,9 @@ export function createSim(opts = {}) {
   /** facing the wrong way, or nose into a wall and going nowhere, for three seconds (or asked): set back on the road, pointing along it */
   function recover(dt, racing) {
     const B = S.B, ask = input.reset && !S.resetWas; S.resetWas = input.reset;
-    S.wrong = racing && !S.roam && Math.cos(B.phi + B.beta) < -0.17 ? S.wrong + dt : 0;
+    if (S.down) return; S.wrong = racing && !S.roam && Math.cos(B.phi + B.beta) < -0.17 ? S.wrong + dt : 0;
     S.stuck = racing && S.raceT > 2 && inp.throttle > 0.5 && Math.abs(B.V) < 1.5 ? S.stuck + dt : 0;
-    if (!racing || !(ask || S.wrong > 3 || S.tryT > 3.5 || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
+    if (!racing || !(ask || S.wrong > 3 || S.tryT > (S.roam ? 3.4 : 2.8) || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
     const held = police.crowd(); if (held && Math.abs(B.V) > 6 && Math.cos(B.phi + B.beta) > 0.5) return; // nothing wrong with the car: no
     const V = S.roam ? 0 : held ? 1.5 : 9; still(V);
     S.x = S.roam ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = S.tryT = S.jam = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
@@ -700,7 +725,7 @@ export function createSim(opts = {}) {
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
     env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
     ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
-    if (S.count <= 0) stepBody(B, inp, env, dt, ev);
+    if (S.down) fallen(dt); else if (S.count <= 0) stepBody(B, inp, env, dt, ev);
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
     if (B.boosting) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
     if (B.drift) { if (clean()) fill(dt * 0.28 * Math.min(1.3, B.slip / 0.45) * (B.V / 42) * S.car.charge); S.driftBest = Math.max(S.driftBest, B.driftT); S.driftTotal += dt; }
@@ -760,7 +785,7 @@ export function createSim(opts = {}) {
     // rivals and cruisers also lean on each other and on traffic, wherever you happen to be
     for (let i = 0; i < others.length; i++) for (let j = i + 1; j < others.length; j++) { const a = others[i], b = others[j]; if (!a.me && !b.me && a.kind !== 'cop' && b.kind !== 'cop') between(a, b, dt); }
     for (let i = 0; i < S.through.length; i++) for (let j = i + 1; j < S.through.length; j++) if (S.through[i].pi === S.through[j].pi) between(S.through[i], S.through[j], dt);
-    untangle(); for (const l of [S.cars, S.through, S.rivals, S.cops]) for (const o of l) land(o, dt); if (land(S, dt)) { S.B.hRate -= 0.5; jolt(0.12); emit({ type: 'land' }); }
+    untangle(); for (const l of [S.cars, S.through, S.rivals, S.cops]) for (const o of l) land(o, dt); if (!S.down && land(S, dt)) { S.B.hRate -= 0.5; jolt(0.12); emit({ type: 'land' }); }
     if (wake > 0 && racing) { S.draft = Math.min(1, S.draft + dt * 1.5 * wake); fill(dt * 0.12); } else S.draft = Math.max(0, S.draft - dt * 1.4);
 
     // ---- things in the shortcuts
