@@ -453,6 +453,8 @@ export default function Shell() {
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
+        <Switch label="Drawn effects" checked={cfg.drawn !== false} onChange={(v) => update({ drawn: v })} />
+        <p className="rl-note">On: smoke, flames and crashes are drawn by hand, like in an animated film. Off: they look real.</p>
         <Switch label="Sound" checked={cfg.sound} onChange={(v) => update({ sound: v })} />
       </div>
     </>
