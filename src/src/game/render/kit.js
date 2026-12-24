@@ -54,9 +54,10 @@ export function cityKit(S, F, G, { detail = 1, seed: first = 2077 } = {}) {
   };
   const o = {};
   // ---- along the lap
-  const row = (path, s0, s1, side, opt) => {
-    let s = s0;
+  const row = function* (path, s0, s1, side, opt) { // yield* it: a few buildings at a time
+    let s = s0, n = 0;
     while (s < s1) {
+      if (++n % 5 === 0) yield;
       const w = opt.w[0] + r() * (opt.w[1] - opt.w[0]), d = opt.d[0] + r() * (opt.d[1] - opt.d[0]);
       sample(path, s + w / 2, o);
       const edge = side < 0 ? o.bl : o.br;

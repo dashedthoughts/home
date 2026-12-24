@@ -192,7 +192,7 @@ export class Solids {
   quad(p0, p1, p2, p3, c, a = 0, { uv = null, mode = 0, seed = 0, n = null } = {}) {
     e1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); e2.set(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]); if (e2.lengthSq() < 1e-9) e2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]);
     nn.crossVectors(e1, e2).normalize(); const s = this.n, C = Array.isArray(c[0]) ? c : [c, c, c, c], A = Array.isArray(a) ? a : [a, a, a, a];
-    [p0, p1, p2, p3].forEach((p, k) => { const m = n ? n[k] : [nn.x, nn.y, nn.z]; this.p.push(...p); this.q.push(...m); this.c.push(...C[k], A[k]); this.u.push(uv ? uv[k][0] : 0, uv ? uv[k][1] : 0, mode, seed); });
+    for (let k = 0; k < 4; k++) { const p = k === 0 ? p0 : k === 1 ? p1 : k === 2 ? p2 : p3, m = n && n[k], c = C[k]; this.p.push(p[0], p[1], p[2]); if (m) this.q.push(m[0], m[1], m[2]); else this.q.push(nn.x, nn.y, nn.z); this.c.push(c[0], c[1], c[2], A[k]); this.u.push(uv ? uv[k][0] : 0, uv ? uv[k][1] : 0, mode, seed); }
     this.i.push(s, s + 1, s + 2, s, s + 2, s + 3); this.n += 4; return this;
   }
   /** a box: centre, size, turned by ry (counter-clockwise from above). skip: faces to leave out, any of 'b' bottom 't' top 'x' ends */
