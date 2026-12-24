@@ -23,7 +23,7 @@ export const TOW = 0.3, HIDE = 640;
 export const DRAWN = { patrol: 8, swift: 7, heavy: 5, elite: 5 };
 // ---------------------------------------------------------------- the cars. Same meanings as CARS in config.js
 // real ones too: a V6 saloon, a fast coupe, a van full of people, and the best the prefecture could buy
-const BASE = { grip: 10, brake: 11, tc: 0.6, turn: 1, charge: 1, tough: 1, wb: 2.75, front: 0.53, shift: 0.17, turnInertia: 2, lock: 0.62, gripF: 1, gripR: 1.12, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2, rwd: 0.55, power: 0.92, bias: 0.64, counter: 0.95, caster: 0.4, calm: 1.6, fin: 5, wide: 0.36, soft: 0.06 };
+const BASE = { grip: 10, brake: 11, tc: 1.6, turn: 1, charge: 1, tough: 1, wb: 2.75, front: 0.53, shift: 0.17, turnInertia: 2, lock: 0.62, gripF: 1, gripR: 1.12, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2, rwd: 0.55, power: 0.92, bias: 0.64, counter: 0.95, caster: 0.4, calm: 1.6, fin: 5, wide: 0.36, soft: 0.06 };
 export const UNITS = {
   patrol: { ...BASE, name: 'police patrol', shape: 'patrol', top: 69, kw: 300, grip: 9.4, brake: 10.2, mass: 1.75, w: 1.86, l: 4.6, soft: 0.085, hp: 1, skill: 0.72, pace: 0.86, pay: 500 },
   swift: { ...BASE, name: 'police swift', shape: 'swift', top: 84, kw: 470, grip: 10.6, brake: 11.4, mass: 1.65, w: 1.96, l: 4.6, hp: 1.15, skill: 0.86, pace: 0.955, pay: 1000 },
