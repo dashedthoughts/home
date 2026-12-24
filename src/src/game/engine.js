@@ -113,7 +113,7 @@ export function createRedline(canvas, opts = {}) {
   if (opts.view !== 'showroom') world.all(); // no menu to make the other cars behind: all of them now, before the shaders are counted
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
-  let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
+  let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, strong: card === 'strong', canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
   let hero = HERO; const G = createGovernor(limits());
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
@@ -430,7 +430,7 @@ export function createRedline(canvas, opts = {}) {
     get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still(dt) { move(dt); settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
     setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
-      sim.setMode(m); hurried = 0; if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
+      sim.setMode(m); hurried = 0; if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
       if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },
