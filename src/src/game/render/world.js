@@ -13,7 +13,7 @@ import { createPlace } from './place.js';
 import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, shapes, made, SLOT } from './vehicles.js';
 const FAR_Q = 0.5; // the far form: the one the rivals wear
 import { createCockpit, neonAt } from './cockpit.js';
-import { createGlows, createSmoke, createSparks, createSkids, ground } from './fx.js';
+import { createGlows, createSmoke, createSparks, createSkids, ground, fresh } from './fx.js';
 import { createRain } from './rain.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
 import { createRaces } from './races.js';
@@ -126,6 +126,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (!mk && mirror) { mirror.dispose(); soft.dispose(); mirror = soft = null; }
   }
   function sizeMirror(w, h) { if (!mk) return; const W = Math.max(64, Math.round(w * mk)), H = Math.max(64, Math.round(h * mk)); if (!mirror) { mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }); /* a thin slanted light without it is a row of dashes, and the road draws each dash long */ soft = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }); } else { mirror.setSize(W, H); soft.setSize(W, H); } wipe.material.uniforms.t.value = mirror.texture; wipe.material.uniforms.h.value = 2.6 / H; roadUniforms.tMirror.value = soft.texture; }
+  const unseen = [];
   function renderMirror() {
     if (!mk || !mirror) return;
     // reflect the camera in the road under the car
@@ -138,13 +139,15 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // cut away everything under the road
     plane.setFromNormalAndCoplanarPoint(mn, mp).applyMatrix4(mCam.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
     const pm = mCam.projectionMatrix, e = pm.elements; qv.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(qv)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1 - 0.003; e[14] = clip.w;
-    const statics = place.statics, hidden = [...hideInMirror, ...place.hideInMirror], cut = statics.map((o) => o.visible); cull(mCam.position, Math.min(reach, 420));
-    place.city.mirror?.(true, mCam.position); const was = hidden.map((o) => o.visible); hidden.forEach((o) => (o.visible = false));
+    const statics = place.statics; note(statics, was1); cull(mCam.position, Math.min(reach, 420));
+    place.city.mirror?.(true, mCam.position); unseen.length = 0; for (const l of [hideInMirror, place.hideInMirror]) for (let i = 0; i < l.length; i++) unseen.push(l[i]); note(unseen, was2); for (let i = 0; i < unseen.length; i++) unseen[i].visible = false;
     const rt = renderer.getRenderTarget(); roadUniforms.tMirror.value = mirror.texture; renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, mCam); // the yard knows the mirror's picture by this texture
     renderer.setRenderTarget(soft); wipe.render(renderer); roadUniforms.tMirror.value = soft.texture; renderer.setRenderTarget(rt);
-    hidden.forEach((o, i) => (o.visible = was[i])); place.city.mirror?.(false); statics.forEach((o, i) => (o.visible = cut[i]));
+    again(unseen, was2); unseen.length = 0; place.city.mirror?.(false); again(statics, was1);
   }
-  function cull(p, R) { for (const o of place.statics) { const s = o.geometry.boundingSphere; o.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < R; } }
+  function cull(p, R) { const l = place.statics; for (let i = 0; i < l.length; i++) { const s = l[i].geometry.boundingSphere, x = s.center.x - p.x, z = s.center.z - p.z, q = R + s.radius; l[i].visible = q > 0 && x * x + z * z < q * q; } }
+  /** what is hidden for one picture and shown again after it, without a new list every time */
+  const was1 = [], was2 = [], note = (l, w) => { for (let i = 0; i < l.length; i++) w[i] = l[i].visible; }, again = (l, w) => { for (let i = 0; i < l.length; i++) l[i].visible = w[i]; };
 
   // ---- placing
   const o = {}, o2 = {}, e = new THREE.Euler(0, 0, 0, 'YXZ'), W3 = new THREE.Vector3(), mI = new THREE.Matrix4(), qI = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), tc = new THREE.Color();
@@ -167,7 +170,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       const by = e * Math.exp(-((dx * rz - dz * rx) ** 2) / 160); let k = 4; if (by <= near[k].e) continue; const slot = near[4]; while (k > 0 && near[k - 1].e < by) { near[k] = near[k - 1]; k--; } near[k] = slot; slot.p = q; slot.e = by;
     }
     m.uSt.value = all / (all + 5);
-    for (let k = 0; k < 4; k++) { const p = near[k].p, q = m.uSg.value[k], c = m.uSgC.value[k]; if (!p) { q.w = 0; c.setRGB(0, 0, 0); continue; } q.set(p.x, p.y + (p.lo + Math.min(p.hi, p.lo + 8)) / 2, p.z, Math.max(p.w, Math.min(6, p.hi - p.lo)) * 0.5); const cc = p.live ? p.live.color : p.c, g = p.live ? 0.6 : 1, D = Math.hypot(p.x - P.x, p.z - P.z); c.setRGB(cc[0], cc[1], cc[2]).multiplyScalar(g * clamp((30 - D) / 12, 0, 1) * Math.min(1, (1 - near[4].e / near[k].e) * 2)); } // the fifth in line is about to take a place: whoever loses it has faded by then
+    for (let k = 0; k < 4; k++) { const p = near[k].p, q = m.uSg.value[k], c = m.uSgC.value[k]; if (!p) { q.w = 0; c.setRGB(0, 0, 0); continue; } q.set(p.x, p.y + (p.lo + Math.min(p.hi, p.lo + 8)) / 2, p.z, Math.max(p.w, Math.min(6, p.hi - p.lo)) * 0.5); const cc = p.live ? p.live.color : p.c, g = p.live ? 0.6 : 1, D = Math.sqrt((p.x - P.x) ** 2 + (p.z - P.z) ** 2); c.setRGB(cc[0], cc[1], cc[2]).multiplyScalar(g * clamp((30 - D) / 12, 0, 1) * Math.min(1, (1 - near[4].e / near[k].e) * 2)); } // the fifth in line is about to take a place: whoever loses it has faded by then
     return true;
   }
   function light(v, path, s, x, S, studio = 0) {
@@ -340,7 +343,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       if (gap > 0 && gap < 90) { W3.set(0, 0.03, f.g.L / 2 + 1.2).applyMatrix4(ROOT.matrix); pools.add(W3.x, W3.y, W3.z, 3.2, RED, c.brake ? 0.3 : 0.12, 3.4, -ROOT.rotation.y, ROOT.rotation.x, ROOT.userData.roll || 0); }
       W3.set(0, 0.05, -f.g.L / 2 - 6).applyMatrix4(ROOT.matrix); if (gap < 160) pools.add(W3.x, W3.y, W3.z, 6, WARM, 0.12, 13, -ROOT.rotation.y, ROOT.rotation.x, ROOT.userData.roll || 0);
     }
-    if (!fx.peek) for (const k of KINDS) { const f = fleet[k]; f.im.count = f.n; f.im.visible = f.n > 0; if (f.n) { f.im.instanceMatrix.needsUpdate = true; f.aI.needsUpdate = true; light(f.m, main, S.d + 14, 0, S); } }
+    if (!fx.peek) for (const k of KINDS) { const f = fleet[k]; f.im.count = f.n; f.im.visible = f.n > 0; if (f.n) { fresh(f.im.instanceMatrix, f.n); fresh(f.aI, f.n); light(f.m, main, S.d + 14, 0, S); } }
 
     // your ghost: the same car, made of light
     const gp = play && sim.hasGhost() && !S.roll && S.count <= 0 && !S.done ? sim.ghostPose(S.lapT, GP) : null; // one lap long, so it sets off again every time you cross the line
@@ -355,7 +358,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       mI.compose(v1.set(x, y + 1.25 + Math.sin(clock * 2.4 + i) * 0.12, z), qI.setFromEuler(e.set(0, clock * 1.8 + i, 0)), v2.set(1.15, 1.15, 1.15)); files.setMatrixAt(nf++, mI);
       glows.add(x, y + 1.3, z, 3.6, YEL, 0.2); pools.add(x, y + 0.04, z, 5, YEL, 0.32, 5); for (let k = 0; k < 5; k++) glows.add(x, y + 3 + k * 1.7, z, 1.6, YEL, 0.16 * (1 - k / 5));
     });
-    files.count = nf; files.visible = nf > 0; if (nf) files.instanceMatrix.needsUpdate = true;
+    files.count = nf; files.visible = nf > 0; if (nf) fresh(files.instanceMatrix, nf);
     for (const p of place.props) { const b = S.blocks[p.b.i]; if (!b) continue; sample(paths[b.p], b.s, o); const g = b.gone; p.m.visible = g < 1.6; if (!p.m.visible) continue; const fw = g * b.vs * 0.85, up = g * 7 - g * g * 9; p.m.position.set(o.x + Math.cos(o.h) * (b.x + b.vx * g * 3) + Math.sin(o.h) * fw, o.y + Math.max(0, up), o.z + Math.sin(o.h) * (b.x + b.vx * g * 3) - Math.cos(o.h) * fw); p.m.rotation.set(-g * 6, -o.h, b.vx * g * 3, 'YXZ'); }
 
     // the start lights
@@ -390,8 +393,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let rearN = 0;
   function renderRear() {
     if (!seated || !cabin.rear.on || (cabin.rear.on < 0.4 && rearN++ % 2)) return;
-    const c = cabin.aimRear(me), statics = place.statics, cut = statics.map((q) => q.visible), wasM = roadUniforms.uMirror.value, wasR = rain.group.visible, wasW = U.uWet.value; U.uWet.value = Math.min(wasW, 0.5); /* no true reflection in this small picture, and a guessed one on soaked road is a pale sheet */ cull(c.position, Math.min(reach, 260)); roadUniforms.uMirror.value = 0; rain.group.visible = false; smoke.thin.value = 0.2; /* your own tyre smoke hangs right at the glass: at full strength the mirrors are a blank plate */ pass.rear = true; place.city?.mirror?.(true, c.position);
-    const sk = v3.copy(sky.position); sky.position.copy(c.position); sky.updateMatrixWorld(); const rt = renderer.getRenderTarget(); renderer.setRenderTarget(cabin.rear.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(rt); sky.position.copy(sk); roadUniforms.uMirror.value = wasM; rain.group.visible = wasR; smoke.thin.value = 1; U.uWet.value = wasW; pass.rear = false; place.city?.mirror?.(false); statics.forEach((q, i) => (q.visible = cut[i]));
+    const c = cabin.aimRear(me), statics = place.statics, wasM = roadUniforms.uMirror.value, wasR = rain.group.visible, wasW = U.uWet.value; note(statics, was1); U.uWet.value = Math.min(wasW, 0.5); /* no true reflection in this small picture, and a guessed one on soaked road is a pale sheet */ cull(c.position, Math.min(reach, 260)); roadUniforms.uMirror.value = 0; rain.group.visible = false; smoke.thin.value = 0.2; /* your own tyre smoke hangs right at the glass: at full strength the mirrors are a blank plate */ pass.rear = true; place.city?.mirror?.(true, c.position);
+    const sk = v3.copy(sky.position); sky.position.copy(c.position); sky.updateMatrixWorld(); const rt = renderer.getRenderTarget(); renderer.setRenderTarget(cabin.rear.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(rt); sky.position.copy(sk); roadUniforms.uMirror.value = wasM; rain.group.visible = wasR; smoke.thin.value = 1; U.uWet.value = wasW; pass.rear = false; place.city?.mirror?.(false); again(statics, was1);
   }
   const ROOT = new THREE.Object3D(), GP = {}, GREEN = col('#2aff7a');
   function finish(dt, path, s) {

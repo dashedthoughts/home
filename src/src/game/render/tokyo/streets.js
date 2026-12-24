@@ -277,8 +277,8 @@ export function* buildStreets(ctx) {
   ticks.push((dt, clock, S, still) => {
     if (still !== calm) { calm = still; setCalm(still ? true : null); kitUniforms.uCalm.value = still ? 1 : 0; } // 'Camera shake and flashes' is off: steady signs, and no card called
     const e = yard.eye, h = takeover(clock); kitUniforms.uNeon.value = 0.92 - 0.76 * h.hush;
-    for (const s of live) if (Math.hypot(s.at[0] - e.x, s.at[1] - e.z) < 620) s.update(clock);
-    for (const p of crowds) if (Math.hypot(p.x - e.x, p.z - e.z) < p.r) p.c.update(clock, dt, e);
+    for (const s of live) if ((s.at[0] - e.x) ** 2 + (s.at[1] - e.z) ** 2 < 620 * 620) s.update(clock);
+    for (const p of crowds) if ((p.x - e.x) ** 2 + (p.z - e.z) ** 2 < p.r * p.r) p.c.update(clock, dt, e);
     if (clock - glowAt > 0.05 || clock < glowAt) { glowAt = clock; wet.update(); }
   });
   buildStreets.stats = { rects, folk, kinds: yard.kinds, things: items, buildings: yard.count, models: T.size, blades, pools: pools.length, lamps: lamps.length, items: items.length, west: walls.stats }; void lin;

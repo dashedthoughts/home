@@ -63,7 +63,7 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
     lights: kit.lights, glints, get signs() { return ctx.signs; }, yard: true, air: sky, before: ctx.before, forget() { buildStreets.stats = null; }, // or the numbers for the tests keep the whole town in memory
     tick(dt, clock, state, calm, camera, reach = 1400) {
       const p = camera.position;
-      for (const h of hung) { const d = Math.hypot(h.x - p.x, h.z - p.z) - h.r, on = d < (h.far > 1e5 ? 1e9 : Math.min(h.far, reach)) && (!h.when || h.when(d)); h.g.visible = h.was = on; if (on && h.update) h.update(dt, clock, state, camera); }
+      for (const h of hung) { const X = h.x - p.x, Z = h.z - p.z, d = Math.sqrt(X * X + Z * Z) - h.r, on = d < (h.far > 1e5 ? 1e9 : Math.min(h.far, reach)) && (!h.when || h.when(d)); h.g.visible = h.was = on; if (on && h.update) h.update(dt, clock, state, camera); }
       for (const f of ticks) f(dt, clock, state, calm);
     },
     /** round the mirror's own picture: leave out what is too far off to show in a puddle */
