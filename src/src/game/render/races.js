@@ -33,7 +33,7 @@ function boards(id) {
   cell('closed', 400, 104, (w, h) => { g.fillStyle = '#121214'; g.fillRect(0, 0, w, h); txt('ROAD CLOSED', w / 2, h / 2 + 4, 66, '#ffb21a', w - 30); });
   const check = (w, h) => { g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2efe6'; const q = h / 4; for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) { g.fillRect(i * q, j * q, q, q); g.fillRect(w - (i + 1) * q, j * q, q, q); } };
   cell('finish', 1000, 190, (w, h) => { check(w, h); txt('FINISH', w / 2, h / 2 + 8, 172, '#fcee0a', w - 420); });
-  for (const p of starts(id)) { cell(`start-${p.id}`, p.map ? 500 : 1000, 96, (w, h) => { g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h); txt(p.name.toUpperCase(), w / 2, h / 2 + 4, 76, '#f2efe6', w - 60); }); }
+  for (const p of starts(id)) { cell(`start-${p.id}`, p.map ? 500 : 1000, 96, (w, h) => { g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2efe6'; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); /* a board with an edge: on a night sky the letters alone hang in the air */ txt(p.name.toUpperCase(), w / 2, h / 2 + 4, 70, '#f2efe6', w - 60); }); }
   for (const p of GATES[id]) cell(`gate-${p.route}`, 500, 120, (w, h) => { g.fillStyle = '#07120f'; g.fillRect(0, 0, w, h); g.strokeStyle = GATE; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); txt(p.name, w / 2, 46, 58, '#f4fffa', w - 40); txt(KINDS[p.kind], w / 2, 93, 34, GATE, w - 40); });
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const paint = () => { for (const [x, y, w, h, draw] of cells) { g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(w, h); g.restore(); } tex.needsUpdate = true; };
