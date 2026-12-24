@@ -143,7 +143,7 @@ export function createRedline(canvas, opts = {}) {
   /** where it starts: the place on the lap */
   function startOf() { if (MODES[cfg.mode]?.roam) return cfg.start?.s ?? HOME.s; const r = raced(cfg.mode, mapId, cfg.route), w = r && !r.full ? r : null, p = w && planOf(w); return p && !w.loop ? p.from : -12; }
   /** near things before far ones: near to the car, or in the garage to where the drive will start */
-  function aim() { const S = sim.S, menu = fx.view === 'showroom' && !lite; if (S.pi && !menu) { warm.at(world.camera.position.x, world.camera.position.z); return; } sample(paths[0], menu ? startOf() : S.d, START); const k = !menu && S.B.V < -1 ? -1 : 1; warm.at(START.x, START.z, Math.sin(START.h) * k, -Math.cos(START.h) * k, !menu); }
+  function aim() { const S = sim.S, menu = fx.view === 'showroom' && !lite; const far = menu ? 0 : Math.abs(S.B?.V || 0) * 2.6; /* what is wanted in two and a half seconds */ if (S.pi && !menu) { warm.at(world.camera.position.x, world.camera.position.z, 0, 0, true, far); return; } sample(paths[0], menu ? startOf() : S.d, START); const k = !menu && S.B.V < -1 ? -1 : 1; warm.at(START.x, START.z, Math.sin(START.h) * k, -Math.cos(START.h) * k, !menu, far); }
   function peek() {
     const back = AHEAD[ahead] === 'back'; if (back && !MODES[cfg.mode]?.rivals) { ahead++; return; }
     const S = sim.S, was = { d: S.d, x: S.x, pi: S.pi, tunnel: S.tunnel }, v = fx.view, seat = fx.cam; let see = null; Object.assign(S, { d: startOf() + (back ? 0 : AHEAD[ahead]), x: 0, pi: 0, tunnel: false }); fx.view = 'chase'; fx.peek = true; if (back) { fx.back = true; fx.cam = 'chase'; } world.recut();
@@ -153,22 +153,22 @@ export function createRedline(canvas, opts = {}) {
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
   const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
-  /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it. While you wait on the grid nothing rushes by, so it may be more */
-  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(1, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
+  /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
+  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
     const [bytes, ms] = rush ? GIVE.hurry : menu ? GIVE.menu : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
-    if (stocked === 'all') return;
+    if (stocked === 'all' && !warm.owes()) return; // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
     if (!world.place.made && laying && !rush) return; // it is about to be given back
     if (!world.place.made) { world.place.some(rush ? (raw > 0.05 ? 90 : 22) : left); warm.settle(2); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
     if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
+    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, true); if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); } } else if (!across) fence.set();
   }
   /** is the start of the drive ready, and has every shader been asked for? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
@@ -186,8 +186,8 @@ export function createRedline(canvas, opts = {}) {
     if (!N) { if (coming && (idle += dt) > 6) { coming.drop(); coming = null; } return; } // turned back
     idle = 0; if (coming && coming.id !== N.to) { coming.drop(); coming = null; }
     if (!coming) { coming = world.prepare(N.to); handle({ type: 'heading', to: N.to, name: N.name, road: N.road }); }
-    const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null, N.here ? 1.4e6 : 7e5);
-    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; work.swap = performance.now() - t; } }
+    warm.pieces(131072); const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null, N.here ? 1.4e6 : 7e5);
+    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; whereIs(sim.S, HERE); /* the numbers jump, the car does not: nobody was set down, so the picture need not wait */ work.swap = performance.now() - t; } }
     work.worst = Math.max(work.worst, performance.now() - t);
   }
   function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k in old.lens) if (k !== 'tDiffuse' && k !== 'tBloom') post.lens[k].value = old.lens[k].value; warm.keep(post.materials()); old.dispose(); } // the new passes first: they take over the shaders of the old ones
