@@ -1,0 +1,7 @@
+// node shot.cjs <book> [size]: one flipbook in colour, to look at while drawing it
+const { createCanvas } = require('./canvas.cjs'), fs = require('fs'), { BOOKS, cells } = require('./make.cjs'), PAL = { bone: ['#0b0b12', '#e8e2d4', '#fffaf0', '#8b90a3'], hot: ['#0b0b12', '#ffd21a', '#fffaf0', '#ff3a1c'], cyan: ['#0b0b12', '#00e0ff', '#fffaf0', '#0a6fb8'] };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), [, , out, k = 1.4, ...names] = process.argv, rows = BOOKS.filter((b) => !names.length || names.includes(b[0])).map((b) => [b, cells(b).cells]);
+const W = Math.max(...rows.map(([b]) => b[2] * b[3])) * k, H = rows.reduce((s, [b]) => s + b[4] * k + 6, 0), S = createCanvas(W, H), g = S.getContext('2d'); g.fillStyle = '#2a2730'; g.fillRect(0, 0, W, H); let y = 0;
+for (const [b, L] of rows) { const P = PAL[b[7]].map(hex); L.forEach((c, i) => { const w = Math.round(b[3] * k), h = Math.round(b[4] * k), t = createCanvas(w, h), q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, w, h); const d = q.getImageData(0, 0, w, h), a = d.data;
+  for (let j = 0; j < a.length; j += 4) { const i = Math.min(a[j], a[j + 1], a[j + 2]), r = (a[j] - i) / 255, l = (a[j + 1] - i) / 255, s = (a[j + 2] - i) / 255, n = Math.max(0, 1 - r - l - s); for (let c = 0; c < 3; c++) a[j + c] = P[0][c] * n + P[1][c] * r + P[2][c] * l + P[3][c] * s; } q.putImageData(d, 0, 0); g.drawImage(t, i * w, y); g.strokeStyle = '#4a4550'; g.strokeRect(i * w, y, w, h); }); y += b[4] * k + 6; }
+fs.writeFileSync(out, S.toBuffer('image/png'));

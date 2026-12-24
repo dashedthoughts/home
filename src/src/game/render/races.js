@@ -1,4 +1,4 @@
-// What a race puts on the road and takes away again, and the gates you find in free drive. Built when a run is set up, in a few milliseconds:
+// What a race puts on the road and takes away again, and the gates you find in free drive. Built when a run is set up, those of the next map while you drive towards it:
 //   barriers with lit arrows wherever a road that is not on the route leaves it or joins it. They stand exactly where the car is stopped (the edges in
 //   circuit.js), so nothing is shut that does not look shut
 //   a start line and a finish, each under a lit frame
@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { getMap, main, mapId, sample, wrap, WALL, SCENE, DISTRICTS, corners, districtAt, gap, flipped, LAP_LENGTH, shutStretch, shutNow } from '../track/circuit.js';
 import { GATES, DUELS, planOf, KINDS } from '../track/routes.js';
 import { signMaterial, structMaterial } from './lib.js';
-import { box, mat, beam, quad, rgb, panel, signBatch, structBatch } from './batch.js';
+import { box, mat, beam, quad, rgb, panel, signBatch, structBatch, finish } from './batch.js';
 
 const DARK = [0.03, 0.031, 0.04], STEEL = [0.07, 0.072, 0.08], RAIL = [0.17, 0.172, 0.17], RED = [0.5, 0.03, 0.03], WHITE = [0.5, 0.5, 0.48], AMBER = rgb('#ff9a1f', 1), GATE = '#7dffd0', GO = '#fcee0a';
 const EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif';
@@ -25,7 +25,7 @@ const starts = (id) => [...GATES[id].map((p) => ({ id: p.route, name: p.name }))
 /** every board one map needs */
 export const boardsOf = (id) => [['right', 198, 104], ['left', 198, 104], ['closed', 400, 104], ['finish', 1000, 190], ...starts(id).map((p) => [`start-${p.id}`, p.map ? 500 : 1000, 96]), ...GATES[id].map((p) => [`gate-${p.route}`, 500, 120])];
 /** the boards: arrows either way, start, finish, closed, and the names of this map's races */
-function boards(id) {
+function* boards(id) {
   const W = 1024, { H, at } = sheet(boardsOf(id), W), c = document.createElement('canvas'), uv = {}, cells = []; c.width = W; c.height = H; const g = c.getContext('2d');
   const cell = (name, w, h, draw) => { const [px, py] = at[name]; cells.push([px, py, w, h, draw]); uv[name] = [(px + 1) / W, 1 - (py + h - 1) / H, (px + w - 1) / W, 1 - (py + 1) / H]; };
   const txt = (s, x, y, size, col, max, a = 'center', w = 700) => { g.textAlign = a; g.textBaseline = 'middle'; g.fillStyle = col; do g.font = `${w} ${size}px ${EN}`; while (g.measureText(s).width > max && (size -= 2) > 12); g.fillText(s, x, y); };
@@ -36,8 +36,8 @@ function boards(id) {
   for (const p of starts(id)) { cell(`start-${p.id}`, p.map ? 500 : 1000, 96, (w, h) => { g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2efe6'; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); /* a board with an edge: on a night sky the letters alone hang in the air */ txt(p.name.toUpperCase(), w / 2, h / 2 + 4, 70, '#f2efe6', w - 60); }); }
   for (const p of GATES[id]) cell(`gate-${p.route}`, 500, 120, (w, h) => { g.fillStyle = '#07120f'; g.fillRect(0, 0, w, h); g.strokeStyle = GATE; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); txt(p.name, w / 2, 46, 58, '#f4fffa', w - 40); txt(KINDS[p.kind], w / 2, 93, 34, GATE, w - 40); });
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const paint = () => { for (const [x, y, w, h, draw] of cells) { g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(w, h); g.restore(); } tex.needsUpdate = true; };
-  paint(); if (typeof document !== 'undefined' && document.fonts && !document.fonts.check('700 40px Rajdhani')) document.fonts.load('700 40px Rajdhani').then(paint).catch(() => {});
+  const strokes = function* () { for (const [x, y, w, h, draw] of cells) { g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(w, h); g.restore(); yield; } tex.needsUpdate = true; }, paint = () => finish(strokes());
+  yield* strokes(); if (typeof document !== 'undefined' && document.fonts && !document.fonts.check('700 40px Rajdhani')) document.fonts.load('700 40px Rajdhani').then(paint).catch(() => {});
   return { tex, uv, dispose: () => tex.dispose() };
 }
 /** a place on a road, with x to the right, y up and f forwards */
@@ -81,15 +81,24 @@ function across(Q, path, s, two, color) {
 }
 
 export function createRaces(scene) {
-  let group = null, key = '', B = null, of = '', glass = null, duel = null, held = null, bars = null; const steel = structMaterial({ side: THREE.DoubleSide });
-  const clear = () => { if (!group) return; scene.remove(group); group.traverse((m) => m.geometry?.dispose()); group = null; };
+  let group = null, key = '', B = null, of = '', glass = null, duel = null, held = null, bars = null, steel = structMaterial({ side: THREE.DoubleSide });
+  const clear = () => { if (!group) return; group.removeFromParent(); group.traverse((m) => m.geometry?.dispose()); group = null; };
   const drop = () => { if (!duel) return; scene.remove(duel); duel.traverse((m) => m.geometry?.dispose()); duel = bars = null; };
-  const sheetOf = () => { if (of !== mapId) { B?.dispose(); B = boards(mapId); of = mapId; if (glass) glass.uniforms.map.value = B.tex; else glass = signMaterial(B.tex); } };
-  const lay = (g, Q, T) => { for (const m of [...Q.meshes(steel), ...T.meshes(glass)]) g.add(m); g.matrixAutoUpdate = false; return g; };
+  const sheetOf = () => { if (of !== mapId) { B?.dispose(); B = finish(boards(mapId)); of = mapId; if (glass) glass.uniforms.map.value = B.tex; else glass = signMaterial(B.tex); } };
+  const lay = (g, Q, T, s = steel, l = glass) => { for (const m of [...Q.meshes(s), ...T.meshes(l)]) g.add(m); g.matrixAutoUpdate = false; return g; };
+  /** the frame of one race in free drive. The full lap starts under the arch that always stands there, with its name on */
+  function gate(Q, T, uv, m, g) { if (g.s > 5) arch(Q, T, m, g.s, uv[`gate-${g.route}`], { color: GATE, high: 6, both: true, board: 1 }); across(Q, m, g.s, false, GATE); }
+  /** everything free drive wants on a map that is not in use yet, in steps */
+  function* pack(id) {
+    const B = yield* boards(id), glass = signMaterial(B.tex), steel = structMaterial({ side: THREE.DoubleSide }), Q = structBatch(), T = signBatch(), m = getMap(id).main; yield;
+    for (const g of GATES[id]) { gate(Q, T, B.uv, m, g); yield; } return { id, B, glass, steel, group: lay(new THREE.Group(), Q, T, steel, glass) };
+  }
+  /** and now it is in use, and you are in it */
+  function take(K) { clear(); drop(); B?.dispose(); glass?.dispose(); steel.dispose(); ({ B, glass, steel, group } = K); of = K.id; held = null; key = `${of}|roam |0`; if (!group.parent) scene.add(group); }
   function build(S, race) {
     clear(); sheetOf();
     const Q = structBatch(), T = signBatch(), uv = B.uv, r = S.route, M = getMap(mapId), dir = r?.back ? -1 : 1;
-    if (S.roam) for (const g of GATES[mapId]) { const m = M.main; if (held && within(g.s)) continue; if (g.s > 5) arch(Q, T, m, g.s, uv[`gate-${g.route}`], { color: GATE, high: 6, both: true, board: 1 }); across(Q, m, g.s, false, GATE); } // the full lap starts under the arch that always stands there, with its name on
+    if (S.roam) for (const g of GATES[mapId]) { if (!held || !within(g.s)) gate(Q, T, uv, M.main, g); }
     else if (race) {
       if (r?.loop) looped(Q, T, uv, M, r); else shutEdges(M, M.widths(M.branches.map((b) => b.id)), M.widths(r ? r.ways || [] : M.branches.filter((b) => !b.back).map((b) => b.id)), dir, (pts, sd) => barrier(Q, T, uv, pts, sd));
       if (r) {
@@ -132,6 +141,7 @@ export function createRaces(scene) {
     }
   }
   return {
+    pack, take,
     /** once a frame. Builds only when something has changed: the map, the race, or free drive */
     update(S, play) {
       const r = play && S.roam ? stands(S) : null; if (r !== held) { held = r; if (r) lane(r); else drop(); } if (bars) bars.visible = shutNow() === held;

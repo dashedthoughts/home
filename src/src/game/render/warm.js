@@ -93,6 +93,11 @@ export function createWarm(renderer, scene, camera) {
     if (!rush.length) return; rush.sort((a, b) => b[0] - a[0]);
     while (dock.sent - from < bytes) { if (cur) { piece(); continue; } const o = rush.pop()?.[1]; if (!o) break; const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) continue; if (dock.has(o) && r.k.every((k) => k.put || k.state < 2)) { across(o, r); continue; } cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; }
   }
+  /** the dented form of your car, put on by a blow before it was across, or with half of it on its way: all of it goes now, whatever it costs, or the car is gone from the picture until the rest has come */
+  function worn() {
+    if (!late.size) return; let o = null; for (const q of late) if (q.geometry.userData.worn && q.visible) { o = q; break; } if (!o) return;
+    while (cur) piece(); const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) return; cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; while (cur) piece();
+  }
   /** materials that hang on no object: the passes of post.js */
   const passes = (list) => list.map((m) => { const o = new THREE.Mesh(quad, m); o.userData.post = true; return kindOf(o, m); }), quad = new THREE.PlaneGeometry(2, 2);
   const want = (list) => { const l = new Set(); for (const o of list) { if (!recs.has(o)) meet(o); for (const k of recs.get(o).k) l.add(k); } send([...l]); };
@@ -123,7 +128,7 @@ export function createWarm(renderer, scene, camera) {
     /** the shaders of everything else, a few milliseconds at a time, never more than some in the card's hands. all = no more patience. True when all of them are built */
     more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
-    look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); urgent(bytes); },
+    look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); worn(); urgent(bytes); },
     counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size }),
     dispose() { quad.dispose(); dock.dispose(); kinds.clear(); late.clear(); wishes.clear(); },
   };

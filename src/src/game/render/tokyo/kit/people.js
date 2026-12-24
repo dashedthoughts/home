@@ -31,16 +31,16 @@ function* poseSteps(level) {
   for (const [k, name] of NAMES.entries()) {
     const c = CAST[name]; let bike = null;
     for (let f = 0; f < FRAMES; f++) {
-      if (f % 2 === 0) yield;
+      yield;
       if (c.bike && f) { const w = verts * 4; pos.copyWithin((k * FRAMES + f) * w, k * FRAMES * w, (k * FRAMES + 1) * w); nor.copyWithin((k * FRAMES + f) * w, k * FRAMES * w, (k * FRAMES + 1) * w); continue; }
       const parts = c.bike ? (bike ||= bicycle()) : figure(c.s, c.p(f / FRAMES)), used = { C: 0, A: 0, B: 0, H: 0 }; P.fill(0); N.fill(0);
       for (const p of parts) {
         if (used[p.cls] >= L.n[p.cls]) { used[p.cls]++; continue; }
-        const id = start[p.cls] + used[p.cls]++, [cl, s0] = slots[id], [R, S] = L.g[cl]; sample(p, R, S, P, N, s0);
+        const id = start[p.cls] + used[p.cls]++, [cl, s0] = slots[id], [R, S] = L.g[cl]; sample(p, R, S, P, N, s0); if (id % 6 === 5) yield;
         if (!f) { const o = (k * W + id) * 4; inf[o] = p.slot; inf[o + 1] = p.kind; inf[o + 2] = 1; }
       }
       if (!f && parts.phone) inf.set(parts.phone, (k * W + W - 1) * 4);
-      const o0 = (k * FRAMES + f) * verts * 4; for (let v = 0; v < verts; v++) { const o = o0 + v * 4, q = v * 3; pos[o] = half(P[q]); pos[o + 1] = half(P[q + 1]); pos[o + 2] = half(P[q + 2]); nor[o] = N[q] * 127 + 128; nor[o + 1] = N[q + 1] * 127 + 128; nor[o + 2] = N[q + 2] * 127 + 128; nor[o + 3] = f % 2 ? nor[o + 3 - verts * 4] : parts.bones ? hidden(parts.bones, P[q], P[q + 1], P[q + 2], N[q], N[q + 1], N[q + 2]) * 255 : 255; }
+      const o0 = (k * FRAMES + f) * verts * 4; for (let v = 0; v < verts; v++) { if (v % 600 === 599) yield; const o = o0 + v * 4, q = v * 3; pos[o] = half(P[q]); pos[o + 1] = half(P[q + 1]); pos[o + 2] = half(P[q + 2]); nor[o] = N[q] * 127 + 128; nor[o + 1] = N[q + 1] * 127 + 128; nor[o + 2] = N[q + 2] * 127 + 128; nor[o + 3] = f % 2 ? nor[o + 3 - verts * 4] : parts.bones ? hidden(parts.bones, P[q], P[q + 1], P[q + 2], N[q], N[q + 1], N[q + 2]) * 255 : 255; }
     }
   }
   const tex = (d, w, h, type) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };

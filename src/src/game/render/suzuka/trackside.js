@@ -60,14 +60,14 @@ export function* buildTrackside(ctx) {
 
   yield;
   // ---- brake markers and the name of every bend
-  corners.forEach((c, i) => {
-    const slow = c.level > 1 || /130R|Turn 1$|chicane$/.test(c.name), side = -c.dir;
+  for (const [i, c] of corners.entries()) {
+    yield; const slow = c.level > 1 || /130R|Turn 1$|chicane$/.test(c.name), side = -c.dir;
     if (slow) for (const m of [150, 100, 50]) { const f = frame(c.s - m), x = f.edge(side) - side * 0.5; if (far(f.s, X.over) < 24 || corners.some((q) => q !== c && far(f.s, q.mid) < 45)) continue; const p = f.at(x, 1.75); panel(G.at(p[0], p[2]), signs.uv[`m${m}`], ...p, 1.5, 1, f.h, 0.7); beam(S.at(p[0], p[2]), ...f.at(x, 0), ...f.at(x, 1.3), 0.1, STEEL); }
-    const f = frame(c.s - 4), x = f.edge(side) + side * 1.2, p = f.at(x, 6.3), b = S.at(p[0], p[2]); if (far(f.s, X.over) < 26) return;
+    const f = frame(c.s - 4), x = f.edge(side) + side * 1.2, p = f.at(x, 6.3), b = S.at(p[0], p[2]); if (far(f.s, X.over) < 26) continue;
     panel(G.at(p[0], p[2]), signs.uv[`c${i}`], ...p, 7.2, 2.14, f.h - side * 0.24, 1.15); for (const u of [-2.6, 2.6]) beam(b, p[0] + Math.cos(f.h) * u, p[1] - 8, p[2] + Math.sin(f.h) * u, p[0] + Math.cos(f.h) * u, p[1] - 1, p[2] + Math.sin(f.h) * u, 0.16, STEEL);
     // lit arrows round the outside of the slow ones
     if (c.level > 1 && !calls.list.some((q) => q.arrow && q.near > c.s && q.near < c.end + 60)) { const pc = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid); for (let s = pc.s0 + 14; s < pc.s1 - 4; s += 19) { const q = frame(s), xx = q.edge(side) + side * 0.1, w = q.at(xx, 2.1), uv = signs.uv.arrow; panel(G.at(w[0], w[2]), c.dir > 0 ? uv : [uv[2], uv[1], uv[0], uv[3]], ...w, 5.4, 1.35, q.h - side * 0.75, 1.5); } }
-  });
+  }
 
   // ---- marshal posts: a hut, a lamp panel. Green all night, red until the lights go out
   const posts = []; for (let s = 70; s < LAP_LENGTH - 20; s += 236) { const side = frame(s).k > 0.002 ? -1 : 1; if (inPit(s, side) || far(s, X.over) < 40) continue; const f = frame(s), x = f.edge(side) + side * 2, p = f.at(x, 0), b = S.at(p[0], p[2]); if (land.out(p[0], p[2]) < 0.4) continue;
@@ -79,7 +79,7 @@ export function* buildTrackside(ctx) {
 
   yield;
   // ---- the masts that make it day down here
-  const heads = []; for (let k = 0; k * 60 < LAP_LENGTH - 20; k++) { const s = k * 60, side = k % 2 ? 1 : -1, f = frame(s); let d = inPit(s, side) ? 34 : 4.5; if (stands.some((z) => z.side === side && far(s, z.mid) < z.half + 8)) d = 20; const x = f.edge(side) + side * d, p = f.at(x, 0); if (land.out(p[0], p[2]) < 1.5 || far(s, X.over) < 30 || calls.quiet(s) || calls.list.some((c) => Math.hypot(c.x - p[0], c.z - p[2]) < 70)) continue; // nor any that would shine beside a sign that calls
+  const heads = []; for (let k = 0; k * 60 < LAP_LENGTH - 20; k++) { if (k % 8 === 7) yield; const s = k * 60, side = k % 2 ? 1 : -1, f = frame(s); let d = inPit(s, side) ? 34 : 4.5; if (stands.some((z) => z.side === side && far(s, z.mid) < z.half + 8)) d = 20; const x = f.edge(side) + side * d, p = f.at(x, 0); if (land.out(p[0], p[2]) < 1.5 || far(s, X.over) < 30 || calls.quiet(s) || calls.list.some((c) => Math.hypot(c.x - p[0], c.z - p[2]) < 70)) continue; // nor any that would shine beside a sign that calls
     const b = S.at(p[0], p[2]), t = f.at(x, 24), y0 = Math.min(land.at(p[0], p[2]), p[1]) - 1; beam(b, p[0], y0, p[2], ...t, 0.42, [0.09, 0.092, 0.102]); box(b, mat(...f.at(x - side * 0.4, 24.4), 0.7, 2.6, 6, f.h), [0.05, 0.05, 0.06]);
     for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) box(b, mat(...f.at(x - side * 0.85, 23.5 + r * 0.85, -2.1 + j * 1.4), 0.2, 0.6, 1.1, f.h), [1, 1, 1], 0.95); heads.push(f.at(x - side * 1.2, 24.4)); }
   const gl = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowMaterial({ gain: 0.42 }), heads.length * 2), cc = new THREE.Color(); heads.forEach((p, i) => { gl.setMatrixAt(i * 2, m.makeScale(15, 15, 15).setPosition(...p)); gl.setColorAt(i * 2, cc.setRGB(0.85, 0.92, 1)); gl.setMatrixAt(i * 2 + 1, m.makeScale(46, 46, 46).setPosition(p[0], p[1] - 4, p[2])); gl.setColorAt(i * 2 + 1, cc.setRGB(0.05, 0.058, 0.075)); }); gl.frustumCulled = false; add(gl); void lite;
