@@ -264,11 +264,11 @@ export function* buildStreets(ctx) {
   yield;
   { const m = yield* mergeSteps(parts, { cell: 148 }); for (const e of [...m.meshes, ...m.rest]) { const s = e.geometry.boundingSphere, soft = e.renderOrder > 0; e.matrixAutoUpdate = false; yard.thing(e, { x: s.center.x, z: s.center.z, r: s.radius, far: soft ? 280 : e.userData.kit === 'east' ? 300 : 400, mfar: soft ? 0 : 110 }); } }
   yield;
-  for (const e of floor.meshes()) { const s = e.geometry.boundingSphere; yard.thing(e, { x: s.center.x, z: s.center.z, r: s.radius, far: 420, mfar: 0, mirror: false, floor: true }); }
+  for (const e of floor.meshes()) { e.userData.tiled = true; const s = e.geometry.boundingSphere; yard.thing(e, { x: s.center.x, z: s.center.z, r: s.radius, far: 420, mfar: 0, mirror: false, floor: true }); }
   yield;
   { // furniture, by neighbourhood; trees cost the most, so they keep to the middling model
     const cells = new Map(); for (const i of items) { const c = `${Math.floor(i.x / 100)},${Math.floor(i.z / 100)}`; if (!cells.has(c)) cells.set(c, []); cells.get(c).push(i.abs || i.kind === 'cables' ? { ...i, x: 0, z: 0, y: 0 } : i); }
-    for (const [c, list] of cells) { yield; const g = makeClutter({ quality: q === 'high' ? 'mid' : 'low', items: list, seed: c.length + list.length, cell: 1e6 }); for (const m of [...g.group.children]) { g.group.remove(m); const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); yard.thing(m, { x: s.center.x, z: s.center.z, r: s.radius, far: 300, mfar: m.renderOrder > 0 ? 0 : 70 }); } }
+    for (const [c, list] of cells) { yield; const g = makeClutter({ quality: q === 'high' ? 'mid' : 'low', items: list, seed: c.length + list.length, cell: 1e6 }); for (const m of [...g.group.children]) { g.group.remove(m); m.userData.tiled = true; const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); yard.thing(m, { x: s.center.x, z: s.center.z, r: s.radius, far: 300, mfar: m.renderOrder > 0 ? 0 : 70 }); } }
   }
   ctx.signs = lamps.slice(); // a car passing them wears their light, see signsBy in ../world.js
   const wet = groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });

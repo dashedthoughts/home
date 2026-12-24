@@ -8,6 +8,7 @@ import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named, only } 
 import { buildTrack, trackLight, waterGeometry, groundMask } from './track3d.js';
 import { atlasSteps, buildCity } from './city.js';
 import { buildLinks } from './links.js';
+import { bundle, lookAll } from './bundle.js';
 import { dockOf, matsOf, texturesOf } from './dock.js';
 
 const col = (h) => new THREE.Color(h), RED = col('#ff1420'), WARM = col('#fff0d8');
@@ -36,7 +37,10 @@ function* build(P, lite, quality) {
   const atlas = yield* named('signs', atlasSteps(lite, mapId)); P.textures.push(atlas.tex);
   const S = structBatch(), F = facadeBatch(), G = signBatch();
   yield* named('road', buildTrack(S, G, atlas, (m) => { add(m); if (m.userData.cone) { P.cones = m; hideInMirror.push(m); } if (m.userData.road) { hideInMirror.push(m); statics.push(m); } if (m.userData.race) P.race = m; }));
+  const roads = root.children.filter((m) => m.userData.road);
+  const together = function* (list) { P.bundles.push(...(yield* bundle(list, (m) => { root.add(m); }))); }, tilesOf = (g) => { const l = []; g.traverse((m) => { if (m.userData.static || m.userData.tiled) l.push(m); }); return l; };
   const city = yield* named('city', buildCity({ S, F, G, atlas, add, addStatic, addBatch, detail: 1, lite, phone: isPhone(), quality, acts: !lite && !P.one })); P.tick = city.tick; P.city = city; if (city.air) P.textures.push(city.air.tex);
+  if (city.yard) yield* named('bundles', together(roads));
   const signs = () => { if (!city.signs) return; P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } }; if (!city.more) signs(); // what a passing car can see itself lit by
   if (linksOpen) P.shut = yield* named('links', buildLinks({ S, add, addBatch, ground: city.ground || (() => GROUND.y) }));
   const water = add(new THREE.Mesh(waterGeometry(), waterMaterial(city.glints))); water.frustumCulled = false; hideInMirror.push(water); yield 'water';
@@ -58,11 +62,12 @@ function* build(P, lite, quality) {
     const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); P.half = true; yield 'half';
     on = P.rest; root.add(P.rest, P.old); yield* city.more(); for (const [b, m] of waiting) { yield* named('tiles', b.sofar(m, addStatic, away)); b.cells.clear(); } away(P.beacons); P.beacons = beacons(); yield; signs(); yield; P.glow = city.glow(); yield; P.rest.updateMatrixWorld(true);
   }
+  if (city.yard) yield* named('bundles', together(city.more ? tilesOf(P.rest) : tilesOf(root)));
   if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands
 }
 
 export function createPlace(id, lite, quality = 'high') {
-  const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
+  const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
   let what = ''; const step = () => within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return (P.made = r.done); } finally { only(null); } });
   function* gpu(renderer, camera, stage) {
@@ -101,10 +106,10 @@ export function createPlace(id, lite, quality = 'high') {
       };
     },
     /** it comes into view */
-    enter(scene) { scene.add(P.root); trackLight(); setAir(P.city.air); const f = P.city.before || []; scene.onBeforeRender = (gl, _s, cam) => { for (const g of f) g(gl, cam); }; },
+    enter(scene) { scene.add(P.root); trackLight(); setAir(P.city.air); const f = P.city.before || []; scene.onBeforeRender = (gl, _s, cam) => { for (const g of f) g(gl, cam); lookAll(P.bundles, cam); }; },
     /** give it back to the graphics card: all of it at once, or with a number, that many things and true when there is nothing left. now = the place in use: what the two share stays */
     free(some = Infinity, now = null) {
-      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.shut.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
+      if (!gone) { P.root.removeFromParent(); gone = []; P.root.traverse((o) => { if (o.geometry) gone.push(o); }); P.root.clear(); kept = new Set(); now?.root.traverse((o) => { if (o.geometry) kept.add(o.geometry); for (const k of matsOf(o)) { kept.add(k); texturesOf(k).forEach((t) => kept.add(t)); } }); P.statics.length = P.hideInMirror.length = P.props.length = P.shut.length = P.bundles.length = 0; P.tick = () => {}; P.signsAt = P.cones = null; }
       for (let n = 0; n < some && gone.length; n++) { const m = gone.pop(); if (!kept.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); for (const k of matsOf(m)) if (!kept.has(k)) { for (const t of texturesOf(k)) if (!kept.has(t)) t.dispose(); k.dispose(); } }
       if (gone.length) return false; for (const x of P.textures) x.dispose(); P.textures.length = 0; P.city.forget?.(); P.city = {}; return true;
     },
