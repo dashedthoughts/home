@@ -551,7 +551,7 @@ export default function Shell() {
       {bench && phase === 'garage' && <section className="rl-more" aria-label="Tune the car"><header><h2>Tune</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setBench(false)}>×</button></header>{hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}<Tune tune={cfg.tune} onChange={(tune) => update({ tune })} /></section>}
       {panel === 'map' && <WorldMap duel={phase === 'race' && duel ? duel.route : null} diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}
       {panel === 'races' && phase === 'garage' && race && <RaceMenu cfg={cfg} metric={metric} onGo={(r) => pickRace(r, true)} onClose={(r) => pickRace(r, false)} />}
-      {panel === 'photo' && <PhotoRoom game={game} garage={phase === 'garage'} end={phase === 'end'} back={from0} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} />}
+      {panel === 'photo' && <PhotoRoom game={game} garage={phase === 'garage'} end={phase === 'end'} back={from0 === 'Pause' || from0 === 'Results' ? 'Back' : from0} touch={touch} calm={cfg.effects === 'reduced'} onClose={drop} />}
       {panel === 'garage' && phase === 'race' && (
         <section className="rl-stop" role="dialog" aria-modal="true" aria-label="Garage">
           <h2>Garage</h2><p>{car.blurb}</p>
