@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { Prop, LIFE, STREET, SIGNAL, SIG, signal, propMaterial, dice, rgb, count } from './life-lib.js';
 import { sheet } from './clutter-art.js';
+import { finish } from '../../batch.js';
 
 /** the rotation that faces the way a track heading points (0 = -z, clockwise) */
 export const heading = (h) => Math.PI - h;
@@ -223,16 +224,19 @@ const softOf = (k) => { const m = new THREE.Mesh(k.fineGeometry(), fineM ||= fin
 /** halos, pools, shades, wires and sparks for some other part: fill(kit) draws them, back comes one mesh */
 export function softMesh(fill, quality = 'high') { const k = new Kit(quality); fill(k); return k.f.n ? softOf(k) : null; }
 
-export function makeClutter({ items = [], quality = 'high', seed = 1, cell = 90 } = {}) {
+export const makeClutter = (o) => finish(clutterSteps(o));
+/** the same a few things at a time, for a map that is built while somebody drives */
+export function* clutterSteps({ items = [], quality = 'high', seed = 1, cell = 90 } = {}) {
   const art = sheet(); solidM ||= propMaterial(art.tex); steamM ||= steamMaterial();
   const group = new THREE.Group(); group.name = 'clutter'; const ids = {}, cells = new Map();
   for (const o of items) if (o.kind === 'pole' && o.id) ids[o.id] = { x: o.x || 0, y: o.y || 0, z: o.z || 0, h: o.h || 0, H: o.H ?? 11.2 };
-  items.forEach((o, i) => {
-    const f = ITEMS[o.kind]; if (!f) return; const p = o.kind === 'cables' ? ids[o.from] || { x: 0, z: 0 } : o, key = `${Math.round((p.x || 0) / cell)},${Math.round((p.z || 0) / cell)}`; if (!cells.has(key)) cells.set(key, new Kit(quality));
+  for (const [i, o] of items.entries()) {
+    const f = ITEMS[o.kind]; if (!f) continue; const p = o.kind === 'cables' ? ids[o.from] || { x: 0, z: 0 } : o, key = `${Math.round((p.x || 0) / cell)},${Math.round((p.z || 0) / cell)}`; if (!cells.has(key)) cells.set(key, new Kit(quality));
     const k = cells.get(key); k.r = dice(seed * 131 + (o.seed ?? i) * 7 + 1); if (o.kind === 'cables') f(k, o, ids); else k.b.at(o.x || 0, o.y || 0, o.z || 0, o.h || 0, () => { f(k, o); const s = STAND[o.kind]; if (s) k.shade(0, 0, s[0], s[1], 0.75); }, 0, 0, o.s || 1);
-  });
+    yield;
+  }
   for (const k of cells.values()) {
-    if (k.b.v) group.add(new THREE.Mesh(k.b.geometry(), solidM));
+    yield; if (k.b.v) group.add(new THREE.Mesh(k.b.geometry(), solidM));
     if (k.f.n) group.add(softOf(k));
     if (k.puffs.length) {
       const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(k.puffs.flatMap((p) => p.slice(0, 4))), 4)); g.setAttribute('iQ', new THREE.InstancedBufferAttribute(new Float32Array(k.puffs.flatMap((p) => p.slice(4))), 4)); g.instanceCount = k.puffs.length;

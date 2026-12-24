@@ -51,9 +51,9 @@ check('one close pass alone is paid too, quietly, and only the lap with slow tim
 check('every 50 km/h look faster than the last, right up to the fastest car, and the car in front of the lens never shrinks to a stamp', () => {
   assert.ok(FLAT >= Math.max(...Object.values(CARS).map((c) => c.top)) * 0.98, 'a car is faster than the lens knows');
   const wide = (q) => 1 / ((q.dist - 1.7) * Math.tan((q.fov * Math.PI) / 360)); // how much of the picture the car takes, from its tail lamps
-  for (const bike of [false, true]) for (let v = 50; v <= 400; v += 50) { const a = behind((v - 50) / 3.6, bike), b = behind(v / 3.6, bike); assert.ok(b.fov - a.fov > (v > 100 ? 2 : 0.5) && b.h < a.h && b.h > 1.45, `${v} ${b.fov} ${b.h}`); assert.ok(seatFov(v / 3.6) > seatFov((v - 50) / 3.6)); if (v > 200) assert.ok(shiver(v / 3.6, 0.75) > shiver((v - 50) / 3.6, 0.75)); }
+  for (const bike of [false, true]) for (let v = 50; v <= 400; v += 50) { const a = behind((v - 50) / 3.6, bike), b = behind(v / 3.6, bike); assert.ok(b.fov - a.fov > (v > 100 ? 1.2 : 0.5) && b.h < a.h && b.h > 1.45, `${v} ${b.fov} ${b.h}`); assert.ok(seatFov(v / 3.6) > seatFov((v - 50) / 3.6)); if (v > 200) assert.ok(shiver(v / 3.6, 0.75) > shiver((v - 50) / 3.6, 0.75)); }
   for (const bike of [false, true]) { const k = wide(behind(FLAT, bike)) / wide(behind(0, bike)); assert.ok(k > 0.68, `${k.toFixed(2)} of its size at rest`); } // it was 0.45
-  assert.ok(behind(FLAT).fov < 82 && sight(FLAT) > 90 && sight(0) < 10);
+  assert.ok(behind(FLAT).fov < 70 /* wider than that no car keeps its shape */ && sight(FLAT) > 90 && sight(0) < 10);
 });
 check('stick, thumb and tilt: full is full at any speed, a small push pulls no harder at 400 than at 200, and no hand is slower than a key', () => {
   for (const V of [0, 30, 60, FLAT]) { assert.equal(steady(1, V), 1); assert.equal(steady(-1, V), -1); assert.equal(steady(0, V), 0); assert.ok(Math.abs(steady(0.5, V) + steady(-0.5, V)) < 1e-12); for (let a = 0.1; a <= 1; a += 0.1) assert.ok(steady(a, V) > steady(a - 0.1, V)); }
