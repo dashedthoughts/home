@@ -153,8 +153,10 @@ export function createRedline(canvas, opts = {}) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
       case 'nearmiss': audio?.sfx('nearmiss'); break;
-      case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.sev); rumble(e.sev, 90 + 200 * e.sev); break;
-      case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.sev * 0.8); rumble(e.sev, 80 + 160 * e.sev); break;
+      case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 90 + 200 * e.sev); break;
+      case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 80 + 160 * e.sev); break;
+      case 'clash': world.burst('clash', 0, { ...e, S }); { const g = Math.abs(e.s - (S.pi ? S.bs : S.d)); if (g < 90) audio?.sfx('crash', e.sev * 0.8 * (1 - g / 100), e.mat); } break;
+      case 'land': audio?.sfx('thump'); rumble(0.4, 90); break;
       case 'smash': world.burst('smash', 0, { S }); audio?.sfx('wood'); rumble(0.5, 120); break;
       case 'shift': audio?.sfx(e.up ? (e.grade === 'perfect' && cfg.gears === 'manual' ? 'perfect' : 'shift') : 'pop'); break;
       case 'purge': case 'clutch': case 'chain-lost': audio?.sfx(e.type); break;
@@ -165,8 +167,8 @@ export function createRedline(canvas, opts = {}) {
       case 'heat': if (e.level > 1) radio?.cue('heat'); break;
       case 'radio': radio?.radio(e.text, e.dur, e.who); break;
       case 'unseen': case 'found': case 'spiked': radio?.cue(e.type); break;
-      case 'unit-wall': case 'unit-hit': world.burst('police', 0, { ...e, S }); if (Math.abs((S.cops.find((u) => u.id === e.id)?.d ?? 1e9) - S.d) < 60) audio?.sfx('crash', e.sev * 0.5); break;
-      case 'takedown': world.burst('police', 0, { ...e, S }); if (e.mine) { radio?.cue('takedown'); audio?.sfx('crash', 1); rumble(1, 320); } break;
+      case 'unit-wall': case 'unit-hit': world.burst('police', 0, { ...e, S }); if (Math.abs((S.cops.find((u) => u.id === e.id)?.d ?? 1e9) - S.d) < 60) audio?.sfx('crash', e.sev * 0.5, e.mat); break;
+      case 'takedown': world.burst('police', 0, { ...e, S }); if (e.mine) { radio?.cue('takedown'); audio?.sfx('crash', 1, 'car'); rumble(1, 320); } break;
       case 'released': case 'duel-again': post.lens.uFade.value = 1; world.recut(); break; // a blink, and the road is yours again
       case 'breakout': audio?.sfx('slip'); break;
       case 'escaped': case 'overtake': audio?.sfx('split'); break;
@@ -247,7 +249,7 @@ export function createRedline(canvas, opts = {}) {
     if (!audio || sim.mode !== 'play') return;
     const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom' || fx.view === 'photo') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
-    audio.drive({ rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, wall: S.wall && B.V > 5, siren: 0, bike: !!S.car.bike });
+    audio.drive({ rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, bike: !!S.car.bike });
     audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 78), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car
@@ -260,7 +262,7 @@ export function createRedline(canvas, opts = {}) {
     if (radioInfo.state !== 'playing') bandsOut.fill(0); else if (fx.cam === 'cockpit') { if (yt) dance(bandsOut, performance.now() / 1000); else R.levels(bandsOut); }
     world.setRadio(radioInfo);
   }
-  const rate = (S) => (S.slow > 0 ? 0.3 : 1);
+  const rate = (S) => (fx.pace = 1 - 0.7 * Math.min(1, Math.max(0, S.slow || 0) / 0.09)); // a truly bad one: time holds its breath, and lets go again
   function advanceSim(dt) { if (fx.view === 'showroom' || fx.view === 'photo' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
   let laying = null; // another map, being laid from the menu
@@ -351,7 +353,7 @@ export function createRedline(canvas, opts = {}) {
     photo(p) { if (!p) { if (fx.view === 'photo') api.setView('chase'); return; } if (fx.view !== 'photo') { audio?.quiet(); radio?.quiet(); clearInput(); } fx.photo = p; fx.view = 'photo'; },
     /** what is on the screen now, as a picture file */
     picture() { draw(1e-4); return new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.94)); },
-    setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(); if (stillNow() && !running) still(); },
+    setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m);
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }

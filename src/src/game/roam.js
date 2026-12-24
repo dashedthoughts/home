@@ -33,7 +33,7 @@ export function createRoam(ctx) {
     const k = kind(D.slow); const lane = -dir * (D.slow ? (rnd() < 0.55 ? 0.28 : 0.68) : rnd() < 0.5 ? 0.25 : 0.75);
     if (S.cars.some((c) => Math.abs(c.d - at) < (c.f * lane > 0 && Math.abs(c.f - lane) < 0.2 ? 24 : 9))) return false;
     ctx.addCar(at, lane, k, (D.slow ? 8.5 : 21) + rnd() * (D.slow ? 5 : 7) - (k === 'truck' ? (D.slow ? 1 : 3) : 0), dir);
-    if (D.slow) { const c = S.cars[S.cars.length - 1]; if (k === 'truck' && rnd() < 0.7) c.look = 'bus'; else if (k === 'sedan' && rnd() < 0.7) c.look = 'cab'; } // in town every second car is for hire
+    if (D.slow) { const c = S.cars[S.cars.length - 1]; if (k === 'truck' && rnd() < 0.7) { c.look = 'bus'; [c.w, c.l, c.mass] = ctx.sizes.bus; } else if (k === 'sedan' && rnd() < 0.7) c.look = 'cab'; } // in town every second car is for hire
     return true;
   }
   /** the roads between the maps are not empty either: somebody every hundred metres or so, both ways. They come and go round the bends of the tunnel, where nobody sees it */
@@ -61,6 +61,7 @@ export function createRoam(ctx) {
     want = Math.min(want, ctx.laneSpeed(R.d) * 0.8);
     for (const c of S.cars) { const g = (c.d - R.d) * D; if (g > 0 && g < 30 && Math.abs(c.x - R.x) < 2.1) want = Math.min(want, Math.max(0, c.V * D - 1)); }
     { const g = (S.d - R.d) * D; if (!S.pi && g > 0 && g < 22 && Math.abs(S.x - R.x) < 2.2) want = Math.min(want, Math.max(0, S.B.V * D - 1)); }
+    if (R.loose > 0 && ctx.spun(R, dt)) return;
     if (R.hit > 0) { R.hit -= dt; want *= 0.7; }
     R.brake = want < v - 1; v = Math.max(0, v + clamp(want - v, -12 * dt, 7 * dt)); R.V = v * D;
     const lane = (D > 0 ? -W.bl : W.br) * 0.5; R.vx += (clamp((lane - R.x) * 0.8, -2.4, 2.4) - R.vx) * (1 - Math.exp(-dt * 4)); R.x += R.vx * dt; R.tx = R.x; R.beta *= Math.exp(-dt * 3); R.yaw += R.yawR * dt; R.yawR += (-26 * R.yaw - 8 * R.yawR) * dt; R.roll *= Math.exp(-dt * 5); R.d += R.V * dt;

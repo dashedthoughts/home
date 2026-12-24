@@ -9,7 +9,7 @@
 // cops[] (every car, with role, job, pi, bs, d, x, B), strips[] (spikes), closure (the road block ahead), heli, radio, flat, slow, takedowns.
 import * as TRACK from './track/circuit.js';
 import { stepBody, freshBody, gripAt, stopAt, gearTop, wheelFor, setTravel, nudge } from './physics.js';
-import { box, boxOf, boxBack, strike, rail, scrape, edgeSlope, way } from './hits.js';
+import { box, boxOf, boxBack, bodyBox, bodyBack, strike, wall, shaken, scrape, skid, jar, edgeSlope, way, FACE, GRAB } from './hits.js';
 import { LIVERIES } from './config.js';
 import { RADIO, CAPTAIN, colourWord, placeWord, speak } from './radio.js';
 
@@ -181,7 +181,7 @@ export function createPolice(ctx) {
   /** somebody knocked it since last time */
   function take(u) {
     const B = u.B; if (u.V !== u.V0 || u.vx !== u.vx0) { const dv = Math.hypot(u.V - u.V0, u.vx - u.vx0); setTravel(B, u.V, u.vx); if (u.job === 'parked' && dv > 2) u.job = u.role === 'heavy' ? 'tail' : 'shoved'; }
-    if (u.yawR) { nudge(B, clamp(u.yawR, -4, 4)); u.yawR = 0; }
+    if (u.yawR) { nudge(B, clamp(u.yawR, -6, 6)); u.yawR = 0; }
   }
   /** the fastest this car can go here */
   function limit(u) {
@@ -219,25 +219,27 @@ export function createPolice(ctx) {
     inp.boost = u.boost > 0.1 && ov < -6 && Math.abs(ahead) < 0.004 && lead(u) < -25;
   }
   /** the same walls you have, and the same price */
-  function fence(u, dt) {
-    const B = u.B, head = B.phi + B.beta, half = u.W / 2 + Math.abs(Math.sin(head)) * u.Ln * 0.36, right = P.wr + TRACK.WALL - half, left = -(P.wl + TRACK.WALL - half);
-    let side = 0; if (u.x > right) { u.x = right; side = 1; } else if (u.x < left) { u.x = left; side = -1; }
-    u.scrape = side; if (u.job === 'parked') return; if (!side) { scrape(B, dt); return; }
-    const into = rail(B, side, edgeSlope(u.pi, place(u), side, false), dt); scrape(B, dt);
-    if (into > 5 && S.time - (u.wallT || -9) > 0.3) { const sev = clamp(into / 20, 0, 1); u.wallT = S.time; emit({ type: 'unit-wall', id: u.id, sev, side }); hurt(u, into > 7 ? (into - 7) * 0.05 : 0, sev, 'wall'); }
+  function fence(u, dt = 0) {
+    take(u); const B = u.B; if (dt) { sample(TRACK.paths[u.pi], place(u), P); u.scrape = 0; } u.pin = 0; const E = dt ? P : sample(TRACK.paths[u.pi], place(u), W), R = E.wr + (E.gr || 0) + FACE, L = E.wl + (E.gl || 0) + FACE, side = u.x > (R - L) / 2 ? 1 : -1, b = bodyBox(B, bA, place(u), u.x, u.Ln, u.W), vs = b.vs, vx = b.vx, sa = b.s, into = wall(b, side, side > 0 ? R : L, edgeSlope(u.pi, place(u), side), GRAB.stone);
+    if (into === null) { if (dt && u.job !== 'parked') scrape(B, dt); return false; }
+    if (!u.out) b.r = B.r + (b.r - B.r) * 0.5; /* they are trained for this */ u.x = b.x; u.pin = u.scrape = side; bodyBack(B, b); shaken(B, side, into); const dv = Math.hypot(b.vs - vs, b.vx - vx); if (dv > 3) { jar(u, b.h, b.vs - vs, b.vx - vx, b.m); u.daze = Math.max(u.daze || 0, clamp((dv - 3) * 0.05, 0, 0.7)); } if (dt) { scrape(B, dt); const h = wrapA((u.dir > 0 ? 0 : PI) - B.phi - B.beta); if (!u.out && u.job !== 'parked' && u.aimV > 6 && Math.abs(B.V) < 2.5 && Math.abs(h) > 0.2) B.phi = wrapA(B.phi + Math.sign(h) * 2.2 * dt); } show(u); // nose in a wall: round it comes
+    if (dv > 4 && S.time - (u.wallT || -9) > 0.3) { const sev = clamp(dv / 20, 0, 1); u.wallT = S.time; emit({ type: 'unit-wall', id: u.id, sev, side, ds: way.cs, x: b.x + way.cx, s: sa, pi: u.pi, ns: way.ns, nx: way.nx, slip: way.slip, mat: 'stone' }); hurt(u, dv > 7 ? (dv - 7) * 0.05 : 0, sev, 'wall'); }
+    return true;
   }
   function roll(u, dt) {
     const B = u.B, p = TRACK.paths[u.pi]; sample(p, place(u), P);
     if (u.job === 'parked' && Math.abs(B.V) < 0.05) { B.V = 0; return; }
     const wet = S.wetNow && !inTunnel(u.pi, place(u)), W8 = ctx.weather();
-    env.grip = u.eg = (wet ? W8.grip : 1) * (u.pi && !TRACK.ways[u.pi - 1].link ? 1.5 : 1) * (u.flat ? 0.6 : 1); env.brake = wet ? W8.brake : 1; env.k = P.k; env.x = u.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * TRACK.rise(p, place(u)); env.wet = wet; env.kerb = u.x > P.wr - 0.9 || u.x < -(P.wl - 0.9);
+    if (u.daze > 0) u.daze -= dt;
+    env.grip = u.eg = (u.daze > 0 ? 0.5 : 1) * (wet ? W8.grip : 1) * (u.pi && !TRACK.ways[u.pi - 1].link ? 1.5 : 1) * (u.flat ? 0.6 : 1); env.brake = wet ? W8.brake : 1; env.k = P.k; env.x = u.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * TRACK.rise(p, place(u)); env.wet = wet; env.kerb = u.x > P.wr - 0.9 || u.x < -(P.wl - 0.9);
     const g = -lead(u); env.draft = g > 100 && !u.leave ? TOW : 0; env.boost = u.boost; env.canBoost = u.boost > 0;
     drive(u, dt); env.grip = u.eg; ev.shift = 0;
-    if (u.out && Math.abs(B.V) < 12) u.loose = true;
-    if (u.loose || (u.job === 'parked' && Math.abs(B.V) > 0.3)) { /* a parked one that is being pushed rolls: with its brakes on, no real engine moves it */ const q = Math.exp(-dt * 2); B.beta = wrapA(B.beta + B.r * dt); B.r *= q; B.pitch *= q; B.roll *= q; B.heave *= q; const f = (2.5 + 4.5 * clamp((Math.abs(B.V) - 3) / 9, 0, 1)) * dt; B.V -= clamp(B.V, -f, f); } // nobody at the wheel: it rolls and scrapes to rest whichever way it was pushed
+    if (u.out) u.loose = true;
+    if (u.loose) { const b = bodyBox(B, bA, 0, u.x, u.Ln, u.W), q = Math.exp(-dt * 3), h = b.h; skid(b, dt, P.k, 0.85, Math.hypot(b.vs, b.vx) > 3 ? 0.6 : 0.3); setTravel(B, b.vs, b.vx); B.beta = wrapA(B.beta + b.h - h); B.r = b.r; B.pitch *= q; B.roll *= q; B.heave *= q; } // nobody at the wheel: it slides and scrapes to rest whichever way it was pushed
+    else if (u.job === 'parked' && Math.abs(B.V) > 0.3) { /* pushed, it rolls: with its brakes on, no real engine moves it */ const q = Math.exp(-dt * 2); B.beta = wrapA(B.beta + B.r * dt); B.r *= q; B.pitch *= q; B.roll *= q; B.heave *= q; const f = (2.5 + 4.5 * clamp((Math.abs(B.V) - 3) / 9, 0, 1)) * dt; B.V -= clamp(B.V, -f, f); }
     else stepBody(B, inp, env, dt, ev);
     u.brake = inp.brake > 0.25; if (B.boosting) u.boost = Math.max(0, u.boost - dt * 0.3); else if (u.role === 'elite') u.boost = Math.min(0.6, u.boost + dt * 0.04);
-    if ((u.out && !u.loose) || u.job === 'shoved') { B.V *= Math.exp(-dt * (B.V < 0 ? 5 : u.outT > 0.4 ? 0.9 : 0.25)); }
+    if (u.job === 'shoved') { B.V *= Math.exp(-dt * (B.V < 0 ? 5 : u.outT > 0.4 ? 0.9 : 0.25)); }
     const c = (Math.cos(B.phi) * B.V) / Math.max(0.35, 1 - u.x * P.k); u.x += B.V * Math.sin(B.phi) * dt;
     const L = TRACK.LAP_LENGTH;
     if (u.pi) {
@@ -535,25 +537,25 @@ export function createPolice(ctx) {
   // ---------------------------------------------------------------- metal
   /** two things that are not you: shared momentum, and whoever weighs less goes further */
   const bA = box(), bB = box();
-  function bump(a, b) {
-    const p = boxOf(a, bA), q = boxOf(b, bB), sa = p.s, sb = q.s, hit = strike(p, q, 0.2); if (hit === null) return;
-    const side = Math.abs(way.nx) > Math.abs(way.ns), ds = way.cs * 2, m1 = p.m, m2 = q.m; boxBack(a, p, sa); boxBack(b, q, sb);
-    if (hit > 1.5) { const sev = clamp(hit / (side ? 12 : 38), 0.05, 1), big = hit > (side ? 4 : 7); if (b.kind !== 'cop' && b.kind !== 'rival' && big) b.hit = b.hit || 0.001; if (b.kind === 'rival' && big) b.hit = 0.5;
-      if (big && S.time - (a.bumpT || -9) > 0.35) { a.bumpT = S.time; emit({ type: 'unit-hit', id: a.id, sev, side, ds: ds / 2, x: (a.x + b.x) / 2 }); }
-      if (big) { const q = hit * (side ? 0.03 : 0.021), r = (2 * m2) / (m1 + m2); if (a.job !== 'parked' && !(b.kind === 'cop' && a.leave)) hurt(a, Math.max(0, q * r - 0.1), sev, 'hit'); if (b.kind === 'cop') hurt(b, Math.max(0, q * (2 - r) - 0.1), sev, 'hit'); } }
+  function bump(a, b, dt) {
+    const p = boxOf(a, bA), q = boxOf(b, bB), sa = p.s, sb = q.s, v0 = p.vs, v1 = p.vx, w0 = q.vs, w1 = q.vx, hit = strike(p, q, dt); if (hit === null) return;
+    const side = Math.abs(way.nx) > Math.abs(way.ns), at = { ds: way.cs, x: p.x + way.cx, s: sa, pi: a.pi || 0, ns: way.ns, nx: way.nx, slip: way.slip, mat: 'car' }; boxBack(a, p, sa); boxBack(b, q, sb); if (hit < 0.5) return;
+    const da = Math.hypot(p.vs - v0, p.vx - v1), db = Math.hypot(q.vs - w0, q.vx - w1), sev = clamp((da + db) / 34, 0.05, 1), big = hit > (side ? 4 : 7); ctx.struck(a, da); ctx.struck(b, db); if (da > 2) jar(a, p.h, p.vs - v0, p.vx - v1, p.m); if (db > 2) jar(b, q.h, q.vs - w0, q.vx - w1, q.m);
+    if (big && S.time - (a.bumpT || -9) > 0.35) { a.bumpT = S.time; emit({ type: 'unit-hit', id: a.id, sev, side, ...at }); }
+    if (big) { const f = side ? 0.03 : 0.021; if (a.job !== 'parked' && !(b.kind === 'cop' && a.leave)) hurt(a, Math.max(0, 2 * f * da - 0.1), sev, 'hit'); if (b.kind === 'cop') hurt(b, Math.max(0, 2 * f * db - 0.1), sev, 'hit'); } // by what it took itself, so the lighter of the two is worse off
   }
   function collide(dt) {
     const C = S.posts.length ? [...S.cops, ...S.posts] : S.cops;
     for (let i = 0; i < C.length; i++) {
       const u = C[i];
-      if (u.pi === S.pi && Math.abs(lead(u)) < 10) {
+      if (u.pi === S.pi && Math.abs(lead(u)) < 12) {
         const g = lead(u), n = Math.sign(u.x - S.x) || 1, vs = S.B.V * Math.cos(S.B.phi), mine = Math.abs(g) < (S.car.l + u.l) * 0.36 ? S.B.V * Math.sin(S.B.phi) * n > -u.vx * n : g > 0 ? vs > u.V + (u.job === 'front' || u.brake ? 9 : 0) && !(u.slam > 0) : vs < -1, was = S.hits, up = !u.out && !idle(u); // who ran into whom
         const hit = contact(u, dt); if (hit > 1.2) { u.touched = S.time; if (mine) u.rammed = S.time; } H.hits += S.hits - was;
         if (hit > 3 && S.time - (u.payT || -9) > 0.5) { u.payT = S.time; if (u.closure) u.closure.touched = true; const sev = clamp(hit / 26, 0, 1); if (S.heat) { raise(mine ? (0.05 + sev * 0.26) * (0.5 + 0.5 * keen()) : 0.015); if (!(S.nick > 0)) S.bounty += 100; } hurt(u, Math.max(0, (hit - 3) * (mine ? 0.05 : 0.02) * ((2 * S.car.mass) / (S.car.mass + u.mass))), sev, 'you'); if (!S.heat && ctx.on() && up && !(S.nick > 0) && (u.leave ? mine && hit > 12 : S.chaseCd <= 0 || (mine && hit > 6))) { S.chaseCd = 0; if (S.beat === u) { S.beat = null; u.job = 'tail'; u.lights = true; } start('spotted'); } if (u.strike > 0) say('pitHit', u.name, 1); }
         if (hit > 1.5 && S.posts.includes(u) && !S.heat && ctx.on() && S.chaseCd <= 0 && !(S.nick > 0)) start('spotted', { u, d: u.d, job: 'tail' }); // you hit a policeman
       }
-      for (let j = i + 1; j < C.length; j++) if (C[j].pi === u.pi && Math.abs(C[j].d - u.d) < 9 && !(u.job === 'parked' && C[j].job === 'parked')) bump(u, C[j]);
-      if (!u.pi) { for (const o of S.cars) if (Math.abs(o.d - u.d) < 10) bump(u, o); for (const o of S.rivals) if (Math.abs(o.d - u.d) < 8) bump(u, o); } else for (const o of S.through) if (o.pi === u.pi && Math.abs(o.bs - u.bs) < 9) bump(u, o);
+      for (let j = i + 1; j < C.length; j++) if (C[j].pi === u.pi && Math.abs(C[j].d - u.d) < 9 && !(u.job === 'parked' && C[j].job === 'parked')) bump(u, C[j], dt);
+      if (!u.pi) { for (const o of S.cars) if (Math.abs(o.d - u.d) < 10) bump(u, o, dt); for (const o of S.rivals) if (Math.abs(o.d - u.d) < 8) bump(u, o, dt); } else for (const o of S.through) if (o.pi === u.pi && Math.abs(o.bs - u.bs) < 9) bump(u, o, dt);
     }
     if (S.cars.some((c) => c.gone)) S.cars = S.cars.filter((c) => !c.gone || Math.abs(c.d - S.d) < 120);
     const K = S.closure; if (K) queue(K); else for (const c of S.cars) if (c.halt) c.halt = 0;
@@ -624,7 +626,7 @@ export function createPolice(ctx) {
 
   reset();
   return {
-    reset, step, sight, hides: () => hides, raise, start, flag,
+    reset, step, sight, fence: (u) => fence(u), hides: () => hides, raise, start, flag,
     /** the player turned flashes off */
     calm: () => ctx.cfg().effects === 'reduced',
     /** is anybody near enough to arrest you? Then nothing puts your car back on the road for free */

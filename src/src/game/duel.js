@@ -92,6 +92,7 @@ export function createDuel(ctx) {
 
   /** rolling up: he pulls away as you come, takes the other half of the road, and is beside you before the line */
   function escort(R, dt) {
+    if (R.loose > 0 && ctx.spun(R, dt)) return;
     const g = R.d - S.d, V = Math.max(0, S.B.V); sample(TRACK.main, wrap(R.d), W); let want = 0;
     if (!R.pick && g < 6 + (V * V) / 18) R.pick = S.x > 0.2 ? -1 : 1; // he sets off so that he is up to your speed just as you come level
     if (R.pick) want = Math.max(0, V - clamp(g * 0.9, -9, 6));
