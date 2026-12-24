@@ -13,7 +13,8 @@ import { createWarm, sendEarly } from './render/warm.js';
 import { createPalette } from './render/palette.js';
 import { raced, planOf } from './track/routes.js';
 import { createAudio } from './audio.js';
-import { wrap, sample, paths, useMap, map, mapOf, mapId, ways, HOME } from './track/circuit.js';
+import { dockOf } from './render/dock.js';
+import { wrap, sample, paths, useMap, sketch, map, mapOf, mapId, ways, HOME } from './track/circuit.js';
 import { policeHud } from './police.js';
 import { CAPTAIN } from './radio.js';
 import { CUES, SKIP, STAMP, report } from './busted.js';
@@ -118,7 +119,7 @@ export function createRedline(canvas, opts = {}) {
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
   const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
-  const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: world.cabin });
+  const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: world.cabin }); };
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
   let post = makePost();
@@ -152,16 +153,17 @@ export function createRedline(canvas, opts = {}) {
   }
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
-  const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], sixty: [5e6, 8], hurry: [1.2e7, 12] };
   /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
   const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
-    const [bytes, ms] = rush ? GIVE.hurry : menu ? GIVE.menu : gives();
+    const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
-    if (stocked === 'all' && !warm.owes()) return; // whoever comes onto the scene later is handed over as well, before he is near
+    if (stocked === 'all' && !warm.owes()) { if (menu && !world.wreck(left)) return; if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them
+    // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
     if (!world.place.made && laying && !rush) return; // it is about to be given back
     if (!world.place.made) { world.place.some(rush ? (raw > 0.05 ? 90 : 22) : left); warm.settle(2); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
@@ -198,7 +200,7 @@ export function createRedline(canvas, opts = {}) {
     switch (e.type) {
       case 'heading': radio?.cue('heat'); break;
       case 'casefile': world.burst('file', 0, { S }); audio?.sfx('file'); rumble(0.3, 120); break;
-      case 'nearmiss': audio?.sfx('nearmiss'); break;
+      case 'nearmiss': world.burst('near', e.side, { S }); audio?.sfx('nearmiss'); break;
       case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.m > 2.5 ? 'heavy' : e.mat); rumble(e.sev, 90 + 200 * e.sev); break;
       case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 80 + 160 * e.sev); break;
       case 'clash': world.burst('clash', 0, { ...e, S }); { const g = Math.abs(e.s - (S.pi ? S.bs : S.d)); if (g < 90) audio?.sfx('crash', e.sev * 0.8 * (1 - g / 100), e.mat); } break;
@@ -386,13 +388,13 @@ export function createRedline(canvas, opts = {}) {
   const music = () => cfg.music && (!cfg.radio || cfg.radio === 'synth');
 
   async function lay(L) { // the same work as in a tunnel (place.js, spread): shaders side by side, drawings in strips, every house once where nobody sees it
-    const work = L.place.spread(renderer, world.camera, true); let t = performance.now();
+    const work = world.beside(L.place); let t = performance.now();
     while (!work(9, null, 4e6)) { await (performance.now() - t < 5 ? pause(8) : breathe()); if (laying !== L || gone) return; t = performance.now(); }
     if (laying === L) api.configure(L.next);
   }
 
   /** no patience at all, for the test hooks: every car, every shader asked for, every wall across */
-  function everything() { world.place.now(); while (extras.length) if (extras[0](Infinity)) extras.shift(); ahead = AHEAD.length; warm.look(); warm.more(true); warm.ship(Infinity, Infinity); }
+  function everything() { world.place.now(); while (extras.length) if (extras[0](Infinity)) extras.shift(); ahead = AHEAD.length; warm.look(Infinity); warm.more(true); warm.ship(Infinity, Infinity); }
 
   /** the photo mode looks where the drive never did: the city round its camera is handed over as well. True when the picture has to be taken again */
   function fetch(ms) {
