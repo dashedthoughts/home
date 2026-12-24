@@ -53,7 +53,7 @@ const EYE = [[0.462, 0.535, 0.06], [0.6, 0.507, 0.09], [0.772, 0.516, 0.07], [0.
 const VENT = [[-0.2, -1.64], [0.25, -1.62, 0.04], [0.33, -1.2, 0.04], [-0.2, -1.18]], CUT = [[-0.2, 0.545], [0.53, 0.545, 0.05], [0.67, 0.41, 0.06], [0.7, 0.12], [-0.2, 0.12]];
 
 function* body(c) {
-  const { m, g, hi, mid, lin, wheels, lamps, driver, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM } = c, sk = yield* Skin.make(...cage(), hi ? 3 : mid ? 2 : 1, hi ? 0.988 : mid ? 0.93 : 0.85), half = [], pane = [];
+  const { m, g, hi, mid, lin, wheels, lamps, driver, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM } = c, sk = yield* Skin.make(...cage(), hi ? 3 : mid ? 2 : 1, hi ? 0.9905 : mid ? 0.93 : 0.85), half = [], pane = [];
   const at = (w, sg, a, b, near) => sk.at(w, sg, a, b, near), sideX = (z, y) => at(0, 1, y, z)?.[0] ?? 0.86, topY = (x, z) => at(1, 1, abs(x), z)?.[1] ?? 0.9, noseZ = (x, y) => at(2, -1, abs(x), y)?.[2] ?? -2, tailZ = (x, y) => at(2, 1, abs(x), y)?.[2] ?? 2;
   const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); };
   /** a panel gap: a fine dark line that lies on the skin along a path. w = the axis it is pushed onto, sg = from which side */
@@ -88,7 +88,7 @@ function* body(c) {
   // ---- the wheels' openings
   wheels.filter((w) => w[3] > 0).forEach(([, y, z], i) => {
     const X = i ? 0.5 : 0.45; sk.cut(circle(z, y, FLANGE - 0.022, hi ? 36 : mid ? 22 : 14), ZY, (x, h, k) => x > 0.45 && h < 0.86); // under the bolted on fender there is no body left to come through it
-    m.mirrorX(() => m.surf((r, t) => [X, y + sin(t) * ARCH * r * 1.01, z + cos(t) * ARCH * r * 1.01], [0, 1], lin(-0.5, PI + 0.5, hi ? 17 : 9), RUBBER));
+    m.mirrorX(() => m.surf((r, t) => [X, y + sin(t) * ARCH * r * (hi ? 1.01 : 1.05), z + cos(t) * ARCH * r * (hi ? 1.01 : 1.05)], [0, 1], lin(-0.78, PI + 0.78, hi ? 19 : 11), RUBBER));
   }); yield;
   // ---- the back: one dark window a side with four round lamps sunk in it, the body colour between them
   { const o = round(LAMPS.slice(1), hi ? 5 : 2); if (hi) seal(o, 1); const { out, rim } = sk.cut(o, XY, REAR), back = (d) => (p) => [p[0] - max(0, p[3]) * d * 0.5, p[1], p[2] - d]; half.push(...wall(rim, back(0.085), TRIM), ...move(out, back(0.08), RUBBER)); }
@@ -124,7 +124,7 @@ function* body(c) {
     const pt = (k, [r, s, d]) => { const a = ang(r, k), b = foot(k); return [mix(b, max(lip(k), b + 0.012), s) - d, WY + sin(a) * r, z + cos(a) * r]; }, edge = (k, r, up) => { const a = ang(r, k); return [skin(r, a) + up, WY + sin(a) * r, z + cos(a) * r]; };
     const G = A.map((k) => [...(hi ? [edge(k, FLANGE + 0.001, -0.002), edge(k, FLANGE, 0.007), edge(k, FLANGE - F * 0.5, 0.008)] : [edge(k, FLANGE, 0.004)]), ...T.map((t) => pt(k, t))]); half.push(...sheet(G, PAINT));
     if (hi) line([...A].map((k) => { const r = FLANGE + 0.004, a = ang(r, k); return [max(0.2, WY + sin(a) * r), z + cos(a) * r]; }), 0, 1, 0.0035); // the shadow under its edge
-    half.push(...sheet(A.map((k) => { const p = pt(k, T[T.length - 1]); return [p, [0.45, p[1], p[2]]]; }), RUBBER, [0, -1, 0])); // the well
+    half.push(...sheet(A.map((k) => { const p = pt(k, T[T.length - 1]); return [p, [0.45, p[1] - 0.07 * ss(0.8, 1, abs(k * 2 - 1)), p[2]]]; }), RUBBER, [0, -1, 0])); // the well, a little deeper inside than the lip
     for (const g of [G[0], G[G.length - 1]]) half.push(...sheet([g, g.map((p) => [min(p[0], 0.62), p[1], p[2]])], TRIM, [0, -1, 0])); // closed at both ends
     if (hi) m.mirrorX(() => { for (let k = 0; k < 13; k++) { const p = edge(mix(0.025, 0.975, k / 12), FLANGE - F * 0.5, 0.008), q = at(0, 1, p[1], p[2]) || [0, 0, 0, 1, 0, 0]; turn(m, p, [q[3], q[4], q[5]], [[0.0095, -0.002], [0.008, 0.003], [0.0005, 0.005]], METAL, 9); } });
   };
@@ -228,6 +228,8 @@ export function dish({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL, RUBBER, STRIPE
     m.surf(f, lin(0, 1, fine ? 5 : 3), fine ? [0, 0.12, 0.5, 0.88, 1] : [0, 1], RIM); if (fine) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.04 * e, p[1], p[2]]; }, lin(0, 1, 4), [0, 1], RIM);
     if (q > 0.7) { const a = a0 + PI / 6; m.cyl(h - 0.012, cos(a) * (R + 0.012), sin(a) * (R + 0.012), 0.006, 0.006, 0.012, TRIM, 'x', 5); }
   }
+  // on the slanted wall of the pulled tyre: two rows of pale marks, no word, only the rhythm of one. They show how far in the tread stands
+  if (fine) for (const a0 of [0.9, 0.9 + PI]) [0.05, 0.05, 0.02, 0.06, 0.05, 0.05].reduce((a, w) => { m.surf((t, k) => { const r = rr + mix(0.019, 0.036, k), x = h - mix(0.0085, 0.0195, k) + 0.0012; return [x, cos(a + t * w * 1.25) * r, sin(a + t * w * 1.25) * r]; }, [0, 0.5, 1], [0, 1], RIM); return a + w * 1.25 + 0.035; }, a0);
   m.cyl(h - D + 0.03, 0, 0, 0.04, 0.052, 0.03, RIM, 'x', 14); if (fine) { m.cyl(h - D + 0.05, 0, 0, 0.026, 0.03, 0.012, TRIM, 'x', 14); m.cyl(h - D + 0.06, 0, 0, 0.013, 0.02, 0.012, STRIPE, 'x', 6); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.3; m.cyl(h - D + 0.03, cos(a) * 0.062, sin(a) * 0.062, 0.008, 0.009, 0.02, METAL, 'x', 5); } }
 }
 dish.deep = 0.06; // the brakes stand this much further in
