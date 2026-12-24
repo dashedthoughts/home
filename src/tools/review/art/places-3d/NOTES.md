@@ -1,11 +1,17 @@
 # Places in 3D: ITO and MACHI (branch claude/art-places-3d)
 
 READY lines go here, newest on top: `READY <commit> what it is`.
+READY 438639f ITO: first street repainted (rough first step): ember band sky, haze in layers, rooms with depth behind windows, wet road, new cars, trees, wires and pylons (ito-01, ito-02).
 READY 7bd4c2e MACHI: first evening again, tree crown in clusters with light and shade, tile roofs, calmer far detail (machi-01, 04, 05). Signs not yet muted.
 READY fdf46eb MACHI: first step. Sun and moon with real shadows, painted materials, new sky, round lanterns, grade and grain (machi-01..03).
 
 ## ITO
 The idea: a painted blue hour you can fly through. One light idea: a burning band of sky at the end of the street, everything else cool and in shadow, signs as the only warm pools.
+Cost at 1280x720 in the first ten seconds: draw calls 33 to 39, triangles about 240k to 330k (too many, see next), no new download beyond about 12 KB of code, no new textures.
+Done: `render/place.js` (new, all the paint: `placeSky`, `placeBuilding` with interior rooms, reveals, blinds, shop fronts, `placeGround` wet street with shop streaks, `placeCar`, `placeLines` wires at least one pixel wide, `placeDecal` light on walls and road, `placeHalo`, the hour grade `GRADE`). `render/city.js` rewritten around it: belt courses and cornices, fire stairs, roof stair heads, air units, aerials, utility poles and wires, pylons in the west, trees with limbs and leaf masses, four kinds of car, lamp pools on the road. `render/build.js`: `leaf`, `limb`, `meshBuilder`, haze centre per building (`cen`).
+Half done: only looked at 1280x720 in the first run (hour `night`); phone sizes, the other hours (`GRADE` in place.js), free roam and the title are unseen. Sign atlas (`signAtlas` in textures.js) is still the old flat neon; `SIGN_LIGHT` only reads its colours. Pylons and wires (`city.js`, block "pylons march") are built but hardly show at the street end. Sky band (`skyGrad`, clouds in `placeSky`) is too timid and too narrow. Trains, whale and people still use the old comic material. Shader not yet checked on a real Windows card.
+Next: cut triangles back toward 240k (leaf masses in `tree`, `wheels` in `carGeometry`, belt courses; or 4 x 4 chunks), look at every hour and both phone sizes, make the band and clouds bolder, repaint the sign atlas as light boxes, close crops of windows and cars and repair, check handholds read against the darker walls.
+Shared files: `post.js` got three added lines (ids above 251 are the painted place: no hatching, a soft line in the local colour). `engine.js` and `materials.js` untouched; place.js swaps the sky material on the dome and regrades `HOURS` from outside.
 
 ## MACHI
 The idea: the hour before the lanterns matter. Low warm sun in long shafts down the street, cool shade under the eaves, paper that glows from behind.
