@@ -86,8 +86,8 @@ export const aliseo = {
     const lip = cut(nose(loop([[-0.1, 0.15], [0.3, 0.147], [0.55, 0.147], [0.7, 0.163], [0.795, 0.228], [0.822, 0.31], [0.79, 0.384], [0.716, 0.418], [0.6, 0.402], [0.48, 0.381, 1], [0.48, 0.3, 1], [0.255, 0.27, 1], [0.165, 0.178, 1], [-0.1, 0.178]], 6)));
     const slot = !hi ? -1 : cut(nose(loop([[-0.1, 0.19], [0.125, 0.19], [0.172, 0.244], [-0.1, 0.246]], 4)));
     const heel = cut((p) => (p[2] < -2.1 || p[2] > -1 ? 9 : p[1] - 0.1 - 0.105 * ss(-2.08, -1.66, p[2]) ** 1.2)); // the black corner ahead of the wheel
-    // THE LAMP: a slim teardrop slot lying in the corner of the nose, straight along its upper edge: a deep black housing under a clear cover (what stands in it comes further down)
-    const up_ = curve2([[0.478, -2.078], [0.6, -1.966], [0.72, -1.822], [0.81, -1.66], [0.866, -1.478]]), low_ = [[0.887, -1.62], [0.84, -1.782], [0.752, -1.935], [0.64, -2.06], [0.525, -2.145]], lamp = cut(plan(loop([...lin(0, 1, 9).map((t, i) => [...up_(t).slice(0, 2), i === 0 || i === 8 ? 1 : 0].slice(0, i === 0 || i === 8 ? 3 : 2)), ...low_], 4), -2.25, -1.4));
+    // THE LAMP: tall and slim, standing on the corner of the nose and swept back up the wing to a point: a deep black housing under a clear cover (what stands in it comes further down)
+    const up_ = curve2([[0.572, -2.062], [0.628, -1.932], [0.684, -1.762], [0.73, -1.565], [0.764, -1.335]]), low_ = [[0.806, -1.49], [0.822, -1.64], [0.81, -1.785], [0.768, -1.925], [0.7, -2.03], [0.628, -2.084]], lamp = cut(plan(loop([...lin(0, 1, 9).map((t, i) => [...up_(t).slice(0, 2), i === 0 || i === 8 ? 1 : 0].slice(0, i === 0 || i === 8 ? 3 : 2)), ...low_], 4), -2.25, -1.25));
     // THE STRIPES: two bands down the middle of the bonnet that open out over the nose and close at the lamps; two more over the tail
     const fan = (z) => 0.172 + 0.31 * ss(-1.56, -2.1, z) ** 1.55 + 0.5 * ss(-2.075, -2.2, z), under_ = (x) => 0.412 + 0.082 * ss(0.3, 0.64, x) ** 1.4, seamF = (x) => -2.166 + 0.062 * (abs(x) / 0.475) ** 2.4;
     const out_ = cut((p) => (p[2] < -0.9 && p[1] > 0.36 ? max(p[0] - fan(p[2]), under_(p[0]) - p[1]) : p[2] > 0.55 && p[1] > 0.86 ? p[0] - 0.172 : 9)), inner = cut((p) => (p[2] < 0 ? max(p[0] - 0.02 * (1 - ss(-2.03, -2.155, p[2]) ** 1.5), seamF(p[0]) - p[2]) : p[0] - 0.02));
@@ -100,7 +100,7 @@ export const aliseo = {
     const band = cut(rear(loop([[-0.1, 0.815], [0.5, 0.806], [0.76, 0.784], [0.845, 0.787], [0.872, 0.815], [0.836, 0.85], [0.5, 0.876], [-0.1, 0.888]], 6)));
     const grille = cut(rear(loop([[-0.1, 0.545], [0.3, 0.55], [0.54, 0.572], [0.71, 0.622], [0.765, 0.668], [0.752, 0.698], [0.66, 0.694], [0.45, 0.677], [0.2, 0.668], [-0.1, 0.668]], 6))), under = cut(rear((x, y) => y - 0.455 + 0.05 * ss(0.3, 0.75, x) + 0.16 * ss(0.72, 0.95, x))), trail = cut(rear(loop([[-0.1, 0.505], [0.32, 0.51], [0.58, 0.535], [0.775, 0.6], [0.848, 0.69], [0.852, 0.735], [0.822, 0.746], [0.79, 0.715], [0.72, 0.65], [0.5, 0.6], [-0.1, 0.58]], 6)));
     // the seams: door, bonnet, the panel at the foot of the sail
-    const seams = hi, sw = hi ? 0.0022 : 0.005, d0 = curve([[0.15, -0.65], [0.36, -0.715], [0.58, -0.7], [0.72, -0.645], [0.8, -0.585]]), d1 = curve([[0.15, 0.4], [0.35, 0.455], [0.52, 0.5], [0.64, 0.472], [0.75, 0.42], [0.82, 0.395]]), lidX = curve([[-1.52, 0.862], [-1.25, 0.868], [-1.0, 0.856], [-0.7, 0.806]]);
+    const seams = hi, sw = hi ? 0.0022 : 0.005, d0 = curve([[0.15, -0.65], [0.36, -0.715], [0.58, -0.7], [0.72, -0.645], [0.8, -0.585]]), d1 = curve([[0.15, 0.4], [0.35, 0.455], [0.52, 0.5], [0.64, 0.472], [0.75, 0.42], [0.82, 0.395]]), lidX = curve([[-1.34, 0.765], [-1.2, 0.798], [-1.0, 0.822], [-0.7, 0.8]]);
     const door = (p) => (p[0] < 0.6 || p[1] > 1 ? 9 : p[2] < -0.1 ? p[2] - d0(p[1]) : d1(p[1]) - p[2]), lid = (p) => (p[2] > -0.68 || p[1] < 0.4 ? -9 : p[2] < -1.75 ? p[2] - seamF(p[0]) : lidX(p[2]) - p[0]);
     const seam = seams ? [cut((p) => door(p) - sw), cut((p) => door(p) + sw), cut((p) => lid(p) - sw), cut((p) => lid(p) + sw)] : null;
     const K = { // the kinds of hole and pocket
@@ -118,7 +118,7 @@ export const aliseo = {
       if (p[2] < -1.4) { if (on[mouth]) return K.mouth; if (on[slot]) return K.slot; if (on[lamp]) return K.lamp; if (on[lip]) return STRIPE; if (on[heel]) return TRIM; }
       if (on[hip]) return K.hip; if (p[2] > 0.5) { if (on[hoop]) return LENS; if (on[well]) return stripe ? K.wellS : K.well; if (on[pane]) return hi ? K.bay : K.shield; if (on[shield]) return K.shield; }
       if (on[bed] && !on[ledge]) return stripe ? K.bedS : K.bed; if (p[2] > 1.7 && (p[1] < 0.9 || on[ledge])) { if (on[band]) return K.band; if (on[ledge] && p[1] > 0.86) return K.ledge; if (on[grille]) return K.grille; if (on[under]) return K.under; if (on[trail]) return STRIPE; }
-      if (seams && ((on[seam[0]] && !on[seam[1]]) || (on[seam[2]] && !on[seam[3]] && (p[2] < -1.75 ? p[0] < 0.478 : p[2] > -1.485)))) return RUBBER; return stripe ? STRIPE : PAINT;
+      if (seams && ((on[seam[0]] && !on[seam[1]]) || (on[seam[2]] && !on[seam[3]] && (p[2] < -1.75 ? p[0] < 0.574 : p[2] > -1.342)))) return RUBBER; return stripe ? STRIPE : PAINT;
     };
     const na = hi ? Math.round(mix(20, 82, q)) : Math.round(24 + 44 * q), nb = hi ? Math.round(mix(12, 37, q)) : Math.round(11 + 18 * q); const dense = (n, top_, w) => { const f = [0]; for (let i = 0; i < 400; i++) f.push(f[i] + w((i / 400) * top_)); const out = []; for (let k = 0, i = 0; k < n; k++) { const v = (k / (n - 1)) * f[400]; while (i < 399 && f[i + 1] < v) i++; out.push(k === n - 1 ? top_ : ((i + (v - f[i]) / (f[i + 1] - f[i])) / 400) * top_); } return out; }; // more lines where the form turns fast: along the foot of the sails and over the hips
     yield* carve(m, g, S, dense(na, S.M - 1, (a) => 1 + 0.5 * exp(-(((a - 10) / 6) ** 2))), dense(nb, S.R - 1, (b) => 1 + 2.2 * exp(-(((b - 5.5) / 0.7) ** 2)) + 1.6 * exp(-(((b - FOLD) / 1.2) ** 2))), cuts, kind, fine ? 2 : hi ? 1 : 0);
@@ -199,13 +199,12 @@ export const aliseo = {
     }
     yield;
 
-    // ---------------------------------------------------------------- IN THE LAMP: one thin blade of light, hooked round the inner corner and running out along the lower edge, and two dark projectors behind it
+    // ---------------------------------------------------------------- IN THE LAMP: one big dark projector at the foot of it, and a string of small round lights climbing the edge behind it, each in a cup of its own
     m.mirrorX(() => { const spot = (t, o, d) => { const [x, z] = up_(t), [u, v] = up_(t + 0.004), [a, b] = up_(t - 0.004), l = hypot(u - a, v - b), p = over_(x + ((v - b) / l) * o, z - ((u - a) / l) * o); return [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d]; };
-      const way = curve2([[0.499, -2.062], [0.509, -2.088], [0.533, -2.112], [0.572, -2.092], [0.634, -2.038], [0.722, -1.942]]), N_ = far(30, 9), T = lin(0, 1, N_).map((t) => { const p = over_(...way(t)), a = over_(...way(t + 0.004)), b = over_(...way(t - 0.004)), e = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = p.slice(3), l = hypot(...e); return { p, n, e: [(e[1] * n[2] - e[2] * n[1]) / l, (e[2] * n[0] - e[0] * n[2]) / l, (e[0] * n[1] - e[1] * n[0]) / l] }; });
-      const on_ = (t, s, d) => { const f = clamp(t, 0, 1) * (N_ - 1), i = min(N_ - 2, Math.floor(f)), at = ({ p, n, e }, k) => p[k] - n[k] * d + e[k] * s; return [0, 1, 2].map((k) => mix(at(T[i], k), at(T[i + 1], k), f - i)); }, st = m.c;
-      line(m, (t, s) => on_(t, s, 0.007), c, { w: hi ? 0.0115 : 0.015, tip: 0.3, n: N_ - 1, fade: 0, round: 0.03, foot: hi ? (t) => on_(t, 0, 0.034) : null });
-      for (let i = 0; i < N_; i++) for (let j = 0; j < 3; j++) { const k = mix(1.75, 0.6, ss(0.25, 1, i / (N_ - 1))); m.s[st + i * 3 + j] = DRL + (k < 1 ? (1 - k) / 2.6 : 0.3205 + (k - 1) / 50); } // brightest at the hook, a third of that at the tip
-      if (hi) for (const [t, r, o] of [[0.6, 0.026, 0.045], [0.785, 0.021, 0.041]]) { const F = frame(spot(t, o, 0.03), [0.2, 0.1, -1]); barrel(m, F, r, { ...c, METAL: METAL + 0.22 }, { core: HEAD + 0.33, n: 16, eye: 0.2 }); lathe(m, F, [[r * 1.2, -r * 0.5], [r * 1.05, -r * 1.5]], TRIM, { n: 12 }); } });
+      const n = hi ? 18 : 0, at_ = (t) => mix(0.05, 0.86, t), off = (t) => mix(0.021, 0.014, t), lit = DRL + 0.335;
+      if (n) for (let i = 0; i < n; i++) { const t = i / (n - 1), r = mix(0.0095, 0.0058, t), F = frame(spot(at_(t), off(t), 0.012), [0.24, 0.42, -1]); lathe(m, F, [[r * 1.45, -r * 1.6], [r * 1.4, 0.001], [r, -0.001]], METAL + 0.12, { n: 7 }); lathe(m, F, [[r, -0.001], [0.0004, r * 0.5]], lit, { n: 7 }); }
+      else line(m, (t, s) => { const p = spot(at_(t), off(t) + s, 0.006); return p; }, c, { w: 0.02, tip: 0.5, n: 7, fade: 0, round: 0.03 });
+      if (hi) { const F = frame(spot(0.25, 0.088, 0.03), [0.16, 0.14, -1]); barrel(m, F, 0.043, { ...c, METAL: METAL + 0.22 }, { core: HEAD + 0.33, n: 20, eye: 0.2 }); lathe(m, F, [[0.0515, -0.021], [0.045, -0.06]], TRIM, { n: 14 }); } });
     yield;
 
     // ---------------------------------------------------------------- THE TAIL
