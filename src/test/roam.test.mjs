@@ -18,10 +18,10 @@ const make = (map, start = {}, o = {}) => { T.useMap(map); const all = [], sim =
 const off = (S) => { const q = T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {}); return Math.max(S.x - q.wr - q.gr, -S.x - q.wl - q.gl); };
 
 /** hands for the road ahead: keep to `x` (metres), hold `v`, slow for bends. Works on every road, because every road runs forwards */
-function hold(sim, x, v = 30, lat = 15) {
+function hold(sim, x, v = 30, lat = 7) { /* real tyres hold about 10 */
   const S = sim.S, i = sim.input, B = S.B, V = Math.max(3, Math.abs(B.V)), p = T.paths[S.pi], s = S.pi ? S.bs : S.d; let vm = v;
   if (T.mapId === 'pass' && !(S.pi && T.ways[S.pi - 1].link)) { const w = T.sample(p, s, {}); x = Math.abs(x) > (x < 0 ? w.bl : w.br) ? clamp(x, 2.9 - w.wl, w.wr - 2.9) : clamp(x, 2.9 - w.bl, w.br - 2.9); /* where a slip road begins there is room to one side, with a post in it: only for somebody who means to leave */ } // eight metres of road, not twenty. With 2 m the lap below still passes, but the long random drive at the end then spends its time against the rails and hardly ever gets turned round
-  for (let g = 0; g < 90; g += 6) vm = Math.min(vm, Math.sqrt(lat / Math.max(Math.abs(T.curvature(p, s + g)), 1e-4) + (lat > 15 ? 40 : 16) * g));
+  for (let g = 0; g < 90; g += 6) vm = Math.min(vm, Math.sqrt(lat / Math.max(Math.abs(T.curvature(p, s + g)), 1e-4) + (lat > 7 ? 16 : 7) * g));
   if (S.pi && !T.ways[S.pi - 1].link) for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 4 && b.s - S.bs < 45) x = b.x > 0 ? -1.6 : 1.6;
   const k = T.curvature(p, s + V * 0.12), want = clamp((x - S.x) * 0.06, -0.35, 0.35), f = k * (Math.abs(k) > 0.035 ? 15 : 26) + (want - B.phi - B.beta * 0.5) * 2.6;
   i.axis = clamp(f, -1, 1); i.left = i.right = false; i.up = B.V < vm; i.down = B.V > vm + 3;
@@ -81,7 +81,7 @@ check('a kind reset puts you in the left lane, facing the way you were going', (
 });
 check('rivals flash, a tap of the key starts a sprint, and somebody wins it', () => {
   let won = 0, ran = 0; for (const [map, s, v, seed] of [['tokyo', 7000, 75, 3], ['kite', 200, 75, 4], ['tokyo', 2600, 14, 6]]) { const { sim, S, of } = make(map, { s }, { seed });
-    let t = 0; for (; t < 240 && !of('sprint').length; t += STEP) { hold(sim, S.sprint ? T.lineAt(S.d) : -3, S.sprint ? v : 34, S.sprint ? 23 : 15); sim.input.boost = !!S.sprint && v > 50 && S.boost > 0.2; sim.input.act = !!S.meet && (S.time * 10 | 0) % 2 === 0; S.cars.length = 0; sim.step(STEP); if (S.pi) break; }
+    let t = 0; for (; t < 240 && !of('sprint').length; t += STEP) { hold(sim, S.sprint ? T.lineAt(S.d) : -3, S.sprint ? v : 34, S.sprint ? 9.2 : 7); sim.input.boost = !!S.sprint && v > 50 && S.boost > 0.2; sim.input.act = !!S.meet && (S.time * 10 | 0) % 2 === 0; S.cars.length = 0; sim.step(STEP); if (S.pi) break; }
     assert.ok(of('meet').length && of('sprint-on').length === 1, `${map}: nobody to race`); const r = of('sprint')[0]; assert.ok(r, `${map}: the sprint never ended`); say(map, r.who, r.won ? 'beaten' : 'won', `by ${r.by.toFixed(0)} m`); ran++; if (r.won) { won++; assert.ok(Object.values(S.marks.wins)[0] === 1); } }
   assert.equal(ran, 3); assert.ok(won >= 1 && won < ran, `${won} of ${ran}`);
 });

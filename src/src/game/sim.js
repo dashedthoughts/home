@@ -222,7 +222,7 @@ export function createSim(opts = {}) {
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q);
-    const spec = R.spec || CARS.wedge, W = Q.bl - 1.35, prof = profile(spec);
+    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = profile(spec);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
     if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; }

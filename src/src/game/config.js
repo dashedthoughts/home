@@ -20,7 +20,7 @@ export const CARS = {
     mass: 1.87, kw: 500, eta: 0.92, speeds: [0, 65, 98, 145, 183, 240, 307, 365, 458], cut: 0.09, engine: [0.82, 0.45, 0.7, 0.9], lag: [0.25, 0.22], top: 90.6, grip: 10.6, aero: 0.0001, brake: 10.95, bite: 0.83, tc: 0.7,
     turn: 1, charge: 1, tough: 1, w: 1.98, l: 4.6,
     wb: 2.8, front: 0.49, shift: 0.18, turnInertia: 1.9, lock: 0.62, gripF: 1.03, gripR: 1.115, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2,
-    rwd: 1, power: 1.05, at: 1.15, snap: 1.12, bias: 0.7, counter: 1, caster: 0.5, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05,
+    rwd: 1, power: 1.05, at: 1.15, snap: 0.95, bias: 0.7, counter: 1, caster: 0.5, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05,
   },
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
@@ -28,15 +28,15 @@ export const CARS = {
     mass: 1.45, kw: 574, eta: 0.98, speeds: [0, 88, 132, 178, 226, 278], cut: 0.06, engine: [0.5, 0.62, 0.9, 1.4], lag: [0.45, 0.3], top: 76.5, grip: 10.3, aero: 0.0001, brake: 10.3, bite: 0.86,
     turn: 1.4, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.18, turnInertia: 1.6, lock: 1.1, gripF: 1.045, gripR: 1.13, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 1.15, bias: 0.8, counter: 1.1, caster: 0.6, calm: 2.2, fin: 8.5, wide: 0.6, soft: 0.075, at: 1.3, gas: 1.3, snap: 2.4,
+    rwd: 1, power: 1.15, bias: 0.75, counter: 1.1, caster: 0.6, calm: 2.2, fin: 8.5, wide: 0.6, soft: 0.075, at: 1.3, gas: 1.3, snap: 2,
   },
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
     name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.', papers: [390, 1630, 5.5, 290, 0.87],
     mass: 1.71, kw: 287, eta: 0.83, speeds: [0, 81, 126, 166, 217, 290], cut: 0.3, engine: [0.66, 0.72, 1.1, 1], top: 80.6, grip: 8.7, aero: 0, brake: 8.95, bite: 1.2,
     turn: 0.88, charge: 0.95, tough: 0.9, w: 2.06, l: 4.46,
-    wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.055, barF: 0.1, barR: 0.07, peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36,
-    rwd: 1, power: 1.0, at: 1.5, gas: 0.55, bias: 0.66, counter: 1, caster: 0.45, calm: 1.35, fin: 8, wide: 0.38, soft: 0.07,
+    wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07, peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36,
+    rwd: 1, power: 1.0, at: 1.5, gas: 0.55, bias: 0.66, counter: 1, caster: 0.45, calm: 1.1, fin: 6, wide: 0.38, soft: 0.07, snap: 1.5,
   },
   // twelve cylinders and a motor that fills every hole in them, and wings that move. It breaks if you hit things
   tenrai: {
