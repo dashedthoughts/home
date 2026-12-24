@@ -25,7 +25,7 @@
   .rl.rl--race.rl--touch .rl-files { display: none; } .rl.rl--race.rl--touch.rl--duel .rl-files.new { display: flex; } /* a file found is said in the middle, and counted in the pause. In a duel nothing is said, so there the number comes for a moment */
 
   /* ---- the middle: one thing at a time */
-  .rl.rl--race.rl--touch:not([data-say='count']) .rl-count, .rl.rl--race.rl--touch:not([data-say='bust']) .rl-bust, .rl.rl--race.rl--touch:not([data-say='gap']) .rl-gap, .rl.rl--race.rl--touch:not([data-say='sign']) .rl-sign, .rl.rl--race.rl--touch:not([data-say='offer']) .rl-duel__txt, .rl.rl--race.rl--touch:not([data-say='how']) .rl-how, .rl.rl--race.rl--touch:not([data-say='chain']) .rl-chain, .rl.rl--race.rl--touch:not([data-say='call']) .rl-call, .rl.rl--race.rl--touch:not([data-say='music'], .rl--paused) .rl-fm, .rl.rl--race.rl--touch:not([data-say='toast'], [data-say='flag']) .rl-toast:not(.flag) { visibility: hidden; }
+  .rl.rl--race.rl--touch:not([data-say='count']) .rl-count, .rl.rl--race.rl--touch:not([data-say='bust']) .rl-bust, .rl.rl--race.rl--touch:not([data-say='gap']) .rl-gap, .rl.rl--race.rl--touch:not([data-say='sign'], [data-say='brake']) .rl-sign, .rl.rl--race.rl--touch:not([data-say='offer']) .rl-duel__txt, .rl.rl--race.rl--touch:not([data-say='how']) .rl-how, .rl.rl--race.rl--touch:not([data-say='chain']) .rl-chain, .rl.rl--race.rl--touch:not([data-say='call']) .rl-call, .rl.rl--race.rl--touch:not([data-say='music'], .rl--paused) .rl-fm, .rl.rl--race.rl--touch:not([data-say='toast'], [data-say='flag']) .rl-toast:not(.flag) { visibility: hidden; }
   .rl.rl--race.rl--touch :is(.rl-sign, .rl-bust, .rl-gap, .rl-chain, .rl-how, .rl-count) { top: var(--top); right: auto; bottom: auto; left: 50%; box-sizing: border-box; max-width: var(--say-w); } .rl.rl--race.rl--touch .rl-toast.rl-toast { top: var(--top) !important; max-width: var(--say-w); }
   .rl.rl--race.rl--touch .rl-sign, .rl.rl--race.rl--touch .rl-bust, .rl.rl--race.rl--touch .rl-gap { transform: translate(-50%, -10px); } .rl.rl--race.rl--touch :is(.rl-sign, .rl-bust, .rl-gap).show { transform: translate(-50%, 0); }
   .rl.rl--race.rl--touch .rl-sign { min-width: 0; width: max-content; padding: 7px 16px 7px 9px; gap: 10px; } .rl.rl--race.rl--touch .rl-sign svg { width: 36px; height: 36px; } .rl.rl--race.rl--touch .rl-sign b { font-size: 1.25rem; } .rl.rl--race.rl--touch .rl-sign span { display: block; font-size: .95rem; line-height: 1.15; white-space: normal; }
@@ -49,6 +49,8 @@
   /* ---- right thumb */
   .rl.rl--race.rl--touch .rl-tb { margin: 0; width: var(--tb); height: var(--tb); } .rl.rl--race.rl--touch .rl-tb--boost { right: var(--gr); bottom: var(--gb); } .rl.rl--race.rl--touch .rl-tb--brake { right: calc(var(--gr) + var(--tb) + 10px); bottom: var(--gb); } .rl.rl--race.rl--touch .rl-tb--drift { right: var(--gr); bottom: calc(var(--gb) + var(--tb) + 10px); }
   .rl.rl--race.rl--touch .rl-tb--slow { width: 60px; height: 60px; right: calc(var(--gr) + var(--tb) + 16px); bottom: calc(var(--gb) + var(--tb) + 10px); }
+
+  .rl.rl--race.rl--touch.rl--grid .rl-tb--slow { visibility: hidden; } /* nothing to slow down yet */
 
   /* ---- somebody wants to race: what it is about in the middle, yes and no under the left thumb */
   .rl.rl--race.rl--touch .rl-duel.rl-duel { inset: 0; margin: 0; width: auto; max-width: none; padding: 0; display: block; background: none; box-shadow: none; pointer-events: none; animation: rl-fade 180ms both; } .rl.rl--race.rl--touch .rl-duel > .rl-map { display: none; }

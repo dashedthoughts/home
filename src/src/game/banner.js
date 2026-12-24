@@ -2,12 +2,12 @@
 // folds away (styles/games/redline-phone.css shows the one whose name is written on the page as data-say). Pure except for createBanner. node test/banner.test.mjs
 export const PLACES = [
   ['flag', '.rl-toast.flag'], ['count', '.rl-count'], // the finish, and the lights at the start
-  ['bust', '.rl-bust.show'], ['gap', '.rl-gap.show'], ['sign', '.rl-sign.show'], // what the road and the police want of you now
-  ['offer', '.rl-duel'], ['toast', '.rl-toast:not(.flag)'], ['how', '.rl-how'], ['chain', '.rl-chain.show'], ['call', '.rl-call.show'], ['music', '.rl-fm'],
+  ['bust', '.rl-bust.show'], ['gap', '.rl-gap.show'], ['brake', '.rl-sign.show.brake'], // what the police and the road want of you now
+  ['offer', '.rl-duel'], ['sign', '.rl-sign.show'], ['toast', '.rl-toast:not(.flag)'], ['how', '.rl-how'], ['chain', '.rl-chain.show'], ['call', '.rl-call.show'], ['music', '.rl-fm'],
 ];
 const ORDER = PLACES.map(([k]) => k), REST = 260, TUNE = 5000; // ms: a breath between two that follow each other, and how long the name of a song stays
 /** what a message has to wait for */
-export const URGENT = ['count', 'bust', 'gap', 'sign'];
+export const URGENT = ['count', 'bust', 'gap', 'brake', 'sign'];
 /** which one it is now. is = the one that stands there, gone = for how long it has had nothing to say, up = who wants to */
 export function pick(is, gone, up) {
   const top = ORDER.find((k) => up[k]) || ''; if (top === is || !is) return top;
