@@ -579,7 +579,7 @@ export function createSim(opts = {}) {
   }
   function chain(dt, racing) {
     const B = S.B, C = S.chain;
-    if (B.drift && racing) {
+    if (B.drift && racing && (C.live || S.time - S.blowT > 1.1)) { // thrown sideways by a blow is not a drift: that slide earns nothing
       if (!C.live) begun();
       C.word = 'drift'; if (ev.swap || (ev.drift && C.t > 0.3 && B.drift !== C.dir)) C.swaps++;
       C.dir = B.drift; C.gap = 0; C.t += dt;
