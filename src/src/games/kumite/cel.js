@@ -37,7 +37,8 @@ void main(){
   float deep = max(edge(uTone.z, ao), 0.0) * (1.0 - lit * 0.75) ; deep = max(deep, (1.0 - lit) * edge(0.62, -d) * 0.7);
   base *= uLit; vec3 sh = shade * uAmb, c = mix(sh, base, lit); c = mix(c, sh * vec3(0.55, 0.5, 0.62), deep * 0.85);
   if (K.w > 0.5) { float r = reflect(vec3(0.0, 0.0, -1.0), n).y; float band = edge(0.30, r) * (1.0 - edge(0.62, r)); c = mix(c, base * 1.32 + 0.12, band * (0.35 + 0.65 * lit)); c = mix(c, sh * 0.5, edge(0.35, -r) * 0.8); }
-  if (K.x > 0.0) { vec3 h = normalize(uKey + vec3(0.0, 0.25, 1.0)); float g = dot(n, h) + 0.05 * sin(vR.x * 2.1 + vR.z * 1.7) ; c = mix(c, uGlow, edge(1.0 - K.x, g) * lit * step(ao, 0.7)); }
+  if (K.x > 0.05) { vec3 q = normalize(vH); float s1 = sin(vR.x * 1.9 + vR.z * 1.3), s2 = sin(vR.x * 0.7 - vR.z * 0.9 + 1.0); float up = q.y - 0.62 - 0.05 * s1; float wid = (0.05 + 0.05 * s2) * smoothstep(-0.2, 0.5, dot(q, normalize(uKey + vec3(0.0, 0.0, 0.6)))); float band = edge(0.0, wid - abs(up)) * step(0.02, wid); c = mix(c, uGlow, band * lit * step(ao, 0.7) * 0.85); }
+  else if (K.x > 0.0) { vec3 h = normalize(uKey + vec3(0.0, 0.25, 1.0)); float g = dot(n, h) + 0.05 * sin(vR.x * 2.1 + vR.z * 1.7) ; c = mix(c, uGlow, edge(1.0 - K.x, g) * lit * step(ao, 0.7)); }
   if (K.z > 0.5) { vec2 uv = (vR.xy - uHead.xy) / uHead.z; vec4 t = texture(uFace, vec2(0.5 + uv.x * 0.5, 0.45 - uv.y * 0.5 + 0.0)); float f = smoothstep(0.05, 0.3, vN.z * 0.0 + (vR.z - uHead.w)); t *= f; vec3 lt = mix(uAmb * 0.86, uLit, lit); c = c * (1.0 - t.a) + t.rgb * lt; }
   float side = dot(normalize(vec2(n.x, n.y) + 0.0001), uRim.xy), thin = length(n.xy); float rim = edge(0.945 - 0.04 * K.y, thin) * edge(0.35, side) * K.y * (1.0 - ao * 0.9);
   c = mix(c, mix(base, vec3(1.0), 0.25) * uRimC.rgb * 1.15 + uRimC.rgb * 0.25, clamp(rim * uRimC.a, 0.0, 1.0));

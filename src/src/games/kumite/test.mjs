@@ -351,5 +351,16 @@ console.log('[8] motion of the drawn fighters');
   console.log(`    ${r.frames} drawings checked, ${r.bad.length} problems, planted foot drift at most ${r.max.foot.toFixed(2)} px`); ok(r.frames > 40000, 'enough drawings were checked'); ok(r.bad.length === 0, `no motion problems (${r.bad.slice(0, 5).join('; ')})`);
 }
 
+// ---------------------------------------------------------------- 9) the bars, the clock and the called words draw in every state, at three sizes, and never leave the drawing state unbalanced
+console.log('[9] bars and called words');
+{
+  const { drawHud } = await import('./hud.js'); let depth = 0, words = []; const g = { addColorStop() {} }; const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 9 }) : k === 'createLinearGradient' ? () => g : k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; } : k === 'fillText' ? (s, x, y) => { words.push([s, x, y]); } : () => {}), set: (o, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) fail(`the bars set ${String(k)} to ${v}`); o[k] = v; return true; } });
+  for (const [W, H] of [[1280, 720], [390, 844], [844, 390]]) for (const st of [{}, { hit: 1 }, { ann: 'ROUND 1' }, { ko: 1 }, { training: 1 }, { late: 1 }]) {
+    const S = createMatch({ p1: 'rin', p2: 'suzu', seed: 1 }); S.phase = 'fight'; S.timer = st.late ? 200 : 3000; S.f[0].wins = 1; const fr = (v) => ({ hpShown: v, hpTrail: v + 0.1, meterShown: v * 1000 }); words = [];
+    const R = { W, H, t: 1, frame: 9, edge: { l: 0, r: 0, t: 0 }, portrait: H > W, touch: W < 900, reduced: false, fr: [fr(0.2), fr(1)], combo: st.hit ? [{ hits: 3, t: 5 }, { hits: 2, t: 50, done: true }] : [null, null], ann: st.ann ? { s: st.ann, t: 3, life: 60 } : null, koT: st.ko ? 5 : 0, koAt: st.ko ? [W * 0.3, 80] : null, training: st.training ? { dmg: 10, combo: 2, comboDmg: 20, adv: -2, startup: 4, dummy: 'stand' } : null };
+    try { drawHud(ctx, S, R, { tags: ['P1', 'P2'] }); } catch (e) { fail(`the bars at ${W}x${H} ${JSON.stringify(st)}: ${e.message}`); } ok(depth === 0, 'save and restore match'); const said = words.map((w) => w[0]); ok(said.includes(FIGHTERS.rin.name) && said.includes(FIGHTERS.suzu.name), 'both names are written'); if (st.hit) ok(said.includes('3 hits'), 'the combo is written'); if (st.ann) ok(said.includes(st.ann), 'the call is written'); if (st.ko) ok(said.includes('K.O.'), 'K.O. is written'); ok(words.every((w) => Number.isFinite(w[1]) && Number.isFinite(w[2])), 'words have a place');
+  }
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);

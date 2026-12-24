@@ -16,6 +16,7 @@ READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street w
 **Done after that:** Suzu and Sayo sculpted, dressed and given stances with weight; second colours; the drone, the bolts and the fields round a body redrawn (hits.js). See style-4-suzu-sayo.webp.
 **Weight:** pictures and bodies fetched before the first fight: 571 KB with all four fighters (measured by playing through the menus). The bodies travel in our own packed form (pack.js), nothing lost.
 **Done after that:** the ground behind portraits, the versus screen, the super band and the beam in the same hand (cards.js, hits.js).
+**Done after that:** thin bars in one quiet colour each, a plain clock, small names, no kanji in the bars, words only when there is meter to spend; called words on one pull of a brush; the menu in lamp and paper colours; folds drawn by hand in both long coats, which now swing later; Suzu's hair in fewer, flat, pointed plates; one broken light on every head of hair. test.mjs part 9 draws the bars in every state. See sheet-5-bars-coats.webp.
 **Not done:** the ending pictures not looked at; LIGHT per stage not wired in; the old alley and roof behind new fighters; speed on a real phone.
 **Half done:** Ganji's coat still hangs a little stiff.
 **Not measured:** speed on a real phone. This machine has no graphics card. Our own script takes about 2 ms a frame here; the drawing itself needs a look on a phone.
