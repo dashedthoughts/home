@@ -1,5 +1,13 @@
 # MACHI, art notes (newest on top)
 
+READY 97e7694 step 8: the corner store has a painted front, shelves, cold drinks, a till and magazines; the light on the ramen counter is a paper lamp; people sit, doze and hold the strap in the train (`machi-frame-5.webp`)
+
+READY a71c975 step 7: the objects at 0ff6c07 are in: signs, lamps, train by day and night, gate, stone lanterns, the new trees with their close round; the corner store's green and purple sign is old acrylic now
+
+READY a71c975 step 6: night rain on Low is within about 6% of the old game
+
+READY a71c975 step 5: Balanced at 1.14 times the old cost in the street, 1.16 from above, 1.29 in night rain; every screen without a strong card begins on Low and steps up by itself (`machi-frame-4.webp` is new)
+
 READY 9e71305 step 4: signs, lamps, train and cherry crowns are in, Low is level with the old game in dry weather, Balanced lighter in the street (`machi-frame-4.webp` is new)
 
 READY 729473a step 3: Low is as quick as the old game in the street and from above, people spread out and walk in pairs, hands and trouser legs no longer come through the cloth (`machi-frame-3.webp` is new)
@@ -25,32 +33,40 @@ READY 1990334 step 1: drawn people, a real cat, painted portraits, and the stree
 
 ## Frame times, old and new
 
-Software renderer, old game and new in turn. Milliseconds are the middle of 21 pictures on Low and 9 on Balanced, one number a run. They compare the builds; no phone and no real card has been tried.
+Software renderer, old game and new in turn on a quiet machine. Milliseconds are the mean without the quickest and the two slowest, one number a run. They compare the builds; no phone and no real card has been tried.
 
-| | Old ms | New ms | Draws, old and new | Thousand triangles, old and new |
-|---|---|---|---|---|
-| Low, 390x844, in the street | 77, 77, 74, 73 | 91, 82, 74, 72 | 39, 48 | 58, 109 to 132 |
-| Low, from above | 97, 116, 102, 112 | 115, 116, 106, 101 | 80, 89 | 109, 146 |
-| Low, night rain | 77, 73, 76, 78 | 108, 87, 79, 81 | 40, 49 | 58, 110 to 135 |
-| Balanced, 1000x600, in the street | 159, 163, 153 | 260, 239, 246 | 104, 103 | 141, 233 |
-| Balanced, from above | 225, 219, 224 | 377, 317, 320 | 238, 266 | 329, 433 |
-| Balanced, night rain | 157, 184, 161 | 333, 278, 372 | 106, 184 | 143, 466 |
+| | Old ms | New ms | Thousand triangles, old and new |
+|---|---|---|---|
+| Low, 390x844, in the street | 73, 70 | 72, 69 | 57, 99 to 115 |
+| Low, from above | 107, 99 | 94, 93 | 108, 127 |
+| Low, night rain | 74, 72 | 78, 77 | 57, 100 to 117 |
+| Balanced, 1440x900, in the street | 192, 194 | 220, 220 | 138, 217 to 234 |
+| Balanced, from above | 259, 263 | 306, 300 | 329, 232 to 390 |
+| Balanced, night rain | 198, 192 | 252, 253 | 138, 213 to 220 without the mirror's turn |
 
-Step 3, before the objects came in (one run): Low 71, 103, 78 ms with 102, 125, 93 thousand triangles; Balanced 296, 319, 289 ms with 403, 409, 452 thousand.
+What made Balanced lighter:
 
-- Touch screens start on Low. Other screens start on Balanced, and the game steps down to Low by itself when pictures come late.
-- Low: the sky at half size, one look at the shadow map, light meshes for small figures, no line on far people, three strangers at most in place of six, 500 streaks of rain in place of 700, 0.41 million points at most in place of 0.5.
-- Balanced: the pond and canal mirror is painted only when some water can be seen; it used to be painted always. Noise comes from a sheet on every quality.
+- The shafts of sun were 12 looks for every point; now they are painted once at an eighth of the size. This was the largest single cost.
+- The mirror in water and wet streets is painted every second picture, at a third of the size, without lines and shadows of people. A jump of the view paints it at once.
+- The line round a person no longer works out light it does not use. The sky is painted once on a sheet. Blocks take the short way through the paint, as on Low.
+- 0.72 million points at most in place of 0.85. On a window of a million points or more the picture is about 8% less sharp each way.
 
-## The objects from the places worker (merged from fc30b20)
+How the quality is chosen on auto:
 
-- Signs, lamps and train are in as they came.
-- The new crown is used for cherry trees only. On ivy, hedges and planters it hung as black lumps over the opening view, so green leaves keep their sprays. Two lines do this: `KINDS` in `render/crown.js` and `HOOK.hide` in `render/objects.js`. Please keep both when the new crown replaces the file.
+- Touch screens stay on Low. A strong card starts on Balanced with extra points, as before. Any other screen begins on Low. After four seconds in a row under 17.6 ms the shaders of Balanced are read in the background and the game changes over, once. If that is too slow it goes back to Low and stays there.
+
+## The objects from the places worker (merged from 0ff6c07)
+
+- Green leaves with a trunk are a drawn tree. Green leaves without one (ivy, hedges, planters) keep their sprays: as clumps they hung as black lumps over the opening view. The rule is in `treeHidden` and one `continue` in `analyse()` of `render/crown.js`. Please keep both.
+- Trees are drawn anew when the quality changes.
+
+## The corner store, step 8
+
+- `render/store.js`: one painted sheet of 1024 by 1024, one mesh of about 30 triangles, one draw. It stands just in front of the blocks. A piece whose blocks are changed is not drawn. The front goes dark while the shop sleeps.
+- Against step 7 on Balanced, three runs each in turn: street 231 and 225 ms, from above 311 and 308, night rain 259 and 262. With the store filling the picture it adds about 15 ms to 218.
+- A light panel that stands alone on dark wood is drawn as a paper lamp, also when a player puts it there.
 
 ## Known and open
 
-- Night rain on Low is a little slower than before, about 5 to 15%.
-- Balanced costs about 1.5 times the old one in dry weather and close to twice in rain, where the street is painted a second time for the mirror.
-- Cherry crowns look like separate balls from close by; the new crown is on its way.
-- The riders in the train look like signpost figures from close by.
+- Night rain on Balanced is still about 1.3 times the old cost.
 - Next: portraits that blink and talk, the cat's walk seen close.

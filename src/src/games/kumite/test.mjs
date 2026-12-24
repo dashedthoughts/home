@@ -362,5 +362,24 @@ console.log('[9] bars and called words');
   }
 }
 
+// ---------------------------------------------------------------- 10) mercy for a weak phone, on made-up machines
+console.log('[10] slow machines give up one thing at a time');
+{
+  const { makeEase, STEPS } = await import('./ease.js'); const run = (ms, sec = 60) => { const Z = makeEase(), at = []; for (let t = 0; t < sec;) { const d = ms(Z, t) / 1000; t += d; if (Z.tick(d)) at.push(t); } return [Z, at]; };
+  ok(run(() => 16.7)[0].n === 0, '60 a second gives up nothing'); ok(run((Z, t) => (Math.floor(t) % 5 === 0 ? 40 : 16.7))[0].n === 0, 'one bad second in five gives up nothing');
+  const [Z, at] = run(() => 34); console.log(`    34 ms a picture: ${STEPS.map((s, i) => `${at[i].toFixed(1)} s ${s}`).join(', ')}`); ok(Z.n === STEPS.length && Z.dry && Z.calm && Z.lite, 'a hopeless machine goes all the way'); ok(at.every((t, i) => t - (at[i - 1] || 0) >= 2), 'never two steps within two seconds');
+  { const [V, vt] = run(() => 100); console.log(`    100 ms a picture: ${vt.map((t) => t.toFixed(1) + ' s').join(', ')}`); ok(V.n === STEPS.length, 'the slowest machine of all goes all the way too'); } ok(run((q, t) => (t % 10 < 0.1 ? 100 : 16.7))[0].n === 0, 'one long stop now and then gives up nothing');
+  const [Y] = run((q) => 30 * q.fine * q.fine); ok(Y.n === 1 && !Y.dry, 'a machine helped by a smaller canvas stops there'); const [X] = run((q) => (q.dry ? 18 : 30)); ok(X.n === 3 && !X.calm, 'a machine helped by a dry street keeps its crowd');
+}
+
+// ---------------------------------------------------------------- 11) the light that comes and goes: always 0..1, moves softly, and never flashes
+console.log('[11] train, beacon and bulb');
+{
+  const { pulseOf, tickStage } = await import('./stages.js');
+  for (const id of ['viaduct', 'alley', 'roof']) { const st = { id, t: 0, excite: 0, people: [], walkers: [], train: { x: -2200, v: 0, wait: 90 } }; let last = pulseOf(st), top = 0, low = 1, jump = 0, up = false, rises = 0, worst = 0, seen = [];
+    for (let i = 0; i < 3600; i++) { tickStage(st); const p = st.pulse; ok(p >= 0 && p <= 1, `${id}: the pulse stays in 0..1`); top = Math.max(top, p); low = Math.min(low, p); jump = Math.max(jump, Math.abs(p - last)); if (p > last + 1e-4 && !up) { up = true; seen.push(i); } else if (p < last - 1e-4) up = false; last = p; seen = seen.filter((k) => i - k < 60); worst = Math.max(worst, seen.length); }
+    console.log(`    ${id}: ${low.toFixed(2)} to ${top.toFixed(2)}, at most ${worst} swells a second`); ok(top > 0.5 && top - low > 0.3, `${id}: the light really comes and goes`); ok(jump < 0.08 && worst <= 2, `${id}: it never flashes`); }
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);
