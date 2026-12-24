@@ -300,8 +300,9 @@ export function place(path, s, off, o) {
   o.x += Math.cos(o.h) * off; o.z += Math.sin(o.h) * off; o.y -= Math.sin(o.cam) * off;
   return o;
 }
+const boxes = new WeakMap(), boxOf = (poly) => { let b = boxes.get(poly); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const [x, z] of poly) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } boxes.set(poly, b); } return b; };
 export const inPoly = (poly, x, z) => {
-  let r = false;
+  const q = boxOf(poly); if (x > q[2] || z > q[3] || x < q[0] || z < q[1]) return false; let r = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > z) !== (d > z) && x < ((c - a) * (z - b)) / (d - b) + a) r = !r; }
   return r;
 };
