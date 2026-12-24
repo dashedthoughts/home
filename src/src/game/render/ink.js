@@ -11,7 +11,7 @@ import SHEET from './ink-atlas.js';
 
 export const MOST = 40, EACH = 9, FEW = 6; // quads in all, pieces in the smoke of one tyre, and on a small machine
 export const LENS = { from: 2.5, whole: 3.4, near: 2.9 }, TOP = 0.95; // metres: nearer to the lens than the first nothing is drawn, past the second it has its full size. Smoke never stands higher than the door mirrors
-const WAY = 32, STEP = 0.2, GOES = [0, 2.6, 3.5, 4.6], RISES = [0, 0.5, 0.7, 0.92], WIDE = [0, 0.55, 0.9, 1.3]; // by how hard it slides: how long the smoke is, how high, how far it spreads to its own side. Metres
+const WAY = 32, STEP = 0.2, GOES = [0, 2.6, 3.5, 4.6], RISES = [0, 0.44, 0.6, 0.76], WIDE = [0, 1.2, 1.7, 2.2]; // by how hard it slides: how long the smoke is, how high, how far it spreads to its own side. Metres
 const FPS = SHEET.fps, B = SHEET.books, LIFE = { whip: 0.5, near: 5 / FPS, crash: 7 / FPS, streak: 3 / FPS }, RANK = { near: 1, whip: 2, crash: 3 };
 const BONE = '#e8e2d4', COOL = '#767d95', PALE = '#fffaf0', YELLOW = '#ffd21a', HOT = '#ff3a1c', CYAN = '#00f0ff';
 for (const k in B) B[k].dusk = k === 'plume' ? 1 : 0; // smoke is darker down by the road
@@ -26,8 +26,8 @@ const material = (sheet) => new THREE.ShaderMaterial({
   // fwidth keeps every edge as sharp as a cut, however large the drawing is shown. In the smoke the tail lamps redden what is near them, and the car's colour burns in the shade by the tyre
   fragmentShader: `uniform sampler2D tInk; uniform vec3 uTail; uniform vec3 uHot; uniform float uHeat; varying vec2 vUv; varying vec4 vF; varying vec4 vS; varying float vWay; varying float vLow;
     void main(){ vec4 m = texture2D(tInk, vUv); vec4 w = max(fwidth(m), vec4(.02)); vec4 k = clamp((m - .5) / w + .5, 0., 1.); vec3 c = k.rgb; float s = c.r + c.g + c.b; c /= max(s, 1.); s = min(s, 1.);
-      float a = k.a * vF.a; if (a < .004) discard; float on = step(0., vWay); float u = max(vWay, 0.); float lamp = on * exp(-4.5 * u); float heat = on * uHeat * (1. - smoothstep(.12, .5, u));
-      vec3 fill = vF.rgb + uTail * lamp * .5; vec3 shade = mix(vS.rgb, uHot, heat) + uTail * lamp * .3;
+      float a = k.a * vF.a; if (a < .004) discard; float on = step(0., vWay); float u = max(vWay, 0.); float lamp = on * exp(-5. * u); float heat = on * uHeat * (1. - smoothstep(.12, .5, u));
+      vec3 red = mix(vec3(1.), vec3(1., .3, .27), lamp * min(1., uTail.r * 2.)); vec3 fill = vF.rgb * red + uTail * lamp * .16; vec3 shade = mix(vS.rgb * red, uHot, heat) + uTail * lamp * .08; a *= 1. - .5 * on * smoothstep(.55, 1., u);
       gl_FragColor = vec4(vec3(.0035, .0035, .006) * (1. - s) + (fill * c.r + mix(vec3(1., .956, .871) * vS.a, vF.rgb * 1.25, on) * c.g + shade * c.b) * vLow, a); }`,
 });
 
@@ -98,7 +98,7 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
       jets(v, D, dt); flat(v, D, dt); return smoke || held || wheels[0].long > 0;
     },
     /** a blow against you. p: where, dv: metres a second lost */
-    hit(p, dv) { if (!on || dv < 2.5) return; const size = dv < 8 ? 1 : dv < 16 ? 1.8 : 2.8, x = p.x - me.x, z = p.z - me.z, l = Math.hypot(x, z) || 1, off = size * 0.12; begin('crash', size === 1 ? B.crashS : size < 2 ? B.crashM : B.crashL, size, x + x / l * off, p.y - me.y + size * 0.06, z + z / l * off, { keep: 0.8, turn: (rnd() - 0.5) * 0.9, life: still ? 2 / FPS : LIFE.crash }); },
+    hit(p, dv) { if (!on || dv < 2.5) return; const size = dv < 8 ? 1 : dv < 16 ? 1.8 : 2.8, x = p.x - me.x, z = p.z - me.z, l = Math.hypot(x, z) || 1, off = -0.1; begin('crash', size === 1 ? B.crashS : size < 2 ? B.crashM : B.crashL, size, x + x / l * off, p.y - me.y + size * 0.06, z + z / l * off, { keep: 0.8, turn: (rnd() - 0.5) * 0.9, life: still ? 2 / FPS : LIFE.crash }); },
     /** it rubs along something at p, now */
     rub(p, nx, nz) { if (!on) return; touch.t = 0; touch.x = p.x - me.x; touch.y = p.y - me.y; touch.z = p.z - me.z; touch.ax = -nx; touch.az = -nz; },
     /** a car went by with a hand's breadth between you, on this side */
@@ -133,29 +133,31 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
     const flatOn = (b, i, x, y, z, dx, dz, w, h, flip, fill, shade, a, dim) => put(b, i, x, y + 0.02, z, dx * w, (dx * me.gx + dz * me.gz) * w, dz * w, -dz * h * flip, (-dz * me.gx + dx * me.gz) * h * flip, dx * h * flip, fill, shade, a, 1, dim, 0.12);
 
     // on the road first
-    if (full > 0.05) for (const w of wheels) { const len = 3 * full, k = near(w.x - me.tx * len, w.y, w.z - me.tz * len); if (k < 0.05) continue; const L = len * (0.35 + 0.65 * k), b = B.lay, W = L / (b.box[2] - b.box[0]); flatOn(b, still ? 0 : Math.floor(clock * FPS + w.w * 2) % b.n, w.x, w.y, w.z, -me.tx, -me.tz, W, 0.13 / (b.box[3] - b.box[1]), 1, deep, dark, 0.5 * full, li); }
+    if (full > 0.05) for (const w of wheels) { const len = 3 * full, k = near(w.x - me.tx * len, w.y, w.z - me.tz * len); if (k < 0.05) continue; const L = len * (0.35 + 0.65 * k), b = B.lay, W = L / (b.box[2] - b.box[0]); flatOn(b, still ? 0 : Math.floor(clock * FPS + w.w * 2) % b.n, w.x, w.y, w.z, -me.tx, -me.tz, W, 0.1 / (b.box[3] - b.box[1]), 1, deep, dark, 0.4 * full, 0.6 * li); }
     const a = accent, busy = a.t < a.life; if (busy) { a.t += dt; const back = (1 - a.keep) * me.V * dt; a.x -= me.tx * back; a.z -= me.tz * back; }
     if (busy && a.rank === RANK.whip) { const k = near(a.x - me.tx * 1.7, a.y, a.z - me.tz * 1.7), w = a.size * (0.5 + 0.5 * k) / (a.book.box[2] - a.book.box[0]); if (k > 0.02) flatOn(a.book, Math.min(7, Math.floor(a.t / a.life * 8)), a.x, a.x * me.gx + a.z * me.gz, a.z, -me.Z, me.X, w, w, -a.flip, line, deep, 1, li); }
     // ---- smoke
     { let i = 0; for (; i < 4;) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, x = sx * me.W * 0.97, z = sz * me.L * 0.46, wx = -me.Z * x - me.X * z, wz = me.X * x - me.Z * z, wy = wx * me.gx + wz * me.gz + 0.22, d = Math.max(0.3, -((wx - cx) * e[8] + (wy - cy) * e[9] + (wz - cz) * e[10])); HX[i] = ((wx - cx) * RX + (wy - cy) * RY + (wz - cz) * RZ) / d; HY[i++] = ((wx - cx) * UX + (wy - cy) * UY + (wz - cz) * UZ) / d; } }
     const lo = Math.min(HX[0], HX[1], HX[2], HX[3]), hi = Math.max(HX[0], HX[1], HX[2], HX[3]);
-    const day = Math.max(U.uDay.value, Math.min(1, U.uSunC.value.r)), dim = (0.3 + 0.34 * me.lamp) * (1 - day) + 0.82 * day, b = B.plume, most = few ? FEW : EACH, cell = b.box[3] - b.box[1], fy = 1 - b.foot[1], uni = mesh.material.uniforms;
+    const day = Math.max(U.uDay.value, Math.min(1, U.uSunC.value.r)), dim = (0.23 + 0.3 * me.lamp) * (1 - day) + 0.82 * day, b = B.plume, most = few ? FEW : EACH, cell = b.box[3] - b.box[1], fy = 1 - b.foot[1], uni = mesh.material.uniforms;
     uni.uTail.value.setRGB(1, 0.035, 0.02).multiplyScalar((me.stop ? 0.6 : 0.34) * (1 - 0.7 * day)); uni.uHeat.value = heat * 0.8; uni.uHot.value.copy(line).multiplyScalar(0.5 * dim + 0.1);
     for (const w of wheels) {
       if (!w.long) continue; const lean = w.ox * RX + w.oz * RZ; if (lean * w.side < -0.15) w.side = -w.side; // the side of the picture this wheel is on: that way its smoke spreads and rolls
-      const to = clamp(lean * 3, -1, 1) * wide, span = (u) => { const s = w.free + (u - b.foot[0]) / (1 - b.foot[0]) * (long - w.free), o = Math.max(0, s) / 4.6, q = to * Math.min(1.2, o * (0.5 + 0.7 * o)) + w.side * 0.05; back(w, s); Q.x += RX * q; Q.z += RZ * q; };
-      let long = w.long; { const L0 = long; for (let i = 1, was = 9; i <= 8; i++) { const s = L0 * i / 8; back(w, s); const o = s / 4.6, q = to * o * (0.5 + 0.7 * o), d = Math.hypot(Q.x + RX * q - cx, Q.x * me.gx + Q.z * me.gz - cy, Q.z + RZ * q - cz); if (d < LENS.near) { long = L0 * (i - 1 + (was > d ? clamp((was - LENS.near) / (was - d), 0, 1) : 0)) / 8; break; } was = d; } } if (long < w.free + 0.35) continue; // it ends before it comes to the lens
+      // the way it came runs at the lens from behind the car and across the picture from the side. Seen from behind the smoke is thrown out sideways as it falls back, or you would look along it
+      back(w, 2); const across = Math.min(1, Math.hypot((Q.x - w.x) * RX + (Q.z - w.z) * RZ) / 2), to = clamp(lean * 3, -1, 1) * wide * (1 - 0.8 * across), goes = 0.42 + 0.58 * across;
+      const spot = (s) => { const o = Math.max(0, s) / w.long, q = to * o * (1.15 - 0.15 * o); back(w, s * goes); Q.x += RX * q; Q.z += RZ * q; };
+      let long = w.long; { const L0 = long; for (let i = 1, was = 9; i <= 8; i++) { const s = L0 * i / 8; spot(s); const d = Math.hypot(Q.x - cx, Q.x * me.gx + Q.z * me.gz - cy, Q.z - cz); if (d < LENS.near) { long = L0 * (i - 1 + (was > d ? clamp((was - LENS.near) / (was - d), 0, 1) : 0)) / 8; break; } was = d; } } if (long < w.free + 0.35) continue; // it ends before it comes to the lens
       const size = Math.min(w.high, TOP) * Math.min(1, 0.35 + (long - w.free) / 2.2), f = still ? 4 : (Math.floor(clock * FPS) + w.w * 5) % b.n;
-      for (let i = 0; i <= most; i++) { span(i / most); PX[i] = Q.x; PZ[i] = Q.z; PY[i] = Q.x * me.gx + Q.z * me.gz + 0.02; }
+      for (let i = 0; i <= most; i++) { spot(w.free + (i / most - b.foot[0]) / (1 - b.foot[0]) * (long - w.free) - 0.1); PX[i] = Q.x; PZ[i] = Q.z; PY[i] = Q.x * me.gx + Q.z * me.gz + 0.02; }
+      // up, leaning away from the line it follows. The same all along, so that the curls keep their shape
+      const dx = (PX[most] - PX[0]) * RX + (PY[most] - PY[0]) * RY + (PZ[most] - PZ[0]) * RZ, dy = (PX[most] - PX[0]) * UX + (PY[most] - PY[0]) * UY + (PZ[most] - PZ[0]) * UZ, dl = Math.hypot(dx, dy) || 1; let nx = -dy / dl * w.side * 0.6, ny = dx / dl * w.side * 0.6 + 0.6; { const l = Math.hypot(nx, ny) || 1; nx /= l; ny = Math.max(0.3, ny / l); }
       for (let i = 0; i <= most; i++) {
-        // up, leaning away from the line it follows: across the picture that is up, towards the lens it is out to its own side
-        const j = Math.max(0, i - 1), k = Math.min(most, i + 1), dx = (PX[k] - PX[j]) * RX + (PY[k] - PY[j]) * RY + (PZ[k] - PZ[j]) * RZ, dy = (PX[k] - PX[j]) * UX + (PY[k] - PY[j]) * UY + (PZ[k] - PZ[j]) * UZ, dl = Math.hypot(dx, dy) || 1; let nx = -dy / dl * w.side * 0.5, ny = dx / dl * w.side * 0.5 + 0.75; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-        const u = i / most, full_ = 0.22 + 0.78 * ss(0, 0.36, u); let h = size * near(PX[i], PY[i], PZ[i]);
+        const u = i / most, full_ = 0.22 + 0.78 * ss(0, 0.36, u); let h = size * near(PX[i], PY[i], PZ[i]) * Math.min(1, Math.pow(Math.hypot(PX[i] - cx, PY[i] - cy, PZ[i] - cz) / Math.hypot(w.x - cx, w.y - cy, w.z - cz), 1.4)); /* it thins out, also where the lens would make it grow */
         { const d = -((PX[i] - cx) * e[8] + (PY[i] - cy) * e[9] + (PZ[i] - cz) * e[10]); if (d < 0.5) h = 0; else { const X = ((PX[i] - cx) * RX + (PY[i] - cy) * RY + (PZ[i] - cz) * RZ) / d, Y = ((PX[i] - cx) * UX + (PY[i] - cy) * UY + (PZ[i] - cz) * UZ) / d, X1 = clamp(X + nx * h * full_ / d, lo, hi), X0 = clamp(X, lo, hi), in_ = 1 - ss(0, 0.05, Math.max(lo - Math.max(X, X + nx * h * full_ / d), Math.min(X, X + nx * h * full_ / d) - hi)); // in front of the car it stays under the sills
           if (in_ > 0) h *= 1 + (clamp((Math.min(under(X0), under(X1)) - Y) * d / Math.max(0.01, ny * h * full_), 0.12, 1) - 1) * in_; } }
         PH[i] = h; CX[i] = RX * nx + UX * ny; CY[i] = RY * nx + UY * ny; CZ[i] = RZ * nx + UZ * ny;
       }
-      for (let i = 1; i <= most; i++) PH[i] = Math.min(PH[i], PH[i - 1] + 0.3); for (let i = most - 1; i >= 0; i--) PH[i] = Math.min(PH[i], PH[i + 1] + 0.3); // no steps in it
+      for (let i = 1; i <= most; i++) PH[i] = Math.min(PH[i], PH[i - 1] + 0.3); for (let i = most - 1; i >= 0; i--) PH[i] = Math.min(PH[i], PH[i + 1] + 0.3); for (let p = 0; p < 2; p++) for (let i = 1, a = PH[0]; i < most; i++) { const v = PH[i]; PH[i] = (a + 2 * v + PH[i + 1]) / 4; a = v; } // no steps in it
       for (let i = 0; i < most; i++) {
         const m = n * 4, k = i + 1, h0 = PH[i] / cell, h1 = PH[k] / cell; if (n >= MOST) break; if (h0 + h1 < 0.04) continue; put(b, f, 0, 0, 0, 0, 0, 0, CX[i] * h0, CY[i] * h0, CZ[i] * h0, bone, cool, 1, 1, dim, 0.22);
         const x0 = PX[i] - CX[i] * h0 * fy, y0 = PY[i] - CY[i] * h0 * fy, z0 = PZ[i] - CZ[i] * h0 * fy; aP[m] = me.x + x0; aP[m + 1] = me.y + y0; aP[m + 2] = me.z + z0; aX[m] = PX[k] - CX[k] * h1 * fy - x0; aX[m + 1] = PY[k] - CY[k] * h1 * fy - y0; aX[m + 2] = PZ[k] - CZ[k] * h1 * fy - z0; aX[m + 3] = i / most; aZ[m] = CX[k] * h1; aZ[m + 1] = CY[k] * h1; aZ[m + 2] = CZ[k] * h1; aZ[m + 3] = k / most;
@@ -166,8 +168,8 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
     for (const s of streaks) { if (s.t >= LIFE.streak) continue; const rx = -me.tz, rz = me.tx, x = rx * s.x - me.tx * s.z, z = rz * s.x - me.tz * s.z, k = near(x - me.tx * 2.6, s.y, z - me.tz * 2.6), len = 2.6 * (0.3 + 0.7 * k); if (k > 0.02) along(B.streak, s.v + Math.min(2, Math.floor(s.t * FPS)), x, s.y + x * me.gx + z * me.gz, z, -me.tx, -(me.tx * me.gx + me.tz * me.gz), -me.tz, len, 0.55, s.v ? line : bone, cool, 0.85, 1, li); }
     // strokes off a wall, as long as it touches and nothing has crashed there
     if (touch.t < 0.07) { touch.t += dt; if (!(busy && a.rank === RANK.crash)) { const dx = -me.tx + touch.ax * 0.12, dz = -me.tz + touch.az * 0.12, l = Math.hypot(dx, dz) || 1, k = near(touch.x, touch.y, touch.z); if (k > 0.05) along(B.scrape, frame(B.scrape, clock), touch.x, touch.y - 0.1, touch.z, dx / l, 0.1, dz / l, 0.8 * k, 1, yellow, hot, 1, 1, li, 0.35); } }
-    if (jet > 0 && car) { const P = car.lamps.pipe, M = car.body.matrixWorld.elements; for (let i = 0; i < Math.min(4, P.length); i++) { const p = P[i], x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12] - me.x, y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13] - me.y, z = M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14] - me.z, d = Math.hypot(x - cx, y - cy, z - cz), len = Math.min(2.5, Math.max(0, d - LENS.from) * 1.05) * jet; if (len > 0.15) along(B.nitro, still ? 4 : (Math.floor(clock * FPS) + i * 3) % 8, x, y, z, M[8], M[9] - 0.03, M[10], len, 0.62 * 2.5 / Math.max(len, 1.2), glow, glowD, 1, 1.5, 1, 0.05); } }
-    if (busy && a.rank !== RANK.whip) { const k = near(a.x, a.y, a.z), i = frame(a.book, a.t); if (k > 0.05) face(a.book, i, a.x, a.y + a.x * me.gx + a.z * me.gz, a.z, a.size * k, a.flip, a.turn, yellow, hot, 1, a.rank === RANK.crash && i === 0 ? 1.7 : 1, li, 0.35); }
+    if (jet > 0 && car) { const P = car.lamps.pipe, M = car.body.matrixWorld.elements; for (let i = 0; i < Math.min(4, P.length); i++) { const p = P[i], x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12] - me.x, y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13] - me.y, z = M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14] - me.z, d = Math.hypot(x - cx, y - cy, z - cz), len = Math.min(2.1, Math.max(0, d - LENS.from) * 1.05) * jet; if (len > 0.15) along(B.nitro, still ? 4 : (Math.floor(clock * FPS) + i * 3) % 8, x, y, z, M[8], M[9] - 0.03, M[10], len, 0.66 * 2.1 / Math.max(len, 1.2), glow, glowD, 1, 1.7, 1, 0.05); } }
+    if (busy && a.rank !== RANK.whip) { const k = near(a.x, a.y, a.z), i = frame(a.book, a.t); if (k > 0.05) face(a.book, i, a.x, a.y + a.x * me.gx + a.z * me.gz, a.z, a.size * k, a.flip, a.turn, yellow, hot, 1, a.rank === RANK.crash && i === 0 ? 1.7 : 1, li, a.rank === RANK.crash ? 1 : 0.35); }
     mesh.visible = n > 0; geo.instanceCount = n; if (n) for (let i = 0; i < LIST.length; i++) fresh(LIST[i], n);
   }
 }
