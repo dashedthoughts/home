@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 0d171a7 hits: smear, burst, impact drawings, knockout
+
 READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street with a real crowd. Suzu, Sayo, the alley and the roof are still the old drawings.
 
 ## State, 24 December, evening
