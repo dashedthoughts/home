@@ -17,7 +17,7 @@ for (const m of ['tokyo', 'kite', 'pass', 'suzuka']) { C.useMap(m); C.paths.forE
 for (let n = 0; n < 400; n++) { const car = { x: 3, y: 2, z: -5, h: rnd(-3, 3), W: 1, L: 4.6, H: 1.24 }, room = yardRoom(car, 1, 0.02), rig = createRig(room, car), a = rig.settle({ x: rnd(-18, 18), y: rnd(-2, 9), z: rnd(-18, 18), az: rnd(-7, 7), el: rnd(-1, 2), dist: rnd(0, 60) }); assert.ok(room(a.x, a.z) && a.y >= room(a.x, a.z).lo - 1e-6 && !rig.inCar(a.x, a.y, a.z), 'garage'); }
 
 // ---- the same night afterwards. A real drive, a real world, a graphics card that only nods
-const gl = { info: { render: {}, reset() {} }, properties: { get: () => ({}) }, capabilities: { maxTextureSize: 4096 }, rt: null, getRenderTarget() { return this.rt; }, setRenderTarget(t) { this.rt = t; }, clear() {}, render() {}, setPixelRatio() {}, setSize() {}, compile() {}, initTexture() {}, readRenderTargetPixels(_t, _x, _y, _w, _h, px) { px.set([20, 0, 0, 255]); } };
+const gl = { info: { render: {}, reset() {} }, properties: { get: () => ({}) }, capabilities: { maxTextureSize: 4096 }, rt: null, getRenderTarget() { return this.rt; }, setRenderTarget(t) { this.rt = t; }, clear() {}, render() {}, setPixelRatio() {}, setSize() {}, compile: () => new Set(), initTexture() {}, readRenderTargetPixels(_t, _x, _y, _w, _h, px) { px.set([20, 0, 0, 255]); } };
 const cfg = { ...DEFAULT_CONFIG, map: 'kite', mode: 'race', weather: 'rain', police: true }; C.useMap('kite'); const sim = createSim({ mode: 'play', config: cfg, onEvent() {} }); let world; const fx = { full: true, view: 'chase', cam: 'chase', photo: null, orbit: null, frame: null };
 world = createWorld(gl, cfg, {}); world.all(); world.applyQuality(QUALITY.balanced); world.resize(1440, 810); world.sizeMirror(720, 405); sim.reset(11); world.snap(); sim.input.up = true;
 for (let i = 0; i < 9 / STEP; i++) { if (i > 5 / STEP) sim.input.left = i % 90 < 45; sim.step(STEP); if (i % 4 === 0) world.update(sim, STEP * 4, fx); }
@@ -26,10 +26,10 @@ const lens = () => [...world.camera.matrixWorld.elements, world.camera.fov], pla
 world.update(sim, 1e-7, fx); const before = deep(sim.S), saw = lens(), stood = place(); let dark = null;
 const engine = { darkroom: { renderer: gl, canvas: { clientWidth: 1440, clientHeight: 810 }, fx, sim, world, warm: { look() {}, counts: () => ({ waiting: 0 }) }, bloom: { setSize() {}, render() {}, renderTargetsHorizontal: [{ texture: null }] }, cfg: () => cfg, still: (dt) => world.update(sim, dt, fx), pixelRatio: () => 1, samples: 4, bus: () => null },
   develop(d) { if (d) { world.hold(true); dark = d; return; } if (!dark) return; const w = dark; dark = null; w.close(); fx.photo = null; world.hold(false); } };
-for (const cam of ['chase', 'bonnet', 'far']) {
-  fx.cam = cam; world.recut(); world.update(sim, 1e-7, fx); const from = lens(), p = createPhoto(engine, {}), S = sim.S;
+for (const cam of ['chase', 'cockpit', 'bonnet', 'far']) {
+  fx.cam = cam; world.recut(); world.update(sim, 1e-7, fx); if (cam === 'cockpit') assert.ok(world.seated(), 'in the seat'); const from = lens(), p = createPhoto(engine, {}), S = sim.S;
   for (let i = 0; i < 60; i++) { p.orbit(rnd(-1, 1), rnd(-0.5, 0.5)); p.zoom(rnd(0.6, 1.6)); p.move(rnd(-2, 2), rnd(-2, 2), rnd(-1, 1)); p.change({ mm: rnd(10, 150), look: Object.keys(LOOKS)[i % 6], blur: rnd(), ev: rnd(-2, 2), roll: rnd(-20, 20), ...(i % 20 === 9 ? { weather: 'clear', time: 'dusk' } : {}) }); p.render();
     const c = world.camera.position, r = roadRoom(S.pi, S.pi ? S.bs : S.d, p.car)(c.x, c.z); assert.ok(r && c.y > r.lo - 0.01, 'the lens itself is over the road'); assert.ok(world.player().root.visible); }
   p.close(); assert.equal(fx.photo, null); world.update(sim, 1e-7, fx); assert.deepEqual(deep(sim.S), before, `the drive moved on (${cam})`); lens().forEach((v, i) => assert.ok(Math.abs(v - from[i]) < 1e-3, `${cam}: the lens came back elsewhere, ${i}: ${v} for ${from[i]}`)); place().forEach((v, i) => assert.ok(Math.abs(v - stood[i]) < 1e-6));
 }
-assert.ok(saw.length === 17); console.log(`photo: ok, ${looked} places for a camera on four maps (${near} on a lone road), and the same night after three visits`); process.exit(0);
+assert.ok(saw.length === 17); console.log(`photo: ok, ${looked} places for a camera on four maps (${near} on a lone road), and the same night after four visits`); process.exit(0);
