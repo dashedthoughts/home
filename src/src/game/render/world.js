@@ -21,6 +21,7 @@ import { createHouses } from './safehouses.js';
 import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { shot } from '../opening.js';
+import { FLAT, behind, seatFov, sight, shiver } from './lens.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -224,7 +225,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function chase(S, dt, fx) {
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, mode = S.down ? 'chase' : fx.cam, V = Math.abs(B.V);
     sample(path, path.closed ? s : clamp(s, 0, path.L), o);
-    const hx = o.h, ahead = path.closed ? sample(path, s + 8 + V * 0.55, o2).h : sample(path, Math.min(path.L, s + 8 + V * 0.4), o2).h;
+    const hx = o.h, ahead = path.closed ? sample(path, s + sight(V), o2).h : sample(path, Math.min(path.L, s + sight(V)), o2).h;
     const into = clamp(Math.atan2(Math.sin(ahead - hx), Math.cos(ahead - hx)), -0.7, 0.7);
     sample(path, s, o);
     // a dip or a crest reaches the lens late and by half: that is what makes the car look as if it has springs
@@ -238,27 +239,27 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     me.mat.uniforms.uFuzz.value = mode === 'bonnet' || mode === 'cockpit' ? 2 : me.spec?.calm ? 1 : 0; // close over your own paint a sharp grid of windows is noise, and so it is on a car of thin crests (calm)
     if (B.boosting && !cam.was && fx.full && !lite && clock - cam.kickT > 1.5) { cam.fov += 3; cam.kickT = clock; } cam.was = B.boosting; const since = clock - cam.kickT, push = fx.full && since < 1.6 ? (since / 0.17) * Math.exp(1 - since / 0.17) : 0; // the nitrous lights: one small punch, the car leaps away from the lens, and it catches up
     if (mode === 'cockpit' && seated) { // from the seat: the head leans away from the bend, looks into it, and into a slide
-      const sp = clamp(V / 62, 0, 1.2), f = (fx.full ? 57 + 8 * Math.pow(sp, 1.5) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); if (fine) sharpen(Infinity); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
-      if (cam.first) { cam.slid = 0; cam.hitT = -9; } else if (clock - (cam.hitT ?? -9) > 0.4) cam.slid += clamp(clamp(B.beta, -0.35, 0.35) * 0.62 * Math.min(1, V / 12) - cam.slid, -dt, dt); // a driver looks into a slide; he does not spin his head round in a crash
-      cabin.look(camera, me, B, cam.look * 0.9 - (cam.slid || 0), dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.6) * 0.01 : 0, first: cam.first, t: clock });
+      const f = (fx.full ? seatFov(V) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); if (fine) sharpen(Infinity); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
+      if (cam.first) { cam.slid = 0; cam.hitT = -9; } else if (clock - (cam.hitT ?? -9) > 0.4) cam.slid += clamp(clamp(B.beta, -0.8, 0.8) * 0.62 * Math.min(1, V / 12) - cam.slid, -dt * 2.2, dt * 2.2); // a driver looks into a slide; he does not spin his head round in a crash
+      cabin.look(camera, me, B, cam.look * 0.9 - (cam.slid || 0), dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + shiver(V, 0.6) : 0, first: cam.first, t: clock });
       cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); return;
     }
-    const bike = me.bike, far = mode === 'far' ? 1.38 : 1, sp = clamp(V / 68, 0, 1.36);
-    const distW = ((bike ? 4.9 : 6.1) + 1.1 * sp + clamp(B.long / 17, -0.7, 0.8) * 1.1 + (B.boosting ? 0.5 : 0) + 2.7 * (S.tail || 0)) * far; // police right behind you: back and up, so you can see their roof lights
+    const bike = me.bike, far = mode === 'far' ? 1.38 : 1, lens = behind(V, bike);
+    const distW = (lens.dist + clamp(B.long / 17, -0.7, 0.8) * 1.1 + (B.boosting ? 0.5 : 0) + 2.7 * (S.tail || 0)) * far; // police right behind you: back and up, so you can see their roof lights
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
-    const fovW = (fx.full ? 56 + 19 * Math.pow(sp, 1.4) + (B.boosting ? 5 : 0) : 60 + 6 * sp) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
+    const fovW = (fx.full ? lens.fov + (B.boosting ? 6 : 0) : 60 + 8 * Math.min(1, V / FLAT)) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
-    const hW = (bike ? 2.15 - 0.35 * sp : 2.05 - 0.45 * sp) + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
+    const hW = lens.h + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
     cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.03 - cam.roll) * ease(5, dt);
     cam.shake = fx.full ? S.shake : 0;
-    const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + Math.max(0, sp - 0.75) * 0.012 : 0, t = clock;
+    const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + shiver(V, 0.75) : 0, t = clock;
     const jx = (Math.sin(t * 61) + Math.sin(t * 37.3)) * (cam.shake * 0.1 + buzz * 0.6), jy = (Math.sin(t * 53.7) + Math.sin(t * 83)) * (cam.shake * 0.09 + buzz * 0.5);
     if (!fx.flag) cam.side = S.x > 0 ? 1 : -1; const to = cam.side, room = Math.min(0.85, Math.max(0, (to > 0 ? o.wl + S.x : o.wr - S.x) - 1.2) / 8), walk = (fx.flag || 0) * (2 - (fx.flag || 0)) * room * to; // over the finish line it walks round to the side of the road that was open as you crossed it
     const y = cam.yaw + (fx.back ? Math.PI : 0) + walk, sy = Math.sin(y), cy = -Math.cos(y), tp = Math.tan(cam.pitch);
     if (mode === 'bonnet') { // just ahead of the screen, over your own paint
-      const l = bike ? 0.5 : me.kind === 'wedge' ? 1.2 : me.kind === 'vespera' ? 0.66 : 1.05, h = bike ? 1.24 : (me.kind === 'yoru' ? 1.1 : me.spec?.seat?.hood || 1.03) + 0.07; const hh = hx + B.phi + B.beta * (bike ? 1 : 0.8);
+      const l = bike ? 0.5 : me.kind === 'wedge' ? 1.2 : me.kind === 'vespera' ? 0.66 : 1.05, h = bike ? 1.24 : (me.kind === 'yoru' ? 1.1 : me.spec?.seat?.hood || 1.03) + 0.07; const hh = hx + B.phi + B.beta;
       camera.position.set(px + Math.sin(hh) * l, py + h + jy * 0.4 + (fx.full ? B.heave + B.bump * 0.6 : 0), pz - Math.cos(hh) * l);
-      camera.up.set(0, 1, 0); const ya = hh + cam.look * 0.8; camera.lookAt(px + Math.sin(ya) * 30, py + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0));
+      camera.up.set(0, 1, 0); const ya = hh - B.beta * (bike ? 0 : 0.4) + cam.look * 0.8; /* the lens stands on the car and looks part of the way back to where it is going: in a slide the road stays in the picture */ camera.lookAt(px + Math.sin(ya) * 30, py + h - 0.9 + tp * 30, pz - Math.cos(ya) * 30); camera.rotateZ(cam.roll * 2.2 - (bike ? me.leanNow * 0.55 : 0));
     } else {
       const tall = lite && fx.frame, D = cam.dist + 1.15 * push * far, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
       let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (S.tunnel) cy0 = Math.min(cy0, py + 4.4);
