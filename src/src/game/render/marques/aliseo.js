@@ -34,7 +34,7 @@ export const aliseo = {
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, lin, lamps, shut } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RIM, CLOTH, CALIPER, BLUE, RED } = c, fine = q > 0.9; yield;
     const far = (n, k) => (hi ? n : k), V = (p) => new THREE.Vector3(...p);
-    const sk = yield* Skin.make(...cage(), hi ? 2 : 1, hi ? 0.997 : 0.93), half = [], pane = [], ZY = [2, 1], XY = [0, 1], XZ = [0, 2];
+    const sk = yield* Skin.make(...cage(), hi ? 2 : 1, fine ? 0.997 : hi ? 0.99 : 0.93), half = [], pane = [], ZY = [2, 1], XY = [0, 1], XZ = [0, 2];
     const over_ = (x, z) => { const p = sk.at(1, 1, abs(x), z, 0.1) || [abs(x), 0.8, z, 0, 1, 0]; return x < 0 ? [-p[0], p[1], p[2], -p[3], p[4], p[5]] : p; }, top = (x, z) => over_(x, z)[1], side = (z, y) => sk.at(0, 1, y, z, 0.1) || [0.9, y, z, 1, 0, 0], noseZ = (x, y) => sk.at(2, -1, abs(x), y, 0.1)?.[2] ?? -2, tailZ = (x, y) => sk.at(2, 1, abs(x), y, 0.1)?.[2] ?? 2.1;
     const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); }, sink = (d) => (p) => [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d], along = (x, y, z) => (p) => [p[0] + x, p[1] + y, p[2] + z], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1);
     /** an opening: its edge turns in over a small lip in the paint before it falls into the dark. to = where the wall ends */
@@ -179,13 +179,13 @@ export const aliseo = {
       ring(A, A, z - 0.12, z + 0.012, RUBBER); ring(A, E, z + 0.012, z + 0.018, RUBBER); ring(E, F, z + 0.018, z - 0.1, RUBBER); m.box(0, y, z - 0.09, 0.33, 0.085, 0.005, RUBBER); for (const x of [-0.066, 0.066]) { m.cyl(x, y, z - 0.04, 0.0385, 0.0385, 0.11, METAL, 'z', far(20, 9), true); m.surf((a, k) => [x + cos(a) * (0.0385 - 0.006 * k), y + sin(a) * (0.0385 - 0.006 * k), z + 0.015], lin(0, 2 * PI, far(21, 10)), [0, 1], RIM); m.cyl(x, y, z - 0.03, 0.034, 0.034, 0.01, RUBBER, 'z', far(18, 9)); } lamps.pipe.push([0, y, z + 0.05]); }
     plateText(c, [0, 0.385, 2.195], 'ALI-06', 0.34, 0.09, RIM + 0.1, RUBBER, { A: [[0, 0, 0, 1.3], [0, 1.3, 1, 2], [1, 2, 2, 1.3], [2, 1.3, 2, 0], [0, 0.72, 2, 0.72]] }, 0.0056); m.box(0, 0.385, 2.14, 0.35, 0.1, 0.09, RUBBER); // it stands clear of the panel above it, on a dark block
     m.mirrorX(() => {
-      m.box(0.335, 0.4, 2.165, 0.15, 0.024, 0.02, TRIM, { ry: 0.05 }); m.box(0.335, 0.4, 2.1657, 0.128, 0.007, 0.01, TAIL + 0.14, { ry: 0.05 });
+      m.box(0.335, 0.4, 2.165, 0.15, 0.024, 0.02, TRIM, { ry: 0.05 }); m.box(0.335, 0.4, 2.1735, 0.128, 0.009, 0.01, TAIL + 0.14, { ry: 0.05 });
       // THE LAMP: one even line of light in the end of the slit
       const x0 = 0.4, x1 = 0.768, X = lin(x0, x1, far(17, 7)), yL = (x) => mix(0.795, 0.7765, ss(0.42, 0.75, x)), h = (x) => (hi ? 0.0075 : 0.011) * Math.sqrt(clamp(min(x - x0, x1 - x) / 0.012, 0.02, 1)); m.surf((x, k) => [x, yL(x) + h(x) * k, tailZ(x, yL(x)) - 0.02 - 0.006 * (1 - k * k) * -1 - 0.006], X, hi ? [-1, -0.5, 0, 0.5, 1] : [-1, 1], TAIL + (hi ? 0.13 : 0.04)); if (hi) for (const s of [-1, 1]) m.surf((x, k) => [x, yL(x) + h(x) * s, tailZ(x, yL(x)) - 0.026 - 0.018 * k], X, [0, 1], TAIL + 0.19);
       const p = [0.6, 0.785, 2.17]; lamps.tail.push(p);
     });
     // the little wing: at rest it lies on the lip of the tail, one skin with it
-    { const [, y0, z0] = aliseo.wing.at, zE = (x, u) => mix(2.1 - 0.05 * (x / 0.5) ** 2, 2.246 - 0.06 * (x / 0.5) ** 2, u), f = (x, t) => { const u = t < 1 ? t : 2 - t, z = zE(x, u); return [x, top(x, z) + (t < 1 ? 0.0026 * ss(0, 0.12, u) : -0.012) - y0, z - z0]; };
+    { const [, y0, z0] = aliseo.wing.at, zE = (x, u) => mix(2.1 - 0.05 * (x / 0.5) ** 2, 2.246 - 0.06 * (x / 0.5) ** 2, u), f = (x, t) => { const u = t < 1 ? t : 2 - t, z = zE(x, u); return [x, top(x, z) + (t < 1 ? (hi ? 0.0026 : 0.005) * ss(0, 0.12, u) : -0.012) - y0, z - z0]; };
       for (const [x0, x1, s] of [[-0.5, -0.142, PAINT], [-0.142, -0.0145, STRIPE], [-0.0145, 0.0145, PAINT], [0.0145, 0.142, STRIPE], [0.142, 0.5, PAINT]]) aero.surf(f, lin(x0, x1, far(abs(x1 - x0) > 0.2 ? 10 : 3, 3)), hi ? [0, 0.12, 0.4, 0.7, 0.995, 1.005, 1.5, 2] : [0, 0.5, 0.995, 1.005, 2], s);
       if (hi) { const d = top(0.31, 2.16) - y0 - 0.012; for (const s of [-1, 1]) plate(c, stay, s * 0.31, [[0.0, d], [-0.04, d], [-0.078, d - 0.19], [-0.018, d - 0.19]], 0.012, TRIM); } }
     yield;
