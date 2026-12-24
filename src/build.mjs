@@ -16,7 +16,7 @@ const ROOT = process.env.OUT_DIR ? resolve(process.env.OUT_DIR) : SITE;
 const OUT = join(ROOT, 'assets');
 // In the page itself: what every page uses. A game's rules (and its Japanese letters) are a file of their own, see lib/chunks.js.
 const CSS = ['type.css', 'tokens.css', 'site.css'], CSS_AFTER_PLAY = ['comic.css', 'arcade.css', 'chhat.css'];
-const SHEETS = { play: ['type/redline.css', 'play.css', 'games/redline-police.css'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, [`type/${g}.css`, `games/${g}.css`]])) };
+const SHEETS = { play: ['type/redline.css', 'play.css', 'games/redline-police.css'], photo: ['games/redline-photo.css'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, [`type/${g}.css`, `games/${g}.css`]])) };
 
 mkdirSync(ROOT, { recursive: true });
 rmSync(OUT, { recursive: true, force: true });
