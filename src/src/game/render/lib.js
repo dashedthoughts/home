@@ -472,18 +472,20 @@ export function stageMaterial() {
 }
 
 /** a whole parking area: wet asphalt that carries the city upside down, lit by whatever air.add() put over it. Shares the garage's pool of light */
-export function yardMaterial() {
+export function yardMaterial(gravel = 0) { // gravel 1: the raked yard of a shrine, dry and pale
   return base({
-    uniforms: { ...roadUniforms, uCar },
+    uniforms: { ...roadUniforms, uCar, uGravel: { value: gravel } },
     vertexShader: /* glsl */ `varying vec3 vWp; void main(){ vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar; varying vec3 vWp;
+      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar; uniform float uGravel; varying vec3 vWp;
       void main(){
         vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp); float dist = length(cameraPosition - vWp), r = length(p - uCar.xz);
         float blot = vn(p * .19) * .6 + vn(p * .83 + 4.) * .4, grain = mix(.5, h21(floor(p * 34.)), smoothstep(20., 3., dist)), oil = smoothstep(.62, .8, vn(p * vec2(.36, .2) + 31.));
         vec3 alb = vec3(.04, .041, .047) * (.62 + .5 * blot + .24 * grain) * (1. - .45 * oil);
         vec2 jt = abs(fract(p / 11. + .5) - .5) * 11., fw = max(fwidth(p), .004); alb *= 1. - .4 * max(1. - smoothstep(.03, .03 + fw.x, jt.x), 1. - smoothstep(.03, .03 + fw.y, jt.y));
+        if (uGravel > .5) { float a = max(fw.x, fw.y), s1 = smoothstep(.05, .012, a), s2 = smoothstep(.12, .03, a), stone = mix(.5, vn(p * 31.), s1) * .6 + mix(.5, vn(p.yx * 13. + 3.), s2) * .4, rake = .5 + .5 * sin(r * 21.); // small stones, and the rake went round
+          alb = vec3(.125, .117, .104) * (.46 + .85 * stone) * (.8 + .4 * blot) * (1. - .2 * (1. - rake) * smoothstep(.16, .05, a) * smoothstep(3.6, 4.6, r)); }
         vec3 light = uAmb * 1.1 + airAt(vWp) * 5.5 + vec3(1., .9, .76) * 1.7 * exp(-r * r / 40.) + vec3(1., .95, .84) * headlight(vWp, vec3(0., 1., 0.)) * 4.;
         vec3 col = alb * light; float pud = smoothstep(.5 - .2 * uWet, .68, blot) * uWet * 1.4, fres = .035 + .965 * spow(1. - max(0., V.y), 5.);
         vec3 refl = mix(uFogTop, uFog, .5) * .7;
@@ -493,7 +495,7 @@ export function yardMaterial() {
           for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }
-        col += refl * (min(fres, mix(.3, .85, min(pud, 1.))) * .9 + .05) * mix(.5, 1.05, min(pud, 1.)); // damp asphalt keeps its own colour: only the puddles are mirrors
+        col += refl * (min(fres, mix(.3, .85, min(pud, 1.))) * .9 + .05) * mix(.5, 1.05, min(pud, 1.)) * (1. - .93 * uGravel); // damp asphalt keeps its own colour: only the puddles are mirrors
         col += uSunC * spow(max(0., dot(reflect(-V, vec3(0., 1., 0.)), uSunD)), 30.) * .5;
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
