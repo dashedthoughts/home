@@ -10,6 +10,19 @@ export const STAGES = {
   roof: { id: 'roof', name: 'HELIPAD ROOF', jp: '屋上ヘリポート', fact: '1:40 AM. Windy, and a long way down.', key: [0.55, 0.83], rim: '#8fdcff', rim2: '#8fdcff', rimSide: -1, reflect: 0.12, wind: -0.16 },
 };
 export const STAGE_IDS = ['viaduct', 'alley', 'roof'];
+// The light of each place, as plain data for whoever draws the fighters. Directions are in screen space and point TO the light: x > 0 is screen right, y > 0 is up.
+//   rim/rimDir/rimW   the edge light from the scene behind, its direction and its width (1 = as today)
+//   key/keyDir/keyAmt the colour that tints the lit tones, where it comes from, how strongly (0..1)
+//   shade/shadeAmt    the colour of the air in the shadow tones, how strongly
+//   bounce/bounceAmt  what the wet ground throws back up under chins, arms and hems
+//   haze              the colour things take as they recede; contact shadows are this, darkened
+//   pulse             a light that comes and goes (a train, a beacon); createStage keeps its present strength 0..1 in st.pulse
+export const LIGHT = {
+  viaduct: { rim: '#ffb35c', rimDir: [-0.82, 0.57], rimW: 1.15, key: '#ffd9a0', keyDir: [-0.45, 0.89], keyAmt: 0.22, shade: '#3a2a6e', shadeAmt: 0.34, bounce: '#ff9a4a', bounceAmt: 0.16, haze: '#4a3a7a', pulse: { col: '#cfe8ff', dir: [0.2, 0.98], amt: 0.5 } },
+  alley: { rim: '#ff4fb8', rimDir: [0.78, 0.63], rimW: 1.3, key: '#ffc9e6', keyDir: [0.36, 0.93], keyAmt: 0.18, shade: '#123a4e', shadeAmt: 0.42, bounce: '#ff5cc8', bounceAmt: 0.28, haze: '#1c4a5c', pulse: { col: '#b8ff5a', dir: [-0.9, 0.44], amt: 0.35 } },
+  roof: { rim: '#8fdcff', rimDir: [-0.5, 0.87], rimW: 1.0, key: '#dff2ff', keyDir: [-0.55, 0.83], keyAmt: 0.14, shade: '#2a1638', shadeAmt: 0.46, bounce: '#ff8a3c', bounceAmt: 0.3, haze: '#5a2f4a', pulse: { col: '#ff2a2a', dir: [0.7, 0.71], amt: 0.45 } },
+};
+for (const id of STAGE_IDS) STAGES[id].light = LIGHT[id];
 const MID = 550, CAMH = 120, WALL = 0.65, TAU = Math.PI * 2; // CAMH: eye height; the ground at depth k lies (k-1)*CAMH below the fighting line
 const JP = '"Noto Sans JP", "Hiragino Sans", sans-serif';
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
