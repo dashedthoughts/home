@@ -30,7 +30,7 @@ export const MANNERS = {
 };
 /** the level of a race: even = the form you tie with · floor, roof = as badly and as well as they ever drive · start = what they expect of you before they have seen you drive */
 export const LEVELS = {
-  chill: { even: 0.805, floor: 0.785, roof: 0.92, start: 0.76 },
+  chill: { even: 0.8, floor: 0.6, roof: 0.92, start: 0.76 },
   street: { even: 0.89, floor: 0.72, roof: 0.97, start: 0.86 },
   redline: { even: 0.96, floor: 0.8, roof: 1, start: 0.94 },
 };
@@ -50,7 +50,7 @@ export function createRacers(ctx) {
   const level = () => LEVELS[ctx.difficulty()] || LEVELS.street;
   /** how well you drove last time is what they expect of you now */
   const known = (L) => { const f = F.form || ctx.known(); return f > 0.4 ? clamp(f, L.floor, L.roof) : L.start * ctx.soft(); };
-  function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02 }; for (const R of S.rivals) greet(R); }
+  function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, lean: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02 }; for (const R of S.rivals) greet(R); }
   function greet(R) { Object.assign(R, { form: F.form, trim: 0, ease: 0, tank: TANK.start, plan: null, planCd: 2 + rnd() * 3, guarded: 0, smell: 0, late: 0, press: 0, level: 0 }); }
   /** a measured driver: how much of the best possible time he has made good, lately */
   const learn = (was, d, V, dt, prof, over) => { if (V < 0.5 && was < 0.5) return was; const best = ctx.lineSpeed(prof, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
@@ -58,6 +58,7 @@ export function createRacers(ctx) {
   /** once a step, before any of them moves: what kind of a race are you driving? */
   function watch(dt) {
     if (S.count > 0) return; const V = Math.max(0, S.B.V * Math.cos(S.B.phi)), prof = ctx.profile(S.car), here = ctx.lineSpeed(prof, S.d);
+    F.lean += ((S.wall ? 1 : 0) - F.lean) * dt / 14; // how much of the last while you spent leaning on a wall
     if (!S.pi && (S.duel?.t ?? S.raceT) > 5) F.form = learn(F.form, S.d, V, dt, prof, F.over); // a shortcut is yours to keep: it says nothing about how you drive
     const bad = !S.pi && V < here * 0.72 && V < 40; F.slow = bad ? F.slow + dt : 0; if (F.slow > 0.4 || S.hits > F.hits) F.mist = 2.6; F.hits = S.hits; F.mist = Math.max(0, F.mist - dt);
   }
@@ -67,7 +68,7 @@ export function createRacers(ctx) {
     // ---- the level
     if (t > 6 && !(R.hit > 0)) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
-    const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand, least = L.floor - 0.015; // somebody who only leans on the walls is waited for by nobody
+    const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand, least = Math.max(L.floor - 0.03, 0.78 * clamp((F.lean - 0.06) / 0.1, 0, 1)); // somebody who only leans on the walls is waited for by nobody
     const rate = duel ? 0.012 : 0.006; if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(Math.max(least, want) - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); R.level = R.level ? R.level + clamp(Math.max(least, want) - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.03, R.level + R.trim);
     // ---- who is in front of him, and who is behind
