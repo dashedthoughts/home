@@ -721,7 +721,7 @@ export class Game {
     Object.assign(this.settings, patch); lsSet('settings', this.settings);
     if ('sound' in patch) this.audio.setOn(patch.sound);
     if ('music' in patch) { this.audio.resume(); this.audio.setMusic(patch.music); }
-    if ('quality' in patch) { this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); }
+    if ('quality' in patch) { this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); if (this.running && !this.drying) this.draw(0); }
     this.emit();
   }
   // ---------------- frame loop ----------------
@@ -737,15 +737,15 @@ export class Game {
     this._raf = requestAnimationFrame((t) => this._frame(t));
     if (!this._pace(now)) return; const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
     if (this.drying) { if (this.renderer.processDirty(12) || !this.dried) return; this.drying = false; this.renderer.flush(); return; }
-    if (this.hidden || this.paused || this.frozen) return;
+    if (this.hidden || this.paused || this.frozen) { if (!this.hidden && this._fit()) this.draw(0); return; }
     this.frameT += dt;
     this.pad.step(dt);
     const H = 1 / 60;
     let acc = (this._acc || 0) + dt, n = 0;
     while (acc >= H && n < 6) { this.simTick(H); acc -= H; n++; }
     this._acc = acc;
+    this._fit(); this._govern(dt); // a new size empties the canvas: always before the picture, never after it
     this.draw(dt);
-    this._govern(dt);
     if (this._dirtySave && performance.now() - this._saveT > 2000) this.autosave();
     if (now - (this._reqT || 0) > 500) { this._reqT = now; this._checkRequest(); }
   }
@@ -794,6 +794,8 @@ export class Game {
     pin.style.opacity = vis ? 1 : 0; pin.style.pointerEvents = vis ? 'auto' : 'none';
     if (vis) pin.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - (this.reduced ? 0 : Math.abs(Math.sin(this.sim.t * 2.4)) * 6)).toFixed(1)}px)`;
   }
+  /** the size the stage took since the last picture. → was there a new one? */
+  _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
   _govern(dt) {
     if (this.settings.quality !== 'auto') return;
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05;
@@ -862,7 +864,7 @@ export class Game {
     on(document, 'visibilitychange', () => { this.hidden = document.hidden; if (this.hidden) { this.audio.suspend(); if (this._dirtySave) this.autosave(); } else { this._last = performance.now(); this.audio.resume(); } });
     on(window, 'pagehide', () => { if (this._dirtySave) this.autosave(); });
     on(document, 'pointerlockchange', () => { this.ui.locked = document.pointerLockElement === c; this.emit(); });
-    this._ro = new ResizeObserver(() => { const r = s.getBoundingClientRect(); this.renderer.resize(r.width, r.height); });
+    this._ro = new ResizeObserver(() => { const r = s.getBoundingClientRect(); this._sized = [r.width, r.height]; }); // taken up by the next frame
     this._ro.observe(s);
     const r = s.getBoundingClientRect(); this.renderer.resize(r.width, r.height);
   }
