@@ -46,7 +46,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
   const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
   let me = null;
-  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
+  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) sharpen(Infinity); /* the cabin takes its bonnet from the body: the near one */ if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
   let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
@@ -216,7 +216,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
     me.mat.uniforms.uFuzz.value = mode === 'bonnet' || mode === 'cockpit' ? 2 : me.spec?.calm ? 1 : 0; // close over your own paint a sharp grid of windows is noise, and so it is on a car of thin crests (calm)
     if (mode === 'cockpit' && seated) { // from the seat: the head leans away from the bend, looks into it, and into a slide
-      const sp = clamp(V / 62, 0, 1.2), f = (fx.full ? 57 + 8 * Math.pow(sp, 1.5) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
+      const sp = clamp(V / 62, 0, 1.2), f = (fx.full ? 57 + 8 * Math.pow(sp, 1.5) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); if (fine) sharpen(Infinity); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
       cabin.look(camera, me, B, cam.look * 0.9 - B.beta * 0.62, dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.6) * 0.01 : 0, first: cam.first, t: clock });
       cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); return;
     }
