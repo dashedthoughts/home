@@ -73,7 +73,7 @@ const ENGINE = outline([[-0.1, 0.4], [0.47, 0.4], [0.462, 0.71, 0.03], [0.375, 1
 // where the paint ends and the black begins: round the foot of the screen, along the doors, up to the corner of the roof
 const CABIN = outline([[-0.1, -1.352], ...flow([[0, -1.352], [0.15, -1.337], [0.3, -1.283], [0.44, -1.185], [0.555, -1.045], [0.628, -0.89], [0.668, -0.72], [0.692, -0.52], [0.71, -0.3], [0.72, -0.08], [0.714, 0.1], [0.69, 0.27], [0.645, 0.42], [0.572, 0.565], [0.47, 0.7]], 40), [-0.1, 0.7]]);
 const black = (q) => { const x = q[0], z = q[2]; return z < 0.45 ? CABIN(x, z) : z > 0.72 ? ENGINE(x, z) : min(CABIN(x, z), ENGINE(x, z)); };
-const SCREEN = outline([[-0.1, -1.18], [0.12, -1.165], [0.3, -1.09], [0.45, -0.965], [0.55, -0.81], [0.592, -0.66, 0.06], [0.545, -0.34, 0.05], [-0.1, -0.33]]), DOOR = outline([[-0.63, 0.768], [-0.56, 0.818], [-0.449, 0.888], [-0.278, 0.96], [-0.107, 1.005], [0.063, 1.014], [0.345, 0.99, 0.02], [0.375, 0.912, 0.02], [0.233, 0.868], [0, 0.807], [-0.4, 0.768]]), QUARTER = outline([[0.4, 0.983, 0.01], [0.41, 0.925, 0.02], [0.59, 0.985, 0.02], [0.565, 1.0, 0.01]]), REAR = outline([[-0.1, 0.8], [0.262, 0.8, 0.03], [0.25, 0.98], [0.175, 1.55], [0.145, 1.9, 0.03], [-0.1, 1.905]]);
+const SCREEN = outline([[-0.1, -1.18], [0.12, -1.165], [0.3, -1.09], [0.45, -0.965], [0.55, -0.81], [0.592, -0.66, 0.06], [0.545, -0.34, 0.05], [-0.1, -0.33]]), DOOR = outline([[-0.63, 0.768], [-0.56, 0.818], [-0.449, 0.888], [-0.278, 0.96], [-0.107, 1.005], [0.063, 1.014], [0.345, 0.99, 0.02], [0.375, 0.912, 0.02], [0.233, 0.868], [0, 0.807], [-0.4, 0.768]]), REAR = outline([[-0.1, 0.8], [0.262, 0.8, 0.03], [0.25, 0.98], [0.175, 1.55], [0.145, 1.9, 0.03], [-0.1, 1.905]]);
 const PANEL = [0.575, 2.035]; // the wing lies in here
 const LAMP_R = [0.757, 0.7, 0.098];
 
@@ -107,7 +107,7 @@ export const tenrai = {
       if (hi) put(yield* S.take(line((q) => q[2] - 0.2 - 0.13 * ss(0.66, 0.3, q[1]) + 0.05 * ss(0.3, 0.14, q[1]), 0.0028, (q) => max(-q[2], q[2] - 0.6)), { sink: 0.002 }), RUBBER); }
     // ---------------------------------------------------------------- from above: glass and roof, lamps, the bonnet's outlet, the mouths on the hips, the bed of the wing
     const G = cutT(black); yield; let B = G.in; const sub = (g) => { const r = S.part(B, g); B = r.out; return r.in; };
-    for (const [g] of [[(q) => (q[2] > -0.2 ? 0.2 : SCREEN(q[0], q[2]))], [(q) => (q[0] < 0.4 ? 0.2 : DOOR(q[2], q[1]))], [(q) => (q[2] < 0.7 ? 0.2 : REAR(q[0], q[2]))], ...(hi ? [[(q) => (q[0] < 0.4 ? 0.2 : QUARTER(q[2], q[1]))]] : [])]) glass.push(yield* S.take(sub(g), { own: own(nTop), sink: 0.004 }));
+    for (const [g] of [[(q) => (q[2] > -0.2 ? 0.2 : SCREEN(q[0], q[2]))], [(q) => (q[0] < 0.4 ? 0.2 : DOOR(q[2], q[1]))], [(q) => (q[2] < 0.7 ? 0.2 : REAR(q[0], q[2]))]]) glass.push(yield* S.take(sub(g), { own: own(nTop), sink: 0.004 }));
     if (hi) for (const [g, w, lim] of [[(q) => q[2] + 0.325, 0.003], [(q) => q[2] - 0.775, 0.003, (q) => q[0] - 0.42], [(q) => q[0] - 0.09, 0.0025, (q) => max(-0.3 - q[2], q[2] - 0.76)]]) { const k = S.band(B, g, w, lim); B = k.out; put(yield* S.take(k.in, { own: own(nTop), sink: 0.002 }), RUBBER); } // the joints of the roof
     if (hi) { const k = sub((q) => max(ENGINE(q[0], q[2]) + 0.018, 0.86 - q[2])); put(yield* S.take(k, { own: own(nTop), sink: 0.004 }), RUBBER); }
     put(yield* S.take(B, { own: own(nTop) }), TRIM);
@@ -155,8 +155,8 @@ export const tenrai = {
     m.mirrorX(() => {
       const q0 = Q(0.84), rear = (d, y0, y1, slot, a = Q(0.8), b = END, k = [0, 1], N = n(16, 8), bow = 0) => m.surf((p, t) => off(p, d - bow * (1 - (2 * t - 1) ** 2), mix(y0, y1, t)), lin(a, b, N), k, slot);
       rear(0.16, 0.12, 0.74, RUBBER, q0); m.surf((p, k) => { const q = off(p, mix(0.05, 0.17, k), 0); q[1] = body(q[0], q[2]) - 0.05; return q; }, lin(q0, END, n(12, 6)), [0, 1], RUBBER);
-      if (hi) net(Q, 0.05, 0.76, 0.512, 0.668, 0.115);
-      rear(0.045, 0.405, 0.515, TRIM, Q(0.765), END, hi ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1], n(16, 8), 0.045); rear(0.09, 0.4, 0.405, TRIM); m.surf((p, k) => off(p, mix(0.045, 0.16, k), 0.515), lin(Q(0.765), END, n(12, 6)), [0, 1], TRIM); m.surf((p, k) => off(p, mix(0.045, 0.16, k), 0.405), lin(Q(0.765), END, n(12, 6)), [0, 1], TRIM); // the carbon bar across, the coolers over it
+      if (hi) net(Q, 0.114, 0.76, 0.517, 0.668, 0.115);
+      rear(0.045, 0.405, 0.515, TRIM, Q(0.765), END, hi ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1], n(16, 8), 0.045); rear(0.09, 0.4, 0.405, TRIM); m.surf((p, k) => off(p, mix(0.045, 0.16, k), 0.515), lin(Q(0.765), END, n(16, 8)), [0, 1], RUBBER); m.surf((p, k) => off(p, mix(0.045, 0.16, k), 0.405), lin(Q(0.765), END, n(12, 6)), [0, 1], TRIM); // the carbon bar across, the coolers over it
       // ONE round lamp a side, standing out of the corner of the body: a ring of light broken at the bottom, a cold lens in it
       { const [X, Y, R] = LAMP_R, z = 2.186, N = n(30, 14); m.cyl(X, Y, z - 0.05, R - 0.007, R - 0.007, 0.1, TRIM, 'z', N, true); m.surf((a, k) => { const r = pick([R - 0.007, R - 0.012, R - 0.02, R - 0.026], k); return [X + cos(a) * r, Y + sin(a) * r, z + pick([0, 0.006, 0.006, -0.004], k)]; }, lin(0, PI * 2, N), [0, 1, 2, 3], TRIM); m.cyl(X, Y, z - 0.012, R - 0.02, R - 0.02, 0.012, LENS, 'z', N);
         const ring = (r, w, a0, a1, slot, h) => m.surf((a, t) => { const s = (t - 0.5) * 2; return [X + cos(a) * (r + w * s), Y + sin(a) * (r + w * s), z - 0.005 + h * (1 - s * s)]; }, lin(a0, a1, N), [0, 0.25, 0.5, 0.75, 1], slot); ring(R * 0.63, 0.0125, -PI / 2 + 0.42, 1.5 * PI - 0.42, GLOW, 0.012); if (hi) ring(R * 0.4, 0.004, 0, PI * 2, METAL, 0.004); m.ball(X, Y, z - 0.004, R * 0.22, R * 0.22, 0.012, RED, n(12, 6), n(7, 4)); lamps.tail.push([X, Y, z + 0.03]); }
