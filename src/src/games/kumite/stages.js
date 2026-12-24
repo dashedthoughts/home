@@ -1,16 +1,29 @@
 // NEON KUMITE · three Tokyo night stages, painted in code. Every sign is an invented shop or a plain word in correct Japanese.
 //   viaduct: brick arches under the Shimbashi tracks, bars inside the arches, a train going over.
-//   alley:   a lantern alley in the rain. The wet ground mirrors the neon.
+//   alley:   the underpass in the rain: one great arch with a road through it, cold, one small lamp. (Its old lantern alley is the fallback drawing.)
 //   roof:    a helipad above Hamamatsucho, the tower and the city all round.
 // Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
 // Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
 import { placeOf, paintBack, paintFloor, paintPerson, PLACES } from './place.js';
 export const STAGES = {
   viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.2, wind: 0.02, tone: 0.2, amb: [0.74, 0.84, 1.06], lit: [0.95, 0.94, 0.96] },
-  alley: { id: 'alley', name: 'RAIN ALLEY', jp: '雨の横丁', fact: '1:10 AM. It rains and the kitchens stay open.', key: [0.36, 0.93], rim: '#ff5cc8', rim2: '#ff5cc8', rimSide: -1, reflect: 0.3, wind: -0.03 },
+  alley: { id: 'alley', name: 'THE UNDERPASS', jp: 'ガード下', fact: '1:10 AM. It rains. Nobody comes through.', key: [0.2, 0.98], rim: '#9fd8dc', rim2: '#9fd8dc', rimSide: 1, reflect: 0.3, wind: -0.03 },
   roof: { id: 'roof', name: 'HELIPAD ROOF', jp: '屋上ヘリポート', fact: '1:40 AM. Windy, and a long way down.', key: [0.55, 0.83], rim: '#8fdcff', rim2: '#8fdcff', rimSide: -1, reflect: 0.12, wind: -0.16 },
 };
 export const STAGE_IDS = ['viaduct', 'alley', 'roof'];
+// The light of each place, as plain data for whoever draws the fighters. Directions are in screen space and point TO the light: x > 0 is screen right, y > 0 is up.
+//   rim/rimDir/rimW   the edge light from the scene behind, its direction and its width (1 = as today)
+//   key/keyDir/keyAmt the colour that tints the lit tones, where it comes from, how strongly (0..1)
+//   shade/shadeAmt    the colour of the air in the shadow tones, how strongly
+//   bounce/bounceAmt  what the wet ground throws back up under chins, arms and hems
+//   haze              the colour things take as they recede; contact shadows are this, darkened
+//   pulse             a light that comes and goes (a train, a beacon); createStage keeps its present strength 0..1 in st.pulse
+export const LIGHT = {
+  viaduct: { rim: '#ffb35c', rimDir: [-0.82, 0.57], rimW: 1.15, key: '#ffd9a0', keyDir: [-0.45, 0.89], keyAmt: 0.22, shade: '#3a2a6e', shadeAmt: 0.34, bounce: '#ff9a4a', bounceAmt: 0.16, haze: '#4a3a7a', pulse: { col: '#cfe8ff', dir: [0.2, 0.98], amt: 0.5 } },
+  alley: { rim: '#9fd8dc', rimDir: [0.35, 0.94], rimW: 1.1, key: '#cfe9ea', keyDir: [0.2, 0.98], keyAmt: 0.12, shade: '#0c2230', shadeAmt: 0.5, bounce: '#5fa8b0', bounceAmt: 0.22, haze: '#1c4450', pulse: { col: '#ffb765', dir: [-0.9, 0.44], amt: 0.25 } },
+  roof: { rim: '#8fdcff', rimDir: [-0.5, 0.87], rimW: 1.0, key: '#dff2ff', keyDir: [-0.55, 0.83], keyAmt: 0.14, shade: '#2a1638', shadeAmt: 0.46, bounce: '#ff8a3c', bounceAmt: 0.3, haze: '#5a2f4a', pulse: { col: '#ff2a2a', dir: [0.7, 0.71], amt: 0.45 } },
+};
+for (const id of STAGE_IDS) STAGES[id].light = LIGHT[id];
 const MID = 550, CAMH = 120, WALL = 0.65, TAU = Math.PI * 2; // CAMH: eye height; the ground at depth k lies (k-1)*CAMH below the fighting line
 const JP = '"Noto Sans JP", "Hiragino Sans", sans-serif';
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -142,7 +155,7 @@ export function createStage(id, res = 1.6, o = {}) {
   const pr = Math.min(2.2, res) * WALL; const kinds = o.thumb ? 4 : 8; st.pk = []; for (let v = 0; v < kinds; v++) st.pk.push([0, 1, 2].map((p) => spr(76, 178, pr, (g) => { person(g, v + (id === 'alley' ? 3 : id === 'roof' ? 5 : 0), p); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA(id === 'roof' ? '#4a3f86' : '#5a2668', 0.42); g.fillRect(-40, -190, 80, 200); })));
   const spots = id === 'roof' ? [180, 214, 505, 738, 985] : id === 'alley' ? [60, 236, 366, 574, 752, 1010, 1046] : [30, 70, 262, 452, 640, 826, 1000, 1080]; st.people = spots.map((x, i) => ({ x: MID + (x - MID) * 1.12 + R() * 14, v: i % kinds, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: WALL + 0.035 + (i % 3) * 0.02, flip: R() < 0.5 }));
   const CR = PLACES[id] && PLACES[id].crowd; if (CR) st.people = CR.at.map(([x, v], i) => ({ x: MID + x, v, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: 0.68 + (i % 3) * 0.018, flip: x > 0 }));
-  if (id === 'alley' && !o.thumb) { st.wk = [0, 1, 2, 3].map((v) => [0, 1, 2, 3, 4, 5].map((f) => spr(110, 206, pr, (g) => { walker(g, v, f); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA('#5a2668', 0.42); g.fillRect(-60, -210, 120, 220); }))); st.walkers = [{ x: 100, d: 1, v: 0, s: 0.72 }, { x: 900, d: -1, v: 1, s: 0.76 }]; }
+  if (id === 'alley' && !o.thumb && !PLACES.alley) { st.wk = [0, 1, 2, 3].map((v) => [0, 1, 2, 3, 4, 5].map((f) => spr(110, 206, pr, (g) => { walker(g, v, f); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA('#5a2668', 0.42); g.fillRect(-60, -210, 120, 220); }))); st.walkers = [{ x: 100, d: 1, v: 0, s: 0.72 }, { x: 900, d: -1, v: 1, s: 0.76 }]; }
   if (id === 'viaduct') { const r = res * 0.6; st.tr = spr(520, 60, r, (g) => { rr(g, -260, -54, 519, 46, 5, '#e6e2ee'); box(g, -260, -24, 519, 7, '#3fb878'); box(g, -260, -14, 519, 6, '#8a86a0'); for (let q = 0; q < 2; q++) for (let i = 0; i < 9; i++) { const x = -250 + q * 260 + i * 27; if (i % 4 === 3) { rr(g, x, -47, 21, 36, 2, '#c8c4d6'); rr(g, x + 2.5, -44, 7, 17, 1, '#ffe9a8'); rr(g, x + 11.5, -44, 7, 17, 1, '#ffe9a8'); } else { rr(g, x, -46, 22, 18, 2, '#ffeaa8'); if ((i * 7 + q) % 3) { g.fillStyle = '#7a5a78'; g.beginPath(); g.arc(x + 7, -36, 4.4, 0, 7); g.fill(); rr(g, x + 1.5, -33, 11, 5, 2); } } } box(g, -2, -54, 3, 46, '#4a4460'); box(g, -260, -8, 519, 5, '#3a3450'); }, 2); }
   st.puff = spr(64, 32, 1, (g) => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 31); q.addColorStop(0, 'rgba(255,244,240,0.5)'); q.addColorStop(0.6, 'rgba(255,236,240,0.2)'); q.addColorStop(1, 'rgba(255,236,240,0)'); g.fillStyle = q; g.fillRect(-32, -32, 64, 64); }, 32);
   st.poolS = {}; for (const [, c] of st.pools) st.poolS[c] = st.poolS[c] || spr(128, 64, 1, (g) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 63); q.addColorStop(0, hexA(c, 0.8)); q.addColorStop(0.5, hexA(c, 0.3)); q.addColorStop(1, hexA(c, 0)); g.fillStyle = q; g.fillRect(-64, -64, 128, 128); }, 64);

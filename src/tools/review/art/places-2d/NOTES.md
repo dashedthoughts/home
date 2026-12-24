@@ -2,7 +2,17 @@
 
 (READY lines come here, newest on top.)
 
-READY HEAD KAZE great shapes, built on claude/art-kaze b99f7d4 (merged): chapter two's hill is no longer stacked strips, chapter four's mountain and notch have no cut edges, in chapter three the gate has left the page before the mountain comes. Picture: `kaze-shapes-1.webp` (four frames from play).
+READY e6db7e7 KUMITE second stage, THE UNDERPASS (id `alley` kept): my great dark arch with the road through it, cold, one small lamp, three people from the fighters' crowd. The live viaduct is the fighters' worker's again, untouched. Picture: `kumite-underpass-1.webp` (a fight in it).
+
+### What the underpass step is (25 December)
+- Merged `origin/claude/art-kumite` 9f98daf. Its viaduct, `place.js`, tools and crowd are the ones in play. My own viaduct (afe05e6) is withdrawn as a viaduct; `stages/kit.js` and `stages/crowd.js` are gone.
+- New: `tools/review/art/kumite/bake/alley.js` (the scene), four plates `media/kumite/alley-{far,wall,floor,crowd}.webp` (244 KB together), one entry `alley` in `PLACES`.
+- `stages.js`: the stage is now named THE UNDERPASS, with a cold rim; the old lantern alley is only the fallback drawing. The `LIGHT` table and `st.pulse` are back (the merge had taken them out).
+- Bake again: `node crowd.mjs <dir>/crowd.json` once (needs meshoptimizer, `MESHOPT=`), then `CROWD=<dir>/crowd.json node paint.cjs alley`.
+- Checked: kumite test, names, links, govern-games all pass. Looked at 1280x720 and 844x390.
+- The earlier line `READY afe05e6 KUMITE viaduct` below is superseded by this one.
+
+READY 3f28b30 KAZE great shapes, built on claude/art-kaze b99f7d4 (merged): chapter two's hill is no longer stacked strips, chapter four's mountain and notch have no cut edges, in chapter three the gate has left the page before the mountain comes. Picture: `kaze-shapes-1.webp` (four frames from play).
 
 ### What the KAZE step is (25 December, 01:00 IST)
 - Only `tools/kaze-paint/giants.py`, three pairs of pictures and their lines in `painted.json`. No game code changed.
