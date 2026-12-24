@@ -2,6 +2,25 @@
 
 (READY lines come here, newest on top.)
 
+## State at the pause, 24 December 19:20 IST (no READY step yet)
+
+**Done and pushed**
+- The light of each KUMITE stage as plain data (`LIGHT` in `stages.js`, form below). Nothing reads it yet.
+- `claude/art-kaze` merged into this branch (its ten great shapes in `tools/kaze-paint/giants.py` and its long lens for standoffs). KAZE work here builds on that, there is no second set. All kaze and kumite tests pass at the head.
+
+**Half done**
+- KUMITE viaduct: NOT in the game yet, the stage looks as before. `stages/kit.js` (shared painter's kit: grain, blur and halo without `ctx.filter`, planes, haze, a floor in two blits, a smeared mirror for wet ground) is committed but imported by nothing and never run in a browser. The crowd and the viaduct itself are planned in `kumite.md`, not written.
+- KAZE cut edges: chapter 1 walked after the merge. The green sun ends in a straight vertical line on its left around x 5300 to 5700 (crooked pine to last shrine). Likely cause, not proven: the sun is painted across the `mid2`/`mid3` seam and `giants.py` drops `mid2`. Chapters 2 to 5 not walked yet. No fix made. Details in `kaze.md`.
+
+**Next, in this order**
+1. KUMITE viaduct in play (planes, wet floor, crowd, train light, `st.pulse`), pushed as soon as it plays, then rounds of looking. Then alley and roof on the same kit.
+2. KAZE: fix the cut sun and check every chapter for the same cut; then the last blows (a different framing for each of the five, as data); then the story pictures.
+
+**To know**
+- Baking `c1.py` on this machine did not give back the committed bytes for untouched layers: after a bake, restore untouched plates and their `painted.json` lines from git.
+- `media/kaze` after the merge: 58499667 bytes. That is the line not to grow past.
+- An open choice for the viaduct: at true scale the train is taller than the frame, so at rest only its underframe would show; the plan is cold light bands on the street and windows seen when the camera pulls back.
+
 ## For the fighters' worker (claude/art-kumite): the light of each KUMITE stage, as plain data
 
 `import { LIGHT, STAGES } from './stages.js'` and read `LIGHT[stageId]` (the same object is `STAGES[id].light`, and `st.light` on a created stage).
