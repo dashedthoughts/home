@@ -149,7 +149,7 @@ export const caseStudies = {
   ],
   [
    "h",
-   "Presentation with Problem Hypothesis, User Journey, Solution Prototypes, and GTM Plan"
+   "Pitch deck"
   ],
   [
    "deck",
