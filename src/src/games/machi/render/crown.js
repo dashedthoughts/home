@@ -13,10 +13,11 @@ export const treeHidden = (x, y, z) => MASK.m !== null && MASK.m[x + MASK.W * z 
 const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const VERT = /* glsl */`
-attribute vec3 aOut; attribute vec4 aLit; attribute vec4 aPuff;
+attribute vec3 aOut; attribute vec4 aLit; attribute vec4 aPuff; attribute vec2 aCard; attribute vec4 aLow;
 uniform float uTime; uniform float uSway; uniform float uHull;
-varying vec3 vN; varying vec3 vOut; varying vec4 vLit; varying vec3 vW; varying vec3 vP; varying float vDist; varying vec4 vPuff;
+varying vec3 vN; varying vec3 vOut; varying vec4 vLit; varying vec3 vW; varying vec3 vP; varying float vDist; varying vec4 vPuff; varying vec2 vCard; varying vec4 vLow;
 void main(){
+  vCard = aCard; vLow = aLow;
   vec3 p = position; float g = uTime * 0.8 + aPuff.x * 6.283;
   p += vec3(sin(g + p.y * 0.4), 0.35 * sin(g * 1.3 + p.x * 0.5), cos(g * 0.9 + p.z * 0.4)) * 0.05 * uSway * aPuff.y;
   // the line round the whole tree: the same shapes a little larger, seen from inside
@@ -25,9 +26,9 @@ void main(){
   vec4 mv = viewMatrix * wp; vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
 }`;
 const FRAG = /* glsl */`
-uniform float uTime; uniform float uNight; uniform float uBlockGain; uniform float uFogDensity; uniform float uExposure; uniform float uSnow; uniform float uHull;
+uniform float uTime; uniform float uNight; uniform float uBlockGain; uniform float uFogDensity; uniform float uExposure; uniform float uSnow; uniform float uHull; uniform float uCard;
 uniform vec3 uSkyAmb; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uFogCol; uniform vec2 uWorldC; uniform vec2 uFade;
-varying vec3 vN; varying vec3 vOut; varying vec4 vLit; varying vec3 vW; varying vec3 vP; varying float vDist; varying vec4 vPuff;
+varying vec3 vN; varying vec3 vOut; varying vec4 vLit; varying vec3 vW; varying vec3 vP; varying float vDist; varying vec4 vPuff; varying vec2 vCard; varying vec4 vLow;
 ${COMMON}
 ${SUNMAP}
 float n3(vec3 p){ return mix(vnoise(p.xz + p.y * 0.37), vnoise(p.xy * 1.1 + p.z * 0.61 + 7.0), 0.5); }
@@ -39,23 +40,35 @@ void main(){
   vec3 big = normalize(mix(N, O, 0.72 * (1.0 - bark)) + scal * 1.15 * (1.0 - bark) + vec3(0.0, 0.2, 0.0));
   float rag = n3(vP * 3.1), fine = n3(vP * 9.0 + 3.0);
   // the rim is torn, as blossom is: bites out of the edge, and the line behind shows through them
-  float fr = 1.0 - abs(dot(N, V)), cut = 0.6 + 0.32 * rag - 0.2 * fine - 0.12 * vPuff.z + bark * 2.0 + uHull * 0.05 + 2.0 * smoothstep(0.15, -0.25, N.y);
+  float fr = 1.0 - abs(dot(N, V)), cut = 0.6 + 0.32 * rag - 0.2 * fine - 0.12 * vPuff.z + bark * 2.0 + uHull * 0.05 + 2.0 * smoothstep(0.15, -0.25, N.y) + uCard * 5.0;
   if (fr > cut) discard;
-  float nl = dot(big, uSunDir) + (rag - 0.5) * 0.3 + (fine - 0.5) * 0.16;
+  // near the eye only: small sprays of blossom lying on the surface, and small holes right through the crown where sky shows
+  float nearK = smoothstep(15.0, 9.0, vDist), leafy = (1.0 - bark) * (1.0 - uCard);
+  float cr = length(vCard), ca = atan(vCard.y, vCard.x + 0.0001), lobe = 0.62 + 0.2 * sin(ca * 3.0 + vPuff.x * 40.0) + 0.14 * sin(ca * 7.0 + vPuff.x * 91.0);
+  if (uCard * cr > lobe) discard;
+  if (uCard * vDist > 11.0 + 4.0 * vPuff.x) discard;
+  float hole = vnoise(vP.xz * 1.5 + 3.0) + 0.2 * (fine - 0.5);
+  if (leafy * nearK * hole > 0.74) discard;
+  float nl = dot(big, uSunDir) + (rag - 0.5) * 0.3 + (fine - 0.5) * 0.16 + uCard * (fract(vPuff.x * 7.3) - 0.5) * 0.8;
   float sky = vLit.x, open = smoothstep(0.45, 0.9, sky), seen = 0.0;
   if (open > 0.0) seen = sunSeen(vW, O, uSunDir) * open;
   float lightT = smoothstep(0.26, 0.31, nl) * seen, midT = smoothstep(-0.34, -0.29, nl + 0.25 * seen);
   float under = smoothstep(0.0, -0.75, O.y);
   vec3 deep = mix(vec3(0.33, 0.42, 0.24), vec3(0.50, 0.27, 0.40), pink), mid = mix(vec3(0.24, 0.42, 0.16), vec3(0.93, 0.56, 0.68), pink), top = mix(vec3(0.5, 0.62, 0.24), vec3(0.99, 0.8, 0.84), pink);
   vec3 col = mix(deep * (0.6 + 0.4 * midT), mid, midT * (1.0 - 0.6 * under)); col = mix(col, top, lightT);
+  float s7 = fract(vPuff.x * 7.3); col = mix(col, top, uCard * step(0.5, s7) * 0.6 * (0.35 + 0.65 * midT)); col = mix(col, deep * 0.95, uCard * step(s7, 0.22) * 0.4); // sprays: some catch the light, some sit in their own shade
+  // the underside is not one dark shape: lighter patches where the ground and the lamps throw light up, and twigs across it
+  float dn = smoothstep(0.05, -0.55, N.y) * (1.0 - bark), pat = smoothstep(0.42, 0.56, n3(vP * 1.6 + 13.0)), up = smoothstep(-0.35, 0.35, N.y);
+  col = mix(col, mix(deep, mid, 0.55) * 1.08, dn * pat * 0.8);
+  float tw = abs(n3(vec3(vP.x * 2.3, vP.y * 0.8, vP.z * 2.3) + 21.0) - 0.5); col = mix(col, vec3(0.2, 0.13, 0.14), dn * nearK * 0.7 * smoothstep(0.007, 0.002, tw) * step(0.5, n3(vP * 0.7 + 31.0)) * (1.0 - uCard));
   // flecks: single flowers catching light in the shade, small holes of shadow in the light
   float fl = n3(vP * 14.0 + 11.0); col *= 1.0 + 0.16 * smoothstep(0.62, 0.7, fl) * (1.0 - lightT) - 0.12 * smoothstep(0.36, 0.3, fl) * lightT;
   float grain = n3(vec3(vP.x * 6.0, vP.y * 0.9, vP.z * 6.0));
   col = mix(col, mix(vec3(0.22, 0.15, 0.15), vec3(0.52, 0.36, 0.28), lightT) * (0.8 + 0.4 * grain), bark);
   col = pow(col, vec3(2.2));
-  vec3 blk = pow(vLit.yzw, vec3(2.35)) * uBlockGain; blk = mix(blk, vec3(dot(blk, vec3(0.38, 0.45, 0.17))) * vec3(1.12, 0.98, 0.82), 0.42);
+  vec3 blk = pow(mix(vLow.yzw, vLit.yzw, up), vec3(2.35)) * uBlockGain * (1.0 + 0.5 * dn); blk = mix(blk, vec3(dot(blk, vec3(0.38, 0.45, 0.17))) * vec3(1.12, 0.98, 0.82), 0.42);
   vec3 amb = uSkyAmb * pow(sky, 1.7) * (0.7 + 0.3 * big.y) * vec3(0.94, 0.95, 1.1);
-  vec3 light = amb * (0.75 + 0.25 * midT) + blk * (0.6 + 0.4 * midT) + uSunCol * (lightT * 0.5 + midT * seen * 0.12) + uSunCol * open * 0.06;
+  vec3 light = amb * (0.75 + 0.25 * midT) + blk * (0.6 + 0.4 * midT) + uSunCol * (lightT * 0.5 + midT * seen * 0.12) + uSunCol * open * 0.06 + dn * (uSunCol * open * 0.09 + uSkyAmb * 0.22) * vec3(1.06, 0.95, 0.84);
   light = mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 0.98, 1.0), 0.6 * pink);
   float snow = uSnow * smoothstep(0.35, 0.75, N.y) * smoothstep(0.75, 0.95, sky); col = mix(col, vec3(0.82, 0.86, 0.95), snow * 0.85);
   vec3 c = col * light;
@@ -124,14 +137,15 @@ const bez = (a, b, c, n) => { const p = []; for (let i = 0; i <= n; i++) { const
 
 export class Crowns {
   constructor(R) {
-    this.R = R; this.dirty = true; this.t = 0; this.mesh = null; this.hull = null; this.shade = null; this.petals = null; this.trees = [];
-    this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...R.U, uHull: { value: 0 } } });
-    this.hmat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...R.U, uHull: { value: 1 } }, side: THREE.BackSide });
+    this.R = R; this.dirty = true; this.t = 0; this.mesh = null; this.hull = null; this.shade = null; this.petals = null; this.cards = null; this.trees = [];
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...R.U, uHull: { value: 0 }, uCard: { value: 0 } } });
+    this.cmat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...R.U, uHull: { value: 0 }, uCard: { value: 1 } }, side: THREE.DoubleSide });
+    this.hmat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...R.U, uHull: { value: 1 }, uCard: { value: 0 } }, side: THREE.BackSide });
     this.pmat = new THREE.ShaderMaterial({ vertexShader: PVERT, fragmentShader: PFRAG, uniforms: { ...R.U, uScale: { value: 720 } }, transparent: true, depthWrite: false });
     R.sunCam.layers.enable(1); // the sun sees a plain copy of the crowns, for their shadow on the street
   }
   drop() {
-    for (const k of ['mesh', 'hull', 'shade', 'petals']) if (this[k]) { this[k].parent.remove(this[k]); this[k].geometry.dispose(); this[k] = null; }
+    for (const k of ['mesh', 'hull', 'shade', 'petals', 'cards']) if (this[k]) { this[k].parent.remove(this[k]); this[k].geometry.dispose(); this[k] = null; }
   }
   // which leaves make one tree, which bark is its trunk. Returns true when the set of hidden bark blocks has changed
   analyse() {
@@ -151,11 +165,11 @@ export class Crowns {
     MASK.m = mask; MASK.W = W; MASK.WD = WD; this.trees = trees; this.world = w; return changed;
   }
   build() {
-    const R = this.R, w = R.world; this.drop(); this.dirty = false; if (!w) return;
+    const R = this.R, w = R.world; this.drop(); this.dirty = false; this.cardTris = 0; if (!w) return;
     if (this.world !== w) this.analyse();
     const low = R.qualityName === 'low', out = { pos: [], nor: [], idx: [] }, per = [], seeds = []; let hullEnd = 0;
     const lit = (x, y, z) => { const l = w.sampleLight(x, y, z); return [(l & 15) / 15, ((l >> 4) & 15) / 15, ((l >> 8) & 15) / 15, (l >> 12) / 15]; };
-    const tuftsLater = [];
+    const tuftsLater = [], cardsAt = [];
     for (const [ti, T] of this.trees.entries()) {
       const P = T.pts, n = P.length / 3; let cx = 0, cy = 0, cz = 0, y0 = 1e9, y1 = 0; for (let i = 0; i < n; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; y0 = Math.min(y0, P[i * 3 + 1]); y1 = Math.max(y1, P[i * 3 + 1]); } cx /= n; cy /= n; cz /= n;
       const heart = [cx, cy - 0.35 * (y1 - y0) - 0.5, cz]; // the tree is lit as if it were one round thing with its middle here
@@ -174,13 +188,14 @@ export class Crowns {
         const s = S[k]; if (!s[0]) continue; const c = C[k], sd = [0, 1, 2].map((a) => Math.sqrt(Math.max(0, s[4 + a] / s[0] - c[a] * c[a])));
         const r = [Math.max(0.62, sd[0] * 1.6 + 0.3), Math.max(0.6, sd[1] * 1.75 + 0.3), Math.max(0.62, sd[2] * 1.6 + 0.3)], seed = hash(ti * 7 + 1, k * 13 + 3, n), o = [c[0] - heart[0], c[1] - heart[1], c[2] - heart[2]], ol = Math.hypot(...o) || 1;
         const L = lit(c[0] + o[0] / ol * (r[0] + 1), c[1] + r[1] + 0.6, c[2] + o[2] / ol * (r[2] + 1)), v0 = out.pos.length / 3;
-        const big = r[0] + r[2] > 5; per.push([mass(out, c, r, seed, low ? 10 : big ? 14 : 11, low ? 6 : big ? 8 : 6), null, L, seed, 0.6, 0, T.kind, heart]);
-        masses.push({ c, r, seed, L });
+        const big = r[0] + r[2] > 5; const Lw = lit(c[0], c[1] - r[1] * 0.62 - 1.2, c[2]); per.push([mass(out, c, r, seed, low ? 10 : big ? 14 : 11, low ? 6 : big ? 8 : 6), null, L, seed, 0.6, 0, T.kind, heart, Lw]);
+        masses.push({ c, r, seed, L, Lw, ti, kind: T.kind, heart, share: (r[0] + r[2]) * (r[0] + r[2]) });
         // tufts at the rim, most of them just proud of the mass, a few away from it on a twig
         const nt = n < 14 ? 3 : Math.min(low ? 6 : 11, 3 + Math.round((r[0] + r[2]) * 1.3));
         for (let j = 0; j < nt; j++) { const h = hash(ti + j * 5, k * 3 + j, 77), h2 = hash(j * 11, ti, k + 5), h3 = hash(k, j * 7 + 1, ti * 3), a = h * 6.283, e = -0.35 + h2 * 1.25, ce = Math.cos(e), d = [Math.cos(a) * ce, Math.sin(e), Math.sin(a) * ce], far = h3 > 0.72 ? 1.3 + h * 0.25 : 0.9 + h3 * 0.2;
           tuftsLater.push({ p: [c[0] + d[0] * r[0] * far, c[1] + d[1] * r[1] * far * (d[1] < 0 ? 0.62 : 1), c[2] + d[2] * r[2] * far], r: (0.5 + 0.2 * (r[0] + r[2]) * h2) * (n < 14 ? 0.5 : 1), seed: h, L, kind: T.kind, heart, from: far > 1.25 ? [c[0] + d[0] * r[0] * 0.8, c[1] + d[1] * r[1] * 0.5, c[2] + d[2] * r[2] * 0.8] : null, low: d[1] < 0.5 }); }
       }
+      if (!low && n >= 14) cardsAt.push(masses);
       // the trunk: up from its foot with a lean, forking below the crown into limbs that go into the nearest masses
       for (const [qi, tr] of T.trunks.entries()) {
         if (tr.minY > y0 - 2.5) continue; // a loose piece of branch up in the leaves: hidden, and the limbs drawn here stand for it
@@ -202,8 +217,9 @@ export class Crowns {
     }
     if (!per.length) return;
     const nv = out.pos.length / 3, aOut = new Float32Array(nv * 3), aLit = new Uint8Array(nv * 4), aPuff = new Float32Array(nv * 4); let v = 0;
-    for (const [n, , L, seed, sway, small, kind, heart] of per) for (let i = 0; i < n; i++, v++) { aOut[v * 3] = out.pos[v * 3] - heart[0]; aOut[v * 3 + 1] = out.pos[v * 3 + 1] - heart[1]; aOut[v * 3 + 2] = out.pos[v * 3 + 2] - heart[2]; aLit.set(L.map((x) => Math.round(x * 255)), v * 4); aPuff.set([seed, sway, small, kind], v * 4); }
-    const A = { position: new THREE.BufferAttribute(new Float32Array(out.pos), 3), normal: new THREE.BufferAttribute(new Float32Array(out.nor), 3), aOut: new THREE.BufferAttribute(aOut, 3), aLit: new THREE.BufferAttribute(aLit, 4, true), aPuff: new THREE.BufferAttribute(aPuff, 4),
+    const aLow = new Uint8Array(nv * 4);
+    for (const [n, , L, seed, sway, small, kind, heart, Lw] of per) for (let i = 0; i < n; i++, v++) { aLow.set((Lw || L).map((x) => Math.round(x * 255)), v * 4); aOut[v * 3] = out.pos[v * 3] - heart[0]; aOut[v * 3 + 1] = out.pos[v * 3 + 1] - heart[1]; aOut[v * 3 + 2] = out.pos[v * 3 + 2] - heart[2]; aLit.set(L.map((x) => Math.round(x * 255)), v * 4); aPuff.set([seed, sway, small, kind], v * 4); }
+    const A = { position: new THREE.BufferAttribute(new Float32Array(out.pos), 3), normal: new THREE.BufferAttribute(new Float32Array(out.nor), 3), aOut: new THREE.BufferAttribute(aOut, 3), aLit: new THREE.BufferAttribute(aLit, 4, true), aPuff: new THREE.BufferAttribute(aPuff, 4), aLow: new THREE.BufferAttribute(aLow, 4, true), aCard: new THREE.BufferAttribute(new Float32Array(nv * 2), 2),
       aDat: new THREE.BufferAttribute(new Uint8Array(nv * 4), 4), aNor: new THREE.BufferAttribute(new Int8Array(nv * 4), 4) }; // the last two are what the sun's depth picture reads
     const geo = (idx) => { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); return g; };
     const all = new Uint32Array(out.idx), g = geo(all), gh = geo(all.slice(0, hullEnd));
@@ -211,6 +227,31 @@ export class Crowns {
     this.hull = new THREE.Mesh(gh, this.hmat); this.hull.matrixAutoUpdate = false; R.scene.add(this.hull);
     this.shade = new THREE.Mesh(geo(all), R.matDepth); this.shade.matrixAutoUpdate = false; this.shade.layers.set(1); R.worldGroup.add(this.shade);
     this.tris = (out.idx.length + hullEnd) / 3;
+    // near the eye: a few hundred small sprays of blossom lying on each tree, more of them round the rim and on the up and out side
+    if (cardsAt.length) {
+      let total = 0; const plan = cardsAt.map((ms) => { let sh = 0; for (const m of ms) sh += m.share; const want = Math.min(1100, 120 + Math.round(sh * 6)); total += want; return [ms, sh, want]; }), scale = Math.min(1, 7000 / total);
+      const cp = [], cn = [], co = [], cl = [], cw = [], cf = [], cc = [], ci = []; let q = 0;
+      for (const [ms, sh, want] of plan) for (const m of ms) {
+        const { c, r, seed, heart } = m, s1 = seed * 17, s2 = seed * 31, s3 = seed * 47, num = Math.round(want * scale * m.share / sh), o = [c[0] - heart[0], c[1] - heart[1] + 2, c[2] - heart[2]], ol = Math.hypot(...o) || 1;
+        for (let j = 0, tries = 0; j < num && tries < num * 8; tries++) {
+          const h1 = hash(tries, m.ti * 3 + 1, 11 + (seed * 997 | 0)), h2 = hash(tries * 3 + 1, 5, m.ti + (seed * 577 | 0)), h3 = hash(7, tries * 5 + 2, m.ti * 13 + (seed * 331 | 0)), sy = -0.45 + 1.45 * h2, ca = Math.sqrt(Math.max(0, 1 - sy * sy)), b = h1 * 6.28318, d = [ca * Math.cos(b), sy, ca * Math.sin(b)];
+          const rim = 1 - Math.min(1, Math.abs(sy - 0.05) / 0.45), sun = Math.max(0, (d[0] * o[0] + d[1] * o[1] + d[2] * o[2]) / ol); if (h3 > 0.2 + 0.45 * rim + 0.45 * sun) continue;
+          const w = 1 + 0.11 * Math.sin(d[0] * 4.2 + s1) + 0.1 * Math.sin(d[1] * 5 + s2) + 0.09 * Math.sin(d[2] * 4.6 + s3) + 0.06 * Math.sin((d[0] - d[2]) * 9 + s1), t = Math.min(1, Math.max(0, (d[1] + 0.55) / 0.8)), fy = 0.62 + 0.38 * t * t * (3 - 2 * t);
+          const nq = [d[0] / r[0], d[1] / (r[1] * 0.8), d[2] / r[2]], nl = Math.hypot(...nq) || 1, nx = nq[0] / nl, ny = nq[1] / nl, nz = nq[2] / nl, lift = 0.04 + 0.1 * h3, P = [c[0] + d[0] * r[0] * w + nx * lift, c[1] + d[1] * r[1] * w * fy + ny * lift, c[2] + d[2] * r[2] * w + nz * lift];
+          let inside = false; for (const k of ms) if (k !== m) { const e = ((P[0] - k.c[0]) / k.r[0]) ** 2 + ((P[1] - k.c[1]) / k.r[1]) ** 2 + ((P[2] - k.c[2]) / k.r[2]) ** 2; if (e < 0.85) { inside = true; break; } } if (inside) continue;
+          // the card lies on the surface, tipped a little so that at the rim it stands proud of the line
+          const tl = Math.hypot(nz, nx) || 1, T1 = [nz / tl, 0, -nx / tl], B1 = [ny * T1[2] - nz * T1[1], nz * T1[0] - nx * T1[2], nx * T1[1] - ny * T1[0]], tip = (h1 - 0.5) * 0.9, tip2 = (h2 - 0.5) * 0.9, size = 0.13 + 0.3 * h3 * (0.7 + 0.3 * rim);
+          const U = [T1[0] + nx * tip, T1[1] + ny * tip, T1[2] + nz * tip], V = [B1[0] + nx * tip2, B1[1] + ny * tip2, B1[2] + nz * tip2];
+          for (const [a, bb] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = P[0] + (U[0] * a + V[0] * bb) * size, Y = P[1] + (U[1] * a + V[1] * bb) * size, Z = P[2] + (U[2] * a + V[2] * bb) * size; cp.push(X, Y, Z); cn.push(nx, ny, nz); co.push(X - heart[0], Y - heart[1], Z - heart[2]); cl.push(...m.L.map((x) => Math.round(x * 255))); cw.push(...m.Lw.map((x) => Math.round(x * 255))); cf.push(h1, 1, 1, m.kind); cc.push(a, bb); }
+          ci.push(q, q + 1, q + 2, q, q + 2, q + 3); q += 4; j++;
+        }
+      }
+      if (q) {
+        const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cp), 3)); cg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(cn), 3)); cg.setAttribute('aOut', new THREE.BufferAttribute(new Float32Array(co), 3));
+        cg.setAttribute('aLit', new THREE.BufferAttribute(new Uint8Array(cl), 4, true)); cg.setAttribute('aLow', new THREE.BufferAttribute(new Uint8Array(cw), 4, true)); cg.setAttribute('aPuff', new THREE.BufferAttribute(new Float32Array(cf), 4)); cg.setAttribute('aCard', new THREE.BufferAttribute(new Float32Array(cc), 2));
+        cg.setIndex(new THREE.BufferAttribute(new Uint32Array(ci), 1)); cg.computeBoundingSphere(); this.cards = new THREE.Mesh(cg, this.cmat); this.cards.matrixAutoUpdate = false; R.scene.add(this.cards); this.cardTris = ci.length / 3;
+      }
+    }
     // petals
     const want = Math.min(seeds.length, R.reduced ? 0 : Math.round((R.Q.petals || 200) * 0.3)), at = (x, y, z) => w.get(x, y, z);
     if (want > 0) {
@@ -232,5 +273,5 @@ export class Crowns {
     }
     this.pmat.uniforms.uScale.value = this.R.petals ? this.R.petals.material.uniforms.uScale.value : 720;
   }
-  dispose() { this.drop(); this.mat.dispose(); this.hmat.dispose(); this.pmat.dispose(); MASK.m = null; }
+  dispose() { this.drop(); this.mat.dispose(); this.hmat.dispose(); this.cmat.dispose(); this.pmat.dispose(); MASK.m = null; }
 }
