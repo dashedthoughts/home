@@ -447,8 +447,9 @@ export class Renderer {
   fr(c, t) { let i = 0; while (i < c.n - 1 && c.T[i + 1] <= t) i++; return i; }
   drawArrows(g, s, a, acc) {
     for (const ar of s.arrows) {
-      const x = lerp(ar.ox ?? ar.x, ar.x, a), y = -groundH(this.ch, x) - ar.y, d = Math.sign(ar.vx) || 1, fly = !ar.wild && !ar.stuck, L = 44;
-      const al = ar.stuck ? clamp((7 - ar.stuck) / 1.2, 0, 1) : 1, an = ar.stuck ? (ar.lay ??= Math.PI / 2 - d * (0.45 + Math.random() * 0.5)) : ar.wild ? (ar.spin || 0) * d : Math.atan2(-(ar.vy || 0), ar.vx);
+      const w = ar.ref || ar.wild || ar.stuck ? 0 : Math.max(0, 1 - ar.t / 0.4), low = 17 * w * w; // drawn from the hand on the bow (he looses from a low stance), and on the fight's own line well before it arrives
+      const x = lerp(ar.ox ?? ar.x, ar.x, a), y = -groundH(this.ch, x) - ar.y + low, d = Math.sign(ar.vx) || 1, fly = !ar.wild && !ar.stuck, L = 44;
+      const al = ar.stuck ? clamp((7 - ar.stuck) / 1.2, 0, 1) : 1, an = ar.stuck ? (ar.lay ??= Math.PI / 2 - d * (0.45 + Math.random() * 0.5)) : ar.wild ? (ar.spin || 0) * d : Math.atan2(-(ar.vy || 0) - 85 * w, ar.vx);
       g.save(); g.globalAlpha = al; g.translate(x, y); g.rotate(an); g.lineCap = 'round'; g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 2.1; g.beginPath(); g.moveTo(-L, 0); g.lineTo(ar.stuck ? -3 : 0, 0); g.stroke();
       if (!ar.stuck) { g.beginPath(); g.moveTo(8, 0); g.lineTo(-3, -3.4); g.lineTo(-3, 3.4); g.fill(); }
       g.lineWidth = 1.5; g.strokeStyle = ar.ref ? RED : INK; g.beginPath(); for (let k = 0; k < 4; k++) { g.moveTo(-L + k * 3.4, 0); g.lineTo(-L - 4 + k * 3.4, -4.4); g.moveTo(-L + k * 3.4, 0); g.lineTo(-L - 4 + k * 3.4, 4.4); } g.stroke(); g.restore();
