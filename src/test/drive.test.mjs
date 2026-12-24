@@ -2,7 +2,7 @@
 // Run: node test/drive.test.mjs (VERBOSE=1 for the numbers)
 import assert from 'node:assert/strict';
 import { createSim, STEP } from '../src/game/sim.js';
-import { freshBody, stepBody, gearTop, gripAt } from '../src/game/physics.js';
+import { freshBody, stepBody, gearTop, gearsOf, gripAt } from '../src/game/physics.js';
 import { TYRES, CARS, DEFAULT_CONFIG } from '../src/game/config.js';
 import * as T from '../src/game/track/circuit.js';
 import { driver } from './hands.mjs';
@@ -13,7 +13,7 @@ const check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e
 check('the car you start with holds a slide on turn and throttle alone, dry and wet, and two seconds at full lock do not spin it', () => {
   const car = CARS[DEFAULT_CONFIG.car];
   for (const grip of [1, 0.8]) for (const V of [28, 36]) {
-    const b = freshBody(car); b.V = V; while (b.gear < 6 && gearTop(car, b.gear) < V * 1.1) b.gear++; const env = { grip, brake: 1, k: 0, x: 0, cam: 0, slope: 0, az: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, manual: false, top: 1 }; let held = 0, peak = 0;
+    const b = freshBody(car); b.V = V; while (b.gear < gearsOf(car) && gearTop(car, b.gear) < V * 1.1) b.gear++; const env = { grip, brake: 1, k: 0, x: 0, cam: 0, slope: 0, az: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, manual: false, top: 1 }; let held = 0, peak = 0;
     for (let t = 0; t < 2.6; t += STEP) { stepBody(b, { steer: 1, throttle: 1, brake: 0, hand: t < 0.3, boost: false }, env, STEP, {}); if (t > 0.3 && Math.abs(b.beta) > 0.17) held += STEP; if (t < 2) peak = Math.max(peak, Math.abs(b.beta) * DEG); }
     say(`${V} m/s, grip ${grip}: ${held.toFixed(2)} s of 2.3, ${peak.toFixed(0)} degrees`); assert.ok(held > 1.9, `at ${V} m/s, grip ${grip}: held ${held.toFixed(2)} s`); assert.ok(peak < 85, `went round: ${peak.toFixed(0)}`);
   }
@@ -24,18 +24,18 @@ check('the car you start with holds a slide on turn and throttle alone, dry and 
 const C = () => T.corners.find((c) => /scramble/.test(c.name));
 function scramble(car, weather, start, { V, x, e, hold }) {
   const c = C(); let wall = 0; const sim = createSim({ mode: 'play', seed: 1, config: { map: 'tokyo', mode: 'trial', car, assist: false, weather }, onEvent: (q) => { if (q.type === 'wall') wall++; } }), S = sim.S, B = S.B, i = sim.input, past = [];
-  S.count = 0; S.roll = false; S.d = c.s - 40; S.x = x; S.cars = []; S.nextT = 1e12; Object.assign(B, { V, phi: 0, beta: 0, r: 0 }); B.gear = 1; while (B.gear < 6 && gearTop(S.car, B.gear) < V * 1.1) B.gear++;
+  S.count = 0; S.roll = false; S.d = c.s - 40; S.x = x; S.cars = []; S.nextT = 1e12; Object.assign(B, { V, phi: 0, beta: 0, r: 0 }); B.gear = 1; while (B.gear < gearsOf(S.car) && gearTop(S.car, B.gear) < V * 1.1) B.gear++;
   let k = 0, first = null, seg = 0, most = 0, spun = false;
   for (let t = 0; t < 7; t += STEP) {
     const u = S.d - c.s; past.push([B.beta, B.r, B.phi, S.x, B.V]); const h = past[Math.max(0, past.length - 15)]; i.up = true; i.down = i.hand = false; if (u >= e && first === null) first = t;
-    if (first === null) { i.up = h[4] < V; i.left = i.right = false; } else { const q = t - first; if (start === 'hand') i.hand = q < 0.3; else i.up = !(q > 0.22 && q < 0.34);
+    if (first === null) { i.up = h[4] < V; i.left = i.right = false; } else { const q = t - first; if (start === 'hand') i.hand = q < 0.3; else i.up = !(q > 0.22 && q < 0.34); if (q > 0.6) i.up = h[4] < V * 0.98 || Math.abs(h[0]) < 0.2; /* with this much engine a foot that never lifts only runs wide: they breathe on the gas */
       if (k++ % 7 === 0) { if (q < hold) { i.left = true; i.right = false; } else if (u > c.end - c.s - 12) { const p = h[2] + h[0] + h[1] * 0.15; i.left = p > 0.08; i.right = p < -0.08; } else { const out = h[2] + h[3] * 0.03, want = 0.5 + clamp(out * 2, -0.35, 0.2), p = -h[0] + (-h[1] - h[4] / 60) * 0.14; i.left = p < want - 0.05; i.right = p > want + 0.1; } } }
     sim.step(STEP); if (B.drift) most = Math.max(most, (seg += STEP)); else seg = 0; spun ||= Math.abs(B.beta) > 1.6;
   }
   return wall || spun ? 0 : most;
 }
 /** so many goes at it, from a spread of speeds, places and moments to turn in: how many held on for s seconds without touching anything */
-function goes(car, weather, start, n = 60) { T.useMap('tokyo'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, all = [], wet = weather === 'rain'; for (let j = 0; j < n; j++) all.push(scramble(car, weather, start, { V: (wet ? 20 : 26) + rnd() * 8, x: -2 + rnd() * 9, e: rnd() * 16 - (wet ? 6 : 4), hold: 0.35 + rnd() * 0.25 })); return { over: (s) => all.filter((v) => v > s).length / n, best: Math.max(...all) }; }
+function goes(car, weather, start, n = 60) { T.useMap('tokyo'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, all = [], wet = weather === 'rain', most = Math.sqrt(gripAt(CARS[car], 20, { grip: wet ? 0.8 : 1 }) * C().R); /* as fast as its own tyres could take it round */ for (let j = 0; j < n; j++) all.push(scramble(car, weather, start, { V: most * (0.7 + 0.22 * rnd()), x: -2 + rnd() * 9, e: rnd() * 16 - (wet ? 6 : 4), hold: 0.35 + rnd() * 0.25 })); return { over: (s) => all.filter((v) => v > s).length / n, best: Math.max(...all) }; }
 
 check('the car you start with crosses the scramble sideways on the arrow keys and the gas alone, dry and wet: no handbrake, no help, two and a half seconds', () => {
   for (const weather of ['clear', 'rain']) { const g = goes(DEFAULT_CONFIG.car, weather, 'kick'); say(weather, `${(g.over(1.5) * 100).toFixed(0)}% of tries held 1.5 s, ${(g.over(2.5) * 100).toFixed(0)}% held 2.5 s, best ${g.best.toFixed(1)}`); assert.ok(g.over(2.5) > 0.25, `${weather}: ${g.over(2.5)}`); }
@@ -44,8 +44,8 @@ check('with a dab of the handbrake the others slide there too, each in its way: 
   const G = {}; for (const car of Object.keys(CARS)) { if (CARS[car].bike) continue; const dry = goes(car, 'clear', 'hand', 40), wet = goes(car, 'rain', 'hand', 40); G[car] = [dry.best, wet.best]; say(car, `dry best ${dry.best.toFixed(1)}, wet best ${wet.best.toFixed(1)}, over 1.5 s ${(dry.over(1.5) * 100).toFixed(0)}% and ${(wet.over(1.5) * 100).toFixed(0)}%`); }
   for (const car of [DEFAULT_CONFIG.car, 'yoru']) assert.ok(G[car][0] > 2.5 && G[car][1] > 2.5, `${car}: ${G[car]}`); for (const car of ['vespera', 'ryusei', 'skadi']) assert.ok(G[car][0] > 1 && G[car][1] > 2.5, `${car}: ${G[car]}`); assert.ok(G.tenrai[0] < G.vespera[0]);
 });
-check('the default car slides on its own numbers: the tyre numbers every car shares, VESPERA 12 among them, are where they were', () => {
-  assert.deepEqual([TYRES.gas, TYRES.at], [0.4, 2.2]); for (const [k, c] of Object.entries(CARS)) if (k !== DEFAULT_CONFIG.car) assert.ok(c.at === undefined && c.snap === undefined && c.gas === undefined, k);
+check('the default car slides on its own numbers: the tyre numbers every car shares are where they were, and only the twelve and the drift coupe have a pair of their own beside it, and the northern car, whose engine is twice the size, a lighter foot', () => {
+  assert.deepEqual([TYRES.gas, TYRES.at], [0.4, 2.2]); for (const [k, c] of Object.entries(CARS)) if (k !== DEFAULT_CONFIG.car && k !== 'vespera' && k !== 'yoru') { assert.ok(c.at === undefined && c.snap === undefined, k); assert.ok(k === 'skadi' ? Math.abs(c.gas - TYRES.gas) <= 0.05 : c.gas === undefined, k); }
 });
 
 check('the rivals corner on your tyres: whatever they do, on the line, off it or on nitrous, wet or dry, their path never asks for more grip than there is', () => {

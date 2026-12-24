@@ -110,11 +110,14 @@ export const inWater = (x, z) => inPoly(waterPoly, x, z) && !ISLANDS.some((p) =>
 
 export function lineAt(s, A = LINE) { const f = wrap(s) / LINE_STEP, i = (f | 0) % LINE_N, t = f - (f | 0); return A[i] + (A[(i + 1) % LINE_N] - A[i]) * t; }
 /** the fastest speed at every point of the line for a car that corners at `lat`, brakes at `brake`, tops out at `top` */
-export function speedProfile({ lat, brake, accel, top }) {
+/** aero = what the air adds to the grip, per (m/s)². brake and pull are what the car can do at a speed, m/s² */
+export function speedProfile({ lat, aero = 0, brake, pull, top }) {
   const N = LINE_N, V = new Float64Array(N);
-  for (let i = 0; i < N; i++) V[i] = Math.min(top, Math.sqrt(lat / Math.max(1e-5, Math.abs(LINE_K[i]))));
-  for (let pass = 0; pass < 2; pass++) for (let i = N - 1; i >= 0; i--) { const n = V[(i + 1) % N]; V[i] = Math.min(V[i], Math.sqrt(n * n + 2 * brake * LINE_STEP)); }
-  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) { const n = V[(i + N - 1) % N], a = accel * Math.max(0.04, 1 - (n / top) ** 2); V[i] = Math.min(V[i], Math.sqrt(n * n + 2 * a * LINE_STEP)); }
+  for (let i = 0; i < N; i++) { const k = Math.max(1e-5, Math.abs(LINE_K[i])) - aero; V[i] = k > 1e-6 ? Math.min(top, Math.sqrt(lat / k)) : top; }
+  // a tyre that is busy turning has less left to stop or to push with
+  const left = (v, i) => { const g = lat + aero * v * v; return Math.sqrt(Math.max(0.06, 1 - Math.min(1, (v * v * Math.abs(LINE_K[i])) / g) ** 2)); };
+  for (let pass = 0; pass < 2; pass++) for (let i = N - 1; i >= 0; i--) { const n = V[(i + 1) % N]; V[i] = Math.min(V[i], Math.sqrt(n * n + 2 * brake(n) * left(n, (i + 1) % N) * LINE_STEP)); }
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) { const j = (i + N - 1) % N, n = V[j]; V[i] = Math.min(V[i], Math.sqrt(n * n + 2 * Math.max(0.15, pull(n)) * LINE_STEP)); }
   return V;
 }
 export function lapTime(V) { let t = 0; for (let i = 0; i < LINE_N; i++) t += LINE_STEP / V[i]; return t; }

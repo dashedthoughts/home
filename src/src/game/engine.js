@@ -16,6 +16,7 @@ import { policeHud } from './police.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
+import { gearsOf } from './physics.js';
 
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
@@ -232,7 +233,7 @@ export function createRedline(canvas, opts = {}) {
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
     move(dt); warm.look(); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
     clock.begin();
-    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
+    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 64), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
     L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
@@ -288,7 +289,7 @@ export function createRedline(canvas, opts = {}) {
   }
 
   // the shift light: climbs through the last of the revs and reaches 1 where a change is perfect
-  const { SHIFT = { from: 0.9 } } = { ...CONFIG }, TOPG = 6, shiftWindow = (B) => (B.gear >= TOPG || B.shift > 0 || B.V < 1 ? 0 : Math.max(0, Math.min(1, (B.rpm - SHIFT.from + 0.2) / 0.2)));
+  const { SHIFT = { from: 0.9 } } = { ...CONFIG }, shiftWindow = (B) => (B.gear >= gearsOf(B.car) || B.shift > 0 || B.V < 1 ? 0 : Math.max(0, Math.min(1, (B.rpm - SHIFT.from + 0.2) / 0.2)));
   const T = {}, near = [];
   function emitTick() {
     const S = sim.S, B = S.B;

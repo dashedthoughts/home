@@ -18,7 +18,7 @@ export const ROUTES = [
   { id: 'tokyo', map: 'tokyo', name: 'Tokyo Night Loop', kind: 'circuit', full: true, line: 'All of it: the scramble, the ring, the bridge, the bay.' },
   { id: 'tower-ring', map: 'tokyo', name: 'Tower Ring', kind: 'circuit', loop: 'ring', from: 3722, laps: 4, police: false, traffic: 0, line: 'Four quick laps round the Tower, twenty metres up.' },
   { id: 'ginza-drop', map: 'tokyo', name: 'Ginza Drop', kind: 'sprint', from: 2130, to: 5640, ways: ['lower'], line: 'Two ways round the Tower, a long drop, then up along the river.' },
-  { id: 'bayshore', map: 'tokyo', name: 'Bayshore Flat Out', kind: 'speed', from: 6940, to: 10300, ways: [], field: 1, traffic: 0.35, police: false, marks: [300, 282, 264], line: 'Nobody to pass. Reach the highest speed you can before the avenue.' },
+  { id: 'bayshore', map: 'tokyo', name: 'Bayshore Flat Out', kind: 'speed', from: 6940, to: 10300, ways: [], field: 1, traffic: 0.35, police: false, marks: [300, 270, 235], line: 'Nobody to pass. Reach the highest speed you can before the avenue.' },
   { id: 'scramble-spiral', map: 'tokyo', name: 'Scramble to Spiral', kind: 'drift', from: 290, to: 7130, ways: ['yokocho', 'cat'], field: 1, traffic: 0, police: false, marks: [9000, 6000, 3500], line: 'Slide through the city. Points win, not the clock.' },
   { id: 'wrong-way-home', map: 'tokyo', name: 'Wrong Way Home', kind: 'sprint', back: true, from: 3320, to: 330, ways: ['yokocho'], rain: true, line: 'The ring, Shinjuku and Shibuya backwards, in the rain.' },
   { id: 'kite', map: 'kite', name: 'Kite Bay Loop', kind: 'circuit', full: true, line: 'The old lap: skyway, lanterns, river tunnel, docks.' },
