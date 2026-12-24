@@ -596,8 +596,8 @@
   .rl-panel.rl-panel { gap: 8px; padding: 0; overflow: visible; max-height: none; pointer-events: none; } .rl-panel > * { pointer-events: auto; } .rl-panel h1 { pointer-events: none; }
   .rl-top { top: var(--gt); right: var(--gr); } .rl-top a { padding: 0 14px; font-size: 1rem; background: var(--glass); }
   /* one row of cars, to swipe */
-  .rl-panel .rl-cars { display: flex; flex: none; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; } .rl-panel .rl-cars::-webkit-scrollbar { display: none; }
-  .rl-panel .rl-cars button { flex: none; min-height: 46px; padding: 0 14px; scroll-snap-align: center; background: rgba(20, 21, 28, .82); } .rl-panel .rl-cars button[aria-checked='true'] { background: #f3f1ea; } .rl-panel .rl-cars b { font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
+  :is(.rl-panel, .rl-stop) .rl-cars { display: flex; flex: none; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; } :is(.rl-panel, .rl-stop) .rl-cars::-webkit-scrollbar { display: none; }
+  :is(.rl-panel, .rl-stop) .rl-cars button { flex: none; min-height: 46px; padding: 0 14px; scroll-snap-align: center; background: rgba(20, 21, 28, .82); } :is(.rl-panel, .rl-stop) .rl-cars button[aria-checked='true'] { background: #f3f1ea; } :is(.rl-panel, .rl-stop) .rl-cars b { font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
   /* the paint, and where it begins */
   .rl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .rl-coat { display: grid; grid-template-columns: 30px minmax(0, 1fr) 12px; } .rl-coat i { grid-row: 1 / 3; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
@@ -616,8 +616,8 @@
   .rl-looks .rl-paints { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0; } :is(.rl-looks, .rl-stop) .rl-paints > span { display: none; } :is(.rl-looks, .rl-stop) .rl-paints button { width: 44px; height: 44px; flex: none; justify-self: center; border: 6px solid transparent; background-clip: padding-box; box-shadow: none; }
   :is(.rl-looks, .rl-stop) .rl-paints button::before { inset: -6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 6px; } :is(.rl-looks, .rl-stop) .rl-paints [aria-checked='true']::before { margin: 2px; box-shadow: inset 0 0 0 2px #f3f1ea; }
   .rl-looks .rl-wraps > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; } .rl-looks .rl-wraps button { height: 46px; } .rl-looks .rl-wraps p { position: static; width: auto; margin-top: 10px; text-align: left; font-size: .95rem; } .rl-looks .rl-wraps p span:not(.how) { display: inline; }
-  /* the garage you stop at on the road: the same paints and liveries as large, each in one row to swipe, so the car stays in view */
-  .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 72px; height: 46px; } .rl-stop .rl-cars button { min-height: 44px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }
+  /* the garage you stop at on the road: cars, paints and liveries as large as here, each in one row to swipe, so the car stays in view */
+  .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 72px; height: 46px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }
   /* the other sheets of the menu: the map, the races, a pause, the result */
   .rl-world.rl-world { padding: var(--gt) var(--gr) var(--gb) var(--gl); } .rl-races__maps button { min-height: 44px; }
   .rl .rl-pause.rl-pause { padding: var(--gt) var(--gr) var(--gb) var(--gl) !important; } .rl-pause__btns .rl-btn { min-height: 46px; }
