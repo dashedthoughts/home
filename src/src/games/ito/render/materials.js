@@ -78,8 +78,8 @@ vec3 air(vec3 c, vec3 w, float k) {
   return mix(c, a, clamp(f, 0.0, 0.94));
 }
 float sunAt(vec3 w, vec3 n) {
-  vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float z = q.z - 0.0012; float v = 0.25 * (texture(uShT, vec3(q.xy + vec2(0.00055, 0.00021), z)) + texture(uShT, vec3(q.xy + vec2(-0.00021, 0.00055), z)) + texture(uShT, vec3(q.xy - vec2(0.00055, 0.00021), z)) + texture(uShT, vec3(q.xy + vec2(0.00021, -0.00055), z)));
-  vec2 b = step(vec2(0.002), q.xy) * step(q.xy, vec2(0.998)); v = mix(1.0, smoothstep(0.28, 0.72, v), b.x * b.y * uShOn);
+  vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float z = q.z - 0.0012; float v = 0.25 * (texture(uShT, vec3(q.xy + vec2(0.00098, 0.00038), z)) + texture(uShT, vec3(q.xy + vec2(-0.00038, 0.00098), z)) + texture(uShT, vec3(q.xy - vec2(0.00098, 0.00038), z)) + texture(uShT, vec3(q.xy + vec2(0.00038, -0.00098), z)));
+  vec2 b = step(vec2(0.002), q.xy) * step(q.xy, vec2(0.998)); v = mix(1.0, smoothstep(0.12, 0.88, v), b.x * b.y * uShOn);
   return v * smoothstep(0.02, 0.1, dot(n, uSun));
 }
 vec3 shade(vec3 base, vec3 n, vec3 w, float ao, float s) {
@@ -88,7 +88,8 @@ vec3 shade(vec3 base, vec3 n, vec3 w, float ao, float s) {
   l *= mix(0.58, 1.0, smoothstep(0.0, 42.0, w.y)) * ao; // the bottom of the canyon sees little sky
   l += uKey * s * (0.3 + 0.7 * smoothstep(0.0, 0.75, dot(n, uSun)));
   l += vec3(1.0, 0.6, 0.34) * uNeon * 0.3 * exp(-max(w.y, 0.0) / 6.5) * (0.75 - 0.25 * n.y);
-  return base * l;
+  vec3 r = base * l; float top = max(r.r, max(r.g, r.b)); // a wall in the sun goes pale, never white
+  return r * (min(top, 0.56) + 0.3 * (1.0 - exp(-max(top - 0.56, 0.0) / 0.3))) / max(top, 1e-3);
 }
 `;
 
