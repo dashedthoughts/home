@@ -63,8 +63,9 @@ def washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br
                 sp = vn(v*1.6, u*.05, 45)*.6+vn(v*3.2, u*.09, 46)*.4; t = min(.95, max(.05, .30+ld*.55+(.5-sp)*1.35))
             elif k == 3:           # hair: wet at the root, split at the ends
                 sp = vn(v*1.9+q, u*.06, 47); t = min(.98, max(.04, 1.05-(sh-thr[p]+.75)*.35-(sp-.35)*.75*ss_(.1, .9, u/max(ulen[p], 12.)))) if thr[p] > .5 else min(.8, max(.03, .16+(.55-sp)*.9+cav[y, x]))
-            elif k == 6:           # the face: paper and one soft shadow
-                t = .05+.30*ss_(.35, .8, ld)+(.52*ss_(.44, .64, f+br1*.12) if ulen[p] > 0 else 0.)     # and the shade of the hat
+            elif k == 6:           # the face, laid in like the cloth: bare paper in front, and the brush dragged back from the jaw and the temple
+                hh = u/14.2; fa_ = abs(v)*.2; bf = (vn(u*.9*fb+q, v*.16, 63)-.5)*.62+gr*.22; w_ = (fa_-1.12)*.95+.85*max(0., .36-hh)+(ld-.55)*.42+bf*.8
+                t = .035+.20*ss_(-.06, .10, w_)+.26*ss_(.16, .24, w_)+.36*ss_(.44, .54, w_)-.30*max(0., bf)*ss_(.1, .3, w_)+(.52*ss_(.44, .64, f+br1*.12) if ulen[p] > 0 else 0.); t = max(.03, t)     # and the shade of the hat
             elif k == 7:           # wrapped shins
                 bd = abs(((u*.30+v*.05) % 1.)-.5)*2; t += .22*ss_(.82, .95, bd)*(1-e3)
             t -= rim*.50*(1-ss_(.72, .84, f))*ss_(.3, .8, t)*ss_(-.02, .16, fo+br1*.9+gr*.2)
