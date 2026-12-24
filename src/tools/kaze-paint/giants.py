@@ -7,7 +7,7 @@ from land import *
 F = .26; TOP = -640; S_ = 1.15
 PAPER = {1: (.972, .957, .918), 2: (.976, .955, .898), 3: (.970, .958, .930), 4: (.940, .950, .968), 5: (.980, .955, .930)}
 # what each of them makes needless: the pale far ranges, and the tiles of the middle distance that would stand on top of it
-DROP = {1: ['far', 'mid1', 'mid2'], 2: ['far', 'mid1', 'mid2'], 3: ['far', 'mid0', 'mid1', 'mid2', 'biggate'], 4: ['far', 'mid1', 'mid2'], 5: ['far', 'mid1', 'keep']}
+DROP = {1: ['far', 'mid0', 'mid1', 'mid2'], 2: ['far', 'mid1', 'mid2'], 3: ['far', 'mid0', 'mid1', 'mid2', 'biggate'], 4: ['far', 'mid1', 'mid2'], 5: ['far', 'mid1', 'keep']}
 GI = []
 def giant(ch, name, at, w, h=600, f=F, **kw):
     """at: where on the road the lens stands when the middle of it is in the middle of the page"""
@@ -172,6 +172,14 @@ if __name__ == '__main__':
             M[str(g['ch'])]['giants'].append([nm, g['at'], g['f'], round(-g['w'] / 2 + x0 / S_, 1), round(-g['h'] + y0 / S_, 1), round((x1 - x0) / S_, 1), round((y1 - y0) / S_, 1)])
         for c, D in DROP.items():
             for l in M[str(c)]['layers']:
+                for i, t in enumerate(l['t']):   # a tile whose neighbour goes dries out toward the gap: it was cut there with a knife
+                    gone = lambda j: 0 <= j < len(l['t']) and l['t'][j][0] in D
+                    if l['name'] != 'mid' or t[0] in D or not (gone(i - 1) or gone(i + 1)): continue
+                    for hf in ('', '-h'):
+                        p = f"{OUT}/c{c}-{t[0]}{hf}.webp"; a = np.array(Image.open(p).convert('RGBA')); w = a.shape[1]; x = np.arange(w) / w; e = np.ones(w)
+                        if gone(i - 1): e = np.minimum(e, np.clip(x / .3, 0, 1))
+                        if gone(i + 1): e = np.minimum(e, np.clip((1 - x) / .3, 0, 1))
+                        a[..., 3] = (a[..., 3] * (e * e * (3 - 2 * e))[None, :]).astype(np.uint8); Image.fromarray(a).save(p, 'WEBP', quality=60, alpha_quality=80, method=6); print('  feathered', c, t[0])
                 for t in l['t']:
                     if l['name'] in D or t[0] in D: [os.path.exists(p) and (print('  out', c, t[0]), os.remove(p)) for p in (f"{OUT}/c{c}-{t[0]}.webp", f"{OUT}/c{c}-{t[0]}-h.webp")]
                 l['t'] = [t for t in l['t'] if l['name'] not in D and t[0] not in D]

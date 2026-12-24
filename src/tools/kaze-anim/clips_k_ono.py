@@ -120,21 +120,14 @@ def walk():
         return dict(up, x=0., yaw=54-8*c, **{q: v for q, v in bend(dict(yaw=54-8*c, st=-6+6*c, pitch=0., roll=3*s_, sb=0., sr=0., lean=-2+2.5*c2, bow=2)).items() if q in ('pitch', 'roll', 'sb', 'sr')}, st=-6+6*c, hr=-4-7*np.sin(2*np.pi*(p-.1)), ra=S1['ra']+2*c2, sa=S1['sa']+2.5*np.cos(4*np.pi*(p-.25)), la=-80+18*c)
     P, c = stroll(LOOKS['ono']['B'], fn, S=108, T=1.0, y=.6, lift=.7, heel=16, push=-46); return clip(P, vel=60., **c)
 C['walk'] = walk()
-def hop():
-    """one leg, the pole across his shoulders: a long hop, a short hop, never the same twice running"""
-    from gaits import picks, WALKHELD, CLOTH
-    n = 48; S = 96.; out = []; T = [(0., .24, .29), (.53, .25, .22)]          # (lands at, stands for, flies for) of the loop
-    for i in range(n):
-        p = i/n; d = dict(REST, **S2)
-        for j, (t0, a, b) in enumerate(T):
-            u = p-t0
-            if 0 <= u < a:
-                q = u/a; w = np.sin(np.pi*q)**.8; d['lfx'] = 1.5+S*(a/2-u); d['y'] = 47-(9 if j == 0 else 6)*w; d['pitch'] = 6*w; d['sb'] = 6*w; d['x'] = -1.5+3*q; d['lfp'] = -26*max(0, q-.6)/.4; d['rfx'] = 28+2*w; d['rfy'] = 32-9*w; d['hp'] = 3+5*w; d['la'] = -58-10*w; d['sa'] = 2-4*w; d['hr'] = (-8 if j else 8)*np.cos(np.pi*q)
-            elif a <= u < a+b:
-                q = (u-a)/b; h = np.sin(np.pi*q); d['lfx'] = 1.5+S*(-a/2+(a/2+T[1-j][1]/2)*(q*q*(3-2*q))); d['lfy'] = (10 if j == 0 else 6)*h; d['y'] = 47+(11 if j == 0 else 6)*h; d['pitch'] = -8*h; d['sb'] = -6*h; d['lfp'] = -26*(1-q)-14*h+8*q*(1-h); d['rfx'] = 28-3*h; d['rfy'] = 32+9*h; d['hp'] = 3-6*h; d['la'] = -58+34*h; d['sa'] = 2+6*h; d['x'] = 1.5-3*q; d['hr'] = (8 if j else -8)*np.cos(np.pi*q)
-        out.append(d)
-    return clip(out, loop=True, stride=S, dur=C0['walk2'], vel=60., at=picks(n, WALKHELD, 1.), cloth=CLOTH)
-C['walk2'] = hop()
+def stalk2():
+    """the straw thrown off, the pole across his shoulders like a yoke: he comes on low and level, and only the pole tips"""
+    from gaits import stroll; up = {k: S2[k] for k in ('ra', 'rr', 'rs', 'sa', 'ss', 're', 'le', 'two', 'drawn', 'saya', 'lopen', 'lr', 'ls', 'la', 'cam', 'lens')}
+    def fn(p, d):
+        c, s_ = np.cos(2*np.pi*p), np.sin(2*np.pi*p); c2 = np.cos(4*np.pi*(p-.12)); y_ = 40-9*c; a = 4+9*c
+        return dict(up, x=2., hp=10+2*c2, hy=14+6*c, **{q: v for q, v in bend(dict(yaw=y_, st=a, pitch=0., roll=4*s_, sb=0., sr=0., lean=9+2*c2, bow=12)).items() if q in ('pitch', 'roll', 'sb', 'sr')}, yaw=y_, st=a, hr=-5*np.sin(2*np.pi*(p-.1)), sa=S2['sa']+5*np.sin(2*np.pi*(p-.16)), la=S2['la']+5*c)
+    P, c = stroll(LOOKS['ono']['B'], fn, S=112, T=C0['walk2'], y=-5., lift=.8, heel=12, push=-40); return clip(P, vel=60., **c)
+C['walk2'] = stalk2()
 # ---------------------------------------------------------------- struck
 RK = mk(S1, F(20, -24, 34, 0, 18, 0), y=41, x=-22, yaw=54, pitch=0, sb=0, lean=-34, bow=-8, ra=24, rr=26, sa=38, la=-20, hp=-26, hr=10)
 C['stun'] = one([(0, mk(RK, F(24, -24, 20, 0, 8, 0), lean=-26, x=-20)), (2, RK), (4, still(RK, lean=-7, x=-2, la=20)), (8, still(RK, lean=-8, x=-2.4, hr=-14, la=30)), (12, mk(S1, lean=4, x=-9, y=32, sa=-8, hp=16, hr=0)), (15, S1)], 16, C0['stun'])

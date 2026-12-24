@@ -2,7 +2,8 @@
 from clips_ren import *
 from cam import project
 import clips_foes
-LOOK = dict(clips_foes.LOOKS['gonroku'], cape=None, tails=17.); LOOKS = {'gonroku': LOOK}; C = {}
+# trousers of heavy cloth, torn off at the shin: they fall and swing. (Gathered at the knee they were two balloons)
+LOOK = dict(clips_foes.LOOKS['gonroku'], cape=None, tails=17., hak='long', haklen=.80, hakw=1.0, bighand=True); LOOKS = {'gonroku': LOOK}; C = {}
 def F(r, l, rp=0, lp=0, rz=5, lz=-5): return dict(rfx=r, lfx=l, rfp=rp, lfp=lp, rfy=0, lfy=0, rfa=12, lfa=16, rfz=rz, lfz=lz)      # both feet on the ground unless a step lifts one
 # ---- the desk: poses pile up, feet only move when they step, the blade stays out of the earth unless it is meant to be in it
 def feet(P, steps):
@@ -97,7 +98,7 @@ def done(C, **fix):
     return C
 # ---- who he is: a mountain with a door on his shoulder
 N = dict(two=0., saya=0., drawn=1., cam=14., lens=.5, mood=0., hr=0.)
-FIST = dict(la=-96., lr=17., ls=-8., le=60., lopen=0.)          # left fist on the hip
+FIST = dict(la=-100., lr=17.5, ls=-6., le=60., lopen=1.)          # the left hand spread on his hip
 G = mk(GUARD, N, F(27, -27, 0, 0, 10, -8), y=33.5, x=-5, yaw=56, st=-14, pitch=-6, sb=-6, sr=0, ra=-24, rr=14, rs=4, re=30, sa=156, ss=8, hp=-8, hy=14, rk=38, lk=44, **FIST)
 S = mk(G, F(29, -25, 0, -20, 12, -8), y=29, x=2, yaw=62, st=-20, pitch=30, sb=14, ra=-134, rr=26, rs=2, re=20, sa=191, ss=-10, la=-34, lr=24, ls=2, le=34, lopen=1., hp=-8, hy=10, rk=34, lk=30)
 BACK = dict(la=170, lr=27, ls=-6, lopen=1., le=10)              # the free arm, thrown behind him
