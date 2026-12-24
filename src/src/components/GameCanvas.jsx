@@ -28,7 +28,7 @@ function manners(el) {
 // lite: the home page's drive. polite: a backdrop that waits for its page (lite always does). onState hears loading, live, still or failed.
 // eager: polite, but the drive is what the page is for (Night Shift). It starts at once and waits for nobody.
 const GameCanvas = forwardRef(function GameCanvas(
-  { mode = 'attract', view = 'chase', config, lite = false, polite = lite, eager = false, lockTime = false, onTick, onEvent, onReady, onStep, onState, when, className = '', label, autoPause = true }, // when: a promise. The city is laid, but the graphics card is left alone until it is kept
+  { mode = 'attract', view = 'chase', frame, config, lite = false, polite = lite, eager = false, lockTime = false, onTick, onEvent, onReady, onStep, onState, when, className = '', label, autoPause = true }, // when: a promise. The city is laid, but the graphics card is left alone until it is kept
   ref,
 ) {
   const canvasRef = useRef(null);
@@ -55,7 +55,7 @@ const GameCanvas = forwardRef(function GameCanvas(
         if (dead || !E) return;
         const moodTime = () => (lite && !lockTime ? { time: document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'tokyo' } : {});
         const made = await E.openRedline(canvasRef.current, {
-          mode, view, lite, watch: polite && !lite, gentle: polite && !eager, when, config: { ...(cbs.current.config || {}), ...moodTime() },
+          mode, view, frame, lite, watch: polite && !lite, gentle: polite && !eager, when, config: { ...(cbs.current.config || {}), ...moodTime() },
           reducedMotion: reduced(),
           onTick: (s) => cbs.current.onTick?.(s),
           onEvent: (e) => {
