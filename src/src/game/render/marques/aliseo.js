@@ -1,7 +1,7 @@
 // ALISEO V6, the open one. A short nose, two muscular front wings, a wraparound screen, and nobody's roof: behind the seats a painted hoop runs back as two
 // sails that close round a glass engine deck and die away into a tail cut off with one stroke. It brings its own body (marques/shell.js): a net of points for
 // the form, and every opening, seam and stripe cut into it along a line of its own. Proportion and mood only; every lamp, lip and vent is our drawing.
-import { ss, mix, clamp, plate, foil, tag } from './tools.js';
+import { ss, mix, clamp, plate, tag } from './tools.js';
 import { sheet, carve, loop } from './shell.js';
 
 const { PI, hypot, abs, max, min, sin, cos, exp } = Math;
@@ -46,7 +46,7 @@ let SHEET = null; const skin = () => (SHEET ||= sheet(net()));
 export const aliseo = {
   L: Z1 - Z0, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.25, twR: 0.31, arch: AF, archR: AR, sill: 0.12, poke: [0, 0], style: 'marque', wheel: 'twin', wing: { at: [0, 0.925, 2.16], rise: 0.07, tilt: [-0.16, -0.62] },
   hw: [[Z0, 0.5], [-1.9, 0.86], [-1.25, 0.955], [0, 0.893], [1.3, 0.982], [2.1, 0.9], [Z1, 0.8]], ys: [[Z0, 0.48], [-1.25, 0.77], [0, 0.752], [1.25, 0.858], [Z1, 0.892]], roof: [[-1.08, 0.8], [-0.2, 1.165], [0.3, 1.18], [0.5, 1.128], [1.7, 0.92]],
-  seat: { eye: [0.36, 0.95, 0.27], tip: 0.11, base: [0.735, -1.0], head: [1.06, -0.2], wb: 0.74, wt: 0.58, wheel: [0.36, 0.645, -0.17], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97 },
+  seat: { eye: [0.36, 0.95, 0.27], tip: 0.11, base: [0.735, -1.0], head: [1.06, -0.2], wb: 0.74, wt: 0.58, wheel: [0.36, 0.645, -0.17], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97, shy: true },
   opts: { rim: '#a7adb6', caliper: '#a80f18' }, tint: { ROSSO: '#9cc0dc' }, // silver wheels, and on the red the two stripes are pale blue
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, police, lin, lamps, shut } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RIM, CLOTH, CALIPER } = c, S = skin(), fine = q > 0.9; yield;
@@ -82,9 +82,9 @@ export const aliseo = {
       arch: { floor: null, wall: RUBBER, dir: (p) => [0.59 - p[0], 0, 0] }, cabin: { floor: null, wall: (p) => (p[2] > 0.3 ? TRIM : p[2] < -0.72 ? TRIM : PAINT), dir: (p) => (p[2] > 0.3 ? [-0.09 * ss(0.4, 0.68, p[0]), -0.03, 0.07 * ss(0.3, 0.46, p[2])] : [-0.012, -0.045, 0]) },
       mouth: { floor: RUBBER, wall: (p) => (p[1] < 0.31 || p[0] > 0.76 ? STRIPE : PAINT), dir: (p) => [-0.25 * max(0, p[0] - 0.55), 0, 0.13] }, slot: { floor: RUBBER, wall: PAINT, dir: () => [0, 0, 0.09] },
       lamp: { floor: LENS, wall: TRIM, dir: () => [-0.004, -0.014, 0.006] }, blade: { floor: DRL, wall: DRL, over: 1, dir: () => [0, -0.004, 0.001] }, cell: { floor: HEAD, wall: METAL, over: 1, dir: () => [-0.006, -0.02, 0.009] },
-      hip: { floor: RUBBER, wall: PAINT, dir: (p) => [-0.075 - 0.4 * max(0, p[0] - 0.84), -0.01, 0.02] }, shield: { floor: TRIM, wall: PAINT, dir: () => [0, -0.02, 0] },
+      hip: { floor: RUBBER, wall: TRIM, dir: (p) => [-0.075 - 0.4 * max(0, p[0] - 0.84), -0.01, 0.02] }, shield: { floor: TRIM, wall: PAINT, dir: () => [0, -0.02, 0] },
       bay: { floor: null, wall: TRIM, over: 1, dir: () => [0, -0.045, 0] }, pane: { floor: LENS, glass: true, wall: TRIM, over: 1, dir: () => [0, -0.021, 0] },
-      band: { floor: LENS, wall: TRIM, dir: () => [0, 0, -0.05] }, red: { floor: TAIL, wall: TAIL, over: 1, dir: () => [0, 0, -0.014] }, grille: { floor: RUBBER, wall: TRIM, dir: () => [0, 0, -0.1] }, under: { floor: TRIM, wall: PAINT, dir: (p) => [0, 0, -0.045] },
+      band: { floor: LENS, wall: TRIM, dir: () => [0, 0, -0.05] }, red: { floor: TAIL, wall: TAIL, over: 1, dir: () => [0, 0, -0.014] }, grille: { floor: RUBBER, wall: RUBBER, dir: () => [0, 0, -0.1] }, under: { floor: TRIM, wall: PAINT, dir: (p) => [0, 0, -0.045] },
     };
     const deep = (p) => [-0.09 * p[0], (0.93 + 0.055 * ss(0.68, 1.03, p[2])) - p[1], 0]; K.well = { floor: PAINT, wall: (p) => (p[2] < 0.69 ? LENS : PAINT), over: 2, dir: deep }; K.wellS = { ...K.well, floor: STRIPE };
     const bed = cut((p) => (p[2] < 1.9 || p[1] < 0.86 ? 9 : max(p[0] - 0.504, 2.124 - 0.05 * (p[0] / 0.5) ** 2 - p[2]))); K.bed = { floor: TRIM, wall: TRIM, dir: () => [0, -0.016, -0.005] };
@@ -95,7 +95,7 @@ export const aliseo = {
       if (on[bed]) return K.bed; if (p[2] > 1.7 && p[1] < 0.9) { if (on[red[0]] || on[red[1]]) return K.red; if (on[band]) return K.band; if (on[grille]) return K.grille; if (on[under]) return K.under; if (on[trail]) return STRIPE; }
       if (seams && ((on[seam[0]] && !on[seam[1]]) || (on[seam[2]] && !on[seam[3]] && (p[0] < 0.45 || p[2] > -1.75)))) return RUBBER; return stripe ? STRIPE : PAINT;
     };
-    const na = hi ? Math.round(mix(20, 124, q)) : Math.round(24 + 44 * q), nb = hi ? Math.round(mix(12, 46, q)) : Math.round(11 + 18 * q); const dense = (n, top_, w) => { const f = [0]; for (let i = 0; i < 400; i++) f.push(f[i] + w((i / 400) * top_)); const out = []; for (let k = 0, i = 0; k < n; k++) { const v = (k / (n - 1)) * f[400]; while (i < 399 && f[i + 1] < v) i++; out.push(k === n - 1 ? top_ : ((i + (v - f[i]) / (f[i + 1] - f[i])) / 400) * top_); } return out; }; // more lines where the form turns fast: along the foot of the sails and over the hips
+    const na = hi ? Math.round(mix(20, 118, q)) : Math.round(24 + 44 * q), nb = hi ? Math.round(mix(12, 44, q)) : Math.round(11 + 18 * q); const dense = (n, top_, w) => { const f = [0]; for (let i = 0; i < 400; i++) f.push(f[i] + w((i / 400) * top_)); const out = []; for (let k = 0, i = 0; k < n; k++) { const v = (k / (n - 1)) * f[400]; while (i < 399 && f[i + 1] < v) i++; out.push(k === n - 1 ? top_ : ((i + (v - f[i]) / (f[i + 1] - f[i])) / 400) * top_); } return out; }; // more lines where the form turns fast: along the foot of the sails and over the hips
     yield* carve(m, g, S, dense(na, S.M - 1, (a) => 1 + 0.9 * exp(-(((a - 43) / 9) ** 2))), dense(nb, S.R - 1, (b) => 1 + 0.9 * exp(-(((b - 13.5) / 4) ** 2))), cuts, kind);
     if (hi) { yield; const glass = { floor: LENS, glass: true, wall: LENS, dir: K.pane.dir }; yield* carve({ mirrorX: () => {}, room: () => {} , c: 0, s: [], i: [] }, g, S, lin(40, 66, 27), lin(10, S.R - 1, 21), [{ d: cuts[pane].d }], (p, on) => (on[0] ? glass : null)); }
 
@@ -141,6 +141,7 @@ export const aliseo = {
         const body = (w, l, s, d) => m.tube([[x, 0.36, -0.08, w, 0.05], [x, 0.4, 0.06, w, d], [x, 0.39, 0.24, w, d], [x, 0.5, 0.35, w, d * 0.9], [x, 0.68, 0.41, w * 0.97, d * 0.8], [x, 0.84, 0.455, w * 0.86, d * 0.7], [x, 0.885, 0.468, w * 0.6, d * 0.4]].map(([a, y, z, u, v], i) => [a, y + (i < 3 ? l : l * 0.3), z - (i < 3 ? 0 : l), u, v]), s, far(16, 9), far(14, 8), 0.7);
         body(0.225, 0, CLOTH, 0.075); body(0.1, 0.008, CALIPER, 0.072); if (hi) for (const e of [-1, 1]) m.tube([[x + e * 0.104, 0.487, 0.1, 0.003, 0.004], [x + e * 0.104, 0.482, 0.22, 0.003, 0.004], [x + e * 0.104, 0.6, 0.312, 0.003, 0.004], [x + e * 0.1, 0.76, 0.372, 0.003, 0.004], [x + e * 0.088, 0.86, 0.41, 0.003, 0.004]], STRIPE, 12, 4);
         m.tube([[x, 0.89, 0.462, 0.07, 0.02], [x, 0.92, 0.462, 0.1, 0.034], [x, 1.0, 0.475, 0.108, 0.036], [x, 1.05, 0.49, 0.085, 0.03], [x, 1.066, 0.496, 0.03, 0.012]], CLOTH, far(12, 7), far(14, 8), 0.75);
+        if (hi) m.tube([[x, 0.93, 0.47, 0.06, 0.05], [x, 0.955, 0.5, 0.125, 0.085], [x, 0.975, 0.56, 0.135, 0.1], [x, 0.985, 0.64, 0.13, 0.1]], TRIM, 7, 12, 0.8); // the fairing: it runs back under the hoop
       }
       if (driver) { const x = 0.36; m.tube([[x, 0.5, 0.24, 0.17, 0.11], [x, 0.7, 0.32, 0.215, 0.115], [x, 0.8, 0.345, 0.15, 0.09], [x, 0.85, 0.345, 0.07, 0.07]], CLOTH, far(10, 6), far(12, 8)); m.ball(x, 0.958, 0.33, 0.122, 0.132, 0.148, RIM, far(20, 12), far(14, 9)); m.ball(x, 0.963, 0.292, 0.112, 0.066, 0.13, LENS, far(16, 12), 8); m.surf((t, k) => { const a = mix(-0.35, 2.5, t), r = 0.1345; return [x + (k - 0.5) * 0.05, 0.958 + sin(a) * r, 0.33 - cos(a) * r * 1.12]; }, lin(0.24, 1, far(12, 6)), [0, 1], STRIPE);
         for (const s of [-1, 1]) { m.tube([[x + s * 0.18, 0.77, 0.325, 0.055, 0.055], [x + s * 0.25, 0.65, 0.2, 0.05, 0.05], [x + s * 0.235, 0.645, 0.02, 0.043, 0.043], [x + s * 0.17, 0.735, -0.2, 0.036, 0.036]], CLOTH, far(12, 6), far(10, 6)); m.ball(x + s * 0.165, 0.748, -0.245, 0.034, 0.045, 0.045, RUBBER, 10, 7); } }
@@ -178,7 +179,6 @@ export const aliseo = {
     { const [, y0, z0] = aliseo.wing.at, xs = lin(-0.5, 0.5, 11), zE = (x, u) => mix(2.128 - 0.05 * (x / 0.5) ** 2, 2.262 - 0.032 * (x / 0.5) ** 2, u), H = [0, 0.5, 1].map((u) => xs.map((x) => top(x, min(zE(x, u), 2.25 - 0.03 * (x / 0.5) ** 2)))), h = (x, u) => { const f = clamp((x + 0.5) * 10, 0, 9.999), i = Math.floor(f), v = clamp(u, 0, 1) * 2, j = min(1, Math.floor(v)), g_ = (k) => mix(H[k][i], H[k][i + 1], f - i); return mix(g_(j), g_(j + 1), v - j); };
       const f = (x, t) => { const u = t < 1 ? t : 2 - t; return [x, h(x, u) + (t < 1 ? 0.001 + 0.006 * max(0, u - 0.6) / 0.4 : -0.011 + 0.004 * u) - y0, zE(x, u) + 0.012 * max(0, u - 0.8) * 5 - z0]; }; for (const [x0, x1, s] of [[-0.5, -0.172, PAINT], [-0.172, -0.02, STRIPE], [-0.02, 0.02, PAINT], [0.02, 0.172, STRIPE], [0.172, 0.5, PAINT]]) aero.surf(f, lin(x0, x1, far(5, 3)), hi ? [0, 0.35, 0.7, 0.995, 1.005, 1.5, 2] : [0, 0.5, 0.995, 1.005, 2], s);
       for (const s of [-1, 1]) aero.surf((t, k) => { const a = f(s * 0.5, t), b = f(s * 0.5, 2 - t); return a.map((v, d) => mix(v, b[d], k)); }, [0, 0.5, 0.995], [0, 1], PAINT); if (hi) for (const s of [-1, 1]) stay.box(s * 0.3, -0.075, 0.03, 0.05, 0.1, 0.018, TRIM); }
-    if (police) { m.mirrorX(() => {}); }
     yield;
 
     // ---------------------------------------------------------------- THE HARD ROOF, for rain: the last pieces of the body and of the glass, so they can be left out
@@ -200,4 +200,3 @@ export function twin({ m, rr, h, q, lin, lathe, RIM, TRIM, RUBBER, METAL }) {
   m.cyl(h - 0.05, 0, 0, 0.034, 0.05, 0.03, RIM, 'x', 20); m.cyl(h - 0.034, 0, 0, 0.022, 0.026, 0.01, TRIM, 'x', 14); void METAL; void RUBBER;
   if (q > 0.7) for (let k = 0; k < 5; k++) { const a = ((k + 0.5) / 5) * TAU; m.cyl(h - 0.042, cos(a) * 0.043, sin(a) * 0.043, 0.007, 0.007, 0.014, METAL, 'x', 6); }
 }
-void foil;
