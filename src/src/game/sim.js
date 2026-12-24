@@ -95,7 +95,7 @@ export function createSim(opts = {}) {
       S.field = 1 + S.rivals.length; S.pos = lead ? 1 : S.field; if (duel) S.duel = { who: S.rivals[0].name, lead, gap: 0, need: CLEAR };
     }
     if (solo && R.rivals) { S.goal = { kind: way.kind, value: 0, marks: RIVALS.map((r, i) => ({ name: r.name, v: way.kind === 'speed' ? Math.round(way.marks[i] * (0.5 + 0.5 * MARKS[cfg.difficulty])) : Math.round((way.marks[i] * MARKS[cfg.difficulty] ** 2) / 100) * 100 })) }; S.field = 4; S.pos = 4; }
-    if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : 34, spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
+    if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : Math.min(34, lineSpeed(profile(car), S.d) * 0.94), spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
     if (S.roll) { S.B.V = 50; S.B.gear = 1; while (gearTop(car, S.B.gear) < 52) S.B.gear++; S.B.rpm = 50 / gearTop(car, S.B.gear); }
     if (roam) { S.d = cfg.start?.s ?? HOME.s; sample(main, S.d, P); S.x = -P.bl * 0.5; }
     S.nextT = S.d + (roam ? 60 : play ? 260 : 120);
