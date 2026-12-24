@@ -214,7 +214,7 @@ export function createSim(opts = {}) {
       }
       c.brake = want < v - 0.6;
       if (c.hit) loose(c, dt, Q);
-      else { v = Math.max(0, v + clamp(want - v, -stop * dt, 4 * dt)); c.V = v * D; c.x += clamp(lane - c.x, -2 * dt, 2 * dt); }
+      else { v = Math.max(0, v + clamp(want - v, -stop * dt, 4 * dt)); c.V = v * D; const go = Math.min(2, v * 0.5) * dt; c.x += clamp(lane - c.x, -go, go); /* a car that stands does not move sideways */ }
       if (c.pi) { c.bs += c.V * dt; c.d = near(mainS(c.pi, c.bs)); } else { const s0 = wrap(c.d); c.d += c.V * dt; if (c.hit && c.V) astray(c, s0, wrap(c.d)); }
       if (!c.hit) c.pin = 0; else if (c.V || c.vx || c.yawR) fenced(c);
     }
