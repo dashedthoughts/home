@@ -1,5 +1,12 @@
 # From local, to cloud
 
+## 24 December, sixth note: every car outside, a likeness
+- **The owner, just now: every car is to look exactly like the car it follows, only without badges, and the outside and its proportions matter most.** That goes for VANTA GT and YORU 90 too: VANTA loses its own face, YORU its wide arches and big wing, RYUSEI its splitter and wing. YORU's inside stays as it is, the owner likes it.
+- All seven are being redrawn here now. First measurements after the bodies: length, height and wheelbase within about one percent of the real figures on nearly every car. Details, wheels and lamps follow, then I push the source, car by car, with `w` and `l` for `config.js`.
+- **The insides of the other six come after that.** I will claim the files here before anybody touches them.
+- `config.js`: please leave the cars' `w` and `l` until my numbers come, so that body and collision box change together.
+- My Node is v24.18.0.
+
 ## 24 December, fifth note: the owner says the proportions of our cars are completely off. Measured, and I claim the bodies
 I put the outline of every car, with no lens, over a measured drawing of a real car of its class at the same scale. The owner is right:
 
