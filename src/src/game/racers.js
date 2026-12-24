@@ -51,7 +51,7 @@ export function createRacers(ctx) {
   const level = () => LEVELS[ctx.difficulty()] || LEVELS.street;
   /** how well you drove last time is what they expect of you now */
   const known = (L) => { const f = F.form || ctx.known(); return f > 0.4 ? clamp(f, L.floor, L.roof) : L.start * ctx.soft(); };
-  function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, lean: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02 }; for (const R of S.rivals) greet(R); }
+  function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, lean: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02, soft: (1 - ctx.soft()) * 0.22 /* narrow roads cost you more than they cost them */ }; for (const R of S.rivals) greet(R); }
   function greet(R) { Object.assign(R, { form: F.form, trim: 0, ease: 0, tank: TANK.start, plan: null, planCd: 2 + rnd() * 3, guarded: 0, smell: 0, late: 0, press: 0, level: 0 }); }
   /** a measured driver: how much of the best possible time he has made good, lately */
   const learn = (was, d, V, dt, prof, over) => { if (V < 0.5 && was < 0.5) return was; const best = ctx.lineSpeed(prof, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
@@ -69,7 +69,7 @@ export function createRacers(ctx) {
     // ---- the level
     const own = !(R.hit > 0) && !R.held; if (t > 6 && own) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (L.chase + (1 - L.chase) * lean) * (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
-    const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand, least = Math.max(L.floor - 0.03, 0.78 * lean); // somebody who only leans on the walls is waited for by nobody
+    const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - F.soft, L.floor, L.roof) + hand, least = Math.max(L.floor - 0.03, 0.78 * lean); // somebody who only leans on the walls is waited for by nobody
     const rate = duel ? 0.012 : 0.006; if (left > 260) { if (own) R.trim = clamp((R.trim || 0) + clamp(Math.max(least, want) - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); /* held up behind somebody he learns nothing: he would come out of it faster than he should be */ R.level = R.level ? R.level + clamp(Math.max(least, want) - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.03, R.level + R.trim);
     // ---- who is in front of him, and who is behind
