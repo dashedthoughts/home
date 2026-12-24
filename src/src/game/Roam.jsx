@@ -6,7 +6,7 @@ import { art, routeArt, sheet, along, nearest, placeOn, driven, share, spot, cel
 import { PoliceMap } from './PoliceHud.jsx';
 import { goals, paintOf } from './goals.js';
 import { ROUTES } from './track/routes.js';
-import { about } from './Races.jsx';
+import { about, Ends } from './Races.jsx';
 import { ROAM } from './story.js';
 import { placeWord } from './radio.js';
 import { getBestBy, setBestBy } from '../lib/store.js';
@@ -23,9 +23,9 @@ export const Mark = ({ kind, at, r = 1, ...p }) => <g className={`rl-mark rl-mar
 const Glyph = ({ kind }) => <svg className={`rl-map rl-mark rl-mark--${kind}`} viewBox="-17 -17 34 34" aria-hidden="true"><circle r="15" /><path d={GLYPH[kind]} /></svg>;
 
 // ---------------------------------------------------------------- what is remembered
-// { zones, cams, wins, runs: records by id · races: the gates found, by race · files: { map: [numbers] } · seen: { map: [cells] } }
+// { zones, cams, wins, runs, duels: records by id · races: the gates found, by race · files: { map: [numbers] } · seen: { map: [cells] } }
 // real = kept since the cars have real figures. What was found before that stays found, but its speeds and scores are nobody's to beat now
-export const memory = () => { const M = { zones: {}, cams: {}, wins: {}, runs: {}, races: {}, files: {}, seen: {}, ...(getBestBy('rl:roam') || {}) }; if (!M.real) { for (const k of ['zones', 'cams', 'runs']) M[k] = Object.fromEntries(Object.keys(M[k]).map((id) => [id, BEFORE])); M.real = 1; } return M; };
+export const memory = () => { const M = { zones: {}, cams: {}, wins: {}, runs: {}, duels: {}, races: {}, files: {}, seen: {}, ...(getBestBy('rl:roam') || {}) }; if (!M.real) { for (const k of ['zones', 'cams', 'runs']) M[k] = Object.fromEntries(Object.keys(M[k]).map((id) => [id, BEFORE])); for (const id of Object.keys(M.duels)) M.duels[id] = { ...M.duels[id], t: 0 }; M.real = 1; } return M; };
 const BEFORE = 0.01;
 /** keeps a drive as it goes along. note(tick) every tick (true when it has just written a few more roads down), save() when something is worth keeping */
 export function createDiary() {
@@ -35,7 +35,7 @@ export function createDiary() {
     get: () => M,
     open() { M = memory(); seen = {}; last = -1; return M; },
     note(t) { const p = paths[t.pi]; if (!p || t.next) return; const k = cellOf(t.pi, p.twin ? p.L - t.s : t.s), id = `${t.map}${k}`; if (id === last) return; last = id; const S = setOf(t.map); if (!S.has(k)) { S.add(k); dirty = true; if (S.size % 5 === 0 || share(t.map, [...S]) >= 1) { this.save(); return true; } } },
-    save(S, map) { if (S?.marks) { M = { ...M, zones: { ...S.marks.zones }, cams: { ...S.marks.cams }, wins: { ...S.marks.wins }, runs: { ...S.marks.runs }, races: { ...M.races, ...S.marks.races }, files: { ...M.files, [map]: [...new Set([...(M.files[map] || []), ...S.found])] } }; dirty = true; } if (!dirty) return; for (const id in seen) M.seen = { ...M.seen, [id]: [...seen[id]] }; setBestBy('rl:roam', M); dirty = false; },
+    save(S, map) { if (S?.marks) { M = { ...M, zones: { ...S.marks.zones }, cams: { ...S.marks.cams }, wins: { ...S.marks.wins }, runs: { ...S.marks.runs }, duels: { ...S.marks.duels }, races: { ...M.races, ...S.marks.races }, files: { ...M.files, [map]: [...new Set([...(M.files[map] || []), ...S.found])] } }; dirty = true; } if (!dirty) return; for (const id in seen) M.seen = { ...M.seen, [id]: [...seen[id]] }; setBestBy('rl:roam', M); dirty = false; },
     cells: (id) => [...setOf(id)],
   };
 }
@@ -75,8 +75,9 @@ const shapeOf = () => { const w = window.innerWidth, h = window.innerHeight; ret
 /** just before a mark, for a car facing that way */
 const before = (map, m, flip) => { const L = art(map).L, s = flip ? m.s[1] + 90 : m.s[0] - 90; return ((s % L) + L) % L; };
 /** you = { map, pi, s, x, link: { road, u } | null } where the car is, or null · pick = { map, s, flip } chosen start · onGo(pick) · onRace(id, map) starts a race at once.
+ *  duel = the head to head you are in, or null: its route is drawn over everything else.
  *  Roads are faint until you have driven them. A race is on the map once you have been near its gate */
-export function WorldMap({ you, pick: first, diary, files, metric, go, onGo, onRace, onClose }) {
+export function WorldMap({ you, duel, pick: first, diary, files, metric, go, onGo, onRace, onClose }) {
   const [shape, setShape] = useState(shapeOf), [k, setK] = useState(6), [pick, setPick] = useState(first), [mark, setMark] = useState(null), svg = useRef(null), btn = useRef(null);
   const W = useMemo(() => sheet(shape), [shape]), M = diary.get();
   useLayoutEffect(() => { const f = () => { const b = svg.current?.getBoundingClientRect(); if (b?.width) setK(Math.max(W.SIZE[0] / b.width, W.SIZE[1] / b.height)); }, o = new ResizeObserver(f); f(); o.observe(svg.current); return () => o.disconnect(); }, [W]); // k = metres of road to a pixel: words and marks keep their size on every screen
@@ -108,12 +109,14 @@ export function WorldMap({ you, pick: first, diary, files, metric, go, onGo, onR
           <g key={id} transform={`translate(${x.toFixed(0)} ${z.toFixed(0)})`}>
             <path className="rl-map__case" d={A.LOOP} />{A.LINKS.map((l) => <path key={l.id} className="rl-map__link" d={l.d} />)}{A.CUTS.map((c) => <path key={c.id} className="rl-map__cut" d={c.d} />)}
             <path className="rl-map__line" d={A.LOOP} /><path className="rl-map__seen" d={roads[id] || 'M0 0'} />
-            {A.FILES.map((p, i) => (found.includes(i) ? null : <rect key={i} className="rl-map__file" x={p[0] - 9 * r} y={p[1] - 7 * r} width={18 * r} height={14 * r} />))}
+            {A.FILES.map((p, i) => (duel || found.includes(i) ? null : <rect key={i} className="rl-map__file" x={p[0] - 9 * r} y={p[1] - 7 * r} width={18 * r} height={14 * r} />))}
             {race?.map === id && <path className="rl-map__race" d={routeArt(race).d} />}
-            {onMap(id).map((s) => <Mark key={s.kind + s.id} kind={s.kind} at={s.at} r={r} />)}
+            {duel?.map === id && <g className="rl-map__duel"><path d={routeArt(duel).d} /></g>}
+            {onMap(id).filter(() => !duel).map((s) => <Mark key={s.kind + s.id} kind={s.kind} at={s.at} r={r} />)}
           </g>); })}
         {Object.keys(MAPS).map((id) => <text key={id} className="rl-sheet__name" x={W.NAMES[id][0]} y={W.NAMES[id][1]} textAnchor="middle" style={{ fontSize: big }}>{placeName(id)}</text>)}
         {P && <g className="rl-pin" transform={`translate(${(P.x + W.at[pick.map][0]).toFixed(0)} ${(P.z + W.at[pick.map][1]).toFixed(0)}) rotate(${(P.h * RAD + (pick.flip ? 180 : 0)).toFixed(0)})`}><g transform={`scale(${Math.max(1, k / 6).toFixed(2)})`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g></g>}
+        {duel && <g transform={`translate(${W.at[duel.map][0].toFixed(0)} ${W.at[duel.map][1].toFixed(0)})`}><Ends route={duel} k={Math.max(1, k / 6) * 1.1} /></g>}
         {me && <path className="rl-map__me" d="M0 -100L70 78L0 40L-70 78Z" transform={`translate(${me[0].toFixed(0)} ${me[1].toFixed(0)}) rotate(${(me[2] * RAD).toFixed(0)}) scale(${Math.max(1, k / 6).toFixed(2)})`} />}
       </svg>
       <ul className="rl-key">
@@ -121,7 +124,7 @@ export function WorldMap({ you, pick: first, diary, files, metric, go, onGo, onR
         <li><Glyph kind="garage" /><span>Garage</span></li><li><Glyph kind="photo" /><span>Lookout</span></li>
       </ul>
       <footer>
-        <p role="status">{race ? <><b>{race.name}</b><span>{about(race)}</span></> : mark ? <><b>{title(mark.name)}</b><span>{ROAM.kinds[mark.kind]}{best ? `. ${best}` : ''}</span></> : P ? <><b>{district(P.name)}</b><span>{placeName(pick.map)}</span></> : <><b>Pick a road</b><span>Start anywhere, facing either way</span></>}</p>
+        <p role="status">{race ? <><b>{race.name}</b><span>{about(race)}</span></> : mark ? <><b>{title(mark.name)}</b><span>{ROAM.kinds[mark.kind]}{best ? `. ${best}` : ''}</span></> : duel && !pick ? <><b>{duel.name}</b><span>{about(duel)}</span></> : P ? <><b>{district(P.name)}</b><span>{placeName(pick.map)}</span></> : <><b>Pick a road</b><span>Start anywhere, facing either way</span></>}</p>
         <button type="button" className="rl-btn" disabled={!pick} onClick={() => setPick((p) => ({ ...p, flip: !p.flip, ...(mark ? { s: before(mark.map, mark, !p.flip) } : {}) }))}>Face the other way</button>
         <button ref={btn} type="button" className={`rl-btn ${race ? '' : 'rl-btn--go'}`} disabled={!pick} onClick={() => onGo(pick)}>{go}</button>
         {race && <button type="button" className="rl-btn rl-btn--go" onClick={() => onRace(race.id, race.map)}>Race it</button>}
@@ -160,9 +163,6 @@ export function roamNews(e, say, { metric, chased }) {
     case 'heading': { const o = { name: title(e.name), road: title(e.road) }, L = ROAM.heading[1]; say(fill(ROAM.heading[0], o), fill(chased ? ROAM.chased : L[(Math.random() * L.length) | 0], o), '', 3600); break; }
     case 'arrive': break;
     case 'out': { const R = e.run, o = R && { v: speed(R.V, metric), n: speed(R.old, metric) }; say(fill(ROAM.arrive[0], { name: title(e.name) }), !R ? ROAM.arrive[1] : fill(R.best ? (R.old > 1 ? ROAM.run.best : ROAM.run.first) : ROAM.run.was, o), R?.best ? 'good' : '', 3200); break; }
-    case 'sprint-on': say(ROAM.sprintOn[0], ROAM.sprintOn[1], 'good', 1600); break;
-    case 'sprint': { const o = { who: title(e.who), by: Math.max(1, Math.round(e.by)), n: e.wins }, W = e.won ? ROAM.sprintWon : ROAM.sprintLost; say(fill(W[0], o), fill(W[1], o), e.won ? 'good' : 'slow', 2600); break; }
-    case 'sprint-off': say(ROAM.sprintOff, '', '', 1500); break;
     case 'zone': say(fill(ROAM.zone, { n: n(e.pts) }), e.best ? `${title(e.name)}. ${ROAM.best}` : `${title(e.name)}. ${fill(ROAM.old, { n: n(e.old) })}`, e.best ? 'good' : '', 2200); break;
     case 'camera': say(fill(ROAM.camera, { v: speed(e.V, metric) }), e.best ? `${title(e.name)}. ${ROAM.best}` : `${title(e.name)}. ${fill(ROAM.old, { n: speed(e.old, metric) })}`, e.best ? 'good' : '', 1900); break;
     default:

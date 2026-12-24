@@ -5,13 +5,15 @@ import { projects } from '../data/content.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
-import { STORY, ENDS, GOAL, HOW, ROAM } from './story.js';
-import { RaceMenu, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
+import { STORY, ENDS, GOAL, HOW, ROAM, DUEL } from './story.js';
+import { RaceMenu, RouteMap, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
+import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
 import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, oldTimes, setBestBy } from '../lib/store.js';
 import { useTitle } from '../lib/title.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
+import { LATE } from './duel.js';
 import Dials, { why } from './Dials.jsx';
 import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
@@ -36,7 +38,7 @@ const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints 
 const parseYT = (s) => { const l = String(s).match(/[?&]list=([\w-]+)/), v = String(s).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || String(s).match(/^([\w-]{11})$/); return l ? { list: l[1], v: v ? v[1] : undefined } : v ? { v: v[1] } : null; };
 const onYT = (c) => c.radio === 'songs' || (c.radio === 'link' && !!parseYT(c.radioLink || ''));
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
-const told = (c, touch, yt, song) => ({ ...dressed(c, touch), radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
+const told = (c, touch, yt, song) => ({ ...dressed(c, touch), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
 /** the songs came later than the first garages: everybody hears them once */
 const opened = () => { const c = { radio: 'synth', ...getRaceConfig() }; if (c.tunes !== 2) { c.tunes = 2; if (c.radio !== 'link') c.radio = 'songs'; } else if (!['synth', 'songs', 'link'].includes(c.radio)) c.radio = 'songs'; return c; };
 
@@ -66,50 +68,51 @@ function CircuitMap({ id, children, className = '' }) {
 
 // free drive has no laps: the corner says where you are, or how the race or the drift you are in is going
 function drive(t, put, cls, metric) {
-  const R = t.sprint, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? `${Math.max(0, Math.round(R.left / 10) * 10)} m` : Z ? Z.pts.toLocaleString('en-GB') : '';
-  put('lap', R ? `Against ${cap(R.who)}` : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
-  put('gap', R ? `${Math.abs(Math.round(R.lead))} m ${R.lead >= 0 ? 'ahead' : 'behind'}` : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
-  const P = t.prompt, ask = t.over || t.done ? '' : t.meet ? fill(ROAM.race, { who: cap(t.meet.who) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
-  cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !t.meet && !!P?.slow); }
+  const R = t.duel && t.duel.phase !== 'offer' ? t.duel : null, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? clock(R.t || 0.001, 1) : Z ? Z.pts.toLocaleString('en-GB') : '';
+  put('lap', R ? R.route.name : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
+  put('gap', R ? '' : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
+  const P = t.prompt, ask = t.over || t.done || t.duel ? '' : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
+  cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !!P?.slow); }
 }
 const gapTo = (t) => (t.field > 1 && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : t.field > 1 && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
 const TURN = ['', 'M6 22V13C6 9 9 7 13 7H22M17 2l5 5-5 5', 'M6 22V12C6 8 9 6 13 6H22M17 1l5 5-5 5', 'M5 22V11C5 6 9 3 13 3S20 6 20 11V20M15 15l5 5 5-5'];
-const Hud = forwardRef(function Hud({ touch, metric, map, race: way, roam, hold }, ref) { // way = the race, if it is not the full lap
-  const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({}), police = useRef(null), dots = useRef(null), mini = useRef(null), fileAt = art(map).FILES, Frame = way ? RouteMap : CircuitMap, frameOf = way ? { route: way } : { id: map };
+const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam, hold }, ref) { // way = the race, if it is not the full lap. duel = the head to head of free drive you are in: its route takes the place of the small map
+  const el = useRef({}), r = (k) => (n) => { el.current[k] = n; }, was = useRef({}), police = useRef(null), dots = useRef(null), mini = useRef(null), lead = useRef(null), fileAt = art(map).FILES, Frame = way ? RouteMap : CircuitMap, frameOf = way ? { route: way } : { id: map };
   useImperativeHandle(ref, () => ({
     tick(t) {
-      police.current?.tick(t); dots.current?.tick(t); mini.current?.tick(t);
+      police.current?.tick(t); dots.current?.tick(t); mini.current?.tick(t); lead.current?.tick(t);
       const e = el.current, w = was.current; if (!e.lap) return;
       const put = (k, v) => { if (w[k] !== v && e[k]) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = k + c; if (w[q] !== on && e[k]) { w[q] = on; e[k].classList.toggle(c, on); } }, sty = (k, p, v) => { const q = k + p; if (w[q] !== v && e[k]) { w[q] = v; e[k].style.setProperty(p, v); } };
       const race = t.field > 1; cls('pos', 'hide', !race); if (race) { put('posN', String(t.pos)); put('posF', `/${t.field}`); }
-      if (roam) drive(t, put, cls, metric); else if (way && t.laps && !way.loop) { const G = t.goal, D = t.duel, up = G && [...G.marks].reverse().find((m) => m.v >= G.value); put('lap', t.roll ? 'Rolling start' : t.left > 950 ? `${(t.left / 1000).toFixed(1)} km to go` : `${Math.ceil(t.left / 50) * 50} m to go`); put('time', G ? figure(G.kind, G.value, metric) : t.time ? clock(t.time, 1) : '0:00.0');
-        put('gap', G ? (up ? `${cap(up.name)} ${figure(G.kind, up.v, metric)}` : 'Best so far') : D ? `${cap(D.who)} ${Math.abs(Math.round(D.gap))} m ${D.gap >= 0 ? 'behind' : 'ahead'}` : gapTo(t)); } else { put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : t.roll ? 'Rolling start' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
+      if (roam) drive(t, put, cls, metric); else if (way && t.laps && !way.loop) { const G = t.goal, D = t.duel, up = G && [...G.marks].reverse().find((m) => m.v >= G.value); put('lap', D ? way.name : t.roll ? 'Rolling start' : t.left > 950 ? `${(t.left / 1000).toFixed(1)} km to go` : `${Math.ceil(t.left / 50) * 50} m to go`); put('time', G ? figure(G.kind, G.value, metric) : t.time ? clock(t.time, 1) : '0:00.0');
+        put('gap', G ? (up ? `${cap(up.name)} ${figure(G.kind, up.v, metric)}` : 'Best so far') : D ? '' : gapTo(t)); } else { put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : t.roll ? 'Rolling start' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
       put('gap', gapTo(t)); }
       cls('hp', 'hide', !t.damage); sty('hp', '--v', t.hp.toFixed(2)); cls('hp', 'low', t.hp < 0.35); cls('files', 'hide', t.mode === 'trial' || !!way); put('filesN', `${t.files}/10`);
       // what is coming: one sign, the most urgent thing
-      const c = t.corner, f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.wrong > 0.7 ? 'wrong' : t.stuck ? 'stuck' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
+      const c = t.corner && !(t.duel?.phase === 'race' && t.left > 0 && t.corner.dist > t.left) ? t.corner : null, /* a bend beyond the finish is no news */ f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.wrong > 0.7 ? 'wrong' : t.stuck ? 'stuck' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) && !(!f.in && (t.duel?.phase === 'line' || t.duel?.phase === 'race')) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
       cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'wrong' || sign === 'stuck' || (sign === 'turn' && c.brake));
       if (sign === 'wrong' || sign === 'stuck') { const d = TURN[3]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); const s = sign === 'stuck'; put('signT', s ? 'Stuck' : 'Wrong way'); put('signS', s ? (touch ? 'Back on the road in a moment' : 'Press T to get back on the road') : touch ? 'Turn round' : 'Turn round, or press T'); }
       else if (sign === 'turn') { const d = TURN[c.level]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(c.dir)); const far = c.dist > 4 ? `${Math.round(c.dist / 5) * 5} m` : 'now'; put('signT', c.brake ? 'Brake' : c.call ? c.name : c.level === 3 ? 'Hairpin' : 'Tight turn'); put('signS', c.brake && c.call ? `${c.name}, ${far}` : far); } // a circuit is learned by its corner names, so there they are said
       else if (sign === 'fork') { const d = 'M12 23V14L4 5M12 14L20 5M20 11V5H14'; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(f.side || 1)); put('signT', cap(f.name)); put('signS', f.in ? ROAM.turnIn : roam ? (f.link ? ROAM.exit : ROAM.cut)[f.side || 1] : `Shortcut, keep ${f.side < 0 ? 'left' : 'right'}`); }
-      if (roam) return;
+      if (roam || way?.kind === 'duel') return;
       // the map
       const p = spot(t.pi, t.s, t.x); e.me.setAttribute('transform', `translate(${p[0].toFixed(0)} ${p[1].toFixed(0)}) rotate(${(p[2] * 57.2958).toFixed(0)})`);
       for (let i = 0; i < 3; i++) { const n = e[`r${i}`], k = t.rivals[i]; n.style.display = k ? '' : 'none'; if (k) { const q = spot(0, k.s, k.x); n.setAttribute('cx', q[0].toFixed(0)); n.setAttribute('cy', q[1].toFixed(0)); } }
       if (w.nf !== t.files || w.md !== t.mode) { w.nf = t.files; w.md = t.mode; fileAt.forEach((_, i) => { e[`f${i}`].style.display = t.mode === 'trial' || way || t.found.includes(i) ? 'none' : ''; }); }
     },
-  }), [metric, fileAt, roam, way]);
+  }), [metric, fileAt, roam, way, touch]);
   return (
     <div className={`rl-hud ${touch ? 'rl-hud--touch' : ''}`} aria-hidden="true">
       <PoliceHud ref={police} touch={touch} />
+      <Lead ref={lead} />
       <div className="rl-tl">
         <div className="rl-pos" ref={r('pos')}><b ref={r('posN')}>4</b><span ref={r('posF')}>/4</span></div>
         <div className="rl-lap"><span ref={r('lap')} /><b ref={r('time')} /><small ref={r('gap')} /></div>
       </div>
       <div className="rl-sign" ref={r('sign')}><svg viewBox="0 0 25 25" ref={r('icon')}><path ref={r('arrow')} d={TURN[1]} /></svg><div><b ref={r('signT')} /><span ref={r('signS')} /></div></div>
       <div className="rl-tr">
-        {roam ? <MiniMap ref={mini} map={map} touch={touch} /> : <Frame {...frameOf}>
+        {duel || way?.kind === 'duel' ? <DuelMap ref={mini} route={duel || way} /> : roam ? <MiniMap ref={mini} map={map} touch={touch} /> : <Frame {...frameOf}>
           {fileAt.map((p, i) => <rect key={i} ref={r(`f${i}`)} className="rl-map__file" x={p[0] - 34} y={p[1] - 27} width="68" height="54" />)}
           {[0, 1, 2].map((i) => <circle key={i} ref={r(`r${i}`)} className="rl-map__rival" r="38" />)}
           <PoliceMap ref={dots} />
@@ -160,6 +163,7 @@ export default function Shell() {
   const [count, setCount] = useState(0);
   const [how, setHow] = useState(-1);
   const [final, setFinal] = useState(null);
+  const [duel, setDuel] = useState(null), ask = useRef(null), chart = useRef(null), ticked = useRef(null); // free drive, one against one: what duel.js says, taken down whenever it changes. chart = the map in the pause screen
   const [shown, setShown] = useState(false);
   const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
   const [bench, setBench] = useState(false), dials = useRef(null);
@@ -170,7 +174,7 @@ export default function Shell() {
   const [panel, setPanel] = useState(null); // free drive: 'map' | 'garage' | 'photo' over the road, 'map' in the garage too
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
-  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs };
+  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
 
@@ -195,16 +199,16 @@ export default function Shell() {
     const splits = lapI >= 0 ? e.splits[lapI] : null, counts = best && (e.mode === 'race' || e.mode === 'trial'), isBest = !!(counts && (!prev || best < prev.t));
     if (isBest) setBestBy(key, { t: best, splits });
     if (counts && e.rec) { const g = getBestBy(ghostKey) || null; if (!g || best < g.t) setBestBy(ghostKey, { t: best, rec: e.rec }); } // ghost2: rolling start, race laps too
-    const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null;
+    const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null; if (e.mode === 'race' && e.reason === 'finish') { setBestBy('rl:raced', (getBestBy('rl:raced') || 0) + 1); setBestBy('rl:form', Math.round((eng()?.sim.minds.form || 0) * 1000) / 1000); } // your first few races are a shade kinder
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
     const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push('GHOST paint'); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(`${paintOf(k).name} paint`); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
     const k = e.reason === 'wreck' ? 'wreck' : e.reason === 'busted' ? 'busted' : e.reason === 'files' ? 'files' : e.reason === 'park' ? 'park' : e.mode === 'zen' ? 'zen' : e.mode === 'trial' ? (isBest && prev ? 'trialBest' : 'trial') : e.pos === 1 ? 'win' : e.pos === e.field ? 'last' : 'podium';
     const other = e.standings.find((s) => s.home && !s.you), apart = other && e.time ? Math.max(0.1, Math.abs(e.time - other.home)) : 0, E = ENDS[k]; // the winner, or whoever came second to you
     const line = k === 'win' ? (apart && apart < 60 ? E.line : E.alone) : k === 'podium' && !(apart && apart < 3) ? E.far : E.files && e.found.length ? `${E.line} ${E.files}` : E.line;
-    const m = c.units !== 'mph', G = way && e.reason === 'finish' && e.mode === 'race' && (way.kind === 'duel' ? e.duel : ENDS[way.kind]), next = G && G.win && e.standings[Math.max(0, e.pos - 2)], X = ENDS.duel; // a duel, a top speed and a drift are told in their own words
-    const told = !G ? null : way.kind === 'duel' ? { title: (e.pos === 1 ? X.won : X.lost).replace('{who}', cap(G.who)), line: (G.clear ? X.clear : X.line)[e.pos === 1 ? 0 : 1].replace('{who}', cap(G.who)) } : { title: E.title.replace('{pos}', NTH[e.pos]), line: (e.pos === 1 ? G.win : G.lose).replace('{v}', figure(way.kind, e.value, m)).replace('{who}', cap(next.name)).replace('{m}', figure(way.kind, next.value, m)) };
-    setFinal({ ...e, way, rec, plan, k: told && way.kind === 'duel' && e.pos > 1 ? 'podium' : k, best, prev, isBest, splitsOf: splits, news, seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : ''), ...told });
+    const m = c.units !== 'mph', his = e.duel && e.standings.find((q) => !q.you)?.home, G = way && e.reason === 'finish' && e.mode === 'race' && (way.kind === 'duel' ? e.duel : ENDS[way.kind]), next = G && G.win && e.standings[Math.max(0, e.pos - 2)], X = ENDS.duel; // a duel, a top speed and a drift are told in their own words
+    const told = !G ? null : way.kind === 'duel' ? { title: (e.pos === 1 ? X.won : X.lost).replace('{who}', cap(G.who)), line: (G.late ? X.late : X.line[e.pos === 1 ? 0 : 1]).replace('{who}', cap(G.who)).replace('{gap}', `${Math.max(0.01, Math.abs(e.time - his)).toFixed(2)} s`) } : { title: E.title.replace('{pos}', NTH[e.pos]), line: (e.pos === 1 ? G.win : G.lose).replace('{v}', figure(way.kind, e.value, m)).replace('{who}', cap(next.name)).replace('{m}', figure(way.kind, next.value, m)) };
+    setFinal({ ...e, way, his, rec, plan, k: told && way.kind === 'duel' && e.pos > 1 ? 'podium' : k, best, prev, isBest, splitsOf: splits, news, seen: seen.size, title: E.title.replace('{pos}', NTH[e.pos]), line: line.replace('{gap}', `${apart.toFixed(1)} s`).replace('{who}', other ? cap(other.name) : ''), ...told });
   }, [diary]);
   /** a goal of free drive reached: the paint is yours at once, and you hear about it when the last message has been read */
   const reward = useCallback(() => {
@@ -219,25 +223,30 @@ export default function Shell() {
       case 'laying': setLaying(e.on); break;
       case 'stocked': setStocked(true); break;
       case 'count': setCount(e.n); break;
-      case 'go': setCount(-1); setTimeout(() => setCount((c) => (c < 0 ? 0 : c)), 700); if (e.launch) say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); else if (e.fault) say(e.fault === 'spin' ? 'Wheelspin' : 'Slow start', e.fault === 'spin' ? 'Hold fewer revs next time' : 'Hold more revs next time', 'slow', 1700); if (!getBestBy('rl:learned')) setHow(0); break;
+      case 'go': setCount(-1); setTimeout(() => setCount((c) => (c < 0 ? 0 : c)), 700); if (e.launch) say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); else if (e.duel) break; else if (e.fault) say(e.fault === 'spin' ? 'Wheelspin' : 'Slow start', e.fault === 'spin' ? 'Hold fewer revs next time' : 'Hold more revs next time', 'slow', 1700); if (!getBestBy('rl:learned')) setHow(0); break;
       case 'launch': say(e.launch === 'perfect' ? 'Perfect start' : 'Good start', '', 'good'); break;
-      case 'casefile': { if (L.cfg.mode === 'roam') { diary.save(eng()?.state(), eng()?.mapId()); setBestBy('rl:files', [...new Set([...(getBestBy('rl:files') || []), e.idx])]); reward(); } const p = projects[e.idx]; if (p) { addDecrypted(p.slug); say(p.title, e.n >= 10 ? (L.cfg.mode === 'roam' ? ROAM.allFiles : STORY.fileLast) : STORY.fileOpen.replace('{n}', e.n), 'file', 2400); } break; }
+      case 'casefile': { if (L.cfg.mode === 'roam') { diary.save(eng()?.state(), eng()?.mapId()); setBestBy('rl:files', [...new Set([...(getBestBy('rl:files') || []), e.idx])]); reward(); } const p = projects[e.idx]; if (p) { addDecrypted(p.slug); if (!L.duel || L.duel.result) /* never over the gate of a head to head: the sound and the count say it */ say(p.title, e.n >= 10 ? (L.cfg.mode === 'roam' ? ROAM.allFiles : STORY.fileLast) : STORY.fileOpen.replace('{n}', e.n), 'file', 2400); } break; }
       case 'garage': case 'photo': if (L.phase === 'race' && !L.panel) { keep(); setToast(null); if (e.type === 'garage') { eng()?.setView('showroom'); eng()?.uiSound('ui'); } setPanel(e.type); live.current.panel = e.type; } break;
-      case 'race-found': diary.save(eng()?.state(), eng()?.mapId()); say(fill(ROAM.found[0], { name: e.name }), ROAM.found[1], 'good', 2600); break;
+      case 'race-found': diary.save(eng()?.state(), eng()?.mapId()); if (!L.duel) say(fill(ROAM.found[0], { name: e.name }), ROAM.found[1], 'good', 2600); break;
       case 'gate': if (L.phase === 'race' && !L.panel) { const at = keep(); eng()?.uiSound('ui'); origin.current = at || { map: eng().mapId(), s: 0, flip: false }; begin({ mode: 'race', map: eng().mapId(), route: e.id }, true); } break;
       case 'arrive': diary.save(); setCfg((c) => { const next = { ...c, map: e.map, start: null }; setRaceConfig(next); return next; }); break;
-      case 'zone': case 'camera': case 'sprint': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
-      case 'heading': case 'sprint-on': case 'sprint-off': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
+      case 'duel-offer': case 'duel-on': { const S = eng()?.state(); if (S?.duel) { setToast(null); setDuel({ ...S.duel, marks: S.marks.duels }); } break; }
+      case 'duel-home': say(fill(DUEL.soon[0], { who: cap(e.who) }), fill(DUEL.soon[1], { n: LATE }), 'slow', 2400); break;
+      case 'duel-end': diary.save(eng()?.state(), eng()?.mapId()); setCount(0); setToast(null); setDuel({ ...eng().state().duel }); reward(); break;
+      case 'duel-off': setDuel(null); setCount(0); if (e.live) say(DUEL.off, '', '', 1600); break;
+      case 'pad-no': if (L.duel && !L.paused && !L.panel) refuse(); break;
+      case 'zone': case 'camera': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
+      case 'heading': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
       case 'pad-map': if (L.cfg.mode === 'roam' && (L.phase === 'race' || L.phase === 'garage')) toggleMap(); break;
       case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'nabbed': policeNews(e, say); break;
-      case 'overtake': if (L.cfg.mode === 'roam') break; say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
-      case 'overtaken': if (L.cfg.mode === 'roam') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
+      case 'overtake': if (L.cfg.mode === 'roam' || raceOf(L.cfg)?.kind === 'duel') break; /* the line across the top says it */ say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
+      case 'overtaken': if (L.cfg.mode === 'roam' || raceOf(L.cfg)?.kind === 'duel') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
       case 'drift-end': if (e.t > 1.4 && !eng()?.state().chain) say(`${e.t.toFixed(1)} s drift`, '', '', 1100); break;
       case 'nearmiss': break;
       case 'lap': say(e.final ? 'Final lap' : `Lap ${e.lap}`, clock(e.t), '', 2400); break;
       case 'split': { if (e.last) break; const b = getBestBy(keyFor('lap', L.cfg)); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
-      case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (D.clear && e.pos === 1 ? '100 m clear' : e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), e.pos === 1 || !D ? 'good' : 'slow', 1600); } break;
+      case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), e.pos === 1 || !D ? 'good' : 'slow', 1600); } break;
       case 'outro': setToast(null); setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
       case 'pad-start': if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
       case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
@@ -254,8 +263,8 @@ export default function Shell() {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
-    hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); if (t.roam && diary.note(t)) reward();
-    const { how: i, phase: p } = live.current, L = lesson.current; if (p !== 'race' || i < 0) { L.i = -1; return; }
+    hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
+    const { how: i, phase: p, duel: D } = live.current, L = lesson.current; if (D) { L.last = performance.now(); L.born = L.last; return; } /* one thing at a time */ if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
     const I = eng()?.sim.input; if (!I) return; const id = HOW[i].id, on = id === 'steer' ? I.left || I.right || Math.abs(I.axis) > 0.3 : id === 'brake' ? I.down || I.brake > 0.3 : id === 'drift' ? t.drift > 0.25 : t.boosting;
     if (on) L.t += dt; if (L.t > (id === 'steer' ? 0.6 : 0.2) || now - L.born > 15000) { const n = i + 1; if (n >= HOW.length) { setHow(-1); setBestBy('rl:learned', 1); if (!coarse()) say('Tab changes the view', 'N skips to the next track', '', 3600); } else setHow(n); live.current.how = n >= HOW.length ? -1 : n; }
@@ -280,24 +289,28 @@ export default function Shell() {
   const begin = useCallback((patch, atGate) => {
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
-    setPanel(null); live.current.panel = null; if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
+    setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
     clearTimeout(shownT.current); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
     if (stale) setBestBy('rl:figures', 1);
     if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
-    if (way && c.mode === 'race') say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, GOAL[way.kind].replace('{n}', way.laps), '', 3600);
+    if (way && c.mode === 'race') say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, way.kind === 'duel' ? `${DUEL.ways[foeOf(beaten(way)).id]}. ${fill(DUEL.length, { km: routeArt(way).km, ends: way.ends })}` : GOAL[way.kind].replace('{n}', way.laps), '', 3600);
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.();
   }, [say, touch, update, diary, songs, song]);
   useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
   /** the car on the map of everything. In a tunnel between two maps: how far along it */
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
-  const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
+  /** no to whoever is waiting, or the card about the last race put away */
+  const refuse = useCallback(() => { eng()?.sim.duel.decline(); }, []);
+  const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); setDuel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
   /** back to the road where the race began */
   const driveOn = useCallback(() => { const st = origin.current; begin({ mode: 'roam', map: st.map, start: st }); }, [begin]);
   const togglePause = useCallback((v) => { const g = eng(); if (!g || live.current.phase !== 'race') return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) { g.pause(); keep(); } else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); setMore(false); live.current.paused = n; }, [keep]);
+  /** out of the race and back to free drive, where you are */
+  const leave = useCallback(() => { togglePause(false); eng()?.sim.duel.off('left'); }, [togglePause]);
   /** put whatever is open away and drive on */
   const drop = useCallback(() => { const g = eng(), was = live.current.panel; setPanel(null); live.current.panel = null; if (!g || live.current.phase !== 'race') return; if (was === 'map') togglePause(false); else { document.activeElement?.blur?.(); g.setView('chase'); g.resume(); } }, [togglePause]);
   const toggleMap = useCallback(() => { const { panel: p, phase: f, final: end } = live.current; if (p === 'map') { drop(); return; } if (p || end) return; if (f === 'race') togglePause(true); setPanel('map'); live.current.panel = 'map'; }, [drop, togglePause]);
@@ -311,6 +324,7 @@ export default function Shell() {
         if (e.code === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) nextCam(); return; } // in menus Tab stays Tab
         if (KEYS[e.code]) { const i = input(); if (i) i[KEYS[e.code]] = true; e.preventDefault(); return; }
         if (e.code === 'KeyC' && !e.repeat) nextCam();
+        if (e.code === 'KeyG' && live.current.duel) { if (!e.repeat) refuse(); return; }
       }
       if (e.repeat) return;
       if ((e.code === 'Escape' || e.code === 'KeyP') && p === 'race') togglePause();
@@ -330,7 +344,7 @@ export default function Shell() {
     const left = () => setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0);
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
-  }, [begin, input, nextCam, togglePause, update, drop, toggleMap]);
+  }, [begin, input, nextCam, togglePause, update, drop, toggleMap, refuse]);
   const pickRace = useCallback((r, go) => { const patch = { map: r.map, route: r.id, ...(live.current.cfg.map === r.map ? {} : { start: null }) }; eng()?.uiSound('ui'); if (go) begin({ mode: live.current.cfg.mode === 'trial' ? 'trial' : 'race', ...patch }); else { update(patch); setPanel(null); live.current.panel = null; } }, [begin, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
@@ -375,10 +389,12 @@ export default function Shell() {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 ? 'rl--grid' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''}`} ref={rootRef}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''}`} ref={rootRef}>
       <GameCanvas ref={game} mode="attract" view="showroom" config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onStep={(v) => bar.current?.style.setProperty('--p', v)} onTick={onTick} onEvent={onEvent} />
 
-      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} roam={roam} hold={hold} />}
+      {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} />}
+      {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} hold={hold} onNo={refuse} />}
+      {phase === 'race' && roam && !paused && !panel && !final && duel?.result && <Verdict duel={duel} touch={touch} hold={hold} onNo={refuse} />}
       {phase === 'race' && <Dials ref={dials} touch={touch} metric={metric} />}
       {phase === 'race' && touch && !paused && !final && !panel && <Touch ref={pad} input={input} />}
       {phase === 'race' && !final && <button type="button" className="rl-pausebtn" aria-label="Pause" onClick={() => togglePause()}><i /><i /></button>}
@@ -386,9 +402,9 @@ export default function Shell() {
       {phase === 'race' && roam && touch && !final && !panel && !paused && <button type="button" className="rl-mapbtn" aria-label="Open the map" onClick={toggleMap} />}
       {yt && <SongPanel songs={songs} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} link={cfg.radio === 'link' ? cfg.radioLink : ''} hush={(phase === 'end' && !shown) || more || bench || !!panel} onPlay={() => update({ music: true })} onPause={() => { songs.pause(); update({ music: false }); }} onLink={tune} muteKey={cfg.mode !== 'roam'} />}
       {ready && !yt && <Radio eng={eng} on={cfg.music} mode={paused ? 'pause' : phase} touch={touch} onSet={setRadio} muteKey={cfg.mode !== 'roam'} hush={(phase === 'end' && !shown) || more || bench || !!panel} />}
-      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : touch ? 'Hold Nitro as the lights turn green' : 'Press ↑ as the lights turn green'}</b></div>}
+      {phase === 'race' && count !== 0 && <div className={`rl-count ${count < 0 ? 'go' : ''}`} role="status"><i className="on" /><i className={count < 3 ? 'on' : ''} /><i className={count < 2 ? 'on' : ''} /><b>{count < 0 ? 'Go' : duel ? `Beside ${cap(duel.who)}, to the line` : touch ? 'Hold Nitro as the lights turn green' : 'Press ↑ as the lights turn green'}</b></div>}
       {toast && phase === 'race' && <div className={`rl-toast ${toast.tone} ${how >= 0 ? 'low' : ''}`} key={toast.k} role="status"><b>{toast.text}</b>{toast.sub && <span>{toast.sub}</span>}</div>}
-      {phase === 'race' && how >= 0 && !paused && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
+      {phase === 'race' && how >= 0 && !paused && !duel && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 
       <div className={`rl-still ${ready ? 'gone' : ''}`} style={{ backgroundImage: `url(./media/redline/${mapOf(cfg.map)}.webp?2)` }} aria-hidden="true" />
       {(!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
@@ -414,7 +430,7 @@ export default function Shell() {
           </section>
           <aside className="rl-loop">
             <svg className="rl-map rl-plan" style={{ '--s': flat.k.toFixed(4) }} viewBox={`0 0 ${flat.W} ${flat.H}`} role="img" aria-label={`Map of the ${loop.name}`}>
-              <g transform={flat.move}>{way ? <RouteLines route={way} /> : <><Loop {...loop} />{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</>}</g>
+              <g transform={flat.move}>{way ? <RouteLines route={way} k={1} /> : <><Loop {...loop} />{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</>}</g>
               {!way && flat.NAMES.map(([t, x, y]) => <text key={t} x={x} y={y}>{t}</text>)}
             </svg>
             {way ? <p><b>{way.name}</b><span>{about(way)}</span><span>{bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
@@ -429,21 +445,23 @@ export default function Shell() {
             <div className="rl-pause__btns">
               <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => togglePause(false)}>Keep driving</button>
               {roam ? <button type="button" className="rl-btn" onClick={toggleMap}>Map</button> : <button type="button" className="rl-btn" onClick={() => begin()}>Restart</button>}
+              {duel && (duel.phase === 'line' || duel.phase === 'race') && <button type="button" className="rl-btn" onClick={leave}>{DUEL.leave}</button>}
               {roam && <button type="button" className="rl-btn" onClick={() => { togglePause(false); eng()?.park(); }}>Park here</button>}
               {origin.current && !roam && <button type="button" className="rl-btn" onClick={driveOn}>Free drive</button>}
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
               <button type="button" className="rl-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>More</button>
               <Link className="rl-btn" to="/arcade">Back to arcade</Link>
             </div>
-            {!touch && <dl className="rl-keys">{[['↑ ↓ ← →', 'Drive (or WASD)'], ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['T', 'Back on the road'], ...(roam ? [['F', 'Say yes: race, garage, photo'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {!touch && <dl className="rl-keys">{[['↑ ↓ ← →', 'Drive (or WASD)'], ['Space', 'Handbrake: turn and tap to drift'], ['Shift', 'Nitrous'], ...(cfg.gears === 'manual' ? [['E and Q', 'Gear up, gear down']] : []), ['Tab', 'Change the view (or C)'], ['T', 'Back on the road'], ...(roam ? [['F', 'Say yes: race, garage, photo'], ['G', 'Say no to a race'], ['M', 'Map']] : [['R', 'Restart'], ['M', 'Music on or off']]), ['N', 'Next track'], ['B', 'Sound on or off']].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           </section>
+          {(duel || way) && <aside className="rl-pause__map"><p><b>{(duel ? duel.route : way).name}</b><span>{about(duel ? duel.route : way)}</span></p><DuelMap ref={(c) => { chart.current = c; if (c && ticked.current) c.tick(ticked.current); }} route={duel ? duel.route : way} whole /></aside>}
         </div>
       )}
 
       {more && (phase === 'garage' || paused) && <section className="rl-more" aria-label="More options"><header><h2>More</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setMore(false)}>×</button></header>{options}<small className="rl-credit">Tokyo: {credit}</small></section>}
 
       {bench && phase === 'garage' && <section className="rl-more" aria-label="Tune the car"><header><h2>Tune</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setBench(false)}>×</button></header>{hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}<Tune tune={cfg.tune} onChange={(tune) => update({ tune })} /></section>}
-      {panel === 'map' && <WorldMap diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}
+      {panel === 'map' && <WorldMap duel={phase === 'race' && duel ? duel.route : null} diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}
       {panel === 'races' && phase === 'garage' && race && <RaceMenu cfg={cfg} metric={metric} onGo={(r) => pickRace(r, true)} onClose={(r) => pickRace(r, false)} />}
       {panel === 'photo' && phase === 'race' && <Photo engine={eng} onClose={drop} />}
       {panel === 'garage' && phase === 'race' && (
@@ -459,10 +477,17 @@ export default function Shell() {
           <section>
             <header className={`rl-end__head ${final.k}`}><h2>{final.title}</h2><p>{final.line}</p></header>
             {final.news.length > 0 && <p className="rl-news">Unlocked: {final.news.join(' and ')}</p>}
-            {final.way && !final.way.loop ? (
+            {final.duel && <RouteMap route={final.way} className="rl-end__map" />}
+            {final.duel ? (
+              <div className="rl-figs">
+                <div><span>You</span><b>{final.duel.late || final.reason !== 'finish' ? '-' : clock(final.time)}</b></div>
+                {final.his > 0 && final.reason === 'finish' && <div><span>{cap(final.duel.who)}</span><b>{clock(final.his)}</b></div>}
+                <div><span>Top speed</span><b>{figure('speed', final.top * 3.6, metric)}</b></div>
+              </div>
+            ) : final.way && !final.way.loop ? (
               <div className="rl-figs">
                 {final.value > 0 && <div><span>{final.way.kind === 'speed' ? 'Top speed' : 'Drift points'}{final.rec?.best ? <em>new record</em> : ''}</span><b>{figure(final.way.kind, final.value, metric)}</b></div>}
-                {final.time > 0 && final.reason === 'finish' && !final.duel?.clear && <div><span>Time{!final.value && (final.rec ? final.rec.best : final.isBest) ? <em>new record</em> : ''}</span><b>{clock(final.time)}</b></div>}
+                {final.time > 0 && final.reason === 'finish' && <div><span>Time{!final.value && (final.rec ? final.rec.best : final.isBest) ? <em>new record</em> : ''}</span><b>{clock(final.time)}</b></div>}
                 {(final.rec?.old || (final.mode === 'trial' && final.prev?.t)) > 0 && <div><span>{(final.rec ? final.rec.best : final.isBest) ? 'Old record' : 'Record'}</span><b>{final.value > 0 ? figure(final.way.kind, final.rec.old, metric) : clock(final.rec?.old || final.prev.t)}</b></div>}
                 {final.way.kind !== 'speed' && <div><span>Top speed</span><b>{figure('speed', final.top * 3.6, metric)}</b></div>}
               </div>
@@ -489,7 +514,7 @@ export default function Shell() {
               </div>
             )}
             <div className="rl-end__btns">
-              <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => begin()}>{final.duel && final.pos === 1 && final.reason === 'finish' ? `Next: ${cap(foeOf(beaten(final.way)).name)}` : final.mode === 'race' ? 'Race again' : 'Go again'}</button>
+              <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => begin()}>{final.duel && final.pos === 1 && final.reason === 'finish' ? `Next: ${cap(foeOf(beaten(final.way)).name)}` : final.duel ? DUEL.again : final.mode === 'race' ? 'Race again' : 'Go again'}</button>
               {origin.current ? <button type="button" className="rl-btn" onClick={driveOn}>Free drive</button> : race && <button type="button" className="rl-btn" onClick={() => { garage(); setPanel('races'); live.current.panel = 'races'; }}>Pick a race</button>}
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
               {final.mode !== 'trial' && final.best > 0 && (!final.way || final.way.loop) ? <button type="button" className="rl-btn rl-again" onClick={() => begin({ mode: 'trial' })}>Beat that lap</button> : null}
