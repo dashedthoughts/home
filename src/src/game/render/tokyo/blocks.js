@@ -14,7 +14,7 @@ import { paths } from '../../track/circuit.js';
 /** which picture is being taken. rear: the one behind the car, for the mirrors, a hand high on the glass: plain walls, no people, nothing small, nothing far */
 export const pass = { rear: false };
 export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
-  const kinds = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(); let n = 0;
+  const kinds = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
   const seen = () => { for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(ball.center) < -ball.radius) return false; return true; };
   const yard = {
     eye: main,      // where the lens was last time
@@ -26,18 +26,25 @@ export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
       for (const k of kinds) {
         if (!k.at.length) continue; const N = k.at.length;
         for (const near of [true, false]) { let share = null; for (const m of (near ? k.hi : k.lo).group.children) { if (!near && k.bareFar && m.renderOrder > 0) continue; const im = new THREE.InstancedMesh(m.geometry, m.material, N); if (share) im.instanceMatrix = share; else share = im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0; im.visible = false; im.matrixAutoUpdate = false; im.renderOrder = m.renderOrder; k.im.push({ im, near, halo: m.renderOrder > 0 }); add(im); } }
+        k.A = k.im.find((q) => q.near)?.im.instanceMatrix; k.B = k.im.find((q) => !q.near)?.im.instanceMatrix; k.about = [];
       }
       return sort; // to be called before every picture that is drawn
     },
   };
+  /** the whole town is only gone through every forty metres: what cannot come into sight before then is left out until then */
+  function roundUp() {
+    mid.copy(eye); close = []; for (const t of things) { if (Math.hypot(t.x - eye.x, t.z - eye.z) - t.r < Math.max(t.far, t.mfar) + STEP) close.push(t); else t.o.visible = false; }
+    for (const k of kinds) if (k.about) { k.about.length = 0; for (const p of k.at) if (Math.hypot(p.x - eye.x, p.z - eye.z) - k.r < REACH + STEP) k.about.push(p); }
+  }
   function sort(gl, cam) {
     const wet = roadUniforms.uMirror.value > 0.5, rt = gl.getRenderTarget(), pud = wet && !!rt && rt.texture === roadUniforms.tMirror.value;
     const back = pass.rear && !pud, N = pud || back ? 0 : wet ? near : near * 0.45, R = pud ? puddle : back ? 200 : wet ? far : far * 0.62;
     eye.setFromMatrixPosition(cam.matrixWorld); if (!pud) main.copy(eye); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (const t of things) { const q = Math.hypot(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
+    if (Math.hypot(eye.x - mid.x, eye.z - mid.z) > STEP) roundUp();
+    for (const t of close) { const q = Math.hypot(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
     for (const k of kinds) {
-      if (!k.im.length) continue; let a = 0, b = 0; const A = k.im.find((q) => q.near)?.im.instanceMatrix, B = k.im.find((q) => !q.near)?.im.instanceMatrix; ball.radius = k.r;
-      for (const p of k.at) { const q = Math.hypot(p.x - eye.x, p.z - eye.z) - k.r; if (q > R) continue; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else B.array.set(p.m.elements, 16 * b++); }
+      if (!k.im.length) continue; let a = 0, b = 0; const { A, B } = k; ball.radius = k.r;
+      for (const p of k.about) { const q = Math.hypot(p.x - eye.x, p.z - eye.z) - k.r; if (q > R) continue; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else B.array.set(p.m.elements, 16 * b++); }
       if (A && a) { A.clearUpdateRanges(); A.addUpdateRange(0, a * 16); A.needsUpdate = true; } if (b) { B.clearUpdateRanges(); B.addUpdateRange(0, b * 16); B.needsUpdate = true; }
       for (const q of k.im) { q.im.count = q.near ? a : b; q.im.visible = q.im.count > 0 && !((pud || back) && q.halo); }
     }

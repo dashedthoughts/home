@@ -78,6 +78,14 @@ function createClock(gl) {
   };
 }
 
+/** where everything stands, worked out for what can be seen. What is hidden is left alone, and remembers that it is owed */
+function settlePlaces(o, moved = false) {
+  if (!o.visible) { if (moved) o.matrixWorldNeedsUpdate = true; return; }
+  if (o.matrixAutoUpdate) o.updateMatrix(); const all = moved || o.matrixWorldNeedsUpdate, c = o.children;
+  if (all) { if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } o.matrixWorldNeedsUpdate = false; }
+  for (let i = 0; i < c.length; i++) settlePlaces(c[i], all);
+}
+
 export function createRedline(canvas, opts = {}) {
   const onTick = opts.onTick || (() => {}), onEvent = opts.onEvent || (() => {});
   const lite = !!opts.lite, reduced = !!opts.reducedMotion;
@@ -101,13 +109,14 @@ export function createRedline(canvas, opts = {}) {
   let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
   let hero = HERO; const G = createGovernor(limits());
   const q = () => (lite ? hero : QUALITY[effective]);
-  const plain = () => Math.sqrt(q().pixels / (Math.max(1, canvas.clientWidth) * Math.max(1, canvas.clientHeight))), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
+  const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
+  const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
   const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: world.cabin });
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
   let post = makePost();
   function resize() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight), pr = pixelRatio();
+    measure(); const { w, h } = page, pr = pixelRatio();
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.setSize(w, h); world.resize(w, h); world.sizeMirror(w * pr, h * pr);
   }
   const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
@@ -249,7 +258,7 @@ export function createRedline(canvas, opts = {}) {
     if (shut) return;
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
     move(dt); if (running) warm.look(3, sim.mode === 'play' && raw < 0.04 ? 6e5 : 2.4e6); else warm.look(Infinity); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
-    world.scene.updateMatrixWorld(); clock.begin();
+    settlePlaces(world.scene); clock.begin();
     const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
     L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
