@@ -1,4 +1,5 @@
 // NEON KUMITE · engine glue: owns the sim, the CPUs, the renderer, audio and input. No React in here.
+import { makeEase } from './ease.js';
 import { createMatch, step, summary, B, isActionable, resetPositions, moveOf, specialOut } from './sim.js';
 import { FIGHTERS, ROSTER } from './data.js';
 import { createAI, aiInput } from './ai.js';
@@ -11,7 +12,7 @@ const DT = 1 / 60;
 export function createEngine(canvas, audio, input, hooks = {}) {
   const R = createRenderer(canvas);
   const E = {
-    R, S: null, cfg: null, ais: [null, null], acc: 0, paused: false, manual: false, running: false, frames: 0, ft: 16, slowT: 0, gap: 16, lagT: 0, fine: 1, owed: 0,
+    R, S: null, cfg: null, ais: [null, null], acc: 0, paused: false, manual: false, running: false, frames: 0, ease: makeEase(), fine: 1, owed: 0,
     training: { dummy: 'stand', refill: true, meter: true, boxes: false, dmg: 0, combo: 0, comboDmg: 0, adv: null, startup: null, track: null, hitT: -999 },
     seed: 1,
   };
@@ -100,18 +101,15 @@ export function createEngine(canvas, audio, input, hooks = {}) {
   }
   E.frame = (dt) => {
     if (!E.S) return; if (!E.manual && E.waiting()) { E.draw(dt); return; }
-    const t0 = performance.now(); let n = 0; dt += E.owed; E.owed = 0;
+    let n = 0; dt += E.owed; E.owed = 0;
     if (E.running && !E.paused && !E.manual) {
       E.acc += Math.min(dt, 0.1);
       while (E.acc >= DT && n < 6) { E.stepOnce(); E.acc -= DT; n++; }
       if (!n) { E.owed = dt; E.acc -= Math.min(dt, 0.1); return; } // on a quick screen: nobody has moved since the last picture, so it stands
     } else if (dt < DT * 0.9) { E.owed = dt; return; }
     E.draw(dt);
-    // pictures that come too slowly, whoever is to blame: a little less sharp (twice at most)
-    E.gap = E.gap * 0.95 + dt * 1000 * 0.05; if (E.gap > 26 && E.fine > 0.6 && E.refit && !E.manual) { E.lagT += dt; if (E.lagT > 2.5) { E.lagT = 0; E.gap = 16; E.fine *= 0.8; E.refit(); } } else E.lagT = 0;
-    // quality governor: if frames stay slow, drop reflections and particles
-    const ms = performance.now() - t0; E.ft = E.ft * 0.95 + ms * 0.05;
-    if (E.ft > 22 && !R.lowFx && !E.manual) { E.slowT += dt; if (E.slowT > 2) { R.lowFx = true; R.stage = null; } } else E.slowT = 0;
+    // pictures that come too slowly, whoever is to blame: give up one thing at a time (ease.js)
+    if (!E.manual && E.ease.tick(dt)) { const Z = E.ease, f = E.fine; E.fine = Z.fine; R.dry = Z.dry; R.calm = Z.calm; if (Z.lite && !R.lowFx) { R.lowFx = true; R.stage = null; } if (f !== E.fine && E.refit) E.refit(); }
   };
   E.draw = (dt, snap) => {
     if (!E.S) return; if (E.waiting()) { const g = canvas.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0a1018'; g.fillRect(0, 0, canvas.width, canvas.height); g.restore(); return; }

@@ -362,5 +362,15 @@ console.log('[9] bars and called words');
   }
 }
 
+// ---------------------------------------------------------------- 10) mercy for a weak phone, on made-up machines
+console.log('[10] slow machines give up one thing at a time');
+{
+  const { makeEase, STEPS } = await import('./ease.js'); const run = (ms, sec = 60) => { const Z = makeEase(), at = []; for (let t = 0; t < sec;) { const d = ms(Z, t) / 1000; t += d; if (Z.tick(d)) at.push(t); } return [Z, at]; };
+  ok(run(() => 16.7)[0].n === 0, '60 a second gives up nothing'); ok(run((Z, t) => (Math.floor(t) % 5 === 0 ? 40 : 16.7))[0].n === 0, 'one bad second in five gives up nothing');
+  const [Z, at] = run(() => 34); console.log(`    34 ms a picture: ${STEPS.map((s, i) => `${at[i].toFixed(1)} s ${s}`).join(', ')}`); ok(Z.n === STEPS.length && Z.dry && Z.calm && Z.lite, 'a hopeless machine goes all the way'); ok(at.every((t, i) => t - (at[i - 1] || 0) >= 2), 'never two steps within two seconds');
+  { const [V, vt] = run(() => 100); console.log(`    100 ms a picture: ${vt.map((t) => t.toFixed(1) + ' s').join(', ')}`); ok(V.n === STEPS.length, 'the slowest machine of all goes all the way too'); } ok(run((q, t) => (t % 10 < 0.1 ? 100 : 16.7))[0].n === 0, 'one long stop now and then gives up nothing');
+  const [Y] = run((q) => 30 * q.fine * q.fine); ok(Y.n === 1 && !Y.dry, 'a machine helped by a smaller canvas stops there'); const [X] = run((q) => (q.dry ? 18 : 30)); ok(X.n === 3 && !X.calm, 'a machine helped by a dry street keeps its crowd');
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);
