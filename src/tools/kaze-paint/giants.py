@@ -73,10 +73,12 @@ def tree(S):
     R = RNG(8); ctr = [(-250, -390, 150, 84), (-120, -470, 170, 100), (60, -500, 190, 110), (230, -430, 170, 96), (330, -340, 110, 60), (-340, -310, 92, 46), (0, -400, 210, 80)]; X, Y = np.meshgrid(S.xs(), S.ys()); fld = np.full((S.h, S.w), -9., np.float32)
     for x, y, a, b in ctr: fld = np.maximum(fld, 1 - np.sqrt(((X - x) / a) ** 2 + ((Y - y) / b) ** 2))
     fld = fld + (S.noise(46, 4, seed=5) - .5) * .34; m = np.clip(fld * 26 + .5, 0, 1).astype(np.float32)
-    for k, L in enumerate(([(-66, -176), (-120, -262), (-210, -320), (-300, -350)], [(52, -190), (104, -268), (180, -322), (290, -360)])):   # two limbs, each as thick as the houses under it
-        P = np.array(curve(*L)); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; N = np.stack([-T[:, 1], T[:, 0]], 1); w = np.linspace(38, 13, len(P))[:, None]; tone(S, list(map(tuple, P + N * w)) + list(map(tuple, (P - N * w)[::-1])), .62, EARTH, -330, -100, 2, 30, 60 + k, cover=0)
+    for k, L in enumerate(([(-52, -262), (-96, -322), (-160, -362), (-240, -384)], [(40, -276), (84, -334), (150, -372), (230, -400)])):   # two limbs that leave the trunk high up, close under the crown
+        P = np.array(curve(*L)); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; N = np.stack([-T[:, 1], T[:, 0]], 1); w = np.linspace(22, 9, len(P))[:, None]; tone(S, list(map(tuple, P + N * w)) + list(map(tuple, (P - N * w)[::-1])), .62, EARTH, -330, -100, 2, 30, 60 + k, cover=0)
     tr = curve((-120, 30), (-86, -60), (-66, -150), (-70, -260), (-110, -360)) + curve((96, -380), (48, -270), (52, -160), (84, -60), (140, 30)); tone(S, tr, .62, EARTH, -330, -100, 2, 30, 6)
     tone(S, curve((30, -400), (22, -270), (26, -160), (52, -60), (92, 30)) + curve((140, 30), (84, -60), (52, -160), (48, -270), (96, -380)), .7, EARTH, -330, -100, 2, 30, 7, cover=0)
+    for i in range(22):   # bark: long dry drags that follow the flare of the trunk
+        u = R.uniform(-.85, .9); y = R.uniform(-380, -190); f_ = lambda y: 62 + 60 * max(0., (y + 190) / 220) ** 2; l = R.uniform(60, 150); cut(S, [(-8 + u * f_(y), y, .8), (-8 + u * f_(y + l * .5), y + l * .5, 1), (-8 + u * f_(y + l), y + l, .4)], R.uniform(4, 13), .5, EARTH, i + 40, dry=(.35, 1.02))
     S.cover(m * .92); S.wash(m, .52, UMB, edge=.25, ew=2, gran=.2, cloud=.25, cell=160, seed=3); up = np.full_like(fld, -9.)
     for x, y, a, b in ctr: up = np.maximum(up, 1 - np.sqrt(((X - x + a * .16) / (a * .92)) ** 2 + ((Y - y + b * .42) / (b * .80)) ** 2))
     sh = (m * np.clip(.5 - (up + (S.noise(40, 4, seed=15) - .5) * .5) * 26, 0, 1)).astype(np.float32); S.wash(sh, .74, EARTH, edge=.1, gran=.2, cloud=.2, cell=160, seed=5)
