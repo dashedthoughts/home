@@ -389,7 +389,9 @@ export function createIto(canvas, opts = {}) {
   const handPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), zipPos = new THREE.Vector3(), lineAnchor = new THREE.Vector3(), route = [];
   const gp = { mode: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ax: 0, ay: 0, az: 0, L: 30, x: 0, y: 0, z: 0, hand: 1, side: 1, rollT: 0, landT: 9, dashT: 9, releaseT: 9, kickT: 9, vaultT: 9, dive: false, pull: 0, flip: 0, gait: 0, impact: 0, wnx: 0, wnz: 1, zx: 0, zy: 0, zz: 0, zBox: -1, roof: -2 };
   let hudT = 0, rainNow = 0, boltT = 0; const boltDir = new THREE.Vector3();
+  const behind = []; let first = true;
   function draw(dt, alpha, camDone = false) {
+    if (first) first = false; else if (behind.length) for (const list of behind.splice(0, phase === 'title' && !camDone ? 1 : behind.length)) for (const o of list) o.layers.enable(0);
     const pl = S.pl;
     const x = pl.px + (pl.x - pl.px) * alpha, y = pl.py + (pl.y - pl.py) * alpha, z = pl.pz + (pl.z - pl.pz) * alpha;
     const t = S.t;
@@ -551,6 +553,8 @@ export function createIto(canvas, opts = {}) {
   // what the title shows is made ready first; the rest of the shaders follow one at a time while it stands, or all at once if someone starts sooner
   const seen = Object.create(scene, { traverse: { value: (f) => scene.traverseVisible(f) } }), later = new Map(); let laterT = 0;
   scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) later.set(o.material, o); });
+  // the first picture is the sky, the city, the street and the courier. Signs, lamps, leaves and traffic come on one kind a picture: a card meets each new kind of surface slowly, once
+  { const kinds = new Map(); scene.traverseVisible((o) => { if (!o.material || o.parent === scene || o.renderOrder === 0.9 || o.material === cityView.solid[0].material) return; o.layers.disableAll(); if (!kinds.has(o.material)) kinds.set(o.material, []); kinds.get(o.material).push(o); }); behind.push(...kinds.values()); }
   const rest = (all) => {
     clearTimeout(laterT); if (over) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt);
     for (const [m, o] of later) { later.delete(m); if (renderer.properties.get(m).currentProgram) continue; renderer.compile(Object.create(scene, { traverse: { value: (f) => f(o) } }), camera); if (!all) break; }
