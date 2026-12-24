@@ -39,7 +39,7 @@ const credit = <>Map data © <a href="https://www.openstreetmap.org/copyright" t
 const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const clock = (t, d = 2) => { if (!t) return '-:--.--'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
 const prize = (k) => `${paintOf(k).name} paint${wrapOf(k) ? `, ${wrapOf(k).name} livery` : ''}`; // what a feat pays
-const cap = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase());
+const cap = (n) => n.toLowerCase().replace(/(^| )(\d\S*|\w)/g, (c) => c.toUpperCase()); // 130R keeps its letter
 const HOLDS = ((n) => `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`)(Object.values(CARS).filter((c) => c.tc).map((c) => c.name)); // the cars with traction control of their own
 const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -574,7 +574,7 @@ export default function Shell() {
             </div>{chase?.note && <p className="rl-kept">{chase.note}</p>}</>)(final.chainBest > 0 && final.mode !== 'zen', chaseFigure(final))}
             {final.slow && <p className="rl-kept">{ENDS.slowed}</p>}
             {final.splitsOf && !final.value && (
-              <ol className="rl-splits">{(final.plan?.sectors || loop.SECTORS).map((s, i) => { const d = final.prev?.splits ? ofSplit(i) - ofPrev(i) : null; return <li key={s.name}><span>{s.name.toLowerCase()}</span><b>{ofSplit(i).toFixed(2)}</b>{d != null && <em className={d < 0 ? 'up' : 'down'}>{delta(d)}</em>}</li>; })}</ol>
+              <ol className="rl-splits">{(final.plan?.sectors || loop.SECTORS).map((s, i) => { const d = final.prev?.splits ? ofSplit(i) - ofPrev(i) : null; return <li key={s.name}><span>{cap(s.name)}</span><b>{ofSplit(i).toFixed(2)}</b>{d != null && <em className={d < 0 ? 'up' : 'down'}>{delta(d)}</em>}</li>; })}</ol>
             )}
             {final.mode === 'race' && final.reason === 'finish' && !final.duel && <ol className="rl-table">{final.standings.map((s, i) => <li key={s.name} className={s.you ? 'you' : ''}><i>{i + 1}</i><span>{s.you ? 'You' : cap(s.name)}</span><b>{s.value != null ? figure(final.way.kind, s.value, metric) : s.home ? (i ? `+${(s.home - final.standings[0].home).toFixed(1)}` : clock(s.home, 1)) : 'on the road'}</b></li>)}</ol>}
             {final.mode !== 'trial' && !final.way && (
