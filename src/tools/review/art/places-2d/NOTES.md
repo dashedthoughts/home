@@ -2,6 +2,15 @@
 
 (READY lines come here, newest on top.)
 
+READY 7e5b08a KUMITE third stage, the HELIPAD ROOF, painted the same way: one round water tank on its legs, dark against the glow of the city that comes up from below; cold night on its shoulder; three people. Picture: `kumite-roof-1.webp` (a fight in it).
+
+### What the roof step is (25 December)
+- New: `tools/review/art/kumite/bake/roof.js`, four plates `media/kumite/roof-{far,wall,floor,crowd}.webp` (173 KB together), one entry `roof` in `PLACES`. Name, id and fact of the stage are unchanged. The old drawn roof is the fallback.
+- The three stages now: warm bars under the tracks (viaduct), a cold empty arch (underpass), an open sky with one dark round shape (roof).
+- The underpass and the roof together add 417 KB of pictures to KUMITE.
+- Bake again: `CROWD=<dir>/crowd.json node paint.cjs roof`.
+- Checked: kumite test, names, links, govern-games all pass. Looked at 1280x720 and 844x390.
+
 READY e6db7e7 KUMITE second stage, THE UNDERPASS (id `alley` kept): my great dark arch with the road through it, cold, one small lamp, three people from the fighters' crowd. The live viaduct is the fighters' worker's again, untouched. Picture: `kumite-underpass-1.webp` (a fight in it).
 
 ### What the underpass step is (25 December)
