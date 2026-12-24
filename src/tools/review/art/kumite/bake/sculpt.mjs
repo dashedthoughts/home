@@ -93,21 +93,3 @@ export function build(part, all) {
   return out;
 }
 export function merge(list) { const o = { P: [], N: [], M: [], T: [], A: [], L: [], B: [] }; for (const m of list) { const b = o.P.length; for (const k of ['P', 'N', 'M', 'A', 'L', 'B']) for (const v of m[k]) o[k].push(v); for (const t of m.T) o.T.push(t + b); } return o; }
-
-// ---------------------------------------------------------------- packing: 16 bytes a point, 6 a triangle, as base64 in JSON (the host zips JSON)
-// a point: x y z int16 (1/160 unit) · normal as two octahedral bytes · material, cavity, line · bones ×3, weights ×2
-export function pack(m) {
-  const n = m.P.length, b = [...Array(16)].map(() => new Uint8Array(n)); // struct of arrays, deltas: it zips to about half
-  const [T, order] = tidy(m.T, n); const S = 56, n6 = (v) => Math.round((v * 0.5 + 0.5) * 63) * 4; let pv = [0, 0, 0];
-  order.forEach((v, i) => { const q = m.P[v].map((x) => Math.round(clamp(x * S, -32767, 32767))); q.forEach((x, k) => { const d = (x - pv[k]) & 65535; b[k * 2][i] = d & 255; b[k * 2 + 1][i] = d >> 8; }); pv = q;
-    let [x, y, z] = m.N[v]; const s = Math.abs(x) + Math.abs(y) + Math.abs(z); x /= s; y /= s; if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), c = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = c; } b[6][i] = n6(x); b[7][i] = n6(y);
-    b[8][i] = m.M[v]; b[9][i] = Math.round((m.A[v] * 255) / 16) * 16 > 255 ? 255 : Math.round((m.A[v] * 255) / 16) * 16; b[10][i] = Math.round(clamp(m.L[v], 0, 2) * 20) * 5; const B = m.B[v]; b[11][i] = B[0][0]; b[12][i] = B[1][0]; b[13][i] = B[2][0]; b[14][i] = Math.round(B[0][1] * 31) * 8; b[15][i] = Math.round(B[1][1] * 31) * 8; });
-  const I = new Uint8Array(T.length * 2); let top = 0; T.forEach((v, i) => { const d = top - v; if (!d) top++; // how far back from the newest point: a new one is always nought
-    I[i] = d & 255; I[i + T.length] = d >> 8; });
-  return { n, t: T.length, v: Buffer.concat(b.map((q) => Buffer.from(q))).toString('base64'), i: Buffer.from(I).toString('base64') };
-}
-function tidy(T, n) { // points in the order triangles use them
-  const at = new Int32Array(n).fill(-1), order = [], out = []; const tri = []; for (let i = 0; i < T.length; i += 3) tri.push([T[i], T[i + 1], T[i + 2]]); // greedy strip-like walk
-  const by = Array.from({ length: n }, () => []); tri.forEach((t, i) => t.forEach((v) => by[v].push(i))); const done = new Uint8Array(tri.length); let q = [], cur = 0; const push = (i) => { done[i] = 1; for (const v of tri[i]) { if (at[v] < 0) { at[v] = order.length; order.push(v); } out.push(at[v]); } q = [...tri[i]]; };
-  for (let c = 0; c < tri.length; c++) { let nx = -1, bs = -1; for (const v of q) for (const i of by[v]) if (!done[i]) { const s = tri[i].reduce((a, w) => a + (at[w] >= 0 ? 1 : 0), 0); if (s > bs) { bs = s; nx = i; } } if (nx < 0) { while (done[cur]) cur++; nx = cur; } push(nx); } return [out, order];
-}
