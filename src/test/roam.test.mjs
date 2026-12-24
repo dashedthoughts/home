@@ -154,7 +154,7 @@ check(`${minutes} minutes of any exit, any way round, on every map: never off th
     if ((t % 6) < STEP) { lane = -2 - r() * 4; v = 22 + r() * 34; wish = r(); }
     if (turn <= 0 && back <= 0 && r() < STEP / 24 && !S.pi) { turn = 7; hand = S.x > 0 ? -1 : 1; } if (back <= 0 && turn <= 0 && r() < STEP / 60) back = 2.5;
     if (turn <= 0 && back <= 0 && !S.pi && T.mapId !== 'pass' && (ways.back < minutes * 8 || (ways.on < minutes * 8 && t > minutes * 25)) && t > minutes * 12 && (t % 20) < STEP) { turn = 7; hand = S.x > 0 ? -1 : 1; } // the dice may never turn it round in a short drive: both ways have to be seen, so it turns itself, where the road is wide enough to
-    const fork = S.fork; let x = lane; if (S.pi) x = T.ways[S.pi - 1].link ? -2 : 0; else if (fork) { const b = T.ways.find((w) => w.s0 === w.s0 && Math.abs(T.gap(T.wrap(S.d), w.s0) - fork.dist) < 1.5); if (b && fork.dist < 110 && (wish > 0.45 || (b.link && !maps[b.link.to]))) x = b.o0; }
+    const fork = S.fork; let x = lane; if (S.pi) x = T.ways[S.pi - 1].link ? -2 : 0; else if (fork) { const b = T.ways.find((w) => w.s0 === w.s0 && Math.abs(T.gap(T.wrap(S.d), w.s0) - fork.dist) < 1.5); if (b && fork.dist < 110 && (wish > 0.45 || (b.link && (!maps[b.link.to] || T.mapId === 'pass')))) x = b.o0; }
     if (turn > 0) { const f = T.flipped; sim.input.axis = hand; sim.input.up = S.B.V < 7; sim.input.down = S.B.V > 9; sim.step(STEP); turn = T.flipped !== f ? 0 : turn - STEP; }
     else if (back > 0) { sim.input.up = false; sim.input.down = true; sim.input.axis = 0; sim.step(STEP); back -= STEP; }
     else { hold(sim, x, v); sim.input.act = r() < 0.01; sim.step(STEP); }
