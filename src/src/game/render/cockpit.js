@@ -20,7 +20,7 @@ const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, SLEEVE, 
 export const SEATS = {
   wedge: { eye: [0.36, 0.975, 0.355], tip: 0.115, base: [0.735, -0.95], head: [1.1, 0.0], wb: 0.76, wt: 0.6, wheel: [0.36, 0.614, -0.142], tilt: 0.42, rim: 0.174, dy: 0, style: 'gt', cut: -0.95, roof: 1 },
   yoru: { eye: [0.36, 1.085, 0.35], tip: 0.135, base: [0.872, -0.72], head: [1.225, -0.02], wb: 0.73, wt: 0.62, wheel: [0.36, 0.732, -0.13], tilt: 0.36, rim: 0.176, dy: 0.108, style: 'box', cut: -0.7, roof: 1 },
-  bike: { eye: [0, 1.37, 0.2], tip: 0.2, base: [0.985, -0.8], head: [1.185, -0.44], wb: 0.13, wt: 0.15, style: 'bike', cut: 0.3, roof: 0, bike: true },
+  bike: { eye: [0, 1.37, 0.2], tip: 0.2, base: [0.985, -0.8], head: [1.185, -0.44], wb: 0.13, wt: 0.15, style: 'bike', cut: -0.8, roof: 0, bike: true },
   ...COCKPITS, // the four from marques.js measure their own
 };
 
@@ -42,7 +42,7 @@ function cabinMaterial() {
       attribute float aS; attribute vec3 aX; uniform vec3 uCol[${NS}]; uniform vec4 uMt[${NS}]; uniform vec3 uCarP; uniform mat3 uCarR;
       varying vec3 vN, vP, vC, vX; varying vec4 vM;
       void main(){ int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vX = aX;
-        vP = (modelMatrix * vec4(position, 1.)).xyz - uCarP; vP = uCarR * vP; vN = uCarR * (mat3(modelMatrix) * normal);
+        vP = (modelMatrix * vec4(position, 1.)).xyz - uCarP; vP = uCarR * vP; mat3 mm = mat3(modelMatrix); vN = uCarR * (mm * (normal / vec3(dot(mm[0], mm[0]), dot(mm[1], mm[1]), dot(mm[2], mm[2])))); // the arms are stretched to fit, and a stretched normal leans the other way
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uAmb, uEye, uLc, uSideL, uSideR, uDashC, uThread, uMood; uniform vec2 uMoodP; uniform vec4 uL[${LIGHTS}], uRoof, uDash; uniform float uDay, uTime, uFlash;
@@ -121,10 +121,10 @@ const DROPS = /* glsl */ `
 function glassMaterial({ side = false } = {}) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, defines: side ? { SIDE: 1 } : {},
-    uniforms: { tWorld: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRain: { value: 0 }, uFlow: { value: 0 }, uDir: { value: -1 }, uWipe: { value: new THREE.Vector4(9, 0, 1, 2) }, uW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uAng: { value: 0 }, uTint: { value: new THREE.Color() }, uGlare: { value: new THREE.Vector4() }, uSq: { value: 1 }, uLc: { value: new THREE.Color() }, uStreak: { value: 0 } },
+    uniforms: { tWorld: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRain: { value: 0 }, uFlow: { value: 0 }, uDir: { value: -1 }, uWipe: { value: new THREE.Vector4(9, 0, 1, 2) }, uW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uAng: { value: 0 }, uTint: { value: new THREE.Color() }, uGlare: { value: new THREE.Vector4() }, uSq: { value: 1 }, uSmoke: { value: 0 }, uLc: { value: new THREE.Color() }, uStreak: { value: 0 } },
     vertexShader: 'attribute vec2 aG; varying vec2 vG, vUv; void main(){ vG = aG; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */ `
-      uniform sampler2D tWorld; uniform vec2 uRes; uniform float uRain, uFlow, uDir, uAng, uStreak, uSq; uniform vec4 uWipe, uW[2], uGlare; uniform vec3 uTint, uLc; varying vec2 vG, vUv;
+      uniform sampler2D tWorld; uniform vec2 uRes; uniform float uRain, uFlow, uDir, uAng, uStreak, uSq, uSmoke; uniform vec4 uWipe, uW[2], uGlare; uniform vec3 uTint, uLc; varying vec2 vG, vUv;
       ${DROPS}
       // uWipe: seconds into the sweep, on, time for one way, whole cycle. uW: pivot x, y, blade length, how far in it starts
       float since(vec4 w, out float blade){ vec2 d = vG - w.xy; float r = length(d), a = atan(d.y, -d.x) ; blade = 0.; if (r < w.w || r > w.z || a < -.05 || a > 2.05) return 9.;
@@ -144,12 +144,16 @@ function glassMaterial({ side = false } = {}) {
         if (w.z > .01) { vec2 q = gl_FragCoord.xy / uRes; float bow = dot(w.xy, w.xy); vec2 o = -w.xy * vec2(.045, .075) * (.6 + bow); vec3 t = texture2D(tWorld, clamp(q + o, .002, .998)).rgb; t = min(t, vec3(6.));
           float rim = smoothstep(.55, 1.25, bow); col = t * (1.12 - .72 * rim) + uTint * (.05 + .22 * max(0., w.y)) ; col += uLc * smoothstep(.12, .02, length(w.xy - vec2(-.35, .45))) * .16; al = w.z * .94; }
         // light smeared by a hundred wipes: rings round the pivot that catch the lamp you are driving towards
-        vec2 gd = vG - uGlare.xy; float gl = exp(-dot(gd, gd) * 9.) * uGlare.z; float ring = gh(vec2(floor(length(vG - uW[0].xy) * 420.), 5.)); add += uLc * gl * (.018 + .05 * ring * ring) * (1. + uRain);
+        vec2 gd = vG - uGlare.xy; float gl = exp(-dot(gd, gd) * 9.) * uGlare.z; float ring = uSmoke > 0. ? 0. : gh(vec2(floor(length(vG - uW[0].xy) * 420.), 5.)); add += uLc * gl * (.018 + .05 * ring * ring) * (1. + uRain);
         // the lit dash, faint in the bottom of the screen
         add += uTint * .05 * smoothstep(.5, .0, vUv.y) * (1. - .5 * al);
         float edge = smoothstep(.5, .485, abs(vUv.x - .5)) * smoothstep(0., .03, vUv.y) * smoothstep(1., .985, vUv.y); // the painted border of the glass
         float frit = 1. - edge;
         vec3 c = col * al + add; al = max(al, frit * .92); c = mix(c, vec3(.004), frit * .92);
+        if (uSmoke > 0.) { // a motorcycle's screen: smoked towards its foot, and a second bubble whose shoulder catches the light
+          float k = uSmoke * (.3 + .7 * smoothstep(.85, .1, vUv.y)); c = c * (1. - k) + vec3(.006, .007, .01) * k; al = 1. - (1. - al) * (1. - k);
+          float a = abs(vUv.x - .5) * 2., g = pow(a / .56, 4.) + pow(max(0., (.8 - vUv.y) / .52), 4.), d = abs(g - 1.) / max(fwidth(g), 1e-4), inn = smoothstep(1.25, .75, g); vec3 sky = uTint * .55 + uLc * .07;
+          c += sky * (smoothstep(1.8, .2, d) * .42 + inn * smoothstep(.55, 1., vUv.y) * .1 + (1. - inn) * smoothstep(.6, 1., a) * .1) * smoothstep(.2, .6, vUv.y); }
         #ifndef SIDE
           for (int i = 0; i < 2; i++) { vec4 W = uW[i]; if (W.z < .01) continue; float A = uAng * 1.95; vec2 e = vec2(-cos(A), sin(A)), r = vG - W.xy; float t = dot(r, e), y = abs(dot(r, vec2(-e.y, e.x)));
             float arm = smoothstep(.009 - t * .006, .006 - t * .005, y) * step(0., t) * step(t, W.z * .62), bl = smoothstep(.0055, .0035, y) * step(W.w, t) * step(t, W.z), nut = smoothstep(.022, .018, length(r)); float k = max(max(arm, bl), nut);
@@ -193,27 +197,28 @@ export function createCockpit(renderer) {
   const charmG = (() => { const a = new Parts(); a.tube([[0, 0, 0, 0.0012, 0.0012], [0, -0.055, 0, 0.0012, 0.0012]], STITCH, 2, 5); a.box(0, -0.078, 0, 0.026, 0.044, 0.007, BODY); a.box(0, -0.066, 0.0005, 0.027, 0.004, 0.0075, STITCH); a.box(0, -0.084, 0.0042, 0.012, 0.02, 0.001, LINING); a.tube([[0, -0.1, 0, 0.002, 0.002], [0, -0.13, 0, 0.005, 0.005]], STITCH, 3, 7); return a.build(); })();
   const mesh = (g, m, p = root) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; p.add(o); return o; };
   let cab = null, own = null, D = SEATS.wedge, kind = '', paint = null, dressed = ''; const made = {}, wheel = new THREE.Group(), arms = [0, 1].map(() => mesh(armG, mat)), charm = mesh(charmG, mat); root.add(wheel);
-  const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
+  const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat), worksM = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
   function build(k, G) {
     if (made[k]) return made[k]; const seat = SEATS[k], c = cabinOf(k, seat).build(seat, k);
     // the bonnet is the car's own: every triangle ahead of the screen
-    const P = G.attributes.position, I = G.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > seat.cut || (seat.bike && ((x > 0.2 && y > 0.8 && z > -0.62) || (seat.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
-    const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); b.setIndex(keep); c.bonnet = b; return (made[k] = c);
+    const P = G.attributes.position, I = G.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > seat.cut || (seat.shy && ((z > -1.2 && y > 0.74 && x < 0.72 && [2, 3, 7].includes(G.attributes.aS.getX(q))) || (z > -1.0 && x < 0.74))) /* its wipers and the dark trough they lie in belong to the screen, and behind the bonnet only the tops of its wings are in sight */ || (seat.bike && ((x > 0.2 && y > 0.8 && z > -0.62) || (seat.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
+    const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); if (seat.shy) { const s = b.attributes.aS.clone(); for (let i = 0; i < s.count; i++) if (s.getX(i) === 5 || s.getX(i) === 8) s.setX(i, 9); b.setAttribute('aS', s); } /* its lamps lie so far up the wings that you would look into them: from the seat they are glass and no more */ b.setIndex(keep); c.bonnet = b; return (made[k] = c);
   }
   /** the shade in the corners (kit.js, bake): worked out a few milliseconds at a time while the page has nothing better to do */
   let resting = false; const spare = globalThis.requestIdleCallback || ((f) => setTimeout(f, 30));
-  function shade() { if (resting || !cab) return; const g = [cab.shell, cab.wheel].find((q) => q.userData.bake); if (!g) return; resting = true; spare(() => { resting = false; const t = performance.now(), b = g.userData.bake; if (b) while (performance.now() - t < 5) if (b.next().done) break; shade(); }, { timeout: 60 }); }
+  function shade() { if (resting || !cab) return; const g = [cab.shell, cab.wheel, cab.works?.geometry].find((q) => q?.userData.bake); if (!g) return; resting = true; spare(() => { resting = false; const t = performance.now(), b = g.userData.bake; if (b) while (performance.now() - t < 5) if (b.next().done) break; shade(); }, { timeout: 60 }); }
   const head = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, look: 0, roll: 0 }, v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), data = { nos: 0, tyre: 0.5, load: 0, gear: 1, speed: 0, rpm: 0, unit: 'km/h', shift: 0, nosOn: false, t: 0, line: '#fff', track: '', levels: null };
   const sway = { a: 0, v: 0, b: 0, w: 0 }; let flow = 0, wipeT = 9, wet = 0, frame = 0, turn = 0, flash = 0;
 
   return {
     scene, camera, root, rear, SEATS,
     /** which seat, whose paint */
-    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
+    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; for (const o of arms) o.geometry = cab.sleeve || armG; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; if ((worksM.visible = !!cab.works)) worksM.geometry = cab.works.geometry; arms[1].visible = !cab.works; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uSmoke.value = cab.smoke || 0; gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
+      if (cab.lid != null) { shell.geometry.setDrawRange(0, me.closed ? Infinity : cab.lid); glassS.visible = me.closed; M.uRoof.value.x = me.closed ? 1 : 0; } // an open car: sky above and the windows down, until the roof is on
       bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D)); } },
     /** the lens in the driver's head: writes the world camera. look = where the road goes, in radians */
     look(cam, me, B, look, dt, { full = true, shake = 0, buzz = 0, first = false, t = 0 } = {}) {
-      const k = first ? 1 : 1 - Math.exp(-dt * 5), lat = clamp(B.lat / 26, -1.3, 1.3), lon = clamp(B.long / 30, -1.2, 0.7), bike = !!D.bike;
+      const k = first ? 1 : 1 - Math.exp(-dt * 5), lat = clamp(B.lat / 12, -1.3, 1.3), lon = clamp(B.long / 13, -1.2, 0.8), bike = !!D.bike; if (bike) look = 0.17 * Math.tanh(look / 0.17); // a rider looks through the bend with the eyes: both hands and the display stay in the picture
       const tx = full ? -lat * (bike ? 0.02 : 0.05) : 0, tz = full ? (lon < 0 ? lon * 0.075 : lon * 0.05) : 0, ty = full ? (lon < 0 ? lon * 0.018 : 0) - Math.abs(lat) * 0.008 + B.heave * 0.6 : 0;
       if (first) { head.x = tx; head.y = ty; head.z = tz; head.vx = head.vy = head.vz = 0; head.look = look; head.roll = 0; } else for (let n = 0, h = Math.min(dt, 0.05) / 2; n < 2; n++) { head.vx += (95 * (tx - head.x) - 13 * head.vx) * h; head.vy += (140 * (ty - head.y) - 15 * head.vy) * h; head.vz += (95 * (tz - head.z) - 13 * head.vz) * h; head.x += head.vx * h; head.y += head.vy * h; head.z += head.vz * h; }
       head.look += (look - head.look) * k; head.roll += ((full ? lat * 0.03 : 0) - head.roll) * k;
@@ -227,9 +232,10 @@ export function createCockpit(renderer) {
       M.uCarP.value.setFromMatrixPosition(me.body.matrixWorld); M.uCarR.value.setFromMatrix4(inv); M.uEye.value.copy(cam.position).applyMatrix4(inv);
       // hands and wheel
       const want = clamp(info.steer, -1, 1) * (bike ? 0.16 : 0.6); turn += (want - turn) * (dt ? 1 - Math.exp(-dt * 16) : 1);
-      if (bike) { wheel.position.set(...cab.pivot); wheel.rotation.set(-0.42, 0, 0); wheel.rotateY(-turn); } else { wheel.position.set(...D.wheel); wheel.rotation.set(-D.tilt, 0, 0); wheel.rotateZ(-turn); }
+      if (bike) { wheel.position.set(...cab.pivot); wheel.rotation.set(cab.rake ?? -0.42, 0, 0); wheel.rotateY(-turn); } else { wheel.position.set(...D.wheel); wheel.rotation.set(-D.tilt, 0, 0); wheel.rotateZ(-turn); }
       wheel.updateMatrix(); for (let i = 0; i < 2; i++) { a.copy(cab.wrists[i]).applyMatrix4(wheel.matrix); b.copy(cab.elbows[i]); if (!bike) { b.x += clamp(a.x - b.x, -0.25, 0.25) * 0.35; b.y += (a.y - cab.elbows[i].y) * 0.3; } b.sub(a); const l = b.length(); arms[i].position.copy(a); arms[i].quaternion.setFromUnitVectors(Z, b.divideScalar(l)); arms[i].scale.set(cab.arm, cab.arm, l); }
-      if (cab.move) cab.move(charm, B, dt); else if (cab.charm) { const h = Math.min(dt, 0.05); for (let n = 0; n < 2; n++) { sway.v += (-60 * sway.a - 1.6 * sway.v + B.lat * 1.5) * h * 0.5; sway.a += sway.v * h * 0.5; sway.w += (-60 * sway.b - 1.6 * sway.w - B.long * 1.2) * h * 0.5; sway.b += sway.w * h * 0.5; } charm.position.set(...cab.charm); charm.rotation.set(clamp(sway.b, -1, 1), 0.35, clamp(-sway.a, -1.1, 1.1)); }
+      if (cab.works) cab.works.step(wheel.matrix, { gear: B.V < -0.3 ? 'R' : B.gear, hand: S.hand, eager: B.gear < 6 && B.throttle > 0.5 && B.rpm > 0.93 && !B.drift && Math.abs(info.steer) < 0.5 }, dt); // a hand on the levers, and on them already when the revs run out
+      if (cab.move) cab.move(charm, B, dt); else if (cab.charm) { const h = Math.min(dt, 0.05); for (let n = 0; n < 2; n++) { sway.v += (-60 * sway.a - 1.6 * sway.v + B.lat * 3) * h * 0.5; sway.a += sway.v * h * 0.5; sway.w += (-60 * sway.b - 1.6 * sway.w - B.long * 2.6) * h * 0.5; sway.b += sway.w * h * 0.5; } charm.position.set(...cab.charm); charm.rotation.set(clamp(sway.b, -1, 1), 0.35, clamp(-sway.a, -1.1, 1.1)); }
       // light: the lamps ahead in car space, and the signs on either side
       const L = M.uL.value; for (let i = 0; i < LIGHTS; i++) { const p = info.lamps[i]; if (!p) { L[i].set(0, 50, 0, 0); continue; } v.set(p[0], p[1], p[2]).applyMatrix4(inv); L[i].set(v.x, v.y, v.z, p[3]); } M.uLc.value.copy(info.lampC);
       if (!rear.on) { mirM.uniforms.uWay.value.set(info.s % 7980, info.half || 7, info.tunnel ? 1 : 0, clamp(info.neon, 0.2, 1.2)); mirM.uniforms.uLampC.value.copy(info.lampC); }
@@ -241,7 +247,7 @@ export function createCockpit(renderer) {
       for (const g of [gM.uniforms, gS.uniforms]) { g.uRain.value = wet; g.uDir.value = wind < 0 ? -1 : 1; g.uTint.value.copy(M.uSideL.value).add(M.uSideR.value).multiplyScalar(0.5).add(U.uAmb.value); g.uLc.value.copy(info.lampC); } gM.uniforms.uFlow.value = flow; gS.uniforms.uFlow.value = flow * 1.4; gM.uniforms.uWipe.value.set(wipeT, cyc && !bike ? 1 : 0, way, cyc || 2); gM.uniforms.uAng.value = 0.5 - 0.5 * Math.cos(tr * Math.PI);
       { const p = L[0], ey = M.uEye.value, G = gM.uniforms.uGlare.value; v.set(p.x - ey.x, p.y - ey.y, p.z - ey.z); const nz = D.head[0] - D.base[0], ny = -(D.head[1] - D.base[1]), dn = v.y * -ny + v.z * nz * -1; void dn; const den = v.y * (D.head[1] - D.base[1]) - v.z * (D.head[0] - D.base[0]), num = (D.base[0] - ey.y) * (D.head[1] - D.base[1]) - (D.base[1] - ey.z) * (D.head[0] - D.base[0]), t = Math.abs(den) > 1e-4 ? num / den : -1; if (t > 0 && p.w > 0) { const y = ey.y + v.y * t; G.set(ey.x + v.x * t, ((y - D.base[0]) / (D.head[0] - D.base[0])) * cab.slope, 1.4 * p.w * clamp(1 - Math.abs(v.z) / 70, 0, 1), 0); } else G.z *= 0.9; }
       // dials, thirty times a second at most
-      if (frame % (info.lite ? 3 : 2) === 0 || dt === 0 || frame < 3) { const d = data; d.rpm = clamp(B.rpm, 0, 1.02); d.gear = B.V < -0.3 ? 'R' : B.gear; d.speed = Math.round(Math.abs(B.V) * (info.unit === 'mph' ? 2.23694 : 3.6)); d.unit = info.unit === 'mph' ? 'mph' : 'km/h'; d.nos = B.nos ?? S.boost ?? 0; d.nosOn = !!(B.nosOn ?? B.boosting); d.shift = B.shiftWin ?? 0; d.tyre = B.tyre ?? 0.55; d.load += (clamp(B.throttle * (0.35 + 0.65 * B.rpm), 0, 1) - d.load) * 0.3; d.t = U.uTime.value; d.line = paint.line || '#fff'; d.track = info.radio?.name || ''; d.radio = info.radio?.state || 'off'; d.levels = info.radio?.levels || null; d.lat = B.lat || 0; d.long = B.long || 0; d.throttle = B.throttle || 0; d.brake = B.brake || 0; dials.draw((ui, q) => own.face(ui, q, D), d); }
+      if (frame % (info.lite ? 3 : 2) === 0 || dt === 0 || frame < 3) { const d = data; d.rpm = clamp(B.rpm, 0, 1.02); d.gear = B.V < -0.3 ? 'R' : B.gear; if (cab.works) d.gear = cab.works.state.shown(d.gear); d.speed = Math.round(Math.abs(B.V) * (info.unit === 'mph' ? 2.23694 : 3.6)); d.unit = info.unit === 'mph' ? 'mph' : 'km/h'; d.nos = B.nos ?? S.boost ?? 0; d.nosOn = !!(B.nosOn ?? B.boosting); d.shift = B.shiftWin ?? 0; d.tyre = B.tyre ?? 0.55; d.load += (clamp(B.throttle * (0.35 + 0.65 * B.rpm), 0, 1) - d.load) * 0.3; d.t = U.uTime.value; d.line = paint.line || '#fff'; d.track = info.radio?.name || ''; d.radio = info.radio?.state || 'off'; d.levels = info.radio?.levels || null; d.lat = B.lat || 0; d.lean = me.leanNow || 0; d.long = B.long || 0; d.throttle = B.throttle || 0; d.brake = B.brake || 0; dials.draw((ui, q) => own.face(ui, q, D), d); }
       camera.position.copy(cam.position); camera.quaternion.copy(cam.quaternion);
     },
     /** same lens as the world camera, but it may look at things two centimetres away */
@@ -251,7 +257,7 @@ export function createCockpit(renderer) {
     aimRear(me) { const c = rear.cam; v.set(0, D.bike ? 1.3 : D.eye[1] + 0.1, 0.9).applyMatrix4(me.root.matrixWorld); c.position.copy(v); me.root.getWorldQuaternion(q); c.quaternion.copy(q).multiply(q2.setFromEuler(e.set(-0.045, Math.PI, 0))); if (D.bike) c.quaternion.multiply(q2.setFromEuler(e.set(0, 0, -(me.leanNow || 0) * 0.6))); c.updateMatrixWorld(); return c; },
     draw(target, world) { const u = [gM.uniforms, gS.uniforms]; for (const g of u) { g.tWorld.value = world.texture; g.uRes.value.set(world.width, world.height); } renderer.setRenderTarget(target); renderer.clearDepth(); renderer.render(scene, camera); },
     precompile(me, k, p) { this.fit(me, k, p); return renderer.compile(scene, camera); },
-    dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
+    dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); c.works?.geometry.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
   };
 }
 const tmp = new THREE.Color();

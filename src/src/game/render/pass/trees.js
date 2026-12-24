@@ -5,6 +5,7 @@ import { main, map, paths, sample, SCENE, links, inTunnel } from '../../track/ci
 import { plantMaterial } from './skin.js';
 import { lightAt } from './lamps.js';
 import { LAKE } from './land.js';
+import { cedars } from './yard.js';
 
 const inPoly = (poly, x, z) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > z) !== (d > z) && x < ((c - a) * (z - b)) / (d - b) + a) r = !r; } return r; };
 /** the lines along which a driver reads the board of each way out, for the 130 m before it and from either side: [eye, board], each x y z */
@@ -57,6 +58,8 @@ export function* buildTrees({ land, add, ticks, lite, phone, clear }) {
       }
     }
   }
+  // the old cedars round the shrine yard
+  for (const [x, z, h, w] of cedars()) put('tall', x, z, h, w, 0, S.yard.y - 0.1);
   // and over the hills behind, in cards
   const [X0, Z0, X1, Z1] = land.box, want = 9000 * k; let got = 0;
   for (let t = 0; t < want * 4 && got < want; t++) {

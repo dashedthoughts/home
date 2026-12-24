@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, CARS, MODES } from '../game/config.js';
+import { DEFAULT_CONFIG, CARS, MODES, WRAPS } from '../game/config.js';
 
 // Per-viewer conveniences only. Everything must still work if storage throws or is empty.
 const KEY = 'nc2:';
@@ -45,6 +45,9 @@ function moveCars() {
   } catch { /* blocked storage: nothing to move */ }
 }
 
+/** are there lap times here from before the cars had real figures? */
+export const oldTimes = () => { try { for (let i = 0; i < localStorage.length; i++) if (/^nc2:best:rl:(lap|race|ghost)[^@]*$/.test(localStorage.key(i))) return !read('best:rl:figures', 0); } catch { /* blocked storage: none */ } return false; };
+
 // REDLINE garage + settings
 // v2: graphics moved to AUTO by default; older saves keep their car and livery but get AUTO graphics once
 export const getRaceConfig = () => {
@@ -54,6 +57,7 @@ export const getRaceConfig = () => {
   if (LEFT[c.car]) c.car = LEFT[c.car];
   if (!CARS[c.car]) c.car = 'wedge'; // the coupe and kei retired from the garage
   if (!MODES[c.mode] || MODES[c.mode].hidden) c.mode = 'roam'; // the old free run is part of it now
+  if (!WRAPS.some((w) => w.id === c.wrap)) c.wrap = ''; // a livery that is not there any more
   c.v = 2;
   return c;
 };
