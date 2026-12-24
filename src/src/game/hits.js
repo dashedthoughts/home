@@ -178,7 +178,7 @@ export function scrape(B, dt, gas = false) {
   if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); B.press = 0; return; }
   B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt); const low = gas ? 17 : 6; // foot down, a wall never holds you under 60 km/h
   const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 3.2 * Math.max(0, (B.idle || 0) - 1));
-  if (B.V > low) B.V = Math.max(low, B.V - Math.min(MOST, drag) * dt); // however badly you lean on it, it is a scrape and not a brick else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt);
+  if (B.V > low) B.V = Math.max(low, B.V - Math.min(MOST, drag) * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt); // however badly you lean on it, it is a scrape and not a brick
 }
 // scrape = m/s² lost while touching it, and how much more of that per m/s · lean = s before it starts to bite, s until it bites hardest, how much harder
 export const SCRAPE = [2.9, 0.06], LEAN = [0.5, 1.2, 2.5], MOST = 17;

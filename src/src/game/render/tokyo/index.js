@@ -57,7 +57,7 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
   yield* named('marks', some(buildMarks(ctx)));   // the landmarks claim their ground first
   const streets = function* () { yield* named('streets', some(buildStreets(ctx))); lorries(ctx); }; if (!acts) yield* streets();
   yield* L.steps(structMaterial({ side: 2, haze: 0.34 }), add);
-  const at = map.at; yield; const sky = air.bake();
+  const at = map.at; yield; const sky = yield* air.baking(); yield;
   return {
     more: acts && streets, /* and the light they give: a function to call when they can be seen */ glow: () => air.bake(sky),
     lights: kit.lights, glints, get signs() { return ctx.signs; }, yard: true, air: sky, before: ctx.before, forget() { buildStreets.stats = null; }, // or the numbers for the tests keep the whole town in memory
