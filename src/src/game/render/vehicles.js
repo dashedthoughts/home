@@ -543,7 +543,7 @@ function slab(m, edge0, w, y, t, depth, slot, rise = 0, end = 9) { // end = it g
 
 // ---------------------------------------------------------------- wheels
 export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
-  const m = new Mesh(), seg = Math.round(14 + 26 * q), rr = r * (style === 'box' ? 0.72 : style === 'five' ? 0.71 : style === 'fork' ? 0.8 : 0.77), h = w / 2, T = Math.PI * 2;
+  const m = new Mesh(), seg = Math.round(14 + 26 * q), rr = r * (style === 'box' ? 0.72 : style === 'five' ? 0.71 : style === 'fork' ? 0.8 : style === 'twist' ? 0.795 : 0.77), h = w / 2, T = Math.PI * 2;
   const lathe = (pts, slot) => m.surf((i, a) => { const k = Math.min(pts.length - 2, Math.max(0, Math.floor(i))), t = i - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t; return [x, Math.cos(a) * y, Math.sin(a) * y]; }, pts.map((_, i) => i + (i === pts.length - 1 ? -0.002 : i ? 0 : 0.002)), lin(0, T, seg), slot);
   if (WHEELS[style]?.tyre) lathe(WHEELS[style].tyre(h, r, rr, q), RUBBER);
   else if (tread && q > 0.7) { // a tyre you can see: dark grey rubber, a soft shoulder, four grooves cut round it
