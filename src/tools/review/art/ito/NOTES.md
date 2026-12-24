@@ -1,3 +1,5 @@
+READY 94656be fourth step: the courier's face and hair, the title camera closer (head-1to1.webp: 1280x720 left, 390x844 right)
+
 READY 99c3a3a third step, use this one: same pictures, lighter frames (holds the first and second step too)
 
 READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on top of the first step)
@@ -5,6 +7,14 @@ READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on 
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Fourth step, 25 December: the face
+
+- Head resculpted in `bake/courier.mjs`: the jaw narrows to a chin, the neck is slimmer, five pointed locks in front, a few strands in the wind, the head a twentieth smaller.
+- The face is drawn twice: once for close up, once for across a roof with fewer and heavier strokes. The size on screen picks between them.
+- Light from the west lies on one cheek and on the edge of the hair. The jaw throws a shadow on the neck.
+- The title camera stands nearer: at 1280x720 the head was about 45 points wide.
+- Everyone else wears the same head, so they changed too. Looked at: the guard, and the regulars at the stall from behind. The rest not close to.
 
 ## Third step, 25 December: speed
 
