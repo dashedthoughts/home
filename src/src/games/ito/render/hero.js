@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { figureGeometry, figureMaterials, ghostMaterials, faceTexture, BIND_INV } from './figure.js';
 import { B, NB, UA, LA, UL, LL, FOOT, HIPX, HIPY, HIPJ, SHX, SHY, SPINE, CHEST, NECK, HEAD, BIND } from './rig.js';
 import { IX, NP, POSE, MIRROR, RUN, WALK, sample, LEAD } from './poses.js';
+import { shared } from './materials.js';
 import COURIER from './courier.json';
 import { MODE } from '../sim/physics.js';
 
@@ -33,7 +34,7 @@ export function createHero(scene, opts = {}) {
   const cur = Float32Array.from(POSE.idle), vel = new Float32Array(NP), tgt = new Float32Array(NP);
   const q = new THREE.Quaternion(), tq = new THREE.Quaternion(), fq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const up = new THREE.Vector3(), fw = new THREE.Vector3(), rt = new THREE.Vector3(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), eul = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-  const root = new THREE.Vector3(), handL = new THREE.Vector3(), handR = new THREE.Vector3(), neckW = new THREE.Vector3(), acc = new THREE.Vector3(), lastV = new THREE.Vector3(), side = new THREE.Vector3(), wind = new THREE.Vector3(), spine = new THREE.Vector3(), flow = new THREE.Vector3();
+  const root = new THREE.Vector3(), handL = new THREE.Vector3(), handR = new THREE.Vector3(), neckW = new THREE.Vector3(), acc = new THREE.Vector3(), lastV = new THREE.Vector3(), side = new THREE.Vector3(), wind = new THREE.Vector3(), spine = new THREE.Vector3(), eye = new THREE.Vector3(), perp = new THREE.Vector3(), flow = new THREE.Vector3();
   let visible = true, init = false, lift = 0, phase = 0, lastGait = 0, flipT = 9, flipK = 0, lastSwing = 9, aim = 0, packA = 0, packV = 0, packB = 0, packW = 0, sAcc = 0, bob = 0, name = 'idle', crouch = 1, blink = 0, lee = 1;
 
   // two-bone leg in the hips' own fore-aft plane: ankle target (z forward, y down from the hip joint) -> hip pitch, knee, ankle
@@ -89,7 +90,7 @@ export function createHero(scene, opts = {}) {
         if (pl.vaultT < 0.28) { use('vault', pl.side < 0); return 22; }
         if (pl.dashT < 0.28) { use('dash', pl.side < 0); return 22; }
         if (pl.dive) { use('dive'); tgt[IX.l + 3] += Math.sin(t * 11) * 0.05; tgt[IX.r + 3] += Math.sin(t * 9) * 0.05; return 13; }
-        if (flipT < 0.62 && flipK > 0) { use(FLIPS[(flipK - 1) % 6][0]); return 18; }
+        if (flipT < 0.84 && flipK > 0) { if (flipT < 0.17) { use('soar', pl.side < 0); return 12; } use(FLIPS[(flipK - 1) % 6][0]); return 15; } // two drawings of letting go before the turn
         { const k = Math.max(0, Math.min(1, (pl.vy + 7) / 14)); mix('fall', 'soar', ease(k), pl.side < 0); const w = Math.sin(t * 8); tgt[IX.L] += w * 0.09; tgt[IX.R] -= w * 0.07; tgt[IX.L + 4] += Math.sin(t * 8 - 0.9) * 0.1; tgt[IX.l + 3] += Math.sin(t * 5) * 0.09; tgt[IX.r + 3] -= Math.sin(t * 5 + 0.7) * 0.09; return 9; }
     }
   }
@@ -146,7 +147,7 @@ export function createHero(scene, opts = {}) {
       q.slerp(tq, init ? 1 - Math.exp(-dt * (pl.mode === MODE.GROUND ? 16 : pl.mode === MODE.WALL ? 14 : 8)) : 1);
       fq.copy(q);
       const fl = FLIPS[(Math.max(1, flipK) - 1) % 6];
-      if (flipK > 0 && flipT < 0.8) { const a = ease(flipT / 0.72) * Math.PI * 2; v.set(fl[1], fl[2], fl[3]).normalize(); qa.setFromAxisAngle(v, a); fq.multiply(qa); }
+      if (flipK > 0 && flipT < 0.94) { const a = ease((flipT - 0.08) / 0.84) * Math.PI * 2; v.set(fl[1], fl[2], fl[3]).normalize(); qa.setFromAxisAngle(v, a); fq.multiply(qa); }
       if (pl.mode === MODE.GROUND && pl.rollT > 0) { qa.setFromAxisAngle(v.set(1, 0, 0), (1 - pl.rollT / 0.5) * Math.PI * 2); fq.multiply(qa); }
       // hips above the ground when standing, the body's middle on the physics point when flying
       const ground = pl.mode === MODE.GROUND, want = name === 'perch' ? 0.4 : name === 'land' ? 0.42 : pl.rollT > 0 ? 0.42 : name === 'settle' ? 0.76 : name === 'lookout' ? 0.985 : 1;
@@ -200,9 +201,11 @@ export function createHero(scene, opts = {}) {
         tails.forEach((T, k) => { const m = (T.len - 1) * SUB; for (let j = 0; j <= m; j++) {
           const i = Math.min(T.len - 2, Math.floor(j / SUB)), u = j / SUB - i, P0 = T.p[Math.max(0, i - 1)], P1 = T.p[i], P2 = T.p[i + 1], P3 = T.p[Math.min(T.len - 1, i + 2)], f = j / m, s = j / SUB, w0 = (k ? 0.045 : 0.058) * SC * (0.5 + 0.5 * Math.min(1, s / 4)) * (1 - 0.35 * f * f), o = (k * SR + j) * 6;
           for (const e of XYZ) { const a = P0[e], b = P1[e], c1 = P2[e], d = P3[e]; pt[e] = 0.5 * (2 * b + (c1 - a) * u + (2 * a - 5 * b + 4 * c1 - d) * u * u + (3 * b - a - 3 * c1 + d) * u * u * u); v[e] = 0.5 * (c1 - a + 2 * (2 * a - 5 * b + 4 * c1 - d) * u + 3 * (3 * b - a - 3 * c1 + d) * u * u); }
-          v.normalize(); v2.copy(side).addScaledVector(v, -side.dot(v)); if (v2.lengthSq() < 0.01) v2.set(0, 1, 0).addScaledVector(v, -v.y); v2.normalize(); const tw = Math.sin(t * 4.2 - s * 0.42 + k) * 0.55 * Math.min(1, s / 3); up.crossVectors(v, v2); v2.multiplyScalar(Math.cos(tw)).addScaledVector(up, Math.sin(tw)); up.crossVectors(v, v2);
-          const px = neckW.x + pt.x, py = neckW.y + pt.y, pz = neckW.z + pt.z;
-          sPos[o] = px - v2.x * w0; sPos[o + 1] = py - v2.y * w0; sPos[o + 2] = pz - v2.z * w0; sPos[o + 3] = px + v2.x * w0; sPos[o + 4] = py + v2.y * w0; sPos[o + 5] = pz + v2.z * w0;
+          v.normalize(); v2.copy(side).addScaledVector(v, -side.dot(v)); if (v2.lengthSq() < 0.01) v2.set(0, 1, 0).addScaledVector(v, -v.y); v2.normalize(); const tw = Math.sin(t * 4.2 - s * 0.42 + k) * 0.55 * Math.min(1, s / 3); up.crossVectors(v, v2); v2.multiplyScalar(Math.cos(tw)).addScaledVector(up, Math.sin(tw));
+          const px = neckW.x + pt.x, py = neckW.y + pt.y, pz = neckW.z + pt.z, cp = shared.uCamPos.value; // cloth never turns quite edge on to the eye: a drawn ribbon has no gaps
+          eye.set(cp.x - px, cp.y - py, cp.z - pz); const thin = Math.min(0.05, eye.length() * 0.0026); eye.normalize(); let wd = w0; perp.crossVectors(v, eye); if (perp.lengthSq() > 0.02) { perp.normalize(); const c0 = v2.dot(perp), c1 = Math.max(Math.abs(c0), 0.42); v2.addScaledVector(perp, c1 - c0); wd = Math.max(w0, thin / c1); }
+          up.crossVectors(v, v2).normalize();
+          sPos[o] = px - v2.x * wd; sPos[o + 1] = py - v2.y * wd; sPos[o + 2] = pz - v2.z * wd; sPos[o + 3] = px + v2.x * wd; sPos[o + 4] = py + v2.y * wd; sPos[o + 5] = pz + v2.z * wd;
           for (const e of [0, 3]) { sNor[o + e] = up.x; sNor[o + e + 1] = up.y; sNor[o + e + 2] = up.z; }
         } });
         sGeo.attributes.position.needsUpdate = true; sGeo.attributes.normal.needsUpdate = true;

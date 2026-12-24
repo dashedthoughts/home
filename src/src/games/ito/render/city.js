@@ -29,7 +29,7 @@ export function createCityView(city, scene, opts = {}) {
   const at = (x, z) => { const i = Math.max(0, Math.min(NC - 1, Math.floor(((x + HALF) / (2 * HALF)) * NC))), j = Math.max(0, Math.min(NC - 1, Math.floor(((z + HALF) / (2 * HALF)) * NC))); return chunks[i * NC + j]; };
   let uid = 4000;
   for (const b of city.boxes) b.tone = tone(b.col);
-  const fine = fineChunks(lean ? 130 : 190), leaf = leaves(keep, lean);
+  const fine = fineChunks(lean ? 80 : opts.plain ? 120 : 190), leaf = leaves(keep, lean);
   const bx = (x0, y0, z0, x1, y1, z1, col, o = {}) => at((x0 + x1) / 2, (z0 + z1) / 2).set({ col, id: o.id ?? uid++, ...o }).box(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), o.bottom, o.flat);
   const fx = (x0, y0, z0, x1, y1, z1, col, o = {}) => fine.at((x0 + x1) / 2, (z0 + z1) / 2).set({ col, id: o.id ?? uid++, ...o }).box(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), o.bottom, o.flat);
   const glows = { pts: [], cols: [], sizes: [], blink: [] };
@@ -209,8 +209,9 @@ export function createCityView(city, scene, opts = {}) {
     const a = rnd() * Math.PI * 2, r = 440 + rnd() * 640, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.abs(x) < HALF + 45 && Math.abs(z) < HALF + 45) continue;
     const w = 20 + rnd() * 40, d = 20 + rnd() * 40, h = 24 + rnd() * rnd() * 210, c = tone(mul(pick([[0.5, 0.42, 0.5], [0.42, 0.46, 0.56], [0.55, 0.46, 0.46]]), R(0.8, 1.15)));
-    far.set({ col: c, st: pick([0, 1, 2, 4]), lit: 0.6, seed: rnd() * 9, id: 2000 + k }).box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
-    if (rnd() < 0.4) far.set({ col: c, id: 2400 + k }).box(x - w / 4, h, z - d / 4, x + w / 4, h + 12, z + d / 4);
+    const seed = rnd() * 9, st = pick([0, 1, 2, 4]), crown = rnd() < 0.4; if (lean && k % 2) continue; // Low: every other one
+    far.set({ col: c, st, lit: 0.6, seed, id: 2000 + k }).box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
+    if (crown) far.set({ col: c, id: 2400 + k }).box(x - w / 4, h, z - d / 4, x + w / 4, h + 12, z + d / 4);
   }
   dressWalls(city, fine, rnd, (...a) => fx(...a));
   group.add(poles(city, fine, rnd, fx, keep, lines), washes(city, keep));
@@ -219,9 +220,12 @@ export function createCityView(city, scene, opts = {}) {
     const a = rnd() * Math.PI * 2, r = 380 + rnd() * rnd() * 760, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < HALF + 30 && Math.abs(z) < HALF + 30) continue;
     const w = 14 + rnd() * 34, d = 14 + rnd() * 34, h = 9 + rnd() * 26; far.set({ col: tone([0.45 + rnd() * 0.12, 0.42, 0.42]), st: pick([0, 1, 5, 6]), lit: 0.7, seed: rnd() * 9, id: 3000 + k }).box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
   }
-  const paint = keep(paintTextures(lean, opts.phone)), bMat = keep(buildingMaterial(paint, lean)), solid = [];
+  const paint = keep(paintTextures(lean, opts.phone)), bMat = keep(buildingMaterial(paint, opts.plain ?? lean)), solid = [];
   for (const c of [...chunks, far]) { const m = new THREE.Mesh(keep(c.geometry()), bMat); m.matrixAutoUpdate = false; if (c === far) { m.frustumCulled = false; m.renderOrder = 0.8; } else { m.geometry.computeBoundingBox(); solid.push(m); } group.add(m); }
 
+  // first only how far away everything solid is: after that no wall is painted that another one hides
+  const depth = keep(new THREE.ShaderMaterial({ colorWrite: false, vertexShader: 'invariant gl_Position; void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' }));
+  for (const c of solid) { const m = new THREE.Mesh(c.geometry, depth); m.matrixAutoUpdate = false; m.renderOrder = -1; group.add(m); }
   for (const m of fine.meshes(bMat, keep)) group.add(m);
 
   // ---------- ground ----------
