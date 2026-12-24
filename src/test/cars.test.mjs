@@ -1,16 +1,17 @@
 // The cars themselves, checked without a screen: sound geometry, a fair triangle bill, a seat for the driver, and a character each.
 //   node test/cars.test.mjs     VERBOSE=1 prints the measurements
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { createVehicle, buildCar, SPECS, SLOT } from '../src/game/render/vehicles.js';
+import { createVehicle, buildCar, shapes, SPECS, SLOT } from '../src/game/render/vehicles.js';
 import { SEATS } from '../src/game/render/cockpit.js';
 import { MARQUES } from '../src/game/render/marques.js';
 import { CARS, LIVERIES } from '../src/game/config.js';
-import { freshBody, stepBody, gearTop } from '../src/game/physics.js';
+import { U } from '../src/game/render/lib.js';
+import { freshBody, stepBody, gearTop, gripAt } from '../src/game/physics.js';
 import { lap, keysLap, EXPERT } from './hands.mjs';
+import * as STORE from '../src/lib/store.js';
 
-let n = 0, failed = 0; const NEW = Object.keys(MARQUES), LOCKED = 'vespera', FREE = NEW.filter((k) => k !== LOCKED), // LOCKED: the owner wants this one left exactly as it is, small flaws and all
+let n = 0, failed = 0; const NEW = Object.keys(MARQUES),
   STEP = 1 / 120, DEG = 180 / Math.PI;
 const check = (name, f) => { try { f(); n++; console.log(`ok ${name}`); } catch (e) { failed++; console.log(`FAILED ${name}\n    ${e.message}`); } };
 const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
@@ -24,8 +25,8 @@ const look = (kind, q) => { const v = createVehicle(kind, LIVERIES[0], { q }), b
 const SHOW = Object.fromEntries(['wedge', 'yoru', ...NEW].map((k) => [k, { near: look(k, 1), far: look(k, 0.5) }]));
 
 // a camera with no lens: which slot is seen first at every 4 mm, the car turned by yaw and nodded by pitch. Glass and the parts in skip are left out
-function shadow(v, yaw, pitch = 0, skip = []) {
-  const W = 720, H = 360, at = 0.004, slot = new Int8Array(W * H).fill(-1), depth = new Float32Array(W * H).fill(-99), turn = new THREE.Matrix4().makeRotationX(pitch).multiply(new THREE.Matrix4().makeRotationY(yaw)), p = new THREE.Vector3(), M = new THREE.Matrix4(); v.root.updateMatrixWorld(true);
+function shadow(v, yaw, pitch = 0, skip = [], W = 720, H = 360) {
+  const at = 0.004, slot = new Int8Array(W * H).fill(-1), depth = new Float32Array(W * H).fill(-99), turn = new THREE.Matrix4().makeRotationX(pitch).multiply(new THREE.Matrix4().makeRotationY(yaw)), p = new THREE.Vector3(), M = new THREE.Matrix4(); v.root.updateMatrixWorld(true);
   const put = (x, y, z) => { p.set(x, y - 0.6, z).applyMatrix4(turn); return [p.x / at + W / 2, p.y / at + H / 2, p.z]; };
   v.root.traverse((m) => { if (!m.isMesh || m.material === v.glass || skip.includes(m)) return; const P = m.geometry.attributes.position, S = m.geometry.attributes.aS, I = m.geometry.index.array, q = []; M.copy(m.matrixWorld);
     for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(M); q.push(put(p.x, p.y, p.z)); }
@@ -39,30 +40,79 @@ function scraps({ W, H, slot, depth }, want, near, under = 90) { // near = only 
   const seen = new Uint8Array(W * H), found = []; for (let k = 0; k < W * H; k++) { if (seen[k] || slot[k] !== want || depth[k] < near) continue; const q = [k]; seen[k] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, W, -W]) { const o = q[i] + d; if (o >= 0 && o < W * H && !seen[o] && slot[o] === want) { seen[o] = 1; q.push(o); } } if (q.length > 5 && q.length < under) { found.push(q.length); say(`${q.length} at`, ((k % W - W / 2) * 0.004).toFixed(3), (((k / W | 0) - H / 2) * 0.004 + 0.6).toFixed(3)); } } return found;
 }
 
-// VESPERA 12 is locked by the owner. "Leave it and just do not change anything at all for that." If this fails, the car has changed: put it back.
-// Do not store new prints to make it pass. They were taken from the car as it stood at commit 8c95259, to a hundredth of a millimetre.
-const PRINT = { // quality: [points in the body, body and glass, the whole car on its wheels]
-  1: [23216, 'de8a11a7548c17c4', 'aa09b6d6996e4cbd'], 0.75: [21925, 'c3a63898e341d6a9', '425869381c417424'], 0.5: [8367, 'f1a0c8124ef39683', '309e0d0f4e28778f'],
-  0.45: [8285, 'f309ec2ec0ba11a8', '2dfed028a4cf026e'], 0.3: [5682, '7e429f510a0be3ae', '71053b3f71823b35'],
-};
+// VESPERA 12: on 23 December the owner asked for a new look, so its shape is free: it passes the same checks as every other car, and further down one of its own. How it DRIVES stays
+// locked, as do its wheels and the driver's seat. If this fails, a driving number has changed: put it back.
 const DRIVE = { name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.',
   top: 85, accel: 19.6, grip: 24.6, brake: 31, turn: 0.92, charge: 0.95, tough: 0.9, mass: 1.5, w: 2.06, l: 4.46, engine: [0.6, 0.86, 1.2, 1],
   wb: 2.55, front: 0.43, shift: 0.18, turnInertia: 2, lock: 0.56, gripF: 1.05, gripR: 1.055, barF: 0.1, barR: 0.07, peakF: 0.18, peakR: 0.115, fallF: 1.45, fallR: 1.36, rwd: 1, power: 0.92, bias: 0.6, counter: 1, caster: 0.45, calm: 1.25, fin: 11, wide: 0.38, soft: 0.04,
   stats: { SPEED: 0.95, LAUNCH: 0.7, GRIP: 0.86, SLIDE: 0.62 },
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1, roof: 1, sq: 0.45, hood: 0.98 } };
-function print(o) { const h = createHash('sha256'), num = (a) => { h.update(Buffer.from(Int32Array.from(a, (x) => Math.round(x * 1e5 + 0.137)).buffer)); }, geo = (g) => { for (const k of ['position', 'normal', 'aS']) num(g.attributes[k].array); h.update(Buffer.from(Int32Array.from(g.index.array).buffer)); };
-  for (const g of o.geos) geo(g); num(o.nums); return h.digest('hex').slice(0, 16); }
-const tell = (G) => [G.wr, G.tw, G.L, G.W, ...G.wheels.flat(), ...[G.lamps.head, G.lamps.tail, G.lamps.pipe].flatMap((l) => [l.length, ...l.flat()])];
-check('VESPERA 12 is the car the owner locked: every point, wheel, lamp, seat and number', () => {
-  const got = {}; for (const q of [1, 0.75, 0.5, 0.45, 0.3]) { const G = buildCar(SPECS.vespera, q), v = createVehicle('vespera', LIVERIES[0], { q }), geos = [], at = []; assert.equal(G.aero, null); v.root.updateMatrixWorld(true); v.root.traverse((m) => { at.push(...m.matrixWorld.elements); if (m.isMesh && m.geometry.attributes.aS) geos.push(m.geometry); }); assert.ok(geos.length >= 6); got[q] = [G.body.attributes.position.count, print({ geos: [G.body, G.glass], nums: tell(G) }), print({ geos, nums: at })]; }
-  say('print', JSON.stringify(got)); assert.deepEqual(got, PRINT); assert.deepEqual({ ...CARS.vespera, seat: SEATS.vespera }, DRIVE);
+check('VESPERA 12 drives as the owner locked it: every number, where its wheels stand, and the seat', () => {
+  assert.deepEqual({ ...CARS.vespera, seat: SEATS.vespera }, DRIVE);
+  const G = buildCar(SPECS.vespera, 1); assert.deepEqual(G.wheels.map((w) => w.map((x) => +x.toFixed(4))), [[-0.7775, 0.305, -1.29, -1, 0.225, 0], [0.7775, 0.305, -1.29, 1, 0.225, 0], [-0.845, 0.34, 1.26, -1, 0.33, 0], [0.845, 0.34, 1.26, 1, 0.33, 0]]); assert.equal(+G.W.toFixed(4), 1.032);
+});
+// The bill as it stood before the redraws of 23 December (all of VESPERA 12, the front of TENRAI HX): a new look may cost up to 15 percent more, no further
+const BILL = { vespera: { 1: 40152, 0.75: 36556, 0.6: 16624, 0.5: 14954, 0.45: 14406, 0.3: 9060 }, tenrai: { 1: 46572, 0.75: 43376, 0.6: 18390, 0.5: 15144, 0.45: 14732, 0.3: 9338 } };
+check('the two redrawn cars cost at most 15 percent more triangles than the ones they replaced, at any distance, and no more pieces', () => {
+  /* the moving wing is a piece, and near by its legs are another */ for (const [k, bill] of Object.entries(BILL)) for (const [q, was] of Object.entries(bill)) { const o = look(k, +q), now = o.tris; let parts = 0; o.v.root.traverse((m) => { if (m.isMesh) parts++; }); say(k, q, now, 'was', was, 'pieces', parts); assert.ok(now <= was * 1.15, `${k} ${q}: ${now}, was ${was}`); assert.ok(parts <= (+q > 0.7 ? 10 : 6) + (k === 'tenrai' ? (o.v.root.getObjectByName('legs') ? 2 : 1) : 0), `${k} ${q}: ${parts} pieces`); }
+});
+// what makes VESPERA 12 itself, measured on the finished shape and not on the numbers that drew it: from the side, from above, from behind
+check('VESPERA 12 keeps its signature: five strakes, wide hips, a low flat nose, a blind across the tail', () => {
+  for (const d of ['near', 'far']) { const v = SHOW.vespera[d].v, side = shadow(v, -Math.PI / 2, 0, [], 1240), back = shadow(v, 0), at = (P, x, y) => P.slot[Math.round((y - 0.6) / 0.004 + P.H / 2) * P.W + Math.round(x / 0.004 + P.W / 2)], wide = (z) => { const y0 = Math.round((0.55 - 0.6) / 0.004 + side.H / 2); let m = 0; for (let y = y0 - 60; y < y0 + 60; y++) m = Math.max(m, side.depth[y * side.W + Math.round(-z / 0.004 + side.W / 2)]); return m; }, tall = (z) => { let y = side.H - 1; while (side.slot[y * side.W + Math.round(-z / 0.004 + side.W / 2)] < 0) y--; return (y - side.H / 2) * 0.004 + 0.6; };
+    for (const z of [-0.5, 0, 0.5, 0.7]) { /* a strake = paint with black under it and over it */ let runs = 0, was = SLOT.PAINT, black = false; for (let y = 0.31; y < 0.76; y += 0.004) { const s = at(side, -z, y); if (s !== SLOT.PAINT && was === SLOT.PAINT) { if (black) runs++; black = true; } was = s; } say(d, z, 'strakes', runs); assert.ok(runs === 5, `${d}: ${runs} strakes at ${z}`); }
+    assert.ok(wide(1.2) - wide(-0.6) > 0.11, `the hips stand out ${(wide(1.2) - wide(-0.6)).toFixed(3)} beyond the door`); assert.ok(tall(-2.0) < 0.62 && tall(-1.3) < 0.76, 'the nose is low'); assert.ok(tall(0.2) > 1.05 && tall(0.2) < 1.13, 'and so is the roof');
+    assert.ok(tall(1.2) > tall(1.7) && tall(1.7) > tall(2.1) && tall(2.1) > 0.8, 'the sails run down to a cut off tail');
+    let red = 0, paint = 0; for (let x = -0.85; x < 0.85; x += 0.01) for (let y = 0.54; y < 0.74; y += 0.004) { const s = at(back, x, y); red += s === SLOT.TAIL; paint += s === SLOT.PAINT; } assert.ok(red > 1500, `lamps behind the blind: ${red}`); assert.equal(paint, 0, 'no paint in the blind'); }
+});
+check('VESPERA 12 shuts its lamps flush in the bonnet, and stands them up at night', () => {
+  const L = U.uHeadI.value, v = createVehicle('vespera', LIVERIES[0], { q: 0.95 }), nose = () => { const p = shadow(v, -Math.PI / 2, 0, [], 1240); let y = p.H - 1; while (p.slot[y * p.W + Math.round(1.87 / 0.004 + p.W / 2)] < 0) y--; return (y - p.H / 2) * 0.004 + 0.6; };
+  U.uHeadI.value = 0; v.pose(0, 0, 0, 0, 0); const shut = nose(), low = v.lamps.head[0][1]; assert.equal(v.lamps.halo, 0, 'a lamp shut in the bonnet throws no light over the nose'); U.uHeadI.value = 1; let n_ = 0; while (n_ < 120 && nose() < shut + 0.05) { for (let i = 0; i < 6; i++) v.air(20, 0, STEP); n_ += 6; } for (let i = 0; i < 90; i++) v.air(20, 0, STEP); const up = nose(); assert.ok(v.lamps.halo > 0.3, 'and has its glow when it stands'); U.uHeadI.value = 0; v.pose(0, 0, 0, 0, 0); const again = nose(); U.uHeadI.value = L;
+  { const P = v.body?.geometry?.attributes.position || (() => { let g; v.root.traverse((m) => { if (!g && m.isMesh && m.geometry.attributes.position.updateRanges.length) g = m.geometry; }); return g.attributes.position; })(), was = P.array.slice(), sent = (i) => P.updateRanges.some((r) => i >= r.start && i < r.start + r.count); // what the card is told must be all that moved, on both sides
+    P.clearUpdateRanges(); U.uHeadI.value = 1; for (let i = 0; i < 90; i++) v.air(20, 0, STEP); let moved = 0, left = 0, right = 0; for (let i = 0; i < was.length; i++) if (was[i] !== P.array[i]) { moved++; assert.ok(sent(i), 'a lid moved and the card was not told'); const x = P.array[i - i % 3]; if (x < 0) left++; else right++; } U.uHeadI.value = 0; v.pose(0, 0, 0, 0, 0); U.uHeadI.value = L; assert.ok(moved > 100 && left > 50 && right > 50, `${left} and ${right} points moved`); say('points moved', left, right); }
+  say('shut', shut.toFixed(3), 'up', up.toFixed(3), 'after', n_); assert.ok(up - shut > 0.07 && up - shut < 0.13, `they rise ${(up - shut).toFixed(3)}`); assert.ok(n_ > 6 && n_ < 90, 'in a moment, not at once'); assert.ok(Math.abs(again - shut) < 0.005, 'and lie down again'); assert.ok(v.lamps.head[0][1] === low);
+});
+check('TENRAI HX: the air has a way in and a way out, and the nose is low', () => {
+  for (const d of ['near', 'far']) { const v = SHOW.tenrai[d].v, front = shadow(v, Math.PI), top = shadow(v, 0, Math.PI / 2, [], 720, 1240), black = (P, x0, x1, y0, y1) => { let n_ = 0, all = 0; for (let x = x0; x < x1; x += 0.01) for (let y = y0; y < y1; y += 0.01) { all++; n_ += [SLOT.RUBBER, SLOT.TRIM].includes(P.slot[Math.round(y / 0.004 + P.H / 2) * P.W + Math.round(x / 0.004 + P.W / 2)]); } return n_ / all; };
+    const hood = (x, z) => { const p = top.put(x, 0.6, z); return [p[0], p[1]]; }, seen = (x, z) => { const [X, Y] = hood(x, z); return top.slot[Math.round(Y) * top.W + Math.round(X)]; };
+    say(d, 'mouth', black(front, -0.3, 0.3, 0.2 - 0.6, 0.26 - 0.6), 'ducts', black(front, 0.5, 0.62, 0.17 - 0.6, 0.22 - 0.6)); assert.ok(black(front, -0.3, 0.3, 0.19 - 0.6, 0.26 - 0.6) > 0.9, 'the middle mouth'); for (const s of [-1, 1]) assert.ok(black(front, Math.min(s * 0.5, s * 0.62), Math.max(s * 0.5, s * 0.62), 0.17 - 0.6, 0.22 - 0.6) > 0.9, 'a duct at each corner');
+    for (const x of [-0.25, -0.12, 0.12, 0.25]) assert.ok([SLOT.RUBBER, SLOT.TRIM].includes(seen(x, -1.78)), `the slot in the bonnet at ${x}`); assert.equal(seen(0, -1.78), SLOT.PAINT, 'parted by a spine'); const side = shadow(v, -Math.PI / 2, 0, [], 1240), vent = side.slot[Math.round((0.4 - 0.6) / 0.004 + side.H / 2) * side.W + Math.round(0.9 / 0.004 + side.W / 2)]; assert.ok([SLOT.RUBBER, SLOT.TRIM].includes(vent), 'and one behind the wheel'); }
+});
+// SKADI V8, measured on the finished shape: near and far, so it is itself in a race as well as in the garage
+check('SKADI V8 is one drop of glass on a low, short body: no painted pillar in the visor, the roof floating on black, one line down to the tail', () => {
+  const DARK = [SLOT.RUBBER, SLOT.TRIM];
+  for (const d of ['near', 'far']) { const v = SHOW.skadi[d].v, G = SHOW.skadi[d], side = shadow(v, -Math.PI / 2, 0, [], 1240), front = shadow(v, Math.PI), back = shadow(v, 0), top = shadow(v, 0, Math.PI / 2, [], 720, 1240);
+    const px = (P, x, y) => Math.round((y - 0.6) / 0.004 + P.H / 2) * P.W + Math.round(x / 0.004 + P.W / 2), at = (P, x, y) => P.slot[px(P, x, y)], tall = (z) => { let y = side.H - 1; while (side.slot[y * side.W + Math.round(-z / 0.004 + side.W / 2)] < 0) y--; return (y - side.H / 2) * 0.004 + 0.6; }, wide = (y, z) => side.depth[px(side, -z, y)];
+    // proportion: length, height, the cabin well forward, hardly anything in front of the wheel
+    assert.ok(G.box[5] - G.box[2] < 4.6 && G.box[4] < 1.16, `${d}: ${(G.box[5] - G.box[2]).toFixed(2)} long, ${G.box[4].toFixed(2)} high`); assert.ok(SPECS.skadi.zf - SPECS.skadi.arch - G.box[2] < 0.6, 'almost no overhang in front');
+    let peak = -9, best = 0; for (let z = -1.2; z < 1.6; z += 0.02) if (tall(z) > best) { best = tall(z); peak = z; } assert.ok(peak < 0.45, `the highest point is forward: ${peak}`); for (let z = 0.5, was = tall(0.4); z < 1.7; z += 0.1) { const y = tall(z); assert.ok(y < was + 0.002 && was - y < 0.05, `${d}: a step in the line at ${z.toFixed(1)}`); was = y; }
+    // the visor from the front: no paint between the roof and the bonnet, from pillar to pillar
+    let paint = 0; for (let x = -0.5; x <= 0.5; x += 0.02) for (let y = 0.82; y < 0.96; y += 0.01) if (at(front, x, y) === SLOT.PAINT) { const p = front.depth[px(front, x, y)]; if (p > 0.35) paint++; } assert.equal(paint, 0, `${d}: paint in the visor`);
+    const seen = (x, z) => { const p = top.put(x, 0.6, z); return top.slot[Math.round(p[1]) * top.W + Math.round(p[0])]; }; assert.equal(seen(0, 0.2), SLOT.PAINT, 'a roof panel'); for (const z of [-0.18, 0.57]) assert.ok(DARK.includes(seen(0, z)), `${d}: and black before and behind it, at ${z}`);
+    // the flank: the skin sinks from the door on, and the wing stands over the end of it. Air in at the front, out through the bonnet, the arches and the tail
+    assert.ok(wide(0.5, -0.3) - wide(0.5, 0.45) > 0.05, `${d}: the door leads it in`); assert.ok(DARK.includes(at(side, -0.55, 0.5)), 'the intake is open'); assert.ok(wide(0.5, 0.8) - wide(0.5, 0.6) > 0.12, `${d}: and the edge of the wing stands over it: ${(wide(0.5, 0.8) - wide(0.5, 0.6)).toFixed(3)}`); assert.equal(at(side, -0.8, 0.5), SLOT.PAINT);
+    for (const x of [-0.75, -0.3, 0, 0.3, 0.75]) assert.ok(DARK.includes(at(front, x, 0.29)), `${d}: the mouth at ${x}`); for (const x of [-0.8, -0.74, -0.68, 0.68, 0.74, 0.8]) for (const y of [0.18, 0.22, 0.26, 0.3]) assert.ok(DARK.includes(at(front, x, y)), `${d}: paint in the corner duct at ${x}, ${y}`); assert.ok(DARK.includes(seen(0.25, -1.5)) && DARK.includes(seen(-0.25, -1.5)), `${d}: the way out in the bonnet`); assert.equal(seen(0, -1.5), SLOT.PAINT);
+    // the lamps: in front only in the two almonds, behind one ring a side in a black band
+    let red = [0, 0], stray = 0; for (let x = -0.95; x < 0.95; x += 0.006) for (let y = 0.4; y < 0.9; y += 0.006) if (at(back, x, y) === SLOT.TAIL) { if (Math.abs(x) > 0.3 && y > 0.58 && y < 0.8) red[x > 0 ? 1 : 0]++; else stray++; } say(d, 'red', red, 'stray', stray, 'peak', peak.toFixed(2)); assert.ok(red[0] > 40 && Math.abs(red[0] - red[1]) < red[0] * 0.2 && !stray); for (const x of [-0.25, 0.25]) assert.ok(DARK.includes(at(back, x, 0.68)), 'in a black band');
+    assert.ok(v.wheels.every((w) => w.front || w.tw > v.wheels.find((q) => q.front).tw + 0.05), 'wider wheels at the back'); }
+});
+check('SKADI V8 costs no more than the heaviest of the cars that were there, at any distance, and no more pieces', () => {
+  for (const q of [1, 0.75, 0.6, 0.5, 0.45, 0.3]) { const o = look('skadi', q), most = Math.max(...['wedge', 'yoru', 'vespera', 'tenrai', 'ryusei'].map((k) => look(k, q).tris)); let parts = 0; o.v.root.traverse((m) => { if (m.isMesh) parts++; }); say(q, o.tris, 'of', most, 'pieces', parts); assert.ok(o.tris <= most, `${q}: ${o.tris} of ${most}`); assert.ok(parts <= (q > 0.7 ? 10 : 6), `${q}: ${parts} pieces`); }
+});
+check('a saved game with a car that has left opens on another, and its laps and ghosts go along', () => {
+  const box = new Map(), was = globalThis.localStorage; globalThis.localStorage = { get length() { return box.size; }, key: (i) => [...box.keys()][i], getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+  const put = (k, v) => box.set(`nc2:${k}`, JSON.stringify(v)); put('redline', { v: 2, car: 'hibari', livery: 3 }); put('best:rl:lap:hibari', { t: 100, splits: [1] }); put('best:rl:lap:yoru', { t: 101 }); put('best:rl:ghost2:tokyo:hibari', { t: 180, rec: [1, 2] }); put('best:rl:lap:suzuka:hibari', { t: 110 }); put('best:rl:lap:suzuka:yoru', { t: 105 });
+  const { getRaceConfig, getBestBy } = STORE, c = getRaceConfig(); assert.equal(c.car, 'yoru'); assert.equal(c.livery, 3); assert.deepEqual([getBestBy('rl:lap:yoru').t, getBestBy('rl:ghost2:tokyo:yoru').rec.length, getBestBy('rl:lap:suzuka:yoru').t], [100, 2, 105]); assert.ok(![...box.keys()].some((k) => k.includes('hibari')), 'nothing left behind'); put('redline', { v: 2, car: 'nobody' }); assert.equal(getRaceConfig().car, 'wedge'); globalThis.localStorage = was;
+});
+check('a car made a panel at a time, behind the menu, is the same car to the last point', () => {
+  for (const [k, q] of [['wedge', 0.55], ['tenrai', 0.95]]) { let n = 0; for (const _ of shapes(k, q)) { void _; n++; } assert.ok(n > 40, `${k} in ${n} pieces`);
+    const a = createVehicle(k, LIVERIES[0], { q }).body.children[0].geometry, b = buildCar(SPECS[k], q).body; for (const n_ of ['position', 'normal', 'aS']) assert.deepEqual(a.attributes[n_].array, b.attributes[n_].array); assert.deepEqual(a.index.array, b.index.array); }
 });
 check('the black panels at the back lie on the paint, whole: no scraps of body colour come through', () => {
-  const torn = []; for (const k of FREE) for (const d of ['near', 'far']) { const bits = scraps(shadow(SHOW[k][d].v, 0), SLOT.PAINT, SPECS[k].L / 2 - 0.02); if (bits.length) torn.push(`${k} ${d}: ${bits}`); } say('scraps', torn.join('; ') || 'none'); assert.deepEqual(torn, []);
+  const torn = []; for (const k of NEW) for (const d of ['near', 'far']) { const bits = scraps(shadow(SHOW[k][d].v, 0), SLOT.PAINT, SPECS[k].L / 2 - 0.02); if (bits.length) torn.push(`${k} ${d}: ${bits}`); } say('scraps', torn.join('; ') || 'none'); assert.deepEqual(torn, []);
 });
 // a hit is bad when it is nothing at all, or paint, seat or metal more than a hand's width in: nearer than that is the arch's own edge
 check('nobody can see into a car through its wheel arches', () => {
-  const open = []; for (const k of Object.keys(SHOW).filter((q) => q !== LOCKED)) for (const d of ['near', 'far']) for (const yaw of [-Math.PI / 2 - 0.8, -Math.PI / 2, -Math.PI / 2 + 0.8]) for (const pitch of [0, -0.1]) { const v = SHOW[k][d].v, s = SPECS[k], hubs = []; for (const w of v.wheels) w.hub.traverse((m) => hubs.push(m)); const pic = shadow(v, yaw, pitch, hubs); let bad = 0, n_ = 0; const what = new Set();
+  const open = []; for (const k of Object.keys(SHOW)) for (const d of ['near', 'far']) for (const yaw of [-Math.PI / 2 - 0.8, -Math.PI / 2, -Math.PI / 2 + 0.8]) for (const pitch of [0, -0.1]) { const v = SHOW[k][d].v, s = SPECS[k], hubs = []; for (const w of v.wheels) w.hub.traverse((m) => hubs.push(m)); const pic = shadow(v, yaw, pitch, hubs); let bad = 0, n_ = 0; const what = new Set();
     for (const w of v.wheels.filter((q) => q.sg > 0)) { const A = (w.front ? s.arch : s.archR || s.arch) - 0.02, z0 = w.hub.position.z, x = w.hub.position.x + w.tw / 2; for (let a = 0.05; a < Math.PI; a += 0.1) for (let r = 0.12; r < 1; r += 0.12) { const [X, Y, Z] = pic.put(x, w.y + Math.sin(a) * A * r, z0 + Math.cos(a) * A * r), i = Math.round(Y) * pic.W + Math.round(X); if (pic.depth[i] > Z) continue; n_++; if (![SLOT.RUBBER, SLOT.TRIM].includes(pic.slot[i]) && (pic.slot[i] < 0 || Z - pic.depth[i] > 0.25)) { bad++; what.add(pic.slot[i]); } } }
     assert.ok(n_ > 100); if (bad > n_ * 0.006) open.push(`${k} ${d} ${yaw.toFixed(1)} ${pitch}: ${bad} of ${n_}, slots ${[...what]}`); } say('open arches', open.join('; ') || 'none'); assert.deepEqual(open, []);
 });
@@ -80,17 +130,19 @@ check('every vehicle in the garage has a shape and a seat the cabin can use', ()
 });
 check('the active wing lifts with speed, stands up on the brakes and lies down again', () => {
   const v = SHOW.tenrai.near.v, at = (V, b) => { for (let i = 0; i < 240; i++) v.air(V, b, STEP); return [v.wing.position.y, v.wing.rotation.x]; }; const rest = at(0, 0), fast = at(70, 0), stop = at(70, 1), back = at(0, 0);
-  assert.ok(fast[0] > rest[0] + 0.03, 'it stays down'); assert.ok(Math.abs(stop[1]) > Math.abs(fast[1]) + 0.15, 'it does not brake'); assert.ok(Math.abs(back[0] - rest[0]) < 0.01 && Math.abs(back[1] - rest[1]) < 0.02);
+  assert.ok(fast[0] > rest[0] + 0.03, 'it stays down'); assert.ok(Math.abs(stop[1]) > Math.abs(fast[1]) + 0.15, 'it does not brake'); assert.ok(stop[1] < -0.8, 'an air brake faces the wind: its back edge goes up, not its front'); for (let i = 0, a = back[1]; i < 90; i++) { v.air(60, i > 30 && i < 60 ? 1 : 0, STEP); assert.ok(Math.abs(v.wing.rotation.x - a) < 0.25, 'it snaps'); a = v.wing.rotation.x; } assert.ok(Math.abs(back[0] - rest[0]) < 0.01 && Math.abs(back[1] - rest[1]) < 0.02);
 });
 check('each one drives like itself', () => {
   const roll = (k, V) => { const b = freshBody(CARS[k]); b.V = V; b.throttle = 0.4; while (b.gear < 6 && V > gearTop(CARS[k], b.gear) * 0.95) b.gear++; return b; };
   const run = (k, V, T, f) => { const b = roll(k, V); let slide = 0; for (let t = 0; t < T; t += STEP) { stepBody(b, press(f(t)), env, STEP, {}); slide = Math.max(slide, Math.abs(b.beta) * DEG); } return { V: b.V, slide }; };
   const M = {}; for (const k of NEW) M[k] = { launch: run(k, 0, 1, () => ({ throttle: 1 })).V, two: run(k, 0, 4, () => ({ throttle: 1 })).V, top: run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6, lift: run(k, 35, 2, (t) => ({ steer: 1, throttle: t < 0.8 ? 0.5 : 0 })).slide, power: run(k, 25, 3, () => ({ steer: 1, throttle: 1 })).slide }, say(k, JSON.stringify(M[k], (q, v) => (typeof v === 'number' ? +v.toFixed(1) : v)));
   assert.ok(NEW.every((k) => k === 'tenrai' || M[k].launch < M.tenrai.launch - 1), 'the hybrid leaves first'); assert.ok(M.ryusei.launch < M.tenrai.launch && M.ryusei.two / M.ryusei.launch > 1.1 * M.tenrai.two / M.tenrai.launch, 'the turbos arrive late');
-  assert.ok(M.hibari.top < M.ryusei.top - 15 && M.ryusei.top < M.vespera.top, 'the saloon is the slow one'); assert.ok(M.hibari.power > 20 && M.hibari.power > M.ryusei.power + 10, 'and slides on the throttle alone'); assert.ok(M.vespera.lift > M.tenrai.lift + 6, 'lift in the wedge and the tail comes round');
+  for (const [k, c] of Object.entries(CARS)) if (k !== 'skadi' && !c.bike) { assert.ok(run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6 < M.skadi.top - 5, `${k} is as fast as the northern one`); for (let g = 1; g <= 6; g++) assert.ok(gearTop(c, g) < gearTop(CARS.skadi, g) - 2, `${k}: gear ${g} is as long`); }
+  assert.ok(M.skadi.launch < M.tenrai.launch - 5 && M.skadi.two > M.ryusei.two && M.skadi.two > M.vespera.two, 'it builds first, and then it shoves'); const out = (k, throttle) => run(k, 12, 3, () => ({ steer: 1, throttle })).slide; say('out of a slow corner, flat and on half', NEW.map((k) => `${k} ${out(k, 1).toFixed(1)} ${out(k, 0.5).toFixed(1)}`).join('  '));
+  assert.ok(out('skadi', 1) > 6 && out('skadi', 1) < 45 && out('skadi', 1) > out('vespera', 1) + 2 && out('skadi', 0.5) < out('skadi', 1) - 2, 'out of a slow one it wants a careful right foot, and thanks you for it'); assert.ok(gripAt(CARS.skadi, 70, env) - gripAt(CARS.skadi, 0, env) > 1.6 * (gripAt(CARS.vespera, 70, env) - gripAt(CARS.vespera, 0, env)), 'the air holds it down'); assert.ok(M.vespera.lift > M.tenrai.lift + 6, 'lift in the wedge and the tail comes round');
 });
 check('no one car wins everywhere: the quick ones are close on every map, and the maps have different winners', () => {
-  const QUICK = ['tenrai', 'vespera', 'ryusei'], first = {};
+  const QUICK = ['tenrai', 'vespera', 'ryusei', 'skadi'], first = {};
   for (const map of ['kite', 'tokyo']) { const all = {}; for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) { const t = QUICK.map((c) => drive(map, c)); all[who] = t; say(map, who, QUICK.map((c, i) => `${c} ${t[i].toFixed(1)}`).join('  ')); assert.ok(Math.max(...t) - Math.min(...t) < 0.015 * Math.min(...t), `${map}, ${who}: ${t.map((x) => x.toFixed(1))}`); }
     first[map] = [all.expert, all.keys].map((t) => QUICK[t.indexOf(Math.min(...t))]); }
   say('first, expert then keys', JSON.stringify(first)); assert.notEqual(first.kite[0], first.tokyo[0]); assert.ok(new Set([...first.kite, ...first.tokyo]).size > 1, 'one car wins everything');

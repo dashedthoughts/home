@@ -20,7 +20,7 @@ export function createWarm(renderer, scene, camera) {
   const NAME = (o, m) => `${m.id}|${o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0}|${o.isPoints ? 1 : 0}`; // what makes the same material need another shader
   function meet(o) {
     const m = o.material; if (of.get(o) === m) return; of.set(o, m); let ok = true;
-    for (const x of matsOf(o)) { const n = NAME(o, x); let k = kinds.get(n); if (!k) { kinds.set(n, (k = { m: x, o, state: 0, prog: null, held: [] })); if (eager) send([k]); } if (k.state < 2) { ok = false; k.held.push(o); } }
+    for (const x of matsOf(o)) { const n = NAME(o, x); let k = kinds.get(n); if (!k) { kinds.set(n, (k = { m: x, o, state: 0, prog: null, held: [] })); if (eager || o.userData.now) send([k]); } if (k.state < 2) { ok = false; k.held.push(o); } }
     o.layers.mask = ok ? 1 : 0;
   }
   const meetAll = () => scene.traverse((o) => { if (drawn(o)) meet(o); });
@@ -31,7 +31,7 @@ export function createWarm(renderer, scene, camera) {
   }
   function settle() {
     if (!waiting.length) return true;
-    waiting = waiting.filter((k) => { if (!k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); k.state = 2; for (const o of k.held) if (matsOf(o).every((m) => (kinds.get(NAME(o, m))?.state ?? 0) === 2)) o.layers.mask = 1; k.held = []; k.o = k.m = null; return false; });
+    waiting = waiting.filter((k) => { if (k.prog.program) { if (!k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; for (const o of k.held) if (matsOf(o).every((m) => (kinds.get(NAME(o, m))?.state ?? 0) === 2)) o.layers.mask = 1; k.held = []; k.o = k.m = null; return false; });
     return !waiting.length;
   }
   const rest = () => { const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };
