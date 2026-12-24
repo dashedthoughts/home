@@ -350,8 +350,8 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
     m.box(0, ys(-0.4 + sz) - 0.02, -0.5 + sz, S.visor || bare ? 0.94 : 1.2, 0.1, 0.4, CLOTH, { rx: 0.1 }); // under a visor the dash is as narrow as the glass over it
     const st = 0.36, su = S.seatUp || 0, at = (p) => p.map(([x, y, z, a, b]) => [x + st - 0.36, y + su, z + sz, a, b]);
     for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE, 10, 8, 0.7); }
-    m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05, -0.26 + sz), RUBBER);
-    if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, 0.72, 0.42, 0.23, 0.13], [0.36, y - 0.14 - su, 0.42, 0.09, 0.08]]), CLOTH, 6, 8); m.ball(st, y, 0.38 + sz, 0.125, 0.135, 0.15, PAINT, 12, 9); m.ball(st, y + 0.005, 0.345 + sz, 0.112, 0.07, 0.13, LENS, 12, 7); const w = ys(sz) + 0.08 - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
+    m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05 + (S.helm || 0), -0.26 + sz), RUBBER);
+    if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, 0.72, 0.42, 0.23, 0.13], [0.36, y - 0.14 - su, 0.42, 0.09, 0.08]]), CLOTH, 6, 8); m.ball(st, y, 0.38 + sz, 0.125, 0.135, 0.15, PAINT, 12, 9); m.ball(st, y + 0.005, 0.345 + sz, 0.112, 0.07, 0.13, LENS, 12, 7); const w = ys(sz) + 0.08 + (S.helm || 0) - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
   }
   // mirrors
   if (!S.mirrors) m.mirrorX(() => { const z = S.screen[0] + (S.style === 'gt' ? 0.62 : 0.42), y = ys(z) + 0.14, x = hw(z) + 0.07; m.ball(x, y, z, 0.105, 0.062, 0.075, PAINT, hi ? 14 : 8, hi ? 9 : 5); m.box(x, y, z + 0.055, 0.16, 0.08, 0.02, LENS); m.box(x - 0.1, y - 0.06, z, 0.18, 0.025, 0.05, TRIM, { rz: 0.5 }); });
@@ -651,6 +651,8 @@ function lift(G, k) {
 const cache = {};
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
 const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
+/** is this form of a car made already? */
+export const made = (kind, q = 1, police = false) => kind === 'bike' || !!cache[carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
   if (kind === 'bike') { once(`bike${q}`, () => buildBike(q)); return; }

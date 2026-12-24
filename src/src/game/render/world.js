@@ -9,7 +9,8 @@ import { lampAt, lampGap } from './track3d.js';
 import { lampsNear } from './pass/lamps.js';
 import { stand, tilt } from './stand.js';
 import { createPlace } from './place.js';
-import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, shapes, SLOT } from './vehicles.js';
+import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, shapes, made, SLOT } from './vehicles.js';
+const FAR_Q = 0.5; // the far form: the one the rivals wear
 import { createCockpit, neonAt } from './cockpit.js';
 import { createGlows, createSmoke, createSparks, createSkids, ground } from './fx.js';
 import { createRain } from './rain.js';
@@ -45,9 +46,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
   const paintOf = () => LIVERIES[cfg.livery] || LIVERIES[0];
   let me = null;
-  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
+  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) sharpen(Infinity); /* the cabin takes its bonnet from the body: the near one */ if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
   let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
-  function makePlayer() { if (me) { scene.remove(me.root); me.dispose(); } me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q: 1 }); me.root.traverse((o) => { o.userData.now = true; }); add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
+  // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
+  let fine = null;
+  function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', near = made(kind, 1); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = shapes(kind, 1), car = cfg.car; fine = (ms) => { const t0 = performance.now(); do if (work.next().done) { if (car === cfg.car) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } while (performance.now() - t0 < ms); return false; }; }
+  /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
+  const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
   const cabin = bare ? null : createCockpit(renderer); let seated = false, unit = 'kmh', radio = null;
@@ -210,7 +216,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
     me.mat.uniforms.uFuzz.value = mode === 'bonnet' || mode === 'cockpit' ? 2 : me.spec?.calm ? 1 : 0; // close over your own paint a sharp grid of windows is noise, and so it is on a car of thin crests (calm)
     if (mode === 'cockpit' && seated) { // from the seat: the head leans away from the bend, looks into it, and into a slide
-      const sp = clamp(V / 62, 0, 1.2), f = (fx.full ? 57 + 8 * Math.pow(sp, 1.5) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
+      const sp = clamp(V / 62, 0, 1.2), f = (fx.full ? 57 + 8 * Math.pow(sp, 1.5) + (B.boosting ? 4 : 0) : 60) + (me.bike ? 4 : 0); cam.fov += (f - cam.fov) * (cam.first ? 1 : ease(4, dt)); if (fine) sharpen(Infinity); cabin.fit(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf());
       if (cam.first) { cam.slid = 0; cam.hitT = -9; } else if (clock - (cam.hitT ?? -9) > 0.4) cam.slid += clamp(clamp(B.beta, -0.35, 0.35) * 0.62 * Math.min(1, V / 12) - cam.slid, -dt, dt); // a driver looks into a slide; he does not spin his head round in a crash
       cabin.look(camera, me, B, cam.look * 0.9 - (cam.slid || 0), dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.6) * 0.01 : 0, first: cam.first, t: clock });
       cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); return;
@@ -259,6 +265,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   function update(sim, dt, fx) {
+    if (fine) sharpen(fx.view === 'showroom' ? 0 : 3); // on a page with no garage behind it nobody else asks for the near form
     const S = sim.S; place.whole(fx.view !== 'showroom', !fx.peek); clock += dt; U.uTime.value += dt; slowed = fx.pace ?? 1; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
     if (leaving.length && leaving[0].free(5, place)) leaving.shift();
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
@@ -489,9 +496,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need). The seat first: its shaders take longest.
      *  Call the first with the milliseconds it may take until it says true, then the next */
     all: () => makeLater(),
-    stock: () => [all(inside), makeLater, ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
+    stock: () => [sharpen, all(inside), makeLater, ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
-    spare: sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })()), wipe: wipe.material,
+    sharpen,
+    spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
     /** another map at once, from the menu. circuit.js already has it in use */
     move(laid) { const old = place; place = laid || createPlace(mapId, lite, cfg.quality).now(); scene.remove(old.root); old.free(Infinity, place); place.enter(scene); if (cfg.weather) applyConfig(cfg); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     /** the next map, to be built while you drive: a function to call every frame (place.js, spread), with .into(from, to) for when it is ready */
