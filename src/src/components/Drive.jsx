@@ -3,11 +3,11 @@ import reelOf from '../lib/reel.js';
 
 // The home page's drive: past the Tower and over the bridge, out of a tunnel and into the next, filmed out of the game itself (tools/film), one exact
 // picture at a time, in one take that ends where it begins. A film starts at once on any graphics chip; the engine is only fetched where somebody drives.
-// media/drive/<wide|tall>-<street|outrun>: .av1.mp4, .h264.mp4, .webp = its first picture (site.css lays it underneath, template.html
+// media/drive/<wide|tall>-<street|outrun>: .av1.mp4, .hevc.mp4 (both in full size), .h264.mp4 (smaller, plays everywhere), .webp = its first picture (site.css lays it underneath, template.html
 // asks for it early), .json = the speedometer, ten numbers a second, .reel = the same film as single pictures (lib/reel.js), fetched only
 // where a phone refuses to start a video.
 // It runs for everybody without a press, also with less motion or a saved line: the owner decided. Its own small button stops it.
-const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?7'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
+const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?8'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 const mood = () => (document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'street');
 // the smaller film only where the chip itself reads it; the other one plays on everything
 let can = null;
