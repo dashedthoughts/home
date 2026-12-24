@@ -193,7 +193,7 @@ export function createCockpit(renderer) {
   const charmG = (() => { const a = new Parts(); a.tube([[0, 0, 0, 0.0012, 0.0012], [0, -0.055, 0, 0.0012, 0.0012]], STITCH, 2, 5); a.box(0, -0.078, 0, 0.026, 0.044, 0.007, BODY); a.box(0, -0.066, 0.0005, 0.027, 0.004, 0.0075, STITCH); a.box(0, -0.084, 0.0042, 0.012, 0.02, 0.001, LINING); a.tube([[0, -0.1, 0, 0.002, 0.002], [0, -0.13, 0, 0.005, 0.005]], STITCH, 3, 7); return a.build(); })();
   const mesh = (g, m, p = root) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; p.add(o); return o; };
   let cab = null, own = null, D = SEATS.wedge, kind = '', paint = null, dressed = ''; const made = {}, wheel = new THREE.Group(), arms = [0, 1].map(() => mesh(armG, mat)), charm = mesh(charmG, mat); root.add(wheel);
-  const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
+  const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat), worksM = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
   function build(k, G) {
     if (made[k]) return made[k]; const seat = SEATS[k], c = cabinOf(k, seat).build(seat, k);
     // the bonnet is the car's own: every triangle ahead of the screen
@@ -202,14 +202,14 @@ export function createCockpit(renderer) {
   }
   /** the shade in the corners (kit.js, bake): worked out a few milliseconds at a time while the page has nothing better to do */
   let resting = false; const spare = globalThis.requestIdleCallback || ((f) => setTimeout(f, 30));
-  function shade() { if (resting || !cab) return; const g = [cab.shell, cab.wheel].find((q) => q.userData.bake); if (!g) return; resting = true; spare(() => { resting = false; const t = performance.now(), b = g.userData.bake; if (b) while (performance.now() - t < 5) if (b.next().done) break; shade(); }, { timeout: 60 }); }
+  function shade() { if (resting || !cab) return; const g = [cab.shell, cab.wheel, cab.works?.geometry].find((q) => q?.userData.bake); if (!g) return; resting = true; spare(() => { resting = false; const t = performance.now(), b = g.userData.bake; if (b) while (performance.now() - t < 5) if (b.next().done) break; shade(); }, { timeout: 60 }); }
   const head = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, look: 0, roll: 0 }, v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1), data = { nos: 0, tyre: 0.5, load: 0, gear: 1, speed: 0, rpm: 0, unit: 'km/h', shift: 0, nosOn: false, t: 0, line: '#fff', track: '', levels: null };
   const sway = { a: 0, v: 0, b: 0, w: 0 }; let flow = 0, wipeT = 9, wet = 0, frame = 0, turn = 0, flash = 0;
 
   return {
     scene, camera, root, rear, SEATS,
     /** which seat, whose paint */
-    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
+    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; if ((worksM.visible = !!cab.works)) worksM.geometry = cab.works.geometry; arms[1].visible = !cab.works; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
       bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D)); } },
     /** the lens in the driver's head: writes the world camera. look = where the road goes, in radians */
     look(cam, me, B, look, dt, { full = true, shake = 0, buzz = 0, first = false, t = 0 } = {}) {
@@ -229,6 +229,7 @@ export function createCockpit(renderer) {
       const want = clamp(info.steer, -1, 1) * (bike ? 0.16 : 0.6); turn += (want - turn) * (dt ? 1 - Math.exp(-dt * 16) : 1);
       if (bike) { wheel.position.set(...cab.pivot); wheel.rotation.set(-0.42, 0, 0); wheel.rotateY(-turn); } else { wheel.position.set(...D.wheel); wheel.rotation.set(-D.tilt, 0, 0); wheel.rotateZ(-turn); }
       wheel.updateMatrix(); for (let i = 0; i < 2; i++) { a.copy(cab.wrists[i]).applyMatrix4(wheel.matrix); b.copy(cab.elbows[i]); if (!bike) { b.x += clamp(a.x - b.x, -0.25, 0.25) * 0.35; b.y += (a.y - cab.elbows[i].y) * 0.3; } b.sub(a); const l = b.length(); arms[i].position.copy(a); arms[i].quaternion.setFromUnitVectors(Z, b.divideScalar(l)); arms[i].scale.set(cab.arm, cab.arm, l); }
+      if (cab.works) cab.works.step(wheel.matrix, { gear: B.V < -0.3 ? 'R' : B.gear, hand: S.hand, eager: B.gear < 6 && B.throttle > 0.5 && B.rpm > 0.93 && !B.drift && Math.abs(info.steer) < 0.5 }, dt); // a hand on the levers, and on them already when the revs run out
       if (cab.move) cab.move(charm, B, dt); else if (cab.charm) { const h = Math.min(dt, 0.05); for (let n = 0; n < 2; n++) { sway.v += (-60 * sway.a - 1.6 * sway.v + B.lat * 1.5) * h * 0.5; sway.a += sway.v * h * 0.5; sway.w += (-60 * sway.b - 1.6 * sway.w - B.long * 1.2) * h * 0.5; sway.b += sway.w * h * 0.5; } charm.position.set(...cab.charm); charm.rotation.set(clamp(sway.b, -1, 1), 0.35, clamp(-sway.a, -1.1, 1.1)); }
       // light: the lamps ahead in car space, and the signs on either side
       const L = M.uL.value; for (let i = 0; i < LIGHTS; i++) { const p = info.lamps[i]; if (!p) { L[i].set(0, 50, 0, 0); continue; } v.set(p[0], p[1], p[2]).applyMatrix4(inv); L[i].set(v.x, v.y, v.z, p[3]); } M.uLc.value.copy(info.lampC);
@@ -251,7 +252,7 @@ export function createCockpit(renderer) {
     aimRear(me) { const c = rear.cam; v.set(0, D.bike ? 1.3 : D.eye[1] + 0.1, 0.9).applyMatrix4(me.root.matrixWorld); c.position.copy(v); me.root.getWorldQuaternion(q); c.quaternion.copy(q).multiply(q2.setFromEuler(e.set(-0.045, Math.PI, 0))); if (D.bike) c.quaternion.multiply(q2.setFromEuler(e.set(0, 0, -(me.leanNow || 0) * 0.6))); c.updateMatrixWorld(); return c; },
     draw(target, world) { const u = [gM.uniforms, gS.uniforms]; for (const g of u) { g.tWorld.value = world.texture; g.uRes.value.set(world.width, world.height); } renderer.setRenderTarget(target); renderer.clearDepth(); renderer.render(scene, camera); },
     precompile(me, k, p) { this.fit(me, k, p); return renderer.compile(scene, camera); },
-    dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
+    dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); c.works?.geometry.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
   };
 }
 const tmp = new THREE.Color();
