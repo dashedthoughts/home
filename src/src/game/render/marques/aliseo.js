@@ -87,7 +87,7 @@ export const aliseo = {
     { const { out, rim } = sk.cut(PANE, XZ, DECK); half.push(...wall(rim, along(0, -0.03, 0), TRIM)); (hi ? pane : half).push(...move(out, along(0, -0.006, 0), LENS)); }
     // THE TAIL: under the lip one thin dark slit from corner to corner, below it a wide low grille, and black from there down
     const BAND = R([[-0.2, 0.772], [0.5, 0.768], [0.73, 0.752, 0.04], [0.787, 0.773, 0.03], [0.73, 0.8, 0.04], [0.5, 0.816], [-0.2, 0.822]]), GRILLE = R([[-0.2, 0.53], [0.47, 0.538, 0.2], [0.71, 0.602, 0.1], [0.768, 0.655, 0.025], [0.725, 0.676, 0.03], [0.46, 0.652, 0.2], [-0.2, 0.645]]), UNDER = [[-0.2, 0.2], [0.98, 0.2], [0.98, 0.33], [0.74, 0.45], [0.5, 0.494], [-0.2, 0.498]];
-    { const o = open(BAND, XY, REAR, null, along(0, 0, -0.045), TRIM); half.push(...move(o, along(0, 0, -0.04), RUBBER)); }
+    { const o = open(BAND, XY, REAR, null, along(0, 0, -0.045)); half.push(...move(o, along(0, 0, -0.04), RUBBER)); }
     { const o = open(GRILLE, XY, REAR, along(0, 0, -0.012), along(0, 0, -0.1)); half.push(...move(o, along(0, 0, -0.095), RUBBER)); }
     { const { out, rim } = sk.cut(UNDER, XY, (x, y, z) => z > 1.3); half.push(...wall(rim, along(0, 0, -0.03), RUBBER), ...move(out, (p) => [p[0] - 0.012, p[1], p[2] - 0.03], TRIM)); }
     yield; lay(m, sk.t); lay(m, half.splice(0)); lay(g, pane.splice(0)); yield;
@@ -181,7 +181,7 @@ export const aliseo = {
     m.mirrorX(() => {
       m.box(0.335, 0.4, 2.165, 0.15, 0.024, 0.02, TRIM, { ry: 0.05 }); m.box(0.335, 0.4, 2.1735, 0.128, 0.009, 0.01, TAIL + 0.14, { ry: 0.05 });
       // THE LAMP: one even line of light in the end of the slit
-      const x0 = 0.4, x1 = 0.768, X = lin(x0, x1, far(17, 7)), yL = (x) => mix(0.795, 0.7765, ss(0.42, 0.75, x)), h = (x) => (hi ? 0.0075 : 0.011) * Math.sqrt(clamp(min(x - x0, x1 - x) / 0.012, 0.02, 1)); m.surf((x, k) => [x, yL(x) + h(x) * k, tailZ(x, yL(x)) - 0.02 - 0.006 * (1 - k * k) * -1 - 0.006], X, hi ? [-1, -0.5, 0, 0.5, 1] : [-1, 1], TAIL + (hi ? 0.13 : 0.04)); if (hi) for (const s of [-1, 1]) m.surf((x, k) => [x, yL(x) + h(x) * s, tailZ(x, yL(x)) - 0.026 - 0.018 * k], X, [0, 1], TAIL + 0.19);
+      const x0 = 0.4, x1 = 0.768, X = lin(x0, x1, far(17, 7)), yL = (x) => mix(0.795, 0.7765, ss(0.42, 0.75, x)), h = (x) => (hi ? 0.0095 : 0.011) * Math.sqrt(clamp(min(x - x0, x1 - x) / 0.012, 0.02, 1)); const line_ = (ks, sl) => m.surf((x, k) => [x, yL(x) + h(x) * k, tailZ(x, yL(x)) - 0.02 - 0.006 * k * k], X, ks, sl); if (hi) { line_([-1, -0.55], TAIL); line_([-0.55, 0, 0.55], TAIL + 0.338); line_([0.55, 1], TAIL); } else line_([-1, 1], TAIL + 0.33); // its core is the brightest if (hi) for (const s of [-1, 1]) m.surf((x, k) => [x, yL(x) + h(x) * s, tailZ(x, yL(x)) - 0.026 - 0.018 * k], X, [0, 1], TAIL + 0.19);
       const p = [0.6, 0.785, 2.17]; lamps.tail.push(p);
     });
     // the little wing: at rest it lies on the lip of the tail, one skin with it
