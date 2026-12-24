@@ -511,10 +511,10 @@ export function createIto(canvas, opts = {}) {
     last = now;
     clock += real;
     if (sized) resize();
-    // governor: watch the real frame time, scale resolution in steps
+    // governor: watch the real frame time, scale resolution in steps. The points a quick card got on top (scale over .63) stay only at 60 pictures a second
     ema += (real * 1000 - ema) * 0.05;
     if (settings.quality === 'auto') {
-      if (ema > 22) { lagT += real; fastT = 0; } else if (ema < 14) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
+      if (ema > (rich && scale > 0.63 ? 18 : 22)) { lagT += real; fastT = 0; } else if (ema < 14) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
       if (lagT > 2 && scale > 0.55) { scale = Math.max(0.55, scale * 0.85); lagT = 0; resize(); }
       if (fastT > 6 && scale < 1) { scale = Math.min(1, scale * 1.1); fastT = 0; resize(); }
     }
