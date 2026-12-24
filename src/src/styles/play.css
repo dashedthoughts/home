@@ -298,6 +298,7 @@
 .rl-pause { position: absolute; inset: 0; display: grid; grid-template-columns: min(380px, 100%); align-content: safe center; padding-left: clamp(14px, 8vw, 120px) !important; padding: var(--g); background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .6) 45%, rgba(5, 6, 10, .3)); overflow-y: auto; }
 .rl-pause section { display: grid; gap: 18px; align-content: start; }
 .rl-pause__btns { display: grid; gap: 8px; }
+.rl-pause__btns .rl-btn:last-child:nth-child(even) { grid-column: 1 / -1; } /* two in a row on a phone: the odd one out has the whole of it */
 .rl-keys { margin: 6px 0 0; display: grid; gap: 9px; }
 .rl-keys div { display: grid; grid-template-columns: 92px 1fr; font-size: 1rem; }
 .rl-keys dt { font: 700 1.05rem / 1.3 var(--f-display); }
@@ -465,15 +466,11 @@
 .rl-mark--file circle { fill: #14161f; } .rl-map.rl-mark--file path { stroke: var(--signal); }
 .rl-world footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .rl-world footer p { margin: 0 auto 0 0; display: grid; gap: 4px; font-family: var(--f-display); min-width: 0; } .rl-world footer b { font-size: 1.4rem; line-height: 1; } .rl-world footer span { font-size: 1.02rem; font-weight: 500; color: #cfd0d8; }
-/* a stop to change car, and the lookout */
+/* a stop to change car */
 .rl--panel .rl-ask, .rl--paused .rl-ask { visibility: hidden !important; }
 .rl--panel .rl-hud, .rl--panel .rl-pausebtn, .rl--panel .rl-toast, .rl--panel .rl-how { visibility: hidden; }
 .rl-stop { position: absolute; left: 0; top: 0; bottom: 0; width: min(478px, 100vw); padding: var(--g); display: flex; flex-direction: column; justify-content: center; gap: 16px; background: linear-gradient(90deg, rgba(5, 6, 10, .88), rgba(5, 6, 10, .7) 70%, transparent); animation: rl-fade 240ms both; }
 .rl-stop p { margin: 0; line-height: 1.4; color: #dcdad2; max-width: 38ch; } .rl-stop .rl-btn--go { min-height: 58px; font-size: 1.45rem; }
-.rl-photo { position: absolute; inset: 0; } .rl-photo__pad { position: absolute; inset: 0; cursor: grab; touch-action: none; }
-.rl-photo footer { position: absolute; left: var(--g); right: var(--g); bottom: var(--g); display: flex; align-items: center; justify-content: flex-end; gap: 10px; pointer-events: none; } .rl-photo footer button { pointer-events: auto; }
-.rl-photo p { margin: 0 auto 0 0; padding: 10px 14px; background: var(--glass); border-radius: 4px; font: 600 1.05rem / 1.2 var(--f-display); }
-.rl-photo .rl-btn:not(.rl-btn--go) { background: var(--glass) !important; }
 /* races: the drawing of a route, the menu, and what they add to the big map */
 .rl-map__race { stroke: var(--gate); stroke-width: 62; opacity: .9; }
 .rl-mark--race circle { fill: #0d5b45; } .rl-mini .rl-mark--race circle, .rl-sheet .rl-mark--race circle { stroke: var(--gate); }
@@ -515,7 +512,7 @@
   .rl-races__maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .rl-races__maps button { padding: 0 4px; font-size: 1rem; line-height: 1; }
   .rl-races__list { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; align-content: start; } .rl-races__list button { grid-template: auto / 84px 1fr; gap: 16px; padding: 12px 14px; align-items: center; } .rl-races__list svg { height: 78px; }
   .rl-races__list span { grid-template-columns: 1fr auto; gap: 5px 10px; } .rl-races__list b { font-size: 1.2rem; } .rl-races__list i { text-align: right; } .rl-races__list :is(small, i, em) { font-size: .92rem; } .rl-races__list small + small { text-align: right; } .rl-races__list em { grid-column: 1 / -1; margin: 0; }
-  .rl-world footer, .rl-photo footer { flex-wrap: wrap; } .rl-world footer p, .rl-photo p { flex: 1 0 100%; } .rl-world footer .rl-btn, .rl-photo .rl-btn { flex: 1; padding: 0 10px !important; }
+  .rl-world footer { flex-wrap: wrap; } .rl-world footer p { flex: 1 0 100%; } .rl-world footer .rl-btn { flex: 1; padding: 0 10px !important; }
   .rl--touch .rl-ask { left: var(--g); bottom: 156px; transform: none; font-size: 1.05rem; padding: 0 16px !important; }
   .rl-maps button { overflow: hidden; } .rl-maps button { grid-template-columns: 34px minmax(0, 1fr); gap: 7px; } .rl-maps .rl-map { width: 34px; }
 }
