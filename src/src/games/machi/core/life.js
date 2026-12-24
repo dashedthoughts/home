@@ -29,6 +29,16 @@ export class Life {
     for (const [ox, oz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { const X = Math.floor(x + ox), Z = Math.floor(z + oz); for (let k = 0; k < 3; k++) { const b = this.world.get(X, Math.floor(g + 0.02) + k, Z); if (b && SOLID[b] && (k > 0 || SHAPE[b] === 0)) return -1; } }
     return g;
   }
+  // a wall to put one's back to, within reach of a spot: [x, z, the way one then faces], or null.
+  // A goal with that third number is a place to lean
+  wallBy(x, z, y) {
+    const g = this.standY(x, z, y + 1.05); if (g < 0) return null; const full = (X, Z) => { for (let k = 0; k < 3; k++) { const b = this.world.get(X, Math.floor(g + 0.02) + k, Z); if (!b || !SOLID[b] || SHAPE[b] !== 0) return false; } return true; };
+    for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let r = 0; r < 6; r++) {
+      const X = Math.floor(x) + dx * r, Z = Math.floor(z) + dz * r; if (!full(X, Z)) continue;
+      const px = dx ? X + 0.5 - dx * 1.0 : x, pz = dz ? Z + 0.5 - dz * 1.0 : z; if (this.free(px, pz, y) >= 0) return [px, pz, Math.atan2(-dx, -dz)]; break;
+    }
+    return null;
+  }
   has(id) { return this.people.find((p) => p.id === id); }
   add(id, look, x, z, area, y = GY + 1) {
     let g = this.free(x, z, y);
@@ -85,31 +95,34 @@ export class Life {
   step(h, cam) {
     const R = this.rnd;
     for (const p of this.people) {
-      p.t -= h; p.blinkT -= h; if (p.talkT > 0 && p.state === 'idle') p.talkT -= h; if (p.blinkT < 0) p.blinkT = 2 + R() * 4; p.blink = p.blinkT < 0.12 ? 1 : 0;
+      p.t -= h; p.blinkT -= h; if (p.state !== 'idle') p.lean = false; if (p.talkT > 0 && p.state === 'idle') p.talkT -= h; if (p.blinkT < 0) p.blinkT = 2 + R() * 4; p.blink = p.blinkT < 0.12 ? 1 : 0;
       const asking = this.asker === p.id;
       if (this.lane && !asking && p.state !== 'sit') { // out of the picture, please
         p.laneT = (p.laneT || 0) - h;
-        if (p.laneT <= 0) { p.laneT = 0.4; const g = p.state === 'walk' && p.goal; if (g ? this.inLane(g[0], g[1], p.y) || this.crosses(p, g[0], g[1]) : this.inLane(p.x, p.z, p.y)) { const q = this.sidestep(p); if (q) { p.goal = q; p.state = 'walk'; p.t = 8; p.rush = 1.5; } else if (g && !this.inLane(p.x, p.z, p.y)) { p.goal = null; p.state = 'idle'; p.t = 1; } } }
+        if (p.laneT <= 0) { p.laneT = 0.4; if (p.state === 'walk' && this.inLane(p.x, p.z, p.y)) p.rush = Math.max(p.rush || 0, 0.8); const g = p.state === 'walk' && p.goal; if (g ? this.inLane(g[0], g[1], p.y) || this.crosses(p, g[0], g[1]) : this.inLane(p.x, p.z, p.y)) { const q = this.sidestep(p); if (q) { p.goal = q; p.state = 'walk'; p.t = 8; p.rush = 1.5; } else if (g && !this.inLane(p.x, p.z, p.y)) { p.goal = null; p.state = 'idle'; p.t = 1; } } }
       }
       let want = null, moving = false;
       if (p.state === 'walk' && p.goal) {
         const dx = p.goal[0] - p.x, dz = p.goal[1] - p.z, d = Math.hypot(dx, dz);
-        if (d < 0.35 || p.t <= 0) { p.state = p.sitAt ? 'sit' : 'idle'; p.t = 2 + R() * 6; p.goal = null; }
+        if (d < 0.35 || p.t <= 0) { p.state = p.sitAt ? 'sit' : 'idle'; p.t = 2 + R() * 6; p.wall = d < 0.35 && p.goal.length > 2 ? p.goal[2] : null; if (p.wall !== null) p.t += 12; p.goal = null; }
         else {
           want = Math.atan2(dx, dz);
           if (p.rush > 0) p.rush -= h; const sp = p.speed * h * (p.rush > 0 ? 1.8 : 1); let ok = false;
-          for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) { const a = want + turn, nx = p.x + Math.sin(a) * sp, nz = p.z + Math.cos(a) * sp, g = this.free(nx + Math.sin(a) * 0.3, nz + Math.cos(a) * 0.3, p.y); const g2 = g >= 0 ? this.free(nx, nz, p.y) : -1; if (g2 >= 0) { p.x = nx; p.z = nz; p.gy = g2; want = a; ok = true; break; } }
+          if (p.goal.length > 2 && d < 1.2) { p.x += dx / d * Math.min(sp, d); p.z += dz / d * Math.min(sp, d); ok = true; } // the last step up to the wall
+          else           for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) { const a = want + turn, nx = p.x + Math.sin(a) * sp, nz = p.z + Math.cos(a) * sp, g = this.free(nx + Math.sin(a) * 0.3, nz + Math.cos(a) * 0.3, p.y); const g2 = g >= 0 ? this.free(nx, nz, p.y) : -1; if (g2 >= 0) { p.x = nx; p.z = nz; p.gy = g2; want = a; ok = true; break; } }
           moving = ok; if (!ok) { p.stuck = (p.stuck || 0) + h; if (p.stuck > 0.6) { p.stuck = 0; p.state = p.sitAt ? 'sit' : 'idle'; p.t = 1; p.goal = null; } } else p.stuck = 0;
         }
       } else if (p.state === 'sit') {
         const s = p.sitAt; if (!s || !this.world.get(Math.floor(s[0]), Math.floor(s[1] - 0.1), Math.floor(s[2]))) { p.sitAt = null; p.state = 'idle'; p.t = 1; }
         else { p.x += (s[0] - p.x) * Math.min(1, h * 8); p.z += (s[2] - p.z) * Math.min(1, h * 8); want = s[3]; }
       } else if (p.state === 'idle') {
+        p.lean = p.wall !== null && p.wall !== undefined && !asking && !this.gather && !(p.lookT > 0);
         if (asking && cam) want = Math.atan2(cam.x - p.x, cam.z - p.z);
         else if (this.gather) want = Math.PI; // everyone looks up over the shrine
         else if (p.lookT > 0) { p.lookT -= h; want = p.look2; p.t = Math.max(p.t, 0.5); }
+        else if (p.lean && p.t > 0) want = p.wall;
         else if (p.t <= 0) {
-          const A = p.area; for (let k = 0; k < 8; k++) { const x = A[0] + R() * (A[2] - A[0]), z = A[1] + R() * (A[3] - A[1]); if (Math.hypot(x - p.x, z - p.z) < 26 && this.free(x, z, p.y) >= 0 && !(this.lane && this.crosses(p, x, z))) { p.goal = [x, z]; p.state = 'walk'; p.t = 14; break; } }
+          const A = p.area; for (let k = 0; k < 8; k++) { const x = A[0] + R() * (A[2] - A[0]), z = A[1] + R() * (A[3] - A[1]); if (Math.hypot(x - p.x, z - p.z) < 26 && this.free(x, z, p.y) >= 0 && !(this.lane && this.crosses(p, x, z))) { if (this.people.some((q) => q !== p && Math.hypot((q.goal ? q.goal[0] : q.x) - x, (q.goal ? q.goal[1] : q.z) - z) < 2.4)) continue; const wall = this.lane || R() > 0.6 ? null : this.wallBy(x, z, p.y); p.goal = wall || [x, z]; p.state = 'walk'; p.t = 14; break; } }
           if (p.state === 'idle') p.t = 1;
         }
       }

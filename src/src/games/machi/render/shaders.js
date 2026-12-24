@@ -19,6 +19,7 @@ float sunTap(vec2 p, float z){ vec2 g = p / uSunTex - 0.5, i = floor(g), f = g -
 float sunSeen(vec3 w, vec3 n, vec3 sd){
   if (uSunMap < 0.5) return 1.0;
   vec4 q = uSunMat * vec4(w + n * 0.16 + sd * 0.12, 1.0); vec3 p = q.xyz * 0.5 + 0.5; vec2 e = abs(p.xy - 0.5);
+  if (uSunTex > 0.0008) return mix(sunTap(p.xy, p.z), 1.0, smoothstep(0.47, 0.495, max(e.x, e.y))); // a small card: one soft tap
   float s = sunTap(p.xy + vec2(0.35, 0.8) * uSunTex, p.z) + sunTap(p.xy + vec2(-0.8, -0.35) * uSunTex, p.z);
   return mix(s * 0.5, 1.0, smoothstep(0.47, 0.495, max(e.x, e.y)));
 }
@@ -83,7 +84,7 @@ uniform float uTime; uniform float uNight; uniform float uBlockGain; uniform flo
 uniform float uFogDensity; uniform float uExposure; uniform float uFlicker;
 uniform vec3 uSkyAmb; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uFogCol; uniform vec3 uZenith; uniform vec3 uHorizon;
 uniform vec3 uTrainA; uniform vec3 uTrainB; uniform vec3 uTrainCol; uniform vec2 uWorldC; uniform vec2 uFade;
-uniform sampler2D tLeaf;
+uniform sampler2D tLeaf; uniform sampler2D tRefl; uniform float uReflOn; uniform vec2 uScreen;
 varying vec3 vPos; varying vec4 vLit; varying float vAo; varying float vId; varying float vFace; varying float vFlags; varying float vDist; varying vec3 vW; varying vec3 vN; varying vec2 vC;
 ${COMMON}
 ${SUNMAP}
@@ -154,7 +155,11 @@ void main(){
       col = tint * (0.94 + 0.12 * h);
     } else { float k = vnoise(wuv * 3.1 + float(f) * 7.0), k2 = vnoise(vPos.xz * 1.7 + vPos.y); col = pink ? mix(vec3(0.62, 0.36, 0.46), vec3(0.93, 0.72, 0.79), smoothstep(0.1, 0.9, k * 0.6 + k2 * 0.4)) : mix(vec3(0.05, 0.1, 0.045), vec3(0.17, 0.25, 0.095), smoothstep(0.1, 0.9, k * 0.6 + k2 * 0.4)); }
   } else if (pat == 10) { // neon tube
-    col = mix(vec3(dot(pal.rgb, vec3(0.33))), pal.rgb, 0.86); em *= (0.92 + 0.08 * sin(uTime * 3.0 + h * 40.0) * uFlicker) * mix(0.3, 0.62, uNight);
+    col = mix(vec3(dot(pal.rgb, vec3(0.33))), pal.rgb, 0.86); em *= (0.92 + 0.08 * sin(uTime * 3.0 + h * 40.0) * uFlicker) * mix(0.26, 0.5, uNight);
+    if (kind == 0 && edges != 15 && side) { // the acrylic box round a sign: tubes behind it, hot in the middle of each run, a painted steel frame
+      float run = abs(fract(wuv.y * 0.5) - 0.5) * 2.0, d2 = 9.0, u1 = f == 0 || f == 5 ? 1.0 : 0.0; int e1 = edges; vec2 q = u1 > 0.5 ? (f == 0 ? lp.yz : lp.yx) : f == 1 ? lp.zy : lp.xy;
+      if (e1 >= 8) { e1 -= 8; d2 = min(d2, 1.0 - q.y); } if (e1 >= 4) { e1 -= 4; d2 = min(d2, q.y); } if (e1 >= 2) { e1 -= 2; d2 = min(d2, 1.0 - q.x); } if (e1 >= 1) d2 = min(d2, q.x);
+      float fr = 1.0 - smoothstep(0.1, 0.1 + px, d2), dirt = vnoise(wuv * vec2(3.0, 0.5)); em *= (0.5 + 0.5 * (1.0 - run * run)) * (0.7 + 0.35 * dirt) * (1.0 - fr); col *= 0.72 + 0.28 * dirt; col = mix(col, vec3(0.07, 0.06, 0.075), fr); }
   } else if (pat == 11) { // vending machine: rows of lit cans
     vec2 t = vec2((f < 2 ? vPos.z : vPos.x) * 4.0, lp.y * 1.0), ft = vec2(fract(t.x), fract(lp.y * 2.0)); float slot = hash2(vec2(floor(t.x), cell.y * 2.0 + floor(lp.y * 2.0)));
     vec3 can = 0.42 + 0.4 * cos(6.2831 * (slot + vec3(0.0, 0.33, 0.67))); float in1 = smoothstep(0.2, 0.26, ft.x) * smoothstep(0.8, 0.74, ft.x) * smoothstep(0.16, 0.2, ft.y) * smoothstep(0.86, 0.8, ft.y);
@@ -230,19 +235,19 @@ void main(){
 #endif
   // ---- snow settles on anything open to the sky ----
   if (uSnow > 0.0 && vLit.x > 0.75) {
-    float up = kind == 4 ? smoothstep(0.35, 0.8, n.y) * 0.7 : f == 2 ? 1.0 : (side ? smoothstep(0.86, 0.98, lp.y + (vnoise(vPos.xz * 5.0 + vPos.y) - 0.5) * 0.16) * 0.9 : 0.0);
+    float up = kind == 4 ? smoothstep(0.35, 0.8, n.y) * 0.7 : f == 2 ? 1.0 : (side && fract(floor(float(edges) / (f == 0 || f == 5 ? 2.0 : 8.0)) * 0.5) > 0.25 ? smoothstep(0.86, 0.98, lp.y + (vnoise(vPos.xz * 5.0 + vPos.y) - 0.5) * 0.16) * 0.9 : 0.0);
     float cover = up * smoothstep(1.0 - uSnow * 1.15, 1.12 - uSnow * 1.15, 0.45 + 0.55 * vnoise(vW.xz * 0.9)) * smoothstep(0.75, 0.95, vLit.x);
     if (em > 0.0 && kind != 5) cover = 0.0;
     col = mix(col, vec3(0.82, 0.86, 0.95) * (0.94 + 0.06 * vnoise(wuv * 5.0)), cover); gloss *= 1.0 - cover;
   }
   // ---- wet ground: dark, and still water in the hollows ----
   vec3 V = normalize(vW - cameraPosition); float pool = 0.0;
-  if (f == 2 && kind == 0 && pat != 8 && pat != 7 && vPos.y < 5.0) { float lie = vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25; pool = smoothstep(0.83 - 0.31 * uWet, 0.85 - 0.31 * uWet, lie) * (pat == 4 ? 0.0 : 1.0) * smoothstep(0.8, 1.0, vLit.x) * (1.0 - uSnow) * (pat == 14 || pat == 6 ? 1.0 : uWet); }
+  if (f == 2 && kind == 0 && pat != 8 && pat != 7 && vPos.y < 5.0) { float lie = vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25; pool = smoothstep(0.83 - 0.33 * uWet, 0.85 - 0.25 * uWet, lie) * (pat == 4 ? 0.0 : 1.0) * smoothstep(0.8, 1.0, vLit.x) * (1.0 - uSnow) * (pat == 14 || pat == 6 ? 1.0 : uWet); }
   if (f == 2 && uWet > 0.0) { col *= mix(1.0, 0.56, uWet * smoothstep(0.5, 1.0, vLit.x)); gloss = max(gloss, 0.42 * uWet); }
-  col *= 1.0 - 0.45 * pool; if (f == 2 && vPos.y < 5.0 && pat != 7 && pat != 8 && uSnow < 0.5) col *= 1.0 - 0.22 * smoothstep(0.7, 0.84, vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25) * (1.0 - pool); // damp around it
+  col *= 1.0 - 0.45 * pool * (0.25 + 0.75 * min(uWet * 3.0, 1.0)); if (f == 2 && vPos.y < 5.0 && pat != 7 && pat != 8 && uSnow < 0.5) col *= 1.0 - 0.22 * smoothstep(0.7, 0.84, vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25) * (1.0 - pool); // damp around it
   // ---- lighting: a clear light side and a clear shadow side, as a painter would block it in ----
   float ao = clamp(vAo / 3.0, 0.0, 1.0), aoF = mix(0.42, 1.0, ao); if (pat == 8) aoF = mix(aoF, 1.0, 0.45);
-  float sky = vLit.x; vec3 bl = vLit.yzw, blk = pow(bl, vec3(2.0)) * uBlockGain; blk = mix(blk, vec3(dot(blk, vec3(0.35, 0.45, 0.2))), 0.24); // tubes tint a wall, they do not dye it
+  float sky = vLit.x; vec3 bl = vLit.yzw, blk = pow(bl, vec3(2.35)) * uBlockGain; blk = mix(blk, vec3(dot(blk, vec3(0.38, 0.45, 0.17))) * vec3(1.12, 0.98, 0.82), 0.42); // tubes tint a wall, they do not dye it
   float hemi = 0.62 + 0.38 * n.y + (n.y < -0.5 ? -0.2 : 0.0); vec3 amb = uSkyAmb * pow(sky, 1.7) * hemi * vec3(0.94, 0.95, 1.1);
   float open = smoothstep(0.5, 0.9, sky), nl = dot(n, uSunDir), seen = 0.0; if (thin > 0.0) nl = mix(nl, abs(nl) * 0.6 + 0.2, thin * (nl < 0.0 ? 0.55 : 0.0));
 #ifdef ENTITY
@@ -259,15 +264,25 @@ void main(){
   vec3 c = col * light;
   if (gloss > 0.0 || pool > 0.0) {
     vec3 gn = pool > 0.5 ? normalize(vec3((vnoise(vW.xz * 2.0 + uTime * 0.3) - 0.5) * 0.05, 1.0, (vnoise(vW.zx * 2.0 - uTime * 0.25) - 0.5) * 0.05)) : n; vec3 r = reflect(V, gn);
-    float fres = pow(1.0 - max(dot(-V, gn), 0.0), 4.0), sp = pow(max(dot(r, uSunDir), 0.0), 60.0) * seen; vec3 refl = skyColor(r) * (0.25 + 0.75 * sky) + blk * 0.7 + uSunCol * sp * 2.0; float drop = uWet > 0.1 ? 0.2 * step(0.9, hash2(floor(vW.xz * 9.0) + floor(uTime * 9.0))) * uWet : 0.0;
-    c = mix(c, refl, clamp(gloss * (0.15 + fres) + pool * (0.3 + 0.65 * fres + drop) * mix(0.5, 1.0, min(uWet * 2.0, 1.0)), 0.0, 0.92));
+    float fres = pow(1.0 - max(dot(-V, gn), 0.0), 4.0), sp = pow(max(dot(r, uSunDir), 0.0), 60.0) * seen; vec3 refl = skyColor(r) * (0.25 + 0.75 * sky) + blk * 0.5 + uSunCol * sp * 2.0;
+    c = mix(c, refl, clamp(gloss * (0.15 + fres) + pool * (0.3 + 0.65 * fres) * (uReflOn > 1.5 ? 0.25 : 0.7 * min(uWet * 3.0, 1.0)), 0.0, 0.92));
   }
   if (em > 0.0) c += col * em * uEmGain;
   // ---- the air: haze that takes the colour of the sun when you look toward it ----
   float fd = vDist * uFogDensity, fog = 1.0 - exp(-fd * fd), toSun = pow(max(dot(V, uSunDir), 0.0), 6.0) * (1.0 - uNight); fog = max(fog, 1.0 - exp(-vDist * uFogDensity * 0.55 * exp(-max(vW.y - 5.0, 0.0) * 0.07)));
   fog = max(fog, smoothstep(uFade.x, uFade.y, length(vW.xz - uWorldC)));
   c = mix(c, uFogCol + uSunCol * toSun * 0.3, fog);
-  gl_FragColor = vec4(pow(aces(c * uExposure), vec3(1.0 / 2.2)), 1.0);
+  vec3 shown = pow(aces(c * uExposure), vec3(1.0 / 2.2));
+#ifndef ENTITY
+  // the wet street holds the lamps upside down: sharp in the pools, drawn out long on the stones between
+  if (uReflOn > 1.5 && f == 2 && vPos.y > 3.9 && vPos.y < 4.1 && kind == 0 && pat != 7 && pat != 8) {
+    vec2 rip = vec2(0.0); for (int k = 0; k < 2; k++) { vec2 g = vW.xz * 1.7 + float(k) * 7.3, ig = floor(g); float r1 = hash2(ig), r2 = hash2(ig + 9.0), age = fract(uTime * 1.1 + r1); vec2 o = fract(g) - 0.3 - 0.4 * vec2(r1, r2); float dl = length(o); rip += o / max(dl, 0.05) * smoothstep(0.05, 0.0, abs(dl - age * 0.42)) * (1.0 - age) * near; }
+    vec2 suv = gl_FragCoord.xy / uScreen; suv.x = 1.0 - suv.x; suv += (vec2(vnoise(vW.xz * 2.2 + uTime * 0.4), vnoise(vW.zx * 2.2 - uTime * 0.3)) - 0.5) * mix(0.02, 0.006, pool) + rip * 0.012 * uWet; float smear = mix(0.045, 0.006, pool), jt = hash2(gl_FragCoord.xy); vec3 rc = vec3(0.0);
+    for (int k = 0; k < 5; k++) rc += texture2D(tRefl, clamp(suv + vec2(0.0, (float(k) + jt - 2.5) * smear * 0.5), 0.002, 0.998)).rgb; rc *= 0.2;
+    float fr2 = pow(1.0 - max(-V.y, 0.0), 3.0), m = uWet * smoothstep(0.7, 1.0, vLit.x) * (1.0 - fog) * mix(0.24 + 0.4 * fr2, 0.5 + 0.42 * fr2, pool); shown = mix(shown, rc * vec3(0.86, 0.9, 1.0) + shown * 0.25, m) + length(rip) * 0.1 * uWet * (0.3 + dot(rc, vec3(0.5)));
+  }
+#endif
+  gl_FragColor = vec4(shown, 1.0);
 #ifdef GHOST
   gl_FragColor.a = 0.55;
 #endif

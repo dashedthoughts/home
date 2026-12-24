@@ -115,15 +115,16 @@ export class Actors {
       seen.add(q.id); const p = this.map.get(q.id) || this._make(q.id, q.look), A = p.actor; p.grp.visible = !q.hidden;
       const y = q.y - (q.state === 'sit' ? 0 : 0); p.grp.position.set(q.x, y, q.z); p.foot = q.sit > 0.5 ? y - 0.5 : y; p.grp.rotation.y = q.yaw;
       let face; if (q.asking && cam) face = wrap(Math.atan2(cam.x - q.x, cam.z - q.z) - q.yaw);
-      A.step(dt, { x: q.x, z: q.z, yaw: q.yaw, sit: q.sit || 0, wave: q.wave || 0, hop: q.hopT > 0 ? Math.sin(Math.min(1, q.hopT) * Math.PI) ** 0.5 : 0, lean: q.lean, up: q.lookUp || 0, face, seat: q.seat }, p.H);
+      A.step(dt, { x: q.x, z: q.z, yaw: q.yaw, sit: q.sit || 0, wave: q.wave || 0, hop: q.hopT > 0 ? Math.sin(Math.min(1, q.hopT) * Math.PI) ** 0.5 : 0, lean: !!q.lean, up: q.lookUp || 0, face, seat: q.seat }, p.H);
       const m = A.m, b = p.own.uB.value; for (let i = 0; i < NB * 3; i++) b[i].set(m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
       const talk = q.talking && Math.sin(time * 13) + Math.sin(time * 7.3) > 0.1, cell = q.hopT > 0 ? 3 : q.blink > 0.5 ? 1 : talk ? 2 : 0; p.own.uCell.value.set((cell % 2) * 0.5, (cell >> 1) * 0.25);
       this._light(p, q.x, q.y + p.d.height * 0.55, q.z, dt || 1);
     }
-    for (const [id, p] of this.map) { if (!seen.has(id)) { this._drop(p); this.map.delete(id); } else if (cam) { const d = Math.hypot(cam.x - p.grp.position.x, cam.y - p.grp.position.y, cam.z - p.grp.position.z) * px; p.ink.visible = d < far * 0.0013; p.shade.visible = d < far * 0.0009; const g = p.g2 && d > 0.02 ? p.g2 : p.g; if (p.body.geometry !== g) p.body.geometry = p.ink.geometry = g; if (p.g2) p.shade.geometry = p.g2; } }
+    for (const [id, p] of this.map) { if (!seen.has(id)) { this._drop(p); this.map.delete(id); } else if (cam) { const d = Math.hypot(cam.x - p.grp.position.x, cam.y - p.grp.position.y, cam.z - p.grp.position.z) * px; p.ink.visible = d < far * 0.0013; p.shade.visible = d < far * 0.0009; const g = p.g2 && d > (this.U.uSunTex.value > 0.0008 ? 0.01 : 0.02) ? p.g2 : p.g; if (p.body.geometry !== g) p.body.geometry = p.ink.geometry = g; if (p.g2) p.shade.geometry = p.g2; } }
   }
+  smokes(id) { const p = this.map.get(id); return p && p.d && p.d.act === 'smoke' ? p.actor : null; }
   // where a hand or the head is, in the world: for smoke and pins
-  point(id, bone) { const p = this.map.get(id); if (!p) return null; const q = p.actor.pos, c = Math.cos(p.grp.rotation.y), s = Math.sin(p.grp.rotation.y), x = q[bone * 3] * p.H, y = q[bone * 3 + 1] * p.H, z = q[bone * 3 + 2] * p.H; return [p.grp.position.x + c * x + s * z, p.grp.position.y + y, p.grp.position.z - s * x + c * z]; }
+  point(id, bone) { if (typeof bone === 'string') bone = BONES.indexOf(bone); const p = this.map.get(id); if (!p) return null; const q = p.actor.pos, c = Math.cos(p.grp.rotation.y), s = Math.sin(p.grp.rotation.y), x = q[bone * 3] * p.H, y = q[bone * 3 + 1] * p.H, z = q[bone * 3 + 2] * p.H; return [p.grp.position.x + c * x + s * z, p.grp.position.y + y, p.grp.position.z - s * x + c * z]; }
   _drop(p) { this.scene.remove(p.grp); p.g.dispose(); if (p.g2) p.g2.dispose(); p.mat.dispose(); p.line.dispose(); p.cast.dispose(); p.tex.dispose(); }
   clear() { for (const p of this.map.values()) this._drop(p); this.map.clear(); }
 }
