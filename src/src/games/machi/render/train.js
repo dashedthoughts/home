@@ -9,7 +9,7 @@ const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.i
 // half the section, from the sill up over the shoulder to the middle of the roof
 const SECTION = [[2.5, 1.25], [2.7, 1.7], [2.7, 5.55], [2.62, 6.0], [2.36, 6.4], [1.8, 6.72], [1.0, 6.9], [0, 6.96]];
 
-export function trainCar(kind = 'mid', seed = 1) { // 'head': a cab at the front; 'tail': a cab at the back; 'mid': the car with the current collector
+export function trainCar(kind = 'mid', seed = 1, lit = true) { // 'head': a cab at the front; 'tail': a cab at the back; 'mid': the car with the current collector
   const w = new Wire(), B = ID.black, S = ID.concrete, M = ID.metal, DOOR = ID.vendwhite;
   const quad = (a, b, c, d, n, id) => { const v = [a, b, c, d].map((p) => w._v(p, n, id)); w.idx.push(v[0], v[1], v[2], v[0], v[2], v[3], v[0], v[2], v[1], v[0], v[3], v[2]); };
   const box = (x0, y0, z0, x1, y1, z1, id) => {
@@ -34,11 +34,11 @@ export function trainCar(kind = 'mid', seed = 1) { // 'head': a cab at the front
     side(s, z0, z1, 5.32, 5.5, M); // the rain strip over the doors
     for (const d of doors) {
       side(s, d - 1.34, d + 1.34, 1.72, 5.3, B, 0.03); // the dark of the gap round the leaves
-      for (const k of [-1, 1]) { const a = d + k * 0.03, b = d + k * 1.28; side(s, Math.min(a, b), Math.max(a, b), 1.78, 5.24, DOOR, 0.045); side(s, Math.min(a, b) + 0.22, Math.max(a, b) - 0.22, 3.45, 4.95, ID.konbini, 0.06); }
+      for (const k of [-1, 1]) { const a = d + k * 0.03, b = d + k * 1.28; side(s, Math.min(a, b), Math.max(a, b), 1.78, 5.24, DOOR, 0.045); side(s, Math.min(a, b) + 0.22, Math.max(a, b) - 0.22, 3.45, 4.95, (lit ? ID.konbini : ID.darkglass), 0.06); }
       side(s, d - 1.28, d + 1.28, 2.5, 3.04, ID.tileblue, 0.05);
     }
     wins.forEach(([a, b], wi) => {
-      side(s, a - 0.1, b + 0.1, 3.2, 5.1, B, 0.03); side(s, a, b, 3.3, 5.0, ID.konbini, 0.045);
+      side(s, a - 0.1, b + 0.1, 3.2, 5.1, B, 0.03); side(s, a, b, 3.3, 5.0, (lit ? ID.konbini : ID.darkglass), 0.045);
       if (b - a > 3) side(s, (a + b) / 2 - 0.07, (a + b) / 2 + 0.07, 3.3, 5.0, B, 0.055); // a post in the long ones
       side(s, a, b, 4.42, 4.47, B, 0.055); // the top light opens
       // people: heads and shoulders against the light, some standing, some sitting with their backs to the glass
