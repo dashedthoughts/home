@@ -1,8 +1,18 @@
+READY 99c3a3a third step, use this one: same pictures, lighter frames (holds the first and second step too)
+
 READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on top of the first step)
 
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Third step, 25 December: speed
+
+All measured on a machine without a graphics card, so only the old against the new means anything.
+- A frame in play cost about 3 times the old one, on low quality too. Now about 2.1 to 2.7 times (phone size: 320 to 390 ms against 150 to 170).
+- Opening: about 2.4 to 2.8 seconds against 1.5 to 1.6. It was 3.1 to 3.7 against 1.7 to 2.1.
+- So both are still heavier than the old game, and the rule "no worse than today" is not met on this machine. The game lowers its own resolution when frames run late. Please try one real phone and one Windows machine before calling it done.
+- Shaders the title does not need are made while it stands. If someone starts at once they are asked for together, which may cost one short hitch.
 
 ## Second step, 25 December
 
@@ -24,7 +34,7 @@ Not good enough yet, please read before publishing:
 - Speed on a real phone and on Windows is not measured. Worth one look on each.
 - Triangles: 170 to 250 thousand in the deliveries looked at. The ending, with everyone on the roof, showed about 500 thousand before the train was made lighter; not counted again since.
 
-Next: quicker opening, trees, the shadow on long walls that still shows steps, the late and storm hours, a closer look at movement.
+Next: trees, the shadow on long walls that still shows steps, the late and storm hours, a closer look at movement.
 
 ## Style frames, 24 December
 
