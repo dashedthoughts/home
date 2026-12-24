@@ -10,7 +10,7 @@
 import { ss, mix, tag } from './marques/tools.js';
 import { yoru } from './marques/yoru.js';
 import { vespera } from './marques/vespera.js';
-import { tenrai } from './marques/tenrai.js';
+import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
 import { skadi, fork } from './marques/skadi.js';
 export { tag };
@@ -51,5 +51,6 @@ export const WHEELS = {
     }
     m.cyl(h - D + 0.012, 0, 0, 0.036, 0.046, 0.05, RIM, 'x', 14); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; m.cyl(h - D + 0.014, Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.0085, 0.0085, 0.03, TRIM, 'x', 6); }
   },
+  twin, // TENRAI HX, beside its drawing
   fork, // SKADI V8, beside its drawing
 };

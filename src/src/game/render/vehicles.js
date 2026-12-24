@@ -243,7 +243,7 @@ export function buildCar(spec, q = 1, o) { const w = carSteps(spec, q, o); let r
 /** the same, a panel at a time: call next() while there is time. The last one has the car */
 function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}) {
   const S = spec, jobs = [], m = new Mesh(), g = new Mesh(), Z0 = -S.L / 2, Z1 = S.L / 2, hi = q > 0.7, mid = q > 0.35; m.fine = hi; m.jobs = g.jobs = jobs;
-  const AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], aR = AX[1][2], tw = [S.tw, S.twR || S.tw], own = !!S.faces, sz = S.sz || 0; // each axle: z, tyre radius, arch radius
+  const AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], aR = AX[1][2], tw = [S.tw, S.twR || S.tw], own = !!S.faces, bare = S.skin === false, sz = S.sz || 0; // each axle: z, tyre radius, arch radius
   const hw = curve(S.hw), ys = curve(S.ys), yc = curve(S.yc), prof = curve(S.prof), roof = curve(S.roof), cab = curve(S.cab);
   const flat = (z) => S.sill + (S.tail0 - S.sill) * ss(S.zr + aR * (S.floor1 ? 0.55 : 1), S.floor1 ? S.zr + aR + 0.16 : Z1, z) + (S.nose0 - S.sill) * ss(S.zf - S.arch, Z0, z); // the bottom edge as if there were no wheels
   const low = (z) => { // the bottom edge: sill, arches, and a lift towards the tail
@@ -286,6 +286,7 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
     const b = low(z), t = ys(z) - b, f = flat(z), w = ss(S.zf + S.arch, S.zf + S.arch + 0.12, z) * (1 - ss(S.zr + aR + 0.03, Z1 - 0.05, z)), r = S.rows(z), at = (i) => (i < 1 ? 0 : i > 4 ? 1 : Math.max(i * 0.02, (f + (ys(z) - f) * KR[i] + (r[i - 1] - f - (ys(z) - f) * KR[i]) * w - b) / t));
     let i = 0; while (i < 4 && k > KR[i + 1]) i++; return at(i) + (at(i + 1) - at(i)) * (k - KR[i]) / (KR[i + 1] - KR[i]);
   } : S.rows && mid ? (z, k) => { const w = ss(S.zf + S.arch, S.zf + S.arch + 0.12, z) * (1 - ss(S.zr - aR - 0.02, S.zr - aR + 0.02, z)); if (w <= 0) return k; const b = low(z), t = ys(z) - b, R = [0, ...S.rows(z).map((y) => clamp((y - b) / t, 0, 1)), 1]; let i = 0; while (i < 4 && k > KR[i + 1]) i++; return k + (R[i] + (R[i + 1] - R[i]) * (k - KR[i]) / (KR[i + 1] - KR[i]) - k) * w; } : (z, k) => k;
+  if (!bare) { // a car with skin: false brings its own body, floor, wells and glass (marques/skin.js)
   m.mirrorX(() => { const F = side(1); m.surf((z, k) => F(z, bend(z, k)), Z, hs, PAINT, 0, S.even ? (z, k, d) => { const b = low(z), y = b + (ys(z) - b) * clamp(bend(z, k), 0, 1), q = clamp(z + d, Z0, Z1), l = low(q); return F(q, clamp((y - l) / (ys(q) - l), 0, 1)); } : undefined); m.surf(deck, Z, lin(0, 1, own && hi ? 19 : hi ? 13 : mid ? 7 : 4), PAINT); });
   // nose and tail: each half drawn as the other's mirror, and a strip at the corner that has the flank's own rows, so no crack opens there
   for (const f of [nose, tail]) { const E = [0.88, 0.93, 0.97, 1]; if (mid) m.mirrorX(() => { m.surf(f, [...lin(0, 0.8, hi ? 9 : 4), 0.88, 0.94], lin(0, 1, hi ? 13 : 7), PAINT); m.surf(f, hi ? E : [0.88, 1], hs, PAINT); }); else m.surf(f, lin(-1, 1, 9), lin(0, 1, 5), PAINT); }
@@ -297,15 +298,16 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
   const back = S.even ? tail(0, 0)[2] : Z1; // the floor ends where the tail does, however far that tucks under
   m.surf((z, x) => [x * (hw(z) - 0.1), S.sill + 0.03 + (S.floor1 || 0.12) * ss(S.zr + 0.3, Z1, z), z], lin(Z0 + 0.1, back - (S.even ? 0.03 : 0.02), 8), [-1, 1], RUBBER);
   if (own) { const y = S.sill + 0.03 + S.floor1 * (S.even ? ss(S.zr + 0.3, Z1, back - 0.03) : 1); m.surf((x, t) => [x * (hw(Z1) - 0.03), y + (tail(x, 0)[1] + 0.02 - y) * t, back - 0.03], lin(-1, 1, 7), [0, 1], RUBBER); } // and up to the bumper, so nobody looks in from behind
+  }
 
   yield;
   // ---- glasshouse
   const cz = lin(S.cz[0], S.cz[1], Math.round(8 + 22 * q)), ca = lin(0, Math.PI, Math.round(9 + 18 * q));
-  g.surf(canopy, cz, ca, LENS);
+  if (!bare) g.surf(canopy, cz, ca, LENS);
   const rail = S.rail, rw = S.style === 'plain' ? 0.1 : 0.085, a0 = 0.06;
   const strip = (za, zb, f0, f1, n, slot = PAINT, lift = 0.007) => { for (const sg of [0, 1]) m.surf((z, t) => { const a = f0(z) + (f1(z) - f0(z)) * t; const p = canopy(z, sg ? Math.PI - a : a), c = 0.007 * (slot === PAINT ? 1 : 0.6) + lift - 0.007; return [p[0] * (1 + c / 0.7), p[1] + c, p[2]]; }, lin(za, zb, n), [0, 0.5, 1], slot); };
   const nz = Math.round(8 + 20 * q);
-  if (!S.visor) {
+  if (!S.visor && !bare) {
   { const at = S.railAt || (() => rail); strip(S.cz[0] + 0.02, S.cz[1] - 0.02, (z) => at(z) - rw, (z) => at(z) + rw, nz); }                                     // roof rails, bonnet to boot
   strip(S.cz[0] + 0.02, S.cz[1] - 0.02, () => -0.02, () => a0 + 0.05, nz, TRIM);                                   // the seal round the bottom
   if (!own) {
@@ -335,7 +337,7 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
   const lids = [], lamps = { head: [], tail: [], pipe: [] }, aero = new Mesh(); aero.fine = hi; aero.jobs = jobs; const stay = new Mesh(); stay.fine = hi; stay.jobs = jobs; // the blade that turns, and the legs that only rise with it
   if (own) {
     const hAt = (z, y) => clamp((y - low(z)) / (ys(z) - low(z)), 0, 1); // the side's own parameter at a height in metres
-    S.faces({ THREE, m, g, aero, stay, S, Z0, Z1, hi, mid, hw, ys, yc, roof, low, deck, nose, tail, canopy, plan, Sd, skin: flank(1, null), hAt, lamps, lids, AX, tw, slab, lin, ss, clamp, curve, ...SLOT });
+    const steps = S.faces({ THREE, m, g, aero, stay, S, Z0, Z1, hi, mid, hw, ys, yc, roof, low, deck, nose, tail, canopy, plan, Sd, skin: flank(1, null), hAt, lamps, lids, AX, tw, slab, lin, ss, clamp, curve, ...SLOT }); if (steps?.next) yield* steps; // a big drawing may stop for breath too
   } else if (S.style === 'gt') {
     // front: one dark mouth, two side ducts, blade lamps wrapping the corner
     m.patch(nose, [[-0.56, 0.1], [0.56, 0.1], [0.44, 0.5], [-0.44, 0.5]], RUBBER, 0.004, 14, 4);
