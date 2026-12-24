@@ -613,7 +613,7 @@ export function createSim(opts = {}) {
     const B = S.B, ask = input.reset && !S.resetWas; S.resetWas = input.reset;
     if (S.down) return; const free = S.roam && !head.on(); S.wrong = racing && !free && Math.cos(B.phi + B.beta) < -0.17 ? S.wrong + dt : 0;
     S.stuck = racing && S.raceT > 2 && inp.throttle > 0.5 && Math.abs(B.V) < 1.5 ? S.stuck + dt : 0;
-    if (!racing || !(ask || S.wrong > 3 || S.tryT > (S.roam ? 3.4 : 2.8) || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
+    if (!racing || !(ask || S.wrong > 3 || S.tryT > (S.roam ? 2.9 : 2.3) || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
     const held = police.crowd(); if (held && Math.abs(B.V) > 6 && Math.cos(B.phi + B.beta) > 0.5) return; // nothing wrong with the car: no
     const V = free ? 0 : held ? 1.5 : 9; still(V);
     S.x = free ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = S.tryT = S.jam = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
@@ -727,6 +727,7 @@ export function createSim(opts = {}) {
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
     env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
     ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
+    B.hands = input.left || input.right || Math.abs(input.axis || 0) > 0.05 ? 1 : 0; // the driver's own: what the light assist does is not steering
     if (S.down) fallen(dt); else if (S.count <= 0) stepBody(B, inp, env, dt, ev);
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
     if (B.boosting) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);

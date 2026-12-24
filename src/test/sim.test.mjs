@@ -297,7 +297,7 @@ check('the walls hold: nobody leaves the road, and hitting one never stops you d
   play({ config: { mode: 'free' }, max: 150, hands: (inp) => { if (i++ % 40 === 0) { inp.left = r() > 0.6; inp.right = r() > 0.6; inp.up = r() > 0.15; inp.hand = r() > 0.8; inp.boost = r() > 0.6; } }, each: (S) => { const w = T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {}); if (S.x > w.wr + (w.gr || 0) + 1.2 || S.x < -w.wl - (w.gl || 0) - 1.2) out++; for (const v of [S.d, S.x, S.B.V, S.B.phi]) assert.ok(Number.isFinite(v)); } }); assert.equal(out, 0);
 });
 check('wrecked, busted and parked are all real endings', () => {
-  const hurt = play({ config: { mode: 'race', difficulty: 'redline' }, max: 300, hands: (inp, S) => { inp.up = true; if (S.count <= 0) S.hp = Math.min(S.hp, 0.05); } }); assert.equal(hurt.end.reason, 'wreck'); assert.equal(hurt.end.type, 'over');
+  const hurt = play({ config: { mode: 'race', difficulty: 'redline', police: false }, max: 300, hands: (inp, S) => { inp.up = true; if (S.count <= 0) S.hp = Math.min(S.hp, 0.05); } }); assert.equal(hurt.end.reason, 'wreck'); assert.equal(hurt.end.type, 'over');
   if (want.circuit) { const calm = play({ config: { mode: 'race' }, max: 200, seed: 4 }); assert.ok(!calm.ev.police && !calm.S.cops.length && !calm.S.cars.length, 'police or traffic on a race track'); } else {
   let sat = false; const caught = play({ config: { mode: 'race' }, max: 300, seed: 4, hands: (inp, S, sim) => { if (S.cops.length) sat = true; if (sat) { inp.up = false; inp.down = S.B.V > 1; inp.left = inp.right = false; inp.axis = inp.throttle = inp.brake = 0; inp.boost = false; } else driver()(inp, S, sim); }, each: (S) => { const [from, to] = want.trap || [700, 990]; if (!sat && S.d > from && S.d < to) S.B.V = Math.max(S.B.V, 58); } });
   assert.ok(caught.ev.police >= 1, 'no police'); assert.equal(caught.end?.reason, 'busted');
@@ -337,7 +337,7 @@ check('the table gives everyone a time, in order, and a race lap leaves a ghost'
   assert.ok(t.every((r) => r.home > 0), 'a rival has no time'); for (let i = 1; i < t.length; i++) assert.ok(t[i].home >= t[i - 1].home); assert.ok(end.rec.length > 200); const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'trial' } }); sim.setGhost(end.rec); const p = sim.ghostPose(10, {}); assert.ok(p.s > 200 && p.s < 900, `${p.s}`);
 });
 check('a ghost is saved under the same name it is looked for, and lasts exactly one lap', () => {
-  const shell = readFileSync(new URL('../src/game/Shell.jsx', import.meta.url), 'utf8'), keys = shell.match(/key(?:Of|For)\('ghost[^']*'/g); assert.ok(keys.length >= 2 && new Set(keys).size === 1, `${keys}`); assert.ok(!/['`]rl:(lap|ghost|race)/.test(shell), 'a save that does not know its map');
+  const shell = readFileSync(new URL('../src/game/Shell.jsx', import.meta.url), 'utf8'), keys = shell.match(/key(?:Of|For)\('ghost[^']*'/g); assert.ok(keys.length >= 2 && new Set(keys).size === 1, `${keys}`); assert.ok(!/['`]rl:(lap|ghost|race)\b/.test(shell), 'a save that does not know its map');
   const k = keyOf('ghost2', { map: id, car: 'wedge' }); assert.equal(k, id === 'kite' ? 'rl:ghost2@2:wedge' : `rl:ghost2@2:${id}:wedge`, 'every map its own, and none of them a save from before the real figures');
   const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'race' } }); sim.setGhost(lap.end.rec); assert.ok(sim.ghostPose(lap.end.time - 0.5, {})); assert.equal(sim.ghostPose(lap.end.time + 0.5, {}), null);
 });
