@@ -6,7 +6,7 @@ import { box, mat, beam, quad, rgb } from '../batch.js';
 import { yardMaterial } from '../lib.js';
 import { makeParked, modelCars } from './kit/parked.js';
 import { posePeople } from './kit/people.js';
-import { makeClutter, heading } from './kit/clutter.js';
+import { clutterSteps, heading } from './kit/clutter.js';
 import { makeSigns } from './kit/gantry.js';
 import { Lamps, Solids } from './kit/marks-lib.js';
 
@@ -39,26 +39,28 @@ export function* buildDaikoku(ctx) {
   { const road = []; for (const p of [main, branches[1].path]) for (let s = 0; s < p.L; s += 5) { if (p === main && (s < at.lotin.s0 || s > at.lotout.s1)) continue; sample(p, s, o); road.push([o.x, o.z]); }
     const near = (v) => Math.min(...road.map(([x, z]) => Math.hypot(v.x - x, v.z - z)), (Math.hypot(v.x - LOOKOUT.x, v.z - LOOKOUT.z) - 14) * 0.45);
     const cars = [], cap = phone ? 60 : lite ? 60 : q === 'high' ? 330 : 200; let run = 0, on = true;
-    const B = D.bays.map((v) => ({ v, d: near(v) })).filter((k) => k.d < (q === 'high' ? 120 : 62));
+    const B = []; for (const [i, v] of D.bays.entries()) { const d = near(v); if (d < (q === 'high' ? 120 : 62)) B.push({ v, d }); if (i % 40 === 39) yield; } yield;
     for (const { v, d } of B) { if (--run < 0) { run = 2 + r() * 9; on = r() < (d < 46 ? 0.97 : q === 'high' ? 0.66 : 0.4); } if (!on || r() < (d < 46 ? 0.03 : 0.07)) continue; cars.push({ d, c: { kind: ['gt', 'box', 'long', 'coupe', 'hatch', 'box', 'gt', 'long', 'coupe'][(r() * 9) | 0], x: v.x + (r() - 0.5) * 0.2, y: D.y, z: v.z + (r() - 0.5) * 0.3, h: heading(v.h) + (r() - 0.5) * 0.05 + (r() < 0.25 ? Math.PI : 0) } }); }
     // and the ones who park wherever there is room: nose to the wall of the road, all along the middle straight, to watch who goes by
     for (let s = at.lotrow.s0 - 40; s < at.lotrow.s1 - 20; s += 3.5) { sample(main, s, o); air.add(o.x, o.y + 3, o.z, 24, '#c8d8ff', 0.1); for (const side of [-1, 1]) { if (r() < 0.3) continue; const u = side * ((side < 0 ? o.wl : o.wr) + 4.6 + r() * 0.5), x = o.x + Math.cos(o.h) * u, z = o.z + Math.sin(o.h) * u; if (!inside(poly, x, z) || !ctx.clearOfRoads(x, z, 5, 2, o.h, 1.2) || Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 22 || cars.some((k) => Math.hypot(k.c.x - x, k.c.z - z) < 4.4)) continue;
       cars.push({ d: 0, c: { kind: ['gt', 'box', 'long', 'coupe', 'hatch'][(r() * 5) | 0], x, y: D.y, z, h: heading(o.h - side * (Math.PI / 2 - 0.25 + r() * 0.12)), on: r() < 0.6 ? 0.7 : 0 } }); } }
+    yield;
     // two loose rows down both sides of both roads through the yard, under the ring too: wherever a car fits, one stands, and only a road at this height or a pier keeps it out
     { const low = [], high = []; for (const p of paths) for (let s = 0; s < p.L; s += 4) { sample(p, s, o); if (Math.hypot(o.x - cx, o.z - cz) > 330) continue; if (o.y < D.y + 6) low.push([o.x, o.z, Math.max(o.wl, o.wr)]); if (o.y >= 6 && s % 32 === 0) high.push([o.x, o.z]); }
       const room = (x, z, w) => inside(poly, x, z) && !low.some((k) => Math.hypot(k[0] - x, k[1] - z) < k[2] + w) && !high.some((k) => Math.hypot(k[0] - x, k[1] - z) < 4.6) && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) > 24 && Math.hypot(x - D.shops.x, z - D.shops.z) > 30;
-      for (const [p, a, b] of [[main, at.lotin.s0 + 20, at.lotout.s1 - 20], [branches[1].path, 24, branches[1].path.L - 24]]) for (const [out, share] of [[4.7, 0.86], [10.9, 0.7]]) for (let s = a; s < b; s += 2.9) for (const side of [-1, 1]) { if (r() > share) continue; sample(p, s, o); const u = side * ((side < 0 ? o.wl : o.wr) + out + r() * 0.4), x = o.x + Math.cos(o.h) * u, z = o.z + Math.sin(o.h) * u; if (!room(x, z, 3.6) || cars.some((k) => Math.hypot(k.c.x - x, k.c.z - z) < (Math.abs(Math.cos(k.c.h - heading(o.h - side * Math.PI / 2))) > 0.9 ? 2.6 : 4.3))) continue;
-        cars.push({ d: out > 8 ? 12 : 1, c: { kind: ['gt', 'box', 'long', 'coupe', 'hatch', 'box', 'gt'][(r() * 7) | 0], x, y: D.y, z, h: heading(o.h - side * (Math.PI / 2 - 0.12 + r() * 0.1)) + (out > 8 ? Math.PI : 0), on: r() < 0.35 ? 0.7 : 0 } }); } }
+      for (const [p, a, b] of [[main, at.lotin.s0 + 20, at.lotout.s1 - 20], [branches[1].path, 24, branches[1].path.L - 24]]) for (const [out, share] of [[4.7, 0.86], [10.9, 0.7]]) for (let s = a, n = 0; s < b; s += 2.9) { if (++n % 12 === 0) yield; for (const side of [-1, 1]) { if (r() > share) continue; sample(p, s, o); const u = side * ((side < 0 ? o.wl : o.wr) + out + r() * 0.4), x = o.x + Math.cos(o.h) * u, z = o.z + Math.sin(o.h) * u; if (!room(x, z, 3.6) || cars.some((k) => Math.hypot(k.c.x - x, k.c.z - z) < (Math.abs(Math.cos(k.c.h - heading(o.h - side * Math.PI / 2))) > 0.9 ? 2.6 : 4.3))) continue;
+        cars.push({ d: out > 8 ? 12 : 1, c: { kind: ['gt', 'box', 'long', 'coupe', 'hatch', 'box', 'gt'][(r() * 7) | 0], x, y: D.y, z, h: heading(o.h - side * (Math.PI / 2 - 0.12 + r() * 0.1)) + (out > 8 ? Math.PI : 0), on: r() < 0.35 ? 0.7 : 0 } }); } } }
+    yield;
     // the row along the sea wall that stands behind your own car in the garage: the regulars, with room left in the middle for the view of yours
     { const LO = (u, f) => [LOOKOUT.x + Math.cos(LOOKOUT.h) * u + Math.sin(LOOKOUT.h) * f, LOOKOUT.z + Math.sin(LOOKOUT.h) * u - Math.cos(LOOKOUT.h) * f];
       for (const [dir, n] of [[1, 9], [-1, 8]]) for (let i = 0; i < n; i++) { const w = wallNear(poly, LO(0, 30), LOOKOUT), u = dir * (2 + i * 3.1) + (dir > 0 ? 0 : -3.1), x = w.x + w.tx * u + w.nx * 4.4, z = w.z + w.tz * u + w.nz * 4.4; if (!inside(poly, x, z) || !ctx.clearOfRoads(x, z, 5, 2, 0, 1) || Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 20 || cars.some((k) => Math.hypot(k.c.x - x, k.c.z - z) < 2.6)) continue;
         cars.push({ d: -1, c: { kind: ['box', 'gt', 'coupe', 'long', 'hatch'][(i * 2 + (dir > 0 ? 0 : 1)) % 5], x, y: D.y, z, h: Math.atan2(w.nx, w.nz) + (r() - 0.5) * 0.06, open: i % 3 === 1 ? 1 : 0, on: i % 2 ? 0.8 : 0, glow: [false, '#28c8ff', '#ff2c8c', false, '#9a3cff'][i % 5] } }); }
       for (const f of [16, 28]) { const [x, z] = LO(-6, f); air.add(x, 3, z, 22, '#c8d8ff', 0.5); } }
-    cars.sort((a, b) => a.d - b.d); const rest = cars.splice(cap); // the back rows: too far off to walk up to, so only ever a shape, a cabin and its lamps
+    yield; cars.sort((a, b) => a.d - b.d); const rest = cars.splice(cap); // the back rows: too far off to walk up to, so only ever a shape, a cabin and its lamps
     // in neighbourhoods: near ones are real cars with their owners, far ones a low dark shape with its lamps lit
     const cells = new Map(); for (const { c } of cars) { const k = `${Math.floor(c.x / 52)},${Math.floor(c.z / 52)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); }
     const shell = (G, c) => { const s = Math.sin(c.h), k = Math.cos(c.h), at = (x, y, z) => [c.x + x * k + z * s, c.y + y, c.z - x * s + z * k], put = (x, y, z, w, hh, d, col, a) => G.box(...at(x, y, z), w, hh, d, col, a, { ry: c.h, skip: 'b' }); put(0, 0.55, 0, 1.74, 0.62, 4.3, c.paint, 0.8); put(0, 1.02, -0.25, 1.4, 0.42, 2, [0.02, 0.022, 0.03], 0.5); if (c.on) { put(0, 0.66, 2.16, 1.4, 0.1, 0.04, [1, 0.95, 0.85], -1.6); put(0, 0.7, -2.16, 1.4, 0.09, 0.04, [1, 0.05, 0.03], -1.3); } if (c.hasGlow) put(0, 0.12, 0, 1.9, 0.05, 4.4, c.glow, -0.9); };
-    { const G = new Solids(), P2 = [[0.5, 0.5, 0.52], [0.03, 0.03, 0.035], [0.16, 0.17, 0.19], [0.32, 0.02, 0.02], [0.02, 0.06, 0.2], [0.45, 0.46, 0.44], [0.05, 0.05, 0.06]]; if (rest.length) { for (const { c } of rest) shell(G, { ...c, paint: P2[(r() * P2.length) | 0], on: r() < 0.3, hasGlow: false }); yield; hang({ group: new THREE.Group().add(G.mesh({ haze: 0.7, flood: [0.7, 0.74, 0.85], floodDir: [0, 1, 0] })), stats: {} }, { at: [cx, cz], r: 220, far: 620, mfar: 0 }); } }
+    { const G = new Solids(), P2 = [[0.5, 0.5, 0.52], [0.03, 0.03, 0.035], [0.16, 0.17, 0.19], [0.32, 0.02, 0.02], [0.02, 0.06, 0.2], [0.45, 0.46, 0.44], [0.05, 0.05, 0.06]]; if (rest.length) { let i = 0; for (const { c } of rest) { shell(G, { ...c, paint: P2[(r() * P2.length) | 0], on: r() < 0.3, hasGlow: false }); if (++i % 16 === 0) yield; } yield; hang({ group: new THREE.Group().add(G.mesh({ haze: 0.7, flood: [0.7, 0.74, 0.85], floodDir: [0, 1, 0] })), stats: {} }, { at: [cx, cz], r: 220, far: 620, mfar: 0 }); } }
     yield* modelCars({ quality: q }); yield* posePeople({ quality: q });
     // nobody stands nearer to a road than the back of its barrier
     const lanes = []; for (const p of paths) for (let s = 0; s < p.L; s += 1) { sample(p, s, o); if (Math.abs(o.y - D.y) < 5 && Math.hypot(o.x - cx, o.z - cz) < 520) lanes.push([o.x, o.z, Math.cos(o.h), Math.sin(o.h), o.wl + BACK, o.wr + BACK]); } yield;
@@ -86,7 +88,7 @@ export function* buildDaikoku(ctx) {
     const items = []; for (let i = 0; i < 11; i++) items.push({ kind: 'vending', ...front(-17 + i * 1.12, d + 0.6), style: i % 4 }); for (let i = 0; i < 3; i++) items.push({ kind: 'bin', n: 3, ...front(-3 + i * 1.6, d + 0.6) });
     const bank = [[LOOKOUT.x - 27, LOOKOUT.z + 20], [LOOKOUT.x + 62, LOOKOUT.z - 6]]; for (const [x, z] of bank) if (ctx.clearOfRoads(x, z, 9, 2, 0, 1)) { for (let i = 0; i < 6; i++) items.push({ kind: 'vending', x: x + i * 1.14, z, y, h: Math.PI, style: (i * 3) % 4 }); items.push({ kind: 'bin', n: 3, x: x + 7.6, z, y, h: Math.PI }); air.add(x + 3, 2, z - 3, 12, '#dff0ff', 0.7); }
     for (let i = 0; i < 7; i++) { const v = D.bays[(r() * D.bays.length) | 0]; items.push({ kind: 'cone', x: v.x, z: v.z, y, h: r() * 3 }); }
-    if (!lite) hang(makeClutter({ items, quality: q, cell: 260 }), { at: [cx, cz], r: 260, far: 260, mfar: 60 }); }
+    if (!lite) hang(yield* clutterSteps({ items, quality: q, cell: 260 }), { at: [cx, cz], r: 260, far: 260, mfar: 60 }); }
   void DARK; void paths;
 }
 /** the point of an outline nearest to [x, z], which way the wall runs there and which way is in */

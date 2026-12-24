@@ -214,8 +214,10 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
   const lg = new THREE.SphereGeometry(0.34, 10, 7).scale(1, 1.25, 1), lm = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ color: '#ffffff' }), lans.length), m = new THREE.Matrix4(), cc = new THREE.Color();
   lans.forEach((p, i) => { m.makeTranslation(...p); lm.setMatrixAt(i, m); lm.setColorAt(i, cc.set(i % 7 === 3 ? '#fff0d0' : '#ff4a2a').multiplyScalar(i % 7 === 3 ? 1.5 : 1.35)); });
   lm.computeBoundingSphere(); add(lm);
+  yield;
   for (const m of groundLight({ pools: [], lamps: wet, sum: 30, dry: 0.3, by: main, uniforms: { ...U, uNeon: { value: 1 }, uMirror: roadUniforms.uMirror }, COMMON }).meshes) add(m, { mirror: false });
 
+  yield;
   // ---- shortcut furniture that never moves (the containers); the breakable things live in props
   for (const k of BLOCKS) if (!k.soft) { sample(paths[k.p], k.s, o); const x = o.x + Math.cos(o.h) * k.x, z = o.z + Math.sin(o.h) * k.x; box(S.at(x, z), mat(x, o.y + 1.3, z, 2.44, 2.6, 6.06, o.h), [0.3, 0.13, 0.03]); panel(G.at(x, z), k.x < 0 ? atlas.uv.chevR : atlas.uv.chevL, x - Math.sin(o.h) * 3.1, o.y + 1.4, z + Math.cos(o.h) * 3.1, 2.2, 1.7, o.h, 1.5); }
 
@@ -239,7 +241,7 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
     for (const u of [-22, 22]) box(b, mat(...at(u, 0.5, 0), 0.3, 1.1, 40, h), [0.11, 0.11, 0.12]);
     box(b, mat(...at(0, 0.35, 20), 44, 0.8, 0.3, h), [0.11, 0.11, 0.12]); box(b, mat(...at(0, 1.1, 20), 44, 0.08, 0.08, h), [0.2, 0.2, 0.22]);
     for (const u of [-15, 15]) { beam(b, ...at(u, 0, 18), ...at(u, 6, 18), 0.14, [0.05, 0.05, 0.06]); box(b, mat(...at(u, 6, 17.4), 0.9, 0.08, 1.2, h), rgb('#ffd3a0', 0.9), 0.4); lights.push([...at(u, 5.9, 17.4), 4]); }
-    quay(b, LOOKOUT.stage);
+    yield; quay(b, LOOKOUT.stage); yield;
     for (let k = 0; k < 2; k++) { const p = at(-19 + k * 1.3, 1, -14); panel(G.at(x, z), atlas.uv[`vend${k}`], ...at(-19 + k * 1.3, 1.02, -13.55), 1.1, 1.95, h + Math.PI, 1.1); box(b, mat(...p, 1.1, 1.95, 0.8, h), [0.12, 0.12, 0.12]); }
   }
 

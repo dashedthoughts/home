@@ -87,11 +87,11 @@ export function strike(a, b, dt = 0, mu = GRAB.car, along = false) {
   let ia = a.m === Infinity || (a.pin && a.pin * c.nx < -0.25) ? 0 : 1 / a.m, ib = b.m === Infinity || (b.pin && b.pin * c.nx > 0.25) ? 0 : 1 / b.m;
   if (!ia && !ib) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(0.12, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; } // both against a wall: one of them has to go ahead of the other
   else { const w = (c.depth + 1e-4) / (ia + ib); a.s -= c.ns * w * ia; a.x -= c.nx * w * ia; b.s += c.ns * w * ib; b.x += c.nx * w * ib; }
-  if (jam.on) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(0.15, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; }
+  if (jam.on) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(jam.far, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; }
   return knock(a, b, mu);
 }
 /** wedged across a narrow road and going round in circles: from now on they also give way along it (sim.js, untangle) */
-export const jam = { on: false };
+export const jam = { on: false, far: 0.15 }; // far = how much of it at a time: more, once a few hand widths have not been enough
 /**
  * A body against the wall on one side (+1 right). lim = metres from the middle of the road to its face, slope = how fast it runs away from the
  * middle. Any corner of it may touch, and that corner is what gets pushed: the nose is thrown off the wall, the tail comes round and slaps it, and
@@ -177,8 +177,8 @@ export function scrape(B, dt, gas = false) {
   if (B.hands !== 0) B.idle = Math.max(0, (B.idle || 0) - 1.5 * dt); else if (B.touch > 0) B.idle = Math.min(5, (B.idle || 0) + dt); // nobody at the wheel: a wall that does your steering for you charges for it
   if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); B.press = 0; return; }
   B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt); const low = gas ? 17 : 6; // foot down, a wall never holds you under 60 km/h
-  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 3.2 * Math.max(0, (B.idle || 0) - 1));
-  if (B.V > low) B.V = Math.max(low, B.V - Math.min(MOST, drag) * dt); // however badly you lean on it, it is a scrape and not a brick else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt);
+  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 1.1 * Math.max(0, (B.idle || 0) - 1));
+  if (B.V > low) B.V = Math.max(low, B.V - Math.min(MOST, drag) * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt); // however badly you lean on it, it is a scrape and not a brick
 }
 // scrape = m/s² lost while touching it, and how much more of that per m/s · lean = s before it starts to bite, s until it bites hardest, how much harder
 export const SCRAPE = [2.9, 0.06], LEAN = [0.5, 1.2, 2.5], MOST = 17;

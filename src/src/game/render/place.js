@@ -41,7 +41,7 @@ function* build(P, lite, quality) {
   const together = function* (list, to = root) { P.bundles.push(...(yield* bundle(list, (m) => { to.add(m); }))); }, tilesOf = (g) => { const l = []; g.traverse((m) => { if (m.userData.static || m.userData.tiled) l.push(m); }); return l; };
   const city = yield* named('city', buildCity({ S, F, G, atlas, add, addStatic, addBatch, detail: 1, lite, phone: isPhone(), quality, acts: !lite && !P.one })); P.tick = city.tick; P.city = city; if (city.air) P.textures.push(city.air.tex);
   if (city.yard && !city.done) yield* named('bundles', together(roads));
-  const signs = () => { if (!city.signs) return; P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } }; if (!city.more) signs(); // what a passing car can see itself lit by
+  const signs = () => { if (!city.signs) return; P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } }; if (!city.more) { signs(); yield 'signs'; } // what a passing car can see itself lit by
   if (linksOpen) P.shut = yield* named('links', buildLinks({ S, add, addBatch, ground: city.ground || (() => GROUND.y) }));
   const water = add(new THREE.Mesh(waterGeometry(), waterMaterial(city.glints))); water.frustumCulled = false; hideInMirror.push(water); yield 'water';
   const mask = groundMask(); yield 'mask';
