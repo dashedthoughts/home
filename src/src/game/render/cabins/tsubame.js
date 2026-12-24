@@ -95,7 +95,7 @@ function build(D) {
   const glassAt = (a, v) => { const p = foot(a), q = rim(a), b = Math.sin(Math.PI * v), d = dome(a) * ss(0.12, 0.6, v); return [mix(p[0], q[0], v) * (1 + 0.05 * b), mix(p[1], q[1], v) + 0.028 * b + 0.006 * d * b, mix(p[2], q[2], v) - 0.02 * b * (1 - a * a)]; };
   const screen = pane((u, v) => glassAt(u * 2 - 1, v), (u, v) => [(u * 2 - 1) * 0.24, v * 0.34], 33, 11); { const q = screen.attributes.uv.array; for (let i = 0; i < q.length; i += 2) { q[i] = 0.03 + q[i] * 0.94; q[i + 1] = 0.04 + q[i + 1] * 0.93; } } // no painted border: the edge is cut and polished
   const edgeAt = (a, v) => { const p = glassAt(a, v), n = V(p[0], p[1] - 0.9, p[2] + 0.45).normalize(); return { p, n: n.toArray() }; }, skinOf = (v) => lin(-1, 1, 45).map((a) => edgeAt(a, v));
-  m.piping([...lin(0.06, 0.9, 6).map((v) => edgeAt(-1, v)), ...skinOf(1), ...lin(0.9, 0.06, 6).map((v) => edgeAt(1, v))], 0.0025, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
+  m.piping([...lin(0.06, 0.78, 6).map((v) => edgeAt(-1, v)), edgeAt(-0.995, 0.92), edgeAt(-0.982, 0.985), ...skinOf(1).slice(1, -1), edgeAt(0.982, 0.985), edgeAt(0.995, 0.92), ...lin(0.78, 0.06, 6).map((v) => edgeAt(1, v))], 0.0025, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
   for (const a of [-0.86, -0.5, 0.5, 0.86]) { const p = glassAt(a, 0.09), n = V(p[0], 0.05, p[2] + 0.45).normalize(); m.turn(mat4(p[0], p[1], p[2], 0, Math.atan2(-n.x, -n.z)), [[0.007, -0.001], [0.007, 0.0012], [0.005, 0.0028], [0.0001, 0.0028]], DARK, { seg: 12 }); }
 
   // ---- inside the fairing: a carbon panel down each side, the painted shoulder outside it, one lip between them
@@ -108,8 +108,8 @@ function build(D) {
     // the mirror: a small wing on a flat stalk, on the shoulder
     m.sweep([[s * 0.226, 0.985, -0.705, 2.1, 2.2], [s * 0.262, 1.045, -0.684, 1.6, 1.7], [s * 0.302, 1.094, -0.655, 1.35, 1.5], [s * 0.35, 1.122, -0.626, 1.3, 1.5]], fillet([[-0.0125, -0.003], [0.0125, -0.0048], [0.0125, 0.0048], [-0.0125, 0.003]], 0.0028, 2), DARK, { n: 12, up: [0, 0, 1] });
     const o = fillet([[-0.068, -0.02], [0.05, -0.034], [0.088, -0.012], [0.082, 0.02], [0.045, 0.033], [-0.056, 0.027]], 0.012, 4).map(([x, y]) => [s * x, y]); if (s < 0) o.reverse(); const Q = mat4(s * 0.396, 1.142, -0.6, -0.12, -s * 0.2, s * 0.05), ring = (k, z, up = 0) => o.map(([x, y]) => [x * k + s * 0.012 * (1 - k), y * k + up, z]);
-    m.loft([ring(1, 0), ring(1.05, -0.0015), ring(1.085, -0.006), ring(1.075, -0.014), ring(0.98, -0.027, 0.001), ring(0.8, -0.04, 0.003), ring(0.52, -0.05, 0.004), ring(0.02, -0.054, 0.004)], BODY, { loop: true, M: Q, hard: 80 }); m.bezel(on(Q, 0, 0, 0.0002), o, 0.0045, 0.004, DARK, { lip: 0.0022, bevel: 0.0009 });
-    { const st = mir.p.length / 3, g = o.map(([x, y]) => [x * 0.94 + s * 0.0004, y * 0.88]), uv = s > 0 ? [0.56, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.44, 0.9], v = V(); for (const [x, y] of [[s * 0.008, 0], ...g]) { v.set(x, y, -0.0015).applyMatrix4(Q); mir.p.push(v.x, v.y, v.z); mir.u.push(mix(uv[0], uv[2], (x + 0.09) / 0.18), mix(uv[1], uv[3], (y + 0.036) / 0.072)); } for (let i = 0; i < g.length; i++) mir.i.push(st, st + 1 + i, st + 1 + ((i + 1) % g.length)); }
+    m.loft([ring(1, 0), ring(1.05, -0.0015), ring(1.085, -0.006), ring(1.075, -0.014), ring(0.98, -0.027, 0.001), ring(0.8, -0.04, 0.003), ring(0.52, -0.05, 0.004), ring(0.02, -0.054, 0.004)], BODY, { loop: true, M: Q, hard: 80 }); m.bezel(on(Q, 0, 0, 0.0012), o.map(([x, y]) => [x * 1.022, y * 1.045]), 0.0056, 0.0045, DARK, { lip: 0.0036, bevel: 0.0009 });
+    { const st = mir.p.length / 3, g = o.map(([x, y]) => [x * 0.965 + s * 0.0002, y * 0.945]), uv = s > 0 ? [0.56, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.44, 0.9], v = V(); for (const [x, y] of [[s * 0.008, 0], ...g]) { v.set(x, y, -0.0015).applyMatrix4(Q); mir.p.push(v.x, v.y, v.z); mir.u.push(mix(uv[0], uv[2], (x + 0.09) / 0.18), mix(uv[1], uv[3], (y + 0.036) / 0.072)); } for (let i = 0; i < g.length; i++) mir.i.push(st, st + 1 + i, st + 1 + ((i + 1) % g.length)); }
   }
   // the floor of it, dark, from the nose back under the tank: looms and ducts live there
   m.loft(T.map((q) => { const [x, y, z] = deep(q), f = 0.02 + 0.13 * ss(0.05, 0.6, q); return [[-1, 0], [-0.97, 0.7], [-0.9, 1], [-0.45, 1.05], [0, 1.05], [0.45, 1.05], [0.9, 1], [0.97, 0.7], [1, 0]].map(([a, b]) => [a * x, y - b * f, z]); }), RUBBER);
@@ -146,7 +146,7 @@ function face({ g, T, F, hot, clamp }, d) {
   // the gear, in a frame that lights up with "change up now"
   const G = now || d.line; g.lineWidth = 7; g.strokeStyle = G; if (now) box(28, 158, 176, 226, G); else g.strokeRect(31.5, 161.5, 169, 219); T(String(d.gear), 116, 280, 236, now ? '#05070b' : INK);
   { const s = String(d.speed); g.font = `700 278px ${F}`; T(s, 676, 280, 278 * Math.min(1, 446 / Math.max(1, g.measureText(s).width)), INK, 'right'); } T(d.unit, 690, 350, 45, GREY, 'left', 600);
-  if (now) T('CHANGE UP', 1000, 178, 50, now, 'right'); else { T('LEAN', 806, 178, 42, GREY, 'left', 600); T(`${Math.round((Math.abs(d.lean) * 180) / Math.PI)}°`, 1000, 176, 52, INK, 'right'); }
+  if (now) T('CHANGE UP', 1000, 178, 50, '#fff', 'right'); else { T('LEAN', 806, 178, 42, GREY, 'left', 600); T(`${Math.round((Math.abs(d.lean) * 180) / Math.PI)}°`, 1000, 176, 52, INK, 'right'); }
   // the bottle and the tyres
   const row = (y, name, k, c) => { T(name, 806, y, 42, GREY, 'left', 600); box(806, y + 23, 194, 26, DIM); box(806, y + 23, 194 * clamp(k, 0, 1), 26, c); };
   row(236, 'NITROUS', d.nos, d.nosOn ? '#fff' : '#45bdff'); row(318, 'TYRES', d.tyre, d.tyre > 0.85 ? '#ff5a4e' : d.tyre < 0.3 ? '#7db4ff' : '#9fe08c');
