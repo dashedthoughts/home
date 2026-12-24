@@ -1,5 +1,7 @@
 # MACHI, art notes (newest on top)
 
+READY 9e71305 step 4: signs, lamps, train and cherry crowns are in, Low is level with the old game in dry weather, Balanced lighter in the street (`machi-frame-4.webp` is new)
+
 READY 729473a step 3: Low is as quick as the old game in the street and from above, people spread out and walk in pairs, hands and trouser legs no longer come through the cloth (`machi-frame-3.webp` is new)
 
 READY f35cd44 step 2: rain with the lamps mirrored in the street, snow, people who lean on walls and smoke, signs with a frame, wire bicycles (`machi-frame-4.webp`)
@@ -50,5 +52,5 @@ Step 3, before the objects came in (one run): Low 71, 103, 78 ms with 102, 125, 
 - Night rain on Low is a little slower than before, about 5 to 15%.
 - Balanced costs about 1.5 times the old one in dry weather and close to twice in rain, where the street is painted a second time for the mirror.
 - Cherry crowns look like separate balls from close by; the new crown is on its way.
-- The train was not looked at again after the merge.
+- The riders in the train look like signpost figures from close by.
 - Next: portraits that blink and talk, the cat's walk seen close.
