@@ -7,12 +7,13 @@ import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor, drawBox } from './
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
+import { placeOf } from './place.js';
 import { backing, mixc, quiet } from './cards.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
-import { PLACES } from './place.js';
+import { PLACES, fetched } from './place.js';
 import { createEngine } from './engine.js';
 import { makeEdges } from '../edges.js';
 import GameBar from '../../components/GameBar.jsx';
@@ -36,6 +37,8 @@ const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 
 // crop: 'bust' fills the card with head and shoulders, 'full' shows the whole figure
 // the painted figures arrive a moment after the page: draw again when one is here
 function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return whenReady((k) => { if (k === id) set((v) => v + 1); }); }, [id]); return n; }
+// the painted place too: nothing is drawn in front of the wrong street
+function usePlace(id) { const [, set] = useState(0); useEffect(() => { let on = true; const a = placeOf(id); if (a && !a.ready) a.all.then(() => { if (on) set((v) => v + 1); }); return () => { on = false; }; }, [id]); const a = placeOf(id); return !a || a.ready || !!a.failed; }
 function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
   const ref = useRef(null), here = useFigure(id);
   useEffect(() => {
@@ -66,12 +69,13 @@ function Big({ id, label, portrait, phone, flip = false, dim = false, alt = fals
   );
 }
 function StageThumb({ id }) {
-  const ref = useRef(null);
+  const ref = useRef(null), set = usePlace(id);
   useEffect(() => {
     const c = ref.current; if (!c) return; const w = 220, h = 124; const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr;
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, w, h); return; }
     try { const st = createStage(id, 0.5 * dpr, { thumb: 1 }); const cam = { x: 550, scale: 0.42, W: w, H: h, gy: h * 0.84, t: 3 }; drawBack(g, st, cam); drawFloor(g, st, cam); } catch (e) { g.fillStyle = '#222'; g.fillRect(0, 0, w, h); }
-  }, [id]);
+  }, [id, set]);
   return <canvas ref={ref} className="nk-stagethumb" aria-hidden="true" />;
 }
 
@@ -178,16 +182,17 @@ function Lesson({ st, id, keys, coarse, onSkip, onGo }) {
 const ARCADE_STAGES = ['viaduct', 'alley', 'viaduct', 'roof']; // the roof is kept for the last fight
 // ---------------------------------------------------------------- the ending picture: the fighter, the place and the box
 function EndingArt({ id }) {
-  const ref = useRef(null), here = useFigure(id);
+  const stage = { rin: 'viaduct', ganji: 'alley', suzu: 'roof', sayo: 'roof' }[id]; const ref = useRef(null), here = useFigure(id), set = usePlace(stage);
   useEffect(() => {
-    const c = ref.current; if (!c) return; const W = 640, H = 360, d = Math.min(2, window.devicePixelRatio || 1); c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const stage = { rin: 'viaduct', ganji: 'alley', suzu: 'roof', sayo: 'roof' }[id];
+    const c = ref.current; if (!c) return; const W = 640, H = 360, d = Math.min(2, window.devicePixelRatio || 1); c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+    if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, W, H); return; }
     try {
-      const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); g.fillStyle = 'rgba(20,6,40,0.24)'; g.fillRect(0, 0, W, H);
+      const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); { const q = g.createLinearGradient(0, H * 0.5, 0, H); q.addColorStop(0, 'rgba(10,7,16,0)'); q.addColorStop(1, 'rgba(10,7,16,0.5)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
       const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
-      const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
-      drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', FIGHTERS[id].color);
+      const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, key: st.key, rimDir: st.light && st.light.rimDir, amb: st.amb, lit: st.lit, bounce: st.bounce, tone: st.tone, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
+      drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color));
     } catch (e) { /* the words still stand on their own */ }
-  }, [id, here]);
+  }, [id, here, set, stage]);
   return <canvas ref={ref} className="nk-endart" aria-hidden="true" />;
 }
 
@@ -293,7 +298,7 @@ export default function NeonKumite({ onExit }) {
   useEffect(() => {
     const E = eng.current; if (!E) return;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite'; E.R.stage = null;
+    E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite' || E.ease.lite; E.R.stage = null;
     const hear = settings.music && !settings.muted; if (audio.current) { audio.current.set({ sfx: settings.muted ? 0 : settings.sfx, music: hear }); if (hear) audio.current.music(ui.current.screen === 'fight' && E.cfg ? Math.max(0, STAGE_IDS.indexOf(E.cfg.stage)) : 0, ui.current.screen !== 'fight'); }
   }, [settings]);
 
@@ -375,7 +380,7 @@ export default function NeonKumite({ onExit }) {
 
   // ---------- flows
   function attract() {
-    const E = eng.current; const some = ROSTER.filter((id) => LOOKS[id] && LOOKS[id].mats), who = some.length > 1 ? some : ROSTER, pl = Object.keys(PLACES); /* the title shows the painted people in the painted streets */ const a = who[Math.floor(Math.random() * who.length)]; let b = who[Math.floor(Math.random() * who.length)]; if (b === a) b = who[(who.indexOf(a) + 1) % who.length];
+    const E = eng.current; const some = ROSTER.filter((id) => LOOKS[id] && LOOKS[id].mats), who = some.length > 1 ? some : ROSTER, pl = Object.keys(PLACES).filter((k) => k === ARCADE_STAGES[0] || fetched(k)); /* the title shows the painted people in the painted streets, but never fetches a street the first fight does not need */ const a = who[Math.floor(Math.random() * who.length)]; let b = who[Math.floor(Math.random() * who.length)]; if (b === a) b = who[(who.indexOf(a) + 1) % who.length];
     E.start({ p1: a, p2: b, cpu: [true, true], level: 3, stage: pl[Math.floor(Math.random() * pl.length)], mode: 'attract' });
     if (audio.current) audio.current.music(0, true);
   }

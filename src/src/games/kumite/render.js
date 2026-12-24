@@ -33,7 +33,7 @@ export function createRenderer(canvas) {
   const R = {
     canvas, ctx, W: 960, H: 540, dpr: 1, edge: { l: 14, r: 14, t: 14, b: 14 }, bare: false, stage: null, stageId: '', t: 0, frame: 0,
     cam: { x: 550, scale: 1, zoom: 1, zv: 0, shake: 0, push: 0, pv: 0, sx: 0, sy: 0, gy: 400, W: 960, H: 540, t: 0, focus: 0, fx: 550 },
-    fr: [mkFR(), mkFR()], fx: [], ann: null, held: null, combo: [null, null], reduced: false, lowFx: false, hitboxes: false, portrait: false,
+    fr: [mkFR(), mkFR()], fx: [], ann: null, held: null, combo: [null, null], reduced: false, lowFx: false, dry: false, calm: false, hitboxes: false, portrait: false,
     superT: 0, superBy: -1, superId: '', koT: 0, koWait: 0, koAt: null, training: null, seed: 1, drone: { x: 0, y: 0, cast: 0 }, cut: null,
   };
   function mkFR() { return { id: '', a: null, cloth: null, stamp: null, hpShown: 1, hpTrail: 1, trailHold: 0, meterShown: 0, face: { ...FACES.idle }, seen: -1 }; }
@@ -158,10 +158,10 @@ export function createRenderer(canvas) {
     let cx = (a.x + b.x) / 2 + cam.push; cx = cx + (cam.fx - cx) * fo;
     cx = Math.max(STAGE_L + Math.min(half, (STAGE_R - STAGE_L) / 2) - 24, Math.min(STAGE_R - Math.min(half, (STAGE_R - STAGE_L) / 2) + 24, cx));
     if (opts.noHud && !R.portrait) cx = Math.max(STAGE_L + 150, cx - (W * 0.24) / scale); // the title keeps its fight clear of the menu
-    cam.x += (cx - cam.x) * (opts.snap ? 1 : 0.25); cam.scale = scale; cam.gy = gy; cam.W = W; cam.H = H; cam.t = R.t; cam.lowFx = R.lowFx;
+    cam.x += (cx - cam.x) * (opts.snap ? 1 : 0.25); cam.scale = scale; cam.gy = gy; cam.W = W; cam.H = H; cam.t = R.t; cam.lowFx = R.lowFx; cam.dry = R.dry || R.lowFx; st.calm = !!R.calm;
     const shx = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0, shy = cam.shake && !R.reduced ? (rnd() - 0.5) * 2 * cam.shake : 0; R.shx = shx; R.shy = shy;
     const toS = (x, y) => [(x - cam.x) * scale + W / 2 + shx, gy - y * scale + shy];
-    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); if (!st.art || !st.art.ready) { ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); } drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, FIGHTERS[R.box.who].color); drawFront(ctx, st, cam, dt); ctx.restore();
+    ctx.save(); ctx.translate(shx, shy); drawBack(ctx, st, cam); if (!st.art || !st.art.ready) { ctx.fillStyle = 'rgba(26,12,52,0.22)'; ctx.fillRect(-20, -20, W + 40, H + 40); } drawFloor(ctx, st, cam); if (R.box) drawFightBox(ctx, st, cam, R.reduced || !R.boxHop ? 0 : 6 * Math.sin((R.boxHop / 14) * Math.PI), R.boxGlow > 0 ? Math.min(1, R.boxGlow / 30, (130 - R.boxGlow) / 12) * 0.8 : 0, quiet(FIGHTERS[R.box.who].color)); drawFront(ctx, st, cam, dt); ctx.restore();
     if (R.empty) return; // the stage list shows the place, not the fight
     const sup = R.superT > 0;
     if (sup) superBack(S, W, H, toS);
@@ -174,7 +174,7 @@ export function createRenderer(canvas) {
     });
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
     const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
-    if (st.reflect > 0 && !R.lowFx) {
+    if (st.reflect > 0 && !cam.dry) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, gy, W, H - gy); ctx.clip(); ctx.globalAlpha = st.reflect;
       for (const i of order) { const f = S.f[i], fr = R.fr[i]; const [sx, sy] = toS(f.x + fr.a.dx * f.face, f.y); const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; fr.stamp.put(ctx, sx, gy + (gy - sy) + 3, scale * fr.a.sc, f.face, undefined, -0.86); ctx.globalAlpha = al; }
       ctx.restore();
