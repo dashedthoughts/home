@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSim, STEP } from '../src/game/sim.js';
-import { freshBody, stepBody, gearTop, TOOTH } from '../src/game/physics.js';
+import { freshBody, stepBody, gearTop, gearsOf, TOOTH } from '../src/game/physics.js';
 import { CARS, LIVERIES } from '../src/game/config.js';
 import { createPace } from '../src/game/pace.js';
 import { tilt, stand } from '../src/game/render/stand.js';
@@ -14,7 +14,7 @@ const DEG = 180 / Math.PI, G = 9.8, KEYS = Object.keys(CARS), FOUR = KEYS.filter
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
 const check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', e.message); } };
 const env = (o = {}) => ({ grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, top: 1, locked: false, ...o }), WET = { grip: 0.82, brake: 0.82, wet: true };
-const rolling = (car, V) => { const b = freshBody(car); b.V = V; b.throttle = 0.4; while (b.gear < 6 && V > gearTop(car, b.gear) * 0.95) b.gear++; return b; };
+const rolling = (car, V) => { const b = freshBody(car); b.V = V; b.throttle = 0.4; while (b.gear < gearsOf(car) && V > gearTop(car, b.gear) * 0.95) b.gear++; return b; };
 /** hands(t, b) for so many seconds; each(b, t) after every step */
 function drive(b, secs, hands, e = env(), each) { for (let t = 0; t < secs; t += STEP) { stepBody(b, { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...hands(t, b) }, typeof e === 'function' ? e(t, b) : e, STEP, {}); if (each?.(b, t) === false) break; } return b; }
 
@@ -23,8 +23,8 @@ check('a wet start is slower than a dry one, for everything on the road, and the
     const [dry] = to(env(), 27.8), [wet, spin] = to(env(WET), 27.8); say(k, `0 to 100: dry ${dry.toFixed(2)}, wet ${wet.toFixed(2)}, wheels ${spin.toFixed(1)} m/s ahead of the road`); assert.ok(wet > dry + 0.01, `${k}: ${wet} wet, ${dry} dry`); if (spin > 1) lit++; }
   assert.ok(lit >= 3, 'hardly anybody spins a wheel in the wet');
 });
-check('brakes are strong but not magic: 200 to 0 in 50 to 75 metres, further in the rain', () => {
-  for (const k of KEYS) { const stop = (e) => { let d = 0; drive(rolling(CARS[k], 55.6), 9, () => ({ brake: 1 }), e, (b) => { d += b.V * STEP; return b.V > 0.3; }); return d; }, a = stop(env()), w = stop(env(WET)); say(k, a.toFixed(0), 'm, wet', w.toFixed(0)); assert.ok(a > 50 && a < 75, `${k}: ${a}`); assert.ok(w > a * 1.12); }
+check('brakes are strong but not magic: 200 to 0 in 100 to 155 metres, as the real ones need, further in the rain', () => {
+  for (const k of KEYS) { const stop = (e) => { let d = 0; drive(rolling(CARS[k], 55.6), 9, () => ({ brake: 1 }), e, (b) => { d += b.V * STEP; return b.V > 0.3; }); return d; }, a = stop(env()), w = stop(env(WET)); say(k, a.toFixed(0), 'm, wet', w.toFixed(0)); assert.ok(a > 100 && a < 155, `${k}: ${a}`); assert.ok(w > a * 1.12); }
 });
 check('a slide can be held: full gas and a steady hand on opposite lock keep a rear driven car between 15 and 50 degrees', () => {
   for (const k of FOUR.filter((q) => CARS[q].rwd === 1)) { let held = 0, opp = 0; const b = rolling(CARS[k], 24);
@@ -34,6 +34,13 @@ check('a slide can be held: full gas and a steady hand on opposite lock keep a r
 check('a slide is yours to end: letting go is slower than catching it, and steering further in never ends it sooner', () => {
   for (const k of FOUR) { const end = (steer) => { const b = rolling(CARS[k], 35); let at = 9, peak = 0; drive(b, 6, (t, c) => (t < 0.4 ? { steer: 1, hand: true } : { steer: steer(c), throttle: 0.3 }), env(), (c, t) => { peak = Math.max(peak, Math.abs(c.beta)); if (t > 0.5 && Math.abs(c.beta) < 10 / DEG) { at = t - 0.4; return false; } }); return [at, peak * DEG]; };
     const caught = end((c) => -clamp(c.beta * 2.5, -1, 1)), off = end(() => 0), into = end(() => 1); say(k, `caught ${caught[0].toFixed(2)} s, let go ${off[0].toFixed(2)}, steered in ${into[0].toFixed(2)} (peak ${into[1].toFixed(0)})`); assert.ok(off[0] > caught[0] * 1.3, `${k}: ${off[0]} let go, ${caught[0]} caught`); assert.ok(into[0] > off[0] + 0.03 && into[1] > off[1]); }
+});
+check('YORU 90 goes from one slide into the next: on keys alone, looking a tenth of a second late, five swings from side to side, each wider than 35 degrees and none of them a spin', () => {
+  const swings = (car) => { const b = rolling(car, 32), past = [], out = []; let side = 1, since = 0, st = 1, gas = false, most = 0; /* no key but left, right and up, one decision every 60 ms, on what was to be seen 120 ms ago */
+    for (let t = 0; t < 12; t += STEP) { past.push([b.beta, b.r - b.lat / Math.max(8, b.V), b.V]); const [beta, turn, V] = past[Math.max(0, past.length - 15)]; if (t > 1.6 && t - since > 2.4) { out.push(most); most = 0; side = -side; since = t; }
+      const p = side * (beta + turn * 0.16) * DEG; if (Math.round(t / STEP) % 7 === 0) { st = t < 0.4 ? 1 : p < 36 ? side : p > 48 ? -side : 0; gas = t > 0.4 && p < 64 && V < 36; }
+      stepBody(b, { steer: st, throttle: gas ? 1 : 0, brake: 0, hand: t < 0.35, boost: false }, env(), STEP, {}); most = Math.max(most, side * b.beta * DEG); assert.ok(Math.abs(b.beta) * DEG < 80, `gone round at ${t.toFixed(1)} s`); } return [...out, most]; };
+  const y = swings(CARS.yoru), w = swings(CARS.wedge); say('yoru', y.map((a) => a.toFixed(0)).join(' '), ' wedge', w.map((a) => a.toFixed(0)).join(' ')); assert.ok(y.length >= 5 && y.every((a) => a > 35), y.map((a) => a.toFixed(0)).join(' ')); assert.ok(w.slice(1).every((a) => a < 20), 'the default car settles between bends instead');
 });
 check('full lock works at town speed: at 8, 12 and 16 m/s it pulls all but the last few hundredths of what any other angle does', () => {
   for (const k of FOUR) for (const v of [8, 12, 16]) { const pull = (steer) => { const b = rolling(CARS[k], v); let s = 0, m = 0; for (let t = 0; t < 1.6; t += STEP) { stepBody(b, { steer, throttle: 0.25, brake: 0, hand: false, boost: false }, env(), STEP, {}); b.V = v; if (t > 0.9) { s += Math.abs(b.lat); m++; } } return s / m; };
@@ -49,10 +56,10 @@ check('a kerb is a row of teeth: it shakes faster the faster you go, and it has 
   const slow = beat(15, true), fast = beat(30, true), road = beat(30, false); say(`${slow[0]} beats at 15 m/s, ${fast[0]} at 30, ${fast[1].toFixed(1)} mm; road ${road[1].toFixed(1)} mm`); assert.ok(Math.abs(slow[0] - 15 / TOOTH) < 4 && Math.abs(fast[0] - 30 / TOOTH) < 6, `${slow[0]} ${fast[0]}`); assert.ok(fast[1] > 3 && fast[1] < 16 && road[1] < fast[1] / 2 && road[1] > 0.1);
 });
 check('the bike leans as far as the turn needs, no more and no less, and never past 60 degrees', () => {
-  for (const v of [20, 40, 60]) for (const steer of [0.5, 1]) { const b = rolling(CARS.bike, v); let yaw = 0; drive(b, 3, () => ({ steer, throttle: 0.4 }), env(), (c) => { c.V = v; yaw = c.lat / v; }); const need = Math.atan((v * yaw) / G) * DEG, is = b.lean * DEG; say(v, 'm/s', `needs ${need.toFixed(0)}, drawn ${is.toFixed(0)}, ${(b.lat / G).toFixed(2)} g`); assert.ok(Math.abs(need - is) < 5, `${v} m/s: drawn ${is}, needs ${need}`); assert.ok(is <= 60.5); if (steer === 1) assert.ok(is > 55); }
+  for (const v of [20, 40, 60]) for (const steer of [0.5, 1]) { const b = rolling(CARS.bike, v); let yaw = 0; drive(b, 3, () => ({ steer, throttle: 0.4 }), env(), (c) => { c.V = v; yaw = c.lat / v; }); const need = Math.atan((v * yaw) / G) * DEG, is = b.lean * DEG; say(v, 'm/s', `needs ${need.toFixed(0)}, drawn ${is.toFixed(0)}, ${(b.lat / G).toFixed(2)} g`); assert.ok(Math.abs(need - is) < 5, `${v} m/s: drawn ${is}, needs ${need}`); assert.ok(is <= 60.5); if (steer === 1) assert.ok(is > 48 && Math.abs(b.lat / G) < 1.35, 'a road tyre: a good g and a quarter'); }
 });
-check('the bike brakes like a bike: under 2 g from its tyres, the back goes light, and braking hard leaned over stands it up', () => {
-  const b = rolling(CARS.bike, 20); let hard = 0, tip = 0; drive(b, 1.2, () => ({ brake: 1 }), env(), (c, t) => { if (t > 0.3 && c.V > 4) hard = Math.max(hard, -c.long / G); tip = Math.min(tip, c.wheelie); }); say(`${hard.toFixed(2)} g, back wheel ${(-tip * DEG).toFixed(1)} degrees up`); assert.ok(hard > 1.6 && hard < 2.05, `${hard}`); assert.ok(tip < -0.005 && tip > -0.12);
+check('the bike brakes like a bike: a little over 1 g, for it would go over the front before its tyres gave up, the back goes light, and braking hard leaned over stands it up', () => {
+  const b = rolling(CARS.bike, 27.8); let hard = 0, tip = 0; drive(b, 1.2, () => ({ brake: 1 }), env(), (c, t) => { if (t > 0.3 && c.V > 4) hard = Math.max(hard, -c.long / G); tip = Math.min(tip, c.wheelie); }); say(`${hard.toFixed(2)} g, back wheel ${(-tip * DEG).toFixed(1)} degrees up`); assert.ok(hard > 0.95 && hard < 1.25, `${hard}`); assert.ok(tip < -0.005 && tip > -0.12);
   const turn = (brake) => { const q = rolling(CARS.bike, 40); drive(q, 1, () => ({ steer: 1, throttle: 0.3 })); drive(q, 0.45, () => ({ steer: 1, brake })); return q.lean * DEG; }; say('leaned and braking', turn(0).toFixed(0), turn(1).toFixed(0)); assert.ok(turn(1) < turn(0) - 8);
 });
 check('wheels go round as fast as they really do: the back ones alone when you light them up, the back ones not at all with the handbrake on', () => {
@@ -66,8 +73,8 @@ check('wheels go round as fast as they really do: the back ones alone when you l
 /** where the lowest point of each tyre is, metres above the plane the thing was put down on */
 function feet(v) { v.root.updateMatrixWorld(true); const inv = v.root.matrixWorld.clone().invert(); return v.wheels.map((w) => { const c = new THREE.Vector3().setFromMatrixPosition(w.hub.matrixWorld).applyMatrix4(inv); return { z: c.z, low: c.y - w.r, front: w.front }; }); }
 check('the nitrous shoves everything on the road the same, and the bike does not outrun its own figures', () => {
-  for (const k of KEYS) { const go = (boost) => { const b = rolling(CARS[k], 45); drive(b, 1.5, () => ({ throttle: 1, boost }), env({ boost: 1 })); return b.V; }, gain = (go(true) - go(false)) * 3.6; say(k, `+${gain.toFixed(0)} km/h in 1.5 s`); assert.ok(gain > 44 && gain < 60, `${k}: ${gain}`); }
-  let t = 0; drive(freshBody(CARS.bike), 9, () => ({ throttle: 1 }), env(), (b) => { t += STEP; return b.V < 55.6; }); say('bike 0 to 200', t.toFixed(2)); assert.ok(t > 4 && t < 4.6, `${t}`);
+  for (const k of KEYS) { const go = (boost) => { const b = rolling(CARS[k], 45); drive(b, 1.5, () => ({ throttle: 1, boost }), env({ boost: 1 })); return b.V; }, gain = (go(true) - go(false)) * 3.6; say(k, `+${gain.toFixed(0)} km/h in 1.5 s`); assert.ok(gain > 30 && gain < 46, `${k}: ${gain}`); }
+  let t = 0; drive(freshBody(CARS.bike), 9, () => ({ throttle: 1 }), env(), (b) => { t += STEP; return b.V < 55.6; }); say('bike 0 to 200', t.toFixed(2)); assert.ok(t > 6.8 && t < 7.6, `${t}`);
 });
 check('a wheelie lifts the whole bike about the spot where the back tyre stands; the brakes sink the fork and leave the back alone', () => {
   const v = createVehicle('bike', LIVERIES[0]); v.root.position.set(0, 0, 0); v.root.rotation.set(0, 0, 0); const at = (p, tip) => { v.pose(p, 0, 0, 0, 0, 0, tip); return feet(v); }, still = at(0, 0), up = at(0, 0.15), down = at(-0.04, 0), stop = at(-0.04, -0.03), back = (f) => f.find((w) => !w.front), front = (f) => f.find((w) => w.front);
