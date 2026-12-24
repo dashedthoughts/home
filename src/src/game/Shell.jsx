@@ -9,7 +9,7 @@ import { STORY, ENDS, GOAL, HOW, ROAM, DUEL } from './story.js';
 import { RaceMenu, RouteMap, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
-import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, setBestBy } from '../lib/store.js';
+import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, oldTimes, setBestBy } from '../lib/store.js';
 import { useTitle } from '../lib/title.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
@@ -70,7 +70,7 @@ function CircuitMap({ id, children, className = '' }) {
 function drive(t, put, cls, metric) {
   const R = t.duel && t.duel.phase !== 'offer' ? t.duel : null, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? clock(R.t || 0.001, 1) : Z ? Z.pts.toLocaleString('en-GB') : '';
   put('lap', R ? R.route.name : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
-  put('gap', R ? '' : Z && Z.best ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
+  put('gap', R ? '' : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
   const P = t.prompt, ask = t.over || t.done || t.duel ? '' : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
   cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !!P?.slow); }
 }
@@ -170,6 +170,7 @@ export default function Shell() {
   useEffect(() => setBench(false), [phase]);
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
+  const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
   const [panel, setPanel] = useState(null); // free drive: 'map' | 'garage' | 'photo' over the road, 'map' in the garage too
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
@@ -293,6 +294,7 @@ export default function Shell() {
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
+    if (stale) setBestBy('rl:figures', 1);
     if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
     if (way && c.mode === 'race') say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, way.kind === 'duel' ? `${GOAL.duel}. ${fill(DUEL.length, { km: routeArt(way).km, ends: way.ends })}` : GOAL[way.kind].replace('{n}', way.laps), '', 3600);
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
@@ -365,7 +367,7 @@ export default function Shell() {
       <label className="rl-range"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value={cfg.volume} onChange={(e) => update({ volume: +e.target.value })} /></label>
       <div className="rl-switches">
         <Switch label="Steering help" checked={cfg.assist == null ? touch : cfg.assist} onChange={(v) => update({ assist: v })} />
-        <p className="rl-note">On: a light second hand follows the lane and catches slides. You still steer and brake. Off: nothing touches the wheel but you.</p>
+        <p className="rl-note">On: a light second hand follows the lane, catches slides and eases the engine when the back wheels spin. You still steer and brake. Off: nothing touches the car but you.</p>
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
@@ -414,9 +416,10 @@ export default function Shell() {
             <p className="rl-story">{roam ? ROAM.title : STORY.title}</p>
             {carsRow}
             <div className="rl-about">
-              <p><b>{car.kind}</b>{car.blurb}</p>
-              <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /></div>)}</dl>
+              <p><b>{car.kind}<i>{car.papers[0]} PS, {car.papers[1].toLocaleString('en-GB')} kg</i></b>{car.blurb}</p>
+              <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /><span>{{ SPEED: `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, LAUNCH: `${car.papers[2].toFixed(1)} s`, GRIP: `${car.papers[4].toFixed(2)} g` }[k]}</span></div>)}</dl>
             </div>
+            {stale && <p className="rl-note rl-stale">{STORY.stale}</p>}
             {paintsRow}
             <div className="rl-maps" role="radiogroup" aria-label="Map">
               {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}

@@ -24,7 +24,9 @@ const Glyph = ({ kind }) => <svg className={`rl-map rl-mark rl-mark--${kind}`} v
 
 // ---------------------------------------------------------------- what is remembered
 // { zones, cams, wins, runs, duels: records by id · races: the gates found, by race · files: { map: [numbers] } · seen: { map: [cells] } }
-export const memory = () => ({ zones: {}, cams: {}, wins: {}, runs: {}, duels: {}, races: {}, files: {}, seen: {}, ...(getBestBy('rl:roam') || {}) });
+// real = kept since the cars have real figures. What was found before that stays found, but its speeds and scores are nobody's to beat now
+export const memory = () => { const M = { zones: {}, cams: {}, wins: {}, runs: {}, duels: {}, races: {}, files: {}, seen: {}, ...(getBestBy('rl:roam') || {}) }; if (!M.real) { for (const k of ['zones', 'cams', 'runs']) M[k] = Object.fromEntries(Object.keys(M[k]).map((id) => [id, BEFORE])); for (const id of Object.keys(M.duels)) M.duels[id] = { ...M.duels[id], t: 0 }; M.real = 1; } return M; };
+const BEFORE = 0.01;
 /** keeps a drive as it goes along. note(tick) every tick (true when it has just written a few more roads down), save() when something is worth keeping */
 export function createDiary() {
   let M = memory(), seen = {}, last = -1, dirty = false;
@@ -95,7 +97,7 @@ export function WorldMap({ you, duel, pick: first, diary, files, metric, go, onG
     setMark(null); setPick((p) => { const q = p || { map: Object.keys(MAPS)[0], s: 0, flip: false }, L = art(q.map).L; return { ...q, s: (q.s + step + L) % L }; });
   };
   let me = null; if (you) { if (you.link) { const r = W.ROADS.find((k) => k.road === you.link.road); if (r) { const on = r.from === you.map, c = along(r.line, on ? you.link.u : 1 - you.link.u); me = [c[0], c[1], c[2] + (on === !!you.link.back ? Math.PI : 0)]; } } if (!me) { const q = spot(you.pi, you.s, you.x); me = [q[0] + W.at[you.map][0], q[1] + W.at[you.map][1], q[2]]; } }
-  const best = mark && (mark.kind === 'drift' ? (M.zones[mark.id] ? fill(ROAM.old, { n: M.zones[mark.id].toLocaleString('en-GB') }) : ROAM.none) : mark.kind === 'camera' ? (M.cams[mark.id] ? fill(ROAM.old, { n: speed(M.cams[mark.id], metric) }) : ROAM.none) : '');
+  const best = mark && (mark.kind === 'drift' ? (M.zones[mark.id] > 1 ? fill(ROAM.old, { n: M.zones[mark.id].toLocaleString('en-GB') }) : ROAM.none) : mark.kind === 'camera' ? (M.cams[mark.id] > 1 ? fill(ROAM.old, { n: speed(M.cams[mark.id], metric) }) : ROAM.none) : '');
   const race = mark?.kind === 'race' ? ROUTES.find((q) => q.id === mark.id) : null;
   const all = goals(M, files), list = [{ id: 'races', kind: 'race', name: 'Races found', n: ROUTES.filter((q) => M.races[q.id]).length, of: ROUTES.length }, ...all.filter((g) => g.id !== 'roads')].map((g) => ({ ...g, done: g.n >= g.of })), road = all.find((g) => g.id === 'roads'), roadPaint = paintOf('roads'), r = Math.max(3.6, (10 * k) / 15), big = Math.max(118, 15 * k);
   return (
@@ -160,7 +162,7 @@ export function roamNews(e, say, { metric, chased }) {
   switch (e.type) {
     case 'heading': { const o = { name: title(e.name), road: title(e.road) }, L = ROAM.heading[1]; say(fill(ROAM.heading[0], o), fill(chased ? ROAM.chased : L[(Math.random() * L.length) | 0], o), '', 3600); break; }
     case 'arrive': break;
-    case 'out': { const R = e.run, o = R && { v: speed(R.V, metric), n: speed(R.old, metric) }; say(fill(ROAM.arrive[0], { name: title(e.name) }), !R ? ROAM.arrive[1] : fill(R.best ? (R.old ? ROAM.run.best : ROAM.run.first) : ROAM.run.was, o), R?.best ? 'good' : '', 3200); break; }
+    case 'out': { const R = e.run, o = R && { v: speed(R.V, metric), n: speed(R.old, metric) }; say(fill(ROAM.arrive[0], { name: title(e.name) }), !R ? ROAM.arrive[1] : fill(R.best ? (R.old > 1 ? ROAM.run.best : ROAM.run.first) : ROAM.run.was, o), R?.best ? 'good' : '', 3200); break; }
     case 'zone': say(fill(ROAM.zone, { n: n(e.pts) }), e.best ? `${title(e.name)}. ${ROAM.best}` : `${title(e.name)}. ${fill(ROAM.old, { n: n(e.old) })}`, e.best ? 'good' : '', 2200); break;
     case 'camera': say(fill(ROAM.camera, { v: speed(e.V, metric) }), e.best ? `${title(e.name)}. ${ROAM.best}` : `${title(e.name)}. ${fill(ROAM.old, { n: speed(e.old, metric) })}`, e.best ? 'good' : '', 1900); break;
     default:
