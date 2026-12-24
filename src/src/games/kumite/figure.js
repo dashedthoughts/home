@@ -27,10 +27,11 @@ function figure(J, k, w, h, ox, oy, rig, face, opt) {
   const id = J.id, D = PACK[id], L = lookOf(id, opt.alt), hands = opt.hands || [1, 1]; poseRig(rig, J, [hands[1], hands[0]]); soup.clear(); if (opt.cloth && DRESS[id]) DRESS[id](soup, opt.cloth, rig, J);
   const f3 = rig.R[4]; const look = opt.look == null ? Math.max(-1, Math.min(1, (0.95 - f3[2]) * 0.0 + (f3[8] > -0.2 ? (0.9 - Math.abs(f3[2])) * 0.9 : 0))) : opt.look; drawFace(face, opt.face || FACES.idle, L.face, look, [L.mats[0].c, L.mats[0].s]);
   const H = D.H, key = opt.key || [0.48, 0.88]; const parts = [...D.body, 'h:' + HAND[hands[0]] + 'L', 'h:' + HAND[hands[1]] + 'R'];
-  return paint({ w, h, k, ox, oy, data: D, id, bones: rig.m, parts, soup, look: L, face, head: [H[0], H[1], H[3], H[2] + H[3] * 0.35], key: key.length > 2 ? key : [key[0], key[1], 0.55], rimDir: opt.rimDir, rim: opt.rim, rimK: opt.rimK, amb: opt.amb, line: opt.line || Math.max(0.62, 1.7 / k), hair: 0.12, mid: [J.P[0], J.P[1] + 8, 0] });
+  return paint({ w, h, k, ox, oy, data: D, id, bones: rig.m, parts, soup, look: L, face, head: [H[0], H[1], H[3], H[2] + H[3] * 0.35], key: key.length > 2 ? key : [key[0], key[1], 0.55], rimDir: opt.rimDir, rim: opt.rim, rimK: opt.rimK, amb: opt.amb, lit: opt.lit, tone: opt.tone, line: opt.line || Math.max(0.62, 1.7 / k), hair: 0.12, mid: [J.P[0], J.P[1] + 8, 0] });
 }
 export const painted = (id) => !!(PACK[id] && cel());
-export const coming = (id) => !!(LOOKS[id] && !PACK[id] && !FAIL[id] && cel()); // the drawing is on its way: wait for it rather than show another
+const ASK = {}; export const coming = (id) => { if (!LOOKS[id] || PACK[id] || FAIL[id] || !cel()) return false; if (!ASK[id]) ASK[id] = performance.now(); return performance.now() - ASK[id] < 5000; }; // on a very slow line the plain figure stands in until then
+ // the drawing is on its way: wait for it rather than show another
 // draws with whatever transform the canvas has now (menus, end pictures)
 export function drawFigure(g, J, opt) { if (coming(J.id)) { load(J.id); return; } if (!painted(J.id)) { flat.drawFigure(g, J, opt); return; } const t = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawStill(g, J, t.a, g.canvas.width, g.canvas.height, t.e, t.f, opt); g.restore(); }
 

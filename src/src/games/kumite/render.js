@@ -166,7 +166,7 @@ export function createRenderer(canvas) {
     S.f.forEach((f, i) => {
       const fr = R.fr[i], A = fr.a, s = scale * A.sc; const key = [st.key[0] * f.face, st.key[1]], rs = (st.rimSide || -1) * f.face; const dn = Math.hypot(1, 0.7);
       const px = s * R.dpr * (R.lowFx ? 0.75 : 1); const face = fr.blink ? { ...fr.face, eye: 0.04 } : fr.face; const x = f.x + A.dx * f.face;
-      fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: [rs / dn, 0.7 / dn], px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
+      fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: [rs / dn, 0.7 / dn], amb: st.amb, lit: st.lit, tone: st.tone, px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
     });
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
     const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];

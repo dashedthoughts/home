@@ -44,7 +44,7 @@ export function sheet(S, cols, o) { const kr = o.kr || 2, kc = o.kc || 3; const 
 
 const cols = (K, k) => { const o = []; for (let j = 0; K.c[k + j]; j++) o.push(local(K, K.c[k + j])); return o; };
 export const DRESS = {
-  ganji: (S, K) => { const C = cols(K, 'skirt'); if (C.length < 9) return; sheet(S, C, { th: 0.7, kr: 2, kc: 3, mat: () => 3, inner: () => 4, line: 1.1, ao: (u, v) => 0.2 * Math.max(0, Math.sin(u * 40)) * v, pl: (u, v) => v * (1.5 * Math.sin(u * 40) + 0.8 * Math.sin(u * 23 + 1)) }); }, // what each fighter's loose things look like
+  ganji: (S, K) => { const C = cols(K, 'skirt'); if (C.length < 9) return; sheet(S, C, { th: 0.7, kr: 2, kc: 3, mat: () => 3, inner: () => 4, line: 1.1, ao: (u, v) => 0.55 * Math.pow(Math.max(0, -Math.sin(u * 27 + 0.5 * Math.sin(v * 3))), 2) * v, pl: (u, v) => Math.pow(v, 0.8) * (2.5 * Math.sin(u * 27 + 0.5 * Math.sin(v * 3)) + 1.3 * Math.sin(u * 47 + 1 + v)) }); }, // what each fighter's loose things look like
   rin: (S, K, rig) => { const T = K.c.tail && local(K, K.c.tail); if (!T) return; const sd = turn(rig.R[b.H], [1, 0, 0]), n = T.length - 1; const shift = (a, c, f) => T.map((p, i) => { const u = i / n; return [p[0] + sd[0] * a * u * f, p[1] + c * u, p[2] + sd[2] * a * u * f + a * 0.4 * u]; });
     const w = (a, e) => (t) => Math.max(0.12, a * Math.pow(Math.sin(Math.PI * clamp(0.16 + 0.84 * t, 0, 1)), 0.7) * (1 - 0.25 * t)) * (t > 0.98 ? 0.1 : 1) + e * 0; lock(S, T, w(3.3, 0), w(2.4, 0), 2, sd, 0.8); lock(S, shift(3.2, 1.6, 1.2).slice(0, 7), w(2.1, 0), w(1.6, 0), 2, sd, 0.7); lock(S, shift(-3, 3.4, 1.2).slice(0, 6), w(1.9, 0), w(1.4, 0), 2, sd, 0.7); lock(S, [T[0], L3(T[0], T[1], 0.55)], () => 2.6, () => 2.4, 12, sd, 0.8); },
 };
