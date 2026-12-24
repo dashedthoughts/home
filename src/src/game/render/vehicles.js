@@ -103,19 +103,25 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       #ifdef FLEET
         attribute vec4 aI;  // paint, brake
       #endif
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK; uniform vec4 uScar[4], uScarK;
       void main(){
-        int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vL = position;
+        int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position;
+        #ifndef FLEET
+        if (uScarK.x > 0. && length(position) > .5) for (int i = 0; i < 4; i++) { float kk = uScarK[i]; if (kk <= 0.) continue; vec4 q = uScar[i]; vec3 d = position - q.xyz; float f = smoothstep(q.w * .95, 0., length(d * vec3(1., .8, 1.))) * kk; if (f <= 0.) continue; // struck: the metal itself goes in
+          float end = smoothstep(1.2, 1.7, abs(q.z)), cell = .55 + .45 * sin(position.x * 19. + position.z * 13. + position.y * 23.);
+          pos.x -= sign(q.x) * step(.4, abs(q.x)) * f * cell * mix(.035, .06, end); pos.z -= sign(q.z) * end * f * cell * .09; pos.y -= end * step(.6, kk) * smoothstep(.5, .3, position.y) * step(.16, position.y) * f * .06; // and the corner of the bumper hangs
+          if (vM.w > .001 && f > .3) { vM.w *= .03; vC *= .25; } } // no light behind a broken lamp
+        #endif
         mat4 m = modelMatrix;
         #ifdef FLEET
           m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + aI.a * 2.2;
         #endif
-        vec4 w = m * vec4(position, 1.); vP = w.xyz; vN = mat3(m) * normal;
+        vec4 w = m * vec4(pos, 1.); vP = w.xyz; vN = mat3(m) * normal;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz; uniform vec4 uScar[4], uScarK;
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK;
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
@@ -169,11 +175,16 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
-        float scar = 0.;
-        if (uScarK.x > 0. && vM.y < .62) for (int i = 0; i < 4; i++) { vec4 q = uScar[i]; if (uScarK[i] <= 0.) continue; // knocked: folded metal, and the paint gone in streaks along the way it rubbed
-          bool flank = abs(q.x) > .72 && abs(q.z) < 1.75; vec3 d = (vL - q.xyz) * (flank ? vec3(.8, 1.25, .42) : vec3(.55, 1.2, .9)); float f = smoothstep(q.w, q.w * .25, length(d)) * uScarK[i]; if (f <= 0.) continue;
-          vec2 g = flank ? vec2(vL.y * 74., vL.z * 1.5) : vec2(vL.y * 66., vL.x * 1.9); float st = smoothstep(.62 - .3 * f, .8 - .2 * f, vn(g + vn(g * .3) * 1.5) * .7 + vn(g * vec2(2.7, 4.1)) * .3); scar = max(scar, st * min(1., f * 1.5) * (1. - smoothstep(.42, .72, abs(n.y)))); /* what faces the sky is bent, not scraped */
-          n = normalize(n + (vec3(vn(vL.zy * 6.5), vn(vL.zx * 5.5 + 7.), vn(vL.xy * 6.5 + 3.)) - .5) * .6 * f); }
+        float scar = 0., bare = 0., scuff = 0., aa = fwidth(vL.y) + .0012;
+        if (uScarK.x > 0. && vM.y < .62) for (int i = 0; i < 4; i++) { vec4 q = uScar[i]; float K = uScarK[i]; if (K <= 0.) continue; // knocked: folded metal, a few long gouges through the paint, and the lacquer dulled round them
+          bool flank = abs(q.x) > .72 && abs(q.z) < 1.75; vec3 d = (vL - q.xyz) * (flank ? vec3(.8, 1.15, .5) : vec3(.6, 1.2, .9)); float f = smoothstep(q.w, q.w * .3, length(d)); if (f <= 0.) continue;
+          n = normalize(n + (vec3(vn(vL.zy * 5.5), vn(vL.zx * 4.5 + 7.), vn(vL.xy * 5.5 + 3.)) - .5) * .5 * f * K);
+          if (vK < .5) continue; float along = flank ? vL.z - q.z : vL.x - q.x, face = 1. - smoothstep(.5, .8, abs(n.y)), rough = vn(vec2(vL.y * 9., along * 2.2) + q.z * 7.);
+          scuff = max(scuff, smoothstep(.36, .75, rough * .6 + f * .55) * f * K * face);
+          for (int g = 0; g < 5; g++) { float a = h21(vec2(float(g) * 3.1 + 1., q.z * 5.3)), b = h21(vec2(float(g) * 7.7 + 2., q.z * 3.1 + 4.)); if (float(g) > 1.5 + 4. * K) break; // each its own height, length, slant and width, and none of them ruled
+            float len = q.w * (.35 + .75 * a), u = (along - (b - .5) * q.w * .9) / len; if (abs(u) > 1.) continue;
+            float y = q.y + (float(g) - 1.8 + b * .8) * .062 + u * (a - .5) * .07 + (vn(vec2(along * 3.5, float(g) * 9.)) - .5) * .03, w = (.0035 + .013 * b * b * K) * sqrt(1. - u * u) * (.45 + 1.1 * vn(vec2(along * 14., float(g) * 5. + 2.))), e = abs(vL.y - y);
+            scar = max(scar, (1. - smoothstep(w * 1.7, w * 1.7 + aa, e)) * face * min(1., f * 3.)); bare = max(bare, (1. - smoothstep(w * .75, w * .75 + aa, e)) * face * min(1., f * 3.)); } }
         vec3 R = reflect(-V, n);
         float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
         vec3 refl = city(R, vP, vM.y), fall, seen; signs(vP, n, R, vM.y, fall, seen); refl += seen * 3.4;
@@ -181,7 +192,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05);
         gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
-        vec3 alb = mix(vC, mix(vec3(.02), vec3(.17, .168, .165), vn(vL.zy * vec2(9., 60.))), scar * .9); F *= 1. - .55 * scar;
+        vec3 alb = mix(vC, vC * .55 + vec3(.05), scuff * .55); alb = mix(alb, vec3(.2, .195, .185), scar); alb = mix(alb, vec3(.52, .53, .55) * (.7 + .6 * vn(vL.zy * vec2(6., 90.))), bare); F *= 1. - .6 * max(scar * (1. - bare), scuff * .8);
         float up = n.y * .5 + .5;
         vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);

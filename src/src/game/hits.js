@@ -13,7 +13,7 @@ export const box = () => ({ s: 0, x: 0, h: 0, hl: 2.2, hw: 0.95, vs: 0, vx: 0, r
 export const turning = (l, w) => ((l * l + w * w) / 12) * 1.25;
 
 // what the metal does. grab = how hard two skins drag on each other. A knock at walking pace springs back a little; the harder it is the more of it goes into bent metal
-export const GRAB = { car: 0.34, stone: 0.42, rail: 0.3 };
+export const GRAB = { car: 0.34, stone: 0.5, rail: 0.4 };
 export const spring = (rel) => 0.32 / (1 + rel / 2.2);
 /** the wall you touch: a finger in front of the line it is laid along, where its face stands at the height of a door. bumper = how far a car's skin reaches past its figures */
 export const FACE = WALL - 0.05, BUMPER = [0.12, 0];
@@ -174,11 +174,12 @@ export function shaken(B, side, into) {
 /** along a rail, one step of it. A light touch costs little and you can hold it for as long as you like. Leaning on it does not pay: press = how hard the car is being
  *  steered or thrown into it, and after half a second of that the metal folds on to the tyre. gas = foot down at walking pace: nothing holds on to somebody who is trying to get away */
 export function scrape(B, dt, gas = false) {
+  if (abs(B.steer) > 0.08) B.idle = Math.max(0, (B.idle || 0) - 1.5 * dt); else if (B.touch > 0) B.idle = Math.min(5, (B.idle || 0) + dt); // nobody at the wheel: a wall that does your steering for you charges for it
   if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); B.press = 0; return; }
   B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt); const low = gas ? 8 : 6;
-  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * (B.press || 0) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1));
+  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 2.2 * Math.max(0, (B.idle || 0) - 1));
   if (B.V > low) B.V = Math.max(low, B.V - drag * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt);
 }
 // scrape = m/s² lost while touching it, and how much more of that per m/s · lean = s before it starts to bite, s until it bites hardest, how much harder
-export const SCRAPE = [2.5, 0.05], LEAN = [0.5, 1.2, 2.5];
+export const SCRAPE = [2.9, 0.06], LEAN = [0.5, 1.2, 2.5];
 export { WALL };
