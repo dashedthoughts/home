@@ -2,8 +2,12 @@ const B = require('./brush.cjs'); const { scroll, mark, drop, bite, hair, curve,
 // key tracks: {drawing: [numbers]} , eased between keys. Missing before the first and after the last key.
 const track = (K, f) => { const k = Object.keys(K).map(Number).sort((a, b) => a - b); if (f < k[0] - 1e-6 || f > k[k.length - 1] + 1e-6) return null; let i = 0; while (i < k.length - 2 && k[i + 1] < f) i++; const a = K[k[i]], b = K[k[i + 1]] || a, t = clamp((f - k[i]) / ((k[i + 1] - k[i]) || 1)); return a.map((x, j) => lerp(x, b[j], t)); };
 // a frond of smoke: grows out of a root, sweeps up and curls. track = [cx, cy, R, w, a0, sweep, rootx, rooty, eaten 0..1, squash]
+let late = 0; // the last two drawings: how much is left of every curl
 function frond(g, K, f, dir, seed, ex = {}) {
-  const q = track(K, f); if (!q) return; const [cx, cy, R, w, a0, sweep, rx, ry, e = 0, sq = 1] = q; if (sweep < .3) return;
+  const q = track(K, f); if (!q) return;
+  if (late && late < .5 && (seed === 21 || seed === 71 || seed === 151)) return; // two of them see it out
+  if (late) { const o = track(K, 6.2), [x, y] = q; for (let i = 2; i < o.length; i++) q[i] = o[i]; q[2] *= late; q[3] *= late; q[6] = x + (o[6] - o[0]) * late; q[7] = y + (o[7] - o[1]) * late; q[8] = .12; } // at the end a curl keeps its shape and only gets smaller
+  const [cx, cy, R, w, a0, sweep, rx, ry, e = 0, sq = 1] = q; if (sweep < .3) return;
   const P = scroll({ cx, cy, R, a0, sweep, dir, k: ex.k ?? .2, from: [rx, ry], squash: sq });
   const L = []; if (e < .45) L.push({ v: -.64, a: .34 + e * .1, b: .62, t: clamp(w * .085, 2.4, 5.6) }); if (e < .2) L.push({ v: .12, a: .52, b: .95, t: clamp(w * .06, 1.8, 4), color: INK });
   const base = { w, p: ex.p || prof.plume, flip: dir < 0, hollow: ss(.05, 1, e) * .34, gaps: ss(.24, .8, e) * .3, shade: e > .62 ? 0 : ex.shade ?? .4, out: ex.out ?? 3.4, line: ex.line || L, roundB: .08, res: 130 };
@@ -23,17 +27,13 @@ const drops = (g, L, o) => L.forEach(([x, y, a, r, t]) => drop(g, x, y, a, r, t,
 // flung drops that fly on: [x, y, angle, r, speed, from, to]
 const fling = (g, f, L, o) => L.forEach(([x, y, a, r, sp, t0, t1, gr = .6]) => { if (f < t0 || f > t1) return; const t = f - t0, k = 1 - t / (t1 - t0 + 1), vx = Math.cos(a) * sp, vy = Math.sin(a) * sp + gr * t * 2; drop(g, x + Math.cos(a) * sp * t, y + Math.sin(a) * sp * t + gr * t * t, Math.atan2(vy, vx), r * (.45 + .55 * k), r * (2 + sp * .16), o); });
 Object.assign(exports, { frond, strokeP, drops, fling, track });
-const TIME = [0, 1, 2, 3, 4, 5, 6.2, 7.2], LAST = 8; // when on the track each drawing is taken. The ninth is the last scraps of it (scraps, below)
-/** the last drawing: two small scraps of the curl, thinning out where its head was. [x, y, how far round, radius, width] */
-const scraps = (g, L, seed) => L.forEach(([x, y, a, R, w], i) => { const P = Array.from({ length: 9 }, (_, k) => { const t = a + k / 8 * 1.5; return [x + Math.cos(t) * R, y + Math.sin(t) * R]; }); mark(g, P, { w, p: prof.moon, seed: seed + i, dryA: .1, dryB: .3, n: 6, shade: .3, out: 3, roundB: .04, res: 60, line: null }); });
+const TIME = [0, 1, 2, 3, 4, 5, 6.2, 7.6, 9], LATE = [0, 0, 0, 0, 0, 0, 0, .7, .36]; // when on the track each drawing is taken
 // DRIFT A, "the scroll cloud": long wet tail from the tyre, a head that rolls. +x = away from the car
 exports.driftA = (g, i) => {
-  if (i === LAST) return scraps(g, [[176, 112, 3.5, 40, 22], [214, 196, -.4, 30, 16]], 91);
-  const f = TIME[i];
+  const f = TIME[i]; late = LATE[i];
   if (i === 0) { strokeP(g, [[6, 232], [34, 236], [72, 230], [100, 212]], 36, { seed: 5, dryA: .5, line: { v: -.5, a: .4, b: .8, t: 4 } }); drops(g, [[120, 196, -.7, 5, 16], [96, 188, -1.1, 3.4, 10], [130, 220, -.1, 3.4, 12]]); return; }
   if (i === 1) { strokeP(g, [[-6, 232], [50, 240], [108, 230], [152, 198], [162, 160], [144, 140]], 56, { seed: 6, dryA: .55, line: { v: -.6, a: .45, b: .85, t: 5 } }); drops(g, [[190, 152, -.8, 6, 26], [160, 112, -1.3, 4, 14], [200, 196, -.2, 3.4, 16]]); return; }
   const [cx, cy] = track({ 2: [134, 170], 3: [144, 150], 4: [152, 137], 5: [158, 130], 6.4: [162, 122], 8.4: [170, 110], 10.4: [178, 100] }, f);
-  fling(g, i, [[232, 150, -.5, 6, 13, 3, 7], [110, 70, -1.9, 4.4, 10, 3, 7], [262, 120, -.3, 4, 8, 6, 10], [150, 170, .8, 5, 7, 8, 11]]);
   // tall one behind, thrown back over the car side
   frond(g, { 3: [122, 98, 22, 40, .1, 3.8, 30, 228, 0], 4: [122, 74, 31, 54, .1, 5, 30, 228, 0], 5: [123, 62, 35, 60, 0, 5.6, 32, 226, 0], 6.4: [122, 50, 37, 60, -.1, 5.6, 36, 216, .14], 8.4: [118, 34, 38, 54, -.3, 5, 48, 180, .55], 10.4: [110, 20, 38, 44, -.5, 4.2, 70, 140, .9] }, f, -1, 21, { scal: [[.3, .5, .24], [.5, .66, .3]] });
   // runs under the hero and turns up at the front
@@ -44,11 +44,9 @@ exports.driftA = (g, i) => {
 };
 // DRIFT B, "the climber": taller, folds back over itself
 exports.driftB = (g, i) => {
-  if (i === LAST) return scraps(g, [[132, 74, 3.6, 40, 22], [206, 150, -.3, 30, 16]], 191);
-  const f = TIME[i];
+  const f = TIME[i]; late = LATE[i];
   if (i === 0) { strokeP(g, [[14, 246], [42, 248], [70, 238], [86, 216]], 32, { seed: 15, dryA: .5, line: { v: -.5, a: .4, b: .8, t: 4 } }); drops(g, [[102, 196, -.9, 5, 18], [118, 232, -.2, 3.6, 14]]); return; }
   if (i === 1) { strokeP(g, [[4, 246], [50, 252], [96, 238], [120, 198], [110, 160], [82, 152]], 52, { seed: 16, dryA: .55, line: { v: -.6, a: .45, b: .85, t: 5 } }); drops(g, [[150, 156, -.9, 6, 26], [98, 120, -1.7, 4, 16]]); return; }
-  fling(g, i, [[186, 110, -.6, 6, 12, 3, 7], [50, 90, -2.2, 4.4, 10, 3, 7], [210, 60, -.5, 4.4, 9, 6, 10], [150, 150, .6, 5, 7, 8, 11]]);
   // low one, along the road
   frond(g, { 3: [170, 216, 17, 34, 1.7, 3, 8, 250, 0], 4: [206, 206, 25, 48, 1.7, 4.6, 8, 252, 0], 5: [222, 200, 30, 55, 1.65, 5.4, 14, 253, 0], 6.4: [236, 192, 32, 53, 1.5, 5.6, 40, 252, .2], 8.4: [254, 178, 33, 45, 1.2, 5, 100, 246, .62], 10.4: [268, 166, 33, 36, 1, 4.4, 150, 236, .92] }, f, -1, 131, { scal: [[.5, .68, .26], [.68, .82, .3]] });
   // shoulder, comes out from behind and turns the other way
