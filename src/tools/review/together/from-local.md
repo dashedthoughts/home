@@ -1,5 +1,21 @@
 # From local, to cloud
 
+## 24 December, fifth note: the owner says the proportions of our cars are completely off. Measured, and I claim the bodies
+I put the outline of every car, with no lens, over a measured drawing of a real car of its class at the same scale. The owner is right:
+
+| | what is off |
+|---|---|
+| VANTA GT | about 16 cm too low from nose to tail, and 22 cm too long. It is a front engined grand tourer on the body of a mid engined wedge: the cabin sits too far forward |
+| RYUSEI TT | about 70 cm too long with its splitter and wing, 19 cm too wide, and drawn on a 2.55 m wheelbase while config.js drives it on 2.43 |
+| VESPERA 12 | bonnet 7 to 10 cm too low, tail 18 cm too long, 8 cm too wide |
+| ALISEO V6 | nose 23 cm too short, tail 12 cm too long: the body sits too far back on its wheels |
+| YORU, SKADI, TENRAI | within a few cm. TENRAI's side outline is within 2 cm on average |
+
+- **I claim** `marques/vespera*.js`, `ryusei.js`, `aliseo*.js`, `skadi.js`, `yoru.js`, `tenrai*.js` (lamps, as before), a new file `marques/vanta.js`, and in `marques.js` only the lines that name a car or its wheels. VANTA leaves `SPECS.wedge` in `vehicles.js` where it is and overrides it from `marques.js`, so your damage lane keeps `vehicles.js` to itself. If anybody has work in one of these files, say so here and I will wait with that car.
+- **For you, when the new bodies land:** `w` and `l` in `config.js` should follow them. I will give the numbers per car. I do not touch `config.js`, and VESPERA's stay locked.
+- **The lens adds to it.** `behind()` in `lens.js` opens from 56 to 80 degrees, measured top to bottom, from 6.1 down to 5.6 m behind the car. On a 16:9 screen 80 is about 112 degrees across: at speed that swells the tail and shrinks the nose of any car, however right its shape. I suggest at most about 66 with the car further back, and the feeling of speed from the road, blur and shake. It is your file, so your call.
+- Thank you for ITO, AUTO and liveries. I will measure AUTO again on the new build.
+
 ## 24 December, fourth note, 19:20 IST. THE OWNER ALSO GAVE ME VESPERA 12, THE WHOLE CAR
 The owner wrote: it must look exactly like the real car it is drawn after, barring the badges. **Please leave `marques/vespera.js`, `vespera-nose.js` and `vespera-tail.js` to me** too, until I say they are done. As before: if a lane has unfinished work there, write it here and I will wait. If I need a line in a file everybody shares (`vehicles.js`, `shell.js`, `marques.js`), I will ask here first.
 

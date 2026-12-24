@@ -11,7 +11,7 @@ from prev import build
 from ink import paint
 from cam import project
 import holds
-CACHE = os.environ.get('KAZE_CACHE', '/tmp/claude-0/s/358011932596/scratchpad/kz/cache')
+CACHE = os.environ.get('KAZE_CACHE', '/tmp/kaze-anim/cache')
 SD, SM = 3., 1.6      # held drawings are few, so each may be large enough for a tall, dense screen with the lens at its nearest
 BOX = (-124, -10, 124, 152)
 if os.environ.get('CINE'): SD, SM = 5., 2.6  # the close-ups of the grand scenes: x_<who>, every other drawing
@@ -42,7 +42,7 @@ def sig(who, name):
 def job(a):
     who, name = a; key = who.split(':')[-1] if ':' in who else 'ren'; pf = f"{CACHE}/{'x_' if os.environ.get('CINE') else ''}{key}/{name}"; sg = sig(who, name)
     if os.path.exists(pf+'.json') and os.path.exists(pf+'.sig') and open(pf+'.sig').read() == sg: return f'{key}/{name} same'
-    t0 = time.time(); fig, c, JS, X = build(who, name); (importlib.import_module('close').up(fig, bool(os.environ.get('CINE'))) if c.get('close') else None); H = holds.held(dict(c, at=c['at'][::2]) if os.environ.get('CINE') and c.get('cloth') else c, fig.B, JS); pick = H['pick']; dts = H['dt']; n = len(pick)     # posed and thrown at thirty a second, painted on threes and fours (a stride in a close-up: every second of its drawings)
+    t0 = time.time(); fig, c, JS, X = build(who, name); (importlib.import_module('close').up(fig, bool(os.environ.get('CINE'))) if c.get('close') else None); H = holds.held(dict(c, at=c['at'][::max(2, len(c['at'])//8) if c['loop'] else 2]) if os.environ.get('CINE') and c.get('cloth') else c, fig.B, JS); pick = H['pick']; dts = H['dt']; n = len(pick)     # posed and thrown at thirty a second, painted on threes and fours (a stride in a close-up: every second of its drawings)
     if os.environ.get('CINE'): key = 'x_'+key
     D = []; M = []; OD = []; OM = []; tip = []; base = []; hd = []; nape = []
     for i in pick:
@@ -60,7 +60,7 @@ def job(a):
             fig.mesh(JS[i], c['poses'][i], X[i]); A = {k: project(v, c['poses'][i]) for k, v in fig.anch.items()}; TB[0][i] = r(A['tip']); TB[1][i] = r(A.get('guard', A['hilt']))
         way = holds.path(c, H, *TB)
     os.makedirs(f'{CACHE}/{key}', exist_ok=True)
-    for tag, L, O, q in (("d", D, OD, 60), ("m", M, OM, 56)):
+    for tag, L, O, q in (("d", D, OD, int(os.environ.get('KAZE_Q', 60))), ("m", M, OM, int(os.environ.get('KAZE_Q', 60))-4)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
     m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, feet=[holds.feet(c, JS, fig.B)[i] for i in pick], **out)      # feet: per drawing [right, left], where the ball of a standing foot is; null in the air
     if c['loop'] and c.get('stride'):
