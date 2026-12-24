@@ -55,6 +55,10 @@ def picks(n, half, T):
 CLOTH = 24
 WALKHELD = [(i/16, 1.) for i in range(8)]
 RUNHELD = [(i/16, 1.) for i in range(8)]
+# The ronin himself, whom the eye never leaves: at a full run the picture changes forty-five times while he takes two steps, so his stride has forty drawings,
+# very nearly one for every picture; his walk and his stalk have thirty-two. The stride is no longer than a man's: 2.4 of his own heights, 160 footfalls a minute
+HERORUN, HEROWALK = [(i/40, 1.) for i in range(20)], [(i/32, 1.) for i in range(16)]
+HERO = dict(S=172., T=.745, stance=.30, x0=14., n=40, y=((0., 50.8), (.13, 48.3), (.30, 51.8), (.41, 53.0)), x=((0., -.6), (.15, -.8), (.32, 1.6), (.43, .6)))
 TROT = [(.13, -27, -37, -84), (.25, -26, -31, -88), (.37, -17, -28.5, -72), (.49, -5, -30, -50), (.60, 8, -33, -32), (.71, 17, -37, -16), (.82, 21, -42, -2), (.92, 19, -46, 3)]
 def trot(B, n=48, S=136., x0=13.5, stance=.35, dip=0., bob=1., swing=TROT, **k):
     """a man running in a fight: the same mechanics with shorter steps, kept low"""

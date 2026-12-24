@@ -15,8 +15,12 @@ export const sizeOf = (who) => SIZE[who.startsWith('x_') ? who.slice(2) : who] |
 const BASE = 'media/kaze/fig/', PX = { d: 3, m: 1.6 };
 // what a fight can ask for between one picture and the next: these drawings are open before they are needed and the last to be put away.
 // The looks round, the farewells and the victories can wait a moment, and nobody sees it
-const HOT = { ren: /^(run|walk|stalk|runsword|guardidle|jump|land|swland|dodge|back|dash|dashend|airend|wheel|swturn|start|stop|swstart|swstop2?|guardin|guard|slash\w+|airslash|heavy|counter|parry|block|hit\d?)$/, foe: /^(idle|walk|walk2|charge|guard|block|stun2?|hurt|openin|open|shift|to[12]|cut2?|thrust|rthrust|overhead|sweep|lunge|bash|shoot|flurry\d?|atk_[bc])$/ };
+const HOT = { ren: /^(run|walk|stalk|runsword|guardidle|jump|land|swland|dodge|back|dash|dashend|airend|wheel|swturn|start|stop[234]?|swjump|swstart|swstop[234]?|(run|runsword|stalk|walk)2\w+|guardin|guard|slash\w+|airslash|heavy|counter|parry|block|hit\d?)$/, foe: /^(idle|walk|walk2|charge|guard|block|stun2?|hurt|openin|open|shift|to[12]|cut2?|thrust|rthrust|overhead|sweep|lunge|bash|shoot|flurry\d?|atk_[bc])$/ };
+const VIA = /^(run|runsword|stalk|walk)2/; // the drawings between a stride and a move: one group for each quarter of the stride (kaze-anim/links.py, bridges)
 const hot = (c) => (c.hot ??= (/^(ren|r_)/.test(c.pack.who) ? HOT.ren : HOT.foe).test(c.name) && !c.pack.who.startsWith('x_'));
+// He has many drawings now, and most are seen for one picture or two: those are opened a little smaller, on a phone all that move are. (share of the full size)
+const SHORT = /^(run|walk|stalk|runsword|jump|swjump|land|swland|dodge|back|dash\w*|airend|wheel|turn|swturn|start|stop[234]?|swstart|swstop[234]?|slash\w+|airslash)$/;
+const lean = (c, phone) => (c.pack.who !== 'ren' || c.pack.tier !== 'd' ? 1 : c.via ? 0.67 : phone && SHORT.test(c.name) ? 0.75 : 1);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- packs ----------
@@ -47,7 +51,7 @@ class Pack {
   open(buf, at, n) {
     if (!this.clips) {
       if (at || n < 4) return; const len = new DataView(buf.buffer, buf.byteOffset).getUint32(0, true); if (n < 4 + len) return; const J = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len)));
-      for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.st = 0; c.seen = 0; c.bytes = c.size[0] * c.size[1] * 4; c.buf = null; c.a = 4 + len + c.o[0]; c.b = c.a + c.o[1]; c.part = this.ends.findIndex((e) => c.b <= e); }
+      for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.via = VIA.test(k); c.st = 0; c.seen = 0; c.f0 = c.f; c.px = this.px; c.k = lean(c, this.shelf.phone); c.bytes = c.size[0] * c.size[1] * 4 * c.k * c.k; c.buf = null; c.a = 4 + len + c.o[0]; c.b = c.a + c.o[1]; c.part = this.ends.findIndex((e) => c.b <= e); }
       this.clips = J;
     }
     for (const k in this.clips) { const c = this.clips[k]; if (!c.buf && c.a >= at && c.b <= at + n) { c.buf = buf.subarray(c.a - at, c.b - at); if (this.want.delete(k)) this.shelf.decode(c); } }
@@ -60,7 +64,7 @@ export class Cast {
   pick(k, dpr) { // the small set is for thin lines and small machines. A phone gets the full drawings (a duel stands closer than the small ones can bear) and a smaller purse
     const mem = typeof navigator !== 'undefined' && navigator.deviceMemory, save = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
     const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600;
-    this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.cap = phone ? 220e6 : this.tier === 'd' ? 380e6 : 150e6; void dpr;
+    this.tier = save || (mem && mem <= 4) || k < 1.35 ? 'm' : 'd'; this.phone = phone; this.cap = phone ? 220e6 : this.tier === 'd' ? 420e6 : 150e6; void dpr;
   }
   pack(who) { let p = this.p.get(who); if (!p) { p = new Pack(who, this.tier, this); this.p.set(who, p); if (!this.plan) p.need(0); } return p; }
   // what is to come, in the order it is needed: [who, part], or [who] for all of him (render.js, order). Two lines at a time; what somebody is waiting for goes before everything
@@ -77,7 +81,8 @@ export class Cast {
   pump() {
     while (this.busy < 3 && this.q.length) {
       const c = this.q.shift(); if (c.st !== 1) continue; c.st = 2; this.busy++;
-      createImageBitmap(new Blob([c.buf], { type: 'image/webp' })).then((b) => { this.busy--; if (c.st !== 2) { b.close && b.close(); } else { c.bmp = b; c.st = 3; c.seen = this.tick; this.bytes += c.bytes; this.live.push(c); this.trim(); } this.pump(); }).catch(() => { this.busy--; c.st = 0; c.bad = (c.bad || 0) + 1; c.later = this.tick + 30 * c.bad; this.pump(); });
+      const B = new Blob([c.buf], { type: 'image/webp' }), W = Math.round(c.size[0] * c.k);
+      (c.k < 1 ? createImageBitmap(B, { resizeWidth: W, resizeHeight: Math.round(c.size[1] * c.k), resizeQuality: 'medium' }) : createImageBitmap(B)).then((b) => { this.busy--; if (c.st !== 2) { b.close && b.close(); } else { c.bmp = b; if (c.k < 1 && b.width) { const q = b.width === W ? c.k : 1; /* (a browser that knows no smaller size gives the full one) */ c.px = c.pack.px * q; c.f = q < 1 ? c.f0.map((F) => F.map((v) => v * q)) : c.f0; c.bytes = b.width * b.height * 4; } c.st = 3; c.seen = this.tick; this.bytes += c.bytes; this.live.push(c); this.trim(); } this.pump(); }).catch(() => { this.busy--; c.st = 0; c.bad = (c.bad || 0) + 1; c.later = this.tick + 30 * c.bad; this.pump(); });
     }
   }
   // over the purse the longest unseen go first; a blow, a guard, a stagger of someone who is still about counts as a minute fresher than it is
@@ -119,7 +124,7 @@ const cap = (v, m) => (v < -m ? -m : v > m ? m : v), CATCH = 0.03;
 export function lithe(fig, c, i, q, x, face, S) {
   const dt = fig.dt; if (dt == null || !c.head) { fig.lt = null; return null; }
   const H = c.head, h = H[i], up = clamp((h[1] - 38) / 34, 0, 1), m = (c.path ? 4 : c.loop ? 6 : 11) * up; let dx = 0, dy = 0; // (a man who lies down is let be)
-  { const d = c.dt[i], w = Math.min(d / 2, 0.06), t = clamp(q, 0, 1) * d, back = t < w, k = back ? 0.5 * (1 - t / w) : t > d - w ? 0.5 * (1 - (d - t) / w) : 0; let j = back ? i - 1 : i + 1; if (c.loop) j = (j + c.n) % c.n; if (k > 0 && H[j]) { dx = cap((H[j][0] - h[0]) * k, m); dy = cap((H[j][1] - h[1]) * k, m); } }
+  if (!c.via) { const d = c.dt[i], w = Math.min(d / 2, 0.06), t = clamp(q, 0, 1) * d, back = t < w, k = back ? 0.5 * (1 - t / w) : t > d - w ? 0.5 * (1 - (d - t) / w) : 0; let j = back ? i - 1 : i + 1; if (c.loop) j = (j + c.n) % c.n; if (k > 0 && H[j]) { dx = cap((H[j][0] - h[0]) * k, m); dy = cap((H[j][1] - h[1]) * k, m); } }
   dx *= face * S; dy *= S; let L = fig.lt; const X = face * h[0] * S, Y = h[1] * S;
   if (!L) L = fig.lt = { c, i, rx: 0, ry: 0, t: 9, hx: 0, hy: 0 };
   else { L.t += dt; const step = Math.abs(i - L.i); if (L.c !== c || L.face !== face || (step > 1 && !(c.loop && step >= c.n - 2))) { const M = (c.path ? 13 : 24) * S * up; L.rx = cap(L.hx - X - dx, M); L.ry = cap(L.hy - Y - dy, M * 0.8); L.t = 0; } }
@@ -131,7 +136,7 @@ export function lithe(fig, c, i, q, x, face, S) {
 export function drawFrame(g, c, i, x, y, face, alpha = 1, scale = SC, foot = 0, W = null) {
   if (foot || W) { // the sole is moved and the hat stays (foot), or the hat is moved and the sole stays (W); what he gains in height he loses in breadth
     const q = foot / (100 * scale) - (W ? W.dx / W.h : 0), ky = W ? 1 + W.dy / W.h : 1, kx = 1 / Math.sqrt(ky); g.save(); g.transform(kx, 0, q, ky, foot - q * y + x - kx * x, y - ky * y); drawFrame(g, c, i, x, y, face, alpha, scale); g.restore(); return; }
-  const F = c.f[i], k = scale / c.pack.px; g.globalAlpha = alpha;
+  const F = c.f[i], k = scale / (c.px || c.pack.px); g.globalAlpha = alpha;
   if (face < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(c.bmp, F[0], F[1], F[2], F[3], F[4] * k, F[5] * k, F[2] * k, F[3] * k); g.restore(); }
   else g.drawImage(c.bmp, F[0], F[1], F[2], F[3], x + F[4] * k, y + F[5] * k, F[2] * k, F[3] * k);
   g.globalAlpha = 1;
@@ -152,9 +157,13 @@ export function show(cast, g, fig, who, sel, x, y, face, alpha = 1) {
 // ---------- which drawing: the ronin ----------
 const STRIKE = { slash: ['slash1', 'slash2', 'slash3'] };
 // no two cuts drawn the same way twice running: each move has other versions, with the same timing to the hundredth
+// these end in the stance: whoever runs on from there steps out of it
+const REST = /^(slash[123]b?|slashrun|heavy2?|counter2?|dodge|back|dashend|airend|swturn|swland|swstop[234]?|hit\d?|block\d?|parry\d?)$/;
 const OTHER = { slash1: ['slash1', 'slash1b'], slash2: ['slash2', 'slash2b'], slash3: ['slash3', 'slash3b'], heavy: ['heavy', 'heavy2'], counter: ['counter', 'counter2'], block: ['block', 'block2', 'block3'], parry: ['parry', 'parry2', 'parry3'] };
 const ACTS = ['look', 'hat', 'sky', 'scarf'];
 const owns = (cast, who, n) => { const p = cast.p.get(who); return !!(p && p.clips && p.clips[n]); };
+// he has this move, and its ink is dry; if it is not, it is put to dry for the next time
+const dry = (cast, who, n) => { if (!owns(cast, who, n)) return false; const c = cast.p.get(who).clips[n]; if (c.st === 3 || c.buf === undefined) return true; if (!c.st) cast.get(who, n); return false; };
 const lasts = (cast, who, n, d) => { const p = cast.p.get(who), c = p && p.clips && p.clips[n]; return c ? c.dur : d; };
 function other(cast, fig, n, key) { // choose once per move, never the one he used last
   const V = OTHER[n]; if (!V) return n; const m = fig.vm || (fig.vm = {}); if (fig.vk === key && fig.vo === n && fig.vn) return fig.vn;
@@ -162,7 +171,19 @@ function other(cast, fig, n, key) { // choose once per move, never the one he us
   // three cuts are one sentence: the second and third go on from the side the one before them ended on
   const pair = /^slash[23]$/.test(n) && /^slash[12]/.test(fig.vn || '') && all.find((q) => C[q].st === 3 && /b$/.test(q) === /b$/.test(fig.vn)), L = all.filter((q) => q !== m[n] && C[q].st === 3), v = pair || (L.length ? L[(Math.random() * L.length) | 0] : n); fig.vk = key; fig.vo = n; fig.vn = m[n] = v; return v;
 }
+// The eye goes from one drawing to the next: out of a stride into a move he goes by way of a few drawings made for just that, from the quarter of the
+// stride he is in. The move has begun all the same: its clock runs, and the first of them is there in the very next picture
 export function chooseRonin(r, s, p, fig, dt, mode) {
+  const cast = r.cast, L = fig.said, g0 = fig.gp, sel = choose(r, s, p, fig, dt, mode), face = fig.face; let B = fig.br;
+  const turns = L && L.face !== face && fig.tr && fig.tr.f === face; // (he turns round: the drawings of that begin with his face still the old way)
+  if (L && L.n !== sel.n && mode === 'play' && (turns || (!fig.tr && L.face === face)) && !(p.arm && p.arm !== 'sword')) {
+    const n = VIA.test(L.n + '2') ? L.n + '2' + sel.n : '', c = n && owns(cast, 'ren', n) ? cast.get('ren', n) : null; B = c && c.st === 3 ? { c, face, to: sel.n, q: Math.floor(((g0 % 1) + 1) % 1 * 4), t: -dt } : null;
+  }
+  if (B && (B.to !== sel.n || B.face !== face || B.c.st !== 3)) B = null;
+  if (B) { B.t += dt; const k = B.c.n >> 2, i = Math.floor(B.t / B.c.dt[0] + 0.02); if (i >= k) B = null; else { fig.br = B; fig.said = { n: sel.n, face }; B.c.seen = cast.tick; return { n: B.c.name, i: B.q * k + i }; } }
+  fig.br = B; fig.said = { n: sel.n, face }; return sel;
+}
+function choose(r, s, p, fig, dt, mode) {
   const cast = r.cast;
   const sp = Math.abs(p.vx), play = (n) => { if (fig.cn !== n) { fig.cn = n; fig.ct = 0; } else fig.ct += dt; return { n, t: fig.ct }; };
   const still = { idle: 1, move: 1 }; let st = mode === 'title' ? 'idle' : p.st; const was = fig.st, cut = st === 'slash' || st === 'heavy' || st === 'counter';
@@ -186,25 +207,27 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
     if (fig.call) { const n = steel ? 'gale' : 'gale0'; if (sp < 70 && owns(cast, set, n)) fig.tr = { n, t: 0 }; fig.call = 0; }
     if (fig.after && !still[was]) { const n = arm ? 'zan1' : fig.after; if (sp < 60 && owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.next = arm ? '' : 'chiburi'; } fig.after = ''; }
     const out = !still[was]; if (out) fig.out = 0.3; else fig.out = Math.max(0, (fig.out || 0) - dt);
-    fig.v0 = st === 'move' ? sp : 0; const rising = sp > (fig.vp || 0) + 0.5, slows = sp < (fig.vp || 0) - dt * 240 && sp < 190; fig.vp = sp; // slows: he has let go of the run, so he brakes and does not fade through a walk
+    fig.v0 = st === 'move' ? sp : 0; const rising = sp > (fig.vp || 0) + 0.5, slows = sp < (fig.vp || 0) - dt * 240 && sp < 190 && !(s.prev && (p.vx > 0 ? s.prev.right : s.prev.left)); fig.vp = sp; // slows: he has let go of the run, so he brakes and does not fade through a walk
     // he turns round: the heel goes in, the hips come first, the scarf last. The rules have already turned him, only the drawing takes its quarter second
-    if (fig.pf && fig.pf !== p.face && still[was] && s.phase === 'play' && !(fig.tr && /^(gale|zan|chi)/.test(fig.tr.n))) { const n = steel ? 'swturn' : st === 'move' ? 'wheel' : 'turn'; if (owns(cast, set, n)) { fig.tr = { n, t: (n === 'wheel' ? 0.035 : 0) - dt, f: p.face }; fig.next = ''; if (n !== 'turn') fig.gp = steel ? 0.125 : 0; } }
+    if (fig.pf && fig.pf !== p.face && still[was] && s.phase === 'play' && !(fig.tr && /^(gale|zan|chi)/.test(fig.tr.n))) { const n = steel ? 'swturn' : st === 'move' ? 'wheel' : 'turn'; if (owns(cast, set, n)) { fig.tr = { n, t: (n === 'wheel' ? 0.035 : 0) - dt, f: p.face }; fig.next = ''; if (n !== 'turn') fig.gp = steel ? 0.72 : 0.94; } }
     fig.pf = p.face;
-    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || lasts(cast, set, fig.tr.n, 0.4); const quiet = fig.tr.f ? fig.tr.f === p.face && (fig.tr.n === 'swturn' || (fig.tr.n === 'wheel' ? st === 'move' : sp < 60)) : fig.tr.n === 'start' || fig.tr.n === 'swstart' ? sp > 8 : fig.tr.n === 'stop' || fig.tr.n === 'swstop' || fig.tr.n === 'swstop2' ? st === 'idle' || !rising : sp < 40; if (fig.tr.t >= L || !quiet) { const nx = quiet && fig.next; fig.next = ''; fig.tr = nx && owns(cast, 'ren', nx) ? { n: nx, t: 0 } : null; } }
-    if (was === 'air' && sp > 100) fig.gp = 0; // out of the air he runs on, from the foot that comes down
+    if (fig.tr) { fig.tr.t += dt; const L = { draw: 0.53, sheathe: 1.38, land: 0.32, stop: 0.5, stop2: 0.5, stop3: 0.5, stop4: 0.5, look: 2.94, start: 0.27 }[fig.tr.n] || lasts(cast, set, fig.tr.n, 0.4); const quiet = fig.tr.f ? fig.tr.f === p.face && (fig.tr.n === 'swturn' || (fig.tr.n === 'wheel' ? st === 'move' : sp < 60)) : fig.tr.n === 'start' || fig.tr.n === 'swstart' ? sp > 8 : /^(sw)?stop/.test(fig.tr.n) ? st === 'idle' || !rising : sp < 40; if (fig.tr.t >= L || !quiet) { const nx = quiet && fig.next; fig.next = ''; fig.tr = nx && owns(cast, 'ren', nx) ? { n: nx, t: 0 } : null; } }
+    if (was === 'air' && sp > 100) fig.gp = steel ? 0.78 : 0.95; // out of the air he runs on, from the foot that comes down
     if (was === 'air' && !fig.tr && sp < 60) fig.tr = { n: steel && owns(cast, set, 'swland') ? 'swland' : 'land', t: 0 };
     // sword in hand he never snaps from one stance to the next: he gathers himself out of a run, a dash, a cut in the air
     if (steel && !fig.tr && !still[was] && sp < 70) { const n = was === 'dodge' && fig.cn === 'dash' ? 'dashend' : was === 'slash' && fig.air ? 'airend' : ''; if (n && owns(cast, set, n)) fig.tr = { n, t: 0 }; }
-    if ((st === 'idle' || slows) && steel && fig.fast > 190 && !fig.tr) { const n = fig.gp > 0.25 && fig.gp < 0.75 ? 'swstop2' : 'swstop'; if (owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.fast = 0; } }
-    if ((st === 'idle' || slows) && fig.fast > 190 && !steel && !fig.tr) { fig.tr = { n: 'stop', t: 0 }; fig.fast = 0; }
-    if (st === 'move' && was === 'idle' && !steel && (fig.fast || 0) < 30 && sp < 110 && !fig.tr) { fig.tr = { n: 'start', t: 0 }; fig.gp = 0; }
+    if ((st === 'idle' || slows) && steel && fig.fast > 190 && !fig.tr) { const q = ['swstop', 'swstop4', 'swstop2', 'swstop3'][Math.floor(fig.gp * 4 + 0.5) & 3], n = dry(cast, set, q) ? q : fig.gp > 0.25 && fig.gp < 0.75 ? 'swstop2' : 'swstop'; if (owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.fast = 0; } }
+    if ((st === 'idle' || slows) && fig.fast > 190 && !steel && !fig.tr) { const q = ['stop4', 'stop2', 'stop3', 'stop'][Math.floor(fig.gp * 4 - 0.16) & 3]; fig.tr = { n: dry(cast, set, q) ? q : 'stop', t: 0 }; fig.fast = 0; }
+    if (st === 'move' && was === 'idle' && !steel && (fig.fast || 0) < 30 && sp < 110 && !fig.tr) { fig.tr = { n: 'start', t: 0 }; fig.gp = 0.94; }
     fig.fast = st === 'move' ? Math.max(sp, (fig.fast || 0) - dt * 900) : 0;
     if (fig.tr) { fig.cn = ''; return { n: fig.tr.n, t: fig.tr.t }; }
     const drift = st === 'idle' && sp < 120; // the last of a dodge or a push carries him, his feet do not walk
-    if (sp > 10 && !drift) {
+    fig.rest = sp < 100 && !rising && /^(stalk|walk)$/.test(fig.cn) && slows ? true : fig.rest && !rising; // a man who walks and is let go comes to rest in the steps he has left
+    if (sp > 10 && !drift && !fig.rest) {
       const run = sp > 195 || (steel && rising && (!s.arena || s.lesson) && s.phase === 'play'), n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', own = cast.get(roninSet(cast, s, p, { n }), n), stride = (own && own.stride) || 169;
-      if (n === 'runsword' && (fig.cn === 'stalk' || fig.cn === 'guardidle') && !fig.out && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
-      if (n === 'runsword' && fig.out && fig.cn !== n) fig.gp = 0.76; // out of a long stance the hind foot pushes off
+      if (n === 'runsword' && (fig.cn === 'guardidle' || (fig.cn === 'stalk' && !owns(cast, set, 'stalk2runsword')) || (fig.cn !== n && fig.cn !== 'stalk' && fig.last && !fig.last.c.loop && fig.last.c.name !== 'swstart' && fig.last.i === fig.last.c.n - 1 && REST.test(fig.last.c.name))) && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
+      if (n === 'runsword' && fig.out && fig.cn !== n && fig.cn !== 'stalk' && !(fig.last && fig.last.c.name === 'swstart')) fig.gp = 0.76; // out of a long stance the hind foot pushes off
+      if ((n === 'stalk' || n === 'walk') && !VIA.test(fig.cn + '2')) fig.gp = 0.06; // from any stance the front foot is the first to carry him
       fig.gp = (fig.gp + (run && sp < 150 ? 150 : sp) * dt / (stride * SC)) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
     }
     fig.idleT = (fig.idleT || 0) + dt; if (!steel && s.phase === 'play' && fig.idleT > 5.5) { fig.idleT = 0; const L = ACTS.filter((n) => n !== fig.act && owns(cast, 'ren', n)); fig.act = L[(Math.random() * L.length) | 0] || 'look'; fig.tr = { n: fig.act, t: 0 }; }
@@ -215,7 +238,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
   }
   fig.pf = p.face; fig.tr = null; fig.next = ''; fig.call = 0; fig.fast = 0; fig.idleT = 0; const V = (n, key) => (arm ? n : other(cast, fig, n, key));
   switch (st) {
-    case 'air': return { n: 'jump', t: clamp((PT.jumpV - p.vy) / (2 * PT.jumpV), 0, 0.99) * 0.58 };
+    case 'air': fig.cn = ''; return { n: steel && !arm && (fig.leap === 'swjump' || dry(cast, 'ren', 'swjump')) ? 'swjump' : 'jump', t: clamp((PT.jumpV - p.vy) / (2 * PT.jumpV), 0, 0.99) * 0.58 };
     case 'guard': {
       const X = fig.pfx; if (X) { X.t += r.hitstop > 0 ? 0 : dt; if (X.t < (X.big ? 0.35 : 0.31)) return { n: V(X.big ? 'parry' : 'block', X), t: X.t }; fig.pfx = null; }
       return p.stt < 0.08 ? { n: 'guardin', t: p.stt } : play('guard');
