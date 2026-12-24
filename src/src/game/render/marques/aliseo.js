@@ -110,7 +110,7 @@ export const aliseo = {
       bay: { crisp: true, floor: null, wall: TRIM, over: 1, dir: () => [0, -0.045, 0] }, pane: { crisp: true, floor: LENS, glass: true, wall: TRIM, over: 1, dir: () => [0, -0.021, 0] },
       band: { crisp: true, floor: LENS, wall: TRIM, dir: () => [0, 0, -0.05] }, red: { crisp: true, floor: TAIL, wall: TAIL, over: 1, dir: () => [0, 0, -0.014] }, grille: { crisp: true, floor: RUBBER, wall: RUBBER, dir: () => [0, 0, -0.1] }, under: { floor: TRIM, wall: PAINT, dir: (p) => [0, 0, -0.045] },
     };
-    const deep = (p) => [0, 0.965 + 0.035 * ss(0.65, 0.95, p[2]) - p[1], 0]; K.well = { floor: PAINT, wall: (p) => (p[2] < 0.66 && p[0] < 0.2 ? LENS : p[0] < 0.172 && p[0] > 0.02 ? STRIPE : PAINT), over: 2, dir: deep }; K.wellS = { ...K.well, floor: STRIPE };
+    const deep = (p) => [0, (0.965 - p[1]) * clamp((0.968 - p[2]) / 0.31, 0, 1) ** 1.7, 0]; K.well = { crisp: true, floor: PAINT, wall: (p) => (p[2] < 0.66 && p[0] < 0.2 ? LENS : p[0] < 0.172 && p[0] > 0.02 ? STRIPE : PAINT), over: 2, dir: deep }; K.wellS = { ...K.well, floor: STRIPE };
     const brink = (x) => rump(x) - 0.057, ledge = cut((p) => (p[2] < 2 || p[1] < 0.8 ? 9 : max(p[0] - 0.504, brink(p[0]) - p[2]))), bed = cut((p) => (p[2] < 1.9 || p[1] < 0.86 ? 9 : max(p[0] - 0.504, 2.124 - 0.05 * (p[0] / 0.5) ** 2 - p[2]))); K.ledge = { crisp: true, floor: null, wall: RUBBER, dir: () => [0, -0.018, 0] }; K.bed = { floor: PAINT, wall: RUBBER, dir: () => [0, -0.016, -0.005] }; K.bedS = { ...K.bed, floor: STRIPE };
     const kind = (p, on) => {
       if (on[arches]) return K.arch; if (on[cabin]) return K.cabin; const stripe = on[out_] && !on[inner];
