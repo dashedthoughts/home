@@ -21,23 +21,9 @@ export const LATE = 14;
 /** where he waits, metres before the start line, and the last moment to say yes */
 const WAIT = 190, LAST = 110;
 
-/**
- * How each of them drives, on top of how fast (pace, config.js). They all follow a real racing line on the tyres you have (stepDriver, sim.js).
- *   pace    one against one he drives a shade harder, or easier, than in a field of four
- *   lead    where he likes to be, metres in front of you · near, far = how hard a hand nobody sees holds him there, as a share of his pace: near when he is behind, far when he is in front
- *   nerve   seconds with your lights in his mirror before he may brake too late · slip = how likely, at each bend after that
- *   guard   how likely he is to cover the inside, once, before a bend you could take from him · rest = seconds before he does it again
- *   nos     seconds between two shots of nitrous · dash = he keeps one for the last straight
- */
-export const MANNERS = {
-  otto: { pace: 1.038, lead: -2, near: 0.09, far: 0.3, nerve: 2, slip: 0.5, guard: 0, rest: 99, nos: 17, dash: false }, // tidy, polite, and he hears you coming
-  mira: { pace: 1.018, lead: 1, near: 0.11, far: 0.22, nerve: 3.2, slip: 0.34, guard: 0.35, rest: 16, nos: 9, dash: true }, // sits in your wake and goes past on the straight
-  kurogane: { pace: 0.977, lead: 4, near: 0.14, far: 0.18, nerve: 4.5, slip: 0.22, guard: 0.85, rest: 11, nos: 12, dash: true }, // shuts the door once, and means it
-};
-
 export function createDuel(ctx) {
   const { S, emit, rnd, input } = ctx, W = {};
-  let H = {};
+  let H = {}; const minds = () => ctx.minds();
   const on = () => S.duel && (S.duel.phase === 'line' || S.duel.phase === 'race');
 
   function reset() { H = { wait: 25, last: -1, sweep: 0 }; S.duel = null; TRACK.closeRoads(null); }
@@ -46,25 +32,6 @@ export function createDuel(ctx) {
   /** a duel from the race menu */
   function menu(r) { S.duel = fresh(r, S.rivals[0], S.from, S.len, 'race'); }
   function measure(D, R) { D.start = D.from - S.d; D.left = Math.max(0, D.to - S.d); D.gap = S.d - R.d; D.me = clamp((S.d - D.from) / D.len, 0, 1); D.him = clamp((R.d - D.from) / D.len, 0, 1); }
-
-  // ---------------------------------------------------------------- how he races
-  /** the pace of this moment: his own, and a small hand that keeps two cars in sight of each other. What he does with it is up to him (MANNERS) */
-  function brain(R, dt, pace) {
-    const M = MANNERS[R.id], g = R.d - S.d, V = Math.max(20, R.V), left = S.duel.to - R.d, c = nextBend(R.d), cd = c ? wrap(c.s - wrap(R.d)) : 1e9, behind = g > 3 && g < 26 && !S.pi;
-    const off = g - M.lead, d = Math.abs(off), k = clamp((d - 6) / 60, 0, 1), out = clamp((d - 70) / 160, 0, 1), want = left < 260 ? R.ease || 0 : off > 0 ? -M.far * k - 0.13 * out : (M.near * k + 0.1 * out) * ctx.keen(), rate = d > 30 ? 0.09 : 0.03; // the last stretch is nobody's but yours
-    R.ease = (R.ease || 0) + clamp(want - (R.ease || 0), -rate * dt, rate * dt); // it leans on him slowly: he never leaps and never parks
-    pace *= M.pace * (1 + R.ease);
-    // your lights in his mirror: sooner or later he brakes too late, runs wide, and the inside is yours
-    R.press = behind && S.B.V > V * 0.8 ? R.press + dt : Math.max(0, R.press - dt * 0.5);
-    if (c && R.press > M.nerve && cd < 25 && R.wide <= 0 && R.cornerSeen !== c) { R.cornerSeen = c; if (rnd() < M.slip) { R.wide = 1.7; R.defend = 1.4; R.side = -c.dir; R.press = -4; emit({ type: 'mistake', who: R.name }); } }
-    // one move to the inside, held until he is through the bend, and then not again for a while
-    R.guarded = Math.max(0, (R.guarded || 0) - dt);
-    if (c && behind && M.guard && R.guarded <= 0 && R.wide <= 0 && R.defend <= 0 && S.B.V > R.V - 1 && cd < 150 && cd > 40 && R.defCorner !== c) { R.defCorner = c; if (rnd() < M.guard) { R.side = c.dir; R.defend = Math.min(3.4, cd / V + 0.5); R.guarded = M.rest; } }
-    R.boostCd -= dt; const clear = cd > 190 || (c && c.level < 2 && cd > 90);
-    if (R.boostCd <= 0 && clear && S.duel.t > 4 && (g < -5 || behind || (M.dash && left < 420))) { R.boost = 1.6; R.boostCd = M.nos * (0.8 + rnd() * 0.5) * (g < -45 ? 0.55 : 1); }
-    return pace;
-  }
-  const nextBend = (d) => { const s = wrap(d); let best = null, bd = 1e9; for (const c of TRACK.corners) { const g = wrap(c.s - s); if (g < bd) { bd = g; best = c; } } return best; };
 
   // ---------------------------------------------------------------- free drive: he waits, you say yes
   /** the head to head whose start line is coming up, or null. Where two start close together they take turns */
@@ -76,7 +43,7 @@ export function createDuel(ctx) {
   function foe(id) { const n = S.marks.duels[id]?.beat || 0, left = FOES.filter((_, k) => !(n & (1 << k))), list = left.length ? left : FOES; return list.find((i) => i !== H.last) ?? list[0]; }
   function put(r, from, idx, d, V) {
     const o = RIVALS[idx], c = CARS[o.car]; H.last = idx; sample(TRACK.main, wrap(d), W);
-    const R = ctx.driver({ ...o, idx, d, x: -W.bl * 0.5, tx: -W.bl * 0.5, V, spec: c, w: c.w, l: c.l, mass: c.mass, dir: 1, flash: 0, boostCd: 5 + rnd() * 4 }); S.rivals = [R]; return R;
+    const R = ctx.driver({ ...o, idx, d, x: -W.bl * 0.5, tx: -W.bl * 0.5, V, spec: ctx.spec(c), w: c.w, l: c.l, mass: c.mass, dir: 1, flash: 0 }); S.rivals = [R]; return R;
   }
   function call() { // is it time for somebody to be waiting?
     if (S.heat || S.pi || S.B.V < 8 || S.next || S.duel) return; const a = ahead(); if (!a) return;
@@ -137,11 +104,11 @@ export function createDuel(ctx) {
     if (D.phase === 'line') {
       sweep(dt); escort(R, dt); measure(D, R); D.count = D.start < roll(D) * 3 ? Math.min(3, Math.ceil(D.start / Math.max(6, S.B.V))) : 0; if (D.count && D.count !== D.said && D.count < (D.said || 4)) { D.said = D.count; emit({ type: 'count', n: D.count }); }
       if ((D.idle = S.B.V < 3 ? D.idle + dt : 0) > 20 || D.start > 1000) { off('left'); return; }
-      if (D.start <= 0) { D.phase = 'race'; D.count = 0; D.t = 0; R.V = Math.max(R.V, S.B.V); R.think = R.defend = R.press = R.ease = 0; emit({ type: 'go', launch: '', duel: true }); }
+      if (D.start <= 0) { D.phase = 'race'; D.count = 0; D.t = 0; R.V = Math.max(R.V, S.B.V); R.think = R.defend = 0; minds().reset(true); emit({ type: 'go', launch: '', duel: true }); }
       return;
     }
     if (D.phase === 'race') {
-      sweep(dt); D.t += dt; ctx.stepDriver(R, dt, brain(R, dt, ctx.pace(R)), 999); measure(D, R);
+      sweep(dt); D.t += dt; minds().watch(dt); ctx.stepDriver(R, dt, minds().think(R, dt, D.to - R.d), 999); measure(D, R);
       if (R.d >= D.to && !D.home && S.d < D.to) { D.home = true; D.his = D.t - (R.d - D.to) / Math.max(5, R.V); emit({ type: 'duel-home', who: D.who }); }
       if (S.d >= D.to) { D.t -= (S.d - D.to) / Math.max(5, S.B.V); finish(); } else if (D.home && D.t - D.his > LATE) { D.late = true; finish(); }
       return;
@@ -155,7 +122,7 @@ export function createDuel(ctx) {
   function watch() { const D = S.duel, R = S.rivals[0]; measure(D, R); if (S.count > 0) return false; D.t = S.raceT; if (R.home && !D.home && S.d < D.to) { D.home = true; D.his = R.home; emit({ type: 'duel-home', who: D.who }); } return (D.late = D.home && S.raceT - R.home > LATE); }
 
   return {
-    reset, menu, roam, brain, watch, limit, free, on, off, again: () => { if (S.duel?.phase === 'done') again(S.duel.result.next); },
+    reset, menu, roam, watch, limit, free, on, off, again: () => { if (S.duel?.phase === 'done') again(S.duel.result.next); },
     /** no thanks: he goes home, and somebody else turns up later. Or: I have read who won */
     decline() { const p = S.duel?.phase; if (p === 'offer') off('no', 40); else if (p === 'done' && S.roam) S.duel.idle = 99; },
     /** you turned round: an offer is off, a race goes on (sim.js does not turn the map during one) */
