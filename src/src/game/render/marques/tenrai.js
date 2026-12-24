@@ -93,8 +93,8 @@ export const tenrai = {
   *faces(c) {
     const { m, g, aero, stay, hi, mid, lin, lamps } = c, { PAINT, TRIM, RUBBER, METAL, HEAD, TAIL: GLOW, DRL, LENS, RED, BLUE } = c, half = [], glass = [], put = (q, slot) => half.push([q, slot]); let tailGlass = null;
     // ---------------------------------------------------------------- the grid: close together where the plan turns and at the arches
-    const nP = hi ? 78 : mid ? 40 : 27, ps = [0]; { const w = (p) => { const z = plan(p)[1]; return z < -1.5 ? 1.25 : abs(z - ZF) < 0.45 || abs(z - ZR) < 0.46 ? 1.35 : z > 1.9 ? 1.5 : 0.85; }; let sum = 0; const N = 600, W = Array.from({ length: N }, (_, i) => w(((i + 0.5) / N) * END)); const all = W.reduce((a, b) => a + b, 0); for (let i = 0, k = 1; i < N; i++) { sum += W[i]; while (k < nP && sum >= (all * k) / nP) { ps.push(((i + 1) / N) * END); k++; } } ps.push(END); }
-    const nW = hi ? 16 : mid ? 9 : 6, nK = hi ? 5 : mid ? 3 : 2, nT = hi ? 25 : mid ? 13 : 9, ts = [...lin(0, 1, nW + 1), ...lin(1, 2, nK + 1).slice(1), ...lin(2, 3, nT + 1).slice(1)];
+    const nP = hi ? 78 : mid ? 40 : 26, ps = [0]; { const w = (p) => { const z = plan(p)[1]; return z < -1.5 ? 1.25 : abs(z - ZF) < 0.45 || abs(z - ZR) < 0.46 ? 1.35 : z > 1.9 ? 1.5 : 0.85; }; let sum = 0; const N = 600, W = Array.from({ length: N }, (_, i) => w(((i + 0.5) / N) * END)); const all = W.reduce((a, b) => a + b, 0); for (let i = 0, k = 1; i < N; i++) { sum += W[i]; while (k < nP && sum >= (all * k) / nP) { ps.push(((i + 1) / N) * END); k++; } } ps.push(END); }
+    const nW = hi ? 16 : mid ? 9 : 6, nK = hi ? 5 : mid ? 3 : 2, nT = hi ? 25 : mid ? 13 : 8, ts = [...lin(0, 1, nW + 1), ...lin(1, 2, nK + 1).slice(1), ...lin(2, 3, nT + 1).slice(1)];
     const own = (Y) => (a, b) => { if (b < 2) return S.normal(a, b, hull, null); const q = hull(a, b); return Y(q[0], q[2]); }, S = new Skin(hull, ps, ts, null), skinN = (a, b) => (b >= 2 ? own(nTop)(a, b) : S.normal(a, b, hull, null)); yield* S.fill();
     const wall = [], top = []; S.tris.forEach((_, i) => { if (i % 3) return; const k = S.tris.slice(i, i + 3), t = max(S.b[k[0]], S.b[k[1]], S.b[k[2]]); (t <= 2 ? wall : top).push(...k); });
     let W = wall, T = top; const cutW = (g) => { const r = S.part(W, g); W = r.out; return r; }, cutT = (g) => { const r = S.part(T, g); T = r.out; return r; };
@@ -121,8 +121,8 @@ export const tenrai = {
     put(yield* S.take(B, { own: own(nCab) }), TRIM);
     if (hi) { const k = S.part(T, (q) => black(q) - 0.007); T = k.out; put(yield* S.take(k.in, { own: own(nTop), sink: 0.002 }), RUBBER); } // a hair of shade all round it
     // lamps lie across the shoulder, so both lists are cut
-    // near, a lamp is a HOLE: a shut line, and nets of points close it (tenrai-lamp.js). Far off it is a shallow dark tray with the same parts lying flat over it
-    for (const cutX of [cutT, cutW]) { const L = cutX((q, a, b) => (b < 1 ? 0.2 : LAMP(q[0], q[2]) - (hi ? 0.0012 : 0))).in; if (!hi) { put(yield* S.take(L, { own: skinN, sink: mid ? 0.026 : 0.032 }), RUBBER); continue; }
+    // near, a lamp is a HOLE: a shut line, and nets of points close it (tenrai-lamp.js). Far off the same nets are laid with fewer points
+    for (const cutX of [cutT, cutW]) { const L = cutX((q, a, b) => (b < 1 ? 0.2 : LAMP(q[0], q[2]) - (hi ? 0.0012 : 0))).in; if (!hi) continue;
       const r = S.part(L, (q) => LAMP(q[0], q[2]) + 0.001); put(yield* S.take(r.out, { own: skinN, sink: 0.0015 }), RUBBER); } // the hole; the lamp's own nets close it
     { const k = cutT((q) => (q[2] > -1.4 ? 0.2 : VENT(q[0], q[2]))), low_ = (g) => (p, t) => { const q = hull(p, t); return [q[0], q[1] - g(q[2]), q[2]]; }, f = low_(rampDeep), wet = (z) => rampDeep(z) + 1.3 * gutter(z), d = S.part(k.in, (q) => q[2] - RAMP - 0.3 * q[0] ** 2), e = S.part(d.out, (q) => q[0] - ventEdge(q[2]) + gutter(q[2]));
       put(yield* S.take(e.in, { f }), PAINT); put(yield* S.take(e.out, { f: low_(wet) }), RUBBER); put(S.fold(e.seam, (q) => [0, -1.3 * gutter(q[2]) - 0.001, 0], 0, f), PAINT);
@@ -136,8 +136,8 @@ export const tenrai = {
     put(yield* S.take(W, {}), PAINT); put(yield* S.take(T, { own: own(nTop) }), PAINT);
     m.mirrorX(() => { for (const [q, slot] of half) { const of = typeof slot == 'function', st = m.c; lay(m, q, of ? DRL : slot); if (of) for (let k = 0; k < q.p.length; k += 3) m.s[st + k / 3] = slot([q.p[k], q.p[k + 1], q.p[k + 2]]); } }); g.mirrorX(() => { for (const q of glass) lay(g, q, LENS); }); yield;
 
-    // what stands in it, laid out net by net. Far off the same nets are used with fewer points, close under the glass
-    { const net = (name, I_ = null, J_ = null, sink = null) => { const [w, a] = NET[name], n = a.length / 4 / w, v = []; for (let k = 0; k < a.length; k += 4) { const x = a[k] / 1e4, z = -a[k + 1] / 1e4; v.push([x, height(x, z) - (sink ?? a[k + 2] / 1e4), z]); }
+    // what stands in it, laid out net by net. Far off the same nets are used with fewer points
+    { const net = (name, I_ = null, J_ = null) => { const [w, a] = NET[name], n = a.length / 4 / w, v = []; for (let k = 0; k < a.length; k += 4) { const x = a[k] / 1e4, z = -a[k + 1] / 1e4; v.push([x, height(x, z) - a[k + 2] / 1e4, z]); }
         const U_ = I_ || lin(0, n - 1, n), V_ = J_ || lin(0, w - 1, w), st = m.c, at_ = (i, j) => { const i0 = clamp(Math.floor(i), 0, n - 2), j0 = clamp(Math.floor(j), 0, w - 2), s = i - i0, t = j - j0, p = v[i0 * w + j0], q = v[i0 * w + w + j0], r = v[i0 * w + j0 + 1], o = v[i0 * w + w + j0 + 1]; return [0, 1, 2].map((k) => (p[k] * (1 - s) + q[k] * s) * (1 - t) + (r[k] * (1 - s) + o[k] * s) * t); };
         m.surf(at_, U_, V_, METAL); U_.forEach((i, x) => V_.forEach((j, y) => { m.s[st + x * V_.length + y] = a[(i * w + j) * 4 + 3] / 1e4; })); };
       m.mirrorX(() => {
@@ -145,10 +145,9 @@ export const tenrai = {
           lathe(m, ring, [[0.043, -0.003], [0.0405, 0], [0.036, -0.0025]], DRL + 0.305, o); lathe(m, ring, [[0.036, -0.0025], [0.029, -0.0035]], RUBBER, o); // the dark ring
           const st = m.c; lathe(m, eye, [[0.0315, -0.002], [0.0285, 0.002], [0.018, 0.0085], [0.0004, 0.0115]], HEAD, o); // the glass: a round dome, darker at its rim and brightest where the light gathers
           for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI * 2, k = 0.5 + 0.5 * cos(a - 0.7); [0.28 - 0.05 * k, 0.2 - 0.06 * k, 0.14 - 0.08 * k, 0.03].forEach((v, j) => (m.s[st + i * 4 + j] = HEAD + v)); } }
-        else { const few = (a, b) => (mid ? a : b), [x, , z] = EYE.lens; net('BOWL', few([0, 5, 11, 17, 23, 29], [0, 7, 14, 21, 29]), few([0, 3, 6, 9], [0, 9]), 0.005); net('CUP', few([0, 3, 8, 13], [0, 6, 13]), few([1, 2, 5, 7], [1, 7]), -0.001); net('LIP', few([0, 2, 4, 6, 8], [0, 4, 8]), [0, 2], 0.005); net('END', [0, 1], few([0, 2, 3, 5], [0, 5]), 0.005);
-          for (let i = 0; i < 6; i++) net('STEP' + i, [0, i ? 2 : 7], [0, 9], -0.0015); net('LAMP5', [0, 4], [0, 3], -0.0015);
-          lathe(m, frame([x, height(x, z) + 0.003, z], [0.15, 0.8, -0.5]), [[0.042, -0.002], [0.032, 0]], RUBBER, { n: few(10, 6) }); lathe(m, frame([x, height(x, z) + 0.004, z], [0.15, 0.8, -0.5]), [[0.032, 0], [0.0005, 0.004]], HEAD + 0.12, { n: few(10, 6) });
-          net('BAR', few([0, 8, 17, 26, 34, 43, 51], [0, 17, 34, 51]), [0, 1], -0.001); } }); } yield;
+        else { const few = (a, b) => (mid ? a : b), n = few(10, 6); net('BOWL', few([0, 5, 11, 17, 23, 29], [0, 7, 14, 21, 29]), few([0, 2, 4, 7, 9], [0, 4, 9])); net('LIP', few([0, 2, 4, 6, 8], [0, 4, 8]), [0, 2]); net('END', [0, 1], few([0, 2, 3, 5], [0, 5])); net('CUP', few([0, 3, 8, 13], [0, 6, 13]), few([1, 2, 5, 7], [1, 7]));
+          for (let i = 0; i < 6; i++) net('STEP' + i, [0, i ? 2 : 7], [0, 9]); net('LAMP5', [0, 4], [0, 3]); net('BAR', few([0, 8, 17, 26, 34, 43, 51], [0, 17, 34, 51]), [0, 1]);
+          if (mid) lathe(m, frame(EYE.ring, EYE.w), [[0.041, 0], [0.03, -0.002]], RUBBER, { n }); lathe(m, frame(EYE.lens, EYE.w), [[0.0315, 0], [0.0005, 0.0115]], HEAD + 0.1, { n }); } }); } yield;
     // ---------------------------------------------------------------- behind the openings, and under the car
     const n = (a, b) => (hi ? a : b), P = (x) => { let a = 0, b = END / 2; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; if (plan(q)[0] < x) a = q; else b = q; } return (a + b) / 2; }, Q = (x) => { let a = END / 2, b = END; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; if (plan(q)[0] > x) a = q; else b = q; } return (a + b) / 2; };
     const off = (p, d, y) => { const e = at(clamp(p, 0, END)); return [max(0, e.x - e.nx * d), y, e.z - e.nz * d]; };
