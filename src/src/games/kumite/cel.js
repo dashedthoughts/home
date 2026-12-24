@@ -1,6 +1,7 @@
 // NEON KUMITE · cel and ink. Draws a sculpted, posed body the way a film's paint department would: two flat tones with a crisp edge, a third for the deepest
 // fold, one light for everybody (with real cast shadows), a rim from the scene behind, and a line that swells on the dark side and thins out in the light.
 // One small WebGL canvas serves every fighter and every portrait; the result is stamped into the 2D picture.
+import { open } from './pack.js';
 import { NBONE } from './skel.js';
 const SHADOW = 640;
 const VS = `#version 300 es
@@ -62,12 +63,11 @@ const STRIDE = 36; // float3 position, byte4 normal, byte4 material, byte4 bones
 function layout(gl, m) { gl.bindVertexArray(m.va); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, STRIDE, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, STRIDE, 16); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, STRIDE, 20); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, STRIDE, 24); gl.bindVertexArray(null); }
 
 // ---------------------------------------------------------------- opening a pack written by the sculptor
-const raw = (s) => { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
-export function unpack(J) { // { parts: { name: { n, t, v, i } } } → one vertex and one index buffer with ranges
-  const names = Object.keys(J.parts); let N = 0, T = 0; for (const k of names) { N += J.parts[k].n; T += J.parts[k].t; } const vb = new ArrayBuffer(N * STRIDE), f = new Float32Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb), ib = new Uint32Array(T), at = {}; let v0 = 0, t0 = 0;
-  for (const k of names) { const { n, t, v, i } = J.parts[k], b = raw(v), q = raw(i); const s = (r, j) => b[r * n + j]; let x = 0, y = 0, z = 0; const i16 = (a) => (a << 16) >> 16;
-    for (let j = 0; j < n; j++) { x = i16(x + s(0, j) + (s(1, j) << 8)); y = i16(y + s(2, j) + (s(3, j) << 8)); z = i16(z + s(4, j) + (s(5, j) << 8)); const o = (v0 + j) * STRIDE, w = o >> 2; f[w] = x / 56; f[w + 1] = y / 56; f[w + 2] = z / 56; let a = s(6, j) / 126 - 1, c = s(7, j) / 126 - 1; const e = 1 - Math.abs(a) - Math.abs(c); if (e < 0) { const p = (1 - Math.abs(c)) * (a >= 0 ? 1 : -1), r = (1 - Math.abs(a)) * (c >= 0 ? 1 : -1); a = p; c = r; } const l = Math.hypot(a, c, e) || 1; i8[o + 12] = (a / l) * 127; i8[o + 13] = (c / l) * 127; i8[o + 14] = (e / l) * 127; u8[o + 16] = s(8, j); u8[o + 17] = s(9, j); u8[o + 18] = s(10, j); u8[o + 20] = s(11, j); u8[o + 21] = s(12, j); u8[o + 22] = s(13, j); const w0 = s(14, j) / 248, w1 = s(15, j) / 248; f[w + 6] = w0; f[w + 7] = w1; f[w + 8] = Math.max(0, 1 - w0 - w1); }
-    let top = 0; for (let j = 0; j < t; j++) { const d = q[j] + (q[j + t] << 8); ib[t0 + j] = top - d + v0; if (!d) top++; } at[k] = [t0, t]; v0 += n; t0 += t; }
+export function unpack(J) { // the packed body (pack.js) → one vertex and one index buffer with ranges
+  const O = open(J), names = Object.keys(O); let N = 0, T = 0; for (const k of names) { N += O[k].n; T += O[k].t; } const vb = new ArrayBuffer(N * STRIDE), f = new Float32Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb), ib = new Uint32Array(T), at = {}; let v0 = 0, t0 = 0;
+  for (const k of names) { const { n, t, I, P, N: M, A } = O[k];
+    for (let j = 0; j < n; j++) { const o = (v0 + j) * STRIDE, w = o >> 2, q = j * 8; f[w] = P[j * 3] / 56; f[w + 1] = P[j * 3 + 1] / 56; f[w + 2] = P[j * 3 + 2] / 56; let a = M[j * 2] / 31.5 - 1, c = M[j * 2 + 1] / 31.5 - 1; const e = 1 - Math.abs(a) - Math.abs(c); if (e < 0) { const p = (1 - Math.abs(c)) * (a >= 0 ? 1 : -1), r = (1 - Math.abs(a)) * (c >= 0 ? 1 : -1); a = p; c = r; } const l = Math.hypot(a, c, e) || 1; i8[o + 12] = (a / l) * 127; i8[o + 13] = (c / l) * 127; i8[o + 14] = (e / l) * 127; u8[o + 16] = A[q]; u8[o + 17] = A[q + 1] * 17; u8[o + 18] = A[q + 2] * 5; u8[o + 20] = A[q + 3]; u8[o + 21] = A[q + 4]; u8[o + 22] = A[q + 5]; const w0 = A[q + 6] / 31, w1 = A[q + 7] / 31; f[w + 6] = w0; f[w + 7] = w1; f[w + 8] = Math.max(0, 1 - w0 - w1); }
+    for (let j = 0; j < t; j++) ib[t0 + j] = I[j] + v0; at[k] = [t0, t]; v0 += n; t0 += t; }
   return twins({ vb, ib, at }, J.twin || [], J.swap);
 }
 // a left side for every part that was only sculpted on the right
