@@ -86,7 +86,7 @@ export function createPolice(ctx) {
   const lvl = () => LEVELS[clamp(S.heat, 1, 5)];
   const cap = () => { const h = Math.min(TRACK.map.HEAT ?? 5, ctx.rules().heat ?? 5); // a map may say how many it has room for
     return S.mode === 'race' && ctx.cfg().difficulty === 'chill' ? Math.min(2, h) : h; }; // a first race is not for losing to the police
-  const worn = () => (S.mode === 'roam' && S.heat > 2 ? clamp((H.top - 45 - 10 * S.heat) / 60, 0, 1) : 0); // free drive: hold out against the big levels and they wear down. 0 fresh, 1 = at the end of their night
+  const worn = () => (S.mode === 'roam' && S.heat > 2 ? clamp(((H.top || 0) - 45 - 10 * S.heat) / 60, 0, 1) : 0); // free drive: hold out against the big levels and they wear down. 0 fresh, 1 = at the end of their night
   const mild = () => S.mode === 'race' && ctx.cfg().difficulty !== 'redline'; // in a race the police cost you places. Only on hard are they out to end it
   const hands = () => ({ chill: 0.9, street: 1, redline: 1.05 }[ctx.cfg().difficulty] || 1);
   const pick = (a) => a[(rnd() * a.length) | 0];
