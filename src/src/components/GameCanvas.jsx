@@ -26,8 +26,9 @@ function manners(el) {
 // React shell around the REDLINE engine, which is loaded on demand (its own chunk).
 // mode="attract" → autopilot backdrop. mode="play" → driven by the Play page.
 // lite: the home page's drive. polite: a backdrop that waits for its page (lite always does). onState hears loading, live, still or failed.
+// eager: polite, but the drive is what the page is for (Night Shift). It starts at once and waits for nobody.
 const GameCanvas = forwardRef(function GameCanvas(
-  { mode = 'attract', view = 'chase', config, lite = false, polite = lite, lockTime = false, onTick, onEvent, onReady, onStep, onState, when, className = '', label, autoPause = true }, // when: a promise. The city is laid, but the graphics card is left alone until it is kept
+  { mode = 'attract', view = 'chase', config, lite = false, polite = lite, eager = false, lockTime = false, onTick, onEvent, onReady, onStep, onState, when, className = '', label, autoPause = true }, // when: a promise. The city is laid, but the graphics card is left alone until it is kept
   ref,
 ) {
   const canvasRef = useRef(null);
@@ -47,14 +48,14 @@ const GameCanvas = forwardRef(function GameCanvas(
     let g = null, dead = false, io = null, onMood = null;
     const sync = () => g && (document.hidden || !sync.visible ? g.pause() : g.resume());
     sync.visible = true;
-    const kind = polite ? manners(canvasRef.current.parentElement) : null;
+    const kind = polite && !eager ? manners(canvasRef.current.parentElement) : null;
     (kind ? kind.first() : Promise.resolve())
       .then(() => (dead ? null : import('../game/engine.js')))
       .then(async (E) => {
         if (dead || !E) return;
         const moodTime = () => (lite && !lockTime ? { time: document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'tokyo' } : {});
         const made = await E.openRedline(canvasRef.current, {
-          mode, view, lite, watch: polite && !lite, gentle: polite, when, config: { ...(cbs.current.config || {}), ...moodTime() },
+          mode, view, lite, watch: polite && !lite, gentle: polite && !eager, when, config: { ...(cbs.current.config || {}), ...moodTime() },
           reducedMotion: reduced(),
           onTick: (s) => cbs.current.onTick?.(s),
           onEvent: (e) => {
