@@ -1,3 +1,5 @@
+READY d440f54 seventh step: opening time
+
 READY 52e8aa2 sixth step: storm, late hours and trees (storm-trees.webp)
 
 READY c08638f fifth step: movement (movement.webp: a swing, a wall run, a landing, 12 pictures a second)
@@ -11,6 +13,13 @@ READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on 
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Seventh step, 25 December: opening time
+
+- The shaders were not the wait. A card is slow the first time it paints each kind of surface, and the first picture had all of them. Now it has the sky, the city, the street and the courier. The other kinds follow one a picture, and the clouds drift in last.
+- Title ready, three runs, software drawing: 2.2 to 2.4 seconds, against 1.7 to 2.1 in the old version. Before this step it was 3.0 to 3.5.
+- Starting a delivery at once brings everything on together: checked, nothing stays hidden.
+- Open: a frame in play still costs about twice the old one with software drawing. Not measured on a real phone or on Windows. Shadow edges on long walls still show steps.
 
 ## Sixth step, 25 December: storm, late hours, trees
 
