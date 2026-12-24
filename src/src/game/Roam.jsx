@@ -80,7 +80,7 @@ const before = (map, m, flip) => { const L = art(map).L, s = flip ? m.s[1] + 90 
 export function WorldMap({ you, duel, pick: first, diary, files, metric, go, onGo, onRace, onClose }) {
   const [shape, setShape] = useState(shapeOf), [k, setK] = useState(6), [pick, setPick] = useState(first), [mark, setMark] = useState(null), svg = useRef(null), btn = useRef(null);
   const W = useMemo(() => sheet(shape), [shape]), M = diary.get();
-  useLayoutEffect(() => { const f = () => { const b = svg.current?.getBoundingClientRect(); if (b?.width) setK(Math.max(W.SIZE[0] / b.width, W.SIZE[1] / b.height)); }, o = new ResizeObserver(f); f(); o.observe(svg.current); return () => o.disconnect(); }, [W]); // k = metres of road to a pixel: words and marks keep their size on every screen
+  useLayoutEffect(() => { const f = () => { const b = svg.current?.getBoundingClientRect(); if (b?.width) setK(Math.max(W.SIZE[0] / b.width, W.SIZE[1] / b.height) * (svg.current.currentCSSZoom || 1)); }, o = new ResizeObserver(f); f(); o.observe(svg.current); return () => o.disconnect(); }, [W]); // k = metres of road to a pixel: words and marks keep their size on every screen
   useEffect(() => { const f = () => setShape(shapeOf()); window.addEventListener('resize', f); btn.current?.focus({ preventScroll: true }); return () => window.removeEventListener('resize', f); }, []);
   const roads = useMemo(() => Object.fromEntries(Object.keys(MAPS).map((id) => [id, driven(id, diary.cells(id))])), [diary]);
   const P = pick && placeOn(pick.map, pick.s);
