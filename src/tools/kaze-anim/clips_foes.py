@@ -3,11 +3,12 @@ from clips_ren import *
 from figure import look, SASH, SCARF, COAT, HAK_R, HAK_L, TAIL, SLV_R, SLV_L, HAIR, BEARD, STRAW, HAT, ARMOR, SKIN, WRAP
 PALE = {COAT:(.36,.85), HAK_R:(.84,.7), HAK_L:(1.02,.6), TAIL:(.42,.9), SLV_R:(.38,.85), SLV_L:(.60,.8)}
 B = dict(scarf=False, red=[])
+# trousers gathered at the knee blew up into balloons: rough men wear them long and torn off at the shin (haklen)
 LOOKS = dict(
-  bandit=look(**B, name='bandit', girth=1.12, hak='short', hakw=1.05, tails=20., sleeve=None, hat=None, hair='wild', headband=True, saya=False, blade=40., bladew=1.25, curve=3.2),
+  bandit=look(**B, name='bandit', girth=1.12, hak='long', haklen=.76, hakw=.92, tails=20., sleeve=None, hat=None, hair='wild', headband=True, saya=False, blade=40., bladew=1.25, curve=3.2),
   spear=look(**B, name='spear', girth=1.0, hak='long', hakw=.92, tails=18., sleeve=.55, hat='jingasa', armor='light', weapon='spear', saya=False),
   archer=look(**B, name='archer', girth=.94, hak='long', hakw=1.0, tails=24., sleeve=.6, hat='kasa', weapon='bow', saya=False, mats={HAT:(1.05,.5)}),
-  brute=look(**B, name='brute', girth=1.55, hak='short', hakw=1.25, tails=22., sleeve=None, hat=None, hair='wild', beard=.8, armor='heavy', weapon='club', saya=False, body=dict(head=.86, shw=13.5, upper=17., fore=15.5), blade=52.),
+  brute=look(**B, name='brute', girth=1.55, hak='long', haklen=.78, hakw=.98, bighand=True, tails=22., sleeve=None, hat=None, hair='wild', beard=.8, armor='heavy', weapon='club', saya=False, body=dict(head=.86, shw=13.5, upper=17., fore=15.5), blade=52.),
   duelist=look(**B, name='duelist', girth=.94, hak='long', hakw=1.0, tails=32., sleeve=.8, sleevew=1.1, hat=None, hair='knot', mane=26., saya=True, mats=PALE),
   gonroku=look(**B, name='gonroku', girth=1.4, hak='short', hakw=1.25, tails=24., sleeve=None, hat=None, hair='wild', beard=1.2, cape=40., saya=False, blade=52., bladew=2.7, curve=1.0, body=dict(head=.86, shw=12.6), headband=True),
   ono=look(**B, name='ono', girth=.98, hak='long', hakw=1.0, tails=26., sleeve=.8, hat='kasa', cape=52., weapon='spear', onearm=True, saya=False, blade=84., mats={HAT:(.9,1.1)}),
