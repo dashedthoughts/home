@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SHOPS } from './fonts.js';
 export { SHOPS };
 
-const NEON = ['#ff2bd6', '#18e7ff', '#ffe14a', '#ff5a3c', '#b8ff2e', '#ffffff'];
+const NEON = ['#e0669a', '#74c8cf', '#eec06a', '#e58a52', '#a9c79a', '#efe8da'];
 
 const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 // vertical text: the long-vowel mark turns 90 degrees, as on real tategaki signs
@@ -89,16 +89,17 @@ export function screenAtlas() {
 export function placeTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#160c2c'; g.fillRect(0, 0, 1024, 160);
-  g.strokeStyle = '#ff2b8f'; g.lineWidth = 10; g.strokeRect(10, 10, 1004, 140);
+  g.fillStyle = '#15121f'; g.fillRect(0, 0, 1024, 160);
+  g.strokeStyle = '#c94a5c'; g.lineWidth = 5; g.strokeRect(10, 10, 1004, 140);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `900 96px ${JP}`; g.fillStyle = '#ffd93a'; g.shadowColor = '#ff7a3d'; g.shadowBlur = 18; g.fillText('ネオン横丁', 400, 84); g.shadowBlur = 0;
-  g.font = `900 38px ${JP}`; g.fillStyle = '#18d7ff'; g.fillText('ようこそ', 820, 60); g.fillStyle = '#fff6e0'; g.fillText('飲み食い', 820, 108);
-  g.fillStyle = '#23318f'; g.fillRect(0, 160, 640, 96); // noren
-  g.fillStyle = '#fff6e0'; g.font = `900 62px ${JP}`; ['ら', 'ー', 'め', 'ん'].forEach((s, i) => { g.save(); g.translate(80 + i * 160, 210); g.fillText(s, 0, 0); g.restore(); });
-  g.fillStyle = '#160c2c'; for (const x of [158, 318, 478]) g.fillRect(x, 160, 4, 96);
-  g.fillStyle = '#ff4a3c'; g.fillRect(640, 160, 192, 96); g.fillStyle = '#fff6e0'; g.font = `900 56px ${JP}`; g.fillText('はな', 736, 210);
-  g.fillStyle = '#ffd93a'; g.fillRect(832, 160, 192, 96); g.fillStyle = '#160c2c'; g.font = `900 40px ${JP}`; g.fillText('営業中', 928, 210);
+  g.font = `900 96px ${JP}`; g.fillStyle = '#f2cf8c'; g.shadowColor = '#e0763d'; g.shadowBlur = 18; g.fillText('ネオン横丁', 400, 84); g.shadowBlur = 0;
+  g.font = `900 38px ${JP}`; g.fillStyle = '#8fc4c8'; g.fillText('ようこそ', 820, 60); g.fillStyle = '#fff6e0'; g.fillText('飲み食い', 820, 108);
+  // the curtain: dyed cotton in four falls, the lamp behind it showing through at the hem
+  for (let x = 0; x < 640; x++) { const u = (x % 160) / 160, f = 0.5 + 0.5 * Math.sin(u * 19 + Math.floor(x / 160) * 2.1 + Math.sin(u * 7) * 1.4), k = 0.62 + 0.38 * f, h = g.createLinearGradient(0, 160, 0, 256); h.addColorStop(0, `rgb(${22 * k | 0},${32 * k | 0},${62 * k | 0})`); h.addColorStop(0.55, `rgb(${34 * k | 0},${46 * k | 0},${82 * k | 0})`); h.addColorStop(1, `rgb(${92 * k | 0},${74 * k | 0},${84 * k | 0})`); g.fillStyle = h; g.fillRect(x, 160, 1, 96); }
+  g.fillStyle = '#d8cdb8'; g.font = `900 52px ${JP}`; ['ら', 'ー', 'め', 'ん'].forEach((s, i) => { g.save(); g.translate(80 + i * 160, 206); g.rotate((i % 2 ? 1 : -1) * 0.03); g.fillText(s, 0, 0); g.restore(); });
+  g.fillStyle = '#0c0a14'; for (const x of [157, 317, 477]) g.fillRect(x, 176, 5, 80); g.fillRect(0, 160, 640, 4);
+  g.fillStyle = '#a83a30'; g.fillRect(640, 160, 192, 96); g.fillStyle = '#fff6e0'; g.font = `900 56px ${JP}`; g.fillText('はな', 736, 210);
+  g.fillStyle = '#d9ae5a'; g.fillRect(832, 160, 192, 96); g.fillStyle = '#160c2c'; g.font = `900 40px ${JP}`; g.fillText('営業中', 928, 210);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
   return t;
 }
@@ -108,14 +109,11 @@ export function stickerTexture(text, fill = '#ffe14a', shadow = '#ff2bd6', latin
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
   const g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const size = latin ? 120 : Math.min(150, 420 / Math.max(2, [...text].length) + 40);
-  g.font = latin ? `${size}px "Bangers", "Rajdhani", sans-serif` : `900 ${size}px ${JP}`;
-  g.translate(256, 132); g.rotate(-0.08);
-  g.lineJoin = 'round';
-  g.lineWidth = 26; g.strokeStyle = shadow; g.strokeText(text, 10, 10);
-  g.fillStyle = shadow; g.fillText(text, 10, 10);
-  g.lineWidth = 22; g.strokeStyle = '#140a2a'; g.strokeText(text, 0, 0);
-  g.fillStyle = fill; g.fillText(text, 0, 0);
+  // a sound, written the way a brush would: one colour, a thin dark edge, leaning into the move
+  const size = latin ? 96 : Math.min(112, 330 / Math.max(2, [...text].length) + 30);
+  g.font = latin ? `${size}px "Rajdhani", sans-serif` : `900 ${size}px ${JP}`;
+  g.translate(256, 132); g.transform(1, -0.1, -0.28, 1, 0, 0); g.lineJoin = 'round';
+  g.lineWidth = 9; g.strokeStyle = 'rgba(16,12,30,.82)'; g.strokeText(text, 0, 0); g.fillStyle = '#f3ecdf'; g.fillText(text, 0, 0); void fill; void shadow;
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   return t;
