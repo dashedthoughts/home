@@ -16,6 +16,7 @@ import GameBar from '../../components/GameBar.jsx';
 import TurnHint from '../../components/TurnHint.jsx';
 import { useAwake } from '../../lib/awake.js';
 import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
+import { big } from '../big.js';
 
 const LS = 'nc2:kumite:';
 function load(k, d) { try { const v = localStorage.getItem(LS + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch (e) { return d; } }
@@ -34,7 +35,7 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = size, H = size * ratio;
-    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
+    const k = big(window.innerWidth, window.innerHeight), dpr = Math.min(k > 1 ? 3.4 : 2, (window.devicePixelRatio || 1) * (k > 1 ? k * 1.35 : 1)); c.width = W * dpr; c.height = H * dpr; // a big screen shows them larger
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
     const { p, H: hands, F } = stillPose(id, pose); const J = solve(id, p); const cloth = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cloth, J, 0, 0, 1, 1, -0.16 + 0.05 * Math.sin(i * 0.2));
     const r = J.B.head; const top = J.H[1] + r * 1.75, bot = crop === 'full' ? -8 : J.W[1] - (crop === 'face' ? -28 : 4); const s = H * 0.96 / (top - bot); const cx = crop === 'full' ? J.P[0] + 3 : J.H[0] * 0.5 + J.N[0] * 0.5 + 3;
