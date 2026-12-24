@@ -13,9 +13,10 @@ const DEFS = { tokyo, kite, suzuka, pass };
 export const DEFAULT_MAP = 'tokyo';
 export const MAPS = {
   tokyo: { name: 'Tokyo Night Loop', jp: '東京夜環', blurb: 'Shibuya, Shinjuku, two ways round the Tower, Ginza, Akihabara, Daikoku and home under the harbour.' },
-  suzuka: { name: 'Suzuka', jp: '鈴鹿', blurb: 'The real circuit under floodlights: the S curves, the hairpin, 130R, and a bridge over your own lap.' },
+  suzuka: { rivals: 0.95, name: 'Suzuka', jp: '鈴鹿', blurb: 'The real circuit under floodlights: the S curves, the hairpin, 130R, and a bridge over your own lap.' },
   kite: { name: 'Kite Bay Loop', jp: '凧湾環状', blurb: 'The old lap. Skyway, lantern market, river tunnel, docks and the Coil.' },
-  // rivals: the others back off a little here. Hairpins on eight metres of road cost keys and slow cars more than they cost drivers who never miss a line
+  // rivals: the others back off a little here. Hairpins on eight metres of road cost keys and slow cars more than they cost drivers who never miss a line,
+  //         and a circuit where one missed braking point is four seconds in the sand forgives you less than a street does
   // tight: how much more of its lap a bike loses here than on the other maps
   pass: { rivals: 0.97, tight: 1.8, name: 'Foxfire Pass', jp: '狐火峠', blurb: 'A mountain road, two cars wide. Six stacked hairpins, a blind summit, a wood with no lamps, and the city far below.' },
 };
