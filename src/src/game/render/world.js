@@ -118,7 +118,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     mCam.position.copy(camera.position).addScaledVector(mn, -2 * d);
     rot.extractRotation(camera.matrixWorld);
     v2.set(0, 0, -1).applyMatrix4(rot); v2.reflect(mn).add(mCam.position); v3.set(0, 1, 0).applyMatrix4(rot).reflect(mn); mCam.up.copy(v3); mCam.lookAt(v2);
-    mCam.near = camera.near; mCam.far = camera.far; mCam.updateMatrixWorld(); mCam.projectionMatrix.copy(camera.projectionMatrix);
+    mCam.near = camera.near; mCam.far = camera.far; mCam.updateMatrixWorld(); mCam.projectionMatrix.copy(camera.projectionMatrix); mCam.projectionMatrix.elements[8] *= -1; // a mirror swaps left and right: a lens moved aside (the garage) is moved to the other side
     roadUniforms.uMirrorM.value.copy(bias).multiply(mCam.projectionMatrix).multiply(mCam.matrixWorldInverse);
     // cut away everything under the road
     plane.setFromNormalAndCoplanarPoint(mn, mp).applyMatrix4(mCam.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
