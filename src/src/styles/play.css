@@ -715,16 +715,18 @@
 @media (max-height: 380px) and (min-aspect-ratio: 9/10) { .rl-opened:not(:has(li)) { display: none; } } /* a new paint, a record and no file: the last line would be cut in half by the buttons */
 /* the result on a phone: a found case file is a way into the work, so its button is in sight and tall enough. On a short screen the sector times make room for it */
 .rl--touch .rl-opened a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; white-space: nowrap; }
+.rl--touch .rl-opened ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } /* ten of them are still one line, to push along */
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) {
   .rl--touch .rl-end section:has(.rl-opened li) .rl-splits { display: none; }
-  .rl--touch .rl-opened:has(li) { display: flex; align-items: center; gap: 10px; } .rl--touch .rl-opened h3 { flex: none; white-space: nowrap; } .rl--touch .rl-opened ul { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .rl--touch .rl-opened:has(li) { display: flex; align-items: center; gap: 10px; } .rl--touch .rl-opened h3 { flex: none; white-space: nowrap; } .rl--touch .rl-opened ul { flex: 1; min-width: 0; margin: 0; }
   .rl--touch .rl-end__btns::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--gb); background: linear-gradient(rgba(8, 9, 13, .9), rgba(8, 9, 13, .5)); } /* nothing shows again under the buttons */
   .rl--touch .rl-end section:has(.rl-opened li) .rl-end__btns::before { height: 6px; }
 }
-@media (max-aspect-ratio: 9/10) and (max-height: 620px) { .rl--touch .rl-end section { padding-top: calc(var(--gt) + 56px); } .rl--touch .rl-end section:has(.rl-opened li) .rl-splits { display: none; } } /* the music has the top */
+@media (max-height: 380px) and (min-aspect-ratio: 9/10), (max-height: 620px) and (max-aspect-ratio: 9/10) { .rl--touch .rl-end section:has(.rl-opened li) .rl-figs--more { display: none; } }
+@media (max-aspect-ratio: 9/10) and (max-height: 740px) { .rl--touch .rl-end section { padding-top: calc(var(--gt) + 70px); } .rl--touch .rl-end section:has(.rl-opened li) .rl-splits { display: none; } } /* the music has the top */
 /* the songs in a pause and on the result: full size buttons, and beside the menu, never on it */
 .rl--touch:is(.rl--paused, .rl--end) .rl-slit__btns { padding-right: 0; } .rl--touch:is(.rl--paused, .rl--end) .rl-slit__btns button { width: 44px; height: 44px; } .rl--touch.rl--paused .rl-slit__link.rl-slit__link { height: 45px; }
-@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch.rl--paused .rl-slit { width: min(226px, calc(100vw - var(--gl) - var(--gr) - 432px)); } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl--touch.rl--paused .rl-slit { width: min(226px, calc(100vw - var(--gl) - var(--gr) - 432px)); } .rl.rl--touch.rl--paused .rl-fm--wide.rl-fm--wide { max-width: calc(100vw - var(--gl) - var(--gr) - 432px); } }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) and (max-width: 720px) { .rl--touch.rl--paused .rl-slit__eq { display: none; } } /* the name of the song before its lights */
 /* what the game says goes under the lights and under the sign of the next bend, not across them */
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { :where(.rl--touch:has(.rl-sign.show)) .rl-toast { top: 76px; } :where(.rl--touch.rl--grid) .rl-toast { top: 88px; } }
