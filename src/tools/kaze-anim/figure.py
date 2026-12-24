@@ -22,7 +22,7 @@ class Figure:
         # rest garments, straight-legged
         if L['hak']:
             nr = 12; na = 20; w = L['hakw']*(.5+.5*G); long = L['hak'] == 'long'
-            H = (s.B['thigh']+s.B['shank'])*(.965 if long else .74)
+            H = (s.B['thigh']+s.B['shank'])*(.965*L.get('haklen', 1.) if long else .74)
             t = np.linspace(0, 1, nr)
             rad = np.interp(t, [0, .25, .55, .8, 1], [6.7, 8.3, 9.2, 10.2, 11.6] if long else [6.4, 8.0, 8.8, 7.8, 4.1])*w
             ln = H*(1.02 if long else 1.13)
@@ -92,7 +92,7 @@ class Figure:
             return np.array(idx), np.array(P), np.array(K)
     def guide(s, g, J):
         if g.kind != 'hak' or not g.long: return None
-        k = 'r' if g.sg > 0 else 'l'; T, S = s.B['thigh'], s.B['shank']; P = np.zeros((g.nr, 3)); R = np.zeros(g.nr); L = np.linspace(0, 1, g.nr)*(T+S)*.98
+        k = 'r' if g.sg > 0 else 'l'; T, S = s.B['thigh'], s.B['shank']; P = np.zeros((g.nr, 3)); R = np.zeros(g.nr); L = np.linspace(0, 1, g.nr)*(T+S)*.98*s.L.get('haklen', 1.)
         for r in range(g.nr):
             d = L[r]; P[r] = J[k+'hip']+(J[k+'kn']-J[k+'hip'])*min(1, d/T)+(J[k+'an']-J[k+'kn'])*max(0, (d-T)/S)
             R[r] = np.interp(d, [0, 6, T*.6, T, T+S*.5, T+S], [0, 2.2, 2.6, 3.4, 6.5, 11.])
@@ -184,21 +184,21 @@ class Figure:
             if sg < 0 and L.get('onearm'): continue
             limb(m, el, wr, [(0, 2.35*gm, 2.4*gm, 0), (.25, 2.75*gm, 2.55*gm, .2), (.6, 2.2*gm, 2.1*gm, .1), (1, 1.55*gm, 1.75*gm, 0)], SKIN, back)
             if L['wraps']: limb(m, el+(wr-el)*.38, wr+(wr-el)*.02, [(0, 2.75*gm, 2.65*gm, .1), (.5, 2.5*gm, 2.4*gm, .1), (1, 1.95*gm, 2.05*gm, 0)], WRAP, back)
-            # hand
-            fa = unit(wr-el)
+            # hand: a heavy man's is as wide as his arm asks, or it reads as a stump
+            fa = unit(wr-el); hs = .45+.55*G if L.get('bighand') else 1.
             gripping = (k == 'r' and P['drawn'] > .5 and P['ropen'] < .5) or (k == 'l' and (P['two'] > .5 or P['saya'] > .5 or P['lopen'] < .5))
             if gripping:
                 ax = J['sd'] if (k == 'r' or P['two'] > .5) else (J['sayad'] if P['saya'] > .5 else unit(np.cross(fa, Fn[:,2])))
                 c = wr + fa*1.9
                 X_ = unit(fa-ax*np.dot(fa, ax)); Z_ = np.cross(X_, ax)
-                loft(m, [c-ax*2.3, c-ax*1.6, c, c+ax*1.5, c+ax*2.2], [X_]*5, [Z_]*5, [1.6, 2.2, 2.35, 2.2, 1.5], [1.3, 1.75, 1.85, 1.7, 1.2], SKIN, na=12, p=2.6)
+                loft(m, [c-ax*2.3, c-ax*1.6, c, c+ax*1.5, c+ax*2.2], [X_]*5, [Z_]*5, [hs*q for q in (1.6, 2.2, 2.35, 2.2, 1.5)], [hs*q for q in (1.3, 1.75, 1.85, 1.7, 1.2)], SKIN, na=12, p=2.6)
                 for q in (-.7, .7): C.append(dict(p=[c+ax*q+X_*2.4+Z_*.5, c+ax*q+X_*1.2+Z_*1.9], w=.34, t=.72, b=.6, taper=.8))   # two fingers are enough for a fist
                 limb(m, wr-fa*.6, wr+fa*1.6, [(0, 1.7*gm, 1.8*gm, 0), (1, 1.7, 1.7, 0)], SKIN, back)
             else:
                 pn = unit(np.cross(fa, yup)+1e-6); up = np.cross(pn, fa); dr = unit(fa*.96 - np.sign(fa[0]+1e-6)*up*0 + np.array([0, -.18, 0]))
                 # an open hand: the palm, two pairs of fingers a little apart, and a thumb that stands off it. (A closed paddle reads as a stump)
-                loft(m, [wr-fa*.5, wr+fa*1.4, wr+fa*3.3, wr+fa*3.9], [up]*4, [pn]*4, [1.55, 1.95, 1.9, 1.5], [1.35, 1.2, 1.05, .8], SKIN, na=10)
-                for q, l_ in ((.85, 4.3), (-.80, 3.9)): f0 = wr+fa*3.2+up*q; d_ = unit(dr+up*q*.30); loft(m, [f0, f0+d_*l_*.5, f0+d_*l_*.85-up*.15, f0+d_*l_-up*.3], [np.cross(pn, d_)]*4, [pn]*4, [.98, .86, .62, .25], [.85, .75, .5, .25], SKIN, na=8)
+                loft(m, [wr-fa*.5, wr+fa*1.4, wr+fa*3.3, wr+fa*3.9], [up]*4, [pn]*4, [hs*q for q in (1.55, 1.95, 1.9, 1.5)], [hs*q for q in (1.35, 1.2, 1.05, .8)], SKIN, na=10)
+                for q, l_ in ((.85*hs, 4.3*hs), (-.80*hs, 3.9*hs)): f0 = wr+fa*3.2+up*q; d_ = unit(dr+up*q*.30); loft(m, [f0, f0+d_*l_*.5, f0+d_*l_*.85-up*.15, f0+d_*l_-up*.3], [np.cross(pn, d_)]*4, [pn]*4, [hs*v for v in (.98, .86, .62, .25)], [hs*v for v in (.85, .75, .5, .25)], SKIN, na=8)
                 tu_ = up*(1. if up[1] >= 0 else -1.); f0 = wr+fa*1.3+tu_*1.1+pn*.5; d_ = unit(fa*.62+tu_*.78+pn*.2); loft(m, [f0, f0+d_*1.7, f0+d_*2.9+fa*.5], [np.cross(pn, d_)]*3, [pn]*3, [.85, .66, .28], [.8, .62, .28], SKIN, na=8)
                 C.append(dict(p=[wr+fa*3.4+pn*1.2, wr+fa*3.6+dr*4.0+pn*.8], w=.3, t=.5, b=.5))
         # legs and feet
