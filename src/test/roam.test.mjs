@@ -80,10 +80,10 @@ check('a kind reset puts you in the left lane, facing the way you were going', (
   const { sim, S, of } = make('kite', { s: 900, flip: true }); for (let i = 0; i < 600; i++) { hold(sim, -3, 25); sim.step(STEP); } S.x = 6; S.B.phi = S.B.beta = 0.6; sim.input.reset = true; sim.step(STEP); sim.input.reset = false;
   assert.ok(T.flipped && of('recover').length === 1); assert.ok(S.x < -1.5 && Math.abs(S.B.phi) < 0.05 && S.B.V < 1);
 });
-check('rivals flash, a tap of the key starts a sprint, and somebody wins it', () => {
-  let won = 0, ran = 0; for (const [map, s, v, seed] of [['tokyo', 7000, 75, 3], ['kite', 200, 75, 4], ['tokyo', 2600, 14, 6]]) { const { sim, S, of } = make(map, { s }, { seed });
-    let t = 0; for (; t < 240 && !of('sprint').length; t += STEP) { hold(sim, S.sprint ? T.lineAt(S.d) : -3, S.sprint ? v : 34, S.sprint ? 9.2 : 7); sim.input.boost = !!S.sprint && v > 50 && S.boost > 0.2; sim.input.act = !!S.meet && (S.time * 10 | 0) % 2 === 0; S.cars.length = 0; sim.step(STEP); if (S.pi) break; }
-    assert.ok(of('meet').length && of('sprint-on').length === 1, `${map}: nobody to race`); const r = of('sprint')[0]; assert.ok(r, `${map}: the sprint never ended`); say(map, r.who, r.won ? 'beaten' : 'won', `by ${r.by.toFixed(0)} m`); ran++; if (r.won) { won++; assert.ok(Object.values(S.marks.wins)[0] === 1); } }
+check('a rival waits by a start line, a tap of the key is a yes, and one of you is first through the gate', () => { // every route, both ways round: test/duels.test.mjs
+  let won = 0, ran = 0; for (const [map, s, v, seed] of [['tokyo', 5880, 75, 3], ['kite', 4900, 75, 4], ['suzuka', 5900, 14, 6]]) { const { sim, S, of } = make(map, { s }, { seed }); sim.duel.soon();
+    let t = 0; for (; t < 240 && !of('duel-end').length; t += STEP) { const go = S.duel?.phase === 'race'; hold(sim, go ? T.lineAt(S.d) : -3, go ? v : 34, go ? 23 : 15); sim.input.boost = go && v > 50 && S.boost > 0.2; sim.input.act = S.duel?.phase === 'offer' && (S.time * 10 | 0) % 2 === 0; sim.step(STEP); if (S.pi) break; }
+    assert.ok(of('duel-offer').length && of('duel-on').length === 1, `${map}: nobody to race`); const r = of('duel-end')[0]; assert.ok(r, `${map}: it never ended`); say(map, r.id, r.who, r.won ? 'beaten' : 'won', `by ${r.by.toFixed(0)} m`); ran++; if (r.won) { won++; assert.ok(Object.values(S.marks.wins)[0] === 1); } }
   assert.equal(ran, 3); assert.ok(won >= 1 && won < ran, `${won} of ${ran}`);
 });
 check('drift spots, speed cameras and stops know you both ways round, and keep only your best', () => {

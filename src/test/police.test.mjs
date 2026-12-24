@@ -1,5 +1,5 @@
 // REDLINE police, checked without a screen: heat, honesty, road blocks, getting away and getting caught.
-//   node test/police.test.mjs          VERBOSE=1 prints the measurements
+//   node test/police.test.mjs          VERBOSE=1 prints the measurements. It is long: node test/police.test.mjs 1/3 runs every third check, so that three can run side by side
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSim, STEP } from '../src/game/sim.js';
@@ -7,10 +7,11 @@ import { gripAt, wheelFor } from '../src/game/physics.js';
 import { UNITS, LEVELS, TOW, DRAWN, hidesOf, policeHud } from '../src/game/police.js';
 import { MODES, CARS } from '../src/game/config.js';
 import { RADIO, POLICE_WORDS, colourWord, speak } from '../src/game/radio.js';
+import { houses, PLAN, RULES } from '../src/game/safehouse.js';
 import * as T from '../src/game/track/circuit.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
-let n = 0, failed = 0; const check = (name, f) => { try { f(); n++; console.log(`ok ${name}`); } catch (e) { failed++; console.log(`FAILED ${name}\n    ${e.message}`); } };
+const [part, parts] = (process.argv[2] || '1/1').split('/').map(Number); let n = 0, failed = 0, seenChecks = 0; const check = (name, f) => { if (seenChecks++ % parts !== part - 1) return; T.useMap('tokyo'); try { f(); n++; console.log(`ok ${name}`); } catch (e) { failed++; console.log(`FAILED ${name}\n    ${e.message}`); } };
 
 /** somebody who can drive: the line, round whatever is in the way, through the gap in a road block. pace 1 = nothing left */
 function driver(pace = 0.92) {
@@ -36,6 +37,57 @@ function chase({ level = 0, hold = true, seed = 1, max = 60, mode = 'free', hand
 }
 const sit = (inp, S, sim) => { if (!S.heat) return driver()(inp, S, sim); Object.assign(inp, { up: false, down: S.B.V > 1, axis: 0, boost: false }); };
 
+/** a chase on the way to a safe house. eyes(t, S) = can anybody see you now? Presses the key the moment the door says yes, or as soon as it can when greedy */
+function toHouse({ map = 'kite', id = 'four', flip = false, eyes = () => false, greedy = false, level = 3, far = 1e4, max = 45, mode = 'roam', after = 0, more = {} } = {}) {
+  T.useMap(map, flip); const h = houses().find((q) => q.id === id), log = [], sim = createSim({ mode: 'play', seed: 5, config: { mode, map, start: { s: h.s - 160, flip }, ...more }, onEvent: (e) => log.push(e) }), S = sim.S; let t = 0, first = null, done = 0;
+  const cop = () => { S.cops = far < 1000 ? S.cops.filter((u) => u.mine) : []; if (far < 1000 && !S.cops.length) { const u = sim.police.add('patrol', { d: S.d - far, x: S.x, V: 0 }); if (u) u.mine = true; } for (const u of S.cops) { u.d = S.d - far; u.leave = false; } };
+  S.B.V = 14; if (level) { sim.police.force(level); S.bounty = 1234; } while (t < max) {
+    if (!S.house || S.house.phase === 'in' || S.house.phase === 'back') { cop(); if (S.heat) { S.cooldown = 0; const see = eyes(t, S); S.seen = see; S.unseen = see ? 0 : 5; } } S.hp = S.house || done ? S.hp : 0.4; S.cars = S.house ? S.cars : [];
+    const ov = S.B.V - 14; Object.assign(sim.input, { up: ov < 0, down: ov > 1, axis: clamp((-S.x - (h.side < 0 ? 2.6 : 2.6)) * 0.06 - S.B.phi * 2, -1, 1), act: S.prompt?.kind === 'safe' && !S.prompt.slow && (greedy || S.prompt.state === 'open') && Math.round(t * 60) % 2 === 0 }); if (S.prompt?.kind === 'safe') first ||= { ...S.prompt, g: h.s - T.wrap(S.d) };
+    sim.step(STEP); t += STEP; if (log.some((e) => e.type === 'safe-out') && (done += STEP) > after) break; if (!S.house && T.wrap(S.d) > h.s + 40 && !done) break;
+  }
+  return { sim, S, log, t, h, first, types: log.map((e) => e.type), n: (k) => log.filter((e) => e.type === k).length };
+}
+check('safe houses: two or three on every map with police, none where there is none, each on a straight and level piece of road, the same doors from both sides', () => {
+  for (const [map, least] of [['tokyo', 3], ['kite', 2], ['pass', 2], ['suzuka', 0]]) for (const flip of [false, true]) {
+    T.useMap(map, flip); const H = houses(); assert.equal(H.length, least, map); for (const h of H) { let k = 0; for (let a = -10; a <= 10; a += 2) k = Math.max(k, Math.abs(T.curvature(T.main, h.s + a))); assert.ok(k < 0.004, `${map} ${h.id}: the road bends there`); assert.ok(Math.abs(h.o.cam) < 0.02 && Math.abs(h.o.g) < 0.1, `${map} ${h.id}: camber ${h.o.cam}, slope ${h.o.g}`); assert.ok(/^[A-Z ]+$/.test(h.name)); }
+    if (flip) { const back = H.map((h) => ({ id: h.id, x: h.o.x, z: h.o.z, side: h.side })); T.useMap(map, false); for (const [i, h] of houses().entries()) { assert.equal(h.id, back[i].id); assert.ok(Math.hypot(h.o.x - back[i].x, h.o.z - back[i].z) < 0.3 && h.side === -back[i].side, 'one door, whichever way you come'); } }
+  }
+});
+check('a safe house with nobody looking: in you go, the chase ends once, heat gone, bounty yours, car mended, and out you come on your own side', () => {
+  for (const [map, ids] of [['tokyo', ['ramp', 'solder', 'shed']], ['kite', ['lane', 'four']], ['pass', ['barn', 'mill']]]) for (const id of ids) for (const flip of [false, true]) {
+    let worst = 9; const r = toHouse({ map, id, flip, after: 0.5 }), S = r.S, e = r.log.find((q) => q.type === 'escaped'), who = `${map} ${id}${flip ? ' the other way' : ''}`;
+    assert.equal(r.n('escaped'), 1, `${who}: ${r.types}`); assert.equal(r.n('safe'), 1, who); assert.equal(r.n('safe-out'), 1, who); assert.equal(e.safe, r.h.name); assert.ok(e.bounty >= 1234 && Math.round(S.bank) === Math.round(e.bounty), `${who}: ${S.bank} banked of ${e.bounty}`);
+    assert.ok(S.heat === 0 && S.bounty >= 0 && S.hp === 1 && S.flat === 0 && !S.nick && !S.house, who); assert.ok(S.x < 0 && Math.abs(S.B.phi) < 0.2 && S.B.V > 4, `${who}: x ${S.x.toFixed(1)}, ${S.B.V.toFixed(1)} m/s`); assert.ok(r.sim.den.closed(r.h) > 150, 'and that door stays shut for now');
+  }
+});
+check('seen: the shutter stays shut, the radio says so, and the car stays yours', () => {
+  const r = toHouse({ eyes: () => true, far: 60, greedy: true }); assert.equal(r.first.state, 'seen'); assert.ok(r.n('safe-shut') >= 1 && !r.n('safe-in') && !r.n('safe') && !r.n('escaped')); assert.ok(r.S.heat > 0); assert.ok(r.log.some((e) => e.type === 'radio' && RADIO.safeSeen.includes(e.text)), 'the radio says it');
+  // nobody at the press, but somebody comes round the corner before the wheel is turned
+  let went = 0; const late = toHouse({ far: 60, eyes: (t, S) => { if (S.house) went ||= t; return went > 0 && t > went + 0.4; } }); assert.ok(late.n('safe-in') === 1 && late.n('safe-shut') === 1 && !late.n('escaped') && !late.S.house, late.types.join(' ')); assert.ok(Math.abs(late.S.x) < 6 && late.S.heat > 0);
+});
+check('seen from a long way back is seen, and so is the lamp of the helicopter; seen half way in, you back out again and nothing is over', () => {
+  const r = toHouse({ eyes: () => true, far: 180, greedy: true }); assert.equal(r.n('safe'), 0); assert.ok(r.n('safe-shut') >= 1);
+  const { sim, h } = toHouse(); sim.S.heat = 4; sim.S.seen = false; sim.S.time += 999; assert.equal(sim.den.why(h), 'open'); sim.S.heli = { sees: true }; assert.equal(sim.den.why(h), 'seen'); sim.S.heli = null; sim.S.seen = true; sim.S.cops = []; assert.equal(sim.den.why(h), 'seen');
+  for (const deep of [0.5, 1.2]) { let phases = '', far = 0; const late = toHouse({ far: 90, eyes: (t, S) => { const K = S.house; if (K && !phases.endsWith(K.phase)) phases += ` ${K.phase}`; if (K) far = Math.max(far, K.u); return (K && K.th > deep) || phases.includes('back'); } }); assert.equal(phases, ' in back'); assert.ok(late.n('safe-shut') === 1 && !late.n('safe') && !late.n('escaped') && late.S.heat > 0 && !late.S.house && Math.abs(late.S.x) < 7, `${late.types} x ${late.S.x}`); assert.ok(far < late.h.door + 3); }
+});
+check('the same door again: shut for three minutes, then open, and a different door is not', () => {
+  const { sim, S, h } = toHouse(); assert.ok(RULES.again >= 120 && RULES.again <= 300); assert.equal(sim.den.why(h), 'used'); assert.equal(sim.den.why(houses().find((q) => q.id !== h.id)), 'open'); S.time += RULES.again - 20; assert.equal(sim.den.why(h), 'used'); S.time += 21; assert.equal(sim.den.why(h), 'open');
+});
+check('no chase: the door is open and mends the car, without closing it. In a race there is no door at all', () => {
+  const r = toHouse({ level: 0 }); assert.ok(r.n('safe') === 1 && !r.n('escaped') && r.S.hp === 1); assert.equal(r.sim.den.why(r.h), 'open');
+  const race = toHouse({ mode: 'race', max: 25 }); assert.ok(!race.n('safe-in') && !race.first && !race.S.den);
+});
+check('inside: a held breath of five seconds, any key cuts it short, and the car never touches the door, the walls or the gap in the rail', () => {
+  const plain = {}, cut = {}; for (const [o, skip] of [[plain, false], [cut, true]]) {
+    T.useMap('kite'); const h = houses().find((q) => q.id === 'four'), sim = createSim({ mode: 'play', seed: 9, config: { mode: 'roam', map: 'kite', start: { s: h.s - 100 } }, onEvent: (e) => { if (e.type === 'safe') o.at = t; if (e.type === 'safe-open') o.open = t; } }); let t = 0; const S = sim.S; S.B.V = 14; sim.police.force(2); let door = 9, rail = 9, was = null, jump = 0;
+    while (!o.open || S.house) { if (!S.house) { S.cops = []; S.seen = false; S.unseen = 5; S.cooldown = 0; if (h.s - T.wrap(S.d) < 60) sim.den.turnIn(h.i); } else if (S.house.phase === 'in') { S.cops = []; S.seen = false; S.unseen = 5; S.cooldown = 0; } if (skip && o.at && t > o.at + 0.8) sim.den.skip(); sim.input.up = !S.house; sim.step(STEP); t += STEP; assert.ok(t < 60, 'it ends');
+      const K = S.house; if (!K) { was = null; continue; } if (K.phase === 'in') assert.ok(K.th > -0.4 && K.th < 1.7, `pointing ${K.th.toFixed(2)}`); if (was && was.p === K.phase) jump = Math.max(jump, Math.hypot(K.a - was.a, K.u - was.u)); was = { a: K.a, u: K.u, p: K.phase };
+      const c = Math.cos(K.th), s = Math.sin(K.th), L = S.car.l / 2, W = S.car.w / 2; for (const l of [-L, L]) for (const w of [-W, W]) { const a = K.a + c * l - s * w, u = K.u + s * l + c * w; if (u > h.w + 0.4 && u < h.door) rail = Math.min(rail, PLAN.open - Math.abs(a)); if (u >= h.door - 0.1 && u < h.door + 0.5) door = Math.min(door, PLAN.door - Math.abs(a)); if (u > h.door + 0.5) door = Math.min(door, PLAN.bay - Math.abs(a), h.door + PLAN.deep - u); } }
+    assert.ok(door > 0.4, `${door.toFixed(2)} m to the door post`); assert.ok(rail > 0.5, `${rail.toFixed(2)} m to the end of the rail`); assert.ok(jump < 0.35, `moved ${jump.toFixed(2)} m in one step`); o.t = o.open - o.at;
+  }
+  say(`held ${plain.t.toFixed(1)} s, cut short ${cut.t.toFixed(1)} s`); assert.ok(plain.t > 4 && plain.t < 5.3); assert.ok(cut.t < 1.2); T.useMap('tokyo');
+});
 check('five levels, each with more to deal with than the last', () => {
   assert.equal(LEVELS.length, 6); for (let i = 2; i <= 5; i++) { const a = LEVELS[i - 1], b = LEVELS[i]; assert.ok(b.squad.length >= a.squad.length && b.cool > a.cool && b.see > a.see && b.pull < a.pull, `level ${i}`); }
   assert.ok(!LEVELS[2].block && LEVELS[3].rolling && !LEVELS[3].still && LEVELS[4].still && LEVELS[4].heli && !LEVELS[3].heli); assert.deepEqual(LEVELS[5].squad.filter((r) => r === 'elite').length, 2); assert.equal(LEVELS[1].boxes + LEVELS[1].pits, 0, 'level 1 only follows'); // one car on you, a second waiting further on

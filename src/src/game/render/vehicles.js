@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
+import { ATLAS, drawWrap } from './liveries.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
@@ -81,6 +82,23 @@ const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) /
 
 // ---------------------------------------------------------------- the shader
 const PAL = 15;
+// A livery is one picture (liveries.js) laid on the car from five sides: left, right, above, front, back. The panel's own direction says which, so nothing
+// is stretched over an arch or the roof, and it is measured in the car's own metres, so it cannot swim. Every car has the sampler bound, a blank of one
+// pixel when it wears none: choosing a livery makes no new shader. alpha 0 = the paint underneath shows · 0.75 = matt film · 1 = gloss film
+const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
+const fl = (v) => v.toFixed(3), FILM = /* glsl */ `
+      uniform sampler2D tWrap; uniform vec4 uWrap; uniform float uNose[6]; varying vec4 vW; varying vec3 vE; // is there one, shine of the gloss film, do its teeth cross the dark parts of the nose, how far back those go
+      vec4 lay(vec2 px, vec2 dx, vec2 dy){ const vec2 S = 1. / vec2(${fl(ATLAS.W)}, ${fl(ATLAS.H)}); return textureGrad(tWrap, px * S, dx * S, dy * S); }
+      // the nose as one smooth shell over its own holes: how far behind it a point lies, and which way it slopes there. The teeth are painted on that shell, so slats, mesh, cooler and the dark
+      // behind them all show the piece of tooth the eye would see there, and a tooth stays whole over a hole
+      float shell(vec3 p, out vec2 g){ float a = p.x * p.x, y = p.y - .4; g = vec2(2. * p.x * (uNose[1] + 2. * uNose[2] * a), uNose[3] + 2. * uNose[4] * y); return p.z - (uNose[0] + a * (uNose[1] + uNose[2] * a) + y * (uNose[3] + uNose[4] * y)); }
+      vec4 film(vec3 p, vec3 a, vec3 dx, vec3 dy, vec2 fw, out float up){ // how fast things change from pixel to pixel comes in from outside: measured in a branch it is nonsense along the edge of every panel
+        const float K = ${fl(ATLAS.K)}, F = ${fl(ATLAS.KF)}, B = ${fl(ATLAS.KB)}; vec4 c = vec4(0.);
+        vec2 w = vec2(a.y - max(a.x, a.z), a.x - a.z); w = clamp(w / max(fw, vec2(1e-4)) + .5, 0., 1.); up = w.x; float s = p.x < 0. ? -1. : 1.;
+        if (w.x > 0.) c += w.x * lay(vec2((p.z + ${fl(ATLAS.HL)}) * K, ${fl(ATLAS.top)} + (${fl(ATLAS.HW)} - clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)})) * K), vec2(dx.z, -dx.x) * K, vec2(dy.z, -dy.x) * K);
+        if (w.x < 1. && w.y > 0.) c += (1. - w.x) * w.y * lay(vec2((${fl(ATLAS.HL)} - s * p.z) * K, (s > 0. ? ${fl(ATLAS.right)} : ${fl(ATLAS.left)}) + (${fl(ATLAS.HS)} - clamp(p.y, .01, ${fl(ATLAS.HS - 0.01)})) * K), vec2(-s * dx.z, -dx.y) * K, vec2(-s * dy.z, -dy.y) * K);
+        if (w.x < 1. && w.y < 1.) { float y = ${fl(ATLAS.HF)} - clamp(p.y, .01, ${fl(ATLAS.HF - 0.01)}), x = clamp(p.x, -${fl(ATLAS.HW - 0.01)}, ${fl(ATLAS.HW - 0.01)}); c += (1. - w.x) * (1. - w.y) * (p.z < 0. ? lay(vec2((${fl(ATLAS.HW)} - x) * F, ${fl(ATLAS.face)} + y * F), -dx.xy * F, -dy.xy * F) : lay(vec2(${fl(ATLAS.rear)} + (${fl(ATLAS.HW)} + x) * B, ${fl(ATLAS.face)} + y * B), vec2(dx.x, -dx.y) * B, vec2(dy.x, -dy.y) * B)); }
+        return c; }`;
 export function vehicleMaterial({ glass = false, instanced = false } = {}) {
   const u = {
     ...U,
@@ -97,16 +115,23 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uFuzz: { value: 0 },                            // 1 = bodywork shows passing windows as a soft shine
     uSg: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uSgC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0)) }, // the nearest real signs: where, how big, what colour
   };
+  if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; u.uNose = { value: [0, 0, 0, 0, 0, 0] }; }
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
     vertexShader: /* glsl */ `
       attribute float aS; uniform vec3 uCol[${PAL}]; uniform vec4 uMt[${PAL}];
       #ifdef FLEET
         attribute vec4 aI;  // paint, brake
+      #else
+        uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
       #endif
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK; uniform vec4 uScar[4], uScarK;
       void main(){
-        int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = aS - float(k); if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
+        int k = int(aS + .5);
+        #ifndef FLEET
+          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (aS > .0002 && aS < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
+        #endif
+        vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = aS - float(int(aS + .5)); if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
         if (uScarK.x > 0. && length(position) > .5) for (int i = 0; i < 4; i++) { float kk = uScarK[i]; if (kk <= 0.) continue; vec4 q = uScar[i]; vec3 d = position - q.xyz; float f = smoothstep(q.w * .95, 0., length(d * vec3(1., .8, 1.))) * kk; if (f <= 0.) continue; // struck: the metal itself goes in
           float end = smoothstep(1.2, 1.7, abs(q.z)), cell = .55 + .45 * sin(position.x * 19. + position.z * 13. + position.y * 23.);
@@ -116,13 +141,17 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         mat4 m = modelMatrix;
         #ifdef FLEET
           m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + aI.a * 2.2;
+        #else
+          { mat3 q = mat3(modelMatrix); vec3 e = cameraPosition - modelMatrix[3].xyz; vE = vec3(dot(e, q[0]) / dot(q[0], q[0]), dot(e, q[1]) / dot(q[1], q[1]), dot(e, q[2]) / dot(q[2], q[2])); }
+          vec3 way = normal; if (uWrap.w < -8. && way.y < 0.) way.y *= .4; // under the snout of a motorbike you see its face, not its back
+          vW = vec4(way, k == ${PAINT} ? 1. : k == ${TRIM} || k == ${RUBBER} || k == ${METAL} || k == ${RIM} ? .5 : 0.);
         #endif
         vec4 w = m * vec4(pos, 1.); vP = w.xyz; vN = mat3(m) * normal;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0.; uniform vec4 uScar[4], uScarK;
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK;
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK;${glass || instanced ? '' : FILM}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
@@ -171,9 +200,16 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
           seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
       void main(){
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n;
+        vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
+        ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
+        vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
+        if (uWrap.x > 0. && vW.w > .4) { // the livery: its colour, and gloss or matt from the same picture. Where it is cut away the paint is the paint
+          float up; vec4 q = film(fp, ab, dx, dy, fw, up); vec3 e = q.rgb / max(q.a, .004);
+          float on = smoothstep(0., .7, q.a) * (vW.w > .9 ? 1. : hole * max(smoothstep(.12, .66, 2.5 * min(e.r, min(e.g, e.b)) - 1.5 * max(e.r, max(e.g, e.b))), smoothstep(.28, .42, e.g - e.b) * smoothstep(.75, .88, e.r))); // teeth (all that is nearly white, or gold) cross an intake, nothing else does
+          if (vW.w < .9) { float k = 1. - .8 * hole * smoothstep(.5, .9, q.a) * smoothstep(.42, .3, max(e.r, max(e.g, e.b))); alb *= k; mt.x *= k; } // and it is dark between them, also where a cooler shines
+          alb = mix(alb, e * (e * (e * .3053 + .6822) + .0125), on); mt = mix(mt, vec4(.05, mix(.5, uWrap.y, smoothstep(.78, .97, q.a)), 0., 0.), on); mt.y = max(mt.y, on * max(.66 * smoothstep(.3, .8, n.y), .68 * max(0., uFuzz - 1.))); }`} // a film on a bonnet or a roof is satin: lacquer there is all mirror and washes the picture out. From the seat you look along the bonnet, where any gloss is all mirror: there the film is matt, so you see the picture
         gBend = uBend > .5 ? uBend * length(fwidth(n)) : 0.;
-        float glow = vM.w;
+        float glow = mt.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
@@ -188,27 +224,27 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
             float y = q.y + (float(g) - 1.8 + b * .8) * .062 + u * (a - .5) * .07 + (vn(vec2(along * 3.5, float(g) * 9.)) - .5) * .03, w = (.0035 + .013 * b * b * K) * sqrt(1. - u * u) * (.45 + 1.1 * vn(vec2(along * 14., float(g) * 5. + 2.))), e = abs(vL.y - y);
             scar = max(scar, (1. - smoothstep(w * 1.7, w * 1.7 + aa, e)) * face * min(1., f * 3.)); bare = max(bare, (1. - smoothstep(w * .75, w * .75 + aa, e)) * face * min(1., f * 3.)); } }
         vec3 R = reflect(-V, n);
-        float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
-        vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., vM.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
+        float nv = clamp(dot(n, V), 0., 1.), F = mt.x + (1. - mt.x) * spow(1. - nv, 5.) * (1. - mt.y * .8);
+        vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
         vec3 refl = city(R, vP, rough) / (1. + 5. * turn), fall, seen; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
         ${glass ? /* glsl */ `
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05);
         gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
-        vec3 alb = mix(vC, vC * .55 + vec3(.05), scuff * .55); alb = mix(alb, vec3(.2, .195, .185), scar); alb = mix(alb, vec3(.52, .53, .55) * (.7 + .6 * vn(vL.zy * vec2(6., 90.))), bare); F *= 1. - .6 * max(scar * (1. - bare), scuff * .8);
+        alb = mix(alb, alb * .55 + vec3(.05), scuff * .55); alb = mix(alb, vec3(.2, .195, .185), scar); alb = mix(alb, vec3(.52, .53, .55) * (.7 + .6 * vn(vL.zy * vec2(6., 90.))), bare); F *= 1. - .6 * max(scar * (1. - bare), scuff * .8);
         float up = n.y * .5 + .5;
         vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);
         vec3 L = mix(uRc, vec3(dot(uRc, vec3(.33))), .35) * uLamp * (.1 + .75 * spow(max(0., n.y), 1.5)) * .74 + uDay * vec3(1., .6, .4) * (.25 + .5 * max(0., dot(n, normalize(vec3(.34, .3, .94)))));
         if (uEnv.w > .5) L = vec3(1., .97, .93) * (.42 * spow(max(0., n.y), 1.4) + .05 + .16 * smoothstep(.2, 1., dot(n, normalize(vec3(-.5, .3, -.8)))));
         // metal flake: the base coat brightens face-on and sparkles close up
-        float fl = vM.z; float spark = fl > .02 ? spow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
+        float fl = mt.z; float spark = fl > .02 ? spow(h21(floor(vL.xz * 700.) + floor(vL.y * 700.) * 17.), 14.) * smoothstep(6., 2.5, length(cameraPosition - vP)) : 0.;
         float seat = max(0., uFuzz - 1.); spark *= 1. - seat; // over your own bonnet the paint is dark and deep, and what it mirrors is the picture: no glitter, no putty
         float still = 1. - .66 * uSt; amb *= still; L *= still;
         vec3 base = alb * (amb + L) * (1. + fl * (.8 * spow(nv, 2.) - .25));
         base += alb * fl * city(normalize(mix(R, n, .55)), vP, .9) * .55 * still + alb * spark * fl * L * 1.6;
         base += alb * fall * 1.6 / (1. + .6 * max(fall.r, max(fall.g, fall.b))); base *= 1. - .55 * seat * smoothstep(.3, .9, n.y);
-        vec3 spec = refl * F * max(.12, 1. - vM.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, vM.x)) * (1. + 1.4 * seat);
+        vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
         vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
         gl_FragColor = vec4(fogged(c, vP), 1.);`}
@@ -224,6 +260,52 @@ export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper 
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, tail, 0.04, 0.1, 0, 0.9); set(CLOTH, cloth, 0.03, 0.8, 0, 0); set(DRL, drl, 0.04, 0.1, 0, 1.6);
   set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, '#1040ff', 0.04, 0.1, 0, 0.12); set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
   return mat;
+}
+const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
+const FLAP = new Set(['aliseo', 'tenrai', 'skadi']); // a blade lies close over the tail: words there would be read twice
+const BOOT = { yoru: [0.27, 0.15], ryusei: [0.3, 0.17], wedge: [0.3, 0.17] }; // and room for one between the back window and the edge of the tail: how far in, how big. The others have an engine there
+const LID = { tenrai: [0.23, 0.135], yoru: [0.3, 0.19] }; // a duct opens in the middle of the bonnet: how far back from the nose there is room for a number, and how big it may be
+/** a car that brings its own body has no curves to read, so its painted panels are felt with a hand: how wide, how high the shoulder and the nose are, where the screen
+ *  meets the bonnet and the roof is flat. Points every few centimetres on every painted piece, once, when the car first wears a livery */
+function feel(G, S) {
+  const D = 0.06, Z0 = -S.L / 2, n = Math.ceil(S.L / D) + 1, row = (v) => new Array(n).fill(v), wide = row(0), high = row(0), top = row(0), glass = row(0), pts = []; let nose0 = 9, tail0 = 9, brow = 0, sill = 9;
+  const over = (g, paint, f) => { const P = g.attributes.position.array, N = g.attributes.normal.array, a = g.attributes.aS?.array, I = g.index.array; for (let t = 0; t < I.length; t += 3) { const [i, j, k] = [I[t], I[t + 1], I[t + 2]]; if (paint && Math.round(a[i]) !== PAINT) continue; const q = [0, 1, 2].map((d) => [P[i * 3 + d], P[j * 3 + d], P[k * 3 + d]]), m = Math.min(12, Math.max(1, Math.ceil((Math.max(...q[2]) - Math.min(...q[2])) / D * 1.5))); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const w = m - u - v, at = q.map((c) => (c[0] * u + c[1] * v + c[2] * w) / m); f(...at, N[i * 3], N[i * 3 + 1], N[i * 3 + 2], Math.min(n - 1, Math.max(0, Math.round((at[2] - Z0) / D)))); } } };
+  over(G.body, true, (x, y, z, a, b, c, i) => { x = Math.abs(x); a = Math.abs(a); if (y < 0.8) wide[i] = Math.max(wide[i], x); if (x < 0.25) top[i] = Math.max(top[i], y); if (a > Math.abs(b) && y < 1.02) pts.push([x, y, i]); if (z < Z0 + 0.3) { nose0 = Math.min(nose0, y); if (x < 0.5 && -c > Math.abs(b) && -c > a) brow = Math.max(brow, y); } if (z > -Z0 - 0.15) tail0 = Math.min(tail0, y); if (Math.abs(z) < 0.3) sill = Math.min(sill, y); });
+  over(G.glass, false, (x, y, z, a, b, c, i) => { if (Math.abs(x) < 0.25) glass[i] = Math.max(glass[i], y); }); for (const [x, y, i] of pts) if (x > wide[i] - 0.11) high[i] = Math.max(high[i], y); if (brow) high[0] = brow;
+  const line = (r) => { const o = r.map((v, i) => [Z0 + i * D, v]).filter(([, v]) => v > 0); return o.filter((_, i) => i % 3 === 0 || i === o.length - 1); }, roof = top.map((v, i) => Math.max(v, glass[i])), peak = Math.max(...roof), first = glass.findIndex((v) => v > 0), last = n - 1 - [...glass].reverse().findIndex((v) => v > 0), up = roof.findIndex((v) => v > peak - 0.025); let down = up; while (down < n - 1 && roof[down + 1] > peak - 0.09) down++;
+  const at = (i) => Z0 + i * D; return { hw: line(wide), ys: line(high), sill, nose0, tail0, cz: [at(first), at(last)], screen: [at(first), at(up) - 0.03], roofPanel: [at(up) + 0.04, Math.max(at(up) + 0.3, at(down))] };
+}
+/** the front of a car as one smooth sheet, holes closed: z = n0 + n1 x^2 + n2 x^4 + n3 y + n4 y^2 (y from 0.4 up), laid through all the paint there that looks forward */
+export function shellOf(G, M) {
+  if (G.shell) return G.shell; const P = G.body.attributes.position.array, N = G.body.attributes.normal.array, a = G.body.attributes.aS.array, I = G.body.index.array, y0 = M.low(M.Z0) - 0.03, y1 = M.ys(M.Z0) + 0.03, f = (x, y) => [1, x * x, x ** 4, y - 0.4, (y - 0.4) ** 2], fore = new Map(); let n = [M.Z0, 0.3, 0.1, 0, 0];
+  for (let t = 0; t < I.length; t += 3) { const q = [I[t], I[t + 1], I[t + 2]]; if (Math.round(a[q[0]]) !== PAINT) continue; const at = q.map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), z = Math.min(...at.map((v) => v[2])), [u, v, w] = [0, 1, 2].map((d) => Math.abs(N[q[0] * 3 + d] + N[q[1] * 3 + d] + N[q[2] * 3 + d])); if (z > M.zf - M.af || w < u * 0.7 || w < v * 0.7) continue;
+    const m = Math.min(16, Math.max(1, Math.ceil(Math.max(...[0, 1, 2].map((d) => Math.max(...at.map((v) => v[d])) - Math.min(...at.map((v) => v[d])))) / 0.04))); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const [x, y, z] = [0, 1, 2].map((d) => (at[0][d] * i + at[1][d] * j + at[2][d] * (m - i - j)) / m); if (y < y0 || y > y1 || z > M.zf - M.af) continue; const cell = `${Math.round(Math.abs(x) / 0.08)} ${Math.round(y / 0.04)}`, was = fore.get(cell); if (!was || z < was[2]) fore.set(cell, [x, y, z]); } }
+  const pts = [...fore.values()]; // of all that looks forward, only what stands in front
+  for (let pass = 0; pass < 6; pass++) { const A = n.map((_, i) => n.map((_, j) => (i === j ? 1e-5 : 0))), b = n.map((v, i) => 1e-5 * v); for (const [x, y, z] of pts) { const v = f(x, y), off = z - v.reduce((s, q, i) => s + q * n[i], 0), k = pass && off > 0.03 ? 0.0009 / off ** 2 : 1; for (let i = 0; i < 5; i++) { b[i] += k * v[i] * z; for (let j = 0; j < 5; j++) A[i][j] += k * v[i] * v[j]; } } // what lies behind the sheet (the inside of an intake) counts less every time round
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) { const k = A[j][i] / A[i][i]; b[j] -= k * b[i]; for (let l = i; l < 5; l++) A[j][l] -= k * A[i][l]; } n = [0, 0, 0, 0, 0]; for (let i = 4; i >= 0; i--) n[i] = (b[i] - n.reduce((s, v, j) => s + (j > i ? A[i][j] * v : 0), 0)) / A[i][i]; }
+  return (G.shell = [...n, M.low(M.Z0) - 0.005]); // and how low it hangs: a splitter is not a lip
+}
+/** the car as a livery's brush needs it: its own wheels, sills, shoulders, roof and lamps, in metres. liveries.js draws to these, never to numbers of its own.
+ *  Lamps that lift out of the bonnet: the eye is on the lid, whether they stand or lie when the picture is drawn */
+export function measure(kind, G) {
+  if (kind === 'bike') { const k = (v) => () => v; return { kind, bike: true, L: 2, Z0: -1, Z1: 1, zf: -0.72, zr: 0.7, af: 0.31, ar: 0.31, ry: 0.31, rr: 0.31, sill: 0.42, hw: k(0.24), ys: k(0.86), yc: k(0.98), edge: k(0.12), low: k(0.4), roof: k(1), cz: [-0.4, 0.3], screen: [-0.4, -0.1], roofPanel: [-0.1, 0.2], rail: 0.9, lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; }
+  const S = SPECS[kind], Z0 = -S.L / 2, Z1 = S.L / 2, ar = S.archR || S.arch, ry = S.wrR || S.wr, bare = !(S.ys && S.screen && S.roofPanel && S.prof && S.nose0 != null), F = bare && G.body ? (G.felt ||= feel(G, S)) : {};
+  const hw = curve(S.hw || F.hw), ys = curve(S.ys || F.ys), r1 = S.prof ? curve(S.prof)(1) : 0.12, sill = S.sill ?? F.sill, n0 = S.nose0 ?? F.nose0, t0 = S.tail0 ?? F.tail0;
+  const low = (z) => sill + (n0 - sill) * ss(S.zf - S.arch, Z0, z) + (t0 - sill) * ss(S.zr + ar, Z1, z);
+  return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill, hw, ys, edge: (z) => hw(z) - r1, low, cz: S.cz || F.cz, screen: S.screen || F.screen, roofPanel: S.roofPanel || F.roofPanel, split: SPLIT[kind], lid: LID[kind], boot: BOOT[kind], flap: FLAP.has(kind), lamp: G.lids?.[0]?.open || G.lamps.head[0], tail: G.lamps.tail[0] };
+}
+// the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
+let worn = null; // { key, tex, look, by }, by = the materials that wear it: for a moment that is two, the far form of your car and the near one that takes its place
+const bare = (u) => { u.tWrap.value = BLANK; u.uWrap.value.x = 0; }, shed = () => { worn?.tex.dispose(); worn = null; }, undress = (mat) => { if (worn?.by.delete(mat) && !worn.by.size) shed(); }; // a picture nobody wears goes back at once: it is 30 MB of the graphics card
+function wear(mat, p, kind, G) {
+  const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${pale}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
+  if (!u.uWrap) return;
+  if (!W) { undress(mat); bare(u); return; }
+  if (worn?.key !== key) {
+    shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { bare(u); return; }
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+  }
+  worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
 }
 
 // ---------------------------------------------------------------- car bodies from a spec
@@ -661,7 +743,7 @@ export function* shapes(kind, q = 1, police = false) {
 }
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
-  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 1.25 : 0) + (v?.stop || 0) * 1.5; } }; let v = null; // lamps behind a blind are dark till they are lit
+  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
   const O = SPECS[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
@@ -681,12 +763,12 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     if (!bike && q > 0.7) { const c = add(caliperOf(kind, y, tw), mat, hub); if (sg < 0) { c.rotation.y = Math.PI; } }
     return { hub, spin, front: z < 0, y, sg, r: y, tw, a: 0 };
   });
-  const wing = G.aero ? new THREE.Group() : null; if (wing) { wing.position.set(...spec.wing.at); body.add(wing); add(G.aero, mat, wing); } const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; legs.position.copy(wing.position); body.add(legs); add(G.stay, mat, legs); } // the one that moves
+  const wing = G.aero ? new THREE.Group() : null, carry = (g, o) => { const [x, y, z] = spec.wing.at; o.position.set(x, y, z); body.add(o); if (!g.userData.home) { g.translate(x, y, z); g.userData.home = true; } add(g, mat, o).position.set(-x, -y, -z); }; if (wing) carry(G.aero, wing); const legs = wing && G.stay ? new THREE.Group() : null; if (legs) { legs.name = 'legs'; carry(G.stay, legs); } // the one that moves. Its points are the car's own metres, so a livery runs on over it
   const flap = { up: 0, tilt: 0 }, lids = G.lids?.length ? G : null; if (lids) lift(G, U.uHeadI.value > 0.9 ? 1 : 0); // lift-up lamps stand when the lamps are fully lit: at night, not in the garage or against a low sun
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   v = {
     root, body, mat, glass, wheels, rider, kind, spec, bike, lamps: G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-    paint(p) { amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
+    paint(p) { wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
     roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); },
     opts: {},
@@ -715,8 +797,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     },
     /** the rider's weight, lean in radians (right +) */
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
-    dispose() { mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
+    dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
+  wear(mat, paint, kind, G);
   v.roof(false);
   return v;
 }

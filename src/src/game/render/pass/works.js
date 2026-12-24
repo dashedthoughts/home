@@ -1,6 +1,6 @@
 // What people built up here: rails, gutters, walls, lamps, mirrors, the gallery, three tunnels, the dam, and the few things worth stopping for.
 import * as THREE from 'three';
-import { main, map, branches, paths, sample, SCENE, WALL, TUNNELS } from '../../track/circuit.js';
+import { main, map, branches, paths, sample, SCENE, WALL, TUNNELS, HOUSES } from '../../track/circuit.js';
 import { box, mat, beam, cyl, quad, rgb, panel, structBatch, signBatch } from '../batch.js';
 import { glowMaterial, yardMaterial } from '../lib.js';
 import { solidMaterial, fallMaterial, shine } from './skin.js';
@@ -26,6 +26,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
         if (i % 16 === 0) yield; const s = i * st * path.ds, s1 = Math.min(path.L, (i + 1) * st * path.ds), a = frame(path, s), b = frame(path, s1), wa = side < 0 ? a.wl : a.wr, wb = side < 0 ? b.wl : b.wr;
         if (!open(path, s) || !open(path, s1) || (path.closed && (inn(s, S.gallery, -3) || inn(s, [dam.from, dam.to])))) continue;
         if (path.tube && (path.tube[0] > path.L / 2 ? s > path.mouth - 5 : s < path.mouth + 5)) continue;
+        if (path === main && HOUSES.some((h) => h.side === side && Math.abs((s + s1) / 2 - h.s) < 6.2)) continue; // the door of a safe house
         if (path === main && Math.abs(wa - wb) > 2) continue;                                   // the mouth of a side road
         if (path === main) { const lay = Math.abs(s - S.lay.s) < S.lay.half + 2 && side < 0; if (lay) continue; } // the lay-by has a wall of its own
         if ([a, b].some((o) => { const p = at0(o, 0.7, 0); return land.other(p[0], p[2], paths.indexOf(path)) < 1; })) continue; // on another road's asphalt
@@ -62,7 +63,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
   for (const c of map.corners) if (c.R < 30) { const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), sd = -c.dir, m = c.R < 22 ? 4 : 5; for (let i = 0; i < m; i++) { const s = p.s0 + (p.s1 - p.s0) * ((i + 0.6) / (m + 0.2)), o = frame(main, s), x = sd * ((sd < 0 ? o.wl : o.wr) + 1.0), q = o.at(x, 1.35); if ((sd < 0 ? o.wl - o.bl : o.wr - o.br) > 0.4) continue; board(c.dir > 0 ? 'chevR' : 'chevL', q, 0.95, 0.95, o.h - c.dir * 0.75); beam(B.at(q[0], q[2]), ...o.at(x, -0.7, 0.06), ...o.at(x, 0.95, 0.06), 0.07, POST); } }
   // signs on posts: which cell, where, how large, how high, which side, read by whom
   const posted = (cell, s, side, w, h, y = 2.2, back = false, e = 1.5) => { const o = frame(main, s), x = side * ((side < 0 ? o.wl : o.wr) + e), p = o.at(x, y); board(cell, p, w, h, o.h + (back ? Math.PI : 0)); beam(B.at(p[0], p[2]), ...o.at(x, -0.8, back ? -0.06 : 0.06), ...o.at(x, y + h / 2, back ? -0.06 : 0.06), 0.08, POST); };
-  for (const s of S.wide) posted('wide', s - 26, 1, 0.8, 1.05, 2.1);
+  for (const s of S.wide) posted('wide', s - (HOUSES.some((h) => Math.abs(h.s - s + 26) < 12) ? 46 : 26), 1, 0.8, 1.05, 2.1);
   for (const q of S.bars) if (!inn(q.s - 62, S.spur, 20) && !inn(q.s - 62, S.gallery, 6)) posted('bend', q.s - 62, q.dir > 0 ? 1 : -1, 1.05, 1.05, 2.2);
   posted('horn', at.blind.s0 - 46, 1, 0.85, 0.85, 2.2);
   branches.forEach((b) => { for (const [s, f] of [[b.s0, 1.4], [b.s1, -1.4]]) { const q = frame(main, s), x = b.side * ((b.side < 0 ? q.bl : q.br) + 0.9); cyl(B.at(q.x, q.z), ...q.at(x, -0.1, f), 0.42, 0.42, 1.05, 10, [0.6, 0.42, 0.03]); } posted(b.id, b.s0 - 42, b.side, 2.5, 0.88, 1.9, false, 2.1); });
