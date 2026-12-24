@@ -8,6 +8,7 @@
 // signs near it: `done()` bakes every lamp the part owns into the vertices round it, so a red sign really reddens its wall.
 import * as THREE from 'three';
 import { U, COMMON } from '../../lib.js';
+import { finish } from '../../batch.js';
 
 export const KIND = { PAINT: 0, SIGN: 1, LIT: 2, CLOTH: 3, TUBE: 4, WINDOW: 5, BULBS: 6, RAIL: 7, FLATWIN: 8, GLOW: 9, FACADE: 10 };
 /** what a FACADE quad's windows are like: one quad is a whole wall of them, storeys 3.3 m apart (see facade() in lotwall.js) */
@@ -273,10 +274,11 @@ export class Kit {
     pv.set(x, y, z).applyMatrix4(this.m); const p = { x: pv.x, y: pv.y, z: pv.z, color: c.slice(), strength, radius: o.radius || 2 + Math.sqrt(strength) * 2.2, w: o.w || 1, h: o.h || 1, mode: o.fl || 0, seed: o.seed || 0 };
     if (!o.quiet) this.pools.push(p); if (!o.dry) this.lamps.push(p); return p;
   }
-  bake() {
+  bake() { finish(this.baking()); }
+  *baking() {
     const { P, N, K, E, lamps } = this; if (!lamps.length) return;
     for (let i = 0; i < this.n; i++) {
-      const kd = K[i * 4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
+      if (i % 2048 === 2047) yield; const kd = K[i * 4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127; let r = 0, g = 0, b = 0;
       for (const l of lamps) {
         // a sign is not a point: slide along its own height and width towards the vertex first
@@ -294,8 +296,10 @@ export class Kit {
     for (const m of out) m.geometry.computeBoundingSphere();
     return out;
   }
-  done(extra = {}) {
-    this.bake(); const group = new THREE.Group(); let tris = 0; const ms = this.meshes(); for (const m of ms) { group.add(m); tris += m.geometry.index.count / 3; }
+  done(extra) { return finish(this.doneSteps(extra)); }
+  /** the same in steps: what the lamps do to every corner takes the longest */
+  *doneSteps(extra = {}) {
+    yield* this.baking(); const group = new THREE.Group(); let tris = 0; const ms = this.meshes(); for (const m of ms) { group.add(m); tris += m.geometry.index.count / 3; }
     return { group, pools: this.pools, stats: { draws: ms.length, tris }, dispose() { for (const m of ms) m.geometry.dispose(); }, ...extra };
   }
 }

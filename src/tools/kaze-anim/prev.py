@@ -1,10 +1,10 @@
 """quick contact sheets: python3 prev.py <who> clip clip ... [--s 2]"""
-import sys, importlib, numpy as np
+import os, sys, importlib, numpy as np
 from multiprocessing import Pool
 from bake import *
 from fling import fling
 from cloth import scarf, broad
-S = '/tmp/claude-0/s/358011932596/scratchpad/kz/'
+S = os.environ.get('KAZE_OUT', '/tmp/kaze-anim/'); os.makedirs(S, exist_ok=True)
 def fold(fig, J, X):
     """a cape thrown upwards falls back over the shoulders: it never stands on his head"""
     for g, x in zip(fig.g, X):

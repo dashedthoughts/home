@@ -46,9 +46,11 @@ export class Air {
     }
   }
   /** was: what it gave before, when a town comes in two parts. Gives back a function that puts the light into that drawing */
-  bake(was) {
+  bake(was) { const g = this.baking(was); let r; do r = g.next(); while (!r.done); return r.value; }
+  /** the same a few rows at a time, for a map that is built while somebody drives */
+  *baking(was) {
     const { a, W, H, box } = this, o = new Uint16Array(a.length), half = THREE.DataUtils.toHalfFloat;
-    for (let n = 0; n < a.length; n += 4) { const l = a[n] + a[n + 1] + a[n + 2], soft = 1 / (1 + l * 0.34), g = l / 3, rich = 1 + 0.45 * (1 - 1 / (1 + l * 0.5)); for (let k = 0; k < 3; k++) o[n + k] = half(Math.max(0, g + (a[n + k] - g) * rich) * soft); o[n + 3] = half(l > 1e-5 ? a[n + 3] / l : 0); } // many signs in one place get richer, not white
+    for (let n = 0; n < a.length; n += 4) { if (n % 65536 === 65532) yield; if (!a[n] && !a[n + 1] && !a[n + 2]) continue; /* dark: nothing to work out */ const l = a[n] + a[n + 1] + a[n + 2], soft = 1 / (1 + l * 0.34), g = l / 3, rich = 1 + 0.45 * (1 - 1 / (1 + l * 0.5)); for (let k = 0; k < 3; k++) o[n + k] = half(Math.max(0, g + (a[n + k] - g) * rich) * soft); o[n + 3] = half(l > 1e-5 ? a[n + 3] / l : 0); } // many signs in one place get richer, not white
     if (was) return () => { was.tex.image.data.set(o); was.tex.needsUpdate = true; };
     const t = new THREE.DataTexture(o, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return { tex: t, box };

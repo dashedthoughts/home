@@ -23,9 +23,9 @@ export function* makeLand() {
   // every road that lies open to the sky, one point every four metres: x, z, height, half widths left and right, the way it looks
   const R = [], roofed = [];
   all.forEach((p, pi) => { const holes = pi ? p.TUN || [] : TUNNELS.filter((t) => t !== SCENE.gallery); for (let i = 0; i <= p.n; i += 2) { const s = i * p.ds, q = [p.X[i], p.Z[i], p.Y[i], p.WL[i], p.WR[i], Math.cos(p.H[i]), Math.sin(p.H[i]), pi, s]; (holes.some((t) => s > t[0] + 3 && s < t[1] - 3) ? roofed : R).push(q); } });
-  const Q = 60, cells = new Map(), key = (x, z) => Math.floor(x / Q) * 4096 + Math.floor(z / Q);
+  yield; const Q = 60, cells = new Map(), key = (x, z) => Math.floor(x / Q) * 4096 + Math.floor(z / Q);
   for (const q of R) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = key(q[0] + a * Q, q[1] + b * Q); let c = cells.get(k); if (!c) cells.set(k, (c = [])); c.push(q); }
-  const NONE = [], hit = { d: 0, y: 0, q: null };
+  yield; const NONE = [], hit = { d: 0, y: 0, q: null };
   /** the nearest road edge: hit.d metres outside it (60 or more = far), hit.y its height */
   const gap = (q, x, z) => { const dx = x - q[0], dz = z - q[1], c = dx * q[5] + dz * q[6], a = Math.max(0, Math.abs(dx * q[6] - dz * q[5]) - 2.2); return a > 0 ? Math.sqrt(a * a + c * c) - (c > 0 ? q[4] : q[3]) : Math.abs(c) - (c > 0 ? q[4] : q[3]); }; // metres outside its edge
   const near = (x, z, skip = null) => { let d = 60, y = 0, w = null; for (const q of cells.get(key(x, z)) || NONE) { if (skip && q[7] === skip[7] && Math.abs(q[8] - skip[8]) < 34) continue; const e = gap(q, x, z); if (e < d) { d = e; y = q[2]; w = q; } } hit.d = d; hit.y = y; hit.q = w; return hit; };
@@ -40,11 +40,11 @@ export function* makeLand() {
   // the edges: the plain in the east, high ground everywhere else
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = at0(i, j), x = X0 + i * CELL, z = Z0 + j * CELL, e = smooth(-900, 700, x + z * 0.12); H[k] = 60; if (!i || !j || i === NX - 1 || j === NZ - 1 || x > 1010) { fix[k] = 2; H[k] = -78 * e + (1 - e) * (150 + 60 * smooth(-600, 1600, z)); } }
   const line = (poly, f) => { for (let n = 1; n < poly.length; n++) { const [ax, az, ay] = poly[n - 1], [bx, bz, by] = poly[n], m = Math.ceil(Math.hypot(bx - ax, bz - az) / 8); for (let i = 0; i <= m; i++) f(ax + ((bx - ax) * i) / m, az + ((bz - az) * i) / m, ay + ((by - ay) * i) / m); } };
-  const relax = function* (n) { for (let it = 0; it < n; it++) { if (it % 12 === 11) yield; for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = at0(i, j); if (!fix[k]) H[k] += 1.85 * ((H[k - 1] + H[k + 1] + H[k - NX] + H[k + NX]) / 4 - H[k]); } } };
+  const relax = function* (n) { for (let it = 0; it < n; it++) { if (it % 6 === 5) yield; for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = at0(i, j); if (!fix[k]) H[k] += 1.85 * ((H[k - 1] + H[k + 1] + H[k - NX] + H[k + NX]) / 4 - H[k]); } } };
   const wall = SCENE.dam, beds = () => { for (let x = -648; x < -300; x += CELL / 2) for (let z = -430; z < -110; z += CELL / 2) if (inPoly(LAKE, x, z) && out(x, z) > 9) nail(x, z, wall.water - 7); };
-  for (const h of HILLS) disc(...h); for (const r of RIVERS) line(r, nail);
+  yield; for (const h of HILLS) disc(...h); for (const r of RIVERS) line(r, nail);
   for (const q of roofed) if (!deepIn(all[q[7]], q[8])) nail(q[0], q[1], q[2] + 17); // not where a link tunnel lies far down: that would dig a pit in the hill above it
-  beds(); for (const q of R) nail(q[0], q[1], q[2] - 1);
+  yield; beds(); yield; for (const q of R) nail(q[0], q[1], q[2] - 1);
   yield* relax(420);
   // now it is known which side of each road the hill is on. Push a shoulder up there and cut the other side away, unless another road is in the way
   const bil = (x, z) => { const u = Math.max(0, Math.min(NX - 1.001, (x - X0) / CELL)), v = Math.max(0, Math.min(NZ - 1.001, (z - Z0) / CELL)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = at0(i, j); return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + NX] * (1 - a) + H[k + NX + 1] * a) * b; };
