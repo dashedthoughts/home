@@ -4,9 +4,9 @@
 //   roof:    a helipad above Hamamatsucho, the tower and the city all round.
 // Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
 // Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
-import { placeOf, paintBack, paintFloor } from './place.js';
+import { placeOf, paintBack, paintFloor, paintPerson, PLACES } from './place.js';
 export const STAGES = {
-  viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.1, wind: 0.02 },
+  viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.2, wind: 0.02, tone: 0.2, amb: [0.74, 0.84, 1.06], lit: [0.95, 0.94, 0.96] },
   alley: { id: 'alley', name: 'RAIN ALLEY', jp: '雨の横丁', fact: '1:10 AM. It rains and the kitchens stay open.', key: [0.36, 0.93], rim: '#ff5cc8', rim2: '#ff5cc8', rimSide: -1, reflect: 0.3, wind: -0.03 },
   roof: { id: 'roof', name: 'HELIPAD ROOF', jp: '屋上ヘリポート', fact: '1:40 AM. Windy, and a long way down.', key: [0.55, 0.83], rim: '#8fdcff', rim2: '#8fdcff', rimSide: -1, reflect: 0.12, wind: -0.16 },
 };
@@ -141,6 +141,7 @@ export function createStage(id, res = 1.6, o = {}) {
   // people at the back edge. Each has three drawings: standing, arms up, clapping
   const pr = Math.min(2.2, res) * WALL; const kinds = o.thumb ? 4 : 8; st.pk = []; for (let v = 0; v < kinds; v++) st.pk.push([0, 1, 2].map((p) => spr(76, 178, pr, (g) => { person(g, v + (id === 'alley' ? 3 : id === 'roof' ? 5 : 0), p); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA(id === 'roof' ? '#4a3f86' : '#5a2668', 0.42); g.fillRect(-40, -190, 80, 200); })));
   const spots = id === 'roof' ? [180, 214, 505, 738, 985] : id === 'alley' ? [60, 236, 366, 574, 752, 1010, 1046] : [30, 70, 262, 452, 640, 826, 1000, 1080]; st.people = spots.map((x, i) => ({ x: MID + (x - MID) * 1.12 + R() * 14, v: i % kinds, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: WALL + 0.035 + (i % 3) * 0.02, flip: R() < 0.5 }));
+  const CR = PLACES[id] && PLACES[id].crowd; if (CR) st.people = CR.at.map(([x, v], i) => ({ x: MID + x, v, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: 0.68 + (i % 3) * 0.018, flip: x > 0 }));
   if (id === 'alley' && !o.thumb) { st.wk = [0, 1, 2, 3].map((v) => [0, 1, 2, 3, 4, 5].map((f) => spr(110, 206, pr, (g) => { walker(g, v, f); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA('#5a2668', 0.42); g.fillRect(-60, -210, 120, 220); }))); st.walkers = [{ x: 100, d: 1, v: 0, s: 0.72 }, { x: 900, d: -1, v: 1, s: 0.76 }]; }
   if (id === 'viaduct') { const r = res * 0.6; st.tr = spr(520, 60, r, (g) => { rr(g, -260, -54, 519, 46, 5, '#e6e2ee'); box(g, -260, -24, 519, 7, '#3fb878'); box(g, -260, -14, 519, 6, '#8a86a0'); for (let q = 0; q < 2; q++) for (let i = 0; i < 9; i++) { const x = -250 + q * 260 + i * 27; if (i % 4 === 3) { rr(g, x, -47, 21, 36, 2, '#c8c4d6'); rr(g, x + 2.5, -44, 7, 17, 1, '#ffe9a8'); rr(g, x + 11.5, -44, 7, 17, 1, '#ffe9a8'); } else { rr(g, x, -46, 22, 18, 2, '#ffeaa8'); if ((i * 7 + q) % 3) { g.fillStyle = '#7a5a78'; g.beginPath(); g.arc(x + 7, -36, 4.4, 0, 7); g.fill(); rr(g, x + 1.5, -33, 11, 5, 2); } } } box(g, -2, -54, 3, 46, '#4a4460'); box(g, -260, -8, 519, 5, '#3a3450'); }, 2); }
   st.puff = spr(64, 32, 1, (g) => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 31); q.addColorStop(0, 'rgba(255,244,240,0.5)'); q.addColorStop(0.6, 'rgba(255,236,240,0.2)'); q.addColorStop(1, 'rgba(255,236,240,0)'); g.fillStyle = q; g.fillRect(-32, -32, 64, 64); }, 32);
@@ -204,7 +205,7 @@ export function drawFloor(ctx, st, cam) {
   }
   }
   // the crowd stands at the back of the ground, in front of the wall
-  for (const p of st.people) { const x = sx(cam, p.x, p.k); if (x < -40 * s || x > W + 40 * s) continue; const y = base(cam, p.k); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 3.2 * s, 0, 0, 7); ctx.fill(); const br = 1 + 0.008 * Math.sin(T * 0.045 + p.ph); sprite(ctx, st.pk[p.v][p.pose || 0], x, y - p.y * p.k * s, p.k * s, p.flip ? -1 : 1, br); }
+  for (const p of st.people) { const x = sx(cam, p.x, p.k); if (x < -40 * s || x > W + 40 * s) continue; const y = base(cam, p.k); ctx.fillStyle = art ? 'rgba(4,8,14,0.5)' : 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 3.2 * s, 0, 0, 7); ctx.fill(); const br = 1 + 0.008 * Math.sin(T * 0.045 + p.ph); if (art && st.art.crowd) { paintPerson(ctx, st.art, p.v, p.pose || 0, x, y - p.y * 0.45 * p.k * s, p.k * s, p.flip, br); continue; } sprite(ctx, st.pk[p.v][p.pose || 0], x, y - p.y * p.k * s, p.k * s, p.flip ? -1 : 1, br); }
   for (const w of st.walkers) { const x = sx(cam, w.x, w.s); if (x < -80 * s || x > W + 80 * s) continue; const y = base(cam, w.s); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 20 * s, 3.4 * s, 0, 0, 7); ctx.fill(); sprite(ctx, st.wk[w.v][w.f || 0], x, y, w.s * s, w.d); }
   // steam from the kitchens
   if (st.steam && !cam.lowFx) for (const [x, k] of st.steam) for (let i = 0; i < 5; i++) { const u = ((T * 0.004 + i / 5) % 1), px = sx(cam, x, k) + (Math.sin(u * 5 + i) * 9 + u * 16) * s, py = base(cam, k) - (30 + u * 110) * s, r = (14 + u * 30) * s; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.6; ctx.drawImage(st.puff.c, px - r, py - r, r * 2, r * 2); } ctx.globalAlpha = 1;

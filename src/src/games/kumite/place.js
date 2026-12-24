@@ -4,7 +4,7 @@
 const MID = 550, CAMH = 120, WALL = 0.65;
 // far: [parallax, x0, x1, y0, y1] · wall: [x0, x1, y0, y1], all in units of their own depth · floor: world x0, x1 · dusk: what the eye sees where nothing is
 export const PLACES = {
-  viaduct: { far: [0.16, 640, 78, 540], wall: [620, 78, 204], floor: [-350, 1450], dusk: '#0a1420', top: '#16263f', wetA: 0.85, train: 1 },
+  viaduct: { far: [0.16, 640, 78, 540], wall: [620, 78, 204], floor: [-350, 1450], dusk: '#0a1420', top: '#16263f', wetA: 0.85, train: 1, crowd: { n: 6, w: 118, up: 232, down: 4, at: [[-476, 5], [-398, 2], [-306, 0], [-182, 1], [-136, 3], [64, 4], [226, 0], [268, 2], [398, 3], [452, 5]] } },
 };
 let base = null; const root = () => { if (base != null) return base; let b = ''; try { b = new URL('media/kumite/', document.baseURI).href; } catch (e) { b = 'media/kumite/'; } return (base = b); };
 const cache = {};
@@ -28,3 +28,5 @@ export function paintFloor(ctx, A, st, cam) {
   const F = A.floor, [x0, x1] = P.floor, fw = F.width, fh = F.height, row = (y) => fh * Math.pow(Math.max(0, Math.min(1, ((1 + (y - gy) / (CAMH * s)) - 0.65) / 3.25)), 1 / 1.7); const d = cam.lowFx ? 3 : 2; let y = Math.floor(wy), a = row(y);
   while (y < H + 12) { const h = y < gy + 40 * s ? d : d * 2, b = Math.max(a + 0.35, row(y + h)), k = Math.max(0.65, 1 + (y + h / 2 - gy) / (CAMH * s)); const l = W / 2 + (x0 - cam.x) * k * s, sh = Math.min(b - a, fh - a); if (sh <= 0) break; ctx.drawImage(F, 0, Math.min(a, fh - 1), fw, sh, l, y, (x1 - x0) * k * s, h + 0.5); y += h; a = row(y); }
 }
+// one of the crowd, cut out of the sheet: v who, pose 0 watching, 1 arms up, 2 clapping
+export function paintPerson(ctx, A, v, pose, x, y, k, flip, breathe) { const C = A.P.crowd, w = A.crowd.width / C.n, h = A.crowd.height / 3; ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -k : k, k * breathe); ctx.drawImage(A.crowd, (v % C.n) * w, pose * h, w, h, -C.w / 2, -C.up, C.w, C.up + C.down); ctx.restore(); }
