@@ -22,7 +22,7 @@ export const CARS = {
     mass: 1.87, kw: 500, eta: 0.85, speeds: [0, 65, 98, 145, 183, 240, 307, 365, 458], cut: 0.1, engine: [0.62, 0.48, 1.15, 0.9], lag: [0.11, 0.22], top: 90.6, grip: 10.8, aero: 0.0001, brake: 10.99, bite: 0.911, tc: 3,
     turn: 1, charge: 1, tough: 1, w: 1.98, l: 4.6,
     wb: 2.8, front: 0.49, shift: 0.18, turnInertia: 1.9, lock: 0.62, gripF: 1.03, gripR: 1.115, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2,
-    rwd: 1, power: 4.5, bias: 0.7, counter: 1, caster: 0.5, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05, cda: 0.878, loose: 3.2,
+    rwd: 1, power: 4.5, bias: 0.7, counter: 1, caster: 0.8, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05, cda: 0.878, loose: 2.6,
   },
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
@@ -30,7 +30,7 @@ export const CARS = {
     mass: 1.45, kw: 574, eta: 0.748, speeds: [0, 84, 126, 170, 214, 265], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 76.5, grip: 10.55, aero: 0.0001, brake: 10.37, bite: 0.868,
     turn: 1.28, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.129, turnInertia: 1.548, lock: 1.1, gripF: 1.045, gripR: 1.218, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 9.277, bias: 0.7, counter: 0.925, caster: 0.721, calm: 2.383, fin: 2.2, wide: 0.748, soft: 0.075, sure: 4, cda: 1.09, rest: 15.04, late: 3.92, trail: 0.26,
+    rwd: 1, power: 9.277, bias: 0.7, counter: 0.925, caster: 0.721, calm: 2.383, fin: 2.2, wide: 0.748, soft: 0.075, sure: 4, cda: 1.09, rest: 14.5, late: 3.92, trail: 0.26,
   },
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
@@ -46,7 +46,7 @@ export const CARS = {
     mass: 1.66, kw: 708, eta: 0.887, speeds: [0, 83, 117, 157, 199, 249, 306, 372], cut: 0.05, engine: [0.945, 0.41, 1.2, 1.2], top: 97.4, grip: 12.1, aero: 0.00075, brake: 10.99, bite: 0.893, tc: 1.6,
     turn: 1.1, charge: 0.6, tough: 1.5, w: 2.02, l: 4.72,
     wb: 2.65, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03, cda: 0.92, loose: 3,
+    rwd: 1, power: 2.7, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03, cda: 0.92, loose: 3.3,
   },
   // nothing, nothing, then everything: the push arrives late and all at once
   ryusei: {
