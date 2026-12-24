@@ -105,7 +105,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
 
   const heard = new Set(), tell = () => { for (const f of heard) f(api); };
   let step = null, t0 = 0;
-  function frame(now) { if (gone) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (t0 || now)) / 1000); t0 = now; if (step?.(dt)) touch(); if (dirty > 0 || warm.counts().waiting) { dirty--; render(); } }
+  function frame(now) { if (gone) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (t0 || now)) / 1000); t0 = now; if (step?.(dt)) touch(); if (dirty > 0 || warm.counts().waiting) { dirty--; render(); if (!dirty) tell(); } }
   const touch = (m = true) => { dirty = Math.max(dirty, 2); if (m) moved = true; };
 
   const api = {
