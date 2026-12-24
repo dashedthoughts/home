@@ -47,6 +47,11 @@ export function fallClip(cast, who, n = 0) { const p = cast.p && cast.p.get(who)
 
 // where in his fall he is, q: 0 (struck, still standing) to 1 (down). A clip made for it says when it lets go of him (beats: struck, held up, letting go, down)
 export const fallAt = (cast, who, clip, D, q, far) => { let c = null; for (const w of ['x_' + who, who]) { const p = cast.p && cast.p.get(w); if (p && p.clips && p.clips[clip]) { c = p.clips[clip]; break; } } const B = c && c.beats; return B && B.length > 3 ? (q <= 0 ? B[1] : lerp(B[2], B[3] + 0.05, q)) : q * D * far; };
+// a master's fall keeps the time of its own drawings. He sways, then his weight takes him: faster and faster until the knees strike the ground,
+// at LAND on the clock of the picture (the sound of it, and one jolt of the page). DOWN: the second of his clip in which they strike
+export const LET = 2.3, LAND = 3.12, DOWN = { gonroku: 0.99, ono: 1.15, shizu: 1.05, hyoe: 0.8 };
+export const masterFall = (who, D, t) => { const k = DOWN[who] || 1; return t < LET ? 0 : t < LAND ? (k - 0.02) * Math.pow((t - LET) / (LAND - LET), 1.35) : Math.min(D, k + 0.01 + (t - LAND) * 1.2); };
+const jolt = (t) => (t < LAND || t >= LAND + 0.2 ? 0 : t < LAND + 0.07 ? 13 : t < LAND + 0.13 ? -5 : 2);
 // the four held drawings of the stroke, by the clock: how much of it is on the paper
 export const laid = (t, t0, d) => { const k = t < t0 ? -1 : Math.floor((t - t0) / d); return k < 0 ? 0 : [0.3, 0.6, 0.815, 1][Math.min(3, k)]; };
 export const eighth = (t) => Math.floor(t * 8 + 1e-6) / 8;
@@ -60,7 +65,7 @@ const turn = (g, o, P) => { g.save(); g.translate((o.dir || 1) * 0 + P.lean, 0);
 const show = (C, g, V, s, u, a) => { if (u <= 0 || a <= 0) return; g.globalAlpha = a; g.drawImage(s.upto(u), -V.hw, -V.hh, V.hw * 2, V.hh * 2); g.globalAlpha = 1; };
 // where the cut is on him: the near side of his chest in this very drawing, so it leans, sinks and lies down with him
 export const woundAt = (C, who, clip, t) => { let c = null; for (const w of ['x_' + who, who]) { if (!C.cast.ready(w) || !C.cast.has(w, clip)) continue; const q = C.cast.get(w, clip); if (q && q.st === 3) { c = q; break; } } const h = c && c.head && c.head[frameAt(c, t)]; if (!h) return null; const hip = [h[0] * 0.18, Math.min(46, Math.max(9, h[1] * 0.42))]; return [lerp(hip[0], h[0], 0.6), lerp(hip[1], h[1], 0.6)]; };
-const thread = (C, g, f, who, clip, t, face, a, u) => { const m = C.inks.m, S = m && m.red; if (!S || a <= 0 || u <= 0) return; const w = woundAt(C, who, clip, t); if (!w) return; const k = f[2] * sizeOf(who), px = m.o.red.px; g.save(); g.globalAlpha = a; g.translate(f[0] + w[0] * k * face, f[1] - w[1] * k); g.drawImage(S.upto(u), -S.w * 0.3 / px, -S.h * 0.62 / px, S.w / px, S.h / px); g.restore(); };
+const thread = (C, g, f, who, clip, t, face, a, u, sz = 1) => { const m = C.inks.m, S = m && m.red; if (!S || a <= 0 || u <= 0) return; const w = woundAt(C, who, clip, t); if (!w) return; const k = f[2] * sizeOf(who), px = m.o.red.px; g.save(); g.globalAlpha = a; g.translate(f[0] + w[0] * k * face, f[1] - w[1] * k); g.scale(sz, sz); g.drawImage(S.upto(u), -S.w * 0.3 / px, -S.h * 0.62 / px, S.w / px, S.h / px); g.restore(); };
 export const stillFall = (t, d) => Math.floor(clamp(t / d, 0, 1) * 5 + 1e-6) / 5; // a fall in six drawings
 
 export function drawRoad(C, g, o, V, calm) {
@@ -82,13 +87,14 @@ export const HAT = 101, lastShot = (id, V) => { const Z = LAST[id] || LAST.gonro
 // a master's end: the two of them, very still · the stroke · nothing · he goes down · the ink dries · the sword goes home
 export function drawEnd(C, g, o, V, calm) {
   const t = o.t, P = place(o, V), S = C.inks.get(o.pic, V, o.seed, o.key), p = o.pose, D = C.dur(o.boss, o.fall), last = 4.0;
-  C.at(0.001, 'hush'); C.at(1.18, 'rushbig'); C.at(1.6, 'bitebig'); C.at(3.12, 'bodybig'); if ((LAST[o.boss] || LAST.gonroku).clip === 'sheathe') C.at(4.86, 'sheathe');
+  C.at(0.001, 'hush'); C.at(1.18, 'rushbig'); C.at(1.6, 'bitebig'); C.at(LAND, 'bodybig'); if ((LAST[o.boss] || LAST.gonroku).clip === 'sheathe') C.at(4.86, 'sheathe');
   const inn = calm ? clamp(t / 0.4, 0, 1) : [0.35, 0.7, 1][Math.min(2, Math.floor(t / 0.12))], back = clamp((t - (o.T - 0.45)) / 0.45, 0, 1), al = 1 - back;
   g.globalAlpha = inn * al; C.sheetOf(g, V);
   if (t < last) {
-    turn(g, o, P); const go = t >= 1.2, ink = calm ? (t > 1.2 ? 1 : 0) : laid(t, 1.2, 0.11), dry = lerp(1, 0.72, clamp((eighth(t) - 3.1) / 0.8, 0, 1)); show(C, g, V, S, ink, dry);
-    const q = calm ? (t > 2.6 ? 1 : 0) : Math.floor(clamp((t - 2.5) / 1.1, 0, 1) * 9 + 1e-6) / 9, f = P.foe, R = renAt(P.G, o.key, V); f[0] += inside(C, V, o, f, o.boss, o.fall, fallAt(C.cast, o.boss, o.fall, D, 0, 0.62), P.lean);
-    const bc = t < 1.3 ? o.raise : o.fall, bt = t < 1.3 ? o.raiseT : fallAt(C.cast, o.boss, o.fall, D, q, 0.62); C.put(g, o.boss, bc, bt, f[0], f[1], f[2], -1, 1); if (t >= 1.6 || calm && go) thread(C, g, f, o.boss, bc, bt, -1, 1, 1); C.put(g, p.who, p.clip, go || calm ? p.t : p.t0, R[0], R[1], R[2], 1, 1); g.restore(); return;
+    turn(g, o, P); const j = calm ? 0 : jolt(t); if (j) { g.translate(0, j); g.scale(1 + Math.abs(j) / V.hh, 1 + Math.abs(j) / V.hh); } // (a hair larger, so no edge of the sheet shows)
+    const go = t >= 1.2, ink = calm ? (t > 1.2 ? 1 : 0) : laid(t, 1.2, 0.11), dry = lerp(1, 0.72, clamp((eighth(t) - 3.1) / 0.8, 0, 1)); show(C, g, V, S, ink, dry);
+    const f = P.foe, R = renAt(P.G, o.key, V); f[0] += inside(C, V, o, f, o.boss, o.fall, fallAt(C.cast, o.boss, o.fall, D, 0, 0.62), P.lean);
+    const bc = t < 1.3 ? o.raise : o.fall, bt = t < 1.3 ? o.raiseT : calm ? (t > 2.6 ? D * 0.8 : 0) : masterFall(o.boss, D, t); C.put(g, o.boss, bc, bt, f[0], f[1], f[2], -1, 1); if (t >= 1.6 || calm && go) thread(C, g, f, o.boss, bc, bt, -1, 1, 1, calm && t > 2.6 ? 0.5 : lerp(1, 0.5, clamp((t - LET) / (LAND - LET), 0, 1)) /* he folds over it */); C.put(g, p.who, p.clip, go || calm ? p.t : p.t0, R[0], R[1], R[2], 1, 1); g.restore(); return;
   }
   // and then only him, on a clean sheet: a different picture after each of them
   const e = t - last, { Z, x, y, s } = lastShot(o.boss, V); if (!calm && e < 0.1) return; g.save(); if (o.dir < 0) g.scale(-1, 1); C.put(g, 'ren', Z.clip, Z.clip === 'sheathe' ? clamp(eighth(e) / 1.0, 0, 1) * C.dur('ren', 'sheathe') * 0.93 : Z.t + eighth(e) * Z.v, x, y, s, Z.face, al); g.restore();

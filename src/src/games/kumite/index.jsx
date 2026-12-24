@@ -7,6 +7,7 @@ import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor, drawBox } from './
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
+import { backing } from './cards.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
 import { solve } from './skel.js';
@@ -46,12 +47,13 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     // the figure goes to its own layer first: shadows are painted "on what is already there"
     const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W / 2 - cx * s), dpr * (H * 0.03 + top * s));
     drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cloth, 0, 0, 1, 1), rim: col, px: s, lw: Math.max(1, Math.min(1.7, 3.4 / s)), alt });
-    if (!bare) { g.fillStyle = '#1b1030'; g.fillRect(0, 0, W, H); g.save(); g.translate(W * 0.5, H * 0.5); g.scale(flip ? -1 : 1, 1); g.fillStyle = col; g.beginPath(); g.moveTo(-W * 0.1, -H * 0.6); g.lineTo(W * 0.6, -H * 0.6); g.lineTo(W * 0.6, H * 0.6); g.lineTo(-W * 0.45, H * 0.6); g.fill(); g.fillStyle = 'rgba(20,10,34,0.2)'; for (let y = -H / 2; y < H / 2; y += 8) for (let x = -W / 2 + ((y / 8) & 1) * 4; x < W / 2; x += 8) { const d = 3 * Math.max(0, 0.5 - y / H); if (d > 0.3) { g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); } } g.restore(); }
+    if (!bare) backing(g, W, H, col, flip ? -1 : 1);
     g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(L, 0, 0, W, H); g.restore();
     if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); }
   }, [id, pose, size, flip, dim, alt, crop, ratio, bare, here]);
   return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
 }
+function Backing({ col, side }) { const ref = useRef(null); useEffect(() => { const c = ref.current; if (!c) return; c.width = 560; c.height = 640; backing(c.getContext('2d'), 560, 640, col, side); }, [col, side]); return <canvas ref={ref} className="nk-backing" aria-hidden="true" />; }
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
 function Big({ id, label, portrait, phone, flip = false, dim = false, alt = false }) {
   const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
@@ -569,8 +571,8 @@ export default function NeonKumite({ onExit }) {
           {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': FIGHTERS[vs.p1].color }}>{vs.banter[0]}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': FIGHTERS[vs.p2].color }}>{vs.banter[1]}</p>}
-          <div className="nk-vs__side nk-vs__l" style={{ '--c': FIGHTERS[vs.p1].color }}><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
-          <div className="nk-vs__side nk-vs__r" style={{ '--c': sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color }}><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
+          <div className="nk-vs__side nk-vs__l" style={{ '--c': FIGHTERS[vs.p1].color }}><Backing col={FIGHTERS[vs.p1].color} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
+          <div className="nk-vs__side nk-vs__r" style={{ '--c': sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color }}><Backing col={sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
           <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
         </div>
       )}
