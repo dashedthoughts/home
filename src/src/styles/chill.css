@@ -260,7 +260,7 @@
   .ch-ambient { position: relative; margin: 0; gap: 12px; min-width: 0; padding: 8px 12px; background: rgba(13, 8, 24, .72); box-shadow: inset 0 0 0 1px var(--ch-edge); }
   .ch-ambient .ch-analog { width: 54px; height: 54px; }
   .ch-ambient .ch-clock { font-size: 2.1rem; }
-  .ch-amb__wx { display: flex; align-items: center; margin-top: 2px; letter-spacing: .06em; color: #fff; }
+  .ch-amb__wx { display: flex; align-items: center; margin-top: 2px; letter-spacing: 0; color: #fff; }
   .ch-amb__wx .ch-link { flex: none; width: 44px; height: 44px; margin: -14px 0; padding: 0; font-size: 1rem; }
 
   /* a finger, and letters a tired eye can read */
