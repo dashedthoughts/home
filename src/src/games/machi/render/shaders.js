@@ -3,7 +3,7 @@
 import { ID } from '../core/blocks.js';
 export const COMMON = /* glsl */`
 float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash2(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 uniform sampler2D tNoise; // soft noise painted once on a sheet: one look instead of four sums
 float vnoise(vec2 p){ return texture2D(tNoise, p * 0.015625).r; }
 // the sun's own picture of the street: how much of it reaches here. Softer the further the thing that throws the shadow
@@ -24,7 +24,7 @@ float sunTap(vec2 p, float z){ vec2 g = p / uSunTex - 0.5, i = floor(g), f = g -
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
 float sunSeen(vec3 w, vec3 n, vec3 sd){
   if (uSunMap < 0.5) return 1.0;
-  float off = uSunTex > 0.0008 ? 2.4 : 1.0; // a coarse map needs more air between a surface and its own shadow
+  float off = uSunTex > 0.0008 ? 2.4 : 1.7; // a coarse map needs more air between a surface and its own shadow
   vec4 q = uSunMat * vec4(w + (n * 0.16 + sd * 0.12) * off, 1.0); vec3 p = q.xyz * 0.5 + 0.5; vec2 e = abs(p.xy - 0.5);
   if (uSunTex > 0.0008) return mix(step(p.z, unpackD(texture2D(tSun, p.xy))), 1.0, smoothstep(0.47, 0.495, max(e.x, e.y))); // a small card: one look
   float s = 0.0;
@@ -131,7 +131,7 @@ void main(){
     grime = pat == 0 ? 0.8 : 0.35; wear = pat == 0 ? 0.7 : 0.9; gloss = pat == 23 ? 0.1 : 0.0;
     if (pat == 23 && side && em <= 0.0 && kind == 0) col *= 1.0 - 0.3 * joint(fract(wuv.y * 0.5), 0.008, px);
     if (pat == 23 && em > 0.0 && edges == 15) { float fr = max(joint(uv.x, 0.07, px), joint(uv.y, 0.07, px)); col = mix(col * vec3(1.0, 0.86, 0.66), vec3(0.04, 0.035, 0.04), fr); em *= (1.0 - fr) * mix(0.3, 0.85, uNight) * (0.7 + 0.5 * exp(-dot(uv - 0.5, uv - 0.5) * 7.0)); wear = 0.0; } // a lamp in its frame
-    else if (em > 0.0) { col = mix(vec3(dot(col, vec3(0.33))), col, 0.75) * vec3(1.0, 0.95, 0.86); em *= mix(0.28, 0.62, uNight); }
+    else if (em > 0.0) { col = mix(vec3(dot(col, vec3(0.33))), col, 0.75) * vec3(1.0, 0.92, 0.78) * (0.8 + 0.25 * vnoise(wuv * vec2(2.6, 0.5))); if (side) { float tb = abs(fract(wuv.y) - 0.5) * 2.0; em *= 0.62 + 0.38 * (1.0 - tb * tb); col *= 1.0 - 0.5 * joint(fract((f < 2 ? vPos.z : vPos.x) * 0.25), 0.012, px * 0.25); } em *= mix(0.2, 0.36, uNight); } // tubes behind yellowed sheets, a seam every two metres
   } else if (pat == 1) { // facade tiles
     vec2 t = wuv * vec2(2.0, 4.0); t.x += 0.5 * mod(floor(t.y), 2.0); vec2 ft = fract(t); float line = max(joint(ft.x, 0.035, px * 2.0), joint(ft.y, 0.06, px * 4.0));
     col *= mix(1.0, (0.9 + 0.2 * hash2(floor(t))) * mix(1.0, 0.7, line), 0.3 + 0.7 * near); gloss = 0.12; grime = 0.7; wear = 0.4;
@@ -175,7 +175,8 @@ void main(){
     if (kind == 0 && edges != 15 && side) { // the acrylic box round a sign: tubes behind it, hot in the middle of each run, a painted steel frame
       float run = abs(fract(wuv.y * 0.5) - 0.5) * 2.0, d2 = 9.0, u1 = f == 0 || f == 5 ? 1.0 : 0.0; int e1 = edges; vec2 q = u1 > 0.5 ? (f == 0 ? lp.yz : lp.yx) : f == 1 ? lp.zy : lp.xy;
       if (e1 >= 8) { e1 -= 8; d2 = min(d2, 1.0 - q.y); } if (e1 >= 4) { e1 -= 4; d2 = min(d2, q.y); } if (e1 >= 2) { e1 -= 2; d2 = min(d2, 1.0 - q.x); } if (e1 >= 1) d2 = min(d2, q.x);
-      float fr = 1.0 - smoothstep(0.1, 0.1 + px, d2), dirt = vnoise(wuv * vec2(3.0, 0.5)); em *= (0.5 + 0.5 * (1.0 - run * run)) * (0.7 + 0.35 * dirt) * (1.0 - fr); col *= 0.72 + 0.28 * dirt; col = mix(col, vec3(0.07, 0.06, 0.075), fr); }
+      float fr = 1.0 - smoothstep(0.1, 0.1 + px, d2), dirt = vnoise(wuv * vec2(3.0, 0.5)); em *= (0.5 + 0.5 * (1.0 - run * run)) * (0.7 + 0.35 * dirt) * (1.0 - fr); col = mix(vec3(dot(pal.rgb, vec3(0.33))), pal.rgb, 0.36) * vec3(0.42, 0.36, 0.3); em *= 0.75; col *= 0.72 + 0.28 * dirt; // old acrylic: the colour has gone out of it in the sun
+      col = mix(col, vec3(0.07, 0.06, 0.075), fr); }
   } else if (pat == 11) { // vending machine: rows of lit cans
     vec2 t = vec2((f < 2 ? vPos.z : vPos.x) * 4.0, lp.y * 1.0), ft = vec2(fract(t.x), fract(lp.y * 2.0)); float slot = hash2(vec2(floor(t.x), cell.y * 2.0 + floor(lp.y * 2.0)));
     vec3 can = 0.42 + 0.4 * cos(6.2831 * (slot + vec3(0.0, 0.33, 0.67))); float in1 = smoothstep(0.2, 0.26, ft.x) * smoothstep(0.8, 0.74, ft.x) * smoothstep(0.16, 0.2, ft.y) * smoothstep(0.86, 0.8, ft.y);
@@ -325,7 +326,13 @@ void main(){
   if (uReflOn > 1.5 && f == 2 && vPos.y > 3.9 && vPos.y < 4.1 && kind == 0 && pat != 7 && pat != 8) {
     vec2 rip = vec2(0.0); for (int k = 0; k < 2; k++) { vec2 g = vW.xz * 1.7 + float(k) * 7.3, ig = floor(g); float r1 = hash2(ig), r2 = hash2(ig + 9.0), age = fract(uTime * 1.1 + r1); vec2 o = fract(g) - 0.3 - 0.4 * vec2(r1, r2); float dl = length(o); rip += o / max(dl, 0.05) * smoothstep(0.05, 0.0, abs(dl - age * 0.42)) * (1.0 - age) * near; }
     vec2 suv = gl_FragCoord.xy / uScreen; suv.x = 1.0 - suv.x; suv += (vec2(vnoise(vW.xz * 2.2 + uTime * 0.4), vnoise(vW.zx * 2.2 - uTime * 0.3)) - 0.5) * mix(0.02, 0.006, pool) + rip * 0.012 * uWet; float smear = mix(0.045, 0.006, pool), jt = hash2(gl_FragCoord.xy); vec3 rc = vec3(0.0);
+    
+#ifdef HIGH
     for (int k = 0; k < 5; k++) rc += texture2D(tRefl, clamp(suv + vec2(0.0, (float(k) + jt - 2.5) * smear * 0.5), 0.002, 0.998)).rgb; rc *= 0.2;
+#else
+    for (int k = 0; k < 3; k++) rc += texture2D(tRefl, clamp(suv + vec2(0.0, (float(k) + jt - 1.5) * smear * 0.83), 0.002, 0.998)).rgb; rc *= 0.3333;
+#endif
+   
     float fr2 = pow(1.0 - max(-V.y, 0.0), 3.0), m = uWet * smoothstep(0.7, 1.0, vLit.x) * (1.0 - fog) * mix(0.24 + 0.4 * fr2, 0.5 + 0.42 * fr2, pool); shown = mix(shown, rc * vec3(0.86, 0.9, 1.0) + shown * 0.25, m) + length(rip) * 0.1 * uWet * (0.3 + dot(rc, vec3(0.5)));
   }
 #endif
@@ -516,11 +523,20 @@ void main(){
   gl_FragColor = vec4(c / 12.0 + texture2D(tAdd, vUv).rgb, 1.0);
 }
 `;
+// shafts: the bright sky smeared away from the sun, at an eighth of the picture's size
+export const SHAFT_FRAG = /* glsl */`
+uniform sampler2D tWide; uniform vec4 uShaft; uniform float uAspect; uniform vec3 uShaftCol; varying vec2 vUv;
+void main(){
+  vec2 st = (uShaft.xy - vUv) / 14.0, p = vUv + st * 0.5, dd = (uShaft.xy - vUv) * vec2(uAspect, 1.0); vec3 s = vec3(0.0); float w = 1.0;
+  for (int i = 0; i < 12; i++) { s += texture2D(tWide, clamp(p, 0.002, 0.998)).rgb * w; p += st; w *= 0.94; }
+  gl_FragColor = vec4(s * 0.085 * uShaftCol * uShaft.z * exp(-dot(dd, dd) * 0.9), 1.0);
+}
+`;
 export const COMP_FRAG = /* glsl */`
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tBlur; uniform sampler2D tWide;
-uniform float uBloom; uniform float uTilt; uniform float uFocus; uniform float uVignette; uniform vec2 uTexel; uniform float uGrain; uniform float uFrame; uniform vec4 uShaft; uniform float uAspect; uniform vec3 uShaftCol;
+uniform float uBloom; uniform float uTilt; uniform float uFocus; uniform float uVignette; uniform vec2 uTexel; uniform float uGrain; uniform float uFrame; uniform sampler2D tShaft;
 varying vec2 vUv;
-float gh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float gh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main(){
   vec3 c = texture2D(tScene, vUv).rgb;
   if (uTilt > 0.0) {
@@ -533,13 +549,12 @@ void main(){
   }
   // lamps bloom, and bleed a little red into the film round their edges
   vec3 bl = texture2D(tBloom, vUv).rgb * 0.25, wd = texture2D(tWide, vUv).rgb; bl += wd * vec3(0.3, 0.14, 0.09);
-  // shafts: the bright sky smeared away from the sun
-  if (uShaft.z > 0.001) { vec2 st = (uShaft.xy - vUv) / 14.0; vec3 s = vec3(0.0); vec2 p = vUv + st * gh(gl_FragCoord.xy); float w = 1.0; for (int i = 0; i < 12; i++) { s += texture2D(tWide, clamp(p, 0.002, 0.998)).rgb * w; p += st; w *= 0.94; } vec2 dd = (uShaft.xy - vUv) * vec2(uAspect, 1.0); bl += s * 0.085 * uShaftCol * uShaft.z * exp(-dot(dd, dd) * 0.9); }
+  bl += texture2D(tShaft, vUv).rgb; // shafts of sun, painted small
   c = 1.0 - (1.0 - c) * (1.0 - min(bl * uBloom, vec3(0.95)));
   // the print: shadows lean to violet, lights to straw, the blacks never quite close
   float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 0.93); c += vec3(0.012, 0.004, 0.022) * (1.0 - smoothstep(0.0, 0.45, l)); c *= mix(vec3(1.0), vec3(1.025, 1.0, 0.95), smoothstep(0.4, 1.0, l));
   vec2 q = vUv - 0.5; c *= 1.0 - uVignette * dot(q, q) * 1.6;
-  float gr = gh(floor(gl_FragCoord.xy) * 0.71 + uFrame * 7.31) + gh(floor(gl_FragCoord.xy) * 0.37 + uFrame * 3.17) - 1.0; c += gr * uGrain * (0.35 + 0.65 * (1.0 - abs(l * 2.0 - 0.9)));
+  float gr = gh(gl_FragCoord.xy + uFrame * 7.31) + gh(gl_FragCoord.yx + 41.0 + uFrame * 3.17) - 1.0; c += gr * uGrain * (0.35 + 0.65 * (1.0 - abs(l * 2.0 - 0.9)));
   gl_FragColor = vec4(c, 1.0);
 }
 `;
