@@ -250,6 +250,7 @@ export const DEFAULT_CONFIG = {
   tc: true,          // traction control, in the cars that have it (CARS.tc)
   assist: null,      // a light second hand on the wheel, and one eye on the wheelspin: null = on for touch, off for keys. Off means off
   police: true,
+  tilt: false,       // touch devices only: the phone itself is the wheel (Tilt.jsx)
   gears: 'auto',     // 'auto' | 'manual': change with Q and E, or the pad's bumpers
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys
