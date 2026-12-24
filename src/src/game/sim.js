@@ -37,8 +37,11 @@ export function mulberry(seed) {
 const PROFILES = new WeakMap();
 function profile(car) {
   let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {}));
-  return (set[`${car.name}|${car.grip}|${car.brake}|${car.accel}|${car.top}`] ||= speedProfile({ lat: car.grip * (car.bike ? 0.88 : 0.94), brake: stopAt(car) * 0.94, accel: car.accel * 0.72, top: car.top }));
+  const m = car.bike ? 0.88 : 0.94;
+  return (set[`${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`] ||= speedProfile({ lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }));
 }
+/** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
+const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, grip: you.grip * (you.lock > 1 ? 0.88 : 1), cd: 0 }); // against a car set up to slide they leave more in hand: its grip is there only for as long as it is not sliding
 const LANES4 = [-0.75, -0.25, 0.25, 0.75];
 export const SIZES = { truck: [2.5, 7.7, 5.5], bus: [2.55, 9, 6.5], van: [2.05, 5.1, 1.7], sedan: [1.9, 4.9, 1.1], hatch: [1.85, 4.2, 0.9] }; // width, length and weight, as they are drawn
 
@@ -89,11 +92,11 @@ export function createSim(opts = {}) {
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
     });
     if (rivals) {
-      const side = duel ? 1.5 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((r, i) => driver({ ...r, idx: RIVALS.indexOf(r), d: T0 + (duel ? (lead ? -30 : -12) : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: CARS[r.car], w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
+      const side = duel ? 1.5 : 2.6; S.rivals = (duel ? [RIVALS[FOES[(cfg.foe || 0) % 3]]] : RIVALS).map((r, i) => driver({ ...r, idx: RIVALS.indexOf(r), d: T0 + (duel ? (lead ? -30 : -12) : GRID[i]), x: i % 2 ? side : -side, tx: i % 2 ? side : -side, spec: inClass(CARS[r.car], CARS[cfg.car] || CARS.wedge), w: CARS[r.car].w, l: CARS[r.car].l, mass: CARS[r.car].mass }));
       S.field = 1 + S.rivals.length; S.pos = lead ? 1 : S.field; if (duel) S.duel = { who: S.rivals[0].name, lead, gap: 0, need: CLEAR };
     }
     if (solo && R.rivals) { S.goal = { kind: way.kind, value: 0, marks: RIVALS.map((r, i) => ({ name: r.name, v: way.kind === 'speed' ? Math.round(way.marks[i] * (0.5 + 0.5 * MARKS[cfg.difficulty])) : Math.round((way.marks[i] * MARKS[cfg.difficulty] ** 2) / 100) * 100 })) }; S.field = 4; S.pos = 4; }
-    if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : 40, spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
+    if (!play) { S.auto = driver({ d: S.d, V: home ? HOME.V : Math.min(34, lineSpeed(profile(car), S.d) * 0.94), spec: car, w: car.w, l: car.l }); S.B.V = S.auto.V; }
     if (S.roll) { S.B.V = 50; S.B.gear = 1; while (gearTop(car, S.B.gear) < 52) S.B.gear++; S.B.rpm = 50 / gearTop(car, S.B.gear); }
     if (roam) { S.d = cfg.start?.s ?? HOME.s; sample(main, S.d, P); S.x = -P.bl * 0.5; }
     S.nextT = S.d + (roam ? 60 : play ? 260 : 120);
@@ -235,7 +238,7 @@ export function createSim(opts = {}) {
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); if (R.loose > 0 && spun(R, dt)) return;
-    const spec = R.spec || CARS.wedge, W = Q.bl - 1.35, prof = profile(spec);
+    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = profile(spec);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
     if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; }
@@ -526,7 +529,7 @@ export function createSim(opts = {}) {
     S.d = A.d; S.x = A.x; B.V = A.V; B.phi = Math.atan2(A.vx, Math.max(8, A.V)); B.beta = A.beta * 0.5;
     sample(main, S.d, P);
     B.r = 0; B.drift = 0; B.lat = P.k * A.V * A.V; if (B.car.bike) B.lean += (Math.atan(B.lat / 11.2) - B.lean) * (1 - Math.exp(-dt * 6)); B.steer = clamp(P.k * 26 + A.vx * 0.05, -1, 1);
-    B.roll = A.roll; B.pitch += (clamp(B.long / 30, -1, 1) * 0.03 - B.pitch) * dt * 5;
+    B.roll = A.roll; B.pitch += (clamp(B.long / 14, -1, 1) * 0.03 - B.pitch) * dt * 5;
     B.throttle = A.brake ? 0 : 0.6; B.brake = A.brake ? 0.6 : 0;
     B.rpm = 0.4 + 0.4 * (A.V / 80); B.gear = clamp(1 + (A.V / 14 | 0), 1, 6);
     S.brakeLight = A.brake; S.boost = 0.4 + 0.4 * (A.V / 80);
@@ -593,7 +596,7 @@ export function createSim(opts = {}) {
     S.x = S.roam ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = S.tryT = S.jam = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
   }
   /** a sensible speed for this bit of road */
-  const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.86, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit
+  const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.8, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit
   /** free drive: the middle of the lane you are nearest to, or where you are if you are heading for a way off */
   const lane = () => { const b = S.x < 0 ? P.bl : P.br, f = S.x / b, F = S.fork, mid = F ? F.side * (b + 0.6) : 99; if (F && F.dist < 90 && Math.abs(S.x - mid) < 2.4) return mid + (S.x > mid ? 2.4 : -2.4); /* never straight at the post of a split */ return Math.abs(f) > 1 ? S.x : Math.sign(f || -1) * (Math.abs(f) > 0.5 ? 0.75 : 0.25) * b; };
   /** where a careful pair of hands would hold the wheel now: along the lane, and into a slide */
@@ -603,7 +606,7 @@ export function createSim(opts = {}) {
     let aim = line;
     if (!S.pi && env.assist === 1) for (const o of S.cars) { const g = o.d - S.d; if (g > -3 && g < 14 + Math.max(0, V - o.V) * 2.4 && Math.abs(o.x - aim) < 2.9 && !S.roam) aim = clamp(o.x + (o.x > 0 ? -3.4 : 3.4), -w, w); } // the chauffeur goes round people
     // it looks as far ahead as the car takes to answer: a tenth of a second on four wheels, a third on two
-    const lag = S.car.bike ? 0.34 : 0.12, k = S.pi ? sample(paths[S.pi], S.bs + V * lag, Q).k : sample(main, S.d + V * lag, Q).k;
+    const lag = S.car.bike ? 0.36 : 0.2, k = S.pi ? sample(paths[S.pi], S.bs + V * lag, Q).k : sample(main, S.d + V * lag, Q).k;
     const soon = B.phi + (B.lat / V - P.k * V) * lag * 0.8, phi = clamp((aim - S.x) * 0.045, -0.3, 0.3), f = (k * V * V + (phi - soon) * V * (S.car.bike ? 2.8 : 4)) / gripAt(S.car, V, env);
     const slip = S.car.bike ? 0 : Math.sign(B.beta) * Math.max(0, Math.abs(B.beta) - 0.12);
     return clamp(wheelFor(S.car, f) - slip * 2.2, -1, 1);
@@ -691,7 +694,7 @@ export function createSim(opts = {}) {
     // Zen, and the roll-out after the flag, get a whole chauffeur.
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
     if (Math.abs(inp.steer) > 0.05) S.idle = 0; else if (racing && Math.abs(P.k) > 0.004) S.idle += dt;
-    env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.45 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
+    env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
     env.help = env.assist ? hands() : 0;
     if (racing && R.assist && B.V > cruise() + 1) { inp.throttle = 0; inp.brake = Math.max(inp.brake, 0.6); }
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
@@ -835,12 +838,12 @@ export function createSim(opts = {}) {
     const s = lapS(), V = S.B.V;
     S.corner = null; S.fork = null;
     if (S.pi) return;
-    const reach = Math.max(70, V * 2.6);
+    const reach = Math.max(70, V * 1.6 + (V * V) / (2 * stopAt(S.car))); // real brakes need real warning
     for (const c of corners) {
       let g = c.s - s; if (g < -L / 2) g += L;
       if (g < reach && s < c.mid && g > -40) {
-        const can = Math.sqrt(gripAt(S.car, 40, env) * c.R * 1.12);
-        S.corner = { name: c.name, call: !!c.call, dir: c.dir, level: c.level, dist: Math.max(0, g), can, brake: V > can * 1.04 && g < ((V * V - can * can) / (2 * stopAt(S.car) * 0.94)) + V * 0.45 };
+        const can = Math.sqrt(gripAt(S.car, 25, env) * c.R * 1.12);
+        S.corner = { name: c.name, call: !!c.call, dir: c.dir, level: c.level, dist: Math.max(0, g), can, brake: V > can * 1.04 && g < ((V * V - can * can) / (2 * stopAt(S.car) * 0.9)) + V * 0.6 };
         break;
       }
     }
