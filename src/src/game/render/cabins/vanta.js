@@ -128,7 +128,7 @@ function face(ui, d) {
   // the tall screen: how hard the car leans on its tyres, and the music
   upright(...TALL, (w, h) => {
     box(0, 0, w, h, '#06070a'); const X0 = w / 2, Y0 = 122, R = 86; for (const k of [1, 0.5]) ui.arc(X0, Y0, R * k, 0, 7, 2, 'rgba(255,255,255,.16)'); line(X0 - R - 8, Y0, X0 + R + 8, Y0, 1.5, 'rgba(255,255,255,.12)'); line(X0, Y0 - R - 8, X0, Y0 + R + 8, 1.5, 'rgba(255,255,255,.12)');
-    const px = clamp(d.lat / 26, -1, 1) * R, py = clamp(-d.long / 30, -1, 1) * -R; line(X0, Y0, X0 + px, Y0 - py, 4, 'rgba(255,255,255,.3)', 'round'); g.fillStyle = d.line; g.beginPath(); g.arc(X0 + px, Y0 - py, 10, 0, 7); g.fill();
+    const px = clamp(d.lat / 13, -1, 1) * R, py = clamp(-d.long / 13, -1, 1) * -R; line(X0, Y0, X0 + px, Y0 - py, 4, 'rgba(255,255,255,.3)', 'round'); g.fillStyle = d.line; g.beginPath(); g.arc(X0 + px, Y0 - py, 10, 0, 7); g.fill();
     T((Math.hypot(d.lat, d.long) / 9.81).toFixed(1), 20, 28, 34, INK, 'left', 600); T('G', 64, 31, 20, GREY, 'left', 600);
     const L = d.levels, n = 24; for (let i = 0; i < n; i++) { const q = L ? L[Math.floor((i / n) * L.length)] : 0, k = 3 + q * 34; box(20 + i * 9, 274 - k, 5, k, i / n < 0.999 ? (L ? INK : 'rgba(255,255,255,.25)') : INK); } box(20, 278, w - 40, 2, d.line);
     // the song in two lines if it needs them

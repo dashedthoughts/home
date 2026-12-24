@@ -164,7 +164,7 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
   yield;
   // gantry cranes along the quay
   const red = [0.3, 0.045, 0.03];
-  for (const [x, z, h] of [[352, 1008, 0.75], [246, 1092, 0.1], [130, 1114, 0], [18, 1082, 0]]) {
+  for (const [x, z, h] of [[352, 1008, 0.75], [246, 1092, 0.1], [130, 1114, 0], [18, 1082, 0], [90, 807, 2.318]]) { // the last one stands beside the quay of the garage
     const b = S.at(x, z), c = Math.cos(h), s = Math.sin(h), at = (u, y, v) => [x + c * u - s * v, y, z + s * u + c * v];
     for (const u of [-9, 9]) { for (const v of [-8, 8]) beam(b, ...at(u, 0, v), ...at(u, 34, v), 1.1, red); beam(b, ...at(u, 34, -8), ...at(u, 34, 8), 1.1, red); beam(b, ...at(u, 14, -8), ...at(u, 14, 8), 0.8, red); beam(b, ...at(u, 14, -8), ...at(u, 34, 8), 0.5, red); }
     for (const u of [-3, 3]) { beam(b, ...at(u, 35.5, -26), ...at(u, 35.5, 46), 1.1, red); beam(b, ...at(u, 52, 2), ...at(u, 36, 42), 0.35, red); beam(b, ...at(u, 52, 2), ...at(u, 36, -24), 0.35, red); beam(b, ...at(u, 34, 0), ...at(u, 52, 2), 0.8, red); }
@@ -182,7 +182,7 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
     const dc = Math.hypot(x - 700, z - 460), core = Math.max(0, 1 - dc / 430);
     if (x < 20 && z > 260) continue;
     const tall = 14 + r() * 26 + core * (60 + r() * 170) * (r() < 0.8 ? 1 : 0.3), hgt = Math.hypot(x + 142, z + 126) < 300 ? Math.min(tall, 12 + tall * 0.4) : tall, w = 22 + r() * 24, d = 20 + r() * 18;
-    if (!clearOfRoads(x, z, w, d, 0, 12) || !free(x, z, (w + d) * 0.2) || Math.hypot(x - 762, z - 470) < 46 || Math.hypot(x + 142, z + 126) < 60 || Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 52) continue;
+    if (!clearOfRoads(x, z, w, d, 0, 12) || !free(x, z, (w + d) * 0.2) || Math.hypot(x - 762, z - 470) < 46 || Math.hypot(x + 142, z + 126) < 60 || Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 52 || Math.hypot(x - LOOKOUT.stage.x, z - LOOKOUT.stage.z) < 82) continue;
     tower(x, z, w, d, hgt, (r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.06, core > 0.25 ? [0, 4, 4, 0, 1][(r() * 5) | 0] : [1, 1, 0, 2][(r() * 4) | 0], 1);
   }
   yield;
@@ -219,6 +219,18 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
   // ---- shortcut furniture that never moves (the containers); the breakable things live in props
   for (const k of BLOCKS) if (!k.soft) { sample(paths[k.p], k.s, o); const x = o.x + Math.cos(o.h) * k.x, z = o.z + Math.sin(o.h) * k.x; box(S.at(x, z), mat(x, o.y + 1.3, z, 2.44, 2.6, 6.06, o.h), [0.3, 0.13, 0.03]); panel(G.at(x, z), k.x < 0 ? atlas.uv.chevR : atlas.uv.chevL, x - Math.sin(o.h) * 3.1, o.y + 1.4, z + Math.cos(o.h) * 3.1, 2.2, 1.7, o.h, 1.5); }
 
+  // ---- the quay your car stands on in the menu: stone to the water, wheel stops, bollards, boxes waiting for the crane, and the bridge across the bay
+  function quay(b, L) {
+    const c = Math.cos(L.h), s = Math.sin(L.h), at = (u, y, f) => [L.x + c * u + s * f, L.y + y, L.z + s * u - c * f], put = (u, y, f, w, h, d, col, g = 0, turn = 0) => box(b, mat(...at(u, y, f), w, h, d, L.h + turn), col, g), STONE = [0.11, 0.11, 0.115], YEL = [0.5, 0.33, 0.02], BLK = [0.02, 0.02, 0.022], IRON = [0.045, 0.046, 0.052];
+    put(0, -2.32, 0, 44.6, 4.6, 40.6, STONE.map((v) => v * 0.7)); put(0, 0.0, 19.86, 44.6, 0.16, 0.9, STONE); // the edge stone
+    for (let i = -7; i <= 7; i++) for (let k = 0; k < 6; k++) put(i * 2.9 - 0.95 + k * 0.38, 0.2, 19.2, 0.382, 0.26, 0.3, k % 2 ? YEL : BLK);
+    for (const u of [-17.4, -8.7, 0, 8.7, 17.4]) { const p = at(u, 0, 18.3); cyl(b, p[0], p[1], p[2], 0.42, 0.42, 0.08, 14, IRON); cyl(b, p[0], p[1] + 0.08, p[2], 0.24, 0.2, 0.42, 14, IRON); cyl(b, p[0], p[1] + 0.5, p[2], 0.2, 0.36, 0.12, 14, IRON); cyl(b, p[0], p[1] + 0.62, p[2], 0.36, 0.3, 0.07, 14, YEL); }
+    // boxes: corrugated sides, a frame round every one, doors to the yard
+    const can = (u, t, f, col, turn, long = 6.06) => { const y = 1.33 + t * 2.62, C = Math.cos(turn), N = Math.sin(turn), q = (a, h, d, w, hh, dd, k, g = 0) => put(u + C * a - N * -d, y + h, f - N * a + C * d, w, hh, dd, k, g, turn), lo = col.map((v) => v * 0.62), hi = col.map((v) => v * 1.25); q(0, 0, 0, 2.34, 2.5, long - 0.1, col); for (const x of [-1.17, 1.17]) { for (const h of [-1.22, 1.22]) q(x, h, 0, 0.12, 0.14, long, hi); for (const d of [-long / 2 + 0.06, long / 2 - 0.06]) q(x, 0, d, 0.14, 2.56, 0.14, hi); for (let d = -long / 2 + 0.34; d < long / 2 - 0.2; d += 0.34) q(x, 0, d, 0.07, 2.3, 0.15, lo); } for (const d of [-long / 2, long / 2]) { for (const x of [-0.8, -0.3, 0.3, 0.8]) q(x, 0, d * 1.004, 0.05, 2.3, 0.05, hi); q(0, 0, d * 1.002, 0.03, 2.3, 0.04, lo); } };
+    const K = [[0.42, 0.075, 0.045], [0.05, 0.16, 0.26], [0.36, 0.22, 0.05], [0.06, 0.2, 0.15], [0.3, 0.3, 0.29], [0.44, 0.17, 0.05]];
+    [[-20, 12.5, 0, 3], [-17.4, 12.7, 0.02, 2], [-20.2, 5.8, 0.01, 2], [-19.6, -8, 0, 3], [20, 9.5, 0, 2], [20.2, 3.1, 0.015, 3], [19.8, -9, 0, 2]].forEach(([u, f, a, n], i) => { for (let t = 0; t < n; t++) can(u + (t ? 0.04 : 0), t, f, K[(i * 2 + t * 3) % 6], a); });
+    for (const u of [-13, 13]) { beam(b, ...at(u, 0, 18.6), ...at(u, 9, 18.6), 0.17, IRON); put(u, 0.3, 18.6, 0.6, 0.7, 0.6, YEL); beam(b, ...at(u - 0.9, 9, 18.5), ...at(u + 0.9, 9, 18.5), 0.12, IRON); for (const k of [-0.75, 0.75]) { put(u + k, 9.05, 18.2, 0.62, 0.14, 0.9, IRON); put(u + k, 8.96, 18.2, 0.5, 0.05, 0.76, rgb('#ffe0b4', 1), 0.55); } lights.push([...at(u, 8.9, 18.1), 4]); }
+  }
   // ---- the lookout: a rooftop car park with the whole bay in front of it
   {
     const { x, z, y, h } = LOOKOUT, b = S.at(x, z), c = Math.cos(h), s = Math.sin(h), at = (u, yy, f) => [x + c * u + s * f, y + yy, z + s * u - c * f];
@@ -227,6 +239,7 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
     for (const u of [-22, 22]) box(b, mat(...at(u, 0.5, 0), 0.3, 1.1, 40, h), [0.11, 0.11, 0.12]);
     box(b, mat(...at(0, 0.35, 20), 44, 0.8, 0.3, h), [0.11, 0.11, 0.12]); box(b, mat(...at(0, 1.1, 20), 44, 0.08, 0.08, h), [0.2, 0.2, 0.22]);
     for (const u of [-15, 15]) { beam(b, ...at(u, 0, 18), ...at(u, 6, 18), 0.14, [0.05, 0.05, 0.06]); box(b, mat(...at(u, 6, 17.4), 0.9, 0.08, 1.2, h), rgb('#ffd3a0', 0.9), 0.4); lights.push([...at(u, 5.9, 17.4), 4]); }
+    quay(b, LOOKOUT.stage);
     for (let k = 0; k < 2; k++) { const p = at(-19 + k * 1.3, 1, -14); panel(G.at(x, z), atlas.uv[`vend${k}`], ...at(-19 + k * 1.3, 1.02, -13.55), 1.1, 1.95, h + Math.PI, 1.1); box(b, mat(...p, 1.1, 1.95, 0.8, h), [0.12, 0.12, 0.12]); }
   }
 

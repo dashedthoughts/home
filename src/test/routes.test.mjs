@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 const ink = () => new Proxy({ measureText: (s) => ({ width: s.length * 10 }) }, { get: (t, k) => t[k] ?? (() => {}), set: (t, k, v) => ((t[k] = v), true) });
 globalThis.document = { createElement: () => ({ getContext: ink, width: 0, height: 0 }) }; globalThis.window ||= globalThis;
 import { createSim, STEP } from '../src/game/sim.js';
-import { ROUTES, GATES, KINDS, CLEAR, planOf, routesOf, raced } from '../src/game/track/routes.js';
+import { ROUTES, GATES, KINDS, planOf, routesOf, raced } from '../src/game/track/routes.js';
 import { RIVALS, MODES, keyOf } from '../src/game/config.js';
+import { LATE } from '../src/game/duel.js';
 import { routeArt, art, roads } from '../src/game/map.js';
 import { driver } from './hands.mjs';
 import { sheet, boardsOf } from '../src/game/render/races.js';
@@ -30,7 +31,7 @@ for (const a of shape) for (const b of shape) if (a.id < b.id && a.kind === b.ki
       for (const [n, w, h] of list) { const [x, y] = at[n]; assert.ok(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= H, `${id}: ${n} is off the sheet`); for (const [m, u, v] of list) if (m !== n) { const [p, q] = at[m]; assert.ok(x + w <= p || p + u <= x || y + h <= q || q + v <= y, `${id}: ${n} lies over ${m}`); } } }
   });
   check('old races and old records are where they were', () => {
-    assert.equal(keyOf('race', { map: 'kite', car: 'wedge' }), 'rl:race'); assert.equal(keyOf('lap', { map: 'tokyo', car: 'wedge' }), 'rl:lap:tokyo:wedge'); assert.equal(keyOf('race', { map: 'suzuka', car: 'wedge', route: null }), 'rl:race:suzuka');
+    assert.equal(keyOf('race', { map: 'kite', car: 'wedge' }), 'rl:race@2'); assert.equal(keyOf('lap', { map: 'tokyo', car: 'wedge' }), 'rl:lap@2:tokyo:wedge'); assert.equal(keyOf('race', { map: 'suzuka', car: 'wedge', route: null }), 'rl:race@2:suzuka');
     for (const map in T.MAPS) for (const route of [undefined, null, map, 'nonsense', 'hill-climb']) { if (route === 'hill-climb' && map === 'pass') continue; const r = raced('race', map, route); assert.ok(r.full && r.id === map); T.useMap(map); const S = createSim({ mode: 'play', seed: 1, config: { mode: 'race', map, route } }).S; assert.ok(!S.route && !S.goal && !S.duel); assert.equal(S.laps, MODES.race.laps); assert.equal(S.len, T.LAP_LENGTH); assert.equal(S.end, 2 * T.LAP_LENGTH); assert.equal(S.sectors, T.SECTORS); }
     for (const mode of ['roam', 'zen', 'free']) assert.equal(raced(mode, 'tokyo', 'ginza-drop'), null); assert.ok(raced('trial', 'tokyo', 'bayshore').full, 'nobody to beat on the clock there'); T.useMap('tokyo');
   });
@@ -51,9 +52,14 @@ for (const a of shape) for (const b of shape) if (a.id < b.id && a.kind === b.ki
     }
     for (const map in T.MAPS) { const A = art(map); assert.equal(A.RACES.length, routesOf(map).length); assert.ok(roads(map).length >= 3); const G = GATES[map]; for (const a of G) for (const b of G) if (a !== b) assert.ok(Math.abs(T.getMap(map).main.L && ((a.s - b.s + 1.5 * T.getMap(map).main.L) % T.getMap(map).main.L) - T.getMap(map).main.L / 2) > a.r + b.r, `${a.route} and ${b.route} share a stopping place`); }
   });
-  check('a duel ends at a clear gap, by either car, and the page can say which', () => {
-    const r = ROUTES.find((q) => q.kind === 'duel'); assert.equal(CLEAR, 100); assert.ok(r.line.includes('100 m'));
-    for (const win of [true, false]) { const g = start(r, { foe: 0 }), R = g.S.rivals[0]; assert.equal(g.S.rivals.length, 1); assert.equal(g.S.field, 2); let t = 0; while (g.S.count > 0 || g.S.raceT < 5) { g.sim.input.up = true; g.S.x = 0; g.S.B.phi = 0; g.sim.step(STEP); if ((t += STEP) > 20) break; } R.d = g.S.d + (win ? -101 : 101); g.sim.step(STEP); g.sim.step(STEP); const e = g.of('complete')[0]; assert.ok(e && e.duel.clear && e.reason === 'finish'); assert.equal(e.pos, win ? 1 : 2); assert.equal(e.standings.length, 2); }
+  check('a duel is won at the gate and nowhere else: a long lead ends nothing, and nobody waits all night', () => { // it once ended 100 m clear, anywhere on the road, with no line in sight
+    for (const r of ROUTES.filter((q) => q.kind === 'duel')) for (const win of [true, false]) {
+      const g = start(r, { foe: 0 }), { S } = g, R = S.rivals[0]; assert.equal(S.rivals.length, 1); assert.equal(S.field, 2); assert.equal(S.d, R.d, 'level at the lights'); assert.ok(Math.abs(S.x - R.x) > 3);
+      let t = 0; while (S.count > 0 || S.raceT < 5) { g.sim.input.up = true; S.x = 0; S.B.phi = 0; g.sim.step(STEP); if ((t += STEP) > 20) break; } R.d = S.d + (win ? -300 : 300); for (let i = 0; i < 10; i++) g.sim.step(STEP); assert.ok(!g.of('complete').length, 'over before the line'); assert.ok(Math.abs(S.duel.gap) > 250 && S.duel.left > 500);
+      if (win) S.d = S.end - 1, S.B.V = 30, S.B.phi = 0, S.x = 0; else R.d = S.end - 5, R.V = 40; for (t = 0; t < LATE + 3 && !g.of('complete').length; t += STEP) { g.sim.input.up = win; g.sim.input.down = !win && S.B.V > 5; if (win) S.x = S.B.phi = 0; g.sim.step(STEP); }
+      const e = g.of('complete')[0]; assert.ok(e && e.reason === 'finish', r.id); assert.equal(e.pos, win ? 1 : 2); assert.equal(!!e.duel.late, !win); assert.equal(e.standings.length, 2); if (!win) assert.equal(g.of('duel-home').length, 1);
+    }
+    const r = ROUTES.find((q) => q.kind === 'duel');
     const who = [0, 1, 2].map((foe) => start(r, { foe }).S.rivals[0].name); assert.equal(new Set(who).size, 3); assert.equal(who[2], RIVALS[0].name, 'the best one last');
   });
   check('the clock alone: a sprint starts rolling, has splits and a ghost to race', () => {
@@ -66,12 +72,12 @@ function P(S) { return T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {}); }
 // ---- every race, driven to its end
 for (const r of only ? ROUTES.filter((q) => only.includes(q.id)) : short) check(`${r.name}: finished at every level, and it is a race`, () => {
   const pos = []; for (const difficulty of ['chill', 'street', 'redline']) for (const foe of r.kind === 'duel' ? [0, 1, 2] : [0]) {
-    const { end, S, sim, of } = race(r, { difficulty, foe }), clear = end.duel?.clear; pos.push(end.pos); assert.equal(end.reason, 'finish', difficulty); assert.equal(end.field, r.kind === 'duel' ? 2 : 4); assert.ok(of('recover').length < 2 && S.hp > 0.4, `${difficulty}: ${of('recover').length} resets, ${S.hp} left`);
-    if (!clear) assert.ok(end.time >= 60 && end.time <= 200, `${difficulty}: ${end.time.toFixed(1)} s`);
+    const { end, S, sim, of } = race(r, { difficulty, foe }), late = end.duel?.late; pos.push(end.pos); assert.equal(end.reason, 'finish', difficulty); assert.equal(end.field, r.kind === 'duel' ? 2 : 4); assert.ok(of('recover').length < 2 && S.hp > 0.4, `${difficulty}: ${of('recover').length} resets, ${S.hp} left`);
+    assert.ok(!late, `${difficulty}: still on the road when they shut it`); assert.ok(end.time >= (r.kind === 'duel' ? 25 : 60) && end.time <= 200, `${difficulty}: ${end.time.toFixed(1)} s`);
     if (end.value || r.field === 1) { assert.equal(S.rivals.length, 0); assert.equal(end.standings.length, 4); assert.ok(end.value > 0, 'nothing scored'); const lo = end.standings.filter((q) => !q.you).pop().value; assert.ok(end.value > lo * 0.55, `${difficulty}: ${end.value} against ${lo}`); say(r.id, difficulty, end.pos, end.value, end.standings.map((q) => q.value).join(' ')); continue; }
-    say(r.id, difficulty, foe, `P${end.pos} ${end.time.toFixed(1)} s`, clear ? `clear by ${end.duel.gap.toFixed(0)} m` : end.standings.map((q) => `${q.name[0]}${q.home.toFixed(1)}`).join(' '));
-    if (!clear) { const T0 = end.standings.map((q) => q.home); assert.ok(T0.every((q) => q > 0)); assert.ok(Math.max(...T0) - Math.min(...T0) < Math.min(...T0) * 0.32, `${difficulty}: spread out over ${(Math.max(...T0) - Math.min(...T0)).toFixed(0)} s`); assert.equal(end.splits.length, S.laps); }
-    for (let t = 0; t < 30 && S.rivals.some((q) => !q.home); t += STEP) sim.step(STEP); if (!clear) assert.ok(S.rivals.every((q) => q.home), `${difficulty}: a rival never got home`);
+    say(r.id, difficulty, foe, `P${end.pos} ${end.time.toFixed(1)} s`, end.standings.map((q) => `${q.name[0]}${q.home.toFixed(1)}`).join(' '));
+    { const T0 = end.standings.map((q) => q.home); assert.ok(T0.every((q) => q > 0)); assert.ok(Math.max(...T0) - Math.min(...T0) < Math.min(...T0) * 0.32, `${difficulty}: spread out over ${(Math.max(...T0) - Math.min(...T0)).toFixed(0)} s`); assert.equal(end.splits.length, S.laps); }
+    for (let t = 0; t < 30 && S.rivals.some((q) => !q.home); t += STEP) sim.step(STEP); assert.ok(S.rivals.every((q) => q.home), `${difficulty}: a rival never got home`);
   }
   if (r.kind !== 'speed' && r.kind !== 'drift') { const won = [3, 4, 5, 6, 7].map((seed) => race(r, { difficulty: 'chill', seed }).end.pos); say(r.id, 'easy, five times', won.join(' ')); assert.ok(won.filter((q) => q === 1).length >= 3, `too hard for somebody who is new to it: ${won}`); } // one run is luck: plain hands win most of five assert.ok(pos.slice(-pos.length / 3).some((q) => q > 1), 'the hardest level asks nothing');
 });
