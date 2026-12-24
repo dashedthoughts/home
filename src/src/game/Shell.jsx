@@ -4,11 +4,11 @@ import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
-import { art, routeArt, spot, placeOn } from './map.js';
+import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, ROAM } from './story.js';
-import { RaceMenu, RouteMap, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
+import { RaceMenu, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { planOf } from './track/routes.js';
-import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, setBestBy } from '../lib/store.js';
+import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, oldTimes, setBestBy } from '../lib/store.js';
 import { useTitle } from '../lib/title.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
@@ -51,13 +51,14 @@ function Seg({ label, value, options, onChange, wide }) {
 const Switch = ({ label, checked, onChange }) => <label className="rl-switch"><span>{label}</span><input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} /><i aria-hidden="true" /></label>;
 
 // ---------------------------------------------------------------- the loop, drawn
-function CircuitMap({ id, names, children, className = '' }) {
-  const { name, VIEW, LOOP, CUTS, PARTS } = art(id);
+const Loop = ({ LOOP, CUTS, PARTS }) => <><path className="rl-map__case" d={LOOP} />{CUTS.map((c) => <path key={c.id} className="rl-map__cut" d={c.d} />)}{PARTS.map((p, i) => <path key={i} className="rl-map__part" d={p.d} style={{ stroke: p.color }} />)}</>;
+function CircuitMap({ id, children, className = '' }) {
+  const { name, VIEW, LOOP, CUTS } = art(id);
   return (
     <svg className={`rl-map ${className}`} viewBox={VIEW} role="img" aria-label={`Map of the ${name}`}>
       <path className="rl-map__case" d={LOOP} />
       {CUTS.map((c) => <path key={c.id} className="rl-map__cut" d={c.d} />)}
-      {names ? PARTS.map((p, i) => <path key={i} className="rl-map__part" d={p.d} style={{ stroke: p.color }} />) : <path className="rl-map__line" d={LOOP} />}
+      <path className="rl-map__line" d={LOOP} />
       {children}
     </svg>
   );
@@ -67,7 +68,7 @@ function CircuitMap({ id, names, children, className = '' }) {
 function drive(t, put, cls, metric) {
   const R = t.sprint, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? `${Math.max(0, Math.round(R.left / 10) * 10)} m` : Z ? Z.pts.toLocaleString('en-GB') : '';
   put('lap', R ? `Against ${cap(R.who)}` : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
-  put('gap', R ? `${Math.abs(Math.round(R.lead))} m ${R.lead >= 0 ? 'ahead' : 'behind'}` : Z && Z.best ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
+  put('gap', R ? `${Math.abs(Math.round(R.lead))} m ${R.lead >= 0 ? 'ahead' : 'behind'}` : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
   const P = t.prompt, ask = t.over || t.done ? '' : t.meet ? fill(ROAM.race, { who: cap(t.meet.who) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
   cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !t.meet && !!P?.slow); }
 }
@@ -165,6 +166,7 @@ export default function Shell() {
   useEffect(() => setBench(false), [phase]);
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
+  const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
   const [panel, setPanel] = useState(null); // free drive: 'map' | 'garage' | 'photo' over the road, 'map' in the garage too
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
@@ -283,12 +285,13 @@ export default function Shell() {
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
+    if (stale) setBestBy('rl:figures', 1);
     if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
     if (way && c.mode === 'race') say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, GOAL[way.kind].replace('{n}', way.laps), '', 3600);
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
     document.activeElement?.blur?.();
   }, [say, touch, update, diary, songs, song]);
-  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 120); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
+  useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
   /** the car on the map of everything. In a tunnel between two maps: how far along it */
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
   const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
@@ -332,7 +335,7 @@ export default function Shell() {
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
   const roam = cfg.mode === 'roam', hold = useMemo(() => holder(input), [input]), from = roam ? pickOf(cfg.start) : null, start = from ? placeOn(from.map, from.s) : placeOn(cfg.map, art(cfg.map).home);
-  const car = CARS[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
+  const car = CARS[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), flat = plan(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
   const ofSplit = (i) => { const a = final.splitsOf; return a[i] - (i ? a[i - 1] : 0); }, ofPrev = (i) => { const a = final.prev.splits; return a[i] - (i ? a[i - 1] : 0); };
 
   const options = (
@@ -350,7 +353,7 @@ export default function Shell() {
       <label className="rl-range"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value={cfg.volume} onChange={(e) => update({ volume: +e.target.value })} /></label>
       <div className="rl-switches">
         <Switch label="Steering help" checked={cfg.assist == null ? touch : cfg.assist} onChange={(v) => update({ assist: v })} />
-        <p className="rl-note">On: a light second hand follows the lane and catches slides. You still steer and brake. Off: nothing touches the wheel but you.</p>
+        <p className="rl-note">On: a light second hand follows the lane, catches slides and eases the engine when the back wheels spin. You still steer and brake. Off: nothing touches the car but you.</p>
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
@@ -388,7 +391,7 @@ export default function Shell() {
       {phase === 'race' && how >= 0 && !paused && <div className="rl-how" key={how}><div className="rl-how__dots">{HOW.map((_, i) => <i key={i} className={i < how ? 'done' : i === how ? 'on' : ''} />)}</div>{touch ? <b>{HOW[how].touch}</b> : <><kbd>{HOW[how].keys}</kbd><b>{HOW[how].text}</b></>}</div>}
 
       <div className={`rl-still ${ready ? 'gone' : ''}`} style={{ backgroundImage: `url(./media/redline/${mapOf(cfg.map)}.webp?2)` }} aria-hidden="true" />
-      {(!ready || laying) && <div className={`rl-load ${laying ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
+      {(!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade">‹ Back to arcade</Link><Link to="/">Portfolio</Link></header>
@@ -397,19 +400,23 @@ export default function Shell() {
             <p className="rl-story">{roam ? ROAM.title : STORY.title}</p>
             {carsRow}
             <div className="rl-about">
-              <p><b>{car.kind}</b>{car.blurb}</p>
-              <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /></div>)}</dl>
+              <p><b>{car.kind}<i>{car.papers[0]} PS, {car.papers[1].toLocaleString('en-GB')} kg</i></b>{car.blurb}</p>
+              <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /><span>{{ SPEED: `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, LAUNCH: `${car.papers[2].toFixed(1)} s`, GRIP: `${car.papers[4].toFixed(2)} g` }[k]}</span></div>)}</dl>
             </div>
+            {stale && <p className="rl-note rl-stale">{STORY.stale}</p>}
             {paintsRow}
             <div className="rl-maps" role="radiogroup" aria-label="Map">
               {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
             </div>
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).filter(([, m]) => !m.hidden).map(([k, m]) => [k, m.name])} onChange={(v) => update({ mode: v })} />
             {roam ? <button type="button" className="rl-from" onClick={toggleMap}><span>Start at</span><b>{district(start.name)}</b><em>Pick on the map</em></button> : race ? <button type="button" className="rl-from" onClick={() => { setMore(false); setBench(false); setPanel('races'); live.current.panel = 'races'; }}><span>{cfg.mode === 'trial' ? 'Drive' : 'Race'}</span><b>{race.name}</b><em>Pick a race</em></button> : <p className="rl-mode">{MODES[cfg.mode].blurb}</p>}
-            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => begin()} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<Link className="rl-btn" to="/arcade">Arcade</Link></div>
+            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => (want && ready ? eng()?.stocking(true, true) : begin())} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<Link className="rl-btn" to="/arcade">Arcade</Link></div>
           </section>
           <aside className="rl-loop">
-            {way ? <RouteMap route={way} whole /> : <CircuitMap id={cfg.map} names>{loop.LABELS.map(([t, x, y, a]) => <text key={t} x={x} y={y} textAnchor={a}>{t}</text>)}{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</CircuitMap>}
+            <svg className="rl-map rl-plan" style={{ '--s': flat.k.toFixed(4) }} viewBox={`0 0 ${flat.W} ${flat.H}`} role="img" aria-label={`Map of the ${loop.name}`}>
+              <g transform={flat.move}>{way ? <RouteLines route={way} /> : <><Loop {...loop} />{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</>}</g>
+              {!way && flat.NAMES.map(([t, x, y]) => <text key={t} x={x} y={y}>{t}</text>)}
+            </svg>
             {way ? <p><b>{way.name}</b><span>{about(way)}</span><span>{bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
           </aside>
         </div>
