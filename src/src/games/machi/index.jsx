@@ -5,7 +5,8 @@ import { BLOCKS, PALETTE_ORDER } from './core/blocks.js';
 import { KANA } from './core/glyphs.js';
 import { TEMPLATES } from './core/starters.js';
 import { REQUESTS, RESIDENTS } from './core/requests.js';
-import { stampThumb, worldThumb, portrait } from './thumbs.js';
+import { stampThumb, worldThumb } from './thumbs.js';
+import { portrait } from './render/portraits.js';
 import { postcard } from './postcard.js';
 import GameBar from '../../components/GameBar.jsx';
 import TurnHint from '../../components/TurnHint.jsx';
@@ -161,7 +162,7 @@ function ShowLine({ g, ui }) {
   return s.k ? (
     <button type="button" key="news" className="m-line m-line--news" aria-live="polite" onClick={() => g.nudge()}><p>{s.text}</p><Lanterns n={s.n} fresh /></button>
   ) : (
-    <button type="button" key="thanks" className="m-line" aria-live="polite" onClick={() => g.nudge()}><img src={portrait(s.who, R.look)} alt="" /><p><b>{R.name}</b>{s.text}</p></button>
+    <button type="button" key="thanks" className="m-line" aria-live="polite" onClick={() => g.nudge()}><img src={portrait(s.who)} alt="" /><p><b>{R.name}</b>{s.text}</p></button>
   );
 }
 
@@ -172,7 +173,7 @@ function Favour({ g, ui }) {
     const R = RESIDENTS[done.who];
     return (
       <section className="m-say m-say--fin" aria-live="polite">
-        <img className="m-say__face" src={portrait(done.who, R.look)} alt="" />
+        <img className="m-say__face" src={portrait(done.who)} alt="" />
         <div className="m-say__body">
           <small><b>{R.name}</b><Lanterns n={done.n} /></small>
           <p>All twelve lanterns, and every window on the street. That was you.</p>
@@ -188,17 +189,17 @@ function Favour({ g, ui }) {
   const R = RESIDENTS[r.who], n = Math.min(r.need, ui.reqProgress || 0);
   if (ui.doing === r.id) return (
     <section className="m-job" aria-label="Favour in hand">
-      <img src={portrait(r.who, R.look)} alt="" />
+      <img src={portrait(r.who)} alt="" />
       <div><b>{r.title}</b><span>{r.how[g.touch ? 1 : 0]}</span></div>
       {!r.photo && !r.walk && <i className="m-job__n" role="progressbar" aria-valuemin={0} aria-valuemax={r.need} aria-valuenow={n}><u style={{ width: `${n / r.need * 100}%` }} /><span>{n}/{r.need}</span></i>}
       {!r.walk && <button type="button" className="m-job__b" onClick={() => g.requestAction('do')} aria-label="Show me where">Show me</button>}
     </section>
   );
-  if (!g.req.open) return <button type="button" className="m-chipreq" onClick={() => g.requestAction('open')}><img src={portrait(r.who, R.look)} alt="" /><span><b>{R.name}</b> has a favour to ask</span></button>;
+  if (!g.req.open) return <button type="button" className="m-chipreq" onClick={() => g.requestAction('open')}><img src={portrait(r.who)} alt="" /><span><b>{R.name}</b> has a favour to ask</span></button>;
   if (ui.mode === 'walk' && g.touch) return null;
   return (
     <section className="m-say" aria-label={`${R.name} asks`} aria-live="polite">
-      <img className="m-say__face" src={portrait(r.who, R.look)} alt="" />
+      <img className="m-say__face" src={portrait(r.who)} alt="" />
       <div className="m-say__body">
         <small><b>{R.name}</b><span>{R.job}</span><Lanterns n={g.req.done.length} /></small>
         <p>{r.text}</p>
