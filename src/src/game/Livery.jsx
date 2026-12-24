@@ -24,7 +24,7 @@ export default function LiveryRow({ cfg, unlocks, onPick }) {
       <div ref={row} role="radiogroup" aria-label="Livery" onKeyDown={key}>
         {ALL.map((w) => { const s = isShut(w, unlocks), on = w.id === now.id; return <button key={w.id} data-w={w.id} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} aria-label={s ? `${w.name}, locked. ${w.how}` : w.name} title={`${w.name}${s ? `. ${w.how}` : ''}${w.best ? `. Drawn for the ${CARS[w.best].name}` : ''}`} aria-disabled={s || undefined} className={`${s ? 'shut' : ''}${w.best === cfg.car ? ' best' : ''}`} style={{ '--a': paint.body, '--b': paint.stripe }} onClick={() => pick(w)}>{w.id ? <canvas data-id={w.id} width={W} height={H} aria-hidden="true" /> : <i aria-hidden="true" />}</button>; })}
       </div>
-      <p aria-live="polite"><b>{shown.name}</b> {shut ? `${shown.how} to open it.` : shown.note}{!shut && shown.best === cfg.car && <i> Drawn for this car.</i>}</p>
+      <p aria-live="polite"><b>{shown.name}</b> <span className={shut ? 'how' : ''}>{shut ? `${shown.how} to open it.` : shown.note}</span>{!shut && shown.best === cfg.car && <i> Drawn for this car.</i>}</p>
     </div>
   );
 }

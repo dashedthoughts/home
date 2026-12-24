@@ -364,6 +364,8 @@
   .rl-paints { flex-wrap: nowrap; gap: 5px; padding: 0 5px; } .rl-paints button { width: auto; flex: 0 1 32px; min-width: 0; height: auto; aspect-ratio: 1; } .rl-paints > span { display: none; }
   .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; }
   .rl-wraps p { position: absolute; top: 3px; right: 0; width: calc(100% - 200px); margin: 0; font-size: .88rem; line-height: 1.15; text-align: right; } .rl-wraps b { margin: 0; } /* beside the name of the game: there is no line to spare below */
+  .rl-wraps p span:not(.how) { display: none; } /* one line: the name. The picture is on the car already */
+  .rl-stop .rl-wraps p span { display: inline; }
   .rl-stop .rl-wraps p { position: static; width: auto; margin-top: 5px; text-align: left; }
   .rl-maps { grid-template-columns: repeat(4, auto); gap: 6px; } .rl-maps button { display: block; min-height: 38px; padding: 5px 8px; text-align: center; } .rl-maps .rl-map { display: none; } .rl-maps b { font-size: .95rem; white-space: nowrap; } .rl-maps i { display: none; }
   .rl-mode { margin-top: -2px; font-size: .92rem; }
