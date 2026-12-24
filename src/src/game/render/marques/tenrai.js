@@ -122,8 +122,8 @@ export const tenrai = {
     if (hi) { const k = S.part(T, (q) => black(q) - 0.007); T = k.out; put(yield* S.take(k.in, { own: own(nTop), sink: 0.002 }), RUBBER); } // a hair of shade all round it
     // lamps lie across the shoulder, so both lists are cut
     // near, a lamp is a HOLE: a shut line, and nets of points close it (tenrai-lamp.js). Far off it is a shallow dark tray with the same parts lying flat over it
-    for (const cutX of [cutT, cutW]) { const L = cutX((q, a, b) => (b < 1 ? 0.2 : LAMP(q[0], q[2]) - (hi ? 0.0012 : 0))).in; if (!hi) { put(yield* S.take(L, { own: skinN, sink: 0.012 }), RUBBER); continue; }
-      const r = S.part(L, (q) => LAMP(q[0], q[2]) + 0.003); put(yield* S.take(r.out, { own: skinN, sink: 0.0015 }), RUBBER); } // the hole; the lamp's own nets close it
+    for (const cutX of [cutT, cutW]) { const L = cutX((q, a, b) => (b < 1 ? 0.2 : LAMP(q[0], q[2]) - (hi ? 0.0012 : 0))).in; if (!hi) { put(yield* S.take(L, { own: skinN, sink: mid ? 0.026 : 0.032 }), RUBBER); continue; }
+      const r = S.part(L, (q) => LAMP(q[0], q[2]) + 0.001); put(yield* S.take(r.out, { own: skinN, sink: 0.0015 }), RUBBER); } // the hole; the lamp's own nets close it
     { const k = cutT((q) => (q[2] > -1.4 ? 0.2 : VENT(q[0], q[2]))), low_ = (g) => (p, t) => { const q = hull(p, t); return [q[0], q[1] - g(q[2]), q[2]]; }, f = low_(rampDeep), wet = (z) => rampDeep(z) + 1.3 * gutter(z), d = S.part(k.in, (q) => q[2] - RAMP - 0.3 * q[0] ** 2), e = S.part(d.out, (q) => q[0] - ventEdge(q[2]) + gutter(q[2]));
       put(yield* S.take(e.in, { f }), PAINT); put(yield* S.take(e.out, { f: low_(wet) }), RUBBER); put(S.fold(e.seam, (q) => [0, -1.3 * gutter(q[2]) - 0.001, 0], 0, f), PAINT);
       const nose_ = [], side_ = [], back_ = []; for (const s of k.seam) { const z = S.p[s[0]][2]; (z > -1.505 ? back_ : z > RAMP ? side_ : nose_).push(s); } put(S.fold(nose_, () => [0, -0.011, 0.002]), PAINT); put(S.fold(nose_, (q) => [0, -0.17, q[2] < -1.94 ? -0.07 : 0], 0.06), RUBBER); put(S.fold(side_, (q) => [0, -min(0.011, wet(q[2])), 0]), PAINT); put(S.fold(side_, (q) => [0, -wet(q[2]) - 0.001, 0], 0.2), RUBBER);
@@ -144,11 +144,11 @@ export const tenrai = {
         if (hi) { for (const k of Object.keys(NET)) net(k); const ring = frame(EYE.ring, EYE.w), eye = frame(EYE.lens, EYE.w), o = { n: 28 };
           lathe(m, ring, [[0.043, -0.003], [0.0405, 0], [0.036, -0.0025]], DRL + 0.305, o); lathe(m, ring, [[0.036, -0.0025], [0.029, -0.0035]], RUBBER, o); // the dark ring
           const st = m.c; lathe(m, eye, [[0.0315, -0.002], [0.0285, 0.002], [0.018, 0.0085], [0.0004, 0.0115]], HEAD, o); // the glass: a round dome, darker at its rim and brightest where the light gathers
-          for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI * 2, k = 0.5 + 0.5 * cos(a - 0.7); [0.28 - 0.05 * k, 0.215 - 0.06 * k, 0.17 - 0.09 * k, 0.08].forEach((v, j) => (m.s[st + i * 4 + j] = HEAD + v)); } }
-        else { const few = (a, b) => (mid ? a : b), [x, , z] = EYE.lens; net('BOWL', few([0, 4, 9, 14, 19, 24, 30], [0, 10, 20, 30]), few([0, 3, 6, 9], [0, 9]), 0.002); net('CUP', few([0, 3, 7, 10, 13], [0, 6, 13]), few([0, 3, 5, 8], [0, 8]), 0.0005); if (mid) net('END', [0, 3], [0, 3, 6, 9], 0.002);
-          for (let i = 0; i < 6; i++) if (mid || i & 1) net('STEP' + i, [0, i ? 2 : 7], [0, 9], 0.0005); if (mid) net('LAMP5', [0, 4], [0, 3], 0.0005);
+          for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI * 2, k = 0.5 + 0.5 * cos(a - 0.7); [0.28 - 0.05 * k, 0.2 - 0.06 * k, 0.14 - 0.08 * k, 0.03].forEach((v, j) => (m.s[st + i * 4 + j] = HEAD + v)); } }
+        else { const few = (a, b) => (mid ? a : b), [x, , z] = EYE.lens; net('BOWL', few([0, 4, 9, 14, 19, 24, 29], [0, 7, 14, 21, 29]), few([0, 3, 6, 9], [0, 9]), 0.005); net('CUP', few([0, 3, 7, 10, 13], [0, 6, 13]), few([1, 2, 5, 7], [1, 7]), -0.001); net('LIP', few([0, 2, 4, 6, 8], [0, 4, 8]), [0, 2], 0.005); net('END', [0, 1], few([0, 1, 2, 3, 4, 5], [0, 5]), 0.005);
+          for (let i = 0; i < 6; i++) net('STEP' + i, [0, i ? 2 : 7], [0, 9], -0.0015); net('LAMP5', [0, 4], [0, 3], -0.0015);
           lathe(m, frame([x, height(x, z) + 0.003, z], [0.15, 0.8, -0.5]), [[0.042, -0.002], [0.032, 0]], RUBBER, { n: few(12, 6) }); lathe(m, frame([x, height(x, z) + 0.004, z], [0.15, 0.8, -0.5]), [[0.032, 0], [0.0005, 0.004]], HEAD + 0.12, { n: few(12, 6) });
-          net('BAR', few([0, 6, 13, 19, 26, 32, 39, 45, 51], [0, 17, 34, 51]), [0, 1], 0.0005); } }); } yield;
+          net('BAR', few([0, 6, 13, 19, 26, 32, 39, 45, 51], [0, 17, 34, 51]), [0, 1], -0.001); } }); } yield;
     // ---------------------------------------------------------------- behind the openings, and under the car
     const n = (a, b) => (hi ? a : b), P = (x) => { let a = 0, b = END / 2; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; if (plan(q)[0] < x) a = q; else b = q; } return (a + b) / 2; }, Q = (x) => { let a = END / 2, b = END; for (let i = 0; i < 22; i++) { const q = (a + b) / 2; if (plan(q)[0] > x) a = q; else b = q; } return (a + b) / 2; };
     const off = (p, d, y) => { const e = at(clamp(p, 0, END)); return [max(0, e.x - e.nx * d), y, e.z - e.nz * d]; };
@@ -222,7 +222,7 @@ export const tenrai = {
     { const [, ay, az] = tenrai.wing.at, w = PANEL[0] - 0.006, zE = (x) => { const e = at(Q(max(0.001, abs(x)))); return e.z + 0.012; }, z0 = PANEL[1] + 0.005, f = (x, t, lo) => { const X = x * w, z = mix(z0, zE(X), t), y = height(X, min(z, 2.29)) + 0.004 + 0.012 * ss(0.6, 1, t); return [X, y - (lo ? 0.02 * (1 - 0.7 * t) * min(1, t * 8 + 0.15) : 0) - ay, z - az]; }, xs = lin(-1, 1, n(23, 9)), tt = lin(0, 1, n(9, 4));
       aero.surf((x, t) => f(x, t, 0), xs, tt, PAINT); aero.surf((x, t) => f(x, t, 1), xs, n([0, 0.12, 0.5, 1], tt), PAINT); aero.surf((x, t) => { const p = f(x * 0.965, mix(0.17, 0.87, t), 1); return [p[0], p[1] - 0.0015, p[2]]; }, xs, n([0, 0.33, 0.67, 1], [0, 1]), TRIM); /* carbon under it, framed in paint: under the brakes this is the side that shows */ for (const t of [0, 1]) aero.surf((x, k) => { const a = f(x, t, 0), b = f(x, t, 1); return [a[0], mix(a[1], b[1], k), a[2]]; }, xs, [0, 1], PAINT); for (const x of [-1, 1]) aero.surf((t, k) => { const a = f(x, t, 0), b = f(x, t, 1); return [a[0], mix(a[1], b[1], k), a[2]]; }, tt, [0, 1], PAINT);
       (hi ? stay : aero).mirrorX(() => { (hi ? stay : aero).box(0.34, -0.115, -0.005, 0.018, 0.21, 0.075, TRIM); }); if (hi) m.mirrorX(() => m.box(0.34, height(0.34, 2.14) - 0.034, 2.145, 0.046, 0.022, 0.115, TRIM, { taper: 0.8 })); }
-    lamps.head.push([0.69, 0.56, -1.86]); lamps.halo = 0.5; { const [a, b] = lamps.pipe; lamps.pipe = [a, [-a[0], a[1], a[2]], b, [-b[0], b[1], b[2]]].filter(Boolean).slice(0, 2); }
+    lamps.head.push([EYE.lens[0], EYE.lens[1] + 0.005, EYE.lens[2] - 0.01]); lamps.halo = 0.5; { const [a, b] = lamps.pipe; lamps.pipe = [a, [-a[0], a[1], a[2]], b, [-b[0], b[1], b[2]]].filter(Boolean).slice(0, 2); }
   },
 };
 
