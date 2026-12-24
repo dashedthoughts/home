@@ -348,7 +348,7 @@ export const SPECS = {
 /** q 0..1 = how fine. driver = someone in the seat */
 export function buildCar(spec, q = 1, o) { const w = carSteps(spec, q, o); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
 /** the same, a panel at a time: call next() while there is time. The last one has the car */
-function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}) {
+export function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}) {
   const S = spec, jobs = [], m = new Mesh(), g = new Mesh(), Z0 = -S.L / 2, Z1 = S.L / 2, hi = q > 0.7, mid = q > 0.35; m.fine = hi; m.jobs = g.jobs = jobs;
   if (S.body) return yield* ownBody(S, q, { driver }); // a car that brings its own skin
   const AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], aR = AX[1][2], tw = [S.tw, S.twR || S.tw], own = !!S.faces, bare = S.skin === false, sz = S.sz || 0; // each axle: z, tyre radius, arch radius
