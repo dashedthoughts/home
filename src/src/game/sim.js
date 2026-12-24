@@ -41,7 +41,7 @@ function profile(car) {
   return (set[`${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`] ||= speedProfile({ lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }));
 }
 /** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
-const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, grip: you.grip * (you.lock > 1 ? 0.88 : 1), cd: 0 }); // against a car set up to slide they leave more in hand: its grip is there only for as long as it is not sliding
+const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, wide: of.wide, grip: you.grip * (you.lock > 1 ? 0.88 : 1), cd: 0 }); // against a car set up to slide they leave more in hand: its grip is there only for as long as it is not sliding
 const LANES4 = [-0.75, -0.25, 0.25, 0.75];
 export const SIZES = { truck: [2.5, 7.7, 5.5], bus: [2.55, 9, 6.5], van: [2.05, 5.1, 1.7], sedan: [1.9, 4.9, 1.1], hatch: [1.85, 4.2, 0.9] }; // width, length and weight, as they are drawn
 
@@ -299,9 +299,10 @@ export function createSim(opts = {}) {
     R.V = Math.max(0, R.V + clamp(a, -stopAt(spec) * 1.1 * Math.max(0.3, left) * dt, Math.max(0.4, pullAt(spec, R.V) + (R.boost > 0 ? 7 : 0) + 2 * R.tow) * dt));
     const latA = Q.k * R.V * R.V; R.vx += (tyres - road) * Math.min(1, R.V / 6) * dt + (R.V < 6 ? clamp(wv - R.vx, -8 * dt, 8 * dt) : 0);
     R.x += R.vx * dt;
-    const edge = Q.bl + 0.3 - across(R) / 2; if (Math.abs(R.x) > edge) { R.x = Math.sign(R.x) * Math.max(edge, Math.abs(R.x) - 5 * dt); /* thrown wide of the lanes: he steers back in, he is not put back */ if (R.vx * R.x > 0) { R.V *= 1 - Math.min(0.3, Math.abs(R.vx) * 0.02); R.vx *= -0.1; } }
+    // thrown wide of the lanes: the rough edge takes his speed away, and he steers back in. He is not put back
+    const edge = Q.bl + 0.3 - across(R) / 2, off = Math.abs(R.x) - edge; if (off > 0) { const n = Math.sign(R.x); R.V *= 1 - Math.min(0.5, off) * 0.9 * dt; if (off > 0.9) { R.x = n * Math.max(edge + 0.9, Math.abs(R.x) - 5 * dt); if (R.vx * n > 0) R.vx = 0; } else R.vx -= n * 3 * dt; }
     // tight bends are taken with the tail out, wider in the coupe; everywhere else the nose just points a little in
-    const loose = Math.abs(Q.k) > 0.012 && R.V > 16 ? 0.12 + 0.16 * (spec.power - 0.9) / 0.45 : 0.035;
+    const loose = Math.abs(Q.k) > 0.012 && R.V > 16 ? 0.12 + 0.2 * clamp((spec.wide || 0) - 0.15, 0, 0.8) : 0.035;
     R.beta += (clamp(latA / 24, -1, 1) * loose - R.beta) * (1 - Math.exp(-dt * 4));
     R.yaw += R.yawR * dt; R.yawR += (-26 * R.yaw - 8 * R.yawR) * dt;
     R.roll += (-clamp(latA / 26, -1.2, 1.2) * 0.05 - R.roll) * (1 - Math.exp(-dt * 6));
