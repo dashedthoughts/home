@@ -1,10 +1,13 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 0d171a7 hits: smear, burst, impact drawings, knockout
+
 READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street with a real crowd. Suzu, Sayo, the alley and the roof are still the old drawings.
 
 ## State, 24 December, evening
 **Done:** Rin and Ganji in the new look through a whole fight, second colours for mirror matches, the viaduct with crowd, train, city and wet street.
-**Half done:** hits (the old flat smear and star are still there), Ganji's coat still hangs a little stiff.
+**Done after that:** hits. A dry brush smear, a cut burst, a dark impact drawing on heavy blows, a pale ink one on the hardest and on the knockout (never more than once in two and a half seconds, none with reduced motion), a push through cloth and hair.
+**Half done:** Ganji's coat still hangs a little stiff. The super cut-in is not looked at yet.
 **Not measured:** speed on a real phone. This machine has no graphics card. Our own script takes about 2 ms a frame here; the drawing itself needs a look on a phone.
 **For the places worker:** the viaduct was already painted when the split came. It lives in `place.js` (a painted stage is one entry in `PLACES`) and `bake/viaduct.js`. The changes to `stages.js` are small hooks. Please build the alley and the roof the same way, or tell me to: the set tools `set.js`, `props.js`, `trace.js` and `crowd.mjs` are ready for them.
 
