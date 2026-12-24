@@ -219,14 +219,14 @@ export function createCityView(city, scene, opts = {}) {
     const a = rnd() * Math.PI * 2, r = 380 + rnd() * rnd() * 760, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < HALF + 30 && Math.abs(z) < HALF + 30) continue;
     const w = 14 + rnd() * 34, d = 14 + rnd() * 34, h = 9 + rnd() * 26; far.set({ col: tone([0.45 + rnd() * 0.12, 0.42, 0.42]), st: pick([0, 1, 5, 6]), lit: 0.7, seed: rnd() * 9, id: 3000 + k }).box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
   }
-  const paint = keep(paintTextures(lean)), bMat = keep(buildingMaterial(paint)), solid = [];
-  for (const c of [...chunks, far]) { const m = new THREE.Mesh(keep(c.geometry()), bMat); m.matrixAutoUpdate = false; if (c === far) m.frustumCulled = false; else solid.push(m); group.add(m); }
+  const paint = keep(paintTextures(lean, opts.phone)), bMat = keep(buildingMaterial(paint, lean)), solid = [];
+  for (const c of [...chunks, far]) { const m = new THREE.Mesh(keep(c.geometry()), bMat); m.matrixAutoUpdate = false; if (c === far) { m.frustumCulled = false; m.renderOrder = 0.8; } else { m.geometry.computeBoundingBox(); solid.push(m); } group.add(m); }
 
   for (const m of fine.meshes(bMat, keep)) group.add(m);
 
   // ---------- ground ----------
   const gGeo = keep(new THREE.PlaneGeometry(2600, 2600, 1, 1)); gGeo.rotateX(-Math.PI / 2);
-  const ground = new THREE.Mesh(gGeo, keep(groundMaterial(city))); ground.matrixAutoUpdate = false; group.add(ground);
+  const ground = new THREE.Mesh(gGeo, keep(groundMaterial(city))); ground.matrixAutoUpdate = false; ground.renderOrder = 0.9; group.add(ground);
 
   // ---------- textured quads: blade signs, billboards, the gate and the stall curtain ----------
   const quads = () => {
@@ -268,8 +268,10 @@ export function createCityView(city, scene, opts = {}) {
   const wp = { x: 0, y: 0, z: 0, yaw: 0 };
 
   return {
-    group, solid,
-    update(t, cam) { fine.update(); green.update(t, cam); cars.update(t, cam); folk.update(t, cam); train.update(); whaleAt(t, wp); whale.position.set(wp.x, wp.y, wp.z); whale.rotation.set(Math.sin(t * 0.2) * 0.05, wp.yaw, Math.sin(t * 0.33) * 0.04); trafficGlow.visible = shared.uNeon.value > 0.5; },
+    group, solid, ready: paint.finish,
+    update(t, cam) {
+      for (const m of solid) m.renderOrder = 0.1 + Math.min(0.6, m.geometry.boundingBox.distanceToPoint(cam.position) / 2000); // near blocks first: a wall behind a wall is never painted
+      fine.update(); green.update(t, cam); cars.update(t, cam); folk.update(t, cam); train.update(); whaleAt(t, wp); whale.position.set(wp.x, wp.y, wp.z); whale.rotation.set(Math.sin(t * 0.2) * 0.05, wp.yaw, Math.sin(t * 0.33) * 0.04); trafficGlow.visible = shared.uNeon.value > 0.5; },
     dispose() { for (const d of disposables) d.dispose?.(); scene.remove(group); },
   };
 }
