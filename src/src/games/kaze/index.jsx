@@ -151,7 +151,7 @@ export default function Game({ onExit }) {
     E.gov = makeGovern();
     const edges = makeEdges(el);
     const fit = () => { const r = el.getBoundingClientRect(), top = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height)))); E.r.edge = edges.read(); E.r.resize(r.width, r.height, E.gov.levels([top, 1.5, 1])); }; E.fit = fit;
-    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && (ro.observe(el), ro.observe(edges.el)); window.addEventListener('resize', fit);
+    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && (ro.observe(el), ro.observe(edges.el, { box: 'border-box' })); window.addEventListener('resize', fit);
     let raf = 0; const pace = makePace(), loop = (t) => { raf = requestAnimationFrame(loop); if (!pace(t)) return; try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
     if (!(typeof location !== 'undefined' && /noloop/.test(location.search))) raf = requestAnimationFrame(loop);
     const vis = () => { if (!document.hidden) { if (E.hushed) { E.hushed = false; E.audio.resume(); } } else if (E.screen === 'play') E.togglePause(); else if (!E.audio.paused) { E.hushed = true; E.audio.suspend(); } }; // hidden, the title's wind stops too
