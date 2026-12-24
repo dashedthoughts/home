@@ -236,9 +236,11 @@ export default function Project() {
   const idx = projects.findIndex((p) => p.slug === slug);
   const p = projects[idx];
   const { notes, items } = useMemo(() => shape(caseStudies[slug] || []), [slug]);
-  const [tab, setTab] = useState(0);
+  // the open tab belongs to its file: turning to the next one starts at its first tab, in the very first frame
+  const [open, setOpen] = useState({ slug, tab: 0 });
+  const tab = open.slug === slug ? open.tab : 0;
+  const setTab = (i) => setOpen({ slug, tab: i });
   const stack = useMedia(STACK);
-  useEffect(() => setTab(0), [slug]);
   useEffect(() => {
     document.title = p ? `${p.title} · case file · Anuraag Dash` : 'No file here · Anuraag Dash';
     return () => { document.title = DEFAULT_TITLE; };
@@ -267,8 +269,11 @@ export default function Project() {
       <Link className="cf__back" to="/#work">← ALL CASE FILES</Link>
       <Caption>FILE {pad(idx + 1)} · {p.category}</Caption>
       <h1 className="cf__title plates">{p.title}</h1>
-      <p className="cf__tagline">{p.tagline}</p>
-      {!stack && story}
+      {/* on a low laptop these words scroll, the frame and the title stay where they are */}
+      <div className="cf__words">
+        <p className="cf__tagline">{p.tagline}</p>
+        {!stack && story}
+      </div>
     </div>
   );
   const pager = (
@@ -288,7 +293,7 @@ export default function Project() {
         {stack ? head : <aside className="cf__file" key="file">{head}{pager}</aside>}
         <section className="cf__stage" key="stage" aria-label="The work">
           {items.length > 1 && <Tabs items={items} tab={tab} setTab={setTab} />}
-          {items.length === 1 && <p className="cf__single"><i>{item.kind === 'deck' ? `${item.data.pages}-PAGE DECK` : 'LIVE'}</i> {item.label}</p>}
+          {items.length === 1 && <p className="cf__single"><i>{item.kind === 'deck' ? (item.data.pages > 1 ? `${item.data.pages}-PAGE DECK` : 'ONE PAGE') : 'LIVE'}</i> {item.label}</p>}
           <div className="cf__screen" role="tabpanel">
             {item?.kind === 'deck' && <DeckStage d={item.data} stack={stack} key={`${slug}-${tab}`} />}
             {item?.kind === 'embed' && <EmbedStage url={item.data} title={p.title} still={stack ? cover : null} key={`${slug}-${tab}`} />}

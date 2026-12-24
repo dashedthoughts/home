@@ -60,6 +60,7 @@ export default function Hero() {
           <b>
             <img
               className="inline-brand"
+              loading="lazy" // not on this page's bill when somebody arrives at another one, and the film does not wait for it
               src="https://cdn.simpleicons.org/unilever/00A0DF"
               alt=""
               onError={(e) => (e.currentTarget.style.display = 'none')}
