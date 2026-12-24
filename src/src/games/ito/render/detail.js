@@ -95,7 +95,7 @@ export function leaves(keep, lean) {
 }
 
 // light thrown on walls and pavements: soft shapes added over what is there
-const NEON = [[1, 0.2, 0.72], [0.15, 0.78, 0.9], [1, 0.78, 0.3], [1, 0.38, 0.2], [0.62, 0.95, 0.2], [0.95, 0.95, 1]];
+const NEON = [[0.9, 0.32, 0.56], [0.36, 0.76, 0.82], [1, 0.72, 0.34], [0.98, 0.5, 0.26], [0.6, 0.8, 0.52], [0.95, 0.9, 0.82]];
 export function washes(city, keep) {
   const P = [], C = [], U = [], IX = []; let v = 0;
   const quad = (p, c, uv = [0, 0, 1, 0, 1, 1, 0, 1], kind = 0) => { p.forEach((q, k) => { P.push(...q); C.push(...c); U.push(uv[k * 2], uv[k * 2 + 1], kind); }); IX.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; };
