@@ -4,7 +4,9 @@ READY lines, newest on top.
 READY 648f8ce train: a commuter car with a section, doors, lit glass with riders in silhouette, trucks, roof gear, a cab with lamps (train-1, train-2).
 READY 9676ce7 lamps: a warm light block with air under it hangs as a shade on a cord; one standing on something is a paper lamp in a wooden frame (lamps-1).
 READY 9676ce7 signs: worn enamel plates and dim lit boxes in quiet colours, one red tube sign a street, light on wall and paving (signs-1-dusk, signs-2-night, signs-3-day).
-READY 6b06904 crown: cherry and green crowns as clusters with a light side, a shadow side, a torn drawn edge, sky between, limbs, own falling petals (crown-1, crown-2).
+READY (this commit) gate and stone lanterns: the shrine gate as turned posts leaning in, black sleeves, a tie beam with wedges, a tablet, two top beams lifting at the ends under a weather cap, a straw rope with folded papers; each stone lantern as a stepped foot, a shaft with a knot, a table, a light in a six post box, a low wide roof and a bud (shrine-train-sheet).
+READY (this commit) train by day: a second set of cars with dark glass; the lit set shows from dusk (shrine-train-sheet, bottom right).
+READY f3d3e7d crown: one tree of three to five big masses with one light side and one shade side for the whole tree, one outline round the whole, a rim torn into tufts and gaps, a bent tapering trunk with limbs (crown-sheet: dusk, noon, night from near and far).
 
 ## What is where
 - `render/objects.js` ties the objects to the renderer from outside: it wraps `setWorld`, `remesh`, `render`, `_buildEntities`, `_buildSigns`, `_drawSign`, `_signVis` and `dispose` on the prototype.
@@ -26,3 +28,10 @@ READY 6b06904 crown: cherry and green crowns as clusters with a light side, a sh
 - Train windows are as bright by day as by night (the light block's paint has no clock).
 - Hanging lamps were looked at only from the side.
 - Seen at 1280x720 mostly; phone sizes only through one run at 390x844 without a picture.
+
+Added after the first four objects
+- `render/shrine.js`. The gate is found by the box the town generator records and the lanterns by their exact column of five blocks. While whole, their cubes are not meshed and the drawn thing stands there; take one block out and that thing is plain blocks again. 2,708 triangles for one gate and four lanterns, one draw, same paint as the blocks.
+- Train: two sets of three cars in the group, only one visible at a time, so the count drawn does not change.
+- Crowns are now about 35,000 triangles in the first street (were 62,000).
+- Checked at 390 by 844: breaking a lantern and a gate beam gives the blocks back (4 lanterns to 3, gate to blocks).
+- Weak: seen from right under a crown at dusk the underside is a flat dark shape. The papers on the rope do not sway. The lantern has no moss. Not checked on a real phone, a real graphics card or Windows.
