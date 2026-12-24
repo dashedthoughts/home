@@ -99,9 +99,10 @@ export const aliseo = {
     const HIP = bend([[0.553, 0.876], [0.599, 0.858], [0.614, 0.808], [0.594, 0.728], [0.546, 0.655], [0.487, 0.627], [0.434, 0.642], [0.421, 0.696], [0.45, 0.773], [0.502, 0.844], [0.553, 0.876]], hi ? 4 : some ? 2 : 1).slice(0, -1), hipIn = (d) => (p) => [min(p[0], 0.9) - d, p[1] - d * 0.1, p[2] + d * 0.5];
     { const o = open(HIP, ZY, (x, y, z) => x > 0.6, null, hipIn(0.14)); half.push(...move(o, hipIn(0.13), RUBBER)); }
     yield;
-    // THE DECK: a dark shield between the sails, broad at its back corners, where the heat gets out, and the glass over the engine in it
-    const PANE = R([[-0.2, 0.98], [0.36, 0.98, 0.05], [0.44, 1.12, 0.12], [0.38, 1.5, 0.2], [0.3, 1.76, 0.06], [-0.2, 1.79]]); sk.cut(R([[-0.2, 0.955], [0.375, 0.955, 0.05], [0.462, 1.12, 0.12], [0.44, 1.5, 0.3], [0.405, 1.79, 0.07], [-0.2, 1.822]]), XZ, DECK, TRIM);
+    // THE DECK: painted from the hoop to the lip. Low down in it a small window over the engine, and beside it, on each foot of the sail, three slots where the heat gets out
+    const PANE = R([[-0.2, 1.23], [0.272, 1.23, 0.04], [0.243, 1.735, 0.05], [-0.2, 1.765]]); sk.cut(R([[-0.2, 1.212], [0.291, 1.212, 0.05], [0.26, 1.75, 0.06], [-0.2, 1.783]]), XZ, DECK, TRIM);
     { const { out, rim } = sk.cut(PANE, XZ, DECK); half.push(...wall(rim, along(0, -0.03, 0), TRIM)); (hi ? pane : half).push(...move(out, along(0, -0.006, 0), LENS)); }
+    if (some) for (const z of [1.215, 1.307, 1.399]) { const { out, rim } = sk.cut(R([[0.332, z + 0.036, 0.014], [0.336, z - 0.014, 0.014], [0.468, z - 0.076, 0.014], [0.456, z - 0.02, 0.014]], 2), XZ, DECK); half.push(...wall(rim, along(0, -0.02, 0)), ...move(out, along(0, -0.018, 0), RUBBER)); }
     const T = { ...c, sk, half, open, move, along, tailZ, side, far, fine, R, XY }; tailCut(T); // THE TAIL (aliseo-tail.js)
     yield; lay(m, sk.t); lay(m, half.splice(0)); lay(g, pane.splice(0)); yield;
 
