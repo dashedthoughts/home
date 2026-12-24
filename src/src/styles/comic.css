@@ -214,7 +214,7 @@
 }
 /* upright: the whole first slide on the first screen */
 @media (max-width: 760px) and (orientation: portrait) {
-  .cf { padding-top: calc(var(--navh) + 6px); }
+  .cf { --navh: calc(var(--bar) + 5px); padding-top: calc(var(--navh) + 6px); }
   .cf__grid { gap: 14px; }
   .cf__panel { gap: 6px; padding: 0 var(--sp-4) 14px; }
   .cf__panel .sfx__ch { font-size: 1.8rem; }

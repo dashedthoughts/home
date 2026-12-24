@@ -2,7 +2,7 @@ import { Suspense, forwardRef, lazy, useCallback, useEffect, useImperativeHandle
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
-import { CARS, LIVERIES, wrapOf, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
+import { CARS, LIVERIES, WRAPS, wrapOf, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, ROAM, DUEL } from './story.js';
@@ -182,8 +182,10 @@ export default function Shell() {
   const [shown, setShown] = useState(false);
   const [nab, setNab] = useState(null); // an arrest: from the first picture of the cut scene until you go on (BustedCard.jsx)
   const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
+  const [coat, setCoat] = useState(false); // phones: paint and liveries lie behind one button
   const [bench, setBench] = useState(false), dials = useRef(null);
-  useEffect(() => setBench(false), [phase]);
+  useEffect(() => { setBench(false); setCoat(false); }, [phase]);
+  useEffect(() => { const row = document.querySelector('.rl-panel .rl-cars'), b = row?.querySelector('[aria-checked="true"]'); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: ready ? 'smooth' : 'auto' }); }, [cfg.car, phase]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has the cars in one row to swipe: the one you have is in view
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
   const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
@@ -390,6 +392,7 @@ export default function Shell() {
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
   const roam = cfg.mode === 'roam', hold = useMemo(() => holder(input), [input]), from = roam ? pickOf(cfg.start) : null, start = from ? placeOn(from.map, from.s) : placeOn(cfg.map, art(cfg.map).home);
+  const over = WRAPS.find((w) => w.id === cfg.wrap); // the livery over the paint, if there is one
   const car = CARS[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), flat = plan(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
   const ofSplit = (i) => { const a = final.splitsOf; return a[i] - (i ? a[i - 1] : 0); }, ofPrev = (i) => { const a = final.prev.splits; return a[i] - (i ? a[i - 1] : 0); };
 
@@ -455,7 +458,7 @@ export default function Shell() {
       {(!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
       {phase === 'garage' && (
         <div className="rl-garage in">
-          <header className="rl-top"><Link to="/arcade">‹ Back to arcade</Link><Link to="/">Portfolio</Link></header>
+          <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link></header>
           <section className="rl-panel">
             <h1>REDLINE</h1>
             <p className={`rl-story${stale ? ' rl-stale' : ''}`}>{stale ? STORY.stale : roam ? ROAM.title : STORY.title}</p>
@@ -465,13 +468,14 @@ export default function Shell() {
               <dl>{Object.entries(car.stats).map(([k, v]) => <div key={k}><dt>{k.toLowerCase()}</dt><dd style={{ '--v': v }} /><span>{{ SPEED: `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, LAUNCH: `${car.papers[2].toFixed(1)} s`, GRIP: `${car.papers[4].toFixed(2)} g` }[k]}</span></div>)}</dl>
             </div>
             <p className="rl-line"><b>{car.kind}</b> {[`${car.papers[0]} PS`, `${car.papers[1].toLocaleString('en-GB')} kg`, `${car.papers[2].toFixed(1)} s`, `${Math.round(car.papers[3] * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`, `${car.papers[4].toFixed(2)} g`].map((t) => <i key={t}>{t}</i>)}</p>
-            {paintsRow}{wrapsRow}
+            <div className={`rl-looks ${coat ? 'open' : ''}`}><header><h2>Paint and livery</h2><button type="button" className="rl-btn" onClick={() => setCoat(false)}>Done</button></header>{paintsRow}{wrapsRow}</div>
             <div className="rl-maps" role="radiogroup" aria-label="Map">
               {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
             </div>
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).filter(([, m]) => !m.hidden).map(([k, m]) => [k, m.name])} onChange={(v) => update({ mode: v })} />
-            {roam ? <button type="button" className="rl-from" onClick={toggleMap}><span>Start at</span><b>{district(start.name)}</b><em>Pick on the map</em></button> : race ? <button type="button" className="rl-from" onClick={() => { setMore(false); setBench(false); setPanel('races'); live.current.panel = 'races'; }}><span>{cfg.mode === 'trial' ? 'Drive' : 'Race'}</span><b>{race.name}</b><em>Pick a race</em></button> : <p className="rl-mode">{MODES[cfg.mode].blurb}</p>}
-            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => (want && ready ? eng()?.stocking(true, true) : begin())} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<button type="button" className="rl-btn" onClick={photo} disabled={!ready || laying || want}>Photo</button></div>
+            <div className="rl-pair"><button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[cfg.livery]?.body, '--b': LIVERIES[cfg.livery]?.stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[cfg.livery])?.name.toLowerCase()}</b></button>
+            {roam ? <button type="button" className="rl-from" onClick={toggleMap}><span>Start at</span><b>{district(start.name)}</b><em>Pick on the map</em></button> : race ? <button type="button" className="rl-from" onClick={() => { setMore(false); setBench(false); setPanel('races'); live.current.panel = 'races'; }}><span>{cfg.mode === 'trial' ? 'Drive' : 'Race'}</span><b>{race.name}</b><em>Pick a race</em></button> : <p className="rl-mode">{MODES[cfg.mode].blurb}</p>}</div>
+            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => (want && ready ? eng()?.stocking(true, true) : begin())} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<button type="button" className="rl-btn rl-go__photo" onClick={photo} disabled={!ready || laying || want}>Photo</button></div>
           </section>
           <aside className="rl-loop">
             <svg className="rl-map rl-plan" style={{ '--s': flat.k.toFixed(4) }} viewBox={`0 0 ${flat.W} ${flat.H}`} role="img" aria-label={`Map of the ${loop.name}`}>
@@ -505,7 +509,7 @@ export default function Shell() {
         </div>
       )}
 
-      {more && (phase === 'garage' || paused) && <section className="rl-more" aria-label="More options"><header><h2>More</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setMore(false)}>×</button></header>{options}<small className="rl-credit">Tokyo: {credit}</small></section>}
+      {more && (phase === 'garage' || paused) && <section className="rl-more" aria-label="More options"><header><h2>More</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setMore(false)}>×</button></header>{phase === 'garage' && <div className="rl-more__go"><button type="button" className="rl-btn" onClick={photo} disabled={!ready || laying || want}>Take a photo</button><Link className="rl-btn" to="/">Portfolio</Link></div>}{options}<small className="rl-credit">Tokyo: {credit}</small></section>}
 
       {bench && phase === 'garage' && <section className="rl-more" aria-label="Tune the car"><header><h2>Tune</h2><button type="button" className="rl-x" aria-label="Close" onClick={() => setBench(false)}>×</button></header>{hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}<Tune tune={cfg.tune} onChange={(tune) => update({ tune })} /></section>}
       {panel === 'map' && <WorldMap duel={phase === 'race' && duel ? duel.route : null} diary={diary} files={getBestBy('rl:files') || []} metric={metric} pick={phase === 'garage' ? from || { map: mapOf(cfg.map), s: art(cfg.map).home, flip: false } : null} you={phase === 'race' ? where() : null} go={phase === 'garage' ? 'Start here' : 'Go there'} onGo={goTo} onRace={(id, map) => begin({ mode: 'race', map, route: id })} onClose={drop} />}

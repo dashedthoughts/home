@@ -287,7 +287,7 @@ function Music() {
       <span className="ch-k">NOW PLAYING <i>{song.title}</i></span>
       {on ? <iframe className="ch-yt" src={ytSrc(song)} title={`${song.title} · ${song.by}`} allow="autoplay; encrypted-media" /> : (
         <button type="button" className="ch-cover ch-cover--front" onClick={() => setOn(true)} aria-label={`Play ${song.title}, ${song.by}, on YouTube`}>
-          <span className="ch-cover__t"><b>{song.title}</b><i>{song.by} · YouTube</i></span>
+          <span className="ch-cover__t"><b>{song.title}</b><i>{song.by}</i></span>
           <span className="ch-cover__play" aria-hidden="true">▶</span>
         </button>
       )}
