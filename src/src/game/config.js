@@ -15,7 +15,7 @@
 // turn the body (m²) · lock = most the front wheels turn (rad) · gripF, gripR = each axle's share of the grip · barF, barR = what hard cornering takes
 // from each axle · peakF, peakR = slip angle of best grip (rad) · fallF, fallR = shape past it (higher falls away more) · rwd = share of drive at the
 // back · power = how far the throttle takes the tail round · loose (optional) = times that, once the electronics are off or asleep · late (optional) = how late in the
-// pedal it comes: 3, or 4 for a car with far more engine than tyre · bias = brakes at the front · trail (optional) = how much of them moves to the back with the wheel turned · counter, caster = how the wheel follows a slide · calm = yaw damping · fin = the air on the tail · rest (optional) = how firmly it settles with the foot off the gas
+// pedal it comes: 3, or 4 for a car with far more engine than tyre · bias = brakes at the front · trail (optional) = how much of them moves to the back with the wheel turned · hang (optional) = how much longer it stays sideways once you let go of the wheel · counter, caster = how the wheel follows a slide · calm = yaw damping · fin = the air on the tail · rest (optional) = how firmly it settles with the foot off the gas
 // papers = what the garage says about it: PS, kg on the road, seconds to 100, km/h, g round a bend at 100
 export const CARS = {
   wedge: {
@@ -31,7 +31,7 @@ export const CARS = {
     mass: 1.45, kw: 960, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 390], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 109.1, grip: 17.2, aero: 0.0008, brake: 18.35, bite: 0.768,
     turn: 1.28, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.172, turnInertia: 1.797, lock: 1.1, gripF: 1.045, gripR: 1.276, barF: 0.05, barR: 0.11, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 15.763, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 0.86, rest: 14.249, late: 3.443, trail: 0.254,
+    rwd: 1, power: 15.763, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 0.86, rest: 14.249, late: 3.443, trail: 0.254, hang: 3,
   },
   // its numbers are locked by the owner (test/cars.test.mjs). cda and loose are new, and at, gas and snap are gone, because the physics no longer has a switch for them to set
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
@@ -95,8 +95,8 @@ export const SHIFT = { first: 0.8, from: 0.88, grace: 0.12, perfect: 0.35, norma
 export const LAUNCH = { climb: 2.2, fall: 1.6, perfect: [0.58, 0.86], good: [0.42, 0.965], late: [0.18, 0.35], early: 0.16 }; // early: a press this close before green is a press at green, not half a pedal
 export const NITROUS = { shove: 8, top: 12, purge: 0.12, burn: 0.34, start: 0.35 };
 // long = grip along the road against grip across it · eta = share of the engine's power that reaches the road · scrub = how far past the front tyres' best full lock goes · slip = share of a hard launch that only spins the wheel · spin = how fast wheelspin takes the sideways grip away · keys = the most push a held arrow key asks of the back tyres in a bend, for a key has no half way; hold the wheel over and the gas down and it lets go · caster = how far the wheel turns itself
-// into a slide with nobody holding it (all of it when Steering help is on) · fin = how firmly the tail follows the nose, more with speed; sure (optional) = how much more: with 2 a car is loose enough at town speed to swing from one slide into the next, and steady flat out · wide = how firmly a very wide slide is pulled back, into = how much of that goes if you steer further into the slide
-export const TYRES = { long: 1.3, eta: 0.85, slip: 0.14, scrub: 1.4, spin: 1.6, keys: 0.6, fin: 0.24, caster: 0.14, wide: 6, into: 0.7, start: 0.45, warm: 0.5, hot: 0.9 };
+// into a slide with nobody holding it (all of it when Steering help is on) · fin = how firmly the tail follows the nose, more with speed; sure (optional) = how much more: with 2 a car is loose enough at town speed to swing from one slide into the next, and steady flat out · ease = seconds from letting go of the wheel until the car is straightening itself, home = how firmly it does, catch = the share of that you get for steering out of the slide · most = how far past its own wide a slide goes before it is held there (rad) · wide = how firmly a very wide slide is pulled back, into = how much of that goes if you steer further into the slide
+export const TYRES = { long: 1.3, eta: 0.85, slip: 0.14, scrub: 1.4, spin: 1.6, keys: 0.6, fin: 0.24, caster: 0.14, wide: 6, into: 0.7, ease: 0.75, home: 26, catch: 0.5, most: 0.45, start: 0.45, warm: 0.5, hot: 0.9 };
 // drift chains: points for angle and speed, a multiplier that climbs with time and with every change of side, banked when you straighten up
 export const CHAIN = { rate: 40, step: 1.6, swap: 1, max: 8, grace: 0.9, min: 300, pass: 250, gift: 0.05,
   // outside a drift race and a drift spot anything done well keeps it going: a close pass, a slipstream held, a crest taken light. Each one lifts the multiplier; hold = seconds you have to find the next
