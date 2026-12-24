@@ -295,17 +295,17 @@ export function measure(kind, G) {
   return { kind, L: S.L, Z0, Z1, zf: S.zf, zr: S.zr, af: S.arch, ar, ry: S.wr, rr: ry, sill, hw, ys, edge: (z) => hw(z) - r1, low, cz: S.cz || F.cz, screen: S.screen || F.screen, roofPanel: S.roofPanel || F.roofPanel, split: SPLIT[kind], lid: LID[kind], boot: BOOT[kind], flap: FLAP.has(kind), lamp: G.lids?.[0]?.open || G.lamps.head[0], tail: G.lamps.tail[0] };
 }
 // the picture itself: one at a time, for the car you drive. Changing the car draws it again, to that car's measure
-let worn = null; // { key, tex, look }
-const bare = (u) => { u.tWrap.value = BLANK; u.uWrap.value.x = 0; }, shed = () => { worn?.tex.dispose(); worn = null; }; // a picture nobody wears goes back at once: it is 30 MB of the graphics card
+let worn = null; // { key, tex, look, by }, by = the materials that wear it: for a moment that is two, the far form of your car and the near one that takes its place
+const bare = (u) => { u.tWrap.value = BLANK; u.uWrap.value.x = 0; }, shed = () => { worn?.tex.dispose(); worn = null; }, undress = (mat) => { if (worn?.by.delete(mat) && !worn.by.size) shed(); }; // a picture nobody wears goes back at once: it is 30 MB of the graphics card
 function wear(mat, p, kind, G) {
   const u = mat.uniforms, id = p.wrap, small = !!p.small, pale = !!p.pale, key = `${id}|${kind}|${small}|${pale}`, W = typeof document !== 'undefined' && id; // pale: some liveries put a dark film on a light paint
   if (!u.uWrap) return;
-  if (!W) { if (worn && u.tWrap.value === worn.tex) shed(); bare(u); return; }
+  if (!W) { undress(mat); bare(u); return; }
   if (worn?.key !== key) {
     shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { bare(u); return; }
-    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, nose: look.over && SPECS[kind] ? shellOf(G, measure(kind, G)) : [0, 0, 0, 0, 0, 0] }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
+    const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
-  u.tWrap.value = worn.tex; u.uNose.value = worn.nose; u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
+  worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
 }
 
 // ---------------------------------------------------------------- car bodies from a spec
@@ -797,7 +797,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     },
     /** the rider's weight, lean in radians (right +) */
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
-    dispose() { if (worn && mat.uniforms.tWrap.value === worn.tex) shed(); mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
+    dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
   wear(mat, paint, kind, G);
   v.roof(false);
