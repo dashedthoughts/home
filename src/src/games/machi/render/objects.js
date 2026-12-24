@@ -20,6 +20,7 @@ HOOK.hide = (id, x, y, z, at) => id === SAKURA || ((id === BARK || id === LEAVES
 export function installObjects(Renderer) {
   const P = Renderer.prototype, wrap = (name, after) => { const was = P[name]; P[name] = function (...a) { const r = was.apply(this, a); after.apply(this, a); return r; }; };
   wrap('setWorld', function () { if (!this.crowns) this.crowns = new Crowns(this); this.crowns.dirty = true; this.crowns.t = 0; this.crowns.analyse(); if (!this.shrine) this.shrine = new Shrine(this); this.shrine.analyse(); this.shrine.dirty = true; this.shrine.t = 0; this.world.markAll(); if (!this.lamps) this.lamps = new Lamps(this); this.lamps.dirty = true; this.lamps.t = 0; });
+  wrap('setQuality', function () { if (this.crowns) this.crowns.dirty = true; });
   wrap('remesh', function () { if (this.crowns) this.crowns.dirty = true; if (this.lamps) this.lamps.dirty = true; if (this.shrine) this.shrine.dirty = true; });
   const render = P.render; P.render = function (...a) { if (this.crowns && this.world && !this.lost) { const now = performance.now(); this.crowns.step(now); if (this.lamps) this.lamps.step(now); if (this.shrine) this.shrine.step(now); } return render.apply(this, a); };
   const buildSigns = P._buildSigns; P._buildSigns = function (...a) { if (!this.shopSigns) this.shopSigns = new ShopSigns(this); this.shopSigns.clear(); return buildSigns.apply(this, a); };
