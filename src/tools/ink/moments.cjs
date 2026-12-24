@@ -12,8 +12,8 @@ const blob = (g, x, y, r, seed, color, out = 0, jag = .16) => { const nz = rng(s
 // ---- CRASH ---- three sizes that are three drawings, not one scaled
 const starBite = (g, x, y, r, n, seed, rim = 3.4) => { const q = rng(seed), f = new Path2D(); for (let i = 0; i < n * 2; i++) { const a = (i + (q() - .5) * .5) / (n * 2) * PI * 2, d = i % 2 ? r * (.42 + .1 * q()) : r * (.8 + .5 * q()); i ? f.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) : f.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } f.closePath(); g.save(); g.lineJoin = 'round'; g.globalCompositeOperation = 'source-atop'; g.strokeStyle = INK; g.lineWidth = rim * 2; g.stroke(f); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(f); g.restore(); };
 const poly = (P) => { const f = new Path2D(); P.forEach((p, i) => i ? f.lineTo(p[0], p[1]) : f.moveTo(p[0], p[1])); f.closePath(); return f; };
-/** a chip with four straight sides, long the way it flies */
-const shard = (g, x, y, a, L, W, pale, i) => { const c = Math.cos(a), s = Math.sin(a), T = (u, v) => [x + u * c - v * s, y + u * s + v * c], q = [T(L * .62, W * (i % 2 ? .25 : -.3)), T(L * .05, W * .62), T(-L * .5, W * .2), T(-L * .12, -W * .6)], f = poly(q); g.lineJoin = 'miter'; g.miterLimit = 3; g.strokeStyle = INK; g.lineWidth = 6.5; g.stroke(f); g.fillStyle = pale ? LINE : FILL; g.fill(f); g.fillStyle = SHADE; g.fill(poly([q[0], q[1], q[2]])); };
+/** a splinter: long the way it flies, one end cut off, one edge dark */
+const shard = (g, x, y, a, L, W, pale, i) => { const c = Math.cos(a), s = Math.sin(a), T = (u, v) => [x + u * c - v * s, y + u * s + v * c], k = i % 2 ? 1 : -1, q = [T(L * .72, W * .1 * k), T(-L * .3, W * .5), T(-L * .5, -W * .06 * k), T(-L * .24, -W * .46)], f = poly(q); g.lineJoin = 'miter'; g.miterLimit = 2.4; g.strokeStyle = INK; g.lineWidth = 4.6; g.stroke(f); g.fillStyle = pale ? LINE : FILL; g.fill(f); g.fillStyle = SHADE; g.fill(poly([q[0], T(-L * .1, W * .12), q[2], q[1]])); };
 const crash = (N, rad, seed, tilt = 0) => (g, f) => {
   const r = rng(seed), C = 128, LEN = [1, .5, .76, .42, .9, .56, .7, .46], spk = Array.from({ length: N }, (_, i) => ({ a: (i + (r() - .5) * .5) / N * PI * 2 + tilt, l: LEN[i % 8] * (.92 + .16 * r()), w: .75 + r() * .5, b: (r() - .5) * 14, i }));
   const u = Math.min(rad * 2.1 / N, rad * .2); // width of a blade so that neighbours just meet
@@ -25,7 +25,7 @@ const crash = (N, rad, seed, tilt = 0) => (g, f) => {
     if (f === 2) { fused(g, spk.map(s => ray(C, C, s.a + .2, 0, rad * .5 * (s.l * .7 + .3), u * 1.3 * s.w, 0, { color: LINE, p: wedgeP, dryB: .1 })), { seed: seed + 9, out: 0 }); starBite(g, C, C, rad * .2, Math.round(N * .6), seed + 5, 2.6); }
     if (f === 3) starBite(g, C, C, rad * .56, Math.round(N * .7), seed + 6, 4); return; }
   // after the flash: the star has broken. Straight cut shards fly on out, each a chip with a lit half and a dark one, turning a little and getting smaller
-  const z = f - 4; spk.filter((s) => s.l > [.45, .5, .7][z]).forEach((s) => { const big = s.i % 2 ? .55 : 1, a = s.a + s.b * .02, D = rad * (.3 + .5 * s.l) * [.86, 1.08, 1.24][z], k = [1, .76, .46][z] * big, L = rad * .46 * k * s.l, W = rad * .23 * k * (.6 + .4 * s.w), t = a + (s.i % 2 ? 1 : -1) * z * .22; shard(g, C + Math.cos(a) * D, C + Math.sin(a) * D, t, L, W, s.i % 3 === 1, s.i); });
+  const z = f - 4; spk.filter((s) => s.l > [.45, .5, .7][z]).forEach((s) => { const big = s.i % 2 ? .55 : 1, a = s.a + s.b * .02, D = rad * (.3 + .5 * s.l) * [.86, 1.08, 1.24][z], k = [1, .76, .46][z] * big, L = rad * .62 * k * s.l, W = rad * .15 * k * (.6 + .4 * s.w), t = a + (s.i % 2 ? 1 : -1) * z * .22; shard(g, C + Math.cos(a) * D, C + Math.sin(a) * D, t, L, W, s.i % 2 === 1, s.i); });
 };
 exports.crashS = crash(8, 100, 5, -.3);
 exports.crashM = crash(11, 110, 23, .1);
@@ -46,11 +46,13 @@ exports.near = (g, i) => { const f = [0, 1, 2, 4, 6][i];
   for (const [y0, y1, x0, x1, b, W, c, s] of [[196, 58, 60, 176, -34, 34, FILL, 3], [214, 118, 112, 214, -26, 22, LINE, 5], [150, 34, 34, 104, -20, 16, FILL, 9]]) { const X = lerp(x0, x1, k), Y = lerp(y0, y1, k); mark(g, [[x0, y0], [(x0 + X) / 2 + b * .7, (y0 + Y) / 2 + b * .5], [X, Y]], { w: W * w * 1.25, p: prof.moon, seed: s, trimA: T, dryA: .5, dryB: .05, out: 4.4, color: c, n: 7, res: 70, roundB: 0, shade: c === FILL && f < 5 ? .36 : 0 }); }
   if (f > 0 && f < 6) { const q = [0, 1, .8, .66, .44, .24][f], x = 200, y = 44, P = new Path2D(); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 - PI / 2 + f * .12, r = (i % 2 ? 9 : i % 4 ? 34 : 48) * q; i ? P.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : P.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } P.closePath(); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 8; g.stroke(P); g.fillStyle = LINE; g.fill(P); }
 };
-// ---- NITROUS: loop of 8. One flame, one point: a full root, a white heart, a tip that sways. Smooth all round
+// ---- NITROUS: loop of 8. One flame, mostly white heart, that swells and narrows as it runs out, and a lick or two that has come off its tip. The line round it is thin
 exports.nitro = (g, f) => {
-  const cy = 64, len = 240 * [1, .9, 1.04, .94, 1.08, .88, 1, .95][f], sway = (u) => Math.sin(f * PI / 4 * 3 - u * 4.4) * 9 * u * u, w = (u) => 25 * (.62 + .38 * ss(0, .16, u)) * Math.pow(1 - u, .8) * (1 + .07 * Math.sin(u * 9 - f * PI / 2) * u);
-  const flame = (L, k, dy = 0) => { const N = 40, a = [], b = []; for (let i = 0; i <= N; i++) { const u = i / N, x = 4 + u * L, y = cy + sway(x / 250) + dy * (1 - u); a.push([x, y - w(u) * k]); b.push([x, y + w(u) * k]); } return poly(a.concat(b.reverse())); };
-  g.lineJoin = 'round'; const body = flame(len, 1); g.strokeStyle = INK; g.lineWidth = 8; g.stroke(body); g.fillStyle = SHADE; g.fill(body); g.fillStyle = FILL; g.fill(flame(len * .9, .78, -3)); g.fillStyle = LINE; g.fill(flame(len * [.6, .5, .64, .52, .66, .48, .58, .54][f], .42, -2));
+  const cy = 64, F = f * Math.PI / 4, len = 176 * [1, .86, 1.06, .92, 1.1, .84, 1, .9][f], sway = (x) => Math.sin(F * 3 - x / 38) * 9 * Math.pow(x / 230, 1.5), w = (u) => 21 * (.7 + .3 * ss(0, .12, u)) * Math.pow(1 - u, .62) * (1 + .2 * Math.sin(u * 11 - F * 2) * ss(.08, .4, u));
+  const flame = (L, k) => { const N = 44, a = [], b = []; for (let i = 0; i <= N; i++) { const u = i / N, x = 4 + u * L, y = cy + sway(x); a.push([x, y - w(u) * k]); b.push([x, y + w(u) * k]); } return poly(a.concat(b.reverse())); };
+  const lick = (x, l, h) => { const N = 16, a = [], b = []; for (let i = 0; i <= N; i++) { const u = i / N, X = x + u * l, d = h * Math.sin(Math.PI * Math.pow(u, .7)), y = cy + sway(X); a.push([X, y - d]); b.push([X, y + d]); } return poly(a.concat(b.reverse())); };
+  const off = [[f % 4, 1], [(f + 2) % 4, .7]].map(([t, k]) => lick(len + 6 + t * 13, (34 - t * 6) * k, (6.4 - t * 1.4) * k)), body = flame(len, 1);
+  g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 4; g.stroke(body); for (const l of off) g.stroke(l); g.fillStyle = SHADE; g.fill(body); g.fillStyle = FILL; g.fill(flame(len * .94, .8)); for (const l of off) g.fill(l); g.fillStyle = LINE; g.fill(flame(len * .74, .52));
 };
 // ---- FLAT OUT: two hairlines of three drawings each: there, gone, a thread of it. No outline
 exports.streak = (g, f) => {
