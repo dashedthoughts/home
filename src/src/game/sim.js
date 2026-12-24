@@ -404,7 +404,7 @@ export function createSim(opts = {}) {
   }
   /** thrown dv m/s by somebody: ordinary people stop where they come to rest, another racer has a slide to catch */
   function struck(o, dv) {
-    if (o.kind === 'cop') { if (dv > 6) o.daze = Math.max(o.daze || 0, clamp((dv - 5) * 0.06, 0, 0.7)); return; }
+    if (o.kind === 'cop') { if (dv > 6) o.daze = Math.max(o.daze || 0, clamp((dv - 5) * 0.06, 0, o.pi ? 0.35 : 0.7)); /* in a tunnel there is nowhere to be thrown to */ return; }
     if (o.kind === 'rival') { if (dv > 1.5) o.hit = Math.max(o.hit, 0.5); if (dv > 3.5 || Math.abs(o.yawR) > 0.9) o.loose = Math.max(o.loose || 0, clamp(0.25 + dv * 0.05, 0.3, 1.3)); }
     else if (dv > 2.2 || Math.abs(o.yawR) > 0.35) o.hit ||= 0.001;
   }
