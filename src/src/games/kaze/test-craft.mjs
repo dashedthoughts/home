@@ -26,6 +26,20 @@ export async function craft(ok) {
   f = A.newFig(); f.steel = false; f.home = { cid: 9 }; q = run(f, [['heavy', 0.5, { cid: 9 }], ['idle', 2, { cid: 9 }], ['move', 0.5, { cid: 9, vx: 120 }]], [{ st: 'dead' }]); ok(!q.some((n) => /heavy|draw|guardidle|stalk|zan/.test(n)), `after the last cut's painting the sword stays home (${q})`);
   q = run(f, [['idle', 1, { cid: 9 }]], [{ st: 'ready' }]); ok(q[0] === 'draw', 'and comes out again when someone new stands there');
 
+  // ---- he moves without a jump: the drawings themselves, as the page gets them
+  {
+    const b = readFileSync(new URL('../../../../media/kaze/fig/ren.m.bin', import.meta.url)), J = JSON.parse(b.toString('utf8', 4, 4 + b.readUInt32LE(0))); for (const k in J) { const c = J[k]; c.name = k; c.st = 3; c.n = c.dt.length; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.n]; }
+    for (const [k, n] of [['run', 40], ['runsword', 40], ['walk', 32], ['stalk', 32]]) {
+      const c = J[k]; let w = 0, m = 0; for (let i = 0; i < c.n; i++) for (const e of [0, 1]) { const p = c.feet[i][e], q = c.feet[(i + 1) % c.n][e]; if (p == null || q == null) continue; m++; w = Math.max(w, Math.abs(p - q - c.stride * c.dt[i] / c.dur)); }
+      ok(c.n >= n && m >= c.n * 0.5 && w < 2.2, `${k}: ${c.n} drawings to a stride, and the foot on the ground goes back as fast as the ground (${w.toFixed(1)} off at most)`);
+    }
+    const cast2 = { tick: 0, p: new Map([['ren', { clips: J }]]), has: (_, n) => !!J[n], get: (_, n) => J[n], ready: () => true }, r2 = { cast: cast2, hitstop: 0 }, S = { phase: 'play', pt: 0, wind: { gust: 0 }, foes: [], arena: {} };
+    for (const [n, vx, drawn, to, o] of [['run', 255, false, 'jump', { st: 'air', vy: 400, y: 9 }], ['run', 255, false, 'dodge', { st: 'dodge', dodgeDir: 1 }], ['runsword', 255, true, 'guardin', { st: 'guard' }], ['stalk', 150, true, 'guardin', { st: 'guard' }], ['stalk', 150, true, 'dodge', { st: 'dodge', dodgeDir: 1 }]]) {
+      const bad = []; for (let g = 0.02; g < 1; g += 0.09) { const F = A.newFig(); F.steel = drawn; for (let i = 0; i < 3; i++) { F.cn = n; F.gp = g; A.chooseRonin(r2, S, P({ st: 'move', vx, drawn }), F, 0, 'play'); } const c = J[n + '2' + to], L = []; for (let i = 0; i < 6; i++) L.push(A.chooseRonin(r2, S, P(Object.assign({ stt: i * DT, vx, drawn }, o)), F, DT, 'play')); if (!c || L[0].n !== c.name || Math.floor(L[0].i / (c.n / 4)) !== Math.floor(g * 4) || L[4].n !== to) bad.push(g.toFixed(2) + ':' + L.map((q) => q.n + (q.i ?? ''))); }
+      ok(!bad.length, `from ${n} to ${to}: on his way in the very next picture, from the foot he is on, and there within five ${bad.slice(0, 2)}`);
+    }
+  }
+
   // ---- one move runs into the next: out of a cut or a roll, with the key still held, there is nothing between the last drawing and the run
   for (const st of ['slash', 'dodge']) {
     f = A.newFig(); run(f, [['idle', 0.5], [st, 0.4, { cid: 70 }]]); f.last = { c: clips[st === 'slash' ? 'slash1' : st], i: 11 }; q = run(f, [['idle', DT * 1.5, { cid: 70 }], ...Array.from({ length: 14 }, (_, i) => ['move', DT * 1.5, { cid: 70, vx: 18 * (i + 1) }]), ['move', 0.4, { cid: 70, vx: 255 }]]);
