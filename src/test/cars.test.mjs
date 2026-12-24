@@ -173,4 +173,9 @@ check('all eight are level: on a lap, nobody is more than 6 percent away from th
     for (const [c, v] of Object.entries(t)) assert.ok(Math.abs(v / mid - 1) < 0.06, `${map}, ${who}, ${c}: ${v.toFixed(1)} against ${mid.toFixed(1)}`);
   }
 });
+check('no car sinks into the road: under the hardest brakes, in the hardest bend and over the worst bump its lowest part stays above it', () => {
+  const p = new THREE.Vector3(); for (const k of Object.keys(CARS)) { if (CARS[k].bike) continue; const v = SHOW[k]?.near.v || createVehicle(k, LIVERIES[0], { q: 1 }), P = v.whole.attributes.position.array, body = v.root.children.find((o) => o.children.some((m) => m.geometry === v.whole)); let low = 9;
+    for (const nod of [-0.12, -0.05, 0, 0.05, 0.12]) for (const roll of [-0.14, -0.05, 0, 0.05, 0.14]) for (const sink of [-0.09, 0, 0.05]) { v.pose(nod, roll, sink, 0, 0); body.updateMatrix(); for (let i = 0; i < P.length; i += 3) if (P[i + 1] < 0.5) low = Math.min(low, p.fromArray(P, i).applyMatrix4(body.matrix).y); }
+    v.pose(0, 0, 0, 0, 0); say(k, (low * 100).toFixed(1), 'cm'); assert.ok(low > 0.015, `${k}: ${(low * 100).toFixed(1)} cm`); }
+});
 console.log(`\nCARS: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
