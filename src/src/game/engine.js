@@ -28,6 +28,7 @@ export function webglAvailable() {
 }
 // The first thing anybody sees gets a sharp picture: a full pixel for every point on a laptop, and it climbs from there if the machine is quick.
 const HERO = isPhone() ? { ...QUALITY.low, pixels: 0.95e6, samples: 4, bloom: 0.3, reach: 620 } : { ...QUALITY.balanced, pixels: 1.6e6, bloom: 0.35, mirror: 0.35, reach: 800 };
+const LETTERS = [['900 60px "Noto Sans JP"', '居酒屋酒祭珈琲'], ['700 34px "Noto Sans JP"', '東京鈴鹿凧湾狐'], ['700 60px Rajdhani', 'A']];
 const HERO_LIGHT = { ...QUALITY.low, pixels: 0.42e6, bloom: 0.3, reach: 620 }; // what a machine that cannot hold it gets instead
 const SHARP = 2.6, SHARP_HERO = 1.4; // times the pixel budget a quick machine may climb to. Behind the words on the home page there is less to gain
 const EVERY = { hero: 1000 / 30, watch: 1000 / 60 }; // a backdrop is drawn 30 times a second, a drive nobody steers 60, whatever the screen can do
@@ -45,6 +46,7 @@ const breathe = () => new Promise((r) => { const c = new MessageChannel(); c.por
 export async function openRedline(canvas, opts = {}, { onStep = () => {}, alive = () => true, rest = null } = {}) { // rest: the pause between two slices, for a page that comes first
   const cfg = { ...DEFAULT_CONFIG, ...(opts.config || {}) }, lite = !!opts.lite, slice = opts.gentle ? 8 : lite ? 7 : 14, turn = opts.gentle ? nextFrame : breathe; await turn();
   let renderer = opts.when ? null : createRenderer(canvas), early = renderer && sendEarly(renderer), palette = renderer && createPalette(renderer, cfg.map), lastly = 0; // no WebGL: it says so here, before any work is done
+  for (const [f, t] of LETTERS) document.fonts?.load?.(f, t).catch(() => {}); // asked for before the first sign is painted, or every sheet of signs is painted and handed over twice
   useMap(cfg.map); const place = createPlace(mapId, lite, cfg.quality), quit = () => { place.free(); if (renderer) letGo(renderer); return null; }; let n = 0;
   while (!place.some(slice, opts.view === 'showroom' && !lite)) { if (!alive()) return quit(); palette?.next(); onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); if (early && performance.now() - lastly > 90) { early(place.root); lastly = performance.now(); } await (rest || turn)(); }
   mark('laid'); if (opts.when) await opts.when; if (!alive()) return quit();
@@ -158,8 +160,8 @@ export function createRedline(canvas, opts = {}) {
     if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
     if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : undefined); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
   }
-  /** is the start of the drive ready? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
-  function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
+  /** is the start of the drive ready, and has every shader been asked for? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
+  function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
   function changeMap(laid) {
     useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
@@ -302,7 +304,7 @@ export function createRedline(canvas, opts = {}) {
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
     raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 2500; world.recut(); } } // set down somewhere else: the old picture stands until that place is there
     if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() &&  (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
-    if (laying && frameAvg > 34) return; if (hurried && raw > 0.05 && tick % (world.place.made ? 3 : 10) && fx.view === 'showroom') { tick++; stock(); return; } // a slow machine lays the next map first and draws afterwards
+    if (laying && frameAvg > 34) return; if (hurried && raw > 0.05 && tick % 10 && fx.view === 'showroom') { tick++; stock(); return; } // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed();
     const dt = Math.min(raw, 0.05);
     advanceSim(dt); pass(dt); stepOutro(dt); sound();
@@ -364,8 +366,8 @@ export function createRedline(canvas, opts = {}) {
   const api = {
     input,
     prepare, open() { shut = false; opened = performance.now(); world.snap(); if (opts.view === 'showroom') extras = world.stock(); if (stillNow()) { still(); (async () => { while (!gone && api.stocking(true)) await pause(30); if (!gone && !running) draw(0); })(); } else if (opts.view !== 'showroom') warm.standIn(true); },
-    /** is something still missing that a drive would want? hurry: somebody has pressed Drive and is waiting. Nobody waits longer than six seconds, and whoever presses again (skip) does not wait at all */
-    stocking(hurry, skip) { const now = performance.now(); if (skip && world.place.made) hurried = grown = now - 6000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } return !ready() && (!world.place.made || now - Math.max(hurried || opened, grown) < 6000); },
+    /** is something still missing that a drive would want? hurry: somebody has pressed Drive and is waiting. Nobody waits longer than six seconds for a shader, but a street with holes in it is not a street: its walls are waited for, on a slow machine a little longer. Whoever presses again (skip) does not wait at all */
+    stocking(hurry, skip) { const now = performance.now(); if (skip && world.place.made) hurried = grown = now - 20000; else if (hurry && !hurried) hurried = now; if (!running || paused) { stock(); tick++; } if (ready()) return false; return !world.place.made || now - Math.max(hurried || opened, grown) < (warm.have(true) ? 6000 : 20000); },
     start() { if (!stillNow()) start(); },
     pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
     resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
