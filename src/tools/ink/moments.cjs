@@ -59,7 +59,7 @@ exports.streak = (g, f) => {
 };
 // ---- WALL SCRAPE: loop of 8. Short straight strokes that fan back from the place that touches, and three chips
 exports.scrape = (g, f) => {
-  const cy = 110, r = rng(900 + f * 7), L = []; for (let i = 0; i < 6; i++) { if ((i * 3 + f) % 5 === 0) continue; const a = -.02 - .17 * i - .05 * r(), far = [168, 190, 150, 140, 104, 84][i] * (.72 + .36 * r()), from = 14 + 40 * r(); L.push(ray(0, cy, a, from, far, 15 - i * 1.1, (r() - .5) * 4, { p: spikeP, dryB: .12, n: 5, color: (i + f) % 4 === 0 ? LINE : null })); }
+  const cy = 110, r = rng(900 + f * 7), L = []; for (let i = 0; i < 6; i++) { if ((i * 3 + f) % 5 === 0) continue; const a = -.02 - .17 * i - .05 * r(), far = [168, 190, 150, 140, 104, 84][i] * (.72 + .36 * r()), from = 2 + 12 * r(); L.push(ray(0, cy, a, from, far, 15 - i * 1.1, (r() - .5) * 4, { p: spikeP, dryB: .12, n: 5, color: (i + f) % 4 === 0 ? LINE : null })); }
   fused(g, L, { seed: 9 + f, out: 2.6, shade: .34 });
   for (let i = 0; i < 3; i++) { const t = (f + i * 3) % 8, a = -.2 - .28 * i, D = 70 + t * 17; if (t > 1 && t < 7) shard(g, Math.cos(a) * D, cy + Math.sin(a) * D + t * t * .5, a + t * .3, 20 - t * 1.6, 11 - t * .9, i === 1, i); }
 };
