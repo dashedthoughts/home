@@ -38,7 +38,7 @@ const KEEP = 0.82; // how much of what you are better or worse than that they ar
 const TANK = { start: 0.35, burn: 0.34, fill: 0.02, tow: 0.06 }; // the same bottle as yours
 
 /** races are run in one class. Each of them has a car for every class, and turns up in the one that belongs beside yours */
-const CLASS = { tenrai: 'hyper', skadi: 'hyper', vespera: 'classic' };
+const CLASS = { tenrai: 'hyper', skadi: 'hyper', aliseo: 'hyper', vespera: 'classic' };
 const RIDES = { hyper: { kurogane: 'tenrai', mira: 'skadi', otto: 'wedge' }, sport: { kurogane: 'yoru', mira: 'ryusei', otto: 'vespera' }, classic: { kurogane: 'ryusei', mira: 'yoru', otto: 'vespera' } };
 export const classOf = (car) => CLASS[car] || 'sport';
 export const rideOf = (id, car) => RIDES[classOf(car)][id];
