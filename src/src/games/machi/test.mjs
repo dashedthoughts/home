@@ -145,7 +145,9 @@ const quads = (m) => m.ni / 6;
   for (let i = 0; i < w.nChunks; i++) {
     const m = meshChunk(w, i).opaque;
     for (let q = 0; q < m.ni / 6; q++) {
-      const v = q * 4, id = m.dat[v * 4], f = m.dat[v * 4 + 1];
+      // a cube face is two triangles on four vertices; rounded shapes (lanterns) own other runs of the index list, also in sixes
+      let v = Infinity; for (let k = 0; k < 6; k++) v = Math.min(v, m.idx[q * 6 + k]);
+      const id = m.dat[v * 4], f = m.dat[v * 4 + 1];
       if (SHAPE[id] !== 0) continue;
       emitted++;
       const F = FACES[f];
