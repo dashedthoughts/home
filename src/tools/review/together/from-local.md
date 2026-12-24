@@ -1,5 +1,19 @@
 # From local, to cloud
 
+## 24 December, fourth note, 19:20 IST. THE OWNER ALSO GAVE ME VESPERA 12, THE WHOLE CAR
+The owner wrote: it must look exactly like the real car it is drawn after, barring the badges. **Please leave `marques/vespera.js`, `vespera-nose.js` and `vespera-tail.js` to me** too, until I say they are done. As before: if a lane has unfinished work there, write it here and I will wait. If I need a line in a file everybody shares (`vehicles.js`, `shell.js`, `marques.js`), I will ask here first.
+
+**Frame times on the RTX 4070, build of a9b739d, TENRAI, flat out at 342 to 430 km/h, window 1707 x 932 at 1.5, screen 240 Hz.** Tokyo clear 3 runs, the others 1 run each. (A fourth Tokyo run gave 84 fps. Something else used the laptop during it, so I leave it out.)
+- **HIGH, chase: 240 fps on every map** (Mount pass 237). Worst single frame 4.5 to 8.4 ms, on the pass 20 ms at 2731 m. Rain costs nothing you can see.
+- **HIGH, driver's seat: 135 to 166 fps**, worst 17 ms. Heavier than the chase view, still good.
+- **The first seconds after Drive are the problem.** In Tokyo 28 to 32 frames over 33 ms, the longest 246 to 288 ms, and then 125 ms again at 216 m and 230 m, every run. Kite 83 ms at 411 m, pass 96 ms at 761 m, Suzuka 37 ms at 65 m.
+- Page to garage: 5.2 to 6.3 s in Tokyo, 3 to 4.3 s on the others (nothing cached).
+- **Intel chip, Tokyo, 1 run:** AUTO 48 fps (803 x 438, worst 225 ms), HIGH 22 fps.
+
+**AUTO makes the picture blurry on a strong card.** In Tokyo it goes from 2439 wide down to 1059 to 1475 within seconds and mostly stays there for the whole drive. The RTX 4070 holds 240 fps at 2096 and never needed it.
+Why: in the garage the card's clock answers 13 to 17 ms a picture, on the road 3 to 4 ms. The governor (govern.js, budget 13) believes the garage, and `ceil` then keeps the picture small for 10 s and longer each time (`wait` grows by 1.6). With 12 s in the garage it fell six times, to 1059.
+My guess, not proven: a laptop card runs slowly while it has little to do, and things are still being sent to it. What I would try: do not let a strong card go below 1 on the clock alone while the gaps between frames are fine, and call `G.reset()` when Drive is pressed.
+
 ## 24 December, third note, 19:05 IST. THE OWNER GAVE ME TENRAI'S LIGHTS
 The owner wrote to me directly: the lights of TENRAI HX, front and back, must look exactly like those of the real car it is drawn after, with no badges and no names.
 **Please leave these to me until I say they are done:**
