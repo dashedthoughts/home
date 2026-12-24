@@ -73,15 +73,15 @@ export function tailOf(c) {
     const qOf = (x) => { let a = 0, b = QS; for (let i = 0; i < 26; i++) { const k = (a + b) / 2; if (F(k, 0.64)[0] < x) a = k; else b = k; } return a; }, END = QS - 0.012;
     // each glass is a box of its own: a moulded back that is brightest at its bulb, dark walls between it and the next, and one smoked sheet over them all
     const pane = (q0, q1, y0, y1, slot, base) => { const qm = (q0 + q1) / 2, ym = (y0 + y1) / 2, n = hi ? Math.max(5, Math.round((q1 - q0) / 0.016)) : 3, A = mid ? lin(q0, q1, n) : [q0, ...(q1 > FX + 0.1 ? [FX + 0.3, FX + 0.65] : []), q1], B = hi ? lin(y0, y1, 5) : [y0, y1], st = m.c, e = (q, y) => Math.max(Math.abs((q - qm) / ((q1 - q0) / 2)) ** 4, Math.abs((y - ym) / ((y1 - y0) / 2)) ** 3);
-      m.surf((q, y) => G(q, y, mix(0.049, 0.036, clamp(e(q, y), 0, 1))), A, B, slot); shade(m, st, slot, A, B, (q, y) => base + (hi ? 0.13 * clamp(e(q, y), 0, 1) : 0.03));
+      m.surf((q, y) => G(q, y, mix(0.049, 0.036, clamp(e(q, y), 0, 1))), A, B, slot); shade(m, st, slot, A, B, (q, y) => base + (hi ? 0.09 * clamp(e(q, y), 0, 1) : 0.03));
       if (hi) for (const q of [q0, q1]) m.surf((d, y) => G(q, y, d), [0.0325, 0.05], [y0 - 0.004, y1 + 0.004], RUBBER); };
     const row = (y0, y1, cells) => cells.forEach(([x0, x1, slot, base]) => pane(x0 > 1.2 ? x0 : qOf(x0), x1 > 1.2 ? x1 : qOf(x1), y0, y1, slot, base));
-    row(0.654, 0.731, [[0.552, 0.664, RIM, 0.2], [0.671, 0.768, AMBER, 0.03], [0.775, 0.868, AMBER, 0.05], [0.875, END, AMBER, 0.07]]);
-    row(0.553, 0.647, [[0.552, 0.664, TAIL, 0.04], [0.671, 0.768, TAIL, 0.03], [0.775, 0.868, TAIL, 0.03], [0.875, END, TAIL, 0.04]]); { const p = F(0.74, 0.6); lamps.tail.push([p[0], p[1], p[2]]); }
-    if (hi) { m.surf((x, y) => G(x, y, 0.033), [0.542, 0.552], [FOOT, TOP], RUBBER); m.surf((x, y) => G(x, y, 0.034), [0.552, ...CORNER, END], [0.647, 0.654], RUBBER); } // the frame between the glasses
+    row(0.654, 0.731, [[0.552, 0.664, RIM, 0.1], [0.671, 0.768, AMBER, 0.14], [0.775, 0.868, AMBER, 0.15], [0.875, END, AMBER, 0.16]]);
+    row(0.553, 0.647, [[0.552, 0.664, TAIL, 0.11], [0.671, 0.768, TAIL, 0.105], [0.775, 0.868, TAIL, 0.105], [0.875, END, TAIL, 0.11]]); { const p = F(0.74, 0.6); lamps.tail.push([p[0], p[1], p[2]]); }
+    if (hi) { m.surf((x, y) => G(x, y, 0.033), [0.542, 0.552], [FOOT, TOP], RUBBER); m.surf((x, y) => G(x, y, 0.034), [0.552, ...CORNER, END], [0.6435, 0.6575], RUBBER); } // the frame between the glasses
     // five flat blades in front of all that, matt black, standing a finger proud of the paint, and a post at each end that holds them
     const q1 = QS + 0.02, J = [...face_(0, FX, 9), ...CORNER.slice(1), q1], w = walk([[0.026, 0.0056], [-0.006, 0.0056], [-0.006, -0.0056], [0.026, -0.0056]]);
-    for (let k = 0; k < 5; k++) { const y = 0.7065 - k * 0.0322; for (const [i, tone] of hi ? [[0, 0.34], [1, 0], [2, 0.25]] : [[0, 0.34], [1, 0]]) m.surf((q, t) => { const s = w(i + clamp(t, 0.001, 0.999)); return G(q, y + s[1], s[0]); }, J, [0, 1], RUBBER + tone); }
+    for (let k = 0; k < 5; k++) { const y = 0.7065 - k * 0.0322; for (const [i, tone] of hi ? [[0, 0.34], [1, 0], [2, 0.25]] : [[0, 0.34], [1, 0]]) m.surf((q, t) => { const s = w(i + clamp(t, 0.001, 0.999)); return G(q, y + s[1] * (i === 1 ? 1.05 : 1), s[0]); }, J, [0, 1], RUBBER + tone); }
     { const w = walk([[0.03, -0.004], [-0.007, -0.004], [-0.007, 0.012], [0.012, 0.012]]); m.surf((y, i) => { const [d, e] = w(i); return G(q1 + e, y, d); }, [0.562, 0.722], [0, 1, 2, 3], RUBBER); }
 
     // ---- shut lines: the lid's edge down the lip, the bumper's top edge round the corner to the wheel, and the joint below it
