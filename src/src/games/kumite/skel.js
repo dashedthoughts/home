@@ -14,8 +14,8 @@ export const NCH = CH.length;
 
 // Body measurements (local units; data.js `scale` takes them to world units).
 export const BODY = {
-  rin: { torso: 50, neck: 7, head: 13.8, sw: 17, hipw: 8.5, uarm: 28, farm: 26, thigh: 41, shin: 40, foot: 17, ankle: 8.5 },
-  ganji: { torso: 60, neck: 7, head: 13.4, sw: 25, hipw: 11, uarm: 33, farm: 32, thigh: 41, shin: 38, foot: 19, ankle: 9.5 },
+  rin: { torso: 48, neck: 7, head: 11.6, sw: 14.8, hipw: 8.2, uarm: 28, farm: 26, thigh: 43.5, shin: 43, foot: 17, ankle: 8.2 },
+  ganji: { torso: 55, neck: 6.5, head: 12, sw: 22.5, hipw: 10, uarm: 33, farm: 31, thigh: 45, shin: 43, foot: 19, ankle: 9.2 },
   suzu: { torso: 53, neck: 9, head: 13.4, sw: 17, hipw: 8.5, uarm: 30, farm: 28, thigh: 48, shin: 47, foot: 17, ankle: 9 },
   sayo: { torso: 50, neck: 8, head: 13.4, sw: 16, hipw: 8.5, uarm: 28, farm: 27, thigh: 45, shin: 43, foot: 16, ankle: 8 },
 };
@@ -114,3 +114,18 @@ export const V = { norm, cross, dot, mad };
 export const TILT = 0.17;
 export const pr = (q) => [q[0], q[1] - q[2] * TILT];
 export const depth = (z) => clamp(1 + z * 0.0052, 0.72, 1.5);
+
+// ---------------------------------------------------------------- the standing body the fighters are sculpted in (see tools/review/art/kumite/bake): joints at rest
+export function REST(B) {
+  const y = B.thigh + B.shin + B.ankle + 3, a = 40 * D2R, J = {}; const nl = B.neck + B.head * 0.78;
+  J.P = [0, y, 0]; J.W = [0, y + B.torso * 0.4, 0]; J.N = [0, y + B.torso, 0]; J.H = [0, y + B.torso + nl, 2.2];
+  for (const [k, s] of [['R', -1], ['L', 1]]) {
+    const d = [s * Math.sin(a), -Math.cos(a), 0]; J['S' + k] = [s * B.sw, J.N[1] - 7.5, 0]; J['E' + k] = mad(J['S' + k], d, B.uarm); J['H' + k] = mad(J['E' + k], d, B.farm);
+    J['Q' + k] = [s * B.hipw, y - 3, 0]; J['K' + k] = [s * B.hipw, y - 3 - B.thigh, 0]; J['A' + k] = [s * B.hipw, B.ankle, 0]; J['F' + k] = [s * B.hipw, 2.2, B.foot * 0.72];
+  }
+  return J;
+}
+// the bones the sculpted body hangs on. Half bones sit in shoulders, elbows, hips and knees so a bend keeps its volume
+const SIDE = ['sh', 'ua', 'el', 'fa', 'tw', 'ha', 'hi', 'th', 'kn', 'sn', 'ft', 'to'];
+export const BONE = Object.fromEntries([['P', 0], ['B', 1], ['C', 2], ['N', 3], ['H', 4], ...['R', 'L'].flatMap((k, i) => SIDE.map((n, j) => [n + k, 5 + i * 12 + j]))]);
+export const NBONE = 29;

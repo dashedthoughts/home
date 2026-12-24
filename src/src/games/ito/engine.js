@@ -13,14 +13,15 @@ import { createHero } from './render/hero.js';
 import { createCast } from './render/cast.js';
 import { createFx } from './render/fx.js';
 import { createPost } from './render/post.js';
-import { skyMaterial, shared, setHour } from './render/materials.js';
+import { skyMaterial, shared, setHour, bakeClouds } from './render/materials.js';
+import { createShadow } from './render/shadow.js';
 import { createAudio } from './audio.js';
 import { strong } from '../big.js';
 
 export const QUALITY = {
-  low: { name: 'LOW', pixels: 0.42e6, dot: 5, hatch: 0, traffic: 0.5 },
-  balanced: { name: 'BALANCED', pixels: 0.85e6, dot: 6, hatch: 1, traffic: 1 },
-  high: { name: 'HIGH', pixels: 1.3e6, dot: 6.5, hatch: 1, traffic: 1 },
+  low: { name: 'LOW', pixels: 0.42e6, dot: 5, traffic: 0.5 },
+  balanced: { name: 'BALANCED', pixels: 0.85e6, dot: 6, traffic: 1 },
+  high: { name: 'HIGH', pixels: 1.3e6, dot: 6.5, traffic: 1 },
 };
 export const isPhone = () => typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820;
 export const resolveQuality = (q) => (QUALITY[q] ? q : isPhone() ? 'low' : 'balanced');
@@ -62,8 +63,9 @@ export function createIto(canvas, opts = {}) {
   const ghost = createHero(scene, { ghost: true, geometry: hero.geometry });
   ghost.setVisible(false);
   const fx = createFx(scene, sim, { reduced, lean });
-  const post = createPost(renderer);
-  if (reduced) { post.uniforms.uMis.value = 0; post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }
+  const post = createPost(renderer, { lean }), clouds = bakeClouds(renderer, lean), shadow = createShadow(renderer, lean ? 1024 : 2048);
+  for (const m of cityView.solid) shadow.add(m);
+  if (reduced) { post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }
   const audio = createAudio();
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
@@ -86,7 +88,6 @@ export function createIto(canvas, opts = {}) {
     post.setSize(W, H);
     shared.uRes.value.set(W, H);
     shared.uDot.value = Math.max(3.5, (QUALITY[qName].dot * H) / 900);
-    post.uniforms.uHatch.value = QUALITY[qName].hatch;
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(() => { sized = true; });
@@ -302,9 +303,9 @@ export function createIto(canvas, opts = {}) {
   const lookAt = new THREE.Vector3(), camO = { assist: true, manual: 9, target: null, aspect: 1.7, reduced, dtOk: true };
   const hand = { on: false, k: 0, s: 1, d: 4, f: 60, p: new THREE.Vector3(), q: new THREE.Quaternion(), t: new THREE.Quaternion() };
   function updateCamera(dt, hx, hy, hz) {
-    const pl = S.pl, L = sim.city.landmark;
+    const pl = S.pl; pl.stage = phase === 'title' ? 'lookout' : null;
     if (phase === 'title') { // low and close, drifting a little
-      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(L.x - hx, L.z - hz), d = 4.6 + w * 3.2, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
+      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(shared.uSun.value.x, shared.uSun.value.z) + (w ? 0 : 0.16), d = 4.6 + w * 3.2, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
       const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.55 + Math.sin(clock * 0.17) * 0.15;
       camera.position.set(px, py, pz);
       const rx = Math.cos(a), rz = -Math.sin(a); // frame right of the menu on wide screens, above it on tall ones
@@ -401,6 +402,7 @@ export function createIto(canvas, opts = {}) {
     shared.uCamPos.value.copy(camera.position);
     pl.given = phase === 'free' || !!(S.run && S.run.done && (fin.on || (hand.on && hand.k > 0.35))); // no deliveries, no parcel
     hero.update(pl, x, y, z, t, dt);
+    { const s = shared.uSun.value; hero.sunlit(sweep(sim.city, x, y + 0.9, z, s.x, s.y, s.z, 420, 0.15) > 415 ? 1 : 0, dt); }
     hero.setVisible(!(cam.near && phase !== 'title') && !photo);
     hero.handWorld(pl.mode === MODE.ZIP ? 1 : pl.hand, handPos);
     // ghost of the best run
@@ -437,11 +439,11 @@ export function createIto(canvas, opts = {}) {
     const near8 = r && r.cut && phase === 'run' && !run.done && run.next >= r.cut.at - 1 && run.next < r.cut.to;
     const birds = fin.on ? { age: reduced ? 9 : fin.t + 0.35, still: reduced, big: fin.shot === 2 ? 3 : 1 } : opts.finished && phase !== 'run' && phase !== 'outro' && phase !== 'results' ? { age: 0, still: true, big: 1 } : null;
     fx.update({ birds, gold: near8 ? r.cut : null, cue: !reduced && cueOn, cueStatic: reduced && cueOn, camera, dt, t, pl, handPos, aimPos: showAim ? aimPos : null, zipPos: showZip ? zipPos : null, route: route.length ? route : null, cranesHidden: phase === 'free' ? S.cranes : true, roofY: roofBelow(sim.city, x, z, y), speed: sp, hx: x, hy: y, hz: z, rain, wind: S.wind, lineAnchor: pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? lineAnchor : null });
-    cityView.update(t);
+    cityView.update(t, camera);
     post.uniforms.uTime.value = t;
     post.uniforms.uFrame.value = Math.floor(clock * 12);
     post.uniforms.uSpeed.value = reduced || photo ? 0 : Math.max(0, Math.min(1, (sp - 36) / 26));
-    renderer.info.reset();
+    renderer.info.reset(); clouds.draw(); shadow.draw();
     post.render(scene, camera);
     // HUD at ~30 Hz
     hudT -= dt;
@@ -538,7 +540,7 @@ export function createIto(canvas, opts = {}) {
   document.addEventListener('visibilitychange', onVis);
 
   begin('title');
-  const pace = makePace(), ready = warm(renderer, [[scene, camera, post.rt], ...post.jobs()], () => over).then((ok) => { if (ok) start(); return ok; });
+  const pace = makePace(), ready = warm(renderer, [[scene, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) start(); return ok; });
 
   const engine = {
     sim, S, camera, renderer, scene,
@@ -597,7 +599,7 @@ export function createIto(canvas, opts = {}) {
       canvas.removeEventListener('contextmenu', onCtx); window.removeEventListener('blur', onBlur);
       canvas.removeEventListener('webglcontextlost', onLost);
       if (document.pointerLockElement === canvas) document.exitPointerLock?.();
-      fx.dispose(); cast.dispose(); ghost.dispose(); hero.dispose(); cityView.dispose(); post.dispose();
+      fx.dispose(); cast.dispose(); ghost.dispose(); hero.dispose(); cityView.dispose(); clouds.dispose(); shadow.dispose(); post.dispose();
       sky.geometry.dispose(); sky.material.dispose();
       audio.dispose();
       renderer.dispose();
