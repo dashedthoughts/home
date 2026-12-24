@@ -516,13 +516,13 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 }
 
 /* ---------- the home page's drive: the film's first picture, and the film over it ---------- */
-.drive { --pic: url('./media/drive/wide-street.webp'); overflow: hidden; background: #07050c var(--pic) 74% 58% / cover no-repeat; }
-[data-mood='outrun'] .drive { --pic: url('./media/drive/wide-outrun.webp'); }
+.drive { --pic: url('./media/drive/wide-street.webp?5'); overflow: hidden; background: #07050c var(--pic) 74% 58% / cover no-repeat; }
+[data-mood='outrun'] .drive { --pic: url('./media/drive/wide-outrun.webp?5'); }
 .drive video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: 74% 58%; opacity: 0; }
 .drive--live video { opacity: 1; }
 @media (max-aspect-ratio: 11/10) {
-  .drive { --pic: url('./media/drive/tall-street.webp'); background-position: 50% 100%; }
-  [data-mood='outrun'] .drive { --pic: url('./media/drive/tall-outrun.webp'); }
+  .drive { --pic: url('./media/drive/tall-street.webp?5'); background-position: 50% 100%; }
+  [data-mood='outrun'] .drive { --pic: url('./media/drive/tall-outrun.webp?5'); }
   .drive video { object-position: 50% 100%; }
 }
 
@@ -531,6 +531,10 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 .game-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 600ms var(--ease-snap); }
 .game-canvas--live canvas { opacity: 1; }
 .game-poster { position: absolute; inset: 0; background: #07050c url('./media/poster.webp') center 62% / cover no-repeat; }
+.chill__bg--outrun-car .game-poster { background-image: url('./media/night/outrun-car.webp'); background-position: center; }
+.chill__bg--outrun-bike .game-poster { background-image: url('./media/night/outrun-bike.webp'); background-position: center; }
+.chill__bg--tokyo-car .game-poster { background-image: url('./media/night/tokyo-car.webp'); background-position: center; }
+.chill__bg--tokyo-bike .game-poster { background-image: url('./media/night/tokyo-bike.webp'); background-position: center; }
 .game-canvas--live .game-poster { opacity: 0; transition: opacity 600ms 200ms; }
 .game-note { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); font: 400 var(--fs-hud) / 1.4 var(--f-mono); letter-spacing: var(--track-hud); color: var(--ink-muted); background: rgba(7,5,12,.7); padding: 6px 10px; text-align: center; }
 
@@ -727,6 +731,9 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
 /* chill: dim the world, or hide the UI and just watch */
 .chill__dim { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #05020b; transition: opacity var(--t-move); }
 .ch-vibe { margin-left: 8px; font: 700 0.66rem / 1 var(--f-mono); letter-spacing: .12em; color: var(--ink); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 6px 9px; cursor: pointer; }
+.ch-wait { font: 700 0.66rem / 1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--cyan, #6ff); animation: ch-wait 1.2s ease-in-out infinite alternate; }
+@keyframes ch-wait { from { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .ch-wait { animation: none; } }
 .ch-vibe kbd { font: inherit; opacity: .6; margin-left: 4px; }
 .chill__left, .chill__side, .chill .nav { transition: opacity var(--t-scene), transform var(--t-scene); }
 .chill--vibe .chill__left, .chill--vibe .chill__side { opacity: 0; pointer-events: none; transform: translateY(8px); }

@@ -16,8 +16,8 @@ export function arrest(map, s, x, level, seed, flip = false) {
 }
 
 if (!only) {
-  check('the scene is 5 to 7 seconds, four pictures, each long enough to read, and every sound belongs to a picture', () => {
-    assert.ok(END >= 5 && END <= 7 && STAMP < END && SKIP === 0.5); assert.equal(CUTS.length, 4); for (let i = 1; i < 4; i++) assert.ok(CUTS[i] - CUTS[i - 1] >= 1.4 && CUTS[i] - CUTS[i - 1] <= 2.4); assert.ok(STAMP > CUTS[3] + 0.2 && LAMPS > CUTS[1] + 0.4 && LAMPS + 0.5 < CUTS[2], 'the lamps go out while you look at them');
+  check('the scene is under six seconds, four pictures, each long enough to read, and every sound belongs to a picture', () => {
+    assert.ok(END >= 5 && END < 6 && STAMP < END && SKIP === 0.5); assert.equal(CUTS.length, 4); for (let i = 1; i < 4; i++) assert.ok(CUTS[i] - CUTS[i - 1] >= 1.4 && CUTS[i] - CUTS[i - 1] <= 2.4); assert.ok(STAMP > CUTS[3] + 0.2 && LAMPS > CUTS[1] + 0.4 && LAMPS + 0.5 < CUTS[2], 'the lamps go out while you look at them');
     for (let i = 1; i < CUES.length; i++) assert.ok(CUES[i][0] >= CUES[i - 1][0]); let last = -1; for (let t = 0; t < 12; t += 1 / 120) { const q = shotAt(t); assert.ok(q.i >= last && q.u >= 0 && q.u <= 1); last = q.i; } assert.equal(last, 3);
     const turn = +/: t \* ([\d.]+), face/.exec(readFileSync(new URL('../src/game/render/police.js', import.meta.url), 'utf8'))[1]; assert.ok((turn * LAMP_PACE * 2) / (2 * Math.PI) < 1.5, 'a light bar flashes slowly in the scene');
     assert.deepEqual([lampsAt(0).brake, lampsAt(LAMPS - 0.01).head, lampsAt(LAMPS + 0.5).brake, lampsAt(LAMPS + 0.5).head], [1, 1, 0, 0]); let w = -1; for (let t = CUTS[2]; t < CUTS[3]; t += 0.05) { const v = walkAt(t); assert.ok(v >= w && v <= 1); w = v; }
