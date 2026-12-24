@@ -45,6 +45,9 @@ function moveCars() {
   } catch { /* blocked storage: nothing to move */ }
 }
 
+/** are there lap times here from before the cars had real figures? */
+export const oldTimes = () => { try { for (let i = 0; i < localStorage.length; i++) if (/^nc2:best:rl:(lap|race|ghost)[^@]*$/.test(localStorage.key(i))) return !read('best:rl:figures', 0); } catch { /* blocked storage: none */ } return false; };
+
 // REDLINE garage + settings
 // v2: graphics moved to AUTO by default; older saves keep their car and livery but get AUTO graphics once
 export const getRaceConfig = () => {
