@@ -1,17 +1,17 @@
 // REDLINE simulation: the race itself. Pure logic, fixed step, seeded: no rendering, no DOM. Metres and seconds.
 // Everything on the road has d = distance driven from the start line (it keeps counting over the laps; s = wrap(d)) and
 // x = metres right of the centre line. The player can also be on a shortcut: pi = 1 or 2, with bs = distance along it.
-import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, tuned } from './config.js';
+import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, SLOW, tuned } from './config.js';
 import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, setTravel, nudge, DT } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
-import { createPolice } from './police.js';
+import { createPolice, UNITS } from './police.js';
 import { createRoam } from './roam.js';
 import { createDuel } from './duel.js';
 import { createRacers, rideOf } from './racers.js';
 import { createDen } from './safehouse.js';
 import { HOLD } from './track/build.js';
 import {
-  main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile,
+  main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile, profileSteps,
   FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, useMap, openLinks, isOpen, MAPS,
 } from './track/circuit.js';
 import { raced, planOf, MARKS, FOES } from './track/routes.js';
@@ -37,11 +37,15 @@ export function mulberry(seed) {
 }
 
 // the fastest speed at every point of the racing line, for one car on one map
-const PROFILES = new WeakMap();
-function profile(car) {
-  let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {}));
-  const m = car.bike ? 0.88 : 0.94;
-  return (set[`${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`] ||= speedProfile({ lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }));
+const PROFILES = new WeakMap(); let pending = null; // pending: one that is being worked out in slices (learn, below)
+const setOf = () => { let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {})); return set; }, profileKey = (car) => `${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`;
+const asks = (car) => { const m = car.bike ? 0.88 : 0.94; return { lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }; };
+function profile(car) { const set = setOf(); return (set[profileKey(car)] ||= speedProfile(asks(car))); }
+/** the same for cars that will be asked about soon, so many milliseconds at a time: the first patrol of the night must not hold up a picture. True when all are known */
+function learn(cars, ms) {
+  const set = setOf(), t0 = performance.now();
+  for (const car of cars) { const k = profileKey(car); if (set[k]) continue; if (pending?.k !== k || pending.set !== set) pending = { k, set, work: profileSteps(asks(car)) }; for (;;) { const r = pending.work.next(); if (r.done) { set[k] = r.value; pending = null; break; } if (performance.now() - t0 >= ms) return false; } if (performance.now() - t0 >= ms) return false; }
+  return true;
 }
 /** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
 const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, wide: of.wide, cd: 0 });
@@ -53,7 +57,7 @@ export function createSim(opts = {}) {
   let mode = opts.mode || 'attract';
   let cfg = { mode: 'race', car: 'wedge', difficulty: 'street', weather: 'clear', assist: false, police: true, ...(opts.config || {}) };
   // the raw controls. axis is analogue (pad, touch drag); hand = handbrake; shiftUp, shiftDown and reset act once per press
-  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, auto: false, shiftUp: false, shiftDown: false, reset: false };
+  const input = { left: false, right: false, up: false, down: false, hand: false, boost: false, axis: 0, throttle: 0, brake: 0, auto: false, shiftUp: false, shiftDown: false, reset: false, slow: false };
   const S = {};
   const inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, gup: false, gdn: false, analog: false };
   const env = { grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, az: 0, wet: false, kerb: false, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, manual: false, top: 1, locked: false };
@@ -86,7 +90,7 @@ export function createSim(opts = {}) {
       route: way, from: T0, len, end: laps ? T0 + laps * len : 0, sectors: plan ? plan.sectors.map((q) => ({ ...q, s: (q.s / plan.len) * len })) : SECTORS, goal: null, duel: null, shutBehind: way && !way.loop && !R.rolling ? 78 : 0,
       pi: 0, bs: 0, d: play ? T0 + (rivals ? grid : R.rolling ? -100 : -12) : home ? HOME.s : (seed != null ? 40 : ATTRACT[Math.floor(rnd() * ATTRACT.length)]), x: rivals ? (duel ? 2 : 2.6) : 0,
       B: freshBody(car), car, boost: play ? NITROUS.start : 0, draft: 0, hp: 1, best: 0, over: false, overT: 0, reason: '', done: false, doneT: 0,
-      found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0 }, perfects: 0, top: 0, dist: 0, hits: 0,
+      found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
       pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
@@ -527,7 +531,7 @@ export function createSim(opts = {}) {
     const r = {
       type: S.over ? 'over' : 'complete', reason, mode: cfg.mode, pos: S.pos, field: S.field, time: S.raceT, laps: S.lapTimes.slice(), bestLap: S.lapTimes.length ? Math.min(...S.lapTimes) : 0,
       splits: S.allSplits.map((a) => a.slice()), files: S.files, found: S.found.slice(), bounty: Math.round(S.bank), bestChase: S.bestChase, chase, top: S.top, dist: S.dist, drift: S.driftBest, nearMisses: S.nearMisses, hits: S.hits, escaped: S.escaped,
-      standings: standings(), route: S.route?.id || '', value: S.goal ? S.goal.value : 0, duel: S.duel ? { who: S.duel.who, rid: S.duel.rid, late: S.duel.late, gap: S.duel.gap, foe: cfg.foe || 0 } : null, rec: bestRec(), car: cfg.car, score: Math.round(S.score), chainBest: Math.round(S.chainBest), perfects: S.perfects,
+      standings: standings(), route: S.route?.id || '', value: S.goal ? S.goal.value : 0, duel: S.duel ? { who: S.duel.who, rid: S.duel.rid, late: S.duel.late, gap: S.duel.gap, foe: cfg.foe || 0 } : null, rec: bestRec(), car: cfg.car, score: Math.round(S.score), chainBest: Math.round(S.chainBest), perfects: S.perfects, slowed: S.slowed,
     };
     if (S.roam && S.duel) S.duel = null;
     emit(r);
@@ -574,25 +578,46 @@ export function createSim(opts = {}) {
   function chain(dt, racing) {
     const B = S.B, C = S.chain;
     if (B.drift && racing) {
-      if (!C.live) { C.live = true; C.pts = 0; C.mult = 1; C.t = 0; C.swaps = 0; }
-      if (ev.swap || (ev.drift && C.t > 0.3 && B.drift !== C.dir)) C.swaps++;
+      if (!C.live) begun();
+      C.word = 'drift'; if (ev.swap || (ev.drift && C.t > 0.3 && B.drift !== C.dir)) C.swaps++;
       C.dir = B.drift; C.gap = 0; C.t += dt;
       C.pts += CHAIN.rate * Math.min(1, Math.abs(B.beta)) * (B.V / 10) * dt * 2;
-      const m = Math.min(CHAIN.max, 1 + Math.floor(C.t / CHAIN.step) + C.swaps * CHAIN.swap);
-      if (m > C.mult) { C.mult = m; emit({ type: 'chain-up', mult: m }); }
-    } else if (C.live) { C.gap += dt; if (C.gap > CHAIN.grace || !racing) bank(); }
+      climb();
+    } else if (C.live) { C.gap += dt; if (C.gap > (C.links ? CHAIN.hold : CHAIN.grace) || !racing) bank(); }
+    if (C.live && C.links && !mixed()) { bank(); if (S.zone) S.zone.base = S.score; } // in at a drift spot: what you bring with you is put away first
+    // a slipstream held, and a crest that takes the weight off the wheels: each counts once it is really there
+    S.towT = S.draft > 0.4 && racing ? S.towT + dt : 0; if (S.towT > CHAIN.held && mixed()) { if (S.towT - dt <= CHAIN.held) link('tow', CHAIN.tow); else if (C.live) { C.pts += CHAIN.tow * dt; C.gap = 0; } }
+    S.airT = racing && B.load < CHAIN.light && B.V > 25 ? S.airT + dt : 0; if (S.airT > 0.12 && S.airT - dt <= 0.12) link('crest', CHAIN.crest);
+  }
+  function begun() { Object.assign(S.chain, { live: true, pts: 0, mult: 1, t: 0, swaps: 0, gap: 0, links: 0, word: '' }); }
+  function climb() { const C = S.chain, m = Math.min(CHAIN.max, 1 + Math.floor(C.t / CHAIN.step) + C.swaps * CHAIN.swap); if (m > C.mult) { C.mult = m; emit({ type: 'chain-up', mult: m }); } }
+  /** in a drift race and at a drift spot only the slide counts */
+  const mixed = () => S.goal?.kind !== 'drift' && !S.zone;
+  /** one more thing done well: the first starts a chain, every one after that lifts it */
+  function link(word, pts) {
+    const C = S.chain; if (!mixed() || S.over || S.done || !clean()) return false;
+    if (C.live) C.swaps++; else begun(); C.links++; C.word = word; C.pts += pts; C.gap = 0; climb(); return true;
+  }
+  /** the slow key: a small meter of its own, spent in seconds of yours and not of the road */
+  function slowTime(dt, racing) {
+    const B = S.B, may = racing && !S.down && !S.house && cfg.mode !== 'trial', was = S.calmOn; if (!input.slow) S.calmLet = true;
+    S.calmOn = may && !!input.slow && S.calm > 0 && (was || (S.calmLet && S.calm > SLOW.least)); if (S.calmOn) S.calmLet = false;
+    if (S.calmOn !== was) emit({ type: S.calmOn ? 'slow-on' : 'slow-off' });
+    S.deep = clamp(S.deep + (S.calmOn ? 9 : -5) * dt, 0, 1);
+    if (S.calmOn) { S.slowed = true; S.calm = Math.max(0, S.calm - dt / (SLOW.rate * SLOW.lasts)); }
+    else if (may && B.V > SLOW.from && clean()) S.calm = Math.min(1, S.calm + dt * (SLOW.clean + (B.drift ? SLOW.slide : 0) + (S.draft > 0.4 ? SLOW.tow : 0)));
   }
   /** straightened up: the points are yours */
   function bank() {
     const C = S.chain; if (!C.live) return;
     C.live = false; const total = Math.round(C.pts * C.mult);
-    if (total >= CHAIN.min) { S.score += total; S.chainBest = Math.max(S.chainBest, total); fill(CHAIN.gift * C.mult); emit({ type: 'chain', pts: total, mult: C.mult, t: C.t }); }
+    if (total >= CHAIN.min) { S.score += total; S.chainBest = Math.max(S.chainBest, total); fill((C.links ? CHAIN.tip : CHAIN.gift) * C.mult); emit({ type: 'chain', pts: total, mult: C.mult, t: C.t, links: C.links }); }
     C.pts = 0; C.mult = 1; C.t = 0;
   }
   /** hit something: they are gone */
   function lose() {
     const C = S.chain; S.B.drift = 0; if (!C.live) return;
-    C.live = false; const total = Math.round(C.pts * C.mult); if (total >= CHAIN.min) emit({ type: 'chain-lost', pts: total });
+    C.live = false; const total = Math.round(C.pts * C.mult); if (total >= CHAIN.min) emit({ type: 'chain-lost', pts: total, links: C.links });
     C.pts = 0; C.mult = 1; C.t = 0;
   }
   /** never back on the road behind the car that was in your way: the clearest lane, and whoever stands in it is gone. That goes for police too, once they have let you go */
@@ -644,7 +669,7 @@ export function createSim(opts = {}) {
     if (Math.abs(g) < 13 && o.kind !== 'cop') contact(o, dt);
     if (racing && o.kind !== 'cop' && !o.hit && !o.passed && g < 0 && g > -6 && B.V - o.V > 12) {
       o.passed = true;
-      if (Math.abs(o.x - S.x) - (o.w + S.car.w) / 2 < 0.95 && S.time - (o.lastHit || -9) > 1) { S.nearMisses++; fill(S.car.bike ? 0.16 : 0.1); if (S.chain.live) { S.chain.pts += CHAIN.pass; S.chain.gap = 0; } emit({ type: 'nearmiss', side: Math.sign(o.x - S.x) }); }
+      if (Math.abs(o.x - S.x) - (o.w + S.car.w) / 2 < 0.95 && S.time - (o.lastHit || -9) > 1) { S.nearMisses++; fill(S.car.bike ? 0.16 : 0.1); if (cfg.mode !== 'trial') S.calm = Math.min(1, S.calm + SLOW.pass); if (!link('close', CHAIN.pass) && S.chain.live) { S.chain.pts += CHAIN.pass; S.chain.gap = 0; } emit({ type: 'nearmiss', side: Math.sign(o.x - S.x) }); }
     }
     return wake;
   }
@@ -743,7 +768,7 @@ export function createSim(opts = {}) {
     if (ev.clutch) emit({ type: 'clutch' });
     if (ev.drift) emit({ type: 'drift', dir: B.drift });
     if (ev.driftEnd > 0.7) emit({ type: 'drift-end', t: ev.driftEnd, kick: clamp(ev.driftEnd / 2.4, 0.3, 1) });
-    chain(dt, racing);
+    chain(dt, racing); slowTime(dt, racing);
     recover(dt, racing);
 
     // ---- move along the road
@@ -932,6 +957,8 @@ export function createSim(opts = {}) {
   reset(opts.seed);
   return {
     S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
+    /** what every car on the road can do on this lap, worked out before anybody asks */
+    learn: (ms) => learn([S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], ms),
     /** end a free run where you are */
     park() { if (S.count <= 0) end('park'); },
     setGhost(g) { ghost = g && g.length > 40 ? g : null; S.record = ghost ? ghost.length / 40 : 0; },

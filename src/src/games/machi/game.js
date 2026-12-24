@@ -1,6 +1,7 @@
 // MACHI controller: owns the world, editor, walker, renderer, sim (train, cat, petals, time) and input.
 import * as THREE from 'three';
 import { makePace } from '../pace.js';
+import { strong } from '../big.js';
 import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
 import { Renderer, QUALITY } from './render/engine.js';
 import { envAt } from './render/env.js';
@@ -55,6 +56,7 @@ export class Game {
     this.touch = isTouchDevice();
     this.settings = { quality: 'auto', sound: true, music: true, invertY: false, sens: 1, tilt: true, ...(lsGet('settings') || {}) };
     this.renderer = new Renderer(canvas, { quality: this.resolveQuality(), reduced: this.reduced });
+    this.rich = !this.touch && strong(this.renderer.gl.getContext()); this._rich();
     this.audio = new Audio(); this.audio.on = this.settings.sound; this.audio.music = !!this.settings.music;
     this.allStamps = buildStamps();
     this.req = { done: [], off: false, open: true, ...(lsGet('story') || {}) };
@@ -722,7 +724,7 @@ export class Game {
     Object.assign(this.settings, patch); lsSet('settings', this.settings);
     if ('sound' in patch) this.audio.setOn(patch.sound);
     if ('music' in patch) { this.audio.resume(); this.audio.setMusic(patch.music); }
-    if ('quality' in patch) { this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); if (this.running && !this.drying) this.draw(0); }
+    if ('quality' in patch) { this._rich(); this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); if (this.running && !this.drying) this.draw(0); }
     this.emit();
   }
   // ---------------- frame loop ----------------
@@ -798,6 +800,8 @@ export class Game {
   }
   /** the size the stage took since the last picture. → was there a new one? */
   _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
+  /** on a quick card a big screen starts sharp: more points, and _govern takes them back when pictures come late */
+  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? 2.6 : 1; }
   _govern(dt) {
     if (this.settings.quality !== 'auto') return;
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05;

@@ -547,18 +547,18 @@ function slab(m, edge0, w, y, t, depth, slot, rise = 0, end = 9) { // end = it g
 
 // ---------------------------------------------------------------- wheels
 export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
-  const m = new Mesh(), seg = Math.round(14 + 26 * q), rr = r * (style === 'box' ? 0.72 : style === 'five' ? 0.71 : style === 'fork' ? 0.8 : style === 'twist' ? 0.795 : 0.77), h = w / 2, T = Math.PI * 2;
-  const lathe = (pts, slot) => m.surf((i, a) => { const k = Math.min(pts.length - 2, Math.max(0, Math.floor(i))), t = i - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t; return [x, Math.cos(a) * y, Math.sin(a) * y]; }, pts.map((_, i) => i + (i === pts.length - 1 ? -0.002 : i ? 0 : 0.002)), lin(0, T, seg), slot);
+  const m = new Mesh(), seg = Math.round(14 + 26 * q), rr = r * (style === 'box' ? 0.72 : style === 'five' ? 0.71 : style === 'fork' ? 0.8 : style === 'twist' ? 0.795 : 0.77), h = w / 2, T = Math.PI * 2, round = (q > 0.9 && WHEELS[style]?.round) || seg;
+  const lathe = (pts, slot, seg_ = seg) => m.surf((i, a) => { const k = Math.min(pts.length - 2, Math.max(0, Math.floor(i))), t = i - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t; return [x, Math.cos(a) * y, Math.sin(a) * y]; }, pts.map((_, i) => i + (i === pts.length - 1 ? -0.002 : i ? 0 : 0.002)), lin(0, T, seg_), slot);
   if (WHEELS[style]?.tyre) lathe(WHEELS[style].tyre(h, r, rr, q), RUBBER);
   else if (tread && q > 0.7) { // a tyre you can see: dark grey rubber, a soft shoulder, four grooves cut round it
     const g = [-0.5, -0.17, 0.17, 0.5].flatMap((x) => { const a = x * h, d = 0.0045; return [[a - d, r], [a, r - 0.008], [a + d, r]]; }), W = RUBBER + 0.49;
     lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h - 0.002, r - 0.04]], RUBBER); lathe([[h, rr], [h + 0.004, rr + 0.02], [h + 0.002, r - 0.04]], RUBBER); for (const s of [-1, 1]) lathe([[s * (h + 0.002), r - 0.04], [s * (h - 0.003), r - 0.02], [s * (h - 0.014), r - 0.008], [s * (h - 0.03), r - 0.0015], [s * (h - 0.045), r]], W);
     const P = [[-h + 0.045, r], ...g, [h - 0.045, r]]; for (let i = 0; i < P.length - 1; i++) lathe([P[i], P[i + 1]], P[i][1] < r || P[i + 1][1] < r ? RUBBER + 0.25 : W);
   } else lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h, r - 0.03], [-h + 0.022, r - 0.006], [-h + 0.05, r], [h - 0.05, r], [h - 0.022, r - 0.006], [h, r - 0.03], [h + 0.004, rr + 0.02], [h, rr]], RUBBER);
-  const bed = WHEELS[style]?.bed || 0, B = [[h, rr + 0.004], [h + 0.006, rr - 0.004], [h - 0.012, rr - 0.018], [h - 0.05, rr - 0.03], [-h * 0.6, rr - 0.03]]; if (bed) { lathe(B.slice(0, 3), RIM); lathe(B.slice(2), bed); } else lathe(B, RIM);
+  const bed = WHEELS[style]?.bed || 0, B = [[h, rr + 0.004], [h + 0.006, rr - 0.004], [h - 0.012, rr - 0.018], [h - 0.05, rr - 0.03], [-h * 0.6, rr - 0.03]]; if (bed) { lathe(B.slice(0, 3), RIM, round); lathe(B.slice(2), bed, round); } else lathe(B, RIM);
   // disc and caliper sit behind the spokes (the caliper turns with nothing: it is its own mesh)
   const deep = WHEELS[style]?.deep || 0; m.cyl(h - 0.115 - deep, 0, 0, rr * 0.8, rr * 0.8, 0.02, METAL, 'x', seg); m.cyl(h - 0.1 - deep, 0, 0, rr * 0.4, rr * 0.4, 0.03, RUBBER, 'x', 14);
-  if (WHEELS[style]) { WHEELS[style]({ THREE, m, r, rr, h, q, seg, lin, lathe, ...SLOT }); return m.build(); }
+  if (WHEELS[style]) { WHEELS[style]({ THREE, m, r, rr, h, q, seg, round, lin, lathe, ...SLOT }); return m.build(); }
   const ns = style === 'box' ? 6 : 5, dish = style === 'box' ? 0.075 : 0.045;
   for (let k = 0; k < ns; k++) {
     const a0 = (k / ns) * T;

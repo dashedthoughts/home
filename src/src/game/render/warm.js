@@ -28,7 +28,7 @@ export function createWarm(renderer, scene, camera) {
   /** may it be drawn, and with what? */
   function gate(o, r = recs.get(o)) {
     const ok = r.k.every((k) => k.state === 2), here = r.on || o.userData.now, p = !ok && here && stand ? plain(o, r.m) : null;
-    if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? 1 : 0; return o.layers.mask;
+    if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? (o.userData.tile && !p ? 2 : 1) : 0; /* a tile of a bundle is not drawn by itself: 2 = the bundle may (bundle.js) */ return o.layers.mask;
   }
   function meet(o) {
     const was = recs.get(o), m = was?.p && was.p === o.material ? was.m : o.material, r = { m, g: o.geometry, k: matsOf(o).map((x) => kindOf(o, x)), p: null, on: false }; if (o.userData.real) { o.userData.real = undefined; o.material = m; } recs.set(o, r); r.on = dock.has(o); if (!r.on) { late.add(o); fresh = true; }
@@ -65,8 +65,16 @@ export function createWarm(renderer, scene, camera) {
   const far = (o) => { if (o.userData.due) return o.userData.due(eye); /* it knows best when it is wanted (blocks.js) */ if (!o.frustumCulled) return 45; around(o); return soon(ball.center.x, ball.center.z, ball.radius, eye); }, big = (o) => (o.frustumCulled ? 1 + ball.radius / 150 : 1); // a whole block of towers is missed from further away than a lamp post
   /** a material this thing can be handed over with: its own, or the plain one while that is still being built */
   const vessel = (o, r) => (r.k.every((k) => k.state === 2) ? r.m : plain(o, r.m, true));
+  /** who stands in line. The first time, and after a wish, at once. After that twice a second and half a millisecond at a time: a thousand things are asked, and some look at every house of their kind to know. The old line serves until then */
+  let asked = null;
+  function lineUp(now) {
+    const all = !line.length || now - lined > 1e6; if (all) asked = null; else if (!asked && now - lined <= 500) return;
+    asked ||= { left: [...late], next: [] }; if (eye.lens) lookFrom(0.85); const { left, next } = asked;
+    for (let n = 1; left.length; n++) { const o = left.pop(); if (late.has(o)) next.push([wishes.has(o) ? wishes.get(o) - 1e6 : (far(o) / big(o)) * (eye.lens && o.frustumCulled && frustum.intersectsObject(o) && shown(o) ? 0.2 : 1), o]); if (!all && !(n % 8) && performance.now() - now > 0.5) return; }
+    asked = null; lined = now; line = next.sort((a, b) => b[0] - a[0]);
+  }
   function pick(wished) {
-    const now = performance.now(); if (now - lined > 500 || !line.length) { lined = now; line = []; if (eye.lens) lookFrom(0.85); for (const o of late) line.push([wishes.has(o) ? wishes.get(o) - 1e6 : (far(o) / big(o)) * (eye.lens && o.frustumCulled && frustum.intersectsObject(o) && shown(o) ? 0.2 : 1), o]); line.sort((a, b) => b[0] - a[0]); }
+    lineUp(performance.now());
     for (let i = line.length - 1; i >= 0; i--) { const [d, o] = line[i], r = recs.get(o); if (!late.has(o) || !r) { line.splice(i, 1); continue; } if (!here(o)) { late.delete(o); line.splice(i, 1); continue; } if (wished && d > -1e5) return null; const m = vessel(o, r); if (!m) continue; line.splice(i, 1); return [o, r, m]; }
     return null;
   }
