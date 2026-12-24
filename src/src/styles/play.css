@@ -532,7 +532,7 @@
 .rl-lead__road .me { left: var(--me, 0%); background: var(--signal); } .rl-lead__road .him { left: var(--him, 0%); background: #ff5a4a; }
 .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 92px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 168px); }
 .rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 98px); --low: calc(var(--g) + 172px); } /* what is said stands right under the race bar, off the road and off the gate, and makes room only when a corner sign is there */
-.rl--duel-line .rl-toast.rl-toast.rl-toast, .rl--duel-race .rl-toast.rl-toast.rl-toast { top: var(--say); } .rl-hud:has(.rl-sign.show, .rl-chain.show) ~ .rl-toast { --say: var(--low); }
+.rl--duel-line .rl-toast.rl-toast.rl-toast, .rl--duel-race .rl-toast.rl-toast.rl-toast { top: var(--say); } .rl-hud:has(.rl-sign.show, .rl-chain.show) ~ :is(.rl-toast, .rl-count) { --say: var(--low); }
 /* the card: beside the road, never over it */
 .rl-duel { position: absolute; z-index: 3; left: var(--g); top: calc(var(--g) + 92px); width: 404px; box-sizing: border-box; display: grid; grid-template-columns: 132px 1fr; gap: 14px 20px; align-items: center; padding: 18px; background: rgba(8, 9, 14, .86); border-radius: 5px; box-shadow: inset 4px 0 0 var(--gate); font-family: var(--f-display); font-variant-numeric: tabular-nums; animation: rl-duel 220ms cubic-bezier(.2, .9, .2, 1); }
 @keyframes rl-duel { from { opacity: 0; transform: translateX(-18px); } }
@@ -569,7 +569,7 @@
   .rl--duel-race .rl-lap span { display: none; } /* the name of the road would run under the camera button; the map and the bar say which race it is */
   .rl--duel-race.rl--touch .rl-how { left: var(--g); top: auto; bottom: 150px; transform: none; animation-name: rl-duel; max-width: calc(100vw - 2 * var(--g) - 124px); box-sizing: border-box; padding: 10px 14px; font-size: 1.05rem; }
   .rl-duel { right: var(--g); top: calc(var(--g) + 142px); width: auto; max-width: 420px; grid-template-columns: 88px 1fr; gap: 10px 14px; padding: 12px 12px 12px 16px; } .rl-duel .rl-map { max-height: 110px; } .rl-duel__txt { gap: 5px; } .rl-duel h2 { font-size: 1.5rem; } .rl-duel h2 small { display: inline; margin-left: 9px; font-size: .95rem; }
-  .rl--duel-offer .rl-sign, .rl--duel-done .rl-sign { top: calc(var(--g) + 372px); } .rl--duel-line.rl--touch .rl-count, .rl--duel-race.rl--touch .rl-count { bottom: 312px; }
+  .rl--duel-offer .rl-sign, .rl--duel-done .rl-sign { top: calc(var(--g) + 372px); } .rl--duel-line.rl--touch .rl-count { top: var(--say); bottom: auto; } .rl--duel-race.rl--touch:not(.rl--grid) .rl-count { top: var(--low); bottom: auto; } /* under the bar: lower down it lay across the car */
   .rl--duel-done.rl--touch .rl-toast, .rl--duel-offer.rl--touch .rl-toast { top: calc(var(--g) + 446px); }
   .rl-pause__map { position: static; transform: none; width: auto; margin-top: 18px; } .rl-pause__map .rl-map { max-height: 24vh; } .rl-pause__map p { margin: 0 0 10px; }
   .rl-end__map { max-height: 110px; }
