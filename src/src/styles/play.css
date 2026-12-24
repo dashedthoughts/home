@@ -182,6 +182,10 @@
 .rl-lean i { position: absolute; inset: 0 0 0 50%; background: #f3f1ea; transform-origin: 0 50%; transform: scaleX(var(--v)); }
 .rl-lean::after { content: ''; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--signal); }
 @media (max-aspect-ratio: 9/10) { .rl-lean { left: 50%; bottom: 200px; margin-left: -80px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { /* on its side the pause menu is as high as the glass: the switch goes beside the word */
+  .rl--touch .rl-pause section { grid-template-columns: auto 1fr; } .rl--touch .rl-pause__btns { grid-area: 2 / 1 / 3 / -1; }
+  .rl--touch .rl-pause .rl-switches { grid-area: 1 / 2; justify-items: end; text-align: right; } .rl--touch .rl-pause .rl-switch { gap: 14px; }
+}
 .rl-tb { position: absolute; width: 84px; height: 84px; border-radius: 50%; background: rgba(8, 9, 14, .5) !important; border: 2px solid rgba(255, 255, 255, .5) !important; font: 700 1.05rem / 1 var(--f-display); touch-action: none; }
 .rl-tb:active { background: rgba(255, 255, 255, .35) !important; }
 .rl-tb--drift { right: calc(var(--g) + 4px); bottom: calc(var(--g) + 96px); }
