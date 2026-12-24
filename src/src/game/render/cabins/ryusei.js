@@ -127,7 +127,7 @@ function dial(ui, x, y, r, v, { n, small = 2, of, red = 2, size = 0.2, a0 = Math
 }
 function face(ui, d) {
   const { g, T, box, arc, clamp, hot } = ui, now = hot(d), mph = d.unit === 'mph', c = DIAL / 2; g.fillStyle = BLACK; g.fillRect(0, 0, 1024, 256);
-  { const go = dial(ui, c, c, c, d.speed / (mph ? 200 : 320), { n: 8, of: (i) => String(i * (mph ? 25 : 40)), size: 0.19 }); T(d.unit, c, c + c * 0.42, 19, SOFTINK, 'center', 600); go(); }
+  { const go = dial(ui, c, c, c, d.speed / (mph ? 275 : 440), { n: 11, of: (i) => String(i * (mph ? 25 : 40)), size: 0.165 }); T(d.unit, c, c + c * 0.42, 19, SOFTINK, 'center', 600); go(); }
   { const x = DIAL + c, go = dial(ui, x, c, c, d.rpm * 0.9, { n: 9, of: String, red: 0.835, size: 0.25, ring: now }); T('x1000', x, c + c * 0.42, 18, SOFTINK, 'center', 600); go(); }
   { // the window: how fast, which gear, how warm the tyres are, and a lamp across the top that says change up
     const [x, y, wd, h] = WIN; box(x, y, wd, h, '#0c0b0a'); box(x + 8, y + 7, wd - 16, 13, now || 'rgba(244,236,220,.09)'); T(String(d.speed), x + wd - 9, y + 66, 101, INK, 'right', 700);
