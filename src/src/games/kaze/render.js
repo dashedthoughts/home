@@ -10,6 +10,7 @@ import { P as PT, standoffPose } from './sim.js';
 import { Cine, orderBrushes } from './cine.js';
 import { goodbye } from './mixer.js';
 import { wipe, fallClip } from './kill.js';
+import { big } from '../big.js';
 import { World } from './world.js'; // the painted world: sky, land, weather, wind, transitions (see world.js)
 import { InkFx } from './inkfx.js';
 export const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif';
@@ -613,7 +614,7 @@ export class Renderer {
   drawHUD(g, s, ui) {
     // top left, nearly nothing: a row of short dry-brush ink dashes for health (a lost one cracks, blots, and leaves a
     // faint ghost), three small gourds for resolve. On the dark or red sky a soft paper bloom sits behind, never a box.
-    const { W, H } = this.v, d = this.dpr, p = s.p, C = CHAPTERS[this.ch];
+    const { W, H } = this.v, d = this.dpr * big(W / this.dpr, H / this.dpr), p = s.p, C = CHAPTERS[this.ch];
     if (ui.touch && ui.paused) return; // the menu needs the whole of a phone
     if (s.phase === 'narr' || s.phase === 'ending' || s.phase === 'credits' || s.phase === 'fin' || s.phase === 'haiku') return;
     const top = this.lb > 0.1 ? H * 0.1 * this.lb + 8 * d : 0;

@@ -2,7 +2,7 @@
 """Small WebP pictures beside the JPGs (the JPGs stay: share cards and old links use them).
    python3 tools/webp.py          makes what is missing or older than its JPG
 decks:  p-01.webp (1600 wide), p-01-800.webp, p-01-160.webp for the strip of pages. All are cut from the large JPG.
-arcade: <id>-960.webp, <id>-480.webp.  covers: cover-800.webp.  the home still: media/poster.webp
+arcade: <id>-960.webp, <id>-480.webp (<id>-1920.webp comes from arcade-shots.cjs --fine 2).  covers: cover-800.webp.  the home still: media/poster.webp
 photos: media/photos/<name>-800.webp for the strip (the photo opened whole is the original)."""
 import glob, os, sys
 from PIL import Image
