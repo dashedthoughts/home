@@ -179,11 +179,11 @@ export default function Shell() {
   const [coat, setCoat] = useState(false); // phones: paint and liveries lie behind one button
   const [bench, setBench] = useState(false), dials = useRef(null);
   useEffect(() => { setBench(false); setCoat(false); }, [phase]);
-  useEffect(() => { const row = document.querySelector('.rl-panel .rl-cars'), b = row?.querySelector('[aria-checked="true"]'); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: ready ? 'smooth' : 'auto' }); }, [cfg.car, phase]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has the cars in one row to swipe: the one you have is in view
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
   const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
   const [panel, setPanel] = useState(null); // 'map' | 'garage' | 'photo' over the road, 'map' | 'races' | 'photo' in the garage
+  useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready && panel !== 'garage' ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
   live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab };
