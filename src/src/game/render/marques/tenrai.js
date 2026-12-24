@@ -144,7 +144,7 @@ export const tenrai = {
         if (hi) { for (const k of Object.keys(NET)) net(k); const ring = frame(EYE.ring, EYE.w), eye = frame(EYE.lens, EYE.w), o = { n: 28 };
           lathe(m, ring, [[0.043, -0.003], [0.0405, 0], [0.036, -0.0025]], DRL + 0.305, o); lathe(m, ring, [[0.036, -0.0025], [0.029, -0.0035]], RUBBER, o); // the dark ring
           const st = m.c; lathe(m, eye, [[0.0315, -0.002], [0.0285, 0.002], [0.018, 0.0085], [0.0004, 0.0115]], HEAD, o); // the glass: a round dome, darker at its rim and brightest where the light gathers
-          for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI * 2, k = 0.5 + 0.5 * cos(a - 0.7); [0.28 - 0.05 * k, 0.2 - 0.06 * k, 0.14 - 0.08 * k, 0.03].forEach((v, j) => (m.s[st + i * 4 + j] = HEAD + v)); } }
+          for (let i = 0; i <= 28; i++) { const a = (i / 28) * PI * 2, k = 0.5 + 0.5 * cos(a - 0.7); [0.28 - 0.05 * k, 0.2 - 0.06 * k, 0.11 - 0.08 * k, 0.01].forEach((v, j) => (m.s[st + i * 4 + j] = HEAD + v)); } }
         else { const few = (a, b) => (mid ? a : b), n = few(10, 6); net('BOWL', few([0, 5, 11, 17, 23, 29], [0, 7, 14, 21, 29]), few([0, 2, 4, 7, 9], [0, 4, 9])); net('LIP', few([0, 2, 4, 6, 8], [0, 4, 8]), [0, 2]); net('END', [0, 1], few([0, 2, 3, 5], [0, 5])); net('CUP', few([0, 3, 8, 13], [0, 6, 13]), few([1, 2, 5, 7], [1, 7]));
           for (let i = 0; i < 6; i++) net('STEP' + i, [0, i ? 2 : 7], [0, 9]); net('LAMP5', [0, 4], [0, 3]); net('BAR', few([0, 8, 17, 26, 34, 43, 51], [0, 17, 34, 51]), [0, 1]);
           if (mid) lathe(m, frame(EYE.ring, EYE.w), [[0.041, 0], [0.03, -0.002]], RUBBER, { n }); lathe(m, frame(EYE.lens, EYE.w), [[0.0315, 0], [0.0005, 0.0115]], HEAD + 0.1, { n }); } }); } yield;
