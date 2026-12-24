@@ -95,6 +95,29 @@ function wallProfile(d) { // [out from the asphalt edge, height, colour, glow] p
   if (k === 'street') return [[0.45, 0], [0.47, 0.34, [0.09, 0.085, 0.085]], [0.5, 0.4, led, 0.28], [0.9, 0.4, [0.1, 0.095, 0.09]], [0.92, 0.18, DARK], [3.4, 0.2, [0.03, 0.031, 0.037]], [3.42, -0.4, DARK]];
   return [[0.45, 0], [0.55, 0.78, CONC], [0.56, 0.84, led, 0.34], [0.62, 0.98, CONC], [0.98, 0.98, CONC], [1.05, -1.5, CONC], [-1.4, -2.3, DARK]];
 }
+/** a steel pipe bent through these points, all in one upright plane: r = its radius, out = the level direction square to that plane, col(i) = its colour at point i */
+function pipe(b, pts, r, out, col, glow = 0) {
+  const rings = pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], u = (q, w) => { const d = [w[0] - q[0], w[1] - q[1], w[2] - q[2]], l = Math.hypot(...d) || 1; return d.map((v) => v / l); }, t0 = i ? u(a, p) : u(p, c), t1 = i < pts.length - 1 ? u(p, c) : t0;
+    const t = u([0, 0, 0], [t0[0] + t1[0], t0[1] + t1[1], t0[2] + t1[2]]), k = 1 / Math.max(0.5, t[0] * t0[0] + t[1] * t0[1] + t[2] * t0[2]), n = [out[1] * t[2] - out[2] * t[1], out[2] * t[0] - out[0] * t[2], out[0] * t[1] - out[1] * t[0]]; // mitred, so a bend has no gap in it
+    return Array.from({ length: 6 }, (_, q) => { const A = (q / 6) * Math.PI * 2, x = Math.cos(A) * r, y = Math.sin(A) * r * k; return [p[0] + out[0] * x + n[0] * y, p[1] + out[1] * x + n[1] * y, p[2] + out[2] * x + n[2] * y]; });
+  });
+  for (let i = 1; i < rings.length; i++) for (let q = 0; q < 6; q++) { const w = (q + 1) % 6; quad(b, rings[i - 1][w], rings[i][w], rings[i][q], rings[i - 1][q], col(i - 1), glow, true, col(i)); }
+}
+/** where people have pulled in there is no rail to slide along, but the edge of the road is as solid there as anywhere: hoops of steel pipe stand on the kerb, close enough together that no car gets between them */
+function* hoops(S, path, step, side_) {
+  const o = {}, HOOP = 1.62, GAP = 1.1, R = 0.042;
+  for (const B of SCENE?.bays || []) {
+    yield; const from = (Math.floor(B.s0 / step - 0.5) + 1) * step + 0.35, to = Math.ceil(B.s1 / step - 0.5) * step - 0.35, n = Math.max(1, Math.round((to - from + GAP) / (HOOP + GAP))), pitch = (to - from + GAP) / n, long = pitch - GAP; // from the end of one rail to the start of the next
+    for (let i = 0; i < n; i++) {
+      const s = from + i * pitch, at = (g, y) => { sample(path, wrap(s + g), o); const x = B.side * ((B.side < 0 ? o.wl : o.wr) + 0.555); return [o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x]; }, mid = at(long / 2, 0); if (side_(...mid)) continue;
+      const out = [Math.cos(o.h), 0, Math.sin(o.h)], b = S.at(mid[0], mid[2]), lc = WHITER[districtAt(path, s)] || [1, 1, 1], l = 0.28 + 2.9 * lampAt(path, s + long / 2, B.side * (o.wr + 0.5), 0.7, o.wl, o.wr), C = (c) => () => c.map((v, k) => v * l * lc[k]), steel = C([0.42, 0.42, 0.41]), low = C([0.3, 0.3, 0.3]);
+      pipe(b, [at(0, 0.1), at(0, 0.7), at(0.05, 0.79), at(0.14, 0.83), at(long - 0.14, 0.83), at(long - 0.05, 0.79), at(long, 0.7), at(long, 0.1)], R, out, steel);
+      pipe(b, [at(R, 0.45), at(long - R, 0.45)], R * 0.7, out, low);
+      for (const g of [0, long]) pipe(b, [at(g, 0.56), at(g, 0.66)], R + 0.008, out, () => [0.95, 0.3, 0.03], 0.1); // a reflecting band on each leg
+    }
+  }
+}
 export function* buildWalls(S, list) {
   const steps = (path) => Math.max(1, Math.round(4 / path.ds));
   const o0 = {}, o1 = {}, om = {};
@@ -160,6 +183,7 @@ export function* buildWalls(S, list) {
         if (i % (st * 2) === 0) for (const x of [-2.7, 2.7]) quad(b, q(o0, x + 0.2, TUBE_H), q(o0, x - 0.2, TUBE_H), q(o1, x - 0.2, TUBE_H), q(o1, x + 0.2, TUBE_H), rgb('#ffbe72', 0.8), 0.45);
       }
     }
+    if (path === main) yield* hoops(S, path, st * path.ds, side_);
   }
 }
 
