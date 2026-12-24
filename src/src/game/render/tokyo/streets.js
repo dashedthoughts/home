@@ -5,7 +5,7 @@
 //   houses.js   the buildings the kit does not have.   signs.js  gate, arches, boards, banners.   floor.js  paving and paint
 //   kit/        fronts, signs, screens, people, clutter, parked cars, and the other signs (cards.js)
 // Places come from SCENE (track/tokyo.js). Nothing here stands on the road, and the avenue keeps its view of the Tower.
-import { main, map, KEEP, SCENE, DISTRICTS, sample, branches, inWater } from '../../track/circuit.js';
+import { main, map, KEEP, HOUSES, SCENE, DISTRICTS, sample, branches, inWater } from '../../track/circuit.js';
 import { U, COMMON, roadUniforms } from '../lib.js';
 import { kitUniforms, mergeSteps, Kit, lin } from './kit/signbase.js';
 import { makeFront } from './kit/fronts.js';
@@ -167,7 +167,7 @@ export function* buildStreets(ctx) {
   const side_ = onSideRoad();
   const slabs = (s0, s1, to = 4.55) => { for (const side of [-1, 1]) for (const [a, b, kind, up] of [[0.84, to, GROUND.SLAB, 0.19], [2.5, 2.8, GROUND.BAR, 0.197]]) { let S = []; const flush = () => { if (S.length > 1) floor.strip(kind, S); S = []; }; for (let s = s0; s <= s1; s += 4) { if (DISTRICTS[lap.D(s)]?.wall !== 'street' || [a, 2.6, b].some((u) => { const p = spot(lap, s, side, u); return side_(p.x, p.y, p.z, 0.3); })) { flush(); continue; } const p = spot(lap, s, side, a), e = spot(lap, s, side, b), y = o2.y + up; S.push(side < 0 ? [[e.x, y, e.z], [p.x, y, p.z], s] : [[p.x, y, p.z], [e.x, y, e.z], s]); } flush(); } };
   const both = (s0, s1, opt) => { for (const side of [-1, 1]) terrace(lap, s0, s1, side, opt); };
-  const walk = (s0, s1, n, seed, off = 3.4) => { for (const side of [-1, 1]) { let lane = [], best = []; for (let s = s0; s <= s1; s += 8) { const p = spot(lap, s, side, off); if (clearOfRoads(p.x, p.z, 1.6, 1.6, 0, 1.2)) lane.push([p.x, p.z]); else lane = []; if (lane.length > best.length) best = lane.slice(); } lane = best; if (lane.length < 3) continue; const m = lane[lane.length >> 1]; people(m[0], m[1], (s1 - s0) / 2, { lanes: [lane], count: Math.round(n * (phone ? 0.4 : lite ? 0.7 : 1)), seed: seed + side, y: spot(lap, (s0 + s1) / 2, side, 2).y + 0.02 }, 90); } };
+  const walk = (s0, s1, n, seed, off = 3.4) => { for (const side of [-1, 1]) { let lane = [], best = []; for (let s = s0; s <= s1; s += 8) { const p = spot(lap, s, side, off); if (clearOfRoads(p.x, p.z, 1.6, 1.6, 0, 1.2) && !HOUSES.some((h) => h.side === side && Math.abs(h.s - s) < 9)) lane.push([p.x, p.z]); else lane = []; if (lane.length > best.length) best = lane.slice(); } lane = best; if (lane.length < 3) continue; const m = lane[lane.length >> 1]; people(m[0], m[1], (s1 - s0) / 2, { lanes: [lane], count: Math.round(n * (phone ? 0.4 : lite ? 0.7 : 1)), seed: seed + side, y: spot(lap, (s0 + s1) / 2, side, 2).y + 0.02 }, 90); } };
 
   yield;
   // ---- the avenue into the square, and out under the railway

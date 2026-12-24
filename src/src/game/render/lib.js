@@ -474,18 +474,28 @@ export function stageMaterial() {
 }
 
 /** a whole parking area: wet asphalt that carries the city upside down, lit by whatever air.add() put over it. Shares the garage's pool of light */
-export function yardMaterial() {
+export function yardMaterial(gravel = null) { // gravel: the raked yard of a shrine, dry and grey, with flagstones through it. [x, z, heading, how far right the stones run, from, to]
+  const G = gravel || [0, 0, 0, 0, 0, 0];
   return base({
-    uniforms: { ...roadUniforms, uCar },
+    uniforms: { ...roadUniforms, uCar, uGravel: { value: gravel ? 1 : 0 }, uPath: { value: new THREE.Vector4(G[0], G[1], Math.cos(G[2]), Math.sin(G[2])) }, uRun: { value: new THREE.Vector3(G[3], G[4], G[5]) } },
     vertexShader: /* glsl */ `varying vec3 vWp; void main(){ vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar; varying vec3 vWp;
+      uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar, uRun; uniform vec4 uPath; uniform float uGravel; varying vec3 vWp;
+      float slab(vec2 q, vec2 h){ vec2 d = abs(q) - h + .05; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .05; }
       void main(){
         vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp); float dist = length(cameraPosition - vWp), r = length(p - uCar.xz);
         float blot = vn(p * .19) * .6 + vn(p * .83 + 4.) * .4, grain = mix(.5, h21(floor(p * 34.)), smoothstep(20., 3., dist)), oil = smoothstep(.62, .8, vn(p * vec2(.36, .2) + 31.));
         vec3 alb = vec3(.04, .041, .047) * (.62 + .5 * blot + .24 * grain) * (1. - .45 * oil);
         vec2 jt = abs(fract(p / 11. + .5) - .5) * 11., fw = max(fwidth(p), .004); alb *= 1. - .4 * max(1. - smoothstep(.03, .03 + fw.x, jt.x), 1. - smoothstep(.03, .03 + fw.y, jt.y));
+        if (uGravel > .5) { float a = max(fw.x, fw.y), s1 = smoothstep(.026, .005, a), s2 = smoothstep(.09, .025, a), tone = .5, gap = .5, rake = .5 + .5 * sin(r * 21.);
+          if (s1 > 0.) { vec2 g = p * 34. + vn(p * 9.) * .6, gi = floor(g), gf = fract(g); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)), k = gi + c, o = c + vec2(h21(k), h21(k + 19.7)) - gf; float dd = dot(o, o); if (dd < d1) { d2 = d1; d1 = dd; tone = h21(k + 3.1); } else if (dd < d2) d2 = dd; } gap = smoothstep(.0, .4, sqrt(d2) - sqrt(d1)) * (1.12 - .8 * d1); } // stones the size of a thumb nail, each its own grey
+          float stone = mix(.62, (.56 + .7 * tone * tone) * (.5 + .7 * gap), s1) * (.8 + .4 * mix(.5, vn(p.yx * 12. + 3.), s2));
+          alb = mix(vec3(.15, .148, .142), vec3(.165, .15, .128), tone) * stone * 1.25 * (.82 + .36 * blot) * (1. - .26 * (1. - rake) * smoothstep(.14, .04, a) * smoothstep(3.4, 4.4, r)); // the rake went round the car
+          vec2 q = p - uPath.xy, l = vec2(dot(q, uPath.zw) - uRun.x, dot(q, vec2(uPath.w, -uPath.z)) - uRun.y); // flagstones: two in a row, then three
+          if (abs(l.x) < 1.5 && l.y > -.3 && l.y < uRun.z - uRun.y + .3) { float n = clamp(floor(l.y / 1.2), 0., floor((uRun.z - uRun.y) / 1.2) - 1.), odd = mod(n, 2.), sx = l.x < 0. ? -1. : 1., mid = odd > .5 ? .63 * sx : abs(l.x) < .735 ? 0. : .995 * sx, hw = odd > .5 ? .605 : abs(l.x) < .735 ? .71 : .24, id = h21(vec2(n, mid * 3. + 8.)), e = slab(vec2(l.x - mid, l.y - (n + .5) * 1.2), vec2(hw, .575)), on = 1. - smoothstep(-.5 * a, .5 * a + .004, e);
+            vec3 flag = vec3(.15, .15, .146) * (.74 + .4 * id) * (.8 + .4 * vn(p * 2.3 + id * 40.)) * mix(1., .78 + .44 * h21(floor(p * 150.)), smoothstep(.012, .004, a)) * (1. - .4 * smoothstep(-.035, 0., e)) * (1. - .25 * smoothstep(.55, .8, vn(p * 5. + id * 9.)));
+            alb = mix(alb * (1. - .55 * smoothstep(.07, 0., e)), flag, on); } }
         vec3 light = uAmb * 1.1 + airAt(vWp) * 5.5 + vec3(1., .9, .76) * 1.7 * exp(-r * r / 40.) + vec3(1., .95, .84) * headlight(vWp, vec3(0., 1., 0.)) * 4.;
         vec3 col = alb * light; float pud = smoothstep(.5 - .2 * uWet, .68, blot) * uWet * 1.4, fres = .035 + .965 * spow(1. - max(0., V.y), 5.);
         vec3 refl = mix(uFogTop, uFog, .5) * .7;
@@ -495,7 +505,7 @@ export function yardMaterial() {
           for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }
-        col += refl * (min(fres, mix(.3, .85, min(pud, 1.))) * .9 + .05) * mix(.5, 1.05, min(pud, 1.)); // damp asphalt keeps its own colour: only the puddles are mirrors
+        col += refl * (min(fres, mix(.3, .85, min(pud, 1.))) * .9 + .05) * mix(.5, 1.05, min(pud, 1.)) * (1. - .93 * uGravel); // damp asphalt keeps its own colour: only the puddles are mirrors
         col += uSunC * spow(max(0., dot(reflect(-V, vec3(0., 1., 0.)), uSunD)), 30.) * .5;
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,

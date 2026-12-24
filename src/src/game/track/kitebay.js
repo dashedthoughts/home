@@ -75,6 +75,7 @@ export default {
     ZONES: [{ id: 'coil', name: 'THE COIL', from: LAP_LENGTH - 640, to: LAP_LENGTH - 120 }, { id: 'lantern', name: 'LANTERN BENDS', from: 1620, to: 2060 }],
     CAMERAS: [{ id: 'skyway', name: 'SKYWAY', s: 1000 }, { id: 'kbridge', name: 'KITE BRIDGE', s: 4700 }, { id: 'river', name: 'RIVER TUNNEL', s: 3000 }],
     STOPS: [{ id: 'span', kind: 'photo', name: 'KITE BRIDGE LOOKOUT', s: 4800, r: 40 }, { id: 'docks', kind: 'garage', name: 'DOCK GARAGE', s: 3720, r: 34 }],
+    HOUSES: [{ id: 'lane', kind: 'garage', name: 'BACK LANE GARAGE', jp: '裏通り車庫', s: 1909, side: -1 }, { id: 'four', kind: 'shed', name: 'WAREHOUSE FOUR', jp: '四番倉庫', s: 3476, side: -1 }], // safe houses (game/safehouse.js)
     TUNNELS: [[2478, 3255]],                       // where there is a roof (dry road, echo, sodium lights)
     BURIED: [[2560, 3170]],                        // where buildings may stand on top of the road
     SECTORS: [{ s: 1474, name: 'SKYWAY' }, { s: 3313, name: 'UNDERLINE' }, { s: 4332, name: 'THE DOCKS' }, { s: LAP_LENGTH, name: 'THE COIL' }], // splits: one per quarter, named after where they end
@@ -97,7 +98,7 @@ export default {
     // a dozen points of coast: the bay the bridge crosses (east, south)
     waterPoly: [[-1600, 420], [60, 300], [150, 560], [120, 760], [-10, 900], [-120, 930], [-262, 1012], [-160, 1090], [120, 1110], [260, 1105], [320, 1040], [420, 960], [560, 1010], [900, 1020], [1100, 1500], [-1600, 1500]],
     ISLANDS: [],
-    LOOKOUT: { x: -330, z: -70, y: 33, h: 172 * RAD },
+    LOOKOUT: { x: -330, z: -70, y: 33, h: 172 * RAD, stage: { x: 69.7, z: 843.6, y: 1.3, h: -0.823, stand: [0, 7, 0.14], floor: [44, 40] } }, // stage: the quay across the water from the bridge
     GROUND: { y: -0.35, cut: 1.2, box: [-700, -500, 2600, 2100] }, // height of the city floor, roads lower than `cut` open it, and the map square the mask covers
     // overhead direction signs: distance, name in the sign atlas
     GANTRIES: [[900, 'signLantern'], [4060, 'signBridge'], [5150, 'signCoil']],

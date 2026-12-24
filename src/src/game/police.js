@@ -10,7 +10,7 @@
 import * as TRACK from './track/circuit.js';
 import { stepBody, freshBody, gripAt, stopAt, gearTop, wheelFor, setTravel, nudge } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, wall, shaken, scrape, skid, jar, edgeSlope, way, FACE, GRAB } from './hits.js';
-import { LIVERIES } from './config.js';
+import { paintFor } from './config.js';
 import { RADIO, CAPTAIN, colourWord, placeWord, speak } from './radio.js';
 
 const maybe = (name) => TRACK[name];               // things only some maps have
@@ -102,7 +102,7 @@ export function createPolice(ctx) {
   }
 
   // ---------------------------------------------------------------- words
-  const about = () => { const c = ctx.cfg(), L = LIVERIES[c.livery] || LIVERIES[0], D = TRACK.DISTRICTS[S.district] || {}; return { car: S.car.bike ? 'motorbike' : (S.car.kind || 'car').toLowerCase(), colour: colourWord(L.body), place: placeWord(D.name) }; };
+  const about = () => { const c = ctx.cfg(), L = paintFor(c), D = TRACK.DISTRICTS[S.district] || {}; return { car: S.car.bike ? 'motorbike' : (S.car.kind || 'car').toLowerCase(), colour: colourWord(L.seen), place: placeWord(D.name) }; };
   /** p = how much it matters. A line that matters more cuts in; one that matters less is dropped, not saved up */
   function say(kind, who = 'Control', p = 1) {
     if (!RADIO[kind] || ctx.quiet?.()) return;
@@ -460,7 +460,7 @@ export function createPolice(ctx) {
 
   // ---------------------------------------------------------------- the helicopter: a heavy thing that has to turn round
   function fly(dt) {
-    const want = S.heat >= 4 && lvl().heli && S.nick <= 0 && !S.over && !S.done; let h = S.heli;
+    let h = S.heli; const want = S.heat >= 4 && lvl().heli && !S.done && (h || (S.nick <= 0 && !S.over)); // one that is there when they have you keeps its lamp on you
     if (!h) { if (!want) return; sample(TRACK.main, S.d - 420, A); h = S.heli = { x: A.x, y: A.y + 90, z: A.z, vx: 0, vz: 0, lx: A.x, lz: A.z, lvx: 0, lvz: 0, sees: false, lostT: 0, on: 1, h: 0, bank: 0, away: false }; say('heliUp', 'Nightjar', 3); }
     h.away = !want; sample(TRACK.paths[S.pi], S.pi ? S.bs : S.d, A); const px = A.x + Math.cos(A.h) * S.x, pz = A.z + Math.sin(A.h) * S.x, head = A.h + S.B.phi, V = S.B.V;
     const cover = S.tunnel || (S.pi && hides.some((q) => q.pi === S.pi && q.kind === 'alley')) || under();
@@ -511,6 +511,10 @@ export function createPolice(ctx) {
   /** you lost them, or (bored) they looked at what they were chasing and went home */
   function away(bored = false) {
     const r = record(), best = keep(r); H.known = bored ? 0 : S.heat + 0.5; S.chaseCd = ctx.rules().laps ? 28 : bored ? 30 : 14; fill(0.4); say(bored ? (S.heat > 2 ? 'tired' : 'bored') : 'gone', 'Control', 5); finish(); S.chase = 0; emit({ type: 'escaped', ...r, best, bored, total: S.bank });
+  }
+  /** a shutter came down between you and them: the chase is over, once, the bounty is yours and nobody remembers the car */
+  function safe(name) {
+    if (!S.heat || S.nick > 0) return null; const r = record(), best = keep(r); r.heat = Math.max(r.heat, S.heat); H.known = 0; S.chaseCd = 30; say('gone', 'Control', 5); finish(); S.chase = 0; emit({ type: 'escaped', ...r, best, bored: false, safe: name, total: S.bank }); return r;
   }
   /** the run ends with them still after you. Over the line, or parked where they cannot see you, counts as a getaway. Stopping in front of them does not */
   function flag(reason) {
@@ -601,7 +605,7 @@ export function createPolice(ctx) {
       if (H.fresh > 0) H.fresh -= S.seen && H.seenBy ? 99 : dt;
       H.push += (clamp(S.pi ? 0.9 : S.B.V / Math.max(18, lineSpeed(profile(S.car), S.d)), 0, 1.1) - H.push) * dt * 0.2; H.slow = Math.max(0, H.slow + (H.push < 0.8 ? (S.B.V > 6 && S.seen ? dt : 0) : -dt * 2)); if (H.slow > 62 * S.heat && S.heat < 3 && S.bust < 0.05) { away(true); return; }
       H.top = S.heat > 2 ? (H.top || 0) + dt : 0; if (mild() && H.top > 50 && S.bust < 0.05 && !S.closure && !H.lock) { away(true); return; } // a normal race: a hard minute at the top level, then the road is yours again
-      dispatch(dt); closeRoad(dt); look(dt); if (S.heat) caught(dt);
+      dispatch(dt); closeRoad(dt); look(dt); if (S.heat && !S.house) caught(dt);
     }
     if (S.nick > 0) { S.nick -= dt; if (S.nick <= 0) { S.nick = 0; S.chaseCd = 20; finish(); S.chase = 0; ctx.released(); emit({ type: 'released' }); } }
     watchBlock(dt); fly(dt);
@@ -625,7 +629,7 @@ export function createPolice(ctx) {
 
   reset();
   return {
-    reset, step, sight, fence: (u) => fence(u), hides: () => hides, raise, start, flag,
+    reset, step, sight, fence: (u) => fence(u), hides: () => hides, raise, start, flag, safe, word: (kind) => say(kind, pickName(), 5),
     /** the player turned flashes off */
     calm: () => ctx.cfg().effects === 'reduced',
     /** is anybody near enough to arrest you? Then nothing puts your car back on the road for free */
@@ -644,7 +648,7 @@ export function policeHud(S, police) {
   return {
     heat: S.heat, heatBar: S.heatBar, seen: S.seen, cooldown: S.cooldown, hiding: !!S.hiding, bust: S.bust, nick: S.nick > 0, bounty: Math.round(S.bounty), chase: S.chase, takedowns: S.takedowns, flat: S.flat, radio: S.radio, bestChase: S.bestChase, bank: Math.round(S.bank || 0),
     units: S.cops.filter((u) => u.job !== 'beat' && (u.lights || u.sees) && !u.out).map((u) => ({ id: u.id, pi: u.pi, s: u.pi ? u.bs : wrap(u.d), x: u.x, role: u.role, parked: u.job === 'parked' })),
-    calm: police.calm(),
+    den: S.den, house: S.house, calm: police.calm(),
     // whoever is behind you, nearest first: how far, and how far to the side
     rear: !hot || S.nick > 0 ? [] : S.cops.filter((u) => u.lights && !u.out && u.pi === S.pi).map((u) => ({ id: u.id, dist: -(S.pi ? u.bs - S.bs : u.d - S.d), side: u.x - S.x, role: u.role })).filter((u) => u.dist > 3.5 && u.dist < 80).sort((a, b) => a.dist - b.dist).slice(0, 3),
     closure: hot && S.closure && S.closure.d > S.d ? { near: !!S.closure.said, s: wrap(S.closure.d), side: S.closure.side, dist: S.closure.d - S.d } : null, hides: hot && !S.seen ? police.hides() : [], canBreak: S.bust > 0.45 && S.boost > 0.08,

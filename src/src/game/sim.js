@@ -8,6 +8,7 @@ import { createPolice } from './police.js';
 import { createRoam } from './roam.js';
 import { createDuel } from './duel.js';
 import { createRacers, rideOf } from './racers.js';
+import { createDen } from './safehouse.js';
 import { HOLD } from './track/build.js';
 import {
   main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile,
@@ -102,7 +103,7 @@ export function createSim(opts = {}) {
     if (S.roll) { S.B.V = 50; S.B.gear = 1; while (gearTop(car, S.B.gear) < 52) S.B.gear++; S.B.rpm = 50 / gearTop(car, S.B.gear); }
     if (roam) { S.d = cfg.start?.s ?? HOME.s; sample(main, S.d, P); S.x = -P.bl * 0.5; }
     S.nextT = S.d + (roam ? 60 : play ? 260 : 120);
-    police.reset(); wander.reset(); if (duel) head.menu(way); minds.reset(duel);
+    police.reset(); wander.reset(); if (duel) head.menu(way); minds.reset(duel); den.reset();
     settle();
   }
 
@@ -340,6 +341,7 @@ export function createSim(opts = {}) {
   const head = createDuel({ S, emit, rnd: () => rnd(), input, stepDriver, driver, spun: loosed, minds: () => minds, ride: (id) => { const car = rideOf(id, cfg.car); return { car, spec: inClass(CARS[car], CARS[cfg.car] || CARS.wedge) }; }, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, hidden: (d) => wander.round(d), place(d, x, V) { still(V); S.d = d; S.x = x; const B = S.B; while (B.gear < 6 && gearTop(S.car, B.gear) < V + 2) B.gear++; B.rpm = V / gearTop(S.car, B.gear); S.wrong = S.stuck = 0; S.safe = 1; lose(); settle(); } });
   // what there is to do in free drive, and who else is about: roam.js
   const wander = createRoam({ S, emit, sizes: SIZES, rnd: () => rnd(), input, cfg: () => cfg, addCar, raise: (v) => police.raise(v), duel: head, spun: loosed, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, take(i) { S.found.push(i); S.files++; } });
+  const den = createDen({ S, input, emit, police, fill, near: (m) => near(m), still: (V) => still(V), bank: () => bank() }); // safe houses
 
   // ------------------------------------------------------------------ contact: two boxes, turned the way they really stand, sharing momentum (hits.js)
   function hurt(amount) {
@@ -611,7 +613,7 @@ export function createSim(opts = {}) {
     const B = S.B, ask = input.reset && !S.resetWas; S.resetWas = input.reset;
     if (S.down) return; const free = S.roam && !head.on(); S.wrong = racing && !free && Math.cos(B.phi + B.beta) < -0.17 ? S.wrong + dt : 0;
     S.stuck = racing && S.raceT > 2 && inp.throttle > 0.5 && Math.abs(B.V) < 1.5 ? S.stuck + dt : 0;
-    if (!racing || !(ask || S.wrong > 3 || S.tryT > (S.roam ? 3.4 : 2.8) || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
+    if (!racing || !(ask || S.wrong > 3 || S.tryT > (S.roam ? 2.9 : 2.3) || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
     const held = police.crowd(); if (held && Math.abs(B.V) > 6 && Math.cos(B.phi + B.beta) > 0.5) return; // nothing wrong with the car: no
     const V = free ? 0 : held ? 1.5 : 9; still(V);
     S.x = free ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = S.tryT = S.jam = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
@@ -705,6 +707,9 @@ export function createSim(opts = {}) {
       else { inp.throttle = 0; inp.brake = S.nick > 0 || S.reason === 'busted' ? (S.B.V > 1 ? 1 : 0.45) : 0.55; }
     }
 
+    // ---- in at the door of a safe house: the car is driven for you, and only the rest of the road goes on
+    if (S.house) { if (!racing) S.house = null; else if (den.step(dt)) { gather(); stepTraffic(dt); spawnTraffic(); police.step(dt); settle(); if (((S.time * 15) | 0) !== (((S.time - dt) * 15) | 0)) signs(); return; } }
+
     // ---- the car
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
     if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.5; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
@@ -722,6 +727,7 @@ export function createSim(opts = {}) {
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
     env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
     ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
+    B.hands = input.left || input.right || Math.abs(input.axis || 0) > 0.05 ? 1 : 0; // the driver's own: what the light assist does is not steering
     if (S.down) fallen(dt); else if (S.count <= 0) stepBody(B, inp, env, dt, ev);
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
     if (B.boosting) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
@@ -770,7 +776,7 @@ export function createSim(opts = {}) {
     gather();
     stepTraffic(dt); spawnTraffic();
     if (S.rivals.length && !S.roam) stepRivals(dt);
-    if (S.roam) wander.step(dt, racing);
+    if (S.roam) { const act = !!input.act && !S.actWas; S.actWas = !!input.act; wander.step(dt, racing); if (racing) den.look(act && !S.prompt && !S.meet && !S.sprint); }
     police.step(dt);
     if (S.over && S.reason === 'busted') return;
 
@@ -923,7 +929,7 @@ export function createSim(opts = {}) {
 
   reset(opts.seed);
   return {
-    S, input, step, reset, ghostPose, profile, standings, police, cross, roam: wander, duel: head, minds,
+    S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
     /** end a free run where you are */
     park() { if (S.count <= 0) end('park'); },
     setGhost(g) { ghost = g && g.length > 40 ? g : null; S.record = ghost ? ghost.length / 40 : 0; },
