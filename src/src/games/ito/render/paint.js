@@ -87,14 +87,16 @@ export function shopTexture(S = 512) {
   const shade = (x, y, w, hh, a = 0.6) => { const q = g.createLinearGradient(0, y, 0, y + hh); q.addColorStop(0, `rgba(14,8,26,${a})`); q.addColorStop(1, 'rgba(14,8,26,0)'); g.fillStyle = q; g.fillRect(x, y, w, hh); };
   const word = (s, x, y, size, col, em = 0, vert = false) => { g.fillStyle = col; h.fillStyle = `rgb(${em},${em},${em})`; for (const q of [g, h]) { q.font = `900 ${size}px ${JP}`; q.textAlign = 'center'; q.textBaseline = 'middle'; if (vert) [...s].forEach((ch, i) => { q.save(); q.translate(x, y + i * size * 1.08); if (ch === 'ー') q.rotate(Math.PI / 2); q.fillText(ch, 0, 0); q.restore(); }); else q.fillText(s, x, y); } };
   const COL = [['#7a2433', '#f0e2c4'], ['#e8dcc0', '#3a2430'], ['#1f3a4a', '#f2d79a'], ['#3b2a22', '#e9c88a'], ['#284a3c', '#efe3c4'], ['#d9a441', '#2c1a22'], ['#2a2740', '#e8e2f0'], ['#8a4a2a', '#f4e6c8']];
-  for (let k = 0; k < FRONTS; k++) {
+  // the title looks over the roofs: the shops are painted one at a time while it stands there, a plain warm light until then
+  for (let i = 0; i < out.length; i += 4) { out[i] = 190; out[i + 1] = 122; out[i + 2] = 72; out[i + 3] = 150; }
+  const one = (k) => {
     const r = seedOf(300 + k * 17), [kind, name] = SHOPS[(k * 5 + 2) % 16], [bg, fg] = COL[k % COL.length], shut = k % 6 === 5;
     box(0, 0, W, W, '#6d655f'); for (let y = 0; y < W; y += 22) box(0, y, W, 2, '#57504e'); // tiled piers
     // the fascia
     box(0, 34, W, 92, bg, shut ? 0 : 60); box(0, 34, W, 5, '#cfc6b8'); shade(0, 126, W, 34, 0.85);
     word(name, 210, 82, 60, fg, shut ? 20 : 235); word(kind, 420, 84, kind.length > 3 ? 26 : 34, fg, shut ? 10 : 190); for (const x of [60, 256, 452]) { box(x - 3, 18, 6, 18, '#2a2430'); box(x - 12, 14, 24, 7, '#e9dcc0', shut ? 0 : 255); }
     const y0 = 132, y1 = W;
-    if (shut) { box(28, y0, W - 56, y1 - y0, '#7f7c84'); for (let y = y0; y < y1; y += 13) { box(28, y, W - 56, 4, '#5d5a66'); box(28, y + 4, W - 56, 2, '#a39faa'); } shade(28, y0, W - 56, 60); box(200, 300, 74, 96, '#d8cfbd'); for (let q = 0; q < 7; q++) box(208, 312 + q * 11, 30 + r() * 28, 4, '#6b5f68'); continue_(k); continue; }
+    if (shut) { box(28, y0, W - 56, y1 - y0, '#7f7c84'); for (let y = y0; y < y1; y += 13) { box(28, y, W - 56, 4, '#5d5a66'); box(28, y + 4, W - 56, 2, '#a39faa'); } shade(28, y0, W - 56, 60); box(200, 300, 74, 96, '#d8cfbd'); for (let q = 0; q < 7; q++) box(208, 312 + q * 11, 30 + r() * 28, 4, '#6b5f68'); continue_(k); return; }
     // inside: back wall, shelves of goods, a counter, hanging lamps; people as dark shapes
     grad(28, y0, W - 56, y1 - y0, '#ffe2a8', '#b5713c', 225);
     const wallC = ['#e9b368', '#f3cf92', '#e6d8b8', '#d98f54'][k % 4]; grad(40, y0 + 14, W - 80, 210, wallC, '#a4603a', 215);
@@ -110,11 +112,12 @@ export function shopTexture(S = 512) {
     for (let q = 0; q < 3; q++) { const x = 40 + r() * 230, y = 250 + r() * 90; box(x, y, 26 + r() * 18, 34 + r() * 16, ['#f0e2c4', '#d9b25a', '#c9d6d0'][q], 60); box(x + 5, y + 8, 14, 3, '#5a3a40', 30); box(x + 5, y + 15, 18, 2, '#5a3a40', 30); }
     if (k % 3 === 0) { box(248, 396, 60, 104, '#2a2026'); box(254, 402, 48, 88, '#23382f'); for (let q = 0; q < 6; q++) box(260, 412 + q * 12, 20 + r() * 18, 3, '#d8d2bf'); } else if (k % 3 === 1) { for (let q = 0; q < 3; q++) { box(40 + q * 52, 462, 48, 50, '#a8763f'); box(40 + q * 52, 472, 48, 4, '#6d4426'); box(40 + q * 52, 488, 48, 4, '#6d4426'); for (let z = 0; z < 5; z++) { g.fillStyle = ['#c9803a', '#8a3a30', '#7a9a4a'][q]; g.beginPath(); g.arc(48 + q * 52 + z * 8, 460, 6, 0, 7); g.fill(); } } } else { box(290, 470, 34, 42, '#8a4a34'); g.fillStyle = '#2f4a38'; for (let z = 0; z < 16; z++) { g.beginPath(); g.ellipse(307 + (r() - 0.5) * 54, 440 + (r() - 0.5) * 56, 13, 6, r() * 3, 0, 7); g.fill(); } }
     shade(28, y0, W - 56, 26, 0.55); continue_(k);
-  }
+  };
   function continue_(k) { // into the array, bottom row first
     const a = g.getImageData(0, 0, S, S).data, b = h.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = ((S - 1 - y) * S + x) * 4, o = ((k * S + y) * S + x) * 4; out[o] = a[i]; out[o + 1] = a[i + 1]; out[o + 2] = a[i + 2]; out[o + 3] = b[i]; }
   }
-  const t = new THREE.DataArrayTexture(out, S, S, FRONTS); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(out, S, S, FRONTS); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  let k = 0, timer = setTimeout(function next() { one(k++); if (k < FRONTS) timer = setTimeout(next, 24); else t.needsUpdate = true; }, 120); t.addEventListener('dispose', () => clearTimeout(timer)); return t;
 }
 
 // a spray of leaves, 2 x 2: red = light, alpha = cut out

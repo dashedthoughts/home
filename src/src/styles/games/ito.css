@@ -110,7 +110,7 @@
 .ito-radio span { font: 500 1rem / 1.36 var(--body); text-wrap: pretty; }
 .ito-radio--low { z-index: 24; }
 @keyframes ito-in { from { opacity: 0; margin-top: -8px; } to { opacity: 1; margin-top: 0; } }
-.ito-coach { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 12px; white-space: nowrap; background: var(--yel); border: 2.5px solid var(--ink); border-radius: 12px; padding: 9px 16px 9px 9px; animation: ito-in .2s ease-out; }
+.ito-coach { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 12px; white-space: nowrap; background: var(--yel); border: 2.5px solid var(--ink); border-radius: 12px; padding: 9px 16px 9px 9px; animation: ito-in .2s ease-out; }
 .ito-coach b { font: 700 1.2rem / 1 var(--head); background: var(--yel); color: #17131f; padding: 8px 12px; border-radius: 2px; }
 .ito-coach span { font: 600 1.05rem / 1.2 var(--body); }
 
