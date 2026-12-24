@@ -26,12 +26,12 @@ function build(D) {
   const brow = at(0.7355, -0.56), chin = at(0.5745, -0.6), bed = at(0.678, -0.6), face = (x, up = 0) => { const p = dash(x, bed); return mat4(p[0], p[1] + up, p[2] + 0.0006, 0); };
   m.seam(m.trace(dash, [[-0.78, brow], [0.08, brow]], 26), SOFT); m.seam(m.trace(dash, [[0.63, brow], [0.79, brow]], 6), SOFT);
   m.seam(m.trace(dash, [[-0.78, chin], [0.79, chin]], 40), SKIN);
-  for (const [x, wd, n, l] of [[-0.69, 0.13, 6, 0.4], [-0.045, 0.135, 6, 0.3], [0.7, 0.1, 5, -0.4]]) m.vent(face(x), wd, 0.036, { n, across: true, r: 0.008, frame: METAL, slat: DARK, tip: METAL, t: 0.0018, lean: l, tab: false });
+  for (const [x, wd, n, l] of [[-0.69, 0.13, 6, 0.4], [-0.045, 0.135, 6, 0.3], [0.7, 0.1, 5, -0.4]]) m.vent(on(face(x), 0, 0, 0.0125), wd, 0.036, { n, across: true, r: 0.008, frame: METAL, slat: DARK, tip: METAL, t: 0.0018, lean: l, tab: false });
   { const M = face(-0.375); m.plate(on(M, 0, 0, 0.004), rrect(0.312, 0.05, 0.008, 4), 0.012, GLOSS, { bevel: 0.0014 }); panel(scr, on(M, 0, 0, 0.0046), 0.288, 0.046, area(...SIDE), 0, 0.004); } // what the passenger gets to see
   m.light(m.trace(dash, [[-0.78, at(0.6465, -0.6)], [0.8, at(0.6465, -0.6)]], 34), 0.0016); // one white thread under the slot
 
   // ---- the glass behind the wheel: one bent sheet in a hood sewn from leather
-  const P = mat4(X, 0.742, -0.452, -0.2), bend = (x, y, z = 0) => [x, y, z + BOW * (x / (SW / 2)) ** 2], hood = dense(fillet(both([[0.168, -0.062, 0.012], [0.198, 0.012, 0.03], [0.182, 0.06, 0.02], [0.1, 0.071, 0.05]]), 0.02, 4), 0.026);
+  const P = mat4(X, 0.757, -0.452, -0.2), bend = (x, y, z = 0) => [x, y, z + BOW * (x / (SW / 2)) ** 2], hood = dense(fillet(both([[0.168, -0.062, 0.012], [0.198, 0.012, 0.03], [0.182, 0.06, 0.02], [0.1, 0.071, 0.05]]), 0.02, 4), 0.026);
   { const R = [[0.955, 0.93, -0.004], [0.962, 0.945, 0.004], [0.985, 0.975, 0.026], [1, 1, 0.0305], [1.02, 1.035, 0.028], [1.03, 1.055, 0.016], [1.03, 1.05, -0.03], [0.97, 0.95, -0.09], [0.8, 0.6, -0.17]];
     m.loft(R.map(([kx, ky, z]) => hood.map(([x, y]) => { const up = ss(-0.03, 0.05, y); const q = bend(x * kx, y * ky, z > 0 ? z * (0.35 + 0.65 * up) : z); return z < -0.05 ? [q[0], q[1] - 0.012, q[2] - BOW * (x / (SW / 2)) ** 2 * 0.6] : q; })), (i) => SUEDE, { loop: true, M: P, hard: 60 });
     m.loft(lin(-0.96, 0.96, 25).map((u) => { let a = 0.07, b = -0.07; hood.forEach(([x, y], i) => { const [p, q] = hood[(i + 1) % hood.length], X0 = u * 0.19; if ((x - X0) * (p - X0) <= 0 && x !== p) { const h = y + ((q - y) * (X0 - x)) / (p - x); if (h > 0) a = h; else b = h; } }); return [b * 0.95, a * 0.96].map((y) => bend(u * 0.19, y, -0.006)); }), GLOSS, { M: P });
