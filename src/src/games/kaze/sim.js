@@ -211,7 +211,7 @@ function stepPlay(s, I) {
   if (s.ch === 0 && s.phase === 'play' && !s.arena && !(s.card && s.card.t < 4.4)) { // the first words anyone needs: how to walk, and which way; said again while he stands there, gone when he goes
     const gone = s.cp > 0 || p.x > 200;
     if (gone) { if (s.hint && s.hint.id === 'walk') s.hint = null; if (s.t > 9 && !s.hint) hint(s, 'wind'); }
-    else if (!s.hint && s.t > (s.walkT || 0)) { s.walkT = s.t + 9; s.hintsSeen.walk = 0; hint(s, 'walk'); }
+    else if (!s.hint && s.t > (s.walkT || 0)) { s.walkT = s.t + 5.5; s.hintsSeen.walk = 0; hint(s, 'walk'); }
   }
   if (s.ch > 0 && !s.card && !s.arena && s.arms.length > 1 && p.arm === 'sword') hint(s, 'gift'); // on the quiet road, before anyone comes: he carries two things now
   if (p.hp <= 0 && p.st !== 'dead') die(s);

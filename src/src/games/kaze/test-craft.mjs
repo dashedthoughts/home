@@ -26,6 +26,10 @@ export async function craft(ok) {
   f = A.newFig(); f.steel = false; f.home = { cid: 9 }; q = run(f, [['heavy', 0.5, { cid: 9 }], ['idle', 2, { cid: 9 }], ['move', 0.5, { cid: 9, vx: 120 }]], [{ st: 'dead' }]); ok(!q.some((n) => /heavy|draw|guardidle|stalk|zan/.test(n)), `after the last cut's painting the sword stays home (${q})`);
   q = run(f, [['idle', 1, { cid: 9 }]], [{ st: 'ready' }]); ok(q[0] === 'draw', 'and comes out again when someone new stands there');
 
+  { // a cut begun while time is held is still drawn on his short guard for a moment: its ink stays inside the pictures there are
+    const c3 = { name: 'guardin', n: 3, pack: { who: 'ren' }, tip: [[40, -60], [44, -52], [46, -44]], base: [[8, -50], [9, -48], [10, -46]] }; let q3 = null; try { q3 = A.newSlash(c3, 1, 3, 0, 0, 1); } catch (e) { q3 = null; } ok(q3 && q3.P.length > 2, 'the ink of a cut never reads past the last drawing');
+  }
+
   // ---- he moves without a jump: the drawings themselves, as the page gets them
   {
     const b = readFileSync(new URL('../../../../media/kaze/fig/ren.m.bin', import.meta.url)), J = JSON.parse(b.toString('utf8', 4, 4 + b.readUInt32LE(0))); for (const k in J) { const c = J[k]; c.name = k; c.st = 3; c.n = c.dt.length; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.n]; }
