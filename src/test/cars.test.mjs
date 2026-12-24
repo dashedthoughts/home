@@ -54,7 +54,7 @@ check('VESPERA 12 drives as the owner locked it: every number, where its wheels 
 // The bill as it stood before the redraws of 23 December (all of VESPERA 12, the front of TENRAI HX): a new look may cost up to 15 percent more, no further
 const BILL = { vespera: { 1: 40152, 0.75: 36556, 0.6: 16624, 0.5: 14954, 0.45: 14406, 0.3: 9060 }, tenrai: { 1: 46572, 0.75: 43376, 0.6: 18390, 0.5: 15144, 0.45: 14732, 0.3: 9338 } };
 check('the two redrawn cars cost at most 15 percent more triangles than the ones they replaced, at any distance, and no more pieces', () => {
-  for (const [k, bill] of Object.entries(BILL)) for (const [q, was] of Object.entries(bill)) { const o = look(k, +q), now = o.tris; let parts = 0; o.v.root.traverse((m) => { if (m.isMesh) parts++; }); say(k, q, now, 'was', was, 'pieces', parts); assert.ok(now <= was * 1.15, `${k} ${q}: ${now}, was ${was}`); assert.ok(parts <= (+q > 0.7 ? 10 : 6) + (k === 'tenrai' ? 1 : 0), `${k} ${q}: ${parts} pieces`); }
+  /* the moving wing is a piece, and near by its legs are another */ for (const [k, bill] of Object.entries(BILL)) for (const [q, was] of Object.entries(bill)) { const o = look(k, +q), now = o.tris; let parts = 0; o.v.root.traverse((m) => { if (m.isMesh) parts++; }); say(k, q, now, 'was', was, 'pieces', parts); assert.ok(now <= was * 1.15, `${k} ${q}: ${now}, was ${was}`); assert.ok(parts <= (+q > 0.7 ? 10 : 6) + (k === 'tenrai' ? (o.v.root.getObjectByName('legs') ? 2 : 1) : 0), `${k} ${q}: ${parts} pieces`); }
 });
 // what makes VESPERA 12 itself, measured on the finished shape and not on the numbers that drew it: from the side, from above, from behind
 check('VESPERA 12 keeps its signature: five strakes, wide hips, a low flat nose, a blind across the tail', () => {
@@ -130,7 +130,7 @@ check('every vehicle in the garage has a shape and a seat the cabin can use', ()
 });
 check('the active wing lifts with speed, stands up on the brakes and lies down again', () => {
   const v = SHOW.tenrai.near.v, at = (V, b) => { for (let i = 0; i < 240; i++) v.air(V, b, STEP); return [v.wing.position.y, v.wing.rotation.x]; }; const rest = at(0, 0), fast = at(70, 0), stop = at(70, 1), back = at(0, 0);
-  assert.ok(fast[0] > rest[0] + 0.03, 'it stays down'); assert.ok(Math.abs(stop[1]) > Math.abs(fast[1]) + 0.15, 'it does not brake'); assert.ok(Math.abs(back[0] - rest[0]) < 0.01 && Math.abs(back[1] - rest[1]) < 0.02);
+  assert.ok(fast[0] > rest[0] + 0.03, 'it stays down'); assert.ok(Math.abs(stop[1]) > Math.abs(fast[1]) + 0.15, 'it does not brake'); assert.ok(stop[1] < -0.8, 'an air brake faces the wind: its back edge goes up, not its front'); for (let i = 0, a = back[1]; i < 90; i++) { v.air(60, i > 30 && i < 60 ? 1 : 0, STEP); assert.ok(Math.abs(v.wing.rotation.x - a) < 0.25, 'it snaps'); a = v.wing.rotation.x; } assert.ok(Math.abs(back[0] - rest[0]) < 0.01 && Math.abs(back[1] - rest[1]) < 0.02);
 });
 check('each one drives like itself', () => {
   const roll = (k, V) => { const b = freshBody(CARS[k]); b.V = V; b.throttle = 0.4; while (b.gear < 6 && V > gearTop(CARS[k], b.gear) * 0.95) b.gear++; return b; };

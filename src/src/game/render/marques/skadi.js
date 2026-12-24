@@ -7,8 +7,8 @@ const { PI } = Math;
 // THE SCOOP. Its lower and upper edge along the car, how deep it is, and where the front edge of the rear wing stands over it at a height
 const sLo = (z) => mix(0.36, 0.262, ss(-0.62, 0.75, z)), sHi = (z) => mix(0.5, 0.712, ss(-0.62, 0.72, z)), sIn = (z) => 0.2 * ss(-0.62, 0.66, z) ** 1.25, wingEdge = (y) => 0.79 - 0.3 * clamp((y - 0.262) / 0.45, 0, 1) ** 1.3;
 const END = [0.852, 0.872]; // the back wall of it, behind the wing's edge
-// THE LAMP. An almond along the crest of the front wing: where its middle runs and how wide it is, t = 0 at the front to 1 at the back
-const lampAt = (t, k) => { const q = clamp(t, 0, 1), w = Math.sin(PI * q ** 0.72) ** 0.7 * (1 - 0.42 * q); return [mix(-2.02, -1.3, t) + 0.09 * k * w, mix(0.7, 0.925, q ** 0.9) + k * 0.125 * w]; };
+// THE LAMP. A flat, thin slit lying across the nose, level from the front: t = 0 inside to 1 at the corner of the wing, k = -1 its front edge to 1 its back
+const lampAt = (t, k) => { const q = clamp(t, 0, 1), w = ss(-0.02, 0.2, q) ** 0.6 * mix(1, 0.62, q); return [mix(-1.852, -1.905, q ** 1.3) + 0.043 * k * w, mix(0.4, 0.972, t)]; };
 // THE BONNET lets the coolers' air out again: where the sharp front lip of the opening stands, a = 0 in the middle to 1 at the edge
 const vent = (a) => -1.7 + 0.42 * a;
 
@@ -26,7 +26,7 @@ export const skadi = {
   rake: (z, y) => (z < -1.7 ? 0.1 * (1 - ss(0.66, 0.78, (y - 0.112) / (0.303 + 0.6 * (z + 2.05)))) * (1 - ss(-2.05, -1.74, z)) : z > 1.7 ? -0.1 * (1 - ss(0.36, 0.62, y)) * ss(1.72, 2.05, z) : 0),
   dip: (z, a) => { const z0 = vent(a); return 0.06 * ss(z0 - 0.02, z0 + 0.02, z) * (1 - ss(z0 + 0.06, z0 + 0.42, z)) * ss(1 / 9, 1 / 6, a) * (1 - ss(4 / 9, 0.5, a)); },
   visor: true, even: true, style: 'marque', wheel: 'fork', sz: -0.05, mirrors: true, poke: [0.012, 0.012],
-  seat: { eye: [0.36, 0.95, 0.3], tip: 0.11, base: [0.685, -1.03], head: [1.05, -0.19], wb: 0.75, wt: 0.57, wheel: [0.36, 0.607, -0.14], tilt: 0.42, rim: 0.174, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97 },
+  seat: { eye: [0.36, 0.95, 0.3], tip: 0.11, base: [0.685, -1.03], head: [1.05, -0.19], wb: 0.75, wt: 0.57, wheel: [0.36, 0.655, -0.14], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97 },
   faces(c) {
     const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS } = c;
     const nv = (y) => (y - c.low(Z0)) / (c.ys(Z0) - c.low(Z0)), tv = (y) => (y - c.low(Z1)) / (c.ys(Z1) - c.low(Z1)), at = (y) => () => y;
@@ -61,12 +61,12 @@ export const skadi = {
       const B = (v, k, w) => { const y = mix(0.106, 0.35, v), u = mix(0.47, 0.62, v), p = nose(u, nv(y)), q = nose(u, nv(0.362)); return [p[0] + w * 0.013, y, mix(q[2] + 0.012 + 0.05 * (1 - v) ** 2, p[2] + 0.02, k)]; };
       for (const w of [-1, 1]) m.surf((v, k) => B(v, k, w), lin(0, 1, hi ? 6 : 3), [0, 1], PAINT); m.surf((v, w) => B(v, 0, w), lin(0, 1, hi ? 6 : 3), [-1, 1], PAINT);
       m.surf((t, v) => { const y = mix(0.118, 0.34, v), z = mix(Z0, -1.915 - 0.05 * v - 0.05 * v ** 6, t), p = Sd(z, c.hAt(z, y)); return [p[0] + (hi ? 0.007 : 0.023), p[1], p[2] - (hi ? 0.004 : 0.024 * (1 - t))]; }, lin(0, 1, hi ? 7 : 4), lin(0, 1, hi ? 9 : 6), RUBBER); corner(c, -1, 0.12, 0.34, RUBBER, 9); // the corner duct looks round the side: a painted edge closes it
-      // the lamp: smoked glass let into the crest of the wing, two thin lines along its inside edge like the tracks of a pair of skis, and three lit cells beside them
-      const lens = (t, k, l) => { const p = deck(...lampAt(t, k)); return [p[0], p[1] + l, p[2] - l * 0.5]; }, tt = lin(0.0, 1, hi ? 24 : 8), kk = lin(-1, 1, hi ? 9 : 4);
-      m.surf((t, k) => lens(t, k * 1.13, 0.004), tt, kk, TRIM); m.surf((t, k) => lens(t, k, 0.006), lin(0.02, 0.98, tt.length), kk, LENS);
-      for (const [a, b] of [[0.38, 0.52], [0.68, 0.82]]) m.surf((t, w) => lens(t, -mix(a, b, w), hi ? 0.009 : 0.013), lin(0.05, 0.86, hi ? 22 : 8), [0, 1], DRL);
-      for (const [t0, t1] of [[0.13, 0.24], [0.275, 0.375], [0.41, 0.5]]) { m.surf((t, k) => lens(mix(t0 - 0.008, t1 + 0.008, t), mix(-0.2, 0.68, k), 0.0085), lin(0, 1, hi ? 4 : 2), lin(0, 1, hi ? 5 : 2), METAL); m.surf((t, k) => lens(mix(t0 + 0.012, t1 - 0.012, t), mix(-0.08, 0.56, k), 0.0105), lin(0, 1, hi ? 4 : 2), lin(0, 1, hi ? 5 : 2), HEAD); }
-      lamps.head.push(lens(0.24, 0.2, 0.01));
+      // the lamp: a slit of smoked glass, one thin line of light the whole width of its front edge, and three flat lit cells behind that
+      const lens = (t, k, l) => { const p = deck(...lampAt(t, k)); return [p[0], p[1] + l, p[2] - l * 0.6]; }, tt = lin(0.0, 1, hi ? 24 : 8), kk = lin(-1, 1, hi ? 7 : 3);
+      m.surf((t, k) => lens(t, k * 1.22, 0.004), lin(-0.02, 1.02, tt.length), kk, TRIM); m.surf((t, k) => lens(t, k, 0.006), tt, kk, LENS);
+      m.surf((t, w) => lens(t, -mix(0.62, 0.95, w), hi ? 0.0095 : 0.013), lin(0.05, 0.985, hi ? 22 : 8), [0, 1], DRL);
+      for (const [t0, t1] of [[0.2, 0.4], [0.44, 0.62], [0.66, 0.81]]) { m.surf((t, k) => lens(mix(t0 - 0.008, t1 + 0.008, t), mix(-0.36, 0.72, k), 0.0085), lin(0, 1, hi ? 4 : 2), lin(0, 1, hi ? 4 : 2), METAL); m.surf((t, k) => lens(mix(t0 + 0.012, t1 - 0.012, t), mix(-0.22, 0.58, k), 0.0105), lin(0, 1, hi ? 4 : 2), lin(0, 1, hi ? 4 : 2), HEAD); }
+      lamps.head.push(lens(0.5, 0, 0.01));
 
       // THE SCOOP: painted as far as the light goes, then black. Over its end stands the front edge of the rear wing, a skin with a thickness and the air goes in behind it
       const yAt = (z, t) => (t < 1 ? mix(sLo(z) - 0.034, sLo(z) + 0.05, t) : t < 2 ? mix(sLo(z) + 0.05, sHi(z) - 0.07, t - 1) : mix(sHi(z) - 0.07, sHi(z) + 0.012, t - 2)); // the rows of the flank under it, so the black lies on the paint and never dips through it

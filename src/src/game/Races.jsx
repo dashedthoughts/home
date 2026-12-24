@@ -31,17 +31,14 @@ export function record(r, c, e) {
 }
 const distance = (r) => { const a = routeArt(r), n = r.full ? 2 : a.laps; return n > 1 ? `${n} laps of ${a.km} km` : `${a.km} km`; };
 
-/** a race drawn: its road over a faint map, a bar where it starts, squares where it ends */
-export function RouteMap({ route, whole = false, className = '', children }) {
-  const a = routeArt(route), A = art(route.map), k = whole ? 1 : a.K;
-  return (
-    <svg className={`rl-map rl-route ${className}`} viewBox={whole ? A.VIEW : a.VIEW} style={{ '--k': k }} role="img" aria-label={`Map of ${route.name}`}>
-      {(whole || !route.full) && <path className="rl-route__rest" d={A.LOOP} />}
-      <path className="rl-route__case" d={a.d} /><path className="rl-route__road" d={a.d} />
-      <path className="rl-route__start" d={a.START} />{a.END && <path className="rl-route__end" d={a.END} />}
-      {children}
-    </svg>
-  );
+/** the lines of a race, over a faint map: a bar where it starts, another where it ends */
+export function RouteLines({ route, rest = true }) {
+  const a = routeArt(route); return <g className="rl-route">{rest && <path className="rl-route__rest" d={art(route.map).LOOP} />}<path className="rl-route__case" d={a.d} /><path className="rl-route__road" d={a.d} /><path className="rl-route__start" d={a.START} />{a.END && <path className="rl-route__end" d={a.END} />}</g>;
+}
+/** a race drawn, as big as it can be */
+export function RouteMap({ route, className = '', children }) {
+  const a = routeArt(route);
+  return <svg className={`rl-map rl-map--part ${className}`} viewBox={a.VIEW} style={{ '--k': a.K }} role="img" aria-label={`Map of ${route.name}`}><RouteLines route={route} rest={!route.full} />{children}</svg>;
 }
 export const about = (r) => `${KINDS[r.kind]}, ${distance(r)}, ${routeArt(r).lift}`;
 

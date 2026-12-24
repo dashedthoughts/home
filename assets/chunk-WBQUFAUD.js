@@ -1,0 +1,1 @@
+import{a as p,b as o}from"./chunk-W66VWTD6.js";import{c as e,e as r,g as t,i as n}from"./chunk-TDXD2JDR.js";r();t();n();var a=e(p(),1),l=e(o(),1),s=(0,a.lazy)(()=>(import("./chunk-DE2STJNC.js").catch(()=>{}),import("./chunk-7A4XAVJB.js")));function c(){return(0,l.jsx)(a.Suspense,{fallback:(0,l.jsx)("main",{className:"rl"}),children:(0,l.jsx)(s,{})})}export{c as default};

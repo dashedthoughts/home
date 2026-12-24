@@ -8,7 +8,7 @@ import { SLOTS, CW, CH } from '../src/game/render/cabins/kit.js';
 import { LIVERIES, CARS } from '../src/game/config.js';
 
 let n = 0, failed = 0; const check = (name, f) => { try { f(); n++; console.log(`ok ${name}`); } catch (e) { failed++; console.log(`FAILED ${name}\n    ${e.message}`); } }, tris = (g) => g.index.count / 3;
-const MOST = 29661, ARMS = 468; // the first cabin took 22,246 with its glass, arms and mirrors: a third more at most
+const MOST = 38600, ARMS = 468; // VANTA GT's own cabin takes 29,650 with its glass, arms and mirrors (the old shared one took 22,246): three tenths more than that at most. Only the car somebody sits in is built, and a street draws up to 2.9 million
 for (const k of Object.keys(CARS)) { const D = SEATS[k], own = cabinOf(k, D); let c;
   check(`${k}: it can be built, and every number in it is one`, () => { const t = performance.now(); c = own.build(D, k); const ms = performance.now() - t; if (process.env.VERBOSE) console.log('   ', k, 'shell', tris(c.shell), 'wheel', tris(c.wheel), `${ms.toFixed(0)} ms`);
     for (const g of [c.shell, c.wheel]) { for (const a of ['position', 'normal', 'aS', 'aX']) assert.ok(g.attributes[a].array.every(Number.isFinite), `${a} has a hole in it`); assert.ok(g.attributes.aS.array.every((s) => s >= 0 && s < SLOTS && s % 1 === 0), 'a slot that does not exist');
