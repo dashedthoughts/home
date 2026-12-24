@@ -13,6 +13,10 @@ import { PACKS } from './packs.js';
 export const SC = 1.15; // world units per drawing unit: hat top about 122
 export const sizeOf = (who) => SIZE[who.startsWith('x_') ? who.slice(2) : who] || 1; // how tall he stands beside the ronin (data.js)
 const BASE = 'media/kaze/fig/', PX = { d: 3, m: 1.6 };
+// what a fight can ask for between one picture and the next: these drawings are open before they are needed and the last to be put away.
+// The looks round, the farewells and the victories can wait a moment, and nobody sees it
+const HOT = { ren: /^(run|walk|stalk|runsword|guardidle|jump|land|swland|dodge|back|dash|dashend|airend|wheel|swturn|start|stop|swstart|swstop2?|guardin|guard|slash\w+|airslash|heavy|counter|parry|block|hit\d?)$/, foe: /^(idle|walk|walk2|charge|guard|block|stun2?|hurt|openin|open|shift|to[12]|cut2?|thrust|rthrust|overhead|sweep|lunge|bash|shoot|flurry\d?|atk_[bc])$/ };
+const hot = (c) => (c.hot ??= (/^(ren|r_)/.test(c.pack.who) ? HOT.ren : HOT.foe).test(c.name) && !c.pack.who.startsWith('x_'));
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- packs ----------
@@ -76,8 +80,15 @@ export class Cast {
       createImageBitmap(new Blob([c.buf], { type: 'image/webp' })).then((b) => { this.busy--; if (c.st !== 2) { b.close && b.close(); } else { c.bmp = b; c.st = 3; c.seen = this.tick; this.bytes += c.bytes; this.live.push(c); this.trim(); } this.pump(); }).catch(() => { this.busy--; c.st = 0; c.bad = (c.bad || 0) + 1; c.later = this.tick + 30 * c.bad; this.pump(); });
     }
   }
-  trim() { if (this.bytes < this.cap) return; const L = this.live.slice().sort((a, b) => a.seen - b.seen); for (const c of L) { if (this.bytes < this.cap * 0.85 || this.tick - c.seen < 240) break; this.free(c); } }
-  get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); p.need(0); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = this.tick; return c; }
+  // over the purse the longest unseen go first; a blow, a guard, a stagger of someone who is still about counts as a minute fresher than it is
+  age(c) { return this.tick - c.seen - (hot(c) && this.tick - (c.pack.seen || 0) < 900 ? 3600 : 0); }
+  trim() { if (this.bytes < this.cap) return; const L = this.live.filter((c) => this.tick - c.seen >= 240).sort((a, b) => this.age(b) - this.age(a)); for (const c of L) { if (this.bytes < this.cap * 0.9) break; this.free(c); } }
+  // a man has come into the picture: what he will fight with is opened now, not at his first blow. Only into room that is free. -> true when there is no more to do
+  kit(who) {
+    const p = this.pack(who); if (!p.clips || !p.whole) return false; let room = this.cap * 0.9 - this.bytes; for (const c of this.q) room -= c.bytes;
+    for (const k in p.clips) { const c = p.clips[k]; if (c.st || !hot(c)) continue; room -= c.bytes; if (room < 0) return true; this.decode(c); } return true;
+  }
+  get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); p.need(0); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = p.seen = this.tick; return c; }
   has(who, name) { const p = this.p.get(who); return !p || !p.clips || !!p.clips[name]; }
   // can he be drawn, and has he everything he fights with (the first `parts` parts, or all of him)? asked once at his entrance: after that he always has a drawing to hold
   stands(who, parts = 99) { const p = this.pack(who); if (p.stood || p.gone) return true; let all = true; for (let i = 0; i < p.ends.length && i < parts; i++) if (p.has[i] !== 2) { p.need(i); all = false; } if (!p.clips) { p.want.add('idle'); return false; } if (!all) { p.warm('idle'); return false; } const c = p.clips.idle; if (!c || c.st === 3 || c.bad > 3) return (p.stood = true); this.decode(c); return false; }
