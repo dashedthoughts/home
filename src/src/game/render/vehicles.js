@@ -244,6 +244,11 @@ export function buildCar(spec, q = 1, o) { const w = carSteps(spec, q, o); let r
 function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}) {
   const S = spec, jobs = [], m = new Mesh(), g = new Mesh(), Z0 = -S.L / 2, Z1 = S.L / 2, hi = q > 0.7, mid = q > 0.35; m.fine = hi; m.jobs = g.jobs = jobs;
   const AX = [[S.zf, S.wr, S.arch], [S.zr, S.wrR || S.wr, S.archR || S.arch]], aR = AX[1][2], tw = [S.tw, S.twR || S.tw], own = !!S.faces, sz = S.sz || 0; // each axle: z, tyre radius, arch radius
+  if (S.own) { // a car with a body of its own: the same pieces come out, made its own way
+    const w = curve(S.hw), lamps = { head: [], tail: [], pipe: [] }, aero = new Mesh(), stay = new Mesh(), shut = {}; aero.fine = stay.fine = hi; aero.jobs = stay.jobs = jobs;
+    yield* S.own({ THREE, m, g, aero, stay, S, q, hi, mid, driver, police, lamps, slab, lin, curve, shut, ...SLOT }); for (const f of jobs) { f(); yield; }
+    return { body: m.build(), glass: g.build(), aero: aero.c ? aero.build() : null, stay: stay.c ? stay.build() : null, shut, wheels: [0, 0, 1, 1].map((k, i) => { const sg = i % 2 ? 1 : -1, z = AX[k][0]; return [sg * (w(z) - tw[k] / 2 - 0.022 + (S.poke?.[k] || 0)), AX[k][1], z, sg, tw[k], S.camber?.[k] || 0]; }), wr: S.wr, tw: S.tw, lamps, lids: [], L: S.L, W: w(S.zr) };
+  }
   const hw = curve(S.hw), ys = curve(S.ys), yc = curve(S.yc), prof = curve(S.prof), roof = curve(S.roof), cab = curve(S.cab);
   const flat = (z) => S.sill + (S.tail0 - S.sill) * ss(S.zr + aR * (S.floor1 ? 0.55 : 1), S.floor1 ? S.zr + aR + 0.16 : Z1, z) + (S.nose0 - S.sill) * ss(S.zf - S.arch, Z0, z); // the bottom edge as if there were no wheels
   const low = (z) => { // the bottom edge: sill, arches, and a lift towards the tail
@@ -618,7 +623,8 @@ export function* shapes(kind, q = 1, police = false) {
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const amber = (m) => { if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); } return m; }; // a car with no blue lamp may use that slot for its amber ones
-  const mat = amber(dress(vehicleMaterial(), paint)), glass = dress(vehicleMaterial({ glass: true }), paint);
+  const O = SPECS[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
+  const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC };
   const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
   const add = (geo, mt, parent = body) => { const o = new THREE.Mesh(geo, mt); parent.add(o); return o; };
@@ -639,7 +645,9 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   const v = {
     root, body, mat, glass, wheels, rider, kind, spec, bike, lamps: G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
-    paint(p) { amber(dress(mat, p, v.opts)); dress(glass, p, v.opts); },
+    paint(p) { amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
+    /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
+    roof(on) { if (!G.shut) return; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); },
     opts: {},
     brake(k) { mat.uniforms.uMt.value[TAIL].w = 0.75 + 2.6 * k; },
     beacon(t) { const m = mat.uniforms.uMt.value, a = Math.sin(t * 14) > 0; m[RED].w = a ? 3 : 0.1; m[BLUE].w = a ? 0.1 : 3.4; },
@@ -668,6 +676,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
     ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
     dispose() { mat.dispose(); glass.dispose(); rideGeo?.dispose(); },
   };
+  v.roof(U.uRoof?.value > 0.5);
   return v;
 }
 export { TUBE_H };
