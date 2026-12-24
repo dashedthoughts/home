@@ -11,6 +11,8 @@ import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
 import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, oldTimes, setBestBy } from '../lib/store.js';
 import { useTitle } from '../lib/title.js';
+import BustedCard from './BustedCard.jsx';
+import { WORDS as NAB } from './busted.js';
 import PoliceHud, { PoliceMap, policeNews, chaseFigure } from './PoliceHud.jsx';
 import { goals, earned, paintOf } from './goals.js';
 import { LATE } from './duel.js';
@@ -73,8 +75,8 @@ function drive(t, put, cls, metric) {
   const R = t.duel && t.duel.phase !== 'offer' ? t.duel : null, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? clock(R.t || 0.001, 1) : Z ? Z.pts.toLocaleString('en-GB') : '';
   put('lap', R ? R.route.name : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
   put('gap', R ? '' : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
-  const P = t.prompt, ask = t.over || t.done || t.duel ? '' : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
-  cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !!P?.slow); }
+  const P = t.prompt, K = t.police?.house, A = ROAM.safe, ask = t.over || t.done || t.duel ? '' : K ? (K.phase === 'held' && K.t > 0.8 ? (coarse() ? A.tap : A.go) : '') : P?.kind === 'safe' ? fill(P.slow ? A.slow : P.state !== 'open' ? A[P.state] : P.heat ? A.hide : A.rest, { name: cap(P.text) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
+  cls('ask', 'show', !!ask); if (ask) { put('askT', ask); cls('ask', 'info', !!K || !!P?.slow || (P?.kind === 'safe' && P.state !== 'open')); cls('ask', 'safe', !K && P?.kind === 'safe' && P.state === 'open'); }
 }
 const gapTo = (t) => (t.field > 1 && t.ahead ? `${cap(t.ahead.name)} ${t.ahead.t < 9.9 ? `+${t.ahead.t.toFixed(1)}s` : 'far ahead'}` : t.field > 1 && t.behind ? `${cap(t.behind.name)} ${t.behind.t < 9.9 ? `-${t.behind.t.toFixed(1)}s` : 'far behind'}` : '');
 // ---------------------------------------------------------------- HUD: written to directly, sixty numbers a second never touch React
@@ -167,6 +169,7 @@ export default function Shell() {
   const [final, setFinal] = useState(null);
   const [duel, setDuel] = useState(null), ask = useRef(null), chart = useRef(null), ticked = useRef(null); // free drive, one against one: what duel.js says, taken down whenever it changes. chart = the map in the pause screen
   const [shown, setShown] = useState(false);
+  const [nab, setNab] = useState(null); // an arrest: from the first picture of the cut scene until you go on (BustedCard.jsx)
   const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
   const [bench, setBench] = useState(false), dials = useRef(null);
   useEffect(() => setBench(false), [phase]);
@@ -176,7 +179,7 @@ export default function Shell() {
   const [panel, setPanel] = useState(null); // free drive: 'map' | 'garage' | 'photo' over the road, 'map' in the garage too
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null);
-  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel };
+  live.current = { cfg, phase, paused, how, final, shown, unlocks, panel, yt, songs, duel, nab };
   const eng = () => game.current?.engine;
   const input = useCallback(() => eng()?.input, []);
 
@@ -187,10 +190,11 @@ export default function Shell() {
   // where the car sits beside the panels
   const compose = useCallback(() => {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
-    if (p === 'garage' || live.current.panel === 'garage') g.frame(tall ? { x: 0, y: 0.24, zoom: 1.12 } : h < 480 ? { x: 0.27, y: 0.03, zoom: 1.5 } : { x: 0.18, y: 0.1, zoom: 1.24 });
+    if (live.current.nab) g.frame(tall ? { x: 0, y: 0.24, zoom: 1 } : { x: 0.17, y: 0.02, zoom: 1 });
+    else if (p === 'garage' || live.current.panel === 'garage') g.frame(tall ? { x: 0, y: 0.24, zoom: 1.12 } : h < 480 ? { x: 0.27, y: 0.03, zoom: 1.5 } : { x: 0.18, y: 0.1, zoom: 1.24 });
     else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
   }, []);
-  useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready, panel]);
+  useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready, panel, !!nab]);
 
   const say = useCallback((text, sub = '', tone = '', ms = 1900) => { clearTimeout(toastT.current); setToast({ text, sub, tone, k: Date.now() + Math.random() }); toastT.current = setTimeout(() => setToast(null), ms); }, []);
 
@@ -236,11 +240,15 @@ export default function Shell() {
       case 'duel-home': say(fill(DUEL.soon[0], { who: cap(e.who) }), fill(DUEL.soon[1], { n: LATE }), 'slow', 2400); break;
       case 'duel-end': diary.save(eng()?.state(), eng()?.mapId()); setCount(0); setToast(null); setDuel({ ...eng().state().duel }); reward(); break;
       case 'duel-off': setDuel(null); setCount(0); if (e.live) say(DUEL.off, '', '', 1600); break;
-      case 'pad-no': if (L.duel && !L.paused && !L.panel) refuse(); break;
+      case 'pad-no': if (L.duel && !L.paused && !L.panel && !L.nab) refuse(); break;
       case 'zone': case 'camera': case 'out': diary.save(eng()?.state(), eng()?.mapId()); roamNews(e, say, { metric: L.cfg.units !== 'mph' }); reward(); break;
       case 'heading': roamNews(e, say, { chased: eng()?.state().heat > 0 }); break;
-      case 'pad-map': if (L.cfg.mode === 'roam' && (L.phase === 'race' || L.phase === 'garage')) toggleMap(); break;
-      case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'nabbed': policeNews(e, say); break;
+      case 'pad-map': if (!L.nab && L.cfg.mode === 'roam' && (L.phase === 'race' || L.phase === 'garage')) toggleMap(); break;
+      case 'nabbed': arrest.current = { ...e.report, first: e.text ? { who: e.who, text: e.text } : null, second: null, stamped: false }; break;
+      case 'hush': setNab((n) => n && { ...n, first: null }); break; // the radio has said its piece
+      case 'officer': setNab((n) => n && { ...n, second: { who: e.who, text: e.text } }); break;
+      case 'stamp': setNab((n) => n && { ...n, stamped: true }); break;
+      case 'police': case 'heat': case 'takedown': case 'block-near': case 'escaped': case 'safe': case 'safe-shut': policeNews(e, say); break;
       case 'overtake': if (L.cfg.mode === 'roam' || raceOf(L.cfg)?.kind === 'duel') break; /* the line across the top says it */ say(`${NTH[e.pos]} place`, e.who ? `Past ${cap(e.who)}` : '', 'good', 1500); break;
       case 'overtaken': if (L.cfg.mode === 'roam' || raceOf(L.cfg)?.kind === 'duel') break; say(`${NTH[e.pos]} place`, e.who ? `${cap(e.who)} got by` : '', '', 1500); break;
       case 'mistake': say(STORY.mistake.replace('{who}', cap(e.who)), 'Go now', 'good', 1500); break;
@@ -249,11 +257,11 @@ export default function Shell() {
       case 'lap': say(e.final ? 'Final lap' : `Lap ${e.lap}`, clock(e.t), '', 2400); break;
       case 'split': { if (e.last) break; const b = getBestBy(keyFor('lap', L.cfg)); if (b?.splits && L.cfg.mode !== 'zen' && L.cfg.mode !== 'free') { const d = e.t - b.splits[e.i]; say(delta(d), cap(e.name), d < 0 ? 'good' : 'slow', 1700); } break; }
       case 'complete': case 'over': setHow(-1); settle(e); if (e.reason === 'finish') { const R = raceOf(L.cfg), D = e.duel; say(D ? (e.pos === 1 ? 'You won' : `${cap(D.who)} won`) : e.mode === 'race' ? `${NTH[e.pos]} place` : 'Finish', e.value && R ? figure(R.kind, e.value, L.cfg.units !== 'mph') : clock(e.time), e.pos === 1 || !D ? 'good' : 'slow', 1600); } break;
-      case 'outro': setToast(null); setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
-      case 'pad-start': if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
-      case 'pad-a': if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
+      case 'outro': setToast(null); if (e.kind === 'busted' && arrest.current) { setNab(arrest.current); live.current.nab = arrest.current; if (!e.free) setPhase('end'); break; } setPhase('end'); clearTimeout(shownT.current); shownT.current = setTimeout(() => setShown(true), e.kind === 'win' || L.cfg.mode === 'zen' ? 2200 : 700); break; // the sun comes up in silence first
+      case 'pad-start': if (L.nab) nabKey(true); else if (L.panel) drop(); else if (L.phase === 'race') togglePause(); else begin(); break;
+      case 'pad-a': if (L.nab) { nabKey(true); break; } skip(); if (L.phase === 'garage' || (L.phase === 'end' && L.shown)) begin(); break;
       case 'pad-lb': case 'pad-rb': if ((L.phase === 'garage' && !L.panel) || L.panel === 'garage') { update({ wrap: nextWrap(L.cfg.wrap || '', e.type === 'pad-rb' ? 1 : -1, L.unlocks) }); eng()?.uiSound('ui'); } break; // the bumpers walk along the liveries
-      case 'pad-cam': if (L.phase === 'race' && !L.paused) nextCam(); break;
+      case 'pad-cam': if (L.nab) nabKey(false); else if (L.phase === 'race' && !L.paused) nextCam(); break;
       case 'chain-lost': if (e.pts > 200) say('Drift lost', `${Math.round(e.pts).toLocaleString('en-US')} points gone`, 'slow', 1200); break;
       case 'shift': if (L.cfg.gears === 'manual' && e.up && e.grade === 'perfect') say('Perfect shift', '', 'good', 650); break;
       case 'recover': say(ROAM.recover, '', '', 1200); break;
@@ -266,7 +274,7 @@ export default function Shell() {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
-    hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
+    rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
     const { how: i, phase: p, duel: D } = live.current, L = lesson.current; if (D) { L.last = performance.now(); L.born = L.last; return; } /* one thing at a time */ if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
     const I = eng()?.sim.input; if (!I) return; const id = HOW[i].id, on = id === 'steer' ? I.left || I.right || Math.abs(I.axis) > 0.3 : id === 'brake' ? I.down || I.brake > 0.3 : id === 'drift' ? t.drift > 0.25 : t.boosting;
@@ -288,12 +296,12 @@ export default function Shell() {
     const g = eng(), { cfg: c, phase: p } = live.current; if (!g || c.mode !== 'roam' || p !== 'race') return; const S = g.state(); if (!S.roam) return;
     diary.save(S, g.mapId()); const start = { map: g.mapId(), s: ((S.d % main.L) + main.L) % main.L, flip: !!main.twin }; setCfg((q) => { const next = { ...q, map: start.map, start }; setRaceConfig(next); return next; }); return start;
   }, [diary]);
-  const origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
+  const arrest = useRef(null), origin = useRef(null); // the place on the road where you stopped at a race's gate: free drive goes on from there
   const begin = useCallback((patch, atGate) => {
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
     setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
-    clearTimeout(shownT.current); setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
+    clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
     g.setView('chase'); g.setMode('play'); g.restart(); setPhase('race'); live.current.phase = 'race';
@@ -301,17 +309,25 @@ export default function Shell() {
     if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
     if (way && c.mode === 'race') say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, way.kind === 'duel' ? `${DUEL.ways[foeOf(beaten(way)).id]}. ${fill(DUEL.length, { km: routeArt(way).km, ends: way.ends })}` : GOAL[way.kind].replace('{n}', way.laps), '', 3600);
     if (c.mode === 'trial') say(way && !way.loop ? way.name : 'Flying lap', gh ? 'The clock starts at the line. Your ghost is on it' : 'The clock starts at the line', '', 2200);
-    document.activeElement?.blur?.();
+    document.activeElement?.blur?.(); if (rootRef.current) rootRef.current.scrollTop = 0; // a button below the edge of a low window had pulled the whole page up with it
   }, [say, touch, update, diary, songs, song]);
   useEffect(() => { if (!ready || !want || laying) return undefined; const go = () => { const g = eng(); if (!g || mapOf(live.current.cfg.map) !== mapOf(g.mapId()) || g.stocking(true)) return false; setWant(false); begin(); return true; }; if (go()) return undefined; const t = setInterval(() => { if (go()) clearInterval(t); }, 25); return () => clearInterval(t); }, [ready, want, laying, stocked, begin]);
   /** the car on the map of everything. In a tunnel between two maps: how far along it */
   const where = () => { const g = eng(), S = g.state(), w = S.pi ? g.ways()[S.pi - 1] : null; let link = null; if (w?.link) { const P = w.path.twin || w.path, bs = w.path.twin ? P.L - S.bs : S.bs, out = w.link.dir === 'out', a = bs - P.mouth; if (out ? a > 0 : a < 0) link = { road: w.link.road, u: out ? Math.min(0.5, a / (P.L - P.mouth) / 2) : 0.5 * Math.max(0, bs / P.mouth) }; if (link && !out) link.u = 0.5 - link.u; if (link) link.back = out === !!w.path.twin; } return { map: g.mapId(), pi: S.pi, s: S.pi ? S.bs : S.d, x: S.x, link }; };
   /** no to whoever is waiting, or the card about the last race put away */
   const refuse = useCallback(() => { eng()?.sim.duel.decline(); }, []);
-  const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); setDuel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
+  const garage = useCallback(() => { const g = eng(); if (!g) return; keep(); setPanel(null); setDuel(null); live.current.panel = null; origin.current = null; clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setToast(null); setPaused(false); setMore(false); setHow(-1); setCount(0); g.setMode('attract'); g.restart(); g.setView('showroom'); setPhase('garage'); }, [keep]);
   /** back to the road where the race began */
   const driveOn = useCallback(() => { const st = origin.current; begin({ mode: 'roam', map: st.map, start: st }); }, [begin]);
-  const togglePause = useCallback((v) => { const g = eng(); if (!g || live.current.phase !== 'race') return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) { g.pause(); keep(); } else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); setMore(false); live.current.paused = n; }, [keep]);
+  /** after an arrest: on from where they let you go, or, when it cost you a race, a free drive from that spot */
+  const letGo = useCallback(() => {
+    const g = eng(); if (!g) return; const n = live.current.nab; eng()?.uiSound('ui');
+    if (n && !n.over) { g.endScene(); setNab(null); live.current.nab = null; document.activeElement?.blur?.(); return; }
+    if (origin.current) { driveOn(); return; } const S = g.state(), map = g.mapId(); begin({ mode: 'roam', map, start: { map, s: ((S.d % main.L) + main.L) % main.L, flip: !!main.twin } });
+  }, [begin, driveOn]);
+  /** a key or a button during an arrest: first it skips to the numbers, then (go) it takes the first choice */
+  const nabKey = (go) => { const n = live.current.nab, g = eng(); if (!n || !g) return; if (!n.stamped) { g.skipScene(); return; } if (go) document.querySelector('.rl-nab .rl-btn--go')?.click(); };
+  const togglePause = useCallback((v) => { const g = eng(); if (!g || live.current.phase !== 'race' || live.current.nab) return; const n = typeof v === 'boolean' ? v : !live.current.paused; if (n) { g.pause(); keep(); } else { document.activeElement?.blur?.(); g.resume(); } Object.keys(g.input).forEach((k) => { g.input[k] = typeof g.input[k] === 'boolean' ? false : 0; }); setPaused(n); setMore(false); live.current.paused = n; }, [keep]);
   /** out of the race and back to free drive, where you are */
   const leave = useCallback(() => { togglePause(false); eng()?.sim.duel.off('left'); }, [togglePause]);
   /** put whatever is open away and drive on */
@@ -319,10 +335,14 @@ export default function Shell() {
   const toggleMap = useCallback(() => { const { panel: p, phase: f, final: end } = live.current; if (p === 'map') { drop(); return; } if (p || end) return; if (f === 'race') togglePause(true); setPanel('map'); live.current.panel = 'map'; }, [drop, togglePause]);
   const goTo = useCallback((p) => { const st = startOf(p); eng()?.uiSound('ui'); if (live.current.phase === 'race') begin({ mode: 'roam', map: st.map, start: st }); else { update({ map: st.map, start: st }); setPanel(null); live.current.panel = null; } }, [begin, update]);
 
+  /** any key, tap or button while the shutter is down: open it */
+  const skip = () => { const g = eng(); if (live.current.nab) { nabKey(false); return; } if (g?.state()?.house) g.sim.den.skip(); };
   useEffect(() => {
     const down = (e) => {
       const { phase: p, paused: z } = live.current, tag = e.target?.tagName; if (tag === 'INPUT' && e.target.type === 'text') return;
+      if (live.current.nab) { const btn = tag === 'BUTTON' || tag === 'A', shut = !live.current.nab.stamped; if (e.repeat) { e.preventDefault(); return; } if (shut) { if (!e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); nabKey(false); } } else if (e.code === 'KeyR' || (e.code === 'Enter' && !btn)) nabKey(true); else if (e.code === 'Escape') garage(); else if (KEYS[e.code] && !(btn && e.code === 'Space')) e.preventDefault(); return; }
       if (live.current.panel) { if (e.code === 'Escape' || (e.code === 'KeyM' && live.current.panel === 'map')) { e.preventDefault(); drop(); } return; }
+      if (p === 'race' && !z && !e.repeat && e.code !== 'Escape' && e.code !== 'KeyP') skip();
       if (p === 'race' && !z) {
         if (e.code === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) nextCam(); return; } // in menus Tab stays Tab
         if (KEYS[e.code]) { const i = input(); if (i) i[KEYS[e.code]] = true; e.preventDefault(); return; }
@@ -347,7 +367,7 @@ export default function Shell() {
     const left = () => setTimeout(() => { const f = document.activeElement; if (f?.tagName === 'IFRAME' && f.closest('.rl-slit') && document.hasFocus()) { f.blur(); window.focus(); Object.keys(input() || {}).forEach((k) => { const i = input(); i[k] = typeof i[k] === 'boolean' ? false : 0; }); } else away(); }, 0);
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', left); document.addEventListener('visibilitychange', vis);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', left); document.removeEventListener('visibilitychange', vis); clearTimeout(toastT.current); clearTimeout(shownT.current); };
-  }, [begin, input, nextCam, togglePause, update, drop, toggleMap, refuse]);
+  }, [begin, input, nextCam, togglePause, update, drop, toggleMap, refuse, garage]);
   const pickRace = useCallback((r, go) => { const patch = { map: r.map, route: r.id, ...(live.current.cfg.map === r.map ? {} : { start: null }) }; eng()?.uiSound('ui'); if (go) begin({ mode: live.current.cfg.mode === 'trial' ? 'trial' : 'race', ...patch }); else { update(patch); setPanel(null); live.current.panel = null; } }, [begin, update]);
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
@@ -393,7 +413,7 @@ export default function Shell() {
   );
 
   return (
-    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''}`} ref={rootRef}>
+    <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
       <GameCanvas ref={game} mode="attract" view="showroom" config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onStep={(v) => bar.current?.style.setProperty('--p', v)} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} />}
@@ -475,6 +495,9 @@ export default function Shell() {
           <button type="button" className="rl-btn rl-btn--go" onClick={drop} autoFocus>Drive on</button>
         </section>
       )}
+
+      {nab && <BustedCard b={nab} touch={touch} main={nab.over ? { text: NAB.again, do: () => begin() } : { text: NAB.drive, do: letGo }}
+        others={nab.over ? [{ text: NAB.free, do: letGo }, { text: NAB.garage, do: garage }, { text: NAB.more, do: () => { setNab(null); live.current.nab = null; setShown(true); } }] : [{ text: NAB.garage, do: garage }]} />}
 
       {phase === 'end' && final && shown && (
         <div className="rl-end" role="dialog" aria-label="Results">
