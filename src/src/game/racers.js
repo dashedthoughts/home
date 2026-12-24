@@ -35,7 +35,7 @@ export const MANNERS = {
 export const LEVELS = {
   chill: { even: 0.8, floor: 0.6, roof: 0.92, start: 0.76, chase: 0.25, keep: 0.7, gift: 0.05 },
   street: { even: 0.89, floor: 0.72, roof: 0.97, start: 0.86, chase: 0.7, keep: 0.7, gift: 0.01 },
-  redline: { even: 0.96, floor: 0.8, roof: 1, start: 0.94, chase: 1, keep: 0.5 },
+  redline: { even: 0.96, floor: 0.8, roof: 1, start: 0.94, chase: 1, keep: 0.5, gift: 0.012 },
 };
 const TANK = { start: 0.35, burn: 0.34, fill: 0.02, tow: 0.06 }; // the same bottle as yours
 
@@ -72,7 +72,9 @@ export function createRacers(ctx) {
     // ---- the level
     const own = !(R.hit > 0) && !R.held; if (t > 6 && own) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (L.chase + (1 - L.chase) * lean) * (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
-    const want = clamp(L.even + L.keep * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - F.soft - (L.gift || 0) * (1 - lean), L.floor, L.roof) + hand, least = Math.max(L.floor - 0.03, 0.78 * lean); // somebody who only leans on the walls is waited for by nobody
+    const mean = clamp(L.even + L.keep * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - F.soft - (L.gift || 0) * (1 - lean), L.floor, L.roof) + hand;
+    // a lead of four seconds is yours to keep. From there to eight it stops growing: they drive about as well as you do, and there is still somebody in the mirror on the last lap
+    const want = Math.max(mean, mean + (Math.min(0.97, F.form - 0.012 - F.kind - F.soft) - mean) * clamp((-g - 250) / 250, 0, 1)), least = Math.max(L.floor - 0.03, 0.78 * lean); // somebody who only leans on the walls is waited for by nobody
     const rate = duel ? 0.012 : 0.006; if (left > 260) { if (own) R.trim = clamp((R.trim || 0) + clamp(Math.max(least, want) - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); /* held up behind somebody he learns nothing: he would come out of it faster than he should be */ R.level = R.level ? R.level + clamp(Math.max(least, want) - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.03, R.level + R.trim);
     // ---- who is in front of him, and who is behind
