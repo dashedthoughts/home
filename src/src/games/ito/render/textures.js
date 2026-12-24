@@ -5,6 +5,8 @@ import { SHOPS } from './fonts.js';
 export { SHOPS };
 
 const NEON = ['#ff2bd6', '#18e7ff', '#ffe14a', '#ff5a3c', '#b8ff2e', '#ffffff'];
+// the colour of the light each of the sixteen signs throws on the wall and the street
+export const SIGN_LIGHT = Array.from({ length: 16 }, (_, k) => { const n = parseInt(NEON[k % NEON.length].slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; });
 
 const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 // vertical text: the long-vowel mark turns 90 degrees, as on real tategaki signs

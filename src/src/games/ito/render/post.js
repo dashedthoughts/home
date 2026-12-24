@@ -58,6 +58,7 @@ export function createPost(renderer) {
           vec2 fc = gl_FragCoord.xy;
           float lum = dot(col, vec3(0.3, 0.55, 0.15));
           float h = step(0.72, fract((fc.x + fc.y) / max(4.0, uLine * 3.4)));
+          far *= 1.0 - step(251.5, idc); // the painted place is not hatched
           col = mix(col, col * 0.55, h * far * smoothstep(0.5, 0.15, lum) * uHatch);
         }
         // ---- ink lines ----
@@ -84,6 +85,8 @@ export function createPost(renderer) {
         // lines thin out with distance so the skyline doesn't turn to mush
         float fade = mix(1.0, 0.45, smoothstep(150.0, 700.0, zc)) ;
         if (hero > 0.5) fade = 1.0;
+        // the painted place: a thinner line in the colour under it, gone in the distance
+        if (idc > 251.5 && e2 < 0.5) { col = mix(col, col * 0.3, ink * 0.65 * (1.0 - smoothstep(60.0, 240.0, zc))); ink = 0.0; }
         col = mix(col, uInk, ink * fade);
         // ---- speed lines: radial streaks from the centre at high speed (drawn on twos) ----
         if (uSpeed > 0.0) {
