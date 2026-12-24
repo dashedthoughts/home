@@ -1,6 +1,8 @@
 # MACHI, art notes (newest on top)
 
-READY (this commit) step 1: drawn people, a real cat, painted portraits, and the street in evening light
+READY f35cd44 step 2: rain with the lamps mirrored in the street, snow, people who lean on walls and smoke, signs with a frame, wire bicycles (`machi-frame-4.webp`)
+
+READY 1990334 step 1: drawn people, a real cat, painted portraits, and the street in evening light
 
 ## Style frames
 
@@ -16,3 +18,19 @@ READY (this commit) step 1: drawn people, a real cat, painted portraits, and the
 8. Nothing about the rules, favours, controls, story or saves has changed.
 9. Cost: no pictures or sounds to download, no new package. The code grows by about 59 KB zipped before minifying.
 10. Cost on the card: one more picture of the street from the sun, drawn only when the sun or the street has moved. Far figures use a lighter mesh and no line. Not yet timed on a real phone.
+
+## Frame times, old and new
+
+Software renderer, phone size, low quality, middle of nine or more frames. These compare old with new; they do not say what a phone will do.
+
+- In the street: 87 ms before, 139 ms now.
+- From above: 86 ms before, 112 ms now.
+
+Please time it on a real phone before publishing. If it is too slow, first cut the number of passers by, then the sun's shadow map on low.
+
+## Known and open
+
+- The leaves' cubes still show under the sprays from close up.
+- The train is still built of blocks.
+- Now and then a small patch of shirt shows through a jacket at the hip.
+- On low quality there is no mirror in the wet street, because low has no second picture.
