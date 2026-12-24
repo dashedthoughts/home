@@ -13,7 +13,7 @@ const check = (name, f) => { if (process.env.ONLY && !name.includes(process.env.
 const HANDS = { good: () => driver({ pace: 0.96 }), average: () => driver({ digital: true, delay: 0.1, pace: 0.9 }), sloppy: () => driver({ digital: true, delay: 0.2, pace: 0.8 }) };
 /** one race: how many seconds ahead of the best of them you are home (behind: less than 0) */
 function race(map, route, hands, o = {}) {
-  T.useMap(map); let end = null; const ev = []; const sim = createSim({ mode: 'play', seed: o.seed || 1, config: { mode: 'race', map, route, car: o.car || 'wedge', difficulty: o.difficulty || 'street', police: false, foe: o.foe || 0, form: o.form || 0, raced: o.raced ?? 9 }, onEvent: (e) => { ev.push(e.type); if (e.type === 'over' || e.type === 'complete') end = e; } }), go = HANDS[hands](), S = sim.S;
+  T.useMap(map); let end = null; const ev = []; const sim = createSim({ mode: 'play', seed: o.seed || 1, config: { mode: 'race', map, route, car: o.car || 'wedge', difficulty: o.difficulty || 'street', police: false, foe: o.foe || 0, form: o.form || 0, raced: o.raced ?? 9, weather: o.weather || 'clear' }, onEvent: (e) => { ev.push(e.type); if (e.type === 'over' || e.type === 'complete') end = e; } }), go = HANDS[hands](), S = sim.S;
   for (let t = 0; t < 300 && !end; t += STEP) { go(sim.input, S, sim); sim.step(STEP); o.each?.(S); } assert.equal(end?.reason, 'finish', `${map} ${route} ${hands}`);
   const all = sim.standings(), me = all.find((r) => r.you).home, best = Math.min(...all.filter((r) => !r.you).map((r) => r.home)); say(map, route, o.car || 'wedge', hands, o.difficulty || '', `${(best - me).toFixed(1)} s`, `P${end.pos}`); return { lead: best - me, S, ev, form: sim.minds.form };
 }
@@ -41,5 +41,8 @@ check('a clean drive wins narrowly, an average one is in the fight to the end, a
 });
 check('one against one: Otto first and kindest, Kurogane last and hardest, all of it within a few seconds', () => {
   const at = [0, 2].map((foe) => race('pass', 'downhill-duel', 'average', { foe, form: 0.89 }).lead); assert.ok(at[0] > at[1], `${at}`); for (const q of at) assert.ok(Math.abs(q) < 4, `${q}`);
+});
+check('rain slows everybody alike: nobody reads a wet road as a slow driver', () => { // on Hard they were once four seconds behind plain hands on the keys
+  const q = race('tokyo', 'wrong-way-home', 'average', { difficulty: 'redline', weather: 'rain' }).lead; assert.ok(q > -6 && q < 2.5, `${q}`);
 });
 console.log(failed ? `racers: ${failed} FAILED, ${n} ok` : `racers: ${n} checks ok`); process.exit(failed ? 1 : 0);
