@@ -48,13 +48,21 @@ void main(){
   vec3 base = vC;
   if (vT.x > -0.5 && vT.x < 1.5) { vec2 t = vT; if (kind == 3) t += uCell; vec4 s = texture2D(tSheet, t); base = base * (1.0 - s.a) + s.rgb; }
   base = lin(base); base = mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 0.86); // film colour: nothing shouts
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-  float nl = dot(N, uKey);
   // what light there is: the sky, the sun and the lamps
   vec3 blk = pow(uEntLit.yzw, vec3(2.0)) * uBlockGain; blk = mix(blk, vec3(dot(blk, vec3(0.35, 0.45, 0.2))), 0.3);
-  vec3 amb = uSkyAmb * pow(uEntLit.x, 1.7), sun = uSunCol * uSunOn * mix(1.0, sunSeen(vW, vec3(0.0, 0.0, 0.0), uSunDir), 0.92);
+  vec3 amb = uSkyAmb * pow(uEntLit.x, 1.7), sun = uSunCol * uSunOn;
+#ifndef LINE
+  sun *= mix(1.0, sunSeen(vW, vec3(0.0, 0.0, 0.0), uSunDir), 0.92);
+#else
+  sun *= 0.6; // the line is dark: it need not know if the sun finds it
+#endif
   vec3 fill = amb * 0.95 + blk * 0.42 + vec3(0.016, 0.017, 0.026);
   vec3 key = sun * 0.6 + blk * 0.72 + amb * 0.32; key = mix(key, vec3(dot(key, vec3(0.35, 0.45, 0.2))), 0.18);
+#ifdef LINE
+  vec3 c = mix(base * 0.16, vec3(0.022, 0.014, 0.026), 0.55) * (fill * 0.8 + key * 0.45 + 0.12);
+#else
+  vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+  float nl = dot(N, uKey);
   // two tones with a crisp edge, a third for the deepest folds
   float a = edge(nl, kind == 3 ? 0.02 : 0.1, 0.012), deep = 1.0 - edge(nl, -0.52, 0.02);
   vec3 cool = mix(vec3(0.78, 0.76, 1.02), vec3(0.9, 0.8, 0.94), uNight);
@@ -72,8 +80,6 @@ void main(){
   // light from behind along the edge, on the side away from the key
   float rim = 1.0 - max(dot(N, V), 0.0); float back = max(dot(N, uBack), 0.0);
   c += (base * 0.7 + 0.12) * edge(rim * (0.55 + 0.6 * back), 0.62, 0.02) * (sun * 0.55 + blk * 0.8 + amb * 0.7);
-#ifdef LINE
-  c = mix(base * 0.16, vec3(0.022, 0.014, 0.026), 0.55) * (fill * 0.8 + key * 0.45 + 0.12);
 #endif
   float fd = vDist * uFogDensity; c = mix(c, uFogCol, 1.0 - exp(-fd * fd));
   gl_FragColor = vec4(film(aces(c * uExposure)), 1.0);
