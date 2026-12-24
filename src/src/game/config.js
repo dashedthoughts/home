@@ -64,11 +64,11 @@ export const CARS = {
   },
   // open: no roof until it rains, so the wind is in there with you. The motor covers the turbos, the front answers the moment you ask, and it is short enough to turn on the spot
   aliseo: {
-    name: 'ALISEO V6', kind: 'Open hybrid roadster', blurb: 'Six cylinders, sky for a roof. Turns in the moment you think it. Sing it to the red line.',
-    top: 82, accel: 20.2, grip: 24.4, brake: 33.5, turn: 1.12, charge: 0.8, tough: 1.1, mass: 1.25, w: 1.96, l: 4.57, engine: [0.84, 0.72, 0.62, 1], open: true, voice: 'v6',
-    wb: 2.6, front: 0.42, shift: 0.13, turnInertia: 1.75, lock: 0.6, gripF: 1.03, gripR: 1.1, barF: 0.08, barR: 0.08, peakF: 0.165, peakR: 0.12, fallF: 1.43, fallR: 1.24,
-    rwd: 1, power: 0.98, bias: 0.61, counter: 1.08, caster: 0.52, calm: 1.4, fin: 12, wide: 0.36, soft: 0.035,
-    stats: { SPEED: 0.86, LAUNCH: 0.8, GRIP: 0.9, SLIDE: 0.58 },
+    name: 'ALISEO V6', kind: 'Open hybrid roadster', blurb: 'Six cylinders, sky for a roof. Turns in the moment you think it. Sing it to the red line.', papers: [830, 1630, 2.9, 330, 1.15],
+    mass: 1.71, kw: 610, eta: 1.002, speeds: [0, 72, 105, 143, 184, 228, 276, 322, 352], cut: 0.06, engine: [0.85, 0.65, 0.7, 1], lag: [0.25, 0.18], top: 91.9, grip: 11.61, aero: 0.0005, brake: 12.39, bite: 0.83, tc: 0.85,
+    turn: 1.12, charge: 0.8, tough: 1.1, w: 1.96, l: 4.57, open: true, voice: 'v6',
+    wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
+    rwd: 1, power: 0.85, bias: 0.64, counter: 0.9, caster: 0.5, calm: 1.7, fin: 6, wide: 0.12, soft: 0.03,
   },
   bike: {
     name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip.', papers: [210, 198, 3.2, 303, 1.25],
