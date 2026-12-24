@@ -16,8 +16,8 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     training: { dummy: 'stand', refill: true, meter: true, boxes: false, dmg: 0, combo: 0, comboDmg: 0, adv: null, startup: null, track: null, hitT: -999 },
     seed: 1,
   };
-  // the drawings of this fight are on their way: nobody fights in front of the wrong street or against somebody you cannot see. Six seconds at most, then the plain drawings stand in
-  E.waiting = () => { const c = E.cfg; if (!c || E.shown) return false; const a = placeOf(c.stage), left = performance.now() - E.t0 < 6000; const w = left && ([c.p1, c.p2].some(coming) || !!(a && !a.ready && !a.failed)); if (!w) E.shown = true; return w; };
+  // the drawings of this fight are on their way: nobody fights in front of the wrong street or against somebody you cannot see. Twelve seconds at most, then the plain drawings stand in
+  E.waiting = () => { const c = E.cfg; if (!c || E.shown) return false; const a = placeOf(c.stage), left = performance.now() - E.t0 < 12000; const w = left && ([c.p1, c.p2].some(coming) || !!(a && !a.ready && !a.failed)); if (!w) E.shown = true; return w; };
   // ---------- the lesson: five small goals against a partner who plays along. Pure bookkeeping on top of the sim.
   const LESSON = [
     { id: 'move', need: 1 }, { id: 'combo', need: 1 }, { id: 'special', need: 1 }, { id: 'block', need: 2 }, { id: 'super', need: 1 },

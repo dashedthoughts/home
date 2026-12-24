@@ -23,14 +23,17 @@ const W = 960, H = 540;
 
 // Each `play` runs in the page and leaves one frame on the canvas, using the games' own test hooks.
 const GAMES = {
-  redline: { route: '/play', at: 6, ready: () => window.__redline, play: (t) => { const g = window.__redline; g.setView('chase'); g.setMode('attract'); g.restart(7); g.pause(); g.advance(t); } },
-  ito: { route: '/arcade/ito', at: 6, ready: () => window.__game?.id === 'ito', play: (t) => { const g = window.__game; g.startRun(0); g.bot(true); g.advance(t); } },
-  kumite: { // without its HUD this camera leaves room for a menu on the left, so shoot wide and frame the fight
-    route: '/arcade/kumite', at: 7, ready: () => window.__game?.id === 'kumite', wide: 1846, x: () => innerWidth * 0.74,
-    play: (t) => { const g = window.__game, R = g.renderer, draw = R.draw; R.draw = (S, dt, o) => draw.call(R, S, dt, { ...o, noHud: true }); g.startMatch({ p1: 'rin', p2: 'ganji', cpu1: true, cpu2: true, manual: true }); g.advance(t); },
+  redline: { // a slide under the signs of Kabukicho, the drawn smoke off both tyres
+    route: '/play', at: 1.4, ready: () => window.__redline && document.querySelector('.rl-btn--go'), before: async (page) => { await page.evaluate(() => document.querySelector('.rl-btn--go').click()); await page.waitForFunction(() => document.querySelector('.rl--race') && window.__redline.world.ink.ready, null, { timeout: 120000, polling: 500 }); },
+    play: (t) => { const g = window.__redline, S = g.state(); g.sim.reset(5); g.skipGrid(); S.count = 0; if (S.police) S.police.on = false; S.d = 1010; S.x = 1; S.pi = 0; S.rivals.length = S.cars.length = 0; S.B.gear = 3; g.world.recut(); g.pause(); for (let i = 0; i < t * 60; i++) { S.cars.length = 0; Object.assign(S.B, { V: 26, drift: 1, driftT: 1.6, beta: 0.5, rubR: 0.95 }); S.x = 1; g.advance(1 / 60, 1 / 60, false); } g.advance(1e-5); },
   },
-  kaze: { route: '/arcade/kaze', at: 13, ready: () => window.__game?.id === 'kaze', wide: 1600, x: () => { const E = window.__game.engine, s = E.s, foe = s.foes.filter((f) => f.st !== 'dead' && Math.abs(f.x - s.p.x) < 320).sort((a, b) => Math.abs(a.x - s.p.x) - Math.abs(b.x - s.p.x))[0]; return E.r.worldToScreenX(foe ? (foe.x + s.p.x) / 2 : s.p.x); }, play: (t) => { const g = window.__game; g.engine.r.drawHUD = () => {}; g.goto(0, 0); g.bot(true); g.advance(t, { render: true }); } },
-  machi: { route: '/arcade/machi', at: 2, ready: () => window.__game?.id === 'machi', play: (t) => { const g = window.__game; g.jump(12); g.setTime(20.5); g.pause(); g.advance(t); } },
+  ito: { route: '/arcade/ito', at: 7.6, ready: () => window.__game?.id === 'ito', play: (t) => { const g = window.__game; g.engine.setSettings({ ...g.engine.settings, quality: 'high' }); g.startRun(1); g.bot(true); g.advance(t); } },
+  kumite: { // the flying knee in front of the noodle bars: seconds, then on to the next blow
+    route: '/arcade/kumite', at: 1.2, ready: () => window.__game?.id === 'kumite', wide: 1280, high: 720, x: () => 800, y: 110,
+    play: (t) => { const g = window.__game, R = g.renderer, draw = R.draw; R.draw = (S, dt, o) => draw.call(R, S, dt, { ...o, noHud: true }); g.startMatch({ p1: 'rin', p2: 'ganji', cpu1: true, cpu2: true, manual: true, stage: 'viaduct' }); const hp = () => g.sim().f.map((f) => f.hp).join(), blow = (s) => { g.advance(s); const h = hp(); for (let n = 0; n < 400 && hp() === h; n++) g.advance(1 / 60); g.advance(1 / 60); }; blow(3); blow(t); },
+  },
+  kaze: { route: '/arcade/kaze', at: 6, ready: () => window.__game?.id === 'kaze', wide: 1280, high: 720, x: () => 640, y: 95, play: (t) => { const g = window.__game; g.engine.r.drawHUD = () => {}; g.goto(0, 1); g.bot(true); g.advance(t, { render: true }); } },
+  machi: { route: '/arcade/machi', at: 2, ready: () => window.__game?.id === 'machi', play: (t) => { const g = window.__game; g.jump(12); g.setTime(18.2); g.pause(); g.advance(t); } },
 };
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css' };
@@ -45,18 +48,20 @@ server.listen(0, async () => {
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of args.length ? args : Object.keys(GAMES)) {
     const G = GAMES[id]; if (!G) { console.error(`no game called ${id}`); bad = 1; continue; }
-    const w = G.wide || W, page = await browser.newPage({ viewport: { width: w, height: H }, deviceScaleFactor: FINE });
+    const w = G.wide || W, page = await browser.newPage({ viewport: { width: w, height: G.high || H }, deviceScaleFactor: FINE });
     try {
+      await page.addInitScript(() => { let s = 7; Math.random = () => ((s = (s * 16807) % 2147483647) / 2147483647); localStorage.setItem('nc2:redline', JSON.stringify({ map: 'tokyo', car: 'wedge', mode: 'race', radio: 'synth', v: 2, quality: 'high' })); }); // the same picture every time
       await page.goto(`http://127.0.0.1:${server.address().port}/#${G.route}`);
       await page.waitForFunction(G.ready, null, { timeout: 120000, polling: 500 });
       await page.waitForTimeout(2500); // type and pictures
+      if (G.before) await G.before(page);
       await page.evaluate(G.play, AT == null ? G.at : +AT);
       // the picture is the biggest canvas; everything drawn over it goes
       await page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]; c.dataset.shot = '1'; const s = document.createElement('style'); s.textContent = 'body::before,body::after{display:none!important} body *{visibility:hidden!important} [data-shot]{visibility:visible!important;opacity:1!important}'; document.head.append(s); });
       await page.waitForTimeout(400);
       const x = G.x ? Math.max(0, Math.min(w - W, Math.round(await page.evaluate(G.x)) - W / 2)) : 0; // the subject in the middle of the clip
       const file = path.join(OUT, `${id}.jpg`);
-      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 90000, clip: { x, y: 0, width: W, height: H } });
+      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 90000, clip: { x, y: G.y || 0, width: W, height: H } });
       console.log(file, Math.round(fs.statSync(file).size / 1024), 'KB');
     } catch (e) { bad = 1; console.error(id, 'failed:', e.message.split('\n')[0]); }
     await page.close();
