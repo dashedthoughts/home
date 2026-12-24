@@ -117,7 +117,7 @@ export function boxOf(o, b) {
   const kin = o.kind === 'rival' || o.kind === 'cop'; b.s = o.pi ? o.bs : o.d; b.x = o.x; b.h = heading(o); b.hl = (o.Ln || o.l) / 2 + (kin ? BUMPER[0] : 0); b.hw = (o.W || o.w) / 2 + (kin ? BUMPER[1] : 0);
   b.vs = o.V; b.vx = o.vx || 0; b.r = (o.B ? o.B.r : 0) + (o.yawR || 0); b.m = o.mass || 1; b.k = turning(b.hl * 2, b.hw * 2); b.pin = o.pin || 0; return b;
 }
-export function boxBack(o, b, s0) { const q = b.s - s0; o.d += q; if (o.pi) o.bs += q; o.x = b.x; o.V = b.vs; o.vx = b.vx; o.yawR = clamp(b.r, -6, 6) - (o.B ? o.B.r : 0); }
+export function boxBack(o, b, s0) { const q = b.s - s0; o.d += q; if (o.pi) o.bs += q; o.x = b.x; o.V = b.vs; o.vx = b.vx; if (o.kind === 'rival') { const t = b.h - heading(o); o.nose = clamp((o.nose || 0) + Math.atan2(Math.sin(t), Math.cos(t)), -0.6, 0.6); } /* what is still to come of a knock: his nose is drawn turning to the way he now goes, and not there at once */ o.yawR = clamp(b.r, -6, 6) - (o.B ? o.B.r : 0); }
 /** the same for a car with a body B, driven by you or by the police: L metres long, W wide, standing at s, x */
 export function bodyBox(B, b, s, x, L, W) {
   const two = B.car.bike; b.s = s; b.x = x; b.h = B.phi + B.beta; b.hl = L / 2 + (two ? 0 : BUMPER[0]); b.hw = W / 2 + (two ? 0 : BUMPER[1]); b.vs = B.V * Math.cos(B.phi); b.vx = B.V * Math.sin(B.phi); b.r = two ? 0 : B.r; b.m = B.car.mass; b.k = two ? 0 : turning(L, W); b.pin = 0; return b;
@@ -160,11 +160,17 @@ export function settle(o, dt) {
 export const behind = (v, g, brake) => Math.sqrt(Math.max(0, v) ** 2 + 2 * brake * Math.max(0, g));
 
 // ------------------------------------------------------------------ walls
+/** the mouth of a side road is a step in the wall and not a slope: nobody is thrown off a corner that is still two metres away. n = how many posts of the edge to look at, either way */
+export function stepped(pi, s, side, n = 2) {
+  const p = paths[pi], W = side > 0 ? p.WR : p.WL, i = Math.round((pi ? s : wrap(s)) / p.ds);
+  for (let j = i - n; j < i + n; j++) { const a = p.closed ? (j + p.n) % p.n : clamp(j, 0, p.n - 1); if (abs(W[a + 1] - W[a]) > 0.8 * p.ds) return true; }
+  return false;
+}
 /** how fast an edge moves across per metre of road, between two points either side of s. Where a road opens or ends there is no wall to measure */
 export function edgeSlope(pi, s, side, grass = true) {
   const p = paths[pi], at = pi ? s : wrap(s), one = (q) => { const z = pi ? clamp(q, 0, p.L) : wrap(q); return lookup(p, side > 0 ? p.WR : p.WL, z) + (grass && p.GL ? lookup(p, side > 0 ? p.GR : p.GL, z) : 0); };
-  const d = (one(at + 2) - one(at - 2)) / 4;
-  return abs(d) > 0.6 ? 0 : d;
+  if (stepped(pi, s, side)) return 0;
+  return (one(at + 2) - one(at - 2)) / 4;
 }
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */
 export function shaken(B, side, into) {

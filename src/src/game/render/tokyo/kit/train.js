@@ -27,12 +27,12 @@ export function* viaductSteps({ line = null, length = 240, height = 7.6, span = 
   const top = -0.55, bot = -2.15; // the girders, below the rails
   // deck and ballast
   strip([[W, top], [W, top + 0.28], [-W, top + 0.28], [-W, top], [W, top]], 0, CON, 0.35);
-  strip([[W - 0.5, top + 0.28], [W - 1, top + 0.42], [-W + 1, top + 0.42], [-W + 0.5, top + 0.28]], 0, [0.09, 0.085, 0.08], 0.2);
-  for (const t of [-TRACK, TRACK]) for (const r of [-0.53, 0.53]) strip([[t + r + 0.035, -0.14], [t + r + 0.035, 0], [t + r - 0.035, 0], [t + r - 0.035, -0.14]], 0, RAIL, 0.6);
+  yield; strip([[W - 0.5, top + 0.28], [W - 1, top + 0.42], [-W + 1, top + 0.42], [-W + 0.5, top + 0.28]], 0, [0.09, 0.085, 0.08], 0.2);
+  for (const t of [-TRACK, TRACK]) for (const r of [-0.53, 0.53]) yield strip([[t + r + 0.035, -0.14], [t + r + 0.035, 0], [t + r - 0.035, 0], [t + r - 0.035, -0.14]], 0, RAIL, 0.6);
   yield;
   // four girders, the outer pair with stiffeners you can count
   const gz = [-3.7, -1.35, 1.35, 3.7];
-  for (const z of gz) { plate(z, bot, top, 0.05, PAINT, 0.8); plate(z, bot, bot + 0.07, 0.5, PAINT, 1.1); if (Math.abs(z) > 3) plate(z, top - 0.07, top, 0.5, PAINT, 0.6); }
+  for (const z of gz) { yield; plate(z, bot, top, 0.05, PAINT, 0.8); plate(z, bot, bot + 0.07, 0.5, PAINT, 1.1); if (Math.abs(z) > 3) plate(z, top - 0.07, top, 0.5, PAINT, 0.6); }
   const st = q === 3 ? 1.5 : 3;
   for (let s = 0.5; s < L.length; s += st) {
     for (const e of [-1, 1]) { const z = e * 3.7; B.add(at(s, bot + 0.05, z + e * 0.1), at(s, top - 0.05, z + e * 0.1), 0.16, PAINT, { d: 0.05, flood: 0.75 }); }
