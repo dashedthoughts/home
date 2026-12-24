@@ -152,13 +152,13 @@ export function createRedline(canvas, opts = {}) {
   }
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
-  const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], sixty: [5e6, 8], hurry: [1.2e7, 12] };
   /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it, and one of thirty-three takes twice as much, or a slow machine would drive into streets that are not there. While you wait on the grid nothing rushes by, so it may be more */
   const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
-    const [bytes, ms] = rush ? GIVE.hurry : menu ? GIVE.menu : gives();
+    const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
     if (stocked === 'all' && !warm.owes()) { if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them

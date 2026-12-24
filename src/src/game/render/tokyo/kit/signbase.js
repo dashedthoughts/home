@@ -277,14 +277,15 @@ export class Kit {
   }
   bake() { finish(this.baking()); }
   *baking() {
-    const { lamps } = this, P = this.P.data, N = this.N.data, K = this.K.data, E = this.E.data; if (!lamps.length) return;
+    const { lamps } = this, P = this.P.data, N = this.N.data, K = this.K.data, E = this.E.data, m = lamps.length; if (!m) return;
+    const at = new Float64Array(m * 9), Z = new Float64Array(m); lamps.forEach((l, i) => { at.set([l.x, l.y, l.w / 2, l.h / 2, l.strength, l.color[0], l.color[1], l.color[2]], i * 9); Z[i] = l.z; }); // thousands of corners by dozens of lamps
     for (let i = 0; i < this.n; i++) {
       if (i % 2048 === 2047) yield; const kd = K[i * 4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127; let r = 0, g = 0, b = 0;
-      for (const l of lamps) {
+      for (let j = 0; j < m; j++) {
         // a sign is not a point: slide along its own height and width towards the vertex first
-        const dz = l.z - z; if (dz > 14.2 || dz < -14.2) continue; const dy0 = l.y - y, dx0 = l.x - x, hy = l.h / 2, hw = l.w / 2, dx = Math.abs(dx0) < hw ? 0 : dx0 - Math.sign(dx0) * hw, dy = Math.abs(dy0) < hy ? 0 : dy0 - Math.sign(dy0) * hy, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
-        const d = Math.sqrt(d2) + 1e-4, f = Math.max(0, (nx * dx + ny * dy + nz * dz) / d) * 0.75 + 0.25, e = (l.strength * f) / (0.55 + d2 * 0.9); r += l.color[0] * e; g += l.color[1] * e; b += l.color[2] * e;
+        const dz = Z[j] - z; if (dz > 14.2 || dz < -14.2) continue; const q = j * 9, dy0 = at[q + 1] - y, dx0 = at[q] - x, hy = at[q + 3], hw = at[q + 2], dx = Math.abs(dx0) < hw ? 0 : dx0 - Math.sign(dx0) * hw, dy = Math.abs(dy0) < hy ? 0 : dy0 - Math.sign(dy0) * hy, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
+        const d = Math.sqrt(d2) + 1e-4, f = Math.max(0, (nx * dx + ny * dy + nz * dz) / d) * 0.75 + 0.25, e = (at[q + 4] * f) / (0.55 + d2 * 0.9); r += at[q + 5] * e; g += at[q + 6] * e; b += at[q + 7] * e;
       }
       const sh = 1 / (1 + 0.8 * Math.max(r, g, b)); r *= sh; g *= sh; b *= sh; // a shoulder: a wall beside ten lamps keeps its colour
       E[i * 4] = u8(S(r / 4) * 255); E[i * 4 + 1] = u8(S(g / 4) * 255); E[i * 4 + 2] = u8(S(b / 4) * 255);
