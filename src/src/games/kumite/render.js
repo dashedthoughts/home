@@ -1,5 +1,5 @@
 // NEON KUMITE · renderer. Reads the sim state, never writes it. Everything that moves is stepped once per sim frame, so test-hook advances are deterministic.
-import { mixc, streak } from './cards.js';
+import { mixc, quiet, streak } from './cards.js';
 import { arcs, beam, bolt, brush, burst, drone, impact, inked } from './hits.js';
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
@@ -126,7 +126,7 @@ export function createRenderer(canvas) {
       stepCloth(fr.cloth, A.J, x, f.y, f.face, A.sc, (R.stage && R.stage.wind || 0) + (S.freeze > 0 ? 0 : Math.sin(R.frame * 0.03) * 0.02) + (fr.kick || 0)); if (fr.kick) fr.kick = Math.abs(fr.kick) < 0.04 ? 0 : fr.kick * 0.78; fr.seen = R.frame;
       if (A.step && f.id === 'ganji' && f.st !== 'idle') dust(x + f.face * 10, 1, 0.6);
       const hp = f.hp / f.maxhp; fr.hpShown = hp;
-      if (hp < fr.hpTrail) { if (f.combo.hits > 0 || f.st === 'hit' || f.st === 'juggle' || f.st === 'held') fr.trailHold = 30; if (fr.trailHold > 0) fr.trailHold--; else fr.hpTrail = Math.max(hp, fr.hpTrail - 0.006); } else fr.hpTrail = hp;
+      if (hp < fr.hpTrail) { if (hp <= 0) fr.hpTrail = Math.max(0, fr.hpTrail - 0.03); else if (f.combo.hits > 0 || f.st === 'hit' || f.st === 'juggle' || f.st === 'held') fr.trailHold = 30; if (fr.trailHold > 0) fr.trailHold--; else fr.hpTrail = Math.max(hp, fr.hpTrail - 0.006); } else fr.hpTrail = hp;
       fr.meterShown += (f.meter - fr.meterShown) * 0.25;
       // faces act, they never snap: ease toward the expression the drawing calls for, blink now and then
       const T = FACES[A.face] || FACES.idle; const k = /hit|held|atk/.test(A.face) ? 0.55 : 0.28;
@@ -299,12 +299,12 @@ burst(ctx, x, y, p.r, p.t, p.life, p.dir, p.a, p.col, scale, p.n % 97);
     const k = 60 - R.superT, f = S.f[R.superBy], ch = FIGHTERS[f.id]; const a = Math.min(1, k / 7) * Math.min(1, R.superT / 7); const [x, y] = toS(f.x, 95); ctx.save(); ctx.globalAlpha = a * 0.8; ctx.fillStyle = '#0b0614'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a * 0.5; glow(ctx, x, y, H * 0.6, ch.color, 0.7); ctx.restore();
   }
   function superSplash(ctx, S, W, H) { // the name plate: a brush-cut band in the fighter's colour with a close-up of their eyes
-    const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = R.portrait ? H * 0.12 : Math.min(H * 0.13, 120), y = R.portrait ? H * 0.17 : H * 0.985 - bh, d = left ? 1 : -1; // under their feet, or in the sky above them where the buttons are below
+    const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], hue = quiet(ch.color), mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = R.portrait ? H * 0.12 : Math.min(H * 0.13, 120), y = R.portrait ? H * 0.17 : H * 0.985 - bh, d = left ? 1 : -1; // under their feet, or in the sky above them where the buttons are below
     const u = bh / 25; if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh) { const p = stillPose(f.id, 'portrait'), J = solve(f.id, p.p), st = makeStamp(), kk = Math.min(6, u * R.dpr); st.render(J, kk, { hands: p.H, face: FACES.focus, rim: ch.color, px: kk / R.dpr, lw: 0.8, alt: R.superBy === 1 && S.f[0].id === S.f[1].id }); R.cut = { id: f.id, h: bh, st, hx: J.H[0], hy: J.H[1] }; }
     // night streams past, and the eyes come in close
-    ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inT) * W * -d, 0); const band = (o) => { ctx.beginPath(); ctx.moveTo(-40, y + 6 - o); ctx.lineTo(W + 40, y - 4 - o); ctx.lineTo(W + 40, y + bh - 2 + o); ctx.lineTo(-40, y + bh + 8 + o); ctx.closePath(); }; band(2.5); ctx.fillStyle = mixc(ch.color, '#f3e9d6', 0.25); ctx.fill(); ctx.save(); band(0); ctx.clip(); streak(ctx, W, y, bh, ch.color, R.reduced ? 0 : k, d); ctx.globalAlpha = out;
+    ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inT) * W * -d, 0); const band = (o) => { ctx.beginPath(); ctx.moveTo(-40, y + 6 - o); ctx.lineTo(W + 40, y - 4 - o); ctx.lineTo(W + 40, y + bh - 2 + o); ctx.lineTo(-40, y + bh + 8 + o); ctx.closePath(); }; band(2.5); ctx.fillStyle = mixc(hue, '#f3e9d6', 0.25); ctx.fill(); ctx.save(); band(0); ctx.clip(); streak(ctx, W, y, bh, hue, R.reduced ? 0 : k, d); ctx.globalAlpha = out;
     const fx = left ? W * (R.portrait ? 0.2 : 0.27) : W * (R.portrait ? 0.8 : 0.73); R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * u + (R.reduced ? 0 : d * k * 0.2), y + bh * 0.5 + (R.cut.hy + 0.5) * u, u, d); ctx.restore();
-    let sz = Math.min(bh * 0.36, W * 0.06); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * (R.portrait ? 0.45 : 0.42) : W * (R.portrait ? 0.55 : 0.58); const nm = mv.name.toUpperCase(), F = () => { ctx.font = `700 ${sz}px Rajdhani, sans-serif`; }; F(); const room = (left ? W - tx : tx) - 14, nw = ctx.measureText(nm).width; if (nw > room) { sz *= room / nw; F(); } ctx.fillStyle = '#0d0a14'; ctx.fillText(nm, tx + 2, y + bh * 0.42 + 2); ctx.fillStyle = '#f7efe0'; ctx.fillText(nm, tx, y + bh * 0.42); ctx.font = `700 ${Math.max(12, sz * 0.4)}px Rajdhani, sans-serif`; ctx.fillStyle = mixc(ch.color, '#f7efe0', 0.45); ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.78);
+    let sz = Math.min(bh * 0.36, W * 0.06); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * (R.portrait ? 0.45 : 0.42) : W * (R.portrait ? 0.55 : 0.58); const nm = mv.name.toUpperCase(), F = () => { ctx.font = `700 ${sz}px Rajdhani, sans-serif`; }; F(); const room = (left ? W - tx : tx) - 14, nw = ctx.measureText(nm).width; if (nw > room) { sz *= room / nw; F(); } ctx.fillStyle = '#0d0a14'; ctx.fillText(nm, tx + 2, y + bh * 0.42 + 2); ctx.fillStyle = '#f7efe0'; ctx.fillText(nm, tx, y + bh * 0.42); ctx.font = `700 ${Math.max(12, sz * 0.4)}px Rajdhani, sans-serif`; ctx.fillStyle = mixc(hue, '#f7efe0', 0.45); ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.78);
     ctx.restore();
   }
   return R;
