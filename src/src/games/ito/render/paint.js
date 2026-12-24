@@ -117,7 +117,9 @@ export function shopTexture(S = 512) {
     const a = g.getImageData(0, 0, S, S).data, b = h.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = ((S - 1 - y) * S + x) * 4, o = ((k * S + y) * S + x) * 4; out[o] = a[i]; out[o + 1] = a[i + 1]; out[o + 2] = a[i + 2]; out[o + 3] = b[i]; }
   }
   const t = new THREE.DataArrayTexture(out, S, S, FRONTS); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-  let k = 0, timer = setTimeout(function next() { one(k++); if (k < FRONTS) timer = setTimeout(next, 24); else t.needsUpdate = true; }, 120); t.addEventListener('dispose', () => clearTimeout(timer)); return t;
+  let k = 0, timer = setTimeout(function next() { one(k++); if (k < FRONTS) timer = setTimeout(next, 24); else t.needsUpdate = true; }, 120);
+  t.finish = () => { if (k >= FRONTS) return; clearTimeout(timer); while (k < FRONTS) one(k++); t.needsUpdate = true; }; // someone is off down the street already
+  t.addEventListener('dispose', () => clearTimeout(timer)); return t;
 }
 
 // a spray of leaves, 2 x 2: red = light, alpha = cut out
