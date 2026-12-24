@@ -83,7 +83,7 @@ export function createSim(opts = {}) {
       found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0 }, perfects: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
-      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
+      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, tryAt: 0, tryPi: 0, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
       ghostAt: null, rec: [], recs: [], recT: 0, speed: 0, z: 0, auto: null, hurtT: 0, posT: -9, pressT: 0, wrong: 0, stuck: 0, gWas: 0, resetWas: false, wetNow: false,
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
@@ -375,6 +375,7 @@ export function createSim(opts = {}) {
     const A = meBox(), b = boxOf(o, boxB), sa = A.s, sb = b.s, vs = A.vs, vx = A.vx, ws = b.vs, wx = b.vx, r0 = S.B.r, hit = strike(A, b, dt); if (hit === null) return 0;
     const side = Math.abs(way.nx) > Math.abs(way.ns), at = spot(A, way); meBack(A, sa); boxBack(o, b, sb); moved = true;
     if (hit > 0 || Math.abs(way.slip) > 3) S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat: 'car' };
+    if (Math.abs(o.V) < 4 && at.ds * Math.cos(S.B.phi + S.B.beta) > 0 && Math.abs(o.x - S.x) < (across(o) + S.car.w) / 2 + 0.6) { S.dam = o; S.damT = S.time; } // it stands in front of you: you will have to go round it
     if (hit < 0.02) return 0;
     const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx); if (dv < 4) S.B.r = r0 + (S.B.r - r0) * (0.45 + 0.137 * dv); // a nudge is something a driver holds, a blow is not
     const it = Math.hypot(b.vs - ws, b.vx - wx), hard = dv > 4 || it > 7; if (it > 2) jar(o, b.h, b.vs - ws, b.vx - wx, b.m); struck(o, it);
@@ -425,18 +426,41 @@ export function createSim(opts = {}) {
         emit({ type: 'wall', side, sev, cost, ...at, s: sa, pi: S.pi, dvs, dvx, dv, mat }); S.wallT = 0.25;
       }
     }
-    if (!dt) return; scrape(B, dt); stuckTo(dt);
+    if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); trying(dt);
     S.kerb = S.x > P.wr - 0.9 || S.x < -(P.wl - 0.9);
     verge(dt);
   }
 
-  /** nose in a wall or in somebody's flank, foot down, going nowhere: the front tyres drag it round until it points down the road again, and off you go */
+  /**
+   * Nose in a wall or in somebody's flank with the foot down. The front tyres drag it round until it points down the road, just off whatever it was in, and
+   * the back wheels are kept from spinning it up again on the way. Once it has begun it holds on until the car is really rolling again. S.jam = for how long
+   */
   function stuckTo(dt) {
-    const B = S.B, h = wrapA(B.phi + B.beta), on = S.wall || S.time - (S.rubs?.t ?? -9) < 0.15, back = inp.brake > 0.5 && inp.throttle < 0.1;
-    if (S.raceT < 0.5 && !S.roam || S.count > 0 || S.over || !on || Math.abs(B.V) > 2.2 || back || !(inp.throttle > 0.3)) { S.jam = Math.max(0, S.jam - dt * 3); return; }
-    S.jam += dt; if (S.jam < 0.2 || Math.abs(h) < 0.12) return; let to = -Math.sign(h), off = Math.abs(h); if (S.wall && off > 2.6) to = -S.wall; // backwards along a wall: round by the open side
-    if (S.roam) { if (Math.abs(inp.steer) > 0.3) to = Math.sign(inp.steer); else if (off > 1.8) { to = -to; off = Math.PI - off; } } // free to go either way: whichever you are steering for
-    const w = Math.min(1, (S.jam - 0.2) * 5) * Math.min(1, off * 2.5) * 2.5; B.phi = wrapA(B.phi + to * w * dt); B.r *= 0.8;
+    const B = S.B, h = wrapA(B.phi + B.beta), touch = S.wall || S.time - (S.rubs?.t ?? -9) < 0.15, V = Math.abs(B.V), gas = inp.throttle > 0.3 && !(inp.brake > 0.5);
+    if ((S.raceT < 0.5 && !S.roam) || S.count > 0 || S.over || !gas) { S.jam = 0; return; }
+    let to = 0, off = Math.abs(h), g = 1; if (S.roam && (Math.abs(inp.steer) > 0.3 && off > 0.9 ? Math.sign(inp.steer) !== -Math.sign(h) : off > 1.8)) { g = -1; to = Math.sign(h || 1) * Math.PI; } // free to go either way: whichever you are steering for
+    const side = S.wall || (touch ? Math.sign(S.rubs?.x || 0) : S.jamSide || 0), along = B.V * Math.cos(B.phi) * g; if (touch) S.jamSide = side;
+    to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * 0.85;
+    let turn = wrapA(to - h); if (side && Math.abs(turn) > 2.6) turn = Math.abs(turn) * -side; // backwards along a wall: round by the open side
+    off = Math.abs(turn); const steep = touch && off > 0.45 && side * Math.sin(h) > 0.4 && V < 45, slow = V < 5 && touch && off > 0.1;
+    if (!(S.jam > 0)) { if (!steep && !slow) return; S.jam = 1e-4; S.jamT = 0; S.jamHit = slow ? Math.max(0, S.daze * 20) : 0; /* a real crash is a stop first */ }
+    if (touch) S.jamT = 0; else S.jamT += dt; if ((along > 6 && off < 0.1) || S.jamT > 0.7 || (along > 9 && !steep)) { S.jam = 0; return; }
+    S.jam += dt; const wait = 0.05 + 0.22 * Math.min(1, S.jamHit / 14); if (S.jam < wait) return; const w = Math.sign(turn) * Math.min(off / dt, 3.2 * Math.min(1, (S.jam - wait) * 7) * Math.min(1, 0.25 + off * 2));
+    B.clutch = B.spin = 0; if (S.car.bike) { B.lean *= 1 - 5 * dt; B.wob = Math.min(B.wob, 0.15); } else B.r = 0;
+    if (V > 5 && Math.abs(B.beta) > 0.1 && Math.sign(w) !== Math.sign(B.beta)) B.beta = wrapA(B.beta + w * dt); // still sliding: the nose comes round to the way it is going
+    else { const q = B.beta * Math.min(1, dt * 9); B.beta -= q; B.phi = wrapA(B.phi + q + w * dt); }
+  }
+  /** which side of the thing in front of you there is room on, -1 or +1 as the wheel turns (0 = nowhere). It keeps to its choice while it is the same thing */
+  function round(g) {
+    const o = S.dam, half = across(o) / 2, l = o.x - half + P.wl + (P.gl || 0), r = P.wr + (P.gr || 0) - o.x - half, need = S.car.w + 0.4; if (Math.max(l, r) < need) return 0;
+    if (S.damOf !== o || (S.damSide < 0 ? l : r) < need) { S.damOf = o; const L = l < need ? 1e9 : S.x - o.x + half + S.car.w / 2, R = r < need ? 1e9 : o.x + half + S.car.w / 2 - S.x; S.damSide = L < R ? -1 : 1; } // the way round that is shorter from here
+    return S.damSide * g;
+  }
+  /** has it got anywhere since it touched something? S.tryT = seconds of trying without four metres to show for it. The driver is told, and then helped */
+  function trying(dt) {
+    const at = S.pi ? S.bs : S.d, on = S.time - (S.rubs?.t ?? -9) < 0.3 || S.wall, use = inp.throttle > 0.3 || inp.brake > 0.3; if (!on && !(S.tryT > 0)) return;
+    if (!(S.tryT > 0) || S.tryPi !== S.pi || Math.abs(at - S.tryAt) > 4) { S.tryAt = at; S.tryPi = S.pi; S.tryT = on && Math.abs(S.B.V) < 8 ? 1e-4 : 0; return; }
+    if (use) S.tryT += dt;
   }
   /** grass and gravel beyond the kerb (only a circuit has any): half the grip, and it drags at you. Gravel three times as hard */
   function verge(dt) {
@@ -563,10 +587,10 @@ export function createSim(opts = {}) {
     const B = S.B, ask = input.reset && !S.resetWas; S.resetWas = input.reset;
     S.wrong = racing && !S.roam && Math.cos(B.phi + B.beta) < -0.17 ? S.wrong + dt : 0;
     S.stuck = racing && S.raceT > 2 && inp.throttle > 0.5 && Math.abs(B.V) < 1.5 ? S.stuck + dt : 0;
-    if (!racing || !(ask || S.wrong > 3 || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
+    if (!racing || !(ask || S.wrong > 3 || S.tryT > 3.5 || S.stuck > (S.wall || S.time - (S.rubs?.t ?? -9) < 0.2 ? 1.5 : 2.5))) return;
     const held = police.crowd(); if (held && Math.abs(B.V) > 6 && Math.cos(B.phi + B.beta) > 0.5) return; // nothing wrong with the car: no
     const V = S.roam ? 0 : held ? 1.5 : 9; still(V);
-    S.x = S.roam ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
+    S.x = S.roam ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = S.tryT = S.jam = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
   }
   /** a sensible speed for this bit of road */
   const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.86, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit

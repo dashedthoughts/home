@@ -21,13 +21,13 @@ const CRUSH = 0.11; // metres of bodywork that take part in a touch: two flat fa
 
 /** what the last meeting was like. n = the way out, from a to b. c, b = where they touch, counted from the middle of a and of b. j = the knock, u = how fast they closed, slip = how fast they rub */
 const N = { depth: 0, ns: 0, nx: 0, cs: 0, cx: 0, bs: 0, bx: 0, j: 0, u: 0, slip: 0 };
-const AX = new Float64Array(8), E = { p: 0, t0: 0, t1: 0 };
+const AX = new Float64Array(8), E = { p: 0, t0: 0, t1: 0, lean: 0 };
 /** the side of a box that faces (ns, nx): how far it reaches, and from where to where along it the skin is within a crush of touching */
 function skin(h, hl, hw, ns, nx) {
   const c = Math.cos(h), s = Math.sin(h), al = c * ns + s * nx, sd = c * nx - s * ns, L = al < 0 ? -hl : hl, W = sd < 0 ? -hw : hw, long = abs(al) * hl > abs(sd) * hw ? false : true;
   const drop = long ? 2 * hl * abs(al) : 2 * hw * abs(sd), f = drop > CRUSH ? CRUSH / drop : 1;
   const ta = c * nx * -1 + s * ns, tb = s * nx + c * ns; // the box's own two axes, measured along the touching line (-nx, ns)
-  E.p = L * al + W * sd; E.t0 = L * ta + W * tb; E.t1 = E.t0 - 2 * f * (long ? L * ta : W * tb); return E;
+  E.lean = Math.min(1, drop / CRUSH); E.p = L * al + W * sd; E.t0 = L * ta + W * tb; E.t1 = E.t0 - 2 * f * (long ? L * ta : W * tb); return E;
 }
 /**
  * Do two boxes touch, or did they at any moment of the last dt seconds? null = clear of each other. The way out is the face that was met first,
@@ -66,6 +66,7 @@ function knock(a, b, mu, firm = 1) {
   const na = cs * nx - cx * ns, nb = bs * nx - bx * ns, ta = cs * tx - cx * ts, tb = bs * tx - bx * ts;
   const Kn = ia + ib + na * na * ka + nb * nb * kb, Kt = ia + ib + ta * ta * ka + tb * tb * kb, K = na * ta * ka + nb * tb * kb, want = (1 + spring(un)) * un;
   if (b) mu /= 1 + un / 14; // hard enough, and the panels tear past each other instead of hooking up
+  else if (na * ta * ut < 0 && mu * abs(ta) > abs(na)) mu = abs(na / ta); // the corner that ploughs along a wall folds before it can drag the nose any deeper in
   const det = Kn * Kt - K * K; let j = (want * Kt - ut * K) / det, f = (ut * Kn - want * K) / det; // enough to stop them sliding on each other
   if (!(j > 0) || abs(f) > mu * j) { const g = Math.sign(ut) || 1; j = want / Math.max(Kn * 0.25, Kn + g * mu * K); f = g * mu * j; } // more than the skins can hold: they slide
   const work = j * un + f * ut, cost = 0.5 * (j * j * Kn + 2 * j * f * K + f * f * Kt); if (cost > work) { const q = work > 0 ? work / cost : 0; j *= q; f *= q; }
@@ -98,8 +99,12 @@ export const jam = { on: false };
  */
 export function wall(b, side, lim, slope = 0, mu = GRAB.stone) {
   const t = Math.atan(slope), ns = -Math.sin(t) , nx = side * Math.cos(t), A = skin(b.h, b.hl, b.hw, ns, nx), depth = A.p - (side * lim - b.x) * nx; if (depth <= 0) return null;
-  const q = (A.t0 + A.t1) / 2; N.ns = ns; N.nx = nx; N.depth = depth; N.cs = ns * A.p - nx * q; N.cx = nx * A.p + ns * q; b.x -= (depth / nx); b.pin = side;
-  const un = (b.vs - b.r * N.cx) * ns + (b.vx + b.r * N.cs) * nx; const u = knock(b, null, mu, un < 0.5 ? 0 : clamp((un - 0.5) / 1.5, 0, 1)); if (u > 6) b.r *= 0.8; /* the corner that folds takes some of the spin with it */ return u;
+  const q = A.t0 + (A.t1 - A.t0) * (0.5 - 0.2 * A.lean); /* the corner that is deepest carries the most of it */ N.ns = ns; N.nx = nx; N.depth = depth; N.cs = ns * A.p - nx * q; N.cx = nx * A.p + ns * q; b.x -= (depth / nx); b.pin = side;
+  const un = (b.vs - b.r * N.cx) * ns + (b.vx + b.r * N.cs) * nx; const r0 = b.r, u = knock(b, null, mu, N.cs * b.vs > 0 ? 1 : un < 0.5 ? 0 : clamp((un - 0.5) / 1.5, 0, 1)), out = -side * Math.sign(N.cs), into = side * Math.sin(b.h) * Math.cos(b.h); // out = the turn that takes this corner off the wall
+  if (!b.k) return u;
+  if (b.r * out < 0 && r0 * out < 0) b.r = Math.max(0, r0 * out) * out; // whatever leans on a wall is held by it: it never turns further in
+  if (u > 3 && into * Math.sign(b.vs) > 0.12) { const w = Math.min(0.9 + 0.035 * u, 0.4 * u / Math.sqrt(b.k), 2.6) * clamp((into - 0.12) * 5, 0, 1); if (b.r * out < w) b.r = out * w; } // steep: the nose springs off what it folded on, with a small part of what the knock swallowed
+  if (u > 6) b.r = clamp(b.r, -3, 3); return u;
 }
 export const way = N;
 /** which way somebody else's car is standing on the road: 0 = along it. u.head is a police car's; the others say it in parts */
@@ -163,16 +168,17 @@ export function edgeSlope(pi, s, side, grass = true) {
 }
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */
 export function shaken(B, side, into) {
-  B.touch = 0.1; if (!B.car.bike || into < 0.8) return; const sev = clamp(into / 20, 0, 1);
+  B.touch = 0.1; B.press = (B.press || 0) + (clamp(B.steer * side, 0, 1) - (B.press || 0)) * 0.06; if (!B.car.bike || into < 0.8) return; const sev = clamp(into / 20, 0, 1);
   B.V *= 1 - (into > 4 ? Math.min(0.3, 0.2 + (into - 4) * 0.01) : clamp((into - 0.8) * 0.06, 0, 0.2)); B.wob = Math.max(B.wob, Math.min(1.1, 0.25 + into * 0.14)); B.lean -= 0.3 * side * sev; B.r *= 0.3; B.lat *= 0.2;
 }
-/** along a rail, one step of it. A brush is cheap. Leaning on it is not: after half a second the metal folds on to the tyre, and flat out against a wall you are down to a crawl */
-export function scrape(B, dt) {
-  if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); return; }
-  B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt);
-  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1));
-  if (B.V > 6) B.V = Math.max(6, B.V - drag * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt);
+/** along a rail, one step of it. A light touch costs little and you can hold it for as long as you like. Leaning on it does not pay: press = how hard the car is being
+ *  steered or thrown into it, and after half a second of that the metal folds on to the tyre. gas = foot down at walking pace: nothing holds on to somebody who is trying to get away */
+export function scrape(B, dt, gas = false) {
+  if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); B.press = 0; return; }
+  B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt); const low = gas ? 8 : 6;
+  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * (B.press || 0) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1));
+  if (B.V > low) B.V = Math.max(low, B.V - drag * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt);
 }
 // scrape = m/s² lost while touching it, and how much more of that per m/s · lean = s before it starts to bite, s until it bites hardest, how much harder
-export const SCRAPE = [4, 0.15], LEAN = [0.5, 1.2, 2];
+export const SCRAPE = [2.5, 0.05], LEAN = [0.5, 1.2, 2.5];
 export { WALL };
