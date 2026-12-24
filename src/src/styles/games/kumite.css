@@ -21,12 +21,12 @@
 .nk-seg button:hover { border-color: var(--signal); }
 
 /* title */
-.nk-title { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 2.4vh, 22px); padding: clamp(14px, 4vh, 48px) clamp(18px, 5vw, 64px); max-width: 640px; overflow: auto; }
+.nk-title { position: absolute; inset: 0; display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 22px); padding: clamp(14px, 4vh, 48px) clamp(18px, 5vw, 64px); max-width: 640px; overflow: auto; }
 .nk-logo h1 { margin: 0; font: 400 clamp(2rem, min(7vw, 9vh), 5.2rem)/.92 var(--f-name); color: var(--ink); text-shadow: 4px 4px 0 var(--alert), -2px -2px 0 rgba(0,240,255,.6); letter-spacing: .02em; }
 .nk-logo__jp { display: block; font: 900 clamp(1.6rem, 4vw, 2.6rem)/1 'Noto Sans JP', sans-serif; color: var(--data); letter-spacing: .3em; margin-bottom: 6px; text-shadow: 0 0 18px rgba(0,240,255,.55); }
 .nk-logo p { display: inline-block; margin: 10px 0 0; padding: 4px 10px; background: rgba(7,5,12,.82); font: 500 1rem/1.4 var(--f-display); color: var(--ink); letter-spacing: .04em; }
 .nk-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-@media (max-height: 760px) and (min-width: 560px) { .nk-title .nk-menu { display: grid; grid-template-columns: auto auto; gap: 8px 10px; } .nk-title .nk-btn--big { grid-column: 1 / -1; } }
+@media (max-height: 760px) and (min-width: 560px) { .nk-title .nk-menu { display: grid; grid-template-columns: auto auto; gap: 8px 10px; } .nk-title .nk-btn:first-of-type:nth-last-of-type(odd) { grid-column: 1 / -1; } }
 @media (min-width: 560px) { .nk-title .nk-menu { max-width: 460px; } }
 .nk-menu--row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .nk-keyhint { margin: 0; font: 400 .78rem/1.5 var(--f-mono); color: var(--ink-dim); letter-spacing: .04em; }
@@ -94,7 +94,9 @@
 @keyframes nkInR { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* result, pause, panels */
-.nk-result, .nk-pause, .nk-ovl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; overflow: auto; }
+.nk-result, .nk-pause, .nk-ovl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px; overflow: auto; }
+/* in the middle, but what is higher than the screen starts at its top: a centred column would lose its head */
+.nk-title > :first-child, .nk-result > :first-child, .nk-pause > :first-child { margin-top: auto; } .nk-title > :last-child, .nk-result > :last-child, .nk-pause > :last-child { margin-bottom: auto; }
 .nk-pause { background: rgba(7,5,12,.72); }
 .nk-pause h2 { margin: 0; font: 400 clamp(2rem, 6vw, 3.4rem)/1 var(--f-name); letter-spacing: .06em; text-shadow: 3px 3px 0 var(--alert); }
 .nk-ovl { background: rgba(7,5,12,.82); justify-content: flex-start; }
@@ -134,11 +136,9 @@
 /* in-fight buttons */
 .nk-pausebtn { position: absolute; top: calc(max(12px, 3.5vh) + 44px); left: 50%; transform: translateX(-50%); z-index: 2; width: 44px; height: 26px; border: 1px solid rgba(255,255,255,.2); background: rgba(10,8,16,.55); font: 700 .8rem/1 var(--f-display) !important; opacity: .55; }
 .nk-pausebtn:hover, .nk-pausebtn:focus-visible { opacity: 1; }
-.nk-rotate { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.2); background: rgba(10,8,16,.85); padding: 7px 12px; font: 600 .8rem/1 var(--f-display) !important; letter-spacing: .06em; white-space: nowrap; color: var(--ink-muted); z-index: 3; }
-.nk--fight .nk-rotate { bottom: auto; top: 96px; }
 
 /* touch controls */
-.nk-touch { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 14px max(14px, env(safe-area-inset-bottom)); }
+.nk-touch { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 var(--sr) var(--sb) var(--sl); }
 .nk-touch.is-portrait { height: 38%; align-items: center; }
 .nk-dpad { position: relative; pointer-events: auto; width: min(38vw, 34vh, 170px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.03) 70%); border: 2px solid rgba(255,255,255,.16); touch-action: none; }
 .nk-dpad i { position: absolute; width: 0; height: 0; border: 8px solid transparent; opacity: .55; }
@@ -175,7 +175,7 @@
   .nk-btn { min-height: 40px; font-size: .98rem; }
   .nk-btn--big { min-height: 46px; font-size: 1.15rem; }
 }
-@media (max-height: 520px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) {
   .nk-title { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
   .nk-logo h1 { font-size: 2.4rem; }
   .nk-btn { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
@@ -219,7 +219,7 @@
 .nk-lesson__dots { position: absolute; right: 16px; top: 14px; display: flex; gap: 5px; } .nk-lesson__dots i { width: 14px; height: 8px; background: rgba(255,255,255,.2); transform: skewX(-18deg); } .nk-lesson__dots .is-now { background: var(--signal); } .nk-lesson__dots .is-done { background: #6dff9a; }
 .nk-lesson__skip { position: absolute; right: 10px; bottom: 8px; pointer-events: auto; border: 0; background: transparent; padding: 8px 10px; font: 700 .85rem/1 var(--f-display) !important; color: var(--ink-muted) !important; text-decoration: underline; }
 .nk-lesson.is-over p { margin: 0; } .nk-lesson.is-over { top: 34%; pointer-events: auto; text-align: center; border-left: 0; border-top: 5px solid #6dff9a; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
-@media (max-height: 520px) and (orientation: landscape) { .nk-lesson { top: auto; bottom: 6px; padding: 7px 14px; left: 45%; width: 50%; } .nk-lesson b { font-size: 1rem; } .nk-lesson p { font-size: .9rem; } .nk-lesson.is-over { top: 26%; bottom: auto; left: 50%; padding: 12px; gap: 8px; } }
+@media (max-height: 500px) and (orientation: landscape) { .nk-lesson { top: auto; bottom: 6px; padding: 7px 14px; left: 45%; width: 50%; } .nk-lesson b { font-size: 1rem; } .nk-lesson p { font-size: .9rem; } .nk-lesson.is-over { top: 26%; bottom: auto; left: 50%; padding: 12px; gap: 8px; } }
 
 @media (max-width: 860px) and (orientation: portrait) {
   .nk-pick, .nk-pick.is-two { grid-template-columns: 1fr; align-content: start; gap: 12px; }
@@ -233,9 +233,91 @@
   .nk-vs__side b { padding: 6px 10px; background: #14081f; text-shadow: none; }
   .nk-vs__say { max-width: 76%; } .nk-vs__say--l { bottom: auto; top: 32%; } .nk-vs__say--r { bottom: 14%; } .nk-vs__rival { top: 14%; }
 }
-@media (max-height: 520px) and (orientation: landscape) {
-  .nk-pick { gap: 12px; } .nk-big { height: calc(100vh - 78px); min-height: 230px; } .nk-big__txt { padding: 7px 10px; width: min(100%, 290px); } .nk-big__txt p { font-size: .82rem; margin-bottom: 6px; line-height: 1.3; } .nk-big__txt dl { gap: 4px 10px; } .nk-big__txt dd i { width: 8px; height: 8px; } .nk-big__txt dt { font-size: .74rem; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .nk-pick { gap: 12px; } .nk-big { height: calc(100vh - 78px); min-height: 230px; } .nk-big__txt { padding: 7px 10px; width: min(100%, 290px); } .nk-big__txt p { font-size: .82rem; margin-bottom: 6px; line-height: 1.3; } .nk-big__txt dl { gap: 4px 10px; } .nk-big__txt dd i { width: 8px; height: 8px; } .nk-big__txt dt { font-size: .75rem; }
   .nk-cards { max-width: 340px; margin: 0 auto; } .nk-card { padding-bottom: 5px; } .nk-card__name { font-size: 1rem; margin-top: 4px; } .nk-card__style { font-size: .64rem; } .nk-card .nk-portrait { height: 25vh !important; }
   .nk-result { gap: 8px; } .nk-result__card { padding: 8px 14px; } .nk-result__card .nk-portrait { width: 130px !important; height: 143px !important; } .nk-result__card.is-ending { flex-direction: row; align-items: center; width: min(780px, 100%); padding: 0; } .nk-endart { width: 46%; max-height: 230px; } .nk-story__line { font-size: .95rem; margin-bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .nk-vs__side, .nk-vs__say, .nk-vs__mid span, .nk-big { animation: none; } .nk-mcard span { transition: none; } }
+
+.nk .gamebar { --bar-bg: rgba(20, 18, 28, .82); --bar-edge: transparent; --bar-bg-on: rgba(60, 54, 84, .95); width: auto; min-width: min(300px, 100%); }
+.nk .gamebar > * { font: 700 .92rem/1 var(--f-display); letter-spacing: .04em; }
+.nk .gamebar > :focus-visible { outline: 2px solid var(--signal); }
+.nk .turnhint { --bar-bg: rgba(7, 5, 12, .82); }
+
+/* ---- a phone, both ways ---- */
+@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .nk-btn, .nk-btn--sm { min-height: 44px; padding: 6px 12px; font-size: .92rem; letter-spacing: .05em; } .nk-btn--big { min-height: 46px; font-size: 1.05rem; }
+  .nk-seg { flex-wrap: nowrap; } .nk-seg button, .nk-tabs button { min-width: 44px; min-height: 44px; padding: 0 9px; letter-spacing: .04em; }
+  .nk-framesbtn { min-height: 44px; }
+  .nk-title, .nk-result, .nk-pause, .nk-ovl, .nk-select { padding: var(--st) var(--sr) var(--sb) var(--sl); }
+  .nk-title { max-width: none; }
+  .nk-title .nk-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: none; }
+  .nk-title .nk-btn--big { grid-column: auto; min-height: 44px; font-size: 17px; }
+  .nk-title .gamebar { width: 100%; } .gamebar .gamebar__out { flex: 1; }
+  /* the pause button: a small mark, a whole thumb to press */
+  .nk-pausebtn { height: 44px; border: solid transparent; border-width: 8px 0; background-clip: padding-box; background-color: rgba(10, 8, 16, .72); opacity: .9; }
+  /* panels: the head stays, the rows go under it, Done stays */
+  .nk-ovl { overflow: hidden; } .nk-panel { max-height: 100%; overflow-y: auto; padding: 0 14px; gap: 8px; box-sizing: border-box; }
+  .nk-panel > * { flex: none; } .nk-btn:hover, .nk-btn:focus-visible { transform: none; }
+  .nk-panel__head { position: sticky; top: 0; z-index: 1; margin: 0 -14px; padding: 8px 14px; min-height: 28px; background: #0e0c15; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  .nk-panel > .nk-row { position: sticky; bottom: 0; margin: 0 -14px; padding: 6px 14px; background: #0e0c15; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .nk-moves > .nk-row { display: none; } /* its Back is in the head */
+  .nk-moves { padding-bottom: 12px; }
+  .nk-row .nk-btn { text-align: left; line-height: 1.05; }
+  .nk-tb small { font-size: 12px; letter-spacing: 0; line-height: 1; max-width: 4.2em; text-align: center; }
+  .nk-btns__small { margin-bottom: 20px; } .nk-tb--H { transform: translateY(-7px); } .nk-tb--S { transform: translateY(-14px); }
+  .nk-stage__fact, .nk-card__style { font-size: .75rem; letter-spacing: .02em; } .nk-big__txt h3 .nk-jp { font-size: 12px; white-space: nowrap; }
+  .nk-lesson__skip { top: 0; right: 0; bottom: auto; min-width: 56px; min-height: 44px; } .nk-lesson__dots { right: 64px; top: 18px; } .nk-lesson p { margin-right: 0; }
+  .nk-result__card .nk-portrait { object-fit: cover; object-position: 50% 20%; }
+  .nk-tip .nk-row { justify-content: flex-start; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  /* title: the name above, the fight in the middle, everything to press in one block below */
+  .nk-dim--light { background: linear-gradient(180deg, rgba(18, 7, 38, .9) 0%, rgba(18, 7, 38, .55) 24%, rgba(18, 7, 38, .05) 40%, rgba(18, 7, 38, .1) 54%, rgba(18, 7, 38, .88) 72%, rgba(18, 7, 38, .95) 100%); }
+  .nk-title { gap: 8px; } .nk-title > :first-child { margin: 6px 0 auto; } .nk-title > :last-child { margin-bottom: 0; }
+  .nk-logo p { padding: 4px 0; background: none; text-wrap: balance; }
+  .nk-pause .nk-menu, .nk-pause .gamebar { width: min(300px, 100%); align-items: stretch; }
+  .nk-menu--row { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 400px; } .nk-menu--row .nk-btn { white-space: nowrap; font-size: .84rem; letter-spacing: .02em; padding: 6px 10px; }
+  .nk-lesson { top: 112px; padding: 8px 14px; } .nk-lesson b { font-size: 1.1rem; } .nk-lesson p { font-size: .95rem; margin-top: 3px; } .nk-menu--row .nk-btn:first-of-type:nth-last-of-type(odd) { grid-column: 1 / -1; }
+  /* choosing: one screen, nothing to scroll */
+  .nk-select__head { gap: 6px 10px; justify-content: space-between; } .nk-select__head h2 { order: 3; flex: 1 0 100%; font-size: 1.05rem; }
+  .nk-pick, .nk-pick.is-two { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; align-items: stretch; }
+  .nk-big { flex-direction: column; min-height: 0; } .nk-big .nk-portrait { width: 100% !important; height: 0 !important; flex: 1 1 0; min-height: 0; object-position: 50% 12%; }
+  .nk-big__txt, .nk-big.is-flip .nk-big__txt { width: 100%; box-sizing: border-box; margin: 0; border-left: 0; border-top: 4px solid var(--c); } .nk-big__txt dl { grid-template-columns: 1fr 1fr; }
+  .nk-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .nk-card { padding-bottom: 6px; } .nk-card .nk-portrait { height: 84px !important; } .nk-card__name { font-size: .95rem; } .nk-card__tag { top: 0; left: 0; padding: 3px 6px; }
+  .nk-ovl .nk-panel { width: 100%; }
+  .nk-moves .nk-panel__head { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .nk-moves .nk-panel__head > div:first-child { grid-column: 1 / 4; } .nk-moves .nk-tabs { display: contents; } .nk-moves .nk-tabs [data-back] { grid-area: 1 / 4; } .nk-moves .nk-tabs button { padding: 0 4px; }
+  .nk-vs__r b { bottom: calc(var(--sb) + 8px); } .nk-vs__l b { top: calc(var(--st) + 8px); } .nk-vs__say--r { bottom: calc(var(--sb) + 84px); }
+  .nk-train .nk-set label:first-child .nk-seg { flex-wrap: wrap; }
+  .nk-result__card { width: 100%; box-sizing: border-box; padding: 14px 16px; gap: 12px; } .nk-result__card.is-ending { padding: 0 0 12px; } .nk-endart { max-height: 34vh; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  /* title: the name on the left, everything to press on the right */
+  .nk-dim--light { background: linear-gradient(90deg, rgba(18, 7, 38, .62), rgba(18, 7, 38, .8)); }
+  .nk-title { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: auto auto; align-content: center; gap: 8px 24px; }
+  .nk-title > :first-child { grid-area: 1 / 1 / 3 / 2; align-self: center; margin: 0; } .nk-title > .nk-menu { grid-area: 1 / 2; } .nk-title > .gamebar { grid-area: 2 / 2; margin: 0; } .nk-title > .turnhint, .nk-keyhint { display: none; }
+  .nk-logo h1 { font-size: clamp(2.2rem, 7.2vw, 3.6rem); } .nk-logo p { padding: 0; background: none; font-size: .95rem; text-wrap: balance; }
+  .nk-title .nk-btn { white-space: nowrap; font-size: .88rem; letter-spacing: .03em; padding: 6px 10px 6px 12px; }
+  /* the head and what ends it on one line */
+  .nk-settings, .nk-train { display: grid; grid-template-columns: 1fr auto; align-content: start; } .nk-settings > *, .nk-train > * { grid-column: 1 / -1; } .nk-settings > .nk-panel__head, .nk-train > .nk-panel__head { grid-area: 1 / 1; margin-right: 0; min-height: 44px; }
+  .nk-settings > .nk-row, .nk-train > .nk-row { grid-area: 1 / 2; top: 0; bottom: auto; z-index: 1; margin-left: 0; padding: 8px 14px; flex-wrap: nowrap; border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  .nk-pause, .nk-result { gap: 10px; }
+  .nk-pause h2 { font-size: 1.8rem; } .nk-pause .nk-menu { display: grid; grid-template-columns: 1fr 1fr; width: min(460px, 100%); align-items: stretch; } .nk-pause .nk-btn:first-of-type:nth-last-of-type(odd) { grid-column: 1 / -1; } .nk-pause .gamebar { width: min(460px, 100%); }
+  .nk-pause .nk-btn--big { min-height: 44px; }
+  .nk-menu--row { flex-wrap: nowrap; }
+  .nk-moves .nk-tabs { flex-wrap: nowrap; }
+  .nk-settings .nk-set { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; } .nk-set label { flex-wrap: nowrap; font-size: .9rem; }
+  .nk-train { top: var(--st); bottom: var(--sb); transform: translateX(-50%); width: min(720px, calc(100% - var(--sl) - var(--sr))); }
+  .nk-train .nk-set { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; } .nk-train .nk-set label:first-child { grid-column: 1 / -1; }
+  /* choosing */
+  .nk-select__head { flex-wrap: nowrap; } .nk-select__head h2 { font-size: 1.1rem; }
+  .nk-pick, .nk-pick.is-two { grid-template-columns: 6fr 5fr; align-items: stretch; } .nk-pick.is-two { grid-template-columns: 5fr 6fr; } .nk-pick.is-two .nk-big.is-dim { display: none; }
+  .nk-big { height: auto; min-height: 0; } .nk-cards { grid-template-rows: 1fr 1fr; max-width: none; gap: 8px; } .nk-card { min-height: 0; } .nk-card .nk-portrait { flex: 1 1 0; height: 0 !important; min-height: 0; }
+  .nk-stages { gap: 10px; }
+  /* the lesson: on the floor between the thumbs */
+  .nk-lesson { left: calc(var(--sl) + 34vh + 10px); right: calc(var(--sr) + 3 * clamp(56px, 17vh, 74px) + 26px); bottom: var(--sb); width: auto; transform: none; } .nk-lesson p { font-size: .88rem; line-height: 1.3; }
+  .nk-lesson.is-over { left: 50%; right: auto; width: min(460px, 100% - var(--sl) - var(--sr)); transform: translateX(-50%); }
+  .nk-result__card { max-width: 100%; box-sizing: border-box; } .nk-result__card.is-ending { width: 100%; } .nk-result__card.is-ending > div { padding: 10px 14px 10px 0; } .nk-result__card.is-ending h2 { font-size: 1.35rem; white-space: nowrap; } .nk-result__card.is-ending .nk-story__line { font-size: .9rem; line-height: 1.35; }
+  .nk-vs__l b { left: var(--sl); } .nk-vs__r b { right: var(--sr); } .nk-vs__say { bottom: calc(var(--sb) + 4px); } .nk-vs__say--l { left: var(--sl); } .nk-vs__say--r { right: var(--sr); }
+}

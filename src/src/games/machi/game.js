@@ -1,6 +1,7 @@
 // MACHI controller: owns the world, editor, walker, renderer, sim (train, cat, petals, time) and input.
 import * as THREE from 'three';
 import { makePace } from '../pace.js';
+import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
 import { Renderer, QUALITY } from './render/engine.js';
 import { envAt } from './render/env.js';
 import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks.js';
@@ -107,7 +108,7 @@ export class Game {
   get resident() { const r = this.request; return r ? RESIDENTS[r.who] : null; }
   _storyHour() { const n = this.req.done.length; return n >= REQUESTS.length ? 21 : n ? REQUESTS[n - 1].hour : DH; }
   // the first view. A tall screen gets its own: closer in, with the shrine and the cherry tree in the middle
-  _opening() { const k = this._aspectK(), p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; return { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; }
+  _opening() { const k = this._aspectK(), p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; const low = this.touch && this._aspect() > 1.9 ? 4 : 0; return { target: [p.target[0], p.target[1] - low, p.target[2]], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; } // on its side a phone shows Hana above her own card
   _startIntro() {
     const k = this._aspectK(), f = PRESETS.fly;
     this.orbit = { ...f, target: [...f.target], dist: f.dist * Math.min(1.3, k) };
@@ -721,7 +722,7 @@ export class Game {
     Object.assign(this.settings, patch); lsSet('settings', this.settings);
     if ('sound' in patch) this.audio.setOn(patch.sound);
     if ('music' in patch) { this.audio.resume(); this.audio.setMusic(patch.music); }
-    if ('quality' in patch) { this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); }
+    if ('quality' in patch) { this.renderer.setQuality(this.resolveQuality()); this.ui.quality = this.renderer.qualityName; this._initPetals(); if (this.running && !this.drying) this.draw(0); }
     this.emit();
   }
   // ---------------- frame loop ----------------
@@ -737,15 +738,15 @@ export class Game {
     this._raf = requestAnimationFrame((t) => this._frame(t));
     if (!this._pace(now)) return; const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
     if (this.drying) { if (this.renderer.processDirty(12) || !this.dried) return; this.drying = false; this.renderer.flush(); return; }
-    if (this.hidden || this.paused || this.frozen) return;
+    if (this.hidden || this.paused || this.frozen) { if (!this.hidden && this._fit()) this.draw(0); return; }
     this.frameT += dt;
     this.pad.step(dt);
     const H = 1 / 60;
     let acc = (this._acc || 0) + dt, n = 0;
     while (acc >= H && n < 6) { this.simTick(H); acc -= H; n++; }
     this._acc = acc;
+    this._fit(); this._govern(dt); // a new size empties the canvas: always before the picture, never after it
     this.draw(dt);
-    this._govern(dt);
     if (this._dirtySave && performance.now() - this._saveT > 2000) this.autosave();
     if (now - (this._reqT || 0) > 500) { this._reqT = now; this._checkRequest(); }
   }
@@ -790,10 +791,13 @@ export class Game {
     const p = r && !ui.reqDone && !ui.show && !ui.intro && this.life.asker && ui.doing !== r.id ? this.life.has(this.life.asker) : null;
     if (!p) { pin.style.opacity = 0; pin.style.pointerEvents = 'none'; return; }
     const v = (this._pv || (this._pv = new THREE.Vector3())).set(p.x, p.y + 4.6 * (p.look.scale || 1), p.z).project(R.camera);
-    const [w, h] = R.size, vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
+    const [w, h] = R.size, top = this.touch ? (w > h ? 112 : 164) : 0, vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 && (0.5 - v.y * 0.5) * h > top; // on a phone not under the strip, which says the same
     pin.style.opacity = vis ? 1 : 0; pin.style.pointerEvents = vis ? 'auto' : 'none';
-    if (vis) pin.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - (this.reduced ? 0 : Math.abs(Math.sin(this.sim.t * 2.4)) * 6)).toFixed(1)}px)`;
+    const edge = !this.touch ? 0 : w > h ? 82 : 36; // on a phone never half off the glass
+    if (vis) pin.style.transform = `translate(${clamp((v.x * 0.5 + 0.5) * w, edge, w - edge).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - (this.reduced ? 0 : Math.abs(Math.sin(this.sim.t * 2.4)) * 6)).toFixed(1)}px)`;
   }
+  /** the size the stage took since the last picture. → was there a new one? */
+  _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
   _govern(dt) {
     if (this.settings.quality !== 'auto') return;
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05;
@@ -858,11 +862,13 @@ export class Game {
     on(c, 'contextmenu', (e) => e.preventDefault());
     on(window, 'keydown', (e) => this._key(e, true));
     on(window, 'keyup', (e) => this._key(e, false));
-    on(window, 'blur', () => this.keys.clear());
-    on(document, 'visibilitychange', () => { this.hidden = document.hidden; if (this.hidden) { this.audio.suspend(); if (this._dirtySave) this.autosave(); } else { this._last = performance.now(); this.audio.resume(); } });
+    on(window, 'blur', () => this.rest());
+    on(window, 'resize', () => { this.stick = null; this.touchJump = false; }); // a phone was turned: nothing is held any more
+    this._unbind.push(onFull(() => { if (!isFull()) this.rest(); }));
+    on(document, 'visibilitychange', () => { this.hidden = document.hidden; if (this.hidden) { this.rest(); this.audio.suspend(); if (this._dirtySave) this.autosave(); } else { this._last = performance.now(); this.audio.resume(); } });
     on(window, 'pagehide', () => { if (this._dirtySave) this.autosave(); });
     on(document, 'pointerlockchange', () => { this.ui.locked = document.pointerLockElement === c; this.emit(); });
-    this._ro = new ResizeObserver(() => { const r = s.getBoundingClientRect(); this.renderer.resize(r.width, r.height); });
+    this._ro = new ResizeObserver(() => { const r = s.getBoundingClientRect(); this._sized = [r.width, r.height]; }); // taken up by the next frame
     this._ro.observe(s);
     const r = s.getBoundingClientRect(); this.renderer.resize(r.width, r.height);
   }
@@ -987,6 +993,11 @@ export class Game {
     if (code === 'KeyR') { this.set({ stampRot: (this.ui.stampRot + 1) % 4 }); return; }
     if (code === 'KeyF') { this.set({ boxMode: this.ui.boxMode === 'fill' ? 'clear' : 'fill' }); return; }
     if (code === 'Delete' || code === 'Backspace') { if (this.ui.selection) this.clearSelection(); return; }
+  }
+  /** somebody rang, or the window is gone. Walking, and on a phone always, the town waits behind its menu; at a desk building just goes on */
+  rest() {
+    const ui = this.ui; this.keys.clear(); this.stick = null; this.touchJump = false;
+    if (!ui.panel && !ui.photo && !ui.intro && !ui.show && (this.touch || ui.mode === 'walk')) this.set({ panel: 'menu' });
   }
   // ---- touch ----
   _touchDown(e, x, y) {

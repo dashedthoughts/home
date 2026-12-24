@@ -768,11 +768,11 @@ export class Renderer {
   // a print at a fixed size, whatever the window is
   print(w, h, opts) {
     const keep = this.size, pr = this._pr, cam = this.camera;
-    this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); cam.aspect = w / h; cam.zoom = opts.zoom || 1; cam.updateProjectionMatrix();
     this.petals.material.uniforms.uScale.value = h; if (this.post) this._sizePost(w, h);
     this.laidOut = true; this.render(opts);
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(this.canvas, 0, 0);
-    this._pr = pr; this.resize(keep[0], keep[1], true);
+    this._pr = pr; cam.zoom = 1; this.resize(keep[0], keep[1], true);
     this.render(opts);
     return c;
   }
