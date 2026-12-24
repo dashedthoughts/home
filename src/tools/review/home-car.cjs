@@ -12,7 +12,7 @@ const until = (p, s) => p.waitForFunction((x) => document.querySelector('.drive'
 const pixels = (p, sel) => p.evaluate((q) => { const c = document.createElement('canvas'); c.width = 80; c.height = 60; c.getContext('2d').drawImage(document.querySelector(q), 0, 0, 80, 60); return [...c.getContext('2d').getImageData(0, 0, 80, 60).data]; }, sel);
 const moves = async (p, sel, ms = 1200) => { const a = await pixels(p, sel); await p.waitForTimeout(ms); const b = await pixels(p, sel); return a.reduce((n, v, i) => n + (Math.abs(v - b[i]) > 12), 0); };
 const run = async (name, opts, prep, fn) => { await L.run(path.resolve(ROOT), async (p, url) => {
-  const asked = [], bad = []; p.on('request', (r) => { if (/media\/drive/.test(r.url())) asked.push(r.url().split('/').pop()); }); p.on('pageerror', (e) => bad.push(e.message));
+  const asked = [], bad = []; p.on('request', (r) => { if (/media\/drive/.test(r.url())) asked.push(r.url().split('/').pop().split('?')[0]); }); p.on('pageerror', (e) => bad.push(e.message));
   if (prep) await p.addInitScript(prep); await p.goto(url, { waitUntil: 'load' }); await fn(p, asked); await p.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 85 }); assert.deepEqual(bad, []); console.log('ok  ', name, asked.join(' '));
 }, opts); };
 (async () => {
