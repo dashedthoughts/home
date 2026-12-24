@@ -54,12 +54,14 @@ export function createRacers(ctx) {
   const known = (L) => { const f = F.form || ctx.known(); return f > 0.4 ? clamp(f, L.floor, L.roof) : L.start * ctx.soft(); };
   function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, lean: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02, soft: (1 - ctx.soft()) * 0.22 /* narrow roads cost you more than they cost them */ }; for (const R of S.rivals) greet(R); }
   function greet(R) { Object.assign(R, { form: F.form, trim: 0, ease: 0, tank: TANK.start, plan: null, planCd: 2 + rnd() * 3, guarded: 0, smell: 0, late: 0, press: 0, level: 0 }); }
+  /** the best there is here, in this weather: in the rain nobody is slow because the road is wet */
+  const possible = (prof, d) => ctx.lineSpeed(prof, d) * (ctx.wet(d) ? 0.9 : 1);
   /** a measured driver: how much of the best possible time he has made good, lately */
-  const learn = (was, d, V, dt, prof, over) => { if (V < 0.5 && was < 0.5) return was; const best = ctx.lineSpeed(prof, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
+  const learn = (was, d, V, dt, prof, over) => { if (V < 0.5 && was < 0.5) return was; const best = possible(prof, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
 
   /** once a step, before any of them moves: what kind of a race are you driving? */
   function watch(dt) {
-    if (S.count > 0) return; const V = Math.max(0, S.B.V * Math.cos(S.B.phi)), prof = ctx.profile(S.car), here = ctx.lineSpeed(prof, S.d);
+    if (S.count > 0) return; const V = Math.max(0, S.B.V * Math.cos(S.B.phi)), prof = ctx.profile(S.car), here = possible(prof, S.d);
     F.lean += ((S.wall ? 1 : 0) - F.lean) * dt / 14; // how much of the last while you spent leaning on a wall
     if (!S.pi && (S.duel?.t ?? S.raceT) > 5) F.form = learn(F.form, S.d, V, dt, prof, F.over); // a shortcut is yours to keep: it says nothing about how you drive
     const bad = !S.pi && V < here * 0.72 && V < 40; F.slow = bad ? F.slow + dt : 0; if (F.slow > 0.4 || S.hits > F.hits) F.mist = 2.6; F.hits = S.hits; F.mist = Math.max(0, F.mist - dt);
