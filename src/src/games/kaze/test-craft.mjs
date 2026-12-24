@@ -26,6 +26,12 @@ export async function craft(ok) {
   f = A.newFig(); f.steel = false; f.home = { cid: 9 }; q = run(f, [['heavy', 0.5, { cid: 9 }], ['idle', 2, { cid: 9 }], ['move', 0.5, { cid: 9, vx: 120 }]], [{ st: 'dead' }]); ok(!q.some((n) => /heavy|draw|guardidle|stalk|zan/.test(n)), `after the last cut's painting the sword stays home (${q})`);
   q = run(f, [['idle', 1, { cid: 9 }]], [{ st: 'ready' }]); ok(q[0] === 'draw', 'and comes out again when someone new stands there');
 
+  // ---- one move runs into the next: out of a cut or a roll, with the key still held, there is nothing between the last drawing and the run
+  for (const st of ['slash', 'dodge']) {
+    f = A.newFig(); run(f, [['idle', 0.5], [st, 0.4, { cid: 70 }]]); f.last = { c: clips[st === 'slash' ? 'slash1' : st], i: 11 }; q = run(f, [['idle', DT * 1.5, { cid: 70 }], ...Array.from({ length: 14 }, (_, i) => ['move', DT * 1.5, { cid: 70, vx: 18 * (i + 1) }]), ['move', 0.4, { cid: 70, vx: 255 }]]);
+    ok(q.length === 2 && q[0] === f.last.c.name && q[1] === 'runsword', `out of a ${st} he runs at once (${q})`);
+  }
+
   globalThis.document = { createElement: canvas };
   try {
     // ---- the grand scenes: every master's brushes are prepared, and no more than his scenes lay down

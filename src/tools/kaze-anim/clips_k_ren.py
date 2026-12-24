@@ -390,3 +390,4 @@ def finish():
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.setdefault('cam', 14.); d.setdefault('lens', .5); d.pop('F_', None); fit(d, floor=nm not in ('dead', 'block3', 'airslash'))
 finish()
 FLOW = 'jump land swland dodge back dash dashend airend swstop swstop2 slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash heavy heavy2 counter counter2 hit hit2 hit3 parry parry2 parry3 block block2 block3 guardin turn idle guardidle guard'.split()
+REST_IN = {**{k: 'idle' for k in 'land stop turn'.split()}, **{k: 'guardidle' for k in 'swland dodge back dashend airend swstop swstop2 swturn slash1 slash2 slash3 slash1b slash2b slash3b slashrun heavy heavy2 counter counter2 hit hit2 hit3 block block2 block3 parry parry2 parry3'.split()}}
