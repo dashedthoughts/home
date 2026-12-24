@@ -235,7 +235,13 @@ function persona(run, kind, seed, limit = 200) {
   const fs = await import('node:fs'), dir = new URL('./render/', import.meta.url), all = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => [f, fs.readFileSync(new URL(f, dir), 'utf8')]);
   const steps = [...all.map(([, t]) => /float cel\(float \w+\) \{ return ([^}]*)\}/.exec(t)?.[1]).find(Boolean).matchAll(/[?:] (\d\.\d+)/g)].map((m) => +m[1]); let seen = 0; const bad = [];
   for (const [f, t] of all) for (const v of new Set([...t.matchAll(/float (\w+) = cel\(/g)].map((m) => m[1]))) for (const m of t.matchAll(new RegExp(`\\b${v} [<>]=? (\\d\\.\\d+)`, 'g'))) { seen++; if (steps.some((q) => Math.abs(q - +m[1]) < 0.02)) bad.push(`${f}: ${m[0]}`); }
-  check(steps.length === 3 && seen >= 12 && !bad.length, `no shade is asked for at exactly a step of cel() (${steps.join(', ')}; ${seen} looked at)${bad.length ? ': ' + bad.join(', ') : ''}`);
+  let uses = 0, named = 0; for (const [, t] of all) { uses += [...t.matchAll(/(?<!float )\bcel\(/g)].length; named += [...t.matchAll(/float \w+ = cel\(/g)].length; } // every use goes through a name, so none escapes the look above
+  check(uses === named, `every shade from cel() is kept under a name (${named} of ${uses})`);
+  { // the same trap with step(): it gives only 0 and 1, so nothing may be asked at exactly 0 or 1
+    let looked = 0; const worse = []; for (const [f, t] of all) for (const v of new Set([...t.matchAll(/[ ,](\w+) = step\(/g)].map((m) => m[1]))) for (const m of t.matchAll(new RegExp(`\\b${v} [<>]=? (\\d\\.\\d+)`, 'g'))) { looked++; if (+m[1] < 0.02 || Math.abs(+m[1] - 1) < 0.02) worse.push(`${f}: ${m[0]}`); }
+    check(looked >= 3 && !worse.length, `nothing is asked at exactly 0 or 1 of a step() (${looked} looked at)${worse.length ? ': ' + worse.join(', ') : ''}`);
+  }
+  check(steps.length === 3 && seen >= 2 && !bad.length, `no shade is asked for at exactly a step of cel() (${steps.join(', ')}; ${seen} looked at)${bad.length ? ': ' + bad.join(', ') : ''}`);
 }
 
 console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nALL ITO CHECKS PASSED');
