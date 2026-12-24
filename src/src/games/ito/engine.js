@@ -306,11 +306,11 @@ export function createIto(canvas, opts = {}) {
   function updateCamera(dt, hx, hy, hz) {
     const pl = S.pl; pl.stage = phase === 'title' ? 'lookout' : null;
     if (phase === 'title') { // low and close, drifting a little
-      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(shared.uSun.value.x, shared.uSun.value.z) + (w ? 0 : 0.16), d = 4.6 + w * 3.2, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
-      const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.55 + Math.sin(clock * 0.17) * 0.15;
+      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(shared.uSun.value.x, shared.uSun.value.z) + (w ? 0 : 0.16), d = 2.75 + w * 2.5, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
+      const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.62 + Math.sin(clock * 0.17) * 0.1;
       camera.position.set(px, py, pz);
-      const rx = Math.cos(a), rz = -Math.sin(a); // frame right of the menu on wide screens, above it on tall ones
-      lookAt.set(hx + Math.sin(a) * 6 + rx * (w ? 2.7 : 4.4), hy + (w ? -2.4 : 1.2), hz + Math.cos(a) * 6 + rz * (w ? 2.7 : 4.4));
+      const rx = Math.cos(a), rz = -Math.sin(a), side = w ? 2.9 : camera.aspect > 1.95 ? 3.2 : 3.7; // frame right of the menu on wide screens, above it on tall ones
+      lookAt.set(hx + Math.sin(a) * 6 + rx * side, hy + (w ? -1.9 : 1.0), hz + Math.cos(a) * 6 + rz * side);
       camera.lookAt(lookAt);
       if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
       return;

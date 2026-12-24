@@ -13,6 +13,8 @@ const STAND = HIPY - 0.012; // hips above the ground, knees not quite locked
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const FLIPS = [['tuck', 1, 0, 0, 1], ['layout', -1, 0, 0, 1], ['twist', 0, 1, 0, 1], ['star', 0, 0, 1, 1], ['tuck', -1, 0, 0, 1], ['layout', 0, 1, 0.001, 1]]; // pose, axis
 
+const small = new THREE.Matrix4(), SMALL = new THREE.Vector3(0.95, 0.95, 0.95);
+const ARC = [[-1.05, 'swCatch'], [-0.7, 'swDown'], [-0.3, 'swArch'], [0.04, 'swLow'], [0.46, 'swUp'], [0.98, 'swHang']]; // angle on the thread, below the anchor = 0
 export function createHero(scene, opts = {}) {
   const ghost = !!opts.ghost, XYZ = ['x', 'y', 'z'], pt = new THREE.Vector3();
   const bones = Array.from({ length: NB }, () => new THREE.Matrix4()), skin = Array.from({ length: NB }, () => new THREE.Matrix4()), uB = { value: skin };
@@ -31,8 +33,8 @@ export function createHero(scene, opts = {}) {
   const cur = Float32Array.from(POSE.idle), vel = new Float32Array(NP), tgt = new Float32Array(NP);
   const q = new THREE.Quaternion(), tq = new THREE.Quaternion(), fq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const up = new THREE.Vector3(), fw = new THREE.Vector3(), rt = new THREE.Vector3(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), eul = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-  const root = new THREE.Vector3(), handL = new THREE.Vector3(), handR = new THREE.Vector3(), neckW = new THREE.Vector3(), acc = new THREE.Vector3(), lastV = new THREE.Vector3(), side = new THREE.Vector3(), wind = new THREE.Vector3(), flow = new THREE.Vector3();
-  let visible = true, init = false, lift = 0, phase = 0, lastGait = 0, flipT = 9, flipK = 0, lastSwing = 9, aim = 0, packA = 0, packV = 0, packB = 0, packW = 0, sAcc = 0, bob = 0, name = 'idle', crouch = 1, blink = 0;
+  const root = new THREE.Vector3(), handL = new THREE.Vector3(), handR = new THREE.Vector3(), neckW = new THREE.Vector3(), acc = new THREE.Vector3(), lastV = new THREE.Vector3(), side = new THREE.Vector3(), wind = new THREE.Vector3(), spine = new THREE.Vector3(), flow = new THREE.Vector3();
+  let visible = true, init = false, lift = 0, phase = 0, lastGait = 0, flipT = 9, flipK = 0, lastSwing = 9, aim = 0, packA = 0, packV = 0, packB = 0, packW = 0, sAcc = 0, bob = 0, name = 'idle', crouch = 1, blink = 0, lee = 1;
 
   // two-bone leg in the hips' own fore-aft plane: ankle target (z forward, y down from the hip joint) -> hip pitch, knee, ankle
   function leg(z, y, i, foot, toe) {
@@ -68,11 +70,12 @@ export function createHero(scene, opts = {}) {
     bob = 0;
     const hs = Math.hypot(pl.vx, pl.vz);
     switch (pl.mode) {
-      case MODE.SWING: { // key poses by the angle of travel: catch, fall, squeeze through the bottom, kick out
-        const u = Math.max(-1, Math.min(1, (pl.vy / Math.max(sp, 6)) * 1.45)), m = pl.hand < 0;
-        if (u < 0) { if (pl.lineT < 0.3) mix('swCatch', 'swDown', ease(pl.lineT / 0.3), m); else mix('swLow', 'swDown', ease(-u), m); } else mix('swLow', 'swUp', ease(u), m);
-        const w = Math.sin(t * 7) * 0.05; tgt[IX.l + 3] += w; tgt[IX.r + 3] -= w; return 11; }
-      case MODE.WALL: if (pl.wallUp) { use('wallUp'); const c = Math.sin(phase * Math.PI * 2); tgt[IX.l] -= c * 0.8; tgt[IX.r] += c * 0.8; tgt[IX.l + 3] += c * 0.4; tgt[IX.r + 3] -= c * 0.4; tgt[IX.L] += c * 0.5; tgt[IX.R] -= c * 0.5; } else stride(phase, Math.max(9, sp * 0.7)); name = 'wall'; return 24;
+      case MODE.SWING: { // key poses by where the body is on its arc, so that it never stops moving: catch, fall, hips through, squeeze, kick out, hang
+        const m = pl.hand < 0, dx = hs > 2 ? pl.vx / hs : Math.sin(pl.yaw), dz = hs > 2 ? pl.vz / hs : Math.cos(pl.yaw), a = Math.atan2((pl.x - pl.ax) * dx + (pl.z - pl.az) * dz, Math.max(1, pl.ay - pl.y));
+        let k = 0; while (k < ARC.length - 2 && a > ARC[k + 1][0]) k++; const A = ARC[k], C = ARC[k + 1]; mix(A[1], C[1], ease((a - A[0]) / (C[0] - A[0])), m);
+        if (pl.lineT < 0.26) { const c = m ? MIRROR.swCatch : POSE.swCatch, e = 1 - ease(pl.lineT / 0.26); for (let i = 0; i < NP; i++) tgt[i] += (c[i] - tgt[i]) * e; }
+        const w = Math.sin(t * 5) * 0.07, w2 = Math.sin(t * 5 - 1.1) * 0.08; tgt[IX.l] += w * 0.6; tgt[IX.r] -= w * 0.6; tgt[IX.l + 3] += w2; tgt[IX.r + 3] -= w2; tgt[(m ? IX.R : IX.L)] += w2; return 10; }
+      case MODE.WALL: if (pl.wallUp) { use('wallUp'); const c = Math.sin(phase * Math.PI * 2); tgt[IX.l] -= c * 0.8; tgt[IX.r] += c * 0.8; tgt[IX.l + 3] += c * 0.4; tgt[IX.r + 3] -= c * 0.4; tgt[IX.L] += c * 0.5; tgt[IX.R] -= c * 0.5; } else stride(phase, Math.max(9, sp * 0.7)); name = 'wall'; return 34;
       case MODE.ZIP: use('zip'); return 14;
       case MODE.GROUND:
         if (pl.rollT > 0) { use('tuck'); return 26; }
@@ -133,7 +136,7 @@ export function createHero(scene, opts = {}) {
       const sp = Math.hypot(pl.vx, pl.vy, pl.vz) || 1e-3, hs = Math.hypot(pl.vx, pl.vz);
       // stride phase from metres covered: no skating
       const g = pl.gait || 0; let dg = g - lastGait; if (dg < 0 || dg > 8) dg = 0; lastGait = g;
-      phase = (phase + dg / (1.25 + (pl.mode === MODE.WALL ? Math.max(9, sp * 0.7) : hs) * 0.2)) % 1;
+      phase = (phase + dg / (pl.mode === MODE.WALL && !pl.wallUp ? 2.4 + sp * 0.24 : 1.25 + (pl.mode === MODE.WALL ? Math.max(9, sp * 0.7) : hs) * 0.2)) % 1;
       if (pl.releaseT < lastSwing && pl.flip > 0) { flipT = 0; flipK = pl.flip; }
       lastSwing = pl.releaseT;
       flipT += pl.mode === MODE.AIR && !pl.dive ? dt : dt * 3;
@@ -170,6 +173,7 @@ export function createHero(scene, opts = {}) {
       { const o = BIND.pack.o, r = BIND.pack.r; mk(bones[B.pack], bones[B.chest], o[0], o[1] - CHEST, o[2], r[0] + Math.max(-0.05, packA), 0, r[2] + packB); }
       if (pl.given) bones[B.pack].scale(v2.set(0.001, 0.001, 0.001));
       for (let k = 0; k < NB; k++) skin[k].multiplyMatrices(bones[k], BIND_INV[k]);
+      skin[B.head].multiplyMatrices(small.copy(bones[B.head]).scale(SMALL), BIND_INV[B.head]); // the head a touch smaller than life
       { const c = bones[B.chest].elements, H = (b) => { const a = bones[b].elements, d = (a[4] * c[4] + a[5] * c[5] + a[6] * c[6]) / (Math.hypot(a[4], a[5], a[6]) * Math.hypot(c[4], c[5], c[6])), k = Math.max(0, Math.min(1, (d - 0.72) / 0.26)); return k * k * (3 - 2 * k); }; U.uHang.value.set(H(B.uaL), H(B.uaR)); }
       mesh.visible = visible;
       // ---- hair, hem and scarf in the wind (hair and flutter are held for two drawings, like the rest of a drawn film) ----
@@ -179,14 +183,16 @@ export function createHero(scene, opts = {}) {
       if (U.uBlink) { blink = (t % 3.7 < 0.13 || (t % 11.3 > 5 && t % 11.3 < 5.12)) ? 1 : 0; U.uBlink.value = blink; }
       if (!ghost) {
         neckW.set(0.012, -0.055, -0.1).applyMatrix4(bones[B.neck]);
-        side.set(1, 0, 0).applyQuaternion(fq);
-        sAcc = Math.min(0.1, sAcc + dt); const h = 1 / 90, calm = 1 - Math.min(1, sp / 12);
+        side.set(1, 0, 0).applyQuaternion(fq); spine.set(0, 1, 0).applyQuaternion(fq);
+        sAcc = Math.min(0.1, sAcc + dt); lee += ((pl.mode === MODE.SWING ? pl.hand : Math.sign(lee) || 1) - lee) * (1 - Math.exp(-dt * 2.5)); const blow = lee * sp * 0.34, h = 1 / 90, calm = 1 - Math.min(1, sp / 12);
         while (sAcc >= h) {
           sAcc -= h;
           for (const T of tails) for (let i = 1; i < T.len; i++) {
             const p = T.p[i], u = T.v[i], f = Math.sin(t * 9.5 - i * 0.62 + T.off * 40) * Math.min(1, sp / 14), wob = Math.sin(t * 1.9 - i * 0.42 + T.off * 30) * calm;
-            const drag = 5.5; // the cloth settles into the wind, never outruns it
-            u.x += ((wind.x + side.x * (f * 5 + wob * 0.9 + T.off * sp * 4.5) + calm * 1.5) - u.x) * drag * h; u.y += ((wind.y + f * 3.2 + sp * 0.16 + calm * (0.9 + wob * 0.7)) - u.y) * drag * h - 13 * h; u.z += ((wind.z + side.z * (f * 5 + wob * 0.9 + T.off * sp * 4.5) - calm * 0.7) - u.z) * drag * h;
+            const drag = 4.4; // the cloth settles into the wind, never outruns it
+            u.x += ((wind.x + side.x * (f * 5 + wob * 0.9 + T.off * sp * 3 + blow) + calm * 1.5) - u.x) * drag * h; u.y += ((wind.y + f * 3.2 + sp * 0.07 + calm * (0.9 + wob * 0.7)) - u.y) * drag * h - 13 * h; u.z += ((wind.z + side.z * (f * 5 + wob * 0.9 + T.off * sp * 3 + blow) - calm * 0.7) - u.z) * drag * h;
+            // off the head and the parcel: down one side of the back, never along the middle of it
+            if (sp > 6) { const al = p.dot(spine), sd = p.dot(side) * lee, room = 0.3 + T.off * 1.4 * lee; if (al < 0.55 && al > -1.25 && sd < room) u.addScaledVector(side, lee * (room - sd) * 260 * Math.min(1, i / 3) * h); }
             p.addScaledVector(u, h);
           }
           for (const T of tails) { T.p[0].set(side.x * T.off, side.y * T.off, side.z * T.off); for (let it = 0; it < 2; it++) for (let i = 1; i < T.len; i++) { v.subVectors(T.p[i], T.p[i - 1]); const L = v.length() || 1e-4, S = SEG * SC; if (L > S) { const ox = T.p[i].x, oy = T.p[i].y, oz = T.p[i].z; T.p[i].copy(T.p[i - 1]).addScaledVector(v, S / L); T.v[i].x += ((T.p[i].x - ox) / h) * 0.5; T.v[i].y += ((T.p[i].y - oy) / h) * 0.5; T.v[i].z += ((T.p[i].z - oz) / h) * 0.5; const sv = T.v[i].length(); if (sv > 60) T.v[i].multiplyScalar(60 / sv); } } if (ground) for (let i = 1; i < T.len; i++) { const gy = y - 0.5 - neckW.y; if (T.p[i].y < gy) T.p[i].y = gy; } }
