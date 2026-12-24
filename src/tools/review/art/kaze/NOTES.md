@@ -1,3 +1,4 @@
+READY 05e6e38 the first master, the brute and the bandit in torn cloth with real hands; the second master stalks. test.mjs and test-craft.mjs pass; the three site tests passed on the step before.
 READY 75acf84 the new run, ten great shapes behind the road, the long lens in standoffs. All five test files pass.
 
 # KAZE, art notes
