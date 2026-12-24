@@ -22,6 +22,7 @@ import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './confi
 import * as CONFIG from './config.js';
 import { who, lasts } from './opening.js';
 import { gearsOf } from './physics.js';
+import { stick, steady } from './hands.js';
 
 let audioSingleton = null;
 export const getAudio = () => (audioSingleton ||= createAudio());
@@ -262,8 +263,7 @@ export function createRedline(canvas, opts = {}) {
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
     hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(4, 'pad-lb'); hit(5, 'pad-rb'); hit(13, 'pad-no');
-    let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
-    return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
+    return { axis: stick(p.axes[0] || 0) + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || (cfg.gears !== 'manual' && v(1) > 0.5), shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, slow: v(cfg.gears === 'manual' ? 1 : 4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
   function rumble(k, ms) { try { if (cfg.effects !== 'reduced') pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }); } catch { /* no motor */ } }
 
@@ -275,7 +275,7 @@ export function createRedline(canvas, opts = {}) {
     I.left = input.left; I.right = input.right; I.up = input.up; I.down = input.down;
     I.shiftUp = input.shiftUp || !!p?.shiftUp; I.shiftDown = input.shiftDown || !!p?.shiftDown; I.reset = input.reset || !!p?.reset; I.act = input.act || !!p?.act; I.slow = input.slow || !!p?.slow;
     I.hand = input.hand || !!p?.hand; I.boost = input.boost || !!p?.boost;
-    I.axis = (p ? p.axis : 0) + input.axis; I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
+    I.axis = steady((p ? p.axis : 0) + input.axis, sim.S.B.V); I.throttle = Math.max(input.throttle, p ? p.throttle : 0); I.brake = Math.max(input.brake, p ? p.brake : 0);
     I.auto = !p && (cfg.auto == null ? isPhone() || !!opts.touch : !!cfg.auto);
   }
 

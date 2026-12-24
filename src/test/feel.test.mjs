@@ -1,8 +1,12 @@
 // The show round the driving: the opening over the grid, the green band of the start, the chain and slow time. Run: node test/feel.test.mjs
 import assert from 'node:assert/strict';
 import { createSim, STEP } from '../src/game/sim.js';
-import { LAUNCH, SLOW, CHAIN } from '../src/game/config.js';
+import { CARS, LAUNCH, SLOW, CHAIN } from '../src/game/config.js';
 import { shot, who, lasts } from '../src/game/opening.js';
+import { behind, seatFov, sight, shiver, FLAT } from '../src/game/render/lens.js';
+import { stick, steady } from '../src/game/hands.js';
+import { freshBody, stepBody, gearTop, gearsOf, DT } from '../src/game/physics.js';
+import { axisOf } from '../src/lib/tilt.js';
 import * as T from '../src/game/track/circuit.js';
 
 let n = 0; const check = (name, f) => { f(); n++; console.log(`ok ${name}`); };
@@ -43,5 +47,21 @@ check('one close pass alone is paid too, quietly, and only the lap with slow tim
   const end = [], run = rolling({ laps: 2 }, 40, (e) => end.push(e)), S = run.S, lap = (t) => { S.d = S.from + S.lap * S.len - 1; S.x = 0; S.pi = 0; S.B.phi = 0; S.B.V = 40; S.sector = S.sectors.length - 1; S.splits = S.sectors.slice(0, -1).map((_, i) => i + 1); S.lapT = t; go(run, 0.1); };
   S.calm = 1; go(run, 0.1, (i) => { i.slow = true; }); run.input.slow = false; go(run, 0.1); lap(80); lap(90); const e = end.find((q) => q.type === 'complete');
   assert.deepEqual(e.slowed, [true, false]); assert.equal(e.laps.length, 2); assert.ok(e.splits.every((a) => a.length === S.sectors.length));
+});
+check('every 50 km/h look faster than the last, right up to the fastest car, and the car in front of the lens never shrinks to a stamp', () => {
+  assert.ok(FLAT >= Math.max(...Object.values(CARS).map((c) => c.top)) * 0.98, 'a car is faster than the lens knows');
+  const wide = (q) => 1 / ((q.dist - 1.7) * Math.tan((q.fov * Math.PI) / 360)); // how much of the picture the car takes, from its tail lamps
+  for (const bike of [false, true]) for (let v = 50; v <= 400; v += 50) { const a = behind((v - 50) / 3.6, bike), b = behind(v / 3.6, bike); assert.ok(b.fov - a.fov > (v > 100 ? 2 : 0.5) && b.h < a.h && b.h > 1.45, `${v} ${b.fov} ${b.h}`); assert.ok(seatFov(v / 3.6) > seatFov((v - 50) / 3.6)); if (v > 200) assert.ok(shiver(v / 3.6, 0.75) > shiver((v - 50) / 3.6, 0.75)); }
+  for (const bike of [false, true]) { const k = wide(behind(FLAT, bike)) / wide(behind(0, bike)); assert.ok(k > 0.68, `${k.toFixed(2)} of its size at rest`); } // it was 0.45
+  assert.ok(behind(FLAT).fov < 82 && sight(FLAT) > 90 && sight(0) < 10);
+});
+check('stick, thumb and tilt: full is full at any speed, a small push pulls no harder at 400 than at 200, and no hand is slower than a key', () => {
+  for (const V of [0, 30, 60, FLAT]) { assert.equal(steady(1, V), 1); assert.equal(steady(-1, V), -1); assert.equal(steady(0, V), 0); assert.ok(Math.abs(steady(0.5, V) + steady(-0.5, V)) < 1e-12); for (let a = 0.1; a <= 1; a += 0.1) assert.ok(steady(a, V) > steady(a - 0.1, V)); }
+  assert.equal(steady(0.4, 20), 0.4); assert.equal(steady(2, 60), 1); assert.equal(stick(0.08), 0); assert.equal(stick(1), 1); assert.ok(stick(-0.5) < 0);
+  const env = { grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, top: 1, locked: false };
+  const pull = (car, v, hand, t) => { const b = freshBody(car); b.V = v / 3.6; b.throttle = 1; b.temp = 0.7; while (b.gear < gearsOf(car) && b.V > gearTop(car, b.gear) * 0.95) b.gear++; for (let q = 0; q < t; q += DT) stepBody(b, { throttle: 0.7, brake: 0, hand: false, boost: false, steer: hand === 'key' ? 1 : steady(hand, b.V), analog: hand !== 'key' }, env, DT, {}); return b; };
+  for (const [id, car] of Object.entries(CARS)) { const small = axisOf(5); /* five degrees of phone */
+    for (const a of [small, 0.15]) assert.ok(pull(car, 390, a, 0.7).lat < pull(car, 200, a, 0.7).lat * 1.05, `${id}: ${pull(car, 390, a, 0.7).lat} at 390, ${pull(car, 200, a, 0.7).lat} at 200`);
+    if (!car.bike) for (const v of [100, 200, 300, 390]) assert.ok(pull(car, v, 1, 0.2).steer >= pull(car, v, 'key', 0.2).steer, `${id} ${v}`); }
 });
 console.log(`\nFEEL: ${n} checks passed`);
