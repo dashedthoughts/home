@@ -1,7 +1,7 @@
 // Head to head, the parts a player sees: the card that asks, the line across the top that says who leads and how far it is to the gate, the map of the route
 // with both cars on it, and the card that says who won. What happens on the road is decided in duel.js; Shell.jsx puts these on the page.
 import { forwardRef, useImperativeHandle, useRef } from 'react';
-import { RIVALS, CARS } from './config.js';
+import { CARS } from './config.js';
 import { spot, routeArt } from './map.js';
 import { RouteMap } from './Races.jsx';
 import { DUEL } from './story.js';
@@ -12,7 +12,6 @@ const clock = (t) => { const m = Math.floor(t / 60); return `${m}:${(t - m * 60)
 const bits = (n) => [0, 1, 2].filter((k) => n & (1 << k)).length;
 /** metres as somebody reads them at speed */
 const far = (m) => (m > 995 ? `${(m / 1000).toFixed(1)} km` : `${m > 200 ? Math.round(m / 20) * 20 : Math.round(m / 10) * 10} m`);
-const carOf = (rid) => CARS[RIVALS.find((r) => r.id === rid).car].name;
 /** who leads, in one line. Side by side counts as nobody */
 export const leads = (gap, who) => (Math.abs(gap) < 2.5 ? DUEL.level : fill(gap > 0 ? DUEL.lead : DUEL.trail, { who: title(who), n: Math.round(Math.abs(gap)) }));
 
@@ -21,13 +20,13 @@ const Beaten = ({ n }) => <span className="rl-duel__beaten" aria-label={`${n} of
 
 /** somebody is waiting at a start line: who, in what, where it goes and what is in it for you. hold(key) = the page's way to press a key with a thumb */
 export const Offer = forwardRef(function Offer({ duel, touch, hold, onNo }, ref) {
-  const el = useRef(null), was = useRef(''), { route: r, who, rid } = duel, a = routeArt(r), rec = (duel.marks || {})[r.id];
+  const el = useRef(null), was = useRef(''), { route: r, who } = duel, a = routeArt(r), rec = (duel.marks || {})[r.id];
   useImperativeHandle(ref, () => ({ tick(t) { const s = t.duel ? far(Math.max(0, t.duel.start)) : ''; if (s !== was.current && el.current) { was.current = s; el.current.textContent = s; } } }), []);
   return (
     <section className="rl-duel" role="dialog" aria-label={`${title(who)} wants to race`}>
       <RouteMap route={r} />
       <div className="rl-duel__txt">
-        <h2>{title(who)}<small>{carOf(rid)}</small></h2>
+        <h2>{title(who)}<small>{CARS[duel.car].name}</small></h2>
         <p><b>{r.name}</b><span>{fill(DUEL.length, { km: a.km, ends: r.ends })}</span></p>
         <p className="rl-duel__win">{DUEL.win}<Beaten n={bits(rec?.beat || 0)} />{rec?.t > 0 && <span>{fill(DUEL.best, { t: clock(rec.t) })}</span>}</p>
       </div>
