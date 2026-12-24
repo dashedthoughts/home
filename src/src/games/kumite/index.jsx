@@ -232,7 +232,7 @@ function Settings({ settings, setSettings, keys, setKeys, onClose, input, touch 
         ))}
       </div>}
       {touch && <p className="nk-help">On a touch screen: the pad on the left moves, LIGHT / HEAVY / SPECIAL attack, and THROW, EX and SUPER press the button combinations for you.</p>}
-      <p className="nk-help">Gamepads use the standard layout: X light, Y heavy, B special, A or LB throw, RB EX, triggers super, Start pauses.</p>
+      {!touch && <p className="nk-help">Gamepads use the standard layout: X light, Y heavy, B special, A or LB throw, RB EX, triggers super, Start pauses.</p>}
       <div className="nk-row">{!touch && <button type="button" className="nk-btn nk-btn--ghost" onClick={() => setKeys(JSON.parse(JSON.stringify(DEFAULT_KEYS)))}>Reset keys</button>}<button type="button" className="nk-btn" onClick={onClose}>Done</button></div>
     </div>
   );

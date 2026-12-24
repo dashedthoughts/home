@@ -51,10 +51,15 @@ const WALKS = {
     await tap('.ito-pausebtn'); await wait(1); await shot('ito-pause');
     await tap('.ito-panel button:has-text("Settings")'); await wait(0.6); await shot('ito-settings');
   },
-  machi: async ({ go, wait, shot, tap, p, T }) => {
-    await go('#/arcade/machi'); await p.waitForFunction(() => window.__game?.id === 'machi', null, { timeout: 60000 }); await wait(6); await shot('machi-intro');
-    if (T) await p.touchscreen.tap(150, 200); else await p.mouse.click(600, 300); await wait(4); await shot('machi-build');
-    await tap('.machi [aria-label*="enu"]'); await wait(1); await shot('machi-menu');
+  machi: async ({ go, wait, shot, tap, p, T, game }) => {
+    await p.addInitScript(() => { try { localStorage.setItem('nc2:turned', '1'); } catch {} });
+    await go('#/arcade/machi'); await p.waitForFunction(() => window.__game?.id === 'machi' && !window.__game.game.drying, null, { timeout: 60000 }); await wait(1.5); await shot('machi-intro');
+    await game((g) => g.skipIntro()); await wait(3); await shot('machi-say');
+    await tap('.m-cta'); await wait(2); await shot('machi-job');
+    await game((g) => { g.game.set({ doing: null }); g.favour('later'); g.setTool('place'); }); await wait(0.6); await shot('machi-build');
+    await tap('.m-tools [title="More tools"]'); await wait(0.5); await shot('machi-more'); await game((g) => g.ui({ more: false }));
+    await tap('.machi [aria-label="Menu"]'); await wait(0.5); await shot('machi-menu');
+    await p.evaluate(() => { const e = document.querySelector('.m-menu'); e.scrollTop = 1e5; const b = e.querySelector('.m-menu__body'); if (b) b.scrollTop = 1e5; }); await wait(0.3); await shot('machi-menu-end');
   },
   kaze: async ({ go, wait, shot, tap, game, p }) => {
     await go('#/arcade/kaze'); await p.waitForSelector('.kz-menu', { timeout: 60000 }); await wait(3); await shot('kaze-title');
@@ -87,16 +92,6 @@ const WALKS = {
     await go('#/arcade/ito'); await p.waitForSelector('.ito-title__menu', { timeout: 60000 }); await wait(0.3);
     await game((g) => { g.startRun(0); g.bot(true); for (let i = 0; i < 60 && !g.engine.S.run.done; i++) g.advance(1); });
     await p.waitForSelector('.ito-res', { timeout: 40000 }).catch(() => {}); await wait(1); await shot('ito-results');
-  },
-  machia: async ({ go, wait, shot, tap, p, T, game }) => {
-    await p.addInitScript(() => { try { localStorage.setItem('nc2:turned', '1'); } catch {} });
-    await go('#/arcade/machi'); await p.waitForFunction(() => window.__game?.id === 'machi' && !window.__game.game.drying, null, { timeout: 60000 }); await wait(1.5); await shot('machi-intro');
-    await game((g) => g.skipIntro()); await wait(3); await shot('machi-say');
-    await tap('.m-cta'); await wait(2); await shot('machi-job');
-    await game((g) => { g.game.set({ doing: null }); g.favour('later'); g.setTool('place'); }); await wait(0.6); await shot('machi-build');
-    await tap('.m-tools [title="More tools"]'); await wait(0.5); await shot('machi-more'); await game((g) => g.ui({ more: false }));
-    await tap('.machi [aria-label="Menu"]'); await wait(0.5); await shot('machi-menu');
-    await p.evaluate(() => { const e = document.querySelector('.m-menu'); e.scrollTop = 1e5; const b = e.querySelector('.m-menu__body'); if (b) b.scrollTop = 1e5; }); await wait(0.3); await shot('machi-menu-end');
   },
   machib: async ({ go, wait, shot, tap, p, T, game }) => {
     await p.addInitScript(() => { try { localStorage.setItem('nc2:turned', '1'); } catch {} });
