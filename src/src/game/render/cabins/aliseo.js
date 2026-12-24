@@ -79,7 +79,7 @@ function build(D) {
     { const p = f(-0.52, find(0.512)), M = mat4(p[0] - s * 0.002, p[1], p[2], 0, -s * (Math.PI / 2 - 0.08)); m.turn(M, [[0.052, 0], [0.052, 0.003], [0.049, 0.0045], [0.046, 0.003], [0.0001, 0.0035]], METAL, { seg: 28 }); for (let k = 0; k < 3; k++) m.turn(M, [[0.013 + k * 0.011, 0.0034], [0.0125 + k * 0.011, 0.0044], [0.0095 + k * 0.011, 0.0044], [0.009 + k * 0.011, 0.0034]], DARK, { seg: 24 }); } // a small speaker behind turned metal
     // the screen's pillar, and the small fixed window behind its foot
     pillar(m, [[s * (D.wb + 0.012), by - 0.03, bz + 0.02, 1.15], [s * mix(D.wb, D.wt, 0.5), mix(by, hy, 0.53) + 0.004, mix(bz, hz, 0.49), 1], [s * (D.wt + 0.018), hy + 0.01, hz + 0.012, 1.05]], 0.026, 0.044, GLOSS, { r: 0.004, n: 14 });
-    m.sweep([[s * 0.782, belt - 0.004, -0.44, 1], [s * 0.727, belt + 0.075, -0.513, 0.9], [s * 0.668, belt + 0.152, -0.585, 0.8]], rrect(0.013, 0.02, 0.003, 2), GLOSS, { n: 6 });
+    m.sweep([[s * 0.796, belt - 0.016, -0.424, 1], [s * 0.727, belt + 0.075, -0.513, 0.9], [s * 0.668, belt + 0.152, -0.585, 0.8]], rrect(0.013, 0.02, 0.003, 2), GLOSS, { n: 6 });
     doorMirror(m, mir, s, [0.96, 0.845, -0.63], 0.172, 0.078, [0.8, belt - 0.004, -0.58], { ry: 0.3, r: 0.026, arm: CARBON, chord: 0.024, thick: 0.007, deep: 0.07 });
   }
   // the top of the screen: a black bar with a red lip of leather towards you, and that is all there is above
