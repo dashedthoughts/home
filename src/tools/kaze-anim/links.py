@@ -86,6 +86,6 @@ def moves(m):
         import importlib
         f, _, w = m.partition(':'); M = importlib.import_module('clips_'+f); C = M.ALL.get(w, {}) if w else M.C; L = M.LOOKS.get(w) if w else getattr(M, 'LOOK', None)
         _got[m] = C = extend(C, L) if f.startswith('k_') else C
-        for k in getattr(M, 'FLOW', ()):       # what he does with his whole body is painted nearly twice as often
+        for k in getattr(M, 'FLOW', ('stun', 'stun2', 'hurt', 'openin') if w else ()):       # what he does with his whole body is painted nearly twice as often
             if k in C: C[k] = dict(C[k], rate=16. if C[k]['loop'] else 14.)
     return _got[m]

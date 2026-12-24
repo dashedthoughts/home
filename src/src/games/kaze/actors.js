@@ -242,7 +242,7 @@ export function chooseFoe(cast, f, who, fig, dt, rec) {
     case 'act': return seg(atkN, 1, t / ((ATK[f.atk] || {}).act || 0.12));
     case 'rec': fig.side = (cast.get(who, atkN) || {}).sz || fig.side; return seg(atkN, 2, t / (((ATK[f.atk] || {}).rec || 0.6) * (rec || 1)));
     case 'stun': { if (was !== 'stun' || t < (fig.wtS || 0)) { const L = [f.boss ? 'hurt' : 'stun2', 'stun'].filter((n) => owns(cast, who, n) && n !== fig.stunN); fig.stunN = L[0] || 'stun'; } fig.wtS = t; fig.cn = 'stun'; return { n: fig.stunN, t: t * lasts(cast, who, fig.stunN, 0.4) / Math.max(0.2, f.stunT || 0.32) }; }
-    case 'stagger': case 'opened': fig.cn = 'open'; return t < 0.45 ? { n: 'openin', t } : { n: 'open', t };
+    case 'stagger': case 'opened': { fig.cn = 'open'; fig.ot = was === 'stagger' || was === 'opened' ? (fig.ot || 0) + dt : t; return fig.ot < 0.45 ? { n: 'openin', t: fig.ot } : { n: 'open', t: fig.ot }; } // (he falls open once: from reeling to open is one movement)
     case 'block': fig.cn = 'block'; return { n: 'block', t };
     case 'shift': fig.cn = 'shift'; return { n: 'shift', t };
   }

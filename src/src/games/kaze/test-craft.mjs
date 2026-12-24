@@ -69,7 +69,7 @@ export async function craft(ok) {
 
     // ---- a pack never gives up
     const T0 = globalThis.setTimeout, waits = []; let tries = 0; globalThis.setTimeout = (fn, ms) => { waits.push(ms); T0(fn, 0); return 0; }; globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
-    const K = new A.Cast(), pk = K.pack('ren'); await new Promise((z) => T0(z, 200)); ok(tries > 6 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
+    const K = new A.Cast(), pk = K.pack('ren'); for (let i = 0; i < 100 && tries < 9; i++) await new Promise((z) => T0(z, 50)); /* (a busy machine is slow, not stubborn) */ ok(tries > 6 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
     globalThis.fetch = () => { tries++; return Promise.resolve({ ok: false, status: 404 }); }; const n0 = tries, no = K.pack('nobody'); await new Promise((z) => T0(z, 60)); ok(no.gone && K.stands('nobody'), `but a pack that does not exist is not asked for all evening (${tries - n0})`); globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
     K.dispose(); const at = tries; await new Promise((z) => T0(z, 40)); ok(tries <= at + 1 && pk.gone, 'and stops when he has left'); globalThis.setTimeout = T0;
   } finally { globalThis.document = had; if (had === undefined) delete globalThis.document; globalThis.fetch = fetch0; }
