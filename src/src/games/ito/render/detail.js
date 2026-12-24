@@ -83,11 +83,13 @@ export function poles(city, fine, rnd, put, keep, more = []) {
 
 // leaves: every crown is a few round clumps of painted sprays
 export function leaves(keep, lean) {
-  const at = [], tint = [], n = lean ? 13 : 22;
+  const at = [], tint = [], n = lean ? 11 : 18;
   const clump = (x, y, z, s, sy, c) => { at.push(x, y, z, s); tint.push(c[0], c[1], c[2], sy); };
   return {
     clump,
-    crown(x, y, z, r, h, c, rnd) { clump(x, y, z, r, h / r, c); for (let k = 0; k < 2; k++) { const a = rnd() * 6.28; clump(x + Math.cos(a) * r * 0.62, y + (rnd() - 0.35) * h * 0.9, z + Math.sin(a) * r * 0.62, r * 0.66, 0.85, mul(c, 0.92 + rnd() * 0.2)); } },
+    // flat pads at different heights, leaning out to one side, with sky between them: never one round ball
+    crown(x, y, z, r, h, c, rnd) { const a0 = rnd() * 6.28, n = lean ? 3 : 4; clump(x + Math.cos(a0) * r * 0.12, y + h * 0.55, z + Math.sin(a0) * r * 0.12, r * 0.74, 0.62, mul(c, 1.12));
+      for (let k = 0; k < n; k++) { const a = a0 + k * 2.4 + rnd() * 0.5, q = r * (0.42 + 0.34 * rnd()) * (k ? 1 : 1.3), s = r * (0.46 + 0.24 * rnd()); clump(x + Math.cos(a) * q, y + h * (0.32 - 0.24 * k + 0.24 * rnd()), z + Math.sin(a) * q, s, 0.56 + 0.18 * rnd(), mul(c, 0.8 + rnd() * 0.35)); } },
     build() {
       const card = (n, size) => {
         const P = [], UV = [], C = [], IX = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Vector3(), w = new THREE.Vector3();
