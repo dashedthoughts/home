@@ -302,7 +302,7 @@ export default function NeonKumite({ onExit }) {
     setCoarse(window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false);
     const edges = makeEdges(root);
     const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(2.75e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); setPhone(r.height > r.width && r.width <= 760); E.draw(0, true); };
-    E.refit = resize; const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(edges.el); resize();
+    E.refit = resize; const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(edges.el, { box: 'border-box' }); resize();
     attract();
     // fonts: rebuild the stage layers once the display fonts are in
     if (document.fonts && document.fonts.load) Promise.all(['900 40px "Noto Sans JP"', '400 40px Bangers', '700 20px Rajdhani', '400 20px NEMESYS'].map((f) => document.fonts.load(f, 'やきとり居酒屋新橋高架下雨の横丁屋上組手 K.O. FIGHT 0123456789').catch(() => null))).then(() => { if (eng.current) eng.current.R.stage = null; }).catch(() => {});
