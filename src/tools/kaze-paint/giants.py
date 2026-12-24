@@ -59,14 +59,20 @@ def wall(S):
 UMB = mixp(INK, OCHRE, .55); EARTH = mixp(INK, OCHRE, .30)
 @giant(2, 'stair', 800, 1040, 560, flip=1)
 def stair(S):
-    # the hill is all steps: every one a flat lip of gold over a dark riser, and they climb out of the picture
-    n = 7; lv = [(-400 + i * 96 + 16 * math.sin(i * 2.1), -128 - i * (52 + 5 * i) - 6 * math.cos(i * 1.7)) for i in range(n)]; prof = [(-560, 30)]
-    for i, (x, y) in enumerate(lv): prof += [(x, prof[-1][1] if i else -20), (x + 10, y + 6), (x + 16, y)]
-    prof += [(lv[-1][0] + 60, lv[-1][1] - 4), (560, lv[-1][1] - 30), (560, 30)]
-    tone(S, prof, .56, UMB, -360, -90, 1.6, 40, 3)
-    for i, (x, y) in enumerate(lv):
-        k = float(np.clip((-y - 96) / 190, .0, 1)); Q = curve((x + 14, y), (x + 150, y + 5), (x + 330, y - 3), (x + 560, y + 6), (560 + 200, y + 2)); m = S.mask(Q + [(a, b + 20 + 4 * math.sin(a / 70 + i)) for a, b in Q[::-1]], rough=1.5, cell=30, seed=i); m = m * np.clip((S.xs() - x) / 12, 0, 1)[None, :].astype(np.float32); S.wash(m, .60 * k, EARTH, edge=.1, gran=.2, cloud=.3, cell=120, seed=i + 30)
-        m2 = S.mask(Q + [(a, b - 7) for a, b in Q[::-1]], blur=.7) * np.clip((S.xs() - x) / 12, 0, 1)[None, :].astype(np.float32); S.lift((m2 * .8 * k).astype(np.float32)); S.wash(m2, .5 * k, GOLD, edge=.3, cell=60, seed=i)
+    # one great shoulder of a hill, and the fields go round it: each a lip of gold over its own shadow, closer together the higher they climb
+    n = 8; ys = [-124.]; [ys.append(ys[-1] - (78, 50, 66, 40, 52, 30, 38, 24)[i]) for i in range(n)]; edge = lambda y: -470 + 150 * ((-y - 100) / 460) + 330 * ((-y - 100) / 460) ** 2.1   # the hill's left edge at height y
+    prof = [(-600, 40), (-600, -96)]
+    for i, y in enumerate(ys): r = ys[i] - ys[i + 1] if i + 1 < len(ys) else 20; x = edge(y); prof += [(x - 8, y + r * .34), (x - 2, y + 3), (x + 5, y - 1)]
+    prof += [(edge(ys[-1] - 40) + 40, ys[-1] - 44), (edge(-600) + 120, -600), (600, -600), (600, 40)]
+    tone(S, prof, .40, UMB, -400, -92, 1.2, 46, 3, cloud=.3)
+    for i, y in enumerate(ys):
+        r = (ys[i - 1] - y) if i else 64; k = float(np.clip((-y - 100) / 150, 0, 1)); x = edge(y); sag = 5 + 9 * (1 - i / n)
+        tl = .012 + .017 * i; Q = curve((x - 4, y + 2), (x + 26, y - 1), (x + 170, y + sag * .5 - 170 * tl), (x + 430, y + sag - 430 * tl), (x + 760, y + sag * .7 - 760 * tl), (x + 1200, y + sag - 1200 * tl))   # they fan: the far end of each field is higher, and more so the higher it lies
+        for d, f in ((.30, 1.), (.62, .5), (1., .22)):   # the riser's shadow: dark under the lip, gone before the next field
+            m = S.mask(Q + [(a, b + r * d + 3 * math.sin(a / 90 + i)) for a, b in Q[::-1]], blur=1.5 + 5 * d); S.wash((m * ramp(S, -400, -92)).astype(np.float32), (.46 if i < 4 else .3) * f * (.5 + .5 * k), EARTH, edge=0, gran=.2, cloud=.3, cell=140, seed=i * 3 + int(d * 10))
+        if k > .04: S.stroke([(a, b, .5 + .5 * math.sin(j * .7 + i) ** 2) for j, (a, b) in enumerate(Q[::2])], 5.5 - .25 * i, 1.0 * k, dry=(.05, .55), taper=(.01, .2), pig=GOLD, wet=.4, seed=40 + i)
+    for x, y in ((-40, ys[2] - 3), (-22, ys[2] - 3)):   # three stooks, to say how big it is
+        S.stroke([(x, y + 1, 1), (x + 1, y - 9, .5), (x + 2, y - 15, .15)], 7, 1.1, dry=(0, .3), pig=EARTH, seed=int(x))
 @giant(2, 'tree', 3700, 900, 620)
 def tree(S):
     # a camphor older than the road: the crown is one flat cloud of dark, the trunk is as wide as a house
@@ -85,7 +91,7 @@ def tree(S):
 
 # ---------- 3: the first gate, the mountain of gates ----------
 VRED = mixp(VERM, INK, .10); VDK = mixp(VERM, INK, .34)
-@giant(3, 'gate', 700, 1100, 640)
+@giant(3, 'gate', 700, 1100, 640, f=.44)   # nearer than the mountain, so it has left the page before the mountain comes
 def gate(S):
     # two posts and the underside of a beam: that is all of it that fits
     for x, w, l, D in ((-268, 86, 26, .95), (300, 86, -26, .95)):
@@ -109,17 +115,23 @@ def peak(S):
 
 # ---------- 4: the mountain, the notch ----------
 ICE = mixp(INDIGO, INK, .34); BLU = mixp(INDIGO, INK, .52)
+def shade(S, poly, D, pig, y0, y1, seed, blur=5., rough=3.):
+    """a plane in shadow with no cut edge: the wash is let run into the wet of the tone under it"""
+    m = S.mask(poly, rough=rough, cell=40, seed=seed, blur=blur); S.wash((m * ramp(S, y0, y1, 1.1)).astype(np.float32), D, pig, edge=0, gran=.16, cloud=.3, cell=170, seed=seed + 3); return m
 @giant(4, 'mountain', 1500, 1160, 620)
 def mountain4(S):
-    e = [(-580, 20), (-460, -76), (-350, -170), (-250, -262), (-172, -352), (-104, -444), (-60, -486), (-20, -548), (4, -560)]; r = [(26, -540), (62, -470), (124, -396), (190, -300), (290, -204), (410, -110), (580, 0)]
-    tone(S, e + r, .30, ICE, -440, -84, 3, 40, 3); rd = [(4, -560), (18, -500), (-16, -440), (30, -372), (-20, -300), (34, -220), (-10, -130), (30, 0)]; tone(S, rd + r[::-1], .92, BLU, -440, -90, 5, 36, 4, cover=0)
-    for P, D in (([(-104, -444), (-88, -380), (-128, -310), (-96, -240), (-150, -170), (-200, -170), (-168, -250), (-190, -310)], .5), ([(-250, -262), (-230, -200), (-270, -140), (-330, -140), (-300, -200)], .42)): tone(S, P, D, BLU, -420, -120, 5, 30, int(D * 100), cover=0)
+    # one cone. The light is on its left; the right side is one plane of shadow that begins at a single ridge; snow lies in three long runs
+    e = curve((-580, 20), (-440, -84), (-320, -196), (-214, -310), (-128, -420), (-58, -506), (-14, -552), (6, -562)); r = curve((6, -562), (30, -540), (78, -462), (150, -366), (236, -262), (340, -160), (460, -70), (580, 0))
+    tone(S, e + r, .26, ICE, -440, -84, 1.6, 60, 3); rd = curve((6, -562), (16, -500), (2, -430), (26, -350), (8, -270), (34, -180), (24, -90), (40, 0))
+    shade(S, rd + r[::-1], .78, BLU, -450, -96, 4, blur=3.5); shade(S, curve((6, -562), (40, -520), (60, -440), (110, -360), (150, -260)) + r[::-1][6:], .34, BLU, -470, -180, 9, blur=9)
+    for P, D in ((curve((-128, -420), (-150, -350), (-140, -290), (-176, -220), (-190, -160)) + curve((-250, -160), (-222, -230), (-200, -300), (-196, -370)), .26), (curve((-320, -196), (-330, -150), (-360, -110)) + curve((-420, -110), (-380, -160)), .14)): shade(S, P, D * .7, BLU, -440, -120, int(D * 100), blur=10)
+    for i, L in enumerate(([(4, -556, .5), (-8, -500, 1), (-2, -430, .8), (-18, -360, .5), (-10, -300, .15)], [(-40, -520, .4), (-62, -460, .9), (-56, -400, .5), (-74, -350, .12)], [(20, -536, .4), (44, -470, .8), (40, -410, .3)])): reserve(S, L, 13 - 3 * i, 7 + i, .8)
 @giant(4, 'notch', 4950, 1100, 640)
 def notch(S):
     # two walls, and the moon in the cut between them
     for P, Q, sd in (([(-560, -650), (-196, -650), (-214, -560), (-170, -480), (-196, -396), (-150, -300), (-172, -220), (-140, -120), (-150, 30), (-560, 30)], [(-196, -650), (-214, -560), (-170, -480), (-196, -396), (-150, -300), (-172, -220), (-140, -120), (-150, 30), (-262, 30), (-250, -130), (-286, -240), (-250, -340), (-300, -430), (-268, -540), (-300, -650)], 3),
                      ([(560, -650), (300, -650), (262, -570), (276, -470), (214, -400), (222, -300), (176, -230), (190, -130), (170, 30), (560, 30)], [(560, -650), (430, -650), (400, -520), (420, -420), (360, -330), (384, -220), (330, -120), (340, 30), (560, 30)], 5)):
-        tone(S, P, .46, ICE, -400, -90, 5, 40, sd); tone(S, Q, .78, BLU, -400, -100, 6, 34, sd + 1, cover=0); R = RNG(sd); a, b = min(p[0] for p in P), max(p[0] for p in P)
+        tone(S, P, .46, ICE, -400, -90, 2.5, 60, sd); shade(S, Q, .70, BLU, -410, -100, sd + 1, blur=5, rough=2.5); R = RNG(sd); a, b = min(p[0] for p in P), max(p[0] for p in P)
 
 # ---------- 5: the rampart, the keep ----------
 ASH = mixp(INK, ROSE, .18); PLUM = mixp(INK, ROSE, .32)
@@ -164,6 +176,14 @@ if __name__ == '__main__':
     if '-n' not in sys.argv:
         with Pool(4) as p: [print(m, flush=True) for m in p.imap_unordered(one, P)]
     L = [np.load(f"{CACHE}/g{g['ch']}-{g['name']}.npy") for g in GI]; T = []; tot = 0
+    if '-o' in sys.argv:   # only the ones named: their two pictures and their line in the list, everything else as it lies
+        M = json.load(open(MAN))
+        for g, im in zip(GI, L):
+            if g['name'] not in only: continue
+            a = im[..., 3]; ys, xs = np.where(a.max(1) > 2)[0], np.where(a.max(0) > 2)[0]; y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1; t = im[y0:y1, x0:x1]; nm = f"g_{g['name']}"
+            for half in (0, 1): I = t if not half else cv2.resize(t, ((t.shape[1] + 1) // 2, (t.shape[0] + 1) // 2), interpolation=cv2.INTER_AREA); p = f"{OUT}/c{g['ch']}-{nm}{'-h' if half else ''}.webp"; Image.fromarray(I).save(p, 'WEBP', quality=int(os.environ.get('GQ', 72)), alpha_quality=int(os.environ.get('GA', 95)), method=6); half or print(nm, os.path.getsize(p) // 1024, 'KB')
+            row = [nm, g['at'], g['f'], round(-g['w'] / 2 + x0 / S_, 1), round(-g['h'] + y0 / S_, 1), round((x1 - x0) / S_, 1), round((y1 - y0) / S_, 1)]; G = M[str(g['ch'])]['giants']; M[str(g['ch'])]['giants'] = [row if q[0] == nm else q for q in G] if any(q[0] == nm for q in G) else G + [row]
+        json.dump(M, open(MAN, 'w'), separators=(',', ':'), ensure_ascii=False)
     if '-p' in sys.argv:
         M = json.load(open(MAN)); [M[str(c)].__setitem__('giants', []) for c in range(1, 6)]
         for f in os.listdir(OUT):
