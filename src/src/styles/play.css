@@ -505,6 +505,7 @@
 .rl-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; font: 500 1.02rem / 1 var(--f-display); color: #cfd0d8; }
 .rl-key li { display: flex; align-items: center; gap: 7px; white-space: nowrap; } .rl-key b { color: #f3f1ea; font-variant-numeric: tabular-nums; } .rl-key li.done b { color: var(--signal); }
 .rl-key svg { width: 22px; height: 22px; flex: none; } .rl-key i { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(120deg, var(--a) 58%, var(--b) 58%); opacity: .45; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); } .rl-key li.done i { opacity: 1; box-shadow: 0 0 0 2px var(--signal); }
+@media (max-width: 520px) { .rl-key__safe { display: none; } } /* upright, a fourth line would come out of the map */
 .rl-mark--file circle { fill: #14161f; } .rl-map.rl-mark--file path { stroke: var(--signal); }
 .rl-world footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .rl-world footer p { margin: 0 auto 0 0; display: grid; gap: 4px; font-family: var(--f-display); min-width: 0; } .rl-world footer b { font-size: 1.4rem; line-height: 1; } .rl-world footer span { font-size: 1.02rem; font-weight: 500; color: #cfd0d8; }

@@ -121,7 +121,7 @@ export function WorldMap({ you, duel, pick: first, diary, files, metric, go, onG
       </svg>
       <ul className="rl-key">
         {list.map((g) => { const P = g.lock && paintOf(g.lock); return <li key={g.id} className={g.done ? 'done' : ''} title={P && `${g.done ? 'You have' : 'Pays'} the ${P.name} paint. ${P.how}`}>{g.kind ? <Glyph kind={g.kind} /> : null}<span>{g.name} <b>{g.n}/{g.of}</b></span>{P && <i style={{ '--a': P.body, '--b': P.stripe }} aria-label={`${P.name} paint`} />}</li>; })}
-        <li><Glyph kind="garage" /><span>Garage</span></li><li><Glyph kind="photo" /><span>Lookout</span></li>
+        <li><Glyph kind="garage" /><span>Garage</span></li><li><Glyph kind="photo" /><span>Lookout</span></li><li className="rl-key__safe"><Glyph kind="safe" /><span>Safe house</span></li>
       </ul>
       <footer>
         <p role="status">{race ? <><b>{race.name}</b><span>{about(race)}</span></> : mark ? <><b>{title(mark.name)}</b><span>{ROAM.kinds[mark.kind]}{best ? `. ${best}` : ''}</span></> : duel && !pick ? <><b>{duel.name}</b><span>{about(duel)}</span></> : P ? <><b>{district(P.name)}</b><span>{placeName(pick.map)}</span></> : <><b>Pick a road</b><span>Start anywhere, facing either way</span></>}</p>
