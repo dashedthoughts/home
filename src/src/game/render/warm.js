@@ -1,8 +1,11 @@
 // Shaders are built by the graphics card in its own time, and on Windows that is long. So: every shader is handed over early, many at once, and
-// a thing is not drawn before its shader is there. Nobody ever waits for one, not at the start and not in the middle of a drive.
+// a thing is not drawn before its shader and all of its points are there (dock.js). Nobody ever waits for one, not at the start and not in a drive.
 // The gate is the object's layer mask: 0 = not yet. visible stays what the world says it is, and the children of a hidden thing are still drawn.
+// What a drive wants first is said with wish(list): its shaders and its points go before everything else. After that, near things go before far ones.
+// If a shader is late all the same, something plain in the same colours stands in for the thing (plain.js), so that a street never has a hole in it.
 import * as THREE from 'three';
-import { upload, matsOf, texturesOf } from './place.js';
+import { dockOf, matsOf, texturesOf, soon } from './dock.js';
+import { plainFor } from './plain.js';
 
 const only = (o) => ({ traverse: (f) => f(o), traverseVisible() {} }); // three.js wants a scene: this is one with a single thing on it
 /** the same shaders again and again: ask for those of a city while it is still being laid. Call it with whatever stands so far */
@@ -13,61 +16,105 @@ export function sendEarly(renderer) {
 
 const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+const NEAR = 170; // metres. Nearer than this nothing may be missing: it goes before everything else
 
 export function createWarm(renderer, scene, camera) {
-  const kinds = new Map(), of = new WeakMap(), props = renderer.properties, stage = new THREE.Scene(), lens = camera.clone(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(); stage.matrixWorldAutoUpdate = false;
-  let eager = false, rt = null, waiting = [], touching = null; const touched = new WeakSet(), fetched = new WeakSet();
+  const kinds = new Map(), recs = new WeakMap(), props = renderer.properties, stage = new THREE.Scene(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dock = dockOf(renderer); stage.matrixWorldAutoUpdate = false;
+  let fresh = false, eager = false, waiting = [], stand = false, turn = 0;
+  const late = new Set(), wishes = new Map(), eye = { x: 0, z: 0, dx: 0, dz: 0, lens: false }; // late: not across yet. eye: where the drive is, or will be. lens: it is where the camera is, so what it sees counts as near
   const NAME = (o, m) => `${m.id}|${o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0}|${o.isPoints ? 1 : 0}`; // what makes the same material need another shader
-  function meet(o) {
-    const m = o.material; if (of.get(o) === m) return; of.set(o, m); let ok = true;
-    for (const x of matsOf(o)) { const n = NAME(o, x); let k = kinds.get(n); if (!k) { kinds.set(n, (k = { m: x, o, state: 0, prog: null, held: [] })); if (eager || o.userData.now) send([k]); } if (k.state < 2) { ok = false; k.held.push(o); } }
-    o.layers.mask = ok ? 1 : 0;
+  const kindOf = (o, m) => { const n = NAME(o, m); let k = kinds.get(n); if (!k) kinds.set(n, (k = { m, o, state: 0, prog: null, held: [], put: false })); return k; };
+  const plain = plainFor((m, o) => { const k = kindOf(o, m); if (!k.state) send([k]); return k.state === 2; }); // the plain ones are shaders too, small ones
+  /** may it be drawn, and with what? */
+  function gate(o, r = recs.get(o)) {
+    const ok = r.k.every((k) => k.state === 2), here = r.on || o.userData.now, p = !ok && here && stand ? plain(o, r.m) : null;
+    if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? 1 : 0; return o.layers.mask;
   }
-  const meetAll = () => scene.traverse((o) => { if (drawn(o)) meet(o); });
+  function meet(o) {
+    const was = recs.get(o), m = was?.p && was.p === o.material ? was.m : o.material, r = { m, g: o.geometry, k: matsOf(o).map((x) => kindOf(o, x)), p: null, on: false }; if (o.userData.real) { o.userData.real = undefined; o.material = m; } recs.set(o, r); r.on = dock.has(o); if (!r.on) { late.add(o); fresh = true; }
+    for (const k of r.k) if (k.state < 2) { k.held.push(o); if (!k.state && (eager || o.userData.now)) send([k]); }
+    gate(o, r);
+  }
+  let round = 0, art = null;
+  function walk(o, all) { if (!all && !o.visible) return; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i], all); }
+  const meetAll = () => walk(scene, true);
   /** hand these to the card. No waiting: three.js would only ask how it went, and that is what costs */
   function send(list) {
     for (const k of list) { if (k.state) continue; k.state = 1; const one = k.o.material; k.o.material = k.m; renderer.compile(only(k.o), camera, k.o.userData.post ? stage : scene); k.o.material = one; k.prog = props.get(k.m).currentProgram; waiting.push(k); }
-    settle();
   }
-  function settle() {
-    if (!waiting.length) return true;
-    waiting = waiting.filter((k) => { if (!k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); k.state = 2; for (const o of k.held) if (matsOf(o).every((m) => (kinds.get(NAME(o, m))?.state ?? 0) === 2)) o.layers.mask = 1; k.held = []; k.o = k.m = null; return false; });
+  /** which of them are ready? ms: asking a new shader what it wants to be told takes a moment each, so in a drive only a few are opened in one frame */
+  function settle(ms = Infinity) {
+    if (!waiting.length) return true; const t0 = performance.now();
+    waiting = waiting.filter((k) => { if (k.prog.program) { if (performance.now() - t0 > ms || !k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
     return !waiting.length;
   }
-  const rest = () => { const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };
+  let plains = null; /* the plain ones are built after the start of the drive and before everything else */
+  const rest = () => { if (!plains) { plains = true; for (const [m, many] of plain.all()) { const o = many ? new THREE.InstancedMesh(quad, m, 1) : new THREE.Mesh(quad, m); kindOf(o, m); } } const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };
   /** what the lens sees as things stand */
   function inView(wide) { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, camera); /* the city hides what is far as the picture begins (blocks.js) */
-    pv.copy(camera.projectionMatrix); pv.elements[0] *= wide; pv.elements[5] *= wide; frustum.setFromProjectionMatrix(pv.multiply(camera.matrixWorldInverse)); const l = []; // wide < 1: a wider lens than the real one, for the page may still move the car aside
-    scene.traverse((o) => { if (drawn(o) && shown(o) && (!o.frustumCulled || frustum.intersectsObject(o))) l.push(o); }); return l;
+    lookFrom(wide); const l = [];
+    scene.traverse((o) => { if (drawn(o) && !(o.isInstancedMesh && !o.count) && shown(o) && (!o.frustumCulled || frustum.intersectsObject(o))) l.push(o); }); return l;
   }
-  /** one triangle of a thing is drawn where nobody sees it: all its points and its drawing reach the card, and the driver finishes its own part of the shader */
+  const lookFrom = (wide) => { pv.copy(camera.projectionMatrix); pv.elements[0] *= wide; pv.elements[5] *= wide; frustum.setFromProjectionMatrix(pv.multiply(camera.matrixWorldInverse)); }; // wide < 1: a wider lens than the real one, for the page may still move the car aside
   const here = (o) => { while (o.parent) o = o.parent; return o === scene; }; // a map that is left behind takes its things along
-  function touch(o) {
-    if (touched.has(o) || !o.geometry || !here(o)) return false; touched.add(o); const was = [o.children, o.visible, o.frustumCulled, o.layers.mask], t = renderer.getRenderTarget(), r = o.geometry.drawRange, part = [r.start, r.count], many = o.count; rt ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-    o.children = []; o.visible = true; o.frustumCulled = false; o.layers.mask = 1; stage.children = [o]; o.geometry.setDrawRange(0, 3); if (o.isInstancedMesh) o.count = Math.min(1, many); renderer.setRenderTarget(rt); try { renderer.render(stage, lens); } finally { renderer.setRenderTarget(t); stage.children = []; o.geometry.setDrawRange(...part); if (o.isInstancedMesh) o.count = many; [o.children, o.visible, o.frustumCulled, o.layers.mask] = was; } return true;
+
+  // ---- handing over
+  let line = [], lined = -1e9, cur = null; const owed = []; // owed: across in a plain one's hands. Its own shader still wants its first, unseen triangle
+  /** where it is in the world: many of one kind stand somewhere else than the one they are copies of */
+  const around = (o) => { const G = o.geometry; if (o.boundingSphere === null && o.count) o.computeBoundingSphere(); if (!o.boundingSphere && !G.boundingSphere) G.computeBoundingSphere(); return ball.copy(o.boundingSphere || G.boundingSphere).applyMatrix4(o.matrixWorld); };
+  const far = (o) => { if (o.userData.due) return o.userData.due(eye); /* it knows best when it is wanted (blocks.js) */ if (!o.frustumCulled) return 45; around(o); return soon(ball.center.x, ball.center.z, ball.radius, eye); }, big = (o) => (o.frustumCulled ? 1 + ball.radius / 150 : 1); // a whole block of towers is missed from further away than a lamp post
+  /** a material this thing can be handed over with: its own, or the plain one while that is still being built */
+  const vessel = (o, r) => (r.k.every((k) => k.state === 2) ? r.m : plain(o, r.m, true));
+  function pick(wished) {
+    const now = performance.now(); if (now - lined > 500 || !line.length) { lined = now; line = []; if (eye.lens) lookFrom(0.85); for (const o of late) line.push([wishes.has(o) ? wishes.get(o) - 1e6 : (far(o) / big(o)) * (eye.lens && o.frustumCulled && frustum.intersectsObject(o) && shown(o) ? 0.2 : 1), o]); line.sort((a, b) => b[0] - a[0]); }
+    for (let i = line.length - 1; i >= 0; i--) { const [d, o] = line[i], r = recs.get(o); if (!late.has(o) || !r) { line.splice(i, 1); continue; } if (!here(o)) { late.delete(o); line.splice(i, 1); continue; } if (wished && d > -1e5) return null; const m = vessel(o, r); if (!m) continue; line.splice(i, 1); return [o, r, m]; }
+    return null;
   }
-  const open = (o) => matsOf(o).every((m) => kinds.get(NAME(o, m))?.state === 2);
-  /** first the drawings, in strips, then everything that has its shader, one after another. Says true when all of it is there */
-  function* hand(list) {
-    for (const o of list) if (here(o)) for (const m of matsOf(o)) for (const t of texturesOf(m)) if (!fetched.has(t) && t.image && t.version > 0) { fetched.add(t); yield* upload(renderer, t); yield; }
-    yield 'things';
-    for (const o of list) if (open(o) && touch(o)) yield;
+  const across = (o, r) => { late.delete(o); if (recs.get(o) !== r) return; r.on = true; if (r.k.some((k) => !k.put)) owed.push([o, r]); gate(o, r); };
+  /** next piece of the thing in hand, or of the next one in line. False when there is nothing to do */
+  function piece(wished) {
+    for (let i = 0; !cur && i < owed.length; i++) { const [o, r] = owed[i], done = r.k.every((k) => k.put); if (!done && !r.k.every((k) => k.state === 2)) continue; owed.splice(i--, 1); if (done || !here(o)) continue; dock.put(o, r.m); for (const k of r.k) k.put = true; return true; }
+    if (!cur) { const p = pick(wished); if (!p) return false; const [o, r, m] = p; if (dock.has(o) && r.k.every((k) => k.put || k.state < 2)) { across(o, r); return true; } cur = { o, r, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; }
+    if (cur.g.next().done) { const { o, r } = cur; cur = null; if (here(o)) across(o, r); else late.delete(o); } return true;
   }
-  const pictures = (g, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { const r = g.next(); if (r.done || r.value === 'things') return true; } return false; };
-  const spare = (g, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) if (g.next().done) return true; return false; };
+  /** what the lens sees near by and is not across goes before everything else, the nearest first, as far as this frame's bytes reach */
+  let from = 0; const rush = [];
+  function urgent(bytes) {
+    from = dock.sent; if (!late.size || (!cur?.now && !fresh && turn++ % 2)) return; fresh = false; lookFrom(1); const p = camera.position; rush.length = 0;
+    for (const o of late) { if (o.isInstancedMesh && !o.count) continue; if (!o.visible || (o.frustumCulled && !frustum.intersectsObject(o)) || !shown(o)) continue; let d = 0; if (o.frustumCulled) { around(o); d = ball.center.distanceTo(p) - ball.radius; if (d > NEAR) continue; } if (here(o)) rush.push([d, o]); }
+    if (!rush.length) return; rush.sort((a, b) => b[0] - a[0]);
+    while (dock.sent - from < bytes) { if (cur) { piece(); continue; } const o = rush.pop()?.[1]; if (!o) break; const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) continue; if (dock.has(o) && r.k.every((k) => k.put || k.state < 2)) { across(o, r); continue; } cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; }
+  }
   /** materials that hang on no object: the passes of post.js */
-  const passes = (list) => list.map((m) => { const o = new THREE.Mesh(quad, m), n = NAME(o, m); o.userData.post = true; if (!kinds.has(n)) kinds.set(n, { m, o, state: 0, prog: null, held: [] }); return kinds.get(n); }), quad = new THREE.PlaneGeometry(2, 2);
+  const passes = (list) => list.map((m) => { const o = new THREE.Mesh(quad, m); o.userData.post = true; return kindOf(o, m); }), quad = new THREE.PlaneGeometry(2, 2);
+  const want = (list) => { const l = new Set(); for (const o of list) { if (!recs.has(o)) meet(o); for (const k of recs.get(o).k) l.add(k); } send([...l]); };
   return {
-    /** the shaders of the first picture. extra = passes */
-    first(extra = []) { meetAll(); const see = inView(0.62), want = new Set(passes(extra)); for (const o of see) for (const m of matsOf(o)) want.add(kinds.get(NAME(o, m))); send([...want]); return inView(0.9); },
-    settle, hand, spare, pictures, left: () => rest().length + waiting.length,
-    /** everything else, a few at a time and only when the last few are done. all = no more patience */
-    more(all) { if (settle() || all) { const r = rest(); if (r.length) send(all ? r : r.slice(0, 4)); else if (!waiting.length) eager = true; } return eager; },
-    /** before every picture: whoever is new on the scene */
-    look() { meetAll(); settle(); },
-    /** what is not on the card yet, handed over a little at a time while there is time */
-    idle(ms) { if (!touching) { const l = []; scene.traverse((o) => { if (drawn(o) && !touched.has(o)) l.push(o); }); touching = hand(l); } const done = spare(touching, ms); if (done) touching = null; return done; },
-    counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length }),
-    dispose() { rt?.dispose(); quad.dispose(); kinds.clear(); },
+    /** the shaders of the first picture. extra = passes. What it sees is wished for */
+    first(extra = []) { meetAll(); send(passes(extra)); const see = inView(0.62); want(see); this.wish(inView(0.97)); },
+    settle, left: () => rest().length + waiting.length,
+    /** what the lens sees from here, for a wish. wide: see inView */
+    view(wide = 0.75) { meetAll(); return inView(wide); },
+    /** these before all others, in this order. more: after what was wished for before */
+    wish(list, more = false) { if (!more) wishes.clear(); for (const o of list) if (!wishes.has(o)) wishes.set(o, wishes.size); want(list); lined = -1e9; },
+    /** is everything wished for there? plainly: a plain thing in its place will do */
+    have(plainly = stand) { for (const o of wishes.keys()) { const r = recs.get(o); if (!r || (!r.on && late.has(o)) || (!plainly && r.k.some((k) => k.state < 2))) return false; } return true; },
+    /** plain things may stand in from now on */
+    standIn(on) { if (stand === on) return; stand = on; for (const k of kinds.values()) for (const o of k.held) if (recs.get(o)) gate(o); },
+    at(x, z, dx = 0, dz = 0, lens = true) { eye.x = x; eye.z = z; eye.dx = dx; eye.dz = dz; eye.lens = lens; },
+    /** new passes take over the shaders of the old ones. To be called before those are thrown away: a shader nobody holds is gone, and building it again stops the picture */
+    keep(list) { send(passes(list)); },
+    sent: () => dock.sent, pieces: (n) => dock.size(n),
+    /** is everything across that stands nearer than so many metres? */
+    round(metres) { for (const o of late) if (here(o) && far(o) < metres) return false; return true; },
+    /** hand things over until so many bytes or milliseconds are gone. wished: only what was wished for. since: what look() has handed over in this frame counts too. True when there is nothing left to hand over */
+    ship(bytes, ms, wished = false, since = false) { const t0 = performance.now(), b = since ? from : dock.sent; if (dock.sent - b >= bytes) return false; while (dock.sent - b < bytes && performance.now() - t0 < ms) if (!piece(wished)) return wished || !late.size; return false; },
+    /** the way of the very first picture, which nobody sees being made: only the drawings go over beforehand, big ones first of all. The points go with the picture itself, that is quickest. True when it can be made */
+    drawings(ms) { const t0 = performance.now(); art ||= (function* () { for (const o of wishes.keys()) for (const m of matsOf(o)) for (const t of texturesOf(m)) yield* dock.picture(t); })(); while (performance.now() - t0 < ms) if (art.next().done) { for (const o of wishes.keys()) { const r = recs.get(o); dock.trust(o); for (const k of r.k) if (k.state === 2) k.put = true; across(o, r); } return true; } return false; },
+    /** the shaders of everything else, a few milliseconds at a time, never more than some in the card's hands. all = no more patience. True when all of them are built */
+    more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
+    /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
+    look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); urgent(bytes); },
+    counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size }),
+    dispose() { quad.dispose(); dock.dispose(); kinds.clear(); late.clear(); wishes.clear(); },
   };
 }

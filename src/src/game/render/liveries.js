@@ -83,7 +83,7 @@ function head(P, M, D) {
   // three small feathers that stand up off the outer corner of the eye
   const tufts = (c, x, y, s, a, b) => { if (!D.tuft) return; for (let i = 2; i >= 0; i--) { const t = 0.3 + i * 0.46, g = t + 0.12, l = 0.085 + 0.022 * i, X = x + s * Math.cos(t) * (a + 0.02), Y = y + Math.sin(t) * (b + 0.02), dx = s * Math.cos(g), dy = Math.sin(g), at = (u, v) => [X + dx * l * u - dy * l * v, Y + dy * l * u + dx * l * v]; c.beginPath(); c.moveTo(...at(-0.15, -0.16)); c.quadraticCurveTo(...at(0.55, -0.36), ...at(1.1, 0.04)); c.quadraticCurveTo(...at(0.5, 0.34), ...at(-0.15, 0.16)); c.closePath(); c.fillStyle = D.tuft; c.fill(); c.strokeStyle = D.dark; c.lineWidth = 0.009; c.stroke(); } };
   P.front((c) => {
-    c.fillStyle = D.chin; c.fillRect(-2, -1, 4, 1 + yb + (yt - yb) * 0.2); jaws(c, -xj - 0.12, xj + 0.12, lipF, lowF, D.teethF, false);
+    c.fillStyle = D.chin; c.fillRect(-2, -1, 4, 1 + yb + (yt - yb) * 0.2); { const w = Math.max(xj + 0.12, 0.98), n = Math.round((D.teethF * w) / (xj + 0.12) / 2 - 0.5) * 2 + 1; jaws(c, -w, w, lipF, lowF, n, false); } // as wide as any corner may be: a round nose looks forward further out than a square one
     for (const s of [-1, 1]) { oval(c, s * 0.15, yt - 0.03, 0.05, 0.022, D.dark, s * 0.35); eye(c, s * lx, ly + dy, E[0], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(s * (lx - E[0] * 1.35), ly + dy + E[1] * 0.55); c.quadraticCurveTo(s * lx, ly + dy + E[1] * 1.5, s * (lx + E[0] * 1.5), ly + dy + E[1] * 1.75); c.stroke(); }); tufts(c, s * lx, ly + dy, s, E[0], E[1]); }
   });
   P.side((c) => {

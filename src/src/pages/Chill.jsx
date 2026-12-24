@@ -199,7 +199,7 @@ function Analog({ t }) {
 
 // ---------------------------------------------------------------- drive controls: scene + speed
 const SCENES = [['outrun', 'Outrun'], ['tokyo', 'Midnight Tokyo'], ['dusk', 'Dusk'], ['midnight', 'Neon Blue'], ['dawn', 'Dawn']];
-function Drive({ engine, asleep, wake, dim, setDim, vibe, setVibe }) {
+function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe }) {
   const [scene, setScene] = useState(load('chillScene', 'outrun'));
   const [speed, setSpeed] = useState(load('chillSpeed', 0.8));
   useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine]);
@@ -216,6 +216,7 @@ function Drive({ engine, asleep, wake, dim, setDim, vibe, setVibe }) {
       </label>
       <label className="ch-rng"><span>Cruise</span><input type="range" min="0.25" max="1.3" step="0.05" value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Cruising speed" /><b>{Math.round(speed * 252)}</b></label>
       <label className="ch-rng"><span>Dim</span><input type="range" min="0" max="0.75" step="0.05" value={dim} onChange={(e) => { setDim(+e.target.value); save('chillDim', +e.target.value); }} aria-label="Dim the screen" /></label>
+      {waiting && <span className="ch-wait" role="status">Starting the drive</span>}
       {asleep && <button type="button" className="ch-vibe" onClick={wake}>Start the drive</button>}
       <button type="button" className="ch-vibe" aria-pressed={vibe} onClick={() => setVibe((v) => !v)}>{vibe ? 'Show' : 'Vibe'} <kbd>H</kbd></button>
     </div>
@@ -235,8 +236,8 @@ function Notes() {
   );
 }
 
-// ---------------------------------------------------------------- music: any YouTube link; Roadgame by default. YouTube is not touched before somebody presses play
-const DEFAULT_SONG = { v: 'N8ZAx_OvKpM', title: 'Roadgame', by: 'Kavinsky' };
+// ---------------------------------------------------------------- music: any YouTube link; Superhero by default. YouTube is not touched before somebody presses play
+const DEFAULT_SONG = { v: 'BZlgYDu1PTs', title: 'Superhero', by: 'Metro Boomin, Future and Chris Brown' };
 const OLD = 'MV_3Dpw-BRY'; // the default before this one: its owner does not let other sites play it
 const parseYT = (str) => {
   const list = String(str).match(/[?&]list=([\w-]+)/);
@@ -271,7 +272,7 @@ function Music() {
       <form className="ch-pick" onSubmit={pick}>
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste a YouTube video, playlist or Mix" aria-label="YouTube link" />
         <button type="submit" className="ch-btn">LOAD</button>
-        {(song.v !== DEFAULT_SONG.v || song.list) && <button type="button" className="ch-btn" title="Back to Roadgame" aria-label="Back to Roadgame" onClick={() => { setSong(DEFAULT_SONG); save('song2', DEFAULT_SONG); }}>↺</button>}
+        {(song.v !== DEFAULT_SONG.v || song.list) && <button type="button" className="ch-btn" title="Back to Superhero" aria-label="Back to Superhero" onClick={() => { setSong(DEFAULT_SONG); save('song2', DEFAULT_SONG); }}>↺</button>}
       </form>
     </section>
   );
@@ -304,6 +305,8 @@ export default function Chill() {
   const [now, setNow] = useState(new Date());
   const [rain, setRain] = useState(false);
   const [asleep, setAsleep] = useState(false); // a data saver or a small machine keeps the still picture until asked
+  const [waiting, setWaiting] = useState(true);
+  const [still] = useState(() => `${['outrun', 'dusk', 'dawn'].includes(load('chillScene', 'outrun')) ? 'outrun' : 'tokyo'}-${load('chillRide', 'wedge') === 'bike' ? 'bike' : 'car'}`); // the picture that waits for the drive: the ride and the light you left it with
   const [dim, setDim] = useState(load('chillDim', 0.2));
   const [vibe, setVibe] = useState(false);
   const [shown, setShown] = useState(() => load('chillShown', { timer: true, search: true, music: true, notes: true }));
@@ -353,9 +356,10 @@ export default function Chill() {
         mode="attract"
         lockTime
         polite
+        eager
         autoPause
-        className="chill__bg"
-        onState={(s) => setAsleep(s === 'still')}
+        className={`chill__bg chill__bg--${still}`}
+        onState={(s) => { setAsleep(s === 'still'); setWaiting(s === 'loading'); }}
         config={{ time: load('chillScene', 'outrun'), cruise: load('chillSpeed', 0.8), weather: rain ? 'rain' : 'clear', difficulty: 'chill', effects: 'full', signs: 'tokyo', car: load('chillRide', 'wedge') }}
         label="Ambient backdrop: a car on autopilot down a sunset highway"
       />
@@ -391,7 +395,7 @@ export default function Chill() {
       </aside>
 
       <div className="ch-bottom">
-        <Drive engine={engine} asleep={asleep} wake={() => canvas.current?.wake()} dim={dim} setDim={setDim} vibe={vibe} setVibe={setVibe} />
+        <Drive engine={engine} asleep={asleep} waiting={waiting} wake={() => canvas.current?.wake()} dim={dim} setDim={setDim} vibe={vibe} setVibe={setVibe} />
         <nav className="ch-dock" aria-label="Show or hide tools">
           {[['timer', '◷', 'Timer'], ['search', '⌕', 'Search'], ['music', '♪', 'Music'], ['notes', '✎', 'Notes']].map(([k, g, n]) => (
             <button key={k} type="button" aria-pressed={!!shown[k]} className={shown[k] ? 'on' : ''} onClick={() => toggle(k)} title={`${shown[k] ? 'Hide' : 'Show'} ${n}`}>

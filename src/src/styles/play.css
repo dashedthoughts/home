@@ -224,14 +224,15 @@
 .rl-cars button:hover { background: rgba(255, 255, 255, .14); }
 .rl-cars b { display: block; font-size: 1.08rem; line-height: 1.05; }
 .rl-cars button[aria-checked='true'] { background: #f3f1ea; color: #0d0d0d; }
-.rl-about { display: grid; grid-template-columns: 1fr 176px; gap: 18px; align-items: start; }
-.rl-about p b { display: block; color: #f3f1ea; } .rl-about p { margin: 0; font-size: .98rem; line-height: 1.4; color: #dcdad2; }
-.rl-about dl { margin: 0; display: grid; gap: 5px; }
-.rl-about dl div { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
+.rl-about { display: grid; grid-template-columns: 1fr 212px; gap: 5px 18px; align-items: start; font-size: .98rem; line-height: 1.35; color: #dcdad2; }
+.rl-about p b { grid-column: 1 / -1; color: #f3f1ea; } /* its kind and its figures on one line over both columns */ .rl-about p i { font-style: normal; font-weight: 400; opacity: .72; margin-left: .7em; white-space: nowrap; } .rl-about p { display: contents; }
+.rl-about dl { margin: 4px 0 0; display: grid; gap: 5px; }
+.rl-about dl span { font: 600 .84rem / 1 var(--f-display); text-align: right; opacity: .85; font-variant-numeric: tabular-nums; }
+.rl-about dl div { display: grid; grid-template-columns: 56px 1fr 62px; align-items: center; gap: 8px; }
 .rl-about dt { font: 600 .92rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
 .rl-about dd { margin: 0; height: 5px; border-radius: 2px; background: linear-gradient(90deg, #f3f1ea calc(var(--v) * 100%), rgba(255, 255, 255, .18) 0); }
-.rl-paints { display: flex; align-items: center; gap: 6px; }
-.rl-paints button { position: relative; flex: 0 1 26px; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.rl-paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl-paints button { position: relative; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .rl-paints [aria-checked='true'] { box-shadow: 0 0 0 3px #07080c, 0 0 0 5px #f3f1ea; }
 /* the disc is small, the place to press is not */
 .rl-paints button::before { content: ''; position: absolute; inset: -8px -3px; }
@@ -266,11 +267,13 @@
 .rl-go { display: flex; gap: 10px; }
 .rl-go .rl-btn--go { flex: 1; min-height: 58px; font-size: 1.45rem; }
 .rl-go .rl-btn { min-height: 58px; }
-.rl-loop { position: absolute; right: var(--g); bottom: var(--g); width: clamp(180px, 20vw, 330px); }
+.rl-loop { position: absolute; right: var(--g); bottom: var(--g); width: clamp(210px, 21vw, 360px); }
+.rl-plan text { font-size: 13px; stroke-width: 3px; text-anchor: middle; } .rl-plan { --w: calc(1px / var(--s, .12)); }
+.rl-plan .rl-map__case { stroke-width: calc(9.5 * var(--w)); } .rl-plan .rl-map__part { stroke-width: calc(4.4 * var(--w)); } .rl-plan .rl-map__cut { stroke-width: calc(1.8 * var(--w)); stroke-dasharray: calc(3.4 * var(--w)) calc(3.4 * var(--w)); } .rl-plan .rl-map__start { stroke-width: calc(2.6 * var(--w)); }
 .rl-loop p { margin: 12px 0 0; display: grid; gap: 2px; text-align: right; font: 500 1rem / 1.2 var(--f-display); color: #dcdad2; text-shadow: 0 1px 5px rgba(0, 0, 0, .8); }
 .rl-loop b { font-size: 1.25rem; color: #f3f1ea; }
 @media (max-height: 760px) and (min-height: 521px) { .rl-panel { gap: 10px; padding: 12px 0; } .rl-panel h1 { font-size: 3rem; } .rl-maps button { padding: 5px 12px 5px 10px; } .rl-maps .rl-map { height: 32px; } .rl-maps i, .rl-wraps p i { display: none; } .rl-go .rl-btn--go, .rl-go .rl-btn { min-height: 52px; } }
-@media (max-height: 690px) and (min-height: 521px) and (min-aspect-ratio: 9/10) { .rl-story { display: none; } }
+@media (max-height: 690px) and (min-height: 521px) { .rl-story { display: none; } .rl-panel { gap: 9px; } .rl-panel h1 { font-size: 2.7rem; } .rl-cars button { min-height: 38px; } .rl-seg button { min-height: 34px; } .rl-go .rl-btn--go, .rl-go .rl-btn { min-height: 46px; } }
 @media (max-height: 800px) { .rl-loop p { display: block; margin-top: 8px; line-height: 1.3; } .rl-loop b, .rl-loop small { display: block; } .rl-loop span + span::before { content: '. '; } } /* a low window: two lines of words, so the map stays under the car's nose */
 .rl-more { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); padding: var(--g); display: grid; align-content: start; gap: 16px; background: #08090e; overflow-y: auto; animation: rl-drawer 240ms cubic-bezier(.2, .9, .2, 1); }
 @keyframes rl-drawer { from { transform: translateX(40px); opacity: 0; } }
@@ -358,13 +361,14 @@
   .rl-panel h1 { font-size: 1.7rem; }
   .rl-story, .rl-about { display: none; }
   .rl-cars { gap: 4px; } .rl-cars button { min-height: 40px; padding: 5px 4px 5px 7px; } .rl-cars b { font-size: .95rem; }
-  .rl-paints { gap: 5px; } .rl-paints span, .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; }
+  .rl-paints { flex-wrap: nowrap; gap: 5px; padding: 0 5px; } .rl-paints button { width: auto; flex: 0 1 32px; min-width: 0; height: auto; aspect-ratio: 1; } .rl-paints > span { display: none; }
+  .rl-wraps p i { display: none; } .rl-wraps > div { gap: 5px; }
   .rl-wraps p { position: absolute; top: 9px; right: 0; width: calc(100% - 200px); margin: 0; font-size: .88rem; line-height: 1.15; text-align: right; } .rl-wraps b { margin: 0; } /* beside the name of the game: there is no line to spare below */
   .rl-stop .rl-wraps p { position: static; width: auto; margin-top: 5px; text-align: left; }
   .rl-maps { grid-template-columns: repeat(4, auto); gap: 6px; } .rl-maps button { display: block; min-height: 38px; padding: 5px 8px; text-align: center; } .rl-maps .rl-map { display: none; } .rl-maps b { font-size: .95rem; white-space: nowrap; } .rl-maps i { display: none; }
   .rl-mode { margin-top: -2px; font-size: .92rem; }
   .rl-go .rl-btn { min-height: 48px; }
-  .rl-loop { width: 128px; } .rl-loop p { display: none; } .rl-loop text { display: none; }
+  .rl-loop { display: none; }
   .rl-tl { gap: 12px; } .rl-pos b { font-size: 2.7rem; } .rl-lap { gap: 0; } .rl-lap b { font-size: 1.15rem; } .rl-lap small { display: none; }
   .rl-tr { width: 104px; } .rl-pausebtn { right: calc(var(--g) + 112px); top: 8px; } .rl-viewbtn { right: calc(var(--g) + 158px); top: 8px; }
   .rl-sign { padding: 5px 14px 5px 8px; min-width: 150px; } .rl-sign svg { width: 32px; height: 32px; } .rl-sign b { font-size: 1.15rem; } .rl-sign span { font-size: .92rem; }
@@ -473,14 +477,14 @@
 /* races: the drawing of a route, the menu, and what they add to the big map */
 .rl-map__race { stroke: var(--gate); stroke-width: 62; opacity: .9; }
 .rl-mark--race circle { fill: #0d5b45; } .rl-mini .rl-mark--race circle, .rl-sheet .rl-mark--race circle { stroke: var(--gate); }
-.rl-route { --k: 1; }
+.rl-map { --k: 1; }
 .rl-route path { vector-effect: none; }
 .rl-route__rest { stroke: #6d7390; stroke-width: calc(20px * var(--k)); opacity: .55; }
 .rl-route__case { stroke: rgba(4, 5, 9, .85); stroke-width: calc(88px * var(--k)); }
 .rl-route__road { stroke: #f3f1ea; stroke-width: calc(42px * var(--k)); }
 .rl-route__start { stroke: var(--gate); stroke-width: calc(40px * var(--k)); stroke-linecap: butt !important; }
 .rl-route__end { stroke: var(--signal); stroke-width: calc(40px * var(--k)); stroke-linecap: butt !important; }
-.rl-tr .rl-route__rest { opacity: .8; } .rl-tr > .rl-route { overflow: hidden; border-radius: 8px; } /* only this race's part of the map, or the rest is drawn over the road */
+.rl-tr .rl-route__rest { opacity: .8; } .rl-tr > .rl-map--part { overflow: hidden; border-radius: 8px; } /* only this race's part of the map, or the rest is drawn over the road */
 .rl-tr > .rl-map:not(.rl-mini) { box-sizing: border-box; width: calc(100% + 16px); max-height: 40vh; margin: -8px; padding: 8px; background: var(--glass); border-radius: 12px; } .rl--touch .rl-tr > .rl-map:not(.rl-mini) { max-height: 100px; } /* the hills are tall: on a phone the map must stay clear of the brake sign */
 .rl-world header p { margin: 0 auto 0 22px; font: 500 1.15rem / 1 var(--f-display); color: #cfd0d8; } .rl-world header p b { color: #f3f1ea; } .rl-world header p.done b { color: var(--signal); }
 .rl-races { grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 16px; }
