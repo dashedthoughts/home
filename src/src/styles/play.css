@@ -193,6 +193,9 @@
 .rl-stick { position: absolute; left: 116px; top: calc(100% - 92px); width: 148px; height: 60px; margin: -30px 0 0 -74px; border-radius: 30px; background: rgba(255, 255, 255, .12); opacity: .75; }
 .rl-touch__zone .rl-stick[style] { margin-top: -106px; }
 .rl-stick i { position: absolute; left: 48px; top: 4px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, .7); }
+/* why the tilt is off again: it stands over the stick until a thumb is on it */
+.rl-stick__note { position: absolute; left: max(var(--g), env(safe-area-inset-left, 0px)); bottom: 136px; width: max-content; max-width: 320px; margin: 0; padding: 8px 12px; background: var(--glass); border-radius: 4px; font: 600 1rem / 1.25 var(--f-display); color: #f3f1ea; }
+@media (max-aspect-ratio: 9/10) { .rl-stick__note { max-width: 188px; padding: 8px 10px; } }
 /* the phone is the wheel: how far it is turned, a thin line that fills from its middle */
 .rl--touch .game-canvas { touch-action: none; } /* without the stick's place the thumbs rest on the picture: no zoom */
 .rl-lean { --v: 0; position: absolute; left: max(calc(var(--g) + 4px), env(safe-area-inset-left, 0px)); bottom: max(calc(var(--g) + 14px), calc(env(safe-area-inset-bottom, 0px) + 10px)); width: 160px; height: 6px; border-radius: 3px; background: rgba(8, 9, 14, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); overflow: hidden; pointer-events: none; }
