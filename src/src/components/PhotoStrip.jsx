@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import useMedia from '../lib/useMedia.js';
 
 // touch screens and people who asked for less motion get a row to swipe; the rest get the slow drift
-const HELD = '(max-width: 760px), (hover: none), (prefers-reduced-motion: reduce)';
-/* global __SMALL__ */ // photos that have a small copy (tools/webp.py); a new upload shows as it is until somebody makes one
-const SMALL = typeof __SMALL__ === 'undefined' ? [] : __SMALL__;
+const HELD = '(max-width: 760px) and (orientation: portrait), (hover: none), (prefers-reduced-motion: reduce)';
+/* global __SMALL__ */ // photos that have a small copy (tools/webp.py), each with its shape, width by height; a new upload shows as it is until somebody makes one
+const SMALL = typeof __SMALL__ === 'undefined' ? {} : __SMALL__;
 const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
 
 // Reads /photos from the repo at runtime: dropping a file in that folder is all it takes.
@@ -21,7 +21,7 @@ export default function PhotoStrip() {
     // the folder listing is cached for the session (GitHub allows 60 unauthenticated calls an hour)
     const key = 'nc2:photos:' + SITE.photosRepo + '/' + SITE.photosFolder;
     const local = SITE.photosRepo === 'dashedthoughts/home'; // same site: serve from Pages' CDN, not raw GitHub
-    const show = (list) => setPhotos(list.filter((f) => IMG.test(f.name)).slice(0, 16).map((f) => ({ src: local ? `${SITE.photosFolder}/${f.name}` : f.download_url, name: f.name, small: local && SMALL.includes(f.name) ? `media/photos/${f.name}-800.webp` : null })));
+    const show = (list) => setPhotos(list.filter((f) => IMG.test(f.name)).slice(0, 16).map((f) => ({ src: local ? `${SITE.photosFolder}/${f.name}` : f.download_url, name: f.name, small: local && SMALL[f.name] ? `media/photos/${f.name}-800.webp` : null, r: SMALL[f.name] || 1.5 })));
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { /* private mode */ }
     if (Array.isArray(cached) && cached.length) { show(cached); return; }
@@ -45,10 +45,10 @@ export default function PhotoStrip() {
     <div className={`photos${held ? ' photos--held' : ''}`} onBlur={(e) => { if (!held && !open && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.scrollLeft = 0; }}>
       <div className="photos__track" style={{ '--count': items.length }}>
         {loop.map((p, i) => (
-          <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined}>
+          <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined} style={{ '--r': p?.r || 1.5 }}>
             {p ? (
               <button type="button" aria-haspopup="dialog" tabIndex={i >= items.length ? -1 : undefined} onClick={() => setOpen({ src: p.src, alt: name(p, i) })}>
-                <img src={p.small || p.src} alt={name(p, i)} loading="lazy" decoding="async" />
+                <img src={p.small || p.src} alt={name(p, i)} loading="lazy" decoding="async" onLoad={(e) => { const g = e.currentTarget; if (!p.small && g.naturalHeight) g.closest('.photo').style.setProperty('--r', g.naturalWidth / g.naturalHeight); }} />
               </button>
             ) : (
               <span className="photo__empty">

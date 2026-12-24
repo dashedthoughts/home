@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useMemo } from 'react';
+import { lazy, useEffect, useMemo } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { gameById } from '../games/registry.js';
+import GameFrame from '../components/GameFrame.jsx';
 
-// Full-screen host for one arcade game. The game owns everything inside .gamehost__stage.
+// Full-screen host for one arcade game. The game owns everything inside .gamehost__stage; what all games share is in GameFrame.
 export default function GameHost() {
   const { id } = useParams();
   const nav = useNavigate();
@@ -19,9 +20,7 @@ export default function GameHost() {
   return (
     <main id="content" className="gamehost" style={{ '--accent': g.accent }}>
       <div className="gamehost__stage">
-        <Suspense fallback={<div className="gamehost__loading"><b>{g.title}</b><span>{g.jp} · loading</span></div>}>
-          <Game onExit={() => nav('/arcade')} />
-        </Suspense>
+        <GameFrame id={id}><Game onExit={() => nav('/arcade')} /></GameFrame>
       </div>
     </main>
   );
