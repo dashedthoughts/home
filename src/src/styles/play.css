@@ -224,10 +224,11 @@
 .rl-cars button:hover { background: rgba(255, 255, 255, .14); }
 .rl-cars b { display: block; font-size: 1.08rem; line-height: 1.05; }
 .rl-cars button[aria-checked='true'] { background: #f3f1ea; color: #0d0d0d; }
-.rl-about { display: grid; grid-template-columns: 1fr 176px; gap: 18px; align-items: start; }
-.rl-about p b { display: block; color: #f3f1ea; } .rl-about p { margin: 0; font-size: .98rem; line-height: 1.4; color: #dcdad2; }
+.rl-about { display: grid; grid-template-columns: 1fr 212px; gap: 18px; align-items: start; }
+.rl-about p b { display: block; color: #f3f1ea; } .rl-about p i { font-style: normal; font-weight: 400; opacity: .72; margin-left: .7em; white-space: nowrap; } .rl-about p { margin: 0; font-size: .98rem; line-height: 1.4; color: #dcdad2; }
 .rl-about dl { margin: 0; display: grid; gap: 5px; }
-.rl-about dl div { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
+.rl-about dl span { font: 600 .84rem / 1 var(--f-display); text-align: right; opacity: .85; font-variant-numeric: tabular-nums; }
+.rl-about dl div { display: grid; grid-template-columns: 56px 1fr 62px; align-items: center; gap: 8px; }
 .rl-about dt { font: 600 .92rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
 .rl-about dd { margin: 0; height: 5px; border-radius: 2px; background: linear-gradient(90deg, #f3f1ea calc(var(--v) * 100%), rgba(255, 255, 255, .18) 0); }
 .rl-paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

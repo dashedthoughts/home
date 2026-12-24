@@ -262,7 +262,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     { const was = seated; seated = play && fx.cam === 'cockpit' && sit(); if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !seated && !(play && me.bike && fx.cam === 'bonnet');
     me.leanNow = me.bike ? B.lean : 0; // the sim leans the bike: the lean leads the turn
     seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0);
-    const steer = clamp(B.delta * (me.bike ? 1 : 1.15), -0.62, 0.62); // the real angle of the front wheels, slides and all
+    const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt, B.wr * dt, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
     me.ride(me.leanNow);
     light(me, path, s, S.x, S); me.brake(S.brakeLight ? 1 : 0); if (me.root.visible) tails(me, S.brakeLight ? 1 : 0.12, true); else me.root.updateMatrixWorld();

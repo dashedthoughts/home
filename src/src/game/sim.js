@@ -473,7 +473,7 @@ export function createSim(opts = {}) {
     S.d = A.d; S.x = A.x; B.V = A.V; B.phi = Math.atan2(A.vx, Math.max(8, A.V)); B.beta = A.beta * 0.5;
     sample(main, S.d, P);
     B.r = 0; B.drift = 0; B.lat = P.k * A.V * A.V; if (B.car.bike) B.lean += (Math.atan(B.lat / 11.2) - B.lean) * (1 - Math.exp(-dt * 6)); B.steer = clamp(P.k * 26 + A.vx * 0.05, -1, 1);
-    B.roll = A.roll; B.pitch += (clamp(B.long / 30, -1, 1) * 0.03 - B.pitch) * dt * 5;
+    B.roll = A.roll; B.pitch += (clamp(B.long / 14, -1, 1) * 0.03 - B.pitch) * dt * 5;
     B.throttle = A.brake ? 0 : 0.6; B.brake = A.brake ? 0.6 : 0;
     B.rpm = 0.4 + 0.4 * (A.V / 80); B.gear = clamp(1 + (A.V / 14 | 0), 1, 6);
     S.brakeLight = A.brake; S.boost = 0.4 + 0.4 * (A.V / 80);
@@ -631,7 +631,7 @@ export function createSim(opts = {}) {
 
     // ---- the car
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
-    if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.2; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
+    if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.4; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
     if (S.kerb) env.grip *= 0.96;
     if (S.off) env.grip *= 1 - 0.45 * S.off;
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing;
