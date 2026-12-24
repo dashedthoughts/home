@@ -251,8 +251,10 @@ export function createPolice(ctx) {
     } else {
       const s0 = wrap(u.d); u.d += c * dt; const s1 = wrap(u.d);
       for (let i = 0; i < TRACK.ways.length; i++) {
-        const b = TRACK.ways[i]; const on = s0 < b.s0 && s1 >= b.s0 && s1 - s0 < 99, back = S.roam && s0 > b.s1 && s1 <= b.s1 && s0 - s1 < 99; if (!on && !back) continue; const mid = b.side > 0 ? P.br + 0.6 : -(P.bl + 0.6);
-        if (Math.abs(u.x - mid) < u.W / 2 + 0.3) { const to = u.x >= mid ? 1 : -1; u.x = mid + to * (u.W / 2 + 0.6); hurt(u, 0.25, 0.6, 'wall'); B.V *= 0.6; nudge(B, to * 2.4); }
+        const b = TRACK.ways[i]; const on = s0 < b.s0 && s1 >= b.s0 && s1 - s0 < 99, back = S.roam && s0 > b.s1 && s1 <= b.s1 && s0 - s1 < 99; const mid = b.side > 0 ? P.br + 0.6 : -(P.bl + 0.6), to = u.x >= mid ? 1 : -1, beside = u.W / 2 + 0.6 - Math.abs(u.x - mid), short = B.V > 5 ? wrap(b.s0 - s1) : 1e9;
+        if (beside > 0 && short < 2 + B.V * 0.4) u.x += to * Math.min(beside, (2 + B.V * 0.12) * dt); // it sees the post coming and goes by on one side of it
+        if (!on && !back) continue;
+        if (beside > 0.3) { hurt(u, 0.25, 0.6, 'wall'); B.V *= 0.6; nudge(B, to * 2.4); }
         if ((u.x - mid) * b.side > 0) { u.pi = i + 1; u.bs = on ? s1 - b.s0 : b.path.L - (b.s1 - s1); u.x -= on ? b.o0 : b.o1; u.tx = 0; u.take = 0; break; } u.take = 0;
       }
     }
