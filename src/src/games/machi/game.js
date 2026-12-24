@@ -120,7 +120,7 @@ export class Game {
   _askSoon(sec) { this._askT = sec; }
   // how far the evening has come, 0..1: the music, the passers-by and the chimneys all follow it
   _warmth() { return this.ui.template === 'tokyo' ? Math.min(1, this.req.done.length / REQUESTS.length) : this.ui.template === 'empty' ? 0.35 : 1; }
-  _extras() { return this.ui.template === 'tokyo' ? Math.min(6, Math.ceil(this.req.done.length * 0.6)) : 6; }
+  _extras() { const most = this.renderer && this.renderer.qualityName === 'low' ? 3 : 6; return this.ui.template === 'tokyo' ? Math.min(most, Math.ceil(this.req.done.length * 0.6)) : most; } // fewer strangers on a small card
   // A street that was left in the middle of waking up is finished on return, once: `woken` is what the save says has
   // already come on, and from then on every block there is the player's, a shutter they put back included.
   // A save from before there was such a list also gets its street lanterns hung the way they hang now
@@ -154,7 +154,7 @@ export class Game {
   _populate() {
     this.life.setWorld(this.world);
     if (this.ui.template === 'tokyo') { for (const id of aboutNow(this.req.done)) this.life.resident(id); this.life.extras(this._extras()); }
-    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(6); }
+    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(this._extras()); }
     else { const sp = (this.world.meta && this.world.meta.spawn) || { x: 48, z: 48 }; this.life.extras(4, [Math.max(3, sp.x - 14), Math.max(3, sp.z - 14), Math.min(92, sp.x + 14), Math.min(92, sp.z + 14)]); }
   }
   get baseWorld() { return this._base || (this._base = sleepingBlock().world); }
