@@ -5,7 +5,7 @@
 //   yield* walls.row(P, s0, s1, side, lots, { off, lift, shops, look, ... })    P: a road's own frame. lots: one side of street(...), or several joined
 //   walls.set(L, x, y, z, face, shops)     one building anywhere, face looking along `face`
 //   walls.unit(name)                       a ground floor, made once, with no name on it: set() and front() write one over each, never the same twice in a look (kit/names.js)
-import { Kit, KIND } from './kit/signbase.js';
+import { Kit, KIND, rng } from './kit/signbase.js';
 import { makeShop, shopInto, board, bits } from './kit/fronts.js';
 import { signAtlas } from './kit/signs.js';
 import { createNames } from './kit/names.js';
@@ -28,6 +28,7 @@ const TALL = { vitrine: 1, window: 1, salon: 1 };
 
 const LOUD = { konbini: 120, drug: 60, arcade: 95, flower: 90, karaoke: 95, parking: 90, hotel: 70, ticket: 70, salon: 26, vitrine: 26, window: 26, cafe: 24, bistro: 24, lobby: 30, closet0: 9, closet1: 9, closet2: 9, home: 0, home2: 0 }, SAME = (n) => UNIT[n]?.shop || n; // metres before the same front may come again
 export function createWalls(c) {
+  const back = rng(41); // the side streets roll their own dice, the same ones every time
   const { yard, parts, shine, glowOf, claim, fits, clearOfRoads, inWater, floor, items, people, HI, r, lean } = c, made = (spread.clear(), new Map()), seen = [], strollers = [], o = {}, stats = { lots: 0, shops: 0, streets: 0, ends: 0, slots: 0 }; let rowId = 5000, seed = 1; const names = createNames();
   function unit(name) { if (made.has(name)) return made.get(name); const U = UNIT[name], f = (quality) => (U.shop ? makeShop({ ...U, quality, plain: true }) : makeUnit({ ...U, quality })), hi = f(HI), lo = f('low'), k = yard.kind(hi, lo, { ...hi.size, w: U.w }, true); k.glow = glowOf(hi.pools); made.set(name, k); return k; }
   const sum = (list) => { const g = { low: [0, 0, 0], all: [0, 0, 0], best: [] }; for (const [e, dx] of list) { for (let i = 0; i < 3; i++) { g.low[i] += e.low[i]; g.all[i] += e.all[i]; } for (const p of e.best) g.best.push(dx ? { ...p, x: p.x + dx } : p); } g.best = g.best.sort((a, b) => b.strength - a.strength).slice(0, 5); return g; };
@@ -63,9 +64,9 @@ export function createWalls(c) {
     const into = face + PI, dir = [sin(into), -cos(into)], across = [cos(face), sin(face)], P = (t, u) => [x + dir[0] * t + across[0] * u, z + dir[1] * t + across[1] * u]; let len = 0;
     for (const t of [40, 32, 25, 18]) { const [mx, mz] = P(t / 2 + 1, 0); if (clearOfRoads(mx, mz, w, t, face, 2.5) && fits(mx, mz, w - 0.6, t - 1, face) && !inWater(mx, mz)) { len = t; break; } }
     if (!len) return false; const [mx, mz] = P(len / 2, 0); claim(mx, mz, w - 0.8, len - 1, face, 0); const S = []; for (let t = -(opt.off || 4); t <= len; t += 4) { const a = P(t, w / 2), b = P(t, -w / 2); S.push([[a[0], y - 0.03, a[1]], [b[0], y - 0.03, b[1]], t]); } floor.strip(GROUND.ASPHALT, S); stats.streets++;
-    const houses = (u, from) => { let t = from + 0.1; const id = ++rowId; while (t < len - 3.5) { const lw = Math.min(len - t, 5 + r() * 4), [fx, fz] = P(t + lw / 2, (u * w) / 2), f = face - u * PI / 2, d = 6, bx = fx - sin(f) * d / 2, bz = fz + cos(f) * d / 2; if (clearOfRoads(bx, bz, lw, d, f, 2.5) && fits(bx, bz, lw, d, f, id)) { claim(bx, bz, lw, d, f, 0); const h = (opt.low || 9) + r() * (opt.high || 14); set({ w: lw, d, h, left: 0, right: 0, stairs: 0, wash: 1.4, ...opt.look({ w: lw, h, use: 's', tenants: 1 }, 1), shops: fill(lw, opt.shops, false, fx, fz), }, fx, y, fz, f, 0.2); } t += lw + 0.08; } };
+    const houses = (u, from) => { let t = from + 0.1; const id = ++rowId; while (t < len - 3.5) { const lw = Math.min(len - t, 5 + r() * 4), [fx, fz] = P(t + lw / 2, (u * w) / 2), f = face - u * PI / 2, d = 6, bx = fx - sin(f) * d / 2, bz = fz + cos(f) * d / 2; if (clearOfRoads(bx, bz, lw, d, f, 2.5) && fits(bx, bz, lw, d, f, id)) { claim(bx, bz, lw, d, f, 0); const h = (opt.low || 9) + r() * (opt.high || 14); set({ w: lw, d, h, left: 0, right: 0, stairs: 0, wash: 1.4, ...opt.look({ w: lw, h, use: 's', tenants: 1 }, 1, undefined, back), shops: fill(lw, opt.shops, false, fx, fz), }, fx, y, fz, f, 0.2); } t += lw + 0.08; } };
     houses(1, db); houses(-1, da);
-    { const ew = w + 7, [ex, ez] = P(len + 0.4, 0), d = 7, bx = ex - sin(face) * d / 2, bz = ez + cos(face) * d / 2; if (clearOfRoads(bx, bz, ew, d, face, 2) && fits(bx, bz, ew - 6, d, face)) { claim(bx, bz, ew - 5, d, face, 0); const h = 15 + r() * 16; set({ w: ew, d, h, wash: 1.4, stairs: 0, ...opt.look({ w: ew, h, use: 's', tenants: 2 }, 1), signs: { flat: 1 }, shops: fill(ew, opt.shops, false, ex, ez) }, ex, y, ez, face, 0.25); stats.ends++; } }
+    { const ew = w + 7, [ex, ez] = P(len + 0.4, 0), d = 7, bx = ex - sin(face) * d / 2, bz = ez + cos(face) * d / 2; if (clearOfRoads(bx, bz, ew, d, face, 2) && fits(bx, bz, ew - 6, d, face)) { claim(bx, bz, ew - 5, d, face, 0); const h = 15 + r() * 16; set({ w: ew, d, h, wash: 1.4, stairs: 0, ...opt.look({ w: ew, h, use: 's', tenants: 2 }, 1, undefined, back), signs: { flat: 1 }, shops: fill(ew, opt.shops, false, ex, ez) }, ex, y, ez, face, 0.25); stats.ends++; } }
     const I = (kind, t, u, e = {}) => { const [ix, iz] = P(t, u); if (clearOfRoads(ix, iz, 0.8, 0.8, 0, 1)) items.push({ kind, x: ix, z: iz, y: y - 0.02, h: heading(face - Math.sign(u) * PI / 2), ...e }); };
     I('vending', 3 + r() * 3, w / 2 - 0.45, { style: (r() * 4) | 0 }); I(r() < 0.5 ? 'stand' : 'crates', 2.4, -w / 2 + 0.6, { style: (r() * 4) | 0 }); I('lamp', len * 0.55, w / 2 - 0.4); if (w > 6) I('cone', len * 0.7, -w / 2 + 0.8);
     if (people && !lean && r() < 0.6) strollers.push({ x: mx, z: mz, y, len, lanes: [-0.2, 0.22].map((u) => [P(3, u * w), P(len - 3, u * w)]) }); return true;
