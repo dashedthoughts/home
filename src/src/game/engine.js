@@ -13,6 +13,7 @@ import { createWarm, sendEarly } from './render/warm.js';
 import { createPalette } from './render/palette.js';
 import { raced, planOf } from './track/routes.js';
 import { createAudio } from './audio.js';
+import { dockOf } from './render/dock.js';
 import { wrap, sample, paths, useMap, sketch, map, mapOf, mapId, ways, HOME } from './track/circuit.js';
 import { policeHud } from './police.js';
 import { CAPTAIN } from './radio.js';
@@ -118,7 +119,7 @@ export function createRedline(canvas, opts = {}) {
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
   const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
-  const makePost = () => createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: world.cabin });
+  const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: world.cabin }); };
   renderer.setPixelRatio(pixelRatio());
   world.applyQuality(q());
   let post = makePost();
@@ -161,7 +162,7 @@ export function createRedline(canvas, opts = {}) {
     const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
-    if (stocked === 'all' && !warm.owes()) { if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them
+    if (stocked === 'all' && !warm.owes()) { if (menu && !world.wreck(left)) return; if (!lite && !coming) sketch(menu ? left : 1.2); return; } // the roads of the other maps, so that no tunnel has to wait for them
     // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
     if (!world.place.made && laying && !rush) return; // it is about to be given back

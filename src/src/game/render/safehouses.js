@@ -192,7 +192,7 @@ export function createHouses(scene, { glows, pools }) {
       if (K.u < h.w + 2 && Math.abs(K.th) < 0.12) { eye.set = false; return false; }
       const c = Math.cos(K.th), n = Math.sin(K.th), far = Math.min(6.2, h.door + DEEP - 0.5 - K.u + 0.0); let a = K.a - c * 6.2, u = K.u - n * far; if (u > h.door - 0.4) a = clamp(a, -(u < h.door + 0.5 ? DW - 0.4 : BAY - 0.5), u < h.door + 0.5 ? DW - 0.4 : BAY - 0.5); stand(a, u, Y + 2.35); look(K.a + c * 6, K.u + n * 6, Y + 0.95); camera.fov = fov(56); return true;
     },
-    recut() { eye.phase = ''; }, get list() { return list; }, get group() { return group; },
+    recut() { eye.phase = ''; }, get list() { return list; }, get group() { return kit?.group; },
     dispose() { clear(); },
   };
 }
