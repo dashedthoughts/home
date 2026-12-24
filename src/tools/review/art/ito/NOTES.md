@@ -1,3 +1,5 @@
+READY 8129abe eighth and last step: speed, the scarf's gaps, letting go
+
 READY d440f54 seventh step: opening time
 
 READY 52e8aa2 sixth step: storm, late hours and trees (storm-trees.webp)
@@ -13,6 +15,26 @@ READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on 
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Eighth step, 25 December: speed
+
+Software drawing, same number of points, middle of 48 frames in deliveries 1, 2 and 5. "Before" is the build of the fifth step.
+
+| | old game | before | now |
+|---|---|---|---|
+| Low, 390x844 | 116 ms | 252 ms (2.2) | 138 ms (1.19) |
+| Low, 844x390 | 126 ms | 265 ms (2.1) | 136 ms (1.08) |
+| Medium, 960x540, slower card | 145 ms | 383 ms (2.65) | 231 ms (1.60) |
+| Title ready, three runs | 1.9 to 2.25 s | 3.0 to 3.5 s, measured earlier | 2.0 to 2.2 s |
+
+- Low: its own simple wall shader (no rooms, at most three texture reads), no mirror in the street but a painted sheen, half the far towers, small wall detail only near by, no last smoothing.
+- Medium has the simple walls too unless the card is on the list in `big.js`. High always has the rooms. High, and Medium on a listed card, were not timed.
+- All: the city's depth is laid down first, so a hidden wall is never painted. The street shader looks at the nearest street only.
+- The shadow picture was already drawn once per hour of light, not every frame, so it stays as it is.
+- Stepping down by itself (Auto): frames over 21 ms on average (18 on a quick card) for 0.6 s make the drawing smaller, four fifths each way, again every 0.6 s down to 0.55. Still slow: no mirror and no smoothing. Under 17.4 ms for 6 s it climbs back; that wait doubles whenever it proves too soon. Seen here at about 7 frames a second: first step after 1.6 s, smallest size after 3.0 s.
+- Windows: no loops and no array looked up by a computed number in the wall shader. Not run on Windows.
+- The scarf has a least width toward the eye and keeps its red when thin. Letting go has two more drawings before the turn. In the first picture of `movement.webp` the scarf is too wide: that is the test bench, not the game.
+- Open: no real phone and no Windows machine tried. Shadow edges on long walls still show steps.
 
 ## Seventh step, 25 December: opening time
 
