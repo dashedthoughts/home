@@ -176,12 +176,12 @@
 @media (max-width: 700px) { .ch-dock button i { display: none; } .ch-ambient { top: calc(var(--sp-9) + var(--sp-6)); } }
 
 /* ---------- NIGHT SHIFT · tools on the sides, settings on one line ---------- */
-.ch-side { position: fixed; z-index: 3; top: calc(var(--sp-9) + 92px); bottom: 130px; width: min(320px, 26vw); display: flex; flex-direction: column; gap: var(--sp-3); overflow: auto; scrollbar-width: none; }
+.ch-side { position: fixed; z-index: 3; top: calc(var(--sp-9) + 5.75rem); bottom: 8.125rem; width: min(20rem, 26vw); display: flex; flex-direction: column; gap: var(--sp-3); overflow: auto; scrollbar-width: none; }
 .ch-side--l { left: var(--gutter); } .ch-side--r { right: var(--gutter); top: calc(var(--sp-9) - 4px); }
 .ch-side .ch-card { background: rgba(10,5,20,.62); }
 .ch-side .ch-digital .ch-time { font-size: clamp(2.6rem, 3.6vw, 3.4rem); }
-.ch-side .ch-dial { width: min(100%, 190px); }
-.ch-side .ch-notes textarea { min-height: 120px; }
+.ch-side .ch-dial { width: min(100%, 11.875rem); }
+.ch-side .ch-notes textarea { min-height: 7.5rem; }
 .ch-side--r .ch-notes { flex: 1; }
 .ch-keep { position: absolute; left: -9999px; width: 320px; }
 .ch-bottom { gap: 10px; bottom: var(--sp-4); }
@@ -192,7 +192,7 @@
 .ch-seg2 button.on { background: var(--signal); color: var(--on-signal); }
 .ch-sel, .ch-rng { display: flex; align-items: center; gap: 6px; font: 400 .6rem / 1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); white-space: nowrap; }
 .ch-sel select { font: 700 .68rem / 1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.4); border: 1px solid rgba(0,229,255,.3); padding: 5px 6px; }
-.ch-rng input { width: 90px; accent-color: var(--data); }
+.ch-rng input { width: 5.625rem; accent-color: var(--data); }
 .ch-rng b { font: 700 .8rem / 1 var(--f-display); color: #fff; min-width: 30px; }
 .ch-drive--line .ch-vibe { margin: 0; }
 .ch-dock { opacity: .6; }
