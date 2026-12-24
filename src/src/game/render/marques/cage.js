@@ -47,9 +47,14 @@ export class Skin {
     yield; let q = Q; for (let k = 0; k < level; k++) { if (k === level - 1) { const w = q; [C, q] = finer(C, q); q.from = w; } else [C, q] = finer(C, q); yield; } const nq = q; C = limit(C, q, ring(C, q)); yield;
     const N = C.map(() => [0, 0, 0]); for (const f of q) { const [a, b, c, d] = f.map((i) => C[i]), u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const i of f) for (let k = 0; k < 3; k++) N[i][k] += n[k]; }
     const V = C.map((p, i) => { const n = N[i]; if (p[0] === 0) n[0] = 0; const l = Math.hypot(...n) || 1; return [p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l]; }), s = new Skin(), tri = (a, b, c) => s.t.push([V[a], V[b], V[c], 0]);
-    // where the skin is nearly flat, four small quads are one: a small one and a big one side by side still share every point, so nothing gapes. small = how far it may turn inside one
-    const F = nq.from.length, fine = new Uint8Array(F), split = new Set(); for (let i = 0; i < F; i++) { const k = i * 4, m = V[q[k][2]], R = [0, 1, 2, 3].flatMap((j) => [V[q[k + j][0]], V[q[k + j][1]]]); let d = 1; for (const r of R) d = Math.min(d, r[3] * m[3] + r[4] * m[4] + r[5] * m[5]); if (d < small) { fine[i] = 1; for (let j = 0; j < 4; j++) split.add(q[k + j][1]); } }
-    for (let i = 0; i < F; i++) { const k = i * 4; if (fine[i]) { for (let j = 0; j < 4; j++) { const [a, b, c, d] = q[k + j]; tri(a, b, c); tri(a, c, d); } continue; } const o = []; for (let j = 0; j < 4; j++) { o.push(q[k + j][0]); if (split.has(q[k + j][1])) o.push(q[k + j][1]); } if (o.length === 4) { tri(o[0], o[1], o[2]); tri(o[0], o[2], o[3]); } else { const c = q[k][2]; for (let j = 0; j < o.length; j++) tri(o[j], o[(j + 1) % o.length], c); } }
+    // Where the skin is nearly flat, small quads are joined: along one of their ways, or both. So a long sharp edge is fine across and coarse along, and a reflection in it is one
+    // clean line. Neighbours still share every point, so nothing gapes. small = cosine of how far it may turn inside one joined quad
+    const F = nq.from.length, split = new Set(), bent = (a, m, b) => { const p = V[a], q = V[m], r = V[b], w = p[3] * r[3] + p[4] * r[4] + p[5] * r[5]; if (w < small) return true; const x = p[3] + r[3], y = p[4] + r[4], z = p[5] + r[5]; return (x * q[3] + y * q[4] + z * q[5]) / Math.hypot(x, y, z) < 1 - (1 - small) * 0.06; };
+    for (let i = 0; i < F; i++) { const k = i * 4, c = [0, 1, 2, 3].map((j) => q[k + j][0]), e = [0, 1, 2, 3].map((j) => q[k + j][1]), o = q[k][2]; if (bent(c[0], e[0], c[1]) || bent(c[3], e[2], c[2]) || bent(e[3], o, e[1])) { split.add(e[0]); split.add(e[2]); } if (bent(c[1], e[1], c[2]) || bent(c[0], e[3], c[3]) || bent(e[0], o, e[2])) { split.add(e[1]); split.add(e[3]); } }
+    const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+    for (let i = 0; i < F; i++) { const k = i * 4, c = [0, 1, 2, 3].map((j) => q[k + j][0]), e = [0, 1, 2, 3].map((j) => q[k + j][1]), h = e.map((x) => split.has(x)), n = h.filter(Boolean).length;
+      if (!n) quad(...c); else if (n === 2 && h[0] && h[2]) { quad(c[0], e[0], e[2], c[3]); quad(e[0], c[1], c[2], e[2]); } else if (n === 2 && h[1] && h[3]) { quad(c[0], c[1], e[1], e[3]); quad(e[3], e[1], c[2], c[3]); }
+      else { const o = []; for (let j = 0; j < 4; j++) { o.push(c[j]); if (h[j]) o.push(e[j]); } const m = q[k][2]; for (let j = 0; j < o.length; j++) tri(o[j], o[(j + 1) % o.length], m); } }
     s.all = s.t; return s;
   }
   constructor() { this.t = []; this.bins = {}; }
@@ -82,6 +87,12 @@ export class Skin {
 }
 /** the wall behind an edge: to(p) = where each point of the rim goes to. smooth(p) = its own way of facing, for a round hole */
 export function wall(rim, to, slot, smooth) { const o = []; for (const [p, q, n] of rim) { const v = (a, z) => [...z, ...(smooth ? smooth(a) : n)], a = v(p, p.slice(0, 3)), b = v(q, q.slice(0, 3)), c = v(q, to(q)), d = v(p, to(p)); o.push([a, b, c, slot], [a, c, d, slot]); } return o; }
+/** a grid of points as a smooth sheet, its light worked out from the points themselves. out = which way it looks, roughly */
+export function sheet(G, slot, out = [1, 0, 0]) {
+  const w = G[0].length, h = G.length, N = []; let s = 0;
+  for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) { const a = G[Math.max(0, i - 1)][j], b = G[Math.min(h - 1, i + 1)][j], c = G[i][Math.max(0, j - 1)], d = G[i][Math.min(w - 1, j + 1)], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; N.push(n.map((x) => x / l)); s += (n[0] * out[0] + n[1] * out[1] + n[2] * out[2]) / l; }
+  const g = s < 0 ? -1 : 1, V = N.map((n, k) => [...G[Math.floor(k / w)][k % w], n[0] * g, n[1] * g, n[2] * g]), T = []; for (let i = 0; i < h - 1; i++) for (let j = 0; j < w - 1; j++) { const a = V[i * w + j], b = V[(i + 1) * w + j], c = V[(i + 1) * w + j + 1], d = V[i * w + j + 1]; T.push([a, b, c, slot], [a, c, d, slot]); } return T;
+}
 export const push = (rim, to) => rim.map(([p, q, n, s]) => [[...to(p), 0, 0, 0], [...to(q), 0, 0, 0], n, s]);
 /** triangles into a mesh, points shared where they are the same. sides: 0 = as it is, 1 = and its mirror image */
 export function lay(M, T, both = true) {
