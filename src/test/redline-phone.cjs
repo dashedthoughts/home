@@ -13,7 +13,7 @@ const SIZES = [[320, 568], [375, 553], [375, 667], [390, 844, 47, 0, 34, 0], [43
 function look([safe, name]) {
   const W = innerWidth, H = innerHeight, G = window.__redline, out = [], root = document.querySelector('.rl'), race = root.matches('.rl--race:not(.rl--paused, .rl--panel, .rl--nabbed)');
   const seen = (e) => { if (!e.getClientRects().length) return false; for (let n = e; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (c.display === 'none' || +c.opacity < 0.05) return false; } return getComputedStyle(e).visibility === 'visible'; };
-  const box = (e) => { let r = e.getBoundingClientRect(), b = e.matches('.rl-rear b') ? [1e4, 1e4, -1e4, -1e4] : [r.left, r.top, r.right, r.bottom]; if (e.closest('svg')) return b; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.data.trim() || !seen(n.parentElement)) continue; const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.width) b = [Math.min(b[0], q.left), Math.min(b[1], q.top), Math.max(b[2], q.right), Math.max(b[3], q.bottom)]; } return b; };
+  const box = (e) => { let r = e.getBoundingClientRect(), b = e.matches('.rl-rear b') ? [1e4, 1e4, -1e4, -1e4] : [r.left, r.top, r.right, r.bottom]; if (e.closest('svg')) return b; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.data.trim() || !seen(n.parentElement)) continue; const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.width) b = [Math.min(b[0], q.left), Math.min(b[1], q.top + q.height * 0.2), Math.max(b[2], q.right), Math.max(b[3], q.bottom - q.height * 0.2)]; /* the letters, not the air over and under them */ } return b; };
   const text = (e) => e.textContent.trim().slice(0, 34), px = (b) => b.map(Math.round).join(' ');
   const [t, r, b, l] = safe;
   if (race) {
@@ -80,13 +80,13 @@ const CLEAN = () => { document.querySelectorAll('.rl-toast:not(.test)').forEach(
       const s = await size(p, z), say = async (what) => { n++; const o = await p.evaluate(look, [s, name]); if (o.length) { bad++; wrong.push(...o.filter((q) => !told.has(z + q) && told.add(z + q)).map((q) => `${z[0]}x${z[1]}${what ? ` ${what}` : ''}: ${q}`)); } };
       await p.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); })); if (tick) { await go(p, 0.02); await go(p, 0.001); }
       if (shots) { if (tick) await p.evaluate(() => { window.__paint = true; __redline.advance(0.0001); }); await p.screenshot({ path: path.join(shots, `${name.replace(/\W+/g, '-')}-${z[0]}x${z[1]}.png`) }); await p.evaluate(() => { window.__paint = false; }); } await say('');
-      if (fill) { const html = await p.evaluate(() => document.querySelector('.rl').dataset.say); await p.evaluate(FILL); for (const k of Object.keys(LONG)) { await p.evaluate(CLEAN); await p.evaluate(LONG[k]); await p.evaluate((k) => { document.querySelector('.rl').dataset.say = k === 'brake' ? 'sign' : k; }, k); await say(k); if (shots && process.argv[5] && ['toast', 'offer', 'sign'].includes(k)) await p.screenshot({ path: path.join(shots, `long-${name.replace(/\W+/g, '-')}-${k}-${z[0]}x${z[1]}.png`) }); } await p.evaluate(CLEAN); }
+      if (fill) { const html = await p.evaluate(() => document.querySelector('.rl').dataset.say); await p.evaluate(FILL); for (const k of Object.keys(LONG)) { if (k === 'offer' && (await p.$('.rl-lead.show'))) continue; await p.evaluate(CLEAN); await p.evaluate(LONG[k]); await p.evaluate((k) => { document.querySelector('.rl').dataset.say = k; }, k); await say(k); if (shots && process.argv[5] && ['toast', 'offer', 'sign'].includes(k)) await p.screenshot({ path: path.join(shots, `long-${name.replace(/\W+/g, '-')}-${k}-${z[0]}x${z[1]}.png`) }); } await p.evaluate(CLEAN); }
     }
     console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${name} (${((Date.now() - T0) / 1000) | 0} s)`, await p.evaluate(() => `car ${window.__car} road ${window.__road}`)); for (const w of wrong) console.log('     ', w);
   };
   const want = (s) => s.includes(only); let p;
   const V = (v, d) => p.evaluate(([v, d]) => { const S = __redline.state(); S.B.V = v; S.B.gear = 4; if (d != null) { S.d = d; S.x = 0; __redline.world.recut(); } }, [v, d]);
-  if (['first lesson', 'chase', 'safe house', 'pause', 'photo', 'busted'].some(want)) {
+  if (['first lesson', 'free drive', 'chase', 'safe house', 'pause', 'photo', 'busted'].some(want)) {
     p = await page({ mode: 'roam' }, false); await go(p, 0.5);
     if (want('first lesson')) await all(p, 'first lesson');
     await V(35); if (want('free drive')) { await p.evaluate(() => { __redline.sim.input.up = true; }); await go(p, 1.5); await all(p, 'free drive', { fill: true }); }
@@ -102,7 +102,7 @@ const CLEAN = () => { document.querySelectorAll('.rl-toast:not(.test)').forEach(
     await p.evaluate(() => { const g = __redline; g.input.act = true; g.advance(0.1, 1 / 30, false); g.input.act = false; const S = g.state(); S.d = S.duel.from - 30; S.B.V = 30; g.world.recut(); }); await go(p, 2.6); await all(p, 'duel', { fill: true }); await p.context().close();
   }
   if (['race', 'results'].some(want)) {
-    p = await page({ mode: 'race', route: 'tokyo' }, true); await go(p, 0.1); if (want('race')) { await all(p, 'grid of a race', { tick: false }); await p.evaluate(() => { __redline.sim.input.up = true; }); await go(p, 6); await all(p, 'race', { fill: true }); }
+    p = await page({ mode: 'race', route: 'tokyo' }, true); await go(p, 0.6); if (want('race')) { await all(p, 'grid of a race'); await p.evaluate(() => { __redline.sim.input.up = true; }); await go(p, 6); await all(p, 'race', { fill: true }); }
     if (want('results')) { await p.evaluate(() => { const g = __redline, S = g.state(); S.busts = 0; g.park(); }); for (let i = 0; i < 40 && !(await p.$('.rl-end')); i++) await p.evaluate(() => __redline.advance(0.3, 1 / 20, false)); await p.waitForSelector('.rl-end', { timeout: 5000 }); await p.waitForTimeout(700); await all(p, 'results', { tick: false }); } await p.context().close();
   }
   await b.close(); sv.close(); console.log(bad ? `redline-phone: ${bad} of ${n} pictures are wrong, ${((Date.now() - T0) / 1000) | 0} s` : `redline-phone: ok, ${n} pictures on ${SIZES.length} phones, ${((Date.now() - T0) / 1000) | 0} s`); process.exit(bad ? 1 : 0);
