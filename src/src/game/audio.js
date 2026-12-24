@@ -54,9 +54,11 @@ export function createAudio() {
   function buildCar() {
     const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const F = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
-    E = { spool: 0, load: 0, was: 0, lifted: 0, shift: false, at: 0 }; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 0.8, E.out); const pipe = F('peaking', 400, 1, E.lp); E.pipe = [pipe, F('peaking', 400, 1, pipe)];
+    E = { spool: 0, load: 0, was: 0, lifted: 0, shift: false, at: -9, due: 0 }; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 0.8, E.out); const pipe = F('peaking', 400, 1, E.lp); E.pipe = [pipe, F('peaking', 400, 1, pipe)];
     const clip = ac.createWaveShaper(), c = new Float32Array(513); for (let i = 0; i < 513; i++) c[i] = Math.tanh((i / 256 - 1) * 2.4 + 0.12) - Math.tanh(0.12); clip.curve = c; clip.connect(E.pipe[1]); // a little lopsided, as a pipe is: it adds the even harmonics too
     E.mix = G(0.5, clip);
+    // no engine holds its revs to the hair: a slow, small, aimless wander, much of it at rest and little at the top. Without it a steady pull is an organ note
+    E.hunt = G(0.004); { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = 26 / ac.sampleRate; n.connect(E.hunt); n.start(); }
     const sing = (type) => { const o = ac.createOscillator(), g = G(0, sfxBus); o.type = type; o.connect(g); o.start(); return { o, g }; }; E.turbo = sing('sine'); E.whine = sing('triangle');
     const loop = (rate = 1) => { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = rate; n.start(0, Math.random() * 2); return n; };
     E.pops = G(0, sfxBus); { const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate); b.getChannelData(0).set(cracks(ac.sampleRate)); const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.connect(E.pops); n.start(); E.popN = n; }
@@ -68,17 +70,19 @@ export function createAudio() {
   // the loops are made one at a time while nothing is going on, from the first touch in the garage on, and kept: at the lights they are there
   const loops = new Map(), later = (f) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
   function loopOf(id, soft) { const k = id + soft; if (!loops.has(k)) { const b = ac.createBuffer(1, STEPS * LAPS, ac.sampleRate); b.getChannelData(0).set(pulses(VOICES[id], soft)); loops.set(k, b); } return loops.get(k); }
-  function warm() { if (!ac) return; for (const id in VOICES) for (const soft of [false, true]) if (!loops.has(id + soft)) { loopOf(id, soft); later(warm); return; } }
+  function warm() { if (!ac) return; if (ac.currentTime - E.at < 2) { setTimeout(warm, 4000); return; } /* never while you drive */ for (const id in VOICES) for (const soft of [false, true]) if (!loops.has(id + soft)) { loopOf(id, soft); later(warm); return; } }
   // another car: its two loops take the place of the old ones, which fade out first
   function seat(id) {
     const v = VOICES[id], t = ac.currentTime;
     for (const { n, g } of E.run || []) { g.gain.setTargetAtTime(0, t, 0.01); n.stop(t + 0.08); }
-    E.run = [false, true].map((soft) => { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = loopOf(id, soft); n.loop = true; g.gain.value = 0; n.connect(g); g.connect(E.mix); n.playbackRate.value = (cycleHz(v, 0.15) * STEPS) / ac.sampleRate; n.start(t); return { n, g }; });
+    E.run = [false, true].map((soft) => { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = loopOf(id, soft); n.loop = true; g.gain.value = 0; n.connect(g); g.connect(E.mix); E.hunt.connect(n.playbackRate); n.playbackRate.value = (cycleHz(v, 0.15) * STEPS) / ac.sampleRate; n.start(t); return { n, g }; });
     v.pipe.forEach(([f, q, db], i) => { const p = E.pipe[i]; p.frequency.setTargetAtTime(f, t, 0.01); p.Q.setTargetAtTime(q, t, 0.01); p.gain.setTargetAtTime(db, t, 0.01); });
     E.popN.playbackRate.setTargetAtTime(id === 'bike' ? 1.5 : id === 'wedge' ? 0.8 : 1, t, 0.01); E.v = v; E.id = id; E.spool = 0;
   }
-  /** the foot comes off: the pipe goes off for a second, and a turbo breathes out */
-  function lift(v, rpm, t) {
+  // the foot comes off, and stays off for a moment: at the green light the pedal is read from nought again, and that is no lift
+  const lift = (v, rpm, t) => { E.due = t; };
+  /** the pipe goes off for a second, and a turbo breathes out */
+  function letGo(v, rpm, t) {
     if (t - E.lifted < 0.5) return; E.lifted = t; const g = E.pops.gain, k = 0.5 * v.crackle * Math.max(0, rpm - 0.4) / 0.6; g.cancelScheduledValues(t); if (k > 0.004) { g.setTargetAtTime(k, t + 0.05, 0.02); g.setTargetAtTime(0, t + 0.45, 0.32); }
     breathe(v);
   }
@@ -176,9 +180,9 @@ export function createAudio() {
       const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm); for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, v.gain * (0.08 + 0.022 * d.load + 0.015 * d.rpm) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
+      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
-      if (cut && !E.shift && v.box !== 'snap') breathe(v, 0.5); E.shift = d.shift;
+      if (E.due && t - E.due > 0.03) { E.due = 0; if (d.load < 0.15) letGo(v, d.rpm, t); } if (cut && !E.shift && v.box !== 'snap') breathe(v, 0.5); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
       if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * d.V : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0);
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); if (d.slide) { const f = (820 + d.V * 5 + d.slide * 170) * (1 + 0.05 * Math.sin(t * 9.1) + 0.035 * Math.sin(t * 23.7)); set(E.tyreF.frequency, f, 0.03); set(E.tyreF2.frequency, f * 1.52, 0.03); } // rubber catches and lets go: the cry wanders, and its overtone goes with it
