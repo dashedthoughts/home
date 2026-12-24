@@ -16,13 +16,13 @@ function Slide({ label, value, min, max, step, show, onChange, wide }) {
 }
 const Pick = ({ label, value, options, onChange }) => <div className="ph-pick" role="radiogroup" aria-label={label}>{options.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)}>{t}</button>)}</div>;
 
-export default function Photo({ game, garage, touch, calm, onClose, onLost }) {
+export default function Photo({ game, garage, end, back, touch, calm, onClose, onLost }) {
   const [ph, setPh] = useState(null), [, turn] = useState(0), [tab, setTab] = useState('look'), [bare, setBare] = useState(false), [sign, setSign] = useState(false), [note, setNote] = useState(''), [blink, setBlink] = useState(0), [spot, setSpot] = useState(null), [size, setSize] = useState([1, 1]);
   const pad = useRef(null), bar = useRef(null), live = useRef({}), noteT = useRef(0), link = useRef(null); live.current = { ph, sign, onClose, onLost, bare };
   const again = useCallback(() => turn((n) => n + 1), []);
 
   useEffect(() => {
-    let p; try { p = createPhoto(game.current.engine, { garage }); } catch (e) { console.error(e); (live.current.onLost || live.current.onClose)(); return undefined; }
+    let p; try { p = createPhoto(game.current.engine, { garage, end }); } catch (e) { console.error(e); (live.current.onLost || live.current.onClose)(); return undefined; }
     setPh(p); const off = p.on(again), fit = () => setSize([window.innerWidth, window.innerHeight]); fit(); window.addEventListener('resize', fit);
     return () => { off(); window.removeEventListener('resize', fit); clearTimeout(noteT.current); p.close(); if (link.current) URL.revokeObjectURL(link.current); };
   }, [game, garage, again]);
@@ -52,7 +52,7 @@ export default function Photo({ game, garage, touch, calm, onClose, onLost }) {
       if (K[e.code]) { held.add(e.code); e.preventDefault(); return; } if (e.repeat) return;
       if (e.code === 'KeyH') hide(); else if (e.code === 'KeyR') ph.home(); else if ((e.code === 'Enter' || e.code === 'Space') && !mine) { e.preventDefault(); shoot(); }
     };
-    const up = (e) => held.delete(e.code), none = () => held.clear(); window.addEventListener('keydown', down, true); window.addEventListener('keyup', up); window.addEventListener('blur', none);
+    const up = (e) => held.delete(e.code), none = () => { held.clear(); D.current.clear(); }; window.addEventListener('keydown', down, true); window.addEventListener('keyup', up); window.addEventListener('blur', none);
     ph.hands((dt) => {
       let ax = 0, ay = 0, mx = 0, my = 0, mu = 0, z = 0; const k = (c) => (held.has(c) ? 1 : 0);
       ax += k('ArrowLeft') - k('ArrowRight'); ay += k('ArrowUp') - k('ArrowDown'); mx += k('KeyD') - k('KeyA'); my += k('KeyW') - k('KeyS'); mu += k('KeyE') - k('KeyQ'); z += k('Minus') + k('NumpadSubtract') - k('Equal') - k('NumpadAdd');
@@ -68,15 +68,15 @@ export default function Photo({ game, garage, touch, calm, onClose, onLost }) {
 
   // ---- the hands: a mouse and fingers
   const D = useRef(new Map()), far = useRef(0);
-  const press = (e) => { if (!ph) return; if (!D.current.size) far.current = 0; else far.current = 99; D.current.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a finger already gone */ } };
+  const press = (e) => { if (!ph) return; D.current.delete(e.pointerId); /* a mouse that was let go outside the window */ if (!D.current.size) far.current = 0; else far.current = 99; D.current.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a finger already gone */ } };
   const drag = (e) => {
-    const M = D.current, p = M.get(e.pointerId); if (!p || !ph) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, per = 1 / Math.min(window.innerWidth, window.innerHeight); far.current += Math.abs(dx) + Math.abs(dy);
+    const M = D.current, p = M.get(e.pointerId); if (!p || !ph) return; if (e.pointerType === 'mouse' && !e.buttons) { M.delete(e.pointerId); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y, per = 1 / Math.min(window.innerWidth, window.innerHeight); far.current += Math.abs(dx) + Math.abs(dy);
     const other = [...M].find(([id]) => id !== e.pointerId)?.[1], reach = ph.pose.dist * 36 / ph.set.mm;
     if (other) { const a = Math.hypot(p.x - other.x, p.y - other.y), b = Math.hypot(e.clientX - other.x, e.clientY - other.y); ph.zoom(Math.max(0.5, Math.min(2, Math.max(20, a) / Math.max(20, b)))); ph.move(-dx * per * reach * 0.35, 0, dy * per * reach * 0.35); }
     else if (p.b === 2 || e.shiftKey) ph.move(-dx * per * reach * 0.7, 0, dy * per * reach * 0.7); else if (far.current > 4) ph.orbit(dx * per * 3.2, dy * per * 2.2);
     p.x = e.clientX; p.y = e.clientY;
   };
-  const lift = (e) => { const p = D.current.get(e.pointerId); D.current.delete(e.pointerId); if (!p || !ph || far.current > 6 || p.b === 2 || e.type === 'pointercancel') return; if (bare && touch) { hide(false); return; } const z = ph.point(e.clientX / window.innerWidth, e.clientY / window.innerHeight); setSpot({ x: e.clientX, y: e.clientY, z, k: Date.now() }); };
+  const lift = (e) => { const p = D.current.get(e.pointerId); D.current.delete(e.pointerId); if (!p || !ph || far.current > 6 || p.b === 2 || e.type !== 'pointerup') return; if (bare && touch) { hide(false); return; } const z = ph.point(e.clientX / window.innerWidth, e.clientY / window.innerHeight); setSpot({ x: e.clientX, y: e.clientY, z, k: Date.now() }); };
   useEffect(() => { const el = pad.current; if (!el || !ph) return undefined; const w = (e) => { e.preventDefault(); ph.zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 24 : 1), -240, 240) * 0.0011)); }; el.addEventListener('wheel', w, { passive: false }); return () => el.removeEventListener('wheel', w); }, [ph]); // a wheel that may not scroll the page
 
   const s = ph?.set, set = (p) => { ph.change(p); }, b = ph?.box() || { w: 1, h: 1 }, [W, H] = size, box = { left: (W * (1 - b.w)) / 2, top: (H * (1 - b.h)) / 2, width: W * b.w, height: H * b.h }, q = Math.min(box.width, box.height), logs = (v) => Math.log(v);
@@ -100,7 +100,7 @@ export default function Photo({ game, garage, touch, calm, onClose, onLost }) {
 
   return (
     <div className={`ph ${bare ? 'ph--bare' : ''} ${calm ? 'ph--calm' : ''}`} role="dialog" aria-modal="true" aria-label="Photo mode">
-      <div ref={pad} className="ph-pad" tabIndex={-1} onPointerDown={press} onPointerMove={drag} onPointerUp={lift} onPointerCancel={lift} onContextMenu={(e) => e.preventDefault()} />
+      <div ref={pad} className="ph-pad" tabIndex={-1} onPointerDown={press} onPointerMove={drag} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift} onContextMenu={(e) => e.preventDefault()} />
       {s && s.shape !== 'full' && <div className="ph-frame" style={box} aria-hidden="true" />}
       {s && sign && <span className="ph-sign" aria-hidden="true" style={{ left: box.left + q * 0.045, bottom: H - box.top - box.height + q * 0.045, fontSize: q * 0.026 }}>REDLINE</span>}
       {spot && <i className="ph-spot" key={spot.k} style={{ left: spot.x, top: spot.y }} aria-hidden="true" />}
@@ -108,9 +108,9 @@ export default function Photo({ game, garage, touch, calm, onClose, onLost }) {
       {note && <p className="ph-said" role="status">{note}</p>}
       {ph && (bare ? !touch && <button type="button" className="ph-back" onClick={() => hide(false)}>Controls<kbd>H</kbd></button> : (
         <div className="ph-bar" ref={bar} role="group" aria-label="Photo controls" onPointerUp={() => setTimeout(() => pad.current?.focus({ preventScroll: true }), 0)}>{/* a click gives the arrows back to the camera */}
-          <nav role="tablist" aria-label="Controls">{TABS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</nav>
+          <nav role="tablist" aria-label="Controls">{TABS.filter(([k]) => k !== 'sky' || !end) /* the closing shot has a sky of its own */.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</nav>
           <div className="ph-tray" role="tabpanel">{tray}</div>
-          <div className="ph-end"><button type="button" className="ph-chip" onClick={() => hide(true)}>Hide</button><button type="button" className="ph-chip" onClick={onClose}>{garage ? 'Garage' : 'Drive'}</button><button type="button" className="ph-take" onClick={shoot}>Save</button></div>
+          <div className="ph-end"><button type="button" className="ph-chip" onClick={() => hide(true)}>Hide</button><button type="button" className="ph-chip" onClick={onClose}>{back || 'Drive'}</button><button type="button" className="ph-take" onClick={shoot}>Save</button></div>
         </div>
       ))}
     </div>
