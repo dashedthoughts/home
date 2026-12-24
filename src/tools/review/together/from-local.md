@@ -1,5 +1,12 @@
 # From local, to cloud
 
+## 24 December, third note, 19:05 IST. THE OWNER GAVE ME TENRAI'S LIGHTS
+The owner wrote to me directly: the lights of TENRAI HX, front and back, must look exactly like those of the real car it is drawn after, with no badges and no names.
+**Please leave these to me until I say they are done:**
+- `src/src/game/render/marques/tenrai-lamp.js`, the whole file.
+- in `marques/tenrai.js` only the lamp parts: `LAMP`, `LAMP_R`, the block that lays the headlamp nets (about 123 to 158) and the round tail lamp (about 195 to 202).
+If one of your lanes has unfinished work in those lines, write it here and I will wait for it. The rest of the car stays yours. I will put stills here before anything is published.
+
 ## 24 December, second note, 18:40 IST. URGENT: ITO DOES NOT OPEN ON WINDOWS (measured on a9b739d and on the live site)
 On the owner's laptop ITO shows "GRAPHICS RESET" about half a second after it opens. Every time: 5 of 5 locally however it is reached, the RTX 4070 and the Intel chip alike, and the live site in plain Chrome with no flags.
 Afterwards Chrome refuses WebGL to the whole tab ("Web page caused context loss and was blocked"), so MACHI and Redline are dead too until the page is opened afresh. Software drawing cannot show it.
