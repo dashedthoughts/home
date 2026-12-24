@@ -26,8 +26,8 @@ function paper(w, h) {
 
 // the measure of each real car. three.js comes along in the bundle, no screen is needed for the shapes
 const dir = fs.mkdtempSync('/tmp/liveries-'), out = `${dir}/v.mjs`;
-await esbuild.build({ stdin: { contents: "export { createVehicle, measure, buildCar, SPECS } from './src/game/render/vehicles.js';", resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
-const { createVehicle, measure, buildCar, SPECS } = await import(out); fs.rmSync(dir, { recursive: true });
+await esbuild.build({ stdin: { contents: "export { createVehicle, measure, shellOf, buildCar, SPECS } from './src/game/render/vehicles.js';", resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+const { createVehicle, measure, shellOf, buildCar, SPECS } = await import(out); fs.rmSync(dir, { recursive: true });
 
 const A = ATLAS, SIDES = { left: [0, A.left, A.W, A.right - 1], right: [0, A.right, A.W, A.right - 1], top: [0, A.top, A.W, 2 * A.HW * A.K], front: [0, A.face, A.rear, A.HF * A.KF], back: [A.rear, A.face, 2 * A.HW * A.KB, A.HF * A.KB] };
 { const b = Object.values(SIDES); for (const [i, p] of b.entries()) { assert.ok(p[0] + p[2] <= A.W + 1 && p[1] + p[3] <= A.H + 1, 'a view hangs over the edge of the sheet'); for (const q of b.slice(i + 1)) assert.ok(p[0] + p[2] <= q[0] + 1 || q[0] + q[2] <= p[0] + 1 || p[1] + p[3] <= q[1] + 1 || q[1] + q[3] <= p[1] + 1, 'two views on top of each other'); } }
@@ -42,6 +42,8 @@ for (const w of WRAPS) for (const [k, M] of cars) for (const pale of [false, tru
 // the eye goes on the lamp: on the lid itself when the lamps lift out of the bonnet, up or down. And a number stands clear of strakes and wheels
 { const down = { lamps: { head: [[0.7, 0.46, -2.2]], tail: [[0.6, 0.6, 2.2]] }, lids: [{ open: [0.66, 0.7, -1.88] }] }; assert.deepEqual(measure('vespera', down).lamp, [0.66, 0.7, -1.88]); assert.deepEqual(measure('vespera', { lamps: down.lamps }).lamp, down.lamps.head[0]); }
 for (const [k, M] of cars) assert.equal(!!M.split, k === 'vespera' || k === 'tenrai', k);
+// the shell the teeth are painted on lies over the real nose: at the front of the car in the middle, and further back at the corners, never bulging out in front of it
+for (const [k, M] of cars) { if (M.bike) continue; const n = shellOf(buildCar(SPECS[k], 1, {}), M), at = (x, y) => n[0] + n[1] * x * x + n[2] * x ** 4 + n[3] * (y - 0.4) + n[4] * (y - 0.4) ** 2; assert.ok(n.length === 6 && n.every(Number.isFinite), k); for (const y of [0.25, 0.4, 0.5]) { const m = at(0, y), c = at(0.8, y); assert.ok(Math.abs(m - M.Z0) < 0.3 && c > m && c < M.zf, `${k}: the teeth hang at ${m.toFixed(2)} in the middle and ${c.toFixed(2)} at the corner, the nose is at ${M.Z0}`); } }
 assert.equal(drawWrap(paper(A.W, A.H), 'nobody', cars[0][1], 1), null);
 for (const w of WRAPS) assert.ok(thumb({ width: 112, height: 80, getContext: () => paper(112, 80) }, w.id, '#102030'), `${w.id} has no small picture`);
 assert.ok(DUMMY.lamp && Object.values(ART).every((a) => a.crop && SIDES[a.crop[0]]));

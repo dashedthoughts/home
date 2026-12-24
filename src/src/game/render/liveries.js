@@ -66,8 +66,9 @@ const tooth = (c, x0, x1, y, k, l, lean, col, line, w = 0.006) => { const m = (x
 
 /** the head: a mouth from one front wheel round the nose to the other, teeth, nostrils, and an eye round each lamp */
 function head(P, M, D) {
-  const [zj, xj] = cornerOf(M), [lx, ly, lz] = M.lamp, yb = M.low(M.Z0), yt = M.ys(M.Z0), up = lz > M.Z0 + 0.3, zc = M.zf - M.af - 0.035, room = zc - zj; // up = the lamps stand on the bonnet
-  const yL = yb + 0.012, yU = Math.min(yb + (yt - yb) * 0.7, up ? 9 : ly - 0.075), open = yU - yL, yC = Math.min(yU + D.curl * open + 0.05, M.ys(zc) - 0.2);
+  const wee = !!M.bike; if (wee) D = { ...D, eye: [0.07, 0.056, 0.095], brow: D.brow * 0.45, lip: D.lip * 0.6, teethF: D.biteF, teethS: D.biteS }; // a motorbike has a small face: it sits on the cowl round the lamp, above the wheel
+  const [zj, xj] = wee ? [-0.88, 0.14] : cornerOf(M), [lx, ly, lz] = M.lamp, yb = wee ? 0.7 : M.low(M.Z0), yt = wee ? 0.9 : M.ys(M.Z0), up = lz > M.Z0 + 0.3, zc = wee ? -0.5 : M.zf - M.af - 0.035, room = zc - zj; // up = the lamps stand on the bonnet
+  const yL = yb + 0.012, yU = Math.min(yb + (yt - yb) * 0.7, up ? 9 : ly - (wee ? 0.07 : 0.075)), open = yU - yL, yC = wee ? yU + 0.03 : Math.min(yU + D.curl * open + 0.05, M.ys(zc) - 0.2);
   // the lips. On the front: a slow wave. On the side: level at first, then up into the cheek. Both meet on the corner at the same height
   const lipF = (x) => yU + 0.02 * Math.cos(clamp(x / xj, -1, 1) * Math.PI) + 0.02, lowF = () => yL, S = (z) => clamp((z - zj) / room, 0, 1), lipS = (z) => { const t = S(z); return mix(yU, yC, t * t * (1.6 - 0.6 * t)); }, lowS = (z) => { const t = S(z); return mix(yL, yC, t ** 3.2); };
   const mouth = (c, a, b, hi, lo) => { const n = 26, U = [], W = []; for (let i = 0; i <= n; i++) { const u = mix(a, b, i / n); U.push([u, hi(u)]); W.push([u, lo(u)]); } return [U, W.reverse()]; };
@@ -83,15 +84,15 @@ function head(P, M, D) {
   // three small feathers that stand up off the outer corner of the eye
   const tufts = (c, x, y, s, a, b) => { if (!D.tuft) return; for (let i = 2; i >= 0; i--) { const t = 0.3 + i * 0.46, g = t + 0.12, l = 0.085 + 0.022 * i, X = x + s * Math.cos(t) * (a + 0.02), Y = y + Math.sin(t) * (b + 0.02), dx = s * Math.cos(g), dy = Math.sin(g), at = (u, v) => [X + dx * l * u - dy * l * v, Y + dy * l * u + dx * l * v]; c.beginPath(); c.moveTo(...at(-0.15, -0.16)); c.quadraticCurveTo(...at(0.55, -0.36), ...at(1.1, 0.04)); c.quadraticCurveTo(...at(0.5, 0.34), ...at(-0.15, 0.16)); c.closePath(); c.fillStyle = D.tuft; c.fill(); c.strokeStyle = D.dark; c.lineWidth = 0.009; c.stroke(); } };
   P.front((c) => {
-    c.fillStyle = D.chin; c.fillRect(-2, -1, 4, 1 + yb + (yt - yb) * 0.2); { const w = Math.max(xj + 0.12, 0.98), n = Math.round((D.teethF * w) / (xj + 0.12) / 2 - 0.5) * 2 + 1; jaws(c, -w, w, lipF, lowF, n, false); } // as wide as any corner may be: a round nose looks forward further out than a square one
-    for (const s of [-1, 1]) { oval(c, s * 0.15, yt - 0.03, 0.05, 0.022, D.dark, s * 0.35); eye(c, s * lx, ly + dy, E[0], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(s * (lx - E[0] * 1.35), ly + dy + E[1] * 0.55); c.quadraticCurveTo(s * lx, ly + dy + E[1] * 1.5, s * (lx + E[0] * 1.5), ly + dy + E[1] * 1.75); c.stroke(); }); tufts(c, s * lx, ly + dy, s, E[0], E[1]); }
+    c.fillStyle = D.chin; c.fillRect(-2, -1, 4, 1 + yb + (yt - yb) * 0.2); { const w = wee ? 0.26 : Math.max(xj + 0.12, 0.98), n = Math.round((D.teethF * w) / (xj + 0.12) / 2 - 0.5) * 2 + 1; jaws(c, -w, w, lipF, lowF, n, false); } // as wide as any corner may be: a round nose looks forward further out than a square one
+    for (const s of [-1, 1]) { if (wee) oval(c, s * 0.028, yU + 0.045, 0.014, 0.009, D.dark, s * 0.35); else oval(c, s * 0.15, yt - 0.03, 0.05, 0.022, D.dark, s * 0.35); eye(c, s * lx, ly + dy, E[0], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(s * (lx - E[0] * 1.35), ly + dy + E[1] * 0.55); c.quadraticCurveTo(s * lx, ly + dy + E[1] * 1.5, s * (lx + E[0] * 1.5), ly + dy + E[1] * 1.75); c.stroke(); }); tufts(c, s * lx, ly + dy, s, E[0], E[1]); }
   });
   P.side((c) => {
-    { const a = Math.min(zj - 0.14, M.Z0 - 0.1); jaws(c, a, zc, lipS, lowS, Math.round((D.teethS * (zc - a)) / (zc - zj + 0.14)), true); }
+    { const a = wee ? -1.02 : Math.min(zj - 0.14, M.Z0 - 0.1); jaws(c, a, zc, lipS, lowS, Math.round((D.teethS * (zc - a)) / (zc - zj + 0.14)), true); }
     c.strokeStyle = D.dark; c.lineWidth = 0.02; c.beginPath(); c.arc(zc - 0.012, yC + 0.035, 0.06, -1.9, 1.1); c.stroke(); // the dimple at the end of a grin
     eye(c, lz, ly + dy, E[2], E[1], () => { c.strokeStyle = D.dark; c.lineWidth = D.brow; c.beginPath(); c.moveTo(lz - E[2] * 1.3, ly + dy + E[1] * 0.7); c.quadraticCurveTo(lz, ly + dy + E[1] * 1.6, lz + E[2] * 1.5, ly + dy + E[1] * 1.5); c.stroke(); }); tufts(c, lz, ly + dy, 1, E[2], E[1]);
   });
-  P.top((c) => { for (const s of [-1, 1]) { eye(c, zt, s * lx, E[2], E[0]); oval(c, M.Z0 + 0.02, s * 0.15, 0.05, 0.05, D.dark); } });
+  if (!wee) P.top((c) => { for (const s of [-1, 1]) { eye(c, zt, s * lx, E[2], E[0]); oval(c, M.Z0 + 0.02, s * 0.15, 0.05, 0.05, D.dark); } });
   return { zj, xj, zc, yC, yU, yL };
 }
 
@@ -119,7 +120,7 @@ ART.gulp = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, M)
   const G = ['#efe8ac', '#b4d84e', '#6cc03c', '#359a3c', '#1d7a3c', '#125430'], INK = '#0a2416', D = doorOf(M); P.coat(INK);
   const saddle = (z, t) => t > 0.5 && Math.abs((((z - M.zf + 0.1) / 0.46) % 1 + 1) % 1 - 0.5) < 0.06 + 0.2 * ss(0.5, 1.7, t); // dark bands, wide on the spine, to a point on the flank
   skin(P, M, { r0: 0.015, r1: 0.082, step: 1.42, row: 1.72, shape: (c, r) => { c.strokeStyle = 'rgba(8,40,20,.75)'; PEBBLE(c, r); }, tone: (z, t, r) => { if (t < 0.17) return r < 0.7 ? G[0] : '#e2d890'; const k = t < 0.27 ? 1 : t < 0.52 ? 2 : t < 1.3 ? 3 : 4; return saddle(z, t) ? G[5] : r > 0.93 && t > 0.3 ? G[k - 1] : G[k]; } });
-  const H = head(P, M, { dark: INK, gum: '#d1495b', maw: '#3a0b14', tongue: '#e0647a', tooth: '#fffaea', tooth2: '#f8f1de', chin: G[0], white: '#ffe23a', iris: '#ffb01e', lip: 0.02, curl: 0.6, teethF: 11, teethS: 4, fang: 0.86, under: 0.5, lean: 0.35, brow: 0.055, eye: [0.17, 0.09, 0.2] }); void H;
+  const H = head(P, M, { dark: INK, gum: '#d1495b', maw: '#3a0b14', tongue: '#e0647a', tooth: '#fffaea', tooth2: '#f8f1de', chin: G[0], white: '#ffe23a', iris: '#ffb01e', lip: 0.02, curl: 0.6, teethF: 11, teethS: 4, biteF: 7, biteS: 6, fang: 0.86, under: 0.5, lean: 0.35, brow: 0.055, eye: [0.17, 0.09, 0.2] }); void H;
   P.side((c) => {
     // the arms. We do not talk about the arms
     const x = D.a + (M.split === 'fore' ? 0.6 : 0.4), y = D.y + 0.05, arm = (w, col) => { for (const [L, k] of [[along([[x - 0.02, y + 0.07], [x + 0.08, y - 0.005], [x + 0.13, y - 0.045]], 10), 0.04], [along([[x + 0.13, y - 0.045], [x + 0.06, y - 0.085], [x - 0.03, y - 0.075]], 10), 0.026]]) { ribbon(c, L, (t) => k * (1.15 - 0.4 * t) + w, col); disc(c, L[10][0], L[10][1], k * 0.8 + w, col); } }; arm(0.012, INK); arm(0, G[2]);
@@ -138,7 +139,7 @@ ART.nibble = { crop: ['front', 0, 0.47, 1.62], over: true, shine: 0.07, draw(P, 
   skin(P, M, { r0: 0.015, r1: 0.066, step: 1.35, row: 1.7, shape: (c, r) => { c.strokeStyle = 'rgba(94,14,66,.55)'; FEATHER(c, r); }, tone: (z, t, r, end) => { const zig = 0.05 * Math.sin(z * 19);
     if (t > 1.62 + zig && z < M.Z0 + 0.2) return G[4]; if (t > 1.74 + zig) return r < 0.35 ? '#0f8f94' : SEA; if (t > 1.62 + zig) return G[5]; if (t < 0.2) return G[0]; const h = M.ys(z) - M.sill; if (!end) for (const [a, b, q] of spots) { const e = Math.hypot(z - a, (t - b) * h * (t > 1 ? 1.4 : 1)); if (e < q) return e < q * 0.5 ? G[1] : G[5]; }
     return G[clamp((t < 0.32 ? 1 : t < 0.6 ? 2 : t < 1.2 ? 3 : 4) - (r > 0.9 ? 1 : 0), 1, 4)]; } });
-  const H = head(P, M, { dark: INK, gum: '#ff2f76', maw: '#4a0a2a', tongue: '#ff8fb0', tooth: '#ffffff', tooth2: '#fff0e8', gold: 6, chin: '#ffa9c8', white: '#fff6ea', iris: '#27cfc6', lip: 0.026, curl: 0.8, teethF: 19, teethS: 7, fang: 0.62, under: 0.44, lean: 0.15, brow: 0.026, eye: [0.17, 0.09, 0.2], tuft: SEA }); void H;
+  const H = head(P, M, { dark: INK, gum: '#ff2f76', maw: '#4a0a2a', tongue: '#ff8fb0', tooth: '#ffffff', tooth2: '#fff0e8', gold: 6, chin: '#ffa9c8', white: '#fff6ea', iris: '#27cfc6', lip: 0.026, curl: 0.8, teethF: 19, teethS: 7, biteF: 11, biteS: 9, fang: 0.62, under: 0.44, lean: 0.15, brow: 0.026, eye: [0.17, 0.09, 0.2], tuft: SEA }); void H;
   P.side((c) => {
     for (const [a, b, r] of [[0.02, 0.13, 0.016], [0.07, 0.16, 0.012], [0.08, 0.1, 0.013]]) disc(c, H.zj + a + 0.12, H.yC + b - 0.02, r, G[5]); // freckles
     hatch(P, c, '66', D.split ? D.n : [D.z + 0.04, D.y - 0.01, 0.2], INK, G[0], [[-0.1, 0.1, 0.022], [0.11, 0.11, 0.018], [0.12, -0.09, 0.024], [-0.13, -0.08, 0.016]], '#ffb3cf');
@@ -271,7 +272,7 @@ ART.night24 = { crop: ['left', -0.17, 0.5, 0.95], shine: 0.09, draw(P, M) {
     c.fillStyle = CREAM; const e = (o) => { c.beginPath(); c.moveTo(-3, -1.3); c.lineTo(nz + 0.07 + o, -1.3); c.lineTo(nz + 0.07 + o, -M.edge(nz)); c.bezierCurveTo(nz + 0.1 + o, -0.6, nz + 0.28 + o, -0.42, nz + 0.5 + o, 0); c.bezierCurveTo(nz + 0.28 + o, 0.42, nz + 0.1 + o, 0.6, nz + 0.07 + o, M.edge(nz)); c.lineTo(nz + 0.07 + o, 1.3); c.lineTo(-3, 1.3); c.closePath(); }; c.fillStyle = RED; e(0.055); c.fill(); cutOut(c, () => { e(0.033); c.fill(); }); c.fillStyle = CREAM; e(0); c.fill();
     clock(c, M.lid ? M.Z0 + M.lid[0] : nz + 0.12, 0, M.lid ? M.lid[1] : 0.26, Math.PI / 2); const r = (M.roofPanel[0] + M.roofPanel[1]) / 2; for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(M.screen[0] - 0.5, s * 0.2 - 0.05, 4, 0.1); c.fillStyle = RED; c.fillRect(M.screen[0] - 0.5, s * 0.115 - 0.013, 4, 0.026); } if (M.boot) clock(c, M.Z1 - M.boot[0], 0, M.boot[1], -Math.PI / 2); void r;
   });
-  P.front((c) => { c.fillStyle = CREAM; c.fillRect(-2, -1, 4, 4); P.word(c, 'KEEP THE LIGHTS ON', 0, M.ys(M.Z0) - 0.035, 0.026, M.pale ? PALE : INK, { w: 1 }); });
+  P.front((c) => { c.fillStyle = CREAM; c.fillRect(-2, -1, 4, 4); if (!M.lid || M.lid[0] > 0.25) P.word(c, 'KEEP THE LIGHTS ON', 0, M.ys(M.Z0) - 0.035, 0.026, M.pale ? PALE : INK, { w: 1 }); });
   P.back((c) => { for (const s of [-1, 1]) { c.fillStyle = CREAM; c.fillRect(s * 0.2 - 0.05, M.ys(M.Z1) - 0.14, 0.1, 1); c.fillStyle = RED; c.fillRect(s * 0.115 - 0.013, M.ys(M.Z1) - 0.14, 0.026, 1); } });
 } };
 
