@@ -388,7 +388,7 @@ export function createIto(canvas, opts = {}) {
   // ---------- render one frame ----------
   const handPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), zipPos = new THREE.Vector3(), lineAnchor = new THREE.Vector3(), route = [];
   const gp = { mode: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ax: 0, ay: 0, az: 0, L: 30, x: 0, y: 0, z: 0, hand: 1, side: 1, rollT: 0, landT: 9, dashT: 9, releaseT: 9, kickT: 9, vaultT: 9, dive: false, pull: 0, flip: 0, gait: 0, impact: 0, wnx: 0, wnz: 1, zx: 0, zy: 0, zz: 0, zBox: -1, roof: -2 };
-  let hudT = 0, rainNow = 0;
+  let hudT = 0, rainNow = 0, boltT = 0; const boltDir = new THREE.Vector3();
   function draw(dt, alpha, camDone = false) {
     const pl = S.pl;
     const x = pl.px + (pl.x - pl.px) * alpha, y = pl.py + (pl.y - pl.py) * alpha, z = pl.pz + (pl.z - pl.pz) * alpha;
@@ -399,6 +399,13 @@ export function createIto(canvas, opts = {}) {
     let rain = 0;
     if (r && r.rain && phase !== 'title') { const want = run.done ? 1 : Math.max(0, Math.min(1, (run.next / (r.rings.length - 1) - 0.62) / 0.38)); const adt = Math.max(0, Math.min(5, t - dawnT)); dawnT = t; dawnK += (want - dawnK) * (1 - Math.exp(-adt * (run.done ? 2 : 0.5))); setHour('storm', 'dawn', dawnK); rain = Math.max(0, 1 - dawnK * 1.7); }
     rainNow = rain;
+    { // lightning: one slow swell every ten seconds or so, never a flicker; with reduced motion the bank only glows
+      const b = shared.uBolt.value; if (rain < 0.2) { b.z = b.w = 0; boltT = t + 2.5; } else {
+        if (t < boltT - 14 || t > boltT + 5) boltT = t + 0.5;
+        const q = t - boltT; if (q < 0 || !b.lengthSq()) { camera.getWorldDirection(boltDir); const a = Math.atan2(boltDir.z, boltDir.x) + (Math.floor(boltT) % 2 ? 0.2 : -0.24); b.x = Math.cos(a); b.y = Math.sin(a); }
+        b.z = reduced ? 0.22 * rain : q < 0 ? 0 : rain * (q < 0.1 ? q / 0.1 : Math.exp(-(q - 0.1) * 1.15)); b.w = reduced || q < 0 ? 0 : rain * Math.max(0, 1 - q * 2.6);
+        if (q > 4.5) boltT = t + 5 + (Math.floor(t * 7) % 5);
+      } }
     if (!camDone) updateCamera(dt, x, y, z);
     shared.uCamPos.value.copy(camera.position);
     pl.given = phase === 'free' || !!(S.run && S.run.done && (fin.on || (hand.on && hand.k > 0.35))); // no deliveries, no parcel
