@@ -152,8 +152,8 @@ check('wedged between a wall and somebody standing there, on any map: nobody wit
   }
   long.sort((a, b) => b[0] - a[0]); say(long.length, 'crashes; longest', long.slice(0, 5).map((l) => `${l[0].toFixed(1)} s ${l[1]}`).join('; ')); assert.ok(long.length > 180); assert.ok(long[0][0] < 4.5, `${long[0][0].toFixed(1)} s: ${long[0][1]}`); assert.ok(long.filter((l) => l[0] > 2).length < long.length * 0.08, `${long.filter((l) => l[0] > 2).length} of ${long.length} over two seconds`);
 });
-check('damage goes with the square of the blow: a knock at town speed is a scratch, 300 km/h is a quarter of the car', () => {
-  const hurt = (kmh) => { const s = straight('kite'), { S, go } = scene('wedge', { mode: 'race', s, V: kmh / 3.6 }); quiet(S); S.raceT = 5; S.hp = 1; S.B.phi = Math.PI / 2; S.x = T.sample(T.main, s, {}).wr - S.car.l / 2 - 0.6; go(0.2, () => quiet(S)); return 1 - S.hp; }, [a, b, c] = [50, 100, 300].map(hurt); say([a, b, c].map((x) => `${(x * 100).toFixed(1)}%`).join(' / ')); assert.ok(a > 0 && a < 0.03 && b > 0.03 && b < 0.08 && c > 0.2 && c < 0.4, `${a} ${b} ${c}`);
+check('damage goes with the square of the blow: a knock at town speed is next to nothing, 300 km/h is a tenth of the car (an arcade racer: the owner asked for it)', () => {
+  const hurt = (kmh) => { const s = straight('kite'), { S, go } = scene('wedge', { mode: 'race', s, V: kmh / 3.6 }); quiet(S); S.raceT = 5; S.hp = 1; S.B.phi = Math.PI / 2; S.x = T.sample(T.main, s, {}).wr - S.car.l / 2 - 0.6; go(0.2, () => quiet(S)); return 1 - S.hp; }, [a, b, c] = [50, 100, 300].map(hurt); say([a, b, c].map((x) => `${(x * 100).toFixed(1)}%`).join(' / ')); assert.ok(a > 0 && a < 0.012 && b > a && b < 0.035 && c > 0.06 && c < 0.15 && c > 4 * b, `${a} ${b} ${c}`);
 });
 check('whoever is run into keeps the mark at the end that was hit, by how hard it was; a push and a scrape leave none', () => {
   const s = straight('kite'), run = (V, d, dir = 1) => { const o = other('truck', { d, V: 0 }), { S, go } = scene('wedge', { mode: 'race', s, V, cars: [o] }); quiet(S, [o]); if (dir < 0) S.B.phi = Math.PI; go(0.7, () => quiet(S, [o])); return o.dent || 0; };

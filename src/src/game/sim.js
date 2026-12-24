@@ -321,7 +321,7 @@ export function createSim(opts = {}) {
   /** the other drivers' heads (racers.js): the level of the race, their plans, their mistakes. kind = 1 in your very first race, 0 after a few */
   const minds = createRacers({ S, emit, rnd: () => rnd(), profile, lineSpeed, wet: (d) => S.wetNow && !inTunnel(0, d), difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, known: () => cfg.form || 0, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
   function stepRivals(dt) {
-    if (S.hp > 0 && S.hp < 0.5 && !S.over && !S.done && S.time - (S.hurtT || 0) > 6) S.hp = Math.min(0.5, S.hp + dt * 0.03); // keep it clean for a while and the car comes back
+    if (S.hp > 0 && S.hp < 0.5 && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
     for (const R of S.rivals) {
       let pace = S.count > 0 ? 1 : S.done || S.over ? R.level || 0.9 : minds.think(R, dt, S.end - R.d);
@@ -369,11 +369,11 @@ export function createSim(opts = {}) {
   /** a change of speed of dv m/s in one blow, from the direction n. What it costs, what it shakes, and for a truly bad one the clock slows for a moment */
   function blow(A, dv, dvs, dvx, w) {
     const full = cfg.effects !== 'reduced'; if (!S.down && full) jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { if (!S.down) S.tipR = S.tipRv = 0; if (dv > DOWN && !S.down && S.count <= 0 && !S.over) fall(-Math.sign(w.nx * (Math.abs(w.nx) > 0.2)) || (S.x > 0 ? -1 : 1)); }
-    const sev = clamp(dv / 24, 0, 1); S.daze = Math.max(S.daze, clamp((dv - 4) * 0.045, 0, 0.7));
+    const sev = clamp(dv / 24, 0, 1); S.daze = Math.max(S.daze, clamp((dv - 6) * 0.022, 0, 0.32)); // an arcade racer: you are back in it at once
     if (full) { S.B.pRate += clamp((dvs * Math.cos(A.h) + dvx * Math.sin(A.h)) * 0.07, -1.1, 1.1); S.B.rRate += clamp(-(dvx * Math.cos(A.h) - dvs * Math.sin(A.h)) * 0.09, -1, 1); S.B.hRate += clamp(dv * 0.03, 0, 0.5); }
-    jolt(0.05 + 0.5 * sev + 0.35 * clamp((dv - 18) / 18, 0, 1)); if (dv > 13 && full && S.time - S.beatT > 3) { S.beatT = S.time; S.slow = Math.max(S.slow || 0, 0.12 + 0.1 * sev); }
+    jolt(0.03 + 0.3 * sev + 0.2 * clamp((dv - 20) / 18, 0, 1)); if (dv > 20 && full && S.time - S.beatT > 8) { S.beatT = S.time; S.slow = Math.max(S.slow || 0, 0.05 + 0.07 * sev); }
     if (dv < 8 && S.time - S.blowT < 1.3) return 0; /* the last knocks of a crash belong to it: you pay once */ if (dv > 8) S.blowT = S.time;
-    return dv > 2.5 ? hurt(0.004 * dv + 0.00009 * dv * dv) : 0; // bent metal is energy, and that goes with the square
+    return dv > 5 ? hurt(0.004 * (dv - 4) + 0.00009 * dv * dv) : 0; // bent metal is energy, and that goes with the square
   }
 
   /** a motorbike that hits something hard does not ride away from it: the front digs in, the back comes up, and it goes down on its side and slides until the road has stopped it */
@@ -470,12 +470,12 @@ export function createSim(opts = {}) {
     if ((S.raceT < 0.5 && !S.roam) || S.count > 0 || S.over || S.down || !gas) { S.jam = 0; return; }
     let to = 0, off = Math.abs(h), g = 1; if (S.roam && (Math.abs(inp.steer) > 0.3 && off > 0.9 ? Math.sign(inp.steer) !== -Math.sign(h) : off > 1.8)) { g = -1; to = Math.sign(h || 1) * Math.PI; } // free to go either way: whichever you are steering for
     const side = S.wall || (touch ? Math.sign(S.rubs?.x || 0) : S.jamSide || 0), along = B.V * Math.cos(B.phi) * g; if (touch) S.jamSide = side;
-    to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * (0.85 + 0.6 * clamp((S.jam - 0.6) / 0.5, 0, 1)); // still behind it after a while: it rolls on ahead of the nose as fast as it is pushed. Out from behind it, then, nearly square across
+    to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * (0.85 + 0.6 * clamp((S.jam - 0.35) / 0.35, 0, 1)); // still behind it after a while: it rolls on ahead of the nose as fast as it is pushed. Out from behind it, then, nearly square across
     let turn = wrapA(to - h); if (side && Math.abs(turn) > 2.6) turn = Math.abs(turn) * -side; // backwards along a wall: round by the open side
     off = Math.abs(turn); const steep = (touch || (V < 25 && S.time - (S.rubs?.t ?? -9) < 0.9)) && off > 0.45 && side * Math.sin(h) > 0.4 && V < 45, slow = V < 5 && (touch || (off > 0.6 && S.time - (S.rubs?.t ?? -9) < 0.6)) && off > 0.1;
     if (!(S.jam > 0)) { if (!steep && !slow) return; S.jam = 1e-4; S.jamT = 0; S.jamHit = slow ? Math.max(0, S.daze * 20) : 0; /* a real crash is a stop first */ }
     if (touch) S.jamT = 0; else S.jamT += dt; if ((along > 6 && off < 0.1) || S.jamT > 0.7 || (along > 9 && !steep)) { S.jam = 0; return; }
-    S.jam += dt; const wait = 0.05 + 0.14 * Math.min(1, S.jamHit / 14); if (S.jam < wait) return; const w = Math.sign(turn) * Math.min(off / dt, 3.7 * Math.min(1, (S.jam - wait) * 8) * Math.min(1, 0.4 + off * 2)) * (S.time - S.damT < 0.4 && S.dam === POST ? 0.45 : 1); // round a post it goes a hand's width at a time
+    S.jam += dt; const wait = 0.05 + 0.14 * Math.min(1, S.jamHit / 14); if (S.jam < wait) return; const w = Math.sign(turn) * Math.min(off / dt, 5.4 * Math.min(1, (S.jam - wait) * 8) * Math.min(1, 0.4 + off * 2)) * (S.time - S.damT < 0.4 && S.dam === POST ? 0.45 : 1); // round a post it goes a hand's width at a time
     if (B.V < 0) B.V = Math.min(0, B.V + 16 * dt); /* thrown round past square: the brakes take what is left of it before the gas does */
     B.clutch = B.spin = 0; if (S.car.bike) { B.lean *= 1 - 5 * dt; B.wob = Math.min(B.wob, 0.15); } else B.r = 0;
     if (V > 5 && Math.abs(B.beta) > 0.1 && Math.sign(w) !== Math.sign(B.beta)) B.beta = wrapA(B.beta + w * dt); // still sliding: the nose comes round to the way it is going
@@ -681,7 +681,7 @@ export function createSim(opts = {}) {
     if (S.slow > 0) S.slow = Math.max(0, S.slow - dt); // the engine runs the clock slower while this lasts
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * (0.6 + S.shake * 2));
     if (S.safe > 0) S.safe -= dt;
-    if (S.hp < 1 && !S.over && S.time - (S.hurtT || 0) > 6) S.hp = Math.min(1, S.hp + dt * 0.012); // clean driving mends it, slowly
+    if (S.hp < 1 && !S.over && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(1, S.hp + dt * 0.03); // clean driving mends it
     if (mode !== 'play') { stepAttract(dt); return; }
 
     const B = S.B, R = rules(), W = WEATHER[cfg.weather] || WEATHER.clear;
