@@ -5,11 +5,11 @@
 // two numbers are a flat plan of the place: a = metres along the road from the middle of the door, u = metres from the middle of the road
 // towards the house. t = which way the car points in that plan: 0 along the road, a quarter turn = into the house.
 //
-// A house opens for a chase when nobody can see you, or when the nearest of them is far enough behind. If they see you turn in, the shutter
-// stays shut. Inside, the chase is over once and for all, the car is mended and the bounty is yours. Then that door stays shut for three minutes.
+// A house opens for a chase only when nobody can see you. If they see you at the press, the shutter stays shut; if somebody comes round the corner
+// while you are turning in, it comes down in front of you and you back out into the road the way you came. Inside, the chase is over once and for all, the car is mended and the bounty is yours. Then that door stays shut for three minutes.
 //
 // Read by the page and the renderer: S.den = the nearest door ahead, for the sign and the pointer { i, id, name, kind, side, s, dist, open, why },
-// S.house = you are being driven { i, phase: 'in' | 'held' | 'out', t, a, u, th, shut (1 = shutter down), turn, heat, bounty, chase, floor (0 road .. 1 house floor) }.
+// S.house = you are being driven { i, phase: 'in' | 'back' | 'held' | 'out', t, a, u, th, shut (1 = shutter down), turn, heat, bounty, chase, floor (0 road .. 1 house floor) }.
 import * as TRACK from './track/circuit.js';
 
 const { sample, gap, wrap } = TRACK, H90 = Math.PI / 2;
@@ -21,7 +21,7 @@ export const LIFT = 0.16;
 /** two cars going by outside while the shutter is down: how far along the road the nearest one is (or null), t seconds into the wait */
 export const PASSES = [[0.3, 1], [1.85, -1]];
 export function passing(t) { for (const [t0, dir] of PASSES) { const u = (t - t0) / 1.9; if (u >= 0 && u <= 1) return (u * 2 - 1) * 26 * dir; } return null; }
-export const RULES = { far: 140, near: 70, again: 180, ask: 110, V: 17, hold: 5, calm: 3, pointer: 1500 };
+export const RULES = { again: 180, ask: 110, V: 17, hold: 5, calm: 3, pointer: 1500 };
 export const WHY = { open: 'open', seen: 'seen', used: 'used' };
 
 const frames = new WeakMap();
@@ -59,9 +59,10 @@ export function createDen(ctx) {
   const { S, input, emit, police } = ctx, P = roadFor(), at = {}, D = {}, H = {}; let shut = {}, was = false;
   const key = (h) => `${TRACK.mapId}:${h.id}`;
   function reset() { shut = {}; S.den = S.house = null; was = false; }
-  /** may you come in? Only a chase that has lost you, or is far enough behind, gets the shutter up */
-  function why(h) { return (shut[key(h)] || 0) > S.time ? WHY.used : S.heat && !(!S.seen || police.behind() > RULES.far) ? WHY.seen : WHY.open; }
-  const ahead = (h) => gap(wrap(S.d), h.s);
+  /** may you come in? Only a chase that has lost you gets the shutter up */
+  function why(h) { return (shut[key(h)] || 0) > S.time ? WHY.used : watched() ? WHY.seen : WHY.open; }
+  /** is anybody looking: a car with you in sight, or the lamp from above */
+  const watched = () => S.heat > 0 && !!(S.seen || S.heli?.sees), ahead = (h) => gap(wrap(S.d), h.s);
 
   /** every step on a free drive: the nearest door ahead, the prompt, and saying yes to it */
   function look(press) {
@@ -85,23 +86,27 @@ export function createDen(ctx) {
   function coming(h) { for (const c of S.cars) { const far = (h.s - wrap(c.d)) * (c.dir || 1); if ((c.dir || 1) < 0 && far > -7 && far < 19 && Math.abs(c.V) > 1) return true; } return false; }
   /** put the car where the plan says */
   function put(h, K, V) {
-    const B = S.B; S.d = ctx.near(h.s) + K.a; S.x = K.u * h.side; ctx.still(V); B.phi = K.th * h.side; B.rpm = 0.15 + V * 0.045; B.throttle = 0.12 + V * 0.03; S.brakeLight = K.phase === 'in' && V < H.V - 1e-4; H.V = V; S.wall = 0; S.kerb = false; S.off = 0; S.draft = 0; B.rubF = B.rubR = B.slip = B.drift = B.kick = 0; B.boosting = false; S.wrong = S.stuck = 0;
+    const B = S.B; S.d = ctx.near(h.s) + K.a; S.x = K.u * h.side; ctx.still(V); B.phi = K.th * h.side; B.rpm = 0.15 + Math.abs(V) * 0.045; B.throttle = 0.12 + Math.abs(V) * 0.03; S.brakeLight = K.phase === 'in' && V < H.V - 1e-4 || K.phase === 'back' && V > H.V; H.V = V; S.wall = 0; S.kerb = false; S.off = 0; S.draft = 0; B.rubF = B.rubR = B.slip = B.drift = B.kick = 0; B.boosting = false; S.wrong = S.stuck = 0;
     const out = (K.u - h.w - 0.2) / (PLAN.face - 1); K.floor = ease(clamp(out, 0, 1));
   }
   function step(dt) {
     const K = S.house, h = H.h, press = !!input.act || !!input.hand; K.t += dt; const hit = press && !was; was = press;
     if (K.phase === 'in') {
       if (!H.set) { // still on the road, slowing down
-        const T = swing(h, K.u), to = -T - K.a, stop = coming(h) && to < 3; if (S.heat && S.seen && police.behind() < RULES.near) { K.phase = 'no'; S.house = null; wait(h, false); H.said = -9; refuse(h, WHY.seen); return false; }
+        const T = swing(h, K.u), to = -T - K.a, stop = coming(h) && to < 3; if (watched()) { K.phase = 'no'; S.house = null; wait(h, false); H.said = -9; refuse(h, WHY.seen); return false; }
         const V = Math.max(stop ? 0 : 1.5, Math.min(H.V + 3 * dt, Math.max(H.V - 9 * dt, stop ? Math.sqrt(Math.max(0, to) * 12) : Math.sqrt(33 + Math.max(0, to) * 15)))), want = Math.min(K.u, h.w - 3.2);
         H.phi *= Math.exp(-dt * 5); K.u += clamp(want - K.u, -1.6 * dt, 1.6 * dt) + V * Math.sin(H.phi) * dt * h.side; K.th = H.phi * h.side; K.a += V * dt; wait(h, true);
         if (K.a >= -T && !stop) { H.set = true; H.q = 0; bend(P, K.a, K.u, K.th, 0, h.w + 2.4, H90, h.stand - h.w - 2.4); }
         put(h, K, V); K.shut = clamp(K.shut - dt * (to < 26 ? 0.9 : 0), 0, 1); return true;
       }
       const left = lengthOf(P) - H.q, V = Math.min(H.V + 3 * dt, 5.8, Math.sqrt(left * 7) + 0.25); H.q += V * dt; along(P, H.q, K); put(h, K, V);
-      const inside = K.u - h.door > 3; K.shut = clamp(K.shut + dt * (inside ? 1.15 : -1.4), 0, 1);
+      const inside = K.u - h.door > 3; if (!inside && watched()) { K.phase = 'back'; K.t = 0; H.V = 0; H.said = -9; refuse(h, WHY.seen); return true; } K.shut = clamp(K.shut + dt * (inside ? 1.15 : -1.4), 0, 1);
       if (left < 0.06 && K.shut >= 1) held(K, h);
       return true;
+    }
+    if (K.phase === 'back') { // seen half way in: down comes the shutter, and you go out backwards along the way you came
+      const V = Math.max(H.V - 5 * dt, -5.5, -Math.sqrt(H.q * 7) - 0.25); H.q = Math.max(0, H.q + V * dt); along(P, H.q, K); put(h, K, V); K.shut = clamp(K.shut + dt * (h.door - K.u > 2.7 ? 1.6 : 0), 0, 1); wait(h, true);
+      if (H.q > 0) return true; wait(h, false); S.house = null; K.floor = 0; ctx.still(0); was = true; return true;
     }
     if (K.phase === 'held') {
       K.turn = ease(clamp((K.t - (K.chase ? 2.3 : 0.2)) / 2.5, 0, 1)); // it waits in the dark until they have gone

@@ -149,7 +149,7 @@ export function createHouses(scene, { glows, pools }) {
       if (of !== mapId) lay(); const K = S.house;
       for (const q of list) {
         const d = Math.hypot(q.h.o.x - cam.position.x, q.h.o.z - cam.position.z), on = d < 1100; for (const m of q.parts) m.visible = on; if (!on) continue;
-        const mine = K && K.i === q.h.i, why = den ? den.why(q.h) : 'open', state = mine || why === 'open' ? 'open' : 'shut'; show(q, state); const col = state === 'open' ? MC : RC, big = 1 + Math.min(d, 300) * 0.02; lift(q, mine ? 1 - K.shut : 0); power(q, mine && K.phase === 'held' && K.chase ? (K.t < 0.12 ? 1 : K.t < DARK ? 0 : K.t < DARK + 0.1 || quiet ? 1 : K.t < DARK + 0.2 ? 0.35 : 1) : 1);
+        const mine = K && K.i === q.h.i, why = den ? den.why(q.h) : 'open', state = mine ? (K.phase === 'back' ? 'shut' : 'open') : why === 'open' ? 'open' : 'shut'; show(q, state); const col = state === 'open' ? MC : RC, big = 1 + Math.min(d, 300) * 0.02; lift(q, mine ? 1 - K.shut : 0); power(q, mine && K.phase === 'held' && K.chase ? (K.t < 0.12 ? 1 : K.t < DARK ? 0 : K.t < DARK + 0.1 || quiet ? 1 : K.t < DARK + 0.2 ? 0.35 : 1) : 1);
         // the one lamp: on top of the mark. It burns, it does not blink
         glows.add(q.mark[0], q.mark[1] + 2.5, q.mark[2], 1.9 * big, col, state === 'open' ? 1.5 : 0.9); if (d > 300) continue; glows.add(q.lamp[0], q.lamp[1], q.lamp[2], 1.5, WARM, 0.5); const g = q.at(3.6, q.h.w + 1.4, 0.04), l = q.at(0, q.h.door - 1.5, 0.04); pools.add(g[0], g[1], g[2], 7, col, state === 'open' ? 0.2 : 0.12, 7); pools.add(l[0], l[1], l[2], 6, WARM, 0.2, 6);
         if (mine && K.shut < 0.98) { const p = q.at(0, q.h.door - 1, 0.05); pools.add(p[0], p[1], p[2], 6.4, WARM, 0.5 * (1 - K.shut), 8, q.h.o.h + Math.PI / 2); }
@@ -175,7 +175,7 @@ export function createHouses(scene, { glows, pools }) {
     lens(camera, S, dt, clock, fov) {
       const K = S.house, h = cur(S), D = Math.max(0, dt), Y = h.o.y + LIFT; if (eye.phase !== K.phase) { eye.phase = K.phase; eye.set = false; eye.t = 0; }
       eye.t += D; const look = (a, u, y) => { planAt(h, a, u, v); v.y = y; camera.up.set(0, 1, 0); camera.lookAt(v); }, stand = (a, u, y) => { planAt(h, a, u, v); v.y = y; camera.position.copy(v); };
-      if (K.phase === 'in') {
+      if (K.phase === 'in' || K.phase === 'back') {
         const p = camera.position; if (K.th < 0.12 && K.u < h.w - 1) { eye.set = false; return false; }
         if (!eye.set) { eye.set = true; const x = p.x - h.o.x, z = p.z - h.o.z; eye.a = x * Math.sin(h.o.h) - z * Math.cos(h.o.h); eye.u = (x * Math.cos(h.o.h) + z * Math.sin(h.o.h)) * h.side; eye.y = p.y; eye.la = K.a + 3; eye.lu = K.u; } // from wherever it was: no cut
         const k = 1 - Math.exp(-D * 1.5), q = 1 - Math.exp(-D * 5); eye.a += (Math.max(-10.5, Math.min(eye.a, -7.5)) - eye.a) * k; eye.u += (Math.min(h.w - 1.6, K.u) - eye.u) * k * 0.6; eye.y += (h.o.y + 1.75 - eye.y) * k; eye.la += (K.a + Math.cos(K.th) * 2 - eye.la) * q; eye.lu += (Math.min(K.u + Math.sin(K.th) * 2, h.door + 2) - eye.lu) * q;
