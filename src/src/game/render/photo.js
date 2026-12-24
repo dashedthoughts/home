@@ -32,7 +32,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
   let rig = null, pose = null, car = null, start = null, raf = 0, dirty = 3, moved = true, gone = false, sized = '', busy = false, far = Infinity, free = null, dressed = true; const tun = S.tunnel && !garage;
 
   // ---- targets: made at the first picture, sized with it
-  const half = { type: THREE.HalfFloatType, depthBuffer: false }, full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.max(2, K.samples || 0) });
+  const half = { type: THREE.HalfFloatType, depthBuffer: false }, full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.max(4, K.samples || 0) });
   full.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const soft = new THREE.WebGLRenderTarget(4, 4, half), small = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, half)), eye = new THREE.WebGLRenderTarget(4, 4), one = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), eyeCam = new THREE.PerspectiveCamera(3, 1, 0.05, 60);
   eye.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
@@ -54,7 +54,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
   const last = pass({ t: { value: null }, g: { value: null }, uExp: { value: 1 }, uVig: { value: 0 }, uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uA, uGain: { value: V(1, 1, 1) }, uLow: { value: V(0, 0, 0) }, uHigh: { value: V(0, 0, 0) }, uK: { value: new THREE.Vector4(1, 1, 0, 0) }, uGr: { value: 0 } }, `${OK}uniform sampler2D t, g; uniform float uExp, uVig, uA, uGr; uniform vec4 uBox, uK; uniform vec3 uGain, uLow, uHigh; varying vec2 vUv;
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-    void main(){ vec3 c = min(ok3(texture2D(t, vUv).rgb + texture2D(g, vUv).rgb), vec3(12.)); vec2 p = (vUv - uBox.xy) / uBox.zw - .5; float r = length(p * vec2(1.15, 1.));
+    void main(){ vec3 c = min(ok3(texture2D(t, vUv).rgb + texture2D(g, vUv).rgb * .55), vec3(12.)); vec2 p = (vUv - uBox.xy) / uBox.zw - .5; float r = length(p * vec2(1.15, 1.));
       c *= uExp * (1. - uVig * smoothstep(.22, .86, r)); c = aces(c); c = c * c / (c + .0032); c = pow(c, vec3(1. / 2.2));
       c *= uGain; float l = clamp(dot(c, vec3(.2126, .7152, .0722)), 0., 1.); c = mix(vec3(l), c, uK.x * (1. - uK.z)); c += uLow * (1. - l) * (1. - l) + uHigh * l * l;
       c = clamp(c, 0., 1.); vec3 s = c * c * (3. - 2. * c); c = uK.y > 1. ? mix(c, s, (uK.y - 1.) * 2.2) : mix(vec3(.42), c, uK.y); c = uK.w + c * (1. - uK.w);
@@ -81,6 +81,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
   function place() {
     const me = world.player(), r = me.root, H = me.bike ? 1.45 : 1.24; car = { x: r.position.x, y: r.position.y, z: r.position.z, h: -r.rotation.y, W: me.bike ? 0.42 : me.W, L: me.L, H };
     const room = garage ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose };
+    const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); set.mm = clamp(Math.round(a < 1 ? (18 * pose.dist * a) / 2.3 : (18 / a) * (pose.dist / 1.5)), 24, 50); start.mm = set.mm; // the whole car is in the first picture, on a phone held either way
   }
   const wetNow = () => (garage ? S.wetNow : set.weather === 'rain' && !S.tunnel);
   /** the night as it stands, from here. The one thing of the drive that is touched is whether it rains, and it is put back at once */
@@ -120,7 +121,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
     /** walk: metres to the right and ahead as the camera sees it, and up */
     move(r, f, u = 0) { const c = Math.cos(pose.az), n = Math.sin(pose.az); pose.x += -c * r - n * f; pose.z += -n * r + c * f; pose.y += u; touch(); },
     height(y) { pose.y = y; touch(); },
-    home() { Object.assign(pose, start); set.roll = 0; set.auto = true; touch(); tell(); },
+    home() { const { mm, ...p } = start; Object.assign(pose, p); set.mm = mm; set.roll = 0; set.auto = true; touch(); tell(); },
     change(p) {
       const sky = ('time' in p && p.time !== set.time) || ('weather' in p && p.weather !== set.weather); Object.assign(set, p); set.mm = clamp(set.mm, ...LENS); if ('focus' in p) set.auto = false;
       if (sky) { world.applyConfig(api.dress(K.cfg())); dressed = false; } touch(false); dirty = 3; tell();

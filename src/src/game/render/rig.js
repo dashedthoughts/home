@@ -61,5 +61,5 @@ export function createRig(room, car) {
 export function openingPose(room, car) {
   let best = null;
   for (const a of [0.62, -0.62, 0.42, -0.42, 0.85, -0.85, 2.5, -2.5, 0.2]) { let d = 0; while (d < 8.2 && room(car.x + Math.sin(car.h + a) * (d + 0.4), car.z - Math.cos(car.h + a) * (d + 0.4))) d += 0.4; if (!best || d > best.d + 1.2) best = { a, d }; if (d >= 7) break; }
-  return { x: 0, y: car.H * 0.48, z: 0, az: car.h + best.a, el: 0.1, dist: clamp(best.d - 0.3, 3.4, car.L < 3 ? 5.6 : 7.4) };
+  return { x: 0, y: car.H * 0.38, z: 0, az: car.h + best.a, el: 0.1, dist: clamp(best.d - 0.3, 3.4, car.L < 3 ? 5.6 : 7.4) };
 }
