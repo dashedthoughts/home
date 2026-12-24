@@ -33,9 +33,9 @@ export const aliseo = {
   *own(c) {
     const { THREE, m, g, aero, stay, q, hi, mid: some, driver, lin, lamps, shut } = c, { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RIM, CLOTH, CALIPER, BLUE, RED } = c, fine = q > 0.9; yield;
     const far = (n, k) => (hi ? n : k), V = (p) => new THREE.Vector3(...p);
-    const sk = yield* Skin.make(...cage(), hi ? 3 : some ? 2 : 1, hi ? (globalThis.SM || 0.985) : some ? 0.9 : 0.85), half = [], pane = [], ZY = [2, 1], XY = [0, 1], XZ = [0, 2];
+    const sk = yield* Skin.make(...cage(), hi ? 2 : 1, hi ? 0.997 : 0.93), half = [], pane = [], ZY = [2, 1], XY = [0, 1], XZ = [0, 2];
     const over_ = (x, z) => { const p = sk.at(1, 1, abs(x), z, 0.1) || [abs(x), 0.8, z, 0, 1, 0]; return x < 0 ? [-p[0], p[1], p[2], -p[3], p[4], p[5]] : p; }, top = (x, z) => over_(x, z)[1], side = (z, y) => sk.at(0, 1, y, z, 0.1) || [0.9, y, z, 1, 0, 0], noseZ = (x, y) => sk.at(2, -1, abs(x), y, 0.1)?.[2] ?? -2, tailZ = (x, y) => sk.at(2, 1, abs(x), y, 0.1)?.[2] ?? 2.1;
-    const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); }, sink = (d) => (p) => [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d], along = (x, y, z) => (p) => [p[0] + x, p[1] + y, p[2] + z], R = (pts, n = 6) => round(pts, hi ? n : some ? 3 : 1);
+    const move = (T, f, slot) => { const M = new Map(), k = (p) => { let r = M.get(p); if (!r) M.set(p, (r = [...f(p), p[3], p[4], p[5]])); return r; }; return T.map(([a, b, d, s]) => [k(a), k(b), k(d), slot ?? s]); }, sink = (d) => (p) => [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d], along = (x, y, z) => (p) => [p[0] + x, p[1] + y, p[2] + z], R = (pts, n = 6) => round(pts, hi ? n : some ? 2 : 1);
     /** an opening: its edge turns in over a small lip in the paint before it falls into the dark. to = where the wall ends */
     const open = (pts, ax, may, lip, to, slot = RUBBER, keep = null) => { let { out, rim } = sk.cut(pts, ax, may); if (keep) rim = rim.filter(([p, q]) => keep((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2)); if (hi && lip) { half.push(...wall(rim, lip)); half.push(...wall(push(rim, lip), to, slot)); } else half.push(...wall(rim, to, slot)); return out; };
     /** a panel gap: a fine dark line that lies on the skin along a path. w = the axis it is pushed onto */
@@ -63,9 +63,9 @@ export const aliseo = {
     }
 
     // ---------------------------------------------------------------- THE OPENINGS
-    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A, A, 0, hi ? 60 : some ? 32 : 18), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.012, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, (r - p[1]) / A * 0.7, (z - p[2]) / A * 0.7]), ...wall(push(rim, lip), (p) => [0.59, p[1], p[2]], RUBBER)); }
+    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A, A, 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.012, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, (r - p[1]) / A * 0.7, (z - p[2]) / A * 0.7]), ...wall(push(rim, lip), (p) => [0.59, p[1], p[2]], RUBBER)); }
     { // THE CABIN: from the foot of the screen to the hoop, its edge rolled in
-      const { rim } = sk.cut(round([[-0.3, -1.185], [0.28, -1.145], [0.55, -0.985], [0.724, -0.765], [0.724, 0.3, hi ? 0.14 : 0.1], [0.6, 0.47, hi ? 0.1 : 0.08], [-0.3, 0.47]], hi ? 8 : 3), XZ, (x, y, z) => y > 0.62), lip = (p, q) => [p[0] - 0.012, p[1] - 0.011, p[2] + (p[2] > 0.3 ? 0.014 : 0)];
+      const { rim } = sk.cut(round([[-0.3, -1.185], [0.28, -1.145], [0.55, -0.985], [0.724, -0.765], [0.724, 0.3, hi ? 0.14 : 0.1], [0.6, 0.47, hi ? 0.1 : 0.08], [-0.3, 0.47]], hi ? 8 : 2), XZ, (x, y, z) => y > 0.62), lip = (p, q) => [p[0] - 0.012, p[1] - 0.011, p[2] + (p[2] > 0.3 ? 0.014 : 0)];
       half.push(...wall(rim, lip), ...wall(push(rim, lip), (p) => [p[0] - 0.02, p[1] - 0.06, p[2] + (p[2] > 0.3 ? 0.05 : 0)], TRIM)); }
     yield;
     // THE FACE: a wide low mouth, thin in the middle over the red bar, deep at the sides; a slot under the bar
