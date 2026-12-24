@@ -76,7 +76,7 @@ def held(c, B=BODY, JS=None):
         else:
             k = max(2 if fine and b-a > 1 else 1, int(round(D*rate+(.45 if D < .5 else .2)))); e = b
             if S and q == 2 and k > 1:            # the end of a cut is held: nearly half the way back is one drawing (a third, where he flows)
-                stay = .34 if fine else .44
+                stay = .24 if rate > 20 else .34 if fine else .44
                 e = a+max(1, int(np.searchsorted(T[a:b+1]-T[a], stay*D-1e-6))); e = min(e, b-1); H = [(0, e-a, split(X[a:e], dt[a:e], 1, 0.)[0][2])]+[(x+e-a, y+e-a, z+e-a) for x, y, z in split(X[e:b], dt[e:b], max(1, int(round((D-stay*D)*rate+.2))), min(least, (1-stay)*D/k*.75))]
             else: H = split(X[a:b], dt[a:b], k, min(least, D/k*.75))
             if S and q == 0:                      # the last drawing before the blow is the one wound furthest from it
