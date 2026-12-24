@@ -2,14 +2,18 @@
 
 (READY lines come here, newest on top.)
 
-READY 7e5b08a KUMITE third stage, the HELIPAD ROOF, painted the same way: one round water tank on its legs, dark against the glow of the city that comes up from below; cold night on its shoulder; three people. Picture: `kumite-roof-1.webp` (a fight in it).
+READY (this commit) KUMITE third stage, the HELIPAD ROOF, as the lead asked: one huge lit sign seen from behind. Three letters as tall as a house, black and the wrong way round, their cold light standing in the air; the warm glow of the city below; wind sock; two people. Picture: `kumite-roof-1.webp` (a fight in it). This replaces 7e5b08a (the round tank), which is withdrawn.
 
 ### What the roof step is (25 December)
-- New: `tools/review/art/kumite/bake/roof.js`, four plates `media/kumite/roof-{far,wall,floor,crowd}.webp` (173 KB together), one entry `roof` in `PLACES`. Name, id and fact of the stage are unchanged. The old drawn roof is the fallback.
-- The three stages now: warm bars under the tracks (viaduct), a cold empty arch (underpass), an open sky with one dark round shape (roof).
-- The underpass and the roof together add 417 KB of pictures to KUMITE.
+- Merged `origin/claude/art-kumite` 280725e first; no clash.
+- New files only: `tools/review/art/kumite/bake/roof.js`, four plates `media/kumite/roof-{far,wall,floor,crowd}.webp` (248 KB), one entry `roof` in `PLACES`. Name, id and fact of the stage are unchanged. The old drawn roof is the fallback.
+- The sign says a plain word for a place to sleep, in three kana, mirrored. No name of anything.
+- `stages.js` now differs from the fighters' branch in two lines only: the name line of the second stage, and one line that hangs the light table on the stages. The table itself moved to a new file, `src/games/kumite/light.js`. `st.pulse` is gone from `stages.js`; whoever paints the fighters can take the train from `st.train`.
+- The three stages now: warm bars under the tracks (viaduct), a cold empty arch (underpass), an open sky with black letters in cold light (roof).
+- The underpass and the roof together add 492 KB of pictures to KUMITE.
 - Bake again: `CROWD=<dir>/crowd.json node paint.cjs roof`.
 - Checked: kumite test, names, links, govern-games all pass. Looked at 1280x720 and 844x390.
+- I stop here, as the lead said. KAZE: what is left is the last blows and the story pictures.
 
 READY e6db7e7 KUMITE second stage, THE UNDERPASS (id `alley` kept): my great dark arch with the road through it, cold, one small lamp, three people from the fighters' crowd. The live viaduct is the fighters' worker's again, untouched. Picture: `kumite-underpass-1.webp` (a fight in it).
 

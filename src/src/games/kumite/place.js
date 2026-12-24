@@ -5,7 +5,7 @@ const MID = 550, CAMH = 120, WALL = 0.65;
 // far: [parallax, x0, x1, y0, y1] · wall: [x0, x1, y0, y1], all in units of their own depth · floor: world x0, x1 · dusk: what the eye sees where nothing is
 export const PLACES = {
   alley: { far: [0.16, 640, 78, 540], wall: [620, 78, 204], floor: [-350, 1450], dusk: '#081118', top: '#101c2c', wetA: 0.92, crowd: { n: 6, w: 118, up: 232, down: 4, at: [[-168, 3], [-128, 1], [352, 5]] } }, // the underpass: one great arch, cold, nearly nobody
-  roof: { far: [0.16, 640, 78, 540], wall: [620, 78, 204], floor: [-350, 1450], dusk: '#15121c', top: '#181739', wetA: 0.4, crowd: { n: 6, w: 118, up: 232, down: 4, at: [[-560, 2], [236, 4], [282, 0]] } }, // the roof: one round tank against the glow of the city
+  roof: { far: [0.16, 640, 78, 540], wall: [620, 78, 204], floor: [-350, 1450], dusk: '#15121c', top: '#181739', wetA: 0.4, crowd: { n: 6, w: 118, up: 232, down: 4, at: [[348, 4], [392, 0]] } }, // the roof: one huge sign seen from behind, the city far below
   viaduct: { far: [0.16, 640, 78, 540], wall: [620, 78, 204], floor: [-350, 1450], dusk: '#0a1420', top: '#16263f', wetA: 0.85, train: 1, crowd: { n: 6, w: 118, up: 232, down: 4, at: [[-476, 5], [-398, 2], [-306, 0], [-182, 1], [-136, 3], [64, 4], [226, 0], [268, 2], [398, 3], [452, 5]] } },
 };
 let base = null; const root = () => { if (base != null) return base; let b = ''; try { b = new URL('media/kumite/', document.baseURI).href; } catch (e) { b = 'media/kumite/'; } return (base = b); };
