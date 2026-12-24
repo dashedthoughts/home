@@ -245,6 +245,7 @@ export function createDamage({ G, S, kind, u, root, body, skin, mat, own, slot }
     /** as it left the works */
     heal() { const was = list.length > 0; F.fill(0); R.fill(0); D.fill(0); list.length = 0; hung = hungR = pop = tilt = soot = 0; moving = false; for (const k in to) { to[k].set(0, 0, 0, 0); u[k].value.set(0, 0, 0, 0); } for (const k of ['uWearL', 'uWearR', 'uWearF', 'uWearB', 'uOut']) u[k].value.set(0, 0, 0, 0); for (const c of u.uCrack.value) c.set(0, 0, 0, 0); u.uHurt.value = u.uSoot.value = 0; lamps.tail = G.lamps.tail; u.uShow.value.fill(1); u.uShow.value[UNDER] = u.uShow.value[INF] = u.uShow.value[INR] = 0; back(); if (skin.geometry !== G.body) skin.geometry = G.body; return was; },
     /** at once: for a picture, a test, or behind a cover */
+    /** the second form is there, or this car has none */ get cut() { return !own || !!W || plain || G.wreck === null; },
     now() { prepare(true); if (W && list.length) settle(false); for (const k in to) u[k].value.copy(to[k]); moving = false; if (W) place(0); }, prepare, list, dress: () => { if (skin.geometry !== G.body) dress(); },
     /** lamps that lift out of the bonnet turn in the second form too */
     lidded() { if (!W || !W.lids.length) return; for (const k of ['position', 'normal']) { const a = W.geo.attributes[k], b = G.body.attributes[k].array; for (let i = 0; i < W.lids.length; i += 2) { const p = W.lids[i] * 3, q = W.lids[i + 1] * 3; a.array[p] = b[q]; a.array[p + 1] = b[q + 1]; a.array[p + 2] = b[q + 2]; } a.needsUpdate = true; } },

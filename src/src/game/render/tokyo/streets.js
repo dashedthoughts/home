@@ -54,8 +54,8 @@ export function* buildStreets(ctx) {
   const near = function* (x, z, R) { const seen = new Set(); for (let i = Math.floor((x - R) / G); i <= Math.floor((x + R) / G); i++) for (let j = Math.floor((z - R) / G); j <= Math.floor((z + R) / G); j++) for (const k of grid.get(`${i},${j}`) || []) if (!seen.has(k)) { seen.add(k); yield k; } };
   /** may a w x d rectangle stand here? row: buildings of the same terrace may touch */
   /** park: true may stand in the park round the Tower, 2 may also stand under the view of it (low things), 'view' may close the view from the high road */
-  function fits(x, z, w, d, h, row, park = false) { const A = corners(x, z, w - 0.5, d - 0.5, h), R = Math.hypot(w, d) / 2; for (const t of theirs) if (!(park === 'view' && t[2] === 9) && !(park && (park > 1 || t[2] >= 40) && Math.hypot(t[0] - SCENE.tower.x, t[1] - SCENE.tower.z) < 330) && (t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + R * 0.8) ** 2) return false; for (const k of near(x, z, R)) { if (row && k.row === row && k.n > rects.length - 3) continue; if (![[cos(h), sin(h)], [sin(h), -cos(h)], [cos(k.h), sin(k.h)], [sin(k.h), -cos(k.h)]].some((ax) => apart(A, k.P, ax))) return false; } return true; }
-  function claim(x, z, w, d, h, row) { const k = { P: corners(x, z, w, d, h), h, row, n: rects.length, x, z, w, d }, R = Math.hypot(w, d) / 2; rects.push(k); placed.push([x, z, (w + d) / 4]); for (let i = Math.floor((x - R) / G); i <= Math.floor((x + R) / G); i++) for (let j = Math.floor((z - R) / G); j <= Math.floor((z + R) / G); j++) { const c = `${i},${j}`; if (!grid.has(c)) grid.set(c, []); grid.get(c).push(k); } }
+  function fits(x, z, w, d, h, row, park = false) { const A = corners(x, z, w - 0.5, d - 0.5, h), R = Math.hypot(w, d) / 2; for (const t of theirs) if (!(park === 'view' && t[2] === 9) && !(park && (park > 1 || t[2] >= 40) && Math.hypot(t[0] - SCENE.tower.x, t[1] - SCENE.tower.z) < 330) && (t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + R * 0.8) ** 2) return false; for (const k of near(x, z, R)) { if (row && k.row === row && k.n > rects.length - 3) continue; if ((k.x - x) ** 2 + (k.z - z) ** 2 > (R + k.R) ** 2) continue; if (![[cos(h), sin(h)], [sin(h), -cos(h)], [cos(k.h), sin(k.h)], [sin(k.h), -cos(k.h)]].some((ax) => apart(A, k.P, ax))) return false; } return true; }
+  function claim(x, z, w, d, h, row) { const k = { P: corners(x, z, w, d, h), h, row, n: rects.length, x, z, w, d, R: Math.hypot(w, d) / 2 }, R = k.R; rects.push(k); placed.push([x, z, (w + d) / 4]); for (let i = Math.floor((x - R) / G); i <= Math.floor((x + R) / G); i++) for (let j = Math.floor((z - R) / G); j <= Math.floor((z + R) / G); j++) { const c = `${i},${j}`; if (!grid.has(c)) grid.set(c, []); grid.get(c).push(k); } }
 
   yield;
   if (ctx.done.temple) claim(...ctx.done.temple, 0);
@@ -246,8 +246,8 @@ export function* buildStreets(ctx) {
   const office = { w: [18, 34], d: [16, 26], off: [5, 14], gap: [3, 12], h: [26, 96], style: [0, 4, 0, 4, 1], glow: 1 }, behind = { ...office, h: [34, 84], w: [16, 28], d: [16, 22], off: [17, 26], gap: [1, 7], skip: 0.1, margin: 8 };
   yield;
   for (const side of [-1, 1]) {
-    ctx.row(main, at.exit.s0 + 70, L, side, behind); yield; ctx.row(main, 0, at.scramble.s0 - 10, side, behind); yield; ctx.row(main, at.rail.s0, at.trees2.s1, side, { ...behind, h: [22, 48] }); yield; ctx.row(main, at.gate.s0, at.out.s1, side, { ...behind, off: [16, 22], h: [44, 110] }); yield; ctx.row(main, at.gate.s0, at.out.s1, side, { ...office, off: [44, 60], h: [90, 200], w: [24, 38], skip: 0.35 }); yield;
-    ctx.row(main, at.ramp.s0, at.offtower.s1, side, { ...office, off: [22, 40], h: [40, 118] }); yield; ctx.row(main, at.ginza.s0, at.akiba4.s1, side, { ...behind, off: [24, 34], h: [40, 92] }); yield;
+    yield* ctx.row(main, at.exit.s0 + 70, L, side, behind); yield; yield* ctx.row(main, 0, at.scramble.s0 - 10, side, behind); yield; yield* ctx.row(main, at.rail.s0, at.trees2.s1, side, { ...behind, h: [22, 48] }); yield; yield* ctx.row(main, at.gate.s0, at.out.s1, side, { ...behind, off: [16, 22], h: [44, 110] }); yield; yield* ctx.row(main, at.gate.s0, at.out.s1, side, { ...office, off: [44, 60], h: [90, 200], w: [24, 38], skip: 0.35 }); yield;
+    yield* ctx.row(main, at.ramp.s0, at.offtower.s1, side, { ...office, off: [22, 40], h: [40, 118] }); yield; yield* ctx.row(main, at.ginza.s0, at.akiba4.s1, side, { ...behind, off: [24, 34], h: [40, 92] }); yield;
   }
   yield;
   for (let gx = -700; gx < 1840; gx += 66) for (let gz = -240; gz < 1080; gz += 58) {
@@ -271,7 +271,7 @@ export function* buildStreets(ctx) {
     for (const [c, list] of cells) { yield; const g = yield* clutterSteps({ quality: q === 'high' ? 'mid' : 'low', items: list, seed: c.length + list.length, cell: 1e6 }); for (const m of [...g.group.children]) { g.group.remove(m); m.userData.tiled = true; const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); yard.thing(m, { x: s.center.x, z: s.center.z, r: s.radius, far: 300, mfar: m.renderOrder > 0 ? 0 : 70 }); } }
   }
   ctx.signs = lamps.slice(); // a car passing them wears their light, see signsBy in ../world.js
-  const wet = groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });
+  const wet = yield* groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });
   yield; { const sort = yield* yard.open(); (ctx.before || []).push(sort); }
   let glowAt = 0, calm = null; kitUniforms.uWall.value = 0.4;
   ticks.push((dt, clock, S, still) => {

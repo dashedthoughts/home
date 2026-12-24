@@ -19,6 +19,10 @@ const GORE = 1.2;              // width of the split between the two roads at a 
 export const S = (len, o = {}) => ({ len, ...o });
 export const C = (R, deg, o = {}) => ({ R, deg, ease: o.ease ?? Math.min(34, Math.abs(R * deg * RAD) * 0.42), ...o });
 
+/** all the steps of a job in one go */
+const all = (steps) => { for (;;) { const r = steps.next(); if (r.done) return r.value; } };
+/** points in squares of `size` metres, so that who is near asks a few and not all: near(x, z, f) = does f(i) hold for any point at most `size` away? */
+export function squares(size) { const at = new Map(), key = (a, b) => a * 65536 + b, C = (v) => Math.floor(v / size) + 32768; return { put(x, z, i) { const k = key(C(x), C(z)), l = at.get(k); if (l) l.push(i); else at.set(k, [i]); }, near(x, z, f) { const a = C(x), b = C(z); for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) { const l = at.get(key(u, v)); if (l) for (let n = 0; n < l.length; n++) if (f(l[n])) return true; } return false; } }; }
 const smooth = (t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 // ---------------------------------------------------------------- integrate pieces into a centre line
@@ -124,10 +128,10 @@ function land(pieces, h0, x0, z0, x1, z1, fa, fb, passes) {
   return true;
 }
 
-function closedPath(def) {
+function* closedPath(def) {
   const pieces = def.lap.map((p) => ({ ...p })), fa = pieces.find((p) => p.free === 'a'), fb = pieces.find((p) => p.free === 'b');
   if (!land(pieces, def.startH, 0, 0, 0, 0, fa, fb, 8)) throw new Error(`${def.id}: the loop does not close (${fa.len.toFixed(0)}, ${fb.len.toFixed(0)})`);
-  const m = buildPath('main', pieces, def.startH, 0, 0, true, def.linear);
+  yield; const m = buildPath('main', pieces, def.startH, 0, 0, true, def.linear);
   // spread the last few micrometres of closure error over the lap
   const ex = m.X[m.n], ez = m.Z[m.n];
   for (let i = 0; i <= m.n; i++) { m.X[i] -= (ex * i) / m.n; m.Z[i] -= (ez * i) / m.n; }
@@ -296,25 +300,27 @@ export function place(path, s, off, o) {
   o.x += Math.cos(o.h) * off; o.z += Math.sin(o.h) * off; o.y -= Math.sin(o.cam) * off;
   return o;
 }
+const boxes = new WeakMap(), boxOf = (poly) => { let b = boxes.get(poly); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const [x, z] of poly) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } boxes.set(poly, b); } return b; };
 export const inPoly = (poly, x, z) => {
-  let r = false;
+  const q = boxOf(poly); if (x > q[2] || z > q[3] || x < q[0] || z < q[1]) return false; let r = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > z) !== (d > z) && x < ((c - a) * (z - b)) / (d - b) + a) r = !r; }
   return r;
 };
 
 // ---------------------------------------------------------------- the racing line: least bending inside the asphalt
-function racingLine(m) {
+const racingLine = (m) => all(lineSteps(m));
+function* lineSteps(m) {
   const N = Math.floor(m.n / 4), step = m.L / N, LINE = new Float64Array(N), LINE_K = new Float64Array(N);
   const o = {}, cx = new Float64Array(N), cz = new Float64Array(N), nx = new Float64Array(N), nz = new Float64Array(N), lim = new Float64Array(N);
   for (let i = 0; i < N; i++) { sample(m, i * step, o); cx[i] = o.x; cz[i] = o.z; nx[i] = Math.cos(o.h); nz[i] = Math.sin(o.h); lim[i] = Math.min(o.bl, o.br) - 1.9; }
   const px = Float64Array.from(cx), pz = Float64Array.from(cz), I = (i) => (i + N) % N;
-  for (let it = 0; it < 900; it++) for (let i = 0; i < N; i++) {
+  for (let it = 0; it < 900; it++) { if (!(it % 50)) yield; for (let i = 0; i < N; i++) {
     const a = I(i - 2), b = I(i - 1), c = I(i + 1), d = I(i + 2);
     const tx = (4 * (px[b] + px[c]) - px[a] - px[d]) / 6 - px[i], tz = (4 * (pz[b] + pz[c]) - pz[a] - pz[d]) / 6 - pz[i];
     let e = LINE[i] + (tx * nx[i] + tz * nz[i]) * 1.5;
     e = e > lim[i] ? lim[i] : e < -lim[i] ? -lim[i] : e;
     LINE[i] = e; px[i] = cx[i] + nx[i] * e; pz[i] = cz[i] + nz[i] * e;
-  }
+  } }
   for (let i = 0; i < N; i++) {
     const a = I(i - 2), c = I(i + 2), ux = px[i] - px[a], uz = pz[i] - pz[a], vx = px[c] - px[i], vz = pz[c] - pz[i];
     LINE_K[i] = (2 * (ux * vz - uz * vx)) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) * Math.hypot(ux + vx, uz + vz));
@@ -324,10 +330,12 @@ function racingLine(m) {
 
 // ---------------------------------------------------------------- the whole map
 /** ways = everything a road can branch into: the shortcuts, then each link's way out and way in. paths[i + 1] is ways[i].path */
-export function buildMap(def) {
-  const main = closedPath(def), at = {}; // at.name = the piece called that, so data can hang off the layout instead of off numbers
+export const buildMap = (def) => all(mapSteps(def));
+/** the same a few milliseconds at a time, for a map that is wanted later (sketch in circuit.js) */
+export function* mapSteps(def) {
+  const main = yield* closedPath(def), at = {}; // at.name = the piece called that, so data can hang off the layout instead of off numbers
   for (const p of main.pieces) if (p.id) at[p.id] = p;
-  const sided = (d) => ({ side: def.side || 1, ...d }), branches = def.branches(at).map((b) => buildBranch(main, sided(b)));
+  const sided = (d) => ({ side: def.side || 1, ...d }), branches = []; for (const b of def.branches(at)) { yield; branches.push(buildBranch(main, sided(b))); } yield;
   // the main road widens to feed each fork and to take the merge back in, on the side where the fork is
   main.WA = Float64Array.from(main.WL); main.WB = Float64Array.from(main.WR);              // the width without the forks (racing line, traffic)
   const widen = (A, B, f0, need, f1, needE) => {
@@ -339,7 +347,7 @@ export function buildMap(def) {
   };
   const fork = (L, R, side, w, s0, o0, s1, o1) => widen(side < 0 ? L : R, side < 0 ? main.WA : main.WB, s0, side * o0 + w, s1, side * o1 + w);
   for (const b of branches) if (!b.back) fork(main.WL, main.WR, b.side, b.w, b.s0, b.o0, b.s1, b.o1);
-  const links = (def.links ? def.links(at) : []).map((l) => buildLink(main, sided(l)));
+  const links = []; for (const l of def.links ? def.links(at) : []) { yield; links.push(buildLink(main, sided(l))); } yield;
   // corners, for the warning signs and the drivers
   const corners = [];
   for (const p of main.pieces) if (p.R && (Math.min(p.R, p.to || p.R) < 120 || Math.abs(p.deg) > 100)) {
@@ -348,8 +356,8 @@ export function buildMap(def) {
   }
   const ways = branches.slice();
   for (const l of links) for (const [e, dir] of [[l.out, 'out'], [l.in, 'in']]) ways.push({ id: e.path.id, name: l.name, jp: l.jp, side: l.side, w: e.w, path: e.path, s0: dir === 'out' ? e.s : NaN, s1: dir === 'in' ? e.s : NaN, o0: e.o, o1: e.o, link: { id: l.id, to: l.to, dir, road: l.road } });
-  const M = { id: def.id, name: def.name, jp: def.jp, place: def.place || { name: def.name.toUpperCase(), jp: def.jp }, main, paths: [main, ...ways.map((b) => b.path)], branches, ways, links, corners, at, LAP_LENGTH: main.L, TURN_TOTAL: main.H[main.n] - main.H[0], ...racingLine(main), DISTRICTS: links.length ? { ...def.DISTRICTS, ...LINK_DISTRICTS } : def.DISTRICTS };
-  Object.assign(M, def.data(M));
+  const M = { id: def.id, name: def.name, jp: def.jp, place: def.place || { name: def.name.toUpperCase(), jp: def.jp }, main, paths: [main, ...ways.map((b) => b.path)], branches, ways, links, corners, at, LAP_LENGTH: main.L, TURN_TOTAL: main.H[main.n] - main.H[0], ...(yield* lineSteps(main)), DISTRICTS: links.length ? { ...def.DISTRICTS, ...LINK_DISTRICTS } : def.DISTRICTS };
+  yield; const more = def.data(M); Object.assign(M, more.next ? yield* more : more); yield; // a map with much to work out does it in steps of its own
   // for signs and maps: leave and join are places on the lap, out and in are the tunnel mouths { x, y, z, h (heading of the traffic), half, high }
   M.EXITS = links.map((l) => ({ id: l.id, to: l.to, name: l.name, jp: l.jp, road: l.road, leave: { s: l.out.s, x: l.out.o }, out: { ...l.out.mouth, high: 5.9 }, join: { s: l.in.s, x: l.in.o }, in: { ...l.in.mouth, high: 5.9 }, link: l }));
   // where the slip roads leave and join, the lap has a second, wider shape. It is only that wide when you may drive there: openLinks in circuit.js
@@ -360,9 +368,9 @@ export function buildMap(def) {
   M.widths = (ids) => { const A = Float64Array.from(main.WA), B = Float64Array.from(main.WB); for (const b of branches) if (ids.includes(b.id)) fork(A, B, b.side, b.w, b.s0, b.o0, b.s1, b.o1); return [A, B]; };
   if (main.GR && links.length) { // a circuit's grass gives way to them
     const G = Float64Array.from(main.GR), n = main.n;
-    for (const l of links) for (const [e, dir] of [[l.out, 1], [l.in, -1]]) {
+    for (const l of links) for (const [e, dir] of [[l.out, 1], [l.in, -1]]) { yield;
       for (let i = Math.round((e.s - (dir > 0 ? 88 : 2)) / main.ds); i * main.ds <= e.s + (dir > 0 ? 2 : 88); i++) G[(i + n) % n] = 0;
-      for (let i = Math.round(e.s / main.ds), c = 0; c < 130; c++, i += dir) { const k = (i + n) % n; let d = 1e9; for (let j = 0; j <= e.path.n; j += 2) d = Math.min(d, Math.hypot(e.path.X[j] - main.X[k], e.path.Z[j] - main.Z[k])); G[k] = Math.max(0, Math.min(G[k], d - e.w - main.WR[k] - 1.6)); }
+      for (let i = Math.round(e.s / main.ds), c = 0; c < 130; c++, i += dir) { const k = (i + n) % n; let b = 0, d2 = 1e18; for (let j = 0; j <= e.path.n; j += 2) { const u = e.path.X[j] - main.X[k], v = e.path.Z[j] - main.Z[k], q = u * u + v * v; if (q < d2) { d2 = q; b = j; } } const d = Math.hypot(e.path.X[b] - main.X[k], e.path.Z[b] - main.Z[k]); G[k] = Math.max(0, Math.min(G[k], d - e.w - main.WR[k] - 1.6)); }
     }
     for (let q = 0; q < 2; q++) { for (let i = 0; i < 2 * n; i++) G[(i + 1) % n] = Math.min(G[(i + 1) % n], G[i % n] + main.ds * 0.25); for (let i = 2 * n; i > 0; i--) G[(i - 1) % n] = Math.min(G[(i - 1) % n], G[i % n] + main.ds * 0.25); } G[n] = G[0]; main.GR = G; // the same whether they are open or shut: the walls are only built once
   }

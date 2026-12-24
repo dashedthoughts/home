@@ -3,7 +3,7 @@
 // constant; derive it per map instead (keyed by mapId), or take the map object itself from getMap(id).
 //
 // The maths is in build.js, each lap in its own file: tokyo.js (the default), kitebay.js and suzuka.js.
-import { buildMap, inPoly, reverseMap, loopMap, sample as along } from './build.js';
+import { mapSteps, inPoly, reverseMap, loopMap, sample as along } from './build.js';
 import tokyo from './tokyo.js';
 import kite from './kitebay.js';
 import suzuka from './suzuka.js';
@@ -22,13 +22,20 @@ export const MAPS = {
 };
 export const mapOf = (id) => (DEFS[id] ? id : DEFAULT_MAP);
 
-const built = {}, turned = {}, loops = {};
+const built = {}, turned = {}, loops = {}, drafts = {};
 export let linksOpen = false;
 export let route = null; // the race route the roads are set for (routes.js): only the shortcuts it names are open, everything else is shut. null = a full lap, or free drive
 let shutFor = null; // free drive: the head to head whose stretch of road has every way off it shut (closeRoads)
 export let allPaths, allWays; // paths and ways, with the link roads even when they are shut
 /** a map's whole data, built the first time somebody asks. Does not change which one is in use */
-export function getMap(id) { id = mapOf(id); if (!built[id]) { built[id] = buildMap(DEFS[id]); shape(built[id]); } return built[id]; }
+export function getMap(id) { id = mapOf(id); while (!built[id]) step(id); return built[id]; }
+/** the next few milliseconds of working out a map's roads */
+function step(id) { const r = (drafts[id] ||= mapSteps(DEFS[id])).next(); if (!r.done) return; built[id] = r.value; delete drafts[id]; shape(built[id]); }
+/** the roads of the other maps, worked out before anybody drives there: ms milliseconds of it. first = the one that is wanted soonest. True when all of them, or that one with only, are there */
+export function sketch(ms, first = null, only = false) {
+  const t0 = performance.now(), left = first && !built[first] ? first : only ? null : Object.keys(DEFS).find((k) => !built[k]); if (!left) return true;
+  while (!built[left]) { if (performance.now() - t0 >= ms) return false; step(left); } return sketch(ms - (performance.now() - t0), first, only);
+}
 
 export let mapId, map;
 export let main, paths, branches, corners, LAP_LENGTH, TURN_TOTAL, LINE, LINE_K, LINE_N, LINE_STEP;
