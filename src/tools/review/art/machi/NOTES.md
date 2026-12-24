@@ -23,26 +23,32 @@ READY 1990334 step 1: drawn people, a real cat, painted portraits, and the stree
 
 ## Frame times, old and new
 
-Software renderer. Milliseconds a frame, old game then new, two runs each, taken in turn. They compare the two builds; they do not say what a phone will do, and no phone has been tried.
+Software renderer, old game and new in turn. Milliseconds are the middle of 21 pictures on Low and 9 on Balanced, one number a run. They compare the builds; no phone and no real card has been tried.
 
-| | Old | New |
-|---|---|---|
-| Low, phone size, in the street | 66, 71 | 67, 73 |
-| Low, phone size, from above | 111, 109 | 114, 106 |
-| Low, phone size, night rain | 70, 75 | 84, 84 |
-| Balanced, 1000x600, in the street | 161, 166 | 311, 279 |
-| Balanced, 1000x600, from above | 235, 206 | 356, 333 |
-| Balanced, 1000x600, night rain | 179, 150 | 286, 254 |
+| | Old ms | New ms | Draws, old and new | Thousand triangles, old and new |
+|---|---|---|---|---|
+| Low, 390x844, in the street | 77, 77, 74, 73 | 91, 82, 74, 72 | 39, 48 | 58, 109 to 132 |
+| Low, from above | 97, 116, 102, 112 | 115, 116, 106, 101 | 80, 89 | 109, 146 |
+| Low, night rain | 77, 73, 76, 78 | 108, 87, 79, 81 | 40, 49 | 58, 110 to 135 |
+| Balanced, 1000x600, in the street | 159, 163, 153 | 260, 239, 246 | 104, 103 | 141, 233 |
+| Balanced, from above | 225, 219, 224 | 377, 317, 320 | 238, 266 | 329, 433 |
+| Balanced, night rain | 157, 184, 161 | 333, 278, 372 | 106, 184 | 143, 466 |
+
+Step 3, before the objects came in (one run): Low 71, 103, 78 ms with 102, 125, 93 thousand triangles; Balanced 296, 319, 289 ms with 403, 409, 452 thousand.
 
 - Touch screens start on Low. Other screens start on Balanced, and the game steps down to Low by itself when pictures come late.
-- What Low does: noise from one small sheet, one look at the sun's shadow map, the sky at half size and only when the view turns or a quarter of a second has passed, light meshes for small figures and far bicycles, no worn edges past 38 blocks.
-- Low also draws fewer points: 0.41 million at most, 0.5 before. Part of the gain comes from that.
-- On every quality the nearest piece of street is now painted first, so hidden walls cost less.
+- Low: the sky at half size, one look at the shadow map, light meshes for small figures, no line on far people, three strangers at most in place of six, 500 streaks of rain in place of 700, 0.41 million points at most in place of 0.5.
+- Balanced: the pond and canal mirror is painted only when some water can be seen; it used to be painted always. Noise comes from a sheet on every quality.
+
+## The objects from the places worker (merged from fc30b20)
+
+- Signs, lamps and train are in as they came.
+- The new crown is used for cherry trees only. On ivy, hedges and planters it hung as black lumps over the opening view, so green leaves keep their sprays. Two lines do this: `KINDS` in `render/crown.js` and `HOOK.hide` in `render/objects.js`. Please keep both when the new crown replaces the file.
 
 ## Known and open
 
-- Night rain on Low is still about 15% slower than before.
-- Balanced costs about 1.6 times the old one. It has not been made cheaper yet, only High and Balanced have the wet mirror, and it is already half size.
-- The leaves' cubes still show under the sprays from close up.
-- The train is still built of blocks.
+- Night rain on Low is a little slower than before, about 5 to 15%.
+- Balanced costs about 1.5 times the old one in dry weather and close to twice in rain, where the street is painted a second time for the mirror.
+- Cherry crowns look like separate balls from close by; the new crown is on its way.
+- The train was not looked at again after the merge.
 - Next: portraits that blink and talk, the cat's walk seen close.
