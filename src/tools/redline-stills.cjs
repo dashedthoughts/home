@@ -7,8 +7,8 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', 
 const sv = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; fs.readFile(p, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); }).listen(0, async () => {
   const { lensFor } = await import('../src/game/still.js'), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
   for (const map of (only || 'tokyo,suzuka,kite,pass').split(',')) try {
-    const [w, h] = SIZES[''], p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); await p.addInitScript((m) => localStorage.setItem('nc2:redline', JSON.stringify({ map: m, radio: 'synth', quality: 'high', v: 2 })), map);
-    await p.goto(`http://127.0.0.1:${sv.address().port}/#/play`); await p.waitForFunction(() => window.__redline && document.querySelector('.rl-still.gone'), null, { timeout: 150000 });
+    const p = await (await b.newContext({ viewport: { width: 360, height: 180 } })).newPage(); /* small while the city is laid: a machine without a card draws every picture by hand */ await p.addInitScript((m) => localStorage.setItem('nc2:redline', JSON.stringify({ map: m, radio: 'synth', quality: 'high', v: 2 })), map);
+    await p.goto(`http://127.0.0.1:${sv.address().port}/#/play`); await p.waitForFunction(() => window.__redline && document.querySelector('.rl-still.gone'), null, { timeout: 240000 });
     await p.evaluate(() => { const g = window.__redline; g.stocking(true); g.pause(); g.fx.orbit = 0.55 + 0.42 * Math.sin(0.4); /* where the slow swing of the lens begins */ });
     for (const [end, [vw, vh, k]] of Object.entries(SIZES)) {
       await p.setViewportSize({ width: vw * k, height: vh * k }); await p.waitForTimeout(400);
