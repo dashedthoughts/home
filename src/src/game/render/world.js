@@ -200,7 +200,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
   /** the exhaust on boost: a spike out of each pipe, white at the root, blue to a point, and its light on the road */
   function flame(v, k, live) {
-    v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * Math.random() : 1);
+    v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * (kept ? 0.6 : Math.random()) : 1);
     for (const p of v.lamps.pipe) for (let i = 0; i < 9; i++) { const u = i / 8; W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.17 * (1 - u) + 0.07, i < 2 ? HOT : BLUEF, i < 2 ? 0.45 : 0.75 - 0.35 * u); }
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
@@ -210,7 +210,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // ---- camera state
   const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9 };
   let slowed = 1; const kick = { x: 0, y: 0, z: 0, r: 0, vx: 0, vy: 0, vz: 0, vr: 0 }, fx_ = { full: true }; // a knock takes the lens with it for a moment: thrown the way the car was thrown, back on a spring
-  const trav = { d: 0 }; let aspect = 1.7, clock = 0, flash = 0;
+  let kept = null; const trav = { d: 0 }; let aspect = 1.7, clock = 0, flash = 0;
   const fovFor = (f) => (aspect < 1 ? clamp(2 * Math.atan(Math.tan((f * Math.PI) / 360) * Math.min(1.75, 1.15 / Math.pow(aspect, 0.72))) * (180 / Math.PI), f, 98) : aspect > 2 ? f * 0.94 : f);
 
   function chase(S, dt, fx) {
@@ -290,7 +290,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play';
     // the hero car
-    { const was = seated; seated = play && fx.cam === 'cockpit' && !S.down && S.house?.phase !== 'held' && sit(); /* off the bike there is no seat to look from */ if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !seated && !(play && me.bike && fx.cam === 'bonnet' && !S.down);
+    { const was = seated; seated = play && !fx.photo && fx.cam === 'cockpit' && !S.down && S.house?.phase !== 'held' && sit(); /* off the bike there is no seat to look from */ if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !!fx.photo || (!seated && !(play && me.bike && fx.cam === 'bonnet' && !S.down));
     me.leanNow = me.bike ? B.lean : 0; // the sim leans the bike: the lean leads the turn
     seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
@@ -354,7 +354,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // the gate of a head to head, lit well before you can read it
     if (S.duel && play && S.duel.phase !== 'done') { const g = S.duel.to - S.d; if (g > 25 && g < 620) { sample(main, wrap(S.duel.to), o); const c = Math.cos(o.h), n = Math.sin(o.h); for (const x of [-o.wl - 1.15, o.wr + 1.15]) for (const y of [7, 16]) glows.add(o.x + c * x, o.y + y, o.z + n * x, 2.4 + g * 0.026, YEL, 1.3); } }
 
-    if (fx.view === 'photo') { const q = fx.photo; me.root.visible = true; me.root.updateMatrixWorld(); orbitCam(me.root.position, -me.root.rotation.y + q.az, q.el, q.dist, 0.62, 40); camera.position.y = Math.max(camera.position.y, me.root.position.y + 0.3); cam.first = true; } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else chase(S, dt, fx);
+    if (fx.photo) { me.mat.uniforms.uFuzz.value = 0; fx.photo(camera); } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else chase(S, dt, fx);
     weather(S, dt, path, s); if (S.house && houses.roofed(camera.position, S)) rain.mesh.visible = rain.group.visible = false;
     finish(dt, path, s);
     if (seated) { cabin.update(me, camera, { neonL: NEL, neonR: NER, B, S, dt, steer: clamp(B.steer - (B.drift ? B.beta * 1.5 : 0), -1, 1), unit, rain: S.wetNow, tunnel: S.tunnel, lamps: LP, lampC: lampK.c, neon: S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6), s, half: (o.wl + o.wr) / 2, radio, lite: mk < 0.3 }); cabin.sync(camera); }
@@ -364,7 +364,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function weather(S, dt, path, s) {
     lampsBy(path, s, S.tunnel); const k = S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6); if (!place.signsAt) { neonAt(s, 0, NEL).multiplyScalar(k); neonAt(s, 50, NER).multiplyScalar(k); } else for (const c of [NEL, NER]) c.multiplyScalar(0.42 / (1 + Math.max(c.r, c.g, c.b) * 0.6)); // the real ones, where the map knows them
     const roof = S.wetNow || rain.group.visible ? roofAt(S.pi, s) : null; // on the road you are really on, link roads and shortcuts too
-    sample(path, s, o); const h = o.h + S.B.phi, V = S.B.V; WV.set(Math.sin(h) * V, o.g * V, -Math.cos(h) * V); rain.mesh.visible = S.wetNow; rain.road(path, s); rain.update(dt, camera, WV, LP, lampK.c, NEL, NER, roof, seated ? 1.9 : 0.7);
+    sample(path, s, o); const h = o.h + S.B.phi, V = kept ? 0 : S.B.V; /* a photograph is taken standing still: the drops hang straight */ WV.set(Math.sin(h) * V, o.g * V, -Math.cos(h) * V); rain.mesh.visible = S.wetNow; rain.road(path, s); rain.update(dt, camera, WV, LP, lampK.c, NEL, NER, roof, seated ? 1.9 : 0.7);
   }
   const still = (x, y, z, h, dt) => { LP.forEach((p, i) => { p[0] = x + (i - 3) * 7; p[1] = y + 8; p[2] = z + 6; p[3] = i === 3 ? 1 : 0; }); NEL.setScalar(0); WV.set(0, 0, 0); rain.road(null, 0, v1.set(x, y, z), h); rain.update(dt, camera, WV, LP, lampK.c, NEL, NEL, null); seated = false; }; // standing still, out of the seat
   // the street lamps that matter: one just behind, the rest ahead
@@ -457,7 +457,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     hideOthers(); U.uHeadI.value = 0; const st = LOOKOUT.stand || [0, 6], p = at(st[0], st[1]), h = LOOKOUT.h + 2.55 + (st[2] || 0); // stand: where the map has open floor all round a car (metres right, metres ahead, turned by)
     standAt(me, p[0], p[1], p[2], h); me.pose(0, 0, 0, 0.32, 0); me.brake(0); tails(me, 0.05, false); me.leanNow = 0; me.ride(0);
     const az = fx.orbit != null ? fx.orbit : 0.55 + 0.42 * Math.sin(clock * 0.16 + 0.4), v = fx.frame || VF;
-    orbitCam(me.root.position, h + az, me.bike ? 0.07 : 0.1, (me.bike ? 4.6 : 7.6) * (v.zoom || 1), me.bike ? 0.72 : 0.52, 34, v.x, v.y);
+    orbitCam(me.root.position, h + az, me.bike ? 0.07 : 0.1, (me.bike ? 4.6 : 7.6) * (v.zoom || 1), me.bike ? 0.72 : 0.52, 34, v.x, v.y); if (fx.photo) { shift.x = shift.y = 0; fx.photo(camera); }
     mp.set(p[0], p[1], p[2]); mn.set(0, 1, 0); still(p[0], p[1], p[2], h, dt);
   }
   const VF = { x: 0, y: 0, zoom: 1 }, FINISH = { me: [-1.2, 9], second: [-6.2, 11.5], first: [-7.4, 14.5], rest: [[5.6, 3.4], [9, 0.8], [12.4, -1.8]] }; // where the cars stand at the end, metres right and ahead of the lookout; a map without the room says its own
@@ -508,6 +508,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   return {
     scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, cabin, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind, outroTime: () => (park ? park.t : 0), skipOutro(t) { if (park) park.t = Math.max(park.t, t); }, outroBlack: () => park?.black || 0, get arrest() { return arrest; },
     recut() { cam.first = true; }, // a new lens, the same night
+    /** photo mode: the lens, the sun and the seat are put away as they are, and come back as they were */
+    hold(on) { if (on) kept = { cam: { ...cam }, seated, sunAz, sunUp }; else if (kept) { Object.assign(cam, kept.cam); ({ seated, sunAz, sunUp } = kept); kept = null; } }, player: () => me,
     snap(keep) { if (!keep) clean(); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     time: () => look, sizeMirror,
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },

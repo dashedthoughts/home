@@ -136,26 +136,6 @@ export function WorldMap({ you, duel, pick: first, diary, files, metric, go, onG
 export const startOf = (p) => (p ? { map: p.map, s: p.flip ? art(p.map).L - p.s : p.s, flip: !!p.flip } : null);
 export const pickOf = (st) => (st && MAPS[st.map] ? { map: st.map, s: st.flip ? art(st.map).L - st.s : st.s, flip: !!st.flip } : null);
 
-// ---------------------------------------------------------------- the lookout: walk round the car and take a picture
-export function Photo({ engine, onClose }) {
-  const v = useRef({ az: 2.5, el: 0.12, dist: 8 }), drag = useRef(new Map()), [got, setGot] = useState(false), btn = useRef(null);
-  const look = useCallback(() => { const p = v.current; p.el = Math.min(1.1, Math.max(-0.02, p.el)); p.dist = Math.min(22, Math.max(4, p.dist)); engine()?.photo(p); }, [engine]);
-  const save = useCallback(async () => { const b = await engine()?.picture(); if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = `redline-${Date.now()}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); setGot(true); setTimeout(() => setGot(false), 1600); }, [engine]);
-  useEffect(() => {
-    look(); btn.current?.focus({ preventScroll: true });
-    const k = (e) => { const p = v.current, s = { ArrowLeft: ['az', -0.08], ArrowRight: ['az', 0.08], ArrowUp: ['el', 0.05], ArrowDown: ['el', -0.05], '+': ['dist', -0.6], '=': ['dist', -0.6], '-': ['dist', 0.6] }[e.key]; if (s) { p[s[0]] += s[1]; look(); e.preventDefault(); } };
-    window.addEventListener('keydown', k); return () => { window.removeEventListener('keydown', k); engine()?.photo(null); };
-  }, [engine, look]);
-  const move = (e) => { const D = drag.current, was = D.get(e.pointerId); if (!was) return; const p = v.current, other = [...D].find(([id]) => id !== e.pointerId)?.[1]; if (other) { const a = Math.hypot(was.x - other.x, was.y - other.y), b = Math.hypot(e.clientX - other.x, e.clientY - other.y); p.dist *= a / Math.max(20, b); } else { p.az -= (e.clientX - was.x) * 0.006; p.el += (e.clientY - was.y) * 0.004; } D.set(e.pointerId, { x: e.clientX, y: e.clientY }); look(); };
-  const off = (e) => drag.current.delete(e.pointerId);
-  return (
-    <div className="rl-photo" role="dialog" aria-modal="true" aria-label="Photo">
-      <div className="rl-photo__pad" onPointerDown={(e) => { drag.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerMove={move} onPointerUp={off} onPointerCancel={off} onWheel={(e) => { v.current.dist *= e.deltaY > 0 ? 1.08 : 0.93; look(); }} />
-      <footer><p>{got ? 'Saved' : 'Drag to look around. Scroll or pinch to move closer'}</p><button ref={btn} type="button" className="rl-btn rl-btn--go" onClick={save}>Save photo</button><button type="button" className="rl-btn" onClick={onClose}>Drive on</button></footer>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------- what happens on the road, as one line each
 export function roamNews(e, say, { metric, chased }) {
   const n = (v) => Math.round(v).toLocaleString('en-GB');
