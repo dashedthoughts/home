@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SHOPS } from './fonts.js';
 export { SHOPS };
 
-const NEON = ['#ff2bd6', '#18e7ff', '#ffe14a', '#ff5a3c', '#b8ff2e', '#ffffff'];
+const NEON = ['#e0669a', '#74c8cf', '#eec06a', '#e58a52', '#a9c79a', '#efe8da'];
 
 const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 // vertical text: the long-vowel mark turns 90 degrees, as on real tategaki signs
@@ -108,14 +108,11 @@ export function stickerTexture(text, fill = '#ffe14a', shadow = '#ff2bd6', latin
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
   const g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const size = latin ? 120 : Math.min(150, 420 / Math.max(2, [...text].length) + 40);
-  g.font = latin ? `${size}px "Bangers", "Rajdhani", sans-serif` : `900 ${size}px ${JP}`;
-  g.translate(256, 132); g.rotate(-0.08);
-  g.lineJoin = 'round';
-  g.lineWidth = 26; g.strokeStyle = shadow; g.strokeText(text, 10, 10);
-  g.fillStyle = shadow; g.fillText(text, 10, 10);
-  g.lineWidth = 22; g.strokeStyle = '#140a2a'; g.strokeText(text, 0, 0);
-  g.fillStyle = fill; g.fillText(text, 0, 0);
+  // a sound, written the way a brush would: one colour, a thin dark edge, leaning into the move
+  const size = latin ? 96 : Math.min(112, 330 / Math.max(2, [...text].length) + 30);
+  g.font = latin ? `${size}px "Rajdhani", sans-serif` : `900 ${size}px ${JP}`;
+  g.translate(256, 132); g.transform(1, -0.1, -0.28, 1, 0, 0); g.lineJoin = 'round';
+  g.lineWidth = 9; g.strokeStyle = 'rgba(16,12,30,.82)'; g.strokeText(text, 0, 0); g.fillStyle = '#f3ecdf'; g.fillText(text, 0, 0); void fill; void shadow;
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   return t;
