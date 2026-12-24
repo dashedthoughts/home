@@ -15,12 +15,13 @@ export const sizeOf = (who) => SIZE[who.startsWith('x_') ? who.slice(2) : who] |
 const BASE = 'media/kaze/fig/', PX = { d: 3, m: 1.6 };
 // what a fight can ask for between one picture and the next: these drawings are open before they are needed and the last to be put away.
 // The looks round, the farewells and the victories can wait a moment, and nobody sees it
-const HOT = { ren: /^(run|walk|stalk|runsword|guardidle|jump|land|swland|dodge|back|dash|dashend|airend|wheel|swturn|start|stop[234]?|swjump|swstart|swstop[234]?|(run|runsword|stalk|walk)2\w+|guardin|guard|slash\w+|airslash|heavy|counter|parry|block|hit\d?)$/, foe: /^(idle|walk|walk2|charge|guard|block|stun2?|hurt|openin|open|shift|to[12]|cut2?|thrust|rthrust|overhead|sweep|lunge|bash|shoot|flurry\d?|atk_[bc])$/ };
+// (the drawings between two moves, and the stops from the other feet, are not among them: without them he goes the plain way, so they are the first to make room)
+const HOT = { ren: /^(run|walk|stalk|runsword|guardidle|jump|land|swland|dodge|back|dash|dashend|airend|wheel|swturn|start|stop|swjump|swstart|swstop|guardin|guard|slash\w+|airslash|heavy|counter|parry|block|hit\d?)$/, foe: /^(idle|walk|walk2|charge|guard|block|stun2?|hurt|openin|open|shift|to[12]|cut2?|thrust|rthrust|overhead|sweep|lunge|bash|shoot|flurry\d?|atk_[bc])$/ };
 const VIA = /^(run|runsword|stalk|walk)2/; // the drawings between a stride and a move: one group for each quarter of the stride (kaze-anim/links.py, bridges)
 const hot = (c) => (c.hot ??= (/^(ren|r_)/.test(c.pack.who) ? HOT.ren : HOT.foe).test(c.name) && !c.pack.who.startsWith('x_'));
 // He has many drawings now, and most are seen for one picture or two: those are opened a little smaller, on a phone all that move are. (share of the full size)
 const SHORT = /^(run|walk|stalk|runsword|jump|swjump|land|swland|dodge|back|dash\w*|airend|wheel|turn|swturn|start|stop[234]?|swstart|swstop[234]?|slash\w+|airslash)$/;
-const lean = (c, phone) => (c.pack.who !== 'ren' || c.pack.tier !== 'd' ? 1 : c.via ? 0.67 : phone && SHORT.test(c.name) ? 0.75 : 1);
+const lean = (c, phone) => (c.pack.who !== 'ren' || c.pack.tier !== 'd' ? 1 : c.via ? (phone ? 0.55 : 0.67) : phone && SHORT.test(c.name) ? 0.75 : 1);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- packs ----------
@@ -90,7 +91,7 @@ export class Cast {
   trim() { if (this.bytes < this.cap) return; const L = this.live.filter((c) => this.tick - c.seen >= 240).sort((a, b) => this.age(b) - this.age(a)); for (const c of L) { if (this.bytes < this.cap * 0.9) break; this.free(c); } }
   // a man has come into the picture: what he will fight with is opened now, not at his first blow. Only into room that is free. -> true when there is no more to do
   kit(who) {
-    const p = this.pack(who); if (!p.clips || !p.whole) return false; let room = this.cap * 0.9 - this.bytes; for (const c of this.q) room -= c.bytes;
+    const p = this.pack(who); if (!p.clips || !p.whole) return false; let room = this.cap * 0.9 - this.bytes; for (const c of this.q) room -= c.bytes; for (const c of this.live) if (!hot(c) && this.tick - c.seen >= 240) room += c.bytes; // (what nobody fights with makes way for him: trim)
     for (const k in p.clips) { const c = p.clips[k]; if (c.st || !hot(c)) continue; room -= c.bytes; if (room < 0) return true; this.decode(c); } return true;
   }
   get(who, name) { const p = this.pack(who); if (!p.clips) { p.want.add(name); p.need(0); return null; } const c = p.clips[name]; if (!c) return null; if (c.st !== 3) { if (c.st === 1) { const i = this.q.indexOf(c); if (i > 0) { this.q.splice(i, 1); this.q.unshift(c); } } this.decode(c); } c.seen = p.seen = this.tick; return c; }
@@ -222,7 +223,7 @@ function choose(r, s, p, fig, dt, mode) {
     fig.fast = st === 'move' ? Math.max(sp, (fig.fast || 0) - dt * 900) : 0;
     if (fig.tr) { fig.cn = ''; return { n: fig.tr.n, t: fig.tr.t }; }
     const drift = st === 'idle' && sp < 120; // the last of a dodge or a push carries him, his feet do not walk
-    fig.rest = sp < 100 && !rising && /^(stalk|walk)$/.test(fig.cn) && slows ? true : fig.rest && !rising; // a man who walks and is let go comes to rest in the steps he has left
+    fig.rest = sp < 100 && !rising && /^(stalk|walk)$/.test(fig.cn) && slows ? true : fig.out > 0 && steel && sp < 60 && s.prev && !s.prev.left && !s.prev.right && !VIA.test(fig.cn + '2') ? true : fig.rest && !rising; // a man who walks and is let go comes to rest in the steps he has left, and one who comes out of a roll or a blow with no key held stays in the stance he came out into
     if (sp > 10 && !drift && !fig.rest) {
       const run = sp > 195 || (steel && rising && (!s.arena || s.lesson) && s.phase === 'play'), n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', own = cast.get(roninSet(cast, s, p, { n }), n), stride = (own && own.stride) || 169;
       if (n === 'runsword' && (fig.cn === 'guardidle' || (fig.cn === 'stalk' && !owns(cast, set, 'stalk2runsword')) || (fig.cn !== n && fig.cn !== 'stalk' && fig.last && !fig.last.c.loop && fig.last.c.name !== 'swstart' && fig.last.i === fig.last.c.n - 1 && REST.test(fig.last.c.name))) && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
