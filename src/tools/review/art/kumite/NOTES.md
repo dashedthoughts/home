@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 01b7cd8 all three stages, fighters lit by each place, 571 KB before play. Sheet: sheet-6-three-places.webp
+
 READY 3bd303c bars, clock, called words, menu, coat folds, Suzu's hair. Includes your engine.js change. Sheet: sheet-5-bars-coats.webp
 
 READY 20dc6a3 portraits, versus screen, supers
