@@ -190,7 +190,7 @@ export default function Shell() {
   const [shown, setShown] = useState(false);
   const [nab, setNab] = useState(null); // an arrest: from the first picture of the cut scene until you go on (BustedCard.jsx)
   const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
-  const [hint, setHint] = useState(-1); // the locked paint you asked about: how to earn it is said under the row
+  const [hint, setHint] = useState(-1); // the locked paint you asked about: how to earn it is said under the liveries, a line every screen has room for
   const [coat, setCoat] = useState(false); // phones: paint and liveries lie behind one button
   const [bench, setBench] = useState(false), dials = useRef(null);
   useEffect(() => { setBench(false); setCoat(false); }, [phase]); useEffect(() => { setHint(-1); }, [phase, cfg.car, cfg.wrap]);
@@ -441,11 +441,11 @@ export default function Shell() {
       {Object.entries(CARS).map(([k, c]) => <button key={k} type="button" role="radio" aria-checked={cfg.car === k} title={c.kind} onClick={() => { update({ car: k }); eng()?.uiSound('ui'); }}><b>{c.name}</b></button>)}
     </div>
   );
-  const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
+  const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
   const paintsRow = (
     <div className="rl-paints" role="radiogroup" aria-label="Paint">
       {LIVERIES.map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={cfg.livery === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => { setHint(shut ? i : -1); if (!shut) update({ livery: i }); }} />; })}
-      <span>{LIVERIES[hint < 0 ? cfg.livery : hint]?.name.toLowerCase()}{hint >= 0 && <em>{LIVERIES[hint].how} to open it.</em>}</span>
+      <span>{LIVERIES[cfg.livery]?.name.toLowerCase()}</span>
     </div>
   );
 
