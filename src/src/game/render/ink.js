@@ -11,7 +11,7 @@ import SHEET from './ink-atlas.js';
 
 export const MOST = 40, EACH = 9, FEW = 6; // quads in all, pieces in the smoke of one tyre, and on a small machine
 export const LENS = { from: 2.5, whole: 3.4, near: 2.9 }, TOP = 0.95; // metres: nearer to the lens than the first nothing is drawn, past the second it has its full size. Smoke never stands higher than the door mirrors
-const WAY = 32, STEP = 0.2, GOES = [0, 2.6, 3.5, 4.6], RISES = [0, 0.44, 0.6, 0.76], WIDE = [0, 1.2, 1.7, 2.2]; // by how hard it slides: how long the smoke is, how high, how far it spreads to its own side. Metres
+const WAY = 32, STEP = 0.2, GOES = [1.7, 2.6, 3.5, 4.6], RISES = [0.32, 0.44, 0.6, 0.76], WIDE = [0.7, 1.2, 1.7, 2.2]; // by how hard it slides, the first for wheels that only spin: how long the smoke is, how high, how far it spreads to its own side. Metres
 const FPS = SHEET.fps, B = SHEET.books, LIFE = { whip: 0.5, near: 5 / FPS, crash: 7 / FPS, streak: 3 / FPS }, RANK = { near: 1, whip: 2, crash: 3 };
 const BONE = '#e8e2d4', DUSK = '#c3c8d6', COOL = '#767d95', PALE = '#fffaf0', YELLOW = '#ffd21a', HOT = '#ff3a1c', CYAN = '#00f0ff';
 for (const k in B) B[k].dusk = k === 'plume' ? 1 : 0; // smoke is darker down by the road
@@ -111,7 +111,7 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
       if (v.bike) { jets(v, D, dt); flat(v, D, dt); return false; }
       const V = Math.abs(D.V), rub = D.rubR, N = v.wheels.length; for (const w of wheels) { const H = v.wheels[N - 2 + w.w].hub.position, sg = w.w ? 1 : -1, x = Math.abs(H.x) * sg, z = H.z; w.ox = E[0] * sg; w.oz = E[2] * sg; w.x = E[0] * x + E[8] * z; w.z = E[2] * x + E[10] * z; w.y = w.x * me.gx + w.z * me.gz + 0.02; tread(w); }
       if (D.drift) { whipT += dt; if (dir && D.drift !== dir && dirT < 1 && whipT > 2 && !still) { if (begin('whip', B.whip, 3.5, -me.X * 1.5, 0.03, -me.Z * 1.5, { flip: D.drift })) whipT = 0; } dir = D.drift; dirT = 0; } else { dirT += dt; whipT += dt; }
-      const slip = Math.abs(D.beta), level = !D.drift || D.driftT < 0.4 || slip < 0.2 ? 1 : D.driftT > 1.3 && slip > 0.3 ? 3 : 2, smoke = rub > 0.32 && V > 3; full += ((level === 3 && smoke ? 1 : 0) - full) * Math.min(1, dt * 8);
+      const slip = Math.abs(D.beta), level = !D.drift && slip < 0.1 ? 0 : !D.drift || D.driftT < 0.4 || slip < 0.2 ? 1 : D.driftT > 1.3 && slip > 0.3 ? 3 : 2, smoke = rub > 0.32 && V > 3; full += ((level === 3 && smoke ? 1 : 0) - full) * Math.min(1, dt * 8);
       const held = spin > 0.32 && V < 1; // revving on the line it stands behind each wheel, and off the line that same smoke trails away
       { const k = 1 - Math.exp(-dt * 5), on = smoke || held; if (on) { wide += ((held ? 1.6 : WIDE[level]) - wide) * k; heat += ((level === 3 ? 1 : level === 2 ? 0.6 : 0) - heat) * k; }
         for (const w of wheels) { if (on) { if (!w.long) w.long = 0.3; const L = held ? 2.4 : GOES[level], H = held ? 0.82 : RISES[level]; w.long += clamp(L - w.long, -dt * 4, dt * 9); w.high += (H - w.high) * (1 - Math.exp(-dt * 8)); w.free = Math.max(0, w.free - dt * 14); } else if (w.long) { w.free += dt * 9; w.high *= Math.exp(-dt * 2.5); if (w.free > w.long * 0.82) w.long = w.high = w.free = 0; } } }

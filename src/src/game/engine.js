@@ -394,7 +394,7 @@ export function createRedline(canvas, opts = {}) {
   }
 
   /** no patience at all, for the test hooks: every car, every shader asked for, every wall across */
-  function everything() { world.place.now(); while (extras.length) if (extras[0](Infinity)) extras.shift(); ahead = AHEAD.length; warm.look(); warm.more(true); warm.ship(Infinity, Infinity); }
+  function everything() { world.place.now(); while (extras.length) if (extras[0](Infinity)) extras.shift(); ahead = AHEAD.length; warm.look(Infinity); warm.more(true); warm.ship(Infinity, Infinity); }
 
   /** the photo mode looks where the drive never did: the city round its camera is handed over as well. True when the picture has to be taken again */
   function fetch(ms) {
