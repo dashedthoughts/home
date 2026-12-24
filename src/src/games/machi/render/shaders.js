@@ -4,9 +4,20 @@ import { ID } from '../core/blocks.js';
 export const COMMON = /* glsl */`
 float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#ifdef LOW
+uniform sampler2D tNoise; // the same soft noise painted once on a sheet: one look instead of four sums
+float vnoise(vec2 p){ return texture2D(tNoise, p * 0.015625).r; }
+#else
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y); }
+#endif
 // the sun's own picture of the street: how much of it reaches here. Softer the further the thing that throws the shadow
+// from light to screen. On Low three square roots stand in for the power: the eye cannot tell them apart
+#ifdef LOW
+vec3 film(vec3 c){ vec3 a = sqrt(max(c, 0.0)), b = sqrt(a); return clamp(0.585122 * a + 0.78314 * b - 0.368263 * sqrt(b), 0.0, 1.0); }
+#else
+vec3 film(vec3 c){ return pow(c, vec3(1.0 / 2.2)); }
+#endif
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 `;
 
@@ -19,7 +30,7 @@ float sunTap(vec2 p, float z){ vec2 g = p / uSunTex - 0.5, i = floor(g), f = g -
 float sunSeen(vec3 w, vec3 n, vec3 sd){
   if (uSunMap < 0.5) return 1.0;
   vec4 q = uSunMat * vec4(w + n * 0.16 + sd * 0.12, 1.0); vec3 p = q.xyz * 0.5 + 0.5; vec2 e = abs(p.xy - 0.5);
-  if (uSunTex > 0.0008) return mix(sunTap(p.xy, p.z), 1.0, smoothstep(0.47, 0.495, max(e.x, e.y))); // a small card: one soft tap
+  if (uSunTex > 0.0008) return mix(step(p.z, unpackD(texture2D(tSun, p.xy))), 1.0, smoothstep(0.47, 0.495, max(e.x, e.y))); // a small card: one look
   float s = sunTap(p.xy + vec2(0.35, 0.8) * uSunTex, p.z) + sunTap(p.xy + vec2(-0.8, -0.35) * uSunTex, p.z);
   return mix(s * 0.5, 1.0, smoothstep(0.47, 0.495, max(e.x, e.y)));
 }
@@ -107,7 +118,11 @@ void main(){
   bool side = f != 2 && f != 3;
   float h = hash3(cell), px = clamp(vDist * 0.0016, 0.002, 0.5), near = 1.0 - smoothstep(18.0, 70.0, vDist);
   // the painter's hand: broad patches a little warmer or cooler, and a finer drag of the brush
-  float broad = vnoise(wuv * 0.42 + float(f) * 3.7) - 0.5, drag = (vnoise(wuv * (side ? vec2(7.0, 1.3) : vec2(3.0, 5.0))) - 0.5) * (0.35 + 0.65 * near);
+  float broad = vnoise(wuv * 0.42 + float(f) * 3.7) - 0.5, drag = 0.0;
+#ifndef LOW
+  drag = (vnoise(wuv * (side ? vec2(7.0, 1.3) : vec2(3.0, 5.0))) - 0.5) * (0.35 + 0.65 * near);
+#endif
+ 
   vec3 base = mix(vec3(dot(pal.rgb, vec3(0.3, 0.55, 0.15))), pal.rgb, 0.84), col = base * (1.0 + 0.2 * broad + 0.1 * drag); col *= mix(vec3(0.95, 0.98, 1.07), vec3(1.06, 1.0, 0.92), clamp(broad + 0.5, 0.0, 1.0));
   float em = uEm[id], gloss = 0.0, wear = 0.0, grime = 0.0, thin = 0.0;
   // ---- surfaces ----
@@ -219,15 +234,27 @@ void main(){
 #endif
   // ---- age: edges that hands and carts have rubbed, rain marks, dirt at the foot of a wall ----
 #ifndef GHOST
-  if (kind == 0 && pat != 8 && pat != 4) {
+  float edgeFar = 100000.0;
+#ifdef LOW
+  edgeFar = 38.0; // beyond this a worn edge is about one point wide
+#endif
+  if (kind == 0 && edges > 0 && vDist < edgeFar && pat != 8 && pat != 4) {
     vec2 e2 = f == 0 ? lp.yz : f == 1 ? lp.zy : f == 2 ? lp.zx : f == 3 ? lp.xz : f == 4 ? lp.xy : lp.yx; int eb = edges; float d = 9.0; vec3 to = vec3(0.0);
     vec3 fu = f == 0 ? vec3(0.0, 1.0, 0.0) : f == 1 ? vec3(0.0, 0.0, 1.0) : f == 2 ? vec3(0.0, 0.0, 1.0) : f == 3 ? vec3(1.0, 0.0, 0.0) : f == 4 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), fv = f == 0 ? vec3(0.0, 0.0, 1.0) : f == 1 ? vec3(0.0, 1.0, 0.0) : f == 2 ? vec3(1.0, 0.0, 0.0) : f == 3 ? vec3(0.0, 0.0, 1.0) : f == 4 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     if (eb >= 8) { eb -= 8; float q = 1.0 - e2.y; if (q < d) { d = q; to = fv; } } if (eb >= 4) { eb -= 4; if (e2.y < d) { d = e2.y; to = -fv; } } if (eb >= 2) { eb -= 2; float q = 1.0 - e2.x; if (q < d) { d = q; to = fu; } } if (eb >= 1) { if (e2.x < d) { d = e2.x; to = -fu; } }
+#ifdef LOW
+    float rim = 1.0 - smoothstep(0.022, 0.065, d); n = normalize(n + to * rim * 0.9); col = mix(col, vec3(dot(col, vec3(0.34))) * vec3(1.15, 1.05, 0.95) + 0.05, rim * 0.24 * wear);
+#else
     float wob = 0.05 + 0.03 * vnoise(wuv * 3.0), rim = 1.0 - smoothstep(wob * 0.35, wob, d); n = normalize(n + to * rim * 0.9); // the edge is rounded over and takes the light
     float chip = smoothstep(0.6, 0.72, vnoise(wuv * 5.0 + 11.0)) * (1.0 - smoothstep(0.04, 0.14, d)); col = mix(col, mix(vec3(dot(col, vec3(0.34))) * vec3(1.15, 1.05, 0.95) + 0.05, col, 0.4), (rim * 0.4 + chip * 0.5) * wear);
+#endif
   }
   if (grime > 0.0 && side) {
-    float run = smoothstep(0.5, 0.9, vnoise(vec2(wuv.x * 3.3 + 5.0, wuv.y * 0.22))) * (0.45 + 0.55 * vnoise(wuv * vec2(9.0, 0.7))); col *= 1.0 - 0.34 * run * grime;
+    float run = smoothstep(0.5, 0.9, vnoise(vec2(wuv.x * 3.3 + 5.0, wuv.y * 0.22))) * 0.72;
+#ifndef LOW
+    run *= (0.62 + 0.76 * vnoise(wuv * vec2(9.0, 0.7)));
+#endif
+    col *= 1.0 - 0.34 * run * grime;
 #ifndef ENTITY
     float foot = (1.0 - smoothstep(4.0, 5.3 + 0.8 * vnoise(vec2(wuv.x * 1.2, 1.0)), vPos.y)); col = mix(col, col * vec3(0.6, 0.6, 0.55), foot * grime * 0.75);
 #endif
@@ -242,13 +269,28 @@ void main(){
   }
   // ---- wet ground: dark, and still water in the hollows ----
   vec3 V = normalize(vW - cameraPosition); float pool = 0.0;
-  if (f == 2 && kind == 0 && pat != 8 && pat != 7 && vPos.y < 5.0) { float lie = vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25; pool = smoothstep(0.83 - 0.33 * uWet, 0.85 - 0.25 * uWet, lie) * (pat == 4 ? 0.0 : 1.0) * smoothstep(0.8, 1.0, vLit.x) * (1.0 - uSnow) * (pat == 14 || pat == 6 ? 1.0 : uWet); }
+  if (uWet > 0.01 && f == 2 && kind == 0 && pat != 8 && pat != 7 && vPos.y < 5.0) { float lie = vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25; pool = smoothstep(0.83 - 0.33 * uWet, 0.85 - 0.25 * uWet, lie) * (pat == 4 ? 0.0 : 1.0) * smoothstep(0.8, 1.0, vLit.x) * (1.0 - uSnow) * (pat == 14 || pat == 6 ? 1.0 : uWet); }
   if (f == 2 && uWet > 0.0) { col *= mix(1.0, 0.56, uWet * smoothstep(0.5, 1.0, vLit.x)); gloss = max(gloss, 0.42 * uWet); }
-  col *= 1.0 - 0.45 * pool * (0.25 + 0.75 * min(uWet * 3.0, 1.0)); if (f == 2 && vPos.y < 5.0 && pat != 7 && pat != 8 && uSnow < 0.5) col *= 1.0 - 0.22 * smoothstep(0.7, 0.84, vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25) * (1.0 - pool); // damp around it
+  col *= 1.0 - 0.45 * pool * (0.25 + 0.75 * min(uWet * 3.0, 1.0));
+#ifndef LOW
+  if (f == 2 && vPos.y < 5.0 && pat != 7 && pat != 8 && uSnow < 0.5) col *= 1.0 - 0.22 * smoothstep(0.7, 0.84, vnoise(vW.xz * 0.33 + 2.0) * 0.75 + vnoise(vW.xz * 1.3) * 0.25) * (1.0 - pool); // damp around it
+#endif
   // ---- lighting: a clear light side and a clear shadow side, as a painter would block it in ----
   float ao = clamp(vAo / 3.0, 0.0, 1.0), aoF = mix(0.42, 1.0, ao); if (pat == 8) aoF = mix(aoF, 1.0, 0.45);
-  float sky = vLit.x; vec3 bl = vLit.yzw, blk = pow(bl, vec3(2.35)) * uBlockGain; blk = mix(blk, vec3(dot(blk, vec3(0.38, 0.45, 0.17))) * vec3(1.12, 0.98, 0.82), 0.42); // tubes tint a wall, they do not dye it
-  float hemi = 0.62 + 0.38 * n.y + (n.y < -0.5 ? -0.2 : 0.0); vec3 amb = uSkyAmb * pow(sky, 1.7) * hemi * vec3(0.94, 0.95, 1.1);
+  float sky = vLit.x; vec3 bl = vLit.yzw, blk = vec3(0.0);
+#ifdef LOW
+  blk = bl * bl * (0.72 + 0.28 * bl) * uBlockGain;
+#else
+  blk = pow(bl, vec3(2.35)) * uBlockGain;
+#endif
+  blk = mix(blk, vec3(dot(blk, vec3(0.38, 0.45, 0.17))) * vec3(1.12, 0.98, 0.82), 0.42); // tubes tint a wall, they do not dye it
+  float hemi = 0.62 + 0.38 * n.y + (n.y < -0.5 ? -0.2 : 0.0); float open17 = 0.0;
+#ifdef LOW
+  open17 = sky * sky * (1.3 - 0.3 * sky);
+#else
+  open17 = pow(sky, 1.7);
+#endif
+  vec3 amb = uSkyAmb * open17 * hemi * vec3(0.94, 0.95, 1.1);
   float open = smoothstep(0.5, 0.9, sky), nl = dot(n, uSunDir), seen = 0.0; if (thin > 0.0) nl = mix(nl, abs(nl) * 0.6 + 0.2, thin * (nl < 0.0 ? 0.55 : 0.0));
 #ifdef ENTITY
   open = smoothstep(0.82, 1.0, sky); seen = open * smoothstep(0.0, 0.14, nl);
@@ -262,17 +304,21 @@ void main(){
   // blossom keeps its pink: warm lantern and sunset light only brighten it, they do not turn it orange
   if (pat == 8 && pal.r > pal.b && pal.b > pal.g) light = mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 0.98, 1.0), 0.6);
   vec3 c = col * light;
+#ifdef LOW
+  if (gloss > 0.15 || pool > 0.0) {
+#else
   if (gloss > 0.0 || pool > 0.0) {
+#endif
     vec3 gn = pool > 0.5 ? normalize(vec3((vnoise(vW.xz * 2.0 + uTime * 0.3) - 0.5) * 0.05, 1.0, (vnoise(vW.zx * 2.0 - uTime * 0.25) - 0.5) * 0.05)) : n; vec3 r = reflect(V, gn);
     float fres = pow(1.0 - max(dot(-V, gn), 0.0), 4.0), sp = pow(max(dot(r, uSunDir), 0.0), 60.0) * seen; vec3 refl = skyColor(r) * (0.25 + 0.75 * sky) + blk * 0.5 + uSunCol * sp * 2.0;
     c = mix(c, refl, clamp(gloss * (0.15 + fres) + pool * (0.3 + 0.65 * fres) * (uReflOn > 1.5 ? 0.25 : 0.7 * min(uWet * 3.0, 1.0)), 0.0, 0.92));
   }
   if (em > 0.0) c += col * em * uEmGain;
   // ---- the air: haze that takes the colour of the sun when you look toward it ----
-  float fd = vDist * uFogDensity, fog = 1.0 - exp(-fd * fd), toSun = pow(max(dot(V, uSunDir), 0.0), 6.0) * (1.0 - uNight); fog = max(fog, 1.0 - exp(-vDist * uFogDensity * 0.55 * exp(-max(vW.y - 5.0, 0.0) * 0.07)));
+  float fd = vDist * uFogDensity, fog = 1.0 - exp(-fd * fd), ts = max(dot(V, uSunDir), 0.0), toSun = ts * ts * ts * ts * ts * ts * (1.0 - uNight); fog = max(fog, 1.0 - exp(-vDist * uFogDensity * 0.55 * exp(-max(vW.y - 5.0, 0.0) * 0.07)));
   fog = max(fog, smoothstep(uFade.x, uFade.y, length(vW.xz - uWorldC)));
   c = mix(c, uFogCol + uSunCol * toSun * 0.3, fog);
-  vec3 shown = pow(aces(c * uExposure), vec3(1.0 / 2.2));
+  vec3 shown = film(aces(c * uExposure));
 #ifndef ENTITY
   // the wet street holds the lamps upside down: sharp in the pools, drawn out long on the stones between
   if (uReflOn > 1.5 && f == 2 && vPos.y > 3.9 && vPos.y < 4.1 && kind == 0 && pat != 7 && pat != 8) {
@@ -387,8 +433,12 @@ void main(){
   c += uGlow * exp(-max(e, 0.0) * 9.0);
   // painted clouds: long flat strokes low down, heaped ones above, in three tones with a lit rim toward the sun
   if (e > 0.0) {
+#ifdef LOW
+    vec2 q = d.xz / (e + 0.14) * 1.15 + vec2(uTime * 0.0035, 0.0), to = normalize(uSunDir.xz + 0.0001) * 0.16; q += 0.42 * sin(q.yx * vec2(2.1, 1.3) + vec2(1.0, 4.0)) + 0.17 * sin(q.yx * 4.7 + 2.0); float a = vnoise(q * vec2(0.55, 1.15) + 1.0), b = vnoise(q * vec2(1.7, 3.1) + a * 2.0), m = a * 0.64 + b * 0.36, m2 = vnoise((q + to) * vec2(0.55, 1.15) + 1.0) * 0.64 + b * 0.36;
+#else
     vec2 q = d.xz / (e + 0.14) * 1.15 + vec2(uTime * 0.0035, 0.0); float w = vnoise(q * 0.7 + 3.0), a = vnoise(q * vec2(0.55, 1.15) + w * 1.3), b = vnoise(q * vec2(1.7, 3.1) + w * 2.0), g = vnoise(q * vec2(5.3, 8.7) + b); float m = a * 0.58 + b * 0.29 + g * 0.13;
     vec2 to = normalize(uSunDir.xz + 0.0001) * 0.16; float m2 = vnoise((q + to) * vec2(0.55, 1.15) + w * 1.3) * 0.58 + vnoise((q + to) * vec2(1.7, 3.1) + w * 2.0) * 0.29 + g * 0.13;
+#endif
     float body = smoothstep(0.52, 0.565, m) * smoothstep(0.0, 0.1, e) * (1.0 - 0.5 * smoothstep(0.5, 1.0, e)), core = smoothstep(0.585, 0.62, m), lit = smoothstep(0.0, 0.05, m - m2) * (0.4 + 0.6 * uSunVis);
     vec3 dark = mix(c, uFogCol * 0.8 + uZenith * 0.25, 0.7), mid = mix(c, uHorizon * vec3(1.0, 0.9, 0.95), 0.55) * 0.98, hi = uHorizon * 0.75 + uSunCol * (0.24 + 0.5 * pow(sd, 3.0)) * uSunVis + vec3(0.02);
     c = mix(c, mix(mix(mid, dark, core), hi, lit * (1.0 - 0.3 * uNight)), body * mix(0.88, 0.5, uNight));

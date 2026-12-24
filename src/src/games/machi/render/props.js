@@ -25,8 +25,15 @@ export class Wire {
   mesh() { const n = this.pos.length / 3, lit = new Uint8Array(n * 4); for (let i = 0; i < n; i++) lit[i * 4] = 255; return { pos: new Float32Array(this.pos), dat: new Uint8Array(this.dat), lit, nor: new Int8Array(this.nor), idx: new Uint32Array(this.idx) }; }
 }
 // a town bicycle, leaning on its stand: step through frame, basket, chain guard, dynamo lamp. Runs along z, 1 unit = 0.5 m
-export function bicycle(paint = ID.tileblue) {
+// far: the same from across the street, without spokes and wire
+export function bicycle(paint = ID.tileblue, far = false) {
   const w = new Wire(), B = ID.black, S = ID.concrete, a = -1.12, b = 1.12, y = 0.66, R = 0.6;
+  if (far) {
+    for (const z of [a, b]) w.hoop([0, y, z], R, 0.05, B, 12, 3);
+    const n = (p, r, c) => w.tube(p, r, c, { seg: 3 });
+    n([[0, 1.4, 0.86], [0, 0.85, 0.35], [0, 0.6, -0.18], [0, 1.62, -0.5]], 0.05, paint); n([[0, 0.6, -0.18], [0, y, a], [0, 1.4, -0.43]], 0.03, paint); n([[0, 1.95, 0.7], [0, 1.3, 0.9], [0, y, b]], 0.03, S); n([[-0.36, 2.02, 0.4], [0, 1.95, 0.7], [0.36, 2.02, 0.4]], 0.028, S); w.lump([0, 1.72, -0.56], [0.15, 0.06, 0.25], B, 4, 2); n([[0, 1.92, 0.92], [0, 1.92, 1.42], [0, 1.56, 1.32], [0, 1.56, 0.96]], 0.02, S);
+    return w.mesh();
+  }
   for (const z of [a, b]) {
     w.hoop([0, y, z], R, 0.05, B, 26, 6).hoop([0, y, z], R - 0.055, 0.024, S, 20, 4).tube([[-0.09, y, z], [0.09, y, z]], 0.045, S);
     for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283 + 0.2; w.tube([[i % 2 ? 0.05 : -0.05, y + Math.sin(t + 0.3) * 0.04, z + Math.cos(t + 0.3) * 0.04], [0, y + Math.sin(t) * (R - 0.05), z + Math.cos(t) * (R - 0.05)]], 0.006, S, { seg: 3 }); }
