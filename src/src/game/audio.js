@@ -46,6 +46,9 @@ export function createAudio() {
     return true;
   }
 
+  // a car may have a voice of its own: pitch at rest and what the revs add, the four notes over it and how loud each is, how far the filter opens (rest, revs, load).
+  // v6: an even six that sings, one clear note climbing past everybody else's with its octave coming in over it
+  const PLAIN = { f: [44, 205], k: [1, 0.5, 1.5, 0.25], g: [0.5, 0.42, 0.2, 0.5], lp: [260, 900, 1900] }, BIKE = { ...PLAIN, f: [78, 330] }, VOICES = { v6: { f: [57, 345], k: [1, 0.5, 2, 1.5], g: [0.46, 0.2, 0.13, 0.42], lp: [300, 2300, 2100] } };
   // the car: three oscillators through a soft clipper (the pitch is the revs, the edge is the load), and four loops of
   // noise shaped into tyre, wind, boost and wall. Everything is continuous, so nothing clicks or repeats
   function buildCar() {
@@ -54,7 +57,7 @@ export function createAudio() {
     E = {}; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 1.2, E.out);
     const clip = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.4); clip.curve = c; clip.connect(E.lp);
     E.mix = G(0.5, clip);
-    E.osc = [['sawtooth', 1, 0.5, 0], ['square', 0.5, 0.42, 5], ['sawtooth', 1.5, 0.2, -7], ['triangle', 0.25, 0.5, 0]].map(([type, k, v, d]) => { const o = ac.createOscillator(); o.type = type; o.detune.value = d; o.connect(G(v, E.mix)); o.start(); return { o, k }; });
+    E.osc = [['sawtooth', 1, 0.5, 0], ['square', 0.5, 0.42, 5], ['sawtooth', 1.5, 0.2, -7], ['triangle', 0.25, 0.5, 0]].map(([type, k, v, d]) => { const o = ac.createOscillator(); o.type = type; o.detune.value = d; const g = G(v, E.mix); o.connect(g); o.start(); return { o, g: g.gain, k }; });
     const loop = (rate = 1) => { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = rate; n.start(); return n; };
     E.tyre = G(0, sfxBus); E.tyreF = F('bandpass', 1050, 7, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
     E.wind = G(0, sfxBus); E.windF = F('lowpass', 500, 0.4, E.wind); loop(0.7).connect(E.windF);
@@ -143,12 +146,13 @@ export function createAudio() {
     drive(d) {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
-      const f = (d.bike ? 78 : 44) + d.rpm * (d.bike ? 330 : 205);
-      for (const { o, k } of E.osc) set(o.frequency, f * k, 0.022);
-      set(E.lp.frequency, 260 + d.rpm * 900 + d.load * 1900 + (d.boost ? 900 : 0));
+      const A = VOICES[d.voice] || (d.bike ? BIKE : PLAIN), f = A.f[0] + d.rpm * A.f[1];
+      E.osc.forEach(({ o, g }, i) => { set(o.frequency, f * A.k[i], 0.022); if (E.voice !== A) g.setTargetAtTime(A.g[i], t, 0.02); }); E.voice = A;
+      set(E.lp.frequency, A.lp[0] + d.rpm * A.lp[1] + d.load * A.lp[2] + (d.boost ? 900 : 0));
       set(E.out.gain, (0.045 + 0.05 * d.load + 0.03 * d.rpm) * (d.shift ? 0.45 : 1), 0.03);
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); set(E.tyreF.frequency, 900 + d.V * 5 + d.slide * 160); 
-      set(E.wind.gain, Math.min(0.17, (d.V / 80) ** 2 * 0.15), 0.1); set(E.windF.frequency, 300 + d.V * 16, 0.1);
+      const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
+      set(E.wind.gain, Math.min(0.17 + 0.17 * air, (d.V / 80) ** 2 * 0.15 + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
       set(E.jet.gain, d.boost ? 0.085 : 0, 0.06); set(E.wall.gain, d.wall ? 0.13 : 0, 0.03);
       set(E.siren.gain, d.siren * 0.075, 0.1); set(E.sirenO.frequency, 760 + 330 * Math.sin(t * 2.6 * Math.PI * 0.5), 0.03);
     },
