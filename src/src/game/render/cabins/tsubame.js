@@ -89,7 +89,7 @@ function build(D) {
     // the mirror: a small wing on a flat stalk, on the shoulder
     m.sweep([[s * 0.196, 0.975, -0.69, 1.5, 1.2], [s * 0.245, 1.04, -0.672, 1.1, 1], [s * 0.3, 1.1, -0.642, 0.95, 0.95], [s * 0.345, 1.128, -0.616, 1, 1]], fillet([[-0.0125, -0.003], [0.0125, -0.0048], [0.0125, 0.0048], [-0.0125, 0.003]], 0.0028, 2), DARK, { n: 12, up: [0, 0, 1] });
     const o = fillet([[-0.068, -0.02], [0.05, -0.034], [0.088, -0.012], [0.082, 0.02], [0.045, 0.033], [-0.056, 0.027]], 0.012, 4).map(([x, y]) => [s * x, y]); if (s < 0) o.reverse(); const Q = mat4(s * 0.396, 1.142, -0.6, -0.12, -s * 0.2, s * 0.05), ring = (k, z, up = 0) => o.map(([x, y]) => [x * k + s * 0.012 * (1 - k), y * k + up, z]);
-    m.loft([ring(1, 0), ring(1.035, -0.004), ring(1.03, -0.012), ring(0.96, -0.026, 0.001), ring(0.8, -0.04, 0.003), ring(0.52, -0.05, 0.004), ring(0.02, -0.054, 0.004)], BODY, { loop: true, M: Q, hard: 80 }); m.bezel(on(Q, 0, 0, 0.0002), o, 0.0045, 0.004, DARK, { lip: 0.0022, bevel: 0.0009 });
+    m.loft([ring(1, 0), ring(1.05, -0.0015), ring(1.085, -0.006), ring(1.075, -0.014), ring(0.98, -0.027, 0.001), ring(0.8, -0.04, 0.003), ring(0.52, -0.05, 0.004), ring(0.02, -0.054, 0.004)], BODY, { loop: true, M: Q, hard: 80 }); m.bezel(on(Q, 0, 0, 0.0002), o, 0.0045, 0.004, DARK, { lip: 0.0022, bevel: 0.0009 });
     { const st = mir.p.length / 3, g = o.map(([x, y]) => [x * 0.94 + s * 0.0004, y * 0.88]), uv = s > 0 ? [0.56, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.44, 0.9], v = V(); for (const [x, y] of [[s * 0.008, 0], ...g]) { v.set(x, y, -0.0015).applyMatrix4(Q); mir.p.push(v.x, v.y, v.z); mir.u.push(mix(uv[0], uv[2], (x + 0.09) / 0.18), mix(uv[1], uv[3], (y + 0.036) / 0.072)); } for (let i = 0; i < g.length; i++) mir.i.push(st, st + 1 + i, st + 1 + ((i + 1) % g.length)); }
   }
   // the floor of it, dark, from the nose back under the tank: looms and ducts live there
@@ -117,7 +117,7 @@ m.loft(lin(-0.322, 0.12, 20).map((z) => { const c = 0.45 + 0.24 * ss(-0.18, -0.3
 }
 
 // ---------------------------------------------------------------- the display: 1024 x 512 of picture on a canvas half as high. Speed first, then the gear, the revs across the top
-const INK = '#f4f1ea', GREY = '#97a0b2', DIM = 'rgba(255,255,255,.13)', RED = 0.86;
+const INK = '#dee1e6', GREY = '#97a0b2', DIM = 'rgba(255,255,255,.13)', RED = 0.86;
 function face({ g, T, F, hot, clamp }, d) {
   g.save(); g.scale(CW / 1024, CH / 512); const now = hot(d), v = clamp(d.rpm, 0, 1), box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   box(0, 0, 1024, 512, '#05070b'); if (now) { box(0, 0, 1024, 512, now === '#ff2a30' ? 'rgba(255,42,48,.2)' : 'rgba(95,208,255,.2)'); }
