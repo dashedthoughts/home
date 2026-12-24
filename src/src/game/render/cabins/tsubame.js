@@ -142,18 +142,18 @@ function face({ g, T, F, hot, clamp }, d) {
   box(0, 0, 1024, 512, '#05070b'); if (now) { box(0, 0, 1024, 512, now === '#ff2a30' ? 'rgba(255,42,48,.2)' : 'rgba(95,208,255,.2)'); }
   // revs: slanted bars that grow to the right, the last ones red
   const n = 34, X = 26, W = 972, top = (k) => 100 - 32 - 50 * k * k; for (let i = 0; i < n; i++) { const k = i / n, x = X + k * W, y = top(k), on = k < v, red = k >= RED; g.fillStyle = on ? now || (red ? '#ff3b36' : k > v - 0.05 ? d.line : INK) : red ? 'rgba(255,59,54,.32)' : DIM; g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x + 29, y - 1); g.lineTo(x + 21, 100); g.lineTo(x, 100); g.fill(); }
-  for (let i = 0; i <= 16; i += 2) T(String(i), X + 10 + (i / 16) * (W - 24), 124, 30, i > 13 ? '#ff6a62' : GREY, 'center', 600);
+  for (let i = 0; i <= 16; i += 2) T(String(i), X + 10 + (i / 16) * (W - 24), 122, 35, i > 13 ? '#ff6a62' : GREY, 'center', 600);
   // the gear, in a frame that lights up with "change up now"
   const G = now || d.line; g.lineWidth = 7; g.strokeStyle = G; if (now) box(28, 158, 176, 226, G); else g.strokeRect(31.5, 161.5, 169, 219); T(String(d.gear), 116, 280, 236, now ? '#05070b' : INK);
   { const s = String(d.speed); g.font = `700 278px ${F}`; T(s, 676, 280, 278 * Math.min(1, 446 / Math.max(1, g.measureText(s).width)), INK, 'right'); } T(d.unit, 690, 350, 45, GREY, 'left', 600);
-  if (now) T('CHANGE UP', 1000, 178, 50, now, 'right'); else { T('LEAN', 806, 178, 34, GREY, 'left', 600); T(`${Math.min(64, Math.round((Math.atan(Math.abs(d.lat) / 9.81) * 180) / Math.PI))}°`, 1000, 176, 52, INK, 'right'); }
+  if (now) T('CHANGE UP', 1000, 178, 50, now, 'right'); else { T('LEAN', 806, 178, 42, GREY, 'left', 600); T(`${Math.round((Math.abs(d.lean) * 180) / Math.PI)}°`, 1000, 176, 52, INK, 'right'); }
   // the bottle and the tyres
-  const row = (y, name, k, c) => { T(name, 806, y, 34, GREY, 'left', 600); box(806, y + 22, 194, 18, DIM); box(806, y + 22, 194 * clamp(k, 0, 1), 18, c); };
-  row(232, 'NITROUS', d.nos, d.nosOn ? '#fff' : '#45bdff'); row(306, 'TYRES', d.tyre, d.tyre > 0.85 ? '#ff5a4e' : d.tyre < 0.3 ? '#7db4ff' : '#9fe08c');
+  const row = (y, name, k, c) => { T(name, 806, y, 42, GREY, 'left', 600); box(806, y + 23, 194, 26, DIM); box(806, y + 23, 194 * clamp(k, 0, 1), 26, c); };
+  row(236, 'NITROUS', d.nos, d.nosOn ? '#fff' : '#45bdff'); row(318, 'TYRES', d.tyre, d.tyre > 0.85 ? '#ff5a4e' : d.tyre < 0.3 ? '#7db4ff' : '#9fe08c');
   // the music along the foot
   box(0, 404, 1024, 108, 'rgba(255,255,255,.055)'); box(0, 404, 1024, 3, d.line); const L = d.levels, m = 16; for (let i = 0; i < m; i++) { const q = L ? L[Math.floor((i / m) * L.length)] || 0 : 0, h = 6 + clamp(q, 0, 1) * 66; box(32 + i * 14, 496 - h, 9, h, L ? d.line : 'rgba(255,255,255,.25)'); }
-  const say = SAY[d.radio] || SAY.off, on = d.radio === 'playing'; g.font = `600 36px ${F}`; const room = 1000 - 280 - g.measureText(say).width - 30; let name = d.track || 'Radio', size = 56; g.font = `700 ${size}px ${F}`; const long = g.measureText(name).width; if (long > room) size = Math.max(36, (size * room) / long);
-  T(name, 280, 460, size, INK, 'left'); T(say, 1000, 462, 36, on ? d.line : GREY, 'right', 600); g.restore();
+  const say = SAY[d.radio] || SAY.off, on = d.radio === 'playing'; g.font = `600 40px ${F}`; const room = 1000 - 280 - g.measureText(say).width - 30; let name = d.track || 'Radio', size = 56; g.font = `700 ${size}px ${F}`; const long = g.measureText(name).width; if (long > room) size = Math.max(36, (size * room) / long);
+  T(name, 280, 460, size, INK, 'left'); T(say, 1000, 462, 40, on ? d.line : GREY, 'right', 600); g.restore();
 }
 
 export default {
