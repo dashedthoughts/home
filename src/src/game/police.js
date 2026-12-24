@@ -286,7 +286,7 @@ export function createPolice(ctx) {
     if (u.leave) { u.lights = false; v = Math.min(lim * 0.8, 24); x = u.dir < 0 ? (u.x < 0 ? -wl : wr) : clamp(3, -wl, wr); return set(u, x, v, wl, wr, dt); }
     if (S.nick > 0) { v = g > -7 ? 0 : clamp((-g - 6) * 0.7, 0, Math.min(lim, 14)); return set(u, u.x, v, wl, wr, dt); }
     if (u.job === 'trap') { u.lights = false; v = 0; x = u.x; if (g < 40 + V * 1.25) { u.job = tight() ? 'pull' : 'front'; u.jobT = 6; u.lights = true; } return set(u, x, v, wl, wr, dt); }
-    const back = same && V < 9 && Math.abs(wrapA(u.B.phi + u.B.beta)) < 1 && u.B.V < 14, missed = back && !S.hiding && S.unseen < 12 && g > 60 && g < 420; // you stopped after it had pulled out ahead: it comes back to look
+    const back = same && V < 9 && Math.abs(wrapA(u.B.phi + u.B.beta)) < 1.35 && u.B.V < 14, missed = back && !S.hiding && S.unseen < 12 && g > 60 && g < 420; // you stopped after it had pulled out ahead: it comes back to look
     if (!missed && !S.seen && S.unseen > (g < 0 ? 5 : 1.4)) { // for a few seconds they still know which way you went. After that they are looking for you: slower, lamps on, down one side and then the other
       v = Math.min(lim, 22 + 3 * S.heat); if (g > 260) v = Math.min(v, 9); x = clamp(line + Math.sin(S.time * 0.5 + u.wob) * 2.5, -wl, wr); if (!u.pi) follow(u, 0.5); return set(u, x, v, wl, wr, dt);
     }
