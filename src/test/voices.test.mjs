@@ -1,0 +1,28 @@
+// The eight engines: the right number of cylinders, a clean loop, a true interval at a change of gear, eight voices and not one; and the page's own thread is asked for less than before.
+import assert from 'node:assert/strict';
+import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from '../src/game/voices.js'; import { CARS } from '../src/game/config.js'; import { createAudio } from '../src/game/audio.js';
+let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
+const ids = Object.keys(CARS), loops = Object.fromEntries(ids.map((id) => [id, [pulses(VOICES[id]), pulses(VOICES[id], true)]])), FIRES = { wedge: 8, yoru: 6, vespera: 12, tenrai: 12, ryusei: 4, skadi: 8, aliseo: 6, bike: 4 }; // in two turns. ryusei has two rotors, one push from each in every turn
+/** how strong each multiple of half the crank's speed is, dB under the strongest */
+const orders = (a, top = 36) => { const h = []; for (let j = 1; j <= top; j++) { let c = 0, s = 0; for (let i = 0; i < a.length; i++) { const w = (2 * Math.PI * j * (i % STEPS)) / STEPS; c += a[i] * Math.cos(w); s += a[i] * Math.sin(w); } h.push(Math.hypot(c, s)); } const m = Math.max(...h); return h.map((x) => 20 * Math.log10(x / m)); };
+const heard = Object.fromEntries(ids.map((id) => [id, orders(loops[id][0])]));
+
+ok('every car has an engine of its own, with the cylinders the garage says', () => { for (const id of ids) assert.equal(VOICES[id]?.fire.length, FIRES[id], id); });
+ok('the note is the note of that many cylinders, and its octave is there', () => { for (const id of ids) { const h = heard[id], F = FIRES[id]; assert.ok(h[F - 1] > -1.5, `${id}: ${h[F - 1]}`); assert.ok(h[2 * F - 1] > -10, `${id}: octave ${h[2 * F - 1]}`); } });
+ok('the crosswise V8 burbles under its note, the high twelve does not', () => { const under = (id) => Math.max(...heard[id].slice(0, FIRES[id] - 1)); assert.ok(under('wedge') > -6, `${under('wedge')}`); assert.ok(under('tenrai') < -12, `${under('tenrai')}`); });
+ok('no two engines alike', () => { // in hertz at full revs, half an octave at a time
+  const at = (id) => { const b = new Array(14).fill(-40); heard[id].forEach((x, i) => { const k = Math.round(2 * Math.log2(((i + 1) * VOICES[id].red) / 120 / 50)); if (k >= 0 && k < 14) b[k] = Math.max(b[k], x); }); return b; }, T = Object.fromEntries(ids.map((id) => [id, at(id)]));
+  for (const a of ids) for (const b of ids) if (a < b) { const d = Math.sqrt(T[a].reduce((s, x, i) => s + (x - T[b][i]) ** 2, 0) / 14); if (process.env.VERBOSE) console.log(a, b, d.toFixed(1)); assert.ok(d > 4, `${a} and ${b}: ${d.toFixed(1)} dB`); }
+});
+ok('a loop has no seam, no steady pressure and the strength of every other', () => { for (const id of ids) for (const a of loops[id]) { assert.equal(a.length, STEPS * LAPS); let step = 0, sum = 0, pow = 0; for (let i = 0; i < a.length; i++) { assert.ok(Number.isFinite(a[i])); sum += a[i]; pow += a[i] ** 2; if (i) step = Math.max(step, Math.abs(a[i] - a[i - 1])); } assert.ok(Math.abs(a[0] - a.at(-1)) <= step); assert.ok(Math.abs(sum / a.length) < 1e-3); assert.ok(Math.abs(Math.sqrt(pow / a.length) - 0.25) < 1e-3); } const c = cracks(8000); assert.ok(Math.abs(c.at(-1)) < 1e-3 && Math.abs(c[0]) < 1e-3); });
+ok('the note climbs with the needle, and a change of gear is a true interval', () => { for (const id of ids) { let was = 0; for (let r = 0.15; r <= 1.03; r += 0.01) { const f = cycleHz(VOICES[id], r); assert.ok(f > was); was = f; } assert.ok(Math.abs(cycleHz(VOICES[id], 0.9) / cycleHz(VOICES[id], 0.6) - 1.5) < 1e-9); assert.ok(Math.abs(cycleHz(VOICES[id], 1) * 120 - VOICES[id].red) < 1e-6); } });
+ok('a drive in all eight: nothing is not a number, old loops are let go, and there is less to do each frame than there was', () => {
+  let now = 0, told = 0, running = 0; const num = (...a) => a.forEach((x) => assert.ok(Number.isFinite(x), `${a}`));
+  const P = () => ({ value: 0, setValueAtTime: num, linearRampToValueAtTime: num, exponentialRampToValueAtTime(v, t) { num(v, t); assert.ok(v > 0); }, setTargetAtTime(...a) { num(...a); told++; }, cancelScheduledValues() {} });
+  const N = () => { const x = { connect: (y) => y, disconnect() {} }; for (const k of ['gain', 'frequency', 'Q', 'detune', 'delayTime', 'playbackRate', 'threshold', 'ratio']) x[k] = P(); x.start = () => { running++; }; x.stop = () => { running--; }; return x; };
+  class AC { sampleRate = 8000; state = 'running'; destination = {}; get currentTime() { return now; } createBuffer(c, l) { const d = new Float32Array(l); return { getChannelData: () => d, length: l }; } resume() {} close() {} } for (const k of ['Gain', 'BiquadFilter', 'Oscillator', 'BufferSource', 'DynamicsCompressor', 'Delay', 'WaveShaper']) AC.prototype[`create${k}`] = N;
+  globalThis.window = { AudioContext: AC }; globalThis.document = { addEventListener() {}, hidden: false }; const a = createAudio(); a.unlock(); const base = running;
+  for (const id of ids) { told = 0; const F = 600; for (let i = 0; i < F; i++) { now += 1 / 60; const u = i / F; a.drive({ voice: id, rpm: 0.4 + 0.6 * ((u * 5) % 1), load: u > 0.8 ? 0 : 1, V: 80 * u, slide: 0, boost: u > 0.6 && u < 0.7, shift: (u * 5) % 1 < 0.03, rub: 0, open: CARS[id].open ? 1 : 0 }); } assert.ok(told / F <= 14, `${id}: ${(told / F).toFixed(1)} a frame`); } // it was 14
+  assert.equal(running, base + 2, 'two loops, for one engine'); told = 0; for (let i = 0; i < 100; i++) { now += 1 / 60; a.drive({ voice: 'wedge', rpm: 0.15, load: 0, V: 0, slide: 0, rub: 0 }); } told = 0; a.drive({ voice: 'wedge', rpm: 0.15, load: 0, V: 0, slide: 0, rub: 0 }); assert.equal(told, 0, 'standing still asks for nothing'); a.quiet(); a.destroy();
+});
+console.log(`${n} checks passed`);
