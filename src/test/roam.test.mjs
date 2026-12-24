@@ -7,6 +7,7 @@ import { HOLD } from '../src/game/track/build.js';
 import * as T from '../src/game/track/circuit.js';
 import { art, sheet, nearest, placeOn, driven, share, cellOf } from '../src/game/map.js';
 import { ROAM } from '../src/game/story.js';
+import { PLAN } from '../src/game/safehouse.js';
 import { goals, earned, tunnels, paintOf } from '../src/game/goals.js';
 
 let n = 0, failed = 0; const say = (...a) => console.log('   ', ...a), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -147,7 +148,7 @@ check('the map of everything holds every map, joined up, and a point on it is a 
   assert.ok(!/[–—]/.test(JSON.stringify([ROAM, MODES])), 'a dash in something a player reads');
 });
 check(`${minutes} minutes of any exit, any way round, on every map: never off the road, never stuck, never NaN, nothing piling up`, () => {
-  const r = rng(77), { sim, S, all, of } = make('tokyo', { s: 300 }, { config: { police: true }, seed: 11 }); let lane = -3, v = 34, wish = 0, turn = 0, slow = 0, worst = 0, ready = 0, back = 0, hand = 1; const maps = {}, roads = new Set(), ways = { on: 0, back: 0 }, most = { cars: 0, cops: 0, rivals: 0, strips: 0 }; let stuckAt = null, stuckMost = 0;
+  const r = rng(77), { sim, S, all, of } = make('tokyo', { s: 300 }, { config: { police: true }, seed: 11 }); let lane = -3, v = 34, wish = 0, turn = 0, slow = 0, worst = 0, ready = 0, back = 0, hand = 1; const maps = {}, roads = new Set(), ways = { on: 0, back: 0 }, most = { cars: 0, cops: 0, rivals: 0, strips: 0 }; let stuckAt = null, stuckMost = 0; let homes = 0;
   for (let t = 0; t < minutes * 60; t += STEP) {
     if (S.next) { ready += STEP; if (ready > wish * 6 && S.next.here) { sim.cross(); ready = 0; } } else ready = 0;
     if ((t % 6) < STEP) { lane = -2 - r() * 4; v = 22 + r() * 34; wish = r(); }
@@ -157,12 +158,12 @@ check(`${minutes} minutes of any exit, any way round, on every map: never off th
     if (turn > 0) { const f = T.flipped; sim.input.axis = hand; sim.input.up = S.B.V < 7; sim.input.down = S.B.V > 9; sim.step(STEP); turn = T.flipped !== f ? 0 : turn - STEP; }
     else if (back > 0) { sim.input.up = false; sim.input.down = true; sim.input.axis = 0; sim.step(STEP); back -= STEP; }
     else { hold(sim, x, v); sim.input.act = r() < 0.01; sim.step(STEP); }
-    for (const q of [S.d, S.x, S.bs, S.B.V, S.B.phi, S.B.beta, S.boost]) assert.ok(Number.isFinite(q), `NaN at ${t}`); worst = Math.max(worst, off(S)); assert.ok(off(S) < 1.35, `off the road on ${T.mapId} ${S.pi}:${(S.pi ? S.bs : T.wrap(S.d)).toFixed(0)} by ${off(S)}`);
+    for (const q of [S.d, S.x, S.bs, S.B.V, S.B.phi, S.B.beta, S.boost]) assert.ok(Number.isFinite(q), `NaN at ${t}`); if (S.house) homes += STEP; else worst = Math.max(worst, off(S)); assert.ok(off(S) < (S.house ? PLAN.face + PLAN.deep : 1.35), /* a press beside a safe house drives you in: the garage stands off the road */ `off the road on ${T.mapId} ${S.pi}:${(S.pi ? S.bs : T.wrap(S.d)).toFixed(0)} by ${off(S)}`);
     if (S.pi) assert.ok(S.bs > -1 && S.bs < T.paths[S.pi].L + 1); const p = world(S); assert.ok(p.y > -60 && p.y < 230); // the pass is 202 m up
     maps[T.mapId] = (maps[T.mapId] || 0) + STEP; roads.add(`${T.mapId} ${T.paths[S.pi].id || 'lap'} ${T.flipped ? 'back' : 'on'}`); ways[T.flipped ? 'back' : 'on'] += STEP; most.cars = Math.max(most.cars, S.cars.length); most.cops = Math.max(most.cops, S.cops.length); most.rivals = Math.max(most.rivals, S.rivals.length); most.strips = Math.max(most.strips, S.strips.length);
     if (!stuckAt || Math.hypot(p.x - stuckAt.x, p.z - stuckAt.z) > 12 || S.nick > 0) stuckAt = { x: p.x, z: p.z, t }; stuckMost = Math.max(stuckMost, t - stuckAt.t); assert.ok(t - stuckAt.t < 40, `stuck on ${T.mapId} ${S.pi}:${S.pi ? S.bs : T.wrap(S.d)} x ${S.x} phi ${S.B.phi} V ${S.B.V}`);
   }
-  say(Object.entries(maps).map(([k, s]) => `${k} ${(s / 60).toFixed(1)} min`).join(', '), `| with the lap ${(ways.on / 60).toFixed(1)}, against ${(ways.back / 60).toFixed(1)} | ${roads.size} roads, ${of('arrive').length} crossings, ${S.turns} turns`); say(JSON.stringify(most), `furthest over the edge ${worst.toFixed(2)} m, longest in one place ${stuckMost.toFixed(0)} s, resets ${of('recover').length}`);
+  say(Object.entries(maps).map(([k, s]) => `${k} ${(s / 60).toFixed(1)} min`).join(', '), `| with the lap ${(ways.on / 60).toFixed(1)}, against ${(ways.back / 60).toFixed(1)} | ${roads.size} roads, ${of('arrive').length} crossings, ${S.turns} turns`); say(JSON.stringify(most), `furthest over the edge ${worst.toFixed(2)} m, longest in one place ${stuckMost.toFixed(0)} s, in a safe house ${homes.toFixed(0)} s, resets ${of('recover').length}`);
   assert.ok(most.cars < 30 && most.cops < 24 && most.rivals <= 1 && most.strips < 8); assert.ok(ways.back > minutes * 6 && ways.on > minutes * 6); if (minutes >= 20) { assert.ok(Object.keys(maps).length >= 3); assert.ok(of('arrive').length >= 4); }
 });
 T.useMap(T.DEFAULT_MAP); T.openLinks(false);
