@@ -56,7 +56,7 @@ def path(c, H, tip, base):
     return dict(tip=[tip[i] for i in range(a, b+1)], base=[base[i] for i in range(a, b+1)], d=[round(float(np.interp(i, q+.4, np.arange(len(q))+1.)), 2) for i in range(a, b+1)], k=int(k))
 RATE = 8.       # drawings a second; a move that must flow names its own (`rate`)
 def held(c, B=BODY, JS=None):
-    """which drawings are painted and how long each is held: dict(pick, dt, seg3, ev). `at` in a clip names them outright: [(drawing, seconds)..]"""
+    """which drawings are painted and how long each is held: dict(pick, dt, seg3, ev). `at` in a clip names them outright: [(drawing, seconds)..]; `swap` puts one drawing in the place of another"""
     n = len(c['poses']); dt = np.array(c['dt'], float); JS = JS or [solve(p, B) for p in c['poses']]; ev = c.get('ev'); T = np.concatenate([[0], np.cumsum(dt)])
     if c.get('at'):
         pick = [int(a) for a, _ in c['at']]; d = [float(b) for _, b in c['at']]; S = c.get('seg3')
@@ -64,7 +64,7 @@ def held(c, B=BODY, JS=None):
             q = np.array([0 if i < S[0] else 1 if i < S[0]+S[1] else 2 for i in pick]); L = [dt[:S[0]].sum(), dt[S[0]:S[0]+S[1]].sum(), dt[S[0]+S[1]:].sum()]; d = np.array(d)
             for j in range(3): d[q == j] *= L[j]/d[q == j].sum()
             cnt = [int((q == j).sum()) for j in range(3)]; return dict(pick=pick, dt=[float(x) for x in d], seg3=cnt, ev=cnt[0], JS=JS, B=B, blow=S)
-        k = dt.sum()/sum(d); return dict(pick=pick, dt=[x*k for x in d], seg3=None, ev=None, JS=JS, B=B)
+        k = dt.sum()/sum(d); return dict(pick=pick, dt=[x*k for x in d], seg3=None, ev=next((i for i, q in enumerate(pick) if q >= ev), None) if isinstance(ev, (int, float)) and ev > 0 else None, JS=JS, B=B)
     X = np.array([_pts(J, p) for J, p in zip(JS, c['poses'])]); S = c.get('seg3'); L = []; rate = c.get('rate') or RATE; fine = rate > RATE; least = .066*RATE/rate
     if not S and isinstance(ev, (int, float)) and ev > 0 and c.get('segs'): S = [ev, c['segs'][1], n-ev-c['segs'][1]]
     cuts = [0, S[0], S[0]+S[1], n] if S else [0, n]; cnt = []
@@ -83,5 +83,5 @@ def held(c, B=BODY, JS=None):
                 x, y, z = H[-1]; far = np.linalg.norm(X[a+x:a+y]-X[min(n-1, cuts[2]-1)], axis=1); H[-1] = (x, y, x+int(np.argmax(far+.02*np.arange(y-x))))
         L += [(a+int(x), a+int(y), a+int(z)) for x, y, z in H]; cnt.append(len(H))
     if not c['loop']: L[-1] = (L[-1][0], L[-1][1], n-1)     # it ends where the next move begins
-    pick = [z for _, _, z in L]; d = [float(T[y]-T[x]) for x, y, _ in L]; w = lambda i: next(k for k, (x, y, _) in enumerate(L) if x <= i < y)
+    pick = [(c.get('swap') or {}).get(z, z) for _, _, z in L]; d = [float(T[y]-T[x]) for x, y, _ in L]; w = lambda i: next(k for k, (x, y, _) in enumerate(L) if x <= i < y)
     return dict(pick=pick, dt=d, seg3=cnt if c.get('seg3') else None, ev=w(int(ev)) if isinstance(ev, (int, float)) else None, JS=JS, B=B, spans=[(x, y) for x, y, _ in L], blow=S)

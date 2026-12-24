@@ -38,6 +38,12 @@ export async function craft(ok) {
       const bad = []; for (let g = 0.02; g < 1; g += 0.09) { const F = A.newFig(); F.steel = drawn; for (let i = 0; i < 3; i++) { F.cn = n; F.gp = g; A.chooseRonin(r2, S, P({ st: 'move', vx, drawn }), F, 0, 'play'); } const c = J[n + '2' + to], L = []; for (let i = 0; i < 6; i++) L.push(A.chooseRonin(r2, S, P(Object.assign({ stt: i * DT, vx, drawn }, o)), F, DT, 'play')); if (!c || L[0].n !== c.name || Math.floor(L[0].i / (c.n / 4)) !== Math.floor(g * 4) || L[4].n !== to) bad.push(g.toFixed(2) + ':' + L.map((q) => q.n + (q.i ?? ''))); }
       ok(!bad.length, `from ${n} to ${to}: on his way in the very next picture, from the foot he is on, and there within five ${bad.slice(0, 2)}`);
     }
+    for (const st of ['hit', 'dodge']) for (const key of [false, true]) { // out of a blow or a roll: no key, no step
+      const F = A.newFig(), Q = { ...S, prev: { right: key } }, q = []; F.steel = true; for (let i = 0; i < 24; i++) A.chooseRonin(r2, Q, P({ st, stt: i / 60, vx: 80, dodgeDir: 1, drawn: true }), F, 1 / 60, 'play');
+      for (let i = 0; i < 9; i++) q.push(A.chooseRonin(r2, Q, P({ st: i ? 'move' : 'idle', vx: key ? 24 + i * 12 : 24 * 0.75 ** i, drawn: true }), F, 1 / 60, 'play').n);
+      ok(q.some((n) => /^(stalk|runsword)/.test(n)) === key, `out of ${st} ${key ? 'with the key held he walks on' : 'with no key held he stays where he stands'} (${[...new Set(q)]})`);
+    }
+    for (const k of ['slash1', 'slash2', 'slash3', 'slashrun', 'heavy']) ok(J[k].path && J[k].path.tip.length === J[k].path.d.length, `${k}: the way of the blade is known, so its ink can be laid`);
   }
 
   // ---- one move runs into the next: out of a cut or a roll, with the key still held, there is nothing between the last drawing and the run
