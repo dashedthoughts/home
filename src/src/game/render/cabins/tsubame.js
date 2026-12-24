@@ -13,8 +13,8 @@ const flat = (y = 0) => mat4(0, y, 0, -Math.PI / 2); // a plate that lies on the
 function glove(m, M) {
   const h = new Parts(); hand(h, new THREE.Matrix4());
   const shell = (y, z, a, b, c) => h.ball(0.049, y, z, a, b, c, ARMOUR, 12, 7); shell(0.004, 0.012, 0.0075, 0.036, 0.0145); for (let k = 0; k < 3; k++) h.tube([[0.0572, 0.026 - k * 0.0212, 0.003, 0.0016, 0.0016], [0.0572, 0.026 - k * 0.0212, 0.021, 0.0016, 0.0016]], RUBBER, 2, 5);
-  h.tube([[0.074, -0.098, 0.086, 0.031, 0.036], [0.083, -0.113, 0.098, 0.034, 0.039], [0.094, -0.133, 0.114, 0.036, 0.041], [0.096, -0.137, 0.117, 0.031, 0.036]], GLOVE, 7, 16, 0.86); // the long cuff goes over the sleeve
-  h.tube([[0.0885, -0.123, 0.1062, 0.0362, 0.0412], [0.0915, -0.1285, 0.1105, 0.0366, 0.0416]], STITCH, 2, 16, 0.86);
+  h.tube([[0.074, -0.098, 0.086, 0.0305, 0.035], [0.083, -0.113, 0.098, 0.0325, 0.0365], [0.094, -0.133, 0.114, 0.0335, 0.0375], [0.096, -0.137, 0.117, 0.028, 0.032]], GLOVE, 7, 22, 0.9); // the long cuff goes over the sleeve
+  h.tube([[0.0885, -0.123, 0.1062, 0.0338, 0.0378], [0.0915, -0.1285, 0.1105, 0.0342, 0.0382]], STITCH, 2, 22, 0.9);
   const k = 0.92; for (let i = 0; i < h.c; i++) { const z = h.p[i * 3 + 2], d = z - 0.02; if (d <= 0) continue; h.p[i * 3 + 1] += k * d; h.n[i * 3 + 2] -= k * h.n[i * 3 + 1]; const l = Math.hypot(h.n[i * 3], h.n[i * 3 + 1], h.n[i * 3 + 2]) || 1; for (let j = 0; j < 3; j++) h.n[i * 3 + j] /= l; }
   m.join(h, M); return V(0.088, -0.12 + k * 0.083, 0.103).applyMatrix4(M);
 }
@@ -53,7 +53,7 @@ function build(D) {
     t.sweep([at(0.0, 0.112, 0.006), at(0.006, 0.108, -0.018), at(0.012, 0.101, -0.036)].map((p) => [...p, 1]), rrect(0.022, 0.017, 0.004, 2), DARK, { n: 6, up: up.toArray() }); t.turn(B(0.1), [[0.0112, 0], [0.0168, 0.0006], [0.0168, 0.0215], [0.0112, 0.022]], DARK, { seg: 20 });
     { const c = [at(0.013, 0.098, -0.034), at(0.014, 0.124, -0.054), at(0.015, 0.142, -0.068)]; t.tube([[...c[0], 0.0085, 0.0085], [...c[1], 0.0095, 0.0095], [...c[2], 0.0085, 0.0085]], METAL, 5, 14); t.tube([[...c[2], 0.006, 0.006], [...at(0.0155, 0.147, -0.072), 0.0062, 0.0062], [...at(0.0155, 0.15, -0.074), 0.0002, 0.0002]], GOLD, 3, 10);
       // the braided hose, down through the middle between the forks; and the cup with its fluid, upright, on a stay of its own
-      t.tube([[...at(0.0155, 0.146, -0.071), 0.0036, 0.0036], [s * 0.134, -0.024, -0.075, 0.0034, 0.0034], [s * 0.088, -0.036, -0.071, 0.0034, 0.0034], [s * 0.06, -0.08, -0.08, 0.0034, 0.0034], [s * 0.058, -0.17, -0.105, 0.0034, 0.0034]], EDGE, 18, 8);
+      t.tube([[...at(0.0155, 0.146, -0.071), 0.0036, 0.0036], [s * 0.134, -0.024, -0.075, 0.0034, 0.0034], [s * 0.088, -0.036, -0.071, 0.0034, 0.0034], [s * 0.06, -0.08, -0.08, 0.0034, 0.0034], [s * 0.058, -0.17, -0.105, 0.0034, 0.0034]], METAL, 18, 8);
       const r = s > 0 ? 0.0195 : 0.0145, h = s > 0 ? 0.032 : 0.025, R = V(...c[1]).add(V(s * 0.002, 0.027, 0.012)), up3 = mat4(R.x, R.y, R.z, -Math.PI / 2 + 0.12);
       t.turn(up3, [[0.0001, 0, DARK], [r * 0.8, 0, DARK], [r * 0.94, 0.002, CUP], [r, 0.005, CUP], [r, h * 0.42, CUP], [r, h * 0.42 + 0.0002, GLOSS], [r, h - 0.009, GLOSS], [r * 1.1, h - 0.0085, DARK], [r * 1.1, h - 0.001, DARK], [r * 1.04, h, DARK], [r * 0.72, h, DARK], [r * 0.7, h - 0.0008, METAL], [0.0001, h - 0.0008, METAL]], DARK, { seg: 24 }); for (const q of [1, -1]) t.bolt(on(up3, q * r * 0.42, 0, h - 0.0008), 0.0026, DARK);
       t.tube([[R.x, R.y + 0.001, R.z, 0.0042, 0.0042], [R.x - s * 0.002, R.y - 0.012, R.z - 0.006, 0.004, 0.004], [...at(0.018, 0.112, -0.044), 0.004, 0.004]], RUBBER, 6, 8); }
@@ -65,7 +65,7 @@ function build(D) {
       t.tube([[...at(-0.012, 0.092, 0.006), 0.0042, 0.0042], [...at(-0.016, 0.15, -0.012), 0.004, 0.004], [s * 0.085, -0.055, -0.056, 0.004, 0.004], [s * 0.058, -0.16, -0.056, 0.004, 0.004]], RUBBER, 14, 7); }
     // the bow that keeps another bike's bar out of the lever
     t.sweep([[-0.0, -0.085, 0.001], [0.001, -0.1, -0.02], [0.004, -0.1, -0.05], [0.006, -0.082, -0.077], [0.007, -0.05, -0.083]].map((p) => [...at(...p), 1]), fillet([[-0.0032, -0.0075], [0.0032, -0.0075], [0.0032, 0.0075], [-0.0032, 0.0075]], 0.0024, 2), CARBON, { n: 16, up: up.toArray(), cap: 0.002 });
-    wrists.push(glove(t, M)); elbows.push(V(s * 0.46, 0.9, 0.17));
+    wrists.push(glove(t, M)); elbows.push(V(s * 0.53, 0.85, 0.44));
   }
   const inStem = mat4(0, 0, 0, RAKE).invert(); w.join(t, inStem); for (const q of wrists) q.applyMatrix4(inStem);
 
@@ -76,7 +76,7 @@ function build(D) {
   const glassAt = (a, v) => { const p = foot(a), q = rim(a), b = Math.sin(Math.PI * v), d = dome(a) * ss(0.12, 0.6, v); return [mix(p[0], q[0], v) * (1 + 0.05 * b), mix(p[1], q[1], v) + 0.028 * b + 0.006 * d * b, mix(p[2], q[2], v) - 0.02 * b * (1 - a * a)]; };
   const screen = pane((u, v) => glassAt(u * 2 - 1, v), (u, v) => [(u * 2 - 1) * 0.24, v * 0.34], 33, 11); { const q = screen.attributes.uv.array; for (let i = 0; i < q.length; i += 2) { q[i] = 0.03 + q[i] * 0.94; q[i + 1] = 0.04 + q[i + 1] * 0.93; } } // no painted border: the edge is cut and polished
   const edgeAt = (a, v) => { const p = glassAt(a, v), n = V(p[0], p[1] - 0.9, p[2] + 0.45).normalize(); return { p, n: n.toArray() }; }, skinOf = (v) => lin(-1, 1, 45).map((a) => edgeAt(a, v));
-  m.piping([...lin(0.06, 0.9, 6).map((v) => edgeAt(-1, v)), ...skinOf(1), ...lin(0.9, 0.06, 6).map((v) => edgeAt(1, v))], 0.0021, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
+  m.piping([...lin(0.06, 0.9, 6).map((v) => edgeAt(-1, v)), ...skinOf(1), ...lin(0.9, 0.06, 6).map((v) => edgeAt(1, v))], 0.0019, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
   for (const a of [-0.86, -0.5, 0.5, 0.86]) { const p = glassAt(a, 0.09), n = V(p[0], 0.05, p[2] + 0.45).normalize(); m.turn(mat4(p[0], p[1], p[2], 0, Math.atan2(-n.x, -n.z)), [[0.007, -0.001], [0.007, 0.0012], [0.005, 0.0028], [0.0001, 0.0028]], DARK, { seg: 12 }); }
 
   // ---- inside the fairing: a carbon panel down each side, the painted shoulder outside it, one lip between them
@@ -113,12 +113,12 @@ m.loft(lin(-0.322, 0.12, 20).map((z) => { const c = 0.45 + 0.24 * ss(-0.18, -0.3
   { const z = -0.148, C = mat4(0, high(z) + 0.0095, z, -Math.PI / 2 - 0.2); m.turn(C, [[0.036, -0.008], [0.036, 0.001], [0.0345, 0.0024], [0.0285, 0.0024], [0.0278, 0.0012, DARK], [0.0268, 0.0012, DARK], [0.0262, 0.0045, DARK], [0.025, 0.0056, DARK], [0.0168, 0.0056, DARK], [0.016, 0.0044, METAL], [0.0001, 0.0044, METAL]], METAL, { seg: 36 }); for (let k = 0; k < 6; k++) m.bolt(on(C, Math.cos(k * 1.047 + 0.5) * 0.0316, Math.sin(k * 1.047 + 0.5) * 0.0316, 0.0023), 0.0021, DARK); m.plate(on(C, 0, 0, 0.0066), rrect(0.024, 0.0075, 0.003, 3), 0.003, METAL, { bevel: 0.0008 }); }
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [screen], wipers: null, dash: [0, 1.16, -0.545], pivot: PIV, rake: RAKE, arm: 0.039, slope: 0.34 };
+  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [screen], wipers: null, dash: [0, 1.16, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, slope: 0.34 };
 }
 
 // ---------------------------------------------------------------- the display: 1024 x 512 of picture on a canvas half as high. Speed first, then the gear, the revs across the top
 const INK = '#f4f1ea', GREY = '#97a0b2', DIM = 'rgba(255,255,255,.13)', RED = 0.86;
-function face({ g, T, hot, clamp }, d) {
+function face({ g, T, F, hot, clamp }, d) {
   g.save(); g.scale(CW / 1024, CH / 512); const now = hot(d), v = clamp(d.rpm, 0, 1), box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   box(0, 0, 1024, 512, '#05070b'); if (now) { box(0, 0, 1024, 512, now === '#ff2a30' ? 'rgba(255,42,48,.2)' : 'rgba(95,208,255,.2)'); }
   // revs: slanted bars that grow to the right, the last ones red
@@ -126,20 +126,20 @@ function face({ g, T, hot, clamp }, d) {
   for (let i = 0; i <= 16; i += 2) T(String(i), X + 10 + (i / 16) * (W - 24), 124, 30, i > 13 ? '#ff6a62' : GREY, 'center', 600);
   // the gear, in a frame that lights up with "change up now"
   const G = now || d.line; g.lineWidth = 7; g.strokeStyle = G; if (now) box(28, 158, 176, 226, G); else g.strokeRect(31.5, 161.5, 169, 219); T(String(d.gear), 116, 280, 236, now ? '#05070b' : INK);
-  T(String(d.speed), 676, 280, 278, INK, 'right'); T(d.unit, 690, 350, 45, GREY, 'left', 600);
+  { const s = String(d.speed); g.font = `700 278px ${F}`; T(s, 676, 280, 278 * Math.min(1, 446 / Math.max(1, g.measureText(s).width)), INK, 'right'); } T(d.unit, 690, 350, 45, GREY, 'left', 600);
   if (now) T('CHANGE UP', 1000, 178, 50, now, 'right'); else { T('LEAN', 806, 178, 34, GREY, 'left', 600); T(`${Math.min(64, Math.round((Math.atan(Math.abs(d.lat) / 9.81) * 180) / Math.PI))}°`, 1000, 176, 52, INK, 'right'); }
   // the bottle and the tyres
   const row = (y, name, k, c) => { T(name, 806, y, 34, GREY, 'left', 600); box(806, y + 22, 194, 18, DIM); box(806, y + 22, 194 * clamp(k, 0, 1), 18, c); };
   row(232, 'NITROUS', d.nos, d.nosOn ? '#fff' : '#45bdff'); row(306, 'TYRES', d.tyre, d.tyre > 0.85 ? '#ff5a4e' : d.tyre < 0.3 ? '#7db4ff' : '#9fe08c');
   // the music along the foot
   box(0, 404, 1024, 108, 'rgba(255,255,255,.055)'); box(0, 404, 1024, 3, d.line); const L = d.levels, m = 16; for (let i = 0; i < m; i++) { const q = L ? L[Math.floor((i / m) * L.length)] || 0 : 0, h = 6 + clamp(q, 0, 1) * 66; box(32 + i * 14, 496 - h, 9, h, L ? d.line : 'rgba(255,255,255,.25)'); }
-  const say = SAY[d.radio] || SAY.off, on = d.radio === 'playing'; g.font = `600 36px ${'Rajdhani, "Arial Narrow", sans-serif'}`; const room = 1000 - 280 - g.measureText(say).width - 30; let name = d.track || 'Radio', size = 56; g.font = `700 ${size}px Rajdhani, "Arial Narrow", sans-serif`; const long = g.measureText(name).width; if (long > room) size = Math.max(36, (size * room) / long);
+  const say = SAY[d.radio] || SAY.off, on = d.radio === 'playing'; g.font = `600 36px ${F}`; const room = 1000 - 280 - g.measureText(say).width - 30; let name = d.track || 'Radio', size = 56; g.font = `700 ${size}px ${F}`; const long = g.measureText(name).width; if (long > room) size = Math.max(36, (size * room) / long);
   T(name, 280, 460, size, INK, 'left'); T(say, 1000, 462, 36, on ? d.line : GREY, 'right', 600); g.restore();
 }
 
 export default {
   look: (p) => { const line = p.line || '#8ff2ff', dim = (c, k) => new THREE.Color(c).multiplyScalar(k); return { dash: '#d6e4ff', thread: '#8d939e',
-    slots: { [CUP]: ['#b5772a', 0.6, 0.18, FEEL.PLAIN], [METAL]: ['#7d8188', 0.95, 0.3, FEEL.BRUSHED], [GOLD]: ['#b98a3c', 1, 0.24, FEEL.PLAIN], [EDGE]: ['#dfe8f2', 1, 0.16, FEEL.PLAIN], [CARBON]: ['#292b31', 0.7, 0.18, FEEL.WEAVE], [DARK]: ['#1f2025', 0.6, 0.36, FEEL.PLAIN], [HOT]: ['#c4161c', 0.6, 0.3, FEEL.PLAIN], [SKIN]: ['#1b1c20', 0.3, 0.7, FEEL.LEATHER],
-      [GLOVE]: ['#2a2b31', 0.32, 0.55, FEEL.LEATHER], [S.SLEEVE]: ['#26272d', 0.34, 0.5, FEEL.LEATHER], [ARMOUR]: ['#3a3d45', 0.8, 0.24, FEEL.PLAIN], [STITCH]: [dim(line, 0.62), 0.2, 0.6, 0], [ACCENT]: [dim(line, 0.6), 0.9, 0.26, 0], [LED]: [line, 0, 1, 0, 0.7] } }; },
+    slots: { [CUP]: ['#b5772a', 0.6, 0.18, FEEL.PLAIN], [METAL]: ['#7d8188', 0.95, 0.3, FEEL.BRUSHED], [GOLD]: ['#b98a3c', 1, 0.24, FEEL.PLAIN], [EDGE]: ['#8692a2', 1, 0.2, FEEL.PLAIN], [CARBON]: ['#292b31', 0.7, 0.18, FEEL.WEAVE], [DARK]: ['#1f2025', 0.6, 0.36, FEEL.PLAIN], [HOT]: ['#c4161c', 0.6, 0.3, FEEL.PLAIN], [SKIN]: ['#1b1c20', 0.3, 0.7, FEEL.LEATHER],
+      [GLOVE]: ['#2a2b31', 0.32, 0.55, FEEL.LEATHER], [S.SLEEVE]: ['#25262c', 0.34, 0.52, FEEL.PLAIN], [ARMOUR]: ['#3a3d45', 0.8, 0.24, FEEL.PLAIN], [STITCH]: [dim(line, 0.62), 0.2, 0.6, 0], [ACCENT]: [dim(line, 0.6), 0.9, 0.26, 0], [LED]: [line, 0, 1, 0, 0.7] } }; },
   build, face,
 };
