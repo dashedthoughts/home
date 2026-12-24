@@ -193,7 +193,7 @@ export default function Shell() {
   const [hint, setHint] = useState(-1); // the locked paint you asked about: how to earn it is said under the row
   const [coat, setCoat] = useState(false); // phones: paint and liveries lie behind one button
   const [bench, setBench] = useState(false), dials = useRef(null);
-  useEffect(() => { setBench(false); setCoat(false); }, [phase]);
+  useEffect(() => { setBench(false); setCoat(false); }, [phase]); useEffect(() => { setHint(-1); }, [phase, cfg.car, cfg.wrap]);
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
   const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
