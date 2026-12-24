@@ -3,6 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MISSIONS, medalFor, better } from './sim/missions.js';
 import { STORY } from './story.js';
 import { loadFonts } from './render/fonts.js';
+import { Loading } from '../../components/GameFrame.jsx';
+import GameBar from '../../components/GameBar.jsx';
+import TurnHint from '../../components/TurnHint.jsx';
+import { useAwake } from '../../lib/awake.js';
+import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
 
 const engine = () => import('./engine.js'); engine().catch(() => {}); // on its way as soon as this file is here
 
@@ -102,7 +107,7 @@ export default function Ito({ onExit }) {
   const toMenu = useCallback((to = 'title') => { const e = engineRef.current; if (!e) return; e.begin('title'); setMode(null); setScreen(to); setPaused(false); setPanel(null); setPhoto(null); setResult(null); quiet(); }, []);
   const doPause = useCallback((on) => {
     const e = engineRef.current; if (!e || screenRef.current !== 'play') return;
-    e.pause(on); setPaused(on); if (!on) setPanel(null);
+    e.pause(on); setPaused(on); if (!on) { setPanel(null); e.audioStart(); } // a phone call takes the sound away until the next touch
     e.sfx(on ? 'uiback' : 'ui');
   }, []);
   const play = useCallback(() => {
@@ -123,10 +128,11 @@ export default function Ito({ onExit }) {
     const e = engineRef.current;
     switch (ev.type) {
       case 'escape':
+        if (ev.hidden) { if (!photo && !result && !pausedRef.current) doPause(true); break; } // gone to a call or another page: it waits
         if (photo) { setCam(false); break; }
         if (result) break;
         if (panel) { setPanel(null); break; }
-        if (screenRef.current === 'play') doPause(!pausedRef.current || !!ev.hidden); else if (screenRef.current === 'jobs') setScreen('title');
+        if (screenRef.current === 'play') doPause(!pausedRef.current); else if (screenRef.current === 'jobs') setScreen('title');
         break;
       case 'menu': { // keys and pad on any menu: move the light, press it
         const root = canvasRef.current?.parentElement; if (!root) break;
@@ -137,7 +143,7 @@ export default function Ito({ onExit }) {
         break;
       }
       case 'cut': if (!cutSaid.current) { cutSaid.current = true; say(STORY.cut); soon(() => say(STORY.jobs.drone.late), 6000); } break;
-      case 'go': if (touch && tut >= 0 && radio) { const k = radio.key; soon(() => setRadio((v) => (v && v.key === k ? null : v)), Math.max(0, 2000 - (performance.now() - radio.at))); } break; // on a phone the lesson needs the room
+      case 'go': if (touch && tut >= 0 && radio) { const k = radio.key; soon(() => setRadio((v) => (v && v.key === k ? null : v)), Math.max(0, 1200 - (performance.now() - radio.at))); } break; // on a phone the lesson needs the room
       case 'tut': setTut(ev.step); if (ev.step >= 4) soon(() => setTut(-1), 1500); break;
       case 'restart': quiet(); setResult(null); if (screenRef.current === 'results') setScreen('play'); setTut(mode && mode.kind === 'run' && mode.n === 0 && best.first == null ? 0 : -1); break;
       case 'photo': setCam(ev.on); break;
@@ -174,15 +180,26 @@ export default function Ito({ onExit }) {
     return () => document.removeEventListener('pointerlockchange', onLock);
   }, [doPause]);
   const photoRef = useRef(photo); photoRef.current = photo;
+  // so does losing the window, or leaving full screen
+  useEffect(() => {
+    const hold = () => { if (screenRef.current === 'play' && !pausedRef.current && !photoRef.current && !engineRef.current?.S.run?.done) doPause(true); };
+    const un = onFull(() => { if (!isFull()) hold(); });
+    window.addEventListener('blur', hold);
+    return () => { un(); window.removeEventListener('blur', hold); };
+  }, [doPause]);
 
   const updateSettings = (patch) => { const s = { ...settings, ...patch }; setSettings(s); persist({ settings: s }); engineRef.current?.setSettings(patch); engineRef.current?.sfx('ui'); };
   const playing = screen === 'play', live = playing && !paused && !result && !photo;
   const nextJob = MISSIONS.findIndex((m) => best[m.id] == null);
+  useAwake(playing && !paused && !result);
+  const bar = <GameBar sound={settings.sound} onSound={(on) => updateSettings({ sound: on })} onExit={onExit} />;
+  // one message at a time on a phone, all in one place: Hana first, then a short note, then the lesson
+  const hana = radio && playing && !paused && !result && (!photo || (photo.shot && photo.shot.sight)), note = toast && live && !(touch && hana), lesson = live && tut >= 0 && !(touch && (hana || note));
 
   return (
-    <div className={`ito ${live ? 'ito--playing' : ''} ${touch ? 'ito--touch' : ''}`}>
+    <div className={`ito ${live ? 'ito--playing' : ''} ${touch ? 'ito--touch' : ''} ${hana || note || lesson ? 'ito--told' : ''}`}>
       <canvas ref={canvasRef} className="ito__canvas" aria-label="ITO game view" tabIndex={0} />
-      {screen === 'loading' && <div className="ito__loading"><b>糸</b><span>stringing the city</span></div>}
+      {screen === 'loading' && <Loading />}
       {screen === 'nogl' && <Card title="WebGL 2 is off"><p>ITO needs WebGL 2. Try another browser, or turn hardware acceleration on.</p><button type="button" className="ito-btn" onClick={onExit}>Back to the arcade</button></Card>}
       {lostGl && <Card title="Graphics reset"><p>The graphics card dropped the scene. Reload to carry on.</p><button type="button" className="ito-btn ito-btn--go" onClick={() => window.location.reload()}>Reload</button><button type="button" className="ito-btn" onClick={onExit}>Arcade</button></Card>}
       {screen === 'title' && !panel && (
@@ -191,40 +208,40 @@ export default function Ito({ onExit }) {
             <div className="ito-logo" aria-hidden="true"><span className="ito-logo__kanji">糸</span><span className="ito-logo__latin">ITO</span></div>
             <h1 className="sr-only">ITO</h1>
             <p className="ito-title__premise">{STORY.premise}</p>
+            <TurnHint />
             <nav className="ito-title__menu">
               <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={play}>{done ? `Deliveries ${done}/8` : 'Start the first delivery'}</button>
-              <button type="button" className="ito-btn" onClick={() => startFree()}>Free roam</button>
-              <div className="ito-row"><button type="button" className="ito-btn ito-btn--quiet" onClick={() => setPanel('settings')}>Settings</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onExit}>Exit</button></div>
+              <div className="ito-row"><button type="button" className="ito-btn" onClick={() => startFree()}>Free roam</button><button type="button" className="ito-btn" onClick={() => setPanel('settings')}>Settings</button></div>
+              {bar}
             </nav>
           </div>
         </div>
       )}
       {screen === 'jobs' && !panel && <Jobs best={best} next={nextJob} onRun={startRun} onBack={() => setScreen('title')} />}
-      {playing && !photo && !result && <Hud register={(fn) => { hudRef.current = fn; }} mode={mode} touch={touch} album={album} onPhoto={() => setCam(true)} onHour={() => engineRef.current?.nextHour()} hidden={paused} />}
-      {live && tut >= 0 && <Coach step={tut} touch={touch} />}
+      {playing && !photo && !result && <Hud register={(fn) => { hudRef.current = fn; }} mode={mode} touch={touch} album={album} onPhoto={() => setCam(true)} onHour={() => engineRef.current?.nextHour()} hidden={paused} told={!!(hana || note || lesson)} />}
+      {lesson && <Coach step={tut} touch={touch} />}
       {live && touch && <TouchControls engine={engineRef} />}
       {live && <button type="button" className="ito-pausebtn" onClick={() => doPause(true)} aria-label="Pause"><i /><i /></button>}
-      {toast && live && <div className="ito-toast" role="status">{toast}</div>}
-      {radio && playing && !paused && !result && (!photo || (photo.shot && photo.shot.sight)) && <Dispatch key={radio.key} who={radio.who} text={radio.text} low={!!photo} onClose={() => setRadio(null)} />}
+      {note && <div className="ito-toast" role="status">{toast}</div>}
+      {hana && <Dispatch key={radio.key} who={radio.who} text={radio.text} low={!!photo} onClose={() => setRadio(null)} />}
       {photo && <Viewfinder photo={photo} touch={touch} engine={engineRef} onShoot={shoot} onAgain={() => setPhoto({ shot: null })} onClose={() => setCam(false)} />}
       {paused && !panel && (
         <Card title="Paused" label="Paused">
           <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={() => doPause(false)}>Resume</button>
-          <button type="button" className="ito-btn" onClick={() => { doPause(false); engineRef.current?.restart(); }}>Start again</button>
-          <div className="ito-row"><button type="button" className="ito-btn" onClick={() => setPanel('settings')}>Settings</button><button type="button" className="ito-btn" onClick={() => toMenu(mode && mode.kind === 'run' ? 'jobs' : 'title')}>{mode && mode.kind === 'run' ? 'Deliveries' : 'Title'}</button></div>
+          <div className="ito-row"><button type="button" className="ito-btn ito-btn--wide" onClick={() => { doPause(false); engineRef.current?.restart(); }}>Start again</button><button type="button" className="ito-btn" onClick={() => setPanel('settings')}>Settings</button><button type="button" className="ito-btn" onClick={() => toMenu(mode && mode.kind === 'run' ? 'jobs' : 'title')}>{mode && mode.kind === 'run' ? 'Deliveries' : 'Title'}</button></div>
           {!touch && <dl className="ito-keys">{[['Space', 'swing (hold, let go)'], ['Shift', 'dash'], ['E', 'zip to a ledge'], ['C', 'dive'], ['WASD', 'steer'], ['R', 'start again']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>}
-          <button type="button" className="ito-btn ito-btn--quiet" onClick={onExit}>Exit to arcade</button>
+          {bar}
         </Card>
       )}
-      {panel === 'settings' && <Settings settings={settings} onChange={updateSettings} onClose={() => setPanel(null)} />}
+      {panel === 'settings' && <Settings touch={touch} settings={settings} onChange={updateSettings} onClose={() => setPanel(null)} />}
       {screen === 'results' && result && <Results r={result} touch={touch} onNext={() => startRun((result.n + 1) % 8)} onRetry={() => engineRef.current?.restart()} onMenu={() => toMenu('jobs')} onFree={() => startFree(true)} />}
     </div>
   );
 }
 const ghosts = () => MISSIONS.map((_, n) => load(`${KEY}:g${n}`, null));
 
-function Card({ title, label, children }) {
-  return <div className="ito__center ito__scrim"><div className="ito-panel" role="dialog" aria-modal="true" aria-label={label || title}><h2>{title}</h2>{children}</div></div>;
+function Card({ title, label, className = '', children }) {
+  return <div className="ito__center ito__scrim"><div className={`ito-panel ${className}`} role="dialog" aria-modal="true" aria-label={label || title}><h2>{title}</h2>{children}</div></div>;
 }
 
 // Hana on the radio: one small plate, never over the courier; leaves by itself, tap to dismiss
@@ -262,9 +279,10 @@ function Jobs({ best, next, onRun, onBack }) {
   );
 }
 
-function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
+function Hud({ register, mode, touch, album, onPhoto, onHour, hidden, told }) {
   const r = { time: useRef(null), ring: useRef(null), bar: useRef(null), barT: useRef(null), mark: useRef(null), markD: useRef(null), cut: useRef(null), cutD: useRef(null), dash: useRef(null), chain: useRef(null), cranes: useRef(null), noline: useRef(null), speed: useRef(null), root: useRef(null) };
   const m = mode && mode.kind === 'run' ? MISSIONS[mode.n] : null;
+  const box = useRef({ W: 0, H: 0 }); // the edges of the glass, read again when it changes
   useEffect(() => {
     register((d) => {
       const set = (e, t) => { if (e.current && e.current.textContent !== t) e.current.textContent = t; };
@@ -285,7 +303,11 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
         if (!d || d.dist == null) k.style.display = 'none';
         else {
           k.style.display = '';
-          const host = k.parentElement, W = host.clientWidth, H = host.clientHeight, L = 40, R = W - 40, T = 96, Bt = H - (touch ? Math.min(250, H * 0.46) : 60);
+          const host = k.parentElement, W = host.clientWidth, H = host.clientHeight, b = box.current;
+          if (b.W !== W || b.H !== H) { const s = getComputedStyle(host); Object.assign(b, { W, H, l: parseFloat(s.paddingLeft) + 26, r: parseFloat(s.paddingRight) + 26, b: parseFloat(s.paddingBottom) }); }
+          // on a phone an arrow keeps out of the thumbs' way and under whatever is being said
+          const side = touch && W > H, tall = touch && W < 760 && !side, far = side && !d.on, told = touch && host.dataset.told === '1';
+          const L = b.l + (far ? 104 : 0), R = W - b.r - (far ? 178 : 0), T = tall && told ? 226 : side && told ? 112 : 96, Bt = side ? H * 0.54 : H - (touch ? b.b + 216 : 60);
           let X = (d.sx * 0.5 + 0.5) * W, Y = (-d.sy * 0.5 + 0.5) * H;
           if (d.on) Y -= Math.min(0.28 * H, (d.rr || 0) * 0.5 * H) + 20;
           if (!d.on || X < L || X > R || Y < T || Y > Bt) {
@@ -304,7 +326,7 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden }) {
   }, []);
   const bar = m && ['heat', 'glass', 'race', 'seek'].includes(m.kind);
   return (
-    <div className="ito-hud" style={hidden ? { visibility: 'hidden' } : undefined} ref={r.root}>
+    <div className="ito-hud" style={hidden ? { visibility: 'hidden' } : undefined} data-told={told ? '1' : '0'} ref={r.root}>
       {m && (
         <div className="ito-hud__job" aria-hidden="true">
           <span className="ito-hud__name">{m.name}</span>
@@ -365,14 +387,17 @@ function Viewfinder({ photo, touch, engine, onShoot, onAgain, onClose }) {
   );
 }
 
-function Settings({ settings, onChange, onClose }) {
+// the name and Done stay put, only the rows between them scroll: whatever has the focus, it opens at the top
+function Settings({ settings, touch, onChange, onClose }) {
   const tog = (k, label) => <div className="ito-set__row"><span id={`ito-${k}`}>{label}</span><button type="button" role="switch" aria-labelledby={`ito-${k}`} aria-checked={!!settings[k]} className="ito-switch" onClick={() => onChange({ [k]: !settings[k] })}><i /></button></div>;
   return (
-    <Card title="Settings">
+    <Card title="Settings" className="ito-panel--set">
+      <div className="ito-set">
       <div className="ito-set__row"><span>Picture</span><div className="ito-seg">{['auto', 'low', 'balanced', 'high'].map((q) => <button type="button" key={q} aria-pressed={settings.quality === q} onClick={() => onChange({ quality: q })}>{q === 'balanced' ? 'mid' : q}</button>)}</div></div>
       <label className="ito-set__row"><span>Look speed</span><input type="range" min="0.3" max="2.5" step="0.1" value={settings.sens} onChange={(e) => onChange({ sens: +e.target.value })} /></label>
       {tog('invertY', 'Invert up and down')}{tog('assist', 'Camera follows for me')}{tog('sound', 'Sound')}{tog('music', 'Music')}
-      <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={onClose}>Done</button>
+      </div>
+      <button type="button" className="ito-btn ito-btn--go" autoFocus={!touch} onClick={onClose}>Done</button>
     </Card>
   );
 }
@@ -399,7 +424,16 @@ function TouchControls({ engine }) {
   const stick = useRef(null), knob = useRef(null);
   const st = useRef({ id: null, x: 0, y: 0, lookId: null, lx: 0, ly: 0 });
   const E = () => engine.current;
-  useEffect(() => { const e = engine.current; return () => { e?.touch.stick(0, 0); for (const k of ['swing', 'dash', 'zip', 'dive']) e?.touch.button(k, false); }; }, [engine]);
+  const root = useRef(null);
+  useEffect(() => {
+    const e = engine.current, letGo = () => {
+      e?.touch.stick(0, 0); for (const k of ['swing', 'dash', 'zip', 'dive']) e?.touch.button(k, false);
+      const s = st.current, n = knob.current; s.id = s.lookId = null; if (n) { n.dataset.on = '0'; n.removeAttribute('style'); }
+      for (const b of root.current?.querySelectorAll('button') || []) b.dataset.on = '0';
+    };
+    window.addEventListener('resize', letGo); // the phone was turned: nothing is held any more, and the stick goes home
+    return () => { window.removeEventListener('resize', letGo); letGo(); };
+  }, [engine]);
   const grab = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } };
   const onStickDown = (e) => {
     const s = st.current; if (s.id !== null) return;
@@ -419,7 +453,7 @@ function TouchControls({ engine }) {
   const up = (name) => (e) => { e.currentTarget.dataset.on = '0'; E()?.touch.button(name, false); };
   const btn = (name) => ({ onPointerDown: (e) => { e.preventDefault(); grab(e); e.currentTarget.dataset.on = '1'; E()?.touch.button(name, true); }, onPointerUp: up(name), onPointerCancel: up(name), onContextMenu: (e) => e.preventDefault() });
   return (
-    <div className="ito-touch">
+    <div className="ito-touch" ref={root}>
       <div className="ito-touch__look" onPointerDown={onLookDown} onPointerMove={onLookMove} onPointerUp={onLookUp} onPointerCancel={onLookUp} />
       <div className="ito-touch__stick" ref={stick} onPointerDown={onStickDown} onPointerMove={onStickMove} onPointerUp={onStickUp} onPointerCancel={onStickUp}><i className="ito-touch__knob" ref={knob} data-on="0" /></div>
       <button type="button" className="ito-tbtn ito-tbtn--swing" {...btn('swing')}>SWING</button>

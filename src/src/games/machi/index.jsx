@@ -7,7 +7,9 @@ import { TEMPLATES } from './core/starters.js';
 import { REQUESTS, RESIDENTS } from './core/requests.js';
 import { stampThumb, worldThumb, portrait } from './thumbs.js';
 import { postcard } from './postcard.js';
-import { LOOK } from './look.js';
+import GameBar from '../../components/GameBar.jsx';
+import TurnHint from '../../components/TurnHint.jsx';
+import { useAwake } from '../../lib/awake.js';
 
 // ---------- block swatches: tiny isometric cubes drawn once on a canvas ----------
 const swatchCache = new Map();
@@ -70,9 +72,9 @@ export default function Machi({ onExit }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const g = gref.current;
   const ui = g ? g.ui : null;
+  useAwake(!!ui && !g.held);
   return (
     <div className={`machi ${ui && ui.dragging ? 'is-dragging' : ''} ${asking(g, ui) ? 'is-asking' : ''} ${ui && ui.intro ? 'is-intro' : ''} ${ui && ui.show && !ui.photo ? 'is-show' : ''} ${ui && ui.show && ui.show.cut ? 'is-cut' : ''} ${ui && ui.tool === 'stamp' ? 'has-tray' : ''} ${ui && ui.panel ? 'has-panel' : ''} ${ui ? `is-${ui.mode}` : ''} ${ui && ui.photo ? 'is-photo' : ''} ${g && g.touch ? 'is-touch' : ''}`} ref={stage}>
-      <style>{LOOK}</style>
       <canvas className="machi__gl" ref={canvas} aria-label="MACHI voxel town. Build mode: click to place, right-click to remove, drag to orbit." tabIndex={0} />
       {err && <div className="m-error"><b>MACHI needs WebGL</b><p>{err}</p><button type="button" className="m-btn" onClick={onExit}>Back to the arcade</button></div>}
       {g && <Hud g={g} ui={ui} onExit={onExit} />}
@@ -88,6 +90,7 @@ function Hud({ g, ui, onExit }) {
       <h1 className="m-intro__t"><span lang="ja">街</span>MACHI</h1>
       <p>The block has gone quiet.</p><p>One evening, twelve small favours. Let us wake it up.</p>
       <button type="button" className="m-intro__skip" onClick={() => g.skipIntro()}>{g.touch ? 'Tap' : 'Click'} to begin</button>
+      <TurnHint />
     </div>
   );
   return (
@@ -253,8 +256,8 @@ function StampBar({ g, ui }) {
   const pickLetter = (ch, col = neon) => { setTxt(ch); g.letter(ch, col); };
   return (
     <div className="m-tray" role="toolbar" aria-label="Pieces">
-      <div className="m-tray__tabs" role="tablist">
-        {[...groups, 'Signs'].map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{k}</button>)}
+      <div className="m-tray__tabs">
+        <div className="m-tray__names" role="tablist">{[...groups, 'Signs'].map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={(e) => { setTab(k); const b = e.currentTarget, n = b.parentElement; n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }}>{k}</button>)}</div>
         <button type="button" className="m-turn" title="Turn the piece (R)" onClick={() => { g.audio.click(); g.set({ stampRot: (ui.stampRot + 1) % 4 }); }}><Icon n="turn" s={18} />Turn</button>
       </div>
       {tab !== 'Signs' ? (
@@ -364,6 +367,9 @@ function Menu({ g, ui, onExit }) {
   return (
     <section className="m-panel m-menu" role="dialog" aria-label="Menu">
       <div className="m-panel__head"><h2>Menu</h2><button type="button" className="m-icon" aria-label="Close" onClick={() => g.closePanel()}><Icon n="close" /></button></div>
+      <div className="m-menu__body">
+      <TurnHint />
+      <div>
       <h3>Saves</h3>
       <ul className="m-slots">
         {g.slots().map((sl) => (
@@ -383,17 +389,20 @@ function Menu({ g, ui, onExit }) {
         <button type="button" className="m-btn m-btn--signal" onClick={() => g.set({ panel: 'new' })}>Start another block</button>
         <button type="button" className="m-btn" onClick={() => g.set({ panel: 'help' })}>Controls</button>
       </div>
+      </div>
+      <div>
       <h3>Settings</h3>
       <div className="m-row"><span>Quality</span>
         <div className="m-seg m-seg--sm">{['auto', 'low', 'balanced', 'high'].map((q) => <button key={q} type="button" className={s.quality === q ? 'on' : ''} onClick={() => g.saveSettings({ quality: q })}>{q === 'auto' ? `Auto (${ui.quality})` : q[0].toUpperCase() + q.slice(1)}</button>)}</div>
       </div>
       <label className="m-check"><input type="checkbox" checked={!g.req.off} onChange={(e) => g.requestAction(e.target.checked ? 'on' : 'off')} /> Favours for the neighbours ({g.req.done.length} of {REQUESTS.length} done)</label>
-      <label className="m-check"><input type="checkbox" checked={s.sound} onChange={(e) => g.saveSettings({ sound: e.target.checked })} /> Sound</label>
       <label className="m-check"><input type="checkbox" checked={!!s.music} disabled={!s.sound} onChange={(e) => g.saveSettings({ music: e.target.checked })} /> Lo-fi music</label>
       <label className="m-check"><input type="checkbox" checked={s.invertY} onChange={(e) => g.saveSettings({ invertY: e.target.checked })} /> Invert look</label>
       <label className="m-check"><input type="checkbox" checked={s.tilt} onChange={(e) => g.saveSettings({ tilt: e.target.checked })} /> Miniature focus in build view</label>
       <label className="m-row"><span>Look sensitivity</span><input type="range" min="0.3" max="2.5" step="0.05" value={s.sens} onChange={(e) => g.saveSettings({ sens: +e.target.value })} aria-label="Look sensitivity" /></label>
-      <button type="button" className="m-btn m-btn--exit" onClick={() => { g.autosave(); onExit && onExit(); }}>Exit to arcade</button>
+      </div>
+      </div>
+      <GameBar sound={!!s.sound} onSound={(on) => g.saveSettings({ sound: on })} onExit={onExit && (() => { g.autosave(); onExit(); })} />
     </section>
   );
 }
@@ -460,10 +469,12 @@ function PhotoPanel({ g, ui }) {
   const r = g.request, forTrain = r && r.photo && !ui.reqDone;
   useEffect(() => { if (!forTrain) return undefined; const id = setInterval(tick, 250); return () => clearInterval(id); }, [forTrain]);
   const wait = forTrain ? Math.ceil(g.trainIn()) : 0;
+  useEffect(() => { if (matchMedia('(max-width: 760px) and (orientation: portrait)').matches && ui.fov === 45) g.set({ fov: 75 }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- upright the frame is only a band across the screen: a wider lens fills it as well
   const shoot = () => {
     if (card) return;
     g.audio.click(); g.audio.click(); setFlash((n) => n + 1);
-    const shot = g.renderer.print(1392, 812, { tilt: ui.tilt, focus: 0.55, bloom: 0.8, vignette: 0.4, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });
+    const [w, h] = g.renderer.size, zoom = w < h ? h / (w / 1392 * 812) : 1; // upright: what stands in the frame, not a much wider picture
+    const shot = g.renderer.print(1392, 812, { zoom, tilt: ui.tilt, focus: 0.55, bloom: 0.8, vignette: 0.4, fog: ui.mode === 'walk' ? 0.0042 : 0.0026 });
     const t = TEMPLATES[ui.template];
     const c = postcard(shot, { hour: fmtHour(ui.hour), place: ui.template === 'tokyo' ? 'The block' : t ? t.name : 'The block', n: g.req.done.length, weather: ui.snow ? 'snow' : ui.rain ? 'rain' : '' });
     setCard(c.toDataURL('image/jpeg', 0.92)); g.onPhoto();

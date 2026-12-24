@@ -557,7 +557,7 @@ export function createIto(canvas, opts = {}) {
       if (q0 !== qName || s.quality) { scale = 1; sized = true; }
     },
     get settings() { return settings; },
-    audioStart: audioKick,
+    audioStart: () => audio.start(),
     sfx: (k) => audio.sfx(k),
     touch: {
       stick(x, y) { inp.stickX = x; inp.stickY = y; },
