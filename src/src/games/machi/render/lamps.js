@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { ID, OPAQUE } from '../core/blocks.js';
 import { Wire } from './props.js';
 
-const LIGHT = ID.shoplight;
+const LIGHT = ID.shoplight, PANEL = ID.konbini;
 // which light blocks become lamps: `at` gives the block at a place
 export function lampKind(id, x, y, z, at) {
+  if (id === PANEL) return at(x, y - 1, z) === ID.darkwood && at(x, y + 1, z) === 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => at(x + a, y, z + b) === 0) ? 2 : 0; // a light panel alone on a counter of dark wood is a lamp too
   if (id !== LIGHT) return 0;
   const below = at(x, y - 1, z), above = at(x, y + 1, z);
   if (below === 0) return 1; // hangs
@@ -30,7 +31,7 @@ export class Lamps {
     const wire = new Wire(), lits = []; let n = 0;
     const N = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     for (let y = 1; y < H - 1; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
-      const id = blocks[x + W * (z + D * y)]; if (id !== LIGHT) continue; const kind = lampKind(id, x, y, z, at); if (!kind) continue;
+      const id = blocks[x + W * (z + D * y)]; if (id !== LIGHT && id !== PANEL) continue; const kind = lampKind(id, x, y, z, at); if (!kind) continue;
       const v0 = wire.pos.length / 3, cx = x + 0.5, cz = z + 0.5, WOOD = ID.darkwood, K = ID.black;
       for (let f = 0; f < 6; f++) { const b = at(x + N[f][0], y + N[f][1], z + N[f][2]); if (b && OPAQUE[b] === 1) plate(wire, x, y, z, f, f === 2 ? ID.darkwood : b); }
       if (kind === 1) {
@@ -64,7 +65,7 @@ export class Lamps {
   }
   step(now) {
     if (!this.dirty || now - this.t < 160) return;
-    this.t = now; const w = this.R.world, b = w.blocks, up = w.W * w.D; let sig = 0; for (let i = 0; i < b.length; i++) if (b[i] === LIGHT) sig = (Math.imul(sig, 31) + i * 4 + (b[i - up] ? 1 : 0) + (b[i + up] ? 2 : 0)) | 0;
+    this.t = now; const w = this.R.world, b = w.blocks, up = w.W * w.D; let sig = 0; for (let i = 0; i < b.length; i++) if (b[i] === LIGHT || b[i] === PANEL) sig = (Math.imul(sig, 31) + i * 4 + (b[i - up] ? 1 : 0) + (b[i + up] ? 2 : 0) + (b[i] === PANEL && b[i - up] === ID.darkwood ? 7 + (b[i + 1] ? 11 : 0) + (b[i - 1] ? 13 : 0) + (b[i + w.W] ? 17 : 0) + (b[i - w.W] ? 19 : 0) : 0)) | 0;
     if (sig !== this.sig || this.world !== w) { this.sig = sig; this.world = w; this.build(); } else this.dirty = false;
   }
   dispose() { this.drop(); }
