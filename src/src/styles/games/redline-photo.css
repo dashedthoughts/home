@@ -34,7 +34,7 @@
 .rl--photo > :not(.game-canvas):not(.ph):not(.rl-slit), .rl--photo > .rl-slit.hush { visibility: hidden !important; }
 @media (max-width: 960px) { /* a phone: Hide and Drive stand over the ends of the strip, so the strip itself stays slim */
   .ph-bar { gap: 6px; height: 52px; width: calc(100vw - 20px); bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 5px; } .ph-bar nav button { height: 52px; padding: 0 7px !important; font-size: .98rem; } .ph-bar nav button::after { left: 7px; right: 7px; bottom: 7px; }
-  .ph-tray { padding-left: 12px; gap: 12px; } .ph .ph-pick button, .ph .ph-chip { padding: 0 8px !important; font-size: .98rem; } .ph .ph-take { min-width: 60px; margin: 0; padding: 0 13px !important; } .ph-slide { min-width: 80px; }
+  .ph-tray { padding-left: 12px; gap: 12px; } .ph .ph-pick button, .ph .ph-chip { height: 44px; padding: 0 8px !important; font-size: .98rem; } .ph .ph-take { height: 44px; min-width: 60px; margin: 0; padding: 0 13px !important; } .ph-slide { min-width: 80px; }
   .ph-end .ph-chip { position: absolute; bottom: calc(100% + 8px); left: 0; padding: 0 14px !important; background: rgba(8, 9, 14, .6) !important; } .ph-end .ph-chip:first-child { left: auto; right: 0; }
 }
 @media (max-width: 1180px) { .ph-tray { mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } } /* more to the side: it fades instead of being cut */
@@ -42,4 +42,5 @@
   .ph-bar { height: auto; flex-wrap: wrap; gap: 0 8px; padding: 0 8px 5px; } .ph-tray { order: -1; flex: 1 0 100%; height: 52px; padding: 0 6px 0 2px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); gap: 10px; } .ph-tray .ph-gap { display: none; } .ph .ph-pick button { padding: 0 5.5px !important; font-size: .94rem; } .ph-tray:has(.ph-pick + i + .ph-pick) { gap: 4px; }
   .ph-bar nav { flex: 1; justify-content: space-between; } .ph-bar nav button { height: 48px; padding: 0 5px !important; } .ph-bar nav button::after { left: 5px; right: 5px; }
 }
+@media (max-aspect-ratio: 9/10) and (max-width: 385px) { .ph-bar nav button { padding: 0 2px !important; } .ph-bar nav button::after { left: 2px; right: 2px; } } /* the narrowest: Save stays on the line of the names */
 @media (prefers-reduced-motion: reduce) { .ph-bar, .ph-spot { animation: none; } .ph-blink { animation-name: ph-dim; } }
