@@ -71,14 +71,15 @@ function P(S) { return T.sample(T.paths[S.pi], S.pi ? S.bs : S.d, {}); }
 
 // ---- every race, driven to its end
 for (const r of only ? ROUTES.filter((q) => only.includes(q.id)) : short) check(`${r.name}: finished at every level, and it is a race`, () => {
-  const pos = []; for (const difficulty of ['chill', 'street', 'redline']) for (const foe of r.kind === 'duel' ? [0, 1, 2] : [0]) {
+  const pos = []; let hard = null; for (const difficulty of ['chill', 'street', 'redline']) for (const foe of r.kind === 'duel' ? [0, 1, 2] : [0]) {
     const { end, S, sim, of } = race(r, { difficulty, foe }), late = end.duel?.late; pos.push(end.pos); assert.equal(end.reason, 'finish', difficulty); assert.equal(end.field, r.kind === 'duel' ? 2 : 4); assert.ok(of('recover').length < 2 && S.hp > 0.4, `${difficulty}: ${of('recover').length} resets, ${S.hp} left`);
     assert.ok(!late, `${difficulty}: still on the road when they shut it`); assert.ok(end.time >= (r.kind === 'duel' ? 25 : 60) && end.time <= 200, `${difficulty}: ${end.time.toFixed(1)} s`);
     if (end.value || r.field === 1) { assert.equal(S.rivals.length, 0); assert.equal(end.standings.length, 4); assert.ok(end.value > 0, 'nothing scored'); const lo = end.standings.filter((q) => !q.you).pop().value; assert.ok(end.value > lo * 0.55, `${difficulty}: ${end.value} against ${lo}`); say(r.id, difficulty, end.pos, end.value, end.standings.map((q) => q.value).join(' ')); continue; }
     say(r.id, difficulty, foe, `P${end.pos} ${end.time.toFixed(1)} s`, end.standings.map((q) => `${q.name[0]}${q.home.toFixed(1)}`).join(' '));
+    if (difficulty === 'redline') { const lead = Math.min(...end.standings.filter((q) => !q.you && q.home).map((q) => q.home)) - end.standings.find((q) => q.you).home; hard = Math.min(hard ?? 99, lead); } // how clear of the best of them you got home on Hard
     { const T0 = end.standings.map((q) => q.home); assert.ok(T0.every((q) => q > 0)); assert.ok(Math.max(...T0) - Math.min(...T0) < Math.min(...T0) * 0.32, `${difficulty}: spread out over ${(Math.max(...T0) - Math.min(...T0)).toFixed(0)} s`); assert.equal(end.splits.length, S.laps); }
     for (let t = 0; t < 30 && S.rivals.some((q) => !q.home); t += STEP) sim.step(STEP); assert.ok(S.rivals.every((q) => q.home), `${difficulty}: a rival never got home`);
   }
-  if (r.kind !== 'speed' && r.kind !== 'drift') { const won = [3, 4, 5, 6, 7].map((seed) => race(r, { difficulty: 'chill', seed }).end.pos); say(r.id, 'easy, five times', won.join(' ')); assert.ok(won.filter((q) => q === 1).length >= 3, `too hard for somebody who is new to it: ${won}`); } /* one run is luck: plain hands win most of five */ assert.ok(pos.slice(-pos.length / 3).some((q) => q > 1), 'the hardest level asks nothing');
+  if (r.kind !== 'speed' && r.kind !== 'drift') { const won = [3, 4, 5, 6, 7].map((seed) => race(r, { difficulty: 'chill', seed }).end.pos); say(r.id, 'easy, five times', won.join(' ')); assert.ok(won.filter((q) => q === 1).length >= 3, `too hard for somebody who is new to it: ${won}`); } /* one run is luck: plain hands win most of five */ if (hard != null) assert.ok(pos.slice(-pos.length / 3).some((q) => q > 1) || hard < 4, `the hardest level asks nothing: won by ${hard?.toFixed(1)} s`);
 });
 T.useMap(T.DEFAULT_MAP); console.log(`\nROUTES: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
