@@ -14,7 +14,7 @@ def L(who, **k): d = dict(LOOKS[who]) if who in LOOKS else look(); q = {**d, **k
 CH = dict(BASEL, ribbon=False, hat=None, hak='short', hakw=.92, sleeve=.72, wraps=False, saya=False, weapon='none')
 ten = dict(CH, hair='knot', tails=11., girth=.70, body=dict(head=.91, headr=5.4, thigh=16.6, shank=15.8, ankle=3.2, foot=6.6, toe=3.2, heel=2.5, hipw=3.7, waist=6.6, chest=8.9, neckb=6.6, neck=1.7, shw=7.0, shy=-1.2, upper=11.2, fore=9.8, hand=2.3))
 five = dict(CH, hair='knot', tails=9., girth=.62, body=dict(head=.84, headr=5.0, thigh=13.2, shank=12.6, ankle=2.8, foot=5.6, toe=2.7, heel=2.1, hipw=3.2, waist=5.8, chest=7.6, neckb=5.6, neck=1.2, shw=6.0, shy=-1., upper=9.2, fore=8.2, hand=2.0))
-lad = dict(CH, hair='tail', mane=20., hakw=.88, tails=17., sleeve=.62, girth=.82, body=dict(head=.80, thigh=24.9, shank=23.9, ankle=3.8, waist=8., chest=10.8, neckb=8., shw=9.2, upper=15., fore=13.1)); kid = ten
+lad = dict(CH, hair='tail', mane=20., hak='long', haklen=.74, hakw=.80, tails=17., sleeve=.62, girth=.82, body=dict(head=.80, thigh=24.9, shank=23.9, ankle=3.8, waist=8., chest=10.8, neckb=8., shw=9.2, upper=15., fore=13.1)); kid = ten
 N = dict(two=0., saya=0., drawn=0., mood=0., gourd=0., hat=1., draw=0., arrow=0.)
 walkP = lambda **k: [mk(p, N, k) for p in C['walk']['poses'][::2]]
 runP = lambda **k: [mk(p, N, k) for p in C['run']['poses'][::2]]
@@ -22,7 +22,7 @@ S0 = mk(REST, STAND, N)
 KN = mk(REST, C['seiza']['poses'][0] if 'seiza' in C else STAND, N)
 J = {}  # name: (look, poses, dt, scale px per unit, box, wind)
 Bx = (-62, -4, 62, 128)
-J['gon'] = (L('gonroku', weapon='none', cape=None, tails=30.), [mk(S0, F(10, -9, 0, -14, 1, 0), yaw=80, pitch=3, sb=7, st=0, hp=14, hy=62, ra=-150, rr=27, rs=0, re=24, la=-30, lr=27, ls=0, le=24, y=47)], 1/24, 3.4, (-62, -4, 62, 124), (-30, 10, 0))
+J['gon'] = (L('gonroku', weapon='none', cape=None, tails=30.), [mk(S0, F(10, -9, 0, -14, 1, 0), yaw=80, pitch=3, sb=7, st=0, hp=14, hy=62, ra=-112, rr=22, rs=0, re=34, la=-68, lr=22, ls=0, le=34, y=47)], 1/24, 3.4, (-62, -4, 62, 124), (-30, 10, 0))
 HUG = dict(two=0., ra=-4, rr=16, rs=3, la=6, lr=16, ls=-3, re=6, le=8, lopen=0., ropen=0.)
 J['kid0'] = (look(**ten), [mk(S0, F(7, -8, 0, -14), y=47, x=2, yaw=24, pitch=9, sb=12, hp=30, hy=8, **HUG)], 1/24, 3.4, (-40, -4, 46, 96), (-26, 4, 0))   # face hidden against him
 J['kid1'] = (look(**five), [mk(S0, F(6, -7, 0, -16), y=48, x=1, yaw=30, pitch=2, sb=0, hp=-34, hy=14, **{**HUG, 'ra': 34, 'la': 26})], 1/24, 3.8, (-40, -4, 46, 80), (-20, 4, 0))   # looks up at him
