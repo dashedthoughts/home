@@ -87,10 +87,11 @@
 .rl-tyre i { height: 6px; --c: #a6f08a; }
 .rl-tyre.cold i { --c: #7fc4ff; } .rl-tyre.hot i { --c: #ff5a4a; } .rl-tyre.hot span { color: #ff9a8f; opacity: 1; }
 .rl-slow i { --c: #c9a2ff; } .rl-slow.full span { color: #dcc4ff; opacity: 1; } .rl-slow.on i { --c: #fff; filter: drop-shadow(0 0 7px #a86bff); }
-.rl-dial.inside, .rl-hud--dials:has(.inside)::after { opacity: 0; } /* in the seat the real dials do this */
+.rl-dial.inside > :not(.rl-slow), .rl-hud--dials:has(.inside)::after { opacity: 0; } /* in the seat the real dials do this: only slow time has none there */
+.rl-dial.inside .rl-slow { margin-left: 60px; padding: 9px 12px; background: rgba(8, 9, 14, .62); }
 .rl-dial, .rl-hud--dials::after { transition: opacity 180ms; }
 .rl-hud--dials:has(.bonnet)::after { width: 560px; height: 300px; background: radial-gradient(270px 170px at 70% 68%, rgba(5, 6, 10, .84), rgba(5, 6, 10, .72) 56%, transparent); } /* your own pale bonnet lies under them */
-@media (max-aspect-ratio: 9/10) { .rl-dial.inside { opacity: 1; } } /* held upright the dashboard is mostly out of the picture */
+@media (max-aspect-ratio: 9/10) { .rl-dial.inside > :not(.rl-slow) { opacity: 1; } .rl-dial.inside .rl-slow { margin-left: 0; padding: 0; background: none; } } /* held upright the dashboard is mostly out of the picture */
 .rl-tow { position: absolute; right: var(--g); bottom: calc(var(--g) + 168px); display: flex; align-items: center; gap: 5px; font: 600 1.05rem / 1 var(--f-display); color: #bfe9ff; opacity: 0; transition: opacity 160ms; }
 .rl-tow.show { opacity: 1; }
 .rl-tow span { margin-right: 5px; }
@@ -155,7 +156,7 @@
 .rl-toast.good b { color: #a6f08a; }
 .rl-toast.slow b, .rl-toast.bad b { color: #ff8b84; }
 .rl-toast.file b { color: var(--signal); }
-.rl-toast.flag { top: calc(var(--g) + 58px); } .rl-toast.flag b { font-size: clamp(3rem, 7vw, 5.4rem); font-style: italic; line-height: .86; letter-spacing: -.02em; } .rl-toast.flag span { margin-top: 8px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); opacity: 1; }
+.rl:has(.rl-toast.flag) :is(.rl-chain, .rl-sign, .rl-tow) { display: none; } .rl-toast.flag { top: calc(var(--g) + 58px); } .rl-toast.flag b { font-size: clamp(3rem, 7vw, 5.4rem); font-style: italic; line-height: .86; letter-spacing: -.02em; } .rl-toast.flag span { margin-top: 8px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); opacity: 1; }
 @keyframes rl-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 .rl-pausebtn { position: absolute; top: calc(var(--g) - 4px); right: calc(var(--g) + clamp(120px, 15vw, 190px) + 12px); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; opacity: .8; background: radial-gradient(closest-side, rgba(5, 6, 10, .75), rgba(5, 6, 10, .5) 55%, transparent) !important; }
 .rl-pausebtn i { width: 5px; height: 18px; background: #f3f1ea; border-radius: 1px; }
@@ -167,6 +168,8 @@
 .rl-count .on { background: #ff2b36; box-shadow: 0 0 12px rgba(255, 43, 54, .8); }
 .rl-count b { margin-left: 8px; }
 .rl-count.go i { background: #3dff86; box-shadow: 0 0 14px rgba(61, 255, 134, .9); }
+.rl--grid.rl--touch .rl-br { visibility: hidden; } /* held in a hand the dial lies over the car, and the needle is up beside the lights */
+.rl--touch:has(.rl-how) .rl-chain { display: none; } /* the first lessons stand there */
 /* the revs beside the lights: the needle belongs in the green as they go out */
 .rl-count u { --p: calc(var(--rev, 0) * 100%); position: relative; flex: 1 0 100%; height: 9px; margin: 3px 0 1px; border-radius: 2px; background: linear-gradient(90deg, transparent calc(var(--a) * 100%), rgba(61, 255, 134, .5) 0 calc(var(--b) * 100%), rgba(255, 52, 62, .5) 0), rgba(255, 255, 255, .2); }
 .rl-count u::after { content: ''; position: absolute; left: var(--p); top: -4px; width: 4px; height: 17px; margin-left: -2px; border-radius: 1px; background: #f3f1ea; box-shadow: 0 0 0 2px rgba(8, 9, 14, .8); }
@@ -428,7 +431,7 @@
   .rl-end { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 46%, rgba(5, 6, 10, .25) 68%, transparent 78%); }
   .rl-end section { width: auto; margin: 0 var(--g); justify-content: flex-end; gap: 14px; }
   .rl-table { display: none; }
-  .rl-sign { top: calc(var(--g) + 142px); } .rl-chain { top: calc(var(--g) + 216px); } .rl-toast { top: calc(var(--g) + 214px); } .rl-hud:has(.rl-chain.show) ~ .rl-toast { top: calc(var(--g) + 282px); }
+  .rl-sign { top: calc(var(--g) + 142px); } .rl-chain { top: calc(var(--g) + 216px); } .rl-toast { top: calc(var(--g) + 214px); } .rl-hud:has(.rl-chain.show) ~ .rl-toast:not(.flag) { top: calc(var(--g) + 306px); }
   /* the radio sits in a row of its own under the map, away from both thumbs */
   .rl--touch .rl-fm { left: auto; right: var(--g); bottom: auto; top: calc(var(--g) + 98px); } .rl--touch.rl--garage .rl-fm { left: auto; top: calc(var(--g) + 54px); }
   .rl--garage .rl-slit.rl-slit { left: var(--g); right: var(--g); bottom: auto; top: calc(var(--g) + 50px); width: auto; flex-wrap: nowrap; height: 40px; } /* one low row between the buttons and the roof of the car */
@@ -437,7 +440,7 @@
   .rl-how { white-space: normal; width: max-content; max-width: calc(100vw - 2 * var(--g)); }
   .rl--touch .rl-how { top: calc(var(--g) + 214px); bottom: auto; } .rl--touch .rl-toast.low { top: calc(var(--g) + 252px); }
   .rl-hud--touch .rl-br { bottom: 214px; }
-  .rl-count { top: calc(var(--g) + 142px); max-width: calc(100vw - 2 * var(--g)); padding: 11px 12px; font-size: 1.05rem; } .rl--grid .rl-toast { top: calc(var(--g) + 226px); }
+  .rl-count { top: calc(var(--g) + 142px); max-width: calc(100vw - 2 * var(--g)); padding: 11px 12px; font-size: 1.05rem; } .rl--grid .rl-toast { top: calc(var(--g) + 226px); } .rl-toast.flag { top: calc(var(--g) + 150px); }
   .rl-intro { bottom: 20vh; }
 }
 /* a short phone held upright, or one whose browser keeps its bars: the menu gives way so that the car stays in view */
