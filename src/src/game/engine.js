@@ -152,8 +152,10 @@ export function createRedline(canvas, opts = {}) {
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
   const GIVE = { drive: [6e5, 2], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
-    const menu = fx.view === 'showroom' && !lite, rush = menu && hurried, [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
+    const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
+    const [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
     if (stocked === 'all') return;
@@ -169,7 +171,7 @@ export function createRedline(canvas, opts = {}) {
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
   /** another city, from the menu: lay the new road, build on it, give the old one back to the graphics card, and start the drive afresh */
   function changeMap(laid) {
-    useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
+    learnt = 0; useMap(cfg.map); outro = null; pace.clear(); coming?.drop(); coming = null;
     sim.setGhost(null); sim.reset(); world.applyConfig(cfg); world.move(laid);
     world.snap(); stocked = false; ahead = 0; held = performance.now() + (laid ? 3000 : 8000); // one laid beside the old one is across already, but not yet let into the picture: a frame or two
   }
@@ -182,7 +184,7 @@ export function createRedline(canvas, opts = {}) {
     idle = 0; if (coming && coming.id !== N.to) { coming.drop(); coming = null; }
     if (!coming) { coming = world.prepare(N.to); handle({ type: 'heading', to: N.to, name: N.name, road: N.road }); }
     const t = performance.now(), ready = coming(N.here ? 7 : 4, work.on ? (ms, k, what) => work.all.push([+ms.toFixed(1), k, what]) : null, N.here ? 1.4e6 : 7e5);
-    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; work.swap = performance.now() - t; } }
+    if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; work.swap = performance.now() - t; } }
     work.worst = Math.max(work.worst, performance.now() - t);
   }
   function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k in old.lens) if (k !== 'tDiffuse' && k !== 'tBloom') post.lens[k].value = old.lens[k].value; warm.keep(post.materials()); old.dispose(); } // the new passes first: they take over the shaders of the old ones
@@ -408,7 +410,7 @@ export function createRedline(canvas, opts = {}) {
     isPaused: () => paused,
     restart(seed) {
       clearInput(); flag = -1; opening = fx.sweep = null; outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
-      sim.reset(typeof seed === 'number' ? seed : undefined); world.snap(); paused = false;
+      sim.reset(typeof seed === 'number' ? seed : undefined); learnt = 0; world.snap(); paused = false;
       if (stillNow()) { running = false; cancelAnimationFrame(raf); still(); return; }
       if (!running) start(); emitTick();
     },
@@ -436,7 +438,7 @@ export function createRedline(canvas, opts = {}) {
       if (soon && running && !shut && to !== mapOf(cfg.map)) { if (laying?.id === to) laying.next = next; else { laying?.place.free(); laying = { id: to, next, place: createPlace(to, lite, cfg.quality) }; lay(laying); onEvent({ type: 'laying', on: true }); } return; }
       if (laying) { if (laying.id === to) { laid = laying.place; if (!laid.half) laid.now(); } else laying.place.free(); laying = null; onEvent({ type: 'laying', on: false }); }
       const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
-      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(dark ? dark.dress(cfg) : cfg); if (fx.view === 'showroom' && stocked !== 'all') { const at = `${cfg.map} ${startOf()}`; if (at !== aimed) { aimed = at; ahead = 0; } }
+      learnt = 0; sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(dark ? dark.dress(cfg) : cfg); if (fx.view === 'showroom' && stocked !== 'all') { const at = `${cfg.map} ${startOf()}`; if (at !== aimed) { aimed = at; ahead = 0; } }
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
       if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
