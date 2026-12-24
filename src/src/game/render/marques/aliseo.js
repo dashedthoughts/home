@@ -163,7 +163,7 @@ export const aliseo = {
       const inside = (P) => { const A = P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) < 0 ? -1 : 1; return (x, y) => { let d = -9; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], l = hypot(q[0] - p[0], q[1] - p[1]); if (l > 1e-6) d = max(d, (((q[1] - p[1]) * (x - p[0]) - (q[0] - p[0]) * (y - p[1])) / l) * A); } return d; }; }, pod = inside(POD), bar_ = inside(BAR), gr = inside(GRILLE), hp = inside(HIP);
       lace((x, y) => min(pod(abs(x), y), bar_(abs(x), y)), (x, y) => { const p = sk.at(2, -1, abs(x), y, 0.1); return [x - Math.sign(x) * 0.0, y, p[2] + 0.034]; }, [-0.79, 0.79, 0.205, 0.38], 0.034, 0.021, 0.0042, METAL); yield;
       lace((x, y) => (abs(x) < 0.2 ? 1 : gr(abs(x), y)), (x, y) => [x, y, tailZ(x, y) - 0.03], [-0.7, 0.7, 0.53, 0.66], 0.034, 0.021, 0.004, TRIM);
-      m.mirrorX(() => lace(hp, (z, y) => hipIn(0.045)(side(z, y)), [0.37, 0.67, 0.66, 0.89], 0.026, 0.017, 0.0036, METAL));
+      m.mirrorX(() => lace(hp, (z, y) => hipIn(0.045)(side(z, y)), [0.37, 0.67, 0.66, 0.89], 0.026, 0.017, 0.0036, TRIM));
     }
     yield;
 
@@ -171,9 +171,9 @@ export const aliseo = {
     m.mirrorX(() => { const at_ = (x, z, d) => { const p = over_(x, z); return [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d]; }, strip = (A, B, d, s, n) => { const f = (P, t) => { const v = t * (P.length - 1), i = clamp(Math.floor(v), 0, P.length - 2); return [0, 1].map((k) => mix(P[i][k], P[i + 1][k], v - i)); }; m.surf((t, k) => { const a = f(A, t), b = f(B, t); return at_(mix(a[0], b[0], k), mix(a[1], b[1], k), d + (k > 0.2 && k < 0.8 ? -0.003 : 0)); }, lin(0, 1, n), hi ? [0, 0.25, 0.75, 1] : [0, 1], s); };
       strip([[0.543, -2.004], [0.62, -1.912], [0.7, -1.815], [0.735, -1.771]], [[0.556, -2.002], [0.648, -1.924], [0.727, -1.835], [0.737, -1.772]], 0.006, HEAD, far(15, 5)); // the bar
       if (some) strip([[0.745, -1.76], [0.8, -1.69], [0.855, -1.618]], [[0.747, -1.763], [0.803, -1.693], [0.856, -1.619]], 0.006, DRL, far(9, 3)); // and a hair line that goes on from it to the tip
-      if (some) for (const [x, z, l, w, s] of [[0.66, -1.936, 0.062, 0.017, HEAD], [0.73, -1.85, 0.058, 0.0155, HEAD], [0.793, -1.762, 0.048, 0.013, DRL]]) { // a lens: a long bright block in a silver frame, laid in the lamp's own direction
-        const u = [0.6, 0.8], v = [0.8, -0.6], q_ = (a, b, d) => at_(x + u[0] * a * l * 0.5 + v[0] * b * w * 0.5 + 0.35 * a * w * 0, z + u[1] * a * l * 0.5 + v[1] * b * w * 0.5, d), slab_ = (k, d, e, sl) => m.surf((a, b) => { const A = clamp(a, -1, 1), B = clamp(b, -1, 1), n = max(abs(a), abs(b)); return q_(A * k, B * k, n > 1.01 ? d + e : d); }, [-1.02, -1, 0, 1, 1.02], [-1.02, -1, 1, 1.02], sl);
-        slab_(1.3, 0.016, 0.01, RIM); slab_(1.08, 0.0145, 0.004, TRIM); slab_(0.8, 0.012, 0.004, s); }
+      if (some) for (const [x, z, l, w, s] of [[0.66, -1.936, 0.062, 0.017, HEAD], [0.73, -1.85, 0.058, 0.0155, HEAD], [0.793, -1.762, 0.048, 0.013, DRL]]) { // a lens: a dark glass in a thin metal edge with one slit of light along its top
+        const u = [0.6, 0.8], v = [0.8, -0.6], q_ = (a, b, d) => at_(x + u[0] * a * l * 0.5 + v[0] * b * w * 0.5, z + u[1] * a * l * 0.5 + v[1] * b * w * 0.5, d), slab_ = (k, d, e, sl, kb = k, b0 = 0) => m.surf((a, b) => { const A = clamp(a, -1, 1), B = clamp(b, -1, 1), n = max(abs(a), abs(b)); return q_(A * k, b0 + B * kb, n > 1.01 ? d + e : d); }, [-1.02, -1, 0, 1, 1.02], [-1.02, -1, 1, 1.02], sl);
+        slab_(1.06, 0.016, 0.01, METAL); slab_(0.99, 0.0145, 0.004, LENS, 0.9); slab_(0.88, 0.012, 0.004, s, 0.27, 0.42); }
       lamps.head.push([0.7, 0.53, -1.93]); });
     yield;
 
@@ -214,7 +214,7 @@ export function twin({ m, rr, h, q, lin, lathe, RIM, TRIM, RUBBER, METAL }) {
   const TAU = PI * 2, R = rr - 0.014; lathe([[h - 0.001, rr], [h - 0.004, rr - 0.012], [h - 0.03, R - 0.004], [h - 0.06, R - 0.012]], RIM);
   const x = (t) => h - 0.052 + 0.044 * max(0, t) ** 1.7;
   for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
-    const a0 = (k / 5) * TAU, f = (t, v) => { const r = 0.03 + (R - 0.026) * t, sp = s * (0.0145 + 0.028 * ss(0.12, 1, t)), u = (v - 0.5) * mix(0.027, 0.039, ss(0, 0.6, t)) * (1 + 0.3 * ss(0.85, 1, t)); return [x(t) - (s * (v - 0.5) < 0 ? 0.016 : 0.001) * abs(2 * v - 1), cos(a0) * r - sin(a0) * (sp + u), sin(a0) * r + cos(a0) * (sp + u)]; };
+    const a0 = (k / 5) * TAU, f = (t, v) => { const r = 0.03 + (R - 0.026) * t, sp = s * (0.0145 + 0.021 * ss(0.12, 1, t)), u = (v - 0.5) * mix(0.027, 0.041, ss(0, 0.6, t)) * (1 + 0.3 * ss(0.85, 1, t)); return [x(t) - (s * (v - 0.5) < 0 ? 0.016 : 0.001) * abs(2 * v - 1), cos(a0) * r - sin(a0) * (sp + u), sin(a0) * r + cos(a0) * (sp + u)]; };
     const n = q > 0.5 ? 9 : 4; m.surf(f, lin(0, 1, n), [0, 0.35, 0.65, 1], RIM); if (q > 0.5) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.032 * e, p[1], p[2]]; }, lin(0, 1, n), [0, 1], RIM);
   }
   m.cyl(h - 0.05, 0, 0, 0.034, 0.05, 0.03, RIM, 'x', 20); m.cyl(h - 0.034, 0, 0, 0.022, 0.026, 0.01, TRIM, 'x', 14); void METAL; void RUBBER;
