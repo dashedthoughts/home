@@ -9,7 +9,7 @@ import { driver } from './hands.mjs';
 import * as T from '../src/game/track/circuit.js';
 
 let n = 0, failed = 0; const say = (...a) => process.env.VERBOSE && console.log('   ', ...a);
-const check = (name, f) => { try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); } };
+const check = (name, f) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); } };
 const HANDS = { good: () => driver({ pace: 0.96 }), average: () => driver({ digital: true, delay: 0.1, pace: 0.9 }), sloppy: () => driver({ digital: true, delay: 0.2, pace: 0.8 }) };
 /** one race: how many seconds ahead of the best of them you are home (behind: less than 0) */
 function race(map, route, hands, o = {}) {
