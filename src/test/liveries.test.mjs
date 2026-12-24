@@ -1,6 +1,7 @@
 // The liveries: each one draws on every car, on both sides, has a name, and old saved garages still open.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import esbuild from 'esbuild';
 import { ATLAS, ART, drawWrap, thumb, DUMMY } from '../src/game/render/liveries.js';
 import { WRAPS, LIVERIES, CARS, DEFAULT_CONFIG, paintFor, wrapOf, isPale } from '../src/game/config.js';
@@ -25,9 +26,9 @@ function paper(w, h) {
 }
 
 // the measure of each real car. three.js comes along in the bundle, no screen is needed for the shapes
-const dir = fs.mkdtempSync('/tmp/liveries-'), out = `${dir}/v.mjs`;
+const dir = fs.mkdtempSync('.liveries-'), out = `${dir}/v.mjs`;
 await esbuild.build({ stdin: { contents: "export { createVehicle, measure, shellOf, buildCar, SPECS } from './src/game/render/vehicles.js';", resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
-const { createVehicle, measure, shellOf, buildCar, SPECS } = await import(out); fs.rmSync(dir, { recursive: true });
+const { createVehicle, measure, shellOf, buildCar, SPECS } = await import(pathToFileURL(out).href); fs.rmSync(dir, { recursive: true });
 
 const A = ATLAS, SIDES = { left: [0, A.left, A.W, A.right - 1], right: [0, A.right, A.W, A.right - 1], top: [0, A.top, A.W, 2 * A.HW * A.K], front: [0, A.face, A.rear, A.HF * A.KF], back: [A.rear, A.face, 2 * A.HW * A.KB, A.HF * A.KB] };
 { const b = Object.values(SIDES); for (const [i, p] of b.entries()) { assert.ok(p[0] + p[2] <= A.W + 1 && p[1] + p[3] <= A.H + 1, 'a view hangs over the edge of the sheet'); for (const q of b.slice(i + 1)) assert.ok(p[0] + p[2] <= q[0] + 1 || q[0] + q[2] <= p[0] + 1 || p[1] + p[3] <= q[1] + 1 || q[1] + q[3] <= p[1] + 1, 'two views on top of each other'); } }

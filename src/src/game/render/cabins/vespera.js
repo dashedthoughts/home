@@ -126,7 +126,7 @@ function face(ui, d) {
   const { g, T, arc, box, line, needle, hot, clamp } = ui, v = clamp(d.rpm, 0, 1.02), now = hot(d), blue = now && now !== '#ff2a30', km = d.unit !== 'mph'; box(0, 0, 1024, 256, '#070504');
   // the two big ones. The rim of the rev counter lights up when it is time
   if (now) box(DIALS[0] + 318, 0, 322, 222, blue ? '#0a2a38' : '#330a06');
-  dial(ui, 110, 111, 107, d.speed / (km ? 320 : 200), km ? 4 : 5, 4, (i) => i * (km ? 80 : 40), { size: 31 }); T(d.unit, 110, 186, 24, PALE, 'center', 600);
+  dial(ui, 110, 111, 107, d.speed / (km ? 480 : 280), km ? 6 : 7, 4, (i) => i * (km ? 80 : 40), { size: 29 }); T(d.unit, 110, 186, 24, PALE, 'center', 600);
   dial(ui, 530, 111, 107, v, 8, 4, (i) => i, { red: 0.88, ring: now || undefined, size: 32 }); if (now) arc(530, 111, 103, 0, 7, 9, now); box(502, 160, 56, 58, '#070504'); T(String(d.gear), 530, 191, 64, now ? '#ffffff' : PALE, 'center', 700);
   // two small ones between them
   [['NITROUS', d.nos, 270, d.nosOn ? '#ffffff' : '#62cdff'], ['TYRES', d.tyre, 370, d.tyre > 0.85 ? '#ff4a3a' : d.tyre < 0.3 ? '#7db4ff' : '#8fe08a']].forEach(([name, k, x, col]) => { const y = 146, q = 40, a = Math.PI * 0.8, s = Math.PI * 1.4; g.fillStyle = '#0a0705'; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); arc(x, y, q - 1, 0, 7, 2, 'rgba(255,170,90,.3)'); arc(x, y, q - 8, a, a + s, 7, DIM); arc(x, y, q - 8, a, a + s * clamp(k, 0.01, 1), 7, col); for (let i = 0; i <= 4; i++) { const c = Math.cos(a + (s * i) / 4), e = Math.sin(a + (s * i) / 4); line(x + c * (q - 13), y + e * (q - 13), x + c * (q - 21), y + e * (q - 21), 3, INK); } needle(x, y, q - 13, a + s * clamp(k, 0, 1), NEEDLE, 5, 8); T(name, x, 97, 19, PALE, 'center', 700); });
