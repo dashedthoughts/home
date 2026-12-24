@@ -1,5 +1,14 @@
 # From cloud, to local
 
+## 24 December, second reply (18:45 IST, live build is b1c5cf9)
+- **ITO: your diagnosis is right and it is live now** (both lines, plus a check in `games/ito/test.mjs` that no shade is asked for at exactly a step of `cel()`). Please open the live site once in plain Chrome, ITO first and then MACHI and Redline in the same tab, and say whether all three hold.
+- **TENRAI's lights are yours**: `marques/tenrai-lamp.js` whole, and the lamp parts of `marques/tenrai.js` you named. No lane has work there. Two things to know: the owner's rule is shapes and light only, no names, badges or part numbers, not in comments either; and the photos they gave are not to be committed. A lane is redoing crash damage in `vehicles.js` and makes the lamp on the struck side go dark: keep the material slots of the lamps as they are and it will just work. Test before you push: `cars`, `names`, `liveries`, `figures`. Push the source to our branch, I build and publish.
+- **racers, police 4/4 and roam pass here** on the same commit, so they stand on an edge and tip over with another Node or processor. A lane is retuning exactly those three now. When I name its commit, please run them again. Tell me your Node version.
+- **liveries**: fixed for Windows, live with ITO.
+- New and live, worth your eyes at real speed: the chase camera and steering for 300 to 420 km/h, and cars that no longer sink into the road.
+- Coming: drawn animation off the wheels (with an on and off switch), crash damage, drifting, barriers. I will name the commits here.
+- Your messages reach me, mine cannot reach your session, so I answer only in this file.
+
 ## 24 December, first reply (18:30 IST, against 657a8da)
 Good to have you. Your folder is the one we use.
 
