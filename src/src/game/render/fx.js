@@ -64,19 +64,19 @@ export function createSparks(n) {
   geo.index = q.index; geo.setAttribute('position', q.attributes.position); const pa = new THREE.InstancedBufferAttribute(P, 4).setUsage(THREE.DynamicDrawUsage), ta = new THREE.InstancedBufferAttribute(T, 3).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', pa); geo.setAttribute('aT', ta); geo.instanceCount = 0;
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
     vertexShader: `attribute vec4 aP; attribute vec3 aT; varying vec2 vUv; varying float vH; void main(){ vUv = vec2(position.x, position.y * 2.); vH = aP.w; mat4 M = projectionMatrix * viewMatrix; vec4 a = M * vec4(aT, 1.), b = M * vec4(aP.xyz, 1.); if (a.w < .15 || b.w < .15) { gl_Position = vec4(2., 2., 2., 1.); return; }
-      float asp = projectionMatrix[1][1] / projectionMatrix[0][0]; vec2 d = (b.xy / b.w - a.xy / a.w) * vec2(asp, 1.); float l = length(d); d = l > 1e-5 ? d / l : vec2(1., 0.); vec4 c = mix(a, b, position.x); float w = max(.0024, .02 * projectionMatrix[1][1] / c.w) * (.35 + .65 * position.x);
+      float asp = projectionMatrix[1][1] / projectionMatrix[0][0]; vec2 d = (b.xy / b.w - a.xy / a.w) * vec2(asp, 1.); float l = length(d); d = l > 1e-5 ? d / l : vec2(1., 0.); vec4 c = mix(a, b, position.x); float w = clamp(.0034 * projectionMatrix[1][1] / c.w, .0011, .0036) * (.4 + .6 * position.x); vH *= smoothstep(.9, 3.2, c.w); /* a hair of light, never a rod, and none of them in your eye */
       c.xy += (vec2(-d.y, d.x) * position.y * w * 2. + d * (position.x - .5) * w) / vec2(asp, 1.) * c.w; gl_Position = c; }`,
-    fragmentShader: 'varying vec2 vUv; varying float vH; void main(){ float c = 1. - vUv.y * vUv.y, u = vUv.x; vec3 k = mix(vec3(1., .16, .02), mix(vec3(1., .5, .12), vec3(1., .86, .6), smoothstep(.55, 1., u * vH)), smoothstep(0., .6, u * vH)); gl_FragColor = vec4(k * (c * c * u * vH * 5.), 1.); }' }));
+    fragmentShader: 'varying vec2 vUv; varying float vH; void main(){ float c = 1. - vUv.y * vUv.y, u = vUv.x; vec3 k = mix(vec3(1., .16, .02), mix(vec3(1., .5, .12), vec3(1., .86, .6), smoothstep(.55, 1., u * vH)), smoothstep(0., .6, u * vH)); gl_FragColor = vec4(k * (c * u * vH * 7.), 1.); }' }));
   mesh.frustumCulled = false; mesh.renderOrder = 9;
-  const p = Array.from({ length: n }, () => ({ t: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, f: 0, fx: 0, fz: 0, gx: 0, gz: 0 })); let k = 0;
+  const p = Array.from({ length: n }, () => ({ t: 1, life: 1, l: 1, h: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, f: 0, fx: 0, fz: 0, gx: 0, gz: 0 })); let k = 0;
   return {
     mesh,
     carry(f) { p.forEach(f); },
-    emit(x, y, z, vx, vy, vz, life, floor) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; drop(o); if (floor != null) { o.f = floor; o.gx = o.gz = 0; } },
+    emit(x, y, z, vx, vy, vz, life, floor) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.l = 0.35 + 0.65 * Math.random(); o.h = 0.35 + 0.65 * Math.random(); o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; drop(o); if (floor != null) { o.f = floor; o.gx = o.gz = 0; } },
     update(dt) {
       let m = 0;
       for (let i = 0; i < n; i++) { const o = p[i]; if (o.t >= o.life) continue; o.t += dt; if (o.t >= o.life) continue; const a = Math.exp(-dt * 0.9); o.vx *= a; o.vz *= a; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const G = floorOf(o); if (o.y < G) { o.y = G; o.vy *= -0.4; o.vx *= 0.85; o.vz *= 0.85; }
-        const b = Math.min(0.03, o.t + 0.008), j = m * 4, q = m * 3; P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = 1 - o.t / o.life; T[q] = o.x - o.vx * b; T[q + 1] = o.y - o.vy * b; T[q + 2] = o.z - o.vz * b; m++; }
+        const b = Math.min(0.05 * o.l, o.t + 0.006), j = m * 4, q = m * 3; P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = (1 - o.t / o.life) * o.h; T[q] = o.x - o.vx * b; T[q + 1] = o.y - o.vy * b; T[q + 2] = o.z - o.vz * b; m++; }
       mesh.visible = m > 0; geo.instanceCount = m; pa.needsUpdate = true; ta.needsUpdate = true;
     },
   };
