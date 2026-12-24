@@ -1,6 +1,6 @@
 // What you steer by at the circuit: the start gantry and the pits, the bridge over your own lap, the big wheel, the lights in the sky, the far shore.
 import * as THREE from 'three';
-import { main, map, SCENE, LAP_LENGTH, inWater, sample } from '../../track/circuit.js';
+import { main, map, SCENE, LAP_LENGTH, LOOKOUT, inWater, sample } from '../../track/circuit.js';
 import { U } from '../lib.js';
 import { quad, beam, box, cyl, mat, panel, rgb } from '../batch.js';
 import { frame, strip } from './trackside.js';
@@ -44,6 +44,12 @@ function pits({ S, G, signs, atlas, taken, land, stat }) {
     if (i % 2 === 0) { const p = a.at(xa + W + 6, 0); taken.push([p[0], p[2], 24]); }
   }
   for (const [i, k] of [[3, 1], [n - 3, -1]]) { const a = F[i], x = wall(a); box(S.at(a.x, a.z), mat(...a.at(x + W + 8.2, 4.8, 0.2 * k), 13.6, 15.4, 0.5, a.h), [0.1, 0.102, 0.116]); }
+  // round the car you choose in the menu: tyres in their blankets, a jack, a trolley and the board they hold out over the wall
+  { const L = LOOKOUT.stage, b = S.at(L.x, L.z), c = Math.cos(L.h), s = Math.sin(L.h), at = (u, y, f) => [L.x + c * u + s * f, L.y + y + (L.g || 0) * f, L.z + s * u - c * f], put = (u, y, f, w, h, d, k, g = 0, t = 0) => box(b, mat(...at(u, y, f), w, h, d, L.h + t), k, g), RUB = [0.03, 0.03, 0.033], BAND = ['#ff2f4e', '#ffd21a', '#f4f2ff'];
+    for (const [u, f, n] of [[5.2, 9.5, 4], [5.2, 10.35, 3], [5.15, 15, 4], [5.2, -9.5, 4], [5.1, -10.4, 4], [5.2, 21, 3]]) for (let t = 0; t < n; t++) { const p = at(u, t * 0.33, f); cyl(b, p[0], p[1] + 0.02, p[2], 0.31, 0.345, 0.05, 20, RUB); cyl(b, p[0], p[1] + 0.07, p[2], 0.345, 0.345, 0.2, 20, RUB); cyl(b, p[0], p[1] + 0.27, p[2], 0.345, 0.31, 0.05, 20, RUB); cyl(b, p[0], p[1] + 0.3, p[2], 0.25, 0.25, 0.025, 20, rgb(BAND[t % 3 === 2 ? 0 : 2], 0.5)); cyl(b, p[0], p[1] + 0.3, p[2], 0.2, 0.2, 0.032, 20, [0.13, 0.135, 0.15]); }
+    for (const [u, f] of [[5, 12.6], [5.1, -13]]) { put(u, 0.62, f, 0.62, 0.86, 1.15, rgb('#ff2f4e', 0.42)); for (let i = 0; i < 4; i++) put(u - 0.32, 0.36 + i * 0.2, f, 0.02, 0.025, 1.0, [0.35, 0.36, 0.38]); put(u, 1.08, f, 0.68, 0.05, 1.22, [0.2, 0.205, 0.22]); for (const x of [-0.24, 0.24]) for (const z of [-0.45, 0.45]) put(u + x, 0.1, f + z, 0.1, 0.2, 0.18, RUB); }
+    for (const f of [8, 17]) { put(-6.0, 1.75, f, 0.1, 0.1, 2.6, STEEL); for (const z of [-1.2, 1.2]) put(-6.0, 1.4, f + z, 0.08, 0.7, 0.08, STEEL); put(-6.0, 2.25, f, 0.09, 0.9, 1.5, DARK); put(-5.94, 2.25, f, 0.02, 0.7, 1.3, rgb('#ffd21a', 0.8), 0.2); }
+  }
   // race control: a drum of glass on a stalk, and the figure tower everybody can read
   { const f = frame(-52), x = wall(f) + W + 9, p = f.at(x, 0), b = stat.at(p[0], p[2]); box(b, mat(...f.at(x, 11), 9, 26, 9, f.h), [0.1, 0.103, 0.117]); for (let k = 0; k < 3; k++) { cyl(b, p[0], p[1] + 17 + k * 3.4, p[2], 9.4, 9.8, 2.2, 22, LIT.map((v) => v * (0.5 + 0.2 * k)), 0.07); cyl(b, p[0], p[1] + 19.2 + k * 3.4, p[2], 10.6, 10.6, 1.2, 22, [0.13, 0.133, 0.147]); } cyl(b, p[0], p[1] + 27.3, p[2], 10.9, 10.9, 0.3, 22, rgb('#3fe0d0', 1), 0.5); beam(b, p[0], p[1] + 27, p[2], p[0], p[1] + 41, p[2], 0.4, STEEL); }
   { const f = frame(64), x = wall(f) + W + 5, p = f.at(x, 0), b = stat.at(p[0], p[2]); box(b, mat(...f.at(x, 21), 9.4, 44, 3, f.h), DARK); for (const [y, u, slot] of [[37, -2.1, 5], [37, 2.1, 1], [28.6, -2.1, 2], [28.6, 2.1, 3]]) signs.screen(...f.at(x + u, y, -1.6), 4.1, f.h, slot, 7.6); signs.screen(...f.at(x, 20.6, -1.6), 8.6, f.h, 4, 4.84); for (const u of [-4.8, 4.8]) box(b, mat(...f.at(x + u, 21, -1.4), 0.16, 43, 0.2, f.h), rgb('#ff2f4e', 1), 0.55); }

@@ -17,6 +17,7 @@
 <!--__PRELOAD__-->
 <script>/* first things first: links from site.json; the film's first picture on home; the page's own chunk on a deep link */
 (function(){var d=document,h=location.hash,c=d.documentElement.classList,R="__AHEAD__",m=/^#\/([a-z]+)(?:\/([a-z]+))?/.exec(h)||[],k=m[1]||'';
+if(k==='play')(function(){var S=__STILL__,map;try{map=JSON.parse(localStorage.getItem('nc2:redline')).map}catch(e){}var s=S.stillFor(map),e=d.createElement('style');e.id='still';e.textContent='body::before{content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;background:'+s.backgroundPosition.split(', ').map(function(p,i){return s.backgroundImage.split(/, (?=linear)/)[i]+' '+p+' / '+s.backgroundSize.split(', ')[i]+' no-repeat'}).join(',')+'}';d.head.appendChild(e)})();
 function pre(as,href){var l=d.createElement('link');if(as){l.rel='preload';l.as=as}else l.rel='modulepreload';l.href=href;d.head.appendChild(l);return l}
 var mood='street';try{if(JSON.parse(localStorage.getItem('nc2:mood')||'"street"')!=='street')mood='outrun'}catch(e){}d.documentElement.dataset.mood=mood;
 window.__site=fetch('site.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}});

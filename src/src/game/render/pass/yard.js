@@ -12,15 +12,13 @@ const CEDARS = [[-10.4, 13.2, 27, 1.25, 0.62], [8.2, 14.6, 30, 1.3, 0.7], [14.6,
 /** where the old trees stand: x, z, height, width */
 export const cedars = () => { if (!SCENE.yard) return []; const at = place(); return CEDARS.map(([u, f, h, w]) => { const p = at(u, 0, f); return [p[0], p[2], h, w]; }); };
 
-export function buildYard({ B, P, add, heads }) {
-  if (!SCENE.yard) return; const at = place(), H = LOOKOUT.stage.h, c = at(0, 0, 0), b = B.at(c[0], c[2]), flat = P.at(c[0], c[2]), R = SCENE.yard.r;
+export function buildYard({ B, add, heads }) {
+  if (!SCENE.yard) return; const at = place(), H = LOOKOUT.stage.h, c = at(0, 0, 0), b = B.at(c[0], c[2]), R = SCENE.yard.r;
   const put = (u, y, f, w, h, d, col, glow = 0, turn = 0, pitch = 0, roll = 0) => box(b, mat(...at(u, y, f), w, h, d, H + turn, pitch, roll), col, glow), round = (u, y, f, r0, r1, h, n, col, glow = 0) => { const p = at(u, y, f); cyl(b, p[0], p[1], p[2], r0, r1, h, n, col, glow); };
   // the gravel, and a kerb of flat stones round it that keeps the moss out
   { const n = 72, V = [...at(0, 0, 0)], I = []; for (let i = 0; i <= n; i++) { const a = (i / n) * 6.28318; V.push(...at(Math.sin(a) * R, 0, Math.cos(a) * R)); if (i) I.push(0, i + 1, i); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); const M = yardMaterial(1); M.side = THREE.DoubleSide; const m = new THREE.Mesh(g, M); m.matrixAutoUpdate = false; m.name = 'yard'; add(m, { mirror: false });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); const M = yardMaterial([LOOKOUT.stage.x, LOOKOUT.stage.z, H, AX, -13, 9.9]) /* the flagstones up to the hall are in it */; M.side = THREE.DoubleSide; const m = new THREE.Mesh(g, M); m.matrixAutoUpdate = false; m.name = 'yard'; add(m, { mirror: false });
     for (let i = 0; i < 60; i++) { const a = ((i + 0.5) / 60) * 6.28318; if (Math.cos(a) < -0.9) continue; const k = Math.sin(i * 12.9) * 0.5 + 0.5; put(Math.sin(a) * R, 0.02 + k * 0.05, Math.cos(a) * R, 1.5, 0.3 + k * 0.06, 0.46 + k * 0.12, STONE.map((v) => v * (0.8 + 0.4 * k)), 0, a + (k - 0.5) * 0.06); } }
-  // flagstones up to the hall, two and one, with gravel between them
-  for (let i = 0; i < 19; i++) { const f = -12.4 + i * 1.2; if (f > 9.7) break; const q = (u, w) => { const e = 0.54, y = 0.018; quad(flat, at(u - w, y, f - e), at(u + w, y, f - e), at(u + w, y, f + e), at(u - w, y, f + e), PALE.map((v) => v * (0.82 + 0.3 * Math.abs(Math.sin(i * 7.7 + u * 3))))); }; if (i % 2) { q(AX - 0.62, 0.58); q(AX + 0.62, 0.58); } else { q(AX, 0.72); q(AX - 1.0, 0.24); q(AX + 1.0, 0.24); } }
   // the gate
   { const F = 8.2, w = 2.05, T = 3.25; for (const k of [-1, 1]) { const p = at(AX + k * w, -0.2, F), q = at(AX + k * (w - 0.2), T, F); for (let i = 0; i < 14; i++) { const a0 = (i / 14) * 6.28318, a1 = ((i + 1) / 14) * 6.28318, g = (o, r, a) => [o[0] + Math.cos(a) * r, o[1], o[2] + Math.sin(a) * r]; quad(b, g(p, 0.25, a1), g(p, 0.25, a0), g(q, 0.21, a0), g(q, 0.21, a1), RED); } round(AX + k * w, -0.1, F, 0.36, 0.33, 0.72, 14, DARK); }
     const lift = (x) => 0.05 * Math.max(0, Math.abs(x) - 1.2) ** 2, span = (y, hh, t, W, col) => { const n = 12; for (let i = 0; i < n; i++) { const x0 = -W + (2 * W * i) / n, x1 = x0 + (2 * W) / n, m = (x0 + x1) / 2; put(AX + m, y + (lift(x0) + lift(x1)) / 2, F, (x1 - x0) * 1.04, hh, t, col, 0, 0, 0, Math.atan2(lift(x1) - lift(x0), x1 - x0)); } };
