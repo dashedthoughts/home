@@ -12,7 +12,7 @@ const sv = http.createServer((q, r) => { let p = path.join(root, decodeURICompon
     await p.evaluate(() => { const g = window.__redline; g.stocking(true); g.pause(); g.fx.orbit = 0.55 + 0.42 * Math.sin(0.4); /* where the slow swing of the lens begins */ });
     for (const [end, [vw, vh, k]] of Object.entries(SIZES)) {
       await p.setViewportSize({ width: vw * k, height: vh * k }); await p.waitForTimeout(400);
-      const d = await p.evaluate(async (L) => { const g = window.__redline; g.frame(L); for (let i = 0; i < 2; i++) { await g.picture(); await new Promise((r) => setTimeout(r, 200)); } const f = new FileReader(), k = await g.picture(); return new Promise((r) => { f.onload = () => r(f.result); f.readAsDataURL(k); }); }, lensFor(vw, vh));
+      const d = await p.evaluate(async (L) => { const g = window.__redline, c = document.querySelector('canvas.game-canvas, .game-canvas canvas'); g.frame(L); for (let i = 0; i < 2; i++) { g.advance(0); await new Promise((r) => setTimeout(r, 200)); } g.advance(0); return c.toDataURL('image/jpeg', 0.95); /* read before the page is shown: afterwards the canvas is empty */ }, lensFor(vw, vh));
       fs.writeFileSync(path.join(out, `${map}${end}.jpg`), Buffer.from(d.split(',')[1], 'base64')); console.log(map + end, await p.evaluate(() => window.__redline.mapId()));
     }
     await p.context().close();
