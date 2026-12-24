@@ -105,10 +105,16 @@ class Stage:
                     im = im.copy(); u = np.clip(np.arange(im.shape[0]) / (130 * s), 0, 1); im[..., 3] = (im[..., 3] * (u * u * (3 - 2 * u))[:, None]).astype(np.uint8)
                 W = im.shape[1]; cnt = max(1, round(W / tw)); ed = [round(W * i / cnt / 2) * 2 for i in range(cnt + 1)]; ed[-1] = W
                 for i in range(cnt):
-                    t = im[:, ed[i]:ed[i + 1]]; a = t[..., 3]; ys = np.where(a.max(1) > 2)[0]
+                    lap = 48 if n == 9 and cnt > 1 else 0; e0 = ed[i] - (lap if i else 0); t = im[:, e0:ed[i + 1]]
+                    if lap:  # two halves of one picture are packed apart and never match to the last tone: each fades into the next, and thin paint stays as thin as it was
+                        t = t.copy(); A = t[..., 3].astype(np.float32) / 255; f = np.clip((np.arange(lap) + .5) / lap, 0, 1); f = (f * f * (3 - 2 * f))[None]
+                        if i + 1 < cnt: q_ = A[:, -lap:]; A[:, -lap:] = q_ * (1 - f * (1 - q_ ** 8))
+                        if i: q_ = A[:, :lap].copy(); A1 = q_ * (1 - f * (1 - q_ ** 8)); A[:, :lap] = np.maximum((q_ - A1) / np.maximum(1e-4, 1 - A1), f * q_ ** 8)
+                        t[..., 3] = (A * 255 + .5).astype(np.uint8)
+                    a = t[..., 3]; ys = np.where(a.max(1) > 2)[0]
                     if not len(ys): continue
                     a0, a1 = ys[0] // 2 * 2, ys[-1] + 1; t = t[a0:a1]; tn = f'{nm}{i}' if cnt > 1 else nm
-                    put(tn, t, q); T.append([tn, round(x0 + ed[i] / s, 2), round(y0 + a0 / s, 2), round(t.shape[1] / s, 2), round(t.shape[0] / s, 2)])
+                    put(tn, t, q); T.append([tn, round(x0 + e0 / s, 2), round(y0 + a0 / s, 2), round(t.shape[1] / s, 2), round(t.shape[0] / s, 2)])
             out['layers'].append(dict(name=l['name'], f=l['f'], fy=l['fy'], t=T))
         # shelf-pack the sprites: the landscape's own, and everything alive
         for an, al in (('atlas', 0), ('life', 1)):
