@@ -20,7 +20,7 @@ const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, SLEEVE, 
 export const SEATS = {
   wedge: { eye: [0.36, 0.975, 0.355], tip: 0.115, base: [0.735, -0.95], head: [1.1, 0.0], wb: 0.76, wt: 0.6, wheel: [0.36, 0.614, -0.142], tilt: 0.42, rim: 0.174, dy: 0, style: 'gt', cut: -0.95, roof: 1 },
   yoru: { eye: [0.36, 1.085, 0.35], tip: 0.135, base: [0.872, -0.72], head: [1.225, -0.02], wb: 0.73, wt: 0.62, wheel: [0.36, 0.732, -0.13], tilt: 0.36, rim: 0.176, dy: 0.108, style: 'box', cut: -0.7, roof: 1 },
-  bike: { eye: [0, 1.37, 0.2], tip: 0.2, base: [0.985, -0.8], head: [1.185, -0.44], wb: 0.13, wt: 0.15, style: 'bike', cut: 0.3, roof: 0, bike: true },
+  bike: { eye: [0, 1.37, 0.2], tip: 0.2, base: [0.985, -0.8], head: [1.185, -0.44], wb: 0.13, wt: 0.15, style: 'bike', cut: -0.8, roof: 0, bike: true },
   ...COCKPITS, // the four from marques.js measure their own
 };
 
@@ -227,7 +227,7 @@ export function createCockpit(renderer) {
       M.uCarP.value.setFromMatrixPosition(me.body.matrixWorld); M.uCarR.value.setFromMatrix4(inv); M.uEye.value.copy(cam.position).applyMatrix4(inv);
       // hands and wheel
       const want = clamp(info.steer, -1, 1) * (bike ? 0.16 : 0.6); turn += (want - turn) * (dt ? 1 - Math.exp(-dt * 16) : 1);
-      if (bike) { wheel.position.set(...cab.pivot); wheel.rotation.set(-0.42, 0, 0); wheel.rotateY(-turn); } else { wheel.position.set(...D.wheel); wheel.rotation.set(-D.tilt, 0, 0); wheel.rotateZ(-turn); }
+      if (bike) { wheel.position.set(...cab.pivot); wheel.rotation.set(cab.rake ?? -0.42, 0, 0); wheel.rotateY(-turn); } else { wheel.position.set(...D.wheel); wheel.rotation.set(-D.tilt, 0, 0); wheel.rotateZ(-turn); }
       wheel.updateMatrix(); for (let i = 0; i < 2; i++) { a.copy(cab.wrists[i]).applyMatrix4(wheel.matrix); b.copy(cab.elbows[i]); if (!bike) { b.x += clamp(a.x - b.x, -0.25, 0.25) * 0.35; b.y += (a.y - cab.elbows[i].y) * 0.3; } b.sub(a); const l = b.length(); arms[i].position.copy(a); arms[i].quaternion.setFromUnitVectors(Z, b.divideScalar(l)); arms[i].scale.set(cab.arm, cab.arm, l); }
       if (cab.move) cab.move(charm, B, dt); else if (cab.charm) { const h = Math.min(dt, 0.05); for (let n = 0; n < 2; n++) { sway.v += (-60 * sway.a - 1.6 * sway.v + B.lat * 1.5) * h * 0.5; sway.a += sway.v * h * 0.5; sway.w += (-60 * sway.b - 1.6 * sway.w - B.long * 1.2) * h * 0.5; sway.b += sway.w * h * 0.5; } charm.position.set(...cab.charm); charm.rotation.set(clamp(sway.b, -1, 1), 0.35, clamp(-sway.a, -1.1, 1.1)); }
       // light: the lamps ahead in car space, and the signs on either side
