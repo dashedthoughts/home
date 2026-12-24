@@ -15,6 +15,7 @@ import { stretches } from '../bundle.js';
 
 /** which picture is being taken. rear: the one behind the car, for the mirrors, a hand high on the glass: plain walls, no people, nothing small, nothing far */
 export const pass = { rear: false };
+const flat = (x, z) => Math.sqrt(x * x + z * z); // Math.hypot leaves something behind to be swept up, every time: too much for what is asked thousands of times a picture
 export function createYard(add, { near = 35, far = 400, puddle = 150, joined = false } = {}) {
   const kinds = [], far_ = [], halos = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), NEAREST = near, REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
   const seen = () => { for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(ball.center) < -ball.radius) return false; return true; };
@@ -59,19 +60,19 @@ export function createYard(add, { near = 35, far = 400, puddle = 150, joined = f
   }
   /** the whole town is only gone through every forty metres: what cannot come into sight before then is left out until then */
   function roundUp() {
-    mid.copy(eye); close = []; for (const t of things) { if (Math.hypot(t.x - eye.x, t.z - eye.z) - t.r < Math.max(t.far, t.mfar) + STEP) close.push(t); else t.o.visible = false; }
-    for (const k of kinds) if (k.about) { k.about.length = 0; for (const p of k.at) if (Math.hypot(p.x - eye.x, p.z - eye.z) - k.r < REACH + STEP) k.about.push(p); }
+    mid.copy(eye); close = []; for (const t of things) { if (flat(t.x - eye.x, t.z - eye.z) - t.r < Math.max(t.far, t.mfar) + STEP) close.push(t); else t.o.visible = false; }
+    for (const k of kinds) if (k.about) { k.about.length = 0; for (const p of k.at) if (flat(p.x - eye.x, p.z - eye.z) - k.r < REACH + STEP) k.about.push(p); }
   }
   function sort(gl, cam) {
     const wet = roadUniforms.uMirror.value > 0.5, rt = gl.getRenderTarget(), pud = wet && !!rt && rt.texture === roadUniforms.tMirror.value;
     const back = pass.rear && !pud, N = pud || back ? 0 : wet ? near : near * 0.45, R = pud ? puddle : back ? 200 : wet ? far : far * 0.62;
     eye.setFromMatrixPosition(cam.matrixWorld); if (!pud) main.copy(eye); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     if (Math.hypot(eye.x - mid.x, eye.z - mid.z) > STEP) roundUp();
-    for (const t of close) { const q = Math.hypot(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
+    for (const t of close) { const q = flat(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
     for (const s of far_) s.begin();
     for (const k of kinds) {
       if (!k.about) continue; let a = 0, b = 0; const { A, B } = k; ball.radius = k.r; halos.length = 0;
-      for (const p of k.about) { const q = Math.hypot(p.x - eye.x, p.z - eye.z) - k.r; if (q > R) continue; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else { const joint = p.at && p.at.layers.mask !== 0; if (joint) p.shell.put(p.i, p.n); if (!joint) B.array.set(p.m.elements, 16 * b++); else if (k.glows) halos.push(p); } }
+      for (const p of k.about) { const dx = p.x - eye.x, dz = p.z - eye.z, D = dx * dx + dz * dz; if (D > (R + k.r) * (R + k.r)) continue; const q = Math.sqrt(D) - k.r; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else { const joint = p.at && p.at.layers.mask !== 0; if (joint) p.shell.put(p.i, p.n); if (!joint) B.array.set(p.m.elements, 16 * b++); else if (k.glows) halos.push(p); } }
       const walls = b; for (const p of halos) B.array.set(p.m.elements, 16 * b++); // those whose walls are drawn together still have their soft light
       if (A && a) { A.clearUpdateRanges(); A.addUpdateRange(0, a * 16); A.needsUpdate = true; } if (b) { B.clearUpdateRanges(); B.addUpdateRange(0, b * 16); B.needsUpdate = true; }
       for (const q of k.im) { q.im.count = q.near ? a : q.halo ? b : walls; q.im.visible = q.im.count > 0 && !((pud || back) && q.halo); }
