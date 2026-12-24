@@ -92,6 +92,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
     uRc: { value: new THREE.Color('#ffc98f') },     // lamp colour
     uEnv: { value: new THREE.Vector4(1, 12, 0, 0) }, // lit windows, how far the walls are, tunnel, studio
       uLamp: { value: 0.5 }, uSt: { value: 0 },       // the lamp overhead; how much of a street of signs this is, 0..1: there the lamps step back and the signs do the lighting
+      uScar: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uScarK: { value: new THREE.Vector4(0, 0, 0, 0) }, // where the paint has been hit (metres on the car), how wide, and how badly
       uFuzz: { value: 0 },                            // 1 = bodywork shows passing windows as a soft shine
     uSg: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uSgC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0)) }, // the nearest real signs: where, how big, what colour
   };
@@ -113,7 +114,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz;
+      uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz; uniform vec4 uScar[4], uScarK;
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
@@ -168,6 +169,11 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
+        float scar = 0.;
+        if (uScarK.x > 0. && vM.y < .62) for (int i = 0; i < 4; i++) { vec4 q = uScar[i]; if (uScarK[i] <= 0.) continue; // knocked: folded metal, and the paint gone in streaks along the way it rubbed
+          bool flank = abs(q.x) > .72 && abs(q.z) < 1.75; vec3 d = (vL - q.xyz) * (flank ? vec3(.8, 1.25, .42) : vec3(.55, 1.2, .9)); float f = smoothstep(q.w, q.w * .25, length(d)) * uScarK[i]; if (f <= 0.) continue;
+          vec2 g = flank ? vec2(vL.y * 46., vL.z * 1.7) : vec2(vL.y * 40., vL.x * 2.3); float st = smoothstep(.62 - .3 * f, .8 - .2 * f, vn(g + vn(g * .3) * 1.5) * .7 + vn(g * vec2(2.7, 4.1)) * .3); scar = max(scar, st * min(1., f * 1.5));
+          n = normalize(n + (vec3(vn(vL.zy * 6.5), vn(vL.zx * 5.5 + 7.), vn(vL.xy * 6.5 + 3.)) - .5) * .85 * f); }
         vec3 R = reflect(-V, n);
         float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
         vec3 refl = city(R, vP, vM.y), fall, seen; signs(vP, n, R, vM.y, fall, seen); refl += seen * 3.4;
@@ -175,7 +181,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05);
         gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
-        vec3 alb = vC;
+        vec3 alb = mix(vC, mix(vec3(.02), vec3(.17, .168, .165), vn(vL.zy * vec2(9., 60.))), scar * .9); F *= 1. - .55 * scar;
         float up = n.y * .5 + .5;
         vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);

@@ -349,7 +349,7 @@ export function createRedline(canvas, opts = {}) {
     photo(p) { if (!p) { if (fx.view === 'photo') api.setView('chase'); return; } if (fx.view !== 'photo') { audio?.quiet(); radio?.quiet(); clearInput(); } fx.photo = p; fx.view = 'photo'; },
     /** what is on the screen now, as a picture file */
     picture() { draw(1e-4); return new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.94)); },
-    setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(); if (stillNow() && !running) still(); },
+    setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m);
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }

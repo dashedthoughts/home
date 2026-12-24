@@ -421,7 +421,7 @@ export function createSim(opts = {}) {
       if (Math.abs(A.x - x0) > 1e-3) moved = true; meBack(A, sa); shaken(B, side, into); S.wall = S.pin = side; S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat };
       const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx);
       if (into > 2 && (S.wallT <= 0 || dv > 5)) {
-        if (dv > 3) lose(); if (dv > 7) S.hits++; const cost = blow(A, dv, dvs, dvx, way), sev = clamp(dv / 20, 0.03, 1);
+        if (dv > 3) lose(); if (into > 8) S.hits++; const cost = blow(A, dv, dvs, dvx, way), sev = clamp(dv / 20, 0.03, 1);
         emit({ type: 'wall', side, sev, cost, ...at, s: sa, pi: S.pi, dvs, dvx, dv, mat }); S.wallT = 0.25;
       }
     }
