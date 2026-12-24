@@ -46,8 +46,8 @@ const DRIVE = {
   name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.', papers: [390, 1630, 5.5, 290, 0.87],
   mass: 1.71, kw: 287, eta: 0.83, speeds: [0, 81, 126, 166, 217, 290], cut: 0.3, engine: [0.66, 0.72, 1.1, 1], top: 80.6, grip: 8.7, aero: 0, brake: 8.95, bite: 1.2,
   turn: 0.88, charge: 0.95, tough: 0.9, w: 2.06, l: 4.46, wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07,
-  peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36, rwd: 1, power: 1, at: 1.5, gas: 0.55, bias: 0.66, counter: 1, caster: 0.45, calm: 1.1, fin: 6, wide: 0.38, soft: 0.07,
-  snap: 1.5, stats: { SPEED: 0.5674029378229369, LAUNCH: 0.44478938096134923, GRIP: 0.5490527177690994, SLIDE: 0.6400000000000001 },
+  peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36, rwd: 1, power: 1, bias: 0.66, counter: 1, caster: 0.45, calm: 1.1, fin: 6, wide: 0.38, soft: 0.07, cda: 0.666, loose: 32, // at, gas and snap went: the new tyres do that work themselves
+  stats: { SPEED: 0.5674029378229369, LAUNCH: 0.44478938096134923, GRIP: 0.5388764971724952, SLIDE: 0.6395612154192183 },
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1, roof: 1, sq: 0.45, hood: 0.98 } };
 check('VESPERA 12 drives as the owner locked it: every number, where its wheels stand, and the seat', () => {
   const { cd, ...car } = CARS.vespera; /* worked out from the rest the first time it moves */ assert.deepEqual({ ...car, seat: SEATS.vespera }, DRIVE);
