@@ -40,7 +40,7 @@ function* build(P, lite, quality) {
   const roads = root.children.filter((m) => m.userData.road);
   const together = function* (list, to = root) { P.bundles.push(...(yield* bundle(list, (m) => { to.add(m); }))); }, tilesOf = (g) => { const l = []; g.traverse((m) => { if (m.userData.static || m.userData.tiled) l.push(m); }); return l; };
   const city = yield* named('city', buildCity({ S, F, G, atlas, add, addStatic, addBatch, detail: 1, lite, phone: isPhone(), quality, acts: !lite && !P.one })); P.tick = city.tick; P.city = city; if (city.air) P.textures.push(city.air.tex);
-  if (city.yard) yield* named('bundles', together(roads));
+  if (city.yard && !city.done) yield* named('bundles', together(roads));
   const signs = () => { if (!city.signs) return; P.signsAt = new Map(); for (const q of city.signs) { const k = Math.floor(q.x / 32) * 8192 + Math.floor(q.z / 32); if (!P.signsAt.has(k)) P.signsAt.set(k, []); P.signsAt.get(k).push(q); } }; if (!city.more) signs(); // what a passing car can see itself lit by
   if (linksOpen) P.shut = yield* named('links', buildLinks({ S, add, addBatch, ground: city.ground || (() => GROUND.y) }));
   const water = add(new THREE.Mesh(waterGeometry(), waterMaterial(city.glints))); water.frustumCulled = false; hideInMirror.push(water); yield 'water';
@@ -62,8 +62,8 @@ function* build(P, lite, quality) {
     const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); if (city.yard) yield* named('bundles', together(tilesOf(root).filter((m) => !m.userData.tile))); P.half = true; yield 'half';
     on = P.rest; root.add(P.rest, P.old); yield* city.more(); for (const [b, m] of waiting) { yield* named('tiles', b.sofar(m, addStatic, away)); b.cells.clear(); } away(P.beacons); P.beacons = beacons(); yield; signs(); yield; P.glow = city.glow(); yield; P.rest.updateMatrixWorld(true);
   }
-  if (city.yard) yield* named('bundles', together((city.more ? tilesOf(P.rest) : tilesOf(root)).filter((m) => !m.userData.tile), city.more ? P.rest : root)); // those of the streets come and go with the streets
-  if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands
+  if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands. Before its tiles share their arrays: the pass still takes some of them apart (pass/tubes.js)
+  if (city.yard) yield* named('bundles', together((city.more ? tilesOf(P.rest) : [...(city.done ? root.children.filter((m) => m.userData.road && !m.userData.static && !m.userData.tiled) : []), ...tilesOf(root)]).filter((m) => !m.userData.tile && m.userData.tube === undefined), city.more ? P.rest : root)); // those of the streets come and go with the streets
 }
 
 export function createPlace(id, lite, quality = 'high') {
