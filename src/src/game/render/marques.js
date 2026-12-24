@@ -10,7 +10,7 @@
 import { ss, mix, tag } from './marques/tools.js';
 import { yoru } from './marques/yoru.js';
 import { vespera } from './marques/vespera.js';
-import { tenrai } from './marques/tenrai.js';
+import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
 import { skadi, fork } from './marques/skadi.js';
 export { tag };
@@ -32,15 +32,6 @@ export const WHEELS = {
     }
     m.cyl(h - D - 0.052, 0, 0, R, R, 0.006, RUBBER, 'x', q > 0.5 ? 20 : 10); m.cyl(h - D + 0.004, 0, 0, 0.044, 0.05, 0.02, RIM, 'x', 14); // dark behind the windows: this is what makes it a star m.cyl(h - D + 0.02, 0, 0, 0.022, 0.028, 0.03, METAL, 'x', 6);
   },
-  // seven split blades from a small hub, dark, with a bright edge
-  blade({ m, rr, h, q, lin, lathe, RIM, TRIM }) {
-    lathe([[h - 0.006, rr - 0.004], [h - 0.02, rr - 0.03], [h - 0.05, rr - 0.034]], RIM);
-    for (let k = 0; k < 7; k++) for (const s of [-1, 1]) {
-      const a0 = (k / 7) * TAU, f = (t, v) => { const r = 0.036 + (rr - 0.05) * t, a = a0 + s * (0.05 + 0.13 * t * t) + 0.12 * t, u = (v - 0.5) * 0.032 * (1.25 - 0.55 * t), x = h - 0.055 + 0.044 * Math.max(0, t) ** 1.6 - 0.012 * Math.abs(v - 0.5) * 2; return [x, Math.cos(a) * r - Math.sin(a) * u, Math.sin(a) * r + Math.cos(a) * u]; };
-      m.surf(f, lin(0, 1, q > 0.5 ? 8 : 3), [0, 0.5, 1], TRIM); if (q > 0.5) { m.surf((t, e) => { const p = f(t, s > 0 ? 1 : 0); return [p[0] - 0.03 * e, p[1], p[2]]; }, lin(0, 1, 6), [0, 1], TRIM); m.surf((t, e) => { const p = f(t, s > 0 ? 1 - 0.1 * e : 0.1 * e); return [p[0] + 0.002, p[1], p[2]]; }, lin(0.12, 0.98, 6), [0, 1], RIM); }
-    }
-    m.cyl(h - 0.036, 0, 0, 0.026, 0.044, 0.045, RIM, 'x', 12);
-  },
   // six thick spokes sunk deep behind a polished lip
   star({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL }) {
     const R = rr * 0.84, D = 0.085; lathe([[h - 0.002, rr], [h - 0.006, rr - 0.014], [h - 0.05, R + 0.008], [h - D + 0.03, R], [h - D + 0.004, R - 0.004]], METAL);
@@ -51,5 +42,6 @@ export const WHEELS = {
     }
     m.cyl(h - D + 0.012, 0, 0, 0.036, 0.046, 0.05, RIM, 'x', 14); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; m.cyl(h - D + 0.014, Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.0085, 0.0085, 0.03, TRIM, 'x', 6); }
   },
+  twin, // TENRAI HX, beside its drawing
   fork, // SKADI V8, beside its drawing
 };
