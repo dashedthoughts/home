@@ -4,6 +4,7 @@
 //   roof:    a helipad above Hamamatsucho, the tower and the city all round.
 // Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
 // Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
+import { mixc as mix } from './cards.js';
 import { placeOf, paintBack, paintFloor, paintPerson, PLACES } from './place.js';
 export const STAGES = {
   viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.2, wind: 0.02, tone: 0.2, amb: [0.74, 0.84, 1.06], lit: [0.95, 0.94, 0.96] },
@@ -169,7 +170,7 @@ export function createStage(id, res = 1.6, o = {}) {
 export function stageEvent(st, kind, k = 1) { if (!st) return; const v = kind === 'ko' || kind === 'win' ? 1.5 : kind === 'super' ? 0.9 : kind === 'fight' ? 0.7 : [0.02, 0.05, 0.16, 0.34][k] || 0.1; st.excite = Math.min(1.6, st.excite + v); }
 export function tickStage(st, S) { // once per sim frame, so everything here is repeatable
   if (!st) return; st.t++; st.excite *= 0.985; const e = st.excite;
-  for (const p of st.people) { const on = e > p.bias; p.up += ((on ? 1 : 0) - p.up) * 0.14; p.y = st.reduced ? 0 : Math.abs(Math.sin(st.t * 0.16 + p.ph)) * 11 * p.up; p.pose = p.up > 0.45 ? (Math.sin(p.ph * 9) > 0.1 || e > 1 ? 1 : 2) : 0; }
+  for (const p of st.people) { if (st.calm) { p.up = p.y = p.pose = 0; continue; } const on = e > p.bias; p.up += ((on ? 1 : 0) - p.up) * 0.14; p.y = st.reduced ? 0 : Math.abs(Math.sin(st.t * 0.16 + p.ph)) * 11 * p.up; p.pose = p.up > 0.45 ? (Math.sin(p.ph * 9) > 0.1 || e > 1 ? 1 : 2) : 0; }
   for (const w of st.walkers) { w.x += w.d * 0.95; if (w.x > 1330) w.x = -230; if (w.x < -230) w.x = 1330; w.f = ((st.t * 0.95) / 9 | 0) % 6; }
   const T = st.train; if (st.id === 'viaduct') { if (T.wait > 0) { T.wait--; if (!T.wait) { T.x = -900; T.v = 7.2; } } else { T.x += T.v; if (T.x > 2500) { T.wait = 420; } } }
 }
@@ -210,7 +211,7 @@ export function drawFloor(ctx, st, cam) {
     for (let x = -300; x < 1500; x += 150) line(x, 0.74, kN, 0.7, 'rgba(40,24,60,0.22)'); for (let x = 430; x < 690; x += 34) line(x, 0.79, Math.min(kN, 1.42), 9, 'rgba(255,240,225,0.34)'); row(0.765, 2, 'rgba(255,214,90,0.5)');
     ctx.fillStyle = 'rgba(30,16,46,0.4)'; const mx = floorX(cam, 250, 1.16), my = gy + 0.16 * CAMH * s; ctx.beginPath(); ctx.ellipse(mx, my, 34 * s, 7 * s, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,220,200,0.2)'; ctx.lineWidth = 1.4 * s; ctx.beginPath(); ctx.ellipse(mx, my, 28 * s, 5.4 * s, 0, 0, 7); ctx.stroke();
   } else if (st.id === 'alley') {
-    if (!cam.lowFx) { const L = st.L[st.L.length - 1]; ctx.save(); ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.rect(-20, wy, W + 40, H - wy); ctx.clip(); ctx.translate(0, wy * 2); ctx.scale(1, -1); ctx.drawImage(L.c, sx(cam, MID - L.w / 2, L.k), wy - L.h * s * 0.9, L.w * s, L.h * s * 0.9); ctx.restore(); }
+    if (!cam.dry) { const L = st.L[st.L.length - 1]; ctx.save(); ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.rect(-20, wy, W + 40, H - wy); ctx.clip(); ctx.translate(0, wy * 2); ctx.scale(1, -1); ctx.drawImage(L.c, sx(cam, MID - L.w / 2, L.k), wy - L.h * s * 0.9, L.w * s, L.h * s * 0.9); ctx.restore(); }
     for (let k = 0.7; k < kN; k *= 1.075) row(k, 0.9, 'rgba(20,8,44,0.35)'); for (let r = 0, k = 0.7; k < Math.min(kN, 1.5); k *= 1.075, r++) for (let x = -300 + (r & 1) * 25; x < 1450; x += 50) { const a = floorX(cam, x, k); if (a > -40 && a < W + 40) line(x, k, k * 1.075, 0.4, 'rgba(20,8,44,0.3)'); }
     ctx.fillStyle = 'rgba(255,210,250,0.13)'; for (const [x, k, w] of [[160, 1.12, 70], [520, 0.86, 90], [760, 1.2, 84], [1010, 0.9, 60]]) { ctx.beginPath(); ctx.ellipse(floorX(cam, x, k), gy + (k - 1) * CAMH * s, w * k * s, w * 0.12 * k * s, 0, 0, 7); ctx.fill(); }
   } else {
@@ -231,14 +232,20 @@ export function drawFloor(ctx, st, cam) {
 
 // the box everybody wants: a taped carton marked FRAGILE. s is pixels per unit; open lifts the lid and lets the fighter's colour out
 export function drawBox(g, bx, by, s, open, color) {
-  const w = 34 * s, h = 25 * s; g.save(); g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(bx + 4 * s, by + 1.4 * s, w * 0.72, 7 * s, 0, 0, 7); g.fill(); g.lineJoin = 'round'; g.lineWidth = 2.7 * s; g.strokeStyle = '#120a1c'; const P = (pts, col) => { g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(bx + v[0] * w, by - v[1] * h) : g.moveTo(bx + v[0] * w, by - v[1] * h))); g.closePath(); g.stroke(); g.fillStyle = col; g.fill(); };
-  if (open) { P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#5a3420'); const gl = g.createRadialGradient(bx + 4, by - h * 1.1, 2, bx + 4, by - h * 1.1, w * 1.5); gl.addColorStop(0, color + 'cc'); gl.addColorStop(1, color + '00'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.fillRect(bx - w * 2, by - h * 3, w * 4, h * 4); g.globalCompositeOperation = 'source-over'; P([[-0.25, 1.3], [-0.55, 1.75], [0.35, 1.8], [0.75, 1.3]], '#c98f58'); }
-  else P([[-0.5, 1], [-0.25, 1.3], [0.75, 1.3], [0.5, 1]], '#e0ac74'); P([[0.5, 0], [0.75, 0.3], [0.75, 1.3], [0.5, 1]], '#96602f'); P([[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]], '#c98f58'); if (!open) { g.fillStyle = '#f0dcae'; g.fillRect(bx - w * 0.09, by - h, w * 0.18, h); } g.fillStyle = '#b8342e'; g.font = `900 ${h * 0.3}px "Noto Sans JP", sans-serif`; g.textAlign = 'center'; g.fillText('割れ物', bx, by - h * 0.34); g.restore();
+  const w = 34 * s, h = 24 * s, INK = '#1a1016', at = (x, y) => [bx + x * w, by - y * h]; const P = (pts, col, ink = 0.9) => { g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(...at(...v)) : g.moveTo(...at(...v)))); g.closePath(); g.fillStyle = col; g.fill(); if (ink) { g.lineWidth = ink * s; g.strokeStyle = INK; g.stroke(); } };
+  const down = (y0, y1, a, b) => { const q = g.createLinearGradient(0, at(0, y0)[1], 0, at(0, y1)[1]); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+  g.save(); g.lineJoin = 'round'; g.fillStyle = 'rgba(8,5,12,0.55)'; g.beginPath(); g.ellipse(bx + 5 * s, by + 0.6 * s, w * 0.74, 4.2 * s, 0, 0, 7); g.fill();
+  if (open) { P([[-0.5, 1], [-0.22, 1.24], [0.78, 1.24], [0.5, 1]], '#2a1712'); P([[-0.22, 1.24], [-0.42, 1.66], [0.56, 1.7], [0.78, 1.24]], down(1.24, 1.7, mix(color, '#f0d9ae', 0.5), '#8a6340')); } else P([[-0.5, 1], [-0.22, 1.24], [0.78, 1.24], [0.5, 1]], '#b98e62');
+  P([[0.5, 0], [0.78, 0.24], [0.78, 1.24], [0.5, 1]], down(0, 1.2, '#3f2a26', '#5e4132')); P([[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]], down(1, 0, '#a47a52', '#74523c')); P([[-0.5, 0], [-0.1, 0], [-0.32, 0.5], [-0.5, 0.42]], 'rgba(52,30,34,0.45)', 0); // worn: a soft corner, a scuff
+  if (open) { P([[0.5, 1], [0.78, 1.24], [0.92, 1.02], [0.63, 0.8]], '#8a6340'); P([[-0.5, 1], [0.5, 1], [0.44, 0.78], [-0.56, 0.8]], down(1, 0.78, mix(color, '#e6c79a', 0.6), '#a47a52')); } else { P([[-0.08, 0], [0.08, 0], [0.08, 1], [-0.08, 1]], 'rgba(222,200,160,0.5)', 0); P([[-0.08, 1], [0.2, 1.24], [0.36, 1.24], [0.08, 1]], 'rgba(236,218,182,0.6)', 0); }
+  g.save(); g.translate(...at(open ? -0.02 : -0.3, 0.36)); g.rotate(-0.05); g.globalAlpha = 0.85; g.strokeStyle = g.fillStyle = '#7e241c'; g.lineWidth = 0.7 * s; g.strokeRect(-w * 0.17, -h * 0.15, w * 0.34, h * 0.3); g.font = `700 ${h * 0.21}px "Noto Sans JP", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('割れ物', 0, h * 0.01); g.restore();
+  if (open) { g.globalCompositeOperation = 'lighter'; const q = g.createLinearGradient(0, at(0, 1)[1], 0, at(0, 4.2)[1]); q.addColorStop(0, mix(color, '#fff2d8', 0.45) + '88'); q.addColorStop(0.3, color + '33'); q.addColorStop(1, color + '00'); g.fillStyle = q; for (const [a, b, m] of [[-0.95, 1.2, 0.5], [-0.62, 0.92, 0.6], [-0.4, 0.66, 0.7]]) { g.globalAlpha = m; g.beginPath(); g.moveTo(...at(-0.44, 1.02)); g.lineTo(...at(0.7, 1.16)); g.lineTo(...at(b, 4.2)); g.lineTo(...at(a, 4.2)); g.fill(); } }
+  g.restore();
 }
 // in the fight it sits on the pavement a step behind the line, small and in shade. A heavy fall makes it jump; after the last blow of the night light leaks from the lid
 export function drawFightBox(ctx, st, cam, hop, leak, color) {
   const k = 0.8, s = cam.scale * 0.72, r = Math.min(3, st.res), x = floorX(cam, MID, k), y = cam.gy + (k - 1) * CAMH * cam.scale; if (x < -60 * s || x > cam.W + 60 * s) return;
-  if (!st.bx) st.bx = st.spr(70, 60, r, (g) => { drawBox(g, 0, 0, 1, false); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(48,18,66,0.42)'; g.fillRect(-60, -60, 120, 80); }, 14);
+  if (!st.bx) st.bx = st.spr(70, 60, r, (g) => { drawBox(g, 0, 0, 1, false); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,14,30,0.4)'; g.fillRect(-60, -60, 120, 80); }, 14);
   sprite(ctx, st.bx, x, y - hop * cam.scale, s);
   if (leak > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = leak; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x - 17 * s, y - 25 * s); ctx.lineTo(x + 17 * s, y - 25 * s); ctx.lineTo(x + 30 * s, y - 62 * s); ctx.lineTo(x - 26 * s, y - 62 * s); const q = ctx.createLinearGradient(0, y - 24 * s, 0, y - 62 * s); q.addColorStop(0, color); q.addColorStop(1, color + '00'); ctx.fillStyle = q; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 17 * s, y - 26 * s, 34 * s, 1.6 * s); ctx.restore(); }
 }
