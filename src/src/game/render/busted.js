@@ -71,7 +71,9 @@ function solids(root, c, R = 15, H = 16) {
 
 /** h = what world.js lends: add, me, seat(), light(), plant(), tails(), police, glows, pools, shades, fovFor(), root() = everything the map is made of */
 export function createBusted(h) {
-  const { add, camera, glows, pools, shades } = h, cop = officer(), V = new THREE.Vector3(), R0 = new THREE.Vector3(), D = new THREE.Vector3(), A = {}, L = {}; add(cop.root); const mate = cop.root.clone(); mate.children[0].children[1].rotation.x = -0.95; add(mate); let P = null, lamp = null;
+  /** a patch of light that lies as the road does under it, uphill and across: a level one would be cut off where it goes under the asphalt */
+  const lay = (x, z, up, s, c, a, len, t) => { const f = [Math.sin(t), -Math.cos(t)], y = under(P.st, x, z).y, pitch = Math.atan(under(P.st, x + f[0], z + f[1]).y - y), roll = Math.atan((under(P.st, x - f[1], z + f[0]).y - y) * Math.cos(pitch)); h.pools.add(x, y + up, z, s, c, a, len, t, pitch, roll); };
+  const { add, camera, glows, shades } = h, cop = officer(), V = new THREE.Vector3(), R0 = new THREE.Vector3(), D = new THREE.Vector3(), A = {}, L = {}; add(cop.root); const mate = cop.root.clone(); mate.children[0].children[1].rotation.x = -0.95; add(mate); let P = null, lamp = null;
   /** put your car back as it was */
   function end() { P = null; cop.root.visible = mate.visible = false; if (lamp) { lamp.m[HEAD].w = lamp.head; lamp.m[DRL].w = lamp.drl; lamp = null; } }
   return {
@@ -85,15 +87,15 @@ export function createBusted(h) {
       V.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(V); D.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(D); U.uHeadI.value = on.head;
       h.police.update(S, dt, { play: true, on: true, still, scene: true });
       // their headlamps on the wet road, as far as they reach
-      for (const b of P.st.boxes) if (b.who && b.who.role && b.who.lights && !b.who.out) { const f = b.hl + 4.6, x = b.x + b.n * f, z = b.z - b.c * f, y = under(P.st, x, z).y; pools.add(x, y + 0.04, z, 5.2, BEAM, 0.16, 9, b.h); for (const sd of [-1, 1]) glows.add(b.x + b.n * b.hl + b.c * sd * b.hw * 0.7, b.y + 0.68, b.z - b.c * b.hl + b.n * sd * b.hw * 0.7, 2.1, BEAM, 0.55); }
+      for (const b of P.st.boxes) if (b.who && b.who.role && b.who.lights && !b.who.out) { const f = b.hl + 4.6, x = b.x + b.n * f, z = b.z - b.c * f; lay(x, z, 0.04, 5.2, BEAM, 0.16, 9, b.h); for (const sd of [-1, 1]) glows.add(b.x + b.n * b.hl + b.c * sd * b.hw * 0.7, b.y + 0.68, b.z - b.c * b.hl + b.n * sd * b.hw * 0.7, 2.1, BEAM, 0.55); }
       // the officer
       const O = P.officer; shotAt(t, still, A); cop.root.visible = !!O && t >= CUTS[1]; if (cop.root.visible) {
         const w = still ? 0.62 : walkAt(t), x = mix(O.a[0], O.b[0], w), z = mix(O.a[1], O.b[1], w), g = under(P.st, x, z).y, far = Math.hypot(O.b[0] - O.a[0], O.b[1] - O.a[1]), step = still ? 0.7 : (w * far) / 0.7 * Math.PI, go = still ? 0.7 : w < 1 ? Math.min(1, (1 - w) * 6) : 0, q = Math.sin(step) * 0.34 * go;
         cop.root.position.set(x, g + Math.abs(Math.cos(step)) * 0.022 * go, z); cop.root.rotation.y = -O.h; cop.legs[0].rotation.x = q; cop.legs[1].rotation.x = -q; cop.body.rotation.y = q * 0.13; cop.body.rotation.x = -0.03 * go; const swing = still ? 0.1 : Math.sin(t * 1.9) * 0.2; cop.arm.rotation.set(-0.16 + (still ? 0 : Math.sin(t * 2.7) * 0.05), swing, 0);
         h.light(cop, path, s, S.x, null); cop.uniforms.uSt.value = 0; cop.root.updateMatrixWorld(); V.copy(cop.tip).applyMatrix4(cop.arm.matrixWorld); D.set(0, 0, -1).transformDirection(cop.arm.matrixWorld);
         U.uHeadP.value.copy(V); U.uHeadD.value.copy(D); U.uHeadI.value = 0.42; const cx = camera.position.x - V.x, cy = camera.position.y - V.y, cz = camera.position.z - V.z, d = Math.hypot(cx, cy, cz) || 1, k = Math.max(0, (cx * D.x + cy * D.y + cz * D.z) / d);
-        glows.add(V.x, V.y, V.z, 0.3 + 1.15 * k ** 14, WHITE, 0.5 + 0.5 * k ** 8); pools.add(V.x + D.x * 2.6, g + 0.05, V.z + D.z * 2.6, 1.7, WHITE, 0.34, 3.4, Math.atan2(D.x, -D.z));
-        { const bx = x - Math.sin(O.h) * 3.4, bz = z + Math.cos(O.h) * 3.4, by = under(P.st, bx, bz).y; glows.add(bx, by + 1.15, bz, 5.4, HAZE, 0.3); glows.add(bx, by + 0.7, bz, 2.6, BEAM, 0.24); pools.add(bx, by + 0.04, bz, 4.6, BEAM, 0.2, 7, O.h); } // the light of the cars behind her, hanging in the wet air: she is a shape against it
+        glows.add(V.x, V.y, V.z, 0.3 + 1.15 * k ** 14, WHITE, 0.5 + 0.5 * k ** 8); lay(V.x + D.x * 2.6, V.z + D.z * 2.6, 0.05, 1.7, WHITE, 0.34, 3.4, Math.atan2(D.x, -D.z));
+        { const bx = x - Math.sin(O.h) * 3.4, bz = z + Math.cos(O.h) * 3.4, by = under(P.st, bx, bz).y; glows.add(bx, by + 1.15, bz, 5.4, HAZE, 0.3); glows.add(bx, by + 0.7, bz, 2.6, BEAM, 0.24); lay(bx, bz, 0.04, 4.6, BEAM, 0.2, 7, O.h); } // the light of the cars behind her, hanging in the wet air: she is a shape against it
         shades.add(x, g + 0.014, z, 0.75, BLACK, 0.75, 0.75, O.h); if (O.back) shades.add(x + Math.sin(O.h) * 1.25, g + 0.013, z - Math.cos(O.h) * 1.25, 0.62, BLACK, 0.5, 2.7, O.h); // and the long shadow their headlamps give them
       }
       { const M = P.mate; mate.visible = !!M && t >= CUTS[2]; if (mate.visible) { const y = under(P.st, M.x, M.z).y; mate.position.set(M.x, y, M.z); mate.rotation.y = -M.h; mate.children[0].rotation.y = still ? 0 : Math.sin(t * 0.7) * 0.07; if (!P.officer) { h.light(cop, path, s, S.x, null); cop.uniforms.uSt.value = 0; } shades.add(M.x, y + 0.014, M.z, 0.75, BLACK, 0.75, 0.75, M.h); } }
