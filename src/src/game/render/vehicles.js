@@ -170,7 +170,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
         vec3 R = reflect(-V, n);
         float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
-        vec3 refl = city(R, vP, vM.y), fall, seen; signs(vP, n, R, vM.y, fall, seen); refl += seen * 3.4;
+        vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., vM.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
+        vec3 refl = city(R, vP, rough) / (1. + 5. * turn), fall, seen; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
         ${glass ? /* glsl */ `
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05);
@@ -320,7 +321,7 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
   }
   // someone lives in there
   if (mid) {
-    m.box(0, ys(-0.4 + sz) - 0.02, -0.5 + sz, S.visor ? 0.94 : 1.2, 0.1, 0.4, CLOTH, { rx: 0.1 }); // under a visor the dash is as narrow as the glass over it
+    m.box(0, ys(-0.4 + sz) - 0.02, -0.5 + sz, S.visor || bare ? 0.94 : 1.2, 0.1, 0.4, CLOTH, { rx: 0.1 }); // under a visor the dash is as narrow as the glass over it
     const st = 0.36, su = S.seatUp || 0, at = (p) => p.map(([x, y, z, a, b]) => [x + st - 0.36, y + su, z + sz, a, b]);
     for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE, 10, 8, 0.7); }
     m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05, -0.26 + sz), RUBBER);
