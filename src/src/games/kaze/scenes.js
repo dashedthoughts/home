@@ -245,7 +245,7 @@ function night1(t, d) {
     const a = t - f0; if (a < 0) return; const x0 = [300, 520, 190][i], y0 = -150, y1 = 206, T = 0.95, q = Math.min(1, a / T), y = lerp(y0, y1, q * q), rot = lerp([0.1, -0.35, 0.3][i], [-0.5, 0.42, 0.16][i], q); spr('beam', x0 + q * 26, y + (q >= 1 ? sh * 0.5 : 0), 0.5, 1.05, i & 1 ? -1 : 1, 1, rot);
     if (a <= T) return; const b = a - T;
     for (let j = 0; j < 26; j++) { const an = -Math.PI * hash(j, 20 + i), v = 190 + 330 * hash(j, 24 + i), x = x0 + Math.cos(an) * v * b * 0.9, yy = y1 + Math.sin(an) * v * b + 330 * b * b, l = 1 - b / 1.5; if (l <= 0 || yy > 250) continue; g.globalAlpha = l * V.k; g.fillStyle = EMB[j & 3]; g.beginPath(); g.arc(X(x, 0.5), Y(yy, 0.5), (1.5 + 3 * hash(j, 28)) * V.u, 0, TAU); g.fill(); }
-    glow(x0, y1, 0.5, 300, 170, FIRE, 0.6 * Math.exp(-b * 2.4)); fire(x0 - 40, y1 + 14, 0.5, 0.7 * Math.min(1, b), i + 0.4); fire(x0 + 70, y1 + 14, 0.5, 0.55 * Math.min(1, b), i + 2.4);
+    glow(x0, y1, 0.5, 300, 170, FIRE, 0.6 * Math.exp(-b * 2.4));
   });
   lay('wall'); mist(4, 15, 190, 0.7, 360, 44, [96, 62, 48], 0.36, -26);
   // he stands over them; the wind of the fire is in his coat, and he braces at every crash

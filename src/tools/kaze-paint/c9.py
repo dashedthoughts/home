@@ -15,11 +15,12 @@ def stick(S, name, x, y, k, face=1, i=0, tone=1., rim=None):
     ox, oy = int(round(ox)), int(round(oy)); a0, a1, c0, c1 = max(0, -oy), min(h, S.h - oy), max(0, -ox), min(w, S.w - ox)
     if a1 > a0 and c1 > c0: q = np.clip(p[a0:a1, c0:c1], 0, 1); a = q[..., 3]
     if a1 > a0 and c1 > c0 and rim: e = cv2.GaussianBlur(cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(rim[0] * S.s) + 1,) * 2)), (0, 0), .8); S.cover(e, rim[1], (oy + a0, ox + c0))   # a line of paper round him, cut like a woodblock, so that he stands clear of what is behind
-    if a1 > a0 and c1 > c0: S.cover(a * tone, (q[..., :3] / np.maximum(a[..., None], 1e-3)), (oy + a0, ox + c0))
+    if a1 > a0 and c1 > c0: S.cover(a * tone, (q[..., :3] / np.maximum(a[..., None], 1e-3)) * DIM[0], (oy + a0, ox + c0))
     return {n: (x + face * v[0] * k, y - v[1] * k) for n, v in J.items()}
 # ---- one height chart, one law of perspective (src/games/kaze/people.json), shared with scenes.js. No size of a person is chosen by hand
 LAW = json.load(open(os.path.join(HERE, '../../src/games/kaze/people.json'))); WF = f'{CACHE}/c9-who.json'; st.extra = dict(who=json.load(open(WF)) if os.path.exists(WF) else {}, stand={})
 def man(pic, y): q = LAW['law'][pic]; return q['k'] * (y - q['h'])   # how tall a grown man is whose feet stand at y
+DIM = [1.]   # how much light falls on the next figure
 def person(S, name, who, pic, x, y, face=1, i=0, oy=0., ox=0., tone=1., rim=None):
     """a posed figure at (x, y) of a layer whose own origin lies at (ox, oy) of the picture: its size follows from who it is and where the feet stand"""
     h = LAW['chart'][who] * man(pic, y + oy); st.extra['who'].setdefault(pic, {})[name] = [who, CUR[0], round(x, 1), round(y, 1), round(h, 1)]; json.dump(st.extra['who'], open(WF, 'w')); k = h / fig(name)['stand']; return {**stick(S, name, x, y, k, face, i, tone, rim), 'k': k}
@@ -132,7 +133,9 @@ def coat(S, x, y, k):
     for i in range(9): t = i / 8; S.stroke([q(16 + 9 * t, 74 - 8 * t) + (.4,), q(22 + 12 * t, 40) + (1,), q(26 + 17 * t, 5 + R.uniform(0, 4)) + (.5,)], R.uniform(2, 5), 1.7, dry=(.1, .9), taper=(.1, .2), pig=DEEP, wet=.1)
 def a_giant(S):
     k = LAW['chart']['gonroku'] * man('night1', 278) / fig('gon')['stand']; coat(S, 0, 0, k); person(S, 'gon', 'gonroku', 'night1', 0, 0, oy=278, ox=-250)
-    for n, who, x, y, f in (('kid2', 'child', -62, 1, 1), ('kid0', 'child', 60, 2, -1), ('kid1', 'small', -20, 5, 1)): person(S, n, who, 'night1', x, y, f, oy=278, ox=-250)   # three, holding on to him and to each other
+    DIM[0] = .62
+    for n, who, x, y, f in (('kid2', 'child', -58, 1, 1), ('kid1', 'small', 44, 4, -1)): person(S, n, who, 'night1', x, y, f, oy=278, ox=-250)   # two, holding on to him, in the dark of his coat
+    DIM[0] = 1.
 L('night1', 'giant', 1, a_giant, -190, -300, 190, 24, 1.7, 74)
 def a_near(S): R = dark(S, 268, 9); glints(S, -700, X1, 284, 330, 40, 3, .4, (1., .62, .34), (2, 5))
 L('night1', 'ground', 1, a_near, y0=200)
@@ -241,7 +244,7 @@ L('night5', 'back', .28, e_back, y0=-474, y1=230)
 def e_yard(S): dark(S, 236, 33, D=2.9); glints(S, -420, 420, 246, 330, 70, 13, .6, (1., .66, .36), (2, 8), (60, 320))
 L('night5', 'yard', .7, e_yard, y0=150, s=.85)
 def e_two(S):
-    a = person(S, 'master', 'sotetsu', 'night5', -86, 0, 1, oy=272); b = person(S, 'ladtake', 'lad', 'night5', 87, 1, -1, oy=272); h0, h1 = a['rwr'], b['rwr']; l = .62 * man('night5', 272); c = ((h0[0] + h1[0]) / 2, (h0[1] + h1[1]) / 2 - 2); A = (c[0] - l / 2, c[1] + 4); Bq = (c[0] + l / 2, c[1] - 6); curve = [(A[0] + (Bq[0] - A[0]) * t, A[1] + (Bq[1] - A[1]) * t - 4.5 * math.sin(t * math.pi), 1) for t in np.linspace(0, 1, 9)]; print('sword over', round(l), 'hands', round(h1[0] - h0[0]))
+    a = person(S, 'master', 'sotetsu', 'night5', -92, 0, 1, oy=272); b = person(S, 'ladtake', 'lad', 'night5', 92, 1, -1, oy=272); h0, h1 = a['rwr'], b['rwr']; l = .52 * man('night5', 272); c = ((h0[0] + h1[0]) / 2, (h0[1] + h1[1]) / 2 - 7); A = (c[0] - l / 2, c[1] + 4); Bq = (c[0] + l / 2, c[1] - 6); curve = [(A[0] + (Bq[0] - A[0]) * t, A[1] + (Bq[1] - A[1]) * t - 4.5 * math.sin(t * math.pi), 1) for t in np.linspace(0, 1, 9)]; print('sword over', round(l), 'hands', round(h1[0] - h0[0]))
     paper_stroke(S, curve, 11, (1., .90, .74), .98, (0, .05), (.01, .01)); S.stroke(curve[:7], 6.4, 3.1, dry=(0, .05), taper=(.02, .0)); S.stroke(curve[6:], 6, 3.1, dry=(0, .1), taper=(0, .03)); q = curve[6]; S.stroke([(q[0] - 1, q[1] - 7, 1), (q[0] + 2, q[1] + 7, 1)], 4, 3.1, taper=(.05, .05)); r = curve[4]; S.stroke([(r[0], r[1] + 3, 1), (r[0] - 6, r[1] + 17, .9), (r[0] + 3, r[1] + 36, .3)], 4.6, 1.9, dry=(0, .6), pig=VERM); S.stroke([(r[0] + 5, r[1] + 2, 1), (r[0] + 8, r[1] + 14, .8), (r[0] + 2, r[1] + 28, .2)], 3.3, 1.9, dry=(0, .6), pig=VERM)
 L('night5', 'two', 1, e_two, -300, -310, 290, 24, 1.7, 74)
 def e_front(S): dark(S, 344, 43)
