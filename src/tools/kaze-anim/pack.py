@@ -60,7 +60,7 @@ def job(a):
             fig.mesh(JS[i], c['poses'][i], X[i]); A = {k: project(v, c['poses'][i]) for k, v in fig.anch.items()}; TB[0][i] = r(A['tip']); TB[1][i] = r(A.get('guard', A['hilt']))
         way = holds.path(c, H, *TB)
     os.makedirs(f'{CACHE}/{key}', exist_ok=True)
-    for tag, L, O, q in (("d", D, OD, 60), ("m", M, OM, 56)):
+    for tag, L, O, q in (("d", D, OD, int(os.environ.get('KAZE_Q', 60))), ("m", M, OM, int(os.environ.get('KAZE_Q', 60))-4)):
         S, R = atlas(L, 4000); b = webp(S, q); open(f'{CACHE}/{key}/{name}.{tag}.webp', 'wb').write(b); out[tag] = dict(size=[S.shape[1], S.shape[0]], f=[r+o for r, o in zip(R, O)])
     m = dict(dt=[round(d, 4) for d in dts], loop=bool(c['loop']), tip=tip, base=base, head=hd, feet=[holds.feet(c, JS, fig.B)[i] for i in pick], **out)      # feet: per drawing [right, left], where the ball of a standing foot is; null in the air
     if c['loop'] and c.get('stride'):
