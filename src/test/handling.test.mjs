@@ -45,6 +45,17 @@ check('nobody drives it for you: let go of the wheel in a slide and it is over, 
 check('steady at 300: a knock at the tail dies out by itself', () => {
   for (const k of FOUR) { if (CARS[k].top < kmh(300)) continue; const b = roll(CARS[k], kmh(300)); b.r += 0.3; let m = 0; run(b, 3, () => ({ throttle: 1 }), (c) => { m = Math.max(m, Math.abs(c.beta) * DEG); }); say(k, m.toFixed(2)); assert.ok(m < 4 && Math.abs(b.beta) * DEG < 0.2 && Math.abs(b.r) < 0.01, `${k} ${m}`); }
 });
+check('let go of the wheel with the foot flat down and the slide ends by itself: within a second and a half, and the drift coupe hangs on for up to three', () => {
+  for (const k of FOUR) for (const v of [60, 100, 150, 220]) { const b = roll(CARS[k], kmh(v)); let at = 9, most = 0; run(b, 5, (t) => ({ steer: t < 1.15 ? 1 : 0, throttle: 1, hand: t > 0.05 && t < 0.35 }), (c, t) => { most = Math.max(most, Math.abs(c.beta) * DEG); if (t > 1.15 && at === 9 && Math.abs(c.beta) < 0.08) at = t - 1.15; });
+    say(k, v, `${most.toFixed(0)} degrees, over ${at.toFixed(2)} s after the key`); assert.ok(most > 30, `${k} at ${v}: never slid`); assert.ok(at < (k === 'yoru' ? 3.1 : 1.5), `${k} at ${v}: ${at}`); }
+});
+check('a handbrake held too long at speed is a big slide and not a spin', () => {
+  const turn = (k, v) => { let most = 0; run(roll(CARS[k], kmh(v)), 2.5, (t) => ({ steer: t < 1.2 ? 1 : 0, throttle: 1, hand: t < 0.7 }), (c) => { most = Math.max(most, Math.abs(c.beta) * DEG); }); return most; };
+  for (const k of FOUR) for (const v of [100, 150, 220]) { const a = turn(k, v); say(k, v, a.toFixed(0)); assert.ok(a < 92, `${k} at ${v}: ${a.toFixed(0)} degrees`); }
+});
+check('a lift for a bend does not change up: the gear is still there when the foot goes back down', () => {
+  for (const k of Object.keys(CARS)) { const c = CARS[k], b = roll(c, gearTop(c, 3) * 0.88); b.gear = 3; let n = 0; for (let t = 0; t < 1.6; t += DT) { const ev = {}; stepBody(b, press({ throttle: t > 0.2 && t < 0.7 ? 0 : 1, steer: 0.3 }), env(), DT, ev); if (t < 0.9 && ev.shift) n++; } assert.equal(n, 0, `${k} changed gear ${n} times`); }
+});
 check('keys, a pad and a thumb are the same car: as much grip, as soon', () => {
   // a pad and a thumb arrive as an axis (analog). A thumb takes about a tenth of a second to slide across
   const to = (k, v, hands) => { const a = []; run(roll(CARS[k], v), 1.6, hands, (b) => { a.push(Math.abs(b.lat)); b.V = v; }); const top = a.slice(-40).reduce((p, q) => p + q) / 40; return [top, a.findIndex((q) => q > top * 0.63) * DT]; };
