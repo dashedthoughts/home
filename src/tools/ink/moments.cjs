@@ -1,4 +1,7 @@
-const B = require('./brush.cjs'); const { scroll, mark, drop, bite, hair, curve, lanes, noise1, prof, rng, lerp, clamp, ss, INK, LINE, FILL, SHADE } = B; const { frond, strokeP, drops, fling } = require('./smoke.cjs'); const { Path2D } = require('./canvas.cjs');
+const B = require('./brush.cjs'); const { scroll, mark, drop, bite, hair, curve, lanes, noise1, prof, rng, lerp, clamp, ss, INK, LINE, FILL, SHADE } = B; const { Path2D } = require('./canvas.cjs');
+const strokeP = (g, P, w, o) => mark(g, P, { w, p: prof.comma, roundB: .1, shade: .34, out: 3.4, ...o }), drops = (g, L, o) => L.forEach(([x, y, a, r, t]) => drop(g, x, y, a, r, t, o));
+// flung drops that fly on: [x, y, angle, r, speed, from, to]
+const fling = (g, f, L, o) => L.forEach(([x, y, a, r, sp, t0, t1, gr = .6]) => { if (f < t0 || f > t1) return; const t = f - t0, k = 1 - t / (t1 - t0 + 1), vx = Math.cos(a) * sp, vy = Math.sin(a) * sp + gr * t * 2; drop(g, x + Math.cos(a) * sp * t, y + Math.sin(a) * sp * t + gr * t * t, Math.atan2(vy, vx), r * (.45 + .55 * k), r * (2 + sp * .16), o); });
 const PI = Math.PI, spikeP = u => ss(-.02, .2, u) * Math.pow(1 - u, .72), wedgeP = u => Math.pow(1 - u, .8) * .98 + .02;
 // a set of strokes that fuse into one shape: all the ink first, then all the colour
 function fused(g, L, { out = 3.6, color = FILL, shade = 0, seed = 1 } = {}) { const Q = L.map((l, i) => { const c = curve(l.P, l.res || 60), o = { w: l.w, p: l.p || spikeP, seed: seed + i * 7, dryA: l.dryA || 0, dryB: l.dryB ?? .3, trimA: l.trimA || 0, trimB: l.trimB || 1, gaps: l.gaps || 0, hollow: l.hollow || 0, roundB: 0, n: l.n }; return { c, o, b: lanes(c, o), l }; }).filter(q => q.b);
@@ -43,14 +46,6 @@ exports.near = (g, i) => { const f = [0, 1, 2, 4, 6][i];
   for (const [y0, y1, x0, x1, b, W, c, s] of [[196, 58, 60, 176, -34, 34, FILL, 3], [214, 118, 112, 214, -26, 22, LINE, 5], [150, 34, 34, 104, -20, 16, FILL, 9]]) { const X = lerp(x0, x1, k), Y = lerp(y0, y1, k); mark(g, [[x0, y0], [(x0 + X) / 2 + b * .7, (y0 + Y) / 2 + b * .5], [X, Y]], { w: W * w * 1.25, p: prof.moon, seed: s, trimA: T, dryA: .5, dryB: .05, out: 4.4, color: c, n: 7, res: 70, roundB: 0, shade: c === FILL && f < 5 ? .36 : 0 }); }
   if (f > 0 && f < 6) { const q = [0, 1, .8, .66, .44, .24][f], x = 200, y = 44, P = new Path2D(); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 - PI / 2 + f * .12, r = (i % 2 ? 9 : i % 4 ? 34 : 48) * q; i ? P.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : P.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } P.closePath(); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 8; g.stroke(P); g.fillStyle = LINE; g.fill(P); }
 };
-// ---- BURNOUT: loop of 8. Fronds are born every 4 drawings and live 13 ----
-exports.burn = (g, f) => {
-  const L = []; for (let j = 7; j >= 0; j--) { const t = f % 2 + 2 * j, b = Math.floor(f / 2) - j, v = ((b % 4) + 4) % 4; if (t <= 14) L.push([t, v]); }
-  for (const [t, v] of L) { const old = ss(8, 15, t), e = old * .3, k = ss(-1, 6.5, t), low = v % 2, x = 26 + t * 15 + 16 * k + (v > 1 ? 7 : 0), y = low ? 172 - k * 14 - t * .9 : 158 - k * (v ? 44 : 62) - t * 1.6, R = lerp(9, [44, 34, 37, 30][v], k) * (1 - .8 * old), rx = -8 + Math.max(0, t - 4) * 13, ry = 186 - Math.max(0, t - 4) * 1.4, wd = lerp(1.7, 1.95, k);
-    const q = low ? [x + 16, y, R, R * wd, 1.7 - t * .03, 3 + k * 2.8, rx, ry, e] : [x, y, R, R * wd, 3.35, 3 + k * 3.4, rx, ry, e];
-    frond(g, { 0: q, 20: q }, 8, low ? -1 : 1, 41 + v, { scal: low ? [[.45, .62, .26 * k], [.62, .78, .3 * k]] : [[.24, .42, .2 * k], [.42, .56, .3 * k], [.56, .72, .22 * k]], streak: low ? 4 : 7 }); }
-  const r = rng(90 + f); fused(g, [-.75, -.42, -.2, -.02].map((a, i) => ray(-8, 188, a * (.8 + .4 * r()), 0, 60 + 50 * r(), 22 - i * 2, 6, { dryB: .5, p: wedgeP })), { seed: 80 + f, out: 3.2, shade: .3 });
-};
 // ---- NITROUS: loop of 8. One flame, one point: a full root, a white heart, a tip that sways. Smooth all round
 exports.nitro = (g, f) => {
   const cy = 64, len = 240 * [1, .9, 1.04, .94, 1.08, .88, 1, .95][f], sway = (u) => Math.sin(f * PI / 4 * 3 - u * 4.4) * 9 * u * u, w = (u) => 25 * (.62 + .38 * ss(0, .16, u)) * Math.pow(1 - u, .8) * (1 + .07 * Math.sin(u * 9 - f * PI / 2) * u);
@@ -71,8 +66,8 @@ exports.scrape = (g, f) => {
 };
 // ---- TYRE MARK: 4 drawings of a dry brush pulled along the road: bristles that skip, thin at both ends
 exports.lay = (g, f) => {
-  const W = 330, H = 30, N = 11, r = rng(400 + f * 11), nz = noise1(500 + f * 31);
+  const W = 330, H = 30, N = 8, r = rng(400 + f * 11), nz = noise1(500 + f * 31);
   for (let i = 0; i < N; i++) { const v = (i + .5) / N, e = Math.abs(v - .5) * 2, a = W * (.02 + .3 * r() * (.3 + e)), b = W * (1 - (.03 + .46 * r()) * (.35 + e)), y0 = 17 + v * H; let x = a;
-    while (x < b) { const l = Math.min(b - x, 40 + 100 * r()), P = [], Q = [], M = 14, h0 = (H / N) * (.62 - .2 * e); for (let k = 0; k <= M; k++) { const u = k / M, X = x + l * u, h = h0 * Math.pow(Math.sin(PI * clamp(.04 + .92 * u)), .5) * (.5 + .5 * ss(0, 40, X - a)) * (.35 + .65 * ss(0, 100, b - X)), y = y0 + 1 * nz(X * .03 + i * .3); P.push([X, y - h]); Q.push([X, y + h]); }
-      const p = poly(P.concat(Q.reverse())); g.fillStyle = i > 7 ? SHADE : i === 2 ? LINE : FILL; g.fill(p); x += l + 5 + 30 * r() * (.4 + e); } }
+    while (x < b) { const l = Math.min(b - x, 22 + 80 * r()), P = [], Q = [], M = 14, h0 = (H / N) * (.62 - .2 * e); for (let k = 0; k <= M; k++) { const u = k / M, X = x + l * u, h = h0 * Math.pow(Math.sin(PI * clamp(.04 + .92 * u)), .5) * (.5 + .5 * ss(0, 40, X - a)) * (.35 + .65 * ss(0, 100, b - X)), y = y0 + 1 * nz(X * .03 + i * .3); P.push([X, y - h]); Q.push([X, y + h]); }
+      const p = poly(P.concat(Q.reverse())); g.fillStyle = i % 3 === 1 ? SHADE : FILL; g.fill(p); x += l + 16 + 70 * r() * (.4 + e); } }
 };
