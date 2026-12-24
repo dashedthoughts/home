@@ -1,6 +1,12 @@
+READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on top of the first step)
+
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Second step, 25 December
+
+The cats sit like cats, in one line from ear to tail. The carp is a streamer of painted cotton with a hoop for a mouth, scales in rows and a cut tail. The drone is a dark machine with guarded blades that turn. Billboards are quieter. Seen close to in deliveries 4, 5 and 7; those three were not flown to the end by eye, only by the tests.
 
 ## First READY step, 25 December
 
@@ -18,7 +24,7 @@ Not good enough yet, please read before publishing:
 - Speed on a real phone and on Windows is not measured. Worth one look on each.
 - Triangles: 170 to 250 thousand in the deliveries looked at. The ending, with everyone on the roof, showed about 500 thousand before the train was made lighter; not counted again since.
 
-Next: quicker opening, cats, carp balloon and drone (still the old shapes in quieter colours), trees, the shadow on long walls that still shows steps, the late and storm hours, a closer look at movement.
+Next: quicker opening, trees, the shadow on long walls that still shows steps, the late and storm hours, a closer look at movement.
 
 ## Style frames, 24 December
 
