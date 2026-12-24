@@ -1,16 +1,19 @@
 // ALISEO V6, the open one. Everything is thin and hangs: a blade of a dash in two tiers with a dark slot between them, one bent sheet of glass in its own
 // hood behind a small wheel, and between the seats a slim bridge you can put your hand under, with three little levers in a polished gate. Red and black
 // leather sewn in the colour of the stripes, the car's own metal along the tops of the doors, and nothing at all overhead until it rains.
-import { THREE, Parts, S, FEEL, skin, area, mat4, on, lin, ss, mix, clamp, fillet, rrect, inset, disc, panel, panels, panelGeo, glazing } from './kit.js';
-import { chair, roomMirror, doorMirror, pillar, legs, pedals, rim } from './fittings.js';
+import { THREE, Parts, S, FEEL, skin, area, mat4, on, lin, ss, mix, clamp, fillet, rrect, inset, disc, panel, panels, panelGeo, glazing, pane } from './kit.js';
+import { chair, roomMirror, doorMirror, legs, pedals, rim } from './fittings.js';
 import { hand } from './hands.js';
 import { SAY } from './dials.js';
-import { aliseo } from '../marques/aliseo.js';
+import { aliseo, SCREEN } from '../marques/aliseo.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, LED, KNOB, LINING, RUBBER, HOT, SKIN, SEAT, CARPET, DARK, B } = S, BLUE = S.A;
 const X = 0.36, FACE = [0, 0, 640, 200], SIDE = [648, 0, 376, 60], GATE = [648, 72, 168, 40], SW = 0.352, SH = 0.11, BOW = 0.03, LAMPS = 9;
 const both = (h) => [...h, ...[...h].reverse().map(([x, ...q]) => [-x, ...q])];
 const dense = (o, d) => o.flatMap((a, i) => { const b = o[(i + 1) % o.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / d)); return Array.from({ length: n }, (_, k) => [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]); });
+
+/** the glass is the car's own screen, bent as it is bent, so the rain ends where the frame begins */
+function glass(D, belt) { const o = glazing(D, belt), k = 1.0; return { ...o, glass: [pane((u, v) => { const p = SCREEN.at((u * 2 - 1) * k, v); return [p[0], p[1], p[2]]; }, (u, v) => [SCREEN.at((u * 2 - 1) * k, v)[0], v * o.slope], 25, 9), o.glass[1]] }; }
 
 function build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), [by, bz] = D.base, [hy, hz] = D.head;
@@ -77,15 +80,16 @@ function build(D) {
     m.seam(m.trace(f, [[-0.7, find(belt - 0.082)], [0.62, find(belt - 0.082)]], 14), SOFT); m.seam(m.trace(f, [[-0.7, find(0.545)], [0.62, find(0.545)]], 14), SKIN, { two: false, w: 0.008 }); m.seam(m.trace(f, [[-0.7, find(0.478)], [0.62, find(0.478)]], 14), SKIN, { two: false, w: 0.008 });
     m.sweep([[s * 0.766, 0.664, -0.36, 1], [s * 0.728, 0.655, -0.33, 1.1], [s * 0.722, 0.632, -0.2, 1.15], [s * 0.73, 0.612, -0.08, 1], [s * 0.764, 0.606, -0.05, 1]], fillet(rrect(0.012, 0.024, 0.005, 3), 0, 1), METAL, { n: 16 }); // the pull
     { const p = f(-0.52, find(0.512)), M = mat4(p[0] - s * 0.002, p[1], p[2], 0, -s * (Math.PI / 2 - 0.08)); m.turn(M, [[0.052, 0], [0.052, 0.003], [0.049, 0.0045], [0.046, 0.003], [0.0001, 0.0035]], METAL, { seg: 28 }); for (let k = 0; k < 3; k++) m.turn(M, [[0.013 + k * 0.011, 0.0034], [0.0125 + k * 0.011, 0.0044], [0.0095 + k * 0.011, 0.0044], [0.009 + k * 0.011, 0.0034]], DARK, { seg: 24 }); } // a small speaker behind turned metal
-    // the screen's pillar, and the small fixed window behind its foot
-    pillar(m, [[s * (D.wb + 0.012), by - 0.03, bz + 0.02, 1.15], [s * mix(D.wb, D.wt, 0.5), mix(by, hy, 0.53) + 0.004, mix(bz, hz, 0.49), 1], [s * (D.wt + 0.018), hy + 0.01, hz + 0.012, 1.05]], 0.026, 0.044, GLOSS, { r: 0.004, n: 14 });
-    m.sweep([[s * 0.796, belt - 0.016, -0.424, 1], [s * 0.727, belt + 0.075, -0.513, 0.9], [s * 0.668, belt + 0.152, -0.585, 0.8]], rrect(0.013, 0.02, 0.003, 2), GLOSS, { n: 6 });
+    // the small fixed window in the corner of the door: its post goes up to the frame of the screen
+    { const q = SCREEN.at(1, 0.6); m.sweep([[s * 0.776, belt - 0.03, -0.372, 1], [s * mix(0.776, q[0], 0.5), mix(belt - 0.03, q[1], 0.5), -0.366, 0.92], [s * q[0] * 0.988, q[1] - 0.03, q[2] + 0.012, 0.8]], rrect(0.014, 0.022, 0.003, 2), GLOSS, { n: 6 }); }
     doorMirror(m, mir, s, [0.96, 0.845, -0.63], 0.172, 0.078, [0.8, belt - 0.004, -0.58], { ry: 0.3, r: 0.026, arm: CARBON, chord: 0.024, thick: 0.007, deep: 0.07 });
   }
-  // the top of the screen: a black bar with a red lip of leather towards you, and that is all there is above
-  const hoop = (u) => [u * (D.wt + 0.024), hy + 0.026 + 0.012 * (1 - u * u), hz + 0.006 + 0.03 * u * u]; m.sweep(lin(-1, 1, 9).map((u) => [...hoop(u), 1]), fillet([[-0.02, -0.012], [0.024, -0.014], [0.028, 0.004], [0.01, 0.014], [-0.018, 0.012]], 0.005, 2), GLOSS, { n: 25 });
-  m.sweep(lin(-0.93, 0.93, 9).map((u) => { const q = hoop(u); return [q[0], q[1] - 0.012, q[2] + 0.004, 1]; }), rrect(0.03, 0.007, 0.003, 2), SOFT, { n: 21 });
-  roomMirror(m, mir, mat4(0.02, hy - 0.026, hz - 0.075, 0.08, 0.42), 0.2, 0.042, [0.016, hy + 0.026, hz - 0.012], { r: 0.012, d: 0.01 });
+  // the frame of the screen, the one you see from outside: a slim flat bar in one piece from door to door, a soft corner either side, and a red lip of leather sewn under its top
+  { const way = SCREEN.frame(9, 13, 8).map(([a, k]) => { const p = SCREEN.at(a, k); return [p[0] * 0.988, p[1] - 0.014, p[2] + 0.012, mix(0.9, 1, ss(0.6, 1, k))]; }), nL = way.length, prof = fillet([[-0.02, -0.012], [0.02, -0.014], [0.021, 0.006], [0.01, 0.014], [-0.016, 0.013]], 0.006, 3), rows = [], T = new THREE.Vector3(), Rr = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(0, 0.62, -0.78);
+    for (let i = 0; i < nL; i++) { const a = way[Math.max(0, i - 1)], b = way[Math.min(nL - 1, i + 1)], q = way[i]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); Rr.crossVectors(T, Z).normalize(); Y.crossVectors(Rr, T); rows.push(prof.map(([x, y]) => [q[0] + (Rr.x * x + Y.x * y) * q[3], q[1] + (Rr.y * x + Y.y * y) * q[3], q[2] + (Rr.z * x + Y.z * y) * q[3]])); }
+    m.loft(rows, GLOSS, { loop: true, hard: 40 }); }
+  m.sweep(lin(-0.84, 0.84, 13).map((u) => { const p = SCREEN.at(u, 1), e = ss(0.84, 0.7, Math.abs(u)); return [p[0] * 0.985, p[1] - 0.024 - 0.008 * e, p[2] + 0.018, mix(0.35, 1, e)]; }), rrect(0.034, 0.008, 0.003, 2), SOFT, { n: 21 });
+  roomMirror(m, mir, mat4(0.02, hy - 0.075, hz - 0.1, 0.08, 0.42), 0.2, 0.042, [0.016, hy + 0.016, hz - 0.03], { r: 0.012, d: 0.01 });
 
   legs(m, X, -0.055, { apart: 0.14 }); pedals(m, X, 0.33, -0.52); m.surf((x, t) => [x * D.wb, by - 0.036 + 0.03 * t, bz - 0.05 + 0.05 * t], lin(-1, 1, 9), [0, 1], RUBBER);
 
@@ -111,16 +115,16 @@ function build(D) {
 
   // ---- the hard roof, for rain. It comes last, so that leaving it out is a shorter list and nothing more
   m.lid = m.i.length;
-  { const roofAt = (u, z) => [u * (D.wt + 0.055), hy + 0.012 + 0.03 * (1 - u * u) + 0.03 * ss(0, 0.3, z - hz) - 0.02 * ss(0.4, 0.9, z - hz), z]; m.loft([0.0, 0.03, 0.05, 0.2, 0.4, 0.62, 0.8].map((d) => lin(-1, 1, 13).map((u) => { const q = roofAt(u, hz + d); return d === 0 ? [q[0], q[1] + 0.016, q[2]] : q; })), SUEDE);
-    m.seam(m.trace((u, z) => roofAt(u, z), [[-0.03, hz + 0.05], [-0.03, hz + 0.75]], 8), SUEDE, { two: true });
-    for (const s of [-1, 1]) { m.sweep([[s * (D.wt + 0.035), hy + 0.022, hz + 0.01, 1], [s * (D.wt + 0.052), hy + 0.036, hz + 0.3, 1.1], [s * (D.wt + 0.052), hy + 0.022, hz + 0.72, 1.1]], rrect(0.036, 0.044, 0.006, 2), SOFT, { n: 8 }); m.sweep([[s * 0.782, belt - 0.02, 0.44, 1.5], [s * 0.72, belt + 0.16, 0.46, 1.2], [s * (D.wt + 0.05), hy + 0.024, 0.48, 1.1]], rrect(0.05, 0.05, 0.008, 2), SOFT, { n: 7, up: [0, 0, 1] }); } }
+  { const roofAt = (u, t) => { const p = SCREEN.at(u, 1); return [mix(p[0] * 1.02, u * 0.645, ss(0, 0.6, t)), mix(p[1] - 0.004, 1.116 - 0.15 * Math.abs(u) ** 4.6, t) + 0.022 * Math.sin(Math.PI * t), mix(p[2] + 0.004, 0.62 - 0.12 * u ** 4, t)]; }; m.loft([0, 0.03, 0.12, 0.3, 0.5, 0.75, 1].map((t) => lin(-1, 1, 15).map((u) => roofAt(u, t))), SUEDE);
+    for (const u of [-0.42, 0.42]) m.seam(m.trace(roofAt, [[u, 0.08], [u, 0.95]], 10), SUEDE, { two: true });
+    for (const s of [-1, 1]) { m.sweep([-1, 0.1, 0.35, 0.7, 1].map((t) => { const q = t < 0 ? SCREEN.at(s, 0.87) : roofAt(s * 0.985, t); return [q[0], q[1] - 0.004, q[2] + (t < 0 ? 0.01 : 0), t < 0 ? 0.8 : 1]; }), rrect(0.044, 0.034, 0.008, 2), SOFT, { n: 12 }); const q = roofAt(s, 0.8); m.sweep([[s * 0.782, belt - 0.02, 0.44, 1.5], [s * 0.735, belt + 0.18, 0.46, 1.2], [q[0], q[1], q[2], 1.1]], rrect(0.05, 0.05, 0.008, 2), SOFT, { n: 7, up: [0, 0, 1] }); } }
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
   const wheel = w.build(), slots = wheel.attributes.aS; let was = '', clock = 0;
   /** the lamps in the rim, left to right: white, then red, and all of them blue when it is time */
   const move = (_, b, dt) => { clock += dt; const v = clamp((b.rpm - 0.5) / 0.43, 0, 1), now = (b.shiftWin ?? 0) > 0.01, k = now ? (Math.sin(clock * 40) > -0.2 ? 99 : 0) : Math.round(v * LAMPS), key = `${k}`; if (key === was) return; was = key;
     for (let i = 0; i < LAMPS; i++) { const s = k === 99 ? BLUE : i >= k ? LINING : i < 5 ? KNOB : HOT; for (let j = 0; j < lampN; j++) slots.array[lampA + i * lampN + j] = s; } slots.clearUpdateRanges(); slots.addUpdateRange(lampA, LAMPS * lampN); slots.needsUpdate = true; };
-  return { shell: m.build(), lid: m.lid, wheel, screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, move, ...glazing(D, belt), dash: [X, 0.75, -0.41], arm: 0.044 };
+  return { shell: m.build(), lid: m.lid, wheel, screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, move, ...glass(D, belt), dash: [X, 0.75, -0.41], arm: 0.044 };
 }
 
 // ---------------------------------------------------------------- the glass: one big round rev counter in the middle with the gear in it, speed on its shoulder. What the car
@@ -132,10 +136,10 @@ function face(ui, d) {
   arc(cx, cy, R - 7, a0, a0 + sp, 13, 'rgba(255,255,255,.07)'); arc(cx, cy, R - 7, a0 + sp * 0.875, a0 + sp, 13, 'rgba(255,48,44,.5)'); arc(cx, cy, R - 7, a0, a0 + sp * v, 13, now || (v > 0.875 ? '#ff3a36' : d.line));
   for (let i = 0; i <= 18; i++) { const a = a0 + (sp * i) / 18, c = Math.cos(a), s = Math.sin(a), big = i % 2 === 0; line(cx + c * (R - (big ? 24 : 19)), cy + s * (R - (big ? 24 : 19)), cx + c * (R - 1), cy + s * (R - 1), big ? 3 : 1.6, i > 15 ? '#ff6a62' : INK); if (big && i % 4 === 0 || i === 18) T(String(i / 2), cx + c * (R - 37), cy + s * (R - 37), 19, i > 15 ? '#ff6a62' : GREY, 'center', 600); }
   { const a = a0 + sp * v; line(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40, cx + Math.cos(a) * (R - 1), cy + Math.sin(a) * (R - 1), 5, '#ff3a36', 'round'); }
-  if (now) { g.fillStyle = now; g.beginPath(); g.arc(cx, cy, 38, 0, 7); g.fill(); } T(String(d.gear), cx, cy + 4, 70, now ? '#040507' : INK); T(d.unit, cx, cy + 74, 19, GREY, 'center', 600);
+  if (now) { g.fillStyle = now; g.beginPath(); g.arc(cx, cy, 38, 0, 7); g.fill(); } T(String(d.gear), cx, cy + 4, 70, now ? '#040507' : INK); 
   // speed, on the left shoulder of the dial where the eye drops first
-  T(String(d.speed), 206, 58, 86, INK, 'right');
-  const warm = d.tyre > 0.85 ? '#ff5a4e' : d.tyre < 0.3 ? '#7db4ff' : '#9fd6a4', row = (y, name, k, col) => { T(name, 40, y, 22, GREY, 'left', 600); box(40, y + 15, 166, 9, DIM); box(40, y + 15, 166 * clamp(k, 0, 1), 9, col); }; row(118, 'NITROUS', d.nos, d.nosOn ? '#fff' : VOLT); row(160, 'TYRES', d.tyre, warm);
+  T(String(d.speed), 206, 48, 84, INK, 'right'); T(d.unit, 206, 90, 19, GREY, 'right', 600);
+  const warm = d.tyre > 0.85 ? '#ff5a4e' : d.tyre < 0.3 ? '#7db4ff' : '#9fd6a4', row = (y, name, k, col) => { T(name, 40, y, 22, GREY, 'left', 600); box(40, y + 15, 166, 9, DIM); box(40, y + 15, 166 * clamp(k, 0, 1), 9, col); }; row(121, 'NITROUS', d.nos, d.nosOn ? '#fff' : VOLT); row(161, 'TYRES', d.tyre, warm);
   // the music
   const L = d.levels, x0 = 436, W = 170; for (let i = 0; i < 17; i++) { const q = L ? L[Math.floor((i / 17) * L.length)] : 0, k = 3 + q * 56; box(x0 + i * 10, 84 - k, 6, k, L ? (i % 4 === 0 ? d.line : INK) : 'rgba(255,255,255,.3)'); } box(x0, 88, W, 2, DIM);
   const words = (d.track || 'Radio').split(' '), out = ['']; g.font = `700 27px ${ui.F}`; for (const q of words) { const t = out[out.length - 1] ? `${out[out.length - 1]} ${q}` : q; if (g.measureText(t).width > W && out[out.length - 1]) out.push(q); else out[out.length - 1] = t; }

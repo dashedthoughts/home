@@ -6,6 +6,7 @@ import { POLICE_WORDS as W } from './radio.js';
 import { getBestBy, setBestBy } from '../lib/store.js';
 
 const money = (n) => Math.round(n).toLocaleString('en-GB');
+const cap = (n) => n.toLowerCase().replace(/(^| )\w/g, (c) => c.toUpperCase()), mins = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const DOTS = [0, 1, 2, 3, 4, 5, 6, 7], HIDES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 const PoliceHud = forwardRef(function PoliceHud({ touch }, ref) {
@@ -14,12 +15,14 @@ const PoliceHud = forwardRef(function PoliceHud({ touch }, ref) {
     tick(t) {
       const e = el.current, w = was.current, p = t.police; if (!e.box || !p) return;
       const put = (k, v) => { if (w[k] !== v) { w[k] = v; e[k].textContent = v; } }, cls = (k, c, on) => { const q = k + c; if (w[q] !== on) { w[q] = on; e[k].classList.toggle(c, on); } }, sty = (k, v) => { if (w[`${k}v`] !== v) { w[`${k}v`] = v; e[k].style.setProperty('--v', v); } };
-      const live = p.heat > 0 && !t.over && !t.done; cls('box', 'show', live); cls('rear', 'calm', !!p.calm);
+      const K = p.house && p.house.chase ? p.house : null, heat = K && !p.heat ? (K.phase === 'held' ? K.heat * Math.min(1, Math.max(0, 1.25 - K.t / 2.8)) : 0) : p.heat, live = heat > 0.02 && !t.over && !t.done; cls('box', 'show', live); cls('rear', 'calm', !!p.calm);
       if (live) {
-        for (let i = 0; i < 5; i++) { cls(`h${i}`, 'on', i < p.heat); sty(`h${i}`, i === p.heat ? p.heatBar.toFixed(2) : '0'); }
-        put('bounty', money(p.bounty)); const lost = !p.seen; cls('box', 'lost', lost); sty('cool', lost ? p.cooldown.toFixed(3) : '0');
-        put('word', lost ? (p.hiding ? W.hidden : W.cooling) : p.flat > 0.3 ? W.flat : W.bounty);
+        for (let i = 0; i < 5; i++) { cls(`h${i}`, 'on', i < Math.floor(heat)); sty(`h${i}`, i === Math.floor(heat) ? (K && !p.heat ? heat % 1 : p.heatBar).toFixed(2) : '0'); }
+        put('bounty', money(K && !p.heat ? K.bounty : p.bounty)); const lost = !p.seen && !K; cls('box', 'lost', lost); sty('cool', lost ? p.cooldown.toFixed(3) : '0');
+        put('word', K && !p.heat ? W.banked : lost ? (p.hiding ? W.hidden : W.cooling) : p.flat > 0.3 ? W.flat : W.bounty);
       }
+      // the nearest door that could end it: how far, which side, and what keeps it shut
+      const G = live && !K && p.heat && p.den && !(p.closure && p.closure.near) ? p.den : null; cls('den', 'show', !!G); if (G) { cls('den', 'shut', !G.open); put('denT', cap(G.name)); put('denS', (G.why === 'seen' && G.dist < 400 ? W.safeShake : G.why === 'used' ? W.safeWait.replace('{t}', mins(G.wait)) : W.safeWay[G.side + 1].replace('{n}', Math.round(G.dist / 10) * 10))); if (w.denSide !== G.side) { w.denSide = G.side; e.den.dataset.side = G.side; } }
       // the way through a closed road: on screen from the moment it matters until you are past it
       const C = live && p.closure && p.closure.near ? p.closure : null; cls('gap', 'show', !!C); if (C) { put('gapT', W.sign[C.side + 1]); put('gapS', W.behind.replace('{n}', Math.round(C.dist / 5) * 5)); if (w.gapSide !== C.side) { w.gapSide = C.side; e.gap.dataset.side = C.side; } }
       // who is behind you: a red and blue mark on the bottom edge, on the side they are on, bigger as they close in
@@ -40,6 +43,7 @@ const PoliceHud = forwardRef(function PoliceHud({ touch }, ref) {
         <ol>{[0, 1, 2, 3, 4].map((i) => <li key={i} ref={r(`h${i}`)} />)}</ol>
         <p><b ref={r('bounty')}>0</b><span ref={r('word')}>{W.bounty}</span></p>
         <i ref={r('cool')} />
+        <div className="rl-den" ref={r('den')}><svg viewBox="-12 -11 24 22"><path d="M-9 1L0-7L9 1" /><circle cy="4.6" r="3.4" /></svg><div><b ref={r('denT')} /><span ref={r('denS')} /></div></div>
       </div>
       <div className="rl-call" ref={r('radio')}><b ref={r('who')} /><span ref={r('text')} /></div>
       <div className="rl-gap" ref={r('gap')}><svg viewBox="0 0 60 34"><path d="M2 4V30M58 4V30" /><path className="way" d="M30 31V7M21 15L30 5L39 15" /></svg><div><b ref={r('gapT')} /><span ref={r('gapS')} /></div></div>
@@ -81,11 +85,12 @@ export function policeNews(e, say) {
     case 'heat': if (e.level > 1) say(...W[`heat${e.level}`], 'bad', 2400); break;
     case 'takedown': if (e.mine) say(W.takedown, `+${money(e.pay)}`, 'good', 1500); break;
     case 'escaped': {
-      const { old, best } = remember(e);
+      const { old, best } = remember(e); if (e.safe) break; // the safe house says it itself
       const [a, b] = fill(e.bored ? W.bored : W.escaped, e.bounty); say(a, best && old ? `${b}. ${W.best}` : b, 'good', 2800); break;
     }
     case 'complete': case 'over': if (e.chase?.kept) remember(e.chase); break;
-    case 'nabbed': if (!e.over) say(...fill(W.busted, e.lost), 'bad', 3000); break;
+    case 'safe': say(...(e.chase ? fill(W.safeIn, e.bounty) : W.safeRest), 'good', 3200); break;
+    case 'safe-shut': say(...W[e.why === 'seen' ? 'safeShutSeen' : 'safeShutUsed'], 'bad', 1900); break;
     default:
   }
 }
