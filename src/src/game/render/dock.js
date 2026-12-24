@@ -43,12 +43,19 @@ function createDock(renderer) {
     }
     t.generateMipmaps = mips; across.add(t); yield;
   }
+  /** Points for arrays that other tiles are being drawn from already (bundle.js) go over in a small array of their own, and the card copies them into place. Written
+   *  straight in, a browser may wait until the card has let go of the big array, or send all of it again for the next picture */
+  function pour(buffer, a, i, n, corners) {
+    const small = gl.createBuffer(), from = corners ? gl.ELEMENT_ARRAY_BUFFER : gl.COPY_READ_BUFFER, was = corners && gl.getParameter(gl.VERTEX_ARRAY_BINDING); if (corners) gl.bindVertexArray(null); // corners may only be copied from corners, and the list of whoever was drawn last must stay his
+    gl.bindBuffer(from, small); gl.bufferData(from, a, gl.STATIC_DRAW, i, n); if (corners) { gl.bindBuffer(from, null); gl.bindVertexArray(was); gl.bindBuffer(gl.COPY_READ_BUFFER, small); }
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, i * a.BYTES_PER_ELEMENT, n * a.BYTES_PER_ELEMENT); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); gl.deleteBuffer(small);
+  }
   /** a thing with its drawings and all its points, piece by piece. m: a material whose shader is ready. still(o): does anybody want it still? */
   function* load(o, m, still = () => true) {
     for (const k of matsOf(o)) for (const t of texturesOf(k)) { yield* picture(t); if (!still(o)) return; }
     if (o.userData.bundle) return; const big = put(o, m), part = o.geometry.userData.part; yield;
     if (part) { const G = o.geometry; for (const [buffer, a] of big) room.set(a, buffer); if (!whole.has(G.index.array)) { big.length = 0; for (const x of [...Object.values(G.attributes), G.index]) if (room.has(x.array)) big.push([room.get(x.array), x.array, ...(x === G.index ? [part.i, part.m] : [part.v * x.itemSize, part.n * x.itemSize])]); } }
-    for (const [buffer, a, i0 = 0, all = a.length] of big) for (const [i, n] of pieces(all, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, (i0 + i) * a.BYTES_PER_ELEMENT, a, i0 + i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); sent += n * a.BYTES_PER_ELEMENT; yield; }
+    for (const [buffer, a, i0 = 0, all = a.length] of big) for (const [i, n] of pieces(all, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; if (part) pour(buffer, a, i0 + i, n, a === o.geometry.index.array); else { gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, (i0 + i) * a.BYTES_PER_ELEMENT, a, i0 + i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); } sent += n * a.BYTES_PER_ELEMENT; yield; }
     across.add(o.geometry);
   }
   return { has, put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); if (o.geometry.userData.part) whole.add(o.geometry.index.array); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };

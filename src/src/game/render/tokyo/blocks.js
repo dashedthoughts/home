@@ -54,7 +54,7 @@ export function createYard(add, { near = 35, far = 400, puddle = 150, joined = f
         for (let q = 0; q < I.length; q++) J[i + q] = I[q] + v; p.shell = S; p.at = mesh; p.i = i; p.n = I.length; v += c; i += I.length; if (!(++n % 12)) yield;
       }
       for (const [k, p] of list) mid.add(P.set(p.x, p.y, p.z).divideScalar(list.length)), void k; for (const [k, p] of list) reach = Math.max(reach, mid.distanceTo(P.set(p.x, p.y, p.z)) + k.r); g.boundingSphere = new THREE.Sphere(mid, reach);
-      mesh.name = 'shells'; mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.userData.due = (e) => { let d = 1e9; for (const [k, p] of list) d = Math.min(d, soon(p.x, p.z, k.r, e)); return d + 600; }; far_.push(S); add(mesh); yield;
+      mesh.name = 'shells'; mesh.frustumCulled = false; mesh.visible = false; mesh.layers.mask = 0; /* until warm.js has met it and handed it over */ mesh.matrixAutoUpdate = false; mesh.userData.due = (e) => { let d = 1e9; for (const [k, p] of list) d = Math.min(d, soon(p.x, p.z, k.r, e)); return d + 600; }; far_.push(S); add(mesh); yield;
     }
   }
   /** the whole town is only gone through every forty metres: what cannot come into sight before then is left out until then */
