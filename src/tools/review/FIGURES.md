@@ -8,7 +8,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 |---|---|---|---|---|---|---|---|---|---|
 | VANTA GT | 3.6 s | 6.4 s | 11.5 s | 325 km/h | 32.7 m | 1.04 | not checked | 0.85 | 0.88 |
 | YORU 90 | 3.7 s | 5.3 s | 11.4 s | 270 km/h | 34 m | 1.05 | not checked | 0.75 | 1.09 |
-| VESPERA 12 | 5.5 s | 12.7 s | 13.7 s | 290 km/h | 39 m | 0.87 | not checked | 0.82 | 0.67 |
+| VESPERA 12 | 5.5 s | 12.7 s | 13.7 s | 290 km/h | 39 m | 0.87 | not checked | 0.83 | 0.67 |
 | TENRAI HX | 2.9 s | 4.0 s | 10.0 s | 350 km/h | 32 m | 1.16 | 15 s | 0.89 | 0.92 |
 | RYUSEI TT | 4.4 s | 8.0 s | 12.4 s | 290 km/h | 34.5 m | 1.02 | not checked | 0.87 | 0.82 |
 | SKADI V8 | 2.8 s | 5.0 s | 10.4 s | 420 km/h | 30.5 m | 1.30 | 14.5 s | 0.77 | 0.63 |
@@ -62,10 +62,10 @@ The same hands on the code before (c2da08f) and now. `node tools/review/traces.m
 
 | before (c2da08f) / now | full lock at 108 km/h | lift in a bend, degrees | brake in a bend, degrees | slalom, degrees | gas at 50, 70, 100%, degrees | drift held, degrees |
 |---|---|---|---|---|---|---|
-| VANTA GT | 1.01 g, 0.17 s / 1.03 g, 0.18 s | 3 / 3 | 4 / 4 | 1 / 1 | 1 1 2 / 3 7 12 | 32 / 28 |
+| VANTA GT | 1.01 g, 0.17 s / 1.03 g, 0.18 s | 3 / 3 | 4 / 4 | 1 / 1 | 1 1 2 / 3 7 12 | 32 / 25 |
 | YORU 90 | 1.01 g, 0.15 s / 1.03 g, 0.16 s | 5 / 2 | 5 / 26 | 1 / 1 | 1 65 60 / 7 29 73 | 41 / 48 |
-| VESPERA 12 | 0.87 g, 0.22 s / 0.87 g, 0.22 s | 9 / 9 | 11 / 12 | 4 / 4 | 2 2 2 / 2 2 3 | 43 / 23 |
-| TENRAI HX | 1.12 g, 0.17 s / 1.14 g, 0.19 s | 3 / 3 | 1 / 3 | 1 / 1 | 1 1 1 / 4 7 7 | 32 / 23 |
+| VESPERA 12 | 0.87 g, 0.22 s / 0.87 g, 0.22 s | 9 / 9 | 11 / 11 | 4 / 4 | 2 2 2 / 2 2 2 | 43 / 28 |
+| TENRAI HX | 1.12 g, 0.17 s / 1.14 g, 0.19 s | 3 / 3 | 1 / 3 | 1 / 1 | 1 1 1 / 3 7 7 | 32 / 22 |
 | RYUSEI TT | 0.97 g, 0.17 s / 0.99 g, 0.17 s | 4 / 3 | 5 / 4 | 1 / 1 | 1 1 66 / 1 6 20 | 42 / 23 |
 | SKADI V8 | 1.25 g, 0.17 s / 1.26 g, 0.17 s | 3 / 3 | 2 / 2 | 1 / 1 | 1 2 7 / 1 7 13 | 34 / 23 |
 | ALISEO V6 | 1.12 g, 0.17 s / 1.14 g, 0.18 s | 3 / 2 | 2 / 1 | 1 / 1 | 1 1 1 / 1 7 9 | 32 / 26 |
