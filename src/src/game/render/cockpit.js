@@ -121,10 +121,10 @@ const DROPS = /* glsl */ `
 function glassMaterial({ side = false } = {}) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, defines: side ? { SIDE: 1 } : {},
-    uniforms: { tWorld: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRain: { value: 0 }, uFlow: { value: 0 }, uDir: { value: -1 }, uWipe: { value: new THREE.Vector4(9, 0, 1, 2) }, uW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uAng: { value: 0 }, uTint: { value: new THREE.Color() }, uGlare: { value: new THREE.Vector4() }, uSq: { value: 1 }, uLc: { value: new THREE.Color() }, uStreak: { value: 0 } },
+    uniforms: { tWorld: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRain: { value: 0 }, uFlow: { value: 0 }, uDir: { value: -1 }, uWipe: { value: new THREE.Vector4(9, 0, 1, 2) }, uW: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uAng: { value: 0 }, uTint: { value: new THREE.Color() }, uGlare: { value: new THREE.Vector4() }, uSq: { value: 1 }, uSmoke: { value: 0 }, uLc: { value: new THREE.Color() }, uStreak: { value: 0 } },
     vertexShader: 'attribute vec2 aG; varying vec2 vG, vUv; void main(){ vG = aG; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */ `
-      uniform sampler2D tWorld; uniform vec2 uRes; uniform float uRain, uFlow, uDir, uAng, uStreak, uSq; uniform vec4 uWipe, uW[2], uGlare; uniform vec3 uTint, uLc; varying vec2 vG, vUv;
+      uniform sampler2D tWorld; uniform vec2 uRes; uniform float uRain, uFlow, uDir, uAng, uStreak, uSq, uSmoke; uniform vec4 uWipe, uW[2], uGlare; uniform vec3 uTint, uLc; varying vec2 vG, vUv;
       ${DROPS}
       // uWipe: seconds into the sweep, on, time for one way, whole cycle. uW: pivot x, y, blade length, how far in it starts
       float since(vec4 w, out float blade){ vec2 d = vG - w.xy; float r = length(d), a = atan(d.y, -d.x) ; blade = 0.; if (r < w.w || r > w.z || a < -.05 || a > 2.05) return 9.;
@@ -144,12 +144,16 @@ function glassMaterial({ side = false } = {}) {
         if (w.z > .01) { vec2 q = gl_FragCoord.xy / uRes; float bow = dot(w.xy, w.xy); vec2 o = -w.xy * vec2(.045, .075) * (.6 + bow); vec3 t = texture2D(tWorld, clamp(q + o, .002, .998)).rgb; t = min(t, vec3(6.));
           float rim = smoothstep(.55, 1.25, bow); col = t * (1.12 - .72 * rim) + uTint * (.05 + .22 * max(0., w.y)) ; col += uLc * smoothstep(.12, .02, length(w.xy - vec2(-.35, .45))) * .16; al = w.z * .94; }
         // light smeared by a hundred wipes: rings round the pivot that catch the lamp you are driving towards
-        vec2 gd = vG - uGlare.xy; float gl = exp(-dot(gd, gd) * 9.) * uGlare.z; float ring = gh(vec2(floor(length(vG - uW[0].xy) * 420.), 5.)); add += uLc * gl * (.018 + .05 * ring * ring) * (1. + uRain);
+        vec2 gd = vG - uGlare.xy; float gl = exp(-dot(gd, gd) * 9.) * uGlare.z; float ring = uSmoke > 0. ? 0. : gh(vec2(floor(length(vG - uW[0].xy) * 420.), 5.)); add += uLc * gl * (.018 + .05 * ring * ring) * (1. + uRain);
         // the lit dash, faint in the bottom of the screen
         add += uTint * .05 * smoothstep(.5, .0, vUv.y) * (1. - .5 * al);
         float edge = smoothstep(.5, .485, abs(vUv.x - .5)) * smoothstep(0., .03, vUv.y) * smoothstep(1., .985, vUv.y); // the painted border of the glass
         float frit = 1. - edge;
         vec3 c = col * al + add; al = max(al, frit * .92); c = mix(c, vec3(.004), frit * .92);
+        if (uSmoke > 0.) { // a motorcycle's screen: smoked towards its foot, and a second bubble whose shoulder catches the light
+          float k = uSmoke * (.3 + .7 * smoothstep(.85, .1, vUv.y)); c = c * (1. - k) + vec3(.006, .007, .01) * k; al = 1. - (1. - al) * (1. - k);
+          float a = abs(vUv.x - .5) * 2., g = pow(a / .56, 4.) + pow(max(0., (.8 - vUv.y) / .52), 4.), d = abs(g - 1.) / max(fwidth(g), 1e-4), inn = smoothstep(1.25, .75, g); vec3 sky = uTint * .55 + uLc * .07;
+          c += sky * (smoothstep(1.8, .2, d) * .42 + inn * smoothstep(.55, 1., vUv.y) * .1 + (1. - inn) * smoothstep(.6, 1., a) * .1) * smoothstep(.2, .6, vUv.y); }
         #ifndef SIDE
           for (int i = 0; i < 2; i++) { vec4 W = uW[i]; if (W.z < .01) continue; float A = uAng * 1.95; vec2 e = vec2(-cos(A), sin(A)), r = vG - W.xy; float t = dot(r, e), y = abs(dot(r, vec2(-e.y, e.x)));
             float arm = smoothstep(.009 - t * .006, .006 - t * .005, y) * step(0., t) * step(t, W.z * .62), bl = smoothstep(.0055, .0035, y) * step(W.w, t) * step(t, W.z), nut = smoothstep(.022, .018, length(r)); float k = max(max(arm, bl), nut);
@@ -209,11 +213,11 @@ export function createCockpit(renderer) {
   return {
     scene, camera, root, rear, SEATS,
     /** which seat, whose paint */
-    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
+    fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; for (const o of arms) o.geometry = cab.sleeve || armG; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uSmoke.value = cab.smoke || 0; gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
       bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D)); } },
     /** the lens in the driver's head: writes the world camera. look = where the road goes, in radians */
     look(cam, me, B, look, dt, { full = true, shake = 0, buzz = 0, first = false, t = 0 } = {}) {
-      const k = first ? 1 : 1 - Math.exp(-dt * 5), lat = clamp(B.lat / 26, -1.3, 1.3), lon = clamp(B.long / 30, -1.2, 0.7), bike = !!D.bike;
+      const k = first ? 1 : 1 - Math.exp(-dt * 5), lat = clamp(B.lat / 26, -1.3, 1.3), lon = clamp(B.long / 30, -1.2, 0.7), bike = !!D.bike; if (bike) look = 0.17 * Math.tanh(look / 0.17); // a rider looks through the bend with the eyes: both hands and the display stay in the picture
       const tx = full ? -lat * (bike ? 0.02 : 0.05) : 0, tz = full ? (lon < 0 ? lon * 0.075 : lon * 0.05) : 0, ty = full ? (lon < 0 ? lon * 0.018 : 0) - Math.abs(lat) * 0.008 + B.heave * 0.6 : 0;
       if (first) { head.x = tx; head.y = ty; head.z = tz; head.vx = head.vy = head.vz = 0; head.look = look; head.roll = 0; } else for (let n = 0, h = Math.min(dt, 0.05) / 2; n < 2; n++) { head.vx += (95 * (tx - head.x) - 13 * head.vx) * h; head.vy += (140 * (ty - head.y) - 15 * head.vy) * h; head.vz += (95 * (tz - head.z) - 13 * head.vz) * h; head.x += head.vx * h; head.y += head.vy * h; head.z += head.vz * h; }
       head.look += (look - head.look) * k; head.roll += ((full ? lat * 0.03 : 0) - head.roll) * k;

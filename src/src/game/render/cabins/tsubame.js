@@ -9,14 +9,33 @@ const { SOFT: CUP, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, LED, KNOB,
 const PIV = [0, 1.075, -0.44], RAKE = 0.41, V = (...a) => new THREE.Vector3(...a);
 const flat = (y = 0) => mat4(0, y, 0, -Math.PI / 2); // a plate that lies on the yoke: its x to the right, its y forward
 
-// ---------------------------------------------------------------- the glove: the shared hand, its wrist brought in behind the bar, and a hard shell on the knuckles
-function glove(m, M) {
-  const h = new Parts(); hand(h, new THREE.Matrix4());
+// ---------------------------------------------------------------- the rider: race leathers. The arm is an oval that runs from the wrist to the elbow; both the glove and the sleeve are cut from it, with the same panels
+const ANG = [...lin(58, 122, 7), 125.5, ...lin(136, 404, 19), 414.5], N = ANG.length, oval = () => ANG.map((d) => { const a = (d / 180) * Math.PI, c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.pow(Math.abs(c), 0.86), Math.sign(s) * Math.pow(Math.abs(s), 0.86), a]; });
+/** what a strip of the arm is made of: the pale panel on top between two thin lines in the bike's colour, black leather round the rest */
+const suit = (i) => (i < 6 ? S.SEAT : i === 6 || i === N - 1 ? STITCH : GLOVE);
+/** the sleeve, in the arm's own space: z = 0 at the wrist, 1 at the elbow, 1 across = D.arm. The first fifth is all a rider sees of it, so that is where the work is */
+function sleeve() {
+  const m = new Parts([0, 4, -0.6]), O = oval(), z = [0, 0.03, 0.045, ...lin(0.055, 0.125, 20), 0.14, ...lin(0.16, 0.3, 6), 0.5, 1];
+  const wide = curve([[0, 0.84], [0.05, 0.9], [0.15, 1.02], [0.35, 1.2], [1, 1.5]]), rib = (q) => ss(0.05, 0.062, q) * ss(0.13, 0.118, q);
+  m.loft(z.map((q) => O.map(([x, y, a]) => { const top = Math.max(0, Math.sin(a)), lace = Math.pow(1 - top, 0.4), // the pleats run round the outside and leave the panel alone
+    fold = 0.034 * rib(q) * lace * Math.cos(((q - 0.055) / 0.07) * Math.PI * 2 * 4.5) + 0.022 * ss(0.13, 0.17, q) * ss(0.4, 0.2, q) * Math.sin(q * 95 + Math.cos(a) * 2.2 + 1) * lace, pan = a < 2.2 || a > 7.2 ? 0.03 : 0;
+    const r = wide(q) * (1 + fold) + pan; return [x * r, y * r * 0.96, q]; })), (i) => (suit(i) === GLOVE ? S.SLEEVE : suit(i)), { loop: true, hard: 70, uv: (j, i) => [z[j] * 0.75, (i / N) * 0.27] });
+  // the gauntlet turns with the arm, not with the bar: a strap round the wrist, then leather that opens over the sleeve to a hem with a real thickness. Here in metres, k = one of them in the arm's own space
+  const R = 1 / 0.041, k = 1 / 0.747, ring = (d, x, y) => O.map((q) => [q[0] * x * R, q[1] * y * R, d * k]), skinUV = (d) => (j, i) => [d[j], (i / N) * 0.23];
+  { const d = lin(0.012, 0.058, 8), w = curve([[0.012, 0.0352], [0.022, 0.0372], [0.044, 0.0405], [0.058, 0.0418]]), h = curve([[0.012, 0.0325], [0.022, 0.0352], [0.044, 0.0388], [0.058, 0.0402]]); m.loft(d.map((q) => ring(q, w(q), h(q))), suit, { loop: true, hard: 70, uv: skinUV(d) }); }
+  m.loft([ring(0.0565, 0.0418, 0.0402), ring(0.057, 0.0434, 0.0418), ring(0.0585, 0.0442, 0.0426), ring(0.0605, 0.0436, 0.042), ring(0.0612, 0.042, 0.0404), ring(0.056, 0.036, 0.034)], RUBBER, { loop: true, hard: 70 });
+  m.loft([ring(-0.0125, 0.03, 0.028), ring(-0.014, 0.0345, 0.0318), ring(-0.013, 0.0357, 0.0331), ring(0.0145, 0.0372, 0.0349), ring(0.0155, 0.0368, 0.0344), ring(0.0155, 0.035, 0.0325)], RUBBER, { loop: true, hard: 50 });
+  { const T = new THREE.Matrix4().set(-R, 0, 0, 0, 0, 0, R, 0.0352 * R, 0, k, 0, 0.0005 * k, 0, 0, 0, 1); m.plate(on(T, 0, 0, 0.0014), rrect(0.034, 0.0165, 0.004, 3), 0.004, ARMOUR, { bevel: 0.0009 }); m.plate(on(T, 0, 0, 0.0018), rrect(0.022, 0.0028, 0.0012, 2), 0.001, STITCH, { bevel: 0.0003 }); } // the tab with its hard end
+  return m.build();
+}
+// ---- the glove: the shared hand, its wrist brought in behind the bar, a hard shell on the knuckles, and a gauntlet of its own that runs down the arm
+function glove(m, M, elbow) {
+  const h = new Parts(); hand(h, new THREE.Matrix4()); { const I = []; for (let i = 0; i < h.i.length; i += 3) if (h.s[h.i[i]] === GLOVE) I.push(h.i[i], h.i[i + 1], h.i[i + 2]); h.i = I; } // its short cuff makes room for the long one
   const shell = (y, z, a, b, c) => h.ball(0.049, y, z, a, b, c, ARMOUR, 12, 7); shell(0.004, 0.012, 0.0075, 0.036, 0.0145); for (let k = 0; k < 3; k++) h.tube([[0.0572, 0.026 - k * 0.0212, 0.003, 0.0016, 0.0016], [0.0572, 0.026 - k * 0.0212, 0.021, 0.0016, 0.0016]], RUBBER, 2, 5);
-  h.tube([[0.074, -0.098, 0.086, 0.0305, 0.035], [0.083, -0.113, 0.098, 0.0325, 0.0365], [0.094, -0.133, 0.114, 0.0335, 0.0375], [0.096, -0.137, 0.117, 0.028, 0.032]], GLOVE, 7, 22, 0.9); // the long cuff goes over the sleeve
-  h.tube([[0.0885, -0.123, 0.1062, 0.0338, 0.0378], [0.0915, -0.1285, 0.1105, 0.0342, 0.0382]], STITCH, 2, 22, 0.9);
   const k = 0.92; for (let i = 0; i < h.c; i++) { const z = h.p[i * 3 + 2], d = z - 0.02; if (d <= 0) continue; h.p[i * 3 + 1] += k * d; h.n[i * 3 + 2] -= k * h.n[i * 3 + 1]; const l = Math.hypot(h.n[i * 3], h.n[i * 3 + 1], h.n[i * 3 + 2]) || 1; for (let j = 0; j < 3; j++) h.n[i * 3 + j] /= l; }
-  m.join(h, M); return V(0.088, -0.12 + k * 0.083, 0.103).applyMatrix4(M);
+  m.join(h, M); const W = V(0.088, -0.12 + k * 0.083, 0.103).applyMatrix4(M), A = V(0.054, -0.044 + k * 0.032, 0.052).applyMatrix4(M), out = elbow.clone().sub(W).normalize(), Q = (p, q, r) => [p.x, p.y, p.z, q, r];
+  m.sweep([Q(A, 0.026, 0.0235), Q(A.clone().lerp(W, 0.45), 0.0312, 0.0275), Q(W.clone().addScaledVector(out, -0.012), 0.0322, 0.0292), Q(W.clone().addScaledVector(out, 0.008), 0.031, 0.028)], oval().map(([x, y]) => [x, y]), GLOVE, { n: 8, up: [0, 1, 0], cap: 0, hard: 70 }); // it ends inside the strap, which belongs to the arm (sleeve above)
+  return W;
 }
 
 function build(D) {
@@ -65,29 +84,29 @@ function build(D) {
       t.tube([[...at(-0.012, 0.092, 0.006), 0.0042, 0.0042], [...at(-0.016, 0.15, -0.012), 0.004, 0.004], [s * 0.085, -0.055, -0.056, 0.004, 0.004], [s * 0.058, -0.16, -0.056, 0.004, 0.004]], RUBBER, 14, 7); }
     // the bow that keeps another bike's bar out of the lever
     t.sweep([[-0.0, -0.085, 0.001], [0.001, -0.1, -0.02], [0.004, -0.1, -0.05], [0.006, -0.082, -0.077], [0.007, -0.05, -0.083]].map((p) => [...at(...p), 1]), fillet([[-0.0032, -0.0075], [0.0032, -0.0075], [0.0032, 0.0075], [-0.0032, 0.0075]], 0.0024, 2), CARBON, { n: 16, up: up.toArray(), cap: 0.002 });
-    wrists.push(glove(t, M)); elbows.push(V(s * 0.53, 0.85, 0.44));
+    const E = V(s * 0.53, 0.85, 0.44); elbows.push(E); wrists.push(glove(t, M, E.clone().sub(V(...PIV))));
   }
   const inStem = mat4(0, 0, 0, RAKE).invert(); w.join(t, inStem); for (const q of wrists) q.applyMatrix4(inStem);
 
   // ================================================================ what stands still
   // ---- the screen: a horseshoe on the nose, a second bubble rising out of the middle
   const k0 = 1.4, sn = (a) => Math.sin(a * k0) / Math.sin(k0), cs = (a) => (1 - Math.cos(a * k0)) / (1 - Math.cos(k0)), dome = (a) => Math.exp(-((a / 0.4) ** 4));
-  const foot = (a) => [0.178 * sn(a), 1.004 - 0.034 * a * a, -0.845 + 0.29 * cs(a)], rim = (a) => [0.212 * sn(a), 1.222 - 0.15 * Math.pow(cs(a), 1.7) + 0.036 * dome(a), -0.63 + 0.05 * cs(a) - 0.012 * dome(a)];
+  const foot = (a) => [0.198 * sn(a), 1.004 - 0.042 * a * a, -0.845 + 0.29 * cs(a)], rim = (a) => [0.212 * sn(a), 1.222 - 0.15 * Math.pow(cs(a), 1.7) + 0.036 * dome(a), -0.63 + 0.05 * cs(a) - 0.012 * dome(a)];
   const glassAt = (a, v) => { const p = foot(a), q = rim(a), b = Math.sin(Math.PI * v), d = dome(a) * ss(0.12, 0.6, v); return [mix(p[0], q[0], v) * (1 + 0.05 * b), mix(p[1], q[1], v) + 0.028 * b + 0.006 * d * b, mix(p[2], q[2], v) - 0.02 * b * (1 - a * a)]; };
   const screen = pane((u, v) => glassAt(u * 2 - 1, v), (u, v) => [(u * 2 - 1) * 0.24, v * 0.34], 33, 11); { const q = screen.attributes.uv.array; for (let i = 0; i < q.length; i += 2) { q[i] = 0.03 + q[i] * 0.94; q[i + 1] = 0.04 + q[i + 1] * 0.93; } } // no painted border: the edge is cut and polished
   const edgeAt = (a, v) => { const p = glassAt(a, v), n = V(p[0], p[1] - 0.9, p[2] + 0.45).normalize(); return { p, n: n.toArray() }; }, skinOf = (v) => lin(-1, 1, 45).map((a) => edgeAt(a, v));
-  m.piping([...lin(0.06, 0.9, 6).map((v) => edgeAt(-1, v)), ...skinOf(1), ...lin(0.9, 0.06, 6).map((v) => edgeAt(1, v))], 0.0019, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
+  m.piping([...lin(0.06, 0.9, 6).map((v) => edgeAt(-1, v)), ...skinOf(1), ...lin(0.9, 0.06, 6).map((v) => edgeAt(1, v))], 0.0025, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
   for (const a of [-0.86, -0.5, 0.5, 0.86]) { const p = glassAt(a, 0.09), n = V(p[0], 0.05, p[2] + 0.45).normalize(); m.turn(mat4(p[0], p[1], p[2], 0, Math.atan2(-n.x, -n.z)), [[0.007, -0.001], [0.007, 0.0012], [0.005, 0.0028], [0.0001, 0.0028]], DARK, { seg: 12 }); }
 
   // ---- inside the fairing: a carbon panel down each side, the painted shoulder outside it, one lip between them
-  const T = lin(0, 1, 20), sideLip = spline([[0.02, 1.012, -0.842], [0.1, 1.007, -0.812], [0.158, 0.994, -0.72], [0.19, 0.972, -0.61], [0.2, 0.93, -0.5], [0.2, 0.86, -0.38], [0.19, 0.78, -0.24]]), deep = spline([[0.02, 1.004, -0.8], [0.06, 1.0, -0.76], [0.1, 0.985, -0.69], [0.14, 0.95, -0.6], [0.152, 0.89, -0.5], [0.154, 0.81, -0.38], [0.14, 0.74, -0.24]]), out = spline([[0.02, 0.985, -0.88], [0.128, 0.972, -0.858], [0.205, 0.955, -0.74], [0.243, 0.915, -0.61], [0.258, 0.85, -0.5], [0.262, 0.76, -0.38], [0.25, 0.68, -0.24]]);
+  const T = lin(0, 1, 20), sideLip = spline([[0.02, 1.012, -0.842], [0.112, 1.016, -0.808], [0.182, 1.024, -0.71], [0.224, 1.02, -0.612], [0.23, 0.968, -0.52], [0.222, 0.88, -0.4], [0.205, 0.79, -0.24]]), deep = spline([[0.02, 1.004, -0.8], [0.06, 1.0, -0.76], [0.1, 0.985, -0.69], [0.14, 0.95, -0.6], [0.152, 0.89, -0.5], [0.154, 0.81, -0.38], [0.14, 0.74, -0.24]]), out = spline([[0.02, 0.985, -0.88], [0.14, 0.976, -0.862], [0.234, 0.966, -0.745], [0.286, 0.936, -0.62], [0.302, 0.87, -0.5], [0.3, 0.77, -0.38], [0.28, 0.68, -0.24]]);
   for (const s of [1, -1]) { const X = (p) => [s * p[0], p[1], p[2]];
     m.loft(T.map((q) => { const a = X(sideLip(q)), b = X(deep(q)); return lin(0, 1, 6).map((k) => [mix(a[0], b[0], k), mix(a[1], b[1], k) - 0.018 * Math.sin(Math.PI * k), mix(a[2], b[2], k)]); }), CARBON);
     m.loft(T.map((q) => { const a = X(sideLip(q)), b = X(out(q)); return lin(0, 1, 7).map((k) => [mix(a[0], b[0], k) + s * 0.014 * Math.sin(Math.PI * k), mix(a[1], b[1], k) + 0.014 * Math.sin(Math.PI * k), mix(a[2], b[2], k)]); }), BODY, { hard: 80 });
     m.piping(T.map((q) => ({ p: X(sideLip(q)), n: [0, 1, 0] })), 0.0034, DARK, 6);
     for (const q of [0.34, 0.54]) { const a = X(sideLip(q)), b = X(deep(q)); m.bolt(mat4(mix(a[0], b[0], 0.3), mix(a[1], b[1], 0.3) - 0.0135, mix(a[2], b[2], 0.3), -Math.PI / 2 + 0.2, 0, s * 0.35), 0.0042, METAL); }
     // the mirror: a small wing on a flat stalk, on the shoulder
-    m.sweep([[s * 0.196, 0.975, -0.69, 1.5, 1.2], [s * 0.245, 1.04, -0.672, 1.1, 1], [s * 0.3, 1.1, -0.642, 0.95, 0.95], [s * 0.345, 1.128, -0.616, 1, 1]], fillet([[-0.0125, -0.003], [0.0125, -0.0048], [0.0125, 0.0048], [-0.0125, 0.003]], 0.0028, 2), DARK, { n: 12, up: [0, 0, 1] });
+    m.sweep([[s * 0.226, 0.985, -0.705, 2.1, 2.2], [s * 0.262, 1.045, -0.684, 1.6, 1.7], [s * 0.302, 1.094, -0.655, 1.35, 1.5], [s * 0.35, 1.122, -0.626, 1.3, 1.5]], fillet([[-0.0125, -0.003], [0.0125, -0.0048], [0.0125, 0.0048], [-0.0125, 0.003]], 0.0028, 2), DARK, { n: 12, up: [0, 0, 1] });
     const o = fillet([[-0.068, -0.02], [0.05, -0.034], [0.088, -0.012], [0.082, 0.02], [0.045, 0.033], [-0.056, 0.027]], 0.012, 4).map(([x, y]) => [s * x, y]); if (s < 0) o.reverse(); const Q = mat4(s * 0.396, 1.142, -0.6, -0.12, -s * 0.2, s * 0.05), ring = (k, z, up = 0) => o.map(([x, y]) => [x * k + s * 0.012 * (1 - k), y * k + up, z]);
     m.loft([ring(1, 0), ring(1.05, -0.0015), ring(1.085, -0.006), ring(1.075, -0.014), ring(0.98, -0.027, 0.001), ring(0.8, -0.04, 0.003), ring(0.52, -0.05, 0.004), ring(0.02, -0.054, 0.004)], BODY, { loop: true, M: Q, hard: 80 }); m.bezel(on(Q, 0, 0, 0.0002), o, 0.0045, 0.004, DARK, { lip: 0.0022, bevel: 0.0009 });
     { const st = mir.p.length / 3, g = o.map(([x, y]) => [x * 0.94 + s * 0.0004, y * 0.88]), uv = s > 0 ? [0.56, 0.1, 0.96, 0.9] : [0.04, 0.1, 0.44, 0.9], v = V(); for (const [x, y] of [[s * 0.008, 0], ...g]) { v.set(x, y, -0.0015).applyMatrix4(Q); mir.p.push(v.x, v.y, v.z); mir.u.push(mix(uv[0], uv[2], (x + 0.09) / 0.18), mix(uv[1], uv[3], (y + 0.036) / 0.072)); } for (let i = 0; i < g.length; i++) mir.i.push(st, st + 1 + i, st + 1 + ((i + 1) % g.length)); }
@@ -108,12 +127,12 @@ function build(D) {
   for (const s of [1, -1]) { // the pad: a raised skin with an edge, not a sticker
     const P = (z, a) => tank(z, s * a), n = (z, a) => { const p = P(z, a), q = P(z + 0.004, a), r = P(z, a + 0.02), u = V(q[0] - p[0], q[1] - p[1], q[2] - p[2]), v = V(r[0] - p[0], r[1] - p[1], r[2] - p[2]), k = u.cross(v).normalize(); return k.y < 0 ? k.negate() : k; }, lift = (z, a, h) => { const p = P(z, a), k = n(z, a); return [p[0] + k.x * h, p[1] + k.y * h, p[2] + k.z * h]; };
     m.loft(lin(-0.318, 0.12, 16).map((z) => { const a0 = 0.45 + 0.24 * ss(-0.18, -0.32, z), a1 = 1.38 - 0.12 * ss(-0.2, -0.3, z); return [lift(z, a0 - 0.02, 0.0006), lift(z, a0, 0.003), ...lin(a0 + 0.05, a1 - 0.05, 7).map((a) => lift(z, a, 0.0034)), lift(z, a1, 0.003), lift(z, a1 + 0.02, 0.0006)]; }), SKIN, { hard: 60 });
-m.loft(lin(-0.322, 0.12, 20).map((z) => { const c = 0.45 + 0.24 * ss(-0.18, -0.32, z) - 0.085, w = 0.0105 * ss(-0.33, -0.27, z) + 0.002; return [lift(z, c - w - 0.005, 0.0006), lift(z, c - w, 0.0022), lift(z, c + w, 0.0022), lift(z, c + w + 0.005, 0.0006)]; }), STITCH, { hard: 60 }); // one line in the bike's colour beside it
+m.loft(lin(-0.24, 0.12, 20).map((z) => { const c = 0.45 + 0.24 * ss(-0.18, -0.32, z) - 0.085, w = 0.0095 * ss(-0.24, -0.17, z) + 0.0008; return [lift(z, c - w - 0.005, 0.0006), lift(z, c - w, 0.0022), lift(z, c + w, 0.0022), lift(z, c + w + 0.005, 0.0006)]; }), STITCH, { hard: 60 }); // one line in the bike's colour beside it
   }
   { const z = -0.148, C = mat4(0, high(z) + 0.0095, z, -Math.PI / 2 - 0.2); m.turn(C, [[0.036, -0.008], [0.036, 0.001], [0.0345, 0.0024], [0.0285, 0.0024], [0.0278, 0.0012, DARK], [0.0268, 0.0012, DARK], [0.0262, 0.0045, DARK], [0.025, 0.0056, DARK], [0.0168, 0.0056, DARK], [0.016, 0.0044, METAL], [0.0001, 0.0044, METAL]], METAL, { seg: 36 }); for (let k = 0; k < 6; k++) m.bolt(on(C, Math.cos(k * 1.047 + 0.5) * 0.0316, Math.sin(k * 1.047 + 0.5) * 0.0316, 0.0023), 0.0021, DARK); m.plate(on(C, 0, 0, 0.0066), rrect(0.024, 0.0075, 0.003, 3), 0.003, METAL, { bevel: 0.0008 }); }
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [screen], wipers: null, dash: [0, 1.16, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, slope: 0.34 };
+  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [screen], smoke: 0.55, wipers: null, dash: [0, 1.16, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.34 };
 }
 
 // ---------------------------------------------------------------- the display: 1024 x 512 of picture on a canvas half as high. Speed first, then the gear, the revs across the top
@@ -140,6 +159,6 @@ function face({ g, T, F, hot, clamp }, d) {
 export default {
   look: (p) => { const line = p.line || '#8ff2ff', dim = (c, k) => new THREE.Color(c).multiplyScalar(k); return { dash: '#d6e4ff', thread: '#8d939e',
     slots: { [CUP]: ['#b5772a', 0.6, 0.18, FEEL.PLAIN], [METAL]: ['#7d8188', 0.95, 0.3, FEEL.BRUSHED], [GOLD]: ['#b98a3c', 1, 0.24, FEEL.PLAIN], [EDGE]: ['#8692a2', 1, 0.2, FEEL.PLAIN], [CARBON]: ['#292b31', 0.7, 0.18, FEEL.WEAVE], [DARK]: ['#1f2025', 0.6, 0.36, FEEL.PLAIN], [HOT]: ['#c4161c', 0.6, 0.3, FEEL.PLAIN], [SKIN]: ['#1b1c20', 0.3, 0.7, FEEL.LEATHER],
-      [GLOVE]: ['#2a2b31', 0.32, 0.55, FEEL.LEATHER], [S.SLEEVE]: ['#25262c', 0.34, 0.52, FEEL.PLAIN], [ARMOUR]: ['#3a3d45', 0.8, 0.24, FEEL.PLAIN], [STITCH]: [dim(line, 0.62), 0.2, 0.6, 0], [ACCENT]: [dim(line, 0.6), 0.9, 0.26, 0], [LED]: [line, 0, 1, 0, 0.7] } }; },
+      [GLOVE]: ['#2a2b31', 0.32, 0.55, FEEL.LEATHER], [S.SLEEVE]: ['#26272d', 0.34, 0.55, FEEL.LEATHER], [S.SEAT]: ['#77787e', 0.3, 0.5, FEEL.LEATHER], [ARMOUR]: ['#3a3d45', 0.8, 0.24, FEEL.PLAIN], [STITCH]: [dim(line, 0.62), 0.2, 0.6, 0], [ACCENT]: [dim(line, 0.6), 0.9, 0.26, 0], [LED]: [line, 0, 1, 0, 0.7] } }; },
   build, face,
 };
