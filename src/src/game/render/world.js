@@ -69,6 +69,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // The menu shows one car. All the others are made a little at a time behind it (stock, below), and whoever drives off sooner gets the rest at once: update
   // never draws a street with one of them missing. Each entry is called with the milliseconds it may take, and says true when it is done
   const later = [], sliced = (work) => (ms) => { const t0 = performance.now(); do if (work.next().done) return true; while (performance.now() - t0 < ms); return false; }, all = (f) => () => { f(); return true; };
+  /** the form of your car that a crash folds, cut while you stand in the garage. True when it is there */
+  const wreck = (ms = Infinity) => { const d = !lite && !isPhone() && me?.damage; if (!d) return true; const t0 = performance.now(); while (!d.cut) { d.prepare(false); if (performance.now() - t0 >= ms) break; } return d.cut; };
   const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (later[0](ms)) later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
   // the three of them, each in the car that belongs beside yours (racers.js). A car of another class picked in the garage changes theirs, a little at a time
   const rivals = []; let swap = false;
@@ -548,8 +550,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },
     /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need). The seat first: its shaders take longest.
      *  Call the first with the milliseconds it may take until it says true, then the next */
-    all: () => makeLater(),
-    stock: () => [sharpen, all(inside), makeLater, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
+    all: () => makeLater(), wreck,
+    stock: () => [sharpen, all(inside), makeLater, wreck, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     sharpen,
     spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
