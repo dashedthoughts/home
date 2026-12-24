@@ -8,6 +8,7 @@ import { TIMES, WEATHER } from './config.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), cap = (n) => n[0] + n.slice(1).toLowerCase();
 const TABS = [['camera', 'Camera'], ['focus', 'Focus'], ['light', 'Light'], ['sky', 'Sky'], ['look', 'Look'], ['frame', 'Frame']];
+let told = false; // how it works, once a visit
 const metresOf = (z) => (z < 10 ? `${z.toFixed(1)} m` : z < 150 ? `${Math.round(z)} m` : 'Far');
 
 function Slide({ label, value, min, max, step, show, onChange, wide }) {
@@ -25,9 +26,9 @@ export default function Photo({ game, garage, touch, calm, onClose }) {
     setPh(p); const off = p.on(again), fit = () => setSize([window.innerWidth, window.innerHeight]); fit(); window.addEventListener('resize', fit);
     return () => { off(); window.removeEventListener('resize', fit); clearTimeout(noteT.current); p.close(); if (link.current) URL.revokeObjectURL(link.current); };
   }, [game, garage, again]);
-  useEffect(() => { if (ph) pad.current?.focus({ preventScroll: true }); }, [ph]);
-
   const say = useCallback((t, ms = 2200) => { clearTimeout(noteT.current); setNote(t); noteT.current = setTimeout(() => setNote(''), ms); }, []);
+  useEffect(() => { if (!ph) return; pad.current?.focus({ preventScroll: true }); if (!told) { told = true; say(touch ? 'Drag to go round, pinch to come closer, tap to focus' : 'Drag to go round, scroll to come closer, click to focus', 4200); } }, [ph, say, touch]);
+
   const shoot = useCallback(async () => {
     const { ph: p, sign: word } = live.current; if (!p) return; p.sound(); setBlink((n) => n + 1);
     await new Promise((r) => { setTimeout(r, 60); }); // the blink is on the screen before the big picture is made
