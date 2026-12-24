@@ -17,7 +17,7 @@ export const placeName = (id) => MAPS[id].name.replace(/ (Night )?Loop$/, '');
 /** a district as people say it: Daikoku PA, not Daikoku Pa */
 export const district = (n) => placeWord(n).replace(/^the /, 'The ');
 const speed = (v, metric) => `${Math.round(v * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}`;
-const GLYPH = { drift: 'M-8 7C-8-1-1-3 1-6M-1 8C-1 2 5 1 7-3M4-5l4 1-1 4', camera: 'M-8 5A9 9 0 1 1 8 5M0 3L5-3', garage: 'M-8 7V-2L0-7l8 5V7M-4 7V1H4V7', file: 'M-7-5H7V5H-7ZM-7-5L0 1L7-5', photo: 'M-8-3H-4L-2-6H2L4-3H8V7H-8ZM0-1a3 3 0 1 0 .1 0', race: 'M-7 8V-7H7V8M-7-2H7M-3.5-7V-2M0-7V-2M3.5-7V-2' };
+const GLYPH = { drift: 'M-8 7C-8-1-1-3 1-6M-1 8C-1 2 5 1 7-3M4-5l4 1-1 4', camera: 'M-8 5A9 9 0 1 1 8 5M0 3L5-3', garage: 'M-8 7V-2L0-7l8 5V7M-4 7V1H4V7', file: 'M-7-5H7V5H-7ZM-7-5L0 1L7-5', photo: 'M-8-3H-4L-2-6H2L4-3H8V7H-8ZM0-1a3 3 0 1 0 .1 0', race: 'M-7 8V-7H7V8M-7-2H7M-3.5-7V-2M0-7V-2M3.5-7V-2', safe: 'M-9 1L0-7L9 1M0 3a2 2 0 1 0 .1 0' };
 export const Mark = ({ kind, at, r = 1, ...p }) => <g className={`rl-mark rl-mark--${kind}`} transform={`translate(${at[0].toFixed(0)} ${at[1].toFixed(0)}) scale(${r})`} {...p}><circle r="15" /><path d={GLYPH[kind]} /></g>;
 
 const Glyph = ({ kind }) => <svg className={`rl-map rl-mark rl-mark--${kind}`} viewBox="-17 -17 34 34" aria-hidden="true"><circle r="15" /><path d={GLYPH[kind]} /></svg>;
@@ -50,7 +50,7 @@ export const MiniMap = forwardRef(function MiniMap({ map, touch }, ref) {
       cops.current?.tick(t); const p = spot(t.pi, t.s, t.x), h = p[2] * RAD; if (w.a == null) w.a = h; w.a += ((h - w.a + 540) % 360 + 360) % 360 - 180; // the short way round, so it never spins
       e.world.style.transition = w.jump > 0 ? 'none' : ''; if (w.jump > 0) w.jump--;
       e.world.style.transform = `rotate(${(-w.a).toFixed(2)}deg) translate(${(-p[0]).toFixed(1)}px, ${(-p[1]).toFixed(1)}px)`;
-      SPOTS.forEach((s, i) => { const n = e[`s${i}`], near = Math.hypot(s.at[0] - p[0], s.at[1] - p[1]) < 460; if (w[`s${i}`] !== near) { w[`s${i}`] = near; n.style.display = near ? '' : 'none'; } if (near) n.setAttribute('transform', `translate(${s.at[0].toFixed(0)} ${s.at[1].toFixed(0)}) rotate(${w.a.toFixed(0)}) scale(2)`); });
+      const den = t.police?.heat > 0 && t.police.den; SPOTS.forEach((s, i) => { const n = e[`s${i}`], far = Math.hypot(s.at[0] - p[0], s.at[1] - p[1]), way = den && s.kind === 'safe' && s.id === den.id, near = far < 460 || way, k = way && far > 225 ? 225 / far : 1; /* the way to a safe house stays on the edge of the glass */ if (w[`s${i}`] !== near) { w[`s${i}`] = near; n.style.display = near ? '' : 'none'; } if (near) n.setAttribute('transform', `translate(${(p[0] + (s.at[0] - p[0]) * k).toFixed(0)} ${(p[1] + (s.at[1] - p[1]) * k).toFixed(0)}) rotate(${w.a.toFixed(0)}) scale(${way ? 2.6 : 2})`); });
       const k = t.rivals[0], q = k && spot(0, k.s, k.x); e.rival.style.display = k ? '' : 'none'; if (k) { e.rival.setAttribute('cx', q[0].toFixed(0)); e.rival.setAttribute('cy', q[1].toFixed(0)); }
       if (w.f !== t.files) { w.f = t.files; A.FILES.forEach((_, i) => { e[`f${i}`].style.display = t.found.includes(i) ? 'none' : ''; }); }
     },
@@ -135,26 +135,6 @@ export function WorldMap({ you, duel, pick: first, diary, files, metric, go, onG
 /** a start in the engine's terms: s counted the way the car faces */
 export const startOf = (p) => (p ? { map: p.map, s: p.flip ? art(p.map).L - p.s : p.s, flip: !!p.flip } : null);
 export const pickOf = (st) => (st && MAPS[st.map] ? { map: st.map, s: st.flip ? art(st.map).L - st.s : st.s, flip: !!st.flip } : null);
-
-// ---------------------------------------------------------------- the lookout: walk round the car and take a picture
-export function Photo({ engine, onClose }) {
-  const v = useRef({ az: 2.5, el: 0.12, dist: 8 }), drag = useRef(new Map()), [got, setGot] = useState(false), btn = useRef(null);
-  const look = useCallback(() => { const p = v.current; p.el = Math.min(1.1, Math.max(-0.02, p.el)); p.dist = Math.min(22, Math.max(4, p.dist)); engine()?.photo(p); }, [engine]);
-  const save = useCallback(async () => { const b = await engine()?.picture(); if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = `redline-${Date.now()}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); setGot(true); setTimeout(() => setGot(false), 1600); }, [engine]);
-  useEffect(() => {
-    look(); btn.current?.focus({ preventScroll: true });
-    const k = (e) => { const p = v.current, s = { ArrowLeft: ['az', -0.08], ArrowRight: ['az', 0.08], ArrowUp: ['el', 0.05], ArrowDown: ['el', -0.05], '+': ['dist', -0.6], '=': ['dist', -0.6], '-': ['dist', 0.6] }[e.key]; if (s) { p[s[0]] += s[1]; look(); e.preventDefault(); } };
-    window.addEventListener('keydown', k); return () => { window.removeEventListener('keydown', k); engine()?.photo(null); };
-  }, [engine, look]);
-  const move = (e) => { const D = drag.current, was = D.get(e.pointerId); if (!was) return; const p = v.current, other = [...D].find(([id]) => id !== e.pointerId)?.[1]; if (other) { const a = Math.hypot(was.x - other.x, was.y - other.y), b = Math.hypot(e.clientX - other.x, e.clientY - other.y); p.dist *= a / Math.max(20, b); } else { p.az -= (e.clientX - was.x) * 0.006; p.el += (e.clientY - was.y) * 0.004; } D.set(e.pointerId, { x: e.clientX, y: e.clientY }); look(); };
-  const off = (e) => drag.current.delete(e.pointerId);
-  return (
-    <div className="rl-photo" role="dialog" aria-modal="true" aria-label="Photo">
-      <div className="rl-photo__pad" onPointerDown={(e) => { drag.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerMove={move} onPointerUp={off} onPointerCancel={off} onWheel={(e) => { v.current.dist *= e.deltaY > 0 ? 1.08 : 0.93; look(); }} />
-      <footer><p>{got ? 'Saved' : 'Drag to look around. Scroll or pinch to move closer'}</p><button ref={btn} type="button" className="rl-btn rl-btn--go" onClick={save}>Save photo</button><button type="button" className="rl-btn" onClick={onClose}>Drive on</button></footer>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------- what happens on the road, as one line each
 export function roamNews(e, say, { metric, chased }) {

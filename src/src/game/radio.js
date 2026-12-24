@@ -32,6 +32,7 @@ export const RADIO = {
   search: ['Check the side roads.', 'Look in the alleys. Look under the bridges.', 'It has to be somewhere in {place}.'],
   found: ['There.', 'Found them. {place}.', '{colour} {car}, moving. Go.'],
   gone: ['Call it off. They are gone.', 'Back to the station. Nobody say a word.', 'We will see that car tomorrow. We always do.'],
+  safeSeen: ['I can see you turning in. Nice shutter.', 'They are trying a door. It is not opening.', 'Somebody has a garage here. Watch the shutters.'],
   bored: ['Let them go. I have seen bicycles go faster.', 'This one is only going home. So am I.', 'Call it off. My tea is getting cold.'],
   tired: ['That is enough damage for one night. Everybody back.', 'Call it off. I am not writing up another car.'],
   bust: ['Engine off. Hands where I can see them.', 'That is it. Stay there.'],
@@ -43,7 +44,9 @@ export const POLICE_WORDS = {
   boxed: 'Boxed in. Get moving', out: 'Boost to break out', flat: 'Tyres gone', takedown: 'Takedown', wrecked: 'They crashed', block: 'Road block',
   heat1: ['Police behind you', 'Break their sight, then lie low'], heat2: ['Heat 2', 'They work in pairs now'], heat3: ['Heat 3', 'Fast cars. Moving road blocks'],
   heat4: ['Heat 4', 'Spikes, heavy trucks, a helicopter'], heat5: ['Heat 5', 'Captain Arakawa wants you herself'],
-  escaped: ['You lost them', '{n} bounty is yours'], busted: ['Busted', '{n} bounty gone'], bored: ['They gave up on you', '{n} bounty is yours'],
+  escaped: ['You lost them', '{n} bounty is yours'], bored: ['They gave up on you', '{n} bounty is yours'],
+  safeIn: ['Hidden', '{n} bounty banked. Car mended'], safeRest: ['Car mended', 'Good as new'], safeShutSeen: ['The shutter stays shut', 'They saw you turn in'], safeShutUsed: ['Shut for now', 'Try the next one'],
+  safeWay: ['{n} m on the left', '{n} m', '{n} m on the right'], safeWait: 'Opens in {t}', safeShake: 'Shake them first', banked: 'Banked',
   sign: ['Gap on the left', 'Gap in the middle', 'Gap on the right'], behind: '{n} m',
   flag: 'They were still behind you at the line. {n} of that bounty came with you.', slipped: 'You parked where they could not see you. {n} of that bounty is from the last chase.', kept: 'You stopped with the police still on you. They kept {n} bounty.',
 };

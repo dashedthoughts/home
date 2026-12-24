@@ -13,6 +13,8 @@
 // Extra to what build.js asks of a piece:  run [left, right] metres of grass before the wall, sand [left, right] = it is gravel.
 import { S, C, RAD, sample } from './build.js';
 
+const PIT_S = 150; // where the car stands in the menu: this far down the pit lane
+
 const zone = (name, jp, color, o = {}) => ({ name, jp, color, lamp: '#eef2ff', wall: 'none', env: [0.55, 22], gap: 0, ...o });
 const DISTRICTS = {
   grid: zone('MAIN STRAIGHT', 'メインストレート', '#ff4d6d', { env: [1, 16] }),
@@ -99,6 +101,7 @@ export default {
     const corners = [];
     for (const p of main.pieces) if (p.R && p.name) corners.push({ s: p.s0 + p.ease * 0.5, end: p.s1, mid: (p.s0 + p.s1) / 2, dir: Math.sign(p.deg), R: p.R, deg: Math.abs(p.deg), level: p.R < 45 ? 3 : p.R < 80 ? 2 : 1, name: p.name, call: true });
 
+    const lane = P(PIT_S); sample(main, PIT_S, o); Object.assign(lane, P(PIT_S, o.wr + o.gr + 0.55 + 6.75)); // the middle of the pit lane (render/suzuka/marks.js)
     const grid = P(L - 31.5, -2.6); // third row, on the left: far enough back that the start sign is not mirrored in the floor
     return {
       ZONES: [{ id: 'ess', name: 'S CURVES', from: at.s1.s0 - 20, to: at.s4.s1 }, { id: 'hairpin', name: 'HAIRPIN', from: at.hairpin.s0 - 30, to: at.hairpin.s1 + 30 }],
@@ -114,7 +117,7 @@ export default {
       ],
       waterPoly: [[1560, -900], [1500, -300], [1330, 160], [1120, 560], [980, 980], [900, 1700], [3000, 1700], [3000, -900]],
       GROUND: { y: -0.3, cut: -99, box: [880, -920, 2140, 2640] },
-      LOOKOUT: { x: grid.x, z: grid.z, y: grid.y, h: grid.h - 0.12, g: grid.g, finish: { me: [2.6, 9], second: [-2.4, 11.5], first: [-2.8, 14.5], rest: [[9.4, 3.4], [9, 0.8], [6, -1.8]] } },
+      LOOKOUT: { x: grid.x, z: grid.z, y: grid.y, h: grid.h - 0.12, g: grid.g, stage: { x: lane.x, y: lane.y + 0.045, z: lane.z, h: lane.h, g: lane.g, stand: [0.6, 0, 0.13], floor: [12.4, 60] }, finish: { me: [2.6, 9], second: [-2.4, 11.5], first: [-2.8, 14.5], rest: [[9.4, 3.4], [9, 0.8], [6, -1.8]] } },
       LABELS: [['Turn 1', 570, 370, 'end'], ['S curves', 50, 590, 'end'], ['Degner', -620, 330, 'middle'], ['Hairpin', -650, -330, 'middle'], ['Spoon', -1500, -420, 'middle'], ['130R', -630, -40, 'start'], ['Chicane', -290, -200, 'middle']],
       SCENE: { circuit: true, title: 'SUZUKA NIGHT RACE', cross: CROSS, wheel: { x: 330, z: 150, r: 26 }, pit: { from: L - 230, to: L + 330 }, stand: { from: L - 210, to: L + 420 } },
     };
