@@ -1,0 +1,14 @@
+// Tokyo in two parts (render/place.js): the garage opens on the first, the streets come with the drive. Built without a picture.   node test/halves.test.mjs
+import assert from 'node:assert/strict';
+const ink = () => new Proxy({ measureText: (s) => ({ width: s.length * 50 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
+globalThis.document = { createElement: () => ({ getContext: ink, width: 0, height: 0 }) }; globalThis.window = globalThis; globalThis.location ||= { hostname: 'x' };
+const C = await import('../src/game/track/circuit.js'), { createPlace } = await import('../src/game/render/place.js'), say = (t) => console.log('ok  ' + t);
+C.useMap('tokyo'); // a few signs are drawn by lot, so two towns are never the same to the last corner: as many things, and as much of them
+const drawn = (P) => { const l = []; const go = (o) => { if (!o.visible && (o === P.rest || o === P.old)) return; if (o.geometry) l.push(o.isInstancedMesh ? `${o.count}` : `${(o.geometry.index || o.geometry.attributes.position).count}`); o.children.forEach(go); }; go(P.root); return l.sort(); };
+const same = (a, b) => { const n = (l) => l.reduce((q, v) => q + +v, 0); assert.equal(a.length, b.length); assert.ok(Math.abs(n(a) / n(b) - 1) < 0.01, `${n(a)} ${n(b)}`); };
+const one = createPlace('tokyo', false).now(), all = drawn(one); one.whole(true, true); assert.deepEqual(drawn(one), all); assert.equal(one.half, false); one.free();
+const P = createPlace('tokyo', false); while (!P.some(50, true)); assert.ok(P.half && !P.made); const first = drawn(P); assert.ok(first.length > 40 && first.length < all.length / 2); assert.ok(P.beacons && P.city.air && !P.signsAt); say(`the garage opens on ${first.length} things of ${all.length}`);
+P.whole(false, true); while (!P.some(50)); assert.deepEqual(drawn(P), first); say('while the streets are laid nothing changes in the picture');
+P.whole(true, false); const town = drawn(P); same(town, all); P.whole(false, true); assert.deepEqual(drawn(P), first); say('a look ahead shows the whole town and takes it away again');
+P.whole(true, true); assert.deepEqual(drawn(P), town); assert.ok(P.rest.visible && !P.old.children.length && P.signsAt.size); assert.ok(P.statics.every((o) => { let p = o; while (p.parent) p = p.parent; return p === P.root; })); P.whole(false, true); assert.deepEqual(drawn(P), town); say('the drive has all of it, as many things as a town laid in one go, and keeps it');
+assert.ok(P.free()); const Q = createPlace('tokyo', false); while (!Q.some(50, true)); Q.some(300); assert.ok(Q.free()); say('a town given back half way'); console.log('halves: all good');
