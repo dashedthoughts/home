@@ -174,6 +174,7 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
     // the wind he calls; the moment after the last blow; the flick that cleans the blade
     if (fig.call) { const n = steel ? 'gale' : 'gale0'; if (sp < 70 && owns(cast, set, n)) fig.tr = { n, t: 0 }; fig.call = 0; }
     if (fig.after && !still[was]) { const n = arm ? 'zan1' : fig.after; if (sp < 60 && owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.next = arm ? '' : 'chiburi'; } fig.after = ''; }
+    const out = !still[was]; if (out) fig.out = 0.3; else fig.out = Math.max(0, (fig.out || 0) - dt);
     fig.v0 = st === 'move' ? sp : 0; const rising = sp > (fig.vp || 0) + 0.5, slows = sp < (fig.vp || 0) - dt * 240 && sp < 190; fig.vp = sp; // slows: he has let go of the run, so he brakes and does not fade through a walk
     // he turns round: the heel goes in, the hips come first, the scarf last. The rules have already turned him, only the drawing takes its quarter second
     if (fig.pf && fig.pf !== p.face && still[was] && s.phase === 'play' && !(fig.tr && /^(gale|zan|chi)/.test(fig.tr.n))) { const n = steel ? 'swturn' : st === 'move' ? 'wheel' : 'turn'; if (owns(cast, set, n)) { fig.tr = { n, t: -dt, f: p.face }; fig.next = ''; if (n !== 'turn') fig.gp = steel ? 0.125 : 0; } }
@@ -190,12 +191,15 @@ export function chooseRonin(r, s, p, fig, dt, mode) {
     if (fig.tr) { fig.cn = ''; return { n: fig.tr.n, t: fig.tr.t }; }
     const drift = st === 'idle' && sp < 120; // the last of a dodge or a push carries him, his feet do not walk
     if (sp > 10 && !drift) {
-      const run = sp > 195, n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', own = cast.get(roninSet(cast, s, p, { n }), n), stride = (own && own.stride) || 169;
-      if (n === 'runsword' && (fig.cn === 'stalk' || fig.cn === 'guardidle') && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
-      fig.gp = (fig.gp + sp * dt / (stride * SC)) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
+      const run = sp > 195 || (steel && rising && (!s.arena || s.lesson) && s.phase === 'play'), n = run ? (steel ? 'runsword' : 'run') : steel ? 'stalk' : 'walk', own = cast.get(roninSet(cast, s, p, { n }), n), stride = (own && own.stride) || 169;
+      if (n === 'runsword' && (fig.cn === 'stalk' || fig.cn === 'guardidle') && !fig.out && owns(cast, set, 'swstart')) { fig.tr = { n: 'swstart', t: 0 }; fig.gp = 0.125; fig.cn = ''; return { n: 'swstart', t: 0 }; }
+      if (n === 'runsword' && fig.out && fig.cn !== n) fig.gp = 0.76; // out of a long stance the hind foot pushes off
+      fig.gp = (fig.gp + (run && sp < 150 ? 150 : sp) * dt / (stride * SC)) % 1; fig.cn = n; fig.idleT = 0; return { n, u: fig.gp };
     }
     fig.idleT = (fig.idleT || 0) + dt; if (!steel && s.phase === 'play' && fig.idleT > 5.5) { fig.idleT = 0; const L = ACTS.filter((n) => n !== fig.act && owns(cast, 'ren', n)); fig.act = L[(Math.random() * L.length) | 0] || 'look'; fig.tr = { n: fig.act, t: 0 }; }
     if (!steel && s.phase === 'play' && (r.windAt ? Math.abs(r.windAt(p.x, 60)) > 0.95 : s.wind.gust > 0.55) && owns(cast, 'ren', 'gust')) { fig.idleT = 0; return play('gust'); }
+    // the instant between a move and the step he is already asking for: the last drawing stands, no stance flashes up in between
+    if (out && steel && st === 'idle' && fig.last && fig.last.c.st === 3 && !fig.last.c.loop) { fig.cn = ''; return { n: fig.last.c.name, i: fig.last.i }; }
     return play(steel ? 'guardidle' : 'idle');
   }
   fig.pf = p.face; fig.tr = null; fig.next = ''; fig.call = 0; fig.fast = 0; fig.idleT = 0; const V = (n, key) => (arm ? n : other(cast, fig, n, key));

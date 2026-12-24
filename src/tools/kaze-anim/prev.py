@@ -35,6 +35,12 @@ def build(who, name, every=1):
         for x, J, w in zip(X, JS, c['sweep']):
             for j, g in enumerate(fig.g):
                 if g.kind == 'scarf': q = np.array(x[j], float).reshape(-1, 3); r = q[:, 0]-J['nk'][0]; q[:, 2] += np.abs(r)*(1-abs(w))*.6; q[:, 1] -= np.abs(r)*(1-abs(w))*.35; q[:, 0] = J['nk'][0]+r*w; x[j] = q.reshape(np.shape(x[j]))
+    if c.get('rest') and not c['loop']:      # he comes to stand: over the second half of his way back the scarf is already on its way to where the stance has it
+        _, _, J0, X0 = build(who, c['rest']); t = np.cumsum([0]+list(c['dt'])[:-1]); S = c.get('seg3'); t0 = max(.4*T, t[S[0]+S[1]] if S and S[0]+S[1] < n else 0.)
+        for x, J, u in zip(X, JS, np.clip((t-t0)/max(1e-6, t[-1]-t0), 0, 1)):
+            w = .8*u*u*(3-2*u)
+            for j, g in enumerate(fig.g):
+                if g.kind == 'scarf' and w > 0: q = np.array(x[j], float).reshape(-1, 3); q = (q-J['nk'])*(1-w)+(np.array(X0[0][j], float).reshape(-1, 3)-J0[0]['nk'])*w+J['nk']; x[j] = q.reshape(np.shape(x[j]))
     c['tr'], c['dr'] = fling(fig, JS, X, c['dt'], vel, c['loop'])
     return fig, c, JS, X
 def job(a):
