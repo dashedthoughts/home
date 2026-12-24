@@ -1,5 +1,6 @@
 // Static geometry, merged by neighbourhood: each bucket is one draw call per material, culled as a whole.
 import * as THREE from 'three';
+import { Grow, corners } from './grow.js';
 
 export const CELL = 380;
 /** a builder that may or may not come in steps, as steps */
@@ -10,11 +11,11 @@ export const finish = (g) => { let r; do r = g.next(); while (!r.done); return r
 const lost = { push() {}, length: 0 }, NOWHERE = { a: new Proxy({}, { get: () => lost }), idx: lost, get n() { return 0; }, set n(_v) {} };
 let scope = null; export const only = (f) => { scope = f; };
 class Buf {
-  constructor(spec) { this.spec = spec; this.a = {}; for (const k in spec) this.a[k] = []; this.idx = []; this.n = 0; }
+  constructor(spec) { this.spec = spec; this.a = {}; for (const k in spec) this.a[k] = new Grow(); this.idx = new Grow('u32'); this.n = 0; }
   geometry() {
     const g = new THREE.BufferGeometry();
-    for (const k in this.spec) g.setAttribute(k, new THREE.Float32BufferAttribute(this.a[k], this.spec[k]));
-    g.setIndex(this.idx); g.computeBoundingSphere();
+    for (const k in this.spec) g.setAttribute(k, new THREE.BufferAttribute(this.a[k].done(), this.spec[k]));
+    g.setIndex(new THREE.BufferAttribute(corners(this.idx, this.n), 1)); g.computeBoundingSphere();
     return g;
   }
 }
@@ -55,17 +56,16 @@ export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true, far = c) { // co
   if (e2.lengthSq() < 1e-9) e2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]); // a triangle written as a quad (the caps)
   nn.crossVectors(e1, e2).normalize();
   const k = glow > 0 || !sh ? 1 : shade(nn.x, nn.y, nn.z), i = b.n;
-  let n = 0; for (const p of [p0, p1, p2, p3]) { const q = n === 1 || n === 2 ? far : c; n++; b.a.position.push(p[0], p[1], p[2]); b.a.normal.push(nn.x, nn.y, nn.z); b.a.aC.push(q[0] * k, q[1] * k, q[2] * k, glow); }
+  const { position: P, normal: N, aC: C } = b.a, r = c[0] * k, g = c[1] * k, u = c[2] * k, r1 = far[0] * k, g1 = far[1] * k, u1 = far[2] * k, x = nn.x, y = nn.y, z = nn.z;
+  P.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]); N.push(x, y, z, x, y, z, x, y, z, x, y, z); C.push(r, g, u, glow, r1, g1, u1, glow, r1, g1, u1, glow, r, g, u, glow);
   b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
 }
-const v = new THREE.Vector3();
+const v = new THREE.Vector3(), BOX = [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5]], P = BOX.map(() => [0, 0, 0]);
 /** a box through matrix m (unit cube centred at the origin) */
 export function box(b, m, c, glow = 0, bottom = true) {
   if (b === NOWHERE) return;
-  const P = [];
-  for (const [x, y, z] of [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]]) { v.set(x / 2, y / 2, z / 2).applyMatrix4(m); P.push([v.x, v.y, v.z]); }
-  const q = (a, bb, cc, d) => quad(b, P[a], P[bb], P[cc], P[d], c, glow);
-  q(0, 1, 2, 3); q(5, 4, 7, 6); q(1, 5, 6, 2); q(4, 0, 3, 7); q(3, 2, 6, 7); if (bottom) q(4, 5, 1, 0);
+  for (let i = 0; i < 8; i++) { v.set(BOX[i][0], BOX[i][1], BOX[i][2]).applyMatrix4(m); const p = P[i]; p[0] = v.x; p[1] = v.y; p[2] = v.z; }
+  quad(b, P[0], P[1], P[2], P[3], c, glow); quad(b, P[5], P[4], P[7], P[6], c, glow); quad(b, P[1], P[5], P[6], P[2], c, glow); quad(b, P[4], P[0], P[3], P[7], c, glow); quad(b, P[3], P[2], P[6], P[7], c, glow); if (bottom) quad(b, P[4], P[5], P[1], P[0], c, glow);
 }
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P0 = new THREE.Vector3(), E = new THREE.Euler();
 /** centre x,y,z, size, heading (0 = north, clockwise), pitch, roll */

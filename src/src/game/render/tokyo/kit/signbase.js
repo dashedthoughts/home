@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { U, COMMON } from '../../lib.js';
 import { finish } from '../../batch.js';
+import { Grow, corners } from '../../grow.js';
 
 export const KIND = { PAINT: 0, SIGN: 1, LIT: 2, CLOTH: 3, TUBE: 4, WINDOW: 5, BULBS: 6, RAIL: 7, FLATWIN: 8, GLOW: 9, FACADE: 10 };
 /** what a FACADE quad's windows are like: one quad is a whole wall of them, storeys 3.3 m apart (see facade() in lotwall.js) */
@@ -205,8 +206,8 @@ export class Kit {
   constructor(quality = 'high') {
     this.q = quality; this.hi = quality === 'high'; this.lo = quality === 'low';
     this.m = new THREE.Matrix4(); this.stack = [];
-    this.P = []; this.N = []; this.T = []; this.C = []; this.K = []; this.E = []; this.I = []; this.n = 0;
-    this.hP = []; this.hT = []; this.hC = []; this.hK = []; this.hB = []; this.hI = []; this.hn = 0;
+    this.P = new Grow(); this.N = new Grow('i8'); this.T = new Grow(); this.C = new Grow('u8'); this.K = new Grow('u8'); this.E = new Grow('u8'); this.I = new Grow('u32'); this.n = 0;
+    this.hP = new Grow(); this.hT = new Grow(); this.hC = new Grow('u8'); this.hK = new Grow('u8'); this.hB = new Grow(); this.hI = new Grow('u32'); this.hn = 0;
     this.pools = []; this.lamps = [];
   }
   /** everything drawn inside fn is moved: k.at(x, y, z, turn, () => ...) */
@@ -276,7 +277,7 @@ export class Kit {
   }
   bake() { finish(this.baking()); }
   *baking() {
-    const { P, N, K, E, lamps } = this; if (!lamps.length) return;
+    const { lamps } = this, P = this.P.data, N = this.N.data, K = this.K.data, E = this.E.data; if (!lamps.length) return;
     for (let i = 0; i < this.n; i++) {
       if (i % 2048 === 2047) yield; const kd = K[i * 4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127; let r = 0, g = 0, b = 0;
@@ -291,8 +292,8 @@ export class Kit {
   }
   meshes() {
     const out = [];
-    if (this.n) { const g = new THREE.BufferGeometry(), A = THREE.BufferAttribute; g.setAttribute('position', new A(new Float32Array(this.P), 3)); g.setAttribute('normal', new A(new Int8Array(this.N), 4, true)); g.setAttribute('uv', new A(new Float32Array(this.T), 2)); g.setAttribute('aC', new A(new Uint8Array(this.C), 4, true)); g.setAttribute('aK', new A(new Uint8Array(this.K), 4)); g.setAttribute('aE', new A(new Uint8Array(this.E), 4, true)); g.setIndex(new A(this.n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I), 1)); const m = new THREE.Mesh(g, kitMaterial()); m.userData.kit = 'solid'; out.push(m); }
-    if (this.hn) { const g = new THREE.BufferGeometry(), A = THREE.BufferAttribute; g.setAttribute('position', new A(new Float32Array(this.hP), 3)); g.setAttribute('uv', new A(new Float32Array(this.hT), 2)); g.setAttribute('aC', new A(new Uint8Array(this.hC), 4, true)); g.setAttribute('aK', new A(new Uint8Array(this.hK), 4)); g.setAttribute('aB', new A(new Float32Array(this.hB), 3)); g.setIndex(new A(this.hn > 65535 ? new Uint32Array(this.hI) : new Uint16Array(this.hI), 1)); const m = new THREE.Mesh(g, haloMaterial()); m.userData.kit = 'halo'; m.renderOrder = 5; out.push(m); }
+    if (this.n) { const g = new THREE.BufferGeometry(), A = THREE.BufferAttribute; g.setAttribute('position', new A(this.P.done(), 3)); g.setAttribute('normal', new A(this.N.done(), 4, true)); g.setAttribute('uv', new A(this.T.done(), 2)); g.setAttribute('aC', new A(this.C.done(), 4, true)); g.setAttribute('aK', new A(this.K.done(), 4)); g.setAttribute('aE', new A(this.E.done(), 4, true)); g.setIndex(new A(corners(this.I, this.n), 1)); const m = new THREE.Mesh(g, kitMaterial()); m.userData.kit = 'solid'; out.push(m); }
+    if (this.hn) { const g = new THREE.BufferGeometry(), A = THREE.BufferAttribute; g.setAttribute('position', new A(this.hP.done(), 3)); g.setAttribute('uv', new A(this.hT.done(), 2)); g.setAttribute('aC', new A(this.hC.done(), 4, true)); g.setAttribute('aK', new A(this.hK.done(), 4)); g.setAttribute('aB', new A(this.hB.done(), 3)); g.setIndex(new A(corners(this.hI, this.hn), 1)); const m = new THREE.Mesh(g, haloMaterial()); m.userData.kit = 'halo'; m.renderOrder = 5; out.push(m); }
     for (const m of out) m.geometry.computeBoundingSphere();
     return out;
   }
