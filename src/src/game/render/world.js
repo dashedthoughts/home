@@ -202,7 +202,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   /** the exhaust on boost: a spike out of each pipe, white at the root, blue to a point, and its light on the road */
   function flame(v, k, live) {
     v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * (kept ? 0.6 : Math.random()) : 1);
-    for (const p of v.lamps.pipe) for (let i = 0; i < 9; i++) { const u = i / 8; W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.17 * (1 - u) + 0.07) * Math.max(1, len), i < 2 ? HOT : BLUEF, i < 2 ? 0.45 : 0.75 - 0.35 * u); }
+    for (const p of v.lamps.pipe) for (let i = 0; i < 12; i++) { const w = 1 - i / 11, u = 1 - w * Math.sqrt(w); /* closer together towards the point, or it falls apart into beads */ W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.17 * (1 - u) + 0.085) * Math.max(1, len), i < 2 ? HOT : BLUEF, i < 2 ? 0.42 : 0.62 - 0.34 * u); }
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 

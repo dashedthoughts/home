@@ -86,7 +86,7 @@ export function createSim(opts = {}) {
       route: way, from: T0, len, end: laps ? T0 + laps * len : 0, sectors: plan ? plan.sectors.map((q) => ({ ...q, s: (q.s / plan.len) * len })) : SECTORS, goal: null, duel: null, shutBehind: way && !way.loop && !R.rolling ? 78 : 0,
       pi: 0, bs: 0, d: play ? T0 + (rivals ? grid : R.rolling ? -100 : -12) : home ? HOME.s : (seed != null ? 40 : ATTRACT[Math.floor(rnd() * ATTRACT.length)]), x: rivals ? (duel ? 2 : 2.6) : 0,
       B: freshBody(car), car, boost: play ? NITROUS.start : 0, draft: 0, hp: 1, best: 0, over: false, overT: 0, reason: '', done: false, doneT: 0,
-      found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
+      found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
       pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
@@ -525,13 +525,13 @@ export function createSim(opts = {}) {
     const r = {
       type: S.over ? 'over' : 'complete', reason, mode: cfg.mode, pos: S.pos, field: S.field, time: S.raceT, laps: S.lapTimes.slice(), bestLap: S.lapTimes.length ? Math.min(...S.lapTimes) : 0,
       splits: S.allSplits.map((a) => a.slice()), files: S.files, found: S.found.slice(), bounty: Math.round(S.bank), bestChase: S.bestChase, chase, top: S.top, dist: S.dist, drift: S.driftBest, nearMisses: S.nearMisses, hits: S.hits, escaped: S.escaped,
-      standings: standings(), route: S.route?.id || '', value: S.goal ? S.goal.value : 0, duel: S.duel ? { who: S.duel.who, rid: S.duel.rid, late: S.duel.late, gap: S.duel.gap, foe: cfg.foe || 0 } : null, rec: bestRec(), car: cfg.car, score: Math.round(S.score), chainBest: Math.round(S.chainBest), perfects: S.perfects, slowed: S.slowed,
+      standings: standings(), route: S.route?.id || '', value: S.goal ? S.goal.value : 0, duel: S.duel ? { who: S.duel.who, rid: S.duel.rid, late: S.duel.late, gap: S.duel.gap, foe: cfg.foe || 0 } : null, rec: bestRec(), car: cfg.car, score: Math.round(S.score), chainBest: Math.round(S.chainBest), perfects: S.perfects, slowed: S.slowLaps.slice(),
     };
     if (S.roam && S.duel) S.duel = null;
     emit(r);
   }
-  /** the path of the quickest lap of this run: next time it is your ghost */
-  function bestRec() { let b = -1; S.lapTimes.forEach((t, i) => { if (b < 0 || t < S.lapTimes[b]) b = i; }); return b < 0 ? null : S.recs[b] || null; }
+  /** the path of the quickest lap of this run without slow time in it: next time it is your ghost */
+  function bestRec() { let b = -1; S.lapTimes.forEach((t, i) => { if (!S.slowLaps[i] && (b < 0 || t < S.lapTimes[b])) b = i; }); return b < 0 ? null : S.recs[b] || null; }
   /** everyone still on the road when you cross the line gets the time their pace points to, so the table always says by how much */
   function standings() {
     if (S.goal) return [...S.goal.marks.map((m) => ({ name: m.name, value: m.v })), { name: 'YOU', you: true, value: S.goal.value, home: S.reason === 'finish' ? S.raceT : 0 }].sort((a, b) => b.value - a.value);
@@ -601,11 +601,11 @@ export function createSim(opts = {}) {
     if (S.calmOn) { S.slowed = true; S.calm = Math.max(0, S.calm - dt / (SLOW.rate * SLOW.lasts)); }
     else if (may && B.V > SLOW.from && clean()) S.calm = Math.min(1, S.calm + dt * (SLOW.clean + (B.drift ? SLOW.slide : 0) + (S.draft > 0.4 ? SLOW.tow : 0)));
   }
-  /** straightened up: the points are yours */
+  /** straightened up, or nothing new for a while: the points are yours, one close pass alone too */
   function bank() {
     const C = S.chain; if (!C.live) return;
     C.live = false; const total = Math.round(C.pts * C.mult);
-    if (total >= CHAIN.min) { S.score += total; S.chainBest = Math.max(S.chainBest, total); fill((C.links ? CHAIN.tip : CHAIN.gift) * C.mult); emit({ type: 'chain', pts: total, mult: C.mult, t: C.t, links: C.links }); }
+    if (total >= CHAIN.min || C.links) { S.score += total; S.chainBest = Math.max(S.chainBest, total); fill((C.links ? CHAIN.tip : CHAIN.gift) * C.mult); emit({ type: 'chain', pts: total, mult: C.mult, t: C.t, links: C.links }); }
     C.pts = 0; C.mult = 1; C.t = 0;
   }
   /** hit something: they are gone */
@@ -851,7 +851,7 @@ export function createSim(opts = {}) {
         emit({ type: 'split', i: S.sector, lap: S.lap, t: S.lapT, name: SP[S.sector].name, last });
         S.sector++;
         if (last) {
-          S.lapTimes.push(S.lapT); S.allSplits.push(S.splits); S.splits = []; S.sector = 0; S.recs.push(S.rec); S.rec = []; S.recT = 0;
+          S.lapTimes.push(S.lapT); S.slowLaps.push(S.slowed); S.slowed = S.calmOn; S.allSplits.push(S.splits); S.splits = []; S.sector = 0; S.recs.push(S.rec); S.rec = []; S.recT = 0;
           if (S.laps && S.lap >= S.laps) { rank(); end('finish'); break; }
           S.lap++; S.lapT = 0; emit({ type: 'lap', lap: S.lap, t: S.lapTimes[S.lapTimes.length - 1], final: S.lap === S.laps });
           break;
