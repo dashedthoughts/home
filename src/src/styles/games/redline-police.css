@@ -2,6 +2,7 @@
 .rl-police { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-display); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); color: #f3f1ea; }
 .rl-heat { position: absolute; left: var(--g); top: calc(var(--g) + 88px); width: 176px; display: grid; gap: 7px; opacity: 0; transform: translateX(-10px); transition: opacity 200ms ease-out, transform 200ms ease-out; }
 .rl-heat.show { opacity: 1; transform: none; }
+.rl-heat { isolation: isolate; } .rl-heat::before { content: ''; position: absolute; z-index: -1; inset: -34px -70px -40px -60px; background: radial-gradient(closest-side, rgba(5, 6, 10, .72), rgba(5, 6, 10, .52) 58%, transparent); } /* the towers of the bridge are as white as the words */
 .rl-heat ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .rl-heat li { position: relative; height: 12px; background: rgba(8, 9, 14, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transform: skewX(-14deg); overflow: hidden; }
 .rl-heat li::after { content: ''; position: absolute; inset: 0; background: #ff4a4f; transform-origin: 0 50%; transform: scaleX(var(--v, 0)); opacity: .7; }
