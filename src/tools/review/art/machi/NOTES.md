@@ -1,5 +1,14 @@
 # MACHI, art notes (newest on top)
 
+## Paused, 24 December. Where things stand
+
+**For the lead and the architect: the street is already changed on this branch.** Steps 1 and 2 were finished before the message that split the work was read. They rewrite `core/mesher.js`, the block shader, the sky and the last pass in `render/shaders.js`, and add the sun's shadow map, the wet mirror, rain and snow to `render/engine.js`. New files for the street: `render/leaves.js`, `render/props.js`. Please start the street work from this branch, or expect conflicts in those files. From now on this worker keeps to people, cat, acting and portraits.
+
+- Done: people, cat, portraits, leaning and smoking, evening light, materials, weather. The four test files pass.
+- Half done: speed. Compared in a software renderer only, not on a phone.
+- Next, people: the patch of shirt through a jacket, portraits that blink and talk, a closer look at the cat's walk.
+- Next, street (architect): the train, the cubes under the leaves, a cheaper block shader on low.
+
 READY f35cd44 step 2: rain with the lamps mirrored in the street, snow, people who lean on walls and smoke, signs with a frame, wire bicycles (`machi-frame-4.webp`)
 
 READY 1990334 step 1: drawn people, a real cat, painted portraits, and the street in evening light
