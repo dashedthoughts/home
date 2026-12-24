@@ -422,7 +422,7 @@ export default function Shell() {
 
   return (
     <main className={`rl rl--${phase} ${roam ? 'rl--roam' : ''} ${panel ? 'rl--panel' : ''} ${panel === 'photo' ? 'rl--photo' : ''} ${paused ? 'rl--paused' : ''} ${touch ? 'rl--touch' : ''} ${count > 0 && !duel ? 'rl--grid' : ''} ${duel ? `rl--duel rl--duel-${duel.phase}` : phase === 'race' && way?.kind === 'duel' ? 'rl--duel rl--duel-race' : ''} ${cfg.effects === 'reduced' ? 'rl--calm' : ''} ${nab ? 'rl--nabbed' : ''}`} ref={rootRef} onPointerDown={skip}>
-      <GameCanvas ref={game} mode="attract" view="showroom" config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onStep={(v) => bar.current?.style.setProperty('--p', v)} onTick={onTick} onEvent={onEvent} />
+      <GameCanvas ref={game} mode="attract" view="showroom" frame={() => lensFor(window.innerWidth, window.innerHeight)} config={engineCfg} autoPause={false} label="REDLINE, a night racing game" onReady={() => setReady(true)} onStep={(v) => bar.current?.style.setProperty('--p', v)} onTick={onTick} onEvent={onEvent} />
 
       {phase === 'race' && <Hud ref={hud} touch={touch} metric={metric} map={mapOf(cfg.map)} race={way} duel={duel && duel.phase !== 'offer' ? duel.route : null} roam={roam} hold={hold} />}
       {phase === 'race' && roam && !paused && !panel && !final && duel?.phase === 'offer' && <Offer ref={ask} key={duel.id} duel={duel} touch={touch} hold={hold} onNo={refuse} />}
