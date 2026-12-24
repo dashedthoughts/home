@@ -4,7 +4,7 @@ from clips_foes import LOOKS as L_
 LOOK = L_['brute']; w = 'brute'
 f = lambda *a, **k: fit(mk(*a, **k), w)
 lg = lambda front, *a, back='r', **k: LG(mk(*a, **k), w, front, back)
-G = f(full(F(-29, 27, -14, 0, 0, 0, 34, 12), y=36, x=0, yaw=56, st=2, pitch=26, sb=22, hp=-2, hy=12, two=0., saya=0., lopen=0., ra=-142, rr=27, rs=4, re=12, sa=220, ss=2, la=-20, lr=22, ls=0, le=20, rk=34, lk=30))
+G = f(full(F(-29, 27, -14, 0, 0, 0, 34, 12), y=36, x=0, yaw=56, st=2, pitch=26, sb=22, hp=-2, hy=12, two=0., saya=0., lopen=1., ra=-142, rr=27, rs=4, re=12, sa=220, ss=2, la=-20, lr=22, ls=0, le=20, rk=34, lk=30))
 HEAVE = f(G, F(-20, 18, 0, 0, 0, 0, 30, 12), y=47, x=-12, yaw=48, st=-14, pitch=-18, sb=-26, two=1., ra=106, rr=25, rs=0, sa=222, ss=4, re=50, le=46, hp=8, hy=8, rk=30, lk=24, lens=.55)
 TOP = mk(G, F(-24, 32, -40, 14, 0, 9), y=45, x=2, yaw=34, st=-6, pitch=14, sb=-2, two=1., ra=80, rr=28, rs=0, sa=98, ss=6, re=34, le=34, hp=0, hy=8)
 SMASH = lg(30, G, F(-34, 36, -60, 0), y=31, x=9, yaw=26, st=-4, pitch=44, sb=20, two=1., ra=0, rr=28, rs=0, sa=-6, ss=16, re=20, le=20, hp=4, hy=8, rk=16, lk=30, lens=.65)
@@ -76,7 +76,7 @@ def die2():
 C['die2'] = die2()
 def die4():
     """on his knees, both hands on the club stood upright in the road; he lifts his head once; it comes down and he does not"""
-    k_ = lambda y, **q: KNP(G, -4, y=y, two=1., sa=271., lopen=0., rk=50, lk=50, **q)
+    k_ = lambda y, **q: KNP(G, -4, y=y, two=1., sa=271., lopen=1., rk=50, lk=50, **q)
     k = [(0, mk(KNOCK, x=-9, pitch=-13)), (2.6, KNOCK), (8, mk(SAG, x=-10, y=39, sb=24, ra=-104, rr=20, sa=250, two=.5)), (11, mk(SAG, sa=271, x=-9)), (15.6, k_(22, sb=34, pitch=20, hp=46), 'in'), (17.4, k_(25.6, sb=26, pitch=16, hp=36)), (24, k_(25, sb=28, pitch=18, hp=42)), (30, k_(26, sb=4, pitch=8, hp=-22)), (35, k_(26, sb=2, pitch=8, hp=-26)), (39.6, k_(23, sb=40, pitch=26, hp=64), 'in'), (41.4, k_(24, sb=36, pitch=25, hp=58)), (44, k_(22.6, sb=42, pitch=27, hp=70)), (46, k_(22.4, sb=43, pitch=27, hp=72))]; k = slump(G, k, 14, y=10.6)
     P = step(K(k, 62, dict(hp=.5))); lean(P, 11, 46, 27); c = clip(P, dur=62/28); let_go(c, w, 47, 8, 40, 360.); c['hold'] = True; return c
 C['die4'] = die4()

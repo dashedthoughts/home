@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict'; import { createGovernor, FLOOR } from '../src/game/govern.js';
 const SCREEN = 1707 * 1067, RATIO = 1.5, BASE = 1.25e6, SHARP = Math.sqrt(2.6);
 /** drive a machine for so many seconds. card(points in millions, second) -> ms of the card's time; page: ms of the page's own work; clock: does the browser lend the card's clock */
-function run({ card, page = () => 4, clock = true, hz = 60, scale = 1, secs = 20, quality = null }) {
-  let base = BASE, plain = Math.sqrt(base / SCREEN), t = 0, low = 0; const G = createGovernor({ top: SHARP, scale, budget: 13, canLow: true }), log = [], late = [], tick = 1000 / hz, q = [];
+function run({ card, page = () => 4, clock = true, hz = 60, scale = 1, secs = 20, quality = null, strong = false, told = (c) => c }) {
+  let base = BASE, plain = Math.sqrt(base / SCREEN), t = 0, low = 0; const G = createGovernor({ top: SHARP, scale, budget: 13, canLow: true, strong }), log = [], late = [], tick = 1000 / hz, q = [];
   while (t < secs * 1000) {
     const pr = Math.min(RATIO, plain * G.scale), mp = (SCREEN * pr * pr) / 1e6, c = card(mp, t / 1000), work = Math.max(c, page(t / 1000)), gap = Math.ceil(work / tick - 0.001) * tick; // the screen waits for whole refreshes
-    t += gap; q.push(c); late.push([t, gap]); const r = G.frame(t, gap, clock && q.length > 3 ? q.shift() : null, RATIO / plain);
+    t += gap; q.push(told(c, t / 1000)); late.push([t, gap]); const r = G.frame(t, gap, clock && q.length > 3 ? q.shift() : null, RATIO / plain);
     if (r) { if (r.low) { low++; base = 0.72e6; plain = Math.sqrt(base / SCREEN); } log.push([+(t / 1000).toFixed(2), +G.scale.toFixed(2)]); quality?.(); }
   }
   const pr = Math.min(RATIO, plain * G.scale), end = (SCREEN * pr * pr) / 1e6; return { log, low, end, pr, ms: card(end, secs), late, slowSecs: late.filter(([a, g]) => g > 20).reduce((a, [, g]) => a + g, 0) / 1000 };
@@ -22,6 +22,8 @@ const say = (n, r) => console.log(`${n}: ${r.end.toFixed(2)} Mpx at ${r.pr.toFix
 { const r = run({ card: (m) => 1 + m, page: () => 25, clock: false, scale: 1, secs: 25 }); say('no clock, slow page', r); assert.ok(r.end >= 1.2, 'it is not the pixels, so they come back'); }
 { const r = run({ card: (m) => 1 + m, page: () => 25, scale: 1, secs: 25 }); say('clock, slow page', r); assert.equal(r.log.filter(([, s]) => s < 1).length, 0, 'the card is not to blame and stays sharp'); }
 { const r = run({ card: (m) => 1 + m * 1.5, hz: 240, scale: SHARP }); say('240 Hz', r); assert.ok(r.pr >= 1.33); }
+for (const hz of [240, 120, 60]) { const r = run({ card: (m) => 1 + m * 1.1, told: (c, t) => (t < 12 ? c * 4.6 : c), hz, strong: true, scale: SHARP, secs: 14 }); say(`strong card that dozes in the garage for 12 s, ${hz} Hz`, r); assert.ok(r.log.every(([, s]) => s >= 0.999), 'never below a full picture on the word of a sleepy clock'); if (hz > 60) assert.equal(r.log.length, 0, 'the pictures come faster than it claims, so it is not believed'); }
+{ const r = run({ card: (m) => (2 + m * 5) * 2.4, strong: true, scale: SHARP }); say('strong by name, really busy', r); assert.ok(r.log[0][0] < 1 && r.ms < 16.7, 'one that is short of time still gives way'); assert.ok(r.slowSecs < 1.5); }
 { const r = run({ card: (m) => 300 + m * 500, clock: false, scale: 1, secs: 60 }); say('no graphics card at all', r); assert.equal(r.low, 1); assert.ok(r.log[0][0] < 14); }
 { const G = createGovernor({ scale: 1, top: 1.6 }); let r = null; for (let t = 0; t < 400; t += 16) r ||= G.frame(t, 16, 9); assert.equal(G.frame(9000, 8600, null), null, 'coming back to the page is not a slow frame'); assert.ok(FLOOR < 1); }
 console.log('ok: the picture finds its size');
