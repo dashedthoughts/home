@@ -185,7 +185,11 @@ export class Crowns {
   }
   // called every picture: rebuild a moment after the last block changed, never more than a few times a second
   step(now) {
-    if (this.dirty && now - this.t > 160) { this.t = now; this.build(); }
+    if (this.dirty && now - this.t > 160) {
+      // most changes to the street do not touch a leaf: look first, it costs a thousandth of the rebuild
+      this.t = now; const b = this.R.world.blocks; let sig = 0; for (let i = 0; i < b.length; i++) { const v = b[i]; if (v === KINDS[0] || v === KINDS[1]) sig = (Math.imul(sig, 31) + i * 2 + (v === KINDS[0] ? 1 : 0)) | 0; }
+      if (sig !== this.sig || !this.mesh || this.world !== this.R.world) { this.sig = sig; this.world = this.R.world; this.build(); } else this.dirty = false;
+    }
     this.pmat.uniforms.uScale.value = this.R.petals ? this.R.petals.material.uniforms.uScale.value : 720;
   }
   dispose() { this.drop(); this.mat.dispose(); this.pmat.dispose(); }

@@ -5,6 +5,13 @@ import { HOOK } from '../core/mesher.js';
 import { Crowns } from './crown.js';
 import { ShopSigns } from './signs.js';
 import { Lamps, lampKind } from './lamps.js';
+import * as THREE from 'three';
+import { trainCar, CAR } from './train.js';
+
+function geom(m) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('aDat', new THREE.BufferAttribute(m.dat, 4)); g.setAttribute('aLit', new THREE.BufferAttribute(m.lit, 4, true)); g.setAttribute('aNor', new THREE.BufferAttribute(m.nor, 4));
+  g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g;
+}
 
 const SAKURA = ID.sakura, LEAVES = ID.leaves;
 HOOK.hide = (id, x, y, z, at) => id === SAKURA || id === LEAVES || lampKind(id, x, y, z, at) > 0;
@@ -17,5 +24,11 @@ export function installObjects(Renderer) {
   const buildSigns = P._buildSigns; P._buildSigns = function (...a) { if (!this.shopSigns) this.shopSigns = new ShopSigns(this); this.shopSigns.clear(); return buildSigns.apply(this, a); };
   wrap('_drawSign', function (q) { if (this.shopSigns) this.shopSigns.draw(q, this.world.meta.signs); });
   wrap('_signVis', function () { if (this.shopSigns && this.signs) this.shopSigns.sync(this.signs); });
+  // the train: the same three cars in the same place, drawn anew
+  wrap('_buildEntities', function () {
+    const T = this.train; if (!T) return;
+    for (const m of [...T.grp.children]) { T.grp.remove(m); m.geometry.dispose(); }
+    ['head', 'mid', 'tail'].forEach((kind, k) => { const m = new THREE.Mesh(geom(trainCar(kind, k + 1)), T.mat); m.position.set(0, 0, -k * (CAR + 0.6) - CAR); T.grp.add(m); });
+  });
   const dispose = P.dispose; P.dispose = function (...a) { if (this.crowns) { this.crowns.dispose(); this.crowns = null; } if (this.shopSigns) { this.shopSigns.dispose(); this.shopSigns = null; } if (this.lamps) { this.lamps.dispose(); this.lamps = null; } return dispose.apply(this, a); };
 }
