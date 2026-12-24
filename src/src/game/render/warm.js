@@ -60,7 +60,9 @@ export function createWarm(renderer, scene, camera) {
 
   // ---- handing over
   let line = [], lined = -1e9, cur = null; const owed = []; // owed: across in a plain one's hands. Its own shader still wants its first, unseen triangle
-  const far = (o) => { const G = o.geometry; if (!o.frustumCulled) return 45; if (!G.boundingSphere) G.computeBoundingSphere(); ball.copy(G.boundingSphere).applyMatrix4(o.matrixWorld); return soon(ball.center.x, ball.center.z, ball.radius, eye); }, big = (o) => (o.frustumCulled ? 1 + ball.radius / 150 : 1); // a whole block of towers is missed from further away than a lamp post
+  /** where it is in the world: many of one kind stand somewhere else than the one they are copies of */
+  const around = (o) => { const G = o.geometry; if (o.boundingSphere === null && o.count) o.computeBoundingSphere(); if (!o.boundingSphere && !G.boundingSphere) G.computeBoundingSphere(); return ball.copy(o.boundingSphere || G.boundingSphere).applyMatrix4(o.matrixWorld); };
+  const far = (o) => { if (o.userData.due) return o.userData.due(eye); /* it knows best when it is wanted (blocks.js) */ if (!o.frustumCulled) return 45; around(o); return soon(ball.center.x, ball.center.z, ball.radius, eye); }, big = (o) => (o.frustumCulled ? 1 + ball.radius / 150 : 1); // a whole block of towers is missed from further away than a lamp post
   /** a material this thing can be handed over with: its own, or the plain one while that is still being built */
   const vessel = (o, r) => (r.k.every((k) => k.state === 2) ? r.m : plain(o, r.m, true));
   function pick(wished) {
@@ -79,7 +81,7 @@ export function createWarm(renderer, scene, camera) {
   let from = 0; const rush = [];
   function urgent(bytes) {
     from = dock.sent; if (!late.size || (!cur?.now && !fresh && turn++ % 2)) return; fresh = false; lookFrom(1); const p = camera.position; rush.length = 0;
-    for (const o of late) { if (o.isInstancedMesh && !o.count) continue; if (!o.visible || (o.frustumCulled && !frustum.intersectsObject(o)) || !shown(o)) continue; let d = 0; if (o.frustumCulled) { const G = o.geometry; if (!G.boundingSphere) G.computeBoundingSphere(); ball.copy(G.boundingSphere).applyMatrix4(o.matrixWorld); d = ball.center.distanceTo(p) - ball.radius; if (d > NEAR) continue; } if (here(o)) rush.push([d, o]); }
+    for (const o of late) { if (o.isInstancedMesh && !o.count) continue; if (!o.visible || (o.frustumCulled && !frustum.intersectsObject(o)) || !shown(o)) continue; let d = 0; if (o.frustumCulled) { around(o); d = ball.center.distanceTo(p) - ball.radius; if (d > NEAR) continue; } if (here(o)) rush.push([d, o]); }
     if (!rush.length) return; rush.sort((a, b) => b[0] - a[0]);
     while (dock.sent - from < bytes) { if (cur) { piece(); continue; } const o = rush.pop()?.[1]; if (!o) break; const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) continue; if (dock.has(o) && r.k.every((k) => k.put || k.state < 2)) { across(o, r); continue; } cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; }
   }

@@ -10,11 +10,12 @@
 import * as THREE from 'three';
 import { roadUniforms } from '../lib.js';
 import { paths } from '../../track/circuit.js';
+import { soon } from '../dock.js';
 
 /** which picture is being taken. rear: the one behind the car, for the mirrors, a hand high on the glass: plain walls, no people, nothing small, nothing far */
 export const pass = { rear: false };
 export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
-  const kinds = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
+  const kinds = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), NEAREST = near, REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
   const seen = () => { for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(ball.center) < -ball.radius) return false; return true; };
   const yard = {
     eye: main,      // where the lens was last time
@@ -24,8 +25,8 @@ export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
     get count() { return n; }, kinds,
     open() {
       for (const k of kinds) {
-        if (!k.at.length) continue; const N = k.at.length;
-        for (const near of [true, false]) { let share = null; for (const m of (near ? k.hi : k.lo).group.children) { if (!near && k.bareFar && m.renderOrder > 0) continue; const im = new THREE.InstancedMesh(m.geometry, m.material, N); if (share) im.instanceMatrix = share; else share = im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0; im.visible = false; im.matrixAutoUpdate = false; im.renderOrder = m.renderOrder; k.im.push({ im, near, halo: m.renderOrder > 0 }); add(im); } }
+        if (!k.at.length) continue; const N = k.at.length, due = (e) => { let d = 1e9; for (const p of k.at) d = Math.min(d, soon(p.x, p.z, k.r, e)); return d; }, dueNear = (e) => Math.max(0, due(e) - NEAREST); // how many metres until one of them is wanted (warm.js)
+        for (const near of [true, false]) { let share = null; for (const m of (near ? k.hi : k.lo).group.children) { if (!near && k.bareFar && m.renderOrder > 0) continue; const im = new THREE.InstancedMesh(m.geometry, m.material, N); if (share) im.instanceMatrix = share; else share = im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0; im.visible = false; im.matrixAutoUpdate = false; im.renderOrder = m.renderOrder; im.userData.due = near ? dueNear : due; k.im.push({ im, near, halo: m.renderOrder > 0 }); add(im); } }
         k.A = k.im.find((q) => q.near)?.im.instanceMatrix; k.B = k.im.find((q) => !q.near)?.im.instanceMatrix; k.about = [];
       }
       return sort; // to be called before every picture that is drawn
