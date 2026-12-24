@@ -6,6 +6,8 @@ const PI = Math.PI, M = new THREE.Matrix4(), V = new THREE.Vector3(), C = new TH
 
 /** the road as a plane, at the place something breaks (o = a track sample): what falls remembers it, lands on it and lies on it */
 export const ground = { x: 0, y: 0, z: 0, gx: 0, gz: 0, set(o) { const c = Math.cos(o.h), s = Math.sin(o.h), k = Math.tan(o.cam || 0), g = o.g || 0; this.x = o.x; this.y = o.y; this.z = o.z; this.gx = g * s - k * c; this.gz = -g * c - k * s; } };
+/** of an array that is written afresh for every picture, only the part in use goes to the card */
+export const fresh = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
 const drop = (o) => { const G = ground; o.fx = o.x; o.fz = o.z; o.f = G.y + (o.x - G.x) * G.gx + (o.z - G.z) * G.gz; o.gx = G.gx; o.gz = G.gz; }, floorOf = (o) => o.f + (o.x - o.fx) * o.gx + (o.z - o.fz) * o.gz;
 
 /** instanced soft lights, refilled every frame */
@@ -17,7 +19,7 @@ export function createGlows(n, { gain = 1, flat = false, shade = false } = {}) {
   return {
     mesh: m, begin() { k = 0; },
     add(x, y, z, s, col, a = 1, sz = s, h = 0, pitch = 0, roll = 0) { if (k >= n) return; if (flat) M.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, -h, roll, 'YXZ')), S.set(s, 1, sz)); else M.makeScale(s, s, s).setPosition(x, y, z); m.setMatrixAt(k, M); C.copy(col).multiplyScalar(a); m.setColorAt(k, C); k++; },
-    end() { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; },
+    end() { m.count = k; m.visible = k > 0; if (k) { fresh(m.instanceMatrix, k); fresh(m.instanceColor, k); } },
   };
 }
 
@@ -46,13 +48,13 @@ export function createSmoke(n) {
     /** a torn piece of panel (kind 1) or a splinter of glass (kind 2): it tumbles, bounces, skids a little and lies there for a while. Same pool, same draw as the smoke */
     shard(kind, x, y, z, vx, vy, vz, size, life, r, g, b) { this.emit(x, y, z, vx, vy, vz, size, 0, 1, life, r, g, b); const o = p[k], q = () => Math.random() - 0.5; drop(o); o.k = kind + Math.random() * 0.45; o.u = q() * 6; o.v = q() * 3; o.w = q() * 6; o.wu = q() * 16; o.wv = q() * 22; o.ww = q() * 22; },
     update(dt) {
-      let live = false;
-      for (let i = 0; i < n; i++) { const o = p[i]; if (o.t >= o.life) { A[i * 4 + 3] = 0; continue; } live = true; o.t += dt; W[i * 4 + 3] = o.k;
+      let i = 0; // the living ones close together, in their order
+      for (let q = 0; q < n; q++) { const o = p[q]; if (o.t >= o.life) continue; o.t += dt; W[i * 4 + 3] = o.k;
         if (o.k) { const G = floorOf(o) + 0.025; o.vy -= 9.8 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.u += o.wu * dt; o.v += o.wv * dt; o.w += o.ww * dt;
           if (o.y < G) { o.y = G; const up = o.vy < -1.2; o.vy *= up ? -0.32 : 0; const f = up ? 0.72 : Math.exp(-dt * 5); o.vx *= f; o.vz *= f; o.wu *= f; o.wv *= up ? -0.5 : 0; o.ww *= up ? 0.5 : 0; if (!up) { const q = Math.exp(-dt * 18); o.v *= q; o.w = Math.round(o.w / PI) * PI + (o.w - Math.round(o.w / PI) * PI) * q; } }
-          P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = Math.min(1, (o.life - o.t) * 2); continue; }
-        o.w += o.ww * dt; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; const f = Math.exp(-dt * 1.6); o.vx *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const u = Math.min(1, o.t / o.life); P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s + o.g * Math.sqrt(u); A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = o.a * Math.min(1, u * 10) * (1 - u) ** 1.3; }
-      mesh.visible = live; pa.needsUpdate = true; aa.needsUpdate = true; wa.needsUpdate = true;
+          P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = Math.min(1, (o.life - o.t) * 2); i++; continue; }
+        o.w += o.ww * dt; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; const f = Math.exp(-dt * 1.6); o.vx *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const u = Math.min(1, o.t / o.life); P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s + o.g * Math.sqrt(u); A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = o.a * Math.min(1, u * 10) * (1 - u) ** 1.3; i++; }
+      mesh.visible = i > 0; geo.instanceCount = i; if (i) { fresh(pa, i); fresh(aa, i); fresh(wa, i); }
     },
     clear() { for (const o of p) o.t = o.life; },
   };
@@ -77,7 +79,7 @@ export function createSparks(n) {
       let m = 0;
       for (let i = 0; i < n; i++) { const o = p[i]; if (o.t >= o.life) continue; o.t += dt; if (o.t >= o.life) continue; const a = Math.exp(-dt * 0.9); o.vx *= a; o.vz *= a; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const G = floorOf(o); if (o.y < G) { o.y = G; o.vy *= -0.4; o.vx *= 0.85; o.vz *= 0.85; }
         const b = Math.min(0.05 * o.l, o.t + 0.006), j = m * 4, q = m * 3; P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = (1 - o.t / o.life) * o.h; T[q] = o.x - o.vx * b; T[q + 1] = o.y - o.vy * b; T[q + 2] = o.z - o.vz * b; m++; }
-      mesh.visible = m > 0; geo.instanceCount = m; pa.needsUpdate = true; ta.needsUpdate = true;
+      mesh.visible = m > 0; geo.instanceCount = m; if (m) { fresh(pa, m); fresh(ta, m); }
     },
   };
 }
@@ -95,9 +97,9 @@ export function createSkids(n) {
       const L = last[w];
       if (a <= 0.02) { last[w] = null; return; }
       if (L && Math.hypot(L[0] - x, L[2] - z) < 0.35) return;
-      if (L && Math.hypot(L[0] - x, L[2] - z) < 6) { const j = k * 12; P.set([L[0] - L[3], L[1], L[2] - L[4], L[0] + L[3], L[1], L[2] + L[4], x - px, y, z - pz, x + px, y, z + pz], j); A[k * 4] = A[k * 4 + 1] = L[5]; A[k * 4 + 2] = A[k * 4 + 3] = a; k = (k + 1) % n; geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true; }
+      if (L && Math.hypot(L[0] - x, L[2] - z) < 6) { const j = k * 12; P.set([L[0] - L[3], L[1], L[2] - L[4], L[0] + L[3], L[1], L[2] + L[4], x - px, y, z - pz, x + px, y, z + pz], j); A[k * 4] = A[k * 4 + 1] = L[5]; A[k * 4 + 2] = A[k * 4 + 3] = a; const { position: a1, aA: a2 } = geo.attributes; a1.addUpdateRange(j, 12); a2.addUpdateRange(k * 4, 4); a1.needsUpdate = a2.needsUpdate = true; k = (k + 1) % n; }
       last[w] = [x, y, z, px, pz, a];
     },
-    clear() { A.fill(0); for (const w in last) last[w] = null; geo.attributes.aA.needsUpdate = true; },
+    clear() { A.fill(0); for (const w in last) last[w] = null; fresh(geo.attributes.aA, n * 4); },
   };
 }

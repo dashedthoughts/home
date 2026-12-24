@@ -19,7 +19,7 @@ const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 const NEAR = 170; // metres. Nearer than this nothing may be missing: it goes before everything else
 
 export function createWarm(renderer, scene, camera) {
-  const kinds = new Map(), recs = new WeakMap(), props = renderer.properties, stage = new THREE.Scene(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dock = dockOf(renderer); stage.matrixWorldAutoUpdate = false;
+  const kinds = new Map(), KEY = Symbol('warm'), recs = { get: (o) => o[KEY], has: (o) => !!o[KEY], set: (o, r) => { o[KEY] = r; } }, /* on the thing itself: every thing on the scene is asked in every picture */ props = renderer.properties, stage = new THREE.Scene(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dock = dockOf(renderer); stage.matrixWorldAutoUpdate = false;
   let fresh = false, eager = false, waiting = [], stand = false, turn = 0;
   const late = new Set(), wishes = new Map(), eye = { x: 0, z: 0, dx: 0, dz: 0, lens: false }; // late: not across yet. eye: where the drive is, or will be. lens: it is where the camera is, so what it sees counts as near
   const NAME = (o, m) => `${m.id}|${o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0}|${o.isPoints ? 1 : 0}`; // what makes the same material need another shader

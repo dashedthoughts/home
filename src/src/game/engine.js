@@ -151,11 +151,13 @@ export function createRedline(canvas, opts = {}) {
   }
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
-  const GIVE = { drive: [6e5, 2], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  const GIVE = { film: [6e5, 2], drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  /** the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does, and has less than half the time for it. While you wait on the grid nothing rushes by, so it may be more */
+  const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(1, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
-    const [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
+    const [bytes, ms] = rush ? GIVE.hurry : menu ? GIVE.menu : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
     if (stocked === 'all') return;
@@ -165,7 +167,7 @@ export function createRedline(canvas, opts = {}) {
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
     if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : undefined); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
+    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
   }
   /** is the start of the drive ready, and has every shader been asked for? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }

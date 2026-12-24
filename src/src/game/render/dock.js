@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 export const PIECE = 262144, SMALL = 49152; // bytes. What is smaller than SMALL goes at once
 /** how soon a thing is wanted: metres from the eye to its nearest edge. What lies behind the way you go is no hurry. e = { x, z, dx, dz } */
-export const soon = (x, z, r, e) => { const u = x - e.x, v = z - e.z, d = Math.max(0, Math.hypot(u, v) - r); return d > 30 && u * e.dx + v * e.dz < 0 ? 30 + (d - 30) * 2.5 : d; };
+export const soon = (x, z, r, e) => { const u = x - e.x, v = z - e.z, d = Math.max(0, Math.sqrt(u * u + v * v) - r); return d > 30 && u * e.dx + v * e.dz < 0 ? 30 + (d - 30) * 2.5 : d; };
 /** a long array in pieces: [first element, how many] */
 export function* pieces(length, bytesEach, piece = PIECE) { const n = Math.max(1, Math.floor(piece / bytesEach)); for (let i = 0; i < length; i += n) yield [i, Math.min(n, length - i)]; }
 /** the real materials of a thing, whether or not something plain is standing in for them just now (warm.js) */

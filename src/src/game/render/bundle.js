@@ -24,12 +24,30 @@ export function* bundle(tiles, add, most = MOST) {
   return out;
 }
 
+// Numbers no longer than the eye needs them: where a corner stands stays as it is, but which way it faces, its colour and its place on a drawing fit into half the room.
+// That is a third less for the card to be handed, and to be kept. (Half a number carries three figures and a bit: a colour, not a place in town)
+const HALF = new Set(['aC', 'aM']), lowT = new Uint16Array(512), hopT = new Uint8Array(512), one32 = new Float32Array(1), asInt = new Uint32Array(one32.buffer);
+for (let i = 0; i < 256; i++) { const e = i - 127, [l, h] = e < -24 ? [0, 24] : e < -14 ? [0x400 >> (-e - 14), -e - 1] : e <= 15 ? [(e + 15) << 10, 13] : [0x7bff, 24]; lowT[i] = l; lowT[i | 256] = l | 0x8000; hopT[i] = hopT[i | 256] = h; }
+/** a number in half the room, rounded to the nearest */
+export const half = (v) => { one32[0] = v; const f = asInt[0], e = (f >> 23) & 511, m = f & 0x7fffff, h = hopT[e]; return lowT[e] + (m >> h) + (h < 24 ? (m >> (h - 1)) & 1 : 0); };
+const STEPS = 30000; // points at a time: this is done while somebody chooses a car
+/** room for the points of these tiles, and how to put one of them into it: [the list, put(from, into, first point, last point, where)] */
+function room(k, tiles, points) {
+  const a = tiles[0].geometry.attributes[k], plain = [new THREE.BufferAttribute(new a.array.constructor(points * a.itemSize), a.itemSize, a.normalized), null]; if (!(a.array instanceof Float32Array)) return plain;
+  if (k === 'normal' && a.itemSize === 3) return [new THREE.BufferAttribute(new Int16Array(points * 4), 4, true), (A, B, i, n, v) => { for (; i < n; i++) for (let q = 0; q < 3; q++) B[(v + i) * 4 + q] = Math.round(Math.max(-1, Math.min(1, A[i * 3 + q])) * 32767); }];
+  if (HALF.has(k) && a.itemSize === 4) return [new THREE.Float16BufferAttribute(points * 4, 4), (A, B, i, n, v) => { for (i *= 4, n *= 4, v *= 4; i < n; i++) B[v + i] = half(A[i]); }];
+  if (k === 'uv' && a.itemSize === 2 && tiles.every((o) => { for (const x of o.geometry.attributes.uv.array) if (!(x >= 0 && x <= 1)) return false; return true; })) return [new THREE.BufferAttribute(new Uint16Array(points * 2), 2, true), (A, B, i, n, v) => { for (i *= 2, n *= 2, v *= 2; i < n; i++) B[v + i] = Math.round(A[i] * 65535); }];
+  return plain;
+}
+
 function* join(tiles, add) {
-  const G = new THREE.BufferGeometry(), first = tiles[0].geometry; let points = 0, corners = 0; for (const { geometry: g } of tiles) { points += g.attributes.position.count; corners += g.index.count; }
-  for (const k in first.attributes) { const a = first.attributes[k]; G.setAttribute(k, new THREE.BufferAttribute(new a.array.constructor(points * a.itemSize), a.itemSize, a.normalized)); } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
+  const G = new THREE.BufferGeometry(), first = tiles[0].geometry, puts = {}; let points = 0, corners = 0; for (const { geometry: g } of tiles) { points += g.attributes.position.count; corners += g.index.count; }
+  for (const k in first.attributes) { const [a, put] = room(k, tiles, points); G.setAttribute(k, a); puts[k] = put; } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
   let v = 0, i = 0; const ball = new THREE.Box3(), b = new THREE.Box3(), was = [];
   for (const o of tiles) { // each tile's own arrays are let go as soon as they are copied
-    const g = o.geometry, n = g.attributes.position.count, m = g.index.count, I = g.index.array, J = G.index.array; for (const k in g.attributes) G.attributes[k].array.set(g.attributes[k].array, v * G.attributes[k].itemSize); for (let q = 0; q < m; q++) J[i + q] = I[q] + v;
+    const g = o.geometry, n = g.attributes.position.count, m = g.index.count, I = g.index.array, J = G.index.array;
+    for (const k in g.attributes) { const A = g.attributes[k].array, B = G.attributes[k].array; if (!puts[k]) B.set(A, v * G.attributes[k].itemSize); else for (let q = 0; q < n; q += STEPS) { puts[k](A, B, q, Math.min(n, q + STEPS), v); if (n > STEPS) yield; } }
+    for (let q = 0; q < m; q++) J[i + q] = I[q] + v;
     was.push([o, g, { v, n, i, m }]); ball.union(g.boundingSphere.getBoundingBox(b)); v += n; i += m; yield 'bundle';
   }
   for (const [o, g, at] of was) { const t = new THREE.BufferGeometry(); for (const k in G.attributes) t.setAttribute(k, G.attributes[k]); t.setIndex(G.index); t.setDrawRange(at.i, at.m); t.boundingSphere = g.boundingSphere; t.userData.part = at; o.geometry = t; o.userData.tile = true; }
