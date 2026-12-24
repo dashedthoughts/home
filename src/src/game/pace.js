@@ -1,7 +1,7 @@
 // REDLINE frames: the game runs in fixed steps of 1/120 s and the screen in its own time. A picture taken between two steps shows everything that
 // moves between where it was and where it is, so 60, 75, 100, 144 and 240 Hz are all as smooth as each other. The game itself never sees it:
 // show() lends the blended numbers to the renderer and back() returns the real ones, to the last bit.
-const PI = Math.PI, OWN = ['d', 'bs', 'x'], BODY = ['phi', 'beta', 'lean', 'pitch', 'roll', 'heave', 'bump', 'wheelie', 'delta', 'steer'], CAR = ['yaw', 'beta', 'vx', 'roll', 'outT'];
+const PI = Math.PI, OWN = ['d', 'bs', 'x', 'tipR', 'tipP'], BODY = ['phi', 'beta', 'lean', 'pitch', 'roll', 'heave', 'bump', 'wheelie', 'delta', 'steer'], CAR = ['yaw', 'beta', 'vx', 'roll', 'outT'];
 const N = 1 + OWN.length + BODY.length + CAR.length, JUMP = 2.5; // metres in one step: nothing drives that fast, so it was put there
 const turns = { phi: 1, beta: 1, yaw: 1 };
 

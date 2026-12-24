@@ -26,13 +26,13 @@ function paper(w, h) {
 
 // the measure of each real car. three.js comes along in the bundle, no screen is needed for the shapes
 const dir = fs.mkdtempSync('/tmp/liveries-'), out = `${dir}/v.mjs`;
-await esbuild.build({ stdin: { contents: "export { createVehicle, measure, SPECS } from './src/game/render/vehicles.js';", resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
-const { createVehicle, measure } = await import(out); fs.rmSync(dir, { recursive: true });
+await esbuild.build({ stdin: { contents: "export { createVehicle, measure, buildCar, SPECS } from './src/game/render/vehicles.js';", resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+const { createVehicle, measure, buildCar, SPECS } = await import(out); fs.rmSync(dir, { recursive: true });
 
 const A = ATLAS, SIDES = { left: [0, A.left, A.W, A.right - 1], right: [0, A.right, A.W, A.right - 1], top: [0, A.top, A.W, 2 * A.HW * A.K], front: [0, A.face, A.rear, A.HF * A.KF], back: [A.rear, A.face, 2 * A.HW * A.KB, A.HF * A.KB] };
 { const b = Object.values(SIDES); for (const [i, p] of b.entries()) { assert.ok(p[0] + p[2] <= A.W + 1 && p[1] + p[3] <= A.H + 1, 'a view hangs over the edge of the sheet'); for (const q of b.slice(i + 1)) assert.ok(p[0] + p[2] <= q[0] + 1 || q[0] + q[2] <= p[0] + 1 || p[1] + p[3] <= q[1] + 1 || q[1] + q[3] <= p[1] + 1, 'two views on top of each other'); } }
 
-const cars = Object.keys(CARS).map((k) => { const v = createVehicle(k, paintFor({ livery: 0 }), { q: 1 }), M = measure(k, { lamps: v.lamps }); assert.ok(M.Z0 < M.zf && M.zf < M.zr && M.zr < M.Z1, k); v.dispose?.(); return [k, M]; });
+const cars = Object.keys(CARS).map((k) => { const v = createVehicle(k, paintFor({ livery: 0 }), { q: 1 }), M = measure(k, k === 'bike' ? { lamps: v.lamps } : buildCar(SPECS[k], 1, {})); assert.ok(M.Z0 < M.zf && M.zf < M.zr && M.zr < M.Z1, k); v.dispose?.(); return [k, M]; });
 assert.ok(cars.length >= 6);
 for (const w of WRAPS) for (const [k, M] of cars) for (const pale of [false, true]) {
   const c = paper(A.W, A.H), look = drawWrap(c, w.id, { ...M, pale }, 1); assert.ok(look && look.shine >= 0, w.id); assert.equal(c.depth(), 0, `${w.id} leaves the sheet turned`);
