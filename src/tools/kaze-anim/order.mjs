@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 const FIG = new URL('../../../media/kaze/fig/', import.meta.url), OUT = new URL('../../src/games/kaze/packs.js', import.meta.url);
 // what each part holds; whatever is not named goes into the part marked *. x_ren: one part for each picture a chapter opens with (OPENING in kill.js, NEAR in render.js)
 export const PARTS = {
-  ren: [['idle'], ['run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'wheel', 'turn', 'swturn', 'draw', 'guardidle', 'stalk', 'guardin', 'guard', 'slash1', 'slash2', 'slash3', 'runsword', 'parry', 'block', 'hit', 'dash', 'heavy', 'counter', 'airslash', 'dead'], ['sheathe', 'zan1', 'chiburi', 'heal', 'gustin', 'gust', 'gustout', 'focusin', 'focus', 'iai', '*'], ['look', 'hat', 'sky', 'scarf']],
+  ren: [['idle'], ['run', 'start', 'stop', 'jump', 'land', 'dodge', 'wheel', 'turn', 'swturn', 'draw', 'guardidle', 'stalk', 'guardin', 'guard', 'slash1', 'slash2', 'slash3', 'runsword', 'parry', 'block', 'hit', 'dash', 'heavy', 'airslash'], ['walk', 'counter', 'dead', 'run2jump', 'run2wheel', 'stop3', 'stop2', 'stop4', 'swstart', 'swstop', 'stalk2guardidle', 'stalk2guardin', 'stalk2slash1', 'stalk2slash1b', 'stalk2dodge', 'stalk2runsword', 'stalk2swturn', 'swjump', 'swland', 'slashrun', 'dashend', 'sheathe', 'zan1', 'chiburi', 'heal', 'gustin', 'gust', 'gustout', 'focusin', 'focus', 'iai', '*'], ['look', 'hat', 'sky', 'scarf']],
   x_ren: [['look'], ['sheathe'], ['guardin'], ['runsword'], ['*']],
 };
 const P = {}, V = {};
