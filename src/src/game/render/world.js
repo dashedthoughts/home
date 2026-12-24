@@ -216,7 +216,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
 
   /** the opening of a race: the lens goes over the grid (opening.js) */
   const LENS = {}, AT = new THREE.Vector3(), onRoad = (d, x, y, v) => { sample(main, wrap(d), o2); return v.set(o2.x + Math.cos(o2.h) * x, o2.y + y, o2.z + Math.sin(o2.h) * x); };
-  function gridShot(S, W) { shot(W.t, W.foes, S, LENS); onRoad(LENS.d, LENS.x, LENS.y, camera.position); onRoad(LENS.td, LENS.tx, LENS.ty, AT); camera.up.set(0, 1, 0); camera.lookAt(AT); camera.fov = fovFor(LENS.fov); cam.first = true; cam.shake = 0; me.mat.uniforms.uFuzz.value = 0; }
+  function gridShot(S, W) { shot(W.t, W.foes, S, LENS); if (aspect < 1) { const L = LENS, k = L.wide ? 1 : 1.5; L.d = L.td + (L.d - L.td) * k; L.x = L.tx + (L.x - L.tx) * k; if (L.wide) L.tx = W.foes[0].x * 0.6; } /* an upright phone sees half as far to the sides: a step back */ onRoad(LENS.d, LENS.x, LENS.y, camera.position); onRoad(LENS.td, LENS.tx, LENS.ty, AT); camera.up.set(0, 1, 0); camera.lookAt(AT); camera.fov = fovFor(LENS.fov); cam.first = true; cam.shake = 0; me.mat.uniforms.uFuzz.value = 0; }
 
   function chase(S, dt, fx) {
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, mode = S.down ? 'chase' : fx.cam, V = Math.abs(B.V);
