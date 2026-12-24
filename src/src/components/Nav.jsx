@@ -75,13 +75,13 @@ export default function Nav() {
           <Link to="/">← HOME</Link>
         )}
         <Link to="/play" className="nav__play">
-          REDLINE ▸
+          REDLINE<span aria-hidden="true"> ▸</span>
         </Link>
         <Link to="/arcade" className="nav__arcade">
-          ARCADE ◆
+          ARCADE<span aria-hidden="true"> ◆</span>
         </Link>
         <Link to="/chill" className="nav__chill">
-          NIGHT SHIFT ☾
+          NIGHT SHIFT<span aria-hidden="true"> ☾</span>
         </Link>
         <a href={SITE.resume} target="_blank" rel="noreferrer" className="nav__ext">
           RESUME
