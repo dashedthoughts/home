@@ -99,8 +99,9 @@
 .rl-ask.safe { box-shadow: inset 4px 0 0 #a8ffd8; }
 /* what they say on the radio goes under it */
 .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 196px); }
-@media (max-height: 520px) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 138px); } .rl-police--touch .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 190px); } .rl-police--touch .rl-den b { display: none !important; } }
-@media (max-aspect-ratio: 9/10) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 300px); } }
+@media (max-height: 520px) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 138px); } .rl-police--touch .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 164px); } .rl-heat .rl-den.show { position: absolute; left: calc(100% + 12px); top: 0; margin: 0; } } /* on a phone on its side it stands beside the heat: under it are the voice and your thumb */
+.rl-police--touch .rl-den b { display: none !important; } .rl:has(.rl-ask.safe.show) .rl-police--touch .rl-den { display: none; } /* the button says which door */
+@media (max-aspect-ratio: 9/10) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 300px); } .rl:has(.rl-heat.show .rl-den.show) .rl-toast { top: calc(var(--g) + 226px); } }
 /* the held breath: only the heat, going down, and a word on how to leave */
 .rl--hid .rl-pausebtn, .rl--hid .rl-viewbtn, .rl--hid .rl-mapbtn, .rl--hid .rl-dial, .rl--hid .rl-fm--drive, .rl--hid .rl-how, .rl--hid .rl-touch, .rl--hid .rl-tl, .rl--hid .rl-tr, .rl--hid .rl-bl, .rl--hid .rl-sign { visibility: hidden; }
 @media (max-height: 520px) { .rl-den svg { width: 24px; height: 23px; } .rl-den b { font-size: .9rem !important; } .rl-den span { font-size: .86rem !important; } }
