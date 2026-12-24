@@ -1,19 +1,21 @@
 # The figures the cars drive on
 
-Every car in REDLINE does what the kind of car behind it does, within 5 percent. `test/figures.test.mjs` drives each one and compares. This sheet is the only place where the real cars are described, by class, with a link for each published figure.
+Every car in REDLINE does what the table says, within 5 percent. `test/figures.test.mjs` drives each one and compares. This sheet is the only place where the real cars are described, by class, with a link for each published figure.
 
 How to read it: **published** figures have a link. *Worked out* means no measured figure was found for that exact car, so it follows from its power, weight and tyres, or from a near relative. Nothing here was taken from memory without being marked.
 
-| | 0-100 | 100-200 | 400 m | top | 100-0 | g at 100 | 0-300 | engine that reaches the road | air, m² |
-|---|---|---|---|---|---|---|---|---|---|
-| VANTA GT | 3.6 s | 6.4 s | 11.5 s | 325 km/h | 32.7 m | 1.04 | not checked | 0.85 | 0.88 |
-| YORU 90 | 3.7 s | 5.3 s | 11.4 s | 270 km/h | 34 m | 1.05 | not checked | 0.75 | 1.09 |
-| VESPERA 12 | 5.5 s | 12.7 s | 13.7 s | 290 km/h | 39 m | 0.87 | not checked | 0.83 | 0.67 |
-| TENRAI HX | 2.9 s | 4.0 s | 10.0 s | 350 km/h | 32 m | 1.16 | 15 s | 0.89 | 0.92 |
-| RYUSEI TT | 4.4 s | 8.0 s | 12.4 s | 290 km/h | 34.5 m | 1.02 | not checked | 0.87 | 0.82 |
-| SKADI V8 | 2.8 s | 5.0 s | 10.4 s | 420 km/h | 30.5 m | 1.30 | 14.5 s | 0.77 | 0.63 |
-| ALISEO V6 | 2.9 s | 4.7 s | 10.3 s | 330 km/h | 31 m | 1.15 | not checked | 0.89 | 1.14 |
-| TSUBAME | 3.2 s | 4.0 s | 10.2 s | 303 km/h | 38 m | 1.25 | not checked | 0.76 | 0.31 |
+**Since 24 December the cars are an arcade class.** The owner asked for stronger, level cars, so all eight now share about the same pace: the table is what they do in the game, and the test holds them to it. The entries below are where each car's character comes from (layout, weight, engine, gears) and what the real ones do.
+
+| | 0-100 | 100-200 | 400 m | top | 100-0 | g at 100 |
+|---|---|---|---|---|---|---|
+| VANTA GT | 2.6 s | 3.6 s | 9.5 s | 395 km/h | 21.5 m | 1.72 |
+| YORU 90 | 2.3 s | 2.95 s | 8.9 s | 390 km/h | 21 m | 1.69 |
+| VESPERA 12 | 2.65 s | 3.7 s | 9.6 s | 390 km/h | 22 m | 1.64 |
+| TENRAI HX | 2.5 s | 3.4 s | 9.3 s | 400 km/h | 21 m | 1.71 |
+| RYUSEI TT | 2.65 s | 3.5 s | 9.6 s | 390 km/h | 21.5 m | 1.74 |
+| SKADI V8 | 2.55 s | 3.5 s | 9.5 s | 420 km/h | 21 m | 1.74 |
+| ALISEO V6 | 2.5 s | 3.5 s | 9.4 s | 395 km/h | 20.5 m | 1.74 |
+| TSUBAME | 2.65 s | 3.4 s | 9.5 s | 355 km/h | 23 m | 1.84 |
 
 ## VANTA GT: a present day front mid engined V8 grand tourer
 - Published: 680 PS class, 800 Nm at 2,750 rpm, rear drive, 8 speeds (4.71, 3.14, 2.11, 1.67, 1.28, 1.00, 0.84, 0.67, final 3.08), tyres 275/35 R21 and 325/30 R21, 100-0 in 32.7 m, 325 km/h: https://www.auto-motor-und-sport.de/test/aston-martin-db12/technische-daten/

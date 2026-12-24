@@ -448,7 +448,7 @@ export function createSim(opts = {}) {
     if (!dt && S.clipT > 0) return; const B = S.B, path = paths[S.pi];
     if (S.pi) sample(path, S.bs, P); else sample(main, lapS(), P);
     if (dt) { S.wallT = Math.max(0, S.wallT - dt); S.steelT = Math.max(0, S.steelT - dt); S.wall = 0; } S.pin = 0;
-    const R = P.wr + P.gr + FACE, L_ = P.wl + P.gl + FACE, side = S.x > (R - L_) / 2 ? 1 : -1, A = meBox(), sa = A.s, x0 = S.x, vs = A.vs, vx = A.vx, mat = stuff(S.pi, sa), into = wall(A, side, side > 0 ? R : L_, S.clipT > 0 ? 0 : edgeSlope(S.pi, sa, side), GRAB[mat]);
+    const R = P.wr + P.gr + FACE, L_ = P.wl + P.gl + FACE, side = S.x > (R - L_) / 2 ? 1 : -1, A = meBox(), sa = A.s, x0 = S.x, vs = A.vs, vx = A.vx, mat = stuff(S.pi, sa), into = wall(A, side, side > 0 ? R : L_, S.clipT > 0 ? 0 : edgeSlope(S.pi, sa, side), GRAB[mat] * 0.6); // yours slides along it: a touch costs speed, not the race
     if (into !== null) {
       const at = spot(A, way); if (S.clipT > 0) A.x = side > 0 ? Math.max(A.x, x0 - ASIDE(Math.abs(B.V)) * STEP) : Math.min(A.x, x0 + ASIDE(Math.abs(B.V)) * STEP); // the wall that begins behind a post takes over as gently as the post did
       if (Math.abs(A.x - x0) > 1e-3) moved = true; meBack(A, sa); shaken(B, side, into); S.wall = S.pin = side; S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: Math.abs(way.slip), mat };

@@ -243,13 +243,13 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       cabin.look(camera, me, B, cam.look * 0.9 - (cam.slid || 0), dt, { full: fx.full, shake: fx.full ? S.shake : 0, buzz: fx.full ? (S.kerb && V > 12 ? 0.012 : 0) + Math.max(0, sp - 0.6) * 0.01 : 0, first: cam.first, t: clock });
       cam.first = false; camera.fov = fovFor(cam.fov); knocked(dt, fx, 0.14); return;
     }
-    const bike = me.bike, far = mode === 'far' ? 1.38 : 1, sp = clamp(V / 62, 0, 1.2);
-    const distW = ((bike ? 4.9 : 6.1) + 1.1 * sp + clamp(B.long / 13, -0.5, 0.6) * 1.1 + (B.boosting ? 0.5 : 0) + 2.7 * (S.tail || 0)) * far; // police right behind you: back and up, so you can see their roof lights
+    const bike = me.bike, far = mode === 'far' ? 1.38 : 1, sp = clamp(V / 68, 0, 1.36);
+    const distW = ((bike ? 4.9 : 6.1) + 1.1 * sp + clamp(B.long / 17, -0.7, 0.8) * 1.1 + (B.boosting ? 0.5 : 0) + 2.7 * (S.tail || 0)) * far; // police right behind you: back and up, so you can see their roof lights
     cam.dist += (distW - cam.dist) * (cam.first ? 1 : ease(5, dt));
     const fovW = (fx.full ? 56 + 19 * Math.pow(sp, 1.4) + (B.boosting ? 5 : 0) : 60 + 6 * sp) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
     const hW = (bike ? 2.15 - 0.35 * sp : 2.05 - 0.45 * sp) + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
-    cam.roll += (clamp(-B.lat / 12, -1, 1) * 0.022 - cam.roll) * ease(5, dt);
+    cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.03 - cam.roll) * ease(5, dt);
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + Math.max(0, sp - 0.75) * 0.012 : 0, t = clock;
     const jx = (Math.sin(t * 61) + Math.sin(t * 37.3)) * (cam.shake * 0.1 + buzz * 0.6), jy = (Math.sin(t * 53.7) + Math.sin(t * 83)) * (cam.shake * 0.09 + buzz * 0.5);

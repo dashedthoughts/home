@@ -24,7 +24,7 @@ function hold(sim, x, v = 30, lat = 7) { /* real tyres hold about 10 */
   if (T.mapId === 'pass' && !(S.pi && T.ways[S.pi - 1].link)) { const w = T.sample(p, s, {}); x = Math.abs(x) > (x < 0 ? w.bl : w.br) ? clamp(x, 2.9 - w.wl, w.wr - 2.9) : clamp(x, 2.9 - w.bl, w.br - 2.9); /* where a slip road begins there is room to one side, with a post in it: only for somebody who means to leave */ } // eight metres of road, not twenty. With 2 m the lap below still passes, but the long random drive at the end then spends its time against the rails and hardly ever gets turned round
   for (let g = 0; g < 90; g += 6) vm = Math.min(vm, Math.sqrt(lat / Math.max(Math.abs(T.curvature(p, s + g)), 1e-4) + (lat > 7 ? 16 : 7) * g));
   if (S.pi && !T.ways[S.pi - 1].link) for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 4 && b.s - S.bs < 45) x = b.x > 0 ? -1.6 : 1.6;
-  const k = T.curvature(p, s + V * 0.12), want = clamp((x - S.x) * 0.06, -0.35, 0.35), f = k * (Math.abs(k) > 0.035 ? 15 : 26) + (want - B.phi - B.beta * 0.5) * 2.6;
+  const k = T.curvature(p, s + V * 0.12), want = clamp((x - S.x) * 0.06, -0.35, 0.35), f = k * (Math.abs(k) > 0.035 ? 10 : 16) + (want - B.phi - B.beta * 0.5) * 1.8;
   if (S.pi) for (const c of S.through || []) { const g = c.bs - s; if (c.pi === S.pi && c.dir > 0 && g > 0 && g < 90 && Math.abs(c.x - S.x) < 2.7) vm = Math.min(vm, Math.sqrt(c.V * c.V + 12 * Math.max(0, g - 9))); } /* real brakes: see the car in front in time */
   i.axis = clamp(f, -1, 1); i.left = i.right = false; i.up = B.V < vm; i.down = B.V > vm + 3;
 }
@@ -90,7 +90,7 @@ check('a rival waits by a start line, a tap of the key is a yes, and one of you 
 });
 check('drift spots, speed cameras and stops know you both ways round, and keep only your best', () => {
   for (const map of Object.keys(T.MAPS)) { T.useMap(map); assert.ok(T.ZONES.length && T.CAMERAS.length >= 2 && T.STOPS.length); for (const flip of [false, true]) {
-    T.useMap(map, flip); for (const c of T.CAMERAS.slice()) { const { sim, S, of } = make(map, { s: c.s - 30, flip }); for (const V of [40, 30, 44]) { S.d = c.s - 20; sim.step(STEP); S.B.V = V; S.B.phi = 0; for (let i = 0; i < 200; i++) { S.cars.length = 0; hold(sim, S.x, V); sim.step(STEP); } sim.roam.turn(() => {}); } assert.deepEqual(of('camera').map((e) => e.best), [true, false, true], `${map} ${c.id} ${flip}`); }
+    T.useMap(map, flip); for (const c of T.CAMERAS.slice()) { const { sim, S, of } = make(map, { s: c.s - 30, flip }); for (const V of [40, 30, 44]) { S.d = c.s - 20; sim.step(STEP); S.B.V = V; S.B.phi = 0; for (let i = 0; i < 200; i++) { S.cars.length = 0; hold(sim, S.x, V, 16); sim.step(STEP); } sim.roam.turn(() => {}); } assert.deepEqual(of('camera').map((e) => e.best), [true, false, true], `${map} ${c.id} ${flip}`); }
     for (const z of T.ZONES.slice()) { const { sim, S, of } = make(map, { s: z.from + 5, flip }); sim.step(STEP); assert.equal(S.zone?.id, z.id); S.score += 900; sim.step(STEP); assert.equal(S.zone.pts, 900); S.d = z.to + 5; sim.step(STEP); assert.ok(of('zone')[0]?.best); assert.equal(S.marks.zones[z.id], 900); }
     for (const p of T.STOPS.slice()) { const { sim, S, of } = make(map, { s: p.s, flip }); sim.step(STEP); assert.equal(S.prompt?.kind, p.kind); sim.input.act = true; sim.step(STEP); assert.equal(of(p.kind).length, 1); }
   } }
