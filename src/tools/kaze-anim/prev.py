@@ -11,9 +11,26 @@ def fold(fig, J, X):
         if g.kind != 'cape': continue
         x = x.reshape(-1, 3); ex = np.maximum(0, x[:,1]-(J['nk'][1]-1.5)); x[:,1] -= ex; x[:,0] -= ex*.85
     return X
+_built = {}
+def bridge(who, c, L):
+    """from a drawing of one move to a drawing of another: the cloth starts as it hung in the first, and the scarf is on its way to where the second has it"""
+    fig = Figure(L); P = c['poses']; JS = [solve(p, fig.B) for p in P]; X = []; k = len(P)//len(c['via'])
+    for q, (a, i, b, j, turns) in enumerate(c['via']):
+        for nm in (a, b): nm in _built or _built.__setitem__(nm, build(who, nm)[2:])
+        (JA, XA), (JB, XB) = _built[a], _built[b]
+        if turns: JA, XA, i = JB, XB, j      # turned round, the cloth still flies the old way: it hangs as it will in the turn
+        prev = JA[i]
+        for g, x in zip(fig.g, XA[i]): g.start(np.array(x, float))
+        for u in range(k):
+            J = JS[q*k+u]; fig.simulate(prev, J, c['dt'][0], np.array([-60., 0, 0])); prev = J; x = fold(fig, J, fig.snapshot()); w = (u+1)/(k+1)
+            for h, g in enumerate(fig.g):
+                if g.kind == 'scarf': x[h] = ((np.array(XA[i][h], float).reshape(-1, 3)-JA[i]['nk'])*(1-w)+(np.array(XB[j][h], float).reshape(-1, 3)-JB[j]['nk'])*w+J['nk']).reshape(np.shape(x[h]))
+            X.append(broad(fig, x, P[q*k+u]))
+    c['tr'] = [[] for _ in P]; c['dr'] = [[] for _ in P]; return fig, c, JS, X
 def build(who, name, every=1):
     m = importlib.import_module('clips_'+who.split(':')[0]); from links import moves; D = moves(who); c = D[name]; L = getattr(m, 'LOOK', None) or look()
     if ':' in who: L = m.LOOKS[who.split(':')[1]]
+    if c.get('via'): return bridge(who, c, L)
     fig = Figure(L); n = len(c['poses']); 
     JS = [solve(p, fig.B) for p in c['poses']]
     fig.reset(JS[0]); X = []

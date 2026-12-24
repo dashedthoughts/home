@@ -57,7 +57,7 @@ C['heavy'] = cut([(0, G), (3, mk(GATHER, y=31, x=-6, ra=-90, sa=-120)), (6, GATH
     (19, REACH), (20, CUT), (21, mk(HOLD, y=24, ra=-70, sa=-100, la=170)), (22.5, HOLD), (30, still(HOLD, y=-.8, sb=2, la=-4)), (34, still(HOLD, y=-.6, sb=2, la=-6)),
     (40, mk(G, F(35, -37), x=1.5, y=29, ra=-76, rr=24, sa=-30, two=.7, st=-4)), (45, G)], 20, 4, 22, .36, .10, .46)
 # ---- first cut: from high, straight through, the body follows the blade down
-C['slash1'] = cut([(0, mk(ARCH, F(22, -18, 10, -10), x=-8, y=41, pitch=-10, sb=-12, sa=160)), (2, ARCH), (3, REACH), (4, CUT), (5, mk(CUT, y=25, ra=-34, sa=-24, ss=24, x=13)), (6.5, mk(HOLD, y=24, x=13, two=1., yaw=10, st=14, ra=-54, rr=27.5, sa=-19, ss=36)), (13, mk(HOLD, y=23.2, x=13, two=1., yaw=10, st=14, ra=-56, rr=27.5, sa=-21, ss=38)),
+C['slash1'] = cut([(0, mk(ARCH, F(27, -27, 4, -30), x=-4, y=37.5, yaw=44, pitch=5, sb=2, ra=34, rr=22, sa=96)), (2, ARCH), (3, REACH), (4, CUT), (5, mk(CUT, y=25, ra=-34, sa=-24, ss=24, x=13)), (6.5, mk(HOLD, y=24, x=13, two=1., yaw=10, st=14, ra=-54, rr=27.5, sa=-19, ss=36)), (13, mk(HOLD, y=23.2, x=13, two=1., yaw=10, st=14, ra=-56, rr=27.5, sa=-21, ss=38)),
     (17.5, mk(G, F(35, -37), x=1, y=29, ra=-62, sa=-16, st=-6)), (21, G)], 4, 4, 14, .07, .08, .24)
 # ---- second: rips upwards out of the hold, back bent the other way
 C['slash2'] = cut([(0, mk(GATHER, F(36, -32, 0, -34), x=2, y=28, yaw=44, pitch=44, ra=-142, sa=-172, hp=-6)), (2, mk(GATHER, F(36, -32, 0, -40), x=3, y=25, yaw=44, pitch=52, sb=22, ra=-158, rr=28, sa=-178, hp=-10)), (3, mk(LEVEL, x=8, y=30, ra=-50, sa=-66, ss=20, yaw=14)), (4, mk(LEVEL, y=33, pitch=14, ra=4, sa=14)), (5, mk(RISE, y=40, ra=46, sa=60)), (6.5, RISE), (13, still(RISE, y=-.8, sb=-2, sa=6)),
@@ -98,7 +98,7 @@ C['heavy2'] = cut([(0, G), (4, mk(DIG, y=28, x=-6, pitch=40, ra=-110, sa=-140)),
 
 # ---- on the move (gaits.py does the feet): a steady lean from the ankles, the brim level, arms that pump, steel low behind him with give in the wrist
 KF = (B2['thigh']+B2['shank']+B2['ankle'])/51.6*1.06
-from gaits import runner, walker, picks, RUNHELD, WALKHELD, CLOTH
+from gaits import runner, walker, picks, HERORUN, HEROWALK, HERO
 def turns(p):
     """the two waves of a stride: once round (which side leads) and twice round (every footfall); late is how far behind the hips a part arrives"""
     return lambda late=0.: np.cos(2*np.pi*(p-late)), lambda late=0.: np.cos(4*np.pi*(p-late))
@@ -106,15 +106,16 @@ def bodyrun(drawn):
     def f(p, d):
         c, c2 = turns(p); b = dict(yaw=24-6*c(), pitch=33+2*c2(.12), sb=9+2*c2(.16), st=2+13*c(.03), sr=0., roll=1.6*np.sin(2*np.pi*(p-.05)), hp=0., hy=10., hr=0., cam=14., lens=.5)
         if drawn: b.update(drawn=1., two=0., saya=0., lopen=.3, ra=-122-9*c(.06), rr=25.+.8*c2(.2), rs=5., re=10., sa=203+6*c2(.24)+4*c(.16), ss=10., la=-80+43*c(.02), lr=19.5-1.*c(.02), ls=-3., le=0., lb=1.8)
-        else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=.3, ra=-78-50*c(.02), rr=22.-.5*c(.02), rs=5., re=0., rb=1.8, le=26.)
+        else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=0., ra=-90-34*c(.02), rr=19.5+.8*c2(.2), rs=4., re=0., rb=1.8, le=26.)
         return b
     return f
-def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=picks(len(P), held, T), cloth=CLOTH)
-for nm, dr in (('run', 0), ('runsword', 1)): C[nm] = going(runner(B2, S=206., x0=14., body=bodyrun(dr)), 206., .92, RUNHELD)
+def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=HERO['stance'] if held is HERORUN else .60, dur=T, vel=S/T, at=picks(len(P), held, T), cloth=len(P)//2)
+def hero(n=HERO['n'], dr=0): return runner(B2, n, HERO['S'], HERO['stance'], HERO['x0'], HERO['y'], HERO['x'], body=bodyrun(dr))
+for nm, dr in (('run', 0), ('runsword', 1)): C[nm] = going(hero(dr=dr), HERO['S'], HERO['T'], HERORUN)
 def stalk(p, d):
     """hunting: the hat does not rise or fall, only the legs move"""
     c, c2 = turns(p); return dict({k: G[k] for k in ('two', 'saya', 'drawn', 'rr', 'rs', 're', 'le', 'ss')}, yaw=33-4*c(), pitch=20+c2(.1), sb=16, st=-19-4*c(), hp=2., hy=8., hr=0., ra=-52+1.2*c2(.1), sa=22+2*c2(.2), cam=14., lens=.5)
-C['stalk'] = going(walker(B2, S=100., x0=.29, y=((0., 45.2), (.12, 44.6), (.30, 45.4), (.42, 45.6)), lift=.72, heel=5., body=stalk), 100., .95, WALKHELD)
+C['stalk'] = going(walker(B2, 64, S=100., x0=.29, y=((0., 45.2), (.12, 44.6), (.30, 45.4), (.42, 45.6)), lift=.72, heel=5., body=stalk), 100., .95, HEROWALK)
 def uneven(p, k=.13): return p-k*np.sin(2*np.pi*p)/(2*np.pi)*2      # quick in, long out
 def wait(base, n, dur, fn):
     P = []
@@ -159,9 +160,16 @@ C['airslash'] = cut([(0, mk(AIRW, y=49, ra=96, sa=180, sb=-14)), (2, AIRW), (3, 
 J1 = mk(S, F(40, -40, -2, -88, 6, 4), rfy=25, lfy=9, y=51, x=3, yaw=20, st=14, pitch=38, sb=-8, hp=-18, hy=10, hr=0, ra=-150, rr=27, rs=8, re=14, rk=16)
 J2 = mk(S, F(33, -24, -2, -86, 8, 6), rfy=29, lfy=27, y=50, x=0, yaw=30, st=-8, pitch=32, sb=24, hp=6, hy=10, hr=0, ra=-176, rr=25, rs=9, re=24, rk=26, lk=22)
 J3 = mk(S, F(37, -30, 16, -66, 8, 6), rfy=14, lfy=16, y=47, x=4, yaw=28, st=-4, pitch=22, sb=14, hp=10, hy=10, hr=0, ra=-206, rr=26, rs=9, re=30, rk=22, lk=14)
-C['jump'] = act([(0, mk(S, F(14, -16, 0, -40), y=33, pitch=30, sb=26, ra=-140, rr=26, rs=6)), (1.4, mk(J1, F(27, -27, -10, -84), rfy=17, lfy=0, y=49, x=2, pitch=38, sb=0)), (3.4, J1), (7, still(J1, y=0, sb=6)), (11, J2), (15, still(J2, y=-1, sb=2, ra=-6)), (19, J3), (22, still(J3, y=-2))], 23, dur=.58)
+J4 = mk(J3, F(27, -22, 6, -44), rfy=3, lfy=5, y=46.5, x=2, pitch=17, sb=10, hp=12, ra=-146, rk=14, lk=12)      # he reaches for the ground with his feet
+C['jump'] = act([(0, mk(S, F(14, -16, 0, -40), y=33, pitch=30, sb=26, ra=-140, rr=26, rs=6)), (1.4, mk(J1, F(27, -27, -10, -84), rfy=17, lfy=0, y=49, x=2, pitch=38, sb=0)), (3.4, J1), (7, still(J1, y=0, sb=6)), (11, J2), (15, still(J2, y=-1, sb=2, ra=-6)), (18, J3), (22, J4)], 23, dur=.58)
 L0 = mk(S, F(26, -28, 0, -60, 12, 10), y=23, x=2, yaw=34, st=10, pitch=42, sb=26, hp=6, hy=10, hr=0, ra=-196, rr=26, rs=8, rk=36, lk=26)
-C['land'] = act([(0, mk(L0, F(24, -26, 0, -44), y=33, pitch=24, sb=18)), (1.4, mk(L0, y=20.5)), (3.4, L0), (5, still(L0, y=1.5, ra=20)), (8.4, mk(S, F(12, -12, 0, -12), y=45, pitch=10, sb=12, ra=-100)), (10, S)], 11, seg=[(2, .04), (4, .13), (5, .15)], b=S)
+C['land'] = act([(0, mk(L0, F(26, -24, 0, -46), y=40, pitch=20, sb=13, ra=-152)), (1, mk(L0, F(26, -26, 0, -52), y=31.5, pitch=29, sb=19, ra=-168)), (2.2, mk(L0, y=23.5)), (3.4, mk(L0, y=21)), (5, still(L0, y=1.5, ra=20)), (8.4, mk(S, F(12, -12, 0, -12), y=45, pitch=10, sb=12, ra=-100)), (10, S)], 11, seg=[(2, .04), (4, .13), (5, .15)], b=S)
+SWAIR = {k: G[k] for k in ('two', 'ra', 'rr', 'rs', 're', 'sa', 'ss', 'le', 'saya', 'drawn')}
+def armed(d, u):
+    """the same leap with the blade in his hand: it trails behind him, and is on its way back to the stance before he comes down"""
+    from links import mix
+    a = dict(d, drawn=1., two=0., saya=0., lopen=.3, ra=-122., rr=25., rs=6., re=10., sa=203., ss=10.); m = mix(a, dict(a, **SWAIR), max(0., u)); m['drawn'] = 1.; return m
+C['swjump'] = dict(C['jump'], poses=[armed(d, (i-13)/9*.62) for i, d in enumerate(C['jump']['poses'])])
 def tip(d):
     J = solve(d, B2); return project(J['rwr']+J['sd']*51.5, d)
 def fit(d, X=121., Y=149., floor=True):
@@ -234,33 +242,39 @@ C['sheathe'] = act([(0, G), (4, mk(SH1, F(26, -24, 0, -30), y=40, ra=-18, rr=25,
 for i, d in enumerate(C['sheathe']['poses']): d['drawn'] = float(i < 27)
 
 # ---- setting off, pulling up, turning round
-RUN_ = runner(B2, n=24, S=206., x0=14., body=bodyrun(0)); FLY_, LAND = RUN_[22], RUN_[0]
+RUN_ = hero(24); FLY_, LAND = RUN_[22], RUN_[0]
 def as_is(P, **ix):
     for i, q in ix.items(): P[int(i[1:])] = dict(REST, **q)
     return P
 # he lets himself fall, and the left foot catches it and throws him: the first step is already a long one
 LEAN = mk(S, F(9, -13, 0, -30), y=42, x=5, pitch=24, sb=16, ra=-104, rr=24, re=0, hp=2)
 THROW = mk(S, F(27, -24, -24, -62), rfy=13, y=42.5, x=9, yaw=20, pitch=27, sb=13, st=-6, ra=-60, rr=20, rs=3, re=-2, hp=3, hy=10, hr=0, rk=8, lk=8, ropen=.3)
-C['start'] = clip(as_is(keyed([(0, S), (2, LEAN), (4.6, THROW), (7, dict(FLY_))], 8), q0=S, q7=FLY_), seg=[(3, .11), (5, .16)], vel=120, at=[(1, .05), (2, .05), (4, .05), (5, .045), (6, .04), (7, .035)])
+C['start'] = clip(as_is(keyed([(0, S), (2, LEAN), (4.6, THROW), (7, dict(FLY_))], 8), q0=S, q7=FLY_), seg=[(3, .11), (5, .16)], vel=120)
 # the heel goes in ahead of him, his weight runs on over it and is caught, and he comes up into himself
 SKID = mk(S, F(33, -14, 20, -34, 10, 10), y=41, x=-7, yaw=34, st=10, pitch=-15, sb=4, hp=6, hy=10, hr=0, ra=-42, rr=23, rs=6, re=4, rk=12, lk=22)
 SINK = mk(S, F(33, -15, 0, -40, 10, 10), y=37, x=8, yaw=34, st=-4, pitch=15, sb=18, hp=12, ra=-104, rr=25, rs=5, re=4, rk=22, lk=20)
-C['stop'] = clip(as_is(feet(keyed([(0, FLY_), (2, SKID), (4, still(SKID, y=-1.5, x=2, pitch=5)), (7, SINK), (10, mk(S, F(18, -13, 0, -12), y=45, x=1, pitch=8, sb=11, hp=11, ra=-90)), (13, S)], 14)), q0=FLY_, q13=S, q2=SKID, q3=still(SKID, y=-1., x=1, pitch=3), q4=still(SKID, y=-1.5, x=2, pitch=5)), seg=[(3, .07), (4, .16), (7, .27)], at=[(1, .04), (2, .07), (4, .08), (6, .05), (7, .07), (9, .06), (11, .06), (13, .07)])
+# he pulls up on whichever foot is in front when he lets go of the run
+SKID2 = mk(SKID, F(-14, 33, -34, 20, 10, 10), yaw=12, st=30, rk=22, lk=12); SINK2 = mk(SINK, F(-15, 33, -40, 0, 10, 10), yaw=14, st=14, rk=20, lk=22)
+def pull_up(k, sk, sn, up):
+    """out of the running drawing k (of 24): the foot that is on its way forward anyway is the one that brakes"""
+    return clip(as_is(feet(keyed([(0, RUN_[k]), (2, sk), (4, still(sk, y=-1.5, x=2, pitch=5)), (7, sn), (10, up), (13, S)], 14)), q0=RUN_[k], q13=S, q2=sk, q3=still(sk, y=-1., x=1, pitch=3), q4=still(sk, y=-1.5, x=2, pitch=5)), seg=[(3, .07), (4, .16), (7, .27)])
+UP1 = mk(S, F(18, -13, 0, -12), y=45, x=1, pitch=8, sb=11, hp=11, ra=-90); UP2 = mk(S, F(-6, 14, -14, 0), y=45, x=1, yaw=22, st=6, pitch=8, sb=11, hp=11, ra=-90)
+for nm, k, q in (('stop', 22, 1), ('stop3', 16, 1), ('stop2', 10, 2), ('stop4', 4, 2)): C[nm] = pull_up(k, *((SKID, SINK, UP1) if q == 1 else (SKID2, SINK2, UP2)))
 MS = mk(S, F(-10, 11, 0, -6, 122, -108, -5, 5), yaw=146, hy=166, ra=-94, st=6)
 C['turn'] = clip(ends(feet(keyed([(0, still(MS, y=-3)), (2, mk(S, F(-2, 4, -26, -20, 70, -50, 0, 0), y=43, x=0, yaw=96, st=-22, hy=40, pitch=10, sb=12, ra=-100, rr=24)), (4, mk(S, F(9, -10, 0, -24), y=44, yaw=44, st=-8, hy=12, pitch=8, sb=12, ra=-104)), (7, S)], 8)), None, S), dur=.18, sweep=[-.9, -.6, -.3, .35, .65, .85, .95, 1.])
 # turned round at a run: the heel goes in on the old side, he winds up low over it with his back to where he came from, and is thrown the other way
 WS = mk(S, F(-33, 15, 20, -34, 107, -123, -6, 5), y=40, x=6, yaw=146, st=-10, pitch=-13, sb=6, hp=6, hy=170, hr=0, ra=-138, rr=23, rs=6, re=4, rk=12, lk=22)
 WM = mk(S, F(-20, 22, 0, -34, 62, -46, 0, 0), y=36, x=1, yaw=88, st=-20, pitch=24, sb=16, hp=8, hy=58, ra=-104, rr=24, rs=4, re=2, rk=20, lk=16)
 WT = mk(THROW, F(22, -28, -18, -50), y=40, x=6, yaw=34, pitch=30, sb=14, st=-10, hy=22)
-C['wheel'] = clip(as_is(feet(keyed([(0, WS), (2, still(WS, y=-3, x=-1, pitch=12, sb=4)), (4, WM), (6, WT), (8, dict(FLY_))], 9)), q8=FLY_), dur=.28, vel=60, sweep=[-.95, -.85, -.65, -.35, .3, .6, .82, .95, 1.], at=[(0, .05), (2, .05), (3, .035), (4, .035), (5, .035), (6, .04), (8, .035)])
+C['wheel'] = clip(as_is(feet(keyed([(0, WS), (2, still(WS, y=-3, x=-1, pitch=12, sb=4)), (4, WM), (6, WT), (8, dict(FLY_))], 9)), q8=FLY_), dur=.28, vel=60, sweep=[-.95, -.85, -.65, -.35, .3, .6, .82, .95, 1.])
 # and in a fight, blade in hand: hips first, the point comes round last
-C['swturn'] = clip(ends(feet(keyed([(0, still(MG, y=-1)), (2, mk(G, F(-6, 12, -10, -40, 62, -60, 0, 0), y=30, x=0, yaw=92, st=-16, pitch=26, sb=20, hy=52, ra=-84, rr=21, sa=-150, ss=40, two=.5)), (4, mk(G, F(22, -30, 0, -46, 24, -10, 4, -4), y=32, x=1, yaw=46, st=-20, hy=14, pitch=24, sb=17, ra=-66, rr=23, sa=-30, ss=20)), (6, G)], 7)), None, G), dur=.19, sweep=[-.9, -.6, -.3, .35, .7, .9, 1.], at=[(0, .04), (1, .035), (2, .035), (3, .03), (4, .03), (6, .02)])
+C['swturn'] = clip(ends(feet(keyed([(0, still(MG, y=-1)), (2, mk(G, F(-6, 12, -10, -40, 62, -60, 0, 0), y=30, x=0, yaw=92, st=-16, pitch=26, sb=20, hy=52, ra=-84, rr=21, sa=-150, ss=40, two=.5)), (4, mk(G, F(22, -30, 0, -46, 24, -10, 4, -4), y=32, x=1, yaw=46, st=-20, hy=14, pitch=24, sb=17, ra=-66, rr=23, sa=-30, ss=20)), (6, G)], 7)), None, G), dur=.19, sweep=[-.9, -.6, -.3, .35, .7, .9, 1.])
 # ---- on the road
 def walk(p, d):
     """a man who has walked for ten years: heavy heel, hat low, one hand on the scabbard, one arm loose from the shoulder"""
     c, c2 = turns(p); s_ = np.sin(2*np.pi*p); return dict(yaw=28-7*c(), pitch=9+c2(.1), sb=9+1.2*c2(.1), st=2+10*c(.05), sr=1.6*s_, roll=2.2*np.sin(2*np.pi*(p-.06)), hp=10+1.4*c2(.2), hy=12-2*c(), hr=1.2*np.sin(2*np.pi*(p-.12)),
                 drawn=0., two=0., saya=1., ra=-90-19*c(.07), rr=26.4-.8*c()**2, rs=2.5+1.5*c(), re=4., le=26., cam=14., lens=.5)
-C['walk'] = going(walker(B2, S=100., x0=.265, y=((0., 52.6), (.12, 52.8), (.30, 55.2), (.42, 54.2)), body=walk), 100., .92, WALKHELD)
+C['walk'] = going(walker(B2, 64, S=100., x0=.265, y=((0., 52.6), (.12, 52.8), (.30, 55.2), (.42, 54.2)), body=walk), 100., .92, HEROWALK)
 def rest(p):    # one breath: in, held at the top, and a long way down
     e = lambda o=0.: float(np.interp((p-o) % 1, [0, .26, .40, .86, 1], [0, 1, 1, 0, 0])); g = lambda o=0.: sm3(e(o)); a, b = g(), g(.05)
     return dict(y=.5*a, sb=-2.6*a, pitch=-.5*a, hp=1.8*b, ra=-1.2*b, rr=-.3*a, x=.5*np.sin(2*np.pi*p), hr=.8*b)
@@ -389,5 +403,11 @@ def finish():
         if nm not in ('kneel', 'seiza'): knees(k['poses'], k['loop'])
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.setdefault('cam', 14.); d.setdefault('lens', .5); d.pop('F_', None); fit(d, floor=nm not in ('dead', 'block3', 'airslash'))
 finish()
-FLOW = 'jump land swland dodge back dash dashend airend swstop swstop2 slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash heavy heavy2 counter counter2 hit hit2 hit3 parry parry2 parry3 block block2 block3 guardin turn idle guardidle guard'.split()
-REST_IN = {**{k: 'idle' for k in 'land stop turn'.split()}, **{k: 'guardidle' for k in 'swland dodge back dashend airend swstop swstop2 swturn slash1 slash2 slash3 slash1b slash2b slash3b slashrun heavy heavy2 counter counter2 hit hit2 hit3 block block2 block3 parry parry2 parry3'.split()}}
+FLOW = 'jump swjump land swland dodge back dash dashend airend swstop swstop2 slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash heavy heavy2 counter counter2 hit hit2 hit3 parry parry2 parry3 block block2 block3 guardin turn idle guardidle guard'.split()
+# and what carries him from one move into another is painted thirty times a second, twice as often as that; a blow comes home at twenty-four
+RATES = {**{k: 24. for k in 'slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash'.split()}, **{k: 30. for k in 'start stop stop2 stop3 stop4 wheel turn swturn swstart swstop swstop2 swstop3 swstop4 jump swjump land swland dodge back dash dashend airend guardin'.split()}}
+REST_IN = {**{k: 'idle' for k in 'land stop stop2 stop3 stop4 turn'.split()}, **{k: 'guardidle' for k in 'swland dodge back dashend airend swstop swstop2 swstop3 swstop4 swturn slash1 slash2 slash3 slash1b slash2b slash3b slashrun heavy heavy2 counter counter2 hit hit2 hit3 block block2 block3 parry parry2 parry3'.split()}}
+# from any place in his stride into a move: two or three drawings on the way, from each quarter of the stride. (from, into, how far into that move they lead, how many, seconds each)
+VIA = [('run', 'jump', .055, 2, .025), ('run', 'guardin', .06, 2, .025), ('stalk', 'swjump', .055, 2, .025), ('run', 'dodge', .055, 2, .025), ('run', 'slashrun', .04, 2, .02), ('runsword', 'slashrun', .04, 2, .02), ('runsword', 'dodge', .055, 2, .025), ('runsword', 'guardin', .06, 2, .025), ('runsword', 'swjump', .055, 2, .025),
+       ('stalk', 'guardin', .06, 2, .025), ('stalk', 'dodge', .055, 2, .025), ('stalk', 'slash1', .04, 2, .02), ('stalk', 'slash1b', .04, 2, .02), ('stalk', 'guardidle', 0., 3, .035), ('stalk', 'runsword', None, 2, .025), ('walk', 'idle', 0., 3, .035),
+       ('run', 'wheel', .06, 2, .025), ('runsword', 'swturn', .05, 2, .025), ('stalk', 'swturn', .05, 2, .025)]
