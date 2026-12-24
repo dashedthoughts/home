@@ -155,7 +155,7 @@ export function createSim(opts = {}) {
     inWay.length = 0; for (const c of S.through) inWay.push(c); for (const k of S.cops) if (k.pi) inWay.push(k); if (S.pi) inWay.push(me());
     drive(S.through, dt, inWay);
     S.through = S.through.filter((c) => {
-      const b = ways[c.pi - 1]; if (c.pi !== S.pi && Math.abs(c.d - S.d) > 300) return false; if (c.bs > 12 && c.bs < b.path.L - 12) return true;
+      const b = ways[c.pi - 1]; if (c.pi !== S.pi && Math.abs(c.d - S.d) > 300) return false; if (c.hit ? c.bs >= 0 && c.bs <= b.path.L : c.bs > 12 && c.bs < b.path.L - 12) return true;
       const up = c.bs < 99, m = up ? b.s0 : b.s1; if (m === m && Math.abs(near(m) - S.d) < 400) { c.d = near(m) + (up ? c.bs : c.bs - b.path.L); c.x += up ? b.o0 : b.o1; delete c.pi; delete c.bs; S.cars.push(c); }
       return false; // the end of the link: out onto the lap with everybody else, or on into the tunnel past the last bend you can see
     });
@@ -172,8 +172,16 @@ export function createSim(opts = {}) {
   function fenced(c) {
     c.pin = 0; const p = paths[c.pi || 0], h = heading(c), far = c.l / 2 * Math.abs(Math.sin(h)) + c.w / 2 * Math.abs(Math.cos(h)) + 0.2; sample(p, at(c), Q); const R = Q.wr + Q.gr + FACE, L_ = Q.wl + Q.gl + FACE; if (c.x + far < R && c.x - far > -L_) return false;
     const b = boxOf(c, boxD), side = c.x > (R - L_) / 2 ? 1 : -1, s0 = b.s, vs = b.vs, vx = b.vx, u = wall(b, side, side > 0 ? R : L_, edgeSlope(c.pi || 0, at(c), side)); if (u === null) return false;
+    const far0 = b.x - c.x; if (Math.abs(far0) > 0.3) { if (c.eased === S.time) return false; c.eased = S.time; b.x = c.x + Math.sign(far0) * ASIDE(0) * 4 * STEP; } // the wall that begins behind a post moves it over, it does not throw it across
     boxBack(c, b, s0); c.pin = side; if (u > 3) { jar(c, b.h, b.vs - vs, b.vx - vx, b.m); struck(c, Math.hypot(b.vs - vs, b.vx - vx)); if (u > 4 && Math.abs(c.d - S.d) < 90) emit({ type: 'clash', ...spot(b, way), sev: clamp(u / 20, 0, 1), pi: c.pi || 0, s: b.s, mat: stuff(c.pi || 0, b.s) }); }
     return true;
+  }
+  /** knocked into the mouth of a side road it slides on down that road. The wall between the two does not go through it */
+  function astray(c, s0, s1) {
+    for (let i = 0; i < ways.length; i++) {
+      if (!isOpen[i]) continue; const b = ways[i], on = s0 < b.s0 && s1 >= b.s0 && s1 - s0 < 99, back = s0 > b.s1 && s1 <= b.s1 && s0 - s1 < 99;
+      if ((on || back) && (c.x - (b.side > 0 ? Q.br + 0.6 : -(Q.bl + 0.6))) * b.side > 0) { c.pi = i + 1; c.bs = on ? s1 - b.s0 : b.path.L - (b.s1 - s1); c.x -= on ? b.o0 : b.o1; S.cars = S.cars.filter((q) => q !== c); S.through.push(c); return; }
+    }
   }
   const STOP = { truck: 5, van: 6.5 }, BEND = { truck: 3.9, van: 5 }; // how hard they brake (a car 8), and how hard they like to go round a bend (a car 5.9)
   /** what this driver can see coming: a bend, taken at a sensible pace. Looked at a few times a second, as far ahead as it takes to slow down */
@@ -207,7 +215,7 @@ export function createSim(opts = {}) {
       c.brake = want < v - 0.6;
       if (c.hit) loose(c, dt, Q);
       else { v = Math.max(0, v + clamp(want - v, -stop * dt, 4 * dt)); c.V = v * D; c.x += clamp(lane - c.x, -2 * dt, 2 * dt); }
-      if (c.pi) { c.bs += c.V * dt; c.d = near(mainS(c.pi, c.bs)); } else c.d += c.V * dt;
+      if (c.pi) { c.bs += c.V * dt; c.d = near(mainS(c.pi, c.bs)); } else { const s0 = wrap(c.d); c.d += c.V * dt; if (c.hit && c.V) astray(c, s0, wrap(c.d)); }
       if (!c.hit) c.pin = 0; else if (c.V || c.vx || c.yawR) fenced(c);
     }
   }
@@ -462,7 +470,7 @@ export function createSim(opts = {}) {
       }
     }
     if (dt && S.offT > 0) { // thrown off a wall you run along it for a moment, and not straight across the road into the one opposite
-      S.offT -= dt; const n = S.offOf, away = B.phi * n - AWAY; if (away > 0 && B.V > 8 && !inp.hand) { B.phi -= n * away * Math.min(1, dt * 9); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
+      S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY; if (away > 0 && B.V > 8 && !inp.hand) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
     }
     if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); trying(dt);
     S.kerb = S.x > P.wr - 0.9 || S.x < -(P.wl - 0.9);
