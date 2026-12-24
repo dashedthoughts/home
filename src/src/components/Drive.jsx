@@ -18,10 +18,14 @@ const plays = () => (can ??= (async () => {
   return [...out, 'h264', ...(out.includes('av1') ? [] : ['av1'])];
 })());
 
-/** the page is there and its first picture is drawn: only now may a film take the line. A slow stranger's server does not hold it up for long */
-const settled = (then) => {
-  let t = 0, off = false; const go = () => { window.removeEventListener('load', go); clearTimeout(t); if (!off) requestAnimationFrame(() => { t = setTimeout(() => { if (!off) then(); }, 0); }); };
-  if (document.readyState === 'complete') go(); else { window.addEventListener('load', go); t = setTimeout(go, 4000); }
+/** the page is there and its first picture is drawn: only now may a film take the line. A slow stranger's server (the big letters, a brand mark)
+    does not hold it up: once our own first picture has arrived, the rest of the page gets a second more and no longer */
+const settled = (pic, then) => {
+  let t = 0, off = false, gone = false; const go = () => { window.removeEventListener('load', go); clearTimeout(t); if (off || gone) return; gone = true; requestAnimationFrame(() => { t = setTimeout(() => { if (!off) then(); }, 0); }); };
+  if (document.readyState === 'complete') go(); else {
+    window.addEventListener('load', go); t = setTimeout(go, 4000);
+    const i = new Image(); i.onload = () => { if (!off && !gone) { clearTimeout(t); t = setTimeout(go, 1000); } }; i.src = pic; // the same file the page itself is waiting for: not a second download
+  }
   return () => { off = true; clearTimeout(t); window.removeEventListener('load', go); };
 };
 
@@ -66,7 +70,7 @@ export default function Drive({ className = '', label, paused = false, onSpeed }
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((l) => { seen = l.at(-1).isIntersecting; go(); }) : null; io?.observe(v);
     v.muted = true; v.addEventListener('playing', live); v.addEventListener('error', lost); document.addEventListener('visibilitychange', go);
     now.current.go = go;
-    const wait = settled(() => { open = true; go(); });
+    const wait = settled(`${name}.webp${TAKE}`, () => { open = true; go(); });
     const tick = setInterval(() => { if (speeds.length && wanted() && (pics || !v.paused)) now.current.onSpeed?.(speeds[Math.floor((pics ? pics.at() : v.currentTime) * 10) % speeds.length]); }, 200);
     return () => {
       dead = true; now.current.go = null; clearInterval(tick); clearTimeout(watch); wait(); hands(false); pics?.end(); io?.disconnect(); document.removeEventListener('visibilitychange', go);

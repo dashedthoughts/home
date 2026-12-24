@@ -690,10 +690,11 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
   .drive::after { content: ''; position: absolute; inset: auto 0 0; height: 26px; background: linear-gradient(transparent, var(--bg)); }
 }
 @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
-  .hero { --gap: clamp(196px, 31svh, 340px); align-items: start; padding-top: var(--gap); }
+  .hero { --gap: max(clamp(196px, 31svh, 340px), 100svh - 700px); align-items: start; padding-top: var(--gap); }
   .hero__shade { background: linear-gradient(180deg, transparent calc(var(--gap) - 46px), color-mix(in srgb, var(--bg) 74%, transparent) calc(var(--gap) + 26px), color-mix(in srgb, var(--bg) 92%, transparent) calc(var(--gap) + 190px)); }
   .hero__panel { display: flex; flex-direction: column; }
   .hero__quote { order: 1; margin: var(--sp-4) 0 0; }
+  .hero .drive, .hero .drive video, .hero .drive canvas { background-position: 50% 53%; object-position: 50% 53%; } /* the whole car below the bar, not its bumper alone */
 }
 
 /* ---------- a file won in REDLINE carries the stamp ---------- */
