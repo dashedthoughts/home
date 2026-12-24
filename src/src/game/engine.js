@@ -225,11 +225,11 @@ export function createRedline(canvas, opts = {}) {
   /** the scene as it is between two steps of the game (pace.js) */
   function move(dt) { pace.show(sim.S); try { world.update(sim, dt, fx); } finally { pace.back(sim.S); } }
   function draw(dt) {
-    if (shut) return;
+    if (shut) return; if (dark) { dark.draw(); return; }
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
     move(dt); warm.look(); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
     clock.begin();
-    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && fx.view !== 'photo' && !world.outro();
+    const S = sim.S, L = post.lens, sp = Math.min(1.1, Math.abs(S.speed) / 80), live = fx.view !== 'showroom' && !world.outro();
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 : 0;
     L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 : 0) - L.uBoost.value) * Math.min(1, dt * 7);
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
@@ -237,11 +237,11 @@ export function createRedline(canvas, opts = {}) {
     post.seat.enabled = world.seated(); world.renderMirror(); world.renderRear();
     post.render(dt || 0.016); clock.end();
   }
-  let again = 0;
+  let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else
   const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
   function sound() {
     if (!audio || sim.mode !== 'play') return;
-    const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom' || fx.view === 'photo') return;
+    const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
     audio.drive({ rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, wall: S.wall && B.V > 5, siren: 0, bike: !!S.car.bike });
     audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 78), !!B.boosting && !S.over, false); dash();
@@ -257,7 +257,7 @@ export function createRedline(canvas, opts = {}) {
     world.setRadio(radioInfo);
   }
   const rate = (S) => (S.slow > 0 ? 0.3 : 1);
-  function advanceSim(dt) { if (fx.view === 'showroom' || fx.view === 'photo' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
+  function advanceSim(dt) { if (fx.view === 'showroom' || world.outro()) { pace.hold(); return; } pace.run(sim, dt, rate); }
 
   let laying = null; // another map, being laid from the menu
   function frame(now) {
@@ -330,7 +330,7 @@ export function createRedline(canvas, opts = {}) {
     stocking(hurry) { if (!stocked) { if (hurry) while (extras.length) if (extras[0](Infinity)) extras.shift(); if (!extras.length && warm.more(!!hurry)) stocked = true; } return !stocked && performance.now() - opened < 8000; },
     start() { if (!stillNow()) start(); },
     pause() { paused = true; audio?.quiet(); radio?.quiet(); audio?.feel(0, false, true); },
-    resume() { paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
+    resume() { api.develop(null); paused = false; last = performance.now(); if (!stillNow() && !running) start(); },
     isPaused: () => paused,
     restart(seed) {
       clearInput(); outro = null; world.setOutro(null); post.lens.uFade.value = 0; pace.clear();
@@ -343,10 +343,13 @@ export function createRedline(canvas, opts = {}) {
     orbit(a) { fx.orbit = a; if (stillNow() && !running) still(); },
     /** where the car sits in the showroom and closing shots: -0.5..0.5 of the screen, and how close */
     frame(f) { fx.frame = f; if (!running || paused) draw(0); },
-    /** the lookout: everything stands still and the camera goes round the car. p = { az, el, dist }, null to drive on */
-    photo(p) { if (!p) { if (fx.view === 'photo') api.setView('chase'); return; } if (fx.view !== 'photo') { audio?.quiet(); radio?.quiet(); clearInput(); } fx.photo = p; fx.view = 'photo'; },
-    /** what is on the screen now, as a picture file */
-    picture() { draw(1e-4); return new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.94)); },
+    /** photo mode: everything stands still as it is and d.draw() makes the pictures, until null gives back the drive to the very frame. The music plays on */
+    develop(d) {
+      if (d) { api.pause(); audio?.feel(0.35, false, false); clearInput(); world.hold(true); dark = d; return; } if (!dark) return;
+      const was = dark; dark = null; was.close(); fx.photo = null; world.hold(false); for (let i = 0; i < 17; i++) padWas[i] = true; resize(); draw(1e-7); // a button still down is not a new press
+    },
+    /** what the photo mode works with */
+    get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still: move, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
     setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(); if (stillNow() && !running) still(); },
     setMode(m) {
       sim.setMode(m);
@@ -359,7 +362,7 @@ export function createRedline(canvas, opts = {}) {
       if (soon && running && !shut && to !== mapOf(cfg.map)) { if (laying?.id === to) laying.next = next; else { laying?.place.free(); laying = { id: to, next, place: createPlace(to, lite, cfg.quality) }; lay(laying); onEvent({ type: 'laying', on: true }); } return; }
       if (laying) { if (laying.id === to) laid = laying.place.now(); else laying.place.free(); laying = null; onEvent({ type: 'laying', on: false }); }
       const pq = cfg.quality, pm = mapOf(cfg.map); cfg = { ...cfg, ...next }; if (reduced) cfg.effects = 'reduced';
-      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(cfg);
+      sim.configure(cfg); if (mapOf(cfg.map) !== pm) changeMap(laid); else world.applyConfig(dark ? dark.dress(cfg) : cfg);
       if (audio) { audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (sim.mode === 'play') (music() ? audio.musicStart() : audio.musicStop()); }
       if (pq !== cfg.quality) { effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); }
       if (stillNow() && !running) still(); else if (!running || paused) draw(0);
