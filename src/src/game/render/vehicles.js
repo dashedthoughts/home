@@ -116,6 +116,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz;
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
+      // A panel that turns away sharply sees many lamps in one pixel. foot = how wide a pixel's view is out there: the light is spread over that width, and is as much dimmer. Without it the shoulders sparkle
+      float wide(float a, float w, float b, float foot){ return soft(a, w, b + foot * .7) * (w + b) / (w + b + foot * .7); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
         vec3 d = p - uRp; float al = dot(d.xz, uRd), ac = dot(d.xz, vec2(-uRd.y, uRd.x));
@@ -125,8 +127,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 sky = mix(uFog * 1.3, uFogTop * 1.25, smoothstep(-.02, .5, r.y));
         vec3 c = sky;
         if (uEnv.w > .5) { // the showroom: long softboxes over a dark floor, city behind
-          float t = (4.2 - d.y) / max(r.y, .02); vec2 h = d.xz + r.xz * t;
-          float b = 0.; for (int i = 0; i < 3; i++) b += soft(h.x - (float(i) - 1.) * 3.1, .34, .1 + rough) * soft(h.y, 3.4, .5);
+          float t = (4.2 - d.y) / max(r.y, .02); vec2 h = d.xz + r.xz * t, hf = min(fwidth(h), 9.);
+          float b = 0.; for (int i = 0; i < 3; i++) b += wide(h.x - (float(i) - 1.) * 3.1, .34, .1 + rough, hf.x) * soft(h.y, 3.4, .5);
           c = vec3(.012, .014, .022) + sky * .5 * smoothstep(.5, .0, abs(r.y - .08)) + vec3(1., .97, .92) * b * step(.02, r.y) * 7.;
           c += vec3(1., .72, .45) * soft(r.y - .07, .05, .05 + rough * .2) * (.35 + .5 * vn(vec2(atan(r.x, r.z) * 9., 2.)));
           if (r.y < 0.) c = mix(c, vec3(.02, .021, .026), smoothstep(0., -.12, r.y));
@@ -139,20 +141,21 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           float bh = 9. + 26. * h11(floor(w.x / 13.) + sd * 31.);
           float on = step(w.y, bh) * step(-.5, w.y);
           vec2 cell = w / vec2(3.4, 3.1); vec2 ci = floor(cell), cf = fract(cell);
-          float lit = step(.62, h21(ci + sd * 7.)) * soft(cf.x - .5, .32, .1 + rough) * soft(cf.y - .5, .26, .1 + rough);
-          vec3 wc = mix(vec3(1., .74, .46), vec3(.8, .9, 1.), step(.6, h21(ci * 1.9)));
+          float lit = step(.62, h21(ci + sd * 7.)) * soft(cf.x - .5, .32, .1 + rough) * soft(cf.y - .5, .26, .1 + rough), many = smoothstep(.22, .7, max(fwidth(cell.x), fwidth(cell.y)));
+          vec3 wc = mix(vec3(1., .74, .46), vec3(.8, .9, 1.), step(.6, h21(ci * 1.9))); lit = mix(lit, .13, many); wc = mix(wc, vec3(.92, .8, .68), many);
           float fz = min(uFuzz, 1.) * smoothstep(.022, .04, rough); lit = mix(lit, .34 * smoothstep(.25, .8, vn(w * vec2(.13, .19) + sd * 7.)), fz); wc = mix(wc, vec3(.95, .82, .66), fz); // on flat bodywork the windows go by as a soft shine: a sharp grid of them looks stuck on. Glass keeps them
           float street = exp(-max(w.y, 0.) * .5) * .5;                 // shopfront glow at the bottom
           c = mix(c, uFog * .5 + (wc * lit * .75 + uRc * street) * uEnv.x, on * far);
         } else c = mix(vec3(.02), uRc * .34 * smoothstep(-.4, 3., w.y), far);
         // lamps
         float lh = uEnv.z > .5 ? ${TUBE_H.toFixed(1)} : ${LAMP_H.toFixed(1)};
+        float t = (lh - q.y) / max(v.y, .03); vec2 h = q.xz + v.xz * t, hf = min(fwidth(h), 30.);
         if (v.y > .03) {
-          float t = (lh - q.y) / v.y; vec2 h = q.xz + v.xz * t; float fade = exp(-t * .03);
-          if (uEnv.z > .5) c += uRc * (soft(h.x - 2.7, .22, .2 + bl * .4) + soft(h.x + 2.7, .22, .2 + bl * .4)) * soft(mod(h.y + 4.5, 9.) - 4.5, 2.4, .4) * fade * 3.2;
+          float fade = exp(-t * .03);
+          if (uEnv.z > .5) c += uRc * (wide(h.x - 2.7, .22, .2 + bl * .4, hf.x) + wide(h.x + 2.7, .22, .2 + bl * .4, hf.x)) * soft(mod(h.y + 4.5, 9.) - 4.5, 2.4, .4) * fade * 3.2;
           else { float G = uRs.w;
             float a = mod(h.y + G * .5, G) - G * .5, b = mod(h.y, G) - G * .5;
-            c += uRc * (soft(h.x + uRs.z - 1.5, .7, bl) * soft(a, .5, bl) + soft(h.x - uRs.z + 1.5, .7, bl) * soft(b, .5, bl)) * fade * 5.5; }
+            c += uRc * (wide(h.x + uRs.z - 1.5, .7, bl, hf.x) * wide(a, .5, bl, hf.y) + wide(h.x - uRs.z + 1.5, .7, bl, hf.x) * wide(b, .5, bl, hf.y)) * fade * 5.5; }
         }
         if (v.y < 0.) c = mix(c, vec3(.018, .019, .024) + uRc * uLamp * .035, smoothstep(0., -.1, v.y));
         return c + vec3(1., .6, .4) * uDay * smoothstep(-.2, .5, r.y) * .4 + airAt(p + r * 14.) * .55 * smoothstep(-.3, .1, r.y) + uSunC * (spow(max(0., dot(r, uSunD)), 60.) * 2.4 + spow(max(0., dot(r, uSunD)), 6.) * .16); // the signs and the low sun, in the paint
@@ -170,8 +173,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
         vec3 R = reflect(-V, n);
         float nv = clamp(dot(n, V), 0., 1.), F = vM.x + (1. - vM.x) * spow(1. - nv, 5.) * (1. - vM.y * .8);
-        vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., vM.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
-        vec3 refl = city(R, vP, rough) / (1. + 5. * turn), fall, seen; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
+        vec3 refl = city(R, vP, vM.y), fall, seen; signs(vP, n, R, vM.y, fall, seen); refl += seen * 3.4;
         ${glass ? /* glsl */ `
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05);
@@ -324,8 +326,8 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
     m.box(0, ys(-0.4 + sz) - 0.02, -0.5 + sz, S.visor || bare ? 0.94 : 1.2, 0.1, 0.4, CLOTH, { rx: 0.1 }); // under a visor the dash is as narrow as the glass over it
     const st = 0.36, su = S.seatUp || 0, at = (p) => p.map(([x, y, z, a, b]) => [x + st - 0.36, y + su, z + sz, a, b]);
     for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE, 10, 8, 0.7); }
-    m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05, -0.26 + sz), RUBBER);
-    if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, 0.72, 0.42, 0.23, 0.13], [0.36, y - 0.14 - su, 0.42, 0.09, 0.08]]), CLOTH, 6, 8); m.ball(st, y, 0.38 + sz, 0.125, 0.135, 0.15, PAINT, 12, 9); m.ball(st, y + 0.005, 0.345 + sz, 0.112, 0.07, 0.13, LENS, 12, 7); const w = ys(sz) + 0.08 - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
+    m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05 + (S.helm || 0), -0.26 + sz), RUBBER);
+    if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, 0.72, 0.42, 0.23, 0.13], [0.36, y - 0.14 - su, 0.42, 0.09, 0.08]]), CLOTH, 6, 8); m.ball(st, y, 0.38 + sz, 0.125, 0.135, 0.15, PAINT, 12, 9); m.ball(st, y + 0.005, 0.345 + sz, 0.112, 0.07, 0.13, LENS, 12, 7); const w = ys(sz) + 0.08 + (S.helm || 0) - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
   }
   // mirrors
   if (!S.mirrors) m.mirrorX(() => { const z = S.screen[0] + (S.style === 'gt' ? 0.62 : 0.42), y = ys(z) + 0.14, x = hw(z) + 0.07; m.ball(x, y, z, 0.105, 0.062, 0.075, PAINT, hi ? 14 : 8, hi ? 9 : 5); m.box(x, y, z + 0.055, 0.16, 0.08, 0.02, LENS); m.box(x - 0.1, y - 0.06, z, 0.18, 0.025, 0.05, TRIM, { rz: 0.5 }); });
