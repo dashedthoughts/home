@@ -15,8 +15,8 @@ export const LOOKS = {
   sodium: { name: 'Sodium', gain: [1.1, 0.99, 0.78], low: [0.012, 0, 0.012], high: [0.03, 0.01, -0.05], sat: 1.04, con: 1.12 },
   harbour: { name: 'Harbour', gain: [0.88, 1.0, 1.12], low: [-0.006, 0.012, 0.034], high: [0.02, 0.012, -0.03], sat: 0.8, con: 1.16 },
   neon: { name: 'Neon', gain: [1.04, 0.95, 1.1], low: [0.02, -0.004, 0.05], high: [0.02, -0.012, 0.02], sat: 1.42, con: 1.12 },
-  silver: { name: 'Silver', con: 1.3, mono: 1, grain: 0.055 },
-  roll: { name: 'Last roll', gain: [1.04, 1.0, 0.92], low: [0, 0.018, 0.02], high: [0.03, 0.012, -0.05], sat: 0.74, con: 0.94, fade: 0.055, grain: 0.04 },
+  silver: { name: 'Silver', con: 1.3, mono: 1, grain: 0.032 },
+  roll: { name: 'Last roll', gain: [1.04, 1.0, 0.92], low: [0, 0.018, 0.02], high: [0.03, 0.012, -0.05], sat: 0.74, con: 0.94, fade: 0.055, grain: 0.028 },
 };
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -58,7 +58,7 @@ export function createPhoto(engine, { garage = false, reduced = false } = {}) {
       c *= uExp * (1. - uVig * smoothstep(.22, .86, r)); c = aces(c); c = c * c / (c + .0032); c = pow(c, vec3(1. / 2.2));
       c *= uGain; float l = clamp(dot(c, vec3(.2126, .7152, .0722)), 0., 1.); c = mix(vec3(l), c, uK.x * (1. - uK.z)); c += uLow * (1. - l) * (1. - l) + uHigh * l * l;
       c = clamp(c, 0., 1.); vec3 s = c * c * (3. - 2. * c); c = uK.y > 1. ? mix(c, s, (uK.y - 1.) * 2.2) : mix(vec3(.42), c, uK.y); c = uK.w + c * (1. - uK.w);
-      vec2 cell = floor(p * vec2(uA * uBox.z / uBox.w, 1.) * 760.); c += (h(cell) + h(cell + 71.) - 1.) * uGr * (.35 + .65 * (1. - l)); gl_FragColor = vec4(c + (h(gl_FragCoord.xy) - .5) / 255., 1.); }`);
+      vec2 cell = floor(p * vec2(uA * uBox.z / uBox.w, 1.) * 760.); c += (h(cell) + h(cell + 71.) - 1.) * uGr * (.3 + 2.6 * l * (1. - l)); gl_FragColor = vec4(c + (h(gl_FragCoord.xy) - .5) / 255., 1.); }`);
   // one number back from the card: how far away the nearest thing in this little picture is, or the thing under a finger
   const ask = pass({ d: { value: null }, uNF: { value: new THREE.Vector2(0.05, 60) }, uAt: { value: V(0, 0, 0) } }, `${LIN}uniform sampler2D d; uniform vec3 uAt; varying vec2 vUv; void main(){ float z = 1.; if (uAt.z > .5) z = texture2D(d, uAt.xy).x; else for (int i = 0; i < 16; i++) z = min(z, texelFetch(d, ivec2(i & 3, i >> 2), 0).x); float m = clamp(lin(z) / 1000., 0., .99999); vec3 e = fract(m * vec3(1., 255., 65025.)); e.xy -= e.yz / 255.; gl_FragColor = vec4(e, 1.); }`), px = new Uint8Array(4);
   const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); quad.render(renderer); };
