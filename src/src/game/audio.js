@@ -82,7 +82,7 @@ export function createAudio() {
     if (t - E.lifted < 0.5) return; E.lifted = t; const g = E.pops.gain, k = 0.5 * v.crackle * Math.max(0, rpm - 0.4) / 0.6; g.cancelScheduledValues(t); if (k > 0.004) { g.setTargetAtTime(k, t + 0.05, 0.02); g.setTargetAtTime(0, t + 0.45, 0.32); }
     breathe(v);
   }
-  function breathe(v) { const k = E.spool; if (!v.dump || k < 0.45) return; E.spool = 0.1; if (v.dump === 1) noise(0.24, 0.11 * k, 5200, 1500, 'bandpass', 0.02); else for (let i = 0; i < 6; i++) noise(0.035, 0.2 * k * (1 - i * 0.13), 3000 - i * 260, 1300, 'bandpass', 0.02 + i * (0.036 + i * 0.0025)); }
+  function breathe(v, half = 1) { const k = E.spool * half; if (!v.dump || E.spool < 0.45) return; E.spool = 0.1; if (v.dump === 1) noise(0.24, 0.11 * k, 5200, 1500, 'bandpass', 0.02); else for (let i = 0; i < 6; i++) noise(0.035, 0.2 * k * (1 - i * 0.13), 3000 - i * 260, 1300, 'bandpass', 0.02 + i * (0.036 + i * 0.0025)); }
 
   function apply() {
     if (!ac) return;
@@ -178,7 +178,7 @@ export function createAudio() {
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
       set(E.out.gain, v.gain * (0.08 + 0.022 * d.load + 0.015 * d.rpm) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
-      if (cut && !E.shift && v.box !== 'snap') breathe(v); E.shift = d.shift;
+      if (cut && !E.shift && v.box !== 'snap') breathe(v, 0.5); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
       if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * d.V : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0);
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); if (d.slide) { const f = (820 + d.V * 5 + d.slide * 170) * (1 + 0.05 * Math.sin(t * 9.1) + 0.035 * Math.sin(t * 23.7)); set(E.tyreF.frequency, f, 0.03); set(E.tyreF2.frequency, f * 1.52, 0.03); } // rubber catches and lets go: the cry wanders, and its overtone goes with it
