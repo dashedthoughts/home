@@ -84,7 +84,7 @@ export function createSim(opts = {}) {
     openLinks(roam); useMap(mapId, roam ? !!cfg.start?.flip : !!way?.back, way);
     const rivals = play && R.rivals && !solo, duel = way?.kind === 'duel' && rivals, len = plan ? (way.loop ? L : plan.len) : L, laps = way ? (R.laps ? (way.loop && !R.rolling ? way.laps : 1) : 0) : R.laps, grid = duel ? -12 : GRID[3]; // one against one starts side by side
     Object.assign(S, {
-      time: 0, raceT: 0, count: play && !R.rolling && !roam ? 3.4 : 0, lastCount: 9, revs: 0.16, launch: '', roll: play && !!R.rolling, held: false, // roll = already moving, the clock starts at the line
+      time: 0, heldT: -9, raceT: 0, count: play && !R.rolling && !roam ? 3.4 : 0, lastCount: 9, revs: 0.16, launch: '', roll: play && !!R.rolling, held: false, // roll = already moving, the clock starts at the line
       mode: cfg.mode, laps, lap: 1, lapT: 0, bestLap: 0, lapTimes: [], splits: [], allSplits: [], sector: 0,
       // the race you are in: where its line is (from), how long one lap of it is, and where it ends (0 = nowhere). route = null on a full lap and in free drive
       route: way, from: T0, len, end: laps ? T0 + laps * len : 0, sectors: plan ? plan.sectors.map((q) => ({ ...q, s: (q.s / plan.len) * len })) : SECTORS, goal: null, duel: null, shutBehind: way && !way.loop && !R.rolling ? 78 : 0,
@@ -379,7 +379,7 @@ export function createSim(opts = {}) {
   const stuff = (pi, s) => (DISTRICTS[districtAt(paths[pi], s)]?.wall === 'street' && mapId === 'tokyo' && !inTunnel(pi, s) ? 'rail' : 'stone');
   /** a change of speed of dv m/s in one blow, from the direction n. What it costs, what it shakes, and for a truly bad one the clock slows for a moment */
   function blow(A, dv, dvs, dvx, w) {
-    const full = cfg.effects !== 'reduced'; if (!S.down && full) jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { if (!S.down) S.tipR = S.tipRv = 0; if (dv > (dv < 0.28 * S.vWas ? 18 : DOWN) && !S.down && S.count <= 0 && !S.over) fall(-Math.sign(w.nx * (Math.abs(w.nx) > 0.2)) || (S.x > 0 ? -1 : 1)); }
+    const full = cfg.effects !== 'reduced'; if (!S.down && full) jar(S, A.h, dvs, dvx, S.car.mass); if (S.car.bike) { if (!S.down) S.tipR = S.tipRv = 0; if (dv > (dv < 0.28 * S.vWas && S.time - S.heldT < 1 ? 18 : DOWN) && !S.down && S.count <= 0 && !S.over) fall(-Math.sign(w.nx * (Math.abs(w.nx) > 0.2)) || (S.x > 0 ? -1 : 1)); }
     const sev = clamp(dv / 24, 0, 1); S.daze = Math.max(S.daze, clamp((dv - 6) * 0.022, 0, 0.32)); // an arcade racer: you are back in it at once
     if (full) { S.B.pRate += clamp((dvs * Math.cos(A.h) + dvx * Math.sin(A.h)) * 0.07, -1.1, 1.1); S.B.rRate += clamp(-(dvx * Math.cos(A.h) - dvs * Math.sin(A.h)) * 0.09, -1, 1); S.B.hRate += clamp(dv * 0.03, 0, 0.5); }
     jolt(0.03 + 0.3 * sev + 0.2 * clamp((dv - 20) / 18, 0, 1)); if (dv > 20 && full && S.time - S.beatT > 8) { S.beatT = S.time; S.slow = Math.max(S.slow || 0, 0.05 + 0.07 * sev); }
@@ -389,7 +389,7 @@ export function createSim(opts = {}) {
   }
 
   /** a motorbike that hits something hard does not ride away from it: the front digs in, the back comes up, and it goes down on its side and slides until the road has stopped it */
-  const DOWN = 12; // m/s in one blow. A long flat scrape takes half as much again
+  const DOWN = 12; // m/s in one blow. A long flat scrape takes half as much again, as long as somebody is holding the bars
   function fall(side) { S.down = 1e-4; S.downV = S.vWas || 0; S.again = 0; S.downSide = side; S.downR = -Math.sign(wrapA(S.B.phi + S.B.beta) || side) * 1.3; S.B.wob = S.B.lean = S.B.leanR = S.B.wheelie = 0; S.jam = S.tryT = 0; emit({ type: 'down' }); }
   function fallen(dt) {
     const B = S.B, t = (S.down += dt), ease = (a, b) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, V = Math.abs(B.V);
@@ -781,7 +781,7 @@ export function createSim(opts = {}) {
     if (S.daze > 0) { env.grip *= 1 - 0.55 * Math.min(1, S.daze * 2.5); S.daze = Math.max(0, S.daze - dt); } // knocked: for a moment the tyres are still skipping, and hands cannot do much
     env.tc = cfg.tc !== false; env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
     ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
-    B.hands = input.left || input.right || Math.abs(input.axis || 0) > 0.05 ? 1 : 0; // the driver's own: what the light assist does is not steering
+    B.hands = input.left || input.right || Math.abs(input.axis || 0) > 0.05 ? 1 : 0; if (B.hands) S.heldT = S.time; // the driver's own: what the light assist does is not steering
     S.vWas = Math.abs(B.V);
     if (S.down) fallen(dt); else if (S.count <= 0) stepBody(B, inp, env, dt, ev);
     if (S.again > 0) { // a crash costs a second and not ten: foot down and pointing somewhere, you are pushed most of the way back to the speed you had. Never past it, so no crash ever pays
