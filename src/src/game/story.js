@@ -17,6 +17,7 @@ export const ENDS = {
   busted: { title: 'Busted', line: 'They boxed you in. Next time, do not stop.' },
   zen: { title: 'Sunrise', line: 'Nothing to win. Nice drive, though.' },
   park: { title: 'Parked', line: 'The city is not going anywhere.' },
+  slowed: 'A lap with slow time in it does not count as a record.',
   speed: { win: '{v}. Nobody went faster.', lose: '{v}. {who} did {m}.' },
   drift: { win: '{v} points. Nobody scored more.', lose: '{v} points. {who} has {m}.' },
   duel: { won: 'You beat {who}', lost: '{who} won', line: ['First through the gate, by {gap}.', '{who} was first through the gate, by {gap}.'], late: '{who} was home long before you.' },

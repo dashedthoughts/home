@@ -170,10 +170,10 @@ export function createAudio() {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => { if (Math.abs(v - (p.last ?? 1e9)) <= Math.abs(v) * 0.002) return; p.last = v; p.setTargetAtTime(v, t, k); }; // told only what has changed: a still engine costs nothing
       const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; if (E.id !== id) seat(id); const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
-      const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm); for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
+      const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
+      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
       if (cut && !E.shift && v.box !== 'snap') breathe(v); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
@@ -239,6 +239,18 @@ export function createAudio() {
           break;
         case 'purge': // the lines are bled before the shove
           noise(0.34, 0.2, 6400, 2600, 'highpass');
+          break;
+        case 'stage': // the nitrous lights: a low swell under a rush of air
+          tone('sawtooth', 46, 122, 0.55, 0.15); tone('sine', 70, 38, 0.4, 0.34); noise(0.7, 0.2, 500, 4200, 'bandpass');
+          break;
+        case 'spent': // and the tank is dry
+          noise(0.05, 0.16, 900, 300, 'lowpass'); noise(0.05, 0.11, 700, 240, 'lowpass', 0.09); noise(0.22, 0.06, 5200, 2400, 'highpass', 0.02);
+          break;
+        case 'slow-on':
+          tone('sine', 210, 48, 0.5, 0.26); noise(0.45, 0.12, 2600, 240, 'lowpass');
+          break;
+        case 'slow-off':
+          tone('sine', 60, 190, 0.28, 0.16); noise(0.25, 0.08, 300, 2600, 'bandpass');
           break;
         case 'clutch':
           noise(0.06, 0.16, 700, 220, 'lowpass'); tone('sawtooth', 190, 420, 0.16, 0.06, 0.02);
