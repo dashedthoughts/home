@@ -58,7 +58,7 @@ export function createPoliceView(h) {
   // police.js never calls more cars than there are models. Should it ever happen, the nearest cars are the ones you see
   let cops = []; const furthest = (u) => { let q = null, far = u.gap; for (const c of cops) if (c.role === u.role && held.has(c.id) && c.gap > far) { far = c.gap; q = c; } if (!q) return null; const v = held.get(q.id); held.delete(q.id); return v; };
   const take = (u) => { let v = held.get(u.id); if (v && v.role === u.role) return v; if (v) { v.id = 0; v.root.visible = false; held.delete(u.id); } // a new run counts its cars from one again
-     v = pool[u.role].find((q) => !q.id) || (pool[u.role].length < DRAWN[u.role] ? make(u.role) : furthest(u)); if (v) { v.id = u.id; held.set(u.id, v); } return v; };
+     v = pool[u.role].find((q) => !q.id) || (pool[u.role].length < DRAWN[u.role] ? make(u.role) : furthest(u)); if (v) { v.id = u.id; v.heal(); held.set(u.id, v); } return v; };
 
   // ---- the lamps. Each car carries two that turn: red one way, blue the other. The nearest four light the street itself, in every shader (U.uCopP)
   const near = [];
@@ -161,5 +161,5 @@ export function createPoliceView(h) {
   }
   /** the closing shot calls these itself */
   const frame = { begin() { glows.begin(); pools.begin(); near.length = 0; }, end() { near.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near[i], p = U.uCopP.value[i]; if (q) { p.set(q.x, q.y, q.z, q.k); U.uCopD.value[i].set(q.rx, q.rz, q.bx, q.bz); } else p.w = 0; } glows.end(); pools.end(); } };
-  return { duo, cone, guest(q) { guest = q; }, update, hide, burst, beacon, frame, clear() { skids.clear(); for (const v of held.values()) { v.id = 0; v.root.visible = false; } held.clear(); }, all: () => Object.values(pool).flat(), warm() { for (const k in LOOK) while (pool[k].length < (k === 'patrol' || k === 'swift' ? 2 : 1)) make(k); for (const m of [barriers[0], strips[0], heli, beam]) m.visible = true; for (const v of Object.values(pool).flat()) v.root.visible = true; } };
+  return { car: (id) => held.get(id), duo, cone, guest(q) { guest = q; }, update, hide, burst, beacon, frame, clear() { skids.clear(); for (const v of held.values()) { v.id = 0; v.root.visible = false; } held.clear(); }, all: () => Object.values(pool).flat(), warm() { for (const k in LOOK) while (pool[k].length < (k === 'patrol' || k === 'swift' ? 2 : 1)) make(k); for (const m of [barriers[0], strips[0], heli, beam]) m.visible = true; for (const v of Object.values(pool).flat()) v.root.visible = true; } };
 }

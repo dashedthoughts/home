@@ -170,10 +170,10 @@ export function createAudio() {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => { if (Math.abs(v - (p.last ?? 1e9)) <= Math.abs(v) * 0.002) return; p.last = v; p.setTargetAtTime(v, t, k); }; // told only what has changed: a still engine costs nothing
       const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; if (E.id !== id) seat(id); const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
-      const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm); for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
+      const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
+      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
       if (cut && !E.shift && v.box !== 'snap') breathe(v); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
@@ -201,15 +201,19 @@ export function createAudio() {
           tone('sine', 140, 38, 0.35, 0.6);
           noise(0.3, 0.45, 2400, 200, 'lowpass');
           break;
-        case 'crash': { // p = how hard, 0..1 and over; what = 'rail', 'stone' or 'car'. A small knock is a clack. A big one is a boom, metal folding in several goes, and then what falls off
+        case 'crash': { // p = how hard, 0..1 and over; what = 'rail', 'stone', 'car' or 'heavy' (a lorry, a bus). A small knock is a clack. A big one is a boom, metal folding in several goes, and then what falls off
           const k = Math.max(0.05, Math.min(1.1, p || 0.05)), now = ac.currentTime; if (now - crashAt < 0.07 && k < crashK * 1.4) break; crashAt = now; crashK = k;
-          const near = (f, by = 0.12) => f * (1 - by + Math.random() * by * 2), loud = 0.16 + 0.62 * k ** 0.7;
+          const low = what === 'heavy' ? 0.68 : 1, huge = Math.max(0, Math.min(1, ((p || 0) - 0.62) / 0.67)), near = (f, by = 0.12) => f * low * (1 - by + Math.random() * by * 2), loud = 0.16 + 0.62 * k ** 0.7;
           tone('sine', near(what === 'stone' ? 118 : 150), what === 'stone' ? 30 : 36, 0.12 + 0.42 * k, loud * 0.8); noise(0.05 + 0.05 * k, loud * 1.6, near(3400), 700, 'lowpass'); // the blow itself, and its edge
           tone('triangle', near(what === 'stone' ? 330 : 410), near(105), 0.07 + 0.1 * k, loud * 0.55); // the hollow of the body: what a small speaker has instead of the boom
           const folds = Math.round(1 + 6 * k); for (let i = 0; i < folds; i++) noise(0.05 + 0.09 * Math.random() + 0.06 * k, loud * (2.9 - 1.9 * (i / folds)), near(what === 'stone' ? 620 : 1150, 0.45), near(what === 'stone' ? 190 : 380, 0.3), 'bandpass', i * (0.018 + 0.03 * Math.random())); // sheet metal gives way fold by fold
           if (what === 'rail') { const f = near(214, 0.1); [1, 2.32, 4.25, 6.63].forEach((m, i) => tone(i ? 'sine' : 'triangle', f * m, f * m * 0.985, (0.5 + 0.6 * k) / (1 + i * 0.55), loud * [0.2, 0.17, 0.11, 0.06][i], 0.004)); } // a long beam rings, and not in tune
           if (what === 'stone') noise(0.3 + 0.5 * k, 0.05 + 0.13 * k, 2600, 900, 'highpass', 0.05); // grit
           if (k > 0.32) { noise(0.16, 0.13 * k, 5200, 8200, 'highpass', 0.03); const bits = Math.round(4 + 12 * k); for (let i = 0; i < bits; i++) { const f = 2600 + Math.random() * 4600; tone('sine', f, f * 0.99, 0.03 + Math.random() * 0.09, 0.035 * k * (1 - i / bits) + 0.008, 0.06 + (i / bits) ** 1.5 * (0.35 + 0.5 * k) + Math.random() * 0.04); } } // glass, and then the last pieces of it on the road
+          if (huge > 0) { // the weight of it: a push of air under everything, a breath later the second crunch, where the car behind the bumper has caught up with it, and the long groan of what is bent
+            tone('sine', 62 * low, 21, 0.55 + 0.5 * huge, 0.34 + 0.4 * huge, 0.012); noise(0.45 + 0.35 * huge, 0.5 * huge, 210, 60, 'lowpass', 0.01);
+            for (let i = 0; i < 3; i++) noise(0.1 + 0.08 * Math.random(), (0.9 - 0.22 * i) * huge, near(760, 0.3), near(210, 0.3), 'bandpass', 0.085 + i * 0.045); tone('triangle', near(260), 74 * low, 0.24, 0.26 * huge, 0.09);
+            tone('sawtooth', near(168, 0.2), 92 * low, 0.5, 0.035 * huge, 0.2); }
           if (k > 0.5) for (let i = 0; i < 2; i++) { const t = 0.42 + i * 0.26 + Math.random() * 0.12; tone('triangle', near(480, 0.3), 210, 0.07, 0.05, t); noise(0.05, 0.08, 1800, 700, 'bandpass', t); } // something came off and is still going
           break;
         }
@@ -239,6 +243,18 @@ export function createAudio() {
           break;
         case 'purge': // the lines are bled before the shove
           noise(0.34, 0.2, 6400, 2600, 'highpass');
+          break;
+        case 'stage': // the nitrous lights: a low swell under a rush of air
+          tone('sawtooth', 46, 122, 0.55, 0.15); tone('sine', 70, 38, 0.4, 0.34); noise(0.7, 0.2, 500, 4200, 'bandpass');
+          break;
+        case 'spent': // and the tank is dry
+          noise(0.05, 0.16, 900, 300, 'lowpass'); noise(0.05, 0.11, 700, 240, 'lowpass', 0.09); noise(0.22, 0.06, 5200, 2400, 'highpass', 0.02);
+          break;
+        case 'slow-on':
+          tone('sine', 210, 48, 0.5, 0.26); noise(0.45, 0.12, 2600, 240, 'lowpass');
+          break;
+        case 'slow-off':
+          tone('sine', 60, 190, 0.28, 0.16); noise(0.25, 0.08, 300, 2600, 'bandpass');
           break;
         case 'clutch':
           noise(0.06, 0.16, 700, 220, 'lowpass'); tone('sawtooth', 190, 420, 0.16, 0.06, 0.02);
