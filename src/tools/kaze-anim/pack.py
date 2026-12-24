@@ -96,6 +96,7 @@ def into(out):
     for who in sorted(os.listdir(CACHE)):
         for t in 'dm':
             f = f'{out}/{who}.{t}.bin'; b = open(f, 'rb').read(); n = struct.unpack('<I', b[:4])[0]; J = json.loads(b[4:4+n]); blob = b''; was = len(b)
+            for q in sorted(os.listdir(f'{CACHE}/{who}')): q.endswith('.json') and J.setdefault(q[:-5], dict(o=[0, 0]))      # a move he did not have before
             for k, m in J.items():
                 p = f'{CACHE}/{who}/{k}'; w = b[4+n+m['o'][0]:4+n+sum(m['o'])]
                 if os.path.exists(p+'.json'): q = json.load(open(p+'.json')); w = open(f'{p}.{t}.webp', 'rb').read(); J[k] = {**{a: v for a, v in q.items() if a not in 'dm'}, **q[t]}

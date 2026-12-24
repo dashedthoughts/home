@@ -54,7 +54,7 @@ def path(c, H, tip, base):
     if not S: return None
     a = max(0, S[0]-5); b = min(len(tip)-1, S[0]+max(2, int(np.ceil(S[1]*.48)))); k = max(0, S[0]-1-a); q = np.array(H['pick'], float)
     return dict(tip=[tip[i] for i in range(a, b+1)], base=[base[i] for i in range(a, b+1)], d=[round(float(np.interp(i, q+.4, np.arange(len(q))+1.)), 2) for i in range(a, b+1)], k=int(k))
-RATE = 8.
+RATE = 8.       # drawings a second; a move that must flow names its own (`rate`)
 def held(c, B=BODY, JS=None):
     """which drawings are painted and how long each is held: dict(pick, dt, seg3, ev). `at` in a clip names them outright: [(drawing, seconds)..]"""
     n = len(c['poses']); dt = np.array(c['dt'], float); JS = JS or [solve(p, B) for p in c['poses']]; ev = c.get('ev'); T = np.concatenate([[0], np.cumsum(dt)])
@@ -65,19 +65,20 @@ def held(c, B=BODY, JS=None):
             for j in range(3): d[q == j] *= L[j]/d[q == j].sum()
             cnt = [int((q == j).sum()) for j in range(3)]; return dict(pick=pick, dt=[float(x) for x in d], seg3=cnt, ev=cnt[0], JS=JS, B=B, blow=S)
         k = dt.sum()/sum(d); return dict(pick=pick, dt=[x*k for x in d], seg3=None, ev=None, JS=JS, B=B)
-    X = np.array([_pts(J, p) for J, p in zip(JS, c['poses'])]); S = c.get('seg3'); L = []
+    X = np.array([_pts(J, p) for J, p in zip(JS, c['poses'])]); S = c.get('seg3'); L = []; rate = c.get('rate') or RATE; fine = rate > RATE; least = .066*RATE/rate
     if not S and isinstance(ev, (int, float)) and ev > 0 and c.get('segs'): S = [ev, c['segs'][1], n-ev-c['segs'][1]]
     cuts = [0, S[0], S[0]+S[1], n] if S else [0, n]; cnt = []
     for q, (a, b) in enumerate(zip(cuts[:-1], cuts[1:])):
         if b <= a: cnt.append(0); continue
         D = T[b]-T[a]; blow = S and q == 1
-        if c['loop']: k = max(3, int(round(D*RATE*.52+.4))); H = split(X[a:b], dt[a:b], k, min(.13, D/k*.8))
+        if c['loop']: k = max(3, int(round(D*rate*.52+.4))); H = split(X[a:b], dt[a:b], k, min(.13, D/k*.8))
         elif blow: H = split(X[a:b], dt[a:b], 1 if D < .075 else 2 if D < .3 else 3, .03)
         else:
-            k = max(1, int(round(D*RATE+(.45 if D < .5 else .2)))); e = b
-            if S and q == 2 and k > 1:            # the end of a cut is held: nearly half the way back is one drawing
-                e = a+max(1, int(np.searchsorted(T[a:b+1]-T[a], .44*D-1e-6))); e = min(e, b-1); H = [(0, e-a, split(X[a:e], dt[a:e], 1, 0.)[0][2])]+[(x+e-a, y+e-a, z+e-a) for x, y, z in split(X[e:b], dt[e:b], max(1, int(round((D-.44*D)*RATE+.2))), min(.066, .56*D/k*.75))]
-            else: H = split(X[a:b], dt[a:b], k, min(.066, D/k*.75))
+            k = max(2 if fine and b-a > 1 else 1, int(round(D*rate+(.45 if D < .5 else .2)))); e = b
+            if S and q == 2 and k > 1:            # the end of a cut is held: nearly half the way back is one drawing (a third, where he flows)
+                stay = .34 if fine else .44
+                e = a+max(1, int(np.searchsorted(T[a:b+1]-T[a], stay*D-1e-6))); e = min(e, b-1); H = [(0, e-a, split(X[a:e], dt[a:e], 1, 0.)[0][2])]+[(x+e-a, y+e-a, z+e-a) for x, y, z in split(X[e:b], dt[e:b], max(1, int(round((D-stay*D)*rate+.2))), min(least, (1-stay)*D/k*.75))]
+            else: H = split(X[a:b], dt[a:b], k, min(least, D/k*.75))
             if S and q == 0:                      # the last drawing before the blow is the one wound furthest from it
                 x, y, z = H[-1]; far = np.linalg.norm(X[a+x:a+y]-X[min(n-1, cuts[2]-1)], axis=1); H[-1] = (x, y, x+int(np.argmax(far+.02*np.arange(y-x))))
         L += [(a+int(x), a+int(y), a+int(z)) for x, y, z in H]; cnt.append(len(H))

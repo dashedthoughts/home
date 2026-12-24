@@ -64,7 +64,7 @@ export class Renderer {
     if (o.kind === 'kill') { for (const c of this.corpses) { const D = c.D || (c.D = (pkHas(this.cast, c.who, c.clip) || {}).dur || 1.3); c.t = Math.max(c.t, (c.wait || 0) + D + 0.01); c.landed = true; c.fig.last = c.fig.geo = null; } return; } // nobody dies twice: every man who was cut is already lying there
     if (o.kind !== 'fall' && o.kind !== 'ran') return;
     for (const c of this.corpses) if (c.boss) { c.t = Math.max(c.t, 2.3); c.landed = true; c.fig.last = c.fig.geo = null; } // he is on his knees already
-    const f = this.pfig; f.home = { cid: this.homeCid }; f.steel = false; f.sel = f.last = f.geo = f.shown = null; f.tr = null; f.after = f.next = ''; f.ghosts.length = 0; f.kick = 0; // and the sword is already home
+    const f = this.pfig; f.home = { cid: this.homeCid }; f.steel = false; f.sel = f.last = f.geo = f.shown = f.lt = null; f.tr = null; f.after = f.next = ''; f.ghosts.length = 0; f.kick = 0; // and the sword is already home
   }
   // the cut that ends a fight stops everything (kill.js). Not his own arrow come back, not a man felled by another: only the ronin's hand
   finale(s, c) {
@@ -248,7 +248,7 @@ export class Renderer {
   castChapter(ch) {
     if (this.cast.p.size === 0) this.cast.pick(this.v.k * 1.15 || 1); this.cine.drop();
     const C = CHAPTERS[ch], S = new Set(['ren']); for (const e of C.events || C.ev || []) { for (const f of e.foes || []) { S.add(f); S.add('x_' + f); } if (e.boss) { S.add(e.boss); S.add('x_ren'); S.add('x_' + e.boss); } } this.cineFor = null; this.cine.todo = cutDips(); if (S.has('brute')) orderShield(); for (const a of armsAt(ch + 1)) if (ARMS[a].fig) { S.add(ARMS[a].fig); S.add('x_' + ARMS[a].fig); } this.cast.chapter([...S]);
-    const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash', 'iai', 'focus', 'focusin', 'dead', 'heal', 'bow', 'take', 'kneel', 'seiza']) R.warm(k);
+    const R = this.cast.pack('ren'); for (const k of ['idle', 'run', 'start', 'stop', 'walk', 'wheel', 'swturn', 'jump', 'land', 'dodge', 'look', 'draw', 'guardidle', 'slash1', 'slash2', 'slash3', 'stalk', 'guardin', 'guard', 'parry', 'block', 'runsword', 'hit', 'dash', 'heavy', 'sheathe', 'counter', 'airslash', 'iai', 'focus', 'focusin', 'dead', 'heal', 'bow', 'take', 'kneel', 'seiza']) R.warm(k);
     for (const a of new Set([...(this.arms || []), ...armsAt(ch)])) if (ARMS[a] && ARMS[a].fig) for (const k of ['slash1', 'slash2', 'guardidle', 'guard']) this.cast.pack(ARMS[a].fig).warm(k); // the first cut after a change of hands must already be dry
     for (const w of S) if (w !== 'ren' && !w.startsWith('x_') && !w.startsWith('r_')) for (const k of ['idle', 'walk']) this.cast.pack(w).warm(k);
     this.armWarm = null;
@@ -379,11 +379,12 @@ export class Renderer {
   shadow(g, x, w, lift = 0, a = 1) { if (!SOFT) return; const k = 1 / (1 + lift * 0.03); g.save(); g.translate(x, -groundH(this.ch, x) + 1.4); g.rotate(this.slope(x)); g.globalAlpha = 0.3 * k * a; g.drawImage(SOFT, -w * 1.15, -3.4, w * 2.3, 6.8); g.restore(); g.globalAlpha = 1; }
   // he stands as the ground lies: most of the slope goes into his body, about the foot that is on it. off: how far he is off the ground
   stand(g, fig, who, sel, x, y, face, al = 1, off = 0) {
+    fig.dt = this.reduced ? null : this.hitstop > 0 ? 0 : this.fdt || 0;
     const k = clamp(1 - off / 26, 0, 1), to = clamp(this.slope(x) * 0.72, -0.2, 0.2) * k; fig.lean = fig.lean == null ? to : fig.lean + (to - fig.lean) * (1 - Math.exp(-(this.fdt || 0) * 15)); const a = Math.abs(fig.lean) < 0.004 ? 0 : fig.lean; if (!a) return show(this.cast, g, fig, who, sel, x, y, face, al);
     g.save(); g.translate(x, y); g.rotate(a); g.translate(-x, -y); const G = show(this.cast, g, fig, who, sel, x, y, face, al); g.restore(); if (fig.shown) fig.shown.lean = a;
     if (G && !G.lean) { G.lean = a; const c = Math.cos(a), n = Math.sin(a); for (const q of [G.tip, G.G, G.Hd, G.N]) { const X = q[0] - x, Y = q[1] - y; q[0] = x + X * c - Y * n; q[1] = y + X * n + Y * c; } } return G;
   }
-  again(g, F, al) { const a = F.lean || 0; if (a) { g.save(); g.translate(F[2], F[3]); g.rotate(a); g.translate(-F[2], -F[3]); } drawFrame(g, F[0], F[1], F[2], F[3], F[4], al, F[5]); if (a) g.restore(); } // a drawing shown before, as it stood
+  again(g, F, al) { const a = F.lean || 0; if (a) { g.save(); g.translate(F[2], F[3]); g.rotate(a); g.translate(-F[2], -F[3]); } drawFrame(g, F[0], F[1], F[2], F[3], F[4], al, F[5], F.ft || 0, F.W); if (a) g.restore(); } // a drawing shown before, as it stood
   // each foot that comes down leaves a touch of the brush on the line; the foot data says when (a new planted foot), or the round of the stride does
   tread(fig, x, face, sel, w = 1) {
     if (!sel || sel.u == null) { fig.pl = null; fig.tph = null; return; } let hit = 0, X = x; const P = fig.plant, ph = Math.floor((fig.gp + 0.1) * 2);
@@ -432,7 +433,7 @@ export class Renderer {
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
     this.lastP = { x: px }; this.shadow(g, px + this.sepP, 24, p.y); const face = fig.face || p.face, dx = px + fig.kick + this.sepP;
     // a dodge leaves his own wet print on the air
-    const GH = fig.ghosts; if (((p.st === 'dodge' && !p.tired) || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { { const q = [...fig.shown, 1]; q.lean = fig.shown.lean; GH.push(q); } if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } this.again(g, q, q[6] * 0.2); }
+    const GH = fig.ghosts; if (((p.st === 'dodge' && !p.tired) || p.st === 'counter' || (p.st === 'iai' && s.so && s.so.t < 0.14)) && fig.shown && !this.reduced) { if (!GH.length || Math.abs(GH[GH.length - 1][2] - px) > 54) { { const q = [...fig.shown, 1]; q.lean = fig.shown.lean; q.ft = fig.shown.ft; q.W = fig.shown.W; GH.push(q); } if (GH.length > 2) GH.shift(); } } for (let i = GH.length - 1; i >= 0; i--) { const q = GH[i]; q[6] -= dt * 5.2; if (q[6] <= 0 || q[0].st !== 3) { GH.splice(i, 1); continue; } this.again(g, q, q[6] * 0.2); }
     if (this.armWarm !== p.arm) { this.armWarm = p.arm; const w = ARMS[p.arm].fig; if (w) { const W = this.cast.pack(w); for (const k of ['guardidle', 'stalk', 'runsword', 'slash1', 'slash2', 'slash3', 'heavy', 'guardin', 'guard', 'block', 'parry', 'dodge', 'dash', 'jump', 'land', 'hit', 'airslash', 'counter']) W.warm(k); } }
     const geo = this.stand(g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face, 1, lerp(p.oy, p.y, a)); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut

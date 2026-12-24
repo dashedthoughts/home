@@ -31,6 +31,10 @@ def build(who, name, every=1):
     loft = lambda v: float(np.clip(.12+abs(v)/190., 0, 1)) if not c.get('calm') else 0.
     X = [[b if g.kind == 'scarf' else a for a, b, g in zip(fig.wave(x, cyc*i/n), scarf(fig, x, cyc*i/n+c.get('ph', 0.), loft(vel if vel else c['air'][i] if isinstance(c.get('air'), list) else c.get('air', 60.))), fig.g)] for i, x in enumerate(X)]
     X = [broad(fig, x, p) for x, p in zip(X, c['poses'])]
+    if c.get('sweep'):      # turned round: the scarf still flies the old way, drops, and comes round after him. per drawing, how much of it lies on the new side
+        for x, J, w in zip(X, JS, c['sweep']):
+            for j, g in enumerate(fig.g):
+                if g.kind == 'scarf': q = np.array(x[j], float).reshape(-1, 3); r = q[:, 0]-J['nk'][0]; q[:, 2] += np.abs(r)*(1-abs(w))*.6; q[:, 1] -= np.abs(r)*(1-abs(w))*.35; q[:, 0] = J['nk'][0]+r*w; x[j] = q.reshape(np.shape(x[j]))
     c['tr'], c['dr'] = fling(fig, JS, X, c['dt'], vel, c['loop'])
     return fig, c, JS, X
 def job(a):
