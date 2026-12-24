@@ -1,7 +1,7 @@
 // The road and everything bolted to it, on either map: asphalt, kerbs, walls, tunnel, lamps, corner boards, water, city floor.
 // Everything here reads the map in use when it is called. What a district looks like is in its row of DISTRICTS (lamp, wall, open, bare).
 import * as THREE from 'three';
-import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId } from '../track/circuit.js';
+import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId, HOUSES } from '../track/circuit.js';
 import { U, roadMaterial, roadUniforms, structMaterial, signMaterial, glowMaterial, coneMaterial, mastAt, LAMP_H, TUBE_H } from './lib.js';
 import { quad, box, mat, beam, cyl, rgb, panel, shade, structBatch, signBatch } from './batch.js';
 import { pier } from './tokyo/highroad.js';
@@ -143,7 +143,7 @@ export function* buildWalls(S, list) {
   const blocks = (near, p0, p1, p2, p3) => near.length > 0 && [p0, p1, p2, p3, mid(p0, p1), mid(p2, p3), mid(p0, p3), mid(p1, p2), mid(p0, p2)].some((p) => near.some((r) => over(p, r)));
   const side_ = onSideRoad(), bay = (s, side) => (SCENE?.bays || []).some((b) => b.side === side && s > b.s0 && s < b.s1);
   for (const path of list) {
-    const st = steps(path), roofs = path.closed ? TUNNELS : path.TUN || [];
+    const st = steps(path), roofs = path.closed ? TUNNELS : path.TUN || [], door = (s, side) => path === main && HOUSES.some((h) => h.side === side && Math.abs(s - h.s) < 6.2); // no wall before the door of a safe house: it lays its own ramp (safehouses.js)
     for (let i = 0; i < path.n; i += st) {
       if (i % (st * 16) === 0) yield;
       const j = Math.min(path.n, i + st), s0 = i * path.ds, s1 = j * path.ds;
@@ -157,7 +157,7 @@ export function* buildWalls(S, list) {
       const near = beside(path, s0);
       for (const side of [-1, 1]) {
         const pt = (o, out, y) => { const x = side * ((side < 0 ? o.wl : o.wr) + out); return [o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x, x]; };
-        if (path === main && Math.abs(side < 0 ? o0.wl - o1.wl : o0.wr - o1.wr) > 2) continue; // no wall across the mouth of a fork
+        if (door((s0 + s1) / 2, side) || (path === main && Math.abs(side < 0 ? o0.wl - o1.wl : o0.wr - o1.wr) > 2)) continue; // no wall across the mouth of a fork
         const wide = prof[3]?.[0] > 2 ? prof[3][0] : 0, bare = wide && blocks(near, pt(o0, 1.2, 0), pt(o1, 1.2, 0), pt(o1, wide, 0), pt(o0, wide, 0)), cross = path === main && wide && !inTun && [o0, o1].some((o) => [0.9, 2.6, wide - 0.2].some((u) => side_(...pt(o, u, 0).slice(0, 3))));
         for (let k = 1; k < prof.length; k++) {
           const [a, ya] = prof[k - 1], [q, yq, c, glow = 0] = prof[k]; if (!c || ((bare || cross) && q > 1) || (c === RAIL && path === main && bay((s0 + s1) / 2, side))) continue;

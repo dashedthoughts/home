@@ -54,7 +54,8 @@ export const ROAM = {
   recover: 'Back on the road',
   found: ['Race found: {name}', 'Stop at the gate to start it'],
   stop: { garage: 'Change car', photo: 'Take a photo', gate: 'Race {name}' }, slow: 'Stop for {name}',
+  safe: { hide: 'Hide in {name}', rest: 'Pull in at {name}', slow: 'Slow down for {name}', seen: 'Shake them first', used: 'Shut for now', go: 'Any key to go', tap: 'Tap to go' },
   exit: { 1: 'Exit, keep right', [-1]: 'Exit, keep left' }, cut: { 1: 'Side road, keep right', [-1]: 'Side road, keep left' }, turnIn: 'You are in',
-  kinds: { drift: 'Drift spot', camera: 'Speed camera', garage: 'Garage', photo: 'Lookout', file: 'Case file', race: 'Race' },
+  kinds: { drift: 'Drift spot', camera: 'Speed camera', garage: 'Garage', photo: 'Lookout', safe: 'Safe house', file: 'Case file', race: 'Race' },
   none: 'No record yet',
 };

@@ -75,6 +75,7 @@ export default {
     ZONES: [{ id: 'coil', name: 'THE COIL', from: LAP_LENGTH - 640, to: LAP_LENGTH - 120 }, { id: 'lantern', name: 'LANTERN BENDS', from: 1620, to: 2060 }],
     CAMERAS: [{ id: 'skyway', name: 'SKYWAY', s: 1000 }, { id: 'kbridge', name: 'KITE BRIDGE', s: 4700 }, { id: 'river', name: 'RIVER TUNNEL', s: 3000 }],
     STOPS: [{ id: 'span', kind: 'photo', name: 'KITE BRIDGE LOOKOUT', s: 4800, r: 40 }, { id: 'docks', kind: 'garage', name: 'DOCK GARAGE', s: 3720, r: 34 }],
+    HOUSES: [{ id: 'lane', kind: 'garage', name: 'BACK LANE GARAGE', jp: '裏通り車庫', s: 1909, side: -1 }, { id: 'four', kind: 'shed', name: 'WAREHOUSE FOUR', jp: '四番倉庫', s: 3476, side: -1 }], // safe houses (game/safehouse.js)
     TUNNELS: [[2478, 3255]],                       // where there is a roof (dry road, echo, sodium lights)
     BURIED: [[2560, 3170]],                        // where buildings may stand on top of the road
     SECTORS: [{ s: 1474, name: 'SKYWAY' }, { s: 3313, name: 'UNDERLINE' }, { s: 4332, name: 'THE DOCKS' }, { s: LAP_LENGTH, name: 'THE COIL' }], // splits: one per quarter, named after where they end
