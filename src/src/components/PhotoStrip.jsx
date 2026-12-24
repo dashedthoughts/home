@@ -35,10 +35,10 @@ export default function PhotoStrip() {
       .then((r) => (r.ok ? r.json() : null))
       .then((list) => {
         // a failed or rate-limited call keeps the build-time list and is not cached
-        if (gone || !Array.isArray(list) || !list.length) return;
+        if (!Array.isArray(list) || !list.length) return;
         const files = list.map((f) => ({ name: f.name, download_url: f.download_url }));
         try { sessionStorage.setItem(key, JSON.stringify(files)); } catch { /* ignore */ }
-        show(files);
+        if (!gone) show(files); // left already: the answer is kept for the next time
       })
       .catch(() => {}); };
     if (typeof IntersectionObserver === 'undefined') { ask(); return undefined; }
