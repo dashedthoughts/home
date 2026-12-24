@@ -217,7 +217,7 @@ function choose(r, s, p, fig, dt, mode) {
     if (was === 'air' && !fig.tr && sp < 60) fig.tr = { n: steel && owns(cast, set, 'swland') ? 'swland' : 'land', t: 0 };
     // sword in hand he never snaps from one stance to the next: he gathers himself out of a run, a dash, a cut in the air
     if (steel && !fig.tr && !still[was] && sp < 70) { const n = was === 'dodge' && fig.cn === 'dash' ? 'dashend' : was === 'slash' && fig.air ? 'airend' : ''; if (n && owns(cast, set, n)) fig.tr = { n, t: 0 }; }
-    if ((st === 'idle' || slows) && steel && fig.fast > 190 && !fig.tr) { const q = ['swstop', 'swstop4', 'swstop2', 'swstop3'][Math.floor(fig.gp * 4 + 0.5) & 3], n = dry(cast, set, q) ? q : fig.gp > 0.25 && fig.gp < 0.75 ? 'swstop2' : 'swstop'; if (owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.fast = 0; } }
+    if ((st === 'idle' || slows) && steel && fig.fast > 190 && !fig.tr) { const q = ['swstop', 'swstop4', 'swstop2', 'swstop3'][Math.floor(fig.gp * 4 + 0.5) & 3], n = dry(cast, set, q) ? q : 'swstop'; if (owns(cast, set, n)) { fig.tr = { n, t: 0 }; fig.fast = 0; } }
     if ((st === 'idle' || slows) && fig.fast > 190 && !steel && !fig.tr) { const q = ['stop4', 'stop2', 'stop3', 'stop'][Math.floor(fig.gp * 4 - 0.16) & 3]; fig.tr = { n: dry(cast, set, q) ? q : 'stop', t: 0 }; fig.fast = 0; }
     if (st === 'move' && was === 'idle' && !steel && (fig.fast || 0) < 30 && sp < 110 && !fig.tr) { fig.tr = { n: 'start', t: 0 }; fig.gp = 0.94; }
     fig.fast = st === 'move' ? Math.max(sp, (fig.fast || 0) - dt * 900) : 0;
