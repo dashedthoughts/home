@@ -9,7 +9,7 @@ const SWATCH = {
 };
 
 // project artwork that should front a tile instead of the deck's first page
-const COVERS = { reelationships: 'cases/reelationships/cover-800.webp' };
+export const COVERS = { reelationships: 'cases/reelationships/cover-800.webp' };
 
 function inside(slug) {
   const body = caseStudies[slug] || [];

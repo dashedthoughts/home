@@ -29,7 +29,7 @@ export function cameraScale(W, H, portrait, touchL, sep = 260) {
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const R = {
-    canvas, ctx, W: 960, H: 540, dpr: 1, stage: null, stageId: '', t: 0, frame: 0,
+    canvas, ctx, W: 960, H: 540, dpr: 1, edge: { l: 14, r: 14, t: 14, b: 14 }, bare: false, stage: null, stageId: '', t: 0, frame: 0,
     cam: { x: 550, scale: 1, zoom: 1, zv: 0, shake: 0, push: 0, pv: 0, sx: 0, sy: 0, gy: 400, W: 960, H: 540, t: 0, focus: 0, fx: 550 },
     fr: [mkFR(), mkFR()], fx: [], ann: null, held: null, combo: [null, null], reduced: false, lowFx: false, hitboxes: false, portrait: false,
     superT: 0, superBy: -1, superId: '', koT: 0, koWait: 0, koAt: null, training: null, seed: 1, drone: { x: 0, y: 0, cast: 0 }, cut: null,

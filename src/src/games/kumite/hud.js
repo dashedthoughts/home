@@ -36,13 +36,13 @@ function meter(ctx, x, y, w, h, v, col, flip, t) {
 
 export function drawHud(ctx, S, R, opts) {
   const W = R.W, H = R.H; const t = R.t;
-  if (opts.noHud) return;
+  if (opts.noHud || R.bare) return;
   const narrow = W < 560;
-  const pad = narrow ? 10 : Math.max(14, W * 0.025);
+  const pad = Math.max(narrow ? 10 : Math.max(14, W * 0.025), R.edge.l, R.edge.r); // both sides alike, whichever side the notch is on
   const bh = narrow ? 13 : Math.max(14, Math.min(22, H * 0.034));
   const tw = narrow ? 44 : Math.max(52, W * 0.06);
   const bw = (W - pad * 2 - tw - 12) / 2;
-  const by = narrow ? 10 : Math.max(12, H * 0.035);
+  const by = Math.max(narrow ? 10 : Math.max(12, H * 0.035), R.edge.t > 14 ? R.edge.t : 0);
   S.f.forEach((f, i) => {
     const ch = FIGHTERS[f.id]; const fr = R.fr[i]; const flip = i === 1;
     const x = flip ? W - pad - bw : pad;
@@ -110,7 +110,7 @@ export function drawHud(ctx, S, R, opts) {
   // training readout
   if (R.training) {
     const T = R.training; const lines = [`DAMAGE  ${T.dmg}`, `COMBO  ${T.combo} HITS  ${T.comboDmg}`, `ADVANTAGE  ${T.adv == null ? '-' : (T.adv > 0 ? '+' : '') + T.adv}`, `STARTUP  ${T.startup == null ? '-' : T.startup}`, `DUMMY  ${T.dummy}`];
-    const fs = narrow ? 11 : 13; const x = pad, y = R.portrait ? by + bh + 70 : by + bh + 46;
+    const fs = narrow ? 12 : 13; const x = pad, y = by + bh + (R.portrait || (R.touch && H < 560) ? 70 : 46);
     ctx.save(); ctx.fillStyle = 'rgba(10,8,16,0.78)'; ctx.fillRect(x - 4, y - 4, fs * 13, lines.length * (fs + 5) + 8);
     ctx.font = `400 ${fs}px "Share Tech Mono", monospace`; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     lines.forEach((l, k) => { ctx.fillStyle = k === 2 ? (T.adv > 0 ? '#b8ff2e' : T.adv < 0 ? '#ff4d6d' : '#f5f2ea') : '#f5f2ea'; ctx.fillText(l, x + 4, y + k * (fs + 5)); });

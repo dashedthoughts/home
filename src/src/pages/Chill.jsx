@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Nav from '../components/Nav.jsx';
 import GameCanvas from '../components/GameCanvas.jsx';
+import { useAwake } from '../lib/awake.js';
 
 // NIGHT SHIFT · an ambient desk: the car on autopilot at sunset, local weather, a pomodoro with a runner,
 // a plain timer, a notes pad and a song. Everything stays in this browser.
@@ -47,7 +48,7 @@ function useWeather(onWet) {
       setW({ place, temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), wind: Math.round(c.wind_speed_10m), hum: c.relative_humidity_2m, ...d, tz: j.timezone });
       onWet?.(d.wet);
     } catch {
-      setW((x) => ({ ...x, loading: false, note: 'Weather is offline right now' }));
+      setW((x) => ({ ...x, loading: false, note: 'Weather is offline' }));
     }
   }, [onWet]);
   const locate = useCallback(() => {
@@ -175,7 +176,7 @@ function Clockwork() {
             <input type="number" min="1" max="180" value={mins} onChange={(e) => { const v = Math.max(1, Math.min(180, +e.target.value || 1)); setMins(v); save('timerMin', v); }} aria-label="Timer minutes" /> MIN
           </label>
         ) : (
-          <span className="ch-rounds" title="Focus rounds finished">{'●'.repeat(rounds % 4)}{'○'.repeat(4 - (rounds % 4))} · {rounds} done</span>
+          <span className="ch-rounds" title="Focus rounds finished">{'●'.repeat(rounds % 4)}{'○'.repeat(4 - (rounds % 4))}<i> · {rounds} done</i></span>
         )}
       </div>
     </section>
@@ -200,15 +201,14 @@ function Analog({ t }) {
 // ---------------------------------------------------------------- drive controls: scene + speed
 const SCENES = [['outrun', 'Outrun'], ['tokyo', 'Midnight Tokyo'], ['dusk', 'Dusk'], ['midnight', 'Neon Blue'], ['dawn', 'Dawn']];
 const PAINT = { vespera: 'white', bike: 0 };
-function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe }) {
-  const [scene, setScene] = useState(load('chillScene', 'outrun'));
+function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe, scene, setScene }) {
   const [speed, setSpeed] = useState(load('chillSpeed', 0.8));
   useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine]);
   useEffect(() => { engine()?.configure({ cruise: speed }); save('chillSpeed', speed); }, [speed, engine]);
   const [ride, setRide] = useState(load('chillRide', 'car') === 'bike' ? 'bike' : 'vespera'); // the car here is the white VESPERA 12 of the home page
   useEffect(() => { engine()?.configure({ car: ride, livery: PAINT[ride] }); save('chillRide', ride); }, [ride, engine]);
   return (
-    <div className="ch-drive ch-drive--line" role="group" aria-label="Drive">
+    <div className="ch-drive ch-drive--line" id="ch-drive" role="group" aria-label="Drive">
       <span className="ch-seg2">
         {[['vespera', 'Car'], ['bike', 'Bike']].map(([k, n]) => <button key={k} type="button" aria-pressed={ride === k} className={ride === k ? 'on' : ''} onClick={() => setRide(k)}>{n}</button>)}
       </span>
@@ -218,8 +218,27 @@ function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe }) {
       <label className="ch-rng"><span>Cruise</span><input type="range" min="0.25" max="1.3" step="0.05" value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Cruising speed" /><b>{Math.round(speed * 252)}</b></label>
       <label className="ch-rng"><span>Dim</span><input type="range" min="0" max="0.75" step="0.05" value={dim} onChange={(e) => { setDim(+e.target.value); save('chillDim', +e.target.value); }} aria-label="Dim the screen" /></label>
       {waiting && <span className="ch-wait" role="status">Starting the drive</span>}
-      {asleep && <button type="button" className="ch-vibe" onClick={wake}>Start the drive</button>}
-      <button type="button" className="ch-vibe" aria-pressed={vibe} onClick={() => setVibe((v) => !v)}>{vibe ? 'Show' : 'Vibe'} <kbd>H</kbd></button>
+      {asleep && <button type="button" className="ch-vibe ch-wake" onClick={wake}>Start the drive</button>}
+      <button type="button" className="ch-vibe ch-hide" aria-pressed={vibe} onClick={() => setVibe((v) => !v)}>{vibe ? 'Show' : 'Vibe'} <kbd>H</kbd></button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- a phone's one row: the drive and the song open over it, Vibe puts everything else away
+const THUMB = {
+  drive: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+  music: 'M9 17.5V5.5l10-2v12M9 17.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0z',
+  vibe: 'M20 14.5A8.5 8.5 0 0 1 9.5 4A8.5 8.5 0 1 0 20 14.5z',
+  show: 'M4 5h7v6H4zM15 5h5v6h-5zM4 15h16v4H4z',
+};
+const Icon = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+function Thumb({ sheet, setSheet, vibe, setVibe }) {
+  return (
+    <div className="ch-thumb" role="group" aria-label="Drive, music and view">
+      {[['drive', 'Drive'], ['music', 'Music']].map(([k, n]) => (
+        <button key={k} type="button" aria-expanded={sheet === k} aria-controls={`ch-${k}`} className={sheet === k ? 'on' : ''} onClick={() => setSheet((x) => (x === k ? null : k))}><Icon d={THUMB[k]} />{n}</button>
+      ))}
+      <button type="button" aria-pressed={vibe} onClick={() => { setSheet(null); setVibe((v) => !v); }}><Icon d={vibe ? THUMB.show : THUMB.vibe} />{vibe ? 'Show' : 'Vibe'}</button>
     </div>
   );
 }
@@ -310,6 +329,23 @@ export default function Chill() {
   const [still] = useState(() => `${['outrun', 'dusk', 'dawn'].includes(load('chillScene', 'outrun')) ? 'outrun' : 'tokyo'}-${load('chillRide', 'car') === 'bike' ? 'bike' : 'car'}`); // the picture that waits for the drive: the ride and the light you left it with
   const [dim, setDim] = useState(load('chillDim', 0.2));
   const [vibe, setVibe] = useState(false);
+  const [scene, setScene] = useState(load('chillScene', 'outrun'));
+  const [sheet, setSheet] = useState(null); // on a phone: drive | music, open over the row at the bottom
+  const [quiet, setQuiet] = useState(false); // vibe on a phone: after a few seconds the row goes too, a touch brings it back
+  useAwake(vibe); // nobody touches it for minutes, that is the point
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const away = (e) => { if (e.key ? e.key === 'Escape' : !e.target.closest?.('.ch-drive, .ch-musicbox, .ch-thumb')) setSheet(null); };
+    addEventListener('pointerdown', away); addEventListener('keydown', away);
+    return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', away); };
+  }, [sheet]);
+  useEffect(() => {
+    setQuiet(false);
+    if (!vibe || sheet) return undefined;
+    let t = 0; const stay = () => { setQuiet(false); clearTimeout(t); t = setTimeout(setQuiet, 4000, true); };
+    stay(); addEventListener('pointerdown', stay); addEventListener('keydown', stay);
+    return () => { clearTimeout(t); removeEventListener('pointerdown', stay); removeEventListener('keydown', stay); };
+  }, [vibe, sheet]);
   const [shown, setShown] = useState(() => load('chillShown', { timer: true, search: true, music: true, notes: true }));
   // symmetry: the right column ends where the left column's last panel ends
   const leftRef = useRef(null);
@@ -350,7 +386,7 @@ export default function Chill() {
   useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain]);
 
   return (
-    <main id="content" className={`chill ${vibe ? 'chill--vibe' : ''}`}>
+    <main id="content" className={`chill ${vibe ? 'chill--vibe' : ''}${quiet ? ' chill--quiet' : ''}`}>
       <Nav />
       <GameCanvas
         ref={canvas}
@@ -373,16 +409,16 @@ export default function Chill() {
         <div>
           <b className="ch-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b>
           <span className="ch-amb__wx">
-            {w.temp != null ? <>{w.glyph} {w.temp}° {w.label.toLowerCase()} · {w.place.toLowerCase()}</> : w.note}
-            {' '}<button type="button" className="ch-link" onClick={locate}>◎</button>
+            <span>{w.temp != null ? <>{w.glyph} {w.temp}° {w.label.toLowerCase()} · {w.place.toLowerCase()}</> : w.note}</span>
+            {' '}<button type="button" className="ch-link" onClick={locate} aria-label="Use my location for the weather">◎</button>
           </span>
         </div>
       </div>
 
       {/* tools live on the sides; each one toggles from the dock. Music stays mounted so it keeps playing */}
       <aside className="ch-side ch-side--l" ref={leftRef} aria-label="Timer and search">
-        <div hidden={!shown.timer}><Clockwork /></div>
-        <div hidden={!shown.search}>
+        <div hidden={!shown.timer} className="ch-timerbox"><Clockwork /></div>
+        <div hidden={!shown.search} className="ch-searchbox">
           <form className="ch-card ch-search" action="https://www.google.com/search" method="get" target="_blank">
             <span className="ch-k">SEARCH THE NET</span>
             <div className="ch-pick"><input name="q" placeholder="Search Google" aria-label="Search Google" autoComplete="off" /><button type="submit" className="ch-btn">GO ↗</button></div>
@@ -391,12 +427,12 @@ export default function Chill() {
         <StreetLine />
       </aside>
       <aside className="ch-side ch-side--r" aria-label="Music and notes" style={rightEnd ? { bottom: 'auto', height: rightEnd } : undefined}>
-        <div className={shown.music ? '' : 'ch-keep'}><Music /></div>
+        <div id="ch-music" className={`ch-musicbox${shown.music ? '' : ' ch-keep'}${sheet === 'music' ? ' is-open' : ''}`}><Music /></div>
         <div hidden={!shown.notes} className="ch-notes-wrap"><Notes /></div>
       </aside>
 
-      <div className="ch-bottom">
-        <Drive engine={engine} asleep={asleep} waiting={waiting} wake={() => canvas.current?.wake()} dim={dim} setDim={setDim} vibe={vibe} setVibe={setVibe} />
+      <div className={`ch-bottom${sheet === 'drive' ? ' is-open' : ''}`}>
+        <Drive engine={engine} asleep={asleep} waiting={waiting} wake={() => canvas.current?.wake()} dim={dim} setDim={setDim} vibe={vibe} setVibe={setVibe} scene={scene} setScene={setScene} />
         <nav className="ch-dock" aria-label="Show or hide tools">
           {[['timer', '◷', 'Timer'], ['search', '⌕', 'Search'], ['music', '♪', 'Music'], ['notes', '✎', 'Notes']].map(([k, g, n]) => (
             <button key={k} type="button" aria-pressed={!!shown[k]} className={shown[k] ? 'on' : ''} onClick={() => toggle(k)} title={`${shown[k] ? 'Hide' : 'Show'} ${n}`}>
@@ -405,6 +441,7 @@ export default function Chill() {
           ))}
         </nav>
       </div>
+      <Thumb sheet={sheet} setSheet={setSheet} vibe={vibe} setVibe={setVibe} />
     </main>
   );
 }

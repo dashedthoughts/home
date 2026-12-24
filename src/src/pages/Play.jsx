@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, useEffect, useLayoutEffect } from 'react';
+import GameFrame from '../components/GameFrame.jsx';
 import { getRaceConfig } from '../lib/store.js';
 import { stillFor } from '../game/still.js';
 
@@ -8,5 +9,12 @@ const Shell = lazy(() => { import('../game/engine.js').catch(() => {}); return i
 function First() { const { map } = getRaceConfig(); return <main className="rl"><div className="rl-still" style={stillFor(map)} aria-hidden="true" /></main>; }
 export default function Play() {
   useEffect(() => document.getElementById('still')?.remove(), []); // the same picture again, put there by the head of the page before any script had come
-  return <Suspense fallback={<First />}><Shell /></Suspense>;
+  // Every other page draws under the notch and keeps clear of it by itself (tokens.css: --sl --sr --st --sb). This game's screens hug the edges
+  // (play.css), so here the browser keeps the notch and the home bar free. Take this out when play.css uses those four.
+  useLayoutEffect(() => {
+    const m = document.querySelector('meta[name=viewport]'), was = m?.content; if (!was) return undefined;
+    m.content = was.replace(/,\s*viewport-fit=cover/, '');
+    return () => { m.content = was; };
+  }, []);
+  return <GameFrame first={<First />}><Shell /></GameFrame>;
 }

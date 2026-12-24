@@ -24,7 +24,7 @@ const pkHas = (cast, who, n) => { const p = cast.p.get(who); return p && p.clips
 const lastOf = (s) => { if (s.phase === 'standoff') return s.so && s.so.idx >= s.so.n - 1 ? s.so.type : ''; let n = 0, w = ''; for (const f of s.foes) if (f.st !== 'dead') { n++; w = f.boss ? '' : f.type; } return n === 1 ? w : ''; }; // the last man of a fight: his fall is put to dry before it is needed
 export class Renderer {
   constructor(cv) {
-    this.cv = cv; this.g = cv.getContext('2d', { alpha: false });
+    this.cv = cv; this.g = cv.getContext('2d', { alpha: false }); this.edge = { l: 14, r: 14, t: 14, b: 14 }; // (edges.js)
     this.cam = { x: 0, y: 0, zoom: 1, vx: 0, init: false }; this.ch = -1; this.time = 0; this.reduced = false; this.lb = 0; this.duel = 0; /* lb: the black bars; duel: the same ease, bars or not */ this.shake = 0; this.flash = 0;
     this.parts = Array.from({ length: N_PART }, () => ({ on: 0 })); this.pi = 0; this.decals = []; this.arcs = []; this.figs = new Map();
     this.pfig = newFig(); this.ofig = newFig(); this.cast = new Cast(); this.cine = new Cine(this.cast); this.slashes = []; this.foxFig = { t: 0 }; this.expr = { k: 'calm', t: 0 };
@@ -111,7 +111,7 @@ export class Renderer {
   clearThumbs(s, dt, on) {
     const v = this.v, d = this.dpr, T = this.thumbs || (this.thumbs = { x: 0, z: 1 }); let x = 0, z = 1;
     if (on && !this.portrait && (s.arena || s.so)) {
-      const px = lerp(s.p.ox, s.p.x, this.alpha), edge = Math.max(16 * d, v.W * 0.03), [L, R] = v.H < 480 * d ? [122 * d, v.W - 174 * d] : [edge + 132 * d, v.W - edge - 198 * d]; // (kaze.css: the stick and the pad)
+      const px = lerp(s.p.ox, s.p.x, this.alpha), E = this.edge, wide = v.W * 0.03, [L, R] = v.H <= 500 * d ? [(E.l + 108) * d, v.W - (Math.max(16, E.r) + 158) * d] : [Math.max(E.l * d, wide) + 132 * d, v.W - Math.max(E.r * d, wide) - 198 * d]; // (kaze.css: the stick and the pad)
       let lo = px, hi = px; const see = (q) => { if (Math.abs(q - px) < 330) { lo = Math.min(lo, q); hi = Math.max(hi, q); } };
       if (s.so) see(s.so.oppX); for (const f of s.foes) if (f.st !== 'dead') see(f.x); lo -= 44; hi += 44;
       z = clamp((R - L) / ((hi - lo) * v.k * v.zoom), 0.8, 1); const K = v.k * v.zoom * z, r = v.W / 2 + (hi - v.camX) * K - R, l = L - v.W / 2 - (lo - v.camX) * K; x = r > 0 ? r / K : l > 0 ? -l / K : 0;
@@ -551,7 +551,7 @@ export class Renderer {
     // blooming into wet paper (a soft spreading stain, the strokes sharpening as they dry), and leaves as a fade
     const { W, H } = this.v, C = CHAPTERS[card.ch], t = card.t, d = this.dpr;
     const a = clamp((t - 0.5) / 0.9, 0, 1) * clamp((5 - t) / 0.9, 0, 1); if (a <= 0) return;
-    const size = Math.round(Math.min(H * 0.1, W * 0.1)), x = this.portrait ? W * 0.8 : H / d < 480 ? W * 0.72 : W * 0.85, y0 = H * 0.17; // short landscape phones: clear of the touch pad
+    const size = Math.round(Math.min(H * 0.1, W * 0.1)), x = this.portrait ? W * 0.8 : H / d <= 500 ? W * 0.72 : W * 0.85, y0 = H * 0.17; // short landscape phones: clear of the touch pad
     const chars = [...C.jp], colH = chars.length * size * 1.08, cy = y0 + colH / 2 - size * 0.5;
     const wet = this.reduced ? 1 : clamp((t - 0.5) / 1.4, 0, 1), dry = 1 - Math.pow(1 - wet, 2);
     g.save();
@@ -600,9 +600,10 @@ export class Renderer {
     // top left, nearly nothing: a row of short dry-brush ink dashes for health (a lost one cracks, blots, and leaves a
     // faint ghost), three small gourds for resolve. On the dark or red sky a soft paper bloom sits behind, never a box.
     const { W, H } = this.v, d = this.dpr, p = s.p, C = CHAPTERS[this.ch];
+    if (ui.touch && ui.paused) return; // the menu needs the whole of a phone
     if (s.phase === 'narr' || s.phase === 'ending' || s.phase === 'credits' || s.phase === 'fin' || s.phase === 'haiku') return;
     const top = this.lb > 0.1 ? H * 0.1 * this.lb + 8 * d : 0;
-    const x0 = 22 * d, y0 = top + 18 * d, u = 1.05 * d * (this.portrait ? 1.1 : 1), step = 23 * u;
+    const x0 = Math.max(22, this.edge.l) * d, y0 = top + Math.max(18, this.edge.t) * d, u = 1.05 * d * (this.portrait ? 1.1 : 1), step = 23 * u;
     if (this.hudSim !== s) { this.hudSim = s; this.hudHp = Math.ceil(p.hp); this.hudLost = []; }
     const hp = Math.ceil(p.hp); // (the sim deals in whole strokes; this is only a safety net)
     if (hp < this.hudHp) for (let i = hp; i < this.hudHp; i++) this.hudLost[i] = this.time;
@@ -670,7 +671,7 @@ export class Renderer {
     let x = W / 2, y = H - lbH - (small ? 26 : 46) * d; if (this.lb > 0.3 && lbH > 30 * d) y = H - lbH * 0.5; // [inkfx] in a duel the line sits in the letterbox, clear of the fighters
     if (P.pos === 'mid') y = H * 0.5;
     else if (P.pos === 'near' && P.near) { const e = this.lastS && this.lastS.ev[P.near.ev]; if (e) { const ex = e.t === 'fox' ? e.path[e.path.length - 1] : e.x; x = this.worldToScreenX(ex); y = this.worldToScreenY(-groundH(this.ch, ex) - 92); } }
-    if (ui.touch && P.pos !== 'near' && P.pos !== 'mid' && !(this.lb > 0.3 && lbH > 30 * d && !this.portrait)) y = this.portrait ? lbH + (small ? 120 : 96) * d : Math.min(y, H - lbH - (small ? 18 : 34) * d);
+    if (ui.touch && P.pos !== 'near' && P.pos !== 'mid' && !(this.lb > 0.3 && lbH > 30 * d && !this.portrait)) y = this.portrait ? lbH + (small ? 120 : 96) * d : Math.max(84, this.edge.t + 70) * d; // (on its side: under his marks, over their heads, never between the thumbs)
     g.globalAlpha = P.alpha; this.plate(g, x, y, P.keys ? P.keys.map((k) => lab[k] || k).join(' / ') : P.label, P.text, { seal: !P.keys && !!P.label, small }); g.globalAlpha = 1;
   }
   worldToScreenX(x) { const v = this.v; return v.W / 2 + (x - v.camX) * v.k * v.zoom; }
@@ -683,8 +684,8 @@ export class Renderer {
     g.save(); g.font = `italic ${fs}px ${SERIF}`; let tw = g.measureText(text).width;
     const sealH = 19 * d, chars = key && o.seal ? [...key] : null, sealW = chars ? chars.length * 12 * d + 8 * d : 0;
     g.font = `italic 600 ${Math.round(12.5 * d)}px ${SERIF}`; const kw = key ? (chars ? sealW + 12 * d : g.measureText(key).width + 14 * d) : 0;
-    const room = W - 2 * 22 * d - kw - 30 * d; if (tw > room) { fs = Math.max(Math.round(12 * d), Math.floor(fs * room / tw)); g.font = `italic ${fs}px ${SERIF}`; tw = g.measureText(text).width; }
-    const w = tw + kw + 30 * d, h = (o.small ? 28 : 34) * d, x0 = Math.round(clamp(x - w / 2, 22 * d, W - w - 22 * d)), y0 = Math.round(y - h / 2);
+    const room = W - (Math.max(22, this.edge.l) + Math.max(22, this.edge.r)) * d - kw - 30 * d; if (tw > room) { fs = Math.max(Math.round(12 * d), Math.floor(fs * room / tw)); g.font = `italic ${fs}px ${SERIF}`; tw = g.measureText(text).width; }
+    const w = tw + kw + 30 * d, h = (o.small ? 28 : 34) * d, x0 = Math.round(clamp(x - w / 2, Math.max(22, this.edge.l) * d, W - w - Math.max(22, this.edge.r) * d)), y0 = Math.round(y - h / 2);
     const inBox = this.lb > 0.3 && this.v.H * 0.1 * this.lb > 30 * d && y > this.v.H * 0.85, tight = this.lb > 0.3, ga = g.globalAlpha, cx = x0 + w / 2, cy = y0 + h / 2, rx = w / 2 + (tight ? 10 : 34) * d; // [inkfx] in a duel the wash hugs the words
     g.translate(cx, cy); g.scale(1, (h * (tight ? 0.8 : 1.25)) / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
     gr.addColorStop(0, rgba(C.paper, 0.88)); gr.addColorStop(0.6, rgba(C.paper, 0.78)); gr.addColorStop(0.85, rgba(C.paper, 0.3)); gr.addColorStop(1, rgba(C.paper, 0));

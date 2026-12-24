@@ -40,7 +40,7 @@ const PRINCIPLES = [
   ['Done is not good', 'Every component gets hover, focus, pressed and reduced-motion states before it ships.'],
   ['Beauty serves use', 'Effects never cost legibility. Loud lives in display type and frames; body copy stays calm.'],
   ['Encode intent in tokens', 'Components read role tokens only. Iterations inherit intent instead of copying effects.'],
-  ['Motion as punctuation', 'Short and stepped. Loops (tickers, the hero drive) run behind a scrim, never compete with the type, and stop under reduced motion.'],
+  ['Motion as punctuation', 'Short and stepped. Loops (tickers, the hero drive) run behind a scrim and never compete with the type. The drive has a pause button; the rest stops under reduced motion.'],
   ['Diegetic chrome', 'Nav, labels and meta read as in-world HUD: IDs, file numbers, status lines.'],
   ['Raise the ceiling', 'One bespoke, hand-made thing per site. Here: REDLINE.'],
 ];
@@ -71,8 +71,9 @@ export default function System() {
         <p className="hud-label">// NIGHT BUILD v2 · DESIGN SYSTEM</p>
         <GlitchText as="h1" text="THE SYSTEM" className="project__title" />
         <p className="lede">
-          Tokens, components and the rules behind them. Values below are read live from the CSS, so toggle MOOD in the
-          nav and watch the roles swap.
+          Tokens, components and the rules behind them. Values below are read live from the CSS, so
+          {' '}<span className="on-wide">toggle MOOD in the nav</span><span className="on-phone">switch the mood at the foot of the home page</span>{' '}
+          and watch the roles swap.
         </p>
       </section>
 
