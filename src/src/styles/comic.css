@@ -170,7 +170,7 @@
 
 /* phones & narrow windows: one under the other. The title, the work, then the story; nothing scrolls inside the page */
 /* a low laptop (1366 x 768 with the browser's bars): the head of the file closes up, so its words show */
-@media (min-width: 1001px) and (min-height: 501px) and (max-height: 760px) {
+@media (min-width: 1001px) and (min-height: 501px) and (max-height: 820px) {
   .cf__panel { gap: var(--sp-2); padding-top: 1.25rem; } .cf__panel .strip--cap { top: 2.625rem; } .cf__panel .caption { margin-top: .875rem; }
   .cf__title { font-size: clamp(1.8rem, 2.6vw, 2.4rem); } .cf__tagline { font-size: 1.08rem; line-height: 1.25; } .cf__words { gap: var(--sp-2); }
   .cf__collab, .cf__note { font-size: .92rem; line-height: 1.45; max-width: none; }
