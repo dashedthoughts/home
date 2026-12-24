@@ -1,3 +1,5 @@
+READY 75acf84 the new run, ten great shapes behind the road, the long lens in standoffs. All five test files pass.
+
 # KAZE, art notes
 
 Idea: one great shape a scene. A thing far bigger than anybody on the road, cut by the edge of the picture, in two flat tones with one light, gone to bare paper before it comes down to the height of a man.
