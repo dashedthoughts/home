@@ -61,7 +61,7 @@ export function createPoliceView(h) {
      v = pool[u.role].find((q) => !q.id) || (pool[u.role].length < DRAWN[u.role] ? make(u.role) : furthest(u)); if (v) { v.id = u.id; v.heal(); held.set(u.id, v); } return v; };
 
   // ---- the lamps. Each car carries two that turn: red one way, blue the other. The nearest four light the street itself, in every shader (U.uCopP)
-  const near = [];
+  const near = [], lie = [0, 0]; // lie: how the road slopes under the last car that was lit, for the torches
   function lamps(v, t, x, y, z, k, back = 0) {
     const L = v.look, a = L.hidden && !calm ? (Math.floor(t * 9) % 4 < 2 ? 0 : PI) + (Math.floor(t * 18) % 2) * 0.3 : t * 6.6, face = v.root.rotation.y, m = v.mat.uniforms.uMt.value, ra = a - face, ba = PI - a * 1.07 - face;
     const rx = Math.sin(ra), rz = -Math.cos(ra), bx = Math.sin(ba), bz = -Math.cos(ba), cx = camera.position.x - x, cz = camera.position.z - z, cd = Math.hypot(cx, cz) || 1, fr = Math.max(0, (rx * cx + rz * cz) / cd) ** 10, fb = Math.max(0, (bx * cx + bz * cz) / cd) ** 10;
@@ -70,7 +70,7 @@ export function createPoliceView(h) {
     for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k); }
     if (L.hidden) for (const [sg, c, f] of [[-0.3, CR, fr], [0.3, CB, fb]]) { V.set(sg, 1.12, 1.2).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k); }
     // light on the road lies as the road does: on a climb a level patch would be cut off where it goes under the asphalt
-    const e = v.root.matrixWorld.elements, flat = e[5] < 0.9 * Math.hypot(e[4], e[5], e[6]), nx = flat ? 0 : -e[4] / e[5], nz = flat ? 0 : -e[6] / e[5];
+    const e = v.root.matrixWorld.elements, flat = e[5] < 0.9 * Math.hypot(e[4], e[5], e[6]), nx = flat ? 0 : -e[4] / e[5], nz = flat ? 0 : -e[6] / e[5]; lie[0] = nx; lie[1] = nz;
     const cast = (ax, az, d, s, c, a, len) => { const pitch = Math.atan(nx * ax + nz * az); pools.add(x + ax * d, y - 1.3 + (nx * ax + nz * az) * d, z + az * d, s, c, a, len, Math.atan2(ax, -az), pitch, Math.atan((nz * ax - nx * az) * Math.cos(pitch))); };
     if (cd < 130) { cast(rx, rz, 5.5, 5.5, CR, 0.2 * k, 12); cast(bx, bz, 5.5, 5.5, CB, 0.26 * k, 12); }
     // a car right behind you: its beams run on past yours, down the road in front, each time they come round
@@ -105,7 +105,7 @@ export function createPoliceView(h) {
     heli.updateMatrixWorld(); V.set(0, -1.25, -1.66).applyMatrix4(heli.matrixWorld); V2.set(q.lx, q.ly ?? 0, q.lz).sub(V); const len = V2.length(); V2.divideScalar(len);
     beam.position.copy(V); beam.quaternion.setFromUnitVectors(UP, V2); const R = len * 0.068; beam.scale.set(R, len, R); beamM.uniforms.uA.value = 0.16 * q.on;
     U.uHeliP.value.copy(V); U.uHeliD.value.copy(V2); U.uHeliI.value = q.on; const look = Math.max(0, -(V2.x * (V.x - camera.position.x) + V2.y * (V.y - camera.position.y) + V2.z * (V.z - camera.position.z)) / (V.distanceTo(camera.position) || 1));
-    glows.add(V.x, V.y, V.z, 5 + 22 * look ** 6, WHITE, 0.9 * q.on); pools.add(q.lx, (q.ly ?? 0) + 0.05, q.lz, len * 0.12, WHITE, 0.07 * q.on, len * 0.12);
+    glows.add(V.x, V.y, V.z, 5 + 22 * look ** 6, WHITE, 0.9 * q.on); pools.add(q.lx, (q.ly ?? 0) + 0.05, q.lz, len * 0.12, WHITE, 0.07 * q.on, len * 0.12, 0, -Math.atan(lie[1]), Math.atan(lie[0]));
     const bl = Math.sin(clock * 7) > 0.6; V.set(-1.1, 0, 0).applyMatrix4(heli.matrixWorld); glows.add(V.x, V.y, V.z, 2.4, CR, 0.7); V.set(1.1, 0, 0).applyMatrix4(heli.matrixWorld); glows.add(V.x, V.y, V.z, 2.4, GREENL, 0.6); if (bl) { V.set(0, 1.6, 6.5).applyMatrix4(heli.matrixWorld); glows.add(V.x, V.y, V.z, 5, WHITE, 1); }
   }
 
