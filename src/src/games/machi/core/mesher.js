@@ -15,6 +15,8 @@ export const FACES = [
   { n: [0, 0, 1], o: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
   { n: [0, 0, -1], o: [0, 0, 0], u: [0, 1, 0], v: [1, 0, 0] },
 ];
+// a hook for things drawn by their own file in place of their cubes (render/objects.js): return true to leave a block out of the mesh
+export const HOOK = { hide: null };
 const mix = (a, b, t) => a + (b - a) * t;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const SAKURA = ID.sakura, LEAVES = ID.leaves, ROOF = ID.rooftile, COPPER = ID.copper, SLABR = ID.slabroof, SLABC = ID.slabcopper, WATER = ID.water, GLASS = ID.glass, CROSS = 8, CURTAIN = 9;
@@ -187,7 +189,7 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
     let i = x0 + W * (z + D * y);
     for (let x = x0; x < x1; x++, i++) {
       const id = blocks[i];
-      if (id === 0) continue;
+      if (id === 0 || (HOOK.hide && !flat && HOOK.hide(id, x, y, z, blk))) continue;
       const sh = SHAPE[id];
       if (sh === 0) {
         const tr = TRANSPARENT[id] === 1;
