@@ -4,14 +4,14 @@
 import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, SLOW, tuned } from './config.js';
 import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, setTravel, nudge, DT } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
-import { createPolice } from './police.js';
+import { createPolice, UNITS } from './police.js';
 import { createRoam } from './roam.js';
 import { createDuel } from './duel.js';
 import { createRacers, rideOf } from './racers.js';
 import { createDen } from './safehouse.js';
 import { HOLD } from './track/build.js';
 import {
-  main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile,
+  main, paths, ways, corners, sample, wrap, mainS, inTunnel, districtAt, lineAt, LAP_LENGTH as L, speedProfile, profileSteps,
   FILE_SPOTS, BLOCKS, SECTORS, WALL, curvature, rise, DISTRICTS, ATTRACT, HOME, mapId, flipped, useMap, openLinks, isOpen, MAPS,
 } from './track/circuit.js';
 import { raced, planOf, MARKS, FOES } from './track/routes.js';
@@ -37,11 +37,15 @@ export function mulberry(seed) {
 }
 
 // the fastest speed at every point of the racing line, for one car on one map
-const PROFILES = new WeakMap();
-function profile(car) {
-  let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {}));
-  const m = car.bike ? 0.88 : 0.94;
-  return (set[`${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`] ||= speedProfile({ lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }));
+const PROFILES = new WeakMap(); let pending = null; // pending: one that is being worked out in slices (learn, below)
+const setOf = () => { let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {})); return set; }, profileKey = (car) => `${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`;
+const asks = (car) => { const m = car.bike ? 0.88 : 0.94; return { lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }; };
+function profile(car) { const set = setOf(); return (set[profileKey(car)] ||= speedProfile(asks(car))); }
+/** the same for cars that will be asked about soon, so many milliseconds at a time: the first patrol of the night must not hold up a picture. True when all are known */
+function learn(cars, ms) {
+  const set = setOf(), t0 = performance.now();
+  for (const car of cars) { const k = profileKey(car); if (set[k]) continue; if (pending?.k !== k || pending.set !== set) pending = { k, set, work: profileSteps(asks(car)) }; for (;;) { const r = pending.work.next(); if (r.done) { set[k] = r.value; pending = null; break; } if (performance.now() - t0 >= ms) return false; } if (performance.now() - t0 >= ms) return false; }
+  return true;
 }
 /** races are run in one class: the others turn up in their own cars, brought to the power, the tyres and the brakes of yours. Real figures lie minutes a lap apart */
 const inClass = (of, you) => ({ ...you, w: of.w, l: of.l, power: of.power, wide: of.wide, cd: 0 });
@@ -953,6 +957,8 @@ export function createSim(opts = {}) {
   reset(opts.seed);
   return {
     S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
+    /** what every car on the road can do on this lap, worked out before anybody asks */
+    learn: (ms) => learn([S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], ms),
     /** end a free run where you are */
     park() { if (S.count <= 0) end('park'); },
     setGhost(g) { ghost = g && g.length > 40 ? g : null; S.record = ghost ? ghost.length / 40 : 0; },

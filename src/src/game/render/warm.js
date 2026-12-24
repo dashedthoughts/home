@@ -65,8 +65,16 @@ export function createWarm(renderer, scene, camera) {
   const far = (o) => { if (o.userData.due) return o.userData.due(eye); /* it knows best when it is wanted (blocks.js) */ if (!o.frustumCulled) return 45; around(o); return soon(ball.center.x, ball.center.z, ball.radius, eye); }, big = (o) => (o.frustumCulled ? 1 + ball.radius / 150 : 1); // a whole block of towers is missed from further away than a lamp post
   /** a material this thing can be handed over with: its own, or the plain one while that is still being built */
   const vessel = (o, r) => (r.k.every((k) => k.state === 2) ? r.m : plain(o, r.m, true));
+  /** who stands in line. The first time, and after a wish, at once. After that twice a second and half a millisecond at a time: a thousand things are asked, and some look at every house of their kind to know. The old line serves until then */
+  let asked = null;
+  function lineUp(now) {
+    const all = !line.length || now - lined > 1e6; if (all) asked = null; else if (!asked && now - lined <= 500) return;
+    asked ||= { left: [...late], next: [] }; if (eye.lens) lookFrom(0.85); const { left, next } = asked;
+    for (let n = 1; left.length; n++) { const o = left.pop(); if (late.has(o)) next.push([wishes.has(o) ? wishes.get(o) - 1e6 : (far(o) / big(o)) * (eye.lens && o.frustumCulled && frustum.intersectsObject(o) && shown(o) ? 0.2 : 1), o]); if (!all && !(n % 8) && performance.now() - now > 0.5) return; }
+    asked = null; lined = now; line = next.sort((a, b) => b[0] - a[0]);
+  }
   function pick(wished) {
-    const now = performance.now(); if (now - lined > 500 || !line.length) { lined = now; line = []; if (eye.lens) lookFrom(0.85); for (const o of late) line.push([wishes.has(o) ? wishes.get(o) - 1e6 : (far(o) / big(o)) * (eye.lens && o.frustumCulled && frustum.intersectsObject(o) && shown(o) ? 0.2 : 1), o]); line.sort((a, b) => b[0] - a[0]); }
+    lineUp(performance.now());
     for (let i = line.length - 1; i >= 0; i--) { const [d, o] = line[i], r = recs.get(o); if (!late.has(o) || !r) { line.splice(i, 1); continue; } if (!here(o)) { late.delete(o); line.splice(i, 1); continue; } if (wished && d > -1e5) return null; const m = vessel(o, r); if (!m) continue; line.splice(i, 1); return [o, r, m]; }
     return null;
   }
