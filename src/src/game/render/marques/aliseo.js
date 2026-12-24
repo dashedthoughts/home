@@ -65,7 +65,7 @@ export const aliseo = {
     }
 
     // ---------------------------------------------------------------- THE OPENINGS
-    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A, A, 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.012, p[1], p[2]]; half.push(...wall(rim, lip, PAINT, (p) => [0.7, (r - p[1]) / A * 0.7, (z - p[2]) / A * 0.7]), ...wall(push(rim, lip), (p) => [0.59, p[1], p[2]], RUBBER)); }
+    for (const [z, r, A] of [[ZF, RF, AF], [ZR, RR, AR]]) { const { rim } = sk.cut(oval(z, r, A, A, 0, hi ? 60 : some ? 26 : 16), ZY, (x) => x > 0.45), lip = (p) => [p[0] - 0.012, p[1], p[2]]; const low = ([p, q]) => (p[2] + q[2]) / 2 > ZR + 0.2 && (p[1] + q[1]) / 2 < 0.335; half.push(...wall(rim.filter(low), lip, TRIM), ...wall(rim.filter((e) => !low(e)), lip, PAINT, (p) => [0.7, (r - p[1]) / A * 0.7, (z - p[2]) / A * 0.7]), ...wall(push(rim, lip), (p) => [0.59, p[1], p[2]], RUBBER)); }
     { // THE CABIN: from the foot of the screen to the hoop, its edge rolled in
       const { rim } = sk.cut(round([[-0.3, -1.2], [0.25, -1.182], [0.46, -1.085], [0.61, -0.95], [0.724, -0.77], [0.724, 0.3, hi ? 0.14 : 0.1], [0.6, 0.47, hi ? 0.1 : 0.08], [-0.3, 0.47]], hi ? 8 : 2), XZ, (x, y, z) => y > 0.62), lip = (p, q) => [p[0] - 0.012, p[1] - 0.011, p[2] + (p[2] > 0.3 ? 0.014 : 0)];
       half.push(...wall(rim, lip), ...wall(push(rim, lip), (p) => [p[0] - 0.02, p[1] - 0.06, p[2] + (p[2] > 0.3 ? 0.05 : 0)], TRIM)); }
@@ -90,7 +90,7 @@ export const aliseo = {
     const BAND = R([[-0.2, 0.772], [0.5, 0.768], [0.7, 0.755, 0.04], [0.752, 0.774, 0.03], [0.7, 0.802, 0.04], [0.5, 0.816], [-0.2, 0.822]]), GRILLE = R([[-0.2, 0.535], [0.5, 0.545, 0.06], [0.66, 0.6, 0.04], [0.6, 0.652, 0.04], [-0.2, 0.655]]), UNDER = [[-0.2, 0.2], [0.98, 0.2], [0.98, 0.33], [0.72, 0.43], [0.5, 0.468], [-0.2, 0.468]];
     { const o = open(BAND, XY, REAR, null, along(0, 0, -0.045), TRIM); half.push(...move(o, along(0, 0, -0.04), RUBBER)); }
     { const o = open(GRILLE, XY, REAR, along(0, 0, -0.012), along(0, 0, -0.1)); half.push(...move(o, along(0, 0, -0.095), RUBBER)); }
-    { const { out, rim } = sk.cut(UNDER, XY, (x, y, z) => z > 1.8); half.push(...wall(rim, along(0, 0, -0.03), RUBBER), ...move(out, (p) => [p[0] - 0.012, p[1], p[2] - 0.03], TRIM)); }
+    { const { out, rim } = sk.cut(UNDER, XY, (x, y, z) => z > 1.3); half.push(...wall(rim, along(0, 0, -0.03), RUBBER), ...move(out, (p) => [p[0] - 0.012, p[1], p[2] - 0.03], TRIM)); }
     yield; lay(m, sk.t); lay(m, half.splice(0)); lay(g, pane.splice(0)); yield;
 
     // ---------------------------------------------------------------- UNDER IT: arches closed at the back, the floor, a splitter and the blades of the sill
