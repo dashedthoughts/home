@@ -133,7 +133,7 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
     const aside = (x, y, z, sd) => { const d = Math.max(0.3, -((x - cx) * e[8] + (y - cy) * e[9] + (z - cz) * e[10])), X = ((x - cx) * RX + (y - cy) * RY + (z - cz) * RZ) / d, g = (sd > 0 ? hi - X : X - lo) * d + 0.02; return g <= 0.02 ? 0 : g < 0.5 ? g : 9; };
     const smoke = (p, inside) => {
       const b = p.book, f = frame(b, p.t), u = p.t / LIFE.puff, tall = (b.h * (b.box[3] - b.box[1])) / (b.w * (b.box[2] - b.box[0])); let size = Math.min(p.size * (0.82 + 0.3 * u) * (still ? 1 - ss(0.7, 1, u) : 1), TOP / tall) * near(p.x, p.y, p.z); const by = aside(p.x, p.y, p.z, p.side), x = by < 9 ? p.x + RX * p.side * by : p.x, z = by < 9 ? p.z + RZ * p.side * by : p.z; if (by === 9) size *= allowed(x, p.y, z, size, size * tall, p.side); if (size < 0.12) return;
-      const c = p.level === 1 ? 0 : p.level === 2 ? 2 : 4, own = f < c; face(b, f, x, p.y, z, size, p.side, 0, own ? line : bone, own ? deep : cool, 1, 1, li, 0.3, inside); // the colour burns near the tyre and cools as the puff gets old
+      const c = p.level === 1 ? 0 : p.level === 2 ? 2 : 4, own = f < c; face(b, f, x, p.y, z, size, p.side, 0, own ? line : bone, own ? deep : cool, 1, 1, li, 1, inside); // the colour burns near the tyre and cools as the puff gets old
     };
     for (const w of wheels) {
       const most = few ? FEW : EACH, own = (w.ox * RX + w.oz * RZ) > 0 ? 1 : -1, yaw = me.X * RX + me.Z * RZ, tail = Math.abs(yaw) < 0.16 ? own : yaw > 0 ? -1 : 1; // tail: straight on, each wheel throws its smoke to its own side. In a slide both throw it to the side the tail is on, away from the flank you see
