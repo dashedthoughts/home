@@ -533,6 +533,7 @@
 .rl-duel .rl-btn { gap: 9px; min-height: 50px; padding: 0 12px !important; font-size: 1.15rem; touch-action: none; } .rl-duel .rl-btn small { font-size: .95rem; font-weight: 600; opacity: .75; min-width: 3.4em; text-align: right; }
 .rl-duel kbd { font: 700 .95rem / 1 var(--f-display); padding: 5px 8px; border-radius: 3px; color: #f3f1ea; background: rgba(255, 255, 255, .18); } .rl-duel .rl-btn--go kbd { color: var(--signal); background: #0d0d0d; }
 .rl--duel-offer .rl-fm--drive { opacity: 1; visibility: visible; }
+.rl--duel-offer .rl-files, .rl--duel-done .rl-files { visibility: hidden; } /* the card stands there */
 /* the same route in the pause screen, on the big map and on the page that ends a race */
 .rl-pause__map { position: absolute; right: clamp(var(--g), 7vw, 120px); top: 45%; width: min(42vw, 560px); transform: translateY(-50%); } .rl-pause__map .rl-map { max-height: 58vh; }
 .rl-pause__map p { margin: 0 0 20px; display: grid; gap: 3px; text-align: center; font: 500 1.05rem / 1.2 var(--f-display); color: #dcdad2; } .rl-pause__map b { font-size: 1.5rem; color: #f3f1ea; }

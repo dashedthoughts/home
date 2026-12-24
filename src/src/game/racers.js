@@ -66,7 +66,7 @@ export function createRacers(ctx) {
     const M = MANNERS[R.id], L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3;
     // ---- the level
     if (t > 6 && !(R.hit > 0)) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
-    const near = duel ? 22 : 55, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.07) * clamp(off / (duel ? 140 : 300), 0, 1) : (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
+    const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
     const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand;
     const rate = duel ? 0.012 : 0.006; if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(want - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.03); R.level = R.level ? R.level + clamp(want - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.02, R.level + R.trim);
@@ -77,7 +77,7 @@ export function createRacers(ctx) {
     R.press = lights ? R.press + dt : Math.max(0, R.press - dt * 0.5);
     if (c && cd < 26 && R.seenBend !== c && R.wide <= 0) { R.seenBend = c; const odds = R.press > M.nerve ? M.slip : c.level > 1 && t > 12 && left > 300 ? M.err : 0; if (odds && rnd() < odds) { R.wide = R.press > M.nerve ? 1.6 : 1.1; R.defend = 1.3; R.side = -c.dir; R.press = -4; R.plan = null; if (g < 70 && g > -25) emit({ type: 'mistake', who: R.name }); } }
     // ---- one move to the inside, held until he is through the bend, and then not again for a while
-    if (c && seen && M.guard && R.guarded <= 0 && R.wide <= 0 && R.defend <= 0 && S.B.V > R.V - 1 && cd < 160 && cd > 45 && R.defBend !== c) { R.defBend = c; if (rnd() < M.guard) { R.side = c.dir; R.defend = Math.min(3.4, cd / V + 0.5); R.guarded = M.rest; } }
+    if (c && seen && (duel || t > 12) && M.guard && R.guarded <= 0 && R.wide <= 0 && R.defend <= 0 && S.B.V > R.V - 1 && cd < 160 && cd > 45 && R.defBend !== c) { R.defBend = c; if (rnd() < M.guard) { R.side = c.dir; R.defend = Math.min(3.4, cd / V + 0.5); R.guarded = M.rest; } }
     // ---- you slipped: he smells it
     if (prey === S.B && F.mist > 0 && pg < 40) R.smell = 2.2; if (R.smell > 0) { R.smell -= dt; pace += 0.025; }
     // ---- a plan to get by
