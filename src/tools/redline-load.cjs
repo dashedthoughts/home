@@ -36,6 +36,8 @@ function probe({ slow, slots, film }) {
   wrap('drawElements', function (old, a) { if (a[1] === 3) f.puts++; else f.calls++; /* a single triangle: a pass over the picture, or a thing being tried out where nobody looks */ f.tris += tri(a[0], a[1]); if (L.paint) return old.apply(this, a); }); wrap('drawArrays', function (old, a) { if (a[2] === 3) f.puts++; else f.calls++; f.tris += tri(a[0], a[2]); if (L.paint) return old.apply(this, a); });
   wrap('drawElementsInstanced', function (old, a) { if (a[1] === 3) f.puts++; else f.calls++; f.tris += tri(a[0], a[1]) * a[4]; if (L.paint) return old.apply(this, a); }); wrap('drawArraysInstanced', function (old, a) { f.calls++; f.tris += tri(a[0], a[2]) * a[3]; if (L.paint) return old.apply(this, a); });
   // nothing is painted, so an empty card is always done and its clock stays out of it: the frame's own rate decides nothing here
+  { const e = document.createElement('canvas').getContext('webgl2')?.getExtension('WEBGL_multi_draw'), M = e && Object.getPrototypeOf(e), old = M?.multiDrawElementsWEBGL; // many stretches with one call: one call, and all of their triangles
+    if (old) M.multiDrawElementsWEBGL = function (...a) { f.calls++; for (let i = 0; i < a[6]; i++) f.tris += tri(a[0], a[1][a[2] + i]); if (L.paint) return old.apply(this, a); }; }
   const ext = P.getExtension; P.getExtension = function (n) { return /timer_query/.test(n) ? null : /parallel_shader/.test(n) ? { COMPLETION_STATUS_KHR: X } : ext.call(this, n); }; const sup = P.getSupportedExtensions; P.getSupportedExtensions = function () { return [...new Set([...sup.call(this), 'KHR_parallel_shader_compile'])]; };
   /** what the lens should see and does not get: [how many, metres to the nearest, its names] */
   const missing = () => {

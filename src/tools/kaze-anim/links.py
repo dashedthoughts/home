@@ -66,11 +66,11 @@ def extend(C, L):
                 if not c['loop'] and k not in ('to1', 'to2'): C[k] = dict(c, sa=side(c['poses'][0]), sz=side(c['poses'][-1]))
     if 'guardidle' in C and 'runsword' in C:
         G = C['guardidle']['poses'][0]; R = C['runsword']['poses']; n = len(R); BL = (L or look()).get('blade') or 51.5; one = lambda P, dt: dict(poses=P, dt=dt, loop=False, vel=0, **{})
-        for nm, a in (('swstop', R[0]), ('swstop2', R[n//2])):
+        for nm, a, m in (('swstop', R[0], 2), ('swstop2', R[n//2], 3), ('swstop3', R[n*3//4], 2), ('swstop4', R[n//4], 4)):      # (the right foot has the further to go the longer ago it left)
             sk = mix(dict(G, pitch=G['pitch']-26, y=G['y']-1.5, x=G['x']-9, sb=G['sb']-8, rfx=G['rfx']+9, lfx=G['lfx']-1), a, .12)
             for s in 'rl': sk[s+'fy'] = 0.; sk[s+'fp'] = G[s+'fp']
             sk['rfp'] = 14.; low = mix(sk, G, .55); low['y'] = G['y']-3.
-            P = clear(tween(a, sk, 2, False)+[sk, mix(sk, low, .25)]+tween(sk, low, 2, lift=0.)+[low]+tween(low, G, 4, lift=0.)+[dict(G)], B, BL); C[nm] = one(P, [.028, .028, .05, .05, .035, .035, .04, .035, .035, .04, .045, .05])
+            P = clear(tween(a, sk, m, m > 2)+[sk, mix(sk, low, .25)]+tween(sk, low, 2, lift=0.)+[low]+tween(low, G, 4, lift=0.)+[dict(G)], B, BL); C[nm] = one(P, [.056/m if m < 4 else .02]*m+[.05, .05, .035, .035, .04, .035, .035, .04, .045, .05])
         for nm, q in (('swstart', n//8),):
             a = R[q]; P = clear(tween(G, a, 3, False), B, BL); C[nm] = dict(one(P, [.035, .03, .028]), at=[(0, .04), (1, .035), (2, .035)])
         for nm, src, m in (('dashend', 'dash', 6), ('airend', 'airslash', 5), ('swland', 'land', 6)):
@@ -79,6 +79,29 @@ def extend(C, L):
                 if src == 'land': k = min(range(len(p)), key=lambda i: p[i]['y']); q = [dict(d, **{c: G[c] for c in ('drawn', 'saya', 'two', 'ra', 'rr', 'rs', 'sa', 'ss', 're', 'le', 'hr') if c in G}) for d in p[:k+2]]; C[nm] = one(q+tween(q[-1], G, m)+[dict(G)], list(C[src]['dt'][:k+2])+[.034+.004*i for i in range(m+1)])
                 else: C[nm] = one(clear(tween(p[-1], G, m)+[dict(G)], B, BL), [.03+.004*i for i in range(m+1)])
     return C
+def about(p):
+    """the same man seen by the game after it has turned him: his face the other way, his feet where they were"""
+    d = dict(p, yaw=180.-p['yaw'], x=-p.get('x', 0.), hy=180.-p.get('hy', 0.), roll=-p.get('roll', 0.), rfa=107., lfa=-123.)
+    for k in ('ra', 'la', 'sa'):
+        if k in p: d[k] = -180.-p[k]
+    for k in ('rfx', 'lfx', 'rfz', 'lfz'): d[k] = -p[k]
+    return d
+def bridges(C, R):
+    """the drawings between a stride and a move, laid quarter by quarter in one sheet: `via` says what each comes from and goes to (prev.py throws the cloth from the one to the other)"""
+    B = (getattr(R, 'LOOK', None) or look())['B']
+    for a, b, t, k, d in getattr(R, 'VIA', ()):
+        A, Z = C[a]['poses'], C[b]['poses']; turns = b in ('wheel', 'swturn'); A = [about(p) for p in A] if turns else A; P = []; via = []; n = len(A)
+        for q in range(4):
+            i = int((q+.5)/4*n); j = int((q+.5)/4*len(Z)+k*d/C[a]['dt'][0]/n*len(Z)) % len(Z) if t is None else min(len(Z)-1, int(np.searchsorted(np.cumsum(C[b]['dt']), t+1e-6)))
+            for u in range(1, k+1):
+                w = u/(k+1); d_ = mix(A[i], Z[j], w*(2-w)*.4+w*.6); P.append(d_)
+                for s in 'rl': d_[s+'fy'] += min(5., .16*max(0., abs(Z[j][s+'fx']-A[i][s+'fx'])-8.))*4*w*(1-w)      # a foot that has far to go is lifted
+            if b in ('slash1', 'slash1b'):      # a cut has no time to lose: arms, back and blade are its own from the first drawing, only the feet are still on their way
+                for u in range(k):
+                    e = Z[min(len(Z)-1, int(np.searchsorted(np.cumsum(C[b]['dt']), u*d+1e-6)))]; P[-k+u] = dict(e, **{q_: P[-k+u][q_] for q_ in e if q_[1:] in ('fx', 'fy', 'fp', 'fa', 'fz', 'k')})
+            for d_ in P[-k:]: d_['drawn'] = float(round(d_.get('drawn', 1.)))
+            via.append((a, i, b, j, turns))
+        C[f'{a}2{b}'] = dict(poses=clear(P, B, 51.5), dt=[d]*len(P), loop=False, vel=0, via=via, at=[(i, d) for i in range(len(P))])
 _got = {}
 def moves(m):
     """'k_ren' or 'k_ono:ono' -> every move of that set, joins included"""
@@ -89,8 +112,11 @@ def moves(m):
         arm = w.startswith('r_') and f.startswith('k_'); R = importlib.import_module('clips_k_ren') if arm else M; still = ('idle', 'guardidle', 'guard') if arm else ()      # another weapon, the same man
         for k in getattr(R, 'FLOW', ('stun', 'stun2', 'hurt', 'openin') if w else ()):       # what he does with his whole body is painted nearly twice as often
             if k in C and k not in still: C[k] = dict(C[k], rate=16. if C[k]['loop'] else 14.)
+        for k, q in getattr(R, 'RATES', {}).items() if R is not M or f == 'k_ren' else ():
+            if k in C: C[k] = dict(C[k], rate=q)
         for k in C if w and not arm and f.startswith('k_') else ():       # their blows half as often again: half of a fight is watching them come
             if C[k].get('seg3') and not C[k].get('rate'): C[k] = dict(C[k], rate=12.)
         for k, q in getattr(R, 'REST_IN', {}).items():       # the stance he comes back to
             if k in C and (q in C or 'guardidle' in C): C[k] = dict(C[k], rest=q if q in C else 'guardidle')
+        if f == 'k_ren': bridges(C, R)
     return _got[m]

@@ -59,10 +59,10 @@
   --track-hud: 0.12em;
 
   /* ---- space (4px base) ---- */
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
-  --sp-6: 32px; --sp-7: 48px; --sp-8: 64px; --sp-9: 96px; --sp-10: 128px;
+  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.5rem;
+  --sp-6: 2rem; --sp-7: 3rem; --sp-8: 4rem; --sp-9: 6rem; --sp-10: 8rem;
   --container: 1200px;
-  --gutter: max(clamp(16px, 4vw, 40px), var(--sl), var(--sr)); /* a phone on its side: never under the notch */
+  --gutter: max(clamp(1rem, 4vw, 2.5rem), var(--sl), var(--sr)); /* a phone on its side: never under the notch */
 
   /* ---- the screen's own edges: nothing to press or read lies closer than this (notch, round corners, home bar) ----
      The two phone conditions, written the same way everywhere, never both at once:
@@ -76,7 +76,7 @@
   --dock: calc(57px + env(safe-area-inset-bottom, 0px)); /* and the dock under the thumb */
 
   /* ---- size of menus and dials on big screens: 1 up to 1536 x 960, 1.67 at 2560 x 1440, never over 1.75.
-     A plain number, calc(1rem * var(--ui)). Not used by anything yet ---- */
+     A plain number, used by wide.css ---- */
   --ui: 1;
 
   /* ---- edges ---- */
@@ -102,6 +102,10 @@
 
   color-scheme: dark;
 }
+
+/* ---- the pages grow with a big screen: words, space and cards together, all from this one number (they are in rem).
+   A game has its own way, see wide.css.    16px up to 1536 x 820, so a phone and a 1440 screen never see it; 18.4 at 1920 x 1080, 22.4 at 2560 x 1440 ---- */
+:root:not(.is-gaming, :has(.rl, .cover)) { font-size: max(100%, min(100% + (min(100vw / 96, 100vh / 51.25) - 16px) * .6, 28px)); }
 
 @supports (width: calc(1px * tan(atan2(100vw, 1px)))) {
   :root { --ui: clamp(1, min(tan(atan2(100vw, 1536px)), tan(atan2(100vh, 820px))), 1.75); }

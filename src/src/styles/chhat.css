@@ -13,17 +13,17 @@
   padding: clamp(16px, 3vw, 36px) var(--gutter) var(--sp-8);
   font-family: var(--f-body);
 }
-.chhat__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; max-width: 1360px; margin: 0 auto 18px; }
-.chhat__back { font: 400 12px/1 var(--ch-mono); letter-spacing: 0.06em; color: var(--ch-dim); text-decoration: none; }
+.chhat__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; max-width: 85rem; margin: 0 auto 18px; }
+.chhat__back { font: 400 .75rem/1 var(--ch-mono); letter-spacing: 0.06em; color: var(--ch-dim); text-decoration: none; }
 .chhat__back:hover, .chhat__back:focus-visible { color: var(--ch-amber); }
 .chhat__title { margin: 0; font: 600 clamp(1.6rem, 3vw, 2.3rem) / 1 var(--f-display); letter-spacing: 0.02em; color: #f3ead8; }
 .chhat__title span { color: var(--ch-amber); }
-.chhat__sub { margin: 0; font: 400 13px/1.4 var(--ch-mono); color: var(--ch-dim); }
+.chhat__sub { margin: 0; font: 400 .8125rem/1.4 var(--ch-mono); color: var(--ch-dim); }
 
 .chhat__stage {
-  --h: min(calc(100dvh - 190px), 860px);
-  display: grid; grid-template-columns: auto minmax(320px, 620px); gap: 18px;
-  justify-content: center; align-items: start; max-width: 1360px; margin: 0 auto;
+  --h: min(calc(100dvh - 11.875rem), 53.75rem);
+  display: grid; grid-template-columns: auto minmax(320px, 38.75rem); gap: 18px;
+  justify-content: center; align-items: start; max-width: 85rem; margin: 0 auto;
 }
 .chhat__left { display: grid; gap: 10px; width: calc(var(--h) * 96 / 104); max-width: 100%; }
 .chhat__screen { position: relative; display: grid; place-items: center; margin: 0; aspect-ratio: 96 / 104; width: 100%; background: #070808; border-radius: 10px; overflow: hidden;
@@ -33,33 +33,33 @@
 .chhat__screen::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); pointer-events: none; }
 html.is-chhat body::before, html.is-chhat body::after { display: none; }
 
-.chhat__status { font: 400 13px/1.55 var(--ch-mono); color: var(--ch-dim); white-space: pre; overflow: hidden; padding: 0 2px; }
+.chhat__status { font: 400 .8125rem/1.55 var(--ch-mono); color: var(--ch-dim); white-space: pre; overflow: hidden; padding: 0 2px; }
 .chhat__status p { margin: 0; overflow: hidden; text-overflow: ellipsis; }
 .chhat__status p:first-child { display: flex; justify-content: space-between; }
 .chhat__status b { font-weight: 500; color: var(--ch-ink); }
 
 .chhat__controls { display: flex; gap: 12px; align-items: center; }
-.chhat__play { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent; color: var(--ch-ink); font: 400 11px/1 var(--ch-mono); cursor: pointer; }
+.chhat__play { flex: none; width: 2.125rem; height: 2.125rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent; color: var(--ch-ink); font: 400 .6875rem/1 var(--ch-mono); cursor: pointer; }
 .chhat__play:hover, .chhat__play:focus-visible { border-color: var(--ch-amber); color: var(--ch-amber); outline: none; }
 .chhat__scrub { flex: 1; display: grid; gap: 2px; }
 .chhat__scrub input { width: 100%; margin: 0; accent-color: var(--ch-amber); height: 18px; background: transparent; cursor: pointer; }
 .chhat__scrub ol { display: grid; grid-template-columns: repeat(12, 1fr); margin: 0; padding: 0; list-style: none;
-  font: 400 10px/1 var(--ch-mono); color: var(--ch-dim); text-align: center; }
+  font: 400 .625rem/1 var(--ch-mono); color: var(--ch-dim); text-align: center; }
 .chhat__scrub li.on { color: var(--ch-amber); }
 
-.chhat__note { max-width: 70ch; margin: 22px auto 0; font-size: 14px; line-height: 1.6; color: var(--ch-dim); text-align: center; }
+.chhat__note { max-width: 70ch; margin: 22px auto 0; font-size: .875rem; line-height: 1.6; color: var(--ch-dim); text-align: center; }
 
 /* the code panel: a quiet dark editor */
 .cp { position: relative; display: grid; grid-template-rows: auto 1fr; height: var(--h); min-height: 0; background: var(--ch-panel);
   border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05); font-family: var(--ch-mono); }
 /* clipped tokens fade out at the right edge instead of being cut */
 .cp::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 48px; background: linear-gradient(90deg, rgba(12, 18, 19, 0), var(--ch-panel)); pointer-events: none; }
-.cp__head { display: flex; justify-content: space-between; padding: 10px 16px; font-size: 13px; color: var(--ch-ink);
+.cp__head { display: flex; justify-content: space-between; padding: 10px 16px; font-size: .8125rem; color: var(--ch-ink);
   background: #101819; border-bottom: 1px solid var(--ch-line); }
 .cp__run { color: var(--ch-dim); }
 .cp__run i { font-style: normal; color: #7ee0a0; margin-right: 4px; }
-.cp__body { overflow: hidden; padding: 6px 0 40vh; font-size: 12.5px; scrollbar-width: none; outline: none; font-variant-ligatures: none; }
+.cp__body { overflow: hidden; padding: 6px 0 40vh; font-size: .78125rem; scrollbar-width: none; outline: none; font-variant-ligatures: none; }
 .cp__body:focus-visible { overflow-y: auto; }
 .cp__rows { position: relative; }
 .cp__rows .cp__ln { position: absolute; inset: 0 0 auto; }
@@ -141,7 +141,7 @@ html.is-reel, html.is-reel body { background: #070909; overflow: hidden; }
 /* ---------- the entry card for pieces, on Home and in the Arcade ---------- */
 .pieces { margin-top: var(--sp-7); }
 .pieces__label { display: flex; justify-content: space-between; font: 400 var(--fs-hud) / 1 var(--f-mono); letter-spacing: var(--track-hud); color: var(--ink-dim); margin-bottom: var(--sp-3); }
-.piece { display: grid; grid-template-columns: 148px 1fr; gap: var(--sp-4); align-items: center; max-width: 640px; padding: 12px;
+.piece { display: grid; grid-template-columns: 9.25rem 1fr; gap: var(--sp-4); align-items: center; max-width: 40rem; padding: .75rem;
   background: #0d0e0e; border: 1px solid rgba(255, 181, 77, 0.18); text-decoration: none; color: var(--ink);
   transition: border-color var(--t-move), transform var(--t-move) var(--ease-snap); }
 .piece:hover, .piece:focus-visible { border-color: #ffb54d; transform: translateY(-2px); }
