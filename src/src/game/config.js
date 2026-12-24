@@ -22,7 +22,7 @@ export const CARS = {
     mass: 1.87, kw: 500, eta: 0.85, speeds: [0, 65, 98, 145, 183, 240, 307, 365, 458], cut: 0.1, engine: [0.62, 0.48, 1.15, 0.9], lag: [0.11, 0.22], top: 90.6, grip: 10.8, aero: 0.0001, brake: 10.99, bite: 0.911, tc: 3,
     turn: 1, charge: 1, tough: 1, w: 1.98, l: 4.6,
     wb: 2.8, front: 0.49, shift: 0.18, turnInertia: 1.9, lock: 0.62, gripF: 1.03, gripR: 1.115, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2,
-    rwd: 1, power: 4.5, bias: 0.7, counter: 1, caster: 0.8, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05, cda: 0.878, loose: 2.6,
+    rwd: 1, power: 3.7, bias: 0.7, counter: 1, caster: 0.8, calm: 2.1, fin: 8, wide: 0.22, soft: 0.05, cda: 0.878, loose: 3.1,
   },
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
@@ -32,13 +32,14 @@ export const CARS = {
     wb: 2.55, front: 0.51, shift: 0.129, turnInertia: 1.548, lock: 1.1, gripF: 1.045, gripR: 1.218, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
     rwd: 1, power: 9.277, bias: 0.7, counter: 0.925, caster: 0.721, calm: 2.383, fin: 2.2, wide: 0.748, soft: 0.075, sure: 4, cda: 1.09, rest: 14.5, late: 3.92, trail: 0.26,
   },
+  // its numbers are locked by the owner (test/cars.test.mjs). cda and loose are new, and at, gas and snap are gone, because the physics no longer has a switch for them to set
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
     name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.', papers: [390, 1630, 5.5, 290, 0.87],
-    mass: 1.71, kw: 287, eta: 0.82, speeds: [0, 81, 126, 166, 217, 290], cut: 0.3, engine: [0.81, 0.74, 1.2, 1], top: 80.6, grip: 8.69, aero: 0, brake: 9.8, bite: 1.3,
+    mass: 1.71, kw: 287, eta: 0.83, speeds: [0, 81, 126, 166, 217, 290], cut: 0.3, engine: [0.66, 0.72, 1.1, 1], top: 80.6, grip: 8.7, aero: 0, brake: 8.95, bite: 1.2,
     turn: 0.88, charge: 0.95, tough: 0.9, w: 2.06, l: 4.46,
     wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07, peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36,
-    rwd: 1, power: 4, bias: 0.66, counter: 1, caster: 0.45, calm: 1.1, fin: 6, wide: 0.38, soft: 0.07, cda: 0.666, loose: 8,
+    rwd: 1, power: 1, bias: 0.66, counter: 1, caster: 0.45, calm: 1.1, fin: 6, wide: 0.38, soft: 0.07, cda: 0.666, loose: 32,
   },
   // twelve cylinders and a motor that fills every hole in them, and wings that move. It breaks if you hit things
   tenrai: {
@@ -81,7 +82,7 @@ export const CARS = {
 // the four bars in the garage, 0 to 1, read off the figures and not off a wish: the best in the house is full
 const best = (f) => Math.max(...Object.values(CARS).map(f));
 { const g = best((c) => c.grip + (c.aero || 0) * 1600), t = best((c) => c.top), w = Math.min(...Object.values(CARS).map((c) => c.papers[2]));
-  for (const c of Object.values(CARS)) c.stats = { SPEED: (c.top / t) ** 1.5, LAUNCH: (w / c.papers[2]) ** 1.2, GRIP: ((c.grip + (c.aero || 0) * 1600) / g) ** 1.3, SLIDE: c.bike ? 0.05 : c.tc ? 0.07 * c.tc : Math.min(1, (c.power * c.wide) / (CARS.yoru.power * CARS.yoru.wide)) }; }
+  for (const c of Object.values(CARS)) c.stats = { SPEED: (c.top / t) ** 1.5, LAUNCH: (w / c.papers[2]) ** 1.2, GRIP: ((c.grip + (c.aero || 0) * 1600) / g) ** 1.3, SLIDE: c.bike ? 0.05 : c.tc ? 0.07 * c.tc : Math.min(1, (c.wide / CARS.yoru.wide) ** 0.66) }; }
 
 // a box with no figures of its own (the police): six gears, speed at the red line as a share of top speed
 export const GEARBOX = { tops: [0, 0.27, 0.43, 0.6, 0.76, 0.92, 1.1] };
