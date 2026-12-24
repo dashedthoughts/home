@@ -151,7 +151,7 @@ export function createRedline(canvas, opts = {}) {
   }
   /** behind every picture, a little: the start of the drive first, then the other cars, the shaders of everything that may still come, and the rest of the city.
    *  bytes and milliseconds a frame: a drive has little to spare, the garage more, and whoever has pressed Drive wants it now */
-  const GIVE = { drive: [6e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
+  const GIVE = { drive: [4.5e5, 2], grid: [1.6e6, 4], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
   /** in a drive the same amount goes over in a second whatever the screen: a picture that stands for seven milliseconds takes less than half of what one of sixteen does. While you wait on the grid nothing rushes by, so it may be more */
   const gives = () => { if (sim.S.count > 0 && !lite) return GIVE.grid; const k = Math.max(0.4, Math.min(1, frameAvg / 16)); return [GIVE.drive[0] * k, GIVE.drive[1] * k]; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
