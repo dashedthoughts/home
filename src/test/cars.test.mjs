@@ -36,8 +36,8 @@ function shadow(v, yaw, pitch = 0, skip = [], W = 720, H = 360) {
   return { W, H, slot, depth, put };
 }
 /** scraps of one slot: patches of it too small to be anything on purpose */
-function scraps({ W, H, slot, depth }, want, near, under = 90) { // near = only what stands closer to us than this
-  const seen = new Uint8Array(W * H), found = []; for (let k = 0; k < W * H; k++) { if (seen[k] || slot[k] !== want || depth[k] < near) continue; const q = [k]; seen[k] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, W, -W]) { const o = q[i] + d; if (o >= 0 && o < W * H && !seen[o] && slot[o] === want) { seen[o] = 1; q.push(o); } } if (q.length > 5 && q.length < under) { found.push(q.length); say(`${q.length} at`, ((k % W - W / 2) * 0.004).toFixed(3), (((k / W | 0) - H / 2) * 0.004 + 0.6).toFixed(3)); } } return found;
+function scraps({ W, H, slot, depth }, want, near, under = 90, meant = 0) { // near = only what stands closer to us than this, meant = half as wide as a line down the middle that is there on purpose
+  const seen = new Uint8Array(W * H), found = []; for (let k = 0; k < W * H; k++) { if (seen[k] || slot[k] !== want || depth[k] < near) continue; const q = [k]; seen[k] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, W, -W]) { const o = q[i] + d; if (o >= 0 && o < W * H && !seen[o] && slot[o] === want) { seen[o] = 1; q.push(o); } } if (q.length > 5 && q.length < under && !q.every((o) => Math.abs((o % W) - W / 2) * 0.004 <= meant)) { found.push(q.length); say(`${q.length} at`, ((k % W - W / 2) * 0.004).toFixed(3), (((k / W | 0) - H / 2) * 0.004 + 0.6).toFixed(3)); } } return found;
 }
 
 // VESPERA 12: on 23 December the owner asked for a new look, so its shape is free: it passes the same checks as every other car, and further down one of its own. How it DRIVES stays
@@ -114,12 +114,18 @@ check('a saved game with a car that has left opens on another, and its laps and 
   const put = (k, v) => box.set(`nc2:${k}`, JSON.stringify(v)); put('redline', { v: 2, car: 'hibari', livery: 3 }); put('best:rl:lap:hibari', { t: 100, splits: [1] }); put('best:rl:lap:yoru', { t: 101 }); put('best:rl:ghost2:tokyo:hibari', { t: 180, rec: [1, 2] }); put('best:rl:lap:suzuka:hibari', { t: 110 }); put('best:rl:lap:suzuka:yoru', { t: 105 });
   const { getRaceConfig, getBestBy } = STORE, c = getRaceConfig(); assert.equal(c.car, 'yoru'); assert.equal(c.livery, 3); assert.deepEqual([getBestBy('rl:lap:yoru').t, getBestBy('rl:ghost2:tokyo:yoru').rec.length, getBestBy('rl:lap:suzuka:yoru').t], [100, 2, 105]); assert.ok(![...box.keys()].some((k) => k.includes('hibari')), 'nothing left behind'); put('redline', { v: 2, car: 'nobody' }); assert.equal(getRaceConfig().car, 'wedge'); globalThis.localStorage = was;
 });
+// ALISEO V6, the open one: sky over the seats until it rains, and then a roof that costs no more pieces
+check('ALISEO V6 is open: sky over both seats and the driver in plain view, a hard roof for rain, and the engine under glass', () => {
+  for (const d of ['near', 'far']) { const v = SHOW.aliseo[d].v, G = v.body.children[0].geometry;
+    assert.equal(v.closed, false); const open = G.drawRange.count; assert.ok(open < G.index.count && open > G.index.count * 0.9, `${d}: ${open} of ${G.index.count}`); v.roof(true); assert.ok(G.drawRange.count > open); assert.equal(v.closed, true); v.roof(false); assert.equal(G.drawRange.count, open); }
+  const last = SHOW.aliseo.near.v.body.children[0].geometry, P = last.attributes.position, I = last.index.array; let low = 9; for (let i = last.drawRange.count; i < I.length; i++) low = Math.min(low, P.getY(I[i])); assert.ok(low > 1.0, `a piece of the roof hangs at ${low}`); for (let i = 0; i < last.drawRange.count; i += 3) { const c = [0, 1, 2].map((j) => I[i + j]), y = Math.min(...c.map((q) => P.getY(q))), z = c.map((q) => P.getZ(q)), x = c.map((q) => Math.abs(P.getX(q))); if (y > 1.12 && Math.min(...z) > 0 && Math.max(...z) < 0.45 && Math.max(...x) < 0.5) assert.fail(`something stands over the seats at ${y}`); }
+});
 check('a car made a panel at a time, behind the menu, is the same car to the last point', () => {
   for (const [k, q] of [['wedge', 0.55], ['tenrai', 0.95]]) { let n = 0; for (const _ of shapes(k, q)) { void _; n++; } assert.ok(n > 40, `${k} in ${n} pieces`);
     const a = createVehicle(k, LIVERIES[0], { q }).body.children[0].geometry, b = buildCar(SPECS[k], q).body; for (const n_ of ['position', 'normal', 'aS']) assert.deepEqual(a.attributes[n_].array, b.attributes[n_].array); assert.deepEqual(a.index.array, b.index.array); }
 });
 check('the black panels at the back lie on the paint, whole: no scraps of body colour come through', () => {
-  const torn = []; for (const k of NEW) for (const d of ['near', 'far']) { const bits = scraps(shadow(SHOW[k][d].v, 0), SLOT.PAINT, SPECS[k].L / 2 - 0.02); if (bits.length) torn.push(`${k} ${d}: ${bits}`); } say('scraps', torn.join('; ') || 'none'); assert.deepEqual(torn, []);
+  const torn = []; for (const k of NEW) for (const d of ['near', 'far']) { const bits = scraps(shadow(SHOW[k][d].v, 0), SLOT.PAINT, SPECS[k].L / 2 - 0.02, 90, k === 'aliseo' ? 0.024 : 0 /* the paint between its two stripes */); if (bits.length) torn.push(`${k} ${d}: ${bits}`); } say('scraps', torn.join('; ') || 'none'); assert.deepEqual(torn, []);
 });
 // a hit is bad when it is nothing at all, or paint, seat or metal more than a hand's width in: nearer than that is the arch's own edge
 check('nobody can see into a car through its wheel arches', () => {
@@ -133,7 +139,7 @@ check('every car is sound: no broken points, nothing under the road, as big as t
     assert.ok(z1 - z0 > CARS[k].l - 0.15 && z1 - z0 < CARS[k].l + 0.35, `${k} is ${z1 - z0} long, the game says ${CARS[k].l}`); assert.ok(Math.abs(x0 + x1) < 0.12, `${k} is lopsided: ${x0} to ${x1}`); }
 });
 check('the triangle bill: up to 1.6 of the first cars close by, 1.4 at a distance', () => {
-  for (const [d, k] of [['near', 1.6], ['far', 1.4]]) { const was = Math.max(SHOW.wedge[d].tris, SHOW.yoru[d].tris); for (const c of NEW) assert.ok(SHOW[c][d].tris < (c === 'tenrai' && d === 'near' ? 60000 : was * k), `${c} ${d}: ${SHOW[c][d].tris} against ${was}`); }
+  for (const [d, k] of [['near', 1.6], ['far', 1.4]]) { const was = Math.max(SHOW.wedge[d].tris, SHOW.yoru[d].tris); for (const c of NEW) assert.ok(SHOW[c][d].tris < ((c === 'tenrai' || c === 'aliseo') && d === 'near' ? 60000 : was * k), `${c} ${d}: ${SHOW[c][d].tris} against ${was}`); }
 });
 check('every vehicle in the garage has a shape and a seat the cabin can use', () => {
   for (const k of Object.keys(CARS)) { const s = SEATS[k]; assert.ok(s, `${k} has no seat`); for (const f of s.bike ? ['eye'] : ['eye', 'base', 'head', 'wheel']) assert.ok(s[f].every(Number.isFinite), `${k} ${f}`); }

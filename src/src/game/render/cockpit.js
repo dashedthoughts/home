@@ -198,7 +198,7 @@ export function createCockpit(renderer) {
     if (made[k]) return made[k]; const seat = SEATS[k], c = cabinOf(k, seat).build(seat, k);
     // the bonnet is the car's own: every triangle ahead of the screen
     const P = G.attributes.position, I = G.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > seat.cut || (seat.bike && ((x > 0.2 && y > 0.8 && z > -0.62) || (seat.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
-    const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); b.setIndex(keep); c.bonnet = b; return (made[k] = c);
+    const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); if (seat.shy) { const s = b.attributes.aS.clone(); for (let i = 0; i < s.count; i++) if (s.getX(i) === 5 || s.getX(i) === 8) s.setX(i, 9); b.setAttribute('aS', s); } /* its lamps lie so far up the wings that you would look into them: from the seat they are glass and no more */ b.setIndex(keep); c.bonnet = b; return (made[k] = c);
   }
   /** the shade in the corners (kit.js, bake): worked out a few milliseconds at a time while the page has nothing better to do */
   let resting = false; const spare = globalThis.requestIdleCallback || ((f) => setTimeout(f, 30));
@@ -210,6 +210,7 @@ export function createCockpit(renderer) {
     scene, camera, root, rear, SEATS,
     /** which seat, whose paint */
     fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.body.children[0].geometry); shell.geometry = cab.shell; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; if ((worksM.visible = !!cab.works)) worksM.geometry = cab.works.geometry; arms[1].visible = !cab.works; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
+      if (cab.lid != null) { shell.geometry.setDrawRange(0, me.closed ? Infinity : cab.lid); glassS.visible = me.closed; M.uRoof.value.x = me.closed ? 1 : 0; } // an open car: sky above and the windows down, until the roof is on
       bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D)); } },
     /** the lens in the driver's head: writes the world camera. look = where the road goes, in radians */
     look(cam, me, B, look, dt, { full = true, shake = 0, buzz = 0, first = false, t = 0 } = {}) {
