@@ -305,7 +305,7 @@
   .nk-pause, .nk-result { gap: 10px; }
   .nk-pause h2 { font-size: 1.8rem; } .nk-pause .nk-menu { display: grid; grid-template-columns: 1fr 1fr; width: min(460px, 100%); align-items: stretch; } .nk-pause .nk-btn:first-of-type:nth-last-of-type(odd) { grid-column: 1 / -1; } .nk-pause .gamebar { width: min(460px, 100%); }
   .nk-pause .nk-btn--big { min-height: 44px; }
-  .nk-menu--row { flex-wrap: nowrap; }
+  .nk-menu--row { flex-wrap: nowrap; } .nk-result .nk-menu--row { flex-wrap: wrap; } .nk-result .nk-menu--row .nk-btn { white-space: nowrap; }
   .nk-moves .nk-tabs { flex-wrap: nowrap; }
   .nk-settings .nk-set { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; } .nk-set label { flex-wrap: nowrap; font-size: .9rem; }
   .nk-train { top: var(--st); bottom: var(--sb); transform: translateX(-50%); width: min(720px, calc(100% - var(--sl) - var(--sr))); }
