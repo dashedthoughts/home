@@ -463,10 +463,10 @@ export function createSim(opts = {}) {
     const side = S.wall || (touch ? Math.sign(S.rubs?.x || 0) : S.jamSide || 0), along = B.V * Math.cos(B.phi) * g; if (touch) S.jamSide = side;
     to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * 0.85;
     let turn = wrapA(to - h); if (side && Math.abs(turn) > 2.6) turn = Math.abs(turn) * -side; // backwards along a wall: round by the open side
-    off = Math.abs(turn); const steep = touch && off > 0.45 && side * Math.sin(h) > 0.4 && V < 45, slow = V < 5 && touch && off > 0.1;
+    off = Math.abs(turn); const steep = touch && off > 0.45 && side * Math.sin(h) > 0.4 && V < 45, slow = V < 5 && (touch || (off > 0.6 && S.time - (S.rubs?.t ?? -9) < 0.6)) && off > 0.1;
     if (!(S.jam > 0)) { if (!steep && !slow) return; S.jam = 1e-4; S.jamT = 0; S.jamHit = slow ? Math.max(0, S.daze * 20) : 0; /* a real crash is a stop first */ }
     if (touch) S.jamT = 0; else S.jamT += dt; if ((along > 6 && off < 0.1) || S.jamT > 0.7 || (along > 9 && !steep)) { S.jam = 0; return; }
-    S.jam += dt; const wait = 0.05 + 0.22 * Math.min(1, S.jamHit / 14); if (S.jam < wait) return; const w = Math.sign(turn) * Math.min(off / dt, 3.2 * Math.min(1, (S.jam - wait) * 7) * Math.min(1, 0.25 + off * 2));
+    S.jam += dt; const wait = 0.05 + 0.14 * Math.min(1, S.jamHit / 14); if (S.jam < wait) return; const w = Math.sign(turn) * Math.min(off / dt, 3.7 * Math.min(1, (S.jam - wait) * 8) * Math.min(1, 0.4 + off * 2)) * (S.time - S.damT < 0.4 && S.dam === POST ? 0.45 : 1); // round a post it goes a hand's width at a time
     B.clutch = B.spin = 0; if (S.car.bike) { B.lean *= 1 - 5 * dt; B.wob = Math.min(B.wob, 0.15); } else B.r = 0;
     if (V > 5 && Math.abs(B.beta) > 0.1 && Math.sign(w) !== Math.sign(B.beta)) B.beta = wrapA(B.beta + w * dt); // still sliding: the nose comes round to the way it is going
     else { const q = B.beta * Math.min(1, dt * 9); B.beta -= q; B.phi = wrapA(B.phi + q + w * dt); }
@@ -502,7 +502,7 @@ export function createSim(opts = {}) {
       const mid = noseOf(b), A = meBox(), sa = A.s; Object.assign(boxB, { s: S.d + dir * (g + 0.9), x: mid, h: 0, hl: 0.3, hw: 0.35, vs: 0, vx: 0, r: 0, m: Infinity, k: 0 }); if (!overlap(A, boxB)) continue;
       const n = mid < S.x ? -1 : 1, half = A.hw * Math.abs(Math.cos(A.h)) + A.hl * Math.abs(Math.sin(A.h)), dx = Math.abs(mid - S.x), V = Math.abs(B.V); // n = which side of you it is on
       if (dx < S.car.w * 0.3) {
-        const vs = A.vs, vx = A.vx, into = strike(A, boxB, 0, GRAB.rail, true) || 0, at = spot(A, way); meBack(A, sa); S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: 0, mat: 'rail' }; if (V < 5) { S.dam = POST; S.damT = S.time; POST.post = -b.side * dir; } // standing against it with the foot down: round it on the side of the road you are on
+        const vs = A.vs, vx = A.vx, into = strike(A, boxB, 0, GRAB.rail, true) || 0, at = spot(A, way), s1 = S.d, x1 = S.x; meBack(A, sa); if (V < 6) { S.d = s1 + clamp(S.d - s1, -0.04, 0.04); S.x = x1 + clamp(S.x - x1, -0.04, 0.04); } S.rubs = { t: S.time, ds: at.ds, x: at.x - S.x, v: 0, mat: 'rail' }; if (V < 5) { S.dam = POST; S.damT = S.time; POST.post = -b.side * dir; } // standing against it with the foot down: round it on the side of the road you are on
         if (into > 1.6 && S.steelT <= 0) { S.steelT = S.wallT = 0.3; const dvs = A.vs - vs, dvx = A.vx - vx, dv = Math.hypot(dvs, dvx), cost = blow(A, dv, dvs, dvx, way); if (into > 3) lose(); if (dv > 7) S.hits++; emit({ type: 'wall', side: n, sev: clamp(dv / 20, 0.1, 1), cost, ...at, s: sa, pi: 0, dvs, dvx, dv, mat: 'rail' }); }
         continue;
       }
