@@ -131,6 +131,18 @@ check('a road block always has one gap a car fits through, seen from far enough 
     for (const u of S.cops) if (u.job === 'parked') assert.ok(Math.abs(u.x - C.gap) - u.w / 2 >= C.half - 0.45, `a parked ${u.role} stands in the gap`); for (const s of S.strips) assert.ok(Math.abs(s.x - C.gap) - s.w / 2 >= C.half - 0.05, 'spikes in the gap');
   } assert.ok(made >= 6);
 });
+check('a closed road is seen in good time however fast you come, and says so earlier the faster you are', () => {
+  let made = 0; for (const [map, V] of [['tokyo', 90], ['kite', 90], ['kite', 45]]) for (let seed = 1; seed <= 6; seed++) {
+    T.useMap(map); const log = [], sim = createSim({ mode: 'play', seed, config: { mode: 'roam', map, car: 'skadi', start: { s: (T.LAP_LENGTH * seed) / 6.5 } }, onEvent: (e) => log.push(e) }), { S } = sim; if (T.inTunnel(0, S.d)) continue; sim.police.force(4, true); const at = S.d, warm = () => { S.cars.length = 0; S.cops = S.cops.filter((u) => u.closure); S.seen = true; S.unseen = S.bust = S.cooldown = 0; S.x = 0; S.B.phi = S.B.beta = S.B.r = 0; S.B.V = V; S.hp = 1; };
+    for (let t = 0; t < 40 && !S.closure; t += STEP) { warm(); S.d = at + ((t * 40) % 900); sim.step(STEP); } const C = S.closure; if (!C || C.d - S.d < 140) continue; made++; const view = Math.min(260, V * 2.8);
+    assert.ok(sim.police.sight(0, C.d - 125, 0, 0, C.d, 0), `${map}: not in sight from 125 m`); if (V > 80) { const own = sim.profile(S.car), here = own[Math.floor((T.wrap(C.d - 200) / T.LAP_LENGTH) * own.length) % own.length]; assert.ok(sim.police.sight(0, C.d - view, 0, 0, C.d, 0), `${map}: hidden until ${view.toFixed(0)} m at ${V} m/s (${here.toFixed(0)} possible)`); assert.ok(Math.max(...C.flares.map((f) => C.d - f.d)) > 200, 'the flares begin too late'); }
+    for (let t = 0; t < 15 && !log.some((e) => e.type === 'block-near') && S.d < C.d; t += STEP) { warm(); sim.step(STEP); } const e = log.find((q) => q.type === 'block-near'); assert.ok(e && e.dist / V > 2.5, `${map}: told ${e?.dist.toFixed(0)} m before it`); 
+  } say(`${made} closed roads`); assert.ok(made >= 5, `only ${made}`);
+});
+check('a car that waits further on is up to speed when a fast car gets there, not standing still', () => {
+  for (const [role, V, far] of [['patrol', 55, 280], ['swift', 65, 300], ['elite', 72, 330]]) { const sim = createSim({ mode: 'play', seed: 1, config: { mode: 'roam', map: 'tokyo', car: 'skadi', start: { s: 5350 } } }), { S } = sim; sim.police.force(3, true); S.cops.length = 0; const u = sim.police.add(role, { d: S.d + far, x: 3, V: 0, job: 'trap', lights: false }); let t = 0;
+    for (; t < 14 && u.d - S.d > 12; t += STEP) { S.cars.length = 0; S.cops = [u]; S.strips.length = 0; S.closure = null; S.B.V = V; S.seen = true; S.unseen = 0; S.x = -3; S.B.phi = S.B.beta = S.B.r = 0; sim.step(STEP); } say(role, `${(u.V * 3.6).toFixed(0)} km/h as you come by at ${(V * 3.6).toFixed(0)}, after ${t.toFixed(1)} s`); assert.ok(u.V > V * 0.6, `${role} was doing ${u.V.toFixed(0)} of ${V} m/s`); }
+});
 check('spikes cost grip and speed for a while, then you are whole again', () => {
   const { S, sim } = chase({ max: 0 }); S.flat = 1; const e = { grip: 1, top: 1 }; sim.police.tyres(e); assert.ok(e.grip < 0.75 && e.top < 0.65); S.flat = 0; const w = { grip: 1, top: 1 }; sim.police.tyres(w); assert.deepEqual(w, { grip: 1, top: 1 });
 });
