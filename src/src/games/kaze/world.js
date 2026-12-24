@@ -59,7 +59,7 @@ export class World {
   load(ch, now) {
     const C = P[ch + 1]; if (!C) return; const S = this.shelf, pre = 'c' + (ch + 1) + '-';
     S.add(pre + 'atlas', true); if (C.life) S.add(pre + 'life', false); if (C.beasts && P[0]) S.add('c0-life', false); for (const k of C.skies) S.add(pre + k[1], false);
-    for (const l of C.layers) for (const t of l.t) S.add(pre + t[0], false);
+    for (const q of C.giants || []) S.add(pre + q[0], false); for (const l of C.layers) for (const t of l.t) S.add(pre + t[0], false);
     if (now && P[0]) S.add('c0-atlas', true);
   }
   setChapter(ch, r) {
@@ -118,6 +118,14 @@ export class World {
       g.globalAlpha = al * e.fade; g.drawImage(e.img, x0, y0, t[3] * K, t[4] * K);
     }
     g.globalAlpha = 1;
+  }
+  // THE GREAT SHAPES (tools/kaze-paint/giants.py): one a scene, cut by the edge of the page. They hardly move, so they are far away and very large
+  giants(g, v, al) {
+    if (al < 0.01) return; for (const q of this.C.giants || []) {
+      const K = v.k * (1 + (v.zoom - 1) * q[2]), x0 = v.W / 2 + (q[3] + (q[1] - v.camX) * q[2]) * K, w = q[5] * K; if (x0 > v.W * 1.5 || x0 + w < -v.W * 0.5) continue;
+      const e = this.shelf.get(this.pre + q[0]); if (!e) continue; if (x0 > v.W || x0 + w < 0) { e.fade = 1; continue; } e.fade = Math.min(1, (e.fade || 0) + this.dt / 0.7);
+      g.globalAlpha = al * e.fade; g.drawImage(e.img, x0, v.cy + (100 + q[4] - (v.camY + groundH(this.ch, q[1])) * 0.05) * K, w, q[6] * K);
+    } g.globalAlpha = 1;
   }
   settled(v, l) { // is every tile of this layer that is on screen here, and dry?
     const K = v.k * v.zoom, ox = v.W / 2 - v.camX * l.f * K; for (const t of l.t) { const x0 = ox + t[1] * K; if (x0 + t[3] * K < 0 || x0 > v.W) continue; const e = this.shelf.m.get(this.pre + t[0]); if (!e || e.st !== 3 || e.fade < 1) return false; } return true;
@@ -178,7 +186,7 @@ export class World {
     if (prev) { cover(this.shelf.get(this.pre + prev[1]), 1); cover(this.shelf.get(this.pre + K[i][1]), smooth((v.camX - K[i][0] + 500) / 500)); } else cover(this.shelf.get(this.pre + K[i][1]), 1);
     this.sun(g, v, x);
     const far = L('far'), mid = L('mid'), near = L('near'), dim = L('dim'), bk = L('back');
-    if (far) this.layer(g, v, far, dev); this.duelSky(g, v); this.birdsV.far(g, v, dev * (1 - this.arenaK)); this.mists(g, v, 0);
+    this.giants(g, v, dev); if (far) this.layer(g, v, far, dev); this.duelSky(g, v); this.birdsV.far(g, v, dev * (1 - this.arenaK)); this.mists(g, v, 0);
     if (mid) this.layer(g, v, mid, dev); this.lives(g, v, mid ? mid.f : 0.3, 0); this.mists(g, v, 1); this.shafts(g, v);
     this.props(g, v, NEAR, 0, this.nearF - 0.01); if (near) this.layer(g, v, near, dev); this.props(g, v, NEAR, this.nearF - 0.01, 9); this.shine(g, v, 0, 0.99); this.lives(g, v, near ? near.f : 0.6, 1);
     this.weather(g, v, 0); if (dim) this.layer(g, v, dim, dev * (1 - 0.65 * this.arenaK)); this.veil(g, v, C.veil || 0.5);
@@ -191,7 +199,7 @@ export class World {
     this.under(g, v); this.reflect(g, v); this.lives(g, v, 1, 3); this.shine(g, v, 0.99, 9); this.birdsV.near(g, v, (x) => -groundH(this.ch, x), dev, this.T); if (dev < 1) { g.globalAlpha = 1 - smooth(dev); this.plain(g, r, true); g.globalAlpha = 1; }
   }
   // THE EMPTY PAPER: when blades are out the page is cleared. What stood behind them is a breath of grey, the sun a pale disc; two men and one line of ink
-  hush(g, v, x) { const a = this.arenaK; if (a < 0.01) return; g.globalAlpha = 0.87 * a; g.fillStyle = this.paper; g.fillRect(0, 0, v.W, v.H); g.globalAlpha = 1; this.sun(g, v, x, (0.3 + 0.2 * this.duel) * a); this.veil(g, v, 0.97 * a, 310); } // and at body height nothing at all
+  hush(g, v, x) { const a = this.arenaK; if (a < 0.01) return; g.globalAlpha = 0.87 * a; g.fillStyle = this.paper; g.fillRect(0, 0, v.W, v.H); g.globalAlpha = 1; this.sun(g, v, x, (0.3 + 0.45 * this.duel) * a, this.s && this.s.arena && this.s.arena.boss ? r01(v.lb) : 0); this.giants(g, v, 0.72 * a); this.veil(g, v, 0.97 * a, 230); } // and at body height nothing at all
   // below the line he walks on: paper, not paint
   under(g, v) { const K = v.k * v.zoom, y = v.cy + 100 * K + 7 * K, a = lerp(this.C.water ? 0.15 : 0.4, 0.94, this.arenaK), G = g.createLinearGradient(0, y, 0, y + lerp(46, 20, this.arenaK) * K); G.addColorStop(0, cssA(this.C.paper, 0)); G.addColorStop(1, cssA(this.C.paper, a)); g.fillStyle = G; g.fillRect(0, y, v.W, v.H - y); this.foot(g, v, K); }
   // on an upright page the ground plates (all end at y 190) stop above the bottom edge: their last strip dries out into the paper instead of ending in a ruled line
@@ -202,10 +210,10 @@ export class World {
     const k = v.k * v.zoom, pts = []; for (let x = -20; x <= v.W + 20; x += 24) { const wx = v.camX + (x - v.W / 2) / k; pts.push(x, v.cy + (-groundH(this.ch, wx) - v.camY + 100) * k + 2 * k); }
     ribbon(g, pts, (u) => (3 + 2 * Math.sin(u * 23)) * k, INK, 0.85 * a0, 0);
   }
-  sun(g, v, x, m = 1) {
+  sun(g, v, x, m = 1, up = 0) { // up: a duel with a master has its sun, even where the road has none
     const L = this.C.sun; if (!L || !L.length) return; let i = 0; while (i + 1 < L.length && L[i + 1][0] - 450 < v.camX) i++;
     let q = L[i]; if (i > 0 && v.camX < L[i][0]) { const p = L[i - 1], t = smooth((v.camX - L[i][0] + 450) / 450); q = p[4] === 0 ? [0, q[1], q[2], q[3], q[4] * t] : L[i][4] === 0 ? [0, p[1], p[2], p[3], p[4] * (1 - t)] : p.map((a, j) => lerp(a, q[j], t)); }
-    const D = this.C.duel, e = D ? smooth(this.duel) : 0, sx = D ? lerp(q[1], D[0], e) : q[1], sy = D ? lerp(q[2], D[1], e) : q[2], sc = D ? lerp(q[3], D[2] * (1 + 0.12 * this.duel2), e) : q[3], al = D ? Math.max(q[4], e) : q[4], dy = v.portrait ? v.gy / v.H - 0.5 : 0; this.sunAt = al > 0.05 ? [sx * v.W, sc * (v.portrait ? 0.85 : 1)] : null;
+    const D = this.C.duel, e = D ? smooth(this.duel) : 0, sx = D ? lerp(q[1], D[0], e) : q[1], sy = D ? lerp(q[2], D[1], e) : q[2], sc = D ? lerp(q[3], D[2] * (1 + 0.12 * this.duel2), e) : q[3], al = Math.max(q[4], e, up), dy = v.portrait ? v.gy / v.H - 0.5 : 0; this.sunAt = al > 0.05 ? [sx * v.W, sc * (v.portrait ? 0.85 : 1)] : null;
     this.put(g, 'sun', sx * v.W, (sy + dy) * v.H, sc * v.k * (v.portrait ? 0.85 : 1), al * this.dev * m); 
   }
   // the duel: wet black cloud bleeds down from the top of the sheet; deeper when he stops holding back
