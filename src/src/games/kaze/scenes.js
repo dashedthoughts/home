@@ -62,7 +62,7 @@ function lay(name, o) {
   const l = V.map[name]; if (!l) return; const g = V.g, f = l.f, k = U(f); if (LOG.on && Q.who[V.pic]) for (const n in Q.who[V.pic]) { const w = Q.who[V.pic][n]; if (w[1] === l.name) LOG.a.push([V.pic, n, w[0], X((o && o.x) || 0, f) + w[2] * k, Y((o && o.y) || 0, f) + w[3] * k, w[4] * k * ((o && o.sy) || 1), Y(LAW.law[V.pic].h, f), 1]); }
   g.save(); g.globalAlpha = (o && o.al !== undefined ? o.al : 1) * V.k;
   g.translate(X((o && o.x) || 0, f), Y((o && o.y) || 0, f)); if (o && o.rot) g.rotate(o.rot); if (o && (o.skew || o.sy)) g.transform(1, 0, o.skew || 0, o.sy || 1, 0, 0);
-  for (let i = 0; i < l.t.length; i++) { const t = l.t[i], im = get(t[0]); if (im) g.drawImage(im, t[1] * k, t[2] * k, t[3] * k + (i < l.t.length - 1 ? 0.8 : 0), t[4] * k); }
+  for (let i = 0; i < l.t.length; i++) { const t = l.t[i], im = get(t[0]); if (im) g.drawImage(im, t[1] * k, t[2] * k, t[3] * k, t[4] * k); } // (the tiles overlap and fade into each other: kaze-paint/stage.py)
   g.restore();
 }
 // a small painted thing with its anchor at (x, y) in plane f

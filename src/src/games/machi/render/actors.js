@@ -130,7 +130,7 @@ export class Actors {
       const talk = q.talking && Math.sin(time * 13) + Math.sin(time * 7.3) > 0.1, cell = q.hopT > 0 ? 3 : q.blink > 0.5 ? 1 : talk ? 2 : 0; p.own.uCell.value.set((cell % 2) * 0.5, (cell >> 1) * 0.25);
       this._light(p, q.x, q.y + p.d.height * 0.55, q.z, dt || 1);
     }
-    for (const [id, p] of this.map) { if (!seen.has(id)) { this._drop(p); this.map.delete(id); } else if (cam) { const d = Math.hypot(cam.x - p.grp.position.x, cam.y - p.grp.position.y, cam.z - p.grp.position.z) * px; p.ink.visible = d < far * (this.low ? 0.0004 : 0.0013); p.shade.visible = d < far * (this.low ? 0.0003 : 0.0009); const g = p.g3 && d > (this.low ? 0.028 : 0.06) ? p.g3 : p.g2 && d > (this.low ? 0.01 : 0.02) ? p.g2 : p.g; if (p.body.geometry !== g) p.body.geometry = p.ink.geometry = g; if (p.g2) p.shade.geometry = p.g2; } }
+    for (const [id, p] of this.map) { if (!seen.has(id)) { this._drop(p); this.map.delete(id); } else if (cam) { const d = Math.hypot(cam.x - p.grp.position.x, cam.y - p.grp.position.y, cam.z - p.grp.position.z) * px; p.ink.visible = d < far * (this.low ? 0.0004 : 0.0007); p.shade.visible = d < far * (this.low ? 0.0003 : 0.0009); const g = p.g3 && d > (this.low ? 0.028 : 0.045) ? p.g3 : p.g2 && d > (this.low ? 0.01 : 0.014) ? p.g2 : p.g; if (p.body.geometry !== g) p.body.geometry = p.ink.geometry = g; if (p.g2) p.shade.geometry = p.g2; } }
   }
   smokes(id) { const p = this.map.get(id); return p && p.d && p.d.act === 'smoke' ? p.actor : null; }
   // where a hand or the head is, in the world: for smoke and pins
