@@ -1,5 +1,5 @@
 // NEON KUMITE · renderer. Reads the sim state, never writes it. Everything that moves is stepped once per sim frame, so test-hook advances are deterministic.
-import { brush, burst, impact, inked } from './hits.js';
+import { arcs, bolt, brush, burst, drone, impact, inked } from './hits.js';
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
 import { makeStamp, makeCloth, stepCloth, clothLocal, FACES, load } from './figure.js';
@@ -222,7 +222,7 @@ export function createRenderer(canvas) {
     brush(ctx, P.map((q) => toS(q[0], q[1])), scale, k, id, alt, P[0][0] | 0);
   }
   function aura(x, y, r, col, a) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, r * (1 + 0.05 * Math.sin(R.t * 30)), col, a); ctx.restore(); }
-  function halo(x, y, rx, ry, col) { ctx.save(); ctx.globalAlpha = 0.75; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+  function halo(x, y, rx, ry, col) { arcs(ctx, x, y, rx, ry, col, R.frame); }
   // Suzu's drone: a small moth-winged quadcopter that hangs behind her shoulder and swoops in front to fire
   function drawDrone(f, sx, sy, s) {
     const m = moveOf(f), d = R.drone; const casting = (f.st === 'atk' && m && (m.proj || f.mv === 'SU') && f.mf < m.st + m.ac + 8) || (R.superT > 0 && R.superBy === f.side); const low = f.st === 'atk' && (f.mv === 'S' || f.mv === 'dS');
@@ -230,9 +230,7 @@ export function createRenderer(canvas) {
     if (d.f !== R.frame) { d.vx = (d.vx || 0) * 0.72 + (tx - d.x) * 0.075; d.vy = (d.vy || 0) * 0.72 + (ty - d.y) * 0.075; d.x += d.vx; d.y += d.vy; d.f = R.frame; }
     const x = sx + (d.x - f.x) * R.cam.scale, y = sy - (d.y - f.y) * R.cam.scale;
     ctx.save(); ctx.translate(x, y); ctx.rotate(clamp((d.vx || 0) * 0.03, -0.4, 0.4)); ctx.scale(s * f.face, s); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 6, 0, 18, '#00f0ff', 0.35); ctx.globalCompositeOperation = 'source-over';
-    const fl = Math.sin(R.frame * 1.9); ctx.fillStyle = 'rgba(160,245,255,0.7)'; for (const q of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-2, -4); ctx.quadraticCurveTo(-10 + q * 8, -18 - 7 * fl * q, 4 + q * 16, -13 - 6 * fl); ctx.quadraticCurveTo(q * 8, -5, -2, -4); ctx.fill(); }
-    ctx.fillStyle = '#e8f1fa'; ctx.strokeStyle = '#0d0a14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-15, 1); ctx.quadraticCurveTo(-8, -9, 4, -8); ctx.quadraticCurveTo(15, -6, 16, 1); ctx.quadraticCurveTo(8, 9, -5, 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#2f6296'; ctx.beginPath(); ctx.moveTo(-15, 1); ctx.quadraticCurveTo(-4, 4, 15, 2); ctx.quadraticCurveTo(8, 9, -5, 7); ctx.fill();
-    ctx.fillStyle = '#0d0a14'; ctx.beginPath(); ctx.arc(9, -1, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#00f0ff'; ctx.beginPath(); ctx.arc(10, -1, 3, 0, 7); ctx.fill();
+    drone(ctx, R.frame, d.cast > 0 ? 1 : 0, (R.stage && R.stage.lit && R.stage.lit.rim) || '#ffb35c');
     if (d.cast > 0) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 18, 0, 22, '#9ffcff', d.cast / 10); }
     ctx.restore();
   }
@@ -249,10 +247,8 @@ export function createRenderer(canvas) {
   function drawProjectiles(S, toS, scale) {
     for (const p of S.proj) {
       if (p.kind === 'mine') continue; const [x, y] = toS(p.x, p.y); const r = p.r * scale, sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = -p.vy / sp; const big = p.kind === 'volley' ? 1.3 : 1;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let k = 1; k < 3; k++) glow(ctx, x - ux * r * k * 1.2, y - uy * r * k * 1.2, r * (1.3 - k * 0.3), '#00f0ff', 0.4 - k * 0.1); glow(ctx, x, y, r * 1.9 * big, '#00f0ff', 0.6);
-      ctx.translate(x, y); ctx.rotate(Math.atan2(uy, ux)); const fl = Math.sin(p.age * 1.4); // a moth made of light
-      ctx.globalCompositeOperation = 'source-over'; for (const q of [-1, 1]) { ctx.fillStyle = '#d8feff'; ctx.strokeStyle = '#0b5e78'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(r * 0.5, 0); ctx.quadraticCurveTo(-r * 0.2, q * r * (2.1 + fl * 0.5), -r * 1.7, q * r * (1.7 + fl * 0.6)); ctx.quadraticCurveTo(-r * 1.1, q * r * 0.7, -r * 1.5, q * r * 0.5); ctx.quadraticCurveTo(-r * 0.6, q * r * 0.2, r * 0.5, 0); ctx.fill(); ctx.stroke(); }
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.75, r * 0.34, 0, 0, 7); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let k = 1; k < 3; k++) glow(ctx, x - ux * r * k * 1.2, y - uy * r * k * 1.2, r * (1.3 - k * 0.3), '#1fb6cc', 0.3 - k * 0.08); glow(ctx, x, y, r * 2.2 * big, '#1fb6cc', 0.45);
+      ctx.translate(x, y); ctx.rotate(Math.atan2(uy, ux)); ctx.globalCompositeOperation = 'source-over'; bolt(ctx, r * (big > 1 ? 1.15 : 1), p.age, big > 1 ? 1 : 0); ctx.restore();
     }
   }
   // the light stops at the near side of whoever it hits, it is never painted across them
