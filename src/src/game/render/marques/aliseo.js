@@ -1,8 +1,9 @@
 // ALISEO V6, the open one. A short nose, two muscular front wings, a wraparound screen, and nobody's roof: behind the seats a painted hoop runs back as two
 // sails that close round a glass engine deck and die away into a tail cut off with one stroke. It brings its own body (marques/shell.js): a net of points for
 // the form, and every opening, seam and stripe cut into it along a line of its own. Proportion and mood only; every lamp, lip and vent is our drawing.
-import { ss, mix, clamp, plate, tag } from './tools.js';
+import { ss, mix, clamp, plate, plateText } from './tools.js';
 import { sheet, carve, loop } from './shell.js';
+import { barrel, frame, lathe, line } from './lamps.js';
 
 const { PI, hypot, abs, max, min, sin, cos, exp } = Math;
 const Z0 = -2.283, Z1 = 2.283, ZF = -1.263, ZR = 1.337, RF = 0.34, RR = 0.36, AF = 0.372, AR = 0.392;
@@ -77,7 +78,7 @@ export const aliseo = {
     const lip = cut(nose(loop([[-0.1, 0.15], [0.3, 0.147], [0.55, 0.147], [0.7, 0.163], [0.795, 0.228], [0.822, 0.31], [0.79, 0.384], [0.716, 0.418], [0.6, 0.402], [0.48, 0.381, 1], [0.48, 0.3, 1], [0.255, 0.27, 1], [0.165, 0.178, 1], [-0.1, 0.178]], 6)));
     const slot = !hi ? -1 : cut(nose(loop([[-0.1, 0.19], [0.125, 0.19], [0.172, 0.244], [-0.1, 0.246]], 4)));
     const heel = cut((p) => (p[2] < -2.1 || p[2] > -1 ? 9 : p[1] - 0.1 - 0.105 * ss(-2.08, -1.66, p[2]) ** 1.2)); // the black corner ahead of the wheel
-    // THE LAMP: a thin slanted glass, straight along its upper edge, and in it one blade of light
+    // THE LAMP: a slim teardrop slot lying in the corner of the nose, straight along its upper edge: a deep black housing under a clear cover (what stands in it comes further down)
     const up_ = curve2([[0.478, -2.078], [0.6, -1.966], [0.72, -1.822], [0.81, -1.66], [0.866, -1.478]]), low_ = [[0.887, -1.62], [0.84, -1.782], [0.752, -1.935], [0.64, -2.06], [0.525, -2.145]], lamp = cut(plan(loop([...lin(0, 1, 9).map((t, i) => [...up_(t).slice(0, 2), i === 0 || i === 8 ? 1 : 0].slice(0, i === 0 || i === 8 ? 3 : 2)), ...low_], 4), -2.25, -1.4));
     // THE STRIPES: two bands down the middle of the bonnet that open out over the nose and close at the lamps; two more over the tail
     const fan = (z) => 0.172 + 0.31 * ss(-1.56, -2.1, z) ** 1.55 + 0.5 * ss(-2.075, -2.2, z), under_ = (x) => 0.412 + 0.082 * ss(0.3, 0.64, x) ** 1.4, seamF = (x) => -2.166 + 0.062 * (abs(x) / 0.475) ** 2.4;
@@ -88,7 +89,7 @@ export const aliseo = {
     const hoop = cut((p) => (p[2] > 0.8 || p[2] < 0.3 || p[1] < 0.9 ? 9 : max(p[2] - 0.585, 1.0 + 0.6 * (p[2] - 0.5) - p[1])));
     const shield = cut(plan(loop([[-0.1, 1.03, 1], [0.36, 1.03], [0.45, 1.09], [0.47, 1.22], [0.4, 1.5], [0.27, 1.73], [0.14, 1.79], [-0.1, 1.795, 1]], 6), 0.55, 1.95)), well = cut(plan((x, z) => { const u = max(abs(x) - 0.205, 0), v = max(abs(z - 0.795) - 0.13, 0); return hypot(u, v) - 0.03; }, 0.55, 1.95)), pane = cut(plan(loop([[-0.1, 1.1, 1], [0.3, 1.1], [0.375, 1.15], [0.35, 1.4], [0.255, 1.61], [0.13, 1.67], [-0.1, 1.675, 1]], 6), 0.55, 1.95));
     // THE TAIL: a dark slit from corner to corner with the lamps in its ends, a wide low grille, and everything under it black
-    const band = cut(rear(loop([[-0.1, 0.815], [0.5, 0.806], [0.76, 0.784], [0.845, 0.787], [0.872, 0.815], [0.836, 0.85], [0.5, 0.876], [-0.1, 0.888]], 6))), red = cut(rear(loop([[0.5, 0.84, 1], [0.7, 0.824], [0.822, 0.803], [0.848, 0.818], [0.822, 0.838], [0.5, 0.867, 1]], 4)));
+    const band = cut(rear(loop([[-0.1, 0.815], [0.5, 0.806], [0.76, 0.784], [0.845, 0.787], [0.872, 0.815], [0.836, 0.85], [0.5, 0.876], [-0.1, 0.888]], 6)));
     const grille = cut(rear(loop([[-0.1, 0.545], [0.3, 0.55], [0.54, 0.572], [0.71, 0.625], [0.77, 0.69], [0.7, 0.71], [0.45, 0.676], [0.2, 0.668], [-0.1, 0.668]], 6))), under = cut(rear((x, y) => y - 0.455 + 0.05 * ss(0.3, 0.75, x) + 0.16 * ss(0.72, 0.95, x))), trail = cut(rear(loop([[-0.1, 0.505], [0.32, 0.51], [0.58, 0.535], [0.77, 0.6], [0.85, 0.7], [0.82, 0.74], [0.77, 0.7], [0.5, 0.6], [-0.1, 0.58]], 6)));
     // the seams: door, bonnet, the panel at the foot of the sail
     const seams = hi, sw = hi ? 0.0022 : 0.005, d0 = curve([[0.15, -0.65], [0.36, -0.715], [0.58, -0.7], [0.72, -0.645], [0.8, -0.585]]), d1 = curve([[0.15, 0.4], [0.35, 0.455], [0.52, 0.5], [0.64, 0.472], [0.75, 0.42], [0.82, 0.395]]), lidX = curve([[-1.52, 0.862], [-1.25, 0.868], [-1.0, 0.856], [-0.7, 0.806]]);
@@ -97,10 +98,10 @@ export const aliseo = {
     const K = { // the kinds of hole and pocket
       arch: { floor: null, wall: RUBBER, dir: (p) => [0.59 - p[0], 0, 0] }, cabin: { floor: null, wall: (p) => (p[2] > 0.3 ? TRIM : p[2] < -0.72 ? TRIM : PAINT), dir: (p) => (p[2] > 0.3 ? [-0.09 * ss(0.4, 0.68, p[0]), -0.03, 0.07 * ss(0.3, 0.46, p[2])] : [-0.012, -0.045, 0]) },
       mouth: { floor: RUBBER, wall: TRIM, dir: (p) => [-0.45 * max(0, p[0] - 0.5), 0, 0.16] }, slot: { floor: RUBBER, wall: PAINT, dir: () => [0, 0, 0.09] },
-      lamp: { floor: LENS, wall: TRIM, dir: () => [-0.01, -0.03, 0.022], cover: LENS },
+      lamp: { floor: RUBBER + 0.26, wall: TRIM, dir: (p) => { const k = 0.55 + 0.45 * ss(-1.5, -1.68, p[2]); return [-0.026 * k, -0.046 * k, 0.034 * k]; }, cover: LENS },
       hip: { floor: RUBBER, wall: TRIM, dir: () => [-0.13, -0.01, 0.045] }, shield: { floor: TRIM, wall: PAINT, dir: () => [0, -0.02, 0] },
       bay: { floor: null, wall: TRIM, over: 1, dir: () => [0, -0.045, 0] }, pane: { floor: LENS, glass: true, wall: TRIM, over: 1, dir: () => [0, -0.021, 0] },
-      band: { floor: LENS, wall: TRIM, dir: () => [0, 0, -0.05] }, red: { floor: TAIL, wall: TAIL, over: 1, dir: () => [0, 0, -0.014] }, grille: { floor: RUBBER, wall: RUBBER, dir: () => [0, 0, -0.1] }, under: { floor: TRIM, wall: PAINT, dir: (p) => [0, 0, -0.045] },
+      band: { floor: LENS, wall: TRIM, dir: () => [0, 0, -0.05] }, grille: { floor: RUBBER, wall: RUBBER, dir: () => [0, 0, -0.1] }, under: { floor: TRIM, wall: PAINT, dir: (p) => [0, 0, -0.045] },
     };
     const deep = (p) => [-0.12 * p[0], 0.965 + 0.035 * ss(0.65, 0.95, p[2]) - p[1], 0]; K.well = { floor: PAINT, wall: (p) => (p[2] < 0.66 && p[0] < 0.2 ? LENS : PAINT), over: 2, dir: deep }; K.wellS = { ...K.well, floor: STRIPE };
     const bed = cut((p) => (p[2] < 1.9 || p[1] < 0.86 ? 9 : max(p[0] - 0.504, 2.124 - 0.05 * (p[0] / 0.5) ** 2 - p[2]))); K.bed = { floor: PAINT, wall: RUBBER, dir: () => [0, -0.016, -0.005] }; K.bedS = { ...K.bed, floor: STRIPE };
@@ -108,11 +109,11 @@ export const aliseo = {
       if (on[arches]) return K.arch; if (on[cabin]) return K.cabin; const stripe = on[out_] && !on[inner];
       if (p[2] < -1.4) { if (on[mouth]) return K.mouth; if (on[slot]) return K.slot; if (on[lamp]) return K.lamp; if (on[lip]) return STRIPE; if (on[heel]) return TRIM; }
       if (on[hip]) return K.hip; if (p[2] > 0.5) { if (on[hoop]) return LENS; if (on[well]) return stripe ? K.wellS : K.well; if (on[pane]) return hi ? K.bay : K.shield; if (on[shield]) return K.shield; }
-      if (on[bed]) return stripe ? K.bedS : K.bed; if (p[2] > 1.7 && p[1] < 0.9) { if (on[red]) return K.red; if (on[band]) return K.band; if (on[grille]) return K.grille; if (on[under]) return K.under; if (on[trail]) return STRIPE; }
+      if (on[bed]) return stripe ? K.bedS : K.bed; if (p[2] > 1.7 && p[1] < 0.9) { if (on[band]) return K.band; if (on[grille]) return K.grille; if (on[under]) return K.under; if (on[trail]) return STRIPE; }
       if (seams && ((on[seam[0]] && !on[seam[1]]) || (on[seam[2]] && !on[seam[3]] && (p[2] < -1.75 ? p[0] < 0.478 : p[2] > -1.485)))) return RUBBER; return stripe ? STRIPE : PAINT;
     };
     const na = hi ? Math.round(mix(20, 118, q)) : Math.round(24 + 44 * q), nb = hi ? Math.round(mix(12, 44, q)) : Math.round(11 + 18 * q); const dense = (n, top_, w) => { const f = [0]; for (let i = 0; i < 400; i++) f.push(f[i] + w((i / 400) * top_)); const out = []; for (let k = 0, i = 0; k < n; k++) { const v = (k / (n - 1)) * f[400]; while (i < 399 && f[i + 1] < v) i++; out.push(k === n - 1 ? top_ : ((i + (v - f[i]) / (f[i + 1] - f[i])) / 400) * top_); } return out; }; // more lines where the form turns fast: along the foot of the sails and over the hips
-    yield* carve(m, g, S, dense(na, S.M - 1, (a) => 1 + 0.5 * exp(-(((a - 10) / 6) ** 2))), dense(nb, S.R - 1, (b) => 1 + 2.2 * exp(-(((b - 5.5) / 0.7) ** 2)) + 1.6 * exp(-(((b - FOLD) / 1.2) ** 2))), cuts, kind);
+    yield* carve(m, g, S, dense(na, S.M - 1, (a) => 1 + 0.5 * exp(-(((a - 10) / 6) ** 2))).filter((a, i) => !hi || a < 21.5 || a > 39 || i % 2) /* along the doors nothing turns fast: half the lines do */, dense(nb, S.R - 1, (b) => 1 + 2.2 * exp(-(((b - 5.5) / 0.7) ** 2)) + 1.6 * exp(-(((b - FOLD) / 1.2) ** 2))), cuts, kind);
     if (hi) { yield; const glass = { floor: LENS, glass: true, wall: LENS, dir: K.pane.dir }; yield* carve({ mirrorX: () => {}, room: () => {} , c: 0, s: [], i: [] }, g, S, lin(40, 66, 27), lin(10, S.R - 1, 21), [{ d: cuts[pane].d }], (p, on) => (on[0] ? glass : null)); }
 
     // ---------------------------------------------------------------- UNDER IT: arches closed at the back, the floor, a splitter and the blades of the sill
@@ -190,18 +191,26 @@ export const aliseo = {
     }
     yield;
 
-    // ---------------------------------------------------------------- IN THE LAMP: the blade, a bar with an edge of its own under the upper lip, and two quiet round eyes beyond it
+    // ---------------------------------------------------------------- IN THE LAMP: one thin blade of light, hooked round the inner corner and running out along the lower edge, and two dark projectors behind it
     m.mirrorX(() => { const spot = (t, o, d) => { const [x, z] = up_(t), [u, v] = up_(t + 0.004), [a, b] = up_(t - 0.004), l = hypot(u - a, v - b), p = over_(x + ((v - b) / l) * o, z - ((u - a) / l) * o); return [p[0] - p[3] * d, p[1] - p[4] * d, p[2] - p[5] * d]; };
-      const bar = [[0.003, 0.003], [0.02, 0.004], [0.021, 0.02]], N_ = far(18, 6), P = lin(0.035, 0.6, N_).map((t, i) => bar.map(([o, d]) => spot(t + (o > 0.01 ? 0.02 * (i / (N_ - 1)) : 0), o, d))); m.surf((i, k) => P[clamp(Math.round(i), 0, N_ - 1)][clamp(Math.round(k), 0, 2)], lin(0, N_ - 1, N_), [0, 1, 2], DRL);
-      if (hi) for (const [t, r] of [[0.7, 0.023], [0.83, 0.02]]) { const p = spot(t, 0.045, 0.024); m.cyl(p[0], p[1], p[2], r, r * 0.8, 0.03, METAL, 'z', 18, true); m.ball(p[0], p[1], p[2] - 0.002, r * 0.86, r * 0.86, 0.014, RIM, 14, 8); } });
+      const way = curve2([[0.499, -2.062], [0.509, -2.088], [0.533, -2.112], [0.572, -2.092], [0.634, -2.038], [0.722, -1.942]]), N_ = far(30, 9), T = lin(0, 1, N_).map((t) => { const p = over_(...way(t)), a = over_(...way(t + 0.004)), b = over_(...way(t - 0.004)), e = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], n = p.slice(3), l = hypot(...e); return { p, n, e: [(e[1] * n[2] - e[2] * n[1]) / l, (e[2] * n[0] - e[0] * n[2]) / l, (e[0] * n[1] - e[1] * n[0]) / l] }; });
+      const on_ = (t, s, d) => { const f = clamp(t, 0, 1) * (N_ - 1), i = min(N_ - 2, Math.floor(f)), at = ({ p, n, e }, k) => p[k] - n[k] * d + e[k] * s; return [0, 1, 2].map((k) => mix(at(T[i], k), at(T[i + 1], k), f - i)); }, st = m.c;
+      line(m, (t, s) => on_(t, s, 0.007), c, { w: hi ? 0.0115 : 0.015, tip: 0.3, n: N_ - 1, fade: 0, round: 0.03, foot: hi ? (t) => on_(t, 0, 0.034) : null });
+      for (let i = 0; i < N_; i++) for (let j = 0; j < 3; j++) { const k = mix(1.75, 0.6, ss(0.25, 1, i / (N_ - 1))); m.s[st + i * 3 + j] = DRL + (k < 1 ? (1 - k) / 2.6 : 0.3205 + (k - 1) / 50); } // brightest at the hook, a third of that at the tip
+      if (hi) for (const [t, r, o] of [[0.6, 0.026, 0.045], [0.785, 0.021, 0.041]]) { const F = frame(spot(t, o, 0.03), [0.2, 0.1, -1]); barrel(m, F, r, { ...c, METAL: METAL + 0.22 }, { core: HEAD + 0.33, n: 16, eye: 0.2 }); lathe(m, F, [[r * 1.2, -r * 0.5], [r * 1.05, -r * 1.5]], TRIM, { n: 12 }); } });
     yield;
 
     // ---------------------------------------------------------------- THE TAIL
     { const z = 2.235, y = 0.605, o = (k) => lin(0, 2 * PI, far(33, 13)).map((t) => { const cx = cos(t), sx = sin(t), yy = Math.sign(sx) * abs(sx) ** 0.55, xx = Math.sign(cx) * abs(cx) ** 0.4; return [xx * (0.17 + 0.018 * yy) * k , y + yy * 0.047 * (k - (1 - k) * 0.6), 0]; }), ring = (a, b, za, zb, s) => m.surf((i, t) => { const j = clamp(Math.round(i), 0, a.length - 1); return [mix(a[j][0], b[j][0], t), mix(a[j][1], b[j][1], t), mix(za, zb, t)]; }, a.map((_, i) => i), [0, 1], s), A = o(1), E = o(0.93), F = o(0.86);
       ring(A, A, z - 0.12, z + 0.018, METAL); ring(A, E, z + 0.018, z + 0.026, RIM); ring(E, F, z + 0.026, z - 0.1, METAL); m.box(0, y, z - 0.09, 0.33, 0.085, 0.005, RUBBER); for (const x of [-0.062, 0.062]) { m.cyl(x, y, z - 0.05, 0.037, 0.037, 0.09, METAL, 'z', far(18, 9), true); m.cyl(x, y, z - 0.03, 0.034, 0.034, 0.01, RUBBER, 'z', far(18, 9)); } lamps.pipe.push([0, y, z + 0.05]); }
-    tag(c, [0, 0.42, 2.2], 1, 'ALI-06', 0.34, 0.09, 0.0075);
+    plateText(c, [0, 0.398, 2.218], 'ALI-06', 0.34, 0.09, RIM + 0.1, RUBBER, { A: [[0, 0, 0, 1.3], [0, 1.3, 1, 2], [1, 2, 2, 1.3], [2, 1.3, 2, 0], [0, 0.72, 2, 0.72]] }, 0.0056); m.box(0, 0.4, 2.17, 0.35, 0.1, 0.09, RUBBER); // it stands clear of the panel above it, on a dark block
     m.mirrorX(() => {
-      m.box(0.335, 0.39, 2.196, 0.13, 0.011, 0.02, TAIL, { ry: 0.05 });
+      m.box(0.335, 0.39, 2.19, 0.15, 0.024, 0.02, TRIM, { ry: 0.05 }); m.box(0.335, 0.39, 2.197, 0.128, 0.007, 0.01, TAIL + 0.14, { ry: 0.05 });
+      // THE LAMP: a face of dark glass a finger's depth inside the band's end, and one even line of light lying at the bottom of a groove in it
+      const back_ = (x, y) => { let lo = NC + NM - 1, up = S.M - 1, p; for (let i = 0; i < 14; i++) { const a = (lo + up) / 2; let l = 0, u = JT + 3; for (let j = 0; j < 12; j++) { const h = (l + u) / 2; if (S.at(a, h)[1] < y) l = h; else u = h; } p = S.at(a, l); if (p[0] > x) lo = a; else up = a; } return p[2]; }, rim_ = (x, d) => { let a = 0.825, b = 0.825 + d * 0.07; for (let i = 0; i < 14; i++) { const h = (a + b) / 2; if (cuts[band].d([x, h, 2]) < -0.0015) a = h; else b = h; } return a; };
+      const x0 = 0.522, x1 = 0.862, l0 = 0.55, l1 = 0.842, X = hi ? [...lin(x0, l0, 3), l0 + 0.003, l0 + 0.008, ...lin(l0 + 0.02, l1 - 0.02, 14), l1 - 0.008, l1 - 0.003, ...lin(l1, x1, 4)] : [x0, l0, 0.65, 0.75, l1, x1], J = X.map((x) => { const t = rim_(x, 1), b = rim_(x, -1), u = clamp((x - l0) / (l1 - l0), 0, 1), h = (hi ? 0.0065 : 0.0095) * Math.sqrt(clamp(min(x - l0, l1 - x) / 0.007, 0, 1)), y = mix(0.852, 0.828, u ** 1.5), zt = back_(x, t), zb = back_(x, b); return { t, b, h, y: clamp(y, b + 0.004, t - 0.004), z: (v) => mix(zb, zt, clamp((v - b) / (t - b || 1), 0, 1)) }; });
+      const rows = [(j) => [j.t, 0.009], (j) => [j.y + j.h, 0.009], (j) => [j.y + j.h * 0.9, 0.024], (j) => [j.y, 0.02], (j) => [j.y - j.h * 0.9, 0.024], (j) => [j.y - j.h, 0.009], (j) => [j.b, 0.009]], face = (a, b, s) => m.surf((i, k) => { const f = clamp(i, 0, X.length - 1), q_ = min(X.length - 2, Math.floor(f)), at = (n) => { const j = J[n], r = clamp(k, a, b), v = min(b - 1, Math.floor(r)), p = rows[v](j), e = rows[v + 1](j), y = mix(p[0], e[0], r - v); return [X[n], y, j.z(y) - mix(p[1], e[1], r - v)]; }, A = at(q_), B = at(q_ + 1); return A.map((w, d) => mix(w, B[d], f - q_)); }, X.map((_, i) => i), lin(a, b, b - a + 1), s);
+      face(0, 1, LENS); face(5, 6, LENS); face(2, 4, TAIL + (hi ? 0.13 : 0.04)); if (hi) { face(1, 2, TAIL + 0.19); face(4, 5, TAIL + 0.19); m.surf((y, k) => [x0, mix(J[0].b, J[0].t, y), J[0].z(mix(J[0].b, J[0].t, y)) - mix(0.009, 0.05, k)], [0, 1], [0, 1], TRIM); }
       const p = [0.7, 0.835, 2.2]; lamps.tail.push(p); lamps.head.push([0.68, 0.6, -1.9]);
     });
     // the little wing that rises out of the lip between the lamps
