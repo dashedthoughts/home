@@ -11,9 +11,9 @@ export const SHEET = {
   wedge:   { t100: 3.6, t200: 6.4, mile: 11.5, top: 325, stop: 32.7, g: 1.04 },
   yoru:    { t100: 3.7, t200: 5.3, mile: 11.4, top: 270, stop: 34.0, g: 1.05 },
   vespera: { t100: 5.5, t200: 12.7, mile: 13.7, top: 290, stop: 39.0, g: 0.87 },
-  tenrai:  { t100: 2.9, t200: 4.0, mile: 10.0, top: 350, stop: 32.0, g: 1.16 },
+  tenrai:  { t100: 2.9, t200: 4.0, mile: 10.0, t300: 15, top: 350, stop: 32.0, g: 1.16 },
   ryusei:  { t100: 4.4, t200: 8.0, mile: 12.4, top: 290, stop: 34.5, g: 1.02 },
-  skadi:   { t100: 2.8, t200: 5.0, mile: 10.4, top: 420, stop: 30.5, g: 1.3 },
+  skadi:   { t100: 2.8, t200: 5.0, mile: 10.4, t300: 14.5, top: 420, stop: 30.5, g: 1.3 },
   aliseo:  { t100: 2.9, t200: 4.7, mile: 10.3, top: 330, stop: 31.0, g: 1.15 },
   bike:    { t100: 3.2, t200: 4.0, mile: 10.2, top: 303, stop: 38.0, g: 1.25 },
 };
@@ -32,8 +32,10 @@ export function measure(car) {
 }
 if (process.argv[1]?.endsWith('figures.test.mjs')) {
   let bad = 0; const cell = (v, w, d = 2) => { const e = v / w - 1; if (Math.abs(e) > 0.05) bad++; return `${v.toFixed(d)}/${w}${Math.abs(e) > 0.05 ? `(${(e * 100).toFixed(0)}%)` : ''}`.padEnd(16); };
-  console.log('ours/sheet'.padEnd(10), '0-100'.padEnd(16), '100-200'.padEnd(16), 'quarter mile'.padEnd(16), 'top'.padEnd(16), '100-0'.padEnd(16), 'g at 100'.padEnd(16), 'g at 250, 200-0 m, 0-300 s');
-  for (const [k, w] of Object.entries(SHEET)) { const m = measure(CARS[k]); console.log(k.padEnd(10), cell(m.t100, w.t100), cell(m.t200, w.t200), cell(m.mile, w.mile), cell(m.top, w.top, 0), cell(m.stop, w.stop, 1), cell(m.g, w.g), `${m.g250.toFixed(2)}, ${m.stop200.toFixed(0)}, ${m.t300 ? m.t300.toFixed(1) : 'never'}`); }
+  console.log('ours/sheet'.padEnd(10), '0-100'.padEnd(16), '100-200'.padEnd(16), 'quarter mile'.padEnd(16), 'top'.padEnd(16), '100-0'.padEnd(16), 'g at 100'.padEnd(16), '0-300'.padEnd(16), 'g at 250, 200-0 m, 0-300 s');
+  for (const [k, w] of Object.entries(SHEET)) { const m = measure(CARS[k]); console.log(k.padEnd(10), cell(m.t100, w.t100), cell(m.t200, w.t200), cell(m.mile, w.mile), cell(m.top, w.top, 0), cell(m.stop, w.stop, 1), cell(m.g, w.g), w.t300 ? cell(m.t300, w.t300, 1) : '-'.padEnd(16), `${m.g250.toFixed(2)}, ${m.stop200.toFixed(0)}, ${m.t300 ? m.t300.toFixed(1) : 'never'}`); }
+  // honest means: engines keep a believable share of their power, and the air pushes on a believable size of car. No parachutes, no choked engines
+  for (const [k, c] of Object.entries(CARS)) { assert.ok(c.eta >= 0.7 && c.eta <= 0.95, `${k} loses too much of its engine: ${c.eta}`); assert.ok(c.bike ? c.cda > 0.2 && c.cda < 0.5 : c.cda >= 0.5 && c.cda <= 1.2, `${k}: ${c.cda} m2 of air`); }
   // and the air: what a car pulls beyond its standing grip grows with the square of its speed
   for (const c of Object.values(CARS)) { const at = (v) => gripAt(c, v, { grip: 1 }) - c.grip; assert.ok(Math.abs(at(80) - 4 * at(40)) < 1e-9); }
   for (const [k, c] of Object.entries(CARS)) { const w = SHEET[k], [, kg, s, kmh, g] = c.papers; assert.ok(w, `${k} has no figures`); assert.deepEqual([s, kmh, g], [w.t100, w.top, w.g], `the garage says something else about ${k}`); assert.ok(Math.abs(c.mass * 1000 - kg - 80) < 25, `${k} is not the weight it says, and a driver`); }
