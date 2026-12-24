@@ -696,7 +696,7 @@ export function createSim(opts = {}) {
     env.top = R.assist && cfg.mode === 'zen' ? 0.78 : 1; police.tyres(env);
     ev.drift = false; ev.driftEnd = 0; ev.shift = 0; ev.grade = ''; ev.purge = false; ev.clutch = false; ev.swap = false;
     if (S.count <= 0) stepBody(B, inp, env, dt, ev);
-    S.brakeLight = inp.brake > 0.2;
+    S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
     if (B.boosting) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
     if (B.drift) { if (clean()) fill(dt * 0.28 * Math.min(1.3, B.slip / 0.45) * (B.V / 42) * S.car.charge); S.driftBest = Math.max(S.driftBest, B.driftT); S.driftTotal += dt; }
     else if (S.car.bike && Math.abs(B.lean) > 0.72 && B.V > 20 && clean()) fill(dt * 0.1);   // a bike does not drift: a knee on the road is what fills its tank

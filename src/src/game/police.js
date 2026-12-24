@@ -235,8 +235,7 @@ export function createPolice(ctx) {
     const g = -lead(u); env.draft = g > 100 && !u.leave ? TOW : 0; env.boost = u.boost; env.canBoost = u.boost > 0;
     drive(u, dt); env.grip = u.eg; ev.shift = 0;
     if (u.out) u.loose = true;
-    if (u.loose) { const b = bodyBox(B, bA, 0, u.x, u.Ln, u.W), q = Math.exp(-dt * 3), h = b.h; skid(b, dt, P.k, 0.85, Math.hypot(b.vs, b.vx) > 3 ? 0.6 : 0.3); setTravel(B, b.vs, b.vx); B.beta = wrapA(B.beta + b.h - h); B.r = b.r; B.pitch *= q; B.roll *= q; B.heave *= q; } // nobody at the wheel: it slides and scrapes to rest whichever way it was pushed
-    else if (u.job === 'parked' && Math.abs(B.V) > 0.3) { /* pushed, it rolls: with its brakes on, no real engine moves it */ const q = Math.exp(-dt * 2); B.beta = wrapA(B.beta + B.r * dt); B.r *= q; B.pitch *= q; B.roll *= q; B.heave *= q; const f = (2.5 + 4.5 * clamp((Math.abs(B.V) - 3) / 9, 0, 1)) * dt; B.V -= clamp(B.V, -f, f); }
+    if (u.loose || (u.job === 'parked' && Math.abs(B.V) > 0.3)) { const b = bodyBox(B, bA, 0, u.x, u.Ln, u.W), q = Math.exp(-dt * 3), h = b.h; skid(b, dt, P.k, 0.85, Math.hypot(b.vs, b.vx) > 3 ? 0.6 : 0.3); setTravel(B, b.vs, b.vx); B.beta = wrapA(B.beta + b.h - h); B.r = b.r; B.pitch *= q; B.roll *= q; B.heave *= q; } // nobody at the wheel: it slides and scrapes to rest whichever way it was pushed
     else stepBody(B, inp, env, dt, ev);
     u.brake = inp.brake > 0.25; if (B.boosting) u.boost = Math.max(0, u.boost - dt * 0.3); else if (u.role === 'elite') u.boost = Math.min(0.6, u.boost + dt * 0.04);
     if (u.job === 'shoved') { B.V *= Math.exp(-dt * (B.V < 0 ? 5 : u.outT > 0.4 ? 0.9 : 0.25)); }

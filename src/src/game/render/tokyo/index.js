@@ -44,7 +44,7 @@ import { plan } from './plan.js';
 import { buildStreets } from './streets.js';
 import { buildMarks } from './marks.js';
 
-export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail = 1, lite = false, phone = false, quality = 'high' }) {
+export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail = 1, lite = false, phone = false, quality = 'high', acts = false }) { // acts: only what the garage looks out on, the streets follow with more()
   const kit = cityKit(S, F, G, { detail, seed: 1964 }), L = structBatch(), ticks = []; yield;
   const air = new Air(GROUND.box, 10), glints = [], P = plan(), q = phone ? 'low' : quality === 'low' || lite ? 'mid' : 'high', hung = []; // hung: what a map shows only from near
   const ctx = { S, F, G, L, atlas, add, addStatic, addBatch, detail, lite, phone, ticks, before: [], air, glints, q, inWater, done: {}, trees: [], plan: P, hang, mirrored, ...kit };
@@ -55,12 +55,12 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
   hang.watch = (g, x, z, r, far) => hung.push({ g, x, z, r, far, mfar: 0, was: true });
   function mirrored(p, { x = 0, y = 0, z = 0, ry = 0 } = {}) { const g = p.group; g.position.set(x, y, z); g.rotation.y = ry; g.scale.y = -1; g.traverse((m) => { if (m.isMesh && m.material.transparent) m.renderOrder = -1; }); add(g, { mirror: false }); return p; }
   yield* named('marks', some(buildMarks(ctx)));   // the landmarks claim their ground first
-  yield* named('streets', some(buildStreets(ctx)));
-  lorries(ctx);
+  const streets = function* () { yield* named('streets', some(buildStreets(ctx))); lorries(ctx); }; if (!acts) yield* streets();
   yield* L.steps(structMaterial({ side: 2, haze: 0.34 }), add);
-  const at = map.at; yield;
+  const at = map.at; yield; const sky = air.bake();
   return {
-    lights: kit.lights, glints, signs: ctx.signs, yard: true, air: air.bake(), before: ctx.before, forget() { buildStreets.stats = null; }, // or the numbers for the tests keep the whole town in memory
+    more: acts && streets, /* and the light they give: a function to call when they can be seen */ glow: () => air.bake(sky),
+    lights: kit.lights, glints, get signs() { return ctx.signs; }, yard: true, air: sky, before: ctx.before, forget() { buildStreets.stats = null; }, // or the numbers for the tests keep the whole town in memory
     tick(dt, clock, state, calm, camera, reach = 1400) {
       const p = camera.position;
       for (const h of hung) { const d = Math.hypot(h.x - p.x, h.z - p.z) - h.r, on = d < (h.far > 1e5 ? 1e9 : Math.min(h.far, reach)) && (!h.when || h.when(d)); h.g.visible = h.was = on; if (on && h.update) h.update(dt, clock, state, camera); }

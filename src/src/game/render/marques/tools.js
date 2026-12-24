@@ -31,14 +31,16 @@ export const pipe = (c, x, y, z, r, len = 0.14, slot = c.METAL) => { const n = c
 
 // number plates: our own letters, a few strokes each, so they can be read from beside the car
 export const GL = { A: '0002 0221 0121 2120 0111', B: '0002 0212 1211 0111 1121 2120 0020', C: '2202 0200 0020', E: '2202 0200 0020 0111', H: '0002 2022 0121', I: '1012', K: '0002 0122 0120', L: '0200 0020', M: '0002 0211 1122 2220', N: '0002 0220 2022', O: '0002 0222 2220 2000', P: '0002 0222 2221 2101', R: '0002 0222 2221 2101 1120', S: '2202 0201 0121 2120 2000', T: '0222 1210', U: '0200 0020 2022', V: '0210 1022', X: '0022 0220', Y: '0211 2211 1110', Z: '0222 2200 0020', 0: '0002 0222 2220 2000', 1: '1012 1201', 2: '0222 2221 2101 0100 0020', 3: '0222 2220 2000 0121', 4: '0201 0121 2220', 5: '2202 0201 0121 2120 2000', 6: '2202 0200 0020 2021 2101', 7: '0222 2210', 8: '0002 0222 2220 2000 0121', 9: '0020 2022 2202 0201 0121', '-': '0121' };
-export function tag(c, p, d, text, w = 0.34, h = 0.105, ink = 0.012) { // p = where, d = +1 looks back, -1 looks forward
-  c.m.box(p[0], p[1], p[2], w, h, 0.012, c.RIM); if (!c.hi) return;
-  const n = text.length, gw = (w * 0.84) / n, gh = h * 0.56, x0 = -(w * 0.84) / 2 + gw * 0.18, z = p[2] + d * ink, t = 0.0055;
-  [...text].forEach((ch, k) => (GL[ch] || '').split(' ').filter(Boolean).forEach((s) => {
+export function tag(c, p, d, text, w = 0.34, h = 0.105, ink = 0.012) { c.m.box(p[0], p[1], p[2], w, h, 0.012, c.RIM); if (c.hi) write(c, p, d, text, w, h * 0.56, ink, c.RUBBER); } // p = where, d = +1 looks back, -1 looks forward
+function write(c, p, d, text, w, gh, ink, slot, t = 0.0055, own = {}) { // own = letters of a car's own: strokes as [x0, y0, x1, y1], 0..2 each way
+  const n = text.length, gw = (w * 0.84) / n, x0 = -(w * 0.84) / 2 + gw * 0.18, z = p[2] + d * ink;
+  [...text].forEach((ch, k) => (own[ch] || (GL[ch] || '').split(' ').filter(Boolean)).forEach((s) => {
     const [a, b, e, f] = [...s].map(Number), sx = gw * 0.3, sy = gh / 2, X0 = x0 + k * gw + a * sx, Y0 = -gh / 2 + b * sy, X1 = x0 + k * gw + e * sx, Y1 = -gh / 2 + f * sy, L = Math.hypot(X1 - X0, Y1 - Y0) || 1, nx = (-(Y1 - Y0) / L) * t, ny = ((X1 - X0) / L) * t, ex = ((X1 - X0) / L) * t * 0.9, ey = ((Y1 - Y0) / L) * t * 0.9;
-    c.m.surf((i, j) => [p[0] + d * (mix(X0 - ex, X1 + ex, i) + nx * (j * 2 - 1)), p[1] + mix(Y0 - ey, Y1 + ey, i) + ny * (j * 2 - 1), z], [0, 1], [0, 1], c.RUBBER);
+    c.m.surf((i, j) => [p[0] + d * (mix(X0 - ex, X1 + ex, i) + nx * (j * 2 - 1)), p[1] + mix(Y0 - ey, Y1 + ey, i) + ny * (j * 2 - 1), z], [0, 1], [0, 1], slot);
   }));
 }
+/** a plate that looks back, dark or light, with a raised edge and our own letters on it */
+export function plateText(c, p, text, w, h, slot, ink, own, t = 0.0048) { c.m.box(p[0], p[1], p[2], w, h, 0.01, slot); if (c.hi) { for (const s of [-1, 1]) { c.m.box(p[0], p[1] + s * (h / 2 - 0.008), p[2] + 0.006, w - 0.012, 0.0028, 0.002, ink); c.m.box(p[0] + s * (w / 2 - 0.008), p[1], p[2] + 0.006, 0.0028, h - 0.014, 0.002, ink); } write(c, p, 1, text, w * 0.94, h * 0.4, 0.0062, ink, t, own); } }
 /** a mirror on a thin arm */
 export function mirror(c, z, { y = 0.15, x = 0.08, w = 0.1, h = 0.055, slot = c.PAINT, arm = c.TRIM } = {}) {
   const X = c.hw(z) + x, Y = c.ys(z) + y, m = c.m; m.ball(X, Y, z, w, h, 0.07, slot, c.hi ? 16 : 8, c.hi ? 10 : 5); m.box(X, Y, z + 0.05, w * 1.55, h * 1.35, 0.018, c.LENS); m.tube([[c.hw(z) - 0.1, c.ys(z) - 0.01, z - 0.03, 0.016, 0.028], [X - w * 0.7, Y - h * 0.5, z - 0.005, 0.011, 0.024]], arm, 4, 6);
