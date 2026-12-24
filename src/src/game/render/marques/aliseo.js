@@ -25,9 +25,9 @@ const W = (a, k) => { const b = abs(a), x0 = 0.735 * a, z0 = cowl(x0) + 0.042, y
 export const SCREEN = { at: W, /** the way the frame goes, in the glass's own numbers: up one side, round a corner, over the top and down the other */
   frame(nw, nc, nt) { const ra = 0.15, rk = 0.15, way = []; for (const t of lin_(-0.09, 1 - rk, nw)) way.push([1, t]); for (const t of lin_(0, PI / 2, nc).slice(1)) way.push([1 - ra + ra * cos(t), 1 - rk + rk * sin(t)]); for (const t of lin_(1 - ra, 0, nt).slice(1)) way.push([t, 1]); return [...way, ...way.slice(0, -1).reverse().map(([a, k]) => [-a, k])]; } };
 
-/** the light on the front wing and on the haunch: the way the skin faces is smoothed out from the flank over the shoulder to the foot of the sail, as far as the light can tell, so a lamp lies
+/** the light on the front wing and on the haunch: the way the skin faces is smoothed out from the flank over the shoulder and up the sail, as far as the light can tell, so a lamp lies
  *  broad and calm there and does not run into every fold or close into a ring. The form stays as it is. Where it looks up it may lean out only a little: from the other side it would seem to look away */
-const WING = ([x, y, z]) => ss(-1.92, -1.6, z) * (1 - ss(-1.1, -0.7, z)) * ss(0.56, 0.7, y) * ss(0.2, 0.4, x), HIP_ = ([x, y, z]) => ss(0.35, 0.8, z) * (1 - ss(1.7, 2.05, z)) * ss(0.56, 0.76, y) * ss(0.03, 0.09, x - mix(0.588, 0.486, ss(0.7, 1.4, z)) + 0.066 * ss(1.4, 1.75, z));
+const WING = ([x, y, z]) => ss(-2.0, -1.35, z) * (1 - ss(-1.2, -0.6, z)) * ss(0.52, 0.78, y) * ss(0.15, 0.45, x), HIP_ = ([x, y, z]) => ss(0.35, 0.8, z) * (1 - ss(1.7, 2.05, z)) * ss(0.56, 0.76, y);
 function* calm(sk, turns) {
   const id = new Map(), P = [], W = [], K = [], num = (p) => { let i = id.get(p); if (i === undefined) { id.set(p, (i = P.length)); P.push(p); W.push(p[2] < 0 ? WING(p) : HIP_(p)); K.push([]); } return i; };
   for (const t of sk.t) { const [a, b, c] = [num(t[0]), num(t[1]), num(t[2])]; if (W[a] + W[b] + W[c] > 0.001) K[a].push(b, c), K[b].push(a, c), K[c].push(a, b); } yield;
@@ -228,7 +228,7 @@ export const aliseo = {
 // it are turned the same way like the blades of a fan, so in every place of the wheel some of them look up into the light. Behind them the barrel is silver too
 export function twin({ m, rr, h, q, lin, lathe, round, RIM, TRIM }) {
   const TAU = PI * 2, R = rr - 0.014, near = q > 0.5, n = q > 0.9 ? 8 : near ? 6 : 4; lathe([[h - 0.001, rr], [h - 0.004, rr - 0.012], [h - 0.016, R - 0.002]], RIM + 0.345, round);
-  const x = (t) => h - 0.05 + 0.044 * max(0, t) ** 1.8, gap = (t) => 0.0095 * ss(0.12, 0.6, t) * (1 - 0.8 * ss(0.74, 0.99, t)), out = (t) => mix(0.0175, 0.049, ss(-0.05, 0.82, t)) - 0.004 * ss(0.8, 1, t), deep = (t) => 0.005 + 0.017 * ss(0.02, 0.5, t) * (1 - 0.55 * ss(0.7, 1, t));
+  const x = (t) => h - 0.05 + 0.044 * max(0, t) ** 1.8, gap = (t) => (t < 0.72 ? 0.013 * ss(0.14, 0.72, t) : mix(0.013, 0.003, (t - 0.72) / 0.28)), out = (t) => (t < 0.72 ? mix(0.018, 0.0465, max(0, t) / 0.72) : mix(0.0465, 0.039, (t - 0.72) / 0.28)), deep = (t) => 0.005 + 0.017 * ss(0.02, 0.5, t) * (1 - 0.55 * ss(0.7, 1, t));
   for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
     const a0 = (k / 5) * TAU, c = cos(a0), d = sin(a0), P = (t, u, z) => { const r = 0.034 + (R - 0.03) * t; return [x(t) - z, c * r - d * s * u, d * r + c * s * u]; };
     const e = s < 0 ? 0.2 : 0.74, ridge = (t) => mix(gap(t), out(t), e), T = lin(0, 1, n); // where its edge runs: hard by the slit on the one, far out on the other
@@ -236,7 +236,7 @@ export function twin({ m, rr, h, q, lin, lathe, round, RIM, TRIM }) {
     m.surf((t, v) => P(t, mix(gap(t), ridge(t), v), deep(t) * (s < 0 ? 0.45 : 0.8) * max(0, 1 - v) ** 1.25), T, s < 0 ? [0, 1] : [0, 0.5, 1], s < 0 ? RIM + 0.333 : RIM + 0.345); m.surf((t, v) => P(t, mix(ridge(t), out(t), v), deep(t) * (s < 0 ? 1 : 0.5) * max(0, v) ** 1.25), T, s < 0 ? [0, 0.5, 1] : [0, 1], s < 0 ? RIM + 0.345 : RIM + 0.333);
     m.surf((t, v) => P(t, gap(t), deep(t) * (s < 0 ? 0.45 : 0.8) + 0.03 * v), T, [0, 1], RIM + 0.12); m.surf((t, v) => P(t, out(t), deep(t) * (s < 0 ? 1 : 0.5) + 0.026 * v), T, [0, 1], RIM + 0.05);
   }
-  m.cyl(h - 0.052, 0, 0, 0.043, 0.055, 0.03, RIM + 0.34, 'x', 20); m.cyl(h - 0.034, 0, 0, 0.0225, 0.0265, 0.012, RIM + 0.333, 'x', 16); // the hub, closed with a plain cap
-  if (q > 0.7) for (let k = 0; k < 5; k++) { const a = ((k + 0.5) / 5) * TAU; m.cyl(h - 0.042, cos(a) * 0.0385, sin(a) * 0.0385, 0.0055, 0.0055, 0.014, TRIM, 'x', 6); }
+  m.cyl(h - 0.052, 0, 0, 0.056, 0.031, 0.03, RIM + 0.34, 'x', 20); m.cyl(h - 0.034, 0, 0, 0.0225, 0.0265, 0.012, RIM + 0.333, 'x', 16); // the hub, closed with a plain cap
+  if (q > 0.7) for (let k = 0; k < 5; k++) { const a = ((k + 0.5) / 5) * TAU; m.cyl(h - 0.049, cos(a) * 0.0405, sin(a) * 0.0405, 0.0055, 0.0055, 0.014, TRIM, 'x', 6); }
 }
 twin.bed = 13.04; twin.round = 60; // the bed of the rim, a shade darker than the spokes (vehicles.js: buildWheel, SLOT.RIM), and how many corners its circle has close by
