@@ -6,8 +6,8 @@
 export const STANCE = {
   rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: -4, lz: 0, le: 22, rx: 17, ry: -12, rz: 17, re: 20, ax: 26, az: -10, ap: 0, aw: 16, bx: -26, bz: 12, bp: 20, bw: 70, alpha: 1 },
   ganji: { hx: -4, hy: 83.6, pyaw: 50, plean: -3, lean: 6, cyaw: 50, hyaw: 48, hpit: 2, lx: 38, ly: -22, lz: -2, le: 34, lw: 24, rx: 22, ry: -38, rz: 25, re: 44, rw: 16, ax: 28, az: -13, aw: 20, bx: -27, bz: 15, bp: 0, bw: 84, alpha: 1 },
-  suzu: { hx: -3, hy: 98, pyaw: 62, plean: -2, lean: -4, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 13, az: -5, aw: 6, bx: -18, bz: 7, bw: 58, alpha: 1 },
-  sayo: { hx: -5, hy: 70, pyaw: 64, plean: 8, lean: 15, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 32, az: -7, ap: 22, aw: 4, bx: -27, bz: 9, bw: 56, alpha: 1 },
+  suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: -2, lean: -3, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 44, alpha: 1 },
+  sayo: { hx: 2, hy: 85, pyaw: 64, plean: 6, lean: 13, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 33, az: -7, ap: 22, aw: 4, bx: -40, bz: 9, bw: 56, alpha: 1 },
 };
 export const HANDS = { rin: [1, 1], ganji: [3, 3], suzu: [4, 0], sayo: [2, 2] };
 export const CROUCH = {
