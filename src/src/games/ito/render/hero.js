@@ -13,6 +13,7 @@ const STAND = HIPY - 0.012; // hips above the ground, knees not quite locked
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const FLIPS = [['tuck', 1, 0, 0, 1], ['layout', -1, 0, 0, 1], ['twist', 0, 1, 0, 1], ['star', 0, 0, 1, 1], ['tuck', -1, 0, 0, 1], ['layout', 0, 1, 0.001, 1]]; // pose, axis
 
+const small = new THREE.Matrix4(), SMALL = new THREE.Vector3(0.95, 0.95, 0.95);
 export function createHero(scene, opts = {}) {
   const ghost = !!opts.ghost, XYZ = ['x', 'y', 'z'], pt = new THREE.Vector3();
   const bones = Array.from({ length: NB }, () => new THREE.Matrix4()), skin = Array.from({ length: NB }, () => new THREE.Matrix4()), uB = { value: skin };
@@ -170,6 +171,7 @@ export function createHero(scene, opts = {}) {
       { const o = BIND.pack.o, r = BIND.pack.r; mk(bones[B.pack], bones[B.chest], o[0], o[1] - CHEST, o[2], r[0] + Math.max(-0.05, packA), 0, r[2] + packB); }
       if (pl.given) bones[B.pack].scale(v2.set(0.001, 0.001, 0.001));
       for (let k = 0; k < NB; k++) skin[k].multiplyMatrices(bones[k], BIND_INV[k]);
+      skin[B.head].multiplyMatrices(small.copy(bones[B.head]).scale(SMALL), BIND_INV[B.head]); // the head a touch smaller than life
       { const c = bones[B.chest].elements, H = (b) => { const a = bones[b].elements, d = (a[4] * c[4] + a[5] * c[5] + a[6] * c[6]) / (Math.hypot(a[4], a[5], a[6]) * Math.hypot(c[4], c[5], c[6])), k = Math.max(0, Math.min(1, (d - 0.72) / 0.26)); return k * k * (3 - 2 * k); }; U.uHang.value.set(H(B.uaL), H(B.uaR)); }
       mesh.visible = visible;
       // ---- hair, hem and scarf in the wind (hair and flutter are held for two drawings, like the rest of a drawn film) ----
