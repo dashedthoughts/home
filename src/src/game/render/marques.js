@@ -1,21 +1,23 @@
-// The cars that have a file of their own in marques/, all our own: an eighties twelve with blades down its sides, a hybrid with the air running through
+// The cars that have a file of their own in marques/, all our own: a drift coupe with a skin of its own (marques/yoru.js), an eighties twelve with blades down its sides, a hybrid with the air running through
 // it, a nineties twin turbo on a tuner's diet, and a northern one with a visor for a windscreen (marques/skadi.js). An era each, never a maker.
 //
 // Each spec is the same curves as the others in vehicles.js plus:  cut(z, H, y) = how deep the flank is cut in there, metres
 // rake(z, y) = how far a point near the nose or the tail leans back or forward
 // dip(z, a) = how far the deck drops, a = 0 on the centre line to 1 at the edge · zs = extra stations where the shape turns fast
 // wrR, twR, archR = the rear axle's own sizes · poke, camber = how the wheels sit, front and rear · sz, seatUp = where the seats are
+// own(c) = a body of its own (marques/shell.js): the shared skin, glass and people stay away, and it makes all of them, a step at a time
 // visor = no painted pillars, rails or roof panel from the shared builder: faces(c) lays the roof and the engine cover round the glass itself
 // faces(c) = everything laid on the body. Forward is -z, right is +x, metres. seat = what the cabin in cockpit.js needs.
 import { ss, mix, tag } from './marques/tools.js';
-import { yoru } from './marques/yoru.js';
+import { yoru, dish } from './marques/yoru.js';
 import { vespera } from './marques/vespera.js';
 import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
 import { skadi, fork } from './marques/skadi.js';
+import { aliseo, twin as twist } from './marques/aliseo.js';
 export { tag };
 
-export const MARQUES = { yoru, vespera, tenrai, ryusei, skadi };
+export const MARQUES = { yoru, vespera, tenrai, ryusei, skadi, aliseo };
 
 /** what the cabin builder needs to seat the driver in each: the same shape as SEATS in cockpit.js */
 export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).filter(([, s]) => s.seat).map(([k, s]) => [k, s.seat]));
@@ -44,4 +46,6 @@ export const WHEELS = {
   },
   twin, // TENRAI HX, beside its drawing
   fork, // SKADI V8, beside its drawing
+  dish, // YORU 90, beside its drawing
+  twist, // ALISEO V6, beside its drawing
 };

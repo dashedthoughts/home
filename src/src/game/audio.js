@@ -5,7 +5,7 @@ import { createMusic, TRACKS } from './music.js';
 
 export function createAudio() {
   let ac = null;
-  let master, sfxBus, musicBus, noiseBuf, echoSend, inTunnel = false, E = null;
+  let master, sfxBus, musicBus, noiseBuf, echoSend, inTunnel = false, E = null, crashAt = -9, crashK = 0;
   let cfg = { sound: true, music: true, volume: 0.7 };
   let mu = null, musicOn = false, timer = 0, want = 0, muffled = 0, feelV = 0.4, feelN = false; const heard = new Set();
   const told = () => heard.forEach((f) => f());
@@ -46,6 +46,9 @@ export function createAudio() {
     return true;
   }
 
+  // a car may have a voice of its own: pitch at rest and what the revs add, the four notes over it and how loud each is, how far the filter opens (rest, revs, load).
+  // v6: an even six that sings, one clear note climbing past everybody else's with its octave coming in over it
+  const PLAIN = { f: [44, 205], k: [1, 0.5, 1.5, 0.25], g: [0.5, 0.42, 0.2, 0.5], lp: [260, 900, 1900] }, BIKE = { ...PLAIN, f: [78, 330] }, VOICES = { v6: { f: [57, 345], k: [1, 0.5, 2, 1.5], g: [0.46, 0.2, 0.13, 0.42], lp: [300, 2300, 2100] } };
   // the car: three oscillators through a soft clipper (the pitch is the revs, the edge is the load), and four loops of
   // noise shaped into tyre, wind, boost and wall. Everything is continuous, so nothing clicks or repeats
   function buildCar() {
@@ -54,12 +57,12 @@ export function createAudio() {
     E = {}; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 1.2, E.out);
     const clip = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.4); clip.curve = c; clip.connect(E.lp);
     E.mix = G(0.5, clip);
-    E.osc = [['sawtooth', 1, 0.5, 0], ['square', 0.5, 0.42, 5], ['sawtooth', 1.5, 0.2, -7], ['triangle', 0.25, 0.5, 0]].map(([type, k, v, d]) => { const o = ac.createOscillator(); o.type = type; o.detune.value = d; o.connect(G(v, E.mix)); o.start(); return { o, k }; });
+    E.osc = [['sawtooth', 1, 0.5, 0], ['square', 0.5, 0.42, 5], ['sawtooth', 1.5, 0.2, -7], ['triangle', 0.25, 0.5, 0]].map(([type, k, v, d]) => { const o = ac.createOscillator(); o.type = type; o.detune.value = d; const g = G(v, E.mix); o.connect(g); o.start(); return { o, g: g.gain, k }; });
     const loop = (rate = 1) => { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = rate; n.start(); return n; };
     E.tyre = G(0, sfxBus); E.tyreF = F('bandpass', 1050, 7, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
     E.wind = G(0, sfxBus); E.windF = F('lowpass', 500, 0.4, E.wind); loop(0.7).connect(E.windF);
     E.jet = G(0, sfxBus); loop(1.3).connect(F('bandpass', 2300, 0.8, E.jet));
-    E.wall = G(0, sfxBus); loop(0.9).connect(F('bandpass', 2900, 1.6, E.wall));
+    E.wall = G(0, sfxBus); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
     E.siren = G(0, sfxBus); E.sirenO = ac.createOscillator(); E.sirenO.type = 'triangle'; E.sirenO.connect(E.siren); E.sirenO.start();
   }
 
@@ -143,17 +146,18 @@ export function createAudio() {
     drive(d) {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
-      const f = (d.bike ? 78 : 44) + d.rpm * (d.bike ? 330 : 205);
-      for (const { o, k } of E.osc) set(o.frequency, f * k, 0.022);
-      set(E.lp.frequency, 260 + d.rpm * 900 + d.load * 1900 + (d.boost ? 900 : 0));
+      const A = VOICES[d.voice] || (d.bike ? BIKE : PLAIN), f = A.f[0] + d.rpm * A.f[1];
+      E.osc.forEach(({ o, g }, i) => { set(o.frequency, f * A.k[i], 0.022); if (E.voice !== A) g.setTargetAtTime(A.g[i], t, 0.02); }); E.voice = A;
+      set(E.lp.frequency, A.lp[0] + d.rpm * A.lp[1] + d.load * A.lp[2] + (d.boost ? 900 : 0));
       set(E.out.gain, (0.045 + 0.05 * d.load + 0.03 * d.rpm) * (d.shift ? 0.45 : 1), 0.03);
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); set(E.tyreF.frequency, 900 + d.V * 5 + d.slide * 160); 
-      set(E.wind.gain, Math.min(0.17, (d.V / 80) ** 2 * 0.15), 0.1); set(E.windF.frequency, 300 + d.V * 16, 0.1);
-      set(E.jet.gain, d.boost ? 0.085 : 0, 0.06); set(E.wall.gain, d.wall ? 0.13 : 0, 0.03);
+      const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
+      set(E.wind.gain, Math.min(0.17 + 0.17 * air, (d.V / 80) ** 2 * 0.15 + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
+      set(E.jet.gain, d.boost ? 0.085 : 0, 0.06); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
       set(E.siren.gain, d.siren * 0.075, 0.1); set(E.sirenO.frequency, 760 + 330 * Math.sin(t * 2.6 * Math.PI * 0.5), 0.03);
     },
     quiet() { if (!ac || !E) return; for (const k of ['out', 'tyre', 'wind', 'jet', 'wall', 'siren']) E[k].gain.setTargetAtTime(0, ac.currentTime, 0.12); },
-    sfx(name, p = 0) {
+    sfx(name, p = 0, what = 'car') {
       if (!ac || !cfg.sound) return;
       switch (name) {
         case 'file':
@@ -170,13 +174,20 @@ export function createAudio() {
           tone('sine', 140, 38, 0.35, 0.6);
           noise(0.3, 0.45, 2400, 200, 'lowpass');
           break;
-        case 'crash': { // weight scales with the hit: a thud, a crunch of noise, and glass on the big ones
-          const k = Math.max(0.25, Math.min(1, p || 0.5));
-          tone('sine', 150, 34, 0.3 + 0.25 * k, 0.45 + 0.3 * k);
-          noise(0.25 + 0.3 * k, 0.3 + 0.3 * k, 2600, 180, 'lowpass');
-          if (k > 0.55) { noise(0.35, 0.16, 5200, 7600, 'highpass', 0.06); tone('square', 90, 40, 0.18, 0.2, 0.03); }
+        case 'crash': { // p = how hard, 0..1 and over; what = 'rail', 'stone' or 'car'. A small knock is a clack. A big one is a boom, metal folding in several goes, and then what falls off
+          const k = Math.max(0.05, Math.min(1.1, p || 0.05)), now = ac.currentTime; if (now - crashAt < 0.07 && k < crashK * 1.4) break; crashAt = now; crashK = k;
+          const near = (f, by = 0.12) => f * (1 - by + Math.random() * by * 2), loud = 0.16 + 0.62 * k ** 0.7;
+          tone('sine', near(what === 'stone' ? 118 : 150), what === 'stone' ? 30 : 36, 0.12 + 0.42 * k, loud); noise(0.05 + 0.05 * k, loud * 0.9, near(3400), 700, 'lowpass'); // the blow itself, and its edge
+          const folds = Math.round(1 + 6 * k); for (let i = 0; i < folds; i++) noise(0.05 + 0.09 * Math.random() + 0.06 * k, loud * (0.75 - 0.5 * (i / folds)), near(what === 'stone' ? 620 : 1150, 0.45), near(what === 'stone' ? 190 : 380, 0.3), 'bandpass', i * (0.018 + 0.03 * Math.random())); // sheet metal gives way fold by fold
+          if (what === 'rail') { const f = near(214, 0.1); [1, 2.32, 4.25, 6.63].forEach((m, i) => tone(i ? 'sine' : 'triangle', f * m, f * m * 0.985, (0.5 + 0.6 * k) / (1 + i * 0.55), loud * [0.2, 0.17, 0.11, 0.06][i], 0.004)); } // a long beam rings, and not in tune
+          if (what === 'stone') noise(0.3 + 0.5 * k, 0.05 + 0.13 * k, 2600, 900, 'highpass', 0.05); // grit
+          if (k > 0.32) { noise(0.16, 0.13 * k, 5200, 8200, 'highpass', 0.03); const bits = Math.round(4 + 12 * k); for (let i = 0; i < bits; i++) { const f = 2600 + Math.random() * 4600; tone('sine', f, f * 0.99, 0.03 + Math.random() * 0.09, 0.035 * k * (1 - i / bits) + 0.008, 0.06 + (i / bits) ** 1.5 * (0.35 + 0.5 * k) + Math.random() * 0.04); } } // glass, and then the last pieces of it on the road
+          if (k > 0.5) for (let i = 0; i < 2; i++) { const t = 0.42 + i * 0.26 + Math.random() * 0.12; tone('triangle', near(480, 0.3), 210, 0.07, 0.05, t); noise(0.05, 0.08, 1800, 700, 'bandpass', t); } // something came off and is still going
           break;
         }
+        case 'thump': // down on its wheels again
+          tone('sine', 82, 34, 0.2, 0.42); noise(0.09, 0.2, 500, 160, 'lowpass'); noise(0.08, 0.08, 1500, 700, 'bandpass', 0.05);
+          break;
         case 'scrape':
           noise(0.12, 0.12, 3500, 2500, 'bandpass');
           break;
