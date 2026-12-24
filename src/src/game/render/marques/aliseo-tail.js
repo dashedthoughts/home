@@ -2,7 +2,7 @@
 // the panel lies a finger deeper, open to the heat beside each lamp. Below is one painted bumper from arch to arch: the plate in a hollow of its own, three pipes in a dark
 // oval, and at each side of them an outlet over the fins of the diffuser. Proportion and mood only, all of it our own drawing.
 import { mix, clamp, plate, plateText } from './tools.js';
-import { Skin, wall } from './cage.js';
+import { Skin, wall, lay } from './cage.js';
 import { frame, lathe } from './lamps.js';
 
 const { PI, cos, sin, abs, min, max, hypot } = Math;
@@ -55,7 +55,10 @@ export function* tailIn(T) {
     } else { L([[er - 0.013, -0.004], [er - 0.036, -0.01]], TAIL + 0.3225); L([[er - 0.036, -0.01], [0.022, -0.026]], DRL + 0.27); L([[0.022, -0.026], [0.0004, -0.026]], RIM); }
     lamps.tail.push([ex, ey, zf + 0.02]);
   });
-  if (hi) g.mirrorX(() => { lathe(g, frame([ex, ey, 2.176], [0.13, 0, 1]), [[er - 0.011, -0.003], [er * 0.5, 0.004], [0.0004, 0.007]], LENS, { n: 32 }); g.surf((a, t) => [ex + cos(a) * (er + 0.0015), ey + sin(a) * (er + 0.0015), mix(1.62, 2.166 - 0.13 * er * cos(a), t)], lin(0, PI * 2, 33), [0, 1], LENS); }); // its clear cover, and the gloss on the barrel
+  if (hi) { g.mirrorX(() => lathe(g, frame([ex, ey, 2.176], [0.13, 0, 1]), [[er - 0.011, -0.003], [er * 0.5, 0.004], [0.0004, 0.007]], LENS, { n: 32 })); // its clear cover
+    // and the gloss on the barrel. It faces half the way the haunch does, so a lamp overhead lies on it as one broad light and not as a row of thin stripes
+    const ring = (z) => Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * PI * 2, c = cos(a), s = sin(a), n = [mix(c, 0.45, 0.6), mix(s, 0.86, 0.6), 0.1], l = hypot(...n); return [ex + c * (er + 0.0015), ey + s * (er + 0.0015), z(c), ...n.map((v) => v / l)]; }), A = ring(() => 1.62), B = ring((c) => 2.166 - 0.13 * er * c), G = [];
+    for (let i = 0; i < 32; i++) if (sin(((i + 0.5) / 32) * PI * 2) > -0.75) G.push([A[i], A[i + 1], B[i + 1], LENS], [A[i], B[i + 1], B[i], LENS]); lay(g, G); }
   // the third light, a thin bar in the lip
   m.surf((x, y) => [x, y, tailZ(x, y) + 0.0016], lin(-0.17, 0.17, far(9, 4)), hi ? [0.864, 0.8685, 0.873] : [0.863, 0.874], TAIL + 0.1);
   yield;
@@ -85,7 +88,7 @@ export function* tailIn(T) {
     m.surf((t, k) => [0.757 + 0.004 * k, mix(mix(0.128, shelf(0.757) - 0.009, go(t)), 0.33, k), mix(z0, zo(0.757), t)], Tt, [0, 1], RUBBER);
     for (const x of [0.29, 0.41, 0.53, 0.65]) { const e = zo(x) + 0.004, y = shelf(x) - 0.01; plate(T, m, x, [[1.8, 0.14], [1.9, 0.128], [e - 0.07, 0.132], [e - 0.025, 0.148], [e - 0.004, 0.19], [e, y], [e - 0.12, y], [1.8, 0.16]], 0.009, TRIM + 0.335); }
     // and the foot of the bumper beside them, closed inwards
-    m.surf((z, k) => { const p = side(z, 0.3); return [mix(p[0] - 0.012, 0.75, k), 0.243, z]; }, lin(1.74, 2.05, far(6, 3)), [0, 1], RUBBER);
+    m.surf((z, k) => { const p = side(z, 0.3); return [mix(p[0] - 0.012, 0.75, k), 0.243, z]; }, lin(1.74, 2.0, far(6, 3)), [0, 1], RUBBER);
   });
   yield;
 }
