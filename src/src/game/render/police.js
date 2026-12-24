@@ -69,9 +69,12 @@ export function createPoliceView(h) {
     const far = 1 + cd * 0.012;
     for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k); }
     if (L.hidden) for (const [sg, c, f] of [[-0.3, CR, fr], [0.3, CB, fb]]) { V.set(sg, 1.12, 1.2).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k); }
-    if (cd < 130) { pools.add(x + rx * 5.5, y - 1.3, z + rz * 5.5, 5.5, CR, 0.2 * k, 12, Math.atan2(rx, -rz)); pools.add(x + bx * 5.5, y - 1.3, z + bz * 5.5, 5.5, CB, 0.26 * k, 12, Math.atan2(bx, -bz)); }
+    // light on the road lies as the road does: on a climb a level patch would be cut off where it goes under the asphalt
+    const e = v.root.matrixWorld.elements, flat = e[5] < 0.9 * Math.hypot(e[4], e[5], e[6]), nx = flat ? 0 : -e[4] / e[5], nz = flat ? 0 : -e[6] / e[5];
+    const cast = (ax, az, d, s, c, a, len) => { const pitch = Math.atan(nx * ax + nz * az); pools.add(x + ax * d, y - 1.3 + (nx * ax + nz * az) * d, z + az * d, s, c, a, len, Math.atan2(ax, -az), pitch, Math.atan((nz * ax - nx * az) * Math.cos(pitch))); };
+    if (cd < 130) { cast(rx, rz, 5.5, 5.5, CR, 0.2 * k, 12); cast(bx, bz, 5.5, 5.5, CB, 0.26 * k, 12); }
     // a car right behind you: its beams run on past yours, down the road in front, each time they come round
-    if (back > 0) { const h = v.root.rotation.y, fx = Math.sin(-h), fz = -Math.cos(h); for (const [ax, az, c] of [[rx, rz, CR], [bx, bz, CB]]) { const f = ax * fx + az * fz; if (f > 0.35) pools.add(x + ax * 17, y - 1.28, z + az * 17, 7, c, 0.2 * back * (f - 0.35) * k, 34, Math.atan2(ax, -az)); } }
+    if (back > 0) { const h = v.root.rotation.y, fx = Math.sin(-h), fz = -Math.cos(h); for (const [ax, az, c] of [[rx, rz, CR], [bx, bz, CB]]) { const f = ax * fx + az * fz; if (f > 0.35) cast(ax, az, 17, 7, c, 0.2 * back * (f - 0.35) * k, 34); } }
     near.push({ d: cd, x, y, z, rx, rz, bx, bz, k: k * (1 + 0.4 * back) });
   }
   /** used by the closing shot, where the sim has stopped */
