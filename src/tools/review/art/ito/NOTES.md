@@ -1,3 +1,5 @@
+READY 52e8aa2 sixth step: storm, late hours and trees (storm-trees.webp)
+
 READY c08638f fifth step: movement (movement.webp: a swing, a wall run, a landing, 12 pictures a second)
 
 READY 94656be fourth step: the courier's face and hair, the title camera closer (head-1to1.webp: 1280x720 left, 390x844 right)
@@ -9,6 +11,14 @@ READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on 
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Sixth step, 25 December: storm, late hours, trees
+
+- Lightning: the sky opens behind the towers and they stand dark in front of it. One swell every ten seconds or so, fading over about two seconds, never a flicker. With reduced motion there is no flash, only a faint steady glow.
+- The horizon is lighter in the storm and late at night. After dark, one building in five has three storeys lit all the way round.
+- Trees are flat pads on branches with sky between, no longer round balls. Street lamps light them from below.
+- One frame costs the same as before this step (phone size, software drawing: 358 to 428 ms against 363 to 419).
+- Not seen: the flash from inside a street during play. It was looked at from above the roofs.
 
 ## Fifth step, 25 December: movement
 
