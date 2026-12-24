@@ -67,12 +67,10 @@ st.layer('near', NEAR, .5, -640, -300, 4740, 70, 1.25, near)
 st.layers.append(dict(name='dim', f=1, fy=1, im=None, x0=0, y0=0, s=1, q=68, z=0))
 def ruin(S):  # what the fire left of the great gate
     x, y = 640, 6; R = S.R; K = dict(grain=0, body=.95, dry=(0, .5)); m = S.mask([(x - 290, y), (x - 270, y - 64), (x - 190, y - 76), (x - 150, y)], rough=2, cell=20); S.cover(m); bloom(S, m * 1.05, 1.1, INK, 3, 30, .7, .1); [S.stroke([(x - 280 + R.uniform(0, 100), y - R.uniform(6, 66), .8), (x - 260 + R.uniform(0, 100), y - R.uniform(6, 66), 1)], 3, 2.2, dry=(0, .8)) for _ in range(22)]
-    beam(S, x - 120, y + 4, x - 112, y - 262, 26, 2.8, INK, 3, **K); beam(S, x + 100, y + 4, x + 112, y - 206, 26, 2.8, INK, 4, **K); beam(S, x - 150, y - 232, x + 60, y - 150, 22, 2.8, INK, 5, **K); beam(S, x + 36, y - 176, x + 190, y - 204, 18, 2.8, INK, 6, **K); beam(S, x + 178, y + 6, x + 60, y - 128, 18, 2.8, INK, 7, **K); beam(S, x + 236, y + 4, x + 250, y - 120, 20, 2.8, INK, 8, **K)
-    for px, py, n in ((x - 112, y - 262, 14), (x + 112, y - 206, 14), (x + 60, y - 150, 9), (x + 250, y - 120, 12)):
-        for q in range(n): S.stroke([(px - 12 + q * 24 / n, py + 6, 1), (px - 12 + q * 24 / n + R.uniform(-5, 5), py - R.uniform(4, 40), .1)], R.uniform(3, 7), 2.8, dry=(0, .8), taper=(0, .6))
-    for i in range(60): t = R.random(); dab(S, x - 118 + R.normal() * 10, y - 262 * t, R.uniform(1, 4), 2.6, INK, i)
-    for i in range(34): tuft(S, x + R.uniform(-280, 280), y + 2, 7, R.uniform(12, 34), 1.5 if i % 2 else 2.3, GREEN if i % 2 else INK, .3, i, 2.2)
-    for i in range(8): px = x + R.choice([-104, 118, 240, 60]) + R.normal() * 8; py = y - R.uniform(20, 160); S.stroke([(px, py, 1), (px + 8, py - 10, .8), (px + 10, py - 20, .4)], 1.8, 1.4, pig=GREEN); [leaf(S, px + 9, py - 14, a, 11, 4.4, 1.3, GREEN) for a in (-.5, -2.4)]
+    beam(S, x - 120, y + 4, x - 112, y - 262, 26, 2.8, INK, 3, **K); beam(S, x + 100, y + 4, x + 112, y - 206, 26, 2.8, INK, 4, **K); beam(S, x - 150, y - 232, x + 60, y - 150, 22, 2.8, INK, 5, **K); beam(S, x + 178, y + 6, x + 60, y - 128, 18, 2.8, INK, 7, **K); beam(S, x + 236, y + 4, x + 250, y - 120, 20, 2.8, INK, 8, **K)
+    for px, py, w, h in ((x - 112, y - 262, 24, 60), (x + 112, y - 206, 24, 44), (x + 250, y - 120, 18, 40)):   # burnt down to a point: the wood itself goes on, thinner and blacker
+        for q in np.linspace(-1, 1, 9): S.stroke([(px + q * w * .5, py + 46, .7), (px + q * w * .44, py, 1), (px + q * w * .16 + R.uniform(-3, 3) + 4, py - h * (1.05 - abs(q - .2)) * R.uniform(.6, 1), .1)], R.uniform(4, 8), 2.8, dry=(0, .8), taper=(.3, .5))
+    for i in range(16): tuft(S, x + R.uniform(-280, 280), y + 2, 7, R.uniform(12, 30), 1.5 if i % 2 else 2.3, GREEN if i % 4 == 1 else INK, .3, i, 2.2)
     
 st.piece('back', 'ruin', 320, -330, 620, 350, 1.45, ruin)
 def keepnear(S):  # the inner ward: the foot of the keep itself, too big for the picture

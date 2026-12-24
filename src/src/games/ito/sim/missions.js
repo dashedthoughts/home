@@ -4,7 +4,7 @@
 //   kind: what the job measures. hour: the light. rain / wind: weather.
 export const MISSIONS = [
   {
-    id: 'first', kind: 'time', name: 'First drop', jp: '初便', hour: 'night', item: 'a knitted hat',
+    id: 'first', kind: 'time', name: 'First drop', jp: '初便', hour: 'dusk', item: 'a knitted hat',
     rule: 'Follow the red thread. Faster is better.',
     start: { stall: true }, assist: { magnet: 62, guide: 1.4, gate: 16 }, medals: { gold: 26, silver: 45, bronze: 90 },
     rings: [[4.6, 1, 26], [4.2, 1, 26], [3.75, 1, 24], [3.3, 1, 28], [2.85, 1, 26], [2.4, 1, 28], [1.95, 1, 28], [1.5, 1, 26], [1.05, 1.05, 26], [1, 1.55, 28], [1, 1.95, 26], [1.45, 2, 28], [1.85, 2, 28], { roof: [2, 2.3], h: 50 }],
@@ -16,7 +16,7 @@ export const MISSIONS = [
     rings: [[5, 1.5, 26], [5, 1.93, 28], [4.55, 2, 26], [4.1, 2, 28], [3.65, 2, 28], [3.15, 2, 30], [3, 2.45, 32], [3.05, 2.92, 32], [3.5, 3, 34], [3.95, 3.05, 32], [4, 3.5, 28], [4.05, 3.95, 26], [4.5, 4, 24], { roof: [4.6, 4.5], h: 30, dis: 3 }],
   },
   {
-    id: 'glass', kind: 'glass', name: 'Do not drop it', jp: 'われもの', hour: 'dusk', item: 'a glass wind chime',
+    id: 'glass', kind: 'glass', name: 'Do not drop it', jp: 'われもの', hour: 'night', item: 'a glass wind chime',
     rule: 'It is glass. Land soft, keep off the walls, take your time.',
     start: { roof: [4, 4], h: 34, dis: 3 }, assist: { magnet: 56, guide: 1.2, gate: 15 }, medals: { gold: 90, silver: 65, bronze: 1 },
     rings: [[4, 3.6, 30], [4, 3.15, 28], [3.6, 3, 32], [3.1, 3, 34], [2.6, 3, 34], [2.15, 3, 30], [1.6, 3, 28], [1.08, 3.05, 28], [1, 3.5, 26], [1.05, 3.95, 24], [1.35, 4, 20], { park: true, dz: -4 }],
