@@ -27,8 +27,8 @@ export const CARS = {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'More engine than tyre, and front wheels that turn for ever. Throw it in and hold it there.', papers: [780, 1370, 3.7, 270, 1.05],
     mass: 1.45, kw: 574, eta: 0.98, speeds: [0, 88, 132, 178, 226, 278], cut: 0.06, engine: [0.5, 0.62, 0.9, 1.4], lag: [0.45, 0.3], top: 76.5, grip: 10.3, aero: 0.0001, brake: 10.3, bite: 0.86,
     turn: 1.4, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
-    wb: 2.55, front: 0.51, shift: 0.18, turnInertia: 1.6, lock: 1.1, gripF: 1.045, gripR: 1.13, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 1.15, bias: 0.75, counter: 1.1, caster: 0.6, calm: 2.2, fin: 8.5, wide: 0.6, soft: 0.075, at: 1.3, gas: 1.3, snap: 2,
+    wb: 2.55, front: 0.51, shift: 0.18, turnInertia: 1.6, lock: 1.1, gripF: 1.045, gripR: 1.15, barF: 0.05, barR: 0.09, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
+    rwd: 1, power: 1.15, bias: 0.79, counter: 1.1, caster: 0.6, calm: 2.2, fin: 8.5, wide: 0.6, soft: 0.075, at: 1.3, gas: 1.3, snap: 2,
   },
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
@@ -59,8 +59,8 @@ export const CARS = {
     name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'Builds, then shoves for ever. The air holds it down in quick bends. Out of slow ones, mind your right foot.', papers: [1140, 1435, 2.8, 420, 1.3],
     mass: 1.51, kw: 838, eta: 0.55, speeds: [0, 104, 152, 206, 262, 322, 380, 440], cut: 0.06, engine: [0.6, 0.55, 0.6, 1.2], lag: [0.3, 0.25], top: 117.6, grip: 12.95, aero: 0.00053, brake: 11.9, bite: 1.2, tc: 0.35,
     turn: 1.05, charge: 0.9, tough: 1.15, w: 2.02, l: 4.4,
-    wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.12, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
-    rwd: 1, power: 1.2, bias: 0.68, counter: 1.15, caster: 0.2, calm: 1.4, fin: 7, wide: 0.25, soft: 0.035,
+    wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.085, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
+    rwd: 1, power: 1.85, bias: 0.68, counter: 1.15, caster: 0.2, calm: 2, fin: 7, wide: 0.25, soft: 0.035, gas: 0.45,
   },
   bike: {
     name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip.', papers: [210, 198, 3.2, 303, 1.25],

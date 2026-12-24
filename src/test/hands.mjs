@@ -16,13 +16,13 @@ export function driver({ digital = false, delay = 0, pace = 1, cut = false, manu
     } else {
       tx = T.lineAt(S.d + V * (digital ? 0.36 : 0.3)); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => (cut === true || b.id === cut) && b.s0 - s > 0 && b.s0 - s < 90); if (turning) tx = turning.o0;
       if (!turning && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (g > -5 && g < look && Math.abs(o.x - c) < (across(o) + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
-      aim = Math.min(at(S.d + V * (0.05+delay)),at(S.d+V*(.2+delay))) * pace; k = T.curvature(T.main, S.d + V * ((S.car.bike?.34:0.12)+delay));
+      aim = Math.min(at(S.d + V * (0.05+delay)),at(S.d+V*(.2+delay))) * pace * (S.car.lock > 1 && !digital ? 0.96 : 1) /* a car set up to slide wants a little in hand */; k = T.curvature(T.main, S.d + V * ((S.car.bike?.34:0.12)+delay));
     }
     const phi = clamp((tx - S.x) * (digital ? 0.03 : 0.05), -0.3, 0.3), lead=(S.car.bike?.3:digital?.2:.06)+delay*.8, kn=T.curvature(T.paths[S.pi],S.pi?S.bs:S.d), dphi=B.lat/Math.max(8,V)-kn*V, soon=B.phi+dphi*lead, be=B.beta+(B.r-B.lat/Math.max(8,V))*delay*.6, slip=S.car.bike?0:Math.sign(be)*Math.max(0,Math.abs(be)-.1);
     const f=(k*V*V+(phi-soon)*V*(S.car.bike?2.6:digital?2.4:4))/gripAt(S.car,V,{grip:(S.wet?.8:1)*(S.pi?1.4:1)});
     q.push([clamp(wheelFor(S.car,f)-slip*(digital?1.6:2),-1,1), V - aim]); if (q.length > Math.round(delay / STEP) + 1) q.shift();
     const [a, ov] = q[0]; br = ov>(digital?1.5:.5)||(br&&ov>0); inp.auto = false; inp.hand = false; 
-    inp.down=digital&&br; inp.up=digital&&!br&&ov<.6&&Math.abs(B.beta)<.6; if(!digital){inp.brake=clamp(ov*.35-.1,0,1)*(1-.45*Math.abs(a));inp.throttle=clamp(.7-ov*.5,0,1)*clamp(1.15-Math.abs(B.beta)*2.2,.3,1)/* with real power the foot minds the tail */;}
+    inp.down=digital&&br; inp.up=digital&&!br&&ov<.6&&Math.abs(B.beta)<.6; if(!digital){inp.brake=clamp(ov*.35-.1,0,1)*(1-.45*Math.abs(a))*clamp(1.3-Math.abs(B.beta)*3,.3,1);inp.throttle=clamp(.7-ov*.5,0,1)*clamp(1.15-Math.abs(B.beta)*2.2,.3,1)/* with real power the foot minds the tail */;}
     if (digital) { // taps: a share of each tenth of a second
       const w=(tick++%14)/14, back=phi-soon; st=Math.abs(a)>.8||Math.abs(a)>.12+w*.75?Math.sign(a):0; if((V<14||[...S.cars,...S.cops].some(o=>o.d>S.d&&o.d-S.d<(o.l+S.car.l)/2+.6&&Math.abs(o.x-S.x)<(across(o)+S.car.w)/2))&&Math.abs(back)>.06)st=Math.sign(back); /* crawling through sand or behind a wreck: hold the wheel over until it comes round */
       jam = jam < 0 ? Math.min(0, jam + STEP) : V < 7 && !S.pi && S.cars.some((o) => o.d > S.d && o.d - S.d < (o.l + S.car.l) / 2 + 1 && Math.abs(o.x - S.x) < (across(o) + S.car.w) / 2) ? jam + STEP : 0; if (jam > 2.5) jam = -1.2; if (jam < 0) { inp.up = false; inp.down = true; st = 0; } // shoving a wreck along gets nobody anywhere: back off it and go round
