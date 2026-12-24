@@ -78,7 +78,7 @@ vec3 air(vec3 c, vec3 w, float k) {
   return mix(c, a, clamp(f, 0.0, 0.94));
 }
 float sunAt(vec3 w, vec3 n) {
-  vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float v = texture(uShT, vec3(q.xy, q.z - 0.0012));
+  vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float z = q.z - 0.0012; float v = 0.25 * (texture(uShT, vec3(q.xy + vec2(0.00055, 0.00021), z)) + texture(uShT, vec3(q.xy + vec2(-0.00021, 0.00055), z)) + texture(uShT, vec3(q.xy - vec2(0.00055, 0.00021), z)) + texture(uShT, vec3(q.xy + vec2(0.00021, -0.00055), z)));
   vec2 b = step(vec2(0.002), q.xy) * step(q.xy, vec2(0.998)); v = mix(1.0, smoothstep(0.28, 0.72, v), b.x * b.y * uShOn);
   return v * smoothstep(0.02, 0.1, dot(n, uSun));
 }
@@ -159,6 +159,11 @@ export function buildingMaterial(tex) {
           // a long way off the rooms run together into an even glimmer
           vec3 avg = mix(dark, lamp * 0.62, clamp(rate * 1.0, 0.0, 1.0)); float fark = smoothstep(0.18, 0.5, px);
           glass = mix(glass, avg, fark); drape = mix(drape, avg, fark);
+          // no two shut windows alike: a blind let down to its own height, slatted or plain, some glass nearly black, some still holding a little of a lamp further in
+          float h1 = hash21(id * 2.3 + vSeed * 5.0 + n.xz), h2 = hash21(id.yx * 1.7 + vSeed * 9.0 + n.zx), drop = h1 < 0.42 ? 0.22 + 1.5 * h1 * (0.4 + h2) : 0.0;
+          float blind = smoothstep(1.0 - drop - 0.015, 1.0 - drop + 0.015, f.y) * step(0.01, drop) * (1.0 - fark), slat = h2 > 0.5 ? 0.86 + 0.14 * step(0.5, fract(f.y * 22.0)) : 1.0;
+          glass *= mix(0.62 + 0.62 * h2, 1.0, lit); glass += lamp * vec3(0.16, 0.12, 0.1) * step(0.86, h2) * (1.0 - lit) * uWin;
+          glass = mix(glass, mix(shade(vec3(0.42, 0.41, 0.44) * (0.7 + 0.5 * h2), n, vW, 0.85, s * 0.6), lamp * vec3(0.8, 0.62, 0.48) * 0.8, lit) * slat, blind);
           col = mix(mix(wall, drape, cloth), glass, pane);
           if (vFoot > 1.0 && vW.y < 4.7) { vec3 sf = shade(shop.rgb, n, vW, 0.95, s); col = mix(sf, shop.rgb * (0.7 + 0.5 * uWin), shop.a); }
         } else {
@@ -231,7 +236,7 @@ export function screenMaterial(map) {
         vec2 uv = vec2(vUv.x, 1.0 - vUv.y) * 0.25;
         vec3 c = mix(texture2D(uMap, cellA + uv).rgb, texture2D(uMap, cellB + uv).rgb, useB);
         // a printed sheet under its own lamps, a little faded
-        c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.74) * vec3(1.0, 0.94, 0.86) * (0.62 + 0.42 * smoothstep(0.0, 0.7, vUv.y) - 0.1 * abs(fract(vUv.x * 3.0) - 0.5));
+        c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.52) * vec3(1.0, 0.94, 0.86) * (0.62 + 0.42 * smoothstep(0.0, 0.7, vUv.y) - 0.1 * abs(fract(vUv.x * 3.0) - 0.5));
         c = fogIt(c * (0.52 + 0.42 * uNeon), length(vW - uCamPos) * 0.7);
         gl_FragColor = vec4(c, vId);
       }`,
@@ -303,7 +308,7 @@ const CLOUDS = /* glsl */ `
   float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 6; k++) { s += a * n3(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }`;
 // the shapes of the clouds, painted once into a strip round the horizon. r streaks high up, g the banks, b their lit edge
 export function bakeClouds(renderer, lean) {
-  const rt = new THREE.WebGLRenderTarget(lean ? 1536 : 3072, lean ? 384 : 768, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping });
+  const rt = new THREE.WebGLRenderTarget(lean ? 1024 : 2048, lean ? 256 : 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping });
   const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: /* glsl */ `varying vec2 vUv; ${CLOUDS}
     float bank(float az, float h) { // piled up along the edge of the world, flat below, torn above
       vec3 q = vec3(cos(az), sin(az), 0.0); float top = 0.05 + 0.2 * pow(n3(q * 1.7 + 4.0), 1.6) + 0.05 * n3(q * 5.0 + 2.0);

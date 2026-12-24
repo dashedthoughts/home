@@ -10,11 +10,19 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 // four kinds of soft noise in one small tile: r broad stains, g cloud, b fine grain, a long streaks that run down
 export function noiseTexture(S = 256) {
   const d = new Uint8Array(S * S * 4), rnd = seedOf(977);
-  const layer = (nx, ny) => { const g = new Float32Array(nx * ny).map(() => rnd()); return (x, y) => { const u = (x / S) * nx, v = (y / S) * ny, i = Math.floor(u), j = Math.floor(v); let a = u - i, b = v - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const G = (p, q) => g[(p % nx) + (q % ny) * nx]; return (G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b; }; };
-  const mk = (L) => { const f = L.map(([a, b, w]) => [layer(a, b), w]); return (x, y) => { let s = 0, t = 0; for (const [q, w] of f) { s += q(x, y) * w; t += w; } return s / t; }; };
-  const R = mk([[4, 4, 1], [9, 9, 0.6], [23, 23, 0.35]]), G = mk([[5, 5, 1], [11, 11, 0.55], [26, 26, 0.3], [64, 64, 0.16]]), B = mk([[64, 64, 1], [128, 128, 1]]), A = mk([[40, 3, 1], [96, 5, 0.8], [12, 2, 0.8]]);
+  // each layer adds itself to a plane, a row at a time
+  const plane = (L) => {
+    const o = new Float32Array(S * S); let t = 0;
+    for (const [nx, ny, w] of L) {
+      const g = new Float32Array(nx * ny), I = new Int32Array(S), J = new Int32Array(S), A = new Float32Array(S), sm = (a) => a * a * (3 - 2 * a); for (let k = 0; k < g.length; k++) g[k] = rnd(); t += w;
+      for (let x = 0; x < S; x++) { const u = (x / S) * nx, i = Math.floor(u); I[x] = i; J[x] = (i + 1) % nx; A[x] = sm(u - i); }
+      for (let y = 0, q = 0; y < S; y++) { const u = (y / S) * ny, j = Math.floor(u), b = sm(u - j), r0 = j * nx, r1 = ((j + 1) % ny) * nx; for (let x = 0; x < S; x++, q++) { const a = A[x], p0 = g[r0 + I[x]], p1 = g[r1 + I[x]], m0 = p0 + (g[r0 + J[x]] - p0) * a, m1 = p1 + (g[r1 + J[x]] - p1) * a; o[q] += (m0 + (m1 - m0) * b) * w; } }
+    }
+    for (let q = 0; q < o.length; q++) o[q] /= t; return o;
+  };
+  const R = plane([[4, 4, 1], [9, 9, 0.6], [23, 23, 0.35]]), G = plane([[5, 5, 1], [11, 11, 0.55], [26, 26, 0.3], [64, 64, 0.16]]), B = plane([[64, 64, 1], [128, 128, 1]]), A = plane([[40, 3, 1], [96, 5, 0.8], [12, 2, 0.8]]);
   const K = (v, k) => Math.max(0, Math.min(255, Math.round(((v - 0.5) * k + 0.5) * 255)));
-  for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) { d[i] = K(R(x, y), 2); d[i + 1] = K(G(x, y), 2); d[i + 2] = K(B(x, y), 1.6); d[i + 3] = K(A(x, y), 2); }
+  for (let q = 0, i = 0; q < S * S; q++, i += 4) { d[i] = K(R[q], 2); d[i + 1] = K(G[q], 2); d[i + 2] = K(B[q], 1.6); d[i + 3] = K(A[q], 2); }
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 

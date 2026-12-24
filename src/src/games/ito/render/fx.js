@@ -143,10 +143,10 @@ export function createFx(scene, sim, opts = {}) {
   // ---------- paper bits: bursts at knots, landings, finishes ----------
   const PN = 220, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 4), pv0 = Array.from({ length: PN }, () => ({ x: 0, y: 0, z: 0, l: 0, m: 1, g: 9, d: 2 }));
   const pGeo = keep(new THREE.BufferGeometry()); pGeo.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pGeo.setAttribute('aC', new THREE.BufferAttribute(pc, 4));
-  const bits = new THREE.Points(pGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay(), vertexShader: 'uniform vec2 uRes; attribute vec4 aC; varying vec4 vC; void main() { vC = aC; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aC.a <= 0.0 ? 0.0 : clamp(0.26 * uRes.y / -mv.z, 2.0, 26.0) * (0.4 + 0.6 * aC.a); }', fragmentShader: 'varying vec4 vC; void main() { vec2 q = gl_PointCoord - 0.5; if (abs(q.x) + abs(q.y) > 0.5) discard; gl_FragColor = vec4(vC.rgb, min(1.0, vC.a * 3.0)); }' })));
+  const bits = new THREE.Points(pGeo, keep(new THREE.ShaderMaterial({ uniforms: { ...shared }, ...overlay(), vertexShader: 'uniform vec2 uRes; attribute vec4 aC; varying vec4 vC; varying float vA; void main() { vC = aC; vA = float(gl_VertexID) * 1.7 + (1.0 - aC.a) * 5.0; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aC.a <= 0.0 ? 0.0 : clamp(0.15 * uRes.y / -mv.z, 1.5, 11.0) * (0.4 + 0.6 * aC.a); }', fragmentShader: 'varying vec4 vC; varying float vA; void main() { vec2 q = gl_PointCoord - 0.5; float s = sin(vA), c = cos(vA); q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); if (abs(q.x) > 0.42 || abs(q.y) > 0.06 + 0.16 * abs(sin(vA * 2.3))) discard; gl_FragColor = vec4(vC.rgb, min(1.0, vC.a * 3.0)); }' })));
   bits.frustumCulled = false; group.add(bits);
   let bi = 0;
-  const HUES = { knot: ['#ff3a4e', '#ffb14a', '#fff6e0'], dust: ['#efe6f2', '#cfc4da'], win: ['#ff3a4e', '#ffd93a', '#18d7ff', '#fff6e0', '#ff8fb0', '#58d29a'], crack: ['#bdf3ff', '#ffffff'], soup: ['#ffb14a', '#ff8f5a'] };
+  const HUES = { knot: ['#ff3a4e', '#ff8a5c', '#f4e6d0'], dust: ['#efe6f2', '#cfc4da'], win: ['#e8304a', '#e9c27a', '#efe6d6', '#c2404f', '#f0d9b0'], crack: ['#bdf3ff', '#ffffff'], soup: ['#ffb14a', '#ff8f5a'] };
   for (const k in HUES) HUES[k] = HUES[k].map(hex);
   function burst(kind, x, y, z, n, sp, vx = 0, vy = 0, vz = 0) {
     const H = HUES[kind]; if (reduced) n = Math.ceil(n / 3);
