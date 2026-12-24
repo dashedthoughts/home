@@ -22,7 +22,7 @@ export default function Cabinets({ compact = false, first = false }) {
               src={`media/arcade/${g.id}-960.webp`} srcSet={`media/arcade/${g.id}-480.webp 480w, media/arcade/${g.id}-960.webp 960w`}
               sizes={i === 0 && !compact ? '(max-height: 500px) and (orientation: landscape) 34vw, (max-width: 1000px) 100vw, 600px' : `(max-width: 560px) ${first ? 50 : 100}vw, (max-width: 1000px) 50vw, 300px`}
               width={960} height={540} alt="" decoding="async" {...(first && i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })}
-              onError={(e) => { e.currentTarget.hidden = true; }} />
+              onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             </picture>
             <span className="cab__no">{String(i + 1).padStart(2, '0')}</span>
           </span>
