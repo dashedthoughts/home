@@ -120,7 +120,8 @@ export class Audio {
     o.start(t); o2.start(t); lfo.start(t); n.start(t, Math.random()); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05); n.stop(t + dur + 0.05);
   }
   // Karplus-Strong koto pluck (buffers cached per pitch)
-  pluck(freq, when, amp = 0.16, bus) {
+  // a plucked string is worked out sample by sample, once a note
+  string(freq) {
     const c = this.ctx, key = Math.round(freq);
     let buf = this.ks.get(key);
     if (!buf) {
@@ -129,6 +130,15 @@ export class Audio {
       let idx = 0; for (let i = 0; i < len; i++) { const a = ring[idx], b = ring[(idx + 1) % N]; const v = 0.4985 * (a + b); ring[idx] = v; d[i] = a; idx = (idx + 1) % N; }
       this.ks.set(key, buf);
     }
+    return buf;
+  }
+  // every string of this chapter's score is made ready on the walk, one at a time, so none is worked out in the middle of a fight
+  tune(key, dt) {
+    if (this.tuneFor !== key) { this.tuneFor = key; const F = new Set(); for (const st of Object.values(SCORE[key] || {})) for (const k of ['pluck', 'bass']) for (const bar of st[k] || []) for (const e of bar) F.add(freq(e[1])); this.strings = [...F].filter((f) => !this.ks.has(Math.round(f))); this.tuneT = 0.5; }
+    if (this.strings.length && (this.tuneT -= dt) <= 0) { this.tuneT = 0.12; this.string(this.strings.pop()); }
+  }
+  pluck(freq, when, amp = 0.16, bus) {
+    const c = this.ctx, buf = this.string(freq);
     const s = c.createBufferSource(); s.buffer = buf; const g = c.createGain(); g.gain.value = amp; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200;
     s.connect(f); f.connect(g); g.connect(bus || this.music); g.connect(this.verb); s.start(when);
   }
@@ -252,7 +262,7 @@ export class Audio {
     this.w2.gn.gain.setTargetAtTime((0.004 + gust * 0.018 + Math.max(0, w - 0.6) * 0.012) * this.duck, t, 0.3); this.w2.b.frequency.setTargetAtTime(1500 + w * 900 + Math.sin(this.t * 0.7) * 200, t, 0.5);
     this.music.gain.setTargetAtTime(this.vol.music * 0.8, t, 0.3);
     // the score: one theme, the chapter's arrangement, the state of the game; ducked under narration
-    this.scoreTick(CHAPTERS[s.ch].key, screen === 'title' ? 'calm' : this.musicState(s), 0.3);
+    this.tune(CHAPTERS[s.ch].key, dt); this.scoreTick(CHAPTERS[s.ch].key, screen === 'title' ? 'calm' : this.musicState(s), 0.3);
     const duck = this.duckT > 0 ? (this.scene || s.phase === 'narr' || s.phase === 'ending' ? 0.3 : 0.65) : 1; if (this.duckT > 0) this.duckT -= dt;
     this.duckG.gain.setTargetAtTime(duck, t, 0.08);
     // that night has a sound of its own: the roof burning, near or far, and the odd beam letting go

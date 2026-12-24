@@ -11,6 +11,8 @@ function brush(g, P, W, col) { const n = P.length, D = 6, Q = [], w = []; for (l
 const blob = (g, P, col) => { g.fillStyle = col; g.beginPath(); const n = P.length; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; i ? g.quadraticCurveTo(a[0], a[1], m[0], m[1]) : g.moveTo(m[0], m[1]); } g.quadraticCurveTo(P[0][0], P[0][1], (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2); g.fill(); };
 
 const MARKS = {
+  suzu: (g) => { g.fillStyle = '#5a2a38'; g.beginPath(); g.arc(-0.2, -0.45, 0.018, 0, 7); g.fill(); },
+  sayo: (g) => { for (const m of [-1, 1]) brush(g, [[0.5 * m, 0.0], [0.6 * m, 0.055], [0.7 * m, 0.13]], [0.05, 0.036, 0.003], '#b8344c'); },
   ganji: (g, line) => { for (const m of [-1, 1]) { brush(g, [[0.2 * m, -0.2], [0.33 * m, -0.215], [0.45 * m, -0.17]], [0.003, 0.014, 0.003], line); brush(g, [[0.13 * m, -0.27], [0.24 * m, -0.34], [0.3 * m, -0.45]], [0.003, 0.018, 0.004], line); brush(g, [[0.6 * m, 0.08], [0.68 * m, 0.12]], [0.012, 0.003], line); brush(g, [[0.6 * m, 0.0], [0.69 * m, 0.0]], [0.012, 0.003], line); } brush(g, [[-0.24, 0.45], [0, 0.47], [0.26, 0.44]], [0.003, 0.013, 0.003], line); brush(g, [[-0.18, 0.55], [0.04, 0.565], [0.2, 0.55]], [0.003, 0.012, 0.003], line);
     for (const m of [-1, 1]) { g.fillStyle = 'rgba(226,120,40,0.34)'; g.beginPath(); g.ellipse(0.33 * m, -0.02, 0.235, 0.215, 0, 0, 7); g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(255,226,180,0.5)'; g.beginPath(); g.moveTo(0.33 * m - 0.2, 0.2); g.lineTo(0.33 * m - 0.08, 0.2); g.lineTo(0.33 * m - 0.22, -0.12); g.lineTo(0.33 * m - 0.3, -0.12); g.fill(); g.restore(); } brush(g, [[-0.62, -0.02], [-0.55, -0.2], [-0.5, -0.34]], [0.004, 0.02, 0.004], '#8a4a40'); },
 };
