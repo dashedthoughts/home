@@ -541,7 +541,7 @@
 .rl-end__map { max-height: 150px; width: auto; align-self: flex-start; }
 @media (max-height: 520px) {
   .rl-lead { top: 8px; width: min(330px, 40vw); padding: 7px 12px 8px; gap: 5px 10px; } .rl-lead b { font-size: 1.15rem; } .rl-lead span { font-size: .92rem; } .rl-lead.near span { font-size: 1.05rem; }
-  .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: 72px; } .rl--duel-line .rl-toast, .rl--duel-race .rl-toast, .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: 126px; }
+  .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: 88px; } .rl--duel-line .rl-toast, .rl--duel-race .rl-toast, .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: 142px; }
   .rl-duel { top: 60px; width: 292px; grid-template-columns: 62px 1fr; gap: 8px 12px; padding: 10px 10px 10px 14px; } .rl-duel .rl-map { max-height: 84px; } .rl-duel__txt { gap: 4px; } .rl-duel h2 { font-size: 1.3rem; } .rl-duel h2 small { display: inline; margin-left: 8px; font-size: .88rem; }
   .rl-duel p b { font-size: 1rem; } .rl-duel p span, .rl-duel .rl-duel__win { font-size: .88rem; } .rl-duel dl div { font-size: .95rem; line-height: 1.1; } .rl-duel .rl-btn { min-height: 46px; font-size: 1.02rem; } .rl-duel__beaten i { width: 9px; height: 9px; }
   .rl-pause__map { width: 34vw; } .rl-pause__map .rl-map { max-height: 62vh; } .rl-pause__map p { margin: 0 0 8px; } .rl-pause__map b { font-size: 1.1rem; }
