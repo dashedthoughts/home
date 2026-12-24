@@ -18,8 +18,8 @@ const PoliceHud = forwardRef(function PoliceHud({ touch }, ref) {
       const K = p.house && p.house.chase ? p.house : null, heat = K && !p.heat ? (K.phase === 'held' ? K.heat * Math.min(1, Math.max(0, 1.25 - K.t / 2.8)) : 0) : p.heat, live = heat > 0.02 && !t.over && !t.done; cls('box', 'show', live); cls('rear', 'calm', !!p.calm);
       if (live) {
         for (let i = 0; i < 5; i++) { cls(`h${i}`, 'on', i < Math.floor(heat)); sty(`h${i}`, i === Math.floor(heat) ? (K && !p.heat ? heat % 1 : p.heatBar).toFixed(2) : '0'); }
-        put('bounty', money(K && !p.heat ? K.bounty : p.bounty)); const lost = !p.seen && !K; cls('box', 'lost', lost); sty('cool', lost ? p.cooldown.toFixed(3) : '0');
-        put('word', K && !p.heat ? W.banked : lost ? (p.hiding ? W.hidden : W.cooling) : p.flat > 0.3 ? W.flat : W.bounty);
+        put('bounty', money(K && !p.heat ? K.bounty : p.bounty)); const lost = !p.seen && !K; cls('box', 'lost', lost); const flat = !lost && !(K && !p.heat) && p.flat > 0.3; cls('box', 'flat', flat); /* the words stand alone: beside the bounty they read as four thousand tyres */ sty('cool', lost ? p.cooldown.toFixed(3) : '0');
+        put('word', K && !p.heat ? W.banked : lost ? (p.hiding ? W.hidden : W.cooling) : flat ? W.flat : W.bounty);
       }
       // the nearest door that could end it: how far, which side, and what keeps it shut
       const G = live && !K && p.heat && p.den && !(p.closure && p.closure.near) ? p.den : null; cls('den', 'show', !!G); if (G) { cls('den', 'shut', !G.open); put('denT', cap(G.name)); put('denS', (G.why === 'seen' && G.dist < 400 ? W.safeShake : G.why === 'used' ? W.safeWait.replace('{t}', mins(G.wait)) : W.safeWay[G.side + 1].replace('{n}', Math.round(G.dist / 10) * 10))); if (w.denSide !== G.side) { w.denSide = G.side; e.den.dataset.side = G.side; } }

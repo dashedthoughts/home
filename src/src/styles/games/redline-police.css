@@ -15,6 +15,7 @@
 .rl-heat.lost i { display: block; }
 .rl-heat.lost b { display: none; }
 .rl-heat.lost span { color: #a9defc; opacity: 1; font-size: 1.1rem; }
+.rl-heat.flat > p b { display: none; } .rl-heat.flat > p span { color: #ff8b84; opacity: 1; font-size: 1.1rem; }
 .rl-heat.lost li.on::after { opacity: .45; }
 
 .rl-call { position: absolute; left: var(--g); top: calc(var(--g) + 156px); width: min(290px, 30vw); padding: 8px 12px 9px; background: rgba(8, 9, 14, .74); opacity: 0; transition: opacity 120ms ease-out; }
