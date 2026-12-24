@@ -209,7 +209,7 @@ export default function Shell() {
 
   const say = useCallback((text, sub = '', tone = '', ms = 1900) => { clearTimeout(toastT.current); setToast({ text, sub, tone, k: Date.now() + Math.random() }); toastT.current = setTimeout(() => setToast(null), ms); }, []);
 
-  const tilt = useTilt({ touch, want: !!cfg.tilt, driving: phase === 'race' && !paused && !panel && !final && !nab, input, onWant: (v) => update({ tilt: v }), onFail: (line) => { if (!live.current.paused) say(line, '', '', 3600); /* the pause menu has it under the switch */ } });
+  const tilt = useTilt({ touch, want: !!cfg.tilt, driving: phase === 'race' && !paused && !panel && !final && !nab, input, onWant: (v) => update({ tilt: v }), onFail: (line) => say(line, '', '', 3600) });
 
   // ---------------------------------------------------------------- the end of a run: what happened, what is new
   const settle = useCallback((e) => {

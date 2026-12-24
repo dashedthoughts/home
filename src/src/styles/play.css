@@ -178,7 +178,8 @@
 .rl-touch__zone .rl-stick[style] { margin-top: -106px; }
 .rl-stick i { position: absolute; left: 48px; top: 4px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, .7); }
 /* the phone is the wheel: how far it is turned, a thin line that fills from its middle */
-.rl-lean { --v: 0; position: absolute; left: calc(var(--g) + 4px); bottom: calc(var(--g) + 14px); width: 160px; height: 6px; border-radius: 3px; background: rgba(8, 9, 14, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); overflow: hidden; pointer-events: none; }
+.rl--touch .game-canvas { touch-action: none; } /* without the stick's place the thumbs rest on the picture: no zoom */
+.rl-lean { --v: 0; position: absolute; left: max(calc(var(--g) + 4px), env(safe-area-inset-left, 0px)); bottom: max(calc(var(--g) + 14px), calc(env(safe-area-inset-bottom, 0px) + 10px)); width: 160px; height: 6px; border-radius: 3px; background: rgba(8, 9, 14, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); overflow: hidden; pointer-events: none; }
 .rl-lean i { position: absolute; inset: 0 0 0 50%; background: #f3f1ea; transform-origin: 0 50%; transform: scaleX(var(--v)); }
 .rl-lean::after { content: ''; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--signal); }
 @media (max-aspect-ratio: 9/10) { .rl-lean { left: 50%; bottom: 200px; margin-left: -80px; } }

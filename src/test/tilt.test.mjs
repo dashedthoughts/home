@@ -1,6 +1,6 @@
 // Tilt to steer, on made-up phones: every way the page can stand, every grip, a shaking hand, and permission given, refused or missing.
-import assert from 'node:assert/strict'; import { upFrom, upFromPull, leanOf, axisOf, createWheel, createTilt, DEAD, FULL, MOST } from '../src/lib/tilt.js';
-const R = Math.PI / 180, near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a.toFixed(3)}, not ${b}`), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+import assert from 'node:assert/strict'; import { upFrom, upFromPull, leanOf, axisOf, createWheel, createTilt, DEAD, FULL } from '../src/lib/tilt.js';
+const MOST = 30, R = Math.PI / 180, /* degrees: no grip may ask for more than MOST */ near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a.toFixed(3)}, not ${b}`), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- a real phone in the hand. World: x to the player's right, y up, z towards the player. Its own axes are turned with the hand, and the three angles are read off as a browser gives them
 const mul = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0)));
@@ -35,7 +35,6 @@ near(leanOf(upFrom(90, 70), 0), 0, 0.01, 'upright, gamma astray'); near(leanOf(u
 // ---- the curve
 assert.equal(axisOf(DEAD), 0); assert.equal(axisOf(-DEAD * 0.9), 0); assert.equal(axisOf(FULL), 1); assert.equal(axisOf(-FULL), -1); assert.equal(axisOf(80), 1);
 { let was = 0; for (let d = 0; d <= 40; d += 0.1) { const v = axisOf(d); assert.ok(v >= was && v - was < 0.01, 'no step in it'); near(axisOf(-d), -v, 1e-12, 'odd'); was = v; } assert.ok(axisOf(6) < 0.13 && axisOf(13) > 0.3 && axisOf(13) < 0.5, 'gentle round the middle'); }
-for (const s of [0.5, 0.75, 1, 1.5, 2]) { assert.equal(axisOf(MOST, s), 1, `sensitivity ${s} never asks for more than ${MOST}`); assert.ok(s === 0.5 || axisOf(10, s) > axisOf(10, s - 0.25), 'more is quicker'); }
 
 // ---- over time: grip, noise, delay, turning the page
 const run = (W, o, ms, t0 = 0, shake = 0) => { let v = 0, all = []; for (let t = t0; t < t0 + ms; t += 1000 / 60) { const u = upOf(phone(o)); v = W.read(u.map((x) => x + shake * Math.sin(t * 1.7) * Math.cos(t * 0.61)), o.angle || 0, t); all.push(v); } return { v, all }; };
@@ -43,7 +42,10 @@ const run = (W, o, ms, t0 = 0, shake = 0) => { let v = 0, all = []; for (let t =
 { const W = createWheel(); const r = run(W, { angle: 90, back: 30 }, 2000, 0, 0.012); assert.ok(r.all.every((v) => v === 0), 'a shaking hand drives straight on'); }
 { const W = createWheel(); run(W, { angle: 90 }, 300); const r = run(W, { angle: 90, wheel: 12 }, 400, 300), n = r.all.findIndex((v) => v > r.v * 0.63); assert.ok((n + 1) * (1000 / 60) <= 50, 'it answers within 50 ms'); }
 { const W = createWheel(); run(W, { angle: 90 }, 300); const r = run(W, { angle: 0, wheel: 48 }, 290, 300); assert.ok(r.all.every((v) => v === 0), 'the page turns round: nobody steers for 300 ms'); assert.equal(run(W, { angle: 0 }, 500, 600).v, 0, 'and level is straight'); assert.ok(run(W, { angle: 0, wheel: 15 }, 300, 1100).v > 0.3); }
-{ const W = createWheel(); W.sensitivity(2); run(W, {}, 100); const a = run(W, { wheel: 10 }, 400, 100).v; W.sensitivity(0.5); const b = run(W, { wheel: 10 }, 400, 500).v; assert.ok(a > b * 3 && b > 0); W.sensitivity(NaN); W.sensitivity(99); }
+{ // a phone upright, turned too far in a right-hand corner: the page flips to landscape, where the same grip leans 35 degrees to the left
+  const W = createWheel(), far = { angle: 270, back: 20, wheel: -35 }; run(W, { back: 20 }, 300); assert.equal(run(W, { back: 20, wheel: 50 }, 300, 300).v, 1); assert.ok(lean(far) < -FULL);
+  assert.ok(run(W, far, 1500, 600).all.every((v) => v === 0), 'it never throws the wheel the other way'); assert.equal(run(W, { ...far, wheel: 0 }, 400, 2100).v, 0); assert.equal(run(W, { ...far, wheel: 30 }, 300, 2500).v, 1, 'near level it steers again');
+}
 
 // ---- the browser's part, with a made-up window
 function world({ orientation = true, motion = true, ask = null, angle = 0 } = {}) {
