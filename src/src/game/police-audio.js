@@ -23,7 +23,7 @@ export function createPoliceAudio(bus) {
     n.horns.forEach((h, i) => {
       const u = units[i]; if (!u) { set(h.g.gain, 0, 0.15); return; } const [lo, hi, rate, how] = SONG[u.role] || SONG.patrol; if (h.id !== u.id) { h.id = u.id; h.ph = (u.id * 0.37) % 1; }
       h.ph = (h.ph + dt * rate) % 1; const w = how === 'step' ? (h.ph < 0.5 ? 0 : 1) : h.ph < 0.62 ? h.ph / 0.62 : 1 - (h.ph - 0.62) / 0.38, f = lo + (hi - lo) * w, bend = C / (C - clamp(u.rate, -90, 90)); // Doppler: a car coming at you sings sharp, and drops as it goes by
-      set(h.o.frequency, f * bend, 0.02); set(h.o2.frequency, f * bend * 1.006, 0.02); set(h.g.gain, 0.085 * (i ? 0.7 : 1) / (1 + (u.dist / 24) ** 1.5) * (tunnel ? 1.35 : 1), 0.06); set(h.lp.frequency, clamp(5200 - u.dist * 26, 650, 5200)); h.p.set(clamp(u.side, -0.85, 0.85));
+      set(h.o.frequency, f * bend, 0.02); set(h.o2.frequency, f * bend * 1.006, 0.02); set(h.g.gain, 0.16 * (i ? 0.7 : 1) / (1 + (u.dist / 34) ** 1.4) * (tunnel ? 1.35 : 1), 0.06); set(h.lp.frequency, clamp(5200 - u.dist * 26, 650, 5200)); h.p.set(clamp(u.side, -0.85, 0.85));
     });
     if (heli) { set(n.heli.g.gain, 0.34 / (1 + (heli.dist / 60) ** 2) * (tunnel ? 0.25 : 1), 0.2); n.heli.p.set(clamp(heli.side, -0.7, 0.7)); } else set(n.heli.g.gain, 0, 0.4);
   }
