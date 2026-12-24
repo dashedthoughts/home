@@ -610,6 +610,7 @@ export default function NeonKumite({ onExit }) {
             {screen === 'ending' && <button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => openMode('arcade')}>Play again</button>}
             <button type="button" className="nk-btn" onClick={() => openMode(mode)}>Character select</button>
             <button type="button" className="nk-btn nk-btn--ghost" data-back onClick={backToTitle}>Main menu</button>
+            <button type="button" className="nk-btn nk-btn--ghost" onClick={onExit}>Back to the arcade</button>
           </nav>
         </div>
       )}
