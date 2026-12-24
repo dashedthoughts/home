@@ -5,24 +5,25 @@
 import { THREE, Parts, S, mat4, clamp, mix } from './kit.js';
 import { hand } from './hands.js';
 
+const WRIST = [[0, 0.9, 0.935], [0.034, 0.867, 0.958]]; // for the gear lever and for the handbrake: over which part of the way the wrist turns, how wide the hand opens
 const V = (a) => new THREE.Vector3(...a), ONE = V([1, 1, 1]), X1 = V([1, 0, 0]), Z1 = V([0, 0, 1]);
-const REACH = { 10: 0.1, 20: 0.13, 21: 0.12, 12: 0.12, 1: 0.14, 2: 0.17 }; // seconds from a to b: key = b * 10 + a. 0 wheel, 1 gear lever, 2 handbrake
+const REACH = { 10: 0.13, 20: 0.16, 21: 0.13, 12: 0.13, 1: 0.16, 2: 0.2 }; // seconds from a to b: key = b * 10 + a. 0 wheel, 1 gear lever, 2 handbrake
 const THROW = 0.062, REST = 0.018, OPEN = [0, 0.3, 0.6, 0.9]; // how open the drawn hands are
-const ease = (t) => t * t * (3 - 2 * t), glide = (t) => t * t * t * (10 + t * (6 * t - 15));
+const ease = (t) => t * t * (3 - 2 * t), OP = 0.21, LAG = 0.043; // the hand opens and closes in the first and last fifth of its way, and stands still for the very start and end of that
 
 /** lever, brake = { parts, at: pivot, lean, swing: radians, hold: height of the hand, pin: height of the rod's pin, rod: Parts from the pin along -z, to: where the rod runs }.
  *  R, r, grip = the wheel as hands() had it */
-export function works({ eye, R, r, grip, lever, brake, elbow, arm }) {
+export function works({ eye, R, r, grip, lever, brake, elbow, arm, off = [0.004, -0.014, 0.12], offB = [-0.043, -0.015, 0.14] }) { // off, offB = how the hand comes away from the rim on its way to the one and to the other
   const all = new Parts(eye), bits = [], add = (list) => { const b = { from: all.c, n: list[0].c, src: list.map((o) => [Float32Array.from(o.p), Float32Array.from(o.n)]), M: new THREE.Matrix4(), dirty: true }; all.join(list[0], new THREE.Matrix4()); bits.push(b); return b; };
   const L = add([lever.parts]), LR = add([lever.rod]), H = add([brake.parts]), HR = add([brake.rod]);
   const flip = new THREE.Matrix4().makeScale(-1, 1, 1), G = add(OPEN.map((o) => new Parts().join(hand(new Parts(), new THREE.Matrix4(), r, o), flip)));
   const sl = new Parts(); sl.tube([[0, 0, 0, 0.78, 0.78], [0, 0, 0.15, 0.98, 0.98], [0, 0, 0.5, 1.12, 1.1], [0, 0, 1, 1.5, 1.45]], S.SLEEVE, 10, 14); const A = add([sl]);
   // where a hand can be: a place and a turn, and the way in and out of it, so that no finger goes through what it holds
   const spot = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), way: new THREE.Vector3() }), spots = [spot(), spot(), spot()], loose = spot(), now = spot();
-  const onRim = mat4(-Math.cos(grip) * R, Math.sin(grip) * R, 0, 0, 0, -grip), m = new THREE.Matrix4(), s = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), e = new THREE.Euler();
+  const onRim = mat4(-Math.cos(grip) * R, Math.sin(grip) * R, 0, 0, 0, -grip), m = new THREE.Matrix4(), s = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), e = new THREE.Euler(), far = new Float32Array(15);
   const st = { at: 0, from: 0, u: 1, open: 0, open0: 0, queue: [], age: 0, thr: null, lev: 0, levV: 0, pull: 0, pullV: 0, tug: 0, held: false, ready: 0, gear: null, wrist: new THREE.Vector3() };
 
-  const swing = (o, x) => m.makeRotationFromEuler(e.set(o.lean + x * o.swing, 0, 0)).setPosition(...o.at).clone();
+  let top = 1; const swing = (o, x) => m.makeRotationFromEuler(e.set(o.lean + x * o.swing, 0, 0)).setPosition(...o.at).clone();
   const place = () => {
     L.next = swing(lever, st.lev); H.next = swing(brake, st.pull);
     for (const [o, bit, rod, sp] of [[lever, L, LR, spots[1]], [brake, H, HR, spots[2]]]) {
@@ -30,10 +31,11 @@ export function works({ eye, R, r, grip, lever, brake, elbow, arm }) {
       sp.p.set(0, o.hold, 0).applyMatrix4(bit.next); sp.q.setFromRotationMatrix(bit.next).multiply(new THREE.Quaternion().setFromAxisAngle(V([0, 1, 0]), o.yaw)); sp.way.set(...o.way).applyQuaternion(sp.q);
     }
   };
-  const rim = (W) => { m.multiplyMatrices(W, onRim).decompose(spots[0].p, spots[0].q, s); spots[0].way.set(-0.03, 0, 0.17).applyQuaternion(spots[0].q); };
+  const rim = (W) => { m.multiplyMatrices(W, onRim).decompose(spots[0].p, spots[0].q, s); spots[0].way.set(...(st.at === 2 || st.from === 2 ? offB : off)).applyQuaternion(spots[0].q); };
   const go = (to) => { if (to === st.at) return; if (st.u < 1) { loose.p.copy(now.p); loose.q.copy(now.q); loose.way.set(0, 0, 0); st.from = -1; } else st.from = st.at; st.open0 = st.open; st.T = REACH[to * 10 + st.at] || 0.12; st.at = to; st.u = 0; };
 
   /** W = the wheel as it stands. d = { gear, hand, eager } */
+  st.shown = (g) => { const k = (g === 'R' ? 0 : g) - st.queue.reduce((a, b) => a + b, 0) - (st.thr && st.thr.t < THROW ? st.thr.k : 0); return st.gear == null || !(st.queue.length || st.thr) ? g : k < 1 ? 'R' : k; }; // what a dash may show: the gear the lever has reached, not the one it is on its way to
   function step(W, d, dt) {
     const h = Math.min(dt, 0.05), g = d.gear === 'R' ? 0 : d.gear;
     if (st.gear == null || Math.abs(g - st.gear) > 2) { st.gear = g; st.queue.length = 0; } // set down on the road in some other gear: nothing to do with a lever
@@ -53,10 +55,13 @@ export function works({ eye, R, r, grip, lever, brake, elbow, arm }) {
     }
     rim(W); place();
     // the hand: out along the way of the place it leaves, in along the way of the place it takes
-    const to = spots[st.at], fr = st.from < 0 ? loose : spots[st.from], u = glide(st.u), v = 1 - u;
+    const to = spots[st.at], fr = st.from < 0 ? loose : spots[st.from], u = ease(clamp((st.u - LAG) / (1 - 2 * LAG), 0, 1));
     if (st.u >= 1) { now.p.copy(to.p); now.q.copy(to.q); st.open = 0; } else {
-      now.p.copy(fr.p).multiplyScalar(v * v * v).addScaledVector(a.copy(fr.p).add(fr.way), 3 * v * v * u).addScaledVector(a.copy(to.p).add(to.way), 3 * v * u * u).addScaledVector(to.p, u * u * u); now.q.copy(fr.q).slerp(to.q, ease(st.u));
-      const o = clamp(st.u / 0.2, 0, 1), c = clamp((st.u - 0.8) / 0.2, 0, 1); st.open = mix(mix(st.open0, 1, ease(o)), 0, ease(c)); }
+      // even along its way: the curve is walked by its length, so the hand swings over in one go and never whips
+      a.copy(fr.p).add(fr.way); b.copy(to.p).add(to.way); const pt = (o, t) => { const w = 1 - t; return o.copy(fr.p).multiplyScalar(w * w * w).addScaledVector(a, 3 * w * w * t).addScaledVector(b, 3 * w * t * t).addScaledVector(to.p, t * t * t); };
+      let L_ = 0; far[0] = 0; pt(s, 0); for (let i = 1; i < far.length; i++) { pt(now.p, i / (far.length - 1)); L_ += now.p.distanceTo(s); far[i] = L_; s.copy(now.p); } let i = 1; while (i < far.length - 1 && far[i] < u * L_) i++; pt(now.p, (i - 1 + (u * L_ - far[i - 1]) / (far[i] - far[i - 1] || 1)) / (far.length - 1));
+      const tk = WRIST[st.at === 2 || st.from === 2 ? 1 : 0], back = st.at === 0, x = back ? 1 - u : u, y = ease(clamp((x - tk[0]) / (tk[1] - tk[0]), 0, 1)); now.q.copy(fr.q).slerp(to.q, back ? 1 - y : y); top = tk[2];
+      const o = clamp(st.u / OP, 0, 1), c = clamp((st.u - 1 + OP) / OP, 0, 1); st.open = mix(mix(st.open0, top, ease(o)), 0, ease(c)); }
     G.next = new THREE.Matrix4().compose(now.p, now.q, ONE); G.open = st.open;
     // the sleeve, from the cuff to an elbow that gives a little
     a.set(-0.08, -0.106, 0.094).applyMatrix4(G.next); st.wrist.copy(a); b.copy(elbow); b.x += clamp(a.x - b.x, -0.25, 0.25) * 0.35; b.y += (a.y - elbow.y) * 0.3; b.sub(a); const l = b.length(); A.next = new THREE.Matrix4().compose(a, new THREE.Quaternion().setFromUnitVectors(Z1, b.divideScalar(l)), s.set(arm, arm, l));

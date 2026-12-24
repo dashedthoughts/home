@@ -124,7 +124,7 @@ function* body(c) {
     const pt = (k, [r, s, d]) => { const a = ang(r, k), b = foot(k); return [mix(b, max(lip(k), b + 0.012), s) - d, WY + sin(a) * r, z + cos(a) * r]; }, edge = (k, r, up) => { const a = ang(r, k); return [skin(r, a) + up, WY + sin(a) * r, z + cos(a) * r]; };
     const G = A.map((k) => [...(hi ? [edge(k, FLANGE + 0.001, -0.002), edge(k, FLANGE, 0.007), edge(k, FLANGE - F * 0.5, 0.008)] : [edge(k, FLANGE, 0.004)]), ...T.map((t) => pt(k, t))]); half.push(...sheet(G, PAINT));
     if (hi) line([...A].map((k) => { const r = FLANGE + 0.004, a = ang(r, k); return [max(0.2, WY + sin(a) * r), z + cos(a) * r]; }), 0, 1, 0.0035); // the shadow under its edge
-    half.push(...sheet(A.map((k) => { const p = pt(k, T[T.length - 1]); return [p, [0.45, p[1], p[2]]]; }), RUBBER, [0, -1, 0])); // the well
+    half.push(...sheet(A.map((k) => { const p = pt(k, T[T.length - 1]); return [p, [0.45, p[1] - 0.07 * ss(0.8, 1, abs(k * 2 - 1)), p[2]]]; }), RUBBER, [0, -1, 0])); // the well, a little deeper inside than the lip
     for (const g of [G[0], G[G.length - 1]]) half.push(...sheet([g, g.map((p) => [min(p[0], 0.62), p[1], p[2]])], TRIM, [0, -1, 0])); // closed at both ends
     if (hi) m.mirrorX(() => { for (let k = 0; k < 13; k++) { const p = edge(mix(0.025, 0.975, k / 12), FLANGE - F * 0.5, 0.008), q = at(0, 1, p[1], p[2]) || [0, 0, 0, 1, 0, 0]; turn(m, p, [q[3], q[4], q[5]], [[0.0095, -0.002], [0.008, 0.003], [0.0005, 0.005]], METAL, 9); } });
   };

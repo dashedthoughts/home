@@ -36,7 +36,7 @@ function build(D) {
   { const M = mat4(-0.41, 0.222, -0.2, -P2 - 0.42), r = 0.054; m.turn(M, [[0.0001, 0], [r * 0.8, 0], [r, 0.012], [r, 0.36], [r * 0.93, 0.385], [r * 0.7, 0.405], [r * 0.36, 0.415], [0.019, 0.42], [0.019, 0.43]], ACCENT, { seg: 20, hard: 40 });
     m.turn(on(M, 0, 0, 0.43), [[0.0165, 0], [0.0165, 0.006], [0.0125, 0.008], [0.0125, 0.034], [0.009, 0.037], [0.0001, 0.037]], METAL, { seg: 14 }); m.turn(on(M, 0, 0, 0.452, P2), [[0.006, 0], [0.006, 0.02], [0.016, 0.022], [0.018, 0.027], [0.018, 0.033], [0.015, 0.036], [0.0001, 0.036]].map((q) => q), RED, { seg: 12 });
     for (const z of [0.1, 0.32]) { m.turn(on(M, 0, 0, z), [[r + 0.0005, -0.011], [r + 0.0032, -0.0105], [r + 0.0032, 0.0105], [r + 0.0005, 0.011]], SHEET, { seg: 20 }); m.box(-0.41 + r + 0.008, 0.222 + z * Math.cos(0.42), -0.2 - z * Math.sin(0.42), 0.014, 0.016, 0.014, METAL, { rx: -0.42 }); }
-    m.turn(on(M, 0, 0, 0.215), [[r + 0.0004, -0.045], [r + 0.001, -0.0445], [r + 0.001, 0.0445], [r + 0.0004, 0.045]], KNOB_OFF, { seg: 20 });
+    m.turn(on(M, 0, 0, 0.215), [[r + 0.0004, -0.045], [r + 0.001, -0.0445], [r + 0.001, 0.0445], [r + 0.0004, 0.045]], KNOB_OFF, { seg: 14 });
     pipe([[-0.41, 0.637, -0.375], [-0.365, 0.662, -0.4], [-0.29, 0.63, -0.45], [-0.17, 0.55, -0.5], [-0.12, 0.5, -0.52]], 0.0052, METAL, 10, 7); }
 
   // ---- the dials: a square hood, a flat face with a screw in each corner, everything at right angles
@@ -60,8 +60,9 @@ function build(D) {
   m.vent(mat4(0.655, 0.842, -0.3935, 0, -0.1), 0.115, 0.048, { n: 5, r: 0.003, lean: 0.3 });
   tape(mat4(0.625, 0.752, -0.3985, -0.05, 0, 0.5), 0.085, 0.02); tape(mat4(0.605, 0.746, -0.398, -0.05, 0, -0.35), 0.05, 0.02);
   const up = (s, t) => [s * mix(D.wb + 0.012, D.wt + 0.02, t), mix(by - 0.025, hy + 0.012, t), mix(bz + 0.02, hz + 0.02, t)];
-  [0.13, 0.31, 0.46].forEach((t, k) => { const p = up(1, t), r = 0.0255, e = new THREE.Vector3(...D.eye).sub(new THREE.Vector3(...p)).normalize(), M = mat4(p[0] - 0.021, p[1] + 0.002, p[2] + 0.012, -Math.asin(e.y), Math.atan2(e.x, e.z)); m.turn(M, [[0.0001, -0.032], [r * 0.7, -0.032], [r * 1.08, -0.02], [r * 1.12, 0.006], [r * 1.08, 0.0075], [r * 1.02, 0.0075], [r, 0.004], [r * 0.99, -0.001]], DARK, { seg: 24 }); m.face(M, disc(r, 24), GLOSS, { z: -0.001 }); panel(scr, on(M, 0, 0, -0.0004), r * 1.96, r * 1.96, area(640 + k * POD, 0, POD, POD), 0, r * 0.97);
-    if (k < 2) { const q = up(1, [0.31, 0.46][k]); pipe([[p[0] + 0.004, p[1] - 0.012, p[2] - 0.02], [mix(p[0], q[0], 0.5) + 0.006, mix(p[1], q[1], 0.5) - 0.012, mix(p[2], q[2], 0.5)], [q[0] + 0.002, q[1] - 0.012, q[2] - 0.02]], 0.003, RUBBER, 5, 6); } });
+  [0.13, 0.31, 0.46].forEach((t, k) => { const p = up(1, t), r = 0.0255, e = new THREE.Vector3(...D.eye).sub(new THREE.Vector3(...p)).normalize(), g = [p[0] - 0.07, p[1] + 0.002, p[2] + 0.04], M = mat4(...g, -Math.asin(e.y), Math.atan2(e.x, e.z)); m.sweep([[p[0] - 0.012, p[1], p[2] + 0.004, 1], [p[0] - 0.045, p[1] + 0.001, p[2] + 0.008, 1], [g[0] - e.x * 0.03, g[1] - e.y * 0.03, g[2] - e.z * 0.03, 1]], rrect(0.022, 0.0035, 0.001, 1), METAL, { n: 2, up: [0, 1, 0] }); m.box(p[0], p[1], p[2], 0.037, 0.024, 0.047, SHEET); // clear of the post, each on an arm from a clamp round it
+     m.turn(M, [[0.0001, -0.032], [r * 0.7, -0.032], [r * 1.08, -0.02], [r * 1.12, 0.006], [r * 1.08, 0.0075], [r * 1.02, 0.0075], [r, 0.004], [r * 0.99, -0.001]], DARK, { seg: 22 }); m.face(M, disc(r, 22), GLOSS, { z: -0.001 }); panel(scr, on(M, 0, 0, -0.0004), r * 1.96, r * 1.96, area(640 + k * POD, 0, POD, POD), 0, r * 0.97);
+    if (k < 2) { const q = up(1, [0.31, 0.46][k]), at = (o, y) => [o[0] - 0.062, o[1] + y, o[2] + 0.006]; pipe([at(p, 0.02), [mix(p[0], q[0], 0.5) - 0.05, mix(p[1], q[1], 0.5), mix(p[2], q[2], 0.5) - 0.004], at(q, -0.02)], 0.003, RUBBER, 5, 6); } });
 
   // ---- the tunnel: bare sheet, an alloy plate on it, and the two levers standing side by side on their towers. What moves is in works.js
   const T0 = 0.5, tun = (z) => fillet([[-0.135, 0.2], [-0.112, T0 - 0.03, 0.02], [-0.085, T0, 0.02], [0.105, T0, 0.02], [0.132, T0 - 0.03, 0.02], [0.155, 0.2]], 0.01, 3, false).map(([x, y]) => [x, y - 0.06 * ss(0.15, 0.7, z), z]); m.loft([-0.56, -0.3, 0.1, 0.3, 0.5, 0.9].map(tun), SHEET);
@@ -142,7 +143,7 @@ function build(D) {
   const grip = 0.2, onRim = (s) => mat4(s * Math.cos(grip) * R, Math.sin(grip) * R, 0, 0, 0, s * grip, s, 1, 1), wrists = [1, -1].map((s) => new THREE.Vector3(0.08, -0.106, 0.094).applyMatrix4(onRim(s))), elbows = [1, -1].map((s) => new THREE.Vector3(X + s * 0.29, 0.6, 0.3));
 
   hand(w, onRim(1), r); // the right hand is part of the wheel, it never lets go. The left one belongs to the levers as well
-  const W = works({ eye: D.eye, R, r, grip, elbow: elbows[1], arm: 0.046, lever: { parts: lever, rod: gearRod, at: LP, lean: 0.2, swing: 0.19, hold: 0.176, pin: 0.048, yaw: 0.6, way: [-0.14, 0, 0.22], to: RUN }, brake: { parts: brake, rod: pushRod, at: BP, lean: -0.06, swing: 0.34, hold: 0.182, pin: 0.034, yaw: 0.55, way: [-0.14, 0, 0.26], to: CYL } });
+  const W = works({ eye: D.eye, R, r, grip, elbow: elbows[1], arm: 0.046, lever: { parts: lever, rod: gearRod, at: LP, lean: 0.2, swing: 0.19, hold: 0.176, pin: 0.048, yaw: 0.927, way: [-0.13, -0.034, 0.165], to: RUN }, brake: { parts: brake, rod: pushRod, at: BP, lean: -0.06, swing: 0.34, hold: 0.182, pin: 0.034, yaw: 0.861, way: [-0.146, 0.007, 0.225], to: CYL } });
   W.home(new THREE.Matrix4().compose(new THREE.Vector3(...D.wheel), new THREE.Quaternion().setFromEuler(new THREE.Euler(-D.tilt, 0, 0)), new THREE.Vector3(1, 1, 1)));
 
   // ---- the charm: a small cloth pouch for luck on a red cord, a bell over it, two loose ends below
