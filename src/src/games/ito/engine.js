@@ -15,6 +15,7 @@ import { createFx } from './render/fx.js';
 import { createPost } from './render/post.js';
 import { skyMaterial, shared, setHour } from './render/materials.js';
 import { createAudio } from './audio.js';
+import { strong } from '../big.js';
 
 export const QUALITY = {
   low: { name: 'LOW', pixels: 0.42e6, dot: 5, hatch: 0, traffic: 0.5 },
@@ -67,10 +68,10 @@ export function createIto(canvas, opts = {}) {
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
   // ---------- resolution + governor ----------
-  let scale = 1, lagT = 0, fastT = 0, ema = 16;
+  let scale = 1, lagT = 0, fastT = 0, ema = 16; const rich = !isPhone() && strong(renderer.getContext());
   function pixelRatio() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    const fit = Math.sqrt(QUALITY[qName].pixels / (w * h));
+    const fit = Math.sqrt(QUALITY[qName].pixels * (rich && settings.quality === 'auto' ? 2.6 : 1) / (w * h));
     return Math.max(0.4, Math.min(window.devicePixelRatio || 1, 2, fit)) * scale;
   }
   let sized = false; // a new size empties the canvas, so it waits for the top of the next frame and is drawn over at once
