@@ -1,3 +1,33 @@
 # NEON KUMITE, art notes (newest on top)
 
-Work in progress. The style frames follow in the next push.
+READY 1db0e5a all four fighters redrawn. To look at, not to publish yet: too heavy before play, see Known
+
+READY 0d171a7 hits: smear, burst, impact drawings, knockout
+
+READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street with a real crowd. Suzu, Sayo, the alley and the roof are still the old drawings.
+
+## State, 24 December, evening
+**Done:** Rin and Ganji in the new look through a whole fight, second colours for mirror matches, the viaduct with crowd, train, city and wet street.
+**Done after that:** hits. A dry brush smear, a cut burst, a dark impact drawing on heavy blows, a pale ink one on the hardest and on the knockout (never more than once in two and a half seconds, none with reduced motion), a push through cloth and hair.
+**Done after that:** Suzu and Sayo sculpted, dressed and given stances with weight; second colours; the drone, the bolts and the fields round a body redrawn (hits.js). See style-4-suzu-sayo.webp.
+**Known:** the choosing screen fetches all four fighters, so 802 KB before play. Over the 600 limit. Being fixed next: do not publish before the line that says so.
+**Half done:** Ganji's coat still hangs a little stiff. The super cut-in is not looked at yet.
+**Not measured:** speed on a real phone. This machine has no graphics card. Our own script takes about 2 ms a frame here; the drawing itself needs a look on a phone.
+**For the places worker:** the viaduct was already painted when the split came. It lives in `place.js` (a painted stage is one entry in `PLACES`) and `bake/viaduct.js`. The changes to `stages.js` are small hooks. Please build the alley and the roof the same way, or tell me to: the set tools `set.js`, `props.js`, `trace.js` and `crowd.mjs` are ready for them.
+
+## The idea, with three style frames from the running game
+`style-1-rin-close.webp` standing, close · `style-3-hit.webp` the middle of a hit · `style-2-viaduct.webp` the place in play
+
+1. One light. The street is cold, the rooms under the tracks burn warm. Every painting and every fighter takes that light and no other.
+2. Fighters are sculpted in our own code with true anatomy, then drawn as cels: two flat tones with a crisp edge, one deeper fold, a line that swells in the shade and breaks in the light, a warm rim from the bars behind.
+3. Hair, coat and tail are simulated, so they follow through and settle. Faces are drawn and act.
+4. The stage is a set we build and light with its own lamps, then paint once. The wall, the train, the city and the street hang at their true depths.
+5. The street is wet: the wall stands in it upside down, only where the ground is wet.
+6. The crowd are six sculpted people in three poses, lit in the same set, dark enough to stay behind the fight.
+7. Hit boxes, timing, balance, controls and story are untouched. Only drawn poses changed: both stances now carry the weight in the hips.
+8. Cost: about 300 KB zipped for the two fighters, about 250 KB for the street. Other fighters and stages will load only when chosen.
+9. If WebGL or a file is missing, the old plain drawing steps in. On a very slow line it stands in after five seconds.
+10. Nothing is generated or downloaded. The tools are in `bake/`: `node bake.mjs rin`, `node crowd.mjs crowd.json`, `CROWD=crowd.json node paint.cjs viaduct`. Sculpting needs `meshoptimizer` (MIT) in a scratch folder, only at baking time.
+
+## Next
+Suzu and Sayo, the alley, the roof, hits and smears, portraits and title. Then rounds with a hard eye.

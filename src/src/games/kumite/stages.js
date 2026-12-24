@@ -1,14 +1,13 @@
 // NEON KUMITE · three Tokyo night stages, painted in code. Every sign is an invented shop or a plain word in correct Japanese.
 //   viaduct: brick arches under the Shimbashi tracks, bars inside the arches, a train going over.
-//   alley:   a lantern alley in the rain. The wet ground mirrors the neon.
+//   alley:   the underpass in the rain: one great arch with a road through it, cold, one small lamp. (Its old lantern alley is the fallback drawing.)
 //   roof:    a helipad above Hamamatsucho, the tower and the city all round.
 // Depth is one rule for everything: a thing with parallax k stands on the ground at depth k. k = 1 is the fighting line, 0.65 the back wall, 1.35 the near kerb.
 // Each layer is painted once into a canvas; only trains, people, steam, rain, lights and a few signs move.
-import { placeOf, paintBack, paintFloor } from './place.js';
-import { paintPerson } from './stages/crowd.js';
+import { placeOf, paintBack, paintFloor, paintPerson, PLACES } from './place.js';
 export const STAGES = {
-  viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.1, wind: 0.02 },
-  alley: { id: 'alley', name: 'RAIN ALLEY', jp: '雨の横丁', fact: '1:10 AM. It rains and the kitchens stay open.', key: [0.36, 0.93], rim: '#ff5cc8', rim2: '#ff5cc8', rimSide: -1, reflect: 0.3, wind: -0.03 },
+  viaduct: { id: 'viaduct', name: 'SHIMBASHI VIADUCT', jp: '新橋 高架下', fact: '12:40 AM. The last trains go over your head.', key: [0.45, 0.89], rim: '#ffb35c', rim2: '#ffb35c', rimSide: -1, reflect: 0.2, wind: 0.02, tone: 0.2, amb: [0.74, 0.84, 1.06], lit: [0.95, 0.94, 0.96] },
+  alley: { id: 'alley', name: 'THE UNDERPASS', jp: 'ガード下', fact: '1:10 AM. It rains. Nobody comes through.', key: [0.2, 0.98], rim: '#9fd8dc', rim2: '#9fd8dc', rimSide: 1, reflect: 0.3, wind: -0.03 },
   roof: { id: 'roof', name: 'HELIPAD ROOF', jp: '屋上ヘリポート', fact: '1:40 AM. Windy, and a long way down.', key: [0.55, 0.83], rim: '#8fdcff', rim2: '#8fdcff', rimSide: -1, reflect: 0.12, wind: -0.16 },
 };
 export const STAGE_IDS = ['viaduct', 'alley', 'roof'];
@@ -21,7 +20,7 @@ export const STAGE_IDS = ['viaduct', 'alley', 'roof'];
 //   pulse             a light that comes and goes (a train, a beacon); createStage keeps its present strength 0..1 in st.pulse
 export const LIGHT = {
   viaduct: { rim: '#ffb35c', rimDir: [-0.82, 0.57], rimW: 1.15, key: '#ffd9a0', keyDir: [-0.45, 0.89], keyAmt: 0.22, shade: '#3a2a6e', shadeAmt: 0.34, bounce: '#ff9a4a', bounceAmt: 0.16, haze: '#4a3a7a', pulse: { col: '#cfe8ff', dir: [0.2, 0.98], amt: 0.5 } },
-  alley: { rim: '#ff4fb8', rimDir: [0.78, 0.63], rimW: 1.3, key: '#ffc9e6', keyDir: [0.36, 0.93], keyAmt: 0.18, shade: '#123a4e', shadeAmt: 0.42, bounce: '#ff5cc8', bounceAmt: 0.28, haze: '#1c4a5c', pulse: { col: '#b8ff5a', dir: [-0.9, 0.44], amt: 0.35 } },
+  alley: { rim: '#9fd8dc', rimDir: [0.35, 0.94], rimW: 1.1, key: '#cfe9ea', keyDir: [0.2, 0.98], keyAmt: 0.12, shade: '#0c2230', shadeAmt: 0.5, bounce: '#5fa8b0', bounceAmt: 0.22, haze: '#1c4450', pulse: { col: '#ffb765', dir: [-0.9, 0.44], amt: 0.25 } },
   roof: { rim: '#8fdcff', rimDir: [-0.5, 0.87], rimW: 1.0, key: '#dff2ff', keyDir: [-0.55, 0.83], keyAmt: 0.14, shade: '#2a1638', shadeAmt: 0.46, bounce: '#ff8a3c', bounceAmt: 0.3, haze: '#5a2f4a', pulse: { col: '#ff2a2a', dir: [0.7, 0.71], amt: 0.45 } },
 };
 for (const id of STAGE_IDS) STAGES[id].light = LIGHT[id];
@@ -153,14 +152,10 @@ export function createStage(id, res = 1.6, o = {}) {
     st.ground = { far: '#7f84b4', near: '#343a68', line: 'rgba(255,255,255,0.4)' }; st.pools = [[340, '#ffd890', 0.45], [860, '#8fdcff', 0.3]]; st.pad = 1; st.heli = 1;
   }
   // people at the back edge. Each has three drawings: standing, arms up, clapping
-  const pr = Math.min(2.2, res) * WALL; const kinds = o.thumb ? 4 : 8; st.pk = [];
-  if (id === 'viaduct') { // people in the dark, the bar's light on their left edge and the cold of the arch behind them
-    const lit = { rim: '#ffb060', back: '#5fa8b0', warm: 'rgba(255,150,80,0.04)', cool: 'rgba(20,60,80,0.12)', dir: -1 };
-    for (let v = 0; v < kinds; v++) st.pk.push([0, 1, 2, 3].map((p) => spr(84, 184, pr, (g) => paintPerson(g, v, p, lit, cv, 84, 190, pr), 6)));
-    st.people = [[96, 0, 0.7], [134, 1, 0.685], [296, 3, 0.69], [326, 2, 0.7], [474, 5, 0.675], [842, 6, 0.68], [918, 4, 0.7], [1010, 7, 0.69]].slice(0, o.thumb ? 4 : 8).map(([x, v, k]) => ({ x, v: v % kinds, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k, flip: false, still: 1 }));
-  } else { for (let v = 0; v < kinds; v++) st.pk.push([0, 1, 2].map((p) => spr(76, 178, pr, (g) => { person(g, v + (id === 'alley' ? 3 : id === 'roof' ? 5 : 0), p); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA(id === 'roof' ? '#4a3f86' : '#5a2668', 0.42); g.fillRect(-40, -190, 80, 200); })));
-  const spots = id === 'roof' ? [180, 214, 505, 738, 985] : id === 'alley' ? [60, 236, 366, 574, 752, 1010, 1046] : [30, 70, 262, 452, 640, 826, 1000, 1080]; st.people = spots.map((x, i) => ({ x: MID + (x - MID) * 1.12 + R() * 14, v: i % kinds, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: WALL + 0.035 + (i % 3) * 0.02, flip: R() < 0.5 })); }
-  if (id === 'alley' && !o.thumb) { st.wk = [0, 1, 2, 3].map((v) => [0, 1, 2, 3, 4, 5].map((f) => spr(110, 206, pr, (g) => { walker(g, v, f); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA('#5a2668', 0.42); g.fillRect(-60, -210, 120, 220); }))); st.walkers = [{ x: 100, d: 1, v: 0, s: 0.72 }, { x: 900, d: -1, v: 1, s: 0.76 }]; }
+  const pr = Math.min(2.2, res) * WALL; const kinds = o.thumb ? 4 : 8; st.pk = []; for (let v = 0; v < kinds; v++) st.pk.push([0, 1, 2].map((p) => spr(76, 178, pr, (g) => { person(g, v + (id === 'alley' ? 3 : id === 'roof' ? 5 : 0), p); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA(id === 'roof' ? '#4a3f86' : '#5a2668', 0.42); g.fillRect(-40, -190, 80, 200); })));
+  const spots = id === 'roof' ? [180, 214, 505, 738, 985] : id === 'alley' ? [60, 236, 366, 574, 752, 1010, 1046] : [30, 70, 262, 452, 640, 826, 1000, 1080]; st.people = spots.map((x, i) => ({ x: MID + (x - MID) * 1.12 + R() * 14, v: i % kinds, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: WALL + 0.035 + (i % 3) * 0.02, flip: R() < 0.5 }));
+  const CR = PLACES[id] && PLACES[id].crowd; if (CR) st.people = CR.at.map(([x, v], i) => ({ x: MID + x, v, ph: R() * TAU, bias: 0.25 + R() * 0.5, up: 0, y: 0, k: 0.68 + (i % 3) * 0.018, flip: x > 0 }));
+  if (id === 'alley' && !o.thumb && !PLACES.alley) { st.wk = [0, 1, 2, 3].map((v) => [0, 1, 2, 3, 4, 5].map((f) => spr(110, 206, pr, (g) => { walker(g, v, f); g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA('#5a2668', 0.42); g.fillRect(-60, -210, 120, 220); }))); st.walkers = [{ x: 100, d: 1, v: 0, s: 0.72 }, { x: 900, d: -1, v: 1, s: 0.76 }]; }
   if (id === 'viaduct') { const r = res * 0.6; st.tr = spr(520, 60, r, (g) => { rr(g, -260, -54, 519, 46, 5, '#e6e2ee'); box(g, -260, -24, 519, 7, '#3fb878'); box(g, -260, -14, 519, 6, '#8a86a0'); for (let q = 0; q < 2; q++) for (let i = 0; i < 9; i++) { const x = -250 + q * 260 + i * 27; if (i % 4 === 3) { rr(g, x, -47, 21, 36, 2, '#c8c4d6'); rr(g, x + 2.5, -44, 7, 17, 1, '#ffe9a8'); rr(g, x + 11.5, -44, 7, 17, 1, '#ffe9a8'); } else { rr(g, x, -46, 22, 18, 2, '#ffeaa8'); if ((i * 7 + q) % 3) { g.fillStyle = '#7a5a78'; g.beginPath(); g.arc(x + 7, -36, 4.4, 0, 7); g.fill(); rr(g, x + 1.5, -33, 11, 5, 2); } } } box(g, -2, -54, 3, 46, '#4a4460'); box(g, -260, -8, 519, 5, '#3a3450'); }, 2); }
   st.puff = spr(64, 32, 1, (g) => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 31); q.addColorStop(0, 'rgba(255,244,240,0.5)'); q.addColorStop(0.6, 'rgba(255,236,240,0.2)'); q.addColorStop(1, 'rgba(255,236,240,0)'); g.fillStyle = q; g.fillRect(-32, -32, 64, 64); }, 32);
   st.poolS = {}; for (const [, c] of st.pools) st.poolS[c] = st.poolS[c] || spr(128, 64, 1, (g) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 63); q.addColorStop(0, hexA(c, 0.8)); q.addColorStop(0.5, hexA(c, 0.3)); q.addColorStop(1, hexA(c, 0)); g.fillStyle = q; g.fillRect(-64, -64, 128, 128); }, 64);
@@ -171,7 +166,7 @@ export function createStage(id, res = 1.6, o = {}) {
 export function stageEvent(st, kind, k = 1) { if (!st) return; const v = kind === 'ko' || kind === 'win' ? 1.5 : kind === 'super' ? 0.9 : kind === 'fight' ? 0.7 : [0.02, 0.05, 0.16, 0.34][k] || 0.1; st.excite = Math.min(1.6, st.excite + v); }
 export function tickStage(st, S) { // once per sim frame, so everything here is repeatable
   if (!st) return; st.t++; st.excite *= 0.985; const e = st.excite;
-  for (const p of st.people) { const on = e > p.bias; p.up += ((on ? 1 : 0) - p.up) * 0.14; p.y = st.reduced ? 0 : Math.abs(Math.sin(st.t * 0.16 + p.ph)) * 11 * p.up; p.pose = p.up > 0.45 ? (Math.sin(p.ph * 9) > 0.1 || e > 1 ? 1 : 2) : 0; if (p.still) { p.y = 0; if (!p.pose && !st.reduced && Math.sin(st.t * 0.011 + p.ph * 3) > 0.35) p.pose = 3; } }
+  for (const p of st.people) { const on = e > p.bias; p.up += ((on ? 1 : 0) - p.up) * 0.14; p.y = st.reduced ? 0 : Math.abs(Math.sin(st.t * 0.16 + p.ph)) * 11 * p.up; p.pose = p.up > 0.45 ? (Math.sin(p.ph * 9) > 0.1 || e > 1 ? 1 : 2) : 0; }
   for (const w of st.walkers) { w.x += w.d * 0.95; if (w.x > 1330) w.x = -230; if (w.x < -230) w.x = 1330; w.f = ((st.t * 0.95) / 9 | 0) % 6; }
   const T = st.train; if (st.id === 'viaduct') { if (T.wait > 0) { T.wait--; if (!T.wait) { T.x = -900; T.v = 7.2; } } else { T.x += T.v; if (T.x > 2500) { T.wait = 420; } } }
   st.pulse = st.id === 'viaduct' && !T.wait ? Math.max(0, Math.min(1, (T.x + 700) / 500, (2400 - T.x) / 500)) : 0;
@@ -199,12 +194,9 @@ function heli(ctx, st, cam, T) {
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(210,235,255,0.13)'; ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(Math.sin(a) * 420 - 60, 420); ctx.lineTo(Math.sin(a) * 420 + 60, 420); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#262a5c'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 12, 0, 0, 7); ctx.fill(); ctx.fillRect(-64, -5, 50, 5); ctx.fillRect(-68, -14, 5, 14); ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.ellipse(13, -2, 10, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(200,210,255,0.6)'; const r = 46 * Math.abs(Math.cos(T * 0.9)) + 12; ctx.fillRect(-r, -16, r * 2, 2.4); if (T % 50 < 12) { ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(-64, -16, 4, 0, 7); ctx.fill(); } ctx.restore();
 }
 function strings(ctx, st, cam) { const { W, scale: s } = cam, T = st.t || cam.t * 60, k = 0.72, y0 = Math.max(base(cam, k) - 262 * s, 34); if (!st.lan) st.lan = [['#ff5a3a', '祭'], ['#ffb040', '酒'], ['#ff5ac0', '夜']].map(([c, t]) => st.spr(80, 40, Math.min(2.4, st.res), (g) => lantern(g, 0, 0, 10, c, t), 40)); ctx.strokeStyle = '#2a1640'; ctx.lineWidth = 1.6 * s; ctx.beginPath(); for (let i = -2; i < 14; i++) { const x0 = sx(cam, i * 130 - 200, k), x1 = sx(cam, (i + 1) * 130 - 200, k); if (x1 < -60 || x0 > W + 60) continue; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 26 * s, x1, y0); } ctx.stroke(); for (let i = -2; i < 14; i++) for (let q = 1; q < 3; q++) { const u = q / 3, x = sx(cam, (i + u) * 130 - 200, k); if (x < -60 || x > W + 60) continue; ctx.save(); ctx.translate(x, y0 + 52 * s * u * (1 - u)); ctx.rotate(0.06 * Math.sin(T * 0.03 + i * 2 + q)); ctx.scale(s, s); const L = st.lan[(i + q + 6) % 3]; ctx.drawImage(L.c, -40, -26, 80, 80); ctx.restore(); } }
-// the last train goes over: its windows throw cold bars of light that run along the street
-function trainLight(ctx, st, cam) { const { W, H, gy, scale: s } = cam, p = st.pulse, y0 = gy + (0.68 - 1) * CAMH * s, y1 = Math.min(H + 20, gy + 0.5 * CAMH * s); ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = `rgba(120,170,220,${(0.05 * p).toFixed(3)})`; ctx.fillRect(-20, y0, W + 40, H - y0 + 20); if (!st.reduced) { ctx.fillStyle = `rgba(190,225,255,${(0.075 * p).toFixed(3)})`; const off = ((st.train.x * 0.9) % 132 + 132) % 132; ctx.beginPath(); for (let i = -2; i < 13; i++) { const x = i * 132 + off - 120, w = i % 4 === 3 ? 30 : 74, a = floorX(cam, x, 0.68), b = floorX(cam, x + w, 0.68), c = floorX(cam, x + w + 60, 1.5), d = floorX(cam, x + 60, 1.5); ctx.moveTo(a, y0); ctx.lineTo(b, y0); ctx.lineTo(c, y1); ctx.lineTo(d, y1); ctx.closePath(); } ctx.fill(); } ctx.restore(); }
 export function drawFloor(ctx, st, cam) {
   const { W, H, gy, scale: s } = cam; const wy = base(cam, WALL), G = st.ground; const kN = 1 + (H - gy) / (CAMH * s); const T = st.t || cam.t * 60;
-  const art = st.art && st.art.ready; if (art) { paintFloor(ctx, st.art, st, cam); if (st.pulse > 0.01 && !cam.lowFx) trainLight(ctx, st, cam); } else {
+  const art = st.art && st.art.ready; if (art) paintFloor(ctx, st.art, st, cam); else {
   if (!st.floG || st.floK !== Math.round(gy / 16) * 1000 + Math.round(s * 20)) { st.floK = Math.round(gy / 16) * 1000 + Math.round(s * 20); st.floG = lin(ctx, 0, wy, 0, Math.min(H, wy + 130 * s), G.far, mixH(G.far, G.near, 0.6), G.near); }
   ctx.fillStyle = st.floG; ctx.fillRect(-20, wy - 1, W + 40, H - wy + 40);
   const line = (x, k0, k1, w, c) => { const a = floorX(cam, x, k0), b = floorX(cam, x, k1); const y0 = gy + (k0 - 1) * CAMH * s, y1 = gy + (k1 - 1) * CAMH * s; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a - w * k0 * s, y0); ctx.lineTo(a + w * k0 * s, y0); ctx.lineTo(b + w * k1 * s, y1); ctx.lineTo(b - w * k1 * s, y1); ctx.fill(); }; const row = (k, h, c) => { ctx.fillStyle = c; ctx.fillRect(-20, gy + (k - 1) * CAMH * s - (h * k * s) / 2, W + 40, h * k * s); };
@@ -227,7 +219,7 @@ export function drawFloor(ctx, st, cam) {
   }
   }
   // the crowd stands at the back of the ground, in front of the wall
-  for (const p of st.people) { const x = sx(cam, p.x, p.k); if (x < -40 * s || x > W + 40 * s) continue; const y = base(cam, p.k); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 3.2 * s, 0, 0, 7); ctx.fill(); const br = 1 + 0.008 * Math.sin(T * 0.045 + p.ph); sprite(ctx, st.pk[p.v][p.pose || 0], x, y - p.y * p.k * s, p.k * s, p.flip ? -1 : 1, br); }
+  for (const p of st.people) { const x = sx(cam, p.x, p.k); if (x < -40 * s || x > W + 40 * s) continue; const y = base(cam, p.k); ctx.fillStyle = art ? 'rgba(4,8,14,0.5)' : 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 3.2 * s, 0, 0, 7); ctx.fill(); const br = 1 + 0.008 * Math.sin(T * 0.045 + p.ph); if (art && st.art.crowd) { paintPerson(ctx, st.art, p.v, p.pose || 0, x, y - p.y * 0.45 * p.k * s, p.k * s, p.flip, br); continue; } sprite(ctx, st.pk[p.v][p.pose || 0], x, y - p.y * p.k * s, p.k * s, p.flip ? -1 : 1, br); }
   for (const w of st.walkers) { const x = sx(cam, w.x, w.s); if (x < -80 * s || x > W + 80 * s) continue; const y = base(cam, w.s); ctx.fillStyle = 'rgba(24,8,40,0.34)'; ctx.beginPath(); ctx.ellipse(x, y, 20 * s, 3.4 * s, 0, 0, 7); ctx.fill(); sprite(ctx, st.wk[w.v][w.f || 0], x, y, w.s * s, w.d); }
   // steam from the kitchens
   if (st.steam && !cam.lowFx) for (const [x, k] of st.steam) for (let i = 0; i < 5; i++) { const u = ((T * 0.004 + i / 5) % 1), px = sx(cam, x, k) + (Math.sin(u * 5 + i) * 9 + u * 16) * s, py = base(cam, k) - (30 + u * 110) * s, r = (14 + u * 30) * s; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.6; ctx.drawImage(st.puff.c, px - r, py - r, r * 2, r * 2); } ctx.globalAlpha = 1;
