@@ -2,6 +2,7 @@
 import { pass } from './tokyo/blocks.js';
 import * as THREE from 'three';
 import { paths, main, sample, wrap, roofAt, LAP_LENGTH, LOOKOUT, FILE_SPOTS, BLOCKS, SCENE, mapId, flipped, linksOpen } from '../track/circuit.js';
+import { rideOf, classOf } from '../racers.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, RIVALS, isPhone } from '../config.js';
 import { U, skyMaterial, roadUniforms, LAMP_H } from './lib.js';
 import { structBatch, box, mat as boxMat } from './batch.js';
@@ -55,7 +56,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // never draws a street with one of them missing. Each entry is called with the milliseconds it may take, and says true when it is done
   const later = [], sliced = (work) => (ms) => { const t0 = performance.now(); do if (work.next().done) return true; while (performance.now() - t0 < ms); return false; }, all = (f) => () => { f(); return true; };
   const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (later[0](ms)) later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
-  const rivals = []; if (!bare) for (const r of RIVALS) later.push(sliced(shapes(r.car, 0.5)), all(() => { const v = createVehicle(r.car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }); v.root.visible = false; add(v.root); rivals.push(v); }));
+  // the three of them, each in the car that belongs beside yours (racers.js). A car of another class picked in the garage changes theirs, a little at a time
+  const rivals = []; let swap = false;
+  const hire = (r, i) => { const car = rideOf(r.id, cfg.car); if (rivals[i]?.kind !== car) later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rideOf(r.id, cfg.car) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
+  if (!bare) RIVALS.forEach(hire);
   let ghost = null, tow = null;
   const fleet = {};
   for (const k of KINDS) later.push(all(() => {
@@ -94,6 +98,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   function applyConfig(next) {
     const p = cfg; cfg = next;
+    if (!bare && classOf(next.car) !== classOf(p.car)) { RIVALS.forEach(hire); swap = later.length > 0; }
     if (next.car !== p.car) makePlayer(); else if (next.livery !== p.livery) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain;
   }
@@ -263,7 +268,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
     races?.update(S, sim.mode === 'play');
     glows.begin(); pools.begin(); shades.begin();
-    if (later.length && fx.view !== 'showroom') makeLater();
+    if (later.length && fx.view !== 'showroom') makeLater(); else if (swap) swap = !makeLater(4);
     if (fx.view === 'showroom') { seated = false; showroom(dt, fx); finish(dt); return; }
     if (park) { seated = false; closing(sim, dt, fx); finish(dt); return; }
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither

@@ -28,7 +28,7 @@ export function createDuel(ctx) {
 
   function reset() { H = { wait: 25, last: -1, sweep: 0 }; S.duel = null; TRACK.closeRoads(null); }
   /** the numbers the page shows, for a duel of either kind */
-  const fresh = (r, R, from, len, phase) => ({ phase, route: r, id: r.id, who: R.name, rid: R.id, idx: R.idx, from, to: from + len, len, start: from - S.d, left: len, gap: S.d - R.d, me: 0, him: 0, count: 0, t: 0, home: false, late: false, result: null, idle: 0 });
+  const fresh = (r, R, from, len, phase) => ({ phase, route: r, id: r.id, who: R.name, rid: R.id, car: R.car, idx: R.idx, from, to: from + len, len, start: from - S.d, left: len, gap: S.d - R.d, me: 0, him: 0, count: 0, t: 0, home: false, late: false, result: null, idle: 0 });
   /** a duel from the race menu */
   function menu(r) { S.duel = fresh(r, S.rivals[0], S.from, S.len, 'race'); }
   function measure(D, R) { D.start = D.from - S.d; D.left = Math.max(0, D.to - S.d); D.gap = S.d - R.d; D.me = clamp((S.d - D.from) / D.len, 0, 1); D.him = clamp((R.d - D.from) / D.len, 0, 1); }
@@ -42,8 +42,8 @@ export function createDuel(ctx) {
   /** who waits there: the first of the three you have not beaten on this route, but never the same one twice running if somebody else will do */
   function foe(id) { const n = S.marks.duels[id]?.beat || 0, left = FOES.filter((_, k) => !(n & (1 << k))), list = left.length ? left : FOES; return list.find((i) => i !== H.last) ?? list[0]; }
   function put(r, from, idx, d, V) {
-    const o = RIVALS[idx], c = CARS[o.car]; H.last = idx; sample(TRACK.main, wrap(d), W);
-    const R = ctx.driver({ ...o, idx, d, x: -W.bl * 0.5, tx: -W.bl * 0.5, V, spec: ctx.spec(c), w: c.w, l: c.l, mass: c.mass, dir: 1, flash: 0 }); S.rivals = [R]; return R;
+    const o = RIVALS[idx], q = ctx.ride(o.id), c = CARS[q.car]; H.last = idx; sample(TRACK.main, wrap(d), W);
+    const R = ctx.driver({ ...o, ...q, idx, d, x: -W.bl * 0.5, tx: -W.bl * 0.5, V, w: c.w, l: c.l, mass: c.mass, dir: 1, flash: 0 }); S.rivals = [R]; return R;
   }
   function call() { // is it time for somebody to be waiting?
     if (S.heat || S.pi || S.B.V < 8 || S.next || S.duel) return; const a = ahead(); if (!a) return;

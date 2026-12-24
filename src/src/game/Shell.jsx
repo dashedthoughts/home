@@ -38,7 +38,7 @@ const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints 
 const parseYT = (s) => { const l = String(s).match(/[?&]list=([\w-]+)/), v = String(s).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || String(s).match(/^([\w-]{11})$/); return l ? { list: l[1], v: v ? v[1] : undefined } : v ? { v: v[1] } : null; };
 const onYT = (c) => c.radio === 'songs' || (c.radio === 'link' && !!parseYT(c.radioLink || ''));
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
-const told = (c, touch, yt, song) => ({ ...dressed(c, touch), radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
+const told = (c, touch, yt, song) => ({ ...dressed(c, touch), raced: getBestBy('rl:raced') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
 /** the songs came later than the first garages: everybody hears them once */
 const opened = () => { const c = { radio: 'synth', ...getRaceConfig() }; if (c.tunes !== 2) { c.tunes = 2; if (c.radio !== 'link') c.radio = 'songs'; } else if (!['synth', 'songs', 'link'].includes(c.radio)) c.radio = 'songs'; return c; };
 
@@ -199,7 +199,7 @@ export default function Shell() {
     const splits = lapI >= 0 ? e.splits[lapI] : null, counts = best && (e.mode === 'race' || e.mode === 'trial'), isBest = !!(counts && (!prev || best < prev.t));
     if (isBest) setBestBy(key, { t: best, splits });
     if (counts && e.rec) { const g = getBestBy(ghostKey) || null; if (!g || best < g.t) setBestBy(ghostKey, { t: best, rec: e.rec }); } // ghost2: rolling start, race laps too
-    const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null;
+    const rec = e.mode === 'race' && e.reason === 'finish' ? record(R, c, e) : null; if (e.mode === 'race' && e.reason === 'finish') setBestBy('rl:raced', (getBestBy('rl:raced') || 0) + 1); // your first few races are a shade kinder
     const seen = new Set(getBestBy('rl:files') || []); e.found.forEach((i) => seen.add(i)); if (e.found.length) setBestBy('rl:files', [...seen]);
     const nu = { ...u }; if (e.reason === 'finish' && e.mode === 'race' && e.pos === 1 && !u.win) { nu.win = 1; news.push('GHOST paint'); } for (const k of earned(diary.get(), [...seen], u)) { nu[k] = 1; news.push(`${paintOf(k).name} paint`); }
     if (news.length) { setBestBy('rl:unlocks', nu); setUnlocks(nu); }
