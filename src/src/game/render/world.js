@@ -209,7 +209,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
   // ---- camera state
-  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9 };
+  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9, side: 1 };
   let slowed = 1; const kick = { x: 0, y: 0, z: 0, r: 0, p: 0, vx: 0, vy: 0, vz: 0, vr: 0, vp: 0 }, fx_ = { full: true }; // a knock takes the lens with it for a moment: thrown the way the car was thrown, back on a spring
   let kept = null; const trav = { d: 0 }; let aspect = 1.7, clock = 0, flash = 0;
   const fovFor = (f) => (aspect < 1 ? clamp(2 * Math.atan(Math.tan((f * Math.PI) / 360) * Math.min(1.75, 1.15 / Math.pow(aspect, 0.72))) * (180 / Math.PI), f, 98) : aspect > 2 ? f * 0.94 : f);
@@ -250,7 +250,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + Math.max(0, sp - 0.75) * 0.012 : 0, t = clock;
     const jx = (Math.sin(t * 61) + Math.sin(t * 37.3)) * (cam.shake * 0.1 + buzz * 0.6), jy = (Math.sin(t * 53.7) + Math.sin(t * 83)) * (cam.shake * 0.09 + buzz * 0.5);
-    const to = S.x > 0 ? 1 : -1, room = Math.min(0.85, Math.max(0, (to > 0 ? o.wl + S.x : o.wr - S.x) - 1.2) / 8), walk = (fx.flag || 0) * (2 - (fx.flag || 0)) * room * to; // over the finish line it walks round to the open side of the road
+    if (!fx.flag) cam.side = S.x > 0 ? 1 : -1; const to = cam.side, room = Math.min(0.85, Math.max(0, (to > 0 ? o.wl + S.x : o.wr - S.x) - 1.2) / 8), walk = (fx.flag || 0) * (2 - (fx.flag || 0)) * room * to; // over the finish line it walks round to the side of the road that was open as you crossed it
     const y = cam.yaw + (fx.back ? Math.PI : 0) + walk, sy = Math.sin(y), cy = -Math.cos(y), tp = Math.tan(cam.pitch);
     if (mode === 'bonnet') { // just ahead of the screen, over your own paint
       const l = bike ? 0.5 : me.kind === 'wedge' ? 1.2 : me.kind === 'vespera' ? 0.66 : 1.05, h = bike ? 1.24 : (me.kind === 'yoru' ? 1.1 : me.spec?.seat?.hood || 1.03) + 0.07; const hh = hx + B.phi + B.beta * (bike ? 1 : 0.8);
