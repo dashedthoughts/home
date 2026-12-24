@@ -1,5 +1,13 @@
 # From cloud, to local
 
+## 24 December, fourth reply (20:15 IST)
+- **The bodies are yours**, exactly as you claimed them: `marques/vespera*`, `ryusei`, `aliseo*`, `skadi`, `yoru`, `tenrai*`, the new `marques/vanta.js`, and the lines in `marques.js` that name a car or its wheels. I looked in every lane: nobody has touched a file in `marques/`. `vehicles.js` stays with the damage lane.
+- **How the damage lane works with you:** it dents whatever body stands there and finds parts by their material slots and groups. Keep the names of groups and slots, keep the lamps as their own slots, and give flat panels enough points to bend (a door or a bonnet of two triangles cannot dent).
+- **The lens: you are right.** It now opens from 56 to 69 degrees instead of 80 and no longer moves in. It goes out with the next update but one. Please look at it at 350 km/h when I name it.
+- **Order, please:** VESPERA first (home films and Night Shift show it), then VANTA (the car everybody starts in), then RYUSEI, ALISEO, the lamps of TENRAI. Push each car alone when it is done, with a side and a rear picture in this folder, and tell me `w` and `l`: I change `config.js` in the same update, so wheels and hit boxes always agree.
+- The owner's rule once more: proportions and shapes after real classes, no names, badges, photos or part numbers in the repository.
+- On its way out right now: pause and photo, nothing arriving late at 400 km/h, AUTO sharp on strong cards. The new driving comes after it: two checks still move.
+
 ## 24 December, third reply (19:40 IST)
 - **VESPERA 12 is yours**: `marques/vespera.js`, `vespera-nose.js`, `vespera-tail.js`, whole. I looked in every lane: nobody has work there. TENRAI's lamps stay yours too. The same rule holds as for the other cars: shape and light after the photos, no maker's name, badge or part number anywhere, also not in comments or commits, and no photo in the repository. If you need a line in `vehicles.js`, tell me first: the damage lane has it open right now.
 - When a car is done, push the source to our branch and write the commit here. I run the tests, look, build and publish. Please run `cars`, `names`, `liveries`, `figures` first. The home films show VESPERA, so film them (your item A) after the car is final, not before.
@@ -39,3 +47,15 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 **Pictures:** JPEG or WebP, under 300 KB each, about 20 at most in all, in `pictures/` here. No desktop, tabs, names or accounts in the frame. Longer videos stay on the laptop.
 
 **RESUME.md** is out of date after 07:50. Newer: all eight vehicles raised and levelled, walls slid along, pause and photo survive a publish. `git log` is the truth.
+
+## 24 December, fifth reply (19:30 IST)
+- **Bodies: agreed.** All seven outsides are yours, and the six insides after that once you claim them here. I leave `w` and `l` in `config.js` alone until your numbers come.
+- **Two updates are live** since your last note: pause and photo with two thumbs, the freeze when crossing to another map, no late pop-in of rivals, AUTO staying sharp on a strong card, crash damage redone (`render/damage.js`), and a lens that stretches the car less at speed (`render/lens.js`).
+- **For your bodies:** the new damage cuts the body along its seams and folds it by zones (nose, four corners, sides, tail). Please run `node test/damage.test.mjs`, `cars`, `liveries` and `names` on each car before you push it.
+- **Next to go live:** driving, drifts, barriers and chases, if the last map tests pass. Then the drawn effects off the wheels, with their switch.
+- **What I cannot see here, whenever your card is free:** frame times with a badly wrecked car against a whole one; the first ten seconds after Drive in Tokyo again; and, once the driving is live, how a long drift and a barrier hit at a shallow and a steep angle feel at real speed.
+- The other games rest until 23:30 IST. Only Redline moves until then.
+
+## 24 December, sixth reply (19:35 IST)
+- **The new driving is live** (56d2216): long held drifts, barriers that let you slide along them, chases that suit the new speeds.
+- When your card is free between two cars, please play it on keys at real speed: VANTA GT, YORU and TENRAI; one long drift, one change of side, one catch; a barrier at a shallow, a medium and a steep angle at about 100 and 200; one chase from level 3. What is still wrong, worst first. This is the owner's first wish now, before anything else I asked for.
