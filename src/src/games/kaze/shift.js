@@ -2,36 +2,25 @@
 // back into the paper; the black is one stroke, made bristle by bristle like the finishing blows (bristle.js), and only uncovered here.
 // Space: as in cine.js, the origin is the middle of the screen, one unit is H/900 (landscape) or W/620 (portrait).
 import { INK, clamp, lerp, rng, makeCanvas } from './brush.js';
-import { inkJob, inkSheet } from './bristle.js';
-import { path, ring, lean, whip, eighth } from './kill.js';
+import { inkSheet } from './bristle.js';
+import { Pot, bare, clock } from './mixer.js';
+import { shiftSpecs } from './strokes.js';
+import { eighth } from './kill.js';
 
-const WHITE = [247, 242, 230];
 export const CH = { gonroku: 1, ono: 2, shizu: 3, hyoe: 4, sotetsu: 5 };
 export const STAND = (V) => ({ x: V.port ? 158 : Math.min(V.hw * 0.46, 400), y: V.hh * (V.port ? 0.5 : 0.8), s: V.port ? 2.75 : 3.9 }); // where the two of them stand under it
-// the one great stroke of the last shot, always clear of the two men: between them, or over their heads
-const GRAND = {
-  gonroku: { L: [[300, -560], [170, -300], [40, 0], [-60, 250], [-120, 430]], P: [[190, -760], [90, -420], [0, -40], [-40, 330]], W: [250, 150], heavy: 1 },
-  ono: { L: [[-930, -170], [-560, -322], [-60, -372], [470, -330], [930, -150]], P: [[-340, -330], [-190, -470], [20, -512], [210, -450], [340, -290]], W: [150, 120] },
-  shizu: { L: [[26, -560], [8, -240], [-6, 60], [4, 400]], P: [[20, -760], [6, -360], [-6, 0], [0, 370]], W: [170, 110], straight: 1 },
-  hyoe: { L: [[90, 450], [-30, 200], [96, -90], [-30, -340], [60, -560]], P: [[60, 150], [-6, -10], [50, -200], [-30, -470], [30, -760]], W: [165, 110], heavy: 1 },
-  sotetsu: { ring: [[0, -120, 292, 272, 2.5, 8.5, -0.08], [0, -250, 226, 232, 2.5, 8.5, 0.06]], W: [92, 66] },
-};
-const spec = (V, q, line, W, o = {}) => { const px = q * Math.min(1, Math.sqrt((V.small ? 420e3 : 1100e3) / (V.hw * V.hh * 4))) * Math.min(1, V.u * 1.15), w = Math.ceil(V.hw * 2 * px), h = Math.ceil(V.hh * 2 * px), P = line.length === 7 && !line[0].length ? ring(...line) : path(...line), sx = V.port ? 1 : V.hw / 800;
-  return { w, h, bleed: o.bleed || 0.06, col: o.col, lines: [{ P: (u) => { const p = P(u); return [(p[0] * (o.fix ? 1 : sx) + V.hw) * px, (p[1] + V.hh) * px]; }, W: W * px, load: o.load || 1.08, thirst: o.thirst || 0.95, press: o.straight ? lean(0.62, 1.4) : o.heavy ? lean(0.3, 3) : o.flat ? (u) => 1.02 - 0.12 * u : lean(), speed: o.straight ? whip(1.25, 0.86) : whip(), wet: o.wet || 0, split: o.split || 1, frayed: 0.26, seed: o.seed || 5, from: 0, to: 1 }] }; };
 
 // how the exchange is cut: seconds a picture is held, and whether it is night in it
-export const EDIT = { gonroku: [[0.9, 1], [0.85, 0]], ono: [[0.35, 1], [0.35, 0], [1.05, 0]], shizu: [[0.4, 0], [0.4, 0], [0.95, 0]], hyoe: [[1.75, 1]], sotetsu: [] };
+export { EDIT } from './strokes.js';
 
 export class Shift {
   constructor() { this.m = null; }
-  prep(boss, V) { const key = boss + Math.round(V.hw) + 'x' + Math.round(V.hh) + ':' + V.u.toFixed(2); if (this.m && this.m.key === key) return this.m; this.drop(); const G = GRAND[boss], p = V.port ? 1 : 0, E = EDIT[boss], jobs = {};
-    jobs.grand = spec(V, 1, G.ring ? G.ring[p] : p ? G.P : G.L, G.W[p], { heavy: G.heavy, straight: G.straight, load: G.ring ? 1.25 : 1.1, bleed: 0.02, seed: 31, fix: 1 });
-    if (E.some((e) => !e[1])) jobs.cut = spec(V, 0.8, p ? [[-330, -430], [-120, -330], [120, -60], [250, 260], [270, 520]] : [[-820, -400], [-330, -330], [190, -70], [520, 270], [600, 520]], p ? 120 : 190, { seed: 17, bleed: 0.02 });
-    if (E.some((e) => e[1])) jobs.band = spec(V, 0.8, p ? [[-420, 190], [-100, 120], [150, 70], [440, -30]] : [[-960, 190], [-300, 130], [300, 80], [980, -20]], p ? 620 : 700, { seed: 23, col: WHITE, load: 1.5, thirst: 0.62, flat: 1, split: 0.9 });
-    return (this.m = { key, boss, V, todo: Object.entries(jobs).map(([k, o]) => ({ k, o, job: inkJob(o) })), sheets: {}, land: null }); }
+  prep(boss, V) { const key = boss + Math.round(V.hw) + 'x' + Math.round(V.hh) + ':' + V.u.toFixed(2); if (this.m && this.m.key === key) return this.m; this.drop(); const S = shiftSpecs(boss, V);
+    return (this.m = { key, boss, V, todo: Object.keys(S).map((k) => ({ k, o: S[k], pot: new Pot('shift', [boss, bare(V), k]) })), sheets: {}, land: null }); }
   get wet() { return !!(this.m && this.m.todo.length); }
-  work(ms = 3) { const m = this.m, now = () => (typeof performance !== 'undefined' ? performance.now() : 0), t = now(); if (!m) return; while (m.todo.length) { const J = m.todo[0], r = J.job.next(); if (r.done) { m.sheets[J.k] = inkSheet(J.o, r.value); m.todo.shift(); } if (now() - t >= ms) return; } }
-  drop() { const m = this.m; if (!m) return; for (const k in m.sheets) m.sheets[k].free(); if (m.land) m.land.width = m.land.height = 0; this.m = null; }
+  // true when it took some of this picture's time
+  work(ms = 3) { const m = this.m; if (!m || !m.todo.length) return false; const t = clock(); let did = false; while (m.todo.length) { const J = m.todo[0], K = J.pot.work(ms - (clock() - t)); if (!K) return did || !J.pot.far; m.sheets[J.k] = inkSheet(J.o, K); m.todo.shift(); did = true; if (clock() - t >= ms || J.pot.far) return true; } return did; }
+  drop() { const m = this.m; if (!m) return; for (const J of m.todo) J.pot.drop(); for (const k in m.sheets) m.sheets[k].free(); if (m.land) m.land.width = m.land.height = 0; this.m = null; }
   show(g, V, k, u, a = 1) { const m = this.m, S = m && m.sheets[k]; if (!S || u <= 0 || a <= 0) return; g.globalAlpha = a; g.drawImage(S.upto(u), -V.hw, -V.hh, V.hw * 2, V.hh * 2); g.globalAlpha = 1; }
   // ---------- the land, on one sheet ----------
   ask(world, boss) { if (!world || !world.plate) return true; let all = true; for (const n of NEED[boss]) if (!world.plate('c' + CH[boss] + '-' + n)) all = false; return all; } // (asking is what gets them unrolled)

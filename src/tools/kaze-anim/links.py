@@ -72,7 +72,7 @@ def extend(C, L):
             sk['rfp'] = 14.; low = mix(sk, G, .55); low['y'] = G['y']-3.
             P = clear(tween(a, sk, 2, False)+[sk, mix(sk, low, .25)]+tween(sk, low, 2, lift=0.)+[low]+tween(low, G, 4, lift=0.)+[dict(G)], B, BL); C[nm] = one(P, [.028, .028, .05, .05, .035, .035, .04, .035, .035, .04, .045, .05])
         for nm, q in (('swstart', n//8),):
-            a = R[q]; P = clear(tween(G, a, 3, False), B, BL); C[nm] = one(P, [.035, .03, .028])
+            a = R[q]; P = clear(tween(G, a, 3, False), B, BL); C[nm] = dict(one(P, [.035, .03, .028]), at=[(0, .04), (1, .035), (2, .035)])
         for nm, src, m in (('dashend', 'dash', 6), ('airend', 'airslash', 5), ('swland', 'land', 6)):
             if src in C:
                 p = C[src]['poses']
@@ -85,5 +85,12 @@ def moves(m):
     if m not in _got:
         import importlib
         f, _, w = m.partition(':'); M = importlib.import_module('clips_'+f); C = M.ALL.get(w, {}) if w else M.C; L = M.LOOKS.get(w) if w else getattr(M, 'LOOK', None)
-        _got[m] = extend(C, L) if f.startswith('k_') else C
+        _got[m] = C = extend(C, L) if f.startswith('k_') else C
+        arm = w.startswith('r_') and f.startswith('k_'); R = importlib.import_module('clips_k_ren') if arm else M; still = ('idle', 'guardidle', 'guard') if arm else ()      # another weapon, the same man
+        for k in getattr(R, 'FLOW', ('stun', 'stun2', 'hurt', 'openin') if w else ()):       # what he does with his whole body is painted nearly twice as often
+            if k in C and k not in still: C[k] = dict(C[k], rate=16. if C[k]['loop'] else 14.)
+        for k in C if w and not arm and f.startswith('k_') else ():       # their blows half as often again: half of a fight is watching them come
+            if C[k].get('seg3') and not C[k].get('rate'): C[k] = dict(C[k], rate=12.)
+        for k, q in getattr(R, 'REST_IN', {}).items():       # the stance he comes back to
+            if k in C and (q in C or 'guardidle' in C): C[k] = dict(C[k], rest=q if q in C else 'guardidle')
     return _got[m]

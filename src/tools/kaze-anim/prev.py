@@ -20,13 +20,27 @@ def build(who, name, every=1):
     vel = c['vel'] or 0
     for _ in range(20): fig.simulate(JS[0], JS[0], 1/30, np.array([-8.-vel, 0, 0]))
     prev = JS[0]
+    e = n//(c.get('cloth') or n)      # a stride is posed finer than its cloth is thrown: one throw for every e drawings
     for r in range(2 if c['loop'] else 1):
         X = []
-        for i in range(n): fig.simulate(prev, JS[i], c['dt'][i], np.array([-8.-vel+np.sin(i)*10, 0, 0])); prev = JS[i]; X.append(fold(fig, JS[i], fig.snapshot()))
+        for i in range(0, n, e): fig.simulate(prev, JS[i], c['dt'][i]*e, np.array([-8.-vel+np.sin(i//e)*10, 0, 0])); prev = JS[i]; X.append(fold(fig, JS[i], fig.snapshot()))
+    if e > 1:      # between two throws every thread is on its way from one to the next
+        K = [[np.asarray(x[g]) for x in X] for g in range(len(fig.g))]; m = len(X); q = lambda k, j, u: k[j]+.5*u*(k[(j+1) % m]-k[j-1]+u*(2*k[j-1]-5*k[j]+4*k[(j+1) % m]-k[(j+2) % m]+u*(3*(k[j]-k[(j+1) % m])+k[(j+2) % m]-k[j-1])))
+        X = [[q(k, i//e, i % e/e) if i % e else k[i//e] for k in K] for i in range(n)]
     T = sum(c['dt']); cyc = max(1, round(T/.62)) if c['loop'] else T/.62
     loft = lambda v: float(np.clip(.12+abs(v)/190., 0, 1)) if not c.get('calm') else 0.
     X = [[b if g.kind == 'scarf' else a for a, b, g in zip(fig.wave(x, cyc*i/n), scarf(fig, x, cyc*i/n+c.get('ph', 0.), loft(vel if vel else c['air'][i] if isinstance(c.get('air'), list) else c.get('air', 60.))), fig.g)] for i, x in enumerate(X)]
     X = [broad(fig, x, p) for x, p in zip(X, c['poses'])]
+    if c.get('sweep'):      # turned round: the scarf still flies the old way, drops, and comes round after him. per drawing, how much of it lies on the new side
+        for x, J, w in zip(X, JS, c['sweep']):
+            for j, g in enumerate(fig.g):
+                if g.kind == 'scarf': q = np.array(x[j], float).reshape(-1, 3); r = q[:, 0]-J['nk'][0]; q[:, 2] += np.abs(r)*(1-abs(w))*.6; q[:, 1] -= np.abs(r)*(1-abs(w))*.35; q[:, 0] = J['nk'][0]+r*w; x[j] = q.reshape(np.shape(x[j]))
+    if c.get('rest') and not c['loop']:      # he comes to stand: over the second half of his way back the scarf is already on its way to where the stance has it
+        _, _, J0, X0 = build(who, c['rest']); t = np.cumsum([0]+list(c['dt'])[:-1]); S = c.get('seg3'); t0 = max(.4*T, t[S[0]+S[1]] if S and S[0]+S[1] < n else 0.)
+        for x, J, u in zip(X, JS, np.clip((t-t0)/max(1e-6, t[-1]-t0), 0, 1)):
+            w = .8*u*u*(3-2*u)
+            for j, g in enumerate(fig.g):
+                if g.kind == 'scarf' and w > 0: q = np.array(x[j], float).reshape(-1, 3); q = (q-J['nk'])*(1-w)+(np.array(X0[0][j], float).reshape(-1, 3)-J0[0]['nk'])*w+J['nk']; x[j] = q.reshape(np.shape(x[j]))
     c['tr'], c['dr'] = fling(fig, JS, X, c['dt'], vel, c['loop'])
     return fig, c, JS, X
 def job(a):

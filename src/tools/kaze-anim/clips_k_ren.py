@@ -98,7 +98,7 @@ C['heavy2'] = cut([(0, G), (4, mk(DIG, y=28, x=-6, pitch=40, ra=-110, sa=-140)),
 
 # ---- on the move (gaits.py does the feet): a steady lean from the ankles, the brim level, arms that pump, steel low behind him with give in the wrist
 KF = (B2['thigh']+B2['shank']+B2['ankle'])/51.6*1.06
-from gaits import runner, walker, picks
+from gaits import runner, walker, picks, RUNHELD, WALKHELD, CLOTH
 def turns(p):
     """the two waves of a stride: once round (which side leads) and twice round (every footfall); late is how far behind the hips a part arrives"""
     return lambda late=0.: np.cos(2*np.pi*(p-late)), lambda late=0.: np.cos(4*np.pi*(p-late))
@@ -109,9 +109,7 @@ def bodyrun(drawn):
         else: b.update(drawn=0., two=0., saya=1., lopen=1., ropen=.3, ra=-78-50*c(.02), rr=22.-.5*c(.02), rs=5., re=0., rb=1.8, le=26.)
         return b
     return f
-RUNHELD = [(0., 1.5), (.115, 1.), (.27, 1.35), (.40, 1.05)]      # he lands (longest), sinks, drives, flies
-WALKHELD = [(0., 1.35), (.125, 1.), (.27, 1.), (.40, 1.05)]
-def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=picks(len(P), held, T))
+def going(P, S, T, held): return clip(P, loop=True, stride=S, stance=.265 if held is RUNHELD else .60, dur=T, vel=S/T, at=picks(len(P), held, T), cloth=CLOTH)
 for nm, dr in (('run', 0), ('runsword', 1)): C[nm] = going(runner(B2, S=206., x0=14., body=bodyrun(dr)), 206., .92, RUNHELD)
 def stalk(p, d):
     """hunting: the hat does not rise or fall, only the legs move"""
@@ -236,20 +234,27 @@ C['sheathe'] = act([(0, G), (4, mk(SH1, F(26, -24, 0, -30), y=40, ra=-18, rr=25,
 for i, d in enumerate(C['sheathe']['poses']): d['drawn'] = float(i < 27)
 
 # ---- setting off, pulling up, turning round
-RUN_ = C['run']['poses']; FLY_, LAND = RUN_[22], RUN_[0]
+RUN_ = runner(B2, n=24, S=206., x0=14., body=bodyrun(0)); FLY_, LAND = RUN_[22], RUN_[0]
 def as_is(P, **ix):
     for i, q in ix.items(): P[int(i[1:])] = dict(REST, **q)
     return P
 # he lets himself fall, and the left foot catches it and throws him: the first step is already a long one
 LEAN = mk(S, F(9, -13, 0, -30), y=42, x=5, pitch=24, sb=16, ra=-104, rr=24, re=0, hp=2)
 THROW = mk(S, F(27, -24, -24, -62), rfy=13, y=42.5, x=9, yaw=20, pitch=27, sb=13, st=-6, ra=-60, rr=20, rs=3, re=-2, hp=3, hy=10, hr=0, rk=8, lk=8, ropen=.3)
-C['start'] = clip(as_is(keyed([(0, S), (2, LEAN), (4.6, THROW), (7, dict(FLY_))], 8), q0=S, q7=FLY_), seg=[(3, .11), (5, .16)], vel=120, at=[(2, .09), (5, .10), (7, .08)])
+C['start'] = clip(as_is(keyed([(0, S), (2, LEAN), (4.6, THROW), (7, dict(FLY_))], 8), q0=S, q7=FLY_), seg=[(3, .11), (5, .16)], vel=120, at=[(1, .05), (2, .05), (4, .05), (5, .045), (6, .04), (7, .035)])
 # the heel goes in ahead of him, his weight runs on over it and is caught, and he comes up into himself
 SKID = mk(S, F(33, -14, 20, -34, 10, 10), y=41, x=-7, yaw=34, st=10, pitch=-15, sb=4, hp=6, hy=10, hr=0, ra=-42, rr=23, rs=6, re=4, rk=12, lk=22)
 SINK = mk(S, F(33, -15, 0, -40, 10, 10), y=37, x=8, yaw=34, st=-4, pitch=15, sb=18, hp=12, ra=-104, rr=25, rs=5, re=4, rk=22, lk=20)
-C['stop'] = clip(as_is(feet(keyed([(0, FLY_), (2, SKID), (4, still(SKID, y=-1.5, x=2, pitch=5)), (7, SINK), (10, mk(S, F(18, -13, 0, -12), y=45, x=1, pitch=8, sb=11, hp=11, ra=-90)), (13, S)], 14)), q0=FLY_, q13=S, q2=SKID, q3=still(SKID, y=-1., x=1, pitch=3), q4=still(SKID, y=-1.5, x=2, pitch=5)), seg=[(3, .07), (4, .16), (7, .27)], at=[(2, .13), (7, .16), (10, .11), (13, .10)])
+C['stop'] = clip(as_is(feet(keyed([(0, FLY_), (2, SKID), (4, still(SKID, y=-1.5, x=2, pitch=5)), (7, SINK), (10, mk(S, F(18, -13, 0, -12), y=45, x=1, pitch=8, sb=11, hp=11, ra=-90)), (13, S)], 14)), q0=FLY_, q13=S, q2=SKID, q3=still(SKID, y=-1., x=1, pitch=3), q4=still(SKID, y=-1.5, x=2, pitch=5)), seg=[(3, .07), (4, .16), (7, .27)], at=[(1, .04), (2, .07), (4, .08), (6, .05), (7, .07), (9, .06), (11, .06), (13, .07)])
 MS = mk(S, F(-10, 11, 0, -6, 122, -108, -5, 5), yaw=146, hy=166, ra=-94, st=6)
-C['turn'] = clip(ends(feet(keyed([(0, still(MS, y=-3)), (2, mk(S, F(-2, 4, -26, -20, 70, -50, 0, 0), y=43, x=0, yaw=96, st=-22, hy=40, pitch=10, sb=12, ra=-100, rr=24)), (4, mk(S, F(9, -10, 0, -24), y=44, yaw=44, st=-8, hy=12, pitch=8, sb=12, ra=-104)), (7, S)], 8)), None, S), dur=.18)
+C['turn'] = clip(ends(feet(keyed([(0, still(MS, y=-3)), (2, mk(S, F(-2, 4, -26, -20, 70, -50, 0, 0), y=43, x=0, yaw=96, st=-22, hy=40, pitch=10, sb=12, ra=-100, rr=24)), (4, mk(S, F(9, -10, 0, -24), y=44, yaw=44, st=-8, hy=12, pitch=8, sb=12, ra=-104)), (7, S)], 8)), None, S), dur=.18, sweep=[-.9, -.6, -.3, .35, .65, .85, .95, 1.])
+# turned round at a run: the heel goes in on the old side, he winds up low over it with his back to where he came from, and is thrown the other way
+WS = mk(S, F(-33, 15, 20, -34, 107, -123, -6, 5), y=40, x=6, yaw=146, st=-10, pitch=-13, sb=6, hp=6, hy=170, hr=0, ra=-138, rr=23, rs=6, re=4, rk=12, lk=22)
+WM = mk(S, F(-20, 22, 0, -34, 62, -46, 0, 0), y=36, x=1, yaw=88, st=-20, pitch=24, sb=16, hp=8, hy=58, ra=-104, rr=24, rs=4, re=2, rk=20, lk=16)
+WT = mk(THROW, F(22, -28, -18, -50), y=40, x=6, yaw=34, pitch=30, sb=14, st=-10, hy=22)
+C['wheel'] = clip(as_is(feet(keyed([(0, WS), (2, still(WS, y=-3, x=-1, pitch=12, sb=4)), (4, WM), (6, WT), (8, dict(FLY_))], 9)), q8=FLY_), dur=.28, vel=60, sweep=[-.95, -.85, -.65, -.35, .3, .6, .82, .95, 1.], at=[(0, .05), (2, .05), (3, .035), (4, .035), (5, .035), (6, .04), (8, .035)])
+# and in a fight, blade in hand: hips first, the point comes round last
+C['swturn'] = clip(ends(feet(keyed([(0, still(MG, y=-1)), (2, mk(G, F(-6, 12, -10, -40, 62, -60, 0, 0), y=30, x=0, yaw=92, st=-16, pitch=26, sb=20, hy=52, ra=-84, rr=21, sa=-150, ss=40, two=.5)), (4, mk(G, F(22, -30, 0, -46, 24, -10, 4, -4), y=32, x=1, yaw=46, st=-20, hy=14, pitch=24, sb=17, ra=-66, rr=23, sa=-30, ss=20)), (6, G)], 7)), None, G), dur=.19, sweep=[-.9, -.6, -.3, .35, .7, .9, 1.], at=[(0, .04), (1, .035), (2, .035), (3, .03), (4, .03), (6, .02)])
 # ---- on the road
 def walk(p, d):
     """a man who has walked for ten years: heavy heel, hat low, one hand on the scabbard, one arm loose from the shoulder"""
@@ -384,3 +389,5 @@ def finish():
         if nm not in ('kneel', 'seiza'): knees(k['poses'], k['loop'])
         for d in k['poses']: d.setdefault('mood', 0.); d.setdefault('gourd', 0.); d.setdefault('cam', 14.); d.setdefault('lens', .5); d.pop('F_', None); fit(d, floor=nm not in ('dead', 'block3', 'airslash'))
 finish()
+FLOW = 'jump land swland dodge back dash dashend airend swstop swstop2 slash1 slash2 slash3 slash1b slash2b slash3b slashrun airslash heavy heavy2 counter counter2 hit hit2 hit3 parry parry2 parry3 block block2 block3 guardin turn idle guardidle guard'.split()
+REST_IN = {**{k: 'idle' for k in 'land stop turn'.split()}, **{k: 'guardidle' for k in 'swland dodge back dashend airend swstop swstop2 swturn slash1 slash2 slash3 slash1b slash2b slash3b slashrun heavy heavy2 counter counter2 hit hit2 hit3 block block2 block3 parry parry2 parry3'.split()}}

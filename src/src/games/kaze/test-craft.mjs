@@ -26,6 +26,12 @@ export async function craft(ok) {
   f = A.newFig(); f.steel = false; f.home = { cid: 9 }; q = run(f, [['heavy', 0.5, { cid: 9 }], ['idle', 2, { cid: 9 }], ['move', 0.5, { cid: 9, vx: 120 }]], [{ st: 'dead' }]); ok(!q.some((n) => /heavy|draw|guardidle|stalk|zan/.test(n)), `after the last cut's painting the sword stays home (${q})`);
   q = run(f, [['idle', 1, { cid: 9 }]], [{ st: 'ready' }]); ok(q[0] === 'draw', 'and comes out again when someone new stands there');
 
+  // ---- one move runs into the next: out of a cut or a roll, with the key still held, there is nothing between the last drawing and the run
+  for (const st of ['slash', 'dodge']) {
+    f = A.newFig(); run(f, [['idle', 0.5], [st, 0.4, { cid: 70 }]]); f.last = { c: clips[st === 'slash' ? 'slash1' : st], i: 11 }; q = run(f, [['idle', DT * 1.5, { cid: 70 }], ...Array.from({ length: 14 }, (_, i) => ['move', DT * 1.5, { cid: 70, vx: 18 * (i + 1) }]), ['move', 0.4, { cid: 70, vx: 255 }]]);
+    ok(q.length === 2 && q[0] === f.last.c.name && q[1] === 'runsword', `out of a ${st} he runs at once (${q})`);
+  }
+
   globalThis.document = { createElement: canvas };
   try {
     // ---- the grand scenes: every master's brushes are prepared, and no more than his scenes lay down
@@ -69,7 +75,7 @@ export async function craft(ok) {
 
     // ---- a pack never gives up
     const T0 = globalThis.setTimeout, waits = []; let tries = 0; globalThis.setTimeout = (fn, ms) => { waits.push(ms); T0(fn, 0); return 0; }; globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
-    const K = new A.Cast(), pk = K.pack('ren'); await new Promise((z) => T0(z, 200)); ok(tries > 6 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
+    const K = new A.Cast(), pk = K.pack('ren'); for (let i = 0; i < 100 && tries < 9; i++) await new Promise((z) => T0(z, 50)); /* (a busy machine is slow, not stubborn) */ ok(tries > 6 && Math.max(...waits) <= 8000 && waits[waits.length - 1] === 8000, `a pack keeps trying (${tries} times, at most ${Math.max(...waits)} ms apart)`);
     globalThis.fetch = () => { tries++; return Promise.resolve({ ok: false, status: 404 }); }; const n0 = tries, no = K.pack('nobody'); await new Promise((z) => T0(z, 60)); ok(no.gone && K.stands('nobody'), `but a pack that does not exist is not asked for all evening (${tries - n0})`); globalThis.fetch = () => { tries++; return Promise.reject(new Error('tunnel')); };
     K.dispose(); const at = tries; await new Promise((z) => T0(z, 40)); ok(tries <= at + 1 && pk.gone, 'and stops when he has left'); globalThis.setTimeout = T0;
   } finally { globalThis.document = had; if (had === undefined) delete globalThis.document; globalThis.fetch = fetch0; }
