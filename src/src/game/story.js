@@ -19,17 +19,27 @@ export const ENDS = {
   park: { title: 'Parked', line: 'The city is not going anywhere.' },
   speed: { win: '{v}. Nobody went faster.', lose: '{v}. {who} did {m}.' },
   drift: { win: '{v} points. Nobody scored more.', lose: '{v} points. {who} has {m}.' },
-  duel: { won: 'You beat {who}', lost: '{who} won', clear: ['You got 100 m clear.', '{who} got 100 m clear of you.'], line: ['First to the finish.', 'First to the finish. Stay close and wait for a mistake.'] },
+  duel: { won: 'You beat {who}', lost: '{who} won', line: ['First through the gate, by {gap}.', '{who} was first through the gate, by {gap}.'], late: '{who} was home long before you.' },
   files: { title: 'All ten files', line: 'Every case file is home. That is the whole portfolio.' },
 };
 /** the first line of a race, by kind: what wins it */
-export const GOAL = { circuit: '{n} laps', sprint: 'First to the finish wins', duel: 'Cross first, or get 100 m clear', speed: 'Your highest speed counts', drift: 'Your drift points count' };
+export const GOAL = { circuit: '{n} laps', sprint: 'First to the finish wins', duel: 'First through the gate wins', speed: 'Your highest speed counts', drift: 'Your drift points count' };
 export const HOW = [
   { id: 'steer', keys: '← →', touch: 'Slide your left thumb to steer', text: 'Steer' },
   { id: 'brake', keys: '↓', touch: 'Hold BRAKE before the corner', text: 'Brake before the corner' },
   { id: 'drift', keys: 'SPACE', touch: 'Turn and tap DRIFT', text: 'Turn and tap the handbrake to drift' },
   { id: 'boost', keys: 'SHIFT', touch: 'Tap NITRO', text: 'Drifting fills the nitrous. Use it' },
 ];
+
+// ---------------------------------------------------------------- one against one
+export const DUEL = {
+  ways: { otto: 'Waits for your mistake', mira: 'Lives in your slipstream', kurogane: 'Brakes last, shuts the door' }, // how each of them races (racers.js), in a line
+  yes: 'Race', no: 'Drive on', length: '{km} km, ends {ends}', win: 'Beaten here', best: 'Best {t}',
+  roll: 'Roll up beside {who}', toStart: 'Start in {n}', toGo: 'Finish in {n}', level: 'Side by side', lead: 'You lead by {n} m', trail: '{who} leads by {n} m',
+  home: '{who} is through the gate', soon: ['{who} got there first', 'You have {n} seconds to finish'],
+  won: 'You beat {who}', lost: '{who} won', by: 'By {m} m, {s}', late: 'You never reached the gate', you: 'You', nowhere: 'no time', newBest: 'Your best time here', first: 'Your first time here',
+  next: 'Next: {who}', again: 'Rematch', on: 'Drive on', off: 'Race called off', leave: 'Leave the race',
+};
 
 // ---------------------------------------------------------------- free drive
 export const ROAM = {
@@ -40,8 +50,6 @@ export const ROAM = {
   arrive: ['{name}', 'New roads ahead'],
   run: { first: 'Through the tunnel at {v} on average', best: '{v} through the tunnel. Your best', was: '{v} through the tunnel. Your best is {n}', name: 'Average' },
   allFiles: 'That is all ten on this map', paint: ['New paint: {name}', 'You can change it in a garage'],
-  meet: ['{who} flashed you', 'Want to race?'], race: 'Race {who}',
-  sprintOn: ['Go', 'First to the end of 1.8 km'], sprintWon: ['You beat {who}', '{by} m clear. Wins: {n}'], sprintLost: ['{who} got there first', 'By {by} m'], sprintOff: 'Race called off',
   zone: '{n} points', best: 'Your best', old: 'Best {n}', camera: '{v} on camera',
   recover: 'Back on the road',
   found: ['Race found: {name}', 'Stop at the gate to start it'],

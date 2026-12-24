@@ -206,10 +206,13 @@ export function createRedline(canvas, opts = {}) {
       case 'unseen': case 'found': case 'spiked': radio?.cue(e.type); break;
       case 'unit-wall': case 'unit-hit': world.burst('police', 0, { ...e, S }); if (Math.abs((S.cops.find((u) => u.id === e.id)?.d ?? 1e9) - S.d) < 60) audio?.sfx('crash', e.sev * 0.5, e.mat); break;
       case 'takedown': world.burst('police', 0, { ...e, S }); if (e.mine) { radio?.cue('takedown'); audio?.sfx('crash', 1, 'car'); rumble(1, 320); } break;
-      case 'released': post.lens.uFade.value = 1; world.recut(); break; // a blink, and the road is yours again
+      case 'released': case 'duel-again': post.lens.uFade.value = 1; world.recut(); break; // a blink, and the road is yours again
       case 'breakout': audio?.sfx('slip'); break;
       case 'escaped': case 'overtake': audio?.sfx('split'); break;
       case 'split': audio?.sfx('split'); break;
+      case 'duel-offer': case 'duel-on': audio?.sfx('split'); break;
+      case 'duel-home': audio?.sfx('pop'); break;
+      case 'duel-end': audio?.sfx(e.won ? 'win' : 'split'); rumble(e.won ? 0.6 : 0.2, 200); break;
       case 'count': audio?.sfx('count'); break;
       case 'go': audio?.sfx('go'); break;
       case 'over': audio?.sfx('over'); startOutro(e); break;
@@ -232,7 +235,7 @@ export function createRedline(canvas, opts = {}) {
     if (!outro.done && t >= cut) { outro.done = true; world.setOutro(outro.kind); audio?.quiet(); radio?.quiet(); onEvent({ type: 'outro', kind: outro.kind }); }
   }
 
-  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, on the left stick puts you back in your lane. Bumpers change gear (RB is boost in automatic)
+  // ---- gamepad: stick steers, right trigger goes, left trigger brakes, A boost, X or B handbrake, Y camera, View the map, a press on the right stick (or up) says yes, down says no, on the left stick puts you back in your lane. Bumpers change gear (RB is boost in automatic)
   const padWas = {};
   let pad = null;
   function pollPad() {
@@ -240,7 +243,7 @@ export function createRedline(canvas, opts = {}) {
     if (list) for (let k = 0; k < list.length; k++) if (list[k] && list[k].connected) { p = list[k]; break; }
     pad = p; if (!p) return null;
     const v = (i) => (p.buttons[i] ? Math.max(p.buttons[i].value, p.buttons[i].pressed ? 1 : 0) : 0), hit = (i, n) => { const on = v(i) > 0.5, was = padWas[i]; padWas[i] = on; if (on && !was) onEvent({ type: n }); };
-    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a');
+    hit(9, 'pad-start'); hit(8, 'pad-map'); hit(3, 'pad-cam'); hit(0, 'pad-a'); hit(13, 'pad-no');
     let ax = p.axes[0] || 0; ax = Math.abs(ax) < 0.1 ? 0 : (ax - Math.sign(ax) * 0.1) / 0.9; ax = Math.sign(ax) * Math.pow(Math.abs(ax), 1.35);
     return { axis: ax + (v(15) > 0.5 ? 1 : 0) - (v(14) > 0.5 ? 1 : 0), throttle: v(7), brake: v(6), boost: v(0) > 0.5 || (cfg.gears !== 'manual' && v(5) > 0.5), hand: v(2) > 0.5 || v(1) > 0.5, shiftUp: v(5) > 0.5, shiftDown: v(4) > 0.5, act: v(11) > 0.5 || v(12) > 0.5, reset: v(10) > 0.5 };
   }
@@ -337,7 +340,7 @@ export function createRedline(canvas, opts = {}) {
       hp: S.hp, damage: !!(MODES[S.mode] || {}).damage, count: S.count, over: S.over, done: S.done, time: S.raceT, lapT: S.lapT, lap: S.lap, laps: S.laps, pos: S.pos, field: S.field, sector: S.sector,
       nearMisses: S.nearMisses, roll: S.roll, files: S.files, found: S.found, pi: S.pi, s: S.pi ? S.bs : wrap(S.d), x: S.x, district: S.district, tunnel: S.tunnel, wet: S.wet, corner: S.corner, fork: S.fork,
       rivals: near, police: policeHud(S, sim.police), bust: S.bust, ahead: ahead && { name: ahead.name, t: ahead.g / pace }, behind: behind && { name: behind.name, t: -behind.g / pace }, cam: fx.cam, top: S.top, mode: S.mode,
-      chain: S.chain.live ? { pts: Math.round(S.chain.pts), mult: S.chain.mult, held: S.chain.gap } : null, score: S.score, temp: B.temp, revs: S.count > 0 ? S.revs : 0, roam: S.roam, map: mapId, next: S.next, prompt: S.prompt, meet: S.meet, sprint: S.sprint, zone: S.zone, run: S.run, onto: !S.next && S.pi && ways[S.pi - 1].link ? map.place.name : '', manual: cfg.gears === 'manual', wrong: S.wrong, stuck: S.tryT > 1.6,
+      chain: S.chain.live ? { pts: Math.round(S.chain.pts), mult: S.chain.mult, held: S.chain.gap } : null, score: S.score, temp: B.temp, revs: S.count > 0 ? S.revs : 0, roam: S.roam, map: mapId, next: S.next, prompt: S.prompt, zone: S.zone, run: S.run, onto: !S.next && S.pi && ways[S.pi - 1].link ? map.place.name : '', manual: cfg.gears === 'manual', wrong: S.wrong, stuck: S.tryT > 1.6,
       goal: S.goal, duel: S.duel, left: S.end && !S.route?.loop ? Math.max(0, S.end - S.d) : 0, route: S.route?.id || '',
     });
     // what the dials want, whether or not the car model of the day measures it

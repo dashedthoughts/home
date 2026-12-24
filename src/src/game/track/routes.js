@@ -4,6 +4,7 @@
 //   kind    circuit | sprint | duel | speed | drift. What decides it: the first three are won on the road, speed by the highest speed you reach, drift by points
 //   from,to metres along the lap, the usual way round, whichever way the race goes. to may lie past the end of the lap (bayshore runs over the line)
 //   back    raced against the usual direction
+//   ends    a duel: where its finish stands, in words
 //   loop    a lap of its own: the stretch of the ordinary lap that this branch closes into a ring (loopMap in build.js). from = its start line
 //   ways    the shortcuts that are open. Every other way off is shut, with barriers and lit arrows across it
 //   field   how many cars, with you. foes: a duel has one rival at a time, and the next one steps up when you have beaten the last
@@ -26,17 +27,52 @@ export const ROUTES = [
   { id: 'far-half', map: 'suzuka', name: 'Far Half', kind: 'sprint', from: 2190, to: 5790, ways: [], line: 'Under the bridge, one hairpin, then hold your nerve to the flag.' },
   { id: 'pass', map: 'pass', name: 'Foxfire Pass', kind: 'circuit', full: true, line: 'Over the mountain and back round. Two cars wide.' },
   { id: 'hill-climb', map: 'pass', name: 'Hairpin Climb', kind: 'sprint', from: 200, to: 2660, ways: [], traffic: 0, pace: 0.965, police: false, line: 'Six stacked hairpins to the summit.' },
-  { id: 'downhill-duel', map: 'pass', name: 'Downhill Duel', kind: 'duel', from: 2690, to: 5760, ways: [], field: 2, traffic: 0, police: false, line: 'You and one other car, down to the dam. Cross first, or get 100 m clear.' },
+  { id: 'downhill-duel', map: 'pass', name: 'Downhill Duel', kind: 'duel', from: 2690, to: 5760, ways: [], field: 2, traffic: 0, pace: 0.975, police: false, ends: 'by the dam', line: 'You and one other car, down to the dam. Cross first.' },
+  { id: 'bay-duel', map: 'tokyo', name: 'Bay Duel', kind: 'duel', from: 6340, to: 8450, ways: [], field: 2, traffic: 0, police: false, ends: 'on the Bayshore Line', line: 'Off the bridge, round the spiral, flat out to the gate.' },
+  { id: 'bridge-duel', map: 'kite', name: 'Bridge and Coil', kind: 'duel', from: 4400, to: 6300, ways: [], field: 2, traffic: 0, police: false, ends: 'on the skyway', line: 'The long bridge, then the Coil. Whoever brakes last leads out of it.' },
+  { id: 'spoon-duel', map: 'suzuka', name: 'Hairpin and Spoon', kind: 'duel', from: 2100, to: 4400, ways: [], field: 2, traffic: 0, police: false, ends: 'on the back straight', line: 'One hairpin, one long left, and a run to the gate.' },
 ];
 export const KINDS = { circuit: 'Laps', sprint: 'Sprint', duel: 'Duel', speed: 'Top speed', drift: 'Drift' };
-/** how far clear ends a duel, metres */
-export const CLEAR = 100;
 /** who steps up first in a duel, as numbers in RIVALS: Otto, then Mira, then Kurogane */
 export const FOES = [2, 1, 0];
 /** the couriers' marks at each difficulty */
 export const MARKS = { chill: 0.86, street: 0.95, redline: 1 };
 
+/**
+ * The head to heads of free drive. Same shape as a race above; the duels of the race menu are offered on the road too. Every one starts where two cars fit
+ * side by side and ends under a gate you can see from 250 m or more, clear of bends, tunnels and turnings (test/duels.test.mjs measures all of it).
+ * Every way off is shut while one is on
+ */
+const head = (map, id, name, from, to, ends, back) => ({ id, map, name, kind: 'duel', from, to, ...(back ? { back: true } : {}), ways: [], field: 2, traffic: 0, police: false, ends, ...(map === 'pass' ? { pace: 0.98 } : {}) });
+export const DUELS = [
+  ...ROUTES.filter((r) => r.kind === 'duel'),
+  head('tokyo', 'scramble-tower', 'Scramble to the Tower', 160, 2300, 'by Shiba Park'),
+  head('tokyo', 'tower-half', 'Half the Tower', 2700, 4330, 'in Ginza'),
+  head('tokyo', 'river-run', 'River Run', 4340, 6150, 'on the Harbour Bridge'),
+  head('tokyo', 'bay-return', 'Bay Return', 8450, 6360, 'on the Harbour Bridge', true),
+  head('tokyo', 'river-return', 'River Return', 6120, 4050, 'under the Tower', true),
+  head('tokyo', 'tower-scramble', 'Tower to the Scramble', 2700, 150, 'at the Scramble', true),
+  head('kite', 'market-bridge', 'Market to the Bridge', 1440, 4470, 'on Kite Bridge'),
+  head('kite', 'coil-skyway', 'Coil and Skyway', 5300, 7150, 'on the skyway'),
+  head('kite', 'dock-return', 'Docks to the Skyway', 3820, 1250, 'on the skyway', true),
+  head('kite', 'coil-return', 'Skyway to the Bridge', 1200, 4900, 'on Kite Bridge', true),
+  head('kite', 'market-return', 'Market to the Skyway', 1845, 300, 'on the skyway', true),
+  head('suzuka', 'esses', 'Through the Esses', 400, 2150, 'past the climb'),
+  head('suzuka', 'last-chicane', 'Last Chicane', 4400, 6141, 'on the main straight'),
+  head('suzuka', 'esses-return', 'Esses Return', 2150, 300, 'on the main straight', true),
+  head('suzuka', 'spoon-return', 'Spoon and Hairpin', 4380, 2600, 'before the hairpin bridge', true),
+  head('suzuka', 'straight-return', 'Two Straights', 700, 4810, 'on the back straight', true),
+  head('pass', 'steps-up', 'Fox Steps', 560, 2340, 'at the summit'),
+  head('pass', 'valley-down', 'Summit to the Valley', 2560, 4765, 'on the valley road'),
+  head('pass', 'dam-shrine', 'Dam to the Shrine', 5000, 6647, 'past the shrine gate'),
+  head('pass', 'steps-down', 'Down the Steps', 2000, 6495, 'just past the shrine gate', true),
+  head('pass', 'dam-valley', 'Shrine to the Valley', 6300, 4610, 'on the valley road', true),
+  head('pass', 'gallery-dam', 'Gallery to the Dam', 590, 5540, 'by the dam', true),
+];
+
 const byId = Object.fromEntries(ROUTES.map((r) => [r.id, r]));
+/** the head to heads of a map that go the way you are facing */
+export const duelsOf = (map, back) => DUELS.filter((r) => r.map === map && !!r.back === !!back);
 /** the race of that name on that map, or the map's full lap */
 export const routeOf = (id, map) => (byId[id]?.map === map ? byId[id] : byId[map]);
 export const routesOf = (map, mode = 'race') => ROUTES.filter((r) => r.map === map && fits(r, mode));
