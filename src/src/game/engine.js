@@ -147,12 +147,15 @@ export function createRedline(canvas, opts = {}) {
   const GIVE = { drive: [6e5, 2], menu: [3.2e6, 5], hurry: [1.2e7, 12] };
   function stock() {
     const menu = fx.view === 'showroom' && !lite, rush = menu && hurried, [bytes, ms] = GIVE[rush ? 'hurry' : menu ? 'menu' : 'drive'];
-    if (stocked === 'all') { if (menu && !shelf && !(tick % 3)) shelf = world.spare(4); return; }
-    if (extras.length) { if (extras[0](rush ? 12 : 6)) extras.shift(); if (!rush) return; }
+    const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
+    if (menu && !rush && !shelf) { shelf = world.spare(left); return; } // the cars nobody has picked yet: the first thing anybody touches
+    if (stocked === 'all') return;
+    if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
     if (!world.place.made && laying && !rush) return; // it is about to be given back
-    if (!world.place.made) { world.place.some(rush ? (raw > 0.05 ? 90 : 22) : Math.max(4, Math.min(10, 15 - spent))); warm.settle(2); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
+    if (!world.place.made) { world.place.some(rush ? (raw > 0.05 ? 90 : 22) : left); warm.settle(2); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
-    const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
+    const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
+    if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
     if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : undefined); const across = warm.ship(bytes, long, false, true); if (across && stocked) { stocked = 'all'; opts.palette?.let(); } else if (!across) fence.set();
   }
   /** is the start of the drive ready? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
