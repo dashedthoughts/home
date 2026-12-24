@@ -7,7 +7,7 @@ import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor, drawBox } from './
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
-import { backing } from './cards.js';
+import { backing, mixc, quiet } from './cards.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
 import { solve } from './skel.js';
@@ -46,7 +46,7 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     const r = J.B.head; const top = J.H[1] + r * 1.75, bot = crop === 'full' ? -8 : J.W[1] - (crop === 'face' ? -28 : 4); const s = H * 0.96 / (top - bot); const cx = crop === 'full' ? J.P[0] + 3 : J.H[0] * 0.5 + J.N[0] * 0.5 + 3;
     // the figure goes to its own layer first: shadows are painted "on what is already there"
     const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W / 2 - cx * s), dpr * (H * 0.03 + top * s));
-    drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cloth, 0, 0, 1, 1), rim: col, px: s, lw: Math.max(1, Math.min(1.7, 3.4 / s)), alt });
+    drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cloth, 0, 0, 1, 1), rim: mixc(quiet(col), '#ffd9a0', 0.35), px: s, lw: Math.max(1, Math.min(1.7, 3.4 / s)), alt });
     if (!bare) backing(g, W, H, col, flip ? -1 : 1);
     g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(L, 0, 0, W, H); g.restore();
     if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); }
@@ -58,7 +58,7 @@ function Backing({ col, side }) { const ref = useRef(null); useEffect(() => { co
 function Big({ id, label, portrait, phone, flip = false, dim = false, alt = false }) {
   const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
   return (
-    <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': col }}>
+    <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': quiet(col) }}>
       <Portrait key={id} id={id} pose={portrait ? 'portrait' : 'stance'} crop={portrait ? 'bust' : 'full'} size={phone ? 360 : portrait ? 150 : 330} ratio={phone ? 0.6 : portrait ? 1 : 1.32} flip={flip} alt={alt} />
       <div className="nk-big__txt"><small>{label}</small><h3>{c.name} <span className="nk-jp">{c.jp}</span></h3><p>{c.bio}</p>
         <dl>{STAT_NAMES.map((n, i) => <div key={n}><dt>{n}</dt><dd aria-label={`${c.stats[i]} of 5`}>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= c.stats[i] ? 'is-on' : ''} />)}</dd></div>)}</dl></div>
@@ -159,7 +159,7 @@ function MoveCard({ id, keys, engine }) {
       const t = f.face > 0; if (els.fS) els.fS.firstChild.textContent = (t ? '→ ' : '← ') + P; if (els.bS) els.bS.firstChild.textContent = (t ? '← ' : '→ ') + P; };
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
   }, [id, engine, P]);
-  return <div ref={ref} className="nk-mcard" style={{ '--c': FIGHTERS[id].color }} aria-hidden="true">{rows.map(([q, key, n]) => <span key={q} data-m={q}><kbd>{key}</kbd><small>{n}</small></span>)}</div>;
+  return <div ref={ref} className="nk-mcard" style={{ '--c': quiet(FIGHTERS[id].color) }} aria-hidden="true">{rows.map(([q, key, n]) => <span key={q} data-m={q}><kbd>{key}</kbd><small>{n}</small></span>)}</div>;
 }
 // ---------------------------------------------------------------- the lesson prompt
 function Lesson({ st, id, keys, coarse, onSkip, onGo }) {
@@ -532,7 +532,7 @@ export default function NeonKumite({ onExit }) {
               {ROSTER.map((id) => {
                 const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
                 return (
-                  <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '') + (id === cur.id ? ' is-cur' : '')} style={{ '--c': c.color }} onClick={() => choose(id)} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
+                  <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '') + (id === cur.id ? ' is-cur' : '')} style={{ '--c': quiet(c.color) }} onClick={() => choose(id)} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
                     <Portrait id={id} size={150} crop="face" ratio={0.86} />
                     <span className="nk-card__name">{c.name}</span>
                     <span className="nk-card__style">{c.style}{progress.cleared[id] ? ' · CLEARED' : ''}</span>
@@ -569,17 +569,17 @@ export default function NeonKumite({ onExit }) {
       {screen === 'vs' && vs && (
         <div className={'nk-vs' + (vs.banter ? ' has-talk' : '')} aria-live="polite" onClick={() => ui.current.vsGo && ui.current.vsGo()}>
           {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
-          {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': FIGHTERS[vs.p1].color }}>{vs.banter[0]}</p>}
-          {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': FIGHTERS[vs.p2].color }}>{vs.banter[1]}</p>}
-          <div className="nk-vs__side nk-vs__l" style={{ '--c': FIGHTERS[vs.p1].color }}><Backing col={FIGHTERS[vs.p1].color} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
-          <div className="nk-vs__side nk-vs__r" style={{ '--c': sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color }}><Backing col={sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
+          {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}>{vs.banter[0]}</p>}
+          {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': quiet(FIGHTERS[vs.p2].color) }}>{vs.banter[1]}</p>}
+          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Backing col={FIGHTERS[vs.p1].color} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
+          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Backing col={sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
           <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
         </div>
       )}
 
       {screen === 'story' && card && !overlay && (
         <div className="nk-result nk-story is-top" data-menu>
-          <div className="nk-result__card" style={{ '--c': FIGHTERS[card.id].color }}>
+          <div className="nk-result__card" style={{ '--c': quiet(FIGHTERS[card.id].color) }}>
             <Portrait id={card.id} size={portrait ? 150 : 260} />
             <div>
               <h2>{FIGHTERS[card.id].name}</h2>
@@ -599,7 +599,7 @@ export default function NeonKumite({ onExit }) {
       )}
       {(screen === 'result' || screen === 'ending') && result && !overlay && (
         <div className="nk-result is-top" data-menu>
-          <div className={'nk-result__card' + (screen === 'ending' ? ' is-ending' : '') + (resultLine(result, screen).lose ? ' is-lose' : '')} style={{ '--c': resultLine(result, screen).color }}>
+          <div className={'nk-result__card' + (screen === 'ending' ? ' is-ending' : '') + (resultLine(result, screen).lose ? ' is-lose' : '')} style={{ '--c': quiet(resultLine(result, screen).color) }}>
             {screen === 'ending' ? <EndingArt id={result.ids[0]} /> : result.winner >= 0 && <Portrait id={result.ids[result.winner]} pose="win" size={portrait ? 170 : 280} ratio={1.1} alt={result.mirror && result.winner === 1} />}
             <div>
               <h2>{resultLine(result, screen).title}</h2>

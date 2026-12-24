@@ -99,17 +99,17 @@ const fingF = (p, s) => { const q = hq(p, s); return Math.min(fingerF(q, s), thu
 
 // ---------- head ----------
 const HC = [0, 1.682, -0.008];
-const faceP = curve([[1.548, 0.012, 0.018, 0.058], [1.556, 0.026, 0.03, 0.05], [1.575, 0.042, 0.046, 0.036], [1.6, 0.0555, 0.062, 0.022], [1.63, 0.064, 0.075, 0.012], [1.665, 0.0695, 0.085, 0.003], [1.7, 0.072, 0.09, -0.004], [1.74, 0.066, 0.083, -0.01]]);
+const faceP = curve([[1.545, 0.0085, 0.014, 0.063], [1.553, 0.0185, 0.025, 0.054], [1.568, 0.0315, 0.04, 0.041], [1.588, 0.0445, 0.055, 0.028], [1.608, 0.0545, 0.066, 0.019], [1.63, 0.0615, 0.076, 0.012], [1.665, 0.0685, 0.085, 0.003], [1.7, 0.072, 0.09, -0.004], [1.74, 0.066, 0.083, -0.01]]);
 const headF = (p) => {
-  let d = loft(p, faceP, 1.549, 1.735, 2.25, 0.02); d = smin(d, ellipsoid(p, HC, [0.0755, 0.083, 0.094]), 0.03);
+  let d = loft(p, faceP, 1.546, 1.735, 2.1, 0.016); d = smin(d, ellipsoid(p, HC, [0.0755, 0.083, 0.094]), 0.03);
   const m = [Math.abs(p[0]), p[1], p[2]];
   d = smax(d, -ellipsoid(m, [0.031, 1.648, 0.098], [0.021, 0.0125, 0.0135]), 0.014); // under the brow
   d = smin(d, cone(p, [0, 1.652, 0.083], [0, 1.622, 0.0985], 0.0045, 0.0072), 0.012); // the nose, one clean wedge
   d = smin(d, ellipsoid(p, [0, 1.5925, 0.0845], [0.0135, 0.0055, 0.006]), 0.008);
   d = smin(d, cone(m, [0.045, 1.628, 0.052], [0.056, 1.64, 0.03], 0.012, 0.012), 0.02); // cheekbone
   const e = frame([0.0755, 1.64, -0.01], 0.12, -0.35, 0.12).inv(m); d = smin(d, smax(ellipsoid(e, [0, 0, 0], [0.0095, 0.031, 0.0185]), -ellipsoid(e, [0.01, 0.003, 0.003], [0.006, 0.018, 0.01]), 0.004), 0.007);
-  d = smin(d, cone(p, [0, 1.47, -0.02], [0, 1.585, -0.004], 0.049, 0.045), 0.018);
-  const nk = cone([m[0], p[1], p[2]], [0.018, 1.47, 0.03], [0.05, 1.6, -0.02], 0.01, 0.011); d = smin(d, nk, 0.014);
+  d = smin(d, cone(p, [0, 1.47, -0.022], [0, 1.585, -0.026], 0.043, 0.0325), 0.01);
+  const nk = cone([m[0], p[1], p[2]], [0.016, 1.47, 0.022], [0.038, 1.592, -0.038], 0.009, 0.008); d = smin(d, nk, 0.01);
   return d;
 };
 
@@ -127,19 +127,21 @@ const lock = (f, y1, w, { sw = 0, up = 0.006, kick = 0.0, f0 = f * 0.55, th = 0.
   for (let i = 0; i <= n; i++) { const a = P[Math.max(0, i - 1)].p, b = P[Math.min(n, i + 1)].p, T = norm(sub(b, a)), o = norm([(P[i].p[0] - HE[0]), (P[i].p[1] - HE[1]) * 0.6, (P[i].p[2] - HE[2])]), N = norm(sub(o, mulv(T, dot(o, T)))); P[i].N = N; P[i].S = cross(T, N); P[i].h = Math.max(0.0024, P[i].w * th); }
   let c0 = [0, 0, 0]; for (const q of P) c0 = add(c0, q.p); c0 = mulv(c0, 1 / P.length); let R0 = 0; for (const q of P) R0 = Math.max(R0, len(sub(q.p, c0)) + q.w); locks.push({ P, c0, R0, g: locks.length * 1.7 });
 };
-// the back, long under and shorter over
-[[2.55, 1.525, 0.032], [3.0, 1.512, 0.033], [3.45, 1.52, 0.032], [3.9, 1.535, 0.029], [2.1, 1.545, 0.028], [4.3, 1.56, 0.025]].forEach(([f, y, w], i) => lock(f, y, w, { sw: (i % 2 ? 0.1 : -0.12), up: 0.004, kick: 0.012 + (i % 3) * 0.006 }));
-[[2.3, 1.6, 0.034], [2.85, 1.585, 0.036], [3.4, 1.594, 0.036], [3.95, 1.608, 0.033]].forEach(([f, y, w], i) => lock(f, y, w, { sw: i % 2 ? -0.2 : 0.16, up: 0.013, kick: 0.016 }));
-// the sides, over and in front of the ears
-lock(1.72, 1.565, 0.027, { up: 0.007, kick: 0.012, sw: 0.1 }); lock(-1.75, 1.572, 0.027, { up: 0.007, kick: 0.014, sw: -0.1 });
-lock(1.32, 1.59, 0.025, { up: 0.009, kick: 0.004, sw: -0.06 }); lock(-1.36, 1.582, 0.024, { up: 0.009, kick: 0.004, sw: 0.06 });
-lock(1.08, 1.606, 0.02, { up: 0.011, sw: -0.05, kick: 0.007 }); lock(-1.1, 1.6, 0.02, { up: 0.011, sw: 0.04, kick: 0.007 });
-// the fringe, parted over the left eye and swept to the right
+// the nape, short and close
+[[2.55, 1.552, 0.03], [3.0, 1.54, 0.031], [3.45, 1.546, 0.031], [3.9, 1.556, 0.028], [2.1, 1.575, 0.026], [4.3, 1.578, 0.025]].forEach(([f, y, w], i) => lock(f, y, w, { sw: (i % 2 ? 0.12 : -0.14), up: 0.004, kick: 0.014 + (i % 3) * 0.006 }));
+[[2.3, 1.615, 0.034], [2.85, 1.6, 0.036], [3.4, 1.606, 0.036], [3.95, 1.618, 0.033]].forEach(([f, y, w], i) => lock(f, y, w, { sw: i % 2 ? -0.24 : 0.2, up: 0.014, kick: 0.024 }));
+// the sides: one pointed lock before each ear, one over it
+lock(1.8, 1.608, 0.026, { up: 0.009, kick: 0.022, sw: 0.16 }); lock(-1.8, 1.612, 0.026, { up: 0.009, kick: 0.024, sw: -0.16 });
+lock(1.34, 1.598, 0.0175, { up: 0.01, kick: 0.003, sw: -0.04 }); lock(-1.36, 1.592, 0.0175, { up: 0.01, kick: 0.003, sw: 0.04 });
+// the fringe: five big pointed locks out of one parting over the left eye, with forehead showing between them
 const part = 0.42;
-lock(-0.86, 1.628, 0.021, { f0: 0.05, up: 0.015, sw: -0.06, kick: 0.007 }); lock(-0.55, 1.65, 0.019, { f0: 0.15, up: 0.017, sw: -0.12, kick: 0.004 }); lock(-0.24, 1.632, 0.0185, { f0: 0.25, up: 0.015, sw: -0.14 }); lock(0.02, 1.661, 0.016, { f0: 0.3, up: 0.019, sw: -0.12, kick: 0.004 }); lock(0.2, 1.68, 0.012, { f0: 0.36, up: 0.014, sw: -0.12 });
-lock(0.6, 1.664, 0.017, { f0: part, up: 0.018, sw: 0.1, kick: 0.004 }); lock(0.88, 1.63, 0.02, { f0: part + 0.05, up: 0.015, sw: 0.06, kick: 0.007 });
-// over the crown, lifted, so the outline is never a ball
-lock(-1.2, 1.655, 0.027, { f0: -0.2, up: 0.02, kick: 0.014, sw: -0.22 }); lock(1.25, 1.662, 0.026, { f0: 0.6, up: 0.019, kick: 0.014, sw: 0.2 }); lock(-1.9, 1.64, 0.028, { up: 0.021, kick: 0.02, sw: -0.2 }); lock(1.95, 1.635, 0.028, { up: 0.021, kick: 0.02, sw: 0.22 }); lock(3.1, 1.665, 0.034, { f0: 2.6, up: 0.024, kick: 0.018, sw: 0.24 }); lock(2.5, 1.69, 0.024, { f0: 1.6, up: 0.026, kick: 0.02, sw: 0.2 }); lock(3.85, 1.68, 0.026, { f0: 3.4, up: 0.025, kick: 0.022, sw: -0.24 });
+lock(-1.02, 1.634, 0.026, { f0: -0.05, up: 0.02, sw: -0.08, kick: 0.012 }); lock(-0.52, 1.64, 0.0245, { f0: 0.16, up: 0.023, sw: -0.16, kick: 0.006 }); lock(-0.02, 1.652, 0.021, { f0: 0.3, up: 0.021, sw: -0.2, kick: 0.004 });
+lock(0.66, 1.668, 0.02, { f0: part, up: 0.022, sw: 0.16, kick: 0.008 }); lock(1.02, 1.63, 0.024, { f0: part + 0.1, up: 0.019, sw: 0.1, kick: 0.012 });
+// over the crown, lifted and pointed: the outline is a row of strokes, never a ball
+lock(-1.3, 1.672, 0.03, { f0: -0.3, up: 0.028, kick: 0.026, sw: -0.3 }); lock(1.35, 1.676, 0.029, { f0: 0.7, up: 0.026, kick: 0.026, sw: 0.28 }); lock(-2.0, 1.658, 0.031, { up: 0.028, kick: 0.034, sw: -0.26 }); lock(2.0, 1.655, 0.031, { up: 0.028, kick: 0.034, sw: 0.28 });
+lock(3.1, 1.682, 0.036, { f0: 2.6, up: 0.032, kick: 0.032, sw: 0.28 }); lock(2.5, 1.71, 0.026, { f0: 1.5, up: 0.036, kick: 0.034, sw: 0.24 }); lock(3.85, 1.7, 0.028, { f0: 3.4, up: 0.034, kick: 0.036, sw: -0.28 });
+// a few strands the wind has got hold of
+lock(2.6, 1.735, 0.0095, { f0: 1.2, up: 0.022, kick: 0.075, sw: 0.3, th: 0.5 }); lock(-2.4, 1.725, 0.009, { f0: -1.0, up: 0.022, kick: 0.07, sw: -0.3, th: 0.5 }); lock(1.8, 1.7, 0.0085, { f0: 0.9, up: 0.02, kick: 0.062, sw: 0.34, th: 0.5 }); lock(-0.28, 1.63, 0.006, { f0: 0.3, up: 0.028, kick: 0.01, sw: -0.2, th: 0.5 });
 const lockAt = (p, L) => { // distance to a flat blade, and where along it
   let best = 1, bt = 0; const P = L.P;
   for (let i = 0; i < P.length - 1; i++) {
@@ -161,8 +163,8 @@ const hairNor = (p, n) => { const o = norm([(p[0] - HE[0]) / HR[0], p[1] > HE[1]
 // ---------- the scarf's two turns round the neck ----------
 const wrapF = (p) => {
   let d = 1; const n = 22;
-  for (const [y0, r0, rz, th, tilt, ph] of [[1.482, 0.083, 0.078, 0.026, 0.2, 0.3], [1.52, 0.071, 0.069, 0.0235, -0.22, 2.0]]) {
-    const a = Math.atan2(p[0], p[2] + 0.004), c = [Math.sin(a) * r0, y0 + tilt * 0.07 * Math.cos(a + ph) - 0.012 * Math.cos(a), Math.cos(a) * rz - 0.004], q = sub(p, c), rad = q[0] * Math.sin(a) + q[2] * Math.cos(a), tan = q[0] * Math.cos(a) - q[2] * Math.sin(a);
+  for (const [y0, r0, rz, th, tilt, ph] of [[1.482, 0.083, 0.078, 0.026, 0.2, 0.3], [1.521, 0.071, 0.069, 0.0225, -0.22, 2.0]]) {
+    const a = Math.atan2(p[0], p[2] + 0.004), c = [Math.sin(a) * r0, y0 + tilt * 0.07 * Math.cos(a + ph) - 0.016 * Math.cos(a), Math.cos(a) * rz - 0.004], q = sub(p, c), rad = q[0] * Math.sin(a) + q[2] * Math.cos(a), tan = q[0] * Math.cos(a) - q[2] * Math.sin(a);
     const wob = 1 + 0.14 * Math.sin(a * 3 + ph) + 0.08 * Math.sin(a * 7 + ph * 2); let e = Math.hypot(rad / 0.72, q[1], tan * 0.8) - th * wob; e = e * 0.75 + 0.0042 * crease(q[1] * 95 + a * 1.6 + ph, 2); d = smin(d, e, 0.006);
   }
   { const e = Math.hypot(p[0] / 1.04, p[2] + 0.004); d = smin(d, Math.max(Math.abs(e - 0.07) - 0.014, Math.abs(p[1] - 1.5) - 0.03), 0.012); }
@@ -189,7 +191,7 @@ const armW = (p, s) => { const q = FR[s > 0 ? 'uaL' : 'uaR'].inv(p), t = -q[1], 
 const legW = (p, s) => { const q = FR[s > 0 ? 'ulL' : 'ulR'].inv(p), t = -q[1], a = sm(-0.09, 0.075, t) * mix(1, sm(-0.012, 0.045, Math.abs(p[0])), sm(0.68, 0.8, p[1])), b = sm(UL - 0.05, UL + 0.05, t); return [[B.hips, 1 - a], [s > 0 ? B.ulL : B.ulR, a * (1 - b)], [s > 0 ? B.llL : B.llR, a * b]]; };
 const footW = (p, s) => { const q = footQ(p, s), a = sm(0.075, 0.12, q[2]), c = sm(0.005, 0.045, q[1]) * 0.6; return [[s > 0 ? B.ftL : B.ftR, (1 - a) * (1 - c)], [s > 0 ? B.toL : B.toR, a], [s > 0 ? B.llL : B.llR, c * (1 - a)]]; };
 const handW = (p, s) => { const q = hq(p, s), a = sm(-0.078, -0.1, q[1]) * (q[2] > 0.03 ? 0.35 : 1); return [[s > 0 ? B.haL : B.haR, 1 - a], [s > 0 ? B.fiL : B.fiR, a]]; };
-const smoothFace = (p, n) => { const k = p[2] > 0 ? 0.55 * sm(1.6, 1.625, p[1]) * sm(0.06, 0.045, Math.abs(p[0])) : 0, r = norm([p[0] * 1.15, (p[1] - 1.65) * 0.5, p[2] + 0.02]); return [mix(n[0], r[0], k), mix(n[1], r[1], k), mix(n[2], r[2], k)]; };
+const smoothFace = (p, n) => { const ax = Math.abs(p[0]), nose = sm(0.02, 0.011, ax) * sm(1.6, 1.612, p[1]) * sm(1.662, 1.65, p[1]), k = p[2] > 0 ? mix(0.82, 0.3, nose) * sm(1.552, 1.572, p[1]) * sm(0.075, 0.056, ax) : 0, r = norm([p[0] * 1.15, (p[1] - 1.65) * 0.42, p[2] + 0.02]); return [mix(n[0], r[0], k), mix(n[1], r[1], k), mix(n[2], r[2], k)]; };
 
 const S2 = [1, -1], bb = (o, r) => [sub(o, r), add(o, r)], parts = [];
 const JACKET = { f: (p) => smax(jacketF(p), 0.955 - p[1], 0.003), lo: [-0.62, 0.9, -0.17], hi: [0.62, 1.56, 0.17], h: 0.0078, pick: (p) => (SHJ(p, 1) < 0 ? 'sleeveL' : SHJ(p, -1) < 0 ? 'sleeveR' : 'jacket') };
@@ -209,8 +211,8 @@ for (const s of S2) {
 parts.push({ name: 'hem', region: R.rib, f: ribF, lo: [-0.19, 0.9, -0.15], hi: [0.19, 1.0, 0.15], h: 0.007, tris: 420, err: 0.01, skin: () => [[B.hips, 1]], keep: (p) => p[1] < 0.985 });
 parts.push({ name: 'pants', region: R.pants, of: PANTS, nf: pantsF, keep: (p) => p[1] < 0.96, tris: 1700, err: 0.012, skin: (p) => legW(p, p[0] > 0 ? 1 : -1) });
 parts.push({ name: 'legL', region: R.legL, of: PANTS, nf: pantsF, tris: 1250, err: 0.012, skin: (p) => legW(p, p[0] > 0 ? 1 : -1) });
-parts.push({ name: 'head', region: R.skin, f: headF, keep: (p) => p[1] > 1.49 && hairF(p) > -0.006 && wrapF(p) > -0.004, lo: [-0.11, 1.47, -0.12], hi: [0.11, 1.79, 0.125], h: 0.0046, tris: 1500, err: 0.02, eps: 0.004, nor: smoothFace, skin: (p) => { const a = sm(1.5, 1.57, p[1]); return [[B.neck, 1 - a], [B.head, a]]; } });
-parts.push({ name: 'hair', region: R.hair, f: hairF, keep: (p) => headF(p) > -0.012, lo: [-0.15, 1.49, -0.175], hi: [0.15, 1.83, 0.135], h: 0.0036, tris: 3600, err: 0.03, eps: 0.003, nor: hairNor, skin: () => [[B.head, 1]], loose: (p) => { const y = clamp((1.76 - p[1]) / 0.22), t = hairAt(p); return clamp(t * t * (0.25 + 0.75 * y) * (p[2] > 0.05 ? 0.55 : 1)); } });
+parts.push({ name: 'head', region: R.skin, f: headF, keep: (p) => p[1] > 1.49 && hairF(p) > -0.006 && wrapF(p) > -0.004, lo: [-0.11, 1.47, -0.12], hi: [0.11, 1.79, 0.125], h: 0.0046, tris: 1600, err: 0.02, eps: 0.006, nor: smoothFace, skin: (p) => { const a = sm(1.5, 1.57, p[1]); return [[B.neck, 1 - a], [B.head, a]]; } });
+parts.push({ name: 'hair', region: R.hair, f: hairF, keep: (p) => headF(p) > -0.012, lo: [-0.18, 1.49, -0.21], hi: [0.18, 1.86, 0.15], h: 0.0036, tris: 3900, err: 0.03, eps: 0.003, nor: hairNor, skin: () => [[B.head, 1]], loose: (p) => { const y = clamp((1.76 - p[1]) / 0.22), t = hairAt(p); return clamp(t * t * (0.25 + 0.75 * y) * (p[2] > 0.05 ? 0.55 : 1)); } });
 parts.push({ name: 'scarf', region: R.string, f: wrapF, lo: [-0.13, 1.41, -0.14], hi: [0.13, 1.58, 0.125], h: 0.006, tris: 1000, err: 0.02, eps: 0.004, skin: (p) => { const a = sm(1.47, 1.55, p[1]); return [[B.chest, 1 - a * 0.9], [B.neck, a * 0.9]]; } });
 { const c = PK.fwd([0, 0, -0.062]), [a, b] = bb(c, [0.22, 0.24, 0.13]);
   parts.push({ name: 'parcel', region: R.parcel, f: parcelF, lo: a, hi: b, h: 0.011, tris: 300, err: 0.03, skin: () => [[B.pack, 1]] });
