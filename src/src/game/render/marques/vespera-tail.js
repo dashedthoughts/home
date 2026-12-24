@@ -3,6 +3,7 @@
 // has edges turned in, walls and a back. From the top down: the lip of the deck, the blind with the lamps behind it, a plain panel with the plate sunk in it, and
 // a slatted opening low in the bumper with the pipes set into its ends. The bumper's bottom edge climbs to the wheel, so the wide tyres stand free below it.
 import { ss, mix, clamp, plateText } from './tools.js';
+import { shade } from './vespera-nose.js';
 
 const FX = 0.86, ZS = 2.085, QS = FX + 1; // the flat face ends at x = FX, the corner's far end is at z = ZS. q: 0..FX = x, then 0..1 round the corner, then metres forward along the flank
 export const TOP = 0.738, FOOT = 0.546; // the blind, from its foot to its top, metres over the road
@@ -13,7 +14,7 @@ const walk = (P) => (i) => { const k = clamp(Math.floor(i), 0, P.length - 2), t 
 const count = (P) => P.map((_, i) => i);
 
 export function tailOf(c) {
-  const { m, deck, hi, mid, lin, lamps, S } = c, { PAINT, TRIM, RUBBER, METAL, TAIL, RIM, LENS, BLUE: AMBER } = c, QE = QS + ZS - S.end;
+  const { m, g, deck, hi, mid, lin, lamps, S } = c, { PAINT, TRIM, RUBBER, METAL, TAIL, RIM, LENS, BLUE: AMBER } = c, QE = QS + ZS - S.end;
   const lean = c.curve([[0.12, -0.085], [0.17, -0.052], [0.22, -0.03], [0.3, -0.008], [0.4, 0.006], [0.5, 0.012], [0.535, 0.009], [FOOT, 0.002], [TOP, 0], [0.775, -0.006], [0.8, -0.015], [0.818, -0.029], [0.83, -0.05], [0.86, -0.13]]); // the face in profile
   const face = (x, y) => S.L / 2 - 0.006 + lean(y) - 0.045 * (x / FX) ** 2, skin = (z, y) => c.skin(z, c.hAt(z, y))[0];
   const F = (q, y) => { const n = q < 0; if (n) q = -q; let x, z;
@@ -70,11 +71,14 @@ export function tailOf(c) {
     m.surf((q, y) => F(q, y), [qe, ...FLANK.filter((q) => q > qe + 0.01)], [FOOT, 0.6, 0.66, 0.7, TOP], PAINT);
     // behind it a lamp each side in two rows, each row a line of glasses: a small clear one and amber over deep red, one bright block in each, and dark glass from there right round the corner
     const qOf = (x) => { let a = 0, b = QS; for (let i = 0; i < 26; i++) { const k = (a + b) / 2; if (F(k, 0.64)[0] < x) a = k; else b = k; } return a; }, END = QS - 0.012;
-    const pane = (q0, q1, y0, y1, slot) => m.surf((q, y) => { const v = (y - (y0 + y1) / 2) / ((y1 - y0) / 2); return G(q, y, 0.032 + 0.006 * v * v); }, [q0, ...[0.7, ...CORNER].filter((q) => q > q0 + 0.02 && q < q1 - 0.02), q1], hi ? [y0, (y0 + y1) / 2, y1] : [y0, y1], slot);
-    const row = (y0, y1, cells) => cells.forEach(([x0, x1, slot]) => pane(x0 > 1.2 ? x0 : qOf(x0), x1 > 1.2 ? x1 : qOf(x1), y0, y1, slot));
-    row(0.656, 0.73, [[0.552, 0.664, RIM + 0.12], [0.672, 0.722, AMBER], [0.725, 0.84, AMBER + 0.17], [0.843, END, AMBER + 0.24]]);
-    row(0.554, 0.647, [[0.552, 0.686, TAIL + 0.2], [0.689, 0.772, TAIL], [0.775, 0.87, TAIL + 0.16], [0.873, END, TAIL + 0.21]]); { const p = F(0.74, 0.6); lamps.tail.push([p[0], p[1], p[2]]); }
-    if (hi) for (const [x0, x1, y0, y1] of [[0.544, 0.55, FOOT, TOP], [0.664, 0.672, 0.65, TOP]]) m.surf((x, y) => G(x, y, 0.03), [x0, x1], [y0, y1], RUBBER); // the frame between the glasses
+    // each glass is a box of its own: a moulded back that is brightest at its bulb, dark walls between it and the next, and one smoked sheet over them all
+    const pane = (q0, q1, y0, y1, slot, base) => { const qm = (q0 + q1) / 2, ym = (y0 + y1) / 2, n = hi ? Math.max(5, Math.round((q1 - q0) / 0.016)) : 3, A = mid ? lin(q0, q1, n) : [q0, ...(q1 > FX + 0.1 ? [FX + 0.3, FX + 0.65] : []), q1], B = hi ? lin(y0, y1, 5) : [y0, y1], st = m.c, e = (q, y) => Math.max(Math.abs((q - qm) / ((q1 - q0) / 2)) ** 4, Math.abs((y - ym) / ((y1 - y0) / 2)) ** 3);
+      m.surf((q, y) => G(q, y, mix(0.049, 0.036, clamp(e(q, y), 0, 1))), A, B, slot); shade(m, st, slot, A, B, (q, y) => base + (hi ? 0.13 * clamp(e(q, y), 0, 1) : 0.03));
+      if (hi) for (const q of [q0, q1]) m.surf((d, y) => G(q, y, d), [0.0325, 0.05], [y0 - 0.004, y1 + 0.004], RUBBER); };
+    const row = (y0, y1, cells) => cells.forEach(([x0, x1, slot, base]) => pane(x0 > 1.2 ? x0 : qOf(x0), x1 > 1.2 ? x1 : qOf(x1), y0, y1, slot, base));
+    row(0.654, 0.731, [[0.552, 0.664, RIM, 0.2], [0.671, 0.768, AMBER, 0.03], [0.775, 0.868, AMBER, 0.05], [0.875, END, AMBER, 0.07]]);
+    row(0.553, 0.647, [[0.552, 0.664, TAIL, 0.04], [0.671, 0.768, TAIL, 0.03], [0.775, 0.868, TAIL, 0.03], [0.875, END, TAIL, 0.04]]); { const p = F(0.74, 0.6); lamps.tail.push([p[0], p[1], p[2]]); }
+    if (hi) { m.surf((x, y) => G(x, y, 0.033), [0.542, 0.552], [FOOT, TOP], RUBBER); m.surf((x, y) => G(x, y, 0.034), [0.552, ...CORNER, END], [0.647, 0.654], RUBBER); } // the frame between the glasses
     // five flat blades in front of all that, matt black, standing a finger proud of the paint, and a post at each end that holds them
     const q1 = QS + 0.02, J = [...face_(0, FX, 9), ...CORNER.slice(1), q1], w = walk([[0.026, 0.0056], [-0.006, 0.0056], [-0.006, -0.0056], [0.026, -0.0056]]);
     for (let k = 0; k < 5; k++) { const y = 0.7065 - k * 0.0322; for (const [i, tone] of hi ? [[0, 0.34], [1, 0], [2, 0.25]] : [[0, 0.34], [1, 0]]) m.surf((q, t) => { const s = w(i + clamp(t, 0.001, 0.999)); return G(q, y + s[1], s[0]); }, J, [0, 1], RUBBER + tone); }
@@ -84,6 +88,7 @@ export function tailOf(c) {
     if (mid) { const line = (f, w, n) => m.surf((s, t) => { const p = f(s), o = f(s + 0.01), dx = o[0] - p[0], dy = o[1] - p[1], l = Math.hypot(dx, dy) || 1; return G(p[0] - (dy / l) * w * (t - 0.5) * 2, p[1] + (dx / l) * w * (t - 0.5) * 2, -0.003); }, lin(0, 1, hi ? n : 4), [0, 1], RUBBER);
       line((s) => [0.655, mix(TOP + 0.002, top(0.655) - 0.002, s)], 0.0022, 13); line((s) => [mix(BOX[1] + 0.004, FX + 0.42, s), mix(0.318, 0.346, s)], 0.0022, 12); line((s) => [mix(FX + 0.42, QE - 0.07, s), mix(0.346, 0.412, Math.max(0, s) ** 1.5)], 0.0022, 14); line((s) => [FX + 0.42, mix(0.346, foot(FX + 0.42) + 0.002, s)], 0.0022, 6); }
   });
+  g.mirrorX(() => { const q0 = 0.545, q1 = QS + 0.004; g.surf((q, y) => { const v = (y - (FOOT + TOP) / 2) / ((TOP - FOOT) / 2); return G(q, y, 0.031 - 0.003 * (1 - v * v)); }, [q0, 0.7, ...CORNER.slice(0, -1), q1], hi ? [FOOT + 0.002, 0.6, (FOOT + TOP) / 2, 0.69, TOP - 0.002] : [FOOT + 0.002, TOP - 0.002], LENS); });
   { const p = F(0, 0.408); plateText(c, [0, 0.41, p[2] - 0.002], 'VES-12', 0.33, 0.165, TRIM, RIM, { 1: [[1, 0, 1, 2], [1, 2, 0.5, 1.55]], '-': [[-0.2, 1, 1.3, 1]] }, 0.0058); }
   return { F, G, over };
 }
