@@ -84,7 +84,7 @@ const lampDeep = (z) => 0.012 + 0.036 * ss(-1.44, -1.66, z), lampIn = (q) => { c
 export const tenrai = {
   L: 4.7, wr: RF, wrR: RR, zf: ZF, zr: ZR, tw: 0.262, twR: 0.335, arch: AF, archR: AR, sill: 0.12, skin: false,
   hw: [[-2.35, 0.3], [-1.6, 0.94], [-1.165, 0.985], [0, 0.955], [1.465, 1.003], [2.0, 0.94], [2.35, 0.3]], ys: [[-2.35, 0.4], [-1.165, 0.74], [-0.7, 0.645], [-0.2, 0.735], [0.6, 0.77], [1.465, 0.86], [2.35, 0.8]], yc: [[-2.35, 0.4], [-1.165, 0.7], [1.465, 0.76], [2.35, 0.8]], prof: [[0, 0.03], [0.5, 0], [1, 0.02]],
-  roof: [[-1.35, 0.668], [-0.619, 0.95], [-0.278, 1.076], [0.1, 1.116], [0.455, 1.09], [1.086, 0.966], [2.0, 0.774]], cab: [[-1.35, 0.5], [0, 0.7], [2, 0.2]], cz: [-1.35, 2.0], rail: 0.9, seatUp: -0.03,
+  roof: [[-1.35, 0.668], [-0.619, 0.95], [-0.278, 1.076], [0.1, 1.116], [0.455, 1.09], [1.086, 0.966], [2.0, 0.774]], cab: [[-1.35, 0.5], [0, 0.7], [2, 0.2]], cz: [-1.35, 2.0], rail: 0.9, seatUp: -0.03, helm: -0.045, opts: { bend: 1 },
   style: 'marque', wheel: 'twin', sz: -0.2, mirrors: true, wing: { at: [0, 0.8, 2.15], rise: 0.15, tilt: [-0.1, -0.98] },
   seat: { eye: [0.36, 0.945, 0.29], tip: 0.11, base: [0.7, -1.14], head: [1.05, -0.17], wb: 0.74, wt: 0.58, wheel: [0.36, 0.64, -0.2], tilt: 0.38, rim: 0.17, dy: -0.03, style: 'gt', cut: -1.12, roof: 1, sq: 0.4, hood: 1.0 },
   *faces(c) {
@@ -209,7 +209,7 @@ export const tenrai = {
     });
     // ---------------------------------------------------------------- the wing: at rest it IS the lip of the tail; it climbs with speed and stands up under the brakes
     { const [, ay, az] = tenrai.wing.at, w = PANEL[0] - 0.006, zE = (x) => { const e = at(Q(max(0.001, abs(x)))); return e.z + 0.012; }, z0 = PANEL[1] + 0.005, f = (x, t, lo) => { const X = x * w, z = mix(z0, zE(X), t), y = height(X, min(z, 2.29)) + 0.004 + 0.012 * ss(0.6, 1, t); return [X, y - (lo ? 0.02 * (1 - 0.7 * t) * min(1, t * 8 + 0.15) : 0) - ay, z - az]; }, xs = lin(-1, 1, n(23, 9)), tt = lin(0, 1, n(9, 4));
-      aero.surf((x, t) => f(x, t, 0), xs, tt, PAINT); aero.surf((x, t) => f(x, t, 1), xs, tt, TRIM); for (const t of [0, 1]) aero.surf((x, k) => { const a = f(x, t, 0), b = f(x, t, 1); return [a[0], mix(a[1], b[1], k), a[2]]; }, xs, [0, 1], PAINT); for (const x of [-1, 1]) aero.surf((t, k) => { const a = f(x, t, 0), b = f(x, t, 1); return [a[0], mix(a[1], b[1], k), a[2]]; }, tt, [0, 1], PAINT);
+      aero.surf((x, t) => f(x, t, 0), xs, tt, PAINT); aero.surf((x, t) => f(x, t, 1), xs, tt, PAINT); aero.surf((x, t) => { const p = f(x * 0.965, mix(0.17, 0.87, t), 1); return [p[0], p[1] - 0.0015, p[2]]; }, xs, n([0, 0.33, 0.67, 1], [0, 1]), TRIM); /* carbon under it, framed in paint: under the brakes this is the side that shows */ for (const t of [0, 1]) aero.surf((x, k) => { const a = f(x, t, 0), b = f(x, t, 1); return [a[0], mix(a[1], b[1], k), a[2]]; }, xs, [0, 1], PAINT); for (const x of [-1, 1]) aero.surf((t, k) => { const a = f(x, t, 0), b = f(x, t, 1); return [a[0], mix(a[1], b[1], k), a[2]]; }, tt, [0, 1], PAINT);
       (hi ? stay : aero).mirrorX(() => { (hi ? stay : aero).box(0.34, -0.115, -0.005, 0.018, 0.21, 0.075, TRIM); }); if (hi) m.mirrorX(() => m.box(0.34, height(0.34, 2.14) - 0.034, 2.145, 0.046, 0.022, 0.115, TRIM, { taper: 0.8 })); }
     lamps.head.push([0.69, 0.56, -1.86]); lamps.halo = 0.5; { const [a, b] = lamps.pipe; lamps.pipe = [a, [-a[0], a[1], a[2]], b, [-b[0], b[1], b[2]]].filter(Boolean).slice(0, 2); }
   },
