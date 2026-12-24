@@ -54,15 +54,15 @@ function look(st, c, t, list, { skip = null, free, score = () => 0, fov = 46, en
 }
 
 /**
- * the four shots for a chase that ended here: { st, shots: [{ p0, p1, t0, t1, fov }] in the world, officer: { a, b (from, to), h } or null, stand (how near they stood) }.
+ * the four shots for a chase that ended here: { st, shots: [{ p0, p1, t0, t1, fov }] in the world, officer: { a, b (from, to), h } or null, mate: { x, z, h } or null: another one, standing by their car }.
  * free(p, q) = may be given by the renderer: is there really nothing between two places in the world?
  */
 export function plan(S, size, free = null) {
   const st = stage(S, size), me = st.me, c = [me.x, 0.7, me.z], cars = st.boxes.filter((b) => b.who && b.who.role), lit = cars.filter((b) => b.who.lights && !b.who.out), shots = [];
   /** how much of them is in the frame behind you: the near ones count */
   const inFrame = (p, half = 0.5) => { const a = Math.atan2(c[0] - p[0], -(c[2] - p[2])), d = Math.hypot(c[0] - p[0], c[2] - p[2]); let n = 0; for (const b of lit) { const e = Math.atan2(b.x - p[0], -(b.z - p[2])), w = Math.abs(Math.atan2(Math.sin(e - a), Math.cos(e - a))); if (w < half && Math.hypot(b.x - p[0], b.z - p[2]) > d * 0.7) n += clamp(1.5 - Math.hypot(b.x - me.x, b.z - me.z) / 14, 0.1, 1); } return Math.min(2.5, n); };
-  // 1. boxed in: low, off one corner of the nose, whichever side shows most of them
-  { const list = []; for (const h of [0.75, 1.5, 2.6, 3.8]) for (const d of [6.2, 5, 7.6, 3.9]) for (const a of [0.55, -0.55, 0.85, -0.85, 0.25, -0.25, 1.25, -1.25, 1.9, -1.9, 2.5, -2.5, 3.1]) list.push({ az: me.h + a, d, h, turn: a > 0 ? -0.13 : 0.13, push: 0.45, cost: (h - 0.75) * 0.5 + Math.abs(d - 6.2) * 0.12 + Math.max(0, Math.abs(a) - 0.9) * 0.28 }); shots.push(look(st, c, c, list, { skip: me, free, score: inFrame, fov: 44 })); }
+  // 1. boxed in: low, off one corner of the nose, whichever side shows most of them; when they stopped ahead of you, over your shoulder. A picture without any of them is the last resort
+  { const list = []; for (const h of [0.75, 1.5, 2.6, 3.8]) for (const d of [6.2, 5, 7.6, 3.9]) for (const a of [0.55, -0.55, 0.85, -0.85, 0.25, -0.25, 1.2, -1.2, 1.55, -1.55, 1.9, -1.9, 2.2, -2.2, 2.5, -2.5, 2.8, -2.8, 3.1]) list.push({ az: me.h + a, d, h, turn: a > 0 ? -0.13 : 0.13, push: 0.45, cost: (h - 0.75) * 0.5 + Math.abs(d - 6.2) * 0.12 + Math.max(0, Math.abs(a) - 0.9) * 0.28 }); shots.push(look(st, c, c, list, { skip: me, free, score: (p) => { const n = inFrame(p, 0.44); return n > 0 ? n + 1.6 : 0; }, fov: 44 })); }
   // 2. the lamps go out: close on the tail
   { const tail = [me.x - me.n * me.hl * 0.86, 0.72, me.z + me.c * me.hl * 0.86], list = []; for (const h of [0.62, 1.05, 1.7, 2.5, 3.4]) for (const d of [3.3, 2.7, 4.2, 5.2]) for (const a of [0.62, -0.62, 0.35, -0.35, 0.95, -0.95, 1.25, -1.25, 0]) list.push({ az: me.h + Math.PI + a, d, h, push: 0.3, turn: a > 0 ? -0.05 : 0.05, cost: (h - 0.62) * 0.4 + Math.abs(d - 3.3) * 0.1 + Math.abs(Math.abs(a) - 0.62) * 0.3 }); shots.push(look(st, tail, tail, list, { skip: me, free, fov: 40, enough: 0 })); }
   // 3. somebody with a torch: along your flank, towards the lens, best of all with their lamps behind
@@ -83,10 +83,18 @@ export function plan(S, size, free = null) {
   { let x = me.x * 2, z = me.z * 2, n = 2; for (const b of cars) if (Math.abs(b.ds) < 18) { x += b.x; z += b.z; n++; } const m = [mix(me.x, x / n, 0.8), 0.4, mix(me.z, z / n, 0.8)], list = []; for (const [h, up] of st.tunnel ? [[3.3, 0.6], [2.6, 0.5], [2.6, 0]] : [[9, 3.4], [7, 2.6], [5.4, 1.4], [4, 0.8], [3.2, 0.3]]) for (const d of [7.5, 9.5, 6, 4.6, 12]) for (const a of [0.3, -0.3, 0.12, -0.12, Math.PI + 0.3, Math.PI - 0.3, 0.6, -0.6, Math.PI, 0]) list.push({ az: st.h + a, d, h, up, turn: 0.1, cost: (9 - h) * 0.3 + Math.abs(d - 7.5) * 0.06 + (Math.abs(a) > 2 ? 0.1 : 0) }); /** cars in the picture from up there */
     const seenBy = (p) => { const v = [m[0] - p[0], m[1] - p[1], m[2] - p[2]], L = Math.hypot(...v); let n = 0; for (const b of cars) { const w = [b.x - p[0], 0.7 - p[1], b.z - p[2]]; if ((v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / L / Math.hypot(...w) > 0.93) n++; } return n * 0.55; };
     shots[3] = look(st, m, m, list, { skip: me, free, fov: 50, score: seenBy }); }
+  // and one more of them, who stays by the door of the nearest car: on free road, out of the way of the one who walks and of every lens
+  let mate = null; for (const b of [...lit].sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))) {
+    if (mate || Math.hypot(b.x - me.x, b.z - me.z) > 15) break; for (const side of [1, -1]) for (const al of [0.2, -0.5, 0.9]) {
+      if (mate) break; const w = side * (b.hw + 0.55), x = b.x + b.c * w + b.n * al, z = b.z + b.n * w - b.c * al; if (!under(st, x, z).ok || clearOf(st, x, z, 0.5) < 0.42 || (free && !free(world(st, [x, 1, z]), world(st, [x, 1.2, z + 0.05])))) continue;
+      if (officer && [0, 0.5, 1].some((k) => Math.hypot(mix(officer.a[0], officer.b[0], k) - x, mix(officer.a[1], officer.b[1], k) - z) < 1.4)) continue;
+      const near = (p, t) => { const dx = t[0] - p[0], dz = t[2] - p[2], k = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(p[0] + dx * k - x, p[2] + dz * k - z); }; if (shots[2] && [shots[2].p0, shots[2].p1].some((p) => near(p, shots[2].t1) < 0.9 || Math.hypot(p[0] - x, p[2] - z) < 2.2)) continue;
+      mate = { x, z, h: Math.atan2(me.x - x, -(me.z - z)) };
+    } }
   // whatever could not be had is made out of one that could; and if there is none at all, straight over the roof
   const spare = shots[0] || shots[3] || shots[1] || shots[2] || { p0: [me.x, me.top + 2, me.z + 0.6], p1: [me.x, me.top + 2.2, me.z + 0.6], t0: c, t1: c, fov: 60, last: true };
   for (let i = 0; i < 4; i++) { const q = shots[i] || { ...spare, again: true }; shots[i] = { ...q, p0: world(st, q.p0), p1: world(st, q.p1), t0: world(st, q.t0), t1: world(st, q.t1), local: [q.p0, q.p1] }; }
-  return { st, shots, officer };
+  return { st, shots, officer, mate };
 }
 /** which shot at t seconds, and how far through it 0..1. The last one never quite stops. still = no moving lens */
 export function shotAt(t, still = false, out = {}) { let i = 3; while (i && t < CUTS[i]) i--; out.i = i; out.u = still ? 0.6 : i < 3 ? clamp((t - CUTS[i]) / (CUTS[i + 1] - CUTS[i]), 0, 1) : 1 - Math.exp(-(t - CUTS[3]) / 2.6); return out; }
