@@ -7,11 +7,16 @@ import reelOf from '../lib/reel.js';
 // asks for it early), .json = the speedometer, ten numbers a second, .reel = the same film as single pictures (lib/reel.js), fetched only
 // where a phone refuses to start a video.
 // It runs for everybody without a press, also with less motion or a saved line: the owner decided. Its own small button stops it.
-const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?6'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
+const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?7'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 const mood = () => (document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'street');
 // the smaller film only where the chip itself reads it; the other one plays on everything
-let small = null;
-const canSmall = () => (small ??= (async () => { try { const r = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="av01.0.09M.08"', width: 1680, height: 944, bitrate: 3e6, framerate: 60 } }); return r.supported && r.smooth && r.powerEfficient; } catch { return false; } })());
+let can = null;
+/** which films this machine plays without effort, the best one first. h264 is the small picture that plays everywhere */
+const plays = () => (can ??= (async () => {
+  const [[w, h], out] = [window.matchMedia(TALL).matches ? [1680, 1200] : [2560, 1440], []];
+  for (const [kind, codecs, bitrate] of [['av1', 'av01.0.12M.10', 6e6], ['hevc', 'hvc1.1.6.L150.B0', 8e6]]) { try { const r = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: `video/mp4; codecs="${codecs}"`, width: w, height: h, bitrate, framerate: 60 } }); if (r.supported && r.smooth && r.powerEfficient) out.push(kind); } catch { /* it cannot say: then not */ } }
+  return [...out, 'h264', ...(out.includes('av1') ? [] : ['av1'])];
+})());
 
 /** the page is there and its first picture is drawn: only now may a film take the line. A slow stranger's server does not hold it up for long */
 const settled = (then) => {
@@ -40,7 +45,7 @@ export default function Drive({ className = '', label, paused = false, onSpeed }
       if (!wanted()) { v.pause(); pics?.pause(); return; }
       if (!asked) { // the first time it may run. Somebody who stopped it never pays for it
         asked = true; fetch(`${name}.json${TAKE}`).then((r) => r.json()).then((s) => { speeds = s; }).catch(() => {});
-        canSmall().then((s) => { if (dead) return; left = s ? ['av1', 'h264'] : ['h264', 'av1']; v.src = `${name}.${left.shift()}.mp4${TAKE}`; go(); });
+        plays().then((s) => { if (dead) return; left = [...s]; v.src = `${name}.${left.shift()}.mp4${TAKE}`; go(); });
       }
       if (!v.getAttribute('src')) return;
       pics?.play();

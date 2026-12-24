@@ -67,6 +67,7 @@ float sq(float a){ return a * a; }
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+float agg(vec2 p, float px){ return .5 + (vn(p * 30.) - .5) * .9 * (1. - smoothstep(.3, .9, px * 30.)) + (vn(p * 78. + 7.) - .5) * .8 * (1. - smoothstep(.3, .9, px * 78.)); } // the stones in asphalt, round and no smaller than a dot of the picture (px metres). It was squares of four centimetres, and looked like a small picture blown up
 /* the same noise on a band that closes: n cells round the sky, so no seam where south meets itself */
 float vw(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x, n), b = mod(i.x + 1., n); return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.)), h21(vec2(b, i.y + 1.)), f.x), f.y); }
 // the coloured light that signs and lamps leave in the air at a place
@@ -147,7 +148,7 @@ export const FLOOD = [0.45, 0.86];
 const base = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) } });
 
 // ---------------------------------------------------------------- the road
-export const roadUniforms = { tMirror: { value: null }, uMirror: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uFlood: { value: 0 }, uRace: { value: 1 } }; // uFlood 1 = a racing circuit: even white light from tall masts, and only the paint a circuit has
+export const roadUniforms = { tMirror: { value: null }, uMirror: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uFlood: { value: 0 }, uRace: { value: 1 }, uRush: { value: 0 } }; // uFlood 1 = a racing circuit: even white light from tall masts, and only the paint a circuit has
 export function roadMaterial() {
   return base({
     uniforms: roadUniforms,
@@ -161,7 +162,7 @@ export function roadMaterial() {
     fragmentShader: /* glsl */ `
       ${COMMON}
       ${MASTS}
-      uniform sampler2D tMirror; uniform float uMirror, uFlood, uRace; uniform mat4 uMirrorM;
+      uniform sampler2D tMirror; uniform float uMirror, uFlood, uRace, uRush; uniform mat4 uMirrorM;
       varying vec2 vP; varying vec4 vW; varying vec4 vL; varying vec3 vT; varying vec3 vWp; varying vec3 vNn; varying vec2 vD;
       float line(float x, float w, float aa){ return 1. - smoothstep(w - aa, w + aa, abs(x)); }
       float lampE(vec2 d, float h){ float q = h*h / (h*h + dot(d, d)); return q*q; }
@@ -172,7 +173,7 @@ export function roadMaterial() {
         vec3 V = normalize(cameraPosition - vWp), N = normalize(vNn);
         float dist = length(cameraPosition - vWp);
         // asphalt: fine grain up close, long polished wheel tracks, patches, joints
-        float grain = mix(.5, h21(floor(vP * 26.)), smoothstep(26., 4., dist));
+        float grain = mix(agg(vP, aa), .5 + (vn(vP * vec2(34., .9)) - .5) * .6 * (1. - smoothstep(.3, .9, aa * 34.)) + (vn(vP * vec2(83., 1.6) + 5.) - .5) * .5 * (1. - smoothstep(.3, .9, aa * 83.)), uRush); // at speed the stones run into lines, as they do for an eye or a film
         float blot = vn(vP * vec2(.55, .13)), blot2 = vn(vP * vec2(.22, .03) + 9.);
         float track = 0.; for (int i = 0; i < 4; i++) { float c = (float(i) - 1.5) * wb * .5; track += exp(-sq((abs(x - c) - .8) * 2.4)); }
         vec3 alb = vec3(.036, .037, .044) * (.72 + .36 * blot + .24 * grain) * (1. - .28 * track);
@@ -453,7 +454,7 @@ export function stageMaterial() {
       float ln(float x, float w){ float a = max(fwidth(x), .004); return 1. - smoothstep(w - a, w + a, abs(x)); }
       void main(){
         vec3 V = normalize(cameraPosition - vWp); float dist = length(cameraPosition - vWp), r = length(vWp.xz - uCar.xz);
-        float blot = vn(vP * .55) * .6 + vn(vP * 1.7 + 4.) * .4, grain = mix(.5, h21(floor(vP * 40.)), smoothstep(18., 3., dist));
+        float blot = vn(vP * .55) * .6 + vn(vP * 1.7 + 4.) * .4, grain = agg(vP, max(fwidth(vP.x), fwidth(vP.y)));
         vec3 alb = vec3(.034, .035, .041) * (.7 + .4 * blot + .2 * grain);
         vec2 jt = abs(fract(vP / 5. + .5) - .5) * 5.; alb *= 1. - .4 * max(ln(jt.x, .02), ln(jt.y, .02));
         float bay = ln(mod(vP.x + 2.4, 4.8) - 2.4, .06) * step(abs(vP.y + 1.), 5.2) * step(6., abs(vP.x)); float ring = 0.;
@@ -485,7 +486,7 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
       float slab(vec2 q, vec2 h){ vec2 d = abs(q) - h + .05; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .05; }
       void main(){
         vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp); float dist = length(cameraPosition - vWp), r = length(p - uCar.xz);
-        float blot = vn(p * .19) * .6 + vn(p * .83 + 4.) * .4, grain = mix(.5, h21(floor(p * 34.)), smoothstep(20., 3., dist)), oil = smoothstep(.62, .8, vn(p * vec2(.36, .2) + 31.));
+        float blot = vn(p * .19) * .6 + vn(p * .83 + 4.) * .4, grain = agg(p, max(fwidth(p.x), fwidth(p.y))), oil = smoothstep(.62, .8, vn(p * vec2(.36, .2) + 31.));
         vec3 alb = vec3(.04, .041, .047) * (.62 + .5 * blot + .24 * grain) * (1. - .45 * oil);
         vec2 jt = abs(fract(p / 11. + .5) - .5) * 11., fw = max(fwidth(p), .004); alb *= 1. - .4 * max(1. - smoothstep(.03, .03 + fw.x, jt.x), 1. - smoothstep(.03, .03 + fw.y, jt.y));
         if (uGravel > .5) { float a = max(fw.x, fw.y), s1 = smoothstep(.026, .005, a), s2 = smoothstep(.09, .025, a), tone = .5, gap = .5, rake = .5 + .5 * sin(r * 21.);
