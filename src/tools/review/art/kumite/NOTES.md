@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 84c74fc all four fighters, hits, viaduct, 571 KB before play. Real phone speed still not measured
+
 READY 1db0e5a all four fighters redrawn. Too heavy at that commit, use the line above
 
 READY 0d171a7 hits: smear, burst, impact drawings, knockout
