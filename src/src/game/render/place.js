@@ -76,7 +76,7 @@ export function createPlace(id, lite, quality = 'high') {
     some(ms, half = false) { const enough = () => made || (half && P.half), t0 = performance.now(); while (!enough() && performance.now() - t0 < ms) made = step(); return enough(); },
     /** the second part of a town comes into view, or stays out of it. The first time for good (keep) the tiles it replaces are thrown away */
     whole(on, keep) {
-      if (P.kept || (on === P.rest.visible && !(on && keep))) return; if (on) P.now(); P.rest.visible = on; P.old.visible = !on; if (!keep) return;
+      if (P.kept || (on === P.rest.visible && !(on && keep))) return; if (on) P.now(); P.rest.visible = on; P.old.visible = !on; if (!on || !keep) return;
       P.kept = true; const off = new Set(P.old.children); P.statics = P.statics.filter((o) => !off.has(o)); P.old.removeFromParent(); for (const m of off) { m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); } P.old.clear(); P.glow?.();
     },
     /**
