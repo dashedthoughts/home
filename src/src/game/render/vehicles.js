@@ -104,7 +104,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       #endif
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL;
       void main(){
-        int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vL = position;
+        int k = int(aS + .5); vC = uCol[k]; vM = uMt[k]; vL = position; float sh = aS - float(k); if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         mat4 m = modelMatrix;
         #ifdef FLEET
           m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + aI.a * 2.2;
@@ -296,7 +296,7 @@ function* carSteps(spec, q, { driver = true, police = false, taxi = false } = {}
     const T = [-1, -0.001, ...(S.even && mid ? Z.filter((z) => Math.abs(z - w) < A).map((z) => Math.acos((z - w) / A) / Math.PI).reverse() : lin(0, 1, n)), 1.001, 2]; m.surf((t, k) => { const p = P(t); return [x0 + (p[0] - (S.even ? 0.0005 : 0.003) - x0) * k, p[1], p[2]]; }, T, [0, 1], RUBBER); if (mid) m.surf((t, k) => { const p = P(t); return [x0, r - 0.05 + (p[1] - r + 0.05) * k, w + (p[2] - w) * k]; }, T, [0, 1], RUBBER);
   }); });
   const back = S.even ? tail(0, 0)[2] : Z1; // the floor ends where the tail does, however far that tucks under
-  m.surf((z, x) => [x * (hw(z) - 0.1), S.sill + 0.03 + (S.floor1 || 0.12) * ss(S.zr + 0.3, Z1, z), z], lin(Z0 + 0.1, S.end || back - (S.even ? 0.03 : 0.02), 8), [-1, 1], RUBBER);
+  m.surf((z, x) => [x * (hw(z) - 0.1), S.sill + 0.03 + (S.floor1 || 0.12) * ss(S.zr + 0.3, Z1, z), z], lin(Z0 + 0.1, S.end ? S.zr - aR - 0.01 : back - (S.even ? 0.03 : 0.02), 8), [-1, 1], RUBBER); if (S.end) m.box(0, S.sill + 0.03, S.zr, 1.23, 0.02, aR * 2 + 0.02, RUBBER); // a car with a tail of its own: between its back wheels the floor stays between them
   if (own && !S.end) { const y = S.sill + 0.03 + S.floor1 * (S.even ? ss(S.zr + 0.3, Z1, back - 0.03) : 1); m.surf((x, t) => [x * (hw(Z1) - 0.03), y + (tail(x, 0)[1] + 0.02 - y) * t, back - 0.03], lin(-1, 1, 7), [0, 1], RUBBER); } // and up to the bumper, so nobody looks in from behind
 
   yield;
@@ -424,10 +424,14 @@ function slab(m, edge0, w, y, t, depth, slot, rise = 0, end = 9) { // end = it g
 }
 
 // ---------------------------------------------------------------- wheels
-export function buildWheel(r, w, q = 1, style = 'gt') {
+export function buildWheel(r, w, q = 1, style = 'gt', tread = false) {
   const m = new Mesh(), seg = Math.round(14 + 26 * q), rr = r * (style === 'box' ? 0.72 : style === 'five' ? 0.71 : style === 'fork' ? 0.8 : 0.77), h = w / 2, T = Math.PI * 2;
   const lathe = (pts, slot) => m.surf((i, a) => { const k = Math.min(pts.length - 2, Math.max(0, Math.floor(i))), t = i - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t; return [x, Math.cos(a) * y, Math.sin(a) * y]; }, pts.map((_, i) => i + (i === pts.length - 1 ? -0.002 : i ? 0 : 0.002)), lin(0, T, seg), slot);
-  lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h, r - 0.03], [-h + 0.022, r - 0.006], [-h + 0.05, r], [h - 0.05, r], [h - 0.022, r - 0.006], [h, r - 0.03], [h + 0.004, rr + 0.02], [h, rr]], RUBBER);
+  if (tread && q > 0.7) { // a tyre you can see: dark grey rubber, a soft shoulder, four grooves cut round it
+    const g = [-0.5, -0.17, 0.17, 0.5].flatMap((x) => { const a = x * h, d = 0.0045; return [[a - d, r], [a, r - 0.008], [a + d, r]]; }), W = RUBBER + 0.49;
+    lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h - 0.002, r - 0.04]], RUBBER); lathe([[h, rr], [h + 0.004, rr + 0.02], [h + 0.002, r - 0.04]], RUBBER); for (const s of [-1, 1]) lathe([[s * (h + 0.002), r - 0.04], [s * (h - 0.003), r - 0.02], [s * (h - 0.014), r - 0.008], [s * (h - 0.03), r - 0.0015], [s * (h - 0.045), r]], W);
+    const P = [[-h + 0.045, r], ...g, [h - 0.045, r]]; for (let i = 0; i < P.length - 1; i++) lathe([P[i], P[i + 1]], P[i][1] < r || P[i + 1][1] < r ? RUBBER + 0.25 : W);
+  } else lathe([[-h, rr], [-h - 0.004, rr + 0.02], [-h, r - 0.03], [-h + 0.022, r - 0.006], [-h + 0.05, r], [h - 0.05, r], [h - 0.022, r - 0.006], [h, r - 0.03], [h + 0.004, rr + 0.02], [h, rr]], RUBBER);
   lathe([[h, rr + 0.004], [h + 0.006, rr - 0.004], [h - 0.012, rr - 0.018], [h - 0.05, rr - 0.03], [-h * 0.6, rr - 0.03]], RIM);
   // disc and caliper sit behind the spokes (the caliper turns with nothing: it is its own mesh)
   m.cyl(h - 0.115, 0, 0, rr * 0.8, rr * 0.8, 0.02, METAL, 'x', seg); m.cyl(h - 0.1, 0, 0, rr * 0.4, rr * 0.4, 0.03, RUBBER, 'x', 14);
@@ -609,7 +613,7 @@ function lift(G, k) {
 // ---------------------------------------------------------------- a drivable vehicle: body on springs, wheels that steer and turn
 const cache = {};
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
-const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w));
+const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w));
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
   if (kind === 'bike') { once(`bike${q}`, () => buildBike(q)); return; }
@@ -618,7 +622,7 @@ export function* shapes(kind, q = 1, police = false) {
 }
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
-  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.4 : 0.1; q[TAIL].w = (on ? 0.8 : 0.12) + (v?.stop || 0) * 2.8; } }; let v = null; // lamps behind a blind are dark till they are lit
+  const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 1.25 : 0) + (v?.stop || 0) * 2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
   const mat = amber(dress(vehicleMaterial(), paint)), glass = dress(vehicleMaterial({ glass: true }), paint);
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC };
