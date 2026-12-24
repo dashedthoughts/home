@@ -246,8 +246,8 @@ export function* buildStreets(ctx) {
   const office = { w: [18, 34], d: [16, 26], off: [5, 14], gap: [3, 12], h: [26, 96], style: [0, 4, 0, 4, 1], glow: 1 }, behind = { ...office, h: [34, 84], w: [16, 28], d: [16, 22], off: [17, 26], gap: [1, 7], skip: 0.1, margin: 8 };
   yield;
   for (const side of [-1, 1]) {
-    ctx.row(main, at.exit.s0 + 70, L, side, behind); yield; ctx.row(main, 0, at.scramble.s0 - 10, side, behind); yield; ctx.row(main, at.rail.s0, at.trees2.s1, side, { ...behind, h: [22, 48] }); yield; ctx.row(main, at.gate.s0, at.out.s1, side, { ...behind, off: [16, 22], h: [44, 110] }); yield; ctx.row(main, at.gate.s0, at.out.s1, side, { ...office, off: [44, 60], h: [90, 200], w: [24, 38], skip: 0.35 }); yield;
-    ctx.row(main, at.ramp.s0, at.offtower.s1, side, { ...office, off: [22, 40], h: [40, 118] }); yield; ctx.row(main, at.ginza.s0, at.akiba4.s1, side, { ...behind, off: [24, 34], h: [40, 92] }); yield;
+    yield* ctx.row(main, at.exit.s0 + 70, L, side, behind); yield; yield* ctx.row(main, 0, at.scramble.s0 - 10, side, behind); yield; yield* ctx.row(main, at.rail.s0, at.trees2.s1, side, { ...behind, h: [22, 48] }); yield; yield* ctx.row(main, at.gate.s0, at.out.s1, side, { ...behind, off: [16, 22], h: [44, 110] }); yield; yield* ctx.row(main, at.gate.s0, at.out.s1, side, { ...office, off: [44, 60], h: [90, 200], w: [24, 38], skip: 0.35 }); yield;
+    yield* ctx.row(main, at.ramp.s0, at.offtower.s1, side, { ...office, off: [22, 40], h: [40, 118] }); yield; yield* ctx.row(main, at.ginza.s0, at.akiba4.s1, side, { ...behind, off: [24, 34], h: [40, 92] }); yield;
   }
   yield;
   for (let gx = -700; gx < 1840; gx += 66) for (let gz = -240; gz < 1080; gz += 58) {
@@ -271,7 +271,7 @@ export function* buildStreets(ctx) {
     for (const [c, list] of cells) { yield; const g = yield* clutterSteps({ quality: q === 'high' ? 'mid' : 'low', items: list, seed: c.length + list.length, cell: 1e6 }); for (const m of [...g.group.children]) { g.group.remove(m); m.userData.tiled = true; const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere); yard.thing(m, { x: s.center.x, z: s.center.z, r: s.radius, far: 300, mfar: m.renderOrder > 0 ? 0 : 70 }); } }
   }
   ctx.signs = lamps.slice(); // a car passing them wears their light, see signsBy in ../world.js
-  const wet = groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });
+  const wet = yield* groundLight({ pools, lamps, uniforms: { ...U, ...kitUniforms, uMirror: roadUniforms.uMirror }, COMMON }); for (const m of wet.meshes) add(m, { mirror: false });
   yield; { const sort = yield* yard.open(); (ctx.before || []).push(sort); }
   let glowAt = 0, calm = null; kitUniforms.uWall.value = 0.4;
   ticks.push((dt, clock, S, still) => {
