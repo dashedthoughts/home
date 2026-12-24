@@ -70,8 +70,7 @@ export const aliseo = {
     sk.cut([[-0.2, -2.075], [S0, -2.075], [S0, -0.8], [-0.2, -0.8]], XZ, (x, y, z) => z < -0.7 && y > 0.45, PAINT);
     sk.cut(R([[-0.2, 0.184], [0.32, 0.184, 0.2], [0.63, 0.194, 0.15], [0.8, 0.25, 0.06], [0.822, 0.31, 0.05], [0.755, 0.374, 0.06], [0.6, 0.3775], [-0.2, 0.3775]]), XY, NOSE, STRIPE); // the lower lip, and round the end of the grille
     sk.cut([[-0.2, 0.25], [0.405, 0.25], [0.292, 0.345], [-0.2, 0.345]], XY, NOSE, PAINT); // a red bar behind it in the middle
-    for (const [a, b] of [[0.52, 1.02], [1.9, 2.24]]) { sk.cut([[-0.2, a], [0.142, a], [0.142, b], [-0.2, b]], XZ, DECK, STRIPE); sk.cut([[-0.2, a], [0.0145, a], [0.0145, b], [-0.2, b]], XZ, DECK, PAINT); }
-    sk.cut([[-0.2, 0.3], [0.2, 0.3], [0.2, 0.862], [-0.2, 0.862]], XY, (x, y, z) => z > 2, PAINT); // they end at the lip
+    for (const [a, b] of [[0.52, 1.02]]) { sk.cut([[-0.2, a], [0.142, a], [0.142, b], [-0.2, b]], XZ, DECK, STRIPE); sk.cut([[-0.2, a], [0.0145, a], [0.0145, b], [-0.2, b]], XZ, DECK, PAINT); }
     if (some) sk.cut([[-2.4, 0.1], [-1.99, 0.1], [-1.45, 0.262], [-1.45, 0.1]].slice(1), ZY, (x, y, z) => x > 0.4 && z < -1.4, TRIM); // the black heel ahead of the wheel
     yield;
 
@@ -79,7 +78,7 @@ export const aliseo = {
     if (hi) {
       line([...lin(0, 0.541, 29).map((x) => [x, -2.083 + 0.267 * x * x]), ], 1, 1); line(bend([[0.868, -1.604], [0.9, -1.45], [0.89, -1.28], [0.845, -1.1], [0.79, -0.93], [0.742, -0.8]], 9), 1, 1);
       line(bend([[0.18, -0.84], [0.4, -0.85], [0.56, -0.83], [0.68, -0.78], [0.76, -0.735]], 9), 0, 1); line(bend([[0.17, 0.52], [0.35, 0.56], [0.5, 0.56], [0.62, 0.5], [0.75, 0.42], [0.85, 0.375]], 9), 0, 1);
-      line(bend([[0.735, 0.42], [0.73, 0.55], [0.722, 0.75], [0.69, 0.95], [0.64, 1.15], [0.58, 1.38], [0.545, 1.62], [0.54, 1.86], [0.566, 2.09]], 8), 1, 1); // the lid of the engine, from the hoop to the lip
+      line(bend([[0.735, 0.42], [0.73, 0.55], [0.722, 0.75], [0.69, 0.95], [0.64, 1.15], [0.58, 1.38], [0.545, 1.62], [0.54, 1.86], [0.572, 2.135]], 8), 1, 1); line(bend([[0.764, 0.715], [0.8, 0.722], [0.8455, 0.7235]], 5), 2, 1); line(bend([[0.7235, 2.053], [0.711, 1.9], [0.688, 1.74], [0.664, 1.574]], 6), 0, 1); // the bumper, from the lamp to the arch. And // the lid of the engine, from the hoop to the lip
     }
 
     // ---------------------------------------------------------------- THE OPENINGS
@@ -103,7 +102,7 @@ export const aliseo = {
     // THE DECK: a dark shield between the sails, broad at its back corners, where the heat gets out, and the glass over the engine in it
     const PANE = R([[-0.2, 0.98], [0.36, 0.98, 0.05], [0.44, 1.12, 0.12], [0.38, 1.5, 0.2], [0.3, 1.76, 0.06], [-0.2, 1.79]]); sk.cut(R([[-0.2, 0.955], [0.375, 0.955, 0.05], [0.462, 1.12, 0.12], [0.44, 1.5, 0.3], [0.405, 1.79, 0.07], [-0.2, 1.822]]), XZ, DECK, TRIM);
     { const { out, rim } = sk.cut(PANE, XZ, DECK); half.push(...wall(rim, along(0, -0.03, 0), TRIM)); (hi ? pane : half).push(...move(out, along(0, -0.006, 0), LENS)); }
-    const T = { ...c, sk, half, open, move, along, tailZ, side, far, fine, R, XY, stripe: STRIPE }; tailCut(T); // THE TAIL (aliseo-tail.js)
+    const T = { ...c, sk, half, open, move, along, tailZ, side, far, fine, R, XY }; tailCut(T); // THE TAIL (aliseo-tail.js)
     yield; lay(m, sk.t); lay(m, half.splice(0)); lay(g, pane.splice(0)); yield;
 
     // ---------------------------------------------------------------- UNDER IT: arches closed at the back, the floor, a splitter and the blades of the sill
@@ -189,7 +188,7 @@ export const aliseo = {
     yield* tailIn(T);
     // the little wing: at rest it lies on the lip of the tail, one skin with it
     { const [, y0, z0] = aliseo.wing.at, zE = (x, u) => mix(2.1 - 0.05 * (x / 0.5) ** 2, 2.25 - 0.0925 * (x / 0.5) ** 2, u), f = (x, t) => { const u = t < 1 ? t : 2 - t, z = zE(x, u); return [x, top(x, z) + (t < 1 ? (hi ? 0.0026 : 0.005) * ss(0, 0.12, u) : -0.012) - y0, z - z0]; };
-      for (const [x0, x1, s] of [[-0.5, -0.142, PAINT], [-0.142, -0.0145, STRIPE], [-0.0145, 0.0145, PAINT], [0.0145, 0.142, STRIPE], [0.142, 0.5, PAINT]]) aero.surf(f, lin(x0, x1, far(abs(x1 - x0) > 0.2 ? 10 : 3, 3)), hi ? [0, 0.12, 0.4, 0.7, 0.995, 1.005, 1.5, 2] : [0, 0.5, 0.995, 1.005, 2], s);
+      aero.surf(f, lin(-0.5, 0.5, far(25, 9)), hi ? [0, 0.12, 0.4, 0.7, 0.995, 1.005, 1.5, 2] : [0, 0.5, 0.995, 1.005, 2], PAINT);
       if (hi) { const d = top(0.31, 2.16) - y0 - 0.012; for (const s of [-1, 1]) plate(c, stay, s * 0.31, [[0.0, d], [-0.04, d], [-0.078, d - 0.19], [-0.018, d - 0.19]], 0.012, TRIM); } }
     yield;
 
