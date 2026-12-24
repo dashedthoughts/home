@@ -10,6 +10,8 @@ import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './inp
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
 import { solve } from './skel.js';
+import { LOOKS } from './looks.js';
+import { PLACES } from './place.js';
 import { createEngine } from './engine.js';
 import { makeEdges } from '../edges.js';
 import GameBar from '../../components/GameBar.jsx';
@@ -371,8 +373,8 @@ export default function NeonKumite({ onExit }) {
 
   // ---------- flows
   function attract() {
-    const E = eng.current; const a = ROSTER[Math.floor(Math.random() * 4)]; let b = ROSTER[Math.floor(Math.random() * 4)]; if (b === a) b = ROSTER[(ROSTER.indexOf(a) + 1) % 4];
-    E.start({ p1: a, p2: b, cpu: [true, true], level: 3, stage: STAGE_IDS[Math.floor(Math.random() * 3)], mode: 'attract' });
+    const E = eng.current; const some = ROSTER.filter((id) => LOOKS[id] && LOOKS[id].mats), who = some.length > 1 ? some : ROSTER, pl = Object.keys(PLACES); /* the title shows the painted people in the painted streets */ const a = who[Math.floor(Math.random() * who.length)]; let b = who[Math.floor(Math.random() * who.length)]; if (b === a) b = who[(who.indexOf(a) + 1) % who.length];
+    E.start({ p1: a, p2: b, cpu: [true, true], level: 3, stage: pl[Math.floor(Math.random() * pl.length)], mode: 'attract' });
     if (audio.current) audio.current.music(0, true);
   }
   const togglePause = useCallback((force) => {
