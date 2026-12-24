@@ -464,7 +464,7 @@ export function createSim(opts = {}) {
     if ((S.raceT < 0.5 && !S.roam) || S.count > 0 || S.over || S.down || !gas) { S.jam = 0; return; }
     let to = 0, off = Math.abs(h), g = 1; if (S.roam && (Math.abs(inp.steer) > 0.3 && off > 0.9 ? Math.sign(inp.steer) !== -Math.sign(h) : off > 1.8)) { g = -1; to = Math.sign(h || 1) * Math.PI; } // free to go either way: whichever you are steering for
     const side = S.wall || (touch ? Math.sign(S.rubs?.x || 0) : S.jamSide || 0), along = B.V * Math.cos(B.phi) * g; if (touch) S.jamSide = side;
-    to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * 0.85;
+    to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * (0.85 + 0.6 * clamp((S.jam - 0.6) / 0.5, 0, 1)); // still behind it after a while: it rolls on ahead of the nose as fast as it is pushed. Out from behind it, then, nearly square across
     let turn = wrapA(to - h); if (side && Math.abs(turn) > 2.6) turn = Math.abs(turn) * -side; // backwards along a wall: round by the open side
     off = Math.abs(turn); const steep = (touch || (V < 25 && S.time - (S.rubs?.t ?? -9) < 0.9)) && off > 0.45 && side * Math.sin(h) > 0.4 && V < 45, slow = V < 5 && (touch || (off > 0.6 && S.time - (S.rubs?.t ?? -9) < 0.6)) && off > 0.1;
     if (!(S.jam > 0)) { if (!steep && !slow) return; S.jam = 1e-4; S.jamT = 0; S.jamHit = slow ? Math.max(0, S.daze * 20) : 0; /* a real crash is a stop first */ }
