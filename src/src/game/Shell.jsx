@@ -142,13 +142,14 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
 const release = (i, k) => { if (!i) return; if (k === 'act' || k === 'reset') setTimeout(() => { i[k] = false; }, 120); else i[k] = false; };
 const holder = (input) => (k) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); const i = input(); if (i) i[k] = true; }, onPointerUp: () => release(input(), k), onPointerCancel: () => release(input(), k), onContextMenu: (e) => e.preventDefault() });
 // ---------------------------------------------------------------- touch: a thumb anywhere on the left steers (or the phone itself, Tilt.jsx), three buttons on the right
-function Stick({ input }) {
+function Stick({ input, note, heard }) {
   const [st, setSt] = useState(null), id = useRef(null), x0 = useRef(0);
   const move = (e) => { if (e.pointerId !== id.current) return; const R = 58; let d = e.clientX - x0.current; if (Math.abs(d) > R) { x0.current += d - Math.sign(d) * R; d = Math.sign(d) * R; } const v = d / R, i = input(); if (i) i.axis = Math.sign(v) * Math.max(0, Math.abs(v) - 0.06) / 0.94; setSt((s) => s && { ...s, x: x0.current, d }); };
   const up = (e) => { if (e.pointerId !== id.current) return; id.current = null; const i = input(); if (i) i.axis = 0; setSt(null); };
   return (
-    <div className="rl-touch__zone" onPointerDown={(e) => { e.preventDefault(); if (id.current != null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); x0.current = e.clientX; setSt({ x: e.clientX, y: e.clientY, d: 0 }); }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div className="rl-touch__zone" onPointerDown={(e) => { e.preventDefault(); heard(); if (id.current != null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); x0.current = e.clientX; setSt({ x: e.clientX, y: e.clientY, d: 0 }); }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="rl-stick" style={st ? { left: st.x, top: st.y, opacity: 1 } : undefined}><i style={{ transform: `translateX(${st ? st.d : 0}px)` }} /></div>
+      {note && <p className="rl-stick__note" role="status">{note}</p>}
     </div>
   );
 }
@@ -159,7 +160,7 @@ const Touch = forwardRef(function Touch({ input, tilt }, ref) {
   const hold = holder(input);
   return (
     <div className="rl-touch">
-      {tilt.on ? <Lean bar={tilt.bar} /> : <Stick input={input} />}
+      {tilt.on ? <Lean bar={tilt.bar} /> : <Stick input={input} note={tilt.note} heard={tilt.heard} />}
       <button type="button" className="rl-tb rl-tb--drift" {...hold('hand')}>Drift</button>
       <button type="button" className="rl-tb rl-tb--brake" {...hold('down')}>Brake</button>
       <button ref={btn} type="button" className="rl-tb rl-tb--boost" {...hold('boost')}>Nitro<small ref={word} /></button>
@@ -209,7 +210,7 @@ export default function Shell() {
 
   const say = useCallback((text, sub = '', tone = '', ms = 1900) => { clearTimeout(toastT.current); setToast({ text, sub, tone, k: Date.now() + Math.random() }); toastT.current = setTimeout(() => setToast(null), ms); }, []);
 
-  const tilt = useTilt({ touch, want: !!cfg.tilt, driving: phase === 'race' && !paused && !panel && !final && !nab, input, onWant: (v) => update({ tilt: v }), onFail: (line) => say(line, '', '', 3600) });
+  const tilt = useTilt({ touch, want: !!cfg.tilt, driving: phase === 'race' && !paused && !panel && !final && !nab, input, onWant: (v) => update({ tilt: v }) });
 
   // ---------------------------------------------------------------- the end of a run: what happened, what is new
   const settle = useCallback((e) => {
