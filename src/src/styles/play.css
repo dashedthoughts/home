@@ -253,7 +253,7 @@
 .rl-cars button:hover { background: rgba(255, 255, 255, .14); }
 .rl-cars b { display: block; font-size: 1.08rem; line-height: 1.05; }
 .rl-cars button[aria-checked='true'] { background: #f3f1ea; color: #0d0d0d; }
-.rl-about { display: grid; grid-template-columns: 1fr 212px; gap: 5px 18px; align-items: start; font-size: .98rem; line-height: 1.35; color: #dcdad2; }
+.rl-about { display: grid; grid-template-columns: 1fr 212px; grid-template-rows: auto minmax(5.4em, auto) /* four lines, so the menu stands still when you pick another car */; gap: 5px 18px; align-items: start; font-size: .98rem; line-height: 1.35; color: #dcdad2; }
 .rl-about p b { grid-column: 1 / -1; color: #f3f1ea; } /* its kind and its figures on one line over both columns */ .rl-about p i { font-style: normal; font-weight: 400; opacity: .72; margin-left: .7em; white-space: nowrap; } .rl-about p { display: contents; }
 .rl-line { display: none; margin: 0; font-size: .95rem; line-height: 1.3; color: #dcdad2; } .rl-line b { color: #f3f1ea; margin-right: .2em; } .rl-line i { font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; } .rl-line i + i::before { content: ', '; } /* phones: the car's figures in a line */
 .rl-about dl { margin: 4px 0 0; display: grid; gap: 5px; }
@@ -268,7 +268,7 @@
 .rl-paints button::before { content: ''; position: absolute; inset: -8px -3px; }
 .rl-paints .shut { opacity: .4; cursor: not-allowed; }
 .rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 9px; margin: -2px 0 0 -5.5px; border-radius: 1px; background: #fff; box-shadow: 0 -5px 0 -2px #fff; }
-.rl-paints span { margin-left: 6px; font: 600 1rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
+.rl-paints span { margin-left: 6px; font: 600 1rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; } .rl-paints em { margin-left: .6em; font-style: normal; font-weight: 500; text-transform: none; color: var(--signal); }
 .rl-wraps > div { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
 .rl-wraps button { position: relative; height: 34px; padding: 0; overflow: hidden; border-radius: 3px; background: linear-gradient(115deg, var(--a) 0 70%, var(--b) 70% 78%, var(--a) 78%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .rl-wraps canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
