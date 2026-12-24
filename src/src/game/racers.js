@@ -30,7 +30,7 @@ export const MANNERS = {
 };
 /** the level of a race: even = the form you tie with · floor, roof = as badly and as well as they ever drive · start = what they expect of you before they have seen you drive */
 export const LEVELS = {
-  chill: { even: 0.8, floor: 0.6, roof: 0.92, start: 0.76 },
+  chill: { even: 0.8, floor: 0.6, roof: 0.92, start: 0.76, gift: 0.02 },
   street: { even: 0.89, floor: 0.72, roof: 0.97, start: 0.86 },
   redline: { even: 0.96, floor: 0.8, roof: 1, start: 0.94 },
 };
@@ -68,7 +68,7 @@ export function createRacers(ctx) {
     // ---- the level
     if (t > 6 && !(R.hit > 0)) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
-    const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind, L.floor, L.roof) + hand, least = Math.max(L.floor - 0.03, 0.78 * clamp((F.lean - 0.06) / 0.1, 0, 1)); // somebody who only leans on the walls is waited for by nobody
+    const want = clamp(L.even + KEEP * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - (L.gift || 0), L.floor, L.roof) + hand, least = Math.max(L.floor - 0.03, 0.78 * clamp((F.lean - 0.06) / 0.1, 0, 1)); // somebody who only leans on the walls is waited for by nobody
     const rate = duel ? 0.012 : 0.006; if (left > 260) { R.trim = clamp((R.trim || 0) + clamp(Math.max(least, want) - R.form, -0.05, 0.05) * dt * 0.05, -0.03, 0.06); R.level = R.level ? R.level + clamp(Math.max(least, want) - R.level, -rate * dt, rate * dt) : want; } // the last stretch is nobody's but yours
     let pace = Math.min(1.03, R.level + R.trim);
     // ---- who is in front of him, and who is behind
