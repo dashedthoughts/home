@@ -652,3 +652,4 @@
 }
 @media (max-width: 380px) and (max-aspect-ratio: 9/10) { .rl-coat.rl-coat b, .rl .rl-from.rl-from.rl-from b { font-size: .95rem; } .rl .rl-from.rl-from { padding: 0 8px 0 10px !important; gap: 4px; } }
 @media (max-width: 345px) and (max-aspect-ratio: 9/10) { .rl-panel .rl-maps.rl-maps b { font-size: .84rem; } .rl-panel.rl-panel .rl-go .rl-btn { padding: 0 14px !important; } }
+@media (max-width: 740px) and (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl .rl-from.rl-from.rl-from b { font-size: .95rem; } .rl .rl-from.rl-from { padding: 0 8px 0 10px !important; gap: 4px; } .rl.rl--garage .rl-slit__eq.rl-slit__eq { width: 36px !important; } .rl--garage .rl-slit__eq i:nth-child(n + 7) { display: none; } .rl.rl--garage .rl-slit.rl-slit .rl-slit__btns { padding-right: 0; } }
