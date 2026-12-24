@@ -598,3 +598,66 @@
 }
 /* one against one, on every map: a ring where it starts, a chequered flag where it ends */
 .rl-map .rl-route__from { fill: #0a0a0d; stroke: var(--gate); stroke-width: calc(34px * var(--k)); } .rl-route__flag rect { fill: #0a0a0c; stroke: var(--signal); stroke-width: 26px; } .rl-map .rl-route__flag path { fill: #f3f1ea; stroke: none; }
+
+/* ---------------------------------------------------------------- the garage on a phone
+   The car has the top of the picture to itself. Under it one row for each question: which car, which paint and which start, where, how. Paint and
+   liveries lie behind one button, on a sheet over the menu, so the car stays in view while you choose. Whatever is pressed is 44 px or more, and
+   nothing lies under the notch or the bar at the bottom of the screen. A big window has the whole menu at once (the first line here). */
+.rl-looks, .rl-pair { display: contents; } .rl-looks > header, .rl-coat, .rl-short, .rl-more__go { display: none; }
+@media (max-aspect-ratio: 9/10), (max-height: 520px) {
+  .rl { --gt: max(var(--g), calc(env(safe-area-inset-top, 0px) + 6px)); --gb: max(var(--g), calc(env(safe-area-inset-bottom, 0px) + 4px)); --gl: max(var(--g), env(safe-area-inset-left, 0px)); --gr: max(var(--g), env(safe-area-inset-right, 0px)); }
+  .rl-short { display: inline; } .rl-long, .rl-top a + a, .rl-go__photo, .rl--garage .rl-slit__link, .rl-panel h1 + .rl-story:not(.rl-stale) { display: none; }
+  .rl-panel.rl-panel { gap: 8px; padding: 0; overflow: visible; max-height: none; pointer-events: none; } .rl-panel > * { pointer-events: auto; } .rl-panel h1 { pointer-events: none; }
+  .rl-top { top: var(--gt); right: var(--gr); } .rl-top a { padding: 0 14px; font-size: 1rem; background: var(--glass); }
+  /* one row of cars, to swipe */
+  .rl-panel .rl-cars { display: flex; flex: none; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; } .rl-panel .rl-cars::-webkit-scrollbar { display: none; }
+  .rl-panel .rl-cars button { flex: none; min-height: 46px; padding: 0 14px; scroll-snap-align: center; background: rgba(20, 21, 28, .82); } .rl-panel .rl-cars button[aria-checked='true'] { background: #f3f1ea; } .rl-panel .rl-cars b { font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
+  /* the paint, and where it begins */
+  .rl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rl-coat { display: grid; grid-template-columns: 30px minmax(0, 1fr); } .rl-coat i { grid-row: 1 / 3; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
+  .rl button.rl-coat, .rl .rl-from.rl-from { min-height: 52px; padding: 0 12px !important; gap: 4px 10px; align-content: center; align-items: center; text-align: left; border-radius: 3px; background: rgba(255, 255, 255, .07) !important; font: 600 1rem / 1 var(--f-display); }
+  .rl .rl-from.rl-from { grid-template-columns: minmax(0, 1fr) 12px; } .rl-from em { display: none; } .rl-from::after { content: '›'; grid-column: 2; grid-row: 1 / 3; font-size: 1.5rem; opacity: .7; }
+  .rl-coat span, .rl .rl-from.rl-from span { grid-column: 2; font-size: .88rem; opacity: .8; } .rl .rl-from.rl-from span { grid-column: 1; grid-row: 1; }
+  .rl-coat b, .rl .rl-from.rl-from b { grid-column: 2; font-size: 1.05rem; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rl-coat b { text-transform: capitalize; } .rl .rl-from.rl-from b { grid-column: 1; grid-row: 2; }
+  .rl-pair .rl-mode { margin: 0; align-self: center; font-size: .92rem; line-height: 1.25; }
+  /* where, and how */
+  .rl-panel .rl-maps { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; } .rl-panel .rl-maps button { display: block; min-height: 44px; padding: 0 4px; text-align: center; } .rl-panel .rl-maps :is(.rl-map, i) { display: none; } .rl-panel .rl-maps b { font-size: .95rem; white-space: nowrap; }
+  .rl-panel .rl-seg button { min-height: 44px; padding: 0 6px; } .rl-panel .rl-seg > div { flex-wrap: nowrap; }
+  .rl-panel .rl-go { gap: 8px; } .rl-panel .rl-go .rl-btn { min-height: 52px; padding: 0 20px !important; background: rgba(255, 255, 255, .11) !important; } .rl-panel .rl-go .rl-btn.rl-btn--go { flex: 1; font-size: 1.4rem; background: var(--signal) !important; }
+  /* the sheet with the paints and the liveries */
+  .rl-looks { display: none; } .rl-looks.open { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; align-content: start; gap: 12px; padding: 12px var(--gr) var(--gb) var(--gl); background: #08090e; box-shadow: 0 -14px 34px rgba(0, 0, 0, .5); overflow-y: auto; scrollbar-width: none; animation: rl-sheet 220ms cubic-bezier(.2, .9, .2, 1); }
+  .rl-looks > header { display: flex; justify-content: space-between; align-items: center; } .rl-looks h2 { font: 700 1.35rem / 1 var(--f-display); text-transform: none; } .rl-panel:has(> .rl-looks.open) > :not(.rl-looks, h1) { visibility: hidden; } .rl-looks header .rl-btn { min-height: 44px; }
+  .rl-looks .rl-paints { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0; } .rl-looks .rl-paints > span { display: none; } .rl-looks .rl-paints button { width: 44px; height: 44px; flex: none; justify-self: center; border: 6px solid transparent; background-clip: padding-box; box-shadow: none; }
+  .rl-looks .rl-paints button::before { inset: -6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 6px; } .rl-looks .rl-paints [aria-checked='true']::before { margin: 2px; box-shadow: inset 0 0 0 2px #f3f1ea; }
+  .rl-looks .rl-wraps > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; } .rl-looks .rl-wraps button { height: 46px; } .rl-looks .rl-wraps p { position: static; width: auto; margin-top: 10px; text-align: left; font-size: .95rem; } .rl-looks .rl-wraps p span:not(.how) { display: inline; }
+  /* the drawer: More and Tune */
+  /* the other sheets of the menu: the map, the races, a pause, the result */
+  .rl-world.rl-world { padding: var(--gt) var(--gr) var(--gb) var(--gl); } .rl-races__maps button { min-height: 44px; }
+  .rl .rl-pause.rl-pause { padding: var(--gt) var(--gr) var(--gb) var(--gl) !important; } .rl-pause__btns .rl-btn { min-height: 46px; }
+  .rl-more { padding: var(--gt) var(--gr) var(--gb) var(--g); } .rl-more__go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rl-more .rl-seg button { min-height: 44px; }
+}
+@keyframes rl-sheet { from { transform: translateY(24px); opacity: 0; } }
+@media (max-aspect-ratio: 9/10) {
+  .rl-garage { background: linear-gradient(0deg, rgba(5, 6, 10, .96) 250px, rgba(5, 6, 10, .5) 350px, transparent 460px); }
+  .rl-top { right: auto; left: var(--gl); }
+  .rl-panel.rl-panel { top: calc(var(--gt) + 58px); left: var(--gl); right: var(--gr); bottom: var(--gb); justify-content: flex-end; }
+  .rl-panel.rl-panel h1 { display: block; margin: 0 0 auto; font-size: 2.6rem; }
+  .rl-panel .rl-cars { margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); padding: 0 var(--gr) 0 var(--gl); } /* the row runs to both edges of the screen: there is more of it */
+  .rl-panel .rl-line { margin: 2px 0; } .rl-line b { display: none; }
+  /* the music in the top row, beside the way back */
+  .rl.rl--garage .rl-fm.rl-fm { left: calc(var(--gl) + 102px); right: var(--gr); top: var(--gt); bottom: auto; width: auto; height: 44px; flex-wrap: nowrap; gap: 9px; padding: 0; } .rl.rl--garage .rl-fm .rl-fm__txt { gap: 3px; } .rl.rl--garage .rl-fm .rl-fm__txt :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; } .rl.rl--garage .rl-fm .rl-fm__txt span { font-size: .82rem; } .rl.rl--garage .rl-fm .rl-fm__bars { width: 100%; max-width: 110px; height: 13px; }
+  .rl.rl--garage .rl-fm.rl-fm :is(.rl-fm__btns, .rl-slit__btns) { padding: 0; } .rl.rl--garage .rl-fm.rl-fm :is(.rl-fm__btns, .rl-slit__btns) button { width: 44px; height: 44px; } .rl.rl--garage .rl-slit.rl-slit { gap: 0; }
+}
+@media (max-aspect-ratio: 9/10) { .rl-end section { padding: var(--gt) 0 var(--gb); } .rl-stop { padding-bottom: var(--gb); } }
+@media (max-aspect-ratio: 9/10) and (max-height: 760px) { .rl-panel.rl-panel h1 { font-size: 1.9rem; } .rl-panel .rl-line { margin: 0; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) {
+  .rl-garage { background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .8) calc(var(--gl) + min(230px, 30vw)), transparent calc(var(--gl) + min(500px, 64vw))); }
+  .rl-panel.rl-panel { left: var(--gl); top: var(--gt); bottom: var(--gb); width: min(390px, 50vw); justify-content: flex-end; }
+  .rl-panel.rl-panel h1 { font-size: 1.7rem; margin: 6px 0 auto; }
+  .rl-world.rl-world header { right: var(--gr); } .rl-stop { padding: var(--gt) var(--g) var(--gb) var(--gl); width: min(calc(400px + var(--gl)), 58vw); } .rl-end section { margin-right: var(--gr); } .rl-end__btns { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .rl--garage .rl-panel .rl-line { display: none; } .rl-panel .rl-cars { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent); padding-right: 26px; }
+  .rl.rl--garage .rl-fm.rl-fm { left: auto; right: var(--gr); bottom: var(--gb); } .rl.rl--garage .rl-fm--wide, .rl.rl--garage .rl-slit.rl-slit { width: min(288px, calc(100vw - var(--gl) - var(--gr) - min(390px, 50vw) - 14px)); } .rl.rl--garage .rl-fm--wide.rl-fm { height: 52px; } .rl.rl--garage .rl-slit.rl-slit { height: 48px; flex-wrap: nowrap; } .rl.rl--garage .rl-slit .rl-slit__btns button { width: 44px; height: 48px; }
+  .rl-looks.open { top: 0; right: auto; width: calc(var(--gl) + min(390px, 50vw) + 14px); padding-right: 14px; } .rl-looks .rl-wraps button { height: 44px; }
+}
+@media (max-width: 380px) and (max-aspect-ratio: 9/10) { .rl-coat.rl-coat b, .rl .rl-from.rl-from.rl-from b { font-size: .95rem; } .rl .rl-from.rl-from { padding: 0 8px 0 10px !important; gap: 4px; } }
+@media (max-width: 345px) and (max-aspect-ratio: 9/10) { .rl-panel .rl-maps.rl-maps b { font-size: .84rem; } .rl-panel.rl-panel .rl-go .rl-btn { padding: 0 14px !important; } }
