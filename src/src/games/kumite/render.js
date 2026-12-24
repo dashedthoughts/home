@@ -168,7 +168,7 @@ export function createRenderer(canvas) {
     // each fighter is drawn once, to its own canvas; the body, its reflection are stamps of that drawing
     const alt = [false, a.id === b.id];
     S.f.forEach((f, i) => {
-      const fr = R.fr[i], A = fr.a, s = scale * A.sc; const key = [st.key[0] * f.face, st.key[1]], Q = st.light, rd = Q ? [Q.rimDir[0] * f.face, Q.rimDir[1]] : [(st.rimSide || -1) * f.face, 0.7]; const beat = R.reduced ? 0 : (st.pulse || 0) * (st.flash ? st.flash[3] : 0) * 0.35, lit = st.lit && beat ? st.lit.map((v, e) => v + (st.flash[e] - 0.35) * beat) : st.lit;
+      const fr = R.fr[i], A = fr.a, s = scale * A.sc; const key = [st.key[0] * f.face, st.key[1]], Q = st.light, rd = Q ? [Q.rimDir[0] * f.face, Q.rimDir[1]] : [(st.rimSide || -1) * f.face, 0.7]; const beat = R.reduced ? 0 : (st.pulse || 0) * (st.flash ? st.flash[3] : 0) * 0.6, lit = st.lit && beat ? st.lit.map((v, e) => v + (st.flash[e] - 0.35) * beat) : st.lit;
       const px = s * R.dpr * (R.lowFx ? 0.75 : 1); const face = fr.blink ? { ...fr.face, eye: 0.04 } : fr.face; const x = f.x + A.dx * f.face;
       fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: rd, amb: st.amb, lit, bounce: st.bounce, tone: st.tone, px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
     });
