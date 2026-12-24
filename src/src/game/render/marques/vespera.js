@@ -1,5 +1,6 @@
 import { clamp, ss, mix, cut, belt, corner } from './tools.js';
 import { tailOf, sailsOf, mirrorOf, FOOT } from './vespera-tail.js';
+import { noseOf, trough, shade, fall, G0, G1 } from './vespera-nose.js';
 
 // VESPERA 12
 // The LOOK was asked for by the owner, three times; how it DRIVES stays locked, every number of it in config.js, its wheels and where they stand, and
@@ -15,28 +16,26 @@ export const vespera = {
   ys: [[-2.23, 0.494], [-2.1, 0.55], [-1.7, 0.638], [-1.29, 0.704], [-0.9, 0.746], [-0.5, 0.774], [0.1, 0.812], [0.7, 0.848], [1.15, 0.862], [1.55, 0.86], [1.95, 0.843], [2.23, 0.822]],
   yc: [[-2.23, 0.494], [-2.1, 0.54], [-1.7, 0.62], [-1.29, 0.684], [-0.95, 0.73], [-0.5, 0.772], [0.6, 0.83], [1.1, 0.84], [2.23, 0.812]],
   // the whole front leans: the bumper is the furthest forward, the grille and the edge of the bonnet lie back from it, the chin tucks under.
-  rake: (z, y) => (z < -1.7 ? (0.062 * Math.max(0, (y - 0.3) / 0.2) ** 1.3 + 0.05 * Math.max(0, (0.26 - y) / 0.1)) * (1 - ss(-2.23, -1.72, z)) : 0),
+  rake: (z, y) => (z < -1.7 ? (0.062 * Math.max(0, (y - 0.3) / 0.2) ** 1.3 + 0.05 * Math.max(0, (0.26 - y) / 0.1)) * (1 - ss(-2.23, -1.72, z)) + trough(z, y) : 0),
   prof: [[0, 0.055], [0.1, 0.018], [0.35, 0.0], [0.62, 0.0], [0.86, 0.014], [0.955, 0.026], [1, 0.044]], scallop: 0, bulge: 0.085, bulgeR: 0, peak: 0.22,
-  zs: [-0.82, -0.78, -0.72, -0.64, 0.735, 0.752, 0.765, 0.78, 0.795, 0.81],
+  zs: [-2.155, -0.82, -0.78, -0.72, -0.64, 0.735, 0.752, 0.765, 0.78, 0.795, 0.81],
   cut: (z, H, y) => (0.03 * ss(-0.8, -0.66, z) + 0.09 * ss(-0.5, 0.6, z)) * (1 - ss(0.768, 0.797, z)) * ss(vLo(z) - 0.02, vLo(z) + 0.008, y) * (1 - ss(vHi(z) - 0.008, vHi(z) + 0.018, y)), rows: (z) => [vLo(z) - 0.02, vLo(z) + 0.008, vHi(z) - 0.008, vHi(z) + 0.018],
   roof: [[-1.0, 0.715], [-0.55, 0.92], [-0.2, 1.087], [-0.03, 1.143], [0.16, 1.163], [0.4, 1.16], [0.56, 1.14], [0.7, 1.05], [0.92, 0.81]],
   cab: [[-1.0, 0.7], [-0.7, 0.758], [-0.2, 0.788], [0.4, 0.79], [0.7, 0.77], [0.92, 0.72]], cz: [-1.0, 0.92], tumble: 0.25, square: 0.5, crown: 0.36, // crown = how square the shoulders of the glass are
-  rail: 0.8, railAt: (z) => mix(0.13, 0.8, clamp((z + 0.98) / 0.84, 0, 1)), screen: [-0.96, -0.1], roofPanel: [-0.05, 0.56], style: 'marque', wheel: 'five', rim: 0.71, sz: -0.12, mirrors: true, poke: [0.012, 0.012], amber: true, blind: true, tread: true, calm: true,
+  rail: 0.8, railAt: (z) => mix(0.13, 0.8, clamp((z + 0.98) / 0.84, 0, 1)), screen: [-0.96, -0.1], roofPanel: [-0.05, 0.56], style: 'marque', wheel: 'five', rim: 0.71, sz: -0.12, mirrors: true, poke: [0.012, 0.012], amber: true, blind: true, tread: true, calm: true, opts: { drl: '#b89f74', head: '#fff0d6', tail: { isColor: true, r: 0.66, g: 0.004, b: 0.005 } }, // warm bulbs in bowls that stay dark, and a red low enough that braking is seen as a step up, not a pink burn
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1.0, roof: 1, sq: 0.45, hood: 0.98 },
   faces(c) {
     const { m, nose, tail, Sd, deck, canopy, hi, mid, lin, lamps, Z0, Z1, S } = c, { PAINT, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, RED, BLUE: AMBER } = c; // this car has no blue lamp, so that slot is its amber one (amber: true)
     const nv = (y) => (y - 0.165) / 0.329, tv = (y) => (y - 0.33) / 0.492, on = (z, y) => [z, c.hAt(z, y)]; // heights in metres on the nose, the tail and the side
-    // THE NOSE. A black band from edge to edge, a wide lamp and an amber corner behind each end of it, and thin slats across the lot. Paint above and below, a black chin
-    const g0 = 0.342, g1 = 0.442; m.patch(nose, [[-1, nv(g0)], [1, nv(g0)], [1, nv(g1)], [-1, nv(g1)]], RUBBER, 0.004, 14, 3);
-    { const ns = hi ? 5 : 3; for (let k = 0; k < ns; k++) { const y = g0 + 0.008 + (k * (g1 - g0 - 0.016)) / (ns - 1); m.surf((u, t) => { const p = nose(u, nv(y)); return [p[0], y + (t < 0.5 ? 0.0042 : -0.0042), p[2] - (t < 0.25 || t > 0.75 ? 0.004 : 0.026)]; }, lin(-0.985, 0.985, 13), [0, 0.3, 0.7, 1], TRIM); } }
+    // THE NOSE. An opening from edge to edge with thin slats across it and the lamps in the dark behind them (vespera-nose.js). Paint above and below, a black chin
+    const front = noseOf(c);
     m.patch(nose, [[-1, 0], [1, 0], [1, nv(0.2)], [-1, nv(0.2)]], TRIM, 0.007, 14, 4); m.patch(nose, [[-0.66, nv(0.2)], [0.66, nv(0.2)], [0.62, nv(0.246)], [-0.62, nv(0.246)]], RUBBER, 0.004, 8, 2);
     c.slab(m, (x) => c.plan(x) + 0.075, 0.8, 0.146, 0.016, 0.3, TRIM, 0, S.zf - S.arch - 0.012);
     m.mirrorX(() => {
-      m.patch(nose, [[0.6, nv(g0 + 0.014)], [0.865, nv(g0 + 0.014)], [0.865, nv(g1 - 0.014)], [0.6, nv(g1 - 0.014)]], DRL, 0.009, 4, 2); m.patch(nose, [[0.885, nv(g0 + 0.014)], [0.985, nv(g0 + 0.014)], [0.985, nv(g1 - 0.014)], [0.885, nv(g1 - 0.014)]], AMBER, 0.009, 3, 2);
-      const at = (y) => () => y; belt(c, Z0, Z0 + 0.07, at(g0), at(g1), RUBBER, 0.004, 3); belt(c, Z0 + 0.006, Z0 + 0.058, at(g0 + 0.016), at(g1 - 0.016), AMBER, 0.008, 3); // the corner lamp looks round the side a little
-      corner(c, -1, 0.166, 0.2, TRIM, 4); corner(c, -1, g0, g1, RUBBER, 4);
+      const at = (y) => () => y;
+      corner(c, -1, 0.166, 0.2, TRIM, 4);
       // the line that ties it all together: the foot of the grille runs back to the front wheel, the foot of the blind from the back wheel to the tail
-      if (mid) { belt(c, Z0 + 0.07, -1.64, at(g0), at(g0 + 0.008), RUBBER, 0.004, 14); belt(c, 1.642, 2.036, at(FOOT - 0.009), at(FOOT - 0.002), RUBBER, 0.004, 14); }
+      if (mid) { belt(c, Z0 + 0.07, -1.64, at(G0), at(G0 + 0.008), RUBBER, 0.004, 14); belt(c, 1.642, 2.036, at(FOOT - 0.009), at(FOOT - 0.002), RUBBER, 0.004, 14); }
       // bonnet: a wide lid between the lamps, and a black scuttle under the glass, sunk level with the paint
       if (mid) { cut(c, deck, [-2.115, 0.0], [-2.115, 0.455], [0.007, 0], 5); cut(c, deck, [-2.115, 0.455], [-1.06, 0.6], [0, 0.0085], 12); }
       m.patch(deck, [[-1.1, 0], [-0.9, 0], [-0.86, 0.8], [-1.03, 0.76]], RUBBER, 0.003, 4, 8); if (hi) for (let k = 0; k < 3; k++) m.patch(deck, [[-1.085 + k * 0.045, 0], [-1.065 + k * 0.045, 0], [-1.02 + k * 0.045, 0.7], [-1.04 + k * 0.045, 0.7]], TRIM, 0.007, 2, 8);
@@ -61,9 +60,12 @@ export const vespera = {
       m.mirrorX(() => {
         m.surf(lid, [0, 0.5, 1], lin(0, 1, 4), PAINT); m.surf((u, k) => { const p = lid(0, u); return spin([spin(p, phi)[0], spin(p, phi)[1] - 0.014 * k, spin(p, phi)[2]], -phi); }, [0, 0.5, 1], [0, 1], PAINT);
         for (const u of [0, 1]) m.surf((t, k) => { const p = spin(lid(t, u), phi); return spin([p[0], p[1] - 0.106 * k * (1 - 0.7 * t), p[2]], -phi); }, [0, 0.5, 1], [0, 1], PAINT);
-        m.surf(F, lin(0, 1, 3), [0, 1], TRIM); for (const [u0, u1] of [[0.06, 0.48], [0.52, 0.94]]) { m.surf((u, k) => F(mix(u0, u1, u), mix(0.06, 0.8, k), 0.005), [0, 1], [0, 1], METAL); m.surf((u, k) => F(mix(u0 + 0.022, u1 - 0.022, u), mix(0.12, 0.74, k), 0.008 + 0.01 * Math.sin(Math.PI * clamp(k, 0, 1)) * Math.sin(Math.PI * clamp(u, 0, 1)) ** 0.5), lin(0, 1, hi ? 7 : 3), lin(0, 1, hi ? 5 : 3), HEAD); }
+        // its face when it stands: a black frame with two bowls sunk in it, dark but for the bulb and what it leaves round it
+        const K = [0.13, 0.86], U = [[0.05, 0.485], [0.515, 0.95]]; for (const [a, b, e, f] of [[0, 1, 0, K[0]], [0, 1, K[1], 1], [0, U[0][0], ...K], [U[0][1], U[1][0], ...K], [U[1][1], 1, ...K]]) m.surf((u, k) => F(u, k), [a, b], [e, f], TRIM);
+        for (const [u0, u1] of U) { const A = lin(-1, 1, hi ? 13 : 5), B = lin(-1, 1, hi ? 9 : 3), st = m.c, uc = (u0 + u1) / 2, uw = (u1 - u0) / 2, kc = (K[0] + K[1]) / 2, kw = (K[1] - K[0]) / 2; m.surf((x, y) => F(uc + uw * x, kc + kw * y, -0.03 * (1 - Math.max(Math.abs(x) ** 4, Math.abs(y) ** 4))), A, B, DRL); shade(m, st, DRL, A, B, (x, y) => fall(x, y, 0.42, 0.62));
+          m.surf((r, w) => F(uc + uw * 0.2 * r * Math.cos(w), kc + kw * 0.42 * r * Math.sin(w), -0.02 + 0.006 * (1 - r * r)), hi ? [0, 0.6, 1] : [0, 1], lin(0, Math.PI * 2, hi ? 15 : 7), HEAD); }
       });
-      const g = nose(0.73, nv(0.392)), p = spin(lid(0, 0.5), phi); lamps.head.push([g[0], 0.46, g[2] - 0.02]); c.lids.push({ from: at0, to: m.c, y: hy, z: zb, phi, lamp: lamps.head[0], shut: [...lamps.head[0]], open: [p[0], p[1] - 0.055, p[2] - 0.02] });
+      const g = front.F(0.573, 0.392), p = spin(lid(0, 0.5), phi); lamps.head.push([g[0], 0.46, g[2] - 0.02]); c.lids.push({ from: at0, to: m.c, y: hy, z: zb, phi, lamp: lamps.head[0], shut: [...lamps.head[0]], open: [p[0], p[1] - 0.055, p[2] - 0.02] });
       m.mirrorX(() => m.patch(deck, [[zf - 0.012, a - 0.013], [zb + 0.01, a - 0.013], [zb + 0.01, b + 0.013], [zf - 0.012, b + 0.013]], RUBBER, 0.003, 4, 3)); }
     // what you see through the back window: two dark headrests against the light and the mirror between them
     if (hi) { m.mirrorX(() => m.tube([[0.34, 0.9, 0.545, 0.02, 0.02], [0.34, 0.905, 0.545, 0.12, 0.045], [0.34, 0.97, 0.55, 0.13, 0.05], [0.34, 1.03, 0.555, 0.115, 0.045], [0.34, 1.045, 0.555, 0.02, 0.02]], RUBBER, 9, 12, 0.6)); m.box(0, 1.045, -0.22, 0.19, 0.052, 0.025, RUBBER); m.box(0, 1.085, -0.21, 0.03, 0.05, 0.02, RUBBER); }
