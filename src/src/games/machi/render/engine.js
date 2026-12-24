@@ -783,3 +783,5 @@ export class Renderer {
     try { this.gl.forceContextLoss(); } catch { /* already gone */ }
   }
 }
+import { installObjects } from './objects.js';
+installObjects(Renderer); // crowns, train, signs and lamps drawn by their own files
