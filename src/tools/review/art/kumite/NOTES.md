@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 3bd303c bars, clock, called words, menu, coat folds, Suzu's hair. Includes your engine.js change. Sheet: sheet-5-bars-coats.webp
+
 READY 20dc6a3 portraits, versus screen, supers
 
 READY 84c74fc all four fighters, hits, viaduct, 571 KB before play. Real phone speed still not measured
