@@ -66,7 +66,7 @@ export function createDen(ctx) {
 
   /** every step on a free drive: the nearest door ahead, the prompt, and saying yes to it */
   function look(press) {
-    S.den = null; if (S.pi || S.nick > 0 || !TRACK.HOUSES.length) return;
+    S.den = null; if (S.pi || S.nick > 0 || S.down || !TRACK.HOUSES.length) return;
     let best = null, bd = RULES.pointer; for (const h of houses()) { const g = ahead(h); if (g > 2 && g < bd) { bd = g; best = h; } } if (!best) return;
     const w = why(best); Object.assign(D, { i: best.i, id: best.id, name: best.name, jp: best.jp, kind: best.kind, side: best.side, s: best.s, dist: bd, why: w, open: w === WHY.open, wait: Math.max(0, (shut[key(best)] || 0) - S.time) }); S.den = D;
     const V = Math.abs(S.B.V), need = swing(best, S.x * best.side) + 2 + Math.max(0, V * V - 40) / 17; if (bd > RULES.ask || bd < need || S.prompt || S.sprint || Math.cos(S.B.phi) < 0.8) return;
@@ -86,7 +86,7 @@ export function createDen(ctx) {
   function coming(h) { for (const c of S.cars) { const far = (h.s - wrap(c.d)) * (c.dir || 1); if ((c.dir || 1) < 0 && far > -7 && far < 19 && Math.abs(c.V) > 1) return true; } return false; }
   /** put the car where the plan says */
   function put(h, K, V) {
-    const B = S.B; S.d = ctx.near(h.s) + K.a; S.x = K.u * h.side; ctx.still(V); B.phi = K.th * h.side; B.rpm = 0.15 + Math.abs(V) * 0.045; B.throttle = 0.12 + Math.abs(V) * 0.03; S.brakeLight = K.phase === 'in' && V < H.V - 1e-4 || K.phase === 'back' && V > H.V; H.V = V; S.wall = 0; S.kerb = false; S.off = 0; S.draft = 0; B.rubF = B.rubR = B.slip = B.drift = B.kick = 0; B.boosting = false; S.wrong = S.stuck = 0;
+    const B = S.B; if (S.down) S.down = S.tipR = S.tipP = 0; S.d = ctx.near(h.s) + K.a; S.x = K.u * h.side; ctx.still(V); B.phi = K.th * h.side; B.rpm = 0.15 + Math.abs(V) * 0.045; B.throttle = 0.12 + Math.abs(V) * 0.03; S.brakeLight = K.phase === 'in' && V < H.V - 1e-4 || K.phase === 'back' && V > H.V; H.V = V; S.wall = 0; S.kerb = false; S.off = 0; S.draft = 0; B.rubF = B.rubR = B.slip = B.drift = B.kick = 0; B.boosting = false; S.wrong = S.stuck = 0;
     const out = (K.u - h.w - 0.2) / (PLAN.face - 1); K.floor = ease(clamp(out, 0, 1));
   }
   function step(dt) {

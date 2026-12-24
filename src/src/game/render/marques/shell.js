@@ -19,8 +19,8 @@ export function sheet(net) {
 /** lay a mesh on the sheet, then cut it. as, bs = where its lines run. cuts = [{ d(p) }]: below nought is inside. kind(p, inside[]) = what a piece is: a slot number, null for a hole, or a pocket { floor, wall, dir(p) }. A pocket
  * with a cover gets a pane of glass flush with the skin; one with glass: true is a pane itself */
 export function* carve(m, g, S, as, bs, cuts, kind) {
-  const V = [], add = (a, b) => { const p = S.at(a, b); p.a = a; p.b = b; V.push(p); return V.length - 1; }, w = bs.length; let T = [];
-  for (const a of as) for (const b of bs) add(a, b); yield;
+  const V = [], add = (a, b) => { const p = S.at(a, b); p.a = a; p.b = b; V.push(p); return V.length - 1; }, w = bs.length; let T = [], mark = 0; // mark: a breath every so many points, so that nobody's picture waits for a body
+  for (const a of as) { for (const b of bs) add(a, b); if (V.length > mark) { mark = V.length + 1500; yield; } } yield;
   for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < w - 1; j++) { const k = i * w + j, q = [k, k + 1, k + w + 1, k + w]; if ((i + j) & 1) T.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); else T.push([q[0], q[1], q[3]], [q[1], q[2], q[3]]); }
   const edge = []; // for every cut: where its line runs
   for (let c = 0; c < cuts.length; c++) {
@@ -29,14 +29,15 @@ export function* carve(m, g, S, as, bs, cuts, kind) {
     for (const t of T) { const s = t.map((i) => Math.sign(D[i])); if (!(s.includes(1) && s.includes(-1))) { out.push(t); continue; }
       const z = s.indexOf(0); if (z >= 0) { const [a, b, e] = [t[z], t[(z + 1) % 3], t[(z + 2) % 3]], x = cross(b, e); out.push([a, b, x], [a, x, e]); continue; }
       const k = s[0] === s[1] ? 2 : s[1] === s[2] ? 0 : 1, a = t[k], b = t[(k + 1) % 3], e = t[(k + 2) % 3], x = cross(a, b), y = cross(a, e); out.push([a, x, y], [x, b, e], [x, e, y]); }
-    T = out; edge.push(on); if (c & 1) yield;
+    T = out; edge.push(on); yield;
   }
   yield;
   // what every piece is, and out it goes: each kind has its own points, so a colour ends where it ends
   const Bag = () => ({ pos: [], nor: [], slot: [], idx: [] }), out = Bag(), pane = Bag(), { pos, nor, slot, idx } = out, seat = new Map(), what = new Map(); let bag = 0; const id = (o) => { let k = what.get(o); if (k == null) what.set(o, k = ++bag); return k; };
   const put = (o, i, k, dir, s) => { const key = (i * 64 + id(k)) * 2 + (o === pane ? 1 : 0); let v = seat.get(key); if (v == null) { v = o.pos.length / 3; seat.set(key, v); const p = V[i], d = dir ? dir(p) : [0, 0, 0]; o.pos.push(p[0] + d[0], p[1] + d[1], p[2] + d[2]); o.nor.push(p[3], p[4], p[5]); o.slot.push(s); } o.idx.push(v); };
   const near = new Map(), inside = cuts.map(() => false), full = [], halves = [];
-  for (const t of T) {
+  let done = 0; for (const t of T) {
+    if (++done % 1200 === 0) yield;
     const [A, E, F] = t.map((i) => V[i]), c = [0, 1, 2, 3, 4, 5].map((d) => (A[d] + E[d] + F[d]) / 3); for (let k = 0; k < cuts.length; k++) inside[k] = cuts[k].d(c) < 0; const k = kind(c, inside); full.push(k);
     for (let e = 0; e < 3; e++) { const i = t[e], j = t[(e + 1) % 3], q = i < j ? i * 1e6 + j : j * 1e6 + i, o = near.get(q); if (o === undefined) near.set(q, [k, i, j]); else if (o[0] !== k) halves.push([o, k, i, j]); }
     if (k == null) continue; const deep = typeof k === 'object', s = deep ? k.floor : k; if (s == null && k.cover == null) continue;

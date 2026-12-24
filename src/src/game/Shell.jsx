@@ -90,9 +90,9 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, roam, hold 
       put('gap', gapTo(t)); }
       cls('hp', 'hide', !t.damage); sty('hp', '--v', t.hp.toFixed(2)); cls('hp', 'low', t.hp < 0.35); cls('files', 'hide', t.mode === 'trial' || !!way); put('filesN', `${t.files}/10`);
       // what is coming: one sign, the most urgent thing
-      const c = t.corner, f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.wrong > 0.7 ? 'wrong' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
-      cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'wrong' || (sign === 'turn' && c.brake));
-      if (sign === 'wrong') { const d = TURN[3]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); put('signT', 'Wrong way'); put('signS', touch ? 'Turn round' : 'Turn round, or press T'); }
+      const c = t.corner, f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.wrong > 0.7 ? 'wrong' : t.stuck ? 'stuck' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
+      cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'wrong' || sign === 'stuck' || (sign === 'turn' && c.brake));
+      if (sign === 'wrong' || sign === 'stuck') { const d = TURN[3]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', '1'); const s = sign === 'stuck'; put('signT', s ? 'Stuck' : 'Wrong way'); put('signS', s ? (touch ? 'Back on the road in a moment' : 'Press T to get back on the road') : touch ? 'Turn round' : 'Turn round, or press T'); }
       else if (sign === 'turn') { const d = TURN[c.level]; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(c.dir)); const far = c.dist > 4 ? `${Math.round(c.dist / 5) * 5} m` : 'now'; put('signT', c.brake ? 'Brake' : c.call ? c.name : c.level === 3 ? 'Hairpin' : 'Tight turn'); put('signS', c.brake && c.call ? `${c.name}, ${far}` : far); } // a circuit is learned by its corner names, so there they are said
       else if (sign === 'fork') { const d = 'M12 23V14L4 5M12 14L20 5M20 11V5H14'; if (w.d !== d) { w.d = d; e.arrow.setAttribute('d', d); } sty('icon', '--flip', String(f.side || 1)); put('signT', cap(f.name)); put('signS', f.in ? ROAM.turnIn : roam ? (f.link ? ROAM.exit : ROAM.cut)[f.side || 1] : `Shortcut, keep ${f.side < 0 ? 'left' : 'right'}`); }
       if (roam) return;
