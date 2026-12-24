@@ -228,6 +228,8 @@ export function dish({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL, RUBBER, STRIPE
     m.surf(f, lin(0, 1, fine ? 5 : 3), fine ? [0, 0.12, 0.5, 0.88, 1] : [0, 1], RIM); if (fine) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.04 * e, p[1], p[2]]; }, lin(0, 1, 4), [0, 1], RIM);
     if (q > 0.7) { const a = a0 + PI / 6; m.cyl(h - 0.012, cos(a) * (R + 0.012), sin(a) * (R + 0.012), 0.006, 0.006, 0.012, TRIM, 'x', 5); }
   }
+  // on the slanted wall of the pulled tyre: two rows of pale marks, no word, only the rhythm of one. They show how far in the tread stands
+  if (fine) for (const a0 of [0.9, 0.9 + PI]) [0.05, 0.05, 0.02, 0.06, 0.05, 0.05].reduce((a, w) => { m.surf((t, k) => { const r = rr + mix(0.019, 0.036, k), x = h - mix(0.0085, 0.0195, k) + 0.0012; return [x, cos(a + t * w * 1.25) * r, sin(a + t * w * 1.25) * r]; }, [0, 0.5, 1], [0, 1], RIM); return a + w * 1.25 + 0.035; }, a0);
   m.cyl(h - D + 0.03, 0, 0, 0.04, 0.052, 0.03, RIM, 'x', 14); if (fine) { m.cyl(h - D + 0.05, 0, 0, 0.026, 0.03, 0.012, TRIM, 'x', 14); m.cyl(h - D + 0.06, 0, 0, 0.013, 0.02, 0.012, STRIPE, 'x', 6); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.3; m.cyl(h - D + 0.03, cos(a) * 0.062, sin(a) * 0.062, 0.008, 0.009, 0.02, METAL, 'x', 5); } }
 }
 dish.deep = 0.06; // the brakes stand this much further in
