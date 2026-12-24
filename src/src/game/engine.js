@@ -20,7 +20,7 @@ import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
-import { who, lasts } from './opening.js';
+import { who } from './opening.js';
 import { gearsOf } from './physics.js';
 
 let audioSingleton = null;
