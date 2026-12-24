@@ -445,10 +445,10 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
         kick.vx += N3.x * n; kick.vz += N3.z * n; kick.vy += q * 0.16 - 2.4 * huge * on; kick.vr += clamp(-(ev.dvx || 0) * 0.02, -0.28, 0.28) * (1 + 2.4 * huge); kick.vp += clamp((ev.dvs || 0) * Math.cos(cam.yaw - o.h) * 0.03, -1, 1) * huge * on; } }
   }
   /** the blow in the metal: where on the car, which way, how deep. It goes with the energy, so a scrape leaves none. Your own car, and the rival or the patrol car it ran into. Not on a phone */
-  const pressIn = (v, cs, cx, ns, nx, h, dv, huge) => { const c = Math.cos(h), n = Math.sin(h); DP.x = clamp(cx * c - cs * n, -v.W, v.W); DP.y = 0.52; DP.z = clamp(-(cs * c + cx * n), -v.L / 2, v.L / 2); DA.x = -(nx * c - ns * n); DA.z = ns * c + nx * n; return v.dent(DP, DA, (Math.abs(DA.z) > 0.7 ? 0.4 : 0.2) * clamp((dv - 5) / 27, 0, 1) ** 1.3, 0.8 + 0.4 * huge); };
+  const pressIn = (v, cs, cx, ns, nx, h, dv, huge) => { const c = Math.cos(h), n = Math.sin(h); DP.x = clamp(cx * c - cs * n, -v.W, v.W); DP.y = 0.52; DP.z = clamp(-(cs * c + cx * n), -v.L / 2, v.L / 2); DA.x = -(nx * c - ns * n); DA.z = ns * c + nx * n; return v.dent(DP, DA, (Math.abs(DA.z) > 0.7 ? 0.4 : 0.2) * clamp((dv - 5) / 27, 0, 1) ** 1.3, v === me ? 0.8 + 0.4 * huge : 0.78); }; // the others: the bumper and no further, their doors are a skin of their own
   function fold(ev, dv, huge) {
     if (ev.h == null) return; { const c = Math.cos(ev.h), n = Math.sin(ev.h); steamX = clamp((ev.cx * c - ev.cs * n) * 0.6, -0.5, 0.5); } if (lite || isPhone() || dv < 6) return; pressIn(me, ev.cs, ev.cx, ev.ns, ev.nx, ev.h, dv, huge);
-    const v = ev.bs == null ? null : ev.cop ? police?.car(ev.of) : ev.idx != null ? rivals[ev.idx] : null; if (v?.root.visible) pressIn(v, ev.bs, ev.bx, -ev.ns, -ev.nx, ev.bh, ev.u * 0.6 / Math.sqrt(Math.max(1, (ev.m || 1) / 1.7)), huge); // a heavy one gives less
+    const v = ev.bs == null ? null : ev.cop ? police?.car(ev.of) : ev.idx != null ? rivals[ev.idx] : null; if (v?.root.visible) pressIn(v, ev.bs, ev.bx, -ev.ns, -ev.nx, ev.bh, ev.u * 0.8 / Math.sqrt(Math.max(1, (ev.m || 1) / 1.7)), huge); // a heavy one gives less
   }
   /** steel along a wall or along somebody's flank: for as long as it rubs, right where it rubs */
   function grind(S, dt) {
