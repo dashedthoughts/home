@@ -2,6 +2,7 @@
 // The story: ten case files are loose on the loop tonight, whichever city it is. Pick them up before sunrise. Three other couriers want them too.
 export const STORY = {
   title: 'Ten case files are loose on the loop tonight. Race the other couriers, and pick them up on the way.',
+  stale: 'Every car now drives on real figures, so lap times start again from today.',
   fileOpen: 'Case file {n} of 10', fileLast: 'That is all ten',
   final: ['Final lap', ''],
   mistake: '{who} braked too late',
