@@ -2,6 +2,16 @@
 
 (READY lines come here, newest on top.)
 
+READY HEAD KUMITE viaduct in play behind the real fighters: one burning bar on the left, one great dark arch with a road through it, a crowd of people in shadow, the last train's light on the street. Pictures: `kumite-viaduct-1.webp` (both fighters), `kumite-viaduct-2.webp` (camera pulled back, train passing).
+
+### What the viaduct step is (25 December, 00:15 IST)
+- Built on the fighters' worker's own path traced street (`art/kumite/bake/viaduct.js`), not a second one. I took that file over for the place: the even row of lit arches is gone. Now, left to right: a shut arch, ONE bar that burns (the only warm light), one great arch 800 wide with a road, ribs, a rail, bicycles and the far side of the tracks in cold haze, then shut arches and one vending machine as the single cold accent. The street lamps are dimmer so the bar is the light.
+- Depth haze behind the wall plane is added in the bake (`air`). Plates are smaller than before: wall 74 KB (was 115), floor 133 KB (was 139). Nothing more to download.
+- Crowd: `stages/crowd.js`. Eight people, 7.5 heads, painted once into four drawings each (wait, wait again, arm up, flinch), dark with the bar's light on their left edge. They no longer hop. Viaduct only so far.
+- Train: `st.pulse` (0..1) is live for the viaduct, and cold bars of window light run along the street while it passes (off with low effects, still with reduced motion).
+- Costs per frame added: 8 crowd sprites as before, and while the train passes one fill and one path of 15 quads. No filters.
+- Still weak: the crowd is silhouettes without folds or faces; the street is rather uniform and wants warm pools from the bar reaching further; nothing moves in the air yet (smoke, moths); alley and roof are untouched. `stages/kit.js` from the evening is still unused.
+
 ## State at the pause, 24 December 19:20 IST (no READY step yet)
 
 **Done and pushed**
