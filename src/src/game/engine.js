@@ -193,7 +193,7 @@ export function createRedline(canvas, opts = {}) {
       case 'hit': world.burst('hit', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 90 + 200 * e.sev); break;
       case 'wall': world.burst('wall', 0, { ...e, S }); audio?.sfx('crash', e.dv / 24, e.mat); rumble(e.sev, 80 + 160 * e.sev); break;
       case 'clash': world.burst('clash', 0, { ...e, S }); { const g = Math.abs(e.s - (S.pi ? S.bs : S.d)); if (g < 90) audio?.sfx('crash', e.sev * 0.8 * (1 - g / 100), e.mat); } break;
-      case 'land': audio?.sfx('thump'); rumble(0.4, 90); break;
+      case 'down': case 'land': audio?.sfx('thump'); rumble(0.4, 90); break;
       case 'smash': world.burst('smash', 0, { S }); audio?.sfx('wood'); rumble(0.5, 120); break;
       case 'shift': audio?.sfx(e.up ? (e.grade === 'perfect' && cfg.gears === 'manual' ? 'perfect' : 'shift') : 'pop'); break;
       case 'purge': case 'clutch': case 'chain-lost': audio?.sfx(e.type); break;
@@ -390,12 +390,12 @@ export function createRedline(canvas, opts = {}) {
     /** where the car sits in the showroom and closing shots: -0.5..0.5 of the screen, and how close */
     frame(f) { fx.frame = f; if (!running || paused) draw(0); },
     /** the lookout: everything stands still and the camera goes round the car. p = { az, el, dist }, null to drive on */
-    photo(p) { if (!p) { if (fx.view === 'photo') api.setView('chase'); return; } if (fx.view !== 'photo') { audio?.quiet(); radio?.quiet(); clearInput(); } fx.photo = p; fx.view = 'photo'; },
+    photo(p) { if (!p) { if (fx.view === 'photo') api.setView('chase'); return; } if (fx.view !== 'photo') { audio?.quiet(); radio?.quiet(); clearInput(); } fx.photo = p; fx.view = 'photo'; world.sharpen(Infinity); }, // a photograph is of the near form
     /** what is on the screen now, as a picture file */
     picture() { draw(1e-4); return new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.94)); },
     setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
-      sim.setMode(m); hurried = 0; if (m === 'play') warm.standIn(true);
+      sim.setMode(m); hurried = 0; if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); } // nobody drives off in the far form of his car
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
       if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },
@@ -415,7 +415,7 @@ export function createRedline(canvas, opts = {}) {
     /** test hook: run the game forward by `sec` seconds, then draw one frame */
     /** test hook: how long each slice of building the next map took. work(true) starts counting */
     work(on) { if (on != null) { work.on = on; work.worst = work.swap = 0; work.all.length = 0; } return { ...work, building: !!coming, leaving: world.leaving() }; },
-    advance(sec, dtDraw = 1 / 30, picture = true) {
+    advance(sec, dtDraw = 1 / 30, picture = true) { world.sharpen(Infinity); /* whoever steps the clock by hand is taking a picture: the near form */
       if (stocked !== 'all') everything(); held = 0; feed(); let left = sec;
       while (left > 1e-6) { const d = Math.min(dtDraw, left); advanceSim(d); pass(d); stepOutro(d); move(d); left -= d; } dash();
       if (picture) draw(1e-4); emitTick();
