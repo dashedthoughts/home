@@ -248,7 +248,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   function update(sim, dt, fx) {
-    const S = sim.S; clock += dt; U.uTime.value += dt; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
+    const S = sim.S; place.whole(fx.view !== 'showroom', !fx.peek); clock += dt; U.uTime.value += dt; aimSun(S, dt, fx.view); if (place.cones) place.cones.visible = !!S.wetNow; place.tick(dt, clock, S, !fx.full, camera, park || fx.view === 'showroom' ? 2600 : reach); place.beacons.material.uniforms.uGain.value = 1 + 0.5 * Math.sin(clock * 2.2);
     if (leaving.length && leaving[0].free(5, place)) leaving.shift();
     if (place.shut.length && place.shut[0].visible === linksOpen) for (const m of place.shut) m.visible = !linksOpen; // the barriers across the slip roads
     races?.update(S, sim.mode === 'play');
@@ -430,7 +430,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** the next map, to be built while you drive: a function to call every frame (place.js, spread), with .into(from, to) for when it is ready */
     prepare(id) {
       const next = createPlace(id, lite), work = next.spread(renderer, camera);
-      return Object.assign((ms, log) => work(ms, log), {
+      return Object.assign((ms, log, bytes) => work(ms, log, bytes), {
         id, drop: () => { leaving.push(next); },
         /** put it in the place of this one. from and to are the same spot in both, so that the camera is carried across with you */
         into(from, to) { scene.remove(place.root); leaving.push(place); place = next; place.enter(scene); const c = Math.cos(to.h - from.h), n = Math.sin(to.h - from.h); cam.yaw += to.h - from.h; skids.clear(); police?.clear(); for (const q of [smoke, sparks]) q.carry((o) => { const x = o.x - from.x, z = o.z - from.z, vx = o.vx; o.x = to.x + x * c - z * n; o.y += to.y - from.y; o.z = to.z + x * n + z * c; o.vx = vx * c - o.vz * n; o.vz = vx * n + o.vz * c; if (o.f != null) o.f += to.y - from.y; }); },
