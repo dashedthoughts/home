@@ -129,6 +129,8 @@ export const LIVERIES = [
   { name: 'TARMAC', body: '#24262c', line: '#f0c800', stripe: '#f0c800', trim: '#0d0d0f', flake: 0.05, lock: 'roads', how: 'Drive every road and every tunnel' },
   { name: 'BLOSSOM', body: '#d98aa2', line: '#ffffff', stripe: '#fff4f0', trim: '#1a1216', flake: 0.4, lock: 'tenfiles', how: 'Find all ten case files' },
 ];
+// the white car of the home page and of Night Shift: asked for by name (livery: 'white'), not a paint of the garage
+const WHITE = { name: 'WHITE', body: '#f6f5f1', line: '#ff2448', stripe: '#ff003c', trim: '#15121d', flake: 0.12 }, SUNSET = { ...WHITE, name: 'WHITE, SUNSET', body: '#e6fbdf' }; // the second under the pink sky, which would turn a plain white pink
 
 // A livery goes over the paint: a film with the paint showing wherever it is cut away. Drawn in render/liveries.js, to the measure of the car it is on.
 // line, stripe = the lights and small parts that go with it · seen = the colour the police call out · best = the car it was drawn for
@@ -150,7 +152,7 @@ export const isPale = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = LIVERIES[c.livery] || LIVERIES[0], W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}|${W?.id || ''}|${small}`;
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : LIVERIES[c.livery] || LIVERIES[0], W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}|${W?.id || ''}|${small}`;
   if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
   return lastPaint;
 }
