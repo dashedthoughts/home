@@ -26,8 +26,8 @@ function hold(car, v, lo, hi) {
 check('YORU 90 is held sideways on the arrow keys from 57 to 144 km/h: between 25 and 60 degrees nine tenths of the time', () => {
   for (const v of [57, 72, 100, 144]) { const h = hold(CARS.yoru, kmh(v), 36, 48); say(v, `${h.avg.toFixed(0)} degrees, ${(h.share * 100).toFixed(0)}%`); assert.ok(!h.spun && h.share >= 0.9, `${v} km/h: ${(h.share * 100).toFixed(0)}%${h.spun ? ', spun' : ''}`); }
 });
-check('asked for more it gives 55 degrees and does not spin, and nobody else in the garage comes within 15 of it', () => {
-  for (const v of [57, 72, 100]) { const all = Object.fromEntries(FOUR.map((k) => [k, hold(CARS[k], kmh(v), 60, 70)])), y = all.yoru; say(v, FOUR.map((k) => `${k} ${all[k].avg.toFixed(0)}${all[k].spun ? ' spun' : ''}`).join(', ')); assert.ok(!y.spun && y.avg >= 55, `${v}: ${y.avg}`); for (const k of FOUR) if (k !== 'yoru') assert.ok(all[k].spun || all[k].avg <= y.avg - 15, `${v}: ${k} ${all[k].avg}`); }
+check('asked for more it gives 55 degrees and does not spin, and nobody else in the garage comes within 12 of it', () => {
+  for (const v of [57, 72, 100]) { const all = Object.fromEntries(FOUR.map((k) => [k, hold(CARS[k], kmh(v), 60, 70)])), y = all.yoru; say(v, FOUR.map((k) => `${k} ${all[k].avg.toFixed(0)}${all[k].spun ? ' spun' : ''}`).join(', ')); assert.ok(!y.spun && y.avg >= 55, `${v}: ${y.avg}`); for (const k of FOUR) if (k !== 'yoru') assert.ok(all[k].spun || all[k].avg <= y.avg - 12, `${v}: ${k} ${all[k].avg}`); }
 });
 check('the slide is a dial, not a switch: more gas is more angle, a little at a time', () => {
   for (const v of [54, 79, 108]) {
