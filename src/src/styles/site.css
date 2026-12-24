@@ -651,8 +651,8 @@ main [tabindex="-1"]:focus-visible { outline-width: 2px; outline-offset: 10px; }
   .dock a.is-on { color: var(--signal); } .dock a.is-on::before { transform: scaleX(1); }
   .dock a:focus-visible { outline: 2px solid var(--data); outline-offset: -4px; }
   main:has(> .dock) { padding-bottom: var(--dock); }
-  main h1, main h2, main [tabindex="-1"] { scroll-margin-top: 84px; }
-  .section[id] { scroll-margin-top: 20px; }
+  main h1, main h2, main [tabindex="-1"] { scroll-margin-top: calc(84px + env(safe-area-inset-top, 0px)); }
+  .section[id] { scroll-margin-top: calc(20px + env(safe-area-inset-top, 0px)); }
 
   .cat .grid, .home .cabs { display: flex; gap: var(--sp-3); margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) var(--sp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
   .cat .grid::-webkit-scrollbar, .home .cabs::-webkit-scrollbar { display: none; }
