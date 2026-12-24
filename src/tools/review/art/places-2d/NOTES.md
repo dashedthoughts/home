@@ -2,6 +2,18 @@
 
 (READY lines come here, newest on top.)
 
+READY HEAD KAZE great shapes, built on claude/art-kaze b99f7d4 (merged): chapter two's hill is no longer stacked strips, chapter four's mountain and notch have no cut edges, in chapter three the gate has left the page before the mountain comes. Picture: `kaze-shapes-1.webp` (four frames from play).
+
+### What the KAZE step is (25 December, 01:00 IST)
+- Only `tools/kaze-paint/giants.py`, three pairs of pictures and their lines in `painted.json`. No game code changed.
+- Chapter two, the stair of fields: one shoulder of a hill with eight fields of uneven depth that fan toward the far end, a soft shadow under each gold lip instead of a hard slab, two stooks for scale.
+- Chapter four: the mountain is one cone, one plane of shadow from a single ridge, let run soft (`shade`), with three runs of snow left as bare paper. The notch's inner shadows are soft the same way.
+- Chapter three: the gate is nearer than the mountain now (parallax 0.44 against 0.26), so its posts are gone by the middle of the chapter and the mountain of gates stands alone. Its picture is untouched.
+- Chapter one, the green sun cut by a straight edge: I could not find it any more at 5300 and 5700 after merging b99f7d4. Not changed.
+- `giants.py -o name ...` writes only the named shapes and their lines, and leaves every other file as it lies (`GQ`, `GA` set the WebP quality).
+- media/kaze: 58015719 bytes, was 58025247 after the merge. Smaller.
+- Still weak: the fields of chapter two are quiet but plain when the lens is deep inside the hill; last blows and story pictures were not touched by me.
+
 READY afe05e6 KUMITE viaduct in play behind the real fighters: one burning bar on the left, one great dark arch with a road through it, a crowd of people in shadow, the last train's light on the street. Pictures: `kumite-viaduct-1.webp` (both fighters), `kumite-viaduct-2.webp` (camera pulled back, train passing).
 
 ### What the viaduct step is (25 December, 00:15 IST)
