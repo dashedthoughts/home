@@ -1,4 +1,5 @@
 // THE HIGH ROAD: everything that makes the expressway an expressway. The asphalt, parapets and lamp posts are track3d.js.
+import { soon } from '../dock.js';
 import * as THREE from 'three';
 import { main, map, paths, branches, sample, SCENE, TUNNELS, DISTRICTS } from '../../track/circuit.js';
 import { box, mat, beam, quad, rgb } from '../batch.js';
@@ -97,5 +98,5 @@ function* signs({ hang, q }) {
   const km = (from, to, route, k0) => { let n = 0; for (let s = from; s < to; s += 100) post(s, -1, { kind: 'km', route, text: (k0 + n++ / 10).toFixed(1) }, 1.0); };
   km(at.offices.s0 + 60, at.towerout.s1, 'C1', 2.1); km(at.bridge.s0 + 40, at.bridge.s1 - 40, 'B', 21.0); km(at.wangan.s0 + 30, at.link.s0, 'B', 22.4);
   yield;
-  for (const k in lists) { const L = lists[k]; if (!L.length) continue; const c = [0, 0]; for (const g of L) { c[0] += g.at[0] / L.length; c[1] += g.at[2] / L.length; } const R = Math.max(...L.map((g) => Math.hypot(g.at[0] - c[0], g.at[2] - c[1]))); hang(makeSigns({ list: L, quality: q === 'high' ? 'mid' : 'low', light: 1.5 }), { at: c, r: R, far: 330 }); }
+  for (const k in lists) { const L = lists[k]; if (!L.length) continue; const c = [0, 0]; for (const g of L) { c[0] += g.at[0] / L.length; c[1] += g.at[2] / L.length; } const R = Math.max(...L.map((g) => Math.hypot(g.at[0] - c[0], g.at[2] - c[1]))); const all = makeSigns({ list: L, quality: q === 'high' ? 'mid' : 'low', light: 1.5 }), due = (e) => { let d = 1e9; for (const g of L) d = Math.min(d, soon(g.at[0], g.at[2], 12, e)); return d; }; all.group.traverse((m) => { m.userData.due = due; }); /* wanted when the nearest of them is, not when the middle of the town is (warm.js) */ hang(all, { at: c, r: R, far: 330 }); }
 }
