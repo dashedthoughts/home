@@ -34,7 +34,7 @@ export const MANNERS = {
  *  gift = what they leave you on top of that, as long as you do the driving and not the wall */
 export const LEVELS = {
   chill: { even: 0.8, floor: 0.6, roof: 0.92, start: 0.76, chase: 0.25, keep: 0.7, gift: 0.015 },
-  street: { even: 0.89, floor: 0.72, roof: 0.97, start: 0.86, chase: 0.7, keep: 0.7 },
+  street: { even: 0.89, floor: 0.72, roof: 0.97, start: 0.86, chase: 0.7, keep: 0.7, gift: 0.01 },
   redline: { even: 0.96, floor: 0.8, roof: 1, start: 0.94, chase: 1, keep: 0.5 },
 };
 const TANK = { start: 0.35, burn: 0.34, fill: 0.02, tow: 0.06 }; // the same bottle as yours
