@@ -259,6 +259,7 @@
   .m-seg button { min-height: 44px; min-width: 44px; padding: 0 11px; } .m-top .m-seg { padding: 0; } .machi .m-top .m-seg button:not(.on) span { display: none; }
   .m-icon { min-width: 44px; height: 44px; } .m-input, .m-btn, .m-btn--sm, .m-chip, .m-check, .m-tray__tabs button, .m-toast__btn, .m-job__b { min-height: 44px; } .m-mini { width: 44px; height: 44px; }
   .m-neons button { width: 44px; height: 44px; background-clip: padding-box; border-width: 5px; border-color: transparent; } .m-neons { gap: 0; } .m-kana__k { width: 44px; height: 44px; }
+  .m-tray__tabs button { min-width: 45px; }
   .m-row { margin: 6px 0; } .m-row--btns { gap: 6px; }
   .m-hotbar__name { display: none; }
   .machi.has-panel :is(.m-tools, .m-hotbar, .m-ctx, .m-tray, .m-held, .m-stick, .m-wbtns, .m-wblock, .m-pin, .m-cross) { visibility: hidden; }
