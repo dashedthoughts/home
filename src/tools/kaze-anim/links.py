@@ -92,5 +92,5 @@ def moves(m):
         for k in C if w and not arm and f.startswith('k_') else ():       # their blows half as often again: half of a fight is watching them come
             if C[k].get('seg3') and not C[k].get('rate'): C[k] = dict(C[k], rate=12.)
         for k, q in getattr(R, 'REST_IN', {}).items():       # the stance he comes back to
-            if k in C: C[k] = dict(C[k], rest=q)
+            if k in C and (q in C or 'guardidle' in C): C[k] = dict(C[k], rest=q if q in C else 'guardidle')
     return _got[m]
