@@ -65,7 +65,7 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
   /** where the tyre has been: a point every so many metres, wherever between two pictures that falls */
   function tread(w) {
     const x = me.x + w.x, z = me.z + w.z; if (!w.have) { w.px = x; w.pz = z; w.have = 1; w.wayX[w.at] = x; w.wayZ[w.at] = z; return; }
-    let dx = x - w.px, dz = z - w.pz, l = Math.hypot(dx, dz); if (l < STEP) return; if (l > STEP * WAY) { w.px = x - dx / l * STEP * WAY; w.pz = z - dz / l * STEP * WAY; dx = x - w.px; dz = z - w.pz; l = STEP * WAY; }
+    let dx = x - w.px, dz = z - w.pz, l = Math.hypot(dx, dz); if (l < STEP) return; if (l > 15) { w.have = 0; tread(w); return; } /* put somewhere else */ if (l > STEP * WAY) { w.px = x - dx / l * STEP * WAY; w.pz = z - dz / l * STEP * WAY; dx = x - w.px; dz = z - w.pz; l = STEP * WAY; }
     for (let n = Math.floor(l / STEP + 1e-6); n > 0; n--) { w.px += dx / l * STEP; w.pz += dz / l * STEP; w.at = (w.at + 1) % WAY; w.wayX[w.at] = w.px; w.wayZ[w.at] = w.pz; if (w.have < WAY) w.have++; }
   }
   const Q = { x: 0, z: 0 };
@@ -79,6 +79,26 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
   const HX = [0, 0, 0, 0], HY = [0, 0, 0, 0], PX = new Float32Array(EACH + 1), PY = new Float32Array(EACH + 1), PZ = new Float32Array(EACH + 1), PH = new Float32Array(EACH + 1), CX = new Float32Array(EACH + 1), CY = new Float32Array(EACH + 1), CZ = new Float32Array(EACH + 1); // the corners of the car just over the road, as the lens sees them
   /** the lower edge of the car at a place across the picture */
   const under = (x) => { let y = 9; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (HX[i] <= x && HX[j] >= x) { const d = HX[j] - HX[i], v = d < 1e-6 ? Math.min(HY[i], HY[j]) : HY[i] + (HY[j] - HY[i]) * ((x - HX[i]) / d); if (v < y) y = v; } return y; };
+
+  // ---- how a quad is laid. These stand out here, and not in draw, so that a picture makes nothing new
+  let e = null, cx = 0, cy = 0, cz = 0, RX = 1, RY = 0, RZ = 0, UX = 0, UY = 1, UZ = 0, to = 0, goes = 1; // the lens: where from the car, its right, its up. to, goes: the smoke in hand, how far to the side, how far back
+  const near = (x, y, z) => ss(LENS.from, LENS.whole, Math.hypot(x - cx, y - cy, z - cz)), frame = (b, t) => (still ? Math.min(4, b.n - 1) : b.loop ? Math.floor(t * FPS) % b.n : Math.min(b.n - 1, Math.floor(t * FPS + 1e-6)));
+  /** one drawing: foot, the two edges of the whole cell, colours. */
+  const put = (b, i, x, y, z, ax, ay, az, bx, by, bz, fill, shade, a, gain, dim, pull) => {
+    if (n >= MOST) return; const j = n * 4, u = b.at[i][0] / SHEET.size, w = b.at[i][1] / SHEET.size, W = b.w / SHEET.size, H = b.h / SHEET.size, fx = b.foot[0], fy = 1 - b.foot[1];
+    aP[j] = me.x + x - ax * fx - bx * fy; aP[j + 1] = me.y + y - ay * fx - by * fy; aP[j + 2] = me.z + z - az * fx - bz * fy; aP[j + 3] = pull; aX[j] = ax; aX[j + 1] = ay; aX[j + 2] = az; aX[j + 3] = -1; aZ[j] = bx; aZ[j + 1] = by; aZ[j + 2] = bz; aZ[j + 3] = -1; aY[j] = bx; aY[j + 1] = by; aY[j + 2] = bz; aY[j + 3] = b.dusk;
+    aT[j] = u; aT[j + 1] = w + H; aT[j + 2] = W; aT[j + 3] = -H; aF[j] = fill.r * dim; aF[j + 1] = fill.g * dim; aF[j + 2] = fill.b * dim; aF[j + 3] = a; aS[j] = shade.r * dim; aS[j + 1] = shade.g * dim; aS[j + 2] = shade.b * dim; aS[j + 3] = gain; n++;
+  };
+  /** facing the lens. size: metres across what is drawn. turn: about its foot */
+  const face = (b, i, x, y, z, size, flip, turn, fill, shade, a, gain, dim, pull = 0.3) => { const w = size / (b.box[2] - b.box[0]), h = w * b.h / b.w, c = Math.cos(turn), s = Math.sin(turn); put(b, i, x, y, z, (RX * c + UX * s) * w * flip, (RY * c + UY * s) * w * flip, (RZ * c + UZ * s) * w * flip, (UX * c - RX * s) * h, (UY * c - RY * s) * h, (UZ * c - RZ * s) * h, fill, shade, a, gain, dim, pull); };
+  /** along a line in the world (unit d), turned about it to face the lens. thick: times the width it was drawn with */
+  const along = (b, i, x, y, z, dx, dy, dz, len, thick, fill, shade, a, gain, dim, pull = 0.1) => {
+    const w = len / (b.box[2] - b.box[0]), h = w * b.h / b.w * thick, vx = x + dx * len * 0.5 - cx, vy = y + dy * len * 0.5 - cy, vz = z + dz * len * 0.5 - cz; let nx = dy * vz - dz * vy, ny = dz * vx - dx * vz, nz = dx * vy - dy * vx; const l = Math.hypot(nx, ny, nz) || 1, q = (ny < 0 ? -1 : 1) / l; nx *= q; ny *= q; nz *= q; put(b, i, x, y, z, dx * w, dy * w, dz * w, nx * h, ny * h, nz * h, fill, shade, a, gain, dim, pull);
+  };
+  /** lying on the road. x axis along (dx, dz) */
+  const flatOn = (b, i, x, y, z, dx, dz, w, h, flip, fill, shade, a, dim) => put(b, i, x, y + 0.02, z, dx * w, (dx * me.gx + dz * me.gz) * w, dz * w, -dz * h * flip, (-dz * me.gx + dx * me.gz) * h * flip, dx * h * flip, fill, shade, a, 1, dim, 0.12);
+  /** s metres along the smoke of wheel w: back the way it came, and out to its side */
+  const spot = (w, s) => { const o = Math.max(0, s) / w.long, q = to * o * (1.15 - 0.15 * o); back(w, s * goes); Q.x += RX * q; Q.z += RZ * q; };
 
   return {
     mesh, clear, get on() { return on; }, get ready() { return ready; }, /** what the test looks at */ peek: { wheels, streaks, accent, touch, me, attributes: A, count: () => n },
@@ -109,33 +129,17 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
   // ---- nitrous and flat out
   function jets(v, D, dt) { jet = clamp(jet + (D.boosting ? dt * 7 : -dt * 9), 0, 1); if (jet > 0) { v.root.updateMatrixWorld(); car = v; } }
   function flat(v, D, dt) {
-    for (const s of streaks) { if (s.t < LIFE.streak) { s.t += dt; s.z += dt * 5; continue; } if (still || D.V * 3.6 < 300) continue; s.wait -= dt; if (s.wait > 0) continue; s.t = 0; s.wait = 0.12 + 0.5 * rnd(); s.v = rnd() < 0.5 ? 0 : 3; s.x = s.side * (v.W + 0.25 + 0.7 * rnd()); s.y = 0.25 + 0.75 * rnd(); s.z = -1.2 + 1.4 * rnd(); }
+    for (const s of streaks) { if (s.t < LIFE.streak) { s.t += dt; s.z += dt * 5; continue; } if (still || D.V * 3.6 < 300) continue; s.wait -= dt; if (s.wait > 0) continue; s.t = 0; s.wait = 0.08 + 0.36 * rnd(); s.v = rnd() < 0.5 ? 0 : 3; s.x = s.side * (v.W + 0.25 + 0.7 * rnd()); s.y = 0.25 + 0.75 * rnd(); s.z = -1.2 + 1.4 * rnd(); }
   }
 
   // ---- the quads. Worked out for the lens that takes the picture, so a photograph from anywhere is right too
   function draw(dt, lens) {
-    if (!on) return; n = 0; const e = lens.matrixWorld.elements, cx = e[12] - me.x, cy = e[13] - me.y, cz = e[14] - me.z, li = me.light;
-    const near = (x, y, z) => ss(LENS.from, LENS.whole, Math.hypot(x - cx, y - cy, z - cz)), frame = (b, t) => (still ? Math.min(4, b.n - 1) : b.loop ? Math.floor(t * FPS) % b.n : Math.min(b.n - 1, Math.floor(t * FPS + 1e-6)));
-    /** one drawing: foot, the two edges of the whole cell, colours. */
-    const put = (b, i, x, y, z, ax, ay, az, bx, by, bz, fill, shade, a, gain, dim, pull) => {
-      if (n >= MOST) return; const j = n * 4, u = b.at[i][0] / SHEET.size, w = b.at[i][1] / SHEET.size, W = b.w / SHEET.size, H = b.h / SHEET.size, fx = b.foot[0], fy = 1 - b.foot[1];
-      aP[j] = me.x + x - ax * fx - bx * fy; aP[j + 1] = me.y + y - ay * fx - by * fy; aP[j + 2] = me.z + z - az * fx - bz * fy; aP[j + 3] = pull; aX[j] = ax; aX[j + 1] = ay; aX[j + 2] = az; aX[j + 3] = -1; aZ[j] = bx; aZ[j + 1] = by; aZ[j + 2] = bz; aZ[j + 3] = -1; aY[j] = bx; aY[j + 1] = by; aY[j + 2] = bz; aY[j + 3] = b.dusk;
-      aT[j] = u; aT[j + 1] = w + H; aT[j + 2] = W; aT[j + 3] = -H; aF[j] = fill.r * dim; aF[j + 1] = fill.g * dim; aF[j + 2] = fill.b * dim; aF[j + 3] = a; aS[j] = shade.r * dim; aS[j + 1] = shade.g * dim; aS[j + 2] = shade.b * dim; aS[j + 3] = gain; n++;
-    };
-    const RX = e[0], RY = e[1], RZ = e[2], UX = e[4], UY = e[5], UZ = e[6]; // the lens's right and up
-    /** facing the lens. size: metres across what is drawn. turn: about its foot */
-    const face = (b, i, x, y, z, size, flip, turn, fill, shade, a, gain, dim, pull = 0.3) => { const w = size / (b.box[2] - b.box[0]), h = w * b.h / b.w, c = Math.cos(turn), s = Math.sin(turn); put(b, i, x, y, z, (RX * c + UX * s) * w * flip, (RY * c + UY * s) * w * flip, (RZ * c + UZ * s) * w * flip, (UX * c - RX * s) * h, (UY * c - RY * s) * h, (UZ * c - RZ * s) * h, fill, shade, a, gain, dim, pull); };
-    /** along a line in the world (unit d), turned about it to face the lens. thick: times the width it was drawn with */
-    const along = (b, i, x, y, z, dx, dy, dz, len, thick, fill, shade, a, gain, dim, pull = 0.1) => {
-      const w = len / (b.box[2] - b.box[0]), h = w * b.h / b.w * thick, vx = x + dx * len * 0.5 - cx, vy = y + dy * len * 0.5 - cy, vz = z + dz * len * 0.5 - cz; let nx = dy * vz - dz * vy, ny = dz * vx - dx * vz, nz = dx * vy - dy * vx; const l = Math.hypot(nx, ny, nz) || 1, q = (ny < 0 ? -1 : 1) / l; nx *= q; ny *= q; nz *= q; put(b, i, x, y, z, dx * w, dy * w, dz * w, nx * h, ny * h, nz * h, fill, shade, a, gain, dim, pull);
-    };
-    /** lying on the road. x axis along (dx, dz) */
-    const flatOn = (b, i, x, y, z, dx, dz, w, h, flip, fill, shade, a, dim) => put(b, i, x, y + 0.02, z, dx * w, (dx * me.gx + dz * me.gz) * w, dz * w, -dz * h * flip, (-dz * me.gx + dx * me.gz) * h * flip, dx * h * flip, fill, shade, a, 1, dim, 0.12);
-
+    if (!on) return; n = 0; const li = me.light; e = lens.matrixWorld.elements; cx = e[12] - me.x; cy = e[13] - me.y; cz = e[14] - me.z;
+    RX = e[0]; RY = e[1]; RZ = e[2]; UX = e[4]; UY = e[5]; UZ = e[6];
     // on the road first
     if (full > 0.05) for (const w of wheels) { const len = 3 * full, k = near(w.x - me.tx * len, w.y, w.z - me.tz * len); if (k < 0.05) continue; const L = len * (0.35 + 0.65 * k), b = B.lay, W = L / (b.box[2] - b.box[0]); flatOn(b, still ? 0 : Math.floor(clock * FPS + w.w * 2) % b.n, w.x, w.y, w.z, -me.tx, -me.tz, W, 0.1 / (b.box[3] - b.box[1]), 1, deep, dark, 0.4 * full, 0.6 * li); }
     const a = accent, busy = a.t < a.life; if (busy) { a.t += dt; const back = (1 - a.keep) * me.V * dt; a.x -= me.tx * back; a.z -= me.tz * back; }
-    if (busy && a.rank === RANK.whip) { const k = near(a.x - me.tx * 1.7, a.y, a.z - me.tz * 1.7), w = a.size * (0.5 + 0.5 * k) / (a.book.box[2] - a.book.box[0]); if (k > 0.02) flatOn(a.book, Math.min(7, Math.floor(a.t / a.life * 8)), a.x, a.x * me.gx + a.z * me.gz, a.z, -me.Z, me.X, w, w, -a.flip, line, deep, 1, li); }
+    if (busy && a.rank === RANK.whip) { const k = near(a.x - me.tx * 1.7, a.y, a.z - me.tz * 1.7), w = a.size * (0.5 + 0.5 * k) / (a.book.box[2] - a.book.box[0]); if (k > 0.02) flatOn(a.book, Math.min(7, Math.floor(a.t / a.life * 8)), a.x, a.x * me.gx + a.z * me.gz, a.z, -me.Z, me.X, w, w, -a.flip, bone, deep, 0.85, 0.62 * li); }
     // ---- smoke
     { let i = 0; for (; i < 4;) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, x = sx * me.W * 0.97, z = sz * me.L * 0.46, wx = -me.Z * x - me.X * z, wz = me.X * x - me.Z * z, wy = wx * me.gx + wz * me.gz + 0.22, d = Math.max(0.3, -((wx - cx) * e[8] + (wy - cy) * e[9] + (wz - cz) * e[10])); HX[i] = ((wx - cx) * RX + (wy - cy) * RY + (wz - cz) * RZ) / d; HY[i++] = ((wx - cx) * UX + (wy - cy) * UY + (wz - cz) * UZ) / d; } }
     const lo = Math.min(HX[0], HX[1], HX[2], HX[3]), hi = Math.max(HX[0], HX[1], HX[2], HX[3]);
@@ -144,11 +148,10 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
     for (const w of wheels) {
       if (!w.long) continue; const lean = w.ox * RX + w.oz * RZ; if (lean * w.side < -0.15) w.side = -w.side; // the side of the picture this wheel is on: that way its smoke spreads and rolls
       // the way it came runs at the lens from behind the car and across the picture from the side. Seen from behind the smoke is thrown out sideways as it falls back, or you would look along it
-      back(w, 2); const across = Math.min(1, Math.hypot((Q.x - w.x) * RX + (Q.z - w.z) * RZ) / 2), to = clamp(lean * 3, -1, 1) * wide * (1 - 0.8 * across), goes = 0.42 + 0.58 * across;
-      const spot = (s) => { const o = Math.max(0, s) / w.long, q = to * o * (1.15 - 0.15 * o); back(w, s * goes); Q.x += RX * q; Q.z += RZ * q; };
-      let long = w.long; { const L0 = long; for (let i = 1, was = 9; i <= 8; i++) { const s = L0 * i / 8; spot(s); const d = Math.hypot(Q.x - cx, Q.x * me.gx + Q.z * me.gz - cy, Q.z - cz); if (d < LENS.near) { long = L0 * (i - 1 + (was > d ? clamp((was - LENS.near) / (was - d), 0, 1) : 0)) / 8; break; } was = d; } } if (long < w.free + 0.35) continue; // it ends before it comes to the lens
+      back(w, 2); const across = Math.min(1, Math.hypot((Q.x - w.x) * RX + (Q.z - w.z) * RZ) / 2); to = clamp(lean * 3, -1, 1) * wide * (1 - 0.8 * across); goes = 0.42 + 0.58 * across;
+      let long = w.long; { const L0 = long; for (let i = 1, was = 9; i <= 8; i++) { const s = L0 * i / 8; spot(w, s); const d = Math.hypot(Q.x - cx, Q.x * me.gx + Q.z * me.gz - cy, Q.z - cz); if (d < LENS.near) { long = L0 * (i - 1 + (was > d ? clamp((was - LENS.near) / (was - d), 0, 1) : 0)) / 8; break; } was = d; } } if (long < w.free + 0.35) continue; // it ends before it comes to the lens
       const size = Math.min(w.high, TOP) * Math.min(1, 0.35 + (long - w.free) / 2.2), f = still ? 4 : (Math.floor(clock * FPS) + w.w * 5) % b.n;
-      for (let i = 0; i <= most; i++) { spot(w.free + (i / most - b.foot[0]) / (1 - b.foot[0]) * (long - w.free) - 0.1); PX[i] = Q.x; PZ[i] = Q.z; PY[i] = Q.x * me.gx + Q.z * me.gz + 0.02; }
+      for (let i = 0; i <= most; i++) { spot(w, w.free + (i / most - b.foot[0]) / (1 - b.foot[0]) * (long - w.free) - 0.1); PX[i] = Q.x; PZ[i] = Q.z; PY[i] = Q.x * me.gx + Q.z * me.gz + 0.02; }
       // up, leaning away from the line it follows. The same all along, so that the curls keep their shape
       const dx = (PX[most] - PX[0]) * RX + (PY[most] - PY[0]) * RY + (PZ[most] - PZ[0]) * RZ, dy = (PX[most] - PX[0]) * UX + (PY[most] - PY[0]) * UY + (PZ[most] - PZ[0]) * UZ, dl = Math.hypot(dx, dy) || 1; let nx = -dy / dl * w.side * 0.6, ny = dx / dl * w.side * 0.6 + 0.6; { const l = Math.hypot(nx, ny) || 1; nx /= l; ny = Math.max(0.3, ny / l); }
       for (let i = 0; i <= most; i++) {

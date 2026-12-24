@@ -1,7 +1,5 @@
 const B = require('./brush.cjs'); const { scroll, mark, drop, bite, hair, curve, lanes, noise1, prof, rng, lerp, clamp, ss, INK, LINE, FILL, SHADE } = B; const { Path2D } = require('./canvas.cjs');
-const strokeP = (g, P, w, o) => mark(g, P, { w, p: prof.comma, roundB: .1, shade: .34, out: 3.4, ...o }), drops = (g, L, o) => L.forEach(([x, y, a, r, t]) => drop(g, x, y, a, r, t, o));
-// flung drops that fly on: [x, y, angle, r, speed, from, to]
-const fling = (g, f, L, o) => L.forEach(([x, y, a, r, sp, t0, t1, gr = .6]) => { if (f < t0 || f > t1) return; const t = f - t0, k = 1 - t / (t1 - t0 + 1), vx = Math.cos(a) * sp, vy = Math.sin(a) * sp + gr * t * 2; drop(g, x + Math.cos(a) * sp * t, y + Math.sin(a) * sp * t + gr * t * t, Math.atan2(vy, vx), r * (.45 + .55 * k), r * (2 + sp * .16), o); });
+const strokeP = (g, P, w, o) => mark(g, P, { w, p: prof.comma, roundB: .1, shade: .34, out: 3.4, ...o });
 const PI = Math.PI, spikeP = u => ss(-.02, .2, u) * Math.pow(1 - u, .72), wedgeP = u => Math.pow(1 - u, .8) * .98 + .02;
 // a set of strokes that fuse into one shape: all the ink first, then all the colour
 function fused(g, L, { out = 3.6, color = FILL, shade = 0, seed = 1 } = {}) { const Q = L.map((l, i) => { const c = curve(l.P, l.res || 60), o = { w: l.w, p: l.p || spikeP, seed: seed + i * 7, dryA: l.dryA || 0, dryB: l.dryB ?? .3, trimA: l.trimA || 0, trimB: l.trimB || 1, gaps: l.gaps || 0, hollow: l.hollow || 0, roundB: 0, n: l.n }; return { c, o, b: lanes(c, o), l }; }).filter(q => q.b);
@@ -33,12 +31,11 @@ exports.crashL = crash(14, 118, 61, 0);
 // ---- DRIFT SWITCH: one whip of the brush, an open ring, the hand never stops ----
 exports.whip = (g, f) => {
   const C = [128, 128], arc = (a0, a1, R, sq = .86, k = 1) => Array.from({ length: 22 }, (_, i) => { const t = i / 21, a = lerp(a0, a1, t), r = R * lerp(1, k, t); return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r * sq]; });
-  const A0 = 2.55, S = [.35, 2.6, 5.15, 5.5, 5.5, 5.5, 5.55, 5.6][f], p = u => (.5 + .5 * ss(0, .22, u)) * (1 - .55 * ss(.45, 1, u)), W = [20, 28, 30, 29, 27, 24, 18, 11][f]; // a thin band: the car stands inside it
-  if (f === 0) { strokeP(g, arc(A0 - .35, A0 + .5, 92), 22, { p: prof.moon, seed: 3, dryA: .3, dryB: 0, line: { v: -.5, a: .3, b: .7, t: 4 } }); drops(g, [[30, 210, 2.3, 5, 14], [66, 222, 1.6, 3.6, 12]]); return; }
-  if (f < 6) { const T = [0, 0, 0, 0, .07, .22][f]; mark(g, arc(A0, A0 + S, 94, .86, 1.04), { w: W, p, seed: 7 + (f > 3 ? 1 : 0), dryA: .06 + T * .5, dryB: [0, .3, .5, .54, .56, .58][f], trimA: T, gaps: [0, .1, .3, .42, .5, .55][f], hollow: [0, 0, 0, .03, .1, .2][f], shade: .36, out: 3.6, roundB: 0, res: 180, n: 11, line: f > 4 ? null : { v: -.55, a: .12 + T, b: .5, t: 3.6 } });
-    if (f > 1) mark(g, arc(A0 + 1.1, A0 + 1.1 + Math.min(S * .72, 3.4), 116 + f, .86), { w: 7 - f * .6, p: prof.moon, seed: 17, dryB: .5, dryA: .1 * f, color: LINE, out: 2.6, n: 5, res: 120, roundB: 0 }); }
-  else { const T = f - 6; for (const [a, b, r, w] of [[A0 + 1.5 + T * .3, A0 + 3.2, 98, 14], [A0 + 3.0 + T * .3, A0 + 4.5, 102, 11], [A0 + 4.3 + T * .3, A0 + 5.6, 98, 9]]) mark(g, arc(a, b, r + T * 5), { w: w - T * 4, p: prof.moon, seed: 27 + T, dryA: .4, dryB: .3, out: 3, res: 90, roundB: 0, n: 6, gaps: .3, line: null }); }
-  const e = A0 + 5.4, ex = C[0] + Math.cos(e) * 98, ey = C[1] + Math.sin(e) * 84; if (f >= 2) fling(g, f, [[ex - 22, ey - 2, e + 1.75, 8, 13, 2, 6], [ex - 14, ey + 12, e + 1.4, 5, 19, 2, 6], [ex - 16, ey - 14, e + 2.15, 4.4, 15, 3, 7], [ex - 4, ey + 16, e + .95, 4.4, 12, 3, 7], [ex - 30, ey - 8, e + 1.95, 5, 21, 2, 5]], { ink: 2.6 });
+  const A0 = 2.55, S = [.35, 2.6, 5.15, 5.5, 5.5, 5.5, 5.55, 5.6][f], p = u => (.5 + .5 * ss(0, .22, u)) * (1 - .55 * ss(.45, 1, u)), W = [9, 13, 14, 14, 12, 10, 8, 5][f]; // a thin band: the car stands inside it
+  if (f === 0) { strokeP(g, arc(A0 - .35, A0 + .5, 92), 11, { p: prof.moon, seed: 3, dryA: .3, dryB: 0, line: { v: -.5, a: .3, b: .7, t: 4 } }); return; }
+  if (f < 6) { const T = [0, 0, 0, 0, .07, .22][f]; mark(g, arc(A0, A0 + S, 94, .86, 1.12), { w: W, p, seed: 7 + (f > 3 ? 1 : 0), dryA: .06 + T * .5, dryB: [0, .3, .5, .54, .56, .58][f], trimA: T, gaps: [0, .1, .3, .42, .5, .55][f], hollow: [0, 0, 0, .03, .1, .2][f], shade: .62, out: 2.4, roundB: 0, res: 180, n: 7, line: null });
+    if (f > 1) mark(g, arc(A0 + 1.1, A0 + 1.1 + Math.min(S * .6, 2.8), 113 + f, .86), { w: 5.5 - f * .5, p: prof.moon, seed: 17, dryB: .5, dryA: .1 * f, out: 1.8, n: 4, res: 120, roundB: 0 }); }
+  else { const T = f - 6; for (const [a, b, r, w] of [[A0 + 1.5 + T * .3, A0 + 3.2, 98, 14], [A0 + 3.0 + T * .3, A0 + 4.5, 102, 11], [A0 + 4.3 + T * .3, A0 + 5.6, 98, 9]]) mark(g, arc(a, b, r + T * 5), { w: w * .6 - T * 3, p: prof.moon, seed: 27 + T, dryA: .4, dryB: .3, out: 3, res: 90, roundB: 0, n: 6, gaps: .3, line: null }); }
 };
 // ---- NEAR MISS: a cut of air, three strokes and a glint ----
 exports.near = (g, i) => { const f = [0, 1, 2, 4, 6][i];
