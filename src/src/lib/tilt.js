@@ -7,7 +7,7 @@
 // First the sums, which know no browser (test/tilt.test.mjs), then the part that listens to the phone.
 
 const RAD = Math.PI / 180, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const DEAD = 1.5, FULL = 25, MOST = 30; // degrees: nothing below, full lock at, and never asked for more than
+export const DEAD = 1.5, FULL = 25; // degrees: nothing below, full lock at
 
 /** where "up" is, seen from the phone: x to its right edge, y to its top edge, z out of the glass. Made from the three angles in one go, so the jump they make when the phone stands upright cancels out */
 export function upFrom(beta, gamma) { const b = beta * RAD, g = gamma * RAD; return [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)]; }
@@ -21,26 +21,23 @@ export function leanOf([x, y, z], angle = 0) {
   const a = angle * RAD, c = Math.cos(a), s = Math.sin(a), right = x * c - y * s, top = x * s + y * c;
   return Math.atan2(-right, Math.sqrt(top * top + 0.4 * z * z)) / RAD;
 }
-/** degrees away from straight → -1..1. sens 1: full at 25 degrees. More: sooner. Less: never later than 30 degrees, but softer round the middle */
-export function axisOf(lean, sens = 1) {
-  const full = clamp(FULL / sens, FULL / 2, MOST), v = clamp((Math.abs(lean) - DEAD) / (full - DEAD), 0, 1);
-  return v ? Math.sign(lean) * v ** clamp(1.3 / Math.sqrt(sens), 1.1, 1.9) : 0;
-}
+/** degrees away from straight → -1..1, softer round the middle */
+export function axisOf(lean) { const v = clamp((Math.abs(lean) - DEAD) / (FULL - DEAD), 0, 1); return v ? Math.sign(lean) * v ** 1.3 : 0; }
 /** readings in, wheel out. It smooths over 30 ms: the shake of a hand goes, the hand is not kept waiting */
 export function createWheel({ smooth = 30, hold = 300 } = {}) {
-  let sens = 1, zero = 0, lean = null, last = 0, angle = null, ask = true, still = -1e9;
+  let zero = 0, lean = null, last = 0, angle = null, ask = true, still = -1e9, askew = false;
   return {
     /** up: see above, now in ms → -1..1 */
     read(up, at, now) {
       const raw = leanOf(up, at);
-      if (angle !== null && at !== angle) { still = now + hold; zero = 0; lean = null; } // the page has turned round under the hands: nobody steers for a moment, and level is straight again
+      if (angle !== null && at !== angle) { still = now + hold; zero = 0; lean = null; askew = true; } // the page has turned round under the hands: level is straight again, and nobody steers until the phone is near it. Turned too far in a corner, it would steer the other way at full lock
       angle = at;
       lean = lean === null ? raw : lean + (raw - lean) * (1 - Math.exp(-Math.max(0, now - last) / smooth)); last = now;
-      if (ask) { ask = false; zero = clamp(lean, -45, 45); }
-      return now < still ? 0 : axisOf(lean - zero, sens);
+      if (ask) { ask = askew = false; zero = clamp(lean, -45, 45); }
+      if (now < still || (askew && Math.abs(lean) > FULL)) return 0;
+      askew = false; return axisOf(lean - zero);
     },
     straight() { ask = true; },
-    sensitivity(n) { sens = clamp(+n || 1, 0.5, 2); },
   };
 }
 
@@ -89,7 +86,5 @@ export function createTilt({ onAxis = () => {}, onState = () => {} } = {}) {
     stop() { off('off'); },
     /** the way the phone is held now is straight ahead */
     straight() { wheel.straight(); forget?.again(); /* now, and not at the next reading: a phone held quite still may send none until it turns */ },
-    /** 0.5 calm, 1, 2 quick */
-    sensitivity(n) { wheel.sensitivity(n); },
   };
 }
