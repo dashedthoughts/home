@@ -48,7 +48,7 @@ function useWeather(onWet) {
       setW({ place, temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), wind: Math.round(c.wind_speed_10m), hum: c.relative_humidity_2m, ...d, tz: j.timezone });
       onWet?.(d.wet);
     } catch {
-      setW((x) => ({ ...x, loading: false, note: 'Weather is offline right now' }));
+      setW((x) => ({ ...x, loading: false, note: 'Weather is offline' }));
     }
   }, [onWet]);
   const locate = useCallback(() => {

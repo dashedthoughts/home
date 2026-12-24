@@ -131,7 +131,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 .nav__links { display: flex; align-items: center; gap: var(--sp-5); overflow-x: auto; scrollbar-width: none; min-width: 0; }
 /* if the row ever overflows, fade its end so the cut reads as 'more this way' */
 .nav__links.is-over { padding-right: 28px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent); }
-.nav__links::-webkit-scrollbar { display: none; }
+.nav__links::-webkit-scrollbar { display: none; } .nav__links a > span { white-space: pre; }
 .nav__links a,
 .nav__mood {
   font: 600 0.85rem / 1 var(--f-display);
@@ -764,6 +764,8 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .nav .nav__links a { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; font-size: 0.8rem; letter-spacing: 0.06em; }
   .nav .nav__links a:focus-visible { outline-offset: -3px; } /* the row scrolls and would cut the ring */
   .nav .nav__links .nav__ext, .nav__mood { display: none; }
+  @media (max-width: 800px) { .nav .nav__links { gap: 0; } .nav .nav__links a { padding: 0 5px; letter-spacing: 0.02em; } .nav__links a > span { display: none; } }
+  @media (max-width: 700px) { .nav .nav__links a[href="#contact"] { display: none; } } /* Ping me stands on the first screen */
   .nav__cv { position: relative; display: inline-flex; order: 2; margin-left: 0; min-height: 44px; padding: 0 10px; border: 0; font-size: 0.75rem; letter-spacing: 0.08em; }
   .nav__cv::before { content: ''; position: absolute; inset: 7px 0; border: 1px solid currentColor; pointer-events: none; }
   .nav__cv:hover { background: none; color: var(--signal); }

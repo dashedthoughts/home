@@ -253,7 +253,7 @@
   .nk-title, .nk-result, .nk-pause, .nk-ovl, .nk-select { padding: var(--st) var(--sr) var(--sb) var(--sl); }
   .nk-title { max-width: none; }
   .nk-title .nk-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: none; }
-  .nk-title .nk-btn--big { grid-column: auto; min-height: 44px; font-size: .92rem; }
+  .nk-title .nk-btn--big { grid-column: auto; min-height: 44px; font-size: 17px; }
   .nk-title .gamebar { width: 100%; } .gamebar .gamebar__out { flex: 1; }
   /* the pause button: a small mark, a whole thumb to press */
   .nk-pausebtn { height: 44px; border: solid transparent; border-width: 8px 0; background-clip: padding-box; background-color: rgba(10, 8, 16, .72); opacity: .9; }
@@ -316,7 +316,7 @@
   .nk-big { height: auto; min-height: 0; } .nk-cards { grid-template-rows: 1fr 1fr; max-width: none; gap: 8px; } .nk-card { min-height: 0; } .nk-card .nk-portrait { flex: 1 1 0; height: 0 !important; min-height: 0; }
   .nk-stages { gap: 10px; }
   /* the lesson: on the floor between the thumbs */
-  .nk-lesson { left: calc(var(--sl) + 34vh + 10px); right: calc(var(--sr) + 196px); bottom: var(--sb); width: auto; transform: none; } .nk-lesson p { font-size: .88rem; line-height: 1.3; }
+  .nk-lesson { left: calc(var(--sl) + 34vh + 10px); right: calc(var(--sr) + 3 * clamp(56px, 17vh, 74px) + 26px); bottom: var(--sb); width: auto; transform: none; } .nk-lesson p { font-size: .88rem; line-height: 1.3; }
   .nk-lesson.is-over { left: 50%; right: auto; width: min(460px, 100% - var(--sl) - var(--sr)); transform: translateX(-50%); }
   .nk-result__card { max-width: 100%; box-sizing: border-box; } .nk-result__card.is-ending { width: 100%; } .nk-result__card.is-ending > div { padding: 10px 14px 10px 0; } .nk-result__card.is-ending h2 { font-size: 1.35rem; white-space: nowrap; } .nk-result__card.is-ending .nk-story__line { font-size: .9rem; line-height: 1.35; }
   .nk-vs__l b { left: var(--sl); } .nk-vs__r b { right: var(--sr); } .nk-vs__say { bottom: calc(var(--sb) + 4px); } .nk-vs__say--l { left: var(--sl); } .nk-vs__say--r { right: var(--sr); }
