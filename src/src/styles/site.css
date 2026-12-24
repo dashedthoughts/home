@@ -202,7 +202,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
   letter-spacing: -0.01em;
   color: var(--ink);
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: column; /* one name to a line from the start: the narrow stand-in letters would fit both on one, and everything above would jump when the real ones land */
   gap: 0 0.28em;
   margin-bottom: var(--sp-5);
   text-shadow: 4px 4px 0 var(--alert);
@@ -785,7 +785,7 @@ html:has(.photobig[open], .deckbig[open]) { overflow: hidden; }
   .hero { align-items: center; padding: 56px var(--gutter) var(--sb); }
   .hero__quote { display: none; }
   .hero__panel { grid-area: 1 / 1; }
-  .hero__name { font-size: min(5.8vw, 3.4rem); margin-bottom: var(--sp-3); }
+  .hero__name { flex-flow: wrap; font-size: min(5.8vw, 3.4rem); margin-bottom: var(--sp-3); }
   .hero__hi { margin-bottom: var(--sp-2); font-size: var(--fs-hud); }
   .hero__sub { max-width: 47ch; font-size: 0.92rem; line-height: 1.5; }
   .hero .btn-row { flex-wrap: nowrap; margin: var(--sp-4) 0 0; gap: var(--sp-3); }
