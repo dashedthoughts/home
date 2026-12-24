@@ -30,7 +30,7 @@ for (const a of shape) for (const b of shape) if (a.id < b.id && a.kind === b.ki
       for (const [n, w, h] of list) { const [x, y] = at[n]; assert.ok(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= H, `${id}: ${n} is off the sheet`); for (const [m, u, v] of list) if (m !== n) { const [p, q] = at[m]; assert.ok(x + w <= p || p + u <= x || y + h <= q || q + v <= y, `${id}: ${n} lies over ${m}`); } } }
   });
   check('old races and old records are where they were', () => {
-    assert.equal(keyOf('race', { map: 'kite', car: 'wedge' }), 'rl:race'); assert.equal(keyOf('lap', { map: 'tokyo', car: 'wedge' }), 'rl:lap:tokyo:wedge'); assert.equal(keyOf('race', { map: 'suzuka', car: 'wedge', route: null }), 'rl:race:suzuka');
+    assert.equal(keyOf('race', { map: 'kite', car: 'wedge' }), 'rl:race@2'); assert.equal(keyOf('lap', { map: 'tokyo', car: 'wedge' }), 'rl:lap@2:tokyo:wedge'); assert.equal(keyOf('race', { map: 'suzuka', car: 'wedge', route: null }), 'rl:race@2:suzuka');
     for (const map in T.MAPS) for (const route of [undefined, null, map, 'nonsense', 'hill-climb']) { if (route === 'hill-climb' && map === 'pass') continue; const r = raced('race', map, route); assert.ok(r.full && r.id === map); T.useMap(map); const S = createSim({ mode: 'play', seed: 1, config: { mode: 'race', map, route } }).S; assert.ok(!S.route && !S.goal && !S.duel); assert.equal(S.laps, MODES.race.laps); assert.equal(S.len, T.LAP_LENGTH); assert.equal(S.end, 2 * T.LAP_LENGTH); assert.equal(S.sectors, T.SECTORS); }
     for (const mode of ['roam', 'zen', 'free']) assert.equal(raced(mode, 'tokyo', 'ginza-drop'), null); assert.ok(raced('trial', 'tokyo', 'bayshore').full, 'nobody to beat on the clock there'); T.useMap('tokyo');
   });

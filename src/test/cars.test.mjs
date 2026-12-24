@@ -7,7 +7,7 @@ import { SEATS } from '../src/game/render/cockpit.js';
 import { MARQUES } from '../src/game/render/marques.js';
 import { CARS, LIVERIES } from '../src/game/config.js';
 import { U } from '../src/game/render/lib.js';
-import { freshBody, stepBody, gearTop, gripAt } from '../src/game/physics.js';
+import { freshBody, stepBody, gearTop, gearsOf, gripAt } from '../src/game/physics.js';
 import { lap, keysLap, EXPERT } from './hands.mjs';
 import * as STORE from '../src/lib/store.js';
 
@@ -40,15 +40,17 @@ function scraps({ W, H, slot, depth }, want, near, under = 90, meant = 0) { // n
   const seen = new Uint8Array(W * H), found = []; for (let k = 0; k < W * H; k++) { if (seen[k] || slot[k] !== want || depth[k] < near) continue; const q = [k]; seen[k] = 1; for (let i = 0; i < q.length; i++) for (const d of [1, -1, W, -W]) { const o = q[i] + d; if (o >= 0 && o < W * H && !seen[o] && slot[o] === want) { seen[o] = 1; q.push(o); } } if (q.length > 5 && q.length < under && !q.every((o) => Math.abs((o % W) - W / 2) * 0.004 <= meant)) { found.push(q.length); say(`${q.length} at`, ((k % W - W / 2) * 0.004).toFixed(3), (((k / W | 0) - H / 2) * 0.004 + 0.6).toFixed(3)); } } return found;
 }
 
-// VESPERA 12: on 23 December the owner asked for a new look, so its shape is free: it passes the same checks as every other car, and further down one of its own. How it DRIVES stays
-// locked, as do its wheels and the driver's seat. If this fails, a driving number has changed: put it back.
-const DRIVE = { name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.',
-  top: 85, accel: 19.6, grip: 24.6, brake: 31, turn: 0.92, charge: 0.95, tough: 0.9, mass: 1.5, w: 2.06, l: 4.46, engine: [0.6, 0.86, 1.2, 1],
-  wb: 2.55, front: 0.43, shift: 0.18, turnInertia: 2, lock: 0.56, gripF: 1.05, gripR: 1.055, barF: 0.1, barR: 0.07, peakF: 0.18, peakR: 0.115, fallF: 1.45, fallR: 1.36, rwd: 1, power: 0.92, bias: 0.6, counter: 1, caster: 0.45, calm: 1.25, fin: 11, wide: 0.38, soft: 0.04,
-  stats: { SPEED: 0.95, LAUNCH: 0.7, GRIP: 0.86, SLIDE: 0.62 },
+// VESPERA 12: on 23 December the owner asked for a new look, so its shape is free: it passes the same checks as every other car, and further down one of its own. On 24 December he asked for
+// real figures in every car, so how it drives was set again from FIGURES.md. That is locked now, as are its wheels and the driver's seat. If this fails, a driving number has changed: put it back.
+const DRIVE = {
+  name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, and do not lift in a bend.', papers: [390, 1630, 5.5, 290, 0.87],
+  mass: 1.71, kw: 287, eta: 0.83, speeds: [0, 81, 126, 166, 217, 290], cut: 0.3, engine: [0.66, 0.72, 1.1, 1], top: 80.6, grip: 8.7, aero: 0, brake: 8.95, bite: 1.2,
+  turn: 0.88, charge: 0.95, tough: 0.9, w: 2.06, l: 4.46, wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07,
+  peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36, rwd: 1, power: 1, at: 1.5, gas: 0.55, bias: 0.66, counter: 1, caster: 0.45, calm: 1.1, fin: 6, wide: 0.38, soft: 0.07,
+  snap: 1.5, stats: { SPEED: 0.5674029378229369, LAUNCH: 0.44478938096134923, GRIP: 0.5490527177690994, SLIDE: 0.6400000000000001 },
   seat: { eye: [0.36, 0.945, 0.31], tip: 0.105, base: [0.72, -1.02], head: [1.058, -0.1], wb: 0.78, wt: 0.61, wheel: [0.36, 0.617, -0.14], tilt: 0.42, rim: 0.18, dy: -0.015, style: 'gt', cut: -1, roof: 1, sq: 0.45, hood: 0.98 } };
 check('VESPERA 12 drives as the owner locked it: every number, where its wheels stand, and the seat', () => {
-  assert.deepEqual({ ...CARS.vespera, seat: SEATS.vespera }, DRIVE);
+  const { cd, ...car } = CARS.vespera; /* worked out from the rest the first time it moves */ assert.deepEqual({ ...car, seat: SEATS.vespera }, DRIVE);
   const G = buildCar(SPECS.vespera, 1); assert.deepEqual(G.wheels.map((w) => w.map((x) => +x.toFixed(4))), [[-0.7775, 0.305, -1.29, -1, 0.225, 0], [0.7775, 0.305, -1.29, 1, 0.225, 0], [-0.845, 0.34, 1.26, -1, 0.33, 0], [0.845, 0.34, 1.26, 1, 0.33, 0]]); assert.equal(+G.W.toFixed(4), 1.032);
 });
 // The bill as it stood before the redraws of 23 December (all of VESPERA 12, the front of TENRAI HX): a new look may cost up to 15 percent more, no further.
@@ -150,18 +152,22 @@ check('the active wing lifts with speed, stands up on the brakes and lies down a
   assert.ok(fast[0] > rest[0] + 0.03, 'it stays down'); assert.ok(Math.abs(stop[1]) > Math.abs(fast[1]) + 0.15, 'it does not brake'); assert.ok(stop[1] < -0.8, 'an air brake faces the wind: its back edge goes up, not its front'); for (let i = 0, a = back[1]; i < 90; i++) { v.air(60, i > 30 && i < 60 ? 1 : 0, STEP); assert.ok(Math.abs(v.wing.rotation.x - a) < 0.25, 'it snaps'); a = v.wing.rotation.x; } assert.ok(Math.abs(back[0] - rest[0]) < 0.01 && Math.abs(back[1] - rest[1]) < 0.02);
 });
 check('each one drives like itself', () => {
-  const roll = (k, V) => { const b = freshBody(CARS[k]); b.V = V; b.throttle = 0.4; while (b.gear < 6 && V > gearTop(CARS[k], b.gear) * 0.95) b.gear++; return b; };
+  const roll = (k, V) => { const b = freshBody(CARS[k]); b.V = V; b.throttle = 0.4; while (b.gear < gearsOf(CARS[k]) && V > gearTop(CARS[k], b.gear) * 0.95) b.gear++; return b; };
   const run = (k, V, T, f) => { const b = roll(k, V); let slide = 0; for (let t = 0; t < T; t += STEP) { stepBody(b, press(f(t)), env, STEP, {}); slide = Math.max(slide, Math.abs(b.beta) * DEG); } return { V: b.V, slide }; };
   const M = {}; for (const k of NEW) M[k] = { launch: run(k, 0, 1, () => ({ throttle: 1 })).V, two: run(k, 0, 4, () => ({ throttle: 1 })).V, top: run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6, lift: run(k, 35, 2, (t) => ({ steer: 1, throttle: t < 0.8 ? 0.5 : 0 })).slide, power: run(k, 25, 3, () => ({ steer: 1, throttle: 1 })).slide }, say(k, JSON.stringify(M[k], (q, v) => (typeof v === 'number' ? +v.toFixed(1) : v)));
-  assert.ok(NEW.every((k) => k === 'tenrai' || M[k].launch < M.tenrai.launch - 1), 'the hybrid leaves first'); assert.ok(M.ryusei.launch < M.tenrai.launch && M.ryusei.two / M.ryusei.launch > 1.1 * M.tenrai.two / M.tenrai.launch, 'the turbos arrive late');
-  for (const [k, c] of Object.entries(CARS)) if (k !== 'skadi' && !c.bike) { assert.ok(run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6 < M.skadi.top - 5, `${k} is as fast as the northern one`); for (let g = 1; g <= 6; g++) assert.ok(gearTop(c, g) < gearTop(CARS.skadi, g) - 2, `${k}: gear ${g} is as long`); }
-  assert.ok(M.skadi.launch < M.tenrai.launch - 5 && M.skadi.two > M.ryusei.two && M.skadi.two > M.vespera.two, 'it builds first, and then it shoves'); const out = (k, throttle) => run(k, 12, 3, () => ({ steer: 1, throttle })).slide; say('out of a slow corner, flat and on half', NEW.map((k) => `${k} ${out(k, 1).toFixed(1)} ${out(k, 0.5).toFixed(1)}`).join('  '));
-  assert.ok(out('skadi', 1) > 6 && out('skadi', 1) < 45 && out('skadi', 1) > out('vespera', 1) + 2 && out('skadi', 0.5) < out('skadi', 1) - 2, 'out of a slow one it wants a careful right foot, and thanks you for it'); assert.ok(gripAt(CARS.skadi, 70, env) - gripAt(CARS.skadi, 0, env) > 1.6 * (gripAt(CARS.vespera, 70, env) - gripAt(CARS.vespera, 0, env)), 'the air holds it down'); assert.ok(M.vespera.lift > M.tenrai.lift + 6, 'lift in the wedge and the tail comes round');
+  // from here on the numbers are the real ones: a hybrid with a motor on the wheels leaves first, two big turbos need a breath, an old twelve is slow by today's clock and lively in a bend
+  assert.ok(NEW.every((k) => k === 'tenrai' || M[k].launch < M.tenrai.launch - 0.4), 'the hybrid leaves first'); const foot = (k) => { const b = roll(k, 30); b.throttle = 0; for (let t = 0; t < 1; t += STEP) stepBody(b, press({}), env, STEP, {}); const v0 = b.V; let v1; for (let t = 0; t < 1.5; t += STEP) { stepBody(b, press({ throttle: 1 }), env, STEP, {}); if (t < 0.4) v1 = b.V; } return (v1 - v0) / 0.4 / ((b.V - v1) / 1.1); };
+  say('the first 0.4 s of full throttle against the second after', NEW.map((k) => `${k} ${foot(k).toFixed(2)}`).join('  ')); assert.ok(foot('ryusei') < foot('tenrai') * 0.85 && foot('ryusei') < foot('yoru') * 0.9, 'the turbos arrive late');
+  for (const [k, c] of Object.entries(CARS)) if (k !== 'skadi' && !c.bike) { assert.ok(run(k, 40, 30, () => ({ throttle: 1 })).V * 3.6 < M.skadi.top - 5, `${k} is as fast as the northern one`); for (let g = 1; g <= Math.min(gearsOf(c), gearsOf(CARS.skadi)) - 1; g++) assert.ok(gearTop(c, g) < gearTop(CARS.skadi, g) - 2, `${k}: gear ${g} is as long`); }
+  assert.ok(M.skadi.two / M.skadi.launch > M.tenrai.two / M.tenrai.launch && M.skadi.two > M.ryusei.two + 5 && M.skadi.two > M.vespera.two + 5, 'it builds first, and then it shoves'); const out = (k, throttle) => run(k, 12, 3, () => ({ steer: 1, throttle })).slide; say('out of a slow corner, flat and on half', NEW.map((k) => `${k} ${out(k, 1).toFixed(1)} ${out(k, 0.5).toFixed(1)}`).join('  '));
+  assert.ok(out('skadi', 1) > 6 && out('skadi', 1) < 45 && out('skadi', 1) > out('vespera', 1) + 2 && out('skadi', 0.5) < out('skadi', 1) - 2, 'out of a slow one it wants a careful right foot, and thanks you for it'); assert.ok(gripAt(CARS.skadi, 70, env) - gripAt(CARS.skadi, 0, env) > 1.6 * (gripAt(CARS.vespera, 70, env) - gripAt(CARS.vespera, 0, env)), 'the air holds it down'); assert.ok(M.vespera.lift > M.tenrai.lift + 5 && M.vespera.lift > 3 * M.tenrai.lift, 'lift in the wedge and the tail comes round');
 });
-check('no one car wins everywhere: the quick ones are close on every map, and the maps have different winners', () => {
-  const QUICK = ['tenrai', 'vespera', 'ryusei', 'skadi'], first = {};
-  for (const map of ['kite', 'tokyo']) { const all = {}; for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) { const t = QUICK.map((c) => drive(map, c)); all[who] = t; say(map, who, QUICK.map((c, i) => `${c} ${t[i].toFixed(1)}`).join('  ')); assert.ok(Math.max(...t) - Math.min(...t) < 0.015 * Math.min(...t), `${map}, ${who}: ${t.map((x) => x.toFixed(1))}`); }
-    first[map] = [all.expert, all.keys].map((t) => QUICK[t.indexOf(Math.min(...t))]); }
-  say('first, expert then keys', JSON.stringify(first)); assert.notEqual(first.kite[0], first.tokyo[0]); assert.ok(new Set([...first.kite, ...first.tokyo]).size > 1, 'one car wins everything');
+// Until 24 December four cars were made to lap within 1.5 percent of each other. Real figures end that: a car is as quick as its papers. What stays fair is a race, where rivals get a car
+// of your class (sim.test.mjs holds that). Here: the order on the clock is the order on paper, on every map and with either pair of hands, and the two at the top are a match for each other
+check('the clock agrees with the papers: two hypercars side by side, then the turbo coupe, then the old twelve', () => {
+  for (const map of ['kite', 'tokyo']) for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) {
+    const t = Object.fromEntries(['tenrai', 'skadi', 'ryusei', 'vespera'].map((c) => [c, drive(map, c)])); say(map, who, Object.entries(t).map(([c, v]) => `${c} ${v.toFixed(1)}`).join('  '));
+    assert.ok(Math.abs(t.tenrai / t.skadi - 1) < 0.05, `${map}, ${who}: no match`); assert.ok(t.ryusei > 1.05 * Math.max(t.tenrai, t.skadi) && t.vespera > 1.03 * t.ryusei && t.vespera < 1.45 * t.skadi, `${map}, ${who}: ${JSON.stringify(t)}`);
+  }
 });
 console.log(`\nCARS: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
