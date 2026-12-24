@@ -234,7 +234,7 @@ export default function Ito({ onExit }) {
         </Card>
       )}
       {panel === 'settings' && <Settings touch={touch} settings={settings} onChange={updateSettings} onClose={() => setPanel(null)} />}
-      {screen === 'results' && result && <Results r={result} touch={touch} onNext={() => startRun((result.n + 1) % 8)} onRetry={() => engineRef.current?.restart()} onMenu={() => toMenu('jobs')} onFree={() => startFree(true)} />}
+      {screen === 'results' && result && <Results r={result} touch={touch} onNext={() => startRun((result.n + 1) % 8)} onRetry={() => engineRef.current?.restart()} onMenu={() => toMenu('jobs')} onFree={() => startFree(true)} onExit={onExit} />}
     </div>
   );
 }
@@ -402,7 +402,7 @@ function Settings({ settings, touch, onChange, onClose }) {
   );
 }
 
-function Results({ r, touch, onNext, onRetry, onMenu, onFree }) {
+function Results({ r, touch, onNext, onRetry, onMenu, onFree, onExit }) {
   const m = MISSIONS[r.n], j = STORY.jobs[m.id], last = r.n === 7;
   const goal = r.medal === 'gold' ? null : r.medal === 'silver' ? 'gold' : r.medal === 'bronze' ? 'silver' : 'bronze';
   return (
@@ -413,7 +413,7 @@ function Results({ r, touch, onNext, onRetry, onMenu, onFree }) {
         <p className="ito-res__hana"><b aria-hidden="true">花</b>{j.end}</p>
         <div className="ito-row">
           {last ? <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={onFree}>Fly in the morning</button> : <button type="button" className="ito-btn ito-btn--go" autoFocus onClick={onNext}>Next delivery</button>}
-          <button type="button" className="ito-btn" onClick={onRetry}>Again{!touch && <kbd>R</kbd>}</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onMenu}>All deliveries</button>
+          <button type="button" className="ito-btn" onClick={onRetry}>Again{!touch && <kbd>R</kbd>}</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onMenu}>All deliveries</button><button type="button" className="ito-btn ito-btn--quiet" onClick={onExit}>Back to the arcade</button>
         </div>
       </div>
     </div>

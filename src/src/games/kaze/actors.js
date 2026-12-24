@@ -309,6 +309,7 @@ export function chooseDuel(cast, so, who, fig, dt) { // the man across from him 
 // tail. The path is the blade's own path through the drawings, turned about the hands so a fast arc stays an arc.
 function arcOf(c, i0, i1) {
   const W = c.path; if (W && !W.pack) W.pack = c.pack; if (W) { c = W; i0 = W.k; i1 = W.tip.length - 1; } // the blade was followed more closely than it was drawn
+  i1 = Math.min(i1, c.tip.length - 1); i0 = Math.min(i0, i1); // never past its last drawing
   { const ang = (i) => Math.atan2(c.tip[i][1] - c.base[i][1], c.tip[i][0] - c.base[i][0]), d = (a, b) => { let q = b - a; while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; return q; }; let sw = 0; for (let i = i0; i < i1; i++) sw += d(ang(i), ang(i + 1)); for (let n = 0; n < 4 && i0 > 0 && Math.abs(sw) < 1.3; n++) { const q = d(ang(i0 - 1), ang(i0)); if (q * sw < 0 && Math.abs(sw) > 0.2) break; if (Math.abs(q) < 0.03) break; sw += q; i0--; } }
   // the ink is the air the blade itself has crossed: hands and angle are followed drawing by drawing, so stroke and steel always agree
   const K = []; let last = null, turn = 0; const pol = c.pack.who.includes('spear') || c.pack.who.includes('ono') || c.pack.who === 'brute';

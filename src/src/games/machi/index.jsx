@@ -90,6 +90,7 @@ function Hud({ g, ui, onExit }) {
       <h1 className="m-intro__t"><span lang="ja">街</span>MACHI</h1>
       <p>The block has gone quiet.</p><p>One evening, twelve small favours. Let us wake it up.</p>
       <button type="button" className="m-intro__skip" onClick={() => g.skipIntro()}>{g.touch ? 'Tap' : 'Click'} to begin</button>
+      <button type="button" className="m-intro__out" onPointerDown={(e) => e.stopPropagation()} onClick={onExit}>Back to the arcade</button>
       <TurnHint />
     </div>
   );

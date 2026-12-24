@@ -123,6 +123,7 @@
 .m-intro__t span { font: 900 0.82em/1 'Noto Sans JP', sans-serif; color: var(--m-acc); letter-spacing: 0; }
 .m-intro p { margin: 0; text-wrap: balance; font: 600 clamp(17px, 2.1vw, 24px)/1.35 var(--f-display); color: #fff1d8; text-shadow: 0 2px 8px #000; animation: m-in 900ms 500ms both; } .m-intro p + p { animation-delay: 1500ms; color: var(--m-acc); }
 .m-intro__skip { margin-top: 14px; border: 0; background: transparent; font: 600 15px/1 var(--f-display) !important; color: rgba(255, 244, 224, 0.75) !important; min-height: 44px; padding: 0 18px; z-index: 1; }
+.m-intro__out { position: absolute; z-index: 1; top: calc(6vh + 6px); left: max(10px, var(--sl)); min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: 600 15px/1 var(--f-display) !important; color: #fff1d8 !important; text-shadow: 0 1px 2px #000, 0 2px 8px #000; }
 @keyframes m-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* small parts */

@@ -428,7 +428,7 @@ export class Renderer {
     const hold = held || (this.zan > 0 && (p.st === 'slash' || p.st === 'heavy' || p.st === 'counter') && fig.sel && p.stt > 0.16);
     if (!hold || !fig.sel) fig.sel = chooseRonin(this, s, p, fig, dt, mode);
     // the blow lands on its longest drawing, and time stops there
-    const Ah = held && (p.st === 'slash' ? (ARMS[p.arm] || ARMS.sword).slash[p.combo || 0] : p.st === 'heavy' ? (ARMS[p.arm] || ARMS.sword).heavy : p.st === 'counter' ? (ARMS[p.arm] || ARMS.sword).counter : null); if (Ah && fig.sel.t >= Ah.wind - 0.02 && fig.sel.t < Ah.wind + Ah.act * 0.42) { fig.sel = { n: fig.sel.n, t: Ah.wind + Ah.act * 0.42 }; fig.far = { k: p.cid + p.st + (p.combo || 0), t: fig.sel.t }; }
+    const Ah = held && (p.st === 'slash' ? (ARMS[p.arm] || ARMS.sword).slash[p.combo || 0] : p.st === 'heavy' ? (ARMS[p.arm] || ARMS.sword).heavy : p.st === 'counter' ? (ARMS[p.arm] || ARMS.sword).counter : null); if (Ah && fig.st === p.st && fig.sel.t >= Ah.wind - 0.02 && fig.sel.t < Ah.wind + Ah.act * 0.42) { fig.sel = { n: fig.sel.n, t: Ah.wind + Ah.act * 0.42 }; fig.far = { k: p.cid + p.st + (p.combo || 0), t: fig.sel.t }; }
     if (fig.far && fig.far.k === p.cid + p.st + (p.combo || 0) && fig.sel.t < fig.far.t) fig.sel = { n: fig.sel.n, t: fig.far.t }; // (and never steps back from it)
     if (p.st === 'dodge' && p.stt > 0.05 && p.stt < 0.36 && Math.random() < (this.reduced ? 0.3 : 0.9)) { const gx = px - p.dodgeDir * 22; if (C.key === 'snow') this.spawn(SNOW, gx, -groundH(this.ch, gx) - 3, -p.dodgeDir * 80, -60 - Math.random() * 40, 1.2, 1.6, '#f4f1ea'); if (C.key === 'castle') this.spawn(PETAL, gx, -groundH(this.ch, gx) - 4, -p.dodgeDir * 60, -40, 2, 2.4, acc); }
     if (Math.abs(p.vx) > 200 && p.st === 'move') { const ph = Math.floor((fig.gp + 0.1) * 2); if (fig.lastStep != null && ph !== fig.lastStep && !this.reduced) { const x2 = px + p.face * 8, y2 = -groundH(this.ch, x2) - 2; if (C.key === 'castle') this.spawn(PETAL, x2, y2 - 4, -p.face * 60, -30, 1.2, 4, acc); if (C.key === 'snow') this.spawn(SNOW, x2, y2, -p.face * 50, -40, 1, 1.6, '#f4f1ea'); } fig.lastStep = ph; } else fig.lastStep = null;
@@ -439,7 +439,7 @@ export class Renderer {
     const geo = this.stand(g, fig, roninSet(this.cast, s, p, fig.sel), fig.sel, dx, py, face, 1, lerp(p.oy, p.y, a)); if (geo) { fig.lastGeoP = geo; this.lastFigs.push(fig.shown); }
     // his cut
     const AW = ARMS[p.arm] || ARMS.sword, A = p.st === 'slash' ? AW.slash[p.combo || 0] : p.st === 'heavy' ? AW.heavy : p.st === 'counter' ? AW.counter : null, key = A ? p.cid + ':' + p.st + (p.combo || 0) : '';
-    if (geo && A && geo.c.st === 3 && fig.sel && geo.c.name === fig.sel.n && !fig.home && p.stt >= A.wind - 0.02 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = Math.max(0, this.fr(c, A.wind) - 1), i1 = this.fr(c, A.wind + A.act * 0.42 + 0.01), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.5 : p.combo === 2 ? 1.2 : 1, len: 1.03, dry: big ? 0.17 : 0.12 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
+    if (geo && A && fig.st === p.st /* (time may be held on the last blow while he already cuts: until his drawing follows, there is no arc to ink) */ && geo.c.st === 3 && fig.sel && geo.c.name === fig.sel.n && !fig.home && p.stt >= A.wind - 0.02 && p.stt < A.wind + A.act + 0.05) { if (fig.slKey !== key) { fig.slKey = key; const c = geo.c, i0 = Math.max(0, this.fr(c, A.wind) - 1), i1 = this.fr(c, A.wind + A.act * 0.42 + 0.01), big = p.st !== 'slash'; fig.sl = newSlash(c, i0, Math.max(i1, i0 + 2), dx, py, face, { w: big ? 1.5 : p.combo === 2 ? 1.2 : 1, len: 1.03, dry: big ? 0.17 : 0.12 }); this.slashes.push(fig.sl); } if (fig.sl) { fig.sl.x = dx; fig.sl.y = py; fig.sl.hf = geo.i; } }
     else if (fig.sl) { fig.sl.hf = null; if (geo) { const [q0, q1] = slashEnd(fig.sl, fig.sl.len), ex = q1[0] - q0[0], ey = q1[1] - q0[1], l = Math.hypot(ex, ey) || 1; for (let j = 0; j < (fig.sl.w > 1.4 ? 6 : 3); j++) this.spawn(DROP, q1[0], q1[1], ex / l * (140 + Math.random() * 300) + (Math.random() - 0.5) * 90, ey / l * (140 + Math.random() * 220) - 40 - Math.random() * 60, 1.4, 0.7 + Math.random() * 2, INK); } fig.sl = null; }
     if (fig.pfx && geo) fig.crossPt = [(geo.tip[0] + geo.G[0]) / 2, (geo.tip[1] + geo.G[1]) / 2]; else fig.crossPt = null;
     if (!held && p.y < 2) this.tread(fig, dx, face, fig.sel);
@@ -676,7 +676,9 @@ export class Renderer {
       if (fr > 0) { const xe = bx + bw * fr; ribbon(g, [bx, by + 0.5 * d, bx + bw * fr * 0.5, by - 1 * d, xe, by + 0.3 * d], (q) => (6.2 - q * 2.2) * d * Math.pow(Math.sin(Math.PI * Math.min(1, q * 0.55 + 0.06)), 0.4), hudInk, 0.88, 0.3);
         // the dry tail: bristles splitting at the end of the stroke
         g.strokeStyle = hudInk; g.lineCap = 'round'; for (let j = 0; j < 3; j++) { g.globalAlpha = 0.5 - j * 0.12; g.lineWidth = 0.8 * d; g.beginPath(); const yy = by - 1.8 * d + j * 1.8 * d; g.moveTo(xe - 6 * d, yy); g.lineTo(xe + (5 + j * 3) * d, yy + (j - 1) * 0.5 * d); g.stroke(); } }
-      g.globalAlpha = 0.85; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = hudInk; g.font = `700 ${Math.round(13 * d)}px ${JP}`; g.fillText(B.jp, bx + bw / 2, by - 10 * d);
+      g.globalAlpha = 0.85; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = hudInk; { // his name in both hands, on one line; upright there is room for one, and it is the one everybody can read
+        const f1 = `700 ${Math.round(13 * d)}px ${JP}`, f2 = (z) => `italic ${Math.round(z * d)}px ${SERIF}`; g.font = f1; const w1 = this.portrait ? 0 : g.measureText(B.jp).width + 12 * d; let z = this.portrait ? 14 : 15.5; g.font = f2(z); let w2 = g.measureText(B.name).width; if (w1 + w2 > bw) { z = Math.max(10.5, z * (bw - w1) / w2); g.font = f2(z); w2 = g.measureText(B.name).width; }
+        const nx = bx + (bw - w1 - w2) / 2; g.textAlign = 'left'; g.fillText(B.name, nx + w1, by - 10 * d); if (w1) { g.font = f1; g.fillText(B.jp, nx, by - 10 * d); } }
       g.restore();
     }
   }
@@ -684,11 +686,11 @@ export class Renderer {
   // middle, prompts by the thing. On a phone held upright the lines sit above the thumbs, never under them.
   drawPlate(g, P, ui) {
     const { W, H } = this.v, d = this.dpr, lab = ui.labels || {}, lbH = H * 0.1 * this.lb, small = P.kind === 'fight' || P.kind === 'prompt';
-    let x = W / 2, y = H - lbH - (small ? 26 : 46) * d; if (this.lb > 0.3 && lbH > 30 * d) y = H - lbH * 0.5; // [inkfx] in a duel the line sits in the letterbox, clear of the fighters
+    let x = W / 2, y = H - lbH - (small ? (ui.touch || this.portrait ? 26 : 40) : 46) * d; if (this.lb > 0.3 && lbH > 30 * d) y = H - lbH * 0.5; // [inkfx] in a duel the line sits in the letterbox, clear of the fighters
     if (P.pos === 'mid') y = H * 0.5;
     else if (P.pos === 'near' && P.near) { const e = this.lastS && this.lastS.ev[P.near.ev]; if (e) { const ex = e.t === 'fox' ? e.path[e.path.length - 1] : e.x; x = this.worldToScreenX(ex); y = this.worldToScreenY(-groundH(this.ch, ex) - 92); } }
     if (ui.touch && P.pos !== 'near' && P.pos !== 'mid' && !(this.lb > 0.3 && lbH > 30 * d && !this.portrait)) y = this.portrait ? lbH + (small ? 120 : 96) * d : Math.max(84, this.edge.t + 70) * d; // (on its side: under his marks, over their heads, never between the thumbs)
-    g.globalAlpha = P.alpha; this.plate(g, x, y, P.keys ? P.keys.map((k) => lab[k] || k).join(' / ') : P.label, P.text, { seal: !P.keys && !!P.label, small }); g.globalAlpha = 1;
+    g.globalAlpha = P.alpha; this.plate(g, x, y, P.keys ? P.keys.map((k) => lab[k] ?? k).filter(Boolean).join(' / ') : P.label, P.text, { seal: !P.keys && !!P.label, small, big: small && !ui.touch && !this.portrait }); g.globalAlpha = 1;
   }
   worldToScreenX(x) { const v = this.v; return v.W / 2 + (x - v.camX) * v.k * v.zoom; }
   worldToScreenY(y) { const v = this.v; return v.cy + (y - v.camY + 100) * v.k * v.zoom; }
@@ -696,12 +698,12 @@ export class Renderer {
     // plain italic words on a faint paper wash with soft ends; the speaker, when there is one, is a small red seal
     // with his kanji; a key is an italic letter with a short ink dash under it. No box, no border.
     const d = this.dpr, C = CHAPTERS[this.ch], W = this.v.W;
-    let fs = Math.round((o.small ? 14.5 : 16) * d);
+    let fs = Math.round((o.big ? 18 : o.small ? 14.5 : 16) * d); const kf = o.big ? 17 : 12.5; // on a laptop the key he must press reads from an arm's length
     g.save(); g.font = `italic ${fs}px ${SERIF}`; let tw = g.measureText(text).width;
     const sealH = 19 * d, chars = key && o.seal ? [...key] : null, sealW = chars ? chars.length * 12 * d + 8 * d : 0;
-    g.font = `italic 600 ${Math.round(12.5 * d)}px ${SERIF}`; const kw = key ? (chars ? sealW + 12 * d : g.measureText(key).width + 14 * d) : 0;
+    g.font = `italic 600 ${Math.round(kf * d)}px ${SERIF}`; const kw = key ? (chars ? sealW + 12 * d : g.measureText(key).width + 14 * d) : 0;
     const room = W - (Math.max(22, this.edge.l) + Math.max(22, this.edge.r)) * d - kw - 30 * d; if (tw > room) { fs = Math.max(Math.round(12 * d), Math.floor(fs * room / tw)); g.font = `italic ${fs}px ${SERIF}`; tw = g.measureText(text).width; }
-    const w = tw + kw + 30 * d, h = (o.small ? 28 : 34) * d, x0 = Math.round(clamp(x - w / 2, Math.max(22, this.edge.l) * d, W - w - Math.max(22, this.edge.r) * d)), y0 = Math.round(y - h / 2);
+    const w = tw + kw + 30 * d, h = (o.big ? 36 : o.small ? 28 : 34) * d, x0 = Math.round(clamp(x - w / 2, Math.max(22, this.edge.l) * d, W - w - Math.max(22, this.edge.r) * d)), y0 = Math.round(y - h / 2);
     const inBox = this.lb > 0.3 && this.v.H * 0.1 * this.lb > 30 * d && y > this.v.H * 0.85, tight = this.lb > 0.3, ga = g.globalAlpha, cx = x0 + w / 2, cy = y0 + h / 2, rx = w / 2 + (tight ? 10 : 34) * d; // [inkfx] in a duel the wash hugs the words
     g.translate(cx, cy); g.scale(1, (h * (tight ? 0.8 : 1.25)) / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
     gr.addColorStop(0, rgba(C.paper, 0.88)); gr.addColorStop(0.6, rgba(C.paper, 0.78)); gr.addColorStop(0.85, rgba(C.paper, 0.3)); gr.addColorStop(1, rgba(C.paper, 0));
@@ -712,7 +714,7 @@ export class Renderer {
       g.beginPath(); g.moveTo(-sealW / 2, -sealH / 2 + 1 * d); g.lineTo(sealW / 2 - 1 * d, -sealH / 2); g.lineTo(sealW / 2, sealH / 2 - 1 * d); g.lineTo(-sealW / 2 + 1 * d, sealH / 2); g.closePath(); g.fill();
       g.globalAlpha = ga * 0.95; g.fillStyle = C.paper; g.textAlign = 'center'; g.font = `700 ${Math.round(11.5 * d)}px ${JP}`; chars.forEach((c, i) => g.fillText(c, -sealW / 2 + 4 * d + 6 * d + i * 12 * d, 0.5 * d)); g.restore();
       g.fillStyle = txt; g.textAlign = 'left'; void sy;
-    } else if (key) { g.globalAlpha = ga * 0.9; g.fillText(key, x0 + 15 * d, cy); ribbon(g, [x0 + 15 * d, cy + 8.5 * d, x0 + 15 * d + kw - 14 * d, cy + 9 * d], (u) => 2 * d * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.05)), txt, ga * 0.8, 0); g.fillStyle = txt; }
+    } else if (key) { g.globalAlpha = ga * 0.9; g.fillText(key, x0 + 15 * d, cy); ribbon(g, [x0 + 15 * d, cy + (kf * 0.68) * d, x0 + 15 * d + kw - 14 * d, cy + (kf * 0.72) * d], (u) => 2 * d * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.05)), txt, ga * 0.8, 0); g.fillStyle = txt; }
     g.globalAlpha = ga; g.font = `italic ${fs}px ${SERIF}`; g.fillText(text, x0 + 15 * d + kw, cy + 0.5 * d); // [inkfx] full-strength ink: readable on light paper
     g.restore();
   }
