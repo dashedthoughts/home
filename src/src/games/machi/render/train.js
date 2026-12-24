@@ -1,5 +1,5 @@
 // The train on the viaduct: a commuter car of bare steel with a band of colour, drawn as a thing with a section,
-// doors, glass with people standing behind it, gear under the floor and on the roof. Same vertex layout, paint and
+// doors, glass with people sitting and standing behind it, gear under the floor and on the roof. Same vertex layout, paint and
 // light as the blocks. One unit is half a metre; a car is 28 long and runs along z, its front at z = 28.
 import { ID } from '../core/blocks.js';
 import { Wire } from './props.js';
@@ -9,7 +9,7 @@ const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.i
 // half the section, from the sill up over the shoulder to the middle of the roof
 const SECTION = [[2.5, 1.25], [2.7, 1.7], [2.7, 5.55], [2.62, 6.0], [2.36, 6.4], [1.8, 6.72], [1.0, 6.9], [0, 6.96]];
 
-export function trainCar(kind = 'mid', seed = 1) { // 'head': a cab at the front; 'tail': a cab at the back; 'mid': the car with the current collector
+export function trainCar(kind = 'mid', seed = 1, lit = true) { // 'head': a cab at the front; 'tail': a cab at the back; 'mid': the car with the current collector
   const w = new Wire(), B = ID.black, S = ID.concrete, M = ID.metal, DOOR = ID.vendwhite;
   const quad = (a, b, c, d, n, id) => { const v = [a, b, c, d].map((p) => w._v(p, n, id)); w.idx.push(v[0], v[1], v[2], v[0], v[2], v[3], v[0], v[2], v[1], v[0], v[3], v[2]); };
   const box = (x0, y0, z0, x1, y1, z1, id) => {
@@ -34,20 +34,36 @@ export function trainCar(kind = 'mid', seed = 1) { // 'head': a cab at the front
     side(s, z0, z1, 5.32, 5.5, M); // the rain strip over the doors
     for (const d of doors) {
       side(s, d - 1.34, d + 1.34, 1.72, 5.3, B, 0.03); // the dark of the gap round the leaves
-      for (const k of [-1, 1]) { const a = d + k * 0.03, b = d + k * 1.28; side(s, Math.min(a, b), Math.max(a, b), 1.78, 5.24, DOOR, 0.045); side(s, Math.min(a, b) + 0.22, Math.max(a, b) - 0.22, 3.45, 4.95, ID.konbini, 0.06); }
+      for (const k of [-1, 1]) { const a = d + k * 0.03, b = d + k * 1.28; side(s, Math.min(a, b), Math.max(a, b), 1.78, 5.24, DOOR, 0.045); side(s, Math.min(a, b) + 0.22, Math.max(a, b) - 0.22, 3.45, 4.95, (lit ? ID.konbini : ID.darkglass), 0.06); }
       side(s, d - 1.28, d + 1.28, 2.5, 3.04, ID.tileblue, 0.05);
     }
     wins.forEach(([a, b], wi) => {
-      side(s, a - 0.1, b + 0.1, 3.2, 5.1, B, 0.03); side(s, a, b, 3.3, 5.0, ID.konbini, 0.045);
+      side(s, a - 0.1, b + 0.1, 3.2, 5.1, B, 0.03); side(s, a, b, 3.3, 5.0, (lit ? ID.konbini : ID.darkglass), 0.045);
       if (b - a > 3) side(s, (a + b) / 2 - 0.07, (a + b) / 2 + 0.07, 3.3, 5.0, B, 0.055); // a post in the long ones
       side(s, a, b, 4.42, 4.47, B, 0.055); // the top light opens
-      // people: heads and shoulders against the light, some standing, some sitting with their backs to the glass
-      const n = Math.floor((b - a) * (0.5 + hash(seed * 31 + wi, s + 7) * 0.9));
-      for (let i = 0; i < n; i++) {
-        const h = hash(seed * 131 + wi * 17 + i, s * 3 + 11), h2 = hash(i * 7 + wi, seed + s), zc = a + 0.35 + (b - a - 0.7) * hash(i * 13 + seed, wi * 5 + s), sit = h < 0.4, top = sit ? 3.78 + h2 * 0.1 : 4.5 + h2 * 0.38, sw = 0.24 + h2 * 0.08, x = s * 2.765;
-        quad([x, 3.3, zc - sw - 0.05], [x, top - 0.26, zc - sw], [x, top - 0.26, zc + sw], [x, 3.3, zc + sw + 0.05], [s, 0, 0], B);
-        const c = w._v([x, top - 0.02, zc], [s, 0, 0], B), ring = []; for (let k = 0; k < 8; k++) { const g = k / 8 * 6.283; ring.push(w._v([x, top - 0.02 + Math.sin(g) * 0.17, zc + Math.cos(g) * 0.14], [s, 0, 0], B)); } for (let k = 0; k < 8; k++) { const q = (k + 1) % 8; w.idx.push(c, ring[k], ring[q], c, ring[q], ring[k]); }
-        if (!sit && h2 > 0.45) quad([x, top - 0.3, zc + sw - 0.02], [x, 5.0, zc + sw + 0.1], [x, 5.0, zc + sw + 0.19], [x, top - 0.4, zc + sw + 0.08], [s, 0, 0], B); // an arm up to the strap
+      // people against the light: a row on the long seat with their backs to the glass, and a few standing behind them
+      const x = (o) => s * (2.7 + o), COAT = [ID.signboard, ID.steel, ID.black, ID.darkwood], flat = (pts, id, o) => { const v = pts.map(([z, y]) => w._v([x(o), y, z], [s, 0, 0], id)); for (let k = 1; k < v.length - 1; k++) w.idx.push(v[0], v[k], v[k + 1], v[0], v[k + 1], v[k]); };
+      const limb = (p, t, id, o) => { for (let k = 0; k < p.length - 1; k++) { const [a0, b0] = p[k], [a1, b1] = p[k + 1], l = Math.hypot(a1 - a0, b1 - b0) || 1, dx = -(b1 - b0) / l * t[k], dy = (a1 - a0) / l * t[k], ex = -(b1 - b0) / l * t[k + 1], ey = (a1 - a0) / l * t[k + 1]; flat([[a0 + dx, b0 + dy], [a1 + ex, b1 + ey], [a1 - ex, b1 - ey], [a0 - dx, b0 - dy]], id, o); } };
+      // zc: middle of the neck, y: the shoulder line, f: which way the face looks along the car (0: we see the back of the head), nod: how far the head has sunk
+      const head = (zc, y, f, hair, nod, o) => {
+        const hz = zc + nod * 0.16 + f * 0.03, hy = y + 0.33 - Math.abs(nod) * 0.07, r = (a, b) => { const c = Math.cos(nod * 0.5), d = Math.sin(nod * 0.5); return [hz + a * c + b * d, hy - a * d + b * c]; };
+        limb([[zc, y - 0.06], [hz, hy - 0.1]], [0.085, 0.07], B, o);
+        flat((f ? [[-0.15, 0.05], [-0.13, 0.15], [-0.04, 0.21], [0.07, 0.19], [0.13, 0.1], [0.135, 0.03], [0.175, -0.03], [0.135, -0.05], [0.13, -0.12], [0.08, -0.17], [-0.02, -0.12], [-0.12, -0.09]] : [[-0.135, 0.06], [-0.1, 0.16], [0, 0.21], [0.1, 0.16], [0.135, 0.06], [0.13, -0.04], [0.09, -0.14], [0, -0.18], [-0.09, -0.14], [-0.13, -0.04]]).map(([a, b]) => r(f ? a * f : a, b)), B, o);
+        if (hair === 1) flat([[-0.17, 0.08], [-0.1, 0.2], [0.02, 0.24], [0.12, 0.18], [f ? 0.06 : 0.17, 0.06], [f ? 0.03 : 0.18, -0.2], [-0.17, -0.2]].map(([a, b]) => r(f ? a * f : a, b)), B, o + 0.002); // cut to the jaw
+        if (hair === 2) flat([[-0.2, 0.1], [-0.17, 0.19], [-0.08, 0.21], [-0.04, 0.12], [-0.1, 0.05]].map(([a, b]) => r(a * (f || 1), b + (f ? 0 : 0.06))), B, o + 0.002); // tied up
+        if (hair === 3) { flat([[-0.16, 0.07], [-0.13, 0.19], [0, 0.25], [0.12, 0.18], [0.15, 0.08]].map(([a, b]) => r(f ? a * f : a, b)), B, o + 0.002); if (f) flat([[0.1, 0.11], [0.25, 0.07], [0.25, 0.045], [0.1, 0.06]].map(([a, b]) => r(a * f, b)), B, o + 0.002); } // a cap
+      };
+      const body = (zc, y, half, id, o) => flat([[-half * 1.04, 3.3], [-half * 1.02, y - 0.3], [-half * 0.93, y - 0.13], [-half * 0.6, y - 0.03], [-0.1, y + 0.03], [0.1, y + 0.03], [half * 0.6, y - 0.03], [half * 0.93, y - 0.13], [half * 1.02, y - 0.3], [half * 1.04, 3.3]].map(([a, b]) => [zc + a, Math.max(3.3, b)]), id, o);
+      const rnd = (i, k) => hash(seed * 131 + wi * 17 + i * 5 + k * 29, s * 3 + 11), long = b - a > 3;
+      for (let i = 0; i < (long ? 2 : 1); i++) if (rnd(i, 1) < 0.85) { // standing, side on, one hand on the strap
+        const zc = long ? (i ? b - 0.95 : a + 0.95) + (rnd(i, 2) - 0.5) * 0.9 : (a + b) / 2 + (rnd(i, 2) - 0.5) * 0.8, y = 4.28 + rnd(i, 3) * 0.16, f = rnd(i, 4) < 0.5 ? -1 : 1, id = COAT[Math.floor(rnd(i, 5) * 4)], phone = rnd(i, 6) < 0.45;
+        body(zc, y, 0.27, id, 0.05); head(zc, y, f, Math.floor(rnd(i, 7) * 4), phone ? 0.5 * f : 0, 0.05);
+        limb([[zc - f * 0.1, y - 0.14], [zc + f * 0.3, y + 0.12], [zc + f * 0.27, 4.93]], [0.1, 0.07, 0.035], id, 0.052); limb([[zc + f * 0.2, 4.9], [zc + f * 0.33, 4.9]], [0.026, 0.026], B, 0.053);
+        if (phone) { limb([[zc + f * 0.05, y - 0.25], [zc + f * 0.2, y - 0.62], [zc + f * 0.46, y - 0.36]], [0.1, 0.08, 0.045], id, 0.054); limb([[zc + f * 0.45, y - 0.4], [zc + f * 0.51, y - 0.2]], [0.022, 0.022], B, 0.055); }
+      }
+      const seats = Math.floor((b - a - 0.2) / 0.94); for (let i = 0; i < seats; i++) if (rnd(i, 8) < 0.68) { // sitting: shoulders low in the glass, now and then one asleep on the next
+        const zc = a + 0.1 + (b - a - 0.2) * (i + 0.5) / seats + (rnd(i, 9) - 0.5) * 0.1, y = 3.6 + rnd(i, 10) * 0.1, doze = rnd(i, 11) < 0.25 ? (rnd(i, 12) < 0.5 ? -1 : 1) : (rnd(i, 12) - 0.5) * 0.3;
+        body(zc, y, 0.4 + rnd(i, 13) * 0.04, COAT[Math.floor(rnd(i, 14) * 4)], 0.06); head(zc, y, 0, Math.floor(rnd(i, 15) * 4), doze, 0.062);
       }
     });
   }
