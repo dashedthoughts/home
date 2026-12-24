@@ -6,16 +6,17 @@
 //                                                 a fourth argument leaves the soft light out of the far one: a draw call saved
 //   yard.put(k, x, y, z, face, sx)                  face: the heading its front looks along; sx stretches its width to fit the lot
 //   yard.thing(object, { x, z, r, far, mfar })      anything else: seen within `far` metres, in puddles within `mfar` (0 never)
-//   yard.open()                                     once, when everything is placed
+//   yield* yard.open()                              once, when everything is placed
 import * as THREE from 'three';
 import { roadUniforms } from '../lib.js';
 import { paths } from '../../track/circuit.js';
 import { soon } from '../dock.js';
+import { stretches } from '../bundle.js';
 
 /** which picture is being taken. rear: the one behind the car, for the mirrors, a hand high on the glass: plain walls, no people, nothing small, nothing far */
 export const pass = { rear: false };
-export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
-  const kinds = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), NEAREST = near, REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
+export function createYard(add, { near = 35, far = 400, puddle = 150, joined = false } = {}) {
+  const kinds = [], far_ = [], halos = [], things = [], eye = new THREE.Vector3(), main = new THREE.Vector3(0, -1e5, 0), F = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), mid = new THREE.Vector3(1e9, 0, 0), NEAREST = near, REACH = Math.max(far, 200, puddle), STEP = 40; let n = 0, close = [];
   const seen = () => { for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(ball.center) < -ball.radius) return false; return true; };
   const yard = {
     eye: main,      // where the lens was last time
@@ -23,15 +24,39 @@ export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
     put(k, x, y, z, face, sx = 1) { n++; const m = new THREE.Matrix4().makeRotationY(Math.PI - face); if (sx !== 1) m.scale(new THREE.Vector3(sx, 1, 1)); k.at.push({ m: m.setPosition(x, y, z), x: x - Math.sin(face) * k.d / 2, y: y + k.h / 2, z: z + Math.cos(face) * k.d / 2, fx: Math.sin(face), fz: -Math.cos(face), g: y }); },
     thing(o, { x, z, r = 20, far: f = 400, mfar = 90, mirror = true } = {}) { if (!o.parent) add(o, { mirror }); things.push({ o, x, z, r, far: f, mfar }); return o; },
     get count() { return n; }, kinds,
-    open() {
+    *open() {
+      if (joined) yield* shells(); let since = 0;
       for (const k of kinds) {
-        if (!k.at.length) continue; const N = k.at.length, due = (e) => { let d = 1e9; for (const p of k.at) d = Math.min(d, soon(p.x, p.z, k.r, e)); return d; }, dueNear = (e) => Math.max(0, due(e) - NEAREST); // how many metres until one of them is wanted (warm.js)
+        if (!k.at.length) continue; if (since++ % 6 === 5) yield; const N = k.at.length, due = (e) => { let d = 1e9; for (const p of k.at) d = Math.min(d, soon(p.x, p.z, k.r, e)); return d; }, dueNear = (e) => Math.max(0, due(e) - NEAREST); // how many metres until one of them is wanted (warm.js)
         for (const near of [true, false]) { let share = null; for (const m of (near ? k.hi : k.lo).group.children) { if (!near && k.bareFar && m.renderOrder > 0) continue; const im = new THREE.InstancedMesh(m.geometry, m.material, N); if (share) im.instanceMatrix = share; else share = im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0; im.visible = false; im.matrixAutoUpdate = false; im.renderOrder = m.renderOrder; im.userData.due = near ? dueNear : due; k.im.push({ im, near, halo: m.renderOrder > 0 }); add(im); } }
-        k.A = k.im.find((q) => q.near)?.im.instanceMatrix; k.B = k.im.find((q) => !q.near)?.im.instanceMatrix; k.about = [];
+        k.A = k.im.find((q) => q.near)?.im.instanceMatrix; k.B = k.im.find((q) => !q.near)?.im.instanceMatrix; k.about = []; k.glows = k.im.some((q) => !q.near && q.halo);
       }
       return sort; // to be called before every picture that is drawn
     },
   };
+  /** The far form of a building is a plain box with a picture of a front on it. Thirty of them down a street, each set down as often as it stands there, were
+   *  twenty draw calls. So all far forms of one part of town lie in a few meshes, corners at their addresses, and the ones in sight are drawn together (bundle.js). Each house
+   *  is still drawn the old way until its mesh is across (warm.js: mask 0), so nothing is ever missing and nobody waits for them: they are handed over last. A mesh is at most
+   *  MOST bytes, for one that is under way holds up whatever comes next. Not for small cards: it costs them forty megabytes */
+  function* shells() {
+    const MOST = 4e6, parts = new Map(), P = new THREE.Vector3(), R = new THREE.Matrix3();
+    for (const k of kinds) { const m = k.lo.group.children.filter((q) => !(q.renderOrder > 0)); if (m.length !== 1 || !m[0].geometry.index || m[0].geometry.attributes.aK?.itemSize !== 4 || m[0].matrixAutoUpdate && !m[0].matrix.equals(m[0].matrixWorld)) continue; for (const p of k.at) { const c = m[0].material.uuid; if (!parts.has(c)) parts.set(c, []); parts.get(c).push([k, p, m[0]]); } }
+    /** halves, across the longer side, until each is small enough: neighbours stay together */
+    const heavy = (l) => l.reduce((n, [, , { geometry: g }]) => { n += g.index.count * 4; for (const k in g.attributes) n += g.attributes[k].array.byteLength; return n; }, 0);
+    const split = (l) => { if (l.length < 2 || heavy(l) <= MOST) return [l]; const span = (k) => Math.max(...l.map((q) => q[1][k])) - Math.min(...l.map((q) => q[1][k])), k = span('x') > span('z') ? 'x' : 'z'; l.sort((a, b) => a[1][k] - b[1][k]); const h = l.length >> 1; return [...split(l.slice(0, h)), ...split(l.slice(h))]; };
+    for (const list of [...parts.values()].flatMap(split)) {
+      list.sort((a, b) => a[1].x + a[1].z - b[1].x - b[1].z); let points = 0, corners = 0; for (const [, , m] of list) { points += m.geometry.attributes.position.count; corners += m.geometry.index.count; }
+      const g = new THREE.BufferGeometry(), first = list[0][2].geometry.attributes, mesh = new THREE.Mesh(g, list[0][2].material), S = stretches(mesh, list.length), J = new Uint32Array(corners); let v = 0, i = 0, n = 0, reach = 0; const mid = new THREE.Vector3(); yield;
+      for (const k in first) g.setAttribute(k, new THREE.BufferAttribute(new first[k].array.constructor(points * first[k].itemSize), first[k].itemSize, first[k].normalized)); g.setIndex(new THREE.BufferAttribute(J, 1)); const A = g.attributes, X = A.position.array, Y = A.normal.array, Z = A.aK.array, w = A.normal.itemSize;
+      for (const [, p, m] of list) {
+        const G = m.geometry, c = G.attributes.position.count, I = G.index.array, e = p.m.elements, own = Math.floor(e[12] * 3.1 + e[14] * 7.7); for (const k in first) A[k].array.set(G.attributes[k].array, v * first[k].itemSize); R.setFromMatrix4(p.m);
+        for (let q = v; q < v + c; q++) { P.fromArray(X, q * 3).applyMatrix4(p.m).toArray(X, q * 3); P.set(Y[q * w], Y[q * w + 1], Y[q * w + 2]).applyMatrix3(R).normalize(); Y[q * w] = P.x * 127; Y[q * w + 1] = P.y * 127; Y[q * w + 2] = P.z * 127; if (Z[q * 4] === 5) { Z[q * 4] = 15; Z[q * 4 + 1] = (((Z[q * 4 + 1] + own) % 251) + 251) % 251; } }
+        for (let q = 0; q < I.length; q++) J[i + q] = I[q] + v; p.shell = S; p.at = mesh; p.i = i; p.n = I.length; v += c; i += I.length; if (!(++n % 12)) yield;
+      }
+      for (const [k, p] of list) mid.add(P.set(p.x, p.y, p.z).divideScalar(list.length)), void k; for (const [k, p] of list) reach = Math.max(reach, mid.distanceTo(P.set(p.x, p.y, p.z)) + k.r); g.boundingSphere = new THREE.Sphere(mid, reach);
+      mesh.name = 'shells'; mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.userData.due = (e) => { let d = 1e9; for (const [k, p] of list) d = Math.min(d, soon(p.x, p.z, k.r, e)); return d + 600; }; far_.push(S); add(mesh); yield;
+    }
+  }
   /** the whole town is only gone through every forty metres: what cannot come into sight before then is left out until then */
   function roundUp() {
     mid.copy(eye); close = []; for (const t of things) { if (Math.hypot(t.x - eye.x, t.z - eye.z) - t.r < Math.max(t.far, t.mfar) + STEP) close.push(t); else t.o.visible = false; }
@@ -43,12 +68,14 @@ export function createYard(add, { near = 35, far = 400, puddle = 150 } = {}) {
     eye.setFromMatrixPosition(cam.matrixWorld); if (!pud) main.copy(eye); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     if (Math.hypot(eye.x - mid.x, eye.z - mid.z) > STEP) roundUp();
     for (const t of close) { const q = Math.hypot(t.x - eye.x, t.z - eye.z) - t.r; t.o.visible = pud ? t.mfar > 0 && q < t.mfar : back ? (t.mfar >= 100 || t.floor) && q < Math.min(200, t.far * 0.62) : q < (wet ? t.far : t.far * 0.62); }
+    for (const s of far_) s.begin();
     for (const k of kinds) {
-      if (!k.im.length) continue; let a = 0, b = 0; const { A, B } = k; ball.radius = k.r;
-      for (const p of k.about) { const q = Math.hypot(p.x - eye.x, p.z - eye.z) - k.r; if (q > R) continue; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else B.array.set(p.m.elements, 16 * b++); }
+      if (!k.about) continue; let a = 0, b = 0; const { A, B } = k; ball.radius = k.r; halos.length = 0;
+      for (const p of k.about) { const q = Math.hypot(p.x - eye.x, p.z - eye.z) - k.r; if (q > R) continue; if (q > 40 && eye.y < p.g + 6 && (eye.x - p.x) * p.fx + (eye.z - p.z) * p.fz < -k.d) continue; /* from the pavement you never see the back of the next street */ ball.center.set(p.x, p.y, p.z); if (!seen()) continue; if (q < N && A) A.array.set(p.m.elements, 16 * a++); else { const joint = p.at && p.at.layers.mask !== 0; if (joint) p.shell.put(p.i, p.n); if (!joint) B.array.set(p.m.elements, 16 * b++); else if (k.glows) halos.push(p); } }
+      const walls = b; for (const p of halos) B.array.set(p.m.elements, 16 * b++); // those whose walls are drawn together still have their soft light
       if (A && a) { A.clearUpdateRanges(); A.addUpdateRange(0, a * 16); A.needsUpdate = true; } if (b) { B.clearUpdateRanges(); B.addUpdateRange(0, b * 16); B.needsUpdate = true; }
-      for (const q of k.im) { q.im.count = q.near ? a : b; q.im.visible = q.im.count > 0 && !((pud || back) && q.halo); }
-    }
+      for (const q of k.im) { q.im.count = q.near ? a : q.halo ? b : walls; q.im.visible = q.im.count > 0 && !((pud || back) && q.halo); }
+    } for (const s of far_) s.end();
   }
   return yard;
 }

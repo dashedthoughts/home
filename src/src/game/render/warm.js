@@ -28,7 +28,7 @@ export function createWarm(renderer, scene, camera) {
   /** may it be drawn, and with what? */
   function gate(o, r = recs.get(o)) {
     const ok = r.k.every((k) => k.state === 2), here = r.on || o.userData.now, p = !ok && here && stand ? plain(o, r.m) : null;
-    if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? 1 : 0; return o.layers.mask;
+    if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? (o.userData.tile && !p ? 2 : 1) : 0; /* a tile of a bundle is not drawn by itself: 2 = the bundle may (bundle.js) */ return o.layers.mask;
   }
   function meet(o) {
     const was = recs.get(o), m = was?.p && was.p === o.material ? was.m : o.material, r = { m, g: o.geometry, k: matsOf(o).map((x) => kindOf(o, x)), p: null, on: false }; if (o.userData.real) { o.userData.real = undefined; o.material = m; } recs.set(o, r); r.on = dock.has(o); if (!r.on) { late.add(o); fresh = true; }
