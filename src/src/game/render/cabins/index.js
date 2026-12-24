@@ -6,9 +6,10 @@ import vespera from './vespera.js';
 import tenrai from './tenrai.js';
 import ryusei from './ryusei.js';
 import skadi from './skadi.js';
+import aliseo from './aliseo.js';
 import tsubame from './tsubame.js';
 import classic from './classic.js';
 import saddle from './saddle.js';
 
-const CABINS = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, bike: tsubame };
+const CABINS = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo, bike: tsubame };
 export const cabinOf = (kind, seat) => CABINS[kind] || (seat.bike ? saddle : classic);
