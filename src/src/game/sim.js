@@ -282,7 +282,7 @@ export function createSim(opts = {}) {
     if (R.wide > 0) { R.wide -= dt; want *= 0.88; }
     if (R.boost > 0) { R.boost -= dt; let k = 0; for (let t = -0.5; t < 2.6; t += 0.5) k = Math.max(k, Math.abs(sample(main, wrap(R.d + R.V * t), KS).k)); want = Math.min(want, lineSpeed(prof, R.d + 30)) + NITROUS.top * clamp(1 - (k * R.V * R.V) / 7, 0, 1); } // nitrous is for the straights: in a bend the tyres have nothing left to spend it on
     want = Math.min(want, cap, R.lane ?? 999);
-    let tow = 0;
+    let tow = 0; const alone = want;
     for (const o of others) {
       if (o === R) continue;
       const g = o.d - R.d - (along(o) + R.l) / 2, half = (across(o) + R.w) / 2, close = R.V - o.V;
@@ -292,7 +292,7 @@ export function createSim(opts = {}) {
       const out = !R.blocked && Math.abs(R.tx - o.x) > half ? (half + 0.2 - Math.abs(o.x - R.x)) / 5 + 0.35 : 99;
       if (close < 0.5 ? g < 3 : g < close * out) want = Math.min(want, behind(o.V - 0.5, g - 2.5, stopAt(spec) * 0.8));
     }
-    R.tow += clamp(tow - R.tow, -dt, dt);
+    R.held = want < alone; R.tow += clamp(tow - R.tow, -dt, dt);
     if (R.hit > 0) { R.hit -= dt; want *= 0.72; }
     const wet = S.wetNow && !inTunnel(0, R.d); wetHere.grip = wet ? WEATHER.rain.grip : 1; if (wet) want *= 0.9;
     // the same tyres you have: what the bend takes, moving across the road takes too, and braking only gets what is left. Ask for more and it runs wide

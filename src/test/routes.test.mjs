@@ -79,6 +79,6 @@ for (const r of only ? ROUTES.filter((q) => only.includes(q.id)) : short) check(
     { const T0 = end.standings.map((q) => q.home); assert.ok(T0.every((q) => q > 0)); assert.ok(Math.max(...T0) - Math.min(...T0) < Math.min(...T0) * 0.32, `${difficulty}: spread out over ${(Math.max(...T0) - Math.min(...T0)).toFixed(0)} s`); assert.equal(end.splits.length, S.laps); }
     for (let t = 0; t < 30 && S.rivals.some((q) => !q.home); t += STEP) sim.step(STEP); assert.ok(S.rivals.every((q) => q.home), `${difficulty}: a rival never got home`);
   }
-  if (r.kind !== 'speed' && r.kind !== 'drift') { const won = [3, 4, 5, 6, 7].map((seed) => race(r, { difficulty: 'chill', seed }).end.pos); say(r.id, 'easy, five times', won.join(' ')); assert.ok(won.filter((q) => q === 1).length >= 3, `too hard for somebody who is new to it: ${won}`); } // one run is luck: plain hands win most of five assert.ok(pos.slice(-pos.length / 3).some((q) => q > 1), 'the hardest level asks nothing');
+  if (r.kind !== 'speed' && r.kind !== 'drift') { const won = [3, 4, 5, 6, 7].map((seed) => race(r, { difficulty: 'chill', seed }).end.pos); say(r.id, 'easy, five times', won.join(' ')); assert.ok(won.filter((q) => q === 1).length >= 3, `too hard for somebody who is new to it: ${won}`); } /* one run is luck: plain hands win most of five */ assert.ok(pos.slice(-pos.length / 3).some((q) => q > 1), 'the hardest level asks nothing');
 });
 T.useMap(T.DEFAULT_MAP); console.log(`\nROUTES: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
