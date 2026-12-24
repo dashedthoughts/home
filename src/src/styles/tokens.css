@@ -75,7 +75,7 @@
   --bar: calc(61px + env(safe-area-inset-top, 0px));     /* how high the top bar is on an upright phone, */
   --dock: calc(57px + env(safe-area-inset-bottom, 0px)); /* and the dock under the thumb */
 
-  /* ---- size of menus and dials on big screens: 1 up to 1536 x 960, 1.67 at 2560 x 1440, never over 1.75.
+  /* ---- size of menus and dials on big screens: 1 up to 1536 x 820, 1.67 at 2560 x 1440, never over 1.75.
      A plain number, used by wide.css ---- */
   --ui: 1;
 

@@ -93,12 +93,12 @@
 .rl-hud--dials:has(.bonnet)::after { width: 560px; height: 300px; background: radial-gradient(270px 170px at 70% 68%, rgba(5, 6, 10, .84), rgba(5, 6, 10, .72) 56%, transparent); } /* your own pale bonnet lies under them */
 @media (max-aspect-ratio: 9/10) { .rl-dial.inside > :not(.rl-slow) { opacity: 1; } .rl-dial.inside .rl-slow { margin-left: 0; padding: 0; background: none; } } /* held upright the dashboard is mostly out of the picture */
 .rl-tow { position: absolute; right: var(--g); bottom: calc(var(--g) + 168px); display: flex; align-items: center; gap: 5px; font: 600 1.05rem / 1 var(--f-display); color: #bfe9ff; opacity: 0; transition: opacity 160ms; }
-.rl-tow.show { opacity: 1; }
+.rl-tow.show { opacity: 1; } .rl-chain.show + .rl-tow { opacity: 0; } /* the chain says it already */
 .rl-tow span { margin-right: 5px; }
 .rl-tow svg { width: 13px; opacity: clamp(.25, calc((var(--v, 0) * 3 - var(--i)) * 1), 1); }
 .rl-tow path { fill: none; stroke: #8fd8ff; stroke-width: 4; }
-.rl-chain { position: absolute; left: 50%; top: calc(var(--g) + 78px); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: end; justify-content: center; column-gap: 12px; opacity: 0; transition: opacity 180ms; }
-.rl-chain.show { opacity: 1; }
+.rl-chain { position: absolute; left: 50%; top: calc(var(--g) + 78px); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: end; justify-content: center; column-gap: 12px; opacity: 0; }
+.rl-chain.show { opacity: 1; transition: opacity 180ms; } /* gone at once: what it came to is said in the same place */
 .rl-chain b { font-size: clamp(2.2rem, 4vw, 3.1rem); line-height: .85; letter-spacing: -.02em; font-style: italic; }
 .rl-chain em { font-style: italic; font-weight: 700; font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1; padding: 2px 14px 3px 12px; color: #0d0d0d; background: var(--signal); text-shadow: none; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .rl-chain i { grid-column: 1 / -1; height: 4px; margin-top: 8px; background: linear-gradient(90deg, #f3f1ea calc(var(--held, 1) * 100%), rgba(255, 255, 255, .22) 0); }
@@ -171,9 +171,9 @@
 .rl--grid.rl--touch .rl-br { visibility: hidden; } /* held in a hand the dial lies over the car, and the needle is up beside the lights */
 .rl--touch:has(.rl-how) .rl-chain { display: none; } /* the first lessons stand there */
 /* the revs beside the lights: the needle belongs in the green as they go out */
-.rl-count u { --p: calc(var(--rev, 0) * 100%); position: relative; flex: 1 0 100%; height: 9px; margin: 3px 0 1px; border-radius: 2px; background: linear-gradient(90deg, transparent calc(var(--a) * 100%), rgba(61, 255, 134, .5) 0 calc(var(--b) * 100%), rgba(255, 52, 62, .5) 0), rgba(255, 255, 255, .2); }
+.rl-count u { --p: calc(var(--rev, 0) * 100%); position: relative; flex: 1 0 100%; height: 9px; margin: 3px 0 1px; border-radius: 2px; background: linear-gradient(90deg, transparent calc(var(--a) * 100%), rgba(61, 255, 134, var(--go, .5)) 0 calc(var(--b) * 100%), rgba(255, 52, 62, .5) 0), rgba(255, 255, 255, .2); }
 .rl-count u::after { content: ''; position: absolute; left: var(--p); top: -4px; width: 4px; height: 17px; margin-left: -2px; border-radius: 1px; background: #f3f1ea; box-shadow: 0 0 0 2px rgba(8, 9, 14, .8); }
-.rl-count u.in::after { background: #5dff9b; box-shadow: 0 0 10px #3dff86; }
+.rl-count u.in { --go: 1; box-shadow: 0 0 12px rgba(61, 255, 134, .55); } /* the band lights, the needle stays white on it */
 .rl-revs__go { stroke: #2fd873; opacity: 0; } .rl-dial.start .rl-revs__go { opacity: .85; }
 /* the opening of a race: only the picture, and a name */
 .rl--intro :is(.rl-hud, .rl-touch, .rl-count, .rl-toast, .rl-pausebtn, .rl-viewbtn, .rl-fm, .rl-slit) { visibility: hidden; }
@@ -406,6 +406,7 @@
   .rl-tr { width: 104px; } .rl-pausebtn { right: calc(var(--g) + 112px); top: 8px; } .rl-viewbtn { right: calc(var(--g) + 158px); top: 8px; }
   .rl-sign { padding: 5px 14px 5px 8px; min-width: 150px; } .rl-sign svg { width: 32px; height: 32px; } .rl-sign b { font-size: 1.15rem; } .rl-sign span { font-size: .92rem; }
   .rl-toast { top: 66px; } .rl-toast b { font-size: 1.3rem; }
+  .rl-hud:has(.rl-chain.show) ~ .rl-toast:where(:not(.flag)) { top: var(--g); } .rl:has(.rl-sign.show) .rl-hud:has(.rl-chain.show) ~ .rl-toast:where(:not(.flag)) { top: calc(var(--g) + 142px); } /* over the chain: under it stands the car. A bend coming up has that place first */
   .rl-end section { gap: 10px; justify-content: safe center; width: min(410px, 56vw); margin-right: var(--g); }
   .rl-end__head h2 { font-size: 2.5rem; } .rl-end__head p { margin-top: 4px; font-size: 1rem; }
   .rl-table { display: none; } .rl-figs b { font-size: 1.35rem; } .rl-splits { padding: 6px 0; }
@@ -444,7 +445,7 @@
   .rl-end { background: linear-gradient(0deg, rgba(5, 6, 10, .94) 46%, rgba(5, 6, 10, .25) 68%, transparent 78%); }
   .rl-end section { width: auto; margin: 0 var(--g); justify-content: flex-end; gap: 14px; }
   .rl-table { display: none; }
-  .rl-sign { top: calc(var(--g) + 142px); } .rl-chain { top: calc(var(--g) + 216px); } .rl-toast { top: calc(var(--g) + 214px); } .rl-hud:has(.rl-chain.show) ~ .rl-toast:not(.flag) { top: calc(var(--g) + 306px); }
+  .rl-sign { top: calc(var(--g) + 142px); } .rl-chain { top: calc(var(--g) + 216px); } .rl-toast { top: calc(var(--g) + 214px); } .rl-hud:has(.rl-chain.show) ~ .rl-toast:where(:not(.flag)) { top: calc(var(--g) + 306px); }
   /* the radio sits in a row of its own under the map, away from both thumbs */
   .rl--touch .rl-fm { left: auto; right: var(--g); bottom: auto; top: calc(var(--g) + 98px); } .rl--touch.rl--garage .rl-fm { left: auto; top: calc(var(--g) + 54px); }
   .rl--garage .rl-slit.rl-slit { left: var(--g); right: var(--g); bottom: auto; top: calc(var(--g) + 50px); width: auto; flex-wrap: nowrap; height: 40px; } /* one low row between the buttons and the roof of the car */
@@ -626,8 +627,8 @@
   .rl-panel.rl-panel { gap: 8px; padding: 0; overflow: visible; max-height: none; pointer-events: none; } .rl-panel > * { pointer-events: auto; } .rl-panel h1 { pointer-events: none; }
   .rl-top { top: var(--gt); right: var(--gr); } .rl-top a { padding: 0 14px; font-size: 1rem; background: var(--glass); }
   /* one row of cars, to swipe */
-  .rl-panel .rl-cars { display: flex; flex: none; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; } .rl-panel .rl-cars::-webkit-scrollbar { display: none; }
-  .rl-panel .rl-cars button { flex: none; min-height: 46px; padding: 0 14px; scroll-snap-align: center; background: rgba(20, 21, 28, .82); } .rl-panel .rl-cars button[aria-checked='true'] { background: #f3f1ea; } .rl-panel .rl-cars b { font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
+  :is(.rl-panel, .rl-stop) .rl-cars { display: flex; flex: none; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; } :is(.rl-panel, .rl-stop) .rl-cars::-webkit-scrollbar { display: none; }
+  :is(.rl-panel, .rl-stop) .rl-cars button { flex: none; min-height: 46px; padding: 0 14px; scroll-snap-align: center; background: rgba(20, 21, 28, .82); } :is(.rl-panel, .rl-stop) .rl-cars button[aria-checked='true'] { background: #f3f1ea; } :is(.rl-panel, .rl-stop) .rl-cars b { font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
   /* the paint, and where it begins */
   .rl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .rl-coat { display: grid; grid-template-columns: 30px minmax(0, 1fr) 12px; } .rl-coat i { grid-row: 1 / 3; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
@@ -646,8 +647,8 @@
   .rl-looks .rl-paints { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0; } :is(.rl-looks, .rl-stop) .rl-paints > span { display: none; } :is(.rl-looks, .rl-stop) .rl-paints button { width: 44px; height: 44px; flex: none; justify-self: center; border: 6px solid transparent; background-clip: padding-box; box-shadow: none; }
   :is(.rl-looks, .rl-stop) .rl-paints button::before { inset: -6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 6px; } :is(.rl-looks, .rl-stop) .rl-paints [aria-checked='true']::before { margin: 2px; box-shadow: inset 0 0 0 2px #f3f1ea; }
   .rl-looks .rl-wraps > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; } .rl-looks .rl-wraps button { height: 46px; } .rl-looks .rl-wraps p { position: static; width: auto; margin-top: 10px; text-align: left; font-size: .95rem; } .rl-looks .rl-wraps p span:not(.how) { display: inline; }
-  /* the garage you stop at on the road: the same paints and liveries as large, each in one row to swipe, so the car stays in view */
-  .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 68px; height: 46px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }
+  /* the garage you stop at on the road: cars, paints and liveries as large as here, each in one row to swipe, so the car stays in view */
+  .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 72px; height: 46px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }
   /* the other sheets of the menu: the map, the races, a pause, the result */
   .rl-world.rl-world { padding: var(--gt) var(--gr) var(--gb) var(--gl); } .rl-races__maps button { min-height: 44px; }
   .rl .rl-pause.rl-pause { padding: var(--gt) var(--gr) var(--gb) var(--gl) !important; } .rl-pause__btns .rl-btn { min-height: 46px; }
@@ -671,7 +672,7 @@
   .rl-garage { background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .8) calc(var(--gl) + min(230px, 30vw)), transparent calc(var(--gl) + min(500px, 64vw))); }
   .rl-panel.rl-panel { left: var(--gl); top: var(--gt); bottom: var(--gb); width: min(390px, 50vw); justify-content: flex-end; }
   .rl-panel.rl-panel h1 { font-size: 1.7rem; margin: 6px 0 auto; }
-  .rl-world.rl-world header { right: var(--gr); } .rl-stop { padding: var(--gt) var(--g) var(--gb) var(--gl); width: min(calc(400px + var(--gl)), 58vw); } .rl-end section { margin-right: var(--gr); padding-bottom: var(--gb); } .rl-end__btns { bottom: var(--gb); padding: 6px 0; } .rl.rl--touch.rl--end .rl-fm.rl-fm { left: var(--gl); bottom: var(--gb); }
+  .rl-world.rl-world header { right: var(--gr); } .rl-stop { padding: var(--gt) var(--g) var(--gb) var(--gl); width: min(calc(400px + var(--gl)), 58vw); background: linear-gradient(90deg, rgba(5, 6, 10, .92), rgba(5, 6, 10, .84) 80%, transparent); } .rl-end section { margin-right: var(--gr); padding-bottom: var(--gb); } .rl-end__btns { bottom: var(--gb); padding: 6px 0; } .rl.rl--touch.rl--end .rl-fm.rl-fm { left: var(--gl); bottom: var(--gb); }
   .rl--garage .rl-panel .rl-line { display: none; } .rl-panel .rl-cars { -webkit-mask: var(--m); mask: var(--m); --m: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 26px), transparent); margin-left: -14px; padding: 0 26px 0 14px; }
   .rl.rl--garage .rl-fm.rl-fm { left: auto; right: var(--gr); bottom: var(--gb); } .rl.rl--garage .rl-fm--wide, .rl.rl--garage .rl-slit.rl-slit { width: min(288px, calc(100vw - var(--gl) - var(--gr) - min(390px, 50vw) - 14px)); } .rl.rl--garage .rl-fm--wide.rl-fm { height: 52px; } .rl.rl--garage .rl-slit.rl-slit { height: 48px; flex-wrap: nowrap; } .rl.rl--garage .rl-slit .rl-slit__btns button { width: 44px; height: 48px; }
   .rl-looks.open { top: 0; right: auto; width: calc(var(--gl) + min(390px, 50vw) + 14px); padding-right: 14px; } .rl-looks .rl-wraps button { height: 44px; }

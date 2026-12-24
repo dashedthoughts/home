@@ -37,4 +37,11 @@ check('two close passes make a chain that pays, a wall breaks it, and in a drift
   const paid = ev.find((e) => e.type === 'chain'); assert.ok(paid && paid.links === 2 && paid.pts === CHAIN.pass * 4, JSON.stringify(paid)); assert.ok(sim.S.boost > boost);
   const two = []; const bad = rolling({}, 40, (e) => two.push(e)); pass(bad); pass(bad); bad.S.B.phi = 0.5; go(bad, 1.6); assert.ok(two.some((e) => e.type === 'chain-lost') && !two.some((e) => e.type === 'chain'));
 });
+check('one close pass alone is paid too, quietly, and only the lap with slow time in it is no record', () => {
+  const ev = [], sim = rolling({}, 40, (e) => ev.push(e)); sim.S.cars.push({ id: sim.S.uid++, d: sim.S.d + 6, x: sim.S.x + 2.45, f: 0.4, V: 12, cruise: 12, vx: 0, yaw: 0, yawR: 0, kind: 'sedan', paint: 0, hit: 0, brake: false, passed: false, w: 1.9, l: 4.9, mass: 1.1 }); go(sim, CHAIN.hold + 1);
+  const paid = ev.find((e) => e.type === 'chain'); assert.ok(paid && paid.mult === 1 && paid.pts === CHAIN.pass && sim.S.score === CHAIN.pass, JSON.stringify(paid));
+  const end = [], run = rolling({ laps: 2 }, 40, (e) => end.push(e)), S = run.S, lap = (t) => { S.d = S.from + S.lap * S.len - 1; S.x = 0; S.pi = 0; S.B.phi = 0; S.B.V = 40; S.sector = S.sectors.length - 1; S.splits = S.sectors.slice(0, -1).map((_, i) => i + 1); S.lapT = t; go(run, 0.1); };
+  S.calm = 1; go(run, 0.1, (i) => { i.slow = true; }); run.input.slow = false; go(run, 0.1); lap(80); lap(90); const e = end.find((q) => q.type === 'complete');
+  assert.deepEqual(e.slowed, [true, false]); assert.equal(e.laps.length, 2); assert.ok(e.splits.every((a) => a.length === S.sectors.length));
+});
 console.log(`\nFEEL: ${n} checks passed`);
