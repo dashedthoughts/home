@@ -123,7 +123,7 @@ export function createWarm(renderer, scene, camera) {
     /** the shaders of everything else, a few milliseconds at a time, never more than some in the card's hands. all = no more patience. True when all of them are built */
     more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
-    look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); urgent(bytes); },
+    look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); while (cur?.o.geometry.userData.worn) piece(); /* the dented form of your car, put on by a blow while half of it was still on its way: the car was gone from the picture until the rest came */ urgent(bytes); },
     counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size }),
     dispose() { quad.dispose(); dock.dispose(); kinds.clear(); late.clear(); wishes.clear(); },
   };
