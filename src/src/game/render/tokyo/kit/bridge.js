@@ -1,5 +1,6 @@
 // The harbour suspension bridge: two white H towers, twin main cables, hangers, a two level truss under the road, lamps along the
 // cables. It runs along x, the middle of the span over the origin, water at y = 0. The road itself can be left to the road builder.
+import { finish } from '../../batch.js';
 import { Beams, Solids, Lamps, part, rgb, mix, clamp } from './marks-lib.js';
 
 const WHITE = [0.74, 0.78, 0.8], STEEL = [0.5, 0.53, 0.55], CON = [0.24, 0.24, 0.25];
@@ -9,7 +10,8 @@ const WHITE = [0.74, 0.78, 0.8], STEEL = [0.5, 0.53, 0.55], CON = [0.24, 0.24, 0
  * width: between the two trusses (the road is a little narrower). towerH: top of the towers. roadway: false leaves the road surface out, posts: false the lamp posts.
  * Returns deckAt(x), the road height, and cableAt(x), the cable height, so that others can hang things on it.
  */
-export function makeBridge({ span = 570, side = span * 0.2, deckY = 50, camber = 6, width = 29, towerH = deckY + span * 0.132, truss = 8.6, roadway = true, posts = true, lamp = '#f2fff4', light = 1, quality = 'high', lod = true, haze = 0.42, deck = null, hang = [false, false] } = {}) { // deck(x): the height of a road that is already there, in place of deckY and camber. hang: [the -x end, the +x end]: true where a road runs below, so the anchorage is a slab under the deck and not a block down to the ground
+export const makeBridge = (o) => finish(bridgeSteps(o));
+export function* bridgeSteps({ span = 570, side = span * 0.2, deckY = 50, camber = 6, width = 29, towerH = deckY + span * 0.132, truss = 8.6, roadway = true, posts = true, lamp = '#f2fff4', light = 1, quality = 'high', lod = true, haze = 0.42, deck = null, hang = [false, false] } = {}) { // deck(x): the height of a road that is already there, in place of deckY and camber. hang: [the -x end, the +x end]: true where a road runs below, so the anchorage is a slab under the deck and not a block down to the ground
   const half = span / 2, end = half + side, Z = width / 2;
   const deckAt = deck || ((x) => deckY - camber * (x / end) ** 2);
   const topY = towerH - 2.6, low = deckY + 4.2, sagK = (topY - low) / (half * half);
@@ -98,7 +100,8 @@ export function makeBridge({ span = 570, side = span * 0.2, deckY = 50, camber =
   }
 
   const m = { haze, flood: [1.6 * light, 1.62 * light, 1.6 * light], floodDir: [0.35, -0.7, 0.6] }, mf = { ...m, flood: [2.7 * light, 2.75 * light, 2.7 * light] }, soft = quality === 'low', top = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1;
-  const level = (q) => [steel(q).mesh({ ...(q === 1 ? mf : m), ribbon: q === 1, soft }), mass(q).mesh({ ...(q === 1 ? mf : m), grime: 0.35 }), lamps(q).mesh({ haze, gain: light })];
+  const level = function* (q) { const a = steel(q); yield; const l = [a.mesh({ ...(q === 1 ? mf : m), ribbon: q === 1, soft })]; yield; l.push(mass(q).mesh({ ...(q === 1 ? mf : m), grime: 0.35 })); yield; l.push(lamps(q).mesh({ haze, gain: light })); yield; return l; }, levels = [];
   const at = [[0, 3], [half + 420, 2], [half + 1100, 1]].filter(([, q]) => q <= top).map(([d, q], i) => [i ? d : 0, q]);
-  return part('harbour-bridge', [], { levels: (lod ? at : at.slice(0, 1)).map(([d, q]) => [d, level(q)]), extra: { deckAt, cableAt, length: end * 2, width, towerX: half } });
+  for (const [d, q] of lod ? at : at.slice(0, 1)) levels.push([d, yield* level(q)]);
+  return part('harbour-bridge', [], { levels, extra: { deckAt, cableAt, length: end * 2, width, towerX: half } });
 }

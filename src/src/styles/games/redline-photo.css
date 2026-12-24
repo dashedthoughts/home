@@ -36,7 +36,7 @@
   .ph-bar { gap: 6px; height: 52px; width: calc(100vw - 20px); bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 5px; } .ph-bar nav button { height: 52px; padding: 0 7px !important; font-size: .98rem; } .ph-bar nav button::after { left: 7px; right: 7px; bottom: 7px; }
   .ph-tray { padding-left: 12px; gap: 12px; } .ph .ph-pick button, .ph .ph-chip { height: 44px; padding: 0 8px !important; font-size: .98rem; } .ph .ph-take { height: 44px; min-width: 60px; margin: 0; padding: 0 13px !important; } .ph-slide { min-width: 80px; }
   .ph-bar nav button, .ph .ph-pick button { min-width: 44px; }
-  .ph-end .ph-chip { position: absolute; bottom: calc(100% + 8px); left: 0; padding: 0 14px !important; background: rgba(8, 9, 14, .6) !important; } .ph-end .ph-chip:first-child { left: auto; right: 0; }
+  .ph-end .ph-chip { position: absolute; bottom: calc(100% + 8px); left: 0; padding: 0 14px !important; color: #f3f1ea; background: rgba(8, 9, 14, .84) !important; } .ph-end .ph-chip:first-child { left: auto; right: 0; }
 }
 @media (max-width: 1180px) { .ph-tray { mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } } /* more to the side: it fades instead of being cut */
 @media (max-aspect-ratio: 9/10) and (max-width: 960px) { /* held upright: the open drawer above, the names and the shutter below */

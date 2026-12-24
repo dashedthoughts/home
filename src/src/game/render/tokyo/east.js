@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { main, map, branches, sample, SCENE, LOOKOUT } from '../../track/circuit.js';
 import { Kit, KIND, WALL, lin, rng } from './kit/signbase.js';
 import { line as makeLine } from './kit/marks-lib.js';
-import { makeViaduct, makeTrain } from './kit/train.js';
+import { viaductSteps, makeTrain } from './kit/train.js';
 import { street } from './lots.js';
 import { createWalls } from './lotwall.js';
 import { createRing } from './ringroad.js';
@@ -39,7 +39,7 @@ export function* buildEast(T) {
   { const s = at.akiba4.s0 + 50, R = lap.at(s, {}), y = 13.2, pt = (u, f = 0) => [R.x + cos(R.h) * u + sin(R.h) * f, y, R.z + sin(R.h) * u - cos(R.h) * f], v = at.river2.s0, over = (q2, u) => { const e = lap.at(v + q2, {}); return [e.x + cos(e.h) * u, y, e.z + sin(e.h) * u]; }, L = [pt(-330, -80), pt(-210, -34), pt(-110, -8), pt(-40), pt(30), pt(78, 8), over(48, 74), over(62, 30), over(66, -20), over(66, -90), over(50, -220), over(20, -400)], ln = makeLine(L); yield; T.rail = [];
     let mid0 = 0, best = 1e9; for (let u = 0; u < ln.length; u += 2) { const p = ln.off(u, 0, 0), d = Math.hypot(p[0] - R.x, p[2] - R.z); T.rail.push([p[0], p[2]]); if (d < best) { best = d; mid0 = u; } if (u % 8 === 0) { const n = ln.off(Math.min(ln.length, u + 4), 0, 0), h = Math.atan2(n[0] - p[0], -(n[2] - p[2])); claim((p[0] + n[0]) / 2, (p[2] + n[2]) / 2, 11, 9, h, 0); } if (u % 80 === 78) yield; }
     const gaps = []; for (let u = 0, from = -1; u < ln.length; u += 2) { const p = ln.off(u, 0, 0), bad = !clearOfRoads(p[0], p[2], 9, 3, 0, 1.6); if (bad && from < 0) from = u; if (!bad && from >= 0) { gaps.push([from - 1, u + 1]); from = -1; } if (u % 80 === 78) yield; }
-    for (let i = 0, n = Math.ceil(ln.length / 150); i < n; i++) { const a = (ln.length * i) / n, b = (ln.length * (i + 1)) / n, m = ln.off((a + b) / 2, 0, 0), A = []; for (let u = a; u <= b + 0.1; u += (b - a) / 10) A.push(ln.off(Math.min(u, ln.length), 0, 0)); const near = Math.abs((a + b) / 2 - mid0) < 120; hang(makeViaduct({ line: A, height: y, span: 24, barrier: 1.2, gaps: gaps.filter(([g, h]) => h > a && g < b).map(([g, h]) => [g - a, h - a]), quality: near && !low ? 'mid' : 'low' }), { at: [m[0], m[2]], r: 90, far: near ? 500 : 380, mfar: near ? 90 : 0 }); yield; }
+    for (let i = 0, n = Math.ceil(ln.length / 150); i < n; i++) { const a = (ln.length * i) / n, b = (ln.length * (i + 1)) / n, m = ln.off((a + b) / 2, 0, 0), A = []; for (let u = a; u <= b + 0.1; u += (b - a) / 10) A.push(ln.off(Math.min(u, ln.length), 0, 0)); const near = Math.abs((a + b) / 2 - mid0) < 120; hang(yield* viaductSteps({ line: A, height: y, span: 24, barrier: 1.2, gaps: gaps.filter(([g, h]) => h > a && g < b).map(([g, h]) => [g - a, h - a]), quality: near && !low ? 'mid' : 'low' }), { at: [m[0], m[2]], r: 90, far: near ? 500 : 380, mfar: near ? 90 : 0 }); yield; }
     const t = makeTrain({ line: ln, height: y, cars: phone ? 5 : 8, speed: 14, wait: 60, phase: mid0 + 60, stripe: '#e8c020', quality: low ? 'low' : 'mid', light: 1.2 }); hang(t, { x: 0, z: 0, at: [R.x, R.z], r: 420, far: 260, mfar: 80, update: (dt, clock) => t.update(clock) }); yield; }
 
   // the junction and the decks claim their ground before any house does
@@ -73,7 +73,7 @@ export function* buildEast(T) {
   yield* W.lay(lap, at.river.s0 + 100, at.bridge.s0 + 20, 1, Fr, { ...river, off: 7.4, from: 5, low: 16, high: 44 }); // the town side, once the high road has joined
   yield* W.lay(lap, at.river1.s1 - 10, at.bridge.s0 + 30, -1, Fl, { ...river, off: 58, from: 2, margin: 4, low: 16, high: 52, tall: 1.2, max: 20, depth: 15, boards: 0.3, quality: 'low' }); // and the far bank, wall to wall
   { const c = branches[3].path, P = S.of(c); for (const side of [-1, 1]) yield* W.lay(P, 62, c.L - 70, side, side < 0 ? Fr : Fl, { ...river, off: 2.2, high: 26 }); }
-  yield* W.streets(); S.done(); yield;
+  yield* W.streets(); yield* S.done(); yield;
 
   yield* hill(); yield* wharf(); yield* carpet(); yield* grove();
 
@@ -87,7 +87,7 @@ export function* buildEast(T) {
     yield;
   }
   /** the park's trees and mine, wherever nothing was built in the end */
-  function* grove() { T.plant([...ctx.trees, ...wood].filter(([x, y, z, k]) => (y > 1 || fits(x, z, 2 + k * 2, 2 + k * 2, 0, 0, 2)) && clearOfRoads(x, z, 5, 5, 0, 2))); yield; }
+  function* grove() { const l = []; let i = 0; for (const t of [...ctx.trees, ...wood]) { const [x, y, z, k] = t; if ((y > 1 || fits(x, z, 2 + k * 2, 2 + k * 2, 0, 0, 2)) && clearOfRoads(x, z, 5, 5, 0, 2)) l.push(t); if (++i % 32 === 0) yield; } yield* T.plant(l); yield; }
   // ================================================================ THE WHARF beside the Bayshore line: sheds with numbers on them, boxes, three cranes
   function* wharf() {
     const s0 = at.wangan.s0 + 190, s1 = at.wangan.s0 + 690, side = -1, k = [], kit = (x, z) => S.kitAt(x, z), pt = (s, u) => { sample(main, s, o); const e = side * (o.wl + u); return [o.x + cos(o.h) * e, o.z + sin(o.h) * e, o.h]; }, y = SCENE.water.y; void k;
@@ -105,9 +105,9 @@ export function* buildEast(T) {
   // ================================================================ no bare ground: low blocks shoulder to shoulder round every road of this side of town
   function* carpet() {
     const all = [], step = low ? 34 : 25; for (const [p, a, b] of [[main, at.ramp.s0, at.river.s1 - 40], [branches[2].path, 0, 1e9], [branches[3].path, 0, 1e9]]) for (let s = a; s < Math.min(b, p.L); s += 14) { sample(p, s, o); all.push([o.x, o.z]); }
-    const box = all.reduce((e, [x, z]) => [Math.min(e[0], x), Math.min(e[1], z), Math.max(e[2], x), Math.max(e[3], z)], [1e9, 1e9, -1e9, -1e9]), turn = plan.h(0), c = cos(turn), s = sin(turn), cells = new Set(all.map(([x, z]) => `${Math.floor(x / 60)},${Math.floor(z / 60)}`)), close = (x, z) => { const i = Math.floor(x / 60), j = Math.floor(z / 60); for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (cells.has(`${i + a},${j + b}`)) return true; return false; };
+    const box = all.reduce((e, [x, z]) => [Math.min(e[0], x), Math.min(e[1], z), Math.max(e[2], x), Math.max(e[3], z)], [1e9, 1e9, -1e9, -1e9]), turn = plan.h(0), c = cos(turn), s = sin(turn), cells = new Set(all.map(([x, z]) => `${Math.floor(x / 60)},${Math.floor(z / 60)}`)), close = (x, z) => { const i = Math.floor(x / 60), j = Math.floor(z / 60); for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (cells.has(`${i + a},${j + b}`)) return true; return false; }; yield;
     const mx = (box[0] + box[2]) / 2, mz = (box[1] + box[3]) / 2, R = Math.hypot(box[2] - box[0], box[3] - box[1]) / 2 + 180; let n = 0;
-    for (let u = -R; u < R; u += step) { for (let v = -R; v < R; v += step * 0.9) { if (Math.round(u / step) % 6 === 0 || Math.round(v / (step * 0.9)) % 5 === 0) continue; const x = mx + c * u - s * v, z = mz + s * u + c * v; if (!close(x, z)) continue; const w = step - 2 - r() * 6, d = step * 0.9 - 1.5 - r() * 5, d0 = Math.hypot(x - SCENE.tower.x, z - SCENE.tower.z); if (d0 < 150 || Math.hypot(x - SCENE.crossing.x, z - SCENE.crossing.z) < 190 /* the square has its own walls and its own open ground */ || inWater(x, z) || inWater(x + 9, z) || inWater(x - 9, z) || !clearOfRoads(x, z, w, d, turn, 7) || !fits(x, z, w, d, turn, 0, 2) || !(d0 < 330 || free(x, z, 3))) continue; claim(x, z, w, d, turn, 0); ctx.tower(x, z, w, d, d0 < 330 ? 7 + r() * 13 : 8 + r() * r() * 34, turn, [1, 2, 4, 0][(r() * 4) | 0], 1, { plain: r() < 0.7 }); n++; } if (Math.round(u / step) % 5 === 0) yield; }
+    for (let u = -R, n = 0; u < R; u += step) { for (let v = -R; v < R; v += step * 0.9) { if (++n % 24 === 0) yield; if (Math.round(u / step) % 6 === 0 || Math.round(v / (step * 0.9)) % 5 === 0) continue; const x = mx + c * u - s * v, z = mz + s * u + c * v; if (!close(x, z)) continue; const w = step - 2 - r() * 6, d = step * 0.9 - 1.5 - r() * 5, d0 = Math.hypot(x - SCENE.tower.x, z - SCENE.tower.z); if (d0 < 150 || Math.hypot(x - SCENE.crossing.x, z - SCENE.crossing.z) < 190 /* the square has its own walls and its own open ground */ || inWater(x, z) || inWater(x + 9, z) || inWater(x - 9, z) || !clearOfRoads(x, z, w, d, turn, 7) || !fits(x, z, w, d, turn, 0, 2) || !(d0 < 330 || free(x, z, 3))) continue; claim(x, z, w, d, turn, 0); ctx.tower(x, z, w, d, d0 < 330 ? 7 + r() * 13 : 8 + r() * r() * 34, turn, [1, 2, 4, 0][(r() * 4) | 0], 1, { plain: r() < 0.7 }); n++; } if (Math.round(u / step) % 5 === 0) yield; }
     buildEast.roads = W.lanes.filter((m) => m.P === lap && m.L >= 14 && m.w > 6.5);
     buildEast.stats = { houses: W.houses, lanes: W.lanes.length, carpet: n };
   }

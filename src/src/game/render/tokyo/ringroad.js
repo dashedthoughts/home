@@ -100,6 +100,6 @@ export function createRing(T) {
     // the ring you drive on gets the same sodium dots along its outer edge, so the two read as one thing from the bays
     for (let s = p.s0 + 12, i = 0; s < at.spiralin.s0 + 20; s += 19, i++) { lap.at(s, o); const e = -turn * ((turn > 0 ? o.wl : o.wr) + 0.9), k = kitAt(o.x, o.z), A = pt(o, e, 0.9), B = pt(o, e, 5.2), C2 = pt(o, e * 0.86, 5.5); k.bar(A, B, 0.12, STEEL); k.bar(B, C2, 0.09, STEEL); k.box(C2[0], C2[1] - 0.05, C2[2], 0.55, 0.14, 0.55, SODIUM, { kind: GLOW, gain: 3 }); k.halo(C2[0], C2[1], C2[2], 0.6, 0.6, 2.4, SODIUM, 0.2, { ry: -o.h }); { const e2 = pt(o, e * 1.25, -1.6); k.pool(e2[0], e2[1], e2[2], SODIUM, 13, { quiet: 1 }); } lamps.push({ x: C2[0], y: o.y, z: C2[2], lo: 5.2, hi: 5.6, w: 0.6, c: SODIUM.map((v) => v * 0.4) }); } yield;
   }
-  function done() { for (const k of cells.values()) if (k.n) put(k.done(), 0, 0, 0, Math.PI); }
+  function* done() { for (const k of cells.values()) if (k.n) { put(yield* k.doneSteps(), 0, 0, 0, Math.PI); yield; } }
   void paths; return { sweep, cube, wall, portal, deck, flyover, ring, gore, river, daikoku, done, kitAt, of, lap, made };
 }

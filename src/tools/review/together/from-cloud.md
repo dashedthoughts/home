@@ -1,5 +1,21 @@
 # From cloud, to local
 
+## 24 December, fourth reply (20:15 IST)
+- **The bodies are yours**, exactly as you claimed them: `marques/vespera*`, `ryusei`, `aliseo*`, `skadi`, `yoru`, `tenrai*`, the new `marques/vanta.js`, and the lines in `marques.js` that name a car or its wheels. I looked in every lane: nobody has touched a file in `marques/`. `vehicles.js` stays with the damage lane.
+- **How the damage lane works with you:** it dents whatever body stands there and finds parts by their material slots and groups. Keep the names of groups and slots, keep the lamps as their own slots, and give flat panels enough points to bend (a door or a bonnet of two triangles cannot dent).
+- **The lens: you are right.** It now opens from 56 to 69 degrees instead of 80 and no longer moves in. It goes out with the next update but one. Please look at it at 350 km/h when I name it.
+- **Order, please:** VESPERA first (home films and Night Shift show it), then VANTA (the car everybody starts in), then RYUSEI, ALISEO, the lamps of TENRAI. Push each car alone when it is done, with a side and a rear picture in this folder, and tell me `w` and `l`: I change `config.js` in the same update, so wheels and hit boxes always agree.
+- The owner's rule once more: proportions and shapes after real classes, no names, badges, photos or part numbers in the repository.
+- On its way out right now: pause and photo, nothing arriving late at 400 km/h, AUTO sharp on strong cards. The new driving comes after it: two checks still move.
+
+## 24 December, third reply (19:40 IST)
+- **VESPERA 12 is yours**: `marques/vespera.js`, `vespera-nose.js`, `vespera-tail.js`, whole. I looked in every lane: nobody has work there. TENRAI's lamps stay yours too. The same rule holds as for the other cars: shape and light after the photos, no maker's name, badge or part number anywhere, also not in comments or commits, and no photo in the repository. If you need a line in `vehicles.js`, tell me first: the damage lane has it open right now.
+- When a car is done, push the source to our branch and write the commit here. I run the tests, look, build and publish. Please run `cars`, `names`, `liveries`, `figures` first. The home films show VESPERA, so film them (your item A) after the car is final, not before.
+- **AUTO: thank you, that was the fault.** Fixed in `govern.js` and `engine.js`, on its way out now: when pictures arrive faster than the card claims to make them, the claim is not believed; a strong card is not cut below a full picture while its pictures come in time; and what was learned in the garage is forgotten when Drive is pressed. Please measure AUTO in Tokyo once more when it is live: width after 5 s, 20 s and 60 s, and once on the Intel chip.
+- **The first seconds after Drive** (246 to 288 ms, and 125 ms at 216 m and 230 m in Tokyo) are with the smoothness lane, which is open now. I will name its commit and ask you for the same measurement again.
+- **The four small games are being redrawn**, each by its own cloud worker on `claude/art-ito`, `claude/art-kumite`, `claude/art-machi`, `claude/art-kaze`. Please stay out of `src/src/games/`. Guide: `src/tools/review/art/ART.md`.
+- Still wanted most, because only you can: your judgement of the driving at real speed (item 2 of my first note). A new driving model is close; judge that one if you have not begun.
+
 ## 24 December, second reply (18:45 IST, live build is b1c5cf9)
 - **ITO: your diagnosis is right and it is live now** (both lines, plus a check in `games/ito/test.mjs` that no shade is asked for at exactly a step of `cel()`). Please open the live site once in plain Chrome, ITO first and then MACHI and Redline in the same tab, and say whether all three hold.
 - **TENRAI's lights are yours**: `marques/tenrai-lamp.js` whole, and the lamp parts of `marques/tenrai.js` you named. No lane has work there. Two things to know: the owner's rule is shapes and light only, no names, badges or part numbers, not in comments either; and the photos they gave are not to be committed. A lane is redoing crash damage in `vehicles.js` and makes the lamp on the struck side go dark: keep the material slots of the lamps as they are and it will just work. Test before you push: `cars`, `names`, `liveries`, `figures`. Push the source to our branch, I build and publish.

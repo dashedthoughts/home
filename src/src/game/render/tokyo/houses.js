@@ -2,6 +2,7 @@
 // boutiques under the zelkovas, department stores in Ginza, the house with the clock. Same shader, two draw calls each.
 // Origin on the pavement under the middle of the face, front +z, metres. What they return: { group, pools, size, dispose }.
 import * as THREE from 'three';
+import { finish } from '../batch.js';
 import { Kit, KIND, WALL, lin, rng } from './kit/signbase.js';
 import { addSign, addBlade, addStack, addNeon, addNeonBlade, findSign, signAtlas } from './kit/signs.js';
 import { frontSheet } from './kit/frontsheet.js';
@@ -23,7 +24,8 @@ export function nose(R, wing, step) {
 
 /** THE GLASS CORNER: a rounded nose of stacked shop floors, each lit its own way, bright edges on every slab, signs climbing the wings.
  *  gap: [from, to] heights left dark for a screen that wraps the nose */
-export function glassCorner({ floors = 10, R = 7, wing = 15, ground = 5.2, fh = 3.7, gap = null, seed = 1, quality = 'high' } = {}) {
+export const glassCorner = (o) => finish(glassSteps(o));
+export function* glassSteps({ floors = 10, R = 7, wing = 15, ground = 5.2, fh = 3.7, gap = null, seed = 1, quality = 'high' } = {}) {
   const k = start(quality), r = rng(seed * 977 + 5), P = nose(R, wing, quality === 'low' ? 3.4 : 1.75), H = ground + floors * fh, at = (p, y, o = 0) => [p[0] + p[2] * o, y, p[1] + p[3] * o], cream = [0.4, 0.39, 0.37];
   const band = (y0, y1, o, c, q) => { for (let i = 1; i < P.length; i++) k.quad(at(P[i - 1], y0, o), at(P[i], y0, o), at(P[i], y1, o), at(P[i - 1], y1, o), c, q); }, lid = (y, o0, o1, c, down) => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (down) k.quad(at(a, y, o0), at(b, y, o0), at(b, y, o1), at(a, y, o1), c); else k.quad(at(a, y, o1), at(b, y, o1), at(b, y, o0), at(a, y, o0), c); } };
   const glass = (y, h, tint, on, type, sill) => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], w = Math.hypot(b[0] - a[0], b[1] - a[1]); k.at((a[0] + b[0]) / 2, y + h / 2, (a[1] + b[1]) / 2, Math.atan2(a[2] + b[2], a[3] + b[3]), () => { pane(k, 0, 0, 0, w, h, tint, on * (0.8 + r() * 0.3), type, r(), sill); }); if (!k.lo) k.bar(at(a, y, 0.05), at(a, y + h, 0.05), 0.07, STEEL); } };
@@ -32,7 +34,7 @@ export function glassCorner({ floors = 10, R = 7, wing = 15, ground = 5.2, fh = 
   const white = lin('#fff4e2'); for (let i = 1; i < P.length; i++) k.tube([at(P[i - 1], ground - 0.84, 0.46), at(P[i], ground - 0.84, 0.46)], 0.05, white, 2.6); k.pool(0, 2.4, 1.6, white, 9, { w: 8, h: 4, radius: 12 }); for (const s of [-1, 1]) k.pool(s * (wing * 0.55 + R * 0.5), 2.4, -wing * 0.45, white, 7, { w: 6, h: 4, radius: 10 });
   const MOOD = [['#fff0d8', 0, 1.1], ['#ffb46a', 0, 0.95], ['#d8ecff', 0, 1.15], ['#ff7ab8', 3, 0.7], ['#ffe2b0', 0, 1.05], ['#8ad8ff', 3, 0.65], ['#fff6ea', 2, 0.9], ['#ff9a5a', 1, 0.8], ['#c8a0ff', 3, 0.6], ['#fff0d8', 0, 1.0], ['#e8fff0', 0, 1.0]], NEONS = ['#ff2a50', '#ffb030', '#30e0a0', '#48b8ff', '#ffffff'];
   for (let f = 0; f < floors; f++) {
-    const y = ground + f * fh, dark = gap && y + fh > gap[0] + 0.6 && y < gap[1] - 0.6; band(y + fh - 0.42, y + fh, 0.3, cream); lid(y + fh - 0.42, 0, 0.3, [0.2, 0.19, 0.18], true); lid(y + fh, 0, 0.3, cream);
+    yield; const y = ground + f * fh, dark = gap && y + fh > gap[0] + 0.6 && y < gap[1] - 0.6; band(y + fh - 0.42, y + fh, 0.3, cream); lid(y + fh - 0.42, 0, 0.3, [0.2, 0.19, 0.18], true); lid(y + fh, 0, 0.3, cream);
     if (dark) { band(y, y + fh - 0.42, 0, DARK, { wall: WALL.PANEL }); continue; } const [c, t, on] = MOOD[(f + seed) % MOOD.length]; glass(y + 0.06, fh - 0.5, lin(c), on, t, 0.05);
     const e = lin(f % 3 === 2 ? NEONS[(f + seed) % 5] : '#fff2e0'); if (!k.lo || f % 2) for (let i = 1; i < P.length; i++) k.tube([at(P[i - 1], y + fh - 0.45, 0.31), at(P[i], y + fh - 0.45, 0.31)], 0.04, e, 1.9); k.pool(0, y + 1.8, 0.8, lin(c), 1.4 * on, { w: 7, h: 2, radius: 5 });
     // names along the wings
@@ -43,7 +45,7 @@ export function glassCorner({ floors = 10, R = 7, wing = 15, ground = 5.2, fh = 
   // plain sides, the roof, and what stands on it
   const E = P[P.length - 1], A = P[0], D = E[1] - 14; k.quad([E[0], 0, E[1]], [E[0], 0, D], [E[0], H, D], [E[0], H, E[1]], cream, { wall: WALL.PANEL, div: 4 }); k.quad([A[0], 0, D], [A[0], 0, A[1]], [A[0], H, A[1]], [A[0], H, D], cream, { wall: WALL.PANEL, div: 4 }); k.quad([E[0], 0, D], [A[0], 0, D], [A[0], H, D], [E[0], H, D], cream, { wall: WALL.PANEL, div: 6 });
   for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; k.quad([a[0], H, a[1]], [b[0], H, b[1]], [b[0], H, D], [a[0], H, D], DARK); } band(H, H + 1, 0.05, cream); for (let i = 1; i < P.length; i++) k.tube([at(P[i - 1], H + 1.02, 0.08), at(P[i], H + 1.02, 0.08)], 0.06, lin('#ff3a5a'), 2.4);
-  return k.done({ size: { w: E[0] * 2, h: H, d: -D } });
+  yield; return yield* k.doneSteps({ size: { w: E[0] * 2, h: H, d: -D } });
 }
 
 /** A WALL FOR SCREENS: glass and dark panels, a lit cornice, blades at both ends. holes: [x0, y0, x1, y1] left plain */

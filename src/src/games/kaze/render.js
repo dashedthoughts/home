@@ -94,7 +94,7 @@ export class Renderer {
     if (this.portrait) { const to = v.H * (mode === 'title' ? 0.47 : 0.6); v.gy = mode === 'title' ? to : v.gy + (to - v.gy) * (1 - Math.exp(-dt * 2.4)); v.cy = v.gy - 100 * v.k; } // an upright title: the boat sits above the menu, not under it
     if (mode === 'title') { this.titleDrift += dt; tx = px - (this.portrait ? 0 : 150) + Math.sin(this.titleDrift * 0.08) * 40; zoom = 1; }
     else if (s.phase === 'standoff' && s.so && this.portrait) { const so = s.so; tx = (px + lerp(so.oppOX, so.oppX, this.alpha)) / 2; zoom = Math.min(1, v.W / (v.k * (Math.abs(so.oppX - px) + 230))); } // [inkfx] portrait: both men and the drop fit, with a margin
-    else if (s.phase === 'standoff' && s.so) { const so = s.so; tx = (px + lerp(so.oppOX, so.oppX, this.alpha)) / 2; zoom = so.st === 'hold' || so.st === 'strike' ? 1.36 + Math.min(0.08, so.t * 0.01) : so.st === 'ready' ? 1.26 : 1.12; }
+    else if (s.phase === 'standoff' && s.so) { const so = s.so; tx = (px + lerp(so.oppOX, so.oppX, this.alpha)) / 2; zoom = so.st === 'strike' || so.st === 'cut' ? 1.4 : so.st === 'hold' ? 1.04 + Math.min(0.1, so.t * 0.02) : so.st === 'ready' ? 0.92 : 0.86; } // the long lens: two small figures under one great shape, and it only comes in with the blade
     else if (s.phase === 'haiku') { tx = px + 210; zoom = 0.84; }
     else if (s.arena) {
       // frame the fight: centre on the duellists and ease in until they stand about a third of the screen tall

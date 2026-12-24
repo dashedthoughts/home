@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { main, map, paths, branches, sample, SCENE, TUNNELS, DISTRICTS } from '../../track/circuit.js';
 import { box, mat, beam, quad, rgb } from '../batch.js';
 import { onSideRoad } from '../kit.js';
-import { makeSigns } from './kit/gantry.js';
+import { signsSteps } from './kit/gantry.js';
 import { Lamps } from './kit/marks-lib.js';
 
 const STEEL = [0.115, 0.125, 0.125], CONC0 = [0.085, 0.086, 0.092], GREY = [0.075, 0.08, 0.085], YEL = [0.42, 0.3, 0.02], BLK = [0.018, 0.018, 0.02];
@@ -98,5 +98,5 @@ function* signs({ hang, q }) {
   const km = (from, to, route, k0) => { let n = 0; for (let s = from; s < to; s += 100) post(s, -1, { kind: 'km', route, text: (k0 + n++ / 10).toFixed(1) }, 1.0); };
   km(at.offices.s0 + 60, at.towerout.s1, 'C1', 2.1); km(at.bridge.s0 + 40, at.bridge.s1 - 40, 'B', 21.0); km(at.wangan.s0 + 30, at.link.s0, 'B', 22.4);
   yield;
-  for (const k in lists) { const L = lists[k]; if (!L.length) continue; const c = [0, 0]; for (const g of L) { c[0] += g.at[0] / L.length; c[1] += g.at[2] / L.length; } const R = Math.max(...L.map((g) => Math.hypot(g.at[0] - c[0], g.at[2] - c[1]))); const all = makeSigns({ list: L, quality: q === 'high' ? 'mid' : 'low', light: 1.5 }), due = (e) => { let d = 1e9; for (const g of L) d = Math.min(d, soon(g.at[0], g.at[2], 12, e)); return d; }; all.group.traverse((m) => { m.userData.due = due; }); /* wanted when the nearest of them is, not when the middle of the town is (warm.js) */ hang(all, { at: c, r: R, far: 330 }); }
+  for (const k in lists) { const L = lists[k]; if (!L.length) continue; const c = [0, 0]; for (const g of L) { c[0] += g.at[0] / L.length; c[1] += g.at[2] / L.length; } const R = Math.max(...L.map((g) => Math.hypot(g.at[0] - c[0], g.at[2] - c[1]))); const all = yield* signsSteps({ list: L, quality: q === 'high' ? 'mid' : 'low', light: 1.5 }), due = (e) => { let d = 1e9; for (const g of L) d = Math.min(d, soon(g.at[0], g.at[2], 12, e)); return d; }; all.group.traverse((m) => { m.userData.due = due; }); /* wanted when the nearest of them is, not when the middle of the town is (warm.js) */ hang(all, { at: c, r: R, far: 330 }); }
 }

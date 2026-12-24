@@ -22,15 +22,15 @@ export function* buildPass({ G, atlas, add, addStatic, lite = false, phone = fal
   const land = yield* makeLand(), [x0, z0, x1, z1] = land.box, ticks = [], lights = [], air = new Air([-900, -560, 1300, 2160], 10); yield; void x0; void z0; void x1; void z1;
   const clear = (x, z, r) => houses().some((h) => { const dx = x - h.o.x, dz = z - h.o.z, a = dx * Math.sin(h.o.h) - dz * Math.cos(h.o.h), u = (dx * Math.cos(h.o.h) + dz * Math.sin(h.o.h)) * h.side; return Math.abs(a) < 9 + r && u > h.w - 0.5 && u < h.door + PLAN.deep + 1; }) || (SCENE.pads || []).some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2);
   const ctx = { G, atlas, add, addStatic: (m) => { m.userData.hill = true; return addStatic(m); }, land, ticks, lights, air, lite, phone, clear };
-  add(buildRange(RANGES.pass)); buildFarCity(ctx); yield;
+  add(buildRange(RANGES.pass)); yield; yield* buildFarCity(ctx); yield;
   yield* buildGround(ctx);
   add(lakeMesh(SCENE.dam.water, U, COMMON, LAKE, lamps().filter((l) => l.s > SCENE.dam.from && l.s < SCENE.dam.to)), { mirror: false }); yield;
   yield* buildWorks(ctx);
   yield* buildTrees(ctx);
-  buildMist(ctx);
-  const at = map.at; let show = null;
+  buildMist(ctx); yield;
+  const at = map.at, sky = yield* air.baking(); let show = null; yield;
   return {
-    lights, ground: land.at, air: air.bake(), yard: true,
+    lights, ground: land.at, air: sky, yard: true,
     *done(P) { if (paths.some((p) => p.tube)) show = yield* hideTubes(P); },
     tick(dt, clock, state, calm = false, camera, reach = 1400) { show?.(state); for (const f of ticks) f(dt, clock, state, calm, camera, reach); },
     /** the Outrun sun comes up over the city: ahead of you from the lay-by, and at the end of the dam */
