@@ -540,7 +540,7 @@ export function createSim(opts = {}) {
     S.x = S.roam ? (S.pi ? 0 : -P.bl * 0.5) : clamp(S.x, -P.bl + 2.2, P.br - 2.2); if (S.pi) gapBy(); else if (!held) clearWay(); S.wrong = S.stuck = 0; if (!held) S.safe = 1.5; lose(); emit({ type: 'recover' });
   }
   /** a sensible speed for this bit of road */
-  const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.86, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit
+  const cruise = () => (S.pi ? (ways[S.pi - 1].link ? 44 : 22) : Math.min(lineSpeed(profile(S.car), S.d + S.B.V * 0.35) * 0.8, P.bl < 5.5 ? Math.sqrt((S.car.grip * 0.82) / Math.max(1e-4, Math.abs(P.k))) : 99)); // no wide line to take on a mountain road, so the bend itself is the limit
   /** free drive: the middle of the lane you are nearest to, or where you are if you are heading for a way off */
   const lane = () => { const b = S.x < 0 ? P.bl : P.br, f = S.x / b, F = S.fork, mid = F ? F.side * (b + 0.6) : 99; if (F && F.dist < 90 && Math.abs(S.x - mid) < 2.4) return mid + (S.x > mid ? 2.4 : -2.4); /* never straight at the post of a split */ return Math.abs(f) > 1 ? S.x : Math.sign(f || -1) * (Math.abs(f) > 0.5 ? 0.75 : 0.25) * b; };
   /** where a careful pair of hands would hold the wheel now: along the lane, and into a slide */
