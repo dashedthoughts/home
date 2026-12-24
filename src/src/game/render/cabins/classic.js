@@ -87,7 +87,7 @@ const paint = {
     T('NITROUS', 18, 84, 22, d.nosOn ? '#fff' : '#8fd8ff', 'left', 600); bar(18, 102, 156, 24, d.nos, d.nosOn ? '#fff' : '#37b6ff', 10); T('TYRES', 18, 156, 22, '#8e98b0', 'left', 600); bar(18, 174, 156, 14, d.tyre, d.tyre > 0.85 ? '#ff4a48' : d.tyre < 0.3 ? '#6fb6ff' : '#a6f08a', 10);
   },
   box({ g, T, arc, needle, gauge, bar, hot: shiftCol }, d) { // two honest dials and a warning lamp
-    g.fillStyle = '#08080a'; g.fillRect(0, 0, SPLIT, CH); const ink = '#ffb25a', hot = shiftCol(d); gauge(186, 134, 116, d.rpm * 0.93, 9, 0.84, ink, 1, '#ff5a1f'); gauge(456, 134, 116, d.speed / (d.unit === 'mph' ? 200 : 320), 8, 1, ink, d.unit === 'mph' ? 25 : 40, '#ff5a1f'); T('x1000', 186, 204, 17, ink, 'center', 600); T(d.unit, 456, 204, 18, ink, 'center', 600);
+    g.fillStyle = '#08080a'; g.fillRect(0, 0, SPLIT, CH); const ink = '#ffb25a', hot = shiftCol(d); gauge(186, 134, 116, d.rpm * 0.93, 9, 0.84, ink, 1, '#ff5a1f'); gauge(456, 134, 116, d.speed / (d.unit === 'mph' ? 275 : 440), 11, 1, ink, d.unit === 'mph' ? 25 : 40, '#ff5a1f'); T('x1000', 186, 204, 17, ink, 'center', 600); T(d.unit, 456, 204, 18, ink, 'center', 600);
     g.fillStyle = '#1d1206'; g.fillRect(292, 60, 58, 74); T(String(d.gear), 321, 100, 70, hot || '#ffcf8a'); g.fillStyle = hot || '#2a0d0a'; g.beginPath(); g.arc(321, 26, 14, 0, 7); g.fill(); g.fillStyle = '#1d1206'; g.fillRect(416, 158, 80, 26); T(String(d.speed), 456, 172, 28, '#ffcf8a');
     T('NOS', 321, 164, 20, ink, 'center', 600); for (let i = 0; i < 8; i++) { g.fillStyle = i / 8 < d.nos ? (d.nosOn ? '#fff' : '#5fc4ff') : '#1c1c20'; g.fillRect(299, 236 - i * 8, 44, 6); }
   },
