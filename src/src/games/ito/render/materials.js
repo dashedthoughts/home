@@ -18,7 +18,7 @@ export const shared = {
   uFlicker: { value: 1 }, // 0 when reduced motion
   uCamPos: V3(),
   uBolt: { value: new THREE.Vector4(1, 0, 0, 0) }, // lightning: where it stands (x, z), how bright, how much of the fork is still there
-  uNz: { value: null }, uCl: { value: null }, uShT: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
+  uNz: { value: null }, uCl: { value: null }, uClIn: { value: 0 }, uShT: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
 };
 // the painted textures, made once for each engine and let go with it
 export function paintTextures(lean, phone) {
@@ -340,16 +340,17 @@ export function bakeClouds(renderer, lean) {
       gl_FragColor = vec4(clamp((s1 - 0.25) * 1.9, 0.0, 1.0), smoothstep(0.1, 0.34, b), edge, clamp((s1 - s2) * 5.0 + 0.45, 0.0, 1.0)); }` });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   // first a small one at once, then the fine one a strip a frame: the opening never waits for the sky
-  const few = new THREE.WebGLRenderTarget(512, 128, { depthBuffer: false, wrapS: THREE.RepeatWrapping }), N = lean ? 8 : 16; let step = -20; shared.uCl.value = few.texture;
+  const few = new THREE.WebGLRenderTarget(512, 128, { depthBuffer: false, wrapS: THREE.RepeatWrapping }), N = lean ? 8 : 16, blank = new THREE.DataTexture(new Uint8Array([0, 0, 128, 115]), 1, 1); let step = -40; blank.needsUpdate = true; shared.uCl.value = blank; shared.uClIn.value = 0;
   const paint = (t) => { const w = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.render(sc, cam); renderer.setRenderTarget(w); };
   return {
     job: [sc, cam, rt],
     draw() {
-      if (step >= N) return; if (step < 0) { if (step === -20) paint(few); step++; return; }
+      if (step > -20) shared.uClIn.value = Math.min(1, shared.uClIn.value + 0.03); // a clear sky first, then they drift in
+      if (step >= N) return; if (step < 0) { if (++step === -20) { paint(few); shared.uCl.value = few.texture; } return; }
       const h = rt.height / N; rt.scissorTest = true; rt.scissor.set(0, step * h, rt.width, h); rt.texture.generateMipmaps = step === N - 1; paint(rt);
       if (++step === N) { shared.uCl.value = rt.texture; few.dispose(); }
     },
-    dispose() { rt.dispose(); few.dispose(); mat.dispose(); q.geometry.dispose(); if (shared.uCl.value === rt.texture || shared.uCl.value === few.texture) shared.uCl.value = null; },
+    dispose() { rt.dispose(); few.dispose(); blank.dispose(); mat.dispose(); q.geometry.dispose(); if ([rt.texture, few.texture, blank].includes(shared.uCl.value)) shared.uCl.value = null; },
   };
 }
 export function skyMaterial() {
@@ -359,7 +360,7 @@ export function skyMaterial() {
     vertexShader: /* glsl */ `varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
-      uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlowC; uniform sampler2D uCl;
+      uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlowC; uniform sampler2D uCl; uniform float uClIn;
       uniform vec3 uDisc; uniform float uDiscR; uniform float uStars; uniform float uCloud;
       varying vec3 vD;
       vec3 skyCol(vec3 d) {
@@ -382,7 +383,7 @@ export function skyMaterial() {
         c = mix(c, mix(uDisc, vec3(1.0, 0.97, 0.9), 0.45), show * (1.0 - smoothstep(rr * 0.96, rr * 1.02, r)));
         // clouds: high streaks, then the banks along the edge; dark bodies, burning undersides
         vec2 cu = vec2(az / 6.28318 + 0.5 + uTime * 0.00012, sqrt(clamp(h, 0.0, 0.98)));
-        vec4 k = textureGrad(uCl, cu, vec2(length(dFdx(d)) / 6.28318, 0.0), vec2(0.0, length(dFdy(d)) * 0.6 / max(cu.y, 0.2)));
+        vec4 k = textureGrad(uCl, cu, vec2(length(dFdx(d)) / 6.28318, 0.0), vec2(0.0, length(dFdy(d)) * 0.6 / max(cu.y, 0.2))); k.rg *= uClIn;
         float up = step(0.0, h), hi = smoothstep(1.0 - uCloud * 0.85, 1.32 - uCloud * 0.7, k.r) * smoothstep(0.03, 0.2, h);
         vec3 fire = mix(mix(uHor, uGlowC, 0.35 + 0.65 * to * to), vec3(1.0, 0.9, 0.7), 0.12 * to), body = mix(mix(uMid, uZen, 0.3), uHor, 0.16 + 0.2 * to);
         float under = smoothstep(0.42, 0.72, k.a) * smoothstep(0.75, 0.15, h);
