@@ -65,5 +65,3 @@ export function loop(pts, k = 6, round = 0) {
   const n = pts.length, out = []; for (let i = 0; i < n; i++) { const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n], a = p1[2] ? p1 : p0, b = p2[2] ? p2 : p3;
     for (let q = 0; q < k; q++) { const t = q / k, f = (d) => { const m1 = p1[2] ? (p2[d] - p1[d]) : (p2[d] - a[d]) / 2, m2 = p2[2] ? (p2[d] - p1[d]) : (b[d] - p1[d]) / 2, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p1[d] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[d] + (t3 - t2) * m2; }; out.push([f(0), f(1)]); } } return outline(out, round);
 }
-/** points on a smooth line through the given ones */
-export function smooth(pts, k = 5) { const n = pts.length, out = []; for (let i = 0; i < n - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)]; for (let q = 0; q < k; q++) { const t = q / k, t2 = t * t, t3 = t2 * t; out.push(p1.map((_, d) => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * t3))); } } out.push(pts[n - 1]); return out; }
