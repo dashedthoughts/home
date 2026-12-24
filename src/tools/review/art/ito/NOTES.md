@@ -1,3 +1,5 @@
+READY c08638f fifth step: movement (movement.webp: a swing, a wall run, a landing, 12 pictures a second)
+
 READY 94656be fourth step: the courier's face and hair, the title camera closer (head-1to1.webp: 1280x720 left, 390x844 right)
 
 READY 99c3a3a third step, use this one: same pictures, lighter frames (holds the first and second step too)
@@ -7,6 +9,13 @@ READY a4c8306 second step: cats, carp and drone redrawn, billboards quieter (on 
 READY 50b2583 the whole game in the new look: title, all eight deliveries, free roam, the ending, the morning at the stall, phone upright and on its side
 
 # ITO: notes from the art worker (newest on top)
+
+## Fifth step, 25 December: movement
+
+- The swing follows the angle on the thread, not the speed, so it no longer freezes on the way down and at the top. Six keys: catch, fall, hips through, squeeze, kick out, hang.
+- The wall run takes longer, slower strides. Before, the steps came faster than the joints could follow and the legs only shuffled.
+- The scarf answers later and slides down the side away from the thread. Of nine stills in the first delivery, two still have it over the back.
+- The landing was already right and is unchanged.
 
 ## Fourth step, 25 December: the face
 
