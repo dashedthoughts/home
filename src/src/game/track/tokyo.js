@@ -15,7 +15,7 @@
 //   PORT TUNNEL  thirteen metres under the harbour mouth, up under the ring you were on, and the Tower is dead ahead again
 //
 // Everything a builder needs to dress it hangs off SCENE at the bottom: world positions in metres, headings as in build.js.
-import { S, C, RAD, sample, inPoly } from './build.js';
+import { S, C, RAD, sample, inPoly, squares } from './build.js';
 
 // lamp, wall, env, gap, slow: see kitebay.js. open = a square, no walls near and no lane paint
 const DISTRICTS = {
@@ -154,7 +154,7 @@ export default {
       out: { s: at.offices.s0 + 37, w: 5.5, bend: -70, deep: -24, pieces: [S(26), C(46, -65), S(90, { y: STREET })] },
       in: { s: at.offices.s1 - 13, w: 5.5, bend: 70, deep: -14, pieces: [S(26), C(46, 65), S(90, { y: STREET })] } },
   ],
-  data(M) {
+  *data(M) {
     const { main, at, LAP_LENGTH: L, paths, branches, links } = M, R1 = (v) => Math.round(v * 10) / 10;
     /** a spot on the road: x metres right of the centre line at s */
     const P = (s, x = 0, path = main) => { const o = sample(path, s, {}); return { s, x: R1(o.x + Math.cos(o.h) * x), y: R1(o.y - Math.sin(o.cam) * x), z: R1(o.z + Math.sin(o.h) * x), h: o.h, wl: o.wl, wr: o.wr }; };
@@ -182,7 +182,7 @@ export default {
     const PORT = [[-6000, 1060], ...SHORE.slice(6).reverse(), [-190, 170], [-6000, 170]];   // the container yard over the tunnel
     const LOOKOUT = { x: R1(-141 + ox), z: R1(-117 + oz), y: STREET, h: 55 * RAD, stand: [-15, -4] }; // at the sea wall, outside the ring: the bridge and the Tower fill the picture behind a parked car
 
-    const SCENE = scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz });
+    const SCENE = yield* scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz });
     const SQUARE = Array.from({ length: 16 }, (_, i) => [SCENE.crossing.x + Math.cos(i * Math.PI / 8) * 92, SCENE.crossing.z + Math.sin(i * Math.PI / 8) * 92]);
     return {
       TUNNELS, waterPoly, ISLANDS, LOOKOUT, SCENE,
@@ -263,7 +263,7 @@ export default {
 //   furukawa   { from, to }  the stretch of the ring that stands in its canal
 //   water      { y }   island { poly }   tunnel { mouths [{ s, x, y, z, h, in }] }   wangan { from, to }
 const BAR = 0.45, R2 = (v) => Math.round(v * 100) / 100;
-function scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz }) {
+function* scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz }) {
   const { main, at, paths } = M, q = at.scramble, mid = P((q.s0 + q.s1) / 2);
   const cx = Math.round(mid.x + 5), cz = Math.round(mid.z - 5), y = STREET;
   const arm = (id, deg, half, len, drive, d) => { const h = deg * RAD; return { id, h, x: Math.round(cx + Math.sin(h) * d), z: Math.round(cz - Math.cos(h) * d), half, len, drive }; };
@@ -279,17 +279,18 @@ function scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz }) {
   const roads = []; for (const p of paths) for (let i = 0; i <= p.n; i += 2) if (Math.hypot(p.X[i] - ox, p.Z[i] - oz) < 420) roads.push([p.X[i], p.Z[i], (Math.max(p.WL[i], p.WR[i]) + 4.6) ** 2]);
   const coil = (p) => { const o = P((p.sa + p.sb) / 2, Math.sign(p.deg) * p.R); return { x: Math.round(o.x), z: Math.round(o.z), r: p.R, y0: P(p.s0).y, y1: P(p.s1).y }; };
   const spirals = [coil(at.spiral), coil(at.spiralup)], shops = { x: ox - 90, z: oz - 2, h: 90 * RAD, w: 46, d: 12 };
-  const near = (x, z) => { for (const [a, b, r] of roads) if ((a - x) ** 2 + (b - z) ** 2 < r) return true; return Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 31 || Math.hypot(x - spirals[1].x, z - spirals[1].z) < spirals[1].r + 9 || (Math.abs(x - shops.x) < shops.d / 2 + 8 && Math.abs(z - shops.z) < shops.w / 2 + 3); };
+  const kerbs = squares(Math.sqrt(Math.max(...roads.map((q) => q[2])))); roads.forEach(([a, b], i) => kerbs.put(a, b, i));
+  const near = (x, z) => { if (kerbs.near(x, z, (i) => (roads[i][0] - x) ** 2 + (roads[i][1] - z) ** 2 < roads[i][2])) return true; return Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 31 || Math.hypot(x - spirals[1].x, z - spirals[1].z) < spirals[1].r + 9 || (Math.abs(x - shops.x) < shops.d / 2 + 8 && Math.abs(z - shops.z) < shops.w / 2 + 3); };
   const row = P((at.lotrow.s0 + at.lotrow.s1) / 2), rc = Math.cos(row.h), rs = Math.sin(row.h), spot = (u, v) => [R2(ox + rc * u + rs * v), R2(oz + rs * u - rc * v)]; // u across the rows, v along them
   const bays = [], lamps = [];
   for (let k = -12; k <= 12; k++) for (const e of [-1, 1]) {
     const u = k * 21.5 + 4 + e * 2.65; let run = []; const keep = () => { if (run.length > 4) bays.push(...run); run = []; };   // three spaces on their own are not a car park
     for (let v = -370; v < 170; v += 2.75) { const [x, z] = spot(u, v), n = [spot(u - 6, v), spot(u + 6, v), spot(u - 2.6, v), spot(u + 2.6, v)]; if (inPoly(ISLANDS[0], ...n[0]) && inPoly(ISLANDS[0], ...n[1]) && !near(...n[2]) && !near(...n[3])) run.push({ x, z, h: row.h - (e * Math.PI) / 2, w: 2.75, l: 5.2 }); else keep(); }
     keep();
-    if (e > 0) for (let v = -352; v < 160; v += 44) { const [x, z] = spot(k * 21.5 + 4, v); if (inPoly(ISLANDS[0], x, z) && !near(x, z)) lamps.push({ x, z, high: 11 }); }
+    yield; if (e > 0) for (let v = -352; v < 160; v += 44) { const [x, z] = spot(k * 21.5 + 4, v); if (inPoly(ISLANDS[0], x, z) && !near(x, z)) lamps.push({ x, z, high: 11 }); }
   }
 
-  const B = at.bridge, span = 330, t0 = (B.s0 + B.s1) / 2 - span / 2 + 4;
+  yield; const B = at.bridge, span = 330, t0 = (B.s0 + B.s1) / 2 - span / 2 + 4;
   const post = (s) => { const o = P(s); return { s, x: o.x, y: o.y, z: o.z, h: o.h, half: o.wl }; };
   // the loop line: up from the south under the ring road, past the square on its east side, over Omotesando and over the way into Shinjuku
   const train = { path: [[-1500, 420], [-700, 320], [-380, 262], [-150, 236], [100, 246], [270, 262], [400, 264], [480, 252], [528, 212], [544, 150], [541, 60], [537, -60], [534, -160], [526, -262], [506, -370], [474, -480], [436, -610], [396, -760], [350, -1000], [300, -1500]], y: 7.6, half: 5, over: [] };
@@ -297,9 +298,9 @@ function scene({ M, P, TUNNELS, LOOKOUT, ISLANDS, DECKED, ox, oz }) {
     const dx = bx - ax, dz = bz - az, side = (i) => (path.X[i] - ax) * dz - (path.Z[i] - az) * dx, on = (i) => { const t = ((path.X[i] - ax) * dx + (path.Z[i] - az) * dz) / (dx * dx + dz * dz); return t >= 0 && t < 1; };
     for (let i = 1; i <= path.n; i++) if (side(i - 1) * side(i) <= 0 && on(i) && path.Y[i] < 5 && path.Y[i] > -3) { const o = P(i * path.ds, 0, path); train.over.push({ p, s: o.s, x: o.x, z: o.z, h: Math.atan2(dx, -dz), half: Math.max(o.wl, o.wr) }); }
   };
-  train.path.slice(1).forEach((b, k) => paths.slice(0, M.branches.length + 1).forEach((path, p) => across(p, path, train.path[k], b)));
+  for (let k = 0; k < train.path.length - 1; k++) { paths.slice(0, M.branches.length + 1).forEach((path, p) => across(p, path, train.path[k], train.path[k + 1])); if (k % 4 === 3) yield; }
   train.over.sort((a, b) => a.p - b.p || a.s - b.s);
-  const rail = train.over[0], gate = P(at.gate.s0 + 62);
+  yield; const rail = train.over[0], gate = P(at.gate.s0 + 62);
   // the gate over the way into Shinjuku: where a side road runs along the street it spans that too, so no foot stands in either
   { const c = Math.cos(gate.h), n = Math.sin(gate.h); let L = gate.wl; for (const b of M.branches) for (let i = 0; i <= b.path.n; i++) { const dx = b.path.X[i] - gate.x, dz = b.path.Z[i] - gate.z, u = dx * c + dz * n; if (Math.abs(dx * n - dz * c) < 1.5 && u < 0 && u > -gate.wl - 12) L = Math.max(L, b.path.WL[i] - u); } gate.half = (L + gate.wr) / 2 + 1.4; gate.off = (gate.wr - L) / 2; }
 
