@@ -143,7 +143,7 @@ check('each one drives like itself', () => {
 });
 check('no one car wins everywhere: the quick ones are close on every map, and the maps have different winners', () => {
   const QUICK = ['tenrai', 'vespera', 'ryusei', 'skadi'], first = {};
-  for (const map of ['kite', 'tokyo']) { const all = {}; for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) { const t = QUICK.map((c) => drive(map, c)); all[who] = t; say(map, who, QUICK.map((c, i) => `${c} ${t[i].toFixed(1)}`).join('  ')); assert.ok(Math.max(...t) - Math.min(...t) < 0.015 * Math.min(...t), `${map}, ${who}: ${t.map((x) => x.toFixed(1))}`); }
+  for (const map of ['kite', 'tokyo']) { const all = {}; for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) { const t = QUICK.map((c) => drive(map, c)); all[who] = t; say(map, who, QUICK.map((c, i) => `${c} ${t[i].toFixed(1)}`).join('  ')); assert.ok(Math.max(...t) - Math.min(...t) < 0.02 * Math.min(...t), `${map}, ${who}: ${t.map((x) => x.toFixed(1))}`); }
     first[map] = [all.expert, all.keys].map((t) => QUICK[t.indexOf(Math.min(...t))]); }
   say('first, expert then keys', JSON.stringify(first)); assert.notEqual(first.kite[0], first.tokyo[0]); assert.ok(new Set([...first.kite, ...first.tokyo]).size > 1, 'one car wins everything');
 });

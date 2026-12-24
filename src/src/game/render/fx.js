@@ -31,18 +31,18 @@ export function createSmoke(n) {
     uniforms: { ...U, uThin: thin }, transparent: true, depthWrite: false,
     vertexShader: `attribute vec4 aP; attribute vec4 aA; attribute vec4 aT; varying vec2 vUv; varying vec4 vA; varying vec3 vT; void main(){ vUv = uv; vA = aA; vT = vec3(aT.w, 0., 0.);
       if (aT.w > .5) { float a = aT.x, b = aT.y, e = aT.z; vec3 X = vec3(cos(a) * cos(b), sin(b), sin(a) * cos(b)), Z = normalize(vec3(-sin(a), 0., cos(a))); vec3 Y = Z * cos(e) + cross(Z, X) * sin(e), N = normalize(cross(X, Y)), w = aP.xyz + (X * position.x + Y * position.y * (aT.w > 1.5 ? .8 : .55)) * aP.w; vec3 e3 = normalize(cameraPosition - w); vT.y = abs(dot(N, vec3(.36, .8, .48))); vT.z = pow(abs(dot(N, normalize(e3 + vec3(.3, .9, .3)))), 26.); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); if (aA.a <= 0.) gl_Position = vec4(2., 2., 2., 1.); return; }
-      float vR = aP.x * 3.1; float c = cos(vR), s = sin(vR); vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xy += mat2(c, s, -s, c) * position.xy * aP.w; gl_Position = projectionMatrix * mv; float ln = length(mv.xyz); vec4 nq = projectionMatrix * vec4(mv.xyz * (1. - min(aP.w * 1.2, ln * .6) / ln), 1.); gl_Position.z = nq.z / nq.w * gl_Position.w; if (aA.a <= 0.) gl_Position = vec4(2., 2., 2., 1.); }`,
+      vT.yz = aT.xy * 4.3; float vR = aT.z; float c = cos(vR), s = sin(vR); vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xy += mat2(c, s, -s, c) * position.xy * aP.w; gl_Position = projectionMatrix * mv; float ln = length(mv.xyz); vec4 nq = projectionMatrix * vec4(mv.xyz * (1. - min(aP.w * 1.2, ln * .6) / ln), 1.); gl_Position.z = nq.z / nq.w * gl_Position.w; if (aA.a <= 0.) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: `uniform float uThin; varying vec2 vUv; varying vec4 vA; varying vec3 vT; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main(){ if (vT.x > .5) { vec2 q = vUv - .5; float k = fract(vT.x * 7.31); if (dot(q, vec2(.8, .6 - k)) > .3 || dot(q, vec2(-.9, .5 * k + .2)) > .34 || dot(q, vec2(k - .3, -1.)) > .36 - .2 * k) discard; // a torn corner, not a card
         gl_FragColor = vT.x > 1.5 ? vec4(vA.rgb * (.12 + .3 * vT.y) + vec3(.9, 1., 1.05) * vT.z * 1.6, vA.a * (.35 + .65 * vT.z)) : vec4(vA.rgb * (.1 + .75 * vT.y) + vT.z * .5, vA.a); return; }
-      float d = length(vUv - .5) * 2.; float a = smoothstep(1., .1, d) * (.45 + .75 * vn(vUv * 4.)); gl_FragColor = vec4(vA.rgb, a * vA.a * uThin); }`,
+      float d = length(vUv - .5) * 2., n = vn(vUv * 3.2 + vT.yz) * .62 + vn(vUv * 7.9 - vT.zy) * .38, a = smoothstep(1., .0, d + (n - .5) * .75) * smoothstep(1., .72, d); gl_FragColor = vec4(vA.rgb * (.8 + .4 * n), a * a * (3. - 2. * a) * vA.a * uThin * 1.25); }`,
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 7;
   const p = Array.from({ length: n }, () => ({ t: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 1, a: 0, r: 0, gg: 0, b: 0, k: 0, u: 0, v: 0, w: 0, wu: 0, wv: 0, ww: 0, f: 0, fx: 0, fz: 0, gx: 0, gz: 0 })); let k = 0;
   return {
     mesh, thin, // thin: how much of it this picture shows
     carry(f) { p.forEach(f); }, // to another map (world.js, prepare)
-    emit(x, y, z, vx, vy, vz, size, grow, a, life, r, g, b) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; o.s = size; o.g = grow; o.a = a; o.r = r; o.gg = g; o.b = b; o.k = 0; },
+    emit(x, y, z, vx, vy, vz, size, grow, a, life, r, g, b) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; o.s = size; o.g = grow; o.a = a; o.r = r; o.gg = g; o.b = b; o.k = 0; o.u = Math.random() * 9; o.v = Math.random() * 9; o.w = Math.random() * 6; o.ww = (Math.random() - 0.5) * 0.9; },
     /** a torn piece of panel (kind 1) or a splinter of glass (kind 2): it tumbles, bounces, skids a little and lies there for a while. Same pool, same draw as the smoke */
     shard(kind, x, y, z, vx, vy, vz, size, life, r, g, b) { this.emit(x, y, z, vx, vy, vz, size, 0, 1, life, r, g, b); const o = p[k], q = () => Math.random() - 0.5; drop(o); o.k = kind + Math.random() * 0.45; o.u = q() * 6; o.v = q() * 3; o.w = q() * 6; o.wu = q() * 16; o.wv = q() * 22; o.ww = q() * 22; },
     update(dt) {
@@ -51,26 +51,33 @@ export function createSmoke(n) {
         if (o.k) { const G = floorOf(o) + 0.025; o.vy -= 9.8 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.u += o.wu * dt; o.v += o.wv * dt; o.w += o.ww * dt;
           if (o.y < G) { o.y = G; const up = o.vy < -1.2; o.vy *= up ? -0.32 : 0; const f = up ? 0.72 : Math.exp(-dt * 5); o.vx *= f; o.vz *= f; o.wu *= f; o.wv *= up ? -0.5 : 0; o.ww *= up ? 0.5 : 0; if (!up) { const q = Math.exp(-dt * 18); o.v *= q; o.w = Math.round(o.w / PI) * PI + (o.w - Math.round(o.w / PI) * PI) * q; } }
           P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = Math.min(1, (o.life - o.t) * 2); continue; }
-        const f = Math.exp(-dt * 1.6); o.vx *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const u = Math.min(1, o.t / o.life); P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s + o.g * Math.sqrt(u); A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = o.a * Math.min(1, u * 10) * (1 - u) ** 1.3; }
+        o.w += o.ww * dt; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; const f = Math.exp(-dt * 1.6); o.vx *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const u = Math.min(1, o.t / o.life); P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s + o.g * Math.sqrt(u); A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = o.a * Math.min(1, u * 10) * (1 - u) ** 1.3; }
       mesh.visible = live; pa.needsUpdate = true; aa.needsUpdate = true; wa.needsUpdate = true;
     },
     clear() { for (const o of p) o.t = o.life; },
   };
 }
 
+/** sparks: each a streak with some width to it, white hot in front and red behind, all of them one draw */
 export function createSparks(n) {
-  const geo = new THREE.BufferGeometry(), P = new Float32Array(n * 6), K = new Float32Array(n * 6);
-  geo.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.BufferAttribute(K, 3).setUsage(THREE.DynamicDrawUsage));
-  const mesh = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); mesh.frustumCulled = false; mesh.renderOrder = 9;
+  const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0), P = new Float32Array(n * 4), T = new Float32Array(n * 3);
+  geo.index = q.index; geo.setAttribute('position', q.attributes.position); const pa = new THREE.InstancedBufferAttribute(P, 4).setUsage(THREE.DynamicDrawUsage), ta = new THREE.InstancedBufferAttribute(T, 3).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', pa); geo.setAttribute('aT', ta); geo.instanceCount = 0;
+  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    vertexShader: `attribute vec4 aP; attribute vec3 aT; varying vec2 vUv; varying float vH; void main(){ vUv = vec2(position.x, position.y * 2.); vH = aP.w; mat4 M = projectionMatrix * viewMatrix; vec4 a = M * vec4(aT, 1.), b = M * vec4(aP.xyz, 1.); if (a.w < .15 || b.w < .15) { gl_Position = vec4(2., 2., 2., 1.); return; }
+      float asp = projectionMatrix[1][1] / projectionMatrix[0][0]; vec2 d = (b.xy / b.w - a.xy / a.w) * vec2(asp, 1.); float l = length(d); d = l > 1e-5 ? d / l : vec2(1., 0.); vec4 c = mix(a, b, position.x); float w = max(.0024, .02 * projectionMatrix[1][1] / c.w) * (.35 + .65 * position.x);
+      c.xy += (vec2(-d.y, d.x) * position.y * w * 2. + d * (position.x - .5) * w) / vec2(asp, 1.) * c.w; gl_Position = c; }`,
+    fragmentShader: 'varying vec2 vUv; varying float vH; void main(){ float c = 1. - vUv.y * vUv.y, u = vUv.x; vec3 k = mix(vec3(1., .16, .02), mix(vec3(1., .5, .12), vec3(1., .86, .6), smoothstep(.55, 1., u * vH)), smoothstep(0., .6, u * vH)); gl_FragColor = vec4(k * (c * c * u * vH * 5.), 1.); }' }));
+  mesh.frustumCulled = false; mesh.renderOrder = 9;
   const p = Array.from({ length: n }, () => ({ t: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, f: 0, fx: 0, fz: 0, gx: 0, gz: 0 })); let k = 0;
   return {
     mesh,
     carry(f) { p.forEach(f); },
-    emit(x, y, z, vx, vy, vz, life, floor) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; drop(o); if (floor != null) o.f = floor; },
+    emit(x, y, z, vx, vy, vz, life, floor) { const o = p[k = (k + 1) % n]; o.t = 0; o.life = life; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; drop(o); if (floor != null) { o.f = floor; o.gx = o.gz = 0; } },
     update(dt) {
-      let live = false;
-      for (let i = 0; i < n; i++) { const o = p[i], j = i * 6; if (o.t >= o.life) { for (let q = 0; q < 6; q++) K[j + q] = 0; continue; } live = true; o.t += dt; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const G = floorOf(o); if (o.y < G) { o.y = G; o.vy *= -0.4; } const a = 3 * (1 - o.t / o.life); P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = o.x - o.vx * 0.022; P[j + 4] = o.y - o.vy * 0.022; P[j + 5] = o.z - o.vz * 0.022; K[j] = a; K[j + 1] = a * 0.62; K[j + 2] = a * 0.24; K[j + 3] = a * 0.4; K[j + 4] = a * 0.12; K[j + 5] = 0; }
-      mesh.visible = live; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      let m = 0;
+      for (let i = 0; i < n; i++) { const o = p[i]; if (o.t >= o.life) continue; o.t += dt; if (o.t >= o.life) continue; const a = Math.exp(-dt * 0.9); o.vx *= a; o.vz *= a; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const G = floorOf(o); if (o.y < G) { o.y = G; o.vy *= -0.4; o.vx *= 0.85; o.vz *= 0.85; }
+        const b = Math.min(0.03, o.t + 0.008), j = m * 4, q = m * 3; P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = 1 - o.t / o.life; T[q] = o.x - o.vx * b; T[q + 1] = o.y - o.vy * b; T[q + 2] = o.z - o.vz * b; m++; }
+      mesh.visible = m > 0; geo.instanceCount = m; pa.needsUpdate = true; ta.needsUpdate = true;
     },
   };
 }

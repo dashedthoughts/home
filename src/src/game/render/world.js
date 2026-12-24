@@ -286,7 +286,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     for (let k = 0; k < 4; k++) { const front = k > 1, slide = grid ? (front ? 0 : rev) : front ? B.rubF : B.rubR, hub = me.wheels[me.bike ? (front ? 0 : RW - 1) : front ? k - 2 : k + 2].hub.position; if (me.bike && k % 2) continue;
       W3.set(hub.x, 0.02, hub.z).applyMatrix4(R.matrixWorld); const h = o.h + B.phi; skids.lay(k, W3.x, W3.y, W3.z, Math.cos(h) * 0.12, Math.sin(h) * 0.12, dt > 0 && Math.abs(B.V) > 3 ? slide * 0.6 : 0); if (front && !(slide > 0.45)) continue;
       if (grid) { if (dt > 0 && slide > 0.32 && Math.random() < dt * 14) { const g = (k ? 1 : -1) * (2 + Math.random() * 0.8), rx = Math.cos(o.h), rz = Math.sin(o.h); smoke.emit(W3.x + rx * (k ? 0.2 : -0.2), W3.y + 0.12, W3.z + rz * (k ? 0.2 : -0.2), rx * g, 0.35, rz * g, 0.4, 1.5, 0.52 * slide * 0.35 * 1.6, 1.0, 0.2, 0.2, 0.215); } } // standing still: a curl out to each side, never over the car
-      else if (dt > 0 && slide > 0.32 && Math.random() < dt * 55) { const l = 0.06 + 0.14 * lampAt(path, s, S.x, 0.8, 7, 7) * 3; smoke.emit(W3.x, W3.y + 0.15, W3.z, (Math.random() - 0.5) * 1.6 + v1.x * B.V * 0.22, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 1.6 + v1.z * B.V * 0.22, 0.6, 3.4, 0.52 * slide, 1.0 + Math.random() * 0.6, l * 1.5 + 0.05, l * 1.5 + 0.052, l * 1.5 + 0.062); }
+      else if (dt > 0 && slide > 0.32 && Math.random() < dt * 75) { const l = 0.06 + 0.14 * lampAt(path, s, S.x, 0.8, 7, 7) * 3; smoke.emit(W3.x, W3.y + 0.15, W3.z, (Math.random() - 0.5) * 1.6 + v1.x * B.V * 0.22, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 1.6 + v1.z * B.V * 0.22, 0.6, 3.4, 0.4 * slide, 1.0 + Math.random() * 0.6, l * 0.95 + 0.03, l * 0.95 + 0.032, l * 0.95 + 0.04); }
       if (dt > 0 && B.V > 18 && S.wet && !seated && Math.random() < dt * 34 && !front) smoke.emit(W3.x, W3.y + 0.2, W3.z, v1.x * B.V * 0.45, 1.1, v1.z * B.V * 0.45, 0.4, 2.6, 0.1, 0.6, 0.12, 0.13, 0.16); }
     if (S.off > 0.3 && B.V > 7 && dt > 0 && Math.random() < dt * (S.sand ? 90 : 34)) { W3.set((Math.random() - 0.5) * me.W * 2, 0.15, 1.6).applyMatrix4(R.matrixWorld); smoke.emit(W3.x, W3.y, W3.z, v1.x * B.V * 0.25, 1.2 + Math.random(), v1.z * B.V * 0.25, 0.7, 3.2, S.sand ? 0.42 : 0.2, 1.1, S.sand ? 0.34 : 0.12, S.sand ? 0.3 : 0.15, S.sand ? 0.24 : 0.09); } // off the road: dust
     if (dt > 0) grind(S, dt);
@@ -370,20 +370,29 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const spotAt = (path, s, x, h, to) => { sample(path, path.closed ? s : clamp(s, 0, path.L), o); return to.set(o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + h, o.z + Math.sin(o.h) * x); };
   /** a direction on the road (along, across) in the world */
   const dirAt = (s, x, to) => to.set(Math.sin(o.h) * s + Math.cos(o.h) * x, 0, -Math.cos(o.h) * s + Math.sin(o.h) * x);
-  const RAIL = { sparks: 1, dust: 0 }, STONE = { sparks: 0.45, dust: 1 }, CAR = { sparks: 0.6, dust: 0.25 }, matOf = (m) => (m === 'rail' ? RAIL : m === 'car' ? CAR : STONE);
+  /** the paint keeps what happened to it, the four worst places of it, until the car is a new one again */
+  let scarS = 0; const L3 = new THREE.Vector3(), clean = () => { if (!me) return; const u = me.mat.uniforms; u.uScarK.value.set(0, 0, 0, 0); };
+  function scratch(k) {
+    if (me.bike) return; const u = me.mat.uniforms, K = u.uScarK.value, W = u.uScar.value; me.root.updateMatrixWorld(); me.root.worldToLocal(L3.copy(G3)); L3.x = clamp(L3.x, -me.W, me.W); L3.z = clamp(L3.z, -me.L / 2, me.L / 2); L3.y = clamp(L3.y, 0.3, 0.62);
+    let at = -1; for (let i = 0; i < 4; i++) if (K.getComponent(i) > 0 && Math.hypot(W[i].x - L3.x, W[i].z - L3.z) < 0.55) at = i;
+    if (at < 0) { at = 0; for (let i = 1; i < 4; i++) if (K.getComponent(i) < K.getComponent(at)) at = i; if (K.getComponent(at) > k && K.getComponent(at) > 0.6) return; K.setComponent(at, 0); W[at].set(L3.x, L3.y, L3.z, 0); }
+    const n = Math.min(1, K.getComponent(at) + k); K.setComponent(at, n); W[at].w = 0.34 + 0.62 * n; if (!K.x) { W[0].copy(W[at]); K.x = n; K.setComponent(at, 0); }
+  }
+  const RAIL = { sparks: 1, dust: 0 }, STONE = { sparks: 0.7, dust: 1 }, CAR = { sparks: 0.6, dust: 0.25 }, matOf = (m) => (m === 'rail' ? RAIL : m === 'car' ? CAR : STONE);
   /** metal on something: a fan of sparks thrown along the slide (T3) and off the surface (N3) */
-  function fan(n, V, hot) { for (let i = 0; i < n; i++) { const k = 0.3 + Math.random() * 0.65, off = 0.6 + Math.random() * Math.random() * (3 + V * 0.09); sparks.emit(G3.x + T3.x * rnd() * 0.5, G3.y + rnd() * 0.3, G3.z + T3.z * rnd() * 0.5, T3.x * V * k + N3.x * off + rnd() * 1.6, 0.4 + Math.random() * Math.random() * (3.2 + V * 0.05) * hot, T3.z * V * k + N3.z * off + rnd() * 1.6, 0.22 + Math.random() * 0.5 * hot, null); } }
+  function fan(n, V, hot, wide = 0.2) { for (let i = 0; i < n; i++) { const w = rnd() * wide, side = rnd() * wide * 7, k = 0.3 + Math.random() * 0.65, off = 0.6 + Math.random() * Math.random() * (3 + V * 0.09); sparks.emit(G3.x - N3.z * w, G3.y + rnd() * 0.3, G3.z + N3.x * w, T3.x * V * k + N3.x * off - N3.z * side + rnd() * 1.6, 0.4 + Math.random() * Math.random() * (3.2 + V * 0.05) * hot, T3.z * V * k + N3.z * off + N3.x * side + rnd() * 1.6, 0.22 + Math.random() * 0.5 * hot, null); } }
   /** one blow: sparks, torn panel, glass, dust, each by how hard it was and what it was */
   function impact(ev, S) {
     const path = paths[ev.pi || 0]; if (!path || ev.ds == null) return; const m = matOf(ev.mat), dv = ev.dv ?? ev.sev * 26, k = clamp(dv / 22, 0.04, 1), B = S.B, mine = ev.type === 'hit' || ev.type === 'wall';
-    spotAt(path, ev.s + ev.ds, ev.x, 0.34 + 0.2 * Math.random(), G3); ground.set(o); dirAt(ev.ns || 0, ev.nx || 0, N3); const h = o.h + B.phi; if (mine) T3.set(Math.sin(h), 0, -Math.cos(h)); else dirAt(1, 0, T3);
+    spotAt(path, ev.s + ev.ds, ev.x, 0.34 + 0.2 * Math.random(), G3); ground.set(o); dirAt(-ev.ns || 0, -ev.nx || 0, N3); const h = o.h + B.phi; if (mine) T3.set(Math.sin(h), 0, -Math.cos(h)); else dirAt(1, 0, T3);
     const V = mine ? Math.max(2, Math.abs(B.V)) : 14, slip = Math.min(1, Math.abs(ev.slip || 0) / 22), lit = 0.1 + 0.9 * lampAt(path, ev.s, ev.x, 0.8, o.wl, o.wr), Q = lite ? 0.4 : 1;
-    fan(Math.round((3 + 34 * k + 26 * slip) * m.sparks * Q), Math.max(V, 5 + 10 * k), 0.7 + 0.5 * k);
+    fan(Math.round((3 + 44 * k + 26 * slip) * m.sparks * Q), Math.max(V, 5 + 10 * k), 0.8 + 0.8 * k, 0.4 + 1.2 * k);
     if (dv > 5 && fx_.full) { flash_.t = 0; flash_.k = k * (0.4 + 0.6 * m.sparks); flash_.p.copy(G3); }
-    const body = tc.set(paintOf().body), throwOut = (kind, n, r, g, b, size, up) => { for (let i = 0; i < n * Q; i++) { const e = 1.5 + Math.random() * (2 + 7 * k), f = V * (0.35 + Math.random() * 0.5); smoke.shard(kind, G3.x + rnd() * 0.7, G3.y + rnd() * 0.35, G3.z + rnd() * 0.7, T3.x * f + N3.x * e + rnd() * 5 * k, 1 + Math.random() * (1.5 + 3.4 * k), T3.z * f + N3.z * e + rnd() * 5 * k, size * (0.55 + Math.random() * 0.9), 2.6 + Math.random() * 2.2, r, g, b); } }, L = 0.35 + 0.65 * lit;
+    const body = tc.set(paintOf().body), throwOut = (kind, n, r, g, b, size, up) => { for (let i = 0; i < n * Q; i++) { const e = 1.5 + Math.random() * (2 + 7 * k), f = V * (0.35 + Math.random() * 0.5); const w = rnd() * 1.5, a = rnd() * (3 + 8 * k); smoke.shard(kind, G3.x - N3.z * w + N3.x * 0.15, G3.y + Math.random() * 0.5, G3.z + N3.x * w + N3.z * 0.15, T3.x * f + N3.x * e - N3.z * a, 1.6 + Math.random() * (2 + 4.4 * k), T3.z * f + N3.z * e + N3.x * a, size * (0.55 + Math.random() * 0.9), 2.6 + Math.random() * 2.2, r, g, b); } }, L = 0.35 + 0.65 * lit;
     if (dv > 4.5) { throwOut(1, 1 + 6 * k, body.r * L, body.g * L, body.b * L, 0.15 + 0.13 * k, 1); throwOut(1, 1 + 5 * k, 0.05 * L, 0.05 * L, 0.055 * L, 0.2, 1); }
     if (dv > 7) throwOut(2, 6 + 20 * k, 0.55 * L, 0.66 * L, 0.7 * L, 0.055 + 0.03 * k, 1);
-    const puffs = Math.round((m.dust * (2 + 9 * k) + (dv > 9 ? 3 * k : 0)) * Q); for (let i = 0; i < puffs; i++) { const c = (m.dust === 1 ? 0.3 : 0.12) * (0.25 + lit); smoke.emit(G3.x + rnd() * 0.8, G3.y + rnd() * 0.4, G3.z + rnd() * 0.8, T3.x * V * 0.22 + N3.x * (1 + 3 * k * Math.random()) + rnd() * 2.4, 0.5 + Math.random() * 1.1, T3.z * V * 0.22 + N3.z * (1 + 3 * k * Math.random()) + rnd() * 2.4, 0.45, 1.6 + 2.4 * k, 0.2 + 0.22 * k, 0.8 + Math.random() * 0.8, c, c * 0.96, c * 0.9); }
+    const puffs = Math.round((m.dust * (2 + 9 * k) + (dv > 9 ? 3 * k : 0)) * Q); for (let i = 0; i < puffs; i++) { const c = (m.dust === 1 ? 0.3 : 0.12) * (0.25 + lit); smoke.emit(G3.x + N3.x * 0.5 + rnd() * 0.8, G3.y + rnd() * 0.4, G3.z + N3.z * 0.5 + rnd() * 0.8, T3.x * V * 0.22 + N3.x * (1 + 3 * k * Math.random()) + rnd() * 2.4, 0.5 + Math.random() * 1.1, T3.z * V * 0.22 + N3.z * (1 + 3 * k * Math.random()) + rnd() * 2.4, 0.45, 1.6 + 2.4 * k, 0.2 + 0.22 * k, 0.8 + Math.random() * 0.8, c, c * 0.96, c * 0.9); }
+    if (mine && dv > 3 && !lite) scratch(0.12 + 0.9 * k);
     if (mine && fx_.full) { dirAt(ev.dvs || 0, ev.dvx || 0, N3); const q = Math.min(4.2, dv * 0.2); if (q > 0.3) { const n = q / (N3.length() || 1); kick.vx += N3.x * n; kick.vz += N3.z * n; kick.vy += q * 0.16; kick.vr += clamp(-(ev.dvx || 0) * 0.02, -0.28, 0.28); } }
   }
   /** steel along a wall or along somebody's flank: for as long as it rubs, right where it rubs */
@@ -391,6 +400,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (flash_.t < 0.14) { flash_.t += dt; const a = (1 - flash_.t / 0.14) * flash_.k; if (a > 0) { glows.add(flash_.p.x, flash_.p.y, flash_.p.z, 1.1 + 2.2 * flash_.k, HOT, 0.8 * a); pools.add(flash_.p.x, flash_.p.y - 0.4, flash_.p.z, 5, HOT, 0.4 * a, 5); } }
     const R = S.rubs, B = S.B; if (!R || S.time - R.t > 0.05 || R.v < 4) { owe = 0; return; }
     const path = paths[S.pi], m = matOf(R.mat), a = Math.min(1, (R.v - 4) / 24); spotAt(path, (S.pi ? S.bs : S.d) + R.ds, S.x + R.x, 0.42, G3); ground.set(o); dirAt(0, -Math.sign(R.x) || 0, N3); const h = o.h + B.phi; T3.set(Math.sin(h), 0, -Math.cos(h));
+    scarS += dt * a; if (scarS > 0.25 && !lite) { scarS = 0; scratch(0.14); }
     owe += dt * (24 + 190 * a) * m.sparks * (lite ? 0.4 : 1); const n = Math.floor(owe); owe -= n; fan(n, B.V, 0.55 + 0.3 * a); const w = (0.35 + 0.65 * Math.random()) * a * m.sparks; glows.add(G3.x, G3.y, G3.z, 0.5 + 0.7 * w, HOT, 0.9 * w); pools.add(G3.x + N3.x * 0.5, o.y + 0.04, G3.z + N3.z * 0.5, 2.6, HOT, 0.35 * w, 3.4);
     if (Math.random() < dt * (6 + 22 * m.dust) * a) { const c = (m.dust === 1 ? 0.26 : 0.1) * (0.25 + lampAt(path, S.pi ? S.bs : S.d, S.x, 0.8, o.wl, o.wr)); smoke.emit(G3.x, G3.y, G3.z, T3.x * B.V * 0.4 + N3.x * 1.5, 0.6, T3.z * B.V * 0.4 + N3.z * 1.5, 0.35, 2.2, 0.2 * a, 0.7, c, c * 0.96, c * 0.9); }
   }
@@ -460,7 +470,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   return {
     scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, cabin, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind,
     recut() { cam.first = true; }, // a new lens, the same night
-    snap() { cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
+    snap(keep) { if (!keep) clean(); cam.first = true; skids.clear(); smoke.clear(); police?.clear(); },
     time: () => look, sizeMirror,
     resize(w, h) { rain.h = h; aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix(); },
     /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need). The seat first: its shaders take longest.
