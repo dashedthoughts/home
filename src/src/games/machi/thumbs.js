@@ -1,6 +1,5 @@
 // Little pictures drawn on canvas from the voxels themselves: pieces, starter blocks, faces.
 import { BLOCKS } from './core/blocks.js';
-import { portraitRows } from './core/models.js';
 
 const cache = new Map();
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -40,12 +39,5 @@ export function worldThumb(key, world, sky = '#f0a36a') {
     x.fillStyle = shade(col, 0.98 + (y % 3) * 0.05); x.fillRect(px, py, u + 0.5, u * 0.5 + 0.8);
     const f = z + 1 < world.D ? z + 1 : z; let y2 = y; while (y2 > 3) { const bb = world.blocks[X + world.W * (z + world.D * y2)]; if (z + 1 < world.D && world.blocks[X + world.W * (f + world.D * y2)]) break; if (bb) { const b2 = BLOCKS[bb], c2 = rgb(b2.color); x.fillStyle = shade(c2, b2.em > 0.4 ? 1.15 : 0.62); x.fillRect(px, py + (y - y2) * u * 0.72 + u * 0.5, u + 0.5, u * 0.72 + 0.6); } y2--; }
   }
-  const url = c.toDataURL(); cache.set(key, url); return url;
-}
-// pixel portrait for the speech card
-export function portrait(id, look) {
-  const key = 'p:' + id; if (cache.has(key)) return cache.get(key);
-  const rows = portraitRows(look, 8, 26), n = rows[0].length, px = 8, c = canvas(n * px, rows.length * px), x = c.getContext('2d');
-  rows.forEach((r, j) => r.forEach((v, i) => { if (!v) return; const col = rgb(v[0]); x.fillStyle = shade(col, 0.82 + v[1] * 0.017 + (j ? 0 : 0.05)); x.fillRect(i * px, j * px, px + 0.5, px + 0.5); }));
   const url = c.toDataURL(); cache.set(key, url); return url;
 }

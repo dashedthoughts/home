@@ -146,7 +146,7 @@ const quads = (m) => m.ni / 6;
     const m = meshChunk(w, i).opaque;
     for (let q = 0; q < m.ni / 6; q++) {
       const v = q * 4, id = m.dat[v * 4], f = m.dat[v * 4 + 1];
-      if (SHAPE[id] !== 0) continue;
+      if (SHAPE[id] !== 0 || (m.dat[v * 4 + 3] & 15) > 3) continue; // (sprays of leaves and flower pots are not faces of a cube)
       emitted++;
       const F = FACES[f];
       let cx = 0, cy = 0, cz = 0; for (let c = 0; c < 4; c++) { cx += m.pos[(v + c) * 3]; cy += m.pos[(v + c) * 3 + 1]; cz += m.pos[(v + c) * 3 + 2]; }
