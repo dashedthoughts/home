@@ -49,3 +49,9 @@ export function bolt(ctx, r, age, big) {
 export function arcs(ctx, x, y, rx, ry, col, frame) {
   const n = frame >> 1; ctx.save(); for (let i = 0; i < 9; i++) { const a0 = H(n + i * 3.7) * 6.283, l = 0.35 + 0.8 * H(n * 2 + i), k = 0.94 + 0.12 * H(i + n * 5), w = 1.4 + 3.4 * H(i * 5 + n); ctx.fillStyle = i % 3 ? col : '#ffffff'; ctx.globalAlpha = i % 3 ? 0.85 : 0.95; ctx.beginPath(); for (let j = 0; j <= 8; j++) { const a = a0 + (l * j) / 8; ctx.lineTo(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k); } for (let j = 8; j >= 0; j--) { const a = a0 + (l * j) / 8, t = Math.sin((Math.PI * j) / 8) * w; ctx.lineTo(x + Math.cos(a) * (rx * k - t), y + Math.sin(a) * (ry * k - t)); } ctx.fill(); } ctx.restore();
 }
+// the beam of a super: a rope of torn light. open 0..1
+export function beam(ctx, x0, y0, x1, h, frame) {
+  const n = frame >> 1, L = x1 - x0, M = 14, lay = (k, col, a, rag) => { ctx.fillStyle = col; ctx.globalAlpha = a; ctx.beginPath(); const e = (i, s) => { const t = i / M, thick = Math.min(1, 0.12 + t * 5) * (1 + rag * (H(n * 7 + i * 3 + s) - 0.4)); return [x0 + L * t + (i === M ? Math.sign(L) * h * (H(n + s + k) - 0.6) : 0), y0 + s * h * k * thick]; }; ctx.moveTo(x0 - Math.sign(L) * h * 0.4, y0); for (let i = 0; i <= M; i++) ctx.lineTo(...e(i, -1)); for (let i = M; i >= 0; i--) ctx.lineTo(...e(i, 1)); ctx.fill(); };
+  ctx.save(); lay(1.35, '#14586e', 0.55, 0.7); lay(1, '#49bccb', 0.9, 0.5); lay(0.55, '#f6fffb', 1, 0.35);
+  for (let i = 0; i < 16; i++) { const t = H(n * 3 + i), y = y0 + (H(n + i * 7) - 0.5) * h * 3.2, l = L * (0.08 + 0.22 * H(i * 5 + n)), w = h * (0.03 + 0.07 * H(i + n * 2)); ctx.globalAlpha = 0.9; ctx.fillStyle = i % 3 ? '#8fe3ea' : '#ffffff'; ctx.beginPath(); ctx.moveTo(x0 + L * t * 0.8, y); ctx.lineTo(x0 + L * t * 0.8 + l * 0.4, y - w); ctx.lineTo(x0 + L * t * 0.8 + l, y); ctx.lineTo(x0 + L * t * 0.8 + l * 0.4, y + w); ctx.fill(); } ctx.restore();
+}
