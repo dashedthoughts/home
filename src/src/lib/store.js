@@ -32,12 +32,26 @@ export const addDecrypted = (slug) => {
 export const getMood = () => (read('mood', 'street') === 'street' ? 'street' : 'outrun'); // the old 'anime' mood became Outrun
 export const setMood = (m) => write('mood', m);
 
+// A car that has left the garage, and the one that drives most like it: whoever had it picked sits in that one, and its laps and ghosts go along
+const LEFT = { hibari: 'yoru' };
+function moveCars() {
+  try {
+    const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(`${KEY}best:rl:`) && LEFT[k.slice(k.lastIndexOf(':') + 1)]) old.push(k.slice(KEY.length)); }
+    for (const k of old) {
+      const at = k.lastIndexOf(':') + 1, to = k.slice(0, at) + LEFT[k.slice(at)], was = read(k, null), has = read(to, null);
+      if (was?.t > 0 && !(has?.t <= was.t)) write(to, was); // the quicker of the two stays
+      localStorage.removeItem(KEY + k);
+    }
+  } catch { /* blocked storage: nothing to move */ }
+}
+
 // REDLINE garage + settings
 // v2: graphics moved to AUTO by default; older saves keep their car and livery but get AUTO graphics once
 export const getRaceConfig = () => {
-  const saved = read('redline', {});
+  const saved = read('redline', null) || {}; moveCars();
   const c = { ...DEFAULT_CONFIG, ...saved };
   if (saved.v !== 2) c.quality = 'auto';
+  if (LEFT[c.car]) c.car = LEFT[c.car];
   if (!CARS[c.car]) c.car = 'wedge'; // the coupe and kei retired from the garage
   if (!MODES[c.mode] || MODES[c.mode].hidden) c.mode = 'roam'; // the old free run is part of it now
   c.v = 2;

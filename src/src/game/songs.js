@@ -2,8 +2,11 @@
 // nothing is fetched from YouTube before somebody wants music. The owner wants a slit and no picture (23 Dec 2026). YouTube's rules ask for a player
 // in sight, 200 x 200 at the least: SongPanel.jsx is the one place to change if they ever mind.
 // Asked of YouTube one by one, 23 Dec 2026, on the live address: these play on other people's pages. Every Tame Impala upload we tried, and Nightcall,
-// refuse (error 150): their label allows them on YouTube only.
+// refuse (error 150): their label allows them on YouTube only. So do Metro Boomin's Creepin', Too Many Nights and Around Me.
 export const SONGS = [
+  { v: 'BZlgYDu1PTs', name: 'Superhero', by: 'Metro Boomin, Future and Chris Brown' },
+  { v: 'qBWhc4qbsjo', name: 'Space Cadet', by: 'Metro Boomin and Gunna' },
+  { v: '-WOonkg_ZCo', name: 'Self Love', by: 'Metro Boomin and Coi Leray' },
   { v: 'N8ZAx_OvKpM', name: 'Roadgame', by: 'Kavinsky' },
   { v: '08C987fQEKU', name: 'Victory Lap', by: 'Fred again.. x Skepta x PlaqueBoyMax' },
   { v: '1LaBS0oElZA', name: 'Odd Look', by: 'Kavinsky and The Weeknd' },

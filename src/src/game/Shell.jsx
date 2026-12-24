@@ -4,9 +4,9 @@ import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
 import { CARS, LIVERIES, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
-import { art, routeArt, spot, placeOn } from './map.js';
+import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, ROAM, DUEL } from './story.js';
-import { RaceMenu, RouteMap, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
+import { RaceMenu, RouteMap, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
 import { addDecrypted, getRaceConfig, setRaceConfig, getBestBy, setBestBy } from '../lib/store.js';
@@ -38,7 +38,7 @@ const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints 
 const parseYT = (s) => { const l = String(s).match(/[?&]list=([\w-]+)/), v = String(s).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || String(s).match(/^([\w-]{11})$/); return l ? { list: l[1], v: v ? v[1] : undefined } : v ? { v: v[1] } : null; };
 const onYT = (c) => c.radio === 'songs' || (c.radio === 'link' && !!parseYT(c.radioLink || ''));
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
-const told = (c, touch, yt, song = '') => ({ ...dressed(c, touch), radio: yt ? 'songs' : 'synth', mix: yt ? song : '' });
+const told = (c, touch, yt, song) => ({ ...dressed(c, touch), radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
 /** the songs came later than the first garages: everybody hears them once */
 const opened = () => { const c = { radio: 'synth', ...getRaceConfig() }; if (c.tunes !== 2) { c.tunes = 2; if (c.radio !== 'link') c.radio = 'songs'; } else if (!['synth', 'songs', 'link'].includes(c.radio)) c.radio = 'songs'; return c; };
 
@@ -53,13 +53,14 @@ function Seg({ label, value, options, onChange, wide }) {
 const Switch = ({ label, checked, onChange }) => <label className="rl-switch"><span>{label}</span><input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} /><i aria-hidden="true" /></label>;
 
 // ---------------------------------------------------------------- the loop, drawn
-function CircuitMap({ id, names, children, className = '' }) {
-  const { name, VIEW, LOOP, CUTS, PARTS } = art(id);
+const Loop = ({ LOOP, CUTS, PARTS }) => <><path className="rl-map__case" d={LOOP} />{CUTS.map((c) => <path key={c.id} className="rl-map__cut" d={c.d} />)}{PARTS.map((p, i) => <path key={i} className="rl-map__part" d={p.d} style={{ stroke: p.color }} />)}</>;
+function CircuitMap({ id, children, className = '' }) {
+  const { name, VIEW, LOOP, CUTS } = art(id);
   return (
     <svg className={`rl-map ${className}`} viewBox={VIEW} role="img" aria-label={`Map of the ${name}`}>
       <path className="rl-map__case" d={LOOP} />
       {CUTS.map((c) => <path key={c.id} className="rl-map__cut" d={c.d} />)}
-      {names ? PARTS.map((p, i) => <path key={i} className="rl-map__part" d={p.d} style={{ stroke: p.color }} />) : <path className="rl-map__line" d={LOOP} />}
+      <path className="rl-map__line" d={LOOP} />
       {children}
     </svg>
   );
@@ -164,7 +165,7 @@ export default function Shell() {
   const [final, setFinal] = useState(null);
   const [duel, setDuel] = useState(null), ask = useRef(null), chart = useRef(null), ticked = useRef(null); // free drive, one against one: what duel.js says, taken down whenever it changes. chart = the map in the pause screen
   const [shown, setShown] = useState(false);
-  const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(''), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
+  const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
   const [bench, setBench] = useState(false), dials = useRef(null);
   useEffect(() => setBench(false), [phase]);
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
@@ -269,7 +270,7 @@ export default function Shell() {
   }, [diary, reward, say]);
 
   // ---------------------------------------------------------------- where you sit, and what is on the radio
-  useEffect(() => { const s = createSongs({ onRefused: () => update({ radio: 'songs' }), onGone: () => { setNoYT(true); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), off = s.on(() => setSong(s.state() === 'playing' ? s.song().name : '')); setSongs(s); return () => { off(); s.destroy(); setSongs(null); }; }, [say, update]);
+  useEffect(() => { const s = createSongs({ onRefused: () => update({ radio: 'songs' }), onGone: () => { setNoYT(true); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), off = s.on(() => setSong((was) => { const name = s.song().name, state = s.state(); return was && was.name === name && was.state === state ? was : { name, state }; })); setSongs(s); return () => { off(); s.destroy(); setSongs(null); }; }, [say, update]);
   useEffect(() => { songs?.use(cfg.radio === 'link' ? parseYT(cfg.radioLink || '') : null); }, [songs, cfg.radio, cfg.radioLink]);
   /** any YouTube link, a video or a playlist. Nothing at all = back to our list. False if it is not a link */
   const tune = useCallback((url) => { const L = url ? parseYT(url) : null; if (url && !L) return false; update(url ? { music: true, radio: 'link', radioLink: url } : { music: true, radio: 'songs' }); songs.use(L); songs.play(); return true; }, [songs, update]);
@@ -346,7 +347,7 @@ export default function Shell() {
   useEffect(() => { if (shown || paused) mainBtn.current?.focus({ preventScroll: true }); }, [shown, paused]);
 
   const roam = cfg.mode === 'roam', hold = useMemo(() => holder(input), [input]), from = roam ? pickOf(cfg.start) : null, start = from ? placeOn(from.map, from.s) : placeOn(cfg.map, art(cfg.map).home);
-  const car = CARS[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
+  const car = CARS[cfg.car], race = raceOf(cfg), way = race && !race.full ? race : null, bestLap = getBestBy(keyFor('lap', cfg)) || null, loop = art(cfg.map), flat = plan(cfg.map), cuts = loop.CUTS.filter((c) => !c.back), metric = cfg.units !== 'mph';
   const ofSplit = (i) => { const a = final.splitsOf; return a[i] - (i ? a[i - 1] : 0); }, ofPrev = (i) => { const a = final.prev.splits; return a[i] - (i ? a[i - 1] : 0); };
 
   const options = (
@@ -425,7 +426,10 @@ export default function Shell() {
             <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => begin()} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<Link className="rl-btn" to="/arcade">Arcade</Link></div>
           </section>
           <aside className="rl-loop">
-            {way ? <RouteMap route={way} whole /> : <CircuitMap id={cfg.map} names>{loop.LABELS.map(([t, x, y, a]) => <text key={t} x={x} y={y} textAnchor={a}>{t}</text>)}{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</CircuitMap>}
+            <svg className="rl-map rl-plan" style={{ '--s': flat.k.toFixed(4) }} viewBox={`0 0 ${flat.W} ${flat.H}`} role="img" aria-label={`Map of the ${loop.name}`}>
+              <g transform={flat.move}>{way ? <RouteLines route={way} k={1} /> : <><Loop {...loop} />{roam ? <g className="rl-pin" transform={`translate(${start.x.toFixed(0)} ${start.z.toFixed(0)}) rotate(${(start.h * 57.2958 + (from?.flip ? 180 : 0)).toFixed(0)}) scale(.62)`}><circle r="70" /><path d="M0 -150L62 -60H-62Z" /></g> : <path className="rl-map__start" d={loop.START} />}</>}</g>
+              {!way && flat.NAMES.map(([t, x, y]) => <text key={t} x={x} y={y}>{t}</text>)}
+            </svg>
             {way ? <p><b>{way.name}</b><span>{about(way)}</span><span>{bestOf(way, cfg, metric) || 'Not raced yet'}</span>{way.map === 'tokyo' && <small className="rl-credit">{credit}</small>}</p> : <p><b>{loop.name}</b><span>{loop.km} km{cuts.length ? `, ${['', 'one shortcut', 'two shortcuts', 'three shortcuts', 'four shortcuts', 'five shortcuts', 'six shortcuts'][cuts.length] || 'many shortcuts'}` : ', no shortcuts'}</span><span>{roam ? ((g) => `${g.n} of ${g.of} roads driven`)(goals(diary.get()).find((g) => g.id === 'roads')) : bestLap ? `Your best ${clock(bestLap.t)}` : 'No lap set yet'}</span>{mapOf(cfg.map) === 'tokyo' && <small className="rl-credit">{credit}</small>}</p>}
           </aside>
         </div>
