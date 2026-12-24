@@ -86,7 +86,7 @@ export function createSim(opts = {}) {
       found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0 }, perfects: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
-      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
+      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
       ghostAt: null, rec: [], recs: [], recT: 0, speed: 0, z: 0, auto: null, hurtT: 0, posT: -9, pressT: 0, wrong: 0, stuck: 0, gWas: 0, resetWas: false, wetNow: false,
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
@@ -373,6 +373,7 @@ export function createSim(opts = {}) {
     const sev = clamp(dv / 24, 0, 1); S.daze = Math.max(S.daze, clamp((dv - 4) * 0.045, 0, 0.7));
     if (full) { S.B.pRate += clamp((dvs * Math.cos(A.h) + dvx * Math.sin(A.h)) * 0.07, -1.1, 1.1); S.B.rRate += clamp(-(dvx * Math.cos(A.h) - dvs * Math.sin(A.h)) * 0.09, -1, 1); S.B.hRate += clamp(dv * 0.03, 0, 0.5); }
     jolt(0.05 + 0.5 * sev); if (dv > 13 && full && S.time - S.beatT > 3) { S.beatT = S.time; S.slow = Math.max(S.slow || 0, 0.12 + 0.1 * sev); }
+    if (dv < 8 && S.time - S.blowT < 1.3) return 0; /* the last knocks of a crash belong to it: you pay once */ if (dv > 8) S.blowT = S.time;
     return dv > 2.5 ? hurt(0.004 * dv + 0.00009 * dv * dv) : 0; // bent metal is energy, and that goes with the square
   }
 
