@@ -35,7 +35,7 @@ const WALKS = {
   work: at('work'), memes: at('memes'), photos: at('photos'), contact: at('contact'),
   case: page('#/p/zepto-teardown'),
   system: page('#/system'), lost: page('#/nowhere'), hall: page('#/arcade'),
-  chill: async ({ go, wait, shot, tap, down }) => { await go('#/chill'); await wait(4); await shot('chill'); if (DOWN) await down('chill'); await tap('.ch-vibe'); await wait(1.5); await shot('chill-vibe'); },
+  chill: async ({ go, wait, shot, tap, down, p }) => { await go('#/chill'); await wait(4); const thumb = await p.locator('.ch-thumb').isVisible(); await shot('chill'); if (DOWN) await down('chill'); if (thumb) { const row = async (n) => { await tap(`.ch-thumb [aria-controls="ch-${n}"]`); await wait(0.6); }; await row('drive'); await shot('chill-drive'); await row('music'); await shot('chill-music'); await row('music'); } await tap(thumb ? '.ch-thumb [aria-pressed]' : '.ch-hide'); await wait(1.5); await shot('chill-vibe'); },
   chhat: page('#/chhat', 3),
   opening: opening('#/arcade/machi', (t) => t.includes('MACHI needs WebGL')),
   redline: async ({ go, wait, shot, tap, p, T }) => {
@@ -70,6 +70,98 @@ const WALKS = {
     await tap('.nk button:has-text("Settings")'); await wait(0.6); await shot('kumite-settings');
     await game((g) => g.overlay('moves')); await wait(0.6); await shot('kumite-moves');
     await game((g) => { g.overlay(null); g.show('result', { ids: ['rin', 'ganji'], next: true }); }); await wait(1); await shot('kumite-result');
+  },
+  // every screen of the small games, deeper than the walks above
+  itob: async ({ go, wait, shot, tap, p, game }) => {
+    await p.addInitScript(() => { try { localStorage.setItem('nc2:ito3', JSON.stringify({ best: { first: 40.2, second: 55 }, album: {} })); localStorage.setItem('nc2:turned', '1'); } catch {} });
+    await go('#/arcade/ito'); await p.waitForSelector('.ito-title__menu', { timeout: 60000 }); await wait(0.5);
+    await tap('.ito-btn--go'); await wait(0.8); await shot('ito-jobs');
+    await game((g) => { g.startRun(2); g.bot(true); }); await wait(4); await shot('ito-run');
+    await game((g) => { g.engine.S.run.done = true; const m = g.sim.runs[2]; }); 
+    await game((g) => g.startFree()); await wait(2.5); await shot('ito-free');
+    await tap('.ito-hud__free button'); await wait(0.8); await shot('ito-view');
+    await tap('.ito-shutter'); await wait(1); await shot('ito-shot');
+  },
+  itor: async ({ go, wait, shot, tap, p, game }) => {
+    await p.addInitScript(() => { try { localStorage.setItem('nc2:ito3', JSON.stringify({ best: { first: 40.2 }, album: {} })); localStorage.setItem('nc2:turned', '1'); } catch {} });
+    await go('#/arcade/ito'); await p.waitForSelector('.ito-title__menu', { timeout: 60000 }); await wait(0.3);
+    await game((g) => { g.startRun(0); g.bot(true); for (let i = 0; i < 60 && !g.engine.S.run.done; i++) g.advance(1); });
+    await p.waitForSelector('.ito-res', { timeout: 40000 }).catch(() => {}); await wait(1); await shot('ito-results');
+  },
+  machia: async ({ go, wait, shot, tap, p, T, game }) => {
+    await p.addInitScript(() => { try { localStorage.setItem('nc2:turned', '1'); } catch {} });
+    await go('#/arcade/machi'); await p.waitForFunction(() => window.__game?.id === 'machi' && !window.__game.game.drying, null, { timeout: 60000 }); await wait(1.5); await shot('machi-intro');
+    await game((g) => g.skipIntro()); await wait(3); await shot('machi-say');
+    await tap('.m-cta'); await wait(2); await shot('machi-job');
+    await game((g) => { g.game.set({ doing: null }); g.favour('later'); g.setTool('place'); }); await wait(0.6); await shot('machi-build');
+    await tap('.m-tools [title="More tools"]'); await wait(0.5); await shot('machi-more'); await game((g) => g.ui({ more: false }));
+    await tap('.machi [aria-label="Menu"]'); await wait(0.5); await shot('machi-menu');
+    await p.evaluate(() => { const e = document.querySelector('.m-menu'); e.scrollTop = 1e5; const b = e.querySelector('.m-menu__body'); if (b) b.scrollTop = 1e5; }); await wait(0.3); await shot('machi-menu-end');
+  },
+  machib: async ({ go, wait, shot, tap, p, T, game }) => {
+    await p.addInitScript(() => { try { localStorage.setItem('nc2:turned', '1'); } catch {} });
+    await go('#/arcade/machi'); await p.waitForFunction(() => window.__game?.id === 'machi' && !window.__game.game.drying, null, { timeout: 60000 });
+    await game((g) => g.skipIntro()); await wait(2.5); await game((g) => g.favour('later')); await wait(0.4);
+    await game((g) => g.setTool('stamp')); await wait(0.6); await shot('machi-stamp');
+    await tap('.m-tray__tabs button:has-text("Signs")'); await wait(0.4); await shot('machi-signs');
+    await game((g) => g.setTool('box')); await wait(0.4); await shot('machi-box');
+    await game((g) => { g.setTool('place'); g.ui({ panel: 'palette' }); }); await wait(0.5); await shot('machi-palette');
+    await game((g) => g.ui({ panel: 'time' })); await wait(0.4); await shot('machi-time');
+    await game((g) => g.ui({ panel: 'help' })); await wait(0.4); await shot('machi-help');
+    await game((g) => g.ui({ panel: 'new' })); await wait(2); await shot('machi-new');
+  },
+  machiw: async ({ go, wait, shot, tap, p, T, game }) => {
+    await p.addInitScript(() => { try { localStorage.setItem('nc2:turned', '1'); } catch {} });
+    await go('#/arcade/machi'); await p.waitForFunction(() => window.__game?.id === 'machi' && !window.__game.game.drying, null, { timeout: 60000 });
+    await game((g) => { g.skipIntro(); }); await wait(2.5); await tap('.m-cta'); await wait(0.5);
+    await game((g) => g.finish()); await wait(1); await shot('machi-thanks'); await p.waitForSelector('.m-line--news', { timeout: 15000 }).catch(() => {}); await wait(0.5); await shot('machi-news');
+    await game((g) => { g.skipShow(); g.favour('later'); g.setMode('walk'); }); await wait(1.5); await shot('machi-walk');
+    await game((g) => { g.setMode('build'); g.ui({ photo: true, fov: 45 }); }); await wait(1); await shot('machi-photo');
+    await tap('.m-pbtn >> nth=1'); await wait(0.4); await shot('machi-look');
+    await tap('.m-shutter'); await wait(2); await shot('machi-card');
+  },
+  kz1: async ({ go, wait, shot, tap, game, p }) => {
+    await go('#/arcade/kaze'); await p.waitForSelector('.kz-menu', { timeout: 60000 }); await wait(2.5); await shot('kz-title');
+    await tap('.kz-menu button:has-text("Settings")'); await wait(0.6); await shot('kz-tset'); await tap('.kz-veil button:has-text("Back")'); await wait(0.3);
+    await tap('.kz-menu button:has-text("Controls")'); await wait(0.6); await shot('kz-tctl'); await tap('.kz-veil button:has-text("Back")'); await wait(0.3);
+    await tap('.kz-menu button:has-text("Haiku")'); await wait(0.5); await shot('kz-empty');
+    await p.evaluate(() => { const g = window.__game, P = g.engine.progress; Object.assign(P, { chapter: 2, checkpoint: 1, maxChapter: 4, finished: true, lethal: true, charms: [] }); g.engine.haiku = [0, 1, 2, 3].map((c) => ({ ch: c, jp: '竹', lines: ['The wind has a name', 'and it calls me in the dark', 'over the cold hill'] })); g.go('title'); }); await wait(0.8); await shot('kz-title2');
+    await tap('.kz-menu button:has-text("Chapters")'); await wait(0.6); await shot('kz-chapters'); await game((g) => g.go('title')); await wait(0.3);
+    await tap('.kz-menu button:has-text("Haiku")'); await wait(0.5); await shot('kz-scroll');
+  },
+  kz2: async ({ go, wait, shot, tap, game, p }) => {
+    await go('#/arcade/kaze'); await p.waitForSelector('.kz-menu', { timeout: 60000 }); await wait(1.5); await p.touchscreen.tap(5, 5).catch(() => {});
+    await game((g) => g.goto(0, 0)); await wait(4); await shot('kz-play');
+    await tap('.kz-pausebtn', () => window.__game.pause()); await wait(0.6); await shot('kz-pause');
+    await tap('.kz-menu button:has-text("Settings")'); await wait(0.6); await shot('kz-pset'); await tap('.kz-veil button:has-text("Back")'); await wait(0.3); await game((g) => g.resume());
+    await p.evaluate(() => { const g = window.__game, s = g.state(); s.p.hp = 2; s.p.res = 2; s.arms = ['sword', 'spear']; }); await wait(1); await shot('kz-swap');
+    await p.evaluate(() => { const g = window.__game, s = g.state(); s.phase = 'haiku'; s.hk = { step: 1, done: false, picks: [0], ch: 0 }; }); await wait(1.4); await shot('kz-haiku');
+    await p.evaluate(() => { const g = window.__game, s = g.state(); s.hk = { step: 3, done: true, picks: [0, 1, 2], ch: 0 }; g.engine.emit(true); }); await wait(1); await shot('kz-haiku2');
+    await game((g) => { g.start({ chapter: 0, checkpoint: 0, seed: 1 }); }); await wait(4); await shot('kz-story');
+    await game((g) => { g.state().phase = 'fin'; }); await wait(1); await shot('kz-fin');
+    await game((g) => { g.state().phase = 'credits'; }); await wait(7); await shot('kz-credits');
+  },
+  kz3: async ({ go, wait, shot, tap, game, p }) => {
+    await go('#/arcade/kaze'); await p.waitForSelector('.kz-menu', { timeout: 60000 }); await wait(1.5); await p.touchscreen.tap(5, 5).catch(() => {});
+    await game((g) => { g.goto(1, 0); g.bot(true); }); await p.waitForFunction(() => window.__game.state().phase === 'standoff', null, { timeout: 40000 }).catch(() => {}); await game((g) => g.bot(false)); await wait(1); await shot('kz-standoff');
+    await game((g) => { const n = g.engine; g.goto(0, 9); }); await wait(5); await shot('kz-boss');
+  },
+  nk1: async ({ go, wait, shot, tap, game, p }) => {
+    await go('#/arcade/kumite'); await p.waitForSelector('.nk-menu', { timeout: 60000 }); await wait(2); await shot('nk-title');
+    await tap('.nk-menu button:has-text("Move list")'); await wait(0.6); await shot('nk-moves'); await game((g) => g.overlay('settings')); await wait(0.5); await shot('nk-settings'); await game((g) => g.overlay(null)); await wait(0.3);
+    await tap('.nk-menu .nk-btn'); await wait(1.2); await shot('nk-select'); await tap('.nk-card'); await wait(1); await shot('nk-story');
+    await game((g) => g.setScreen('title')); await wait(0.4); await tap('.nk-menu button:has-text("Versus CPU")'); await wait(0.8); await tap('.nk-card'); await wait(0.8); await shot('nk-select2'); await tap('.nk-card >> nth=1'); await wait(1.2); await shot('nk-stage'); await tap('.nk-stage'); await wait(0.9); await shot('nk-vs');
+    await wait(2.4); await shot('nk-tip'); await game((g) => { g.setScreen('title'); }); await wait(0.4); await tap('.nk-menu .nk-btn'); await wait(0.6); await tap('.nk-card'); await wait(0.6); await tap('.nk-story .nk-btn'); await wait(2.6); await shot('nk-talk');
+  },
+  nk2: async ({ go, wait, shot, tap, game, p }) => {
+    await go('#/arcade/kumite'); await p.waitForSelector('.nk-menu', { timeout: 60000 }); await wait(1);
+    await game((g) => g.startMatch({ manual: false, mode: 'arcade' })); await wait(3); await shot('nk-fight');
+    await tap('.nk-pausebtn', () => window.__game.pause()); await wait(0.6); await shot('nk-pause');
+    await game((g) => g.startMatch({ manual: false, mode: 'training', cpu2: false })); await wait(1.5); await shot('nk-training'); await game((g) => g.pause()); await wait(0.5); await shot('nk-tpause'); await game((g) => g.overlay('train')); await wait(0.5); await shot('nk-train');
+    await game((g) => { g.overlay(null); g.lesson('rin'); }); await wait(1); await shot('nk-lesson');
+    await game((g) => g.show('result', { ids: ['rin', 'ganji'], next: true })); await wait(0.8); await shot('nk-result');
+    await game((g) => { g.startMatch({ level: 3 }); g.show('result', { ids: ['suzu', 'ganji'], winner: 1, wins: [1, 2], lost: true }); }); await wait(0.8); await shot('nk-lost');
+    await game((g) => g.show('ending', { ids: ['sayo', 'ganji'] })); await wait(1); await shot('nk-ending');
   },
 };
 const NAMES = Object.entries(WALKS).flatMap(([k, f]) => { const n = [...String(f).matchAll(/shot\('([\w-]+)'\)/g)].map((m) => m[1]); return [[k, k === 'redline' ? ['redline-menu', 'redline-more', 'redline-tune', 'redline-map', 'redline-drive', 'redline-pause'] : k === 'kaze' ? [...n, 'kaze-settings', 'kaze-controls'] : n.length ? n : [k]]]; });
