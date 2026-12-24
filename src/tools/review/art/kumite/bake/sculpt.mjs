@@ -83,7 +83,7 @@ export function build(part, all) {
   const pos = new Float32Array(P.length * 3); P.forEach((p, i) => pos.set(p, i * 3)); const idx = new Uint32Array(T.length * 3); T.forEach((t, i) => idx.set(t, i * 3));
   const seen = new Map(), lock = new Uint8Array(P.length); T.forEach((t, i) => t.forEach((v) => { if (!seen.has(v)) seen.set(v, M[i]); else if (seen.get(v) !== M[i]) lock[v] = 1; }));
   const nr = P.map((p) => nrm(grad(part.f, p, part.e || cell * 0.7))); const att = new Float32Array(P.length * 3); nr.forEach((n, i) => att.set(n, i * 3));
-  const out = { P: [], N: [], M: [], T: [] }; const map = new Map(); const want = part.tris || 1e9;
+  const out = { P: [], N: [], M: [], T: [] }; const map = new Map(); const want = part.tris ? Math.round(part.tris * (/^h:|head/.test(part.name) ? 0.9 : 0.74)) : 1e9; // what a phone needs and no more
   for (const m of new Set(M)) { const sub = []; T.forEach((t, i) => { if (M[i] === m) sub.push(...t); }); const src = new Uint32Array(sub); const goal = Math.max(24, Math.floor((want * src.length) / 3 / T.length) * 3); const [res] = MeshoptSimplifier.simplifyWithAttributes(src, pos, 3, att, 3, [cell * (part.nw || 0.6), cell * (part.nw || 0.6), cell * (part.nw || 0.6)], lock, goal, 1, ['LockBorder', 'ErrorAbsolute'].filter((q) => q !== 'ErrorAbsolute')); void lock;
     for (const v of res) { const key = v * 64 + m; let q = map.get(key); if (q === undefined) { q = out.P.length; map.set(key, q); out.P.push(P[v]); out.N.push(nr[v]); out.M.push(m); } out.T.push(q); } }
   // cavity: how much of the way out along the normal is closed off by this part and everything around it
@@ -98,11 +98,12 @@ export function merge(list) { const o = { P: [], N: [], M: [], T: [], A: [], L: 
 // a point: x y z int16 (1/160 unit) · normal as two octahedral bytes · material, cavity, line · bones ×3, weights ×2
 export function pack(m) {
   const n = m.P.length, b = [...Array(16)].map(() => new Uint8Array(n)); // struct of arrays, deltas: it zips to about half
-  const [T, order] = tidy(m.T, n); const S = 160; let pv = [0, 0, 0];
+  const [T, order] = tidy(m.T, n); const S = 56, n6 = (v) => Math.round((v * 0.5 + 0.5) * 63) * 4; let pv = [0, 0, 0];
   order.forEach((v, i) => { const q = m.P[v].map((x) => Math.round(clamp(x * S, -32767, 32767))); q.forEach((x, k) => { const d = (x - pv[k]) & 65535; b[k * 2][i] = d & 255; b[k * 2 + 1][i] = d >> 8; }); pv = q;
-    let [x, y, z] = m.N[v]; const s = Math.abs(x) + Math.abs(y) + Math.abs(z); x /= s; y /= s; if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), c = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = c; } b[6][i] = Math.round((x * 0.5 + 0.5) * 255); b[7][i] = Math.round((y * 0.5 + 0.5) * 255);
-    b[8][i] = m.M[v]; b[9][i] = Math.round((m.A[v] * 255) / 8) * 8 > 255 ? 255 : Math.round((m.A[v] * 255) / 8) * 8; b[10][i] = Math.round(clamp(m.L[v], 0, 2) * 100); const B = m.B[v]; b[11][i] = B[0][0]; b[12][i] = B[1][0]; b[13][i] = B[2][0]; b[14][i] = Math.round(B[0][1] * 63) * 4; b[15][i] = Math.round(B[1][1] * 63) * 4; });
-  const I = new Uint8Array(T.length * 2); let p = 0; T.forEach((v, i) => { const d = (v - p) & 65535; p = v; I[i] = d & 255; I[i + T.length] = d >> 8; });
+    let [x, y, z] = m.N[v]; const s = Math.abs(x) + Math.abs(y) + Math.abs(z); x /= s; y /= s; if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), c = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = c; } b[6][i] = n6(x); b[7][i] = n6(y);
+    b[8][i] = m.M[v]; b[9][i] = Math.round((m.A[v] * 255) / 16) * 16 > 255 ? 255 : Math.round((m.A[v] * 255) / 16) * 16; b[10][i] = Math.round(clamp(m.L[v], 0, 2) * 20) * 5; const B = m.B[v]; b[11][i] = B[0][0]; b[12][i] = B[1][0]; b[13][i] = B[2][0]; b[14][i] = Math.round(B[0][1] * 31) * 8; b[15][i] = Math.round(B[1][1] * 31) * 8; });
+  const I = new Uint8Array(T.length * 2); let top = 0; T.forEach((v, i) => { const d = top - v; if (!d) top++; // how far back from the newest point: a new one is always nought
+    I[i] = d & 255; I[i + T.length] = d >> 8; });
   return { n, t: T.length, v: Buffer.concat(b.map((q) => Buffer.from(q))).toString('base64'), i: Buffer.from(I).toString('base64') };
 }
 function tidy(T, n) { // points in the order triangles use them
