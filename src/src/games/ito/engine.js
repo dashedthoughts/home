@@ -52,12 +52,12 @@ export function createIto(canvas, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(66, 1, 0.3, 3000);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), skyMaterial());
-  sky.frustumCulled = false; sky.renderOrder = -1;
+  sky.frustumCulled = false; sky.renderOrder = 1; // last of the solid things: only where nothing stands in front of it
   scene.add(sky);
   let qName = resolveQuality(settings.quality);
   setHour('dusk');
   const lean = qName === 'low';
-  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean });
+  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean, phone: isPhone() });
   const cast = createCast(scene, sim);
   const hero = createHero(scene);
   const ghost = createHero(scene, { ghost: true, geometry: hero.geometry });
@@ -215,6 +215,7 @@ export function createIto(canvas, opts = {}) {
 
   // o.retry: straight back to flying, no introduction. begin('free', 'dawn') is the morning after, at Hana's stall.
   function begin(p, n, o = {}) {
+    if (p !== 'title') { cityView.ready(); rest(true); }
     const was = phase; phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; fin.on = false; fin.t = 0; fin.card = 0; fin.shot = -1; menuAt = was === 'title' ? 0 : performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
     keys.clear(); inp.mouseL = false;
     fx.detach();
@@ -540,7 +541,15 @@ export function createIto(canvas, opts = {}) {
   document.addEventListener('visibilitychange', onVis);
 
   begin('title');
-  const pace = makePace(), ready = warm(renderer, [[scene, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) start(); return ok; });
+  // what the title shows is made ready first; the rest of the shaders follow one at a time while it stands, or all at once if someone starts sooner
+  const seen = Object.create(scene, { traverse: { value: (f) => scene.traverseVisible(f) } }), later = new Map(); let laterT = 0;
+  scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) later.set(o.material, o); });
+  const rest = (all) => {
+    clearTimeout(laterT); if (over) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt);
+    for (const [m, o] of later) { later.delete(m); if (renderer.properties.get(m).currentProgram) continue; renderer.compile(Object.create(scene, { traverse: { value: (f) => f(o) } }), camera); if (!all) break; }
+    renderer.setRenderTarget(was); if (later.size) laterT = setTimeout(rest, 60);
+  };
+  const pace = makePace(), ready = warm(renderer, [[seen, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) { start(); laterT = setTimeout(rest, 250); } return ok; });
 
   const engine = {
     sim, S, camera, renderer, scene,

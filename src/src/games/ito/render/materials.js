@@ -20,10 +20,11 @@ export const shared = {
   uNz: { value: null }, uCl: { value: null }, uShT: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
 };
 // the painted textures, made once for each engine and let go with it
-export function paintTextures(lean) {
+export function paintTextures(lean, phone) {
   const t = { nz: noiseTexture(256), mod: moduleTexture(lean ? 128 : 256), shop: shopTexture(lean ? 256 : 512) };
+  if (lean || phone) t.mod.anisotropy = t.shop.anisotropy = lean ? 1 : 2;
   shared.uNz.value = t.nz;
-  return { ...t, dispose() { for (const k of ['nz', 'mod', 'shop']) t[k].dispose(); if (shared.uNz.value === t.nz) shared.uNz.value = null; } };
+  return { ...t, finish: t.shop.finish, dispose() { for (const k of ['nz', 'mod', 'shop']) t[k].dispose(); if (shared.uNz.value === t.nz) shared.uNz.value = null; } };
 }
 
 // ---------- the hour: every delivery has its own light ----------
@@ -78,9 +79,13 @@ vec3 air(vec3 c, vec3 w, float k) {
   return mix(c, a, clamp(f, 0.0, 0.94));
 }
 float sunAt(vec3 w, vec3 n) {
-  vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float z = q.z - 0.0012; float v = 0.25 * (texture(uShT, vec3(q.xy + vec2(0.00098, 0.00038), z)) + texture(uShT, vec3(q.xy + vec2(-0.00038, 0.00098), z)) + texture(uShT, vec3(q.xy - vec2(0.00098, 0.00038), z)) + texture(uShT, vec3(q.xy + vec2(0.00038, -0.00098), z)));
+  float face = smoothstep(0.02, 0.1, dot(n, uSun)), v = 1.0;
+  vec3 q = (uShM * vec4(w + n * 0.45, 1.0)).xyz; float z = q.z - 0.0012; vec3 far = w - uCamPos;
+  if (face < 0.004) v = 0.0; // turned away: nothing to look up
+  else if (dot(far, far) > 16000.0) v = textureLod(uShT, vec3(q.xy, z), 0.0);
+  else v = 0.25 * (textureLod(uShT, vec3(q.xy + vec2(0.00098, 0.00038), z), 0.0) + textureLod(uShT, vec3(q.xy + vec2(-0.00038, 0.00098), z), 0.0) + textureLod(uShT, vec3(q.xy - vec2(0.00098, 0.00038), z), 0.0) + textureLod(uShT, vec3(q.xy + vec2(0.00038, -0.00098), z), 0.0));
   vec2 b = step(vec2(0.002), q.xy) * step(q.xy, vec2(0.998)); v = mix(1.0, smoothstep(0.12, 0.88, v), b.x * b.y * uShOn);
-  return v * smoothstep(0.02, 0.1, dot(n, uSun));
+  return v * face;
 }
 vec3 shade(vec3 base, vec3 n, vec3 w, float ao, float s) {
   vec2 sd = normalize(uSun.xz + vec2(1e-4));
@@ -94,7 +99,8 @@ vec3 shade(vec3 base, vec3 n, vec3 w, float ao, float s) {
 `;
 
 // ---------- buildings: painted bays and floors, rooms with depth behind the glass, shops at the foot ----------
-export function buildingMaterial(tex) {
+// `lean`: a flat glow behind the glass instead of a room with depth
+export function buildingMaterial(tex, lean = false) {
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, uMod: { value: tex.mod }, uShop: { value: tex.shop }, uMS: { value: MODULE.map((m) => new THREE.Vector2(...m)) } },
     vertexShader: /* glsl */ `
@@ -122,15 +128,19 @@ export function buildingMaterial(tex) {
         vec2 cell = vec2(vU / vGrid.x, (vW.y - vGrid.z) / vGrid.y), id = floor(cell), f = cell - id, dx = dFdx(cell), dy = dFdy(cell);
         float px = max(length(dx), length(dy));
         vec2 sc = vec2(vU / 5.4, vW.y / 4.7), sdx = dFdx(sc), sdy = dFdy(sc);
-        float stain = texture2D(uNz, vec2(along + vW.y * 0.2, vW.y + along * 0.13) / 57.0 + vSeed * 0.37).r, streak = texture2D(uNz, vec2(along / 15.0 + vSeed, vW.y / 90.0)).a, flat2 = texture2D(uNz, vW.xz / 23.0).g, fine = texture2D(uNz, vW.xz / 5.0).r;
+        // the big stains are read at a size worked out by hand, so that a wall never pays for a roof, or a roof for a wall
+        float foot = log2(max(length(dFdx(vW)), length(dFdy(vW))) * float(textureSize(uNz, 0).x) + 1e-4), stain = 0.5, streak = 0.5, flat2 = 0.5, fine = 0.5;
+        if (vertical) { stain = textureLod(uNz, vec2(along + vW.y * 0.2, vW.y + along * 0.13) / 57.0 + vSeed * 0.37, foot - 5.83).r; streak = textureLod(uNz, vec2(along / 15.0 + vSeed, vW.y / 90.0), foot - 4.6).a; }
+        else { stain = textureLod(uNz, vec2(along + vW.y * 0.2, vW.y + along * 0.13) / 57.0 + vSeed * 0.37, foot - 5.83).r; flat2 = textureLod(uNz, vW.xz / 23.0, foot - 4.52).g; fine = textureLod(uNz, vW.xz / 5.0, foot - 2.32).r; }
         float svc = step(hash21(vec2(id.x * 1.7 + 3.0, floor(vSeed * 41.0) + n.x * 3.0 + n.z * 7.0)), 0.13), rv = hash21(id * 1.31 + vSeed * 17.0 + n.xz * 5.0), v4 = svc > 0.5 ? 3.0 : floor(rv * 2.99);
-        vec3 t = textureGrad(uMod, vec3(f, vRow * ${VARIANTS}.0 + v4), dx, dy).rgb;
+        vec3 t = vec3(0.6, 0.0, 0.5); if (face) t = textureGrad(uMod, vec3(f, vRow * ${VARIANTS}.0 + v4), dx, dy).rgb;
         float sid = floor(sc.x), sh = hash21(vec2(sid * 1.7 + 0.3, vSeed * 31.0 + n.x * 3.0 + n.z));
-        vec4 shop = textureGrad(uShop, vec3(fract(sc.x), sc.y, floor(sh * ${FRONTS}.0 * 0.999)), sdx, sdy);
+        bool front = face && vFoot > 1.0 && vW.y < 4.7; vec4 shop = vec4(0.0); if (front) shop = textureGrad(uShop, vec3(fract(sc.x), sc.y, floor(sh * ${FRONTS}.0 * 0.999)), sdx, sdy);
         float s = sunAt(vW, n);
         vec3 base = mix(vec3(dot(vCol, vec3(0.3, 0.55, 0.15))), vCol, 0.86);
         vec3 col = vec3(0.0);
         if (glow) col = vCol * (0.82 + 0.3 * uWin);
+        else if (front) col = mix(shade(shop.rgb, n, vW, 0.95, s), shop.rgb * (0.7 + 0.5 * uWin), shop.a);
         else if (face) {
           float hy = clamp((vW.y - vGrid.z) / 60.0, 0.0, 1.0);
           vec3 wall = base * (0.8 + 0.34 * stain) * (1.0 - 0.34 * smoothstep(0.52, 0.86, streak) * (0.6 + 0.4 * hy));
@@ -141,24 +151,29 @@ export function buildingMaterial(tex) {
           wall = shade(wall, n, vW, 0.92, s);
           // ---- behind the glass ----
           float pane = smoothstep(0.6, 0.9, t.g), cloth = smoothstep(0.24, 0.42, t.g) * (1.0 - pane);
+          col = wall;
+          if (pane + cloth > 0.004) {
           vec2 g2 = vRow > 0.5 && vRow < 2.5 || vRow > 3.5 && vRow < 4.5 ? vec2(floor(id.x / 3.0), id.y) : id;
           float row = hash21(vec2(id.y, vSeed)), rate = clamp(vLit * (0.2 + 0.9 * row * row) * uWin, 0.0, 0.9), who = hash21(g2 + vSeed * 13.1), lit = step(who, rate), kind = hash21(g2.yx * 1.9 + vSeed);
           vec3 lamp = kind < 0.6 ? vec3(1.0, 0.74, 0.4) : kind < 0.82 ? vec3(0.98, 0.9, 0.7) : kind < 0.94 ? vec3(0.78, 0.93, 0.9) : vec3(0.55, 0.7, 1.0);
+          float fark = smoothstep(0.18, 0.5, px); vec3 room = lamp * 0.62;
+          ${lean ? 'room *= 0.7 + 0.5 * f.y;' : `if (lit > 0.5 && pane > 0.01 && fark < 0.99) { // a room with depth
           vec3 q = vec3((abs(n.x) > 0.5 ? V.z : V.x) * (n.x > 0.5 || n.z < -0.5 ? -1.0 : 1.0), V.y, max(-dot(V, n), 0.02)); vec3 bx = vec3(vGrid.x, vGrid.y, 3.6), p0 = vec3(f * bx.xy, 0.0);
           vec3 far = (step(0.0, q) * bx - p0) / (abs(q) + 1e-4) * sign(q + 1e-6); float tx = abs(far.x), ty = abs(far.y), tz = bx.z / q.z, tt = min(tx, min(ty, tz));
           vec3 hit = p0 + q * tt; vec3 hu = hit / bx;
           float back = step(tz, min(tx, ty)), flr = (1.0 - back) * step(ty, tx), up = step(0.0, q.y);
-          vec3 room = lamp * (back > 0.5 ? 0.78 : flr > 0.5 ? (up > 0.5 ? 1.05 : 0.42) : 0.6);
+          room = lamp * (back > 0.5 ? 0.78 : flr > 0.5 ? (up > 0.5 ? 1.05 : 0.42) : 0.6);
           room *= 1.0 - 0.3 * hu.z * (1.0 - back);
           float shelf = back * step(hu.y, 0.3 + 0.4 * hash21(vec2(floor(hu.x * 5.0), id.x + id.y * 7.0 + vSeed))); room = mix(room, room * vec3(0.42, 0.34, 0.4), shelf * 0.85);
           room = mix(room, vec3(1.15, 1.08, 0.92), flr * up * step(abs(hu.x - 0.5), 0.3) * step(abs(hu.z - 0.4), 0.12));
+          }`}
           vec3 rd = reflect(vd, normalize(n + vec3(0.0, (rv - 0.5) * 0.05, 0.0) + (hash21(id + 3.7) - 0.5) * 0.05)); rd.y = abs(rd.y);
           float fres = 0.2 + 0.8 * pow(1.0 - clamp(-dot(vd, n), 0.0, 1.0), 3.0), open = smoothstep(6.0, 48.0, vW.y + rd.y * 60.0);
           vec3 refl = mix(uAmb * 0.16, skyCol(rd), open) , dark = mix(vec3(0.035, 0.045, 0.085), refl, clamp(fres * 1.15, 0.0, 0.92));
           vec3 glass = mix(dark, room * (0.62 + 0.4 * uWin) + refl * fres * 0.22, lit);
           vec3 drape = mix(shade(vec3(0.6, 0.55, 0.55) * (0.4 + t.r), n, vW, 0.8, s * 0.5), lamp * vec3(0.98, 0.8, 0.66) * (0.42 + t.r * 0.6), lit);
           // a long way off the rooms run together into an even glimmer
-          vec3 avg = mix(dark, lamp * 0.62, clamp(rate * 1.0, 0.0, 1.0)); float fark = smoothstep(0.18, 0.5, px);
+          vec3 avg = mix(dark, lamp * 0.62, clamp(rate * 1.0, 0.0, 1.0));
           glass = mix(glass, avg, fark); drape = mix(drape, avg, fark);
           // no two shut windows alike: a blind let down to its own height, slatted or plain, some glass nearly black, some still holding a little of a lamp further in
           float h1 = hash21(id * 2.3 + vSeed * 5.0 + n.xz), h2 = hash21(id.yx * 1.7 + vSeed * 9.0 + n.zx), drop = h1 < 0.42 ? 0.22 + 1.5 * h1 * (0.4 + h2) : 0.0;
@@ -166,7 +181,7 @@ export function buildingMaterial(tex) {
           glass *= mix(0.62 + 0.62 * h2, 1.0, lit); glass += lamp * vec3(0.16, 0.12, 0.1) * step(0.86, h2) * (1.0 - lit) * uWin;
           glass = mix(glass, mix(shade(vec3(0.42, 0.41, 0.44) * (0.7 + 0.5 * h2), n, vW, 0.85, s * 0.6), lamp * vec3(0.8, 0.62, 0.48) * 0.8, lit) * slat, blind);
           col = mix(mix(wall, drape, cloth), glass, pane);
-          if (vFoot > 1.0 && vW.y < 4.7) { vec3 sf = shade(shop.rgb, n, vW, 0.95, s); col = mix(sf, shop.rgb * (0.7 + 0.5 * uWin), shop.a); }
+          }
         } else {
           float flatTop = step(0.5, n.y);
           vec3 b = base * mix(0.84 + 0.3 * stain, 0.66 + 0.36 * flat2 + 0.16 * fine, flatTop);
@@ -322,8 +337,18 @@ export function bakeClouds(renderer, lean) {
       float edge = clamp((b - b2) * 1.3 + 0.35, 0.0, 1.0);
       gl_FragColor = vec4(clamp((s1 - 0.25) * 1.9, 0.0, 1.0), smoothstep(0.1, 0.34, b), edge, clamp((s1 - s2) * 5.0 + 0.45, 0.0, 1.0)); }` });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  let done = false; shared.uCl.value = rt.texture;
-  return { job: [sc, cam, rt], draw() { if (done) return; done = true; const w = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(w); }, dispose() { rt.dispose(); mat.dispose(); q.geometry.dispose(); if (shared.uCl.value === rt.texture) shared.uCl.value = null; } };
+  // first a small one at once, then the fine one a strip a frame: the opening never waits for the sky
+  const few = new THREE.WebGLRenderTarget(512, 128, { depthBuffer: false, wrapS: THREE.RepeatWrapping }), N = lean ? 8 : 16; let step = -20; shared.uCl.value = few.texture;
+  const paint = (t) => { const w = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.render(sc, cam); renderer.setRenderTarget(w); };
+  return {
+    job: [sc, cam, rt],
+    draw() {
+      if (step >= N) return; if (step < 0) { if (step === -20) paint(few); step++; return; }
+      const h = rt.height / N; rt.scissorTest = true; rt.scissor.set(0, step * h, rt.width, h); rt.texture.generateMipmaps = step === N - 1; paint(rt);
+      if (++step === N) { shared.uCl.value = rt.texture; few.dispose(); }
+    },
+    dispose() { rt.dispose(); few.dispose(); mat.dispose(); q.geometry.dispose(); if (shared.uCl.value === rt.texture || shared.uCl.value === few.texture) shared.uCl.value = null; },
+  };
 }
 export function skyMaterial() {
   return new THREE.ShaderMaterial({
