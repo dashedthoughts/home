@@ -2,6 +2,7 @@
 // Created lazily on the first user gesture (browsers block audio before that).
 
 import { createMusic, TRACKS } from './music.js';
+import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from './voices.js';
 
 export function createAudio() {
   let ac = null;
@@ -16,7 +17,9 @@ export function createAudio() {
     if (!AC) return false;
     ac = new AC(); ac.onstatechange = told;
     master = ac.createGain();
-    master.connect(ac.destination);
+    // the last thing before the speakers: untouched up to three quarters, then it bends and never reaches the top. No crash can crackle in a small speaker
+    const soft = ac.createWaveShaper(), sc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 4, a = Math.abs(x); sc[i] = Math.sign(x) * (a < 0.75 ? a : 0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); } soft.curve = sc;
+    const quarter = ac.createGain(); quarter.gain.value = 0.25; master.connect(quarter); quarter.connect(soft); soft.connect(ac.destination);
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
@@ -33,12 +36,12 @@ export function createAudio() {
     const tone = ac.createBiquadFilter();
     tone.type = 'lowpass';
     tone.frequency.value = 1800;
-    sfxBus.connect(echoSend); echoSend.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(comp);
+    sfxBus.connect(echoSend); { const near = ac.createDelay(0.1), back = ac.createGain(); near.delayTime.value = 0.037; back.gain.value = -0.45; echoSend.connect(near); near.connect(back); back.connect(near); near.connect(tone); } /* the near wall, before the far one: two of them blur, one alone only beats */ echoSend.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(comp);
     musicBus = ac.createGain();
     musicBus.gain.value = 0.42;
     musicBus.connect(master); // it has its own compressor
 
-    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); // three seconds: one was short enough to hear it come round again
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     buildCar();
@@ -46,25 +49,37 @@ export function createAudio() {
     return true;
   }
 
-  // a car may have a voice of its own: pitch at rest and what the revs add, the four notes over it and how loud each is, how far the filter opens (rest, revs, load).
-  // v6: an even six that sings, one clear note climbing past everybody else's with its octave coming in over it
-  const PLAIN = { f: [44, 205], k: [1, 0.5, 1.5, 0.25], g: [0.5, 0.42, 0.2, 0.5], lp: [260, 900, 1900] }, BIKE = { ...PLAIN, f: [78, 330] }, VOICES = { v6: { f: [57, 345], k: [1, 0.5, 2, 1.5], g: [0.46, 0.2, 0.13, 0.42], lp: [300, 2300, 2100] } };
-  // the car: three oscillators through a soft clipper (the pitch is the revs, the edge is the load), and four loops of
-  // noise shaped into tyre, wind, boost and wall. Everything is continuous, so nothing clicks or repeats
+  // the car: two loops of its engine (voices.js), foot down and foot off, played as fast as the crank turns and mixed by the pedal; a soft clipper that bites with the
+  // load; two pipes that do not move; and over it a turbo and a motor or a gear train. Then tyre, wind, boost and wall out of noise. Everything is continuous, so nothing clicks
   function buildCar() {
     const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const F = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
-    E = {}; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 1.2, E.out);
-    const clip = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.4); clip.curve = c; clip.connect(E.lp);
+    E = { spool: 0, load: 0, was: 0, lifted: 0, shift: false, at: 0 }; E.out = G(0, sfxBus); E.lp = F('lowpass', 500, 0.8, E.out); const pipe = F('peaking', 400, 1, E.lp); E.pipe = [pipe, F('peaking', 400, 1, pipe)];
+    const clip = ac.createWaveShaper(), c = new Float32Array(513); for (let i = 0; i < 513; i++) c[i] = Math.tanh((i / 256 - 1) * 2.4 + 0.12) - Math.tanh(0.12); clip.curve = c; clip.connect(E.pipe[1]); // a little lopsided, as a pipe is: it adds the even harmonics too
     E.mix = G(0.5, clip);
-    E.osc = [['sawtooth', 1, 0.5, 0], ['square', 0.5, 0.42, 5], ['sawtooth', 1.5, 0.2, -7], ['triangle', 0.25, 0.5, 0]].map(([type, k, v, d]) => { const o = ac.createOscillator(); o.type = type; o.detune.value = d; const g = G(v, E.mix); o.connect(g); o.start(); return { o, g: g.gain, k }; });
-    const loop = (rate = 1) => { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = rate; n.start(); return n; };
-    E.tyre = G(0, sfxBus); E.tyreF = F('bandpass', 1050, 7, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
+    const sing = (type) => { const o = ac.createOscillator(), g = G(0, sfxBus); o.type = type; o.connect(g); o.start(); return { o, g }; }; E.turbo = sing('sine'); E.whine = sing('triangle');
+    const loop = (rate = 1) => { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = rate; n.start(0, Math.random() * 2); return n; };
+    E.pops = G(0, sfxBus); { const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate); b.getChannelData(0).set(cracks(ac.sampleRate)); const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.connect(E.pops); n.start(); E.popN = n; }
+    E.tyre = G(0, sfxBus); E.tyreF = F('bandpass', 1050, 9, E.tyre); E.tyreF2 = F('bandpass', 1580, 9, E.tyre); { const n = loop(); n.connect(E.tyreF); n.connect(E.tyreF2); }
     E.wind = G(0, sfxBus); E.windF = F('lowpass', 500, 0.4, E.wind); loop(0.7).connect(E.windF);
-    E.jet = G(0, sfxBus); loop(1.3).connect(F('bandpass', 2300, 0.8, E.jet));
+    E.jet = G(0, sfxBus); { const n = loop(1.3); n.connect(F('bandpass', 2300, 0.8, E.jet)); n.connect(F('lowpass', 210, 0.7, G(1.6, E.jet))); }
     E.wall = G(0, sfxBus); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
-    E.siren = G(0, sfxBus); E.sirenO = ac.createOscillator(); E.sirenO.type = 'triangle'; E.sirenO.connect(E.siren); E.sirenO.start();
   }
+  // another car: its two loops take the place of the old ones, which fade out first. Made once for each engine, and kept
+  const loops = new Map();
+  function seat(id) {
+    const v = VOICES[id], t = ac.currentTime; if (!loops.has(id)) loops.set(id, [false, true].map((soft) => { const b = ac.createBuffer(1, STEPS * LAPS, ac.sampleRate); b.getChannelData(0).set(pulses(v, soft)); return b; }));
+    for (const { n, g } of E.run || []) { g.gain.setTargetAtTime(0, t, 0.01); n.stop(t + 0.08); }
+    E.run = loops.get(id).map((b) => { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = b; n.loop = true; g.gain.value = 0; n.connect(g); g.connect(E.mix); n.playbackRate.value = (cycleHz(v, 0.15) * STEPS) / ac.sampleRate; n.start(t); return { n, g }; });
+    v.pipe.forEach(([f, q, db], i) => { const p = E.pipe[i]; p.frequency.setTargetAtTime(f, t, 0.01); p.Q.setTargetAtTime(q, t, 0.01); p.gain.setTargetAtTime(db, t, 0.01); });
+    E.popN.playbackRate.setTargetAtTime(id === 'bike' ? 1.5 : id === 'wedge' ? 0.8 : 1, t, 0.01); E.v = v; E.id = id; E.spool = 0;
+  }
+  /** the foot comes off: the pipe goes off for a second, and a turbo breathes out */
+  function lift(v, rpm, t) {
+    if (t - E.lifted < 0.5) return; E.lifted = t; const g = E.pops.gain, k = 0.5 * v.crackle * Math.max(0, rpm - 0.4) / 0.6; g.cancelScheduledValues(t); if (k > 0.004) { g.setTargetAtTime(k, t + 0.05, 0.02); g.setTargetAtTime(0, t + 0.45, 0.32); }
+    breathe(v);
+  }
+  function breathe(v) { const k = E.spool; if (!v.dump || k < 0.45) return; E.spool = 0.1; if (v.dump === 1) noise(0.24, 0.11 * k, 5200, 1500, 'bandpass', 0.02); else for (let i = 0; i < 6; i++) noise(0.035, 0.2 * k * (1 - i * 0.13), 3000 - i * 260, 1300, 'bandpass', 0.02 + i * (0.036 + i * 0.0025)); }
 
   function apply() {
     if (!ac) return;
@@ -110,6 +125,14 @@ export function createAudio() {
     s.stop(t + dur + 0.05);
   }
 
+  // a change of gear, by the kind of box: two clutches crack once, straight teeth bang, a gate clacks twice, a quickshifter ticks
+  function change(box) {
+    if (box === 'dog') { noise(0.05, 0.2, 2600, 500, 'bandpass'); tone('triangle', 230, 70, 0.07, 0.15); tone('triangle', 1240, 1180, 0.05, 0.03); }
+    else if (box === 'gate') { noise(0.035, 0.1, 2300, 1200, 'bandpass'); noise(0.04, 0.13, 1500, 500, 'bandpass', 0.11); tone('triangle', 150, 62, 0.07, 0.12, 0.11); }
+    else if (box === 'quick') { noise(0.03, 0.13, 3400, 1300, 'bandpass'); tone('triangle', 300, 130, 0.035, 0.07); }
+    else { noise(0.06, 0.15, 1500, 260, 'lowpass'); tone('triangle', 135, 56, 0.08, 0.13); }
+  }
+
   // ---- the radio: music.js writes a quarter of a second ahead; this keeps it fed
   function pumpMusic() { if (musicOn && mu && ac.state === 'running' && mu.run(ac.currentTime + 0.28)) { want = mu.index(); told(); } }
   function play(i, bar = 0) { want = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length; if (musicOn && mu) mu.start(want, bar); told(); }
@@ -142,21 +165,25 @@ export function createAudio() {
       inTunnel = on;
       echoSend.gain.setTargetAtTime(on ? 0.5 : 0, ac.currentTime, 0.12);
     },
-    /** every frame: revs 0..1, load 0..1, speed m/s, slide 0..1, and what else is going on */
+    /** every frame: revs 0..1, load 0..1, speed m/s, slide 0..1, which car (voices.js), and what else is going on */
     drive(d) {
       if (!ac || !E) return;
-      const t = ac.currentTime, set = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
-      const A = VOICES[d.voice] || (d.bike ? BIKE : PLAIN), f = A.f[0] + d.rpm * A.f[1];
-      E.osc.forEach(({ o, g }, i) => { set(o.frequency, f * A.k[i], 0.022); if (E.voice !== A) g.setTargetAtTime(A.g[i], t, 0.02); }); E.voice = A;
-      set(E.lp.frequency, A.lp[0] + d.rpm * A.lp[1] + d.load * A.lp[2] + (d.boost ? 900 : 0));
-      set(E.out.gain, (0.045 + 0.05 * d.load + 0.03 * d.rpm) * (d.shift ? 0.45 : 1), 0.03);
-      set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); set(E.tyreF.frequency, 900 + d.V * 5 + d.slide * 160); 
+      const t = ac.currentTime, set = (p, v, k = 0.04) => { if (Math.abs(v - (p.last ?? 1e9)) <= Math.abs(v) * 0.002) return; p.last = v; p.setTargetAtTime(v, t, k); }; // told only what has changed: a still engine costs nothing
+      const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; if (E.id !== id) seat(id); const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
+      const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm); for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
+      set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
+      set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
+      set(E.out.gain, v.gain * (0.066 + 0.03 * d.load + 0.022 * d.rpm) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
+      if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
+      if (cut && !E.shift && v.box !== 'snap') breathe(v); E.shift = d.shift;
+      if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
+      if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * d.V : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0);
+      set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); if (d.slide) { const f = (820 + d.V * 5 + d.slide * 170) * (1 + 0.05 * Math.sin(t * 9.1) + 0.035 * Math.sin(t * 23.7)); set(E.tyreF.frequency, f, 0.03); set(E.tyreF2.frequency, f * 1.52, 0.03); } // rubber catches and lets go: the cry wanders, and its overtone goes with it
       const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
       set(E.wind.gain, Math.min(0.17 + 0.17 * air, (d.V / 80) ** 2 * 0.15 + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
       set(E.jet.gain, d.boost ? 0.085 : 0, 0.06); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
-      set(E.siren.gain, d.siren * 0.075, 0.1); set(E.sirenO.frequency, 760 + 330 * Math.sin(t * 2.6 * Math.PI * 0.5), 0.03);
     },
-    quiet() { if (!ac || !E) return; for (const k of ['out', 'tyre', 'wind', 'jet', 'wall', 'siren']) E[k].gain.setTargetAtTime(0, ac.currentTime, 0.12); },
+    quiet() { if (!ac || !E) return; for (const g of [E.out, E.tyre, E.wind, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; },
     sfx(name, p = 0, what = 'car') {
       if (!ac || !cfg.sound) return;
       switch (name) {
@@ -205,10 +232,10 @@ export function createAudio() {
           tone('sawtooth', 330, 55, 1.1, 0.2);
           break;
         case 'shift':
-          noise(0.07, 0.12, 900, 300, 'lowpass'); tone('square', 120, 60, 0.06, 0.09);
+          change(E?.v?.box);
           break;
         case 'perfect': // the change, and a bright tick for getting it right
-          noise(0.05, 0.13, 1100, 300, 'lowpass'); tone('square', 140, 60, 0.05, 0.1); tone('triangle', 1568, 1568, 0.07, 0.07, 0.02);
+          change(E?.v?.box); tone('triangle', 1568, 1568, 0.07, 0.07, 0.02);
           break;
         case 'purge': // the lines are bled before the shove
           noise(0.34, 0.2, 6400, 2600, 'highpass');
