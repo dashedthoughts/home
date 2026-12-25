@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { CockpitPass } from './cockpit.js';
+import { CockpitPass } from './seats.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 // One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
@@ -41,12 +41,12 @@ const Final = {
     }`,
 };
 
-export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, cabin = null } = {}) {
+export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, cabin = () => null } = {}) {
   const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false }); // nobody reads the depth afterwards
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const cp = new CockpitPass(() => cabin); composer.addPass(cp);
+  const cp = new CockpitPass(cabin); composer.addPass(cp);
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   composer.addPass(bp);
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); // it draws a picture a quarter the size, and one look a point sees four of its sixteen pixels: a thin tube was there in one picture and gone in the next, and its glow blinked. Four looks see them all
