@@ -12,6 +12,7 @@ import { shoebox } from '../../marques/yoru.js';
 import { SPECS, SLOT, carSteps, buildWheel, buildCaliper, buildTraffic, vehicleMaterial, dress } from '../../vehicles.js';
 import { Prop, LIFE, STREET, COMMON, dice, count, lin, smooth } from './life-lib.js';
 import { softMesh } from './clutter.js';
+import { corners } from '../../grow.js';
 import { finish } from '../../batch.js';
 import { makePeople } from './people.js';
 
@@ -20,7 +21,7 @@ const slot = (s) => [s, 0, 0];
 /** Prop with paint slots instead of colours */
 class Slots extends Prop {
   ink2(s) { return this.pen(slot(s)); }
-  out() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); const s = new Float32Array(this.v); for (let i = 0; i < this.v; i++) s[i] = this.c[i * 4]; g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setIndex(this.i); return g; }
+  out() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p.done(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.n.done(), 3)); const s = new Float32Array(this.v); for (let i = 0; i < this.v; i++) s[i] = this.c.data[i * 4]; g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setIndex(new THREE.BufferAttribute(corners(this.i, this.v), 1)); return g; }
 }
 /** many geometries into one: [geometry, matrix?, slot map?] */
 function* weld(list) {

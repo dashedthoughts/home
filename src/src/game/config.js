@@ -29,7 +29,7 @@ export const CARS = {
   yoru: {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'The widest slides in the garage, and the most nitrous for them. It runs out of road speed first.', papers: [1220, 1370, 2.4, 365, 1.62],
     mass: 1.45, kw: 897.3, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 101.8, grip: 15.8, aero: 0.0017, brake: 19.83, bite: 0.775,
-    turn: 1.28, charge: 1.6, tough: 0.9, w: 1.86, l: 4.35,
+    turn: 1.28, charge: 1.6, tough: 0.9, w: 1.94, l: 4.51,
     wb: 2.55, front: 0.51, shift: 0.172, turnInertia: 1.797, lock: 1.1, gripF: 1.045, gripR: 1.276, barF: 0.05, barR: 0.11, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
     rwd: 1, power: 21, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 1.036, rest: 14.249, late: 3.443, trail: 0.21, hang: 3,
   },
@@ -38,7 +38,7 @@ export const CARS = {
   vespera: {
     name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, let the tail go long and easy.', papers: [1250, 1630, 2.75, 385, 1.6],
     mass: 1.71, kw: 916.6, eta: 0.9, speeds: [0, 92, 142, 196, 256, 322, 396], cut: 0.16, engine: [0.62, 0.78, 1.05, 1], top: 107.4, grip: 16.73, aero: 0.0007, brake: 17.3, bite: 0.77,
-    turn: 0.88, charge: 0.95, tough: 0.85, w: 2.06, l: 4.46,
+    turn: 0.88, charge: 0.95, tough: 0.85, w: 1.98, l: 4.49,
     wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07, peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36,
     rwd: 1, power: 1.6, bias: 0.66, counter: 1, caster: 0.8, calm: 2.8, fin: 6, wide: 0.38, soft: 0.07, cda: 1.071, loose: 3,
   },
@@ -46,7 +46,7 @@ export const CARS = {
   tenrai: {
     name: 'TENRAI HX', kind: 'Hybrid hypercar', blurb: 'A twelve and a motor: all of it, at once, at any speed. It hates walls.', papers: [1140, 1585, 2.3, 415, 1.76],
     mass: 1.66, kw: 838.6, eta: 0.887, speeds: [0, 95, 134, 179, 227, 285, 350, 425], cut: 0.05, engine: [0.945, 0.41, 1.2, 1.2], top: 115.7, grip: 18.96, aero: 0.0005, brake: 22.96, bite: 0.742, tc: 1.6,
-    turn: 1.1, charge: 0.55, tough: 1.6, w: 2.02, l: 4.72,
+    turn: 1.1, charge: 0.55, tough: 1.6, w: 1.99, l: 4.7,
     wb: 2.65, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.7, calm: 3.1, fin: 6, wide: 0.12, soft: 0.03, cda: 0.71, loose: 3.3,
   },
@@ -62,7 +62,7 @@ export const CARS = {
   skadi: {
     name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'The fastest here. The air holds it down in quick bends. In slow ones, mind the turbos and your right foot.', papers: [1300, 1435, 2.45, 425, 1.66],
     mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 17.09, aero: 0.00145, brake: 25.45, bite: 0.787, tc: 5,
-    turn: 1.05, charge: 0.9, tough: 1.15, w: 2.02, l: 4.4,
+    turn: 1.05, charge: 0.9, tough: 1.15, w: 2, l: 4.29,
     wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.085, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
     rwd: 1, power: 2.2, bias: 0.68, counter: 1.15, caster: 0.8, calm: 3.5, fin: 7, wide: 0.25, soft: 0.035, cda: 0.871, loose: 4,
   },
@@ -226,12 +226,13 @@ export const RIVALS = [
 ];
 
 // Render budgets are in pixels, not device ratios: a 4K laptop and a phone both get a frame they can hold at 60.
+// HIGH is every point of the screen up to 2560x1440 (what AUTO may climb to on a strong card), so choosing it by hand is never less sharp than AUTO.
 // AUTO (default) resolves to BALANCED on desktops and LOW on phones, and steps down to LOW by itself if a machine can't hold the frame rate.
 export const QUALITY = {
   auto: { name: 'AUTO' },
   low: { name: 'LOW', pixels: 0.72e6, samples: 2, bloom: 0.4, mirror: 0, reach: 520, detail: 0.6 },
   balanced: { name: 'BALANCED', pixels: 1.25e6, samples: 4, bloom: 0.4, mirror: 0.35, reach: 900, detail: 1 },
-  high: { name: 'HIGH', pixels: 2.4e6, samples: 4, bloom: 0.5, mirror: 0.5, reach: 1400, detail: 1 },
+  high: { name: 'HIGH', pixels: 3.75e6, samples: 4, bloom: 0.5, mirror: 0.5, reach: 1400, detail: 1 },
 };
 export const isPhone = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820);
 export const resolveQuality = (q) => (q === 'auto' || !QUALITY[q] ? (isPhone() ? 'low' : 'balanced') : q);

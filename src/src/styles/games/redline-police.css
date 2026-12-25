@@ -105,7 +105,7 @@
 .rl-police--touch .rl-den b { display: none !important; } .rl:has(.rl-ask.safe.show) .rl-police--touch .rl-den { display: none; } /* the button says which door */
 @media (max-aspect-ratio: 9/10) { .rl-heat:has(.rl-den.show) ~ .rl-call { top: calc(var(--g) + 300px); } .rl:has(.rl-heat.show .rl-den.show) .rl-toast { top: calc(var(--g) + 226px); } }
 /* the held breath: only the heat, going down, and a word on how to leave */
-.rl--hid .rl-viewbtn, .rl--hid .rl-mapbtn, .rl--hid .rl-dial, .rl--hid .rl-fm--drive, .rl--hid .rl-how, .rl--hid .rl-touch, .rl--hid .rl-tl, .rl--hid .rl-tr, .rl--hid .rl-bl, .rl--hid .rl-sign, .rl--hid .rl-fm { visibility: hidden !important; }
+.rl--hid .rl-viewbtn, .rl--hid .rl-mapbtn, .rl--hid .rl-dial, .rl--hid .rl-fm--drive, .rl--hid .rl-how, .rl--hid .rl-touch, .rl--hid .rl-tl, .rl--hid .rl-tr, .rl--hid .rl-bl, .rl--hid .rl-sign, .rl--hid .rl-fm, .rl--hid .rl-hud--dials::after { visibility: hidden !important; } /* and the shade behind the dials, or a dark patch stays on the garage floor */
 /* a pause is always to be had: behind the shutter, and while the lens goes over the grid */
 .rl.rl--intro:not(.rl--paused, .rl--panel) .rl-pausebtn { visibility: visible; }
 /* nothing lies over the shutter then: with the thumbs' buttons gone there is room below */
@@ -137,3 +137,4 @@
 @media (max-aspect-ratio: 9/10) { .rl-nab section { left: var(--g); right: var(--g); width: auto; top: auto; bottom: var(--gb); transform: none; } .rl-nab.done { background: linear-gradient(0deg, rgba(5, 6, 10, .93) 38%, rgba(5, 6, 10, .45) 58%, transparent 72%); } .rl-nab__btns .rl-btn { flex: 1 1 40%; } .rl-nab__btns .rl-btn--go { flex-basis: 100%; } .rl-nab { --bar: 15vh; } }
 .rl--calm .rl-nab::before, .rl--calm .rl-nab::after, .rl--calm .rl-nab h2 span { animation: rl-fade 500ms both; }
 @media (prefers-reduced-motion: reduce) { .rl-nab::before, .rl-nab::after, .rl-nab h2 span { animation: rl-fade 500ms both; transition: none; } }
+@media (min-height: 521px) and (min-aspect-ratio: 9/10) { .rl.rl--seat .rl-police:not(.rl-police--touch) .rl-call { top: max(calc(var(--g) + 196px), 32%); } } /* from the driver's seat the inside mirror hangs there: the voice goes under it */

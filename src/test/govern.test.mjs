@@ -1,6 +1,6 @@
 // The automatic sharpness against made-up machines and a made-up clock. Cost of a picture = fixed + per million points x points.
 import assert from 'node:assert/strict'; import { createGovernor, FLOOR } from '../src/game/govern.js';
-const SCREEN = 1707 * 1067, RATIO = 1.5, BASE = 1.25e6, SHARP = Math.sqrt(2.6);
+const SCREEN = 1707 * 1067, RATIO = 1.5, BASE = 1.25e6, SHARP = Math.sqrt(3.0);
 /** drive a machine for so many seconds. card(points in millions, second) -> ms of the card's time; page: ms of the page's own work; clock: does the browser lend the card's clock */
 function run({ card, page = () => 4, clock = true, hz = 60, scale = 1, secs = 20, quality = null, strong = false, told = (c) => c }) {
   let base = BASE, plain = Math.sqrt(base / SCREEN), t = 0, low = 0; const G = createGovernor({ top: SHARP, scale, budget: 13, canLow: true, strong }), log = [], late = [], tick = 1000 / hz, q = [];

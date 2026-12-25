@@ -11,7 +11,7 @@ export function limb(A, B, s, arm) { const d = nrm(sub(B, A)); const f = [0, 0, 
 
 // ---------------------------------------------------------------- muscle. g: overall girth, m: how much muscle shows, fem: a woman's hips and ribs
 export function anatomy(sk, o) {
-  const { B, J } = sk, { g = 1, m = 1, fem = 0, seat = 1 } = o; const R = {};
+  const { B, J } = sk, { g = 1, m = 1, fem = 0, seat = 1, trap = 1, chest = 1, fore = 1 } = o; const R = {}, a = g * fore;
   for (const [i, s] of S2.entries()) { const k = i ? 'L' : 'R';
     const T = limb(J['Q' + k], J['K' + k], s), C = limb(J['K' + k], J['A' + k], s), U = limb(J['S' + k], J['E' + k], s, 1), E = limb(J['E' + k], J['H' + k], s, 1); R['T' + k] = T; R['C' + k] = C; R['U' + k] = U; R['E' + k] = E;
     R['leg' + k] = uni([
@@ -24,16 +24,16 @@ export function anatomy(sk, o) {
     R['arm' + k] = uni([
       egg(U(0.1, 0.9 * g, 0), [4.6 * g, 8.4, 5 * g], U.d), egg(U(0.06, 0, 2.6 * g), [3 * g, 6.6, 2.8 * g], U.d), cone(U(0, -0.6, 0), U(1, 0, 0), 3.9 * g, 2.9 * g),
       egg(U(0.58, -0.2, 1.9 * g * m), [2.7 * g, 7.2, 2.4 * g * m], U.d), egg(U(0.5, 0.4, -2 * g * m), [3 * g, 8, 2.6 * g * m], U.d), ball(E(0, 0.2, -1.9 * g), 1.9 * g),
-      cone(E(0, 0, 0), E(1, 0, 0), 2.9 * g, 1.9 * g), egg(E(0.24, 1.3 * g, 0.9 * g), [2.3 * g, 8, 2.6 * g], U.d), egg(E(0.26, -1.4 * g, 0.4), [2.2 * g, 7.4, 2.7 * g], U.d), egg(E(0.96, 0, 0), [1.7 * g, 4, 2.4 * g], U.d)], 2.6);
+      cone(E(0, 0, 0), E(1, 0, 0), 2.9 * a, 1.9 * g), egg(E(0.24, 1.3 * a, 0.9 * a), [2.3 * a, 8, 2.6 * a], U.d), egg(E(0.26, -1.4 * a, 0.4), [2.2 * a, 7.4, 2.7 * a], U.d), egg(E(0.96, 0, 0), [1.7 * g, 4, 2.4 * g], U.d)], 2.6);
   }
   const P = J.P, W = J.W, N = J.N, t = B.torso, w = B.sw, h = B.hipw; const c = (x, y, z) => [x, y, z];
   const y = (u) => W[1] + (N[1] - W[1]) * u; // 0 at the waist joint, 1 at the base of the neck
   R.y = y; const wg = o.waist || 1;
   R.trunk = uni([
     egg(c(0, y(0.42), -0.4), [w * 0.86, t * 0.33, w * 0.6]), egg(c(0, y(0.62), 0.6), [w * 0.8, t * 0.24, w * 0.56]), // ribs
-    ...S2.flatMap((s) => [egg(c(s * w * 0.42, y(0.62), w * (fem ? 0.36 : 0.36)), [w * 0.44, fem ? 6 : 6.4, fem ? 5 : 4.4], [s * 0.5, 0.6, 0]), fem ? egg(c(s * w * 0.4, y(0.52), w * 0.44), [5.7, 5.5, 5.2]) : null, // chest
+    ...S2.flatMap((s) => [egg(c(s * w * 0.42, y(0.62), w * (fem ? 0.36 : 0.36)), [w * 0.44, fem ? 6 : 6.4 * chest, fem ? 5 : 4.4 * chest], [s * 0.5, 0.6, 0]), fem ? egg(c(s * w * 0.4, y(0.52), w * 0.44), [5.7, 5.5, 5.2]) : null, // chest
       egg(c(s * w * 0.6, y(0.44), -w * 0.2), [w * 0.34, 13, w * 0.42], [s * 0.35, 1, 0]), // back
-      cone(c(s * 3, N[1] + 2, -2), c(s * w * 0.8, N[1] - 5.4, -1), 3.4 * g, 3.4 * g), // the slope of the neck into the shoulder
+      cone(c(s * 3, N[1] + 2 + (trap - 1) * 7, -2), c(s * w * 0.8, N[1] - 5.4, -1), 3.4 * g * trap, 3.4 * g), // the slope of the neck into the shoulder
       cone(c(s * 1.6, N[1] - 5.5, w * 0.36), c(s * w * 0.9, N[1] - 4.6, 1.6), 1.3, 1.5), // collar bone
       egg(c(s * h * 0.78, P[1] - 4, -5.4 * seat), [7 * (fem ? 1.04 : 1), 8.4, 6.4 * seat]), egg(c(s * h * 0.92, P[1] - 1, 0.6), [7.2 * (fem ? 1.06 : 1), 9, 7])]),
     egg(c(0, y(-0.06), 0), [w * (fem ? 0.6 : 0.72) * wg, t * 0.24, w * 0.44 * wg]), egg(c(0, P[1] + 1, 0), [h + 5.4, 9.4, 7.6 * wg]), egg(c(0, y(0.02), w * 0.24), [w * 0.34 * wg, t * 0.27, 4 * wg])], 5);

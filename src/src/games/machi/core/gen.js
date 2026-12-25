@@ -257,7 +257,7 @@ export function tokyo(seed = 1977, unlit = false) { // unlit: the caller goes on
   g.meta.props.push({ t: 'bike', x: 64.5, y: GY, z: 50.6, r: 0.1 }, { t: 'bike', x: 66.2, y: GY, z: 50.7, r: -0.05 }, { t: 'bike', x: 68, y: GY, z: 50.5, r: 0.12 },
     { t: 'bike', x: 27, y: GY, z: 64.8, r: 1.5 }, { t: 'bike', x: 50.5, y: GY, z: 68.6, r: 0.02 });
   g.meta.cat = { x: 16, z: 33 };
-  g.meta.spawn = { x: 21, z: 46, yaw: -Math.PI / 2 }; // on the shotengai, looking east down the street
+  g.meta.spawn = { x: 8, z: 46, yaw: -1.1 }; // on the shotengai by the shrine: the gate and the cherry on the left, Hana in front, the street beyond
   w.meta = g.meta;
   if (!unlit) w.relight();
   return w;

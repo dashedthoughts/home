@@ -1,5 +1,15 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY ef937f9 proportions of all four, measured (node src/tools/review/art/kumite/measure.mjs). Sheet: sheet-14-proportions.webp
+
+Needs index.jsx (portrait worker): EndingArt, `s = { rin: 1.68, ganji: 1.47, suzu: 1.64, sayo: 1.74 }[id]`, `gy = H * 0.97`; nothing else changes.
+
+READY b669437 super band cuts to the eyes, story poses turned toward us. Sheet: sheet-13-super-and-story.webp
+
+READY 05d198c finer hair for Suzu and Sayo, costume trim on all four. Sheet: sheet-12-locks-and-trim.webp
+
+READY 7593f4f film still portraits on the fighter cards, all four, drawn live (portrait.js). Sheet: sheet-11-film-cards.webp
+
 READY 354e201 second pass on all four: gem eyes, blush, tinted hair tips, Rin's figure, Suzu's jaw and visor, Sayo's smile, Ganji's brow and beard. Sheet: sheet-10-gem-eyes.webp
 
 READY f22b59d new heads, faces, expressions and hands for all four, sharp card portraits. Sheet: sheet-9-faces-and-hands.webp

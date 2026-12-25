@@ -21,3 +21,4 @@ and merge the working branch. The order and what is missing in each: `../RESUME.
 | x-duel | Redline: head to head | 1ab3d21 | 61f717b |
 | x-load | Redline: loading in crowded streets | 1ab3d21 | b99bab7 |
 | x-paint | Redline liveries | 1ab3d21 | 13457b5 |
+| x-wide | Redline: running wide at Suzuka (checking not finished) | de3a500 | 4f66da2 |

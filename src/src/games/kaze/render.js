@@ -567,7 +567,7 @@ export class Renderer {
     // blooming into wet paper (a soft spreading stain, the strokes sharpening as they dry), and leaves as a fade
     const { W, H } = this.v, C = CHAPTERS[card.ch], t = card.t, d = this.dpr;
     const a = clamp((t - 0.5) / 0.9, 0, 1) * clamp((5 - t) / 0.9, 0, 1); if (a <= 0) return;
-    const size = Math.round(Math.min(H * 0.1, W * 0.1)), x = this.portrait ? W * 0.8 : H / d <= 500 ? W * 0.72 : W * 0.85, y0 = H * 0.17; // short landscape phones: clear of the touch pad
+    const size = Math.round(Math.min(H * 0.1, W * 0.1)), x = this.portrait ? W * 0.8 : H / d <= 500 ? W * 0.72 : W * 0.85, y0 = this.portrait ? Math.max(H * 0.17, 176 * d) : H * 0.17; /* upright: under the line of words, never through it */ // short landscape phones: clear of the touch pad
     const chars = [...C.jp], colH = chars.length * size * 1.08, cy = y0 + colH / 2 - size * 0.5;
     const wet = this.reduced ? 1 : clamp((t - 0.5) / 1.4, 0, 1), dry = 1 - Math.pow(1 - wet, 2);
     g.save();

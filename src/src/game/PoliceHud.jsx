@@ -31,7 +31,7 @@ const PoliceHud = forwardRef(function PoliceHud({ touch }, ref) {
         const to = Math.max(-34, Math.min(34, u.side * 6.5)), old = w[`${k}x`], x = old == null || w[`${k}id`] !== u.id ? to : old + (to - old) * 0.25; w[`${k}x`] = x; w[`${k}id`] = u.id;
         e[k].style.transform = `translateX(${x.toFixed(1)}vw) scale(${(1.15 - 0.75 * Math.min(1, u.dist / 80)).toFixed(3)})`; e[k].style.setProperty('--a', (1 - 0.6 * Math.min(1, u.dist / 80)).toFixed(2));
         if (i === 0) e.dist.style.transform = `translateX(${((Math.max(touch ? -9 : 4, Math.min(touch ? 12 : 18, x)) - x) / (1.15 - 0.75 * Math.min(1, u.dist / 80))).toFixed(1)}vw)`; // the number keeps clear of the dials and the radio
-        if (i === 0) put('dist', W.behind.replace('{n}', Math.round(u.dist < 10 ? u.dist : Math.round(u.dist / 5) * 5)));
+        if (i === 0) put('dist', W.chaser.replace('{n}', Math.round(u.dist < 10 ? u.dist : Math.round(u.dist / 5) * 5)));
       }
       const caught = live && p.bust > 0.04 && !p.nick; cls('bust', 'show', caught); if (caught) { sty('bustBar', p.bust.toFixed(2)); put('bustW', p.canBreak ? W.out : W.boxed); }
       const say = p.radio && !t.done ? p.radio.id : 0; if (w.say !== say) { w.say = say; if (say) { e.who.textContent = p.radio.who; e.text.textContent = p.radio.text; } e.radio.classList.toggle('show', !!say); }

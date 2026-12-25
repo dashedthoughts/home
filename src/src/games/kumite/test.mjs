@@ -389,10 +389,15 @@ console.log('[11] train, beacon and bulb');
 // ---------------------------------------------------------------- 12) the drawn portraits: everyone has one, in both colours, every point is a number, and the canvas comes back as it was
 console.log('[12] portraits');
 {
-  const { DRAWN, drawn, drawPortrait } = await import('./portraits/index.js');
+  const { DRAWN, drawn, drawPortrait, stands, drawStanding } = await import('./portraits/index.js');
+  // proportions, measured from the marks each drawing carries: head height is the unit
+  const far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  for (const id of ROSTER) { const m = DRAWN[id].marks, F = (await import(`./portraits/full/${id}.js`)).marks, man = id === 'ganji', H = far(m.crown, m.chin), h = far(F.crown, F.chin), tall = (Math.max(...F.feet.map((p) => p[1])) - F.crown[1]) / h, down = ((m.eye[0] - m.crown[0]) * (m.chin[0] - m.crown[0]) + (m.eye[1] - m.crown[1]) * (m.chin[1] - m.crown[1])) / H / H;
+    ok(down > 0.46 && down < 0.56, `${id}: eyes half way down the skull (${down.toFixed(2)})`); ok(tall > 7.2 && tall < (man ? 8 : 7.55), `${id}: ${tall.toFixed(2)} heads tall`);
+    for (const [k, w] of [['portrait', far(...m.shoulders) / H], ['standing', far(...F.shoulders) / h]]) ok(man ? w > 2.25 && w < 2.55 : w > 1.6 && w < 1.95, `${id}: ${k}, shoulders ${w.toFixed(2)} heads wide`); }
   for (const id of ROSTER) { ok(drawn(id), `${id}: has a drawn portrait`); const v = DRAWN[id].view; ok(v.y - v.h / 2 >= 60 && v.y - v.h / 2 - 30 + 1120 <= 1270, `${id}: the drawing fills the tallest card`);
-    for (const alt of [false, true]) { let depth = 0, bad = 0, shapes = 0, style = true; const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { if (/Gradient$/.test(k)) { if (a.some((x) => !Number.isFinite(x))) bad++; return { addColorStop: (t, c) => { if (!(t >= 0 && t <= 1) || !/^(#|rgba?\()/.test(String(c))) style = false; } }; } if (k === 'save') depth++; if (k === 'restore') depth--; if (k === 'fill') shapes++; if (a.some((x) => typeof x === 'number' && !Number.isFinite(x))) bad++; }), set: (o, k, x) => { if (/Style$/.test(k) && !(x && x.addColorStop) && !/^(#|rgba?\()/.test(String(x))) style = false; o[k] = x; return true; } });
-      drawPortrait(ctx, id, alt); ok(depth === 0, `${id}: save and restore are balanced`); ok(!bad, `${id}: every point is a number`); ok(style, `${id}: every colour is there`); ok(shapes > 60, `${id}: the whole drawing is there`); if (!alt) console.log(`    ${id}: ${shapes} shapes`); } }
+    for (const alt of [false, true]) { let depth = 0, bad = 0, shapes = 0, style = true; const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { if (/Gradient$/.test(k)) { if (a.some((x) => !Number.isFinite(x))) bad++; return { addColorStop: (t, c) => { if (!(t >= 0 && t <= 1) || !/^(#|rgba?\()/.test(String(c))) style = false; } }; } if (k === 'getTransform') return { a: 1, b: 0 }; if (k === 'save') depth++; if (k === 'restore') depth--; if (k === 'fill') shapes++; if (a.some((x) => typeof x === 'number' && !Number.isFinite(x))) bad++; }), set: (o, k, x) => { if (/Style$/.test(k) && !(x && x.addColorStop) && !/^(#|rgba?\()/.test(String(x))) style = false; o[k] = x; return true; } });
+      drawPortrait(ctx, id, alt); if (stands(id)) drawStanding(ctx, id, alt); ok(depth === 0, `${id}: save and restore are balanced`); ok(!bad, `${id}: every point is a number`); ok(style, `${id}: every colour is there`); ok(shapes > 60, `${id}: the whole drawing is there`); if (!alt) console.log(`    ${id}: ${shapes} shapes`); } }
 }
 
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
