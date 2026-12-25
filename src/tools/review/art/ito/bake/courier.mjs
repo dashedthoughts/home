@@ -99,18 +99,15 @@ const fingF = (p, s) => { const q = hq(p, s); return Math.min(fingerF(q, s), thu
 
 // ---------- head ----------
 const HC = [0, 1.682, -0.008];
-// Without HAIR: the courier. HAIR=up|short bakes a head of hair for the grown-ups met on the way into hair-<name>.json, HAIR=head the head they share into head.json,
-// HAIR=kid the kid's head and hair as they were first drawn (kid.json itself was cut out of the earlier courier.json, so that not a point of it moved)
-const STYLE = process.env.HAIR || 'courier', FINE = !['courier', 'kid'].includes(STYLE), CLEAN = STYLE !== 'kid';
-const faceP = curve(FINE ? [[1.545, 0.0085, 0.014, 0.063], [1.553, 0.0185, 0.025, 0.054], [1.568, 0.033, 0.04, 0.041], [1.588, 0.0465, 0.055, 0.028], [1.608, 0.0562, 0.066, 0.019], [1.63, 0.0625, 0.076, 0.012], [1.665, 0.0685, 0.085, 0.003], [1.7, 0.072, 0.09, -0.004], [1.74, 0.066, 0.083, -0.01]] : [[1.545, 0.0085, 0.014, 0.063], [1.553, 0.0185, 0.025, 0.054], [1.568, 0.0315, 0.04, 0.041], [1.588, 0.0445, 0.055, 0.028], [1.608, 0.0545, 0.066, 0.019], [1.63, 0.0615, 0.076, 0.012], [1.665, 0.0685, 0.085, 0.003], [1.7, 0.072, 0.09, -0.004], [1.74, 0.066, 0.083, -0.01]]);
+const faceP = curve([[1.545, 0.0085, 0.014, 0.063], [1.553, 0.0185, 0.025, 0.054], [1.568, 0.0315, 0.04, 0.041], [1.588, 0.0445, 0.055, 0.028], [1.608, 0.0545, 0.066, 0.019], [1.63, 0.0615, 0.076, 0.012], [1.665, 0.0685, 0.085, 0.003], [1.7, 0.072, 0.09, -0.004], [1.74, 0.066, 0.083, -0.01]]);
 const headF = (p) => {
   let d = loft(p, faceP, 1.546, 1.735, 2.1, 0.016); d = smin(d, ellipsoid(p, HC, [0.0755, 0.083, 0.094]), 0.03);
   const m = [Math.abs(p[0]), p[1], p[2]];
   d = smax(d, -ellipsoid(m, [0.031, 1.648, 0.098], [0.021, 0.0125, 0.0135]), 0.014); // under the brow
-  if (FINE) d = smin(d, cone(p, [0, 1.652, 0.083], [0, 1.6215, 0.0965], 0.004, 0.0058), 0.012); else d = smin(d, cone(p, [0, 1.652, 0.083], [0, 1.622, 0.0985], 0.0045, 0.0072), 0.012); // the nose, one clean wedge
+  d = smin(d, cone(p, [0, 1.652, 0.083], [0, 1.622, 0.0985], 0.0045, 0.0072), 0.012); // the nose, one clean wedge
   d = smin(d, ellipsoid(p, [0, 1.5925, 0.0845], [0.0135, 0.0055, 0.006]), 0.008);
-  if (FINE) d = smin(d, cone(m, [0.045, 1.628, 0.052], [0.056, 1.64, 0.03], 0.01, 0.01), 0.03); else d = smin(d, cone(m, [0.045, 1.628, 0.052], [0.056, 1.64, 0.03], 0.012, 0.012), 0.02); // cheekbone
-  if (FINE) { const e = frame([0.0745, 1.643, -0.012], 0.12, -0.35, 0.12).inv(m); d = smin(d, smax(ellipsoid(e, [0, 0, 0], [0.0085, 0.027, 0.016]), -ellipsoid(e, [0.01, 0.003, 0.003], [0.0055, 0.016, 0.009]), 0.004), 0.007); } else { const e = frame([0.0755, 1.64, -0.01], 0.12, -0.35, 0.12).inv(m); d = smin(d, smax(ellipsoid(e, [0, 0, 0], [0.0095, 0.031, 0.0185]), -ellipsoid(e, [0.01, 0.003, 0.003], [0.006, 0.018, 0.01]), 0.004), 0.007); }
+  d = smin(d, cone(m, [0.045, 1.628, 0.052], [0.056, 1.64, 0.03], 0.012, 0.012), 0.02); // cheekbone
+  const e = frame([0.0755, 1.64, -0.01], 0.12, -0.35, 0.12).inv(m); d = smin(d, smax(ellipsoid(e, [0, 0, 0], [0.0095, 0.031, 0.0185]), -ellipsoid(e, [0.01, 0.003, 0.003], [0.006, 0.018, 0.01]), 0.004), 0.007);
   d = smin(d, cone(p, [0, 1.47, -0.022], [0, 1.585, -0.026], 0.043, 0.0325), 0.01);
   const nk = cone([m[0], p[1], p[2]], [0.016, 1.47, 0.022], [0.038, 1.592, -0.038], 0.009, 0.008); d = smin(d, nk, 0.01);
   return d;
@@ -125,62 +122,40 @@ const lock = (f, y1, w, { sw = 0, up = 0.006, kick = 0.0, f0 = f * 0.55, th = 0.
   for (let i = 0; i <= n; i++) {
     const t = i / n, ph = mix(f0, f, sm(0, 0.42, t)) + sw * t * t, y = mix(y0, y1, Math.pow(t, 1.18)), r = up * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.12)) + 0.005 + kick * t * t * t; let p;
     if (y > eq) { const el = Math.acos(clamp((y - HE[1]) / (HR[1]), -1, 1)); p = E(ph, el, r); p[1] = y + r * Math.cos(el); } else { const d = (eq - y); p = E(ph, Math.PI / 2, r - d * 0.1); p[1] = y; }
-    P.push({ p, w: w * Math.pow(sm(-0.25, 0.3, t), 0.8) * (CLEAN ? Math.pow(1 - Math.pow(t, 2.6), 0.9) + 0.0004 : Math.pow(1 - Math.pow(t, 1.9), 0.95) + 0.0016), t });
+    P.push({ p, w: w * Math.pow(sm(-0.25, 0.3, t), 0.8) * Math.pow(1 - Math.pow(t, 1.9), 0.95) + 0.0016, t });
   }
   for (let i = 0; i <= n; i++) { const a = P[Math.max(0, i - 1)].p, b = P[Math.min(n, i + 1)].p, T = norm(sub(b, a)), o = norm([(P[i].p[0] - HE[0]), (P[i].p[1] - HE[1]) * 0.6, (P[i].p[2] - HE[2])]), N = norm(sub(o, mulv(T, dot(o, T)))); P[i].N = N; P[i].S = cross(T, N); P[i].h = Math.max(0.0024, P[i].w * th); }
   let c0 = [0, 0, 0]; for (const q of P) c0 = add(c0, q.p); c0 = mulv(c0, 1 / P.length); let R0 = 0; for (const q of P) R0 = Math.max(R0, len(sub(q.p, c0)) + q.w); locks.push({ P, c0, R0, g: locks.length * 1.7 });
 };
-const each = (rows, o = {}) => rows.forEach(([f, y, w, q = {}]) => lock(f, y, w, { th: 0.2, ...o, ...q }));
-if (!CLEAN) {
-  // the nape, short and close
-  [[2.55, 1.552, 0.03], [3.0, 1.54, 0.031], [3.45, 1.546, 0.031], [3.9, 1.556, 0.028], [2.1, 1.575, 0.026], [4.3, 1.578, 0.025]].forEach(([f, y, w], i) => lock(f, y, w, { sw: (i % 2 ? 0.12 : -0.14), up: 0.004, kick: 0.014 + (i % 3) * 0.006 }));
-  [[2.3, 1.615, 0.034], [2.85, 1.6, 0.036], [3.4, 1.606, 0.036], [3.95, 1.618, 0.033]].forEach(([f, y, w], i) => lock(f, y, w, { sw: i % 2 ? -0.24 : 0.2, up: 0.014, kick: 0.024 }));
-  // the sides: one pointed lock before each ear, one over it
-  lock(1.8, 1.608, 0.026, { up: 0.009, kick: 0.022, sw: 0.16 }); lock(-1.8, 1.612, 0.026, { up: 0.009, kick: 0.024, sw: -0.16 });
-  lock(1.34, 1.598, 0.0175, { up: 0.01, kick: 0.003, sw: -0.04 }); lock(-1.36, 1.592, 0.0175, { up: 0.01, kick: 0.003, sw: 0.04 });
-  // the fringe: five big pointed locks out of one parting over the left eye, with forehead showing between them
-  const part = 0.42;
-  lock(-1.02, 1.634, 0.026, { f0: -0.05, up: 0.02, sw: -0.08, kick: 0.012 }); lock(-0.52, 1.64, 0.0245, { f0: 0.16, up: 0.023, sw: -0.16, kick: 0.006 }); lock(-0.02, 1.652, 0.021, { f0: 0.3, up: 0.021, sw: -0.2, kick: 0.004 });
-  lock(0.66, 1.668, 0.02, { f0: part, up: 0.022, sw: 0.16, kick: 0.008 }); lock(1.02, 1.63, 0.024, { f0: part + 0.1, up: 0.019, sw: 0.1, kick: 0.012 });
-  // over the crown, lifted and pointed: the outline is a row of strokes, never a ball
-  lock(-1.3, 1.672, 0.03, { f0: -0.3, up: 0.028, kick: 0.026, sw: -0.3 }); lock(1.35, 1.676, 0.029, { f0: 0.7, up: 0.026, kick: 0.026, sw: 0.28 }); lock(-2.0, 1.658, 0.031, { up: 0.028, kick: 0.034, sw: -0.26 }); lock(2.0, 1.655, 0.031, { up: 0.028, kick: 0.034, sw: 0.28 });
-  lock(3.1, 1.682, 0.036, { f0: 2.6, up: 0.032, kick: 0.032, sw: 0.28 }); lock(2.5, 1.71, 0.026, { f0: 1.5, up: 0.036, kick: 0.034, sw: 0.24 }); lock(3.85, 1.7, 0.028, { f0: 3.4, up: 0.034, kick: 0.036, sw: -0.28 });
-  // a few strands the wind has got hold of
-  lock(2.6, 1.735, 0.0095, { f0: 1.2, up: 0.022, kick: 0.075, sw: 0.3, th: 0.5 }); lock(-2.4, 1.725, 0.009, { f0: -1.0, up: 0.022, kick: 0.07, sw: -0.3, th: 0.5 }); lock(1.8, 1.7, 0.0085, { f0: 0.9, up: 0.02, kick: 0.062, sw: 0.34, th: 0.5 }); lock(-0.28, 1.63, 0.006, { f0: 0.3, up: 0.028, kick: 0.01, sw: -0.2, th: 0.5 });
-} else if (STYLE === 'courier') {
-  // the nape, short and close
-  each([[2.5, 1.572, 0.036], [3.05, 1.56, 0.038], [3.6, 1.566, 0.038], [4.15, 1.576, 0.034], [2.05, 1.596, 0.032]], { up: 0.005, kick: 0.006 });
-  each([[2.3, 1.612, 0.044, { sw: 0.16 }], [2.95, 1.602, 0.047, { sw: -0.14 }], [3.55, 1.606, 0.047, { sw: 0.14 }], [4.15, 1.616, 0.044, { sw: -0.16 }]], { up: 0.015, kick: 0.015 });
-  // the sides: one pointed lock before each ear, one swept back over it
-  each([[1.85, 1.628, 0.036, { kick: 0.012, sw: 0.2 }], [-1.85, 1.628, 0.036, { kick: 0.012, sw: -0.2 }], [1.3, 1.612, 0.024], [-1.32, 1.608, 0.024]], { up: 0.01, kick: 0.002 });
-  // the fringe: a side parting over the left eye, broad pointed locks falling across the brow
-  each([[-1.04, 1.626, 0.026, { f0: -0.1, sw: -0.08, kick: 0.012 }], [-0.7, 1.64, 0.027, { f0: 0.08, sw: -0.12, kick: 0.006 }], [-0.36, 1.652, 0.026, { f0: 0.22, sw: -0.16, kick: 0.004 }], [-0.02, 1.664, 0.021, { f0: 0.34, sw: -0.18, kick: 0.003 }], [0.6, 1.672, 0.02, { f0: 0.44, sw: 0.16, kick: 0.006 }], [0.98, 1.636, 0.026, { f0: 0.52, sw: 0.1, kick: 0.01 }]], { up: 0.022 });
-  // over the crown, lifted and pointed
-  each([[-1.35, 1.672, 0.036, { f0: -0.3, sw: -0.3 }], [1.38, 1.676, 0.035, { f0: 0.7, sw: 0.28 }], [-2.0, 1.656, 0.038, { sw: -0.26 }], [2.0, 1.654, 0.038, { sw: 0.28 }], [3.1, 1.676, 0.044, { f0: 2.6, sw: 0.28 }], [2.5, 1.7, 0.034, { f0: 1.5, sw: 0.24 }], [3.85, 1.694, 0.036, { f0: 3.4, sw: -0.28 }]], { up: 0.027, kick: 0.024 });
-  each([[2.6, 1.735, 0.0095, { f0: 1.2, kick: 0.05, sw: 0.3 }], [-0.34, 1.64, 0.006, { f0: 0.3, up: 0.028, kick: 0.008, sw: -0.2 }]], { up: 0.022, th: 0.5 });
-} else if (STYLE === 'up') { // drawn back and pinned, a soft fringe to one side and a strand before each ear
-  each([[1.5, 1.665, 0.036, { sw: 0.75 }], [-1.5, 1.665, 0.036, { sw: -0.75 }], [1.8, 1.64, 0.034, { sw: 0.8 }], [-1.8, 1.64, 0.034, { sw: -0.8 }], [2.5, 1.6, 0.036, { sw: 0.4 }], [-2.5, 1.6, 0.036, { sw: -0.4 }], [3.1, 1.59, 0.036]], { up: 0.007, kick: 0 });
-  each([[-0.98, 1.628, 0.025, { f0: 0.0, sw: -0.16, kick: 0.006 }], [-0.64, 1.65, 0.026, { f0: 0.18, sw: -0.22 }], [-0.24, 1.664, 0.025, { f0: 0.32, sw: -0.22 }], [0.1, 1.68, 0.018, { f0: 0.4, sw: -0.2 }], [0.8, 1.65, 0.026, { f0: 0.46, sw: 0.24 }]], { up: 0.02, kick: 0.003 });
-  each([[-1.24, 1.602, 0.02, { f0: -0.3 }], [1.24, 1.606, 0.02, { f0: 0.6 }]], { up: 0.013, kick: 0.002, th: 0.26 });
-} else { // short: cut close at the neck and sides, lifted off the forehead to one side
-  each([[2.2, 1.6, 0.034], [2.7, 1.585, 0.036], [3.2, 1.58, 0.036], [3.7, 1.585, 0.036], [4.15, 1.6, 0.034], [1.75, 1.63, 0.03, { sw: 0.2 }], [-1.75, 1.63, 0.03, { sw: -0.2 }], [1.36, 1.622, 0.017], [-1.36, 1.622, 0.017]], { up: 0.005, kick: 0.004 });
-  each([[-1.1, 1.654, 0.026, { f0: 0.05, sw: -0.28 }], [-0.76, 1.668, 0.026, { f0: 0.2, sw: -0.3 }], [-0.38, 1.68, 0.025, { f0: 0.32, sw: -0.3 }], [0.02, 1.692, 0.022, { f0: 0.42, sw: -0.26 }], [0.95, 1.668, 0.026, { f0: 0.5, sw: 0.3 }]], { up: 0.029, kick: 0.012 });
-  each([[-1.7, 1.67, 0.04, { sw: -0.4 }], [1.7, 1.67, 0.04, { sw: 0.4 }], [2.6, 1.665, 0.042, { f0: 1.6, sw: 0.2 }], [3.7, 1.665, 0.042, { f0: 3.2, sw: -0.2 }]], { up: 0.02, kick: 0.014 });
-}
+// the nape, short and close
+[[2.55, 1.552, 0.03], [3.0, 1.54, 0.031], [3.45, 1.546, 0.031], [3.9, 1.556, 0.028], [2.1, 1.575, 0.026], [4.3, 1.578, 0.025]].forEach(([f, y, w], i) => lock(f, y, w, { sw: (i % 2 ? 0.12 : -0.14), up: 0.004, kick: 0.014 + (i % 3) * 0.006 }));
+[[2.3, 1.615, 0.034], [2.85, 1.6, 0.036], [3.4, 1.606, 0.036], [3.95, 1.618, 0.033]].forEach(([f, y, w], i) => lock(f, y, w, { sw: i % 2 ? -0.24 : 0.2, up: 0.014, kick: 0.024 }));
+// the sides: one pointed lock before each ear, one over it
+lock(1.8, 1.608, 0.026, { up: 0.009, kick: 0.022, sw: 0.16 }); lock(-1.8, 1.612, 0.026, { up: 0.009, kick: 0.024, sw: -0.16 });
+lock(1.34, 1.598, 0.0175, { up: 0.01, kick: 0.003, sw: -0.04 }); lock(-1.36, 1.592, 0.0175, { up: 0.01, kick: 0.003, sw: 0.04 });
+// the fringe: five big pointed locks out of one parting over the left eye, with forehead showing between them
+const part = 0.42;
+lock(-1.02, 1.634, 0.026, { f0: -0.05, up: 0.02, sw: -0.08, kick: 0.012 }); lock(-0.52, 1.64, 0.0245, { f0: 0.16, up: 0.023, sw: -0.16, kick: 0.006 }); lock(-0.02, 1.652, 0.021, { f0: 0.3, up: 0.021, sw: -0.2, kick: 0.004 });
+lock(0.66, 1.668, 0.02, { f0: part, up: 0.022, sw: 0.16, kick: 0.008 }); lock(1.02, 1.63, 0.024, { f0: part + 0.1, up: 0.019, sw: 0.1, kick: 0.012 });
+// over the crown, lifted and pointed: the outline is a row of strokes, never a ball
+lock(-1.3, 1.672, 0.03, { f0: -0.3, up: 0.028, kick: 0.026, sw: -0.3 }); lock(1.35, 1.676, 0.029, { f0: 0.7, up: 0.026, kick: 0.026, sw: 0.28 }); lock(-2.0, 1.658, 0.031, { up: 0.028, kick: 0.034, sw: -0.26 }); lock(2.0, 1.655, 0.031, { up: 0.028, kick: 0.034, sw: 0.28 });
+lock(3.1, 1.682, 0.036, { f0: 2.6, up: 0.032, kick: 0.032, sw: 0.28 }); lock(2.5, 1.71, 0.026, { f0: 1.5, up: 0.036, kick: 0.034, sw: 0.24 }); lock(3.85, 1.7, 0.028, { f0: 3.4, up: 0.034, kick: 0.036, sw: -0.28 });
+// a few strands the wind has got hold of
+lock(2.6, 1.735, 0.0095, { f0: 1.2, up: 0.022, kick: 0.075, sw: 0.3, th: 0.5 }); lock(-2.4, 1.725, 0.009, { f0: -1.0, up: 0.022, kick: 0.07, sw: -0.3, th: 0.5 }); lock(1.8, 1.7, 0.0085, { f0: 0.9, up: 0.02, kick: 0.062, sw: 0.34, th: 0.5 }); lock(-0.28, 1.63, 0.006, { f0: 0.3, up: 0.028, kick: 0.01, sw: -0.2, th: 0.5 });
 const lockAt = (p, L) => { // distance to a flat blade, and where along it
   let best = 1, bt = 0; const P = L.P;
   for (let i = 0; i < P.length - 1; i++) {
     const A = P[i], C = P[i + 1], ab = sub(C.p, A.p), k = clamp(dot(sub(p, A.p), ab) / dot(ab, ab)), q = [p[0] - A.p[0] - ab[0] * k, p[1] - A.p[1] - ab[1] * k, p[2] - A.p[2] - ab[2] * k];
     if (dot(q, q) > 0.0049) continue; const N = A.N, S = A.S, M = C.N, U = C.S, u = dot(q, S) * (1 - k) + dot(q, U) * k, v = dot(q, N) * (1 - k) + dot(q, M) * k, w = mix(A.w, C.w, k), h = mix(A.h, C.h, k), rest = Math.max(0, dot(q, q) - u * u - v * v), x = u / w, bow = v + x * x * h * 0.9;
     const k0 = Math.hypot(x, bow / h, Math.sqrt(rest) / h), k1 = Math.hypot(x / w, bow / (h * h), Math.sqrt(rest) / (h * h)); let d = k1 < 1e-6 ? -h : (k0 * (k0 - 1)) / k1;
-    d += (CLEAN ? 0.0008 * crease(x * 3.2 + L.g, 4) : 0.0011 * crease(x * 4.2 + L.g, 5)) * sm(0.004, 0.012, w); if (d < best) { best = d; bt = mix(A.t, C.t, k); }
+    d += 0.0011 * crease(x * 4.2 + L.g, 5) * sm(0.004, 0.012, w); if (d < best) { best = d; bt = mix(A.t, C.t, k); }
   }
   return [best, bt];
 };
 const hairAt = (p) => { let best = 0, bd = 1e9; for (const L of locks) { if (len(sub(p, L.c0)) - L.R0 > 0.03) continue; const [d, t] = lockAt(p, L); if (d < bd) { bd = d; best = t; } } return best; };
-const capF = (p) => { let d = smax(ellipsoid(p, HE, [HR[0] + 0.0015, HR[1] + 0.0015, HR[2] + 0.001]), CLEAN ? -ellipsoid(p, [0, 1.618, 0.095], [0.074, 0.1, 0.088]) : -box(p, [0, 1.6, 0.1], [0.064, 0.112, 0.078], 0.03), 0.012); d = smax(d, 1.615 - p[1] - (p[2] < 0 ? 0.03 : 0), 0.02); return d; };
-const hairF = (p) => { let d = capF(p);
-  for (const L of locks) { const q = len(sub(p, L.c0)) - L.R0; if (q > 0.03) { d = Math.min(d, Math.max(q, 0.02)); continue; } d = smin(d, lockAt(p, L)[0], CLEAN ? 0.003 : 0.0022); }
+const hairF = (p) => {
+  let d = smax(ellipsoid(p, HE, [HR[0] + 0.0015, HR[1] + 0.0015, HR[2] + 0.001]), -box(p, [0, 1.6, 0.1], [0.064, 0.112, 0.078], 0.03), 0.012); d = smax(d, 1.615 - p[1] - (p[2] < 0 ? 0.03 : 0), 0.02);
+  for (const L of locks) { const q = len(sub(p, L.c0)) - L.R0; if (q > 0.03) { d = Math.min(d, Math.max(q, 0.02)); continue; } d = smin(d, lockAt(p, L)[0], 0.0022); }
   return d;
 };
 const hairNor = (p, n) => { const o = norm([(p[0] - HE[0]) / HR[0], p[1] > HE[1] ? (p[1] - HE[1]) / HR[1] : 0, (p[2] - HE[2]) / HR[2]]), k = 0.5; return [mix(n[0], o[0], k), mix(n[1], o[1], k), mix(n[2], o[2], k)]; };
@@ -216,7 +191,7 @@ const armW = (p, s) => { const q = FR[s > 0 ? 'uaL' : 'uaR'].inv(p), t = -q[1], 
 const legW = (p, s) => { const q = FR[s > 0 ? 'ulL' : 'ulR'].inv(p), t = -q[1], a = sm(-0.09, 0.075, t) * mix(1, sm(-0.012, 0.045, Math.abs(p[0])), sm(0.68, 0.8, p[1])), b = sm(UL - 0.05, UL + 0.05, t); return [[B.hips, 1 - a], [s > 0 ? B.ulL : B.ulR, a * (1 - b)], [s > 0 ? B.llL : B.llR, a * b]]; };
 const footW = (p, s) => { const q = footQ(p, s), a = sm(0.075, 0.12, q[2]), c = sm(0.005, 0.045, q[1]) * 0.6; return [[s > 0 ? B.ftL : B.ftR, (1 - a) * (1 - c)], [s > 0 ? B.toL : B.toR, a], [s > 0 ? B.llL : B.llR, c * (1 - a)]]; };
 const handW = (p, s) => { const q = hq(p, s), a = sm(-0.078, -0.1, q[1]) * (q[2] > 0.03 ? 0.35 : 1); return [[s > 0 ? B.haL : B.haR, 1 - a], [s > 0 ? B.fiL : B.fiR, a]]; };
-const smoothFace = (p, n) => { const ax = Math.abs(p[0]), nose = sm(0.02, 0.011, ax) * sm(1.6, 1.612, p[1]) * sm(1.662, 1.65, p[1]), k = p[2] > 0 ? (CLEAN ? mix(0.95, 0.45, nose) : mix(0.82, 0.3, nose)) * sm(1.552, 1.572, p[1]) * sm(0.075, 0.056, ax) : 0, r = norm([p[0] * 1.15, (p[1] - 1.65) * 0.42, p[2] + 0.02]); return [mix(n[0], r[0], k), mix(n[1], r[1], k), mix(n[2], r[2], k)]; };
+const smoothFace = (p, n) => { const ax = Math.abs(p[0]), nose = sm(0.02, 0.011, ax) * sm(1.6, 1.612, p[1]) * sm(1.662, 1.65, p[1]), k = p[2] > 0 ? mix(0.82, 0.3, nose) * sm(1.552, 1.572, p[1]) * sm(0.075, 0.056, ax) : 0, r = norm([p[0] * 1.15, (p[1] - 1.65) * 0.42, p[2] + 0.02]); return [mix(n[0], r[0], k), mix(n[1], r[1], k), mix(n[2], r[2], k)]; };
 
 const S2 = [1, -1], bb = (o, r) => [sub(o, r), add(o, r)], parts = [];
 const JACKET = { f: (p) => smax(jacketF(p), 0.955 - p[1], 0.003), lo: [-0.62, 0.9, -0.17], hi: [0.62, 1.56, 0.17], h: 0.0078, pick: (p) => (SHJ(p, 1) < 0 ? 'sleeveL' : SHJ(p, -1) < 0 ? 'sleeveR' : 'jacket') };
@@ -236,7 +211,7 @@ for (const s of S2) {
 parts.push({ name: 'hem', region: R.rib, f: ribF, lo: [-0.19, 0.9, -0.15], hi: [0.19, 1.0, 0.15], h: 0.007, tris: 420, err: 0.01, skin: () => [[B.hips, 1]], keep: (p) => p[1] < 0.985 });
 parts.push({ name: 'pants', region: R.pants, of: PANTS, nf: pantsF, keep: (p) => p[1] < 0.96, tris: 1700, err: 0.012, skin: (p) => legW(p, p[0] > 0 ? 1 : -1) });
 parts.push({ name: 'legL', region: R.legL, of: PANTS, nf: pantsF, tris: 1250, err: 0.012, skin: (p) => legW(p, p[0] > 0 ? 1 : -1) });
-parts.push({ name: 'head', region: R.skin, f: headF, keep: (p) => p[1] > (FINE ? 1.44 : 1.49) && (CLEAN ? capF : hairF)(p) > -0.006 && (FINE || wrapF(p) > -0.004), lo: [-0.11, FINE ? 1.43 : 1.47, -0.12], hi: [0.11, 1.79, 0.125], h: 0.0046, tris: 1600, err: 0.02, eps: 0.006, nor: smoothFace, skin: (p) => { const a = sm(1.5, 1.57, p[1]); return [[B.neck, 1 - a], [B.head, a]]; } });
+parts.push({ name: 'head', region: R.skin, f: headF, keep: (p) => p[1] > 1.49 && hairF(p) > -0.006 && wrapF(p) > -0.004, lo: [-0.11, 1.47, -0.12], hi: [0.11, 1.79, 0.125], h: 0.0046, tris: 1600, err: 0.02, eps: 0.006, nor: smoothFace, skin: (p) => { const a = sm(1.5, 1.57, p[1]); return [[B.neck, 1 - a], [B.head, a]]; } });
 parts.push({ name: 'hair', region: R.hair, f: hairF, keep: (p) => headF(p) > -0.012, lo: [-0.18, 1.49, -0.21], hi: [0.18, 1.86, 0.15], h: 0.0036, tris: 3900, err: 0.03, eps: 0.003, nor: hairNor, skin: () => [[B.head, 1]], loose: (p) => { const y = clamp((1.76 - p[1]) / 0.22), t = hairAt(p); return clamp(t * t * (0.25 + 0.75 * y) * (p[2] > 0.05 ? 0.55 : 1)); } });
 parts.push({ name: 'scarf', region: R.string, f: wrapF, lo: [-0.13, 1.41, -0.14], hi: [0.13, 1.58, 0.125], h: 0.006, tris: 1000, err: 0.02, eps: 0.004, skin: (p) => { const a = sm(1.47, 1.55, p[1]); return [[B.chest, 1 - a * 0.9], [B.neck, a * 0.9]]; } });
 { const c = PK.fwd([0, 0, -0.062]), [a, b] = bb(c, [0.22, 0.24, 0.13]);
@@ -245,6 +220,7 @@ parts.push({ name: 'scarf', region: R.string, f: wrapF, lo: [-0.13, 1.41, -0.14]
   parts.push({ name: 'tag', region: R.tag, f: tagF, lo: a, hi: b, h: 0.006, tris: 40, err: 0.05, skin: () => [[B.pack, 1]] }); }
 parts.push({ name: 'strap', region: R.strap, f: strapF, lo: [-0.24, 0.98, -0.17], hi: [0.24, 1.48, 0.17], h: 0.0062, tris: 700, err: 0.015, keep: (p) => jacketF(p) > 0.001, skin: jacketW });
 
-const only = STYLE === 'courier' ? process.env.ONLY : STYLE === 'kid' ? 'head,hair' : STYLE === 'head' ? 'head' : 'hair', o = buildParts(only ? parts.filter((p) => only.split(',').some((k) => p.name.startsWith(k))) : parts, occ), m = packMesh(o);
-const out = process.argv[2] || new URL('../../../../../src/games/ito/render/' + (!FINE || STYLE === 'head' ? STYLE : `hair-${STYLE}`) + '.json', import.meta.url).pathname;
+// The body goes into courier.json without a head: heads and hair are made by heads.mjs. ALL=1 keeps the first head and hair in (kid.json was cut out of that).
+const only = process.env.ONLY, list = parts.filter((p) => (only ? only.split(',').some((k) => p.name.startsWith(k)) : process.env.ALL || !['head', 'hair'].includes(p.name))), o = buildParts(list, occ), m = packMesh(o);
+const out = process.argv[2] || new URL('../../../../../src/games/ito/render/courier.json', import.meta.url).pathname;
 writeFileSync(out, JSON.stringify(m)); console.log(`${o.I.length / 3} tris, ${m.n} verts, ${JSON.stringify(m).length >> 10} KB -> ${out}`);

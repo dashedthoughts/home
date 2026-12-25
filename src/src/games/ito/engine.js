@@ -346,6 +346,7 @@ export function createIto(canvas, opts = {}) {
     camera.position.set(cam.x + sx, cam.y + sy, cam.z);
     const lift = camera.aspect < 1 ? -1.0 * (1 - camera.aspect) - 0.15 : 0.12;
     lookAt.set(camera.position.x + cam.fx * 6, camera.position.y + cam.fy * 6 + lift, camera.position.z + cam.fz * 6);
+    aside += ((phase === 'results' && camera.aspect > 1 ? 1 : 0) - aside) * (reduced ? 1 : 1 - Math.exp(-dt * 2.5)); if (aside > 0.01) { lookAt.x += cam.fz * 2.1 * aside; lookAt.z -= cam.fx * 2.1 * aside; } // the card is on the left: the courier stands to the right of it
     camera.lookAt(lookAt);
     camera.rotateZ(cam.roll);
     const fov = photo ? photoFov : cam.fov;
@@ -354,7 +355,7 @@ export function createIto(canvas, opts = {}) {
 
   // the ending, three pictures: the birds leave the deck into the sun; the people who came out to look; what they see
   // a slow turn round the courier when the job is done. Leaves are not walls, so the camera could end up behind a tree: it turns back before one, and hurries out of one
-  let turn = 1;
+  let turn = 1, aside = 0;
   function orbit(x, y, z, dt) {
     const hid = (yaw) => { const bx = Math.sin(yaw), bz = Math.cos(yaw); for (const c of sim.city.crowns || []) { if (Math.abs(c[0] - x) > 16 || Math.abs(c[2] - z) > 16) continue; for (let d = 1; d < 9; d += 0.8) { const dx = x + bx * d - c[0], dy = y + 0.9 + d * 0.12 - c[1], dz = z + bz * d - c[2]; if ((dx * dx + dz * dz) / ((c[3] + 0.6) ** 2) + (dy * dy) / ((c[4] + 0.6) ** 2) < 1) return true; } } return false; };
     if (hid(cam.yaw)) { for (let a = 0.12; a < 3.2; a += 0.12) for (const s of [turn, -turn]) if (!hid(cam.yaw + s * a)) { turn = s; return s * (reduced ? a : Math.min(a, dt * 2.2)); } return 0; }
