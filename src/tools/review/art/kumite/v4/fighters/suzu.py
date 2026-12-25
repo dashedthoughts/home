@@ -172,10 +172,17 @@ def make(B):
     def pad2(T): p = Paint(T, '#1d2330', .72); a = T.a; e = AB(AB(a['leg'] - .97) - .055) * 48; p.weave('twill', .5, .9); [p.groove((a['leg'] - c) * 48, .26, .4) for c in (.85, .885, 1.055, 1.09)]; return p.vary(.08, 4)
     add('kneepad', kb, pad2, 'leather', tris=460, mirror=True)
     ak = B.at(B.suit); kc = B.suit.P[(ak['x'] > 0) & (AB(ak['leg'] - .965) < .02) & (AB(ak['lega']) < 7)].mean(0) # its middle; measured in plain space, since the limb's own measure jumps where thigh turns to shin
-    cap = lambda a: np.where(a['z'] < kc[2] - 6.5, 3, np.hypot((a['y'] - kc[1]) / 4.7, (AB(a['x']) - kc[0]) / 4.5)); kn = onL(C.shell(B, B.suit, lambda a: (cap(a) - 1) * 4.6, lambda a: 1.25 + 1.25 * np.sqrt(np.clip(1 - cap(a) ** 2, 0, 1)), .9, .35, even=30, edge=12)) # and a small round cap on it, which only follows the knee
+    cap = lambda a: np.where(a['z'] < kc[2] - 6.5, 3, np.hypot((a['y'] - kc[1]) / 4.7, (AB(a['x']) - kc[0]) / 4.5)); q = B.suit.P[(cap(ak) < 1.1) & (ak['x'] > 0)] - kc; f = lambda x, y: np.stack([1 + 0 * x, x, y, x * x, y * y, x * y], -1); co = np.linalg.lstsq(f(q[:, 0], q[:, 1]), q[:, 2], rcond=None)[0] # the knee as one even curve, so that the cap is a clean dome
+    prof = np.array([(.96, .3), (1.0, 1.15), (.95, 1.55), (.78, 1.95), (.5, 2.25), (.22, 2.38), (.001, 2.4)])
+    def dome(n, k):
+        t = np.arange(0, 6 + 1e-6, 1 / k); g = np.arange(n) / n * 2 * np.pi; pr = np.stack([np.interp(t, np.arange(7), prof[:, i]) for i in (0, 1)], 1); rings = []
+        for _ in range(3 * (k > 1)): pr[1:-1] = pr[1:-1] * .5 + (pr[2:] + pr[:-2]) * .25
+        for r, h in pr: x, y = 4.5 * r * np.cos(g), 4.7 * r * np.sin(g); nn = nrm(np.stack([-(co[1] + 2 * co[3] * x + co[5] * y), -(co[2] + 2 * co[4] * y + co[5] * x), 1 + 0 * x], 1)); rings.append(kc + np.stack([x, y, f(x, y) @ co], 1) + nn * h)
+        m = C.loft(rings, caps=False); T = m.T; p = m.P; out = (np.cross(p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]])[:, 2]).sum() > 0; m.T = T if out else T[:, ::-1]; return m
+    kn, kh = dome(18, 1), dome(54, 4) # it only follows the knee
     r = cap(B.at(kn)); K, W = B.skin(kn.P); O = np.zeros((len(kn.P), 29)); np.add.at(O, (np.arange(len(kn.P))[:, None], K), W); f = .3 + .6 * ramp(.35, 1.05, r); O *= f[:, None]; O[:, B.bone['knL']] += 1 - f; kn.K = np.argsort(-O, 1)[:, :4]; kn.W = np.take_along_axis(O, kn.K, 1); kn.W /= kn.W.sum(1, keepdims=True)
-    def knee(T): p = ceramic()(T); a = T.a; q = cap(a); p.groove((q - .62) * 4.6, .22, .28); return p
-    add('knee', kn, knee, 'metal', tris=380, mirror=True, density=1.2)
+    def knee(T): return ceramic()(T)
+    add('knee', kn, knee, 'metal', keep=True, mirror=True, density=1.2, hi=kh)
     # ---- gloves
     hd = C.Hand(B); bare = hd.bare(1.80); g = bare.copy(); g.P = g.P + g.N * .16; g = C.rim(g, .3, .15, .4)
     def glove(T): p = Paint(T, '#191c26', .6); p.grain(.4, .8); a = T.a; p.weave('knit', .4, 1.2, (a['arm'] < 2.1) * 1.); p.piping((a['arm'] - 1.945) * 27, .3, CYAN, .9, .06, .3); return p.vary(.1, 3).wear('#3b414f', .35)

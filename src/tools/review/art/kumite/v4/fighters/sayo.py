@@ -142,12 +142,12 @@ def make(B):
         Y, Q = np.meshgrid(np.arange(119, 74, -.8), np.arange(h0, h1 + .1, 2.6), indexing='ij'); drop = ramp(116, 84, Y); r = hang(np.stack([Y, Q % 360], -1)) + off + drop * (1.35 + 1.7 * np.sin(np.radians(Q * 6 + seed * 50 + 10 * np.sin(Y * .2))) + .5 * np.sin(np.radians(Q * 13 + seed * 90)))
         m = C.loft(round_(Y, Q, r), closed=False, caps=False); m.T = m.T if (m.N[len(m.P) // 2] @ (m.P[len(m.P) // 2] - [0, m.P[len(m.P) // 2][1], Zc])) > 0 else m.T[:, ::-1]; m.K, m.W = B.skin(m.P); v = f(Q, Y).ravel(); m.K[:, 3] = 0; tag = np.c_[v, Q.ravel(), Y.ravel()]; src = carry(m, v); m = C.smoothedge(C.cut(m, v, B), 4); val = src(m.P)
         m = C.drape(B, m, ramp(114, 117, m.P[:, 1]), frames=22, shrink=-.03, stiff=3, gravity=.7, over=trunkm); C.outside(m, B.suit, off * .8); [C.outside(m, o, .45) for o in over]; m.P = C.laplace(m, m.P, 3, pin=C.isedge(m)); k = vo(m.P) > -5.6; q = theta(m.P); m.P[k] = round_(m.P[k, 1], q[k], MN(np.hypot(m.P[k, 0], m.P[k, 2] - Zc), body(np.stack([m.P[k, 1], q[k] % 360], 1)) + .5 + off * .4)); B.rebind(m, 60); s_ = ramp(110, 117, m.P[:, 1])[:, None]; setb(m, bones(m) * (1 - s_) + trunkW(m.P[:, 1]) * s_); e = carry(m, val)
-        def paint(T): p = cloth(T); d = e(T.P); q = theta(T.P); p.lay(ramp(-1.15, -1.0, d), MAG, .5); p.seam(d + 1.15, .14, .15); p.shade(-.12 - .30 * ramp(108, 84, T.P[:, 1])); p.rough += .16; p.ao *= .42; scales(p, theta(T.P) * .27, T.P[:, 1], ramp(-13 + 5 * np.sin(np.radians(q)), -3, d) * ramp(-1.8, -2.2, d) * (ramp(56, 34, q) if name == 'tailL' else 1)); p.stitch(d + 1.9, T.P[:, 0] + T.P[:, 1] + T.P[:, 2], 0, '#74428a', 1.1, .15); return p
+        def paint(T): p = cloth(T); d = e(T.P); q = theta(T.P); p.lay(ramp(-1.15, -1.0, d), MAG, .5); p.seam(d + 1.15, .14, .15); p.shade(-.12 - .30 * ramp(108, 84, T.P[:, 1])); p.rough += .16; p.ao *= .42 - (.28 * ramp(18, 42, q) if name == 'tailL' else 0); scales(p, theta(T.P) * .27, T.P[:, 1], ramp(-13 + 5 * np.sin(np.radians(q)), -3, d) * ramp(-1.8, -2.2, d) * (ramp(56, 34, q) if name == 'tailL' else 1)); p.stitch(d + 1.9, T.P[:, 0] + T.P[:, 1] + T.P[:, 2], 0, '#74428a', 1.1, .15); return p
         add(name, C.rim(m, .5, .2, .9), paint, tris=tris); k = m.copy(); k.P = k.P - k.N * .34; k.T = k.T[:, ::-1]; add(name + 'in', k, lining, tris=int(tris * .4), density=.35); return m
     side = lambda q, a, b: MX(a - q, q - b) * .25
     tb = tailp('tailB', 82, 278, lambda q, y: MX(side(q, 94 - (112 - y) * .10, 266 + (112 - y) * .10), 86 + 7 * AB((q - 180) / 90) ** 2 - y), .9, [], 1, 950)
     tr_ = tailp('tailR', -106, 30, lambda q, y: MX(side(q, -94 + (112 - y) * .10, -14 + (112 - y) * .35), 90 + 5 * ramp(-10, -90, q) - y), .8, [], 2, 550)
-    tf = tailp('tailL', -60, 106, lambda q, y: MX(side(q, -34 + (112 - y) * .35, 94 - (112 - y) * 1.0), 80 + 13 * ramp(-30, 90, q) - y), 1.35, [tr_], 3, 850)
+    tf = tailp('tailL', -60, 106, lambda q, y: MX(side(q, -34 + (112 - y) * .35, 30 + 7 * np.logaddexp(0, (64 - MX(113 - y, 0) * 4.6) / 7) - (112 - y) * .2), 80 + 13 * ramp(-30, 90, q) - y), 1.35, [tr_], 3, 850)
 
     # ---- obi: wound twice, a cord, a clasp, a flat knot behind
     q = np.arange(0, 360, 3.); rows = [(-5.4, -.9), (-5.55, -.2), (-5.3, .15)] + [(v, .3) for v in np.linspace(-4.8, 4.7, 24)] + [(5.1, .15), (5.35, -.2), (5.2, -.9)]; turn = lambda q: 1.5 + 2.2 * np.sin(np.radians(q + 40))
@@ -178,7 +178,8 @@ def make(B):
         r = np.stack([5.7 + out * 1.35 + fo * 1.6, 5.3 + out * .85 + fo * 1.6 + .9 * fr * v], 0); RI.append(np.stack([np.sin(q) * r[0], Ny + y - 1.5 * f - 3.2 * fr * v ** 1.3 + .35 * fo + .5 * np.sin(q + .9) * v, f * r[1] - .7 + .8 * f], 1))
     cw = C.loft(RI, caps=False); cw.T = cw.T if (cw.N * (cw.P - [0, Ny, -.6]))[:, [0, 2]].sum() > 0 else cw.T[:, ::-1]; k = cw.copy()
     for o, g in ((B.suit, .5), (tL, .5), (tR, .5)): C.outside(k, o, g)
-    d = k.P - cw.P; cw.P = C.laplace(cw, cw.P + np.where(np.linalg.norm(C.laplace(cw, d, 25), axis=1)[:, None] > .02, C.laplace(cw, d, 25) * 1.25, 0), 1); vc = carry(cw, np.repeat(vv, len(tc))); u = np.clip((cw.P[:, 1] - Ny + 1) / 14, 0, .3); weigh(B, cw, C=1, N=1); cw.W[:, 0], cw.W[:, 1] = 1 - u, u; cw0 = cw; cw = C.rim(cw, .5, .25, .5)
+    d = k.P - cw.P; cw.P = C.laplace(cw, cw.P + np.where(np.linalg.norm(C.laplace(cw, d, 25), axis=1)[:, None] > .02, C.laplace(cw, d, 25) * 1.25, 0), 1); vc = carry(cw, np.repeat(vv, len(tc))); u = np.clip((cw.P[:, 1] - Ny + 1) / 14, 0, .3); weigh(B, cw, C=1, N=1); cw.W[:, 0], cw.W[:, 1] = 1 - u, u; tt = C.join(tL, tR); on = C.laplace(cw, bones(tt)[cKDTree(tt.P).query(cw.P, 8)[1]].mean(1), 40); w = .9 * ramp(.3, .85, np.repeat(vv, len(tc)))[:, None]; setb(cw, bones(cw) * (1 - w) + on * w) # its lower edge lies on the shoulders and rises with them
+    cw0 = cw; cw = C.rim(cw, .5, .25, .5)
     def cowl(T): p = Paint(T, MAG2, .7); v = vc(T.P); p.weave('knit', .6, .7); p.vary(.12, 5); p.lay(ramp(.93, .95, v), '#3b1238', .5); p.lay(1 - ramp(.010, .019, AB(v - .915)), GOLD, .35, 1); return p.shade(-.4 * ramp(-.05, -.6, T.curv))
     add('cowl', cw, cowl, tris=1250, density=1.2)
 
@@ -198,7 +199,7 @@ def make(B):
 
     # ---- shoulder lames, three a side, each tucked under the one above and laced to it
     lam = []
-    for i, (t0, t1, w, o0, o1) in enumerate(((-.23, .20, 60, 1.6, 2.5), (.08, .43, 62, 1.45, 2.4), (.31, .67, 56, 1.3, 2.4))):
+    for i, (t0, t1, w, o0, o1) in enumerate(((-.19, .20, 60, 1.6, 2.5), (.08, .43, 62, 1.45, 2.4), (.31, .67, 56, 1.3, 2.4))):
         f = lambda t, q, t0=t0, t1=t1, w=w, i=i: rbox((t - (t0 + t1) / 2 + .05 * ((q - 88) / 60) ** 2) * 28, (q - 88) * .125, (t1 - t0) * 14, w * .125, (4.5, 1.6, 2.2)[i])
         m = plate(ARM, 0, t0 - .1, t1 + .08, 6, 170, f, lambda t, q, t0=t0, t1=t1, o0=o0, o1=o1: o0 + (o1 - o0) * ramp(t0, t1, t) + .4 * ramp(t1 - .07, t1, t) - .5 * ramp(38, 62, AB(q - 88)), .75, .3, 5.); weigh(B, m, **(dict(C=.1, shL=.55, uaL=.35), dict(shL=.32, uaL=.68), dict(shL=.04, uaL=.96))[i]); k = (.35 * ramp(.06, -.26, B.at(m)['arm']) if i == 0 else 0 * m.P[:, 0])[:, None]; setb(m, bones(m) * (1 - k) + np.eye(29)[B.bone['C']] * k); fa = lambda T, f=f: f(T.a['arm'], T.a['arma']); base = lacquer(fa)
         def lame(T, base=base, t1=t1, t0=t0, i=i):
@@ -214,11 +215,11 @@ def make(B):
     def fore(T): e = ff(T.a['arm'], T.a['arma']); p = lacquer(lambda T: e, 1.1)(T); d = (T.a['arma'] - 96) * .066; y = T.a['arm']; p.piping(np.where((y > 1.28) & (y < 1.74), d, 9), .3, LIGHT, 1, .04, .3); return p
     add('foreguard', fg, fore, 'metal', tris=600, mirror=True, density=1.3, two=True)
     tails = C.join(tb, tf)
-    def hang_(m): # one bone mix for the whole plate: that of the cloth in its middle
-        c = m.P.mean(0); d, i = cKDTree(tails.P).query(m.P, 1); O = bones(tails)[i].mean(0); O[[B.bone[n] for n in ('thR', 'hiR', 'knR')]] = 0; own = m.copy(); follow(own, tails, 1.); own = C.laplace(own, bones(own), 40); own[:, [B.bone[n] for n in ('thR', 'hiR', 'knR')]] = 0; return setb(m, .8 * O + .2 * own / own.sum(1, keepdims=True))
+    def hang_(m, low=0.): # one bone mix for the whole plate: that of the cloth in its middle
+        c = m.P.mean(0); d, i = cKDTree(tails.P).query(m.P, 1); O = bones(tails)[i].mean(0); O[[B.bone[n] for n in ('thR', 'hiR', 'knR')]] = 0; own = m.copy(); follow(own, tails, 1.); own = C.laplace(own, bones(own), 40); own[:, [B.bone[n] for n in ('thR', 'hiR', 'knR')]] = 0; O = O / O.sum() * (1 - low); O[B.bone['thL']] += low; return setb(m, .8 * O + .2 * own / own.sum(1, keepdims=True))
     for i, (t0, t1, w) in enumerate(((-.30, .05, 34), (-.03, .31, 30))):
         f = lambda t, q, t0=t0, t1=t1, w=w: rbox((t - (t0 + t1) / 2 + .02 * ((q - 88) / 30) ** 2) * 45, (q - 88) * .19, (t1 - t0) * 22.5, w * .19 * (1 - .25 * ramp(.05, .35, t)), 1.6 + i)
-        m = plate(LEG, 0, t0 - .12, t1 + .1, 32, 144, f, lambda t, q, i=i, t0=t0, t1=t1: 2.9 - .45 * i + .9 * ramp(t0, t1, t), .75, .32, 5.); hang_(m); base = lacquer(lambda T, f=f: f(T.a['leg'], T.a['lega']))
+        m = plate(LEG, 0, t0 - .12, t1 + .1, 32, 144, f, lambda t, q, i=i, t0=t0, t1=t1: 2.9 - .45 * i + .9 * ramp(t0, t1, t), .75, .32, 5.); hang_(m, 0); base = lacquer(lambda T, f=f: f(T.a['leg'], T.a['lega']))
         def thigh(T, base=base, i=i, t0=t0):
             p = base(T); q = (T.a['lega'] - 88) * .19; y = (T.a['leg'] - t0) * 45
             if i: m = (AB((q / 2.5 + .5) % 1 - .5) * 2.5 < .5) & (AB(q) < 4.0) & (y > 3.2) & (y < 6.4); p.lay(m, MAG, .6, 0, h=.18); p.h += .03 * m * np.sin(y * 5)
@@ -259,11 +260,11 @@ def make(B):
     for n in ('tailB', 'tailL', 'tailR', 'tailBin', 'tailLin', 'tailRin'): follow(G[n], pl, .85 * ramp(0, 2.5, C.laplace(G[n], under(G[n], pl, .4, 7)[:, None], 6)[:, 0]))
     follow(G['tailR'], tf, ramp(.3, 2.5, under(G['tailR'], tf))); follow(G['tailRin'], tf, ramp(.3, 2.5, under(G['tailRin'], tf)))
     top = C.join(tL, tR); d = under(s, top, .4, 6, [cw0]); k = C.laplace(s, d[:, None], 4)[:, 0]; follow(s, top, ramp(.2, 2., k)); s.P -= s.N * (1.2 * ramp(.2, 2.6, k))[:, None]; k1 = k - 4.2
-    d = np.max([under(s, x, .4, 7, o) for x, o in ((tb, [ob, pl]), (tf, [ob, tr_, pl]), (tr_, [ob, tf, pl]))], 0); d = C.laplace(s, d[:, None], 12)[:, 0]; s.P -= C.laplace(s, s.N, 8) * (1.8 * ramp(1, 6, d))[:, None]; k2 = d - 6.2
+    d = np.max([under(s, x, .4, 7, o) for x, o in ((tb, [ob, pl]), (tf, [ob, tr_, pl]), (tr_, [ob, tf, pl]))], 0); d = C.laplace(s, d[:, None], 12)[:, 0]; s.P -= C.laplace(s, s.N, 8) * (2.1 * ramp(.3, 3.4, d))[:, None]; k2 = d - 4.8
     lm = C.join(*[G[f'lame{i}'] for i in range(3)]); tu = [G['tunicL'], G['tunicR']]; was = np.concatenate([m.P for m in tu])
     for m, w, deep in ((s, .7, .5), (G['tunicL'], .9, .9), (G['tunicR'], .9, .9)):
         if m is not s: lm = both(lm) if lm.P[:, 0].min() > 0 else lm
-        k = C.laplace(m, under(m, lm, .4, 6)[:, None], 6 if m is s else 16)[:, 0]; follow(m, lm, w * ramp(.2, 3, k)); m.P -= C.laplace(m, m.N * (deep * ramp(.2, 3, k))[:, None], 6)
+        k = C.laplace(m, under(m, lm, .4, 6)[:, None], 6 if m is s else 16)[:, 0]; near = 1 if m is s else ramp(.6, 4.5, cKDTree(cw0.P).query(m.P)[0]); follow(m, lm, w * near * ramp(.2, 3, k)); m.P -= C.laplace(m, m.N * (deep * ramp(.2, 3, k))[:, None], 6)
     ar = G['armholes']; near_ = cKDTree(was).query(ar.P, 6)[1]; mv = (np.concatenate([q.P for q in tu]) - was)[near_].mean(1); setb(ar, np.concatenate([bones(q) for q in tu])[near_].mean(1)); ar.P = ar.P + mv
     s = C.rim(sound(C.smoothedge(sound(C.cut(s, MX(k1, k2), B)), 4)), .4, .15)
     P0.insert(0, Piece('suit', s, suit, tris=2080, mirror=True)) # one half and its mirror picture: twice the sharpness

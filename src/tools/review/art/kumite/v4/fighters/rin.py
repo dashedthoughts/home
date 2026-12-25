@@ -5,7 +5,6 @@ import cloth4 as C
 from cloth4 import ramp, nrm
 from paint4 import Paint, words, drawn
 from build import Piece
-import build as BD
 import human
 MX, AB = np.maximum, np.abs
 LIME, BLACK, COAL, GRAPH, GRAPH2, ASH, ASH2, WHITE, SILVER, ORANGE, STEEL, SHORT, THREAD, LIME2 = '#b6e34a', '#16181d', '#23262d', '#5a6580', '#303644', '#8e939b', '#6e737c', '#e4e6e4', '#d3dce0', '#ff7a2a', '#9aa3ad', '#343944', '#a4adb8', '#a8d43e'
@@ -66,7 +65,6 @@ def web(col=BLACK): # woven strap
 def metal(col=STEEL): return lambda T: Paint(T, col, .32, 1.).vary(.1, 3).wear('#e8ecf2', .7, .2).scratch(.5)
 
 def make(B):
-    if not hasattr(BD, 'occ_'): BD.occ_ = BD.occlusion; BD.occlusion = lambda items, **k: [np.maximum(a, .34) for a in BD.occ_(items, **k)] # cloth that is covered at rest may come out when she moves: it must not be black
     R = B.R; Ny = R['N'][1]; P0 = []; H = []; add = lambda *a, **k: P0.append(Piece(*a, **k)); left = lambda m: m.take(m.P[m.T][:, :, 0].mean(1) > 0)
     # ---- top and tights in one
     s = C.shell(B, B.suit, lambda a: MX(MX(a['y'] - Ny - 5.4 + .12 * a['z'], np.where(a['aw'] > .02, (a['arm'] - .16) * 28, -9)), np.where(a['lw'] > .5, (a['leg'] - 1.84) * 44, -9)), .2, .5, .2, even=3)
@@ -86,7 +84,7 @@ def make(B):
         return p.vary(.07, 6).grime(.12)
     K_ = R['KL'][1]; kneed(s, B); hipped(s, B); O = dense(s, B); ar_ = [B.bone[n + q] for n in ('sh', 'ua') for q in 'RL']; k = (s.P[:, 2] > 2) & (AB(s.P[:, 0]) < 15) & (s.P[:, 1] > 112); O[k, B.bone['C']] += O[k][:, ar_].sum(1); O[np.ix_(k, ar_)] = 0; sparse(s, O); # the chest of the top stays with the chest, as the jacket over it does
     s.P += s.N * (.45 * ramp(Ny - 9, Ny - 4, s.P[:, 1]) * ramp(11, 8, AB(s.P[:, 0])))[:, None]
-    def seen(a): x, y, z = AB(a['x']), a['y'], a['z']; tor = np.minimum(np.minimum(y - 118.4, Ny - 1.0 - y), np.minimum(MX(x - 9.5 - 3.5 * ramp(138, 143, y), 1. - z), MX(Ny - 7.0 - y, -4. - z))); hips = np.where(a['lw'] > .25, (.21 - a['leg']) * 44, np.minimum(9, 108.0 - y)); hips = np.where(y < 109, np.where(a['aw'] > .1, -9, hips), -9); kn_ = np.where(a['lw'] > .5, 8.5 - AB(y - K_ - .4), -9); return MX(MX(tor, np.where(a['aw'] > .12, 4., -9)), MX(hips, kn_)) # above 0: under something else
+    def seen(a): x, y, z = AB(a['x']), a['y'], a['z']; tor = np.minimum(np.minimum(y - 118.4, Ny - 1.0 - y), np.minimum(MX(x - 9.5, 1. - z), MX(MX(Ny - 7.0 - y, -4. - z), x - 9.5))); hips = np.where(a['lw'] > .25, (.21 - a['leg']) * 44, np.minimum(9, 108.0 - y)); hips = np.where(y < 109, np.where(a['aw'] > .1, -9, hips), -9); kn_ = np.where(a['lw'] > .5, 8.5 - AB(y - K_ - .4), -9); return MX(MX(tor, np.where(a['aw'] > .12, 4., -9)), MX(hips, kn_)) # above 0: under something else
     add('suit', C.cut(s, seen, B), suit, tris=1700)
     # ---- jacket: a boxy form is modelled first, then the cloth is let go and finds its folds
     HEM = 117.; fr = lambda y: 4.7 + 1.7 * ramp(132, 117, y) + 1.4 * ramp(138, 146, y)
