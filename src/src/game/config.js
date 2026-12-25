@@ -38,7 +38,7 @@ export const CARS = {
   vespera: {
     name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up and it goes round anything.', papers: [1190, 1630, 2.65, 390, 1.64],
     mass: 1.71, kw: 872, eta: 0.9, speeds: [0, 92, 142, 196, 256, 322, 396], cut: 0.16, engine: [0.66, 0.72, 1.1, 1], top: 108.4, grip: 17.2, aero: 0.0006, brake: 18.46, bite: 0.774,
-    turn: 0.88, charge: 0.95, tough: 0.9, w: 2.06, l: 4.46,
+    turn: 0.88, charge: 0.95, tough: 0.9, w: 1.98, l: 4.49,
     wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07, peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36,
     rwd: 1, power: 1.6, bias: 0.66, counter: 1, caster: 0.8, calm: 2.8, fin: 6, wide: 0.38, soft: 0.07, cda: 0.988, loose: 3,
   },
