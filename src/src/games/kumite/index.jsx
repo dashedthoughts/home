@@ -8,7 +8,7 @@ import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
 import { placeOf } from './place.js';
-import { backing, mixc, quiet } from './cards.js';
+import { backing, mixc, quiet } from './cards.js'; import { filmStill } from './portrait.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
 import { solve } from './skel.js';
@@ -54,6 +54,16 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); }
   }, [id, pose, size, flip, dim, alt, crop, ratio, bare, here]);
   return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
+}
+// the picture on a roster card: a film still, as large as the place it stands in
+function Still({ id }) {
+  const ref = useRef(null), here = useFigure(id);
+  useEffect(() => {
+    const c = ref.current; if (!c) return; let was = '';
+    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); filmStill(c, id); };
+    draw(); if (typeof ResizeObserver === 'undefined') return; let t = 0; const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 120); }); ro.observe(c); return () => { clearTimeout(t); ro.disconnect(); };
+  }, [id, here]);
+  return <canvas ref={ref} className="nk-portrait" aria-hidden="true" />;
 }
 function Backing({ col, side }) { const ref = useRef(null); useEffect(() => { const c = ref.current; if (!c) return; c.width = 560; c.height = 640; backing(c.getContext('2d'), 560, 640, col, side); }, [col, side]); return <canvas ref={ref} className="nk-backing" aria-hidden="true" />; }
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
@@ -541,7 +551,7 @@ export default function NeonKumite({ onExit }) {
                 const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
                 return (
                   <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '') + (id === cur.id ? ' is-cur' : '')} style={{ '--c': quiet(c.color) }} onClick={() => choose(id)} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
-                    <Portrait id={id} size={150} crop="face" ratio={0.86} />
+                    <Still id={id} />
                     <span className="nk-card__name">{c.name}</span>
                     <span className="nk-card__style">{c.style}{progress.cleared[id] ? ' · CLEARED' : ''}</span>
                     {chosen && <span className="nk-card__tag">P1</span>}
