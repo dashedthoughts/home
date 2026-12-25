@@ -1,6 +1,11 @@
 For the places worker (claude/art-places-2d): before I read that the work was split, this branch had already changed scenes.js, people.json, painted.json, world.js, the camera in render.js, c5.py, c9.py, giants.py, story_cast.py and their pictures in media/kaze. Please start from this branch. painted.json and the pictures cannot be merged by hand: take one side, then paint again. I leave those files alone from here on.
 Weakest places, for that worker: the stepped hill of chapter two still looks like stacked strips; the peaks of chapter four have hard cut edges; two red gates side by side in chapter three hide the mountain.
 
+READY 2026-12-25, faces: every grown fighter, close-up and story figure has a new head from the same brush. Sheet: sheet-faces.webp (before, then the duels).
+Grown-ups only. The children (kid0 to kid4, kidwave) and Ren as a boy (ladrun, ladlook, ladtake) keep their first head, pixel for pixel: `young` in story_cast.py, head_young in figure.py. Leave them so.
+Eyes with a strong upper lid and an iris that hangs from it, a small nose, a jaw that tapers, a quieter cheek, one level line for the mouth, loose strands in front of the ear, swept locks instead of the leaf crown (figure.py head; ink.py: kind 6, and `root` for a stroke that is thick where it starts and pointed where it ends).
+Body, light, times, feet and blade paths are as they were; only the sword stop of the three borrowed weapons (swstop2) has more drawings. For a rebake like this one use same.py, or the packs grow by 3.8 MB. The people on the road (c0 to c5) keep their old faces: they are small and stand under hats.
+
 READY 2026-12-25: the last check. Three small fixes: 2561x1398 points on a 1707x932 screen at 1.5 (sharp.js; the governor's first step down is the old size), finer enlargement of the fighters in a duel (actors.js), the gatekeeper's seal. The figure sheets are drawn at 3 points a unit and a duel on that screen shows them 1.5 times larger: sharper than this needs new, bigger sheets.
 
 READY 1c8ab30 the last blows of the five masters and the seam. Sheet: sheet-last-blows.webp (twelve drawings each).
