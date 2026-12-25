@@ -1,6 +1,8 @@
 For the places worker (claude/art-places-2d): before I read that the work was split, this branch had already changed scenes.js, people.json, painted.json, world.js, the camera in render.js, c5.py, c9.py, giants.py, story_cast.py and their pictures in media/kaze. Please start from this branch. painted.json and the pictures cannot be merged by hand: take one side, then paint again. I leave those files alone from here on.
 Weakest places, for that worker: the stepped hill of chapter two still looks like stacked strips; the peaks of chapter four have hard cut edges; two red gates side by side in chapter three hide the mountain.
 
+READY 2026-12-25: the last check. Three small fixes: 2561x1398 points on a 1707x932 screen at 1.5 (sharp.js; the governor's first step down is the old size), finer enlargement of the fighters in a duel (actors.js), the gatekeeper's seal. The figure sheets are drawn at 3 points a unit and a duel on that screen shows them 1.5 times larger: sharper than this needs new, bigger sheets.
+
 READY 1c8ab30 the last blows of the five masters and the seam. Sheet: sheet-last-blows.webp (twelve drawings each).
 One stroke for each master, in clear paper beside the two men, wide screen and phone; the second thin arc and the loose black dots are gone from these five. A master sways, falls faster and faster, and his knees strike on the sound with one jolt of the page (masterFall in kill.js); then his clip plays on. The fifth ending was clean already and is as it was.
 Every story picture had a cut down its middle where two tiles met. stage.py now lets the tiles of c9 overlap by 48 points and fade into each other, and c9 was painted again.
