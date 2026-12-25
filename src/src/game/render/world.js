@@ -202,7 +202,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const m = me.mat.uniforms.uMt.value; out ||= { car: me, m, head: m[SLOT.HEAD].w, drl: m[SLOT.DRL].w }; m[SLOT.HEAD].w = Math.max(0.02, out.head * k); m[SLOT.DRL].w = Math.max(0.02, out.drl * k); m[SLOT.TAIL].w *= 0.05 + 0.95 * k;
   }
   function tails(v, k, near) { // tail lamps and head lamps as soft light
-    plant(v);
+    if (v.mat.uniforms.uSee.value < 0.5) return; plant(v); // it stands aside (below): no lamps in the air where it was, and no shadow
     { let a = 0, y = 0, z = 0; const T = v.lamps.tail; for (const p of T) { a += Math.abs(p[0]) / T.length; y += p[1] / T.length; z = Math.max(z, p[2]); } for (const s of v.bike ? [0] : [-1, 1]) { W3.set(a * s, y, z + 0.04).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 0.42 + 0.34 * k, RED, 0.12 + 0.13 * k); } } // one small halo a side: the lamp itself burns, and the paint beside it keeps its colour
     if (near) { W3.set(0, 0.03, v.L / 2 + 0.55).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, v.W * 2.9, RED, 0.01 + 0.15 * k, 2.9, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
     if (v.lamps.halo !== 0) for (const p of v.lamps.head) for (const s of v.bike ? [1] : [-1, 1]) { W3.set(p[0] * s, p[1], p[2] - 0.08).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3 * (v.lamps.halo ?? 1)); }
@@ -281,6 +281,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     for (let i = 0; i < n; i++) for (const q of ['x', 'y', 'z', 'r', 'p']) { const v = 'v' + q; kick[v] += (-95 * kick[q] - 13 * kick[v]) * d; kick[q] += kick[v] * d; }
     camera.position.x += kick.x * k; camera.position.y += Math.max(-0.25, kick.y) * k; camera.position.z += kick.z * k; camera.rotateZ(kick.r * Math.max(k, 0.4)); camera.rotateX(kick.p * Math.max(k, 0.4));
   }
+  /** a car on your bumper, the police above all, stands between the lens and yours and hides both it and the road. It steps out of the picture while it does; its light on the road, its mark on the bottom edge and the mirrors still tell of it */
+  function aside(dt, want) {
+    const dx = me.root.position.x - camera.position.x, dz = me.root.position.z - camera.position.z, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L;
+    const one = (v) => { const u = v.mat.uniforms.uSee; if (!v.root.visible) { u.value = 1; return; } let to = 1;
+      if (want) { const x = v.root.position.x - camera.position.x, z = v.root.position.z - camera.position.z, along = x * fx + z * fz, side = Math.abs(x * fz - z * fx); if (along > -v.L / 2 && along < L - 1.5 && Math.abs(v.root.position.y - me.root.position.y) < 2.5) { const q = clamp((side - v.W - me.W * Math.max(0, along) / L + 0.1) / 0.65, 0, 1); to = q * q * (3 - 2 * q); } }
+      u.value = want && dt > 0 && !cam.first ? u.value + clamp(to - u.value, -dt * 7, dt * 4) : to; if (v.signs) for (const s of v.signs) s.visible = u.value > 0.5; };
+    for (const v of rivals) if (v) one(v); if (police) for (const v of police.all()) one(v);
+  }
   /** a camera that looks at a point: used by the showroom and the closing shots */
   function orbitCam(p, az, el, dist, ty, fov, sx = 0, sy = 0) {
     camera.position.set(p.x + Math.sin(az) * Math.cos(el) * dist, p.y + ty + Math.sin(el) * dist, p.z - Math.cos(az) * Math.cos(el) * dist); camera.up.set(0, 1, 0); camera.lookAt(p.x, p.y + ty, p.z);
@@ -303,8 +311,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     races?.update(S, sim.mode === 'play');
     glows.begin(); pools.begin(); shades.begin(); houses.update(S, sim.mode === 'play' && S.roam ? sim.den : null, clock, camera, !fx.full);
     if (later.length && fx.view !== 'showroom' && !fx.peek) makeLater(); else if (swap) swap = !makeLater(4); // peek: only a look at where the drive will start (engine.js)
-    if (fx.view === 'showroom') { seated = false; showroom(dt, fx); finish(dt); return; }
-    if (park) { seated = false; closing(sim, dt, fx); finish(dt); return; }
+    if (fx.view === 'showroom') { seated = false; aside(0, false); showroom(dt, fx); finish(dt); return; }
+    if (park) { seated = false; aside(0, false); closing(sim, dt, fx); finish(dt); return; }
     roadUniforms.uRush.value = Math.max(0, Math.min(1, (Math.abs(S.B.V) - 4) / 22));
     district(S, dt); { const race = !place.race || (sim.mode === 'play' && !S.roam && !S.route?.back); roadUniforms.uRace.value = race ? 1 : 0; if (place.race) place.race.visible = race; } // kerbs and arrows come out for a race; an ordinary night has neither
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play';
@@ -380,6 +388,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (S.duel && play && S.duel.phase !== 'done') { const g = S.duel.to - S.d; if (g > 25 && g < 620) { sample(main, wrap(S.duel.to), o); const c = Math.cos(o.h), n = Math.sin(o.h); for (const x of [-o.wl - 1.15, o.wr + 1.15]) for (const y of [7, 16]) glows.add(o.x + c * x, o.y + y, o.z + n * x, 2.4 + g * 0.026, YEL, 1.3); } }
 
     if (fx.photo) { me.mat.uniforms.uFuzz.value = 0; fx.photo(camera); } else if (S.house && !seated && houses.lens(camera, S, dt, clock, fovFor)) cam.first = true; else if (fx.sweep && S.rivals.length) gridShot(S, fx.sweep); else chase(S, dt, fx);
+    aside(dt, play && !fx.photo && !fx.sweep && !S.house && !seated && fx.cam !== 'bonnet');
     weather(S, dt, path, s); if (S.house && houses.roofed(camera.position, S)) rain.mesh.visible = rain.group.visible = false;
     finish(dt, path, s);
     if (seated) { cabin.update(me, camera, { neonL: NEL, neonR: NER, B, S, dt, steer: clamp(B.steer - (B.drift ? B.beta * 1.5 : 0), -1, 1), unit, rain: S.wetNow, tunnel: S.tunnel, lamps: LP, lampC: lampK.c, neon: S.tunnel ? 0 : clamp(lampK.env.x, 0.15, 1.6), s, half: (o.wl + o.wr) / 2, radio, lite: mk < 0.3 }); cabin.sync(camera); }
