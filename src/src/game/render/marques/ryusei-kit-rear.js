@@ -4,7 +4,7 @@ import { ss, mix, plate } from './tools.js';
 import { round } from './cage.js';
 const XY = [0, 1], ZY = [2, 1], BACK = (x, y, z) => z > 1.6, SCOOP = 'scoop';
 // x, y, how round: the lamp, longer above than below
-const LAMP = [[0.556, 0.777, 0.02], [0.625, 0.704, 0.05], [0.8, 0.694, 0.03], [0.856, 0.722, 0.03], [0.866, 0.768, 0.012]];
+const LAMP = [[0.546, 0.785, 0.02], [0.615, 0.694, 0.05], [0.8, 0.68, 0.03], [0.858, 0.706, 0.03], [0.87, 0.774, 0.012]];
 // the scoop: its foot and its roof, where its front edge stands, and its inner edge on the tail
 const Y0 = 0.262, Y1 = 0.59, front = (y) => mix(1.655, 1.735, (y - Y0) / (Y1 - Y0)), inner = (y) => mix(0.782, 0.768, (y - Y0) / (Y1 - Y0));
 // the black floor: its upper edge from the middle out, and how deep it lies
@@ -23,28 +23,30 @@ export function saw(c, sk, { half, pane, wall, move }) {
 }
 
 export function pieces(c, { at, tailZ }) {
-  const { m, g, hi, mid, lin, lamps, PAINT, TRIM, RUBBER, TAIL, RIM, LENS } = c, far = (a, b) => (hi ? a : b), X = (y, z) => at(0, 1, y, z, 0.03)?.[0] ?? inner(y), xi = (y, z) => inner(y) - 0.05 * (1 - ss(1.72, 2.02, z));
-  const leaf = (u, v, d, k = 1) => { const x = mix(0.42, 0.662, u), h = 0.025 * k * Math.max(0, 1 - Math.abs(2 * u - 1) ** 2.6) ** 0.6, y = 0.478 + 0.004 * u + v * h; return [x, y, tailZ(x, y) + d]; };
+  const PI = Math.PI, { m, g, hi, mid, lin, lamps, PAINT, TRIM, RUBBER, TAIL, RIM, LENS } = c, far = (a, b) => (hi ? a : b), X = (y, z) => at(0, 1, y, z, 0.03)?.[0] ?? inner(y), xi = (y, z) => inner(y) - 0.05 * (1 - ss(1.72, 2.02, z));
+  const leaf = (u, v, d, k = 1) => { const x = mix(0.42, 0.662, u), h = 0.025 * k * Math.max(0, 1 - Math.abs(2 * u - 1) ** 7) ** 0.5, y = 0.478 + 0.004 * u + v * h; return [x, y, tailZ(x, y) + d]; };
   const mark = (d) => (t, v) => { const z = mix(1.505, 1.645, t), y = 0.2 + v * 0.02 * Math.max(0, 1 - Math.abs(2 * t - 1) ** 6) ** 0.5, p = at(0, 1, y, z); return [(p ? p[0] : 0.95) + d, y, z]; };
   m.mirrorX(() => {
     // inside the scoop: foot, roof, the wall towards the middle, a soft edge in front, and the dark behind it
     const end = (y) => tailZ(inner(y), y);
     for (const y of [Y0, Y1]) m.surf((t, k) => { const z = mix(front(y) - 0.092, end(y), 1 - Math.max(0, 1 - t) ** 2.4), a = xi(y, z); return [mix(a, Math.max(a, X(y, z) - (z < front(y) ? 0.012 : 0)), k), y, z]; }, lin(0, 1, far(18, 7)), [0, 1], PAINT);
+    for (const s of [0, 1]) m.surf((t, a) => { const y = s ? Y1 : Y0, z = mix(front(y), end(y) - 0.02, 1 - Math.max(0, 1 - t) ** 2.4), w = 0.013 * (1 - ss(0.9, 1, t)); return [X(y, z) - 0.013 + 0.0145 * Math.sin(a), y + (s ? -1 : 1) * w * (1 - Math.cos(a)) * 0.5, z]; }, lin(0, 1, far(18, 7)), s ? lin(PI, 0, far(7, 4)) : lin(0, PI, far(7, 4)), PAINT); // its lips are thick and round
     m.surf((t, h) => { const y = mix(Y0, Y1, h), z = mix(front(y) - 0.092, end(y), t); return [xi(y, z), y, z]; }, lin(0, 1, far(10, 4)), lin(0, 1, far(4, 2)), PAINT);
-    m.surf((t, h) => { const y = mix(Y0, Y1, h), z = front(y), a = t * 1.5; return [mix(X(y, z), 0.848, t * t * (1.6 - 0.6 * t)), y, z - 0.012 * Math.sin(a) - 0.03 * t * t]; }, lin(0, 1, far(6, 3)), lin(0, 1, far(4, 2)), PAINT);
-    m.surf((x, h) => { const y = mix(Y0, Y1, h); return [x, y, front(y) - 0.09]; }, [0.68, 0.88], [0, 1], RUBBER);
+    m.surf((t, h) => { const y = mix(Y0, Y1, h), z = front(y), a = t * PI / 2; return [X(y, z) - 0.03 * (1 - Math.cos(a)), y, z - 0.085 * Math.sin(a) * t]; }, lin(0, 1, far(8, 3)), lin(0, 1, far(4, 2)), PAINT);
+    m.surf((t, h) => { const y = mix(Y0, Y1, h); return [mix(xi(y, 1.7) - 0.01, 0.822, t), y, front(y) - 0.088 + 0.1 * (1 - t) ** 2]; }, lin(0, 1, far(7, 3)), [0, 1], PAINT); // the inner corner is rounded
+    m.surf((x, h) => { const y = mix(Y0, Y1, h), z = front(y) - 0.09; return [mix(0.68, X(y, z) - 0.014, x), y, z]; }, [0, 1], [0, 1], RUBBER);
     // the low lights: red outside, clear inside, in a dark leaf
-    if (mid) { m.surf((u, v) => leaf(u, v, 0.002), lin(0, 1, far(19, 9)), [-1, 0, 1], TRIM); m.surf((u, v) => leaf(u, v, 0.006, 0.72), lin(0.4, 0.97, far(12, 5)), [-1, 0, 1], TAIL); m.surf((u, v) => leaf(u, v, 0.006, 0.72), lin(0.05, 0.38, far(9, 4)), [-1, 0, 1], RIM); }
+    if (mid) { m.surf((u, v) => leaf(u, v, 0.002), lin(0, 1, far(19, 9)), [-1, 0, 1], TRIM); m.surf((u, v) => leaf(u, v, 0.006, 0.72), lin(0.5, 0.965, far(12, 5)), [-1, 0, 1], TAIL); m.surf((u, v) => leaf(u, v, 0.006, 0.72), lin(0.035, 0.48, far(11, 4)), [-1, 0, 1], RIM); }
     // the red mark low behind the wheel
     if (mid) m.surf(mark(0.002), lin(0, 1, far(13, 5)), [-1, 0, 1], TAIL);
     // the outer ends of the floor stand on as fins
-    plate(c, m, 0.655, [[1.7, 0.15], [2.03, 0.142], [2.08, 0.165], [2.065, 0.26], [1.95, 0.27], [1.7, 0.21]], 0.01, RUBBER);
+    plate(c, m, 0.655, [[1.7, 0.178], [2.02, 0.172], [2.06, 0.19], [2.055, 0.26], [1.95, 0.27], [1.7, 0.21]], 0.01, RUBBER);
     // deep behind the smoked glass a thin red bar
     const deep = (x, y, d) => { const p = at(2, 1, x, y, 0.03) || at(0, 1, y, 1.9) || [x, y, 2, 0, 0, 1]; return [p[0] - Math.max(0, p[3]) * d, y, p[2] - Math.max(0, p[5]) * d]; };
-    for (const [a, b, y, h] of [[0.625, 0.835, 0.738, 0.0125]]) m.surf((u, v) => { const x = mix(a, b, u); return deep(x, y - 0.004 * u + v * h, 0.026); }, lin(0, 1, far(12, 5)), [-1, 0, 1], TAIL);
+    for (const [a, b, y, h] of [[0.64, 0.835, 0.732, 0.006]]) m.surf((u, v) => { const x = mix(a, b, u); return deep(x, y - 0.004 * u + v * h, 0.03); }, lin(0, 1, far(12, 5)), [-1, 0, 1], TAIL);
     lamps.tail.push([0.71, 0.736, tailZ(0.71, 0.736)]);
   });
-  if (hi) g.mirrorX(() => { g.surf(mark(0.006), lin(0, 1, 13), [-1, 0, 1], LENS); g.surf((u, v) => leaf(u, v, 0.012), lin(0, 1, 19), [-1, 0, 1], LENS); }); // smoked glass over the low lights and the mark
+  if (hi) g.mirrorX(() => { g.surf(mark(0.006), lin(0, 1, 13), [-1, 0, 1], LENS); }); // smoked glass over the mark
   // a flat black blade under the number
   if (mid) for (const h of [0, 0.01]) m.surf((x, k) => [x * 0.42, 0.222 + h, mix(1.93, 2.075 - 0.03 * x * x, k)], lin(-1, 1, 7), [0, 1], RUBBER);
 }
