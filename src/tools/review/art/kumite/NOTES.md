@@ -1,5 +1,9 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY ef937f9 proportions of all four, measured (node src/tools/review/art/kumite/measure.mjs). Sheet: sheet-14-proportions.webp
+
+Needs index.jsx (portrait worker): EndingArt, `s = { rin: 1.68, ganji: 1.47, suzu: 1.64, sayo: 1.74 }[id]`, `gy = H * 0.97`; nothing else changes.
+
 READY b669437 super band cuts to the eyes, story poses turned toward us. Sheet: sheet-13-super-and-story.webp
 
 READY 05d198c finer hair for Suzu and Sayo, costume trim on all four. Sheet: sheet-12-locks-and-trim.webp

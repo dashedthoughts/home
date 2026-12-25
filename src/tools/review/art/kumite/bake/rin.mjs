@@ -1,12 +1,12 @@
 // Rin: a night courier. Lean runner's legs, a loose cropped shell worn open, shorts over tights, a cap, a tail of hair.
-import * as S from './sculpt.mjs'; import * as Bd from './body.mjs';
+import * as S from './sculpt.mjs'; import * as Bd from './body.mjs'; import { BUILD } from './build.mjs';
 const { add, sub, mul, nrm, clamp, mix, step01, ball, cone, egg, box, sweep, curve, uni, cut, both, off, half, field, noise } = S;
 const M = { skin: 0, face: 1, hair: 2, coat: 3, trim: 4, tee: 5, shorts: 6, tights: 7, shoe: 8, sole: 9, glove: 10, cap: 11, pop: 12, pad: 13, bag: 14 };
 export default function rin() {
-  const sk = Bd.skeleton('rin'), { J, B } = sk, A = Bd.anatomy(sk, { g: 0.94, m: 0.9, fem: 1, seat: 0.84, waist: 0.92 }); const parts = []; const tr = A.trunk, y = A.y;
+  const sk = Bd.skeleton('rin'), { J, B } = sk, A = Bd.anatomy(sk, BUILD.rin.body); const parts = []; const tr = A.trunk, y = A.y;
   const on = (f, h, phi, d = 0) => { const a = (phi * Math.PI) / 180, dir = [-Math.sin(a), 0, Math.cos(a)]; let r = 40; for (let i = 0; i < 40; i++) { const v = f(dir[0] * r, h, dir[2] * r); if (v < 0.01) break; r -= v * 0.8; } return [dir[0] * (r + d), h, dir[2] * (r + d)]; }; // a point on a body: height, angle from the front toward her right
   // ---- head
-  const hd = Bd.head(sk, { jaw: 0.94, chin: 1, nose: 1, cheek: 0.92, brow: 0.6, lip: 1, neck: 0.7 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); };
+  const hd = Bd.head(sk, BUILD.rin.head), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); };
   parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2300, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
   const lock = (P, W, T = 0.07, n = 5) => Bd.blade(P.map((p) => hp(...p)), W.map((v) => v * r), W.map((v) => Math.max(0.03, Math.min(T, v * 0.6)) * r), H, n);
   const L = [];
@@ -53,14 +53,14 @@ export default function rin() {
     const pad = both(uni([egg(c(-0.02, 0, 3.4), [4.3, 6.6, 3.2]), egg(c(0.05, 0, 4), [3, 3.6, 2.9])], 0.6), half([0, 0, -1], -1.6)); parts.push({ name: 'pad' + k, f: cut(pad, uni([cone(c(0.09, -5, 6), c(0.07, 5, 6), 0.7), cone(c(-0.1, -5, 5.6), c(-0.08, 5, 5.6), 0.6)], 0), 0.6), cell: 0.6, tris: 330, mats: [[M.pad]], bone: Bd.only('kn' + k), line: 1 });
     parts.push(...shoe(sk, k, M)); }
   // ---- hands
-  for (const k of ['R']) for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, k, kind, { g: 0.94, len: 1.0 }); parts.push({ name: 'h:' + kind + k, f: h.f, cell: 0.4, e: 0.35, tris: kind === 'fist' ? 1150 : 900, nw: 0.8, mats: [[M.glove], [M.skin, h.tips]], bone: Bd.only('ha' + k), line: 0.62, ao: [[0.5, 0.6], [1.4, 0.3], [3, 0.1]] }); }
+  for (const k of ['R']) for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, k, kind, BUILD.rin.hand); parts.push({ name: 'h:' + kind + k, f: h.f, cell: 0.4, e: 0.35, tris: kind === 'fist' ? 1150 : 900, nw: 0.8, mats: [[M.glove], [M.skin, h.tips]], bone: Bd.only('ha' + k), line: 0.62, ao: [[0.5, 0.6], [1.4, 0.3], [3, 0.1]] }); }
   return { id: 'rin', twin: ['armR', 'cuffR', 'legR', 'padR', 'shoeR', 'soleR'], parts, mats: M, H, r };
 }
 export function shoe(sk, k, M, o = {}) { // a runner: thick rockered sole, padded collar, a tongue
   const { J } = sk, An = J['A' + k], x0 = An[0], s = k === 'R' ? -1 : 1, F = J['F' + k][2]; const g = o.g || 1; const p = (x, h, z) => [x0 + x * g * s, h * g, z];
-  const last = (x, h, z, grow) => { const X = (x - x0) * s / g, Z = z, t = clamp((Z + 7) / (F + 15), 0, 1); const w = (2.9 + 1.5 * Math.sin(Math.PI * Math.pow(t, 0.8)) + 0.5 * t) * (1 - Math.pow(clamp((t - 0.82) / 0.18, 0, 1), 2) * 0.55) + grow, cx = -0.5 * Math.sin(Math.PI * t); const dx = Math.abs(X - cx) - w; const dz = Math.max(-7.4 - grow - Z, Z - (F + 8 + grow)); return Math.max(dx, dz) < 0 ? Math.max(dx, dz) : Math.hypot(Math.max(dx, 0), Math.max(dz, 0)); };
+  const last = (x, h, z, grow) => { const X = (x - x0) * s / g, Z = z, t = clamp((Z + 6) / (F + 12), 0, 1); const w = (2.9 + 1.5 * Math.sin(Math.PI * Math.pow(t, 0.8)) + 0.5 * t) * (1 - Math.pow(clamp((t - 0.82) / 0.18, 0, 1), 2) * 0.55) + grow, cx = -0.5 * Math.sin(Math.PI * t); const dx = Math.abs(X - cx) - w; const dz = Math.max(-6.2 - grow - Z, Z - (F + 6 + grow)); return Math.max(dx, dz) < 0 ? Math.max(dx, dz) : Math.hypot(Math.max(dx, 0), Math.max(dz, 0)); };
   const lift = (z) => 0.05 * Math.pow(Math.max(0, z - F), 1.6) + 0.02 * Math.pow(Math.max(0, -z - 3), 2); const sole = field((x, h, z) => { const l = lift(z); return (Math.max(last(x, h, z, 0.5) * 0.9, Math.max(h / g - 2.7 - l * 0.7 - 0.5 * step01(2, -6, z), 0.1 + l - h / g)) - 0.25) * 0.9; }, p(0, 2, 4), 18);
-  const upper = uni([egg(p(0, 3.2, F + 1), [3.9 * g, 2.9 * g, 7]), egg(p(0.1, 4.2, F - 5), [3.7 * g, 3.9 * g, 8]), egg(p(0, 4.6, -3), [3.3 * g, 5 * g, 4.6]), cone(p(0, 6.5, -0.8), p(0, 9.6, -0.6), 3.7 * g, 3.6 * g), cone(p(0, 5.8, F - 6.4), p(0, 10.4, 2.6), 2 * g, 1.7 * g)], 2.6);
+  const upper = uni([egg(p(0, 3.2, F), [3.9 * g, 2.9 * g, 6]), egg(p(0.1, 4.2, F - 5), [3.7 * g, 3.9 * g, 8]), egg(p(0, 4.6, -2.2), [3.3 * g, 5 * g, 4.2]), cone(p(0, 6.5, -0.8), p(0, 9.6, -0.6), 3.7 * g, 3.6 * g), cone(p(0, 5.8, F - 6.4), p(0, 10.4, 2.6), 2 * g, 1.7 * g)], 2.6);
   const w = Bd.wFoot(sk); return [{ name: 'shoe' + k, f: Bd.folds(upper, [[[p(-3, 4, F - 1.6), p(0, 6, F - 1.2), p(3, 4, F - 1.8)], 1, 0.4], [[p(-2.4, 6.6, 3.4), p(0, 8, 4), p(2.4, 6.6, 3.4)], 0.8, 0.5], [[p(-2.6, 5.8, 5.2), p(0, 7.2, 5.8), p(2.6, 5.8, 5.2)], 0.8, 0.5]]), cell: 0.6, tris: 560, mats: [[M.shoe], [M.pad, (x, h, z) => Math.max(8.6 - h + (z < 0 ? 0 : 0) - 0.3 * z, -9)], [M.sole, (x, h, z) => Math.max(Math.abs(z + h * 0.55 - 5.6) - 0.8, h - 6.6, -(Math.abs(x - x0) - 1.6))]], keep: (x, h) => 1.8 - h, bone: w, line: 0.95 },
     { name: 'sole' + k, f: sole, cell: 0.6, tris: 320, mats: [[M.shoe], [M.sole, (x, h, z) => h - 1.5 - lift(z)]], bone: w, line: 1 }];
 }

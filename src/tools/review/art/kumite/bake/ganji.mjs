@@ -1,12 +1,12 @@
 // Ganji: an old wrestler gone to seed and back again. A bear in a long coat, sleeves rolled, the right arm steel from the elbow down.
-import * as S from './sculpt.mjs'; import * as Bd from './body.mjs'; import { shoe } from './rin.mjs';
+import * as S from './sculpt.mjs'; import * as Bd from './body.mjs'; import { BUILD } from './build.mjs'; import { shoe } from './rin.mjs';
 const { add, sub, mul, nrm, clamp, mix, step01, ball, cone, egg, box, sweep, curve, uni, cut, both, off, half, field, noise } = S;
 export const M = { skin: 0, face: 1, hair: 2, coat: 3, lining: 4, shirt: 5, trousers: 6, tie: 7, boot: 8, sole: 9, steel: 10, joint: 11, glow: 12, belt: 13, frame: 14, grey: 15 };
 export default function ganji() {
-  const sk = Bd.skeleton('ganji'), { J, B } = sk, A0 = Bd.anatomy(sk, { g: 1.24, m: 1.15, fem: 0, waist: 1.18 }), y = A0.y; const parts = [];
+  const sk = Bd.skeleton('ganji'), { J, B } = sk, A0 = Bd.anatomy(sk, BUILD.ganji.body), y = A0.y; const parts = [];
   const tr = uni([[A0.trunk, 0], [egg([0, y(0.02), 5.4], [14.4, 14, 9.6]), 7], [egg([0, y(0.5), -6], [17, 17, 9]), 7]], 0); const A = { ...A0, trunk: tr };
   // ---- head: strong jaw under a short trimmed beard, hair dragged back into a knot
-  const hd = Bd.head(sk, { jaw: 1.14, chin: 1.12, nose: 1.7, cheek: 1.12, brow: 1.35, lip: 0.9, neck: 1.25 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); };
+  const hd = Bd.head(sk, BUILD.ganji.head), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); };
   parts.push({ name: 'head', f: hd.f, cell: 0.5, e: 0.7, tris: 2000, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.9 });
   const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
   const beardReg = field((x, h, z) => { const [X, Y, Z] = loc(x, h, z); const ax = Math.abs(X); const top = -0.5 + 0.12 * step01(0.3, 0.6, ax) + 0.66 * step01(0.58, 0.72, ax) * step01(0.22, 0.06, Z); return Math.max(Y - top, 0.04 - Z + 0.1 * step01(-0.5, 0.1, Y), Y < -0.62 ? 0.28 - Z - (Y + 0.62) * -0.5 : -1) * r; }, H, 99);
@@ -55,6 +55,6 @@ export default function ganji() {
   const trousers = cut(legs0, field((x, h, z) => Math.max(Math.abs(x) - 0.75, h - (sk.J.P[1] - 13)), [0, 0, 0], 1e3), 0.8); // two legs, never one
   parts.push({ name: 'trousers', f: trousers, cell: 1.05, tris: 3000, nw: 1.2, mats: [[M.trousers], [M.belt, (x, h) => Math.abs(h - wst + 1.8) - 1.5], [M.steel, (x, h, z) => Math.max(Math.abs(x) - 2, Math.abs(h - wst + 1.8) - 1.7, 2 - z)]], keep: (x, h) => h - wst + 0.2, bone: Bd.wLeg(sk, A) });
   parts.push(...shoe(sk, 'R', { shoe: M.boot, pad: M.boot, sole: M.sole }, { g: 1.16 }));
-  for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, 'R', kind, { g: 1.3, len: 1.16 }); parts.push({ name: 'h:' + kind + 'R', f: h.f, cell: 0.5, e: 0.4, tris: 860, nw: 0.8, mats: [[M.steel]], bone: Bd.only('haR'), line: 0.75, ao: [[0.6, 0.6], [1.6, 0.3], [3.4, 0.1]] }); }
+  for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, 'R', kind, BUILD.ganji.hand); parts.push({ name: 'h:' + kind + 'R', f: h.f, cell: 0.5, e: 0.4, tris: 860, nw: 0.8, mats: [[M.steel]], bone: Bd.only('haR'), line: 0.75, ao: [[0.6, 0.6], [1.6, 0.3], [3.4, 0.1]] }); }
   return { id: 'ganji', twin: ['shoeR', 'soleR'], swap: { [M.steel]: M.skin }, parts, mats: M, H, r };
 }
