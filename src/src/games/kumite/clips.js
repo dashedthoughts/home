@@ -212,7 +212,7 @@ export const WIN = {
 export const LOSE = { k: [[0, {}], [14, { lean: 24, hpit: 24, lx: 14, ly: -50, rx: 4, ry: -54, rz: 14, H: [0, 0], F: 'lose' }], [40, { lean: 22, hpit: 26 }], [90, {}]], hold: 1, loop: { T: 70, lean: 3 } };
 // posed stills for the menus
 export const POSES = {
-  rin: { portrait: { hx: 0, hy: 80, cyaw: 28, hyaw: 26, hrol: -4, lean: 10, lx: 27, ly: -6, rx: 6, ry: -12, rz: 24, re: 30, F: 'smirk' }, ending: { hy: 90, lean: -4, hyaw: 40, lx: 34, ly: 38, lz: 12, rx: -18, ry: -34, F: 'win' } },
+  rin: { win: { hx: 0, hy: 84, cyaw: 24, hyaw: 30, lean: 2, lx: 26, ly: 10, rx: -14, ry: -34, rz: 8, F: 'win' }, portrait: { hx: 0, hy: 80, cyaw: 28, hyaw: 26, hrol: -4, lean: 10, lx: 27, ly: -6, rx: 6, ry: -12, rz: 24, re: 30, F: 'smirk' }, ending: { hy: 90, lean: -4, hyaw: 40, lx: 34, ly: 38, lz: 12, rx: -18, ry: -34, F: 'win' } },
   ganji: { portrait: { cyaw: 26, hyaw: 25, lean: 8, lx: 26, ly: -30, rx: 22, ry: -26, rz: 22, H: [0, 1], F: 'idle' }, ending: { hy: 86, lean: -2, lx: 6, ly: -34, lz: 26, le: 60, rx: -8, ry: -30, rz: 30, H: [1, 1], F: 'win' } },
   suzu: { portrait: { cyaw: 24, hyaw: 24, hrol: 3, rx: 25, ry: 12, rz: 12, re: 30, lx: 4, ly: -46, H: [4, 4], F: 'smirk' }, ending: { hy: 102, cyaw: 24, hyaw: 28, rx: 30, ry: 17, rz: 12, H: [0, 4], F: 'win' } },
   sayo: { portrait: { cyaw: 22, hyaw: 27, hrol: -5, lx: 30, ly: 0, lw: 70, rx: -38, ry: 6, H: [4, 2], F: 'smirk' }, ending: { hy: 92, cyaw: 14, hyaw: 26, lx: 24, ly: 24, lw: 50, rx: -30, ry: -20, H: [4, 2], F: 'win' } },

@@ -264,7 +264,7 @@ function resultLine(r, screen) {
   const id = r.ids[r.winner]; const col = (r.mirror && r.winner === 1 && sideColor(id, true)) || FIGHTERS[id].color;
   const onePlayer = r.cpu && !r.cpu[0] && r.cpu[1];
   if (onePlayer) return r.winner === 0 ? { title: 'YOU WIN', sub: `${FIGHTERS[id].name} wins`, color: col } : { title: 'YOU LOSE', sub: `CPU ${FIGHTERS[id].name} wins`, color: col, lose: true };
-  return { title: `P${r.winner + 1} WINS`, sub: `${FIGHTERS[id].name} wins`, color: col };
+  return { title: `${FIGHTERS[id].name} WINS`, sub: `Player ${r.winner + 1}`, color: col };
 }
 
 const lostOnePlayer = (r) => r && r.cpu && !r.cpu[0] && r.cpu[1] && r.winner === 1;
@@ -601,6 +601,7 @@ export default function NeonKumite({ onExit }) {
               <h2>{FIGHTERS[card.id].name}</h2>
               <p className="nk-result__sub">Shimbashi, 1:20 in the morning</p>
               {STORY.intro[card.id].map((l, k) => <p className="nk-story__line" key={k}>{l}</p>)}
+              {card.fresh && !coarse && <p className="nk-story__keys">Move with W A S D. Fight with J, K and L.</p>}
             </div>
           </div>
           <nav className="nk-menu nk-menu--row"><button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => { markSeen(); setCard(null); arcadeFight(arcade); }}>Fight</button>{card.fresh && <button type="button" className="nk-btn" onClick={() => { setCard(null); startLesson(card.id, arcadeCfg(arcade)); }}>Learn to fight first</button>}{card.fresh && <button type="button" className="nk-btn" onClick={() => { setCard(null); openMode('arcade', true); }}>Choose another fighter</button>}<button type="button" className="nk-btn nk-btn--ghost" data-back onClick={backToTitle}>Main menu</button></nav>

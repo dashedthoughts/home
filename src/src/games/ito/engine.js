@@ -323,12 +323,12 @@ export function createIto(canvas, opts = {}) {
     if (botOn) cam.yaw += wrap(sim.input.yaw - cam.yaw) * Math.min(1, dt * 5);
     if (fin.on) { finaleCam(hx, hy, hz); return; }
     const at = (phase === 'outro' || phase === 'results') && S.run ? sim.runs[S.run.idx].rings.at(-1) : null;
-    if (at && at.person && pl.mode === MODE.GROUND && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
-      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 4.6 : 8.5;
+    if (at && at.person && pl.mode === MODE.GROUND && Math.abs(at.y - hy) < 3 && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
+      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 5.3 : 8.5, off = camera.aspect > 1.95 ? 2.75 : canvas.clientWidth < 900 ? 2.4 : 1.55; // (a phone on its side, long or short: the card takes more than half)
       if (!hand.on) { let bestF = -1; for (const sg of [1, -1]) { const rx = uz * sg, rz = -ux * sg, f = sweep(sim.city, mx, hy + 0.9, mz, rx * 0.96 - ux * 0.28, 0.08, rz * 0.96 - uz * 0.28, D, 0.4); if (f > bestF + 0.3) { bestF = f; hand.s = sg; hand.d = f; } } hand.on = true; hand.k = 0; hand.p.copy(camera.position); hand.q.copy(camera.quaternion); hand.f = camera.fov; }
       hand.k = Math.min(1, hand.k + dt / (reduced ? 0.01 : 1.1)); const e = hand.k * hand.k * (3 - 2 * hand.k), sg = hand.s, bx = uz * sg * 0.96 - ux * 0.28, bz = -ux * sg * 0.96 - uz * 0.28, px = mx + bx * hand.d, pz = mz + bz * hand.d;
       camera.position.set(px, hy + 1.05, pz); const rx = bz, rz = -bx, near = hand.d; // screen right
-      lookAt.set(mx - rx * (wide ? 1.7 : 0), hy + (wide ? 0.75 : 1.05 - near * 0.255), mz - rz * (wide ? 1.7 : 0)); camera.lookAt(lookAt);
+      lookAt.set(mx - rx * (wide ? off : 0), hy + (wide ? 0.75 : 1.05 - near * 0.255), mz - rz * (wide ? off : 0)); camera.lookAt(lookAt);
       camera.position.lerpVectors(hand.p, camera.position, e); hand.t.copy(camera.quaternion); camera.quaternion.slerpQuaternions(hand.q, hand.t, e);
       camera.fov = hand.f + (50 - hand.f) * e; camera.updateProjectionMatrix(); cam.near = false; return;
     }
@@ -384,10 +384,9 @@ export function createIto(canvas, opts = {}) {
     if (phase === 'title') { idleInput(); }
     else if (fin.on) { // stand at the rail and watch
       idleInput(); if (folkReady() || folkT > 12) fin.t += STEP; if (phase === 'results') fin.card += STEP; const pl = S.pl, q = sim.runs[S.run.idx].rings.at(-1);
-      if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
+      if (sim.arrive()) { /* the line brings them */ } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
     } else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
-      idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
-      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1; const k = Math.min(1, STEP * 5), on = d < 0.3, wx = on ? Math.sin(pl.yaw) : dx / d, wz = on ? Math.cos(pl.yaw) : dz / d; if (d < 1.5) { pl.x += (q.x - wx * 1.7 - pl.x) * k; pl.z += (q.z - wz * 1.7 - pl.z) * k; } pl.yaw += wrap(Math.atan2(wx, wz) - pl.yaw) * k; } }
+      idleInput(); if (!sim.arrive()) sim.meet();
     } else if (botOn) { if (S.run) botStep(bot, sim, sim.input, STEP); } else composeInput();
     sim.step();
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
