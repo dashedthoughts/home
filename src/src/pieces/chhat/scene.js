@@ -344,7 +344,7 @@ function clouds(Y) {
       over(x, y, c, al);
     }
   }
-  if (Y.flash > 0) {
+  if (Y.flash > 1e-4) {
     // the lightning lights the clouds from inside, far off to the right
     for (let y = 0; y < 46; y++) {
       for (let x = 40; x < W; x++) {
