@@ -102,3 +102,17 @@ export function pen(g, ink = '#120a16', weight = 1) {
   };
   return T;
 }
+// the same pen with a painter's hand, for the standing figures: every form turns from violet shade to lamplight, shades have soft borders, a teal light runs down the side away from the lamp, and the outline takes the colour of what it goes round
+export function painted(T, ink) {
+  const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), lum = (c) => { const [r, g, b] = rgb(c); return r * 0.3 + g * 0.59 + b * 0.11; }, far = (a, b) => { const p = rgb(a), q = rgb(b), m = (v) => { const h = Math.max(...v, 1); return v.map((x) => x / h); }, x = m(p), y = m(q); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  let base = null; const P = { ...T };
+  P.fill = (s, c) => (base && hex(c) && lum(c) < lum(base) && far(c, base) < 0.55 ? T.soft(s, rgba(mix(c, '#3a1c58', 0.12), 0.92), P.soften) : T.fill(s, c)); P.soften = 5;
+  P.line = (s, w, c = ink) => { const k = c === ink; T.line(s, k ? (Array.isArray(w) ? w.map((x) => x * 0.7) : w * 0.7) : w, k && base ? mix(base, '#170a1e', 0.75) : k ? '#1c1228' : c); };
+  P.shape = (s, c, on, w = 6) => { const p = typeof s === 'string' ? T.curve(s, true) : typeof s[0] === 'number' ? null : s; if (!p || !hex(c)) { T.shape(s, c, on, w); return; }
+    const X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), big = Math.min(x1 - x0, y1 - y0), was = base, sw = P.soften, bright = lum(c) > 90;
+    T.fill(p, T.turn([x0, y0 + (y1 - y0) * 0.7, x1, y0 + (y1 - y0) * 0.3], [0, mix(c, '#2a1646', bright ? 0.3 : 0.4)], [0.55, c], [1, mix(c, '#ffd9ae', bright ? 0.28 : 0.2)]));
+    base = c; P.soften = Math.max(1.5, Math.min(9, big * 0.07)); T.inside(p, () => { if (on) on();
+      if (big > 34) { let A = 0; const N = p.length; for (let i = 0; i < N; i++) { const a = p[i], b = p[(i + 1) % N]; A += a[0] * b[1] - b[0] * a[1]; } const sg = A > 0 ? 1 : -1; const run = (dx, dy, col, wd) => { let r = []; const out = () => { if (r.length > 6) { T.softline(r, [1, wd * 2, wd * 2, 1], rgba(col, 0.5), wd * 0.6); T.line(r, [0.4, wd, wd * 0.8, 0.3], rgba(col, 0.85)); } r = []; }; for (let i = 0; i <= N; i++) { const a = p[i % N], b = p[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = ((b[1] - a[1]) / l) * sg, ny = (-(b[0] - a[0]) / l) * sg; if (nx * dx + ny * dy > 0.62) r.push(a); else out(); } out(); }; const k = Math.min(5, 1.6 + big * 0.02); run(-0.94, -0.34, '#6fe6ec', k); run(0.9, -0.44, '#ffc486', k * 0.8); } });
+    base = was; P.soften = sw; if (w) T.edge(p, w * 0.62, mix(c, '#170a1e', 0.74)); };
+  return P;
+}
