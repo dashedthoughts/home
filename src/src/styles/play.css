@@ -575,6 +575,7 @@
 .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 92px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 168px); }
 .rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 98px); --low: calc(var(--g) + 172px); } /* what is said stands right under the race bar, off the road and off the gate, and makes room only when a corner sign is there */
 .rl--duel-line .rl-toast.rl-toast.rl-toast, .rl--duel-race .rl-toast.rl-toast.rl-toast { top: var(--say); } .rl-hud:has(.rl-sign.show, .rl-chain.show) ~ :is(.rl-toast, .rl-count) { --say: var(--low); }
+@media (min-height: 521px) and (min-aspect-ratio: 9/10) { :is(.rl--duel-line, .rl--duel-race) .rl-hud:has(.rl-chain.show) ~ .rl-toast { --say: calc(var(--low) + 86px); } } /* the score of the chain has that place: what is said goes under it, not through it */
 :is(.rl--duel-line, .rl--duel-race) .rl-count { top: var(--say); } .rl--grid.rl--duel-race .rl-toast.rl-toast.rl-toast { top: calc(var(--say) + 78px); }
 /* the card: beside the road, never over it */
 .rl-duel { position: absolute; z-index: 3; left: var(--g); top: calc(var(--g) + 92px); width: 404px; box-sizing: border-box; display: grid; grid-template-columns: 132px 1fr; gap: 14px 20px; align-items: center; padding: 18px; background: rgba(8, 9, 14, .86); border-radius: 5px; box-shadow: inset 4px 0 0 var(--gate); font-family: var(--f-display); font-variant-numeric: tabular-nums; animation: rl-duel 220ms cubic-bezier(.2, .9, .2, 1); }
