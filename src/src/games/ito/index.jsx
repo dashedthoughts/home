@@ -143,7 +143,7 @@ export default function Ito({ onExit }) {
         break;
       }
       case 'cut': if (!cutSaid.current) { cutSaid.current = true; say(STORY.cut); soon(() => say(STORY.jobs.drone.late), 6000); } break;
-      case 'go': if (touch && tut >= 0 && radio) { const k = radio.key; soon(() => setRadio((v) => (v && v.key === k ? null : v)), Math.max(0, 1200 - (performance.now() - radio.at))); } break; // on a phone the lesson needs the room
+      case 'go': if (touch && radio) { const k = radio.key; soon(() => setRadio((v) => (v && v.key === k ? null : v)), Math.max(0, (tut >= 0 ? 1200 : 3800) - (performance.now() - radio.at))); } break; // on a phone the lesson needs the room, and after it the first knot does
       case 'tut': setTut(ev.step); if (ev.step >= 4) soon(() => setTut(-1), 1500); break;
       case 'restart': quiet(); setResult(null); if (screenRef.current === 'results') setScreen('play'); setTut(mode && mode.kind === 'run' && mode.n === 0 && best.first == null ? 0 : -1); break;
       case 'photo': setCam(ev.on); break;
