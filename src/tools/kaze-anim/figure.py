@@ -252,15 +252,15 @@ class Figure:
         L = s.L; F = J['Fh']; hs = s.B['head']; H = 14.2*hs; o = J['hdb'] - F[:,1]*1.0 + F[:,0]*.5
         f, u, z = F[:,0], F[:,1], F[:,2]
         h = np.linspace(0, 1, 34)
-        fr = np.interp(h, [0, .03, .07, .12, .16, .19, .22, .255, .285, .315, .345, .40, .45, .50, .54, .60, .70, .80, .90, .97, 1], [3.4, 4.7, 5.35, 5.2, 5.0, 5.45, 5.15, 5.6, 5.35, 6.0, 6.0, 5.7, 5.25, 5.0, 5.55, 5.7, 5.55, 4.8, 3.2, 1.5, .1])
+        fr = np.interp(h, [0, .03, .07, .12, .16, .19, .22, .255, .285, .315, .345, .40, .45, .50, .54, .60, .70, .80, .90, .97, 1], [3.0, 4.5, 5.2, 5.05, 4.95, 5.32, 5.12, 5.45, 5.3, 5.6, 5.65, 5.5, 5.25, 5.15, 5.5, 5.7, 5.6, 4.9, 3.3, 1.5, .1])
         bk = np.interp(h, [0, .06, .14, .25, .4, .55, .7, .82, .92, .98, 1], [.2, .6, 2.0, 4.2, 6.2, 7.2, 7.2, 6.0, 3.9, 1.6, .1])
-        wd = np.interp(h, [0, .06, .15, .28, .42, .55, .68, .82, .92, .98, 1], [1.4, 2.6, 3.9, 4.8, 5.3, 5.5, 5.5, 4.7, 3.2, 1.4, .1])
+        wd = np.interp(h, [0, .06, .15, .28, .42, .55, .68, .82, .92, .98, 1], [1.0, 2.0, 3.25, 4.4, 5.15, 5.45, 5.5, 4.75, 3.25, 1.4, .1])
         na = 40; th = np.linspace(-np.pi, np.pi, na, endpoint=False); c, sn = np.cos(th), np.sin(th)
         V = np.zeros((len(h), na, 3))
-        nose = np.interp(h, [.27, .30, .325, .36, .42, .48], [0, .75, 1.15, .85, .4, 0], left=0, right=0)
+        nose = np.interp(h, [.27, .30, .325, .36, .42, .48], [0, .42, .95, .62, .26, 0], left=0, right=0)
         for i, hi in enumerate(h):
             fx = np.where(c > 0, fr[i], bk[i])*c*hs; zz = sn*wd[i]*hs
-            fx = fx + nose[i]*np.exp(-(th/.17)**2)*hs
+            fx = fx + nose[i]*np.exp(-(th/.15)**2)*hs
             # eye sockets
             fx = fx - .55*hs*np.exp(-((hi-.475)/.04)**2)*np.exp(-((np.abs(th)-.55)/.22)**2)
             V[i] = o + u*(hi*H) + np.outer(fx, f) + np.outer(zz, z)
@@ -280,19 +280,32 @@ class Figure:
             C.append(dict(p=[at(.47, sg*1.56, .7*0), at(.44, sg*1.66), at(.37, sg*1.60)], w=.5*hs, t=.72, b=1.6, taper=.8, k='face'))   # the fold of the ear
             # the face is three strokes: brow and lid in one, the mouth, the line of the jaw. Age and effort bend them
             t = P.get('mood', 0.); br = .015*t; old = L['face'] == 'old' or L['hair'] == 'old'
-            C.append(dict(p=[at(.545-br, sg*.20), at(.585-.02*old, sg*.52), at(.56-.03*old, sg*.98)], w=.86*hs, t=.95, b=.6, taper=.95, k='face'))
-            C.append(dict(p=[at(.475, sg*.36), at(.49, sg*.56), at(.465-.015*old, sg*.84)], w=.8*hs, t=.95, b=.6, taper=.7, k='face'))
-            C.append(dict(p=[at(.225, 0, .15), at(.228-.012*t, sg*.32), at(.212, sg*.55)], w=(.5+.35*t)*hs, t=.85, b=.6, taper=.6, k='face'))
-            C.append(dict(p=[at(.12, sg*1.0), at(.17, sg*1.28), at(.32, sg*1.46)], w=.42*hs, t=.5, b=.5, taper=.9, k='face'))
+            # brow; upper lid, the strongest line, with its flick; the iris that hangs from it; a hint of the lower lid
+            C.append(dict(p=[at(.565-br, sg*.20), at(.605-.02*old, sg*.55), at(.575-.03*old, sg*1.02)], w=(.62+.2*L.get('brow', 0))*hs, t=.95, b=.6, taper=.85, k='face'))
+            C.append(dict(p=[at(.470, sg*.25), at(.512-.012*old, sg*.42), at(.512-.016*old, sg*.66), at(.470-.012*old, sg*.98)], w=.60*hs, t=.98, b=.7, taper=.6, k='face'))
+            C.append(dict(p=[at(.500-.012*old, sg*.53, .05), at(.436, sg*.54, .05)], w=.78*hs, t=.93, b=.7, taper=.25, k='face'))
+            C.append(dict(p=[at(.420, sg*.50), at(.426, sg*.72), at(.446, sg*.88)], w=.26*hs, t=.62, b=.6, taper=.8, k='face'))
+            # the mouth: one line, a little deeper at the corner, and the shade under the lip
+            C.append(dict(p=[at(.224, 0, .1), at(.225, sg*.22), at(.214-.014*max(0., t), sg*.45)], w=(.36+.40*t)*hs, t=.92, b=.6, taper=.5, k='face'))
+            C.append(dict(p=[at(.172, 0, .1), at(.174, sg*.26)], w=.34*hs, t=.42, b=.6, taper=.8, k='face'))
+            C.append(dict(p=[at(.292, sg*.10, .1), at(.300, sg*.24, .05)], w=.30*hs, t=.72, b=.7, taper=.6, k='face'))
+            C.append(dict(p=[at(.10, sg*.95), at(.17, sg*1.28), at(.32, sg*1.46)], w=.36*hs, t=.6, b=.5, taper=.9, k='face'))
             if old: C.append(dict(p=[at(.36, sg*.42), at(.27, sg*.66)], w=.36*hs, t=.5, b=.5, taper=.9, k='face'))
         top = o+u*H
         if L['hair'] in ('knot', 'wild', 'tail', 'old'):
             kb = o+u*H*.93-f*4.2*hs
-            if L['hair'] in ('knot', 'old') and not (L['hat'] and P['hat'] < .5): loft(m, [kb-f*.2, kb+u*1.4-f*.9, kb+u*2.6-f*2.2, kb+u*2.9-f*4.0, kb+u*2.3-f*5.4], [u]*5, [z]*5, np.array([1.2, 1.5, 1.7, 1.3, .3])*hs, np.array([1.2, 1.4, 1.6, 1.2, .3])*hs, HAIR if L['hair'] == 'knot' else BEARD, na=9)
+            if L['hair'] in ('knot', 'old') and not (L['hat'] and P['hat'] < .5): loft(m, [kb-f*.2, kb+u*1.1-f*1.0, kb+u*1.7-f*2.3, kb+u*1.3-f*3.9, kb+u*.1-f*5.3], [u]*5, [z]*5, np.array([1.2, 1.5, 1.7, 1.3, .3])*hs, np.array([1.2, 1.4, 1.6, 1.2, .3])*hs, HAIR if L['hair'] == 'knot' else BEARD, na=9)
             if L['hair'] == 'wild':
                 r = np.random.RandomState(5)
-                for i in range(26):
-                    a = r.uniform(.7, 3.14)*r.choice([-1, 1]); q = r.uniform(.45, .98); q = max(q, .74) if abs(a) < 1.3 else q; b0 = at(q, a, 0); d = unit(b0-(o+u*H*.55))+u*.25-f*.15; C.append(dict(p=[b0, b0+d*2.0*hs, b0+d*r.uniform(3.2, 5.2)*hs-u*1.0], w=1.5*hs, t=.96, b=.4, taper=1., k='hair'))
+                for q in (.62, .74, .85, .94):
+                    for a in np.linspace(-2.9, 2.9, 11 if q < .9 else 7):
+                        if abs(a) < 1.25 and q < .8: continue
+                        a = a+r.uniform(-.14, .14); b0 = at(q, a, -.3); out = unit(b0-(o+u*H*.5)); ln = r.uniform(4.2, 6.4)*hs*(.75+.25*min(abs(a), 2.)); d1 = unit(out*.8+u*.55-f*.35); d2 = unit(out*.45-f*1.0+u*.05)
+                        C.append(dict(p=[b0-out*.8*hs, b0+d1*ln*.42, b0+d1*ln*.42+d2*ln*.62], w=2.3*hs, t=.97, b=.6, root=1, k='hair'))
+                for a, ln in ((-.75, 3.), (-.3, 3.6), (.2, 3.2), (.62, 3.9), (1.0, 4.6)): b0 = at(.84, a, .3); C.append(dict(p=[b0, at(.73, a*1.08, 1.0), at(.82-ln*.066, a*1.22, .7)], w=1.25*hs, t=.97, b=1.2, root=1, k='hair'))
+        if L['hair'] in ('long', 'knot', 'tail') and not (L['hat'] and P['hat'] < .5):      # a lock or two that has come loose, in front of the ear
+            w = 1.35 if L['hair'] == 'long' else .85
+            for sg in (1, -1): C.append(dict(p=[at(.80, sg*.55, .3), at(.60, sg*1.12, .6), at(.34, sg*1.22, .5), at(.08 if L['hair'] == 'long' else .22, sg*1.12, .8)], w=w*hs, t=.97, b=1., root=1, k='hair')); C.append(dict(p=[at(.83, sg*.10, .3), at(.70, sg*.42, .8), at(.57, sg*.86, .7)], w=.8*w*hs, t=.97, b=1., root=1, k='hair'))
         s.anch = dict(nape=J['nk']-J['Fn'][:,0]*3.2+J['Fn'][:,1]*1.6, knot=o+u*H*.93-f*5*hs, face=at(.5, 0), mouth=at(.22, 0))
         if L['headband']:
             C.append(dict(p=[at(.68, a, .5) for a in np.linspace(-1.9, 1.9, 14)], w=1.7*hs, t=L.get('bandtone', .02), b=.9, taper=0., k='band'))
