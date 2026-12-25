@@ -68,7 +68,7 @@ export function createIto(canvas, opts = {}) {
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
   // ---------- resolution + governor ----------
-  let scale = 1, lagT = 0, fastT = 0, ema = 16, calm = 6, rose = false; const rich = !isPhone() && strong(renderer.getContext());
+  let scale = 1, lagT = 0, fastT = 0, ema = 16, calm = 3, rose = false; const rich = !isPhone() && strong(renderer.getContext());
   let dpr = 0;
   function pixelRatio() {
     dpr = window.devicePixelRatio || 1;
