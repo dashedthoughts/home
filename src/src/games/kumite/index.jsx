@@ -56,7 +56,7 @@ function Still({ id }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return; let was = '';
-    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); still(c, id, (g) => { frame(g, id, c.width, c.height, { head: 0.6, wide: 0.5, eye: 0.46 }); drawPortrait(g, id, false); }); };
+    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); still(c, id, (g) => { frame(g, id, c.width, c.height, { head: 0.56, wide: 0.5, eye: 0.48 }); drawPortrait(g, id, false); }); };
     draw(); if (typeof ResizeObserver === 'undefined') return; let t = 0; const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 120); }); ro.observe(c); return () => { clearTimeout(t); ro.disconnect(); };
   }, [id]);
   return <canvas ref={ref} className="nk-portrait" aria-hidden="true" />;
