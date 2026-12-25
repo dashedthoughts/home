@@ -48,13 +48,21 @@ void main(){
   vec3 base = vC;
   if (vT.x > -0.5 && vT.x < 1.5) { vec2 t = vT; if (kind == 3) t += uCell; vec4 s = texture2D(tSheet, t); base = base * (1.0 - s.a) + s.rgb; }
   base = lin(base); base = mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 0.86); // film colour: nothing shouts
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-  float nl = dot(N, uKey);
   // what light there is: the sky, the sun and the lamps
   vec3 blk = pow(uEntLit.yzw, vec3(2.0)) * uBlockGain; blk = mix(blk, vec3(dot(blk, vec3(0.35, 0.45, 0.2))), 0.3);
-  vec3 amb = uSkyAmb * pow(uEntLit.x, 1.7), sun = uSunCol * uSunOn * mix(1.0, sunSeen(vW, vec3(0.0, 0.0, 0.0), uSunDir), 0.92);
+  vec3 amb = uSkyAmb * pow(uEntLit.x, 1.7), sun = uSunCol * uSunOn;
+#ifndef LINE
+  sun *= mix(1.0, sunSeen(vW, vec3(0.0, 0.0, 0.0), uSunDir), 0.92);
+#else
+  sun *= 0.6; // the line is dark: it need not know if the sun finds it
+#endif
   vec3 fill = amb * 0.95 + blk * 0.42 + vec3(0.016, 0.017, 0.026);
   vec3 key = sun * 0.6 + blk * 0.72 + amb * 0.32; key = mix(key, vec3(dot(key, vec3(0.35, 0.45, 0.2))), 0.18);
+#ifdef LINE
+  vec3 c = mix(base * 0.16, vec3(0.022, 0.014, 0.026), 0.55) * (fill * 0.8 + key * 0.45 + 0.12);
+#else
+  vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+  float nl = dot(N, uKey);
   // two tones with a crisp edge, a third for the deepest folds
   float a = edge(nl, kind == 3 ? 0.02 : 0.1, 0.012), deep = 1.0 - edge(nl, -0.52, 0.02);
   vec3 cool = mix(vec3(0.78, 0.76, 1.02), vec3(0.9, 0.8, 0.94), uNight);
@@ -72,13 +80,21 @@ void main(){
   // light from behind along the edge, on the side away from the key
   float rim = 1.0 - max(dot(N, V), 0.0); float back = max(dot(N, uBack), 0.0);
   c += (base * 0.7 + 0.12) * edge(rim * (0.55 + 0.6 * back), 0.62, 0.02) * (sun * 0.55 + blk * 0.8 + amb * 0.7);
-#ifdef LINE
-  c = mix(base * 0.16, vec3(0.022, 0.014, 0.026), 0.55) * (fill * 0.8 + key * 0.45 + 0.12);
 #endif
   float fd = vDist * uFogDensity; c = mix(c, uFogCol, 1.0 - exp(-fd * fd));
-  gl_FragColor = vec4(pow(aces(c * uExposure), vec3(1.0 / 2.2)), 1.0);
+  gl_FragColor = vec4(film(aces(c * uExposure)), 1.0);
 }`;
 
+// a figure a few dozen points tall: neighbouring corners of the same limb and colour fall together, and what is flat is dropped
+function tiny(F, cell = 0.17) {
+  const at = new Map(), to = new Uint32Array(F.pos.length / 3), idx = [];
+  for (let i = 0; i < to.length; i++) {
+    const k = [0, 1, 2].map((j) => Math.round(F.pos[i * 3 + j] / cell)).join() + '|' + F.bone[i * 4] + '|' + F.bone[i * 4 + 3] + '|' + (F.col[i * 4] >> 5) + '.' + (F.col[i * 4 + 1] >> 5) + '.' + (F.col[i * 4 + 2] >> 5);
+    if (!at.has(k)) at.set(k, i); to[i] = at.get(k);
+  }
+  for (let i = 0; i < F.idx.length; i += 3) { const a = to[F.idx[i]], b = to[F.idx[i + 1]], c = to[F.idx[i + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+  return { ...F, idx: new Uint32Array(idx) };
+}
 const CAT = 1.32; // a little larger than life: it is seen from far off
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Actors {
@@ -87,13 +103,13 @@ export class Actors {
   _make(id, look) {
     const cat = id === 'cat', d = cat ? { height: 1, seed: 1 } : CAST[id] || CAST.x2, F = cat ? { ...buildCat(), heads: 1 } : buildFigure(d), geo = (F) => { const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(F.pos, 3)); g.setAttribute('aNor', new THREE.BufferAttribute(F.nor, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(F.col, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(F.bone, 4)); g.setAttribute('uv', new THREE.BufferAttribute(F.uv, 2)); g.setIndex(new THREE.BufferAttribute(F.idx, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, F.heads * 0.5, 0), F.heads * (cat ? 1.2 : 0.75)); return g; }, g = geo(F), g2 = cat ? null : geo({ ...buildFigure(d, true), heads: F.heads });
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, F.heads * 0.5, 0), F.heads * (cat ? 1.2 : 0.75)); return g; }, g = geo(F), F2 = cat ? null : { ...buildFigure(d, true), heads: F.heads }, g2 = cat ? null : geo(F2), g3 = cat ? null : geo(tiny(F2));
     const tex = new THREE.CanvasTexture(cat ? catSheet() : drawSheet(d, F, this.fine)); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
     const actor = cat ? new CatActor() : new Actor(d, F, d.seed || 1), H = cat ? CAT : d.height / F.heads, bones = []; for (let i = 0; i < NB * 3; i++) bones.push(new THREE.Vector4());
     const own = { uB: { value: bones }, uEntLit: { value: new THREE.Vector4(1, 0, 0, 0) }, uKey: { value: new THREE.Vector3(0, 1, 0) }, uBack: { value: new THREE.Vector3(0, 0, -1) }, tSheet: { value: tex }, uCell: { value: new THREE.Vector2() }, uPx: this.uPx, uSunOn: { value: 1 }, uFoot: { value: 0 }, uFootAt: { value: new THREE.Vector3() } }, u = { ...this.U, ...own };
     const mat = new THREE.ShaderMaterial({ vertexShader: ACTOR_VERT, fragmentShader: ACTOR_FRAG, uniforms: u }), line = new THREE.ShaderMaterial({ vertexShader: ACTOR_VERT, fragmentShader: ACTOR_FRAG, uniforms: u, defines: { LINE: 1 }, side: THREE.BackSide });
     const grp = new THREE.Group(), body = new THREE.Mesh(g, mat), ink = new THREE.Mesh(g, line); const cast = new THREE.ShaderMaterial({ vertexShader: ACTOR_VERT, fragmentShader: CAST_FRAG, uniforms: { ...u, uKey: this.U.uSunDir }, defines: { CAST: 1 }, transparent: true, side: THREE.DoubleSide }), shade = new THREE.Mesh(g, cast); shade.renderOrder = 1; shade.frustumCulled = false; grp.add(body, ink, shade); grp.scale.setScalar(H); this.scene.add(grp); void look;
-    const p = { grp, body, g2, ink, shade, cast, g, mat, line, tex, actor, own, H, d, F, lit: null, dir: [0, 1, 0], blink: 0, talk: 0 }; this.map.set(id, p); return p;
+    const p = { grp, body, g2, g3, ink, shade, cast, g, mat, line, tex, actor, own, H, d, F, lit: null, dir: [0, 1, 0], blink: 0, talk: 0 }; this.map.set(id, p); return p;
   }
   // which way the lamplight comes from, felt by looking a little to each side
   _light(p, x, y, z, dt) {
@@ -120,11 +136,11 @@ export class Actors {
       const talk = q.talking && Math.sin(time * 13) + Math.sin(time * 7.3) > 0.1, cell = q.hopT > 0 ? 3 : q.blink > 0.5 ? 1 : talk ? 2 : 0; p.own.uCell.value.set((cell % 2) * 0.5, (cell >> 1) * 0.25);
       this._light(p, q.x, q.y + p.d.height * 0.55, q.z, dt || 1);
     }
-    for (const [id, p] of this.map) { if (!seen.has(id)) { this._drop(p); this.map.delete(id); } else if (cam) { const d = Math.hypot(cam.x - p.grp.position.x, cam.y - p.grp.position.y, cam.z - p.grp.position.z) * px; p.ink.visible = d < far * 0.0013; p.shade.visible = d < far * 0.0009; const g = p.g2 && d > (this.U.uSunTex.value > 0.0008 ? 0.01 : 0.02) ? p.g2 : p.g; if (p.body.geometry !== g) p.body.geometry = p.ink.geometry = g; if (p.g2) p.shade.geometry = p.g2; } }
+    for (const [id, p] of this.map) { if (!seen.has(id)) { this._drop(p); this.map.delete(id); } else if (cam) { const d = Math.hypot(cam.x - p.grp.position.x, cam.y - p.grp.position.y, cam.z - p.grp.position.z) * px; p.ink.visible = d < far * (this.low ? 0.0004 : 0.0007); p.shade.visible = d < far * (this.low ? 0.0003 : 0.0009); const g = p.g3 && d > (this.low ? 0.028 : 0.045) ? p.g3 : p.g2 && d > (this.low ? 0.01 : 0.014) ? p.g2 : p.g; if (p.body.geometry !== g) p.body.geometry = p.ink.geometry = g; if (p.g2) p.shade.geometry = p.g2; } }
   }
   smokes(id) { const p = this.map.get(id); return p && p.d && p.d.act === 'smoke' ? p.actor : null; }
   // where a hand or the head is, in the world: for smoke and pins
   point(id, bone) { if (typeof bone === 'string') bone = BONES.indexOf(bone); const p = this.map.get(id); if (!p) return null; const q = p.actor.pos, c = Math.cos(p.grp.rotation.y), s = Math.sin(p.grp.rotation.y), x = q[bone * 3] * p.H, y = q[bone * 3 + 1] * p.H, z = q[bone * 3 + 2] * p.H; return [p.grp.position.x + c * x + s * z, p.grp.position.y + y, p.grp.position.z - s * x + c * z]; }
-  _drop(p) { this.scene.remove(p.grp); p.g.dispose(); if (p.g2) p.g2.dispose(); p.mat.dispose(); p.line.dispose(); p.cast.dispose(); p.tex.dispose(); }
+  _drop(p) { this.scene.remove(p.grp); p.g.dispose(); if (p.g2) { p.g2.dispose(); p.g3.dispose(); } p.mat.dispose(); p.line.dispose(); p.cast.dispose(); p.tex.dispose(); }
   clear() { for (const p of this.map.values()) this._drop(p); this.map.clear(); }
 }

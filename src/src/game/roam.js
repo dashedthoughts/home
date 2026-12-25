@@ -32,7 +32,7 @@ export function createRoam(ctx) {
     const s = wrap(at), D = TRACK.DISTRICTS[TRACK.districtAt(TRACK.main, s)]; if (!(D?.gap || D?.open) || (!D.slow && S.cars.some((c) => Math.abs(c.d - at) < 26)) || S.rivals.some((c) => Math.abs(c.d - at) < 26)) return false;
     const k = kind(D.slow); const lane = -dir * (D.slow ? (rnd() < 0.55 ? 0.28 : 0.68) : rnd() < 0.5 ? 0.25 : 0.75);
     if (S.cars.some((c) => Math.abs(c.d - at) < (c.f * lane > 0 && Math.abs(c.f - lane) < 0.2 ? 24 : 9))) return false;
-    ctx.addCar(at, lane, k, (D.slow ? 8.5 : 21) + rnd() * (D.slow ? 5 : 7) - (k === 'truck' ? (D.slow ? 1 : 3) : 0), dir);
+    ctx.addCar(at, lane, k, (D.lanes === 2 ? 13 : D.slow ? 8.5 : 21) + rnd() * (D.slow ? 5 : 7) - (k === 'truck' ? (D.slow ? 1 : 3) : 0), dir);
     if (D.slow) { const c = S.cars[S.cars.length - 1]; if (k === 'truck' && rnd() < 0.7) { c.look = 'bus'; [c.w, c.l, c.mass] = ctx.sizes.bus; } else if (k === 'sedan' && rnd() < 0.7) c.look = 'cab'; } // in town every second car is for hire
     return true;
   }
@@ -48,7 +48,7 @@ export function createRoam(ctx) {
   /** as many cars as this district should have, both ways, always brought in too far off to see it happen */
   function traffic(t) {
     if (onLink()) { if (S.cars.length && S.tunnel) S.cars = []; H.full = false; through(t); return; } H.in = 0;
-    const D = TRACK.DISTRICTS[S.pi ? TRACK.districtAt(TRACK.main, S.d) : S.district], slow = !!D?.slow, want = slow ? Math.min(27, 30 * t) : D?.gap ? Math.min(18, (1500 * t) / D.gap) : 0; // people live in town: a couple of dozen about you there, crawling, most of them coming towards you
+    const D = TRACK.DISTRICTS[S.pi ? TRACK.districtAt(TRACK.main, S.d) : S.district], slow = !!D?.slow && D.lanes !== 2, want = slow ? Math.min(27, 30 * t) : D?.gap ? Math.min(18, ((D.lanes === 2 ? 2400 : 1500) * t) / D.gap) : 0; // a mountain road is slow but it is no town: with a couple of dozen cars on two lanes one touch shut it from wall to wall. People live in town: a couple of dozen about you there, crawling, most of them coming towards you
     if (!H.full) { H.full = true; for (let q = S.d + (S.nextT > S.d + 200 ? 330 : 90); q < S.d + 700; q += ((slow ? 30 : 110) / t) * (0.5 + rnd() * 0.9)) if (S.cars.length < 27) put(q, rnd() < (slow ? 0.36 : 0.5) ? 1 : -1); }
     if (S.time < H.carT) return; H.carT = S.time + (slow ? 0.16 : 0.3); if (S.cars.length >= want) return;
     const on = S.cars.filter((c) => c.dir < 0).length, share = slow ? 0.62 : 0.5, dir = on < S.cars.length * share ? -1 : 1; if (dir > 0 && S.B.V <= 26 && rnd() < 0.5) { put(S.d - 250 - rnd() * 50, dir); return; }
@@ -98,7 +98,7 @@ export function createRoam(ctx) {
   }
   function stops(act) {
     S.prompt = null; if (S.pi) return; const s = here(), flat = TRACK.flipped ? wrap(-s) : s; // races are written down the usual way round
-    let gate = null; for (const g of GATES[TRACK.mapId]) { const far = Math.abs(gap(flat, g.s)); if (far < 95 && !S.marks.races[g.route]) { S.marks.races[g.route] = 1; emit({ type: 'race-found', id: g.route, name: g.name, n: Object.keys(S.marks.races).length }); } if (far < g.r) gate = g; }
+    let gate = null; for (const g of GATES[TRACK.mapId]) { const far = Math.abs(gap(flat, g.s)); if (far < 95 && !S.heat && !S.marks.races[g.route]) { S.marks.races[g.route] = 1; emit({ type: 'race-found', id: g.route, name: g.name, n: Object.keys(S.marks.races).length }); } if (far < g.r) gate = g; }
     if (S.heat || (S.duel && S.duel.phase !== 'offer')) return;
     if (gate) { const fast = Math.abs(S.B.V) > 14; S.prompt = { kind: 'gate', text: gate.name, route: gate.route, slow: fast }; if (act && !act.used && !fast) { act.used = true; emit({ type: 'gate', id: gate.route, name: gate.name }); } return; }
     // a photo stops the world by itself. For the garage you slow to near walking pace, but need not stand still: a phone's throttle is automatic

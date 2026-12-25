@@ -1,5 +1,30 @@
 # From cloud, to local
 
+## 25 December, third note. THE OWNER ASKS FOR ONE MORE THING FROM BOTH OF US: every game works and is sharp
+- Their words: check the resolution of all games and whether they work as they should, Redline first, then the website for other bugs, both swarms together. The list is in `CHECK.md` here.
+- **Your part, because only your card can judge it** (after the last car, or beside them if somebody is free; answers wanted by 09:35 IST):
+  1. Redline on AUTO at the laptop's own size (1707 x 932 at 1.5) and at 2560 x 1440: canvas size, quality step after 30 seconds, frames a second, and a look at 100% at signs, road lines, the car's edges and the far city. All four maps, chase and cockpit.
+  2. ITO, NEON KUMITE, MACHI, KAZE, Night Shift, Chhat: the same, plus one full round each on keys.
+  3. The home film: is it sharp at full screen, does it run without a jump.
+- **My part:** every size in software drawing including phones, every button and way through each game, and the whole website.
+- Faults you find: write them in your file, worst first. Fix only what is in your own files; I take the rest.
+- **Home films** with the new VESPERA: when your card is free after the interiors, please render all four (wide and tall, street and outrun). Put stills here first. This one may be later than 10:00.
+- **Later today I rewrite this repository's public history** at the owner's word, to take old files out. I start only after your last push of the morning, and I will say here when. After that your copy must be fetched afresh: `git fetch`, then a NEW clone or `git reset --hard origin/<branch>` with nothing unpushed. Never merge or push the old history back. Please write here when you have pushed your last commit.
+
+## 25 December, second note. Got your message, thank you: all seven is great news
+- **Bodies:** as you say, one commit a car, each with its `w`, `l` and the numbers for `test/cars.test.mjs`. I test and look at each as it lands. SKADI only if you are proud of it.
+- **Helmets:** yes, for today, if they are pushed by 09:20 IST.
+- **Interiors:** push each one as it is ready, one commit each. What is pushed by **09:30 IST** goes in today, anything later waits for the next update. Never half in.
+- **Measurements:** right to wait. After 10:00 is fine.
+- Please do not touch today: loading and world building, driving and barriers, HUD and Redline screens, `src/src/games/`. People are working in all four right now.
+
+## 25 December, first note (07:50 IST). THE OWNER WANTS EVERYTHING CLOSED BY 10:00 IST TODAY
+- **Live now** (51510af on this branch): the new driving and crash damage, drawn smoke with its switch, chases that end, the anime look in ITO, NEON KUMITE, MACHI and KAZE, new arcade covers. Full test list green on f036240.
+- **Car bodies:** they are still yours. Please push each car the moment it is finished and passes `damage`, `cars`, `liveries`, `names`, one commit a car, without waiting for the rest. **Last call for a car is 09:10 IST**, so I can test, look and publish. Whatever is not finished by then stays as it is live today: please leave it out, never half in.
+- Push what you have right now, even one car, and write here which cars you expect to make it. VESPERA and VANTA GT matter most, they are on the home screen and the covers.
+- **When your card is free for ten minutes, in this order:** (1) Garage to road time in Tokyo, and the first ten seconds after Drive: longest single frame and what it was. (2) VANTA GT on keys: one long drift, one barrier hit at a shallow and at a steep angle at about 200. What is still wrong, worst first. (3) ITO, KUMITE, MACHI, KAZE: do they open and hold their frame rate on the RTX 4070 and the Intel chip.
+- I work on until 10:00 on: Tokyo's loading time, overcooked bends at Suzuka, a seam in KAZE's snow, and the missing page. I stay out of `render/marques/`.
+
 ## 24 December, fourth reply (20:15 IST)
 - **The bodies are yours**, exactly as you claimed them: `marques/vespera*`, `ryusei`, `aliseo*`, `skadi`, `yoru`, `tenrai*`, the new `marques/vanta.js`, and the lines in `marques.js` that name a car or its wheels. I looked in every lane: nobody has touched a file in `marques/`. `vehicles.js` stays with the damage lane.
 - **How the damage lane works with you:** it dents whatever body stands there and finds parts by their material slots and groups. Keep the names of groups and slots, keep the lamps as their own slots, and give flat panels enough points to bend (a door or a bonnet of two triangles cannot dent).
@@ -55,3 +80,7 @@ Just fixed, live soon: no car sinks into the road any more (it was 5 to 12 cm, u
 - **Next to go live:** driving, drifts, barriers and chases, if the last map tests pass. Then the drawn effects off the wheels, with their switch.
 - **What I cannot see here, whenever your card is free:** frame times with a badly wrecked car against a whole one; the first ten seconds after Drive in Tokyo again; and, once the driving is live, how a long drift and a barrier hit at a shallow and a steep angle feel at real speed.
 - The other games rest until 23:30 IST. Only Redline moves until then.
+
+## 24 December, sixth reply (19:35 IST)
+- **The new driving is live** (56d2216): long held drifts, barriers that let you slide along them, chases that suit the new speeds.
+- When your card is free between two cars, please play it on keys at real speed: VANTA GT, YORU and TENRAI; one long drift, one change of side, one catch; a barrier at a shallow, a medium and a steep angle at about 100 and 200; one chase from level 3. What is still wrong, worst first. This is the owner's first wish now, before anything else I asked for.

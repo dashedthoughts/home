@@ -351,5 +351,35 @@ console.log('[8] motion of the drawn fighters');
   console.log(`    ${r.frames} drawings checked, ${r.bad.length} problems, planted foot drift at most ${r.max.foot.toFixed(2)} px`); ok(r.frames > 40000, 'enough drawings were checked'); ok(r.bad.length === 0, `no motion problems (${r.bad.slice(0, 5).join('; ')})`);
 }
 
+// ---------------------------------------------------------------- 9) the bars, the clock and the called words draw in every state, at three sizes, and never leave the drawing state unbalanced
+console.log('[9] bars and called words');
+{
+  const { drawHud } = await import('./hud.js'); let depth = 0, words = []; const g = { addColorStop() {} }; const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 9 }) : k === 'createLinearGradient' ? () => g : k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; } : k === 'fillText' ? (s, x, y) => { words.push([s, x, y]); } : () => {}), set: (o, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) fail(`the bars set ${String(k)} to ${v}`); o[k] = v; return true; } });
+  for (const [W, H] of [[1280, 720], [390, 844], [844, 390]]) for (const st of [{}, { hit: 1 }, { ann: 'ROUND 1' }, { ko: 1 }, { training: 1 }, { late: 1 }]) {
+    const S = createMatch({ p1: 'rin', p2: 'suzu', seed: 1 }); S.phase = 'fight'; S.timer = st.late ? 200 : 3000; S.f[0].wins = 1; const fr = (v) => ({ hpShown: v, hpTrail: v + 0.1, meterShown: v * 1000 }); words = [];
+    const R = { W, H, t: 1, frame: 9, edge: { l: 0, r: 0, t: 0 }, portrait: H > W, touch: W < 900, reduced: false, fr: [fr(0.2), fr(1)], combo: st.hit ? [{ hits: 3, t: 5 }, { hits: 2, t: 50, done: true }] : [null, null], ann: st.ann ? { s: st.ann, t: 3, life: 60 } : null, koT: st.ko ? 5 : 0, koAt: st.ko ? [W * 0.3, 80] : null, training: st.training ? { dmg: 10, combo: 2, comboDmg: 20, adv: -2, startup: 4, dummy: 'stand' } : null };
+    try { drawHud(ctx, S, R, { tags: ['P1', 'P2'] }); } catch (e) { fail(`the bars at ${W}x${H} ${JSON.stringify(st)}: ${e.message}`); } ok(depth === 0, 'save and restore match'); const said = words.map((w) => w[0]); ok(said.includes(FIGHTERS.rin.name) && said.includes(FIGHTERS.suzu.name), 'both names are written'); if (st.hit) ok(said.includes('3 hits'), 'the combo is written'); if (st.ann) ok(said.includes(st.ann), 'the call is written'); if (st.ko) ok(said.includes('K.O.'), 'K.O. is written'); ok(words.every((w) => Number.isFinite(w[1]) && Number.isFinite(w[2])), 'words have a place');
+  }
+}
+
+// ---------------------------------------------------------------- 10) mercy for a weak phone, on made-up machines
+console.log('[10] slow machines give up one thing at a time');
+{
+  const { makeEase, STEPS } = await import('./ease.js'); const run = (ms, sec = 60) => { const Z = makeEase(), at = []; for (let t = 0; t < sec;) { const d = ms(Z, t) / 1000; t += d; if (Z.tick(d)) at.push(t); } return [Z, at]; };
+  ok(run(() => 16.7)[0].n === 0, '60 a second gives up nothing'); ok(run((Z, t) => (Math.floor(t) % 5 === 0 ? 40 : 16.7))[0].n === 0, 'one bad second in five gives up nothing');
+  const [Z, at] = run(() => 34); console.log(`    34 ms a picture: ${STEPS.map((s, i) => `${at[i].toFixed(1)} s ${s}`).join(', ')}`); ok(Z.n === STEPS.length && Z.dry && Z.calm && Z.lite, 'a hopeless machine goes all the way'); ok(at.every((t, i) => t - (at[i - 1] || 0) >= 2), 'never two steps within two seconds');
+  { const [V, vt] = run(() => 100); console.log(`    100 ms a picture: ${vt.map((t) => t.toFixed(1) + ' s').join(', ')}`); ok(V.n === STEPS.length, 'the slowest machine of all goes all the way too'); } ok(run((q, t) => (t % 10 < 0.1 ? 100 : 16.7))[0].n === 0, 'one long stop now and then gives up nothing');
+  const [Y] = run((q) => 30 * q.fine * q.fine); ok(Y.n === 1 && !Y.dry, 'a machine helped by a smaller canvas stops there'); const [X] = run((q) => (q.dry ? 18 : 30)); ok(X.n === 3 && !X.calm, 'a machine helped by a dry street keeps its crowd');
+}
+
+// ---------------------------------------------------------------- 11) the light that comes and goes: always 0..1, moves softly, and never flashes
+console.log('[11] train, beacon and bulb');
+{
+  const { pulseOf, tickStage } = await import('./stages.js');
+  for (const id of ['viaduct', 'alley', 'roof']) { const st = { id, t: 0, excite: 0, people: [], walkers: [], train: { x: -2200, v: 0, wait: 90 } }; let last = pulseOf(st), top = 0, low = 1, jump = 0, up = false, rises = 0, worst = 0, seen = [];
+    for (let i = 0; i < 3600; i++) { tickStage(st); const p = st.pulse; ok(p >= 0 && p <= 1, `${id}: the pulse stays in 0..1`); top = Math.max(top, p); low = Math.min(low, p); jump = Math.max(jump, Math.abs(p - last)); if (p > last + 1e-4 && !up) { up = true; seen.push(i); } else if (p < last - 1e-4) up = false; last = p; seen = seen.filter((k) => i - k < 60); worst = Math.max(worst, seen.length); }
+    console.log(`    ${id}: ${low.toFixed(2)} to ${top.toFixed(2)}, at most ${worst} swells a second`); ok(top > 0.5 && top - low > 0.3, `${id}: the light really comes and goes`); ok(jump < 0.08 && worst <= 2, `${id}: it never flashes`); }
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);

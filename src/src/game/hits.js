@@ -87,11 +87,11 @@ export function strike(a, b, dt = 0, mu = GRAB.car, along = false) {
   let ia = a.m === Infinity || (a.pin && a.pin * c.nx < -0.25) ? 0 : 1 / a.m, ib = b.m === Infinity || (b.pin && b.pin * c.nx > 0.25) ? 0 : 1 / b.m;
   if (!ia && !ib) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(0.12, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; } // both against a wall: one of them has to go ahead of the other
   else { const w = (c.depth + 1e-4) / (ia + ib); a.s -= c.ns * w * ia; a.x -= c.nx * w * ia; b.s += c.ns * w * ib; b.x += c.nx * w * ib; }
-  if (jam.on) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(0.15, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; }
+  if (jam.on) { const g = Math.sign(b.s - a.s) || 1, w = Math.min(jam.far, c.depth); if (a.m !== Infinity) a.s -= g * w; if (b.m !== Infinity) b.s += g * w; }
   return knock(a, b, mu);
 }
 /** wedged across a narrow road and going round in circles: from now on they also give way along it (sim.js, untangle) */
-export const jam = { on: false };
+export const jam = { on: false, far: 0.15 }; // far = how much of it at a time: more, once a few hand widths have not been enough
 /**
  * A body against the wall on one side (+1 right). lim = metres from the middle of the road to its face, slope = how fast it runs away from the
  * middle. Any corner of it may touch, and that corner is what gets pushed: the nose is thrown off the wall, the tail comes round and slaps it, and
@@ -117,7 +117,7 @@ export function boxOf(o, b) {
   const kin = o.kind === 'rival' || o.kind === 'cop'; b.s = o.pi ? o.bs : o.d; b.x = o.x; b.h = heading(o); b.hl = (o.Ln || o.l) / 2 + (kin ? BUMPER[0] : 0); b.hw = (o.W || o.w) / 2 + (kin ? BUMPER[1] : 0);
   b.vs = o.V; b.vx = o.vx || 0; b.r = (o.B ? o.B.r : 0) + (o.yawR || 0); b.m = o.mass || 1; b.k = turning(b.hl * 2, b.hw * 2); b.pin = o.pin || 0; return b;
 }
-export function boxBack(o, b, s0) { const q = b.s - s0; o.d += q; if (o.pi) o.bs += q; o.x = b.x; o.V = b.vs; o.vx = b.vx; o.yawR = clamp(b.r, -6, 6) - (o.B ? o.B.r : 0); }
+export function boxBack(o, b, s0) { const q = b.s - s0; o.d += q; if (o.pi) o.bs += q; o.x = b.x; o.V = b.vs; o.vx = b.vx; if (o.kind === 'rival') { const t = b.h - heading(o); o.nose = clamp((o.nose || 0) + Math.atan2(Math.sin(t), Math.cos(t)), -0.6, 0.6); } /* what is still to come of a knock: his nose is drawn turning to the way he now goes, and not there at once */ o.yawR = clamp(b.r, -6, 6) - (o.B ? o.B.r : 0); }
 /** the same for a car with a body B, driven by you or by the police: L metres long, W wide, standing at s, x */
 export function bodyBox(B, b, s, x, L, W) {
   const two = B.car.bike; b.s = s; b.x = x; b.h = B.phi + B.beta; b.hl = L / 2 + (two ? 0 : BUMPER[0]); b.hw = W / 2 + (two ? 0 : BUMPER[1]); b.vs = B.V * Math.cos(B.phi); b.vx = B.V * Math.sin(B.phi); b.r = two ? 0 : B.r; b.m = B.car.mass; b.k = two ? 0 : turning(L, W); b.pin = 0; return b;
@@ -160,11 +160,17 @@ export function settle(o, dt) {
 export const behind = (v, g, brake) => Math.sqrt(Math.max(0, v) ** 2 + 2 * brake * Math.max(0, g));
 
 // ------------------------------------------------------------------ walls
+/** the mouth of a side road is a step in the wall and not a slope: nobody is thrown off a corner that is still two metres away. n = how many posts of the edge to look at, either way */
+export function stepped(pi, s, side, n = 2) {
+  const p = paths[pi], W = side > 0 ? p.WR : p.WL, i = Math.round((pi ? s : wrap(s)) / p.ds);
+  for (let j = i - n; j < i + n; j++) { const a = p.closed ? (j + p.n) % p.n : clamp(j, 0, p.n - 1); if (abs(W[a + 1] - W[a]) > 0.8 * p.ds) return true; }
+  return false;
+}
 /** how fast an edge moves across per metre of road, between two points either side of s. Where a road opens or ends there is no wall to measure */
 export function edgeSlope(pi, s, side, grass = true) {
   const p = paths[pi], at = pi ? s : wrap(s), one = (q) => { const z = pi ? clamp(q, 0, p.L) : wrap(q); return lookup(p, side > 0 ? p.WR : p.WL, z) + (grass && p.GL ? lookup(p, side > 0 ? p.GR : p.GL, z) : 0); };
-  const d = (one(at + 2) - one(at - 2)) / 4;
-  return abs(d) > 0.6 ? 0 : d;
+  if (stepped(pi, s, side)) return 0;
+  return (one(at + 2) - one(at - 2)) / 4;
 }
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */
 export function shaken(B, side, into) {
@@ -177,7 +183,7 @@ export function scrape(B, dt, gas = false) {
   if (B.hands !== 0) B.idle = Math.max(0, (B.idle || 0) - 1.5 * dt); else if (B.touch > 0) B.idle = Math.min(5, (B.idle || 0) + dt); // nobody at the wheel: a wall that does your steering for you charges for it
   if (!(B.touch > 0)) { B.rub = Math.max(0, B.rub - 0.6 * dt); B.press = 0; return; }
   B.touch -= dt; B.rub = Math.min(LEAN[0] + LEAN[1], B.rub + dt); const low = gas ? 17 : 6; // foot down, a wall never holds you under 60 km/h
-  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 3.2 * Math.max(0, (B.idle || 0) - 1));
+  const drag = (SCRAPE[0] + SCRAPE[1] * abs(B.V)) * (B.car.bike ? 3.5 : 1) * (1 + LEAN[2] * clamp(((B.press || 0) - 0.2) * 1.25, 0, 1) * clamp((B.rub - LEAN[0]) / LEAN[1], 0, 1) + 1.1 * Math.max(0, (B.idle || 0) - 1));
   if (B.V > low) B.V = Math.max(low, B.V - Math.min(MOST, drag) * dt); else if (B.V < -2) B.V = Math.min(-2, B.V + SCRAPE[0] * dt); // however badly you lean on it, it is a scrape and not a brick
 }
 // scrape = m/s² lost while touching it, and how much more of that per m/s · lean = s before it starts to bite, s until it bites hardest, how much harder

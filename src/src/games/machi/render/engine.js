@@ -1,19 +1,19 @@
 // MACHI renderer: chunk meshes, sky, entities, particles, overlays and a light post pass. One per game.
 import * as THREE from 'three';
 import { warm } from '../../warm.js';
-import { BLOCKS, hexLinear, ID } from '../core/blocks.js';
+import { BLOCKS, hexLinear, ID, OPAQUE } from '../core/blocks.js';
 import { meshChunk, meshWorld, FACES } from '../core/mesher.js';
 import { CS } from '../core/world.js';
 import { trainCar } from '../core/models.js';
 import { bicycle } from './props.js';
 import { Actors } from './actors.js';
 import { isOff } from '../core/sleep.js';
-import { VOXEL_VERT, VOXEL_FRAG, TRANS_FRAG, SKY_VERT, SKY_FRAG, POST_VERT, BRIGHT_FRAG, DOWN_FRAG, UP_FRAG, COMP_FRAG, COMMON, DEPTH_VERT, DEPTH_FRAG } from './shaders.js';
-import { leafSheet } from './leaves.js';
+import { VOXEL_VERT, VOXEL_FRAG, TRANS_FRAG, SKY_VERT, SKY_FRAG, POST_VERT, BRIGHT_FRAG, DOWN_FRAG, UP_FRAG, SHAFT_FRAG, COMP_FRAG, COMMON, DEPTH_VERT, DEPTH_FRAG } from './shaders.js';
+import { leafSheet, noiseSheet } from './leaves.js';
 
 export const QUALITY = {
-  low: { name: 'Low', pixels: 0.5e6, post: false, petals: 140, rain: 700, bloom: 0, msaa: 0, fog: 1.25 },
-  balanced: { name: 'Balanced', pixels: 0.85e6, post: true, petals: 320, rain: 1400, bloom: 0.85, msaa: 4, fog: 1 },
+  low: { name: 'Low', pixels: 0.41e6, post: false, petals: 140, rain: 500, bloom: 0, msaa: 0, fog: 1.25 },
+  balanced: { name: 'Balanced', pixels: 0.72e6, post: true, petals: 320, rain: 1400, bloom: 0.85, msaa: 4, fog: 1 },
   high: { name: 'High', pixels: 1.3e6, post: true, petals: 600, rain: 2200, bloom: 1, msaa: 4, fog: 1 },
 };
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -67,17 +67,18 @@ export class Renderer {
       uFogCol: { value: new THREE.Vector3() }, uZenith: { value: new THREE.Vector3() }, uHorizon: { value: new THREE.Vector3() },
       uTrainA: { value: new THREE.Vector3(82.5, 0, 0) }, uTrainB: { value: new THREE.Vector3(82.5, 0, 1) }, uTrainCol: { value: new THREE.Vector3() },
       uWorldC: { value: new THREE.Vector2(48, 48) }, uFade: { value: new THREE.Vector2(74, 150) },
-      tLeaf: { value: null }, uSway: { value: reduced ? 0 : 1 }, tSun: { value: null }, uSunMat: { value: new THREE.Matrix4() }, uSunMap: { value: 0 }, uSunTex: { value: 1 / 2048 },
+      tLeaf: { value: null }, tNoise: { value: null }, uSway: { value: reduced ? 0 : 1 }, tSun: { value: null }, uSunMat: { value: new THREE.Matrix4() }, uSunMap: { value: 0 }, uSunTex: { value: 1 / 2048 },
       tRefl: { value: null }, uReflOn: { value: 0 }, uScreen: { value: new THREE.Vector2(1, 1) },
     };
     const lt = new THREE.CanvasTexture(leafSheet()); lt.colorSpace = THREE.NoColorSpace; lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; this.U.tLeaf.value = lt;
+    const nt = new THREE.DataTexture(noiseSheet(THREE.DataUtils.toHalfFloat), 512, 512, THREE.RedFormat, THREE.HalfFloatType); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; this.U.tNoise.value = nt;
     this.matDepth = new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide });
     this.sunCam = new THREE.OrthographicCamera(-74, 74, 74, -74, 1, 300); this.sunAt = new THREE.Vector3(0, -9, 0); this.sunOld = true; this.sunT = 0;
     this.reflCam = new THREE.PerspectiveCamera();
-    this.waterY = 1.82;
+    this.waterY = 1.82; this.waterT = 0; this._wp = new THREE.Vector3(); this._wm = new THREE.Matrix4();
     this.matOpaque = new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, uniforms: this.U });
     this.matTrans = new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: TRANS_FRAG, uniforms: this.U, transparent: true, depthWrite: false });
-    this.entityMat = () => new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, defines: { ENTITY: 1 }, uniforms: { ...this.U, uEntLit: { value: new THREE.Vector4(1, 0, 0, 0) } } });
+    this.entityMat = () => new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, defines: { ENTITY: 1, ...(this.qualityName === 'high' ? { HIGH: 1 } : { LOW: 1 }) }, uniforms: { ...this.U, uEntLit: { value: new THREE.Vector4(1, 0, 0, 0) } } });
     this.matGhost = new THREE.ShaderMaterial({ vertexShader: VOXEL_VERT, fragmentShader: VOXEL_FRAG, defines: { ENTITY: 1, GHOST: 1 }, uniforms: { ...this.U, uEntLit: { value: new THREE.Vector4(1, 0.6, 0.6, 0.6) } }, transparent: true, depthWrite: false });
     this.worldGroup = new THREE.Group(); this.scene.add(this.worldGroup);
     this.chunks = [];
@@ -108,6 +109,7 @@ export class Renderer {
     this.wiresVersion = -1;
     this._buildSigns();
     this._buildPools();
+    this.pools2 = null;
     // the reflection plane sits on the most common water surface
     const hist = new Map();
     for (let i = 0; i < world.N; i++) if (world.blocks[i] === ID.water) { const y = (i / world.WD) | 0; if (world.blocks[i + world.WD] !== ID.water) hist.set(y, (hist.get(y) || 0) + 1); }
@@ -122,7 +124,7 @@ export class Renderer {
       if (c[k]) { this.worldGroup.remove(c[k]); c[k].geometry.dispose(); c[k] = null; }
       if (buf.ni) { const mesh = new THREE.Mesh(geomFrom(buf), mat); mesh.matrixAutoUpdate = false; mesh.frustumCulled = true; this.worldGroup.add(mesh); c[k] = mesh; }
     }
-    this.world.dirty[ci] = 0; this.sunOld = true;
+    this.world.dirty[ci] = 0; this.sunOld = true; this.waterOld = true;
   }
   // remesh dirty chunks, nearest to `focus` first, within a time budget (ms). Returns how many remain.
   processDirty(budget = 4, focus = null) {
@@ -223,7 +225,7 @@ export class Renderer {
 
   // ---------------- sky ----------------
   _buildSky() {
-    this.skyU = {
+    this.skyU = { tNoise: this.U.tNoise,
       uZenith: this.U.uZenith, uHorizon: this.U.uHorizon, uGlow: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonDir: this.U.uMoonDir,
       uSunCol: this.U.uSunCol, uStars: { value: 1 }, uNight: this.U.uNight, uExposure: this.U.uExposure, uTime: this.U.uTime, uFogCol: this.U.uFogCol, uSunVis: { value: 0 },
     };
@@ -241,10 +243,30 @@ export class Renderer {
     this.env = e;
   }
 
+  // the nearest piece of street is painted first, so that what it hides costs nothing
+  _nearFirst(e) {
+    for (const k of this.chunks) if (k && k.op) { const g = k.op.geometry, b = g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere); k.op.renderOrder = -500 + Math.min(490, Math.max(0, Math.hypot(b.center.x - e.x, b.center.y - e.y, b.center.z - e.z) - b.radius * 0.5)); }
+    for (const b of this.bikes || []) if (b.fine) { const d = Math.hypot(b.p.x - e.x, b.p.y - e.y, b.p.z - e.z), g = d > (this.qualityName === 'low' ? 16 : 24) ? b.plain : b.fine; if (b.mesh.geometry !== g) b.mesh.geometry = g; }
+  }
+  // on Low the sky is painted at half size, and only again when the view turns or the clouds have moved on
+  _skySheet(cam, now) {
+    const k = this.qualityName === 'low' ? 0.5 : 0.7, w = Math.max(2, Math.floor(this.canvas.width * k)), h = Math.max(2, Math.floor(this.canvas.height * k));
+    if (!this.skyRT) {
+      this.skyRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: false }); this.skyScene = new THREE.Scene(); this._skyM = new THREE.Matrix4();
+      this.skyCard = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.99999, 1.0); }', fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }', uniforms: { tSrc: { value: this.skyRT.texture } }, depthWrite: false }));
+      this.skyCard.frustumCulled = false; this.skyCard.renderOrder = 10; this.scene.add(this.skyCard);
+    }
+    if (this.skyRT.width !== w || this.skyRT.height !== h) { this.skyRT.setSize(w, h); this._skyAt = 0; }
+    cam.updateMatrixWorld(); const m = this._skyM2 || (this._skyM2 = new THREE.Matrix4()); m.copy(cam.matrixWorld).setPosition(0, 0, 0).premultiply(cam.projectionMatrix);
+    if (!this._skyAt || now - this._skyAt > 250 || !m.equals(this._skyM)) {
+      this._skyM.copy(m); this._skyAt = now; const par = this.sky.parent; this.sky.visible = true; this.skyScene.add(this.sky); this.gl.setRenderTarget(this.skyRT); this.gl.render(this.skyScene, cam); par.add(this.sky);
+    }
+    this.sky.visible = false; this.skyCard.visible = true;
+  }
   // the street once more from where the sun stands, for the shadows: only when the sun or the street has moved
   _sunMap() {
     const d = this.U.uSunDir.value, now = performance.now(), w = this.world; if (d.y < 0.03) { this.U.uSunMap.value = 0; this.sunOld = true; return; }
-    if (!this.sunOld && this.sunAt.dot(d) > 0.99999) return; if (this.U.uSunMap.value && now - this.sunT < 220) return;
+    if (!this.sunOld && this.sunAt.dot(d) > 0.99999) return; if (this.U.uSunMap.value && now - this.sunT < (this.qualityName === 'low' ? 1200 : 220)) return;
     const N = this.qualityName === 'low' ? 1024 : 2048; if (!this.sunRT || this.sunRT.width !== N) { if (this.sunRT) this.sunRT.dispose(); this.sunRT = new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true }); this.U.tSun.value = this.sunRT.texture; this.U.uSunTex.value = 1 / N; }
     const c = this.sunCam; c.position.set(w.W / 2 + d.x * 140, 14 + d.y * 140, w.D / 2 + d.z * 140); c.up.set(0, 1, 0); c.lookAt(w.W / 2, 14, w.D / 2); c.updateMatrixWorld(); c.updateProjectionMatrix();
     const was = []; for (const k of this.chunks) if (k) { if (k.tr) { was.push([k.tr, k.tr.visible]); k.tr.visible = false; } if (k.op) k.op.material = this.matDepth; }
@@ -276,10 +298,10 @@ export class Renderer {
     (meta.props || []).forEach((p, i) => {
       if (p.t !== 'bike') return;
       const mat = this.entityMat(); mat.side = THREE.DoubleSide;
-      const grp = new THREE.Group(); const m = new THREE.Mesh(geomFrom(bicycle(frames[i % 3])), mat); m.rotation.z = 0.06;
+      const grp = new THREE.Group(); const fine = geomFrom(bicycle(frames[i % 3])), plain = geomFrom(bicycle(frames[i % 3], true)); const m = new THREE.Mesh(fine, mat); m.rotation.z = 0.06;
       grp.add(m);
       grp.position.set(p.x, p.y, p.z); grp.rotation.y = p.r + Math.PI / 2;
-      this.scene.add(grp); this.ents.push(grp); this.bikes.push({ grp, mat, p });
+      this.scene.add(grp); this.ents.push(grp); this.bikes.push({ grp, mat, p, fine, plain, mesh: m });
     });
     this._refreshEntityLight();
   }
@@ -616,12 +638,17 @@ export class Renderer {
   setRain(on, amount = 1) { this.rain.visible = on; this.rain.geometry.setDrawRange(0, Math.floor(this.Q.rain * amount) * 6); }
 
   // ---------------- quality + post ----------------
+  // Low and Balanced take the short way through the paint of the blocks, High the long one. The clouds are short on Low only
+  _cheap() {
+    const q = this.qualityName, all = new Set(); this.scene.traverse((o) => { if (o.material) all.add(o.material); }); for (const m of [this.matOpaque, this.matTrans, this.matGhost, this.sky.material]) all.add(m); this.actors.low = q === 'low';
+    for (const m of all) if (m.isShaderMaterial && m.uniforms.tNoise) { const want = q === 'high' ? 'HIGH' : q === 'low' || m !== this.sky.material ? 'LOW' : '', D = m.defines || {}, has = D.LOW ? 'LOW' : D.HIGH ? 'HIGH' : ''; if (has !== want) { m.defines = { ...D }; delete m.defines.LOW; delete m.defines.HIGH; if (want) m.defines[want] = 1; m.needsUpdate = true; } }
+  }
   setQuality(name, force = false) {
     if (!QUALITY[name]) name = 'balanced';
     if (name === this.qualityName && !force) return;
-    this.qualityName = name; this.Q = QUALITY[name];
+    if (this.crowns && name !== this.qualityName) { this.crowns.sig = null; this.crowns.dirty = true; } this.qualityName = name; this.Q = QUALITY[name]; this._cheap();
     this._disposePost();
-    if (this.Q.post) this._makePost();
+    if (this.Q.post) { if (this.spare) { this.post = this.spare; this.spare = null; } else this._makePost(); }
     this.resize(this.size[0], this.size[1], true);
   }
   resize(w, h, force = false) {
@@ -648,7 +675,8 @@ export class Renderer {
       bright: mat(BRIGHT_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0.72 } }),
       down: mat(DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } }),
       up: mat(UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } }),
-      comp: mat(COMP_FRAG, { tScene: { value: null }, tBloom: { value: null }, tBlur: { value: null }, tWide: { value: null }, uGrain: { value: 0.03 }, uFrame: { value: 0 }, uShaft: { value: new THREE.Vector4() }, uShaftCol: { value: new THREE.Vector3(1, 0.8, 0.6) }, uAspect: { value: 1 }, uBloom: { value: 0.8 }, uTilt: { value: 0 }, uFocus: { value: 0.5 }, uVignette: { value: 0.35 }, uTexel: { value: new THREE.Vector2() } }),
+      shaft: mat(SHAFT_FRAG, { tWide: { value: null }, uShaft: { value: new THREE.Vector4() }, uShaftCol: { value: new THREE.Vector3(1, 0.8, 0.6) }, uAspect: { value: 1 } }),
+      comp: mat(COMP_FRAG, { tScene: { value: null }, tBloom: { value: null }, tBlur: { value: null }, tWide: { value: null }, uGrain: { value: 0.03 }, uFrame: { value: 0 }, tShaft: { value: null }, uBloom: { value: 0.8 }, uTilt: { value: 0 }, uFocus: { value: 0.5 }, uVignette: { value: 0.35 }, uTexel: { value: new THREE.Vector2() } }),
       rts: [],
     };
     P.quad.frustumCulled = false; P.scene.add(P.quad);
@@ -662,15 +690,25 @@ export class Renderer {
     P.half = new THREE.WebGLRenderTarget(Math.max(1, w >> 1), Math.max(1, h >> 1), opt);
     P.blur = new THREE.WebGLRenderTarget(Math.max(1, w >> 1), Math.max(1, h >> 1), opt);
     P.d = [2, 3, 4, 5].map((s) => new THREE.WebGLRenderTarget(Math.max(1, w >> s), Math.max(1, h >> s), opt));
+    P.sh = new THREE.WebGLRenderTarget(Math.max(1, w >> 3), Math.max(1, h >> 3), opt);
     P.u = [2, 3, 4].map((s) => new THREE.WebGLRenderTarget(Math.max(1, w >> s), Math.max(1, h >> s), opt));
-    P.refl = new THREE.WebGLRenderTarget(Math.max(1, w >> 1), Math.max(1, h >> 1), { ...opt, depthBuffer: true });
-    P.rts = [P.scene_rt, P.half, P.blur, P.refl, ...P.d, ...P.u];
+    const rk = this.qualityName === 'high' ? 2 : 3; P.refl = new THREE.WebGLRenderTarget(Math.max(1, Math.floor(w / rk)), Math.max(1, Math.floor(h / rk)), { ...opt, depthBuffer: true });
+    P.rts = [P.scene_rt, P.half, P.blur, P.refl, P.sh, ...P.d, ...P.u];
     P.w = w; P.h = h;
   }
   // every shader of the first picture, read by the driver before it is drawn
   warm(gone) {
-    const P = this.post, J = [[this.scene, this.camera, P ? P.scene_rt : null]]; if (P) for (const m of [P.bright, P.down, P.up, P.comp]) { const s = new THREE.Scene(); s.add(new THREE.Mesh(P.quad.geometry, m)); J.push([s, P.cam, m === P.comp ? null : P.half]); }
+    const P = this.post, J = [[this.scene, this.camera, P ? P.scene_rt : null]]; if (P) for (const m of [P.bright, P.down, P.up, P.shaft, P.comp]) { const s = new THREE.Scene(); s.add(new THREE.Mesh(P.quad.geometry, m)); J.push([s, P.cam, m === P.comp ? null : P.half]); }
     return warm(this.gl, J, gone);
+  }
+  // another quality's shaders, read by the driver while this one goes on drawing. Then the change itself costs no pause
+  prepare(name, gone) {
+    const was = this.qualityName, Q = QUALITY[name]; if (!Q || !Q.post || this.post) return Promise.resolve(true);
+    this._makePost(); const P = this.post; this.post = null; this.spare = P; const rt = new THREE.WebGLRenderTarget(4, 4, { samples: Q.msaa });
+    this.qualityName = name; this._cheap(); const J = [[this.scene, this.camera, rt]], sky = new THREE.Scene(), par = this.sky.parent; sky.add(this.sky); J.push([sky, this.camera, rt]);
+    for (const m of [P.bright, P.down, P.up, P.shaft, P.comp]) { const c = new THREE.Scene(); c.add(new THREE.Mesh(P.quad.geometry, m)); J.push([c, P.cam, m === P.comp ? null : rt]); }
+    const done = warm(this.gl, J, gone); par.add(this.sky); this.qualityName = was; this._cheap();
+    return done.then((ok) => { rt.dispose(); return ok; });
   }
   _disposePost() {
     if (!this.post) return;
@@ -681,11 +719,34 @@ export class Renderer {
   }
   _pass(mat, target) { const P = this.post; P.quad.material = mat; this.gl.setRenderTarget(target); this.gl.render(P.scene, P.cam); }
 
+  // can any still water be seen from here? If not, the mirror is not painted at all. A few dozen lines of sight
+  // through the blocks, looked at again five times a second; what was seen stays seen for a second
+  _waterSeen(cam) {
+    const now = performance.now(), w = this.world, B = w.blocks, W = w.W, D = w.D;
+    if (!this.pools2 || (this.waterOld && now - this.waterT > 400)) {
+      this.waterOld = false; this.waterT = now; this.pools2 = []; let n = 0, edge = null;
+      for (let i = 0; i < w.N; i++) if (B[i] === ID.water && B[i + w.WD] !== ID.water) { const y = (i / w.WD) | 0, q = i - y * w.WD, z = (q / W) | 0, x = q - z * W; if (x === 0 && z % 3 === 0) (edge = edge || []).push([y, z]); if (n++ % 7 === 0) this.pools2.push(x + 0.5, y + 0.95, z + 0.5); }
+      if (edge && this.skirt) for (const [y, z] of edge) for (let k = 4; k < 80; k += 8) this.pools2.push(-k, y + 0.95, z + 0.5, W + k, y + 0.95, z + 0.5); // the canal runs on past the edge of the block
+      this.waterAsk = 0;
+    }
+    if (now - (this.waterAsk || 0) < 200) return now - (this.waterYes || -9999) < 1000; this.waterAsk = now;
+    const P = this.pools2, e = cam.position, v = this._wp, m = this._wm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    for (let i = 0; i < P.length; i += 3) {
+      v.set(P[i], P[i + 1], P[i + 2]); const dx = v.x - e.x, dy = v.y - e.y, dz = v.z - e.z, L = Math.hypot(dx, dy, dz); v.applyMatrix4(m); if (L > 170 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 || v.z > 1) continue;
+      let open = true; for (let t = 0.5; t < L - 0.8; t += 0.7) { const x = Math.floor(e.x + dx * t / L), y = Math.floor(e.y + dy * t / L), z = Math.floor(e.z + dz * t / L); if (x >= 0 && z >= 0 && y >= 0 && x < W && z < D && y < w.H && OPAQUE[B[x + z * W + y * w.WD]]) { open = false; break; } }
+      if (open) { this.waterYes = now; return true; }
+    }
+    return now - (this.waterYes || -9999) < 1000;
+  }
   // planar reflection of the scene in the water plane (oblique near-plane clip, as in three's Reflector)
   _renderReflection(cam) {
     const P = this.post, wet = this.U.uWet.value > 0.2 && this.U.uSnow.value < 0.5, wy = wet ? 4.005 : this.waterY; // after rain the street itself is the mirror
     this.U.uReflOn.value = 0;
-    if (!P || !P.refl || wy === null || cam.position.y < wy + 0.05) return;
+    if (!P || !P.refl || wy === null || cam.position.y < wy + 0.05 || (!wet && !this._waterSeen(cam))) return;
+    // ripples hide it if the mirror is one picture old: every second one is enough, unless the view has jumped
+    const at = this._mirAt || (this._mirAt = new THREE.Vector3(1e9, 0, 0)), q0 = this._mirQ || (this._mirQ = new THREE.Quaternion());
+    if (this.qualityName !== 'high' && this._mirOf === P.refl && this._mirWet === wet && !this._mirOld && at.distanceTo(cam.position) < 0.6 && Math.abs(q0.dot(cam.quaternion)) > 0.9998) { this._mirOld = true; this.U.uReflOn.value = wet ? 2 : 1; return; }
+    this._mirOld = false; this._mirWet = wet; this._mirOf = P.refl; at.copy(cam.position); q0.copy(cam.quaternion);
     this.U.tRefl.value = null; // (never read the picture while it is being painted)
     const N = new THREE.Vector3(0, 1, 0), M = new THREE.Vector3(cam.position.x, wy, cam.position.z);
     const rot = new THREE.Matrix4().extractRotation(cam.matrixWorld);
@@ -706,6 +767,8 @@ export class Renderer {
     const hidden = [];
     for (const c of this.chunks) if (c && c.tr && c.tr.visible) { c.tr.visible = false; hidden.push(c.tr); }
     for (const o of [this.hover, this.face, this.ghostBox, this.ghostEdges, this.rain, this.snow, this.spot, this.shadows, this.stampPop && this.stampPop.mesh, this.ghostStamp, this.placeGhost, this.pools, ...(this.skirt || []).filter((m) => m.material === this.matTrans)]) if (o && o.visible) { o.visible = false; hidden.push(o); }
+    if (this.crowns && this.crowns.hull && this.crowns.hull.visible) { this.crowns.hull.visible = false; hidden.push(this.crowns.hull); }
+    for (const p of this.actors.map.values()) for (const m of [p.ink, p.shade]) if (m.visible) { m.visible = false; hidden.push(m); } // no lines and no shadows in the mirror
     this.sky.position.copy(rc.position);
     this.gl.setRenderTarget(P.refl); this.gl.render(this.scene, rc);
     for (const o of hidden) o.visible = true;
@@ -716,18 +779,20 @@ export class Renderer {
   render(opts = {}) {
     if (this.lost || !this.world || !this.laidOut) return;
     const cam = this.camera;
+    if (this.crowns && this.crowns.mesh !== this._crown) { this._crown = this.crowns.mesh; this._cheap(); } // drawn since the last picture
     this.gl.info.autoReset = false; this.gl.info.reset();
     this.sky.position.copy(cam.position);
     this.rain.material.uniforms.uCam.value.copy(cam.position);
     this.U.uFogDensity.value = (opts.fog ?? 0.0032) * this.Q.fog;
     const gl = this.gl;
+    this._nearFirst(cam.position);
     this._sunMap();
     const now = performance.now(); this._stepPops(Math.min(0.05, (now - (this._lastR || now)) / 1000)); this._lastR = now;
-    if (!this.post) { this.U.uReflOn.value = 0; gl.setRenderTarget(null); gl.render(this.scene, cam); }
+    if (!this.post) { this.U.uReflOn.value = 0; this._skySheet(cam, now); gl.setRenderTarget(null); gl.render(this.scene, cam); }
     else {
-      const P = this.post;
+      const P = this.post, card = this.qualityName !== 'high'; this.sky.visible = true; if (this.skyCard) this.skyCard.visible = false;
       cam.updateMatrixWorld();
-      this._renderReflection(cam);
+      this._renderReflection(cam); if (card) this._skySheet(cam, now);
       this.U.uScreen.value.set(P.w, P.h);
       gl.setRenderTarget(P.scene_rt); gl.render(this.scene, cam);
       const tx = (rt) => P.bright.uniforms.uTexel.value.set(1 / rt.width, 1 / rt.height);
@@ -739,13 +804,13 @@ export class Renderer {
       for (let k = 2; k >= 0; k--) { P.up.uniforms.tSrc.value = cur.texture; P.up.uniforms.tAdd.value = P.d[k].texture; P.up.uniforms.uTexel.value.set(1 / cur.width, 1 / cur.height); this._pass(P.up, P.u[k]); cur = P.u[k]; }
       const tilt = opts.tilt || 0;
       if (tilt > 0) { P.down.uniforms.tSrc.value = P.scene_rt.texture; P.down.uniforms.uTexel.value.set(1 / P.w, 1 / P.h); this._pass(P.down, P.blur); }
-      const C = P.comp.uniforms;
+      const C = P.comp.uniforms, S = P.shaft.uniforms;
       C.tScene.value = P.scene_rt.texture; C.tBloom.value = P.u[0].texture; C.tBlur.value = P.blur.texture;
       C.uBloom.value = this.Q.bloom * (opts.bloom ?? 0.75); C.uTilt.value = tilt; C.uFocus.value = opts.focus ?? 0.5; C.uVignette.value = opts.vignette ?? 0.3;
-      C.uTexel.value.set(1 / (P.w >> 1), 1 / (P.h >> 1)); C.tWide.value = P.u[2].texture; C.uAspect.value = P.w / P.h; C.uFrame.value = this.reduced ? 0 : Math.floor(now / 1000 * 12) % 97;
+      C.uTexel.value.set(1 / (P.w >> 1), 1 / (P.h >> 1)); C.tWide.value = P.u[2].texture; S.tWide.value = P.u[2].texture; S.uAspect.value = P.w / P.h; C.tShaft.value = P.sh.texture; C.uFrame.value = this.reduced ? 0 : Math.floor(now / 1000 * 12) % 97;
       const sd = this.skyU.uSunDir.value, fw = this._fw || (this._fw = new THREE.Vector3()), sp = this._sp || (this._sp = new THREE.Vector3()); cam.getWorldDirection(fw); const ahead = fw.dot(sd); sp.copy(sd).multiplyScalar(1000).add(cam.position).project(cam);
-      C.uShaft.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5, Math.max(0, Math.min(1, (ahead - 0.35) * 3)) * this.skyU.uSunVis.value * (1 - this.U.uNight.value * 0.8), 0); const sc = this.U.uSunCol.value, sm = Math.max(sc.x, sc.y, sc.z, 0.01); C.uShaftCol.value.set(sc.x / sm, sc.y / sm, sc.z / sm);
-      this._pass(P.comp, null);
+      S.uShaft.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5, Math.max(0, Math.min(1, (ahead - 0.35) * 3)) * this.skyU.uSunVis.value * (1 - this.U.uNight.value * 0.8), 0); const sc = this.U.uSunCol.value, sm = Math.max(sc.x, sc.y, sc.z, 0.01); S.uShaftCol.value.set(sc.x / sm, sc.y / sm, sc.z / sm);
+      this._pass(P.shaft, P.sh); this._pass(P.comp, null);
     }
     const info = gl.info.render;
     this.stats.draws = info.calls; this.stats.tris = info.triangles;
@@ -777,7 +842,7 @@ export class Renderer {
     if (this.placeGhost) this.placeGhost.geometry = new THREE.BufferGeometry();
     if (this.pops) for (const p of this.pops) p.mesh.geometry = new THREE.BufferGeometry();
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); });
-    if (this.sunRT) this.sunRT.dispose(); this.U.tLeaf.value.dispose(); this.matDepth.dispose(); this.matOpaque.dispose(); this.matTrans.dispose(); this.matGhost.dispose();
+    if (this.sunRT) this.sunRT.dispose(); if (this.skyRT) this.skyRT.dispose(); if (this.skyCard) { this.skyCard.geometry.dispose(); this.skyCard.material.dispose(); } this.U.tLeaf.value.dispose(); this.U.tNoise.value.dispose(); this.matDepth.dispose(); this.matOpaque.dispose(); this.matTrans.dispose(); this.matGhost.dispose();
     this._disposePost();
     this.gl.dispose();
     try { this.gl.forceContextLoss(); } catch { /* already gone */ }

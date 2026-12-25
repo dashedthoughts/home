@@ -85,23 +85,23 @@ export function createYard(add, { near = 35, far = 400, puddle = 150, joined = f
 // ---------------------------------------------------------------- what the lights do to the ground
 const grid = (n, f) => { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); for (const [k, s] of f) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * s), s)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; };
 /** Which way the road lies from here and how far off its edge is: finds [nx, nz, metres], or no edge at all if there is none within 30 m (or this stands on it) */
-function kerbs(by) {
-  const at = new Map(), C = 32, key = (i, j) => i * 8192 + j; for (const p of paths) { const st = Math.max(1, Math.round(6 / p.ds)); for (let i = 0; i < p.n; i += st) { const k = key(Math.floor(p.X[i] / C), Math.floor(p.Z[i] / C)); if (!at.has(k)) at.set(k, []); at.get(k).push(p, i); } }
+function* kerbs(by) {
+  const at = new Map(), C = 32, key = (i, j) => i * 8192 + j; for (const p of paths) { const st = Math.max(1, Math.round(6 / p.ds)); yield; for (let i = 0; i < p.n; i += st) { if (i % (st * 400) === 0) yield; const k = key(Math.floor(p.X[i] / C), Math.floor(p.Z[i] / C)); if (!at.has(k)) at.set(k, []); at.get(k).push(p, i); } }
   return (x, y, z) => { let best = 30, nx = 0, nz = 0, off = -99, whose = null; const a = Math.floor(x / C), b = Math.floor(z / C);
     for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const l = at.get(key(i, j)); if (l) for (let q = 0; q < l.length; q += 2) { const p = l[q], n = l[q + 1], dx = x - p.X[n], dz = z - p.Z[n]; if (Math.abs(y - p.Y[n]) > 2.5) continue; const c = Math.cos(p.H[n]), s = Math.sin(p.H[n]), u = dx * c + dz * s; if (Math.abs(dz * c - dx * s) > 7) continue; const e = Math.abs(u) - (u < 0 ? p.WL[n] : p.WR[n]); if (e < best) { best = e; const g = u < 0 ? 1 : -1; nx = c * g; nz = s * g; off = e; whose = p; } } }
     if (by && whose !== by) return null; return off > 0 ? [nx, nz, off] : [0, 0, -99]; };
 }
 /** Pools of colour on the wet ground, and, where the machine has no mirror to spare, the long streaks a lamp draws towards you.
  *  pools: [{ x, y, z, h, w, d, c: [r, g, b], live }]   lamps: [{ x, y, z, lo, hi, w, c, live }]. live: { color, strength } read every frame */
-export function groundLight({ pools: every, lamps: all, uniforms, COMMON, sum = 16, dry = 1, by = null }) { // sum: how much light ninety metres of street may lay down in all. dry: how much of a streak is left when it does not rain. by: only lamps that stand beside this road
+export function* groundLight({ pools: every, lamps: all, uniforms, COMMON, sum = 16, dry = 1, by = null }) { // sum: how much light ninety metres of street may lay down in all. dry: how much of a streak is left when it does not rain. by: only lamps that stand beside this road
   // a street of six hundred signs must not add up to a white road: only the strongest few of every thirty metres lay a streak, fainter where they stand thick
-  const near = new Map(), cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30), power = (p) => Math.max(...p.c) * p.w, kerb = kerbs(by); for (const p of all) { if (by && !kerb(p.x, p.y, p.z)) continue; const k = cell(p.x, p.z); if (!near.has(k)) near.set(k, []); near.get(k).push(p); }
-  for (const l of near.values()) { l.sort((a, b) => power(b) - power(a)); l.length = Math.min(l.length, 6); l.sum = l.reduce((n, p) => n + power(p), 0); }
-  const first = (l) => [...l.filter((p) => p.live), ...l.filter((p) => !p.live)], pools = first(every); // what changes its colour stands in front, so that of thousands only those few are sent again
-  const lamps = first([...near.values()].flat()), thin = lamps.map((p) => { let n = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += near.get(cell(p.x + i * 30, p.z + j * 30))?.sum || 0; return Math.min(1, sum / Math.max(n, 0.01)); });
+  const near = new Map(), cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30), power = (p) => Math.max(...p.c) * p.w, kerb = yield* kerbs(by); let turn = 0; const now = () => ++turn % 60 === 0; for (const p of all) { if (now()) yield; if (by && !kerb(p.x, p.y, p.z)) continue; const k = cell(p.x, p.z); if (!near.has(k)) near.set(k, []); near.get(k).push(p); }
+  for (const l of near.values()) { if (now()) yield; l.sort((a, b) => power(b) - power(a)); l.length = Math.min(l.length, 6); l.sum = l.reduce((n, p) => n + power(p), 0); }
+  const first = (l) => [...l.filter((p) => p.live), ...l.filter((p) => !p.live)], pools = first(every); yield; // what changes its colour stands in front, so that of thousands only those few are sent again
+  const lamps = first([...near.values()].flat()), thin = []; for (const p of lamps) { if (now()) yield; let n = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += near.get(cell(p.x + i * 30, p.z + j * 30))?.sum || 0; thin.push(Math.min(1, sum / Math.max(n, 0.01))); } yield;
   const out = [], P = grid(pools.length, [['iP', 4], ['iS', 2], ['iC', 3]]), L = grid(lamps.length, [['iP', 4], ['iS', 2], ['iC', 3], ['iK', 3]]);
-  pools.forEach((p, i) => { P.attributes.iP.setXYZW(i, p.x, p.y, p.z, p.h || 0); P.attributes.iS.setXY(i, p.w, p.d); P.attributes.iC.setXYZ(i, ...p.c); });
-  lamps.forEach((p, i) => { L.attributes.iP.setXYZW(i, p.x, p.y, p.z, p.lo); L.attributes.iS.setXY(i, p.hi, p.w); L.attributes.iC.setXYZ(i, ...p.c.map((v) => v * thin[i])); L.attributes.iK.setXYZ(i, ...kerb(p.x, p.y, p.z)); });
+  for (const [i, p] of pools.entries()) { if (now()) yield; P.attributes.iP.setXYZW(i, p.x, p.y, p.z, p.h || 0); P.attributes.iS.setXY(i, p.w, p.d); P.attributes.iC.setXYZ(i, ...p.c); }
+  for (const [i, p] of lamps.entries()) { if (now()) yield; L.attributes.iP.setXYZW(i, p.x, p.y, p.z, p.lo); L.attributes.iS.setXY(i, p.hi, p.w); L.attributes.iC.setXYZ(i, ...p.c.map((v) => v * thin[i])); L.attributes.iK.setXYZ(i, ...kerb(p.x, p.y, p.z)); } yield;
   const base = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms };
   const a = new THREE.Mesh(P, new THREE.ShaderMaterial({ ...base,
     vertexShader: /* glsl */ `attribute vec4 iP; attribute vec2 iS; attribute vec3 iC; varying vec3 vC; varying vec2 vUv; varying vec3 vWp;

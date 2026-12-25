@@ -4,10 +4,10 @@
 // Move clips use phase time: 0..1 startup, 1 = first active frame, 1..2 active, 2..3 recovery. Clips with `f: 1` are in frames.
 // Hands: 0 open, 1 fist, 2 blade, 3 claw, 4 flat hand, 5 grab.
 export const STANCE = {
-  rin: { hx: 0, hy: 82, pyaw: 58, plean: 4, lean: 10, cyaw: 44, hyaw: 50, hpit: 3, lx: 34, ly: -8, lz: 0, le: 22, rx: 16, ry: -17, rz: 17, re: 20, ax: 21, az: -7, ap: 4, aw: 8, bx: -19, bz: 8, bp: 28, bw: 40, alpha: 1 },
-  ganji: { hx: 0, hy: 77, pyaw: 50, plean: 5, lean: 12, cyaw: 42, hyaw: 48, hpit: 2, lx: 41, ly: -18, lz: -2, le: 34, lw: 24, rx: 26, ry: -34, rz: 25, re: 44, rw: 16, ax: 32, az: -11, aw: 14, bx: -28, bz: 12, bp: 2, bw: 52, alpha: 1 },
-  suzu: { hx: -3, hy: 98, pyaw: 62, plean: -2, lean: -4, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 13, az: -5, aw: 6, bx: -18, bz: 7, bw: 58, alpha: 1 },
-  sayo: { hx: -5, hy: 70, pyaw: 64, plean: 8, lean: 15, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 32, az: -7, ap: 22, aw: 4, bx: -27, bz: 9, bw: 56, alpha: 1 },
+  rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: -4, lz: 0, le: 22, rx: 17, ry: -12, rz: 17, re: 20, ax: 26, az: -10, ap: 0, aw: 16, bx: -26, bz: 12, bp: 20, bw: 70, alpha: 1 },
+  ganji: { hx: -4, hy: 83.6, pyaw: 50, plean: -3, lean: 6, cyaw: 50, hyaw: 48, hpit: 2, lx: 38, ly: -22, lz: -2, le: 34, lw: 24, rx: 22, ry: -38, rz: 25, re: 44, rw: 16, ax: 28, az: -13, aw: 20, bx: -27, bz: 15, bp: 0, bw: 84, alpha: 1 },
+  suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: -2, lean: -3, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 44, alpha: 1 },
+  sayo: { hx: 2, hy: 85, pyaw: 64, plean: 6, lean: 13, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 33, az: -7, ap: 22, aw: 4, bx: -40, bz: 9, bw: 56, alpha: 1 },
 };
 export const HANDS = { rin: [1, 1], ganji: [3, 3], suzu: [4, 0], sayo: [2, 2] };
 export const CROUCH = {
@@ -226,3 +226,7 @@ export const CHARGE = {
   suzu: [[0, {}], [12, { hy: 99, cyaw: 30, hyaw: 40, rx: 30, ry: 18, rz: 12, re: 30, lx: 18, ly: -44, H: [4, 4], F: 'focus' }], [30, { rx: 29, ry: 20 }], [42, { hy: 102, lean: -8, lx: 10, ly: 54, le: 10, rx: -20, ry: -44, H: [0, 0], F: 'smirk' }], [60, { lx: 9, ly: 55 }]],
   sayo: [[0, {}], [12, { hy: 84, lean: 2, cyaw: 30, hyaw: 40, lx: 20, ly: -14, lw: 60, rx: 18, ry: -16, rz: 14, re: 50, rw: 60, ax: 18, bx: -14, H: [4, 4], F: 'calm' }], [32, { hy: 85 }], [42, { hy: 42, lean: 42, cyaw: 70, lx: 32, ly: -32, rx: -46, ry: 12, ax: 34, bx: -40, bp: 44, H: [2, 2], F: 'smirk' }], [60, { hy: 40 }]],
 };
+
+// ---------------------------------------------------------------- the grown figures stand on longer legs than the drawings above were blocked for: hips ride higher by the same share
+export const TALL = { rin: 1.055, ganji: 1.1, suzu: 1, sayo: 1 };
+for (const id in TALL) { const seen = new Set(), up = (o) => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o)) { o.forEach(up); return; } for (const k in o) if (k === 'hy' && o.hy > 30) o.hy = Math.round(o.hy * TALL[id] * 10) / 10; else if (k !== 'loop') up(o[k]); }; [STANCE, CROUCH, GUARD, GUARDC, AIR, MOVES, GRABS, GATHER, RISE, DASH, DASHB, FIDGET, INTRO, WIN, POSES, CHARGE].forEach((T) => up(T[id])); }

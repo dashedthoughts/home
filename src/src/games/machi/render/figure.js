@@ -113,7 +113,7 @@ export function buildFigure(d, thin = false) {
   const lower = d.lower || {}, lc = lower.color || '#333344', long = top.hem === undefined ? Y.hip - 0.12 * k : Y.hip - top.hem * k;
   if (lower.type !== 'none') m.grid(body(Y.crotch - 0.16 * k, Y.waist + 0.12 * k, 6, { off: 0.0, seg: 20 }), { color: lc, bone: (r, s, q) => trunk(q), cap0: 0.05 });
   const coat = long < Y.crotch;
-  m.grid(body(long, Y.neck + (top.collar === 'high' ? 0.17 : 0.03), coat ? 18 : 13, { off: 0.035, low: lower.type === 'skirt' ? 0.07 : 0.02, flare: top.flare || 0.03, amt: top.fold || 0.022, seg: 24, seed: d.seed || 0 }), { color: tc, uv: onTorso(long, Y.neck + 0.17), bone: (r, s, q) => (q[1] < Y.hip + 0.1 && coat ? skirtW(q) : trunk(q)) });
+  m.grid(body(long, Y.neck + (top.collar === 'high' ? 0.17 : 0.03), coat ? 18 : 13, { off: 0.035, low: lower.type === 'skirt' ? 0.07 : coat ? 0.09 : 0.02, flare: top.flare || 0.03, amt: top.fold || 0.022, seg: 24, seed: d.seed || 0 }), { color: tc, uv: onTorso(long, Y.neck + 0.17), bone: (r, s, q) => (q[1] < Y.hip + 0.1 && coat ? skirtW(q) : trunk(q)) });
   // the neck, and the collar standing round it
   m.grid([0, 1, 2, 3].map((r) => { const t = r / 3; return ring(mix(Y.neck - 0.1, Y.chin + 0.22, t), 0, mix(-0.05, -0.03, t), (0.2 + 0.03 * (1 - t)) * HS * (bw.neck || 1), 0.19 * HS * (bw.neck || 1), 0.2 * HS, 12); }), { color: d.skin, kind: KIND.skin, shade: (r) => [1, 0.94, 0.7, 0.55][r], bone: (r) => [B.neck, B.head, r / 3 * 0.6] });
   if (top.collar === 'fold' || top.collar === 'stand') {

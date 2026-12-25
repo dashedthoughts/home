@@ -56,7 +56,7 @@ export class Game {
     this.touch = isTouchDevice();
     this.settings = { quality: 'auto', sound: true, music: true, invertY: false, sens: 1, tilt: true, ...(lsGet('settings') || {}) };
     this.renderer = new Renderer(canvas, { quality: this.resolveQuality(), reduced: this.reduced });
-    this.rich = !this.touch && strong(this.renderer.gl.getContext()); this._rich();
+    this.rich = !this.touch && strong(this.renderer.gl.getContext()); this._rich(); this.renderer.setQuality(this.resolveQuality());
     this.audio = new Audio(); this.audio.on = this.settings.sound; this.audio.music = !!this.settings.music;
     this.allStamps = buildStamps();
     this.req = { done: [], off: false, open: true, ...(lsGet('story') || {}) };
@@ -120,7 +120,7 @@ export class Game {
   _askSoon(sec) { this._askT = sec; }
   // how far the evening has come, 0..1: the music, the passers-by and the chimneys all follow it
   _warmth() { return this.ui.template === 'tokyo' ? Math.min(1, this.req.done.length / REQUESTS.length) : this.ui.template === 'empty' ? 0.35 : 1; }
-  _extras() { return this.ui.template === 'tokyo' ? Math.min(6, Math.ceil(this.req.done.length * 0.6)) : 6; }
+  _extras() { const most = this.renderer && this.renderer.qualityName === 'low' ? 3 : 6; return this.ui.template === 'tokyo' ? Math.min(most, Math.ceil(this.req.done.length * 0.6)) : most; } // fewer strangers on a small card
   // A street that was left in the middle of waking up is finished on return, once: `woken` is what the save says has
   // already come on, and from then on every block there is the player's, a shutter they put back included.
   // A save from before there was such a list also gets its street lanterns hung the way they hang now
@@ -154,7 +154,7 @@ export class Game {
   _populate() {
     this.life.setWorld(this.world);
     if (this.ui.template === 'tokyo') { for (const id of aboutNow(this.req.done)) this.life.resident(id); this.life.extras(this._extras()); }
-    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(6); }
+    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(this._extras()); }
     else { const sp = (this.world.meta && this.world.meta.spawn) || { x: 48, z: 48 }; this.life.extras(4, [Math.max(3, sp.x - 14), Math.max(3, sp.z - 14), Math.min(92, sp.x + 14), Math.min(92, sp.z + 14)]); }
   }
   get baseWorld() { return this._base || (this._base = sleepingBlock().world); }
@@ -304,7 +304,7 @@ export class Game {
     if (!seen) { this.toast(`No train in that one. Next in ${Math.ceil(this.trainIn())} seconds.`, 2600); return; }
     this.completeRequest(r);
   }
-  resolveQuality() { const q = this.settings.quality; return QUALITY[q] ? q : this.touch ? 'low' : 'balanced'; }
+  resolveQuality() { const q = this.settings.quality; return QUALITY[q] ? q : this.rich ? 'balanced' : 'low'; } // a strong card starts on the fuller picture; everything else begins light, and _govern steps up when pictures come quickly
   emit() { if (this._emitQueued) return; this._emitQueued = true; queueMicrotask(() => { this._emitQueued = false; for (const f of this.listeners) f(); }); }
   subscribe(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   set(patch) { if ('panel' in patch && patch.panel !== this.ui.panel) this.keys.clear(); Object.assign(this.ui, patch); this.emit(); }
@@ -808,16 +808,23 @@ export class Game {
   /** the size the stage took since the last picture. → was there a new one? */
   _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
   /** on a quick card a big screen starts sharp: more points, and _govern takes them back when pictures come late */
-  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? 2.6 : 1; }
+  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? 3.07 : 1; }
+  // a change of picture by the game itself
+  _look(name) { const R = this.renderer; R.pixelScale = 1; R.setQuality(name); this._initPetals(); this.ft = 16.7; this.slowT = 0; this.ui.quality = R.qualityName; if (this.life) this.life.extras(this._extras()); this.emit(); }
   _govern(dt) {
     if (this.settings.quality !== 'auto') return;
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05;
     const extra = this.renderer.pixelScale > 1; // the points a quick card got on top: gone at once unless it stays at 60 pictures a second
     if (this.ft > (extra ? 18.5 : 24)) this.slowT += dt; else this.slowT = Math.max(0, this.slowT - dt);
+    if (!this.touch && !this.rich && !this.climbed && this.renderer.qualityName === 'low') { // four quick seconds in a row: try the fuller picture, once
+      this.quickT = this.ft < 17.6 ? (this.quickT || 0) + dt : 0;
+      if (this.quickT > 4) { this.climbed = true; const R = this.renderer; R.prepare('balanced', () => !this.running).then((ok) => { if (ok && this.running && this.settings.quality === 'auto' && R.qualityName === 'low') this._look('balanced'); }); }
+    }
     if (this.slowT > 2.5) {
       this.slowT = 0;
       const R = this.renderer;
-      if ((R.pixelScale || 1) > 0.65) { R.pixelScale = (R.pixelScale || 1) * (extra ? 0.62 : 0.8); R.resize(R.size[0], R.size[1], true); }
+      if (this.climbed && R.qualityName === 'balanced') this._look('low'); // it was too much: back, and stay
+      else if ((R.pixelScale || 1) > 0.65) { R.pixelScale = (R.pixelScale || 1) * (extra ? 0.62 : 0.8); R.resize(R.size[0], R.size[1], true); }
       else if (R.qualityName === 'high') { R.pixelScale = 1; R.setQuality('balanced'); } // a cheaper look first, at full sharpness; blur is the last resort
       else if (R.qualityName === 'balanced') { R.pixelScale = 1; R.setQuality('low'); this._initPetals(); }
       this.ui.quality = R.qualityName; this.emit();
