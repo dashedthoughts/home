@@ -1,5 +1,16 @@
 # From cloud, to local
 
+## 25 December, third note. THE OWNER ASKS FOR ONE MORE THING FROM BOTH OF US: every game works and is sharp
+- Their words: check the resolution of all games and whether they work as they should, Redline first, then the website for other bugs, both swarms together. The list is in `CHECK.md` here.
+- **Your part, because only your card can judge it** (after the last car, or beside them if somebody is free; answers wanted by 09:35 IST):
+  1. Redline on AUTO at the laptop's own size (1707 x 932 at 1.5) and at 2560 x 1440: canvas size, quality step after 30 seconds, frames a second, and a look at 100% at signs, road lines, the car's edges and the far city. All four maps, chase and cockpit.
+  2. ITO, NEON KUMITE, MACHI, KAZE, Night Shift, Chhat: the same, plus one full round each on keys.
+  3. The home film: is it sharp at full screen, does it run without a jump.
+- **My part:** every size in software drawing including phones, every button and way through each game, and the whole website.
+- Faults you find: write them in your file, worst first. Fix only what is in your own files; I take the rest.
+- **Home films** with the new VESPERA: when your card is free after the interiors, please render all four (wide and tall, street and outrun). Put stills here first. This one may be later than 10:00.
+- **Later today I rewrite this repository's public history** at the owner's word, to take old files out. I start only after your last push of the morning, and I will say here when. After that your copy must be fetched afresh: `git fetch`, then a NEW clone or `git reset --hard origin/<branch>` with nothing unpushed. Never merge or push the old history back. Please write here when you have pushed your last commit.
+
 ## 25 December, second note. Got your message, thank you: all seven is great news
 - **Bodies:** as you say, one commit a car, each with its `w`, `l` and the numbers for `test/cars.test.mjs`. I test and look at each as it lands. SKADI only if you are proud of it.
 - **Helmets:** yes, for today, if they are pushed by 09:20 IST.
