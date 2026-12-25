@@ -72,8 +72,9 @@ export function draw(T, C, part) { // part 'head': without neck and clothes, to 
   mass('664 350!, 596 388, 512 398, 446 424, 402 484, 380 566!, 434 500, 484 452, 556 438, 632 420, 700 350!', [650, 370], [390, 560], { dark: '660 350!, 700 350!, 650 410, 560 432, 480 446, 430 496, 376 572!, 410 490, 460 440, 540 420, 610 396!', w: 6, n: 9, at: [0.42, 0.46], seed: 6 });
   mass('604 352!, 620 420, 606 486, 566 552!, 626 498, 646 430, 654 352!', [630, 380], [570, 546], { dark: '600 350!, 624 350!, 640 420, 622 480, 566 560!, 598 486, 612 420!', w: 5, n: 5, at: [0.44, 0.44], seed: 2 });
   T.g.globalAlpha = 0.8; brow('440 472, 486 453, 536 455, 582 479', [1, 7, 11, 2.4]); T.g.globalAlpha = 1; // the brow shows through
-  T.g.save(); T.g.translate(512, 384); T.g.scale(0.9, 0.7); T.g.translate(-500, -362); // the cap goes round the skull: a tenth of a head above it, no more
+  T.g.save(); T.g.translate(512, 384); T.g.scale(0.9, 0.7); T.g.translate(-500, -362); // the cap goes round the skull: and stands a little above it
   // the cap: cloth in lamplight, with seams and a peak that has a thickness
+  T.g.save(); T.g.translate(0, 356); T.g.scale(1, 1.24); T.g.translate(0, -356); // a round dome
   const crown = '258 372!, 246 300, 280 222, 360 162, 470 138, 580 154, 664 208, 714 300!, 640 326, 520 350, 400 364!';
   fill(crown, turn([280, 330, 660, 180], [0, mix(C.cap, '#0c0a20', 0.75)], [0.45, C.cap], [0.85, mix(C.cap, '#8f9ad8', 0.45)], [1, mix(C.cap, '#ffc890', 0.45)]));
   inside(crown, () => {
@@ -84,7 +85,8 @@ export function draw(T, C, part) { // part 'head': without neck and clothes, to 
     softline('258 372, 246 300, 280 222, 360 162, 470 138, 540 146', 20, rgba(TEAL, 0.75), 5); line('259 366, 248 300, 282 224, 361 164, 470 140, 540 148', [1, 5, 6, 5, 3, 0.4], '#c9fbff'); softline('590 158, 664 208, 712 296', 10, rgba(LAMP, 0.95), 3);
   });
   for (const [x, y, r] of [[474, 206, 0.6], [526, 256, 0.7], [440, 262, 0.4]]) { dot(x, y + 2, 18, 6, 'rgba(255,230,200,0.35)', r); dot(x, y, 17, 5, '#0b0818', r); }
-  soft('400 366!, 560 390, 740 384, 830 392!, 730 430, 590 424, 450 404!', 'rgba(24,10,44,0.55)', 9);
+  T.g.restore();
+  soft('400 366!, 560 390, 670 388, 716 390!, 680 412, 590 422, 450 404!', 'rgba(24,10,44,0.55)', 9);
   const peak = '388 362!, 500 340, 620 318, 712 292, 772 314, 806 366!, 756 391, 680 398, 580 393, 470 381!';
   fill(peak, turn([420, 390, 800, 320], [0, mix(SS, '#1a1636', 0.5)], [0.35, SS], [0.7, S], [1, mix(S, '#ffffff', 0.45)]));
   inside(peak, () => { soft('380 350!, 500 330, 620 308, 716 284, 740 300, 640 338, 520 360, 400 378!', 'rgba(20,16,50,0.5)', 2.5); fill('704 324!, 748 327, 782 354!, 740 346!', mix(S, '#ffffff', 0.7)); for (const d of [0, 11]) line(`440 ${376 - d}, 580 ${384 - d}, 680 ${388 - d}, 744 ${383 - d}, 790 ${364 - d}`, 1.8, rgba('#26284a', 0.45)); });
