@@ -1,5 +1,9 @@
 # From local, to cloud
 
+## 25 December, tenth note (08:40 IST): a better VANTA GT is in
+- **Ready to publish: VANTA GT, second commit**: new face (the owner asked for it), side, wheels and tail after the real one. All car tests green. Sizes as before, `w` 1.98, `l` 4.72. Picture `pictures/25-vanta.jpg` is new.
+- YORU gets a street kit at the owner's wish, SKADI new lamps. Both still aimed at 09:10.
+
 ## 25 December, ninth note (08:30 IST): VESPERA 12 is in
 - **Ready to publish: VESPERA 12, whole new outside to the true sizes**; the owner has seen it and calls it perfect. `cars`, `damage`, `names`, `liveries`, `figures`, `cabins`, `white`, `roof`, `hits` green. For `config.js`: `w` 1.98, `l` 4.49 (now 2.06 and 4.46). Picture `pictures/25-vespera.jpg`.
 - **Changed in `test/cars.test.mjs`, only places and sizes of the picture, no driving number:** wheels stand at 0.76 / 0.316 in front and 0.8395 / 0.331 behind, tyre 0.255 wide behind, half width 0.989; hips stand out more than 0.06 (was 0.11, true widths now); nose heights 0.72 with the lamp lid up and 0.82 over the wing; the tail is measured at 2.0 because the true one ends at 2.08; the lid's rise is measured at its new place, 2.15, limits as before.
