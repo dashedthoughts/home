@@ -5,7 +5,7 @@ from cloth4 import ramp, nrm
 from paint4 import Paint, words, drawn
 from build import Piece, Sheet
 MX, MN, AB = np.maximum, np.minimum, np.abs
-SAND, SAND2, TRIM, PIPE, RUST, OX, SHIRT, VEST, PLATE, TROU, LEATHER, STRAP, CHROME, GUN, BRASS, AMBER = '#b58850', '#8c6338', '#3b281c', '#59391f', '#7c3a24', '#7d1f29', '#e4ddcf', '#262932', '#4a515e', '#45444c', '#38291f', '#4a3021', '#ccd1d8', '#4b515c', '#c39a56', '#ff9a20'
+SAND, SAND2, YOKE, TRIM, PIPE, RUST, OX, SHIRT, VEST, PLATE, TROU, LEATHER, STRAP, CHROME, GUN, BRASS, AMBER = '#b58850', '#8c6338', '#a87c48', '#3b281c', '#59391f', '#7c3a24', '#7d1f29', '#e4ddcf', '#262932', '#4a515e', '#45444c', '#38291f', '#4a3021', '#ccd1d8', '#4b515c', '#c39a56', '#ff9a20'
 
 # ---------------------------------------------------------------- helpers
 def mesh(P, T): return C.Mesh(P, T, np.zeros((len(P), 4), int), np.tile([1., 0, 0, 0], (len(P), 1)))
@@ -37,6 +37,22 @@ class Front:
     def lay(s, pts, sd, lift, thick=.8, bev=.35, step=.5, edge=4, soft=3.):
         from scipy.ndimage import gaussian_filter, distance_transform_edt
         p = np.asarray(pts, float); xs, ys = np.arange(p[:, 0].min() - 1, p[:, 0].max() + 1.01, step), np.arange(p[:, 1].min() - 1, p[:, 1].max() + 1.01, step); Z = np.array([[s.z(x * sd, y) for x in xs] for y in ys]); no = np.isnan(Z); i = distance_transform_edt(no, return_distances=False, return_indices=True); Z = gaussian_filter(Z[tuple(i)], soft); X_, Y_ = np.meshgrid(xs, ys); x, y = X_.ravel(), Y_.ravel(); n, k = len(ys), len(xs); i = np.arange(n * k).reshape(n, k); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 4); T = np.concatenate([q[:, [0, 1, 2]], q[:, [1, 3, 2]]]); m = mesh(np.stack([x * sd, y, Z.ravel() + lift(x, y)], 1), T if sd > 0 else T[:, ::-1]); m = C.cut(m, poly(x, y, pts), None); return C.rim(C.smoothedge(m, edge), thick, bev, .7)
+def dense(m): O = np.zeros((len(m.P), 29)); np.add.at(O, (np.arange(len(m.P))[:, None], m.K), m.W); return O
+def heavy(m, O): m.K = np.argsort(-O, 1)[:, :4]; m.W = np.take_along_axis(O, m.K, 1); m.W = m.W / np.maximum(m.W.sum(1, keepdims=True), 1e-9); return m
+def along(B, m, A, O=None, lo=(-9., -8.)): # hangs a thing on the left arm by its place along it: wide soft bends at elbow and wrist. O: what it hung on before, kept above lo
+    t = A.of(m.P)[0]; b = B.bone; W = np.zeros((len(t), 29)); fa = ramp(1.02, 1.30, t); ua = 1 - ramp(.70, .98, t); tw = .6 * ramp(1.62, 1.86, t); W[:, b['uaL']] = ua; W[:, b['elL']] = MX(1 - ua - fa, 0); W[:, b['faL']] = fa * (1 - tw); W[:, b['twL']] = fa * tw; k = ramp(*lo, t)[:, None]; return heavy(m, W if O is None else O * (1 - k) + W * k)
+def seated(B, m, A): # the coat's own way of hanging: the cut off right shoulder stays with the trunk, the neck opening too, the hem rides with the belt, the left sleeve bends softly
+    b = B.bone; O = dense(m); a = B.at(m); r = m.P[:, 0] < 0
+    for n in ('uaR', 'elR', 'faR', 'twR', 'haR'): q = O[:, b[n]] * r; O[:, b['shR']] += q * .35; O[:, b['C']] += q * .65; O[:, b[n]] -= q
+    for n in ('N', 'H'): O[:, b['C']] += O[:, b[n]]; O[:, b[n]] = 0
+    k = ramp(.56, .45, a['up']) * (a['aw'] < .4); O *= 1 - k[:, None]; O[:, b['B']] += k; heavy(m, O); return along(B, m, A, O, (.35, .6)) if (m.P[:, 0] > 40).any() else m
+def bindto(B, m, src, one=False): # hangs a thing on what it lies on; one: stiff, all of it moves alike
+    if not one: m.K, m.W = B.skin(m.P, 4, src); return m
+    k, w = B.skin(m.P.mean(0)[None], 4, src); m.K, m.W = np.repeat(k, len(m.P), 0), np.repeat(w, len(m.P), 0); return m
+class Round:
+    """how far out things lie, seen from an upright line: r(angle in radians from the front, height)"""
+    def __init__(s, c, *ms): from mathutils.bvhtree import BVHTree; m = C.join(*ms); s.c = c; s.t = BVHTree.FromPolygons(m.P.tolist(), m.T.tolist())
+    def r(s, q, y, least=0.): d = np.array([np.sin(q), 0, np.cos(q)]); h = s.t.ray_cast(tuple(s.c + d * 60 + [0, y, 0]), tuple(-d), 60); return least if h[0] is None else max(60 - h[3], least)
 def edging(m, thick, bev, under, seen): # a rounded edge only where it can be seen (long hidden strips would eat the atlas)
     r = C.rim(m, thick, bev, under); k = np.ones(len(r.T), bool); c = r.P[r.T[len(m.T):]].mean(1); k[len(m.T):] = seen(c); return r.take(k)
 def frame(n): n = nrm(n); x = nrm(np.cross([0, 1, 0], n)); return [x, np.cross(n, x), n]
@@ -68,28 +84,31 @@ def make(B):
         q = rbox(la * .125, (leg - 1.0) * 46, 5.2, 8.6, 1.6); q = np.where(on & (AB(la) < 90), q, 9); m = p.raise_(q, .3, .25); p.lay(m, '#313036', .62); p.stitch(np.where(q < .5, q + .5, 9), la * .125 + y, 0, '#74727c')
         for c in (.93, 1.07): p.groove(np.where(q < -.6, (leg - c) * 46, 9), .22, .25)
         fx = np.where(~on & (a['z'] > 0) & (a['up'] > -.06), a['x'] - .4, 9); p.seam(fx, .16, .14, .3); po = np.where(a['z'] > 0, (AB(a['x']) - 12 + .55 * (y - Py - 4)), 9); po = np.where(AB(y - Py - 5) < 9, po, 9); p.seam(po, .16, .14, .3); p.stitch(po + .5, y, 0, '#66646e')
-        p.stitch(np.where(on, (leg - 1.585) * 45, 9), la * .14, 0, '#74727c'); return p.vary(.06, 9).grime(.2)
+        p.stitch(np.where(on, (leg - 1.585) * 45, 9), la * .14, 0, '#74727c'); return p.vary(.05, 12).grime(.12)
     add('trousers', th, trousers, tris=3400, density=.75)
     # ---- shirt, collar and tie
-    s = C.shell(B, B.suit, lambda a: MX(MX(AB(a['x']) - 11, (.62 - a['up']) * 50), MX(a['y'] - Ny - 6.5 + .1 * a['z'], np.where((a['z'] < -2) & (a['y'] < Ny - 1), 9, -9))), .35, 0, even=10)
-    def shirt(T): p = Paint(T, SHIRT, .7); p.weave('plain', .6, .3); x = T.P[:, 0]; p.seam(AB(x) - 1.6, .15, .15, .25); return p.vary(.05, 6)
-    add('shirt', s, shirt, tris=220, density=.6)
-    f = s.P[(AB(s.P[:, 0]) < 1.2) & (s.P[:, 2] > 0)]; o = np.argsort(f[:, 1]); zf = lambda y: np.interp(y, f[o, 1], f[o, 2])
-    n0 = s.P[(s.P[:, 1] > Ny + 3)]; c0 = np.array([0, 0, (n0[:, 2].max() + n0[:, 2].min()) / 2]); rx, rz = n0[:, 0].max() + .5, (n0[:, 2].max() - n0[:, 2].min()) / 2 + .5
-    ringc = []; q0 = 5
-    for q in np.radians(np.linspace(q0, 360 - q0, 44)):
-        fr = ramp(.25, .95, np.cos(q)); d = np.array([np.sin(q), 0, np.cos(q)]); top = 5.8 - 1.7 * fr; fall = 3.3 + 2.6 * ramp(.25, .99, np.cos(q)); prof = [(.0, 1.2, 0), (.1, top * .6, 0), (.25, top - .4, 0), (.6, top, 0), (1.0, top - .5, .1), (1.4 + .5 * fr, top - fall * .5, .5), (1.7 + 1.0 * fr, top - fall, 1), (1.5 + 1.0 * fr, top - fall - .1, 1), (1.1 + .4 * fr, top - fall * .55, .5)]; e = np.sign(np.sin(q)) * .30 * fr ** 2 # the points spread
-        ringc.append([c0 + np.array([np.sin(q + e * g), 0, np.cos(q + e * g)]) * [rx + o, 0, rz + o] + [0, Ny + y - .6 * np.cos(q), 0] for o, y, g in prof])
-    k = C.loft(ringc, closed=False, caps=False); k = C.mod(k, None, ('SUBSURF', dict(levels=1, render_levels=1))); neckish(B, k, Ny)
-    def collar(T): p = Paint(T, SHIRT, .66); p.weave('plain', .6, .3); return p.vary(.04, 6)
-    add('collar', k, collar, tris=560, two=True, density=1.2)
-    ys = np.r_[np.linspace(Ny + 1.2, Ny - 22, 16)]; w = np.interp(ys, [Ny - 22, Ny - 2, Ny + 1.2], [2.35, 1.35, 1.1]); rg = [[[x * wi, y, zf(y) + .95 + h + 1.0 * ramp(Ny - 6, Ny + 1, y)] for x, h in ((-1, .1), (-.55, .42), (0, .5), (.55, .42), (1, .1), (.6, -.3), (-.6, -.3))] for y, wi in zip(ys, w)]
-    kz = zf(Ny + 1) + 2.0; tie = C.join(C.loft(rg), C.loft([[[np.sin(a) * r, Ny + y, kz + np.cos(a) * r * .55] for a in np.arange(12) / 12 * 2 * np.pi] for y, r in ((-1.9, 1.15), (-1.6, 1.5), (0, 1.95), (1.4, 2.25), (2.1, 1.9))])); B.rebind(tie)
-    def necktie(T): p = Paint(T, OX, .46); p.weave('twill', .6, .35); x, y = T.P[:, 0], T.P[:, 1]; q = ((x + y) / 4.6) % 1; p.lay(ramp(.1, .06, AB(q - .5)) * (y < Ny - 2.4), '#97434a', .4); return p.vary(.06, 4)
-    add('tie', tie, necktie, tris=240, density=1.5, hi=fine(tie, 2))
+    n0 = B.suit.P[(AB(B.suit.P[:, 0]) < 11) & (B.suit.P[:, 1] > Ny + 3) & (B.suit.P[:, 1] < Ny + 6.5)]; c0 = np.array([0, 0, (n0[:, 2].max() + n0[:, 2].min()) / 2]); rx, rz = n0[:, 0].max() + .85, (n0[:, 2].max() - n0[:, 2].min()) / 2 + .85
+    slit = lambda y: 3.0 * ramp(Ny - 7.6, Ny + .5, y) + .25 # the open top button
+    th_ = C.shell(B, B.fine, lambda a: MX(MX(AB(a['x']) - 9, Ny - 9.5 - a['y']), MX(a['y'] - Ny - 1.6, np.where((a['z'] < -1) | (a['aw'] > .3), 9, -9))), -.06, 0, even=0)
+    def throat(T):
+        p = Paint(T, '#bd8762', .5)
+        try: import faces; k = faces.skin('ganji', T.P, T.N); p.col[:] = k['colour']; p.rough[:] = k['rough']; p.h += np.asarray(k['height']) * .02
+        except Exception as e: print('skin:', repr(e))
+        return p.shade(-.12 * ramp(Ny - 3, Ny - 8, T.P[:, 1]))
+    add('throat', th_, throat, 'skin', tris=260, density=1.2)
+    s = C.shell(B, B.suit, lambda a: MX(MX(MX(AB(a['x']) - 11, (.62 - a['up']) * 50), np.where(a['z'] > 0, slit(a['y']) - AB(a['x']), -9)), MX(a['y'] - Ny - 1.2 + .1 * a['z'], np.where((a['z'] < -2) & (a['y'] < Ny - 1), 9, -9))), .35, .35, .15, even=10)
+    def shirt(T): p = Paint(T, SHIRT, .7); p.weave('plain', .6, .3); x = T.P[:, 0]; p.seam(np.where(T.P[:, 1] < Ny - 7, x + 1.7, 9), .15, .15, .25); return p.vary(.05, 6)
+    add('shirt', s, shirt, tris=300, density=.7)
+    f = s.P[(AB(s.P[:, 0]) < 4) & (s.P[:, 2] > 0)]; ky = Ny - 7.0; yb = np.arange(Ny - 26, Ny - 3, 1.); zb = np.array([f[AB(f[:, 1] - y) < 1.2][:, 2].max() for y in yb]); zf = lambda y: np.interp(y, yb, zb)
+    ys = np.r_[np.linspace(ky - .6, Ny - 24, 16)]; w = np.interp(ys, [Ny - 24, ky - 2, ky - .6], [2.35, 1.3, 1.05]); rg = [[[x * wi, y, zf(y) + .95 + h + .5 * ramp(ky - 5, ky, y)] for x, h in ((-1, .1), (-.55, .42), (0, .5), (.55, .42), (1, .1), (.6, -.3), (-.6, -.3))] for y, wi in zip(ys, w)]
+    kz = zf(ky) + 1.1; knot = C.loft([[[np.sin(a) * r, ky + y, kz + np.cos(a) * r * .55] for a in np.arange(12) / 12 * 2 * np.pi] for y, r in ((-1.6, 1.0), (-1.3, 1.35), (0, 1.75), (1.3, 2.05), (1.9, 1.7))])
+    ends = [C.loft([[[sd * x + u * .25 * sd, y + u * wd, zf(y) + z + v] for u, v in ((-1, 0), (-.5, .22), (.5, .22), (1, 0), (.5, -.15), (-.5, -.15))] for x, y, z, wd in ((.6, ky + .9, .9, .75), (2.0, ky + 2.3, .75, .8), (3.6, ky + 4.4, .5, .8), (5.2, ky + 6.4, .1, .8))]) for sd in (1, -1)]
+    tie = C.join(C.loft(rg), knot, *ends); B.rebind(tie)
+    def necktie(T): p = Paint(T, OX, .46); p.weave('twill', .6, .35); x, y = T.P[:, 0], T.P[:, 1]; q = ((x + y) / 4.6) % 1; p.lay(ramp(.1, .06, AB(q - .5)) * (y < ky - 1.4), '#97434a', .4); return p.vary(.06, 4)
+    add('tie', tie, necktie, tris=330, density=1.4, hi=fine(tie, 2))
     # ---- the vest: a dark waistcoat with armour in segments
     vee = lambda up: 1.0 + 26 * MX(up - .76, 0)
-    v = C.shell(B, B.suit, lambda a: MX(MX(MX(vee(a['up']) - AB(a['x']), AB(a['ang']) - 100), MX((a['up'] - 1.0) * 50, (.34 - a['up']) * 50)), np.where(a['aw'] > .3, 9, -9)), 1.0, .6, .25, even=20)
+    v = C.shell(B, B.suit, lambda a: MX(MX(MX(vee(a['up']) - AB(a['x']), AB(a['ang']) - 100), MX((a['up'] - 1.0) * 50, (.34 - a['up']) * 50)), MX(np.where(a['aw'] > .3, 9, -9), AB(a['x']) - 13.8)), 1.0, .6, .25, even=20)
     def vest(T): a = T.a; p = Paint(T, VEST, .6); p.weave('carbon', .7, .8); e = AB(a['x']) - vee(a['up']); p.lay(ramp(1.3, 1.1, e), '#7a5433', .5); p.stitch(e - .95, a['y'], 0, '#b98a50'); p.seam(np.where(a['up'] < .76, a['x'], 9), .22, .25); return p.vary(.1, 5)
     add('vest', v, vest, tris=420, density=.6)
     X = lambda a: AB(a['x']); Y = lambda a: (a['up'] - .5) * 55; bad = lambda a: np.where((a['aw'] > .3) | (a['z'] < 0), 9, -9); vs = B.suit; pl = []
@@ -106,7 +125,7 @@ def make(B):
     j = C.cut(B.suit, cf, B); j = C.smoothedge(j, 12); a = B.at(j); j.P = C.laplace(j, j.P, 36, pin=C.isedge(j)); arm = a['arm']
     pad = np.exp(-((arm - .05) / .28) ** 2) * (a['aw'] > .02) * ramp(-.1, .5, j.N[:, 1]); j.P += j.N * (1.7 + 2.6 * pad + 1.0 * ramp(.5, 1.0, arm) - .9 * ramp(.5, .38, a['up']) * (a['aw'] < .5))[:, None]
     e = C.isedge(j); hold = MX(MX(ramp(.9, .97, a['up']) * (a['aw'] < .6), e * 1.), MX(ramp(1.66, 1.76, arm), .6 * pad)); hold = MX(MX(hold, ramp(.42, .37, a['up']) * (a['aw'] < .5) * .9), (a['z'] > 0) * (a['aw'] < .5) * ramp(4., 1., X(a) - front(a))); hold = MX(hold, (a['side'] < 0) * ramp(-3, -.5, hole(a['P'], .06)))
-    j = C.drape(B, j, hold, frames=28, shrink=-.085, stiff=8); j.P = C.laplace(j, j.P, 2); [C.outside(j, m, .5) for m in (v, pl, t)]; B.rebind(j, 4)
+    j = C.drape(B, j, hold, frames=28, shrink=-.085, stiff=8); j.P = C.laplace(j, j.P, 2); [C.outside(j, m, .5) for m in (v, pl, t)]; B.rebind(j, 4); seated(B, j, A)
     def coat(T):
         a = T.a; p = wool(T); arm, aa, up, ang, y = a['arm'], a['arma'], a['up'], a['ang'], a['y']; on = a['aw'] > .5; ta, ra, rr = A.of(T.P); arm, aa = np.where(on, ta, arm), np.where(on, ra, aa)
         e = np.where(on | (a['z'] < 0), 9, X(a) - front(a)); p.stitch(np.where(e < 3, e - 1.2, 9), y, 0, '#e0b880')
@@ -116,60 +135,82 @@ def make(B):
         b = np.where(~on & (a['z'] < 0), a['x'], 9); p.seam(b, .22, .25); p.stitch(b, y, .55, '#d8ae74')
         for sd in (1, -1): d = np.where(~on & (a['z'] < 0), a['x'] - sd * (9.5 + .08 * (y - Ny + 20)), 9); p.seam(d, .2, .2); p.stitch(d, y, .5, '#d8ae74')
         return p.vary(.06, 9)
-    add('coat', j, coat, tris=3900, two=True, density=1.1)
     def bound(side, r): # leather round an opening of the coat
         q = j.P[max((l for l in C.loops(j) if side(j.P[l].mean(0))), key=len)]
         for _ in range(40): q = q * .5 + (np.roll(q, 1, 0) + np.roll(q, -1, 0)) * .25
         q = np.r_[q, q[:1]]; per = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; return C.tube(np.stack([np.interp(np.linspace(0, per[-1], 45), per, q[:, i]) for i in range(3)], 1), r, 8, caps=False)
-    bd = B.rebind(C.join(bound(lambda c: c[0] < -14, .95), bound(lambda c: c[0] > 40, .6))); add('binding', bd, lambda T: leather(T, TRIM).wear('#8a6242', .2), 'leather', tris=640)
+    bd = bindto(B, C.join(bound(lambda c: c[0] < -14, .95), bound(lambda c: c[0] > 40, .6)), j); add('binding', bd, lambda T: leather(T, TRIM).wear('#8a6242', .2), 'leather', tris=640)
     js = j.copy(); js.P = C.laplace(j, j.P, 14, pin=C.isedge(j))
-    y0, y1 = Py + 18.2, Py + 24.9 # the belt
-    def over(f, off, on, thick, bev, even=6, edge=10, bind=3): # a layer sewn on top, clear of what it lies on
-        m = C.smoothedge(C.cut(js, f, B), edge); m.P = m.P + m.N * off; C.outside(m, on, off * .7); m.P = C.laplace(m, m.P, even, pin=C.isedge(m)); C.outside(m, on, off * .6, 1); B.rebind(m, bind); return m, edging(m, thick, bev, .8, lambda c: (c[:, 1] < Ny - 1.5) | (AB(c[:, 0]) > 13))
-    g = C.shell(B, B.suit, lambda a: MX(MX(hole(a['P'], .07), -9 - hole(a['P'], .07)), a['x']), .9, 0, even=10); add('gusset', g, lambda T: Paint(T, VEST, .7), tris=180, two=True, density=.3) # closes the coat where the arm goes in
+    y0, y1 = Py + 16.2, Py + 24.2 # the belt: the tails begin at Py + 17.6, behind it
+    def over(f, off, on, thick, bev, even=6, edge=10): # a layer sewn on top, clear of what it lies on
+        m = C.smoothedge(C.cut(js, f, B), edge); m.P = m.P + m.N * off; C.outside(m, on, off * .7); m.P = C.laplace(m, m.P, even, pin=C.isedge(m)); C.outside(m, on, off * .6, 1); return m, edging(m, thick, bev, .8, lambda c: (c[:, 1] < Ny - 1.5) | (AB(c[:, 0]) > 13))
+    # a ribbed rubber sleeve closes the armhole: one end sewn into the coat, the other on the arm, every ring between them hangs on both, so it can stretch but never open
+    q = bd.P[bd.P[:, 0] < -14]; lt, la, lr = A.of(q); lo = np.zeros((36, 3)); aa_ = np.arange(36) * 10.
+    for i, an in enumerate(aa_): w = np.exp(-((((la - an + 180) % 360) - 180) / 9) ** 2); w /= w.sum(); lo[i] = w @ (q * [-1, 1, 1])
+    lo = lo - A.d * .9; axl = A.A + ((lo - A.A) @ A.d)[:, None] * A.d; lo = axl + (lo - axl) * .97; Lk = dense(bindto(B, mesh(lo * [-1, 1, 1], [[0, 1, 2]]), j))
+    def bellows(ribs, per, amp):
+        n = ribs * per + 1; P, O = [], []
+        for i in range(n): u = i / (n - 1); en = A.at(np.full(36, .315), aa_, np.full(36, 8.5)); c = lo * (1 - u) + en * u; ax = A.A + ((c - A.A) @ A.d)[:, None] * A.d; out = nrm(c - ax); c = c + out * (.9 * np.sin(np.pi * u) + amp * (.5 - .5 * np.cos(2 * np.pi * u * ribs)) * ramp(0, .06, u) * ramp(1, .94, u))[:, None]; P.append(c * [-1, 1, 1]); w = np.zeros((36, 29)); w[:, B.bone['uaR']] = 1; O.append(Lk * (1 - u) + w * u)
+        m = C.loft(P, caps=False); c0_ = (lo.mean(0) * [-1, 1, 1] + A.at(.3, 0, 0) * [-1, 1, 1]) / 2; m.T = m.T if ((m.P[m.T].mean(1) - c0_) * np.cross(m.P[m.T[:, 1]] - m.P[m.T[:, 0]], m.P[m.T[:, 2]] - m.P[m.T[:, 0]])).sum() > 0 else m.T[:, ::-1]; return heavy(m, np.concatenate(O))
+    def rubber(T): p = Paint(T, '#2a2c33', .62); return p.vary(.08, 4).grime(.25)
+    add('bellows', bellows(6, 2, .85), rubber, 'leather', tris=900, keep=True, hi=bellows(6, 8, .85), density=.8)
     # storm yoke, wide lapels, collar, epaulettes
-    def yf(a): back = a['z'] < 0; edge = np.where(back, Ny - 17.5 + 5.5 * ramp(0, 15, X(a)) - a['y'], Ny - 13 - .12 * X(a) - a['y']); return MX(MX(edge, np.where(back, -9, front(a) + 3.2 - X(a))), MX(np.where(a['side'] < 0, hole(a['P'], -.01), hole(a['P'], .24)), a['y'] - Ny - 1.0 + .25 * a['z']))
+    def yf(a): back = a['z'] < 0; edge = np.where(back, Ny - 17.5 + 5.5 * ramp(0, 15, X(a)) - a['y'], np.where(a['side'] < 0, Ny - 4.5 - a['y'], Ny - 13 - .12 * X(a) - a['y'])); return MX(MX(edge, np.where(back, -9, front(a) + 3.2 - X(a))), MX(np.where(a['side'] < 0, hole(a['P'], -.01), hole(a['P'], .24)), a['y'] - Ny - 1.0 + .25 * a['z']))
     ym_, yk = over(yf, .75, j, .8, .3)
     def yoke(T):
-        a = T.a; p = wool(T, SAND2); back = a['z'] < 0; ed = np.where(back, a['y'] - (Ny - 17.5 + 5.5 * ramp(0, 15, X(a))), a['y'] - (Ny - 13 - .12 * X(a))); p.lay(ramp(.75, .6, ed), PIPE, .5); p.stitch(np.where(ed < 2.8, ed - 1.3, 9), a['x'], 0, '#e0b880'); p.stitch(np.where(ed < 2.8, ed - 2.0, 9), a['x'], 0, '#e0b880')
+        a = T.a; p = wool(T, YOKE); back = a['z'] < 0; ed = np.where(back, a['y'] - (Ny - 17.5 + 5.5 * ramp(0, 15, X(a))), np.where(a['side'] < 0, 9, a['y'] - (Ny - 13 - .12 * X(a)))); p.stitch(np.where(ed < 2.8, ed - 1.3, 9), a['x'], 0, '#e0b880'); p.stitch(np.where(ed < 2.8, ed - 2.0, 9), a['x'], 0, '#e0b880')
         def crest(d, k): d.polygon([(x * k, y * k) for x, y in ((128, 12), (232, 48), (222, 160), (128, 246), (34, 160), (24, 48))], outline=255, width=12 * k); d.ellipse([92 * k, 66 * k, 164 * k, 138 * k], fill=255); d.polygon([(x * k, y * k) for x, y in ((112, 120), (144, 120), (158, 192), (98, 192))], fill=255)
         p.print_(drawn(256, 256, crest), [0, Ny - 8.6, -9], [-1, 0, 0], [0, 1, 0], 9.5, '#f0d9ae', 12, .6, h=.05); return p.vary(.05, 9)
-    add('yoke', yk, yoke, tris=950, density=1.2)
-    fj = Front(js); LP = [(7.8, y1 + .3), (9.6, y1 + 3), (12.6, Ny - 19), (15.8, Ny - 12.6), (18.2, Ny - 8.2), (13.0, Ny - 6.2), (10.2, Ny - 1.2), (6.8, Ny - 1.4), (7.6, Ny - 10), (7.7, Ny - 20)]
-    lp = C.join(*[fj.lay(LP, sd, lambda x, y: .9 + .9 * ramp(8, 16, x) - 1.0 * ramp(9, 7.3, x)) for sd in (1, -1)]); B.rebind(lp, 3)
-    def lapel(T): x, y = X(T.a), T.a['y']; p = wool(T, SAND2); e = -poly(x, y, LP); p.lay(ramp(.65, .5, e) * (x > 8.6), PIPE, .5); p.stitch(np.where((e < 2.4) & (x > 9), e - 1.2, 9), x + y, 0, '#e8c48c'); return p.vary(.05, 9)
-    add('lapel', lp, lapel, tris=700, density=1.3)
+    add('yoke', yk, yoke, tris=1000, density=1.2, two=True)
+    jc = C.cut(j, lambda a: -3.2 - yf(a), B); add('coat', jc, coat, tris=3600, two=True, density=1.1) # nothing of the coat deep under the yoke, where it could come through
+    fj = Front(js); LP = [(7.8, y1 + .3), (9.6, y1 + 3), (12.4, Ny - 20), (15.2, Ny - 13.4), (17.0, Ny - 8.6), (12.2, Ny - 7.4), (13.4, Ny - 3.6), (10.6, Ny + .2), (6.8, Ny - 1.4), (7.6, Ny - 10), (7.7, Ny - 20)]
+    lp = C.join(*[fj.lay(LP, sd, lambda x, y: .9 + .9 * ramp(8, 16, x) - 1.0 * ramp(9, 7.3, x)) for sd in (1, -1)]); bindto(B, lp, js)
+    def lapel(T): x, y = X(T.a), T.a['y']; p = wool(T, SAND2); e = -poly(x, y, LP); p.stitch(np.where((e < 2.4) & (x > 9), e - 1.1, 9), x + y, 0, '#d8b27a'); return p.vary(.05, 9)
+    add('lapel', lp, lapel, tris=900, density=1.3)
     rr = []
     for q in np.radians(np.linspace(62, 298, 40)): # stands up behind the neck, folds over the shoulder, ends where the lapels begin
-        g = np.degrees(np.arccos(np.cos(q))); d = np.array([np.sin(q), 0, np.cos(q)]); top, low = np.interp(g, [62, 95, 180], [5.0, 7.6, 8.6]), np.interp(g, [62, 95, 135, 180], [2.4, 4.0, 3.2, 1.2]); out = 3.0 + 1.4 * ramp(62, 120, g); r = np.array([rx + 2.2, 0, rz + 2.2]); rr.append([c0 + d * (r + [o, 0, o]) + [0, Ny + y, 0] for o, y in ((.0, -1.5), (.1, top * .5), (.5, top - .5), (1.1, top), (1.8, top - .4), (2.0 + out * .3, (top + low) / 2), (1.6 + out, low), (1.4 + out, low - .3), (1.5 + out * .3, (top + low) / 2 - .4))])
-    k = C.loft(rr, closed=False, caps=False); k = C.mod(k, None, ('SUBSURF', dict(levels=1, render_levels=1))); e = C.isedge(k); C.outside(k, js, .6); k.P = C.laplace(k, k.P, 3, pin=e); neckish(B, k, Ny - 3)
+        g = np.degrees(np.arccos(np.cos(q))); d = np.array([np.sin(q), 0, np.cos(q)]); top, low = np.interp(g, [62, 95, 180], [5.0, 7.6, 8.6]), np.interp(g, [62, 95, 135, 180], [.6, 2.6, 2.2, .4]); out = 3.0 + 1.4 * ramp(62, 120, g); r = np.array([rx + 2.2, 0, rz + 2.2]); rr.append([c0 + d * (r + [o, 0, o]) + [0, Ny + y, 0] for o, y in ((.0, -1.5), (.1, top * .5), (.5, top - .5), (1.1, top), (1.8, top - .4), (2.0 + out * .3, (top + low) / 2), (1.6 + out, low), (1.4 + out, low - .3), (1.5 + out * .3, (top + low) / 2 - .4))])
+    k = C.loft(rr, closed=False, caps=False); k = C.mod(k, None, ('SUBSURF', dict(levels=1, render_levels=1))); e = C.isedge(k); C.outside(k, ym_, .55); k.P = C.laplace(k, k.P, 3, pin=e); C.outside(k, ym_, .35, 1); neckish(B, k, Ny + 1.5); ck = k
     def bigcollar(T): p = wool(T, SAND2); return p.vary(.05, 9)
-    add('coatcollar', k, bigcollar, tris=520, two=True, density=1.2)
+    add('coatcollar', k, bigcollar, tris=560, two=True, density=1.2)
+    # the shirt collar: soft, open, its points lying out over the lapels
+    un = Round(c0 * [1, 0, 1], s, v, lp, js, ym_); sk = Round(c0 * [1, 0, 1], B.suit); rs_ = []
+    for u in np.linspace(-1, 1, 49):
+        g = 180 - AB(u) * 154; sg = np.sign(u) or 1.; q = np.radians(g) * sg; fr = ramp(75, 28, g); yt = Ny + np.interp(g, [26, 45, 70, 110, 180], [-3.4, -.6, 2.6, 4.6, 5.2]); ro = max(sk.r(q, yt), rx * .8) + .7; fall = np.interp(g, [26, 34, 50, 75, 180], [6.6, 6.6, 5.2, 3.0, 2.6]); sp = np.radians(np.interp(g, [26, 34, 50, 75, 180], [11, 9, 4, 0, 0])) * sg; pts = [(q, yt - 2.4, ro - .35), (q, yt - 1.0, ro - .3), (q, yt - .25, ro - .15), (q, yt, ro + .25)]
+        for w in (.12, .35, .6, .82, 1.): y = yt - fall * w; qq = q + sp * w; r = ro + .55 + .55 * np.sin(w * np.pi); r = max(r, un.r(qq, y) + .5) if g < 62 else r; pts.append((qq, y, r))
+        q3 = pts[-1]; pts.append((q3[0], q3[1] + .1, q3[2] - .35)); rs_.append([c0 * [1, 0, 1] + [np.sin(a) * r, y, np.cos(a) * r] for a, y, r in pts])
+    rs_ = np.array(rs_)
+    for _ in range(2): rs_[1:-1] = rs_[1:-1] * .5 + (rs_[2:] + rs_[:-2]) * .25
+    k = C.loft(rs_, closed=False, caps=False); k = C.mod(k, None, ('SUBSURF', dict(levels=1, render_levels=1))); k.T = k.T if (k.N[:, 1] * (k.P[:, 1] > Ny + 4.6)).sum() > 0 else k.T[:, ::-1]; neckish(B, k, Ny + 1.5)
+    def collar(T): p = Paint(T, SHIRT, .66); p.weave('plain', .6, .3); return p.vary(.04, 6)
+    add('collar', k, collar, tris=640, two=True, density=1.2)
     up_ = ym_.copy(); up_.P = np.stack([up_.P[:, 0], -up_.P[:, 2], up_.P[:, 1]], 1); EP = [(11.4, -3.3), (11.0, -1.0), (11.4, 1.3), (19.4, 1.7), (21.8, .8), (22.2, -1.0), (21.8, -2.8), (19.4, -3.7)] # seen from above
-    ep = C.join(*[Front(up_).lay(EP, sd, lambda x, y: .35, .8, .3, .45, 3, 1.5) for sd in (1, -1)]); ep.P = np.stack([ep.P[:, 0], ep.P[:, 2], -ep.P[:, 1]], 1); B.rebind(ep, 3)
+    ep = C.join(*[Front(up_).lay(EP, sd, lambda x, y: .35, .8, .3, .45, 3, 1.5) for sd in (1,)]); ep.P = np.stack([ep.P[:, 0], ep.P[:, 2], -ep.P[:, 1]], 1); bindto(B, ep, ym_)
     def epaul(T): p = wool(T, SAND2); e = -poly(X(T.a), -T.a['z'], EP); p.stitch(np.where(e < 2, e - .8, 9), X(T.a) + T.a['z'], 0, '#e8c48c'); return p.vary(.05, 9)
-    add('epaulette', ep, epaul, tris=330, density=1.3)
+    add('epaulette', ep, epaul, tris=200, density=1.3)
     bt = []
-    for sd in (1, -1): i = np.argmin(np.linalg.norm((ep.P - [sd * 13.4, Ny + 3, 1.0]) * [1, .2, 1], axis=1)); bt.append(C.tube([ep.P[i] + [0, -.4, 0], ep.P[i] + [0, .35, 0], ep.P[i] + [0, .5, 0]], [.85, .85, .5], 10))
-    bt = B.rebind(C.join(*bt)); add('buttons', bt, brass, 'metal', tris=200, keep=True, hi=fine(bt))
+    for sd in (1,): i = np.argmin(np.linalg.norm((ep.P - [sd * 13.4, Ny + 3, 1.0]) * [1, .2, 1], axis=1)); bt.append(C.tube([ep.P[i] + [0, -.4, 0], ep.P[i] + [0, .35, 0], ep.P[i] + [0, .5, 0]], [.85, .85, .5], 10))
+    bt = bindto(B, C.join(*bt), ym_, True); add('buttons', bt, brass, 'metal', tris=200, keep=True, hi=fine(bt))
     # cuff strap with its buckle
     cs = C.shell(B, j, lambda a: MX(AB(a['arm'] - 1.63) * 29 - 1.35, np.where((a['side'] < 0) | (a['aw'] < .5), 9, -9)), .7, .7, .3, even=30, soft=3)
+    bindto(B, cs, j)
     def strap(T): p = leather(T, STRAP); return p.wear('#8a6242', .2).grime(.1)
     add('cuffstrap', cs, strap, 'leather', tris=260)
-    rs = A.of(cs.P); k = AB(rs[1] - 60) < 14; n = A.dir(60.); at = A.at(1.63, 60., rs[2][k].max() + .1); bx = [np.cross(-A.d, n), -A.d, n]; bk = frames(at, bx, 4.0, 4.2, .75); B.rigid(bk, 'twL'); add('cuffbuckle', bk, brass, 'metal', tris=200, hi=fine(bk))
+    rs = A.of(cs.P); k = AB(rs[1] - 60) < 14; n = A.dir(60.); at = A.at(1.63, 60., rs[2][k].max() + .1); bx = [np.cross(-A.d, n), -A.d, n]; bk = bindto(B, frames(at, bx, 4.0, 4.2, .75), j, True); add('cuffbuckle', bk, brass, 'metal', tris=200, hi=fine(bk))
     # ---- belt, buckle, pouches: all above the line where the tails begin
-    o = ringof([j, v, t], y0 + 1, y1 - 1, 72, .35); ym = (y0 + y1) / 2; hh = (y1 - y0) / 2; belt = C.loft([np.stack([c[:, 0], np.full(72, ym + yy * hh), c[:, 1]], 1) for g, yy in ((-1.2, -.92), (.5, -1), (.95, -.9), (1.15, -.6), (1.2, 0), (1.15, .6), (.95, .9), (.5, 1), (-1.2, .92)) for c in [o + nrm(o - o.mean(0)) * g]], caps=False); B.rebind(belt, 3)
-    def beltp(T): p = leather(T, STRAP, .42); y = T.P[:, 1] - ym; p.stitch(AB(y) - 2.75, T.a['ang'] * .28, 0, '#d8ae74', 1.0, .13); p.groove(AB(y) - 2.2, .14, .14); return p.wear('#8a6242', .2).grime(.1)
-    add('belt', belt, beltp, 'leather', tris=640, density=1.2, hi=fine(belt, 2))
-    bz = belt.P[AB(belt.P[:, 0]) < 3][:, 2].max(); ax = np.eye(3); c = np.array([0, ym, bz]); bk = C.join(frames(c + [0, 0, .5], ax, 10.4, 8.0, 1.3, 1.5), C.box([6.6, 4.4, .9], c + [0, 0, .55], bev=.35), C.box([1.2, 6.6, 1.0], c + [2.0, 0, 1.0], bev=.3), C.tube([c + [-1.4, 0, .9], c + [-1.4, 0, 1.25], c + [-1.4, 0, 1.4]], [1.25, 1.25, .9], 14)); B.rebind(bk); B.rigid(bk, 'B')
+    o = ringof([j, v, t], y0 + 1, y1 - 1, 48, .35); ym = (y0 + y1) / 2; hh = (y1 - y0) / 2; belt = C.loft([np.stack([c[:, 0], np.full(48, y), c[:, 1]], 1) for g, y in ((-1.2, y0 + .05), (1.0, y0), (1.4, y0 + .09), (1.5, Py + 19.1), (1.5, y1 - 1.2), (1.35, y1 - .3), (.95, y1), (-1.2, y1 - .1)) for c in [o + nrm(o - o.mean(0)) * g]], caps=False); B.rigid(belt, 'B') # no corner of it between Py + 16.3 and 18.9: there the game measures how wide the tails begin
+    def beltp(T): p = leather(T, STRAP, .42); y = T.P[:, 1] - ym; p.stitch(AB(y) - 3.35, T.a['ang'] * .28, 0, '#d8ae74', 1.0, .13); p.groove(AB(y) - 2.7, .14, .14); return p.wear('#8a6242', .2).grime(.1)
+    add('belt', belt, beltp, 'leather', tris=640, keep=True, density=1.2, hi=fine(belt, 2))
+    bz = belt.P[AB(belt.P[:, 0]) < 3][:, 2].max(); ax = np.eye(3); c = np.array([0, ym, bz]); bk = C.join(frames(c + [0, 0, .5], ax, 10.4, 8.8, 1.3, 1.5), C.box([6.6, 4.4, .9], c + [0, 0, .55], bev=.35), C.box([1.2, 6.6, 1.0], c + [2.0, 0, 1.0], bev=.3), C.tube([c + [-1.4, 0, .9], c + [-1.4, 0, 1.25], c + [-1.4, 0, 1.4]], [1.25, 1.25, .9], 14)); B.rebind(bk); B.rigid(bk, 'B')
     def bucklep(T): p = gun(T, '#aeb4bd', .28); q = T.P - c; r = np.hypot(q[:, 0] + 1.4, q[:, 1]); p.lay(rbox(q[:, 0], q[:, 1], 3.6, 2.5, .3) < 0, '#2c3038', .4); p.lay((r < 1.3) & (q[:, 2] > .8), BRASS, .25); return p
     add('buckle', bk, bucklep, 'metal', tris=420, density=2, hi=fine(bk))
-    lay = []; bo = ringof([belt], y0, y1, 360)
+    lay = []; bo = ringof([belt], y0 - 1, y1 + 1, 360)
     for ang, w, h, d in ((58, 6.6, 8.6, 3.4), (92, 7.4, 9.6, 3.8), (132, 6.2, 8.2, 3.2), (-60, 6.6, 8.6, 3.4), (-98, 7.4, 9.6, 3.8), (-136, 6.2, 8.2, 3.2)):
-        p = bo[int(ang) % 360]; n = bo[(int(ang) + 2) % 360] - bo[(int(ang) - 2) % 360]; n = nrm(np.array([-n[1], 0, n[0]])); n = n if n @ [p[0], 0, p[1]] > 0 else -n; F = frame(n); F[0] = np.cross([0, 1, 0], n); F[1] = np.array([0, 1., 0]); at = np.array([p[0], y0 + 1.0 + h / 2, p[1]]) + n * (d / 2 - .4); bd = C.box([w, h, d], at, F, .9, 3); q = (bd.P - at); u = ramp(h / 2, -h / 2, q @ F[1]); bd.P -= np.outer((q @ F[0]) * .16 * u, F[0]); fl = C.box([w + .7, h * .46, d + .7], at + F[1] * h * .3, F, .7, 3); lay += [bd, fl, C.box([1.7, h * .5, .55], at + n * (d / 2 + .45) + F[1] * h * .12, F, .22), C.box([2.3, 1.2, .5], at + n * (d / 2 + .75) - F[1] * h * .06, F, .22)]
+        p = bo[int(ang) % 360]; n = bo[(int(ang) + 2) % 360] - bo[(int(ang) - 2) % 360]; n = nrm(np.array([-n[1], 0, n[0]])); n = n if n @ [p[0], 0, p[1]] > 0 else -n; F = frame(n); F[0] = np.cross([0, 1, 0], n); F[1] = np.array([0, 1., 0]); at = np.array([p[0], Py + 19.5 + h / 2, p[1]]) + n * (d / 2 - .4); bd = C.box([w, h, d], at, F, .9, 3); q = (bd.P - at); u = ramp(h / 2, -h / 2, q @ F[1]); bd.P -= np.outer((q @ F[0]) * .16 * u, F[0]); fl = C.box([w + .7, h * .46, d + .7], at + F[1] * h * .3, F, .7, 3); lay += [bd, fl, C.box([1.7, h * .5, .55], at + n * (d / 2 + .45) + F[1] * h * .12, F, .22), C.box([2.3, 1.2, .5], at + n * (d / 2 + .75) - F[1] * h * .06, F, .22)]
     pz = B.rebind(C.join(*lay)); pz.K[:] = 0; pz.K[:, 0] = B.bone['B']; pz.W[:] = [1, 0, 0, 0]
     def pouch(T): p = leather(T, '#5a3c28', .5); return p.wear('#8a6242', .25).grime(.12)
     add('pouches', pz, pouch, 'leather', tris=1250, density=1.1, hi=fine(pz))
+    a_ = np.degrees(np.arctan2(8.15, AB(o[:, 1].min() - (o[:, 1].max() + o[:, 1].min()) / 2))); SEAMS[:] = [(150 - a_) / 300, (150 + a_) / 300] # the tails carry on the seams of the back
     # ---- boots
     boots(B, R, add, form)
     metalarm(B, A, add); hands(B, R, H)
@@ -178,12 +219,12 @@ def make(B):
 def column(m, a, R):
     """trouser legs as a tailor sees them: straight falls of cloth from the thigh, not the leg's own outline; a pressed edge front and back"""
     k = (a['lw'] > .3) & (a['leg'] > .15); leg, y, sd = a['leg'], m.P[:, 1], a['side']; ys = np.linspace(R['AL'][1] + 18, R['QL'][1] - 6, 26); zc = np.array([(lambda z: (z.max() + z.min()) / 2)(m.P[k & (AB(y - q) < 2), 2]) for q in ys]); zc = np.interp(y, ys, np.convolve(np.r_[[zc[0]] * 3, zc, [zc[-1]] * 3], np.ones(7) / 7, 'valid')); x, z = m.P[:, 0] * sd - R['QL'][0], m.P[:, 2] - zc; r = np.hypot(x, z); an = np.arctan2(x, z)
-    want = np.interp(leg, [.3, .55, .8, 1.0, 1.3, 1.64], [11.0, 10.7, 9.7, 9.1, 8.6, 8.1]); want = want + .55 * np.exp(-(an / .16) ** 2) + .5 * np.exp(-((AB(an) - np.pi) / .16) ** 2)
+    want = np.interp(leg, [.3, .55, .8, 1.0, 1.3, 1.64], [11.0, 10.6, 9.5, 8.7, 7.7, 7.2]); want = want + .55 * np.exp(-(an / .16) ** 2) + .5 * np.exp(-((AB(an) - np.pi) / .16) ** 2)
     n = np.log(np.exp((r - want) * 1.6) + 1) / 1.6 + want; n = r + (n - r) * ramp(.22, .5, leg) * k; m.P[:, 0] = (R['QL'][0] + x / r * n) * sd; m.P[:, 2] = zc + z / r * n
 def folds(m, R):
     """cloth stacked over the boot, broken behind the knee and pulled at the hip: round ridges, sharp valleys"""
     n = m.N; y, sd = m.P[:, 1], np.sign(m.P[:, 0]); an = np.arctan2(m.P[:, 0] * sd - R['QL'][0], m.P[:, 2] + 1); leg = (R['KL'][1] - y) / (R['KL'][1] - R['AL'][1]) + 1; f = lambda k, a, b, c: AB(np.sin(y * k + a * np.cos(an + sd * .6) + b * np.sin(2 * an + sd) + c)) ** .6 - .7; mask = lambda c, w: np.exp(-((leg - c) / w) ** 2); hem = ramp(1.655, 1.6, leg)
-    m.P += n * (hem * (1.5 * ramp(1.24, 1.5, leg) * f(.70, 1.5, .7, 0) * (.7 + .3 * np.sin(an * 2 + y * .35 + sd)) + mask(1.06, .16) * (1.3 * ramp(.3, -.6, np.cos(an)) + .5) * f(.62, 1.6, .3, 1)))[:, None]
+    m.P += n * (hem * (1.05 * ramp(1.24, 1.5, leg) * f(.70, 1.5, .7, 0) * (.7 + .3 * np.sin(an * 2 + y * .35 + sd)) + mask(1.06, .16) * (1.0 * ramp(.3, -.6, np.cos(an)) + .3) * f(.62, 1.6, .3, 1)))[:, None]
 def neckish(B, k, y): u = np.clip((k.P[:, 1] - y) / 14, 0, .35); k.K = np.zeros((len(u), 4), int); k.K[:, 0] = B.bone['C']; k.K[:, 1] = B.bone['N']; k.W = np.stack([1 - u, u, 0 * u, 0 * u], 1); return k
 def frames(at, ax, w, h, d, bar=.8): ax = np.asarray(ax, float); return C.join(*[C.box(s, np.asarray(at) + ax[0] * x + ax[1] * y, ax, min(.3, bar * .35)) for s, x, y in (([w, bar, d], 0, (h - bar) / 2), ([w, bar, d], 0, -(h - bar) / 2), ([bar, h, d], (w - bar) / 2, 0), ([bar, h, d], -(w - bar) / 2, 0))]) # an open buckle
 
@@ -230,17 +271,17 @@ def metalarm(B, A, add):
     rad = lambda t, a: np.interp(t, ax, ar) * (1 + .07 * np.sin(np.radians(a)) * ramp(.7, .2, t) + .05 * np.cos(np.radians(2 * a)) * ramp(1., 1.3, t))
     def put(name, m, paint, bones, tris, mat='metal', **k):
         if isinstance(bones, str): B.rigid(m, bones)
-        elif bones is None: B.rebind(m, 0)
+        elif bones is None: along(B, m, A)
         m = C.mirror(m, B); add(name, m, paint, mat, tris=tris, hi=fine(m, 2) if len(m.T) < 9000 else m, **k)
     U = lambda a, c: (a - c) * .16 # degrees to units, near enough
     # core: ribbed sleeve under the plates
-    co = A.turn([(.02, 6), (.03, 8.6), (.10, 9.0), (.3, 8.2), (.55, 7.2), (.75, 6.2), (.9, 5.6), (1.0, 5.4), (1.1, 5.8), (1.25, 7.0), (1.45, 6.6), (1.7, 5.1), (1.92, 4.4), (2.03, 4.1), (2.07, 3.2)], 28); co = C.mod(co, None, ('SUBSURF', dict(levels=1, render_levels=1)))
+    co = A.turn([(.24, 6), (.25, 8.2), (.3, 8.2), (.55, 7.2), (.75, 6.2), (.9, 5.6), (1.0, 5.4), (1.1, 5.8), (1.25, 7.0), (1.45, 6.6), (1.7, 5.1), (1.92, 4.4), (2.03, 4.1), (2.07, 3.2)], 28); co = C.mod(co, None, ('SUBSURF', dict(levels=1, render_levels=1)))
     def core(T): t, a, r = A.of(T.P); p = Paint(T, '#2b2f38', .5, .5); q = AB((t * 29 / 1.5) % 1 - .5) * 1.5; p.groove(q, .34, .4); return p.vary(.1, 4)
     put('armcore', co, core, None, 460, density=.25)
-    # shoulder ring with its light
-    rg = A.turn([(.07, 8), (.07, 10.9), (.085, 11.4), (.125, 11.5), (.135, 11.05), (.165, 11.05), (.175, 11.5), (.215, 11.4), (.23, 10.9), (.23, 8.5)], 48)
-    def ring(T): t, a, r = A.of(T.P); p = gun(T, '#8d949f', .3); g = AB(t - .15) * 31; p.lay(ramp(.6, .5, g) * (r > 10.5), AMBER, .3, 0, glow=.6); p.groove(np.where(r > 10.5, ((a / 30) % 1 - .5) * 5.8, 9) + 9 * (g < .8), .2, .3); return p
-    put('armring', rg, ring, 'shL', 580, density=1.3)
+    # a plain ring holds the rubber sleeve
+    rg = A.turn([(.275, 8), (.275, 9.4), (.285, 9.75), (.335, 9.75), (.345, 9.4), (.345, 8)], 36)
+    def ring(T): return gun(T, '#3c414b', .4)
+    put('armring', rg, ring, 'uaL', 300)
     # upper arm: cap in two layers, biceps and triceps plates
     P = A.plate
     c1 = P(rad, lambda t, a: rbox(U(a, 88), (t - .44) * 31, 13.4 + 2.4 * ramp(.6, .25, t), 6.0 + .02 * AB(a - 88), 3.0), .2, .78, -40, 216, lambda t, a: 1.1 - .5 * ramp(.3, .62, t), 1.0, .4, 40, 60)
@@ -271,7 +312,7 @@ def metalarm(B, A, add):
     ps = []; rods = []
     for a in (-52, -128): ps.append(C.tube([A.at(u, a, r) for u, r in ((.50, 8.6), (.52, 8.6), (.72, 8.0), (.74, 8.0))], [.9, 1.25, 1.25, .95], 12)); rods.append(C.tube([A.at(.72, a, 8.0), A.at(.96, a, 7.0)], .62, 10)); rods.append(C.box([1.9, 1.9, 2.0], A.at(.95, a, 7.0), [np.cross(A.d, A.dir(a)), A.d, A.dir(a)], .4))
     ps = C.join(*ps); put('pistons', ps, dark, 'uaL', 260); put('rods', C.join(*rods), chrome, 'uaL', 240)
-    cb = [C.tube([A.at(t, a0 + da * np.sin((t - .3) * 3), r + dr) for t, r in zip(np.linspace(.22, 1.32, 14), np.interp(np.linspace(.22, 1.32, 14), [.22, .4, .75, 1.0, 1.2, 1.32], [10.4, 10.6, 8.6, 8.9, 8.9, 8.0]))], w, 8) for a0, da, dr, w in ((-78, 5, 0, .85), (-92, -4, .5, .95), (-105, 6, .1, .8))]
+    cb = [C.tube([A.at(t, a0 + da * np.sin((t - .3) * 3), r + dr) for t, r in zip(np.linspace(.36, 1.32, 14), np.interp(np.linspace(.36, 1.32, 14), [.36, .44, .75, 1.0, 1.2, 1.32], [7.6, 9.4, 8.6, 8.9, 8.9, 8.0]))], w, 8) for a0, da, dr, w in ((-78, 5, 0, .85), (-92, -4, .5, .95), (-105, 6, .1, .8))]
     def cable(T): t, a, r = A.of(T.P); p = Paint(T, '#262321', .55); p.lay(a < -99, '#7a2a24', .5); p.lay(a > -84, '#a9762f', .5); p.groove(((t * 29) % 1 - .5), .2, .25); m = MX(ramp(.7, .5, AB(t - .62) * 31), ramp(.7, .5, AB(t - 1.16) * 29)); p.lay(m, CHROME, .3, 1); return p.vary(.08, 3)
     put('cables', C.join(*cb), cable, None, 520, 'leather')
 
@@ -308,11 +349,12 @@ def hands(B, R, H):
     def knuck(T): return gun(T, '#8a919c', .26).wear('#ffffff', .25, .15)
     G = Piece('knuckles', kn, knuck, 'metal', tris=380, density=1.3, hi=fine(kn, 2)); G.side = 'R'; H.append(G)
 
+SEAMS = [.38, .62]
 def tail(T):
     """the coat below the belt. u: from its left front edge round the back to its right front edge, v: down"""
-    x, y = T.u * 70, T.v * 90; p = Paint(T, SAND, .78); p.weave('twill', .7, .4); e = MN(x, 70 - x); b = 90 - y; gold = '#e0b880'; p.lay(ramp(4.6, 4.4, b), SAND2, .75, h=.1); p.stitch(b - 4.9, x, 0, gold); p.stitch(b - 1.0, x, 0, gold); p.lay(ramp(2.4, 2.2, e), SAND2, .75, h=.1); p.stitch(e - 2.8, y, 0, gold)
-    c = x - 35; p.seam(c, .22, .25); p.stitch(c, y, .55, gold); v = np.where(y > 34, AB(c + 1.6), 9); p.lay(ramp(.3, 0, v - 1.4) * (y > 34), SAND2, .75); p.stitch(np.where(y > 34, c + 3.4, 9), y, 0, gold) # the vent at the back
-    for s in (22, 48): p.seam(x - s, .2, .2); p.stitch(x - s, y, .5, gold)
-    for s in (12.5, 57.5): q = rbox(x - s, y - 22, 5.2, 2.7, .8); m = p.raise_(q, .35, .25); p.lay(m, SAND2, .75); p.stitch(np.where(q < .5, q + .6, 9), x + y, 0, gold); p.lay(np.hypot(x - s, y - 23.2) < .7, BRASS, .3, 1., h=.2)
-    T.P = np.stack([x + 300, -y, 0 * x], 1); return p.vary(.04, 12).shade(-.22 * ramp(20, 0, b))
+    x, y = T.u * 70, T.v * 90; p = wool(T); e = MN(x, 70 - x); b = 90 - y; gold = '#e0b880'; thr = '#d8ae74'; p.lay(ramp(4.6, 4.4, b), SAND2, .75, h=.1); p.stitch(b - 4.9, x, 0, gold); p.lay(ramp(2.4, 2.2, e), SAND2, .75, h=.1); p.stitch(e - 2.8, y, 0, gold)
+    c = x - 35; p.seam(c, .22, .25); p.stitch(np.where(y < 40, c, 9), y, .55, thr); p.shade(-.16 * np.exp(-AB(np.where(y > 40, MN(c, 0) * -1, 9)) / .8) * (c < 0)); p.stitch(np.where(y > 40, c - 1.1, 9), y, 0, thr); p.stitch(np.where((c > -.2) & (c < 1.4), y - 40 + c * .5, 9), c, 0, thr) # the seam of the back opens into a vent
+    for s in SEAMS: p.seam(x - 70 * s, .2, .2); p.stitch(x - 70 * s, y, .5, thr)
+    for s in (12.5, 57.5): q = rbox(x - s, y - 22, 5.4, 2.5, .8); m = p.raise_(q, .3, .25); p.lay(m, SAND2, .75); p.stitch(np.where(q < .5, q + .6, 9), x + y, 0, thr)
+    T.P = np.stack([x + 300, -y, 0 * x], 1); return p.vary(.05, 10).shade(-.15 * ramp(20, 0, b))
 def lining(T): p = Paint(T, RUST, .5); p.weave('twill', .5, 1); return p.vary(.08, 6)
