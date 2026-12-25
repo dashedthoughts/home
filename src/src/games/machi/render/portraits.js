@@ -2,6 +2,7 @@
 // focus. Everything is brush work on a canvas, from the same descriptions as the figures (cast.js).
 import { CAST } from './cast.js';
 import { features, ink, shape, through, tone } from './faces.js';
+import { drawn, person } from './people.js';
 const TURN = 0.38, R = 0.36, INKC = '#1a1118', sn = Math.sin(TURN), cs = Math.cos(TURN), mix = (a, b, t) => a + (b - a) * t;
 // a point on the front of the face, turned: x across, y up from the chin
 const turn = (x, y) => { const a = Math.min(0.999, Math.abs(x) / 0.4), z = R * Math.sqrt(1 - a * a) + 0.05 * Math.exp(-((x / 0.05) ** 2) - ((y - 0.26) / 0.07) ** 2); return [x * cs + z * sn, y]; };
@@ -16,6 +17,7 @@ export function drawPortrait(id, { w = 440, h = 528, open = 1, talk = 0 } = {}) 
   const blob = (q, col, k = 1, sm = true) => { fill(q, col, sm); edge(closed(q), k); };
   const skin = d.skin, sk2 = tone(skin, '#8a4a5c', 0.42), hc = d.hair.color, h2 = tone(hc, '#0c0814', 0.45), dusk = parseInt(hc.slice(1, 3), 16) < 56, hl = kid ? tone(hc, '#f0c8a8', 0.34) : dusk ? tone(hc, '#a9b4e6', 0.42) : tone(hc, '#ffe2c2', 0.42), T = d.top, tc = T.color, t2 = tone(tc, '#1a1030', 0.4), tl = tone(tc, '#120a18', 0.68);
   back(x, id, w, h);
+  if (drawn(id)) { person(x, id, w); return c; } // the grown-ups who are drawn by hand
   const H = hair(d);
   // behind the head
   if (H.back) { blob(H.back, h2); }
