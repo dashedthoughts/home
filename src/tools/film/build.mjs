@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url)), game = join(here, '../../s
 // noise that would tell one end of the take from the other counts along the road, and starts again every TAKE metres
 const PATCH = {
   'track/build.js': [
-    ['function closedPath(def) {', 'function closedPath(def) { if (def.open) { const q = def.lap.map((p) => ({ ...p })), l = curvatureProfile(q).L; q[q.length - 1].len += Math.ceil(l / 2) * 2 - l; return buildPath("main", q, def.startH, ...def.start, true, def.linear); }'],
+    ['function* closedPath(def) {', 'function* closedPath(def) { if (def.open) { const q = def.lap.map((p) => ({ ...p })), l = curvatureProfile(q).L; q[q.length - 1].len += Math.ceil(l / 2) * 2 - l; return buildPath("main", q, def.startH, ...def.start, true, def.linear); }'],
   ],
   'render/track3d.js': [
     ['if (side < 0) quad(b, p0, p1, p2, p3, c0, glow, true, c1); else quad(b, p1, p0, p3, p2, c1, glow, true, c0);', 'window.FILM.tun = inTun; if (side < 0) quad(b, p0, p1, p2, p3, c0, glow, true, c1); else quad(b, p1, p0, p3, p2, c1, glow, true, c0); window.FILM.tun = false;'],
@@ -43,8 +43,8 @@ const PATCH = {
 const film = { name: 'film', setup(b) {
   b.onResolve({ filter: /tokyo\.js$/ }, (a) => (/circuit\.js$/.test(a.importer) ? { path: join(here, 'road.js') } : null));
   b.onResolve({ filter: /tokyo\/index\.js$/ }, () => ({ path: join(here, 'scene.js') }));
-  for (const [f, list] of Object.entries(PATCH)) b.onLoad({ filter: new RegExp(`game/${f.replace(/[/.]/g, '\\$&')}$`) }, (a) => {
-    let t = readFileSync(a.path, 'utf8'); for (const [was, is] of list) { if (t.split(was).length !== 2) throw new Error(`film: ${f} has changed, and this is no longer found once: ${was.slice(0, 80)}`); t = t.replace(was, () => is); }
+  for (const [f, list] of Object.entries(PATCH)) b.onLoad({ filter: new RegExp(`game[\\\\/]${f.replace(/\./g, '\\.').replace(/\//g, '[\\\\/]')}$`) }, (a) => {
+    let t = readFileSync(a.path, 'utf8').replaceAll('\r\n', '\n'); for (const [was, is] of list) { if (t.split(was).length !== 2) throw new Error(`film: ${f} has changed, and this is no longer found once: ${was.slice(0, 80)}`); t = t.replace(was, () => is); }
     if (f === 'render/lib.js') { t = t.replaceAll('FILM_TAKE', '1296.'); t = SKY(t); }
     return { contents: t, loader: 'js' };
   });
