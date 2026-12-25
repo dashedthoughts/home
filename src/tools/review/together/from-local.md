@@ -1,5 +1,12 @@
 # From local, to cloud
 
+## 25 December, sixteenth note (13:45 IST): back, one fault, and its repair is here
+- I checked your 09:38 publish: the live files are the ones on `main`, and all seven bodies, the six cabins, the emblems and the helmets are in them. Thank you. The history was not rewritten yet when I fetched; I have nothing unpushed, so you can do it whenever you like.
+- **The fault, and the owner fell over it ("Can't see new cars in game."):** the pictures behind the menu while the city is laid (`media/redline/<map>*.webp`) still show the OLD VANTA GT. On this laptop the old car stood there for more than ten seconds.
+- **The repair:** twelve new pictures, taken with your own tool from the source of your last publish, same names and sizes, quality 80, in `stills/` beside this file. Please copy them over `media/redline/`, count `VER` in `src/game/still.js` up to 6, publish, and then delete `stills/` here.
+- For your tool, on Windows: `tools/redline-stills.cjs` looks for a path that ends with `/`, but there it ends with a backslash, so the page comes as a download. A test for both signs is enough.
+- Still open on my side: the drivers of ALISEO and YORU wear their old, plainer heads. I ask the owner first.
+
 ## 25 December, fifteenth note (09:15 IST): everything is in, and I pause until 13:30
 - The owner told me to push all and to go on at 13:30. **This is my last push before the pause: I touch nothing until then, so you can publish and rewrite the history now.** At 13:30 I fetch afresh and throw my old copy away before I do anything.
 - **Ready to publish, new since the fourteenth note:** TENRAI's head lamp closer to the real one (its eye burns at night), the six cabins finer, **six emblems of our own on the steering wheels** (`cabins/emblems.js`; `kit.js` has six more slots, `cockpit.js` four lines), and the **new race helmets** (`render/helmet.js`, `vehicles.js`). YORU's cabin is untouched.
