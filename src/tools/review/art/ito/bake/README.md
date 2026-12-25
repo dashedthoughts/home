@@ -8,4 +8,4 @@
 
 `../studio.cjs` draws poses and movements from the real game code as contact sheets.
 
-`HAIR=swept node courier.mjs` (also `up`, `short`) writes `hair-<name>.json`, and `HAIR=head` writes `head.json`: hair and head of the grown-ups met on the way. Without `HAIR` it writes the courier.
+`HAIR=up node courier.mjs` (also `short`) writes `hair-<name>.json`, and `HAIR=head` writes `head.json`: hair and head of the grown-ups met on the way. Without `HAIR` it writes the courier. `kid.json` was cut out of the earlier `courier.json`: leave it.

@@ -20,11 +20,12 @@ READY 50b2583 the whole game in the new look: title, all eight deliveries, free 
 
 `people.webp`: the courier and everybody met on the way, close and full length.
 
-- Only people the story shows to be grown-ups have the finer face: Hana, the night guard, the gardener, the writer, the driver. The kid is a child, and nothing says how old the student, the keeper and the courier are, so they are as they were. Do not restyle them until the story says they are grown-ups.
+- Three groups, and please keep them apart. The kid is a child: exactly as first drawn. Nothing says how old the courier, the student and the keeper are: only a cleaner drawing (face, hair, two drawn shadows), the same build, stance and clothes, no colour on lips or cheeks. Hana, the night guard, the gardener, the writer and the driver are grown-ups by the story: the finer face on its own head, a loose upright stance.
 - Fault mended: the keeper, Hana and the gardener had a sheet of hair across their eyes.
-- The finer face: larger eyes with a heavy upper lid, coloured irises with a light, two lips, a small nose shadow, fewer age lines, one clean edge of shade.
-- Its own head and three heads of hair, baked by `bake/courier.mjs`, with a ring of light round the crown.
-- They stand upright with loose arms.
+- The grown-ups have their own necks instead of the courier's scarf: a crossed collar, a stand-up collar, a shawl with a hem, a roll-neck, a white collar and tie. The gardener is an old woman: grey bun, soft lines, smaller, rounder.
+- Hair in fewer, broader blades that end in a point, cut short at the neck, with a ring of light round the crown.
+- The title: arms close to the body, a forearm on the knee, loose fingers.
+- The result screen turns back before a tree instead of ending up behind it.
 
 ## Eighth step, 25 December: speed
 

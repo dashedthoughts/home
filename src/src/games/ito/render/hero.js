@@ -19,8 +19,8 @@ const ARC = [[-1.05, 'swCatch'], [-0.7, 'swDown'], [-0.3, 'swArch'], [0.04, 'swL
 export function createHero(scene, opts = {}) {
   const ghost = !!opts.ghost, XYZ = ['x', 'y', 'z'], pt = new THREE.Vector3();
   const bones = Array.from({ length: NB }, () => new THREE.Matrix4()), skin = Array.from({ length: NB }, () => new THREE.Matrix4()), uB = { value: skin };
-  const geo = opts.geometry || figureGeometry(COURIER), face = ghost ? null : faceTexture();
-  const mats = ghost ? ghostMaterials(uB) : figureMaterials(uB, undefined, face), U = mats.uniforms;
+  const geo = opts.geometry || figureGeometry(COURIER), face = ghost ? null : faceTexture({ fine: true, calm: true, eye: 0.82 });
+  const mats = ghost ? ghostMaterials(uB) : figureMaterials(uB, undefined, face, true), U = mats.uniforms;
   const mesh = new THREE.Mesh(geo, mats.body); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
 
   // ---- scarf: two tails, a chain in the wind, simulated around the neck so speed never blows it up ----
