@@ -382,7 +382,7 @@ def beard(id, R, n=300):
     U = STRIP(np.repeat(st, 6), np.repeat(u0, 6) + np.tile([0, .34], m * 3), np.tile([.30, .30, .64, .64, .98, .98], m)); return P, np.array(T), U, np.repeat(N, 6, 0)
 
 # teeth and tongue: the data's own, moved to sit behind our lips
-def mouthbits(id, V):
+def mouthbits(id, V, m=None):
     b = base(id); e, q = b['e'], b['q']; out = []
     for g, r, sw in (('helper-upper-teeth', 'teeth', 0), ('helper-lower-teeth', 'teeth', 1), ('helper-tongue', 'tongue', 0)):
         F = [h.data()['F'][i] for i in h.data()['G'][g]]; FT = [h.data()['FT'][i] for i in h.data()['G'][g]]; a = {}; T = []
@@ -393,6 +393,8 @@ def mouthbits(id, V):
         O = liploops(); V0 = b['V0']; f1 = O[1][np.abs(V0[O[1]][:, 0]).argsort()[:4]]; zt = V0[f1][:, 2].mean() - .020 * q; yt = V0[f1][:, 1].mean(); k0 = V0[v]; ft = (k0[:, 2] > k0[:, 2].max() - .10 * q) & (np.abs(k0[:, 0]) < .12)
         P[:, 2] += zt - (.016 * q if sw else 0) - (k0[:, 2].max() - (.045 if id != 'ganji' else .02) * q) if r == 'teeth' else 0; P[:, 1] += ((yt - .050 * q) - k0[:, 1][ft].min() if not sw else (yt - .044 * q) - k0[:, 1][ft].max()) if r == 'teeth' else -.02 * q
         if sw: P[:, 1] = P[:, 1].max() + (P[:, 1] - P[:, 1].max()) * .55; P[:, 2] -= .035 * q * ss(P[:, 1].max() - .03 * q, P[:, 1].max() - .12 * q, P[:, 1])
+        if m == 'grit' and r == 'teeth': # the two rows meet in the middle of the gap
+            bite = V[f1][:, 1].mean() - .012 * q; P[:, 1] += bite - (P[ft][:, 1].max() if sw else P[ft][:, 1].min()); P[:, 2] += V[f1][:, 2].mean() - .020 * q - P[ft][:, 2].max() - (.006 * q if sw else 0)
         out.append((P, T, u))
     return out
 
@@ -509,6 +511,10 @@ def paint(id, S=2048):
         Mf = np.asarray(M.filter(ImageFilter.GaussianBlur(.7)), float) / 255; img = mix(img, hexc('#1f181a'), Mf * .8); HG = HG + 1.2 * Mf
     if id == 'rin': # a tiny strip plaster on her right cheek
         cx, cy, an = -.455, -.335, np.radians(-24); j, i = np.mgrid[0:200, 0:200]; hx, hy = .088, .030; k = np.where(cov.ravel()[I] & (X[:, 0] < -.2) & (X[:, 2] > -.3))[0]; dx, dy = X[k, 0] - cx, X[k, 1] - cy; u, v = dx * np.cos(an) + dy * np.sin(an), -dx * np.sin(an) + dy * np.cos(an); rd = .024; qx, qy = np.abs(u) - hx + rd, np.abs(v) - hy + rd; sd_ = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rd; m = ss(.002, -.002, sd_); pad = ss(.030, .026, np.abs(u)); cc = np.broadcast_to(hexc('#f0d9b8'), (len(k), 3)).copy(); cc = mix(cc, hexc('#f8ead2'), pad); hole = ss(.0036, .0022, np.hypot((np.abs(u) % .016) - .008, (np.abs(v) % .016) - .008)) * (1 - pad) * ss(hx - .008, hx - .012, np.abs(u)); cc = mix(cc, hexc('#c79a74'), hole * .8); cc = mix(cc, hexc('#d9b48c'), .5 * gs((np.abs(u) - .029) / .003, 1)); f_ = img.reshape(-1, 3); f_[I[k]] = mix(mix(f_[I[k]], deep, .5 * ss(.014, 0, sd_) * (1 - m)), cc, m); hh = HG.reshape(-1); hh[I[k]] = hh[I[k]] * (1 - m) + m * (3.2 + 1.0 * pad - 1.4 * hole); rr = RG.reshape(-1); rr[I[k]] = rr[I[k]] * (1 - m) + .55 * m
+    # at the ring of the neck the picture runs into skin(), so that bare skin of the costume can go on from there
+    PG = tex(refine(b['P'])); kn = ss(cutheight(id) + 4.5, cutheight(id) + .8, PG[:, 1]); near = kn > 0; sk = skin(id, PG[near], None); w_ = kn[near]; J = I[near]
+    for A_, B_ in ((img.reshape(-1, 3), sk['colour']), (RG.reshape(-1), sk['rough']), (HG.reshape(-1), sk['height'])): A_[J] = A_[J] + (B_ - A_[J]) * (w_[:, None] if A_.ndim == 2 else w_)
+    AO.reshape(-1)[J] = AO.reshape(-1)[J] * (1 - .7 * w_) + .7 * w_
     # loose rects
     def rect(nm): a = RECT[nm]; return np.s_[int(a[1] * S):int(a[3] * S), int(a[0] * S):int(a[2] * S)]
     fill = np.zeros((S, S), bool); fill |= cov
@@ -543,7 +549,7 @@ def geometry(id, m=None):
     for sd in 'lr':
         P, T, U = eyegeo(id, b['V0'], sd, 1 if m == 'blink' else 0); N = vnormals(P, T); o['eye' + sd] = (f(P), N); st['eye' + sd] = (T, U)
         P, T, U, N = wetline(id, R, sd); o['wet' + sd] = (f(P), N); st['wet' + sd] = (T, U); P, T, U, N = lashes(id, R, sd); o['lash' + sd] = (f(P), N); st['lash' + sd] = (T, U); P, T, U, N = brows(id, R, sd); o['brow' + sd] = (f(P), N); st['brow' + sd] = (T, U)
-    for nm, (P, T, U) in zip(('teethu', 'teethd', 'tongue'), mouthbits(id, V)):
+    for nm, (P, T, U) in zip(('teethu', 'teethd', 'tongue'), mouthbits(id, V, m)):
         if nm == 'tongue': # a plain tongue of our own that lies where the data's tongue lies
             lo, hi = P.min(0), P.max(0); u, v = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(0, 1, 6)); x = u * (hi[0] - lo[0]) * .44 * np.sqrt(np.clip(1 - np.clip((v - .55) / .47, 0, 1) ** 2, .02, 1)); y = lo[1] + (hi[1] - lo[1]) * (.62 + .22 * np.sin(v * 2.4) - .30 * u * u - .10 * np.exp(-(u / .25) ** 2) - .45 * np.clip((v - .7) / .3, 0, 1) ** 2); z = lo[2] + (hi[2] - lo[2]) * v; P = np.stack([x, y, z], -1).reshape(-1, 3); T = np.array([q for i in range(5) for j in range(5) for q in ([i * 6 + j, i * 6 + j + 7, i * 6 + j + 1], [i * 6 + j, i * 6 + j + 6, i * 6 + j + 7])])[:, ::-1]; U = inrect('tongue', (u.ravel() + 1) / 2, 1 - v.ravel())
         o[nm] = (f(P), vnormals(P, T)); st[nm] = (T, U)

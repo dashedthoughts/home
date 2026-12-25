@@ -132,7 +132,7 @@ void main(){
   c += street(rf, r) * (f0 * ab.x + ab.y) * so * mix(0.9, 1.25, metal);
   if (uMat.x > 0.0) { float fz = pow(1.0 - nv, 3.0) * (1.0 - metal); vec3 sc = mix(vec3(dot(dc, vec3(0.33))), dc, 0.7) + 0.02; c += sc * fz * uMat.x * (K * sat(nl * 0.6 + 0.4) * mix(0.4, 1.0, sh) * 0.7 + am) * ao; } // the soft down of cloth
   float leg = 1.0 - smoothstep(45.0, 100.0, vP.y); // dark legs on a dark street are held by their edge
-  c += rims(normalize(mix(n, G, 0.55)), V, ao, uMat.x + leg * 0.6) * (mix(dc, base, metal) * 1.1 + mix(0.055 + 0.045 * leg, 0.16, metal)) * (1.25 - 0.5 * r) * (1.0 - 0.5 * wh) * (1.0 + 0.8 * leg); glow = base * uMat.y * tn.b; c = c * (1.0 - 0.6 * tn.b) + glow;
+  c += rims(normalize(mix(n, G, 0.55)), V, ao, uMat.x + leg * 0.6) * smoothstep(0.36, 0.8, vAO) * (mix(dc, base, metal) * 1.1 + mix(0.055 + 0.045 * leg, 0.16, metal)) * (1.25 - 0.5 * r) * (1.0 - 0.5 * wh) * (1.0 + 0.8 * leg); glow = base * uMat.y * tn.b; c = c * (1.0 - 0.6 * tn.b) + glow;
 #endif
 #endif
   oGlow = vec4(film(glow * 0.6), cover); oCol = vec4(film(c), 1.0);
