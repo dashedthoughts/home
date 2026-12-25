@@ -5,17 +5,6 @@ import { joinFigure, buildOf, HEAD_SIZE, ARM, figureMaterials, faceTexture, BIND
 import { B, NB, UA, LA, UL, LL, HIPX, HIPY, HIPJ, SHX, SHY, SPINE, CHEST, NECK, HEAD } from './rig.js';
 import { IX, NP, POSE } from './poses.js';
 import COURIER from './courier.json';
-import KID from './kid.json';
-import YOUNG from './head-young.json';
-import GROWN from './head-grown.json';
-import OLD from './head-old.json';
-import LONG from './hair-long.json';
-import KNOT from './hair-knot.json';
-import CROP from './hair-crop.json';
-import COMB from './hair-comb.json';
-import WAVE from './hair-wave.json';
-import SWEPT from './hair-swept.json';
-import WHITE from './hair-white.json';
 import { shared } from './materials.js';
 
 const dim = (h, k = [0.5, 0.46, 0.62]) => { const n = parseInt(h.slice(1), 16); return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * k[i]).toString(16).padStart(2, '0')).join('')}`; };
@@ -44,11 +33,15 @@ const P = {
   cook: make({ h: [0.06, 0, 0.03], s: [0.1, 0, 0], c: [0.1, 0.05, 0], n: [0.16, 0, 0.02], L: [-0.5, -0.2, 0.1, 0, -1.2, 0, 0.6], R: [-0.75, 0.25, -0.1, 0, -1.0, 0, 0.9], l: [0, 0.14, 0.08, 0.02, -0.02, 0], r: [-0.05, -0.14, -0.08, 0.08, -0.04, 0] }),
 };
 const HIDE = new Set([6, 13, 14, 15]);
-const HEADS = { young: YOUNG, grown: GROWN, old: OLD }, CUTS = { long: LONG, knot: KNOT, crop: CROP, comb: COMB, wave: WAVE, swept: SWEPT, white: WHITE }, shapes = {}; // the shared body, without parcel, its string and the sling, under each head
+// Everybody else's heads and hair are a file of their own: asked for once the title stands, and there long before the first door opens.
+let SHAPE = null, asked = null;
+export const folkReady = () => !!SHAPE;
+export function loadFolk() { return (asked ||= import('./folk.js').then((m) => { SHAPE = m; return true; }, () => { asked = null; return false; })); }
+const shapes = {}; // the shared body, without parcel, its string and the sling, under each head
 
 function body(o) {
   const key = `${o.head || 'kid'}${o.cut || ''}${o.fem ? 'f' : o.man ? 'm' : ''}${o.round ? 'r' : ''}${o.collar ? 'c' : ''}${o.cut && (o.cap || o.helmet || o.hat) ? 'h' : ''}`; if (shapes[key]) return shapes[key];
-  const g = joinFigure(o.head ? [COURIER, HEADS[o.head], CUTS[o.cut]] : [COURIER, KID]), a = g.attributes.aA.array, I = g.index.array, out = [], p = g.attributes.position.array, n = g.attributes.normal.array, w = g.attributes.aW.array, A = a, base = p.length / 3;
+  const g = joinFigure(o.head ? [COURIER, SHAPE.HEADS[o.head], SHAPE.CUTS[o.cut]] : [COURIER, SHAPE.KID]), a = g.attributes.aA.array, I = g.index.array, out = [], p = g.attributes.position.array, n = g.attributes.normal.array, w = g.attributes.aW.array, A = a, base = p.length / 3;
   for (let k = 0; k < I.length; k += 3) { const q = a[I[k] * 4 + 3]; if (!HIDE.has(q) && a[I[k] * 4] !== B.pack && !(o.collar && q === 7)) out.push(I[k], I[k + 1], I[k + 2]); }
   if (o.collar) for (let k = 0; k < base; k++) if (a[k * 4 + 3] === 2 && p[k * 3 + 1] > 1.47) p[k * 3 + 1] = 1.47; // a straight edge at the neck of the coat
   if (o.fem) buildOf(p, a, w, base, -0.13, -0.15); else if (o.man) buildOf(p, a, w, base, 0.14, 0.03);
@@ -104,7 +97,7 @@ export function createPerson(scene, key, over = {}) {
     node, position: node.position, rotation: node.rotation, visible: false, wave: 0, hold: 0, sit: false, cook: false, k: o.k, scaleBy: 1,
     wearHat(on) { if (on === hatOn) return; hatOn = on; o.hat = on ? 1 : 0; if (mesh) { geo.dispose(); geo = build(o); mesh.geometry = geo; } },
     update(t, dt) {
-      if (!api.visible) { if (mesh) mesh.visible = false; return; }
+      if (!api.visible || !SHAPE) { if (mesh) mesh.visible = false; return; }
       if (!mesh) {
         const lit = LOOK.lit.slice(), set = (i, c) => { lit[i] = c; }; set(0, o.skin); set(1, o.hair); for (const i of [2, 9, 10]) set(i, o.coat); for (const i of [3, 11]) set(i, o.legs); set(4, '#3a3336'); set(5, '#5a5256'); set(7, o.wrap); set(8, o.skin); set(12, dim(o.coat, [0.8, 0.8, 0.85])); set(6, o.accent || o.coat); set(13, o.extra || o.coat);
         const shade = lit.map((c, i) => (i === 0 || i === 8 ? dim(c, [0.72, 0.58, 0.64]) : dim(c)));

@@ -221,6 +221,6 @@ parts.push({ name: 'scarf', region: R.string, f: wrapF, lo: [-0.13, 1.41, -0.14]
 parts.push({ name: 'strap', region: R.strap, f: strapF, lo: [-0.24, 0.98, -0.17], hi: [0.24, 1.48, 0.17], h: 0.0062, tris: 700, err: 0.015, keep: (p) => jacketF(p) > 0.001, skin: jacketW });
 
 // The body goes into courier.json without a head: heads and hair are made by heads.mjs. ALL=1 keeps the first head and hair in (kid.json was cut out of that).
-const only = process.env.ONLY, list = parts.filter((p) => (only ? only.split(',').some((k) => p.name.startsWith(k)) : process.env.ALL || !['head', 'hair'].includes(p.name))), o = buildParts(list, occ), m = packMesh(o);
+const only = process.env.ONLY, list = parts.filter((p) => (only ? only.split(',').some((k) => p.name.startsWith(k)) : process.env.ALL || !['head', 'hair'].includes(p.name))), o = buildParts(list, occ), m = packMesh(o, 16);
 const out = process.argv[2] || new URL('../../../../../src/games/ito/render/courier.json', import.meta.url).pathname;
 writeFileSync(out, JSON.stringify(m)); console.log(`${o.I.length / 3} tris, ${m.n} verts, ${JSON.stringify(m).length >> 10} KB -> ${out}`);
