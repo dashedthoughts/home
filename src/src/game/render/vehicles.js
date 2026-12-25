@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
 import { ATLAS, drawWrap } from './liveries.js';
+import { helmet, forge } from './helmet.js';
 import { createDamage, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
@@ -437,7 +438,7 @@ export function* carSteps(spec, q, { driver = true, police = false, taxi = false
     const st = 0.36, su = S.seatUp || 0, at = (p) => p.map(([x, y, z, a, b]) => [x + st - 0.36, y + su, z + sz, a, b]);
     for (const x of [-st, st]) { m.tube([[x, 0.42 + su, 0.02 + sz, 0.23, 0.07], [x, 0.44 + su, 0.36 + sz, 0.24, 0.09], [x, 0.62 + su, 0.52 + sz, 0.23, 0.09], [x, 0.88 + su, 0.62 + sz, 0.19, 0.075], [x, 1.0 + su, 0.66 + sz, 0.11, 0.06], [x, 1.03 + su, 0.67 + sz, 0.02, 0.02]], x > 0 ? CLOTH : STRIPE, 10, 8, 0.7); }
     m.geo(new THREE.TorusGeometry(0.17, 0.018, 6, 18).rotateX(-0.45).translate(st, ys(sz) + 0.05 + (S.helm || 0), -0.26 + sz), RUBBER);
-    if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, 0.72, 0.42, 0.23, 0.13], [0.36, y - 0.14 - su, 0.42, 0.09, 0.08]]), CLOTH, 6, 8); m.ball(st, y, 0.38 + sz, 0.125, 0.135, 0.15, PAINT, 12, 9); m.ball(st, y + 0.005, 0.345 + sz, 0.112, 0.07, 0.13, LENS, 12, 7); const w = ys(sz) + 0.08 + (S.helm || 0) - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
+    if (driver) { const y = Math.min(roof(0.4 + sz) - 0.24, 0.98 + su); const t = y - su; /* a neck, two shoulders and the belts over them, so the helmet sits on somebody */ m.tube(at([[0.36, 0.5, 0.38, 0.2, 0.12], [0.36, t - 0.23, 0.42, 0.225, 0.125], [0.36, t - 0.175, 0.42, 0.17, 0.1], [0.36, t - 0.135, 0.41, 0.075, 0.075]]), CLOTH + 0.36, 7, 8); if (hi) for (const e of [-1, 1]) m.tube(at([[0.36 + e * 0.085, t - 0.155, 0.4, 0.026, 0.012], [0.36 + e * 0.088, t - 0.2, 0.302, 0.026, 0.01], [0.36 + e * 0.06, 0.56, 0.262, 0.026, 0.01]]), CALIPER, 5, 5); const who = Object.keys(SPECS).find((k) => SPECS[k] === S), fine = hi ? 0.5 : 0.2; yield* forge(who, fine); helmet(m, { x: st, y: y - 0.004, z: 0.36 + sz, size: 0.94 }, who, fine); const w = ys(sz) + 0.08 + (S.helm || 0) - su; m.tube(at([[0.18, 0.72, 0.4, 0.05, 0.05], [0.16, 0.62, 0.12, 0.045, 0.045], [0.25, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); m.tube(at([[0.54, 0.72, 0.4, 0.05, 0.05], [0.57, 0.62, 0.12, 0.045, 0.045], [0.48, w, -0.2, 0.035, 0.035]]), CLOTH, 5, 6); }
   }
   // mirrors
   if (!S.mirrors) m.mirrorX(() => { const z = S.screen[0] + (S.style === 'gt' ? 0.62 : 0.42), y = ys(z) + 0.14, x = hw(z) + 0.07; m.ball(x, y, z, 0.105, 0.062, 0.075, PAINT, hi ? 14 : 8, hi ? 9 : 5); m.box(x, y, z + 0.055, 0.16, 0.08, 0.02, LENS); m.box(x - 0.1, y - 0.06, z, 0.18, 0.025, 0.05, TRIM, { rz: 0.5 }); });
@@ -644,25 +645,6 @@ export function buildTow() {
 }
 
 // ---------------------------------------------------------------- TSUBAME and its rider
-// The rider's helmet: a smooth dark shell drawn to a point at the jaw, a visor that wraps to the ears, and lines of light laid
-// into it. Ours, not anybody's film prop: the light runs brow to nape, once along the jaw, and once down the back.
-function helmet(r, hi) {
-  const cs = Math.cos(0.1), sn = Math.sin(0.1);
-  const at = (u, v, k = 1) => { // u round the head from the face, v up and down
-    const cu = Math.cos(u), su = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v), f = Math.max(0, cu), bk = Math.max(0, -cu), low = Math.max(0, -sv);
-    const x = 0.117 * su * cv ** 0.85 * (1 - 0.3 * low * f) * (1 - 0.14 * bk), y = (sv > 0 ? 0.13 : 0.122) * sv + 0.012 * bk * cv, z = -(cu > 0 ? 0.142 : 0.158) * cu * cv ** 0.9 - 0.05 * f * f * Math.max(0, Math.sin(-2 * v)) + 0.02 * bk * bk * Math.max(0, Math.sin(2.4 * v));
-    return [x * k, 1.325 + (y * cs - z * sn) * k, -0.33 + (y * sn + z * cs) * k];
-  };
-  const P = Math.PI;
-  r.surf((u, v) => at(u, v), lin(-P, P, hi ? 40 : 18), lin(-P / 2 + 0.02, P / 2 - 0.02, hi ? 24 : 11), TRIM);
-  const top = curve([[-1.5, 0.12], [-0.9, 0.42], [0, 0.56], [0.9, 0.42], [1.5, 0.12]]), bot = curve([[-1.5, 0.02], [-0.9, -0.16], [0, -0.3], [0.9, -0.16], [1.5, 0.02]]);
-  r.surf((u, t) => at(u, bot(u) + (top(u) - bot(u)) * t, 1.022), lin(-1.5, 1.5, hi ? 30 : 14), lin(0, 1, hi ? 8 : 4), LENS);
-  const line = (path, u0, u1, w, n) => r.surf((u, t) => at(u, path(u) + t * w, 1.034), lin(u0, u1, hi ? n : n >> 1), [-1, 0, 1], LINE);
-  const brow = curve([[0, 0.66], [0.9, 0.52], [1.55, 0.2], [2.2, 0.06], [2.85, -0.3]]), jaw = curve([[0, -0.62], [0.6, -0.44], [1.3, -0.2], [2, -0.12]]);
-  line((u) => brow(Math.abs(u)), -2.85, 2.85, 0.042, 60); line((u) => jaw(Math.abs(u)), -1.9, 1.9, 0.032, 40);
-  r.surf((v, t) => at(P + (t * 0.055) / Math.max(0.3, Math.cos(v)), v, 1.034), lin(0.02, 1.25, hi ? 16 : 8), [-1, 0, 1], LINE);
-}
-
 // How a rider corners: the hips slide off the seat to the inside, the shoulders go further and lower, the head goes with them but
 // stays nearly level and looks through the bend, the inside knee opens, the outside one grips. Hands and feet stay where they are.
 function hang(geo, rest, parts, lean) {
@@ -713,7 +695,7 @@ export function buildBike(q = 1) {
     r.tube([[0, 1.24, 0.24, 0.05, 0.03], [0, 1.335, 0.08, 0.07, 0.045], [0, 1.34, -0.08, 0.055, 0.035], [0, 1.31, -0.16, 0.03, 0.02]], TRIM, 8, 8); // hump, with the light down its spine
     r.tube([[0, 1.15, 0.44, 0.008, 0.005], [0, 1.275, 0.24, 0.011, 0.006], [0, 1.38, 0.08, 0.012, 0.006], [0, 1.374, -0.08, 0.008, 0.005]], LINE, 12, 6);
   });
-  part('head', () => helmet(r, hi));
+  part('head', () => helmet(r, { y: 1.33, z: -0.33, pitch: -0.06 }, 'bike', q));
   part('arm', () => r.mirrorX(() => {
     r.tube([[0.16, 1.23, -0.1, 0.066, 0.066], [0.31, 1.04, -0.05, 0.05, 0.052], [0.285, 0.9, -0.32, 0.038, 0.04]], CLOTH, 9, 9); r.ball(0.28, 0.87, -0.35, 0.042, 0.042, 0.055, RUBBER, 8, 6); r.ball(0.178, 1.245, -0.1, 0.07, 0.06, 0.08, TRIM, 10, 7);
     r.tube([[0.24, 1.235, -0.1, 0.006, 0.006], [0.364, 1.05, -0.045, 0.006, 0.006], [0.326, 0.905, -0.31, 0.005, 0.005]], LINE, 9, 5);
