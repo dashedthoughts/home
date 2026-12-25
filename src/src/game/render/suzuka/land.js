@@ -48,7 +48,7 @@ export function landMaterial(holes = []) {
       void main(){
         for (int i = 0; i < HOLES; i++) { vec2 e = vWp.xz - uHole[i].xy; float a = uHole[i].z, u = dot(e, vec2(cos(a), sin(a))), f = dot(e, vec2(sin(a), -cos(a))); if (abs(u) < uHole[i].w && f > -15. && f < 24.) discard; }
         float dist = length(cameraPosition - vWp), near = smoothstep(70., 6., dist), d = vG.x; vec2 p = vWp.xz;
-        float a = vn(p * .09), b = vn(p * .7), g = mix(.5, h21(floor(p * 14.)), near);
+        float a = vn(p * .09), b = vn(p * .7), px = dist * .0016, g = .5 + (vn(p * 12.) - .5) * .8 * (1. - smoothstep(.3, .9, px * 12.)) + (vn(mat2(.8, .6, -.6, .8) * p * 31.) - .5) * .9 * (1. - smoothstep(.3, .9, px * 31.)); // blades and stones, soft and no smaller than a dot of the picture. They were squares of seven centimetres
         float mow = smoothstep(-.12, .12, sin(vG.y * .262)) ;                                     // two mower widths, light and dark
         vec3 grass = mix(vec3(.026, .058, .018), vec3(.046, .084, .026), mow * .6 + .4 * a) * (.62 + .5 * b + .42 * g);
         vec3 wild = vec3(.02, .034, .016) * (.5 + .7 * a + .5 * b);
@@ -72,7 +72,7 @@ export function* buildLand({ add, addStatic, land, X, lite, calls }) {
   const CH = 120, next = beside(); yield;
   for (const side of [-1, 1]) for (let c = 0; c < n; c += CH) {
     const P = [], G = [], I = []; const end = Math.min(n, c + CH), rows = 7; let k = 0, w0 = 0;
-    for (let i = c; i <= end; i += st) {
+    for (let i = c; i <= end; i = i < end ? Math.min(end, i + st) : end + 1) { // the last step may be a short one: with an odd number of them two metres of ground were missing at the line
       if (i > c && (i - c) % 24 === 0) yield;
       const s = i * main.ds; sample(main, i >= n ? 0 : s, o); const w = side < 0 ? o.wl : o.wr, g = side < 0 ? o.gl : o.gr, cx = Math.cos(o.h), sz = Math.sin(o.h), sd = (side < 0 ? main.SL : main.SR)[i % n], up = far(s, X.over) < X.half + 6, dim = calls.dark(s), slip = next(i, side), room = slip ? Math.max(0.02, slip.room - 0.5) : 1e9; // a slip road beside it: the lap's own ground stops under that road's wall
       const pt = (out, y, fl) => { out = Math.min(out, room); const x = side * (w + out); q.set(o.x + cx * x, o.y - Math.sin(o.cam) * x + y, o.z + sz * x); P.push(q.x, q.y, q.z); G.push(out, s, sd, fl * dim * side); };

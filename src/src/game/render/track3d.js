@@ -56,19 +56,21 @@ function* buildRoads(add) {
     const G = lampGap(path), own = dark(path), link = !!path.tube, chunk = link ? 80 : 130, s0 = link ? path.tube[0] : 0; // both drawings of a link tunnel count from where it starts, so changing one for the other shows nothing
     for (let c = 0; c < path.n; c += chunk) {
       const P = [], N = [], A = [], W = [], Lt = [], T = [], D = [], I = [];
-      const end = Math.min(path.n, c + chunk);
-      for (let i = c; i <= end; i++) {
-        const h = path.H[i], ch = Math.cos(h), sh = Math.sin(h), cam = path.CAM[i], g = path.G[i];
-        const wl = path.WL[i], wr = path.WR[i], wa = path.WA ? path.WA[i] : wl, wb = path.WB ? path.WB[i] : wr;
+      const end = Math.min(path.n, c + chunk); let rows = 0;
+      for (let at = c; at <= end;) {
+        // in a tight bend two metres of road turn too far for one straight piece: the painted line had corners. There it is cut finer, and bent
+        const i = Math.floor(at + 1e-6), t = at - i > 1e-6 ? at - i : 0, j = t ? i + 1 : i, mix = (A) => (t ? A[i] + (A[j] - A[i]) * t : A[i]), turn = i < end ? path.H[i + 1] - path.H[i] : 0, cut = Math.min(4, Math.max(1, Math.ceil(Math.abs(turn) / 0.035))), last = at > end - 1e-6; at = t + 1 / cut > 1 - 1e-6 ? i + 1 : at + 1 / cut;
+        const h = mix(path.H), ch = Math.cos(h), sh = Math.sin(h), cam = mix(path.CAM), g = mix(path.G), bow = (-turn * path.ds * t * (1 - t)) / 2, X = mix(path.X) + ch * bow, Y = mix(path.Y), Z = mix(path.Z) + sh * bow;
+        const wl = mix(path.WL), wr = mix(path.WR), wa = path.WA ? mix(path.WA) : wl, wb = path.WB ? mix(path.WB) : wr, kl = mix(kerbL), kr = mix(kerbR);
         const n = new THREE.Vector3(sh * -g + ch * Math.sin(cam), 1, -ch * -g + sh * Math.sin(cam)).normalize();
-        const s = i * path.ds, tun = (path.closed ? TUNNELS : path.TUN || []).some((t) => s > t[0] && s < t[1]) ? 1 : 0;
+        const s = (i + t) * path.ds, tun = (path.closed ? TUNNELS : path.TUN || []).some((t) => s > t[0] && s < t[1]) ? 1 : 0;
         const tc = LAMPC[path.D[Math.min(i, path.n)]];
         for (const x of [-wl - 0.6, -wl * 0.5, 0, wr * 0.5, wr + 0.6]) {
-          P.push(path.X[i] + ch * x, path.Y[i] - Math.sin(cam) * x, path.Z[i] + sh * x); const lit = own ? lightAt(path.X[i] + ch * x, path.Y[i], path.Z[i] + sh * x) : null;
+          P.push(X + ch * x, Y - Math.sin(cam) * x, Z + sh * x); const lit = own ? lightAt(X + ch * x, Y, Z + sh * x) : null;
           N.push(n.x, n.y, n.z); A.push(x, s - s0); W.push(wl, wr, wb, lit ? -1 - lit.e : G); // below zero: how much lamplight there is, worked out here
-          Lt.push(tun, link ? -1 : pi ? 1 : 0, pi || (wl > wa + 0.3 && kerbL[i] > 0) ? 0 : kerbL[i], pi || (wr > wb + 0.3 && kerbR[i] > 0) ? 0 : kerbR[i]); T.push(...(lit ? lit.c : tc)); D.push(sh, -ch);
+          Lt.push(tun, link ? -1 : pi ? 1 : 0, pi || (wl > wa + 0.3 && kl > 0) ? 0 : kl, pi || (wr > wb + 0.3 && kr > 0) ? 0 : kr); T.push(...(lit ? lit.c : tc)); D.push(sh, -ch);
         }
-        if (i < end) for (let k = 0; k < 4; k++) { const a = (i - c) * 5 + k, b = a + 5; I.push(a, a + 1, b + 1, a, b + 1, b); }
+        if (!last) for (let k = 0; k < 4; k++) { const a = rows * 5 + k, b = a + 5; I.push(a, a + 1, b + 1, a, b + 1, b); } rows++;
       }
       const geo = new THREE.BufferGeometry();
       const f = (k, a, n) => geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
