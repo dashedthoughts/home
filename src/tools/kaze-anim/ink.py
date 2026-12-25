@@ -13,7 +13,7 @@ from cam import project, turn
 def ss_(a, b, x):
     t = (x-a)/(b-a); t = 0. if t < 0 else 1. if t > 1 else t; return t*t*(3-2*t)
 @nb.njit(cache=True, fastmath=True)
-def washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br, oy, wide, vlen):
+def washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br, oy, wide, vlen, young=False):
     """-> tone (0 paper .. 1 ink) and bite (how far the dry brush eats into the outline, 0..1).
     kind: 0 cloth, 1 skin, 2 hat, 3 hair, 4 hard thing, 5 blade, 6 face, 7 wrapping, 8 red cloth, 9 straw, 10 always black, 11 always paper"""
     H, W = pid.shape; T = np.zeros((H, W), np.float32); E = np.zeros((H, W), np.float32); r1 = max(1, int(round(s*.42))); r0 = max(1, int(round(s*.30))); fz = max(1., s/4.4)**.95; fb = max(1., s/4.4)**.5      # a close-up is painted on the same paper: finer grain, more hairs
@@ -64,7 +64,7 @@ def washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br
             elif k == 3:           # hair: wet at the root, split at the ends
                 sp = vn(v*1.9+q, u*.06, 47); t = min(.98, max(.04, 1.05-(sh-thr[p]+.75)*.35-(sp-.35)*.75*ss_(.1, .9, u/max(ulen[p], 12.)))) if thr[p] > .5 else min(.8, max(.03, .16+(.55-sp)*.9+cav[y, x]))
             elif k == 6:           # the face, laid in like the cloth: bare paper in front, and the brush dragged back from the jaw and the temple
-                hh = u/14.2; fa_ = abs(v)*.2; bf = (vn(u*.9*fb+q, v*.16, 63)-.5)*.20+gr*.16; w_ = (fa_-1.20)*.95+.85*max(0., .36-hh)+(ld-.55)*.42+bf*.8
+                hh = u/14.2; fa_ = abs(v)*.2; bf = (vn(u*.9*fb+q, v*.16, 63)-.5)*(.62 if young else .20)+gr*(.22 if young else .16); w_ = (fa_-(1.12 if young else 1.20))*.95+.85*max(0., .36-hh)+(ld-.55)*.42+bf*.8
                 t = .035+.20*ss_(-.06, .10, w_)+.26*ss_(.16, .24, w_)+.36*ss_(.44, .54, w_)-.30*max(0., bf)*ss_(.1, .3, w_)+(.52*ss_(.44, .64, f+br1*.12) if ulen[p] > 0 else 0.); t = max(.03, t)     # and the shade of the hat
             elif k == 7:           # wrapped shins
                 bd = abs(((u*.30+v*.05) % 1.)-.5)*2; t += .22*ss_(.82, .95, bd)*(1-e3)
@@ -170,7 +170,7 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
         o = (cov & ~bl).astype(np.float32); behind = cv2.blur(o, (int(s*3)|1,)*2)
     # one body, not a doll of parts: the light is read from the smoothed form, so shoulder, sleeve and chest are one plane
     li = light(pid, nr, np.array([.55, .76, .34])); sg = s*1.7/k; ls = cv2.GaussianBlur(cv2.resize(li, lw, interpolation=cv2.INTER_AREA), (0, 0), sg)/np.maximum(cv2.GaussianBlur(w0, (0, 0), sg), .02); ls = cv2.resize(ls, (W, H), interpolation=cv2.INTER_LINEAR)
-    tone, bite = washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br, oy, wide, vlen)
+    tone, bite = washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br, oy, wide, vlen, bool(fig.L.get('young')))
     # the outline: clean where the brush was wet, broken where it ran dry. The breaks ride on the cloth too
     a = cv2.GaussianBlur(cf, (0, 0), s*.18); a = np.clip((a-.46)/.16, 0, 1)
     dry = cv2.GaussianBlur(cf, (0, 0), s*.8); a = np.minimum(a, np.clip((dry-(.30+.44*bite))/.09, 0, 1)*(bite > 0)+(bite <= 0))

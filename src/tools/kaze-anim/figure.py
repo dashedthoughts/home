@@ -248,7 +248,78 @@ class Figure:
                 C.append(dict(p=smooth(pts), w=.8, t=L.get('collar', .08), b=3., taper=.8, k='collar'))
         return m.bake(), C
 
+    def head_young(s, m, C, J, P):
+        L = s.L; F = J['Fh']; hs = s.B['head']; H = 14.2*hs; o = J['hdb'] - F[:,1]*1.0 + F[:,0]*.5
+        f, u, z = F[:,0], F[:,1], F[:,2]
+        h = np.linspace(0, 1, 34)
+        fr = np.interp(h, [0, .03, .07, .12, .16, .19, .22, .255, .285, .315, .345, .40, .45, .50, .54, .60, .70, .80, .90, .97, 1], [3.4, 4.7, 5.35, 5.2, 5.0, 5.45, 5.15, 5.6, 5.35, 6.0, 6.0, 5.7, 5.25, 5.0, 5.55, 5.7, 5.55, 4.8, 3.2, 1.5, .1])
+        bk = np.interp(h, [0, .06, .14, .25, .4, .55, .7, .82, .92, .98, 1], [.2, .6, 2.0, 4.2, 6.2, 7.2, 7.2, 6.0, 3.9, 1.6, .1])
+        wd = np.interp(h, [0, .06, .15, .28, .42, .55, .68, .82, .92, .98, 1], [1.4, 2.6, 3.9, 4.8, 5.3, 5.5, 5.5, 4.7, 3.2, 1.4, .1])
+        na = 40; th = np.linspace(-np.pi, np.pi, na, endpoint=False); c, sn = np.cos(th), np.sin(th)
+        V = np.zeros((len(h), na, 3))
+        nose = np.interp(h, [.27, .30, .325, .36, .42, .48], [0, .75, 1.15, .85, .4, 0], left=0, right=0)
+        for i, hi in enumerate(h):
+            fx = np.where(c > 0, fr[i], bk[i])*c*hs; zz = sn*wd[i]*hs
+            fx = fx + nose[i]*np.exp(-(th/.17)**2)*hs
+            # eye sockets
+            fx = fx - .55*hs*np.exp(-((hi-.475)/.04)**2)*np.exp(-((np.abs(th)-.55)/.22)**2)
+            V[i] = o + u*(hi*H) + np.outer(fx, f) + np.outer(zz, z)
+        T = grid_tris(len(h), na); uv = np.stack(np.meshgrid(h*H, th*5, indexing='ij'), -1).reshape(-1, 2)
+        hh = np.repeat(h, na); tt = np.tile(np.abs(th), len(h))
+        # hairline: brow at the front, in front of the ear, nape at the back
+        hl = np.interp(tt, [0, .7, 1.05, 1.25, 1.5, 2.2, 3.15], [.80, .76, .62, .44, .46, .24, .16])
+        isH = hh > hl; part = np.where(isH[T].sum(1) >= 2, HAIR if L['hair'] != 'bald' else EYE, EYE)
+        Vf = V.reshape(-1, 3).copy()
+        if L['hair'] != 'bald':
+            q = (Vf-o)-np.outer((Vf-o)@u, u); n = np.linalg.norm(q, axis=1, keepdims=True); Vf = Vf + np.where(isH[:,None], q/np.maximum(n, 1e-6)*.75*hs + u*.35*hs, 0)
+        N = vnormals(Vf, T); q = np.median(np.sign(((Vf-(o+u*H*.5))*N).sum(1))); m.add(Vf, T, uv, part, N*q)
+        at = lambda hi, a, d=0.: o+u*(hi*H)+f*((np.interp(hi, h, fr) if np.cos(a) > 0 else np.interp(hi, h, bk))*np.cos(a)*hs+d)+z*(np.interp(hi, h, wd)*np.sin(a)*hs*(1+d*.1))
+        # ear
+        for sg in (1, -1):
+            e = at(.40, sg*1.62); loft(m, [e-u*1.6*hs, e-u*.8*hs, e+u*.6*hs, e+u*1.5*hs], [f]*4, [z]*4, np.array([.5, .95, 1.15, .6])*hs, np.array([.5, .8, .9, .6])*hs, EYE, na=8)
+            C.append(dict(p=[at(.47, sg*1.56, .7*0), at(.44, sg*1.66), at(.37, sg*1.60)], w=.5*hs, t=.72, b=1.6, taper=.8, k='face'))   # the fold of the ear
+            # the face is three strokes: brow and lid in one, the mouth, the line of the jaw. Age and effort bend them
+            t = P.get('mood', 0.); br = .015*t; old = L['face'] == 'old' or L['hair'] == 'old'
+            C.append(dict(p=[at(.545-br, sg*.20), at(.585-.02*old, sg*.52), at(.56-.03*old, sg*.98)], w=.86*hs, t=.95, b=.6, taper=.95, k='face'))
+            C.append(dict(p=[at(.475, sg*.36), at(.49, sg*.56), at(.465-.015*old, sg*.84)], w=.8*hs, t=.95, b=.6, taper=.7, k='face'))
+            C.append(dict(p=[at(.225, 0, .15), at(.228-.012*t, sg*.32), at(.212, sg*.55)], w=(.5+.35*t)*hs, t=.85, b=.6, taper=.6, k='face'))
+            C.append(dict(p=[at(.12, sg*1.0), at(.17, sg*1.28), at(.32, sg*1.46)], w=.42*hs, t=.5, b=.5, taper=.9, k='face'))
+            if old: C.append(dict(p=[at(.36, sg*.42), at(.27, sg*.66)], w=.36*hs, t=.5, b=.5, taper=.9, k='face'))
+        top = o+u*H
+        if L['hair'] in ('knot', 'wild', 'tail', 'old'):
+            kb = o+u*H*.93-f*4.2*hs
+            if L['hair'] in ('knot', 'old') and not (L['hat'] and P['hat'] < .5): loft(m, [kb-f*.2, kb+u*1.4-f*.9, kb+u*2.6-f*2.2, kb+u*2.9-f*4.0, kb+u*2.3-f*5.4], [u]*5, [z]*5, np.array([1.2, 1.5, 1.7, 1.3, .3])*hs, np.array([1.2, 1.4, 1.6, 1.2, .3])*hs, HAIR if L['hair'] == 'knot' else BEARD, na=9)
+            if L['hair'] == 'wild':
+                r = np.random.RandomState(5)
+                for i in range(26):
+                    a = r.uniform(.7, 3.14)*r.choice([-1, 1]); q = r.uniform(.45, .98); q = max(q, .74) if abs(a) < 1.3 else q; b0 = at(q, a, 0); d = unit(b0-(o+u*H*.55))+u*.25-f*.15; C.append(dict(p=[b0, b0+d*2.0*hs, b0+d*r.uniform(3.2, 5.2)*hs-u*1.0], w=1.5*hs, t=.96, b=.4, taper=1., k='hair'))
+        s.anch = dict(nape=J['nk']-J['Fn'][:,0]*3.2+J['Fn'][:,1]*1.6, knot=o+u*H*.93-f*5*hs, face=at(.5, 0), mouth=at(.22, 0))
+        if L['headband']:
+            C.append(dict(p=[at(.68, a, .5) for a in np.linspace(-1.9, 1.9, 14)], w=1.7*hs, t=L.get('bandtone', .02), b=.9, taper=0., k='band'))
+        if L['beard']:
+            old = L['hair'] == 'old'
+            for i in range(int(L['beard']*16)):
+                a = -1.2+2.4*i/(L['beard']*16); b0 = at(.13+.05*abs(a), a, .1)
+                if old: tip = at(.13, a*.35, .1)-u*(9.5-5.*abs(a))*L['beard']*hs*.8+f*.6; C.append(dict(p=[b0, (b0*.55+tip*.45)+f*.5, tip], w=1.5*hs, t=.04 if i % 5 else .20, b=9., taper=1., k='hair'))   # a long white beard that comes to a point
+                else: C.append(dict(p=[b0, b0-u*3.2*hs*L['beard']+f*.7, b0-u*5.5*L['beard']*hs*(1-.4*abs(a))+f*.1], w=1.1*hs, t=L.get('beardtone', .9), b=.5, taper=1., k='hair'))
+        hat = L['hat']
+        if hat in ('kasa', 'jingasa') and P['hat'] < .5:
+            tilt = frame(0, 0, 0); hf = F @ rz(L.get('hattilt', -8)); hu, hx, hz = hf[:,1], hf[:,0], hf[:,2]
+            R, Hh = (21.5, 10.4) if hat == 'kasa' else (13.0, 6.6); R *= hs; Hh *= hs
+            c0 = o+u*H*.56+f*.6
+            tq = np.array([0, .06, .3, .6, .85, 1.0]); rr = np.array([.01, .07, .30, .62, .87, 1.0])*R; yy = np.array([1.06, .97, .68, .33, .09, -.04])*Hh
+            Cn = [c0+hu*y for y in yy]; n0 = len(m.T); loft(m, Cn, [hx]*6, [hz]*6, rr, rr, HAT, na=48, cap=False)
+            m.N[-1] = m.N[-1]*np.sign((m.N[-1]@hu).sum())
+            loft(m, [c0+hu*(y-.55) for y in yy], [hx]*6, [hz]*6, rr*.985, rr*.985, HATIN, na=48, cap=False); m.N[-1] = -m.N[-1]*np.sign((m.N[-1]@hu).sum())
+            for a in np.linspace(0, 2*np.pi, 0, endpoint=False):
+                C.append(dict(p=[c0+hu*(y+.12)+(hx*np.cos(a)+hz*np.sin(a))*r for y, r in zip(yy[1:], rr[1:])], w=.34, t=.30, b=.25, k='weave', a=a))
+            for rq, yq in ():
+                C.append(dict(p=[c0+hu*(yq*Hh+.1)+(hx*np.cos(a)+hz*np.sin(a))*R*rq for a in np.linspace(-.3, np.pi+.3, 16)], w=.4, t=.35, b=.3, k='weave'))
+            for sg in (1, -1): C.append(dict(p=[at(.62, sg*1.45, .3), at(.3, sg*1.25, .4), at(.03, sg*.4, .3)], w=.4, t=.9, b=.8, k='face'))
+            s.anch['hat'] = c0
+
     def head(s, m, C, J, P):
+        if s.L.get('young'): return s.head_young(m, C, J, P)      # children and the boy keep the head they were first given
         L = s.L; F = J['Fh']; hs = s.B['head']; H = 14.2*hs; o = J['hdb'] - F[:,1]*1.0 + F[:,0]*.5
         f, u, z = F[:,0], F[:,1], F[:,2]
         h = np.linspace(0, 1, 34)
