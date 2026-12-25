@@ -127,7 +127,7 @@ export function createRedline(canvas, opts = {}) {
     measure(); const { w, h } = page, pr = pixelRatio();
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.setSize(w, h); world.resize(w, h); world.sizeMirror(w * pr, h * pr);
   }
-  const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
+  const ro = new ResizeObserver(() => { resize(); if (!running || paused || stands || laying) draw(0); }); // a new size empties the canvas: a picture that stands while the road is being laid is made again
   resize();
   const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, turns = 0, picked = false, drag = 0, stands = false, looked = false, handed = 0, sown = 0, opened = 0, held = 0, extras = [], shelf = false, hurried = 0, ahead = 0, grown = 0, spent = 8; // grown: when the last of the city stood. spent: milliseconds of the last picture. hurried: when Drive was pressed. ahead: how far along the first stretch of the drive somebody has looked, see peek. stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses piece by piece. Says false when nobody wants it any more */
