@@ -48,7 +48,7 @@ export function landMaterial(holes = []) {
       void main(){
         for (int i = 0; i < HOLES; i++) { vec2 e = vWp.xz - uHole[i].xy; float a = uHole[i].z, u = dot(e, vec2(cos(a), sin(a))), f = dot(e, vec2(sin(a), -cos(a))); if (abs(u) < uHole[i].w && f > -15. && f < 24.) discard; }
         float dist = length(cameraPosition - vWp), near = smoothstep(70., 6., dist), d = vG.x; vec2 p = vWp.xz;
-        float a = vn(p * .09), b = vn(p * .7), g = mix(.5, h21(floor(p * 14.)), near);
+        float a = vn(p * .09), b = vn(p * .7), px = dist * .0016, g = .5 + (vn(p * 12.) - .5) * .8 * (1. - smoothstep(.3, .9, px * 12.)) + (vn(mat2(.8, .6, -.6, .8) * p * 31.) - .5) * .9 * (1. - smoothstep(.3, .9, px * 31.)); // blades and stones, soft and no smaller than a dot of the picture. They were squares of seven centimetres
         float mow = smoothstep(-.12, .12, sin(vG.y * .262)) ;                                     // two mower widths, light and dark
         vec3 grass = mix(vec3(.026, .058, .018), vec3(.046, .084, .026), mow * .6 + .4 * a) * (.62 + .5 * b + .42 * g);
         vec3 wild = vec3(.02, .034, .016) * (.5 + .7 * a + .5 * b);
