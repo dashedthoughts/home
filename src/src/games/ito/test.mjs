@@ -244,5 +244,16 @@ function persona(run, kind, seed, limit = 200) {
   check(steps.length === 3 && seen >= 2 && !bad.length, `no shade is asked for at exactly a step of cel() (${steps.join(', ')}; ${seen} looked at)${bad.length ? ': ' + bad.join(', ') : ''}`);
 }
 
+// the lesson says "hold Space, throws a line": it does, on every delivery, for somebody who touches nothing else
+{
+  const slow = [];
+  for (let n = 0; n < 8; n++) {
+    const sim = createSim(); sim.startRun(n); let at = -1;
+    for (let k = 0; k < 3 / STEP && at < 0; k++) { Object.assign(sim.input, { mx: 0, my: 0, swing: k > 30, dash: false, zip: false, dive: false, yaw: sim.runs[n].start.yaw, pitch: 0 }); sim.step(); sim.S.events.length = 0; if (sim.S.pl.mode === MODE.SWING) at = k * STEP; }
+    if (at < 0) slow.push(n + 1);
+  }
+  check(!slow.length, `holding swing from a standstill throws a line within 3 s on all eight${slow.length ? ', not on ' + slow.join(', ') : ''}`);
+}
+
 console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nALL ITO CHECKS PASSED');
 process.exit(failed ? 1 : 0);
