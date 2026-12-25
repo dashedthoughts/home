@@ -1,5 +1,5 @@
 // The figures. Every car is put on a straight and on a circle, driven by the real physics (stepBody), timed, and held against the sheet below,
-// which is one class of arcade car: 0 to 100, 100 to 200, a quarter mile, top speed, 100 to 0 and what it pulls round a steady bend. Within 5 percent.
+// each car after its real one, nobody more than 20 percent off the best: 0 to 100, 100 to 200, a quarter mile, top speed, 100 to 0 and what it pulls round a steady bend. Within 5 percent.
 //   node test/figures.test.mjs        prints the whole table. Change a figure on the sheet and here together
 import assert from 'node:assert/strict';
 import { freshBody, stepBody, gearTop, gearsOf, gripAt, DT } from '../src/game/physics.js';
@@ -8,14 +8,14 @@ import { CARS } from '../src/game/config.js';
 const G = 9.81, KMH = 3.6;
 //                  0-100  100-200  400 m   top   100-0   g at 100 km/h
 export const SHEET = {
-  wedge:   { t100: 2.6, t200: 3.6, mile: 9.5, top: 395, stop: 21.5, g: 1.72 },
-  yoru:    { t100: 2.3, t200: 2.95, mile: 8.9, top: 390, stop: 21, g: 1.69 },
-  vespera: { t100: 2.65, t200: 3.7, mile: 9.6, top: 390, stop: 22, g: 1.64 },
-  tenrai:  { t100: 2.5, t200: 3.4, mile: 9.3, top: 400, stop: 21, g: 1.71 },
-  ryusei:  { t100: 2.65, t200: 3.5, mile: 9.6, top: 390, stop: 21.5, g: 1.74 },
-  skadi:   { t100: 2.55, t200: 3.5, mile: 9.5, top: 420, stop: 21, g: 1.74 },
-  aliseo:  { t100: 2.5, t200: 3.5, mile: 9.4, top: 395, stop: 20.5, g: 1.74 },
-  bike:    { t100: 2.65, t200: 3.4, mile: 9.5, top: 355, stop: 23, g: 1.84 },
+  wedge:   { t100: 2.7, t200: 3.65, mile: 9.6, top: 390, stop: 21.5, g: 1.67 },
+  yoru:    { t100: 2.4, t200: 3.15, mile: 9.1, top: 365, stop: 21.5, g: 1.62 },
+  vespera: { t100: 2.75, t200: 3.7, mile: 9.6, top: 385, stop: 22.5, g: 1.6 },
+  tenrai:  { t100: 2.3, t200: 3.1, mile: 9.0, top: 415, stop: 20, g: 1.76 },
+  ryusei:  { t100: 2.7, t200: 3.5, mile: 9.6, top: 375, stop: 21, g: 1.77 },
+  skadi:   { t100: 2.45, t200: 3.1, mile: 9.1, top: 425, stop: 20.5, g: 1.66 },
+  aliseo:  { t100: 2.4, t200: 3.35, mile: 9.2, top: 395, stop: 19.5, g: 1.8 },
+  bike:    { t100: 2.35, t200: 3.3, mile: 9.1, top: 356, stop: 23, g: 1.84 },
 };
 const env = (o = {}) => ({ grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, top: 1, locked: false, ...o });
 const press = (o = {}) => ({ steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...o });
@@ -39,5 +39,8 @@ if (process.argv[1]?.endsWith('figures.test.mjs')) {
   // and the air: what a car pulls beyond its standing grip grows with the square of its speed
   for (const c of Object.values(CARS)) { const at = (v) => gripAt(c, v, { grip: 1 }) - c.grip; assert.ok(Math.abs(at(80) - 4 * at(40)) < 1e-9); }
   for (const [k, c] of Object.entries(CARS)) { const w = SHEET[k], [, kg, s, kmh, g] = c.papers; assert.ok(w, `${k} has no figures`); assert.deepEqual([s, kmh, g], [w.t100, w.top, w.g], `the garage says something else about ${k}`); assert.ok(Math.abs(c.mass * 1000 - kg - 80) < 25, `${k} is not the weight it says, and a driver`); }
+  // the owner's order of 25 December: variety, after the real cars. Nobody is more than 20 percent off the best at anything, on the sheet and on the road, and the two hypercars are ahead of the grand tourer
+  { const did = Object.fromEntries(Object.entries(CARS).map(([k, c]) => [k, measure(c)])), KEYS = ['t100', 't200', 'mile', 'top', 'stop', 'g'];
+    for (const [name, T, most] of [['sheet', SHEET, 1.2], ['road', did, 1.21 /* a time is counted in steps */]]) { for (const q of KEYS) { const v = Object.values(T).map((c) => c[q]), r = Math.max(...v) / Math.min(...v); assert.ok(r <= most, `${name}, ${q}: ${r.toFixed(3)} from best to worst`); } for (const k of ['tenrai', 'skadi']) assert.ok(T[k].t100 < T.wedge.t100 && T[k].t200 < T.wedge.t200 && T[k].top > T.wedge.top, `${name}: ${k} is not ahead of the grand tourer`); } }
   assert.equal(bad, 0, `${bad} figures are more than 5 percent out`); console.log('FIGURES: every car does what its papers say, within 5 percent');
 }
