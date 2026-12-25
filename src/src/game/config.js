@@ -226,12 +226,13 @@ export const RIVALS = [
 ];
 
 // Render budgets are in pixels, not device ratios: a 4K laptop and a phone both get a frame they can hold at 60.
+// HIGH is every point of the screen up to 2560x1440 (what AUTO may climb to on a strong card), so choosing it by hand is never less sharp than AUTO.
 // AUTO (default) resolves to BALANCED on desktops and LOW on phones, and steps down to LOW by itself if a machine can't hold the frame rate.
 export const QUALITY = {
   auto: { name: 'AUTO' },
   low: { name: 'LOW', pixels: 0.72e6, samples: 2, bloom: 0.4, mirror: 0, reach: 520, detail: 0.6 },
   balanced: { name: 'BALANCED', pixels: 1.25e6, samples: 4, bloom: 0.4, mirror: 0.35, reach: 900, detail: 1 },
-  high: { name: 'HIGH', pixels: 2.4e6, samples: 4, bloom: 0.5, mirror: 0.5, reach: 1400, detail: 1 },
+  high: { name: 'HIGH', pixels: 3.75e6, samples: 4, bloom: 0.5, mirror: 0.5, reach: 1400, detail: 1 },
 };
 export const isPhone = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820);
 export const resolveQuality = (q) => (q === 'auto' || !QUALITY[q] ? (isPhone() ? 'low' : 'balanced') : q);
