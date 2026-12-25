@@ -8,7 +8,10 @@ export function curve(p) {
   return (x) => { if (x <= p[0][0]) return p[0][1]; if (x >= p[n - 1][0]) return p[n - 1][1]; let i = 1; while (i < n - 1 && x > p[i][0]) i++; const a = (p[i][0] - x) / h[i], b = 1 - a; return a * p[i - 1][1] + b * p[i][1] + (((a ** 3 - a) * m[i - 1] + (b ** 3 - b) * m[i]) * h[i] * h[i]) / 6; };
 }
 // how far a place beside the middle stands back: round the nose, along the foot of the screen, round the tail
-const NOSE = (x) => { const f = Math.min(1, x / 0.76); return 0.13 * f * f + 0.07 * f ** 12; }, COWL = (x) => 0.29 * Math.min(1, x / 0.7) ** 2.6, TAIL = (x) => { const f = Math.min(1, x / 0.73); return -0.135 * f * f - 0.065 * f ** 8; };
+const NOSE = (x) => { const f = Math.min(1, x / 0.76); return 0.13 * f * f + 0.07 * f ** 12; }, COWL = (x) => 0.29 * Math.min(1, x / 0.7) ** 2.6;
+export const TAIL = (x) => { const f = Math.min(1, x / 0.73); return -0.135 * f * f - 0.065 * f ** 8; };
+/** how high the tail's upper edge runs */
+export const LIP = curve([[0, 0.862], [0.2752, 0.855], [0.4129, 0.843], [0.5112, 0.831], [0.5849, 0.8195], [0.658, 0.8045], [0.698, 0.79]]);
 /** where the screen stands on the bonnet, for whoever lays glass or a wiper there */
 export const cowl = (x) => -0.855 + COWL(Math.abs(x));
 // z in the middle, nose, cowl, tail | x y of: the crown of the flank, the crest of the wing or the top of the door, the foot of the side glass, its middle, the pillar, the edge of the roof, the bubble, its inner side, the middle
@@ -42,7 +45,7 @@ const TOP = [
 ];
 // half the width of the works body, where it is widest, and of the wide shell that stands on it: the sills and the four wings swell out, the doors and the glass stay
 const SLIM = curve([[-1.905, 0.783], [-1.82, 0.808], [-1.72, 0.841], [-1.62, 0.865], [-1.48, 0.878], [-1.28, 0.882], [-0.95, 0.88], [-0.73, 0.873], [-0.51, 0.862], [-0.3, 0.851], [-0.08, 0.843], [0.14, 0.839], [0.36, 0.843], [0.58, 0.855], [0.8, 0.87], [1.02, 0.88], [1.14, 0.881], [1.24, 0.877], [1.34, 0.866], [1.46, 0.846], [1.63, 0.812], [1.81, 0.768], [1.9, 0.736], [1.99, 0.686]]);
-export const WIDE = curve([[-1.96, 0.845], [-1.88, 0.874], [-1.76, 0.906], [-1.62, 0.926], [-1.45, 0.935], [-1.28, 0.936], [-1.08, 0.931], [-0.86, 0.918], [-0.6, 0.903], [-0.3, 0.893], [0, 0.892], [0.25, 0.89], [0.42, 0.894], [0.54, 0.91], [0.66, 0.958], [0.76, 0.984], [0.92, 0.99], [1.09, 0.99], [1.28, 0.988], [1.46, 0.978], [1.64, 0.956], [1.8, 0.924], [1.92, 0.89], [2.05, 0.845]]);
+export const WIDE = curve([[-1.96, 0.845], [-1.88, 0.874], [-1.76, 0.906], [-1.62, 0.926], [-1.45, 0.935], [-1.28, 0.936], [-1.08, 0.931], [-0.86, 0.918], [-0.6, 0.903], [-0.3, 0.893], [0, 0.892], [0.25, 0.89], [0.42, 0.895], [0.54, 0.914], [0.66, 0.949], [0.78, 0.977], [0.92, 0.99], [1.09, 0.99], [1.28, 0.988], [1.46, 0.978], [1.64, 0.956], [1.8, 0.924], [1.92, 0.89], [2.05, 0.845]]);
 // how much of that growth each row of the top takes, from the crown of the flank inwards: by the bonnet, by the doors, by the hatch | and how far the crown and the crest rise over a wheel
 const SPREAD = [[0.94, 0.8, 0.62, 0.42, 0.24, 0.1, 0.04, 0, 0], [0.72, 0.2, 0, 0, 0, 0, 0, 0, 0], [0.86, 0.7, 0.42, 0.2, 0.08, 0, 0, 0, 0]];
 const hump = (z) => 0.03 * Math.exp(-(((z + 1.36) / 0.42) ** 2)) + 0.042 * Math.exp(-(((z - 1.2) / 0.46) ** 2)), RISE = [1, 1, 0.6, 0.2, 0, 0, 0, 0, 0];
@@ -56,13 +59,13 @@ const FLANK = [
   [0.1, 0.1, 0.178, 0.212, 0.46, 0.656, 0.745, 0.01, 0, 0.03, 0.046, 0.054, 0.074],
   [0.44, 0.1, 0.178, 0.214, 0.47, 0.666, 0.755, 0.01, 0, 0.03, 0.042, 0.045, 0.064],
   [0.7, 0.104, 0.19, 0.24, 0.5, 0.678, 0.77, 0.012, 0, 0.012, 0.004, 0.008, 0.03],
-  [1.08, 0.125, 0.24, 0.4, 0.5574, 0.715, 0.785, 0.026, 0.01, 0.003, 0, 0.002, 0.024],
-  [1.48, 0.14, 0.26, 0.41, 0.5574, 0.71, 0.778, 0.03, 0.012, 0.003, 0, 0.002, 0.026],
+  [1.08, 0.125, 0.24, 0.4, 0.5574, 0.715, 0.79, 0.026, 0.01, 0.003, 0, 0, 0.012],
+  [1.48, 0.14, 0.26, 0.41, 0.5574, 0.71, 0.784, 0.03, 0.012, 0.003, 0, 0, 0.014],
   [1.9, 0.2, 0.275, 0.42, 0.5574, 0.66, 0.755, 0.04, 0.012, 0.002, 0, 0.006, 0.02],
 ];
 // the faces that close it. y and z in the middle, bottom to top; and how far each row stands out at its corner
 const CHIN = [[0.112, -2.15], [0.19, -2.17], [0.285, -2.178], [0.3798, -2.176], [0.4489, -2.165], [0.4933, -2.145]], CHIN_ = [0, -0.02, -0.03, -0.026, -0.016, -0.004];
-const RUMP = [[0.203, 2.05], [0.275, 2.11], [0.42, 2.135], [0.5574, 2.125], [0.7, 2.085], [0.832, 2.088]], RUMP_ = [0.1, 0.13, 0.15, 0.145, 0.05, 0.01];
+const RUMP = [[0.203, 2.05], [0.275, 2.11], [0.42, 2.135], [0.5574, 2.125], [0.7, 2.085], [0.832, 2.088]], RUMP_ = [0.1, 0.13, 0.15, 0.142, 0.08, 0.01];
 
 export function cage() {
   const P = [], Q = [], N = TOP.length, put = (x, y, z) => P.push([x, y, z]) - 1, col = FLANK[0].slice(1).map((_, k) => curve(FLANK.map((r) => [r[0], r[k + 1]])));
