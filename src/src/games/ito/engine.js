@@ -11,6 +11,7 @@ import { roofBelow, segmentClear } from './sim/city.js';
 import { createCityView } from './render/city.js';
 import { createHero } from './render/hero.js';
 import { createCast } from './render/cast.js';
+import { loadFolk, folkReady } from './render/people.js';
 import { createFx } from './render/fx.js';
 import { createPost } from './render/post.js';
 import { skyMaterial, shared, setHour, bakeClouds } from './render/materials.js';
@@ -207,7 +208,7 @@ export function createIto(canvas, opts = {}) {
 
   // ---------- phases ----------
   let phase = 'title'; // title | run | free | outro | results
-  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, dawnT = 0, freeHour = 0, freeFrom = null;
+  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, folkT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, dawnT = 0, freeHour = 0, freeFrom = null;
   const fin = { on: false, t: 0, shot: -1, card: 0, seen: false }; // the last scene
   const bot = createBot();
   let ghostFrames = null, runIdx = 0;
@@ -218,7 +219,7 @@ export function createIto(canvas, opts = {}) {
   // o.retry: straight back to flying, no introduction. begin('free', 'dawn') is the morning after, at Hana's stall.
   function begin(p, n, o = {}) {
     if (p !== 'title') { cityView.ready(); rest(true); }
-    const was = phase; phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; fin.on = false; fin.t = 0; fin.card = 0; fin.shot = -1; menuAt = was === 'title' ? 0 : performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
+    const was = phase; phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; folkT = 0; fin.on = false; fin.t = 0; fin.card = 0; fin.shot = -1; menuAt = was === 'title' ? 0 : performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
     keys.clear(); inp.mouseL = false;
     fx.detach();
     cast.dawn(!!opts.finished);
@@ -382,7 +383,7 @@ export function createIto(canvas, opts = {}) {
   function simStep() {
     if (phase === 'title') { idleInput(); }
     else if (fin.on) { // stand at the rail and watch
-      idleInput(); fin.t += STEP; if (phase === 'results') fin.card += STEP; const pl = S.pl, q = sim.runs[S.run.idx].rings.at(-1);
+      idleInput(); if (folkReady() || folkT > 12) fin.t += STEP; if (phase === 'results') fin.card += STEP; const pl = S.pl, q = sim.runs[S.run.idx].rings.at(-1);
       if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
     } else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
       idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
@@ -392,7 +393,8 @@ export function createIto(canvas, opts = {}) {
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
     S.events.length = 0;
     if (tut.on) { tut.t += STEP; if (tut.step === 0 && S.pl.mode === MODE.SWING && S.pl.lineT > 0.45) tutNext(); }
-    if (phase === 'outro') { outroT += STEP; if (outroT > (fin.on ? 7 : 1.5)) { phase = 'results'; menuAt = performance.now(); onEvent({ type: 'results' }); } }
+    if (phase === 'outro') { if (folkReady() || (folkT += STEP) > 12) outroT += STEP; else loadFolk(); // nobody hands over to an empty place
+      if (outroT > (fin.on ? 7 : 1.5)) { phase = 'results'; menuAt = performance.now(); onEvent({ type: 'results' }); } }
   }
   function idleInput() { Object.assign(sim.input, { mx: 0, my: 0, swing: false, dash: false, zip: false, dive: false, yaw: cam.yaw, pitch: 0 }); }
 
@@ -576,13 +578,13 @@ export function createIto(canvas, opts = {}) {
     for (const [m, o] of later) { later.delete(m); if (renderer.properties.get(m).currentProgram) continue; renderer.compile(Object.create(scene, { traverse: { value: (f) => f(o) } }), camera); if (!all) break; }
     renderer.setRenderTarget(was); if (later.size) laterT = setTimeout(rest, 60);
   };
-  const pace = makePace(), ready = warm(renderer, [[seen, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) { start(); laterT = setTimeout(rest, 250); } return ok; });
+  const pace = makePace(), ready = warm(renderer, [[seen, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) { start(); laterT = setTimeout(rest, 250); requestAnimationFrame(() => setTimeout(loadFolk, 0)); } return ok; });
 
   const engine = {
     sim, S, camera, renderer, scene,
     get phase() { return phase; },
     get paused() { return paused; },
-    begin, restart, ready,
+    begin, restart, ready, folk: loadFolk,
     pause(on) {
       paused = on; menuAt = performance.now();
       keys.clear(); inp.mouseL = false;
