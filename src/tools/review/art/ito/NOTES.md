@@ -34,6 +34,9 @@ Software drawing, same number of points, middle of 48 frames in deliveries 1, 2 
 - Stepping down by itself (Auto): frames over 21 ms on average (18 on a quick card) for 0.6 s make the drawing smaller, four fifths each way, again every 0.6 s down to 0.55. Still slow: no mirror and no smoothing. Under 17.4 ms for 6 s it climbs back; that wait doubles whenever it proves too soon. Seen here at about 7 frames a second: first step after 1.6 s, smallest size after 3.0 s.
 - Windows: no loops and no array looked up by a computed number in the wall shader. Not run on Windows.
 - The scarf has a least width toward the eye and keeps its red when thin. Letting go has two more drawings before the turn. In the first picture of `movement.webp` the scarf is too wide: that is the test bench, not the game.
+- Where the time went on Low at 390x844, by draw, before this step: walls 139 ms, picture pass with the line 70, street 37, last smoothing 26, courier 17, mirror 11, sky with clouds 9 (each draw timed alone, so the sum is more than a frame).
+- Medium chosen on a phone while playing: 125 ms against 113 (1.11), because the simple parts chosen at load stay until the page is loaded again. After a reload it is the real Medium: not timed at phone size, 1.60 at 960x540.
+- Lightning seen in play from the street, delivery 8: the sky opens at the end of the street and the ring stays readable.
 - Open: no real phone and no Windows machine tried. Shadow edges on long walls still show steps.
 
 ## Seventh step, 25 December: opening time
