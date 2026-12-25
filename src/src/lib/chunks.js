@@ -42,6 +42,9 @@ export function later(key, load, name) {
   return Later;
 }
 
+/** once what has just been drawn is on the screen: unpacking an engine holds the page still for a moment, and the game's picture should stand there by then, not the page before it */
+export const painted = () => new Promise((r) => { const t = setTimeout(r, 400); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0))); });
+
 // the page you are on stays until the next one is there; if that takes a moment, a thin line at the top says so (site.css)
 let waiting = 0;
 function busy(p) {
@@ -74,5 +77,6 @@ export function watchReleases() {
   // a tab somebody comes back to after a while: look once, and take the new release at the next change of page
   let seen = Date.now(), old = false;
   document.addEventListener('visibilitychange', () => { if (document.hidden || old || Date.now() - seen < 9e5) return; seen = Date.now(); newer().then((n) => { old = !!n; }, () => {}); });
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'newer') old = true; }); // the line was slow and this is the page of the last visit (sw.js)
   window.addEventListener('hashchange', () => { if (old) refresh(); });
 }

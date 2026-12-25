@@ -66,7 +66,7 @@ const result = await build({
     ...apart,
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
-    __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => [f.slice(0, -9), shapeOf(join(SITE, 'media/photos', f))])) : {}),
+    __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => f.slice(0, -9)).map((f) => [f, [shapeOf(join(SITE, 'media/photos', f + '-800.webp')), existsSync(join(SITE, 'media/photos', f + '-1200.webp')) && existsSync(join(SITE, 'media/photos', f + '-1600.webp')) ? 1 : 0]])) : {}),
     __PHOTOS__: JSON.stringify(existsSync(join(SITE, 'photos')) ? readdirSync(join(SITE, 'photos')).filter((f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f)).sort() : []),
   },
   target: ['es2020'],

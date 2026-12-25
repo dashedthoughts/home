@@ -43,9 +43,10 @@ Promise.all([ready, warm(window.location.hash.slice(1), 'now'), written]).then((
 // ---- the next page, fetched while the pointer is still on its way ----
 let off = () => {};
 const linkOf = (e) => e.target.closest?.('a[href^="#/"]')?.getAttribute('href').slice(1);
-document.addEventListener('pointerover', (e) => { off(); const to = e.pointerType === 'mouse' && linkOf(e); if (to) off = dwell(() => warm(to, 'near'), 70); }, { passive: true });
+const heavy = (to) => /^\/(play|chill|arcade\/.)/.test(to); // a megabyte or more: only for a pointer that really stays
+document.addEventListener('pointerover', (e) => { off(); const to = e.pointerType === 'mouse' && linkOf(e); if (to) off = dwell(() => warm(to, 'near'), heavy(to) ? 240 : 70, heavy(to)); }, { passive: true });
 document.addEventListener('pointerdown', (e) => { const to = linkOf(e); if (to) warm(to, 'near'); }, { passive: true });
-document.addEventListener('focusin', (e) => { const to = linkOf(e); if (to) warm(to); });
+document.addEventListener('focusin', (e) => { off(); const to = linkOf(e); if (to) off = dwell(() => warm(to), 240); }); // not every one the Tab key passes
 // and the light pages once this one has settled, unless the visitor is saving data
 const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
 if (!navigator.connection?.saveData) window.addEventListener('load', () => setTimeout(() => idle(() => { warm('/p/'); warm('/arcade'); }), 3500));
