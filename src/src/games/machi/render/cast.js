@@ -36,7 +36,7 @@ export const CAST = {
     hair: { style: 'tail', color: '#2b2020', tie: '#e8e2d6' }, tail: { y: 0.8 }, hat: { type: 'sweat', color: '#e4ddd0' }, face: { eye: 'bright', eyeCol: '#a5562c', brow: '#2b2020', mouth: 'smirk', jaw: 0.96, lip: '#b2604e' },
     top: { color: '#b8583c', cut: 'track', trim: '#ece4d4', pipe: '#26262f', collar: 'high', slack: 0.08, hem: 0.2 }, lower: { type: 'pants', slim: true, color: '#26262f', print: 'side' }, shoes: { type: 'sneaker', color: '#e5e1d8', sole: '#d8623e' }, act: 'runner', gait: { stride: 1.12, arm: 1.3, bounce: 1.2 } },
   // fifty-two, was a wrestler for one season and never says which
-  goro: { heads: 6.9, height: 3.78, build: { sh: 1.16, chest: 0.86, waist: 0.8, hip: 0.74, limb: 1.24, belly: 0.16, neck: 1.35 }, skin: '#cd9870', seed: 9,
+  goro: { heads: 6.9, height: 3.78, build: { sh: 1.1, chest: 0.86, waist: 0.8, hip: 0.74, limb: 1.24, belly: 0.16, neck: 1.35 }, skin: '#cd9870', seed: 9,
     hair: { style: 'bald', color: '#2f292c', beard: 'full', beardColor: '#393033' }, face: { eye: 'narrow', eyeCol: '#2f241e', brow: '#2a2226', browW: 1.5, mouth: 'flat', jaw: 1.14, wide: 1.04, nose: 1.4, age: 1 },
     top: { color: '#6b322d', cut: 'samue', trim: '#2b2024', sleeve: 'rolled', cuff: '#8c3c36', slack: 0.1, hem: 0.35, fold: 0.03 }, lower: { type: 'pants', color: '#2a2630', wide: 0.13 }, apron: { color: '#d6c8a8', tie: '#d6c8a8', len: 1.5 }, shoes: { type: 'geta', color: '#7a5a3c', thong: '#2a2226' }, act: 'folded', gait: { stride: 0.95, arm: 0.8, wide: 0.12 } },
   // nine, knows the timetable
