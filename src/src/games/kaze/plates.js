@@ -4,6 +4,8 @@
 // readable for 1 s (except fight prompts), and never sits over a fight unless it is a fight prompt or a boss's line.
 import { BOSSES } from './data.js';
 import { BOSS_LINES, DEATH_LINES, SHRINE_LINE, OPENINGS, LESSON, speech } from './data.js';
+// the name on his seal: what stands after the "of" in it (one of them has a name of one sign)
+export const sealOf = (id) => BOSSES[id].jp.slice(-2).replace('の', '');
 export const HINT = {
   parry: { keys: ['parry', 'rclick'], text: 'White glint: steel on steel. Parry' }, dodge: { keys: ['dodge'], text: 'Dark glint: too heavy for a blade. Slip past it' },
   walk: { keys: ['right'], text: 'Walk on, to the right' }, cut: { keys: ['slash', 'click'], text: 'Strike, and strike again' },
@@ -39,13 +41,13 @@ export function plateStep(m, s, cues, input) {
   if (s.phase === 'standoff' && s.so && s.ch === 0 && s.so.ev === s.ev.findIndex((q) => q.t === 'standoff') /* [combat] only the first standoff carries the prompt */ && !(s.hint && s.hint.id === 'now') /* [combat] the teaching "Now" takes over */ && (s.so.st === 'ready' || s.so.st === 'hold' || s.so.st === 'strike')) C.push({ key: 'so:' + s.so.ev + ':' + s.so.idx + ':' + (s.so.st === 'ready' ? 'r' : 'h'), kind: 'fight', keys: ['focus'], text: s.so.st === 'ready' ? 'Hold to face him' : 'Release when he draws', pos: 'low' });
   if (m.death && s.t - m.death.t0 < 2.8 && !s.arena || m.death && s.phase === 'dead') C.push({ key: 'death:' + m.death.t0.toFixed(2), kind: 'death', label: '風', text: DEATH_LINES[m.death.ch], pos: s.phase === 'dead' ? 'mid' : 'low', at: m.death.t0, dur: 2.8 });
   // the master speaks, one line after the other, with room for each (data.js, speech)
-  if (s.bossIntro > 0 && s.introWords && s.bossIntro > 0.6) { const b = s.foes.find((f) => f.boss), el = s.introLen - s.bossIntro; if (b) for (const [text, t0, t1] of speech(b.boss).lines) if (el >= t0 && el < t1) C.push({ key: 'boss:' + b.boss + ':' + t0.toFixed(2), kind: 'boss', label: BOSSES[b.boss].jp.slice(-2), text, pos: 'low', at: s.t - (el - t0), dur: t1 - t0 }); }
+  if (s.bossIntro > 0 && s.introWords && s.bossIntro > 0.6) { const b = s.foes.find((f) => f.boss), el = s.introLen - s.bossIntro; if (b) for (const [text, t0, t1] of speech(b.boss).lines) if (el >= t0 && el < t1) C.push({ key: 'boss:' + b.boss + ':' + t0.toFixed(2), kind: 'boss', label: sealOf(b.boss), text, pos: 'low', at: s.t - (el - t0), dur: t1 - t0 }); }
   // the first man on each road says what they are all here for
   const say = (ev, on) => { const e = s.ev[ev]; if (e && e.say && on) C.push({ key: 'say:' + s.ch, kind: 'boss', label: '', text: e.say, pos: 'low', dur: 2.6 }); };
   if (m.say && s.arena && s.t - m.say.t0 < 3) say(m.say.ev, s.foes.some((f) => f.st !== 'dead') && !s.foes.some((f) => f.st === 'dead'));
   if (s.phase === 'standoff' && s.so && s.so.idx === 0 && (s.so.st === 'walk' || s.so.st === 'ready')) say(s.so.ev, true);
   // the last lesson
-  if (s.lesson && !s.lesson.done) { const t = s.lesson.t, b = BOSSES.sotetsu.jp.slice(-2); if (t >= 1 && t < 3.6) C.push({ key: 'lesson0', kind: 'boss', label: b, text: LESSON[0], pos: 'low', dur: 2.6 }); else if (t >= 4) { const n = Math.floor((t - 4) / 8); if ((t - 4) % 8 < 3.4) C.push(Object.assign({ key: 'lesson1:' + n, kind: 'boss', label: b, text: LESSON[1], pos: 'low', dur: 3.4 }, n ? { keys: ['left'] } : {})); } }
+  if (s.lesson && !s.lesson.done) { const t = s.lesson.t, b = sealOf('sotetsu'); if (t >= 1 && t < 3.6) C.push({ key: 'lesson0', kind: 'boss', label: b, text: LESSON[0], pos: 'low', dur: 2.6 }); else if (t >= 4) { const n = Math.floor((t - 4) / 8); if ((t - 4) % 8 < 3.4) C.push(Object.assign({ key: 'lesson1:' + n, kind: 'boss', label: b, text: LESSON[1], pos: 'low', dur: 3.4 }, n ? { keys: ['left'] } : {})); } }
   // what he says as he kneels: each line has its own time, and no key can wave it away
   if (m.fall) { const F = BOSS_LINES[m.fall.id].fall, one = F.length < 2; for (let k = 0; k < F.length; k++) { const at = m.fall.t0 + k * 2.2, dur = one ? 2.6 : [1.8, 3.4][k]; if (s.t >= at && s.t < at + dur) C.push({ key: 'fall:' + m.fall.id + ':' + k, kind: 'boss', label: BOSSES[m.fall.id].jp.slice(-2), text: F[k], pos: 'low', at, dur }); } }
   if (m.shrine && s.t - m.shrine.t0 < 4) C.push({ key: 'shrine:' + m.shrine.n + ':' + m.shrine.t0.toFixed(2), kind: 'story', label: '社', text: SHRINE_LINE, pos: 'low' });

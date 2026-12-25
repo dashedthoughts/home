@@ -1,5 +1,9 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY f22b59d new heads, faces, expressions and hands for all four, sharp card portraits. Sheet: sheet-9-faces-and-hands.webp
+
+READY c60af48 the last check: 653bb1b full sharpness on a 1.5x laptop and after a slow spell, c60af48 two presses to the first fight
+
 READY bb90d65 everything on the list: endings, weak phones, and the light of train and beacon on the fighters. Sheets 7 and 8
 
 READY 8a1c827 weak phones ease off step by step, four endings in the painted places, 571 KB before play on every visit. Sheet: sheet-7-endings-weak-phone.webp
@@ -27,7 +31,7 @@ READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street w
 **Done after that:** thin bars in one quiet colour each, a plain clock, small names, no kanji in the bars, words only when there is meter to spend; called words on one pull of a brush; the menu in lamp and paper colours; folds drawn by hand in both long coats, which now swing later; Suzu's hair in fewer, flat, pointed plates; one broken light on every head of hair. test.mjs part 9 draws the bars in every state. See sheet-5-bars-coats.webp.
 **Done after that:** the underpass and the roof merged; every fighter takes LIGHT from the place: rim and its direction, key tint, shadow air, and the wet ground's answer from below (cel.js uBounce, stages.js). See sheet-6-three-places.webp.
 **The light that comes and goes:** stages.js pulseOf sets st.pulse each step: the train while it is overhead, the red lamp on the roof every 2.6 s, an old bulb in the underpass. Soft swells, never more than two a second (test.mjs part 11), none with reduced motion. See sheet-8-train-and-beacon.webp.
-**Weak phones (ease.js):** when pictures keep coming slower than 24 ms for two seconds, one thing goes, then the count starts again. On a steady 34 ms machine: 2.2 s canvas at 80 percent, 4.5 s canvas at 65 percent, 6.7 s no mirror in the wet street, 9.0 s the crowd stands still, 11.2 s plain figures and a coarser street. It stops as soon as the pace is good, keeps what it gave up until the page is loaded again, and starts counting on the title screen. Watched live on a machine with no graphics card (390x844): from about 35 to about 55 game steps a second. A phone held at 30 pictures a second by its battery saver will also go all the way down.
+**Weak phones (ease.js):** when pictures keep coming slower than 24 ms for two seconds, one thing goes, then the count starts again. On a steady 34 ms machine: 2.2 s canvas at 80 percent, 4.5 s canvas at 65 percent, 6.7 s no mirror in the wet street, 9.0 s the crowd stands still, 11.2 s plain figures and a coarser street. It stops as soon as the pace is good and starts counting on the title screen. What it gave up comes back outside a round, one thing for every 7 s of good pace; what had to go twice stays away. Watched live on a machine with no graphics card (390x844): from about 35 to about 55 game steps a second. A phone held at 30 pictures a second by its battery saver goes all the way down, gains nothing, and gets everything back after about 13 s, or at the end of the round.
 **Endings:** all four looked at in 1280x720 and 390x844. They and the stage cards now wait for the painted place (they used to show the old one); the box is redrawn. See sheet-7-endings-weak-phone.webp.
 **Title fight:** only in the first street, or in one already fetched. A random one cost 165 KB more before play.
 **For the lead:** Sayo's ending says "under the tower", and the new roof has no tower. The story is not mine to change.

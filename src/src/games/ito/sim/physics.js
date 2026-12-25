@@ -487,7 +487,7 @@ export function stepPlayer(city, pl, input, dt, ev, t) {
   pl.dive = dive;
 
   switch (pl.mode) {
-    case MODE.GROUND: stepGround(city, pl, dt, wx, wz, wl, swingDown, ev); break;
+    case MODE.GROUND: stepGround(city, pl, dt, wx, wz, wl, swingDown, ev, fx, fz); break;
     case MODE.WALL: stepWall(city, pl, dt, swingDown, ev); break;
     case MODE.ZIP: stepZip(city, pl, dt, ev); break;
     case MODE.SWING: {
@@ -722,7 +722,7 @@ function stepWall(city, pl, dt, swingDown, ev) {
   if (h.n && h.ny > 0) land(city, pl, h.box, ev);
 }
 
-function stepGround(city, pl, dt, wx, wz, wl, swingDown, ev) {
+function stepGround(city, pl, dt, wx, wz, wl, swingDown, ev, fx, fz) {
   const b = floorOf(city, pl.roof), plat = b.vz || 0, street = pl.roof === -2;
   pl.groundT += dt; pl.plat = plat;
   if (pl.rollT > 0) pl.rollT -= dt;
@@ -750,6 +750,8 @@ function stepGround(city, pl, dt, wx, wz, wl, swingDown, ev) {
   if (swingDown) {
     pl.vy = street ? P.LAUNCH : P.JUMP; pl.mode = MODE.AIR; pl.airT = 0; pl.y += 0.05; pl.kickT = street ? 0 : pl.kickT;
     if (street && hs < 12) { const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw); pl.vx += fx * 7; pl.vz += fz * 7; }
+    // standing still and not steering: the jump goes forward, off the roof. Straight up there may be nothing to throw a line at, and holding the button would do nothing for ever
+    if (!street && hs < 3 && wl < 0.1) { pl.vx += fx * 8; pl.vz += fz * 8; }
     pl.wantAttach = true;
     ev.push({ type: 'jump', street });
     return;

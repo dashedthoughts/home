@@ -9,6 +9,7 @@ import { newCam, stepCam } from './sim/camera.js';
 import { swingCore, chooseAnchor, attachRedirect, sphereHits, newPlayer, pivotFor, perfectWindow } from './sim/physics.js';
 import { insideAny, makeRng, K, HALF, roofBelow } from './sim/city.js';
 import { createBot, botStep } from './sim/bot.js';
+import { points, ratioFor } from './size.js';
 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failed++; };
@@ -242,6 +243,24 @@ function persona(run, kind, seed, limit = 200) {
     check(looked >= 3 && !worse.length, `nothing is asked at exactly 0 or 1 of a step() (${looked} looked at)${worse.length ? ': ' + worse.join(', ') : ''}`);
   }
   check(steps.length === 3 && seen >= 2 && !bad.length, `no shade is asked for at exactly a step of cel() (${steps.join(', ')}; ${seen} looked at)${bad.length ? ': ' + bad.join(', ') : ''}`);
+}
+
+// the lesson says "hold Space, throws a line": it does, on every delivery, for somebody who touches nothing else
+{
+  const slow = [];
+  for (let n = 0; n < 8; n++) {
+    const sim = createSim(); sim.startRun(n); let at = -1;
+    for (let k = 0; k < 3 / STEP && at < 0; k++) { Object.assign(sim.input, { mx: 0, my: 0, swing: k > 30, dash: false, zip: false, dive: false, yaw: sim.runs[n].start.yaw, pitch: 0 }); sim.step(); sim.S.events.length = 0; if (sim.S.pl.mode === MODE.SWING) at = k * STEP; }
+    if (at < 0) slow.push(n + 1);
+  }
+  check(!slow.length, `holding swing from a standstill throws a line within 3 s on all eight${slow.length ? ', not on ' + slow.join(', ') : ''}`);
+}
+
+// ---------- the size of the picture ----------
+{
+  const SCREENS = [[1280, 720, 1], [1707, 932, 1.5], [1920, 1080, 1], [2560, 1440, 1]], drawn = (s, ...a) => ratioFor(...s, points(...a));
+  check(SCREENS.every((s) => drawn(s, 'balanced', true, true, false) > s[2] * 0.97), 'a quick card draws every point of the screen, up to 2560 x 1440');
+  check([true, false].every((rich) => SCREENS.every((s) => drawn(s, 'high', false, rich, false) >= drawn(s, 'balanced', true, rich, false))), 'High is never softer than Auto');
 }
 
 console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nALL ITO CHECKS PASSED');
