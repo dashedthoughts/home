@@ -71,15 +71,15 @@ export function pen(g, ink = '#120a16', weight = 1) {
       T.soft([x, y, rx, ry], 'rgba(60,34,70,0.55)', 4);
       T.dot(x, y, rx, ry, T.turn([x, y - ry, x, y + ry], [0, mix(c.dark, '#0c0614', 0.55)], [0.36, c.dark], [0.62, c.mid], [0.88, c.light], [1, c.mid]));
       T.inside([x, y, rx, ry], () => {
-        T.mode('screen', 0.85, () => T.glow(x - rx * 0.1, y + ry * 0.62, rx * 0.85, ry * 0.48, e.lit || '255,190,90', 0.9));
+        T.mode('screen', 0.85, () => T.glow(x - rx * 0.1, y + ry * 0.62, rx * 0.85, ry * 0.48, e.lit || '255,190,90', 0.9)); if (e.cel) T.mode('screen', 0.7, () => T.glow(x, y + ry * 0.55, rx * 0.95, ry * 0.5, rgb(c.light).join(','), 0.9));
         for (let i = 0; i < 34; i++) { const q = (i / 34) * 6.283 + 0.09 * Math.sin(i * 7), r = 0.6 + 0.36 * Math.abs(Math.sin(i * 12.9)); g.strokeStyle = rgba(i % 3 ? c.tip : c.dark, Math.sin(q) > -0.2 ? (i % 3 ? 0.42 : 0.28) : 0.12); g.lineWidth = rx * (i % 3 ? 0.045 : 0.03); g.beginPath(); g.moveTo(x + Math.cos(q) * rx * 0.38, y + Math.sin(q) * ry * 0.38); g.lineTo(x + Math.cos(q) * rx * r, y + Math.sin(q) * ry * r); g.stroke(); }
         g.lineWidth = rx * 0.2; g.strokeStyle = rgba(c.dark, 0.6); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.stroke();
         T.soft([x, y - ry * 0.04, rx * 0.44, ry * 0.46], c.pupil || '#120810', rx * 0.05);
       });
       T.softline(up.map(([a, b]) => [a, b + (e.cast || 6)]), (e.cast || 6) * 3.4, 'rgba(34,12,46,0.85)', 5);
-      T.fill([x + rx * 0.36, y - ry * (e.hi === undefined ? 0.1 : e.hi), rx * 0.23, ry * 0.19, -0.5], '#fffdf8'); T.dot(x - rx * 0.42, y + ry * 0.4, rx * 0.11, rx * 0.12, e.spark || '#bff4ff'); T.softline([[x + rx * 0.5, y + ry * 0.35], [x + rx * 0.66, y + ry * 0.05]], rx * 0.13, 'rgba(255,240,220,0.7)', 1);
+      T.fill([x + rx * 0.36, y - ry * (e.hi === undefined ? 0.1 : e.hi), rx * 0.23, ry * 0.19, -0.5], '#fffdf8'); T.dot(x - rx * 0.42, y + ry * 0.4, rx * 0.15, rx * 0.16, e.spark || '#bff4ff'); T.softline([[x + rx * 0.5, y + ry * 0.35], [x + rx * 0.66, y + ry * 0.05]], rx * 0.13, 'rgba(255,240,220,0.7)', 1);
     });
-    T.line(lo.map(([a, b]) => [a, b - 1]), [0.4, 2.2, 2.4, 0.6], 'rgba(255,214,200,0.9)'); T.line(lo.map(([a, b]) => [a, b + 1.4]), [0.4, 1.2, 2.4, 3], e.lowc || '#8a3a40');
+    if (e.broken) { const y1 = lo.map(([a, b]) => [a, b + 1.4]); T.line(y1.slice(0, Math.round(n * 0.3)), [0.4, 1.4, 0.3], e.lowc || '#8a3a40'); T.line(y1.slice(Math.round(n * 0.46)), [0.3, 2.4, 3.4], e.lowc || '#8a3a40'); } else T.line(lo.map(([a, b]) => [a, b - 1]), [0.4, 2.2, 2.4, 0.6], 'rgba(255,214,200,0.9)'); if (!e.broken) T.line(lo.map(([a, b]) => [a, b + 1.4]), [0.4, 1.2, 2.4, 3], e.lowc || '#8a3a40');
     // the lid: a crease with a soft shade in it, and light on the lid itself
     if (e.fold) { if (!e.cel) T.softline(e.fold, [2, 8, 8, 2], 'rgba(158,60,62,0.45)', 3); T.line(e.fold, [0.4, 2.6, 2.4, 0.4], e.foldc || '#7c3038'); }
     if (e.cel) { T.fill(T.strip(e.over, e.lash), T.turn([up[0][0], 0, up[n][0], 0], [0, e.warm || '#6a2830'], [0.22, I], [1, I])); return; }
