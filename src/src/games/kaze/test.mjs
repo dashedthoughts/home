@@ -14,6 +14,7 @@ import { makeBot, botInput, makePersona, personaInput } from './bot.js';
 import { answerWith, BOSS_LINES, LESSON, DIFF, ATK, CHAPTERS, HAIKU, FOES, BOSSES, COMBAT } from './data.js';
 import { makeStore, DEFAULT_PROGRESS } from './save.js';
 import { HINT, makePlates, plateStep, sealOf } from './plates.js';
+import { ratios } from './sharp.js';
 import { SCORE, SCALES, STATE_SCALE, CH_KEYS, INSTR, TEMPO, loopBars, pitchClass, nextBar } from './score.js';
 
 let fails = 0, checks = 0;
@@ -709,6 +710,9 @@ console.log('15. land and wind');
   ok(n > 600 && close < n * 0.08, `two men on one side of him stand on each other ${close} of ${n} frames`); ok(cross < n * 0.12, `the man who waits stands clear behind the man who fights, or his blade is drawn across him: ${cross} of ${n} frames`); console.log(`  (weapons across one another ${(100 * cross / Math.max(1, n)).toFixed(1)}%)\n  wind ${lo.toFixed(2)}..${hi.toFixed(2)}, before a duel x${(before / road).toFixed(1)}; two foes closer than a body ${(100 * close / Math.max(1, n)).toFixed(1)}% of the time`);
 }
 
+// ---- sharp: the screen's own points on a laptop, two to one on a phone, and an easier step below for a slow machine
+{ for (const [w, h, d, want] of [[1280, 720, 1, 1], [1707, 932, 1.5, 1.5], [1707, 1067, 1.5, 1.5], [1920, 1080, 1, 1], [2560, 1440, 1, 1], [844, 390, 3, 2], [390, 844, 3, 2]]) ok(Math.abs(ratios(w, h, d)[0] - want) < 0.01, `${w}x${h} at ${d} is drawn at ${ratios(w, h, d)[0].toFixed(2)}, not ${want}`);
+  const L = ratios(1707, 932, 1.5); ok(L[1] < L[0] * 0.92 && L[1] > 1.2, 'a slow laptop has a step between sharp and plain'); }
 // ---- the name on a master's seal is a name, never a "no" left over from what they are called after
 for (const id in BOSSES) ok(sealOf(id).length && !sealOf(id).includes('の') && BOSSES[id].jp.endsWith(sealOf(id)), `the seal of ${id} reads ${sealOf(id)}`);
 
