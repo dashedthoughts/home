@@ -6,8 +6,8 @@ export default function rin() {
   const sk = Bd.skeleton('rin'), { J, B } = sk, A = Bd.anatomy(sk, { g: 0.94, m: 0.9, fem: 1, waist: 0.96 }); const parts = []; const tr = A.trunk, y = A.y;
   const on = (f, h, phi, d = 0) => { const a = (phi * Math.PI) / 180, dir = [-Math.sin(a), 0, Math.cos(a)]; let r = 40; for (let i = 0; i < 40; i++) { const v = f(dir[0] * r, h, dir[2] * r); if (v < 0.01) break; r -= v * 0.8; } return [dir[0] * (r + d), h, dir[2] * (r + d)]; }; // a point on a body: height, angle from the front toward her right
   // ---- head
-  const hd = Bd.head(sk, { jaw: 0.84, chin: 0.98, nose: 0.78, cheek: 1, brow: 0.7, lip: 1.05, neck: 0.82 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); };
-  parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2300, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => -(z - H[2] - 0.2 * r) + Math.max(0, Math.abs(h - H[1] + 0.1 * r) - 0.72 * r) * 3 + Math.max(0, Math.abs(x - H[0]) - 0.7 * r) * 3]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
+  const hd = Bd.head(sk, { jaw: 0.94, chin: 1, nose: 1, cheek: 0.92, brow: 0.6, lip: 1, neck: 0.7 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); };
+  parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2300, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
   const lock = (P, W, T = 0.07, n = 5) => Bd.blade(P.map((p) => hp(...p)), W.map((v) => v * r), W.map((v) => Math.max(0.03, Math.min(T, v * 0.6)) * r), H, n);
   const L = [];
   for (const m of [1, -1]) { L.push(lock([[64 * m, 0.6, 0.8], [70 * m, 0.2, 0.97], [66 * m, -0.26, 1.0], [57 * m, -0.74, 0.93], [64 * m, -1.12, 0.96]], [0.05, 0.11, 0.1, 0.055, 0.006])); L.push(lock([[86 * m, 0.56, 0.84], [86 * m, 0.16, 0.99], [80 * m, -0.2, 1.02], [74 * m, -0.5, 1.03]], [0.08, 0.13, 0.07, 0.006]));
