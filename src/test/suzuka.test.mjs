@@ -46,5 +46,11 @@ for (const side of [-1, 1]) { // the ground beside the asphalt goes all the way 
   for (const m of all) if (m.material?.uniforms?.uHole) { const g = m.geometry.attributes.aG; for (let i = 0; i < g.count; i++) if (i % 7 < 5 && g.getX(i) < 26 && Math.abs(((g.getY(i) - X.over + 1.5 * L) % L) - L / 2) < X.half + 6) { seen++; assert(g.getX(i) < 1.05, `ground ${g.getX(i).toFixed(2)} m out from the asphalt on the bridge, at ${g.getY(i).toFixed(0)} m`); } }
   assert(seen > 40, 'no ground found on the bridge');
 }
+{ // and none of it lies across the road that goes under: the hill came down over the white line at the way out
+  const X = T.SCENE.cross, on = []; for (let d = -40; d <= 40; d += 0.5) { const f = frame(T.wrap(X.under + d)); for (const k of [-1, 1]) for (let x = 0; x < Math.abs(f.edge(k)) - 0.05; x += 0.4) on.push(f.at(k * x, 0)); }
+  for (const m of all) if (m.material?.uniforms?.uHole) { const p = m.geometry.attributes.position, I = m.geometry.index;
+    for (let t = 0; t < I.count; t += 3) { const [a, b, c] = [0, 1, 2].map((k) => [p.getX(I.getX(t + k)), p.getY(I.getX(t + k)), p.getZ(I.getX(t + k))]); if (Math.hypot(a[0] - X.x, a[2] - X.z) > 90) continue; const D = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(D) < 1e-6) continue;
+      for (const q of on) { const u = ((b[2] - c[2]) * (q[0] - c[0]) + (c[0] - b[0]) * (q[2] - c[2])) / D, v = ((c[2] - a[2]) * (q[0] - c[0]) + (a[0] - c[0]) * (q[2] - c[2])) / D, w = 1 - u - v; if (u < 0 || v < 0 || w < 0) continue; const y = u * a[1] + v * b[1] + w * c[1] - q[1]; assert(y < 0.1 || y > 5, `${y.toFixed(2)} m of hill over the road under the bridge`); } } }
+}
 for (const s of text) assert(!/[\u2013\u2014]/.test(s), s);
 console.log('suzuka ok');
