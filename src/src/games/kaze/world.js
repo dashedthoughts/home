@@ -43,6 +43,15 @@ class Shelf {
   drop(prefix) { for (const [k, e] of this.m) if (k.startsWith(prefix)) { if (e.img && e.img.close) e.img.close(); e.st = 8; this.m.delete(k); } this.line = this.line.filter((e) => e.st !== 8); }
 }
 
+// the tooth of the paper, how much of it shows at every dot: two sizes, both seamless. The same for every place, so it is worked out once
+let GRAIN = null;
+function grain() {
+  if (GRAIN) return GRAIN; const N = 256, R = new Float64Array(N * N), A = GRAIN = new Uint8ClampedArray(N * N), W = new Float64Array(N * N); for (let i = 0; i < R.length; i++) R[i] = hash(i * 0.731 + 3);
+  for (const [k, w] of [[4, 0.55], [2, 0.45]]) { const M = N / k, at = (a, b) => R[((b % M) * 97 + (a % M) * 13 + k * 401) % (N * N)];
+    for (let Y = 0; Y < M; Y++) for (let X = 0; X < M; X++) { const p = at(X, Y), q = at(X + 1, Y), r = at(X, Y + 1), s = at(X + 1, Y + 1); for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) W[(Y * k + v) * N + X * k + u] += lerp(lerp(p, q, u / k), lerp(r, s, u / k), v / k) * w; } }
+  for (let i = 0; i < A.length; i++) A[i] = 255 * (clamp((W[i] - 0.6) * 0.42, 0, 0.065) + (R[i] > 0.99 ? 0.03 : 0)); return A;
+}
+
 // a pooled falling or drifting thing: leaf, petal, flake
 const N_W = 260;
 
@@ -179,11 +188,11 @@ export class World {
     const v = this.v = r.v; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; v.lb = r.duel; v.portrait = r.portrait;
     if (!this.C) { this.plain(g, r); return; }
     const C = this.C, x = s.p.x, W = v.W, H = v.H, dev = this.dev, L = (n) => C.layers.find((l) => l.name === n);
-    g.fillStyle = this.paper; g.fillRect(0, 0, W, H);
     // sky: the light changes along the road
     const cover = (e, a) => { if (!e || a <= 0) return; const im = e.img, q = Math.max(W / im.width, H / im.height), w = im.width * q * 1.07, h = im.height * q * 1.07; e.fade = Math.min(1, e.fade + this.dt / 0.7); g.globalAlpha = a * e.fade; g.drawImage(im, (W - w) / 2 - clamp((v.camX / s.len - 0.5) * 0.04, -0.03, 0.03) * w, 0, w * 1.0, h); g.globalAlpha = 1; };
-    const K = C.skies; let i = 0; while (i + 1 < K.length && K[i + 1][0] - 500 < v.camX) i++; const prev = i > 0 && v.camX < K[i][0] ? K[i - 1] : null;
-    if (prev) { cover(this.shelf.get(this.pre + prev[1]), 1); cover(this.shelf.get(this.pre + K[i][1]), smooth((v.camX - K[i][0] + 500) / 500)); } else cover(this.shelf.get(this.pre + K[i][1]), 1);
+    const K = C.skies; let i = 0; while (i + 1 < K.length && K[i + 1][0] - 500 < v.camX) i++; const prev = i > 0 && v.camX < K[i][0] ? K[i - 1] : null, base = this.shelf.get(this.pre + (prev || K[i])[1]);
+    if (!base || !(base.fade >= 1)) { g.fillStyle = this.paper; g.fillRect(0, 0, W, H); } // (the skies are solid and wider than the page: under a dry one no paper shows)
+    if (prev) { cover(base, 1); cover(this.shelf.get(this.pre + K[i][1]), smooth((v.camX - K[i][0] + 500) / 500)); } else cover(base, 1);
     this.sun(g, v, x);
     const far = L('far'), mid = L('mid'), near = L('near'), dim = L('dim'), bk = L('back');
     this.giants(g, v, dev); if (far) this.layer(g, v, far, dev); this.duelSky(g, v); this.birdsV.far(g, v, dev * (1 - this.arenaK)); this.mists(g, v, 0);
@@ -361,10 +370,8 @@ export class World {
   }
   // one sheet: the tooth of the paper shows through whatever is black, the man, the near bamboo and the ground line alike. It costs one fill
   tooth(g, v) {
-    if (!this.tile) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const q = c.getContext('2d'), I = q.createImageData(N, N), R = [], n = this.C.paper.map((z) => Math.round(z * 255)); for (let i = 0; i < N * N; i++) R.push(hash(i * 0.731 + 3)); // two sizes of tooth, both seamless
-      const at = (x, y, k) => { const X = Math.floor(x / k), Y = Math.floor(y / k), M = N / k, fx = x / k - X, fy = y / k - Y, r = (a, b) => R[((b % M) * 97 + (a % M) * 13 + k * 401) % (N * N)]; return lerp(lerp(r(X, Y), r(X + 1, Y), fx), lerp(r(X, Y + 1), r(X + 1, Y + 1), fx), fy); };
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const w = at(x, y, 4) * 0.55 + at(x, y, 2) * 0.45, i = (y * N + x) * 4; I.data[i] = n[0]; I.data[i + 1] = n[1]; I.data[i + 2] = n[2]; I.data[i + 3] = 255 * (clamp((w - 0.6) * 0.42, 0, 0.065) + (R[y * N + x] > 0.99 ? 0.03 : 0)); }
-      q.putImageData(I, 0, 0); this.tile = c; this.sheet = null; }
+    if (!this.tile) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const q = c.getContext('2d'), I = q.createImageData(N, N), D = I.data, A = grain(), [n0, n1, n2] = this.C.paper.map((z) => Math.round(z * 255));
+      for (let i = 0, k = 0; i < A.length; i++, k += 4) { D[k] = n0; D[k + 1] = n1; D[k + 2] = n2; D[k + 3] = A[i]; } q.putImageData(I, 0, 0); this.tile = c; this.sheet = null; }
     // only where the black is: from over their heads to under the line. Laid out once for the size of the page, then copied
     const K = v.k * v.zoom, y1 = Math.min(v.H, Math.round(v.cy + 130 * K)), y0 = Math.max(0, Math.round(v.cy - 90 * K)), h = Math.ceil(v.H * 0.75); if (!this.sheet || this.sheet.width !== v.W || this.sheet.height !== h) { const c = this.sheet = document.createElement('canvas'); c.width = v.W; c.height = h; const q = c.getContext('2d'); for (let y = 0; y < h; y += 256) for (let x = 0; x < v.W; x += 256) q.drawImage(this.tile, x, y); }
     const n = Math.min(h, y1 - y0); if (n < 1) return; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(this.sheet, 0, 0, v.W, n, 0, y0, v.W, n);
