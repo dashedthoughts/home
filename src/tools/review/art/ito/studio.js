@@ -2,6 +2,7 @@
 //   node studio.cjs <out.png> '<json spec>'      spec: { w, h, cols, hour, cells: [{ move, t, cam: [yaw, pitch, dist, fov], look, sun, state }] }
 import * as THREE from 'three';
 import { createHero } from '../../../../src/games/ito/render/hero.js';
+import { createPerson } from '../../../../src/games/ito/render/people.js';
 import { createPost } from '../../../../src/games/ito/render/post.js';
 import { shared, setHour, skyMaterial } from '../../../../src/games/ito/render/materials.js';
 import { MODE } from '../../../../src/games/ito/sim/physics.js';
@@ -29,6 +30,13 @@ window.studio = {
     const hero = createHero(scene);
     if (spec.hideParcel) void 0;
     spec.cells.forEach((c, i) => {
+      if (c.person) { // one of the people who wait: { person: 'hana', act: 'sit' | 'cook' | 'wave' | 'hold', cam, look: 'head' }
+        for (const o of scene.children) if (o !== sky) o.visible = false;
+        const m = createPerson(scene, c.person); m.visible = true; m.position.set(0, 0, 0); m.rotation.y = 0; if (c.act === 'sit' || c.act === 'cook') m[c.act] = true; else if (c.act) m[c.act] = 1;
+        for (let k = 0; k < 90; k++) m.update(20 + k / 60, 1 / 60);
+        const [yaw, pitch, dist, fov] = c.cam || [0.5, 0.05, 5, 30], y = c.y ?? (c.look === 'head' ? 2.1 : 1.15); cam.fov = fov || 30; cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); shared.uCamPos.value.copy(cam.position); sky.position.copy(cam.position);
+        for (let k = 0; k < 2; k++) { m.update(21.5, 1 / 60); post.render(scene, cam); } g.drawImage(canvas, (i % cols) * w, Math.floor(i / cols) * h); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(c.label || c.person, (i % cols) * w + 10, Math.floor(i / cols) * h + 20); m.dispose(); for (const o of scene.children) o.visible = true; return;
+      }
       if (!c.keep) hero.reset(); const pre = c.pre ?? 1.4, t1 = c.t ?? 1, st = 1 / 60; let p;
       const mv = MOVES[c.move || 'idle'], keep = base();
       for (let t = t1 - pre; t <= t1 + 1e-6; t += st) { p = Object.assign(keep, base(), { releaseT: 9 }, c.state || {}); mv(p, t); hero.update(p, p.x, p.y, p.z, t + 20, st); }

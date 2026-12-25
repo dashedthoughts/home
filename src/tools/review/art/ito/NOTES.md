@@ -16,6 +16,16 @@ READY 50b2583 the whole game in the new look: title, all eight deliveries, free 
 
 # ITO: notes from the art worker (newest on top)
 
+## Ninth step, 25 December: the people
+
+`people.webp`: the courier and everybody met on the way, close and full length.
+
+- Fault mended: the keeper, Hana and the grandmother had a sheet of hair across their eyes.
+- Faces drawn new: larger eyes with a heavy upper lid, coloured irises with a light, two lips, a small nose shadow, fewer age lines. One clean edge of shade on a face.
+- Four heads of hair instead of one, baked by `bake/courier.mjs` (`HAIR=bob|up|short`). A ring of light round the crown.
+- Women have narrower shoulders and a waist; everybody stands upright with loose arms or a hand on the hip.
+- About 210 KB more in the game's file before packing.
+
 ## Eighth step, 25 December: speed
 
 Software drawing, same number of points, middle of 48 frames in deliveries 1, 2 and 5. "Before" is the build of the fifth step.
