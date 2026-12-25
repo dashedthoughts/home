@@ -48,6 +48,7 @@ const PRESETS = {
   canal: { walk: [43.5, 74.5, 4, 0, 74.5] },
 };
 
+const RICH = 3.07; // how many times the points a strong card draws on its own
 export class Game {
   constructor(canvas, stage, { onExit } = {}) {
     this.canvas = canvas; this.stage = stage; this.onExit = onExit;
@@ -808,7 +809,7 @@ export class Game {
   /** the size the stage took since the last picture. → was there a new one? */
   _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
   /** on a quick card a big screen starts sharp: more points, and _govern takes them back when pictures come late */
-  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? 3.07 : 1; }
+  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? RICH : 1; }
   // a change of picture by the game itself
   _look(name) { const R = this.renderer; R.pixelScale = 1; R.setQuality(name); this._initPetals(); this.ft = 16.7; this.slowT = 0; this.ui.quality = R.qualityName; if (this.life) this.life.extras(this._extras()); this.emit(); }
   _govern(dt) {
@@ -816,8 +817,10 @@ export class Game {
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05;
     const extra = this.renderer.pixelScale > 1; // the points a quick card got on top: gone at once unless it stays at 60 pictures a second
     if (this.ft > (extra ? 18.5 : 24)) this.slowT += dt; else this.slowT = Math.max(0, this.slowT - dt);
+    this.quickT = this.ft < 17.6 ? (this.quickT || 0) + dt : 0;
+    const R0 = this.renderer, own = this.rich ? RICH : 1; // a hitch took points away (a street that was still loading, another program): six quick seconds bring them back, twice at most
+    if (this.quickT > 6 && R0.pixelScale < own && (this.back || 0) < 2 && R0.qualityName === this.resolveQuality()) { this.back = (this.back || 0) + 1; this.quickT = this.slowT = 0; this._rich(); R0.resize(R0.size[0], R0.size[1], true); }
     if (!this.touch && !this.rich && !this.climbed && this.renderer.qualityName === 'low') { // four quick seconds in a row: try the fuller picture, once
-      this.quickT = this.ft < 17.6 ? (this.quickT || 0) + dt : 0;
       if (this.quickT > 4) { this.climbed = true; const R = this.renderer; R.prepare('balanced', () => !this.running).then((ok) => { if (ok && this.running && this.settings.quality === 'auto' && R.qualityName === 'low') this._look('balanced'); }); }
     }
     if (this.slowT > 2.5) {

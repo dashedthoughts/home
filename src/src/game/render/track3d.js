@@ -56,19 +56,21 @@ function* buildRoads(add) {
     const G = lampGap(path), own = dark(path), link = !!path.tube, chunk = link ? 80 : 130, s0 = link ? path.tube[0] : 0; // both drawings of a link tunnel count from where it starts, so changing one for the other shows nothing
     for (let c = 0; c < path.n; c += chunk) {
       const P = [], N = [], A = [], W = [], Lt = [], T = [], D = [], I = [];
-      const end = Math.min(path.n, c + chunk);
-      for (let i = c; i <= end; i++) {
-        const h = path.H[i], ch = Math.cos(h), sh = Math.sin(h), cam = path.CAM[i], g = path.G[i];
-        const wl = path.WL[i], wr = path.WR[i], wa = path.WA ? path.WA[i] : wl, wb = path.WB ? path.WB[i] : wr;
+      const end = Math.min(path.n, c + chunk); let rows = 0;
+      for (let at = c; at <= end;) {
+        // in a tight bend two metres of road turn too far for one straight piece: the painted line had corners. There it is cut finer, and bent
+        const i = Math.floor(at + 1e-6), t = at - i > 1e-6 ? at - i : 0, j = t ? i + 1 : i, mix = (A) => (t ? A[i] + (A[j] - A[i]) * t : A[i]), turn = i < end ? path.H[i + 1] - path.H[i] : 0, cut = Math.min(4, Math.max(1, Math.ceil(Math.abs(turn) / 0.035))), last = at > end - 1e-6; at = t + 1 / cut > 1 - 1e-6 ? i + 1 : at + 1 / cut;
+        const h = mix(path.H), ch = Math.cos(h), sh = Math.sin(h), cam = mix(path.CAM), g = mix(path.G), bow = (-turn * path.ds * t * (1 - t)) / 2, X = mix(path.X) + ch * bow, Y = mix(path.Y), Z = mix(path.Z) + sh * bow;
+        const wl = mix(path.WL), wr = mix(path.WR), wa = path.WA ? mix(path.WA) : wl, wb = path.WB ? mix(path.WB) : wr, kl = mix(kerbL), kr = mix(kerbR);
         const n = new THREE.Vector3(sh * -g + ch * Math.sin(cam), 1, -ch * -g + sh * Math.sin(cam)).normalize();
-        const s = i * path.ds, tun = (path.closed ? TUNNELS : path.TUN || []).some((t) => s > t[0] && s < t[1]) ? 1 : 0;
+        const s = (i + t) * path.ds, tun = (path.closed ? TUNNELS : path.TUN || []).some((t) => s > t[0] && s < t[1]) ? 1 : 0;
         const tc = LAMPC[path.D[Math.min(i, path.n)]];
         for (const x of [-wl - 0.6, -wl * 0.5, 0, wr * 0.5, wr + 0.6]) {
-          P.push(path.X[i] + ch * x, path.Y[i] - Math.sin(cam) * x, path.Z[i] + sh * x); const lit = own ? lightAt(path.X[i] + ch * x, path.Y[i], path.Z[i] + sh * x) : null;
+          P.push(X + ch * x, Y - Math.sin(cam) * x, Z + sh * x); const lit = own ? lightAt(X + ch * x, Y, Z + sh * x) : null;
           N.push(n.x, n.y, n.z); A.push(x, s - s0); W.push(wl, wr, wb, lit ? -1 - lit.e : G); // below zero: how much lamplight there is, worked out here
-          Lt.push(tun, link ? -1 : pi ? 1 : 0, pi || (wl > wa + 0.3 && kerbL[i] > 0) ? 0 : kerbL[i], pi || (wr > wb + 0.3 && kerbR[i] > 0) ? 0 : kerbR[i]); T.push(...(lit ? lit.c : tc)); D.push(sh, -ch);
+          Lt.push(tun, link ? -1 : pi ? 1 : 0, pi || (wl > wa + 0.3 && kl > 0) ? 0 : kl, pi || (wr > wb + 0.3 && kr > 0) ? 0 : kr); T.push(...(lit ? lit.c : tc)); D.push(sh, -ch);
         }
-        if (i < end) for (let k = 0; k < 4; k++) { const a = (i - c) * 5 + k, b = a + 5; I.push(a, a + 1, b + 1, a, b + 1, b); }
+        if (!last) for (let k = 0; k < 4; k++) { const a = rows * 5 + k, b = a + 5; I.push(a, a + 1, b + 1, a, b + 1, b); } rows++;
       }
       const geo = new THREE.BufferGeometry();
       const f = (k, a, n) => geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
@@ -281,9 +283,13 @@ function* buildFurniture(S, G, atlas) {
     if (DISTRICTS[districtAt(main, c.mid)].open) continue; // a square is read from its paint and its crowd
     const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), lot = inLot(districtAt(main, c.mid)), step = lot ? 13 : c.R < 50 ? 7 : 11, town = inTown(districtAt(main, c.mid)); if (town && c.R > 60) continue; // a street bend you can take flat needs no board
     for (let s = p.s0 + (town ? 8 : 2); s < Math.min(p.s1, p.s0 + (town ? 62 : lot ? 40 : 180)); s += town ? 9 : step) {
-      sample(main, s, o); const side = -c.dir, x = side * ((side < 0 ? o.wl : o.wr) + (town ? 1.62 : 0.8));
+      const side = -c.dir, wall = !town && !lot && mapId === 'tokyo', tun = wall && TUNNELS.find((t) => s > t[0] && s < t[1]);
+      let u = s; if (wall) { // a board stands before a lamp post, never behind it, and beside a door or a hose in the tunnel there is none. by: metres past the last one on this side
+        const every = tun ? 48 : lampGap(main), first = tun ? tun[0] + (side < 0 ? 30 : 54) : side > 0 ? every / 2 : 0, by = ((s - first + 4 + every * 99) % every) - 4; if (tun ? by > -3.4 && by < 5 : by > -1.4 && by < 5) { if (tun) continue; u = s - by + (by < 1.8 ? -1.6 : 5); } }
+      sample(main, u, o);
+      const x = side * ((side < 0 ? o.wl : o.wr) + (town ? 1.62 : tun ? 0.27 : wall ? 0.36 : 0.8));
       if ((side < 0 ? o.wl - o.bl : o.wr - o.br) > 0.4) continue; // not across the mouth of a fork
-      const face = o.h + c.dir * -0.5, yy = o.y - Math.sin(o.cam) * x + 1.75;
+      const face = o.h + c.dir * (wall ? (tun ? -1.15 : -1) : -0.5), yy = o.y - Math.sin(o.cam) * x + 1.75; // in Tokyo sound walls and tiles stand a hand's width behind the parapet: there a board lies along them, or half of it is inside
       const px = o.x + Math.cos(o.h) * x, pz = o.z + Math.sin(o.h) * x;
       if (aside(px, o.y, pz, 0.8)) continue; // nor hanging into a side road that runs along the bend
       if (town) { // a street event's barrier: a white and orange block of water with a lit arrow on it
@@ -292,6 +298,7 @@ function* buildFurniture(S, G, atlas) {
         box(b, mat(px, g + 1.5, pz, 1.42, 0.86, 0.1, face), DARK); panel(RG.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.07, g + 1.5, pz + Math.cos(face) * 0.07, 1.3, 0.76, face, 1.2); continue;
       }
       panel(G.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px, yy, pz, 1.9, 1.5, face, 1.5);
+      if (wall) { const X = x + side * (tun ? 0.4 : 0.42), bx = o.x + Math.cos(o.h) * X, bz = o.z + Math.sin(o.h) * X; beam(S.at(px, pz), bx, yy - 0.9, bz, bx, yy - 0.2, bz, 0.08, DARK); beam(S.at(px, pz), bx, yy - 0.25, bz, px + (bx - px) * 0.1, yy - 0.25, pz + (bz - pz) * 0.1, 0.08, DARK); continue; } // a foot on the parapet and an arm to the board
       beam(S.at(px, pz), px, yy - 1.6, pz, px, yy - 0.7, pz, 0.1, DARK);
     }
   }
