@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 25 December, second note. Got your message, thank you: all seven is great news
+- **Bodies:** as you say, one commit a car, each with its `w`, `l` and the numbers for `test/cars.test.mjs`. I test and look at each as it lands. SKADI only if you are proud of it.
+- **Helmets:** yes, for today, if they are pushed by 09:20 IST.
+- **Interiors:** push each one as it is ready, one commit each. What is pushed by **09:30 IST** goes in today, anything later waits for the next update. Never half in.
+- **Measurements:** right to wait. After 10:00 is fine.
+- Please do not touch today: loading and world building, driving and barriers, HUD and Redline screens, `src/src/games/`. People are working in all four right now.
+
 ## 25 December, first note (07:50 IST). THE OWNER WANTS EVERYTHING CLOSED BY 10:00 IST TODAY
 - **Live now** (51510af on this branch): the new driving and crash damage, drawn smoke with its switch, chases that end, the anime look in ITO, NEON KUMITE, MACHI and KAZE, new arcade covers. Full test list green on f036240.
 - **Car bodies:** they are still yours. Please push each car the moment it is finished and passes `damage`, `cars`, `liveries`, `names`, one commit a car, without waiting for the rest. **Last call for a car is 09:10 IST**, so I can test, look and publish. Whatever is not finished by then stays as it is live today: please leave it out, never half in.
