@@ -6,6 +6,7 @@ import { Skin, round, oval, wall, push, sheet, lay } from './cage.js';
 import { cage } from './aliseo-form.js';
 import { tailCut, tailIn } from './aliseo-tail.js';
 import { hollow } from './aliseo-rear.js';
+import { helmet, forge } from '../helmet.js';
 import { crest, mouth, lampCut, lampIn, dark, POD as POD_, BAR } from './aliseo-front.js';
 import { SILL, sill, ear, dent, handle, mirror, rail } from './aliseo-side.js';
 import { LIVERIES } from '../../config.js';
@@ -142,10 +143,10 @@ export const aliseo = {
         body(0.225, 0, CLOTH, 0.075); body(0.1, 0.008, CLOTH + 0.332, 0.072); if (hi) for (const e of [-1, 1]) m.tube([[x + e * 0.104, 0.487, 0.1, 0.003, 0.004], [x + e * 0.104, 0.482, 0.22, 0.003, 0.004], [x + e * 0.104, 0.6, 0.312, 0.003, 0.004], [x + e * 0.1, 0.76, 0.372, 0.003, 0.004], [x + e * 0.088, 0.86, 0.41, 0.003, 0.004]], STRIPE, 6, 3);
         m.tube([[x, 0.89, 0.462, 0.07, 0.02], [x, 0.92, 0.462, 0.1, 0.034], [x, 1.0, 0.475, 0.108, 0.036], [x, 1.05, 0.49, 0.085, 0.03], [x, 1.066, 0.496, 0.03, 0.012]], CLOTH, far(7, 7), far(10, 8), 0.75);
       }
-      if (driver) { const x = 0.36; m.tube([[x, 0.5, 0.24, 0.17, 0.11], [x, 0.7, 0.32, 0.215, 0.115], [x, 0.8, 0.345, 0.15, 0.09], [x, 0.85, 0.345, 0.07, 0.07]], CLOTH, far(7, 6), far(10, 8)); m.ball(x, 0.958, 0.33, 0.122, 0.132, 0.148, RIM, far(16, 12), far(11, 9)); m.ball(x, 0.963, 0.292, 0.112, 0.066, 0.13, LENS, 12, far(6, 8)); m.surf((t, k) => { const a = mix(-0.35, 2.5, t), r = 0.1345; return [x + (k - 0.5) * 0.05, 0.958 + sin(a) * r, 0.33 - cos(a) * r * 1.12]; }, lin(0.24, 1, far(12, 6)), [0, 1], STRIPE);
+      if (driver) { const x = 0.36; m.tube([[x, 0.5, 0.24, 0.17, 0.11], [x, 0.7, 0.32, 0.215, 0.115], [x, 0.8, 0.345, 0.15, 0.09], [x, 0.85, 0.345, 0.07, 0.07]], CLOTH, far(7, 6), far(10, 8)); const fine = hi ? 0.5 : 0.2; yield* forge('aliseo', fine); helmet(m, { x, y: 0.96, z: 0.318, size: 0.94 }, 'aliseo', fine);
         for (const s of [-1, 1]) { m.tube([[x + s * 0.18, 0.77, 0.325, 0.055, 0.055], [x + s * 0.25, 0.65, 0.2, 0.05, 0.05], [x + s * 0.235, 0.645, 0.02, 0.043, 0.043], [x + s * 0.17, 0.735, -0.2, 0.036, 0.036]], CLOTH, far(8, 6), far(7, 6)); m.ball(x + s * 0.165, 0.748, -0.245, 0.034, 0.045, 0.045, RUBBER, 7, 5); } }
     }
-    if (!some) { m.surf((x, z) => [x * 0.72, 0.6, z], [-1, 1], [-1.02, 0.66], CLOTH); m.surf((x, t) => [x, mix(0.6, top(x, 0.63) - 0.03, t), 0.65], lin(-0.7, 0.7, 7), [0, 1], CLOTH); if (driver) { m.ball(0.36, 0.958, 0.33, 0.122, 0.132, 0.148, RIM, 8, 5); m.ball(0.36, 0.72, 0.36, 0.21, 0.16, 0.12, CLOTH, 7, 4); } } // far away: a dark tub and somebody in it
+    if (!some) { m.surf((x, z) => [x * 0.72, 0.6, z], [-1, 1], [-1.02, 0.66], CLOTH); m.surf((x, t) => [x, mix(0.6, top(x, 0.63) - 0.03, t), 0.65], lin(-0.7, 0.7, 7), [0, 1], CLOTH); if (driver) { helmet(m, { x: 0.36, y: 0.96, z: 0.318, size: 0.94 }, 'aliseo', 0.2); m.ball(0.36, 0.72, 0.36, 0.21, 0.16, 0.12, CLOTH, 7, 4); } } // far away: a dark tub and somebody in it
     yield;
 
     // ---------------------------------------------------------------- THE ENGINE under its glass: a wide V, two red covers, one silver plenum

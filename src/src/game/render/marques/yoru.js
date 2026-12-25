@@ -2,6 +2,7 @@
 // (cage.js) and every opening is sawn out of it. Its face is in yoru-front.js, its sides and wheels in yoru-side.js, its back and wing in yoru-rear.js.
 import { ss, mix, clamp } from './tools.js';
 import { Skin, round, shrink, wall, lay } from './cage.js';
+import { helmet, forge } from '../helmet.js';
 import { front } from './yoru-front.js';
 import { side, arch, form, DOOR } from './yoru-side.js';
 import { rear } from './yoru-rear.js';
@@ -101,7 +102,7 @@ function* body(c) {
     m.box(0, 0.6, 0.5, 1.5, 0.02, 2.2, RUBBER); m.box(0, 0.86, -0.42, 1.36, 0.08, 0.36, CLOTH, { rx: 0.12 }); m.box(0, 0.7, -0.6, 1.4, 0.36, 0.02, RUBBER);
     const st = 0.36; for (const x of [-st, st]) m.tube([[x, 0.62, 0.0, 0.22, 0.07], [x, 0.63, 0.34, 0.23, 0.09], [x, 0.72, 0.5, 0.24, 0.08], [x, 0.93, 0.57, 0.21, 0.07], [x, 1.07, 0.6, 0.15, 0.06], [x, 1.12, 0.61, 0.02, 0.02]], CLOTH, hi ? 12 : 6, hi ? 10 : 6, 0.7);
     m.geo(new c.THREE.TorusGeometry(0.165, 0.016, 6, hi ? 22 : 10).rotateX(-0.4).translate(st, 0.93, -0.1), RUBBER); if (hi) { rod([[0.17, 0.62, -0.1], [0.14, 0.93, -0.06]], 0.009, RIM); m.ball(0.14, 0.94, -0.06, 0.022, 0.026, 0.022, TRIM, 10, 7); }
-    if (driver) { m.tube([[st, 0.66, 0.36, 0.2, 0.12], [st, 0.84, 0.4, 0.22, 0.12], [st, 0.98, 0.4, 0.09, 0.08]], CLOTH, 6, 8); m.ball(st, 1.07, 0.37, 0.12, 0.128, 0.142, TRIM, 14, 10); m.ball(st, 1.075, 0.34, 0.108, 0.066, 0.124, LENS, 14, 8); m.tube([[0.18, 0.86, 0.36, 0.05, 0.05], [0.16, 0.78, 0.12, 0.042, 0.042], [0.24, 0.96, -0.08, 0.034, 0.034]], CLOTH, 5, 6); m.tube([[0.54, 0.86, 0.36, 0.05, 0.05], [0.57, 0.78, 0.12, 0.042, 0.042], [0.48, 0.96, -0.08, 0.034, 0.034]], CLOTH, 5, 6); }
+    if (driver) { m.tube([[st, 0.66, 0.36, 0.2, 0.12], [st, 0.84, 0.4, 0.22, 0.12], [st, 0.98, 0.4, 0.09, 0.08]], CLOTH, 6, 8); const fine = hi ? 0.5 : 0.2; yield* forge('yoru', fine); helmet(m, { x: st, y: 1.068, z: 0.36, size: 0.94 }, 'yoru', fine); m.tube([[0.18, 0.86, 0.36, 0.05, 0.05], [0.16, 0.78, 0.12, 0.042, 0.042], [0.24, 0.96, -0.08, 0.034, 0.034]], CLOTH, 5, 6); m.tube([[0.54, 0.86, 0.36, 0.05, 0.05], [0.57, 0.78, 0.12, 0.042, 0.042], [0.48, 0.96, -0.08, 0.034, 0.034]], CLOTH, 5, 6); }
   }
 }
 
