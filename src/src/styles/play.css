@@ -65,7 +65,7 @@
 .rl-br { right: var(--g); bottom: var(--g); width: 300px; }
 .rl-hud--dials { isolation: isolate; } /* so the shade behind the dial lies on the picture and not under it */
 .rl-hud--dials::before { display: none; }
-.rl-hud--dials::after { content: ''; position: absolute; right: 0; bottom: 0; width: 460px; height: 270px; background: radial-gradient(closest-side at 72% 78%, rgba(5, 6, 10, .6), rgba(5, 6, 10, .32) 55%, transparent); z-index: -1; }
+.rl-hud--dials::after { content: ''; position: absolute; right: 0; bottom: 0; width: 460px; height: 270px; background: radial-gradient(260px 170px at 66% 66%, rgba(5, 6, 10, .74), rgba(5, 6, 10, .6) 52%, transparent); z-index: -1; } /* sized by hand: a white patrol car often stands right behind the numbers */
 .rl-revs { display: block; width: 100%; overflow: visible; margin-bottom: -66px; }
 .rl-revs path { fill: none; }
 .rl-revs__bg { stroke: rgba(255, 255, 255, .24); }
