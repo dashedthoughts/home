@@ -28,7 +28,7 @@
 .nk-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 @media (max-height: 760px) and (min-width: 560px) { .nk-title .nk-menu { display: grid; grid-template-columns: auto auto; gap: 8px 10px; } .nk-title .nk-btn:first-of-type:nth-last-of-type(odd) { grid-column: 1 / -1; } }
 @media (min-width: 560px) { .nk-title .nk-menu { max-width: 460px; } }
-.nk-menu--row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.nk-menu--row { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
 .nk-keyhint { margin: 0; font: 400 .78rem/1.5 var(--f-mono); color: var(--ink-dim); letter-spacing: .04em; }
 
 /* character + stage select */
@@ -194,6 +194,7 @@
 .nk-vs__say--l { left: 5%; }
 .nk-vs__say--r { right: 5%; animation-delay: 1.7s; animation-name: nkInR; }
 .nk-vs__rival { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); width: min(620px, 90%); margin: 0; padding: 10px 16px; background: #120e16; color: #fff; font: 600 1.05rem/1.4 var(--f-display); text-align: center; z-index: 1; }
+.nk-story__keys { margin: 12px 0 0; font: 600 .95rem/1.4 var(--f-display); color: var(--signal); }
 .nk-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); padding: 18px 20px; background: rgba(15,12,18,.96); border-left: 5px solid var(--signal); display: flex; flex-direction: column; gap: 10px; z-index: 3; }
 .nk-tip b { font: 700 1.2rem/1 var(--f-display); letter-spacing: .1em; color: var(--signal); }
 .nk-tip p { margin: 0; font-size: 1rem; line-height: 1.45; }
@@ -299,7 +300,7 @@
   .nk-title { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: auto auto; align-content: center; gap: 8px 24px; }
   .nk-title > :first-child { grid-area: 1 / 1 / 3 / 2; align-self: center; margin: 0; } .nk-title > .nk-menu { grid-area: 1 / 2; } .nk-title > .gamebar { grid-area: 2 / 2; margin: 0; } .nk-title > .turnhint, .nk-keyhint { display: none; }
   .nk-logo h1 { font-size: clamp(2.2rem, 7.2vw, 3.6rem); } .nk-logo p { padding: 0; background: none; font-size: .95rem; text-wrap: balance; }
-  .nk-title .nk-btn { white-space: nowrap; font-size: .88rem; letter-spacing: .03em; padding: 6px 10px 6px 12px; }
+  .nk-title .nk-btn { white-space: nowrap; font-size: .88rem; letter-spacing: .03em; padding: 6px 10px 6px 12px; } .nk-title .gamebar .gamebar__more { display: none; }
   /* the head and what ends it on one line */
   .nk-settings, .nk-train { display: grid; grid-template-columns: 1fr auto; align-content: start; } .nk-settings > *, .nk-train > * { grid-column: 1 / -1; } .nk-settings > .nk-panel__head, .nk-train > .nk-panel__head { grid-area: 1 / 1; margin-right: 0; min-height: 44px; }
   .nk-settings > .nk-row, .nk-train > .nk-row { grid-area: 1 / 2; top: 0; bottom: auto; z-index: 1; margin-left: 0; padding: 8px 14px; flex-wrap: nowrap; border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
