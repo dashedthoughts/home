@@ -20,12 +20,14 @@ READY 50b2583 the whole game in the new look: title, all eight deliveries, free 
 
 `people.webp`: the courier and everybody met on the way, close and full length.
 
-- Three groups, and please keep them apart. The kid is a child: exactly as first drawn. Nothing says how old the courier, the student and the keeper are: only a cleaner drawing (face, hair, two drawn shadows), the same build, stance and clothes, no colour on lips or cheeks. Hana, the night guard, the gardener, the writer and the driver are grown-ups by the story: the finer face on its own head, a loose upright stance.
-- Fault mended: the keeper, Hana and the gardener had a sheet of hair across their eyes.
-- The grown-ups have their own necks instead of the courier's scarf: a crossed collar, a stand-up collar, a shawl with a hem, a roll-neck, a white collar and tie. The gardener is an old woman: grey bun, soft lines, smaller, rounder.
-- Hair in fewer, broader blades that end in a point, cut short at the neck, with a ring of light round the crown.
-- The title: arms close to the body, a forearm on the knee, loose fingers.
-- The result screen turns back before a tree instead of ending up behind it.
+- The heads were built again: three of them (young, grown, old) with brow, sockets, nose, cheekbone, jaw and a small round chin, ears flat to the head. Eight heads of hair, each its own cut, made of locks. See `bake/README.md`.
+- The face is painted: long eyes under a heavy lid, the lid's shadow on the white, a coloured iris, two lights, calm brows. 1024 for the courier on larger screens, 512 on phones and for everybody else.
+- Light on a face leaves one edge. Against the light, the low sun takes the side that is turned to it.
+- Three groups, please keep them apart. The kid is a child: exactly as first drawn. Nothing says how old the student and the keeper are: a better drawn head, no colour on the lips, the same build, stance and clothes (so they keep their pale scarves). The courier is a grown-up by design; so are the others.
+- The grown-ups have their own necks: a crossed collar, a stand-up collar, a shawl, a roll-neck, a white collar and tie. Hana and the gardener are old, with lines and white hair put up.
+- The title: standing at ease, one hand on the sling, the other in the pocket, looking out over the city.
+- Results: the picture turns back before a tree, and on wide screens the courier stands to the right of the card.
+- Low at 390x844: 1.19 times the old game, as before the new heads (software drawing). Not run on a real phone or on Windows.
 
 ## Eighth step, 25 December: speed
 
