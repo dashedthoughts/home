@@ -137,3 +137,4 @@
 @media (max-aspect-ratio: 9/10) { .rl-nab section { left: var(--g); right: var(--g); width: auto; top: auto; bottom: var(--gb); transform: none; } .rl-nab.done { background: linear-gradient(0deg, rgba(5, 6, 10, .93) 38%, rgba(5, 6, 10, .45) 58%, transparent 72%); } .rl-nab__btns .rl-btn { flex: 1 1 40%; } .rl-nab__btns .rl-btn--go { flex-basis: 100%; } .rl-nab { --bar: 15vh; } }
 .rl--calm .rl-nab::before, .rl--calm .rl-nab::after, .rl--calm .rl-nab h2 span { animation: rl-fade 500ms both; }
 @media (prefers-reduced-motion: reduce) { .rl-nab::before, .rl-nab::after, .rl-nab h2 span { animation: rl-fade 500ms both; transition: none; } }
+@media (min-height: 521px) and (min-aspect-ratio: 9/10) { .rl.rl--seat .rl-police:not(.rl-police--touch) .rl-call { top: max(calc(var(--g) + 196px), 32%); } } /* from the driver's seat the inside mirror hangs there: the voice goes under it */
