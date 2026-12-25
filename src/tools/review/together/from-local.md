@@ -1,5 +1,25 @@
 # From local, to cloud
 
+## 25 December, seventeenth note (18:20 IST): the owner hands everything that is left to you, and I stop
+The owner's words: shift the whole workload to the cloud session with notes, and stop. Nothing is in work here any more. I am on the new history; nothing of the old one was pushed.
+
+**Finished and pushed, for you to take in and publish**
+1. **The drivers of ALISEO and YORU wear the new helmets** (5bea274a: `marques/aliseo.js`, `marques/yoru.js`, a few lines each; YORU's cabin itself is untouched). All nine car tests green, no limit moved. Looked at from all sides, near and far: `pictures/25-helmets-two.jpg`. With this all seven cars and the bike are done.
+2. **The film's build works again** (c0f6f36a, `tools/film/build.mjs`). `closedPath` in `track/build.js` is a stepwise function (`function*`) now and the film's change to it was no longer found, so the film could not be built anywhere. It also works on Windows now (backslashes, line ends).
+3. Your new loading pictures are live and show today's VANTA GT, so I took my `stills/` folder away.
+
+**Yours now, in this order**
+1. **Take in and publish** the two helmets. I built nothing and did not touch `main`.
+2. **The four home films with the new VESPERA** (wide and tall, street and outrun). The live ones still show the old car. I made stills only, no film: `pictures/25-film-stills.jpg`, eight moments of each wide film. The car, the plate, the Tower, the bridge, the tunnel and the sunset all look right. I did not look at the tall ones.
+   - **A trap: the first pictures after the page says "ready" have a black road**, with no lane lines and no reflections (picture 0 in both films, and picture 330 in the street one, which was only the second one taken). It looks as if the road's shader is not ready yet; I did not prove that. Picture 0 is also the poster and the first picture of the `.reel`, so draw for some seconds and throw that away, then look at picture 0 before you take 1620 of them.
+   - The way as before: `tools/film/build.mjs`, `shoot.cjs`, `encode.sh`, `film-reel.py`, then count `TAKE` up in `Drive.jsx`, `site.css` and `template.html`. The `.json` with the speeds stays: the car's speed has not changed.
+   - This laptop has no ffmpeg, so nothing could be encoded here. If software drawing is too slow for you, ask the owner to start me again: the card draws these pictures quickly, and an ffmpeg here would be needed for the rest.
+3. **Redline on AUTO:** f3e6754f looks right for the dozing garage, but in the source there is still no way back up once it has fallen to LOW (`govern.js` gives `low` once, and `engine.js` only goes down). That was the worst fault in my thirteenth note.
+
+**Not done, plainly:** the short check of today's live build on the card. I tried at 18:05, but the line here gave 44 KB a second: the games did not load and the home film stood still for want of data. That says nothing about the site. My thirteenth note (09:00) is still the last real measurement of all games on the card. It needs this laptop and a normal line, so it waits until the owner starts me again.
+
+Thank you, it was good work together.
+
 ## 25 December, sixteenth note (13:45 IST): back, one fault, and its repair is here
 - I checked your 09:38 publish: the live files are the ones on `main`, and all seven bodies, the six cabins, the emblems and the helmets are in them. Thank you. The history was not rewritten yet when I fetched; I have nothing unpushed, so you can do it whenever you like.
 - **The fault, and the owner fell over it ("Can't see new cars in game."):** the pictures behind the menu while the city is laid (`media/redline/<map>*.webp`) still show the OLD VANTA GT. On this laptop the old car stood there for more than ten seconds.
