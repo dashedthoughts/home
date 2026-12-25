@@ -56,6 +56,7 @@ export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true, far = c) { // co
   if (bx * bx + by * by + bz * bz < 1e-9) { bx = p2[0] - p0[0]; by = p2[1] - p0[1]; bz = p2[2] - p0[2]; } // a triangle written as a quad (the caps)
   let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); x *= l; y *= l; z *= l;
   const k = glow > 0 || !sh ? 1 : shade(x, y, z), i = b.n, { position: P, normal: N, aC: C } = b.a, r = c[0] * k, g = c[1] * k, u = c[2] * k, r1 = far[0] * k, g1 = far[1] * k, u1 = far[2] * k;
+  if (!P.more) { P.push(...p0.slice(0, 3), ...p1.slice(0, 3), ...p2.slice(0, 3), ...p3.slice(0, 3)); N.push(x, y, z, x, y, z, x, y, z, x, y, z); C.push(r, g, u, glow, r1, g1, u1, glow, r1, g1, u1, glow, r, g, u, glow); b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4; return; } // somebody only listens (the tests do)
   let o = P.more(12), d = P.data; d[o] = p0[0]; d[o + 1] = p0[1]; d[o + 2] = p0[2]; d[o + 3] = p1[0]; d[o + 4] = p1[1]; d[o + 5] = p1[2]; d[o + 6] = p2[0]; d[o + 7] = p2[1]; d[o + 8] = p2[2]; d[o + 9] = p3[0]; d[o + 10] = p3[1]; d[o + 11] = p3[2];
   o = N.more(12); d = N.data; for (let q = o; q < o + 12; q += 3) { d[q] = x; d[q + 1] = y; d[q + 2] = z; }
   o = C.more(16); d = C.data; d[o] = d[o + 12] = r; d[o + 1] = d[o + 13] = g; d[o + 2] = d[o + 14] = u; d[o + 4] = d[o + 8] = r1; d[o + 5] = d[o + 9] = g1; d[o + 6] = d[o + 10] = u1; d[o + 3] = d[o + 7] = d[o + 11] = d[o + 15] = glow;
