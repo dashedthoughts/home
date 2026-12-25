@@ -9,6 +9,10 @@ import * as suzu from './suzu.js';
 import * as sayo from './sayo.js';
 import * as ganji from './ganji.js';
 export const DRAWN = { rin, suzu, sayo, ganji };
+// every cut is framed from the skull: heads the same size, eyes on the same line, whoever it is.
+// head: skull height as a part of the picture's height, never wider than `wide` of its width · eye: where the eyes sit from the top · x: where the head stands
+export const skull = (id) => { const m = DRAWN[id].marks; return Math.hypot(m.crown[0] - m.chin[0], m.crown[1] - m.chin[1]); };
+export function frame(g, id, W, H, { head = 0.42, wide = 0.5, eye = 0.4, x = 0.5 } = {}) { const m = DRAWN[id].marks, s = Math.min(H * head, W * wide) / skull(id), cx = (m.crown[0] + m.chin[0] + m.eye[0]) / 3; g.translate(W * x - cx * s, H * eye - m.eye[1] * s); g.scale(s, s); return s; }
 export const drawn = (id) => !!(DRAWN[id] && DRAWN[id].draw);
 export function drawPortrait(g, id, alt) { const D = DRAWN[id]; if (!drawn(id)) return false; const C = alt && D.alt ? { ...D.pal, ...D.alt } : D.pal; const a = ((D.view.tilt || 0) * Math.PI) / 180; g.save(); g.lineJoin = 'round'; if (a) { g.translate(560, 484); g.rotate(a); g.translate(-560, -484); } // how the head is carried
   D.draw(pen(g, C.ink, C.weight), C); g.restore(); return true; }
