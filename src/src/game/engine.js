@@ -36,7 +36,7 @@ export function webglAvailable() {
 const HERO = isPhone() ? { ...QUALITY.low, pixels: 0.95e6, samples: 4, bloom: 0.3, reach: 620 } : { ...QUALITY.balanced, pixels: 1.6e6, bloom: 0.35, mirror: 0.35, reach: 800 };
 const LETTERS = [['900 60px "Noto Sans JP"', '居酒屋酒祭珈琲'], ['700 34px "Noto Sans JP"', '東京鈴鹿凧湾狐'], ['700 60px Rajdhani', 'A']];
 const HERO_LIGHT = { ...QUALITY.low, pixels: 0.42e6, bloom: 0.3, reach: 620 }; // what a machine that cannot hold it gets instead
-const SHARP = 2.6, SHARP_HERO = 1.4; // times the pixel budget a quick machine may climb to. Behind the words on the home page there is less to gain
+const SHARP = 3.0, SHARP_HERO = 1.4; // times the pixel budget a quick machine may climb to. Behind the words on the home page there is less to gain
 const EVERY = { hero: 1000 / 30, watch: 1000 / 60 }; // a backdrop is drawn 30 times a second, a drive nobody steers 60, whatever the screen can do
 
 const nextFrame = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); }), pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
