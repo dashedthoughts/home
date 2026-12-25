@@ -116,6 +116,7 @@ const cardFor = (slug) => { // a made card (tall decks crop badly), else the pro
   return [`cases/${slug}/share.jpg`, `cases/${slug}/cover.jpg`, deck && `${deck.dir}/${deck.files[0]}.jpg`, 'poster.jpg'].find((f) => f && existsSync(join(SITE, f)));
 };
 rmSync(join(ROOT, 'p'), { recursive: true, force: true });
+for (const { slug } of projects) { const d = (caseStudies[slug] || []).find((b) => b[0] === 'deck')?.[1], f = existsSync(join(SITE, `cases/${slug}/cover-800.webp`)) ? `cases/${slug}/cover` : d && `${d.dir}/${d.files[0]}`; if (f && !existsSync(join(SITE, `${f}-480.webp`))) throw new Error(`${f}-480.webp is missing: python3 tools/webp.py`); }
 for (const { slug, title, tagline } of projects) {
   const t = esc(`${title} · Anuraag Dash`), d = esc(tagline), to = `../../#/p/${slug}`;
   mkdirSync(join(ROOT, 'p', slug), { recursive: true });
