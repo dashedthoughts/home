@@ -48,7 +48,7 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
     const shade = () => { if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); } };
     if (crop !== 'full' && drawn(id)) {
-      const v = DRAWN[id].view, h = crop === 'face' ? v.h : Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (crop === 'face' ? 0 : 30), s = H / h, cx = crop === 'face' ? v.x : v.x - 24; if (!bare) backing(g, W, H, col, flip ? -1 : 1);
+      const v = DRAWN[id].view, h = crop === 'face' ? v.h : Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (crop === 'face' ? 0 : 30), s = H / h, cx = v.x + (crop === 'face' ? 0 : ratio < 0.7 ? 36 : -24); if (!bare) backing(g, W, H, col, flip ? -1 : 1);
       g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate(W / 2 - cx * s, -y0 * s); g.scale(s, s); drawPortrait(g, id, alt); g.restore(); shade(); return;
     }
     const { p, H: hands, F } = stillPose(id, pose); const J = solve(id, p); const cloth = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cloth, J, 0, 0, 1, 1, -0.16 + 0.05 * Math.sin(i * 0.2));
