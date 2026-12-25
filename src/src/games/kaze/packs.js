@@ -29,3 +29,7 @@ export const PACKS = {
   x_sotetsu: { d: ['e26965', 868066], m: ['55cb02', 323425] },
   x_spear: { d: ['0b7e5c', 188145], m: ['ed54d7', 68249] },
 };
+// Packs whose index also lies beside them as text, and where in the file their drawings begin.
+export const INDEX = {
+  ren: { d: 100972, m: 99758 },
+};
