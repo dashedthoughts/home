@@ -322,7 +322,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !(ink?.on && B.boosting));
     // tyres: marks, smoke, spray
     // what each axle leaves on the road is what its tyres are rubbing off (physics.js, wheels): locked, spinning, or dragged sideways
-    ink?.stage(play && cfg.drawn !== false && !seated && fx.cam !== 'bonnet' && !fx.sweep && !fx.peek && !S.house && !S.down, !fx.full, isPhone() || mk === 0);
+    ink?.stage(play && cfg.inked === true && !seated && fx.cam !== 'bonnet' && !fx.sweep && !fx.peek && !S.house && !S.down, !fx.full, isPhone() || mk === 0);
     const grid = S.count > 0, rev = grid && (sim.input.up || sim.input.throttle > 0.6) ? 0.45 : 0, RW = me.wheels.length;
     const drawn = !!ink?.drive(me, S, o, o.h + B.phi, dt * slowed, { spin: rev, light: lampAt(path, s, S.x, 0.8, 7, 7), look: paintOf(), gl: cfg.glow });
     for (let k = 0; k < 4; k++) { const front = k > 1, slide = grid ? (front ? 0 : rev) : front ? B.rubF : B.rubR, hub = me.wheels[me.bike ? (front ? 0 : RW - 1) : front ? k - 2 : k + 2].hub.position; if (me.bike && k % 2) continue;

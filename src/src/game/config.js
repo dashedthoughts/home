@@ -260,7 +260,7 @@ export const DEFAULT_CONFIG = {
   tune: { balance: 0, gearing: 0, brakes: 0, nitrous: 0 }, // the bench, see TUNING
   auto: null,        // automatic throttle: null = on for touch, off for keys
   effects: 'full',   // 'full' | 'reduced' (no shake, no flashes, no blur)
-  drawn: true,       // smoke, flames and blows drawn with a brush (render/ink.js). false = the realistic ones alone
+  inked: false,      // true = smoke, flames and blows drawn with a brush (render/ink.js), for those who ask for it. A new name: the old one (drawn) was on for everybody and may lie saved
   quality: 'auto',
   sound: true,
   music: true,

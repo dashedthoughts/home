@@ -72,7 +72,7 @@ await check('calm: no whip, no flash, and the drawings stand still', async () =>
 });
 await check('switched off in the middle of a slide it is gone in that picture, the old smoke has the tyres again, and switched on it is back', async () => {
   const r = await rig(); for (let i = 0; i < 90; i++) { slide(r, i * DT); r.step(); } assert.ok(r.ink.mesh.visible); r.q.want = false; slide(r, 1.5); assert.equal(r.step(), false); assert.ok(!r.ink.mesh.visible && r.ink.peek.count() === 0 && !r.ink.on); r.ink.hit({ x: 0, y: 0, z: 0 }, 30); r.ink.pass(1); r.step(); assert.equal(r.ink.peek.count(), 0);
-  r.q.want = true; for (let i = 0; i < 20; i++) { slide(r, 2); assert.equal(r.step(), true); } assert.ok(r.ink.mesh.visible); assert.equal(DEFAULT_CONFIG.drawn, true);
+  r.q.want = true; for (let i = 0; i < 20; i++) { slide(r, 2); assert.equal(r.step(), true); } assert.ok(r.ink.mesh.visible); assert.equal(DEFAULT_CONFIG.inked, false); // nobody gets them without asking
   const none = createInk({ load: () => Promise.reject(new Error('no sheet')) }); await new Promise((q) => setTimeout(q)); assert.equal(none.stage(true), false); // without its sheet too
 });
 await check('driving makes nothing new: the same arrays, and next to no rubbish', async () => {
