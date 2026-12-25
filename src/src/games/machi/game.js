@@ -109,7 +109,7 @@ export class Game {
   get resident() { const r = this.request; return r ? RESIDENTS[r.who] : null; }
   _storyHour() { const n = this.req.done.length; return n >= REQUESTS.length ? 21 : n ? REQUESTS[n - 1].hour : DH; }
   // the first view. A tall screen gets its own: closer in, with the shrine and the cherry tree in the middle
-  _opening() { const k = this._aspectK(), p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; const low = this.touch && this._aspect() > 1.9 ? 3 : 0; this._yaw0 = p.yaw; return { target: [p.target[0], p.target[1] - low, p.target[2]], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; } // on its side a phone shows Hana above her own card
+  _opening() { const k = this._aspectK(), t = this.ui.template; if (t !== 'tokyo' && t !== 'bloom') { const s = PRESETS.south; this._yaw0 = s.yaw; return { ...s, target: [...s.target], dist: s.dist * k }; } /* a town with other streets opens on the whole block, as when it was made */ const p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; const low = this.touch && this._aspect() > 1.9 ? 3 : 0; this._yaw0 = p.yaw; return { target: [p.target[0], p.target[1] - low, p.target[2]], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; } // on its side a phone shows Hana above her own card
   _startIntro() {
     const k = this._aspectK(), f = PRESETS.fly;
     this.orbit = { ...f, target: [...f.target], dist: f.dist * Math.min(1.3, k) };
