@@ -332,7 +332,7 @@ export function createIto(canvas, opts = {}) {
       camera.fov = hand.f + (50 - hand.f) * e; camera.updateProjectionMatrix(); cam.near = false; return;
     }
     hand.on = false;
-    if (phase === 'outro' || phase === 'results') { cam.yaw += dt * (reduced ? 0.05 : 0.22); cam.pitch += (-0.1 - cam.pitch) * Math.min(1, dt); camO.manual = 0; }
+    if (phase === 'outro' || phase === 'results') { cam.yaw += orbit(hx, hy, hz, dt); cam.pitch += (-0.1 - cam.pitch) * Math.min(1, dt); camO.manual = 0; }
     const yaw0 = cam.yaw, pit0 = cam.pitch;
     if (introT > 0) { // come round from the front
       introT = Math.max(0, introT - dt); const k = introT / 1.7, e = k * k * (3 - 2 * k);
@@ -353,6 +353,14 @@ export function createIto(canvas, opts = {}) {
   }
 
   // the ending, three pictures: the birds leave the deck into the sun; the people who came out to look; what they see
+  // a slow turn round the courier when the job is done. Leaves are not walls, so the camera could end up behind a tree: it turns back before one, and hurries out of one
+  let turn = 1;
+  function orbit(x, y, z, dt) {
+    const hid = (yaw) => { const bx = Math.sin(yaw), bz = Math.cos(yaw); for (const c of sim.city.crowns || []) { if (Math.abs(c[0] - x) > 16 || Math.abs(c[2] - z) > 16) continue; for (let d = 1; d < 9; d += 0.8) { const dx = x + bx * d - c[0], dy = y + 0.9 + d * 0.12 - c[1], dz = z + bz * d - c[2]; if ((dx * dx + dz * dz) / ((c[3] + 0.6) ** 2) + (dy * dy) / ((c[4] + 0.6) ** 2) < 1) return true; } } return false; };
+    if (hid(cam.yaw)) { for (let a = 0.12; a < 3.2; a += 0.12) for (const s of [turn, -turn]) if (!hid(cam.yaw + s * a)) { turn = s; return s * (reduced ? a : Math.min(a, dt * 2.2)); } return 0; }
+    if (hid(cam.yaw + turn * 0.3)) { turn = -turn; if (hid(cam.yaw + turn * 0.3)) return 0; }
+    return turn * dt * (reduced ? 0.05 : 0.22);
+  }
   const SHOT = [2.9, 5.1];
   const place = (px, py, pz, lx, ly, lz, fov) => { camera.position.set(px, py, pz); lookAt.set(lx, ly, lz); camera.lookAt(lookAt); camera.fov = fov; camera.updateProjectionMatrix(); cam.near = false; };
   function finaleCam(hx, hy, hz) {
