@@ -11,7 +11,7 @@ export function limb(A, B, s, arm) { const d = nrm(sub(B, A)); const f = [0, 0, 
 
 // ---------------------------------------------------------------- muscle. g: overall girth, m: how much muscle shows, fem: a woman's hips and ribs
 export function anatomy(sk, o) {
-  const { B, J } = sk, { g = 1, m = 1, fem = 0 } = o; const R = {};
+  const { B, J } = sk, { g = 1, m = 1, fem = 0, seat = 1 } = o; const R = {};
   for (const [i, s] of S2.entries()) { const k = i ? 'L' : 'R';
     const T = limb(J['Q' + k], J['K' + k], s), C = limb(J['K' + k], J['A' + k], s), U = limb(J['S' + k], J['E' + k], s, 1), E = limb(J['E' + k], J['H' + k], s, 1); R['T' + k] = T; R['C' + k] = C; R['U' + k] = U; R['E' + k] = E;
     R['leg' + k] = uni([
@@ -35,7 +35,7 @@ export function anatomy(sk, o) {
       egg(c(s * w * 0.6, y(0.44), -w * 0.2), [w * 0.34, 13, w * 0.42], [s * 0.35, 1, 0]), // back
       cone(c(s * 3, N[1] + 2, -2), c(s * w * 0.8, N[1] - 5.4, -1), 3.4 * g, 3.4 * g), // the slope of the neck into the shoulder
       cone(c(s * 1.6, N[1] - 5.5, w * 0.36), c(s * w * 0.9, N[1] - 4.6, 1.6), 1.3, 1.5), // collar bone
-      egg(c(s * h * 0.78, P[1] - 4, -5.4), [7 * (fem ? 1.04 : 1), 8.4, 6.4]), egg(c(s * h * 0.92, P[1] - 1, 0.6), [7.2 * (fem ? 1.06 : 1), 9, 7])]),
+      egg(c(s * h * 0.78, P[1] - 4, -5.4 * seat), [7 * (fem ? 1.04 : 1), 8.4, 6.4 * seat]), egg(c(s * h * 0.92, P[1] - 1, 0.6), [7.2 * (fem ? 1.06 : 1), 9, 7])]),
     egg(c(0, y(-0.06), 0), [w * (fem ? 0.6 : 0.72) * wg, t * 0.24, w * 0.44 * wg]), egg(c(0, P[1] + 1, 0), [h + 5.4, 9.4, 7.6 * wg]), egg(c(0, y(0.02), w * 0.24), [w * 0.34 * wg, t * 0.27, 4 * wg])], 5);
   return R;
 }
