@@ -433,8 +433,12 @@ export function createSim(opts = {}) {
     run.late = (run.late || 0) + STEP;
     const top = q.y - 1.4 + P.R, dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz), b = q.box >= 0 ? city.boxes[q.box] : null;
     if (pl.mode === MODE.AIR && pl.y > top + 0.6 && run.late < 0.7 && d < 12) return false; // still coming down onto the roof
-    let x = d > gap ? q.x - (dx / d) * gap : pl.x, z = d > gap ? q.z - (dz / d) * gap : pl.z;
-    if (b) { x = Math.max(b.x0 + 0.7, Math.min(b.x1 - 0.7, x)); z = Math.max(b.z0 + 0.7, Math.min(b.z1 - 0.7, z)); }
+    // a spot an arm's length away on their side of the roof; if the edge or a wall is there, the next one round
+    let x = q.x, z = q.z; const a0 = Math.atan2(-dx, -dz);
+    for (const e of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
+      x = q.x + Math.sin(a0 + e) * gap; z = q.z + Math.cos(a0 + e) * gap;
+      if ((!b || (x > b.x0 + 0.7 && x < b.x1 - 0.7 && z > b.z0 + 0.7 && z < b.z1 - 0.7)) && !insideAny(city, x, top + 0.2, z, 0.5)) break;
+    }
     if (run.late > 3) { const yaw = Math.atan2(-(q.x - x), -(q.z - z)); placeAt(x, top, z, yaw, q.box); return false; }
     pl.zx = x; pl.zy = top; pl.zz = z; pl.zBox = q.box; pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
     S.events.push({ type: 'zip' });
@@ -447,8 +451,10 @@ export function createSim(opts = {}) {
     const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz);
     if (d > 1.9) { input.yaw = Math.atan2(-dx, -dz); input.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) input.my = 1; } else if (pl.mode === MODE.GROUND) {
       pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1;
-      const k = Math.min(1, STEP * 5), w = d > 0.3 ? 1 / d : 0; if (d < 1.5 && w) { pl.x += (q.x - dx * w * 1.7 - pl.x) * k; pl.z += (q.z - dz * w * 1.7 - pl.z) * k; }
-      let e = Math.atan2(dx, dz) - pl.yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; pl.yaw += e * k;
+      const k = Math.min(1, STEP * 5); let ux = dx / (d || 1), uz = dz / (d || 1);
+      if (d < 0.6) { const b = q.box >= 0 ? city.boxes[q.box] : null, cx = b ? q.x - (b.x0 + b.x1) / 2 : 1, cz = b ? q.z - (b.z0 + b.z1) / 2 : 0, c = Math.hypot(cx, cz) || 1; ux = cx / c; uz = cz / c; } // walked right into them: a step back, towards the middle of the roof
+      if (d < 1.5) { pl.x += (q.x - ux * 1.7 - pl.x) * k; pl.z += (q.z - uz * 1.7 - pl.z) * k; }
+      let e = Math.atan2(ux, uz) - pl.yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; pl.yaw += e * k;
     }
   }
 
