@@ -129,7 +129,7 @@ export function createRedline(canvas, opts = {}) {
   }
   const ro = new ResizeObserver(() => { resize(); if (!running || paused) draw(0); });
   resize();
-  const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, opened = 0, held = 0, extras = [], shelf = false, hurried = 0, ahead = 0, grown = 0, spent = 8; // grown: when the last of the city stood. spent: milliseconds of the last picture. hurried: when Drive was pressed. ahead: how far along the first stretch of the drive somebody has looked, see peek. stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
+  const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, turns = 0, drag = 0, still3 = false, handed = 0, sown = 0, opened = 0, held = 0, extras = [], shelf = false, hurried = 0, ahead = 0, grown = 0, spent = 8; // grown: when the last of the city stood. spent: milliseconds of the last picture. hurried: when Drive was pressed. ahead: how far along the first stretch of the drive somebody has looked, see peek. stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses piece by piece. Says false when nobody wants it any more */
   async function prepare({ alive = () => true, turn = breathe, onStep: tell = () => {} } = {}) {
     move(0); move(0); /* the second time the city knows where the lens is */ warm.pieces(lite ? 1048576 : 1.6e7); /* nothing moves behind the still picture, so the pieces may be big. On the home page other things move */ aim(); warm.first([...post.materials(), world.wipe]); const all = Math.max(1, warm.counts().waiting), t0 = performance.now(); let there = false, stop = 15000, sent = 0; // sent: a card that is busy with shaders takes its time to answer, but it can be handed more meanwhile
@@ -166,11 +166,27 @@ export function createRedline(canvas, opts = {}) {
     // whoever comes onto the scene later is handed over as well, before he is near
     if (extras.length) { if (extras[0](rush ? 12 : left)) extras.shift(); if (!rush) return; }
     if (!world.place.made && laying && !rush) return; // it is about to be given back
-    if (!world.place.made) { world.place.some(rush ? (raw > 0.05 ? 90 : 22) : left); warm.settle(2); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
+    if (!world.place.made) { lay1(rush, left); if (!world.place.made) return; grown = performance.now(); mark('grown'); } // the streets, while somebody chooses a car
     if (menu && ahead < AHEAD.length) { peek(); if (!rush) return; }
     const all = warm.more(false, rush ? 8 : 3), long = rush ? Math.max(ms, Math.min(120, raw * 600)) : ms; // a slow machine draws less and hands over more
     if (all && !extras.length && !stocked) { stocked = true; onEvent({ type: 'stocked' }); }
-    if (!(tick % 8)) aim(); if (!fence.passed()) return; warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, true); if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); } } else if (!across) fence.set();
+    if (!(turns++ % 8)) aim(); if (!fence.passed() && !(rush && performance.now() - handed > 40)) return; handed = performance.now(); /* a card that is busy with a picture can be handed more meanwhile, when somebody is waiting for it */ warm.pieces(rush ? 1048576 : menu ? undefined : 131072); const across = warm.ship(bytes, long, false, !still3 /* with no picture between two slices nothing has gone over before this one */); if (across && stocked) { if (stocked !== 'all') { stocked = 'all'; opts.palette?.let(); } } else if (!across) fence.set();
+  }
+  /** the garage, before the drive */
+  const menu = () => fx.view === 'showroom' && !lite && sim.mode !== 'play';
+  /** On a machine whose card is slow the page has nothing to do between two pictures. That time is used: slices of work, one after another, until the next picture is due.
+   *  Where pictures come on time there is no such gap, and all the work stays inside the frame. Once somebody has pressed Drive there is no more picture of the garage on a slow machine: the last one stands, and card and page both work for the road */
+  const waits = () => { if (!hurried || !menu()) { still3 = false; return false; } if (!still3 && drag > 1) still3 = true; if (still3) { stock(); fill(); } return still3; };
+  let filling = false;
+  function fill() {
+    if (filling) return; filling = true; const c = new MessageChannel(), end = () => { filling = false; c.port1.close(); }, on = (late) => { if (late) setTimeout(() => c.port2.postMessage(0), late); else c.port2.postMessage(0); };
+    c.port1.onmessage = () => { if (gone || !running || paused || lost || laying || held || !menu() || stocked === 'all') { end(); return; } const over = performance.now() - last; if (!still3 && over < 20) { on(5); return; } stock(); on(0); }; on(0);
+  }
+  /** the streets, a slice. Their shaders are asked for and their drawings go over while the walls are still being built: page and card work side by side */
+  let sheets = false;
+  function lay1(rush, left) {
+    world.place.some(rush ? 22 : sheets ? left - 2.5 : left); if (performance.now() - sown > 120) { sown = performance.now(); warm.early(world.place.rest, rush ? 8 : 2); sheets = true; } warm.settle(2);
+    if (!sheets || world.place.made || !(fence.passed() || (rush && performance.now() - handed > 40))) return; handed = performance.now(); warm.pieces(rush ? 1048576 : undefined); sheets = !warm.pictures([world.place.root], rush ? 1.2e7 : 3.2e6, rush ? 12 : 2.5); fence.set();
   }
   /** is the start of the drive ready, and has every shader been asked for? After two seconds of waiting a plain wall will do for one whose shader is still being built (plain.js) */
   function ready() { if (!world.place.made) return false; if (stocked === 'all') return true; if (ahead < AHEAD.length || extras.length || warm.counts().rest) return false; if (warm.have(false)) return true; if (performance.now() - hurried < 2000) return false; warm.standIn(true); return warm.have(true); }
@@ -336,15 +352,15 @@ export function createRedline(canvas, opts = {}) {
     raf = requestAnimationFrame(frame);
     if (paused || lost) { last = now; if (paused && !dark && sim.mode === 'play') pollPad(); /* the pad is the only hand some players have: it has to open the menu it closed */ return; }
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
-    raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
+    raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (!still3) drag = raw > 0.05 ? drag + 1 : 0; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
     if (held) { const b = warm.sent(); move(0); warm.wish(warm.view()); aim(); const there = warm.ship(1.6e7, 40, true) && warm.have() &&  (warm.round(260) || (warm.ship(1.6e7, 40), warm.round(260))); warm.settle(); if (!there && now < held) return; held = 0; warm.standIn(true); if (warm.sent() > b) return; } // the old picture stands until the new city can be drawn
-    if (laying && frameAvg > 34) return; if (hurried && raw > 0.05 && tick % 10 && fx.view === 'showroom') { tick++; stock(); return; } // a slow machine lays the next map first and draws afterwards
+    if (laying && frameAvg > 34) return; if (waits()) return; // a slow machine lays the next map first and draws afterwards
     if (sim.mode === 'play') feed(); else if (!lite && fx.view === 'showroom') pollPad();
     const dt = Math.min(raw, 0.05);
     advanceSim(dt); pass(dt); stepOutro(dt); sound();
     frameAvg += (raw * 1000 - frameAvg) * 0.03; tick++; if (lite) turnBack();
     govern(now, raw); const t0 = performance.now(); draw(dt); spent = performance.now() - t0; drew = now; // a new size comes before the picture: it empties the canvas
-    stock();
+    stock(); if (menu() && stocked !== 'all') fill();
     if (tick % 3 === 0) emitTick();
   }
   /** the home page's drive: a fade at the end of its stretch, and off again from the start */

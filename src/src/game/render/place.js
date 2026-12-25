@@ -8,6 +8,7 @@ import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named, only } 
 import { buildTrack, trackLight, waterGeometry, groundMask } from './track3d.js';
 import { atlasSteps, buildCity } from './city.js';
 import { buildLinks } from './links.js';
+import { drain } from './grow.js';
 import { bundle, lookAll } from './bundle.js';
 import { dockOf, matsOf, texturesOf } from './dock.js';
 
@@ -69,7 +70,7 @@ function* build(P, lite, quality) {
 export function createPlace(id, lite, quality = 'high') {
   const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
-  let what = '', road = false; const step = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return (P.made = r.done); } finally { only(null); } });
+  let what = '', road = false; const step = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; if (r.done) drain(); return (P.made = r.done); } finally { only(null); } });
   function* gpu(renderer, camera, stage) {
     const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;
     for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
