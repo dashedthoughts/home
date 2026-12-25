@@ -64,7 +64,7 @@ def washes(pid, zb, li, ls, uv, cav, behind, thr, amp, kind, ulen, s, bx, by, br
             elif k == 3:           # hair: wet at the root, split at the ends
                 sp = vn(v*1.9+q, u*.06, 47); t = min(.98, max(.04, 1.05-(sh-thr[p]+.75)*.35-(sp-.35)*.75*ss_(.1, .9, u/max(ulen[p], 12.)))) if thr[p] > .5 else min(.8, max(.03, .16+(.55-sp)*.9+cav[y, x]))
             elif k == 6:           # the face, laid in like the cloth: bare paper in front, and the brush dragged back from the jaw and the temple
-                hh = u/14.2; fa_ = abs(v)*.2; bf = (vn(u*.9*fb+q, v*.16, 63)-.5)*.62+gr*.22; w_ = (fa_-1.12)*.95+.85*max(0., .36-hh)+(ld-.55)*.42+bf*.8
+                hh = u/14.2; fa_ = abs(v)*.2; bf = (vn(u*.9*fb+q, v*.16, 63)-.5)*.20+gr*.16; w_ = (fa_-1.20)*.95+.85*max(0., .36-hh)+(ld-.55)*.42+bf*.8
                 t = .035+.20*ss_(-.06, .10, w_)+.26*ss_(.16, .24, w_)+.36*ss_(.44, .54, w_)-.30*max(0., bf)*ss_(.1, .3, w_)+(.52*ss_(.44, .64, f+br1*.12) if ulen[p] > 0 else 0.); t = max(.03, t)     # and the shade of the hat
             elif k == 7:           # wrapped shins
                 bd = abs(((u*.30+v*.05) % 1.)-.5)*2; t += .22*ss_(.82, .95, bd)*(1-e3)
@@ -181,7 +181,7 @@ def paint(fig, J, P, X, box, scale, seed=0, ss=2, trails=None, drops=None, mats=
     A = np.zeros((H, W), np.float32); TT = np.zeros((H, W), np.float32); zf = np.where(np.isin(pid, (EYE, SKIN, HAIR)), zc, 1e9).astype(np.float32)   # a stroke of the face stays on the face
     for c in C:
         pp = np.array(c['p']); pp = np.array(smooth(pp, 10)) if (2 < len(pp) <= 4 and not c.get('straight')) else pp
-        q = np.stack([ox+pp[:, 0]*s, oy-pp[:, 1]*s], 1); f = np.linspace(0, 1, len(pp)); r = np.maximum(c['w']*.5*s*(1-c.get('taper', .55)*np.abs(2*f-1)**1.6), .6)
+        q = np.stack([ox+pp[:, 0]*s, oy-pp[:, 1]*s], 1); f = np.linspace(0, 1, len(pp)); r = np.maximum(c['w']*.5*s*((1-f**1.5) if c.get('root') else 1-c.get('taper', .55)*np.abs(2*f-1)**1.6), .6)
         if c.get('red'): B = np.zeros((H, W), np.float32); stamp(B, TT*0, zc, q, r, pp[:, 2], 1., c['b'], W, H, seed); red = np.maximum(red, B); A = np.maximum(A, B); TT = np.where(B > .3, 1., TT)
         else: stamp(A, TT, zf if c.get('k') == 'face' else zc, q, r, pp[:, 2], c['t'], c['b'], W, H, seed)
     A = np.minimum(A, 1); tone = tone*(1-A)+TT*A; a = np.maximum(a, A)
