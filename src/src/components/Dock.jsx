@@ -17,9 +17,8 @@ export default function Dock() {
   const [on, setOn] = useState('');
   useEffect(() => {
     if (!home) { setOn(pathname.startsWith('/arcade') ? 'arcade' : pathname.startsWith('/p/') ? 'work' : ''); return undefined; }
-    const els = TABS.map((t) => document.getElementById(t.id)).filter(Boolean);
     let q = 0;
-    const read = () => { q = 0; const y = window.innerHeight * 0.45; let k = ''; for (const e of els) if (e.getBoundingClientRect().top < y) k = e.id; if (window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 40) k = 'contact'; setOn(k); };
+    const read = () => { q = 0; const y = window.innerHeight * 0.45; let k = ''; const els = TABS.map((t) => document.getElementById(t.id)).filter(Boolean); /* asked each time: the page below the first screen comes a moment later */ for (const e of els) if (e.getBoundingClientRect().top < y) k = e.id; if (els.length && window.scrollY > 0 && window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 40) k = 'contact'; setOn(k); };
     const ask = () => { if (!q) q = requestAnimationFrame(read); };
     read(); window.addEventListener('scroll', ask, { passive: true });
     return () => { window.removeEventListener('scroll', ask); if (q) cancelAnimationFrame(q); };

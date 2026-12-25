@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { dwell } from '../lib/dwell.js';
 
 // A small card for the generative pieces. The thumbnail is the piece itself: its code downloads only
 // when the card scrolls into view, draws one frame (Diwali night), and plays while hovered.
 export default function PieceCard() {
   const card = useRef(null), cv = useRef(null);
   useEffect(() => {
-    let alive = true, r = null, raf = 0, t = 15.3, last = 0, hover = false;
+    let alive = true, r = null, raf = 0, t = 15.3, last = 0, hover = false, off = () => {};
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const draw = () => {
       const b = cv.current.parentElement.getBoundingClientRect();
@@ -20,8 +21,8 @@ export default function PieceCard() {
       r.draw(t);
       if (hover) raf = requestAnimationFrame(loop);
     };
-    const enter = () => { if (!r || calm) return; hover = true; last = performance.now(); raf = requestAnimationFrame(loop); };
-    const leave = () => { hover = false; cancelAnimationFrame(raf); };
+    const enter = () => { off(); off = dwell(() => { if (!r || calm) return; hover = true; last = performance.now(); raf = requestAnimationFrame(loop); }); };
+    const leave = () => { off(); hover = false; cancelAnimationFrame(raf); };
     const el = card.current;
     el.addEventListener('pointerenter', enter);
     el.addEventListener('pointerleave', leave);
@@ -35,7 +36,7 @@ export default function PieceCard() {
     }, { rootMargin: '200px' });
     io.observe(el);
     return () => {
-      alive = false; io.disconnect(); cancelAnimationFrame(raf);
+      alive = false; off(); io.disconnect(); cancelAnimationFrame(raf);
       el.removeEventListener('pointerenter', enter); el.removeEventListener('pointerleave', leave);
     };
   }, []);

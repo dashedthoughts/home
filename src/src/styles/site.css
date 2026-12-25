@@ -210,6 +210,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 .hero__word { display: inline-flex; }
 /* --boot: how long the static hero has already been playing when React takes over (main.jsx) */
 .hero__ch { display: inline-block; animation: ch-in var(--t-scene) var(--ease-impact) both; animation-delay: calc(var(--d) - var(--boot, 0ms)); }
+.naming .hero__ch { animation-play-state: paused; } /* the name writes itself once its own letters are here (template.html), not first in somebody else's */
 .deep [data-static] { display: none; } /* a deep link is not the home page: never flash the hero */
 [data-bar] { display: none; } .deep-nav [data-bar] { display: block; } /* but its top bar is there at once */
 /* the next page is on its way and is taking a moment (lib/chunks.js) */
@@ -535,6 +536,7 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 [data-mood='outrun'] .drive { --pic: url('./media/drive/wide-outrun.webp?8'); }
 .drive video, .drive canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: 74% 58%; opacity: 0; }
 .drive--live video, .drive--reel canvas, .drive--live canvas { opacity: 1; }
+.drive--live video { transition: opacity 160ms; }
 .drive--reel video { transition: opacity 300ms; }
 @media (max-aspect-ratio: 11/10) {
   .drive { --pic: url('./media/drive/tall-street.webp?8'); background-position: 50% 100%; }

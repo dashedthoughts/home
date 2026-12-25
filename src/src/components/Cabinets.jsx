@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { GAMES } from '../games/registry.js';
 import { LARGE } from '../games/big.js';
+import { dwell } from '../lib/dwell.js';
 
 // a hand on a cabinet: its game is already on its way when the click comes
-let hand = 0;
-const rest = () => clearTimeout(hand), wake = (g) => { rest(); if (g.load) { import('../pages/GameHost.jsx').catch(() => {}); g.load().catch(() => {}); } };
+let hand = () => {};
+const rest = () => hand(), wake = (g) => { rest(); if (g.load) { import('../pages/GameHost.jsx').catch(() => {}); g.load().catch(() => {}); } };
 
 // One cabinet per game. The screen shows a real capture of the game (media/arcade/<id>-*.webp,
 // in three sizes, see tools/webp.py); if that file is missing the kanji tile underneath is the whole screen.
@@ -12,7 +13,7 @@ export default function Cabinets({ compact = false, first = false }) {
   return (
     <div className={`cabs${compact ? ' cabs--row' : ''}`}>
       {GAMES.map((g, i) => (
-        <Link key={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }} onPointerEnter={() => { rest(); hand = setTimeout(wake, 120, g); }} onPointerLeave={rest} onPointerDown={() => wake(g)} onFocus={() => wake(g)}>
+        <Link key={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }} onPointerEnter={() => { rest(); hand = dwell(() => wake(g)); }} onPointerLeave={rest} onPointerDown={() => wake(g)} onFocus={() => wake(g)}>
           <span className="cab__screen" aria-hidden="true">
             <i>{g.jp}</i>
             <picture>

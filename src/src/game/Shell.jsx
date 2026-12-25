@@ -60,8 +60,8 @@ const parseYT = (s) => { const l = String(s).match(/[?&]list=([\w-]+)/), v = Str
 const onYT = (c) => c.radio === 'songs' || (c.radio === 'link' && !!parseYT(c.radioLink || ''));
 /** what the engine is told: the race you picked, whether its own tracks play, and the name of the song for the screen in the car */
 const told = (c, touch, yt, song) => ({ ...dressed(c, touch), raced: getBestBy('rl:raced') || 0, form: getBestBy('rl:form') || 0, radio: yt ? 'songs' : 'synth', song: yt ? song : null }); // song = { name, state } of YouTube's player, for the screen in the car
-/** the songs came later than the first garages: everybody hears them once */
-const opened = () => { const c = { radio: 'synth', ...getRaceConfig() }; if (c.tunes !== 2) { c.tunes = 2; if (c.radio !== 'link') c.radio = 'songs'; } else if (!['synth', 'songs', 'link'].includes(c.radio)) c.radio = 'songs'; return c; };
+/** the songs are what plays (the owner, 25 Dec 2026): a garage that ended up on our own tracks comes back to them once (tunes), and after that what you pick stays */
+const opened = () => { const c = { radio: 'songs', ...getRaceConfig() }; if (c.tunes !== 3) { c.tunes = 3; if (c.radio !== 'link') c.radio = 'songs'; } else if (!['synth', 'songs', 'link'].includes(c.radio)) c.radio = 'songs'; return c; };
 
 function Seg({ label, value, options, onChange, wide }) {
   return (
@@ -200,7 +200,7 @@ export default function Shell() {
   const [duel, setDuel] = useState(null), ask = useRef(null), chart = useRef(null), ticked = useRef(null); // free drive, one against one: what duel.js says, taken down whenever it changes. chart = the map in the pause screen
   const [shown, setShown] = useState(false);
   const [nab, setNab] = useState(null); // an arrest: from the first picture of the cut scene until you go on (BustedCard.jsx)
-  const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(false), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: YouTube did not answer, our own tracks play instead
+  const [songs, setSongs] = useState(null), [noYT, setNoYT] = useState(0), [song, setSong] = useState(null), yt = !!songs && !noYT && onYT(cfg); // noYT: when YouTube last did not answer. Our own tracks fill in, the choice stays, and the next start asks again
   const [hint, setHint] = useState(-1); // the locked paint you asked about: how to earn it is said under the liveries, a line every screen has room for
   const [coat, setCoat] = useState(false); // phones: paint and liveries lie behind one button
   const [bench, setBench] = useState(false), dials = useRef(null);
@@ -336,14 +336,14 @@ export default function Shell() {
   }, [diary, reward, say, touch, face]);
 
   // ---------------------------------------------------------------- where you sit, and what is on the radio
-  useEffect(() => { const s = createSongs({ onRefused: () => update({ radio: 'songs' }), onGone: () => { setNoYT(true); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), off = s.on(() => setSong((was) => { const name = s.song().name, state = s.state(); return was && was.name === name && was.state === state ? was : { name, state }; })); setSongs(s); return () => { off(); s.destroy(); setSongs(null); }; }, [say, update]);
+  useEffect(() => { const s = createSongs({ onRefused: () => update({ radio: 'songs' }), onGone: () => { setNoYT(performance.now()); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), off = s.on(() => setSong((was) => { const name = s.song().name, state = s.state(); return was && was.name === name && was.state === state ? was : { name, state }; })); setSongs(s); return () => { off(); s.destroy(); setSongs(null); }; }, [say, update]);
   useEffect(() => { songs?.use(cfg.radio === 'link' ? parseYT(cfg.radioLink || '') : null); }, [songs, cfg.radio, cfg.radioLink]);
   /** any YouTube link, a video or a playlist. Nothing at all = back to our list. False if it is not a link */
   const tune = useCallback((url) => { const L = url ? parseYT(url) : null; if (url && !L) return false; update(url ? { music: true, radio: 'link', radioLink: url } : { music: true, radio: 'songs' }); songs.use(L); songs.play(); return true; }, [songs, update]);
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
-  const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; update(patch); }, [update]);
+  const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; if (patch.radio && onYT(c)) patch = { music: true }; /* they only fill in */ update(patch); }, [update]);
   // ---------------------------------------------------------------- flow
   /** free drive: what you did and where you are, written down. Hands back the place, because the settings only have it after the next draw */
   const keep = useCallback(() => {
@@ -355,7 +355,7 @@ export default function Shell() {
     tilt.take(); tilt.straight(); // first of all: an iPhone listens only while the tap is still going on
     const g = eng(); if (!g) { if (patch && patch.mode) update(patch); setWant(true); return; } const c = { ...live.current.cfg, ...(patch && patch.mode ? patch : {}) }; if (patch && patch.mode) update(patch); if (patch && patch.mode && !atGate) origin.current = null;
     if (live.current.phase === 'garage' && (mapOf(c.map) !== mapOf(g.mapId()) || g.stocking(true))) { setWant(true); return; } // the road is still being laid, or a car on it is still being painted: it starts by itself in a moment
-    setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
+    setNoYT((t) => (t && performance.now() - t > 3e4 ? 0 : t)); setPanel(null); live.current.panel = null; setDuel(null); if (c.mode === 'roam') { c.marks = diary.open(); if (c.start && c.start.map !== mapOf(c.map)) c.start = null; }
     const fresh = live.current.phase === 'garage' || atGate; setIntro(null); live.current.intro = false; // the grid is shown once, not every time you try again
     clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
@@ -417,8 +417,8 @@ export default function Shell() {
       else if (e.code === 'KeyR' && (p === 'race' || p === 'end')) begin();
       else if (e.code === 'KeyM' && !e.shiftKey && live.current.cfg.mode === 'roam' && p !== 'end') toggleMap();
       else if (live.current.yt && (e.code === 'KeyM' || e.code === 'KeyN')) { const s = live.current.songs; if (e.code === 'KeyN') { update({ music: true }); s.next(e.shiftKey ? -1 : 1); } else if (s.wanted()) { s.pause(); update({ music: false }); } else { update({ music: true }); s.play(); } }
-      else if (e.code === 'KeyM') { const c = live.current.cfg, on = !!c.music && (!c.radio || c.radio === 'synth'), playing = on && eng()?.radio?.playing(); update(playing ? { music: false } : { music: true, radio: 'synth' }); if (!playing) eng()?.tune('play'); }
-      else if (e.code === 'KeyN') { const c = live.current.cfg; if (!c.music || (c.radio && c.radio !== 'synth')) update({ music: true, radio: 'synth' }); eng()?.tune(!eng()?.radio?.playing() ? 'play' : e.shiftKey ? 'prev' : 'next'); }
+      else if (e.code === 'KeyM') { const c = live.current.cfg, playing = !!c.music && eng()?.radio?.playing(); update(playing ? { music: false } : { music: true }); if (!playing) eng()?.tune('play'); }
+      else if (e.code === 'KeyN') { const c = live.current.cfg; if (!c.music) update({ music: true }); eng()?.tune(!eng()?.radio?.playing() ? 'play' : e.shiftKey ? 'prev' : 'next'); }
       else if (e.code === 'KeyB') update({ sound: !live.current.cfg.sound });
       else if (e.code === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') { if (p === 'garage' || p === 'end') begin(); else if (z) togglePause(false); }
     };
@@ -448,7 +448,7 @@ export default function Shell() {
       {hasGears && <Seg label="Gears" value={cfg.gears || 'auto'} options={[['auto', 'AUTOMATIC'], ['manual', 'MANUAL']]} onChange={(v) => update({ gears: v })} />}
       <Seg label="View" value={cfg.cam || 'chase'} options={[['chase', 'CHASE'], ['cockpit', 'SEAT'], ['bonnet', 'BONNET'], ['far', 'FAR']]} onChange={(v) => { update({ cam: v }); eng()?.setCam(v); }} />
       <Seg label="Speed in" value={cfg.units || 'kmh'} options={[['kmh', 'KM/H'], ['mph', 'MPH']]} onChange={(v) => update({ units: v })} />
-      <Seg label="Radio" value={cfg.music ? cfg.radio || 'synth' : 'off'} options={[['songs', 'SONGS'], ['synth', 'OUR OWN'], ['link', 'YOUR LINK'], ['off', 'OFF']]} onChange={(v) => { if (v === 'songs' || v === 'link') setNoYT(false); update(v === 'off' ? { music: false } : { music: true, radio: v }); }} />
+      <Seg label="Radio" value={cfg.music ? cfg.radio || 'synth' : 'off'} options={[['songs', 'SONGS'], ['synth', 'OUR OWN'], ['link', 'YOUR LINK'], ['off', 'OFF']]} onChange={(v) => { if (v === 'songs' || v === 'link') setNoYT(0); update(v === 'off' ? { music: false } : { music: true, radio: v }); }} />
       {cfg.music && cfg.radio === 'link' && <input type="text" className="rl-link" defaultValue={cfg.radioLink || ''} placeholder="Paste a YouTube link" aria-label="YouTube link" onChange={(e) => { if (parseYT(e.target.value.trim())) update({ radioLink: e.target.value.trim() }); }} />}
       <label className="rl-range"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value={cfg.volume} onChange={(e) => update({ volume: +e.target.value })} /></label>
       <div className="rl-switches">

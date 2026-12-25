@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
 import Hero from '../components/Hero.jsx';
@@ -32,11 +32,17 @@ function LazyLoop({ src, poster, label }) {
   return <video ref={ref} src={near ? src : undefined} poster={near ? poster : undefined} autoPlay={near} muted loop playsInline preload="none" aria-label={label} />;
 }
 
+// The first page of a visit is drawn in two goes: what is on the screen, then everything below it in the pauses between two frames.
+// Not for a link to a section or a reload further down: those need the whole page at once.
+let first = typeof document !== 'undefined' && !document.documentElement.classList.contains('deep') && !/#.*#/.test(window.location.hash) && performance.getEntriesByType?.('navigation')[0]?.type === 'navigate';
+
 export default function Home() {
+  const [whole, setWhole] = useState(!first);
+  useEffect(() => { first = false; if (!whole) requestAnimationFrame(() => startTransition(() => setWhole(true))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [decrypted, setDecrypted] = useState(getDecrypted); // files picked up in REDLINE
   const [mood, toggleMood] = useMood();
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  useReveal();
+  useReveal(whole);
 
   useEffect(() => {
     const on = () => setDecrypted(getDecrypted());
@@ -53,6 +59,7 @@ export default function Home() {
 
       <Hero />
 
+      {whole && <>
       <Ticker items={tickerA} label="What I do" />
 
       <section className="stats" aria-label="Numbers">
@@ -174,6 +181,7 @@ export default function Home() {
         </p>
         <p className="footer__build">HOME · THE NIGHT BUILD · <a href={SITE.classic}>the classic site</a></p>
       </footer>
+      </>}
     </main>
   );
 }

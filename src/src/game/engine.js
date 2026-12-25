@@ -4,7 +4,7 @@ import { dance } from './eq.js';
 import * as THREE from 'three';
 import { createSim, STEP } from './sim.js';
 import { createPace } from './pace.js';
-import { createGovernor } from './govern.js';
+import { createGovernor, createSecondLook } from './govern.js';
 import { createWorld } from './render/world.js';
 import { shapes } from './render/vehicles.js';
 import { createPlace } from './render/place.js';
@@ -115,7 +115,9 @@ export function createRedline(canvas, opts = {}) {
 
   // ---- resolution: device ratio capped by a pixel budget, then nudged to hold the frame rate
   let effective = resolveQuality(cfg.quality); const self = () => lite || cfg.quality === 'auto', first = () => (!self() || isPhone() ? 1 : card === 'strong' ? Math.sqrt(lite ? SHARP_HERO : SHARP) : card === 'small' ? 0.9 : 1), limits = () => ({ top: self() ? Math.sqrt(isPhone() ? 1.6 : lite ? SHARP_HERO : SHARP) : 1, scale: first(), budget: lite ? 10 : 13, strong: card === 'strong', canLow: self() && (lite ? hero !== HERO_LIGHT : effective !== 'low') }); // the home page is a backdrop: it leaves the card time for the page itself
-  let hero = HERO; const G = createGovernor(limits());
+  let hero = HERO; const G = createGovernor(limits()), second = createSecondLook(), fell = () => !lite && self() && effective === 'low' && resolveQuality(cfg.quality) !== 'low';
+  /** AUTO had gone down to LOW and the card has had time to spare ever since: up again */
+  const climb = () => { if (!fell() || !second.take()) return; effective = resolveQuality(cfg.quality); G.reset(limits()); rebuild(); };
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
   const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
@@ -368,7 +370,7 @@ export function createRedline(canvas, opts = {}) {
   let gaveUp = false, slowFor = 0;
   function govern(now, raw) {
     if (lite && !gaveUp) { slowFor = raw > 0.09 ? slowFor + raw : 0; if (slowFor > 8) { gaveUp = true; onEvent({ type: 'cannot' }); } } // the still picture serves this machine better
-    const ms = clock.read(), r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.low) { if (lite) hero = HERO_LIGHT; else effective = 'low'; rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
+    const ms = clock.read(); if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.low) { if (lite) hero = HERO_LIGHT; else effective = 'low'; rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
   }
 
   // the shift light: climbs through the last of the revs and reaches 1 where a change is perfect
@@ -446,9 +448,9 @@ export function createRedline(canvas, opts = {}) {
     },
     /** what the photo mode works with */
     get darkroom() { return { renderer, canvas, fx, sim, world, warm, bloom: post.bloom, cfg: () => cfg, still(dt) { move(dt); if (fx.photo && world.outro()) { const c = world.camera; fx.photo(c); c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); } /* the closing shot has a lens of its own */ settlePlaces(world.scene); }, fetch, pixelRatio, samples: q().samples, bus: () => audio?.bus() }; },
-    setView(v) { if (v === 'showroom') { audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
+    setView(v) { if (v === 'showroom') { climb(); audio?.quiet(); radio?.quiet(); } fx.view = v; world.snap(v !== 'showroom'); if (stillNow() && !running) still(); },
     setMode(m) {
-      sim.setMode(m); hurried = 0; if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
+      sim.setMode(m); hurried = 0; if (m === 'play') climb(); if (m === 'play' && self() && card === 'strong') { const s = G.scale; G.reset({ scale: Math.max(s, 1) }); if (G.scale !== s) resize(); } /* what the card said while it dozed in the garage does not hold for the road */ if (m === 'play') { world.sharpen(Infinity); warm.standIn(true); if (stocked !== 'all') held = performance.now() + 8000; } // nobody drives off in the far form of his car, or into a street of which only the lamps are there: see frame()
       if (m === 'play' && audio) { audio.unlock(); audio.configure({ sound: cfg.sound, music: music(), volume: cfg.volume }); if (music()) audio.musicStart(); }
       if (m !== 'play') { audio?.quiet(); radio?.quiet(); audio?.feel(0.35, false, false); }
     },

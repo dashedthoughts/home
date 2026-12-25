@@ -1,5 +1,5 @@
 // The automatic sharpness against made-up machines and a made-up clock. Cost of a picture = fixed + per million points x points.
-import assert from 'node:assert/strict'; import { createGovernor, FLOOR } from '../src/game/govern.js';
+import assert from 'node:assert/strict'; import { createGovernor, createSecondLook, FLOOR } from '../src/game/govern.js';
 const SCREEN = 1707 * 1067, RATIO = 1.5, BASE = 1.25e6, SHARP = Math.sqrt(3.0);
 /** drive a machine for so many seconds. card(points in millions, second) -> ms of the card's time; page: ms of the page's own work; clock: does the browser lend the card's clock */
 function run({ card, page = () => 4, clock = true, hz = 60, scale = 1, secs = 20, quality = null, strong = false, told = (c) => c }) {
@@ -26,4 +26,7 @@ for (const hz of [240, 120, 60]) { const r = run({ card: (m) => 1 + m * 1.1, tol
 { const r = run({ card: (m) => (2 + m * 5) * 2.4, strong: true, scale: SHARP }); say('strong by name, really busy', r); assert.ok(r.log[0][0] < 1 && r.ms < 16.7, 'one that is short of time still gives way'); assert.ok(r.slowSecs < 1.5); }
 { const r = run({ card: (m) => 300 + m * 500, clock: false, scale: 1, secs: 60 }); say('no graphics card at all', r); assert.equal(r.low, 1); assert.ok(r.log[0][0] < 14); }
 { const G = createGovernor({ scale: 1, top: 1.6 }); let r = null; for (let t = 0; t < 400; t += 16) r ||= G.frame(t, 16, 9); assert.equal(G.frame(9000, 8600, null), null, 'coming back to the page is not a slow frame'); assert.ok(FLOOR < 1); }
+{ const go = (ms, secs, L = createSecondLook(), scale = 1) => { for (let t = 0; t < secs; t += 1 / 60) L.hear(ms, 1 / 60, scale); return L; };
+  assert.equal(go(3, 20).take(), true, 'time to spare on LOW: up again'); assert.equal(go(3, 5).take(), false, 'not after a moment'); assert.equal(go(9, 60).take(), false, 'a card that is busy on LOW stays there'); assert.equal(go(3, 60, undefined, 0.8).take(), false, 'nor one that has to draw small');
+  assert.equal(go(null, 60).take(), false, 'and without a clock nobody guesses'); const L = go(3, 20); L.take(); assert.equal(go(3, 60, L).take(), false, 'once only'); }
 console.log('ok: the picture finds its size');

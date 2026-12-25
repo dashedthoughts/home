@@ -40,3 +40,13 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
     },
   };
 }
+
+/** The way back up. On LOW it listens on: a card that has long had more than half its time to spare was short of it for some other reason (another tab, the
+    battery, the city still being laid). Asked only where a change of quality does not show, in the garage or before a start, and granted once: a card that falls again stays there */
+export function createSecondLook({ budget = 13, secs = 15 } = {}) {
+  let ample = 0, given = false;
+  return {
+    hear(ms, dt, scale = 1) { if (ms === null || dt > 0.25) return; ample = ms < budget * 0.45 && scale > 0.98 ? ample + dt : Math.max(0, ample - dt * 3); },
+    take() { if (given || ample < secs) return false; given = true; ample = 0; return true; },
+  };
+}

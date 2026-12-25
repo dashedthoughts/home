@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import App, { warm } from './App.jsx';
 import { watchReleases } from './lib/chunks.js';
 import { getMood } from './lib/store.js';
+import { dwell } from './lib/dwell.js';
 import { SITE } from './data/content.js';
 
 document.documentElement.dataset.mood = getMood();
@@ -16,10 +17,19 @@ const ready = Promise.race([
   new Promise((r) => setTimeout(r, 1200)),
 ]);
 
+// On the home page the still first screen writes the name while everything else arrives. The real page takes its place when that is done: building it
+// is the heaviest moment of the visit, and in the middle of the writing it would show. A visitor who does something gets the real page at once.
+const atHome = !document.documentElement.classList.contains('deep');
+const written = !atHome || !document.getAnimations ? Promise.resolve() : new Promise((done) => {
+  const hands = ['pointerdown', 'keydown', 'wheel', 'touchstart'], end = () => { hands.forEach((k) => window.removeEventListener(k, end, true)); done(); };
+  hands.forEach((k) => window.addEventListener(k, end, { capture: true, passive: true })); setTimeout(end, Math.max(0, 2400 - performance.now()));
+  Promise.all(document.getAnimations().filter((a) => a.animationName === 'ch-in').map((a) => a.finished)).then(end, end);
+});
+
 // draw once the page's own chunk is here too: straight from the still first screen to the real page, nothing empty between
-Promise.all([ready, warm(window.location.hash.slice(1), 'now')]).then(() => {
-  // the name in the static hero has been writing itself since first paint: carry on from there, not from the first letter
-  if (window.__t0 && !document.documentElement.classList.contains('deep')) document.documentElement.style.setProperty('--boot', `${Math.round(performance.now() - window.__t0)}ms`);
+Promise.all([ready, warm(window.location.hash.slice(1), 'now'), written]).then(() => {
+  // the name in the static hero has been writing itself since its letters came: carry on from there, not from the first one
+  if (atHome) { const ch = [...document.querySelectorAll('.hero__ch')].pop()?.getAnimations?.()[0]; /* the last letter: the first one's clock stops when it has landed */ document.documentElement.style.setProperty('--boot', `${Math.round(ch?.currentTime ?? 9000)}ms`); }
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       {/* a change of page is a transition: the old one stays until the new one can be drawn */}
@@ -31,9 +41,9 @@ Promise.all([ready, warm(window.location.hash.slice(1), 'now')]).then(() => {
 });
 
 // ---- the next page, fetched while the pointer is still on its way ----
-let dwell = 0;
+let off = () => {};
 const linkOf = (e) => e.target.closest?.('a[href^="#/"]')?.getAttribute('href').slice(1);
-document.addEventListener('pointerover', (e) => { clearTimeout(dwell); const to = e.pointerType === 'mouse' && linkOf(e); if (to) dwell = setTimeout(warm, 70, to, 'near'); }, { passive: true });
+document.addEventListener('pointerover', (e) => { off(); const to = e.pointerType === 'mouse' && linkOf(e); if (to) off = dwell(() => warm(to, 'near'), 70); }, { passive: true });
 document.addEventListener('pointerdown', (e) => { const to = linkOf(e); if (to) warm(to, 'near'); }, { passive: true });
 document.addEventListener('focusin', (e) => { const to = linkOf(e); if (to) warm(to); });
 // and the light pages once this one has settled, unless the visitor is saving data
