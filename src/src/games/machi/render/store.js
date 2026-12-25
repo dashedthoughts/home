@@ -102,7 +102,7 @@ export class Store {
   sheet() {
     if (this.tex) return this.tex; const cv = document.createElement('canvas'); cv.width = cv.height = SHEET; const c = cv.getContext('2d'); paint(c);
     const t = this.tex = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
-    if (document.fonts && document.fonts.load) document.fonts.load(`900 78px ${FONT}`, 'よるべ').then(() => { if (this.tex === t) { paint(c); t.needsUpdate = true; } }, () => {});
+    const F = document.fonts, face = [`900 78px ${FONT}`, 'よるべ']; if (F && F.load && !F.check(...face)) F.load(...face).then(() => { if (this.tex === t) { paint(c); t.needsUpdate = true; } }, () => {});
     return t;
   }
   drop() { if (this.mesh) { this.R.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh = null; } }

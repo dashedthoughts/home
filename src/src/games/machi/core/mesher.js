@@ -19,6 +19,15 @@ export const FACES = [
 export const HOOK = { hide: null };
 const mix = (a, b, t) => a + (b - a) * t;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+// the piece of the world being meshed with a margin of three cells round it, in flat arrays: neighbours are a step away, never past an edge
+const M = 3; let PB = new Uint8Array(1 << 14), PL = new Uint16Array(1 << 14);
+// worked out once for each corner of the grid: the way out of a crown (4 numbers) and the height of a roof. A cell counts while its stamp is this mesh's
+let LG = new Float64Array(1 << 16), LS = new Uint32Array(1 << 14), RG = new Float64Array(1 << 14), RS = new Uint32Array(1 << 14), stamp = 0;
+// light is the mean of one to four cells, 0..15 -> 0..255
+const MEAN = [0, 1, 2, 3, 4].map((n) => Uint8Array.from({ length: 64 }, (_, s) => (n ? Math.round(s * (17 / n)) : 0)));
+// the 64 cells round a corner that say how leaves thin out: how much each counts, and that times where it stands
+const NEAR = []; for (let j = -2; j < 2; j++) for (let k = -2; k < 2; k++) for (let i = -2; i < 2; i++) { const w = (i === -2 || i === 1 ? 0.45 : 1) * (j === -2 || j === 1 ? 0.45 : 1) * (k === -2 || k === 1 ? 0.45 : 1); NEAR.push({ i, j, k, w }); }
+const NW = Float64Array.from(NEAR, (q) => q.w), NX = Float64Array.from(NEAR, (q) => (q.i + 0.5) * q.w), NY = Float64Array.from(NEAR, (q) => (q.j + 0.5) * q.w), NZ = Float64Array.from(NEAR, (q) => (q.k + 0.5) * q.w), NAT = new Int32Array(64);
 const SAKURA = ID.sakura, LEAVES = ID.leaves, ROOF = ID.rooftile, COPPER = ID.copper, SLABR = ID.slabroof, SLABC = ID.slabcopper, WATER = ID.water, GLASS = ID.glass, CROSS = 8, CURTAIN = 9;
 
 class Buf {
@@ -42,30 +51,41 @@ export function meshChunk(world, ci) {
 
 export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
   const { W, H, D, blocks, light } = world;
-  const WD = W * D;
   const flat = !!opts.flat; // models: no world light, full sky
   OP.reset(); TR.reset();
-  const blk = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= D || y >= H ? 0 : y < 0 ? 255 : blocks[x + W * (z + D * y)]);
-  const lit = (x, y, z) => (flat ? 15 : y >= H ? 15 : (x < 0 || z < 0 || x >= W || z >= D) ? 15 : y < 0 ? 0 : light[x + W * (z + D * y)]);
+  const SZ = x1 - x0 + 2 * M, SY = SZ * (z1 - z0 + 2 * M), size = SY * (y1 - y0 + 2 * M), X0 = x0 - M, Y0 = y0 - M, Z0 = z0 - M; // a step in z, a step in y
+  if (size > PB.length) { PB = new Uint8Array(size); PL = new Uint16Array(size); LG = new Float64Array(size * 4); LS = new Uint32Array(size); RG = new Float64Array(size); RS = new Uint32Array(size); }
+  stamp++; PB.fill(0, 0, size); PL.fill(15, 0, size); // past the edge and over the top: nothing, in full light. Under the floor: solid and dark
+  const xa = Math.max(0, X0), xb = Math.min(W, x1 + M);
+  for (let y = Y0; y < Math.min(H, y1 + M); y++) for (let z = Math.max(0, Z0); z < Math.min(D, z1 + M); z++) {
+    const o = xa - X0 + SZ * (z - Z0) + SY * (y - Y0), a = W * (z + D * y); if (y < 0) { PB.fill(255, o, o + xb - xa); if (!flat) PL.fill(0, o, o + xb - xa); continue; }
+    PB.set(blocks.subarray(a + xa, a + xb), o); if (!flat) PL.set(light.subarray(a + xa, a + xb), o);
+  }
+  const cell = (x, y, z) => x - X0 + SZ * (z - Z0) + SY * (y - Y0), blk = (x, y, z) => PB[cell(x, y, z)], lit = (x, y, z) => PL[cell(x, y, z)];
+  const step = (d) => d[0] + d[1] * SY + d[2] * SZ, SN = FACES.map((F) => step(F.n)), SU = FACES.map((F) => step(F.u)), SV = FACES.map((F) => step(F.v)); for (let q = 0; q < 64; q++) NAT[q] = NEAR[q].i + NEAR[q].j * SY + NEAR[q].k * SZ;
   const opq = (b) => b === 255 || OPAQUE[b] === 1;
   const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const isLeaf = (b) => b === SAKURA || b === LEAVES, isRoof = (b) => b === ROOF || b === COPPER || b === SLABR || b === SLABC;
   // how the leaves thin out around a corner of the grid: which way is out, and how full it is there
   const G = [0, 0, 0, 0], leafAt = (X, Y, Z) => {
-    let gx = 0, gy = 0, gz = 0, n = 0; for (let j = -2; j < 2; j++) for (let k = -2; k < 2; k++) for (let i = -2; i < 2; i++) if (isLeaf(blk(X + i, Y + j, Z + k))) { const w = (i === -2 || i === 1 ? 0.45 : 1) * (j === -2 || j === 1 ? 0.45 : 1) * (k === -2 || k === 1 ? 0.45 : 1); gx += (i + 0.5) * w; gy += (j + 0.5) * w; gz += (k + 0.5) * w; n += w; }
-    const l = Math.hypot(gx, gy, gz) || 1; G[0] = -gx / l; G[1] = -gy / l; G[2] = -gz / l; G[3] = n / 24.4; return G;
+    const at = cell(X, Y, Z), o = at * 4;
+    if (LS[at] !== stamp) {
+      let gx = 0, gy = 0, gz = 0, n = 0; for (let q = 0; q < 64; q++) if (isLeaf(PB[at + NAT[q]])) { gx += NX[q]; gy += NY[q]; gz += NZ[q]; n += NW[q]; }
+      const l = Math.hypot(gx, gy, gz) || 1; LS[at] = stamp; LG[o] = -gx / l; LG[o + 1] = -gy / l; LG[o + 2] = -gz / l; LG[o + 3] = n / 24.4;
+    }
+    G[0] = LG[o]; G[1] = LG[o + 1]; G[2] = LG[o + 2]; G[3] = LG[o + 3]; return G;
   };
   // the height of a tiled roof over a corner of the grid: the mean of the columns that meet there, so steps become a slope
   const roofTop = (x, y, z) => { for (let j = 1; j >= -1; j--) { const b = blk(x, y + j, z); if (isRoof(b)) { const a = blk(x, y + j + 1, z); return isRoof(a) || (a && a !== 255 && !SHAPE[a]) ? NaN : y + j + (SHAPE[b] === 1 ? 0.5 : 1); } } return -1; };
-  const roofAt = (X, y, Z) => { let s = 0, n = 0, m = 0; for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const h = roofTop(X + a, y, Z + b); if (h !== h) return NaN; if (h >= 0) { s += h; n++; } else m++; } return n ? s / n - (m ? 0.12 : 0) : NaN; };
+  const roofAt = (X, y, Z) => { const at = cell(X, y, Z); if (RS[at] !== stamp) { RS[at] = stamp; RG[at] = roofMean(X, y, Z); } return RG[at]; };
+  const roofMean = (X, y, Z) => { let s = 0, n = 0, m = 0; for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const h = roofTop(X + a, y, Z + b); if (h !== h) return NaN; if (h >= 0) { s += h; n++; } else m++; } return n ? s / n - (m ? 0.12 : 0) : NaN; };
 
   const cu2 = (v, d) => (v === v ? v : d);
   const quad = (buf, x, y, z, f, id, aoArr, litArr, flags, dy0, dy1) => {
     if (buf.nv + 4 > buf.max) buf.grow();
     const F = FACES[f], v0 = buf.nv;
     for (let c = 0; c < 4; c++) {
-      const [su, sv] = CORNERS[c];
-      const cu = su > 0 ? 1 : 0, cv = sv > 0 ? 1 : 0;
+      const cu = c === 1 || c === 2 ? 1 : 0, cv = c > 1 ? 1 : 0;
       let px = x + F.o[0] + F.u[0] * cu + F.v[0] * cv;
       let py = y + F.o[1] + F.u[1] * cu + F.v[1] * cv;
       const pz = z + F.o[2] + F.u[2] * cu + F.v[2] * cv;
@@ -93,25 +113,20 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
   const litB = new Uint8Array(16), aoB = new Uint8Array(4);
   // full-voxel face with AO + smooth light sampled in the neighbour layer
   const cubeFace = (buf, x, y, z, f, id, dy1) => {
-    const F = FACES[f];
-    const nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
+    const at = cell(x, y, z), up = at + SN[f], U = SU[f], V = SV[f], l0 = PL[up];
     for (let c = 0; c < 4; c++) {
-      const [su, sv] = CORNERS[c];
-      const ax = nx + F.u[0] * su, ay = ny + F.u[1] * su, az = nz + F.u[2] * su;
-      const bx = nx + F.v[0] * sv, by = ny + F.v[1] * sv, bz = nz + F.v[2] * sv;
-      const qx = ax + F.v[0] * sv, qy = ay + F.v[1] * sv, qz = az + F.v[2] * sv;
-      const s1 = opq(blk(ax, ay, az)) ? 1 : 0, s2 = opq(blk(bx, by, bz)) ? 1 : 0, cc = opq(blk(qx, qy, qz)) ? 1 : 0;
+      const a = up + (c === 1 || c === 2 ? U : -U), v = c > 1 ? V : -V, b = up + v, q = a + v; // along one edge, along the other, and the corner between
+      const s1 = opq(PB[a]) ? 1 : 0, s2 = opq(PB[b]) ? 1 : 0, cc = opq(PB[q]) ? 1 : 0;
       aoB[c] = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
       // smooth light: average the non-opaque cells around this vertex
-      let n = 1, l = lit(nx, ny, nz);
-      let s = l & 15, r = (l >> 4) & 15, g = (l >> 8) & 15, b = l >> 12;
-      if (!s1) { l = lit(ax, ay, az); s += l & 15; r += (l >> 4) & 15; g += (l >> 8) & 15; b += l >> 12; n++; }
-      if (!s2) { l = lit(bx, by, bz); s += l & 15; r += (l >> 4) & 15; g += (l >> 8) & 15; b += l >> 12; n++; }
-      if (!cc && !(s1 && s2)) { l = lit(qx, qy, qz); s += l & 15; r += (l >> 4) & 15; g += (l >> 8) & 15; b += l >> 12; n++; }
-      const k = 17 / n;
-      litB[c * 4] = Math.round(s * k); litB[c * 4 + 1] = Math.round(r * k); litB[c * 4 + 2] = Math.round(g * k); litB[c * 4 + 3] = Math.round(b * k);
+      let n = 1, l = l0;
+      let s = l & 15, r = (l >> 4) & 15, g = (l >> 8) & 15, w = l >> 12;
+      if (!s1) { l = PL[a]; s += l & 15; r += (l >> 4) & 15; g += (l >> 8) & 15; w += l >> 12; n++; }
+      if (!s2) { l = PL[b]; s += l & 15; r += (l >> 4) & 15; g += (l >> 8) & 15; w += l >> 12; n++; }
+      if (!cc && !(s1 && s2)) { l = PL[q]; s += l & 15; r += (l >> 4) & 15; g += (l >> 8) & 15; w += l >> 12; n++; }
+      const m = MEAN[n], o = c * 4; litB[o] = m[s]; litB[o + 1] = m[r]; litB[o + 2] = m[g]; litB[o + 3] = m[w];
     }
-    let edges = 0; if (!opq(blk(x - F.u[0], y - F.u[1], z - F.u[2]))) edges |= 1; if (!opq(blk(x + F.u[0], y + F.u[1], z + F.u[2]))) edges |= 2; if (!opq(blk(x - F.v[0], y - F.v[1], z - F.v[2]))) edges |= 4; if (!opq(blk(x + F.v[0], y + F.v[1], z + F.v[2]))) edges |= 8;
+    const edges = (opq(PB[at - U]) ? 0 : 1) | (opq(PB[at + U]) ? 0 : 2) | (opq(PB[at - V]) ? 0 : 4) | (opq(PB[at + V]) ? 0 : 8);
     quad(buf, x, y, z, f, id, aoB, litB, edges * 16, 0, dy1);
   };
   // box faces for shapes: flat light from the cell itself, no AO
@@ -185,51 +200,48 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
       const q = [at(c, r), at(c + 1, r), at(c + 1, r + 1), at(c, r + 1)]; free4(OP, x, y, z, id, alongZ ? (d > 0 ? 0 : 1) : (d > 0 ? 4 : 5), 2, (d > 0) !== alongZ ? q : [q[1], q[0], q[3], q[2]], l);
     }
   };
-  for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) {
-    let i = x0 + W * (z + D * y);
-    for (let x = x0; x < x1; x++, i++) {
-      const id = blocks[i];
-      if (id === 0 || (HOOK.hide && !flat && HOOK.hide(id, x, y, z, blk))) continue;
-      const sh = SHAPE[id];
-      if (sh === 0) {
-        const tr = TRANSPARENT[id] === 1;
-        const buf = tr ? TR : OP;
-        let top = 1;
-        if (id === WATER && blk(x, y + 1, z) !== WATER) top = 0.82;
-        for (let f = 0; f < 6; f++) {
-          const F = FACES[f];
-          const nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]);
-          if (opq(nb)) continue;
-          if (tr && nb === id) continue;
-          if (id === WATER && f !== 2 && nb === GLASS) continue;
-          cubeFace(buf, x, y, z, f, id, top);
-        }
-        if (!flat && isLeaf(id)) for (let f = 0; f < 6; f++) { // sprays on the skin of the crown
-          const F = FACES[f], nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]); if (opq(nb) || isLeaf(nb)) continue; const h = hash(x * 7 + f, y * 3 + f, z * 5); if (h > (f === 3 ? 0.4 : id === LEAVES ? 0.95 : 0.82)) continue;
-          const h2 = hash(z, x + f, y), h3 = hash(y, z, x + f), X = x + 0.5 + F.n[0] * 0.5, Y = y + 0.5 + F.n[1] * 0.5, Z = z + 0.5 + F.n[2] * 0.5; leafAt(Math.round(X), Math.round(Y), Math.round(Z)); const n = [G[0] + (h2 - 0.5) * 0.9, G[1] + (h3 - 0.5) * 0.9, G[2] + (h - 0.4) * 0.9], nl = Math.hypot(...n) || 1, sh = [G[0], G[1], G[2]], pull = 0.28 * Math.max(0, 0.62 - G[3]);
-          const c = [X - x + (h2 - 0.5) * 0.5 - sh[0] * pull, Y - y + (h3 - 0.5) * 0.4 - sh[1] * pull, Z - z + (h - 0.4) * 0.5 - sh[2] * pull], l = lit(x + F.n[0], y + F.n[1], z + F.n[2]), v0 = OP.nv; spray(x, y, z, id, c, n.map((v) => v / nl), 0.62 + h2 * 0.3, h3 * 6.28, l);
-          for (let k = v0; k < OP.nv; k++) { OP.nor[k * 4] = sh[0] * 127; OP.nor[k * 4 + 1] = sh[1] * 127; OP.nor[k * 4 + 2] = sh[2] * 127; OP.dat[k * 4 + 2] = f === 3 ? 1 : 3; }
-        }
-      } else if (!flat && isRoof(id)) {
-        for (let f = 0; f < 6; f++) { const F = FACES[f], nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]); if (f !== 2 && (opq(nb) || (f === 3 && isRoof(nb)))) continue; cubeFace(OP, x, y, z, f, id, 0.5); }
-      } else if (sh === 1) boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
-      else if (sh >= 2 && sh <= 5) {
-        boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
-        if (sh === 2) boxFaces(OP, x, y, z, id, 0, 0.5, 0, 1, 1, 0.5, 0);
-        else if (sh === 3) boxFaces(OP, x, y, z, id, 0.5, 0.5, 0, 1, 1, 1, 0);
-        else if (sh === 4) boxFaces(OP, x, y, z, id, 0, 0.5, 0.5, 1, 1, 1, 0);
-        else boxFaces(OP, x, y, z, id, 0, 0.5, 0, 0.5, 1, 1, 0);
-      } else if (sh === 6) lathe(x, y, z, id, [[0, id === ID.pole ? 0.17 : 0.15], [1, id === ID.pole ? 0.17 : 0.15]], id === ID.pole ? 10 : 12, !opq(blk(x, y + 1, z)) && SHAPE[blk(x, y + 1, z)] !== 6, id !== ID.pole);
-      else if (sh === 7) lathe(x, y, z, id, id === ID.lantern ? [[0.02, 0.19], [0.1, 0.2], [0.11, 0.24], [0.25, 0.335], [0.5, 0.37], [0.75, 0.335], [0.89, 0.24], [0.9, 0.2], [0.98, 0.19]] : [[0.1, 0.15], [0.16, 0.16], [0.17, 0.2], [0.3, 0.33], [0.5, 0.385], [0.7, 0.33], [0.83, 0.2], [0.84, 0.16], [0.9, 0.15]], 12, true);
-      else if (sh === CROSS) crossQuads(x, y, z, id);
-      else if (sh === CURTAIN) {
-        // hang along whichever axis has neighbours (doorway frame); default along x
-        const alongZ = !(OPAQUE[blk(x - 1, y, z)] || OPAQUE[blk(x + 1, y, z)] || SHAPE[blk(x - 1, y, z)] === CURTAIN || SHAPE[blk(x + 1, y, z)] === CURTAIN)
-          && (OPAQUE[blk(x, y, z - 1)] || OPAQUE[blk(x, y, z + 1)] || SHAPE[blk(x, y, z - 1)] === CURTAIN || SHAPE[blk(x, y, z + 1)] === CURTAIN);
-        cloth(x, y, z, id, alongZ, SHAPE[blk(x, y - 1, z)] === CURTAIN ? 0 : 0.12);
+  // one block into faces or a shape
+  const block = (id, x, y, z, i) => {
+    if (HOOK.hide && !flat && HOOK.hide(id, x, y, z, blk)) return;
+    const sh = SHAPE[id];
+    if (sh === 0) {
+      const tr = TRANSPARENT[id] === 1;
+      const buf = tr ? TR : OP;
+      let top = 1;
+      if (id === WATER && blk(x, y + 1, z) !== WATER) top = 0.82;
+      for (let f = 0; f < 6; f++) {
+        const nb = PB[i + SN[f]];
+        if (opq(nb)) continue;
+        if (tr && nb === id) continue;
+        if (id === WATER && f !== 2 && nb === GLASS) continue;
+        cubeFace(buf, x, y, z, f, id, top);
       }
+      if (!flat && isLeaf(id)) for (let f = 0; f < 6; f++) { // sprays on the skin of the crown
+        const F = FACES[f], nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]); if (opq(nb) || isLeaf(nb)) continue; const h = hash(x * 7 + f, y * 3 + f, z * 5); if (h > (f === 3 ? 0.4 : id === LEAVES ? 0.95 : 0.82)) continue;
+        const h2 = hash(z, x + f, y), h3 = hash(y, z, x + f), X = x + 0.5 + F.n[0] * 0.5, Y = y + 0.5 + F.n[1] * 0.5, Z = z + 0.5 + F.n[2] * 0.5; leafAt(Math.round(X), Math.round(Y), Math.round(Z)); const n = [G[0] + (h2 - 0.5) * 0.9, G[1] + (h3 - 0.5) * 0.9, G[2] + (h - 0.4) * 0.9], nl = Math.hypot(...n) || 1, sh = [G[0], G[1], G[2]], pull = 0.28 * Math.max(0, 0.62 - G[3]);
+        const c = [X - x + (h2 - 0.5) * 0.5 - sh[0] * pull, Y - y + (h3 - 0.5) * 0.4 - sh[1] * pull, Z - z + (h - 0.4) * 0.5 - sh[2] * pull], l = lit(x + F.n[0], y + F.n[1], z + F.n[2]), v0 = OP.nv; spray(x, y, z, id, c, n.map((v) => v / nl), 0.62 + h2 * 0.3, h3 * 6.28, l);
+        for (let k = v0; k < OP.nv; k++) { OP.nor[k * 4] = sh[0] * 127; OP.nor[k * 4 + 1] = sh[1] * 127; OP.nor[k * 4 + 2] = sh[2] * 127; OP.dat[k * 4 + 2] = f === 3 ? 1 : 3; }
+      }
+    } else if (!flat && isRoof(id)) {
+      for (let f = 0; f < 6; f++) { const F = FACES[f], nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]); if (f !== 2 && (opq(nb) || (f === 3 && isRoof(nb)))) continue; cubeFace(OP, x, y, z, f, id, 0.5); }
+    } else if (sh === 1) boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
+    else if (sh >= 2 && sh <= 5) {
+      boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
+      if (sh === 2) boxFaces(OP, x, y, z, id, 0, 0.5, 0, 1, 1, 0.5, 0);
+      else if (sh === 3) boxFaces(OP, x, y, z, id, 0.5, 0.5, 0, 1, 1, 1, 0);
+      else if (sh === 4) boxFaces(OP, x, y, z, id, 0, 0.5, 0.5, 1, 1, 1, 0);
+      else boxFaces(OP, x, y, z, id, 0, 0.5, 0, 0.5, 1, 1, 0);
+    } else if (sh === 6) lathe(x, y, z, id, [[0, id === ID.pole ? 0.17 : 0.15], [1, id === ID.pole ? 0.17 : 0.15]], id === ID.pole ? 10 : 12, !opq(blk(x, y + 1, z)) && SHAPE[blk(x, y + 1, z)] !== 6, id !== ID.pole);
+    else if (sh === 7) lathe(x, y, z, id, id === ID.lantern ? [[0.02, 0.19], [0.1, 0.2], [0.11, 0.24], [0.25, 0.335], [0.5, 0.37], [0.75, 0.335], [0.89, 0.24], [0.9, 0.2], [0.98, 0.19]] : [[0.1, 0.15], [0.16, 0.16], [0.17, 0.2], [0.3, 0.33], [0.5, 0.385], [0.7, 0.33], [0.83, 0.2], [0.84, 0.16], [0.9, 0.15]], 12, true);
+    else if (sh === CROSS) crossQuads(x, y, z, id);
+    else if (sh === CURTAIN) {
+      // hang along whichever axis has neighbours (doorway frame); default along x
+      const alongZ = !(OPAQUE[blk(x - 1, y, z)] || OPAQUE[blk(x + 1, y, z)] || SHAPE[blk(x - 1, y, z)] === CURTAIN || SHAPE[blk(x + 1, y, z)] === CURTAIN)
+        && (OPAQUE[blk(x, y, z - 1)] || OPAQUE[blk(x, y, z + 1)] || SHAPE[blk(x, y, z - 1)] === CURTAIN || SHAPE[blk(x, y, z + 1)] === CURTAIN);
+      cloth(x, y, z, id, alongZ, SHAPE[blk(x, y - 1, z)] === CURTAIN ? 0 : 0.12);
     }
-  }
+  };
+  for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) for (let x = x0, i = cell(x0, y, z); x < x1; x++, i++) if (PB[i] !== 0) block(PB[i], x, y, z, i);
   return { opaque: OP.out(), trans: TR.out() };
 }
 

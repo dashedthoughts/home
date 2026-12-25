@@ -58,25 +58,26 @@ export class World {
     const { W, H, D, WD, blocks, light } = this;
     light.fill(0);
     const q = this._q, M = q.length - 1;
-    let head = 0, tail = 0;
-    // sky: straight columns from the top, then BFS
-    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
-      let i = x + W * (z + D * (H - 1));
-      const b = blocks[i];
-      if (OPAQUE[b]) continue;
-      light[i] = SKYCLEAR[b] ? 15 : Math.max(0, 14 - ATTEN[b]);
-      q[tail++ & M] = i;
+    // sky: full light falls straight down every open column. Only the cells of it with something darker beside or under them have more to give
+    const foot = new Int16Array(WD); let tail = 0;
+    for (let c = 0; c < WD; c++) {
+      let y = H - 1, i = c + WD * y; const b = blocks[i]; if (OPAQUE[b]) { foot[c] = H; continue; }
+      if (!SKYCLEAR[b]) { light[i] = Math.max(0, 14 - ATTEN[b]); q[tail++] = i; foot[c] = H; continue; }
+      while (y >= 0 && SKYCLEAR[blocks[i]]) { light[i] = 15; y--; i -= WD; }
+      foot[c] = y + 1; // the lowest cell in full light
+      if (y >= 0) q[tail++] = i + WD;
     }
-    tail = this._bfsAdd(0, head, tail);
+    for (let z = 0, c = 0; z < D; z++) for (let x = 0; x < W; x++, c++) {
+      const lo = foot[c], hi = Math.max(x ? foot[c - 1] : 0, x < W - 1 ? foot[c + 1] : 0, z ? foot[c - W] : 0, z < D - 1 ? foot[c + W] : 0);
+      for (let y = lo; y < hi && y < H; y++) q[tail++ & M] = c + WD * y;
+    }
+    this._bfsAdd(0, 0, tail);
     // block light: seed emitters, joint RGB per channel BFS
+    const lamps = []; for (let i = 0; i < this.N; i++) if (EMIT[blocks[i]]) lamps.push(i);
     for (let c = 1; c <= 3; c++) {
-      const sh = c * 4;
-      head = 0; tail = 0;
-      for (let i = 0; i < this.N; i++) {
-        const e = EMIT[blocks[i]];
-        if (e) { const v = (e >> (sh - 4)) & 15; if (v) { light[i] = (light[i] & ~(15 << sh)) | (v << sh); q[tail++ & M] = i; } }
-      }
-      this._bfsAdd(c, head, tail);
+      const sh = c * 4; tail = 0;
+      for (const i of lamps) { const v = (EMIT[blocks[i]] >> (sh - 4)) & 15; if (v) { light[i] = (light[i] & ~(15 << sh)) | (v << sh); q[tail++ & M] = i; } }
+      this._bfsAdd(c, 0, tail);
     }
     this.markAll();
   }
