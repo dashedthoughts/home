@@ -74,3 +74,5 @@ How the quality is chosen on auto:
 READY, the people close up (25 December): grown faces have larger eyes with a drawn upper lid, a light at the foot of the iris, a small nose, a two tone mouth and a finer chin; men have swept hair in place of spikes; the light on the hair is one clean cut band; the towel sits over the hair; a lifted arm no longer stands the shoulder up. The children (Yui, Haru, the small passer-by) are left exactly as they were: the wish for good looks is for the grown-ups only.
 
 READY, second pass on the grown-ups: eyes with a colour of their own and depth, a second fine light in the hair, a little longer in proportion, trim on collars and hems, bows for Aoi and Emi, a tie pin for the man in the suit, and jacket hems that no longer look torn. The children again as they were.
+
+READY, the portraits drawn again by hand (25 December): `render/people.js` holds the eight grown-ups, each with their own skull, angle, light and mood, on the pen in `render/pen.js`. Eyes near half the skull, necks from behind the jaw, shoulders 1.7 to 1.9 heads for women and 2.1 to 2.4 for men, less for the old. Yui and Haru keep their old portraits on purpose.

@@ -11,6 +11,7 @@ import { roofBelow, segmentClear } from './sim/city.js';
 import { createCityView } from './render/city.js';
 import { createHero } from './render/hero.js';
 import { createCast } from './render/cast.js';
+import { loadFolk, folkReady } from './render/people.js';
 import { createFx } from './render/fx.js';
 import { createPost } from './render/post.js';
 import { skyMaterial, shared, setHour, bakeClouds } from './render/materials.js';
@@ -207,7 +208,7 @@ export function createIto(canvas, opts = {}) {
 
   // ---------- phases ----------
   let phase = 'title'; // title | run | free | outro | results
-  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, dawnT = 0, freeHour = 0, freeFrom = null;
+  let paused = false, botOn = false, slowT = 0, clock = 0, acc = 0, introT = 0, outroT = 0, folkT = 0, photo = false, photoFov = 60, hourName = 'dusk', dawnK = 0, dawnT = 0, freeHour = 0, freeFrom = null;
   const fin = { on: false, t: 0, shot: -1, card: 0, seen: false }; // the last scene
   const bot = createBot();
   let ghostFrames = null, runIdx = 0;
@@ -218,7 +219,7 @@ export function createIto(canvas, opts = {}) {
   // o.retry: straight back to flying, no introduction. begin('free', 'dawn') is the morning after, at Hana's stall.
   function begin(p, n, o = {}) {
     if (p !== 'title') { cityView.ready(); rest(true); }
-    const was = phase; phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; fin.on = false; fin.t = 0; fin.card = 0; fin.shot = -1; menuAt = was === 'title' ? 0 : performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
+    const was = phase; phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; folkT = 0; fin.on = false; fin.t = 0; fin.card = 0; fin.shot = -1; menuAt = was === 'title' ? 0 : performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
     keys.clear(); inp.mouseL = false;
     fx.detach();
     cast.dawn(!!opts.finished);
@@ -322,17 +323,17 @@ export function createIto(canvas, opts = {}) {
     if (botOn) cam.yaw += wrap(sim.input.yaw - cam.yaw) * Math.min(1, dt * 5);
     if (fin.on) { finaleCam(hx, hy, hz); return; }
     const at = (phase === 'outro' || phase === 'results') && S.run ? sim.runs[S.run.idx].rings.at(-1) : null;
-    if (at && at.person && pl.mode === MODE.GROUND && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
-      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 4.6 : 8.5;
+    if (at && at.person && pl.mode === MODE.GROUND && Math.abs(at.y - hy) < 3 && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
+      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 5.3 : 8.5, off = camera.aspect > 1.95 ? 2.75 : canvas.clientWidth < 900 ? 2.4 : 1.55; // (a phone on its side, long or short: the card takes more than half)
       if (!hand.on) { let bestF = -1; for (const sg of [1, -1]) { const rx = uz * sg, rz = -ux * sg, f = sweep(sim.city, mx, hy + 0.9, mz, rx * 0.96 - ux * 0.28, 0.08, rz * 0.96 - uz * 0.28, D, 0.4); if (f > bestF + 0.3) { bestF = f; hand.s = sg; hand.d = f; } } hand.on = true; hand.k = 0; hand.p.copy(camera.position); hand.q.copy(camera.quaternion); hand.f = camera.fov; }
       hand.k = Math.min(1, hand.k + dt / (reduced ? 0.01 : 1.1)); const e = hand.k * hand.k * (3 - 2 * hand.k), sg = hand.s, bx = uz * sg * 0.96 - ux * 0.28, bz = -ux * sg * 0.96 - uz * 0.28, px = mx + bx * hand.d, pz = mz + bz * hand.d;
       camera.position.set(px, hy + 1.05, pz); const rx = bz, rz = -bx, near = hand.d; // screen right
-      lookAt.set(mx - rx * (wide ? 1.7 : 0), hy + (wide ? 0.75 : 1.05 - near * 0.255), mz - rz * (wide ? 1.7 : 0)); camera.lookAt(lookAt);
+      lookAt.set(mx - rx * (wide ? off : 0), hy + (wide ? 0.75 : 1.05 - near * 0.255), mz - rz * (wide ? off : 0)); camera.lookAt(lookAt);
       camera.position.lerpVectors(hand.p, camera.position, e); hand.t.copy(camera.quaternion); camera.quaternion.slerpQuaternions(hand.q, hand.t, e);
       camera.fov = hand.f + (50 - hand.f) * e; camera.updateProjectionMatrix(); cam.near = false; return;
     }
     hand.on = false;
-    if (phase === 'outro' || phase === 'results') { cam.yaw += dt * (reduced ? 0.05 : 0.22); cam.pitch += (-0.1 - cam.pitch) * Math.min(1, dt); camO.manual = 0; }
+    if (phase === 'outro' || phase === 'results') { cam.yaw += orbit(hx, hy, hz, dt); cam.pitch += (-0.1 - cam.pitch) * Math.min(1, dt); camO.manual = 0; }
     const yaw0 = cam.yaw, pit0 = cam.pitch;
     if (introT > 0) { // come round from the front
       introT = Math.max(0, introT - dt); const k = introT / 1.7, e = k * k * (3 - 2 * k);
@@ -346,6 +347,7 @@ export function createIto(canvas, opts = {}) {
     camera.position.set(cam.x + sx, cam.y + sy, cam.z);
     const lift = camera.aspect < 1 ? -1.0 * (1 - camera.aspect) - 0.15 : 0.12;
     lookAt.set(camera.position.x + cam.fx * 6, camera.position.y + cam.fy * 6 + lift, camera.position.z + cam.fz * 6);
+    aside += ((phase === 'results' && camera.aspect > 1 ? 1 : 0) - aside) * (reduced ? 1 : 1 - Math.exp(-dt * 2.5)); if (aside > 0.01) { lookAt.x += cam.fz * 2.1 * aside; lookAt.z -= cam.fx * 2.1 * aside; } // the card is on the left: the courier stands to the right of it
     camera.lookAt(lookAt);
     camera.rotateZ(cam.roll);
     const fov = photo ? photoFov : cam.fov;
@@ -353,6 +355,14 @@ export function createIto(canvas, opts = {}) {
   }
 
   // the ending, three pictures: the birds leave the deck into the sun; the people who came out to look; what they see
+  // a slow turn round the courier when the job is done. Leaves are not walls, so the camera could end up behind a tree: it turns back before one, and hurries out of one
+  let turn = 1, aside = 0;
+  function orbit(x, y, z, dt) {
+    const hid = (yaw) => { const bx = Math.sin(yaw), bz = Math.cos(yaw); for (const c of sim.city.crowns || []) { if (Math.abs(c[0] - x) > 16 || Math.abs(c[2] - z) > 16) continue; for (let d = 1; d < 9; d += 0.8) { const dx = x + bx * d - c[0], dy = y + 0.9 + d * 0.12 - c[1], dz = z + bz * d - c[2]; if ((dx * dx + dz * dz) / ((c[3] + 0.6) ** 2) + (dy * dy) / ((c[4] + 0.6) ** 2) < 1) return true; } } return false; };
+    if (hid(cam.yaw)) { for (let a = 0.12; a < 3.2; a += 0.12) for (const s of [turn, -turn]) if (!hid(cam.yaw + s * a)) { turn = s; return s * (reduced ? a : Math.min(a, dt * 2.2)); } return 0; }
+    if (hid(cam.yaw + turn * 0.3)) { turn = -turn; if (hid(cam.yaw + turn * 0.3)) return 0; }
+    return turn * dt * (reduced ? 0.05 : 0.22);
+  }
   const SHOT = [2.9, 5.1];
   const place = (px, py, pz, lx, ly, lz, fov) => { camera.position.set(px, py, pz); lookAt.set(lx, ly, lz); camera.lookAt(lookAt); camera.fov = fov; camera.updateProjectionMatrix(); cam.near = false; };
   function finaleCam(hx, hy, hz) {
@@ -373,17 +383,17 @@ export function createIto(canvas, opts = {}) {
   function simStep() {
     if (phase === 'title') { idleInput(); }
     else if (fin.on) { // stand at the rail and watch
-      idleInput(); fin.t += STEP; if (phase === 'results') fin.card += STEP; const pl = S.pl, q = sim.runs[S.run.idx].rings.at(-1);
-      if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
+      idleInput(); if (folkReady() || folkT > 12) fin.t += STEP; if (phase === 'results') fin.card += STEP; const pl = S.pl, q = sim.runs[S.run.idx].rings.at(-1);
+      if (sim.arrive()) { /* the line brings them */ } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
     } else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
-      idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
-      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1; const k = Math.min(1, STEP * 5), w = d > 0.3 ? 1 / d : 0; if (d < 1.5 && w) { pl.x += (q.x - dx * w * 1.7 - pl.x) * k; pl.z += (q.z - dz * w * 1.7 - pl.z) * k; } pl.yaw += wrap(Math.atan2(dx, dz) - pl.yaw) * k; } }
+      idleInput(); if (!sim.arrive()) sim.meet();
     } else if (botOn) { if (S.run) botStep(bot, sim, sim.input, STEP); } else composeInput();
     sim.step();
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
     S.events.length = 0;
     if (tut.on) { tut.t += STEP; if (tut.step === 0 && S.pl.mode === MODE.SWING && S.pl.lineT > 0.45) tutNext(); }
-    if (phase === 'outro') { outroT += STEP; if (outroT > (fin.on ? 7 : 1.5)) { phase = 'results'; menuAt = performance.now(); onEvent({ type: 'results' }); } }
+    if (phase === 'outro') { if (folkReady() || (folkT += STEP) > 12) outroT += STEP; else loadFolk(); // nobody hands over to an empty place
+      if (outroT > (fin.on ? 7 : 1.5)) { phase = 'results'; menuAt = performance.now(); onEvent({ type: 'results' }); } }
   }
   function idleInput() { Object.assign(sim.input, { mx: 0, my: 0, swing: false, dash: false, zip: false, dive: false, yaw: cam.yaw, pitch: 0 }); }
 
@@ -567,13 +577,13 @@ export function createIto(canvas, opts = {}) {
     for (const [m, o] of later) { later.delete(m); if (renderer.properties.get(m).currentProgram) continue; renderer.compile(Object.create(scene, { traverse: { value: (f) => f(o) } }), camera); if (!all) break; }
     renderer.setRenderTarget(was); if (later.size) laterT = setTimeout(rest, 60);
   };
-  const pace = makePace(), ready = warm(renderer, [[seen, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) { start(); laterT = setTimeout(rest, 250); } return ok; });
+  const pace = makePace(), ready = warm(renderer, [[seen, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) { start(); laterT = setTimeout(rest, 250); requestAnimationFrame(() => setTimeout(loadFolk, 0)); } return ok; });
 
   const engine = {
     sim, S, camera, renderer, scene,
     get phase() { return phase; },
     get paused() { return paused; },
-    begin, restart, ready,
+    begin, restart, ready, folk: loadFolk,
     pause(on) {
       paused = on; menuAt = performance.now();
       keys.clear(); inp.mouseL = false;

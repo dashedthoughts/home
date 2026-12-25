@@ -49,7 +49,7 @@ function hud(ctx, S, R, opts, K) {
     const mw = narrow ? bw * 0.8 : Math.min(bw * 0.55, 240); const mh = narrow ? 4 : 5;
     const top = R.portrait || (R.touch && H < 560); // with touch controls the bottom corners belong to the thumbs
     const my = top ? ny + ns * 2 + 9 : H - pad - mh - 2;
-    meter(ctx, flip ? W - pad - mw : pad, my, mw, mh, fr.meterShown, col, flip, narrow ? 12 : 14);
+    if (!(R.superT > 0 && !R.portrait)) meter(ctx, flip ? W - pad - mw : pad, my, mw, mh, fr.meterShown, col, flip, narrow ? 12 : 14);
   });
   // timer
   ctx.save();
@@ -67,7 +67,7 @@ function hud(ctx, S, R, opts, K) {
   if (R.ann) {
     const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.13 : 0.085), H * 0.11);
     const pop = k < 5 && !R.reduced ? 1.25 - k * 0.05 : 1; const alpha = k > a.life - 10 ? (a.life - k) / 10 : 1;
-    ctx.save(); ctx.translate(koAt ? koAt[0] : W / 2, H * (R.portrait ? 0.24 : koAt ? 0.4 : R.touch && H < 560 ? 0.37 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
+    ctx.save(); ctx.translate(koAt ? koAt[0] : W / 2, H * (R.portrait ? 0.24 : koAt ? 0.4 : R.touch && H < 560 ? 0.355 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
     call(ctx, a.s, sz, k, R.reduced, ctx.globalAlpha);
     ctx.restore();
   }

@@ -2,11 +2,13 @@
 // Poses are targets for springs, the hips first and the hands last, so every state breaks through the body into the next. The run is
 // solved with two-bone legs from the metres actually covered, so a planted foot stays planted.
 import * as THREE from 'three';
-import { figureGeometry, figureMaterials, ghostMaterials, faceTexture, BIND_INV } from './figure.js';
+import { joinFigure, buildOf, HEAD_SIZE, ARM, figureMaterials, ghostMaterials, faceTexture, BIND_INV } from './figure.js';
 import { B, NB, UA, LA, UL, LL, FOOT, HIPX, HIPY, HIPJ, SHX, SHY, SPINE, CHEST, NECK, HEAD, BIND } from './rig.js';
 import { IX, NP, POSE, MIRROR, RUN, WALK, sample, LEAD } from './poses.js';
 import { shared } from './materials.js';
 import COURIER from './courier.json';
+import HEAD_ from './head-courier.json';
+import HAIR from './hair-courier.json';
 import { MODE } from '../sim/physics.js';
 
 export const SC = 1.34; // a little larger than life: the courier has to read against a whole city
@@ -14,13 +16,15 @@ const STAND = HIPY - 0.012; // hips above the ground, knees not quite locked
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const FLIPS = [['tuck', 1, 0, 0, 1], ['layout', -1, 0, 0, 1], ['twist', 0, 1, 0, 1], ['star', 0, 0, 1, 1], ['tuck', -1, 0, 0, 1], ['layout', 0, 1, 0.001, 1]]; // pose, axis
 
-const small = new THREE.Matrix4(), SMALL = new THREE.Vector3(0.95, 0.95, 0.95);
+// a grown man's build: a little broader across the shoulders than the figure was sculpted
+const WIDE = 0.02, figure = () => { const g = joinFigure([COURIER, HEAD_, HAIR]), at = g.attributes; buildOf(at.position.array, at.aA.array, at.aW.array, at.position.count, 0.12, 0.03); return g; };
+const small = new THREE.Matrix4(), SHORT = new THREE.Vector3(1, ARM, 1);
 const ARC = [[-1.05, 'swCatch'], [-0.7, 'swDown'], [-0.3, 'swArch'], [0.04, 'swLow'], [0.46, 'swUp'], [0.98, 'swHang']]; // angle on the thread, below the anchor = 0
 export function createHero(scene, opts = {}) {
   const ghost = !!opts.ghost, XYZ = ['x', 'y', 'z'], pt = new THREE.Vector3();
   const bones = Array.from({ length: NB }, () => new THREE.Matrix4()), skin = Array.from({ length: NB }, () => new THREE.Matrix4()), uB = { value: skin };
-  const geo = opts.geometry || figureGeometry(COURIER), face = ghost ? null : faceTexture();
-  const mats = ghost ? ghostMaterials(uB) : figureMaterials(uB, undefined, face), U = mats.uniforms;
+  const geo = opts.geometry || figure(), face = ghost ? null : faceTexture({ fine: true, eye: 0.92, brow: 1.2 }, Math.min(innerWidth, innerHeight) > 500 ? 1024 : 512);
+  const mats = ghost ? ghostMaterials(uB) : figureMaterials(uB, undefined, face, true), U = mats.uniforms;
   const mesh = new THREE.Mesh(geo, mats.body); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
 
   // ---- scarf: two tails, a chain in the wind, simulated around the neck so speed never blows it up ----
@@ -118,12 +122,12 @@ export function createHero(scene, opts = {}) {
   function aimArm(ua, la, ha, fi, wx, wy, wz, k) {
     v.setFromMatrixPosition(bones[ua]); v2.set(v.x - wx, v.y - wy, v.z - wz).normalize(); // the arm's own +y points away from the target
     m4.extractRotation(bones[ua]); qa.setFromRotationMatrix(m4); up.set(0, 1, 0).applyQuaternion(qa); qb.setFromUnitVectors(up, v2); qb.multiply(qa); qa.slerp(qb, k);
-    bones[ua].compose(v, qa, scl); mk(bones[la], bones[ua], 0, -UA, 0, -0.06, 0, 0); mk(bones[ha], bones[la], 0, -LA, 0, 0.04, 0, 0); void fi;
+    bones[ua].compose(v, qa, scl); mk(bones[la], bones[ua], 0, -UA * ARM, 0, -0.06, 0, 0); mk(bones[ha], bones[la], 0, -LA * ARM, 0, 0.04, 0, 0); void fi;
   }
   const arm = (i, s, ua, la, ha, fi) => {
     const c = cur, up1 = Math.max(0, Math.min(1, (-c[i] - 1.1) / 1.6)) + Math.max(0, Math.min(1, (Math.abs(c[i + 2]) - 1.2) / 1.2)) * 0.7, l = Math.min(1, up1); // the shoulder rides up with the arm
-    mk(bones[ua], bones[B.chest], s * (SHX - 0.012 - l * 0.02), SHY - CHEST - 0.02 + l * 0.075, -0.01 + l * 0.012, c[i], c[i + 1], c[i + 2]); if (c[i + 3]) { tw4.makeRotationY(c[i + 3]); bones[ua].multiply(tw4); }
-    mk(bones[la], bones[ua], 0, -UA, 0, c[i + 4], 0, 0); mk(bones[ha], bones[la], 0, -LA, 0, c[i + 5], 0, 0); mk(bones[fi], bones[ha], 0, -0.086, 0, 0, 0, -s * c[i + 6]);
+    mk(bones[ua], bones[B.chest], s * (SHX - 0.012 + WIDE - l * 0.02), SHY - CHEST - 0.02 + l * 0.075, -0.01 + l * 0.012, c[i], c[i + 1], c[i + 2]); if (c[i + 3]) { tw4.makeRotationY(c[i + 3]); bones[ua].multiply(tw4); }
+    mk(bones[la], bones[ua], 0, -UA * ARM, 0, c[i + 4], 0, 0); mk(bones[ha], bones[la], 0, -LA * ARM, 0, c[i + 5], 0, 0); mk(bones[fi], bones[ha], 0, -0.086, 0, 0, 0, -s * c[i + 6]);
   };
   const legs = (i, s, ul, ll, ft, to) => { const c = cur; mk(bones[ul], bones[B.hips], s * HIPX, HIPJ - HIPY, 0, c[i], c[i + 1], c[i + 2]); mk(bones[ll], bones[ul], 0, -UL, 0, c[i + 3], 0, 0); mk(bones[ft], bones[ll], 0, -LL, 0, c[i + 4], 0, 0); mk(bones[to], bones[ft], 0, -0.05, 0.098, c[i + 5], 0, 0); };
 
@@ -150,7 +154,7 @@ export function createHero(scene, opts = {}) {
       if (flipK > 0 && flipT < 0.94) { const a = ease((flipT - 0.08) / 0.84) * Math.PI * 2; v.set(fl[1], fl[2], fl[3]).normalize(); qa.setFromAxisAngle(v, a); fq.multiply(qa); }
       if (pl.mode === MODE.GROUND && pl.rollT > 0) { qa.setFromAxisAngle(v.set(1, 0, 0), (1 - pl.rollT / 0.5) * Math.PI * 2); fq.multiply(qa); }
       // hips above the ground when standing, the body's middle on the physics point when flying
-      const ground = pl.mode === MODE.GROUND, want = name === 'perch' ? 0.4 : name === 'land' ? 0.42 : pl.rollT > 0 ? 0.42 : name === 'settle' ? 0.76 : name === 'lookout' ? 0.985 : 1;
+      const ground = pl.mode === MODE.GROUND, want = name === 'perch' ? 0.4 : name === 'land' ? 0.42 : pl.rollT > 0 ? 0.42 : name === 'settle' ? 0.76 : 1;
       crouch += (want - crouch) * (init ? 1 - Math.exp(-dt * (want < crouch ? 34 : 9)) : 1);
       const wl = ground ? -0.55 + STAND * SC * crouch : pl.mode === MODE.WALL ? 0.05 : -0.12;
       lift += (wl - lift) * (init ? 1 - Math.exp(-dt * (ground ? 26 : 12)) : 1);
@@ -161,8 +165,9 @@ export function createHero(scene, opts = {}) {
       mk(bones[B.spine], bones[B.hips], 0, SPINE - HIPY, 0, c[3], c[4], c[5]);
       mk(bones[B.chest], bones[B.spine], 0, CHEST - SPINE, 0, c[6], c[7], c[8]);
       mk(bones[B.neck], bones[B.chest], 0, NECK - CHEST, -0.015, c[9] * 0.45, c[10] * 0.4, c[11] * 0.4);
-      mk(bones[B.head], bones[B.neck], 0, HEAD - NECK, 0.01, c[9] * 0.55, c[10] * 0.6, c[11] * 0.6);
+      mk(bones[B.head], bones[B.neck], 0, HEAD - NECK, 0.01, c[9] * 0.55, c[10] * 0.6, c[11] * 0.6); bones[B.head].scale(v2.setScalar(HEAD_SIZE));
       arm(IX.L, 1, B.uaL, B.laL, B.haL, B.fiL); arm(IX.R, -1, B.uaR, B.laR, B.haR, B.fiR);
+      if (name === 'lookout') bones[B.haL].scale(v2.setScalar(0.01)); // in the pocket
       legs(IX.l, 1, B.ulL, B.llL, B.ftL, B.toL); legs(IX.r, -1, B.ulR, B.llR, B.ftR, B.toR);
       // the hand on the thread really is on the thread
       const hold = pl.mode === MODE.SWING || pl.mode === MODE.ZIP; aim += ((hold ? 1 : 0) - aim) * (1 - Math.exp(-dt * 18));
@@ -174,8 +179,8 @@ export function createHero(scene, opts = {}) {
       { const o = BIND.pack.o, r = BIND.pack.r; mk(bones[B.pack], bones[B.chest], o[0], o[1] - CHEST, o[2], r[0] + Math.max(-0.05, packA), 0, r[2] + packB); }
       if (pl.given) bones[B.pack].scale(v2.set(0.001, 0.001, 0.001));
       for (let k = 0; k < NB; k++) skin[k].multiplyMatrices(bones[k], BIND_INV[k]);
-      skin[B.head].multiplyMatrices(small.copy(bones[B.head]).scale(SMALL), BIND_INV[B.head]); // the head a touch smaller than life
-      { const c = bones[B.chest].elements, H = (b) => { const a = bones[b].elements, d = (a[4] * c[4] + a[5] * c[5] + a[6] * c[6]) / (Math.hypot(a[4], a[5], a[6]) * Math.hypot(c[4], c[5], c[6])), k = Math.max(0, Math.min(1, (d - 0.72) / 0.26)); return k * k * (3 - 2 * k); }; U.uHang.value.set(H(B.uaL), H(B.uaR)); }
+      for (const k of [B.uaL, B.laL, B.uaR, B.laR]) skin[k].multiplyMatrices(small.copy(bones[k]).scale(SHORT), BIND_INV[k]);
+      { const c = bones[B.chest].elements, H = (b) => { const a = bones[b].elements, d = (a[4] * c[4] + a[5] * c[5] + a[6] * c[6]) / (Math.hypot(a[4], a[5], a[6]) * Math.hypot(c[4], c[5], c[6])), k = Math.max(0, Math.min(1, (d - 0.72) / 0.26)); return k * k * (3 - 2 * k); }; U.uHang.value.set(H(B.uaL), H(B.uaR)).multiplyScalar(1.7); }
       mesh.visible = visible;
       // ---- hair, hem and scarf in the wind (hair and flutter are held for two drawings, like the rest of a drawn film) ----
       wind.set(-pl.vx, -pl.vy, -pl.vz); if (pl.stage === 'lookout') { const s = U.uSun.value, g = 6.5 + Math.sin(t * 0.7) * 1.6; wind.set(-s.z * g, 2.2, s.x * g); } const wk = Math.min(1, sp / 26);

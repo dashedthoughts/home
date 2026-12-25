@@ -93,7 +93,7 @@
 .rl-dial, .rl-hud--dials::after { transition: opacity 180ms; }
 .rl-hud--dials:has(.bonnet)::after { width: 560px; height: 300px; background: radial-gradient(270px 170px at 70% 68%, rgba(5, 6, 10, .84), rgba(5, 6, 10, .72) 56%, transparent); } /* your own pale bonnet lies under them */
 @media (max-aspect-ratio: 9/10) { .rl-dial.inside > :not(.rl-slow) { opacity: 1; } .rl-dial.inside .rl-slow { margin-left: 0; padding: 0; background: none; } } /* held upright the dashboard is mostly out of the picture */
-.rl-tow { position: absolute; right: var(--g); bottom: calc(var(--g) + 168px); display: flex; align-items: center; gap: 5px; font: 600 1.05rem / 1 var(--f-display); color: #bfe9ff; opacity: 0; transition: opacity 160ms; }
+.rl-tow { position: absolute; right: var(--g); bottom: calc(var(--g) + 182px); display: flex; align-items: center; gap: 5px; font: 600 1.05rem / 1 var(--f-display); color: #bfe9ff; opacity: 0; transition: opacity 160ms; }
 .rl-tow.show { opacity: 1; } .rl-chain.show + .rl-tow { opacity: 0; } /* the chain says it already */
 .rl-tow span { margin-right: 5px; }
 .rl-tow svg { width: 13px; opacity: clamp(.25, calc((var(--v, 0) * 3 - var(--i)) * 1), 1); }
@@ -186,6 +186,7 @@
 .rl-how { position: absolute; bottom: calc(var(--g) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--glass); border-radius: 4px; pointer-events: none; font: 600 1.2rem / 1.1 var(--f-display); animation: rl-in 220ms ease-out; white-space: nowrap; }
 .rl-how kbd { font: 700 1.05rem / 1 var(--f-display); color: #0d0d0d; background: #f3f1ea; border-radius: 3px; padding: 7px 10px; }
 .rl:not(.rl--touch):has(.rl-ask.show) .rl-how { visibility: hidden; } /* both stand in the same place: what you can do here and now comes first */
+.rl--led .rl-how { visibility: hidden; } /* the car drives itself into a safe house and out: no lesson meanwhile, and its clock waits */
 .rl-how__dots { display: flex; gap: 5px; }
 .rl-how__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .25); }
 .rl-how__dots .on { background: #f3f1ea; }
@@ -264,20 +265,20 @@
 .rl-about dl div { display: grid; grid-template-columns: 56px 1fr 62px; align-items: center; gap: 8px; }
 .rl-about dt { font: 600 .92rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
 .rl-about dd { margin: 0; height: 5px; border-radius: 2px; background: linear-gradient(90deg, #f3f1ea calc(var(--v) * 100%), rgba(255, 255, 255, .18) 0); }
-.rl-paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl-paints { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .rl-paints button { position: relative; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 66%, var(--b) 66%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .rl-paints [aria-checked='true'] { box-shadow: 0 0 0 3px #07080c, 0 0 0 5px #f3f1ea; }
 /* the disc is small, the place to press is not */
 .rl-paints button::before { content: ''; position: absolute; inset: -8px -3px; }
-.rl-paints .shut { opacity: .4; cursor: not-allowed; }
-.rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 16px; margin: -8px 0 0 -7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cpath d='M4 8V5a3 3 0 0 1 6 0v3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='1' y='7' width='12' height='9' rx='1.5' fill='%23fff'/%3E%3C/svg%3E"); }
-.rl-paints span { margin-left: 6px; font: 600 1rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
+.rl-paints .shut { cursor: not-allowed; background: #14151b; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--a) 42%, #14151b); } /* still shut: a dark disc with a ring of its colour, so that the ones you have are the ones you see */
+.rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 7px; margin: -1px 0 0 -4.5px; border-radius: 1px; background: #a3a4ad; box-shadow: 0 -4px 0 -2px #a3a4ad; }
+.rl-paints span { display: none; } /* the line under the liveries says it */
 .rl-wraps > div { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
 .rl-wraps button { position: relative; height: 34px; padding: 0; overflow: hidden; border-radius: 3px; background: linear-gradient(115deg, var(--a) 0 70%, var(--b) 70% 78%, var(--a) 78%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .rl-wraps canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rl-wraps [aria-checked='true'] { box-shadow: 0 0 0 2px #07080c, 0 0 0 4px #f3f1ea; }
-.rl-wraps .shut { cursor: not-allowed; } .rl-wraps .shut canvas { opacity: .3; }
-.rl-wraps .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 16px; margin: -8px 0 0 -7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cpath d='M4 8V5a3 3 0 0 1 6 0v3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='1' y='7' width='12' height='9' rx='1.5' fill='%23fff'/%3E%3C/svg%3E"); }
+.rl-wraps .shut { cursor: not-allowed; background: #14151b; } .rl-wraps .shut canvas { opacity: .34; }
+.rl-wraps .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 9px; margin: -2px 0 0 -5.5px; border-radius: 1px; background: #fff; box-shadow: 0 -5px 0 -2px #fff; }
 /* drawn for this very car */
 .rl-wraps .best::before { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #ffd21a; box-shadow: 0 0 0 1.5px #07080c; }
 .rl-wraps p i { font-style: normal; } .rl-wraps p { margin: 9px 0 0; min-height: 1.25em; font-size: .95rem; line-height: 1.25; color: #dcdad2; } .rl-wraps b { margin-right: 4px; font: 600 1rem / 1 var(--f-display); color: #f3f1ea; }
@@ -307,7 +308,7 @@
 .rl-loop b { font-size: 1.25rem; color: #f3f1ea; }
 @media (max-height: 900px) and (min-height: 521px) { .rl-panel { gap: 10px; padding: 12px 0; } .rl-panel h1 { font-size: 3rem; } .rl-maps button { padding: 5px 12px 5px 10px; } .rl-maps .rl-map { height: 32px; } .rl-maps i, .rl-wraps p i { display: none; } .rl-go .rl-btn--go, .rl-go .rl-btn { min-height: 52px; } }
 @media (max-height: 779px) and (min-height: 521px) { .rl-story { display: none; } .rl-panel { gap: 9px; } .rl-panel h1 { font-size: 2.7rem; } .rl-cars button { min-height: 38px; } .rl-seg button { min-height: 34px; } .rl-go .rl-btn--go, .rl-go .rl-btn { min-height: 46px; } }
-@media (max-height: 800px) { .rl-loop p { display: block; margin-top: 8px; line-height: 1.3; } .rl-loop b, .rl-loop small { display: block; } .rl-loop span + span::before { content: '. '; } } /* a low window: two lines of words, so the map stays under the car's nose */
+@media (max-height: 800px) { .rl-loop p { display: block; margin-top: 8px; line-height: 1.3; text-wrap: balance; } .rl-loop b, .rl-loop small { display: block; } .rl-loop span + span::before { content: '. '; } } /* a low window: two lines of words, so the map stays under the car's nose */
 .rl-more { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); padding: var(--g); display: grid; align-content: start; gap: 16px; background: #08090e; overflow-y: auto; animation: rl-drawer 240ms cubic-bezier(.2, .9, .2, 1); }
 @keyframes rl-drawer { from { transform: translateX(40px); opacity: 0; } }
 .rl-more header { display: flex; justify-content: space-between; align-items: center; }
@@ -372,14 +373,18 @@
 .rl-slit { width: 372px; flex-wrap: wrap; background: #08090e; box-shadow: 0 5px 18px rgba(0, 0, 0, .42), inset 0 0 0 1px rgba(255, 255, 255, .13); clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); animation: rl-fm 260ms cubic-bezier(.2, .9, .2, 1); }
 .rl-slit__yt { position: absolute; left: 0; top: 0; width: 200px; height: 200px; opacity: 0; pointer-events: none; z-index: -1; } .rl-slit__yt > *, .rl-slit__yt iframe { width: 100%; height: 100%; border: 0; }
 .rl-slit__eq { flex: none; height: 40px; width: 118px; padding: 8px 0 8px 13px; display: flex; align-items: flex-end; gap: 1.5px; -webkit-mask: repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 4px); mask: repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 4px); }
-.rl-slit__eq i { flex: 1; height: 100%; background: linear-gradient(0deg, #ff3b30, #ff4f8b 45%, #ffd21a); background-size: 100% 24px; clip-path: inset(88% 0 0 0); opacity: .55; }
+.rl-slit__eq i { flex: 1; height: 100%; background: linear-gradient(0deg, #ff3b30, #ff4f8b 45%, #ffd21a); background-size: 100% 28px; clip-path: inset(calc(100% - 46% * var(--h)) 0 0 0); opacity: .4; }
 .rl-slit.live .rl-slit__eq i { opacity: 1; animation: rl-eq var(--t) var(--d) ease-in-out infinite alternate; }
 @keyframes rl-eq { from { clip-path: inset(84% 0 0 0); } 45% { clip-path: inset(calc(100% - 62% * var(--h)) 0 0 0); } 62% { clip-path: inset(calc(100% - 34% * var(--h)) 0 0 0); } to { clip-path: inset(calc(100% - 100% * var(--h)) 0 0 0); } }
 .rl-slit__txt { flex: 1; min-width: 0; padding-left: 11px; display: grid; gap: 2px; } .rl-slit__txt b, .rl-slit__txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.08; }
-.rl-slit__txt b { font-size: .96rem; } .rl-slit__txt span { font-size: .78rem; font-weight: 600; color: #cfcbc2; }
+.rl--garage:not(.rl--touch) .rl-slit :is(.rl-slit__eq, .rl-slit__txt, .rl-slit__btns) { margin: 5px 0; } .rl-slit__txt b { font-size: 1.02rem; } .rl-slit__txt span { font-size: .78rem; font-weight: 600; color: #cfcbc2; }
 .rl-slit__btns { display: flex; padding-right: 6px; } .rl-slit__btns button { width: 30px; height: 40px; display: grid; place-items: center; } .rl-slit__btns button:hover { background: rgba(255, 255, 255, .13); } .rl-slit__btns svg { width: 17px; height: 17px; fill: #f3f1ea; }
 .rl-slit__link { flex: 0 0 100%; min-width: 0; max-width: 100%; display: flex; height: 34px; border-top: 1px solid rgba(255, 255, 255, .13); } .rl-slit__link input { flex: 1; min-width: 0; padding: 0 13px; border: 0; background: none; color: #f3f1ea; font: 600 .88rem var(--f-display); user-select: text; -webkit-user-select: text; } .rl-slit__link input::placeholder { color: #a9a59c; } .rl-slit__link button { padding: 0 14px; font: 700 .84rem var(--f-display); color: #fcee0a; }
 .rl--touch .rl-slit { width: 226px; } .rl--touch .rl-slit__eq { width: 58px; padding-left: 10px; } .rl--touch .rl-slit__eq i:nth-child(n + 10) { display: none; } .rl--touch .rl-slit__btns button { width: 40px; } .rl--touch .rl-slit__link { height: 42px; } .rl--touch .rl-slit__link input { font-size: 16px; }
+/* on the road the song says its name, then folds down to it: the road is the picture. Its buttons stay in reach of the Tab key, and M and N work all the time */
+.rl--race .rl-fm.rest { width: 214px; height: 32px; padding: 0 12px 0 0; gap: 10px; flex-wrap: nowrap; background: rgba(8, 9, 14, .5); box-shadow: none; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+.rl-fm.rest :is(.rl-fm__btns, .rl-slit__btns) { position: absolute; right: 0; opacity: 0; pointer-events: none; } .rl-fm.rest .rl-fm__art { width: 32px; height: 32px; } .rl-fm.rest .rl-fm__bars, .rl-slit.rest .rl-slit__txt span, .rl-fm--drive.off.rest .rl-fm__txt b { display: none; }
+.rl-fm.rest :is(.rl-fm__txt, .rl-slit__txt) b { font-size: .95rem; } .rl-slit.rest .rl-slit__eq { width: 46px; height: 32px; padding: 7px 0 7px 12px; } .rl-slit.rest .rl-slit__eq i:nth-child(n + 8) { display: none; } .rl-slit.rest .rl-slit__txt { padding-left: 0; }
 @media (prefers-reduced-motion: reduce) { .rl-slit.live .rl-slit__eq i { animation: none; clip-path: inset(calc(100% - 100% * var(--h)) 0 0 0); } }
 
 /* laptops: everything on the card without scrolling */
@@ -576,6 +581,7 @@
 .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 92px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 168px); }
 .rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 98px); --low: calc(var(--g) + 172px); } /* what is said stands right under the race bar, off the road and off the gate, and makes room only when a corner sign is there */
 .rl--duel-line .rl-toast.rl-toast.rl-toast, .rl--duel-race .rl-toast.rl-toast.rl-toast { top: var(--say); } .rl-hud:has(.rl-sign.show, .rl-chain.show) ~ :is(.rl-toast, .rl-count) { --say: var(--low); }
+@media (min-height: 521px) and (min-aspect-ratio: 9/10) { :is(.rl--duel-line, .rl--duel-race) .rl-hud:has(.rl-chain.show) ~ .rl-toast { --say: calc(var(--low) + 86px); } } /* the score of the chain has that place: what is said goes under it, not through it */
 :is(.rl--duel-line, .rl--duel-race) .rl-count { top: var(--say); } .rl--grid.rl--duel-race .rl-toast.rl-toast.rl-toast { top: calc(var(--say) + 78px); }
 /* the card: beside the road, never over it */
 .rl-duel { position: absolute; z-index: 3; left: var(--g); top: calc(var(--g) + 92px); width: 404px; box-sizing: border-box; display: grid; grid-template-columns: 132px 1fr; gap: 14px 20px; align-items: center; padding: 18px; background: rgba(8, 9, 14, .86); border-radius: 5px; box-shadow: inset 4px 0 0 var(--gate); font-family: var(--f-display); font-variant-numeric: tabular-nums; animation: rl-duel 220ms cubic-bezier(.2, .9, .2, 1); }
@@ -651,7 +657,7 @@
   .rl-looks { display: none; } .rl-looks.open { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; align-content: start; gap: 12px; padding: 12px var(--gr) var(--gb) var(--gl); background: #08090e; box-shadow: 0 -14px 34px rgba(0, 0, 0, .5); overflow-y: auto; scrollbar-width: none; animation: rl-sheet 220ms cubic-bezier(.2, .9, .2, 1); }
   .rl-looks > header { display: flex; justify-content: space-between; align-items: center; } .rl-looks h2 { font: 700 1.35rem / 1 var(--f-display); text-transform: none; } .rl-panel:has(> .rl-looks.open) > :not(.rl-looks, h1) { visibility: hidden; } .rl-looks header .rl-btn { min-height: 44px; }
   .rl-looks .rl-paints { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0; } :is(.rl-looks, .rl-stop) .rl-paints > span { display: none; } :is(.rl-looks, .rl-stop) .rl-paints button { width: 44px; height: 44px; flex: none; justify-self: center; border: 6px solid transparent; background-clip: padding-box; box-shadow: none; }
-  :is(.rl-looks, .rl-stop) .rl-paints button::before { inset: -6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 6px; } :is(.rl-looks, .rl-stop) .rl-paints [aria-checked='true']::before { margin: 2px; box-shadow: inset 0 0 0 2px #f3f1ea; }
+  :is(.rl-looks, .rl-stop) .rl-paints button::before { inset: -6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 6px; } :is(.rl-looks, .rl-stop) .rl-paints [aria-checked='true']::before { margin: 2px; box-shadow: inset 0 0 0 2px #f3f1ea; } :is(.rl-looks, .rl-stop) .rl-paints .shut:not([aria-checked='true'])::before { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--a) 60%, #14151b); } /* shut, but the ring still says which colour */
   .rl-looks .rl-wraps > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; } .rl-looks .rl-wraps button { height: 46px; } .rl-looks .rl-wraps p { position: static; width: auto; margin-top: 10px; text-align: left; font-size: .95rem; } .rl-looks .rl-wraps p span:not(.how) { display: inline; }
   /* the garage you stop at on the road: cars, paints and liveries as large as here, each in one row to swipe, so the car stays in view */
   .rl-stop :is(.rl-paints, .rl-wraps > div) { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .rl-stop .rl-paints { gap: 0; padding: 0; } .rl-stop .rl-wraps > div { gap: 9px; padding: 4px; } .rl-stop .rl-wraps button { flex: none; width: 72px; height: 46px; } .rl-stop :is(.rl-paints, .rl-wraps > div)::-webkit-scrollbar { display: none; }

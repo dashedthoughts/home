@@ -270,10 +270,16 @@ function* buildFurniture(S, G, atlas) {
     sample(main, s, o); const b = S.at(o.x, o.z), c = Math.cos(o.h), sn = Math.sin(o.h);
     const at = (x, yy, f = 0) => [o.x + c * x + sn * f, o.y + yy, o.z + sn * x - c * f];
     const W = o.wl + 0.8;
-    for (const k of [-1, 1]) box(b, mat(...at(k * (W + 5), 3.4), 10, 8.4, 3, o.h), [0.075, 0.07, 0.07]);
+    for (const k of [-1, 1]) box(b, mat(...at(k * (W + (mapId === 'kite' ? 5.1 : 5)), 3.4), 10, 8.4, 3, o.h), [0.075, 0.07, 0.07]);
     box(b, mat(...at(0, 7.7), W * 2 + 20, 3.4, 3, o.h), [0.075, 0.07, 0.07]);
     box(b, mat(...at(0, 5.95, dir * -1.6), W * 2 + 0.6, 0.18, 0.2, o.h), rgb('#ffb35c', 0.9), 0.5);
     for (const k of [-1, 1]) box(b, mat(...at(k * (W + 0.25), 3, dir * -1.6), 0.18, 5.9, 0.2, o.h), rgb('#ffb35c', 0.9), 0.5);
+    if (mapId === 'kite') { // the mouth is square and the lining is not: a collar shuts the corners between them, a hand narrower than the lining all round, or the sky shows there
+      const f = dir > 0 ? 1.62 : 0.6, far = o.wl + 1.8, C = [0.075, 0.07, 0.07], face = (flip, p, q, r, t) => (flip ? quad(b, q, p, t, r, C) : quad(b, p, q, r, t, C));
+      const rim = [[0.4, 0], [0.56, 1], [0.74, 1.5], [0.74, 3.5], [0.69, 3.6], [0.02, 5.06], [-1.2, 5.74]];
+      for (const k of [-1, 1]) for (let i = 1; i < rim.length; i++) { const [x0, y0] = rim[i - 1], [x1, y1] = rim[i]; face(k * dir < 0, at(k * (o.wl + x0), y0, f), at(k * far, y0, f), at(k * far, y1, f), at(k * (o.wl + x1), y1, f)); }
+      face(dir < 0, at(-far, 5.74, f), at(far, 5.74, f), at(far, 6.6, f), at(-far, 6.6, f));
+    }
     if (dir > 0) panel(G.at(o.x, o.z), atlas.uv.underline, ...at(0, 7.7, -1.65), 13, 1.9, o.h, 1.2);
   }
   yield;

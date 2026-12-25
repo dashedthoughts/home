@@ -13,7 +13,7 @@ export function star({ m, r: T, rr, h, q, lin, lathe, RIM, TRIM, METAL, RUBBER }
     if (q > 0.5) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.026 * e, p[1], p[2]]; }, lin(0, 1, n), [0, 1], RIM);
   }
   m.cyl(F + 0.002, 0, 0, 0.057, 0.061, 0.014, RIM, 'x', q > 0.5 ? 30 : 12);
-  m.cyl(h - 0.107, 0, 0, W - 0.01, W - 0.01, 0.006, RUBBER, 'x', q > 0.5 ? 30 : 12); // dark behind the windows
+  m.cyl(h - 0.0735, 0, 0, W - 0.01, W - 0.01, 0.004, RUBBER, 'x', q > 0.5 ? 30 : 12); if (q > 0.5) m.surf((r, a) => [h - 0.0705, cos(a) * r, sin(a) * r], [0.075, 0.158], lin(0, TAU, 30), METAL); // dark behind the windows, and the brake's disc
   if (q > 0.5) { m.cyl(F + 0.0095, 0, 0, 0.049, 0.049, 0.002, TRIM, 'x', 26); m.cyl(F + 0.011, 0, 0, 0.034, 0.045, 0.008, RIM, 'x', 24); }
   if (q > 0.7) for (let k = 0; k < 30; k++) { const a = ((k + 0.5) / 30) * TAU, s = (R - 0.016 + W + 0.008) / 2; m.cyl(up + 0.001, cos(a) * s, sin(a) * s, 0.0034, 0.0042, 0.008, METAL, 'x', 5); }
 }
@@ -30,5 +30,11 @@ export function mirror({ m, PAINT, LENS, TRIM, hi }) {
 /** the oval marker low in the wing, behind the front wheel: a pale lens in a dark seat */
 export function marker({ m, hi, mid, lin, TRIM, RIM, DRL }, at) {
   if (!mid) return; const z = -0.795, y = 0.285, el = (a, b, up, slot) => m.surf((k, t) => { const Z = z + a * k * cos(t), Y = y + b * k * sin(t), p = at(0, 1, Y, Z); return [p[0] + up * (1.15 - k * k), Y, Z]; }, [0.02, 0.5, 0.8, 1], lin(0, TAU, hi ? 24 : 10), slot);
-  el(0.05, 0.023, 0.003, TRIM); el(0.043, 0.0175, 0.007, RIM); if (hi) el(0.024, 0.01, 0.0095, DRL);
+  el(0.047, 0.022, 0.003, TRIM); el(0.044, 0.0195, 0.006, RIM);
+}
+/** our own crest, a small shield with three slashes of a claw, on the nose and on the tail. zOf(x, y) = the skin, d = which way it looks */
+export function crest({ m, hi, lin, RIM, RUBBER }, zOf, y0, d) {
+  if (!hi) return; const wide = (v) => 0.021 * (v < 0.4 ? 1 - 0.1 * sin(v * 7.8) : Math.max(0, 1 - ((v - 0.4) / 0.6) ** 2.2) ** 0.8), put = (x, y, up) => [x, y, zOf(x, y) + d * up];
+  for (const [k, up, s] of [[1, 0.003, RIM], [0.84, 0.0045, RUBBER]]) m.surf((u, v) => put(-d * -u * wide(v) * k, y0 + (0.5 - v) * 0.056 * k, up), [-1, 0, 1], lin(0, 1, 13), s);
+  for (const i of [-1, 0, 1]) m.surf((u, v) => put(d * (i * 0.0088 + (0.5 - v) * 0.009 + u * 0.0024 * sin(PI * mix(0.12, 0.95, v))), y0 + 0.002 + (0.5 - v) * (0.034 - 0.006 * abs(i)), 0.0062), [-1, 1], lin(0, 1, 6), RIM);
 }
