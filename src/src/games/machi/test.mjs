@@ -347,6 +347,13 @@ console.log('\n8. The evening: strings, light, views and the scene after a favou
   for (let h = 16; h <= 21; h += 0.01) { const e = envAt(h); if (prev) { jump = Math.max(jump, Math.abs(lum(e.dirCol) - lum(prev.dirCol))); const d = e.lightDir.reduce((a, v, i) => a + v * prev.lightDir[i], 0); if (d < 0.9) swap = Math.max(swap, lum(e.dirCol), lum(prev.dirCol)); } prev = { dirCol: [...e.dirCol], lightDir: [...e.lightDir] }; }
   ok(jump < 0.12 && swap < 0.03, `the sun hands over to the moon in the dark (largest step ${jump.toFixed(3)}, at the swap ${swap.toFixed(3)})`);
 
+  // the first picture: Hana is never behind a post while the view sways, and the ground by the cherry tree is in sight
+  { const at = [RESIDENTS.hana.post[0], GY, RESIDENTS.hana.post[1]], spot = REQUESTS[0].spot, bad = [];
+    for (const [k, v, aspect] of [['wide', V.OPENING.opening, 1.78], ['upright', V.OPENING.openingTall, 0.46]]) for (let i = -4; i <= 4; i++) {
+      const q = { ...v, yaw: v.yaw + V.DRIFT * i / 4 }; if (V.seesPerson(sleepy, q, at) < 1 || !V.sees(sleepy, q, [spot[0] + 0.5, spot[1] + 0.5, spot[2] + 0.5]) || V.crowding(sleepy, q, aspect) > 0.1) bad.push(`${k} ${i}`);
+    }
+    ok(!bad.length, `the first picture shows Hana and the foot of the cherry tree, however it sways ${bad.join(', ')}`); }
+
   // views: wherever the camera is sent, on a wide screen and an upright phone, the way is clear
   for (const aspect of [1.78, 0.46]) {
     const bad = [];
