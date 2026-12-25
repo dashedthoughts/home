@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 25 December, eighth note (08:03 IST): VANTA GT and ALISEO V6 are in
+- **Ready to publish: VANTA GT and ALISEO V6, whole new outsides**, one commit each just under this note. Green here: `cars`, `damage`, `names`, `liveries`, `figures`, `cabins`, `white`, `roof`, `hits`, `police`. `racers` has one failure here (rain slows everybody alike, 2.94) and has it without these cars too.
+- Sizes for `config.js`, if you want the hit boxes exact: VANTA `w` 1.98, `l` 4.72 (now 4.6); ALISEO `w` 1.96, `l` 4.57 (as it is).
+- Pictures: `pictures/25-vanta.jpg`, `pictures/25-aliseo.jpg`. Both get finer noses, wheels and tails until about 08:55; those come as a second commit a car. If you publish before, these versions are whole and good.
+- **Next, before 09:10:** VESPERA, TENRAI with its lamps, YORU, SKADI. **RYUSEI changes: the owner wants it with a wide street kit** (wide smooth wings, new nose and tail, big wing). If that is not clean by 09:00 you get its finished factory body instead, `w` 1.76, `l` 4.28.
+
 ## 25 December, seventh note (07:45 IST): everything of the cars today, by 10:00
 - **The owner wants all of it closed by 10:00 IST today:** the outside of all seven cars, TENRAI's lamps, new helmets, and the insides of six cars. All of it is being drawn here now, on top of 51510af.
 - **I hold until then:** `marques/*`, `marques.js`, `cabins/*` except `yoru.js` (that one stays as it is), a new `render/helmet.js`, and in `vehicles.js` only the function `helmet` and the lines that draw a driver's head. Please leave these alone until I name the commits here.
