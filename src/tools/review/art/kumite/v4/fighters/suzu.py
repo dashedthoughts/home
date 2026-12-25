@@ -64,7 +64,8 @@ def make(B):
     j = C.cut(B.suit, jf, B); j = C.smoothedge(j, 10); a = B.at(j); j.P = C.laplace(j, j.P, 30, pin=C.isedge(j)); j.P += j.N * (1.15 + .5 * ramp(.3, 1.2, a['arm']) * (a['aw'] > .3))[:, None]
     hold = MX(ramp(.93, 1.0, a['up']) * (a['aw'] < .6), MX(C.isedge(j) * (a['aw'] < .5) * 1., MX(ramp(1.6, 1.7, a['arm']), ramp(.12, .0, AB(a['arm'] - .02)) * .55)))
     j = C.drape(B, j, hold, frames=26, shrink=-.06, stiff=7); j.P = C.laplace(j, j.P, 2); C.outside(j, s, .45); a = B.at(j); k = ramp(.045, .0, a['up'] - hemline(a['ang'])) * (a['aw'] < .4) * ramp(60, 85, AB(a['ang'])); j.P += nrm(j.P * [1, 0, 1]) * (.8 * k)[:, None] # the hem stands off over the tails that come out below it
-    B.rebind(j, 6); lean(j); jh = C.rim(j, .7, .3, 1.2)
+    B.rebind(j, 6); cr = C.crotch(B, j); C.slim(B, j); C.sleevefolds(B, j); C.armhole(B, j, at=cr); lean(j); jh = C.rim(j, .7, .3, 1.2)
+    u = q.mesh; d = deep(B.at(u)); k = ramp(.6, -1.0, d)[:, None]; k[(u.P[:, 1] < Ny - 22) & (d > -.5)] = 0; K_, W_ = B.skin(u.P, src=j); O = dense(u) * (1 - k); np.add.at(O, (np.arange(len(u.P))[:, None], K_), W_ * k); bind(u, O) # the edge of the suit that lies under the jacket moves with the jacket, or it comes through at the shoulder
     def jacket(T):
         a = T.a; p = Paint(T, TEAL, .56); arm, aa, up, ang = a['arm'], a['arma'], a['up'], a['ang']; on = a['aw'] > .5; p.weave('ripstop', .5, .8)
         yoke = MX(Ny - 9.5 + .16 * AB(a['x']) - a['y'], np.where(a['aw'] > .02, (arm - .2) * 29, -5)); m = p.raise_(yoke, .22, .25); p.lay(m, TEAL2, .5); p.stitch(yoke - .35, a['x'] + a['z'], 0, None)
@@ -80,6 +81,7 @@ def make(B):
             X, Y = (a['x'] * sd - 8.6), a['y'] - (Ny - 15.4); bx = MX(AB(X) - 2.5, AB(Y + .08 * X) - 2.4); bx = np.where((a['z'] > 0) & ~on, bx, 9); m = p.raise_(bx, .28, .2); p.lay(m, TEAL2, .52); p.stitch(np.where(bx < 1, bx + .35, 9), X + Y, 0, '#8fd0d6'); p.groove(np.where(bx < 0, Y - .9, 9), .16, .25); p.lay((MX(AB(X) - .5, AB(Y - .4) - .75) < 0) & (bx < 0), '#ff6a52', .5, h=.1)
         w = words('07', 160); p.print_(w, R['SL'] + (R['EL'] - R['SL']) * .5 + np.array([6, 0, 0]), nrm(np.array([0, 0, -1.])), nrm(R['SL'] - R['EL']), 6.5, WHITE, 6, .5)
         k = np.exp(-((arm - .06) / .26) ** 2) * ramp(60, 130, AB((aa + 90 + 180) % 360 - 180) * -1 + 180) * (aw_ := ramp(.02, .3, a['aw'])); p.ao *= 1 - .55 * k; p.rough = np.clip(p.rough + .2 * k, 0, 1) # the armpit stays in the shade when the arm goes up
+        g = C.gusset(B, T.P, cr); m = p.raise_(g, -.1, .2); p.lay(m, '#102c36', .8); p.weave('rib', .6, 1.4, m); p.stitch(np.where(g > 0, g - .45, 9), a['y'], 0, '#5fa7b0'); C.foldpaint(p, j); C.underarm(p, B, cr, .9)
         return p.vary(.08, 9).wear('#6fb3b8', .08).grime(.05)
     add('jacket', jh, jacket, tris=5300, two=True)
     # collar: stands away from the neck

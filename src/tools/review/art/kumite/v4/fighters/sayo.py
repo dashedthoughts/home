@@ -65,6 +65,7 @@ def make(B):
             v = f(T_, Q_); gt, gq = (f(T_ + 1e-4, Q_) - v) / 1e-4 / l, (f(T_, Q_ + .01) - v) / .01 / .12; G = gt * gt + gq * gq + 1e-9; near = AB(v) / np.sqrt(G) < .17; T_ = T_ - near * v * gt / G / l; Q_ = Q_ - near * v * gq / G / .12
         v = f(T_, Q_); v = np.where(AB(v) < .02, -1e-3, v); r = r + off(T_, Q_); q = np.radians(Q_); P = A + (T_ - seg)[..., None] * l * d + r[..., None] * (np.cos(q)[..., None] * z + np.sin(q)[..., None] * x)
         m = C.loft(P, closed=False, caps=False); out = P[len(t) // 2, len(p) // 2] - A - d * (((T_[len(t) // 2, 0]) - seg) * l); m.T = m.T if (m.N[len(m.P) // 2] @ out) > 0 else m.T[:, ::-1]; m.K, m.W = B.skin(m.P); m = tidy(C.cut(m, v.ravel(), B), .05); m = C.smoothedge(m, 6); return C.rim(m, thick, bev, .7)
+    cr = C.crotch(B, B.suit); ARMHOLE = dict(top=(-7, 9), mid=(-6, 10), low=(-1.5, 9), at=cr); B.bind = C.armhole(B, B.fine.copy(), **ARMHOLE) # what trunk and arm share round the shoulder, for the suit and all that is worn on it
     ARM, LEG = ('SL', 'EL', 'HL'), ('QL', 'KL', 'AL')
     def lacquer(f, line=.95, col=LAC):  # black-plum lacquer with one solid gold edge
         def paint(T): p = Paint(T, col, .46); e = f(T); p.vary(.1, 9); k = ramp(-line - .1, -line + .02, e); p.shade(.35 * ramp(-3.2, -line, e) * (1 - k)); p.lay(k, GOLD, .36, .9, h=.1); p.seam(e + line + .1, .16, .08, .5); return p
@@ -73,7 +74,7 @@ def make(B):
 
     # ---- the suit. Under the tunic there is none, so nothing can poke through
     def sf(a): veil = np.where(a['z'] > 0, MX(5.6 - .44 * (Ny + 1 - a['y']), 0) + 1.6 - AB(a['x']) - 9 * ramp(.92, .97, a['up']), (a['up'] - .93) * 50); veil = np.where(a['z'] > 0, MN(veil, a['y'] - Ny + 19), veil); hid = MX(MX((a['aw'] - .38) * 12, (.30 - a['up']) * 50), veil); return MX(MX(-.3 - a['x'], MX(MX(a['y'] - Ny - 3.6 + .12 * a['z'], a["arm"] - 1.92), np.where(a["lw"] > .5, a['leg'] - 1.77, -1))), -hid)
-    s = C.shell(B, B.suit, sf, .22, 0, even=3)
+    s = C.shell(B, B.suit, sf, .22, 0, even=3); B.rebind(s)
     def suit(T):
         a = T.a; p = Paint(T, INK, .5); leg, la, arm, aa, up, ang = a['leg'], a['lega'], a['arm'], a['arma'], a['up'], a['ang']; L, A = a['lw'] > .5, a['aw'] > .5
         inner = np.where(L, MX((36 - AB(AB(la) - 180) * .55) * -.12, -(leg - .02) * 40), np.where(A, (AB(aa + 90) - 46) * .09, 9)); m = ramp(.12, -.12, np.where(L, (AB(AB(la) - 180) - 40) * .13, inner)); p.lay(m, '#1c1527', .78); p.weave('rib', .5, 1.6, m); p.weave('twill', .6, .35, 1 - m)
@@ -82,7 +83,7 @@ def make(B):
         d = np.where(A & (arm > .5) & (arm < 1.2), (aa - 62) * .08, 9); p.seam(d, .35, .1, .2); p.piping(d, .24, LIGHT, 1, .08, .3)
         c = np.where(~L & ~A & (a['z'] > 0), AB(a['x']), 9); p.groove(c, .16, .2)
         low = np.where(L, ramp(.9, 1.12, leg), 0); p.ao *= 1 - .6 * low; p.rough += .22 * low # the lamps behind the figure must not turn the lower leg pale
-        return p.vary(.1, 8).grime(.12)
+        C.underarm(p, B, cr, .75, 5, 13, (7, 12), 4); return p.vary(.1, 8).grime(.12)
 
     # ---- measures round the waist and hips: the taut line round a slice of the body, seen from its middle
     a0 = B.at(B.suit); trunk = B.suit.P[a0['aw'] < .3]; Zc = 2.5; TH = np.arange(0, 360, 3.); ys = np.arange(72., 147, 1.); sec = np.zeros((len(ys), len(TH)))
@@ -123,18 +124,20 @@ def make(B):
                         for _ in range(6): Q[1:-1] = Q[1:-1] * .5 + (Q[2:] + Q[:-2]) * .25
                     m.P[q] = Q; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; n = int(t[-1] / .9) + 2; o.append(np.stack([np.interp(np.linspace(0, t[-1], n), t, Q[:, j]) for j in range(3)], 1))
         far = val(m.P) < -4; m.P = C.laplace(m, m.P, 10, pin=C.isedge(m) | far); return o
+    CY = cr[1]; PULL = [(-64, CY, -26, CY - 8, .5, 1.3), (-68, CY - 3, -36, CY - 11.5, .42, 1.1), (-56, CY + 4, -18, CY - .5, .32, 1.2), (62, CY - .5, 30, CY - 9.5, .5, 1.3), (67, CY - 4.5, 44, CY - 12, .4, 1.1), (54, CY + 3.5, 20, CY - 3, .3, 1.2), (116, CY, 158, CY - 8, .5, 1.3), (110, CY - 4, 140, CY - 11.5, .4, 1.1), (-116, CY - .5, -154, CY - 9, .48, 1.3), (-112, CY - 5, -138, CY - 12, .4, 1.1)] + [(q, 126.4, q * 1.1, 126.4 + h, .34, .95) for q, h in ((-58, 5.5), (-44, 7), (-29, 5), (-15, 6.5), (3, 5), (17, 7), (31, 5.5), (47, 7), (60, 5), (118, 5.5), (133, 7), (147, 5), (162, 6.5), (-118, 5), (-134, 6.5), (-149, 5.5), (-163, 7), (178, 5))] # folds out of the armholes, and the small ones that stand on the obi
+    def lay_(m, a, on): C.folds(m, a['ang'] * .24, a['y'], [(x0 * .24, y0, x1 * .24, y1, h * 1.7, w) for x0, y0, x1, y1, h, w in PULL], 86.4, on)
     trunkm = B.suit.take((a0['aw'][B.suit.T] < .45).all(1)); trunkm.P = trunkm.P + (C.laplace(trunkm, trunkm.P, 60, pin=C.isedge(trunkm)) - trunkm.P) * ramp(-2, 2, trunkm.P[:, 2])[:, None] # arms would pinch the cloth in the armpit
     def panel(f, neck, off, over, frames):
         m = C.smoothedge(C.cut(B.suit, f, B), 45); m.P = C.laplace(m, m.P, 60, pin=C.isedge(m)); m = tidy(m); a = B.at(m); q = a['ang'] + 22 * noise(m.P, 9, 2, 4); m.P += m.N * (off + ramp(.66, .44, a['up']) * (.3 + .5 * np.sin(np.radians(q * 13))))[:, None]; bloused(m.P, off); a = B.at(m); e = C.isedge(m); hold = MX(ramp(.42, .37, a['up']), MX(e * np.where(a['up'] < .9, .9, 1.), ramp(.92, 1., a['up']) * .8)); nk = carry(m, neck(a)); val = neck(a); hv = hole(a)
-        m = C.drape(B, m, hold, frames=frames, shrink=-.08, stiff=2, over=trunkm); C.outside(m, trunkm, off * .75); w = ramp(-1, 3, m.P[:, 2]) * ramp(127, 130, m.P[:, 1]); m.P += (C.laplace(m, m.P, 60, pin=C.isedge(m)) - m.P) * (.8 * w)[:, None]; [C.outside(m, o, .4) for o in over]; m.P = C.laplace(m, m.P, 5, pin=C.isedge(m)); bloused(m.P, off); k = m.copy(); C.outside(k, B.suit, .85); w = C.laplace(m, ramp(-5, -2.5, hole(a))[:, None], 6); m.P += C.laplace(m, k.P - m.P, 8) * w; B.rebind(m, 8); s_ = ramp(133, 126, m.P[:, 1])[:, None]; O = bones(m); arm_ = [B.bone[n + q] for n in ('ua', 'el', 'fa') for q in 'LR']; O[:, B.bone['C']] += .4 * O[:, arm_].sum(1); O[:, arm_] *= .6; setb(m, O * (1 - s_) + trunkW(m.P[:, 1]) * s_); return m, carry(m, val), carry(m, hv)
-    tR, nR, hR = panel(fR, neckR, .5, [], 24); tL, nL, hL = panel(fL, neckL, .85, [tR], 26); eL, eR = hemline(tL, hL), hemline(tR, hR)
+        m = C.drape(B, m, hold, frames=frames, shrink=-.08, stiff=2, over=trunkm); C.outside(m, trunkm, off * .75); w = ramp(-1, 3, m.P[:, 2]) * ramp(127, 130, m.P[:, 1]); m.P += (C.laplace(m, m.P, 60, pin=C.isedge(m)) - m.P) * (.8 * w)[:, None]; [C.outside(m, o, .4) for o in over]; m.P = C.laplace(m, m.P, 5, pin=C.isedge(m)); bloused(m.P, off); k = m.copy(); C.outside(k, B.suit, .85); w = C.laplace(m, ramp(-5, -2.5, hole(a))[:, None], 6); m.P += C.laplace(m, k.P - m.P, 8) * w; a = B.at(m); lay_(m, a, ramp(.4, 2.2, cKDTree(m.P[C.isedge(m)]).query(m.P)[0])); B.rebind(m, 8); s_ = ramp(133, 126, m.P[:, 1])[:, None]; C.armhole(B, m, **ARMHOLE); O = bones(m); setb(m, O * (1 - s_) + trunkW(m.P[:, 1]) * s_); return m, carry(m, val), carry(m, hv)
+    tR, nR, hR = panel(fR, neckR, .5, [], 24); tL, nL, hL = panel(fL, neckL, .85, [tR], 26); eL, eR = hemline(tL, hL), hemline(tR, hR); FL, FR = tL.copy(), tR.copy()
     def cloth(T): p = Paint(T, PLUM, .72); p.weave('twill', .55, .5); return p.vary(.1, 9)
-    def tunic(nk, hl):
+    def tunic(nk, hl, fm):
         def f(T):
             p = cloth(T); a = T.a; h = hl(T.P); p.stitch(h + 1.7, a['y'], 0, '#74428a', 1.1, .15)
             p.seam(np.where(a['z'] < 0, a['x'], 9), .15, .15); p.stitch(np.where(a['z'] < 0, a['x'], 9), a['y'], .45)
             def crest(d, k): d.ellipse([10 * k, 10 * k, 246 * k, 246 * k], outline=255, width=11 * k); [d.polygon([((128 + r * np.sin(np.radians(q + o))) * k, (128 - r * np.cos(np.radians(q + o))) * k) for r, o in ((20, 0), (62, 20), (100, 6), (100, -2), (58, -14))], fill=255) for q in range(0, 360, 72)]
-            p.print_(drawn(256, 256, crest), [0, Ny - 13, -9], [-1, 0, 0], [0, 1, 0], 12, '#d0558c', 9, .5, h=.04); return p.wear('#8a5cb0', .15)
+            p.print_(drawn(256, 256, crest), [0, Ny - 13, -9], [-1, 0, 0], [0, 1, 0], 12, '#d0558c', 9, .5, h=.04); C.foldpaint(p, fm, .9); return p.wear('#8a5cb0', .15)
         return f
     # ---- tails of the tunic below the obi: back, under and upper front
     def lining(T): p = Paint(T, '#24122e', .62); p.weave('twill', .7, .5); return p.vary(.1, 9)
@@ -189,7 +192,7 @@ def make(B):
         if nm == 'R': tR = m
         else: tL = m
     follow(tR, tL, ramp(.3, 2.5, under(tR, tL)))
-    add('tunicL', C.rim(tL, .6, .25, 1.0), tunic(nL, hL), tris=2500, two=True, density=1.1); add('tunicR', C.rim(tR, .5, .2, .8), tunic(nR, hR), tris=900, two=True)
+    add('tunicL', C.rim(tL, .6, .25, 1.0), tunic(nL, hL, FL), tris=2500, two=True, density=1.1); add('tunicR', C.rim(tR, .5, .2, .8), tunic(nR, hR, FR), tris=900, two=True)
     def binding(nk):
         def f(T): p = Paint(T, MAG, .5); e = nk(T.P); p.weave('twill', .5, .8); p.lay(1 - ramp(.13, .23, AB(e + 1.0)), GOLD, .35, 1); return p.vary(.1, 5)
         return f

@@ -45,7 +45,7 @@ def seated(B, m, A): # the coat's own way of hanging: the cut off right shoulder
     b = B.bone; O = dense(m); a = B.at(m); r = m.P[:, 0] < 0
     for n in ('uaR', 'elR', 'faR', 'twR', 'haR'): q = O[:, b[n]] * r; O[:, b['shR']] += q * .35; O[:, b['C']] += q * .65; O[:, b[n]] -= q
     for n in ('N', 'H'): O[:, b['C']] += O[:, b[n]]; O[:, b[n]] = 0
-    k = ramp(.56, .45, a['up']) * (a['aw'] < .4); O *= 1 - k[:, None]; O[:, b['B']] += k; heavy(m, O); t = A.of(m.P)[0]; h = dense(along(B, m.copy(), A)); k = (ramp(.35, .6, t) * ramp(.3, .6, a['aw']) * (m.P[:, 0] > 0))[:, None]; return heavy(m, O * (1 - k) + h * k)
+    k = ramp(.56, .45, a['up']) * (a['aw'] < .4); O *= 1 - k[:, None]; O[:, b['B']] += k; heavy(m, O); t = A.of(m.P)[0]; h = dense(along(B, m.copy(), A)); k = (ramp(.35, .6, t) * ramp(.3, .6, a['aw']) * (m.P[:, 0] > 0))[:, None]; L_ = [b[n + 'L'] for n in ('ua', 'el', 'fa', 'tw', 'ha')]; q = O[:, L_].sum(1, keepdims=True); O2 = O.copy(); O2[:, L_] = 0; return heavy(m, O2 + (O - O2) * (1 - k) + h * q * k) # only the arm's own share is laid anew along the arm, what the side of the coat holds stays with it
 def bindto(B, m, src, one=False): # hangs a thing on what it lies on; one: stiff, all of it moves alike
     if not one: m.K, m.W = B.skin(m.P, 4, src); return m
     k, w = B.skin(m.P.mean(0)[None], 4, src); m.K, m.W = np.repeat(k, len(m.P), 0), np.repeat(w, len(m.P), 0); return m
@@ -88,7 +88,7 @@ def make(B):
         q = rbox(la * .125, (leg - 1.0) * 46, 5.2, 8.6, 1.6); q = np.where(on & (AB(la) < 90), q, 9); m = p.raise_(q, .3, .25); p.lay(m, '#313036', .62); p.stitch(np.where(q < .5, q + .5, 9), la * .125 + y, 0, '#74727c')
         for c in (.93, 1.07): p.groove(np.where(q < -.6, (leg - c) * 46, 9), .22, .25)
         fx = np.where(~on & (a['z'] > 0) & (a['up'] > -.06), a['x'] - .4, 9); p.seam(fx, .16, .14, .3); po = np.where(a['z'] > 0, (AB(a['x']) - 12 + .55 * (y - Py - 4)), 9); po = np.where(AB(y - Py - 5) < 9, po, 9); p.seam(po, .16, .14, .3); p.stitch(po + .5, y, 0, '#66646e')
-        p.stitch(np.where(on, (leg - 1.585) * 45, 9), la * .14, 0, '#74727c'); return p.vary(.05, 12).grime(.12)
+        p.stitch(np.where(on, (leg - 1.585) * 45, 9), la * .14, 0, '#74727c'); k = np.where(on, np.exp(-((la + 90) / 58) ** 2) * ramp(1.12, .8, leg), ramp(4, 0, y - (Py - 6)) * ramp(-.02, -.10, a['up'])); p.ao *= 1 - .9 * k; p.shade(-.62 * k); p.rough = np.clip(p.rough + .2 * k, 0, 1); return p.vary(.05, 12).grime(.12) # inside the coat it is dark: the lamp behind him must not light the inner legs
     add('trousers', th, trousers, tris=3400, density=.75)
     # ---- shirt, collar and tie
     n0 = B.suit.P[(AB(B.suit.P[:, 0]) < 11) & (B.suit.P[:, 1] > Ny + 3) & (B.suit.P[:, 1] < Ny + 6.5)]; c0 = np.array([0, 0, (n0[:, 2].max() + n0[:, 2].min()) / 2]); rx, rz = n0[:, 0].max() + .85, (n0[:, 2].max() - n0[:, 2].min()) / 2 + .85
@@ -106,7 +106,7 @@ def make(B):
     f = B.suit.P[(AB(B.suit.P[:, 0]) < 2) & (B.suit.P[:, 2] > 0) & (B.suit.P[:, 1] > Ny - 30)] + [0, 0, .35]; ky = Ny - 7.0; yb = np.arange(Ny - 26, Ny - 3, 1.); zb = np.array([f[AB(f[:, 1] - y) < 1.2][:, 2].max() for y in yb]); zf = lambda y: np.interp(y, yb, zb)
     ys = np.r_[np.linspace(ky - .6, Ny - 24, 16)]; w = np.interp(ys, [Ny - 24, ky - 2, ky - .6], [2.35, 1.3, 1.05]); rg = [[[x * wi, y, zf(y) + .95 + h + .5 * ramp(ky - 5, ky, y)] for x, h in ((-1, .1), (-.55, .42), (0, .5), (.55, .42), (1, .1), (.6, -.3), (-.6, -.3))] for y, wi in zip(ys, w)]
     kz = zf(ky) + 1.1; knot = C.loft([[[np.sin(a) * r, ky + y, kz + np.cos(a) * r * .55] for a in np.arange(12) / 12 * 2 * np.pi] for y, r in ((-1.6, 1.0), (-1.3, 1.35), (0, 1.75), (1.3, 2.05), (1.9, 1.7))])
-    ends = [C.loft([[[sd * x + u * .25 * sd, y + u * wd, zf(y) + z + v] for u, v in ((-1, 0), (-.5, .22), (.5, .22), (1, 0), (.5, -.15), (-.5, -.15))] for x, y, z, wd in ((.5, ky + 1.0, .95, .9), (1.8, ky + 2.4, .8, 1.25), (3.4, ky + 4.6, .5, 1.35), (5.2, ky + 6.8, .1, 1.35))]) for sd in (1, -1)]
+    ends = [C.loft([[[sd * x + u * .25 * sd, y + u * wd, zf(y) + z + v] for u, v in ((-1, 0), (-.5, .22), (.5, .22), (1, 0), (.5, -.15), (-.5, -.15))] for x, y, z, wd in ((.5, ky + 1.0, .95, .9), (1.7, ky + 2.0, .75, 1.15), (3.1, ky + 3.1, .3, 1.05), (4.5, ky + 3.9, -.4, .7))]) for sd in (1, -1)]
     tie = C.join(C.loft(rg), knot, *ends); B.rebind(tie)
     def necktie(T): p = Paint(T, OX, .46); p.weave('twill', .6, .35); x, y = T.P[:, 0], T.P[:, 1]; q = ((x + y) / 4.6) % 1; p.lay(ramp(.1, .06, AB(q - .5)) * (y < ky - 1.4), '#97434a', .4); return p.vary(.06, 4)
     add('tie', tie, necktie, tris=330, density=1.4, hi=fine(tie, 2))
@@ -129,7 +129,8 @@ def make(B):
     j = C.cut(B.suit, cf, B); j = C.smoothedge(j, 12); a = B.at(j); j.P = C.laplace(j, j.P, 36, pin=C.isedge(j)); arm = a['arm']
     pad = np.exp(-((arm - .05) / .28) ** 2) * (a['aw'] > .02) * ramp(-.1, .5, j.N[:, 1]); j.P += j.N * (1.7 + 2.6 * pad + 1.0 * ramp(.5, 1.0, arm) - .9 * ramp(.5, .38, a['up']) * (a['aw'] < .5))[:, None]
     e = C.isedge(j); hold = MX(MX(ramp(.9, .97, a['up']) * (a['aw'] < .6), e * 1.), MX(ramp(1.66, 1.76, arm), .6 * pad)); hold = MX(MX(hold, ramp(.42, .37, a['up']) * (a['aw'] < .5) * .9), (a['z'] > 0) * (a['aw'] < .5) * ramp(4., 1., X(a) - front(a))); hold = MX(hold, (a['side'] < 0) * ramp(-3, -.5, hole(a['P'], .06)))
-    j = C.drape(B, j, hold, frames=28, shrink=-.085, stiff=8); j.P = C.laplace(j, j.P, 2); [C.outside(j, m, .5) for m in (v, pl, t)]; B.rebind(j, 4); seated(B, j, A)
+    j = C.drape(B, j, hold, frames=28, shrink=-.085, stiff=8); j.P = C.laplace(j, j.P, 2); [C.outside(j, m, .5) for m in (v, pl, t)]; cr = C.crotch(B, j); C.slim(B, j, 7.4, .85); C.sleevefolds(B, j, .85, 7.2); B.rebind(j, 4); O = dense(j); C.armhole(B, j, top=(-7, 9), mid=(-6, 11), low=(-3, 9), at=cr); r = j.P[:, 0] < 0; O[~r] = dense(j)[~r]; heavy(j, O); seated(B, j, A)
+    for m in (v, pl): k = (ramp(-1.5, 2.5, X(B.at(m)) - 8.4) * (m.P[:, 0] > 0))[:, None]; heavy(m, dense(m) * (1 - k) + dense(bindto(B, m.copy(), j)) * k) # the edge of the vest under the coat moves with the coat, or it comes through on a reach
     def yf(a): back = a['z'] < 0; return MX(np.where(back, Ny - 17.5 + 5.5 * ramp(0, 15, X(a)) - a['y'], Ny - 13 - .12 * X(a) - a['y']), np.where(a['side'] < 0, -9, hole(a['P'], .24))) # < 0 on the storm yoke
     def coat(T):
         a = T.a; p = wool(T); rim_ = np.where(a['side'] < 0, hole(a['P'], .06), -9); arm, aa, up, ang, y = a['arm'], a['arma'], a['up'], a['ang'], a['y']; on = a['aw'] > .5; ta, ra, rr = A.of(T.P); arm, aa = np.where(on, ta, arm), np.where(on, ra, aa)
@@ -142,6 +143,7 @@ def make(B):
         a = T.a; f = yf(a); m = p.raise_(f, .5, .28); p.lay(m, YOKE, .78); p.stitch(np.where((f < 0) & (f > -2.8), f + 1.1, 9), a['x'] + a['z'] * .5, 0, '#e0b880'); p.stitch(np.where((f < 0) & (f > -2.8), f + 1.8, 9), a['x'] + a['z'] * .5, 0, '#e0b880')
         def crest(d, k): d.polygon([(x * k, y * k) for x, y in ((128, 12), (232, 48), (222, 160), (128, 246), (34, 160), (24, 48))], outline=255, width=12 * k); d.ellipse([92 * k, 66 * k, 164 * k, 138 * k], fill=255); d.polygon([(x * k, y * k) for x, y in ((112, 120), (144, 120), (158, 192), (98, 192))], fill=255)
         p.print_(drawn(256, 256, crest), [0, Ny - 8.6, -9], [-1, 0, 0], [0, 1, 0], 9.5, '#f0d9ae', 12, .6, h=.05)
+        C.foldpaint(p, j, .8); l = T.P[:, 0] > 0; C.underarm(p, B, cr, .6 * l, 5, 15, (10, 17))
         p.lay(ramp(-1.6, -1.2, rim_), '#2a1c12', .8) # under the binding
         return p.vary(.06, 9)
     def bound(side, r): # leather round an opening of the coat

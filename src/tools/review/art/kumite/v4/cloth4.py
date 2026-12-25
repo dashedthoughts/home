@@ -49,7 +49,7 @@ class Body:
         tip = R['HL'] + nrm(R['HL'] - R['EL']) * s.B['farm'] * .72; o['arm'], o['arma'], o['armr'] = limb([R['SL'], R['EL'], R['HL'], tip]); o['leg'], o['lega'], o['legr'] = limb([R['QL'], R['KL'], R['AL']])
         o['arm'] = np.where(o['aw'] > .015, o['arm'], -1.); o['leg'] = np.where(o['lw'] > .015, o['leg'], -1.); o['up'] = (P[:, 1] - R['P'][1]) / (R['N'][1] - R['P'][1]); o['ang'] = np.degrees(np.arctan2(P[:, 0], P[:, 2])); return o
     def skin(s, P, k=8, src=None):  # bones and weights for new points: from the nearest places of the body
-        src = src or s.fine; d, i = cKDTree(src.P).query(P, k); w = 1 / (d + .4) ** 2; O = np.zeros((len(P), 29)); r = np.arange(len(P))[:, None, None]; np.add.at(O, (np.broadcast_to(r, i.shape + (4,)), src.K[i]), src.W[i] * w[:, :, None]); K = np.argsort(-O, 1)[:, :4]; W = np.take_along_axis(O, K, 1); return K, W / W.sum(1, keepdims=True)
+        src = src or getattr(s, 'bind', None) or s.fine; d, i = cKDTree(src.P).query(P, k); w = 1 / (d + .4) ** 2; O = np.zeros((len(P), 29)); r = np.arange(len(P))[:, None, None]; np.add.at(O, (np.broadcast_to(r, i.shape + (4,)), src.K[i]), src.W[i] * w[:, :, None]); K = np.argsort(-O, 1)[:, :4]; W = np.take_along_axis(O, K, 1); return K, W / W.sum(1, keepdims=True)
     def rigid(s, m, bone): m.K = np.zeros((len(m.P), 4), int); m.K[:, 0] = s.bone[bone]; m.W = np.zeros((len(m.P), 4)); m.W[:, 0] = 1; return m
     def rebind(s, m, soft=0):  # fresh weights for a loose garment, evened out so that it bends without creases
         m.K, m.W = s.skin(m.P)
@@ -143,7 +143,32 @@ def remesh(m, B, size=.35, smooth=6): return mod(m, B, ('REMESH', dict(mode='VOX
 def reduce(m, B, tris, keep=True):
     """for the game: fewer triangles, forms and outline kept, weights carried from the full piece"""
     if len(m.T) <= tris: return m
-    o = obj(m); q = o.modifiers.new('d', 'DECIMATE'); q.ratio = tris / len(m.T); q.use_collapse_triangulate = True; r = back(o, None, bind=False); d, i = cKDTree(m.P).query(r.P, 3); w = 1 / (d + .02); O = np.zeros((len(r.P), 29)); ii = np.arange(len(r.P))[:, None, None]; np.add.at(O, (np.broadcast_to(ii, i.shape + (4,)), m.K[i]), m.W[i] * w[:, :, None]); r.K = np.argsort(-O, 1)[:, :4]; r.W = np.take_along_axis(O, r.K, 1); r.W /= r.W.sum(1, keepdims=True); return r
+    o = obj(m); q = o.modifiers.new('d', 'DECIMATE'); q.ratio = tris / len(m.T); q.use_collapse_triangulate = True; r = back(o, None, bind=False); d, i = cKDTree(m.P).query(r.P, 3); w = 1 / (d + .02); O = np.zeros((len(r.P), 29)); ii = np.arange(len(r.P))[:, None, None]; np.add.at(O, (np.broadcast_to(ii, i.shape + (4,)), m.K[i]), m.W[i] * w[:, :, None]); r.K = np.argsort(-O, 1)[:, :4]; r.W = np.take_along_axis(O, r.K, 1); r.W /= r.W.sum(1, keepdims=True); return armfirst(r)
+def armfirst(m):
+    """cloth.js measures the trunk on points whose first bone is no arm bone, and the half bone of the shoulder does not count as one: where that leads, the upper arm is named first (the order means nothing to the drawing)"""
+    for sh in (5, 17):
+        i = np.where(m.K[:, 0] == sh)[0]; at = m.K[i] == sh + 1; j = np.where(at.any(1), at.argmax(1), 3); new = i[~at.any(1)]; ok = m.W[new, 3] < .02; drop = new[ok]; m.K[drop, 3] = sh + 1; m.W[drop, 3] = 0; k = i[at.any(1) | np.isin(i, drop)]; j = j[at.any(1) | np.isin(i, drop)]; m.K[k, 0], m.K[k, j] = m.K[k, j].copy(), m.K[k, 0].copy(); m.W[k, 0], m.W[k, j] = m.W[k, j].copy(), m.W[k, 0].copy()
+    m.W /= np.maximum(m.W.sum(1, keepdims=True), 1e-9); return m
+def folds(m, U, V, lines, turn=0, on=None):
+    """folds laid into cloth by hand. U, V: a flat map of the piece in units; lines: (u0, v0, u1, v1, height, half width). Each is a soft ridge with a hollow beside it that runs out at both ends. turn: U comes round again after this much"""
+    h = np.zeros(len(m.P))
+    for u0, v0, u1, v1, a, w in lines:
+        d = np.array([u1 - u0, v1 - v0]); l = np.hypot(*d); d = d / l; u = U - (u0 + u1) / 2; u = (u + turn / 2) % turn - turn / 2 if turn else u; v = V - (v0 + v1) / 2; s = (u * d[0] + v * d[1]) / l * 2; q = u * -d[1] + v * d[0] + .12 * l * (1 - s * s) * np.sign(a) * .5; e = ramp(1.12, .35, np.abs(s)); w = w * (.75 + .35 * s) # a ridge that opens a little toward one end
+        h += np.abs(a) * e * (np.exp(-(q / w) ** 2) - .55 * np.exp(-((q - 1.7 * w) / w) ** 2) - .25 * np.exp(-((q + 1.9 * w) / w) ** 2))
+    h = h * (1 if on is None else on); m.P = m.P + m.N * h[:, None]; o = m.tag.get('fold'); m.tag = {**m.tag, 'fold': (m.P.copy(), h if o is None or len(o[1]) != len(h) else o[1] + h)}; return m
+def foldpaint(p, m, k=1.): # the shade that lies in those folds, for the painter of the piece. m: the mesh the folds were laid into
+    P, h = m.tag['fold']; d, i = cKDTree(P).query(p.T.P, 3); w = 1 / (d + .05); h = (h[i] * w).sum(1) / w.sum(1); lo, hi = ramp(-.02, -.42, h), ramp(.15, .9, h); p.ao *= 1 - .55 * k * lo; p.shade((.13 * hi - .34 * lo) * k); return p
+def gusset(B, P, cr, long=9.5, wide=4.4):
+    """the lens of cloth let in under the arm, half on the side and half on the sleeve: < 0 inside. cr: the crotch of the sleeve, from crotch()"""
+    M = P * np.where(P[:, :1] < 0, [-1, 1, 1], [1, 1, 1]); S = B.R['SL']; d_ = nrm(B.R['EL'] - S); q = M[:, :2] - cr; s = np.hypot(q[:, 0], q[:, 1]); t = q @ d_[:2]; c = q @ np.array([-d_[1], d_[0]]); wall = (q[:, 1] < 2.) & (q[:, 0] > -6.5) & (c < 1); sl = (t > -2) & (np.abs(c) < 2.8 + .08 * s)
+    return np.where(wall | sl, np.abs(M[:, 2]) - wide * (1 - (s / long) ** 2), 9.)
+def underarm(p, B, cr, k=1., near=4., far=11., deep=(7, 12), along=11.): # the pit of the arm is dark in every pose: the lamp behind the figure must not find it when the arm goes up and the cloth there turns outward. A round about the pit, drawn out along the underside of the sleeve
+    P = p.T.P; d = nrm(B.R['EL'] - B.R['SL'])[:2]; q = np.abs(P[:, :1]) * [1, 0] + P[:, 1:2] * [0, 1] - cr; t = np.clip(q @ d, 0, along); q = q - t[:, None] * d; m = ramp(far, near, np.hypot(q[:, 0], q[:, 1])) * ramp(deep[1], deep[0], np.abs(P[:, 2])) * k * (1 - .45 * t / along); p.ao *= 1 - .9 * m; p.shade(-.42 * m); p.rough = np.clip(p.rough + .25 * m, 0, 1); return p
+def slim(B, m, r=6.4, k=.65): # a sleeve that hangs in rest has its spare cloth below the arm; lifted, that would stand off like a sail. Takes in what lies further than r from the bone, on the inner side
+    a = B.at(m); S, E = B.R['SL'], B.R['EL']; d = nrm(E - S); g = np.where(m.P[:, :1] < 0, -1, 1) * [1, 0, 0] + [0, 1, 1]; M = m.P * g - S; t = M @ d; q = M - np.outer(t, d); l = np.linalg.norm(q, axis=1); w = ramp(5, 11, t) * ramp(34, 26, t) * (a['aw'] > .5) * ramp(-.1, -.7, q @ np.array([-d[1], d[0], 0]) / np.maximum(l, .1)); m.P = m.P - laplace(m, (q / np.maximum(l, .1)[:, None] * (np.maximum(l - r, 0) * k * w)[:, None]) * g, 8); return m
+SLEEVE = [(-72, .10, 14, .40, .62, 1.25), (-78, .24, -8, .62, .5, 1.1), (-52, .02, 46, .20, .42, 1.3), (-108, .12, -192, .40, .6, 1.2), (-102, .26, -176, .60, .45, 1.1), (-130, .02, -222, .20, .4, 1.3), (-72, .84, 34, .78, .32, .9), (-80, .95, 48, .93, .36, .95), (-76, 1.08, 40, 1.10, .3, .95), (-60, 1.20, 60, 1.28, .26, 1.0), (-170, 1.38, -40, 1.46, .28, .9), (10, 1.34, 150, 1.45, .28, .9)]
+def sleevefolds(B, m, k=1., r=5.6, only=None): # the folds every loose sleeve has: out of the armpit, in the crook of the elbow, stacked above the cuff. angle and place on the arm as in at()
+    a = B.at(m); L = B.B['uarm']; return folds(m, a['arma'] * np.pi / 180 * r, a['arm'] * L, [(x0 * np.pi / 180 * r, y0 * L, x1 * np.pi / 180 * r, y1 * L, h * k * 1.6, w) for x0, y0, x1, y1, h, w in (only or SLEEVE)], 2 * np.pi * r, ramp(.3, .8, a['aw']) * ramp(1.62, 1.5, a['arm']))
 def hull(P): h = ConvexHull(P); T = h.simplices.copy(); c = P[h.vertices].mean(0); n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); k = (n * (P[T[:, 0]] - c)).sum(1) < 0; T[k] = T[k][:, ::-1]; u, inv = np.unique(T.reshape(-1), return_inverse=True); return Mesh(P[u], inv.reshape(-1, 3), np.zeros((len(u), 4), int), np.tile([1., 0, 0, 0], (len(u), 1)))
 def loft(rings, closed=True, caps=True):
     """rings: (k, m, 3) points → a skin. each ring runs the same way round"""
@@ -173,6 +198,28 @@ def drape(B, m, hold, over=None, frames=30, shrink=0., stiff=8, wind=None, gravi
     if press: t.use_pressure = True; t.uniform_pressure_force = press
     for f in range(1, frames + 1): s.frame_set(f)
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = bpy.data.meshes.new_from_object(e); P = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', P); bpy.data.objects.remove(o); bpy.data.objects.remove(co); s.frame_set(1); r = m.copy(); r.P = P.reshape(-1, 3) / k; return r
+
+# ---------------------------------------------------------------- sleeves that stay sleeves
+def crotch(B, m):
+    """the highest point under the arm of a garment (left side): where its side and its sleeve part. x, y"""
+    P = m.P * np.where(m.P[:, :1] < 0, [-1, 1, 1], [1, 1, 1]); n = m.N; S = B.R['SL']; k = (n[:, 1] < -.6) & (np.abs(P[:, 2]) < 4) & (P[:, 0] > S[0] - 10) & (P[:, 0] < S[0] + 7) & (P[:, 1] < S[1] - 2) & (P[:, 1] > S[1] - 22)
+    if k.sum() < 3: d = nrm(B.R['EL'] - S); return S[:2] + d[:2] * 2 - np.array([-d[1], d[0]]) * 6.5
+    i = np.where(k)[0]; i = i[np.argsort(-P[i, 1])[:max(3, len(i) // 40)]]; return P[i, :2].mean(0)
+def armhole(B, m, top=(-9, 7), mid=(-8, 9), low=(-3.5, 8), at=None, soft=6, most=1.):
+    """new weights round the shoulders. The line of the armhole is found on the garment, and trunk goes over into arm (chest, half bone, upper arm) by the distance over the cloth from that
+    line: a long way over the shoulder and a short way under the arm, where a long one would pull the side out into a web. top, mid, low: from how far on the trunk to how far down the sleeve"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+    b = B.bone; S, E = B.R['SL'], B.R['EL']; d_ = nrm(E - S); cx, cy = at if at is not None else crotch(B, m); O = np.zeros((len(m.P), 29)); np.add.at(O, (np.arange(len(m.P))[:, None], m.K), m.W); e, _ = edges(m.T); el = np.linalg.norm(m.P[e[:, 0]] - m.P[e[:, 1]], axis=1); side = nrm(np.array([d_[0] + 0., d_[1] - 1., 0]))[:2] # half way between the sleeve and the side
+    nr = np.array([-side[1], side[0]]); arms = ('sh', 'ua', 'el', 'fa', 'tw', 'ha')
+    for q, g in (('L', 1), ('R', -1)):
+        M = m.P * [g, 1, 1]; x, y = M[:, 0], M[:, 1]; a = np.minimum(x - cx, (np.stack([x - cx, y - cy], 1) @ nr) + np.maximum(0, y - cy) * 9); on = a > 0; cr = on[e[:, 0]] != on[e[:, 1]]; near = np.unique(e[cr]); near = near[(M[near, 0] > 5)]
+        if len(near) < 4: continue
+        G = coo_matrix((el, (e[:, 0], e[:, 1])), shape=(len(M),) * 2).tocsr(); D, _, src = dijkstra(G, False, near, return_predecessors=True, min_only=True, limit=40); hit = np.isfinite(D); D = np.where(hit, D, 40) * np.where(on, 1, -1); D = np.where(np.abs(D) < 1.2, np.clip(a, -1.2, 1.2), D); src = np.where(hit & (src >= 0), src, near[0])
+        yc = (cy + S[1] + 6.5) / 2; h = nrm(np.stack([M[src, 1] - yc, M[src, 2] * .8], 1))[:, 0]; X = laplace(m, np.stack([D, h], 1), 4); D, h = X[:, 0], X[:, 1]; up, lo = ramp(0, .9, h), ramp(0, -.9, h); md = 1 - up - lo
+        r0, r1 = (up * top[i] + md * mid[i] + lo * low[i] for i in (0, 1)); u = np.clip((D - r0) / (r1 - r0), 0, 1); u = u * u * (3 - 2 * u) * most; own = x > 0; far = O[:, [b[n + q] for n in arms[2:]]]; f = far.sum(1); tr = O.copy(); tr[:, [b[n + s] for n in arms for s in 'RL']] = 0; t = tr.sum(1, keepdims=True); tr = np.where(t > .02, tr / np.maximum(t, 1e-6), 0); tr[t[:, 0] <= .02, b['C']] = 1
+        k = own & (D > -40) & ((D < 40) | on); v0, v1, v2 = np.clip(1 - 2 * u, 0, 1), 1 - np.abs(2 * u - 1), np.clip(2 * u - 1, 0, 1); N_ = tr * v0[:, None]; N_[:, b['sh' + q]] += v1; f = np.clip(f / np.maximum(O[:, [b[n + q] for n in arms]].sum(1), 1e-6), 0, 1); N_[:, b['ua' + q]] += v2 * (1 - f); s_ = far.sum(1, keepdims=True); N_[:, [b[n + q] for n in arms[2:]]] += np.where(s_ > 1e-6, far / np.maximum(s_, 1e-6), 0) * (v2 * f)[:, None]; O[k] = N_[k]
+    if soft: O = laplace(m, O, soft)
+    m.K = np.argsort(-O, 1)[:, :4]; m.W = np.take_along_axis(O, m.K, 1); m.W /= np.maximum(m.W.sum(1, keepdims=True), 1e-9); return m
 
 # ---------------------------------------------------------------- hands in five shapes and feet to build boots on
 CURL = {'open': ([12, 16, 10], 6, (8, 6)), 'fist': ([66, 88, 44], 0, (30, 40)), 'blade': ([3, 5, 4], -3, (20, 22)), 'claw': ([20, 52, 40], 10, (4, 26)), 'grab': ([42, 44, 30], 7, (10, 20))}

@@ -67,7 +67,7 @@ def metal(col=STEEL): return lambda T: Paint(T, col, .32, 1.).vary(.1, 3).wear('
 def make(B):
     R = B.R; Ny = R['N'][1]; P0 = []; H = []; add = lambda *a, **k: P0.append(Piece(*a, **k)); left = lambda m: m.take(m.P[m.T][:, :, 0].mean(1) > 0)
     # ---- top and tights in one
-    s = C.shell(B, B.suit, lambda a: MX(MX(a['y'] - Ny - 5.4 + .12 * a['z'], np.where(a['aw'] > .02, (a['arm'] - .16) * 28, -9)), np.where(a['lw'] > .5, (a['leg'] - 1.84) * 44, -9)), .2, .5, .2, even=3)
+    s = C.shell(B, B.suit, lambda a: MX(MX(a['y'] - Ny - 5.4 + .12 * a['z'] + 1.1 * ramp(-1, 4, a['z']), np.where(a['aw'] > .02, (a['arm'] - .16) * 28, -9)), np.where(a['lw'] > .5, (a['leg'] - 1.84) * 44, -9)), .2, .5, .2, even=3)
     def suit(T):
         a = T.a; p = Paint(T, GRAPH, .55); leg, la, up, ang, y = a['leg'], a['lega'], a['up'], a['ang'], a['y']; on = a['lw'] > .5; top = ~on & (up > .2)
         p.weave('knit', .4, .7); w = lambda f: np.where(on, f, 9)
@@ -89,7 +89,7 @@ def make(B):
     # ---- jacket: a boxy form is modelled first, then the cloth is let go and finds its folds
     HEM = 117.; fr = lambda y: 4.7 + 1.7 * ramp(132, 117, y) + 1.4 * ramp(138, 146, y)
     tor = C.loft([oval(*q) for q in ((HEM - 1, 15.0, 3.4, 11.4), (HEM + .6, 15.6, 3.4, 11.8), (HEM + 3, 17.4, 3.6, 13.6), (HEM + 7, 18.2, 3.6, 14.4), (131, 18.4, 3.6, 14.4), (137, 18.2, 2.4, 12.8), (142, 16.8, 1.2, 10.6), (146, 13.6, .4, 8.8), (149.4, 9.4, 0, 7.4), (151, 7.5, 0, 6.5))])
-    wr = 1.70; EH = R['HL'] - R['EL']; ax = steps(np.array([[10, 141.4, 0], R['SL'] + [0, .3, 0], (R['SL'] + R['EL']) / 2, R['EL'], R['EL'] + EH * .5, R['EL'] + EH * .8, R['EL'] + EH * .9]), 40, False); t = np.linspace(0, 1, 40); rad = np.interp(t, [0, .15, .35, .6, .8, .89, .95, 1], [7.0, 7.2, 6.9, 6.3, 6.1, 5.8, 4.3, 3.7]); ax = soft(ax, 6); ax[:, 2] -= .9 * np.exp(-((t - .57) / .16) ** 2); sl = C.tube(ax, rad, 28)
+    wr = 1.70; EH = R['HL'] - R['EL']; ax = steps(np.array([[10, 141.4, 0], R['SL'] + [0, .3, 0], (R['SL'] + R['EL']) / 2, R['EL'], R['EL'] + EH * .5, R['EL'] + EH * .8, R['EL'] + EH * .9]), 40, False); t = np.linspace(0, 1, 40); rad = np.interp(t, [0, .15, .35, .6, .8, .89, .95, 1], [6.9, 6.8, 6.4, 6.0, 6.0, 5.8, 4.3, 3.7]); ax = soft(ax, 6); ax[:, 2] -= .9 * np.exp(-((t - .57) / .16) ** 2); sl = C.tube(ax, rad, 28)
     j = C.remesh(C.join(tor, sl, C.mirror(sl, B)), B, .75, 8)
     def jf(a): P = a['P']; neck = 1 - np.hypot(P[:, 0] / 8.4, (P[:, 2] - .6) / 7.8); return MX(MX(np.where(P[:, 1] > 140, neck * 8, -9), np.where(P[:, 2] > 0, fr(P[:, 1]) - AB(P[:, 0]), -9)), MX(np.where(a['aw'] < .5, HEM - P[:, 1], -9), np.where(a['aw'] > .5, (a['arm'] - wr) * 26, -9)))
     j = C.smoothedge(C.cut(j, jf, B), 8); a = B.at(j); e = C.isedge(j); on = a['aw'] > .5; zipv = e & ~on & (a['y'] < 142) & (a['y'] > HEM + .5) & (a['z'] > 3)
@@ -104,7 +104,7 @@ def make(B):
     zl = []
     for sd_ in (1, -1): # the front edges hang in one clean line
         k = np.where(zipv & (j.P[:, 0] * sd_ > 0))[0]; y = (j.P[k, 1] - 130) / 13; X = np.concatenate([j.P, j.N], 1); fit = [np.polyfit(y, X[k, i], 4) for i in range(6)]; at = lambda y: np.stack([np.polyval(c, (y - 130) / 13) for c in fit], 1); D = (at(j.P[k, 1]) - X[k])[:, :3] * [1, 0, 1]; d, i = cKDTree(j.P[k]).query(j.P); j.P += D[i] * np.exp(-(d / 2.5) ** 2)[:, None]; y = np.linspace(HEM + .2, 142.6, 34); q = at(y); q[:, 1] = y; n = nrm(q[:, 3:]); ed = hm[[0, -1]][np.argmin(hm[[0, -1], 0] * -sd_)]; dn = np.array([[ed[0], HEM + a, ed[2] + b] for a, b in ((-3.7, .9), (-2.6, 1.5), (-1.2, 1.7), (.2, 1.5))]); q = soft(np.r_[dn, q[4:, :3]], 3); zl.append((q, nrm(np.r_[np.tile(n[4], (4, 1)), n[4:]]), sd_))
-    B.rebind(j, 6); sleeved(j, B); jh = j; zt = cKDTree(j.P[zipv]); zd = lambda P: zt.query(P)[0]
+    cr = C.crotch(B, j); C.slim(B, j, 6.6, .8); C.sleevefolds(B, j, .9, 6.2); B.rebind(j, 6); sleeved(j, B); C.armhole(B, j, top=(-9, 7), mid=(-8, 9), low=(-3.5, 9), at=cr); jh = j; zt = cKDTree(j.P[zipv]); zd = lambda P: zt.query(P)[0]
     def cloth(T, col): p = Paint(T, col, .7); p.weave('ripstop', .5, .55); return p
     def cat(d, k): # our own badge: a cat's head with a bolt struck through it
         S = lambda l: [(x * k, y * k) for x, y in l]; d.polygon(S([(28, 28), (84, 62), (172, 62), (228, 28), (246, 124), (222, 180), (170, 214), (128, 222), (86, 214), (34, 180), (10, 124)]), fill=255); d.polygon(S([(42, 52), (74, 74), (38, 104)]), fill=0); d.polygon(S([(214, 52), (182, 74), (218, 104)]), fill=0)
@@ -113,6 +113,7 @@ def make(B):
         a = T.a; p = cloth(T, LIME2); arm, aa, y, x, z, ang = a['arm'], a['arma'], a['y'], a['x'], a['z'], a['ang']; on = a['aw'] > .5; off = lambda f: np.where(on, 9, f); onn = lambda f: np.where(on, f, 9)
         # black gores under the arms and along the inner sleeve, elbow patches
         q = off(MX(AB(AB(ang) - 88) * .3 - 4.6 + .25 * (y - 122), y - 128)); p.lay(ramp(.1, -.1, q), COAL, .7); p.seam(q, .2, .2); p.stitch(q - .1, y, .5)
+        g = C.gusset(B, T.P, cr, 15, 8.5); p.lay(ramp(.1, -.1, g), COAL, .75); p.seam(g, .2, .2); p.stitch(np.where(g > 0, g - .6, 9), y + z, 0, '#5c7a1a') # the same black cloth goes on over the pit of the arm
         el = onn(MX(AB(arm - 1.04) * 27 - 6.5, AB(AB(aa) - 150) * .12 - 5)); m = p.raise_(el, .35, .3); p.lay(m, COAL, .75); p.weave('hex', .7, 1.4, m); p.stitch(el + .45, y + z, 0, '#7f8894')
         for c in (.30,): p.seam(onn((arm - c) * 28), .22, .25); p.stitch(onn((arm - c) * 28), z, .5)
         p.seam(onn((arm - 1.36) * 26), .2, .22); p.stitch(onn((arm - 1.36) * 26), z, .5)
@@ -120,6 +121,7 @@ def make(B):
         for d in (off(y - 122.4), onn((arm - .62) * 28)): m = p.raise_(AB(d) - 1.75, .1, .1); p.lay(m, BLACK, .6); m = ramp(1.2, 1.1, AB(d)); p.lay(m, SILVER, .4, .2, h=.05); p.weave('hex', .35, .8, m)
         e = off(zd(T.P)); p.stitch(e - 2.2, y, 0, '#5c7a1a')
         p.print_(drawn(256, 256, cat), [-1.5, 131.4, -9], [-1, 0, 0], [0, 1, 0], 13.4, BLACK, 9, .5, h=.05)
+        C.foldpaint(p, j, .9); C.underarm(p, B, cr, .85, 4, 11, (7, 12), 14)
         return p.vary(.08, 8).wear('#dcf59a', .1).grime(.04)
     
     # black saddle over the shoulders with a free storm edge, front and back
