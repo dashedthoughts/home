@@ -1,7 +1,7 @@
 // SUZU · drone builder, late twenties, watching you from further off than you think
 export const pal = { skin: '#f6cdb6', shade: '#b97a86', line: '#331a2c', ink: '#0b0e20', hair: '#2f4274', hairS: '#172044', shine: '#809edb', coat: '#40758f', coatS: '#1f3a5a', glow: '#74ecee', glowS: '#36a3b8', tee: '#292a38', teeS: '#13131d', frame: '#3a4156', frameS: '#1b1f2e', rim: '#aef6f4', iris: '#1c4a84', iris2: '#6cc6ec', lip: '#b8566a', lip2: '#e0a09a' };
 export const alt = { hair: '#cfc8dc', hairS: '#8079a0', shine: '#ffffff', coat: '#7a4260', coatS: '#3f203c', glow: '#ff9dbe', glowS: '#c05c86', rim: '#ffd3e2' };
-export const view = { x: 500, y: 430, h: 654 }; // the middle of the close view and how tall it is
+export const view = { x: 500, y: 430, h: 654, tilt: -3 }; // the middle of the close view and how tall it is
 export function draw(T, C) {
   const { fill, line, shape, dot } = T, K = C.line, I = C.ink;
   const fringe = '388 300!, 380 390, 392 478!, 416 440, 436 398!, 440 428, 434 458!, 484 436, 526 380!, 528 412, 518 444!, 566 420, 604 364!, 622 396, 660 424!, 662 396, 654 368!, 686 396, 706 462!, 738 410, 726 300!';

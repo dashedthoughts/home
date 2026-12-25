@@ -1,7 +1,7 @@
 // RIN · bike courier, mid twenties, already leaving
 export const pal = { skin: '#f4c6a6', shade: '#c07c78', line: '#3a1424', ink: '#130b1a', hair: '#3a3358', hairS: '#1c172e', shine: '#9592cc', cap: '#343b60', capS: '#1b1e3a', lime: '#cbdc48', limeS: '#70883e', band: '#eef0f2', bandS: '#8d94b4', tee: '#2c2938', teeS: '#17141f', strap: '#f07c30', strapS: '#9c3f34', rim: '#f6ffc0', iris: '#6e3218', iris2: '#ee9c3a', lip: '#c9626a', plaster: '#f6ead8' };
 export const alt = { lime: '#dfe0e2', limeS: '#7f86a4', stripe: '#e0483a', stripeS: '#7a2438', band: '#e0483a', bandS: '#7a2438', tee: '#3a2430', teeS: '#1e121c', strap: '#58b8b4', strapS: '#2a5c6c', rim: '#ffd9c8' };
-export const view = { x: 512, y: 436, h: 622 }; // the middle of the close view and how tall it is
+export const view = { x: 512, y: 436, h: 640, tilt: 4 }; // the middle of the close view and how tall it is
 export function draw(T, C) {
   const { fill, inside, line, edge, shape, dot } = T, K = C.line, I = C.ink;
   const fringe = '430 320!, 424 390, 394 462!, 440 432, 464 388!, 470 416, 458 450!, 502 426, 526 378!, 538 396, 546 420!, 560 396, 564 368!, 584 420, 588 512!, 614 440, 616 366!, 640 384, 654 414!, 666 390, 664 360!, 692 396, 708 470, 712 588!, 742 480, 734 380, 712 300!';
@@ -24,6 +24,7 @@ export function draw(T, C) {
     fill('60 1096!, 150 1122, 250 1114!, 252 1172!, 150 1182, 60 1158!', C.bandS); fill('712 872!, 756 890!, 768 1040, 764 1270!, 706 1270!, 718 1040!', C.band);
     line('346 800, 268 846, 196 878, 140 936, 108 1040, 86 1270', 17, C.rim);
   }, 7, I);
+  line('430 1010, 446 1110, 446 1270', 3.4, I); line('700 880, 716 1040, 702 1270', 3.4, I); line('758 894, 770 1040, 766 1270', 3.4, I); line('60 1096, 150 1122, 250 1114', 3.4, I); line('60 1158, 150 1182, 252 1172', 3.4, I);
   line('250 1004, 236 1110, 256 1270', 6, I); line('744 1054, 780 1010, 816 996', 5, I); line('250 1050, 280 1030, 300 1030', 4.5, I);
   // the dark shirt, the open zip, the collar standing up
   shape('404 820!, 452 884, 520 944, 584 888, 604 840!, 642 960, 646 1270!, 500 1270!, 486 1080, 440 930!', C.tee, () => fill('404 806!, 470 940, 548 1020, 566 1270!, 440 1270!', C.teeS), 6, I);
