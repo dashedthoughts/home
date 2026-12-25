@@ -6,7 +6,8 @@ import { U, COMMON, LAMP_H, TUBE_H } from './lib.js';
 import { MARQUES, WHEELS, tag } from './marques.js';
 import { ATLAS, drawWrap } from './liveries.js';
 import { helmet, forge } from './helmet.js';
-import { createDamage, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
+import { order } from './shop.js';
+import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, CLOTH, DRL, LENS, CALIPER, RED, BLUE, RIM, LINE } = SLOT;
@@ -732,9 +733,16 @@ export const made = (kind, q = 1, police = false) => kind === 'bike' || !!cache[
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
   if (kind === 'bike') { once(`bike${q}`, () => buildBike(q)); return; }
-  const k = carKey(kind, q, police); if (!cache[k]) { const G = yield* carSteps(SPECS[kind], q, { police }); cache[k] ||= G; }
+  const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
   for (const [, y, , , w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); }
 }
+/** a whole car for the workshop: its body, its wheels and brakes by their names in the cache, and what is worked out from the points once for each kind */
+export function carForm(kind, q, police) {
+  const G = once(carKey(kind, q, police), () => buildCar(SPECS[kind], q, { police })), parts = {}; G.belly ||= bellyOf(G); worked(G, SPECS[kind]);
+  for (const [, y, , , w] of G.wheels) { wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); } for (const k in cache) if (k.startsWith(`w${kind}${q}`) || (q > 0.7 && k.startsWith(`c${kind}`))) parts[k] = cache[k];
+  return { G, parts };
+}
+export function wreckForm(kind) { const { G } = carForm(kind, 1, false), w = wreckSteps(G, SPECS[kind], kind, SLOT); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit

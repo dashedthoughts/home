@@ -53,7 +53,7 @@ const rawText = {
 };
 const apart = process.env.SKIP_GAMES ? {} : await workers(here, OUT); // what runs on a thread of its own
 const result = await build({
-  entryPoints: { app: join(here, 'src/main.jsx') },
+  entryPoints: { app: join(here, 'src/main.jsx'), shop: join(here, 'src/game/render/shop.worker.js') }, // and the thread that makes the long shapes of the driving game: it shares the chunks
   bundle: true,
   splitting: true,
   format: 'esm',
@@ -65,7 +65,7 @@ const result = await build({
   // the photo folder as it was at build time: the strip shows these at once, then asks GitHub for anything newer
   define: {
     ...apart,
-    __ROADS__: JSON.stringify(await roads()), // what the game would otherwise work out about its roads on every visit
+    __ROADS__: JSON.stringify(JSON.stringify(await roads())), // what the game would otherwise work out about its roads on every visit. As a string: an object would be put into a file that every page loads
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
     __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => [f.slice(0, -9), shapeOf(join(SITE, 'media/photos', f))])) : {}),
@@ -88,7 +88,7 @@ const first = needs(entry), url = (f) => `./assets/${basename(f)}`;
 const preload = [...first].filter((f) => f !== entry).map((f) => `<link rel="modulepreload" href="${url(f)}"/>`).join(''); // no preload for the type: the words are in the page, so it is asked for at once anyway, and a preload would hold the first paint back for it
 // The same for a deep link, whose page is one step further: the head script looks the address up here.
 const chunk = (src) => Object.keys(outs).find((f) => outs[f].entryPoint && resolve(outs[f].entryPoint) === join(here, 'src', src));
-const ahead = {};
+const ahead = { _shop: [basename(Object.keys(outs).find((f) => basename(f).startsWith('shop-') && f.endsWith('.js')))] }; // a worker, by its name: render/shop.js opens it. No address has a _ in it, so nobody fetches it ahead
 for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`]])) })) {
   const need = new Set(); for (const s of srcs) { const f = chunk(s); if (f) for (const x of needs(f, first)) need.add(basename(x)); }
   ahead[k] = [...need]; if (sheets[k]) ahead[k].push(basename(sheets[k]));

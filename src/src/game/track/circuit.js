@@ -11,7 +11,7 @@ import pass from './pass.js';
 
 const DEFS = { tokyo, kite, suzuka, pass };
 /* global __ROADS__ */ // { tokyo: { lens, line } ... } from tools/roads.mjs: the build has done the searching. Without it (the tests) every map searches for itself, and finds the same
-const KNOWN = typeof __ROADS__ === 'undefined' ? {} : __ROADS__;
+const KNOWN = typeof __ROADS__ === 'string' ? JSON.parse(__ROADS__) : {};
 const known = (id) => { const k = KNOWN[id]; if (!k) return null; const b = atob(k.line), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return { lens: k.lens, line: new Float64Array(u.buffer) }; };
 export const DEFAULT_MAP = 'tokyo';
 export const MAPS = {

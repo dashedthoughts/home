@@ -23,6 +23,7 @@ import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { shot } from '../opening.js';
 import { FLAT, behind, seatFov, sight, shiver } from './lens.js';
+import { ask, slices } from './shop.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -62,7 +63,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
   function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
-  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', near = made(kind, 1); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = shapes(kind, 1), car = cfg.car; fine = (ms) => { const t0 = performance.now(); do if (work.next().done) { if (car === cfg.car) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } while (performance.now() - t0 < ms); return false; }; }
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', near = made(kind, 1); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
   /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
@@ -70,13 +71,13 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const cabin = bare ? null : createCockpit(renderer); let seated = false, unit = 'kmh', radio = null;
   // The menu shows one car. All the others are made a little at a time behind it (stock, below), and whoever drives off sooner gets the rest at once: update
   // never draws a street with one of them missing. Each entry is called with the milliseconds it may take, and says true when it is done
-  const later = [], sliced = (work) => (ms) => { const t0 = performance.now(); do if (work.next().done) return true; while (performance.now() - t0 < ms); return false; }, all = (f) => () => { f(); return true; };
+  const later = [], sliced = slices, all = (f) => () => { f(); return true; };
   /** the form of your car that a crash folds, cut while you stand in the garage. True when it is there */
-  const wreck = (ms = Infinity) => { const d = !lite && !isPhone() && me?.damage; if (!d) return true; const t0 = performance.now(); while (!d.cut) { d.prepare(false); if (performance.now() - t0 >= ms) break; } return d.cut; };
-  const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (later[0](ms)) later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
+  const wreck = (ms = Infinity) => { const d = !lite && !isPhone() && me?.damage; if (!d) return true; const t0 = performance.now(); while (!d.cut) { if (d.prepare(ms === Infinity) || performance.now() - t0 >= ms) break; } return d.cut; };
+  const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (!later[0](ms)) break; later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
   // the three of them, each in the car that belongs beside yours (racers.js). A car of another class picked in the garage changes theirs, a little at a time
   const rivals = []; let swap = false;
-  const hire = (r, i) => { const car = rideOf(r.id, cfg.car); if (rivals[i]?.kind !== car) later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rideOf(r.id, cfg.car) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
+  const hire = (r, i) => { const car = rideOf(r.id, cfg.car); if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rideOf(r.id, cfg.car) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
   if (!bare) RIVALS.forEach(hire);
   let ghost = null, tow = null;
   const fleet = {};
@@ -218,7 +219,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
-  let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
+  let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) ask('car', ...COP_SHAPES[0]); if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
   // ---- camera state
   const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9, side: 1 };

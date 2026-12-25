@@ -14,6 +14,7 @@ import { Prop, LIFE, STREET, COMMON, dice, count, lin, smooth } from './life-lib
 import { softMesh } from './clutter.js';
 import { corners } from '../../grow.js';
 import { finish } from '../../batch.js';
+import { ask, order } from '../../shop.js';
 import { makePeople } from './people.js';
 
 const { PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, CALIPER, RIM, LINE, CLOTH } = SLOT;
@@ -85,7 +86,7 @@ function* lift(geo, S, hi) {
 function proud(geo, level, all = 0) { const g = geo.clone(), P = g.attributes.position, N = g.attributes.normal, S = g.attributes.aS, k = level === 2 ? 1 : 1.7; for (let i = 0; i < P.count; i++) { const s = S.getX(i), x = P.getX(i), y = P.getY(i) - 0.55, z = P.getZ(i), out = N.getX(i) * x * 1.5 + N.getY(i) * y + N.getZ(i) * z < 0 ? -1 : 1, d = out * (all ? all * 0.012 : s === LENS ? 0.012 : s === HEAD || s === TAIL ? 0.02 : s === DRL ? 0.022 : 0) * k; if (d) P.setXYZ(i, P.getX(i) + N.getX(i) * d, P.getY(i) + N.getY(i) * d, P.getZ(i) + N.getZ(i) * d); } return g; }
 
 const WH = { gt: 'gt', box: 'box', long: 'box', coupe: 'gt', hatch: 'gt', cab: 'gt' };
-function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
+export function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
   const S = BODY[kind], q = [0.18, 0.36, 0.55][level], c = yield* carSteps(S, q, { driver: false }), list = []; yield; let body = proud(c.body, level); yield; const cab = kind === 'cab';
   if (open) body = yield* lift(body, S, level === 2); const drop = cab ? 0 : 0.035, D = new THREE.Matrix4().makeTranslation(0, -drop, 0); list.push([body, D, (s) => (s === RIM ? METAL : s)], [proud(c.glass, level, level ? 0.45 : 1), D, () => LENS]);
   const st = cab ? 0 : { gt: 0.42, box: -0.36, long: 0.3, coupe: 0.46, hatch: -0.3 }[kind], camber = cab ? 0 : 0.06, wq = [0, 0.18, 0.55][level];
@@ -179,7 +180,10 @@ const WORK = ['van', 'truck', 'bus'], workGeometry = (kind) => { const t = build
 const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const shape = (kind, level, open) => once(`${kind}${level}${open ? 'o' : ''}`, () => (kind === 'kei' ? keiGeometry(level) : kind === 'scooter' ? scooterGeometry(level) : kind === 'bike' ? bikeGeometry(level) : WORK.includes(kind) ? workGeometry(kind) : finish(carGeometry(kind, level, open))));
 /** model every kind of car once, a step each: for a map that is built while somebody drives */
-export function* modelCars({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' || k === 'cab' || plain(k) ? [false] : [false, true]) { const id = `${k}${level}${open ? 'o' : ''}`; if (BODY[k] && !cache.has(id)) { const made = yield* carGeometry(k, level, open); once(id, () => made); } else shape(k, level, open); yield; } }
+export function* modelCars(opt) { for (const [k, level, open, id] of forms(opt)) { if (BODY[k] && !cache.has(id)) { const made = yield* order('parked', [k, level, open], () => carGeometry(k, level, open)); once(id, () => made); } else shape(k, level, open); yield; } }
+/** they will be wanted: the workshop can begin (shop.js) */
+export const askCars = (opt) => { for (const [k, level, open, id] of forms(opt)) if (BODY[k] && !cache.has(id)) ask('parked', k, level, open); };
+function forms({ quality = 'high', kinds = ['gt', 'box', 'long', 'coupe', 'hatch'] } = {}) { const l = []; for (const k of kinds) for (const level of [quality === 'high' ? 2 : 1, 0]) for (const open of k === 'gt' || k === 'cab' || plain(k) ? [false] : [false, true]) l.push([k, level, open, `${k}${level}${open ? 'o' : ''}`]); return l; }
 export const KINDS = ['gt', 'box', 'long', 'coupe', 'hatch', 'cab', 'kei', 'van', 'truck', 'bus', 'scooter', 'bike'];
 
 export function makeParked({ rows = [], cars = [], quality = 'high', owners = 0, seed = 1, near, lamp = '#ffd9ae', lampLight = 0.75, walls = 0.9, dry = null } = {}) {

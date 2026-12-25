@@ -7,6 +7,7 @@ import { createPace } from './pace.js';
 import { createGovernor, createSecondLook } from './govern.js';
 import { createWorld } from './render/world.js';
 import { shapes } from './render/vehicles.js';
+import { ask, slices, waited } from './render/shop.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
 import { createWarm, sendEarly } from './render/warm.js';
@@ -53,11 +54,12 @@ export async function openRedline(canvas, opts = {}, { onStep = () => {}, alive 
   const cfg = { ...DEFAULT_CONFIG, ...(opts.config || {}) }, lite = !!opts.lite, slice = opts.gentle ? 8 : lite ? 7 : 14, turn = opts.gentle ? nextFrame : breathe; await turn();
   let renderer = opts.when ? null : createRenderer(canvas), early = renderer && sendEarly(renderer), palette = renderer && createPalette(renderer, cfg.map), lastly = 0; // no WebGL: it says so here, before any work is done
   for (const [f, t] of LETTERS) document.fonts?.load?.(f, t).catch(() => {}); // asked for before the first sign is painted, or every sheet of signs is painted and handed over twice
+  const mine = CONFIG.CARS[cfg.car] ? cfg.car : 'wedge'; ask('car', mine, 1, false); // made next door while the city is laid (shop.js)
   useMap(cfg.map); const place = createPlace(mapId, lite, cfg.quality), quit = () => { place.free(); if (renderer) letGo(renderer); return null; }; let n = 0;
-  while (!place.some(slice, opts.view === 'showroom' && !lite)) { if (!alive()) return quit(); palette?.next(); onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); if (early && performance.now() - lastly > 90) { early(place.root); lastly = performance.now(); } await (rest || turn)(); }
+  while (!place.some(slice, opts.view === 'showroom' && !lite)) { if (!alive()) return quit(); palette?.next(); onStep(0.7 * (1 - Math.exp(-(n += 1) / (lite ? 90 : 60)))); if (early && performance.now() - lastly > 90) { early(place.root); lastly = performance.now(); } await (place.idle ? pause(4) : (rest || turn)()); }
   mark('laid'); if (opts.when) await opts.when; if (!alive()) return quit();
   renderer ||= createRenderer(canvas); (early || sendEarly(renderer))(place.root); onStep(0.72); await turn();
-  let t = performance.now(); for (const _ of shapes(CONFIG.CARS[cfg.car] ? cfg.car : 'wedge', 1)) if (performance.now() - t > slice) { void _; await turn(); if (!alive()) return quit(); t = performance.now(); } // your car, a panel at a time: the world finds it ready
+  for (const car = slices(shapes(mine, 1)); !car(slice);) { await (waited() ? pause(4) : turn()); if (!alive()) return quit(); } // your car, a panel at a time: the world finds it ready
   const g = createRedline(canvas, { ...opts, place, renderer, palette }); onStep(0.8); await turn();
   if (!(await g.prepare({ alive, turn, onStep: (v) => onStep(0.8 + 0.2 * v) }))) { g.destroy(); return null; }
   g.open(); mark('open'); onStep(1); return g;
