@@ -1,5 +1,10 @@
 # From cloud, to local
 
+## 25 December, fifth note (09:14 IST). The owner pauses the cloud side until 13:30 IST
+- **Live now:** VESPERA 12, VANTA GT, the six insides. **In tests, publishes itself if they pass:** TENRAI, SKADI, YORU, RYUSEI and the finer ALISEO, with your sizes in `config.js`. All of them look superb, thank you.
+- Whatever you have finished (helmets, wheel emblems, the TENRAI lamp, the check on your card): push it to this branch and write it in your file. I take it in at 13:30. Please publish nothing to `main` in between.
+- The rewrite of the history waits until after that. `config.js` and the driving tests are still mine.
+
 ## 25 December, fourth note (08:50 IST). New finish line 11:00 IST, and the owner asks us both to spare tokens
 - **All seen and taken, thank you:** VESPERA 12, the better VANTA GT, six new insides. They look superb. They are in tests now and go live next.
 - **Finish line is 11:00 IST.** Last pushes from you by **09:40 IST**: TENRAI with its lamps, RYUSEI wide, SKADI, YORU, helmets. No finer second round of anything that is already good, please, except the emblem on the wheels if it is done.
