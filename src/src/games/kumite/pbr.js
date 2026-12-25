@@ -86,10 +86,10 @@ void main(){
   float root = vUV.y, m = smoothstep(uTip.a, uTip.a + 0.45, root); vec3 tint = mix(uTint.rgb, uTip.rgb, uTip.a > 0.99 ? 0.0 : m); tint *= 0.78 + 0.44 * q.b; float ao = vAO;
   float deep = mix(0.45, 1.0, q.g) * mix(0.55, 1.0, smoothstep(0.0, 0.16, root)); vec3 T = normalize(vT + G * 0.0001 - G * dot(vT, G)); float sh = shadow(G, dot(G, L)); float jit = (q.r - 0.5) * 0.9 + (q.b - 0.5) * 0.22;
   vec3 base = tint * (0.45 + 1.1 * q.r) * deep; float nl = dot(G, L), tl = dot(T, L), wrap = sat(nl * 0.62 + 0.38); float kd = mix(wrap, sqrt(sat(1.0 - tl * tl)) * wrap, 0.5) * mix(0.3, 1.0, sh);
-  c = base * uKeyC.rgb * kd * 1.05 + base * around(G) * ao * 1.25;
+  c = base * uKeyC.rgb * kd * mix(0.5, 1.1, ao) + base * around(G) * ao * 1.25;
   vec3 T1 = normalize(T - G * (0.06 + jit * 0.34)), T2 = normalize(T + G * (0.16 - jit * 0.4)); vec3 H = normalize(L + V); float h1 = dot(T1, H), h2 = dot(T2, H); float s1 = pow(sqrt(sat(1.0 - h1 * h1)), 190.0), s2 = pow(sqrt(sat(1.0 - h2 * h2)), 44.0); float lit = sat(nl * 1.4 + 0.35) * sh * deep;
   vec3 shine = mix(vec3(1.0), tint / (max(tint.r, max(tint.g, tint.b)) + 0.02), 0.35); c += uKeyC.rgb * lit * ao * (shine * s1 * 0.34 + (tint * 2.2 + 0.03 * shine) * s2 * 0.75);
-  vec3 H2 = normalize(normalize(vec3(-uMode.z * 0.35, 0.62, 0.7)) + V); h1 = dot(T1, H2); h2 = dot(T2, H2); c += (uSky.rgb * 1.5 + uCool.rgb * 0.16) * ao * deep * (shine * pow(sqrt(sat(1.0 - h1 * h1)), 120.0) * 0.16 + tint * pow(sqrt(sat(1.0 - h2 * h2)), 26.0) * 0.5);
+  vec3 H2 = normalize(normalize(vec3(-uMode.z * 0.35, 0.62, 0.7)) + V); h1 = dot(T1, H2); h2 = dot(T2, H2); c += (uSky.rgb * 1.5 + uCool.rgb * 0.16) * ao * deep * (shine * pow(sqrt(sat(1.0 - h1 * h1)), 120.0) * 0.16 + tint * pow(sqrt(sat(1.0 - h2 * h2)), 26.0) * 0.6 * q.r * q.r * 2.0);
   c += rims(G, V, ao, 0.3) * (base * 1.5 + 0.022 * shine) * (0.2 + 1.4 * q.r * q.r + 0.3 * q.b) * 0.9;
 #elif defined(LASH)
   float ao = vAO, sh = shadow(G, dot(G, L)); c = uTint.rgb * (0.5 + q.r) * (uKeyC.rgb * (0.35 + 0.4 * sat(dot(G, L)) * sh) + around(G)) * mix(0.7, 1.0, ao);
@@ -117,7 +117,7 @@ void main(){
   vec3 na = normalize(mix(n, G, 0.4)); c = base * (K * df * mix(ss, vec3(1.0), 0.06) + (around(na) - uWarm.rgb * 0.17 * sat(na.x * uMode.z) - uCool.rgb * 0.09 * sat(-na.x * uMode.z)) * occ * vec3(1.2, 1.06, 1.12) * uSkin.y);
   float edge = (wl.x - 0.04) * 4.5; c += base * vec3(1.0, 0.2, 0.09) * uKeyC.rgb * min(uSkin.x, 0.45) * exp(-edge * edge) * 0.10 * mix(0.4, 1.0, s0) * occ; // under the skin the light turns red just where it ends
   float f = 0.028 + 0.972 * pow(1.0 - vh, 5.0); float s1 = ggx(nh, a) * vis(sat(nl), nv, a), s2 = ggx(nh, sat(a * 2.2)) * vis(sat(nl), nv, sat(a * 2.2)); c += K * sat(nl) * sh * f * (s1 * 0.85 + s2 * 0.15) * 3.0 * ao;
-  vec2 ab = dfg(r, nv); c += street(reflect(-V, n), r) * (0.028 * ab.x + ab.y * 0.6 * uMat.x) * ao * ao * 0.75; c += rims(normalize(mix(n, G, 0.6)), V, ao, uMat.x * 1.2 - 0.6) * smoothstep(0.35, 0.85, ao) * (base * 0.9 + vec3(0.10, 0.05, 0.04)) * 0.8 * uMat.x;
+  vec2 ab = dfg(r, nv); c += street(reflect(-V, n), r) * (0.028 * ab.x + ab.y * 0.6 * uMat.x) * ao * ao * 0.75; c += rims(normalize(mix(n, G, 0.6)), V, ao, uMat.x * 1.2 - 0.6) * smoothstep(0.35, 0.85, ao) * (base * 0.9 + vec3(0.10, 0.05, 0.04)) * 0.5 * uMat.x;
   float thin = pow(sat(dot(V, -uRimA.xyz) * 0.5 + 0.5), 3.0) * sat(1.0 - nv * 1.6); c += base * vec3(1.0, 0.24, 0.12) * thin * 0.12 * ao;
 #else
   // nothing worn outshines the face: bright cloth is held back, and what is white stays white under a coloured lamp
