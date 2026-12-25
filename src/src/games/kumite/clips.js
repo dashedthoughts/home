@@ -4,9 +4,9 @@
 // Move clips use phase time: 0..1 startup, 1 = first active frame, 1..2 active, 2..3 recovery. Clips with `f: 1` are in frames.
 // Hands: 0 open, 1 fist, 2 blade, 3 claw, 4 flat hand, 5 grab.
 export const STANCE = {
-  rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: -4, lz: 0, le: 22, rx: 17, ry: -12, rz: 17, re: 20, ax: 26, az: -10, ap: 0, aw: 16, bx: -26, bz: 12, bp: 20, bw: 70, alpha: 1 },
-  ganji: { hx: -4, hy: 83.6, pyaw: 50, plean: -3, lean: 6, cyaw: 50, hyaw: 48, hpit: 2, lx: 38, ly: -22, lz: -2, le: 34, lw: 24, rx: 22, ry: -38, rz: 25, re: 44, rw: 16, ax: 28, az: -13, aw: 20, bx: -27, bz: 15, bp: 0, bw: 84, alpha: 1 },
-  suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: -2, lean: -3, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 44, alpha: 1 },
+  rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: -4, lz: 0, le: 22, rx: 17, ry: -12, rz: 17, re: 20, ax: 26, az: -10, ap: 0, aw: 16, bx: -26, bz: 11, bp: 16, bw: 38, alpha: 1 },
+  ganji: { hx: -4, hy: 83.6, pyaw: 50, plean: -3, lean: 6, cyaw: 50, hyaw: 48, hpit: 2, lx: 38, ly: -22, lz: -2, le: 34, lw: 24, rx: 22, ry: -38, rz: 25, re: 44, rw: 16, ax: 28, az: -13, aw: 20, bx: -28, bz: 15, bp: 0, bw: 46, alpha: 1 },
+  suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: -2, lean: -3, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 34, alpha: 1 },
   sayo: { hx: 2, hy: 85, pyaw: 64, plean: 6, lean: 13, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 33, az: -7, ap: 22, aw: 4, bx: -40, bz: 9, bw: 56, alpha: 1 },
 };
 export const HANDS = { rin: [1, 1], ganji: [3, 3], suzu: [4, 0], sayo: [2, 2] };
@@ -212,10 +212,10 @@ export const WIN = {
 export const LOSE = { k: [[0, {}], [14, { lean: 24, hpit: 24, lx: 14, ly: -50, rx: 4, ry: -54, rz: 14, H: [0, 0], F: 'lose' }], [40, { lean: 22, hpit: 26 }], [90, {}]], hold: 1, loop: { T: 70, lean: 3 } };
 // posed stills for the menus
 export const POSES = {
-  rin: { win: { hx: 0, hy: 84, cyaw: 24, hyaw: 30, lean: 2, lx: 26, ly: 10, rx: -14, ry: -34, rz: 8, F: 'win' }, portrait: { hx: 0, hy: 80, cyaw: 28, hyaw: 26, hrol: -4, lean: 10, lx: 27, ly: -6, rx: 6, ry: -12, rz: 24, re: 30, F: 'smirk' }, ending: { hy: 90, lean: -4, hyaw: 40, lx: 34, ly: 38, lz: 12, rx: -18, ry: -34, F: 'win' } },
-  ganji: { portrait: { cyaw: 26, hyaw: 25, lean: 8, lx: 26, ly: -30, rx: 22, ry: -26, rz: 22, H: [0, 1], F: 'idle' }, ending: { hy: 86, lean: -2, lx: 6, ly: -34, lz: 26, le: 60, rx: -8, ry: -30, rz: 30, H: [1, 1], F: 'win' } },
-  suzu: { portrait: { cyaw: 24, hyaw: 24, hrol: 3, rx: 25, ry: 12, rz: 12, re: 30, lx: 4, ly: -46, H: [4, 4], F: 'smirk' }, ending: { hy: 102, cyaw: 24, hyaw: 28, rx: 30, ry: 17, rz: 12, H: [0, 4], F: 'win' } },
-  sayo: { portrait: { cyaw: 22, hyaw: 27, hrol: -5, lx: 30, ly: 0, lw: 70, rx: -38, ry: 6, H: [4, 2], F: 'smirk' }, ending: { hy: 92, cyaw: 14, hyaw: 26, lx: 24, ly: 24, lw: 50, rx: -30, ry: -20, H: [4, 2], F: 'win' } },
+  rin: { card: { hx: 0, hy: 87, pyaw: 44, cyaw: 26, hyaw: 24, hrol: -4, lean: 3, lx: 27, ly: -3, lz: 4, rx: 7, ry: -13, rz: 24, re: 34, ax: 24, az: -8, aw: 24, bx: -20, bz: 10, bp: 6, bw: 50, F: 'smirk' }, win: { hx: 0, hy: 84, cyaw: 24, hyaw: 30, lean: 2, lx: 26, ly: 10, rx: -14, ry: -34, rz: 8, F: 'win' }, portrait: { hx: 0, hy: 80, cyaw: 28, hyaw: 26, hrol: -4, lean: 10, lx: 27, ly: -6, rx: 6, ry: -12, rz: 24, re: 30, F: 'smirk' }, ending: { hy: 90, lean: -4, hyaw: 40, lx: 34, ly: 38, lz: 12, rx: -18, ry: -34, F: 'win' } },
+  ganji: { card: { hx: 0, hy: 86, pyaw: 30, cyaw: 20, hyaw: 24, lean: 2, lx: 12, ly: -36, lz: 26, le: 60, rx: -6, ry: -32, rz: 30, re: 56, ax: 22, az: -6, aw: 26, bx: -22, bz: 8, bw: 70, H: [1, 1], F: 'idle' }, portrait: { cyaw: 26, hyaw: 25, lean: 8, lx: 26, ly: -30, rx: 22, ry: -26, rz: 22, H: [0, 1], F: 'idle' }, ending: { hy: 86, lean: -2, lx: 6, ly: -34, lz: 26, le: 60, rx: -8, ry: -30, rz: 30, H: [1, 1], F: 'win' } },
+  suzu: { card: { hx: 0, pyaw: 40, cyaw: 26, hyaw: 24, hrol: 4, lean: -2, lx: 27, ly: -20, lz: 14, le: 10, rx: -17, ry: -46, rz: 8, re: 56, ax: 18, az: -6, aw: 20, bx: -12, bz: 7, bw: 58, H: [0, 0], F: 'smirk' }, portrait: { cyaw: 24, hyaw: 24, hrol: 3, rx: 25, ry: 12, rz: 12, re: 30, lx: 12, ly: -44, lz: -8, H: [4, 4], F: 'smirk' }, ending: { hy: 102, cyaw: 24, hyaw: 28, rx: 30, ry: 17, rz: 12, H: [0, 4], F: 'win' } },
+  sayo: { card: { hx: 0, hy: 91, pyaw: 42, plean: 2, lean: 4, cyaw: 22, hyaw: 25, hrol: -5, lx: 30, ly: 2, lz: 6, lw: 60, rx: -30, ry: 22, rz: 10, re: 60, rw: 30, ax: 24, az: -6, ap: 10, aw: 18, bx: -26, bz: 9, bp: 10, bw: 50, H: [4, 2], F: 'smirk' }, portrait: { cyaw: 22, hyaw: 27, hrol: -5, lx: 30, ly: 0, lw: 70, rx: -38, ry: 6, H: [4, 2], F: 'smirk' }, ending: { hy: 92, cyaw: 14, hyaw: 26, lx: 24, ly: 24, lw: 50, rx: -30, ry: -20, H: [4, 2], F: 'win' } },
 };
 
 export const FLOOR = { rin: 13, ganji: 17, suzu: 13, sayo: 13 }; // hip height when lying flat

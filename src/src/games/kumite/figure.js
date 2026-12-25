@@ -14,7 +14,7 @@ export const sideColor = (id, alt) => (alt ? COLOR[id] : null);
 const PACK = {}, WAIT = {}, FAIL = {}; let onReady = [];
 export const ready = (id) => !!PACK[id];
 export function whenReady(f) { onReady.push(f); return () => { onReady = onReady.filter((q) => q !== f); }; }
-export function load(id) { if (!LOOKS[id] || !LOOKS[id].mats) return Promise.resolve(null); return WAIT[id] || (WAIT[id] = fetch(`media/kumite/${id}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((J) => { const D = unpack(J); D.H = J.H; D.body = Object.keys(D.at).filter((k) => !k.startsWith('h:')); PACK[id] = D; onReady.forEach((f) => f(id)); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); onReady.forEach((f) => f(id)); return null; })); }
+export function load(id) { if (!LOOKS[id] || !LOOKS[id].mats) return Promise.resolve(null); return WAIT[id] || (WAIT[id] = fetch(`media/kumite/${id}.json?v=3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((J) => { const D = unpack(J); D.H = J.H; D.body = Object.keys(D.at).filter((k) => !k.startsWith('h:')); PACK[id] = D; onReady.forEach((f) => f(id)); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); onReady.forEach((f) => f(id)); return null; })); }
 
 // ---------------------------------------------------------------- cloth keeps its own rig so it can be stepped without drawing
 export function makeCloth(id) { return { id, k: mk(id), rig: makeRig(id), old: flat.makeCloth(id) }; }

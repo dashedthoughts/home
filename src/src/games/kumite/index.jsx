@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
 import { placeOf } from './place.js';
 import { backing, mixc, quiet } from './cards.js'; import { still, street } from './portrait.js';
-import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
+import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady, painted, coming } from './figure.js';
 import { stillPose } from './anim.js';
 import { frame, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
@@ -35,20 +35,23 @@ const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 
 
 // ---------------------------------------------------------------- portraits
 // the hand drawn fighters (portraits/) in front of the arcade (portrait.js). crop: 'bust' down to the chest, 'full' head to foot; the roster cards show the head alone (Still)
+const CARD = { rin: 1.12, ganji: 1.04, suzu: 1.02, sayo: 1.08 }; // each fills the card to the same line
 // the painted figures arrive a moment after the page: draw again when one is here
 function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return whenReady((k) => { if (k === id) set((v) => v + 1); }); }, [id]); return n; }
 // the painted place too: nothing is drawn in front of the wrong street
 function usePlace(id) { const [, set] = useState(0); useEffect(() => { let on = true; const a = placeOf(id); if (a && !a.ready) a.all.then(() => { if (on) set((v) => v + 1); }); return () => { on = false; }; }, [id]); const a = placeOf(id); return !a || a.ready || !!a.failed; }
+// the fighter as fought with, standing for a picture. False while the drawing is still on its way
+function stand(g, id, pose, k, x, y, opt = {}) { if (!painted(id)) { loadFigure(id); return false; } const { p, H: hands, F } = stillPose(id, pose), J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, -0.05); g.save(); g.setTransform(k, 0, 0, -k, x, y); drawFigure(g, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), px: k, ...opt }); g.restore(); return true; }
 function Portrait({ id, size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
-  const ref = useRef(null);
+  const ref = useRef(null), here = useFigure(id), full = crop === 'full' ? here : 0;
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = size, H = size * ratio;
     const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
     still(c, id, (g) => {
-      if (crop === 'full') { const s = Math.min(c.width / 1000, c.height / 1320); g.translate((c.width - 1000 * s) / 2, (c.height - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); return; } // the sheet is 1000 by 1320
+      if (crop === 'full') { const u = Math.min(c.width / 150, c.height / 226) * CARD[id]; if (stand(g, id, 'card', u, c.width * 0.5, c.height * 0.97, { alt, key: [0.5, 0.8], rim: '#ffb070', rimDir: [0.8, 0.5] }) || coming(id)) return; const s = Math.min(c.width / 1000, c.height / 1320); g.translate((c.width - 1000 * s) / 2, (c.height - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); return; } // the sheet is 1000 by 1320
       frame(g, id, c.width, c.height, bare ? (ratio > 0.75 ? { head: 0.34, eye: 0.44 } : { head: 0.43, eye: 0.42 }) : ratio < 0.7 ? { head: 0.5, eye: 0.42 } : { head: 0.42, wide: 0.46, eye: 0.38 }); drawPortrait(g, id, alt); // head, neck and shoulders
     }, { flip, bare, full: crop === 'full', dim });
-  }, [id, size, flip, dim, alt, crop, ratio, bare]);
+  }, [id, size, flip, dim, alt, crop, ratio, bare, full]);
   return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
 }
 // the picture on a roster card: the head, as large as the place it stands in
@@ -194,7 +197,7 @@ function EndingArt({ id }) {
     if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, W, H); return; }
     try {
       const s = { rin: 1.68, ganji: 1.47, suzu: 1.64, sayo: 1.74 }[id], gy = H * 0.97, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); { const q = g.createLinearGradient(0, H * 0.5, 0, H); q.addColorStop(0, 'rgba(10,7,16,0)'); q.addColorStop(1, 'rgba(10,7,16,0.5)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
-      if (stands(id)) { const k = (H * 0.8) / 1180; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
+      if (!painted(id) && stands(id) && !coming(id)) { const k = (H * 0.8) / 1180; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
       const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, key: st.key, rimDir: st.light && st.light.rimDir, amb: st.amb, lit: st.lit, bounce: st.bounce, tone: st.tone, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
       drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color));

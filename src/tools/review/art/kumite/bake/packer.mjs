@@ -1,8 +1,8 @@
 // The other half of src/games/kumite/pack.js: bodies into zipped streams.
 import z from 'node:zlib'; import { CH, walk, guess, open } from '../../../../../src/games/kumite/pack.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-// a point: place in 1/56 unit · normal as two octahedral numbers of 6 bits · colour, hollow, line · three bones, two weights
-export function quant(m) { const n = m.P.length, P = new Int32Array(n * 3), N = new Uint8Array(n * 2), A = new Uint8Array(n * 8), n6 = (v) => Math.round((v * 0.5 + 0.5) * 63);
+// a point: place in 1/56 unit · normal as two octahedral numbers of 8 bits · colour, hollow, line · three bones, two weights
+export function quant(m) { const n = m.P.length, P = new Int32Array(n * 3), N = new Uint8Array(n * 2), A = new Uint8Array(n * 8), n6 = (v) => Math.round((v * 0.5 + 0.5) * 255);
   for (let v = 0; v < n; v++) { m.P[v].forEach((x, k) => { P[v * 3 + k] = Math.round(clamp(x * 56, -32767, 32767)); }); let [x, y, w] = m.N[v]; const s = Math.abs(x) + Math.abs(y) + Math.abs(w); x /= s; y /= s; if (w < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), c = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = c; } N[v * 2] = n6(x); N[v * 2 + 1] = n6(y);
     const B = m.B[v]; A.set([m.M[v], Math.round(m.A[v] * 15), Math.round(clamp(m.L[v], 0, 2) * 20), B[0][0], B[1][0], B[2][0], Math.round(B[0][1] * 31), Math.round(B[1][1] * 31)], v * 8); } return { n, P, N, A, T: m.T }; }
 export function seal(parts) { // { name: quantised }
@@ -18,7 +18,7 @@ export function seal(parts) { // { name: quantised }
       while (done[cur]) cur++; done[cur] = 1; const t = tri[cur]; wait.push(t[1], t[2]); want = t[0]; return say(240 + code(want, VF, vp, top)); };
     walk(nt, next, () => { const w = words.shift(); S[1].push(w & 255); S[2].push(w >> 8); return w; }, (v, a, b, d) => { const o = want; at[o] = v; order[v] = o;
       for (let k = 0; k < 3; k++) { const x = m.P[o * 3 + k], r = x - guess(P, a, b, d, k), zz = ((r << 1) ^ (r >> 31)) & 0xffff; P[v * 3 + k] = x; S[3 + k * 2].push(zz & 255); S[4 + k * 2].push(zz >> 8); }
-      for (let k = 0; k < 2; k++) { N[v * 2 + k] = m.N[o * 2 + k]; S[9 + k].push((m.N[o * 2 + k] - (a < 0 ? 0 : (N[a * 2 + k] + N[b * 2 + k]) >> 1)) & 63); }
+      for (let k = 0; k < 2; k++) { N[v * 2 + k] = m.N[o * 2 + k]; S[9 + k].push((m.N[o * 2 + k] - (a < 0 ? 0 : (N[a * 2 + k] + N[b * 2 + k]) >> 1)) & 255); }
       for (let k = 0; k < 8; k++) { A[v * 8 + k] = m.A[o * 8 + k]; S[k < 3 ? 11 + k : k < 6 ? 14 : k < 7 ? 15 : 16].push((m.A[o * 8 + k] - (a < 0 ? 0 : A[a * 8 + k])) & 255); } }, () => {});
     p.push([name, order.length, nt * 3]); }
   const J = { p, s: S.map((q) => [q.length, z.deflateRawSync(Buffer.from(q), { level: 9, memLevel: 9 }).toString('base64')]) };

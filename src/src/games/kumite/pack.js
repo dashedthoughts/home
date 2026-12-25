@@ -27,7 +27,7 @@ export function walk(t, next, word, born, tri) {
 export function open(J) { // → for each part { n, t, I, V: channels as arrays of numbers }
   const S = J.s.map(([len, s]) => inflate(raw(s), len)), at = new Uint32Array(CH), out = {}; const rd = (c) => S[c][at[c]++];
   for (const [name, n, t] of J.p) { const I = new Uint32Array(t), P = new Int32Array(n * 3), N = new Uint8Array(n * 2), A = new Uint8Array(n * 8); // A: colour, hollow, line, 3 bones, 2 weights
-    walk(t / 3, () => rd(0), () => rd(1) | (rd(2) << 8), (v, a, b, d) => { for (let k = 0; k < 3; k++) { const g = guess(P, a, b, d, k), r = rd(3 + k * 2) | (rd(4 + k * 2) << 8); P[v * 3 + k] = g + ((r >> 1) ^ -(r & 1)); } for (let k = 0; k < 2; k++) N[v * 2 + k] = ((a < 0 ? 0 : (N[a * 2 + k] + N[b * 2 + k]) >> 1) + rd(9 + k)) & 63; for (let k = 0; k < 8; k++) A[v * 8 + k] = ((a < 0 ? 0 : A[a * 8 + k]) + rd(k < 3 ? 11 + k : k < 6 ? 14 : k < 7 ? 15 : 16)) & 255; }, (i, a, b, v) => { I[i * 3] = a; I[i * 3 + 1] = b; I[i * 3 + 2] = v; });
+    walk(t / 3, () => rd(0), () => rd(1) | (rd(2) << 8), (v, a, b, d) => { for (let k = 0; k < 3; k++) { const g = guess(P, a, b, d, k), r = rd(3 + k * 2) | (rd(4 + k * 2) << 8); P[v * 3 + k] = g + ((r >> 1) ^ -(r & 1)); } for (let k = 0; k < 2; k++) N[v * 2 + k] = ((a < 0 ? 0 : (N[a * 2 + k] + N[b * 2 + k]) >> 1) + rd(9 + k)) & 255; for (let k = 0; k < 8; k++) A[v * 8 + k] = ((a < 0 ? 0 : A[a * 8 + k]) + rd(k < 3 ? 11 + k : k < 6 ? 14 : k < 7 ? 15 : 16)) & 255; }, (i, a, b, v) => { I[i * 3] = a; I[i * 3 + 1] = b; I[i * 3 + 2] = v; });
     out[name] = { n, t, I, P, N, A }; }
   return out;
 }

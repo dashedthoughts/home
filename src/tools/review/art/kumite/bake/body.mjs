@@ -11,15 +11,15 @@ export function limb(A, B, s, arm) { const d = nrm(sub(B, A)); const f = [0, 0, 
 
 // ---------------------------------------------------------------- muscle. g: overall girth, m: how much muscle shows, fem: a woman's hips and ribs
 export function anatomy(sk, o) {
-  const { B, J } = sk, { g = 1, m = 1, fem = 0, seat = 1, trap = 1, chest = 1, fore = 1 } = o; const R = {}, a = g * fore;
+  const { B, J } = sk, { g = 1, m = 1, fem = 0, seat = 1, trap = 1, chest = 1, fore = 1, th = 1, calf = 1 } = o; const R = {}, a = g * fore;
   for (const [i, s] of S2.entries()) { const k = i ? 'L' : 'R';
     const T = limb(J['Q' + k], J['K' + k], s), C = limb(J['K' + k], J['A' + k], s), U = limb(J['S' + k], J['E' + k], s, 1), E = limb(J['E' + k], J['H' + k], s, 1); R['T' + k] = T; R['C' + k] = C; R['U' + k] = U; R['E' + k] = E;
     R['leg' + k] = uni([
-      cone(T(0, 0.6, 0), T(0.5, 0.2, 0.4), 7.6 * g, 6.1 * g), cone(T(0.5, 0.2, 0.4), T(1, 0, 0.3), 6.1 * g, 3.9 * g),
-      egg(T(0.42, 0.6, 3 * g), [4.6 * g, 17, 4 * g], T.d), egg(T(0.4, 3.2 * g, 0.6), [3.6 * g, 16, 4.6 * g], T.d), egg(T(0.76, -2.2 * g, 2.4 * g), [2.7 * g, 7, 2.6 * g], T.d), egg(T(0.78, 2 * g, 2.4 * g), [2.3 * g, 6.4, 2.4 * g], T.d), // quads
+      cone(T(0, 0.6, 0), T(0.42, 0.2, 0.4), 7.6 * g * th, 6.3 * g * th), cone(T(0.42, 0.2, 0.4), T(1, 0, 0.3), 6.3 * g * th, 3.8 * g),
+      egg(T(0.42, 0.6, 3 * g), [4.6 * g, 17, 4 * g], T.d), egg(T(0.4, 3.2 * g, 0.6), [3.6 * g, 16, 4.6 * g], T.d), ...(fem ? [] : [egg(T(0.76, -2.2 * g, 2.4 * g), [2.7 * g, 7, 2.6 * g], T.d), egg(T(0.78, 2 * g, 2.4 * g), [2.3 * g, 6.4, 2.4 * g], T.d)]), // quads
       egg(T(0.42, 0.4, -3.4 * g), [4.8 * g, 16, 3.8 * g], T.d), egg(T(0.16, -2.6 * g, -0.4), [4 * g, 10, 4.6 * g], T.d),
-      egg(C(-0.01, 0, 2.6 * g), [2.6 * g, 3.4, 2.2 * g], T.d), cone(C(0, 0, -0.6), C(0.1, 0, -0.6), 4.2 * g, 4 * g),
-      cone(C(0.05, 0, 0.6), C(0.93, 0, 0), 3.4 * g, 2.05 * g), egg(C(0.29, -1.9 * g, -2.4 * g), [3 * g, 9.6, 3.4 * g], T.d), egg(C(0.25, 2.2 * g, -2.2 * g), [2.8 * g, 8.8, 3.1 * g], T.d), egg(C(0.3, 0.7, 1.6 * g), [2.3 * g, 11, 2.2 * g], T.d), cone(C(0.5, 0, -2.1 * g), C(1, 0, -2.6), 1.7 * g, 1.1),
+      egg(C(-0.01, 0, (fem ? 1.9 : 2.6) * g), [2.6 * g, 4.4, 2.2 * g], T.d), cone(C(0, 0, -0.6), C(0.1, 0, -0.6), 4.2 * g, 4 * g),
+      cone(C(0.05, 0, 0.6), C(0.93, 0, 0), 3.4 * g, 2.05 * g), egg(C(0.27, -1.7 * g, -2.3 * g), [3 * g * calf, 11, 3.4 * g * calf], T.d), egg(C(0.24, 1.9 * g, -2.1 * g), [2.8 * g * calf, 10.4, 3.1 * g * calf], T.d), egg(C(0.3, 0.7, 1.6 * g), [2.3 * g, 11, 2.2 * g], T.d), cone(C(0.5, 0, -2.1 * g), C(1, 0, -2.6), 1.7 * g, 1.1),
       ball(C(0.97, -1.8, 0.2), 1.5), ball(C(0.99, 1.7, -0.2), 1.4)], 2.6);
     R['arm' + k] = uni([
       egg(U(0.1, 0.9 * g, 0), [4.6 * g, 8.4, 5 * g], U.d), egg(U(0.06, 0, 2.6 * g), [3 * g, 6.6, 2.8 * g], U.d), cone(U(0, -0.6, 0), U(1, 0, 0), 3.9 * g, 2.9 * g),
@@ -30,13 +30,13 @@ export function anatomy(sk, o) {
   const y = (u) => W[1] + (N[1] - W[1]) * u; // 0 at the waist joint, 1 at the base of the neck
   R.y = y; const wg = o.waist || 1;
   R.trunk = uni([
-    egg(c(0, y(0.42), -0.4), [w * 0.86, t * 0.33, w * 0.6]), egg(c(0, y(0.62), 0.6), [w * 0.8, t * 0.24, w * 0.56]), // ribs
+    egg(c(0, y(0.42), -0.4), [w * (fem ? 0.8 : 0.86), t * 0.33, w * (fem ? 0.58 : 0.6)]), egg(c(0, y(0.62), 0.6), [w * (fem ? 0.76 : 0.82), t * 0.24, w * 0.56]), // ribs
     ...S2.flatMap((s) => [egg(c(s * w * 0.42, y(0.62), w * (fem ? 0.36 : 0.36)), [w * 0.44, fem ? 6 : 6.4 * chest, fem ? 5 : 4.4 * chest], [s * 0.5, 0.6, 0]), fem ? egg(c(s * w * 0.4, y(0.52), w * 0.44), [5.7, 5.5, 5.2]) : null, // chest
       egg(c(s * w * 0.6, y(0.44), -w * 0.2), [w * 0.34, 13, w * 0.42], [s * 0.35, 1, 0]), // back
       cone(c(s * 3, N[1] + 2 + (trap - 1) * 7, -2), c(s * w * 0.8, N[1] - 5.4, -1), 3.4 * g * trap, 3.4 * g), // the slope of the neck into the shoulder
       cone(c(s * 1.6, N[1] - 5.5, w * 0.36), c(s * w * 0.9, N[1] - 4.6, 1.6), 1.3, 1.5), // collar bone
       egg(c(s * h * 0.78, P[1] - 4, -5.4 * seat), [7 * (fem ? 1.04 : 1), 8.4, 6.4 * seat]), egg(c(s * h * 0.92, P[1] - 1, 0.6), [7.2 * (fem ? 1.06 : 1), 9, 7])]),
-    egg(c(0, y(-0.06), 0), [w * (fem ? 0.6 : 0.72) * wg, t * 0.24, w * 0.44 * wg]), egg(c(0, P[1] + 1, 0), [h + 5.4, 9.4, 7.6 * wg]), egg(c(0, y(0.02), w * 0.24), [w * 0.34 * wg, t * 0.27, 4 * wg])], 5);
+    egg(c(0, y(-0.06), 0), [w * (fem ? 0.57 : 0.72) * wg, t * 0.24, w * 0.44 * wg]), egg(c(0, P[1] + 1, 0), [h + 5.4, 9.4, 7.6 * wg]), egg(c(0, y(0.02), w * 0.24), [w * 0.34 * wg, t * 0.27, 4 * wg])], 5);
   return R;
 }
 
@@ -95,7 +95,7 @@ export function hand(sk, side, kind, o = {}) {
 
 // ---------------------------------------------------------------- cloth. Folds are laid on by hand: ridges from a to b over a surface, sharp on one side
 export function folds(base, list) { // list: [points on or near the surface, radius, height]
-  const L = list.map(([P, r, h]) => { const C = P.length > 2 ? curve(P, 5) : P; const n = C.length - 1; return [sweep(C, C.map((_, i) => r * Math.pow(Math.sin(Math.PI * clamp(0.1 + (0.8 * i) / n, 0, 1)), 0.7))), r, h]; });
+  const L = list.map(([P, r, h]) => { const C = P.length > 2 ? curve(P, 5) : P; const n = C.length - 1; return [sweep(C, C.map((_, i) => r * Math.pow(Math.sin(Math.PI * clamp(0.1 + (0.8 * i) / n, 0, 1)), 0.7))), r, h * 0.55]; });
   return field((x, y, z) => { let d = base(x, y, z); if (d > 6) return d; let h = 0; for (const [f, r, a] of L) { if (Math.hypot(x - f.c[0], y - f.c[1], z - f.c[2]) - f.r > r * 1.6) continue; const e = f(x, y, z); if (e < r) { const u = 1 - clamp((e + r) / (2 * r), 0, 1); h += a * u * u * (3 - 2 * u); } } return d - h; }, base.c, base.r + 3);
 }
 // zigzag folds where a sleeve or trouser leg bends or stacks. at: limb frame, r(t): radius there
