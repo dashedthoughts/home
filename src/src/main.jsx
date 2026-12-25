@@ -5,6 +5,7 @@ import App, { warm } from './App.jsx';
 import { watchReleases } from './lib/chunks.js';
 import { getMood } from './lib/store.js';
 import { dwell } from './lib/dwell.js';
+import { keepForNextTime } from './lib/keep.js';
 import { SITE } from './data/content.js';
 
 document.documentElement.dataset.mood = getMood();
@@ -50,3 +51,4 @@ document.addEventListener('focusin', (e) => { off(); const to = linkOf(e); if (t
 // and the light pages once this one has settled, unless the visitor is saving data
 const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
 if (!navigator.connection?.saveData) window.addEventListener('load', () => setTimeout(() => idle(() => { warm('/p/'); warm('/arcade'); }), 3500));
+window.addEventListener('load', () => setTimeout(() => idle(keepForNextTime), 5000));

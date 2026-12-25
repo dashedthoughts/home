@@ -102,6 +102,11 @@ const STILL = (await build({ entryPoints: [join(here, 'src/game/still.js')], bun
 const html = tpl.split('/*__CSS__*/').join(await cssOf(CSS)).split('/*__CSS_AFTER_PLAY__*/').join(await cssOf(CSS_AFTER_PLAY)).split('"__AHEAD__"').join(JSON.stringify(ahead)).split('__STILL__').join(STILL).split('__ENTRY__').join('./assets/' + basename(entry)).split('<!--__PRELOAD__-->').join(preload).split('<!--__STATIC__-->').join(hero).split('<!--__BAR__-->').join(bar).split('"__COVERS__"').join(JSON.stringify(covers));
 writeFileSync(join(ROOT, 'index.html'), html);
 
+// sw.js: keeps what has been fetched for the next visit (src/sw.js says how)
+const pics = createHash('sha256'); for (const d of ['cases', 'media', 'photos']) if (existsSync(join(SITE, d))) for (const f of readdirSync(join(SITE, d), { recursive: true }).map(String).sort()) if (/\.(webp|avif|jpe?g|png|gif|svg)$/i.test(f)) pics.update(f).update(readFileSync(join(SITE, d, f)));
+const early = new Set([basename(entry), ...[...first].map((f) => basename(f)), ...['', 'p', 'arcade'].flatMap((k) => ahead[k])]);
+writeFileSync(join(ROOT, 'sw.js'), (await transform(readFileSync(join(here, 'src/sw.js'), 'utf8'), { target: 'es2020', legalComments: 'none', minifySyntax: true, define: { __SW_FILES__: JSON.stringify(readdirSync(OUT).sort()), __SW_FIRST__: JSON.stringify([...early]), __SW_PICS__: JSON.stringify(pics.digest('hex').slice(0, 8)) } })).code);
+
 // p/<slug>/: a tiny page per case file. Chat apps and LinkedIn never see what follows a '#', so this is the address
 // people share: it carries the file's own title and picture, then hands the visitor to the real page.
 const LIVE = 'https://dashedthoughts.github.io/home/';
