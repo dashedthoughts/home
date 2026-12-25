@@ -15,10 +15,10 @@ export const NCH = CH.length;
 const DROP = 5.5; // the shoulder joint sits this far under the base of the neck
 // Body measurements (local units; data.js `scale` takes them to world units).
 export const BODY = {
-  rin: { torso: 46, neck: 9.4, head: 13, sw: 13.8, hipw: 8.8, uarm: 28, farm: 26, thigh: 43.5, shin: 43, foot: 17, ankle: 8.2 },
-  ganji: { torso: 55, neck: 6.7, head: 12.4, sw: 26, hipw: 10, uarm: 31, farm: 29, thigh: 45, shin: 43, foot: 17, ankle: 9.2 },
-  suzu: { torso: 51, neck: 9.8, head: 13.6, sw: 15.4, hipw: 9, uarm: 30, farm: 28, thigh: 48, shin: 47, foot: 17, ankle: 9 },
-  sayo: { torso: 50, neck: 9.4, head: 13, sw: 14.8, hipw: 8.7, uarm: 28, farm: 27, thigh: 45, shin: 43, foot: 16, ankle: 8 },
+  rin: { torso: 48, neck: 5.2, head: 12, sw: 16.6, hipw: 9.4, uarm: 28, farm: 25.5, thigh: 44, shin: 44, foot: 16.5, ankle: 8.2 },
+  ganji: { torso: 55, neck: 4.6, head: 12.6, sw: 23, hipw: 11.4, uarm: 31, farm: 29, thigh: 46, shin: 44.5, foot: 18.5, ankle: 9.2 },
+  suzu: { torso: 51.5, neck: 6, head: 12, sw: 17, hipw: 9.8, uarm: 29.5, farm: 27, thigh: 47.5, shin: 48, foot: 17, ankle: 9 },
+  sayo: { torso: 49.5, neck: 5.6, head: 12, sw: 16.6, hipw: 9.5, uarm: 28.5, farm: 26.5, thigh: 45, shin: 45, foot: 16.5, ankle: 8.2 },
 };
 
 const norm = (v) => { const d = Math.hypot(v[0], v[1], v[2]) || 1e-6; return [v[0] / d, v[1] / d, v[2] / d]; };

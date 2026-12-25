@@ -1,50 +1,69 @@
-// NEON KUMITE · one figure, finished. Puts together the sculpted body (media/kumite/<id>.json), the pose, the loose cloth and hair, and the face, has them
-// painted (cel.js), and keeps the result as a stamp: the body, its reflection, after-images and flashes are all put down from that one drawing.
-import { paint, unpack, makeSoup, cel } from './cel.js';
+// NEON KUMITE · one figure, finished. Puts together the body (media/kumite/<id>.fig and its pictures), the pose, the loose cloth and hair and the expression, has them
+// lit (pbr.js), and keeps the result as a stamp: the body, its reflection, after-images and flashes are all put down from that one drawing.
+import { gpu, paint, openFig, loadPics, loadHair, makeLoose, warm, whenSharper, STAT, MORPHS } from './pbr.js';
 import { makeRig, poseRig } from './rig.js';
-import { makeCloth as mk, stepCloth as sc, DRESS } from './cloth.js';
-import { FACES, makeFace, drawFace } from './face.js';
-import { LOOKS, lookOf, COLOR } from './looks.js';
+import { makeCloth as mk, stepCloth as sc, fitCloth, dress } from './cloth.js';
+import { FACES } from './face.js';
+import { LOOKS, COLOR } from './looks.js';
+import { look4 } from './looks4.js';
 import * as flat from './flat.js';
-export { FACES };
+export { FACES, STAT };
 const HAND = ['open', 'fist', 'blade', 'claw', 'blade', 'grab'];
 export const sideColor = (id, alt) => (alt ? COLOR[id] : null);
 
-// ---------------------------------------------------------------- the packs
-const PACK = {}, WAIT = {}, FAIL = {}; let onReady = [];
+// ---------------------------------------------------------------- the files
+const PACK = {}, WAIT = {}, FAIL = {}; let onReady = []; const tell = (id) => onReady.forEach((f) => f(id)); whenSharper(tell); // the large pictures arrived: whoever stands still is drawn again
 export const ready = (id) => !!PACK[id];
 export function whenReady(f) { onReady.push(f); return () => { onReady = onReady.filter((q) => q !== f); }; }
-export function load(id) { if (!LOOKS[id] || !LOOKS[id].mats) return Promise.resolve(null); return WAIT[id] || (WAIT[id] = fetch(`media/kumite/${id}.json?v=3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((J) => { const D = unpack(J); D.H = J.H; D.body = Object.keys(D.at).filter((k) => !k.startsWith('h:')); PACK[id] = D; onReady.forEach((f) => f(id)); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); onReady.forEach((f) => f(id)); return null; })); }
+const fig = (id) => fetch(`media/kumite/${id}.fig?v=4`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(openFig);
+export function load(id) {
+  if (!LOOKS[id] || !gpu()) return Promise.resolve(null); if (WAIT[id]) return WAIT[id];
+  return (WAIT[id] = Promise.all([fig(id), loadPics(id), loadHair(), warm()]).then(([D]) => { PACK[id] = D; FAIL[id] = 0; try { first(id); } catch (e) { /* only a rehearsal */ } tell(id); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); tell(id); return null; }));
+}
+export const painted = (id) => !!(PACK[id] && gpu());
+const ASK = {}; export const coming = (id) => { if (!LOOKS[id] || PACK[id] || FAIL[id] || !gpu()) return false; if (!ASK[id]) ASK[id] = performance.now(); return performance.now() - ASK[id] < 5000; }; // on a very slow line the plain figure stands in until then
 
 // ---------------------------------------------------------------- cloth keeps its own rig so it can be stepped without drawing
-export function makeCloth(id) { return { id, k: mk(id), rig: makeRig(id), old: flat.makeCloth(id) }; }
-export function stepCloth(K, J, fx, fy, face, s, wind = 0) { if (!PACK[K.id] || !cel()) flat.stepCloth(K.old, J, fx, fy, face, s, wind); if (!LOOKS[K.id]) return; poseRig(K.rig, J); sc(K.k, K.rig, J, fx, fy, face, s, wind); }
-export const clothLocal = (K, fx, fy, face, s) => (PACK[K.id] && cel() ? K.k : flat.clothLocal(K.old, fx, fy, face, s));
+export function makeCloth(id) { const K = { id, k: mk(id), rig: makeRig(id), old: flat.makeCloth(id) }; if (PACK[id]) fitCloth(K.k, PACK[id]); return K; }
+export function stepCloth(K, J, fx, fy, face, s, wind = 0) { const D = painted(K.id) && PACK[K.id]; if (!D) flat.stepCloth(K.old, J, fx, fy, face, s, wind); if (!LOOKS[K.id]) return; if (D && K.k.fit !== D) fitCloth(K.k, D); poseRig(K.rig, J); sc(K.k, K.rig, J, fx, fy, face, s, wind); }
+export const clothLocal = (K, fx, fy, face, s) => (painted(K.id) ? K.k : flat.clothLocal(K.old, fx, fy, face, s));
 
-const soup = makeSoup(6000, 32000);
-// J: solved skeleton · k: pixels a unit · opt: { hands, face, look, cloth, alt, rim, rimDir, key, amb, line, mirror }
-function figure(J, k, w, h, ox, oy, rig, face, opt) {
-  const id = J.id, D = PACK[id], L = lookOf(id, opt.alt), hands = opt.hands || [1, 1]; poseRig(rig, J, [hands[1], hands[0]]); soup.clear(); if (opt.cloth && DRESS[id]) DRESS[id](soup, opt.cloth, rig, J);
-  const f3 = rig.R[4]; const look = opt.look == null ? Math.max(-1, Math.min(1, (0.95 - f3[2]) * 0.0 + (f3[8] > -0.2 ? (0.9 - Math.abs(f3[2])) * 0.9 : 0))) : opt.look; drawFace(face, opt.face || FACES.idle, L.face, look, [L.mats[0].c, L.mats[0].s]);
-  const H = D.H, key = opt.key || [0.48, 0.88]; const parts = [...D.body, 'h:' + HAND[hands[0]] + 'L', 'h:' + HAND[hands[1]] + 'R'];
-  return paint({ w, h, k, ox, oy, data: D, id, bones: rig.m, parts, soup, look: L, face, head: [H[0], H[1], H[3], H[2] + H[3] * 0.35], key: key.length > 2 ? key : [key[0], key[1], 0.55], rimDir: opt.rimDir, rim: opt.rim, rimK: opt.rimK, amb: opt.amb, lit: opt.lit, bounce: opt.bounce, tone: opt.tone, line: opt.line || Math.max(0.62, 1.7 / k), hair: 0.12, mid: [J.P[0], J.P[1] + 8, 0] });
+// ---------------------------------------------------------------- the face: from what the drawing calls for (FACES) to the eight movements a head can make
+const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+function mimic(o, F, lid) { const e = F.eye * lid, br = F.brow || 0, cu = F.curve || 0, m = F.mouth || 0; o[0] = c01((0.94 - e) / 0.94); o[1] = c01((e - 1) / 0.15) * 0.7; o[2] = c01((br - 0.18) / 0.77) * 0.85; o[3] = c01(-br / 0.9) * 0.8; o[4] = c01(cu) * 0.72; o[5] = c01(F.teeth === 2 ? m * 0.35 : m * 1.05); o[6] = F.teeth === 2 ? 0.75 : F.teeth === 1 ? c01(br) * 0.45 : 0; o[7] = c01(-cu) * 0.8; return o; }
+const goal = new Float32Array(8);
+export function makeMimic() { return { w: new Float32Array(MORPHS.length), t: 0, next: 0, id: '' }; }
+function act(M, id, F, still) { // eased from drawing to drawing, and a blink of its own every few seconds
+  const now = performance.now(); if (still || M.id !== id || now - M.t > 400) { mimic(M.w, F, 1); M.id = id; M.t = now; if (!M.next || still) M.next = now + 1500 + Math.random() * 2500; return M.w; }
+  let lid = 1; if (now > M.next) { const q = (now - M.next) / 150; if (q >= 1) M.next = now + (Math.random() < 0.15 ? 180 : 2200 + Math.random() * 3600); else lid = Math.abs(q * 2 - 0.8) < 0.5 ? 0.02 : 0.5; }
+  mimic(goal, F, F.eye > 0.55 ? lid : 1); const k = 1 - Math.exp(-(now - M.t) / 42), kl = 1 - Math.exp(-(now - M.t) / 16); M.t = now; for (let i = 0; i < 8; i++) M.w[i] += (goal[i] - M.w[i]) * (i === 0 ? kl : k); return M.w;
 }
-export const painted = (id) => !!(PACK[id] && cel());
-const ASK = {}; export const coming = (id) => { if (!LOOKS[id] || PACK[id] || FAIL[id] || !cel()) return false; if (!ASK[id]) ASK[id] = performance.now(); return performance.now() - ASK[id] < 5000; }; // on a very slow line the plain figure stands in until then
- // the drawing is on its way: wait for it rather than show another
+// the eyes go to the opponent, or to whoever is watching when the face is turned to the front
+const gz = [0, 0]; function gaze(R, look) { const cl = (v, a) => (v < -a ? -a : v > a ? a : v); if (look != null) { gz[0] = cl(look, 1) * 0.42; gz[1] = 0; return gz; } let q = (R[8] - 0.5) / 0.35; q = q < 0 ? 0 : q > 1 ? 1 : q * q * (3 - 2 * q); const x = 1 - q, y = 0.12 * q, z = 0.1 + 0.9 * q; const lx = R[0] * x + R[3] * y + R[6] * z, ly = R[1] * x + R[4] * y + R[7] * z, lz = R[2] * x + R[5] * y + R[8] * z; gz[0] = cl(Math.atan2(lx, Math.max(lz, 0.05)), 0.4); gz[1] = cl(Math.asin(cl(ly / (Math.hypot(lx, ly, lz) || 1), 1)), 0.2); return gz; }
+
+// ---------------------------------------------------------------- one drawing
+const loose = makeLoose(), box = new Float32Array(4), hd = [1, 1], names = ['fist', 'fist'], O = {}; const REACH = { H: 30, N: 24, P: 24, W: 24, HL: 22, HR: 22, BL: 18, BR: 18 }, JN = ['P', 'W', 'N', 'H', 'SR', 'ER', 'HR', 'SL', 'EL', 'HL', 'KL', 'AL', 'BL', 'KR', 'AR', 'BR'];
+const grow = (x, y, z, r) => { let sx = x, sy = y - z * 0.17; sy += (sy - 96) * z * 0.0021; sx += sx * z * 0.0021; r *= 1 + Math.max(0, z) * 0.0021; if (sx - r < box[0]) box[0] = sx - r; if (sy - r < box[1]) box[1] = sy - r; if (sx + r > box[2]) box[2] = sx + r; if (sy + r > box[3]) box[3] = sy + r; };
+// J: solved skeleton · k: pixels a unit · opt: { hands, face, look, cloth, alt, rim, rimDir, key, amb, lit, bounce, tone, detail (0 = plain and quick), edge (a fine dark edge, 0..1) }
+function figure(J, k, w, h, ox, oy, rig, W, owner, opt) {
+  const id = J.id, D = PACK[id], L = look4(id, opt.alt), hands = opt.hands || hd; poseRig(rig, J, [hands[1], hands[0]]); loose.clear(); box[0] = box[1] = 1e4; box[2] = box[3] = -1e4; for (const n of JN) { const q = J[n]; grow(q[0], q[1], q[2], REACH[n] || 16); }
+  const K = opt.cloth && opt.cloth.S ? opt.cloth : null; if (K && K.S.length) { dress(loose, K, rig, J, D, L.colors); for (const s of K.S) if (s.on && !s.off) for (let i = 0; i < s.n * 3; i += 3) grow(s.L[i], s.L[i + 1], s.L[i + 2], 9); }
+  names[0] = HAND[hands[0]]; names[1] = HAND[hands[1]]; O.D = D; O.w = w; O.h = h; O.k = k; O.ox = ox; O.oy = oy; O.bones = rig.m; O.hands = names; O.loose = loose; O.look = L; O.face = W; O.owner = owner; O.gaze = gaze(rig.R[4], opt.look); O.key = opt.key || KEY; O.rim = opt.rim; O.rim2 = opt.rimB; O.rimDir = opt.rimDir; O.rimK = opt.rimK; O.amb = opt.amb; O.lit = opt.lit; O.bounce = opt.bounce; O.edge = opt.edge; O.low = opt.detail === 0; O.box = box; return paint(O);
+}
+const KEY = [0.48, 0.88]; function first(id) { const s = document.createElement('canvas'); void s; const J = REST0(id); if (J) figure(J, 0.3, 90, 90, 40, 80, makeRig(id), new Float32Array(8), 'still', {}); } let REST0 = () => null; export const rehearse = (f) => { REST0 = f; };
 // draws with whatever transform the canvas has now (menus, end pictures)
 export function drawFigure(g, J, opt) { if (coming(J.id)) { load(J.id); return; } if (!painted(J.id)) { flat.drawFigure(g, J, opt); return; } const t = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawStill(g, J, t.a, g.canvas.width, g.canvas.height, t.e, t.f, opt); g.restore(); }
 
 export function makeStamp() {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); const t = document.createElement('canvas'), tg = t.getContext('2d'); let rig = null; const near = [makeFace(256), null]; const old = flat.makeStamp();
+  const c = document.createElement('canvas'), g = c.getContext('2d'); const t = document.createElement('canvas'), tg = t.getContext('2d'); let rig = null; const M = makeMimic(), old = flat.makeStamp();
   const S = { c, w: 0, h: 0, ox: 0, oy: 0, k: 1 };
   S.render = (J, k, opt) => { // k: canvas pixels per unit. The figure is drawn facing right; the caller mirrors the stamp
     if (!painted(J.id)) { load(J.id); if (coming(J.id)) { S.w = S.h = 0; return null; } const r = old.render(J, k, opt); for (const n of ['w', 'h', 'ox', 'oy', 'k', 'c']) S[n] = old[n]; return r; }
     S.c = c; const x0 = -150, x1 = 175, y0 = -40, y1 = 262, w = Math.ceil((x1 - x0) * k), h = Math.ceil((y1 - y0) * k); if (c.width < w || c.height < h) { c.width = w; c.height = h; } else g.clearRect(0, 0, c.width, c.height); S.w = w; S.h = h; S.k = k; S.ox = -x0 * k; S.oy = y1 * k; if (!rig || rig.id !== J.id) rig = makeRig(J.id);
-    const p = figure(J, k, w, h, S.ox, S.oy, rig, k > 5 ? near[1] || (near[1] = makeFace(512)) : near[0], opt); if (p) g.drawImage(p, 0, 0, w, h, 0, 0, w, h); return p; };
+    const p = figure(J, k, w, h, S.ox, S.oy, rig, act(M, J.id, opt.face || FACES.idle, false), S, opt); if (p) g.drawImage(p, 0, 0, w, h, 0, 0, w, h); return p; };
   S.tint = (col) => { const s = S.c; if (t.width !== s.width || t.height !== s.height) { t.width = s.width; t.height = s.height; } tg.globalCompositeOperation = 'copy'; tg.drawImage(s, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = col; tg.fillRect(0, 0, t.width, t.height); return t; };
   S.put = (ctx, sx, sy, s, fc, img = S.c, flipY = 1) => { if (!S.w) return; ctx.save(); ctx.translate(sx, sy); ctx.scale((fc * s) / S.k, (flipY * s) / S.k); ctx.drawImage(img, 0, 0, S.w, S.h, -S.ox, -S.oy, S.w, S.h); ctx.restore(); };
   return S;
 }
 // a still for cards and end pictures: draws the figure into g so that root (0,0) lies at (ox, oy), k pixels a unit
-const bigFace = {}; export function drawStill(g, J, k, w, h, ox, oy, opt) { if (!painted(J.id)) return false; const f = bigFace[J.id] || (bigFace[J.id] = makeFace(512)); const p = figure(J, k, w, h, ox, oy, makeRig(J.id), f, opt); if (p) g.drawImage(p, 0, 0, w, h, 0, 0, w, h); return !!p; }
+const stillM = makeMimic(); export function drawStill(g, J, k, w, h, ox, oy, opt = {}) { if (!painted(J.id)) return false; const p = figure(J, k, w, h, ox, oy, makeRig(J.id), act(stillM, J.id, opt.face || FACES.idle, true), 'still', opt); if (p) g.drawImage(p, 0, 0, w, h, 0, 0, w, h); return !!p; }
