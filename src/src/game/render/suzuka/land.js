@@ -1,6 +1,6 @@
 // The ground a circuit lies on: grass and gravel to the wall, banks, the hill it is all cut into, and the trees.
 import * as THREE from 'three';
-import { main, paths, sample } from '../../track/circuit.js';
+import { main, paths, sample, SCENE } from '../../track/circuit.js';
 import { U, COMMON, MASTS } from '../lib.js';
 import { Batch } from '../batch.js';
 import { beside } from './slip.js';
@@ -24,8 +24,8 @@ export function makeLand() {
   /** what the country does by itself: up to the mountains in the west, down to the sea in the east */
   const wild = (x, z) => { const e = x * 0.92 + z * 0.38; return 46 * smooth(700, -900, e) + 70 * smooth(-1500, -2700, e) - 5 * smooth(500, 900, e) + (Math.sin(x * 0.011 + 2) * Math.cos(z * 0.013) * 5 + Math.sin(x * 0.027 + z * 0.021) * 2.4) * smooth(760, 250, e); };
   const at = (x, z) => {
-    let sw = 0, sy = 0, dm = 1e9, low = 1e9;
-    for (const p of near(x, z, true)) { const dx = x - p[0], dz = z - p[1], d2 = dx * dx + dz * dz + 30, w = 1 / (d2 * d2); sw += w; sy += w * p[2]; const d = Math.sqrt(d2) - (dx * p[5] + dz * p[6] > 0 ? p[4] : p[3]); if (d < dm) dm = d; if (d < 7 && p[2] < low) low = p[2]; }
+    let sw = 0, sy = 0, dm = 1e9, low = 1e9; const cross = Math.hypot(x - SCENE.cross.x, z - SCENE.cross.z) < 60; // where one road goes over the other the hill keeps a whole square of itself off the lower one, or its slope lies across the asphalt
+    for (const p of near(x, z, true)) { const dx = x - p[0], dz = z - p[1], d2 = dx * dx + dz * dz + 30, w = 1 / (d2 * d2); sw += w; sy += w * p[2]; const d = Math.sqrt(d2) - (dx * p[5] + dz * p[6] > 0 ? p[4] : p[3]); if (d < dm) dm = d; if (d < (cross ? 19 : 7) && p[2] < low) low = p[2]; }
     const t = smooth(40, 420, dm), y = (sy / sw - 0.8) * (1 - t) + wild(x, z) * t + Math.sin(x * 0.05) * Math.cos(z * 0.043) * 1.6 * smooth(8, 60, dm);
     let lid = -1e9; for (const p of lids) if (Math.hypot(x - p[0], z - p[1]) < p[3] && p[2] > lid) lid = p[2];
     if (lid > -1e8 && dm > 1) return Math.max(lid, y);

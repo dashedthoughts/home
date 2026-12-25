@@ -11,7 +11,7 @@ import { placeOf } from './place.js';
 import { backing, mixc, quiet } from './cards.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
-import { DRAWN, drawn, drawPortrait } from './portraits/index.js';
+import { DRAWN, drawn, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
@@ -21,7 +21,6 @@ import GameBar from '../../components/GameBar.jsx';
 import TurnHint from '../../components/TurnHint.jsx';
 import { useAwake } from '../../lib/awake.js';
 import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
-import { big } from '../big.js';
 
 const LS = 'nc2:kumite:';
 function load(k, d) { try { const v = localStorage.getItem(LS + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch (e) { return d; } }
@@ -47,6 +46,9 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
     const shade = () => { if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); } };
+    if (crop === 'full' && stands(id)) { // the sheet is 1000 by 1320
+      const s = Math.min(W / 1000, H / 1320); if (!bare) backing(g, W, H, col, flip ? -1 : 1); g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate((W - 1000 * s) / 2, (H - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); g.restore(); shade(); return;
+    }
     if (crop !== 'full' && drawn(id)) {
       const v = DRAWN[id].view, h = crop === 'face' ? v.h : Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (crop === 'face' ? 0 : bare ? 130 : 30), s = H / h, cx = v.x + (crop === 'face' ? 0 : ratio < 0.7 ? 36 : -24); if (!bare) backing(g, W, H, col, flip ? -1 : 1);
       g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate(W / 2 - cx * s, -y0 * s); g.scale(s, s); drawPortrait(g, id, alt); g.restore(); shade(); return;
@@ -194,6 +196,7 @@ function EndingArt({ id }) {
     if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, W, H); return; }
     try {
       const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); { const q = g.createLinearGradient(0, H * 0.5, 0, H); q.addColorStop(0, 'rgba(10,7,16,0)'); q.addColorStop(1, 'rgba(10,7,16,0.5)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+      if (stands(id)) { const k = (H * 0.8) / 1180; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
       const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, key: st.key, rimDir: st.light && st.light.rimDir, amb: st.amb, lit: st.lit, bounce: st.bounce, tone: st.tone, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
       drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color));
@@ -226,13 +229,13 @@ function Settings({ settings, setSettings, keys, setKeys, onClose, input, touch 
     <div className="nk-panel nk-settings" role="dialog" aria-label="Settings">
       <header className="nk-panel__head"><b>SETTINGS</b></header>
       <div className="nk-set">
-        <label>CPU level<span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" autoFocus={l === settings.level} className={settings.level === l ? 'is-on' : ''} onClick={() => set({ level: l })}>{LEVELS[l].name}</button>)}</span></label>
-        <label>Music<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={music === v ? 'is-on' : ''} onClick={() => hear({ music: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
-        <label>Sound<span className="nk-seg">{[0, 0.4, 0.8, 1].map((v) => <button key={v} type="button" className={sfx === v ? 'is-on' : ''} onClick={() => hear({ sfx: v })}>{v === 0 ? 'OFF' : Math.round(v * 100) + '%'}</button>)}</span></label>
-        <label>Effects<span className="nk-seg">{['full', 'lite'].map((v) => <button key={v} type="button" className={settings.fx === v ? 'is-on' : ''} onClick={() => set({ fx: v })}>{v.toUpperCase()}</button>)}</span></label>
-        <label>Shake and flashes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.shake === v ? 'is-on' : ''} onClick={() => set({ shake: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
-        {!touch && <label>Move card in fights<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.card !== false === v ? 'is-on' : ''} onClick={() => set({ card: v })}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></label>}
-        <label>Touch controls<span className="nk-seg">{['auto', 'on', 'off'].map((v) => <button key={v} type="button" className={settings.touch === v ? 'is-on' : ''} onClick={() => set({ touch: v })}>{v.toUpperCase()}</button>)}</span></label>
+        <div className="nk-setrow" role="group" aria-label="CPU level">CPU level<span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" autoFocus={l === settings.level} className={settings.level === l ? 'is-on' : ''} onClick={() => set({ level: l })}>{LEVELS[l].name}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Music">Music<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={music === v ? 'is-on' : ''} onClick={() => hear({ music: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Sound">Sound<span className="nk-seg">{[0, 0.4, 0.8, 1].map((v) => <button key={v} type="button" className={sfx === v ? 'is-on' : ''} onClick={() => hear({ sfx: v })}>{v === 0 ? 'OFF' : Math.round(v * 100) + '%'}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Effects">Effects<span className="nk-seg">{['full', 'lite'].map((v) => <button key={v} type="button" className={settings.fx === v ? 'is-on' : ''} onClick={() => set({ fx: v })}>{v.toUpperCase()}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Shake and flashes">Shake and flashes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.shake === v ? 'is-on' : ''} onClick={() => set({ shake: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
+        {!touch && <div className="nk-setrow" role="group" aria-label="Move card in fights">Move card in fights<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.card !== false === v ? 'is-on' : ''} onClick={() => set({ card: v })}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></div>}
+        <div className="nk-setrow" role="group" aria-label="Touch controls">Touch controls<span className="nk-seg">{['auto', 'on', 'off'].map((v) => <button key={v} type="button" className={settings.touch === v ? 'is-on' : ''} onClick={() => set({ touch: v })}>{v.toUpperCase()}</button>)}</span></div>
       </div>
       {!touch && <div className="nk-keys">
         {[0, 1].map((p) => (
@@ -655,10 +658,10 @@ export default function NeonKumite({ onExit }) {
         <div className="nk-panel nk-train is-top" data-menu role="dialog" aria-label="Training options">
           <header className="nk-panel__head"><b>TRAINING</b></header>
           <div className="nk-set">
-            <label>Dummy<span className="nk-seg">{[['stand', 'STAND'], ['crouch', 'CROUCH'], ['jump', 'JUMP'], ['block', 'BLOCK AFTER 1ST HIT'], ['cpu', 'CPU']].map(([v, l]) => <button key={v} type="button" className={trainOpt.dummy === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, dummy: v }; setTrainOpt(o); Object.assign(E.training, o); }}>{l}</button>)}</span></label>
-            <label>Hitboxes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.boxes === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, boxes: v }; setTrainOpt(o); E.training.boxes = v; E.R.hitboxes = v; }}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></label>
-            <label>Meter refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.meter === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, meter: v }; setTrainOpt(o); E.training.meter = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
-            <label>Health refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.refill === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, refill: v }; setTrainOpt(o); E.training.refill = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
+            <div className="nk-setrow" role="group" aria-label="Dummy">Dummy<span className="nk-seg">{[['stand', 'STAND'], ['crouch', 'CROUCH'], ['jump', 'JUMP'], ['block', 'BLOCK AFTER 1ST HIT'], ['cpu', 'CPU']].map(([v, l]) => <button key={v} type="button" className={trainOpt.dummy === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, dummy: v }; setTrainOpt(o); Object.assign(E.training, o); }}>{l}</button>)}</span></div>
+            <div className="nk-setrow" role="group" aria-label="Hitboxes">Hitboxes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.boxes === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, boxes: v }; setTrainOpt(o); E.training.boxes = v; E.R.hitboxes = v; }}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></div>
+            <div className="nk-setrow" role="group" aria-label="Meter refill">Meter refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.meter === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, meter: v }; setTrainOpt(o); E.training.meter = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
+            <div className="nk-setrow" role="group" aria-label="Health refill">Health refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.refill === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, refill: v }; setTrainOpt(o); E.training.refill = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
           </div>
           <div className="nk-row"><button type="button" className="nk-btn nk-btn--ghost" onClick={() => E.resetPositions()}>Reset positions</button><button type="button" className="nk-btn" autoFocus data-back onClick={() => setOverlay(null)}>Done</button></div>
         </div>
