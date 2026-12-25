@@ -50,24 +50,8 @@ export function Halftone({ cols = 34, rows = 18, color = 'currentColor', corner 
   );
 }
 
-// Cross-hatching inside a loose blob, for a printed shadow.
-export function Hatch({ seed = 'x', className = '' }) {
-  const r = seeded(seed);
-  const lines = [];
-  for (let i = -40; i < 140; i += 3.2) lines.push(<line key={`a${i}`} x1={i} y1={0} x2={i - 40} y2={60} />);
-  for (let i = -40; i < 140; i += 5.5) lines.push(<line key={`b${i}`} x1={i} y1={0} x2={i + 30} y2={60} />);
-  const pts = Array.from({ length: 9 }, (_, k) => {
-    const a = (k / 9) * Math.PI * 2;
-    return `${50 + Math.cos(a) * (36 + r() * 12)},${30 + Math.sin(a) * (20 + r() * 8)}`;
-  }).join(' ');
-  const id = `hc-${seed}`;
-  return (
-    <svg className={`hatch ${className}`} viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
-      <clipPath id={id}><polygon points={pts} /></clipPath>
-      <g clipPath={`url(#${id})`} className="boil">{lines}</g>
-    </svg>
-  );
-}
+// The case file's own sheet, its frame drawn three times over by a hand that is never quite still.
+export function Sheet() { return <span className="cf__sheet" aria-hidden="true">{[0, 1, 2].map((k) => <i className="boil" key={k} />)}</span>; }
 
 // Torn paper strip.
 export function Strip({ tone = 'signal', className = '', style }) {
@@ -88,43 +72,19 @@ export function SFX({ word }) {
   );
 }
 
-// Marker annotation with a hand-drawn arrow.
-export function Note({ children }) {
-  return (
-    <span className="note" aria-hidden="true">
-      <svg className="note__arrow boil" viewBox="0 0 80 50">
-        <path d="M74 6 C 52 4, 28 14, 14 38" />
-        <path d="M6 30 L 14 40 L 25 34" />
-      </svg>
-      <em>{children}</em>
-    </span>
-  );
-}
-
 // Marker scribble ring around an element.
 export function Scribble({ children }) {
   return (
     <span className="scribble">
       {children}
-      <svg className="scribble__ring boil" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M8 34 C 0 4, 60 0, 120 3 S 196 18, 190 34 S 120 58, 70 55 S 0 46, 4 20 S 70 -4, 150 2" />
-      </svg>
+      <span aria-hidden="true">
+        {[0, 1, 2].map((k) => (
+          <svg className="scribble__ring boil" viewBox="0 0 200 60" preserveAspectRatio="none" key={k}>
+            <path d="M8 34 C 0 4, 60 0, 120 3 S 196 18, 190 34 S 120 58, 70 55 S 0 46, 4 20 S 70 -4, 150 2" />
+          </svg>
+        ))}
+      </span>
     </span>
-  );
-}
-
-// Radial action lines (subtle, in the background).
-export function ActionLines() {
-  const lines = [];
-  for (let i = 0; i < 56; i++) {
-    const a = (i / 56) * Math.PI * 2 + (i % 3) * 0.02;
-    const r0 = 34 + ((i * 7) % 12);
-    lines.push(<line key={i} x1={50 + Math.cos(a) * r0} y1={50 + Math.sin(a) * r0 * 0.6} x2={50 + Math.cos(a) * 80} y2={50 + Math.sin(a) * 48} strokeWidth={0.2 + ((i * 13) % 5) * 0.1} />);
-  }
-  return (
-    <svg className="action-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {lines}
-    </svg>
   );
 }
 

@@ -1,6 +1,7 @@
 import { lazy, useEffect, useMemo } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { gameById } from '../games/registry.js';
+import { painted } from '../lib/chunks.js';
 import GameFrame from '../components/GameFrame.jsx';
 
 // Full-screen host for one arcade game. The game owns everything inside .gamehost__stage; what all games share is in GameFrame.
@@ -8,7 +9,7 @@ export default function GameHost() {
   const { id } = useParams();
   const nav = useNavigate();
   const g = gameById(id);
-  const Game = useMemo(() => (g && g.load ? lazy(g.load) : null), [g]);
+  const Game = useMemo(() => (g && g.load ? lazy(window.__game0 === id ? g.load : () => painted().then(g.load)) : null), [g, id]);
   useEffect(() => {
     document.documentElement.classList.add('is-gaming');
     const t = document.title;

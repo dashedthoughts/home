@@ -11,6 +11,7 @@ import { buildLinks } from './links.js';
 import { drain } from './grow.js';
 import { bundle, lookAll } from './bundle.js';
 import { dockOf, matsOf, texturesOf } from './dock.js';
+import { patiently, waited } from './shop.js';
 
 const col = (h) => new THREE.Color(h), RED = col('#ff1420'), WARM = col('#fff0d8');
 
@@ -71,15 +72,17 @@ export function createPlace(id, lite, quality = 'high') {
   const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
   let what = '', road = false; const step = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; if (r.done) drain(); return (P.made = r.done); } finally { only(null); } });
+  const rest = () => { waited(); made = patiently(step); P.idle = waited(); return made; }; // a step for whoever comes back later
   function* gpu(renderer, camera, stage) {
     const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;
     for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
   }
   Object.assign(P, {
+    /** the last slice ended early: what comes next is still being made next door (shop.js) */ idle: false,
     /** all of it, now */
     now() { P.one = true; while (!made) made = step(); return P; },
     /** as much of it as fits in so many milliseconds. True when all of it stands, or with half: as much of it as the garage looks out on */
-    some(ms, half = false) { const enough = () => made || (half && P.half), t0 = performance.now(); while (!enough() && performance.now() - t0 < ms) made = step(); return enough(); },
+    some(ms, half = false) { const enough = () => made || (half && P.half), t0 = performance.now(); P.idle = false; while (!enough() && !P.idle && performance.now() - t0 < ms) rest(); return enough(); },
     /** the second part of a town comes into view, or stays out of it. The first time for good (keep) the tiles it replaces are thrown away */
     whole(on, keep) {
       if (P.kept || (on === P.rest.visible && !(on && keep))) return; if (on) P.now(); P.rest.visible = on; P.old.visible = !on; if (!on || !keep) return;
@@ -96,7 +99,7 @@ export function createPlace(id, lite, quality = 'high') {
         const t0 = performance.now(), b0 = dock.sent; let t = t0;
         while (phase < 4 && performance.now() - t0 < budget && dock.sent - b0 < bytes) {
           const k = phase;
-          if (phase === 0) { if (made || (half && P.half) || (made = step()) || (half && P.half)) { extra ??= more ? more(P) : null; const r = extra?.next(); what = 'extras'; if (!r || r.done) phase = 1; } }
+          if (phase === 0) { if (made || (half && P.half) || rest() || (half && P.half)) { extra ??= more ? more(P) : null; const r = extra?.next(); what = 'extras'; if (!r || r.done) phase = 1; } else if (P.idle) break; }
           else if (phase === 1) { list ||= gpu(renderer, camera, stage); const r = list.next(); what = r.value || ''; if (r.done) { phase = 2; renderer.compileAsync(P.root, camera, stage).then(() => { ready = true; }, () => { ready = true; }); } }
           else if (phase === 2) { if (!ready) break; phase = 3; list = []; P.root.traverse((o) => { if (o.isMesh || o.isPoints) list.push(o); }); P.root.updateMatrixWorld(); }
           else if (!now && i >= list.length) phase = 4;

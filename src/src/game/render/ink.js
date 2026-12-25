@@ -36,13 +36,13 @@ async function fetchSheet(url) {
   const im = new Image(); im.decoding = 'async'; im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return c;
 }
 
-/** enter(mesh): called once, when the sheet is there. Until then the old effects do all of it */
-export function createInk({ enter = () => {}, load = () => fetchSheet('./media/redline/ink.webp') } = {}) {
+/** wait: the sheet is not fetched before fetch() asks for it. enter(mesh): called once, when the sheet is there. Until then the old effects do all of it */
+export function createInk({ enter = () => {}, load = () => fetchSheet('./media/redline/ink.webp'), wait = false } = {}) {
   const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1), at = {}, A = {}; geo.index = q.index; geo.setAttribute('position', q.attributes.position); geo.setAttribute('uv', q.attributes.uv);
   for (const k of ['aP', 'aX', 'aY', 'aZ', 'aT', 'aF', 'aS']) { A[k] = new Float32Array(MOST * 4); at[k] = new THREE.InstancedBufferAttribute(A[k], 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at[k]); } const { aP, aX, aY, aZ, aT, aF, aS } = A, LIST = Object.values(at);
   const sheet = { value: null }, mesh = new THREE.Mesh(geo, material(sheet)); mesh.frustumCulled = false; mesh.renderOrder = 7.5; mesh.visible = false; mesh.name = 'ink'; geo.instanceCount = 0;
   let ready = false, gone = false, on = false, few = false, still = false, n = 0, clock = 0;
-  load().then((im) => { if (gone || !im) return; const t = new THREE.CanvasTexture(im); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; sheet.value = t; ready = true; enter(mesh); }).catch(() => {}); // no sheet, no drawings: the smoke, sparks and flames of old
+  let asked = false; const fetch = () => { if (asked) return; asked = true; load().then((im) => { if (gone || !im) return; const t = new THREE.CanvasTexture(im); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; sheet.value = t; ready = true; enter(mesh); }).catch(() => {}); }; if (!wait) fetch(); // no sheet, no drawings: the smoke, sparks and flames of old
 
   // ---- what there is of everything. All of it is kept beside the car: x, y, z = metres from it, along the world
   // the tyres. x, y, z: where it meets the road. ox, oz: out of the car on its side. on: how much smoke comes off it, 0 to 1. size: how big a plume is drawn. all: metres it has gone. ride: drawings since the start. nodes: places on its way, laid in the world and left there:
@@ -98,7 +98,7 @@ export function createInk({ enter = () => {}, load = () => fetchSheet('./media/r
   /** lying on the road. x axis along (dx, dz) */
   const flatOn = (b, i, x, y, z, dx, dz, w, h, flip, fill, shade, a, dim) => put(b, i, x, y + 0.02, z, dx * w, (dx * me.gx + dz * me.gz) * w, dz * w, -dz * h * flip, (-dz * me.gx + dx * me.gz) * h * flip, dx * h * flip, fill, shade, a, 1, dim, 0.12);
   return {
-    mesh, clear, get on() { return on; }, get ready() { return ready; }, get small() { return few; }, /** what the test looks at */ peek: { wheels, streaks, accent, touch, me, attributes: A, count: () => n },
+    mesh, clear, fetch, get on() { return on; }, get ready() { return ready; }, get small() { return few; }, /** what the test looks at */ peek: { wheels, streaks, accent, touch, me, attributes: A, count: () => n },
     /** before anything else in a picture: are the drawings on? want: the switch and the view. calm: nothing may flash */
     stage(want, calm, small) { const was = on; on = ready && !!want; still = !!calm; few = !!small; if (was && !on) { clear(); mesh.visible = false; geo.instanceCount = n = 0; } return on; },
     /** the car this moment. v: its model, o: the road under it, h: the way it goes, S: the game, light 0..1, spin: revving on the grid. True: the drawn smoke stands in for the grey */

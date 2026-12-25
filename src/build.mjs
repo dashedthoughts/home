@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, resolve, sep } from 'node:path';
 import { projects, caseStudies } from './src/data/content.js';
 import { workers } from './tools/workers.mjs';
+import { roads } from './tools/roads.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..');
@@ -52,7 +53,7 @@ const rawText = {
 };
 const apart = process.env.SKIP_GAMES ? {} : await workers(here, OUT); // what runs on a thread of its own
 const result = await build({
-  entryPoints: { app: join(here, 'src/main.jsx') },
+  entryPoints: { app: join(here, 'src/main.jsx'), shop: join(here, 'src/game/render/shop.worker.js') }, // and the thread that makes the long shapes of the driving game: it shares the chunks
   bundle: true,
   splitting: true,
   format: 'esm',
@@ -64,9 +65,10 @@ const result = await build({
   // the photo folder as it was at build time: the strip shows these at once, then asks GitHub for anything newer
   define: {
     ...apart,
+    __ROADS__: JSON.stringify(JSON.stringify(await roads())), // what the game would otherwise work out about its roads on every visit. As a string: an object would be put into a file that every page loads
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
-    __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => [f.slice(0, -9), shapeOf(join(SITE, 'media/photos', f))])) : {}),
+    __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => f.slice(0, -9)).map((f) => [f, [shapeOf(join(SITE, 'media/photos', f + '-800.webp')), existsSync(join(SITE, 'media/photos', f + '-1200.webp')) && existsSync(join(SITE, 'media/photos', f + '-1600.webp')) ? 1 : 0]])) : {}),
     __PHOTOS__: JSON.stringify(existsSync(join(SITE, 'photos')) ? readdirSync(join(SITE, 'photos')).filter((f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f)).sort() : []),
   },
   target: ['es2020'],
@@ -86,8 +88,8 @@ const first = needs(entry), url = (f) => `./assets/${basename(f)}`;
 const preload = [...first].filter((f) => f !== entry).map((f) => `<link rel="modulepreload" href="${url(f)}"/>`).join(''); // no preload for the type: the words are in the page, so it is asked for at once anyway, and a preload would hold the first paint back for it
 // The same for a deep link, whose page is one step further: the head script looks the address up here.
 const chunk = (src) => Object.keys(outs).find((f) => outs[f].entryPoint && resolve(outs[f].entryPoint) === join(here, 'src', src));
-const ahead = {};
-for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`]])) })) {
+const ahead = { _shop: [basename(Object.keys(outs).find((f) => basename(f).startsWith('shop-') && f.endsWith('.js')))] }; // a worker, by its name: render/shop.js opens it. No address has a _ in it, so nobody fetches it ahead
+for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`, `games/${g}/engine.js`]])) })) {
   const need = new Set(); for (const s of srcs) { const f = chunk(s); if (f) for (const x of needs(f, first)) need.add(basename(x)); }
   ahead[k] = [...need]; if (sheets[k]) ahead[k].push(basename(sheets[k]));
 }
@@ -102,6 +104,11 @@ const STILL = (await build({ entryPoints: [join(here, 'src/game/still.js')], bun
 const html = tpl.split('/*__CSS__*/').join(await cssOf(CSS)).split('/*__CSS_AFTER_PLAY__*/').join(await cssOf(CSS_AFTER_PLAY)).split('"__AHEAD__"').join(JSON.stringify(ahead)).split('__STILL__').join(STILL).split('__ENTRY__').join('./assets/' + basename(entry)).split('<!--__PRELOAD__-->').join(preload).split('<!--__STATIC__-->').join(hero).split('<!--__BAR__-->').join(bar).split('"__COVERS__"').join(JSON.stringify(covers));
 writeFileSync(join(ROOT, 'index.html'), html);
 
+// sw.js: keeps what has been fetched for the next visit (src/sw.js says how)
+const pics = createHash('sha256'); for (const d of ['cases', 'media', 'photos']) if (existsSync(join(SITE, d))) for (const f of readdirSync(join(SITE, d), { recursive: true }).map(String).sort()) if (/\.(webp|avif|jpe?g|png|gif|svg)$/i.test(f)) pics.update(f).update(readFileSync(join(SITE, d, f)));
+const early = new Set([basename(entry), ...[...first].map((f) => basename(f)), ...['', 'p', 'arcade'].flatMap((k) => ahead[k])]);
+writeFileSync(join(ROOT, 'sw.js'), (await transform(readFileSync(join(here, 'src/sw.js'), 'utf8'), { target: 'es2020', legalComments: 'none', minifySyntax: true, define: { __SW_FILES__: JSON.stringify(readdirSync(OUT).sort()), __SW_FIRST__: JSON.stringify([...early]), __SW_PICS__: JSON.stringify(pics.digest('hex').slice(0, 8)) } })).code);
+
 // p/<slug>/: a tiny page per case file. Chat apps and LinkedIn never see what follows a '#', so this is the address
 // people share: it carries the file's own title and picture, then hands the visitor to the real page.
 const LIVE = 'https://dashedthoughts.github.io/home/';
@@ -111,6 +118,7 @@ const cardFor = (slug) => { // a made card (tall decks crop badly), else the pro
   return [`cases/${slug}/share.jpg`, `cases/${slug}/cover.jpg`, deck && `${deck.dir}/${deck.files[0]}.jpg`, 'poster.jpg'].find((f) => f && existsSync(join(SITE, f)));
 };
 rmSync(join(ROOT, 'p'), { recursive: true, force: true });
+for (const { slug } of projects) { const d = (caseStudies[slug] || []).find((b) => b[0] === 'deck')?.[1], f = existsSync(join(SITE, `cases/${slug}/cover-800.webp`)) ? `cases/${slug}/cover` : d && `${d.dir}/${d.files[0]}`; if (f && !existsSync(join(SITE, `${f}-480.webp`))) throw new Error(`${f}-480.webp is missing: python3 tools/webp.py`); }
 for (const { slug, title, tagline } of projects) {
   const t = esc(`${title} · Anuraag Dash`), d = esc(tagline), to = `../../#/p/${slug}`;
   mkdirSync(join(ROOT, 'p', slug), { recursive: true });

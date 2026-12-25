@@ -39,6 +39,8 @@ const LOW = { // one and two storeys of old timber and tin
   a1: { w: 4.6, floors: 1, shop: 'izakaya', style: 'old', density: 0.9, seed: 7 }, a2: { w: 5.2, floors: 2, shop: 'ramen', style: 'old', density: 1, seed: 19 }, a3: { w: 4.4, floors: 1, shop: 'bar', style: 'old', density: 1, seed: 23 }, a4: { w: 5.6, floors: 2, shop: 'izakaya', style: 'snack', density: 1.1, seed: 37 }, a5: { w: 4.8, floors: 1, shop: 'shutter', style: 'old', density: 0.7, seed: 41 }, a6: { w: 5, floors: 2, shop: 'flower', style: 'old', density: 0.6, seed: 47 },
 };
 
+/** what stands at the station */
+export const TAXIS = (q) => ({ quality: q === 'high' ? 'mid' : q, kinds: ['cab', 'kei'] });
 export function* buildStreets(ctx) {
   const { add, ticks, r, lite, phone, clearOfRoads, placed } = ctx, { at } = map, C = SCENE.crossing, L = map.LAP_LENGTH, q = ctx.q || (phone ? 'low' : lite ? 'mid' : 'high'), lean = lite || phone;
   const HI = q === 'high' ? 'high' : 'mid', LO = 'low', air = ctx.air || { add() {} }, o = {}, o2 = {}, wants = (a, b) => (lean ? a.slice(0, b) : a);
@@ -54,7 +56,7 @@ export function* buildStreets(ctx) {
   const found = []; let look = 0; const near = (x, z, R) => { found.length = 0; look++; for (let i = Math.floor((x - R) / G); i <= Math.floor((x + R) / G); i++) for (let j = Math.floor((z - R) / G); j <= Math.floor((z + R) / G); j++) { const L = grid.get(i * 65536 + j); if (L) for (let n = 0; n < L.length; n++) if (L[n].seen !== look) { L[n].seen = look; found.push(L[n]); } } return found; };
   /** may a w x d rectangle stand here? row: buildings of the same terrace may touch */
   /** park: true may stand in the park round the Tower, 2 may also stand under the view of it (low things), 'view' may close the view from the high road */
-  function fits(x, z, w, d, h, row, park = false) { const A = corners(x, z, w - 0.5, d - 0.5, h), R = Math.hypot(w, d) / 2; for (const t of theirs) if (!(park === 'view' && t[2] === 9) && !(park && (park > 1 || t[2] >= 40) && Math.hypot(t[0] - SCENE.tower.x, t[1] - SCENE.tower.z) < 330) && (t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + R * 0.8) ** 2) return false; for (const k of near(x, z, R)) { if (row && k.row === row && k.n > rects.length - 3) continue; if ((k.x - x) ** 2 + (k.z - z) ** 2 > (R + k.R) ** 2) continue; if (![[cos(h), sin(h)], [sin(h), -cos(h)], [cos(k.h), sin(k.h)], [sin(k.h), -cos(k.h)]].some((ax) => apart(A, k.P, ax))) return false; } return true; }
+  function fits(x, z, w, d, h, row, park = false) { const A = corners(x, z, w - 0.5, d - 0.5, h), R = Math.hypot(w, d) / 2; for (let i = 0; i < theirs.length; i++) { const t = theirs[i], u = t[0] - x, v = t[1] - z, r = t[2] + R * 0.8; if (u * u + v * v < r * r && !(park === 'view' && t[2] === 9) && !(park && (park > 1 || t[2] >= 40) && Math.hypot(t[0] - SCENE.tower.x, t[1] - SCENE.tower.z) < 330)) return false; } for (const k of near(x, z, R)) { if (row && k.row === row && k.n > rects.length - 3) continue; if ((k.x - x) ** 2 + (k.z - z) ** 2 > (R + k.R) ** 2) continue; if (![[cos(h), sin(h)], [sin(h), -cos(h)], [cos(k.h), sin(k.h)], [sin(k.h), -cos(k.h)]].some((ax) => apart(A, k.P, ax))) return false; } return true; }
   function claim(x, z, w, d, h, row) { const k = { P: corners(x, z, w, d, h), h, row, n: rects.length, x, z, w, d, R: Math.hypot(w, d) / 2 }, R = k.R; rects.push(k); placed.push([x, z, (w + d) / 4]); for (let i = Math.floor((x - R) / G); i <= Math.floor((x + R) / G); i++) for (let j = Math.floor((z - R) / G); j <= Math.floor((z + R) / G); j++) { const c = i * 65536 + j; if (!grid.has(c)) grid.set(c, []); grid.get(c).push(k); } }
 
   yield;
@@ -154,7 +156,7 @@ export function* buildStreets(ctx) {
   // ---- signals, taxis at the station, a tree or two, the black arrows
   for (const [s, side] of [[at.scramble.s0 + 3, 1], [at.scramble.s0 + 3, -1], [at.scramble.s0 + 46, -1], [at.scramble.s0 + 86, -1], [at.scramble.s1 - 4, 1], [at.scramble.s1 - 4, -1]]) { const p = spot(lap, s, side, 1.1), back = s > at.scramble.s0 + 60 ? 0 : PI; items.push({ kind: 'signal', x: p.x, z: p.z, y: C.y + 0.09, h: heading(p.h + back), reach: (back ? -side : side) * (s > at.scramble.s0 + 20 && s < at.scramble.s1 - 20 ? 5 : 6.2), height: 6, cross: s > at.scramble.s0 + 20 && s < at.scramble.s1 - 20, ped: [heading(p.face) - heading(p.h + back)] }); }
   yield;
-  yield* modelCars({ quality: q === 'high' ? 'mid' : q, kinds: ['cab', 'kei'] });
+  yield* modelCars(TAXIS(q));
   { const k = K[3], cars = []; for (let i = 0; i < 6; i++) { const [x, z] = front(k, -12 + i * 5.2, 3.4); if (clearOfRoads(x, z, 5, 2, k.h, 3)) cars.push({ kind: i === 4 ? 'kei' : 'cab', x, z, y: C.y + 0.1, h: heading(k.h + PI / 2) }); } if (cars.length) park({ cars }, k.x, k.z, 26); }
   yield;
   { const k = K[1], a = front(k, -13, 7); if (!phone && clearOfRoads(a[0], a[1], 6, 2, k.h, 3.4)) lit(makeArrow({ len: 6, dir: 1, quality: HI }), a[0], base, a[1], k.h, 5, { haze: 0.2 }); const b = front(k, 14, 6); if (!phone && clearOfRoads(b[0], b[1], 9, 2, k.h, 3.4)) lit(makeCards({ cards: [['spade', 1], ['heart', 4], 'back'], w: 2.2, quality: HI }), b[0], base, b[1], k.h, 7, { haze: 0.2 }); }

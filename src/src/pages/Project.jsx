@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useParams } from 'react-router-dom';
 import Nav from '../components/Nav.jsx';
 import GlitchText from '../components/GlitchText.jsx';
-import { Caption, Scribble, Strip, SFX, Halftone } from '../components/Comic.jsx';
+import { Caption, Scribble, Sheet, Strip, SFX, Halftone } from '../components/Comic.jsx';
 import { COVERS } from '../components/CaseCard.jsx';
 import { projects, caseStudies, ROOT } from '../data/content.js';
 import { DEFAULT_TITLE } from '../lib/title.js';
@@ -264,6 +264,7 @@ export default function Project() {
   </>);
   const head = (
     <div className={`cf__panel${p.title.length > 22 ? ' is-long' : ''}`}>
+      <Sheet />
       <Halftone corner="br" cols={22} rows={14} />
       <Strip tone="signal" className="strip--cap" />
       <SFX word={`${p.sticker}!`} />

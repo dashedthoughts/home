@@ -63,6 +63,7 @@ function edgeWash(W, H, seed) {
 
 export class InkFx {
   constructor() {
+    if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || setTimeout)(() => bloomKit()), 1500); // the blooms are cut while the title stands, not in the middle of a fight
     this.stains = Array.from({ length: N_STAIN }, () => ({ on: 0 })); this.si = 0;
     this.drops = Array.from({ length: N_DROP }, () => ({ on: 0 })); this.di = 0;
     this.motes = Array.from({ length: N_MOTE }, () => ({ on: 0 })); this.mi = 0;
@@ -95,7 +96,7 @@ export class InkFx {
   // moments bloom in the paper behind the action (called from Life.far, behind the near ranges and every figure):
   // the chapter's own pigment at low strength at the side edges of the sky, never over figures, the HUD or the plates
   drawMoments(g, r, dt) {
-    const K = bloomKit(); if (!K) return; const { W, H } = r.v;
+    if (!this.moments.some((M) => M.on)) return; const K = bloomKit(); if (!K) return; const { W, H } = r.v;
     const sides = [[[-0.04, 0.3], [1.04, 0.24]], [[1.05, 0.34], [-0.05, 0.22]], [[-0.05, 0.4], [1.05, 0.4]], [[1.04, 0.28], [-0.04, 0.3]]];
     for (const M of this.moments) {
       if (!M.on) continue; M.t += dt; if (M.t >= M.life) { M.on = 0; continue; }
@@ -314,8 +315,8 @@ export class InkFx {
 
   // screen space: the low-health bloom at the edges of the sheet
   screen(g, s, dt, r) {
-    const { W, H } = r.v, K = bloomKit(), C = CHAPTERS[r.ch];
-    this.petals.screen(g, s, dt, r);
+    const { W, H } = r.v, K = r.world ? null : bloomKit(), C = CHAPTERS[r.ch]; // (with a painted world the sheet floods and dries there: the blooms are not wanted here)
+    this.petals.screen(g, s, dt, r); g.setTransform(1, 0, 0, 1, 0, 0);
     if (s.so || this.tell.st !== 'idle') { if (!this.wash || this.washW !== W || this.washH !== H) { this.wash = edgeWash(W, H, 17); this.washW = W; this.washH = H; } this.tell.screen(g, s, dt, r, this.wash); }
     if (K) {
       g.setTransform(1, 0, 0, 1, 0, 0);

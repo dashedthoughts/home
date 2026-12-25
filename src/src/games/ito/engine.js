@@ -2,7 +2,7 @@
 //   createIto(canvas, { reduced, settings, onEvent, onHud, ghosts }) -> engine
 import * as THREE from 'three';
 import { warm } from '../warm.js';
-import { makePace } from '../pace.js';
+import { makePace, breathe } from '../pace.js';
 import { createSim, STEP, MODE, P, whaleAt } from './sim/index.js';
 import { createBot, botStep } from './sim/bot.js';
 import { perfectWindow } from './sim/physics.js';
@@ -27,11 +27,8 @@ export const resolveQuality = (q) => (QUALITY[q] ? q : isPhone() ? 'low' : 'bala
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 export const FREE_HOURS = ['dusk', 'night', 'late', 'dawn', 'sunset'];
 
-export function webglOk() {
-  try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; }
-}
-
-export function createIto(canvas, opts = {}) {
+// makes itself ready in stretches; it fails if there is no WebGL2 here
+export async function createIto(canvas, opts = {}) {
   const onEvent = opts.onEvent || (() => {});
   const onHud = opts.onHud || (() => {});
   const reduced = !!opts.reduced;
@@ -45,7 +42,7 @@ export function createIto(canvas, opts = {}) {
   const onLost = (e) => { e.preventDefault(); lost = true; onEvent({ type: 'contextlost' }); };
   canvas.addEventListener('webglcontextlost', onLost);
 
-  const sim = createSim();
+  await breathe(); const sim = createSim();
   const S = sim.S;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(66, 1, 0.3, 3000);
@@ -56,12 +53,13 @@ export function createIto(canvas, opts = {}) {
   setHour('dusk');
   const lean = qName === 'low', plain = lean || (qName !== 'high' && !strong(renderer.getContext())); // plain walls: no rooms behind the glass. High has them, and Medium where the card is quick
   shared.uLean.value = lean ? 1 : 0;
-  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean, plain, phone: isPhone() });
-  const cast = createCast(scene, sim);
-  const hero = createHero(scene);
+  await breathe();
+  const cityView = await createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean, plain, phone: isPhone() });
+  await breathe(); const cast = createCast(scene, sim);
+  await breathe(); const hero = createHero(scene);
   const ghost = createHero(scene, { ghost: true, geometry: hero.geometry });
   ghost.setVisible(false);
-  const fx = createFx(scene, sim, { reduced, lean });
+  await breathe(); const fx = createFx(scene, sim, { reduced, lean });
   const post = createPost(renderer, { lean, plain }), clouds = bakeClouds(renderer, lean), shadow = createShadow(renderer, lean ? 1024 : 2048);
   for (const m of cityView.solid) shadow.add(m);
   if (reduced) { post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }

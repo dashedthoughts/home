@@ -18,6 +18,9 @@ export const dockOf = (renderer) => { let d = docks.get(renderer); if (!d) docks
 
 function createDock(renderer) {
   const gl = renderer.getContext(), across = new WeakSet(), stage = new THREE.Scene(), lens = new THREE.PerspectiveCamera(), at = new THREE.Vector2(); stage.matrixWorldAutoUpdate = false;
+  // three.js reads five settings back before every strip of a drawing, and each of those answers is a wait for the card: more than half of the time that handing drawings over took.
+  // Nobody but three.js touches them, and it always puts back what it found, so they are what they are at the start: nought
+  if (gl.getParameter) { const N = new Set([gl.UNPACK_ROW_LENGTH, gl.UNPACK_IMAGE_HEIGHT, gl.UNPACK_SKIP_PIXELS, gl.UNPACK_SKIP_ROWS, gl.UNPACK_SKIP_IMAGES]), ask = gl.getParameter; gl.getParameter = (n) => (N.has(n) ? 0 : ask.call(gl, n)); }
   let rt = null, samples = 4, sent = 0, piece = PIECE; const room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
   const has = (o) => { if (o.userData.bundle) return true; if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
   /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own

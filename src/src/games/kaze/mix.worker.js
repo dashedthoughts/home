@@ -8,6 +8,6 @@ onmessage = ({ data: m }) => { if (m.drop) { const i = line.findIndex((q) => q.i
 // a short while at a time, so that he hears it when something is no longer wanted
 bell.port1.onmessage = () => {
   rung = false; if (!on) { on = line.shift(); if (!on) return; }
-  try { if (!on.job) on.job = job(on.kind, on.args); const t = performance.now(); let r; do r = on.job.next(); while (!r.done && performance.now() - t < 20); if (r.done) { const K = r.value; postMessage({ id: on.id, K }, [K.a, K.t, K.c].filter(Boolean).map((b) => b.buffer)); on = null; } } catch { postMessage({ id: on.id, no: 1 }); on = null; }
+  try { if (!on.job) on.job = job(on.kind, on.args); const t = performance.now(); let r; do r = on.job.next(); while (!r.done && performance.now() - t < 20); if (r.done) { const K = r.value; postMessage({ id: on.id, K }, [K.a, K.t, K.c, K.from, K.area, K.list].filter(Boolean).map((b) => b.buffer)); on = null; } } catch { postMessage({ id: on.id, no: 1 }); on = null; }
   ring();
 };

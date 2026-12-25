@@ -2,16 +2,20 @@
    Mixed media: printed collage. Torn paper, Ben-Day dots, hatching, SFX lettering, marker notes.
    Motion is stepped "on twos"; ink lines boil between three hand-roughened frames.
    ========================================================= */
-@keyframes boil { 0% { filter: url(#ink-a); } 33% { filter: url(#ink-b); } 66% { filter: url(#ink-c); } }
-.boil { filter: url(#ink-a); animation: boil 0.5s steps(1) infinite; }
+/* The three frames lie on top of each other, each roughened once and kept as a picture by the graphics card, and one at a time is let through.
+   (Moving the filter itself from frame to frame worked it out anew for every picture on the screen, for as long as the page was open.) */
+.boil { opacity: 0; animation: boil-a 0.5s steps(1) infinite; }
+.boil:nth-child(3n + 1) { filter: url(#ink-a); opacity: 1; }
+.boil:nth-child(3n + 2) { filter: url(#ink-b); animation-name: boil-b; }
+.boil:nth-child(3n) { filter: url(#ink-c); animation-name: boil-c; }
+@keyframes boil-a { 0% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes boil-b { 0% { opacity: 0; } 33% { opacity: 1; } 66%, 100% { opacity: 0; } }
+@keyframes boil-c { 0% { opacity: 0; } 66%, 100% { opacity: 1; } }
 .paper { background-image: var(--noise); background-size: 160px; }
 
 /* ---------- the case-file collage ---------- */
 .panel-hero { position: relative; isolation: isolate; padding: var(--sp-8) var(--sp-6) var(--sp-6); margin: var(--sp-5) 0 var(--sp-7); }
-.panel-hero::before { content: ''; position: absolute; inset: 0; z-index: -3; background: linear-gradient(rgba(18,16,26,.9), rgba(18,16,26,.9)), var(--noise), var(--bg-panel); background-size: auto, 180px, auto; border: 3px solid var(--ink); filter: url(#ink-a); animation: boil 0.5s steps(1) infinite; }
-.panel-hero .action-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; stroke: color-mix(in srgb, var(--ink) 9%, transparent); }
 .panel-hero .halftone-svg { position: absolute; right: 0; bottom: 0; width: 46%; height: 70%; z-index: -2; color: color-mix(in srgb, var(--hype) 32%, transparent); }
-.panel-hero .hatch { position: absolute; left: 30%; bottom: 4%; width: 36%; height: 42%; z-index: -2; stroke: color-mix(in srgb, var(--ink) 14%, transparent); stroke-width: 0.35; }
 .panel-hero .project__title { position: relative; z-index: 1; }
 
 .strip { position: absolute; z-index: -1; height: 46px; filter: url(#torn); opacity: 0.94; }
@@ -43,8 +47,6 @@
 
 /* caption box + marker notes */
 .caption { position: relative; z-index: 1; display: inline-block; justify-self: start; width: max-content; max-width: 100%; padding: 6px 12px 5px; background: #f3ead3 var(--noise); background-size: auto, 120px; color: #0d0d0d; font: 700 0.76rem / 1.25 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; border: 2px solid #0d0d0d; box-shadow: 4px 4px 0 #0d0d0d; transform: rotate(-1.4deg); }
-.note { position: relative; z-index: 1; display: inline-flex; align-items: flex-end; gap: 6px; justify-self: start; margin-top: var(--sp-2); color: var(--signal); }
-.note em { font: 400 1.05rem / 1.1 'Permanent Marker', 'Comic Sans MS', cursive; font-style: normal; transform: rotate(-3deg); }
 .note__arrow { width: 54px; height: 34px; overflow: visible; order: -1; }
 .note__arrow path { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .scribble { position: relative; display: inline-block; z-index: 1; justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; margin-top: 4px; }
@@ -81,10 +83,9 @@
   .sfx__ch { font-size: 2.1rem; -webkit-text-stroke-width: 1.5px; text-shadow: 2px 2px 0 #0d0d0d, 4px 4px 0 var(--alert); }
   .panel-hero .halftone-svg { width: 70%; height: 38%; }
   .panel-hero .strip--a { top: calc(var(--sp-8) + 8px); width: 80%; }
-  .note em { font-size: 0.95rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .boil, .panel-hero::before, .sfx__ch, .plates, .deck__page { animation: none !important; }
+  .boil, .sfx__ch, .plates, .deck__page { animation: none !important; }
   .ink-rule path { stroke-dashoffset: 0; animation: none !important; }
 }
 
@@ -98,7 +99,8 @@
 .cf__panel > * { flex: none; }
 .cf__words { position: relative; z-index: 1; flex: 0 1 auto; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; margin-inline: calc(var(--sp-5) * -1); padding: 0 var(--sp-5) var(--sp-6); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--ink-dim) transparent; -webkit-mask-image: linear-gradient(to top, transparent 4px, #000 var(--sp-6)); mask-image: linear-gradient(to top, transparent 4px, #000 var(--sp-6)); }
 .cf__words > * { flex: none; }
-.cf__panel::before { content: ''; position: absolute; inset: 0; z-index: -3; background: linear-gradient(rgba(18,16,26,.93), rgba(18,16,26,.93)), var(--noise), var(--bg-panel); background-size: auto, 180px, auto; border: 3px solid var(--ink); filter: url(#ink-a); animation: boil 0.5s steps(1) infinite; }
+.cf__sheet { position: absolute; inset: 0; z-index: -3; }
+.cf__sheet .boil { position: absolute; inset: 0; background: linear-gradient(rgba(18,16,26,.93), rgba(18,16,26,.93)), var(--noise), var(--bg-panel); background-size: auto, 180px, auto; border: 3px solid var(--ink); }
 .cf__panel .halftone-svg { position: absolute; right: 0; bottom: 0; width: 70%; height: 46%; z-index: -2; color: color-mix(in srgb, var(--hype) 22%, transparent); }
 .cf__panel .strip--cap { left: -4%; top: 3.625rem; width: 70%; height: 2.125rem; transform: rotate(-2.5deg); }
 .cf__panel .sfx { top: 14px; right: 16px; transform: rotate(-4deg); }
@@ -269,7 +271,7 @@
   .embedstage--still { background-position: 50% 48%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .deckstage__view img, .cf__panel::before { animation: none !important; }
+  .deckstage__view img { animation: none !important; }
 }
 
 /* ---------- case cards: a filmstrip of the actual work ---------- */

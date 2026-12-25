@@ -434,7 +434,7 @@ export class Renderer {
     // redraw once the display font is ready (the page loads Noto Sans JP; fall back to any CJK font until then)
     try {
       const txt = list.map((q) => q.t).join('');
-      if (document.fonts && document.fonts.load) document.fonts.load(`900 64px "Noto Sans JP"`, txt).then(() => { if (this.signs) for (const q of this.signs) this._drawSign(q); }).catch(() => {});
+      const F = document.fonts, face = ['900 64px "Noto Sans JP"', txt]; if (F && F.load && !F.check(...face)) F.load(...face).then(() => { if (this.signs) for (const q of this.signs) this._drawSign(q); }).catch(() => {});
     } catch { /* fonts API missing */ }
     this._signVis();
   }

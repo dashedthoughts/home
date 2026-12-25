@@ -12,7 +12,7 @@ import { stand, tilt } from './stand.js';
 import { createPlace } from './place.js';
 import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, shapes, made, SLOT } from './vehicles.js';
 const FAR_Q = 0.5; // the far form: the one the rivals wear
-import { createCockpit, neonAt } from './cockpit.js';
+import { cockpitOf, neonAt, seats } from './seats.js';
 import { createGlows, createSmoke, createSparks, createSkids, ground, fresh } from './fx.js';
 import { createInk } from './ink.js';
 import { createRain } from './rain.js';
@@ -23,6 +23,7 @@ import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { shot } from '../opening.js';
 import { FLAT, behind, seatFov, sight, shiver } from './lens.js';
+import { ask, slices } from './shop.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -52,31 +53,33 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   /** what else stands on a map: its safe houses, and where you may drive freely the frames of its races. Built in steps with it, and handed over with it */
   function* company(P, free) { P.kits = {}; const K = (P.kits.houses = yield* houses.pack(P.id)); P.root.add(K.group); if (free && races) { yield; const R = (P.kits.races = yield* races.pack(P.id)); P.root.add(R.group); } }
   const settle = (P) => { if (P.kits?.houses) houses.take(P.kits.houses); if (P.kits?.races) races.take(P.kits.races); P.kits = null; };
-  const ink = bare ? null : createInk({ enter: (m) => add(m, { mirror: false }) }); // the drawn effects (ink.js). Away from a drive, from the seat, or switched off, they are not there and the old ones do it all
+  const ink = bare ? null : createInk({ wait: cfg.inked !== true, /* most people never ask for them, so most never fetch them */ enter: (m) => add(m, { mirror: false }) }); // the drawn effects (ink.js). Away from a drive, from the seat, or switched off, they are not there and the old ones do it all
   const houses = createHouses(scene, { glows, pools }); // the safe houses: a door in the wall, and a room behind it
   hideInMirror.push(shades.mesh, pools.mesh, smoke.mesh, skids.mesh, rain.group, rain.spray, sparks.mesh);
   const paintOf = () => paintFor(cfg);
   let me = null;
-  let cabinM = null; const inside = () => { if (!cabin) return false; if (!cabinM) sharpen(Infinity); /* the cabin takes its bonnet from the body: the near one */ if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
+  /** the cabins may still be on their way (seats.js). Till they are here the seat is not ready, as it is while its shaders are being built */
+  const fetched = () => { if (gone || !(cabin = cockpitOf(renderer))) { if (!gone) seats(); return false; } cabin.sizeRear(mk); return true; };
+  let cabinM = null; const inside = () => { if (!cabin && (bare || !fetched())) return false; if (!cabinM) sharpen(Infinity); /* the cabin takes its bonnet from the body: the near one */ if (!cabinM) cabinM = [...cabin.precompile(me, CARS[cfg.car] ? cfg.car : 'wedge', paintOf())]; if (cabinM.length && cabinM.every((m) => renderer.properties.get(m).currentProgram?.isReady() ?? true)) cabinM = []; return !cabinM.length; }; // the seat is taken when its shaders are there. A paint that has left with its car has none any more
   let asked = 0; const sit = () => { if (inside()) return true; if (!cabin) return false; asked ||= performance.now(); if (performance.now() - asked < 450) return false; cabinM = []; return true; }; // some cards say they are ready very late, or never: whoever asks for the seat has it in half a second
   // The car in the garage: its far form at once, so the first picture waits for no body. The near form is made in slices behind the picture (sharpen) and takes its place in one frame, where it stands
   let fine = null;
   function seat1(q) { const old = me; me = createVehicle(CARS[cfg.car] ? cfg.car : 'wedge', paintOf(), { q }); me.root.traverse((o) => { o.userData.now = true; }); if (old) { me.root.position.copy(old.root.position); me.root.quaternion.copy(old.root.quaternion); me.root.visible = old.root.visible; scene.remove(old.root); old.dispose(); } add(me.root); } // now: its shader does not queue (warm.js). It is the one the last car had, so a car picked in the garage is there in the next picture
-  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', near = made(kind, 1); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = shapes(kind, 1), car = cfg.car; fine = (ms) => { const t0 = performance.now(); do if (work.next().done) { if (car === cfg.car) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } while (performance.now() - t0 < ms); return false; }; }
+  function makePlayer() { const kind = CARS[cfg.car] ? cfg.car : 'wedge', near = made(kind, 1); seat1(near ? 1 : FAR_Q); if (near) { fine = null; return; } const work = slices(shapes(kind, 1)), car = cfg.car; fine = (ms) => { if (work(ms)) { if (car === cfg.car) { seat1(1); me.roof(!!(WEATHER[cfg.weather] || WEATHER.clear).rain); } return true; } return false; }; }
   /** the near form of the car you sit in, so many milliseconds at a time. True when it stands */
   const sharpen = (ms) => { if (!fine) return true; const f = fine; if (!f(ms)) return false; if (fine === f) fine = null; return true; };
   makePlayer();
   // ---- the seat: a cabin of its own, drawn over the world (cockpit.js)
-  const cabin = bare ? null : createCockpit(renderer); let seated = false, unit = 'kmh', radio = null;
+  let cabin = bare ? null : cockpitOf(renderer), gone = false, came = 0; let seated = false, unit = 'kmh', radio = null;
   // The menu shows one car. All the others are made a little at a time behind it (stock, below), and whoever drives off sooner gets the rest at once: update
   // never draws a street with one of them missing. Each entry is called with the milliseconds it may take, and says true when it is done
-  const later = [], sliced = (work) => (ms) => { const t0 = performance.now(); do if (work.next().done) return true; while (performance.now() - t0 < ms); return false; }, all = (f) => () => { f(); return true; };
+  const later = [], sliced = slices, all = (f) => () => { f(); return true; };
   /** the form of your car that a crash folds, cut while you stand in the garage. True when it is there */
-  const wreck = (ms = Infinity) => { const d = !lite && !isPhone() && me?.damage; if (!d) return true; const t0 = performance.now(); while (!d.cut) { d.prepare(false); if (performance.now() - t0 >= ms) break; } return d.cut; };
-  const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (later[0](ms)) later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
+  const wreck = (ms = Infinity) => { const d = !lite && !isPhone() && me?.damage; if (!d) return true; const t0 = performance.now(); while (!d.cut) { if (d.prepare(ms === Infinity) || performance.now() - t0 >= ms) break; } return d.cut; };
+  const makeLater = (ms = Infinity) => { const t0 = performance.now(); while (later.length) { if (!later[0](ms)) break; later.shift(); if (performance.now() - t0 >= ms) break; } return !later.length; };
   // the three of them, each in the car that belongs beside yours (racers.js). A car of another class picked in the garage changes theirs, a little at a time
   const rivals = []; let swap = false;
-  const hire = (r, i) => { const car = rideOf(r.id, cfg.car); if (rivals[i]?.kind !== car) later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rideOf(r.id, cfg.car) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
+  const hire = (r, i) => { const car = rideOf(r.id, cfg.car); if (rivals[i]?.kind !== car) ask('car', car, 0.5, false); later.push(sliced(shapes(car, 0.5)), all(() => { if (car !== rideOf(r.id, cfg.car) || rivals[i]?.kind === car) return; const v = createVehicle(car, { body: r.body, stripe: r.stripe, trim: '#111', flake: 0.5 }, { q: 0.5 }), old = rivals[i]; if (old) { scene.remove(old.root); old.dispose(); } v.root.visible = false; add(v.root); rivals[i] = v; })); };
   if (!bare) RIVALS.forEach(hire);
   let ghost = null, tow = null;
   const fleet = {};
@@ -115,7 +118,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const b = look.body, k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), 0.125, -Math.cos(sunAz), b[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize();
   }
   function applyConfig(next) {
-    const p = cfg, was = paintOf(); cfg = next;
+    const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();
     if (!bare && classOf(next.car) !== classOf(p.car)) { RIVALS.forEach(hire); swap = later.length > 0; }
     if (next.car !== p.car) makePlayer(); else if (paintOf() !== was) me.paint(paintOf());
     setTime(next.time); const W = WEATHER[next.weather] || WEATHER.clear; unit = next.units || 'kmh'; U.uWet.value = W.wet; rain.mesh.visible = !!W.rain; me.roof(!!W.rain); // the open car puts its hard roof on
@@ -218,7 +221,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
-  let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
+  let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) ask('car', ...COP_SHAPES[0]); if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
   // ---- camera state
   const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, was: false, kickT: -9, side: 1 };
@@ -557,7 +560,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   return {
-    scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, cabin, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind, outroTime: () => (park ? park.t : 0), skipOutro(t) { if (park) park.t = Math.max(park.t, t); }, outroBlack: () => park?.black || 0, get arrest() { return arrest; },
+    scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, get cabin() { return cabin; }, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind, outroTime: () => (park ? park.t : 0), skipOutro(t) { if (park) park.t = Math.max(park.t, t); }, outroBlack: () => park?.black || 0, get arrest() { return arrest; },
     recut() { cam.first = true; }, // a new lens, the same night
     /** photo mode: the lens, the sun and the seat are put away as they are, and come back as they were */
     hold(on) { if (on) kept = { cam: { ...cam }, seated, sunAz, sunUp }; else if (kept) { Object.assign(cam, kept.cam); ({ seated, sunAz, sunUp } = kept); kept = null; } }, player: () => me,
@@ -567,7 +570,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     /** the other cars, the police, the seat: things a drive will want that are not on the scene when it opens (warm.js builds what they need). The seat first: its shaders take longest.
      *  Call the first with the milliseconds it may take until it says true, then the next */
     all: () => makeLater(), wreck,
-    stock: () => [sharpen, all(inside), makeLater, wreck, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
+    stock: () => [sharpen, bare ? all(inside) : (ms) => { const t = performance.now(); came ||= t; return inside() || !!cabin || ms === Infinity || t - came > 3000; }, makeLater, wreck, all(() => { if (lite || isPhone() || me.bike || me.dents.length) return; me.dent({ x: 0, y: 0.52, z: -me.L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); me.heal(); }), /* one blow behind the cover: the copy it is folded on is there, and the first real one costs a third */ ...(bare ? [] : COP_SHAPES.map((a) => sliced(shapes(...a)))), all(() => { police?.warm(); police?.hide(); })],
     /** when all that is done: the shapes of the cars you have not picked, so that picking one is only a change of paint. True when there are no more */
     sharpen,
     spare: ((rest) => (ms) => sharpen(ms) && rest(ms))(sliced((function* () { for (const k of Object.keys(CARS)) if (k !== cfg.car) yield* shapes(k, 1); })())), wipe: wipe.material,
@@ -586,7 +589,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     },
     get houses() { return houses; }, get races() { return races; }, get place() { return place; }, leaving: () => leaving.length,
     /** gives everything back to the graphics card, so another map can be built with the same renderer */
-    get ink() { return ink; }, dispose() { ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
+    get ink() { return ink; }, dispose() { gone = true; ink?.dispose(); me?.dispose(); races?.dispose(); houses.dispose(); roadUniforms.tMirror.value = null; roadUniforms.uMirror.value = 0; scene.traverse((m) => { m.geometry?.dispose?.(); if (m.isInstancedMesh) m.dispose(); const a = m.material; if (a) (Array.isArray(a) ? a : [a]).forEach((k) => { for (const u in k.uniforms || {}) k.uniforms[u].value?.isTexture && k.uniforms[u].value.dispose(); k.dispose(); }); }); for (const p of [place, ...leaving]) p.free(); mirror?.dispose(); soft?.dispose(); wipe.material.dispose(); wipe.dispose(); cabin?.dispose(); mirror = soft = null; scene.clear(); },
   };
 }
 export { lerp };

@@ -11,6 +11,8 @@
 //       y: number | (x, z) => height, near (metres of full detail), seed, quality 'high' | 'mid' | 'low', bright (0..2)
 import * as THREE from 'three';
 import { U } from '../../lib.js';
+import { finish } from '../../batch.js';
+import { ask, order } from '../../shop.js';
 import { LIFE, STREET, dice, clamp, count as tally } from './life-lib.js';
 import { CAST, FRAMES, LAYOUT, STRIDE, figure, bicycle, sample, hidden } from './figures.js';
 
@@ -19,11 +21,13 @@ export const KINDS = NAMES;
 
 // ---------------------------------------------------------------- figures into textures, once per level
 const baked = {};
-function bake(level) { const g = poseSteps(level); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+const bake = (level) => (baked[level] ||= sheets(finish(poses(level)))), both = (quality) => [quality === 'high' ? 'near' : 'mid', 'far'];
 /** pose everybody once, a few poses at a time: for a map that is built while somebody drives */
-export function* posePeople({ quality = 'high' } = {}) { yield* poseSteps(quality === 'high' ? 'near' : 'mid'); yield* poseSteps('far'); }
-function* poseSteps(level) {
-  if (baked[level]) return baked[level];
+export function* posePeople({ quality = 'high' } = {}) { for (const level of both(quality)) if (!baked[level]) { const r = yield* order('people', [level], () => poses(level)); baked[level] ||= sheets(r); } }
+/** they will be wanted: the workshop can begin (shop.js) */
+export const askPeople = ({ quality = 'high' } = {}) => { for (const level of both(quality)) if (!baked[level]) ask('people', level); };
+/** everybody at one level, as plain numbers */
+export function* poses(level) {
   const L = LAYOUT[level], order = ['C', 'A', 'B', 'H'], start = {}, slots = []; let verts = 0; const index = [], aV = [], uv = [];
   for (const c of order) { start[c] = slots.length; const [R, S] = L.g[c]; for (let k = 0; k < L.n[c]; k++) { const s0 = verts, id = slots.length; slots.push([c, s0]); for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { aV.push(verts++, id, 0); uv.push(i / (R - 1), j / (S - 1)); } for (let i = 0; i < R - 1; i++) for (let j = 0; j < S - 1; j++) { const q = s0 + i * S + j; index.push(q, q + S, q + S + 1, q, q + S + 1, q + 1); } } }
   const NK = NAMES.length, H = NK * FRAMES, pos = new Uint16Array(verts * H * 4), nor = new Uint8Array(verts * H * 4), W = slots.length + 1, inf = new Float32Array(W * NK * 4), half = THREE.DataUtils.toHalfFloat;
@@ -43,8 +47,12 @@ function* poseSteps(level) {
       const o0 = (k * FRAMES + f) * verts * 4; for (let v = 0; v < verts; v++) { if (v % 600 === 599) yield; const o = o0 + v * 4, q = v * 3; pos[o] = half(P[q]); pos[o + 1] = half(P[q + 1]); pos[o + 2] = half(P[q + 2]); nor[o] = N[q] * 127 + 128; nor[o + 1] = N[q + 1] * 127 + 128; nor[o + 2] = N[q + 2] * 127 + 128; nor[o + 3] = f % 2 ? nor[o + 3 - verts * 4] : parts.bones ? hidden(parts.bones, P[q], P[q + 1], P[q + 2], N[q], N[q + 1], N[q + 2]) * 255 : 255; }
     }
   }
+  return { verts, index: new Uint16Array(index), aV: new Float32Array(aV), uv: new Float32Array(uv), pos, nor, inf, H, W, NK };
+}
+/** and as pictures the card can read */
+function sheets({ verts, index, aV, uv, pos, nor, inf, H, W, NK }) {
   const tex = (d, w, h, type) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-  return (baked[level] = { verts, tris: index.length / 3, index: new THREE.Uint16BufferAttribute(index, 1), aV: new THREE.Float32BufferAttribute(aV, 3), uv: new THREE.Float32BufferAttribute(uv, 2), tPos: tex(pos, verts, H, THREE.HalfFloatType), tNor: tex(nor, verts, H, THREE.UnsignedByteType), tInf: tex(inf, W, NK, THREE.FloatType), W });
+  return { verts, tris: index.length / 3, index: new THREE.BufferAttribute(index, 1), aV: new THREE.BufferAttribute(aV, 3), uv: new THREE.BufferAttribute(uv, 2), tPos: tex(pos, verts, H, THREE.HalfFloatType), tNor: tex(nor, verts, H, THREE.UnsignedByteType), tInf: tex(inf, W, NK, THREE.FloatType), W };
 }
 
 const mats = {};

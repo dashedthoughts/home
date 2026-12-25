@@ -8,7 +8,7 @@ import { Pot } from './mixer.js';
 import { SPX, shieldX, shieldY, shieldSpec } from './strokes.js';
 import { P as PT, standoffPose } from './sim.js';
 import { SIZE, ATK, ARMS } from './data.js';
-import { PACKS } from './packs.js';
+import { PACKS, INDEX } from './packs.js';
 
 export const SC = 1.15; // world units per drawing unit: hat top about 122
 export const sizeOf = (who) => SIZE[who.startsWith('x_') ? who.slice(2) : who] || 1; // how tall he stands beside the ronin (data.js)
@@ -31,19 +31,23 @@ class Pack {
   constructor(who, tier, shelf) {
     this.who = who; this.tier = tier; this.px = who.startsWith('x_') ? (tier === 'd' ? 5 : 2.6) : PX[tier]; this.shelf = shelf; this.clips = null; this.err = 0; this.none = 0; this.want = new Set(); this.stood = false;
     const P = PACKS[who] && PACKS[who][tier]; this.v = P ? P[0] : ''; this.ends = P ? P.slice(1) : [Infinity]; this.has = this.ends.map(() => 0); /* 0 not here, 1 on its way, 2 here */ this.rush = new Set(); this.wait = false;
+    this.head = (INDEX[who] && INDEX[who][tier]) || 0; // where his drawings begin, when what is in the pack also lies beside it as text: text is sent packed, a third of the size
   }
   get whole() { return this.has.every((h) => h === 2); }
   // the part that is to come next of those asked for: the first one brings the index, so it goes before the others
   next(i) { if (this.gone || this.wait || this.has.includes(1) || this.has[i] === 2) return -1; return this.clips ? i : 0; }
   need(i) { if (this.gone || this.has[i] === 2 || this.rush.has(i)) return; this.rush.add(i); this.shelf.send(); }
   fetch(i, rush) {
-    if (typeof fetch !== 'function' || this.gone) return; this.has[i] = 1; const S = this.shelf, from = i ? this.ends[i - 1] : 0, to = this.ends[i]; S.lines++; clearTimeout(this.again); this.stop = typeof AbortController === 'function' ? new AbortController() : null;
+    if (typeof fetch !== 'function' || this.gone) return; this.has[i] = 1; const S = this.shelf, text = !i && !this.clips && this.head, from = i ? this.ends[i - 1] : text || 0, to = this.ends[i]; S.lines++; clearTimeout(this.again); this.stop = typeof AbortController === 'function' ? new AbortController() : null;
     const o = { priority: rush ? 'high' : 'low' }; if (this.stop) o.signal = this.stop.signal; if (this.ends.length > 1) o.headers = { Range: `bytes=${from}-${to - 1}` };
-    fetch(BASE + this.who + '.' + this.tier + '.bin' + (this.v ? '?v=' + this.v : ''), o).then(async (r) => {
-      if (!r.ok) throw new Error(r.status); const at = r.status === 206 ? from : 0, all = r.status !== 206, size = all ? this.ends[this.ends.length - 1] : to - from; let buf = null, n = 0;
+    const name = BASE + this.who + '.' + this.tier, v = this.v ? '?v=' + this.v : ''; let see = null;
+    const list = text ? fetch(name + '.json' + v, { priority: o.priority, signal: o.signal }).then((r) => { if (!r.ok) throw new Error('no list'); return r.json(); }).then((J) => { if (this.gone || this.clips) return; this.index(J, text); if (see) see(); }).catch((e) => { if (!this.clips) { this.head = 0; throw e; } }) : null; // (without it the pack is asked for whole, as every other one is)
+    if (list) list.catch(() => {});
+    fetch(name + '.bin' + v, o).then(async (r) => {
+      if (!r.ok) throw new Error(r.status); const at = r.status === 206 ? from : 0, all = r.status !== 206, size = all ? this.ends[this.ends.length - 1] : to - from; let buf = null, n = 0; see = () => { if (n) this.open(buf, at, n); };
       if (r.body && r.body.getReader && size < 1e9) { const R = r.body.getReader(); buf = new Uint8Array(size); for (;;) { const { done, value } = await R.read(); if (this.gone) { R.cancel().catch(() => {}); return; } if (done) break; if (n + value.length > buf.length) { const b = new Uint8Array(n + value.length + 65536); b.set(buf.subarray(0, n)); buf = b; } buf.set(value, n); n += value.length; this.open(buf, at, n); } }
       else { buf = new Uint8Array(await r.arrayBuffer()); n = buf.length; if (this.gone) return; this.open(buf, at, n); }
-      if (!this.clips || (size < 1e9 && n < size)) throw new Error('cut short'); this.err = 0;
+      if (list) await list; if (this.gone) return; if (!this.clips || (size < 1e9 && n < size)) throw new Error('cut short'); this.err = 0;
       if (all) this.has.fill(2); else this.has[i] = 2; for (let k = 0; k < this.has.length; k++) if (this.has[k] === 2) this.rush.delete(k);
     }).catch((e) => { this.err++; if (/^4/.test(e && e.message) && ++this.none > 2) this.gone = true; if (!this.gone) { this.wait = true; this.again = setTimeout(() => this.retry(), Math.min(8000, 600 * 2 ** Math.min(this.err, 5))); } }).then(() => { S.lines--; if (this.has[i] === 1) this.has[i] = 0; S.send(); }); // it never gives up, a tunnel ends; only a pack the server does not have is let go after three askings
   }
@@ -51,11 +55,14 @@ class Pack {
   // n bytes of the file, from `at` on, are in buf: take out the index, then every clip that is complete
   open(buf, at, n) {
     if (!this.clips) {
-      if (at || n < 4) return; const len = new DataView(buf.buffer, buf.byteOffset).getUint32(0, true); if (n < 4 + len) return; const J = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len)));
-      for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.via = VIA.test(k); c.st = 0; c.seen = 0; c.f0 = c.f; c.px = this.px; c.k = lean(c, this.shelf.phone); c.bytes = c.size[0] * c.size[1] * 4 * c.k * c.k; c.buf = null; c.a = 4 + len + c.o[0]; c.b = c.a + c.o[1]; c.part = this.ends.findIndex((e) => c.b <= e); }
-      this.clips = J;
+      if (at || n < 4) return; const len = new DataView(buf.buffer, buf.byteOffset).getUint32(0, true); if (n < 4 + len) return; this.index(JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len))), 4 + len);
     }
     for (const k in this.clips) { const c = this.clips[k]; if (!c.buf && c.a >= at && c.b <= at + n) { c.buf = buf.subarray(c.a - at, c.b - at); if (this.want.delete(k)) this.shelf.decode(c); } }
+  }
+  // what is in the pack. head: where in the file the drawings begin
+  index(J, head) {
+    for (const k in J) { const c = J[k]; c.name = k; c.pack = this; c.T = [0]; for (const d of c.dt) c.T.push(c.T[c.T.length - 1] + d); c.dur = c.T[c.T.length - 1]; c.n = c.dt.length; c.via = VIA.test(k); c.st = 0; c.seen = 0; c.f0 = c.f; c.px = this.px; c.k = lean(c, this.shelf.phone); c.bytes = c.size[0] * c.size[1] * 4 * c.k * c.k; c.buf = null; c.a = head + c.o[0]; c.b = c.a + c.o[1]; c.part = this.ends.findIndex((e) => c.b <= e); }
+    this.clips = J;
   }
   warm(k) { const c = this.clips && this.clips[k]; if (c && c.buf) this.shelf.decode(c); else if (!this.clips || c) this.want.add(k); }
 }

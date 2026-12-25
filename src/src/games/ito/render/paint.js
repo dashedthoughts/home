@@ -5,6 +5,7 @@ import { SHOPS } from './fonts.js';
 
 const JP = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 const seedOf = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+const gone = (t) => { t.image.data = null; }; // once the card has it, the page need not keep a second copy (a lost card means a reload here)
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 // four kinds of soft noise in one small tile: r broad stains, g cloud, b fine grain, a long streaks that run down
@@ -14,16 +15,17 @@ export function noiseTexture(S = 256) {
   const plane = (L) => {
     const o = new Float32Array(S * S); let t = 0;
     for (const [nx, ny, w] of L) {
-      const g = new Float32Array(nx * ny), I = new Int32Array(S), J = new Int32Array(S), A = new Float32Array(S), sm = (a) => a * a * (3 - 2 * a); for (let k = 0; k < g.length; k++) g[k] = rnd(); t += w;
-      for (let x = 0; x < S; x++) { const u = (x / S) * nx, i = Math.floor(u); I[x] = i; J[x] = (i + 1) % nx; A[x] = sm(u - i); }
-      for (let y = 0, q = 0; y < S; y++) { const u = (y / S) * ny, j = Math.floor(u), b = sm(u - j), r0 = j * nx, r1 = ((j + 1) % ny) * nx; for (let x = 0; x < S; x++, q++) { const a = A[x], p0 = g[r0 + I[x]], p1 = g[r1 + I[x]], m0 = p0 + (g[r0 + J[x]] - p0) * a, m1 = p1 + (g[r1 + J[x]] - p1) * a; o[q] += (m0 + (m1 - m0) * b) * w; } }
+      const g = new Float32Array(nx * ny), H = new Float64Array(ny * S), sm = (a) => a * a * (3 - 2 * a); for (let k = 0; k < g.length; k++) g[k] = rnd(); t += w;
+      // the few rows of the lattice are drawn out to full width once, then blended down the tile
+      for (let x = 0; x < S; x++) { const u = (x / S) * nx, i = Math.floor(u), k = (i + 1) % nx, a = Math.fround(sm(u - i)); for (let j = 0; j < ny; j++) { const p = g[j * nx + i]; H[j * S + x] = p + (g[j * nx + k] - p) * a; } }
+      for (let y = 0, q = 0; y < S; y++) { const u = (y / S) * ny, j = Math.floor(u), b = sm(u - j); for (let x = 0, r0 = j * S, r1 = ((j + 1) % ny) * S; x < S; x++, q++) { const m = H[r0 + x]; o[q] += (m + (H[r1 + x] - m) * b) * w; } }
     }
     for (let q = 0; q < o.length; q++) o[q] /= t; return o;
   };
   const R = plane([[4, 4, 1], [9, 9, 0.6], [23, 23, 0.35]]), G = plane([[5, 5, 1], [11, 11, 0.55], [26, 26, 0.3], [64, 64, 0.16]]), B = plane([[64, 64, 1], [128, 128, 1]]), A = plane([[40, 3, 1], [96, 5, 0.8], [12, 2, 0.8]]);
-  const K = (v, k) => Math.max(0, Math.min(255, Math.round(((v - 0.5) * k + 0.5) * 255)));
-  for (let q = 0, i = 0; q < S * S; q++, i += 4) { d[i] = K(R[q], 2); d[i + 1] = K(G[q], 2); d[i + 2] = K(B[q], 1.6); d[i + 3] = K(A[q], 2); }
-  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const put = (P, k, at) => { for (let q = 0, i = at; q < P.length; q++, i += 4) { const v = ((P[q] - 0.5) * k + 0.5) * 255; d[i] = v <= 0 ? 0 : v >= 255 ? 255 : v + 0.5; } };
+  put(R, 2, 0); put(G, 2, 1); put(B, 1.6, 2); put(A, 2, 3);
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.onUpdate = gone; t.needsUpdate = true; return t;
 }
 
 // ---------- wall modules: one bay wide, one floor high ----------
@@ -74,7 +76,7 @@ export function moduleTexture(S = 256) {
     [0, 1, 2, 3].map((k) => () => { for (let x = 0; x < 256; x += 16) { box(x, 0, 6, 256, 185); box(x + 6, 0, 4, 256, 140); box(x + 10, 0, 6, 256, 100); } box(0, 0, 256, 6, 205, 0, 190); under(0, 6, 256, 10); if (k !== 3) { win(12, 36, 232, 52, { e: 4, mull: 3, tran: 0.5, bar: 3 }); } else { louver(40, 40, 170, 50); pipe(222, 12, 140, 70); } const r = seedOf(81 + k); for (let q = 0; q < 9; q++) { const y = 100 + r() * 120; soft(r() * 256, y, 6 + r() * 14, 256 - y, 70, 0.22); } }),
   ];
   V.flat().forEach((fn, k) => { g.globalAlpha = 1; fn(); const d = g.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) out.set(d.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), (k * S + y) * S * 4); });
-  const t = new THREE.DataArrayTexture(out, S, S, STYLES * VARIANTS); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(out, S, S, STYLES * VARIANTS); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.onUpdate = gone; t.needsUpdate = true; return t;
 }
 
 // ---------- shop fronts: 5.4 m wide, 4.7 m high. Colour as painted, alpha = how much of it is a light ----------
@@ -114,11 +116,13 @@ export function shopTexture(S = 512) {
     shade(28, y0, W - 56, 26, 0.55); continue_(k);
   };
   function continue_(k) { // into the array, bottom row first
-    const a = g.getImageData(0, 0, S, S).data, b = h.getImageData(0, 0, S, S).data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = ((S - 1 - y) * S + x) * 4, o = ((k * S + y) * S + x) * 4; out[o] = a[i]; out[o + 1] = a[i + 1]; out[o + 2] = a[i + 2]; out[o + 3] = b[i]; }
+    const a = g.getImageData(0, 0, S, S).data, b = h.getImageData(0, 0, S, S).data;
+    for (let y = 0; y < S; y++) { const i = (S - 1 - y) * S * 4, o = (k * S + y) * S * 4; out.set(a.subarray(i, i + S * 4), o); for (let x = 0; x < S * 4; x += 4) out[o + x + 3] = b[i + x]; }
   }
   const t = new THREE.DataArrayTexture(out, S, S, FRONTS); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-  let k = 0, timer = setTimeout(function next() { one(k++); if (k < FRONTS) timer = setTimeout(next, 24); else t.needsUpdate = true; }, 120);
-  t.finish = () => { if (k >= FRONTS) return; clearTimeout(timer); while (k < FRONTS) one(k++); t.needsUpdate = true; }; // someone is off down the street already
+  const last = () => { t.onUpdate = gone; t.needsUpdate = true; };
+  let k = 0, timer = setTimeout(function next() { one(k++); if (k < FRONTS) timer = setTimeout(next, 24); else last(); }, 120);
+  t.finish = () => { if (k >= FRONTS) return; clearTimeout(timer); while (k < FRONTS) one(k++); last(); }; // someone is off down the street already
   t.addEventListener('dispose', () => clearTimeout(timer)); return t;
 }
 

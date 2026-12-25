@@ -21,6 +21,7 @@ const NEAR = 170; // metres. Nearer than this nothing may be missing: it goes be
 export function createWarm(renderer, scene, camera) {
   const kinds = new Map(), KEY = Symbol('warm'), recs = { get: (o) => o[KEY], has: (o) => !!o[KEY], set: (o, r) => { o[KEY] = r; } }, /* on the thing itself: every thing on the scene is asked in every picture */ props = renderer.properties, stage = new THREE.Scene(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dock = dockOf(renderer); stage.matrixWorldAutoUpdate = false;
   let fresh = false, eager = false, waiting = [], stand = false, turn = 0;
+  const sore = new Set(); // of those in late, the ones that wear a dented form: worn() asks in every picture
   const late = new Set(), wishes = new Map(), eye = { x: 0, z: 0, dx: 0, dz: 0, lens: false, near: NEAR }; // late: not across yet. eye: where the drive is, or will be. lens: it is where the camera is, so what it sees counts as near
   const NAME = (o, m) => `${m.id}|${o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0}|${o.isPoints ? 1 : 0}`; // what makes the same material need another shader
   const kindOf = (o, m) => { const n = NAME(o, m); let k = kinds.get(n); if (!k) kinds.set(n, (k = { m, o, state: 0, prog: null, held: [], put: false })); return k; };
@@ -31,7 +32,7 @@ export function createWarm(renderer, scene, camera) {
     if (r.p !== p) { r.p = p; o.userData.real = p ? r.m : undefined; o.material = p || r.m; } o.layers.mask = here && (ok || p) ? (o.userData.tile && !p ? 2 : 1) : 0; /* a tile of a bundle is not drawn by itself: 2 = the bundle may (bundle.js) */ return o.layers.mask;
   }
   function meet(o) {
-    const was = recs.get(o), m = was?.p && was.p === o.material ? was.m : o.material, r = { m, g: o.geometry, k: matsOf(o).map((x) => kindOf(o, x)), p: null, on: false }; if (o.userData.real) { o.userData.real = undefined; o.material = m; } recs.set(o, r); r.on = dock.has(o); if (!r.on) { late.add(o); fresh = true; }
+    const was = recs.get(o), m = was?.p && was.p === o.material ? was.m : o.material, r = { m, g: o.geometry, k: matsOf(o).map((x) => kindOf(o, x)), p: null, on: false }; if (o.userData.real) { o.userData.real = undefined; o.material = m; } recs.set(o, r); r.on = dock.has(o); if (!r.on) { late.add(o); fresh = true; if (o.geometry.userData.worn) sore.add(o); }
     for (const k of r.k) if (k.state < 2) { k.held.push(o); if (!k.state && (eager || o.userData.now)) send([k]); }
     gate(o, r);
   }
@@ -95,7 +96,7 @@ export function createWarm(renderer, scene, camera) {
   }
   /** the dented form of your car, put on by a blow before it was across, or with half of it on its way: all of it goes now, whatever it costs, or the car is gone from the picture until the rest has come */
   function worn() {
-    if (!late.size) return; let o = null; for (const q of late) if (q.geometry.userData.worn && q.visible) { o = q; break; } if (!o) return;
+    let o = null; for (const q of sore) { if (!late.has(q)) sore.delete(q); else if (q.geometry.userData.worn && q.visible) { o = q; break; } } if (!o) return;
     while (cur) piece(); const r = recs.get(o), m = r && late.has(o) && vessel(o, r); if (!m) return; cur = { o, r, now: true, g: dock.load(o, m, here) }; if (m === r.m) for (const k of r.k) k.put = true; while (cur) piece();
   }
   /** materials that hang on no object: the passes of post.js */
@@ -137,6 +138,6 @@ export function createWarm(renderer, scene, camera) {
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
     look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); worn(); urgent(bytes); },
     counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size }),
-    dispose() { quad.dispose(); dock.dispose(); kinds.clear(); late.clear(); wishes.clear(); },
+    dispose() { quad.dispose(); dock.dispose(); kinds.clear(); late.clear(); sore.clear(); wishes.clear(); },
   };
 }
