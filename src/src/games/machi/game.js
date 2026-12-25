@@ -9,7 +9,7 @@ import { BLOCKS, ID, SOLID, SHAPE, PALETTE_ORDER, stairFor } from './core/blocks
 import { GY } from './core/gen.js';
 import { TEMPLATES } from './core/starters.js';
 import { sleepingBlock, wakeList, rehang, REGIONS } from './core/sleep.js';
-import { WAKE_VIEWS, END_STREET, END_WIDE, viewFor, clearView, askView, eyeOf } from './core/views.js';
+import { OPENING, DRIFT, WAKE_VIEWS, END_STREET, END_WIDE, viewFor, clearView, askView, eyeOf } from './core/views.js';
 import { Pad } from './pad.js';
 import { Life } from './core/life.js';
 import { Editor, rotateStamp, overlapsBox } from './core/editor.js';
@@ -29,8 +29,7 @@ export const TOOLS = ['place', 'remove', 'paint', 'pick', 'box', 'line', 'select
 export const DEFAULT_HOTBAR = ['wood', 'plaster', 'rooftile', 'glass', 'lantern', 'neonpink', 'flowers', 'crate', 'paintcoral'].map((k) => ID[k]);
 const DH = 17.5; // the story opens late in the afternoon and each favour moves the evening on
 const PRESETS = {
-  opening: { target: [22, 7, 44], yaw: -1.84, pitch: 0.3, dist: 48 }, // the shrine corner, looking down the shopping street
-  openingTall: { target: [17, 9, 38], yaw: -1.8, pitch: 0.36, dist: 47 },
+  ...OPENING,
   fly: { target: [44, 14, 47], yaw: -2.35, pitch: 0.6, dist: 118 }, // where the first visit begins
   night: { target: [30, 9, 46], yaw: -1.3, pitch: 0.42, dist: 72 },
   south: { target: [48, 12, 48], yaw: 0, pitch: 0.42, dist: 100 },
@@ -110,7 +109,7 @@ export class Game {
   get resident() { const r = this.request; return r ? RESIDENTS[r.who] : null; }
   _storyHour() { const n = this.req.done.length; return n >= REQUESTS.length ? 21 : n ? REQUESTS[n - 1].hour : DH; }
   // the first view. A tall screen gets its own: closer in, with the shrine and the cherry tree in the middle
-  _opening() { const k = this._aspectK(), p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; const low = this.touch && this._aspect() > 1.9 ? 4 : 0; return { target: [p.target[0], p.target[1] - low, p.target[2]], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; } // on its side a phone shows Hana above her own card
+  _opening() { const k = this._aspectK(), p = k > 1.25 ? PRESETS.openingTall : PRESETS.opening; const low = this.touch && this._aspect() > 1.9 ? 3 : 0; this._yaw0 = p.yaw; return { target: [p.target[0], p.target[1] - low, p.target[2]], yaw: p.yaw, pitch: p.pitch, dist: p.dist * (k > 1.25 ? 1 : k) }; } // on its side a phone shows Hana above her own card
   _startIntro() {
     const k = this._aspectK(), f = PRESETS.fly;
     this.orbit = { ...f, target: [...f.target], dist: f.dist * Math.min(1.3, k) };
@@ -553,7 +552,7 @@ export class Game {
     if (pan || strafe || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].some((c) => k.has(c))) this._hand();
     // a slow drift on the opening view until the visitor touches anything
     if (this.ui.intro) { this._introT += h; if (this._introT > 5.2) this.skipIntro(); }
-    if (!this._userActed && !this.ui.intro && !this.reduced && !this.frozen && this.ui.template === 'tokyo') { this._drift = (this._drift || 0) + h; g.yaw = PRESETS.opening.yaw + Math.sin(this._drift * 0.05) * 0.1; }
+    if (!this._userActed && !this.ui.intro && !this.reduced && !this.frozen && this.ui.template === 'tokyo') { this._drift = (this._drift || 0) + h; g.yaw = this._yaw0 + Math.sin(this._drift * 0.05) * DRIFT; }
     if (this._ease > 0) this._ease = Math.max(0, this._ease - h * 0.55);
     const o = this.orbit, soft = this.ui.intro ? 0.35 + this._introT * 0.42 : 12 - 10 * Math.min(1, (this._ease || 0) * 1.6), a = this.reduced ? 1 : 1 - Math.exp(-h * soft);
     o.yaw += (g.yaw - o.yaw) * a; o.pitch += (g.pitch - o.pitch) * a; o.dist += (g.dist - o.dist) * a;
