@@ -119,7 +119,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       uFuzz: { value: 0 },                            // 1 = bodywork shows passing windows as a soft shine
     uSg: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uSgC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0)) }, // the nearest real signs: where, how big, what colour
   };
-  if (instanced) u.uEnd = { value: 2.3 }; else Object.assign(u, damageUniforms()); // traffic: from its middle to its ends. Everybody else: what a crash has done to it (damage.js)
+  if (instanced) u.uEnd = { value: 2.3 }; else Object.assign(u, damageUniforms(), { uSee: { value: 1 } }); // uSee: how much of it is there. A car between the lens and yours steps out of the picture (world.js, aside). // traffic: from its middle to its ends. Everybody else: what a crash has done to it (damage.js)
   if (!glass && !instanced) { u.tWrap = { value: BLANK }; u.uWrap = { value: new THREE.Vector4(0, 0.06, 0, -9) }; u.uNose = { value: [0, 0, 0, 0, 0, 0] }; }
   return new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide, transparent: glass, depthWrite: !glass, defines: instanced ? { FLEET: 1 } : {},
@@ -206,7 +206,9 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         for (int i = 0; i < 4; i++) { vec4 g = uSg[i]; if (g.w <= 0.) break; vec3 v = g.xyz - p; float d2 = dot(v, v), d = sqrt(d2), al = dot(v.xz, uRd), q = .5 * sq(min(g.w / d, 1.)) + .004; v /= d;
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
           seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
+      ${instanced ? '' : 'uniform float uSee;'}
       void main(){
+        ${instanced ? '' : 'if (uSee < .996 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= uSee) discard;'}
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
         ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
         vec3 fp = vL; float hole = 0.; if (uWrap.z > 0. && vW.w < .9) { vec2 g; vec3 d = normalize(vL - vE); hole = smoothstep(-.05, -.02, shell(vL, g)) * step(vL.z, uWrap.w) * step(uNose[5], vL.y); for (int i = 0; i < 4; i++) { float f = shell(fp, g); fp -= d * clamp(f / max(d.z - g.x * d.x - g.y * d.y, .22), -.5, .5); } ab = vec3(step(1., abs(g.x)), 0., 1. - step(1., abs(g.x))); fw = vec2(1e-4); dx = dFdx(fp); dy = dFdy(fp); }
@@ -758,7 +760,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const O = SPECS[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   mat.uniforms.uBend.value = O.bend || 0;
-  glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
+  glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC, uSee: mat.uniforms.uSee }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
   const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
   const belly = bike ? null : (G.belly ||= bellyOf(G)), at = { cp: 1, sp: 0, cr: 1, sr: 0, up: 0 }; /* how the body stands just now */ let hurt = null;
   /** the lowest of some points that hang from the body by M, over the road */

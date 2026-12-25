@@ -48,7 +48,7 @@ export function createWarm(renderer, scene, camera) {
     waiting = waiting.filter((k) => { if (k.prog.program) { if (performance.now() - t0 > ms || !k.prog.isReady()) return true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
     return !waiting.length;
   }
-  let plains = null; /* the plain ones are built after the start of the drive and before everything else */
+  let sheets = null; const sheeted = new WeakSet(); let plains = null; /* the plain ones are built after the start of the drive and before everything else */
   const rest = () => { if (!plains) { plains = true; for (const [m, many] of plain.all()) { const o = many ? new THREE.InstancedMesh(quad, m, 1) : new THREE.Mesh(quad, m); kindOf(o, m); } } const l = []; for (const k of kinds.values()) if (!k.state) l.push(k); return l; };
   /** what the lens sees as things stand */
   function inView(wide) { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, camera); /* the city hides what is far as the picture begins (blocks.js) */
@@ -104,6 +104,13 @@ export function createWarm(renderer, scene, camera) {
   return {
     /** the shaders of the first picture. extra = passes. What it sees is wished for */
     first(extra = []) { meetAll(); send(passes(extra)); const see = inView(0.62); want(see); this.wish(inView(0.97)); },
+    /** a part that is still being laid and not to be seen yet: its shaders are asked for already, a few milliseconds' worth */
+    early(root, ms) { const t0 = performance.now(); root.traverse((o) => { if (!drawn(o) || waiting.length > 23 || performance.now() - t0 > ms) return; for (const m of matsOf(o)) { const k = kindOf(o, m); if (!k.state) send([k]); } }); },
+    /** and its drawings go over while the walls they hang on are still being built: they are most of what a town weighs. True when there is none left to hand over just now */
+    pictures(roots, bytes, ms) {
+      const t0 = performance.now(), b = dock.sent; if (!sheets) { const l = new Set(); for (const root of roots) root.traverse((o) => { if (drawn(o)) for (const m of matsOf(o)) if (!sheeted.has(m)) { let wet = false; for (const t of texturesOf(m)) { if (t.userData.wet) wet = true; else if (t.version > 0 && t.image && !dock.painted(t)) l.add(t); } if (!wet) sheeted.add(m); } }); if (!l.size) return true; sheets = (function* () { for (const t of l) yield* dock.picture(t); })(); }
+      while (dock.sent - b < bytes && performance.now() - t0 < ms) if (sheets.next().done) { sheets = null; return true; } return false;
+    },
     settle, left: () => rest().length + waiting.length,
     /** what the lens sees from here, for a wish. wide: see inView */
     view(wide = 0.75) { meetAll(); return inView(wide); },

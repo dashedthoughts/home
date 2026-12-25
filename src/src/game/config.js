@@ -29,7 +29,7 @@ export const CARS = {
   yoru: {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'More engine than tyre, and front wheels that turn for ever. Throw it in and hold it there.', papers: [1310, 1370, 2.3, 390, 1.69],
     mass: 1.45, kw: 960, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 109.1, grip: 17.2, aero: 0.0008, brake: 18.35, bite: 0.768,
-    turn: 1.28, charge: 1.5, tough: 0.9, w: 1.86, l: 4.35,
+    turn: 1.28, charge: 1.5, tough: 0.9, w: 1.94, l: 4.51,
     wb: 2.55, front: 0.51, shift: 0.172, turnInertia: 1.797, lock: 1.1, gripF: 1.045, gripR: 1.276, barF: 0.05, barR: 0.11, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
     rwd: 1, power: 15.763, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 0.86, rest: 14.249, late: 3.443, trail: 0.254, hang: 3,
   },
@@ -46,7 +46,7 @@ export const CARS = {
   tenrai: {
     name: 'TENRAI HX', kind: 'Hybrid hypercar', blurb: 'A twelve and a motor: all of it, at once, at any speed. The air holds it down. It hates walls.', papers: [1040, 1585, 2.5, 400, 1.71],
     mass: 1.66, kw: 764, eta: 0.887, speeds: [0, 95, 134, 179, 227, 285, 350, 425], cut: 0.05, engine: [0.945, 0.41, 1.2, 1.2], top: 111.3, grip: 17.89, aero: 0.0012, brake: 20.54, bite: 0.717, tc: 1.6,
-    turn: 1.1, charge: 0.6, tough: 1.5, w: 2.02, l: 4.72,
+    turn: 1.1, charge: 0.6, tough: 1.5, w: 1.99, l: 4.7,
     wb: 2.65, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.7, calm: 3.1, fin: 6, wide: 0.12, soft: 0.03, cda: 0.749, loose: 3.3,
   },
@@ -62,7 +62,7 @@ export const CARS = {
   skadi: {
     name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'Builds, then shoves for ever. The air holds it down in quick bends. Out of slow ones, mind your right foot.', papers: [1200, 1435, 2.55, 420, 1.74],
     mass: 1.51, kw: 886, eta: 0.88, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.23, 0.2], top: 117.6, grip: 18.06, aero: 0.0011, brake: 20.14, bite: 0.742, tc: 5,
-    turn: 1.05, charge: 0.9, tough: 1.15, w: 2.02, l: 4.4,
+    turn: 1.05, charge: 0.9, tough: 1.15, w: 2, l: 4.29,
     wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.085, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
     rwd: 1, power: 2.2, bias: 0.68, counter: 1.15, caster: 0.8, calm: 3.5, fin: 7, wide: 0.25, soft: 0.035, cda: 0.768, loose: 4,
   },

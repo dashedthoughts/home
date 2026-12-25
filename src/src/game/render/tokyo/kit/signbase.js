@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { U, COMMON } from '../../lib.js';
 import { finish } from '../../batch.js';
-import { Grow, corners } from '../../grow.js';
+import { Grow, ball, corners } from '../../grow.js';
 
 export const KIND = { PAINT: 0, SIGN: 1, LIT: 2, CLOTH: 3, TUBE: 4, WINDOW: 5, BULBS: 6, RAIL: 7, FLATWIN: 8, GLOW: 9, FACADE: 10 };
 /** what a FACADE quad's windows are like: one quad is a whole wall of them, storeys 3.3 m apart (see facade() in lotwall.js) */
@@ -227,6 +227,13 @@ export class Kit {
     nn.crossVectors(a1, a2).normalize().transformDirection(this.m);
     const nx = o.div ? Math.max(1, Math.min(24, Math.round(w / o.div))) : 1, ny = o.div ? Math.max(1, Math.min(40, Math.round(h / o.div))) : 1, st = this.n, { P, N, T, C, K, E, I } = this, M = this.m.elements, e = o.e; // the colour, the way it looks and the light are the same for all of it
     const n0 = Math.round(nn.x * 127), n1 = Math.round(nn.y * 127), n2 = Math.round(nn.z * 127), c0 = u8(S(c[0]) * 255), c1 = u8(S(c[1]) * 255), c2 = u8(S(c[2]) * 255), c3 = u8((o.gain ?? 1) * 25), k0 = o.kind || 0, k1 = u8(o.seed || 0), k2 = o.fl || 0, k3 = u8(o.wall || 0), e0 = e ? u8(e[0] * 20) : 0, e1 = e ? u8(e[1] * 20) : 0, e2 = e ? u8(e[2] * 20) : 0;
+    if (nx === 1 && ny === 1) { // nearly all of them: four corners, written straight into the lists
+      const p = P.more(12), n = N.more(16), t = T.more(8), q = C.more(16), k = K.more(16), l = E.more(16), P_ = P.data, N_ = N.data, T_ = T.data, C_ = C.data, K_ = K.data, E_ = E.data;
+      for (let j = 0; j < 4; j++) { const c = j === 0 ? p0 : j === 1 ? p1 : j === 2 ? p3 : p2, x = c[0], y = c[1], z = c[2], a = p + j * 3, b = j * 4; P_[a] = M[0] * x + M[4] * y + M[8] * z + M[12]; P_[a + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; P_[a + 2] = M[2] * x + M[6] * y + M[10] * z + M[14];
+        N_[n + b] = n0; N_[n + b + 1] = n1; N_[n + b + 2] = n2; N_[n + b + 3] = 0; C_[q + b] = c0; C_[q + b + 1] = c1; C_[q + b + 2] = c2; C_[q + b + 3] = c3; K_[k + b] = k0; K_[k + b + 1] = k1; K_[k + b + 2] = k2; K_[k + b + 3] = k3; E_[l + b] = e0; E_[l + b + 1] = e1; E_[l + b + 2] = e2; E_[l + b + 3] = 255; }
+      T_[t] = T_[t + 4] = u0; T_[t + 1] = T_[t + 3] = v0; T_[t + 2] = T_[t + 6] = u0 + (u1 - u0); T_[t + 5] = T_[t + 7] = v0 + (v1 - v0);
+      const i = I.more(6), I_ = I.data; I_[i] = st; I_[i + 1] = st + 1; I_[i + 2] = st + 3; I_[i + 3] = st; I_[i + 4] = st + 3; I_[i + 5] = st + 2; this.n += 4; return;
+    }
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const s = i / nx, t = j / ny, x = (p0[0] * (1 - s) + p1[0] * s) * (1 - t) + (p3[0] * (1 - s) + p2[0] * s) * t, y = (p0[1] * (1 - s) + p1[1] * s) * (1 - t) + (p3[1] * (1 - s) + p2[1] * s) * t, z = (p0[2] * (1 - s) + p1[2] * s) * (1 - t) + (p3[2] * (1 - s) + p2[2] * s) * t;
       P.push(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); N.push(n0, n1, n2, 0); T.push(u0 + (u1 - u0) * s, v0 + (v1 - v0) * t); C.push(c0, c1, c2, c3); K.push(k0, k1, k2, k3); E.push(e0, e1, e2, 255);
@@ -279,11 +286,16 @@ export class Kit {
   *baking() {
     const { lamps } = this, P = this.P.data, N = this.N.data, K = this.K.data, E = this.E.data, m = lamps.length; if (!m) return;
     const at = new Float64Array(m * 9), Z = new Float64Array(m); lamps.forEach((l, i) => { at.set([l.x, l.y, l.w / 2, l.h / 2, l.strength, l.color[0], l.color[1], l.color[2]], i * 9); Z[i] = l.z; }); // thousands of corners by dozens of lamps
+    const near = new Int32Array(m), W = 64, R = 14.2; let some = 0; // corners come wall by wall: for every sixty four of them, first the lamps that can reach any of them
     for (let i = 0; i < this.n; i++) {
+      if (i % W === 0) {
+        let a = Infinity, b = Infinity, c = Infinity, d = -Infinity, e = -Infinity, f = -Infinity; for (let k = i * 3, z = Math.min(i + W, this.n) * 3; k < z; k += 3) { const x = P[k], y = P[k + 1], q = P[k + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (q < c) c = q; if (q > f) f = q; }
+        some = 0; for (let j = 0; j < m; j++) { const q = j * 9, hw = at[q + 2] + R, hy = at[q + 3] + R; if (Z[j] > c - R && Z[j] < f + R && at[q] > a - hw && at[q] < d + hw && at[q + 1] > b - hy && at[q + 1] < e + hy) near[some++] = j; }
+      }
       if (i % 2048 === 2047) yield; const kd = K[i * 4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127; let r = 0, g = 0, b = 0;
-      for (let j = 0; j < m; j++) {
-        // a sign is not a point: slide along its own height and width towards the vertex first
+      for (let u = 0; u < some; u++) {
+        const j = near[u]; // a sign is not a point: slide along its own height and width towards the vertex first
         const dz = Z[j] - z; if (dz > 14.2 || dz < -14.2) continue; const q = j * 9, dy0 = at[q + 1] - y, dx0 = at[q] - x, hy = at[q + 3], hw = at[q + 2], dx = Math.abs(dx0) < hw ? 0 : dx0 - Math.sign(dx0) * hw, dy = Math.abs(dy0) < hy ? 0 : dy0 - Math.sign(dy0) * hy, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
         const d = Math.sqrt(d2) + 1e-4, f = Math.max(0, (nx * dx + ny * dy + nz * dz) / d) * 0.75 + 0.25, e = (at[q + 4] * f) / (0.55 + d2 * 0.9); r += at[q + 5] * e; g += at[q + 6] * e; b += at[q + 7] * e;
       }
@@ -295,7 +307,8 @@ export class Kit {
     const out = [];
     if (this.n) { const g = new THREE.BufferGeometry(), A = THREE.BufferAttribute; g.setAttribute('position', new A(this.P.done(), 3)); g.setAttribute('normal', new A(this.N.done(), 4, true)); g.setAttribute('uv', new A(this.T.done(), 2)); g.setAttribute('aC', new A(this.C.done(), 4, true)); g.setAttribute('aK', new A(this.K.done(), 4)); g.setAttribute('aE', new A(this.E.done(), 4, true)); g.setIndex(new A(corners(this.I, this.n), 1)); const m = new THREE.Mesh(g, kitMaterial()); m.userData.kit = 'solid'; out.push(m); }
     if (this.hn) { const g = new THREE.BufferGeometry(), A = THREE.BufferAttribute; g.setAttribute('position', new A(this.hP.done(), 3)); g.setAttribute('uv', new A(this.hT.done(), 2)); g.setAttribute('aC', new A(this.hC.done(), 4, true)); g.setAttribute('aK', new A(this.hK.done(), 4)); g.setAttribute('aB', new A(this.hB.done(), 3)); g.setIndex(new A(corners(this.hI, this.hn), 1)); const m = new THREE.Mesh(g, haloMaterial()); m.userData.kit = 'halo'; m.renderOrder = 5; out.push(m); }
-    for (const m of out) m.geometry.computeBoundingSphere();
+    for (const m of out) ball(m.geometry);
+    for (const k of ['P', 'N', 'T', 'C', 'K', 'E', 'I', 'hP', 'hT', 'hC', 'hK', 'hB', 'hI']) this[k].give(); this.n = this.hn = 0;
     return out;
   }
   done(extra) { return finish(this.doneSteps(extra)); }
@@ -327,11 +340,11 @@ export function* mergeSteps(parts, { cell = 120 } = {}) {
     const idx = new Uint32Array(ni); let v0 = 0, i0 = 0, since = 0; yield;
     for (const m of list) {
       const src = m.geometry, n = src.attributes.position.count; for (const k of names) out[k].array.set(src.attributes[k].array, v0 * out[k].itemSize);
-      const P = out.position.array; for (let i = v0; i < v0 + n; i++) { p.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(m.matrixWorld); P[i * 3] = p.x; P[i * 3 + 1] = p.y; P[i * 3 + 2] = p.z; }
+      const P = out.position.array, M = m.matrixWorld.elements; for (let i = v0 * 3, z = (v0 + n) * 3; i < z; i += 3) { const x = P[i], y = P[i + 1], q = P[i + 2]; P[i] = M[0] * x + M[4] * y + M[8] * q + M[12]; P[i + 1] = M[1] * x + M[5] * y + M[9] * q + M[13]; P[i + 2] = M[2] * x + M[6] * y + M[10] * q + M[14]; }
       if (out.normal) { nm.getNormalMatrix(m.matrixWorld); const N = out.normal.array; for (let i = v0; i < v0 + n; i++) { p.set(N[i * 4], N[i * 4 + 1], N[i * 4 + 2]).applyMatrix3(nm).normalize(); N[i * 4] = p.x * 127; N[i * 4 + 1] = p.y * 127; N[i * 4 + 2] = p.z * 127; } }
       const I = src.index.array; for (let i = 0; i < I.length; i++) idx[i0 + i] = I[i] + v0; v0 += n; i0 += I.length; if ((since += n) > 9000) { since = 0; yield; }
     }
-    for (const k of names) g.setAttribute(k, out[k]); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    for (const k of names) g.setAttribute(k, out[k]); g.setIndex(new THREE.BufferAttribute(idx, 1)); ball(g);
     const m = new THREE.Mesh(g, list[0].material); m.matrixAutoUpdate = false; m.userData.static = true; m.renderOrder = list[0].renderOrder; m.userData.kit = list[0].userData.kit; meshes.push(m); yield;
   }
   return { meshes, rest, pools, stats: { draws: meshes.length + rest.length, tris: meshes.reduce((a, m) => a + m.geometry.index.count / 3, 0) }, dispose() { for (const m of meshes) m.geometry.dispose(); } };

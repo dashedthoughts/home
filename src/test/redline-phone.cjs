@@ -63,7 +63,7 @@ const FILL = () => { // the places at the sides, all of them full
   const q = (s) => document.querySelector(s), put = (s, t) => { if (q(s)) q(s).textContent = t; };
   put('.rl-lap span', q('.rl--roam') ? 'Inner Circular Route, average' : '12.4 km to go'); put('.rl-lap b', '12:34.5'); put('.rl-lap small', 'Kurogane +12.3s'); put('.rl-speed b', '388'); q('.rl-speed span').textContent = 'km/h';
   q('.rl-hp')?.classList.remove('hide'); q('.rl-hp')?.classList.add('hurt'); if (!q('.rl-lead.show')) { q('.rl-heat').classList.add('show'); put('.rl-heat p b', '128,460'); q('.rl-den').classList.add('show'); put('.rl-den span', '1300 m on the right'); q('.rl').dataset.chase = '1'; } /* no head to head goes on with the police behind you */ q('.rl-tb--slow').style.display = '';
-  if (q('.rl-lead.show')) { put('.rl-lead b', 'Kurogane is through the gate'); put('.rl-lead span', 'Finish in 860 m'); } const r = q('.rl-rear b'); if (r) { r.parentElement.classList.add('show'); r.textContent = '250 m'; }
+  if (q('.rl-lead.show')) { put('.rl-lead b', 'Kurogane is through the gate'); put('.rl-lead span', 'Finish in 860 m'); } const r = q('.rl-rear b'); if (r) { r.parentElement.classList.add('show'); r.textContent = 'Police 250 m'; }
 };
 const CLEAN = () => { document.querySelectorAll('.rl-toast:not(.test)').forEach((e) => { e.style.display = 'none'; }); document.querySelectorAll('.test').forEach((e) => e.remove()); document.querySelectorAll('.rl-fm, .rl-stick').forEach((e) => { e.style.display = ''; }); document.querySelectorAll('.rl-sign, .rl-gap, .rl-bust, .rl-chain, .rl-call').forEach((e) => e.classList.remove('show', 'brake')); };
 

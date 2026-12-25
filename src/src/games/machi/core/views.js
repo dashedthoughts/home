@@ -4,6 +4,10 @@
 import { SHAPE } from './blocks.js';
 
 const V = (target, yaw, pitch, dist, k) => ({ target, yaw, pitch, dist, k });
+// the first picture of the evening: the cherry tree with its foot in sight (that is where the bench goes), the gate, Hana
+// in the open with nothing in front of her, and the street behind. It sways by DRIFT either way until it is touched
+export const OPENING = { opening: { target: [16, 6.8, 37.2], yaw: -1.27, pitch: 0.25, dist: 28 }, openingTall: { target: [17, 9, 38], yaw: -1.83, pitch: 0.36, dist: 47 } };
+export const DRIFT = 0.05;
 // the part of the block that is about to light up, one view each. `tall`: where an upright phone stands instead. `then`:
 // some places open downstairs first and light a sign high up after that, so the camera moves on once to see it.
 // `keep`: more that nobody may stand in front of

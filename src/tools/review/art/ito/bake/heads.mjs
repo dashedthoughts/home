@@ -1,5 +1,5 @@
 // Heads and hair, sculpted apart from the body so that every person can have their own.
-//   MESHOPT=<folder with node_modules/meshoptimizer> node heads.mjs <name> [out.json]     name: head-young | head-grown | head-old | hair-<cut>
+//   MESHOPT=<folder with node_modules/meshoptimizer> node heads.mjs <name> [out.json]     name: head-courier | head-young | head-grown | head-old | hair-<cut>
 // The face is a soft egg with real features on it, but its normals are those of the egg: light then makes one clean edge across it, as on a drawing.
 import { writeFileSync } from 'node:fs';
 import { ellipsoid, cone, loft, curve, frame, smin, smax, clamp, sm, mix, sub, len, norm, add, mulv, cross, dot } from './sdf.mjs';
@@ -8,23 +8,25 @@ import { B } from '../../../../../src/games/ito/render/rig.js';
 
 const name = process.argv[2] || 'head-young', out = process.argv[3] || new URL(`../../../../../src/games/ito/render/${name}.json`, import.meta.url).pathname;
 // jaw: how wide the angle of the jaw is; chin: how broad; cheek: fullness beside the mouth
-const TYPE = { young: { jaw: 1.03, chin: 1.1, cheek: 0 }, grown: { jaw: 1.06, chin: 1.22, cheek: 0.001 }, old: { jaw: 1.03, chin: 1.05, cheek: 0.004 } };
+// corner: how much of an angle the jaw has; brow, neck: 1 as sculpted. young says neither man nor woman
+const TYPE = { young: { jaw: 1.03, chin: 1.1, cheek: 0 }, courier: { jaw: 1.09, chin: 1.28, cheek: 0, corner: 1, brow: 1.3, neck: 1.16 }, grown: { jaw: 1.13, chin: 1.42, cheek: 0.001, corner: 1.3, brow: 1.5, neck: 1.22 }, old: { jaw: 0.99, chin: 1.0, cheek: 0.004, neck: 0.92, brow: 0.8 } };
 const headOf = (o) => {
-  const j = o.jaw, c = o.chin;
+  const j = o.jaw, c = o.chin, co = o.corner || 0, br = o.brow || 1, nk = o.neck || 1;
   const P = curve([[1.5475, 0.0125 * c, 0.013, 0.064], [1.553, 0.021 * c, 0.022, 0.0575], [1.564, 0.0345 * (c + j) * 0.5, 0.0385, 0.043], [1.58, 0.0475 * j, 0.054, 0.028], [1.6, 0.0575 * j, 0.0655, 0.0175], [1.625, 0.0638, 0.0752, 0.0105], [1.655, 0.0675, 0.0825, 0.0045], [1.69, 0.0708, 0.0885, -0.002], [1.73, 0.0675, 0.0855, -0.008]]);
   return (p) => {
     const m = [Math.abs(p[0]), p[1], p[2]];
     let d = loft(p, P, 1.549, 1.725, 2.08, 0.017); d = smin(d, ellipsoid(p, [0, 1.688, -0.008], [0.0745, 0.088, 0.0955]), 0.03); // skull
     d = smin(d, cone(m, [0.014 * c, 1.5615, 0.0575], [0.049 * j, 1.594, 0.0], 0.0118, 0.0135), 0.022); // the jaw bone, back to its angle under the ear
+    if (co) d = smin(d, cone(m, [0.03, 1.5655, 0.034], [0.0505, 1.588, 0.0], 0.0105 + 0.001 * co, 0.0125 + 0.002 * co), 0.016); // a corner to it
     d = smin(d, cone(m, [0.046, 1.626, 0.05], [0.06, 1.636, 0.022], 0.0095, 0.008), 0.034); // cheekbone
     if (o.cheek) d = smin(d, ellipsoid(m, [0.036, 1.592, 0.046], [0.017, 0.02, 0.018]), 0.03) - o.cheek * Math.exp(-(((p[1] - 1.592) / 0.025) ** 2)) * 0.5;
-    d = smin(d, cone(m, [0.004, 1.672, 0.0815], [0.046, 1.674, 0.063], 0.0055, 0.0045), 0.022); // brow
+    d = smin(d, cone(m, [0.004, 1.672, 0.0815], [0.046, 1.674, 0.063], 0.0055 * br, 0.0045 * br), 0.022); // brow
     d = smax(d, -ellipsoid(m, [0.0325, 1.65, 0.0995], [0.021, 0.0125, 0.0155]), 0.013); // sockets
     d = smin(d, cone(p, [0, 1.66, 0.0815], [0, 1.6225, 0.0935], 0.0036, 0.0046), 0.013); d = smin(d, ellipsoid(p, [0, 1.6195, 0.0945], [0.0068, 0.0052, 0.0072]), 0.008); // nose: bridge, small tip
     d = smin(d, ellipsoid(p, [0, 1.5945, 0.0818], [0.0145, 0.0034, 0.0052]), 0.006); d = smin(d, ellipsoid(p, [0, 1.5865, 0.0805], [0.0115, 0.0042, 0.0058]), 0.006); // lips
     d = smax(d, -ellipsoid(p, [0, 1.5905, 0.0925], [0.017, 0.0011, 0.0065]), 0.003); d = smax(d, -ellipsoid(p, [0, 1.5765, 0.096], [0.015, 0.005, 0.0115]), 0.01); // the line between, the dip under
     const e = frame([0.071, 1.64, -0.014], 0.14, -0.16, 0.07).inv(m); d = smin(d, smax(ellipsoid(e, [0, 0, 0], [0.0062, 0.0265, 0.0155]), -ellipsoid(e, [0.0068, 0.003, 0.003], [0.0045, 0.0165, 0.009]), 0.003), 0.006); // ear, laid flat
-    d = smin(d, cone(p, [0, 1.45, -0.02], [0, 1.59, -0.024], 0.0395, 0.0335), 0.01); d = smin(d, cone([m[0], p[1], p[2]], [0.014, 1.462, 0.018], [0.036, 1.59, -0.034], 0.008, 0.007), 0.012); // neck
+    d = smin(d, cone(p, [0, 1.45, -0.02], [0, 1.59, -0.024], 0.0395 * nk, 0.0335 * nk), 0.01); d = smin(d, cone([m[0], p[1], p[2]], [0.014, 1.462, 0.018], [0.036 * nk, 1.59, -0.034], 0.008, 0.007), 0.012); // neck
     return d;
   };
 };
@@ -96,7 +98,7 @@ const lockAt = (p, L) => { // distance to a flat blade with a ridge along it, an
 let part;
 if (name.startsWith('head-')) {
   const f = headOf(TYPE[name.slice(5)]);
-  part = { name, region: 0, f, keep: (p) => p[1] > 1.452 && !(p[1] > 1.735 && p[2] < 0.06) && !(p[1] > 1.68 && p[2] < 0.0), lo: [-0.095, 1.44, -0.115], hi: [0.095, 1.79, 0.115], h: 0.0034, tris: name === 'head-young' ? 5200 : 3800, err: 0.01, eps: 0.004, nor: egg, ao: false, skin: (p) => { const a = sm(1.5, 1.565, p[1] - Math.max(0, 0.02 - p[2]) * 0.2); return [[B.neck, 1 - a], [B.head, a]]; } };
+  part = { name, region: 0, f, keep: (p) => p[1] > 1.452 && !(p[1] > 1.735 && p[2] < 0.06) && !(p[1] > 1.68 && p[2] < 0.0), lo: [-0.095, 1.44, -0.115], hi: [0.095, 1.79, 0.115], h: 0.0034, tris: name === 'head-courier' ? 5200 : 3800, err: 0.01, eps: 0.004, nor: egg, ao: false, skin: (p) => { const a = sm(1.5, 1.565, p[1] - Math.max(0, 0.02 - p[2]) * 0.2); return [[B.neck, 1 - a], [B.head, a]]; } };
 } else {
   const c = CUT[name.slice(5)], hf = headOf(TYPE.grown); c.make();
   const cap = (p) => { let d = ellipsoid(p, HE, HR); d = smax(d, -ellipsoid(p, [0, c.line - 0.088, 0.108], [0.07, 0.088, 0.088]), 0.01); d = smin(d, ellipsoid(p, [0, 1.757, -0.018], [0.058, 0.049, 0.062]), 0.02); return smax(d, (p[2] < 0 ? mix(1.632, c.nape, sm(0, -0.09, p[2])) : 1.632 + p[2] * 0.3) - p[1], 0.014); };
