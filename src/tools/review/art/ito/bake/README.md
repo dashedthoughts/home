@@ -7,3 +7,5 @@
     MESHOPT=<that folder> node courier.mjs
 
 `../studio.cjs` draws poses and movements from the real game code as contact sheets.
+
+`HAIR=bob node courier.mjs` (also `up`, `short`) writes `hair-<name>.json`: the other heads of hair, worn by the people of the night.

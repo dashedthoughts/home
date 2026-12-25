@@ -85,22 +85,23 @@ export function figureMaterials(uB, look = LOOK, face = null) {
       seam = max(seam, coat * (1.0 - smoothstep(ln, ln + pw, abs(vR.y - 1.352 + ax * 0.12))));
       { float along = (ax - 0.178) * 0.6594 - (vR.y - 1.405) * 0.7518; tape = uTape * max(arm * step(abs(along - 0.165), 0.014), coat * step(abs(vR.y - 1.262), 0.0145)); }
       lit = mix(lit, vec3(0.93, 0.9, 0.8), tape); shd = mix(shd, vec3(0.5, 0.47, 0.56), tape);
-      vec3 c = film(lit, shd, n, vW, vAo, lift);
+      float fr = step(part, 0.5) * smoothstep(1.55, 1.565, vR.y) * smoothstep(0.02, 0.045, vR.z), ao = mix(vAo, max(vAo, 0.86), fr * 0.8);
+      vec3 c = film(lit, shd, n, vW, ao, lift + 0.1 * fr);
       float jaw = vR.y - (1.553 + (0.05 - vR.z) * 0.8), under = step(part, 0.5) * step(1.45, vR.y) * (1.0 - smoothstep(-0.002 - pw, 0.002 + pw, jaw)); // the shadow the jaw throws on the neck
       c = mix(c, vD * vec3(0.62, 0.52, 0.66) * (0.6 + 0.6 * uAmb), under * 0.85);
-      c *= 1.0 + 0.16 * step(part, 0.5) * (1.0 - under);
+      c *= 1.0 + 0.24 * step(part, 0.5) * (1.0 - under);
       { // the west on one cheek
         vec3 vv = normalize(uCamPos - vW), bw = normalize(normalize(vec3(uSun.x, 0.1, uSun.z)) + vv * 0.75); float kw = dot(n, bw), aw = fwidth(kw) + 0.02, cheek = step(part, 0.5) * smoothstep(0.018, 0.026, abs(vR.x)) * smoothstep(0.6 - aw, 0.6 + aw, kw) * smoothstep(0.5, 0.65, vAo) * (1.0 - smoothstep(0.2, 0.7, dot(vv, normalize(vec3(uSun.x, 0.1, uSun.z))))); // wrapped round to the side we see
-        c = mix(c, vC * mix(vec3(1.0), uGlowC, 0.45) * 1.02, cheek * 0.85 * (1.0 - under)); }
+        c = mix(c, vC * mix(vec3(1.0), uGlowC, 0.45) * 1.02, cheek * 0.5 * (1.0 - under)); }
       c = mix(c, f.rgb * (0.45 + 0.4 * uAmb + 0.3 * uSelf), onFace);
       c = mix(c, c * vec3(0.42, 0.36, 0.44), seam * 0.8);
       // hair: one cut band of light, broken like brush strokes
       vec3 v = normalize(uCamPos - vW), hs = normalize((vR - vec3(0.0, 1.69, -0.012)) * vec3(12.1, 11.2, 10.0)); float ha = atan(hs.x, hs.z);
       float on = step(0.5, part) * step(part, 1.5);
       c = mix(c, c * vec3(0.4, 0.42, 0.55), on * (1.0 - smoothstep(0.5, 0.62, vAo)));
-      // short strokes of unequal length, tapered at both ends, a gap wherever one lock stops
-      float hc = ha * 4.6 + 0.6 * sin(ha * 3.0), hi = floor(hc), hf = fract(hc) - 0.5, r1 = hash11(hi + 3.0), r2 = hash11(hi * 1.7 + 9.0), len = (0.06 + 0.1 * r1) * step(0.24, r2);
-      float st = 1.0 - smoothstep(0.75, 1.0, length(vec2(hf / (0.2 + 0.26 * r2), (hs.y - 0.7 - 0.09 * (r1 - 0.5)) / max(len, 0.001)))), look = smoothstep(0.3, 0.75, dot(n, normalize(v + vec3(uFace.x, 0.9, uFace.z) * 0.6)));
+      // one ring of light round the crown, its lower edge torn into points of unequal length, broken where a lock turns away
+      float hc = ha * 3.1 + 0.5 * sin(ha * 2.0), hi = floor(hc), hf = abs(fract(hc) - 0.5) * 2.0, r1 = hash11(hi + 3.0), r2 = hash11(hi * 1.7 + 9.0), hw = fwidth(hs.y) + 0.01;
+      float top2 = 0.7 - 0.02 * hf, low = 0.63 - (0.04 + 0.15 * r1) * (1.0 - hf), st = smoothstep(low - hw, low + hw, hs.y) * (1.0 - smoothstep(top2 - hw, top2 + hw, hs.y)) * step(0.16, r2), look = smoothstep(0.3, 0.75, dot(n, normalize(v + vec3(uFace.x, 0.9, uFace.z) * 0.6)));
       c = mix(c, vec3(0.36, 0.38, 0.52) * (0.5 + 0.7 * uAmb), on * st * look * (0.8 - 0.35 * small));
       // the west behind it: the edge of the hair burns
       vec3 bk = normalize(vec3(uSun.x, 0.2, uSun.z)); float edge = 1.0 - max(dot(n, v), 0.0);
@@ -119,47 +120,59 @@ export function ghostMaterials(uB) {
 }
 
 // the face, drawn like a cel: brow, upper lid, iris with a light in it, one stroke of nose, the mouth. Left half open eyes, right half shut.
-// o: age, smile, eye (how open), brow (how heavy), glasses, beard, moustache
+// o: age, smile, lip (0 none .. 1 painted, with longer lashes), iris, eye (how open), brow (how heavy), glasses, beard, moustache
 export function faceTexture(o = {}, size = 512) {
-  const S = 512, c = document.createElement('canvas'), z = size / S; c.width = size * 4; c.height = size; const g = c.getContext('2d'); g.scale(z, z); const open = o.eye ?? 1, brow = o.brow ?? 1, age = o.age || 0, smile = o.smile || 0;
+  const S = 512, c = document.createElement('canvas'), z = size / S; c.width = size * 4; c.height = size; const g = c.getContext('2d'); g.scale(z, z); const open = o.eye ?? 0.84, brow = o.brow ?? 1, age = o.age || 0, smile = o.smile || 0;
   const X = (x) => (x / 0.17 + 0.5) * S, Y = (y) => (1 - (y - 1.552) / 0.17) * S, INK = '#2a1722';
   const stroke = (pts, w, col2 = INK) => { // a tapered line through points
     const n = 26, q = (t) => { const u = 1 - t, [a, b, d, e2] = pts; return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * d[0] + t * t * t * e2[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * d[1] + t * t * t * e2[1]]; };
     g.fillStyle = col2; const L = [], R = []; for (let i = 0; i <= n; i++) { const t = i / n, p = q(t), r = q(Math.min(1, t + 0.02)), o = q(Math.max(0, t - 0.02)), dx = r[0] - o[0], dy = r[1] - o[1], l = Math.hypot(dx, dy) || 1, k = (w * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.86)), 0.8)) / 2; L.push([p[0] - (dy / l) * k, p[1] + (dx / l) * k]); R.unshift([p[0] + (dy / l) * k, p[1] - (dx / l) * k]); }
     g.beginPath(); [...L, ...R].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill();
   };
+  const blob = (x, y, a, b, f, rot = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, rot, 0, 7); g.fill(); }, lash = o.lip ? 1 : 0, iris = o.iris || '#7a4a30', browC = age > 0.6 ? '#756a72' : '#2c1b26';
+  const CX = 0.0332, CY = 1.6465, bend = (s, kx, ky) => (x, y) => [X(s * (CX + (x - CX) * kx)), Y(CY + (y - CY) * ky)];
   for (const shut of [0, 1]) {
     g.save(); g.translate(shut * S, 0);
     for (const s of [-1, 1]) {
-      const P = (x, y) => [X(s * x), Y(y > 1.665 ? y : 1.648 + (y - 1.648) * open - (o.eye ? smile * 0.0015 : 0))];
+      const P = bend(s, 1.1, 1.24 * open), Q = bend(s, 1.1, 1.2); // the eye; what stands round it
       if (!shut) {
-        g.beginPath(); g.moveTo(...P(0.0165, 1.6445)); g.bezierCurveTo(...P(0.021, 1.656), ...P(0.037, 1.659), ...P(0.0465, 1.648)); g.bezierCurveTo(...P(0.043, 1.639), ...P(0.026, 1.6365), ...P(0.0165, 1.6445)); g.closePath(); g.save(); g.clip();
-        g.fillStyle = '#a08d98'; g.fillRect(0, 0, S, S); g.fillStyle = '#6d5566'; g.fillRect(X(s * 0.03) - 60, Y(1.666), 120, Y(1.6525) - Y(1.666));
-        const ix = X(s * 0.031), iy = Y(1.6478); g.fillStyle = '#1f121c'; g.beginPath(); g.ellipse(ix, iy, 29, 36, 0, 0, 7); g.fill(); g.fillStyle = '#5b3428'; g.beginPath(); g.ellipse(ix, iy + 14, 19, 17, 0, 0, 7); g.fill(); g.fillStyle = '#140a12'; g.beginPath(); g.ellipse(ix, iy - 1, 13, 17, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(16,8,16,.6)'; g.fillRect(ix - 36, iy - 42, 72, 24);
-        g.fillStyle = '#fff3e4'; g.beginPath(); g.ellipse(ix + 11, iy - 9, 7, 9, 0.3, 0, 7); g.fill(); g.restore();
-        stroke([P(0.0125, 1.6435), P(0.019, 1.6605), P(0.039, 1.6645), P(0.054, 1.6455)], 19); stroke([P(0.027, 1.6365), P(0.034, 1.635), P(0.042, 1.6365), P(0.0475, 1.643)], 5); stroke([P(0.02, 1.6635), P(0.028, 1.6685), P(0.038, 1.6685), P(0.046, 1.6625)], 3.5, '#8a4a48');
-      } else { stroke([P(0.0155, 1.6435), P(0.024, 1.6375), P(0.038, 1.6375), P(0.049, 1.6445)], 9); }
-      stroke([P(0.011, 1.6705), P(0.022, 1.6785), P(0.039, 1.683), P(0.056, 1.672)], 16 * brow, age > 0.7 ? '#6f6468' : '#2c1b26');
-      if (age) { const L = 'rgba(110,52,48,.55)'; stroke([P(0.053, 1.6495), P(0.058, 1.651), P(0.061, 1.653), P(0.064, 1.656)], 3 * age, L); stroke([P(0.053, 1.6445), P(0.058, 1.643), P(0.062, 1.6425), P(0.065, 1.641)], 3 * age, L); stroke([[X(s * 0.014), Y(1.617)], [X(s * 0.021), Y(1.611)], [X(s * 0.026), Y(1.602)], [X(s * 0.0265), Y(1.592)]], 5 * age, L); stroke([[X(s * 0.02), Y(1.634)], [X(s * 0.027), Y(1.6305)], [X(s * 0.036), Y(1.6305)], [X(s * 0.043), Y(1.634)]], 3.5 * age, L); }
-      if (smile > 0.6) { g.fillStyle = 'rgba(214,96,80,.16)'; g.beginPath(); g.ellipse(X(s * 0.041), Y(1.622), 34, 22, 0, 0, 7); g.fill(); }
-      if (o.glasses) { g.lineWidth = 6; g.strokeStyle = '#2a2230'; g.beginPath(); g.ellipse(X(s * 0.033), Y(1.6475), 62, 50, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(210,225,240,.13)'; g.fill(); g.beginPath(); g.moveTo(X(s * 0.0125), Y(1.65)); g.lineTo(X(0), Y(1.653)); g.stroke(); }
+        g.beginPath(); g.moveTo(...P(0.0175, 1.6435)); g.bezierCurveTo(...P(0.0205, 1.656), ...P(0.038, 1.6605), ...P(0.0475, 1.649)); g.bezierCurveTo(...P(0.0445, 1.6385), ...P(0.026, 1.6355), ...P(0.0175, 1.6435)); g.closePath(); g.save(); g.clip();
+        g.fillStyle = '#d8c9cd'; g.fillRect(0, 0, S, S); g.fillStyle = '#8d7787'; g.fillRect(X(s * CX) - 80, P(0, 1.664)[1], 160, P(0, 1.6535)[1] - P(0, 1.664)[1]); // the lid's shadow on the white
+        const ix = X(s * 0.0322), iy = P(0, 1.6495)[1], rx = 32, ry = 41 * Math.min(1, 0.35 + 0.65 * open);
+        blob(ix, iy, rx, ry, '#1b1019'); g.save(); g.beginPath(); g.ellipse(ix, iy, rx - 4, ry - 4, 0, 0, 7); g.clip(); const G = g.createLinearGradient(0, iy - ry, 0, iy + ry); G.addColorStop(0.3, '#1f121c'); G.addColorStop(0.72, iris); G.addColorStop(1, '#c99a78'); g.fillStyle = G; g.fillRect(ix - 40, iy - 60, 80, 120); g.restore();
+        blob(ix, iy - 1, 15, 21, '#120910'); blob(ix + 12, iy - 15, 9.5, 12, '#fffaf0', 0.3); blob(ix - 12, iy + 17, 5, 6, 'rgba(255,240,220,.75)'); g.restore();
+        // the upper lid: one heavy tapered stroke, longer at the outer corner; the crease over it; a light one below
+        stroke([P(0.0145, 1.6425), P(0.0185, 1.6605), P(0.0385, 1.6665), P(0.0525, 1.6475)], 21 + 3 * lash); stroke([P(0.0395, 1.6595), P(0.0465, 1.6555), P(0.0515, 1.651), P(0.0555 + 0.002 * lash, 1.6485 + 0.0025 * lash)], 13 + 5 * lash); if (lash) stroke([P(0.043, 1.6585), P(0.049, 1.6575), P(0.053, 1.6565), P(0.0565, 1.6565)], 8);
+        stroke([P(0.029, 1.6362), P(0.036, 1.6352), P(0.043, 1.6372), P(0.048, 1.6445)], 5, '#5a3038'); stroke([Q(0.0205, 1.6655), Q(0.028, 1.6715), Q(0.04, 1.6718), Q(0.049, 1.6625)], 4, '#96574f');
+      } else { stroke([P(0.0155, 1.6435), P(0.024, 1.6365), P(0.039, 1.6365), P(0.051, 1.6455)], 13); stroke([Q(0.0205, 1.6605), Q(0.028, 1.6655), Q(0.04, 1.6658), Q(0.049, 1.6585)], 4, '#96574f'); }
+      const by = 0.004 - 0.0015 * lash; stroke([[X(s * 0.0125), Y(1.6735 + by * 0.5)], [X(s * 0.025), Y(1.681 + by)], [X(s * 0.042), Y(1.6865 + by)], [X(s * 0.0585), Y(1.6735 + by)]], (lash ? 11 : 16) * brow, browC);
+      if (age) { const L = 'rgba(120,60,52,.42)'; stroke([P(0.0575, 1.647), P(0.061, 1.6475), P(0.0635, 1.6485), P(0.0655, 1.65)], 3.5 * age, L); stroke([P(0.057, 1.6435), P(0.0605, 1.6425), P(0.063, 1.642), P(0.0655, 1.6415)], 3.5 * age, L); stroke([[X(s * 0.0165), Y(1.612)], [X(s * 0.022), Y(1.607)], [X(s * 0.0255), Y(1.601)], [X(s * 0.0265), Y(1.594)]], 4.5 * age, L); }
+      blob(X(s * 0.043), Y(1.6235), 34, 17, `rgba(222,96,84,${0.07 + 0.09 * lash + (smile > 0.6 ? 0.05 : 0)})`);
+      if (o.glasses) { g.lineWidth = 6; g.strokeStyle = '#2a2230'; g.beginPath(); g.ellipse(X(s * 0.034), Y(1.6455), 70, 58, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(210,225,240,.1)'; g.fill(); g.beginPath(); g.moveTo(X(s * 0.0115), Y(1.65)); g.lineTo(X(0), Y(1.653)); g.stroke(); }
     }
-    g.fillStyle = 'rgba(122,62,62,.8)'; g.beginPath(); g.moveTo(X(-0.0075), Y(1.6185)); g.lineTo(X(0.0065), Y(1.6185)); g.lineTo(X(0.0005), Y(1.6125)); g.closePath(); g.fill(); // the nose is only the shadow under it
-    { const u = smile * 0.0045, d = smile * 0.003; if (o.beard) { g.fillStyle = 'rgba(58,44,50,.5)'; g.beginPath(); g.ellipse(X(0), Y(1.572), 92, 62, 0, 0, 7); g.fill(); } stroke([[X(-0.0165 - smile * 0.004), Y(1.592 + u)], [X(-0.006), Y(1.5945 - d)], [X(0.006), Y(1.5925 - d)], [X(0.0165 + smile * 0.004), Y(1.5945 + u)]], 5.5, '#5e2430'); if (o.moustache || o.beard) { stroke([[X(-0.024), Y(1.597)], [X(-0.012), Y(1.608)], [X(0.012), Y(1.608)], [X(0.024), Y(1.597)]], 22, o.beard ? '#3c3036' : '#77707a'); } } stroke([[X(-0.006), Y(1.5835)], [X(-0.002), Y(1.582)], [X(0.002), Y(1.582)], [X(0.006), Y(1.5835)]], 4, '#a8685f');
+    g.fillStyle = 'rgba(140,72,66,.7)'; g.beginPath(); g.moveTo(X(-0.0058), Y(1.6175)); g.lineTo(X(0.005), Y(1.6175)); g.lineTo(X(0.0004), Y(1.613)); g.closePath(); g.fill(); // the nose is only the shadow under it
+    { const u = smile * 0.0042, wd = 0.0158 + smile * 0.0035, my = 1.5925, lip = o.lip || 0;
+      if (o.beard) { g.save(); g.beginPath(); g.moveTo(X(-0.02), Y(1.584)); g.quadraticCurveTo(X(0), Y(1.5795), X(0.02), Y(1.584)); g.quadraticCurveTo(X(0.021), Y(1.562), X(0), Y(1.55)); g.quadraticCurveTo(X(-0.021), Y(1.562), X(-0.02), Y(1.584)); g.fillStyle = 'rgba(58,44,50,.55)'; g.fill(); g.restore(); }
+      // two lips in a shade of the skin, the line between them, a touch of light on the lower
+      const c1 = lip ? `rgba(178,62,72,${0.35 + 0.4 * lip})` : 'rgba(168,84,76,.32)', c2 = lip ? `rgba(206,86,90,${0.3 + 0.4 * lip})` : 'rgba(190,104,90,.26)', full = 0.0052 + 0.0018 * lip;
+      g.fillStyle = c1; g.beginPath(); g.moveTo(X(-wd), Y(my + u)); g.quadraticCurveTo(X(-0.007), Y(my + full), X(-0.0028), Y(my + full * 0.92)); g.lineTo(X(0), Y(my + full * 0.66)); g.lineTo(X(0.0028), Y(my + full * 0.92)); g.quadraticCurveTo(X(0.007), Y(my + full), X(wd), Y(my + u)); g.quadraticCurveTo(X(0), Y(my - u * 1.1), X(-wd), Y(my + u)); g.fill();
+      g.fillStyle = c2; g.beginPath(); g.moveTo(X(-wd * 0.82), Y(my + u * 0.5)); g.quadraticCurveTo(X(0), Y(my - u * 1.3), X(wd * 0.82), Y(my + u * 0.5)); g.quadraticCurveTo(X(0), Y(my - full * 2.4 - u), X(-wd * 0.82), Y(my + u * 0.5)); g.fill(); blob(X(0.0025), Y(my - full * 0.72 - u * 0.4), 9, 3, 'rgba(255,214,196,.5)');
+      stroke([[X(-wd), Y(my + u)], [X(-0.006), Y(my - u * 0.45)], [X(0.006), Y(my - u * 0.45)], [X(wd), Y(my + u + 0.0008)]], 6.5, '#5e2430');
+      if (o.moustache || o.beard) for (const s of [-1, 1]) stroke([[X(s * 0.0225), Y(1.5945)], [X(s * 0.016), Y(1.602)], [X(s * 0.008), Y(1.6055)], [X(s * 0.0005), Y(1.6035)]], 15, o.beard ? '#3c3036' : '#77707a'); }
     g.restore();
   }
   // the same face from across a roof: fewer strokes, heavier, nothing pale
   for (const shut of [0, 1]) {
     g.save(); g.translate((2 + shut) * S, 0); const D = '#1a0d16';
     for (const s of [-1, 1]) {
-      const P = (x, y) => [X(s * x), Y(y)], k = 0.55 + 0.45 * open;
-      if (!shut) { g.fillStyle = D; g.beginPath(); g.ellipse(X(s * 0.0325), Y(1.6495), 40, 42 * k, 0, 0, 7); g.fill(); g.fillStyle = '#8f7f8a'; g.beginPath(); g.ellipse(X(s * 0.0325) - s * 40, Y(1.646), 8, 15 * k, 0, 0, 7); g.fill(); stroke([P(0.009, 1.6455), P(0.017, 1.665), P(0.042, 1.67), P(0.06, 1.6465)], 34, D); g.fillStyle = '#ffe9d2'; g.beginPath(); g.ellipse(X(s * 0.0325) + 12, Y(1.6545), 8, 9 * k, 0, 0, 7); g.fill(); }
-      else stroke([P(0.01, 1.646), P(0.024, 1.6375), P(0.04, 1.6375), P(0.055, 1.6465)], 24, D);
-      stroke([P(0.009, 1.6755), P(0.022, 1.685), P(0.04, 1.69), P(0.06, 1.676)], 30 * brow, age > 0.7 ? '#6f6468' : D); if (o.glasses) { g.lineWidth = 12; g.strokeStyle = '#2a2230'; g.beginPath(); g.ellipse(X(s * 0.033), Y(1.6475), 66, 56, 0, 0, 7); g.stroke(); }
+      const P = bend(s, 1.08, 1.25 * (0.4 + 0.6 * open)), ex = X(s * CX), ey = Y(1.6475);
+      if (!shut) { blob(ex + s * 4, ey + 4, 54, 40 * (0.4 + 0.6 * open), '#b9a6ad'); blob(ex, ey, 34, 46 * (0.4 + 0.6 * open), D); blob(ex, ey + 22, 20, 14 * open, iris); stroke([P(0.0115, 1.6435), P(0.017, 1.664), P(0.041, 1.6705), P(0.0585, 1.648)], 34, D); blob(ex + 12, ey - 14, 10, 12 * open, '#fff3e2'); }
+      else stroke([P(0.012, 1.645), P(0.024, 1.6365), P(0.04, 1.6365), P(0.055, 1.6465)], 24, D);
+      stroke([[X(s * 0.011), Y(1.678)], [X(s * 0.024), Y(1.687)], [X(s * 0.042), Y(1.692)], [X(s * 0.06), Y(1.679)]], (lash ? 21 : 28) * brow, age > 0.6 ? '#756a72' : D); if (o.glasses) { g.lineWidth = 11; g.strokeStyle = '#2a2230'; g.beginPath(); g.ellipse(X(s * 0.034), Y(1.6455), 72, 62, 0, 0, 7); g.stroke(); }
     }
-    g.fillStyle = 'rgba(96,44,52,.85)'; g.beginPath(); g.moveTo(X(-0.012), Y(1.6215)); g.lineTo(X(0.01), Y(1.6215)); g.lineTo(X(0), Y(1.6085)); g.closePath(); g.fill();
-    if (o.beard) { g.fillStyle = 'rgba(58,44,50,.6)'; g.beginPath(); g.ellipse(X(0), Y(1.572), 92, 62, 0, 0, 7); g.fill(); } if (o.moustache || o.beard) stroke([[X(-0.024), Y(1.597)], [X(-0.012), Y(1.608)], [X(0.012), Y(1.608)], [X(0.024), Y(1.597)]], 24, o.beard ? '#3c3036' : '#77707a');
-    stroke([[X(-0.019 - smile * 0.004), Y(1.592 + smile * 0.005)], [X(-0.007), Y(1.592)], [X(0.007), Y(1.591)], [X(0.019 + smile * 0.004), Y(1.594 + smile * 0.005)]], 14, '#4a1a28'); g.restore();
+    g.fillStyle = 'rgba(110,52,56,.75)'; g.beginPath(); g.moveTo(X(-0.009), Y(1.62)); g.lineTo(X(0.0075), Y(1.62)); g.lineTo(X(0), Y(1.6105)); g.closePath(); g.fill();
+    if (o.beard) blob(X(0), Y(1.568), 58, 52, 'rgba(58,44,50,.55)'); if (o.moustache || o.beard) stroke([[X(-0.0235), Y(1.596)], [X(-0.012), Y(1.607)], [X(0.012), Y(1.607)], [X(0.0235), Y(1.596)]], 22, o.beard ? '#3c3036' : '#77707a');
+    if (o.lip) blob(X(0), Y(1.5915), 46, 17, `rgba(176,58,70,${0.35 + 0.4 * o.lip})`); stroke([[X(-0.018 - smile * 0.004), Y(1.592 + smile * 0.005)], [X(-0.007), Y(1.592 - smile * 0.002)], [X(0.007), Y(1.5915 - smile * 0.002)], [X(0.018 + smile * 0.004), Y(1.5935 + smile * 0.005)]], 12, '#4a1a28'); g.restore();
   }
   // no dark fringe where the drawing ends
   const d = g.getImageData(0, 0, size * 4, size), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3] === 0) { a[i] = 60; a[i + 1] = 30; a[i + 2] = 40; } g.putImageData(d, 0, 0);
