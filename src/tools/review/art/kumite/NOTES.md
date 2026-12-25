@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY b669437 super band cuts to the eyes, story poses turned toward us. Sheet: sheet-13-super-and-story.webp
+
 READY 05d198c finer hair for Suzu and Sayo, costume trim on all four. Sheet: sheet-12-locks-and-trim.webp
 
 READY 7593f4f film still portraits on the fighter cards, all four, drawn live (portrait.js). Sheet: sheet-11-film-cards.webp
