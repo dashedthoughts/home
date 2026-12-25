@@ -353,6 +353,11 @@ console.log('\n8. The evening: strings, light, views and the scene after a favou
       const q = { ...v, yaw: v.yaw + V.DRIFT * i / 4 }; if (V.seesPerson(sleepy, q, at) < 1 || !V.sees(sleepy, q, [spot[0] + 0.5, spot[1] + 0.5, spot[2] + 0.5]) || V.crowding(sleepy, q, aspect) > 0.1) bad.push(`${k} ${i}`);
     }
     ok(!bad.length, `the first picture shows Hana and the foot of the cherry tree, however it sways ${bad.join(', ')}`); }
+  // the first step on foot: she stands in front of you, nothing between, the red gate beside her, and there is room to stand
+  { const sp = sleepy.meta.spawn, wk = new Walker(sleepy); wk.spawn(sp.x, sp.z, sp.yaw); const from = [wk.pos[0], wk.pos[1] + 2.6, wk.pos[2]];
+    const off = (x, z) => { const dx = x - from[0], dz = z - from[2]; return { a: Math.acos((-Math.sin(sp.yaw) * dx - Math.cos(sp.yaw) * dz) / Math.hypot(dx, dz)), d: Math.hypot(dx, dz) }; };
+    const h = RESIDENTS.hana.post, her = off(h[0], h[1]), gate = off(15, 37.5); let wall = 0; for (let t = 0; t < 1; t += 0.01) if (OPAQUE[sleepy.get(Math.floor(from[0] + (h[0] - from[0]) * t), Math.floor(from[1]), Math.floor(from[2] + (h[1] - from[2]) * t))]) wall++;
+    ok(!wk.blocked(wk.pos) && wk.pos[1] < GY + 3 && her.a < 0.5 && her.d < 16 && gate.a < 0.7 && !wall, `the first step on foot has Hana in front, ${her.d.toFixed(1)} away, and the gate beside her (${her.a.toFixed(2)} and ${gate.a.toFixed(2)} off the middle)`); }
 
   // views: wherever the camera is sent, on a wide screen and an upright phone, the way is clear
   for (const aspect of [1.78, 0.46]) {
