@@ -93,7 +93,7 @@ export function createSim(opts = {}) {
       found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
-      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, shake: 0, flash: 0, slow: 0, safe: 0,
+      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
       ghostAt: null, rec: [], recs: [], recT: 0, speed: 0, z: 0, auto: null, hurtT: 0, posT: -9, pressT: 0, wrong: 0, stuck: 0, gWas: 0, resetWas: false, wetNow: false,
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
@@ -466,6 +466,8 @@ export function createSim(opts = {}) {
 
   // ------------------------------------------------------------------ walls: they take the part of your speed that goes into them, and rub off some of the rest (hits.js)
   const AWAY = 0.09; // radians
+  /** on the grass of a circuit the wall comes in at one metre in four: along the wall is then not along the road. How much it turns in, radians */
+  const closing = (side) => (S.off && !S.pi ? Math.max(0, -Math.atan(edgeSlope(0, lapS(), side)) * (Math.cos(S.B.phi) < 0 ? -1 : 1)) : 0);
   function walls(dt) {
     if (!dt && S.clipT > 0) return; const B = S.B, path = paths[S.pi];
     if (S.pi) sample(path, S.bs, P); else sample(main, lapS(), P);
@@ -481,7 +483,7 @@ export function createSim(opts = {}) {
       }
     }
     if (dt && S.offT > 0) { // thrown off a wall you run along it for a moment, and not straight across the road into the one opposite
-      S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY; if (away > 0 && B.V > 8 && !inp.hand) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
+      S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY - closing(-n); if (away > 0 && B.V > 8 && !inp.hand) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
     }
     if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); trying(dt);
     S.kerb = S.x > P.wr - 0.9 || S.x < -(P.wl - 0.9);
@@ -497,7 +499,7 @@ export function createSim(opts = {}) {
     if ((S.raceT < 0.5 && !S.roam) || S.count > 0 || S.over || S.down || !gas) { S.jam = 0; return; }
     let to = 0, off = Math.abs(h), g = 1; if (S.roam && (Math.abs(inp.steer) > 0.3 && off > 0.9 ? Math.sign(inp.steer) !== -Math.sign(h) : off > 1.8)) { g = -1; to = Math.sign(h || 1) * Math.PI; } // free to go either way: whichever you are steering for
     const side = S.wall || (touch ? Math.sign(S.rubs?.x || 0) : S.jamSide || 0), along = B.V * Math.cos(B.phi) * g; if (touch) S.jamSide = side;
-    to -= g * side * 0.07; const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * (0.85 + 0.6 * clamp((S.jam - 0.35) / 0.35, 0, 1)); // still behind it after a while: it rolls on ahead of the nose as fast as it is pushed. Out from behind it, then, nearly square across
+    to -= g * side * (0.07 + (side ? closing(side) : 0)); const gap = V < 5 && S.time - S.damT < 0.4 ? round(g) : 0; if (gap) to += gap * (0.85 + 0.6 * clamp((S.jam - 0.35) / 0.35, 0, 1)); // still behind it after a while: it rolls on ahead of the nose as fast as it is pushed. Out from behind it, then, nearly square across
     let turn = wrapA(to - h); if (side && Math.abs(turn) > 2.6) turn = Math.abs(turn) * -side; // backwards along a wall: round by the open side
     off = Math.abs(turn); const steep = (touch || (V < 25 && S.time - (S.rubs?.t ?? -9) < 0.9)) && off > 0.45 && side * Math.sin(h) > 0.4 && V < 45, slow = V < 5 && (touch || (off > 0.6 && S.time - (S.rubs?.t ?? -9) < 0.6)) && off > 0.1;
     if (!(S.jam > 0)) { if (!steep && !slow) return; S.jam = 1e-4; S.jamT = 0; S.jamHit = slow ? Math.max(0, S.daze * 20) : 0; /* a real crash is a stop first */ }
@@ -520,13 +522,28 @@ export function createSim(opts = {}) {
     const V = Math.abs(S.B.V), t = S.time - (S.rubs?.t ?? -9), use = inp.throttle > 0.3 || inp.brake > 0.3;
     if (V > 5 || t > 1.6 || S.over) S.tryT = Math.max(0, S.tryT - dt * (V > 9 ? 4 : 1)); else if (use && S.count <= 0) S.tryT += dt;
   }
-  /** grass and gravel beyond the kerb (only a circuit has any): half the grip, and it drags at you. Gravel three times as hard */
+  /**
+   * Grass and gravel beyond the kerb (only a circuit has any): less grip, and it drags at you, gravel most. Running wide costs a second or two and not a race:
+   * with your foot down and the nose brought back towards the road it lets you roll, up to VERGE.pace of what this bit of road is driven at. S.wide = you ran off the
+   * outside of a bend, or off a straight. Whoever cuts across the inside of one gets none of it, so the grass is never the short way
+   */
+  const VERGE = { pace: 0.62, grass: 31, sand: 27, kick: 0.6, cut: 1.5, run: 0.7 };
   function verge(dt) {
-    const r = S.x > 0, out = (r ? S.x - P.wr : -S.x - P.wl) + 0.2, path = paths[S.pi];
-    S.off = path.GL ? clamp(out / 1.5, 0, 1) : 0; S.sand = false;
-    if (!S.off) return;
-    S.sand = (r ? path.SR : path.SL)[Math.min(path.n, Math.round(lapS() / path.ds))] > 0.5;
-    const B = S.B, low = S.sand ? 18 : 16, back = S.again > 0 && inp.throttle > 0.5 ? 0.3 : 1; if (B.V > low) B.V = Math.max(low, B.V - S.off * back * (S.sand ? 7 + 0.2 * B.V : 3 + 0.13 * B.V) * dt); // off the barrier behind it with your foot down it lets you out: you have paid already
+    const B = S.B, side = S.x > 0 ? 1 : -1, r = side > 0, out = (r ? S.x - P.wr : -S.x - P.wl) + 0.2, path = paths[S.pi], was = S.off;
+    S.off = path.GL ? clamp(out / 1.5, 0, 1) : 0; S.sand = false; S.home = 0;
+    if (!S.off) {
+      if (was && S.wide && S.grassT > 0.6 && inp.throttle > 0.5) { S.backT = 0.9; S.backV = VERGE.kick * Math.min(S.wideV, lineSpeed(profile(S.car), S.d)); } // on the road again: a short shove out of the bend, far below what the bend driven well would have given
+      if (path.GL) S.grassT = 0; return;
+    }
+    if (!was) { const k = (g) => side * curvature(path, wrap(S.d + g)), back = Math.min(k(0), k(-25)); S.wide = back < -0.002 || Math.max(k(0), k(20), k(40)) < 0.002; S.wideV = Math.abs(B.V); S.grassT = 0; }
+    S.grassT += dt; S.sand = (r ? path.SR : path.SL)[Math.min(path.n, Math.round(lapS() / path.ds))] > 0.5;
+    if (S.wide && inp.throttle > 0.5) S.home = clamp(-side * Math.sin(B.phi + B.beta) / 0.12, 0, 1);
+    if (S.home > 0 && !S.car.bike && B.beta * side < -0.1 && B.V > 0) { // sideways on the grass with the nose at the road: the wheels dig in, it goes where it points and does not crab along beside the road, and it is not thrown right round
+      const q = S.home * S.off * (B.beta + side * 0.1) * Math.min(1, dt * 2.2); B.phi = wrapA(B.phi + q); B.beta -= q; if (B.beta * side < -0.45 && B.r * side < 0) B.r *= 1 - Math.min(1, dt * 5);
+    }
+    const line = lineSpeed(profile(S.car), S.d), least = S.sand ? 18 : 16, low = least + S.home * Math.max(0, Math.min(S.sand ? VERGE.sand : VERGE.grass, VERGE.pace * line) - least), back = S.again > 0 && inp.throttle > 0.5 ? 0.3 : 1 - 0.5 * S.home * clamp(4 - 5 * B.V / line, 0, 1);
+    const fast = 1 + (side * curvature(path, wrap(S.d)) > 0.004 ? VERGE.cut : VERGE.run) * clamp(B.V / line * 4 - 2.8, 0, 1); // at the speed of the road it takes hold hardest, most of all over the inside of a bend: that is the short way, and it costs more than it saves
+    if (B.V > low) B.V = Math.max(low, B.V - S.off * back * fast * (S.sand ? 7 + 0.2 * B.V : 3 + 0.13 * B.V) * dt); // off the barrier behind it with your foot down it lets you out: you have paid already
   }
 
   /** where the post stands that parts the lap from the way off it: metres from the middle */
@@ -768,7 +785,7 @@ export function createSim(opts = {}) {
     env.grip = W.grip < 1 && !S.wet ? 1 : W.grip; env.brake = S.wet ? W.brake : 1;
     if (S.pi && !ways[S.pi - 1].link) { env.grip *= 1.5; if (clean()) fill(dt * 0.1); } // rough old tarmac off the main road: it bites, and it fills the tank
     if (S.kerb) env.grip *= 0.96;
-    if (S.off) env.grip *= 1 - 0.35 * S.off * (S.again > 0 ? 0 : S.sand ? clamp((B.V - 12) / 25, 0.3, 1) : 1); // slow in the gravel, or just off a barrier, the tyres dig in and turn you back to the road
+    if (S.off) env.grip *= 1 - (S.wide && inp.steer * S.x < 0 ? 0.24 : 0.35) * S.off * (S.again > 0 ? 0 : S.sand ? clamp((B.V - 12) / 25, 0.3, 1) : 1); // slow in the gravel, or just off a barrier, the tyres dig in and turn you back to the road
     env.k = P.k; env.x = S.x; env.cam = P.cam; env.slope = P.g; env.az = B.V * B.V * Math.cos(B.phi) ** 2 * rise(paths[S.pi], S.pi ? S.bs : lapS()); env.wet = S.wet; env.kerb = S.kerb; env.draft = S.draft; env.boost = S.boost; env.canBoost = racing; env.locked = !racing; env.manual = cfg.gears === 'manual' && racing;
     // Off is off: with no assist nothing here touches the wheel. On, it is a hand worth less than half the lock that follows the lane and catches slides.
     // Zen, and the roll-out after the flag, get a whole chauffeur.
@@ -787,6 +804,7 @@ export function createSim(opts = {}) {
     if (S.again > 0) { // a crash costs a second and not ten: foot down and pointing somewhere, you are pushed most of the way back to the speed you had. Never past it, so no crash ever pays
       S.again -= dt; if (racing && !S.down && inp.throttle > 0.5 && inp.brake < 0.1 && B.V > 1 && Math.abs(B.beta) < 0.5) B.V += clamp(S.againV - B.V, 0, AGAIN.push * dt);
     }
+    if (S.backT > 0) { S.backT -= dt; if (racing && !S.off && inp.throttle > 0.5 && inp.brake < 0.1 && B.V > 1 && Math.abs(B.beta) < 0.5) B.V += clamp(S.backV - B.V, 0, 7 * dt); } // back from the grass (verge)
     S.brakeLight = inp.brake > 0.2; S.hand = inp.hand;
     if (B.boosting) S.boost = Math.max(0, S.boost - (dt * NITROUS.burn) / S.car.tank);
     if (B.drift) { if (clean()) fill(dt * 0.28 * Math.min(1.3, B.slip / 0.45) * (B.V / 42) * S.car.charge); S.driftBest = Math.max(S.driftBest, B.driftT); S.driftTotal += dt; }
