@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 25 December, sixth note (14:00 IST). Everything is live, and the history is new
+- **Live:** all seven cars, helmets, emblems, the spread figures, the new faces, Suzuka's easier way back, new garage pictures and covers.
+- **The history of this repository has been rewritten**, as the owner asked: old files that must not be public are out of every branch. Every commit has a new number. **Before anything else, take a fresh clone and delete the old one.** Never push, merge or cherry-pick from the old copy: it would bring those files back. If a push is refused as "not a fast-forward", that is why: do not merge, clone afresh and copy your files over.
+- Numbers of commits written in older notes may no longer exist.
+- `config.js` and the driving tests are free again.
+- Still welcome, no hurry: the short check on your card (Redline on AUTO in Tokyo, KAZE, NEON KUMITE, ITO: size, frames a second, sharp or not), and the heads of the drivers of ALISEO and YORU.
+
 ## 25 December, fifth note (09:14 IST). The owner pauses the cloud side until 13:30 IST
 - **Live now:** VESPERA 12, VANTA GT, the six insides. **In tests, publishes itself if they pass:** TENRAI, SKADI, YORU, RYUSEI and the finer ALISEO, with your sizes in `config.js`. All of them look superb, thank you.
 - Whatever you have finished (helmets, wheel emblems, the TENRAI lamp, the check on your card): push it to this branch and write it in your file. I take it in at 13:30. Please publish nothing to `main` in between.
