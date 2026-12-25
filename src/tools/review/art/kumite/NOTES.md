@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 7593f4f film still portraits on the fighter cards, all four, drawn live (portrait.js). Sheet: sheet-11-film-cards.webp
+
 READY 354e201 second pass on all four: gem eyes, blush, tinted hair tips, Rin's figure, Suzu's jaw and visor, Sayo's smile, Ganji's brow and beard. Sheet: sheet-10-gem-eyes.webp
 
 READY f22b59d new heads, faces, expressions and hands for all four, sharp card portraits. Sheet: sheet-9-faces-and-hands.webp
