@@ -485,7 +485,7 @@ export function createSim(opts = {}) {
     if (dt && S.offT > 0) { // thrown off a wall you run along it for a moment, and not straight across the road into the one opposite
       S.offT -= dt; const n = S.offOf, c = Math.cos(B.phi), away = Math.atan2(Math.sin(B.phi) * n, Math.abs(c)) - AWAY - closing(-n); if (away > 0 && B.V > 8 && !inp.hand) { B.phi = wrapA(B.phi - Math.sign(c || 1) * n * away * Math.min(1, dt * 9)); if (B.r * n > 0) B.r *= 1 - Math.min(1, dt * 7); }
     }
-    if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); trying(dt);
+    if (!dt) return; scrape(B, dt, inp.throttle > 0.3); stuckTo(dt); offWall(dt); trying(dt);
     S.kerb = S.x > P.wr - 0.9 || S.x < -(P.wl - 0.9);
     verge(dt);
   }
@@ -510,6 +510,11 @@ export function createSim(opts = {}) {
     if (V > 5 && Math.abs(B.beta) > 0.1 && Math.sign(w) !== Math.sign(B.beta)) B.beta = wrapA(B.beta + w * dt); // still sliding: the nose comes round to the way it is going
     else { const q = B.beta * Math.min(1, dt * 9); B.beta -= q; B.phi = wrapA(B.phi + q + w * dt); }
   }
+  /** rolling slowly along the wall round a circuit with the nose a hand's width into it, the engine only pays for the scraping. Foot down and not steering into it, the nose comes off the wall by itself */
+  function offWall(dt) {
+    const B = S.B, side = S.wall || Math.sign(S.rubs?.x || 0); if (!S.off || S.pi || S.jam > 0 || S.down || !(inp.throttle > 0.3) || !(B.V > 0 && B.V < 18) || S.time - (S.rubs?.t ?? -9) > 0.15 || inp.steer * side > 0.3) return;
+    const nose = side * wrapA(B.phi + B.beta) + closing(side) + 0.07; if (nose > 0 && nose < 1) B.beta = wrapA(B.beta - side * Math.min(nose, 0.9 * dt));
+  }
   /** which side of the thing in front of you there is room on, -1 or +1 as the wheel turns (0 = nowhere). It keeps to its choice while it is the same thing */
   const POST = { post: 0 };
   function round(g) {
@@ -524,10 +529,10 @@ export function createSim(opts = {}) {
   }
   /**
    * Grass and gravel beyond the kerb (only a circuit has any): less grip, and it drags at you, gravel most. Running wide costs a second or two and not a race:
-   * with your foot down and the nose brought back towards the road it lets you roll, up to VERGE.pace of what this bit of road is driven at. S.wide = you ran off the
+   * with your foot down and the nose brought back towards the road it lets you roll, up to VERGE.pace of what this bit of road is driven at (VERGE.least m/s in a hairpin). S.wide = you ran off the
    * outside of a bend, or off a straight. Whoever cuts across the inside of one gets none of it, so the grass is never the short way
    */
-  const VERGE = { pace: 0.62, grass: 31, sand: 27, kick: 0.6, cut: 1.5, run: 0.7 };
+  const VERGE = { pace: 0.58, least: 22, grass: 29, sand: 25, kick: 0.54, cut: 3, run: 0.7 };
   function verge(dt) {
     const B = S.B, side = S.x > 0 ? 1 : -1, r = side > 0, out = (r ? S.x - P.wr : -S.x - P.wl) + 0.2, path = paths[S.pi], was = S.off;
     S.off = path.GL ? clamp(out / 1.5, 0, 1) : 0; S.sand = false; S.home = 0;
@@ -541,8 +546,8 @@ export function createSim(opts = {}) {
     if (S.home > 0 && !S.car.bike && B.beta * side < -0.1 && B.V > 0) { // sideways on the grass with the nose at the road: the wheels dig in, it goes where it points and does not crab along beside the road, and it is not thrown right round
       const q = S.home * S.off * (B.beta + side * 0.1) * Math.min(1, dt * 2.2); B.phi = wrapA(B.phi + q); B.beta -= q; if (B.beta * side < -0.45 && B.r * side < 0) B.r *= 1 - Math.min(1, dt * 5);
     }
-    const line = lineSpeed(profile(S.car), S.d), least = S.sand ? 18 : 16, low = least + S.home * Math.max(0, Math.min(S.sand ? VERGE.sand : VERGE.grass, VERGE.pace * line) - least), back = S.again > 0 && inp.throttle > 0.5 ? 0.3 : 1 - 0.5 * S.home * clamp(4 - 5 * B.V / line, 0, 1);
-    const fast = 1 + (side * curvature(path, wrap(S.d)) > 0.004 ? VERGE.cut : VERGE.run) * clamp(B.V / line * 4 - 2.8, 0, 1); // at the speed of the road it takes hold hardest, most of all over the inside of a bend: that is the short way, and it costs more than it saves
+    const line = lineSpeed(profile(S.car), S.d), least = S.sand ? 18 : 16, low = least + S.home * Math.max(0, Math.min(S.sand ? VERGE.sand : VERGE.grass, Math.max(VERGE.least, VERGE.pace * line)) - least), back = S.again > 0 && inp.throttle > 0.5 ? 0.3 : 1 - 0.5 * S.home * clamp(4 - 5 * B.V / line, 0, 1);
+    const fast = 1 + (Math.max(side * curvature(path, wrap(S.d)), side * curvature(path, wrap(S.d + 15))) > 0.004 ? VERGE.cut : VERGE.run) * clamp(B.V / line * 4 - 2.8, 0, 1); // at the speed of the road it takes hold hardest, most of all over the inside of a bend: that is the short way, and it costs more than it saves
     if (B.V > low) B.V = Math.max(low, B.V - S.off * back * fast * (S.sand ? 7 + 0.2 * B.V : 3 + 0.13 * B.V) * dt); // off the barrier behind it with your foot down it lets you out: you have paid already
   }
 
