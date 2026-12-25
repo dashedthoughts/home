@@ -69,7 +69,7 @@ export default function Chhat() {
     const fit = () => {
       const b = box.getBoundingClientRect();
       if (was === (was = `${b.width}x${b.height}x${devicePixelRatio}`)) return;
-      const dpr = reel ? 1 : Math.min(2, window.devicePixelRatio || 1);
+      const dpr = reel ? 1 : Math.min(3, window.devicePixelRatio || 1); // a phone shows three points to a dot of the page: with two every dot had a soft edge
       const s = r.size(b.width, b.height, dpr);
       cv.style.width = `${s.width}px`;
       cv.style.height = `${s.height}px`;
