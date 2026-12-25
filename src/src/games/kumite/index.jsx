@@ -298,7 +298,7 @@ export default function NeonKumite({ onExit }) {
   useEffect(() => {
     const E = eng.current; if (!E) return;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite' || E.ease.lite; E.R.stage = null;
+    E.R.reduced = reduced || !settings.shake; E.plain = settings.fx === 'lite'; E.R.lowFx = E.plain || E.ease.lite; E.R.stage = null;
     const hear = settings.music && !settings.muted; if (audio.current) { audio.current.set({ sfx: settings.muted ? 0 : settings.sfx, music: hear }); if (hear) audio.current.music(ui.current.screen === 'fight' && E.cfg ? Math.max(0, STAGE_IDS.indexOf(E.cfg.stage)) : 0, ui.current.screen !== 'fight'); }
   }, [settings]);
 
@@ -312,7 +312,7 @@ export default function NeonKumite({ onExit }) {
     E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite';
     setCoarse(window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false);
     const edges = makeEdges(root);
-    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(2.75e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); setPhone(r.height > r.width && r.width <= 760); E.draw(0, true); };
+    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(3.7e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); setPhone(r.height > r.width && r.width <= 760); E.draw(0, true); };
     E.refit = resize; const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(edges.el, { box: 'border-box' }); resize();
     attract();
     // fonts: rebuild the stage layers once the display fonts are in
