@@ -159,6 +159,19 @@ class Sheet:
     def P(s, a, t):
         a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); n = s.m if s.closed else s.m - 1; x = (a % 1. if s.closed else np.clip(a, 0, 1)) * n; i = np.clip(np.floor(x).astype(int), 0, n - 1); f = (x - i)[..., None]; y = np.clip(t, 0, 1) * (s.k - 1); j = np.clip(np.floor(y).astype(int), 0, s.k - 2); g = (y - j)[..., None]
         ix = (lambda q: q % s.m) if s.closed else (lambda q: np.clip(q, 0, s.m - 1)); G = lambda d: s.G[ix(i + d), j] * (1 - g) + s.G[ix(i + d), j + 1] * g; p0, p1, p2, p3 = G(-1), G(0), G(1), G(2); return .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
+class Locks(Sheet):
+    """the same sheet drawn together into a few locks of unequal width: each narrows toward its tip and stands up round in the middle"""
+    def __init__(s, base, widths, pull=.3, bulge=.3, at=(.25, 1.)):
+        s.__dict__.update(base.__dict__); w = np.asarray(widths, float); s.e = np.concatenate([[0], np.cumsum(w) / w.sum()]); s.pull, s.bulge, s.at = pull, bulge, at
+    def P(s, a, t):
+        a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); w = a % 1. if s.closed else np.clip(a, 0, 1); i = np.clip(np.searchsorted(s.e, w, 'right') - 1, 0, len(s.e) - 2); c, h = (s.e[i] + s.e[i + 1]) / 2, (s.e[i + 1] - s.e[i]) / 2; d = np.clip((w - c) / h, -1, 1); g = sm(*s.at, t); b = a - (w - c) * s.pull * g; p = Sheet.P(s, b, t)
+        n = np.cross(Sheet.P(s, b, np.minimum(t + .02, 1)) - Sheet.P(s, b, np.maximum(t - .02, 0)), Sheet.P(s, b + .004, t) - Sheet.P(s, b - .004, t)); n = unit(n); n = np.where((n * (p - [0, 1.5, 0])).sum(-1, keepdims=True) < 0, -n, n); return p + n * (s.bulge * (1 - d * d) * (.35 + .65 * g) * np.minimum(h * 14, 1.4))[..., None]
+    def places(s, r, n, over=1.):
+        """n cards (place, half width) spread over the locks by width, each kept inside its own lock"""
+        w = np.diff(s.e); k = np.maximum(1, np.round(n * w / w.sum())).astype(int); o = []
+        for i, m in enumerate(k):
+            for j in range(m): hw = w[i] / m * .62 * over * r.uniform(.75, 1.25); hw = min(hw, w[i] / 2); o.append((np.clip(s.e[i] + w[i] * (j + .5) / m + r.normal(0, .12) * w[i] / m, s.e[i] + hw, s.e[i + 1] - hw), hw, i))
+        return o
 def steps(C, n, x0=0., x1=1.):
     """n places along a curve, closer together where it bends, so the outline stays round with few points"""
     d = unit(np.diff(C, axis=0)); a = np.concatenate([[0], np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1)), [0]]); a = (np.concatenate([a[:1], a[:-1]]) + a + np.concatenate([a[1:], a[-1:]])) / 3; w = .55 / len(a) + .45 * a / max(a.sum(), 1e-6); c = np.concatenate([[0], np.cumsum((w[1:] + w[:-1]) / 2)]); return np.interp(np.linspace(0, c[-1], n), c, np.linspace(0, 1, len(a)))
@@ -206,22 +219,24 @@ def suzu_hair(h):
         X, Z = R[0], R[2]; q += [[X * 1.045, -1.6, Z * 1.03], [X * 1.05, -4.6, Z * 1.0 - .2 * (c_ < 0)], [X * (1.0 - inn * .3), (end - 4.6) / 2 - .9, Z * (1 - inn * .45)], [X * (1 - inn), end, Z * (1 - inn * 1.25)]]; return q
     az = [50, 62, 76, 92, 110, 128, 146, 163, 180]; end = [-10.6, -10.2, -9.7, -9.2, -8.8, -8.5, -8.3, -8.2, -8.2]; inn = [.08, .12, .17, .2, .22, .23, .24, .24, .24]
     M = Sheet([fall(*q) for q in zip(az, end, inn)] + [fall(360 - a, e, i) for a, e, i in list(zip(az, end, inn))[-2::-1]])
-    lo = lambda b: (lambda x: b + .18 * x)
     for k in range(16): T.card(M, (k + .5) / 16, .05, k % 3, v=(.0, .9), nu=4, nt=10, off=-.95, arch=.05, wob=.004, ao=lambda x: .3 + .14 * x, blend=.7, margin=.35, t=(0, .97))
-    for k in range(26): T.card(M, (k + .5) / 26 + r.normal(0, .006), .031, k % 3, v=(.0, r.uniform(.86, .95)), nu=5, nt=10, off=-.35 + r.uniform(-.1, .12), arch=.14, tilt=r.uniform(-.1, .1), wob=.008, ao=lambda x: .7 + .12 * x, blend=.6, margin=.5)
-    for k in range(20): T.card(M, r.uniform(.02, .98), r.uniform(.014, .022), 3 + k % 3, v=(.0, r.uniform(.9, 1)), nu=4, nt=10, off=.0 + r.uniform(0, .16), arch=.2, tilt=r.uniform(-.14, .14), wob=.014, blend=.5, margin=.6, t=(r.uniform(0, .1), r.uniform(.96, 1)))
+    L = Locks(M, [5, 13, 6, 12, 4, 14, 8, 5, 13, 5, 11, 7, 14, 5], .34, .62, (.12, 1)); ln = r.uniform(.93, 1.0, 20)
+    for k, (a, w, i) in enumerate(L.places(r, 27, 1.15)): T.card(L, a, w, k % 3, v=(.0, r.uniform(.88, .97)), nu=5, nt=10, off=-.45 + r.uniform(-.06, .08), arch=.12, tilt=r.uniform(-.08, .08), wob=.004, ao=lambda x: .7 + .14 * x, blend=.5, margin=.5, t=(0, ln[i]))
+    for k, (a, w, i) in enumerate(L.places(r, 19, .8)): T.card(L, a, w, 3 + k % 3, v=(.0, r.uniform(.9, 1)), nu=4, nt=9, off=-.12 + r.uniform(0, .14), arch=.2, tilt=r.uniform(-.14, .14), wob=.006, blend=.45, margin=.6, t=(r.uniform(0, .02), ln[i]))
+    for k in range(5): T.card(M, r.uniform(.04, .96), .02, 6, v=(0, 1), nu=2, nt=9, off=.22, wob=.03, blend=.5, margin=.6)
     # the fringe: down over the forehead, two halves leaving a small gap
     def fr(x):
         a = np.degrees(np.arctan2(x, 8.6)); y = .85 - .035 * max(0, abs(x) - 2) ** 2 + (1.0 if x == -1.3 else 0); p = h.at(a, y, .75); d = .3 if x > -1.3 else -.3 if x < -1.3 else 0; ar = np.radians(a)
         return [W0 + [np.sin(ar) * .35, 0, .35]] + [h.on(*mix_dir(h, W0, a, k), o) for k, o in ((.16, 1.4), (.36, 1.7), (.56, 1.95), (.74, 2.0))] + [h.at(a, y + 2.6, 1.55) + [d * .5, 0, 0], p + [d, 0, 0]]
     xs = [-7.9, -6.6, -5.2, -3.9, -2.6, -1.3, -.1, 1.2, 2.6, 4.0, 5.3, 6.6, 7.9]; Fq = Sheet([fr(x) for x in xs])
     for k in range(9): T.card(Fq, (k + .5) / 9, .078, k % 3, v=(0, .9), nu=4, nt=11, off=-.5, arch=.05, wob=.004, ao=lambda x: .4 + .2 * x, blend=.6, margin=.25, t=(0, .96))
-    for k in range(17): T.card(Fq, (k + .5) / 17 + r.normal(0, .01), .04, [1, 3, 2, 0, 4, 5][k % 6], v=(0, r.uniform(.88, .97)), nu=4, nt=11, off=-.15 + r.uniform(-.08, .12), arch=.2, tilt=r.uniform(-.12, .12), wob=.014, ao=.88, blend=.5, margin=.35)
+    FL = Locks(Fq, [10, 23, 13, 7, 8, 24, 10, 19], .42, .42, (.3, 1)); fl = [1, .985, .95, .97, .94, .985, .96, 1]
+    for k, (a, w, i) in enumerate(FL.places(r, 18, 1.15)): T.card(FL, a, w, [1, 3, 2, 0, 4, 1][k % 6], v=(0, r.uniform(.9, .98)), nu=4, nt=10, off=-.22 + r.uniform(-.05, .14), arch=.2, tilt=r.uniform(-.12, .12), wob=.008, ao=.88, blend=.45, margin=.35, t=(0, fl[i]))
     for k in range(8): T.card(Fq, r.uniform(.05, .95), .03, 6, v=(0, 1), nu=2, nt=9, off=.12, wob=.03, blend=.5, margin=.4)
     for sgn in (1, -1):  # the two points, and what closes the fold between fringe and side
-        for az0, o in ((38, 1.95), (47, 2.1), (56, 2.0)): T.ribbon([W0 + [sgn * .2, .1, .2]] + [h.on(*mix_dir(h, W0, sgn * az0, k), o + .08 * np.sin(3 * k)) for k in (.15, .35, .6, .85)], 1.35, int(r.integers(3)), v=(0, .72), nu=4, nt=8, arch=.12, prof=(.3, .8, 1, 1, .8), ao=.86, margin=.4)
+        for az0, o in ((38, 1.95), (47, 2.1), (56, 2.0)): T.ribbon([W0 + [sgn * .2, -.25, .2]] + [h.on(*mix_dir(h, W0, sgn * az0, k), o - .3 + d) for k, d in ((.15, -.42), (.35, -.12), (.6, .02), (.85, .02))], 1.35, int(r.integers(3)), v=(0, .72), nu=4, nt=8, arch=.12, prof=(.3, .8, 1, 1, .8), ao=.86, margin=.4)
         for j, (az0, y, a) in enumerate([(46, -14.2, 1.55), (54, -12.6, 1.35)]):
-            q = [h.on(*mix_dir(h, W0, sgn * az0, k), o) for k, o in ((.3, 1.6), (.6, 1.85), (.88, 2.05))]; X, Z = q[-1][0], q[-1][2]; q += [[X * 1.06, -2.6, Z * 1.0], [X * 1.03, -6.4, Z + .2], [X * .93, -10.2, Z + .8], [X * .80, y, Z + 1.3]]; T.lock(q, a, .75, 4, (3, 1, 4), v=(0, 1), nu=4, nt=12, ao=.92, margin=.35, prof=(.5, .9, 1, .9, .2))
+            q = [h.on(*mix_dir(h, W0, sgn * az0, k), o) for k, o in ((.34, .5), (.62, 1.6), (.88, 2.05))]; X, Z = q[-1][0], q[-1][2]; q += [[X * 1.06, -2.6, Z * 1.0], [X * 1.03, -6.4, Z + .2], [X * .93, -10.2, Z + .8], [X * .80, y, Z + 1.3]]; T.lock(q, a, .75, 4, (3, 1, 4), v=(0, 1), nu=4, nt=12, ao=.92, margin=.35, prof=(.3, .9, 1, .9, .2))
         for j in range(3): x = r.uniform(7.0, 8.2); T.ribbon([h.on(sgn * 42, 52, 1.9), h.on(sgn * 48, 25, 2.1), [sgn * x, -3, 6.2 + r.uniform(-.5, .8)], [sgn * (x - r.uniform(.6, 1.8)), r.uniform(-13.5, -9), 6.8 + r.uniform(-.5, .9)]], .9, 6, nu=2, nt=9)
     return [T.out('hair')]
 def mix_dir(h, W0, az, k):  # k of the way from the whorl down to the brow line at that side
@@ -251,22 +266,29 @@ def baby(T, h, tie, spans, n, L=(1.6, 3.2), line=None):  # fine short hairs alon
     for a0, a1 in spans:
         for k in range(n):
             a = T.r.uniform(a0, a1); p = hairline(h, a, line); e = ring(tie, a); l = T.r.uniform(*L); k1 = l / 14; q = [p - unit(p - h.C) * .05, h.on(*slerp(h, p, e, k1 * .5), .28), h.on(*slerp(h, p, e, k1), .42 + T.r.uniform(0, .3)) + [T.r.normal(0, .35), T.r.normal(0, .25), 0]]; T.ribbon(q, T.r.uniform(.4, .75), 6 if k % 3 or L[1] < 2.5 else 5, v=(.0, 1), nu=2, nt=4, blend=.8, margin=.03)
+def fringe_line(T, h, tie, a0, a1, n, line=None, w=.95, L=2.0, low=.75):
+    """the hairline itself: rows of the very short hairs, thin at the edge, so skin shows between them and there is no step"""
+    for k in range(n):
+        a = a0 + (a1 - a0) * (k + T.r.uniform(.2, .8)) / n; p = hairline(h, a, line); e = ring(tie, a); f = lambda q, o: h.on(*slerp(h, p, e, q), o); b = T.r.integers(4) / 8; ll = L * T.r.uniform(.8, 1.15); T.ribbon([f(-low * T.r.uniform(.6, 1.1) / 13, .03), f(ll * .4 / 13, .10), f(ll / 13, .24)], w, 7, v=(b, b + .125), nu=3, nt=3, arch=.03, prof=(1, 1), ao=.8, blend=.9, margin=.03)
 def tuft(T, h, tie, L, a, b, n, droop):  # the first hand's breadth of the tail, so the simulated tail grows out of real hair
     T0, D, r = tie; D = unit(D); q = [T0 - D * .2, T0 + D * L * .3 + [0, droop * .02, 0], T0 + D * L * .65 + [0, -droop * .3, 0], T0 + D * L + [0, -droop, 0]]; T.lock(q, a, b, n, (0, 1, 2), v=(.1, .8), nu=4, nt=7, prof=(.72, 1, 1.05, .7), ao=.9, blend=.15, margin=-9, stagger=.3); [T.ribbon(q, a * .8, k, v=(.1, .95), nu=3, nt=6, roll=k * 1.2 - .6, prof=(.7, 1, 1, .9), ao=.6, margin=-9) for k in range(2)]
 
 def rin_hair(h):
     T = Tress(h, 21); r = T.r; tie = TIE['rin']; az = [46, 56, 66, 76, 86, 96, 107, 118, 130, 144, 160, 180, 200, 216, 230, 242, 253, 264, 274, 284, 294, 304, 314]; M = gathered(h, tie, az, lambda a: .75)
     for k in range(17): T.card(M, (k + .5) / 17, .04, k % 3, v=(0, .62), nu=4, nt=9, off=lambda x: -.32 * np.sin(np.pi * x) ** .5, arch=.04, wob=.003, ao=.42, blend=.6, margin=.1, root=.0, t=(.06, 1))
-    for k in range(24): T.card(M, (k + .5) / 24 + r.normal(0, .008), .027, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .05 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.01, ao=.86, blend=.5, margin=.16, root=.03, t=(r.uniform(0, .04), 1))
+    ML = Locks(M, [5, 12, 4, 13, 7, 5, 14, 6, 11, 4, 12, 5], .1, .3, (0, .5))
+    for k, (a, w, i) in enumerate(ML.places(r, 24, 1.1)): T.card(ML, a, w, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .05 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.01, ao=.86, blend=.5, margin=.16, root=.03, t=(r.uniform(0, .04), 1))
     baby(T, h, tie, [(48, 66), (-66, -48), (120, 240)], 7); baby(T, h, tie, [(103, 122), (-122, -103)], 6, L=(1.2, 2.2))
     for k in range(9): a = r.choice([-1, 1]) * r.uniform(120, 175); p = hairline(h, a); T.ribbon([p, p + unit(p - h.C) * [1, .2, 1] * .5 + [0, -.7, 0], p + unit(p - h.C) * [1, 0, 1] * .7 + [r.normal(0, .5), -r.uniform(1.6, 3.2), 0]], .5, 6, nu=2, nt=4, margin=.1)
+    for a, b in ((46, 74), (-74, -46), (104, 256)): fringe_line(T, h, tie, a, b, max(3, int(abs(b - a) / 11)))
     # the fringe leaves the cap over her left brow and sweeps across to her right temple
     G = []
     for u in np.linspace(0, 1, 9): 
         x0 = 5.2 - 8.4 * u; a = np.degrees(np.arctan2(x0, 8.6)); p = h.at(a, 8.6, .5); q = h.at(np.degrees(np.arctan2(x0 - 1.0 - .4 * u, 8.9)), 5.9 - .3 * u, 1.25); w = h.at(-15 - 33 * u, 3.0 + .3 * u, 1.45); e1 = h.at(-47 - 15 * u, 1.3 - 1.2 * u, 1.45); e = h.at(-62 - 12 * u, -1.6 - 4.2 * u, 1.45 + .35 * u); G.append([p, q, w, e1, e])
     F_ = Sheet(G)
     for k in range(6): T.card(F_, (k + .5) / 6, .1, k % 3, v=(.05, .95), nu=4, nt=10, off=-.3, arch=.08, wob=.01, ao=.55, blend=.5, margin=.25, t=(0, .92), prof=(1, 1, .95, .7))
-    for k in range(13): T.card(F_, (k + .5) / 13 + r.normal(0, .015), .062, [3, 1, 4, 0, 5][k % 5], v=(.03, 1), nu=4, nt=10, off=r.uniform(-.05, .2), arch=.24, tilt=r.uniform(-.15, .15), wob=.025, ao=.92, blend=.45, margin=.3, prof=(1, 1, .9, .55), t=(0, r.uniform(.86, 1)))
+    FL = Locks(F_, [9, 26, 8, 20, 12, 25], .5, .55, (.2, 1))
+    for k, (a, w, i) in enumerate(FL.places(r, 14, 1.15)): T.card(FL, a, w, [3, 1, 4, 0, 5][k % 5], v=(.03, 1), nu=4, nt=10, off=r.uniform(-.05, .2), arch=.24, tilt=r.uniform(-.15, .15), wob=.025, ao=.92, blend=.45, margin=.3, prof=(1, 1, .9, .55), t=(0, r.uniform(.86, 1)))
     for k in range(6): T.card(F_, r.uniform(.05, .95), .03, 6, v=(0, 1), nu=2, nt=9, off=.3, wob=.05, blend=.4, margin=.35)
     for x0, x1, y in ((2.6, .9, 1.5), (1.2, -1.0, 1.9), (3.6, 2.6, 2.2)):  # a few strands that fell out of the sweep
         T.lock([h.at(np.degrees(np.arctan2(x0, 8.6)), 8.4, .5), h.at(np.degrees(np.arctan2(x0 - .1, 9)), 5.4, 1.5), h.at(np.degrees(np.arctan2((x0 + x1) / 2 - .1, 9.2)), 3.4, 1.35), h.at(np.degrees(np.arctan2(x1, 9.3)), y, .75)], .55, .25, 2, (4, 5), nu=3, nt=7, ao=.95, margin=.25, up=1, prof=(.6, 1, .8, .2))
@@ -281,8 +303,10 @@ def rin_hair(h):
 def sayo_hair(h):
     T = Tress(h, 34); r = T.r; tie = TIE['sayo']; az = [0, 14, 28, 40, 50, 60, 70, 80, 90, 102, 114, 128, 144, 162]; az = az + [180] + [360 - a for a in az[:0:-1]]; M = gathered(h, tie, az, lambda a: .8 + .35 * np.exp(-((a + 180) % 360 - 180) ** 2 / 1800)); M.closed = True
     for k in range(24): T.card(M, (k + .5) / 24, .027, k % 3, v=(0, .62), nu=4, nt=9, off=lambda x: -.35 * np.sin(np.pi * x) ** .5, arch=.04, wob=.002, ao=.42, blend=.65, margin=.1, root=.0, t=(.07, 1))
-    for k in range(34): T.card(M, (k + .5) / 34 + r.normal(0, .005), .019, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .04 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.007, ao=.86, blend=.5, margin=.16, root=.03, t=(r.uniform(0, .05), 1))
+    ML = Locks(M, [12, 5, 9, 4, 13, 6, 11, 4, 12, 7, 5, 13, 4, 9, 6, 12, 5, 8], .08, .34, (0, .5))
+    for k, (a, w, i) in enumerate(ML.places(r, 34, 1.1)): T.card(ML, a, w, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .04 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.007, ao=.86, blend=.5, margin=.16, root=.03, t=(r.uniform(0, .05), 1))
     baby(T, h, tie, [(-34, 34)], 16); baby(T, h, tie, [(52, 68), (-68, -52)], 5); baby(T, h, tie, [(120, 240)], 8); baby(T, h, tie, [(103, 122), (-122, -103)], 6, L=(1.2, 2.2))
+    for a, b in ((-36, 36), (46, 74), (-74, -46), (104, 256)): fringe_line(T, h, tie, a, b, max(3, int(abs(b - a) / 8)))
     # loose locks: they part above the brow and fall in one long line past the cheekbones
     for sg in (1, -1):
         for j, (a0, b, x, z, y, w) in enumerate([(4, 0, 8.0, 5.0, -17.0, 1.35), (15, .6, 8.5, 4.0, -14.6, 1.25), (22, 1.1, 8.8, 3.0, -12.2, 1.0), (2, -.8, 7.3, 6.0, -8.4, .8)]):
@@ -297,9 +321,11 @@ def ganji_hair(h):
         d = abs((a + 180) % 360 - 180); L = .85 + .7 * np.exp(-d ** 2 / 900.); p = hairline(h, a, line); e = ring(tie, a, 1.05, -1.0); w = h.at(a2, y2, L * .95); w2 = h.on(*slerp(h, w, e, .5), .95); G.append([p, h.on(*slerp(h, p, w, .14), .16 * L), h.on(*slerp(h, p, w, .5), .85 * L), w, w2, e, ring(tie, a, .8, -.1), ring(tie, a, .95, .7)])
     M = Sheet(G); M.closed = True
     for k in range(20): T.card(M, (k + .5) / 20, .033, k % 3, v=(0, .62), nu=4, nt=10, off=lambda x: -.36 * np.sin(np.pi * x) ** .5, arch=.04, wob=.003, ao=.42, blend=.6, margin=.10, root=.0, t=(.06, 1))
-    for k in range(34): T.card(M, (k + .5) / 34 + r.normal(0, .005), .019, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=10, off=lambda x: .03 + .12 * np.sin(np.pi * x), arch=.24, tilt=r.uniform(-.16, .16), wob=.008, ao=.86, blend=.45, margin=.14, root=.03, t=(r.uniform(0, .03), 1))
+    ML = Locks(M, [10, 4, 12, 6, 9, 4, 13, 5, 10, 6, 12, 4, 9, 5, 12, 6, 4, 11], .1, .4, (0, .5))
+    for k, (a, w, i) in enumerate(ML.places(r, 34, 1.1)): T.card(ML, a, w, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=10, off=lambda x: .03 + .12 * np.sin(np.pi * x), arch=.24, tilt=r.uniform(-.16, .16), wob=.008, ao=.86, blend=.45, margin=.14, root=.03, t=(r.uniform(0, .03), 1))
     for k in range(16): d = r.uniform(42, 74); Gy.card(M, (d if k % 2 else 360 - d) / 360, .010, 5 + k % 2, v=(0, .95), nu=2, nt=7, off=.13, arch=0, wob=.002, ao=.85, blend=.5, margin=.14, root=.03, t=(0, r.uniform(.2, .42)))
     baby(T, h, tie, [(-42, 42)], 12, line=line); baby(Gy, h, tie, [(42, 70), (-70, -42)], 5, line=line)
+    fringe_line(T, h, tie, -50, 50, 13, line)
     for k in range(4): a = r.choice([-1, 1]) * r.uniform(8, 30); T.ribbon([h.at(a, 8.4, .8), h.at(a * 1.3, 7.6, 1.6), h.at(a * 1.6, 5.6, 1.2 + r.uniform(0, .4)), h.at(a * 1.7 + r.normal(0, 4), r.uniform(3.4, 4.8), .8)], .4, 6, nu=2, nt=7)
     # the knot: the tail wound round itself
     T0, D, rr = tie; D = unit(D); X = np.array([1., 0, 0]); U = np.cross(D, X); c0 = T0 + D * 2.45; bun = lambda la, lo, k=1.: c0 + (X * np.cos(lo) * np.cos(la) * 2.75 + U * np.sin(lo) * np.cos(la) * 2.55 + D * np.sin(la) * 2.35) * k
@@ -313,7 +339,7 @@ def ganji_hair(h):
             for j in range(n):
                 a = sg * (47 + 4 * q + (135 - 4 * q) * (j + r.uniform(.3, .7)) / n); y = float(np.interp(abs(a), *np.array(UNDER).T)) + dy
                 if q > 2 and 78 < abs(a) < 101 and y < 2.2: continue
-                v0 = r.integers(8) / 8; (Gy if abs(a) < 82 and (j + q) % 3 else T).ribbon([h.at(a - sg * 4, y + L * .5, .14 - .02 * q), h.at(a, y, .12 - .02 * q), h.at(a + sg * 4, y - L * .5, .05)], w, 7, v=(v0, v0 + .125), nu=3, nt=3, arch=.02, prof=(1, 1), ao=.75, blend=.95, margin=.04)
+                v0 = r.integers(4) / 8; (Gy if abs(a) < 82 and (j + q) % 3 else T).ribbon([h.at(a - sg * 4, y + L * .5, .14 - .02 * q), h.at(a, y, .12 - .02 * q), h.at(a + sg * 4, y - L * .5, .05)], w, 7, v=(v0, v0 + .125), nu=3, nt=3, arch=.02, prof=(1, 1), ao=.75, blend=.95, margin=.04)
     return [T.out('hair'), Gy.out('hairGrey')]
 
 def settle(id, parts, P, N, gap=.35, below=-6.5):
@@ -401,7 +427,7 @@ def hairreach(h, hair, plane, half=.9, step=6.):
     P = np.vstack([p.P for p in hair]) - h.H; az = np.degrees(np.arctan2(P[:, 0], P[:, 2])); y = plane(az); on = abs(P[:, 1] - y) < half + .7; r = np.hypot(P[:, 0], P[:, 2]); A = np.arange(-180, 180, step); R = []
     for a in A:
         d = abs((az - a + 180) % 360 - 180); m = on & (d < step); s_ = h.at(a, float(plane(np.array([a]))[0]), .5); b = np.hypot(s_[0], s_[2]); R.append(max(b, np.percentile(r[m], 90)) if m.any() else b)
-    R = np.array(R); p = np.concatenate([R[-3:], R, R[:3]]); p = np.array([p[i:i + 3].max() for i in range(len(p) - 2)]); p = np.convolve(p, np.array([.2, .6, .2]), 'valid'); X = np.concatenate([A[-1:] - 360, A, A[:1] + 360]); p = np.concatenate([p[-1:], p, p[:1]]); p = p[:len(X)]; return lambda a: np.interp((np.asarray(a) + 180) % 360 - 180, X, p)
+    R = np.array(R); p = np.concatenate([R[-3:], R, R[:3]]); p = np.array([p[i:i + 3].max() for i in range(len(p) - 2)]); p = np.convolve(p, np.array([.2, .6, .2]), 'valid'); X = np.concatenate([A[-1:] - 360, A, A[:1] + 360]); return lambda a: np.interp((np.asarray(a) + 180) % 360 - 180, X, p)
 
 # ---------------------------------------------------------------- RIN · courier cap, worn a little up at the front, the tail through the gap at the back
 INK, INK2, LIME, ORANGE, BONE = '#24232f', '#33324a', '#c9e03a', '#f0802f', '#e9e6e2'
@@ -466,7 +492,7 @@ def ganji_gear(h, hair):
 # ---------------------------------------------------------------- SUZU · the light band, an ear pod with a lens arm
 def suzu_gear(h, hair):
     pl = lambda a: 4.55 + 2.3 * np.cos(np.radians(a)) - .35 * np.cos(np.radians(2 * a)); reach = hairreach(h, hair, pl, 1.); B_ = Wear('band', 'metal'); G_ = Wear('visor', 'glass', two=True); A = np.linspace(-180, 180, 41); Rr = reach(A) - .12
-    def at(a, o, y): r = reach(a) - .12 + o; a_ = np.radians(a); return np.stack([np.sin(a_) * r, pl(a) + y, np.cos(a_) * r], -1)
+    def at(a, o, y): r = reach(a) - .12 + o + .34 * np.exp(-((abs(np.asarray(a)) - 180) / 16.) ** 2); a_ = np.radians(a); return np.stack([np.sin(a_) * r, pl(a) + y, np.cos(a_) * r], -1)
     prof = [(-.3, -.62), (.16, -.72), (.42, -.52), (.46, -.17), (.30, -.10), (.30, .10), (.46, .17), (.42, .52), (.16, .72), (-.3, .62)]
     rows = [at(A, o, y) for o, y in prof]
     def bandp(kind):
@@ -485,7 +511,7 @@ def suzu_gear(h, hair):
             a0 = c + n * .5 + [0, -.2, 1.9]; pts = [a0, at(np.array([-74.]), .85, -1.5)[0], at(np.array([-58.]), 1.05, -1.6)[0], at(np.array([-49.5]), 1.2, -1.5)[0]]; B_.add(tube(pts, [.36, .33, .31, .29, .27, .26, .25, .25, .25], 8, k=9, flat=1.5), dark, out=('path',))
             aa = np.linspace(-50, -21, 11); q_ = np.linspace(0, 1, 11); yt = -.62 + 0 * q_; yb = -2.75 + .95 * q_ ** 2.2 + .5 * np.clip(1 - q_ / .12, 0, 1) ** 2; hud = lambda a, b, Q: np.clip(line_(a, .14, .012) + line_(b, .80, .02) * (a > .14) * (a < .62) + line_(b, .30, .03) * (a > .2) * (a < .34) + line_(b, .44, .03) * (a > .2) * (a < .48), 0, 1)
             G_.add(np.stack([at(aa, 1.2 + .10 * np.sin(np.pi * t), yt + (yb - yt) * t) for t in np.linspace(0, 1, 5)]), lambda a, b, Q: dict(color=lay(hexc('#6fe6f0'), (hud(a, b, Q), hexc('#eaffff'))), rough=.05, metal=0., height=0., glow=.8 * hud(a, b, Q)), out=('axisy',))
-            loop = np.concatenate([at(aa, 1.2, yt), at(np.array([-20.6]), 1.2, (yt[-1:] + yb[-1:]) / 2), at(aa[::-1], 1.2, yb[::-1]), at(np.array([-50.5]), 1.2, (yt[:1] + yb[:1]) / 2), at(aa[:1], 1.2, yt[:1])]); B_.add(tube(loop, [.17] * 11 + [.08] * 13 + [.17], 5, closed=True, up=(-.6, 0, .8)), dark, out=('path',))
+            loop = np.concatenate([at(aa, 1.2, yt), at(np.array([-20.6]), 1.2, (yt[-1:] + yb[-1:]) / 2), at(aa[::-1], 1.2, yb[::-1]), at(np.array([-50.5]), 1.2, (yt[:1] + yb[:1]) / 2), at(aa[:1], 1.2, yt[:1])]); B_.add(tube(loop, [.17] * 11 + [.08] * 13 + [.17], 4, closed=True, up=(-.6, 0, .8)), dark, out=('path',))
     def press(Q):
         a_ = np.degrees(np.arctan2(Q[:, 0], Q[:, 2])); d = abs(Q[:, 1] - pl(a_)); r = np.hypot(Q[:, 0], Q[:, 2]); lim = reach(a_) - .30 + .55 * np.clip(d - .75, 0, 9) ** 1.3; k = np.where(r > lim, lim / np.maximum(r, 1e-6), 1); return np.stack([Q[:, 0] * k, Q[:, 1], Q[:, 2] * k], 1)
     B_.press = press; return [B_, G_]
@@ -518,7 +544,7 @@ def sayo_gear(h, hair):
     M.add(front, fp, out=('dir', n)); M.add(back, flat_paint('#3a1f1c', .55), ao=.5, out=('dir', -n)); ed = lambda G: np.concatenate([G[0], G[1:, -1], G[-1, ::-1][1:], G[::-1, 0][1:]]); f2 = front[::2, ::2]; M.add(np.stack([ed(front[::2, ::2]), ed(back)]), flat_paint(GOLD, .3, 1.), out=('line', c - n * 5, c + n * 5))
     # the cord: from the mask's edges round the head, twisted red silk
     e1, e2 = toW(np.array([4.62, 2.1, .15]) * sc), toW(np.array([-4.62, 2.1, .15]) * sc)
-    a1, a2 = (np.degrees(np.arctan2(e[0], e[2])) for e in (e1, e2)); a1, a2 = max(a1, a2), min(a1, a2); ys = {a1: e1[1] if np.degrees(np.arctan2(e1[0], e1[2])) == a1 else e2[1]}; y1 = ys[a1]; y2 = e2[1] if y1 == e1[1] else e1[1]; go = np.linspace(a1, a2 + 360, 41); f = (go - a1) / (a2 + 360 - a1); yy = y1 + (y2 - y1) * f - 0.6 * np.sin(np.pi * f); plane = lambda q: np.interp((np.asarray(q) - a1) % 360, go - a1, yy); reach = hairreach(h, hair, plane, .5); rr = reach(go) + .08; path = np.stack([np.sin(np.radians(go)) * rr, yy, np.cos(np.radians(go)) * rr], 1); path[0], path[-1] = (e1, e2) if y1 == e1[1] else (e2, e1); K = Wear('cord', 'cloth'); silk = lambda col: (lambda a, b, Q: dict(color=np.clip(hexc(col)[None] * (.82 + .25 * np.sin(b * 260 + a * 6.283))[:, None], 0, 1), rough=.5, metal=0., height=.05 * np.sin(b * 260 + a * 6.283), glow=0.)); K.add(tube(path, .24, 7), silk(RED), out=('path',))
+    a1, a2 = (np.degrees(np.arctan2(e[0], e[2])) for e in (e1, e2)); a1, a2 = max(a1, a2), min(a1, a2); ys = {a1: e1[1] if np.degrees(np.arctan2(e1[0], e1[2])) == a1 else e2[1]}; y1 = ys[a1]; y2 = e2[1] if y1 == e1[1] else e1[1]; go = np.linspace(a1, a2 + 360, 35); f = (go - a1) / (a2 + 360 - a1); yy = y1 + (y2 - y1) * f - 0.6 * np.sin(np.pi * f); plane = lambda q: np.interp((np.asarray(q) - a1) % 360, go - a1, yy); reach = hairreach(h, hair, plane, .5); rr = reach(go) + .08; path = np.stack([np.sin(np.radians(go)) * rr, yy, np.cos(np.radians(go)) * rr], 1); path[0], path[-1] = (e1, e2) if y1 == e1[1] else (e2, e1); K = Wear('cord', 'cloth'); silk = lambda col: (lambda a, b, Q: dict(color=np.clip(hexc(col)[None] * (.82 + .25 * np.sin(b * 260 + a * 6.283))[:, None], 0, 1), rough=.5, metal=0., height=.05 * np.sin(b * 260 + a * 6.283), glow=0.)); K.add(tube(path, .24, 7), silk(RED), out=('path',))
     kn = path[-1] + unit(path[-1] - h.C) * .2; K.add(lathe(kn, unit(path[-2] - path[-1]), [(.12, -.55), (.5, -.35), (.56, 0), (.5, .35), (.12, .55)], 9), silk(RED), out=('from', kn))
     for j, (dx, L) in enumerate(((.5, 5.2), (-.35, 4.2))):
         o = unit(kn * [1, 0, 1]); q = [kn, kn + o * .8 + [dx * .4, -.8, 0], kn + o * .7 + [dx, -L * .55, .2], kn + o * .45 + [dx * 1.1, -L, .3]]; q = h.clear(np.array(q), 1.6); K.add(tube(q, .15, 6, k=8), silk(RED), out=('path',)); K.add(lathe(q[-1], (0, -1, 0), [(.12, -.1), (.36, .1), (.36, .45), (.24, .6), (.42, 2.1), (.02, 2.12)], 9, up=(1, 0, 0)), lambda a, b, Q: dict(color=lay(hexc(RED), (sm(.52, .45, b), hexc(GOLD))), rough=.5, metal=1. * (b < .48), height=.05 * np.sin(a * 6.283 * 14) * (b > .5), glow=0.), out=('line', q[-1], q[-1] + [0, 1, 0]))

@@ -1,5 +1,5 @@
 // NEON KUMITE (組手) · a 1-on-1 versus fighter. Four original fighters, three Tokyo stages, CPU or two players on one keyboard.
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { B } from './sim.js';
 import { FIGHTERS, ROSTER, MOVE_ORDER, INPUT_OF, STAT_NAMES, advantage } from './data.js';
 import { LEVELS } from './ai.js';
@@ -8,10 +8,9 @@ import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
 import { placeOf } from './place.js';
-import { backing, mixc, quiet } from './cards.js'; import { still, street } from './portrait.js';
-import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady, painted, coming } from './figure.js';
+import { mixc, quiet } from './cards.js'; import { picture, watch, drawnOnly, portraits, cutsAhead } from './portrait.js';
+import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure } from './figure.js';
 import { stillPose } from './anim.js';
-import { frame, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
@@ -33,45 +32,36 @@ const MOVE_NOTE = {
 const totalDmg = (m) => { const G = m.seq || m.grab; const extra = G && G.hits ? G.hits.reduce((a, h) => a + h[1], 0) : 0; const n = m.proj ? m.proj.hits || 1 : m.seq ? 1 : m.hits || 1; return Math.round((m.proj ? m.proj.dmg : m.dmg) * n + extra); };
 const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 'Throw' };
 
-// ---------------------------------------------------------------- portraits
-// the hand drawn fighters (portraits/) in front of the arcade (portrait.js). crop: 'bust' down to the chest, 'full' head to foot; the roster cards show the head alone (Still)
-const CARD = { rin: 1.12, ganji: 1.04, suzu: 1.02, sayo: 1.08 }; // each fills the card to the same line
-// the painted figures arrive a moment after the page: draw again when one is here
-function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return whenReady((k) => { if (k === id) set((v) => v + 1); }); }, [id]); return n; }
+// ---------------------------------------------------------------- pictures of the fighters (portrait.js): 'bust' head and shoulders, 'vs' and 'win' to the waist, 'stand' head to foot
+// the figures arrive a moment after the page: draw again when one is here
+function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return watch(id, () => set((v) => v + 1)); }, [id]); return n; }
 // the painted place too: nothing is drawn in front of the wrong street
 function usePlace(id) { const [, set] = useState(0); useEffect(() => { let on = true; const a = placeOf(id); if (a && !a.ready) a.all.then(() => { if (on) set((v) => v + 1); }); return () => { on = false; }; }, [id]); const a = placeOf(id); return !a || a.ready || !!a.failed; }
-// the fighter as fought with, standing for a picture. False while the drawing is still on its way
-function stand(g, id, pose, k, x, y, opt = {}) { if (!painted(id)) { loadFigure(id); return false; } const { p, H: hands, F } = stillPose(id, pose), J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, -0.05); g.save(); g.setTransform(k, 0, 0, -k, x, y); drawFigure(g, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), px: k, ...opt }); g.restore(); return true; }
-function Portrait({ id, size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
-  const ref = useRef(null), here = useFigure(id), full = crop === 'full' ? here : 0;
-  useEffect(() => {
-    const c = ref.current; if (!c) return; const W = size, H = size * ratio;
-    const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
-    still(c, id, (g) => {
-      if (crop === 'full') { const u = Math.min(c.width / 150, c.height / 226) * CARD[id]; if (stand(g, id, 'card', u, c.width * 0.5, c.height * 0.97, { alt, key: [0.5, 0.8], rim: '#ffb070', rimDir: [0.8, 0.5] }) || coming(id)) return; const s = Math.min(c.width / 1000, c.height / 1320); g.translate((c.width - 1000 * s) / 2, (c.height - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); return; } // the sheet is 1000 by 1320
-      frame(g, id, c.width, c.height, bare ? (ratio > 0.75 ? { head: 0.34, eye: 0.44 } : { head: 0.43, eye: 0.42 }) : ratio < 0.7 ? { head: 0.5, eye: 0.42 } : { head: 0.42, wide: 0.46, eye: 0.38 }); drawPortrait(g, id, alt); // head, neck and shoulders
-    }, { flip, bare, full: crop === 'full', dim });
-  }, [id, size, flip, dim, alt, crop, ratio, bare, full]);
-  return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
-}
-// the picture on a roster card: the head, as large as the place it stands in
-function Still({ id }) {
+// as many points as the place it stands in, at most two for each point of the page. The box never changes with what is in it
+function Pic({ id, kind = 'bust', alt = false, flip = false, dim = false, w, h }) {
   const ref = useRef(null);
-  useEffect(() => {
-    const c = ref.current; if (!c) return; let was = '';
-    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); still(c, id, (g) => { frame(g, id, c.width, c.height, { head: 0.56, wide: 0.5, eye: 0.48 }); drawPortrait(g, id, false); }); };
-    draw(); if (typeof ResizeObserver === 'undefined') return; let t = 0; const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 120); }); ro.observe(c); return () => { clearTimeout(t); ro.disconnect(); };
-  }, [id]);
-  return <canvas ref={ref} className="nk-portrait" aria-hidden="true" />;
+  useLayoutEffect(() => {
+    const c = ref.current, b = c.parentNode; let off = () => {}, t = 0; loadFigure(id);
+    const draw = () => { const W = b.clientWidth, H = b.clientHeight; if (W < 8 || H < 8) return; const q = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.offsetWidth ? b.getBoundingClientRect().width / b.offsetWidth : 1); off(); off = picture(c, id, { kind, alt, flip, dim, w: Math.round(W * q), h: Math.round(H * q) }); };
+    draw(); const un = watch(id, draw), ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 80); }); if (ro) ro.observe(b); return () => { un(); off(); clearTimeout(t); if (ro) ro.disconnect(); };
+  }, [id, kind, alt, flip, dim]);
+  return <span className={'nk-pic nk-pic--' + kind} style={w ? { width: w, height: h } : undefined} aria-hidden="true"><canvas ref={ref} /></span>;
 }
-function Backing({ id, side }) { const ref = useRef(null); useEffect(() => { const c = ref.current; if (!c) return; c.width = 720; c.height = 720; const g = c.getContext('2d'); if (side < 0) { g.translate(720, 0); g.scale(-1, 1); } street(g, 720, 720, id); }, [id, side]); return <canvas ref={ref} className="nk-backing" aria-hidden="true" />; }
+// where the pictures stand. The figure and its words share the big card side by side, so nothing covers the feet
+const PICS = `.nk-pic{position:relative;display:block;overflow:hidden;background:#0e0c15}.nk-pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.nk-card .nk-pic{width:100%;height:min(26vh,200px)}.nk-result__card .nk-pic{flex:none}.nk-vs__side .nk-pic{position:absolute;inset:0}
+.nk-big{align-items:stretch}.nk-big .nk-pic{flex:1 1 0;min-width:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}.nk-big .nk-big__txt,.nk-big.is-flip .nk-big__txt{flex:0 0 clamp(200px,44%,270px);width:auto;box-sizing:border-box;margin:0;align-self:flex-end}.nk-big .nk-big__txt dl{grid-template-columns:1fr}.nk-big__txt h3 .nk-jp{white-space:nowrap}
+.is-two .nk-big{flex-direction:column}.is-two .nk-big .nk-big__txt,.is-two .nk-big.is-flip .nk-big__txt{flex:none;align-self:stretch}.is-two .nk-big .nk-big__txt p{display:none}.is-two .nk-big .nk-big__txt dl{display:grid;grid-template-columns:1fr 1fr}
+@media (max-width:860px) and (orientation:portrait){.nk-big,.is-two .nk-big{flex-direction:row;height:44vh}.nk-card .nk-pic{height:17vh}}
+@media (max-width:760px) and (orientation:portrait){.nk-big,.is-two .nk-big{flex-direction:column;height:auto}.nk-big .nk-pic{clip-path:none}.nk-big .nk-big__txt,.nk-big.is-flip .nk-big__txt{flex:none;width:100%;align-self:auto}.nk-big .nk-big__txt dl{grid-template-columns:1fr 1fr}.is-two .nk-big .nk-big__txt p{display:block}.nk-card .nk-pic{height:84px}}
+@media (max-width:760px) and (max-height:620px) and (orientation:portrait){.nk-result__card:not(.is-ending) .nk-pic{width:126px!important;height:139px!important}}
+@media (max-height:500px) and (orientation:landscape){.nk-big,.is-two .nk-big{flex-direction:row;height:auto}.nk-big .nk-big__txt,.is-two .nk-big.is-flip .nk-big__txt{flex:0 0 min(54%,220px);align-self:flex-end}.is-two .nk-big .nk-big__txt p{display:block}.is-two .nk-big .nk-big__txt dl{grid-template-columns:1fr}.nk-card .nk-pic{flex:1 1 0;height:0;min-height:0}.nk-result__card .nk-pic{width:143px!important;height:178px!important}}`;
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
-function Big({ id, label, portrait, phone, flip = false, dim = false, alt = false }) {
-  useFigure(id); // whoever is looked at here is about to fight: fetch the painted figure now
+function Big({ id, label, flip = false, dim = false, alt = false }) {
   const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
   return (
     <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': quiet(col) }}>
-      <Portrait key={id} id={id} crop={portrait ? 'bust' : 'full'} size={phone ? 360 : portrait ? 150 : 330} ratio={phone ? 0.6 : portrait ? 1 : 1.32} flip={flip} alt={alt} />
+      <Pic id={id} kind="stand" flip={flip} dim={dim} alt={alt} />
       <div className="nk-big__txt"><small>{label}</small><h3>{c.name} <span className="nk-jp">{c.jp}</span></h3><p>{c.bio}</p>
         <dl>{STAT_NAMES.map((n, i) => <div key={n}><dt>{n}</dt><dd aria-label={`${c.stats[i]} of 5`}>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= c.stats[i] ? 'is-on' : ''} />)}</dd></div>)}</dl></div>
     </section>
@@ -197,7 +187,7 @@ function EndingArt({ id }) {
     if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, W, H); return; }
     try {
       const s = { rin: 1.68, ganji: 1.47, suzu: 1.64, sayo: 1.74 }[id], gy = H * 0.97, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); { const q = g.createLinearGradient(0, H * 0.5, 0, H); q.addColorStop(0, 'rgba(10,7,16,0)'); q.addColorStop(1, 'rgba(10,7,16,0.5)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
-      if (!painted(id) && stands(id) && !coming(id)) { const k = (H * 0.8) / 1180; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
+      if (drawnOnly(id)) { const O = portraits(), k = (H * 0.8) / 1180; if (!O) return; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); O.drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
       const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, key: st.key, rimDir: st.light && st.light.rimDir, amb: st.amb, lit: st.lit, bounce: st.bounce, tone: st.tone, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
       drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color));
@@ -289,7 +279,6 @@ export default function NeonKumite({ onExit }) {
   const [movesId, setMovesId] = useState('rin');
   const [portrait, setPortrait] = useState(false);
   const [coarse, setCoarse] = useState(false);
-  const [phone, setPhone] = useState(false); // held upright, narrow
   const [pad, setPad] = useState(false);
   const [trainOpt, setTrainOpt] = useState({ dummy: 'stand', refill: true, meter: true, boxes: false });
   const [vs, setVs] = useState(null);
@@ -300,6 +289,8 @@ export default function NeonKumite({ onExit }) {
   // two can play where there is a keyboard, a mouse or a pad beside the glass
   useEffect(() => { const see = () => setPad([...(navigator.getGamepads?.() || [])].some((g) => g && g.connected)); see(); window.addEventListener('gamepadconnected', see); window.addEventListener('gamepaddisconnected', see); return () => { window.removeEventListener('gamepadconnected', see); window.removeEventListener('gamepaddisconnected', see); }; }, []);
   const two = pad || !coarse || window.matchMedia('(any-pointer: fine)').matches;
+  // the two who are about to meet: the cut of each one's super is painted while nobody waits for it
+  useEffect(() => { const E = eng.current, c = screen === 'vs' ? vs : screen === 'fight' && E ? E.cfg : null; if (!c || !E) return undefined; let off = cutsAhead(E.R, [c.p1, c.p2]), t = 0; const turn = () => { clearTimeout(t); t = setTimeout(() => { off(); off = cutsAhead(E.R, [c.p1, c.p2]); }, 400); }; window.addEventListener('resize', turn); return () => { clearTimeout(t); window.removeEventListener('resize', turn); off(); }; }, [screen, vs]);
   const ui = useRef({}); ui.current = { ...ui.current, screen, overlay, paused, mode, pick, arcade, settings, progress, tip, lesson };
 
   const setSettings = (s) => { setSettingsS(s); save('settings', s); };
@@ -322,7 +313,7 @@ export default function NeonKumite({ onExit }) {
     E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite';
     setCoarse(window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false);
     const edges = makeEdges(root);
-    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(3.7e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); setPhone(r.height > r.width && r.width <= 760); E.draw(0, true); };
+    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(3.7e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); E.draw(0, true); };
     E.refit = resize; const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(edges.el, { box: 'border-box' }); resize();
     attract();
     // fonts: rebuild the stage layers once the display fonts are in
@@ -517,6 +508,7 @@ export default function NeonKumite({ onExit }) {
   const cur = FIGHTERS[(screen === 'select' && pick.step === 1 ? pick.p2 : pick.p1)] || p1ch;
   return (
     <div ref={rootRef} className={'nk' + (portrait ? ' nk--portrait' : '') + (screen === 'fight' ? ' nk--fight' : '')}>
+      <style>{PICS}</style>
       <canvas ref={canvasRef} className="nk-canvas" aria-label="NEON KUMITE play field" />
       {screen !== 'fight' && <div className={'nk-dim' + (screen === 'title' ? ' nk-dim--light' : screen === 'stage' ? ' nk-dim--stage' : '')} />}
 
@@ -546,13 +538,13 @@ export default function NeonKumite({ onExit }) {
             {(mode === 'arcade' || mode === 'versus') && <span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" className={pick.level === l ? 'is-on' : ''} onClick={() => setPick({ ...pick, level: l })}>{LEVELS[l].name}</button>)}</span>}
           </header>
           <div className={'nk-pick' + (pick.step === 1 ? ' is-two' : '')}>
-            <Big id={pick.p1} label={mode === 'versus2' || pick.step === 1 ? 'PLAYER 1' : 'YOU'} portrait={portrait} phone={phone} dim={pick.step === 1} />
+            <Big id={pick.p1} label={mode === 'versus2' || pick.step === 1 ? 'PLAYER 1' : 'YOU'} dim={pick.step === 1} />
             <div className="nk-cards">
               {ROSTER.map((id) => {
                 const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
                 return (
                   <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '') + (id === cur.id ? ' is-cur' : '')} style={{ '--c': quiet(c.color) }} onClick={() => choose(id)} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
-                    <Still id={id} />
+                    <Pic id={id} />
                     <span className="nk-card__name">{c.name}</span>
                     <span className="nk-card__style">{c.style}{progress.cleared[id] ? ' · CLEARED' : ''}</span>
                     {chosen && <span className="nk-card__tag">P1</span>}
@@ -560,7 +552,7 @@ export default function NeonKumite({ onExit }) {
                 );
               })}
             </div>
-            {pick.step === 1 && <Big id={pick.p2} label={mode === 'versus2' ? 'PLAYER 2' : mode === 'training' ? 'DUMMY' : 'CPU'} portrait={portrait} phone={phone} flip alt={pick.p1 === pick.p2} />}
+            {pick.step === 1 && <Big id={pick.p2} label={mode === 'versus2' ? 'PLAYER 2' : mode === 'training' ? 'DUMMY' : 'CPU'} flip alt={pick.p1 === pick.p2} />}
           </div>
         </div>
       )}
@@ -590,8 +582,8 @@ export default function NeonKumite({ onExit }) {
           {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}>{vs.banter[0]}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': quiet(FIGHTERS[vs.p2].color) }}>{vs.banter[1]}</p>}
-          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Backing id={vs.p1} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 640} ratio={portrait ? 0.8 : 0.72} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
-          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Backing id={vs.p2} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 640} ratio={portrait ? 0.8 : 0.72} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
+          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Pic id={vs.p1} kind="vs" /><b>{FIGHTERS[vs.p1].name}</b></div>
+          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Pic id={vs.p2} kind="vs" flip alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
           <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
         </div>
       )}
@@ -599,7 +591,7 @@ export default function NeonKumite({ onExit }) {
       {screen === 'story' && card && !overlay && (
         <div className="nk-result nk-story is-top" data-menu>
           <div className="nk-result__card" style={{ '--c': quiet(FIGHTERS[card.id].color) }}>
-            <Portrait id={card.id} size={portrait ? 150 : 260} />
+            <Pic id={card.id} kind="win" w={portrait ? 150 : 260} h={portrait ? 188 : 325} />
             <div>
               <h2>{FIGHTERS[card.id].name}</h2>
               <p className="nk-result__sub">Shimbashi, 1:20 in the morning</p>
@@ -620,7 +612,7 @@ export default function NeonKumite({ onExit }) {
       {(screen === 'result' || screen === 'ending') && result && !overlay && (
         <div className="nk-result is-top" data-menu>
           <div className={'nk-result__card' + (screen === 'ending' ? ' is-ending' : '') + (resultLine(result, screen).lose ? ' is-lose' : '')} style={{ '--c': quiet(resultLine(result, screen).color) }}>
-            {screen === 'ending' ? <EndingArt id={result.ids[0]} /> : result.winner >= 0 && <Portrait id={result.ids[result.winner]} size={portrait ? 170 : 280} ratio={1.1} alt={result.mirror && result.winner === 1} />}
+            {screen === 'ending' ? <EndingArt id={result.ids[0]} /> : result.winner >= 0 && <Pic id={result.ids[result.winner]} kind="win" w={portrait ? 170 : 280} h={portrait ? 187 : 308} alt={result.mirror && result.winner === 1} />}
             <div>
               <h2>{resultLine(result, screen).title}</h2>
               <p className="nk-result__sub">{resultLine(result, screen).sub}</p>

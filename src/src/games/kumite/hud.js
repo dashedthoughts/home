@@ -1,5 +1,6 @@
 // NEON KUMITE · HUD, drawn on the canvas in screen space so it stays in lock-step with the sim.
 import { FIGHTERS } from './data.js';
+import { COLOR } from './looks.js';
 import { big } from '../big.js';
 import { mixc, quiet, stroke } from './cards.js';
 
@@ -41,7 +42,7 @@ function hud(ctx, S, R, opts, K) {
   S.f.forEach((f, i) => {
     const ch = FIGHTERS[f.id]; const fr = R.fr[i]; const flip = i === 1;
     const x = flip ? W - pad - bw : pad;
-    const col = mixc(quiet(ch.color), '#d9c9ac', 0.3); bar(ctx, x, by, bw, bh, Math.max(0, fr.hpShown), fr.hpTrail, col, flip);
+    const col = mixc(quiet(flip && S.f[0].id === f.id ? COLOR[f.id] : ch.color), '#d9c9ac', 0.3); bar(ctx, x, by, bw, bh, Math.max(0, fr.hpShown), fr.hpTrail, col, flip);
     const ns = narrow ? 13 : Math.max(15, Math.min(18, H * 0.024)), nx = flip ? x + bw : x, ny = by + bh + 6; const tag = opts.tags && opts.tags[i] ? opts.tags[i] : ''; // the name, small and plain
     word(ctx, ch.name, nx, ny, ns, PAPER, flip ? 'right' : 'left'); if (tag) { const lw = ctx.measureText(ch.name).width + 8; word(ctx, tag, flip ? nx - lw : nx + lw, ny, ns, col, flip ? 'right' : 'left', 500); }
     if (!S.training) for (let k = 0; k < 2; k++) { const r = narrow ? 3 : 3.6, px = flip ? x + r + k * r * 3.6 : x + bw - r - k * r * 3.6, py = ny + ns * 0.5; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fillStyle = f.wins > k ? PAPER : 'rgba(8,6,12,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(239,230,211,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }

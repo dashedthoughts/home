@@ -40,6 +40,19 @@ const poly = (g, P, c) => { if (c) g.fillStyle = c; g.beginPath(); P.forEach((p,
 function rr(g, x, y, w, h, r, c) { if (c) g.fillStyle = c; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); }
 const halo = (g, x, y, r, col, a = 0.5, ry = r) => { g.save(); g.translate(x, y); g.scale(1, ry / r); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, hexA(col, a)); q.addColorStop(0.4, hexA(col, a * 0.38)); q.addColorStop(1, hexA(col, 0)); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); };
 
+// the place steps back behind the fighters: from the ground to the height of a head its small contrasts and its colour are taken down by about a quarter; the signs above keep theirs.
+// Once for each picture, before it is first hung. air: the colour things take as they recede · a: how much · top, end: rows of the picture where it begins and where it is whole
+function hush(img, air, a, top, end) {
+  const w = img.width, h = img.height, C = cv(w, h), g = C.getContext('2d'), L = cv(w, h), q = L.getContext('2d'); let s = img; for (let i = 0; i < 5; i++) { const n = cv(s.width / 2, s.height / 2), m = n.getContext('2d'); m.drawImage(s, 0, 0, n.width, n.height); s = n; } // a soft copy: the lights without the clutter
+  q.drawImage(s, 0, 0, w, h); q.globalAlpha = 0.45; q.fillStyle = air; q.fillRect(0, 0, w, h); q.globalAlpha = 1; const fade = (k) => { q.globalCompositeOperation = 'destination-in'; q.fillStyle = lin(q, 0, top, 0, Math.max(top + 1, end), `rgba(0,0,0,0)`, `rgba(0,0,0,${k})`); q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; };
+  fade(a); g.drawImage(img, 0, 0); g.drawImage(L, 0, 0); q.globalCompositeOperation = 'copy'; q.fillStyle = '#808080'; q.fillRect(0, 0, w, h); fade(a * 0.4); g.globalCompositeOperation = 'saturation'; g.drawImage(L, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0); return C; // clear places stay clear
+}
+const AIR = { viaduct: '#47363e', alley: '#24424e', roof: '#54405e' };
+function settle(A, id) { // the painted places (place.js), as soon as their pictures are here
+  const F = A.P.far, W = A.P.wall, row = (img, y0, y1, y) => (img.height * (y1 - y)) / (y0 + y1); A.calm = true; const c = AIR[id] || AIR.viaduct;
+  A.far = hush(A.far, c, id === 'viaduct' ? 0.3 : 0.44, row(A.far, F[2], F[3], 330), row(A.far, F[2], F[3], 200)); A.wall = hush(A.wall, c, id === 'viaduct' ? 0.36 : 0.5, row(A.wall, W[1], W[2], 196), row(A.wall, W[1], W[2], 140)); A.wet = hush(A.wet, c, 0.2, -1, 0); if (A.crowd) A.crowd = hush(A.crowd, c, 0.3, -1, 0);
+}
+
 // ---------------------------------------------------------------- signs, lanterns
 function neon(g, x, y, text, col, size, o = {}) { // vertical by default
   const T = [...text], n = T.length, st = size * 1.12; g.save(); g.font = `900 ${size}px ${JP}`; const w = o.h ? g.measureText(text).width + size * 0.9 : size * 1.55, h = o.h ? size * 1.6 : n * st + size * 0.5;
@@ -99,7 +112,7 @@ export function createStage(id, res = 1.6, o = {}) {
   const S = STAGES[id] || STAGES.viaduct, R = rng(id.length * 977 + 13), st = { ...S, L: [], t: 0, res, excite: 0, train: { x: -2200, v: 0, wait: 90 }, pulse: 0, puffs: [], people: [], walkers: [], hot: [], art: placeOf(id), reduced: !!o.reduced, crowdN: 0, spin: 0 };
   res = Math.min(2.4, Math.max(0.35, res));
   // a layer: k depth, x0..x1 in its own units (MID is its centre), h tall, foot = how far below its ground line the canvas goes
-  const layer = (k, w, h, paint, q = 1, foot = 0) => { const r = Math.min(res * q, 4000 / w), c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2 - MID, h); paint(g, MID - w / 2, MID + w / 2); const L = { c, k, w, h, foot }; st.L.push(L); return L; };
+  const layer = (k, w, h, paint, q = 1, foot = 0) => { const r = Math.min(res * q, 4000 / w), c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2 - MID, h); paint(g, MID - w / 2, MID + w / 2); const L = { c: k < 0.3 ? c : hush(c, AIR[id] || AIR.viaduct, 0.3, 0, Math.max(1, c.height - 150 * r)), k, w, h, foot }; st.L.push(L); return L; };
   const haze = (g, x0, x1, h, col, a, a2 = a) => { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = lin(g, 0, -h, 0, 0, hexA(col, a), hexA(col, a2)); g.fillRect(x0, -h, x1 - x0, h + 40); g.restore(); };
   const spr = (w, h, r, paint, foot = 4) => { const c = cv(w * r, (h + foot) * r), g = c.getContext('2d'); g.scale(r, r); g.translate(w / 2, h); paint(g); return { c, w, h, foot }; };
   st.spr = spr; const WARM = ['#ffd98a', '#ffe9b8', '#ffc870', '#a8dcff'];
@@ -189,7 +202,7 @@ export const floorX = (cam, x, k) => cam.W / 2 + (x - cam.x) * k * cam.scale; //
 function sprite(ctx, s, x, y, k, flip = 1, sy = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(flip * k, k * sy); ctx.drawImage(s.c, -s.w / 2, -s.h, s.w, s.h + s.foot); ctx.restore(); }
 
 export function drawBack(ctx, st, cam) {
-  if (st.art && st.art.ready) { paintBack(ctx, st.art, st, cam); return; }
+  if (st.art && st.art.ready) { if (!st.art.calm) settle(st.art, st.id); paintBack(ctx, st.art, st, cam); return; }
   const { W, H, gy, scale: s } = cam; const wy = base(cam, WALL);
   if (!st.skyG || st.skyH !== Math.round(gy / 24)) { st.skyH = Math.round(gy / 24); st.skyG = lin(ctx, 0, 0, 0, Math.max(60, wy - 80 * s), ...st.sky); } ctx.fillStyle = st.skyG; ctx.fillRect(-20, -20, W + 40, H + 40);
   const T = st.t || cam.t * 60;

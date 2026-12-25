@@ -1,11 +1,11 @@
 // NEON KUMITE · renderer. Reads the sim state, never writes it. Everything that moves is stepped once per sim frame, so test-hook advances are deterministic.
-import { mixc, quiet, streak } from './cards.js';
+import { mixc, quiet, rush } from './cards.js';
 import { arcs, beam, bolt, brush, burst, drone, impact, inked } from './hits.js';
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
-import { makeStamp, makeCloth, stepCloth, clothLocal, FACES, load } from './figure.js';
-import { makeAnimator, stillPose, breathe } from './anim.js';
-import { drawn, drawPortrait, frame } from './portraits/index.js';
+import { makeStamp, makeCloth, stepCloth, clothLocal, sideColor, FACES, load } from './figure.js';
+import { makeAnimator, breathe } from './anim.js';
+import { backdrop, cutBox, cutOf } from './portrait.js';
 import { solve } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
 import { drawHud } from './hud.js';
@@ -199,9 +199,9 @@ export function createRenderer(canvas) {
   };
   function shadow(f, fr, toS, scale) {
     const J = fr.a.J, sc = fr.a.sc, x = f.x + fr.a.dx * f.face; const lift = Math.max(0.25, 1 - f.y / 190) * fr.a.alpha; ctx.fillStyle = '#05030c';
-    const blob = (lx, w, a) => { const [sx, sy] = toS(x + lx * sc * f.face, 0); ctx.globalAlpha = a * lift; ctx.beginPath(); ctx.ellipse(sx, sy + 3, w * scale * sc, w * 0.17 * scale * sc, 0, 0, 7); ctx.fill(); };
+    const blob = (lx, w, a, q = 0.17, z = 0) => { const [sx, sy] = toS(x + lx * (1 + z * 0.0021) * sc * f.face, -z * 0.17 * sc); ctx.globalAlpha = a * lift; ctx.beginPath(); ctx.ellipse(sx, sy + (q < 0.15 ? 1 : 3), w * scale * sc, w * q * scale * sc, 0, 0, 7); ctx.fill(); };
     const lying = J.N[1] < 45; blob(lying ? (J.H[0] + J.P[0]) / 2 : J.P[0], lying ? 62 : 38, 0.34);
-    for (const k of ['L', 'R']) { const h = J['B' + k][1]; if (h < 16) blob(J['A' + k][0] + 6, 15, 0.42 * (1 - h / 16)); } ctx.globalAlpha = 1;
+    for (const k of ['L', 'R']) { const h = J['B' + k][1], A = J['A' + k], B = J['B' + k], u = 0.5 * clamp(1 - (A[1] - B[1] - 8) / 14, 0, 1), c = B[0] + (A[0] - B[0]) * u, z = B[2] + (A[2] - B[2]) * u, w = Math.min(15, 6 + Math.abs(B[0] - A[0]) * 0.6); if (h < 16) blob(c, w + 6, 0.36 * (1 - h / 16), 0.17, z); if (h < 7) blob(c, w, 0.8 * (1 - h / 7), 0.14, z); } ctx.globalAlpha = 1; // where the sole meets the ground: small and dark
   }
 
   function behind(S, i, toS, scale, alt) {
@@ -297,16 +297,27 @@ burst(ctx, x, y, p.r, p.t, p.life, p.dir, p.a, p.col, scale, p.n % 97);
   }
   // super freeze: the street goes dark behind the two of them, nothing else
   function superBack(S, W, H, toS) {
-    const k = 60 - R.superT, f = S.f[R.superBy], ch = FIGHTERS[f.id]; const a = Math.min(1, k / 7) * Math.min(1, R.superT / 7); const [x, y] = toS(f.x, 95); ctx.save(); ctx.globalAlpha = a * 0.8; ctx.fillStyle = '#0b0614'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a * 0.5; glow(ctx, x, y, H * 0.6, ch.color, 0.7); ctx.restore();
+    const k = 60 - R.superT, f = S.f[R.superBy], ch = FIGHTERS[f.id]; const a = Math.min(1, k / 7) * Math.min(1, R.superT / 7); const [x, y] = toS(f.x, 95); ctx.save(); ctx.globalAlpha = a * 0.8; ctx.fillStyle = '#0b0614'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a * 0.5; glow(ctx, x, y, H * 0.6, (R.superBy === 1 && S.f[0].id === S.f[1].id && sideColor(f.id, true)) || ch.color, 0.7); ctx.restore();
   }
-  function superSplash(ctx, S, W, H) { // the name plate: a brush-cut band in the fighter's colour with their face, from the crown to the chin
-    const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], hue = quiet(ch.color), mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = R.portrait ? H * 0.12 : Math.min(H * 0.13, 120), y = R.portrait ? H * 0.17 : H * 0.985 - bh, d = left ? 1 : -1; // under their feet, or in the sky above them where the buttons are below
-    const u = bh / 25, twin = R.superBy === 1 && S.f[0].id === S.f[1].id, EH = 330; if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh || R.cut.twin !== twin) { if (drawn(f.id)) { const c = document.createElement('canvas'), q = Math.min(3, (bh / EH) * R.dpr); c.width = Math.ceil(1000 * q); c.height = Math.ceil((EH + 20) * q); const g = c.getContext('2d'); frame(g, f.id, c.width, c.height, { head: 0.74, wide: 1, eye: 0.58, x: 0.56 }); drawPortrait(g, f.id, twin); R.cut = { id: f.id, h: bh, twin, c }; } else { const p = stillPose(f.id, 'portrait'), J = solve(f.id, p.p), st = makeStamp(), kk = Math.min(6, u * R.dpr); st.render(J, kk, { hands: p.H, face: FACES.focus, rim: ch.color, px: kk / R.dpr, lw: 0.8, alt: twin }); R.cut = { id: f.id, h: bh, twin, st, hx: J.H[0], hy: J.H[1] }; } }
-    // night streams past, and the eyes come in close
-    ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inT) * W * -d, 0); const band = (o) => { ctx.beginPath(); ctx.moveTo(-40, y + 6 - o); ctx.lineTo(W + 40, y - 4 - o); ctx.lineTo(W + 40, y + bh - 2 + o); ctx.lineTo(-40, y + bh + 8 + o); ctx.closePath(); }; band(2.5); ctx.fillStyle = mixc(hue, '#f3e9d6', 0.25); ctx.fill(); ctx.save(); band(0); ctx.clip(); streak(ctx, W, y, bh, hue, R.reduced ? 0 : k, d); ctx.globalAlpha = out;
-    const fx = left ? W * (R.portrait ? 0.2 : 0.27) : W * (R.portrait ? 0.8 : 0.73); if (R.cut.c) { const q = bh / EH; ctx.translate(fx + (R.reduced ? 0 : d * k * 0.2), y + bh * 0.5); ctx.scale(d * q, q); ctx.drawImage(R.cut.c, -560, -EH / 2 - 10, 1000, EH + 20); } else R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * u + (R.reduced ? 0 : d * k * 0.2), y + bh * 0.5 + (R.cut.hy + 0.5) * u, u, d); ctx.restore();
-    let sz = Math.min(bh * 0.36, W * 0.06); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * (R.portrait ? 0.45 : 0.42) : W * (R.portrait ? 0.55 : 0.58); const nm = mv.name.toUpperCase(), F = () => { ctx.font = `700 ${sz}px Rajdhani, sans-serif`; }; F(); const room = (left ? W - tx : tx) - 14, nw = ctx.measureText(nm).width; if (nw > room) { sz *= room / nw; F(); } ctx.fillStyle = '#0d0a14'; ctx.fillText(nm, tx + 2, y + bh * 0.42 + 2); ctx.fillStyle = '#f7efe0'; ctx.fillText(nm, tx, y + bh * 0.42); ctx.font = `700 ${Math.max(12, sz * 0.4)}px Rajdhani, sans-serif`; ctx.fillStyle = mixc(hue, '#f7efe0', 0.45); ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.78);
+  // the cut: whoever calls the super, larger than life. Beside the two of them on a wide screen, in the sky above them on a phone held upright
+  function superSplash(ctx, S, W, H) {
+    const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], twin = R.superBy === 1 && S.f[0].id === S.f[1].id, hue = quiet((twin && sideColor(f.id, true)) || ch.color), B = cutBox(W, H, R.portrait), touchL = R.touch && !R.portrait && H < 560;
+    const first = !R.cut; if (first) R.cut = { left: R.portrait ? R.superBy === 0 : roomLeft(S, f, W, touchL) }; const left = R.cut.left, d = left ? 1 : -1, pic = cutOf(R, f.id, twin, first); // a sharper picture waits for the next time: nothing changes while it is on the screen
+    const inT = 1 - Math.pow(1 - clamp(k / 10, 0, 1), 3), out = R.superT < 9 ? R.superT / 9 : 1, go = R.reduced ? 0 : k, [pw, ph] = B.pic, sl = R.portrait ? 0 : W * 0.035;
+    ctx.save(); ctx.globalAlpha = out; if (!left) { ctx.translate(W, 0); ctx.scale(-1, 1); } if (!R.reduced) ctx.translate((inT - 1) * (R.portrait ? W : B.w * 1.3) - (1 - out) * 40, 0); // from here on it stands at the left and looks to the right
+    const band = (o) => { ctx.beginPath(); if (R.portrait) { ctx.moveTo(-60, B.y + 8 - o); ctx.lineTo(W + 60, B.y - 6 - o); ctx.lineTo(W + 60, B.y + B.h - 8 + o); ctx.lineTo(-60, B.y + B.h + 6 + o); } else { ctx.moveTo(-60, -9); ctx.lineTo(B.w + sl + o, -9); ctx.lineTo(B.w - sl + o, H + 9); ctx.lineTo(-60, H + 9); } ctx.closePath(); };
+    if (!R.portrait) { band(16); ctx.fillStyle = mixc(hue, '#110e19', 0.45); ctx.fill(); } band(R.portrait ? 3 : 7); ctx.fillStyle = mixc(hue, '#f3e9d6', 0.35); ctx.fill(); band(0); ctx.clip();
+    ctx.save(); ctx.translate(-60, B.y); backdrop(ctx, (R.portrait ? W : B.w + sl) + 120, B.h, f.id, twin, 'cut'); ctx.restore(); ctx.save(); ctx.globalAlpha = out * 0.5; ctx.globalCompositeOperation = 'screen'; ctx.translate(-60, 0); rush(ctx, (R.portrait ? W : B.w + sl) + 120, B.y, B.h, hue, go); ctx.restore();
+    const px = (R.portrait ? W * 0.27 : B.w * 0.5) - pw / 2 + go * 0.16 - (R.reduced ? 0 : (1 - inT) * 60); if (pic) ctx.drawImage(pic, px, B.y - (touchL ? H * 0.03 : 0), pw, ph);
+    if (!R.portrait) { const y = H * (touchL ? 0.46 : 0.56), q = ctx.createLinearGradient(0, y, 0, H * (touchL ? 0.6 : 0.86)); q.addColorStop(0, 'rgba(12,9,18,0)'); q.addColorStop(1, 'rgba(12,9,18,0.82)'); ctx.fillStyle = q; ctx.fillRect(-60, y, W, H - y); }
     ctx.restore();
+    // the name of the move, and whose it is
+    const big = Math.max(1, Math.min(W / 1536, H / 820, 1.75)), room = R.portrait ? W * 0.5 - 14 : B.w * 0.84, nm = ch.moves.SU.name.toUpperCase(), y = R.portrait ? B.y + B.h * 0.47 : H * (touchL ? 0.545 : 0.8), slide = R.reduced ? 0 : (1 - inT) * 90 * d, tx = (R.portrait ? W * 0.5 : left ? Math.max(W * 0.03, R.edge.l) : W - Math.max(W * 0.03, R.edge.r)) - slide; let sz = R.portrait ? Math.min(B.h * 0.24, 46) : touchL ? H * 0.092 : Math.min(H * 0.13, 88 * big); const F = () => { ctx.font = `700 ${sz}px Rajdhani, sans-serif`; };
+    ctx.save(); ctx.globalAlpha = out * inT; ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; F(); let L = [nm]; if (ctx.measureText(nm).width > room * 1.15 && nm.includes(' ')) { const w = nm.split(' '), c = Math.ceil(w.length / 2); L = [w.slice(0, c).join(' '), w.slice(c).join(' ')]; } const wide = Math.max(...L.map((t) => ctx.measureText(t).width)); if (wide > room) { sz *= room / wide; F(); }
+    const y0 = y - (L.length - 1) * sz * 0.46; L.forEach((t, i) => { ctx.fillStyle = 'rgba(12,9,18,0.8)'; ctx.fillText(t, tx + 2, y0 + i * sz * 0.92 + 3); ctx.fillStyle = '#f7efe0'; ctx.fillText(t, tx, y0 + i * sz * 0.92); }); if (touchL) { ctx.restore(); return; } /* the thumbs are under it */ const ss = Math.max(13, Math.min(sz * 0.34, 22 * big)); ctx.font = `700 ${ss}px Rajdhani, "Noto Sans JP", sans-serif`; ctx.fillStyle = mixc(hue, '#f7efe0', 0.5); ctx.fillText(ch.full + '  ' + ch.jp, tx, R.portrait ? y0 - sz * 0.5 - ss * 0.7 : y0 + (L.length - 1) * sz * 0.92 + sz * 0.5 + ss * 0.85); ctx.restore();
+  }
+  function roomLeft(S, f, W, touchL) { // the panel stands behind whoever calls it, unless the camera has left more room on the other side
+    const o = S.f[1 - R.superBy], s = R.cam.base * (touchL ? 1.06 : 1.2), half = Math.min(W / s, STAGE_R - STAGE_L) / 2, cx = clamp(f.x + f.face * 24, STAGE_L + half - 24, STAGE_R - half + 24), at = (x) => (x - cx) * s + W / 2, m = 55 * s, L = Math.min(at(f.x), at(o.x)) - m, Q = W - Math.max(at(f.x), at(o.x)) - m, back = f.face > 0; return back ? L > W * 0.24 || L >= Q : !(Q > W * 0.24 || Q >= L);
   }
   return R;
 }
