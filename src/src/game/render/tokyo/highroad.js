@@ -56,9 +56,15 @@ function* tunnel({ S, hang }) {
     if (k % 16 === 8) for (const x of [-1.25, 1.25]) { // jet fans
       for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, c = ((i + 1) / 10) * Math.PI * 2, R = 0.46, P = (t, f) => at(x + Math.cos(t) * R, 5.15 + Math.sin(t) * R, f); quad(b, P(a, -1.5), P(c, -1.5), P(c, 1.5), P(a, 1.5), [0.16, 0.165, 0.17]); }
       box(b, mat(...at(x, 5.15, -1.45), 0.5, 0.5, 0.06, o.h), BLK); }
-    if (k % 12 === 4) { const x = W + 0.62; // the way out for people: a green sign over a lit door
-      box(b, mat(...at(-x, 2.55), 0.1, 0.5, 1.6, o.h), [0.02, 0.62, 0.22], 0.5); box(b, mat(...at(-x, 1.35), 0.08, 1.7, 1.1, o.h), [0.62, 0.66, 0.6], 0.12); L.add(...at(-x + 0.4, 2.55), 3.4, [0.04, 0.5, 0.2]); }
-    if (k % 12 === 10) { const x = W + 0.62; box(b, mat(...at(x, 1.5), 0.1, 0.9, 0.7, o.h), [0.5, 0.03, 0.02], 0.06); box(b, mat(...at(x, 2.25), 0.1, 0.16, 0.7, o.h), [1, 0.1, 0.05], 0.5); L.add(...at(x - 0.4, 2.25), 1.8, [0.7, 0.05, 0.02]); }
+    if (k % 12 === 4) { // the way out for people: a green door in a lit frame, and over it the sign with somebody running
+      const x = W + 0.62, sx = -W - 0.5, ON = [0.42, 0.48, 0.44], RIM = [0.24, 0.28, 0.25], DOOR = [0.012, 0.12, 0.055], put = (f, y, h, l, c, g, out = 0) => box(b, mat(...at(sx + out, y, f), 0.06, h, l, o.h), c, g), limb = (f0, y0, f1, y1, w) => beam(b, ...at(sx + 0.02, y0, f0), ...at(sx + 0.02, y1, f1), w, ON, 0.1);
+      box(b, mat(...at(-W - 0.59, 1.09), 0.3, 2.18, 1.2, o.h), DOOR, 0.05); for (const f of [-0.6, 0.6]) put(f, 1.09, 2.18, 0.07, RIM, 0.06, 0.05); put(0, 2.18, 0.07, 1.27, RIM, 0.06, 0.05); put(0, 1.62, 0.5, 0.46, ON, 0.06, 0.05); put(0.42, 1.02, 0.05, 0.2, RIM, 0.05, 0.06);
+      box(b, mat(...at(-W - 0.62, 2.62), 0.24, 0.62, 1.7, o.h), [0.008, 0.2, 0.075], 0.1);
+      put(0.52, 2.6, 0.5, 0.34, ON, 0.1); for (const [q, h, l] of [[-0.62, 0.05, 0.3]]) put(q, 2.62, h, l, ON, 0.1); limb(-0.77, 2.62, -0.64, 2.74, 0.05); limb(-0.77, 2.62, -0.64, 2.5, 0.05); // an open door to run to, an arrow back to the last one
+      put(0.13, 2.82, 0.1, 0.1, ON, 0.1); limb(0.08, 2.75, -0.03, 2.56, 0.1); limb(0.07, 2.73, 0.22, 2.64, 0.045); limb(0.05, 2.73, -0.13, 2.7, 0.045); limb(-0.13, 2.7, -0.17, 2.6, 0.04); limb(-0.01, 2.56, 0.13, 2.5, 0.055); limb(0.13, 2.5, 0.12, 2.38, 0.05); limb(-0.04, 2.56, -0.14, 2.45, 0.055); limb(-0.14, 2.45, -0.28, 2.44, 0.05);
+      L.add(...at(-x + 0.4, 2.62), 2.4, [0.02, 0.2, 0.08]); }
+    if (k % 12 === 10) { const x = W + 0.62; // the hose cupboard: a red frame, a steel door, a lamp that is always lit
+      box(b, mat(...at(x, 1.6), 0.12, 1.0, 1.5, o.h), [0.42, 0.025, 0.018], 0.05); box(b, mat(...at(x - 0.06, 1.56, -0.2), 0.04, 0.74, 0.86, o.h), [0.2, 0.205, 0.21], 0.03); box(b, mat(...at(x - 0.09, 1.56, 0.14), 0.03, 0.18, 0.05, o.h), BLK); box(b, mat(...at(x - 0.06, 1.72, 0.48), 0.04, 0.2, 0.2, o.h), [0.62, 0.6, 0.52], 0.08); box(b, mat(...at(x - 0.02, 2.24), 0.14, 0.14, 0.34, o.h), [1, 0.1, 0.05], 0.5); L.add(...at(x - 0.4, 2.24), 1.6, [0.7, 0.05, 0.02]); }
     for (const x of [-W + 0.35, W - 0.35]) if (k % 2 === 0) { L.add(...at(x, 0.55), 0.55, x < 0 ? [0.9, 0.42, 0.08] : [0.75, 0.75, 0.7]); } // studs of light at the kerb
   }
   const m = L.mesh({ haze: 1 }), mid = sample(main, (t0 + t1) / 2, {}); hang({ group: new THREE.Group().add(m), stats: {} }, { x: 0, z: 0, at: [mid.x, mid.z], r: 330, far: 200 });
