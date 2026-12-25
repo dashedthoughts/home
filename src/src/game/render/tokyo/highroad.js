@@ -3,6 +3,7 @@ import { soon } from '../dock.js';
 import * as THREE from 'three';
 import { main, map, paths, branches, sample, SCENE, TUNNELS, DISTRICTS } from '../../track/circuit.js';
 import { box, mat, beam, quad, rgb } from '../batch.js';
+import { lampGap } from '../track3d.js';
 import { onSideRoad } from '../kit.js';
 import { signsSteps } from './kit/gantry.js';
 import { Lamps } from './kit/marks-lib.js';
@@ -67,7 +68,7 @@ function* tunnel({ S, hang }) {
 function* signs({ hang, q }) {
   const { at } = map, o = {}, aside = onSideRoad(), lists = { all: [] }, on = () => 'all'; // one part: parted by districts, each part reached so far that all of them were drawn at once, three times over
   const over = (s, sg, { left = 0, right = 0, clear = 5.5 } = {}) => { sample(main, s, o); const L = Math.max(o.wl, left) + 1.5, R = Math.max(o.wr, right) + 1.5, x = (R - L) / 2; lists[on(s)].push({ type: 'gantry', at: [o.x + Math.cos(o.h) * x, o.y, o.z + Math.sin(o.h) * x], ry: -o.h, width: L + R, clear, signs: sg }); };
-  const post = (s, side, sign, off = 1.7) => { sample(main, s, o); const x = side * ((side < 0 ? o.wl : o.wr) + off), y = o.y - Math.sin(o.cam) * x, X = o.x + Math.cos(o.h) * x, Z = o.z + Math.sin(o.h) * x; if (!aside(X, y, Z, 0.4)) lists[on(s)].push({ type: 'post', at: [X, y, Z], ry: -o.h, sign }); }; // never in the mouth of a side road
+  const post = (s, side, sign, off = 1.7, turn = 0) => { sample(main, s, o); const x = side * ((side < 0 ? o.wl : o.wr) + off), y = o.y - Math.sin(o.cam) * x, X = o.x + Math.cos(o.h) * x, Z = o.z + Math.sin(o.h) * x; if (!aside(X, y, Z, 0.4)) lists[on(s)].push({ type: 'post', at: [X, y, Z], ry: -o.h - side * turn, sign }); }; // never in the mouth of a side road
   const shiba = { jp: '芝公園', en: 'Shiba-koen' }, blue = true;
   over(60, [{ to: 'shibuya', arrow: 'up', blue }, { to: 'shinjuku', arrow: 'up', dist: '1.2', blue }]);
   over(at.trees.s0 + 70, [{ to: 'shinjuku', arrow: 'up', blue }]);
@@ -95,7 +96,7 @@ function* signs({ hang, q }) {
   ];
   branches.forEach((b, i) => { if (!FORK[i]) return; const [on, out] = FORK[i], left = b.o0 < 0, way = { ...out, arrow: left ? 'upleft' : 'upright' }; over(b.s0 - 62, left ? [way, on] : [on, way], left ? { left: b.w - b.o0 } : { right: b.o0 + b.w }); });
   // distance posts: every hundred metres of high road, a little green plate that streams past
-  const km = (from, to, route, k0) => { let n = 0; for (let s = from; s < to; s += 100) post(s, -1, { kind: 'km', route, text: (k0 + n++ / 10).toFixed(1) }, 1.0); };
+  const gap = lampGap(main), km = (from, to, route, k0) => { let n = 0; for (let s = from; s < to; s += 100) post((Math.floor(s / gap) + 0.5) * gap, -1, { kind: 'km', route, text: (k0 + n++ / 10).toFixed(1) }, 0.74, 0.9); }; // half way between two lamp posts, on top of the parapet and turned to the road: further out the sound walls cut them in half
   km(at.offices.s0 + 60, at.towerout.s1, 'C1', 2.1); km(at.bridge.s0 + 40, at.bridge.s1 - 40, 'B', 21.0); km(at.wangan.s0 + 30, at.link.s0, 'B', 22.4);
   yield;
   for (const k in lists) { const L = lists[k]; if (!L.length) continue; const c = [0, 0]; for (const g of L) { c[0] += g.at[0] / L.length; c[1] += g.at[2] / L.length; } const R = Math.max(...L.map((g) => Math.hypot(g.at[0] - c[0], g.at[2] - c[1]))); const all = yield* signsSteps({ list: L, quality: q === 'high' ? 'mid' : 'low', light: 1.5 }), due = (e) => { let d = 1e9; for (const g of L) d = Math.min(d, soon(g.at[0], g.at[2], 12, e)); return d; }; all.group.traverse((m) => { m.userData.due = due; }); /* wanted when the nearest of them is, not when the middle of the town is (warm.js) */ hang(all, { at: c, r: R, far: 330 }); }
