@@ -14,7 +14,7 @@ export const NCH = CH.length;
 
 // Body measurements (local units; data.js `scale` takes them to world units).
 export const BODY = {
-  rin: { torso: 48, neck: 7, head: 11.6, sw: 14.8, hipw: 8.2, uarm: 28, farm: 26, thigh: 43.5, shin: 43, foot: 17, ankle: 8.2 },
+  rin: { torso: 48, neck: 9, head: 11.6, sw: 14.8, hipw: 8.2, uarm: 28, farm: 26, thigh: 43.5, shin: 43, foot: 17, ankle: 8.2 },
   ganji: { torso: 55, neck: 6.5, head: 12, sw: 22.5, hipw: 10, uarm: 33, farm: 31, thigh: 45, shin: 43, foot: 19, ankle: 9.2 },
   suzu: { torso: 53, neck: 9, head: 13.4, sw: 17, hipw: 8.5, uarm: 30, farm: 28, thigh: 48, shin: 47, foot: 17, ankle: 9 },
   sayo: { torso: 50, neck: 8, head: 13.4, sw: 16, hipw: 8.5, uarm: 28, farm: 27, thigh: 45, shin: 43, foot: 16, ankle: 8 },
