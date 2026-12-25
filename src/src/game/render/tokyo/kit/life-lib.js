@@ -3,6 +3,7 @@
 // No real lights: everything reads the same uniforms, so whoever dresses a street can tint it once with setStreet().
 import * as THREE from 'three';
 import { U, COMMON } from '../../lib.js';
+import { Grow, ball, corners } from '../../grow.js';
 
 export const LIFE = {
   ...U,
@@ -50,15 +51,15 @@ export function dice(seed = 1) { let a = (seed * 2654435761) >>> 0 || 7; const r
 // Every vertex: place, normal, uv (into the atlas; untextured things point at a white texel), colour + glow, and
 // aM = (gloss 0..1, sway 0..1, what drives its light, phase). One material draws the lot.
 const V = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
-const tint = new Map();
+const spare = [], turned = new THREE.Matrix4(), tint = new Map();
 export const rgb = (h) => { if (Array.isArray(h)) return h; let c = tint.get(h); if (!c) { const k = new THREE.Color(h); tint.set(h, (c = [k.r, k.g, k.b])); } return c; };
 
 export class Prop {
-  constructor(white = [0.5, 0.5]) { this.white = white; this.p = []; this.n = []; this.t = []; this.c = []; this.m = []; this.i = []; this.v = 0; this.M = new THREE.Matrix4(); this.stack = []; this.ink = { col: [0.5, 0.5, 0.5], glow: 0, gloss: 0.3, sway: 0, sig: 0, ph: 0 }; }
+  constructor(white = [0.5, 0.5]) { this.white = white; this.p = new Grow(); this.n = new Grow(); this.t = new Grow(); this.c = new Grow(); this.m = new Grow(); this.i = new Grow('u32'); this.v = 0; this.M = new THREE.Matrix4(); this.stack = []; this.ink = { col: [0.5, 0.5, 0.5], glow: 0, gloss: 0.3, sway: 0, sig: 0, ph: 0 }; }
   /** set the pen: colour, glow, gloss, sway, sig, ph stay until changed */
   pen(col, o = {}) { Object.assign(this.ink, { glow: 0, gloss: 0.3, sway: 0, sig: 0, ph: 0 }, o); this.ink.col = rgb(col); return this; }
   /** run fn inside a moved, turned frame */
-  at(x, y, z, ry, fn, rx = 0, rz = 0, s = 1) { this.stack.push(this.M.clone()); this.M.multiply(new THREE.Matrix4().compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.setScalar(s))); fn(this); this.M = this.stack.pop(); return this; }
+  at(x, y, z, ry, fn, rx = 0, rz = 0, s = 1) { const was = spare.pop() || new THREE.Matrix4(); was.copy(this.M); this.M.multiply(turned.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.setScalar(s))); fn(this); this.M.copy(was); spare.push(was); return this; }
   vert(x, y, z, nx, ny, nz, u = this.white[0], w = this.white[1]) {
     V.set(x, y, z).applyMatrix4(this.M); N.set(nx, ny, nz).transformDirection(this.M); const k = this.ink;
     this.p.push(V.x, V.y, V.z); this.n.push(N.x, N.y, N.z); this.t.push(u, w); this.c.push(k.col[0], k.col[1], k.col[2], k.glow); this.m.push(k.gloss, k.sway, k.sig, k.ph); return this.v++;
@@ -112,8 +113,8 @@ export class Prop {
   }
   ring(x, y, z, R, r, axis = 'z', seg = 20, sec = 6, arc = Math.PI * 2, a0 = 0) { const pts = []; for (let i = 0; i <= seg; i++) { const a = a0 + (arc * i) / seg, c = Math.cos(a) * R, s = Math.sin(a) * R; pts.push(axis === 'z' ? [x + c, y + s, z] : axis === 'x' ? [x, y + s, z + c] : [x + c, y, z + s]); } return this.bar(pts, r, sec); }
   geometry() {
-    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.t, 2], ['aC', this.c, 4], ['aM', this.m, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
-    g.setIndex(this.i); g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.t, 2], ['aC', this.c, 4], ['aM', this.m, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a.done(), s));
+    g.setIndex(new THREE.BufferAttribute(corners(this.i, this.v), 1)); ball(g); for (const l of [this.p, this.n, this.t, this.c, this.m, this.i]) l.give(); this.v = 0; return g;
   }
 }
 
