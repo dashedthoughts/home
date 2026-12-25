@@ -109,7 +109,7 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     } else if (dt < DT * 0.9) { E.owed = dt; return; }
     E.draw(dt);
     // pictures that come too slowly, whoever is to blame: give up one thing at a time (ease.js)
-    if (!E.manual && E.ease.tick(dt)) { const Z = E.ease, f = E.fine; E.fine = Z.fine; R.dry = Z.dry; R.calm = Z.calm; if (Z.lite && !R.lowFx) { R.lowFx = true; R.stage = null; } if (f !== E.fine && E.refit) E.refit(); }
+    if (!E.manual && E.ease.tick(dt, E.cfg.mode === 'attract' || E.S.phase !== 'fight')) { const Z = E.ease, f = E.fine; E.fine = Z.fine; R.dry = Z.dry; R.calm = Z.calm; const low = Z.lite || !!E.plain; if (low !== R.lowFx) { R.lowFx = low; R.stage = null; } if (f !== E.fine && E.refit) E.refit(); }
   };
   E.draw = (dt, snap) => {
     if (!E.S) return; if (E.waiting()) { const g = canvas.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0a1018'; g.fillRect(0, 0, canvas.width, canvas.height); g.restore(); return; }
