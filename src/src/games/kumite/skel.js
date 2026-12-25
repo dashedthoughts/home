@@ -12,12 +12,13 @@ export const CH = ['hx', 'hy', 'hz', 'pyaw', 'plean', 'lean', 'side', 'cyaw', 'h
 export const CI = Object.fromEntries(CH.map((k, i) => [k, i]));
 export const NCH = CH.length;
 
+const DROP = 5.5; // the shoulder joint sits this far under the base of the neck
 // Body measurements (local units; data.js `scale` takes them to world units).
 export const BODY = {
-  rin: { torso: 48, neck: 9, head: 11.6, sw: 14.8, hipw: 8.2, uarm: 28, farm: 26, thigh: 43.5, shin: 43, foot: 17, ankle: 8.2 },
-  ganji: { torso: 55, neck: 6.5, head: 12, sw: 22.5, hipw: 10, uarm: 33, farm: 31, thigh: 45, shin: 43, foot: 19, ankle: 9.2 },
-  suzu: { torso: 53, neck: 9, head: 13.4, sw: 17, hipw: 8.5, uarm: 30, farm: 28, thigh: 48, shin: 47, foot: 17, ankle: 9 },
-  sayo: { torso: 50, neck: 8, head: 13.4, sw: 16, hipw: 8.5, uarm: 28, farm: 27, thigh: 45, shin: 43, foot: 16, ankle: 8 },
+  rin: { torso: 48, neck: 9, head: 11.9, sw: 15.4, hipw: 8.2, uarm: 28, farm: 26, thigh: 43.5, shin: 43, foot: 17, ankle: 8.2 },
+  ganji: { torso: 55, neck: 6.5, head: 11.6, sw: 23.2, hipw: 10, uarm: 31, farm: 29, thigh: 45, shin: 43, foot: 17, ankle: 9.2 },
+  suzu: { torso: 53, neck: 9, head: 13.1, sw: 18, hipw: 8.5, uarm: 30, farm: 28, thigh: 48, shin: 47, foot: 17, ankle: 9 },
+  sayo: { torso: 50, neck: 8, head: 12.1, sw: 16.8, hipw: 8.5, uarm: 28, farm: 27, thigh: 45, shin: 43, foot: 16, ankle: 8 },
 };
 
 const norm = (v) => { const d = Math.hypot(v[0], v[1], v[2]) || 1e-6; return [v[0] / d, v[1] / d, v[2] / d]; };
@@ -60,7 +61,7 @@ export function solve(id, p) {
   J.H = [J.N[0] + Math.sin(hl) * nl + J.hb.f[0] * 2.2, J.N[1] + Math.cos(hl) * nl, J.N[2] + J.hb.f[2] * 2.2 + g('side') * 0.12];
   // arms: the shoulder girdle slides toward a reaching hand
   const arm = (sgn, hx, hy, hz, ea) => {
-    let S = mad(mad(J.N, cb.r, sgn * B.sw), cb.u, -7.5);
+    let S = mad(mad(J.N, cb.r, sgn * B.sw), cb.u, -DROP);
     const T = [J.N[0] + hx, J.N[1] + hy, J.N[2] + hz];
     let v = [T[0] - S[0], T[1] - S[1], T[2] - S[2]]; const d = Math.hypot(v[0], v[1], v[2]) || 1; const ext = clamp((d / (B.uarm + B.farm) - 0.7) / 0.35, 0, 1);
     S = mad(S, v, (ext * B.sw * 0.34) / d); const raise = clamp(v[1] / d, 0, 1); S[1] += raise * 4;
@@ -120,7 +121,7 @@ export function REST(B) {
   const y = B.thigh + B.shin + B.ankle + 3, a = 40 * D2R, J = {}; const nl = B.neck + B.head * 0.78;
   J.P = [0, y, 0]; J.W = [0, y + B.torso * 0.4, 0]; J.N = [0, y + B.torso, 0]; J.H = [0, y + B.torso + nl, 2.2];
   for (const [k, s] of [['R', -1], ['L', 1]]) {
-    const d = [s * Math.sin(a), -Math.cos(a), 0]; J['S' + k] = [s * B.sw, J.N[1] - 7.5, 0]; J['E' + k] = mad(J['S' + k], d, B.uarm); J['H' + k] = mad(J['E' + k], d, B.farm);
+    const d = [s * Math.sin(a), -Math.cos(a), 0]; J['S' + k] = [s * B.sw, J.N[1] - DROP, 0]; J['E' + k] = mad(J['S' + k], d, B.uarm); J['H' + k] = mad(J['E' + k], d, B.farm);
     J['Q' + k] = [s * B.hipw, y - 3, 0]; J['K' + k] = [s * B.hipw, y - 3 - B.thigh, 0]; J['A' + k] = [s * B.hipw, B.ankle, 0]; J['F' + k] = [s * B.hipw, 2.2, B.foot * 0.72];
   }
   return J;

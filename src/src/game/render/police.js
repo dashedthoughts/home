@@ -51,7 +51,7 @@ export function createPoliceView(h) {
   function make(role) {
     const L = LOOK[role], v = createVehicle(L.kind, L.paint, { q: fine(role), police: !!L.police }); v.role = role; v.look = L; v.root.visible = false; if (L.scale) v.root.scale.set(...L.scale);
     if (L.ram) v.body.add(new THREE.Mesh(ramG, v.mat)); if (L.hidden) v.body.add(new THREE.Mesh(grilleG, v.mat));
-    if (L.plate) { no += 7; const m = number(String(no % 90 + 10), L.plate); for (const sg of [-1, 1]) { const d = new THREE.Mesh(plateG, m); d.scale.set(0.72, 0.8, 1); d.position.set(sg * (v.W + 0.012), 0.64, 0.12); d.rotation.set(0, (sg * PI) / 2, 0); d.renderOrder = 5; v.body.add(d); } }
+    if (L.plate) { no += 7; const m = number(String(no % 90 + 10), L.plate); for (const sg of [-1, 1]) { const d = new THREE.Mesh(plateG, m); d.scale.set(0.72, 0.8, 1); d.position.set(sg * (v.W + 0.012), 0.64, 0.12); d.rotation.set(0, (sg * PI) / 2, 0); d.renderOrder = 5; v.body.add(d); (v.signs ||= []).push(d); } }
     add(v.root); pool[role].push(v); v.id = 0; return v;
   }
   const duo = [make('patrol'), make('patrol')];
@@ -63,12 +63,13 @@ export function createPoliceView(h) {
   // ---- the lamps. Each car carries two that turn: red one way, blue the other. The nearest four light the street itself, in every shader (U.uCopP)
   const near = [], lie = [0, 0]; // lie: how the road slopes under the last car that was lit, for the torches
   function lamps(v, t, x, y, z, k, back = 0) {
+    const g = v.mat.uniforms.uSee.value; k *= 0.45 + 0.55 * g; // a car that stands aside for the lens (world.js) lights the road less: nobody can see where so much light would come from
     const L = v.look, a = L.hidden && !calm ? (Math.floor(t * 9) % 4 < 2 ? 0 : PI) + (Math.floor(t * 18) % 2) * 0.3 : t * 6.6, face = v.root.rotation.y, m = v.mat.uniforms.uMt.value, ra = a - face, ba = PI - a * 1.07 - face;
     const rx = Math.sin(ra), rz = -Math.cos(ra), bx = Math.sin(ba), bz = -Math.cos(ba), cx = camera.position.x - x, cz = camera.position.z - z, cd = Math.hypot(cx, cz) || 1, fr = Math.max(0, (rx * cx + rz * cz) / cd) ** 10, fb = Math.max(0, (bx * cx + bz * cz) / cd) ** 10;
     m[RED].w = (1.2 + 7 * fr) * k; m[BLUE].w = (1.6 + 9 * fb) * k;
     const far = 1 + cd * 0.012;
-    for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k); }
-    if (L.hidden) for (const [sg, c, f] of [[-0.3, CR, fr], [0.3, CB, fb]]) { V.set(sg, 1.12, 1.2).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k); }
+    if (g > 0.05) for (const [sg, c, f] of [[-1, CR, fr], [1, CB, fb]]) { V.set(sg * L.bar[3], L.bar[1], L.bar[2]).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, (1.3 + 5.2 * f) * far, c, (0.35 + 1.0 * f) * k * g); if (f > 0.5) glows.add(V.x, V.y, V.z, (0.5 + 0.9 * f) * far, WHITE, 0.5 * f * k * g); }
+    if (L.hidden && g > 0.05) for (const [sg, c, f] of [[-0.3, CR, fr], [0.3, CB, fb]]) { V.set(sg, 1.12, 1.2).applyMatrix4(v.body.matrixWorld); glows.add(V.x, V.y, V.z, 1.2 + 3 * f, c, (0.3 + 0.7 * f) * k * g); }
     // light on the road lies as the road does: on a climb a level patch would be cut off where it goes under the asphalt
     const e = v.root.matrixWorld.elements, flat = e[5] < 0.9 * Math.hypot(e[4], e[5], e[6]), nx = flat ? 0 : -e[4] / e[5], nz = flat ? 0 : -e[6] / e[5]; lie[0] = nx; lie[1] = nz;
     const cast = (ax, az, d, s, c, a, len) => { const pitch = Math.atan(nx * ax + nz * az); pools.add(x + ax * d, y - 1.3 + (nx * ax + nz * az) * d, z + az * d, s, c, a, len, Math.atan2(ax, -az), pitch, Math.atan((nz * ax - nx * az) * Math.cos(pitch))); };

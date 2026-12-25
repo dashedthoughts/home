@@ -3,17 +3,14 @@
 import * as THREE from 'three';
 import { shared, GLSL_COMMON, additive } from './materials.js';
 import { BIND, B, NB } from './rig.js';
+import { readMesh } from './mesh.js';
 
-const bytes = (s) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
 export function figureGeometry(d) {
-  const g = new THREE.BufferGeometry(), P = new Uint16Array(bytes(d.p)), F = new Float32Array(P.length);
-  for (let i = 0; i < P.length; i++) F[i] = P[i] * d.s + d.o[i % 3];
-  g.setAttribute('position', new THREE.BufferAttribute(F, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(d.q)), 3, true));
-  g.setAttribute('aA', new THREE.BufferAttribute(new Uint8Array(bytes(d.a)), 4)); // bone, bone, bone, part
-  g.setAttribute('aW', new THREE.BufferAttribute(new Uint8Array(bytes(d.w)), 4, true)); // weight, weight, shade, looseness
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(d.i)), 1));
-  return g;
+  const g = new THREE.BufferGeometry(), r = readMesh(d);
+  g.setAttribute('position', new THREE.BufferAttribute(r.F, 3)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 3, true));
+  g.setAttribute('aA', new THREE.BufferAttribute(r.A, 4)); // bone, bone, bone, part
+  g.setAttribute('aW', new THREE.BufferAttribute(r.W, 4, true)); // weight, weight, shade, looseness
+  g.setIndex(new THREE.BufferAttribute(r.I, 1)); return g;
 }
 // inverse bind matrices, by bone index
 const ORDER = Object.keys(B), m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
@@ -35,7 +32,11 @@ const VERT = /* glsl */ `
   void main() {
     float w2 = max(0.0, 1.0 - aW.x - aW.y);
     mat4 b = uB[int(aA.x + 0.5)] * aW.x + uB[int(aA.y + 0.5)] * aW.y + uB[int(aA.z + 0.5)] * w2;
-    vec4 w = b * vec4(position, 1.0);
+    vec3 q = position;
+    #if FINE == 1
+    if (aA.x > 2.5 && aA.x < 4.5) q.y += -0.003 * smoothstep(1.5, 1.5475, q.y) + 0.01 * smoothstep(1.55, 1.64, q.y) - 0.016 * smoothstep(1.665, 1.79, q.y);
+    #endif
+    vec4 w = b * vec4(q, 1.0);
     // an arm that hangs lets its shoulder down with it
     float sd = position.x > 0.0 ? 1.0 : -1.0, cap = (1.0 - smoothstep(0.02, 0.1, length(position.xy - vec2(sd * 0.198, 1.452)))) * (sd > 0.0 ? uHang.x : uHang.y) * step(1.5, aA.w); w.xyz += mat3(uB[2]) * vec3(-sd * 0.016, -0.034, 0.0) * cap;
     float l = aW.w; vec3 wind = uFlow * l;
@@ -74,7 +75,16 @@ export function joinFigure(list) {
   for (const [k, T, m, norm] of [['position', Float32Array, 3, false], ['normal', Int8Array, 3, true], ['aA', Uint8Array, 4, false], ['aW', Uint8Array, 4, true]]) { const a = new T(n * m); let o = 0; for (const q of gs) { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, m, norm)); }
   g.setIndex(ix); for (const q of gs) q.dispose(); return g;
 }
-export const HEAD_SIZE = 1.08; // the sculpted heads sit a touch larger on the body
+export const HEAD_SIZE = 1.05; // the sculpted heads on the grown-ups' bodies: about seven and a half to the figure
+export const ARM = 0.93; // grown-ups' arms, so that the wrist hangs at the hip
+// where the face sits in the head: eyes half way, a little more chin, a lower crown (the same sum is in VERT)
+const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const headWarp = (y) => y - 0.003 * sst(1.5, 1.5475, y) + 0.01 * sst(1.55, 1.64, y) - 0.016 * sst(1.665, 1.79, y);
+// men broader across the shoulders, women narrower there and at the waist; only what hangs on the trunk, the arms go with their bones
+export function buildOf(p, a, w, n, top, waist) {
+  for (let k = 0; k < n; k++) { const part = a[k * 4 + 3]; if (part < 2 || part === 7 || a[k * 4] === 21) continue; const y = p[k * 3 + 1], W = [w[k * 4] / 255, w[k * 4 + 1] / 255]; W.push(Math.max(0, 1 - W[0] - W[1])); let t = 0; for (let i = 0; i < 3; i++) if (a[k * 4 + i] <= 2) t += W[i];
+    const m = Math.exp(-(((y - 1.12) / 0.09) ** 2)), u = Math.min(1, Math.max(0, (y - 1.2) / 0.2)); p[k * 3] *= 1 + t * (waist * m + top * u); p[k * 3 + 2] *= 1 + t * waist * 0.66 * m; }
+}
 
 export function figureMaterials(uB, look = LOOK, face = null, fine = false) { // fine: cleaner shade on the face and one ring of light on the hair
   const u = { ...shared, uB, uLit: { value: col(look.lit) }, uShd: { value: col(look.shade) }, uFlow: { value: new THREE.Vector3() }, uT: { value: 0 }, uHang: { value: new THREE.Vector2() }, uBase: { value: 232 }, uSelf: { value: 0 }, uFace: { value: new THREE.Vector3(-0.5, 0, 0.6) }, uTape: { value: 1 }, uFaceT: { value: face }, uBlink: { value: 0 } };

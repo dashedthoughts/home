@@ -1,10 +1,10 @@
 // Suzu: builds flying machines and keeps her distance. Tall and narrow, a long storm coat with a stand collar, a blunt bob, a visor pushed up on the brow.
-import * as S from './sculpt.mjs'; import * as Bd from './body.mjs'; import { shoe } from './rin.mjs';
+import * as S from './sculpt.mjs'; import * as Bd from './body.mjs'; import { BUILD } from './build.mjs'; import { shoe } from './rin.mjs';
 const { add, sub, mul, nrm, clamp, mix, step01, ball, cone, egg, box, sweep, curve, uni, cut, both, off, half, field, noise } = S;
 export const M = { skin: 0, face: 1, hair: 2, coat: 3, trim: 4, knit: 5, trousers: 6, boot: 7, sole: 8, glove: 9, visor: 10, lens: 11, pad: 12, lining: 13, metal: 14 };
 export default function suzu() {
-  const sk = Bd.skeleton('suzu'), { J, B } = sk, A = Bd.anatomy(sk, { g: 0.86, m: 0.8, fem: 1, waist: 0.88 }), y = A.y, tr = A.trunk, parts = [];
-  const hd = Bd.head(sk, { jaw: 0.86, chin: 1.03, nose: 1, cheek: 0.94, brow: 0.6, lip: 1, neck: 0.68 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
+  const sk = Bd.skeleton('suzu'), { J, B } = sk, A = Bd.anatomy(sk, BUILD.suzu.body), y = A.y, tr = A.trunk, parts = [];
+  const hd = Bd.head(sk, BUILD.suzu.head), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
   parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2200, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
   const lock = (P, W, T = 0.08, n = 5) => Bd.blade(P.map((p) => hp(...p)), W.map((v) => v * r), W.map((v) => Math.max(0.03, Math.min(T, v * 0.6)) * r), H, n); const L = [];
   // the bob: heavy plates cut on one line, longer in front than behind
@@ -40,6 +40,6 @@ export default function suzu() {
     parts.push({ name: 'shaftR', f: uni([shaft, rim], 0.1), cell: 0.8, tris: 900, mats: [[M.boot], [M.trim, (x, h, z) => Math.abs(c.t([x, h, z]) - 0.215) * c.L - 0.35], [M.metal, (x, h, z) => Math.max(Math.min(...[0.34, 0.52, 0.7].map((v) => Math.hypot((c.t([x, h, z]) - v) * c.L, (c.ang([x, h, z]) - 1.5) * 4) - 0.9)), -9)]], bone: Bd.wLeg(sk, A), line: 1 });
     const pad = both(uni([egg(c(-0.02, 0, 3.6), [4.4, 7, 3]), egg(c(0.05, 0, 4.4), [2.8, 3.6, 2.7])], 0.6), half([0, 0, -1], -1.8)); parts.push({ name: 'padR', f: cut(pad, cone(c(0.08, -5, 6.4), c(0.08, 5, 6.4), 0.6), 0.5), cell: 0.6, tris: 330, mats: [[M.pad], [M.trim, (x, h, z) => Math.abs(c.t([x, h, z]) + 0.09) * c.L - 0.5]], bone: Bd.only('knR'), line: 1 }); }
   parts.push(...shoe(sk, 'R', { shoe: M.boot, pad: M.boot, sole: M.sole }, { g: 0.94 }));
-  for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, 'R', kind, { g: 0.8, len: 1.0 }); const E = A.ER; parts.push({ name: 'h:' + kind + 'R', f: uni([[h.f, 0], [cone(E(0.86), E(1.02), 2.7, 2.6), 0.8]], 0), cell: 0.4, e: 0.35, tris: 880, nw: 0.8, mats: [[M.glove]], bone: Bd.only('haR'), line: 0.62, ao: [[0.5, 0.6], [1.4, 0.3], [3, 0.1]] }); }
+  for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, 'R', kind, BUILD.suzu.hand); const E = A.ER; parts.push({ name: 'h:' + kind + 'R', f: uni([[h.f, 0], [cone(E(0.86), E(1.02), 2.7, 2.6), 0.8]], 0), cell: 0.4, e: 0.35, tris: 880, nw: 0.8, mats: [[M.glove]], bone: Bd.only('haR'), line: 0.62, ao: [[0.5, 0.6], [1.4, 0.3], [3, 0.1]] }); }
   return { id: 'suzu', twin: ['shaftR', 'padR', 'shoeR', 'soleR'], parts, mats: M, H, r };
 }
