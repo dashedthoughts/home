@@ -3,17 +3,14 @@
 import * as THREE from 'three';
 import { shared, GLSL_COMMON, additive } from './materials.js';
 import { BIND, B, NB } from './rig.js';
+import { readMesh } from './mesh.js';
 
-const bytes = (s) => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
 export function figureGeometry(d) {
-  const g = new THREE.BufferGeometry(), P = new Uint16Array(bytes(d.p)), F = new Float32Array(P.length);
-  for (let i = 0; i < P.length; i++) F[i] = P[i] * d.s + d.o[i % 3];
-  g.setAttribute('position', new THREE.BufferAttribute(F, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(d.q)), 3, true));
-  g.setAttribute('aA', new THREE.BufferAttribute(new Uint8Array(bytes(d.a)), 4)); // bone, bone, bone, part
-  g.setAttribute('aW', new THREE.BufferAttribute(new Uint8Array(bytes(d.w)), 4, true)); // weight, weight, shade, looseness
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(d.i)), 1));
-  return g;
+  const g = new THREE.BufferGeometry(), r = readMesh(d);
+  g.setAttribute('position', new THREE.BufferAttribute(r.F, 3)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 3, true));
+  g.setAttribute('aA', new THREE.BufferAttribute(r.A, 4)); // bone, bone, bone, part
+  g.setAttribute('aW', new THREE.BufferAttribute(r.W, 4, true)); // weight, weight, shade, looseness
+  g.setIndex(new THREE.BufferAttribute(r.I, 1)); return g;
 }
 // inverse bind matrices, by bone index
 const ORDER = Object.keys(B), m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
