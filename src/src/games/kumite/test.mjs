@@ -367,9 +367,14 @@ console.log('[10] slow machines give up one thing at a time');
 {
   const { makeEase, STEPS } = await import('./ease.js'); const run = (ms, sec = 60) => { const Z = makeEase(), at = []; for (let t = 0; t < sec;) { const d = ms(Z, t) / 1000; t += d; if (Z.tick(d)) at.push(t); } return [Z, at]; };
   ok(run(() => 16.7)[0].n === 0, '60 a second gives up nothing'); ok(run((Z, t) => (Math.floor(t) % 5 === 0 ? 40 : 16.7))[0].n === 0, 'one bad second in five gives up nothing');
-  const [Z, at] = run(() => 34); console.log(`    34 ms a picture: ${STEPS.map((s, i) => `${at[i].toFixed(1)} s ${s}`).join(', ')}`); ok(Z.n === STEPS.length && Z.dry && Z.calm && Z.lite, 'a hopeless machine goes all the way'); ok(at.every((t, i) => t - (at[i - 1] || 0) >= 2), 'never two steps within two seconds');
-  { const [V, vt] = run(() => 100); console.log(`    100 ms a picture: ${vt.map((t) => t.toFixed(1) + ' s').join(', ')}`); ok(V.n === STEPS.length, 'the slowest machine of all goes all the way too'); } ok(run((q, t) => (t % 10 < 0.1 ? 100 : 16.7))[0].n === 0, 'one long stop now and then gives up nothing');
+  const [Z, at] = run((q) => 34 - q.n * 1.5); /* each step helps a little, none enough */ console.log(`    34 ms a picture: ${STEPS.map((s, i) => `${at[i].toFixed(1)} s ${s}`).join(', ')}`); ok(Z.n === STEPS.length && Z.dry && Z.calm && Z.lite, 'a hopeless machine goes all the way'); ok(at.every((t, i) => t - (at[i - 1] || 0) >= 2), 'never two steps within two seconds');
+  { const [V, vt] = run((q) => 100 - q.n * 5); console.log(`    100 ms a picture: ${vt.map((t) => t.toFixed(1) + ' s').join(', ')}`); ok(V.n === STEPS.length, 'the slowest machine of all goes all the way too'); } ok(run((q, t) => (t % 10 < 0.1 ? 100 : 16.7))[0].n === 0, 'one long stop now and then gives up nothing');
   const [Y] = run((q) => 30 * q.fine * q.fine); ok(Y.n === 1 && !Y.dry, 'a machine helped by a smaller canvas stops there'); const [X] = run((q) => (q.dry ? 18 : 30)); ok(X.n === 3 && !X.calm, 'a machine helped by a dry street keeps its crowd');
+  // it comes back
+  const [B, bt] = run((q, t) => (t < 5 ? 40 : 16.7)); console.log(`    slow for 5 s only: ${bt.map((t) => t.toFixed(1) + ' s').join(', ')}`); ok(bt.length > 1 && B.n === 0 && B.fine === 1, 'a slow start is forgiven, the picture is sharp again');
+  const [P, pt] = run(() => 33.4, 200); console.log(`    battery saver, 33 ms whatever is given up: sharp again after ${pt[pt.length - 1].toFixed(1)} s`); ok(P.n === 0 && P.fine === 1 && !P.lite && pt.length === STEPS.length + 1, 'what does not help is given back, and left alone');
+  const [W, wt] = run((q) => (q.n ? 16.7 : 30), 300); ok(W.n === 1 && wt.length <= 3, 'a machine that needs the smaller canvas is not sent up and down for ever');
+  { const Q = makeEase(); let was = 0; for (let t = 0; t < 40; t += 0.0167) { Q.tick(t < 3 ? 0.04 : 0.0167, false); was = Math.max(was, Q.n); } ok(was > 0 && Q.n === was, 'nothing comes back in the middle of a round'); }
 }
 
 // ---------------------------------------------------------------- 11) the light that comes and goes: always 0..1, moves softly, and never flashes

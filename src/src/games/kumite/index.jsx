@@ -21,7 +21,6 @@ import GameBar from '../../components/GameBar.jsx';
 import TurnHint from '../../components/TurnHint.jsx';
 import { useAwake } from '../../lib/awake.js';
 import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
-import { big } from '../big.js';
 
 const LS = 'nc2:kumite:';
 function load(k, d) { try { const v = localStorage.getItem(LS + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch (e) { return d; } }
@@ -44,7 +43,7 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
   const ref = useRef(null), here = useFigure(id);
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = size, H = size * ratio;
-    const wide = big(window.innerWidth, window.innerHeight) > 1, b = c.getBoundingClientRect(), dpr = Math.min(wide ? 4 : 2, (window.devicePixelRatio || 1) * (wide ? Math.max(1, b.width / W, b.height / H) : 1)); c.width = W * dpr; c.height = H * dpr; // on a big screen as many points as the place it stands in
+    const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
     const shade = () => { if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); } };
     if (crop === 'full' && stands(id)) { // the sheet is 1000 by 1320
@@ -230,13 +229,13 @@ function Settings({ settings, setSettings, keys, setKeys, onClose, input, touch 
     <div className="nk-panel nk-settings" role="dialog" aria-label="Settings">
       <header className="nk-panel__head"><b>SETTINGS</b></header>
       <div className="nk-set">
-        <label>CPU level<span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" autoFocus={l === settings.level} className={settings.level === l ? 'is-on' : ''} onClick={() => set({ level: l })}>{LEVELS[l].name}</button>)}</span></label>
-        <label>Music<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={music === v ? 'is-on' : ''} onClick={() => hear({ music: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
-        <label>Sound<span className="nk-seg">{[0, 0.4, 0.8, 1].map((v) => <button key={v} type="button" className={sfx === v ? 'is-on' : ''} onClick={() => hear({ sfx: v })}>{v === 0 ? 'OFF' : Math.round(v * 100) + '%'}</button>)}</span></label>
-        <label>Effects<span className="nk-seg">{['full', 'lite'].map((v) => <button key={v} type="button" className={settings.fx === v ? 'is-on' : ''} onClick={() => set({ fx: v })}>{v.toUpperCase()}</button>)}</span></label>
-        <label>Shake and flashes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.shake === v ? 'is-on' : ''} onClick={() => set({ shake: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
-        {!touch && <label>Move card in fights<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.card !== false === v ? 'is-on' : ''} onClick={() => set({ card: v })}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></label>}
-        <label>Touch controls<span className="nk-seg">{['auto', 'on', 'off'].map((v) => <button key={v} type="button" className={settings.touch === v ? 'is-on' : ''} onClick={() => set({ touch: v })}>{v.toUpperCase()}</button>)}</span></label>
+        <div className="nk-setrow" role="group" aria-label="CPU level">CPU level<span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" autoFocus={l === settings.level} className={settings.level === l ? 'is-on' : ''} onClick={() => set({ level: l })}>{LEVELS[l].name}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Music">Music<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={music === v ? 'is-on' : ''} onClick={() => hear({ music: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Sound">Sound<span className="nk-seg">{[0, 0.4, 0.8, 1].map((v) => <button key={v} type="button" className={sfx === v ? 'is-on' : ''} onClick={() => hear({ sfx: v })}>{v === 0 ? 'OFF' : Math.round(v * 100) + '%'}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Effects">Effects<span className="nk-seg">{['full', 'lite'].map((v) => <button key={v} type="button" className={settings.fx === v ? 'is-on' : ''} onClick={() => set({ fx: v })}>{v.toUpperCase()}</button>)}</span></div>
+        <div className="nk-setrow" role="group" aria-label="Shake and flashes">Shake and flashes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.shake === v ? 'is-on' : ''} onClick={() => set({ shake: v })}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
+        {!touch && <div className="nk-setrow" role="group" aria-label="Move card in fights">Move card in fights<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={settings.card !== false === v ? 'is-on' : ''} onClick={() => set({ card: v })}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></div>}
+        <div className="nk-setrow" role="group" aria-label="Touch controls">Touch controls<span className="nk-seg">{['auto', 'on', 'off'].map((v) => <button key={v} type="button" className={settings.touch === v ? 'is-on' : ''} onClick={() => set({ touch: v })}>{v.toUpperCase()}</button>)}</span></div>
       </div>
       {!touch && <div className="nk-keys">
         {[0, 1].map((p) => (
@@ -308,7 +307,7 @@ export default function NeonKumite({ onExit }) {
   useEffect(() => {
     const E = eng.current; if (!E) return;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite' || E.ease.lite; E.R.stage = null;
+    E.R.reduced = reduced || !settings.shake; E.plain = settings.fx === 'lite'; E.R.lowFx = E.plain || E.ease.lite; E.R.stage = null;
     const hear = settings.music && !settings.muted; if (audio.current) { audio.current.set({ sfx: settings.muted ? 0 : settings.sfx, music: hear }); if (hear) audio.current.music(ui.current.screen === 'fight' && E.cfg ? Math.max(0, STAGE_IDS.indexOf(E.cfg.stage)) : 0, ui.current.screen !== 'fight'); }
   }, [settings]);
 
@@ -322,7 +321,7 @@ export default function NeonKumite({ onExit }) {
     E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite';
     setCoarse(window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false);
     const edges = makeEdges(root);
-    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(2.75e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); setPhone(r.height > r.width && r.width <= 760); E.draw(0, true); };
+    const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(3.7e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); setPhone(r.height > r.width && r.width <= 760); E.draw(0, true); };
     E.refit = resize; const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(edges.el, { box: 'border-box' }); resize();
     attract();
     // fonts: rebuild the stage layers once the display fonts are in
@@ -400,6 +399,7 @@ export default function NeonKumite({ onExit }) {
     E.paused = p || !!ui.current.tip; setPaused(p); setOverlay(null); input.current.clear();
     if (audio.current) audio.current.ui(p ? 'back' : 'ok');
   }, []);
+  function seenLesson() { try { return localStorage.getItem(LS + 'tutorial') === '1'; } catch (e) { return true; /* storage blocked */ } }
   function markSeen() { try { localStorage.setItem(LS + 'tutorial', '1'); } catch (e) { /* storage blocked */ } }
   // the lesson: pend is the fight to go to afterwards (none when it was opened from the menu)
   function startLesson(id, pend) { const E = eng.current; ui.current.pend = pend || null; ui.current.tip = false; setTip(false); setMode('lesson'); setLesson({ i: 0, n: 0, pause: 0, done: 0, over: false }); setPaused(false); setOverlay(null); setScreen('fight'); E.manual = false; E.start({ p1: id, p2: id === 'ganji' ? 'rin' : 'ganji', cpu: [false, false], stage: 'viaduct', mode: 'lesson' }); E.S.phase = 'fight'; if (audio.current) audio.current.ui('ok'); }
@@ -441,24 +441,26 @@ export default function NeonKumite({ onExit }) {
       clearTimeout(ui.current.vsT); ui.current.vsGo = null;
       setScreen('fight'); setPaused(false); setTip(false); ui.current.tip = false; E.start(cfg);
       // first fight ever with a human on P1: one short prompt that teaches block and one special
-      let seen = true; try { seen = localStorage.getItem(LS + 'tutorial') === '1'; } catch (e) { /* storage blocked */ }
-      if (!seen && cfg.mode !== 'training' && !cfg.cpu[0] && cfg.cpu[1]) { E.paused = true; setTip(cfg.p1); ui.current.tipCfg = cfg; }
+      if (!seenLesson() && cfg.mode !== 'training' && !cfg.cpu[0] && cfg.cpu[1]) { E.paused = true; setTip(cfg.p1); ui.current.tipCfg = cfg; }
     };
     ui.current.vsGo = go;
     ui.current.vsT = setTimeout(go, cfg.mode === 'training' ? 10 : cfg.banter ? 4200 : 1500);
   }
-  function arcadeFight(a) {
+  function arcadeFight(a) { startFight(arcadeCfg(a)); }
+  function arcadeCfg(a) {
     const opp = a.ladder[a.idx]; const rival = a.idx === a.ladder.length - 1;
-    startFight({ p1: a.p1, p2: opp, cpu: [false, true], level: rival ? Math.min(4, a.level + 1) : a.idx === 0 ? Math.max(1, a.level - 1) : a.level, // the first fight is always a friendly one
-      stage: ARCADE_STAGES[a.idx], mode: 'arcade', rival, round: `FIGHT ${a.idx + 1} OF ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null });
+    return { p1: a.p1, p2: opp, cpu: [false, true], level: rival ? Math.min(4, a.level + 1) : a.idx === 0 ? Math.max(1, a.level - 1) : a.level, // the first fight is always a friendly one
+      stage: ARCADE_STAGES[a.idx], mode: 'arcade', rival, round: `FIGHT ${a.idx + 1} OF ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null };
+  }
+  function openStory(id, level) {
+    const last = id === 'rin' ? 'suzu' : 'rin', first = ROSTER.filter((r) => r !== id && r !== last); if (Math.random() < 0.5) first.reverse(); // whoever has the best claim to the box comes third, then a double on the roof
+    setArcade({ p1: id, ladder: [...first, last, id], idx: 0, level }); setCard({ kind: 'intro', id, fresh: !seenLesson() }); setScreen('story');
   }
   function choose(id) {
     const p = ui.current.pick; const m = ui.current.mode;
     if (audio.current) audio.current.ui('ok');
     if (m === 'arcade') {
-      const last = id === 'rin' ? 'suzu' : 'rin', first = ROSTER.filter((r) => r !== id && r !== last); if (Math.random() < 0.5) first.reverse(); // whoever has the best claim to the box comes third, then a double on the roof
-      const a = { p1: id, ladder: [...first, last, id], idx: 0, level: p.level };
-      setArcade(a); setCard({ kind: 'intro', id }); setScreen('story'); return;
+      openStory(id, p.level); return;
     }
     if (p.step === 0) { setPick({ ...p, p1: id, step: 1 }); return; }
     setPick({ ...p, p2: id, step: 2 }); setScreen('stage');
@@ -472,8 +474,9 @@ export default function NeonKumite({ onExit }) {
     if (m === 'training') { cfg.cpu = [false, false]; Object.assign(eng.current.training, trainOpt); }
     startFight(cfg);
   }
-  function openMode(m) {
+  function openMode(m, pickFirst) {
     if (audio.current) { audio.current.unlock(); audio.current.ui('ok'); }
+    if (m === 'arcade' && !pickFirst && !seenLesson()) { setLesson(null); setMode(m); setPick({ step: 0, p1: 'rin', p2: ui.current.pick.p2, level: settings.level, stage: 'random' }); openStory('rin', settings.level); return; } // a first visit: two presses to the first fight, the choice of fighter and the lesson are on the card
     setLesson(null); setMode(m === 'lesson' ? 'arcade' : m); setPick({ step: 0, p1: ui.current.pick.p1, p2: ui.current.pick.p2, level: settings.level, stage: 'random' }); setScreen('select');
   }
   function backToTitle() { setLesson(null); ui.current.pend = null; ui.current.tip = false; setTip(false); setOverlay(null); setPaused(false); setResult(null); setScreen('title'); attract(); }
@@ -602,7 +605,7 @@ export default function NeonKumite({ onExit }) {
               {STORY.intro[card.id].map((l, k) => <p className="nk-story__line" key={k}>{l}</p>)}
             </div>
           </div>
-          <nav className="nk-menu nk-menu--row"><button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => { setCard(null); arcadeFight(arcade); }}>Fight</button><button type="button" className="nk-btn nk-btn--ghost" data-back onClick={backToTitle}>Main menu</button></nav>
+          <nav className="nk-menu nk-menu--row"><button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => { markSeen(); setCard(null); arcadeFight(arcade); }}>Fight</button>{card.fresh && <button type="button" className="nk-btn" onClick={() => { setCard(null); startLesson(card.id, arcadeCfg(arcade)); }}>Learn to fight first</button>}{card.fresh && <button type="button" className="nk-btn" onClick={() => { setCard(null); openMode('arcade', true); }}>Choose another fighter</button>}<button type="button" className="nk-btn nk-btn--ghost" data-back onClick={backToTitle}>Main menu</button></nav>
         </div>
       )}
       {screen === 'fight' && tip && !paused && !overlay && (
@@ -629,7 +632,7 @@ export default function NeonKumite({ onExit }) {
             {lostOnePlayer(result) && (eng.current && eng.current.cfg && eng.current.cfg.level > 1) && <button type="button" className="nk-btn" onClick={() => { if (result.mode === 'arcade' && arcade) { const a = { ...arcade, level: 1 }; setArcade(a); arcadeFight(a); } else startFight({ ...eng.current.cfg, level: 1 }); }}>Try on EASY</button>}
             {!result.next && !result.lost && screen !== 'ending' && <button type="button" className="nk-btn nk-btn--big" autoFocus onClick={rematch}>Rematch</button>}
             {screen === 'ending' && <button type="button" className="nk-btn nk-btn--big" autoFocus onClick={() => openMode('arcade')}>Play again</button>}
-            <button type="button" className="nk-btn" onClick={() => openMode(mode)}>Character select</button>
+            <button type="button" className="nk-btn" onClick={() => openMode(mode, true)}>Character select</button>
             <button type="button" className="nk-btn nk-btn--ghost" data-back onClick={backToTitle}>Main menu</button>
             <button type="button" className="nk-btn nk-btn--ghost" onClick={onExit}>Back to the arcade</button>
           </nav>
@@ -645,7 +648,7 @@ export default function NeonKumite({ onExit }) {
             {mode === 'training' && <button type="button" className="nk-btn" onClick={() => setOverlay('train')}>Training options</button>}
             <button type="button" className="nk-btn" onClick={() => setOverlay('settings')}>Settings</button>
             <button type="button" className="nk-btn" onClick={() => { E.paused = false; setPaused(false); rematch(); }}>Restart</button>
-            <button type="button" className="nk-btn nk-btn--ghost" onClick={() => openMode(mode === 'versus' && E && E.cfg && !E.cfg.cpu[1] ? 'versus2' : mode)}>Character select</button>
+            <button type="button" className="nk-btn nk-btn--ghost" onClick={() => openMode(mode === 'versus' && E && E.cfg && !E.cfg.cpu[1] ? 'versus2' : mode, true)}>Character select</button>
           </nav>
           {bar}
         </div>
@@ -655,10 +658,10 @@ export default function NeonKumite({ onExit }) {
         <div className="nk-panel nk-train is-top" data-menu role="dialog" aria-label="Training options">
           <header className="nk-panel__head"><b>TRAINING</b></header>
           <div className="nk-set">
-            <label>Dummy<span className="nk-seg">{[['stand', 'STAND'], ['crouch', 'CROUCH'], ['jump', 'JUMP'], ['block', 'BLOCK AFTER 1ST HIT'], ['cpu', 'CPU']].map(([v, l]) => <button key={v} type="button" className={trainOpt.dummy === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, dummy: v }; setTrainOpt(o); Object.assign(E.training, o); }}>{l}</button>)}</span></label>
-            <label>Hitboxes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.boxes === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, boxes: v }; setTrainOpt(o); E.training.boxes = v; E.R.hitboxes = v; }}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></label>
-            <label>Meter refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.meter === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, meter: v }; setTrainOpt(o); E.training.meter = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
-            <label>Health refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.refill === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, refill: v }; setTrainOpt(o); E.training.refill = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></label>
+            <div className="nk-setrow" role="group" aria-label="Dummy">Dummy<span className="nk-seg">{[['stand', 'STAND'], ['crouch', 'CROUCH'], ['jump', 'JUMP'], ['block', 'BLOCK AFTER 1ST HIT'], ['cpu', 'CPU']].map(([v, l]) => <button key={v} type="button" className={trainOpt.dummy === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, dummy: v }; setTrainOpt(o); Object.assign(E.training, o); }}>{l}</button>)}</span></div>
+            <div className="nk-setrow" role="group" aria-label="Hitboxes">Hitboxes<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.boxes === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, boxes: v }; setTrainOpt(o); E.training.boxes = v; E.R.hitboxes = v; }}>{v ? 'SHOW' : 'HIDE'}</button>)}</span></div>
+            <div className="nk-setrow" role="group" aria-label="Meter refill">Meter refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.meter === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, meter: v }; setTrainOpt(o); E.training.meter = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
+            <div className="nk-setrow" role="group" aria-label="Health refill">Health refill<span className="nk-seg">{[true, false].map((v) => <button key={String(v)} type="button" className={trainOpt.refill === v ? 'is-on' : ''} onClick={() => { const o = { ...trainOpt, refill: v }; setTrainOpt(o); E.training.refill = v; }}>{v ? 'ON' : 'OFF'}</button>)}</span></div>
           </div>
           <div className="nk-row"><button type="button" className="nk-btn nk-btn--ghost" onClick={() => E.resetPositions()}>Reset positions</button><button type="button" className="nk-btn" autoFocus data-back onClick={() => setOverlay(null)}>Done</button></div>
         </div>
