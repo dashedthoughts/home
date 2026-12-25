@@ -113,7 +113,7 @@ export function buildFigure(d, thin = false) {
   const lower = d.lower || {}, lc = lower.color || '#333344', long = top.hem === undefined ? Y.hip - 0.12 * k : Y.hip - top.hem * k;
   if (lower.type !== 'none') m.grid(body(Y.crotch - 0.16 * k, Y.waist + 0.12 * k, 6, { off: 0.0, seg: 20 }), { color: lc, bone: (r, s, q) => trunk(q), cap0: 0.05 });
   const coat = long < Y.crotch;
-  m.grid(body(long, Y.neck + (top.collar === 'high' ? 0.17 : 0.03), coat ? 18 : 13, { off: 0.035, low: lower.type === 'skirt' ? 0.07 : coat ? 0.09 : 0.02, flare: top.flare || 0.03, amt: top.fold || 0.022, seg: 24, seed: d.seed || 0 }), { color: tc, uv: onTorso(long, Y.neck + 0.17), bone: (r, s, q) => (q[1] < Y.hip + 0.1 && coat ? skirtW(q) : trunk(q)) });
+  m.grid(body(long, Y.neck + (top.collar === 'high' ? 0.17 : 0.03), coat ? 18 : 13, { off: 0.035, low: heads < 6 || d.apron ? (lower.type === 'skirt' ? 0.07 : coat ? 0.09 : 0.02) : lower.type === 'skirt' ? 0.125 : coat ? 0.12 : 0.075, /* a grown person's jacket hangs clear of what is under it, unless an apron holds it */ flare: top.flare || 0.03, amt: top.fold || 0.022, seg: 24, seed: d.seed || 0 }), { color: tc, uv: onTorso(long, Y.neck + 0.17), bone: (r, s, q) => (q[1] < Y.hip + 0.1 && coat ? skirtW(q) : trunk(q)) });
   // the neck, and the collar standing round it
   m.grid([0, 1, 2, 3].map((r) => { const t = r / 3; return ring(mix(Y.neck - 0.1, Y.chin + 0.22, t), 0, mix(-0.05, -0.03, t), (0.2 + 0.03 * (1 - t)) * HS * (bw.neck || 1), 0.19 * HS * (bw.neck || 1), 0.2 * HS, 12); }), { color: d.skin, kind: KIND.skin, shade: (r) => [1, 0.94, 0.7, 0.55][r], bone: (r) => [B.neck, B.head, r / 3 * 0.6] });
   if (top.collar === 'fold' || top.collar === 'stand') {
@@ -137,7 +137,9 @@ export function buildFigure(d, thin = false) {
       const u = clamp((y - (Y.sh - 0.52 * k)) / (0.54 * k), 0, 1), rx = q * (wide ? mix(0.7, 1, t) : 0.98), inn = ax(y) * s - rx, ou = mix(inn, ax(y) * s + rx, Math.sqrt(Math.max(0.0, 1 - u ** 2.6))), fz = mix(1, Math.sqrt(Math.max(0, 1 - u ** 3)), 0.7);
       rows.push(ring(y - drop * 0.12, s * (inn + ou) / 2, az(y) - drop * 0.5 - 0.02 * u, Math.max(0.02, (ou - inn) / 2), q * fz, q * fz + drop * 0.9, 14, { mod: (a) => f(y * 1.6)(a) + el * 0.05 * Math.sin(y * 34 + a) }));
     }
-    const SX = SHEET.sleeve; m.grid(rows, { color: top.sleeveColor || tc, uv: (v, u) => [SX[0] + 0.004 + u * (SX[2] - 0.008), SX[1] + SX[3] * (0.996 - v * 0.992)], bone: aw, cap1: 0.01, cap0: -0.03, ink: (v) => 1 - smooth(0.8, 0.9, v) });
+    // near the seam the sleeve stays with the chest, the inner side most: a lifted arm no longer stands the shoulder up like a pad
+    const seam = (r, i, q) => (q[1] < Y.sh - 0.42 * k ? aw(r, i, q) : [B['arm' + L], B.chest, smooth(Y.sh - 0.42 * k, Y.sh, q[1]) * mix(0.55, 1, clamp((ax(q[1]) * s - q[0] * s) / 0.16 + 0.5, 0, 1))]);
+    const SX = SHEET.sleeve; m.grid(rows, { color: top.sleeveColor || tc, uv: (v, u) => [SX[0] + 0.004 + u * (SX[2] - 0.008), SX[1] + SX[3] * (0.996 - v * 0.992)], bone: heads < 6 ? aw : seam, cap1: 0.01, cap0: -0.03, ink: (v) => 1 - smooth(0.8, 0.9, v) });
     if (sl === 'rolled') { const y = end; m.grid([0, 1, 2, 3].map((r) => { const q = curve(RS, y) * lim + 0.075 - (r === 0 || r === 3 ? 0.02 : 0); return ring(y - 0.03 + r * 0.055, ax(y), az(y), q, q, q, 12); }), { color: top.cuff || tc, bone: aw, shade: () => 1.06 }); }
     hand(m, [ax(wrist), wrist, 0], s, HL, L, d);
   }
@@ -166,7 +168,7 @@ export function buildFigure(d, thin = false) {
   if (d.apron) {
     const A = d.apron, y1 = A.bib ? Y.chest + 0.28 * k : Y.waist + 0.08 * k, y0 = (A.len === undefined ? 1.75 : A.len) * k, n = 14, S = 13, rows = [], sp = A.span || 1.25, off = 0.075 + (top.slack || 0.06) * 0.5;
     for (let r = 0; r <= n; r++) {
-      const y = mix(y0, y1, r / n), base = Math.max(y, Y.hip - 0.1), t = clamp((Y.waist - y) / (Y.waist - y0), 0, 1), sp2 = y > Y.waist + 0.1 ? mix(sp, 0.62, smooth(Y.waist + 0.1, Y.waist + 0.5 * k, y)) : sp; const pt = (a, o) => { const g = 0.075 + off + o + (0.1 + (lower.type === 'skirt' ? (lower.flare || 0) * 0.42 : 0)) * t + (y < Y.waist ? 0.03 : 0), w = curve(TW, base) + g, f = curve(TF, base) + g + 0.02 * Math.sin(a * 6 + y * 2) * t; return [w * Math.sin(a), y, f * Math.cos(a)]; };
+      const y = mix(y0, y1, r / n), base = Math.max(y, Y.hip - 0.1), t = clamp((Y.waist - y) / (Y.waist - y0), 0, 1), sp2 = y > Y.waist + 0.1 ? mix(sp, 0.62, smooth(Y.waist + 0.1, Y.waist + 0.5 * k, y)) : sp; const pt = (a, o) => { const g = 0.075 + off + o + (0.1 + (lower.type === 'skirt' ? (lower.flare || 0) * 0.42 : 0)) * t + (y < Y.waist ? 0.03 : 0), w = curve(TW, base) + g, f = curve(TF, base) + g + 0.02 * Math.sin(a * 6 + y * 2) * t; const e = heads < 6 ? 1 : 2 / 2.3, sn = Math.sin(a), cs = Math.cos(a); /* the same squareness as the jacket under it, so its corners stay covered */ return [w * Math.sign(sn) * Math.abs(sn) ** e, y, f * Math.sign(cs) * Math.abs(cs) ** e]; };
       const row = []; for (let i = 0; i < S; i++) row.push(pt(mix(-sp2, sp2, i / (S - 1)), 0)); for (let i = S - 1; i >= 0; i--) row.push(pt(mix(-sp2, sp2, i / (S - 1)), -0.035)); rows.push(row);
     }
     m.grid(rows, { color: A.color, bone: (r, s, q) => (q[1] < Y.hip + 0.15 ? [B.hips, B.clothF, smooth(Y.hip + 0.25 * k, Y.crotch - 0.8 * k, q[1])] : trunk(q)), cap0: 0.001 });
@@ -243,7 +245,7 @@ function hair(m, d, hd, HS, Y, f) {
   } else if (st === 'long') { // long, brown, gathered low, a parted fringe
     back(0.12, 1.07);
     sweep(13, 0, 0, (t, i) => { const a = mix(1.35, Math.PI * 2 - 1.35, t); return [a, mix(a, Math.PI, 0.25), -0.75 - 0.5 * Math.sin(t * Math.PI) - J(i, 1) * 0.12, 0.13, { k: 1.12, puff: 0.03, belly: 0.75, n: 11, dz: 0.03, bone: (v) => (v < 0.45 ? [B.head, B.hairA, 0] : [B.head, B.hairA, smooth(0.45, 0.8, v)]) }]; });
-    for (const s of [1, -1]) { sweep(4, 0, 0, (t, i) => [s * 0.15, s * mix(0.42, 1.28, t), mix(0.52, 0.05, t) - J(i, 3) * 0.05, 0.095, { k: 1.09, puff: 0.05, belly: 0.55, tip: 0.05, n: 9, curl: s * 0.1 }]); L(s * 1.0, s * 1.35, -0.42, 0.08, { k: 1.12, belly: 0.4, n: 10, dz: 0.1, dx: s * 0.02 }); }
+    for (const s of [1, -1]) { sweep(4, 0, 0, (t, i) => [s * 0.15, s * mix(0.6, 1.3, t), mix(0.56, 0.05, t) - J(i, 3) * 0.05, 0.095, { k: 1.09, puff: 0.05, belly: 0.55, tip: 0.05, n: 9, curl: s * 0.1 }]); L(s * 1.0, s * 1.35, -0.42, 0.08, { k: 1.12, belly: 0.4, n: 10, dz: 0.1, dx: s * 0.02 }); }
   } else if (st === 'tail') { // tied up high, a runner
     back(0.24, 1.035);
     sweep(12, 0, 0, (t, i) => [mix(1.0, Math.PI * 2 - 1.0, t), Math.PI + (t - 0.5) * 0.5, 0.72, 0.1, { k: 1.05, mid: 0.8, ya: mix(0.62, 0.4, Math.sin(t * Math.PI)), k0: 1.05, belly: 0.4, th: 0.3 }]);
@@ -281,8 +283,8 @@ function hair(m, d, hd, HS, Y, f) {
   const w = d.hat;
   if (w) {
     if (w.type === 'band') { // a towel twisted round the brow, the knot behind
-      const N = 30, rows = []; for (let r = 0; r <= N; r++) { const a = r / N * Math.PI * 2 - Math.PI, c = at(a, 0.68 + 0.04 * Math.cos(a), 1.12), o = outer(c), row = []; for (let i = 0; i < 8; i++) { const g = i / 8 * Math.PI * 2, q = (0.058 + 0.016 * Math.sin(r * 2.1 + i * 0.8)) * HS; row.push([c[0] + o[0] * Math.cos(g) * q, c[1] + Math.sin(g) * q * 1.1, c[2] + o[2] * Math.cos(g) * q]); } rows.push(row); }
-      m.grid(rows, { color: w.color, bone: hb, flip: true, ink: 0.7 }); const p = at(Math.PI, 0.64, 1.12); for (const s of [1, -1]) lock(m, [p, add(p, [s * 0.16, 0.08, -0.08]), add(p, [s * 0.24, -0.12, -0.06])], 0.055, { color: w.color, kind: 0, tip: 0.7, th: 0.6, n: 5, bone: hb, out: () => [0, 0, -1] });
+      const N = 30, rows = []; for (let r = 0; r <= N; r++) { const a = r / N * Math.PI * 2 - Math.PI, c = at(a, 0.68 + 0.04 * Math.cos(a), 1.235), o = outer(c), row = []; for (let i = 0; i < 8; i++) { const g = i / 8 * Math.PI * 2, q = (0.066 + 0.01 * Math.sin(r * 2.1 + i * 0.8)) * HS; row.push([c[0] + o[0] * Math.cos(g) * q, c[1] + Math.sin(g) * q * 1.1, c[2] + o[2] * Math.cos(g) * q]); } rows.push(row); }
+      m.grid(rows, { color: w.color, bone: hb, flip: true, ink: 0.7 }); const p = at(Math.PI, 0.64, 1.2); for (const s of [1, -1]) lock(m, [p, add(p, [s * 0.16, 0.08, -0.08]), add(p, [s * 0.24, -0.12, -0.06])], 0.055, { color: w.color, kind: 0, tip: 0.7, th: 0.6, n: 5, bone: hb, out: () => [0, 0, -1] });
     }
     if (w.type === 'sweat') m.grid([0, 1, 2].map((r) => { const row = []; for (let s = 0; s < 26; s++) { const a = s / 26 * Math.PI * 2 - Math.PI; row.push(at(a, 0.61 + r * 0.045 + 0.05 * Math.cos(a), 1.115)); } return row; }), { color: w.color, bone: hb });
     if (w.type === 'cap') {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Nav from '../components/Nav.jsx';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { useAwake } from '../lib/awake.js';
+import { press, word, state, askAgain } from '../lib/shift.js';
 
 // NIGHT SHIFT · an ambient desk: the car on autopilot at sunset, local weather, a pomodoro with a runner,
 // a plain timer, a notes pad and a song. Everything stays in this browser.
@@ -41,21 +42,31 @@ const describe = (code, day) => { const w = WMO.find(([c]) => c.includes(code)) 
 
 function useWeather(onWet) {
   const [w, setW] = useState({ place: 'TOKYO', note: 'Default city · use yours', loading: true });
+  const [say, setSay] = useState(''); // a word about your place, for a few seconds, over whatever the sky says
+  const next = useRef(0), fails = useRef(0), turn = useRef(0);
+  useEffect(() => { if (!say) return undefined; const t = setTimeout(setSay, 6000, ''); return () => clearTimeout(t); }, [say]);
   const get = useCallback(async (lat, lon, place) => {
+    const mine = ++turn.current; // only the last one asked for may answer
+    clearTimeout(next.current);
     try {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m&timezone=auto`);
       const j = await r.json();
+      if (mine !== turn.current) return;
       const c = j.current;
       const d = describe(c.weather_code, c.is_day);
       setW({ place, temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), wind: Math.round(c.wind_speed_10m), hum: c.relative_humidity_2m, ...d, tz: j.timezone });
       onWet?.(d.wet);
+      fails.current = 0;
     } catch {
-      setW((x) => ({ ...x, loading: false, note: 'Weather is offline' }));
+      if (mine !== turn.current) return;
+      fails.current += 1;
+      setW((x) => ({ ...x, loading: false, note: 'No weather just now. The drive goes on.' }));
     }
+    next.current = setTimeout(() => get(lat, lon, place), askAgain(fails.current));
   }, [onWet]);
   const locate = useCallback(() => {
-    if (!navigator.geolocation) return;
-    setW((x) => ({ ...x, note: 'Finding you…' }));
+    if (!navigator.geolocation) { setSay('This browser does not share a place'); return; }
+    setSay('Finding you…');
     navigator.geolocation.getCurrentPosition(async ({ coords: { latitude: la, longitude: lo } }) => {
       let place = 'YOUR SKY';
       try {
@@ -64,19 +75,19 @@ function useWeather(onWet) {
         place = (j.city || j.locality || j.principalSubdivision || place).toUpperCase();
       } catch { /* name is optional */ }
       save('wx', { la, lo, place });
+      setSay('');
       get(la, lo, place);
-    }, () => setW((x) => ({ ...x, note: 'Location blocked · showing Tokyo' })), { maximumAge: 6e5, timeout: 10000 });
+    }, () => setSay('Your place is not shared. The city stays.'), { maximumAge: 6e5, timeout: 10000 });
   }, [get]);
   useEffect(() => {
     const last = load('wx', null);
     if (last) get(last.la, last.lo, last.place);
     else get(35.6762, 139.6503, 'TOKYO');
     navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') locate(); }).catch(() => {});
-    const t = setInterval(() => { const l = load('wx', null); if (l) get(l.la, l.lo, l.place); }, 15 * 60e3);
-    return () => clearInterval(t);
+    return () => { turn.current = -1e9; clearTimeout(next.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return [w, locate];
+  return [w, locate, say];
 }
 
 // ---------------------------------------------------------------- the runner: an original pixel courier (12×16 grid, two frames)
@@ -135,7 +146,8 @@ function Clockwork() {
   }, [left, on, mode]);
 
   const [face, setFace] = useState(load('timerFace', 'digital'));
-  const p = 1 - left / total;
+  const p = 1 - left / total, c = { on, left, total };
+  const go = () => { bell(); const n = press(c); setLeft(n.left); setOn(n.on); };
   return (
     <section className="ch-card ch-pomo" aria-label="Pomodoro and timer">
       <div className="ch-seg" role="tablist">
@@ -158,12 +170,12 @@ function Clockwork() {
           <span className="ch-dial__runner" style={{ transform: `rotate(${p * 360}deg)` }}>
             <span style={{ transform: `rotate(${-p * 360}deg)` }}><Runner mode={on && (mode === 'focus' || mode === 'timer') ? 'run' : 'sit'} /></span>
           </span>
-          <div className="ch-dial__read"><b className="ch-time">{mmss(left)}</b><span className="ch-k">{on ? MODES[mode].label : left < total ? 'PAUSED' : 'READY'}</span></div>
+          <div className="ch-dial__read"><b className="ch-time">{mmss(left)}</b><span className="ch-k">{state(c) || MODES[mode].label}</span></div>
         </div>
       ) : (<>
       <div className="ch-digital">
         <b className="ch-time">{mmss(left)}</b>
-        <span className="ch-k">{on ? MODES[mode].label : left < total ? 'PAUSED' : `${MODES[mode].label} · READY`}</span>
+        <span className="ch-k">{on ? MODES[mode].label : left < total ? state(c) : `${MODES[mode].label} · READY`}</span>
       </div>
       <div className="ch-track" style={{ '--p': p }}>
         <span className="ch-track__fill" />
@@ -171,7 +183,7 @@ function Clockwork() {
       </div>
       </>)}
       <div className="ch-row">
-        <button type="button" className="ch-btn ch-btn--go" onClick={() => { bell(); setOn((o) => !o); }}>{on ? 'PAUSE' : left < total ? 'RESUME' : 'START'}</button>
+        <button type="button" className="ch-btn ch-btn--go" onClick={go}>{word(c)}</button>
         <button type="button" className="ch-btn" onClick={() => { setOn(false); setLeft(total); }}>RESET</button>
         {mode === 'timer' ? (
           <label className="ch-min">
@@ -205,10 +217,11 @@ const SCENES = [['outrun', 'Outrun'], ['tokyo', 'Midnight Tokyo'], ['dusk', 'Dus
 const PAINT = { vespera: 'white', bike: 0 };
 function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe, scene, setScene }) {
   const [speed, setSpeed] = useState(load('chillSpeed', 0.8));
-  useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine]);
-  useEffect(() => { engine()?.configure({ cruise: speed }); save('chillSpeed', speed); }, [speed, engine]);
+  // waiting is in these lists on purpose: what is chosen while the drive is still loading is given to it when it comes
+  useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine, waiting]);
+  useEffect(() => { engine()?.configure({ cruise: speed }); save('chillSpeed', speed); }, [speed, engine, waiting]);
   const [ride, setRide] = useState(load('chillRide', 'car') === 'bike' ? 'bike' : 'vespera'); // the car here is the white VESPERA 12 of the home page
-  useEffect(() => { engine()?.configure({ car: ride, livery: PAINT[ride] }); save('chillRide', ride); }, [ride, engine]);
+  useEffect(() => { engine()?.configure({ car: ride, livery: PAINT[ride] }); save('chillRide', ride); }, [ride, engine, waiting]);
   return (
     <div className="ch-drive ch-drive--line" id="ch-drive" role="group" aria-label="Drive">
       <span className="ch-seg2">
@@ -384,8 +397,8 @@ export default function Chill() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const onWet = useCallback((wet) => setRain(wet), []);
   const engine = useCallback(() => canvas.current?.engine, []);
-  const [w, locate] = useWeather(onWet);
-  useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain]);
+  const [w, locate, say] = useWeather(onWet);
+  useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain, waiting]); // the sky often answers before the drive is there
 
   return (
     <main id="content" className={`chill ${vibe ? 'chill--vibe' : ''}${quiet ? ' chill--quiet' : ''}`}>
@@ -411,7 +424,7 @@ export default function Chill() {
         <div>
           <b className="ch-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b>
           <span className="ch-amb__wx">
-            <span>{w.temp != null ? <>{w.glyph} {w.temp}° {w.label.toLowerCase()} · {w.place.toLowerCase()}</> : w.note}</span>
+            <span role="status">{say || (w.temp != null ? <>{w.glyph} {w.temp}° {w.label.toLowerCase()} · {w.place.toLowerCase()}</> : w.note)}</span>
             {' '}<button type="button" className="ch-link" onClick={locate} aria-label="Use my location for the weather">◎</button>
           </span>
         </div>

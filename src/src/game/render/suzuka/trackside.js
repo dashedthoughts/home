@@ -30,8 +30,10 @@ export function* buildTrackside(ctx) {
       face(0, -0.1, 0, 0.95, CONC); face(0, 0.95, 0.5, 0.95, CONC); face(-0.01, 0.7, -0.01, 0.8, rgb('#3fe0d0', 0.9), 0.5); face(0.5, 0.95, 0.5, -1.6, CONC);
     } else {
       if (out) { const band = (i / st) % 2 ? RED : WHITE; face(-1.0, 0, -1.02, 0.36, DARK); face(-1.02, 0.36, -1.02, 0.72, band); face(-1.02, 0.72, -1, 1.06, DARK); face(-1, 1.06, -0.1, 1.06, [0.05, 0.051, 0.058]); }
-      for (const y of [0.18, 0.5, 0.82]) { face(0, y, -0.05, y + 0.11, STEEL); face(-0.05, y + 0.11, 0, y + 0.22, col(STEEL, 0.72)); }
-      face(0.02, 0, 0.02, 1.02, [0.018, 0.018, 0.022]);
+      if (far(s, X.under) > 12.5 || far(b.s, X.under) > 12.5) { // under the bridge its wall does the work of the rail, which came out of the concrete halfway through and went back in
+        for (const y of [0.18, 0.5, 0.82]) { face(0, y, -0.05, y + 0.11, STEEL); face(-0.05, y + 0.11, 0, y + 0.22, col(STEEL, 0.72)); }
+        face(0.02, 0, 0.02, 1.02, [0.018, 0.018, 0.022]);
+      }
       if (qa && qb) { // between this rail and the wall of a slip road, which goes down beside it: one piece of concrete, closed at its far end
         const foot = (f, x, q) => { const c = Math.cos(f.h), n = Math.sin(f.h), out = side * ((q.wall[0] - f.x) * c + (q.wall[2] - f.z) * n - x); return out > 0.16 ? q.wall : f.at(x + side * 0.16, q.y - f.y - 0.3); }, over = (f, x) => f.at(x + side * 0.16, 1.03);
         face(0, 1.03, 0.16, 1.03, CONC); const t0 = over(a, xa), t1 = over(b, xb), f0 = foot(a, xa, qa), f1 = foot(b, xb, qb); if (side < 0) quad(B, t0, t1, f1, f0, LIT); else quad(B, t1, t0, f0, f1, LIT);
