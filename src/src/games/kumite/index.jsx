@@ -11,7 +11,7 @@ import { placeOf } from './place.js';
 import { backing, mixc, quiet } from './cards.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
-import { DRAWN, drawn, drawPortrait } from './portraits/index.js';
+import { DRAWN, drawn, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
@@ -46,6 +46,9 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
     const shade = () => { if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); } };
+    if (crop === 'full' && stands(id)) { // the sheet is 1000 by 1320
+      const s = Math.min(W / 1000, H / 1320); if (!bare) backing(g, W, H, col, flip ? -1 : 1); g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate((W - 1000 * s) / 2, (H - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); g.restore(); shade(); return;
+    }
     if (crop !== 'full' && drawn(id)) {
       const v = DRAWN[id].view, h = crop === 'face' ? v.h : Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (crop === 'face' ? 0 : bare ? 130 : 30), s = H / h, cx = v.x + (crop === 'face' ? 0 : ratio < 0.7 ? 36 : -24); if (!bare) backing(g, W, H, col, flip ? -1 : 1);
       g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate(W / 2 - cx * s, -y0 * s); g.scale(s, s); drawPortrait(g, id, alt); g.restore(); shade(); return;
@@ -193,6 +196,7 @@ function EndingArt({ id }) {
     if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, W, H); return; }
     try {
       const s = id === 'ganji' ? 1.34 : 1.52, gy = H * 0.92, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); { const q = g.createLinearGradient(0, H * 0.5, 0, H); q.addColorStop(0, 'rgba(10,7,16,0)'); q.addColorStop(1, 'rgba(10,7,16,0.5)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+      if (stands(id)) { const k = (H * 0.8) / 1180; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
       const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
       const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, key: st.key, rimDir: st.light && st.light.rimDir, amb: st.amb, lit: st.lit, bounce: st.bounce, tone: st.tone, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
       drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color));

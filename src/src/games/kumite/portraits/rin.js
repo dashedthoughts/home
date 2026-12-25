@@ -1,8 +1,8 @@
 // RIN · bike courier, mid twenties, already leaving
 export const pal = { weight: 0.82, skin: '#fbd9c0', shade: '#dd9c92', line: '#6e2c34', ink: '#1a1024', hair: '#403a68', hairS: '#241d40', tint: '#8a6fc4', tintS: '#5a4796', shine: '#b9b4ee', cap: '#38406a', capS: '#1e2142', lime: '#d2e44c', limeS: '#7f9a48', band: '#f2f4f6', bandS: '#9aa1c2', tee: '#302d40', teeS: '#191722', strap: '#f58436', strapS: '#b04a3c', rim: '#f8ffc8', iris: '#7a2c12', irisM: '#d9701c', iris2: '#ffb53c', iris3: '#ffe58a', lip: '#d8707a', plaster: '#fbf0e0' };
 export const alt = { lime: '#dfe0e2', limeS: '#7f86a4', stripe: '#e0483a', stripeS: '#7a2438', band: '#e0483a', bandS: '#7a2438', tee: '#3a2430', teeS: '#1e121c', strap: '#58b8b4', strapS: '#2a5c6c', rim: '#ffd9c8' };
-export const view = { x: 512, y: 436, h: 640, tilt: 4 }; // the middle of the close view and how tall it is
-export function draw(T, C) {
+export const view = { x: 512, y: 430, h: 668, tilt: 4 }; // the middle of the close view and how tall it is
+export function draw(T, C, part) { // part 'head': without neck and clothes, to sit on the full figure
   const { fill, inside, line, edge, shape, dot } = T, K = C.line, I = C.ink;
   const fringe = '424 330!, 420 400, 386 474!, 436 446, 464 398!, 470 428, 456 462!, 506 432, 534 376!, 548 398, 552 428!, 564 400, 566 370!, 580 430, 578 520!, 612 450, 618 370!, 638 394, 662 424!, 670 392, 668 360!, 700 402, 716 480, 706 604!, 748 500, 740 386, 712 300!';
   // ponytail, thrown back by the wind
@@ -13,6 +13,7 @@ export function draw(T, C) {
     line('276 350, 200 338, 122 388, 72 480, 52 590, 2 700', 13, C.rim);
   }, 7, I);
   line('250 420, 184 468, 142 552, 124 640, 104 700', 5, I); line('262 450, 216 510, 190 600, 166 720', 5, I); line('232 372, 160 412, 110 500, 86 600', 3.4, I);
+  if (part !== 'head') {
   // neck
   const neck = '416 570!, 420 690, 408 776, 344 830!, 440 930, 560 940, 606 836!, 566 806, 550 748, 552 670!';
   shape(neck, C.skin, () => fill('380 560!, 404 650, 470 716, 552 756, 590 716!, 700 760, 592 860!, 552 806, 506 804, 462 866, 436 960, 300 900!', C.shade), 6, K);
@@ -32,6 +33,7 @@ export function draw(T, C) {
   shape('594 770!, 632 776, 656 816, 658 890, 626 1010!, 612 950, 596 890, 584 832!', C.lime, () => fill('594 770!, 584 832, 596 890, 626 1010!, 636 920, 620 830!', C.limeS), 6, I);
   // the strap of the bag
   shape('246 852!, 306 824!, 424 942, 560 1090, 700 1270!, 616 1270!, 484 1120, 354 974!', C.strap, () => fill('246 852!, 354 974, 484 1120, 616 1270!, 650 1270!, 504 1096, 374 942, 270 842!', C.strapS), 6, I);
+  }
   // ear
   shape('404 480!, 378 446, 348 450, 342 492, 358 544, 382 580, 404 576!', C.skin, () => fill('338 440!, 410 440!, 404 486, 372 480, 376 526, 398 580!, 330 590!', C.shade), 5, K);
   dot(377, 574, 9, 9, I); dot(377, 574, 6, 6, C.lime);
