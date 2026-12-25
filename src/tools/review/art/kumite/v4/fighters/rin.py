@@ -61,7 +61,10 @@ def make(B):
     def jf(a): P = a['P']; neck = 1 - np.hypot(P[:, 0] / 8.4, (P[:, 2] - .6) / 7.8); return MX(MX(np.where(P[:, 1] > 140, neck * 8, -9), np.where(P[:, 2] > 0, fr(P[:, 1]) - AB(P[:, 0]), -9)), MX(np.where(a['aw'] < .5, HEM - P[:, 1], -9), np.where(a['aw'] > .5, (a['arm'] - wr) * 26, -9)))
     j = C.smoothedge(C.cut(j, jf, B), 8); a = B.at(j); e = C.isedge(j); on = a['aw'] > .5; zipv = e & ~on & (a['y'] < 142) & (a['y'] > HEM + .5) & (a['z'] > 3)
     hold = MX(MX(ramp(141, 146, a['y']) * (AB(a['x']) < 14) * .9, e * np.where(zipv, .5, 1.)), MX(ramp(1.62, 1.68, a['arm']) * on, ramp(HEM + 2, HEM + .5, a['y']) * ~on))
-    j = drape(B, j, hold, over=s, frames=26, shrink=-.075, stiff=34, gravity=.5); j.P = C.laplace(j, j.P, 1); C.outside(j, s, .6); B.rebind(j, 6); jh = C.rim(j, .7, .3, 1.2); zt = cKDTree(j.P[zipv]); zd = lambda P: zt.query(P)[0]; body = lambda a: a['aw'] < .55
+    j = drape(B, j, hold, over=s, frames=28, shrink=-.10, stiff=20, gravity=.5); j.P = C.laplace(j, j.P, 1); C.outside(j, s, .6); zl = []
+    for sd_ in (1, -1): # the front edges hang in one clean line
+        k = np.where(zipv & (j.P[:, 0] * sd_ > 0))[0]; y = (j.P[k, 1] - 130) / 13; X = np.concatenate([j.P, j.N], 1); fit = [np.polyfit(y, X[k, i], 4) for i in range(6)]; at = lambda y: np.stack([np.polyval(c, (y - 130) / 13) for c in fit], 1); D = (at(j.P[k, 1]) - X[k])[:, :3] * [1, 0, 1]; d, i = cKDTree(j.P[k]).query(j.P); j.P += D[i] * np.exp(-(d / 2.5) ** 2)[:, None]; y = np.linspace(HEM + .2, 142.6, 34); q = at(y); q[:, 1] = y; zl.append((q[:, :3], nrm(q[:, 3:]), sd_))
+    B.rebind(j, 6); jh = C.rim(j, .7, .3, 1.2); zt = cKDTree(j.P[zipv]); zd = lambda P: zt.query(P)[0]; body = lambda a: a['aw'] < .55
     def cloth(T, col): p = Paint(T, col, .55); p.weave('ripstop', .5, .55); return p
     def cat(d, k): # our own badge: a cat's head with a bolt struck through it
         S = lambda l: [(x * k, y * k) for x, y in l]; d.polygon(S([(34, 20), (92, 66), (164, 66), (222, 20), (236, 132), (206, 192), (128, 232), (50, 192), (20, 132)]), fill=255); d.polygon(S([(48, 48), (80, 74), (46, 108)]), fill=0); d.polygon(S([(208, 48), (176, 74), (210, 108)]), fill=0)
@@ -76,7 +79,7 @@ def make(B):
         # reflective tape
         for d in (off(y - 122.4), onn((arm - .62) * 28)): m = p.raise_(AB(d) - 1.75, .1, .1); p.lay(m, BLACK, .6); m = ramp(1.2, 1.1, AB(d)); p.lay(m, SILVER, .28, .35, h=.05); p.weave('hex', .35, .8, m)
         e = off(zd(T.P)); p.stitch(e - 2.2, y, 0, '#5c7a1a')
-        p.print_(drawn(256, 256, cat), [-1.5, 131.4, -9], [-1, 0, 0], [0, 1, 0], 12.5, BLACK, 9, .5, h=.05)
+        p.print_(drawn(256, 256, cat), [-1.5, 131.4, -9], [-1, 0, 0], [0, 1, 0], 13.4, BLACK, 9, .5, h=.05)
         return p.vary(.08, 8).wear('#dcf59a', .1).grime(.04)
     add('jacket', jh, jacket, tris=4800, two=True, density=1.2)
     # black saddle over the shoulders with a free storm edge, front and back
@@ -85,9 +88,10 @@ def make(B):
     def saddle(T): p = cloth(T, COAL); f = sad(T.a); p.stitch(f + .55, T.a['x'] + T.a['z'], 0, '#8a94a0'); p.stitch(f + 1.2, T.a['x'] + T.a['z'], 0, '#8a94a0'); return p.vary(.1, 6).wear('#59606c', .3)
     add('saddle', sd, saddle, tris=900)
     # zip along both edges, taped
-    zp = C.shell(B, j, lambda a: MX(zd(a['P']) - 1.35, np.where(a['aw'] > .3, 9, MX(a['y'] - 143.5, np.where(a['z'] < 1, 9, -9)))), .16, .5, .18, even=2, edge=4)
-    def zipper(T): p = Paint(T, BLACK, .6); d = zd(T.P); m = (d < .42) * ramp(-.3, .1, np.sin(T.a['y'] * 8.5)); p.lay(m, STEEL, .3, .9, h=.2); p.seam(d - .62, .1, .12); return p.vary(.08, 4)
-    add('zip', zp, zipper, tris=500)
+    zp = C.join(*[ribbon(q + n * .12 + np.outer(np.full(34, -.25 * g), [1, 0, 0]), n, 1.05, .38) for q, n, g in zl]); zp.K, zp.W = B.skin(zp.P, src=j); zc = [cKDTree(steps(q, 400, False)) for q, *_ in zl]
+    def zipper(T):
+        p = Paint(T, BLACK, .6); x, y = AB(T.P[:, 0]), T.P[:, 1]; e = np.where(T.P[:, 0] > 0, np.interp(y, zl[0][0][:, 1], zl[0][0][:, 0]), -np.interp(y, zl[1][0][:, 1], zl[1][0][:, 0])); d = x - e + .25; p.weave('twill', .3, 1); p.lay(ramp(.36, .3, AB(d + .5)), '#30343b', .5); p.lay(ramp(.36, .3, AB(d + .5)) * ramp(-.2, .2, np.sin(y * 9)), STEEL, .3, .9, h=.22); p.stitch(d - .45, y, 0, '#8a94a0'); return p.vary(.08, 4)
+    add('zip', zp, zipper, tris=460, density=1.4)
     # rib hem and cuffs, fat
     hm = steps(oval(HEM, 15.3, 3.4, 11.6), 96); k = (hm[:, 2] < 0) | (AB(hm[:, 0]) > fr(HEM)); hm = np.roll(hm, -np.where(k & ~np.roll(k, 1))[0][0], 0)[:k.sum()]; d = nrm(hm - [0, HEM, 3.4])
     h = C.loft([[p + d[i] * x + [0, y, 0] for x, y in ((-.6, 1.2), (.8, 1.6), (1.5, .7), (1.7, -1.2), (1.4, -3), (.6, -4), (-.4, -3.8), (-.7, -2), (-.7, 0))] for i, p in enumerate(hm)]); h.K, h.W = B.skin(h.P, src=j)
@@ -109,17 +113,17 @@ def make(B):
     # ---- shorts, belt, cargo pockets
     sf = lambda a: MX((a['up'] - .285) * 48, np.where(a['lw'] > .3, (a['leg'] - .335 - .03 * np.cos(np.radians(a['lega'] - 90))) * 44, np.where(a['aw'] > .1, 9, -9)))
     sh = C.smoothedge(C.cut(B.suit, sf, B), 12); a = B.at(sh); sh.P = C.laplace(sh, sh.P, 40, pin=C.isedge(sh)); lo = ramp(.05, -.25, a['up']); sh.P += sh.N * (.8 + 1.5 * lo)[:, None]
-    sh = drape(B, sh, MX(ramp(.2, .26, a['up']), C.isedge(sh) * lo * .3), over=s, frames=22, shrink=-.035, stiff=40, gravity=.6); sh.P = C.laplace(sh, sh.P, 6); C.outside(sh, s, .5); B.rebind(sh, 4); sh2 = C.rim(sh, .7, .28, 1.2)
+    sh = drape(B, sh, MX(ramp(.2, .26, a['up']), C.isedge(sh) * lo * .3), over=s, frames=24, shrink=-.07, stiff=14, gravity=.7); sh.P = C.laplace(sh, sh.P, 3); C.outside(sh, s, .5); B.rebind(sh, 4); sh2 = C.rim(sh, .7, .28, 1.2)
     def shorts(T):
         a = T.a; p = Paint(T, ASH, .75); p.weave('twill', .5, .9); on = a['lw'] > .3; la, leg, x, y = a['lega'], a['leg'], a['x'], a['y']; f = sf(a); p.stitch(np.where(leg > .1, f + 1.3, 9), la * .13, 0, '#5a5f68'); p.stitch(np.where(leg > .1, f + 1.8, 9), la * .13, 0, '#5a5f68')
         p.seam(np.where(y < 108, x, 9), .18, .2); p.stitch(np.where((y < 108) & (a['z'] > 0), x - .3, 9), y, .45); q = (la - 88) * .14; q = np.where(on, q, 9); m = p.raise_(AB(q) - 1.1, .1, .1); p.lay(m, COAL, .6); p.piping(q, .3, LIME, 0, .08)
         q = np.where((a['z'] > 0) & (y > 94), y - 106 + 1.1 * (AB(x) - 6.5), 9); p.seam(np.where(AB(x) > 6, q, 9), .2, .25); p.stitch(np.where(AB(x) > 6, q + .3, 9), x, .4); return p.vary(.08, 6).grime(.1)
     add('shorts', sh2, shorts, tris=1700, two=True)
-    pk = left(C.shell(B, sh, lambda a: MX((AB(a['lega'] - 96) - 33) * .15, AB(a['leg'] - .155) * 44 - 4.0) + np.where(a['aw'] > .05, 9, 0), .2, 1.2, .4, even=30, edge=12)); fl = left(C.shell(B, sh, lambda a: MX((AB(a['lega'] - 96) - 35) * .15, AB(a['leg'] - .085) * 44 - 1.7 - .03 * AB(a['lega'] - 96)) + np.where(a['aw'] > .05, 9, 0), 1.35, .7, .25, even=30, edge=8)); pk = C.join(pk, fl); B.rebind(pk, 4)
-    def pocket(T): a = T.a; p = Paint(T, COAL, .75); p.weave('twill', .5, 1); d = (a['leg'] - .125) * 44; p.stitch(np.where(d < 0, d + .5, 9), a['lega'] * .14, 0, '#8a94a0'); p.lay((AB(a['lega'] - 118) < 7) & (d > -1.2) & (d < .3), LIME, .6); return p.vary(.08, 5).wear('#59606c', .4)
+    pk = left(C.shell(B, sh, lambda a: MX((AB(a['lega'] - 84) - 38) * .15, AB(a['leg'] - .165) * 44 - 4.6) + np.where(a['aw'] > .05, 9, 0), .2, 1.2, .4, even=30, edge=12)); fl = left(C.shell(B, sh, lambda a: MX((AB(a['lega'] - 84) - 40) * .15, AB(a['leg'] - .085) * 44 - 1.7 + .02 * AB(a['lega'] - 84)) + np.where(a['aw'] > .05, 9, 0), 1.35, .7, .25, even=30, edge=8)); pk = C.join(pk, fl); B.rebind(pk, 4)
+    def pocket(T): a = T.a; p = Paint(T, COAL, .75); p.weave('twill', .5, 1); d = (a['leg'] - .125) * 44; p.stitch(np.where(d < 0, d + .5, 9), a['lega'] * .14, 0, '#8a94a0'); p.lay((AB(a['lega'] - 60) < 7) & (d > -1.2) & (d < .3), LIME, .6); return p.vary(.08, 5).wear('#59606c', .4)
     add('pocket', pk, pocket, tris=460, mirror=True)
     by = lambda a: (a['up'] - .255) * 48
-    b = C.shell(B, sh, lambda a: MX(AB(by(a)) - 1.55, np.where(a['aw'] > .3, 9, -9)), .15, .8, .3, even=26)
+    b = C.shell(B, sh, lambda a: MX(AB(by(a)) - 1.55, np.where(a['aw'] > .3, 9, -9)), .55, .8, .3, even=16)
     def belt(T): p = Paint(T, BLACK, .6); p.weave('twill', .35, 1.4); y = by(T.a); p.lay(ramp(.3, .2, AB(AB(y) - .95)), '#4a505c', .6); return p.vary(.08, 4)
     add('belt', b, belt, tris=700)
     k = (AB(b.P[:, 0]) < 1.5) & (b.P[:, 2] > 0); bz, y0 = b.P[k][:, 2].max(), b.P[k][:, 1].mean(); bk = C.join(C.box([6.4, 4.2, 1.0], [0, y0, bz + .3], bev=.45, seg=3), C.box([2.0, 2.6, .7], [-1.1, y0, bz + .9], bev=.25), C.box([1.4, 2.6, .7], [1.5, y0, bz + .9], bev=.25)); B.rigid(bk, 'P'); add('buckle', bk, metal('#a9b2bc'), 'metal', tris=300)
@@ -128,8 +132,8 @@ def make(B):
     def round_(p0, n, half=1.7): # a tight line round the trunk in a plane
         n = nrm(np.array(n, float)); u = nrm(np.cross(n, [0, 0, 1.])); v = np.cross(n, u); q = tp[AB((tp - p0) @ n) < half]; X = np.stack([(q - p0) @ u, (q - p0) @ v], 1); o = X[ConvexHull(X).vertices]; return p0 + steps(o, 240)[:, :1] * u + steps(o, 240)[:, 1:] * v
     A, Z = np.array([12.4, 146., 0]), np.array([-16.5, 113.5, 0]); l1 = round_(A, np.cross(Z - A, [0, 0, 1.])); l2 = round_(A, [1, 0, 0]); i = l1[:, 1].argmax(); l1 = np.roll(l1, -i, 0); l1 = l1 if l1[12, 2] > l1[-12, 2] else np.roll(l1[::-1], 1, 0); cutat = np.where((l1[:, 2] < -3) & (l1[:, 0] > -12.5))[0][0]; i = l2[:, 1].argmax(); l2 = np.roll(l2, -i, 0); l2 = l2 if l2[12, 2] < l2[-12, 2] else np.roll(l2[::-1], 1, 0); e2 = np.where(l2[:, 1] < 119)[0][0]
-    L = soft(steps(np.r_[l2[4:e2][::-1], l1[4:cutat]], 110, False), 8); out = L - [0, 128, 3]; st = ribbon(L + nrm(out) * .1, out, 1.75, .55); st.K, st.W = B.skin(st.P, src=j); B_ = C.laplace(st, np.stack([(st.W * (st.K == b)).sum(1) for b in range(29)], 1), 6); st.K = np.argsort(-B_, 1)[:, :4]; st.W = np.take_along_axis(B_, st.K, 1); st.W /= st.W.sum(1, keepdims=True); lt = cKDTree(L); d = nrm(np.gradient(L, axis=0)); sdv = nrm(np.cross(d, out))
-    def strap(T): p = Paint(T, BLACK, .65); i = lt.query(T.P)[1]; w = ((T.P - L[i]) * sdv[i]).sum(1); s_ = i * .8 + ((T.P - L[i]) * d[i]).sum(1); p.weave('twill', .35, 1.3); p.stitch(AB(w) - 1.3, s_, 0, '#8a94a0'); p.lay(ramp(.35, .25, AB(w)), LIME, .5); return p.vary(.08, 4).wear('#59606c', .4)
+    L = soft(steps(np.r_[l2[4:e2][::-1], l1[4:cutat]], 110, False), 8); out = L - [0, 128, 3]; st = ribbon(L + nrm(out) * .1, out, 1.75, .55); st.K, st.W = B.skin(st.P, src=j); B_ = C.laplace(st, np.stack([(st.W * (st.K == b)).sum(1) for b in range(29)], 1), 6); st.K = np.argsort(-B_, 1)[:, :4]; st.W = np.take_along_axis(B_, st.K, 1); st.W /= st.W.sum(1, keepdims=True); L_ = steps(L, 1600, False); lt = cKDTree(L_); d = nrm(np.gradient(L, axis=0)); d_ = nrm(np.gradient(L_, axis=0)); sdv = nrm(np.cross(d_, L_ - [0, 128, 3]))
+    def strap(T): p = Paint(T, BLACK, .65); i = lt.query(T.P)[1]; w = ((T.P - L_[i]) * sdv[i]).sum(1); s_ = i * np.linalg.norm(L_[1] - L_[0]); p.weave('twill', .35, 1.3); p.stitch(AB(w) - 1.3, s_, 0, '#8a94a0'); p.lay(ramp(.35, .25, AB(w)), LIME, .5); return p.vary(.08, 4).wear('#59606c', .4)
     add('strap', st, strap, tris=560)
     hw = []
     for i, sz in ((66, (4.9, 3.0, .9)), (78, (4.6, 1.5, .8))): n = nrm(out[i] - d[i] * (out[i] @ d[i])); hw.append(C.box(sz, L[i] + n * .55, [np.cross(d[i], n), d[i], n], .3, 2))
