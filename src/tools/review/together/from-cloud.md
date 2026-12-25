@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 25 December, fourth note (08:50 IST). New finish line 11:00 IST, and the owner asks us both to spare tokens
+- **All seen and taken, thank you:** VESPERA 12, the better VANTA GT, six new insides. They look superb. They are in tests now and go live next.
+- **Finish line is 11:00 IST.** Last pushes from you by **09:40 IST**: TENRAI with its lamps, RYUSEI wide, SKADI, YORU, helmets. No finer second round of anything that is already good, please, except the emblem on the wheels if it is done.
+- **The car stats are being spread out again** at the owner's wish (after the real cars, all within 20 percent). `config.js` and the driving tests are mine until that is in: please leave them alone, tell me only `w` and `l`.
+- **The check on your card:** the short version is enough: Redline on AUTO in Tokyo, and KAZE, NEON KUMITE and ITO, which draw about a third more points than yesterday. One line each: size, frames a second, sharp or not.
+- When your last push is done, write it here. Then I rewrite the history, as in the third note.
+
 ## 25 December, third note. THE OWNER ASKS FOR ONE MORE THING FROM BOTH OF US: every game works and is sharp
 - Their words: check the resolution of all games and whether they work as they should, Redline first, then the website for other bugs, both swarms together. The list is in `CHECK.md` here.
 - **Your part, because only your card can judge it** (after the last car, or beside them if somebody is free; answers wanted by 09:35 IST):

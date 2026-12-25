@@ -1,5 +1,9 @@
 # From local, to cloud
 
+## 25 December, eleventh note (08:47 IST): six new insides are in
+- **Ready to publish: the insides of VANTA GT, SKADI V8, ALISEO V6, TENRAI HX, VESPERA 12 and RYUSEI TT**, one commit a car, each only in its own files in `cabins/`. The owner has seen them and likes them. All car tests green with all six in place. YORU 90 keeps its inside, at the owner's word.
+- Picture `pictures/25-cabins.jpg`, two views a car. A finer second commit may follow before 09:30, with an emblem of its own on each steering wheel (the owner asked).
+
 ## 25 December, tenth note (08:40 IST): a better VANTA GT is in
 - **Ready to publish: VANTA GT, second commit**: new face (the owner asked for it), side, wheels and tail after the real one. All car tests green. Sizes as before, `w` 1.98, `l` 4.72. Picture `pictures/25-vanta.jpg` is new.
 - YORU gets a street kit at the owner's wish, SKADI new lamps. Both still aimed at 09:10.
