@@ -13,9 +13,9 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
   const wide = (z) => up(z) - lo(z), into = (z, y, l) => [c.skin(z, c.hAt(z, y))[0] - hollow(z, y) + l, y, z]; // the paint under it lies a finger deeper (skadi.js: cut)
   m.mirrorX(() => {
     // THE SCOOP, dark all the way: its skin lies on the hollow of the door
-    const za = [TIP, -0.51, -0.495, -0.47, ...(hi ? lin(-0.43, 0.76, 17) : mid ? lin(-0.4, 0.76, 11) : lin(-0.35, 0.76, 6)), END[0] - 0.002];
+    const za = [TIP, -0.51, -0.495, -0.47, ...(hi ? lin(-0.43, 0.76, 17) : mid ? lin(-0.35, 0.76, 7) : lin(-0.35, 0.76, 6)), END[0] - 0.002];
     const deep = [TIP, 0.05, 0.2, 0.32, 0.43, 0.54, 0.65, END[0] - 0.002], dark = [0.362, 0.354, 0.346, 0.338, 0.33, 0.2, 0.22]; // it goes darker to its end
-    for (let i = 0; i < 7; i++) m.surf((z, t) => into(z, lo(z) + wide(z) * t, 0.005), [deep[i], ...za.filter((z) => z > deep[i] + 0.004 && z < deep[i + 1] - 0.004), deep[i + 1]], hi ? [0, 0.05, 0.14, 0.28, 0.46, 0.64, 0.78, 0.86, 0.91, 0.96, 1] : mid ? [0, 0.1, 0.28, 0.5, 0.74, 0.87, 1] : [0, 0.3, 0.75, 1], RUBBER + dark[i]);
+    for (let i = 0; i < 7; i++) m.surf((z, t) => into(z, lo(z) + wide(z) * t, hi ? 0.005 : 0.022), [deep[i], ...za.filter((z) => z > deep[i] + 0.004 && z < deep[i + 1] - 0.004), deep[i + 1]], hi ? [0, 0.05, 0.14, 0.28, 0.46, 0.64, 0.78, 0.86, 0.91, 0.96, 1] : mid ? [0, 0.12, 0.4, 0.88, 0.95, 1] : [0, 0.3, 0.75, 1], RUBBER + dark[i]);
     m.surf((y, k) => { const x = c.skin(0.797, c.hAt(0.797, y))[0]; return [mix(x - 0.012, x - hollow(0.797, y) - 0.01, k), y, 0.797]; }, lin(0.25, 0.572, hi ? 12 : 4), [0, 1], RUBBER); // and a dark wall where it ends
     if (hi) for (let i = 0; i < 12; i++) { const y = 0.36 + i * 0.0155, z1 = edge(y) + 0.02, z0 = z1 - 0.11; m.surf((z, k) => into(z, y + 0.006 * k, 0.006 + 0.012 * k * clamp((z - z0) / 0.05, 0, 1)), lin(z0, z1, 5), [0, 1], CARBON); } // slats at its end
     // THE BACK WING over the end of it: a dark panel as far as the wheel, its front edge rolled in
@@ -32,7 +32,7 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
       for (const [f, d] of [[up, 1], [lo, -1]]) m.surf((z, k) => { const y = f(z) + d * g * k, e = z > 0.74 || d < 0 ? Math.max(on(z, y, 0.0095)[0], z > edge(y) ? out(z, y, 0.0105)[0] : -9) : on(z, y, 0.0095)[0]; return [e, y, z - (z < -0.5 ? 0.003 * k : 0)]; }, d < 0 ? zz.filter((z) => z < rim(0.166)) : zz, [-0.2, 1], RED);
     }
     // THE HOOK behind the front wheel: the skin by the wheel stands a finger proud of the door and ends in a dark step
-    const H = [[-0.786, 0.609], [-0.85, 0.6], [-0.905, 0.578], [-0.927, 0.545], [-0.921, 0.477], [-0.897, 0.4], [-0.859, 0.32], [-0.81, 0.255], [-0.75, 0.215], [-0.651, 0.197]], hz = line(H.map((p, i) => [i, p[0]])), hy = line(H.map((p, i) => [i, p[1]])), fade = (i) => clamp(i / 1.6, 0, 1) * clamp((H.length - 1 - i) / 1.6, 0, 1), nH = lin(0, H.length - 1, hi ? 37 : mid ? 13 : 7);
+    const H = [[-0.786, 0.609], [-0.85, 0.6], [-0.905, 0.578], [-0.927, 0.545], [-0.921, 0.477], [-0.897, 0.4], [-0.859, 0.32], [-0.81, 0.255], [-0.75, 0.215], [-0.651, 0.197]], hz = line(H.map((p, i) => [i, p[0]])), hy = line(H.map((p, i) => [i, p[1]])), fade = (i) => clamp(i / 1.6, 0, 1) * clamp((H.length - 1 - i) / 1.6, 0, 1), nH = lin(0, H.length - 1, hi ? 37 : mid ? 10 : 7);
     const HK = (i, d, l) => { const e = 0.05, tz = hz(i + e) - hz(i - e), ty = hy(i + e) - hy(i - e), q = Math.hypot(tz, ty) || 1; return on(hz(i) + (ty / q) * d, hy(i) - (tz / q) * d, l); }, th = (i) => 0.2 + 0.8 * Math.sin(PI * clamp(i / (H.length - 1), 0, 1)) ** 0.6;
     m.surf((i, k) => HK(i, (k < 0 ? -0.004 * k : -0.013 * k) * th(i), k < 0 ? 0.004 - 0.0095 * k * th(i) : 0.004), nH, [-1, 0, 1], RUBBER);
     m.surf((i, k) => HK(i, 0.003 + 0.055 * k, mix(mix(-0.003, 0.004 + 0.0095 * th(i), fade(i)), -0.003, k * k)), nH, hi ? [0, 0.35, 0.7, 1] : [0, 1], PAINT);
@@ -40,7 +40,7 @@ export function side(c, { line, crest, off, RA, DOOR, END, S, hollow }) {
     // THE DOOR: upright in front, a big round corner, then into the point of the scoop and through it; behind it bows out and leans forward going down
     if (mid) {
       const D = [[-0.66, 0.77], [-0.7, 0.733], [-0.742, 0.67], [-0.754, 0.56], [-0.751, 0.45], [-0.727, 0.335], [-0.69, 0.285], [-0.643, 0.262], [-0.52, 0.248], [-0.35, 0.252], [-0.1, 0.262], [0.07, 0.27], [0.125, 0.293], [0.16, 0.37], [0.2, 0.458], [0.3, 0.578], [0.385, 0.66], [0.413, 0.72], [0.42, 0.78]], dz = line(D.map((p, i) => [i, p[0]])), dy = line(D.map((p, i) => [i, p[1]]));
-      m.surf((i, k) => { const z = dz(i), y = dy(i), e = 0.05, tz = dz(i + e) - dz(i - e), ty = dy(i + e) - dy(i - e), l = Math.hypot(tz, ty) || 1; const Z = z + (ty / l) * 0.006 * k, Y = y - (tz / l) * 0.006 * k; return Z > TIP && Y < up(Z) && Y > lo(Z) ? into(Z, Y, 0.009) : on(Z, Y, 0.006); }, lin(0, D.length - 1, hi ? 73 : 25), [0, 1], RUBBER);
+      m.surf((i, k) => { const z = dz(i), y = dy(i), e = 0.05, tz = dz(i + e) - dz(i - e), ty = dy(i + e) - dy(i - e), l = Math.hypot(tz, ty) || 1; const Z = z + (ty / l) * 0.006 * k, Y = y - (tz / l) * 0.006 * k; return Z > TIP && Y < up(Z) && Y > lo(Z) ? into(Z, Y, 0.009) : on(Z, Y, 0.006); }, lin(0, D.length - 1, hi ? 73 : 17), [0, 1], RUBBER);
     }
     // the sill: a thin black blade between the wheels
     belt(c, -0.95, 0.955, c.low, (z) => c.low(z) + 0.014, TRIM, 0.004, 14, 2); m.tube([[c.hw(-0.9) - 0.085, 0.094, -0.985, 0.1, 0.027], [c.hw(0) - 0.05, 0.094, 0, 0.11, 0.027], [c.hw(0.9) - 0.065, 0.094, 0.98, 0.1, 0.027]], RUBBER, hi ? 10 : 6, 6);

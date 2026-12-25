@@ -50,7 +50,7 @@ export function front(c, over) {
     const f = way([...per, per[0]]), mx = P.reduce((s, p) => s + p[0], 0) / P.length, my = P.reduce((s, p) => s + p[1], 0) / P.length, n = hi ? 49 : mid ? 16 : 11;
     m.surf((k, t) => { const p = f(t); return F(mix(mx, p[0], k), mix(my, p[1], k), L); }, hi ? [0, 0.35, 0.7, 1] : [0, 0.5, 1], lin(0, 1, n), RUBBER);
     if (hi) for (const y of slats) { let a = 9, b = -9; for (const p of per) if (Math.abs(p[1] - y) < 0.02) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); } if (b - a > 0.05) m.surf((s, w) => F(mix(a + 0.012, b - 0.012, s), y + 0.002 * w, L + 0.002), lin(0, 1, 10), [-1, 1], TRIM); }
-    if (mid) { const W = [0.003, 0, -0.004, -0.013], D = [0, 0.002, 0.002, -0.003]; m.surf((t, k) => { const i = clamp(Math.floor(k), 0, 2), g = k - i, e = 0.004, p = f(t), a = f((t + 1 - e) % 1), b = f((t + e) % 1), x = b[0] - a[0], y = b[1] - a[1], s = Math.hypot(x, y) || 1, w = mix(W[i], W[i + 1], g); return F(p[0] - (y / s) * w, p[1] + (x / s) * w, L + mix(D[i], D[i + 1], g)); }, lin(0, 1, n), [0, 1, 2, 3], PAINT); }
+    if (mid) { const W = [0.003, 0, -0.004, -0.013], D = [0, 0.002, 0.002, -0.003]; m.surf((t, k) => { const i = clamp(Math.floor(k), 0, 2), g = k - i, e = 0.004, p = f(t), a = f((t + 1 - e) % 1), b = f((t + e) % 1), x = b[0] - a[0], y = b[1] - a[1], s = Math.hypot(x, y) || 1, w = mix(W[i], W[i + 1], g); return F(p[0] - (y / s) * w, p[1] + (x / s) * w, L + mix(D[i], D[i + 1], g)); }, lin(0, 1, n), hi ? [0, 1, 2, 3] : [0, 1, 3], PAINT); }
   };
 
   // THE SPLITTER, one bare blade from corner to corner, standing a hand in front of the face
@@ -58,7 +58,7 @@ export function front(c, over) {
   const brow = (x, y) => { const v = (y - lo) / hh, e = Sd(Z0, clamp(v, 0, 1))[0]; let a = 0.6, b = 1; const X = clamp(x / e, -1, 1); for (let i = 0; i < 10; i++) { const k = (a + b) / 2; if (nose(X, k)[1] < y) a = k; else b = k; } return nose(X, (a + b) / 2); };
   const seam = [[0.487, 0.452], [0.44, 0.449], [0.385, 0.443], [0.3, 0.433], [0.22, 0.434], [0.16, 0.445], [0.09, 0.45], [0, 0.451]];
   if (mid) band((x, y, l) => { const p = brow(x, y); return [p[0], p[1] + l * 0.6, p[2] - l]; }, soft([...seam, ...seam.slice(0, -1).reverse().map(([x, y]) => [-x, y])]), hi ? 81 : 17, -0.0022, 0.0022, RUBBER, hi ? 0.0055 : 0.01);
-  if (mid) m.surf((x, k) => { const u = Math.abs(x), p = k < 1 ? nose(u, mix(0.9, 1, k)) : deck(mix(Z0, Z0 + 0.035, k - 1), u), l = 0.003 * (1 - Math.abs(k - 1)); return [x < 0 ? -p[0] : p[0], p[1] + l, p[2] - l]; }, lin(-0.99, 0.99, hi ? 45 : 11), [0, 0.5, 1, 1.5, 2], PAINT); // and over that the face rolls into the bonnet
+  if (mid) m.surf((x, k) => { const u = Math.abs(x), p = k < 1 ? nose(u, mix(0.9, 1, k)) : deck(mix(Z0, Z0 + 0.035, k - 1), u), l = 0.003 * (1 - Math.abs(k - 1)); return [x < 0 ? -p[0] : p[0], p[1] + l, p[2] - l]; }, lin(-0.99, 0.99, hi ? 45 : 11), hi ? [0, 0.5, 1, 1.5, 2] : [0, 1, 2], PAINT); // and over that the face rolls into the bonnet
   // the slot across the bonnet, its front lip a little raised, and the dark foot of the wiper at the screen
   const across = (z0, z1, w, bow, slot, l = L) => m.surf((x, t) => { const z = mix(z0, z1, t) + bow * (1 - x * x) * t, X = Math.abs(x) * w, q = over(c, z, X); return [x < 0 ? -q[0] : q[0], q[1] + (typeof l === 'function' ? l(t, x) : l), q[2]]; }, lin(-1, 1, hi ? 13 : 5), lin(0, 1, hi ? 5 : 3), slot);
   across(-1.664, -1.602, 0.116, 0.016, RUBBER); if (mid) across(-1.435, -1.36, 0.112, 0, TRIM, hi ? 0.005 : 0.012);

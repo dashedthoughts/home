@@ -1,8 +1,8 @@
 // SKADI V8, the northern one. A drop of dark glass set far forward: one visor from door to door, nearly a half circle seen from above, under a painted roof whose front edge is a
 // round U. Behind the doors the body closes over it and falls in a single line to a tail cut off clean. High round wing tops with a valley either side of a short bonnet, wide hips over
 // larger back wheels, and one long scoop low in the flank that begins as a point in the door and ends under the front edge of the back wing.
-// Here: every curve of the body, the roof and the glass, the scoop, the mirrors, the blade over the tail. The face is in skadi-front.js.
-import { ss, mix, clamp, cut, belt } from './tools.js';
+// Here: every curve of the body, the roof and the glass, the scoop. The face is in skadi-front.js, the flank, mirrors and wheel in skadi-side.js, the tail, the blade and the black spine in skadi-rear.js.
+import { ss, mix, clamp } from './tools.js';
 import { side } from './skadi-side.js';
 import { front, gill } from './skadi-front.js';
 import { rear, engine, hips, E as BACKEND } from './skadi-rear.js';
@@ -33,7 +33,7 @@ export const skadi = {
   hw: [[-2.01, 0.77], [-1.96, 0.828], [-1.88, 0.878], [-1.78, 0.924], [-1.583, 0.965], [-1.38, 0.973], [-1.1, 0.96], [-0.8, 0.943], [-0.32, 0.926], [0.1, 0.94], [0.55, 0.964], [0.95, 0.988], [1.2, 0.997], [1.36, 0.998], [1.52, 0.98], [1.68, 0.962], [1.82, 0.94], [1.92, 0.912], [1.98, 0.878], [2.01, 0.84]],
   ys: TOP.map(([z, y]) => [z, y - EDGE]), yc: TOP.map(([z, y]) => [z, y - EDGE]), dip: (z, a) => crest(z) - EDGE + 0.018 * (1 - a * a) - topY(z, a),
   prof: [[0, 0.06], [0.1, 0.024], [0.3, 0.005], [0.5, 0], [0.7, 0.002], [0.8, 0.013], [0.88, 0.036], [0.94, 0.072], [1, 0.135]], scallop: 0, bulge: 0.15, bulgeR: 0, end: BACKEND, peak: 0.36,
-  zs: [-1.99, -1.95, -1.925, -1.9, -1.875, -1.85, -1.82, -1.79, -1.75, -1.72, -1.7, -1.64, -1.6, -1.55, -0.6, -0.5, -0.4, 0.4, 0.5, 0.6, 0.7, 0.76, END[0], 0.81, END[1], 0.83, 1.9, 1.94, 1.965, 1.985, 2.0],
+  zs: [-1.99, -1.95, -1.92, -1.89, -1.86, -1.81, -1.76, -1.71, -1.62, -1.55, -0.5, -0.4, 0.4, 0.5, 0.6, 0.7, 0.76, END[0], 0.81, END[1]],
   cut: (z, H, y) => { if (z < -1.69) return gill(z, y); const r = rows(z); return (hollow(z, y) + 0.022 * ss(-0.49, -0.42, z) * ss(r[0] + 0.012, r[0] + 0.05, y) * (1 - ss(r[3] - 0.028, r[3] - 0.006, y))) * (1 - ss(END[0], END[1], z)); }, rows,
   roof: [[-1.41, 0.735], [-1.3, 0.782], [-1.1, 0.848], [-0.9, 0.935], [-0.66, 1.026], [-0.45, 1.079], [-0.2, 1.105], [-0.03, 1.108], [0.1, 1.105], [0.36, 1.076], [0.645, 1.014], [0.92, 0.938], [1.19, 0.86], [1.4, 0.822], [1.6, 0.784], [1.88, 0.72]],
   cab: [[-1.41, 0.08], [-1.385, 0.21], [-1.33, 0.34], [-1.24, 0.48], [-1.08, 0.62], [-0.84, 0.73], [-0.606, 0.768], [-0.36, 0.768], [-0.035, 0.74], [0.3, 0.688], [0.6, 0.635], [1, 0.55], [1.4, 0.46], [1.65, 0.42], [1.88, 0.38]], cz: [-1.41, 0.52], tumble: 0.5, square: 0.5, crown: 0.42,
@@ -41,14 +41,13 @@ export const skadi = {
   visor: true, even: true, style: 'marque', wheel: 'fork', opts: { caliper: '#1d1e21', rim: '#d9dadb' }, sz: -0.12, seatUp: -0.045, mirrors: true, poke: [0.01, 0.0195],
   seat: { eye: [0.36, 0.95, 0.3], tip: 0.11, base: [0.69, -1.11], head: [1.066, -0.2], wb: 0.75, wt: 0.57, wheel: [0.36, 0.655, -0.14], tilt: 0.42, rim: 0.18, dy: -0.025, style: 'gt', cut: -1.0, roof: 1, sq: 0.4, hood: 0.97 },
   faces(c) {
-    const { m, tail, Sd, hi, mid, lin, lamps, Z1, S } = c, { PAINT, TRIM, RUBBER, METAL, TAIL, LENS } = c;
-    const tv = (y) => (y - c.low(Z1)) / (c.ys(Z1) - c.low(Z1));
+    const { m, hi, mid, lin, S } = c, { PAINT, TRIM } = c;
     // the dome: the same section as the glass, but it runs on to the tail (BACK), where the glass stops behind the door
     const cab = c.curve(S.cab), BACK = 1.88, canopy = (z, a) => { z = clamp(z, S.cz[0], BACK); const b = c.ys(z) - 0.05 - 0.05 * ss(1.35, 1.75, z), C = Math.cos(a), yn = Math.max(0, Math.sin(a)) ** S.crown; return [C * (1 + S.square - S.square * C * C) * cab(z) * (1 - S.tumble * yn * yn), b + (c.roof(z) - b) * yn, z]; };
     // THE GLASSHOUSE: roof and engine cover are one painted skin laid round the glass
     const off = (z, a, l) => { const p = canopy(z, a), n = Math.max(0, Math.sin(a)); return [p[0] * (1 + l * 0.8), p[1] + l * n, p[2]]; }, ra = lin(RA, PI - RA, hi ? 25 : mid ? 11 : 5);
-    m.surf((t, a) => off(mix(brow(a), 0.366, t), a, 0.009), lin(0, 1, hi ? 16 : mid ? 7 : 4), ra, PAINT);
-    m.surf((t, a) => off(mix(DOOR(Math.min(a, PI - a)), BACK, t), a, 0.009), hi ? [...lin(0, 0.4, 9), ...lin(0.45, 1, 12)] : lin(0, 1, mid ? 9 : 5), hi ? [...lin(0, RA, 9), ...lin(RA, PI - RA, 23).slice(1, -1), ...lin(PI - RA, PI, 9)] : lin(0, PI, mid ? 19 : 11), PAINT);
+    m.surf((t, a) => off(mix(brow(a), 0.366, t), a, 0.009), lin(0, 1, hi ? 16 : mid ? 6 : 4), ra, PAINT);
+    m.surf((t, a) => off(mix(DOOR(Math.min(a, PI - a)), BACK, t), a, 0.009), hi ? [...lin(0, 0.4, 9), ...lin(0.45, 1, 12)] : lin(0, 1, mid ? 7 : 5), hi ? [...lin(0, RA, 9), ...lin(RA, PI - RA, 23).slice(1, -1), ...lin(PI - RA, PI, 9)] : lin(0, PI, mid ? 19 : 11), PAINT);
     m.surf((a, k) => off(brow(a) - 0.03 * (1 - k), a, 0.004 + 0.005 * k), ra, [0, 1], TRIM); // the black line round the front of the roof
     if (mid) m.surf((a, k) => off(0.362 + 0.007 * k, a, 0.0105), ra, [0, 1], TRIM); // where the roof panel ends
     side(c, { line, crest, off, RA, DOOR, END, S, hollow }); // the flank, the paint and the lines round the door glass, the mirrors: skadi-side.js
