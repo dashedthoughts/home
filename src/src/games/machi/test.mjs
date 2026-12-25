@@ -449,5 +449,12 @@ console.log('\n8. The evening: strings, light, views and the scene after a favou
     const own = open(low(false, 20), []); ok(count(own.world, LOW, all) === 20 && count(own.world, NEW, all) === 0, 'unless the player has taken them down: then the street is left as it is'); }
 }
 
+// how sharp: a hitch takes points away, and quick pictures bring them back. A card that is really too slow keeps the fewer
+{ const { Game } = await import('./game.js'); const make = (rich) => { const g = Object.assign(Object.create(Game.prototype), { settings: { quality: 'auto' }, rich, touch: !rich, ui: {}, ft: 16, slowT: 0, emit() {}, _initPetals() {} });
+    g.renderer = { size: [1707, 932], qualityName: rich ? 'balanced' : 'low', resize() {}, setQuality(q) { this.qualityName = q; } }; g._rich(); return g; };
+  const run = (g, sec, ms) => { for (let t = 0; t < sec; t += ms / 1000) g._govern(ms / 1000); return g.renderer.pixelScale; };
+  for (const rich of [true, false]) { const g = make(rich), full = g.renderer.pixelScale, less = run(g, 4, 60), again = run(g, 12, 16.7); ok(less < full && again === full, `${rich ? 'a strong card' : 'a phone'}: ${full} times the points, ${less.toFixed(2)} after a hitch, ${again} again`); }
+  const g = make(true); let n = 0, was = g.renderer.pixelScale; for (let k = 0; k < 40; k++) { const s = run(g, 10, g.renderer.pixelScale > 2 ? 25 : 16.7); if (s !== was) n++; was = s; } ok(g.renderer.pixelScale < 2 && g.back === 2, 'a card that cannot hold it is asked twice more and then let alone'); }
+
 console.log(`\n${fails ? 'SOME CHECKS FAILED' : 'ALL MACHI CHECKS PASSED'}: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
