@@ -1,25 +1,11 @@
-// YORU 90, the wide kit seen from behind: hips that swell out of the body, a deep bumper with a vent in each corner, a black diffuser with four fins, one big pipe on the left, a wide wing on two plates.
+// YORU 90, the wide kit seen from behind: a deep bumper with a vent in each corner, a black diffuser with four fins, one big pipe on the left, a wide wing on two plates.
 import { ss, mix } from './tools.js';
 import { round, wall, push } from './cage.js';
 
-const { PI, sin, cos, sqrt, max, min, hypot } = Math, TAU = PI * 2, XY = [0, 1], ZR = 1.215, WY = 0.322, BACK = (x, y, z) => z > 1.9;
-/** how far the hip stands out over the plain body: fullest over the wheel, gone about 0.35 further on */
-export const hip = (x, y, z) => 0.07 * (1 - ss(0.39, 0.8, hypot((z - ZR) * (z > ZR ? 0.98 : 1.06), (y - WY) * (y > WY ? 1 : 0.55)))) * (1 - ss(0.6, 1.0, y)) * ss(0.4, 0.6, x);
-let own = 1; // 0 when the skin that comes in is wide already (the sides of the kit push both wings out themselves)
+const { PI, sin, cos, sqrt, max, min, hypot } = Math, TAU = PI * 2, XY = [0, 1], BACK = (x, y, z) => z > 1.9;
 const low = (z) => (z < 1.76 ? 0.055 * ss(1.5, 1.76, z) : mix(0.055, 0.112, min(1, (z - 1.76) / 0.3))); // how much deeper the bumper hangs than the plain one
-const to = (p) => { const [x, y, z] = p, k = ss(1.72, 2.02, z), t = 1 - ss(0.3, 0.54, y); return [x + own * hip(x, y, z) + 0.012 * k * t * ss(0.4, 0.62, x), y - low(z) * t, z + 0.03 * k * t]; };
+const to = (p) => { const [x, y, z] = p, k = ss(1.72, 2.02, z), t = 1 - ss(0.3, 0.54, y); return [x + 0.012 * k * t * ss(0.4, 0.62, x), y - low(z) * t, z + 0.03 * k * t]; };
 
-/** more points where the hips are to swell: every long edge there is halved, on both its sides alike */
-export function ready(sk, hi, mid) {
-  own = (sk.at(0, 1, 0.72, ZR)?.[0] ?? 0) > 0.94 ? 0 : 1; if (!own) return;
-  const near = (p) => p[0] > 0.45 && p[1] < 1.02 && p[2] > 0.5 && p[2] < 2.1;
-  for (const L of hi ? [0.16, 0.09, 0.06] : mid ? [0.16, 0.11] : []) {
-    const M = new Map(), id = new Map(), at = new Map(), n = (p) => { let k = id.get(p); if (k == null) { const s = `${Math.round(p[0] * 1e5)},${Math.round(p[1] * 1e5)},${Math.round(p[2] * 1e5)}`; k = at.get(s); if (k == null) at.set(s, (k = at.size)); id.set(p, k); } return k; };
-    const half = (p, q) => { if ((!near(p) && !near(q)) || hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < L) return null; const a = n(p), b = n(q), k = a < b ? a * 1e6 + b : b * 1e6 + a; let m = M.get(k); if (!m) { m = p.map((v, i) => (v + q[i]) / 2); let g = 0, h = 0; for (let i = 0; i < 3; i++) { g += (m[i] - p[i]) * p[3 + i]; h += (m[i] - q[i]) * q[3 + i]; } for (let i = 0; i < 3; i++) m[i] -= p[2] > 1.6 || q[2] > 1.6 ? 0 : (g * p[3 + i] + h * q[3 + i]) * 0.25; const l = hypot(m[3], m[4], m[5]) || 1; for (let i = 3; i < 6; i++) m[i] /= l; M.set(k, m); } return m; };
-    const o = []; for (const t of sk.t) { let [p, q, r, s] = t, a = half(p, q), b = half(q, r), d = half(r, p); const k = !!a + !!b + !!d; if (!k) { o.push(t); continue; } if (k === 3) { o.push([p, a, d, s], [a, q, b, s], [d, b, r, s], [a, b, d, s]); continue; }
-      while (!(a && (k === 1 || b))) [p, q, r, a, b, d] = [q, r, p, b, d, a]; if (k === 1) o.push([p, a, r, s], [a, q, r, s]); else o.push([a, q, b, s], [p, a, b, s], [p, b, r, s]); } sk.t = o;
-  }
-}
 /** where a point of one triangle lies in the middle of its neighbour's edge (a saw cut that ended there), the neighbour gets that point too: else the skin gapes when it is bent */
 function sewn(T) {
   const near = (p) => p[2] > 1.42 && p[2] < 1.86 && p[0] > 0.45 && p[1] < 0.98, S = 0.05, G = new Map(), seen = new Set(), key = (y, z) => Math.floor(y / S) * 1000 + Math.floor(z / S);
@@ -29,7 +15,7 @@ function sewn(T) {
   while (todo.length) { const [a, b, d, s, n] = todo.pop(), k = n + 1; let p = null; if (n < 5) { if ((p = on(a, b, d))) todo.push([a, p, d, s, k], [p, b, d, s, k]); else if ((p = on(b, d, a))) todo.push([a, b, p, s, k], [a, p, d, s, k]); else if ((p = on(d, a, b))) todo.push([a, b, p, s, k], [p, b, d, s, k]); } if (!p) o.push([a, b, d, s]); }
   return o;
 }
-/** last of all: everything that lies on the skin moves out with it, and its light turns along */
+/** last of all: everything that lies on the skin moves with it, and its light turns along */
 export function swell(sk, half, hi) {
   if (hi) sk.t = sewn(sk.t); const lists = [sk.t, half], seen = new Set(), e = 0.004; for (const T of lists) for (const t of T) for (let i = 0; i < 3; i++) { const p = t[i]; if (seen.has(p)) continue; seen.add(p); if (p[2] < 0.4 || p[1] > 1) continue; const o = to(p); if (o[0] === p[0] && o[1] === p[1] && o[2] === p[2]) continue;
     const J = [0, 1, 2].map((a) => { const u = p.slice(0, 3), v = p.slice(0, 3); u[a] += e; v[a] -= e; const U = to(u), V = to(v); return U.map((x, j) => (x - V[j]) / (2 * e)); }), [A, B, C] = J, X = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], n = [p[3], p[4], p[5]], bc = X(B, C), ca = X(C, A), ab = X(A, B), N = [0, 1, 2].map((j) => bc[j] * n[0] + ca[j] * n[1] + ab[j] * n[2]), l = hypot(...N) || 1;

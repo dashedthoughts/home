@@ -7,7 +7,7 @@ import { side, arch, form, DOOR } from './yoru-side.js';
 import { rear } from './yoru-rear.js';
 import { swell } from './yoru-kit-front.js';
 import { widen } from './yoru-kit-side.js';
-import { ready, swell as drop } from './yoru-kit-rear.js';
+import { swell as drop } from './yoru-kit-rear.js';
 export { deep as dish } from './yoru-kit-side.js';
 
 const { PI, sin, cos, abs, min, max, hypot } = Math, TAU = PI * 2;
@@ -83,7 +83,7 @@ function* body(c) {
   const window_ = (pts, ax, may, d = 0.016) => { const o = round(pts, hi ? 4 : 2); if (hi) { const e = shrink(o, -0.006), E = []; e.forEach((p, i) => { const b = e[(i + 1) % e.length], k = Math.ceil(hypot(b[0] - p[0], b[1] - p[1]) / 0.05); for (let j = 0; j < k; j++) E.push([mix(p[0], b[0], j / k), mix(p[1], b[1], j / k)]); }); E.push(E[0], E[1]); const F = E.filter((p) => ax === ZY || p[0] > -0.03); line(ax === ZY ? F.map(([z, y]) => [y, z]) : F, ax === ZY ? 0 : 1, 1, 0.0085, RUBBER); } const { out, rim } = sk.cut(o, ax, may), sink = (k) => (p) => [p[0] - p[3] * k, p[1] - p[4] * k, p[2] - p[5] * k]; pane.push(...move(out, sink(0.006), LENS)); if (hi) half.push(...wall(rim, sink(d), TRIM)); };
   window_(DOORGLASS, ZY, (x, y) => x > 0.42 && y > 0.86); window_(SCREEN, XZ, (x, y, z) => y > 0.9 && z < 0.1); window_(HATCH, XZ, (x, y, z) => y > 0.9 && z > 0.5); if (hi) line([...shrink(round(HATCH, 5), 0.019)].filter((p) => p[0] > -0.03), 1, 1, 0.017, TRIM); yield; // black edge of the hatch's glass
   // ---- the wheels' openings
-  ready(sk, hi, mid); for (const i of [0, 1]) arch({ sk, half, ...c }, i, i ? 0.5 : 0.45); yield;
+  for (const i of [0, 1]) arch({ sk, half, ...c }, i, i ? 0.5 : 0.45); yield;
   rear(c, { sk, half, pane, at, line, seal, turn, move, tailZ }); // ---- the back: lamps, bumper, pipe, wing
   front(c, { sk, half, pane, at, line, seal, turn, noseZ, move }); // ---- the front: mouth, scoops, lamps, lip
   side({ sk, half, at, ...c }); // ---- the hollow behind the door, the black under the sill
