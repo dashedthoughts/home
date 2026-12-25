@@ -1,8 +1,8 @@
 // Files that run on a thread of their own. Each is bundled by itself into the assets folder, beside the chunks, and its name is given to the
-// game as a constant, so that new URL(name, import.meta.url) finds it wherever the site lives (/, /home/, a preview folder).
+// game or page as a constant, so that new URL(name, import.meta.url) finds it wherever the site lives (/, /home/, a preview folder).
 import { build } from 'esbuild';
 import { basename, join } from 'node:path';
-const LIST = { __KAZE_MIX__: ['kaze-mix', 'src/games/kaze/mix.worker.js'] };
+const LIST = { __KAZE_MIX__: ['kaze-mix', 'src/games/kaze/mix.worker.js'], __CHHAT_STILL__: ['chhat-still', 'src/pieces/chhat/still.worker.js'] };
 export async function workers(here, OUT) {
   const define = {};
   for (const [k, [name, src]] of Object.entries(LIST)) {
