@@ -287,25 +287,27 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden, told }) {
   const box = useRef({ W: 0, H: 0 }); // the edges of the glass, read again when it changes
   useEffect(() => {
     register((d) => {
+      const glass = (r.mark.current || r.cut.current)?.parentElement, W = glass ? glass.clientWidth : 0, H = glass ? glass.clientHeight : 0; // asked before anything is written, so the page is not laid out twice a picture
+      const flag = (e, k, v) => { if (e.dataset[k] !== v) e.dataset[k] = v; };
       const set = (e, t) => { if (e.current && e.current.textContent !== t) e.current.textContent = t; };
       if (d.t != null) set(r.time, fmt(d.t));
       if (d.rings) set(r.ring, `${d.ring}/${d.rings}`);
       if (r.speed.current) r.speed.current.style.setProperty('--f', String(Math.min(1, d.speed / 54)));
       if (r.dash.current) { const k = r.dash.current.children; for (let i = 0; i < k.length; i++) k[i].style.setProperty('--f', String(Math.max(0, Math.min(1, d.dash - i)))); }
-      if (r.chain.current) { set(r.chain, d.chain >= 3 ? `${d.chain}` : ''); r.chain.current.parentElement.dataset.on = d.chain >= 3 ? '1' : '0'; }
+      if (r.chain.current) { set(r.chain, d.chain >= 3 ? `${d.chain}` : ''); flag(r.chain.current.parentElement, 'on', d.chain >= 3 ? '1' : '0'); }
       if (r.bar.current) {
         const v = d.kind === 'heat' ? d.heat / 100 : d.kind === 'glass' ? d.hp / 100 : d.kind === 'race' ? Math.max(0, Math.min(1, 0.5 - d.lead / 160)) : d.kind === 'seek' ? Math.max(0.04, Math.min(1, 1 - (d.near - 6) / 130)) : 0;
-        r.bar.current.style.setProperty('--f', v.toFixed(3)); r.bar.current.dataset.low = (d.kind === 'heat' || d.kind === 'glass') && v < 0.35 ? '1' : '0';
+        r.bar.current.style.setProperty('--f', v.toFixed(3)); flag(r.bar.current, 'low', (d.kind === 'heat' || d.kind === 'glass') && v < 0.35 ? '1' : '0');
         set(r.barT, d.kind === 'heat' ? `${Math.round(d.heat)}% hot` : d.kind === 'glass' ? `${Math.round(d.hp)}% whole` : d.kind === 'race' ? (d.lead < 0 ? 'You lead' : 'It leads') : d.kind === 'seek' ? (d.near < 14 ? 'Right here' : d.near < 40 ? 'Very close' : d.near < 90 ? 'Closer' : 'Far') : '');
       }
       if (r.cranes.current) set(r.cranes, `${d.cranes}/${d.totalCranes}`);
-      if (r.noline.current) r.noline.current.dataset.on = d.noLine ? '1' : '0';
+      if (r.noline.current) flag(r.noline.current, 'on', d.noLine ? '1' : '0');
       const pin = (k, kd, d) => {
         if (!k) return;
         if (!d || d.dist == null) k.style.display = 'none';
         else {
           k.style.display = '';
-          const host = k.parentElement, W = host.clientWidth, H = host.clientHeight, b = box.current;
+          const host = k.parentElement, b = box.current;
           if (b.W !== W || b.H !== H) { const s = getComputedStyle(host); Object.assign(b, { W, H, l: parseFloat(s.paddingLeft) + 26, r: parseFloat(s.paddingRight) + 26, b: parseFloat(s.paddingBottom) }); }
           // on a phone an arrow keeps out of the thumbs' way and under whatever is being said
           const side = touch && W > H, tall = touch && W < 760 && !side, far = side && !d.on, told = touch && host.dataset.told === '1';
@@ -317,7 +319,7 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden, told }) {
             const kx = ux > 0 ? (R - cx) / ux : ux < 0 ? (L - cx) / ux : 1e9, ky = uy > 0 ? (Bt - cy) / uy : uy < 0 ? (T - cy) / uy : 1e9, q = Math.min(kx, ky);
             if (!d.on || q < 1) { X = cx + ux * q; Y = cy + uy * q; }
           }
-          k.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px)`; k.dataset.off = d.on ? '0' : '1'; k.style.setProperty('--a', `${-d.ang}rad`);
+          k.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px)`; flag(k, 'off', d.on ? '0' : '1'); k.style.setProperty('--a', `${-d.ang}rad`);
           set(kd, `${Math.round(d.dist)} m`);
         }
       };
