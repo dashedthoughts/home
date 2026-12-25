@@ -209,7 +209,7 @@ def make(B):
     add('wraps', wr, wraps, tris=700, mirror=True)
 
     # ---- gloves: a plate on the back, one along the striking edge
-    hd = C.Hand(B); g = hd.bare(1.85); g.P = g.P + g.N * .14; ax = B.at(g); J = lambda n: Hu.stand_joint(B, n); w0, mid = J('wrist.L'), J('finger3-1.L'); fwd = nrm(mid - w0); acr = nrm(J('finger2-1.L') - J('finger5-1.L')); acr = nrm(acr - fwd * (acr @ fwd)); pal = nrm(np.cross(fwd, acr)); ln = np.linalg.norm(mid - w0)
+    hd = C.Hand(B); g = hd.bare(1.85); g.P = g.P + g.N * .14; J = lambda n: Hu.stand_joint(B, n); w0, mid = J('wrist.L'), J('finger3-1.L'); fwd = nrm(mid - w0); acr = nrm(J('finger2-1.L') - J('finger5-1.L')); acr = nrm(acr - fwd * (acr @ fwd)); pal = nrm(np.cross(fwd, acr)); ln = np.linalg.norm(mid - w0)
     U = lambda P: ((P - w0) @ fwd / ln, (P - mid) @ acr, (P - w0) @ pal); u, v, w = U(g.P); nb, na = -(g.N @ pal), -(g.N @ acr); v5 = (J('finger5-1.L') - mid) @ acr
     glv = C.rim(g, .3, .12, .4)
     def glove(T): p = Paint(T, INK2, .55); p.grain(.4, .3); u, v, w = U(T.P); p.weave('knit', .6, .8, ramp(1.05, 1.0, u)); p.piping((T.a['arm'] - 1.99) * 27, .22, LIGHT, 1, .05, .3); return p.vary(.12, 3).wear('#5c4a70', .4)

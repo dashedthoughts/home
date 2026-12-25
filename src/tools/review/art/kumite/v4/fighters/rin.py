@@ -3,11 +3,11 @@ import numpy as np
 from scipy.spatial import cKDTree, ConvexHull
 import cloth4 as C
 from cloth4 import ramp, nrm
-from paint4 import Paint, noise, words, drawn, hexc
+from paint4 import Paint, words, drawn
 from build import Piece
 import human
-MX, MN, AB = np.maximum, np.minimum, np.abs
-LIME, LIME2, BLACK, COAL, GRAPH, GRAPH2, ASH, ASH2, WHITE, SILVER, ORANGE, STEEL = '#b6e34a', '#8fbd2c', '#16181d', '#23262d', '#4b5467', '#303644', '#8e939b', '#6e737c', '#e4e6e4', '#d3dce0', '#ff7a2a', '#9aa3ad'
+MX, AB = np.maximum, np.abs
+LIME, BLACK, COAL, GRAPH, GRAPH2, ASH, ASH2, WHITE, SILVER, ORANGE, STEEL = '#b6e34a', '#16181d', '#23262d', '#4b5467', '#303644', '#8e939b', '#6e737c', '#e4e6e4', '#d3dce0', '#ff7a2a', '#9aa3ad'
 
 # ---------------------------------------------------------------- small tools
 def ribs(p, x, step, h=.2, m=1.): k = AB(np.sin(x / step * np.pi)); p.h += h * k * m; p.ao *= 1 - .4 * (1 - k) ** 3 * m; return p.shade((k - .6) * .5 * m)
@@ -30,8 +30,7 @@ def wrap(B, src, rows, n, X, own=lambda p: p[:, 0] > 0): # a clean band round a 
 def oval(y, rx, z, rz, e=2.5, n=64): t = np.linspace(0, 2 * np.pi, n, endpoint=False); f = lambda v: np.sign(v) * AB(v) ** (2 / e); return np.stack([rx * f(np.sin(t)), np.full(n, y), z + rz * f(np.cos(t))], 1)
 
 # ---------------------------------------------------------------- materials
-def rubber(col=COAL, r=.6): return lambda T: Paint(T, col, r).vary(.08, 4).wear('#5a606c', .35)
-def web(col=BLACK, along=None): # woven strap
+def web(col=BLACK): # woven strap
     def f(T): p = Paint(T, col, .7); p.weave('twill', .35, 1.3); return p.vary(.08, 4).wear('#5a606c', .35)
     return f
 def metal(col=STEEL): return lambda T: Paint(T, col, .32, 1.).vary(.1, 3).wear('#e8ecf2', .7, .2).scratch(.5)
@@ -67,7 +66,7 @@ def make(B):
     j = C.drape(B, j, hold, over=s, frames=28, shrink=-.10, stiff=20, gravity=.5); j.P = C.laplace(j, j.P, 1); C.outside(j, s, .6); zl = []
     for sd_ in (1, -1): # the front edges hang in one clean line
         k = np.where(zipv & (j.P[:, 0] * sd_ > 0))[0]; y = (j.P[k, 1] - 130) / 13; X = np.concatenate([j.P, j.N], 1); fit = [np.polyfit(y, X[k, i], 4) for i in range(6)]; at = lambda y: np.stack([np.polyval(c, (y - 130) / 13) for c in fit], 1); D = (at(j.P[k, 1]) - X[k])[:, :3] * [1, 0, 1]; d, i = cKDTree(j.P[k]).query(j.P); j.P += D[i] * np.exp(-(d / 2.5) ** 2)[:, None]; y = np.linspace(HEM + .2, 142.6, 34); q = at(y); q[:, 1] = y; n = nrm(q[:, 3:]); ed = hm[[0, -1]][np.argmin(hm[[0, -1], 0] * -sd_)]; dn = np.array([[ed[0], HEM + a, ed[2] + b] for a, b in ((-3.7, .9), (-2.6, 1.5), (-1.2, 1.7), (.2, 1.5))]); q = soft(np.r_[dn, q[4:, :3]], 3); zl.append((q, nrm(np.r_[np.tile(n[4], (4, 1)), n[4:]]), sd_))
-    B.rebind(j, 6); jh = C.rim(j, .7, .3, 1.2); zt = cKDTree(j.P[zipv]); zd = lambda P: zt.query(P)[0]; body = lambda a: a['aw'] < .55
+    B.rebind(j, 6); jh = C.rim(j, .7, .3, 1.2); zt = cKDTree(j.P[zipv]); zd = lambda P: zt.query(P)[0]
     def cloth(T, col): p = Paint(T, col, .55); p.weave('ripstop', .5, .55); return p
     def cat(d, k): # our own badge: a cat's head with a bolt struck through it
         S = lambda l: [(x * k, y * k) for x, y in l]; d.polygon(S([(28, 28), (84, 62), (172, 62), (228, 28), (246, 124), (222, 180), (170, 214), (128, 222), (86, 214), (34, 180), (10, 124)]), fill=255); d.polygon(S([(42, 52), (74, 74), (38, 104)]), fill=0); d.polygon(S([(214, 52), (182, 74), (218, 104)]), fill=0)
@@ -91,7 +90,7 @@ def make(B):
     def saddle(T): p = cloth(T, COAL); f = sad(T.a); p.stitch(f + .55, T.a['x'] + T.a['z'], 0, '#8a94a0'); p.stitch(f + 1.2, T.a['x'] + T.a['z'], 0, '#8a94a0'); return p.vary(.1, 6).wear('#59606c', .3)
     add('saddle', sd, saddle, tris=900)
     # zip along both edges, taped
-    zp = C.join(*[ribbon(q + n * .12 + np.outer(np.full(34, -.25 * g), [1, 0, 0]), n, 1.05, .38) for q, n, g in zl]); zp.K, zp.W = B.skin(zp.P, src=j); zc = [cKDTree(steps(q, 400, False)) for q, *_ in zl]
+    zp = C.join(*[ribbon(q + n * .12 + np.outer(np.full(34, -.25 * g), [1, 0, 0]), n, 1.05, .38) for q, n, g in zl]); zp.K, zp.W = B.skin(zp.P, src=j)
     def zipper(T):
         p = Paint(T, BLACK, .6); x, y = AB(T.P[:, 0]), T.P[:, 1]; e = np.where(T.P[:, 0] > 0, np.interp(y, zl[0][0][:, 1], zl[0][0][:, 0]), -np.interp(y, zl[1][0][:, 1], zl[1][0][:, 0])); d = x - e + .25; p.weave('twill', .3, 1); p.lay(ramp(.36, .3, AB(d + .5)), '#30343b', .5); p.lay(ramp(.36, .3, AB(d + .5)) * ramp(-.2, .2, np.sin(y * 9)), STEEL, .3, .9, h=.22); p.stitch(d - .45, y, 0, '#8a94a0'); return p.vary(.08, 4)
     add('zip', zp, zipper, tris=460, density=1.4)
