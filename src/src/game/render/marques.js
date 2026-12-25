@@ -1,4 +1,4 @@
-// The cars that have a file of their own in marques/, all our own: a drift coupe with a skin of its own (marques/yoru.js), an eighties twelve with blades down its sides, a hybrid with the air running through
+// The cars that have a file of their own in marques/, all our own: a rounded nineties coupe with a skin of its own (marques/yoru.js), an eighties twelve with blades down its sides, a hybrid with the air running through
 // it, a nineties twin turbo on a tuner's diet, and a northern one with a visor for a windscreen (marques/skadi.js). An era each, never a maker.
 //
 // Each spec is the same curves as the others in vehicles.js plus:  cut(z, H, y) = how deep the flank is cut in there, metres
@@ -14,6 +14,7 @@ import { vespera } from './marques/vespera.js';
 import { starWheel } from './marques/vespera-side.js';
 import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
+import { star } from './marques/ryusei-kit-side.js';
 import { skadi, fork } from './marques/skadi.js';
 import { aliseo, twin as twist } from './marques/aliseo.js';
 import { vanta } from './marques/vanta.js';
@@ -29,16 +30,7 @@ export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).filter(([, s]
 const TAU = Math.PI * 2;
 export const WHEELS = {
   five: starWheel, // VESPERA 12, beside its side
-  // six thick spokes sunk deep behind a polished lip
-  star({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL }) {
-    const R = rr * 0.84, D = 0.085; lathe([[h - 0.002, rr], [h - 0.006, rr - 0.014], [h - 0.05, R + 0.008], [h - D + 0.03, R], [h - D + 0.004, R - 0.004]], METAL);
-    for (let k = 0; k < 6; k++) {
-      const a0 = (k / 6) * TAU, f = (t, v) => { const r = 0.03 + (R - 0.024) * t, u = (v - 0.5) * 2 * 0.036 * (1 - 0.18 * Math.sin(Math.PI * t) + 0.3 * t ** 4), x = h - D - 0.006 + 0.03 * t * t - 0.012 * Math.abs(2 * v - 1) ** 2; return [x, Math.cos(a0) * r - Math.sin(a0) * u, Math.sin(a0) * r + Math.cos(a0) * u]; };
-      m.surf(f, lin(0, 1, q > 0.5 ? 8 : 3), [0, 0.25, 0.5, 0.75, 1], RIM); if (q > 0.5) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.036 * e, p[1], p[2]]; }, lin(0, 1, 6), [0, 1], RIM);
-      if (q > 0.7) { const a = a0 + Math.PI / 6; m.cyl(h - 0.034, Math.cos(a) * (R + 0.012), Math.sin(a) * (R + 0.012), 0.007, 0.007, 0.012, TRIM, 'x', 6); }
-    }
-    m.cyl(h - D + 0.012, 0, 0, 0.036, 0.046, 0.05, RIM, 'x', 14); if (q > 0.7) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; m.cyl(h - D + 0.014, Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.0085, 0.0085, 0.03, TRIM, 'x', 6); }
-  },
+  star, // RYUSEI TT, beside its side
   twin, // TENRAI HX, beside its drawing
   fork, // SKADI V8, beside its drawing
   dish, // YORU 90, beside its drawing
