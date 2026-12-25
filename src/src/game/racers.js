@@ -55,22 +55,22 @@ export function createRacers(ctx) {
   function reset(duel) { const L = level(); F = { L, duel, over: duel ? 10 : 26, form: known(L), slow: 0, hits: 0, mist: 0, lean: 0, kind: clamp(ctx.kind(), 0, 1) * 0.02, soft: (1 - ctx.soft()) * 0.22 /* narrow roads cost you more than they cost them */ }; for (const R of S.rivals) greet(R); }
   function greet(R) { Object.assign(R, { form: F.form, trim: 0, ease: 0, tank: TANK.start, plan: null, planCd: 2 + rnd() * 3, guarded: 0, smell: 0, late: 0, press: 0, level: 0 }); }
   /** the best there is here, in this weather: in the rain nobody is slow because the road is wet */
-  const possible = (prof, d) => ctx.lineSpeed(prof, d) * (ctx.wet(d) ? 0.9 : 1);
+  const possible = (car, d) => ctx.lineSpeed(ctx.limits(car, d), d);
   /** a measured driver: how much of the best possible time he has made good, lately */
-  const learn = (was, d, V, dt, prof, over) => { if (V < 0.5 && was < 0.5) return was; const best = possible(prof, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
+  const learn = (was, d, V, dt, car, over) => { if (V < 0.5 && was < 0.5) return was; const best = possible(car, d); return was + (clamp(V / Math.max(8, best), 0, 1.15) - was) * Math.min(1, dt / over); };
 
   /** once a step, before any of them moves: what kind of a race are you driving? */
   function watch(dt) {
-    if (S.count > 0) return; const V = Math.max(0, S.B.V * Math.cos(S.B.phi)), prof = ctx.profile(S.car), here = possible(prof, S.d);
+    if (S.count > 0) return; const V = Math.max(0, S.B.V * Math.cos(S.B.phi)), here = possible(S.car, S.d);
     F.lean += ((S.wall ? 1 : 0) - F.lean) * dt / 14; // how much of the last while you spent leaning on a wall
-    if (!S.pi && (S.duel?.t ?? S.raceT) > 5) F.form = learn(F.form, S.d, V, dt, prof, F.over); // a shortcut is yours to keep: it says nothing about how you drive
+    if (!S.pi && (S.duel?.t ?? S.raceT) > 5) F.form = learn(F.form, S.d, V, dt, S.car, F.over); // a shortcut is yours to keep: it says nothing about how you drive
     const bad = !S.pi && V < here * 0.72 && V < 40; F.slow = bad ? F.slow + dt : 0; if (F.slow > 0.4 || S.hits > F.hits) F.mist = 2.6; F.hits = S.hits; F.mist = Math.max(0, F.mist - dt);
   }
   /** how hard he drives this moment, as a share of the best there is. Also sets what he is up to: R.plan, R.defend, R.wide, R.boost, R.late */
   function think(R, dt, left) {
     const M = MANNERS[R.id], L = F.L, duel = F.duel, t = duel ? S.duel.t : S.raceT, g = R.d - S.d, V = Math.max(20, R.V), [c, cd] = bend(R.d), mine = !S.pi && t > 3, lean = clamp((F.lean - 0.06) / 0.1, 0, 1);
     // ---- the level
-    const own = !(R.hit > 0) && !R.held; if (t > 6 && own) R.form = learn(R.form ?? F.form, R.d, R.V, dt, ctx.profile(R.spec), F.over);
+    const own = !(R.hit > 0) && !R.held; if (t > 6 && own) R.form = learn(R.form ?? F.form, R.d, R.V, dt, R.spec, F.over);
     const near = duel ? 22 : 32, off = Math.max(0, Math.abs(g) - near), hand = g > 0 ? -(duel ? 0.075 : 0.065) * clamp(off / (duel ? 140 : 180), 0, 1) : (L.chase + (1 - L.chase) * lean) * (duel ? 0.07 : 0.05) * clamp(off / (duel ? 90 : 200), 0, 1); // out of your sight he looks after himself, or gets a move on
     const mean = clamp(L.even + L.keep * (F.form - L.even) + (duel ? M.solo : M.extra) - F.kind - F.soft - (L.gift || 0) * (1 - lean), L.floor, L.roof) + hand;
     // a lead of four seconds is yours to keep. From there to eight it stops growing: they drive about as well as you do, and there is still somebody in the mirror on the last lap

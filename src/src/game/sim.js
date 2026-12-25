@@ -41,6 +41,8 @@ const PROFILES = new WeakMap(); let pending = null; // pending: one that is bein
 const setOf = () => { let set = PROFILES.get(main); if (!set) PROFILES.set(main, (set = {})); return set; }, profileKey = (car) => `${car.name}|${car.grip}|${car.brake}|${car.mass}|${car.gearing}|${car.top}`;
 const asks = (car) => { const m = car.bike ? 0.88 : 0.94; return { lat: car.grip * m, aero: (car.aero || 0) * m, brake: (v) => stopAt(car, v) * 0.88, pull: (v) => pullAt(car, v), top: car.top }; };
 function profile(car) { const set = setOf(); return (set[profileKey(car)] ||= speedProfile(asks(car))); }
+/** the same car on a wet road: less grip, longer braking, and the engine it always had. Flat out on a straight the rain costs nothing, in the bends and before them it does */
+const DAMP = new WeakMap(), damp = (car) => { let c = DAMP.get(car); if (!c) DAMP.set(car, (c = { ...car, grip: car.grip * WEATHER.rain.grip, aero: (car.aero || 0) * WEATHER.rain.grip, brake: car.brake * WEATHER.rain.brake })); return c; };
 /** the same for cars that will be asked about soon, so many milliseconds at a time: the first patrol of the night must not hold up a picture. True when all are known */
 function learn(cars, ms) {
   const set = setOf(), t0 = performance.now();
@@ -231,6 +233,7 @@ export function createSim(opts = {}) {
     for (const k of S.posts) others.push(k);
     if (!S.pi && mode === 'play') others.push(me());
   }
+  const wetAt = (d) => S.wetNow && !inTunnel(0, d), limits = (car, d) => profile(wetAt(d) ? damp(car) : car); // the fastest there is for this car, on the road as it is at d
   const wetHere = { grip: 1 }, roadK = (d, x) => { const k = curvature(main, wrap(d)); return k / Math.max(0.5, 1 - x * k); };
   const inWay = [], me = () => { ME.d = S.d; ME.bs = S.bs; ME.pi = S.pi; ME.x = S.x; ME.V = S.B.V * Math.cos(S.B.phi); ME.w = S.car.w; ME.l = S.car.l; ME.yaw = S.B.phi + S.B.beta; return ME; };
   const ME = { me: true, d: 0, x: 0, V: 0, w: 2, l: 4.5 };
@@ -259,7 +262,7 @@ export function createSim(opts = {}) {
   /** one computer driver: follows the racing line at `pace`, passes, defends, makes the odd mistake */
   function stepDriver(R, dt, pace, cap = 999) {
     sample(main, R.d, Q); R.nose = (R.nose || 0) * Math.exp(-dt * 7); if (R.loose > 0 && spun(R, dt)) return;
-    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = profile(spec);
+    const spec = R.spec || CARS.wedge, W = Q.bl - (R === S.auto ? 1.9 : 1.35), prof = limits(spec, R.d);
     const line = clamp(lineAt(R.d + R.V * 0.3), -W, W);
     let base = line;
     if (R.defend > 0) { R.defend -= dt; base = R.side * W * 0.72; } else if (R.plan) base = R.plan.side * W * (R.plan.how === 'dive' ? 0.8 : 0.62); // covering a bend, or on his way past somebody
@@ -307,7 +310,7 @@ export function createSim(opts = {}) {
     }
     R.tow += clamp(tow - R.tow, -dt, dt);
     if (R.hit > 0) { R.hit -= dt; want *= 0.72; }
-    const wet = S.wetNow && !inTunnel(0, R.d); wetHere.grip = wet ? WEATHER.rain.grip : 1; if (wet) want *= 0.9;
+    wetHere.grip = wetAt(R.d) ? WEATHER.rain.grip : 1;
     // the same tyres you have: what the bend takes, moving across the road takes too, and braking only gets what is left. Ask for more and it runs wide
     const G = (R.G = gripAt(spec, R.V, wetHere)), road = (R.V * R.V * Q.k) / Math.max(0.5, 1 - R.x * Q.k) - 9.8 * Q.cam;
     const vm = Math.min(7.5, 0.7 + R.V * 0.13), own = lineAt(R.d), wv = R.own ? clamp(((lineAt(R.d + 5) - lineAt(R.d - 5)) / 10) * R.V + (own - R.x) * 1.6, -vm - 2, vm + 2) : clamp((R.tx - R.x) * 1.5, -vm, vm);
@@ -327,7 +330,7 @@ export function createSim(opts = {}) {
   }
 
   /** the other drivers' heads (racers.js): the level of the race, their plans, their mistakes. kind = 1 in your very first race, 0 after a few */
-  const minds = createRacers({ S, emit, rnd: () => rnd(), profile, lineSpeed, wet: (d) => S.wetNow && !inTunnel(0, d), difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, known: () => cfg.form || 0, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
+  const minds = createRacers({ S, emit, rnd: () => rnd(), limits, lineSpeed, difficulty: () => cfg.difficulty, kind: () => 1 - (cfg.raced ?? 9) / 4, known: () => cfg.form || 0, soft: () => (MAPS[mapId]?.rivals || 1) * (S.route?.pace || 1) });
   function stepRivals(dt) {
     if (S.hp > 0 && S.hp < 0.5 && mends() && !S.over && !S.done && S.time - (S.hurtT || 0) > 3) S.hp = Math.min(0.5, S.hp + dt * 0.05); // keep it clean for a while and the car comes back
     if (S.rivals.length && !S.done && !S.over) minds.watch(dt);
@@ -989,7 +992,7 @@ export function createSim(opts = {}) {
   return {
     S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
     /** what every car on the road can do on this lap, worked out before anybody asks */
-    learn: (ms) => learn([S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], ms),
+    learn: (ms) => { const cars = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)]; return learn((WEATHER[cfg.weather] || WEATHER.clear).rain ? [...cars, ...cars.slice(0, -Object.values(UNITS).length).map(damp)] : cars, ms); },
     /** end a free run where you are */
     park() { if (S.count <= 0) end('park'); },
     setGhost(g) { ghost = g && g.length > 40 ? g : null; S.record = ghost ? ghost.length / 40 : 0; },
