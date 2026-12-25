@@ -60,14 +60,14 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 ## How they drive
 The last two columns of the table are ours, not published. The test holds them to what is believable: 0.70 to 0.95 of the engine, 0.5 to 1.2 m² of air for a car. VESPERA 12 and YORU 90 push the most air: one is two metres wide with open flanks, the other wears a drift car's wings.
 
-The same hands on the code before (c2da08f) and now. `node tools/review/traces.mjs`, and `--laps` for a lap of every car on every map. `test/handling.test.mjs` holds the limits.
+The same hands on the level cars of 24 December (81cd25f) and on these: what a car can do has changed, how hard it is to hold has not. `node tools/review/traces.mjs 81cd25f`, and `--laps` for a lap of every car on every map. `test/handling.test.mjs` holds the limits.
 
-| before (c2da08f) / now | full lock at 108 km/h | lift in a bend, degrees | brake in a bend, degrees | slalom, degrees | gas at 50, 70, 100%, degrees | drift held, degrees |
+| before (81cd25f) / now | full lock at 108 km/h | lift in a bend, degrees | brake in a bend, degrees | slalom, degrees | gas at 50, 70, 100%, degrees | drift held, degrees |
 |---|---|---|---|---|---|---|
-| VANTA GT | 1.01 g, 0.17 s / 1.03 g, 0.18 s | 3 / 3 | 4 / 4 | 1 / 1 | 1 1 2 / 3 7 12 | 32 / 25 |
-| YORU 90 | 1.01 g, 0.15 s / 1.03 g, 0.16 s | 5 / 2 | 5 / 26 | 1 / 1 | 1 65 60 / 7 29 73 | 41 / 48 |
-| VESPERA 12 | 0.87 g, 0.22 s / 0.87 g, 0.22 s | 9 / 9 | 11 / 11 | 4 / 4 | 2 2 2 / 2 2 2 | 43 / 28 |
-| TENRAI HX | 1.12 g, 0.17 s / 1.14 g, 0.19 s | 3 / 3 | 1 / 3 | 1 / 1 | 1 1 1 / 3 7 7 | 32 / 22 |
-| RYUSEI TT | 0.97 g, 0.17 s / 0.99 g, 0.17 s | 4 / 3 | 5 / 4 | 1 / 1 | 1 1 66 / 1 6 20 | 42 / 23 |
-| SKADI V8 | 1.25 g, 0.17 s / 1.26 g, 0.17 s | 3 / 3 | 2 / 2 | 1 / 1 | 1 2 7 / 1 7 13 | 34 / 23 |
-| ALISEO V6 | 1.12 g, 0.17 s / 1.14 g, 0.18 s | 3 / 2 | 2 / 1 | 1 / 1 | 1 1 1 / 1 7 9 | 32 / 26 |
+| VANTA GT | 1.69 g, 0.17 s / 1.64 g, 0.17 s | 1 / 1 | 2 / 2 | 1 / 1 | 4 11 13 / 4 12 12 | 23 / 24 |
+| YORU 90 | 1.70 g, 0.17 s / 1.64 g, 0.17 s | 4 / 4 | 31 / 36 | 1 / 1 | 10 31 60 / 11 34 59 | 41 / 41 |
+| VESPERA 12 | 1.58 g, 0.19 s / 1.55 g, 0.19 s | 5 / 6 | 3 / 3 | 2 / 2 | 2 4 13 / 2 5 13 | 23 / 23 |
+| TENRAI HX | 1.70 g, 0.17 s / 1.74 g, 0.17 s | 1 / 1 | 2 / 3 | 1 / 1 | 4 7 7 / 4 7 7 | 22 / 23 |
+| RYUSEI TT | 1.71 g, 0.16 s / 1.74 g, 0.16 s | 2 / 2 | 1 / 1 | 1 / 1 | 1 4 17 / 1 5 18 | 21 / 23 |
+| SKADI V8 | 1.69 g, 0.17 s / 1.61 g, 0.17 s | 2 / 2 | 2 / 2 | 1 / 1 | 1 4 11 / 1 5 13 | 23 / 22 |
+| ALISEO V6 | 1.74 g, 0.17 s / 1.79 g, 0.17 s | 1 / 1 | 2 / 3 | 0 / 0 | 1 5 10 / 1 5 10 | 23 / 25 |
