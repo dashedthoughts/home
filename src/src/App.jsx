@@ -21,7 +21,7 @@ function Game() { const Host = hostFor(useParams().id); return <Host />; }
 /** the page behind an address, fetched ahead. how: 'now' it is about to be drawn, 'near' somebody is pointing at it (a game's own code comes too), 'soon' just in case */
 export function warm(path, how = 'soon') {
   const [a, b] = path.split(/[?#]/)[0].split('/').filter(Boolean), near = how === 'near', now = how === 'now';
-  const go = (p) => p.catch(() => {}), game = a === 'play' ? 'redline' : a === 'arcade' && gameById(b)?.load ? b : ''; // the click will ask again, and that one is looked after
+  const go = (p) => p.catch(() => {}), game = a === 'arcade' && gameById(b)?.load ? b : ''; // the click will ask again, and that one is looked after. /play stands on a picture of its own (still.js), so the cabinet's is not fetched for it
   if (game && (near || now)) new Image().src = coverOf(game);
   if (a === 'play') { if (near) { go(import('./game/Shell.jsx')); go(import('./game/engine.js')); } return go(Play.preload(now)); }
   if (a === 'arcade' && b) { const g = gameById(b); if (g?.route) return warm(g.route, how); if (near && g?.load) go(g.load()); return go(hostFor(b).preload(now)); }
