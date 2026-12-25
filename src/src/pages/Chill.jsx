@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Nav from '../components/Nav.jsx';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { useAwake } from '../lib/awake.js';
+import { press, word, state } from '../lib/shift.js';
 
 // NIGHT SHIFT · an ambient desk: the car on autopilot at sunset, local weather, a pomodoro with a runner,
 // a plain timer, a notes pad and a song. Everything stays in this browser.
@@ -135,7 +136,8 @@ function Clockwork() {
   }, [left, on, mode]);
 
   const [face, setFace] = useState(load('timerFace', 'digital'));
-  const p = 1 - left / total;
+  const p = 1 - left / total, c = { on, left, total };
+  const go = () => { bell(); const n = press(c); setLeft(n.left); setOn(n.on); };
   return (
     <section className="ch-card ch-pomo" aria-label="Pomodoro and timer">
       <div className="ch-seg" role="tablist">
@@ -158,12 +160,12 @@ function Clockwork() {
           <span className="ch-dial__runner" style={{ transform: `rotate(${p * 360}deg)` }}>
             <span style={{ transform: `rotate(${-p * 360}deg)` }}><Runner mode={on && (mode === 'focus' || mode === 'timer') ? 'run' : 'sit'} /></span>
           </span>
-          <div className="ch-dial__read"><b className="ch-time">{mmss(left)}</b><span className="ch-k">{on ? MODES[mode].label : left < total ? 'PAUSED' : 'READY'}</span></div>
+          <div className="ch-dial__read"><b className="ch-time">{mmss(left)}</b><span className="ch-k">{state(c) || MODES[mode].label}</span></div>
         </div>
       ) : (<>
       <div className="ch-digital">
         <b className="ch-time">{mmss(left)}</b>
-        <span className="ch-k">{on ? MODES[mode].label : left < total ? 'PAUSED' : `${MODES[mode].label} · READY`}</span>
+        <span className="ch-k">{on ? MODES[mode].label : left < total ? state(c) : `${MODES[mode].label} · READY`}</span>
       </div>
       <div className="ch-track" style={{ '--p': p }}>
         <span className="ch-track__fill" />
@@ -171,7 +173,7 @@ function Clockwork() {
       </div>
       </>)}
       <div className="ch-row">
-        <button type="button" className="ch-btn ch-btn--go" onClick={() => { bell(); setOn((o) => !o); }}>{on ? 'PAUSE' : left < total ? 'RESUME' : 'START'}</button>
+        <button type="button" className="ch-btn ch-btn--go" onClick={go}>{word(c)}</button>
         <button type="button" className="ch-btn" onClick={() => { setOn(false); setLeft(total); }}>RESET</button>
         {mode === 'timer' ? (
           <label className="ch-min">
