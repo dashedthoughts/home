@@ -689,7 +689,7 @@ export class Renderer {
     let x = W / 2, y = H - lbH - (small ? (ui.touch || this.portrait ? 26 : 40) : 46) * d; if (this.lb > 0.3 && lbH > 30 * d) y = H - lbH * 0.5; // [inkfx] in a duel the line sits in the letterbox, clear of the fighters
     if (P.pos === 'mid') y = H * 0.5;
     else if (P.pos === 'near' && P.near) { const e = this.lastS && this.lastS.ev[P.near.ev]; if (e) { const ex = e.t === 'fox' ? e.path[e.path.length - 1] : e.x; x = this.worldToScreenX(ex); y = this.worldToScreenY(-groundH(this.ch, ex) - 92); } }
-    if (ui.touch && P.pos !== 'near' && P.pos !== 'mid' && !(this.lb > 0.3 && lbH > 30 * d && !this.portrait)) y = this.portrait ? lbH + (small ? 120 : 96) * d : Math.max(84, this.edge.t + 70) * d; // (on its side: under his marks, over their heads, never between the thumbs)
+    if (ui.touch && P.pos !== 'near' && P.pos !== 'mid' && !(this.lb > 0.3 && lbH > 30 * d && !this.portrait)) y = this.portrait ? lbH + Math.max(small ? 120 : 96, this.edge.t + 68) * d : Math.max(84, this.edge.t + 70) * d; // (on its side: under his marks, over their heads, never between the thumbs. Upright under his marks too, however far a notch pushes them down)
     g.globalAlpha = P.alpha; this.plate(g, x, y, P.keys ? P.keys.map((k) => lab[k] ?? k).filter(Boolean).join(' / ') : P.label, P.text, { seal: !P.keys && !!P.label, small, big: small && !ui.touch && !this.portrait }); g.globalAlpha = 1;
   }
   worldToScreenX(x) { const v = this.v; return v.W / 2 + (x - v.camX) * v.k * v.zoom; }

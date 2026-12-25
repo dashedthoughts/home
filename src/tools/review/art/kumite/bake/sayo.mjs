@@ -5,7 +5,7 @@ export const M = { skin: 0, face: 1, hair: 2, top: 3, edge: 4, sash: 5, trousers
 export default function sayo() {
   const sk = Bd.skeleton('sayo'), { J, B } = sk, A = Bd.anatomy(sk, { g: 0.86, m: 0.95, fem: 1, waist: 0.84 }), y = A.y, tr = A.trunk, parts = [];
   const hd = Bd.head(sk, { jaw: 0.8, chin: 1.03, nose: 0.86, cheek: 1.02, brow: 0.7, lip: 1.1, neck: 0.8 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
-  parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2200, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => -(z - H[2] - 0.2 * r) + Math.max(0, Math.abs(h - H[1] + 0.1 * r) - 0.72 * r) * 3 + Math.max(0, Math.abs(x - H[0]) - 0.7 * r) * 3]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
+  parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2200, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
   // ---- hair pulled hard back to a high tail (cloth.js); a parted fringe, long side locks
   const lock = (P, W, T = 0.06, n = 5) => Bd.blade(P.map((p) => hp(...p)), W.map((v) => v * r), W.map((v) => Math.max(0.03, Math.min(T, v * 0.6)) * r), H, n); const L = [];
   for (const m of [1, -1]) { L.push(lock([[60 * m, 0.62, 0.8], [66 * m, 0.22, 0.98], [62 * m, -0.3, 1.0], [54 * m, -0.86, 0.92], [58 * m, -1.32, 0.92]], [0.06, 0.12, 0.1, 0.07, 0.006])); L.push(lock([[82 * m, 0.5, 0.86], [80 * m, 0.05, 1.0], [74 * m, -0.4, 1.0], [70 * m, -0.78, 0.98]], [0.08, 0.1, 0.07, 0.006]));

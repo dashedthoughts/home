@@ -138,8 +138,10 @@ export function drawFrame(g, c, i, x, y, face, alpha = 1, scale = SC, foot = 0, 
   if (foot || W) { // the sole is moved and the hat stays (foot), or the hat is moved and the sole stays (W); what he gains in height he loses in breadth
     const q = foot / (100 * scale) - (W ? W.dx / W.h : 0), ky = W ? 1 + W.dy / W.h : 1, kx = 1 / Math.sqrt(ky); g.save(); g.transform(kx, 0, q, ky, foot - q * y + x - kx * x, y - ky * y); drawFrame(g, c, i, x, y, face, alpha, scale); g.restore(); return; }
   const F = c.f[i], k = scale / (c.px || c.pack.px); g.globalAlpha = alpha;
+  const M = g.getTransform ? g.getTransform() : null, fine = M && k * Math.hypot(M.a, M.b) > 1.2; if (fine) g.imageSmoothingQuality = 'high'; // in a duel he stands larger than he was drawn: a thin blade would show steps
   if (face < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(c.bmp, F[0], F[1], F[2], F[3], F[4] * k, F[5] * k, F[2] * k, F[3] * k); g.restore(); }
   else g.drawImage(c.bmp, F[0], F[1], F[2], F[3], x + F[4] * k, y + F[5] * k, F[2] * k, F[3] * k);
+  if (fine) g.imageSmoothingQuality = 'low';
   g.globalAlpha = 1;
 }
 export const point = (q, x, y, face, scale = SC) => [x + q[0] * face * scale, y - q[1] * scale];
