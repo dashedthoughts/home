@@ -50,7 +50,7 @@ export function sheet(S, cols, o) { const kr = o.kr || 2, kc = o.kc || 3; const 
 const cols = (K, k) => { const o = []; for (let j = 0; K.c[k + j]; j++) o.push(local(K, K.c[k + j])); return o; };
 export const DRESS = {
   ganji: (S, K) => { const C = cols(K, 'skirt'); if (C.length < 9) return; sheet(S, C, { th: 0.7, kr: 2, kc: 6, mat: () => 3, inner: () => 4, line: 1.1, ...FALL.ganji }); }, // what each fighter's loose things look like
-  suzu: (S, K) => { const C = cols(K, 'skirt'); if (C.length < 9) return; sheet(S, C, { th: 0.6, kr: 2, kc: 6, mat: () => 3, inner: () => 13, line: 1.05, ...FALL.suzu }); },
+  suzu: (S, K) => { const C = cols(K, 'skirt'); if (C.length < 9) return; sheet(S, C, { th: 0.6, kr: 2, kc: 6, mat: (u, v) => (v > 0.955 ? 4 : 3), inner: () => 13, line: 1.05, ...FALL.suzu }); },
   sayo: (S, K, rig) => { const P = (k) => K.c[k] && local(K, K.c[k]); const T = P('tail'); if (!T) return; const sd = turn(rig.R[b.H], [1, 0, 0]), n = T.length - 1; const w = (a) => (t) => Math.max(0.12, a * Math.pow(Math.sin(Math.PI * clamp(0.14 + 0.86 * t, 0, 1)), 0.6)) * (t > 0.98 ? 0.15 : 1); const sh = (a, c, m) => T.slice(0, m).map((p, i) => { const u = i / n; return [p[0] + sd[0] * a * u + a * 0.5 * u, p[1] + c * Math.sin(u * 3), p[2] + sd[2] * a * u]; });
     lock(S, T, w(3.7), w(2.7), 2, sd, 0.85); lock(S, sh(4.4, 2.2, 9), w(2.4), w(1.8), 2, sd, 0.75); lock(S, sh(-4.2, -1.8, 8), w(2.3), w(1.7), 2, sd, 0.75);
     const cs = turn(rig.R[b.C], [1, 0, 0]), tw = (k, a, m) => { const Q = P(k); lock(S, Q, (t) => a * (0.55 + 0.5 * t) * (0.9 + 0.14 * Math.sin(t * 11)), (t) => 0.55 + 0.7 * (1 - t), m, cs, 0.95); }; tw('s1', 4.6, 10); tw('s2', 4.1, 10); tw('o1', 3.2, 5); tw('o2', 3, 5);
