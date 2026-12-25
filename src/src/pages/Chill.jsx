@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Nav from '../components/Nav.jsx';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { useAwake } from '../lib/awake.js';
-import { press, word, state } from '../lib/shift.js';
+import { press, word, state, askAgain } from '../lib/shift.js';
 
 // NIGHT SHIFT · an ambient desk: the car on autopilot at sunset, local weather, a pomodoro with a runner,
 // a plain timer, a notes pad and a song. Everything stays in this browser.
@@ -42,21 +42,31 @@ const describe = (code, day) => { const w = WMO.find(([c]) => c.includes(code)) 
 
 function useWeather(onWet) {
   const [w, setW] = useState({ place: 'TOKYO', note: 'Default city · use yours', loading: true });
+  const [say, setSay] = useState(''); // a word about your place, for a few seconds, over whatever the sky says
+  const next = useRef(0), fails = useRef(0), turn = useRef(0);
+  useEffect(() => { if (!say) return undefined; const t = setTimeout(setSay, 6000, ''); return () => clearTimeout(t); }, [say]);
   const get = useCallback(async (lat, lon, place) => {
+    const mine = ++turn.current; // only the last one asked for may answer
+    clearTimeout(next.current);
     try {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m&timezone=auto`);
       const j = await r.json();
+      if (mine !== turn.current) return;
       const c = j.current;
       const d = describe(c.weather_code, c.is_day);
       setW({ place, temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), wind: Math.round(c.wind_speed_10m), hum: c.relative_humidity_2m, ...d, tz: j.timezone });
       onWet?.(d.wet);
+      fails.current = 0;
     } catch {
-      setW((x) => ({ ...x, loading: false, note: 'Weather is offline' }));
+      if (mine !== turn.current) return;
+      fails.current += 1;
+      setW((x) => ({ ...x, loading: false, note: 'No weather just now. The drive goes on.' }));
     }
+    next.current = setTimeout(() => get(lat, lon, place), askAgain(fails.current));
   }, [onWet]);
   const locate = useCallback(() => {
-    if (!navigator.geolocation) return;
-    setW((x) => ({ ...x, note: 'Finding you…' }));
+    if (!navigator.geolocation) { setSay('This browser does not share a place'); return; }
+    setSay('Finding you…');
     navigator.geolocation.getCurrentPosition(async ({ coords: { latitude: la, longitude: lo } }) => {
       let place = 'YOUR SKY';
       try {
@@ -65,19 +75,19 @@ function useWeather(onWet) {
         place = (j.city || j.locality || j.principalSubdivision || place).toUpperCase();
       } catch { /* name is optional */ }
       save('wx', { la, lo, place });
+      setSay('');
       get(la, lo, place);
-    }, () => setW((x) => ({ ...x, note: 'Location blocked · showing Tokyo' })), { maximumAge: 6e5, timeout: 10000 });
+    }, () => setSay('Your place is not shared. The city stays.'), { maximumAge: 6e5, timeout: 10000 });
   }, [get]);
   useEffect(() => {
     const last = load('wx', null);
     if (last) get(last.la, last.lo, last.place);
     else get(35.6762, 139.6503, 'TOKYO');
     navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') locate(); }).catch(() => {});
-    const t = setInterval(() => { const l = load('wx', null); if (l) get(l.la, l.lo, l.place); }, 15 * 60e3);
-    return () => clearInterval(t);
+    return () => { turn.current = -1e9; clearTimeout(next.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return [w, locate];
+  return [w, locate, say];
 }
 
 // ---------------------------------------------------------------- the runner: an original pixel courier (12×16 grid, two frames)
@@ -387,7 +397,7 @@ export default function Chill() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const onWet = useCallback((wet) => setRain(wet), []);
   const engine = useCallback(() => canvas.current?.engine, []);
-  const [w, locate] = useWeather(onWet);
+  const [w, locate, say] = useWeather(onWet);
   useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain, waiting]); // the sky often answers before the drive is there
 
   return (
@@ -414,7 +424,7 @@ export default function Chill() {
         <div>
           <b className="ch-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b>
           <span className="ch-amb__wx">
-            <span>{w.temp != null ? <>{w.glyph} {w.temp}° {w.label.toLowerCase()} · {w.place.toLowerCase()}</> : w.note}</span>
+            <span role="status">{say || (w.temp != null ? <>{w.glyph} {w.temp}° {w.label.toLowerCase()} · {w.place.toLowerCase()}</> : w.note)}</span>
             {' '}<button type="button" className="ch-link" onClick={locate} aria-label="Use my location for the weather">◎</button>
           </span>
         </div>
