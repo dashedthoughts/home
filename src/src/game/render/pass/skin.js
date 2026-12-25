@@ -77,7 +77,10 @@ export const plantMaterial = () => make({
       if (part < .5) alb = vec3(.075, .05, .035) * (.55 + .9 * vn(vec2(vU.x * 26., vWp.y * .7) + vS.x * 9.));
       else if (part < 1.5) { float t = fract(vU.y * 7.5 + vS.x * 3.), w = .5 * (1.03 - vU.y) * (.62 + .42 * (1. - t)); a = w - abs(vU.x) + (n * .45 + f * .35 + h * .2 - .5) * .22; alb = mix(vec3(.016, .034, .02), vec3(.04, .066, .03), f) * (.45 + .75 * (1. - t)); }
       else if (part < 2.5) { a = .46 - length(vU.xy - vec2(0., .5)) + (n * .4 + f * .35 + h * .25 - .5) * .62 - .8 * smoothstep(.34, .52, length(vU.xy - vec2(0., .5))); /* the leaves end before their card does, or a bush is cut off square */ alb = mix(vec3(.05, .055, .018), vec3(.3, .055, .018), vS.y) * (.3 + .7 * f + .7 * h); }
-      else { float b = abs(fract(vU.x * 9. + vU.y * (n - .5) * 1.5) - .5); a = .42 * (1. - vU.y) - b * .8 + .06 * step(vU.y, .8) + (f - .5) * .1; alb = mix(vec3(.05, .055, .024), vec3(.17, .13, .07), vU.y * vS.y) * (.6 + .6 * f); }
+      else { a = -1.; for (float k = 0.; k < 2.; k++) { // blades that fan out from a narrow foot, each as tall and as bent as it likes: straight up the card they showed its square
+          float w = vU.x / (.34 + .66 * vU.y) + (k - .5) * .05, q = floor(w * (9. + k * 4.)), e = h21(vec2(q + k * 40., floor(vS.x * 97.))), b = abs(fract((w + (e - .5) * .11 * vU.y * vU.y) * (9. + k * 4.)) - .5), l = (.5 + .5 * e) * (1. - 2.2 * w * w);
+          a = max(a, min(.44 * (1. - vU.y / l) - b * .8 + .05, (.47 - abs(w)) * .6)); }
+        alb = mix(vec3(.05, .055, .024), vec3(.17, .13, .07), vU.y * vS.y) * (.6 + .6 * f); }
       if (a < .012) discard;
       if (part > 1.5) { nn = normalize(cameraPosition - vWp); nn = normalize(vec3(nn.x, .35, nn.z)); } // a bush is round: its crossed cards take the light alike, or it looks like a box
       vec3 c = alb * lit(vWp, normalize(vec3(nn.x, nn.y * .4 + .5, nn.z)), vL);

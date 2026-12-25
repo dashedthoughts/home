@@ -29,7 +29,7 @@ export function* buildWorks({ add, addStatic, land, ticks, atlas, G, air, lights
         if (path === main && HOUSES.some((h) => h.side === side && Math.abs((s + s1) / 2 - h.s) < 6.2)) continue; // the door of a safe house
         if (path === main && Math.abs(wa - wb) > 2) continue;                                   // the mouth of a side road
         if (path === main) { const lay = Math.abs(s - S.lay.s) < S.lay.half + 2 && side < 0; if (lay) continue; } // the lay-by has a wall of its own
-        if ([a, b].some((o) => { const p = at0(o, 0.7, 0); return land.other(p[0], p[2], paths.indexOf(path)) < 1; })) continue; // on another road's asphalt
+        if ([a, b].some((o) => { const p = at0(o, 0.7, 0); return land.other(p[0], p[2], paths.indexOf(path)) < 0.6; })) continue; // on another road's asphalt (where a side road ends, the lap's own edge runs on 0.7 m inside this wall)
         let m = 0; for (let k = -3; k <= 3; k++) m += fall[Math.max(0, Math.min(n, i + k))]; const c = B.at(a.x, a.z), up = m / 7 > 0.6, flip = (f) => (side < 0 ? f : [f[1], f[0], f[3], f[2]]), q4 = (e0, y0, e1, y1, col) => quad(c, ...flip([at0(a, e0, y0), at0(b, e0, y0), at0(b, e1, y1), at0(a, e1, y1)]), col);
         if (up) { q4(WALL - 0.1, -0.05, WALL, 0.52, OLD); q4(WALL, 0.52, WALL + 0.3, 0.55, CONC); q4(WALL + 0.3, 0.55, WALL + 0.34, -0.2, OLD); if (i % 3 === 0) { const g = at0(a, 0.24, 0.035); box(c, mat(g[0], g[1], g[2], 0.42, 0.03, 0.9, a.h), DARK); } }
         else {
