@@ -10,7 +10,11 @@ const LIGHT = /* glsl */ `
   vec3 lit(vec3 wp, vec3 n, vec3 lamp){
     float up = .5 + .5 * n.y;
     return uAmb * (.6 + 1.15 * up) + lamp * 2.1 * (1. - uDay * .6) + vec3(1., .62, .42) * uDay * (.3 + .5 * up)
-      + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)); }`;
+      + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)); }
+  // the night air between the trees: thin moonlit mist, more of it low between the trunks and in drifts, so that each row of trees stands in front of the next instead of one black mass
+  vec3 depth(vec3 c, vec3 wp, float foot){ vec3 v = wp - cameraPosition; float d = length(v), drift = .65 + .7 * vn(wp.xz * .011 + uTime * .006);
+    float k = (1. - exp(-max(0., d - 28.) / 210.)) * drift * (.5 + .5 * foot) * (1. - uDay) * (1. - min(1., uSunC.r)) * smoothstep(1500., 700., d);
+    return mix(c, vec3(.021, .03, .049) + uFogTop * .35, min(.72, k)); }`;
 
 /** rock, soil, moss and, from far off, the tops of a forest. aK: kind (0 land, 1 beside a road, 2 a cutting held by a concrete grid), metres along, metres out */
 export const landMaterial = () => make({
@@ -40,7 +44,7 @@ export const landMaterial = () => make({
       n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
       vec3 c = alb * lit(p, n, vL); float wet = uWet * near * (1. - steep * .4);
       c += wet * .06 * lit(p, n, vL) * spow(1. - max(0., dot(n, normalize(cameraPosition - p))), 4.);
-      gl_FragColor = vec4(fogged(c, p), 1.);
+      gl_FragColor = vec4(fogged(depth(c, p, .55), p), 1.);
     }`,
 });
 
@@ -76,7 +80,7 @@ export const plantMaterial = () => make({
       float part = floor(vU.z + .5), n = vn(vU.xy * vec2(9., 11.) + vS.x * 91.), f = vn(mat2(.8, .6, -.6, .8) * vU.xy * 31. + vS.x * 17.), h = vn(mat2(.6, -.8, .8, .6) * vU.xy * 83. + vS.x * 5.), a = 1.; vec3 alb, nn = normalize(vNn);
       if (part < .5) alb = vec3(.075, .05, .035) * (.55 + .9 * vn(vec2(vU.x * 26., vWp.y * .7) + vS.x * 9.));
       else if (part < 1.5) { float t = fract(vU.y * 7.5 + vS.x * 3.), w = .5 * (1.03 - vU.y) * (.62 + .42 * (1. - t)); a = w - abs(vU.x) + (n * .45 + f * .35 + h * .2 - .5) * .22; alb = mix(vec3(.016, .034, .02), vec3(.04, .066, .03), f) * (.45 + .75 * (1. - t)); }
-      else if (part < 2.5) { a = .46 - length(vU.xy - vec2(0., .5)) + (n * .4 + f * .35 + h * .25 - .5) * .62 - .8 * smoothstep(.34, .52, length(vU.xy - vec2(0., .5))); /* the leaves end before their card does, or a bush is cut off square */ alb = mix(vec3(.05, .055, .018), vec3(.3, .055, .018), vS.y) * (.3 + .7 * f + .7 * h); }
+      else if (part < 2.5) { vec2 q = vU.xy - vec2(0., .5); float r = length(q), g = vn(vU.xy * 5.5 + vS.x * 43.), t = vn(mat2(.8, -.6, .6, .8) * vU.xy * 47. + vS.x * 29.); a = .44 + (g - .5) * .34 - r + (n * .4 + f * .35 + h * .25 - .5) * .62 - .8 * smoothstep(.34, .52, r) - .5 * smoothstep(.45, .25, g) * smoothstep(.62, .3, t); /* boughs with gaps between them */ /* the leaves end before their card does, or a bush is cut off square */ alb = mix(vec3(.05, .055, .018), vec3(.3, .055, .018), vS.y) * (.25 + .6 * f + .9 * t) * (.45 + 1.1 * smoothstep(.25, .8, g)) * (.6 + .6 * vU.y); } // light on top of each bough, dark under it
       else { a = -1.; for (float k = 0.; k < 2.; k++) { // blades that fan out from a narrow foot, each as tall and as bent as it likes: straight up the card they showed its square
           float w = vU.x / (.34 + .66 * vU.y) + (k - .5) * .05, q = floor(w * (9. + k * 4.)), e = h21(vec2(q + k * 40., floor(vS.x * 97.))), b = abs(fract((w + (e - .5) * .11 * vU.y * vU.y) * (9. + k * 4.)) - .5), l = (.5 + .5 * e) * (1. - 2.2 * w * w);
           a = max(a, min(.44 * (1. - vU.y / l) - b * .8 + .05, (.47 - abs(w)) * .6)); }
@@ -84,7 +88,8 @@ export const plantMaterial = () => make({
       if (a < .012) discard;
       if (part > 1.5) { nn = normalize(cameraPosition - vWp); nn = normalize(vec3(nn.x, .35, nn.z)); } // a bush is round: its crossed cards take the light alike, or it looks like a box
       vec3 c = alb * lit(vWp, normalize(vec3(nn.x, nn.y * .4 + .5, nn.z)), vL);
-      gl_FragColor = vec4(fogged(c, vWp), 1.); }`,
+      if (part > .5 && part < 1.5) c += (alb + .008) * vec3(.5, .64, 1.) * 1.1 * smoothstep(.25, .8, f) * smoothstep(.02, .1, a) * smoothstep(.55, .0, fract(vU.y * 7.5 + vS.x * 3.)) * (.4 + .6 * vU.y) * (1. - uDay) * (1. - min(1., uSunC.r)); // the moon on the upper side of every branch
+      gl_FragColor = vec4(fogged(part < 2.5 ? depth(c, vWp, 1. - vU.y) : c, vWp), 1.); }`,
 });
 
 /** falling water: white threads that run down it, seen by the moon and by your lamps. aK: across -1..1, metres fallen */
