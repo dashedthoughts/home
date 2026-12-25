@@ -386,7 +386,7 @@ export function createIto(canvas, opts = {}) {
       if (pl.mode === MODE.GROUND) { pl.vx *= 0.9; pl.vz *= 0.9; pl.zBox = -1; pl.yaw += wrap(1.3 - pl.yaw) * STEP * 6; } else if (Math.hypot(q.x - pl.x, q.z - pl.z) > 1) { sim.input.yaw = Math.atan2(-(q.x - pl.x), -(q.z - pl.z)); sim.input.my = 0.8; }
     } else if (phase === 'outro' || phase === 'results') { // walk the last metres to whoever is waiting
       idleInput(); const q = S.run && sim.runs[S.run.idx].rings.at(-1), pl = S.pl;
-      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1; const k = Math.min(1, STEP * 5), w = d > 0.3 ? 1 / d : 0; if (d < 1.5 && w) { pl.x += (q.x - dx * w * 1.7 - pl.x) * k; pl.z += (q.z - dz * w * 1.7 - pl.z) * k; } pl.yaw += wrap(Math.atan2(dx, dz) - pl.yaw) * k; } }
+      if (q && q.person) { const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz); if (d > 1.9) { const I = sim.input; I.yaw = Math.atan2(-dx, -dz); I.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) I.my = 1; } else if (pl.mode === MODE.GROUND) { pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1; const k = Math.min(1, STEP * 5), on = d < 0.3, wx = on ? Math.sin(pl.yaw) : dx / d, wz = on ? Math.cos(pl.yaw) : dz / d; if (d < 1.5) { pl.x += (q.x - wx * 1.7 - pl.x) * k; pl.z += (q.z - wz * 1.7 - pl.z) * k; } pl.yaw += wrap(Math.atan2(wx, wz) - pl.yaw) * k; } }
     } else if (botOn) { if (S.run) botStep(bot, sim, sim.input, STEP); } else composeInput();
     sim.step();
     for (let k = 0; k < S.events.length; k++) handle(S.events[k]);
