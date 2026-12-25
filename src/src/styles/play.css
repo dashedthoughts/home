@@ -186,6 +186,7 @@
 .rl-how { position: absolute; bottom: calc(var(--g) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--glass); border-radius: 4px; pointer-events: none; font: 600 1.2rem / 1.1 var(--f-display); animation: rl-in 220ms ease-out; white-space: nowrap; }
 .rl-how kbd { font: 700 1.05rem / 1 var(--f-display); color: #0d0d0d; background: #f3f1ea; border-radius: 3px; padding: 7px 10px; }
 .rl:not(.rl--touch):has(.rl-ask.show) .rl-how { visibility: hidden; } /* both stand in the same place: what you can do here and now comes first */
+.rl--led .rl-how { visibility: hidden; } /* the car drives itself into a safe house and out: no lesson meanwhile, and its clock waits */
 .rl-how__dots { display: flex; gap: 5px; }
 .rl-how__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .25); }
 .rl-how__dots .on { background: #f3f1ea; }

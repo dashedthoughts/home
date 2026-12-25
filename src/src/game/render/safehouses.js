@@ -65,7 +65,9 @@ function build(h, road, Q, T, uv) {
   for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { const a0 = -8.3 + i * 2.075, a1 = a0 + 2.075, u0 = h.w + US[j], u1 = h.w + US[j + 1], k = 0.88 + 0.12 * ((i + j) % 2); sheet([[a0, u0, ground(a0, u0)], [a1, u0, ground(a1, u0)], [a1, u1, ground(a1, u1)], [a0, u1, ground(a0, u1)]], [0, 0, 1], CONC, { ...out, band: () => k }); }
   sheet([[-8.3, h.w + 4.3, 0.014], [8.3, h.w + 4.3, 0.014], [8.3, d0 + 0.3, 0.014], [-8.3, d0 + 0.3, 0.014]], [0, 0, 1], CONC, { ...out, nu: 8 });
   for (const sd of [-1, 1]) for (let j = 0; j < 6; j++) { const a = sd * 8.3, u0 = h.w + US[j], u1 = h.w + US[j + 1]; sheet([[a, u0, -3], [a, u1, -3], [a, u1, ground(a, u1)], [a, u0, ground(a, u0)]], [sd, 0, 0], CONC, out); }
-  for (const sd of [-1, 1]) for (const [a, u] of [[6.75, h.w + 0.72], [6.75, h.w + 2.1]]) { const y = ground(sd * a, u); drum(sd * a, u, y - 0.4, 0.17, 1.35, [0.42, 0.42, 0.4], out, 8); drum(sd * a, u, y + 0.62, 0.178, 0.16, [0.6, 0.42, 0.05], out, 8); } // the rail ends at a post, not in the air
+  // by the bay the wall is solid, comes in lengths of four metres and may run past the post: it has an end of its own there, and a post would stand inside it (buildWalls in track3d.js)
+  const len = Math.max(1, Math.round(4 / road.ds)) * road.ds, inWall = (a) => mapId === 'kite' && Math.abs((Math.floor((h.s + a) / len) + 0.5) * len - h.s) >= 6.2;
+  for (const sd of [-1, 1]) for (const [a, u] of [[6.75, h.w + 0.72], [6.75, h.w + 2.1]]) { if (u < h.w + 1 && inWall(sd * a)) continue; const y = ground(sd * a, u); drum(sd * a, u, y - 0.4, 0.17, 1.35, [0.42, 0.42, 0.4], out, 8); drum(sd * a, u, y + 0.62, 0.178, 0.16, [0.6, 0.42, 0.05], out, 8); } // the rail ends at a post, not in the air
   for (const sd of [-1, 1]) sheet([[sd * (DW - 0.1), h.w + 4.3, 0.03], [sd * (DW + 0.04), h.w + 4.3, 0.03], [sd * (DW + 0.04), d0, 0.03], [sd * (DW - 0.1), d0, 0.03]], [0, 0, 1], [0.42, 0.4, 0.34], { ...out, nv: 3 }); // two worn lines to aim between
 
   // ---- the front: walls each side of the door, the beam over it, the room above
