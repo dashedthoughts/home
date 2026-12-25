@@ -3,9 +3,9 @@ import { mixc, quiet, streak } from './cards.js';
 import { arcs, beam, bolt, brush, burst, drone, impact, inked } from './hits.js';
 import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
-import { makeStamp, makeCloth, stepCloth, clothLocal, FACES, load } from './figure.js';
+import { makeStamp, makeCloth, stepCloth, clothLocal, drawFigure, FACES, load } from './figure.js';
 import { makeAnimator, stillPose, breathe } from './anim.js';
-import { solve } from './skel.js';
+import { solve, CI } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
 import { drawHud } from './hud.js';
 
@@ -300,10 +300,13 @@ burst(ctx, x, y, p.r, p.t, p.life, p.dir, p.a, p.col, scale, p.n % 97);
   }
   function superSplash(ctx, S, W, H) { // the name plate: a brush-cut band in the fighter's colour with a close-up of their eyes
     const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], hue = quiet(ch.color), mv = ch.moves.SU, left = R.superBy === 0; const inT = sm(k / 9), out = R.superT < 9 ? R.superT / 9 : 1; const bh = R.portrait ? H * 0.12 : Math.min(H * 0.13, 120), y = R.portrait ? H * 0.17 : H * 0.985 - bh, d = left ? 1 : -1; // under their feet, or in the sky above them where the buttons are below
-    const u = bh / 25; if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh) { const p = stillPose(f.id, 'portrait'), J = solve(f.id, p.p), st = makeStamp(), kk = Math.min(6, u * R.dpr); st.render(J, kk, { hands: p.H, face: FACES.focus, rim: ch.color, px: kk / R.dpr, lw: 0.8, alt: R.superBy === 1 && S.f[0].id === S.f[1].id }); R.cut = { id: f.id, h: bh, st, hx: J.H[0], hy: J.H[1] }; }
+    if (!R.cut || R.cut.id !== f.id || R.cut.h !== bh) { // only the eyes, as wide as the band allows, under one hard lamp
+      const p = Float64Array.from(stillPose(f.id, 'portrait').p); for (const [q, v] of [['hyaw', 22], ['cyaw', 16], ['hpit', 2], ['hrol', -4]]) p[CI[q]] = v; const J = solve(f.id, p), cw = Math.min(W * (R.portrait ? 0.46 : 0.4), bh * 3.6), u = Math.min((bh / (J.B.head * 0.92)), cw / (J.B.head * 2.3)); const c = document.createElement('canvas'), z = Math.min(2, R.dpr); c.width = Math.round(cw * z); c.height = Math.round((bh + 16) * z); const q = c.getContext('2d'); q.setTransform(u * z, 0, 0, -u * z, (cw * 0.5 - J.H[0] * u) * z, ((bh + 16) * 0.5 + (J.H[1] - J.B.head * 0.03) * u) * z);
+      const cl = makeCloth(f.id); for (let i = 0; i < 40; i++) stepCloth(cl, J, 0, 0, 1, 1, 0); drawFigure(q, J, { hands: [1, 1], face: FACES.focus, cloth: clothLocal(cl, 0, 0, 1, 1), rim: ch.color, rimDir: [-0.88, 0.48], key: [0.62, 0.46, 0.63], lit: [1.14, 1.05, 0.98], amb: [0.7, 0.72, 1.04], px: u, lw: 1, alt: R.superBy === 1 && S.f[0].id === S.f[1].id });
+      q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; const e = q.createLinearGradient(0, 0, c.width, 0); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.16, '#000'); e.addColorStop(0.84, '#000'); e.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = e; q.fillRect(0, 0, c.width, c.height); R.cut = { id: f.id, h: bh, c, w: cw }; }
     // night streams past, and the eyes come in close
     ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inT) * W * -d, 0); const band = (o) => { ctx.beginPath(); ctx.moveTo(-40, y + 6 - o); ctx.lineTo(W + 40, y - 4 - o); ctx.lineTo(W + 40, y + bh - 2 + o); ctx.lineTo(-40, y + bh + 8 + o); ctx.closePath(); }; band(2.5); ctx.fillStyle = mixc(hue, '#f3e9d6', 0.25); ctx.fill(); ctx.save(); band(0); ctx.clip(); streak(ctx, W, y, bh, hue, R.reduced ? 0 : k, d); ctx.globalAlpha = out;
-    const fx = left ? W * (R.portrait ? 0.2 : 0.27) : W * (R.portrait ? 0.8 : 0.73); R.cut.st.put(ctx, fx - d * (R.cut.hx + 3) * u + (R.reduced ? 0 : d * k * 0.2), y + bh * 0.5 + (R.cut.hy + 0.5) * u, u, d); ctx.restore();
+    const fx = left ? W * 0.21 : W * 0.79; ctx.save(); ctx.translate(fx + (R.reduced ? 0 : d * k * 0.3), y - 8); ctx.scale(d, 1); ctx.drawImage(R.cut.c, -R.cut.w / 2, 0, R.cut.w, bh + 16); ctx.restore(); ctx.restore();
     let sz = Math.min(bh * 0.36, W * 0.06); ctx.textAlign = left ? 'left' : 'right'; ctx.textBaseline = 'middle'; const tx = left ? W * (R.portrait ? 0.45 : 0.42) : W * (R.portrait ? 0.55 : 0.58); const nm = mv.name.toUpperCase(), F = () => { ctx.font = `700 ${sz}px Rajdhani, sans-serif`; }; F(); const room = (left ? W - tx : tx) - 14, nw = ctx.measureText(nm).width; if (nw > room) { sz *= room / nw; F(); } ctx.fillStyle = '#0d0a14'; ctx.fillText(nm, tx + 2, y + bh * 0.42 + 2); ctx.fillStyle = '#f7efe0'; ctx.fillText(nm, tx, y + bh * 0.42); ctx.font = `700 ${Math.max(12, sz * 0.4)}px Rajdhani, sans-serif`; ctx.fillStyle = mixc(hue, '#f7efe0', 0.45); ctx.fillText(ch.full + '  ' + ch.jp, tx, y + bh * 0.78);
     ctx.restore();
   }

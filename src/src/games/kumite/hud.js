@@ -49,7 +49,7 @@ function hud(ctx, S, R, opts, K) {
     const mw = narrow ? bw * 0.8 : Math.min(bw * 0.55, 240); const mh = narrow ? 4 : 5;
     const top = R.portrait || (R.touch && H < 560); // with touch controls the bottom corners belong to the thumbs
     const my = top ? ny + ns * 2 + 9 : H - pad - mh - 2;
-    meter(ctx, flip ? W - pad - mw : pad, my, mw, mh, fr.meterShown, col, flip, narrow ? 12 : 14);
+    if (!(R.superT > 0 && !R.portrait)) meter(ctx, flip ? W - pad - mw : pad, my, mw, mh, fr.meterShown, col, flip, narrow ? 12 : 14);
   });
   // timer
   ctx.save();
