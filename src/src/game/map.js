@@ -35,9 +35,10 @@ export function plan(id, W = 330, H = 190) {
   const to = (x, z) => (turn ? [W / 2 + (z - cz) * k, H / 2 - (x - cx) * k] : [W / 2 + (x - cx) * k, H / 2 + (z - cz) * k]), road = [...A.LOOP.matchAll(/(-?\d+) (-?\d+)/g)].map((q) => to(+q[1], +q[2])), dot = Math.hypot(road[4][0] - road[3][0], road[4][1] - road[3][1]), NAMES = [], held = [];
   for (const [text, x, z, side] of A.LABELS) {
     const w2 = text.length * 3.35 + 3, own = to(x, z), at = to(x + (side === 'end' ? -170 : side === 'start' ? 170 : 0), z), near = road.reduce((m, q) => (Math.hypot(q[0] - own[0], q[1] - own[1]) < Math.hypot(m[0] - own[0], m[1] - own[1]) ? q : m)); let best = null;
+    const fx = (v) => Math.min(W - w2 - 1, Math.max(w2 + 1, v)), fy = (v) => Math.min(H - 8, Math.max(8, v)), l = fx(near[0] - 25 - w2) - w2 - 6, r_ = fx(near[0] + 25 + w2) + w2 + 6, t = fy(near[1] - 25) - 13, b = fy(near[1] + 25) + 13, close = road.filter((q) => q[0] > l && q[0] < r_ && q[1] > t && q[1] < b); // only this much of the road can lie under the name
     for (let r = 12; r <= 24; r += 3) for (let i = 0; i < 24; i++) { // the nearest free place round the road's nearest point
       const a = (i / 24) * Math.PI * 2, X = Math.min(W - w2 - 1, Math.max(w2 + 1, near[0] + Math.cos(a) * (r + w2 * Math.abs(Math.cos(a))))), Y = Math.min(H - 8, Math.max(8, near[1] + Math.sin(a) * r));
-      let cost = r * 0.5 + Math.hypot(X - at[0], Y - at[1]) * 0.12; for (const q of road) if (Math.abs(q[0] - X) < w2 + 5 && Math.abs(q[1] - Y) < 12) cost += 3 * dot; for (const o of held) if (Math.abs(o[0] - X) < w2 + o[2] + 6 && Math.abs(o[1] - Y) < 14) cost += 400;
+      let cost = r * 0.5 + Math.hypot(X - at[0], Y - at[1]) * 0.12; for (const q of close) if (Math.abs(q[0] - X) < w2 + 5 && Math.abs(q[1] - Y) < 12) cost += 3 * dot; for (const o of held) if (Math.abs(o[0] - X) < w2 + o[2] + 6 && Math.abs(o[1] - Y) < 14) cost += 400;
       if (!best || cost < best[3]) best = [X, Y, w2, cost];
     }
     if (best[3] > 90) continue; // no free place: the map reads better without that name

@@ -10,6 +10,9 @@ import suzuka from './suzuka.js';
 import pass from './pass.js';
 
 const DEFS = { tokyo, kite, suzuka, pass };
+/* global __ROADS__ */ // { tokyo: { lens, line } ... } from tools/roads.mjs: the build has done the searching. Without it (the tests) every map searches for itself, and finds the same
+const KNOWN = typeof __ROADS__ === 'undefined' ? {} : __ROADS__;
+const known = (id) => { const k = KNOWN[id]; if (!k) return null; const b = atob(k.line), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return { lens: k.lens, line: new Float64Array(u.buffer) }; };
 export const DEFAULT_MAP = 'tokyo';
 export const MAPS = {
   tokyo: { name: 'Tokyo Night Loop', jp: '東京夜環', blurb: 'Shibuya, Shinjuku, two ways round the Tower, Ginza, Akihabara, Daikoku and home under the harbour.' },
@@ -30,7 +33,7 @@ export let allPaths, allWays; // paths and ways, with the link roads even when t
 /** a map's whole data, built the first time somebody asks. Does not change which one is in use */
 export function getMap(id) { id = mapOf(id); while (!built[id]) step(id); return built[id]; }
 /** the next few milliseconds of working out a map's roads */
-function step(id) { const r = (drafts[id] ||= mapSteps(DEFS[id])).next(); if (!r.done) return; built[id] = r.value; delete drafts[id]; shape(built[id]); }
+function step(id) { const r = (drafts[id] ||= mapSteps(DEFS[id], known(id))).next(); if (!r.done) return; built[id] = r.value; delete drafts[id]; shape(built[id]); }
 /** the roads of the other maps, worked out before anybody drives there: ms milliseconds of it. first = the one that is wanted soonest. True when all of them, or that one with only, are there */
 export function sketch(ms, first = null, only = false) {
   const t0 = performance.now(), left = first && !built[first] ? first : only ? null : Object.keys(DEFS).find((k) => !built[k]); if (!left) return true;

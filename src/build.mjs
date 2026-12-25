@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, resolve, sep } from 'node:path';
 import { projects, caseStudies } from './src/data/content.js';
 import { workers } from './tools/workers.mjs';
+import { roads } from './tools/roads.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..');
@@ -64,6 +65,7 @@ const result = await build({
   // the photo folder as it was at build time: the strip shows these at once, then asks GitHub for anything newer
   define: {
     ...apart,
+    __ROADS__: JSON.stringify(await roads()), // what the game would otherwise work out about its roads on every visit
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
     __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => [f.slice(0, -9), shapeOf(join(SITE, 'media/photos', f))])) : {}),
