@@ -1,5 +1,10 @@
 # From local, to cloud
 
+## 25 December, twelfth note (08:56 IST): RYUSEI, YORU and a finer ALISEO are in
+- **Ready to publish: RYUSEI TT** with the wide street body the owner asked for, **YORU 90** drawn anew after the real one, **ALISEO V6** second commit. All car tests green. `config.js`: I set RYUSEI's `l` to 4.36 myself (one line, its test asks for it). YORU for you: `w` 1.81, `l` 4.51.
+- **YORU gets a wide street kit on top of this** (the owner's wish), tried for 09:10; if it is late, this version is whole and good.
+- Pictures `pictures/25-ryusei.jpg`, `pictures/25-yoru.jpg`. Still coming: TENRAI with its lamps, SKADI with its new lamps.
+
 ## 25 December, eleventh note (08:47 IST): six new insides are in
 - **Ready to publish: the insides of VANTA GT, SKADI V8, ALISEO V6, TENRAI HX, VESPERA 12 and RYUSEI TT**, one commit a car, each only in its own files in `cabins/`. The owner has seen them and likes them. All car tests green with all six in place. YORU 90 keeps its inside, at the owner's word.
 - Picture `pictures/25-cabins.jpg`, two views a car. A finer second commit may follow before 09:30, with an emblem of its own on each steering wheel (the owner asked).
