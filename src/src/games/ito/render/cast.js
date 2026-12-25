@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { propMaterial } from './materials.js';
 import { propBuilder } from './build.js';
-import { createPerson } from './people.js';
+import { createPerson, folkReady } from './people.js';
 
 // a smooth skin over a row of ovals: [x, y, z, half width, half height], following their own line
 function hide(S, n = 12, sub = 4) {
@@ -112,7 +112,7 @@ export function createCast(scene, sim) {
       if (gather) { // arms go up one after another
         [...crowd, hana].forEach((m, i) => { m.wave += ((o.wave > 0.25 + (i * 5 % 8) * 0.16 ? 1 : 0) - m.wave) * 0.12; });
       } else { hana.wave += ((Math.hypot(x - S.x, z - S.z) < 45 ? 1 : 0) - hana.wave) * 0.06; hana.visible = Math.hypot(x - S.x, z - S.z) < 260; }
-      const host = run && run.done ? folk[run.idx] : null; parcel.visible = !!host && o.given && !(run.idx === 0 && o.wear);
+      const host = run && run.done ? folk[run.idx] : null; parcel.visible = !!host && folkReady() && o.given && !(run.idx === 0 && o.wear);
       for (const k in folk) { const m = folk[k], on = run && run.idx === +k, d = Math.hypot(x - m.position.x, y - m.position.y, z - m.position.z); m.visible = !!on && d < 420; if (on) { face(m); m.wave += ((run.done || d > 120 ? 0 : 1) - m.wave) * 0.08; m.hold += ((run.done && d < 9 && !(run.idx === 0 && o.wear) ? 1 : 0) - m.hold) * 0.09; if (+k === 0) m.wearHat(!!(run.done && o.wear)); } }
       for (const m of all) m.update(t, dt);
       if (parcel.visible) { const a = host.rotation.y; host.hands(hv); parcel.position.set(hv.x + Math.sin(a) * 0.12, hv.y + 0.16, hv.z + Math.cos(a) * 0.12); parcel.rotation.y = a; parcel.scale.setScalar(0.72); }

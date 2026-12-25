@@ -2,8 +2,8 @@
 //   node measure.cjs      (needs playwright on NODE_PATH)
 const path = require('path'), pw = require('playwright'), { buildSync } = require(path.join(__dirname, '../../../../node_modules/esbuild'));
 const src = `
-import { createHero } from '../../../../src/games/ito/render/hero.js'; import { createPerson, FOLK } from '../../../../src/games/ito/render/people.js'; import { setHour } from '../../../../src/games/ito/render/materials.js'; import { B, HIPJ, HEAD } from '../../../../src/games/ito/render/rig.js'; import { MODE } from '../../../../src/games/ito/sim/physics.js'; import { headWarp } from '../../../../src/games/ito/render/figure.js';
-window.measure = () => { setHour('dusk'); const rows = [];
+import { createHero } from '../../../../src/games/ito/render/hero.js'; import { createPerson, FOLK, loadFolk } from '../../../../src/games/ito/render/people.js'; import { setHour } from '../../../../src/games/ito/render/materials.js'; import { B, HIPJ, HEAD } from '../../../../src/games/ito/render/rig.js'; import { MODE } from '../../../../src/games/ito/sim/physics.js'; import { headWarp } from '../../../../src/games/ito/render/figure.js';
+window.measure = async () => { await loadFolk(); setHour('dusk'); const rows = [];
   const one = (name, mesh, kid) => { const U = mesh.material.uniforms, M = U.uB.value.map((m) => m.elements), g = mesh.geometry.attributes, P = g.position.array, A = g.aA.array, W = g.aW.array, n = P.length / 3, ix = new Set(mesh.geometry.index.array), warp = kid ? (y) => y : headWarp;
     const at = (x, y, z, b, w) => { const o = [0, 0, 0]; b.forEach((k, j) => { const m = M[k]; for (let c = 0; c < 3; c++) o[c] += w[j] * (m[c] * x + m[c + 4] * y + m[c + 8] * z + m[c + 12]); }); return o; };
     const V = []; for (let k = 0; k < n; k++) { if (!ix.has(k)) continue; const w0 = W[k * 4] / 255, w1 = W[k * 4 + 1] / 255, o = at(P[k * 3], warp(P[k * 3 + 1]), P[k * 3 + 2], [A[k * 4], A[k * 4 + 1], A[k * 4 + 2]], [w0, w1, Math.max(0, 1 - w0 - w1)]); V.push([...o, A[k * 4 + 3], P[k * 3 + 1], A[k * 4], P[k * 3]]); }

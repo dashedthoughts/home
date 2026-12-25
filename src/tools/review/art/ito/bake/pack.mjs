@@ -1,5 +1,6 @@
-// parts -> one small skinned mesh as JSON (base64 of quantised numbers)
+// parts -> one small skinned mesh as JSON (quantised, packed by squeeze.mjs)
 import { polygonise, grad, clamp, sub, len, dot, norm, cross } from './sdf.mjs';
+import { squeeze } from './squeeze.mjs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const req = createRequire(process.env.MESHOPT ? process.env.MESHOPT + '/x.js' : import.meta.url);
@@ -34,10 +35,10 @@ export function buildParts(parts, occ) {
   }
   return out;
 }
-export function packMesh(o) {
+// grid: how fine the points are told (12: under a tenth of a millimetre on a head; the body 16)
+export function packMesh(o, grid = 12) {
   const n = o.P.length, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const p of o.P) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p[a]); hi[a] = Math.max(hi[a], p[a]); }
-  const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 65535, P = new Uint16Array(n * 3), N = new Int8Array(n * 3);
-  o.P.forEach((p, i) => { for (let a = 0; a < 3; a++) P[i * 3 + a] = Math.round((p[a] - lo[a]) / s); }); o.N.forEach((q, i) => { for (let a = 0; a < 3; a++) N[i * 3 + a] = Math.round(q[a] * 127); });
-  const b = (t) => Buffer.from(t.buffer, t.byteOffset, t.byteLength).toString('base64');
-  return { n, o: lo.map((e) => +e.toFixed(5)), s, p: b(P), q: b(N), a: b(Uint8Array.from(o.A)), w: b(Uint8Array.from(o.W)), i: b(n < 65536 ? Uint16Array.from(o.I) : Uint32Array.from(o.I)) };
+  const at = lo.map((e) => +e.toFixed(5)), s = +(Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / (2 ** grid - 1)).toPrecision(9), P = new Int32Array(n * 3), N = new Int8Array(n * 3);
+  o.P.forEach((p, i) => { for (let a = 0; a < 3; a++) P[i * 3 + a] = Math.round((p[a] - at[a]) / s); }); o.N.forEach((q, i) => { for (let a = 0; a < 3; a++) N[i * 3 + a] = Math.round(q[a] * 127); });
+  return squeeze({ P, N, A: Uint8Array.from(o.A), W: Uint8Array.from(o.W), I: Uint32Array.from(o.I), o: at, s });
 }

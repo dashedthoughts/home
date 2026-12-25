@@ -2,7 +2,7 @@
 //   node studio.cjs <out.png> '<json spec>'      spec: { w, h, cols, hour, cells: [{ move, t, cam: [yaw, pitch, dist, fov], look, sun, state }] }
 import * as THREE from 'three';
 import { createHero } from '../../../../src/games/ito/render/hero.js';
-import { createPerson } from '../../../../src/games/ito/render/people.js';
+import { createPerson, loadFolk } from '../../../../src/games/ito/render/people.js';
 import { createPost } from '../../../../src/games/ito/render/post.js';
 import { shared, setHour, skyMaterial } from '../../../../src/games/ito/render/materials.js';
 import { MODE } from '../../../../src/games/ito/sim/physics.js';
@@ -19,7 +19,7 @@ const MOVES = {
   land: (p, t) => { if (t < 0) { p.vy = -16; p.vz = 6; p.y = 0.55 - 16 * t; p.z = 6 * t; } else { p.mode = MODE.GROUND; p.landT = t; p.impact = 16; p.y = 0.55; p.vz = Math.max(0, 6 - 20 * t); p.z = 0.6; } },
 };
 const W0 = 480;
-window.studio = {
+window.studio = { ready: loadFolk(),
   sheet(spec) {
     const w = spec.w || W0, h = spec.h || W0, canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
     const gl = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true }); gl.setPixelRatio(1); gl.setSize(w, h, false); gl.setClearColor(0, 0);
