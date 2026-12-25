@@ -11,8 +11,8 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = (a, b, v) =>
 /** the skin of a loft as a function: f(a, s), a = where along the rows (their own numbers, as), s = which point of the row. It lies exactly on the mesh, so what is laid on it never sinks in */
 export const skin = (rows, as) => (a, s) => { let j = 0; while (j < as.length - 2 && as[j + 1] < a) j++; const e = (a - as[j]) / (as[j + 1] - as[j]), n = rows[0].length, i = Math.min(n - 2, Math.max(0, Math.floor(s))), f = s - i; return [0, 1, 2].map((k) => mix(mix(rows[j][i][k], rows[j][i + 1][k], f), mix(rows[j + 1][i][k], rows[j + 1][i + 1][k], f), e)); };
 /** what a point is made of. The first fifteen have a fixed job (hands, sleeves, signs). SKIN SEAT CARPET ACCENT DARK A B are the car's own */
-export const S = { SOFT: 0, SUEDE: 1, GLOSS: 2, METAL: 3, CARBON: 4, BODY: 5, STITCH: 6, GLOVE: 7, ARMOUR: 8, SLEEVE: 9, LED: 10, KNOB: 11, LINING: 12, RUBBER: 13, HOT: 14, SKIN: 15, SEAT: 16, CARPET: 17, ACCENT: 18, DARK: 19, A: 20, B: 21 };
-export const SLOTS = 22;
+export const S = { SOFT: 0, SUEDE: 1, GLOSS: 2, METAL: 3, CARBON: 4, BODY: 5, STITCH: 6, GLOVE: 7, ARMOUR: 8, SLEEVE: 9, LED: 10, KNOB: 11, LINING: 12, RUBBER: 13, HOT: 14, SKIN: 15, SEAT: 16, CARPET: 17, ACCENT: 18, DARK: 19, A: 20, B: 21, RIM: 22, GROUND: 23, LIGHT: 24, SHADE: 25, HUE: 26, DEEP: 27 }; // the last six belong to the mark on the wheel: emblems.js
+export const SLOTS = 28;
 /** the feel of a slot, for look(): the fourth number of an entry */
 export const FEEL = { PLAIN: 0, LEATHER: 1, SUEDE: 2, WEAVE: 3, BRUSHED: 4, KNURL: 5, PERF: 6, CARPET: 7 };
 
