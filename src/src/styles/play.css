@@ -269,14 +269,14 @@
 /* the disc is small, the place to press is not */
 .rl-paints button::before { content: ''; position: absolute; inset: -8px -3px; }
 .rl-paints .shut { opacity: .4; cursor: not-allowed; }
-.rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 9px; margin: -2px 0 0 -5.5px; border-radius: 1px; background: #fff; box-shadow: 0 -5px 0 -2px #fff; }
+.rl-paints .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 16px; margin: -8px 0 0 -7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cpath d='M4 8V5a3 3 0 0 1 6 0v3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='1' y='7' width='12' height='9' rx='1.5' fill='%23fff'/%3E%3C/svg%3E"); }
 .rl-paints span { margin-left: 6px; font: 600 1rem / 1 var(--f-display); text-transform: capitalize; opacity: .85; }
 .rl-wraps > div { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
 .rl-wraps button { position: relative; height: 34px; padding: 0; overflow: hidden; border-radius: 3px; background: linear-gradient(115deg, var(--a) 0 70%, var(--b) 70% 78%, var(--a) 78%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
 .rl-wraps canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rl-wraps [aria-checked='true'] { box-shadow: 0 0 0 2px #07080c, 0 0 0 4px #f3f1ea; }
 .rl-wraps .shut { cursor: not-allowed; } .rl-wraps .shut canvas { opacity: .3; }
-.rl-wraps .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 9px; margin: -2px 0 0 -5.5px; border-radius: 1px; background: #fff; box-shadow: 0 -5px 0 -2px #fff; }
+.rl-wraps .shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 16px; margin: -8px 0 0 -7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cpath d='M4 8V5a3 3 0 0 1 6 0v3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='1' y='7' width='12' height='9' rx='1.5' fill='%23fff'/%3E%3C/svg%3E"); }
 /* drawn for this very car */
 .rl-wraps .best::before { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #ffd21a; box-shadow: 0 0 0 1.5px #07080c; }
 .rl-wraps p i { font-style: normal; } .rl-wraps p { margin: 9px 0 0; min-height: 1.25em; font-size: .95rem; line-height: 1.25; color: #dcdad2; } .rl-wraps b { margin-right: 4px; font: 600 1rem / 1 var(--f-display); color: #f3f1ea; }
