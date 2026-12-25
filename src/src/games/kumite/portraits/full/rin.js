@@ -1,5 +1,5 @@
 // RIN, standing: on the balls of her feet, guard up
-export const chin = [550, 268, 0.318, 3];
+export const chin = [552, 268, 0.292, 3];
 export function draw(T, C, head) {
   const { fill, line, shape, dot, inside, g } = T, K = C.line, I = C.ink, L = '#66709a', LS = '#3c4268', S = '#26283c', SS = '#14141f', G = '#35374e', GS = '#1c1d2c';
   const at = (x, y, r, s, f) => { g.save(); g.translate(x, y); g.rotate((r * Math.PI) / 180); g.scale(s, s); f(); g.restore(); };
