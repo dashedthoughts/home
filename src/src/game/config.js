@@ -53,7 +53,7 @@ export const CARS = {
   // nothing, nothing, then everything: the push arrives late and all at once
   ryusei: {
     name: 'RYUSEI TT', kind: 'Nineties twin turbo', blurb: 'The light one: quick to turn, slow to wake. Have the wheel straight when both turbos arrive.', papers: [950, 1300, 2.7, 375, 1.77],
-    mass: 1.38, kw: 697.1, eta: 0.874, speeds: [0, 87, 151, 219, 304, 422], cut: 0.2, engine: [0.35, 0.57, 1.03, 1.9], lag: [0.66, 0.38], top: 104.6, grip: 17.27, aero: 0.0009, brake: 18.17, bite: 0.858,
+    mass: 1.38, kw: 697.1, eta: 0.874, speeds: [0, 87, 151, 219, 304, 422], cut: 0.2, engine: [0.46, 0.57, 1.03, 1.9], lag: [0.68, 0.38], top: 104.6, grip: 17.27, aero: 0.0009, brake: 18.17, bite: 0.858,
     turn: 1.15, charge: 1.15, tough: 0.95, w: 1.97, l: 4.36,
     wb: 2.43, front: 0.5, shift: 0.18, turnInertia: 1.6, lock: 0.64, gripF: 1.03, gripR: 1.14, barF: 0.09, barR: 0.08, peakF: 0.13, peakR: 0.105, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 5, bias: 0.76, counter: 1, caster: 0.77, calm: 2.0, fin: 7, wide: 0.22, soft: 0.06, cda: 0.849, loose: 1.9,
