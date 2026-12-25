@@ -202,6 +202,30 @@ export function haloMaterial() {
 
 const V3 = THREE.Vector3, a1 = new V3(), a2 = new V3(), nn = new V3(), pv = new V3(), S = Math.sqrt, u8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 const spare = [], tm = new THREE.Matrix4(), te = new THREE.Euler(); // half a million small things are laid with these: nothing is thrown away on the way
+/** the lamps' light on corners i0 to i1. Corners come wall by wall: for every sixty four of them, first the lamps that can reach any of them (near). A plain function: the browser makes those fast, and it runs a million times for one town */
+function lamplight(P, N, K, E, at, near, i0, i1, end) {
+  const R = 14.2, m = at.length; let some = 0;
+  for (let i = i0; i < i1; i++) {
+    if (i % 64 === 0) {
+      let a = Infinity, b = Infinity, c = Infinity, d = -Infinity, e = -Infinity, f = -Infinity; for (let k = i * 3, z = Math.min(i + 64, end) * 3; k < z; k += 3) { const x = P[k], y = P[k + 1], q = P[k + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (q < c) c = q; if (q > f) f = q; }
+      some = 0; for (let q = 0; q < m; q += 9) { const x = at[q], y = at[q + 1], z = at[q + 8], hw = at[q + 2] + R, hy = at[q + 3] + R; if (z > c - R && z < f + R && x > a - hw && x < d + hw && y > b - hy && y < e + hy) for (let j = 0; j < 9; j++) near[some++] = at[q + j]; }
+    }
+    const i4 = i * 4, kd = K[i4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i4] / 127, ny = N[i4 + 1] / 127, nz = N[i4 + 2] / 127; let r = 0, g = 0, b = 0;
+    for (let q = 0; q < some; q += 9) { // a sign is not a point: slide along its own height and width towards the vertex first
+      const dz = near[q + 8] - z; if (dz > 14.2 || dz < -14.2) continue; let dx = near[q] - x, dy = near[q + 1] - y; const hw = near[q + 2], hy = near[q + 3]; dx = dx >= hw ? dx - hw : dx <= -hw ? dx + hw : 0; dy = dy >= hy ? dy - hy : dy <= -hy ? dy + hy : 0; const d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
+      const d = Math.sqrt(d2) + 1e-4, k = (nx * dx + ny * dy + nz * dz) / d, f = (k > 0 ? k : 0) * 0.75 + 0.25, e = (near[q + 4] * f) / (0.55 + d2 * 0.9); r += near[q + 5] * e; g += near[q + 6] * e; b += near[q + 7] * e;
+    }
+    const sh = 1 / (1 + 0.8 * Math.max(r, g, b)); r *= sh; g *= sh; b *= sh; // a shoulder: a wall beside ten lamps keeps its colour
+    E[i4] = u8(S(r / 4) * 255); E[i4 + 1] = u8(S(g / 4) * 255); E[i4 + 2] = u8(S(b / 4) * 255);
+  }
+}
+/** n corners from v0 on, set down where M says, and the way they face, turned by e */
+function setDown(P, M, v0, n) { const a = M[0], b = M[1], c = M[2], d = M[4], e = M[5], f = M[6], g = M[8], h = M[9], j = M[10], tx = M[12], ty = M[13], tz = M[14]; for (let i = v0 * 3, z = (v0 + n) * 3; i < z; i += 3) { const x = P[i], y = P[i + 1], q = P[i + 2]; P[i] = a * x + d * y + g * q + tx; P[i + 1] = b * x + e * y + h * q + ty; P[i + 2] = c * x + f * y + j * q + tz; } }
+function turn(N, e, v0, n) { for (let i = v0 * 4, z = (v0 + n) * 4; i < z; i += 4) { const a = N[i], b = N[i + 1], c = N[i + 2], x = e[0] * a + e[3] * b + e[6] * c, y = e[1] * a + e[4] * b + e[7] * c, q = e[2] * a + e[5] * b + e[8] * c, l = 1 / (Math.sqrt(x * x + y * y + q * q) || 1); N[i] = x * l * 127; N[i + 1] = y * l * 127; N[i + 2] = q * l * 127; } }
+/** a list of corners behind another one: every number moves up by v0 */
+export function follow(to, I, i0, v0) { for (let i = 0, n = I.length; i < n; i++) to[i0 + i] = I[i] + v0; }
+
 export class Kit {
   constructor(quality = 'high') {
     this.q = quality; this.hi = quality === 'high'; this.lo = quality === 'low';
@@ -285,23 +309,8 @@ export class Kit {
   bake() { finish(this.baking()); }
   *baking() {
     const { lamps } = this, P = this.P.data, N = this.N.data, K = this.K.data, E = this.E.data, m = lamps.length; if (!m) return;
-    const at = new Float64Array(m * 9), Z = new Float64Array(m); lamps.forEach((l, i) => { at.set([l.x, l.y, l.w / 2, l.h / 2, l.strength, l.color[0], l.color[1], l.color[2]], i * 9); Z[i] = l.z; }); // thousands of corners by dozens of lamps
-    const near = new Int32Array(m), W = 64, R = 14.2; let some = 0; // corners come wall by wall: for every sixty four of them, first the lamps that can reach any of them
-    for (let i = 0; i < this.n; i++) {
-      if (i % W === 0) {
-        let a = Infinity, b = Infinity, c = Infinity, d = -Infinity, e = -Infinity, f = -Infinity; for (let k = i * 3, z = Math.min(i + W, this.n) * 3; k < z; k += 3) { const x = P[k], y = P[k + 1], q = P[k + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (q < c) c = q; if (q > f) f = q; }
-        some = 0; for (let j = 0; j < m; j++) { const q = j * 9, hw = at[q + 2] + R, hy = at[q + 3] + R; if (Z[j] > c - R && Z[j] < f + R && at[q] > a - hw && at[q] < d + hw && at[q + 1] > b - hy && at[q + 1] < e + hy) near[some++] = j; }
-      }
-      if (i % 2048 === 2047) yield; const kd = K[i * 4]; if (kd !== 0 && kd !== 3 && kd !== 7 && kd !== 10) continue;
-      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127; let r = 0, g = 0, b = 0;
-      for (let u = 0; u < some; u++) {
-        const j = near[u]; // a sign is not a point: slide along its own height and width towards the vertex first
-        const dz = Z[j] - z; if (dz > 14.2 || dz < -14.2) continue; const q = j * 9, dy0 = at[q + 1] - y, dx0 = at[q] - x, hy = at[q + 3], hw = at[q + 2], dx = Math.abs(dx0) < hw ? 0 : dx0 - Math.sign(dx0) * hw, dy = Math.abs(dy0) < hy ? 0 : dy0 - Math.sign(dy0) * hy, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 200) continue;
-        const d = Math.sqrt(d2) + 1e-4, f = Math.max(0, (nx * dx + ny * dy + nz * dz) / d) * 0.75 + 0.25, e = (at[q + 4] * f) / (0.55 + d2 * 0.9); r += at[q + 5] * e; g += at[q + 6] * e; b += at[q + 7] * e;
-      }
-      const sh = 1 / (1 + 0.8 * Math.max(r, g, b)); r *= sh; g *= sh; b *= sh; // a shoulder: a wall beside ten lamps keeps its colour
-      E[i * 4] = u8(S(r / 4) * 255); E[i * 4 + 1] = u8(S(g / 4) * 255); E[i * 4 + 2] = u8(S(b / 4) * 255);
-    }
+    const at = new Float64Array(m * 9); lamps.forEach((l, i) => { at.set([l.x, l.y, l.w / 2, l.h / 2, l.strength, l.color[0], l.color[1], l.color[2], l.z], i * 9); }); // thousands of corners by dozens of lamps
+    const near = new Float64Array(m * 9); for (let i = 0; i < this.n; i += 2048) { if (i) yield; lamplight(P, N, K, E, at, near, i, Math.min(i + 2048, this.n), this.n); }
   }
   meshes() {
     const out = [];
@@ -340,9 +349,8 @@ export function* mergeSteps(parts, { cell = 120 } = {}) {
     const idx = new Uint32Array(ni); let v0 = 0, i0 = 0, since = 0; yield;
     for (const m of list) {
       const src = m.geometry, n = src.attributes.position.count; for (const k of names) out[k].array.set(src.attributes[k].array, v0 * out[k].itemSize);
-      const P = out.position.array, M = m.matrixWorld.elements; for (let i = v0 * 3, z = (v0 + n) * 3; i < z; i += 3) { const x = P[i], y = P[i + 1], q = P[i + 2]; P[i] = M[0] * x + M[4] * y + M[8] * q + M[12]; P[i + 1] = M[1] * x + M[5] * y + M[9] * q + M[13]; P[i + 2] = M[2] * x + M[6] * y + M[10] * q + M[14]; }
-      if (out.normal) { nm.getNormalMatrix(m.matrixWorld); const N = out.normal.array; for (let i = v0; i < v0 + n; i++) { p.set(N[i * 4], N[i * 4 + 1], N[i * 4 + 2]).applyMatrix3(nm).normalize(); N[i * 4] = p.x * 127; N[i * 4 + 1] = p.y * 127; N[i * 4 + 2] = p.z * 127; } }
-      const I = src.index.array; for (let i = 0; i < I.length; i++) idx[i0 + i] = I[i] + v0; v0 += n; i0 += I.length; if ((since += n) > 9000) { since = 0; yield; }
+      setDown(out.position.array, m.matrixWorld.elements, v0, n); if (out.normal) { nm.getNormalMatrix(m.matrixWorld); turn(out.normal.array, nm.elements, v0, n); }
+      const I = src.index.array; follow(idx, I, i0, v0); v0 += n; i0 += I.length; if ((since += n) > 9000) { since = 0; yield; }
     }
     for (const k of names) g.setAttribute(k, out[k]); g.setIndex(new THREE.BufferAttribute(idx, 1)); ball(g);
     const m = new THREE.Mesh(g, list[0].material); m.matrixAutoUpdate = false; m.userData.static = true; m.renderOrder = list[0].renderOrder; m.userData.kit = list[0].userData.kit; meshes.push(m); yield;

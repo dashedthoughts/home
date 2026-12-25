@@ -41,7 +41,9 @@ import { box, mat, panel, rgb, some, structBatch, named } from '../batch.js';
 import { structMaterial, Air } from '../lib.js';
 import { cityKit } from '../kit.js';
 import { plan } from './plan.js';
-import { buildStreets } from './streets.js';
+import { buildStreets, TAXIS } from './streets.js';
+import { askCars } from './kit/parked.js';
+import { askPeople } from './kit/people.js';
 import { buildMarks } from './marks.js';
 
 export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail = 1, lite = false, phone = false, quality = 'high', acts = false }) { // acts: only what the garage looks out on, the streets follow with more()
@@ -54,6 +56,7 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
   }
   hang.watch = (g, x, z, r, far) => hung.push({ g, x, z, r, far, mfar: 0, was: true });
   function mirrored(p, { x = 0, y = 0, z = 0, ry = 0 } = {}) { const g = p.group; g.position.set(x, y, z); g.rotation.y = ry; g.scale.y = -1; g.traverse((m) => { if (m.isMesh && m.material.transparent) m.renderOrder = -1; }); add(g, { mirror: false }); return p; }
+  if (!lite) askCars({ quality: q }); askPeople({ quality: q }); askCars(TAXIS(q)); // made next door meanwhile, in the order they are asked for
   yield* named('marks', some(buildMarks(ctx)));   // the landmarks claim their ground first
   const streets = function* () { yield* named('streets', some(buildStreets(ctx))); lorries(ctx); }; if (!acts) yield* streets();
   yield* L.steps(structMaterial({ side: 2, haze: 0.34 }), add);

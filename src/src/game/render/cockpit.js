@@ -6,7 +6,6 @@
 // This file is what all cabins share: the light, the glass and the rain, the mirrors, the arms, the driver's head. What each car looks like inside is
 // in cabins/<car>.js, built from cabins/kit.js.
 import * as THREE from 'three';
-import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { U } from './lib.js';
 import { COCKPITS } from './marques.js';
 import { cabinOf } from './cabins/index.js';
@@ -166,10 +165,6 @@ function glassMaterial({ side = false } = {}) {
 }
 
 // ---------------------------------------------------------------- everything together
-const NEON = ['#ff2f7a', '#28d7ff', '#ff8a2a', '#b45cff', '#ff4a3a', '#35ffc0'].map((h) => new THREE.Color(h));
-const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-/** the colour of the signs beside the road at s: a slow run of tubes, one after another. o = which side */
-export function neonAt(s, o, u) { const f = s / 17 + o, i = Math.floor(f), t = f - i, n = t * t * (3 - 2 * t), A = hash(i + o), C = hash(i + 1 + o); u.copy(NEON[Math.floor(hash(i * 1.7 + o) * 5.99)]).multiplyScalar(Math.max(0, A * 1.5 - 0.5) * (1 - n)); tmp.copy(NEON[Math.floor(hash((i + 1) * 1.7 + o) * 5.99)]).multiplyScalar(Math.max(0, C * 1.5 - 0.5) * n); return u.add(tmp).multiplyScalar(0.42); }
 // The street behind, drawn from nothing but the distance driven: what the mirrors show at the quality step that takes no second picture of
 // the city. The road closing to a point, lamps and lit walls running away into it, a pair of headlights a long way back.
 // uWay = metres driven, half the road, in a tunnel, how lit the walls are
@@ -263,12 +258,4 @@ export function createCockpit(renderer) {
     precompile(me, k, p) { this.fit(me, k, p); return renderer.compile(scene, camera); },
     dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); c.works?.geometry.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
   };
-}
-const tmp = new THREE.Color();
-
-/** the step in the picture chain that lays the cabin over the world */
-export class CockpitPass extends Pass {
-  constructor(get) { super(); this.get = get; this.enabled = false; this.needsSwap = true; this.q = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' })); }
-  render(r, write, read) { const was = r.autoClear; r.autoClear = false; r.setRenderTarget(write); r.clear(); this.q.material.uniforms.t.value = read.texture; this.q.render(r); this.get()?.draw(write, read); r.autoClear = was; }
-  dispose() { this.q.material.dispose(); this.q.dispose(); }
 }
