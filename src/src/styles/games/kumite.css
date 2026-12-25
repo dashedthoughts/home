@@ -293,6 +293,7 @@
   .nk-train .nk-set label:first-child .nk-seg { flex-wrap: wrap; }
   .nk-result__card { width: 100%; box-sizing: border-box; padding: 14px 16px; gap: 12px; } .nk-result__card.is-ending { padding: 0 0 12px; } .nk-endart { max-height: 34vh; }
 }
+@media (max-width: 760px) and (max-height: 620px) and (orientation: portrait) { .nk-result__card:not(.is-ending) .nk-portrait { width: 126px !important; height: auto !important; aspect-ratio: 170 / 187; } } /* a short window: five buttons and all of them on the glass */
 @media (max-height: 500px) and (orientation: landscape) {
   /* title: the name on the left, everything to press on the right */
   .nk-dim--light { background: linear-gradient(90deg, rgba(18, 7, 38, .62), rgba(18, 7, 38, .8)); }
