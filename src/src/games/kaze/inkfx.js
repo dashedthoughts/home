@@ -63,6 +63,7 @@ function edgeWash(W, H, seed) {
 
 export class InkFx {
   constructor() {
+    if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || setTimeout)(() => bloomKit()), 1500); // the blooms are cut while the title stands, not in the middle of a fight
     this.stains = Array.from({ length: N_STAIN }, () => ({ on: 0 })); this.si = 0;
     this.drops = Array.from({ length: N_DROP }, () => ({ on: 0 })); this.di = 0;
     this.motes = Array.from({ length: N_MOTE }, () => ({ on: 0 })); this.mi = 0;

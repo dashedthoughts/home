@@ -7,7 +7,7 @@ import { createPace } from './pace.js';
 import { createGovernor, createSecondLook } from './govern.js';
 import { createWorld } from './render/world.js';
 import { shapes } from './render/vehicles.js';
-import { ask, slices, waited } from './render/shop.js';
+import { ask, leave, slices, waited } from './render/shop.js';
 import { seats } from './render/seats.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
@@ -494,7 +494,7 @@ export function createRedline(canvas, opts = {}) {
     ways: () => ways, mapId: () => mapId, get lens() { return post.lens; }, get mode() { return sim.mode; },
     /** the sound goes at once, the rest may take its time. Once only: by then another engine may have the radio */
     hush() { if (hushed) return; hushed = true; audio?.quiet(); radio?.quiet(); audio?.musicStop(); },
-    destroy() { running = false; gone = true; clearTimeout(again); laying?.place.free(); laying = null; cancelAnimationFrame(raf); ro.disconnect(); api.hush(); post.dispose(); world.dispose(); warm.dispose(); letGo(renderer); },
+    destroy() { running = false; gone = true; clearTimeout(again); laying?.place.free(); laying = null; cancelAnimationFrame(raf); ro.disconnect(); api.hush(); leave(); post.dispose(); world.dispose(); warm.dispose(); letGo(renderer); },
   };
   ro.observe(canvas);
   if (stillNow() && !shut) still();
