@@ -214,7 +214,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   /** the exhaust on boost: a spike out of each pipe, white at the root, blue to a point, and its light on the road */
   function flame(v, k, live, beads = true) {
     v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * (kept ? 0.6 : Math.random()) : 1);
-    if (beads) for (const p of v.lamps.pipe) for (let i = 0; i < 12; i++) { const w = 1 - i / 11, u = 1 - w * Math.sqrt(w); /* closer together towards the point, or it falls apart into beads */ W3.set(p[0], p[1], p[2] + 0.02 + u * 1.15 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.17 * (1 - u) + 0.085) * Math.max(1, len), i < 2 ? HOT : BLUEF, i < 2 ? 0.42 : 0.62 - 0.34 * u); }
+    if (beads) for (const p of v.lamps.pipe) for (let i = 0; i < 18; i++) { const w = 1 - i / 17, u = 1 - w * Math.sqrt(w); /* closer together towards the point, or it falls apart into beads */ W3.set(p[0], p[1], p[2] + 0.02 + u * 1.4 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.27 * (1 - u) + 0.13) * Math.max(1, len), i < 5 ? HOT : BLUEF, i < 5 ? 0.42 : 0.56 - 0.36 * u); }
     if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
@@ -426,7 +426,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   const ghostMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 1 } }, vertexShader: 'varying vec3 vN, vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform float uA; varying vec3 vN, vP; void main(){ float f = pow(max(0., 1. - abs(dot(normalize(vN), normalize(cameraPosition - vP)))), 2.2); gl_FragColor = vec4(vec3(.25, .75, 1.) * (f * .9 + .05) * uA, 1.); }' });
   function makeGhost() { const m = new THREE.Mesh(me.whole, ghostMat()); add(m); hideInMirror.push(m); return m; }
   // ---------------------------------------------------------------- knocks (hits.js says where the skins met and which way it threw them)
-  const N3 = new THREE.Vector3(), T3 = new THREE.Vector3(), G3 = new THREE.Vector3(), HOT = new THREE.Color('#ffb45c'), flash_ = { t: 1, p: new THREE.Vector3(), k: 0 }, rnd = () => Math.random() - 0.5; let owe = 0;
+  const N3 = new THREE.Vector3(), T3 = new THREE.Vector3(), G3 = new THREE.Vector3(), SEAR = new THREE.Color('#ffb45c'), flash_ = { t: 1, p: new THREE.Vector3(), k: 0 }, rnd = () => Math.random() - 0.5; let owe = 0;
   /** a spot on a road, h metres above it; o is the road there afterwards */
   const spotAt = (path, s, x, h, to) => { sample(path, path.closed ? s : clamp(s, 0, path.L), o); return to.set(o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + h, o.z + Math.sin(o.h) * x); };
   /** a direction on the road (along, across) in the world */
@@ -480,7 +480,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
   /** steel along a wall or along somebody's flank: for as long as it rubs, right where it rubs */
   function grind(S, dt) {
-    if (flash_.t < 0.14) { flash_.t += dt; const a = (1 - flash_.t / 0.14) * flash_.k; if (a > 0) { glows.add(flash_.p.x, flash_.p.y, flash_.p.z, 1 + 1.2 * flash_.k, HOT, 0.8 * a); pools.add(flash_.p.x, flash_.p.y - 0.65, flash_.p.z, 5, HOT, 0.4 * a, 5); } }
+    if (flash_.t < 0.14) { flash_.t += dt; const a = (1 - flash_.t / 0.14) * flash_.k; if (a > 0) { glows.add(flash_.p.x, flash_.p.y, flash_.p.z, 1 + 1.2 * flash_.k, SEAR, 0.8 * a); pools.add(flash_.p.x, flash_.p.y - 0.65, flash_.p.z, 5, HOT, 0.4 * a, 5); } }
     if (me.damage && full()) { me.damage.wanted(); me.damage.fly(dt); }
     if (me.damage?.list.length) { const O = me.mat.uniforms.uOut.value, l = me.lamps.made; // a car with one eye: the light round the one that still burns
       if (O.x + O.y === 1 && l.halo !== 0) for (const p of l.head) { W3.set(p[0] * (O.x ? 1 : -1), p[1], p[2] - 0.08).applyMatrix4(me.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, 1.5, WARM, 0.3 * (l.halo ?? 1)); }
@@ -488,7 +488,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     U3.set(0, 0, 0); const R = S.rubs, B = S.B; if (!R || S.time - R.t > 0.05 || R.v < 4) { owe = 0; return; }
     const path = paths[S.pi], m = matOf(R.mat), a = Math.min(1, (R.v - 4) / 24); spotAt(path, (S.pi ? S.bs : S.d) + R.ds, S.x + R.x, 0.42, G3); if (R.mat === 'road') G3.y -= 0.36; ground.set(o); dirAt(0, -Math.sign(R.x) || 0, N3); const h = o.h + B.phi; T3.set(Math.sin(h), 0, -Math.cos(h));
     ink?.rub(G3, N3.x, N3.z); scarS += dt * a; if (scarS > 0.25) { scarS = 0; if (R.mat !== 'road') { if (R.mat !== 'car') me.damage?.colour(RUBBED[R.mat] || RUBBED.stone); scratch(0.07); } }
-    owe += dt * (50 + 480 * a) * m.sparks * (lite ? 0.4 : 1); const n = Math.floor(owe); owe -= n; fan(n, B.V, 0.55 + 0.3 * a); const w = (0.35 + 0.65 * Math.random()) * a * m.sparks; glows.add(G3.x, G3.y, G3.z, 0.5 + 0.7 * w, HOT, 0.9 * w); pools.add(G3.x + N3.x * 0.5, o.y + 0.04, G3.z + N3.z * 0.5, 2.6, HOT, 0.35 * w, 3.4);
+    owe += dt * (50 + 480 * a) * m.sparks * (lite ? 0.4 : 1); const n = Math.floor(owe); owe -= n; fan(n, B.V, 0.55 + 0.3 * a); const w = (0.35 + 0.65 * Math.random()) * a * m.sparks; glows.add(G3.x, G3.y, G3.z, 0.5 + 0.7 * w, SEAR, 0.9 * w); pools.add(G3.x + N3.x * 0.5, o.y + 0.04, G3.z + N3.z * 0.5, 2.6, HOT, 0.35 * w, 3.4);
     if (Math.random() < dt * (6 + 22 * m.dust) * a) { const c = (m.dust === 1 ? 0.17 : 0.08) * (0.25 + lampAt(path, S.pi ? S.bs : S.d, S.x, 0.8, o.wl, o.wr)); smoke.emit(G3.x, G3.y, G3.z, T3.x * B.V * 0.4 + N3.x * 1.5, 0.6, T3.z * B.V * 0.4 + N3.z * 1.5, 0.35, 2.2, 0.2 * a, 0.7, c, c * 0.96, c * 0.9); }
   }
   /** somebody thrown sideways: his tyres write it on the road */
