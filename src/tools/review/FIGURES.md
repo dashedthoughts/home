@@ -4,18 +4,18 @@ Every car in REDLINE does what the table says, within 5 percent. `test/figures.t
 
 How to read it: **published** figures have a link. *Worked out* means no measured figure was found for that exact car, so it follows from its power, weight and tyres, or from a near relative. Nothing here was taken from memory without being marked.
 
-**Since 24 December the cars are an arcade class.** The owner asked for stronger, level cars, so all eight now share about the same pace: the table is what they do in the game, and the test holds them to it. The entries below are where each car's character comes from (layout, weight, engine, gears) and what the real ones do.
+**The cars are an arcade class, each after its real one.** On 24 December the owner asked for stronger, level cars; on 25 December for variety. So nobody is more than 20 percent off the best at anything, the two hypercars are ahead of the grand tourer in launch, pull and top speed, and whatever a car gains it pays for elsewhere. The table is what they do in the game, and the test holds them to it. The entries below are where each car's character comes from (layout, weight, engine, gears) and what the real ones do.
 
 | | 0-100 | 100-200 | 400 m | top | 100-0 | g at 100 |
 |---|---|---|---|---|---|---|
-| VANTA GT | 2.6 s | 3.6 s | 9.5 s | 395 km/h | 21.5 m | 1.72 |
-| YORU 90 | 2.3 s | 2.95 s | 8.9 s | 390 km/h | 21 m | 1.69 |
-| VESPERA 12 | 2.65 s | 3.7 s | 9.6 s | 390 km/h | 22 m | 1.64 |
-| TENRAI HX | 2.5 s | 3.4 s | 9.3 s | 400 km/h | 21 m | 1.71 |
-| RYUSEI TT | 2.65 s | 3.5 s | 9.6 s | 390 km/h | 21.5 m | 1.74 |
-| SKADI V8 | 2.55 s | 3.5 s | 9.5 s | 420 km/h | 21 m | 1.74 |
-| ALISEO V6 | 2.5 s | 3.5 s | 9.4 s | 395 km/h | 20.5 m | 1.74 |
-| TSUBAME | 2.65 s | 3.4 s | 9.5 s | 355 km/h | 23 m | 1.84 |
+| VANTA GT | 2.7 s | 3.65 s | 9.6 s | 390 km/h | 21.5 m | 1.67 |
+| YORU 90 | 2.4 s | 3.15 s | 9.1 s | 365 km/h | 21.5 m | 1.62 |
+| VESPERA 12 | 2.75 s | 3.7 s | 9.6 s | 385 km/h | 22.5 m | 1.6 |
+| TENRAI HX | 2.3 s | 3.1 s | 9 s | 415 km/h | 20 m | 1.76 |
+| RYUSEI TT | 2.7 s | 3.5 s | 9.6 s | 375 km/h | 21 m | 1.77 |
+| SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
+| ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
+| TSUBAME | 2.35 s | 3.3 s | 9.1 s | 356 km/h | 23 m | 1.84 |
 
 ## VANTA GT: a present day front mid engined V8 grand tourer
 - Published: 680 PS class, 800 Nm at 2,750 rpm, rear drive, 8 speeds (4.71, 3.14, 2.11, 1.67, 1.28, 1.00, 0.84, 0.67, final 3.08), tyres 275/35 R21 and 325/30 R21, 100-0 in 32.7 m, 325 km/h: https://www.auto-motor-und-sport.de/test/aston-martin-db12/technische-daten/
@@ -45,8 +45,8 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 
 ## SKADI V8: a Swedish twin turbo V8 of 2011 to 2018
 - Published by its maker: 1,140 PS at 7,100, 1,200 Nm at 4,100, 1,330 kg dry, 1,435 kg on the road, 44/56, 7 speeds, 0-100 in 2.8 s, 0-200 in 7.8 s, 100-0 in 30.5 m, 1.6 g, 300 kg of downforce at 250 km/h, drag 0.33 to 0.37 on 1.873 m2, tyres 265/35-19 and 345/30-20, wheelbase 2,662 mm: https://www.koenigsegg.com/technical-specifications-agera-r
-- How we read it: 1.6 g is with the air pressing down, so ours has 1.30 at 100 km/h and 1.56 at 250.
-- 0-300 is claimed in 14.5 s. Ours takes 15.2, on 77 percent of its engine and 0.63 m² of air, which is what its published drag comes to.
+- How we read it: 1.6 g is with the air pressing down, so ours pulls the more the faster it goes: 1.66 at 100 km/h and 2.39 at 250, on arcade tyres.
+- 0-300 is claimed in 14.5 s. Ours takes 10.6, on 94 percent of its engine and 0.87 m² of air.
 
 ## TSUBAME: a present day 1000 cc superbike
 - Published: 210 hp at 13,750, 113 Nm at 11,000, 198 kg fuelled, 303 km/h, 0-100 in 3.1 to 3.2 s: https://www.bmw-motorrad.co.uk and https://www.press.bmwgroup.com/global/article/detail/T0403947EN/the-new-bmw-s-1000-rr
@@ -58,7 +58,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 - Worked out: speeds in gears, 100-200 as 4.7 s, quarter mile 10.3 s, 100-0 in 31 m, 1.15 g.
 
 ## How they drive
-The last two columns of the table are ours, not published. The test holds them to what is believable: 0.70 to 0.95 of the engine, 0.5 to 1.2 m² of air for a car. YORU 90 and ALISEO V6 push the most air: one wears a drift car's wings, the other has no roof.
+The last two columns of the table are ours, not published. The test holds them to what is believable: 0.70 to 0.95 of the engine, 0.5 to 1.2 m² of air for a car. VESPERA 12 and YORU 90 push the most air: one is two metres wide with open flanks, the other wears a drift car's wings.
 
 The same hands on the code before (c2da08f) and now. `node tools/review/traces.mjs`, and `--laps` for a lap of every car on every map. `test/handling.test.mjs` holds the limits.
 

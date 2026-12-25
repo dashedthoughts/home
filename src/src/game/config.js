@@ -28,10 +28,10 @@ export const CARS = {
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'The widest slides in the garage, and the most nitrous for them. It runs out of road speed first.', papers: [1220, 1370, 2.4, 365, 1.62],
-    mass: 1.45, kw: 897.3, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 101.8, grip: 15.84, aero: 0.00165, brake: 19.73, bite: 0.787,
+    mass: 1.45, kw: 897.3, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 101.8, grip: 15.79, aero: 0.0017, brake: 19.73, bite: 0.787,
     turn: 1.28, charge: 1.6, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.172, turnInertia: 1.797, lock: 1.1, gripF: 1.045, gripR: 1.276, barF: 0.05, barR: 0.11, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 15.763, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 1.036, rest: 14.249, late: 3.443, trail: 0.254, hang: 3,
+    rwd: 1, power: 20, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 1.036, rest: 14.249, late: 3.443, trail: 0.21, hang: 3,
   },
   // its numbers are locked by the owner (test/cars.test.mjs). cda and loose are new, and at, gas and snap are gone, because the physics no longer has a switch for them to set
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
