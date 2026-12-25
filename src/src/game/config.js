@@ -28,19 +28,19 @@ export const CARS = {
   // on slicks, light, far more engine than tyre, and front wheels that turn two thirds of the way to sideways: made to be held there
   yoru: {
     name: 'YORU 90', kind: 'Drift coupe', blurb: 'The widest slides in the garage, and the most nitrous for them. It runs out of road speed first.', papers: [1220, 1370, 2.4, 365, 1.62],
-    mass: 1.45, kw: 897.3, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 101.8, grip: 15.79, aero: 0.0017, brake: 19.73, bite: 0.787,
+    mass: 1.45, kw: 897.3, eta: 0.748, speeds: [0, 98, 148, 205, 265, 330, 405], cut: 0.06, engine: [0.62, 0.5, 1.2, 2.3], lag: [0.35, 0.3], top: 101.8, grip: 15.8, aero: 0.0017, brake: 19.83, bite: 0.775,
     turn: 1.28, charge: 1.6, tough: 0.9, w: 1.86, l: 4.35,
     wb: 2.55, front: 0.51, shift: 0.172, turnInertia: 1.797, lock: 1.1, gripF: 1.045, gripR: 1.276, barF: 0.05, barR: 0.11, peakF: 0.135, peakR: 0.11, fallF: 1.3, fallR: 1.2,
-    rwd: 1, power: 20, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 1.036, rest: 14.249, late: 3.443, trail: 0.21, hang: 3,
+    rwd: 1, power: 21, bias: 0.7, counter: 1.033, caster: 0.948, calm: 3.08, fin: 2, wide: 0.611, soft: 0.075, sure: 4, cda: 1.036, rest: 14.249, late: 3.443, trail: 0.21, hang: 3,
   },
   // its numbers are locked by the owner (test/cars.test.mjs). cda and loose are new, and at, gas and snap are gone, because the physics no longer has a switch for them to set
   // wide and heavy at the back: it holds and holds, then swings. The twelve wants revs, the gate wants a slow hand
   vespera: {
-    name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, let the tail go long and easy.', papers: [1240, 1630, 2.75, 385, 1.6],
-    mass: 1.71, kw: 915, eta: 0.9, speeds: [0, 92, 142, 196, 256, 322, 396], cut: 0.16, engine: [0.62, 0.78, 1.05, 1], top: 107.4, grip: 16.6, aero: 0.0009, brake: 17.35, bite: 0.772,
+    name: 'VESPERA 12', kind: 'Eighties wedge', blurb: 'Twelve cylinders behind your ears. Keep the revs up, let the tail go long and easy.', papers: [1250, 1630, 2.75, 385, 1.6],
+    mass: 1.71, kw: 916.6, eta: 0.9, speeds: [0, 92, 142, 196, 256, 322, 396], cut: 0.16, engine: [0.62, 0.78, 1.05, 1], top: 107.4, grip: 16.73, aero: 0.0007, brake: 17.3, bite: 0.77,
     turn: 0.88, charge: 0.95, tough: 0.85, w: 2.06, l: 4.46,
     wb: 2.55, front: 0.41, shift: 0.18, turnInertia: 1.9, lock: 0.56, gripF: 1.05, gripR: 1.03, barF: 0.1, barR: 0.07, peakF: 0.15, peakR: 0.11, fallF: 1.45, fallR: 1.36,
-    rwd: 1, power: 1.6, bias: 0.66, counter: 1, caster: 0.8, calm: 2.8, fin: 6, wide: 0.38, soft: 0.07, cda: 1.07, loose: 3,
+    rwd: 1, power: 1.6, bias: 0.66, counter: 1, caster: 0.8, calm: 2.8, fin: 6, wide: 0.38, soft: 0.07, cda: 1.071, loose: 3,
   },
   // twelve cylinders and a motor that fills every hole in them, and wings that move. It breaks if you hit things
   tenrai: {
@@ -52,27 +52,27 @@ export const CARS = {
   },
   // nothing, nothing, then everything: the push arrives late and all at once
   ryusei: {
-    name: 'RYUSEI TT', kind: 'Nineties twin turbo', blurb: 'The light one: quick to turn, slow to wake. Have the wheel straight when both turbos arrive.', papers: [940, 1300, 2.7, 375, 1.77],
-    mass: 1.38, kw: 694.5, eta: 0.874, speeds: [0, 87, 151, 219, 304, 422], cut: 0.2, engine: [0.35, 0.57, 1.03, 1.9], lag: [0.74, 0.38], top: 104.6, grip: 17.21, aero: 0.0009, brake: 18.25, bite: 0.893,
+    name: 'RYUSEI TT', kind: 'Nineties twin turbo', blurb: 'The light one: quick to turn, slow to wake. Have the wheel straight when both turbos arrive.', papers: [950, 1300, 2.7, 375, 1.77],
+    mass: 1.38, kw: 697.1, eta: 0.874, speeds: [0, 87, 151, 219, 304, 422], cut: 0.2, engine: [0.35, 0.57, 1.03, 1.9], lag: [0.66, 0.38], top: 104.6, grip: 17.27, aero: 0.0009, brake: 18.17, bite: 0.858,
     turn: 1.15, charge: 1.15, tough: 0.95, w: 1.97, l: 4.36,
     wb: 2.43, front: 0.5, shift: 0.18, turnInertia: 1.6, lock: 0.64, gripF: 1.03, gripR: 1.14, barF: 0.09, barR: 0.08, peakF: 0.13, peakR: 0.105, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 5, bias: 0.76, counter: 1, caster: 0.77, calm: 2.0, fin: 7, wide: 0.22, soft: 0.06, cda: 0.845, loose: 1.9,
+    rwd: 1, power: 5, bias: 0.76, counter: 1, caster: 0.77, calm: 2.0, fin: 7, wide: 0.22, soft: 0.06, cda: 0.849, loose: 1.9,
   },
   // light, slippery and very long in the gears: the turbos build, then it never stops pulling. Out of a slow bend the back is yours to mind
   skadi: {
     name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'The fastest here. The air holds it down in quick bends. In slow ones, mind the turbos and your right foot.', papers: [1300, 1435, 2.45, 425, 1.66],
-    mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 17.06, aero: 0.0015, brake: 25.46, bite: 0.787, tc: 5,
+    mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 17.09, aero: 0.00145, brake: 25.45, bite: 0.787, tc: 5,
     turn: 1.05, charge: 0.9, tough: 1.15, w: 2.02, l: 4.4,
     wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.085, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
     rwd: 1, power: 2.2, bias: 0.68, counter: 1.15, caster: 0.8, calm: 3.5, fin: 7, wide: 0.25, soft: 0.035, cda: 0.871, loose: 4,
   },
   // open: no roof until it rains, so the wind is in there with you. The motor covers the turbos, the front answers the moment you ask, and it is short enough to turn on the spot
   aliseo: {
-    name: 'ALISEO V6', kind: 'Open hybrid roadster', blurb: 'Six cylinders, sky for a roof. Turns in the moment you think it, and stops the same way. Long straights are not its thing.', papers: [1110, 1630, 2.4, 395, 1.8],
-    mass: 1.71, kw: 819.2, eta: 0.89, speeds: [0, 86, 126, 171, 220, 273, 330, 385, 421], cut: 0.05, engine: [0.6, 0.58, 1.2, 1.1], lag: [0.4, 0.22], top: 110.2, grip: 18.66, aero: 0.0005, brake: 25.65, bite: 0.735, tc: 2.2,
+    name: 'ALISEO V6', kind: 'Open hybrid roadster', blurb: 'Six cylinders, sky for a roof. It turns and stops the moment you think it. Long straights bore it.', papers: [1120, 1630, 2.4, 395, 1.8],
+    mass: 1.71, kw: 822.5, eta: 0.89, speeds: [0, 86, 126, 171, 220, 273, 330, 385, 421], cut: 0.05, engine: [0.6, 0.58, 1.2, 1.1], lag: [0.4, 0.22], top: 110.2, grip: 18.66, aero: 0.0005, brake: 25.63, bite: 0.733, tc: 2.2,
     turn: 1.12, charge: 0.8, tough: 1.3, w: 1.96, l: 4.57, open: true, voice: 'v6',
     wb: 2.6, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
-    rwd: 1, power: 2.4, bias: 0.64, counter: 0.9, caster: 0.8, calm: 2.6, fin: 6, wide: 0.12, soft: 0.03, cda: 0.882, loose: 4.2,
+    rwd: 1, power: 2.4, bias: 0.64, counter: 0.9, caster: 0.8, calm: 2.6, fin: 6, wide: 0.12, soft: 0.03, cda: 0.886, loose: 4.2,
   },
   bike: {
     name: 'TSUBAME', kind: 'Superbike', blurb: 'Violent off the line, thin enough for any gap. Lean early: it takes time to tip, and one hit hurts.', papers: [230, 198, 2.35, 356, 1.84],
