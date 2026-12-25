@@ -106,10 +106,11 @@ export function* buildTrees({ addBatch, land, r, free, sea, count, avoid }) {
       varying vec2 vU; varying vec4 vV; varying vec3 vWp; // seed, conifer, floodlight, metres high
       void main(){
         vec2 u = vec2(vU.x - .5, vU.y), q = vU * vec2(7., 9.) + vV.x * 91.; float fine = vn(q * 3.1), n = vn(q) * .6 + fine * .4, lit;
+        vec2 lq = mat2(.8, .6, -.6, .8) * vU * vV.w; float px = length(fwidth(vU)) * vV.w, near = smoothstep(.16, .03, px), l1 = vn(lq * 3.1 + vV.x * 37.), l2 = vn(mat2(.6, -.8, .8, .6) * lq * 7.3 + vV.x * 11.), leaf = mix(.5, l1 * .5 + l2 * .5, near); // leaves by the metre, not by the card, and only where a pixel is smaller than one: up close a crown was a few soft squares
         float trunk = step(abs(u.x), .018) * step(u.y, .4);
         float body;
-        if (vV.y > .5) { float t = fract(u.y * 6.5 + .1); body = (.46 * (1.02 - u.y)) * (.55 + .5 * (1. - t)) + (n - .5) * .16 - abs(u.x); body *= step(.1, u.y); lit = .5 + .5 * (1. - t); }
-        else { vec2 e = (u - vec2(0., .62)) / vec2(.44, .36), f = (u - vec2(.14 * (vV.x - .5), .5)) / vec2(.36, .26); body = 1. - min(dot(e, e), dot(f, f)) + (n - .5) * .95; lit = .35 + .9 * smoothstep(.3, .75, n) ; }
+        if (vV.y > .5) { float t = fract(u.y * 6.5 + .1); body = (.46 * (1.02 - u.y)) * (.55 + .5 * (1. - t)) + (n - .5) * .16 + (leaf - .5) * .14 - abs(u.x); body *= step(.1, u.y); lit = .5 + .5 * (1. - t); }
+        else { vec2 e = (u - vec2(0., .62)) / vec2(.44, .36), f = (u - vec2(.14 * (vV.x - .5), .5)) / vec2(.36, .26); body = 1. - min(dot(e, e), dot(f, f)) + (n - .5) * .95 + (leaf - .5) * .9; lit = (.35 + .9 * smoothstep(.3, .75, n)) * (.4 + 1.2 * smoothstep(.25, .75, leaf)); }
         if (body < .02 && trunk < .5) discard;
         vec3 alb = mix(vec3(.02, .04, .018), vec3(.05, .08, .026), fine) * (.7 + .6 * fract(vV.x * 17.)) * (trunk > .5 && body < .02 ? .5 : lit);
         vec3 c = alb * (uAmb * 1.1 + vec3(.95, .98, 1.) * vV.z * 2.2 * smoothstep(1.15, .1, u.y) + vec3(1., .6, .4) * uDay);

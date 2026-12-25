@@ -242,6 +242,9 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
         vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
+        // on the mountain no lamp and no lit wall draws the car: there the night sky does, a cold edge along everything that turns away and a little moon on what you see of it (uHigh is 1 up there and nowhere else)
+        float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
+        c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.03 + .09 * max(0., dot(n, uSunD)) + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
         gl_FragColor = vec4(fogged(c, vP), 1.);`}
       }`,
   });
