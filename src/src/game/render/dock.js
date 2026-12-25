@@ -18,13 +18,13 @@ export const dockOf = (renderer) => { let d = docks.get(renderer); if (!d) docks
 
 function createDock(renderer) {
   const gl = renderer.getContext(), across = new WeakSet(), stage = new THREE.Scene(), lens = new THREE.PerspectiveCamera(), at = new THREE.Vector2(); stage.matrixWorldAutoUpdate = false;
-  let rt = null, sent = 0, piece = PIECE; const room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
+  let rt = null, samples = 4, sent = 0, piece = PIECE; const room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
   const has = (o) => { if (o.userData.bundle) return true; if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
   /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own
    *  part of the shader. Big arrays are not handed over here: they come back as [buffer, array], to be filled */
   function put(o, m) {
     const big = [], t = renderer.getRenderTarget(), G = o.geometry, r = G.drawRange, part = [r.start, r.count], many = o.count, was = [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask];
-    rt ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    rt ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false });
     gl.bufferData = (where, a, use) => { const P = WebGL2RenderingContext.prototype.bufferData; if (!ArrayBuffer.isView(a)) return P.call(gl, where, a, use); if (a.byteLength <= SMALL) { sent += a.byteLength; return P.call(gl, where, a, use); } P.call(gl, where, a.byteLength, use); return big.push([gl.getParameter(where === gl.ELEMENT_ARRAY_BUFFER ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING), a]); };
     o.material = m; o.children = []; o.visible = true; o.frustumCulled = false; o.layers.mask = 1; stage.children = [o]; G.setDrawRange(0, 3); if (o.isInstancedMesh) o.count = Math.min(1, many);
     try { renderer.setRenderTarget(rt); renderer.render(stage, lens); } finally { delete gl.bufferData; renderer.setRenderTarget(t); stage.children = []; G.setDrawRange(...part); if (o.isInstancedMesh) o.count = many; [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask] = was; }
@@ -58,5 +58,5 @@ function createDock(renderer) {
     for (const [buffer, a, i0 = 0, all = a.length] of big) for (const [i, n] of pieces(all, a.BYTES_PER_ELEMENT, piece)) { if (!still(o)) return; if (part) pour(buffer, a, i0 + i, n, a === o.geometry.index.array); else { gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, (i0 + i) * a.BYTES_PER_ELEMENT, a, i0 + i, n); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); } sent += n * a.BYTES_PER_ELEMENT; yield; }
     across.add(o.geometry);
   }
-  return { has, put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); if (o.geometry.userData.part) whole.add(o.geometry.index.array); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
+  return { has, put, picture, load, /** the next picture may hand over its points itself, all at once */ trust(o) { across.add(o.geometry); if (o.geometry.userData.part) whole.add(o.geometry.index.array); }, /** bytes handed over so far */ get sent() { return sent; }, /** while nothing moves the pieces may be bigger: fewer of them, less time in all */ size(n = PIECE) { piece = n; }, /** the trial picture is made the way the real one is, with as many samples to a dot: many cards finish a shader for one kind of picture only, and would do it again in the drive */ like(n = 4) { if (n !== samples) { rt?.dispose(); rt = null; } samples = n; }, dispose() { rt?.dispose(); rt = null; docks.delete(renderer); } };
 }

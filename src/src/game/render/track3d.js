@@ -132,10 +132,12 @@ export function* buildWalls(S, list) {
     }
     return out;
   };
+  /** a point every six metres along a stretch of road, worked out once: thousands of points ask how far off it is */
+  const known = new Map(), marks = (road, a, b) => { let m = known.get(road); if (!m) known.set(road, (m = new Map())); const k = a * 1e4 + b; let L = m.get(k); if (!L) { L = []; for (let q = a; q <= b; q += 6) { sample(road, road.closed ? wrap(q) : Math.min(Math.max(q, 0), road.L), om); L.push(om.x, om.z); } m.set(k, L); } return L; };
   /** is this point over that road's asphalt, clear of its edge line? */
   const over = (p, [road, a, b]) => {
-    const at = (s) => sample(road, road.closed ? wrap(s) : Math.min(Math.max(s, 0), road.L), om), d2 = () => (p[0] - om.x) ** 2 + (p[2] - om.z) ** 2; let best = 1e9, s = a;
-    for (let q = a; q <= b; q += 6) { at(q); const d = d2(); if (d < best) { best = d; s = q; } }
+    const at = (s) => sample(road, road.closed ? wrap(s) : Math.min(Math.max(s, 0), road.L), om); let best = 1e9, s = a;
+    const L = marks(road, a, b); for (let i = 0; i < L.length; i += 2) { const d = (p[0] - L[i]) ** 2 + (p[2] - L[i + 1]) ** 2; if (d < best) { best = d; s = a + (i / 2) * 6; } }
     if (best > 900) return false; for (let k = 0; k < 2; k++) { at(s); s += (p[0] - om.x) * Math.sin(om.h) - (p[2] - om.z) * Math.cos(om.h); } if (!road.closed && (s < -0.5 || s > road.L + 0.5)) return false;
     at(s); const x = (p[0] - om.x) * Math.cos(om.h) + (p[2] - om.z) * Math.sin(om.h); return Math.abs(p[1] - om.y) < 2 && x > -om.wl + 0.3 && x < om.wr - 0.3;
   };

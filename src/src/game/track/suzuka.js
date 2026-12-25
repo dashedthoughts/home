@@ -11,7 +11,7 @@
 // scenery that is made up. Every board carries an invented name.
 //
 // Extra to what build.js asks of a piece:  run [left, right] metres of grass before the wall, sand [left, right] = it is gravel.
-import { S, C, RAD, sample } from './build.js';
+import { S, C, RAD, sample, squares } from './build.js';
 
 const PIT_S = 150; // where the car stands in the menu: this far down the pit lane
 
@@ -91,11 +91,11 @@ export default {
       in: { s: at.exit.s0 + 15, w: 5.5, bend: 0, deep: 8, pieces: [S(26), C(60, -40), S(90, { y: 34 })] },
       out: { s: at.exit.s0 + 175, w: 5.5, bend: 0, deep: 16, pieces: [S(26), C(60, 70), S(90, { y: 31 })] } },
   ],
-  data(M) {
+  *data(M) {
     const { main, at, LAP_LENGTH: L } = M, o = {};
     const P = (s, x = 0) => { sample(main, s, o); return { s, x: o.x + Math.cos(o.h) * x, y: o.y - Math.sin(o.cam) * x, z: o.z + Math.sin(o.h) * x, h: o.h, wl: o.wl, wr: o.wr, g: o.g }; };
     const CROSS = crossing(main, at);
-    runoff(main, CROSS);
+    yield; yield* runoff(main, CROSS); yield;
 
     // every bend by its name, the fast ones too: this lap is learned corner by corner. call = say it on the screen
     const corners = [];
@@ -132,25 +132,25 @@ function crossing(m, at) {
 }
 
 /** main.GL, GR = metres of grass or gravel between the asphalt and the wall. main.SL, SR = 1 where it is gravel */
-function runoff(m, X) {
+function* runoff(m, X) {
   const n = m.n, ds = m.ds, G = [new Float64Array(n + 1), new Float64Array(n + 1)], sand = [new Float64Array(n + 1), new Float64Array(n + 1)];
   let run = [6, 6], sd = [0, 0], i = 0;
   for (const p of m.pieces) { run = p.run || run; sd = p.sand || sd; for (; i <= n && i * ds < p.s1 + 1e-6; i++) for (const k of [0, 1]) { G[k][i] = run[k]; sand[k][i] = sd[k]; } }
   const near = (s, q) => Math.abs(((s - q + 1.5 * m.L) % m.L) - m.L / 2);
+  const road = squares(30); for (let j = 0; j < n; j += 3) road.put(m.X[j], m.Z[j], j);
   for (const k of [0, 1]) {
     const side = k ? 1 : -1, g = G[k], wrap = (j) => ((j % n) + n) % n;
     for (let a = 0; a < n; a++) {
-      const s = a * ds, over = near(s, X.over), under = near(s, X.under), w = k ? m.WR[a] : m.WL[a];
+      if (!(a % 400)) yield; const s = a * ds, over = near(s, X.over), under = near(s, X.under), w = k ? m.WR[a] : m.WL[a];
       if (over < X.half + 7) g[a] = 0; else if (under < 13) g[a] = 0.6;
       // no wall may stand nearer to another piece of road than to its own
       for (; g[a] > 0.6; g[a] -= 1) {
-        const r = w + g[a] + 1, x = m.X[a] + Math.cos(m.H[a]) * r * side, z = m.Z[a] + Math.sin(m.H[a]) * r * side; let ok = true;
-        for (let j = 0; j < n && ok; j += 3) { const d2 = (m.X[j] - x) ** 2 + (m.Z[j] - z) ** 2; if (d2 < 900 && Math.abs(m.Y[j] - m.Y[a]) < 5 && d2 < (Math.min(near(s, j * ds), 90) < 60 ? r - 0.8 : m.WL[j] + 5.5) ** 2) ok = false; }
-        if (ok) break;
+        const r = w + g[a] + 1, x = m.X[a] + Math.cos(m.H[a]) * r * side, z = m.Z[a] + Math.sin(m.H[a]) * r * side;
+        if (!road.near(x, z, (j) => { const d2 = (m.X[j] - x) ** 2 + (m.Z[j] - z) ** 2; return d2 < 900 && Math.abs(m.Y[j] - m.Y[a]) < 5 && d2 < (Math.min(near(s, j * ds), 90) < 60 ? r - 0.8 : m.WL[j] + 5.5) ** 2; })) break;
       }
       g[a] = Math.max(0, g[a]);
     }
-    // the wall never steps: it closes in at one metre in four, and is then rounded
+    yield; // the wall never steps: it closes in at one metre in four, and is then rounded
     for (let q = 0; q < 2; q++) { for (let a = 0; a < 2 * n; a++) g[wrap(a + 1)] = Math.min(g[wrap(a + 1)], g[wrap(a)] + ds * 0.25); for (let a = 2 * n; a > 0; a--) g[wrap(a - 1)] = Math.min(g[wrap(a - 1)], g[wrap(a)] + ds * 0.25); }
     const T = new Float64Array(n + 1); for (let q = 0; q < 2; q++) { for (let a = 0; a <= n; a++) { let t = 0; for (let j = -4; j <= 4; j++) t += g[wrap(a + j)]; T[a] = t / 9; } g.set(T); } g[n] = g[0]; sand[k][n] = sand[k][0];
   }
