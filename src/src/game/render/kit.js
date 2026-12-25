@@ -7,7 +7,7 @@ import { box, mat, beam, block } from './batch.js';
 const HASH = 24;
 /** every road of the map in use, and its KEEP strips, in a grid. clear(x, z, w, d, h, margin): may this rectangle stand here? */
 export function keepClear(KEPT = KEEP) { // [] for the roads alone: what stands under the railway asks that
-  const cells = new Map(), put = (x, z, w) => { const k = `${Math.floor(x / HASH)},${Math.floor(z / HASH)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, z, w]); };
+  const cells = new Map(), put = (x, z, w) => { const k = Math.floor(x / HASH) * 65536 + Math.floor(z / HASH); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(x, z, w); };
   paths.forEach((p) => {
     for (let i = 0; i <= p.n; i += 2) {
       const s = i * p.ds; if (p === main && BURIED.some((b) => s > b[0] && s < b[1])) continue;     // under the hill
@@ -21,10 +21,10 @@ export function keepClear(KEPT = KEEP) { // [] for the roads alone: what stands 
     const c = Math.cos(h), s = Math.sin(h), R = Math.hypot(w, d) / 2 + wide, n = Math.ceil(R / HASH);
     const ci = Math.floor(x / HASH), cj = Math.floor(z / HASH);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-      const L = cells.get(`${ci + i},${cj + j}`); if (!L) continue;
-      for (const [rx, rz, rw] of L) {
-        const dx = rx - x, dz = rz - z, u = Math.max(0, Math.abs(dx * c + dz * s) - w / 2), v = Math.max(0, Math.abs(-dx * s + dz * c) - d / 2);
-        if (Math.hypot(u, v) < rw + margin) return false;
+      const L = cells.get((ci + i) * 65536 + cj + j); if (!L) continue;
+      for (let k = 0; k < L.length; k += 3) {
+        const rw = L[k + 2], dx = L[k] - x, dz = L[k + 1] - z, u = Math.max(0, Math.abs(dx * c + dz * s) - w / 2), v = Math.max(0, Math.abs(-dx * s + dz * c) - d / 2);
+        if (Math.sqrt(u * u + v * v) < rw + margin) return false;
       }
     }
     return true;
@@ -42,7 +42,7 @@ export function onSideRoad() {
 /** the tools for putting up a city. S, F, G: the struct, facade and sign batches (batch.js) */
 export function cityKit(S, F, G, { detail = 1, seed: first = 2077 } = {}) {
   const r = mulberry(first), placed = [], lights = [], clearOfRoads = keepClear();
-  const free = (x, z, q) => { for (const p of placed) if (Math.hypot(p[0] - x, p[1] - z) < p[2] + q) return false; return true; };
+  const free = (x, z, q) => { for (let i = 0; i < placed.length; i++) { const p = placed[i], u = p[0] - x, v = p[1] - z; if (Math.sqrt(u * u + v * v) < p[2] + q) return false; } return true; };
   const tower = (x, z, w, d, hgt, h, style, glow, o = {}) => {
     const seed = r(), b = F.at(x, z);
     placed.push([x, z, (w + d) * 0.25 + 1]);
