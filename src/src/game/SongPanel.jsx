@@ -5,13 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 const EQ = Array.from({ length: 22 }, (_, i) => ({ '--h': (0.42 + 0.58 * Math.abs(Math.sin(i * 1.7 + 0.6))).toFixed(2), '--t': `${(0.46 + 0.42 * Math.abs(Math.sin(i * 2.9))).toFixed(2)}s`, '--d': `${(-(i * 0.37) % 1.6).toFixed(2)}s` }));
 
 export default function SongPanel({ songs, on, mode, touch, hush, onPlay, onPause, onLink, link = '', muteKey = true }) {
-  const [, bump] = useState(0), box = useRef(null), [text, setText] = useState(link), [bad, setBad] = useState(false), s = songs.song(), state = songs.state(), live = on && (state === 'playing' || state === 'loading'), menu = mode === 'garage' || mode === 'pause';
+  const [, bump] = useState(0), box = useRef(null), [text, setText] = useState(link), [bad, setBad] = useState(false), s = songs.song(), state = songs.state(), live = on && (state === 'playing' || state === 'loading'), menu = mode === 'garage' || mode === 'pause', strip = mode === 'race' && !touch, [rest, setRest] = useState(false), t = useRef(0);
+  const fold = (ms) => { clearTimeout(t.current); setRest(false); if (ms && strip) t.current = setTimeout(() => setRest(true), ms); }; // while you drive it folds down to the name after a few seconds
+  useEffect(() => { fold(6000); return () => clearTimeout(t.current); }, [strip, s.name, live]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => songs.on(() => bump((n) => n + 1)), [songs]);
   useEffect(() => { songs.mount(box.current); }, [songs]);
   const press = (f) => (e) => { f(); if (mode === 'race') e.currentTarget.blur(); };
   const send = (e) => { e.preventDefault(); setBad(!onLink(text.trim())); document.activeElement?.blur?.(); };
   return (
-    <section className={`rl-fm rl-slit ${on && state === 'playing' ? 'live' : ''} ${hush ? 'hush' : ''}`} aria-label="Songs">
+    <section className={`rl-fm rl-slit ${on && state === 'playing' ? 'live' : ''} ${hush ? 'hush' : ''} ${strip && rest ? 'rest' : ''}`} aria-label="Songs" onPointerEnter={() => fold(0)} onPointerLeave={() => fold(1500)} onFocus={() => fold(6000)}>
       <div className="rl-slit__yt" aria-hidden="true"><div ref={box} /></div>
       <div className="rl-slit__eq" aria-hidden="true">{EQ.map((v, i) => <i key={i} style={v} />)}</div>
       <div className="rl-slit__txt"><b>{s.name}</b><span>{!on ? 'Music off' : songs.note() || (state === 'loading' ? 'Loading' : s.by)}</span></div>
