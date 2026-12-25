@@ -1,6 +1,6 @@
 // The ground a circuit lies on: grass and gravel to the wall, banks, the hill it is all cut into, and the trees.
 import * as THREE from 'three';
-import { main, paths, sample } from '../../track/circuit.js';
+import { main, paths, sample, SCENE } from '../../track/circuit.js';
 import { U, COMMON, MASTS } from '../lib.js';
 import { Batch } from '../batch.js';
 import { beside } from './slip.js';
@@ -24,8 +24,8 @@ export function makeLand() {
   /** what the country does by itself: up to the mountains in the west, down to the sea in the east */
   const wild = (x, z) => { const e = x * 0.92 + z * 0.38; return 46 * smooth(700, -900, e) + 70 * smooth(-1500, -2700, e) - 5 * smooth(500, 900, e) + (Math.sin(x * 0.011 + 2) * Math.cos(z * 0.013) * 5 + Math.sin(x * 0.027 + z * 0.021) * 2.4) * smooth(760, 250, e); };
   const at = (x, z) => {
-    let sw = 0, sy = 0, dm = 1e9, low = 1e9;
-    for (const p of near(x, z, true)) { const dx = x - p[0], dz = z - p[1], d2 = dx * dx + dz * dz + 30, w = 1 / (d2 * d2); sw += w; sy += w * p[2]; const d = Math.sqrt(d2) - (dx * p[5] + dz * p[6] > 0 ? p[4] : p[3]); if (d < dm) dm = d; if (d < 7 && p[2] < low) low = p[2]; }
+    let sw = 0, sy = 0, dm = 1e9, low = 1e9; const cross = Math.hypot(x - SCENE.cross.x, z - SCENE.cross.z) < 60; // where one road goes over the other the hill keeps a whole square of itself off the lower one, or its slope lies across the asphalt
+    for (const p of near(x, z, true)) { const dx = x - p[0], dz = z - p[1], d2 = dx * dx + dz * dz + 30, w = 1 / (d2 * d2); sw += w; sy += w * p[2]; const d = Math.sqrt(d2) - (dx * p[5] + dz * p[6] > 0 ? p[4] : p[3]); if (d < dm) dm = d; if (d < (cross ? 19 : 7) && p[2] < low) low = p[2]; }
     const t = smooth(40, 420, dm), y = (sy / sw - 0.8) * (1 - t) + wild(x, z) * t + Math.sin(x * 0.05) * Math.cos(z * 0.043) * 1.6 * smooth(8, 60, dm);
     let lid = -1e9; for (const p of lids) if (Math.hypot(x - p[0], z - p[1]) < p[3] && p[2] > lid) lid = p[2];
     if (lid > -1e8 && dm > 1) return Math.max(lid, y);
@@ -48,7 +48,7 @@ export function landMaterial(holes = []) {
       void main(){
         for (int i = 0; i < HOLES; i++) { vec2 e = vWp.xz - uHole[i].xy; float a = uHole[i].z, u = dot(e, vec2(cos(a), sin(a))), f = dot(e, vec2(sin(a), -cos(a))); if (abs(u) < uHole[i].w && f > -15. && f < 24.) discard; }
         float dist = length(cameraPosition - vWp), near = smoothstep(70., 6., dist), d = vG.x; vec2 p = vWp.xz;
-        float a = vn(p * .09), b = vn(p * .7), g = mix(.5, h21(floor(p * 14.)), near);
+        float a = vn(p * .09), b = vn(p * .7), px = dist * .0016, g = .5 + (vn(p * 12.) - .5) * .8 * (1. - smoothstep(.3, .9, px * 12.)) + (vn(mat2(.8, .6, -.6, .8) * p * 31.) - .5) * .9 * (1. - smoothstep(.3, .9, px * 31.)); // blades and stones, soft and no smaller than a dot of the picture. They were squares of seven centimetres
         float mow = smoothstep(-.12, .12, sin(vG.y * .262)) ;                                     // two mower widths, light and dark
         vec3 grass = mix(vec3(.026, .058, .018), vec3(.046, .084, .026), mow * .6 + .4 * a) * (.62 + .5 * b + .42 * g);
         vec3 wild = vec3(.02, .034, .016) * (.5 + .7 * a + .5 * b);
@@ -72,9 +72,9 @@ export function* buildLand({ add, addStatic, land, X, lite, calls }) {
   const CH = 120, next = beside(); yield;
   for (const side of [-1, 1]) for (let c = 0; c < n; c += CH) {
     const P = [], G = [], I = []; const end = Math.min(n, c + CH), rows = 7; let k = 0, w0 = 0;
-    for (let i = c; i <= end; i += st) {
+    for (let i = c; i <= end; i = i < end ? Math.min(end, i + st) : end + 1) { // the last step may be a short one: with an odd number of them two metres of ground were missing at the line
       if (i > c && (i - c) % 24 === 0) yield;
-      const s = i * main.ds; sample(main, i >= n ? 0 : s, o); const w = side < 0 ? o.wl : o.wr, g = side < 0 ? o.gl : o.gr, cx = Math.cos(o.h), sz = Math.sin(o.h), sd = (side < 0 ? main.SL : main.SR)[i % n], up = far(s, X.over) < X.half + 6, dim = calls.dark(s), slip = next(i, side), room = slip ? Math.max(0.02, slip.room - 0.5) : 1e9; // a slip road beside it: the lap's own ground stops under that road's wall
+      const s = i * main.ds; sample(main, i >= n ? 0 : s, o); const w = side < 0 ? o.wl : o.wr, g = side < 0 ? o.gl : o.gr, cx = Math.cos(o.h), sz = Math.sin(o.h), sd = (side < 0 ? main.SL : main.SR)[i % n], up = far(s, X.over) < X.half + 6, dim = calls.dark(s), slip = next(i, side), room = slip ? Math.max(0.02, slip.room - 0.5) : up ? 1.03 : 1e9; /* on the bridge it ends inside the parapet (1.05), or a strip of grass comes out through the sign on its side */ // a slip road beside it: the lap's own ground stops under that road's wall
       const pt = (out, y, fl) => { out = Math.min(out, room); const x = side * (w + out); q.set(o.x + cx * x, o.y - Math.sin(o.cam) * x + y, o.z + sz * x); P.push(q.x, q.y, q.z); G.push(out, s, sd, fl * dim * side); };
       pt(0.1, -0.03, 1); pt(Math.min(g, 1.6) + 0.2, 0.02, 1); pt(g * 0.6 + 0.3, 0.03, 1); pt(g + 0.55, 0.05, 1); pt(g + 1.6, 0.05, 0.9);
       // the bank: as far out as there is room, down or up to the land

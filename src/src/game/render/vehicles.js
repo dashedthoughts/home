@@ -83,6 +83,10 @@ const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) /
 
 // ---------------------------------------------------------------- the shader
 const PAL = 15;
+/** a struck car of the traffic: dent = how hard, 0..1, end = which end. Below the glass the metal crumples; from the foot of the windscreen up it only goes back as one piece, and
+ * the pane stands a little proud of it, or the body, whose corners lie elsewhere, comes through the glass in patches (test/fleet.test.mjs) */
+export const FLEET_DENT = /* glsl */ `float f = smoothstep(uEnd - 1.15, uEnd, position.z * end) * (1. - .8 * smoothstep(.9, 1.7, position.y)), low = 1. - smoothstep(.8, 1.1, position.y);
+            pos.z -= end * f * dent * (.4 + low * (.16 * sin(position.x * 5.1 + 1.) + .1 * sin(position.y * 13. + position.x * 9.))); pos.y += low * f * dent * .1 * sin(position.x * 7. + position.z * 9.); if (k == ${SLOT.LENS}) pos.z += end * .06 * f * dent;`;
 // A livery is one picture (liveries.js) laid on the car from five sides: left, right, above, front, back. The panel's own direction says which, so nothing
 // is stretched over an arch or the roof, and it is measured in the car's own metres, so it cannot swim. Every car has the sampler bound, a blank of one
 // pixel when it wears none: choosing a livery makes no new shader. alpha 0 = the paint underneath shows · 0.75 = matt film · 1 = gloss film
@@ -140,7 +144,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         mat4 m = modelMatrix;
         #ifdef FLEET
           float dent = floor(aI.a * .5), lit = aI.a - dent * 2., end = dent > 8. ? -1. : 1.; m = m * instanceMatrix; if (k == 0) vC = aI.rgb; if (k == ${TAIL}) vM.w *= .5 + lit * 2.2;
-          if (dent > 0.) { dent = (dent > 8. ? dent - 8. : dent) / 8.; float f = smoothstep(uEnd - 1.15, uEnd, position.z * end) * (1. - .8 * smoothstep(.9, 1.7, position.y)); pos.z -= end * f * dent * (.4 + .16 * sin(position.x * 5.1 + 1.) + .1 * sin(position.y * 13. + position.x * 9.)); pos.y += f * dent * .1 * sin(position.x * 7. + position.z * 9.); if (vM.w > .001 && f * dent > .3 && sin(position.x * 3. + 1.) > 0.) { vM.w *= .05; vC *= .3; } }
+          if (dent > 0.) { dent = (dent > 8. ? dent - 8. : dent) / 8.; ${FLEET_DENT} if (vM.w > .001 && f * dent > .3 && sin(position.x * 3. + 1.) > 0.) { vM.w *= .05; vC *= .3; } }
         #else
           { mat3 q = mat3(modelMatrix); vec3 e = cameraPosition - modelMatrix[3].xyz; vE = vec3(dot(e, q[0]) / dot(q[0], q[0]), dot(e, q[1]) / dot(q[1], q[1]), dot(e, q[2]) / dot(q[2], q[2])); }
           vec3 way = normal; if (uWrap.w < -8. && way.y < 0.) way.y *= .4; // under the snout of a motorbike you see its face, not its back
