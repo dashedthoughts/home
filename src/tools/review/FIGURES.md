@@ -45,7 +45,7 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 
 ## SKADI V8: a Swedish twin turbo V8 of 2011 to 2018
 - Published by its maker: 1,140 PS at 7,100, 1,200 Nm at 4,100, 1,330 kg dry, 1,435 kg on the road, 44/56, 7 speeds, 0-100 in 2.8 s, 0-200 in 7.8 s, 100-0 in 30.5 m, 1.6 g, 300 kg of downforce at 250 km/h, drag 0.33 to 0.37 on 1.873 m2, tyres 265/35-19 and 345/30-20, wheelbase 2,662 mm: https://www.koenigsegg.com/technical-specifications-agera-r
-- How we read it: 1.6 g is with the air pressing down, so ours pulls the more the faster it goes: 1.66 at 100 km/h and 2.39 at 250, on arcade tyres.
+- How we read it: 1.6 g is with the air pressing down, so ours pulls the more the faster it goes: 1.66 at 100 km/h and 2.30 at 250, on arcade tyres.
 - 0-300 is claimed in 14.5 s. Ours takes 10.6, on 94 percent of its engine and 0.87 m² of air.
 
 ## TSUBAME: a present day 1000 cc superbike

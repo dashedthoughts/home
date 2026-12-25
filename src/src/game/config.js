@@ -61,7 +61,7 @@ export const CARS = {
   // light, slippery and very long in the gears: the turbos build, then it never stops pulling. Out of a slow bend the back is yours to mind
   skadi: {
     name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'The fastest here. The air holds it down in quick bends. In slow ones, mind the turbos and your right foot.', papers: [1300, 1435, 2.45, 425, 1.66],
-    mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 17.09, aero: 0.00145, brake: 25.45, bite: 0.787, tc: 5,
+    mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 17.2, aero: 0.0013, brake: 25.45, bite: 0.787, tc: 5,
     turn: 1.05, charge: 0.9, tough: 1.15, w: 2, l: 4.29,
     wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.085, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
     rwd: 1, power: 2.2, bias: 0.68, counter: 1.15, caster: 0.8, calm: 3.5, fin: 7, wide: 0.25, soft: 0.035, cda: 0.871, loose: 4,
