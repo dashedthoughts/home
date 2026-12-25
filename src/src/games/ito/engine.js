@@ -322,7 +322,7 @@ export function createIto(canvas, opts = {}) {
     if (fin.on) { finaleCam(hx, hy, hz); return; }
     const at = (phase === 'outro' || phase === 'results') && S.run ? sim.runs[S.run.idx].rings.at(-1) : null;
     if (at && at.person && pl.mode === MODE.GROUND && Math.abs(at.y - hy) < 3 && Math.hypot(at.x - hx, at.z - hz) < 5) { // the handover: both of them, side on, clear of the card
-      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 5.3 : 8.5, off = camera.aspect > 1.95 ? 2.75 : 1.55; // (a phone on its side: the card takes more than half)
+      const mx = (hx + at.x) / 2, mz = (hz + at.z) / 2, dl = Math.hypot(at.x - hx, at.z - hz) || 1, ux = (at.x - hx) / dl, uz = (at.z - hz) / dl, wide = camera.aspect > 1, D = wide ? 5.3 : 8.5, off = camera.aspect > 1.95 ? 2.75 : canvas.clientWidth < 900 ? 2.4 : 1.55; // (a phone on its side, long or short: the card takes more than half)
       if (!hand.on) { let bestF = -1; for (const sg of [1, -1]) { const rx = uz * sg, rz = -ux * sg, f = sweep(sim.city, mx, hy + 0.9, mz, rx * 0.96 - ux * 0.28, 0.08, rz * 0.96 - uz * 0.28, D, 0.4); if (f > bestF + 0.3) { bestF = f; hand.s = sg; hand.d = f; } } hand.on = true; hand.k = 0; hand.p.copy(camera.position); hand.q.copy(camera.quaternion); hand.f = camera.fov; }
       hand.k = Math.min(1, hand.k + dt / (reduced ? 0.01 : 1.1)); const e = hand.k * hand.k * (3 - 2 * hand.k), sg = hand.s, bx = uz * sg * 0.96 - ux * 0.28, bz = -ux * sg * 0.96 - uz * 0.28, px = mx + bx * hand.d, pz = mz + bz * hand.d;
       camera.position.set(px, hy + 1.05, pz); const rx = bz, rz = -bx, near = hand.d; // screen right
