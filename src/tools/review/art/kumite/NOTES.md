@@ -1,5 +1,7 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY 354e201 second pass on all four: gem eyes, blush, tinted hair tips, Rin's figure, Suzu's jaw and visor, Sayo's smile, Ganji's brow and beard. Sheet: sheet-10-gem-eyes.webp
+
 READY f22b59d new heads, faces, expressions and hands for all four, sharp card portraits. Sheet: sheet-9-faces-and-hands.webp
 
 READY c60af48 the last check: 653bb1b full sharpness on a 1.5x laptop and after a slow spell, c60af48 two presses to the first fight
