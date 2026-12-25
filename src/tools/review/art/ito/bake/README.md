@@ -8,4 +8,9 @@
 
 `../studio.cjs` draws poses and movements from the real game code as contact sheets.
 
-`HAIR=up node courier.mjs` (also `short`) writes `hair-<name>.json`, and `HAIR=head` writes `head.json`: hair and head of the grown-ups met on the way. Without `HAIR` it writes the courier. `kid.json` was cut out of the earlier `courier.json`: leave it.
+`courier.mjs` now writes the body only. Heads and hair come from `heads.mjs`, one name per run (runs can go side by side):
+
+    MESHOPT=<that folder> node heads.mjs head-young      # also head-grown, head-old
+    MESHOPT=<that folder> node heads.mjs hair-courier    # also long, knot, crop, comb, wave, swept, white
+
+Face normals are turned toward an egg, so that light leaves one clean edge. `figure.js` (`joinFigure`) puts body, head and hair together when the game loads. `kid.json` was cut out of the first `courier.json`: leave it.
