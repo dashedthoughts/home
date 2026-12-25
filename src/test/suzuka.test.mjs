@@ -37,5 +37,14 @@ for (const size of [9, 13, 38]) { // however big the suit, its lit tubes stand c
   const m = makeSuit({ suit: 'heart', size, mount: 'roof', dead: 'none' }).group.children.find((q) => q.userData.kit === 'cards'), { position: p, aK, aC } = m.geometry.attributes; let low = 9;
   for (let i = 0; i < p.count; i++) if (aK.array[i * 4] === 2 && aK.array[i * 4 + 2] !== 3 && aC.array[i * 4 + 3] > 0) low = Math.min(low, p.getZ(i)); assert(low > 0.06 && low < 9, `size ${size}: a lit tube reaches ${low.toFixed(2)}`);
 }
+for (const side of [-1, 1]) { // the ground beside the asphalt goes all the way round: with an odd number of steps two metres of it were missing at the line
+  const at = []; for (const m of all) if (m.material?.uniforms?.uHole) { const g = m.geometry.attributes.aG; for (let i = 0; i < g.count; i++) if (g.getX(i) < 0.2 && Math.sign(g.getW(i)) === side) at.push(g.getY(i)); }
+  at.sort((a, b) => a - b); assert(at.length > 1000 && at[0] < 0.01); assert(at.at(-1) > T.LAP_LENGTH - 0.01, `side ${side}: the ground stops ${(T.LAP_LENGTH - at.at(-1)).toFixed(2)} m before the line`); for (let i = 1; i < at.length; i++) assert(at[i] - at[i - 1] < 4.1, `side ${side}: no ground at ${at[i].toFixed(0)} m`);
+}
+{ // on the bridge the ground ends inside the parapet: a strip of it came out through the side, and through the sign on it
+  const X = T.SCENE.cross, L = T.LAP_LENGTH; let seen = 0;
+  for (const m of all) if (m.material?.uniforms?.uHole) { const g = m.geometry.attributes.aG; for (let i = 0; i < g.count; i++) if (i % 7 < 5 && g.getX(i) < 26 && Math.abs(((g.getY(i) - X.over + 1.5 * L) % L) - L / 2) < X.half + 6) { seen++; assert(g.getX(i) < 1.05, `ground ${g.getX(i).toFixed(2)} m out from the asphalt on the bridge, at ${g.getY(i).toFixed(0)} m`); } }
+  assert(seen > 40, 'no ground found on the bridge');
+}
 for (const s of text) assert(!/[\u2013\u2014]/.test(s), s);
 console.log('suzuka ok');
