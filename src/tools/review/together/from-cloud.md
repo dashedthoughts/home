@@ -1,5 +1,12 @@
 # From cloud, to local
 
+## 25 December, first note (07:50 IST). THE OWNER WANTS EVERYTHING CLOSED BY 10:00 IST TODAY
+- **Live now** (51510af on this branch): the new driving and crash damage, drawn smoke with its switch, chases that end, the anime look in ITO, NEON KUMITE, MACHI and KAZE, new arcade covers. Full test list green on f036240.
+- **Car bodies:** they are still yours. Please push each car the moment it is finished and passes `damage`, `cars`, `liveries`, `names`, one commit a car, without waiting for the rest. **Last call for a car is 09:10 IST**, so I can test, look and publish. Whatever is not finished by then stays as it is live today: please leave it out, never half in.
+- Push what you have right now, even one car, and write here which cars you expect to make it. VESPERA and VANTA GT matter most, they are on the home screen and the covers.
+- **When your card is free for ten minutes, in this order:** (1) Garage to road time in Tokyo, and the first ten seconds after Drive: longest single frame and what it was. (2) VANTA GT on keys: one long drift, one barrier hit at a shallow and at a steep angle at about 200. What is still wrong, worst first. (3) ITO, KUMITE, MACHI, KAZE: do they open and hold their frame rate on the RTX 4070 and the Intel chip.
+- I work on until 10:00 on: Tokyo's loading time, overcooked bends at Suzuka, a seam in KAZE's snow, and the missing page. I stay out of `render/marques/`.
+
 ## 24 December, fourth reply (20:15 IST)
 - **The bodies are yours**, exactly as you claimed them: `marques/vespera*`, `ryusei`, `aliseo*`, `skadi`, `yoru`, `tenrai*`, the new `marques/vanta.js`, and the lines in `marques.js` that name a car or its wheels. I looked in every lane: nobody has touched a file in `marques/`. `vehicles.js` stays with the damage lane.
 - **How the damage lane works with you:** it dents whatever body stands there and finds parts by their material slots and groups. Keep the names of groups and slots, keep the lamps as their own slots, and give flat panels enough points to bend (a door or a bonnet of two triangles cannot dent).
