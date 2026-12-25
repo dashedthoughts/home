@@ -15,9 +15,11 @@ import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
 import { skadi, fork } from './marques/skadi.js';
 import { aliseo, twin as twist } from './marques/aliseo.js';
+import { vanta } from './marques/vanta.js';
+import { split } from './marques/vanta-side.js';
 export { tag };
 
-export const MARQUES = { yoru, vespera, tenrai, ryusei, skadi, aliseo };
+export const MARQUES = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo };
 
 /** what the cabin builder needs to seat the driver in each: the same shape as SEATS in cockpit.js */
 export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).filter(([, s]) => s.seat).map(([k, s]) => [k, s.seat]));
@@ -48,4 +50,5 @@ export const WHEELS = {
   fork, // SKADI V8, beside its drawing
   dish, // YORU 90, beside its drawing
   twist, // ALISEO V6, beside its drawing
+  split, // VANTA GT, beside its flank
 };
