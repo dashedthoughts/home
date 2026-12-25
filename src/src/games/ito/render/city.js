@@ -5,6 +5,7 @@ import { K, ST, D, makeRng, HALF, insideAny } from '../sim/city.js';
 import { whaleAt } from '../sim/index.js';
 import { paintTextures, buildingMaterial, signMaterial, screenMaterial, groundMaterial, propMaterial, additive, shared } from './materials.js';
 import { signAtlas, screenAtlas, placeTexture } from './textures.js';
+import { breathe } from '../../pace.js';
 import { facadeBuilder, propBuilder, rgb, mul } from './build.js';
 import { fineChunks, dressWalls, poles, leaves, washes } from './detail.js';
 import { makeCars, makePeople, streams, loft } from './traffic.js';
@@ -16,7 +17,8 @@ const AWN = ['#7a3b36', '#2f5a55', '#a67c45', '#34476e', '#5b4a5e', '#4d6038'].m
 // walls take their colour from concrete, tile and old paint, not from a paintbox: each building keeps its hue, a long way down
 const tone = (c) => { const l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2], k = 0.36, m = 0.22 + l * 0.62; return [0, 1, 2].map((i) => Math.min(0.9, Math.max(0.03, (l + (c[i] - l) * k) * (m / Math.max(l, 0.05)) * [1.03, 1, 0.97][i]))); };
 
-export function createCityView(city, scene, opts = {}) {
+// put together a stretch at a time, so the page can draw and answer in between
+export async function createCityView(city, scene, opts = {}) {
   const disposables = [];
   const keep = (o) => { disposables.push(o); return o; };
   const rnd = makeRng(city.seed * 3 + 1), R = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -25,7 +27,7 @@ export function createCityView(city, scene, opts = {}) {
   const lean = !!opts.lean;
 
   // ---------- chunks ----------
-  const NC = 3, chunks = Array.from({ length: NC * NC }, () => facadeBuilder());
+  const NC = 3, chunks = Array.from({ length: NC * NC }, () => facadeBuilder(32768));
   const at = (x, z) => { const i = Math.max(0, Math.min(NC - 1, Math.floor(((x + HALF) / (2 * HALF)) * NC))), j = Math.max(0, Math.min(NC - 1, Math.floor(((z + HALF) / (2 * HALF)) * NC))); return chunks[i * NC + j]; };
   let uid = 4000;
   for (const b of city.boxes) b.tone = tone(b.col);
@@ -68,6 +70,7 @@ export function createCityView(city, scene, opts = {}) {
     } else bx(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, b.tone, { ...o, bottom: b.y0 > 1, flat: b.st === ST.LATTICE });
   }
 
+  await breathe();
   // ---------- roofs: a lip all round, then whatever people up here have made of the place ----------
   const clear = (x, y, z, m = 1.2) => !insideAny(city, x, y + 1, z, m);
   for (const r of city.roofs) {
@@ -93,6 +96,7 @@ export function createCityView(city, scene, opts = {}) {
     if (rnd() < 0.3) { const s = spot(1.2); if (s) { const [x, z] = s; fx(x - 0.06, y, z - 0.06, x + 0.06, y + 3.6, z + 0.06, STEEL); for (let q = 0; q < 4; q++) fx(x - 0.9 + q * 0.1, y + 2 + q * 0.42, z - 0.04, x + 0.9 - q * 0.1, y + 2.08 + q * 0.42, z + 0.04, STEEL); } }
   }
 
+  await breathe();
   // ---------- podium decks: the big low roofs you fly over, laid out as places people use ----------
   for (const b of city.boxes) {
     if (b.kind !== K.PODIUM || b.x1 - b.x0 < 16 || b.z1 - b.z0 < 16) continue;
@@ -123,6 +127,7 @@ export function createCityView(city, scene, opts = {}) {
   }
   for (const t of city.towers) if (t.H > 150) for (const x of [t.x0, t.x1]) glow(x, t.top + 0.6, t.z0, [1, 0.12, 0.15], 2.4, 1);
 
+  await breathe();
   // ---------- tracks and walkway dressing ----------
   const V = city.viaduct, zN = 12, lines = [];
   for (let k = 0; k < zN; k++) { // in lengths, so each lands in its own chunk
@@ -164,6 +169,7 @@ export function createCityView(city, scene, opts = {}) {
     for (const t of pk.trees) { const g = at(t.x, t.z), c1 = t.pink ? mul(PINK, R(0.85, 1.05)) : mul(GREEN, R(0.75, 1.3)); g.set({ col: [0.2, 0.15, 0.14], id: uid++ }).prism(t.x, t.z, 0, t.h * 0.62, 0.38, 0.2, 6, false); for (let k = 0; k < 4; k++) { const a = rnd() * 6.28, r = t.r * R(0.4, 0.7); g.limb([t.x, t.h * R(0.36, 0.55), t.z], [t.x + Math.cos(a) * r, t.h * R(0.62, 0.8), t.z + Math.sin(a) * r], 0.16, 0.05); } leaf.crown(t.x, t.h * 0.72, t.z, t.r * 0.86, t.h * 0.26, c1, rnd); leaf.crown(t.x + t.r * 0.35, t.h * 0.86, t.z - t.r * 0.3, t.r * 0.6, t.h * 0.17, mul(c1, 1.1), rnd); city.crowns.push([t.x, t.h * 0.76, t.z, t.r * 1.05, t.h * 0.32]); }
   }
 
+  await breathe();
   // ---------- the street: lamps, trees, awnings, vending machines, signals ----------
   const inBlockRow = (v, S, W) => { for (let k = 0; k < S.length; k++) if (Math.abs(v - S[k]) < W[k] / 2 + 1) return false; return true; };
   const lamp = (x, z, dx, dz) => { fx(x - 0.09, 0, z - 0.09, x + 0.09, 6.2, z + 0.09, DARK); fx(x + Math.min(0, dx * 1.6) - 0.06, 6.1, z + Math.min(0, dz * 1.6) - 0.06, x + Math.max(0, dx * 1.6) + 0.06, 6.25, z + Math.max(0, dz * 1.6) + 0.06, DARK); fx(x + dx * 1.6 - 0.3, 5.75, z + dz * 1.6 - 0.3, x + dx * 1.6 + 0.3, 6.1, z + dz * 1.6 + 0.3, [1, 0.85, 0.55], { st: 30, bottom: true }); };
@@ -203,8 +209,9 @@ export function createCityView(city, scene, opts = {}) {
     glow(Sx, 2.6, Sz + 0.2, [1, 0.62, 0.3], 3);
   }
 
+  await breathe();
   // ---------- skyline beyond the streets you can reach ----------
-  const far = facadeBuilder();
+  const far = facadeBuilder(32768);
   for (let k = 0; k < 300; k++) {
     const a = rnd() * Math.PI * 2, r = 440 + rnd() * 640, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.abs(x) < HALF + 45 && Math.abs(z) < HALF + 45) continue;
@@ -213,13 +220,16 @@ export function createCityView(city, scene, opts = {}) {
     far.set({ col: c, st, lit: 0.6, seed, id: 2000 + k }).box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
     if (crown) far.set({ col: c, id: 2400 + k }).box(x - w / 4, h, z - d / 4, x + w / 4, h + 12, z + d / 4);
   }
+  await breathe();
   dressWalls(city, fine, rnd, (...a) => fx(...a));
   group.add(poles(city, fine, rnd, fx, keep, lines), washes(city, keep));
+  await breathe();
   const green = leaf.build(); group.add(green.group);
   for (let k = 0; k < 620; k++) { // the low town that never ends
     const a = rnd() * Math.PI * 2, r = 380 + rnd() * rnd() * 760, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < HALF + 30 && Math.abs(z) < HALF + 30) continue;
     const w = 14 + rnd() * 34, d = 14 + rnd() * 34, h = 9 + rnd() * 26; far.set({ col: tone([0.45 + rnd() * 0.12, 0.42, 0.42]), st: pick([0, 1, 5, 6]), lit: 0.7, seed: rnd() * 9, id: 3000 + k }).box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
   }
+  await breathe();
   const paint = keep(paintTextures(lean, opts.phone)), bMat = keep(buildingMaterial(paint, opts.plain ?? lean)), solid = [];
   for (const c of [...chunks, far]) { const m = new THREE.Mesh(keep(c.geometry()), bMat); m.matrixAutoUpdate = false; if (c === far) { m.frustumCulled = false; m.renderOrder = 0.8; } else { m.geometry.computeBoundingBox(); solid.push(m); } group.add(m); }
 
@@ -232,6 +242,7 @@ export function createCityView(city, scene, opts = {}) {
   const gGeo = keep(new THREE.PlaneGeometry(2600, 2600, 1, 1)); gGeo.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(gGeo, keep(groundMaterial(city))); ground.matrixAutoUpdate = false; ground.renderOrder = 0.9; group.add(ground);
 
+  await breathe();
   // ---------- textured quads: blade signs, billboards, the gate and the stall curtain ----------
   const quads = () => {
     const P = [], UV = [], A = [], ID = [], SE = [], IX = []; let v = 0;
@@ -261,6 +272,7 @@ export function createCityView(city, scene, opts = {}) {
   face(1, Sx, 6.4, Sz + 1.9, 2.15, 3.05, 0.1, 80, pq, [0, 0, 640 / 1024, 96 / 256]);
   pq.mesh(keep(signMaterial(keep(placeTexture()))));
 
+  await breathe();
   // ---------- cars, people ----------
   const cars = makeCars(city, rnd, keep, opts.trafficScale ?? 1, lean), folk = makePeople(city, rnd, keep, lean ? 260 : 460); group.add(cars.group, folk.group);
   const trafficGlow = makeTraffic(city, rnd, keep, lean ? 0.35 : 0.6); group.add(trafficGlow);

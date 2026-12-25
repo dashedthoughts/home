@@ -1,6 +1,8 @@
 // MACHI (街): a voxel world-builder sandbox. A block of Tokyo at night, yours to walk and rebuild.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Game } from './game.js';
+import { breathe } from '../pace.js';
+import { sleepingBlock } from './core/sleep.js';
 import { BLOCKS, PALETTE_ORDER } from './core/blocks.js';
 import { KANA } from './core/glyphs.js';
 import { TEMPLATES } from './core/starters.js';
@@ -64,16 +66,22 @@ export default function Machi({ onExit }) {
   const [, force] = useReducer((n) => n + 1, 0);
   const [err, setErr] = useState(null);
   useEffect(() => {
-    let g;
-    try { g = new Game(canvas.current, stage.current, { onExit }); } catch (e) { setErr(e && e.message ? e.message : 'WebGL is not available'); return undefined; }
-    gref.current = g;
-    const un = g.subscribe(force);
-    force();
-    return () => { un(); g.dispose(); gref.current = null; };
+    let g = null, un = null, gone = false;
+    (async () => { // the block first, then the machine that shows it: two shorter stretches, and the page can draw in between
+      await breathe(); if (gone) return; sleepingBlock();
+      await breathe(); if (gone) return;
+      try { g = new Game(canvas.current, stage.current, { onExit }); } catch (e) { setErr(e && e.message ? e.message : 'WebGL is not available'); return; }
+      gref.current = g;
+      un = g.subscribe(force);
+      force();
+    })();
+    return () => { gone = true; if (g) { un(); g.dispose(); } gref.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const g = gref.current;
   const ui = g ? g.ui : null;
   useAwake(!!ui && !g.held);
+  const who = g && g.request ? g.request.who : null; // the face of whoever asks next is drawn ahead of time, not in the moment it is shown
+  useEffect(() => { if (!who) return undefined; const t = setTimeout(portrait, 700, who); return () => clearTimeout(t); }, [who]);
   return (
     <div className={`machi ${ui && ui.dragging ? 'is-dragging' : ''} ${asking(g, ui) ? 'is-asking' : ''} ${ui && ui.intro ? 'is-intro' : ''} ${ui && ui.show && !ui.photo ? 'is-show' : ''} ${ui && ui.show && ui.show.cut ? 'is-cut' : ''} ${ui && ui.tool === 'stamp' ? 'has-tray' : ''} ${ui && ui.panel ? 'has-panel' : ''} ${ui ? `is-${ui.mode}` : ''} ${ui && ui.photo ? 'is-photo' : ''} ${g && g.touch ? 'is-touch' : ''}`} ref={stage}>
       <canvas className="machi__gl" ref={canvas} aria-label="MACHI voxel town. Build mode: click to place, right-click to remove, drag to orbit." tabIndex={0} />

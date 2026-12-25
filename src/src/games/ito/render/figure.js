@@ -171,8 +171,6 @@ export function faceTexture(o = {}, size = 512) {
     g.beginPath(); [...L, ...R].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill();
   };
   (o.fine ? fineFace : plainFace)(g, S, X, Y, stroke, o);
-  // no dark fringe where the drawing ends
-  const d = g.getImageData(0, 0, size * 4, size), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3] === 0) { a[i] = 60; a[i + 1] = 30; a[i + 2] = 40; } g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
 }
 

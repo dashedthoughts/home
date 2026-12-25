@@ -24,10 +24,11 @@ export default function PieceCard() {
       r = createRenderer(cv.current, { calm }); fit(r.size(...box())); r.draw(t);
     };
     const loop = (now) => {
+      if (hover) raf = requestAnimationFrame(loop);
+      if (now - last < 1000 / 30 - 4) return; // 30 pictures a second, as on its own page
       t = (t + Math.min(0.1, (now - last) / 1000)) % 24;
       last = now;
       r.draw(t);
-      if (hover) raf = requestAnimationFrame(loop);
     };
     const enter = () => { off(); hover = true; off = dwell(async () => { if (calm) return; await engine().catch(() => {}); if (!r || !hover) return; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }); };
     const leave = () => { off(); hover = false; cancelAnimationFrame(raf); };

@@ -22,6 +22,7 @@ const touchDevice = () => typeof window !== 'undefined' && (navigator.maxTouchPo
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOUR = { dusk: 'Dusk', night: 'Night', late: 'Small hours', dawn: 'Dawn', sunset: 'Sunset' };
 
+let making = null; // the engine that is being put together: all of them share their light, so one at a time
 export default function Ito({ onExit }) {
   const canvasRef = useRef(null), engineRef = useRef(null), hudRef = useRef(null);
   const [screen, setScreen] = useState('loading'); // loading | title | jobs | play | results | nogl
@@ -51,15 +52,16 @@ export default function Ito({ onExit }) {
   useEffect(() => {
     let disposed = false, eng = null;
     (async () => {
-      const fonts = loadFonts(), { createIto, webglOk } = await engine();
+      const fonts = loadFonts(), { createIto } = await engine();
       if (disposed) return;
-      if (!webglOk()) { setScreen('nogl'); return; }
       await fonts;
       if (disposed || !canvasRef.current) return;
       const saved = load(KEY, {}), b = saved.best || {};
-      try {
-        eng = createIto(canvasRef.current, { reduced: reducedMotion(), settings: { ...DEFAULT_SETTINGS, ...saved.settings }, ghosts: ghosts(), coach: b.first == null, finished: b.dawn != null, onEvent: (e) => onEventRef.current(e), onHud: (d) => hudRef.current && hudRef.current(d) });
-      } catch (err) { console.warn('ITO: WebGL setup failed', err); setScreen('nogl'); return; }
+      await making; if (disposed) return; // left and come back while the last one was still being made
+      let failed = null; const made = createIto(canvasRef.current, { reduced: reducedMotion(), settings: { ...DEFAULT_SETTINGS, ...saved.settings }, ghosts: ghosts(), coach: b.first == null, finished: b.dawn != null, onEvent: (e) => onEventRef.current(e), onHud: (d) => hudRef.current && hudRef.current(d) });
+      making = made.then((e) => { if (disposed) e.dispose(); else eng = e; }, (err) => { failed = err; }); await making;
+      if (disposed) return;
+      if (failed) { console.warn('ITO: WebGL setup failed', failed); setScreen('nogl'); return; }
       if (saved.cranes) { const c = eng.S.cranes; saved.cranes.split('').forEach((x, i) => { if (x === '1' && i < c.length) c[i] = 1; }); eng.S.craneCount = [...c].filter(Boolean).length; }
       await eng.ready; if (disposed) return;
       engineRef.current = eng;
@@ -285,25 +287,27 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden, told }) {
   const box = useRef({ W: 0, H: 0 }); // the edges of the glass, read again when it changes
   useEffect(() => {
     register((d) => {
+      const glass = (r.mark.current || r.cut.current)?.parentElement, W = glass ? glass.clientWidth : 0, H = glass ? glass.clientHeight : 0; // asked before anything is written, so the page is not laid out twice a picture
+      const flag = (e, k, v) => { if (e.dataset[k] !== v) e.dataset[k] = v; };
       const set = (e, t) => { if (e.current && e.current.textContent !== t) e.current.textContent = t; };
       if (d.t != null) set(r.time, fmt(d.t));
       if (d.rings) set(r.ring, `${d.ring}/${d.rings}`);
       if (r.speed.current) r.speed.current.style.setProperty('--f', String(Math.min(1, d.speed / 54)));
       if (r.dash.current) { const k = r.dash.current.children; for (let i = 0; i < k.length; i++) k[i].style.setProperty('--f', String(Math.max(0, Math.min(1, d.dash - i)))); }
-      if (r.chain.current) { set(r.chain, d.chain >= 3 ? `${d.chain}` : ''); r.chain.current.parentElement.dataset.on = d.chain >= 3 ? '1' : '0'; }
+      if (r.chain.current) { set(r.chain, d.chain >= 3 ? `${d.chain}` : ''); flag(r.chain.current.parentElement, 'on', d.chain >= 3 ? '1' : '0'); }
       if (r.bar.current) {
         const v = d.kind === 'heat' ? d.heat / 100 : d.kind === 'glass' ? d.hp / 100 : d.kind === 'race' ? Math.max(0, Math.min(1, 0.5 - d.lead / 160)) : d.kind === 'seek' ? Math.max(0.04, Math.min(1, 1 - (d.near - 6) / 130)) : 0;
-        r.bar.current.style.setProperty('--f', v.toFixed(3)); r.bar.current.dataset.low = (d.kind === 'heat' || d.kind === 'glass') && v < 0.35 ? '1' : '0';
+        r.bar.current.style.setProperty('--f', v.toFixed(3)); flag(r.bar.current, 'low', (d.kind === 'heat' || d.kind === 'glass') && v < 0.35 ? '1' : '0');
         set(r.barT, d.kind === 'heat' ? `${Math.round(d.heat)}% hot` : d.kind === 'glass' ? `${Math.round(d.hp)}% whole` : d.kind === 'race' ? (d.lead < 0 ? 'You lead' : 'It leads') : d.kind === 'seek' ? (d.near < 14 ? 'Right here' : d.near < 40 ? 'Very close' : d.near < 90 ? 'Closer' : 'Far') : '');
       }
       if (r.cranes.current) set(r.cranes, `${d.cranes}/${d.totalCranes}`);
-      if (r.noline.current) r.noline.current.dataset.on = d.noLine ? '1' : '0';
+      if (r.noline.current) flag(r.noline.current, 'on', d.noLine ? '1' : '0');
       const pin = (k, kd, d) => {
         if (!k) return;
         if (!d || d.dist == null) k.style.display = 'none';
         else {
           k.style.display = '';
-          const host = k.parentElement, W = host.clientWidth, H = host.clientHeight, b = box.current;
+          const host = k.parentElement, b = box.current;
           if (b.W !== W || b.H !== H) { const s = getComputedStyle(host); Object.assign(b, { W, H, l: parseFloat(s.paddingLeft) + 26, r: parseFloat(s.paddingRight) + 26, b: parseFloat(s.paddingBottom) }); }
           // on a phone an arrow keeps out of the thumbs' way and under whatever is being said
           const side = touch && W > H, tall = touch && W < 760 && !side, far = side && !d.on, told = touch && host.dataset.told === '1';
@@ -315,7 +319,7 @@ function Hud({ register, mode, touch, album, onPhoto, onHour, hidden, told }) {
             const kx = ux > 0 ? (R - cx) / ux : ux < 0 ? (L - cx) / ux : 1e9, ky = uy > 0 ? (Bt - cy) / uy : uy < 0 ? (T - cy) / uy : 1e9, q = Math.min(kx, ky);
             if (!d.on || q < 1) { X = cx + ux * q; Y = cy + uy * q; }
           }
-          k.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px)`; k.dataset.off = d.on ? '0' : '1'; k.style.setProperty('--a', `${-d.ang}rad`);
+          k.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px)`; flag(k, 'off', d.on ? '0' : '1'); k.style.setProperty('--a', `${-d.ang}rad`);
           set(kd, `${Math.round(d.dist)} m`);
         }
       };

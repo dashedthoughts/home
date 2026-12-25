@@ -2,18 +2,21 @@
 import * as THREE from 'three';
 
 export const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+// once the card has it, the page need not keep a second copy (a lost card means a reload here)
+const handOver = (a) => a.onUpload(function () { this.array = null; });
+const grow = (a, n) => { const q = new a.constructor(n); q.set(a); return q; };
 export const mul = (c, k) => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
 
 // facade builder: position, normal, colour, id, style, seed, lit
-export function facadeBuilder() {
+// start: about how many points it will hold; room that is not used costs nothing, moving house does
+export function facadeBuilder(start = 4096) {
   // written straight into flat arrays that double when they fill: a whole city goes through here while the game opens
-  let cap = 256, v = 0, ix = 0, P = new Float32Array(cap * 3), N = new Int8Array(cap * 3), C = new Uint8Array(cap * 3), ID = new Float32Array(cap), ST = new Uint8Array(cap), SE = new Float32Array(cap), LI = new Float32Array(cap), FU = new Float32Array(cap), FW = new Float32Array(cap * 3), IX = new Uint32Array(cap * 2); // FU, FW: where on its own wall a point is, and how big that wall is
-  const grow = (a, n) => { const q = new a.constructor(n); q.set(a); return q; };
-  const cur = { col: [1, 1, 1], st: 7, seed: 0, lit: 0, id: 1 };
-  const set = (o) => { cur.col = o.col || [0.5, 0.5, 0.5]; cur.st = o.st ?? 7; cur.seed = o.seed || 0; cur.lit = o.lit || 0; cur.id = o.id || 0; return api; };
+  let cap = start, v = 0, ix = 0, P = new Float32Array(cap * 3), N = new Int8Array(cap * 3), C = new Uint8Array(cap * 3), ID = new Float32Array(cap), ST = new Uint8Array(cap), SE = new Float32Array(cap), LI = new Float32Array(cap), FU = new Float32Array(cap), FW = new Float32Array(cap * 3), IX = new Uint32Array(cap * 2); // FU, FW: where on its own wall a point is, and how big that wall is
+  const cur = { st: 7, seed: 0, lit: 0, id: 1 }; let cr = 255, cg = 255, cb = 255; const GREY = [0.5, 0.5, 0.5];
+  const set = (o) => { const c = o.col || GREY; cr = Math.round(c[0] * 255); cg = Math.round(c[1] * 255); cb = Math.round(c[2] * 255); cur.st = o.st ?? 7; cur.seed = o.seed || 0; cur.lit = o.lit || 0; cur.id = o.id || 0; return api; };
   const put = (x, y, z, nx, ny, nz, f, u, w0, w1, w2) => {
     if (v >= cap) { cap *= 2; P = grow(P, cap * 3); N = grow(N, cap * 3); C = grow(C, cap * 3); ID = grow(ID, cap); ST = grow(ST, cap); SE = grow(SE, cap); LI = grow(LI, cap); FU = grow(FU, cap); FW = grow(FW, cap * 3); IX = grow(IX, cap * 2); }
-    const k = v * 3, c = cur.col; P[k] = x; P[k + 1] = y; P[k + 2] = z; N[k] = Math.round(nx * 127); N[k + 1] = Math.round(ny * 127); N[k + 2] = Math.round(nz * 127); C[k] = Math.round(c[0] * 255); C[k + 1] = Math.round(c[1] * 255); C[k + 2] = Math.round(c[2] * 255);
+    const k = v * 3; P[k] = x; P[k + 1] = y; P[k + 2] = z; N[k] = Math.round(nx * 127); N[k + 1] = Math.round(ny * 127); N[k + 2] = Math.round(nz * 127); C[k] = cr; C[k + 1] = cg; C[k + 2] = cb;
     ID[v] = (1 + ((((cur.id * 7 + f * 3) % 229) + 229) % 229)) / 255; ST[v] = cur.st; SE[v] = cur.seed; LI[v] = cur.lit; FU[v] = u; FW[k] = w0; FW[k + 1] = w1; FW[k + 2] = w2; v++;
   };
   const vert = (p, n, f) => put(p[0], p[1], p[2], n[0], n[1], n[2], f, 0, 4, 0, 4);
@@ -63,9 +66,9 @@ export function facadeBuilder() {
   const IF = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
   function blob(cx, cy, cz, rx, ry, rz) { const q = (i) => [cx + IV[i][0] * rx, cy + IV[i][1] * ry, cz + IV[i][2] * rz]; for (const f of IF) tri(q(f[0]), q(f[1]), q(f[2]), 0); }
   function geometry() { // once: the arrays are given away
-    const g = new THREE.BufferGeometry(), a = (name, arr, n, norm) => g.setAttribute(name, new THREE.BufferAttribute(arr.slice(0, v * n), n, norm));
+    const g = new THREE.BufferGeometry(), a = (name, arr, n, norm) => g.setAttribute(name, handOver(new THREE.BufferAttribute(arr.slice(0, v * n), n, norm)));
     a('position', P, 3); a('normal', N, 3, true); a('aCol', C, 3, true); a('aId', ID, 1); a('aStyle', ST, 1); a('aSeed', SE, 1); a('aLit', LI, 1); a('aU', FU, 1); a('aWall', FW, 3);
-    g.setIndex(new THREE.BufferAttribute(v < 65536 ? new Uint16Array(IX.subarray(0, ix)) : IX.slice(0, ix), 1)); g.computeBoundingSphere(); P = N = C = ID = ST = SE = LI = FU = FW = IX = null; return g;
+    g.setIndex(handOver(new THREE.BufferAttribute(v < 65536 ? new Uint16Array(IX.subarray(0, ix)) : IX.slice(0, ix), 1))); g.computeBoundingSphere(); P = N = C = ID = ST = SE = LI = FU = FW = IX = null; return g;
   }
   const api = { set, quad, tri, box, prism, limb, blob, geometry, get count() { return v; } };
   return api;
@@ -73,7 +76,7 @@ export function facadeBuilder() {
 
 // prop builder: merges three.js primitives with a colour, a glow amount and an ID per part
 export function propBuilder() {
-  const P = [], N = [], C = [], E = [], I = [], IX = [], B = [];
+  let cap = 1024, room = 4096, v = 0, ix = 0, P = new Float32Array(cap * 3), N = new Float32Array(cap * 3), C = new Float32Array(cap * 3), E = new Float32Array(cap), I = new Float32Array(cap), B = new Float32Array(cap), IX = new Uint32Array(room);
   const e3 = new THREE.Euler(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), a = new THREE.Vector3(), s3 = new THREE.Vector3(), t3 = new THREE.Vector3();
   const cache = {};
   const prim = (kind) => cache[kind] || (cache[kind] = kind === 'box' ? new THREE.BoxGeometry(1, 1, 1) : kind === 'ball' ? new THREE.SphereGeometry(1, 14, 10) : kind === 'lowball' ? new THREE.SphereGeometry(1, 8, 6) : kind === 'cyl' ? new THREE.CylinderGeometry(1, 1, 1, 12) : kind === 'cone' ? new THREE.ConeGeometry(1, 1, 12) : kind === 'hemi' ? new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2) : kind === 'cap' ? new THREE.CapsuleGeometry(1, 1, 4, 10) : new THREE.TorusGeometry(1, 0.2, 6, 20));
@@ -81,24 +84,27 @@ export function propBuilder() {
     const g = typeof geo === 'string' ? prim(geo) : geo;
     e3.set(...(o.r || [0, 0, 0])); q.setFromEuler(e3); s3.set(...(o.s || [1, 1, 1])); t3.set(...(o.p || [0, 0, 0]));
     m.compose(t3, q, s3); if (o.m) m.premultiply(o.m); nm.getNormalMatrix(m);
-    const base = P.length / 3, pos = g.attributes.position, nor = g.attributes.normal, c = Array.isArray(col) ? col : rgb(col);
-    for (let k = 0; k < pos.count; k++) {
-      a.fromBufferAttribute(pos, k); if (o.f) o.f(a); a.applyMatrix4(m); P.push(a.x, a.y, a.z);
-      a.fromBufferAttribute(nor, k).applyMatrix3(nm).normalize(); N.push(a.x, a.y, a.z);
-      C.push(c[0], c[1], c[2]); E.push(o.em || 0); I.push(o.id || 0); B.push(o.b || 0);
+    const base = v, pos = g.attributes.position, nor = g.attributes.normal, c = Array.isArray(col) ? col : rgb(col);
+    const n = pos.count, m2 = g.index ? g.index.count : n, em = o.em || 0, id = o.id || 0, bone = o.b || 0;
+    if (v + n > cap) { while (v + n > cap) cap *= 2; P = grow(P, cap * 3); N = grow(N, cap * 3); C = grow(C, cap * 3); E = grow(E, cap); I = grow(I, cap); B = grow(B, cap); }
+    if (ix + m2 > room) { while (ix + m2 > room) room *= 2; IX = grow(IX, room); }
+    for (let k = 0; k < n; k++, v++) {
+      const j = v * 3; a.fromBufferAttribute(pos, k); if (o.f) o.f(a); a.applyMatrix4(m); P[j] = a.x; P[j + 1] = a.y; P[j + 2] = a.z;
+      a.fromBufferAttribute(nor, k).applyMatrix3(nm).normalize(); N[j] = a.x; N[j + 1] = a.y; N[j + 2] = a.z;
+      C[j] = c[0]; C[j + 1] = c[1]; C[j + 2] = c[2]; E[v] = em; I[v] = id; B[v] = bone;
     }
-    if (g.index) for (let k = 0; k < g.index.count; k++) IX.push(base + g.index.getX(k)); else for (let k = 0; k < pos.count; k++) IX.push(base + k);
+    if (g.index) { const q = g.index.array; for (let k = 0; k < m2; k++) IX[ix++] = base + q[k]; } else for (let k = 0; k < m2; k++) IX[ix++] = base + k;
     return api;
   }
   function geometry(bones = false) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 3));
-    g.setAttribute('aEm', new THREE.Float32BufferAttribute(E, 1));
-    g.setAttribute('aId', new THREE.Float32BufferAttribute(I, 1));
-    if (bones) g.setAttribute('aBone', new THREE.Float32BufferAttribute(B, 1));
-    g.setIndex(IX); g.computeBoundingSphere();
+    g.setAttribute('position', new THREE.BufferAttribute(P.slice(0, v * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, v * 3), 3));
+    g.setAttribute('aCol', new THREE.BufferAttribute(C.slice(0, v * 3), 3));
+    g.setAttribute('aEm', new THREE.BufferAttribute(E.slice(0, v), 1));
+    g.setAttribute('aId', new THREE.BufferAttribute(I.slice(0, v), 1));
+    if (bones) g.setAttribute('aBone', new THREE.BufferAttribute(B.slice(0, v), 1));
+    g.setIndex(new THREE.BufferAttribute(v < 65536 ? new Uint16Array(IX.subarray(0, ix)) : IX.slice(0, ix), 1)); g.computeBoundingSphere();
     for (const k in cache) cache[k].dispose();
     return g;
   }
