@@ -93,7 +93,7 @@
 .rl-dial, .rl-hud--dials::after { transition: opacity 180ms; }
 .rl-hud--dials:has(.bonnet)::after { width: 560px; height: 300px; background: radial-gradient(270px 170px at 70% 68%, rgba(5, 6, 10, .84), rgba(5, 6, 10, .72) 56%, transparent); } /* your own pale bonnet lies under them */
 @media (max-aspect-ratio: 9/10) { .rl-dial.inside > :not(.rl-slow) { opacity: 1; } .rl-dial.inside .rl-slow { margin-left: 0; padding: 0; background: none; } } /* held upright the dashboard is mostly out of the picture */
-.rl-tow { position: absolute; right: var(--g); bottom: calc(var(--g) + 168px); display: flex; align-items: center; gap: 5px; font: 600 1.05rem / 1 var(--f-display); color: #bfe9ff; opacity: 0; transition: opacity 160ms; }
+.rl-tow { position: absolute; right: var(--g); bottom: calc(var(--g) + 182px); display: flex; align-items: center; gap: 5px; font: 600 1.05rem / 1 var(--f-display); color: #bfe9ff; opacity: 0; transition: opacity 160ms; }
 .rl-tow.show { opacity: 1; } .rl-chain.show + .rl-tow { opacity: 0; } /* the chain says it already */
 .rl-tow span { margin-right: 5px; }
 .rl-tow svg { width: 13px; opacity: clamp(.25, calc((var(--v, 0) * 3 - var(--i)) * 1), 1); }
@@ -576,6 +576,7 @@
 .rl--duel-line .rl-sign, .rl--duel-race .rl-sign { top: calc(var(--g) + 92px); } .rl--duel-line .rl-chain, .rl--duel-race .rl-chain { top: calc(var(--g) + 168px); }
 .rl--duel-line, .rl--duel-race { --say: calc(var(--g) + 98px); --low: calc(var(--g) + 172px); } /* what is said stands right under the race bar, off the road and off the gate, and makes room only when a corner sign is there */
 .rl--duel-line .rl-toast.rl-toast.rl-toast, .rl--duel-race .rl-toast.rl-toast.rl-toast { top: var(--say); } .rl-hud:has(.rl-sign.show, .rl-chain.show) ~ :is(.rl-toast, .rl-count) { --say: var(--low); }
+@media (min-height: 521px) and (min-aspect-ratio: 9/10) { :is(.rl--duel-line, .rl--duel-race) .rl-hud:has(.rl-chain.show) ~ .rl-toast { --say: calc(var(--low) + 86px); } } /* the score of the chain has that place: what is said goes under it, not through it */
 :is(.rl--duel-line, .rl--duel-race) .rl-count { top: var(--say); } .rl--grid.rl--duel-race .rl-toast.rl-toast.rl-toast { top: calc(var(--say) + 78px); }
 /* the card: beside the road, never over it */
 .rl-duel { position: absolute; z-index: 3; left: var(--g); top: calc(var(--g) + 92px); width: 404px; box-sizing: border-box; display: grid; grid-template-columns: 132px 1fr; gap: 14px 20px; align-items: center; padding: 18px; background: rgba(8, 9, 14, .86); border-radius: 5px; box-shadow: inset 4px 0 0 var(--gate); font-family: var(--f-display); font-variant-numeric: tabular-nums; animation: rl-duel 220ms cubic-bezier(.2, .9, .2, 1); }
