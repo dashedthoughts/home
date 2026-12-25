@@ -54,8 +54,11 @@ void main(){
   if (open > 0.0) seen = sunSeen(vW, O, uSunDir) * open;
   float lightT = smoothstep(0.26, 0.31, nl) * seen, midT = smoothstep(-0.34, -0.29, nl + 0.25 * seen);
   float under = smoothstep(0.0, -0.75, O.y);
-  vec3 deep = mix(vec3(0.33, 0.42, 0.24), vec3(0.50, 0.27, 0.40), pink), mid = mix(vec3(0.24, 0.42, 0.16), vec3(0.93, 0.56, 0.68), pink), top = mix(vec3(0.5, 0.62, 0.24), vec3(0.99, 0.8, 0.84), pink);
+  vec3 deep = mix(vec3(0.33, 0.42, 0.24), vec3(0.50, 0.27, 0.40), pink), mid = mix(vec3(0.24, 0.42, 0.16), vec3(0.93, 0.56, 0.68), pink), top = mix(vec3(0.5, 0.62, 0.24), vec3(0.99, 0.74, 0.8), pink);
   vec3 col = mix(deep * (0.6 + 0.4 * midT), mid, midT * (1.0 - 0.6 * under)); col = mix(col, top, lightT);
+  // the lit side is clumps, not one sheet: the side of each that turns from the sun takes a second, cooler tone with a hard edge
+  float clump = n3(vP * 1.55 + 40.0 - uSunDir * 0.3) - n3(vP * 1.55 + 40.0 + uSunDir * 0.3) + (fine - 0.5) * 0.1, turn = smoothstep(0.055, 0.075, clump) * (1.0 - bark) * (1.0 - uCard);
+  col = mix(col, mix(mid, top, 0.42), turn * lightT); col = mix(col, mix(deep, mid, 0.5), turn * (1.0 - lightT) * midT * 0.45);
   float s7 = fract(vPuff.x * 7.3); col = mix(col, top, uCard * step(0.5, s7) * 0.6 * (0.35 + 0.65 * midT)); col = mix(col, deep * 0.95, uCard * step(s7, 0.22) * 0.4); // sprays: some catch the light, some sit in their own shade
   // the underside is not one dark shape: lighter patches where the ground and the lamps throw light up, and twigs across it
   float dn = smoothstep(0.05, -0.55, N.y) * (1.0 - bark), pat = smoothstep(0.42, 0.56, n3(vP * 1.6 + 13.0)), up = smoothstep(-0.35, 0.35, N.y);
@@ -73,7 +76,8 @@ void main(){
   float snow = uSnow * smoothstep(0.35, 0.75, N.y) * smoothstep(0.75, 0.95, sky); col = mix(col, vec3(0.82, 0.86, 0.95), snow * 0.85);
   vec3 c = col * light;
   // the hull is only ink: the tree's own shadow colour, darker
-  vec3 ink = pow(mix(mix(vec3(0.14, 0.24, 0.13), vec3(0.4, 0.2, 0.31), pink), vec3(0.1, 0.07, 0.08), bark), vec3(2.2)) * (amb + blk + uSunCol * open * 0.1);
+  float crest = smoothstep(-0.15, 0.4, N.y) * uHull; // up in the light the line is a tone of the blossom, so the torn rim reads as flowers and not as holes
+  vec3 ink = pow(mix(mix(mix(vec3(0.14, 0.24, 0.13), vec3(0.24, 0.37, 0.16), crest), mix(vec3(0.4, 0.2, 0.31), vec3(0.8, 0.46, 0.58), crest), pink), vec3(0.1, 0.07, 0.08), bark), vec3(2.2)) * (amb + blk + uSunCol * open * (0.1 + 0.25 * crest));
   c = mix(c, ink, uHull);
   float fd = vDist * uFogDensity, fog = 1.0 - exp(-fd * fd), toSun = pow(max(dot(V, uSunDir), 0.0), 6.0) * (1.0 - uNight);
   fog = max(fog, 1.0 - exp(-vDist * uFogDensity * 0.55 * exp(-max(vW.y - 5.0, 0.0) * 0.07)));
@@ -188,7 +192,7 @@ export class Crowns {
         const s = S[k]; if (!s[0]) continue; const c = C[k], sd = [0, 1, 2].map((a) => Math.sqrt(Math.max(0, s[4 + a] / s[0] - c[a] * c[a])));
         const r = [Math.max(0.62, sd[0] * 1.6 + 0.3), Math.max(0.6, sd[1] * 1.75 + 0.3), Math.max(0.62, sd[2] * 1.6 + 0.3)], seed = hash(ti * 7 + 1, k * 13 + 3, n), o = [c[0] - heart[0], c[1] - heart[1], c[2] - heart[2]], ol = Math.hypot(...o) || 1;
         const L = lit(c[0] + o[0] / ol * (r[0] + 1), c[1] + r[1] + 0.6, c[2] + o[2] / ol * (r[2] + 1)), v0 = out.pos.length / 3;
-        const big = r[0] + r[2] > 5; const Lw = lit(c[0], c[1] - r[1] * 0.62 - 1.2, c[2]); per.push([mass(out, c, r, seed, low ? 10 : big ? 14 : 11, low ? 6 : big ? 8 : 6), null, L, seed, 0.6, 0, T.kind, heart, Lw]);
+        const big = r[0] + r[2] > 5; const Lw = lit(c[0], c[1] - r[1] * 0.62 - 1.2, c[2]); per.push([mass(out, c, r, seed, big ? 14 : 11, big ? 8 : 6), null, L, seed, 0.6, 0, T.kind, heart, Lw]);
         masses.push({ c, r, seed, L, Lw, ti, kind: T.kind, heart, share: (r[0] + r[2]) * (r[0] + r[2]) });
         // tufts at the rim, most of them just proud of the mass, a few away from it on a twig
         const nt = n < 14 ? 3 : Math.min(low ? 6 : 11, 3 + Math.round((r[0] + r[2]) * 1.3));
