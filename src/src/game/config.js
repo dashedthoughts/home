@@ -21,7 +21,7 @@ export const CARS = {
   wedge: {
     name: 'VANTA GT', kind: 'Grand tourer', blurb: 'Planted and honest. Brake late, trust it.', papers: [1140, 1790, 2.6, 395, 1.72],
     mass: 1.87, kw: 839, eta: 0.9, speeds: [0, 79, 119, 176, 222, 292, 373, 444, 557], cut: 0.1, engine: [0.62, 0.48, 1.15, 0.9], lag: [0.11, 0.22], top: 110.1, grip: 17.42, aero: 0.0009, brake: 17.47, bite: 0.783, tc: 3,
-    turn: 1, charge: 1, tough: 1, w: 1.98, l: 4.6,
+    turn: 1, charge: 1, tough: 1, w: 1.98, l: 4.72,
     wb: 2.8, front: 0.49, shift: 0.18, turnInertia: 1.9, lock: 0.62, gripF: 1.03, gripR: 1.115, barF: 0.1, barR: 0.08, peakF: 0.13, peakR: 0.1, fallF: 1.45, fallR: 1.2,
     rwd: 1, power: 3.4, bias: 0.7, counter: 1, caster: 0.8, calm: 2.7, fin: 8, wide: 0.22, soft: 0.05, cda: 0.912, loose: 2.4,
   },
