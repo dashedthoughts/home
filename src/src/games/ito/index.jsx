@@ -22,6 +22,7 @@ const touchDevice = () => typeof window !== 'undefined' && (navigator.maxTouchPo
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOUR = { dusk: 'Dusk', night: 'Night', late: 'Small hours', dawn: 'Dawn', sunset: 'Sunset' };
 
+let making = null; // the engine that is being put together: all of them share their light, so one at a time
 export default function Ito({ onExit }) {
   const canvasRef = useRef(null), engineRef = useRef(null), hudRef = useRef(null);
   const [screen, setScreen] = useState('loading'); // loading | title | jobs | play | results | nogl
@@ -51,15 +52,16 @@ export default function Ito({ onExit }) {
   useEffect(() => {
     let disposed = false, eng = null;
     (async () => {
-      const fonts = loadFonts(), { createIto, webglOk } = await engine();
+      const fonts = loadFonts(), { createIto } = await engine();
       if (disposed) return;
-      if (!webglOk()) { setScreen('nogl'); return; }
       await fonts;
       if (disposed || !canvasRef.current) return;
       const saved = load(KEY, {}), b = saved.best || {};
-      try {
-        eng = createIto(canvasRef.current, { reduced: reducedMotion(), settings: { ...DEFAULT_SETTINGS, ...saved.settings }, ghosts: ghosts(), coach: b.first == null, finished: b.dawn != null, onEvent: (e) => onEventRef.current(e), onHud: (d) => hudRef.current && hudRef.current(d) });
-      } catch (err) { console.warn('ITO: WebGL setup failed', err); setScreen('nogl'); return; }
+      await making; if (disposed) return; // left and come back while the last one was still being made
+      let failed = null; const made = createIto(canvasRef.current, { reduced: reducedMotion(), settings: { ...DEFAULT_SETTINGS, ...saved.settings }, ghosts: ghosts(), coach: b.first == null, finished: b.dawn != null, onEvent: (e) => onEventRef.current(e), onHud: (d) => hudRef.current && hudRef.current(d) });
+      making = made.then((e) => { if (disposed) e.dispose(); else eng = e; }, (err) => { failed = err; }); await making;
+      if (disposed) return;
+      if (failed) { console.warn('ITO: WebGL setup failed', failed); setScreen('nogl'); return; }
       if (saved.cranes) { const c = eng.S.cranes; saved.cranes.split('').forEach((x, i) => { if (x === '1' && i < c.length) c[i] = 1; }); eng.S.craneCount = [...c].filter(Boolean).length; }
       await eng.ready; if (disposed) return;
       engineRef.current = eng;
