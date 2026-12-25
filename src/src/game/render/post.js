@@ -24,13 +24,16 @@ const Final = {
       return o; }
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
-      float b = uSpeed * smoothstep(.45, 1.15, r) * .045;
+      float b = uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034; // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
       vec3 col;
       if (b < .0008) col = ok3(texture2D(tDiffuse, vUv).rgb + texture2D(tBloom, vUv).rgb);
       else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) { vec2 q = vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(texture2D(tDiffuse, q).rgb + texture2D(tBloom, q).rgb); } col /= 5.; }
       if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 at = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(texture2D(tDiffuse, at).rgb + texture2D(tBloom, at).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
-      col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .12 + vec3(1.) * uFlash * .25;
+      if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
+        vec2 q = c * vec2(uAspect, 1.); float a = atan(q.y, q.x) * 28., k = floor(a), s = h(vec2(k, 3.)), t = uT * (1.6 + 1.2 * s) + s * 17., g = h(vec2(k, floor(t))), l = r - .34 - .5 * h(vec2(k, 9.)) - .5 * fract(t);
+        float w = abs(fract(a) - .5) * 2.; col += (vec3(.35, .75, 1.) + col) * uBoost * step(.62, g) * smoothstep(.5, .05, w / (.35 + .9 * r)) * smoothstep(0., .22, l) * smoothstep(.42, .95, r) * .17; }
+      col += vec3(.1, .5, 1.) * uBoost * smoothstep(.6, 1.2, r) * .07 + vec3(1.) * uFlash * .25;
       col *= uExp * (1. - .34 * smoothstep(.6, 1.35, r));
       col = aces(col); col = col * col / (col + .0032); // a toe: the last of the haze goes to black, everything a driver reads stays where it was
       col = mix(pow(col * 12.92 / 12.92, vec3(1. / 2.2)), vec3(.027, .02, .04), uFade);
