@@ -15,10 +15,10 @@ export const NCH = CH.length;
 const DROP = 5.5; // the shoulder joint sits this far under the base of the neck
 // Body measurements (local units; data.js `scale` takes them to world units).
 export const BODY = {
-  rin: { torso: 48, neck: 5.2, head: 12, sw: 16.6, hipw: 9.4, uarm: 28, farm: 25.5, thigh: 44, shin: 44, foot: 16.5, ankle: 8.2 },
-  ganji: { torso: 55, neck: 4.6, head: 12.6, sw: 23, hipw: 11.4, uarm: 31, farm: 29, thigh: 46, shin: 44.5, foot: 18.5, ankle: 9.2 },
-  suzu: { torso: 51.5, neck: 6, head: 12, sw: 17, hipw: 9.8, uarm: 29.5, farm: 27, thigh: 47.5, shin: 48, foot: 17, ankle: 9 },
-  sayo: { torso: 49.5, neck: 5.6, head: 12, sw: 16.6, hipw: 9.5, uarm: 28.5, farm: 26.5, thigh: 45, shin: 45, foot: 16.5, ankle: 8.2 },
+  rin: { torso: 48, neck: 5.2, head: 12, sw: 18.4, hipw: 9.4, uarm: 29.5, farm: 25.5, thigh: 45, shin: 43, foot: 19.5, ankle: 8.2 },
+  ganji: { torso: 55, neck: 4.6, head: 12.6, sw: 23, hipw: 11.8, uarm: 31, farm: 29, thigh: 46, shin: 44.5, foot: 22, ankle: 9.2 },
+  suzu: { torso: 52.5, neck: 6, head: 12, sw: 19, hipw: 9.8, uarm: 31, farm: 27, thigh: 49, shin: 46.5, foot: 20.5, ankle: 9 },
+  sayo: { torso: 49.5, neck: 5.6, head: 12, sw: 18.4, hipw: 9.5, uarm: 30, farm: 26.5, thigh: 46, shin: 44, foot: 19.5, ankle: 8.2 },
 };
 
 const norm = (v) => { const d = Math.hypot(v[0], v[1], v[2]) || 1e-6; return [v[0] / d, v[1] / d, v[2] / d]; };
@@ -90,6 +90,8 @@ export function solve(id, p) {
     if (K[1] < 8 && y > -2) { // a knee never sinks through the floor: swing it up and out instead
       let lo = 0, hi = 1; const at = (u) => ik(Q, A, B.thigh, B.shin, norm([pole[0] * (1 - u * 0.6), pole[1] + u * 3, pole[2] * (1 - u * 0.5) + u * 0.7]));
       for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (at(m)[0][1] < 8) lo = m; else hi = m; } [K, A2] = at(hi);
+      const o = [K[0] - Q[0], K[1] - Q[1], K[2] - Q[2]], al = dot(o, v), back = (o[0] - v[0] * al) * (pb.f[0] * 0.8 + fd[0] * 0.4) + (o[1] - v[1] * al) * (pb.f[1] * 0.8 + fd[1] * 0.4) + (o[2] - v[2] * al) * (pb.f[2] * 0.8 + fd[2] * 0.4);
+      if (back < 0) { let top = null; for (let i = 1; i <= 17 && (!top || top[0][1] < 8); i++) for (const sg of [1, -1]) { const e = ik(Q, A, B.thigh, B.shin, rotAbout(pole, v, i * 5 * sg * D2R)); if (!top || e[0][1] > top[0][1]) top = e; } if (top[0][1] > -2) [K, A2] = top; } // foot behind the hip: up would also be backwards, so the knee rolls out round the leg
     }
     const dx = [A2[0] - A[0], A2[1] - A[1], A2[2] - A[2]]; // out of reach: the whole foot follows the ankle
     return [Q, K, A2, [ball[0] + dx[0], ball[1] + dx[1], ball[2] + dx[2]], fd, up, Math.hypot(dx[0], dx[1], dx[2])];

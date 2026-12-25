@@ -1,6 +1,9 @@
 # NEON KUMITE v4 · hair and headwear: the shared strand picture, the cards that carry it, caps, bands, spectacles and the mask.
 #   python hair.py            writes media/kumite/hair.webp
-#   build(id) -> [pack4.Part]  ·  paint(id) -> {part name: texels(P, N, UV) -> dict}  ·  tails() -> where the simulated tails start
+#   build(id) -> [pack4.Part]   hair (mat hair, tex 's') and headwear (tex 'b'), game units, resting
+#   paint(id) -> {part name: texels(P, N, UV)} -> dict(color sRGB, rough, metal, height in game units, glow); the place is found from P alone
+#   tails() -> where the simulated tails of RIN and SAYO start  ·  scalp(id, P) -> 0..1, how much hair colour to paint on the skin under the cards
+#   settle(id, parts, P, N) lifts the hair out of a finished costume. The skull, faces.MODS included, is read each time, so all of it fits by itself.
 
 # ---------------------------------------------------------------- the strand picture (SPEC.md): eight upright strips, root at the top, tip at the bottom
 # every strand is a curve with a width that tapers, gathered into locks that cross, thin out and split. R lightness, G depth, B number, A cover
@@ -100,12 +103,13 @@ class Head:
     def __init__(s, id, person=None):
         import human
         from cast import CAST
-        c = dict(CAST[id]); 
+        c = dict(CAST[id])
         if person: c = person
         else:
             try:
                 import faces; c['mod'] = {**c.get('mod', {}), **getattr(faces, 'MODS', {}).get(id, {})}
-            except Exception: pass
+            except ModuleNotFoundError: pass
+            except Exception as e: print('hair: faces.MODS not read, plain head used:', repr(e))
         V = human.shape(c); P, i = human.stand(V, id, c.get('girth')); s.id, s.info, s.bone = id, i, i['bone']; s.H = i['R']['H']; Q = P - s.H; D = human.data(); s.Q = Q
         F = np.array([[f[a], f[b], f[c_]] for q in D['G']['body'] for f in [D['F'][q]] for a, b, c_ in ([(0, 1, 2), (0, 2, 3)] if len(f) == 4 else [(0, 1, 2)])]); n = np.zeros_like(Q); fn = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]]); [np.add.at(n, F[:, k], fn) for k in range(3)]; s.N = unit(n)
         F = F[(Q[F][:, :, 1] > -26).all(1)]; s.F = F
@@ -186,9 +190,11 @@ def rigid(h, P): K = np.zeros((len(P), 4), int); K[:, 0] = h.bone['H']; W_ = np.
 def hang(h, P):
     """the head carries all of it; what falls past the jaw goes over to neck and chest little by little"""
     K = np.zeros((len(P), 4), int); K[:, 0], K[:, 1], K[:, 2] = h.bone['H'], h.bone['N'], h.bone['C']; a = sm(-8.5, -16, P[:, 1]) * .42; b = sm(-12, -20, P[:, 1]) * .6; W_ = np.zeros((len(P), 4)); W_[:, 1] = a * (1 - b); W_[:, 2] = a * b; W_[:, 0] = 1 - a; return K, W_
+def front(P, N, T):  # the front of every triangle looks where its normals look; empty ones go
+    T = np.asarray(T).copy(); g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); bad = (g * N[T].sum(1)).sum(1) < 0; T[bad] = T[bad][:, ::-1]; return T[np.linalg.norm(g, axis=1) > 1e-9]
 def part(name, h, P, N, UV, T, K=None, W_=None, mat='cloth', ao=None, two=False, tex='b'):
     from pack4 import Part
-    T = np.asarray(T).copy(); g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); L = np.linalg.norm(g, axis=1); bad = (g * N[T].sum(1)).sum(1) < 0; T[bad] = T[bad][:, ::-1]; T = T[L > 1e-9]  # the front of every triangle looks out
+    T = front(P, N, T)
     if K is None: K, W_ = rigid(h, P)
     return Part(name, P + h.H, N, UV, T, K, W_, mat, ao, two=two, tex=tex)
 
@@ -201,18 +207,19 @@ def suzu_hair(h):
     az = [50, 62, 76, 92, 110, 128, 146, 163, 180]; end = [-10.6, -10.2, -9.7, -9.2, -8.8, -8.5, -8.3, -8.2, -8.2]; inn = [.08, .12, .17, .2, .22, .23, .24, .24, .24]
     M = Sheet([fall(*q) for q in zip(az, end, inn)] + [fall(360 - a, e, i) for a, e, i in list(zip(az, end, inn))[-2::-1]])
     lo = lambda b: (lambda x: b + .18 * x)
-    for k in range(16): T.card(M, (k + .5) / 16, .05, k % 3, v=(.0, .9), nu=4, nt=11, off=-.95, arch=.05, wob=.004, ao=lambda x: .3 + .14 * x, blend=.7, margin=.35, t=(0, .97))
-    for k in range(26): T.card(M, (k + .5) / 26 + r.normal(0, .006), .031, k % 3, v=(.0, r.uniform(.86, .95)), nu=5, nt=11, off=-.35 + r.uniform(-.1, .12), arch=.14, tilt=r.uniform(-.1, .1), wob=.008, ao=lambda x: .7 + .12 * x, blend=.6, margin=.5)
+    for k in range(16): T.card(M, (k + .5) / 16, .05, k % 3, v=(.0, .9), nu=4, nt=10, off=-.95, arch=.05, wob=.004, ao=lambda x: .3 + .14 * x, blend=.7, margin=.35, t=(0, .97))
+    for k in range(26): T.card(M, (k + .5) / 26 + r.normal(0, .006), .031, k % 3, v=(.0, r.uniform(.86, .95)), nu=5, nt=10, off=-.35 + r.uniform(-.1, .12), arch=.14, tilt=r.uniform(-.1, .1), wob=.008, ao=lambda x: .7 + .12 * x, blend=.6, margin=.5)
     for k in range(20): T.card(M, r.uniform(.02, .98), r.uniform(.014, .022), 3 + k % 3, v=(.0, r.uniform(.9, 1)), nu=4, nt=10, off=.0 + r.uniform(0, .16), arch=.2, tilt=r.uniform(-.14, .14), wob=.014, blend=.5, margin=.6, t=(r.uniform(0, .1), r.uniform(.96, 1)))
     # the fringe: down over the forehead, two halves leaving a small gap
     def fr(x):
-        a = np.degrees(np.arctan2(x, 8.6)); y = .25 - .03 * max(0, abs(x) - 2) ** 2 + (1.2 if x == -1.3 else 0); p = h.at(a, y, .75); d = .3 if x > -1.3 else -.3 if x < -1.3 else 0; ar = np.radians(a)
+        a = np.degrees(np.arctan2(x, 8.6)); y = .85 - .035 * max(0, abs(x) - 2) ** 2 + (1.0 if x == -1.3 else 0); p = h.at(a, y, .75); d = .3 if x > -1.3 else -.3 if x < -1.3 else 0; ar = np.radians(a)
         return [W0 + [np.sin(ar) * .35, 0, .35]] + [h.on(*mix_dir(h, W0, a, k), o) for k, o in ((.16, 1.4), (.36, 1.7), (.56, 1.95), (.74, 2.0))] + [h.at(a, y + 2.6, 1.55) + [d * .5, 0, 0], p + [d, 0, 0]]
     xs = [-7.9, -6.6, -5.2, -3.9, -2.6, -1.3, -.1, 1.2, 2.6, 4.0, 5.3, 6.6, 7.9]; Fq = Sheet([fr(x) for x in xs])
-    for k in range(10): T.card(Fq, (k + .5) / 10, .07, k % 3, v=(0, .9), nu=4, nt=11, off=-.5, arch=.05, wob=.004, ao=lambda x: .4 + .2 * x, blend=.6, margin=.25, t=(0, .96))
+    for k in range(9): T.card(Fq, (k + .5) / 9, .078, k % 3, v=(0, .9), nu=4, nt=11, off=-.5, arch=.05, wob=.004, ao=lambda x: .4 + .2 * x, blend=.6, margin=.25, t=(0, .96))
     for k in range(17): T.card(Fq, (k + .5) / 17 + r.normal(0, .01), .04, [1, 3, 2, 0, 4, 5][k % 6], v=(0, r.uniform(.88, .97)), nu=4, nt=11, off=-.15 + r.uniform(-.08, .12), arch=.2, tilt=r.uniform(-.12, .12), wob=.014, ao=.88, blend=.5, margin=.35)
     for k in range(8): T.card(Fq, r.uniform(.05, .95), .03, 6, v=(0, 1), nu=2, nt=9, off=.12, wob=.03, blend=.5, margin=.4)
-    for sgn in (1, -1):  # the two points
+    for sgn in (1, -1):  # the two points, and what closes the fold between fringe and side
+        for az0, o in ((38, 1.95), (47, 2.1), (56, 2.0)): T.ribbon([W0 + [sgn * .2, .1, .2]] + [h.on(*mix_dir(h, W0, sgn * az0, k), o + .08 * np.sin(3 * k)) for k in (.15, .35, .6, .85)], 1.35, int(r.integers(3)), v=(0, .72), nu=4, nt=8, arch=.12, prof=(.3, .8, 1, 1, .8), ao=.86, margin=.4)
         for j, (az0, y, a) in enumerate([(46, -14.2, 1.55), (54, -12.6, 1.35)]):
             q = [h.on(*mix_dir(h, W0, sgn * az0, k), o) for k, o in ((.3, 1.6), (.6, 1.85), (.88, 2.05))]; X, Z = q[-1][0], q[-1][2]; q += [[X * 1.06, -2.6, Z * 1.0], [X * 1.03, -6.4, Z + .2], [X * .93, -10.2, Z + .8], [X * .80, y, Z + 1.3]]; T.lock(q, a, .75, 4, (3, 1, 4), v=(0, 1), nu=4, nt=12, ao=.92, margin=.35, prof=(.5, .9, 1, .9, .2))
         for j in range(3): x = r.uniform(7.0, 8.2); T.ribbon([h.on(sgn * 42, 52, 1.9), h.on(sgn * 48, 25, 2.1), [sgn * x, -3, 6.2 + r.uniform(-.5, .8)], [sgn * (x - r.uniform(.6, 1.8)), r.uniform(-13.5, -9), 6.8 + r.uniform(-.5, .9)]], .9, 6, nu=2, nt=9)
@@ -243,15 +250,15 @@ def gathered(h, tie, az, lift, line=None, start=0., thin=1.):
 def baby(T, h, tie, spans, n, L=(1.6, 3.2), line=None):  # fine short hairs along the hairline
     for a0, a1 in spans:
         for k in range(n):
-            a = T.r.uniform(a0, a1); p = hairline(h, a, line); e = ring(tie, a); l = T.r.uniform(*L); k1 = l / 14; q = [p - unit(p - h.C) * .05, h.on(*slerp(h, p, e, k1 * .5), .28), h.on(*slerp(h, p, e, k1), .42 + T.r.uniform(0, .3)) + [T.r.normal(0, .35), T.r.normal(0, .25), 0]]; T.ribbon(q, T.r.uniform(.4, .75), 6 if k % 3 else 5, v=(.0, 1), nu=2, nt=4, blend=.8, margin=.03)
+            a = T.r.uniform(a0, a1); p = hairline(h, a, line); e = ring(tie, a); l = T.r.uniform(*L); k1 = l / 14; q = [p - unit(p - h.C) * .05, h.on(*slerp(h, p, e, k1 * .5), .28), h.on(*slerp(h, p, e, k1), .42 + T.r.uniform(0, .3)) + [T.r.normal(0, .35), T.r.normal(0, .25), 0]]; T.ribbon(q, T.r.uniform(.4, .75), 6 if k % 3 or L[1] < 2.5 else 5, v=(.0, 1), nu=2, nt=4, blend=.8, margin=.03)
 def tuft(T, h, tie, L, a, b, n, droop):  # the first hand's breadth of the tail, so the simulated tail grows out of real hair
-    T0, D, r = tie; D = unit(D); q = [T0 - D * .2, T0 + D * L * .3 + [0, droop * .02, 0], T0 + D * L * .65 + [0, -droop * .3, 0], T0 + D * L + [0, -droop, 0]]; T.lock(q, a, b, n, (0, 1, 2), v=(.1, .8), nu=4, nt=7, prof=(.72, 1, 1.05, .7), ao=.9, blend=.15, margin=-9, stagger=.3)
+    T0, D, r = tie; D = unit(D); q = [T0 - D * .2, T0 + D * L * .3 + [0, droop * .02, 0], T0 + D * L * .65 + [0, -droop * .3, 0], T0 + D * L + [0, -droop, 0]]; T.lock(q, a, b, n, (0, 1, 2), v=(.1, .8), nu=4, nt=7, prof=(.72, 1, 1.05, .7), ao=.9, blend=.15, margin=-9, stagger=.3); [T.ribbon(q, a * .8, k, v=(.1, .95), nu=3, nt=6, roll=k * 1.2 - .6, prof=(.7, 1, 1, .9), ao=.6, margin=-9) for k in range(2)]
 
 def rin_hair(h):
     T = Tress(h, 21); r = T.r; tie = TIE['rin']; az = [46, 56, 66, 76, 86, 96, 107, 118, 130, 144, 160, 180, 200, 216, 230, 242, 253, 264, 274, 284, 294, 304, 314]; M = gathered(h, tie, az, lambda a: .75)
-    for k in range(17): T.card(M, (k + .5) / 17, .04, k % 3, v=(0, .62), nu=4, nt=9, off=lambda x: -.32 * np.sin(np.pi * x) ** .5, arch=.04, wob=.003, ao=.42, blend=.6, margin=.1)
-    for k in range(24): T.card(M, (k + .5) / 24 + r.normal(0, .008), .027, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .05 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.01, ao=.86, blend=.5, margin=.16, t=(r.uniform(0, .05), 1))
-    baby(T, h, tie, [(48, 66), (-66, -48), (120, 240)], 7)
+    for k in range(17): T.card(M, (k + .5) / 17, .04, k % 3, v=(0, .62), nu=4, nt=9, off=lambda x: -.32 * np.sin(np.pi * x) ** .5, arch=.04, wob=.003, ao=.42, blend=.6, margin=.1, root=.0, t=(.06, 1))
+    for k in range(24): T.card(M, (k + .5) / 24 + r.normal(0, .008), .027, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .05 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.01, ao=.86, blend=.5, margin=.16, root=.03, t=(r.uniform(0, .04), 1))
+    baby(T, h, tie, [(48, 66), (-66, -48), (120, 240)], 7); baby(T, h, tie, [(103, 122), (-122, -103)], 6, L=(1.2, 2.2))
     for k in range(9): a = r.choice([-1, 1]) * r.uniform(120, 175); p = hairline(h, a); T.ribbon([p, p + unit(p - h.C) * [1, .2, 1] * .5 + [0, -.7, 0], p + unit(p - h.C) * [1, 0, 1] * .7 + [r.normal(0, .5), -r.uniform(1.6, 3.2), 0]], .5, 6, nu=2, nt=4, margin=.1)
     # the fringe leaves the cap over her left brow and sweeps across to her right temple
     G = []
@@ -266,15 +273,16 @@ def rin_hair(h):
     for u in (0, .5, 1): p = h.at(27 + 9 * u, 8.0, .5); T.lock([p, h.at(37 + 6 * u, 5.2, 1.3), h.at(50 + 5 * u, 2.4, 1.35), h.at(62 + 4 * u, -.6 - u, 1.5), h.at(66 + 4 * u, -3.0 - 1.6 * u, 1.6)], .95, .4, 3, (3, 4, 5), nu=3, nt=8, ao=.92, margin=.3, up=1)
     # face framing locks, before the ears, with a soft wave
     for sg in (1, -1):
-        for j, (a0, x, z, y, w) in enumerate([(58, 8.0, 4.0, -15.4, 1.7), (66, 8.6, 2.8, -12.8, 1.35), (50, 7.2, 5.4, -11.0, 1.0)]): f = r.uniform(-.3, .3); T.lock([h.at(sg * a0, 6.4, .35), h.at(sg * (a0 + 1), 3.0, 1.25), [sg * (x + .15), -1.2, z + .2], [sg * (x + .75), -4.8, z + .7 + f], [sg * (x - .35), -8.6, z + .7], [sg * (x - .5), (y - 8.6) / 2 - .4, z + 1.5 + f], [sg * (x - .9), y, z + 1.0]], w, w * .52, 4, (3, 1, 4), nu=4, nt=12, ao=.95, margin=.3, spin=.5, up=1)
-        for j in range(3): x, z = r.uniform(7.2, 8.8), r.uniform(3.4, 6); T.ribbon([h.at(sg * 56, 5, 1.2), h.at(sg * 58, 1.5, 1.6), [sg * x, -4, z], [sg * (x - r.uniform(-.8, 1.4)), r.uniform(-14, -7), z + r.uniform(-.6, 1.2)]], .8, 6, nu=2, nt=8, margin=.35)
+        for j, (a0, x, z, y, w, zt) in enumerate([(57, 7.9, 4.8, -13.0, 1.65, 9.4), (65, 8.6, 3.0, -8.0, 1.3, 6.4), (49, 7.2, 5.8, -10.0, 1.0, 8.6)]):  # they fall in front of the jacket's high collar
+            f = r.uniform(-.3, .3); T.lock([h.at(sg * a0, 6.4, .35), h.at(sg * (a0 + 1), 3.0, 1.25), [sg * (x + .15), -1.2, z + .2], [sg * (x + .7), -4.4, z + .3 * (zt - z) + f], [sg * (x - .1), -4.4 + (y + 4.4) * .45, z + .62 * (zt - z)], [sg * (x - .75), -4.4 + (y + 4.4) * .75, z + .9 * (zt - z) + f], [sg * (x - 1.3), y, zt]], w, w * .52, 4, (3, 1, 4), nu=4, nt=12, ao=.95, margin=.3, spin=.5, up=1)
+        for j in range(3): x, z = r.uniform(7.2, 8.8), r.uniform(3.4, 6); T.ribbon([h.at(sg * 56, 5, 1.2), h.at(sg * 58, 1.5, 1.6), [sg * x, -4, z], [sg * (x - r.uniform(-.4, 1.4)), r.uniform(-11, -7), z + r.uniform(3, 4.5)]], .8, 6, nu=2, nt=8, margin=.35)
     tuft(T, h, tie, 5.6, 2.2, 1.9, 6, 2.0); return [T.out('hair')]
 
 def sayo_hair(h):
     T = Tress(h, 34); r = T.r; tie = TIE['sayo']; az = [0, 14, 28, 40, 50, 60, 70, 80, 90, 102, 114, 128, 144, 162]; az = az + [180] + [360 - a for a in az[:0:-1]]; M = gathered(h, tie, az, lambda a: .8 + .35 * np.exp(-((a + 180) % 360 - 180) ** 2 / 1800)); M.closed = True
     for k in range(24): T.card(M, (k + .5) / 24, .027, k % 3, v=(0, .62), nu=4, nt=9, off=lambda x: -.35 * np.sin(np.pi * x) ** .5, arch=.04, wob=.002, ao=.42, blend=.65, margin=.1, root=.0, t=(.07, 1))
     for k in range(34): T.card(M, (k + .5) / 34 + r.normal(0, .005), .019, [0, 3, 1, 4, 2][k % 5], v=(r.uniform(0, .05), .66), nu=4, nt=9, off=lambda x: .04 + .1 * np.sin(np.pi * x), arch=.2, tilt=r.uniform(-.12, .12), wob=.007, ao=.86, blend=.5, margin=.16, root=.03, t=(r.uniform(0, .05), 1))
-    baby(T, h, tie, [(-34, 34)], 16); baby(T, h, tie, [(52, 68), (-68, -52)], 5); baby(T, h, tie, [(120, 240)], 8)
+    baby(T, h, tie, [(-34, 34)], 16); baby(T, h, tie, [(52, 68), (-68, -52)], 5); baby(T, h, tie, [(120, 240)], 8); baby(T, h, tie, [(103, 122), (-122, -103)], 6, L=(1.2, 2.2))
     # loose locks: they part above the brow and fall in one long line past the cheekbones
     for sg in (1, -1):
         for j, (a0, b, x, z, y, w) in enumerate([(4, 0, 8.0, 5.0, -17.0, 1.35), (15, .6, 8.5, 4.0, -14.6, 1.25), (22, 1.1, 8.8, 3.0, -12.2, 1.0), (2, -.8, 7.3, 6.0, -8.4, .8)]):
@@ -308,6 +316,15 @@ def ganji_hair(h):
                 v0 = r.integers(8) / 8; (Gy if abs(a) < 82 and (j + q) % 3 else T).ribbon([h.at(a - sg * 4, y + L * .5, .14 - .02 * q), h.at(a, y, .12 - .02 * q), h.at(a + sg * 4, y - L * .5, .05)], w, 7, v=(v0, v0 + .125), nu=3, nt=3, arch=.02, prof=(1, 1), ao=.75, blend=.95, margin=.04)
     return [T.out('hair'), Gy.out('hairGrey')]
 
+def settle(id, parts, P, N, gap=.35, below=-6.5):
+    """for the lead: lifts hair that would lie inside a costume (P, N: its points and normals in game units) to its outside. Changes the parts in place"""
+    from scipy.spatial import cKDTree
+    kd = cKDTree(P); top = head(id).H[1] + below
+    for q in parts:
+        if q.tex != 's' or not len(q.P): continue
+        i = np.where(q.P[:, 1] < top)[0]
+        for _ in range(3 if len(i) else 0): d, j = kd.query(q.P[i], k=3); n = unit(N[j].sum(1)); s = ((q.P[i] - P[j].mean(1)) * n).sum(1); g = (s < gap) & (d[:, 0] < 3.5); q.P[i[g]] += n[g] * (gap - s[g])[:, None]
+    return parts
 def scalp(id, P):
     """0..1 for points (game units) of the resting head: how much of the skin there wants the dark of the hair painted under it"""
     h = head(id); Q = np.asarray(P, float) - h.H; a, _, _ = h.polar(Q); a = abs(a); l = np.array(LINE[id], float); y = np.interp(a, l[:, 0], l[:, 1]); d = sm(-.15, .9, Q[:, 1] - y) * (Q[:, 1] > -7)
@@ -343,9 +360,12 @@ class Wear:
             for r_ in (ix[0], ix[-1]):
                 if np.ptp(p[r_], axis=0).max() < 1e-6: n[r_] = n[r_].sum(0)
             u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv)); UV.append(np.stack([(i % k + .02 + .96 * u.ravel()) / k, (i // k + .02 + .96 * v.ravel()) / k], 1)); P.append(p); N.append(unit(n)); T.append(t + c); A.append(np.broadcast_to(ao if np.ndim(ao) < 2 else ao, (nv, nu)).ravel()); c += len(p)
-        P, N, UV, T, A = np.vstack(P), np.vstack(N), np.vstack(UV), np.vstack(T), np.concatenate(A); K, W_ = (s.weights or rigid)(h, P); l = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); T = T[l > 1e-7]; s.k, s.P, s.N, s.UV, s.T, s.H = k, P + h.H, N, UV, T, h.H; q = part(s.name, h, P, N, UV, T, K, W_, s.mat, A, s.two); s.T = q.T; return q
+        P, N, UV, T, A = np.vstack(P), np.vstack(N), np.vstack(UV), np.vstack(T), np.concatenate(A); z = np.linalg.norm(N, axis=1) < .5
+        for i in np.where(z)[0]: d = np.linalg.norm(P - P[i], axis=1) + 1e3 * z; N[i] = N[d.argmin()]  # points where a patch has no width
+        K, W_ = (s.weights or rigid)(h, P); l = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); T = T[l > 1e-7]; s.k, s.P, s.N, s.UV, s.T, s.H = k, P + h.H, N, UV, T, h.H; q = part(s.name, h, P, N, UV, T, K, W_, s.mat, A, s.two); s.T = q.T; return q
     def texels(s, P, N=None, UV=None):
         """points on this part (game units) -> dict(color sRGB, rough, metal, height in game units, glow)"""
+        import bpy  # brings mathutils with it
         from mathutils.bvhtree import BVHTree
         if not hasattr(s, 'tree'): s.tree = BVHTree.FromPolygons(s.P.tolist(), s.T.tolist())
         P = np.asarray(P, float); n = len(P); uv = np.zeros((n, 2)); tn = np.zeros((n, 3))
@@ -445,7 +465,7 @@ def ganji_gear(h, hair):
 
 # ---------------------------------------------------------------- SUZU · the light band, an ear pod with a lens arm
 def suzu_gear(h, hair):
-    pl = lambda a: 4.55 + 2.3 * np.cos(np.radians(a)) - .35 * np.cos(np.radians(2 * a)); reach = hairreach(h, hair, pl, 1.); B_ = Wear('band', 'metal'); G_ = Wear('visor', 'glass', two=True); A = np.linspace(-180, 180, 43); Rr = reach(A) - .12
+    pl = lambda a: 4.55 + 2.3 * np.cos(np.radians(a)) - .35 * np.cos(np.radians(2 * a)); reach = hairreach(h, hair, pl, 1.); B_ = Wear('band', 'metal'); G_ = Wear('visor', 'glass', two=True); A = np.linspace(-180, 180, 41); Rr = reach(A) - .12
     def at(a, o, y): r = reach(a) - .12 + o; a_ = np.radians(a); return np.stack([np.sin(a_) * r, pl(a) + y, np.cos(a_) * r], -1)
     prof = [(-.3, -.62), (.16, -.72), (.42, -.52), (.46, -.17), (.30, -.10), (.30, .10), (.46, .17), (.42, .52), (.16, .72), (-.3, .62)]
     rows = [at(A, o, y) for o, y in prof]
@@ -498,7 +518,7 @@ def sayo_gear(h, hair):
     M.add(front, fp, out=('dir', n)); M.add(back, flat_paint('#3a1f1c', .55), ao=.5, out=('dir', -n)); ed = lambda G: np.concatenate([G[0], G[1:, -1], G[-1, ::-1][1:], G[::-1, 0][1:]]); f2 = front[::2, ::2]; M.add(np.stack([ed(front[::2, ::2]), ed(back)]), flat_paint(GOLD, .3, 1.), out=('line', c - n * 5, c + n * 5))
     # the cord: from the mask's edges round the head, twisted red silk
     e1, e2 = toW(np.array([4.62, 2.1, .15]) * sc), toW(np.array([-4.62, 2.1, .15]) * sc)
-    a1, a2 = (np.degrees(np.arctan2(e[0], e[2])) for e in (e1, e2)); a1, a2 = max(a1, a2), min(a1, a2); ys = {a1: e1[1] if np.degrees(np.arctan2(e1[0], e1[2])) == a1 else e2[1]}; y1 = ys[a1]; y2 = e2[1] if y1 == e1[1] else e1[1]; go = np.linspace(a1, a2 + 360, 41); f = (go - a1) / (a2 + 360 - a1); yy = y1 + (y2 - y1) * f - 0.6 * np.sin(np.pi * f); plane = lambda q: np.interp((np.asarray(q) - a1) % 360, go - a1, yy); reach = hairreach(h, hair, plane, .5); rr = reach(go) + .16; path = np.stack([np.sin(np.radians(go)) * rr, yy, np.cos(np.radians(go)) * rr], 1); path[0], path[-1] = (e1, e2) if y1 == e1[1] else (e2, e1); K = Wear('cord', 'cloth'); silk = lambda col: (lambda a, b, Q: dict(color=np.clip(hexc(col)[None] * (.82 + .25 * np.sin(b * 260 + a * 6.283))[:, None], 0, 1), rough=.5, metal=0., height=.05 * np.sin(b * 260 + a * 6.283), glow=0.)); K.add(tube(path, .24, 7), silk(RED), out=('path',))
+    a1, a2 = (np.degrees(np.arctan2(e[0], e[2])) for e in (e1, e2)); a1, a2 = max(a1, a2), min(a1, a2); ys = {a1: e1[1] if np.degrees(np.arctan2(e1[0], e1[2])) == a1 else e2[1]}; y1 = ys[a1]; y2 = e2[1] if y1 == e1[1] else e1[1]; go = np.linspace(a1, a2 + 360, 41); f = (go - a1) / (a2 + 360 - a1); yy = y1 + (y2 - y1) * f - 0.6 * np.sin(np.pi * f); plane = lambda q: np.interp((np.asarray(q) - a1) % 360, go - a1, yy); reach = hairreach(h, hair, plane, .5); rr = reach(go) + .08; path = np.stack([np.sin(np.radians(go)) * rr, yy, np.cos(np.radians(go)) * rr], 1); path[0], path[-1] = (e1, e2) if y1 == e1[1] else (e2, e1); K = Wear('cord', 'cloth'); silk = lambda col: (lambda a, b, Q: dict(color=np.clip(hexc(col)[None] * (.82 + .25 * np.sin(b * 260 + a * 6.283))[:, None], 0, 1), rough=.5, metal=0., height=.05 * np.sin(b * 260 + a * 6.283), glow=0.)); K.add(tube(path, .24, 7), silk(RED), out=('path',))
     kn = path[-1] + unit(path[-1] - h.C) * .2; K.add(lathe(kn, unit(path[-2] - path[-1]), [(.12, -.55), (.5, -.35), (.56, 0), (.5, .35), (.12, .55)], 9), silk(RED), out=('from', kn))
     for j, (dx, L) in enumerate(((.5, 5.2), (-.35, 4.2))):
         o = unit(kn * [1, 0, 1]); q = [kn, kn + o * .8 + [dx * .4, -.8, 0], kn + o * .7 + [dx, -L * .55, .2], kn + o * .45 + [dx * 1.1, -L, .3]]; q = h.clear(np.array(q), 1.6); K.add(tube(q, .15, 6, k=8), silk(RED), out=('path',)); K.add(lathe(q[-1], (0, -1, 0), [(.12, -.1), (.36, .1), (.36, .45), (.24, .6), (.42, 2.1), (.02, 2.12)], 9, up=(1, 0, 0)), lambda a, b, Q: dict(color=lay(hexc(RED), (sm(.52, .45, b), hexc(GOLD))), rough=.5, metal=1. * (b < .48), height=.05 * np.sin(a * 6.283 * 14) * (b > .5), glow=0.), out=('line', q[-1], q[-1] + [0, 1, 0]))
@@ -513,7 +533,7 @@ def build(id):
     h = head(id); hair = STYLE[id](h); W_ = GEAR[id](h, hair); _built[id] = W_
     for w in W_:
         if hasattr(w, 'press'):
-            for p in hair: p.P = w.press(p.P - h.H) + h.H
+            for p in hair: p.P = w.press(p.P - h.H) + h.H; p.T = front(p.P, p.N, p.T)
     return hair + [w.part(h) for w in W_]
 def paint(id):
     """{part name: texels(P, N, UV)}: P (n,3) game units on the resting part, N its normals (UV may be None: the place is found from P). → dict(color (n,3) sRGB, rough, metal, height in game units, glow)"""

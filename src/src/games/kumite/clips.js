@@ -4,10 +4,10 @@
 // Move clips use phase time: 0..1 startup, 1 = first active frame, 1..2 active, 2..3 recovery. Clips with `f: 1` are in frames.
 // Hands: 0 open, 1 fist, 2 blade, 3 claw, 4 flat hand, 5 grab.
 export const STANCE = {
-  rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: -4, lz: 0, le: 22, rx: 17, ry: -12, rz: 17, re: 20, ax: 26, az: -10, ap: 0, aw: 16, bx: -26, bz: 11, bp: 16, bw: 38, alpha: 1 },
+  rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: 3, lz: 0, le: 22, rx: 17, ry: -7, rz: 17, re: 20, ax: 23, az: -10, ap: 0, aw: 16, bx: -23, bz: 11, bp: 16, bw: 38, alpha: 1 },
   ganji: { hx: -4, hy: 83.6, pyaw: 50, plean: -3, lean: 6, cyaw: 50, hyaw: 48, hpit: 2, lx: 38, ly: -22, lz: -2, le: 34, lw: 24, rx: 22, ry: -38, rz: 25, re: 44, rw: 16, ax: 28, az: -13, aw: 20, bx: -28, bz: 15, bp: 0, bw: 46, alpha: 1 },
-  suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: -2, lean: -3, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 34, alpha: 1 },
-  sayo: { hx: 2, hy: 85, pyaw: 64, plean: 6, lean: 13, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 33, az: -7, ap: 22, aw: 4, bx: -40, bz: 9, bw: 56, alpha: 1 },
+  suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: 9, lean: -6, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 34, alpha: 1 },
+  sayo: { hx: 2, hy: 85, pyaw: 64, plean: 6, lean: 13, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 30, az: -7, ap: 22, aw: 4, bx: -37, bz: 9, bw: 56, alpha: 1 },
 };
 export const HANDS = { rin: [1, 1], ganji: [3, 3], suzu: [4, 0], sayo: [2, 2] };
 export const CROUCH = {
@@ -24,7 +24,7 @@ export const GUARD = {
 };
 export const GUARDC = {
   rin: { hx: -8, hy: 44, lean: 28, cyaw: 60, lx: 22, ly: -4, rx: 19, ry: -14, rz: 12, hpit: 8 }, ganji: { hx: -7, hy: 47, lean: 32, cyaw: 80, lx: 26, ly: -10, rx: 27, ry: -12, rz: 8, re: 50, rw: 50, hpit: 8 },
-  suzu: { hx: -9, hy: 46, lean: 22, cyaw: 64, lx: 24, ly: -12, rx: 21, ry: -24, rz: 14, re: 30, hpit: 6 }, sayo: { hx: -12, hy: 34, lean: 28, cyaw: 64, lx: 25, ly: -8, rx: 20, ry: -18, rz: 14, re: 34, hpit: 8 },
+  suzu: { hx: -9, hy: 46, lean: 22, cyaw: 64, lx: 24, ly: -12, rx: 21, ry: -24, rz: 14, re: 30, hpit: 6 }, sayo: { hx: -12, hy: 37, lean: 27, cyaw: 64, lx: 25, ly: -8, rx: 20, ry: -18, rz: 14, re: 34, hpit: 8 },
 };
 // jump: rising, peak and falling drawings, blended by vertical speed; tuck = hands and knees of each fighter
 export const AIR = {
@@ -91,7 +91,7 @@ export const MOVES = {
     Hj: [[0.5, { hy: 88, lean: -14, bx: 26, by: 130, bp: -70, pyaw: 90, rx: -36, ry: 20 }], [0.75, { bx: 40, by: 134, bp: -60, lean: -18, pyaw: 98 }], [1, { pyaw: 108, plean: 6, lean: 14, bx: 46, by: 30, bp: -6, ax: -8, ay: 30, ap: 60, lx: 24, ly: -20, rx: -40, ry: 14, F: 'atk' }], [1.5, { bx: 38, by: 0, bp: 14, lean: 24 }], [2.4, { bx: 4, by: 4, pyaw: 70 }]],
     S: [[0.3, { hy: 60, cyaw: 60, lx: 14, ly: -6, rx: 10, ry: -8, rz: 14, lw: 80, rw: 80 }], [0.62, { hy: 28, lean: 40, alpha: 0.5, lx: 10, ly: -24, rx: 8, ry: -24, hpit: 20 }], [0.84, { hy: 20, alpha: 0 }], [1, { alpha: 0.35, hy: 30, lean: 36, cyaw: 70, rx: -26, ry: 10 }], [2.4, { alpha: 1, hy: 60, lean: 24, cyaw: 44 }]],
     fS: { rot: -360, k: [[0.2, { hy: 58, hx: 2, lean: 28, lx: 34, ly: 10, rx: -20, ry: 24 }], [0.5, { rot: -90, hy: 84, lean: 14, ax: 0, ay: 24, bx: -40, by: 40, lx: 14, ly: 46, rx: 4, ry: 44, bp: 60, ap: 50 }], [0.8, { rot: -200, ax: 34, ay: 4, bx: -44, by: 14 }], [1, { rot: -268, ax: 52, ay: 40, bx: -50, by: 6, bz: 14, lean: 6, F: 'atk', lx: 30, ly: 20, rx: -30, ry: 10 }], [1.6, { rot: -330, ax: 48, ay: 12, bx: -36, by: 20 }], [2.05, { rot: -356, ax: 34, ay: 0, bx: -20, by: 8, hy: 58, lean: 28 }], [2.5, { hy: 62, by: 0 }]] },
-    dS: [[0.4, { hx: -8, hy: 40, lean: 34, rx: -34, ry: 0 }], [1, { hx: -14, hy: 24, plean: -46, lean: -38, pyaw: 50, cyaw: 60, ax: 66, ay: 5, ap: -34, bx: 16, bz: 22, by: 2.5, bp: 20, bw: 50, lx: 14, ly: -10, rx: -30, ry: -20, rz: 22, hrol: 22, F: 'atk' }], [2, { ax: 68, hy: 25, by: 2.5 }], [2.4, { hy: 34, lean: 0, plean: -14, ax: 44, bx: -8, hrol: 0 }], [2.8, { hy: 58, lean: 20, bx: -24 }]],
+    dS: [[0.4, { hx: -8, hy: 40, lean: 34, rx: -34, ry: 0 }], [1, { hx: -14, hy: 26, plean: -46, lean: -38, pyaw: 50, cyaw: 60, ax: 66, ay: 5, ap: -34, bx: 12, bz: 22, by: 2.5, bp: 20, bw: 50, lx: 14, ly: -10, rx: -30, ry: -20, rz: 22, hrol: 22, F: 'atk' }], [2, { ax: 68, hy: 25, by: 2.5 }], [2.4, { hy: 34, lean: 0, plean: -14, ax: 44, bx: -8, hrol: 0 }], [2.8, { hy: 58, lean: 20, bx: -24 }]],
     bS: [[1, { hy: 76, hx: -8, cyaw: 64, lean: 4, lx: 28, ly: 6, lw: 80, le: 26, rx: 24, ry: -20, rz: 12, re: 40, rw: 70, ax: 18, H: [4, 0], F: 'calm' }], [2.2, { hy: 78, lx: 29, ly: 8 }], [2.7, { hy: 72 }]],
     VS: { spin: 360, k: [[0.01, { hy: 50, lean: 30, pyaw: 150, cyaw: 170, hyaw: 200, alpha: 0.4, lx: 10, ly: -20, rx: 10, ry: -20 }], [1, { hx: 12, hy: 78, pyaw: 424, cyaw: 380, hyaw: 420, lean: 14, alpha: 1, lx: 60, ly: 0, le: 60, lw: 0, rx: -44, ry: 8, rz: 14, ax: 44, bp: 34, F: 'atk' }], [1.7, { lx: 60, ly: -10, rx: -48, ry: 12 }], [2.4, { lx: 42, hx: 0 }]] },
     EX: [[0.25, { hy: 54, lx: 14, ly: -6, rx: 10, ry: -8, rz: 14 }], [0.55, { hy: 24, lean: 40, alpha: 0.4 }], [0.7, { hy: 20, alpha: 0 }], [0.82, { hy: 48, alpha: 0.7, lean: 24, cyaw: 66, rx: -14, ry: -36 }], [1, { alpha: 1, hx: 12, hy: 86, lean: -8, cyaw: 100, pyaw: 88, rx: 40, ry: 34, rz: 4, re: 20, rw: 30, lx: 0, ly: -34, bp: 44, F: 'atk', H: [2, 2] }], [1.7, { rx: 30, ry: 50, lean: -14, hy: 90 }], [2.4, { hy: 68, lean: 18, cyaw: 48, rx: -10, ry: 0 }]],

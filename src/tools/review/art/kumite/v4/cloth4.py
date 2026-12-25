@@ -27,9 +27,12 @@ class Body:
         s.C = {**C, 'mod': mod}; s.V = H.shape(s.C); s.P, s.I = H.stand(s.V, id, C['girth']); s.R, s.B, s.bone = s.I['R'], s.I['B'], s.I['bone']; s.K, s.W = H.gameweights(s.P, s.R, s.bone); D = H.data()
         f = [D['F'][i] for i in D['G']['body']]; T, _ = PK.tris(f); full = Mesh(s.P, T, s.K, s.W); s.raw = full.take(np.ones(len(T), bool)); s.names = {v: k for k, v in s.bone.items()}
         m = subdiv(s.raw, f, s.P, s.K, s.W); s.fine = m; s.suit = s.smoothed(m)
-    def smoothed(s, m):  # what a close suit does to a body: small forms are bridged, big ones stay
-        a = s.at(m); P = m.P.copy(); tor = 1 - np.clip(a['aw'] + a['lw'] * .6 + a['hw'], 0, 1); q = laplace(m, P, 150); y = (P[:, 1] - s.R['P'][1]) / (s.R['N'][1] - s.R['P'][1]); w = np.clip(ramp(.42, .52, y) * (1 - ramp(.86, .95, y)) * ramp(-6, 0, P[:, 2]) + (1 - ramp(.1, .3, y)) * ramp(-.35, -.1, y), 0, 1) * tor; w = laplace(m, np.maximum(w, .12 * tor)[:, None], 60)[:, 0]
-        return Mesh(P + (q - P) * w[:, None], m.T, m.K, m.W, m.tag)
+    def smoothed(s, m, sig=3.8):
+        a = s.at(m); P = m.P; T = m.T; ar = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 6; A = np.zeros(len(P)); [np.add.at(A, T[:, k], ar) for k in range(3)]
+        tor = 1 - np.clip(a['aw'] * .7 + a['hw'], 0, 1); y = a['up']; x = abs(P[:, 0]); bust = ramp(.46, .56, y) * (1 - ramp(.90, .98, y)) * ramp(-2, 4, P[:, 2]); cleft = (1 - ramp(2.5, 6, x)) * (1 - ramp(.12, .3, y)) * ramp(-.32, -.12, y); w = laplace(m, (np.maximum(bust, cleft) * tor)[:, None], 25)[:, 0]
+        k = np.where(w > .01)[0]; t = cKDTree(P); d, i = t.query(P[k], 420); far = (np.einsum('nkj,nj->nk', m.N[i], m.N[k]) > -.2) * A[i]
+        def G(Q, sg): g = np.exp(-.5 * (d / sg) ** 2) * far; o = Q.copy(); o[k] = (Q[i] * g[:, :, None]).sum(1) / g.sum(1, keepdims=True); return o  # evened by distance and area, so a dense spot is not left standing as a point
+        q = G(P, sig); q = q + .35 * (q - G(q, sig)); q = laplace(m, q, 6); return Mesh(P + (q - P) * w[:, None], T, m.K, m.W, m.tag)
     def at(s, m, N=None):
         """the tailor's coordinates of points. m: Mesh or (P, N, K, W). x y z, n (normal), aw lw hw nw (arm, leg, hand, head and neck share), side (+1 its left, -1 its right),
         arm: 0 shoulder joint .. 1 elbow .. 2 wrist .. 3 finger tips · leg: 0 hip .. 1 knee .. 2 ankle · each with ..a, the angle round the limb in degrees (0 front, 90 outer side, 180 back, -90 inner side) and ..r, the distance from its bone
