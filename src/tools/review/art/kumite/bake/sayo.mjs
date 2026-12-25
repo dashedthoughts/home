@@ -4,7 +4,7 @@ const { add, sub, mul, dot, cross, nrm, clamp, mix, step01, ball, cone, egg, box
 export const M = { skin: 0, face: 1, hair: 2, top: 3, edge: 4, sash: 5, trousers: 6, wrap: 7, boot: 8, sole: 9, scarf: 10, mask: 11, red: 12, cord: 13 };
 export default function sayo() {
   const sk = Bd.skeleton('sayo'), { J, B } = sk, A = Bd.anatomy(sk, { g: 0.86, m: 0.95, fem: 1, waist: 0.84 }), y = A.y, tr = A.trunk, parts = [];
-  const hd = Bd.head(sk, { jaw: 0.8, chin: 1.03, nose: 0.86, cheek: 1.02, brow: 0.7, lip: 1.1, neck: 0.8 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
+  const hd = Bd.head(sk, { jaw: 0.9, chin: 1.03, nose: 1.05, cheek: 0.98, brow: 0.6, lip: 1.1, neck: 0.68 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
   parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2200, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
   // ---- hair pulled hard back to a high tail (cloth.js); a parted fringe, long side locks
   const lock = (P, W, T = 0.06, n = 5) => Bd.blade(P.map((p) => hp(...p)), W.map((v) => v * r), W.map((v) => Math.max(0.03, Math.min(T, v * 0.6)) * r), H, n); const L = [];
@@ -40,6 +40,6 @@ export default function sayo() {
   parts.push({ name: 'wrapR', f: bind(A.ER, 0.2, 1.0, 3.3, 2.5), cell: 0.62, tris: 620, mats: [[M.wrap], [M.scarf, (x, h, z) => Math.abs(A.ER.t([x, h, z]) - 0.25) * B.farm - 0.9]], bone: Bd.wArm(sk, A, 'R'), line: 0.85 });
   parts.push({ name: 'shinR', f: bind(A.CR, 0.56, 1.0, 4.0, 3.0), cell: 0.66, tris: 480, mats: [[M.boot]], bone: Bd.wLeg(sk, A), line: 0.9 });
   { const sh2 = shoe(sk, 'R', { shoe: M.boot, pad: M.boot, sole: M.sole }, { g: 0.88 }), x0 = J.AR[0], F = J.FR[2]; const slit = field((x, h, z) => Math.max(Math.abs(x - x0 - 0.9) - 0.32, F - 0.5 - z, 1.4 - h), [x0, 3, F + 5], 9); sh2[0].f = cut(sh2[0].f, slit, 0.3); sh2[1].f = off(sh2[1].f, -0.55); parts.push(...sh2); }
-  for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, 'R', kind, { g: 0.88, len: 1.02 }); const palm = off(h.palm, 0.35); parts.push({ name: 'h:' + kind + 'R', f: uni([[h.f, 0], [palm, 0.1]], 0), cell: 0.4, e: 0.35, tris: 880, nw: 0.8, mats: [[M.skin], [M.wrap, (x, h2, z) => palm(x, h2, z) - 0.05]], bone: Bd.only('haR'), line: 0.62, ao: [[0.5, 0.6], [1.4, 0.3], [3, 0.1]] }); }
+  for (const kind of ['open', 'fist', 'blade', 'claw', 'grab']) { const h = Bd.hand(sk, 'R', kind, { g: 0.95, len: 1.02 }); const palm = off(h.palm, 0.35); parts.push({ name: 'h:' + kind + 'R', f: uni([[h.f, 0], [palm, 0.1]], 0), cell: 0.4, e: 0.35, tris: 1350, nw: 0.8, mats: [[M.skin], [M.wrap, (x, h2, z) => palm(x, h2, z) - 0.05]], bone: Bd.only('haR'), line: 0.62, ao: [[0.5, 0.6], [1.4, 0.3], [3, 0.1]] }); }
   return { id: 'sayo', twin: ['wrapR', 'shinR', 'shoeR', 'soleR'], parts, mats: M, H, r };
 }

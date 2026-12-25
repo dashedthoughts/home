@@ -4,7 +4,7 @@ const { add, sub, mul, nrm, clamp, mix, step01, ball, cone, egg, box, sweep, cur
 export const M = { skin: 0, face: 1, hair: 2, coat: 3, trim: 4, knit: 5, trousers: 6, boot: 7, sole: 8, glove: 9, visor: 10, lens: 11, pad: 12, lining: 13, metal: 14 };
 export default function suzu() {
   const sk = Bd.skeleton('suzu'), { J, B } = sk, A = Bd.anatomy(sk, { g: 0.86, m: 0.8, fem: 1, waist: 0.88 }), y = A.y, tr = A.trunk, parts = [];
-  const hd = Bd.head(sk, { jaw: 0.82, chin: 1.02, nose: 0.82, cheek: 0.98, brow: 0.7, lip: 1, neck: 0.78 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
+  const hd = Bd.head(sk, { jaw: 0.9, chin: 1.03, nose: 1, cheek: 0.94, brow: 0.6, lip: 1, neck: 0.68 }), { q, r, H } = hd; const hp = (lon, h, rad) => { const a = (lon * Math.PI) / 180; return q(-Math.sin(a) * rad * 0.88, h, Math.cos(a) * rad); }; const loc = (x, h, z) => [(x - H[0]) / r, (h - H[1]) / r, (z - H[2]) / r];
   parts.push({ name: 'head', f: hd.f, cell: 0.46, e: 0.75, tris: 2200, nw: 1, mats: [[M.skin], [M.face, (x, h, z) => Math.max(-(z - H[2] + 0.12 * r), (-(h - H[1]) - 0.62 * r - 0.34 * Math.max(0, z - H[2])) * 2)]], keep: (x, h) => J.N[1] - 3 - h, bone: Bd.wNeck(sk), line: 0.8 });
   const lock = (P, W, T = 0.08, n = 5) => Bd.blade(P.map((p) => hp(...p)), W.map((v) => v * r), W.map((v) => Math.max(0.03, Math.min(T, v * 0.6)) * r), H, n); const L = [];
   // the bob: heavy plates cut on one line, longer in front than behind

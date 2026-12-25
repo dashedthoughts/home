@@ -21,7 +21,6 @@ import GameBar from '../../components/GameBar.jsx';
 import TurnHint from '../../components/TurnHint.jsx';
 import { useAwake } from '../../lib/awake.js';
 import { on as isFull, subscribe as onFull } from '../../lib/fullscreen.js';
-import { big } from '../big.js';
 
 const LS = 'nc2:kumite:';
 function load(k, d) { try { const v = localStorage.getItem(LS + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch (e) { return d; } }
