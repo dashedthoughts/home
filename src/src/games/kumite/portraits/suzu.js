@@ -82,6 +82,7 @@ export function draw(T, C, part) {
   for (const [a, w] of clumps) lock(a, w, { at: 0.44, dim: 0.3, band: 0.05, hairs: [0.36], line: 4, tip: mix(C.tint, C.hair, 0.4) });
   mode('source-over', 0.35, brows);
   // the crown: locks fall from the parting, the band of light goes round the head
+  T.g.save(); T.g.translate(0, 372); T.g.scale(1, 1.42); T.g.translate(0, -372); // a round skull above the visor
   const crown = '316.5 384!, 319.8 322.1, 350.1 291.1, 406.1 265, 508 245.1, 616 261.6, 691.2 300, 718.4 356!, 640 340, 480 340, 377 360!';
   fill(crown, turn([250, 360, 700, 200], [0, NIGHT], [0.6, C.hairS], [1, C.hair]));
   inside(crown, () => {
@@ -95,6 +96,7 @@ export function draw(T, C, part) {
     soft('309.8 340!, 354.6 326.1, 405 313.3, 556 298.9, 717.2 317.2!, 729.6 370!, 309.8 420!', rgba('#080a20', 0.6), 3.5);
     line('318.2 384, 321.5 322.5, 351.2 292.3, 406.6 266.2, 500 247.1', [3, 9, 10, 6, 0.4], '#a8f6fb'); line('600 258.5, 640 272.2, 691.2 300.4, 717.2 346', [0.4, 5, 7, 4], LAMP);
   });
+  T.g.restore();
   // the visor, pushed up: frame, glass, and the shade and light it throws
   fill('323.2 390!, 363.5 374, 408.3 358!, 556 337.9, 718.4 352!, 716 372, 650 362, 556 360, 410.6 388, 326.6 415!', rgba('#060818', 0.62));
   const arm = '314.2 366!, 352.3 334.3, 405 321.3!, 409.4 356!, 364.6 374, 316.5 404!', rim = '401.6 319.7!, 460 308.3, 556 303.7, 650 311.5, 711 322.5!, 720.9 335.1, 714.7 360!, 650 341, 556 337.4, 460 341, 408.3 362!, 398.2 333.9!', glass = '420.6 323.3!, 474 315.4, 556 311.6, 640 317.7, 696.1 326.5!, 701.1 337.1!, 640 331.6, 556 327.9, 474 331.3, 422.3 338.6!';
