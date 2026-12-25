@@ -1,7 +1,7 @@
 // The picture that stands behind the menu until the city does: media/redline/<map>[-low|-tall].webp, taken from the real garage by
 // tools/redline-stills.cjs. It has to lie on the live picture dot for dot, so the lens is set here for both of them.
 // build.mjs puts stillFor into the head of the page as well, where it paints before any script of the game has come: keep this file free of imports.
-const VER = 5; // count up after new pictures, or browsers go on showing the old ones
+const VER = 6; // count up after new pictures, or browsers go on showing the old ones
 /** where the car sits beside the panels, by the shape of the window: x and y move the lens (parts of the window), zoom is how far off it stands */
 export const lensFor = (w, h) => (w / h < 0.9 ? { kind: 'tall', x: 0, y: 0.17, zoom: 1.34 } : h < 480 ? { kind: 'low', x: 0.27, y: 0.03, zoom: 1.5 } : { kind: 'wide', x: 0.18, y: 0.1, zoom: 1.24 });
 /** how wide each picture is for its height */
