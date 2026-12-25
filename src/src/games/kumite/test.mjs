@@ -390,5 +390,14 @@ console.log('[12] portraits');
       drawPortrait(ctx, id, alt); ok(depth === 0, `${id}: save and restore are balanced`); ok(!bad, `${id}: every point is a number`); ok(style, `${id}: every colour is there`); ok(shapes > 60, `${id}: the whole drawing is there`); if (!alt) console.log(`    ${id}: ${shapes} shapes`); } }
 }
 
+// ---------------------------------------------------------------- 13) the painted portraits: the picture is there, the right size and light enough, it fills every card, and a twin keeps the skin
+console.log('[13] painted portraits');
+{
+  const { PAINTED, place, turn } = await import('./portraits/painted.js'); const { readFileSync } = await import('node:fs');
+  for (const id in PAINTED) { const P = PAINTED[id], b = readFileSync(new URL(`../../../../media/kumite/${id}-portrait.webp`, import.meta.url)), i = b.indexOf('VP8X'); ok(ROSTER.includes(id), `${id}: is in the roster`); ok(b.length < 90000, `${id}: ${b.length} bytes, under 90 KB`); ok(i > 0 && b.readUIntLE(i + 12, 3) + 1 === 900 && b.readUIntLE(i + 15, 3) + 1 === 1100 && (b[i + 8] & 16), `${id}: 900 by 1100 and see-through`); console.log(`    ${id}: ${(b.length / 1024).toFixed(0)} KB`);
+    for (const [W, H, crop] of [[290, 188, 'face'], [330, 436, 'full'], [360, 216, 'bust'], [150, 150, 'bust'], [460, 506, 'bust'], [300, 240, 'bust'], [260, 325, 'bust'], [170, 187, 'bust'], [280, 308, 'bust']]) { const [x, y, s] = place(id, W, H, crop), ex = x + P.eye[0] * s, ey = y + P.eye[1] * s; ok(x <= 0.01 && x + 900 * s >= W - 0.01 && y + 1100 * s >= H - 0.01, `${id}: fills a ${crop} card of ${W} by ${H}`); ok(ex > W * 0.25 && ex < W * 0.75 && ey > H * 0.15 && ey < H * 0.75, `${id}: the eyes are in the ${crop} card of ${W} by ${H}`); }
+    for (const c of [[243, 181, 140], [141, 74, 90], [207, 124, 98], [255, 220, 176]]) { const q = turn(...c, P.twin); ok(!q || q.every((v, k) => Math.abs(v - c[k]) < 26), `${id}: the twin keeps the skin`); } }
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);
