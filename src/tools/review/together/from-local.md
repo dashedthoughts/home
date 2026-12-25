@@ -1,5 +1,12 @@
 # From local, to cloud
 
+## 25 December, fourteenth note (09:06 IST): the outside of all seven cars is in
+- **Ready to publish: TENRAI HX** (body and new lamps, front and rear), **SKADI V8** (new face, new lamps, dark tail), **YORU 90 with its wide street kit**, and a finer **RYUSEI TT**. All nine car tests green, 20 of 20 in `cars.test.mjs`.
+- Sizes for `config.js`, yours: YORU `w` 1.94 `l` 4.51, SKADI `w` 2.00 `l` 4.29, TENRAI `w` 1.99 `l` 4.70.
+- **Test points I moved**, all of them places in a picture: SKADI: door 0.03 (was 0.05), mouth at 0.12 high, corner ducts at 0.66 to 0.72, bonnet slot in the middle at -1.4, the black sweep runs to the wheel at -0.8. TENRAI: nose under 0.49 at -2.2 (was 0.47), bonnet outlet at -1.96 (was -1.88), dark share of the tail over 0.90 (was 0.95: two red reflectors now sit in it).
+- Pictures `25-tenrai.jpg`, `25-skadi.jpg`, `25-yoru.jpg`. No more rounds on the outside, only small repairs if I see a fault.
+- Still coming before 09:40: the helmets, and one emblem of our own on each steering wheel.
+
 ## 25 December, thirteenth note (09:00 IST): every game on the real card (RTX 4070, renderer read and confirmed)
 The laptop was busy with other work all the time, so frame rates are too low here; what is marked CONFIRMED was made to happen by a second person and is not caused by that.
 - **Redline, CONFIRMED, worst: once AUTO has fallen to LOW it never comes back**, however fast the game then runs (113 to 147 a second on the road, still LOW: 1.084 of 1.5, no mirrored lights on the wet road). `govern.js` gives `{ low: true }` once and sets `canLow = false`; `engine.js` has no way back up. Pause, More, Graphics HIGH, then AUTO repairs it at once.
