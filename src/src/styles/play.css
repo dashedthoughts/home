@@ -66,6 +66,7 @@
 .rl-hud--dials { isolation: isolate; } /* so the shade behind the dial lies on the picture and not under it */
 .rl-hud--dials::before { display: none; }
 .rl-hud--dials::after { content: ''; position: absolute; right: 0; bottom: 0; width: 460px; height: 270px; background: radial-gradient(closest-side at 72% 78%, rgba(5, 6, 10, .6), rgba(5, 6, 10, .32) 55%, transparent); z-index: -1; }
+.rl-hud--dials:not(.rl-hud--touch):not(:has(.bonnet))::after { background: radial-gradient(260px 165px at 66% 62%, rgba(5, 6, 10, .74), rgba(5, 6, 10, .62) 60%, transparent); } /* a white kerb or the line of the road goes by under the figures: the shade reaches the km/h and the end of the arc */
 .rl-revs { display: block; width: 100%; overflow: visible; margin-bottom: -66px; }
 .rl-revs path { fill: none; }
 .rl-revs__bg { stroke: rgba(255, 255, 255, .24); }
