@@ -5,48 +5,50 @@ import { figureGeometry, figureMaterials, faceTexture, BIND_INV, LOOK } from './
 import { B, NB, UA, LA, UL, LL, HIPX, HIPY, HIPJ, SHX, SHY, SPINE, CHEST, NECK, HEAD } from './rig.js';
 import { IX, NP, POSE } from './poses.js';
 import COURIER from './courier.json';
-import BOB from './hair-bob.json';
+import HEAD_ from './head.json';
+import SWEPT from './hair-swept.json';
 import UP from './hair-up.json';
 import SHORT from './hair-short.json';
 import { shared } from './materials.js';
 
 const dim = (h, k = [0.5, 0.46, 0.62]) => { const n = parseInt(h.slice(1), 16); return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * k[i]).toString(16).padStart(2, '0')).join('')}`; };
 // skin, hair, coat, trousers, muffler; build: height and how far they stoop; then what they wear and what the years have drawn on them
-// cut: whose head of hair; fem: narrower shoulders, a waist, longer lashes; iris: the colour of the eyes
+// cut: a head of hair of their own, and with it the finer face, for those the story shows to be grown-ups; the student, the kid and the keeper stay on
+// the courier's plain figure (nothing says how old they are, or they are a child). fem: narrower shoulders, a waist; lip: longer lashes, painted lips; iris: the eyes
 export const FOLK = {
   hana: { skin: '#e0ad8a', hair: '#a39ca8', coat: '#3f6b66', legs: '#3a3947', wrap: '#e0d6c4', accent: '#e8dfcf', extra: '#b0584c', k: 0.94, stoop: 0.03, cut: 'up', fem: 1, bun: 1, apron: 1, face: { age: 0.45, smile: 1, eye: 0.88, iris: '#6d5a3a', lip: 0.5 } },
-  student: { skin: '#eebf9b', hair: '#2b2530', coat: '#4a566e', legs: '#4b4a58', wrap: '#c9c2b4', extra: '#d9909a', k: 0.96, stoop: 0, cut: 'bob', fem: 1, hip: 1, face: { smile: 0.5, eye: 1, iris: '#4f6470', lip: 0.6 } },
+  student: { skin: '#e8b892', hair: '#2b2530', coat: '#4a566e', legs: '#5d5a63', wrap: '#c9c2b4', extra: '#d9909a', k: 0.95, stoop: 0.04, long: 1, face: { smile: 0.5, eye: 1.08 } },
   night: { skin: '#cf9a74', hair: '#211c26', coat: '#39465c', legs: '#2f3442', wrap: '#5a6072', extra: '#d8d3c4', k: 1.04, stoop: 0, cut: 'short', helmet: 1, tape: 1, face: { smile: 0.4, eye: 0.82, brow: 1.2 } },
   gran: { skin: '#e6bc9a', hair: '#dcd8de', coat: '#75648a', legs: '#4c4456', wrap: '#b9a7b4', accent: '#544a63', k: 0.88, stoop: 0.14, cut: 'up', fem: 1, bun: 1, skirt: 1, face: { age: 0.8, smile: 1, eye: 0.8, brow: 0.7, lip: 0.4 } },
-  kid: { skin: '#ecbd98', hair: '#2e2329', coat: '#c79a4a', legs: '#4c5a70', wrap: '#6f8d8a', extra: '#5a6a86', k: 0.72, stoop: 0, cut: 'short', big: 1.28, cap: 1, face: { smile: 1, eye: 1.1, brow: 0.8 } },
-  writer: { skin: '#e2b48e', hair: '#4b4048', coat: '#6a5a4c', legs: '#35343f', wrap: '#7d8488', accent: '#6a5a4c', k: 1.02, stoop: 0.03, skirt: 0.75, face: { age: 0.2, smile: 0.3, eye: 0.84, glasses: 1, beard: 1, iris: '#59683f' } },
+  kid: { skin: '#ecbd98', hair: '#2e2329', coat: '#c79a4a', legs: '#4c5a70', wrap: '#6f8d8a', extra: '#5a6a86', k: 0.72, stoop: 0, big: 1.28, cap: 1, face: { smile: 1, eye: 1.2, brow: 0.8 } },
+  writer: { skin: '#e2b48e', hair: '#4b4048', coat: '#6a5a4c', legs: '#35343f', wrap: '#7d8488', accent: '#6a5a4c', k: 1.02, stoop: 0.03, cut: 'swept', skirt: 0.75, face: { age: 0.2, smile: 0.3, eye: 0.84, glasses: 1, beard: 1, iris: '#59683f' } },
   driver: { skin: '#d6a680', hair: '#8b8691', coat: '#27304c', legs: '#27304c', wrap: '#e6e0d4', extra: '#27304c', k: 1.0, stoop: 0, cut: 'short', cap: 1, face: { age: 0.4, smile: 0.7, eye: 0.8, moustache: 1, iris: '#4a5f74' } },
-  keeper: { skin: '#eabd98', hair: '#3a2526', coat: '#a37a80', legs: '#454354', wrap: '#ddd3c6', accent: '#7f947c', k: 0.97, stoop: 0, cut: 'up', fem: 1, hip: 1, bun: 1, apron: 1, face: { smile: 0.8, eye: 0.98, iris: '#6a4a2c', lip: 0.7 } },
+  keeper: { skin: '#e4b48e', hair: '#2a2229', coat: '#a37a80', legs: '#454354', wrap: '#ddd3c6', accent: '#7f947c', k: 0.94, stoop: 0.03, bun: 1, apron: 1, face: { smile: 0.8, eye: 1 } },
 };
 const TORSO = [IX.h, IX.s, IX.c, IX.n];
 const make = (o) => Float32Array.from([...o.h, ...o.s, ...o.c, ...o.n, ...o.L, ...o.R, ...o.l, ...o.r]);
 const P = {
+  plain: make({ h: [0.02, 0, 0.06], s: [0.03, 0, -0.04], c: [0.03, 0.05, -0.04], n: [0.03, 0.04, 0.05], L: [-0.1, 0.1, 0.13, 0, -0.35, 0, 0.4], R: [-0.62, 0.55, 0.12, 0.2, -1.65, 0, 0.6], l: [0.02, 0.18, 0.08, 0.02, -0.04, 0], r: [-0.12, -0.2, -0.07, 0.2, -0.08, 0] }),
   wait: make({ h: [0.02, 0, 0.06], s: [0.03, 0, -0.04], c: [0.03, 0.05, -0.04], n: [0.03, 0.04, 0.05], L: [-0.1, 0.1, 0.13, 0, -0.35, 0, 0.4], R: [0.04, -0.1, -0.14, 0, -0.42, 0, 0.45], l: [0.02, 0.18, 0.08, 0.02, -0.04, 0], r: [-0.12, -0.2, -0.07, 0.2, -0.08, 0] }),
-  hip: make({ h: [0.02, 0.04, 0.1], s: [0.01, 0, -0.07], c: [0, 0.05, -0.06], n: [0.03, 0.04, 0.08], L: [-0.06, 0.1, 0.12, 0, -0.3, 0, 0.4], R: [0.42, 0.75, -0.62, 0, -1.72, 0, 0.7], l: [0.02, 0.16, 0.0, 0.02, -0.04, 0], r: [-0.16, -0.26, -0.15, 0.24, -0.08, 0] }),
   wave: make({ h: [0.0, 0, -0.05], s: [-0.03, 0, 0.05], c: [-0.06, -0.08, 0.06], n: [-0.12, 0.05, 0.04], L: [-0.08, 0.1, 0.16, 0, -0.35, 0, 0.35], R: [-2.65, 0, -0.42, 0, -0.45, 0, 0.0], l: [0.0, 0.18, 0.09, 0.02, -0.02, 0], r: [-0.06, -0.2, -0.09, 0.1, -0.04, 0] }),
   hold: make({ h: [-0.03, 0, 0.03], s: [-0.02, 0, 0], c: [-0.02, 0, 0], n: [0.28, 0, 0.03], L: [-0.55, -0.35, 0.02, 0, -1.2, 0, 0.5], R: [-0.55, 0.35, -0.02, 0, -1.2, 0, 0.5], l: [0.0, 0.16, 0.08, 0.02, -0.02, 0], r: [-0.08, -0.16, -0.08, 0.14, -0.06, 0] }),
   sit: make({ h: [0.1, 0, 0], s: [0.14, 0, 0.02], c: [0.14, 0, 0], n: [0.05, 0, 0], L: [-0.75, -0.3, 0.06, 0, -1.15, 0, 0.5], R: [-0.85, 0.3, -0.06, 0, -1.05, 0, 0.6], l: [-1.55, 0.1, 0.1, 1.5, 0, 0], r: [-1.5, -0.12, -0.12, 1.35, 0.05, 0] }),
   cook: make({ h: [0.06, 0, 0.03], s: [0.1, 0, 0], c: [0.1, 0.05, 0], n: [0.16, 0, 0.02], L: [-0.5, -0.2, 0.1, 0, -1.2, 0, 0.6], R: [-0.75, 0.25, -0.1, 0, -1.0, 0, 0.9], l: [0, 0.14, 0.08, 0.02, -0.02, 0], r: [-0.05, -0.14, -0.08, 0.08, -0.04, 0] }),
 };
 const HIDE = new Set([6, 13, 14, 15]);
-const CUTS = { bob: BOB, up: UP, short: SHORT }, shapes = {}; // the shared body, without parcel, its string and the sling, under each head of hair
+const CUTS = { swept: SWEPT, up: UP, short: SHORT }, shapes = {}; // the shared body, without parcel, its string and the sling, under each head of hair
 
 function body(o) {
-  const key = `${o.cut || ''}${o.fem ? 'f' : ''}${o.cap || o.helmet || o.hat ? 'h' : ''}`; if (shapes[key]) return shapes[key];
+  const key = `${o.cut || ''}${o.fem ? 'f' : ''}${o.cut && (o.cap || o.helmet || o.hat) ? 'h' : ''}`; if (shapes[key]) return shapes[key];
   const g = figureGeometry(COURIER), a = g.attributes.aA.array, I = g.index.array, out = [], own = !o.cut; let p = g.attributes.position.array.slice(), n = g.attributes.normal.array, A = a, w = g.attributes.aW.array, base = p.length / 3;
-  for (let k = 0; k < I.length; k += 3) { const q = a[I[k] * 4 + 3]; if (!HIDE.has(q) && a[I[k] * 4] !== B.pack && (own || q !== 1)) out.push(I[k], I[k + 1], I[k + 2]); }
+  for (let k = 0; k < I.length; k += 3) { const q = a[I[k] * 4 + 3]; if (!HIDE.has(q) && a[I[k] * 4] !== B.pack && (own || q > 1)) out.push(I[k], I[k + 1], I[k + 2]); }
   if (o.fem) for (let k = 0; k < base; k++) { // only what hangs on the trunk is drawn in: the arms come in with their bones
     const part = a[k * 4 + 3], y = p[k * 3 + 1]; if (part !== 2 && part !== 12) continue; let t = 0; const W = [w[k * 4] / 255, w[k * 4 + 1] / 255]; W.push(Math.max(0, 1 - W[0] - W[1])); for (let i = 0; i < 3; i++) if (a[k * 4 + i] <= B.chest) t += W[i];
     const waist = Math.exp(-(((y - 1.12) / 0.09) ** 2)), top = Math.min(1, Math.max(0, (y - 1.2) / 0.2)); p[k * 3] *= 1 - t * (0.15 * waist + 0.11 * top); p[k * 3 + 2] *= 1 - t * 0.1 * waist;
   }
   if (!own) {
-    const h = figureGeometry(CUTS[o.cut]), cat = (T, x, y) => { const r = new T(x.length + y.length); r.set(x); r.set(y, x.length); return r; };
-    p = cat(Float32Array, p, h.attributes.position.array); n = cat(Int8Array, n, h.attributes.normal.array); A = cat(Uint8Array, A, h.attributes.aA.array); w = cat(Uint8Array, w, h.attributes.aW.array); for (const i of h.index.array) out.push(base + i); h.dispose();
+    const cat = (T, x, y) => { const r = new T(x.length + y.length); r.set(x); r.set(y, x.length); return r; };
+    for (const d of [HEAD_, CUTS[o.cut]]) { const h = figureGeometry(d), base = p.length / 3; p = cat(Float32Array, p, h.attributes.position.array); n = cat(Int8Array, n, h.attributes.normal.array); A = cat(Uint8Array, A, h.attributes.aA.array); w = cat(Uint8Array, w, h.attributes.aW.array); for (const i of h.index.array) out.push(base + i); h.dispose(); }
   }
   if (key.endsWith('h')) for (let k = 0; k < p.length / 3; k++) if (A[k * 4 + 3] === 1 && p[k * 3 + 1] > 1.7) { // pressed flat under a hat
     const t = Math.min(1, (p[k * 3 + 1] - 1.7) / 0.03), r = Math.hypot(p[k * 3], p[k * 3 + 2] + 0.012), f = 1 + (Math.min(1, 0.092 / r) - 1) * t; p[k * 3] *= f; p[k * 3 + 2] = (p[k * 3 + 2] + 0.012) * f - 0.012; p[k * 3 + 1] = Math.min(1.782, p[k * 3 + 1]);
@@ -77,7 +79,7 @@ function build(o) {
 
 const SIZE = 1.3;
 export function createPerson(scene, key, over = {}) {
-  const o = { ...FOLK[key], ...over }, node = new THREE.Object3D(), cur = Float32Array.from(P.wait), eul = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), up = new THREE.Vector3(), m = new THREE.Matrix4(), base = new THREE.Matrix4(), scl = new THREE.Vector3();
+  const o = { ...FOLK[key], ...over }, node = new THREE.Object3D(), cur = Float32Array.from(o.cut ? P.wait : P.plain), eul = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), up = new THREE.Vector3(), m = new THREE.Matrix4(), base = new THREE.Matrix4(), scl = new THREE.Vector3();
   let mesh = null, geo = null, mats = null, face = null, hatOn = !!o.hat; const seed = key.length * 1.7 + key.charCodeAt(0) * 0.31;
   const bones = Array.from({ length: NB }, () => new THREE.Matrix4()), skin = Array.from({ length: NB }, () => new THREE.Matrix4());
   const mk = (out, par, x, y, z, rx, ry, rz) => { q.setFromEuler(eul.set(rx, ry, rz, 'YXZ')); m.compose(v.set(x, y, z), q, one); out.multiplyMatrices(par, m); };
@@ -89,9 +91,9 @@ export function createPerson(scene, key, over = {}) {
       if (!mesh) {
         const lit = LOOK.lit.slice(), set = (i, c) => { lit[i] = c; }; set(0, o.skin); set(1, o.hair); for (const i of [2, 9, 10]) set(i, o.coat); for (const i of [3, 11]) set(i, o.legs); set(4, '#3a3336'); set(5, '#5a5256'); set(7, o.wrap); set(8, o.skin); set(12, dim(o.coat, [0.8, 0.8, 0.85])); set(6, o.accent || o.coat); set(13, o.extra || o.coat);
         const shade = lit.map((c, i) => (i === 0 || i === 8 ? dim(c, [0.72, 0.58, 0.64]) : dim(c)));
-        face = faceTexture(o.face, 256); mats = figureMaterials({ value: skin }, { lit, shade }, face); mats.uniforms.uTape.value = o.tape ? 1 : 0; mats.uniforms.uFace.value.set(shared.uSun.value.x * 0.3, 0, shared.uSun.value.z * 0.3); geo = build(o); mesh = new THREE.Mesh(geo, mats.body); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
+        face = faceTexture({ ...o.face, fine: !!o.cut }, 256); mats = figureMaterials({ value: skin }, { lit, shade }, face, !!o.cut); mats.uniforms.uTape.value = o.tape ? 1 : 0; mats.uniforms.uFace.value.set(shared.uSun.value.x * 0.3, 0, shared.uSun.value.z * 0.3); geo = build(o); mesh = new THREE.Mesh(geo, mats.body); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
       }
-      mesh.visible = true; const U = mats.uniforms, w = api.wave, h = api.hold, tgt = api.sit ? P.sit : api.cook ? P.cook : o.hip ? P.hip : P.wait, kk = 1 - Math.exp(-(dt || 0.016) * 7), breath = Math.sin(t * 1.5 + seed);
+      mesh.visible = true; const U = mats.uniforms, w = api.wave, h = api.hold, tgt = api.sit ? P.sit : api.cook ? P.cook : o.cut ? P.wait : P.plain, kk = 1 - Math.exp(-(dt || 0.016) * 7), breath = Math.sin(t * 1.5 + seed);
       for (let i = 0; i < NP; i++) { let a = tgt[i]; const upper = i >= 3 && i < 26; if (upper || !api.sit) { if (w > 0.01 && (!api.cook || i >= IX.R || i < 12)) a += (P.wave[i] - a) * w; if (h > 0.01 && upper) a += (P.hold[i] - a) * h; } cur[i] += (a - cur[i]) * kk; }
       const c = Float32Array.from(cur), st = o.stoop; c[IX.s] += st * 0.7; c[IX.c] += st * 0.6 + breath * 0.014; c[IX.n] += -st * 0.95 + Math.sin(t * 0.7 + seed) * 0.03; c[IX.n + 1] += Math.sin(t * 0.43 + seed * 2) * 0.12 * (1 - h); if (w > 0.05) { c[IX.R + 2] += Math.sin(t * 6.2 + seed) * 0.26 * w; c[IX.R + 4] -= (0.2 + 0.2 * Math.sin(t * 6.2 + seed - 0.7)) * w; c[IX.s + 2] += Math.sin(t * 6.2 + seed) * 0.02 * w; } if (api.cook) c[IX.R + 1] += Math.sin(t * 2.6) * 0.22 * (1 - w);
       const s = SIZE * o.k * api.scaleBy, drop = api.sit ? 0.82 / s - 0.02 : (HIPY - 0.014) - st * 0.02; base.compose(v.set(node.position.x, node.position.y + drop * s, node.position.z), q.setFromEuler(eul.set(0, node.rotation.y, 0)), scl.setScalar(s));
