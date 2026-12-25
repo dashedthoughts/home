@@ -3,6 +3,8 @@ import { mix, rgba } from './pen.js';
 export const pal = { lit: '#fcd6b8', deep: '#a45a6c', weight: 0.82, skin: '#f8c9a8', shade: '#d08a84', line: '#6e2c34', ink: '#1a1024', hair: '#3d3468', hairS: '#1d1636', tint: '#7f62bd', tintS: '#5a4796', shine: '#a99be6', cap: '#38406a', capS: '#1e2142', lime: '#d2e44c', limeS: '#7f9a48', band: '#f2f4f6', bandS: '#9aa1c2', tee: '#302d40', teeS: '#191722', strap: '#f58436', strapS: '#b04a3c', rim: '#f8ffc8', iris: '#7a2c12', irisM: '#d9701c', iris2: '#ffb53c', iris3: '#ffe58a', lip: '#d8707a', plaster: '#fbf0e0' };
 export const alt = { lime: '#dfe0e2', limeS: '#7f86a4', stripe: '#e0483a', stripeS: '#7a2438', band: '#e0483a', bandS: '#7a2438', tee: '#3a2430', teeS: '#1e121c', strap: '#58b8b4', strapS: '#2a5c6c', rim: '#ffd9c8' };
 export const view = { x: 512, y: 440, h: 660, tilt: 0, chin: [606, 726] }; // the middle of the close view and how tall it is
+// the skull and what hangs from it, as seen in the finished picture: for the framing and the construction sheet
+export const marks = {"crown": [564, 331], "chin": [600, 750], "eye": [625, 548], "brow": [635, 511], "nose": [651, 641], "ear": [[439, 473], [436, 584]], "neck": [[418, 790], [588, 790]], "shoulders": [[120, 930], [868, 850]] };
 export function draw(T, C, part) { // part 'head': without neck and clothes, to sit on the full figure
   const { fill, inside, line, soft, softline, cel, glow, turn, locks, dot } = T, K = C.line, I = C.ink, S = C.stripe || C.lime, SS = C.stripeS || C.limeS;
   const LIT = C.lit, SHD = C.shade, ACC = C.deep, TEAL = '#4fe0e6', LAMP = '#ffb066';
@@ -37,7 +39,7 @@ export function draw(T, C, part) { // part 'head': without neck and clothes, to 
   }
   // from here on the head, a little smaller than it is drawn
   T.g.save(); if (part !== 'head') { T.g.translate(548, 716); T.g.rotate(0.16); T.g.scale(0.95, 0.95); T.g.translate(-548, -700); }
-  tail();
+  T.g.save(); T.g.translate(26, 14); tail(); T.g.restore();
   const ear = '414 496!, 394 466, 370 470, 366 508, 380 552, 400 582, 418 580!';
   fill(ear, SHD); inside(ear, () => { fill('414 490!, 388 486, 384 520, 404 570!, 424 574!', ACC); line('370 470, 366 508, 380 552, 398 580', [1, 5, 4, 1], '#a8f6fb'); }); line('394 466, 370 470, 366 508, 380 552, 400 582', [0.6, 2.4, 2.8, 0.6], K);
   dot(396, 584, 7.5, 7.5, S); dot(394, 582, 3, 3, '#fff');
@@ -54,23 +56,23 @@ export function draw(T, C, part) { // part 'head': without neck and clothes, to 
   fill('630 602!, 641 599, 649 604!, 640 608!', ACC); line('654 592, 657 600, 650 606', [0.4, 2.6, 0.4], K); // the nose: a small shadow and a tick
   for (const [x, y] of [[508, 586], [523, 582]]) line([[x + 7, y - 8], [x, y + 8]], [0.8, 4, 0.8], '#e08a74');
   // the mouth: small, shut, one corner up
-  fill('600 654!, 614 649, 624 647, 629 649, 636 646, 655 638!, 640 653, 620 658!', '#a8485a'); fill('610 660!, 624 662, 638 657!, 632 667, 618 668!', '#d98078'); line('590 651, 606 657, 624 657, 642 650, 660 633', [1.4, 3, 2.6, 3.4, 0.8], '#54182a'); line('614 678, 624 680, 634 677', [0.4, 2.6, 0.4], SHD);
+  fill('600 654!, 614 649, 624 647, 629 649, 636 646, 655 638!, 640 653, 620 658!', '#a8485a'); fill('604 659!, 624 661, 642 654!, 636 668, 616 670!', '#d98078'); line('590 651, 606 657, 624 657, 642 650, 660 633', [1.4, 3, 2.6, 3.4, 0.8], '#54182a'); line('614 678, 624 680, 634 677', [0.4, 2.6, 0.4], SHD);
   const iris = { dark: '#4a160e', mid: C.irisM, light: '#ffa63a', tip: '#ffd888' };
   const near = { cel: 1, broken: 1, c: iris, up: '578 530!, 560 511, 528 497, 488 493, 442 502!', lo: '578 530!, 554 541, 516 545, 474 533, 442 500!', iris: [507, 510, 31, 34], over: '582 534, 562 510, 528 493, 486 487, 440 495, 406 474', lash: [0.6, 5, 11, 16, 13, 0.4], fold: '564 494, 524 478, 482 475, 438 481', ink: I, lit: '255,180,80', hi: 0.1, cast: 6 };
   T.look(near); T.look({ ...near, up: '632 526!, 644 510, 662 499, 680 498, 697 505!', lo: '632 526!, 644 537, 661 541, 681 531, 697 503!', iris: [658, 510, 22, 34], over: '629 530, 643 509, 662 495, 682 493, 699 501, 715 486', lash: [0.6, 5, 10, 13, 8, 0.4], fold: '642 494, 662 481, 688 483' });
   const pl = '462 598!, 502 584!, 508 601!, 468 616!'; fill(pl, C.plaster); inside(pl, () => { fill('476 590!, 489 586!, 495 610!, 482 614!', '#dcb89c'); fill('460 598!, 470 595!, 476 616!, 466 620!', '#dcb89c'); }); T.edge(pl, 2.6, '#9a5a50');
   // hair in a few big sweeping masses. Drawn back under the cap first
-  mass('256 330!, 262 410, 296 464, 356 474, 420 446!, 480 340!', [440, 380], [270, 420], { dark: '250 330!, 480 330!, 440 384, 340 392, 268 386!', light: '300 414!, 336 404, 384 402!, 380 420, 330 426!', strands: ['440 420, 370 440, 300 430', '440 400, 370 416, 290 404', '430 436, 370 458, 320 450'], w: 6, n: 0 });
+  mass('282 336!, 286 410, 312 460, 362 472, 420 446!, 480 340!', [440, 380], [270, 420], { dark: '250 330!, 480 330!, 440 384, 340 392, 268 386!', light: '316 414!, 346 404, 388 402!, 382 420, 338 426!', strands: ['440 420, 370 440, 300 430', '440 400, 370 416, 290 404', '430 436, 370 458, 320 450'], w: 6, n: 0 });
   mass('392 430!, 362 530, 356 620, 304 716!, 376 676, 402 590, 418 470!', [404, 440], [320, 710], { dark: '392 430!, 420 430!, 404 560, 366 690!, 392 560!', w: 5 });
   // its shade on the face
   inside(face, () => { fill('430 360!, 476 380!, 462 470, 452 540, 446 640!, 410 640!', mix(SHD, ACC, 0.45)); fill('600 440!, 640 420!, 646 470!, 624 524, 574 572!, 600 510, 604 480!', ACC); fill('470 460!, 560 450!, 640 432!, 640 452!, 560 470, 490 482, 440 520!, 430 500!', ACC); });
-  const brow = (p, w) => fill(T.strip(p, w), C.hairS); brow('436 472, 482 452, 534 454, 580 478', [1, 8, 13, 3]); brow('634 462, 664 434, 700 438', [4, 11, 1]); // one down, one up: go on then
+  const brow = (p, w) => fill(T.strip(p, w), C.hairS); brow('634 462, 664 434, 700 438', [4, 11, 1]); // one down, one up: go on then
   mass('676 352!, 700 420, 716 500, 704 580, 652 664!, 738 604, 764 506, 750 420, 728 350!', [700, 380], [670, 650], { dark: '676 350!, 706 350!, 726 440, 734 520, 712 600, 660 670!, 690 570, 706 500, 694 420!', strands: ['732 400, 744 500, 718 600'], w: 5.6, n: 7, at: [0.3, 0.3], seed: 5 });
   mass('430 344!, 394 420, 384 510, 366 600, 384 690, 352 800!, 426 722, 434 620, 432 530, 456 440, 484 344!', [440, 370], [370, 780], { dark: '430 340!, 400 420, 392 520, 378 600, 396 690, 350 804!, 340 700, 350 500!', w: 6.4, n: 8, at: [0.3, 0.24], seed: 12 }); // the long lock before the ear
   mass('664 350!, 596 388, 512 398, 446 424, 402 484, 380 566!, 434 500, 484 452, 556 438, 632 420, 700 350!', [650, 370], [390, 560], { dark: '660 350!, 700 350!, 650 410, 560 432, 480 446, 430 496, 376 572!, 410 490, 460 440, 540 420, 610 396!', w: 6, n: 9, at: [0.42, 0.46], seed: 6 });
   mass('604 352!, 620 420, 606 486, 566 552!, 626 498, 646 430, 654 352!', [630, 380], [570, 546], { dark: '600 350!, 624 350!, 640 420, 622 480, 566 560!, 598 486, 612 420!', w: 5, n: 5, at: [0.44, 0.44], seed: 2 });
-  T.g.globalAlpha = 0.8; brow('440 472, 486 453, 536 455, 582 479', [1, 8, 13, 3]); T.g.globalAlpha = 1; // the brow shows through
-  T.g.save(); T.g.translate(500, 380); T.g.scale(0.94, 0.92); T.g.translate(-500, -362);
+  T.g.globalAlpha = 0.8; brow('440 472, 486 453, 536 455, 582 479', [1, 7, 11, 2.4]); T.g.globalAlpha = 1; // the brow shows through
+  T.g.save(); T.g.translate(512, 384); T.g.scale(0.9, 0.7); T.g.translate(-500, -362); // the cap goes round the skull: a tenth of a head above it, no more
   // the cap: cloth in lamplight, with seams and a peak that has a thickness
   const crown = '258 372!, 246 300, 280 222, 360 162, 470 138, 580 154, 664 208, 714 300!, 640 326, 520 350, 400 364!';
   fill(crown, turn([280, 330, 660, 180], [0, mix(C.cap, '#0c0a20', 0.75)], [0.45, C.cap], [0.85, mix(C.cap, '#8f9ad8', 0.45)], [1, mix(C.cap, '#ffc890', 0.45)]));

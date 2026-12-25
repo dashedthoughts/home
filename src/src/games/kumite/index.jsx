@@ -11,7 +11,7 @@ import { placeOf } from './place.js';
 import { backing, mixc, quiet } from './cards.js'; import { still, street } from './portrait.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
-import { DRAWN, drawPortrait, stands, drawStanding } from './portraits/index.js';
+import { frame, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
@@ -46,7 +46,7 @@ function Portrait({ id, size = 160, flip = false, dim = false, alt = false, crop
     const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
     still(c, id, (g) => {
       if (crop === 'full') { const s = Math.min(c.width / 1000, c.height / 1320); g.translate((c.width - 1000 * s) / 2, (c.height - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); return; } // the sheet is 1000 by 1320
-      const v = DRAWN[id].view, h = Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (bare ? 130 : 30), s = c.height / h, cx = v.x + (ratio < 0.7 ? 36 : -24); g.translate(c.width / 2 - cx * s, -y0 * s); g.scale(s, s); drawPortrait(g, id, alt);
+      frame(g, id, c.width, c.height, bare ? (ratio > 0.75 ? { head: 0.34, eye: 0.44 } : { head: 0.43, eye: 0.42 }) : ratio < 0.7 ? { head: 0.5, eye: 0.42 } : { head: 0.42, wide: 0.46, eye: 0.38 }); drawPortrait(g, id, alt); // head, neck and shoulders
     }, { flip, bare, full: crop === 'full', dim });
   }, [id, size, flip, dim, alt, crop, ratio, bare]);
   return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
@@ -56,7 +56,7 @@ function Still({ id }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return; let was = '';
-    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); still(c, id, (g) => { const v = DRAWN[id].view, s = Math.min(c.height / v.h, c.width / 620); g.translate(c.width / 2 - v.x * s, -(v.y - v.h / 2) * s); g.scale(s, s); drawPortrait(g, id, false); }); };
+    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); still(c, id, (g) => { frame(g, id, c.width, c.height, { head: 0.6, wide: 0.5, eye: 0.46 }); drawPortrait(g, id, false); }); };
     draw(); if (typeof ResizeObserver === 'undefined') return; let t = 0; const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 120); }); ro.observe(c); return () => { clearTimeout(t); ro.disconnect(); };
   }, [id]);
   return <canvas ref={ref} className="nk-portrait" aria-hidden="true" />;
@@ -587,8 +587,8 @@ export default function NeonKumite({ onExit }) {
           {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}>{vs.banter[0]}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': quiet(FIGHTERS[vs.p2].color) }}>{vs.banter[1]}</p>}
-          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Backing id={vs.p1} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
-          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Backing id={vs.p2} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
+          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Backing id={vs.p1} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 640} ratio={portrait ? 0.8 : 0.72} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
+          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Backing id={vs.p2} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 640} ratio={portrait ? 0.8 : 0.72} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
           <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
         </div>
       )}

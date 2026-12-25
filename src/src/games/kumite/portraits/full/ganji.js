@@ -1,8 +1,16 @@
 // GANJI, standing: planted, one hand on his lapel, the steel one closed at the belt
-export const chin = [556, 270, 0.302, 2];
+export const chin = [560, 270, 0.254, 2]; // the head goes a little over seven and a half times into him
+// the drawing's points, set to a man's measures: [y as drawn, y on the sheet, width]. Shoulders, belt, fork of the legs, hem, ground
+const FIT = [[200, 192, 0.82], [290, 276, 0.8], [340, 318, 0.8], [650, 598, 0.8], [740, 700, 0.83], [1000, 980, 0.86], [1290, 1290, 0.86]];
+const put = ([x, y]) => { let i = 0; while (i < FIT.length - 2 && y > FIT[i + 1][0]) i++; const a = FIT[i], b = FIT[i + 1], t = (y - a[0]) / (b[0] - a[0]), k = a[2] + (b[2] - a[2]) * t; return [560 + (x - 560) * k, a[1] + (b[1] - a[1]) * t]; };
+const part = (x, y, r, s, u, v) => { const [a, b] = put([x, y]), q = (r * Math.PI) / 180; return [a + s * (u * Math.cos(q) - v * Math.sin(q)), b + s * (u * Math.sin(q) + v * Math.cos(q))].map(Math.round); }, spot = (x, y) => put([x, y]).map(Math.round), skull = (x, y) => { const q = (chin[3] * Math.PI) / 180, u = (x - 604) * 0.95 * chin[2], v = (y - 772) * chin[2]; return [chin[0] + u * Math.cos(q) - v * Math.sin(q), chin[1] + u * Math.sin(q) + v * Math.cos(q)].map(Math.round); };
+export const marks = { crown: skull(500, 186), chin: skull(610, 776), neck: [spot(484, 252), spot(596, 252)], shoulders: [spot(322, 366), spot(792, 396)], waist: [spot(460, 620), spot(684, 620)], crotch: spot(604, 748), elbows: [spot(372, 626), spot(806, 632)], wrists: [part(372, 626, 3, 0.88, 158, 5), part(708, 462, 40, 0.92, 28, 2)], handtip: part(708, 462, 40, 0.92, -104, 0), knees: [spot(486, 984), spot(728, 984)], feet: [part(388, 1282, 0, 0.85, 90, 2), part(690, 1250, -3, 0.8, 90, 2)], foot: [part(388, 1282, 0, 0.85, 2, 0), part(388, 1282, 0, 0.85, 206, 0)] }; // the picture's measures
 export function draw(T, C, head) {
-  const { fill, line, shape, dot, g } = T, K = C.line, G = C.glow || '#ffb24a', I = C.ink, P = C.trouser || '#4a5068', PS = C.trouserS || '#272b3e', B = C.boot || '#74492f', BS = C.bootS || '#3c2427', LT = C.steelL || '#f1f6fc';
-  const at = (x, y, r, s, f) => { g.save(); g.translate(x, y); g.rotate((r * Math.PI) / 180); g.scale(s, s); f(); g.restore(); };
+  const { g } = T; let own = 0; // own > 0: inside a part that has its own sheet, points stay as they are
+  const area = (s) => (own ? s : (typeof s === 'string' ? T.curve(s, true) : typeof s[0] === 'number' ? [s] : s).map(put)), way = (s) => (own ? s : (typeof s === 'string' ? T.curve(s) : s).map(put));
+  const fill = (s, c) => T.fill(area(s), c), line = (s, w, c) => T.line(way(s), w, c), shape = (s, c, on, w, l) => T.shape(area(s), c, on, w, l), dot = (x, y, ...a) => (own ? T.dot(x, y, ...a) : T.dot(...put([x, y]), ...a));
+  const K = C.line, G = C.glow || '#ffb24a', I = C.ink, P = C.trouser || '#4a5068', PS = C.trouserS || '#272b3e', B = C.boot || '#74492f', BS = C.bootS || '#3c2427', LT = C.steelL || '#f1f6fc';
+  const at = (x, y, r, s, f) => { const p = own ? [x, y] : put([x, y]); g.save(); g.translate(...p); g.rotate((r * Math.PI) / 180); g.scale(s, s); own++; f(); own--; g.restore(); };
   // a heavy laced boot, heel at the left, drawn from its heel corner; the trouser hem falls over it
   const boot = (x, y, k, r) => at(x, y, r, k, () => {
     shape('14 -110!, 10 -70, 2 -34, 4 -14!, 90 -10, 196 -12!, 206 -30, 196 -52, 166 -64, 134 -70, 108 -84!', B, () => {
@@ -15,15 +23,15 @@ export function draw(T, C, head) {
   // the lining at the back of the coat
   shape('360 620!, 330 800, 300 1000!, 420 1026, 560 1004, 690 1022, 802 984!, 770 800, 740 620!', C.cuffS, () => { fill('640 700!, 700 860, 716 1040!, 780 1030!, 770 700!', C.cuff); line('560 820, 552 920, 560 1004', 4, I); line('660 840, 676 940, 680 1016', 4, I); }, 5, I);
   // the far leg
-  boot(690, 1250, 0.94, -3);
+  boot(690, 1250, 0.8, -3);
   shape('560 650!, 690 650!, 728 790, 762 930, 786 1070, 806 1184!, 772 1196, 740 1208, 684 1200!, 684 1080, 658 950, 602 770!', P, () => { fill('540 640!, 640 700, 684 840, 716 980, 726 1100, 728 1210!, 670 1210!, 640 960, 580 760!', PS); line('748 940, 766 1040, 776 1130', [0.6, 7, 0.6], '#6f7695'); }, 5.4, I);
   line('716 950, 736 966, 764 964', 3.4, I); line('700 990, 720 1000, 742 996', 3, I); line('688 1150, 716 1166, 756 1156', 3.6, I); line('800 1150, 772 1160, 746 1180', 3.4, I);
   // the near leg
-  boot(388, 1282, 1, 0);
+  boot(388, 1282, 0.85, 0);
   shape('430 650!, 640 650!, 630 720, 606 772!, 588 860, 570 960, 552 1090, 544 1206!, 512 1216, 470 1236, 392 1222!, 404 1080, 412 950, 416 820!', P, () => { fill('420 640!, 480 760, 480 900, 452 1050, 448 1230!, 380 1230!, 390 900!', PS); fill('660 640!, 640 740, 600 790!, 588 770, 556 726, 500 700!, 440 690!, 440 640!', PS); line('556 860, 548 960, 526 1080', [0.6, 9, 0.6], '#6f7695'); line('430 650, 416 820, 412 950, 406 1080, 392 1222', 7, C.rim); }, 5.6, I);
   line('520 690, 560 712, 600 716', 3, I); line('484 966, 520 986, 560 976', 3.6, I); line('470 1000, 500 1012, 528 1006', 3, I); line('400 1164, 436 1182, 486 1172', 4, I); line('544 1176, 510 1184, 480 1204', 3.6, I); line('402 1130, 430 1140, 456 1136', 3, I); 
   // neck, shirt, tie
-  shape('478 214!, 482 280, 462 330!, 540 400, 612 334!, 588 300, 582 250!', C.skin, () => fill('470 210!, 610 230!, 604 300, 560 306, 540 390!, 440 350!', C.shade), 4.4, K);
+  shape('486 200!, 484 256, 458 296, 420 322!, 540 400, 660 330!, 622 300, 604 270, 588 236, 576 200!', C.skin, () => fill('470 190!, 630 200!, 620 288, 566 300, 540 390!, 400 350!', C.shade), 4.4, K);
   shape('470 316!, 456 500, 462 656!, 560 670, 680 652!, 684 500, 640 320!, 600 356, 560 392!, 510 366!', C.shirt, () => { fill('470 316!, 510 366, 560 392!, 540 500, 540 680!, 440 670!, 440 330!', C.shirtS); fill('600 590!, 616 604, 640 606, 690 590!, 690 670!, 600 670!', C.shirtS); }, 5, I);
   line('618 420, 616 540, 622 640', 2.4, C.shirtS); [470, 530, 590].forEach((y) => dot(616, y, 3, 3, C.shirtS)); line('640 470, 626 500, 624 530', 2.6, I); line('520 590, 536 612, 540 640', 3, I); line('648 600, 630 616, 624 640', 3, I);
   fill('520 350!, 560 392!, 600 344!, 566 330!', C.skin); fill('520 350!, 560 392!, 566 372!, 560 330!', C.shade);
@@ -44,7 +52,7 @@ export function draw(T, C, head) {
   shape('764 560!, 836 548!, 842 584, 826 624, 800 640, 770 626!', C.skin, () => fill('750 550!, 850 540!, 850 566!, 806 580, 800 650!, 750 650!', C.shade), 5, K);
   shape('738 514!, 786 536, 838 524!, 848 566!, 796 586, 742 562!', C.cuff, () => fill('734 510!, 772 530!, 780 590!, 736 570!', C.cuffS), 4.8, I); line('742 538, 790 560, 844 546', 2.6, I);
   shape('728 438!, 762 474, 800 528, 826 580, 824 622, 800 640, 770 630, 736 590, 706 536, 688 484!', C.skin, () => { fill('680 470!, 716 482, 748 540, 782 592, 830 604!, 830 650!, 760 650!, 680 540!', C.shade); line('752 484, 780 524, 800 562', [0.6, 6, 0.6], C.skinL || '#f6cba4'); }, 5, K); line('786 560, 794 580, 790 600', 2.6, K);
-  at(708, 462, 40, 1.06, () => {
+  at(708, 462, 40, 0.92, () => {
     // four fingers from the lowest up, each its own shape: out from the knuckle, then bent down over the edge of the cloth
     [[24, -4, 0.86], [10, 2, 0.96], [-5, 4, 1], [-20, 0, 0.96]].forEach(([y, l, k]) => at(-50, y, -4 + y * 0.3, k, () => {
       const e = -l;
@@ -59,7 +67,7 @@ export function draw(T, C, head) {
     shape('-6 -27!, -20 -42, -36 -54, -52 -60, -62 -57, -62 -48, -50 -42, -38 -34, -28 -26!', C.skin, () => fill('-6 -24!, -24 -34, -42 -46, -64 -53!, -64 -40!, -30 -22!', C.shade), 3.8, K); line('-60 -56, -54 -56, -51 -52', 1.8, K);
   });
   // the near arm: steel from the elbow down
-  at(372, 626, 3, 1, () => {
+  at(372, 626, 3, 0.88, () => {
     shape('-36 -46!, -46 -10, -30 28, 4 44!, 80 46, 158 34!, 162 -22!, 90 -34, 30 -46!', C.steel, () => { fill('-50 -50!, -30 -10, 0 14, 80 20, 166 12!, 166 60!, -50 60!', C.steelS); line('20 -28, 80 -20, 150 -8', [1, 9, 1], LT); line('-40 -34, -42 -6, -26 24', 8, C.rim); }, 5.4, I);
     line('38 -44, 30 0, 42 45', 3.4, I); line('52 -42, 44 0, 56 45', 2.4, I); line('136 -26, 130 6, 136 38', 3.4, I); dot(0, 0, 17, 17, I); dot(0, 0, 13, 13, C.steelS); dot(0, 0, 7, 7, G); line('70 24, 100 26, 122 22', 4, G);
     at(160, 6, 6, 1.12, () => {
