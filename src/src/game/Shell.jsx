@@ -50,7 +50,7 @@ const credit = <>Map data © <a href="https://www.openstreetmap.org/copyright" t
 const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const clock = (t, d = 2) => { if (!t) return '-:--.--'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
 const prize = (k) => `${paintOf(k).name} paint${wrapOf(k) ? `, ${wrapOf(k).name} livery` : ''}`; // what a feat pays
-const cap = (n) => n.toLowerCase().replace(/(^| )(\d\S*|\w)/g, (c) => c.toUpperCase()); // 130R keeps its letter
+const cap = (n) => n.toLowerCase().replace(/(^| )(\d\S*|pa\b|\w)/g, (c) => c.toUpperCase()); // 130R keeps its letter, and Daikoku PA both of its own
 const HOLDS = ((n) => `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`)(Object.values(CARS).filter((c) => c.tc).map((c) => c.name)); // the cars with traction control of their own
 const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -326,7 +326,7 @@ export default function Shell() {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const told1 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
-    rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); if (touch) face.tick(performance.now(), tune0.current); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
+    rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); rootRef.current?.classList.toggle('rl--seat', t.cam === 'cockpit'); if (touch) face.tick(performance.now(), tune0.current); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
     if (t.calm > 0.98 && !told1.current && t.time > 8) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
     if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
     const { how: i, phase: p, duel: D } = live.current, L = lesson.current; if (D) { L.last = performance.now(); L.born = L.last; return; } /* one thing at a time */ if (p !== 'race' || i < 0) { L.i = -1; return; }
