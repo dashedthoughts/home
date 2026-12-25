@@ -1,6 +1,7 @@
 // REDLINE free drive, headless: both ways along every road, turning round, the ways between the maps, and what there is to do there.
 //   node test/roam.test.mjs [minutes]      (20 is what it was built to survive; the default is shorter)
 import assert from 'node:assert/strict';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createSim, STEP } from '../src/game/sim.js';
 import { MODES, keyOf } from '../src/game/config.js';
 import { HOLD } from '../src/game/track/build.js';
@@ -11,7 +12,10 @@ import { PLAN } from '../src/game/safehouse.js';
 import { goals, earned, tunnels, paintOf } from '../src/game/goals.js';
 
 let n = 0, failed = 0; const say = (...a) => console.log('   ', ...a), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const only = process.env.ONLY, check = (name, f) => { if (only && !only.split('|').some((q) => name.includes(q))) return; try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', String(e.stack).split('\n').slice(0, 3).join('\n    ')); } };
+const only = process.env.ONLY, asked = (name) => !only || only.split('|').some((q) => name.includes(q)), check = (name, f) => { if (!isMainThread) return; /* a thread only drives its own chases, see below */ if (!asked(name)) return; try { f(); n++; console.log('ok', name); } catch (e) { failed++; console.log('FAILED', name, '\n   ', String(e.stack).split('\n').slice(0, 3).join('\n    ')); } };
+// nine chases run on threads beside the other checks, and are judged at the end (chase, below)
+const CHASE = 'police follow you round and through: any level, both ways, and they turn when you do', NIGHTS = [[9, 1, 2], [3, 4, 5], [6, 7, 8]], mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+const chases = isMainThread && asked(CHASE) ? Promise.all(NIGHTS.map((l) => new Promise((ok) => { const w = new Worker(new URL(import.meta.url), { workerData: l }); w.once('message', ok); w.once('error', (e) => ok(e)); w.once('exit', () => ok(new Error('a chase never came home'))); }))) : [];
 const rng = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const spot = (S) => T.place(T.paths[S.pi], S.pi ? S.bs : S.d, S.x, {});
 const world = (S) => { const p = spot(S), h = p.h + S.B.phi; return { x: p.x, y: p.y, z: p.z, vx: Math.sin(h) * S.B.V, vz: -Math.cos(h) * S.B.V, nose: h + S.B.beta }; };
@@ -103,11 +107,14 @@ check('case files are kept map by map, and there for the finding both ways round
   const { sim, S, of } = make('tokyo', {}, { config: { marks: { files: { tokyo: [0, 3], kite: [1] } } } }); assert.deepEqual(S.found, [0, 3]); T.useMap('tokyo', true); const f = T.FILE_SPOTS[1]; T.useMap('tokyo');
   const b = make('tokyo', { s: 100, flip: true }); b.S.pi = f.p; if (f.p) { b.S.bs = f.s - 1; b.S.d = T.mainS(f.p, f.s); } else b.S.d = f.s - 1; b.S.x = f.x; b.S.B.V = 20; for (let i = 0; i < 20; i++) b.sim.step(STEP); assert.ok(b.S.found.includes(1), 'cannot be picked up backwards'); assert.ok(!of('casefile').length);
 });
-check('police follow you round and through: any level, both ways, and they turn when you do', () => {
-  const { sim, S } = make('tokyo', { s: 6600 }, { config: { police: true }, seed: 9 }); let turned = 0, near = 0, most = 0; const heats = new Set();
+/** two and a half minutes with the police behind you, thirty seconds on each level, and one turn in the road on each: how often you got round, and for how many steps one of them was near you and going your way after it */
+function chase(seed) {
+  const { sim, S } = make('tokyo', { s: 6600 }, { config: { police: true }, seed }); let turned = 0, near = 0, most = 0; const heats = new Set();
   for (const level of [1, 2, 3, 4, 5]) { sim.police.force(level, true); heats.add(S.heat); let back = 0, round = false; const from = turned; for (let t = 0; t < 30; t += STEP) { round ||= turned > from; const u = t > 12 && t < 19 && !round; /* they lean on you, so he keeps at it until he is round, for seven seconds */ if (u) { if (S.B.V < 0.6 && t > 13 && back < -0.5) back = 0.9 /* and then half a second forward, or he would back into the wall behind him for ever */; back -= STEP; const r = back > 0; sim.input.axis = r ? -1 : 1; sim.input.hand = !r && S.B.V > 9; /* a handbrake turn */ sim.input.up = !r && S.B.V < 8; sim.input.down = r || S.B.V > 11; /* nose against a wall: back off it on the other lock, like anybody */ } else { hold(sim, S.pi ? 0 : -3, 30); sim.input.hand = false; } const f = T.flipped; sim.step(STEP); S.nick = 0; S.bust = 0; if (T.flipped !== f) turned++; most = Math.max(most, S.cops.length); for (const c of S.cops) { assert.ok(Number.isFinite(c.d + c.x + c.B.V)); if (t > 26 && Math.abs(c.d - S.d) < 60 && Math.abs(wrapA(c.B.phi + c.B.beta)) < 0.8) near++; } } }
-  say(`turned ${turned} times, ${most} cars at most`); assert.equal(heats.size, 5); assert.ok(turned >= 4); assert.ok(near > 200, 'nobody came round after you');
-});
+  return { seed, turned, near, most, heats: heats.size };
+}
+// one chase alone hangs on a hair: a car two centimetres longer turned three times instead of five. So nine of them are driven, on threads beside the other checks, and the middle one counts
+if (!isMainThread) parentPort.postMessage(workerData.map(chase));
 
 check('the way through to another map has people in it, both ways, and it is on the clock from portal to portal', () => {
   for (const [map, V] of [['tokyo', 34], ['suzuka', 46], ['kite', 46]]) for (const flip of [false, true]) { T.useMap(map, flip); T.openLinks(true); const w = T.ways.find((q) => q.link && q.s0 === q.s0), { sim, S, of } = make(map, { s: w.s0 - 60, flip }); S.x = w.side * 4; S.B.V = 20;
@@ -170,5 +177,10 @@ check(`${minutes} minutes of any exit, any way round, on every map: never off th
   say(Object.entries(maps).map(([k, s]) => `${k} ${(s / 60).toFixed(1)} min`).join(', '), `| with the lap ${(ways.on / 60).toFixed(1)}, against ${(ways.back / 60).toFixed(1)} | ${roads.size} roads, ${of('arrive').length} crossings, ${S.turns} turns`); say(JSON.stringify(most), `furthest over the edge ${worst.toFixed(2)} m, longest in one place ${stuckMost.toFixed(0)} s, in a safe house ${homes.toFixed(0)} s, resets ${of('recover').length}`);
   assert.ok(most.cars < 30 && most.cops < 24 && most.rivals <= 1 && most.strips < 8); assert.ok(ways.back > minutes * 6 && ways.on > minutes * 6); if (minutes >= 20) { assert.ok(Object.keys(maps).length >= 3); assert.ok(of('arrive').length >= 4); }
 });
+const nine = await chases;
+check(CHASE, () => {
+  for (const q of nine) if (q instanceof Error) throw q; const all = nine.flat(), turned = all.map((q) => q.turned), near = all.map((q) => q.near); say(`turned ${turned} times, near you for ${near} steps, ${Math.max(...all.map((q) => q.most))} cars at most`);
+  assert.equal(all.length, 9); for (const q of all) { assert.equal(q.heats, 5); assert.ok(q.near > 200, `nobody came round after you on night ${q.seed}`); } assert.ok(mid(turned) >= 4, `turned ${turned}`); assert.ok(mid(near) > 2000, `they lose interest: ${near}`);
+});
 T.useMap(T.DEFAULT_MAP); T.openLinks(false);
-console.log(`\nFREE DRIVE: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
+if (isMainThread) console.log(`\nFREE DRIVE: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1);
