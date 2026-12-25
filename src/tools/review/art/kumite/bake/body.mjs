@@ -77,7 +77,7 @@ export function blade(P, W, Tk, centre, n = 6) {
 const HANDS = { // [spread, then curl of the three joints] for index..little, then the thumb [out, in, bend, bend]
   open: { f: [[7, 16, 20, 12], [2, 20, 24, 14], [-4, 26, 28, 16], [-11, 32, 30, 18]], th: [44, 24, 14, 12] },
   fist: { f: [[0, 80, 100, 62], [0, 84, 102, 62], [0, 87, 102, 62], [0, 90, 102, 62]], th: [12, 60, 42, 44] },
-  blade: { f: [[-1, 3, 6, 5], [0, 5, 7, 5], [1, 5, 7, 5], [3, 8, 8, 6]], th: [16, 38, 26, 30] },
+  blade: { f: [[4, 4, 8, 6], [1, 3, 6, 5], [-3, 6, 9, 6], [-9, 12, 12, 8]], th: [24, 34, 24, 26] },
   claw: { f: [[13, 12, 46, 36], [4, 16, 50, 38], [-6, 20, 50, 38], [-17, 24, 46, 34]], th: [56, 34, 22, 36] },
   grab: { f: [[9, 34, 40, 26], [3, 36, 42, 26], [-4, 40, 42, 26], [-12, 44, 40, 26]], th: [50, 56, 22, 26] },
 };
@@ -85,12 +85,12 @@ export const HAND_ORDER = ['open', 'fist', 'blade', 'claw', 'blade', 'grab']; //
 export function hand(sk, side, kind, o = {}) {
   const { J, B } = sk, k = side; const W = J['H' + k], s = side === 'R' ? -1 : 1; const a = nrm(sub(J['H' + k], J['E' + k])), t = [0, 0, 1]; let bk = cross(a, t); if (bk[0] * s < 0) bk = mul(bk, -1);
   const g = o.g || 1, L = o.len || 1; const V = (x, y, z) => add(add(add(W, mul(a, x * L)), mul(t, y * g)), mul(bk, z * g)); const D = Math.PI / 180; const H = HANDS[kind];
-  const palm = uni([egg(V(4.8, 0.1, 0), [4 * g, 5.6 * L, 1.75 * g], a, t), egg(V(3, 2.4, -0.9), [1.8 * g, 3.6 * L, 1.7 * g], add(a, mul(t, 0.4)), t), egg(V(3.4, -2.4, -0.8), [1.5 * g, 4 * L, 1.5 * g], a, t), cone(V(-1, 0, 0), V(3, 0, 0), 1.9 * g, 2 * g)], 1.8 * g);
+  const palm = uni([egg(V(4.8, 0.1, 0), [3.7 * g, 5.6 * L, 1.6 * g], a, t), egg(V(3, 2.4, -0.9), [1.8 * g, 3.6 * L, 1.7 * g], add(a, mul(t, 0.4)), t), egg(V(3.4, -2.4, -0.8), [1.5 * g, 4 * L, 1.5 * g], a, t), cone(V(-1, 0, 0), V(3, 0, 0), 1.9 * g, 2 * g)], 1.8 * g);
   const fing = [], tips = [], kn = [];
-  const base = [[8.4, 2.9], [8.9, 1.0], [8.5, -0.95], [7.6, -2.75]], len = [[4.5, 2.7, 2.2], [5, 3.1, 2.3], [4.6, 2.9, 2.2], [3.6, 2.2, 2]], rad = [1.12, 1.18, 1.1, 0.96];
+  const base = [[8.4, 2.9], [8.9, 1.0], [8.5, -0.95], [7.6, -2.75]], len = [[4.7, 2.9, 2.3], [5.3, 3.3, 2.4], [4.9, 3.1, 2.3], [3.8, 2.3, 2]], rad = [0.98, 1.02, 0.95, 0.82];
   H.f.forEach((f, i) => { let p = [base[i][0], base[i][1], 0.15]; let c = 0; const sp = f[0] * D; const P = [p]; for (let j = 0; j < 3; j++) { c += f[j + 1] * D; const l = len[i][j]; p = [p[0] + Math.cos(c) * Math.cos(sp) * l, p[1] + Math.sin(sp) * Math.cos(c) * l, p[2] - Math.sin(c) * l]; P.push(p); } const q = P.map((v) => V(...v)), r = rad[i] * g; fing.push(uni([cone(q[0], q[1], r * 1.1, r), cone(q[1], q[2], r, r * 0.92), cone(q[2], q[3], r * 0.92, r * 0.78)], 0.3)); kn.push(ball(V(P[0][0], P[0][1], 0.5), r * 1.12)); tips.push(cone(mix3(q[1], q[2], 0.35), q[3], r * 1.5, r * 1.6)); });
-  { const [ou, inn, b1, b2] = H.th; let p = [1.8, 2.9, -0.6]; let A = ou * D, I = inn * D; const P = [p]; const L3 = [4.2, 3.1, 2.7]; for (let j = 0; j < 3; j++) { const d = nrm([Math.cos(A) * Math.cos(I) , Math.sin(A), -Math.sin(I) * Math.cos(A)]); p = add(p, mul(d, L3[j])); P.push(p); if (j === 0) { A -= b1 * D; } else A -= b2 * D; } const q = P.map((v) => V(...v)); fing.push(uni([cone(q[0], q[1], 1.55 * g, 1.3 * g), cone(q[1], q[2], 1.25 * g, 1.15 * g), cone(q[2], q[3], 1.18 * g, 0.9 * g)], 0.4)); tips.push(cone(mix3(q[1], q[2], 0.5), q[3], 1.8 * g, 1.7 * g)); }
-  return { f: uni([[palm, 0], [uni(kn, 0.4), 0.9 * g], ...fing.map((q) => [q, 0.42 * g])], 0.3), tips: uni(tips, 0), palm, V, a, t, bk };
+  { const [ou, inn, b1, b2] = H.th; let p = [1.8, 2.9, -0.6]; let A = ou * D, I = inn * D; const P = [p]; const L3 = [4.2, 3.1, 2.7]; for (let j = 0; j < 3; j++) { const d = nrm([Math.cos(A) * Math.cos(I) , Math.sin(A), -Math.sin(I) * Math.cos(A)]); p = add(p, mul(d, L3[j])); P.push(p); if (j === 0) { A -= b1 * D; } else A -= b2 * D; } const q = P.map((v) => V(...v)); fing.push(uni([cone(q[0], q[1], 1.5 * g, 1.18 * g), cone(q[1], q[2], 1.12 * g, 1.02 * g), cone(q[2], q[3], 1.04 * g, 0.72 * g)], 0.4)); tips.push(cone(mix3(q[1], q[2], 0.5), q[3], 1.8 * g, 1.7 * g)); }
+  return { f: uni([[palm, 0], [uni(kn, 0.4), 0.9 * g], ...fing.map((q) => [q, 0.16 * g])], 0.3), tips: uni(tips, 0), palm, V, a, t, bk };
 }
 
 // ---------------------------------------------------------------- cloth. Folds are laid on by hand: ridges from a to b over a surface, sharp on one side
