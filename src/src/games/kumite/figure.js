@@ -18,7 +18,7 @@ export function whenReady(f) { onReady.push(f); return () => { onReady = onReady
 const fig = (id) => fetch(`media/kumite/${id}.fig?v=4`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(openFig);
 export function load(id) {
   if (!LOOKS[id] || !gpu()) return Promise.resolve(null); if (WAIT[id]) return WAIT[id];
-  return (WAIT[id] = Promise.all([fig(id), loadPics(id), loadHair(), warm()]).then(([D]) => { PACK[id] = D; FAIL[id] = 0; try { first(id); } catch (e) { /* only a rehearsal */ } tell(id); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); tell(id); return null; }));
+  return (WAIT[id] = Promise.all([fig(id), loadPics(id), loadHair(), warm()]).then(([D]) => { PACK[id] = D; FAIL[id] = 0; tell(id); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); tell(id); return null; }));
 }
 export const painted = (id) => !!(PACK[id] && gpu());
 const ASK = {}; export const coming = (id) => { if (!LOOKS[id] || PACK[id] || FAIL[id] || !gpu()) return false; if (!ASK[id]) ASK[id] = performance.now(); return performance.now() - ASK[id] < 5000; }; // on a very slow line the plain figure stands in until then
@@ -30,7 +30,7 @@ export const clothLocal = (K, fx, fy, face, s) => (painted(K.id) ? K.k : flat.cl
 
 // ---------------------------------------------------------------- the face: from what the drawing calls for (FACES) to the eight movements a head can make
 const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-function mimic(o, F, lid) { const e = F.eye * lid, br = F.brow || 0, cu = F.curve || 0, m = F.mouth || 0; o[0] = c01((0.94 - e) / 0.94); o[1] = c01((e - 1) / 0.15) * 0.7; o[2] = c01((br - 0.18) / 0.77) * 0.85; o[3] = c01(-br / 0.9) * 0.8; o[4] = c01(cu) * 0.72; o[5] = c01(F.teeth === 2 ? m * 0.35 : m * 1.05); o[6] = F.teeth === 2 ? 0.75 : F.teeth === 1 ? c01(br) * 0.45 : 0; o[7] = c01(-cu) * 0.8; return o; }
+function mimic(o, F, lid) { const e = F.eye * lid, br = F.brow || 0, cu = F.curve || 0, m = F.mouth || 0; o[0] = c01((0.94 - e) / 0.94); o[1] = c01((e - 1) / 0.15) * 0.7; o[2] = c01((br - 0.18) / 0.77) * 0.85; o[3] = c01(-br / 0.9) * 0.8; o[4] = c01(cu) * 0.72; o[5] = c01(F.teeth === 2 ? m * 0.35 : m * 0.86); o[6] = F.teeth === 2 ? 0.75 : F.teeth === 1 ? c01(br) * 0.45 : 0; o[7] = c01(-cu) * 0.8; return o; }
 const goal = new Float32Array(8);
 export function makeMimic() { return { w: new Float32Array(MORPHS.length), t: 0, next: 0, id: '' }; }
 function act(M, id, F, still) { // eased from drawing to drawing, and a blink of its own every few seconds
@@ -50,7 +50,7 @@ function figure(J, k, w, h, ox, oy, rig, W, owner, opt) {
   const K = opt.cloth && opt.cloth.S ? opt.cloth : null; if (K && K.S.length) { dress(loose, K, rig, J, D, L.colors); for (const s of K.S) if (s.on && !s.off) for (let i = 0; i < s.n * 3; i += 3) grow(s.L[i], s.L[i + 1], s.L[i + 2], 9); }
   names[0] = HAND[hands[0]]; names[1] = HAND[hands[1]]; O.D = D; O.w = w; O.h = h; O.k = k; O.ox = ox; O.oy = oy; O.bones = rig.m; O.hands = names; O.loose = loose; O.look = L; O.face = W; O.owner = owner; O.gaze = gaze(rig.R[4], opt.look); O.key = opt.key || KEY; O.rim = opt.rim; O.rim2 = opt.rimB; O.rimDir = opt.rimDir; O.rimK = opt.rimK; O.amb = opt.amb; O.lit = opt.lit; O.bounce = opt.bounce; O.edge = opt.edge; O.low = opt.detail === 0; O.box = box; return paint(O);
 }
-const KEY = [0.48, 0.88]; function first(id) { const s = document.createElement('canvas'); void s; const J = REST0(id); if (J) figure(J, 0.3, 90, 90, 40, 80, makeRig(id), new Float32Array(8), 'still', {}); } let REST0 = () => null; export const rehearse = (f) => { REST0 = f; };
+const KEY = [0.48, 0.88];
 // draws with whatever transform the canvas has now (menus, end pictures)
 export function drawFigure(g, J, opt) { if (coming(J.id)) { load(J.id); return; } if (!painted(J.id)) { flat.drawFigure(g, J, opt); return; } const t = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawStill(g, J, t.a, g.canvas.width, g.canvas.height, t.e, t.f, opt); g.restore(); }
 

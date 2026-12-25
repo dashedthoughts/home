@@ -4,13 +4,13 @@ import { hex } from './pbr.js';
 //   iris, iris2 (rim, middle), irisR (size against the eyeball) · glow, sheen (down of the cloth), glass (how much of a pane one sees), expo
 //   skirt, skirtIn, scarf, sash, tie: used where the atlas has no place for them · alt.swaps: [from, to, how far from it still counts]
 const L4 = {
-  rin: { hair: '#5a4496', tip: '#9a78cc', tipFrom: 1, tailTip: 0.42, brow: '#2a1f45', iris: '#7a4413', iris2: '#f0a840', glow: 2.2, sheen: 0.8, glass: 0.4, tie: '#ee7f33',
+  rin: { hair: '#4e3b88', tip: '#8064b8', tipFrom: 1, tailTip: 0.42, brow: '#2a1f45', iris: '#7a4413', iris2: '#f0a840', glow: 2.2, sheen: 0.8, glass: 0.4, tie: '#ee7f33',
     alt: { hair: '#b8b4c8', tip: '#8a86a6', iris: '#2c6a66', iris2: '#6cd0c0', tie: '#58b8b4', swaps: [['#cbe03c', '#e23b30', 0.42], ['#ee7f33', '#46b0ac', 0.3], ['#454668', '#5a3a4c', 0.24]] } },
   ganji: { hair: '#1c171c', tip: '#4a3c42', tipFrom: 1, brow: '#171216', iris: '#4a2d14', iris2: '#a06a30', glow: 2.6, sheen: 0.7, glass: 0.16, skirt: '#7a5a34', skirtIn: '#7c3a24',
     alt: { hair: '#5a5254', tip: '#8a8284', swaps: [['#a57a42', '#46586a', 0.34], ['#a8502f', '#2f8a82', 0.3], ['#e2602a', '#3cb4a6', 0.3]] } },
-  suzu: { hair: '#2c55a0', tip: '#58b4dc', tipFrom: 1, brow: '#16213f', iris: '#1d5f94', iris2: '#7fdcf6', glow: 2.6, sheen: 0.6, glass: 0.5, skirt: '#1f6f7e', skirtIn: '#0f2733',
+  suzu: { hair: '#264a86', tip: '#58b4dc', tipFrom: 1, brow: '#16213f', iris: '#123f6b', iris2: '#55b8e0', glow: 2.6, sheen: 0.6, glass: 0.5, skirt: '#1f6f7e', skirtIn: '#0f2733',
     alt: { hair: '#c9c2da', tip: '#f0a8c4', iris: '#8a3560', iris2: '#f0a0c4', swaps: [['#1f6f7e', '#7c3557', 0.42], ['#46e6f2', '#ff86b4', 0.4], ['#232c42', '#3a2336', 0.3]] } },
-  sayo: { hair: '#3e1c4a', tip: '#d8338c', tipFrom: 1, tailTip: 0.34, brow: '#241029', iris: '#5c1c50', iris2: '#c86ab0', glow: 2.2, sheen: 0.85, glass: 0.4, scarf: '#c0305c', sash: '#c0305c', tie: '#d8b060',
+  sayo: { hair: '#3e1c4a', tip: '#c42f82', tipFrom: 1, tailTip: 0.34, brow: '#241029', iris: '#5c1c50', iris2: '#c86ab0', glow: 2.2, sheen: 0.85, glass: 0.4, scarf: '#c0305c', sash: '#c0305c', tie: '#d8b060',
     alt: { hair: '#cfc6d2', tip: '#3f9fc0', iris: '#285a86', iris2: '#7cc4ec', scarf: '#2f7fa8', sash: '#2f7fa8', tie: '#d8dde2', swaps: [['#cc3c78', '#2f84a8', 0.36], ['#63407f', '#2c4c78', 0.3], ['#b0486f', '#3c93ac', 0.34], ['#c23a4c', '#3474a8', 0.3]] } },
 };
 export const RIM2 = { rin: '#6fd8ff', ganji: '#6fd8ff', suzu: '#ff8fc0', sayo: '#7fe0ff' };

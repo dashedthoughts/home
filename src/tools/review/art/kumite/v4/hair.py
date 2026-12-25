@@ -155,28 +155,31 @@ class Sheet:
     def P(s, a, t):
         a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); n = s.m if s.closed else s.m - 1; x = (a % 1. if s.closed else np.clip(a, 0, 1)) * n; i = np.clip(np.floor(x).astype(int), 0, n - 1); f = (x - i)[..., None]; y = np.clip(t, 0, 1) * (s.k - 1); j = np.clip(np.floor(y).astype(int), 0, s.k - 2); g = (y - j)[..., None]
         ix = (lambda q: q % s.m) if s.closed else (lambda q: np.clip(q, 0, s.m - 1)); G = lambda d: s.G[ix(i + d), j] * (1 - g) + s.G[ix(i + d), j + 1] * g; p0, p1, p2, p3 = G(-1), G(0), G(1), G(2); return .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
+def steps(C, n, x0=0., x1=1.):
+    """n places along a curve, closer together where it bends, so the outline stays round with few points"""
+    d = unit(np.diff(C, axis=0)); a = np.concatenate([[0], np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1)), [0]]); a = (np.concatenate([a[:1], a[:-1]]) + a + np.concatenate([a[1:], a[-1:]])) / 3; w = .55 / len(a) + .45 * a / max(a.sum(), 1e-6); c = np.concatenate([[0], np.cumsum((w[1:] + w[:-1]) / 2)]); return np.interp(np.linspace(0, c[-1], n), c, np.linspace(0, 1, len(a)))
 class Tress:
     """gathers cards into one Part"""
     def __init__(s, head, seed): s.h, s.r = head, np.random.default_rng(seed); s.p, s.n, s.uv, s.t, s.ao, s.m, s.c = [], [], [], [], [], [], 0
     def add(s, P, N, U, T, ao, margin):  # grids: (nt, nu, 3)
         nt, nu = P.shape[:2]; i = np.arange(nt * nu).reshape(nt, nu); a, b, c, d = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(); q = np.concatenate([np.stack([a, c, b], 1), np.stack([b, c, d], 1)]); s.p.append(P.reshape(-1, 3)); s.n.append(N.reshape(-1, 3)); s.uv.append(np.stack([U.ravel(), T.ravel()], 1)); s.ao.append(np.broadcast_to(ao, (nt, nu)).ravel()); s.m.append(np.full(nt * nu, margin)); s.t.append(q + s.c); s.c += nt * nu
-    def uvs(s, strip, nt, nu, v, flip): u = np.linspace(0, 1, nu); u = 1 - u if flip else u; U = (strip + .02 + .96 * u) / 8; return np.broadcast_to(U, (nt, nu)), np.broadcast_to((v[0] + (v[1] - v[0]) * np.linspace(0, 1, nt) ** 1.0)[:, None], (nt, nu))
+    def uvs(s, strip, nt, nu, v, flip, x=None): u = np.linspace(0, 1, nu); u = 1 - u if flip else u; U = (strip + .02 + .96 * u) / 8; return np.broadcast_to(U, (nt, nu)), np.broadcast_to((v[0] + (v[1] - v[0]) * (np.linspace(0, 1, nt) if x is None else x))[:, None], (nt, nu))
     def shade(s, P, blend):  # outward normals, drawn toward the round of the whole mass
         du = np.gradient(P, axis=1); dv = np.gradient(P, axis=0); n = np.cross(dv, du); m = s.h.mass(P); l = np.linalg.norm(n, axis=-1, keepdims=True); n = np.where(l > 1e-7, n / np.maximum(l, 1e-9), m); n = np.where((n * m).sum(-1, keepdims=True) < 0, -n, n); return unit(n * (1 - blend) + m * blend)
     def card(s, sh, a, w, strip, v=(0, 1), t=(0, 1), nu=5, nt=10, off=0., arch=.12, tilt=0., wide=9., prof=None, wob=0., wf=1.2, ao=1., blend=.55, margin=.15, curl=0.):
         """a card lying on a sheet: a place across it, w half its width there; off / tilt / arch lift it; wide: widest in units"""
-        r = s.r; x = np.linspace(0, 1, nt); T = t[0] + (t[1] - t[0]) * x; f1, f2 = r.uniform(0, 6.28, 2); c = a + wob * (np.sin(x * wf * 6.28 + f1) - np.sin(f1) + .5 * np.sin(x * wf * 11 + f2) - .5 * np.sin(f2)) * x; e = 2e-3; dp = np.linalg.norm(sh.P(c + e, T) - sh.P(c - e, T), axis=1) / (2 * e); pf = np.ones(nt) if prof is None else ramp(x, np.linspace(0, 1, len(prof)), prof); hw = np.minimum(w, wide / np.maximum(dp, 1e-6)) * pf
-        u = np.linspace(-1, 1, nu); S_ = c[:, None] + hw[:, None] * u; TT = np.broadcast_to(T[:, None], S_.shape); P = sh.P(S_, TT); N = s.shade(P, .5); o = off(x) if callable(off) else np.full(nt, off); W_ = (hw * dp)[:, None]; P = P + N * (o[:, None] + arch * (1 - u * u) * W_ + tilt * u * W_ + curl * (x ** 3)[:, None] * (1 - abs(u)))[..., None]; U, VV = s.uvs(strip, nt, nu, v, r.random() < .5); s.add(P, s.shade(P, blend), U, VV, (ao(x)[:, None] if callable(ao) else ao), margin)
+        r = s.r; x = steps(sh.P(np.full(33, a), t[0] + (t[1] - t[0]) * np.linspace(0, 1, 33)), nt); T = t[0] + (t[1] - t[0]) * x; f1, f2 = r.uniform(0, 6.28, 2); c = a + wob * (np.sin(x * wf * 6.28 + f1) - np.sin(f1) + .5 * np.sin(x * wf * 11 + f2) - .5 * np.sin(f2)) * x; e = 2e-3; dp = np.linalg.norm(sh.P(c + e, T) - sh.P(c - e, T), axis=1) / (2 * e); pf = np.ones(nt) if prof is None else ramp(x, np.linspace(0, 1, len(prof)), prof); hw = np.minimum(w, wide / np.maximum(dp, 1e-6)) * pf
+        u = np.linspace(-1, 1, nu); S_ = c[:, None] + hw[:, None] * u; TT = np.broadcast_to(T[:, None], S_.shape); P = sh.P(S_, TT); N = s.shade(P, .5); o = off(x) if callable(off) else np.full(nt, off); W_ = (hw * dp)[:, None]; P = P + N * (o[:, None] + arch * (1 - u * u) * W_ + tilt * u * W_ + curl * (x ** 3)[:, None] * (1 - abs(u)))[..., None]; U, VV = s.uvs(strip, nt, nu, v, r.random() < .5, x); s.add(P, s.shade(P, blend), U, VV, (ao(x)[:, None] if callable(ao) else ao), margin)
     def ribbon(s, path, w, strip, v=(0, 1), nu=3, nt=9, arch=.25, roll=0., prof=(.8, 1, .9, .5), ao=1., blend=.5, margin=.15, up=None):
         """a loose card along its own curve"""
         P = smooth(path, nt); d = unit(np.gradient(P, axis=0)); m = s.h.mass(P) if up is None else np.broadcast_to(up, P.shape); sd = unit(np.cross(d, m)); n = unit(np.cross(sd, d)); ro = np.linspace(roll, roll, nt) if np.isscalar(roll) else ramp(np.linspace(0, 1, nt), np.linspace(0, 1, len(roll)), roll); c, q = np.cos(ro)[:, None], np.sin(ro)[:, None]; sd, n = sd * c + n * q, n * c - sd * q; hw = w * ramp(np.linspace(0, 1, nt), np.linspace(0, 1, len(prof)), prof); u = np.linspace(-1, 1, nu)
         G = P[:, None] + sd[:, None] * (u * hw[:, None])[..., None] + n[:, None] * (arch * (1 - u * u) * hw[:, None])[..., None]; U, VV = s.uvs(strip, nt, nu, v, s.r.random() < .5); s.add(G, s.shade(G, blend), U, VV, (ao(np.linspace(0, 1, nt))[:, None] if callable(ao) else ao), margin)
     def lock(s, path, a, b, n=4, strips=(3, 4, 5), v=(0, 1), nu=4, nt=11, spin=0., arc=80, up=None, prof=(.6, 1, .95, .7, .16), ao=1., blend=.35, margin=.2, stagger=.12, core=True):
         """a full lock: cards bent round a flat tube that tapers. a, b: half width and half depth"""
-        C = smooth(path, 41); x = np.linspace(0, 1, nt); phi0 = s.r.uniform(0, 360) if up is None else 90
+        C = smooth(path, 41); x = steps(C, nt); phi0 = s.r.uniform(0, 360) if up is None else 90
         for j in range(n):
             e = 1 - stagger * s.r.random() * (j > 0); P = np.stack([np.interp(x * e, np.linspace(0, 1, 41), C[:, k]) for k in range(3)], 1); d = unit(np.gradient(P, axis=0)); m = s.h.mass(P); sd = unit(np.cross(d, m)); nn = unit(np.cross(sd, d)); g = ramp(x, np.linspace(0, 1, len(prof)), prof); ph = np.radians(phi0 + 360 * j / n + s.r.uniform(-14, 14) + spin * x)[:, None] + np.radians(np.linspace(-arc, arc, nu)); k = s.r.uniform(.86, 1.1)
-            G = P[:, None] + sd[:, None] * (np.cos(ph) * (a * g * k)[:, None])[..., None] + nn[:, None] * (np.sin(ph) * (b * g * k)[:, None])[..., None]; U, VV = s.uvs(strips[j % len(strips)], nt, nu, v, s.r.random() < .5); rad = unit(sd[:, None] * np.cos(ph)[..., None] / a + nn[:, None] * np.sin(ph)[..., None] / b); mm = s.h.mass(G); N = unit(rad * (1 - blend) + mm * blend); s.add(G, N, U, VV, (ao * np.clip(.72 + .28 * (N * mm).sum(-1), 0, 1)), margin)
+            G = P[:, None] + sd[:, None] * (np.cos(ph) * (a * g * k)[:, None])[..., None] + nn[:, None] * (np.sin(ph) * (b * g * k)[:, None])[..., None]; U, VV = s.uvs(strips[j % len(strips)], nt, nu, v, s.r.random() < .5, x); rad = unit(sd[:, None] * np.cos(ph)[..., None] / a + nn[:, None] * np.sin(ph)[..., None] / b); mm = s.h.mass(G); N = unit(rad * (1 - blend) + mm * blend); s.add(G, N, U, VV, (ao * np.clip(.72 + .28 * (N * mm).sum(-1), 0, 1)), margin)
     def out(s, name, weights=None, press=None):
         P, N, UV, T, ao, m = np.vstack(s.p), np.vstack(s.n), np.vstack(s.uv), np.vstack(s.t), np.concatenate(s.ao), np.concatenate(s.m); P = press(P) if press else P; g = m > -5; P[g] = s.h.clear(P[g], m[g]); s.P = P; K, W_ = (weights or hang)(s.h, P); return part(name, s.h, P, N, UV, T, K, W_, 'hair', ao, True, 's')
 def rigid(h, P): K = np.zeros((len(P), 4), int); K[:, 0] = h.bone['H']; W_ = np.zeros((len(P), 4)); W_[:, 0] = 1; return K, W_
@@ -198,12 +201,12 @@ def suzu_hair(h):
     az = [50, 62, 76, 92, 110, 128, 146, 163, 180]; end = [-10.6, -10.2, -9.7, -9.2, -8.8, -8.5, -8.3, -8.2, -8.2]; inn = [.08, .12, .17, .2, .22, .23, .24, .24, .24]
     M = Sheet([fall(*q) for q in zip(az, end, inn)] + [fall(360 - a, e, i) for a, e, i in list(zip(az, end, inn))[-2::-1]])
     lo = lambda b: (lambda x: b + .18 * x)
-    for k in range(18): T.card(M, (k + .5) / 18, .046, k % 3, v=(.0, .9), nu=5, nt=11, off=-.95, arch=.05, wob=.004, ao=lambda x: .3 + .14 * x, blend=.7, margin=.35, t=(0, .97))
+    for k in range(16): T.card(M, (k + .5) / 16, .05, k % 3, v=(.0, .9), nu=4, nt=11, off=-.95, arch=.05, wob=.004, ao=lambda x: .3 + .14 * x, blend=.7, margin=.35, t=(0, .97))
     for k in range(26): T.card(M, (k + .5) / 26 + r.normal(0, .006), .031, k % 3, v=(.0, r.uniform(.86, .95)), nu=5, nt=11, off=-.35 + r.uniform(-.1, .12), arch=.14, tilt=r.uniform(-.1, .1), wob=.008, ao=lambda x: .7 + .12 * x, blend=.6, margin=.5)
     for k in range(20): T.card(M, r.uniform(.02, .98), r.uniform(.014, .022), 3 + k % 3, v=(.0, r.uniform(.9, 1)), nu=4, nt=10, off=.0 + r.uniform(0, .16), arch=.2, tilt=r.uniform(-.14, .14), wob=.014, blend=.5, margin=.6, t=(r.uniform(0, .1), r.uniform(.96, 1)))
     # the fringe: down over the forehead, two halves leaving a small gap
     def fr(x):
-        a = np.degrees(np.arctan2(x, 8.6)); y = 1.0 - .03 * max(0, abs(x) - 2) ** 2 + (1.1 if x == -1.3 else 0); p = h.at(a, y, .75); d = .3 if x > -1.3 else -.3 if x < -1.3 else 0; ar = np.radians(a)
+        a = np.degrees(np.arctan2(x, 8.6)); y = .25 - .03 * max(0, abs(x) - 2) ** 2 + (1.2 if x == -1.3 else 0); p = h.at(a, y, .75); d = .3 if x > -1.3 else -.3 if x < -1.3 else 0; ar = np.radians(a)
         return [W0 + [np.sin(ar) * .35, 0, .35]] + [h.on(*mix_dir(h, W0, a, k), o) for k, o in ((.16, 1.4), (.36, 1.7), (.56, 1.95), (.74, 2.0))] + [h.at(a, y + 2.6, 1.55) + [d * .5, 0, 0], p + [d, 0, 0]]
     xs = [-7.9, -6.6, -5.2, -3.9, -2.6, -1.3, -.1, 1.2, 2.6, 4.0, 5.3, 6.6, 7.9]; Fq = Sheet([fr(x) for x in xs])
     for k in range(10): T.card(Fq, (k + .5) / 10, .07, k % 3, v=(0, .9), nu=4, nt=11, off=-.5, arch=.05, wob=.004, ao=lambda x: .4 + .2 * x, blend=.6, margin=.25, t=(0, .96))
@@ -379,7 +382,7 @@ def hairreach(h, hair, plane, half=.9, step=6.):
 INK, INK2, LIME, ORANGE, BONE = '#24232f', '#33324a', '#c9e03a', '#f0802f', '#e9e6e2'
 def rin_gear(h, hair):
     w = float(h.on(90, 14)[0]); f, b = float(h.on(0, 25)[2]), -float(h.on(180, 14)[2]); top = float(h.on(0, 90)[1]); C0 = np.array([0, 2.6, (f - b) / 2 - .15]); ax, az_, ay = w + 1.3, (f + b) / 2 + 1.5, top + .95 - 2.6; ex = 2.2
-    rim = lambda a: ramp(abs((a + 180) % 360 - 180), [0, 40, 75, 110, 150, 180], [6.3, 5.7, 4.1, 2.9, 2.1, 2.0])
+    rim = lambda a: ramp(abs((a + 180) % 360 - 180), [0, 40, 75, 110, 150, 180], [7.0, 6.2, 4.3, 3.0, 2.1, 2.0])
     notch = lambda a: 4.6 * np.sqrt(np.clip(1 - (np.abs((a + 360) % 360 - 180) / 26.) ** 2.4, 0, 1))
     def P(a, t, off=0., y0=None):  # a degrees round, t 0 rim .. 1 button
         a = np.asarray(a, float); r = np.radians(a); d0 = (rim(a) if y0 is None else y0) - C0[1]; e0 = np.arcsin(np.clip(d0 / ay, -1, .98)); e = e0 + (np.pi / 2 - e0) * t; ce, se = np.maximum(np.cos(e), 0) ** (2 / ex * .93), np.sin(e); q = (np.abs(np.sin(r)) ** 2.3 + np.abs(np.cos(r)) ** 2.3) ** (-1 / 2.3); front = 1 + .035 * np.clip(np.cos(r), 0, 1) * np.sin(np.pi * np.clip(t, 0, 1)); return C0 + np.stack(np.broadcast_arrays(np.sin(r) * q * ce * (ax + off) * front, se * (ay + off), np.cos(r) * q * ce * (az_ + off) * front), -1)
@@ -400,7 +403,7 @@ def rin_gear(h, hair):
     # the brim: grows from the front of the rim, curved across, thin, a lime edge
     B_ = Wear('brim', 'cloth'); U = np.linspace(-1, 1, 23); V_ = np.array([0, .1, .3, .55, .8, .95, 1.]); span = 66.
     root = P(U * span, 0., .02); L = 6.6 * np.clip(1 - np.abs(U) ** 2.7, 0, 1) ** .62
-    def brim(off, k=1.): z = V_[:, None] * L[None] * k; x = root[None, :, 0] * (1 + .03 * V_[:, None] * (1 - np.abs(U) ** 4)); y = root[None, :, 1] * (1 - .0 * V_[:, None]) - .115 * z - .021 * z * z + .28 * V_[:, None] * (1 - U ** 2) + off - .9 * V_[:, None] * U ** 2 * (1 - np.abs(U) ** 3) ; return np.stack([x, y, root[None, :, 2] + z - .1], -1)
+    def brim(off, k=1.): z = V_[:, None] * L[None] * k; x = root[None, :, 0] * (1 + .03 * V_[:, None] * (1 - np.abs(U) ** 4)); y = root[None, :, 1] * (1 - .0 * V_[:, None]) - .05 * z - .020 * z * z + .30 * V_[:, None] * (1 - U ** 2) + off - .9 * V_[:, None] * U ** 2 * (1 - np.abs(U) ** 3) ; return np.stack([x, y, root[None, :, 2] + z - .1], -1)
     top_, bot = brim(.0), brim(-.27)
     def bp(under):
         def f(a, b, Q):
@@ -437,7 +440,7 @@ def ganji_gear(h, hair):
 
 # ---------------------------------------------------------------- SUZU · the light band, an ear pod with a lens arm
 def suzu_gear(h, hair):
-    pl = lambda a: 4.55 + 2.3 * np.cos(np.radians(a)) - .35 * np.cos(np.radians(2 * a)); reach = hairreach(h, hair, pl, 1.); B_ = Wear('band', 'metal'); G_ = Wear('visor', 'glass', two=True); A = np.linspace(-180, 180, 49); Rr = reach(A) - .12
+    pl = lambda a: 4.55 + 2.3 * np.cos(np.radians(a)) - .35 * np.cos(np.radians(2 * a)); reach = hairreach(h, hair, pl, 1.); B_ = Wear('band', 'metal'); G_ = Wear('visor', 'glass', two=True); A = np.linspace(-180, 180, 43); Rr = reach(A) - .12
     def at(a, o, y): r = reach(a) - .12 + o; a_ = np.radians(a); return np.stack([np.sin(a_) * r, pl(a) + y, np.cos(a_) * r], -1)
     prof = [(-.3, -.62), (.16, -.72), (.42, -.52), (.46, -.17), (.30, -.10), (.30, .10), (.46, .17), (.42, .52), (.16, .72), (-.3, .62)]
     rows = [at(A, o, y) for o, y in prof]
@@ -451,12 +454,13 @@ def suzu_gear(h, hair):
     for sg, k in ((-1, 1.), (1, .72)):
         c = at(np.array([sg * 93.]), .1, -1.1 * k)[0]; n = unit(np.array([sg, .02, .06])); W = lambda pr: [(r * k, z) for r, z in pr]
         ceramic = lambda a, b, Q, c=c, k=k: dict(color=lay(hexc('#e4e9ee'), (line_(b, .5, .03), hexc('#1a1d26'))), rough=.24, metal=.08, height=0., glow=0.); dark = flat_paint('#2b303c', .32, .85, wear=.02)
-        B_.add(lathe(c, n, W([(2.15, -.7), (2.3, -.1), (2.3, .35), (2.12, .58)]), 28, sq=2.6), dark, out=('from', c)); B_.add(lathe(c, n, W([(2.12, .58), (1.72, .74), (1.55, .74)]), 28, sq=2.6), ceramic, out=('dir', n)); B_.add(lathe(c, n, W([(1.55, .74), (1.5, .56), (1.3, .56)]), 28, sq=2.4), glow, out=('dir', n)); B_.add(lathe(c, n, W([(1.3, .56), (1.24, .84), (1.05, .96), (1e-3, 1.0)]), 28, sq=2.2), lambda a, b, Q, c=c, n=n: dict(color=lay(hexc('#343a48'), (line_(b, .42, .05), hexc('#0c0e14'))), rough=.3, metal=.85, height=-.04 * line_(b, .42, .05) + .012 * np.sin(a * 6.283 * 24) * (b > .5), glow=0.), out=('dir', n))
+        B_.add(lathe(c, n, W([(2.15, -.7), (2.3, -.1), (2.3, .35), (2.12, .58)]), 22, sq=2.6), dark, out=('from', c)); B_.add(lathe(c, n, W([(2.12, .58), (1.72, .74), (1.55, .74)]), 22, sq=2.6), ceramic, out=('dir', n)); B_.add(lathe(c, n, W([(1.55, .74), (1.5, .56), (1.3, .56)]), 22, sq=2.4), glow, out=('dir', n)); B_.add(lathe(c, n, W([(1.3, .56), (1.24, .84), (1.05, .96), (1e-3, 1.0)]), 22, sq=2.2), lambda a, b, Q, c=c, n=n: dict(color=lay(hexc('#343a48'), (line_(b, .42, .05), hexc('#0c0e14'))), rough=.3, metal=.85, height=-.04 * line_(b, .42, .05) + .012 * np.sin(a * 6.283 * 24) * (b > .5), glow=0.), out=('dir', n))
         if sg < 0:  # a short aerial blade, and the arm that holds the lens by the brow
             q = c + n * .35; bl = np.array([[q + [0, 1.6, -1.2], q + [0, 1.4, -1.75]], [q + [-.1, 4.3, -2.6], q + [-.1, 4.0, -3.0]]]); d = np.array([.16, 0, 0]); box = lambda o: np.array([[bl[0, 0] + o * d, bl[0, 1] + o * d], [bl[1, 0] + o * d * .5, bl[1, 1] + o * d * .5]]); lp = lambda j, o: bl[j, o]; loop = lambda j, w_: np.array([bl[j, 0] + d * w_, bl[j, 0] - d * w_, bl[j, 1] - d * w_, bl[j, 1] + d * w_, bl[j, 0] + d * w_]); B_.add(np.stack([loop(0, 1), loop(1, .6), loop(1, .6) * 0 + bl[1].mean(0)]), dark, out=('line', bl[0].mean(0), bl[1].mean(0)))
-            a0 = c + n * .5 + [0, -.2, 1.9]; pts = [a0, at(np.array([-74.]), .85, -1.5)[0], at(np.array([-58.]), 1.05, -1.6)[0], at(np.array([-47.]), 1.2, -1.45)[0]]; B_.add(tube(pts, [.36, .33, .31, .29, .27, .26, .25, .25, .25], 8, k=9, flat=1.5), dark, out=('path',))
-            e = pts[-1]; aa = np.linspace(-49, -22, 9); L_ = lambda o, y: at(aa, 1.22 + o, y); yt, yb = -.55, -2.75; sh = 1 - .28 * np.linspace(0, 1, 9) ** 2; G_.add(np.stack([at(aa, 1.22, yt + (yb * sh - yt) * t) for t in np.linspace(0, 1, 5)]), lambda a, b, Q: dict(color=lay(hexc('#7feef6'), (line_(a, .22, .012) * .8, hexc('#e8ffff'))), rough=.05, metal=0., height=0., glow=.35 * line_(a, .22, .012) + .10 * (b > .9)), out=('axisy',))
-            fr = [at(aa, 1.22 + o, yt + y) for o, y in ((-.12, -.08), (.14, -.1), (.16, .16), (-.1, .2), (-.12, -.08))]; B_.add(np.stack(fr), dark, out=('path',))
+            a0 = c + n * .5 + [0, -.2, 1.9]; pts = [a0, at(np.array([-74.]), .85, -1.5)[0], at(np.array([-58.]), 1.05, -1.6)[0], at(np.array([-49.5]), 1.2, -1.5)[0]]; B_.add(tube(pts, [.36, .33, .31, .29, .27, .26, .25, .25, .25], 8, k=9, flat=1.5), dark, out=('path',))
+            aa = np.linspace(-50, -21, 11); q_ = np.linspace(0, 1, 11); yt = -.62 + 0 * q_; yb = -2.75 + .95 * q_ ** 2.2 + .5 * np.clip(1 - q_ / .12, 0, 1) ** 2; hud = lambda a, b, Q: np.clip(line_(a, .14, .012) + line_(b, .80, .02) * (a > .14) * (a < .62) + line_(b, .30, .03) * (a > .2) * (a < .34) + line_(b, .44, .03) * (a > .2) * (a < .48), 0, 1)
+            G_.add(np.stack([at(aa, 1.2 + .10 * np.sin(np.pi * t), yt + (yb - yt) * t) for t in np.linspace(0, 1, 5)]), lambda a, b, Q: dict(color=lay(hexc('#6fe6f0'), (hud(a, b, Q), hexc('#eaffff'))), rough=.05, metal=0., height=0., glow=.8 * hud(a, b, Q)), out=('axisy',))
+            loop = np.concatenate([at(aa, 1.2, yt), at(np.array([-20.6]), 1.2, (yt[-1:] + yb[-1:]) / 2), at(aa[::-1], 1.2, yb[::-1]), at(np.array([-50.5]), 1.2, (yt[:1] + yb[:1]) / 2), at(aa[:1], 1.2, yt[:1])]); B_.add(tube(loop, [.17] * 11 + [.08] * 13 + [.17], 5, closed=True, up=(-.6, 0, .8)), dark, out=('path',))
     def press(Q):
         a_ = np.degrees(np.arctan2(Q[:, 0], Q[:, 2])); d = abs(Q[:, 1] - pl(a_)); r = np.hypot(Q[:, 0], Q[:, 2]); lim = reach(a_) - .30 + .55 * np.clip(d - .75, 0, 9) ** 1.3; k = np.where(r > lim, lim / np.maximum(r, 1e-6), 1); return np.stack([Q[:, 0] * k, Q[:, 1], Q[:, 2] * k], 1)
     B_.press = press; return [B_, G_]

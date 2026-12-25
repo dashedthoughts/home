@@ -57,7 +57,13 @@ vec3 street(vec3 d, float r){
   c += uKeyC.rgb * band(d.y, 0.5, 0.86, b) * band(s, -0.5, 0.42, b) * smoothstep(-0.3, 0.3, d.z) * 0.62; return c; }
 vec3 around(vec3 n){ float s = n.x * uMode.z; return mix(uGround.rgb * 1.3, uSky.rgb, sat(0.5 + 0.5 * n.y)) + uWarm.rgb * (0.02 + 0.2 * sat(s)) + uCool.rgb * (0.02 + 0.16 * sat(-s)) + uKeyC.rgb * 0.055 * sat(n.z * 0.7 + 0.3); }
 float shadow(vec3 n, float nl){
-  if (uShadow.x < 0.5) return 1.0; vec4 q = vec4(vP + n * uShadow.z * (1.6 - sat(nl)), 1.0); vec3 s = vec3(dot(q, uS0), dot(q, uS1), dot(q, uS2)) * 0.5 + 0.5; s.z -= 0.0004; float e = uShadow.y * uShadow.w, a = 0.0;
+  if (uShadow.x < 0.5) return 1.0; 
+#ifdef SKIN
+  const float off = 0.6; // a fringe lies close to the brow and still has to darken it
+#else
+  const float off = 1.0;
+#endif
+  vec4 q = vec4(vP + n * uShadow.z * off * (1.6 - sat(nl)), 1.0); vec3 s = vec3(dot(q, uS0), dot(q, uS1), dot(q, uS2)) * 0.5 + 0.5; s.z -= 0.0004; float e = uShadow.y * uShadow.w, a = 0.0;
   if (uShadow.x < 1.5) { a = texture(uSh, s + vec3(-e, -e * 0.4, 0.0)) + texture(uSh, s + vec3(e * 0.4, -e, 0.0)) + texture(uSh, s + vec3(e, e * 0.4, 0.0)) + texture(uSh, s + vec3(-e * 0.4, e, 0.0)); return a * 0.25; }
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += texture(uSh, s + vec3(float(i) * e * 1.3, float(j) * e * 1.3, 0.0)) * (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); return a / 16.0; }
 vec3 toSrgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -112,7 +118,7 @@ void main(){
   vec2 ab = dfg(r, nv); c += street(reflect(-V, n), r) * (0.028 * ab.x + ab.y * 0.6) * ao * ao * 0.75; c += rims(normalize(mix(n, G, 0.6)), V, ao, 0.6) * (base * 0.9 + vec3(0.10, 0.05, 0.04)) * 0.8;
   float thin = pow(sat(dot(V, -uRimA.xyz) * 0.5 + 0.5), 3.0) * sat(1.0 - nv * 1.6); c += base * vec3(1.0, 0.24, 0.12) * thin * 0.12 * ao;
 #else
-  vec3 f0 = mix(vec3(0.04), base, metal), dc = base * (1.0 - metal); vec3 F = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0); float s = ggx(nh, a) * vis(sat(nl), nv, a);
+  base *= 1.0 - 0.34 * smoothstep(0.42, 0.95, dot(base, vec3(0.3, 0.6, 0.1))); vec3 f0 = mix(vec3(0.04), base, metal), dc = base * (1.0 - metal); vec3 F = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0); float s = ggx(nh, a) * vis(sat(nl), nv, a);
   vec3 occ = vec3(ao) + (dc * 0.6) * ao * (1.0 - ao); float so = sat(pow(nv + ao, 0.35 + 1.2 * r) - 1.0 + ao); vec2 ab = dfg(r, nv); vec3 rf = reflect(-V, n);
 #ifdef GLASS
   float fr = 0.06 + 0.94 * pow(1.0 - nv, 4.0); vec3 rl = street(rf, 0.04) * 1.6 + uKeyC.rgb * s * sat(nl) * sh * 0.8 + rims(n, V, 1.0, 0.4) * 0.35; float alpha = sat(uMat.z + fr * 0.5); c = base * (uKeyC.rgb * 0.35 + around(n)) * alpha + rl * mix(0.35, 1.0, fr); glow = base * uMat.y * tn.b; c += glow; cover = sat(alpha + dot(rl, vec3(0.3)) * 0.3);
@@ -131,7 +137,7 @@ precision highp float; uniform vec4 uR; out vec2 vU; void main(){ vec2 q = vec2(
 const FQ_BLUR = `#version 300 es
 precision highp float; in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec4 uD; // step, lower and upper end of what may be read
 vec3 t(float k){ return texture(uT, clamp(vU + uD.xy * k, vec2(0.0), uD.zw)).rgb; }
-void main(){ o = vec4(t(0.0) * 0.227 + (t(1.38) + t(-1.38)) * 0.316 + (t(3.23) + t(-3.23)) * 0.0703, 1.0); }`;
+void main(){ vec3 c = t(0.0) * 0.146; for (int i = 1; i < 6; i++) { float x = float(i) * 0.62; c += (t(x) + t(-x)) * 0.146 * exp(-x * x * 0.36); } o = vec4(c, 1.0); }`;
 const FQ_END = `#version 300 es
 precision highp float; in vec2 vU; out vec4 o; uniform sampler2D uT, uG; uniform vec4 uD, uR; // one pixel, glow, edge
 vec4 at(vec2 u){ vec2 e = uD.xy * 0.5; return texture(uT, clamp(u, uR.zw + e, uR.zw + uR.xy - e)); } // never past the part that was painted
@@ -146,7 +152,7 @@ export function gpu() {
   X = { c, gl, lost: false }; c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); X.lost = true; }); c.addEventListener('webglcontextrestored', () => { start(); X.lost = false; }); start(); return X;
 }
 function start() {
-  const gl = X.gl; X.meshes = new Map(); X.pics = new Map(); X.t = null; X.P = {}; X.age = 0;
+  const gl = X.gl; X.meshes = new Map(); X.pics = new Map(); X.t = null; X.hair = null; X.P = {}; X.age = 0;
   const make = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); gl.attachShader(p, q); p[t] = q; } gl.linkProgram(p); return p; }; const def = (s, d) => s.replace('#version 300 es\n', `#version 300 es\n${d.split(' ').filter(Boolean).map((q) => `#define ${q} 1\n`).join('')}`);
   for (const k of ['STD', 'SKIN', 'HAIR', 'EYE', 'GLASS', 'LASH']) X.P[k] = make(VS, def(FS, k)); X.P.shadow = make(def(VS, 'SHADOW'), FS_SHADOW); X.P.cut = make(def(VS, 'SHADOW'), def(FS_SHADOW, 'CUT')); X.P.blur = make(VQ, FQ_BLUR); X.P.end = make(VQ, FQ_END);
   X.ubB = gl.createBuffer(); X.ubF = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, X.ubB); gl.bufferData(gl.UNIFORM_BUFFER, (NBONE + 1) * 48, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.UNIFORM_BUFFER, X.ubF); gl.bufferData(gl.UNIFORM_BUFFER, 20 * 16, gl.DYNAMIC_DRAW); X.bones = new Float32Array((NBONE + 1) * 12); X.bones[NBONE * 12] = X.bones[NBONE * 12 + 5] = X.bones[NBONE * 12 + 10] = 1; X.frame = new Float32Array(80);
@@ -201,7 +207,7 @@ async function picture(url) { const r = await fetch(url); if (!r.ok) throw new E
 const NAMES = ['c', 'n', 'm', 'h-c', 'h-n', 'h-m'];
 export async function loadPics(id) { // the first set to arrive; without small copies the large ones serve. Each picture goes to the card as soon as there is a quiet moment, and is let go
   let S = sets.get(id); if (S && S.first) return S.first; S = { id, only: false, first: null }; sets.set(id, S);
-  S.first = (async () => { if (!gpu()) throw new Error('no gpu'); let sfx = '-s', c0; try { c0 = await picture(`${ROOT}${id}-c-s.webp${VER}`); } catch (e) { sfx = ''; S.only = true; c0 = await picture(`${ROOT}${id}-c.webp${VER}`); } const rest = await Promise.all(NAMES.slice(1).map((n) => picture(`${ROOT}${id}-${n}${sfx}.webp${VER}`))); const X0 = X.P, T = []; for (const b of [c0, ...rest]) { await new Promise((ok) => later(ok)); if (X.lost || X.P !== X0) throw new Error('card lost'); T.push(upload(b, T.length % 3 === 0)); if (b.close) b.close(); } X.pics.set(id, { small: T, full: null, busy: false, age: 0 }); return S; })(); S.first.catch(() => { if (sets.get(id) === S) sets.delete(id); }); return S.first;
+  S.first = (async () => { if (!gpu()) throw new Error('no gpu'); let sfx = '-s', c0; try { c0 = await picture(`${ROOT}${id}-c-s.webp${VER}`); } catch (e) { sfx = ''; S.only = true; c0 = await picture(`${ROOT}${id}-c.webp${VER}`); } const rest = await Promise.all(NAMES.slice(1).map((n) => picture(`${ROOT}${id}-${n}${sfx}.webp${VER}`).catch((e) => { if (!sfx) throw e; return picture(`${ROOT}${id}-${n}.webp${VER}`); }))); const X0 = X.P, T = []; for (const b of [c0, ...rest]) { await new Promise((ok) => later(ok)); if (X.lost || X.P !== X0) throw new Error('card lost'); T.push(upload(b, T.length % 3 === 0)); if (b.close) b.close(); } X.pics.set(id, { small: T, full: null, busy: false, age: 0 }); return S; })(); S.first.catch(() => { if (sets.get(id) === S) sets.delete(id); }); return S.first;
 }
 let hairP = null, hairB = null; export const loadHair = () => hairP || (hairP = picture(`${ROOT}hair.webp${VER}`).then((b) => (hairB = b)).catch((e) => { hairP = null; throw e; }));
 function upload(img, srgb) { const gl = X.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight; gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (X.anisoN > 1) gl.texParameterf(gl.TEXTURE_2D, X.aniso.TEXTURE_MAX_ANISOTROPY_EXT, isPhone() ? 2 : X.anisoN); return t; }
