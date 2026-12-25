@@ -72,7 +72,7 @@ export function* buildLand({ add, addStatic, land, X, lite, calls }) {
   const CH = 120, next = beside(); yield;
   for (const side of [-1, 1]) for (let c = 0; c < n; c += CH) {
     const P = [], G = [], I = []; const end = Math.min(n, c + CH), rows = 7; let k = 0, w0 = 0;
-    for (let i = c; i <= end; i += st) {
+    for (let i = c; i <= end; i = i < end ? Math.min(end, i + st) : end + 1) { // the last step may be a short one: with an odd number of them two metres of ground were missing at the line
       if (i > c && (i - c) % 24 === 0) yield;
       const s = i * main.ds; sample(main, i >= n ? 0 : s, o); const w = side < 0 ? o.wl : o.wr, g = side < 0 ? o.gl : o.gr, cx = Math.cos(o.h), sz = Math.sin(o.h), sd = (side < 0 ? main.SL : main.SR)[i % n], up = far(s, X.over) < X.half + 6, dim = calls.dark(s), slip = next(i, side), room = slip ? Math.max(0.02, slip.room - 0.5) : 1e9; // a slip road beside it: the lap's own ground stops under that road's wall
       const pt = (out, y, fl) => { out = Math.min(out, room); const x = side * (w + out); q.set(o.x + cx * x, o.y - Math.sin(o.cam) * x + y, o.z + sz * x); P.push(q.x, q.y, q.z); G.push(out, s, sd, fl * dim * side); };
