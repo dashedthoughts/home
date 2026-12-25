@@ -50,7 +50,7 @@ const credit = <>Map data © <a href="https://www.openstreetmap.org/copyright" t
 const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const clock = (t, d = 2) => { if (!t) return '-:--.--'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
 const prize = (k) => `${paintOf(k).name} paint${wrapOf(k) ? `, ${wrapOf(k).name} livery` : ''}`; // what a feat pays
-const cap = (n) => n.toLowerCase().replace(/(^| )(\d\S*|\w)/g, (c) => c.toUpperCase()); // 130R keeps its letter
+const cap = (n) => n.toLowerCase().replace(/(^| )(\d\S*|pa\b|\w)/g, (c) => c.toUpperCase()); // 130R keeps its letter, and Daikoku PA both of its own
 const HOLDS = ((n) => `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`)(Object.values(CARS).filter((c) => c.tc).map((c) => c.name)); // the cars with traction control of their own
 const delta = (d) => `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`;
 const coarse = () => typeof window !== 'undefined' && (navigator.maxTouchPoints > 0) && !!window.matchMedia?.('(pointer: coarse)').matches;
