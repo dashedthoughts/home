@@ -10,7 +10,7 @@ import { gather } from '../lib/ahead.js';
 // It is fetched while it stands, unseen, on the very picture the page already shows, and starts when enough of it is here to run without a stop (lib/ahead.js).
 // A line too slow for the big film gets the light one; too slow for that too: the picture stands until the whole film is here.
 // It runs for everybody without a press, also with less motion or a saved line: the owner decided. Its own small button stops it.
-const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?8'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
+const DIR = './media/drive/', TALL = '(max-aspect-ratio: 11/10)', TAKE = '?9'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 const mood = () => (document.documentElement.dataset.mood === 'outrun' ? 'outrun' : 'street');
 // the smaller film only where the chip itself reads it; the other one plays on everything
 let can = null;
