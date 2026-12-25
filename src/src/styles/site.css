@@ -209,7 +209,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: 0.
 }
 .hero__word { display: inline-flex; }
 /* --boot: how long the static hero has already been playing when React takes over (main.jsx) */
-.hero__ch { display: inline-block; animation: ch-in var(--t-scene) var(--ease-impact) both; animation-delay: calc(var(--d) - var(--boot, 0ms)); }
+.hero__ch { display: inline-block; animation: ch-in var(--t-scene) var(--ease-impact) backwards; /* and not both: a letter that has landed gives its layer back to the page */ animation-delay: calc(var(--d) - var(--boot, 0ms)); }
 .naming .hero__ch { animation-play-state: paused; } /* the name writes itself once its own letters are here (template.html), not first in somebody else's */
 .deep [data-static] { display: none; } /* a deep link is not the home page: never flash the hero */
 [data-bar] { display: none; } .deep-nav [data-bar] { display: block; } /* but its top bar is there at once */
@@ -515,9 +515,10 @@ html.is-fetching::after { content: ''; position: fixed; z-index: 90; top: 0; lef
 .system .ticker { margin: var(--sp-3) 0 var(--sp-5); }
 .motion-demo { display: grid; gap: var(--sp-4); }
 .motion-row { display: grid; grid-template-columns: minmax(140px, 13.75rem) 1fr; gap: var(--sp-4); align-items: center; }
-.motion-track { position: relative; height: 12px; background: var(--bg-panel); }
-.motion-track i { position: absolute; top: 0; left: 0; width: 12px; height: 12px; background: var(--signal); animation: slide 1s var(--ease-snap) infinite alternate; }
-@keyframes slide { to { left: calc(100% - 12px); } }
+.motion-track { position: relative; height: 12px; background: var(--bg-panel); overflow: hidden; }
+.motion-track i { position: absolute; inset: 0; animation: slide 1s var(--ease-snap) infinite alternate; } /* as wide as its track, so the whole way is one transform and the page is never laid out again for it */
+.motion-track i::before { content: ''; position: absolute; top: 0; left: 0; width: 12px; height: 12px; background: var(--signal); }
+@keyframes slide { to { transform: translateX(calc(100% - 12px)); } }
 
 
 /* =========================================================
