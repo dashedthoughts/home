@@ -67,7 +67,7 @@ function hud(ctx, S, R, opts, K) {
   if (R.ann) {
     const a = R.ann; const k = a.t; const sz = Math.min(W * (narrow ? 0.13 : 0.085), H * 0.11);
     const pop = k < 5 && !R.reduced ? 1.25 - k * 0.05 : 1; const alpha = k > a.life - 10 ? (a.life - k) / 10 : 1;
-    ctx.save(); ctx.translate(koAt ? koAt[0] : W / 2, H * (R.portrait ? 0.24 : koAt ? 0.4 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
+    ctx.save(); ctx.translate(koAt ? koAt[0] : W / 2, H * (R.portrait ? 0.24 : koAt ? 0.4 : R.touch && H < 560 ? 0.355 : 0.24)); ctx.scale(pop, pop); ctx.globalAlpha = Math.max(0, alpha);
     call(ctx, a.s, sz, k, R.reduced, ctx.globalAlpha);
     ctx.restore();
   }
