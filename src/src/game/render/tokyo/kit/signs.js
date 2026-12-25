@@ -95,8 +95,8 @@ export function signAtlas({ quality = 'high', lazy = false } = {}) {
   cell('vacant', SIZE.plate, (w, h) => { g.fillStyle = '#f6f2e6'; g.fillRect(-4, -4, w + 8, h + 8); letter(g, 'テナント募集中', 'テナントぼしゅうちゅう', 16, 11, w - 32, h - 22, { style: 'goth', color: '#c3121c' }); lampShade(g, w, h, 1, false, 3, r); }); brk();
   for (const s of FASCIA) cell(`f_${s[0]}`, SIZE.fascia, (w, h) => { const [a, b] = DRAW.fascia; g.scale(w / a, h / b); drawFascia(g, s, a, b, r); });
   if (py + row > W) console.warn('sign atlas overflow', py + row);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.minFilter = THREE.LinearMipmapLinearFilter; kitUniforms.tSign.value = tex;
-  const step = (ms = 1e9) => { const t = performance.now(); if (!todo.length) return true; while (todo.length && performance.now() - t < ms) todo.shift()(); if (!todo.length) tex.needsUpdate = true; return !todo.length; };
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.minFilter = THREE.LinearMipmapLinearFilter; kitUniforms.tSign.value = tex; tex.userData.wet = true; // while it is being painted nobody hands it to the card
+  const step = (ms = 1e9) => { const t = performance.now(); if (!todo.length) return true; while (todo.length && performance.now() - t < ms) todo.shift()(); if (!todo.length) { tex.userData.wet = false; tex.needsUpdate = true; } return !todo.length; };
   if (!lazy) step();
   atlas = { tex, uv, list, sheet: c, used: (py + row) / W, step, dispose() { tex.dispose(); kitUniforms.tSign.value = null; atlas = null; } };
   return atlas;
@@ -111,7 +111,7 @@ export function findSign(want, { shape, rnd = Math.random, up } = {}) {
  *  one whose last copy is furthest off, over both sides of the road. at(x, z) before a house, off() after it, clear() for a new city */
 export const spread = {
   on: false, x: 0, z: 0, all: new Map(), clear() { this.all.clear(); this.on = false; }, at(x, z) { this.on = true; this.x = x; this.z = z; }, off() { this.on = false; },
-  gap(key) { const L = this.all.get(key); let d = 150; if (L) for (const p of L) d = Math.min(d, Math.hypot(p[0] - this.x, p[1] - this.z)); return d; },
+  gap(key) { const L = this.all.get(key); let d = 150; if (L) for (let i = 0; i < L.length; i++) { const u = L[i][0] - this.x, v = L[i][1] - this.z, e = Math.sqrt(u * u + v * v); if (e < d) d = e; } return d; },
   put(key) { if (!this.all.has(key)) this.all.set(key, []); this.all.get(key).push([this.x, this.z]); return key; },
   /** of these, the one not seen for longest; null when even that is nearer than `least` */
   pick(keys, start = 0, least = 0) { let best = null, far = -1; for (let i = 0; i < keys.length; i++) { const k = keys[(i + start) % keys.length], d = this.gap(k); if (d > far) { far = d; best = k; } } return far < least ? null : this.put(best); },

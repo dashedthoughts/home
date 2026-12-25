@@ -1,6 +1,6 @@
 // Static geometry, merged by neighbourhood: each bucket is one draw call per material, culled as a whole.
 import * as THREE from 'three';
-import { Grow, corners } from './grow.js';
+import { Grow, ball, corners } from './grow.js';
 
 export const CELL = 380;
 /** a builder that may or may not come in steps, as steps */
@@ -15,7 +15,7 @@ class Buf {
   geometry() {
     const g = new THREE.BufferGeometry();
     for (const k in this.spec) g.setAttribute(k, new THREE.BufferAttribute(this.a[k].done(), this.spec[k]));
-    g.setIndex(new THREE.BufferAttribute(corners(this.idx, this.n), 1)); g.computeBoundingSphere();
+    g.setIndex(new THREE.BufferAttribute(corners(this.idx, this.n), 1)); ball(g);
     return g;
   }
 }
