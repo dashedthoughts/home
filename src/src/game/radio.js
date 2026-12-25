@@ -47,7 +47,7 @@ export const POLICE_WORDS = {
   escaped: ['You lost them', '{n} bounty is yours'], bored: ['They gave up on you', '{n} bounty is yours'],
   safeIn: ['Hidden', '{n} bounty banked. Car mended'], safeRest: ['Car mended', 'Good as new'], safeShutSeen: ['The shutter stays shut', 'They saw you turn in'], safeShutUsed: ['Shut for now', 'Try the next one'],
   safeWay: ['{n} m on the left', '{n} m', '{n} m on the right'], safeWait: 'Opens in {t}', safeShake: 'Shake them first', banked: 'Banked',
-  sign: ['Gap on the left', 'Gap in the middle', 'Gap on the right'], behind: '{n} m',
+  sign: ['Gap on the left', 'Gap in the middle', 'Gap on the right'], behind: '{n} m', chaser: 'Police {n} m',
   flag: 'They were still behind you at the line. {n} of that bounty came with you.', slipped: 'You parked where they could not see you. {n} of that bounty is from the last chase.', kept: 'You stopped with the police still on you. They kept {n} bounty.',
 };
 const hsl = (hex) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255, a = Math.max(r, g, b), i = Math.min(r, g, b), d = a - i, h = !d ? 0 : a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, d ? d / (1 - Math.abs(a + i - 1)) : 0, (a + i) / 2]; };

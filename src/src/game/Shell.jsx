@@ -89,7 +89,7 @@ function CircuitMap({ id, children, className = '' }) {
 
 // free drive has no laps: the corner says where you are, or how the race or the drift you are in is going
 function drive(t, put, cls, metric) {
-  const R = t.duel && t.duel.phase !== 'offer' ? t.duel : null, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? clock(R.t || 0.001, 1) : Z ? Z.pts.toLocaleString('en-GB') : '';
+  const R = t.duel && t.duel.phase !== 'offer' ? t.duel : null, Z = t.zone, N = t.run, D = DISTRICTS[t.district], big = N ? `${Math.round(N.V * 3.6 * (metric ? 1 : 0.6214))} ${metric ? 'km/h' : 'mph'}` : R ? clock(R.t || 0.001, 1) : Z ? `${Z.pts.toLocaleString('en-GB')} points` : '';
   put('lap', R ? R.route.name : Z ? cap(Z.name) : N ? `${cap(N.name)}, average` : t.next ? `To ${cap(t.next.name)}` : t.onto ? cap(t.onto) : D ? district(D.name) : ''); put('time', big); cls('time', 'hide', !big);
   put('gap', R ? '' : Z && Z.best > 1 ? fill(ROAM.old, { n: Z.best.toLocaleString('en-GB') }) : N && N.best > 1 ? fill(ROAM.old, { n: Math.round(N.best * 3.6 * (metric ? 1 : 0.6214)) }) : '');
   const P = t.prompt, K = t.police?.house, A = ROAM.safe, ask = t.over || t.done || t.duel ? '' : K ? (K.phase === 'held' && K.t > 0.8 ? (coarse() ? A.tap : A.go) : '') : P?.kind === 'safe' ? fill(P.slow ? A.slow : P.state !== 'open' ? A[P.state] : P.heat ? A.hide : A.rest, { name: cap(P.text) }) : P ? (P.slow ? fill(ROAM.slow, { name: cap(P.text) }) : fill(ROAM.stop[P.kind], { name: P.text })) : '';
