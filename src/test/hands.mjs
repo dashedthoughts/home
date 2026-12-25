@@ -1,22 +1,25 @@
 // Scripted hands for the lap checks in cars.test.mjs. The driver is the one in sim.test.mjs: change both together.
 import { createSim, STEP } from '../src/game/sim.js';
+import { WEATHER } from '../src/game/config.js';
 import { gripAt, wheelFor } from '../src/game/physics.js';
 import { across } from '../src/game/hits.js';
 import * as T from '../src/game/track/circuit.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // digital = keys only; delay = reaction; pace = share of the car's best
+/** the same car on a wet road: less grip, longer braking, the same engine */
+const DAMP = new Map(), damp = (car) => { let c = DAMP.get(car); if (!c) DAMP.set(car, c = { ...car, grip: car.grip * WEATHER.rain.grip, aero: (car.aero || 0) * WEATHER.rain.grip, brake: car.brake * WEATHER.rain.brake }); return c; };
 export function driver({ digital = false, delay = 0, pace = 1, cut = false, manual=false, drift=false } = {}) {
   const q = []; let st = 0, br=false, tick=0, jam=0, round=0, side=0;
   return (inp, S, sim) => {
-    const B = S.B, V = Math.max(1,B.V), prof = sim.profile(S.car), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
+    const B = S.B, V = Math.max(1,B.V), road = S.wet ? damp(S.car) : S.car /* on a wet road he keeps the same share of what the wet road allows */, prof = sim.profile(road), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
     if (S.pi) {
       const p = T.paths[S.pi]; tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) { tx = b.x > 0 ? -1.6 : 1.6; break; }
-      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(S.car.grip*1.5 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 20 * g)); } const out = T.branches[S.pi - 1]; if (out && out.s1 === out.s1) for (let g = 0; g < 50; g += 10) vm = Math.min(vm, Math.sqrt(at(out.s1 + g) ** 2 + 16 * Math.max(0, p.L - S.bs + g))); /* and to the speed of the bend it comes out in */ aim = vm * Math.min(pace, 0.95); k = T.curvature(p, S.bs + V * (0.12+delay));
+      let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(road.grip*1.5 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 20 * g)); } const out = T.branches[S.pi - 1]; if (out && out.s1 === out.s1) for (let g = 0; g < 50; g += 10) vm = Math.min(vm, Math.sqrt(at(out.s1 + g) ** 2 + 16 * Math.max(0, p.L - S.bs + g))); /* and to the speed of the bend it comes out in */ aim = vm * Math.min(pace, 0.95); k = T.curvature(p, S.bs + V * (0.12+delay));
     } else {
       tx = T.lineAt(S.d + V * (digital ? 0.36 : 0.3)); const s = T.wrap(S.d), turning = cut && T.branches.find((b) => (cut === true || b.id === cut) && b.s0 - s > 0 && b.s0 - s < 90); if (turning) tx = turning.o0;
       if (!turning && !S.fork?.in) { let best = tx, bc = 1e9; for (const c of [tx, -5.6, -3.6, -1.8, 0, 1.8, 3.6, 5.6]) { let v = Math.abs(c - tx) * 0.5 + Math.abs(c - S.x) * 0.15; for (const o of [...S.cars, ...S.rivals, ...S.cops]) { const g = o.d - S.d, look = 10 + Math.max(0, V - o.V) * 2.6; if (g > -5 && g < look && Math.abs(o.x - c) < (across(o) + S.car.w) / 2 + 0.5) v += 24 - (20 * g) / look; } if (v < bc) { bc = v; best = c; } } tx = best; }
-      aim = Math.min(at(S.d + V * (0.05+delay)),at(S.d+V*(.2+delay))) * pace * (S.car.lock > 1 && !digital ? 0.94 : 1); if (turning) { aim *= 0.95; const p = T.paths[T.branches.indexOf(turning) + 1]; for (let g = 0; g < 60; g += 6) aim = Math.min(aim, Math.sqrt(S.car.grip * 1.3 / Math.max(Math.abs(T.curvature(p, g)), 1e-4) + 16 * (g + turning.s0 - s)) * Math.min(pace, 0.95)); } /* down to the speed of the side street before it begins */ /* a car set up to slide wants a little in hand */; k = T.curvature(T.main, S.d + V * ((S.car.bike?.34:0.12)+delay));
+      aim = Math.min(at(S.d + V * (0.05+delay)),at(S.d+V*(.2+delay))) * pace * (S.car.lock > 1 && !digital ? 0.94 : 1); if (turning) { aim *= 0.95; const p = T.paths[T.branches.indexOf(turning) + 1]; for (let g = 0; g < 60; g += 6) aim = Math.min(aim, Math.sqrt(road.grip * 1.3 / Math.max(Math.abs(T.curvature(p, g)), 1e-4) + 16 * (g + turning.s0 - s)) * Math.min(pace, 0.95)); } /* down to the speed of the side street before it begins */ /* a car set up to slide wants a little in hand */; k = T.curvature(T.main, S.d + V * ((S.car.bike?.34:0.12)+delay));
     }
     if (round > 0) { round -= STEP; tx = side; }
     const phi = clamp((tx - S.x) * (round > 0 ? 0.25 : digital ? 0.03 : 0.05), round > 0 ? -0.5 : -0.3, round > 0 ? 0.5 : 0.3), lead=(S.car.bike?.3:digital?.2:.06)+delay*.8, kn=T.curvature(T.paths[S.pi],S.pi?S.bs:S.d), dphi=B.lat/Math.max(8,V)-kn*V, soon=B.phi+dphi*lead, be=B.beta+(B.r-B.lat/Math.max(8,V))*delay*.6, slip=S.car.bike?0:Math.sign(be)*Math.max(0,Math.abs(be)-.1);
