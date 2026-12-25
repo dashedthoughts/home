@@ -8,9 +8,9 @@ export const LOOKS = {
     face: { iris: '#8a4f24', iris2: '#e8a848', gem: '#ffd98a', blush: '#e2605a', brow: '#2a2030', brow_w: 0.036, eh: 0.275, ew: 0.41, tilt: 0.05, lash: 0.056, fringe: 0.21, wing: 1, lip: '#c9696a', plaster: 1 },
   },
   ganji: {
-    shine: '#a7a0b8',
+    shine: '#b8b0cc', tip: '#5c4a58',
     mats: [m('#c98e68', '#7d4238', '#2c1016'), m('#c98e68', '#7d4238', '#2c1016', { face: 1 }), m('#3c3138', '#1d161f', '#0c080d', { gloss: 0.06 }), m('#8b7350', '#483a3c', '#17101a'), m('#a8502f', '#5a2529', '#1c0c12'), m('#d9d2c6', '#7f788c', '#241d2c'), m('#3f4152', '#20202f', '#0c0a13'), m('#e2602a', '#8c2f28', '#2a0d12'), m('#4a332c', '#241822', '#0e080c'), m('#1f1b22', '#100d14', '#07050a'), m('#aeb9c8', '#4d5670', '#10111c', { metal: 1 }), m('#3a3f50', '#1b1d2b', '#0a0a12', { metal: 1 }), m('#ff8a3c', '#ff7a2c', '#5a1f10', { rim: 0 }), m('#5a4438', '#2e2229', '#100a10'), m('#d0a25a', '#7b5434', '#22130f', { rim: 0 }), m('#8f8894', '#4d475a', '#17131c')],
-    face: { iris: '#5a3a24', iris2: '#a8743a', brow: '#2c2228', brow_w: 0.078, by: -0.065, eh: 0.15, ew: 0.36, tilt: 0.018, lash: 0.044, is: 0.7, noseline: 1, mw: 0.15, marks: 'ganji' },
+    face: { iris: '#6a4424', iris2: '#c08a44', gem: '#f0c880', brow: '#2c2228', brow_w: 0.088, by: -0.065, eh: 0.15, ew: 0.36, tilt: 0.018, lash: 0.044, is: 0.7, noseline: 1, mw: 0.15, marks: 'ganji' },
   },
   suzu: {
     shine: '#b4cdf2', tip: '#3f86a8',

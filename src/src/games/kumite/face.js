@@ -13,7 +13,7 @@ const blob = (g, P, col) => { g.fillStyle = col; g.beginPath(); const n = P.leng
 const MARKS = {
   suzu: (g) => { g.fillStyle = '#5a2a38'; g.beginPath(); g.arc(-0.4, -0.262, 0.015, 0, 7); g.fill(); },
   sayo: (g) => { for (const m of [-1, 1]) brush(g, [[0.5 * m, 0.0], [0.6 * m, 0.055], [0.7 * m, 0.13]], [0.05, 0.036, 0.003], '#b8344c'); },
-  ganji: (g, line) => { for (const m of [-1, 1]) { brush(g, [[0.6 * m, 0.02], [0.68 * m, 0.06]], [0.01, 0.002], line); brush(g, [[0.6 * m, -0.05], [0.69 * m, -0.05]], [0.01, 0.002], line); } brush(g, [[-0.2, 0.36], [0, 0.375], [0.22, 0.355]], [0.002, 0.011, 0.002], line);
+  ganji: (g, line) => { for (const m of [-1, 1]) { g.save(); g.globalAlpha *= 0.32; g.fillStyle = '#7d4238'; g.beginPath(); g.moveTo(0.66 * m, -0.2); g.quadraticCurveTo(0.5 * m, -0.27, 0.36 * m, -0.4); g.quadraticCurveTo(0.54 * m, -0.41, 0.68 * m, -0.34); g.closePath(); g.fill(); g.restore(); } for (const m of [-1, 1]) { brush(g, [[0.6 * m, 0.02], [0.68 * m, 0.06]], [0.01, 0.002], line); brush(g, [[0.6 * m, -0.05], [0.69 * m, -0.05]], [0.01, 0.002], line); } brush(g, [[-0.2, 0.36], [0, 0.375], [0.22, 0.355]], [0.002, 0.011, 0.002], line);
     for (const m of [-1, 1]) { g.save(); g.fillStyle = 'rgba(226,130,50,0.17)'; g.beginPath(); g.ellipse(0.335 * m, -0.075, 0.25, 0.2, 0, 0, 7); g.fill(); g.clip(); g.fillStyle = 'rgba(255,236,205,0.4)'; g.beginPath(); g.moveTo(0.335 * m - 0.2, 0.2); g.lineTo(0.335 * m - 0.13, 0.2); g.lineTo(0.335 * m - 0.25, -0.2); g.lineTo(0.335 * m - 0.32, -0.2); g.fill(); g.restore(); } brush(g, [[-0.6, -0.12], [-0.56, -0.26], [-0.5, -0.37]], [0.003, 0.014, 0.003], '#8a4a40'); },
 };
 // F: the expression · S: the fighter's own face (looks.js) · look: where the eyes go, -1..1 across the drawing · sk: [skin, shade]
