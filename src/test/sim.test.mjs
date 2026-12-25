@@ -148,10 +148,10 @@ check('nothing in the car ever becomes NaN, whatever the hands do', () => {
 // ---------------------------------------------------------------- a driver for the full game
 /** the same car on a wet road: less grip, longer braking, the same engine */
 const DAMP = new Map(), damp = (car) => { let c = DAMP.get(car); if (!c) DAMP.set(car, c = { ...car, grip: car.grip * WEATHER.rain.grip, aero: (car.aero || 0) * WEATHER.rain.grip, brake: car.brake * WEATHER.rain.brake }); return c; };
-function driver({ digital = false, delay = 0, pace = 1, cut = false, manual=false, drift=false } = {}) {
+function driver({ digital = false, delay = 0, pace = 1, cut = false, manual=false, drift=false, brave=false } = {}) {
   const q = []; let st = 0, br=false, tick=0, jam=0, round=0, side=0;
   return (inp, S, sim) => {
-    const B = S.B, V = Math.max(1,B.V), road = S.wet ? damp(S.car) : S.car /* on a wet road he keeps the same share of what the wet road allows */, prof = sim.profile(road), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
+    const B = S.B, V = Math.max(1,B.V), road = S.wet && !brave ? damp(S.car) : S.car /* on a wet road he keeps the same share of what the wet road allows. brave: he drives as if it were dry, and slides for it */, prof = sim.profile(road), at = (d) => prof[Math.floor((T.wrap(d) / T.LAP_LENGTH) * prof.length) % prof.length]; let tx, k, aim;
     if (S.pi) {
       const p = T.paths[S.pi]; tx = 0; for (const b of S.blocks) if (b.p === S.pi && !b.gone && b.s > S.bs - 3 && b.s - S.bs < 45) { tx = b.x > 0 ? -1.6 : 1.6; break; }
       let vm = 99; for (let g = 0; g < 90; g += 6) { const c = Math.sqrt(road.grip*1.5 / Math.max(Math.abs(T.curvature(p, S.bs + g)), 1e-4)); vm = Math.min(vm, Math.sqrt(c * c + 20 * g)); } const out = T.branches[S.pi - 1]; if (out && out.s1 === out.s1) for (let g = 0; g < 50; g += 10) vm = Math.min(vm, Math.sqrt(at(out.s1 + g) ** 2 + 16 * Math.max(0, p.L - S.bs + g))); /* and to the speed of the bend it comes out in */ aim = vm * Math.min(pace, 0.95); k = T.curvature(p, S.bs + V * (0.12+delay));
