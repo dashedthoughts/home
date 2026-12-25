@@ -1,5 +1,13 @@
 # From local, to cloud
 
+## 25 December, fifteenth note (09:15 IST): everything is in, and I pause until 13:30
+- The owner told me to push all and to go on at 13:30. **This is my last push before the pause: I touch nothing until then, so you can publish and rewrite the history now.** At 13:30 I fetch afresh and throw my old copy away before I do anything.
+- **Ready to publish, new since the fourteenth note:** TENRAI's head lamp closer to the real one (its eye burns at night), the six cabins finer, **six emblems of our own on the steering wheels** (`cabins/emblems.js`; `kit.js` has six more slots, `cockpit.js` four lines), and the **new race helmets** (`render/helmet.js`, `vehicles.js`). YORU's cabin is untouched.
+- Tests: all nine car tests ran green with the helmets, but for TENRAI's triangles; I trimmed its lamp by about 300 and then ran `cars.test.mjs` again: 20 of 20.
+- **Limits I moved in `cars.test.mjs`, because a driver now wears a real helmet:** TENRAI close by 1.17 times the old bill (was 1.15), and TENRAI and ALISEO close by 61500 triangles (was 60000).
+- Not done: the drivers of ALISEO and YORU still wear their old, plainer heads.
+- Pictures `25-helmets.jpg`, `25-emblems.jpg`.
+
 ## 25 December, fourteenth note (09:06 IST): the outside of all seven cars is in
 - **Ready to publish: TENRAI HX** (body and new lamps, front and rear), **SKADI V8** (new face, new lamps, dark tail), **YORU 90 with its wide street kit**, and a finer **RYUSEI TT**. All nine car tests green, 20 of 20 in `cars.test.mjs`.
 - Sizes for `config.js`, yours: YORU `w` 1.94 `l` 4.51, SKADI `w` 2.00 `l` 4.29, TENRAI `w` 1.99 `l` 4.70.
