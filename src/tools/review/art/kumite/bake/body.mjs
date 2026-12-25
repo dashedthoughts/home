@@ -55,13 +55,14 @@ export const only = (n) => () => [[b[n], 1]];
 // ---------------------------------------------------------------- the head, in units of its radius around the head joint
 export function head(sk, o = {}) {
   const r = sk.B.head, H = sk.J.H, N = sk.J.N; const q = (x, y, z) => [H[0] + x * r, H[1] + y * r, H[2] + z * r], e = (x, y, z, a, b2, c, d, s) => egg(q(x, y, z), [a * r, b2 * r, c * r], d, s), n = (a, b2, ra, rb) => cone(q(...a), q(...b2), ra * r, rb * r);
-  const { jaw = 1, chin = 1, nose = 1, cheek = 1, brow = 1, lip = 1, neck = 1 } = o; const cy = -0.86 * chin;
-  const skull = uni([e(0, 0.28, -0.14, 0.79, 0.82, 0.95), e(0, 0.02, 0.14, 0.7, 0.74, 0.68), e(0, -0.42, 0.3, 0.52 * jaw, 0.46, 0.5),
-    ...S2.flatMap((s) => [n([s * 0.6 * jaw, -0.36, 0.0], [s * 0.42 * jaw, -0.66 * chin, 0.3], 0.17, 0.17), n([s * 0.42 * jaw, -0.66 * chin, 0.3], [s * 0.1 * jaw, cy, 0.62], 0.17, 0.13), e(s * 0.44, -0.17, 0.52, 0.25 * cheek, 0.17, 0.23)]), n([-0.08 * jaw, cy, 0.63], [0.08 * jaw, cy, 0.63], 0.14, 0.14), n([0, -0.4, 0.6], [0, -0.66, 0.62], 0.2, 0.16)], 0.2 * r);
-  const parts = uni([[skull, 0], [e(0, 0.2, 0.68, 0.5 * brow, 0.075 * brow, 0.13), 0.12 * r], [uni([n([0, 0.1, 0.79], [0, -0.22, 0.98 + 0.03 * nose], 0.045 * nose, 0.066 * nose), n([0, -0.22, 0.98 + 0.03 * nose], [0, -0.3, 0.9], 0.066 * nose, 0.06), ...S2.map((s) => e(s * 0.085 * nose, -0.285, 0.87, 0.06 * nose, 0.05, 0.08))], 0.05 * r), 0.11 * r], [e(0, -0.525, 0.785, 0.17, 0.035 * lip, 0.07), 0.05 * r], [e(0, -0.605, 0.775, 0.14, 0.045 * lip, 0.07), 0.05 * r]], 0.1 * r);
-  const eyes = uni(S2.map((s) => e(s * 0.34, 0.015, 0.9, 0.2, 0.105, 0.17)), 0); const mouth = n([-0.13, -0.562, 0.87], [0.13, -0.562, 0.87], 0.012, 0.012);
+  // a clean oval: the widest place is at the eyes, the cheeks fall straight to a small chin; the front is nearly flat, so that the drawn face keeps its shape when the head turns
+  const { jaw = 1, chin = 1, nose = 1, cheek = 1, brow = 1, lip = 1, neck = 1 } = o; const cy = -0.8 * chin;
+  const skull = uni([e(0, 0.28, -0.14, 0.79, 0.82, 0.95), e(0, 0.0, 0.12, 0.7, 0.72, 0.7), e(0, -0.29, 0.26, 0.48 * jaw, 0.4, 0.53),
+    ...S2.flatMap((s) => [n([s * 0.49 * jaw, -0.24, 0.02], [s * 0.24 * jaw, cy * 0.76, 0.42], 0.14, 0.11), n([s * 0.24 * jaw, cy * 0.76, 0.42], [s * 0.025 * jaw, cy + 0.02, 0.615], 0.11, 0.07), e(s * 0.4, -0.14, 0.5, 0.25 * cheek, 0.2, 0.26)]), n([0, -0.35, 0.6], [0, cy + 0.03, 0.62], 0.16, 0.075)], 0.19 * r);
+  const parts = uni([[skull, 0], [e(0, 0.19, 0.64, 0.46 * brow, 0.07 * brow, 0.13), 0.14 * r], [uni([n([0, -0.02, 0.765], [0, -0.2, 0.855 + 0.045 * nose], 0.02 * nose, 0.034 * nose), n([0, -0.2, 0.86 + 0.045 * nose], [0, -0.255, 0.82], 0.036 * nose, 0.03)], 0.04 * r), 0.07 * r], [e(0, -0.475, 0.745, 0.13, 0.03 * lip, 0.055), 0.06 * r], [e(0, -0.55, 0.735, 0.1, 0.035 * lip, 0.055), 0.06 * r]], 0.1 * r);
+  const eyes = uni(S2.map((s) => e(s * 0.35, -0.06, 0.93, 0.2, 0.12, 0.17)), 0); const mouth = n([-0.09, -0.512, 0.86], [0.09, -0.512, 0.86], 0.008, 0.008);
   const ears = uni(S2.map((s) => cut(e(s * 0.8, -0.06, -0.06, 0.07, 0.25, 0.155, [s * 0.18, 1, -0.22], [1, 0, 0.45 * s]), e(s * 0.88, -0.03, -0.02, 0.06, 0.15, 0.085, [s * 0.18, 1, -0.22], [1, 0, 0.45 * s]), 0.05 * r)));
-  const nk = neck; const neckF = uni([cone(q(0, -0.42, -0.2), add(N, [0, -3, -1.6]), 4.5 * nk, 5 * nk), ...S2.map((s) => cone(q(s * 0.52, -0.3, -0.2), add(N, [s * 1.6, -4, 3.4]), 1.7 * nk, 1.5 * nk))], 2.4);
+  const nk = neck; const neckF = uni([cone(q(0, -0.42, -0.24), add(N, [0, -3, -1.6]), 4.3 * nk, 5 * nk), ...S2.map((s) => cone(q(s * 0.44, -0.3, -0.24), add(N, [s * 1.4, -4, 3.2]), 1.4 * nk, 1.3 * nk))], 2.4);
   const f = uni([[cut(cut(parts, eyes, 0.13 * r), mouth, 0.05 * r), 0], [ears, 0.07 * r], [neckF, 0.22 * r]], 0); return { f, skull, q, r, H, neck: neckF };
 }
 // a lock of hair or a strap: a flat blade swept along points [x,y,z], width and thickness per point, lying against `centre`
