@@ -71,7 +71,7 @@ export const MiniMap = forwardRef(function MiniMap({ map, touch }, ref) {
 });
 
 // ---------------------------------------------------------------- the map of everything
-const shapeOf = () => { const w = window.innerWidth, h = window.innerHeight; return w < h * 0.9 ? 'tall' : h < 560 && w > h * 1.4 ? 'row' : 'wide'; };
+const shapeOf = () => { const w = window.innerWidth, h = window.innerHeight; return h < 560 && w > h * 1.4 ? 'row' : 'wide'; }; // (upright too: one above the other they came out as thin as a thumb)
 /** just before a mark, for a car facing that way */
 const before = (map, m, flip) => { const L = art(map).L, s = flip ? m.s[1] + 90 : m.s[0] - 90; return ((s % L) + L) % L; };
 /** you = { map, pi, s, x, link: { road, u } | null } where the car is, or null · pick = { map, s, flip } chosen start · onGo(pick) · onRace(id, map) starts a race at once.

@@ -11,6 +11,7 @@
 import { ss, mix, tag } from './marques/tools.js';
 import { yoru, dish } from './marques/yoru.js';
 import { vespera } from './marques/vespera.js';
+import { starWheel } from './marques/vespera-side.js';
 import { tenrai, twin } from './marques/tenrai.js';
 import { ryusei } from './marques/ryusei.js';
 import { skadi, fork } from './marques/skadi.js';
@@ -27,15 +28,7 @@ export const COCKPITS = Object.fromEntries(Object.entries(MARQUES).filter(([, s]
 // ---------------------------------------------------------------- wheels: x = across, the outside face at +h
 const TAU = Math.PI * 2;
 export const WHEELS = {
-  // a five pointed star: broad flat spokes in one face with the rim, five clear windows between them, one nut in the middle. The wide back wheel wears it deeper
-  five({ m, rr, h, q, lin, lathe, RIM, TRIM, RUBBER, METAL }) {
-    const R = rr * 0.87, D = h > 0.14 ? 0.05 : 0.026, n = q > 0.5 ? 7 : 3; lathe([[h - 0.001, rr], [h - 0.003, rr - 0.01], [h - 0.012, R + 0.012], [h - D, R - 0.004], [h - D - 0.03, R - 0.008]], RIM);
-    for (let k = 0; k < 5; k++) {
-      const a0 = (k / 5) * TAU, f = (t, v) => { const r = 0.02 + (R - 0.018) * t, u = (v - 0.5) * 2 * mix(0.044, 0.035, Math.min(1, Math.max(0, t) * 2.2)) * (1 + 0.75 * ss(0.7, 1, t)), x = h - D + 0.006 - 0.004 * (1 - Math.max(0, t)); return [x, Math.cos(a0) * r - Math.sin(a0) * u, Math.sin(a0) * r + Math.cos(a0) * u]; };
-      m.surf(f, lin(0, 1, n), [0, 1], RIM); if (q > 0.5) for (const v of [0, 1]) m.surf((t, e) => { const p = f(t, v); return [p[0] - 0.045 * e, p[1], p[2]]; }, lin(0, 1, n), [0, 1], TRIM);
-    }
-    m.cyl(h - D - 0.052, 0, 0, R, R, 0.006, RUBBER, 'x', q > 0.5 ? 20 : 10); m.cyl(h - D + 0.004, 0, 0, 0.044, 0.05, 0.02, RIM, 'x', 14); // dark behind the windows: this is what makes it a star m.cyl(h - D + 0.02, 0, 0, 0.022, 0.028, 0.03, METAL, 'x', 6);
-  },
+  five: starWheel, // VESPERA 12, beside its side
   // six thick spokes sunk deep behind a polished lip
   star({ m, rr, h, q, lin, lathe, RIM, TRIM, METAL }) {
     const R = rr * 0.84, D = 0.085; lathe([[h - 0.002, rr], [h - 0.006, rr - 0.014], [h - 0.05, R + 0.008], [h - D + 0.03, R], [h - D + 0.004, R - 0.004]], METAL);
