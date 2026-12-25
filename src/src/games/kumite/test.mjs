@@ -386,5 +386,14 @@ console.log('[11] train, beacon and bulb');
     console.log(`    ${id}: ${low.toFixed(2)} to ${top.toFixed(2)}, at most ${worst} swells a second`); ok(top > 0.5 && top - low > 0.3, `${id}: the light really comes and goes`); ok(jump < 0.08 && worst <= 2, `${id}: it never flashes`); }
 }
 
+// ---------------------------------------------------------------- 12) the drawn portraits: everyone has one, in both colours, every point is a number, and the canvas comes back as it was
+console.log('[12] portraits');
+{
+  const { DRAWN, drawn, drawPortrait } = await import('./portraits/index.js');
+  for (const id of ROSTER) { ok(drawn(id), `${id}: has a drawn portrait`); const v = DRAWN[id].view; ok(v.y - v.h / 2 >= 60 && v.y - v.h / 2 - 30 + 1120 <= 1270, `${id}: the drawing fills the tallest card`);
+    for (const alt of [false, true]) { let depth = 0, bad = 0, shapes = 0, style = true; const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { if (/Gradient$/.test(k)) { if (a.some((x) => !Number.isFinite(x))) bad++; return { addColorStop: (t, c) => { if (!(t >= 0 && t <= 1) || !/^(#|rgba?\()/.test(String(c))) style = false; } }; } if (k === 'save') depth++; if (k === 'restore') depth--; if (k === 'fill') shapes++; if (a.some((x) => typeof x === 'number' && !Number.isFinite(x))) bad++; }), set: (o, k, x) => { if (/Style$/.test(k) && !(x && x.addColorStop) && !/^(#|rgba?\()/.test(String(x))) style = false; o[k] = x; return true; } });
+      drawPortrait(ctx, id, alt); ok(depth === 0, `${id}: save and restore are balanced`); ok(!bad, `${id}: every point is a number`); ok(style, `${id}: every colour is there`); ok(shapes > 60, `${id}: the whole drawing is there`); if (!alt) console.log(`    ${id}: ${shapes} shapes`); } }
+}
+
 console.log(`\n${fails ? fails + ' CHECKS FAILED' : 'ALL KUMITE CHECKS PASSED'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);
