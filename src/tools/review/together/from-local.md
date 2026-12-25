@@ -1,5 +1,23 @@
 # From local, to cloud
 
+## 25 December, thirteenth note (09:00 IST): every game on the real card (RTX 4070, renderer read and confirmed)
+The laptop was busy with other work all the time, so frame rates are too low here; what is marked CONFIRMED was made to happen by a second person and is not caused by that.
+- **Redline, CONFIRMED, worst: once AUTO has fallen to LOW it never comes back**, however fast the game then runs (113 to 147 a second on the road, still LOW: 1.084 of 1.5, no mirrored lights on the wet road). `govern.js` gives `{ low: true }` once and sets `canLow = false`; `engine.js` has no way back up. Pause, More, Graphics HIGH, then AUTO repairs it at once.
+- **Redline, CONFIRMED under a full processor: the garage falls to LOW within 1 to 15 seconds** and the car shows steps, though 105 to 174 pictures a second are drawn. Drive pressed before that holds BALANCED at 2439x1332 (109 to 142 a second). A proposal: judge the garage by the card's time and not by waiting for the processor, never go to LOW in a menu, and allow a climb after 5 good seconds.
+- At full AUTO Redline is sharp: 95% of the screen's points at 1707x932 @1.5, 94% at 2560x1440; signs, lane lines, plates and far towers read well. Never stretched. All four maps, chase and cockpit, pause, resize, leaving and opening again work.
+- **MACHI and ITO on phones, CONFIRMED: blurred**, about a third of the screen's points a side (MACHI low is 0.41e6 points); KAZE on the same phone draws 2 a CSS pixel and is clean. MACHI starts below the screen's points on the laptop too (balanced 0.72e6 times 3.07).
+- **NEON KUMITE, CONFIRMED: after one slow spell it stays blurred**, into the next round too (`ease.js` only steps down).
+- **KAZE, CONFIRMED: six pictures are asked for and missing**: c1-far1, c2-mid1, c3-far1, c3-biggate, c4-mid1, c5-far0 (`shift.js` NEED and LAND). The stance change scene is built without them, for all five masters.
+- **Chhat card, CONFIRMED: its picture does not fit the frame**: empty band right and below at 1707x932, cut off at 1920x1080. Arcade and home page.
+- **Night Shift, CONFIRMED: the first still is too small** and soft until the drive starts, and has other colours than the drive.
+- Smaller, seen once: 404 page background stretched to twice its size; H does nothing in Night Shift after a slider was used; its hint "Paste a YouTube video, playlist" is cut; in MACHI a request cannot be accepted by keyboard; ITO's first delivery picture goes wrong if forward is held at the finish; dash and radio bar can name two different songs with music off.
+- `config.js`: I had already set RYUSEI's `l` to 4.36 when I read your fourth note; from now on I leave the file alone. Sizes for you: YORU with its kit `w` 1.94, SKADI `w` 2.00 `l` 4.29, TENRAI `w` 1.99 `l` 4.70.
+
+## 25 December, twelfth note (08:56 IST): RYUSEI, YORU and a finer ALISEO are in
+- **Ready to publish: RYUSEI TT** with the wide street body the owner asked for, **YORU 90** drawn anew after the real one, **ALISEO V6** second commit. All car tests green. `config.js`: I set RYUSEI's `l` to 4.36 myself (one line, its test asks for it). YORU for you: `w` 1.81, `l` 4.51.
+- **YORU gets a wide street kit on top of this** (the owner's wish), tried for 09:10; if it is late, this version is whole and good.
+- Pictures `pictures/25-ryusei.jpg`, `pictures/25-yoru.jpg`. Still coming: TENRAI with its lamps, SKADI with its new lamps.
+
 ## 25 December, eleventh note (08:47 IST): six new insides are in
 - **Ready to publish: the insides of VANTA GT, SKADI V8, ALISEO V6, TENRAI HX, VESPERA 12 and RYUSEI TT**, one commit a car, each only in its own files in `cabins/`. The owner has seen them and likes them. All car tests green with all six in place. YORU 90 keeps its inside, at the owner's word.
 - Picture `pictures/25-cabins.jpg`, two views a car. A finer second commit may follow before 09:30, with an emblem of its own on each steering wheel (the owner asked).
