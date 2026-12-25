@@ -4,9 +4,12 @@ import useMedia from '../lib/useMedia.js';
 
 // touch screens and people who asked for less motion get a row to swipe; the rest get the slow drift
 const HELD = '(max-width: 760px) and (orientation: portrait), (hover: none), (prefers-reduced-motion: reduce)';
-/* global __SMALL__ */ // photos that have a small copy (tools/webp.py), each with its shape, width by height; a new upload shows as it is until somebody makes one
+/* global __SMALL__ */ // photos that have a small copy (tools/webp.py), each with its shape, width by height, and whether there are middle sizes too; a new upload shows as it is until somebody makes one
 const SMALL = typeof __SMALL__ === 'undefined' ? {} : __SMALL__;
 const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
+
+// how wide a photo is drawn on a big screen: the frame is 21.25rem by a quarter more, filled, and a rem grows with the window (tokens.css)
+const sized = ({ name, r }) => ({ srcSet: [800, 1200, 1600].map((w) => `media/photos/${name}-${w}.webp ${w}w`).join(', '), sizes: `calc((170px + 16.6vw) * ${Math.max(0.8, r)})` });
 
 let asked = false; // this visit
 
@@ -23,7 +26,7 @@ export default function PhotoStrip() {
     // the folder listing is cached for the session (GitHub allows 60 unauthenticated calls an hour)
     const key = 'nc2:photos:' + SITE.photosRepo + '/' + SITE.photosFolder;
     const local = SITE.photosRepo === 'dashedthoughts/home'; // same site: serve from Pages' CDN, not raw GitHub
-    const show = (list) => setPhotos(list.filter((f) => IMG.test(f.name)).slice(0, 16).map((f) => ({ src: local ? `${SITE.photosFolder}/${f.name}` : f.download_url, name: f.name, small: local && SMALL[f.name] ? `media/photos/${f.name}-800.webp` : null, r: SMALL[f.name] || 1.5 })));
+    const show = (list) => setPhotos(list.filter((f) => IMG.test(f.name)).slice(0, 16).map((f) => ({ src: local ? `${SITE.photosFolder}/${f.name}` : f.download_url, name: f.name, small: local && SMALL[f.name] ? `media/photos/${f.name}-800.webp` : null, mid: !!SMALL[f.name]?.[1], r: SMALL[f.name]?.[0] || 1.5 })));
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { /* private mode */ }
     if (Array.isArray(cached) && cached.length) { show(cached); return undefined; }
@@ -57,7 +60,7 @@ export default function PhotoStrip() {
           <figure className="photo" key={i} aria-hidden={i >= items.length ? 'true' : undefined} style={{ '--r': p?.r || 1.5 }}>
             {p ? (
               <button type="button" aria-haspopup="dialog" tabIndex={i >= items.length ? -1 : undefined} onClick={() => setOpen({ src: p.src, alt: name(p, i) })}>
-                <picture>{p.small && <source media="(min-width: 1537px)" srcSet={p.src} />}<img src={p.small || p.src} alt={name(p, i)} loading="lazy" decoding="async" onLoad={(e) => { const g = e.currentTarget; if (!p.small && g.naturalHeight) g.closest('.photo').style.setProperty('--r', g.naturalWidth / g.naturalHeight); }} /></picture>
+                <picture>{p.small && <source media="(min-width: 1537px)" {...(p.mid ? sized(p) : { srcSet: p.src })} />}<img src={p.small || p.src} alt={name(p, i)} loading="lazy" decoding="async" onLoad={(e) => { const g = e.currentTarget; if (!p.small && g.naturalHeight) g.closest('.photo').style.setProperty('--r', g.naturalWidth / g.naturalHeight); }} /></picture>
               </button>
             ) : (
               <span className="photo__empty">

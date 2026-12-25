@@ -87,7 +87,7 @@ const preload = [...first].filter((f) => f !== entry).map((f) => `<link rel="mod
 // The same for a deep link, whose page is one step further: the head script looks the address up here.
 const chunk = (src) => Object.keys(outs).find((f) => outs[f].entryPoint && resolve(outs[f].entryPoint) === join(here, 'src', src));
 const ahead = {};
-for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`]])) })) {
+for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`, `games/${g}/engine.js`]])) })) {
   const need = new Set(); for (const s of srcs) { const f = chunk(s); if (f) for (const x of needs(f, first)) need.add(basename(x)); }
   ahead[k] = [...need]; if (sheets[k]) ahead[k].push(basename(sheets[k]));
 }
