@@ -1,4 +1,5 @@
 // KAZE (風): an ink-wash samurai journey. Host component: loop, menus, touch controls and the test hook.
+import { ratios } from './sharp.js';
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { createSim, step, DT, blankInput, setDifficulty } from './sim.js';
 import { botInput, makeBot } from './bot.js';
@@ -18,7 +19,6 @@ import { CHAPTERS, HAIKU, DIFF, CHARMS, storyOf } from './data.js';
 
 const ACTION_LABEL = { left: 'Move left', right: 'Move right', up: 'Jump', down: 'Crouch', run: 'Walk (hold)', dodge: 'Dodge roll', slash: 'Quick cut', heavy: 'Heavy cut', parry: 'Parry / guard', focus: 'Focus (standoff)', interact: 'Bow, sit, take', wind: 'Call the wind', heal: 'Heal (uses resolve)', swap: 'Change weapon' };
 
-const SHARP = 2.75e6; // pixels: the drawings hold no more than this shows, and a big screen would only pay for them
 class Engine {
   constructor(cv, onUi, onExit) {
     this.cv = cv; this.onUi = onUi; this.onExit = onExit;
@@ -150,7 +150,7 @@ export default function Game({ onExit }) {
     E.input.attach(window);
     E.gov = makeGovern();
     const edges = makeEdges(el);
-    const fit = () => { const r = el.getBoundingClientRect(), top = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(SHARP / Math.max(1, r.width * r.height)))); E.r.edge = edges.read(); E.r.resize(r.width, r.height, E.gov.levels([top, 1.5, 1])); }; E.fit = fit;
+    const fit = () => { const r = el.getBoundingClientRect(); E.r.edge = edges.read(); E.r.resize(r.width, r.height, E.gov.levels(ratios(r.width, r.height, window.devicePixelRatio))); }; E.fit = fit;
     fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro && (ro.observe(el), ro.observe(edges.el, { box: 'border-box' })); window.addEventListener('resize', fit);
     let raf = 0; const pace = makePace(), loop = (t) => { raf = requestAnimationFrame(loop); if (!pace(t)) return; try { E.tick(t); } catch (err) { if (!E.err) { E.err = err; console.warn('kaze frame error', err); } } };
     if (!(typeof location !== 'undefined' && /noloop/.test(location.search))) raf = requestAnimationFrame(loop);
@@ -283,7 +283,7 @@ function Controls({ E, act }) {
 function PlayLayer({ E, ui, act, onExit }) {
   const s = E.s;
   return (<>
-    {ui.phase !== 'fin' && <button type="button" className={`kz-pausebtn${ui.cine || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>}
+    {ui.phase !== 'fin' && <button type="button" className={`kz-pausebtn${ui.cine || ui.phase === 'narr' || ui.phase === 'ending' || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>}
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
     {(ui.phase === 'narr' || ui.phase === 'ending') && <Story E={E} s={s} key={ui.phase + s.ch + (s.prologue ? 'p' : '')} />}
     {ui.phase === 'credits' && <Credits E={E} />}
