@@ -11,6 +11,7 @@ import { placeOf } from './place.js';
 import { backing, mixc, quiet } from './cards.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
+import { paintedOf, drawPainted, whenPainted } from './portraits/painted.js';
 import { DRAWN, drawn, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
@@ -37,7 +38,7 @@ const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 
 // ---------------------------------------------------------------- portraits
 // crop: 'face' and 'bust' are the hand drawn portraits (portraits/), close or down to the chest; 'full' shows the whole figure, drawn with the actual rig
 // the painted figures arrive a moment after the page: draw again when one is here
-function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return whenReady((k) => { if (k === id) set((v) => v + 1); }); }, [id]); return n; }
+function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); const up = (k) => { if (k === id) set((v) => v + 1); }, a = whenReady(up), b = whenPainted(up); return () => { a(); b(); }; }, [id]); return n; }
 // the painted place too: nothing is drawn in front of the wrong street
 function usePlace(id) { const [, set] = useState(0); useEffect(() => { let on = true; const a = placeOf(id); if (a && !a.ready) a.all.then(() => { if (on) set((v) => v + 1); }); return () => { on = false; }; }, [id]); const a = placeOf(id); return !a || a.ready || !!a.failed; }
 function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
@@ -47,6 +48,8 @@ function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false
     const wide = big(window.innerWidth, window.innerHeight) > 1, b = c.getBoundingClientRect(), dpr = Math.min(wide ? 4 : 2, (window.devicePixelRatio || 1) * (wide ? Math.max(1, b.width / W, b.height / H) : 1)); c.width = W * dpr; c.height = H * dpr; // on a big screen as many points as the place it stands in
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
     const shade = () => { if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); } };
+    const pic = paintedOf(id, alt); // painted: the bust, also where the whole figure would stand. Until it is here there is only the night behind it
+    if (pic !== false) { if (!bare) backing(g, W, H, col, flip ? -1 : 1); if (pic) { g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } drawPainted(g, id, alt, W, H, crop); g.restore(); } shade(); return; }
     if (crop === 'full' && stands(id)) { // the sheet is 1000 by 1320
       const s = Math.min(W / 1000, H / 1320); if (!bare) backing(g, W, H, col, flip ? -1 : 1); g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate((W - 1000 * s) / 2, (H - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); g.restore(); shade(); return;
     }
