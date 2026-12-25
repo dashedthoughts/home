@@ -281,9 +281,13 @@ function* buildFurniture(S, G, atlas) {
     if (DISTRICTS[districtAt(main, c.mid)].open) continue; // a square is read from its paint and its crowd
     const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid), lot = inLot(districtAt(main, c.mid)), step = lot ? 13 : c.R < 50 ? 7 : 11, town = inTown(districtAt(main, c.mid)); if (town && c.R > 60) continue; // a street bend you can take flat needs no board
     for (let s = p.s0 + (town ? 8 : 2); s < Math.min(p.s1, p.s0 + (town ? 62 : lot ? 40 : 180)); s += town ? 9 : step) {
-      sample(main, s, o); const side = -c.dir, x = side * ((side < 0 ? o.wl : o.wr) + (town ? 1.62 : 0.8));
+      const side = -c.dir, wall = !town && !lot && mapId === 'tokyo', tun = wall && TUNNELS.find((t) => s > t[0] && s < t[1]);
+      let u = s; if (wall) { // a board stands before a lamp post, never behind it, and beside a door or a hose in the tunnel there is none. by: metres past the last one on this side
+        const every = tun ? 48 : lampGap(main), first = tun ? tun[0] + (side < 0 ? 30 : 54) : side > 0 ? every / 2 : 0, by = ((s - first + 4 + every * 99) % every) - 4; if (tun ? by > -3.4 && by < 5 : by > -1.4 && by < 5) { if (tun) continue; u = s - by + (by < 1.8 ? -1.6 : 5); } }
+      sample(main, u, o);
+      const x = side * ((side < 0 ? o.wl : o.wr) + (town ? 1.62 : tun ? 0.27 : wall ? 0.36 : 0.8));
       if ((side < 0 ? o.wl - o.bl : o.wr - o.br) > 0.4) continue; // not across the mouth of a fork
-      const face = o.h + c.dir * -0.5, yy = o.y - Math.sin(o.cam) * x + 1.75;
+      const face = o.h + c.dir * (wall ? (tun ? -1.15 : -1) : -0.5), yy = o.y - Math.sin(o.cam) * x + 1.75; // in Tokyo sound walls and tiles stand a hand's width behind the parapet: there a board lies along them, or half of it is inside
       const px = o.x + Math.cos(o.h) * x, pz = o.z + Math.sin(o.h) * x;
       if (aside(px, o.y, pz, 0.8)) continue; // nor hanging into a side road that runs along the bend
       if (town) { // a street event's barrier: a white and orange block of water with a lit arrow on it
@@ -292,6 +296,7 @@ function* buildFurniture(S, G, atlas) {
         box(b, mat(px, g + 1.5, pz, 1.42, 0.86, 0.1, face), DARK); panel(RG.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px - Math.sin(face) * 0.07, g + 1.5, pz + Math.cos(face) * 0.07, 1.3, 0.76, face, 1.2); continue;
       }
       panel(G.at(px, pz), c.dir > 0 ? atlas.uv.chevR : atlas.uv.chevL, px, yy, pz, 1.9, 1.5, face, 1.5);
+      if (wall) { const X = x + side * (tun ? 0.4 : 0.42), bx = o.x + Math.cos(o.h) * X, bz = o.z + Math.sin(o.h) * X; beam(S.at(px, pz), bx, yy - 0.9, bz, bx, yy - 0.2, bz, 0.08, DARK); beam(S.at(px, pz), bx, yy - 0.25, bz, px + (bx - px) * 0.1, yy - 0.25, pz + (bz - pz) * 0.1, 0.08, DARK); continue; } // a foot on the parapet and an arm to the board
       beam(S.at(px, pz), px, yy - 1.6, pz, px, yy - 0.7, pz, 0.1, DARK);
     }
   }
