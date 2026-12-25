@@ -1,4 +1,4 @@
-// The cars that have a file of their own in marques/, all our own: a drift coupe with a skin of its own (marques/yoru.js), an eighties twelve with blades down its sides, a hybrid with the air running through
+// The cars that have a file of their own in marques/, all our own: a rounded nineties coupe with a skin of its own (marques/yoru.js), an eighties twelve with blades down its sides, a hybrid with the air running through
 // it, a nineties twin turbo on a tuner's diet, and a northern one with a visor for a windscreen (marques/skadi.js). An era each, never a maker.
 //
 // Each spec is the same curves as the others in vehicles.js plus:  cut(z, H, y) = how deep the flank is cut in there, metres
