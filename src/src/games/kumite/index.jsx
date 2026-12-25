@@ -8,10 +8,10 @@ import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
 import { placeOf } from './place.js';
-import { backing, mixc, quiet } from './cards.js';
+import { backing, mixc, quiet } from './cards.js'; import { still, street } from './portrait.js';
 import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure, whenReady } from './figure.js';
 import { stillPose } from './anim.js';
-import { DRAWN, drawn, drawPortrait, stands, drawStanding } from './portraits/index.js';
+import { DRAWN, drawPortrait, stands, drawStanding } from './portraits/index.js';
 import { solve } from './skel.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
@@ -34,43 +34,41 @@ const totalDmg = (m) => { const G = m.seq || m.grab; const extra = G && G.hits ?
 const HEIGHT = { high: 'High', mid: 'Mid', low: 'Low', over: 'Overhead', throw: 'Throw' };
 
 // ---------------------------------------------------------------- portraits
-// crop: 'face' and 'bust' are the hand drawn portraits (portraits/), close or down to the chest; 'full' shows the whole figure, drawn with the actual rig
+// the hand drawn fighters (portraits/) in front of the arcade (portrait.js). crop: 'bust' down to the chest, 'full' head to foot; the roster cards show the head alone (Still)
 // the painted figures arrive a moment after the page: draw again when one is here
 function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFigure(id); return whenReady((k) => { if (k === id) set((v) => v + 1); }); }, [id]); return n; }
 // the painted place too: nothing is drawn in front of the wrong street
 function usePlace(id) { const [, set] = useState(0); useEffect(() => { let on = true; const a = placeOf(id); if (a && !a.ready) a.all.then(() => { if (on) set((v) => v + 1); }); return () => { on = false; }; }, [id]); const a = placeOf(id); return !a || a.ready || !!a.failed; }
-function Portrait({ id, pose = 'portrait', size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
-  const ref = useRef(null), here = useFigure(id);
+function Portrait({ id, size = 160, flip = false, dim = false, alt = false, crop = 'bust', ratio = 1.25, bare = false }) {
+  const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return; const W = size, H = size * ratio;
     const b = c.getBoundingClientRect(), dpr = Math.min(4, Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.width / W, b.height / H)); c.width = W * dpr; c.height = H * dpr; // as many points as the place it stands in
-    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const ch = FIGHTERS[id]; const col = sideColor(id, alt) || ch.color;
-    const shade = () => { if (dim) { g.fillStyle = 'rgba(12,6,20,0.55)'; g.fillRect(0, 0, W, H); } };
-    if (crop === 'full' && stands(id)) { // the sheet is 1000 by 1320
-      const s = Math.min(W / 1000, H / 1320); if (!bare) backing(g, W, H, col, flip ? -1 : 1); g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate((W - 1000 * s) / 2, (H - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); g.restore(); shade(); return;
-    }
-    if (crop !== 'full' && drawn(id)) {
-      const v = DRAWN[id].view, h = crop === 'face' ? v.h : Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (crop === 'face' ? 0 : bare ? 130 : 30), s = H / h, cx = v.x + (crop === 'face' ? 0 : ratio < 0.7 ? 36 : -24); if (!bare) backing(g, W, H, col, flip ? -1 : 1);
-      g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.translate(W / 2 - cx * s, -y0 * s); g.scale(s, s); drawPortrait(g, id, alt); g.restore(); shade(); return;
-    }
-    const { p, H: hands, F } = stillPose(id, pose); const J = solve(id, p); const cloth = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cloth, J, 0, 0, 1, 1, -0.16 + 0.05 * Math.sin(i * 0.2));
-    const r = J.B.head; const top = J.H[1] + r * 1.75, bot = crop === 'full' ? -8 : J.W[1] - (crop === 'face' ? -28 : 4); const s = H * 0.96 / (top - bot); const cx = crop === 'full' ? J.P[0] + 3 : J.H[0] * 0.5 + J.N[0] * 0.5 + 3;
-    // the figure goes to its own layer first: shadows are painted "on what is already there"
-    const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W / 2 - cx * s), dpr * (H * 0.03 + top * s));
-    drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cloth, 0, 0, 1, 1), rim: mixc(quiet(col), '#ffd9a0', 0.35), px: s, lw: Math.max(1, Math.min(1.7, 3.4 / s)), alt });
-    if (!bare) backing(g, W, H, col, flip ? -1 : 1);
-    g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(L, 0, 0, W, H); g.restore();
-    shade();
-  }, [id, pose, size, flip, dim, alt, crop, ratio, bare, here]);
+    still(c, id, (g) => {
+      if (crop === 'full') { const s = Math.min(c.width / 1000, c.height / 1320); g.translate((c.width - 1000 * s) / 2, (c.height - 1320 * s) / 2); g.scale(s, s); drawStanding(g, id, alt); return; } // the sheet is 1000 by 1320
+      const v = DRAWN[id].view, h = Math.min(1120, Math.max(v.h, 900 * ratio)), y0 = v.y - v.h / 2 - (bare ? 130 : 30), s = c.height / h, cx = v.x + (ratio < 0.7 ? 36 : -24); g.translate(c.width / 2 - cx * s, -y0 * s); g.scale(s, s); drawPortrait(g, id, alt);
+    }, { flip, bare, full: crop === 'full', dim });
+  }, [id, size, flip, dim, alt, crop, ratio, bare]);
   return <canvas ref={ref} className="nk-portrait" style={{ width: size, height: size * ratio }} aria-hidden="true" />;
 }
-function Backing({ col, side }) { const ref = useRef(null); useEffect(() => { const c = ref.current; if (!c) return; c.width = 560; c.height = 640; backing(c.getContext('2d'), 560, 640, col, side); }, [col, side]); return <canvas ref={ref} className="nk-backing" aria-hidden="true" />; }
+// the picture on a roster card: the head, as large as the place it stands in
+function Still({ id }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return; let was = '';
+    const draw = () => { const w = c.offsetWidth, h = c.offsetHeight; if (w < 8 || h < 8) return; const k = Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1)), now = Math.round(w * k) + 'x' + Math.round(h * k); if (now === was) return; was = now; c.width = Math.round(w * k); c.height = Math.round(h * k); still(c, id, (g) => { const v = DRAWN[id].view, s = Math.min(c.height / v.h, c.width / 620); g.translate(c.width / 2 - v.x * s, -(v.y - v.h / 2) * s); g.scale(s, s); drawPortrait(g, id, false); }); };
+    draw(); if (typeof ResizeObserver === 'undefined') return; let t = 0; const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 120); }); ro.observe(c); return () => { clearTimeout(t); ro.disconnect(); };
+  }, [id]);
+  return <canvas ref={ref} className="nk-portrait" aria-hidden="true" />;
+}
+function Backing({ id, side }) { const ref = useRef(null); useEffect(() => { const c = ref.current; if (!c) return; c.width = 720; c.height = 720; const g = c.getContext('2d'); if (side < 0) { g.translate(720, 0); g.scale(-1, 1); } street(g, 720, 720, id); }, [id, side]); return <canvas ref={ref} className="nk-backing" aria-hidden="true" />; }
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
 function Big({ id, label, portrait, phone, flip = false, dim = false, alt = false }) {
+  useFigure(id); // whoever is looked at here is about to fight: fetch the painted figure now
   const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
   return (
     <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': quiet(col) }}>
-      <Portrait key={id} id={id} pose={portrait ? 'portrait' : 'stance'} crop={portrait ? 'bust' : 'full'} size={phone ? 360 : portrait ? 150 : 330} ratio={phone ? 0.6 : portrait ? 1 : 1.32} flip={flip} alt={alt} />
+      <Portrait key={id} id={id} crop={portrait ? 'bust' : 'full'} size={phone ? 360 : portrait ? 150 : 330} ratio={phone ? 0.6 : portrait ? 1 : 1.32} flip={flip} alt={alt} />
       <div className="nk-big__txt"><small>{label}</small><h3>{c.name} <span className="nk-jp">{c.jp}</span></h3><p>{c.bio}</p>
         <dl>{STAT_NAMES.map((n, i) => <div key={n}><dt>{n}</dt><dd aria-label={`${c.stats[i]} of 5`}>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= c.stats[i] ? 'is-on' : ''} />)}</dd></div>)}</dl></div>
     </section>
@@ -551,7 +549,7 @@ export default function NeonKumite({ onExit }) {
                 const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
                 return (
                   <button key={id} type="button" className={'nk-card' + (chosen ? ' is-p1' : '') + (id === cur.id ? ' is-cur' : '')} style={{ '--c': quiet(c.color) }} onClick={() => choose(id)} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })} onFocus={() => setPick((p) => ({ ...p, [p.step === 1 ? 'p2' : 'p1']: id }))} autoFocus={id === (pick.step === 1 ? pick.p2 : pick.p1)}>
-                    <Portrait id={id} size={290} crop="face" ratio={0.65} />
+                    <Still id={id} />
                     <span className="nk-card__name">{c.name}</span>
                     <span className="nk-card__style">{c.style}{progress.cleared[id] ? ' · CLEARED' : ''}</span>
                     {chosen && <span className="nk-card__tag">P1</span>}
@@ -589,8 +587,8 @@ export default function NeonKumite({ onExit }) {
           {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}>{vs.banter[0]}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': quiet(FIGHTERS[vs.p2].color) }}>{vs.banter[1]}</p>}
-          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Backing col={FIGHTERS[vs.p1].color} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
-          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Backing col={sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
+          <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Backing id={vs.p1} side={1} /><Portrait id={vs.p1} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} bare /><b>{FIGHTERS[vs.p1].name}</b></div>
+          <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Backing id={vs.p2} side={-1} /><Portrait id={vs.p2} size={portrait ? 300 : 460} ratio={portrait ? 0.8 : 1.1} flip bare alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
           <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
         </div>
       )}
@@ -618,7 +616,7 @@ export default function NeonKumite({ onExit }) {
       {(screen === 'result' || screen === 'ending') && result && !overlay && (
         <div className="nk-result is-top" data-menu>
           <div className={'nk-result__card' + (screen === 'ending' ? ' is-ending' : '') + (resultLine(result, screen).lose ? ' is-lose' : '')} style={{ '--c': quiet(resultLine(result, screen).color) }}>
-            {screen === 'ending' ? <EndingArt id={result.ids[0]} /> : result.winner >= 0 && <Portrait id={result.ids[result.winner]} pose="win" size={portrait ? 170 : 280} ratio={1.1} alt={result.mirror && result.winner === 1} />}
+            {screen === 'ending' ? <EndingArt id={result.ids[0]} /> : result.winner >= 0 && <Portrait id={result.ids[result.winner]} size={portrait ? 170 : 280} ratio={1.1} alt={result.mirror && result.winner === 1} />}
             <div>
               <h2>{resultLine(result, screen).title}</h2>
               <p className="nk-result__sub">{resultLine(result, screen).sub}</p>
