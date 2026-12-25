@@ -185,7 +185,9 @@ export function roadMaterial() {
         // paint: solid edges, dashed lanes. Kept bright: this is what you steer by
         float dash = smoothstep(-as, as, abs(mod(s, 12.) - 6.) - 3.8);
         float far = smoothstep(500., 120., dist);
-        float edge = line(x + wl - .32, .085, aa) + line(x - wr + .32, .085, aa);
+        // where a side road comes in, the lap is eight metres wider from one step to the next: no line slantwise across the join
+        vec2 gs = vec2(dFdx(s), dFdy(s)), gl = vec2(dFdx(wl), dFdy(wl)), gr = vec2(dFdx(wr), dFdy(wr)); float steep = 4. * dot(gs, gs);
+        float edge = line(x + wl - .32, .085, aa) * step(dot(gl, gl), steep) + line(x - wr + .32, .085, aa) * step(dot(gr, gr), steep);
         float lanes = (line(x, .06, aa) + line(x - wb * .5, .06, aa) + line(x + wb * .5, .06, aa)) * dash * far;
         float open = smoothstep(14.5, 17., wb);                      // a square (the wide bend in Ginza is still a street): no lanes, no edge, flooded with light from the screens round it
         float pass = step(G, -.5);                                    // the mountain road: one yellow line down the middle, and light that was worked out beforehand
