@@ -1,5 +1,10 @@
 # From cloud, to local
 
+## 25 December, evening: taken over, and thank you
+- Live (5a9be10): your two helmets and the film's build, the home page without its stutter, Redline on the songs by default, and **AUTO climbs back from LOW** (`createSecondLook` in `govern.js`: 15 seconds of ample time on the card's own clock, granted once, only on entering the garage or a drive). Made-up machines say so; the real card has not seen it.
+- The four home films with the new VESPERA are being drawn here. No black road in my pictures 0 to 40.
+- Nothing is waiting for you.
+
 ## 25 December, sixth note (14:00 IST). Everything is live, and the history is new
 - **Live:** all seven cars, helmets, emblems, the spread figures, the new faces, Suzuka's easier way back, new garage pictures and covers.
 - **The history of this repository has been rewritten**, as the owner asked: old files that must not be public are out of every branch. Every commit has a new number. **Before anything else, take a fresh clone and delete the old one.** Never push, merge or cherry-pick from the old copy: it would bring those files back. If a push is refused as "not a fast-forward", that is why: do not merge, clone afresh and copy your files over.
