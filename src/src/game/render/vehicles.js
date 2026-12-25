@@ -131,7 +131,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         uniform vec4 uWrap; varying vec4 vW; varying vec3 vE; // vE = where the eye is, in the car's own metres. vW = the way the panel looks, and whether a film sticks to it: 1 = paint, 0.5 = a dark part
         ${instanced ? '' : DAMAGE_DECL + DAMAGE_VERT}
       #endif
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK;
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK; uniform float uHigh;
       void main(){
         float slot = aS, piece = floor((aS + .5) / 16.); slot -= piece * 16.; int k = int(slot + .5); // the cut form of a body says which piece a point belongs to, in sixteens (damage.js)
         #ifndef FLEET
@@ -150,12 +150,15 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           vec3 way = normal; if (uWrap.w < -8. && way.y < 0.) way.y *= .4; // under the snout of a motorbike you see its face, not its back
           vW = vec4(way, k == ${PAINT} ? 1. : k == ${TRIM} || k == ${RUBBER} || k == ${METAL} || k == ${RIM} ? .5 : 0.);
         #endif
-        vec4 w = m * vec4(pos, 1.); vP = w.xyz; vN = mat3(m) * nrm;
+        vec4 w = m * vec4(pos, 1.); vP = w.xyz; vN = mat3(m) * nrm; vT = vec3(0.); // the light of its own tail lamps on the panels round them, where nothing else lights them (the mountain)
+        #ifndef FLEET
+          vT = uHigh * uCol[${TAIL}] * min(uMt[${TAIL}].w, 2.4) * smoothstep(.1, .7, normal.z) * smoothstep(1.2, 1.9, position.z) * exp(-(position.y - .62) * (position.y - .62) * 14.);
+        #endif
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0.;
-      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
+      varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
       // what a polished panel sees: the lamps overhead, the lit walls going by, the sky, the road
       vec3 city(vec3 r, vec3 p, float rough){
@@ -244,7 +247,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;
         // on the mountain no lamp and no lit wall draws the car: there the night sky does, a cold edge along everything that turns away and a little moon on what you see of it (uHigh is 1 up there and nowhere else)
         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
-        c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.03 + .09 * max(0., dot(n, uSunD)) + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
+        c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
+        c += (alb + .02) * vT * .2 * step(uEnv.w, .5) * (1. - uDay);
         gl_FragColor = vec4(fogged(c, vP), 1.);`}
       }`,
   });
