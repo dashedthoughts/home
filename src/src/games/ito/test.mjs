@@ -195,6 +195,13 @@ function persona(run, kind, seed, limit = 200) {
     g.placeAt(q.x, 14, q.z, 0, -1); g.S.run.next = g.S.run.total - 1; let air = false; for (let k = 0; k < 400 && !g.S.run.done; k++) { g.step(); if (g.S.run.done && g.S.pl.mode !== MODE.GROUND) air = true; }
     check(g.S.run.done && !air, 'glass counts when you are standing next to her, not when you fly past'); }
 
+  // the last knot counts when you fly past the door, so the meeting has to happen from there: every side, too low, level, high, slow and fast
+  { let met = 0, all = 0, slow = 0; last.forEach((L, n) => { if (!L) return; for (let a = 0; a < 8; a++) for (const h of [-6, 0, 6]) for (const v of [18, 34]) {
+    const s = createSim(), g = a * Math.PI / 4; s.startRun(n); s.placeAt(L.x - Math.sin(g) * 6.5, L.y + (n === 2 ? Math.max(0, h) : h), L.z - Math.cos(g) * 6.5, 0, -1);
+    s.S.pl.vx = Math.sin(g) * v; s.S.pl.vz = Math.cos(g) * v; s.S.run.started = s.S.run.done = true; s.S.run.next = s.S.run.total; all++;
+    for (let t = 0; t < 3; t += STEP) { Object.assign(s.input, { mx: 0, my: 0, swing: false, zip: false, dash: false, dive: false }); if (!s.arrive()) s.meet(); s.step(); s.S.events.length = 0; const p = s.S.pl; if (p.mode === MODE.GROUND && Math.abs(p.y - L.y) < 1 && Math.hypot(p.x - L.x, p.z - L.z) < 2.6) { met++; slow = Math.max(slow, t); break; } }
+  } }); check(met === all && slow < 1.5, `whoever flies past the door still meets the one who waits: ${met}/${all}, ${slow.toFixed(1)} s at most (limit 1.5)`); }
+
   // the dive looks into the street, and the courier stays in the picture
   for (const reduced of [false, true]) { const d = createSim(), cam = newCam(), pl = () => d.S.pl; d.startFree(); d.placeAt(d.city.sx[3], 190, d.city.sz[1] + 40, 0, -1); pl().vz = -22; let off = 0; Object.assign(d.input, { my: 1, dive: true });
     for (let k = 0; k < 130; k++) { d.step(); d.S.events.length = 0; const p = pl(); stepCam(d.city, cam, p, p.x, p.y, p.z, STEP, { assist: true, manual: 9, target: null, aspect: 1.78, reduced, dtOk: true }); const x = p.x - cam.x, y = p.y - cam.y, z = p.z - cam.z, l = Math.hypot(x, y, z); if (k > 60) off = Math.max(off, Math.acos(Math.min(1, (x * cam.fx + y * cam.fy + z * cam.fz) / l)) * 57.3); }

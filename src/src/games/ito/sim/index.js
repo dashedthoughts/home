@@ -423,7 +423,36 @@ export function createSim(opts = {}) {
     if (run.clue <= 0 && run.started) { run.clue = Math.max(0.16, Math.min(2.2, run.near / 45)); S.events.push({ type: 'bell', near: run.near }); }
   }
 
-  return { S, city, runs, cranes, sights, input, step, startRun, startFree, placeAt, target };
+  // after the last knot: whoever flew past the door throws one more line and lands beside the one who waits.
+  // Call it before each step(); true while the line is pulling. If something stands in the way for three seconds, they are simply there.
+  function arrive(gap = 1.8) {
+    const run = S.run, pl = S.pl, q = run && run.done && runs[run.idx].rings.at(-1);
+    if (!q || !q.person) return false;
+    if (pl.mode === MODE.ZIP) return true;
+    if (pl.mode === MODE.GROUND && pl.roof === q.box && Math.hypot(q.x - pl.x, q.z - pl.z) < (q.box < 0 ? 30 : 1e9)) return false;
+    run.late = (run.late || 0) + STEP;
+    const top = q.y - 1.4 + P.R, dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz), b = q.box >= 0 ? city.boxes[q.box] : null;
+    if (pl.mode === MODE.AIR && pl.y > top + 0.6 && run.late < 0.7 && d < 12) return false; // still coming down onto the roof
+    let x = d > gap ? q.x - (dx / d) * gap : pl.x, z = d > gap ? q.z - (dz / d) * gap : pl.z;
+    if (b) { x = Math.max(b.x0 + 0.7, Math.min(b.x1 - 0.7, x)); z = Math.max(b.z0 + 0.7, Math.min(b.z1 - 0.7, z)); }
+    if (run.late > 3) { const yaw = Math.atan2(-(q.x - x), -(q.z - z)); placeAt(x, top, z, yaw, q.box); return false; }
+    pl.zx = x; pl.zy = top; pl.zz = z; pl.zBox = q.box; pl.mode = MODE.ZIP; pl.zT = 0; pl.aIdx = -1;
+    S.events.push({ type: 'zip' });
+    return true;
+  }
+
+  // the last metres on foot, then face to face, an arm's length and a parcel apart
+  function meet() {
+    const pl = S.pl, q = S.run && runs[S.run.idx].rings.at(-1); if (!q || !q.person) return;
+    const dx = q.x - pl.x, dz = q.z - pl.z, d = Math.hypot(dx, dz);
+    if (d > 1.9) { input.yaw = Math.atan2(-dx, -dz); input.my = d > 5 ? 1 : 0.45; if (pl.mode === MODE.AIR && d > 3) input.my = 1; } else if (pl.mode === MODE.GROUND) {
+      pl.vx *= 0.8; pl.vz *= 0.8; pl.zBox = -1;
+      const k = Math.min(1, STEP * 5), w = d > 0.3 ? 1 / d : 0; if (d < 1.5 && w) { pl.x += (q.x - dx * w * 1.7 - pl.x) * k; pl.z += (q.z - dz * w * 1.7 - pl.z) * k; }
+      let e = Math.atan2(dx, dz) - pl.yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; pl.yaw += e * k;
+    }
+  }
+
+  return { S, city, runs, cranes, sights, input, step, startRun, startFree, placeAt, target, arrive, meet };
 }
 
 // did this step cross the knot's plane (normal = its facing) within `R` of the centre?
