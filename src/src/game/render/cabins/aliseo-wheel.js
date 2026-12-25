@@ -3,6 +3,7 @@
 // glass under a soft arch, and in its middle at one yellow dial that starts at the foot and climbs round to ten. wheel() turns, column() and cluster() stand still.
 import { THREE, Parts, S, area, disc, mat4, on, lin, ss, mix, clamp, fillet, rrect, inset, skin } from './kit.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { GLOSS, METAL, CARBON, LED, KNOB, LINING, RUBBER, HOT, DARK, B } = S, BLUE = S.A, GOLD = S.ACCENT, MATT = S.ARMOUR;
 /** where things lie on the canvas: the driver's glass, the passenger's strip, and the two touch panels under the vents beside the wheel */
@@ -92,8 +93,8 @@ export function wheel(w, D) {
   // the shield: leather over a cushion, broad at the shoulders, narrow at the foot
   const pad = fillet(both([[0.13, -0.4, 0.04], [0.285, -0.31, 0.07], [0.425, -0.06, 0.08], [0.425, 0.12, 0.07], [0.335, 0.295, 0.05], [0.14, 0.345, 0.05]]).map(([x, y, r]) => [x * U, y * U, r]), 0.02, 3);
   w.loft([[1, 0], [1, 0.009], [0.988, 0.0145], [0.955, 0.0195], [0.87, 0.0255], [0.68, 0.0315], [0.42, 0.035], [0.02, 0.0362]].map(([k, z]) => pad.map(([x, y]) => [x * k, y * k, z])), MATT, { loop: true, hard: 40 });
-  // in the middle a round of plain yellow in a wide black ring
-  { const M = mat4(0, 0, 0.0332); w.turn(M, [[0.0335, -0.002], [0.0335, 0.0024], [0.032, 0.0038], [0.0262, 0.0042], [0.0243, 0.0028]], GLOSS, { seg: 30 }); w.turn(M, [[0.0243, 0.0028], [0.0236, 0.0036], [0.018, 0.0045], [0.0001, 0.0051]], GOLD, { seg: 30 }); }
+  // on its upper half, where the driver sees it, the wind rose
+  emblem(w, 'aliseo', mat4(0, 0.015, 0.035, -0.09), 0.9);
 
   const Z = 0.0025, at = (x, y, z = Z, r = 0) => mat4(x * U, y * U, z, 0, 0, r), cut = (M, o, slot = DARK, h = 0.0012) => { w.face(on(M, 0, 0, 0.0002), inset(o, -0.0007), RUBBER); w.plate(on(M, 0, 0, h), o, h, slot, { bevel: 0.0005 }); };
   for (const s of [-1, 1]) {

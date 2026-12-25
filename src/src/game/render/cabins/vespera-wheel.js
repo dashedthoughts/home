@@ -6,6 +6,7 @@ import { THREE, S, area, mat4, on, lin, ss, clamp, fillet, rrect, disc, panel, s
 import { rim } from './fittings.js';
 import { hands } from './hands.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { SOFT, GLOSS, METAL, RUBBER, ACCENT, DARK } = S, CHROME = S.A, PI = Math.PI, P2 = PI / 2;
 /** where things lie on the canvas. The rev counter stays on the side of the car's middle, the speed next to the door */
@@ -76,8 +77,8 @@ export function wheel(w, D) {
   const T = [[x1 - 0.0002, 0.0157, 0.0028], [x1, 0.0166, 0.0037], [x1 + 0.0014, 0.0174, 0.0045], [R - 0.034, 0.0181, 0.0069], [R - 0.023, 0.0202, 0.0086], [R - 0.0165, 0.0248, 0.0104], [R - 0.0115, 0.0312, 0.012], [R - 0.0065, 0.0395, 0.0122], [R - 0.001, 0.05, 0.0105]];
   for (const a of arms) { const M = mat4(0, 0, 0, 0, 0, a), P = on(M, 0.04, 0, -deep, 0, -tilt), c0 = w.c; w.plate(P, o.map(([x, y]) => [(x - 0.04) / Math.cos(tilt), y]), 0.0042, DARK, { bevel: 0.0009 }); for (let i = c0; i < w.c; i++) w.x[i * 3] = 0; w.keep = (w.keep || []).concat([[c0, w.c]]); // an even light over the whole face
     w.loft(T.map(([x, b, t]) => rrect(b * 2, t * 2, Math.min(t * 0.92, 0.009), 3).map(([u, v]) => [x, u, zc(x) - 0.0018 * (1 - ss(x1, R - 0.02, x)) + v])), SOFT, { loop: true, M, hard: 60 }); }
-  // the hub: a round black pad, a groove, a black ring, and in the middle a plain domed disc
-  w.turn(mat4(0, 0, -deep), [[0.031, -0.03, RUBBER], [0.037, -0.012, RUBBER], [0.0436, -0.003], [0.0449, 0.0045], [0.0428, 0.0086], [0.0385, 0.0102], [0.0308, 0.0104], [0.0296, 0.0068, DARK], [0.0282, 0.0068, DARK], [0.0272, 0.0106, DARK], [0.0226, 0.0111, DARK], [0.0217, 0.009, DARK], [0.0213, 0.01, ACCENT], [0.0195, 0.0109, ACCENT], [0.012, 0.0115, ACCENT], [0.0001, 0.0118, ACCENT]], SOFT, { seg: 32, hard: 34 });
+  // the hub: a round black pad, a groove, a black ring, and in the middle the evening star
+  w.turn(mat4(0, 0, -deep), [[0.031, -0.03, RUBBER], [0.037, -0.012, RUBBER], [0.0436, -0.003], [0.0449, 0.0045], [0.0428, 0.0086], [0.0385, 0.0102], [0.0308, 0.0104], [0.0296, 0.0068, DARK], [0.0282, 0.0068, DARK], [0.0272, 0.0106, DARK], [0.0226, 0.0111, DARK]], SOFT, { seg: 32, hard: 34 }); emblem(w, 'vespera', mat4(0, 0, 0.0106 - deep), 1.07);
   return hands(w, R, { r, grip: 0.22 });
 }
 

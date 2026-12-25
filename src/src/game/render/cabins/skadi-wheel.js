@@ -6,6 +6,7 @@
 import { THREE, Parts, S, area, mat4, on, lin, ss, mix, fillet, rrect, inset, disc } from './kit.js';
 import { flatRim } from './fittings.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, LED, KNOB, RUBBER, HOT, DARK, A, LINING: CAST } = S, TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** the colour of the lamps behind the keys, for look() */
@@ -44,8 +45,8 @@ export function wheel(w, D) {
     w.plate(on(P, 0, 0, 0.0009), rrect(kw * 2 - 0.004, 0.0009, 0.0003, 1), 0.0007, LED, { bevel: 0.0001 }); w.plate(on(P, 0, 0, 0.0009), rrect(0.0009, kh * 2 - 0.003, 0.0003, 1), 0.0007, LED, { bevel: 0.0001 }); // the blue cross between them
     for (const i of [-1, 1]) for (const j of [-1, 1]) { const K = on(P, i * kw * 0.5, j * kh * 0.5, 0.0004); w.plate(on(K, 0, 0, 0.0022), rrect(kw - 0.0026, kh - 0.0026, 0.0024, 2), 0.0022, DARK, { bevel: 0.0007 }); mark(w, on(K, 0, 0, 0.0025), s, i, j); } }
   { const arch = [...lin(12, 168, 15).map((g) => [Math.cos(g * DEG) * 0.0815 + H[0], Math.sin(g * DEG) * 0.0815 + H[1]]), ...lin(168, 12, 9).map((g) => [Math.cos(g * DEG) * 0.062, Math.sin(g * DEG) * 0.062 + H[1]])]; w.plate(mat4(0, 0, -0.016), arch, 0.012, CARBON, { bevel: 0.002 }); }
-  // the boss: a dark dome with a second, flatter disc in it and a bare ring where others put a name
-  w.turn(mat4(...H, 0), [[0.03, -0.05, DARK], [0.045, -0.03, DARK], [0.072, -0.014], [0.0762, -0.002], [0.0774, 0.008], [0.0764, 0.0165], [0.0735, 0.0245], [0.069, 0.0292], [0.0638, 0.0302], [0.0602, 0.028], [0.0585, 0.0238], [0.0574, 0.0215, RUBBER], [0.0562, 0.0218], [0.044, 0.0196], [0.024, 0.0184], [0.0001, 0.018]], DARK, { seg: 34, hard: 34 });
+  // the boss: a dark dome with a second, flatter disc in it and in the middle of it the wolf
+  w.turn(mat4(...H, 0), [[0.03, -0.05, DARK], [0.045, -0.03, DARK], [0.072, -0.014], [0.0762, -0.002], [0.0774, 0.008], [0.0764, 0.0165], [0.0735, 0.0245], [0.069, 0.0292], [0.0638, 0.0302], [0.0602, 0.028], [0.0585, 0.0238], [0.0574, 0.0215, RUBBER], [0.0562, 0.0218], [0.044, 0.0196], [0.024, 0.0184], [0.0001, 0.018]], DARK, { seg: 28, hard: 34 }); emblem(w, 'skadi', mat4(H[0], H[1] + 0.004, 0.0194), 1.18);
   for (const s of [1, -1]) { const o = [[0.112, -0.02, 0.004], [0.13, -0.02, 0.004], [0.1335, 0.022, 0.05], [0.1415, 0.073, 0.005], [0.1315, 0.073, 0.006], [0.1175, 0.022, 0.05]].map(([x, y, r]) => [x * s, y, r]); if (s < 0) o.reverse(); w.plate(mat4(0, 0, -0.033, -0.05), fillet(o, 0.004, 5), 0.0075, SOFT, { bevel: 0.0024 }); } // the paddles: tall, slim, dark
   return hold(w, R, BAR, 0.27);
 }

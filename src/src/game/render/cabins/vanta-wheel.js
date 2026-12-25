@@ -5,6 +5,7 @@ import { THREE, S, area, mat4, on, lin, ss, mix, clamp, fillet, rrect, inset, di
 import { rim, flatRim } from './fittings.js';
 import { hands } from './hands.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, KNOB, RUBBER, SKIN, DARK } = S, PI = Math.PI;
 /** where things lie on the canvas: the glass in front of the driver, the display in the middle, and what is printed on the keys */
@@ -23,8 +24,8 @@ export function wheel(w, D, { skin = SKIN } = {}) {
   for (const a of [0.86, PI - 0.86, PI + 0.7, -0.7]) { w.band(w.trace(skinAt, [[a, 0.15], [a, PI - 0.1]], 12), 0.0011, skin, { dark: 0.9, lift: 0.0003 }); w.seam(w.trace(skinAt, [[a + (Math.sin(a) > 0 ? 0.02 : -0.02) * Math.sign(Math.cos(a)), 0.15], [a + (Math.sin(a) > 0 ? 0.02 : -0.02) * Math.sign(Math.cos(a)), 2.45]], 12), skin, { two: false, w: 0.004, lift: 0.0004 }); }
   for (const [a, b, n] of [[0.24, PI - 0.24, 34], [-0.24, -PI + 0.24, 34]]) w.seam(w.trace(skinAt, [[a, 2.55], [b, 2.55]], n), skin, { two: false, w: 0.006, lift: 0.0006 });
 
-  // the boss: a big soft dome with one round crease let into it. Nothing is written on it
-  w.turn(mat4(0, 0, 0), [[0.044, -0.062, DARK], [0.052, -0.04, DARK], [0.064, -0.034, DARK], [0.0668, -0.028, skin], [0.0695, -0.018, skin], [0.07, -0.009, skin], [0.0685, 0.0005, skin], [0.0655, 0.006, skin], [0.0595, 0.0095, skin], [0.0495, 0.0118, skin], [0.0444, 0.0125, skin], [0.0433, 0.0113, skin], [0.0424, 0.0113, skin], [0.0412, 0.0129, skin], [0.03, 0.0138, skin], [0.015, 0.0142, skin], [0.0001, 0.0143, skin]].map(([a, z, s]) => [a * k, z, s]), skin, { seg: 36, hard: 40 });
+  // the boss: a big soft dome with one round crease let into it. In its middle the raven
+  w.turn(mat4(0, 0, 0), [[0.044, -0.062, DARK], [0.052, -0.04, DARK], [0.064, -0.034, DARK], [0.0668, -0.028, skin], [0.0695, -0.018, skin], [0.07, -0.009, skin], [0.0685, 0.0005, skin], [0.0655, 0.006, skin], [0.0595, 0.0095, skin], [0.0495, 0.0118, skin], [0.0444, 0.0125, skin], [0.0433, 0.0113, skin], [0.0424, 0.0113, skin], [0.0412, 0.0129, skin], [0.03, 0.0138, skin], [0.0001, 0.0143, skin]].map(([a, z, s]) => [a * k, z, s]), skin, { seg: 30, hard: 40 }); emblem(w, 'vanta', mat4(0, 0, 0.0141), 1.1);
 
   // the pods left and right: black, their outer ends cut to a point that runs into the rim, a thin silver line round them, a bright bar across the middle
   const E = R - 0.009, body = (s, d) => { const o = fillet([[0.055 * k, -0.0325 * k + d], [0.127 * k - d * 0.3, -0.0325 * k + d, 0.006], [E - d, -0.0135 * k + d * 0.5, 0.004], [E - d, 0.0135 * k - d * 0.5, 0.004], [0.127 * k - d * 0.3, 0.0325 * k - d, 0.006], [0.055 * k, 0.0325 * k - d]], 0, 3); return s > 0 ? o : o.map(([x, y]) => [-x, y]).reverse(); };
