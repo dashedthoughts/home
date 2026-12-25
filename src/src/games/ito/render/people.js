@@ -29,11 +29,11 @@ const P = {
   cook: make({ h: [0.06, 0, 0.03], s: [0.1, 0, 0], c: [0.1, 0.05, 0], n: [0.16, 0, 0.02], L: [-0.5, -0.2, 0.1, 0, -1.2, 0, 0.6], R: [-0.75, 0.25, -0.1, 0, -1.0, 0, 0.9], l: [0, 0.14, 0.08, 0.02, -0.02, 0], r: [-0.05, -0.14, -0.08, 0.08, -0.04, 0] }),
 };
 const HIDE = new Set([6, 13, 14, 15]);
-let shape = null; // the shared body, without parcel and sling
+let shape = null; // the shared body, without parcel, its string and the sling
 
 function body() {
   if (shape) return shape; const g = figureGeometry(COURIER), a = g.attributes.aA.array, I = g.index.array, out = [];
-  for (let k = 0; k < I.length; k += 3) if (!HIDE.has(a[I[k] * 4 + 3])) out.push(I[k], I[k + 1], I[k + 2]);
+  for (let k = 0; k < I.length; k += 3) if (!HIDE.has(a[I[k] * 4 + 3]) && a[I[k] * 4] !== B.pack) out.push(I[k], I[k + 1], I[k + 2]);
   shape = { p: g.attributes.position.array, n: g.attributes.normal.array, a, w: g.attributes.aW.array, i: out }; g.dispose(); return shape;
 }
 function build(o) {
