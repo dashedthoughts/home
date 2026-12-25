@@ -23,7 +23,7 @@ export class Batch {
   constructor(spec, cell = CELL) { this.spec = spec; this.cell = cell; this.cells = new Map(); }
   at(x, z) {
     if (scope && !scope(x, z)) return NOWHERE;
-    const k = `${Math.floor(x / this.cell)},${Math.floor(z / this.cell)}`;
+    const k = Math.floor(x / this.cell) * 1e6 + Math.floor(z / this.cell);
     let b = this.cells.get(k);
     if (!b) this.cells.set(k, (b = new Buf(this.spec)));
     return b;
@@ -45,20 +45,21 @@ export function* named(name, steps) { for (let i = 0; ; i++) { const r = steps.n
 
 // ---- structures: position, normal, baked colour (a = glow)
 export const structBatch = () => new Batch({ position: 3, normal: 3, aC: 4 });
-const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
 const L1 = new THREE.Vector3(0.35, 0.8, 0.45).normalize();
 /** fixed night shading for a face: sky from above, a little from one side */
 export const shade = (nx, ny, nz) => 0.5 + 0.32 * ny + 0.22 * (nx * L1.x + nz * L1.z);
 
 export function quad(b, p0, p1, p2, p3, c, glow = 0, sh = true, far = c) { // counter-clockwise from outside; far = colour of p1 and p2, when light changes along it
   if (b === NOWHERE) return;
-  e1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); e2.set(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
-  if (e2.lengthSq() < 1e-9) e2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]); // a triangle written as a quad (the caps)
-  nn.crossVectors(e1, e2).normalize();
-  const k = glow > 0 || !sh ? 1 : shade(nn.x, nn.y, nn.z), i = b.n;
-  const { position: P, normal: N, aC: C } = b.a, r = c[0] * k, g = c[1] * k, u = c[2] * k, r1 = far[0] * k, g1 = far[1] * k, u1 = far[2] * k, x = nn.x, y = nn.y, z = nn.z;
-  P.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]); N.push(x, y, z, x, y, z, x, y, z, x, y, z); C.push(r, g, u, glow, r1, g1, u1, glow, r1, g1, u1, glow, r, g, u, glow);
-  b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
+  // thirty thousand of them for one town: plain numbers, written straight into the lists
+  const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2]; let bx = p3[0] - p0[0], by = p3[1] - p0[1], bz = p3[2] - p0[2];
+  if (bx * bx + by * by + bz * bz < 1e-9) { bx = p2[0] - p0[0]; by = p2[1] - p0[1]; bz = p2[2] - p0[2]; } // a triangle written as a quad (the caps)
+  let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); x *= l; y *= l; z *= l;
+  const k = glow > 0 || !sh ? 1 : shade(x, y, z), i = b.n, { position: P, normal: N, aC: C } = b.a, r = c[0] * k, g = c[1] * k, u = c[2] * k, r1 = far[0] * k, g1 = far[1] * k, u1 = far[2] * k;
+  let o = P.more(12), d = P.data; d[o] = p0[0]; d[o + 1] = p0[1]; d[o + 2] = p0[2]; d[o + 3] = p1[0]; d[o + 4] = p1[1]; d[o + 5] = p1[2]; d[o + 6] = p2[0]; d[o + 7] = p2[1]; d[o + 8] = p2[2]; d[o + 9] = p3[0]; d[o + 10] = p3[1]; d[o + 11] = p3[2];
+  o = N.more(12); d = N.data; for (let q = o; q < o + 12; q += 3) { d[q] = x; d[q + 1] = y; d[q + 2] = z; }
+  o = C.more(16); d = C.data; d[o] = d[o + 12] = r; d[o + 1] = d[o + 13] = g; d[o + 2] = d[o + 14] = u; d[o + 4] = d[o + 8] = r1; d[o + 5] = d[o + 9] = g1; d[o + 6] = d[o + 10] = u1; d[o + 3] = d[o + 7] = d[o + 11] = d[o + 15] = glow;
+  o = b.idx.more(6); d = b.idx.data; d[o] = d[o + 3] = i; d[o + 1] = i + 1; d[o + 2] = d[o + 4] = i + 2; d[o + 5] = i + 3; b.n += 4;
 }
 const v = new THREE.Vector3(), BOX = [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5]], P = BOX.map(() => [0, 0, 0]);
 /** a box through matrix m (unit cube centred at the origin) */
