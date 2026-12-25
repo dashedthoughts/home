@@ -5,6 +5,7 @@
 import { THREE, Parts, S, FEEL, skin, mat4, on, lin, ss, mix, fillet, rrect, inset, disc, panel, area } from './kit.js';
 import { rim } from './fittings.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, RUBBER, SKIN, DARK, A, B } = S, HOLES = S.CARBON, PADS = S.HOT; // no carbon and nothing hot in this car: their slots are the leather under the hands and the pad
 /** what the wheel, the column and the dials are made of */
@@ -87,7 +88,7 @@ export function wheel(w, D) {
 
   // the pad: one soft skin, the lines along which it would open, and a bare shield of its own leather below
   w.loft(DOME.map(([k, z]) => PAD.map(([x, y]) => [MID[0] + (x - MID[0]) * k, MID[1] + (y - MID[1]) * k, z])), PADS, { loop: true, hard: 60 });
-  const f = (x, y) => [x, y, padZ(x, y)]; for (const s of [-1, 1]) w.gap(w.trace(f, [[s * 0.1085, -0.0035], [s * 0.084, -0.0015], [s * 0.061, -0.0035], [s * 0.0475, -0.0135], [s * 0.0425, -0.031], [s * 0.0405, -0.07], [s * 0.037, -0.1085]], 30), 0.0013, { lift: 0.0005 }); w.gap(w.trace(f, [[-0.0432, -0.0265], [0.0432, -0.0265]], 12), 0.0013, { lift: 0.0005 });
+  const f = (x, y) => [x, y, padZ(x, y)]; for (const s of [-1, 1]) w.gap(w.trace(f, [[s * 0.1085, -0.0035], [s * 0.084, -0.0015], [s * 0.061, -0.0035], [s * 0.0475, -0.0135], [s * 0.0425, -0.031], [s * 0.0405, -0.07], [s * 0.037, -0.1085]], 30), 0.0013, { lift: 0.0005 }); w.gap(w.trace(f, [[-0.0432, -0.0265], [0.0432, -0.0265]], 12), 0.0013, { lift: 0.0005 }); emblem(w, 'ryusei', mat4(0, 0.013, padZ(0, 0.013) - 0.0004, Math.atan((padZ(0, 0.025) - padZ(0, 0.001)) / 0.024)));
   w.turn(mat4(0, -0.004, 0), [[0.044, -0.068], [0.056, -0.06], [0.058, -0.046], [0.05, -0.04], [0.0001, -0.04]], DARK, { seg: 26 }); // the hub behind it
 }
 

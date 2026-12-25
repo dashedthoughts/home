@@ -12,6 +12,7 @@ import { COCKPITS } from './marques.js';
 import { cabinOf } from './cabins/index.js';
 import { S, SLOTS as NS, Parts } from './cabins/kit.js';
 import { createDials } from './cabins/dials.js';
+import { ENAMEL } from './cabins/emblems.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, GLOVE, ARMOUR, SLEEVE, LED, KNOB, LINING, RUBBER, HOT, SKIN, SEAT, CARPET, ACCENT, DARK, A, B: B2 } = S;
@@ -94,14 +95,14 @@ function cabinMaterial() {
   });
 }
 /** paints the slots. A cabin's look(paint, seat) = { slots: { [slot]: [colour, shine, roughness, feel, glow] }, dash: colour of the dials' light, mood: [colour, how much, y, z], thread } */
-function dressCabin(m, paint, own) {
+function dressCabin(m, paint, own, mark) {
   const c = m.uniforms.uCol.value, t = m.uniforms.uMt.value, line = paint.line || '#8ff2ff', dim = (col, k) => new THREE.Color(col).multiplyScalar(k);
   const set = (i, col, a, b, k, g = 0) => { c[i].set(col); t[i].set(a, b, k, g); };
   set(SOFT, '#26272e', 0.3, 0.72, 1); set(SUEDE, '#232329', 0.12, 0.95, 2); set(GLOSS, '#0a0a0d', 0.5, 0.12, 0); set(METAL, '#5d6168', 0.9, 0.34, 0); set(CARBON, '#1d1f24', 0.6, 0.2, 3);
   set(BODY, dim(paint.body, 0.6), 0.5, 0.16, 0); set(STITCH, dim(line, 0.55), 0.1, 0.8, 0); set(GLOVE, '#2c2d34', 0.3, 0.62, 1); set(ARMOUR, dim(line, 0.5), 0.4, 0.4, 0); set(SLEEVE, '#23242c', 0.12, 0.95, 2);
   set(LED, line, 0, 1, 0, 0.62); set(KNOB, '#e8efff', 0, 1, 0, 0.7); set(LINING, '#1b1b20', 0.06, 1, 2); set(RUBBER, '#131316', 0.2, 0.7, 1); set(HOT, '#ff2a30', 0, 1, 0, 0.9);
   set(SKIN, '#2b2b31', 0.3, 0.72, 1); set(SEAT, '#232329', 0.2, 0.8, 1); set(CARPET, '#18181c', 0.05, 1, 7); set(ACCENT, dim(line, 0.4), 0.3, 0.6, 1); set(DARK, '#1c1d21', 0.55, 0.42, 0); set(A, '#26272e', 0.3, 0.6, 0); set(B2, '#26272e', 0.3, 0.6, 0);
-  for (const [k, v] of Object.entries(own?.slots || {})) set(+k, ...v);
+  for (const [k, v] of Object.entries({ ...own?.slots, ...mark })) set(+k, ...v);
   m.uniforms.uThread.value.set(own?.thread || dim(line, 0.55)); m.uniforms.uDashC.value.set(own?.dash || '#c4d8ff'); const q = own?.mood || ['#000', 0, 0.7, -0.4]; m.uniforms.uMood.value.set(q[0]).multiplyScalar(q[1]); m.uniforms.uMoodP.value.set(q[2], q[3]);
 }
 
@@ -218,7 +219,7 @@ export function createCockpit(renderer) {
     fit(me, k, p) { D = SEATS[k] || SEATS.wedge; if (kind !== k) { kind = k; own = cabinOf(k, D); cab = build(k, me.whole); shell.geometry = cab.shell; for (const o of arms) o.geometry = cab.sleeve || armG; wheelM.geometry = cab.wheel; scr.geometry = cab.screens; mir.geometry = cab.mirrors; bonnet.geometry = cab.bonnet; if ((worksM.visible = !!cab.works)) worksM.geometry = cab.works.geometry; arms[1].visible = !cab.works; shade(); glass.geometry = cab.glass[0]; glassS.visible = !!cab.glass[1]; if (cab.glass[1]) glassS.geometry = cab.glass[1]; charm.visible = !!cab.charm; charm.geometry = cab.loose || charmG; gM.uniforms.uSq.value = D.sq ?? (k === 'wedge' ? 0.42 : k === 'yoru' ? 0.6 : 0.8); gM.uniforms.uSmoke.value = cab.smoke || 0; gM.uniforms.uW.value = cab.wipers || [new THREE.Vector4(), new THREE.Vector4()]; M.uRoof.value.set(D.roof, D.head[1] - 0.02, D.wt, D.head[0]); M.uDash.value.set(...cab.dash, 1); }
       if (cab.lid != null) { shell.geometry.setDrawRange(0, me.closed ? Infinity : cab.lid); glassS.visible = me.closed; M.uRoof.value.x = me.closed ? 1 : 0; } // an open car: sky above and the windows down, until the roof is on
       { const a = bonnet.geometry?.attributes, m = me.metal.attributes; if (a?.position && a.position !== m.position) for (const k of ['position', 'normal']) bonnet.geometry.setAttribute(k, m[k]); } // what a crash did to it is seen from the seat too
-      bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D)); } },
+      bonnet.material = me.mat; paint = p; const look = k + p.body + p.line; if (dressed !== look) { dressed = look; dressCabin(mat, p, own.look(p, D), ENAMEL[k]); } },
     /** the lens in the driver's head: writes the world camera. look = where the road goes, in radians */
     look(cam, me, B, look, dt, { full = true, shake = 0, buzz = 0, first = false, t = 0 } = {}) {
       const k = first ? 1 : 1 - Math.exp(-dt * 5), lat = clamp(B.lat / 12, -1.3, 1.3), lon = clamp(B.long / 13, -1.2, 0.8), bike = !!D.bike; if (bike) look = 0.17 * Math.tanh(look / 0.17); // a rider looks through the bend with the eyes: both hands and the display stay in the picture

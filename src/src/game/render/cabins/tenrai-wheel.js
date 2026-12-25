@@ -3,6 +3,7 @@
 //   wheel(w, D) draws into the turning mesh, column(m, D) and cluster(m, scr, D) into the car, face(ui, d) on the canvas. LABELS = three squares of the canvas for the caps on the bridge
 import { THREE, Parts, S, curve, area, mat4, on, lin, ss, mix, clamp, fillet, rrect, disc, inset } from './kit.js';
 import { SAY } from './dials.js';
+import { emblem } from './emblems.js';
 
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, KNOB, LINING, RUBBER, HOT, DARK, A, B } = S;
 /** what this file asks for beyond the shared slots: the yellow of the boss, and A, a carbon whose weave can be read from an arm's length. look() of the cabin takes PAINT in */
@@ -62,8 +63,7 @@ export function wheel(w, D) {
   // the boss: a big soft shield of leather
   const pad = round([[0, 0.0755], [0.032, 0.0735], [0.056, 0.066], [0.0725, 0.05], [0.081, 0.026], [0.0815, 0], [0.074, -0.028], [0.058, -0.055], [0.043, -0.071], [0.028, -0.0775], [0, -0.0785]], 48);
   w.loft([[0.95, -0.03], [0.985, -0.018], [1, -0.009], [0.99, 0.0005], [0.955, 0.0072], [0.88, 0.0118], [0.72, 0.015], [0.42, 0.0168], [0.0001, 0.0172]].map(([k, z]) => pad.map(([x, y]) => [x * k, MID + y * k, z])), SOFT, { loop: true, hard: 70 });
-  { const M = on(E, 0, 0, 0.0163); w.turn(M, [[0.0302, -0.002], [0.0302, 0.0012], [0.029, 0.0024], [0.0225, 0.0026], [0.0218, 0.0018]], GLOSS, { seg: 36 }); w.turn(M, [[0.0219, 0.0018], [0.0212, 0.0024], [0.015, 0.0031], [0.0001, 0.0034]], SUN, { seg: 36, hard: 60 });
-    for (const k of [-1, 0, 1]) w.plate(on(M, k * 0.0072, 0, 0.0038), [[-0.0048, -0.0075], [-0.0018, -0.0075], [0.0048, 0.0075], [0.0018, 0.0075]], 0.001, RUBBER, { bevel: 0.0002 }); } // a bare yellow disc with this game's own mark: three strokes
+  emblem(w, 'tenrai', on(E, 0, 0, 0.0163)); // three bolts that turn round one another
   ink(w, on(E, 0, -0.0515, 0.0156, 0.055), 'AIRBAG', 0.0034, DARK, 0.0007); // pressed into the leather
   // the keys under the thumbs: arrows above, lamps and wipers below them
   const Z = -0.004;
