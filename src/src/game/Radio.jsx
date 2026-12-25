@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // The car radio's face. A wide panel when you are choosing (garage, pause, a tap on a phone), and while you drive a strip with the sleeve,
-// the name, the moving level, mute and next. On a phone the strip is only the level and the name, clear of the thumbs. The bars are the
+// the name, the moving level, mute and next: after a few seconds it folds down to the name, until the track changes or you reach for it. On a phone the strip is only the level and the name, clear of the thumbs. The bars are the
 // music itself, read from the analyser every frame; when nothing plays, words that say so stand in their place. The words come from
 // audio.js's one radio state, which the screen in the car reads too.
 const TINT = { sunset: ['#ff4f8b', '#ffd21a'], teeth: ['#ff3b30', '#ffb020'], glow: ['#22d3c5', '#a78bfa'] };
@@ -37,7 +37,7 @@ export default function Radio({ eng, on, mode, touch, onSet, hush, muteKey = tru
   const R = radio(), i = R ? R.index() : 0, tr = R?.tracks[i], live = !!(R && on && R.playing()), strip = mode === 'race' && !touch, was = useRef(-1);
   useEffect(() => { const r = radio(); return r ? r.on(() => bump((n) => n + 1)) : undefined; }, [radio, R]);
   useEffect(() => { if (mode === 'race') { setOpen(!touch); slim(); } else { clearTimeout(t.current); setOpen(true); } return () => clearTimeout(t.current); }, [mode, slim, touch]);
-  useEffect(() => { was.current = i; if (tr) onSet({ track: tr.id }, true); }, [i, mode, slim, touch]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { was.current = i; if (tr) onSet({ track: tr.id }, true); if (mode === 'race' && !touch) { setOpen(true); slim(6000); } }, [i, mode, slim, touch]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!R || !tr) return null;
   const wide = open || mode !== 'race', go = (cmd) => { if (!on) onSet({ music: true, radio: 'synth' }); eng()?.tune(cmd); if (mode === 'race') slim(); bump((n) => n + 1); };
   const press = (f) => (e) => { f(); if (mode === 'race') e.currentTarget.blur(); };
@@ -45,7 +45,7 @@ export default function Radio({ eng, on, mode, touch, onSet, hush, muteKey = tru
   const level = (size, off) => (live ? <Bars radio={radio} id={tr.id} on size={size} /> : <span>{off}</span>);
   const icon = live ? <path d="M15 8.5a5 5 0 0 1 0 7M17.6 5.8a8.8 8.8 0 0 1 0 12.4" className="ln" /> : <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" className="ln" />;
   if (strip) return (
-    <section key={tr.id} className={`rl-fm rl-fm--drive ${live ? '' : 'off'} ${hush ? 'hush' : ''}`} style={{ '--a': TINT[tr.id][0], '--b': TINT[tr.id][1] }} aria-label="Radio">
+    <section key={tr.id} className={`rl-fm rl-fm--drive ${live ? '' : 'off'} ${hush ? 'hush' : ''} ${open ? '' : 'rest'}`} style={{ '--a': TINT[tr.id][0], '--b': TINT[tr.id][1] }} aria-label="Radio" onPointerEnter={() => { hover.current = true; setOpen(true); }} onPointerLeave={() => { hover.current = false; slim(1500); }} onFocus={() => { setOpen(true); slim(6000); }}>
       <Sleeve id={tr.id} />
       <div className="rl-fm__txt"><b>{tr.name}</b>{level('drive', on ? 'Press N to play' : 'Music off. N to play')}</div>
       <div className="rl-fm__btns">
