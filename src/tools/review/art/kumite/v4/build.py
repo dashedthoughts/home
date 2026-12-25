@@ -93,7 +93,7 @@ def occlusion(items, reach=14, rays=40, only=None):
             a[i] = max(0, 1 - s / rays * 1.25)
         out.append(a)
     return out
-def save(pic, path, small): im = Image.fromarray((np.clip(pic, 0, 1) * 255 + .5).astype(np.uint8)); q = 90 if path[-6:] == 'n.webp' else 86; im.save(path, quality=q, method=5); im.resize((small, small), Image.LANCZOS).save(path[:-5] + '-s.webp', quality=q, method=5)
+def save(pic, path, small): im = Image.fromarray((np.clip(pic, 0, 1) * 255 + .5).astype(np.uint8)); q = 78 if path[-6:] == 'n.webp' else 86; im.save(path, quality=q, method=5); im.resize((small, small), Image.LANCZOS).save(path[:-5] + '-s.webp', quality=q, method=5)
 def build(id, out, size=2048, quick=False, head=True, view=None, shots=None):
     t0 = time.time(); L.reset(); B = C.Body(id); F = importlib.import_module('fighters.' + id); G = F.make(B); pieces, handp, sheets = list(G['pieces']), list(G.get('hands', [])), list(G.get('sheets', [])); headparts, hairparts = [], []; print(f'costume cut {time.time() - t0:.1f} s')
     if head:
