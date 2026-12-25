@@ -10,7 +10,11 @@ const LIGHT = /* glsl */ `
   vec3 lit(vec3 wp, vec3 n, vec3 lamp){
     float up = .5 + .5 * n.y;
     return uAmb * (.6 + 1.15 * up) + lamp * 2.1 * (1. - uDay * .6) + vec3(1., .62, .42) * uDay * (.3 + .5 * up)
-      + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)); }`;
+      + vec3(1., .95, .85) * headlight(wp, n) * 5. + airAt(wp) * 1.3 + beacons(wp, n) * 6. + moonOn(wp, n) * 1.5 + uSunC * .8 * max(0., dot(n, uSunD)); }
+  // the night air between the trees: thin moonlit mist, more of it low between the trunks and in drifts, so that each row of trees stands in front of the next instead of one black mass
+  vec3 depth(vec3 c, vec3 wp, float foot){ vec3 v = wp - cameraPosition; float d = length(v), drift = .65 + .7 * vn(wp.xz * .011 + uTime * .006);
+    float k = (1. - exp(-max(0., d - 28.) / 210.)) * drift * (.5 + .5 * foot) * (1. - uDay) * (1. - min(1., uSunC.r)) * smoothstep(1500., 700., d);
+    return mix(c, vec3(.021, .03, .049) + uFogTop * .35, min(.72, k)); }`;
 
 /** rock, soil, moss and, from far off, the tops of a forest. aK: kind (0 land, 1 beside a road, 2 a cutting held by a concrete grid), metres along, metres out */
 export const landMaterial = () => make({
@@ -40,7 +44,7 @@ export const landMaterial = () => make({
       n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
       vec3 c = alb * lit(p, n, vL); float wet = uWet * near * (1. - steep * .4);
       c += wet * .06 * lit(p, n, vL) * spow(1. - max(0., dot(n, normalize(cameraPosition - p))), 4.);
-      gl_FragColor = vec4(fogged(c, p), 1.);
+      gl_FragColor = vec4(fogged(depth(c, p, .55), p), 1.);
     }`,
 });
 
@@ -84,7 +88,8 @@ export const plantMaterial = () => make({
       if (a < .012) discard;
       if (part > 1.5) { nn = normalize(cameraPosition - vWp); nn = normalize(vec3(nn.x, .35, nn.z)); } // a bush is round: its crossed cards take the light alike, or it looks like a box
       vec3 c = alb * lit(vWp, normalize(vec3(nn.x, nn.y * .4 + .5, nn.z)), vL);
-      gl_FragColor = vec4(fogged(c, vWp), 1.); }`,
+      if (part > .5 && part < 1.5) c += (alb + .008) * vec3(.5, .64, 1.) * 1.1 * smoothstep(.25, .8, f) * smoothstep(.02, .1, a) * smoothstep(.55, .0, fract(vU.y * 7.5 + vS.x * 3.)) * (.4 + .6 * vU.y) * (1. - uDay) * (1. - min(1., uSunC.r)); // the moon on the upper side of every branch
+      gl_FragColor = vec4(fogged(part < 2.5 ? depth(c, vWp, 1. - vU.y) : c, vWp), 1.); }`,
 });
 
 /** falling water: white threads that run down it, seen by the moon and by your lamps. aK: across -1..1, metres fallen */
