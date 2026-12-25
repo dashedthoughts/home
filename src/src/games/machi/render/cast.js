@@ -22,7 +22,7 @@ export const CAST = {
   // twenty-six, half in the shop and half in whatever she is reading
   aoi: { heads: 7.45, height: 3.46, build: { sh: 0.78, chest: 0.56, waist: 0.45, hip: 0.58, limb: 0.84, bust: 0.07 }, skin: '#eac3a4', seed: 5,
     hair: { style: 'bob', color: '#23222c' }, glasses: '#2c2a30', face: { eye: 'cool', eyeCol: '#3f8a92', brow: '#23222c', mouth: 'flat', jaw: 0.95, lip: '#b8635a' },
-    top: { color: '#47736a', cut: 'cardigan', inner: '#e9e4d8', trim: '#3a5f58', pipe: '#e2c98c', bow: '#8e3a44', slack: 0.12, hem: 0.5, fold: 0.03, sleeveWide: 0.02 }, lower: { type: 'skirt', color: '#2c3240', len: 0.95, flare: 0.26, pleats: 7 }, sock: '#23232b', shoes: { type: 'shoe', color: '#4a2c24' }, hold: 'book', act: 'read', gait: { stride: 0.95, arm: 0.6 } },
+    top: { color: '#47736a', cut: 'cardigan', inner: '#e9e4d8', trim: '#3a5f58', slack: 0.12, hem: 0.5, fold: 0.03, sleeveWide: 0.02 }, lower: { type: 'skirt', color: '#2c3240', len: 0.95, flare: 0.26, pleats: 7 }, sock: '#23232b', shoes: { type: 'shoe', color: '#4a2c24' }, hold: 'book', act: 'read', gait: { stride: 0.95, arm: 0.6 } },
   // thirty-one, drives all night, sleeps standing up
   taro: { heads: 7.7, height: 3.8, build: { sh: 0.96, chest: 0.66, waist: 0.52, hip: 0.56, limb: 0.98 }, skin: '#bf8a62', seed: 6,
     hair: { style: 'short', color: '#2a2529', wild: 0.8, under: true }, hat: { type: 'cap', color: '#34516e', brim: '#28405a' }, face: { eye: 'tired', eyeCol: '#7d7a3a', brow: '#2a2529', browW: 1.1, mouth: 'smirk', jaw: 1.02 },
