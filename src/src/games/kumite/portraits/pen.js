@@ -53,6 +53,8 @@ export function pen(g, ink = '#120a16', weight = 1) {
   T.mode = (op, a, f) => { g.save(); g.globalCompositeOperation = op; g.globalAlpha = a; f(); g.restore(); };
   // a shadow on skin: a warm glowing border, then the cool body of the shade inside it
   T.shadow = (s, cool, warm, r = 16) => { T.soft(s, warm, r); T.soft(s, cool, r * 0.45); };
+  // cel shade: one flat tone with a crisp edge, and along that edge a thin warm line
+  T.cel = (s, tone, warm = 'rgba(222,84,58,0.85)', r = 2.4) => { const p = poly(s); if (warm) T.soft(p, warm, r); T.fill(p, tone); };
   // one tapered lock of hair, coloured from root to tip; st: [share, colour] pairs. Dark on its far side, a thin light on the near one
   T.lock = (s, w, st, dark, light) => { const p = typeof s === 'string' ? curve(s) : s, q = T.strip(p, w), [a, b] = T.sides, n = p.length - 1; T.fill(q, T.turn([p[0][0], p[0][1], p[n][0], p[n][1]], ...st)); if (dark) { g.strokeStyle = dark; g.lineWidth = 1.5; g.beginPath(); a.forEach((c, i) => (i ? g.lineTo(...c) : g.moveTo(...c))); g.stroke(); } if (light) { g.strokeStyle = light; g.lineWidth = 1.3; g.beginPath(); b.slice(Math.floor(n * 0.12), Math.floor(n * 0.7)).forEach((c, i) => (i ? g.lineTo(...c) : g.moveTo(...c))); g.stroke(); } };
   // many locks between two guides, a and b. o: w width, root/mid/tip colours, shine colour, at [where the band of light crosses on a, on b], band how wide it is, jit how unruly, seed
@@ -62,10 +64,10 @@ export function pen(g, ink = '#120a16', weight = 1) {
       T.lock(p, o.wp ? o.wp.map((q) => q * w) : [w * 0.7, w, w * 0.8, 0.5], st, rgba(o.dark || o.root, 0.25 + 0.5 * r3 * r3), r3 > 0.45 && o.shine ? rgba(o.shine, 0.35) : null); } };
   // a painted eye. up, lo: the lids from the inner corner out; iris [x, y, rx, ry]; c: dark, mid, light, tip of the iris; lid: skin colours; n: lash clumps, len their length, out: which way they turn
   T.look = (e) => { const up = curve(e.up), lo = curve(e.lo), ball = [...up, ...lo.slice().reverse()], [x, y, rx, ry] = e.iris, c = e.c, I = e.ink || ink, n = up.length - 1, xs = up.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), wd = x1 - x0, ys = up.map((p) => p[1]), y0 = Math.min(...ys), y1 = Math.max(...lo.map((p) => p[1]));
-    T.soft(ball.map(([a, b]) => [a, b - 5]), e.socket || 'rgba(150,62,66,0.4)', 11);
-    T.fill(ball, T.turn([x, y0, x, y1], [0, '#a9a0bd'], [0.45, '#e9e2e6'], [1, '#fff6ee']));
+    if (!e.cel) T.soft(ball.map(([a, b]) => [a, b - 5]), e.socket || 'rgba(150,62,66,0.4)', 11);
+    T.fill(ball, T.turn([x, y0, x, y1], [0, e.cel ? '#d9cfdc' : '#a9a0bd'], [0.45, '#efe8ea'], [1, '#fff6ee']));
     T.inside(ball, () => {
-      for (const q of [up[0], up[n]]) T.glow(q[0], q[1] + 3, wd * 0.2, 26, '176,82,92', 0.55);
+      if (!e.cel) for (const q of [up[0], up[n]]) T.glow(q[0], q[1] + 3, wd * 0.2, 26, '176,82,92', 0.55);
       T.soft([x, y, rx, ry], 'rgba(60,34,70,0.55)', 4);
       T.dot(x, y, rx, ry, T.turn([x, y - ry, x, y + ry], [0, mix(c.dark, '#0c0614', 0.55)], [0.36, c.dark], [0.62, c.mid], [0.88, c.light], [1, c.mid]));
       T.inside([x, y, rx, ry], () => {
@@ -79,7 +81,8 @@ export function pen(g, ink = '#120a16', weight = 1) {
     });
     T.line(lo.map(([a, b]) => [a, b - 1]), [0.4, 2.2, 2.4, 0.6], 'rgba(255,214,200,0.9)'); T.line(lo.map(([a, b]) => [a, b + 1.4]), [0.4, 1.2, 2.4, 3], e.lowc || '#8a3a40');
     // the lid: a crease with a soft shade in it, and light on the lid itself
-    if (e.fold) { T.softline(e.fold, [2, 8, 8, 2], 'rgba(158,60,62,0.45)', 3); T.line(e.fold, [0.4, 2.6, 2.4, 0.4], e.foldc || '#7c3038'); }
+    if (e.fold) { if (!e.cel) T.softline(e.fold, [2, 8, 8, 2], 'rgba(158,60,62,0.45)', 3); T.line(e.fold, [0.4, 2.6, 2.4, 0.4], e.foldc || '#7c3038'); }
+    if (e.cel) { T.fill(T.strip(e.over, e.lash), T.turn([up[0][0], 0, up[n][0], 0], [0, e.warm || '#6a2830'], [0.22, I], [1, I])); return; }
     const W = e.lash || [3, 8, 11, 9, 3]; T.fill(T.strip(up, W), T.turn([up[0][0], 0, up[n][0], 0], [0, e.warm || '#6a2830'], [0.25, I], [1, I]));
     const m = e.n || 7, L = e.len || 20, d = Math.sign(up[n][0] - up[0][0]); for (let i = 0; i < m; i++) { const t = 0.34 + 0.66 * (i / (m - 1)), p = up[Math.round(t * n)], l = L * (0.35 + 0.75 * t) * (i % 2 ? 0.72 : 1), a = (e.fan || 0.9) * t; const qx = p[0] + d * l * Math.sin(a), qy = p[1] - l * Math.cos(a) * 0.8; T.line([[p[0] - d * 3, p[1] + 1], [p[0] + d * l * 0.45, p[1] - l * 0.18], [qx + d * l * 0.25, qy]], [6, 4, 0.5], I); } if (e.wing) T.line(e.wing, [e.wingw || 10, 6, 0.4], I);
     for (let i = 0; i < 3; i++) { const p = lo[Math.round((0.72 + i * 0.09) * n)] || lo[n - 2]; T.line([[p[0], p[1] + 1], [p[0] + d * 3, p[1] + 3], [p[0] + d * 7, p[1] + 5 - i]], [2, 1.2, 0.3], e.lowc || '#6a2830'); } };
@@ -102,17 +105,17 @@ export function pen(g, ink = '#120a16', weight = 1) {
   };
   return T;
 }
-// the same pen with a painter's hand, for the standing figures: every form turns from violet shade to lamplight, shades have soft borders, a teal light runs down the side away from the lamp, and the outline takes the colour of what it goes round
+// the same pen with a painter's hand, for the standing figures: every form leans a little from violet to lamplight, shades have a crisp edge, a teal light runs down the side away from the lamp, and the outline takes the colour of what it goes round
 export function painted(T, ink) {
   const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), lum = (c) => { const [r, g, b] = rgb(c); return r * 0.3 + g * 0.59 + b * 0.11; }, far = (a, b) => { const p = rgb(a), q = rgb(b), m = (v) => { const h = Math.max(...v, 1); return v.map((x) => x / h); }, x = m(p), y = m(q); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
   let base = null; const P = { ...T };
-  P.fill = (s, c) => (base && hex(c) && lum(c) < lum(base) && far(c, base) < 0.55 ? T.soft(s, rgba(mix(c, '#3a1c58', 0.12), 0.92), P.soften) : T.fill(s, c)); P.soften = 5;
+  P.fill = (s, c) => (base && hex(c) && lum(c) < lum(base) && far(c, base) < 0.55 ? T.soft(s, rgba(mix(c, '#3a1c58', 0.12), 0.92), P.soften) : T.fill(s, c)); P.soften = 1;
   P.line = (s, w, c = ink) => { const k = c === ink; T.line(s, k ? (Array.isArray(w) ? w.map((x) => x * 0.7) : w * 0.7) : w, k && base ? mix(base, '#170a1e', 0.75) : k ? '#1c1228' : c); };
   P.shape = (s, c, on, w = 6) => { const p = typeof s === 'string' ? T.curve(s, true) : typeof s[0] === 'number' ? null : s; if (!p || !hex(c)) { T.shape(s, c, on, w); return; }
     const X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), big = Math.min(x1 - x0, y1 - y0), was = base, sw = P.soften, bright = lum(c) > 90;
-    T.fill(p, T.turn([x0, y0 + (y1 - y0) * 0.7, x1, y0 + (y1 - y0) * 0.3], [0, mix(c, '#2a1646', bright ? 0.3 : 0.4)], [0.55, c], [1, mix(c, '#ffd9ae', bright ? 0.28 : 0.2)]));
-    base = c; P.soften = Math.max(1.5, Math.min(9, big * 0.07)); T.inside(p, () => { if (on) on();
-      if (big > 34) { let A = 0; const N = p.length; for (let i = 0; i < N; i++) { const a = p[i], b = p[(i + 1) % N]; A += a[0] * b[1] - b[0] * a[1]; } const sg = A > 0 ? 1 : -1; const run = (dx, dy, col, wd) => { let r = []; const out = () => { if (r.length > 6) { T.softline(r, [1, wd * 2, wd * 2, 1], rgba(col, 0.5), wd * 0.6); T.line(r, [0.4, wd, wd * 0.8, 0.3], rgba(col, 0.85)); } r = []; }; for (let i = 0; i <= N; i++) { const a = p[i % N], b = p[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = ((b[1] - a[1]) / l) * sg, ny = (-(b[0] - a[0]) / l) * sg; if (nx * dx + ny * dy > 0.62) r.push(a); else out(); } out(); }; const k = Math.min(5, 1.6 + big * 0.02); run(-0.94, -0.34, '#6fe6ec', k); run(0.9, -0.44, '#ffc486', k * 0.8); } });
+    T.fill(p, T.turn([x0, y0 + (y1 - y0) * 0.7, x1, y0 + (y1 - y0) * 0.3], [0, mix(c, '#2a1646', bright ? 0.1 : 0.2)], [0.55, c], [1, mix(c, '#ffd9ae', bright ? 0.12 : 0.1)]));
+    base = c; P.soften = 1; T.inside(p, () => { if (on) on();
+      if (big > 34) { let A = 0; const N = p.length; for (let i = 0; i < N; i++) { const a = p[i], b = p[(i + 1) % N]; A += a[0] * b[1] - b[0] * a[1]; } const sg = A > 0 ? 1 : -1; const run = (dx, dy, col, wd) => { let r = []; const out = () => { if (r.length > 6) { T.line(r, [0.4, wd, wd * 0.8, 0.3], rgba(col, 0.85)); } r = []; }; for (let i = 0; i <= N; i++) { const a = p[i % N], b = p[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = ((b[1] - a[1]) / l) * sg, ny = (-(b[0] - a[0]) / l) * sg; if (nx * dx + ny * dy > 0.62) r.push(a); else out(); } out(); }; const k = Math.min(5, 1.6 + big * 0.02); run(-0.94, -0.34, '#6fe6ec', k); run(0.9, -0.44, '#ffc486', k * 0.8); } });
     base = was; P.soften = sw; if (w) T.edge(p, w * 0.62, mix(c, '#170a1e', 0.74)); };
   return P;
 }
