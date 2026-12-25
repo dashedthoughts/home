@@ -11,7 +11,7 @@ import clips_ren as CR
 OUT = os.environ.get('KAZE_CACHE', '/tmp/kaze-cache') + '/story'; os.makedirs(OUT, exist_ok=True)
 def L(who, **k): d = dict(LOOKS[who]) if who in LOOKS else look(); q = {**d, **k}; q.pop('B', None); q.pop('mats', None) if 'nomats' in k else 0; return look(**{a: b for a, b in q.items() if a != 'nomats'})
 # three ages, each with its own bones: a child is not a small man. Head to height: ten years 1 to 5.5, five years 1 to 5, a grown man 1 to 8.4
-CH = dict(BASEL, ribbon=False, hat=None, hak='short', hakw=.92, sleeve=.72, wraps=False, saya=False, weapon='none')
+CH = dict(BASEL, ribbon=False, hat=None, hak='short', hakw=.92, sleeve=.72, wraps=False, saya=False, weapon='none', young=True)
 ten = dict(CH, hair='knot', tails=11., girth=.70, body=dict(head=.91, headr=5.4, thigh=16.6, shank=15.8, ankle=3.2, foot=6.6, toe=3.2, heel=2.5, hipw=3.7, waist=6.6, chest=8.9, neckb=6.6, neck=1.7, shw=7.0, shy=-1.2, upper=11.2, fore=9.8, hand=2.3))
 five = dict(CH, hair='knot', tails=9., girth=.62, body=dict(head=.84, headr=5.0, thigh=13.2, shank=12.6, ankle=2.8, foot=5.6, toe=2.7, heel=2.1, hipw=3.2, waist=5.8, chest=7.6, neckb=5.6, neck=1.2, shw=6.0, shy=-1., upper=9.2, fore=8.2, hand=2.0))
 lad = dict(CH, hair='tail', mane=20., hak='long', haklen=.74, hakw=.80, tails=17., sleeve=.62, girth=.82, body=dict(head=.80, thigh=24.9, shank=23.9, ankle=3.8, waist=8., chest=10.8, neckb=8., shw=9.2, upper=15., fore=13.1)); kid = ten
