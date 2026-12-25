@@ -11,3 +11,10 @@ export function leafSheet() {
   for (let i = 0; i < 11; i++) { const a = -1.25 + i * 0.25, L = 78 + R() * 28; for (let k = 0; k < 11; k++) { const t = (k + 1) / 11, b = a * (1 + t * 0.35), px = 64 + Math.sin(b) * L * t, py = 126 - Math.cos(b) * L * t; for (const d of [1, -1]) put(3, px + d * 3, py, 9 * (1.1 - t * 0.8), 2.6, b - 1.57 + d * 0.9, 0.2 + 0.6 * t * (d > 0 ? 1 : 0.7) + R() * 0.14); } }
   return c;
 }
+// value noise with its easing baked in: 64 x 64 random points, eight steps between each two, and it repeats
+export function noiseSheet(half) {
+  const L = 64, K = 8, N = L * K, g = new Float32Array(L * L), out = new Uint16Array(N * N); let s = 7; for (let i = 0; i < g.length; i++) { s = (s * 16807) % 2147483647; g[i] = s / 2147483647; }
+  const e = []; for (let i = 0; i < K; i++) { const f = (i + 0.5) / K; e.push(f * f * (3 - 2 * f)); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = (x / K) | 0, b = (y / K) | 0, c = (a + 1) % L, d = ((b + 1) % L) * L, u = e[x % K], v = e[y % K], p = g[b * L + a], q = g[b * L + c], r = g[d + a], t = g[d + c]; out[y * N + x] = half((p + (q - p) * u) * (1 - v) + (r + (t - r) * u) * v); }
+  return out;
+}

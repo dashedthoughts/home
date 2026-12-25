@@ -1,5 +1,5 @@
 // The safe houses (rules in ../safehouse.js): a garage in a gap between two houses, a warehouse on the docks, a barn on the pass. Each is a real
-// room with a floor, a turntable and tools on the wall, behind a shutter that goes up and down. Built once for a map, in a few milliseconds,
+// room with a floor, a turntable and tools on the wall, behind a shutter that goes up and down. Built once for a map, a piece at a time,
 // out of the same two materials as everything else that stands still, so nothing here needs a shader of its own.
 //   The sign: one lamp and our mark, a roof over a light. Mint = open, red with a bar = shut. It hangs over the kerb and is read from both ways.
 //   Everything is laid out on the plan of safehouse.js: a along the road, u away from it, y up from the floor.
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { getMap, mapId, sample } from '../track/circuit.js';
 import { houses, passing, planAt, PLAN, LIFT } from '../safehouse.js';
 import { signMaterial, structMaterial } from './lib.js';
-import { structBatch, signBatch, panel } from './batch.js';
+import { structBatch, signBatch, panel, finish } from './batch.js';
 
 const MINT = '#a8ffd8', SHUT = '#ff4a34', EN = 'Rajdhani, "Chakra Petch", "Arial Narrow", sans-serif', JP = '"Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 const { door: DW, doorH: DH, half: HALF, deep: DEEP, bay: BAY, face: FACE } = PLAN, CEIL = 4.25, SLATS = 18, DARK = 3.75, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
@@ -18,16 +18,16 @@ const LOOK = {
 };
 
 /** the drawings: the mark, open and shut, and the name over each door */
-function drawings(list) {
+function* drawings(list) {
   const c = document.createElement('canvas'), W = 1024, H = 512, uv = {}; c.width = W; c.height = H; const g = c.getContext('2d'), cut = (n, x, y, w, h) => { uv[n] = [(x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; };
   const mark = (x, col, open) => { g.save(); g.translate(x, 0); g.fillStyle = '#04100c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = col; g.lineWidth = 9; g.strokeRect(12, 12, 232, 232); g.lineWidth = 27; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.beginPath(); g.moveTo(38, 134); g.lineTo(128, 54); g.lineTo(218, 134); g.stroke(); g.beginPath(); g.arc(128, 172, open ? 41 : 32, 0, 7); if (open) { g.fillStyle = col; g.fill(); } else { g.lineWidth = 13; g.stroke(); g.fillStyle = col; g.fillRect(74, 164, 108, 16); } g.restore(); };
-  const paint = () => {
-    mark(0, MINT, true); mark(260, SHUT, false);
-    list.forEach((h, i) => { const L = LOOK[h.kind], y = 260 + i * 84; g.fillStyle = L.plate; g.fillRect(0, y, 1000, 80); g.textBaseline = 'middle'; g.fillStyle = L.ink; g.textAlign = 'left'; let s = 62; do g.font = `700 ${s}px ${EN}`; while (g.measureText(h.name).width > 560 && (s -= 2) > 20); g.fillText(h.name, 28, y + 43); g.textAlign = 'right'; s = 48; do g.font = `700 ${s}px ${JP}`; while (g.measureText(h.jp).width > 350 && (s -= 2) > 18); g.fillText(h.jp, 972, y + 42); });
+  const strokes = function* () {
+    mark(0, MINT, true); mark(260, SHUT, false); yield;
+    for (const [i, h] of list.entries()) { const L = LOOK[h.kind], y = 260 + i * 84; g.fillStyle = L.plate; g.fillRect(0, y, 1000, 80); g.textBaseline = 'middle'; g.fillStyle = L.ink; g.textAlign = 'left'; let s = 62; do g.font = `700 ${s}px ${EN}`; while (g.measureText(h.name).width > 560 && (s -= 2) > 20); g.fillText(h.name, 28, y + 43); g.textAlign = 'right'; s = 48; do g.font = `700 ${s}px ${JP}`; while (g.measureText(h.jp).width > 350 && (s -= 2) > 18); g.fillText(h.jp, 972, y + 42); yield; }
     tex.needsUpdate = true;
   };
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; cut('open', 0, 0, 256, 256); cut('shut', 260, 0, 256, 256); list.forEach((h, i) => cut(h.id, 0, 260 + i * 84, 1000, 80));
-  paint(); if (document.fonts && !document.fonts.check('700 40px Rajdhani')) document.fonts.load('700 40px Rajdhani').then(paint).catch(() => {});
+  const paint = () => finish(strokes()); yield* strokes(); if (document.fonts && !document.fonts.check('700 40px Rajdhani')) document.fonts.load('700 40px Rajdhani').then(paint).catch(() => {});
   return { tex, uv };
 }
 
@@ -117,10 +117,11 @@ function build(h, road, Q, T, uv) {
 }
 
 export function createHouses(scene, { glows, pools }) {
-  let group = null, of = '', glass = null, B = null, list = []; const steel = structMaterial({ side: THREE.DoubleSide }), C = new THREE.Color(), WARM = new THREE.Color('#ffd9a0'), MC = new THREE.Color(MINT), RC = new THREE.Color(SHUT), RED = new THREE.Color('#ff1424'), BLUE = new THREE.Color('#2448ff'), W = {}, v = new THREE.Vector3(), eye = { a: 0, u: 0, y: 0, set: false, phase: '' };
-  const clear = () => { if (!group) return; scene.remove(group); group.traverse((m) => m.geometry?.dispose()); group = null; list = []; };
+  let kit = null, of = '', list = []; const C = new THREE.Color(), WARM = new THREE.Color('#ffd9a0'), MC = new THREE.Color(MINT), RC = new THREE.Color(SHUT), RED = new THREE.Color('#ff1424'), BLUE = new THREE.Color('#2448ff'), W = {}, v = new THREE.Vector3(), eye = { a: 0, u: 0, y: 0, set: false, phase: '' };
+  /** those of a map that is left behind go with it (place.js, free), if they came with it */
+  const clear = () => { if (kit && kit.group.parent === scene) { scene.remove(kit.group); kit.group.traverse((m) => m.geometry?.dispose()); kit.B?.tex.dispose(); kit.glass?.dispose(); } kit = null; list = []; };
   /** the shutter: slats, and between them the light from the other side. Its points are moved, not the mesh, so it is drawn like any other wall */
-  function shutter(q) {
+  function shutter(q, steel) {
     const { h, at } = q, b = structBatch(), c = b.at(0, 0), H = (DH + 0.06) / SLATS, L = LOOK[h.kind], u0 = h.door + 0.02;
     const put = (y0, y1, u, col, glow, n) => { const k = c.n, N = q.nrm([0, -1, n]); for (const [a, y] of [[-DW, y0], [DW, y0], [DW, y1], [-DW, y1]]) { c.a.position.push(...at(a, u, y)); c.a.normal.push(...N); c.a.aC.push(...col, glow); } c.idx.push(k, k + 1, k + 2, k, k + 2, k + 3); c.n += 4; };
     for (let i = 0; i < SLATS; i++) { const s = 0.75 + 0.35 * (i / SLATS); put(i * H, (i + 0.42) * H, u0, L.shutter.map((x) => x * s), 0, 0.3); put((i + 0.42) * H, (i + 0.86) * H, u0, L.shutter.map((x) => x * s * 0.62), 0, -0.3); }
@@ -133,20 +134,24 @@ export function createHouses(scene, { glows, pools }) {
   /** the light inside: 1 = tubes on, 0 = only the lamp on the bench. Rewritten when somebody touches the switch, not in between */
   function power(q, k) { if (q.power === k) return; q.power = k; const A = q.parts[0].geometry.attributes.aC, P = A.array; q.full ||= Float32Array.from(P); for (let i = 0; i < q.share.length; i++) { const s = 1 - q.share[i] * (1 - k); if (q.share[i]) for (let c = 0; c < 3; c++) P[i * 4 + c] = q.full[i * 4 + c] * s; } A.needsUpdate = true; const D = q.shutter.geometry.attributes.aC, s = 0.03 + 0.97 * k; /* with the tubes off a shutter is black: only what comes in between its slats is light */ q.slats ||= Float32Array.from(D.array); for (let i = 0; i < q.gaps; i++) for (let c = 0; c < 3; c++) D.array[i * 4 + c] = q.slats[i * 4 + c] * s; D.needsUpdate = true; }
   /** the mark over the kerb, read from both ways: its picture changes when the door does */
-  function board(q) { const b = signBatch(), c = b.at(0, 0), h = q.h; for (const back of [0, 1]) panel(c, B.uv.open, ...q.mark, 3.7, 3.7, h.o.h + back * Math.PI, 1.5); const f = 0.14; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1; c.a.position[i * 3] += Math.sin(h.o.h) * f * s; c.a.position[i * 3 + 2] -= Math.cos(h.o.h) * f * s; } const m = b.meshes(glass)[0]; q.board = m; q.state = 'open'; return m; }
-  function show(q, state) { if (q.state === state) return; q.state = state; const A = q.board.geometry.attributes.uv, u = B.uv[state], g = q.board.geometry.attributes.aG; for (let i = 0; i < 8; i++) { A.setXY(i, i % 4 === 0 || i % 4 === 3 ? u[0] : u[2], i % 4 < 2 ? u[1] : u[3]); g.setX(i, state === 'open' ? 1.5 : 1.0); } A.needsUpdate = g.needsUpdate = true; }
-  function lay() {
-    clear(); of = mapId; const M = getMap(mapId), H = houses(M.HOUSES || [], M.main); group = new THREE.Group(); group.matrixAutoUpdate = false; if (H.length) {
-      B?.tex.dispose(); B = drawings(H); if (glass) glass.uniforms.map.value = B.tex; else glass = signMaterial(B.tex);
-      for (const h of H) { const Q = structBatch(), T = signBatch(), q = build(h, M.main, Q, T, B.uv); q.parts = [...Q.meshes(steel), ...T.meshes(glass), shutter(q), board(q)]; for (const m of q.parts) { m.matrixAutoUpdate = false; m.name = m === q.shutter ? 'shutter' : `safe house ${h.id}`; group.add(m); } list.push(q); }
-    } scene.add(group);
+  function board(q, B, glass) { const b = signBatch(), c = b.at(0, 0), h = q.h; for (const back of [0, 1]) panel(c, B.uv.open, ...q.mark, 3.7, 3.7, h.o.h + back * Math.PI, 1.5); const f = 0.14; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1; c.a.position.data[i * 3] += Math.sin(h.o.h) * f * s; c.a.position.data[i * 3 + 2] -= Math.cos(h.o.h) * f * s; } const m = b.meshes(glass)[0]; q.board = m; q.state = 'open'; return m; }
+  function show(q, state) { if (q.state === state) return; q.state = state; const A = q.board.geometry.attributes.uv, u = kit.B.uv[state], g = q.board.geometry.attributes.aG; for (let i = 0; i < 8; i++) { A.setXY(i, i % 4 === 0 || i % 4 === 3 ? u[0] : u[2], i % 4 < 2 ? u[1] : u[3]); g.setX(i, state === 'open' ? 1.5 : 1.0); } A.needsUpdate = g.needsUpdate = true; }
+  /** the houses of a map, whichever is in use, in steps: { id, group, list, B: their drawings, glass } */
+  function* pack(id) {
+    const M = getMap(id), H = houses(M.HOUSES || [], M.main), K = { id, group: new THREE.Group(), list: [], B: null, glass: null }; K.group.matrixAutoUpdate = false; if (!H.length) return K;
+    const B = (K.B = yield* drawings(H)), glass = (K.glass = signMaterial(B.tex)), steel = structMaterial({ side: THREE.DoubleSide }); yield;
+    for (const h of H) { const Q = structBatch(), T = signBatch(), q = build(h, M.main, Q, T, B.uv); yield; q.parts = [...Q.meshes(steel), ...T.meshes(glass), shutter(q, steel), board(q, B, glass)]; for (const m of q.parts) { m.matrixAutoUpdate = false; m.name = m === q.shutter ? 'shutter' : `safe house ${h.id}`; K.group.add(m); } K.list.push(q); yield; }
+    return K;
   }
+  /** these are the ones in use from now on. Those that were built beside their map stand in it already */
+  function take(K) { clear(); kit = K; of = K.id; list = K.list; if (!K.group.parent) scene.add(K.group); }
   const cur = (S) => houses()[S.house.i], here = (q) => list[q.i];
 
   return {
+    pack, take,
     /** once a frame, before the cars. den = the rules (null when nobody drives) */
     update(S, den, t, cam, quiet) {
-      if (of !== mapId) lay(); const K = S.house;
+      if (of !== mapId) take(finish(pack(mapId))); const K = S.house;
       for (const q of list) {
         const d = Math.hypot(q.h.o.x - cam.position.x, q.h.o.z - cam.position.z), on = d < 1100; for (const m of q.parts) m.visible = on; if (!on) continue;
         const mine = K && K.i === q.h.i, why = den ? den.why(q.h) : 'open', state = mine ? (K.phase === 'back' ? 'shut' : 'open') : why === 'open' ? 'open' : 'shut'; show(q, state); const col = state === 'open' ? MC : RC, big = 1 + Math.min(d, 300) * 0.02; lift(q, mine ? 1 - K.shut : 0); power(q, mine && K.phase === 'held' && K.chase ? (K.t < 0.12 ? 1 : K.t < DARK ? 0 : K.t < DARK + 0.1 || quiet ? 1 : K.t < DARK + 0.2 ? 0.35 : 1) : 1);
@@ -187,7 +192,7 @@ export function createHouses(scene, { glows, pools }) {
       if (K.u < h.w + 2 && Math.abs(K.th) < 0.12) { eye.set = false; return false; }
       const c = Math.cos(K.th), n = Math.sin(K.th), far = Math.min(6.2, h.door + DEEP - 0.5 - K.u + 0.0); let a = K.a - c * 6.2, u = K.u - n * far; if (u > h.door - 0.4) a = clamp(a, -(u < h.door + 0.5 ? DW - 0.4 : BAY - 0.5), u < h.door + 0.5 ? DW - 0.4 : BAY - 0.5); stand(a, u, Y + 2.35); look(K.a + c * 6, K.u + n * 6, Y + 0.95); camera.fov = fov(56); return true;
     },
-    recut() { eye.phase = ''; }, get list() { return list; }, get group() { return group; },
-    dispose() { clear(); B?.tex.dispose(); },
+    recut() { eye.phase = ''; }, get list() { return list; }, get group() { return kit?.group; },
+    dispose() { clear(); },
   };
 }

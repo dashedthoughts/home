@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createSim, STEP } from '../src/game/sim.js';
 import { freshBody, stepBody, gearTop } from '../src/game/physics.js';
-import { box, turning, overlap, strike, wall, skid, bodyBox, boxOf, across, edgeSlope, way, FACE } from '../src/game/hits.js';
+import { box, turning, overlap, strike, wall, skid, bodyBox, boxOf, boxBack, heading, across, edgeSlope, way, FACE } from '../src/game/hits.js';
 import { CARS } from '../src/game/config.js';
 import * as T from '../src/game/track/circuit.js';
 import { buildWalls, tint } from '../src/game/render/track3d.js';
@@ -35,7 +35,7 @@ check('a lorry standing across the road stops you at its side, not in the middle
   const t = other('truck', { d: 0, yaw: Math.PI / 2, hit: 1 }), { S, go } = scene('wedge', { V: 0, cars: [t] }); S.x = -4.6 - 1.2; go(0.05); assert.ok(!overlap(mine(S), boxOf(t, box())) || overlap(mine(S), boxOf(t, box())).depth < 0.02, 'they are left inside each other');
 });
 check('weight counts: the same knock moves a hatchback, hardly moves a lorry, and costs you more against the lorry', () => {
-  const ram = (kind) => { const t = other(kind, { d: 14 }), { S, go, ev } = scene('wedge', { V: 30, cars: [t] }); go(2, () => (ev.some((e) => e.type === 'hit') ? false : undefined)); return [S.B.V, t.V]; }, [me, it] = ram('hatch'), [me2, it2] = ram('truck'); say(`hatch: you ${me.toFixed(1)}, it ${it.toFixed(1)}; lorry: you ${me2.toFixed(1)}, it ${it2.toFixed(1)}`); assert.ok(it > it2 * 1.7 && me > me2 + 4);
+  const ram = (kind) => { const t = other(kind, { d: 14 }), { S, go, ev } = scene('wedge', { V: 30, cars: [t] }); go(2, () => (ev.some((e) => e.type === 'hit') ? false : undefined)); return [S.B.V, t.V]; }, [me, it] = ram('hatch'), [me2, it2] = ram('truck'); say(`hatch: you ${me.toFixed(1)}, it ${it.toFixed(1)}; lorry: you ${me2.toFixed(1)}, it ${it2.toFixed(1)}`); assert.ok(it > it2 * 1.2 && me > me2 + 4); /* was 1.7: you plough through the traffic now instead of stopping behind it, so even a lorry is shoved along. It still goes slower than the hatchback and costs you more */ assert.ok(me > 30 * 0.8, `a hatchback costs ${(30 - me).toFixed(1)} of 30 m/s`);
 });
 check('a long thing hit at one end turns slowly, a short one spins', () => {
   const clip = (kind) => { const [w, l, m] = SIZE[kind], a = { ...box(), s: -2.2 - 1.2, x: 0, h: 0, hl: 2.2, hw: 1, vs: 0, vx: 8, m: 1.3, k: turning(4.4, 2) }, b = { ...box(), s: -l / 2 + 2.2, x: 1 + w / 2 - 0.05, h: 0, hl: l / 2, hw: w / 2, vs: 0, vx: 0, m, k: turning(l, w) }; strike(a, b); return Math.abs(b.r); }; say('hatch', clip('hatch').toFixed(2), 'lorry', clip('truck').toFixed(2), 'rad/s'); assert.ok(clip('hatch') > clip('truck') * 3 && clip('truck') > 0.02);
@@ -166,5 +166,27 @@ check('a bike does not ride away from a real crash: it goes down, slides, and is
 });
 check('with reduced motion the clock never slows, the picture never shakes and the body never rocks, however hard the blow', () => {
   const s = straight('kite'); for (const effects of ['reduced', 'full']) { const { S, go } = scene('wedge', { s, V: 70, effects }); quiet(S); S.B.phi = Math.PI / 2; S.x = T.sample(T.main, s, {}).wr - S.car.l / 2 - 1.2; let slow = 0, shake = 0, kick = 0; go(1.5, () => { quiet(S); slow = Math.max(slow, S.slow || 0); shake = Math.max(shake, S.shake || 0); kick = Math.max(kick, Math.abs(S.tipR || 0), Math.abs(S.tipP || 0)); }); say(effects, slow.toFixed(2), shake.toFixed(2), kick.toFixed(3)); if (effects === 'reduced') assert.ok(slow === 0 && shake === 0 && kick === 0, `${slow} ${shake} ${kick}`); else assert.ok(shake > 0 && kick > 0); }
+});
+check('you plough through the traffic: at 250 a family car costs you a fifth of your speed, and a second and a half later you have most of it back', () => {
+  for (const [kind, keep] of [['hatch', 0.8], ['sedan', 0.78], ['van', 0.74], ['truck', 0.64]]) for (const x of [0, 0.9]) { const { S, go, ev } = scene('wedge', { s: straight('kite'), x, V: 250 / 3.6, cars: [other(kind, { d: 25, V: 12, cruise: 12 })] }), up = (i) => { i.up = true; }; S.B.gear = 4; let turn = 0;
+    go(1, (i) => { i.up = true; return !ev.some((e) => e.type === 'hit'); }); go(0.1, up); const after = S.B.V * 3.6; go(1.5, (i) => { i.up = true; turn = Math.max(turn, Math.abs(S.B.phi + S.B.beta)); }); say(kind, x, `${after.toFixed(0)}, then ${(S.B.V * 3.6).toFixed(0)}, turned ${(turn * DEG).toFixed(0)} degrees`);
+    assert.ok(ev.some((e) => e.type === 'hit'), 'missed it'); assert.ok(after > 250 * keep, `${kind}: ${after.toFixed(0)}`); assert.ok(S.B.V * 3.6 > after - 2 && turn * DEG < 25, `${kind}: ${(S.B.V * 3.6).toFixed(0)}, ${(turn * DEG).toFixed(0)} degrees`); }
+});
+check('a crash is over in a second and a half: square into a wall at 140, foot down, and you are doing 70 again. It never gives you more than you had', () => {
+  for (const car of ['wedge', 'tenrai', 'yoru']) { const { S, go, ev } = scene(car, { s: straight('kite'), x: 0, V: 140 / 3.6 }); S.B.phi = 1.35; S.B.gear = 3; go(1, (i) => { i.up = true; return !ev.some((e) => e.type === 'wall'); }); assert.ok(ev.length); let at = 9; go(4, (i, q, t) => { i.up = true; if (t > 0.3 && at === 9 && S.B.V * 3.6 > 70 && Math.abs(S.B.phi + S.B.beta) < 0.5) at = t; }); say(car, `70 km/h down the road after ${at.toFixed(2)} s`); assert.ok(at < 1.6, `${car}: ${at}`); }
+});
+check('off one wall you run along it, and not across the road into the other: nobody at the wheel, any angle up to 35 degrees', () => {
+  for (const v of [100, 180, 250]) for (const deg of [6, 12, 20, 35]) { const { S, go } = scene('wedge', { s: straight('kite'), x: 4, V: v / 3.6 }); S.B.phi = deg / DEG; S.B.gear = 3; let out = 0, hit = 0; go(1.6, (i) => { i.up = true; if (S.wall) hit ||= 1; if (hit) out = Math.max(out, -(S.B.phi + S.B.beta) * DEG); assert.ok(S.wall !== -1, `${v}, ${deg}: the other wall`); }); assert.ok(hit); assert.ok(out < 14, `${v} at ${deg}: thrown off at ${out.toFixed(0)} degrees`); }
+});
+check('a bike that brushes the corner of a car stays up; one that hits it square does not', () => {
+  const run = (over, V) => { const s = straight('kite'), t = other('sedan', { d: 22, x: 0 }), { S, go, ev } = scene('bike', { mode: 'race', s, V: V / 3.6, cars: [t] }); S.raceT = 5; S.rivals = []; S.x = (t.w + S.car.w) / 2 - over; let down = 0, min = 1e9; go(2, (i) => { S.nextT = 1e12; i.up = true; down ||= S.down ? 1 : 0; min = Math.min(min, S.B.V * 3.6); }); return { down, min, hit: ev.some((e) => e.type === 'hit') }; };
+  for (const V of [120, 180, 260]) for (const over of [0.2, 0.45]) { const r = run(over, V); say(V, over, r); assert.ok(r.hit && !r.down && r.min > V * 0.7, `${V} km/h, ${over} m: ${JSON.stringify(r)}`); }
+  assert.ok(run(0.9, 180).down, 'square into the back of a car at 180 and still riding');
+});
+check('the step in the wall where a side road begins is not a slope: nothing is thrown across the road by it', () => {
+  for (const map of Object.keys(T.MAPS)) { T.useMap(map); for (const w of T.ways) for (const at of [w.s0, w.s1]) if (at === at) for (let q = -8; q <= 8; q += 0.5) for (const side of [-1, 1]) { const k = edgeSlope(0, T.wrap(at + q), side); assert.ok(Math.abs(k) < 0.3, `${map}, ${w.name}, ${q} m: ${k.toFixed(2)}`); } }
+});
+check('a rival who is knocked keeps his nose where it was, and slews from there', () => {
+  for (const vx of [3, 8]) { const R = { kind: 'rival', d: 100, x: 0, V: 40, vx: 0, beta: 0, yaw: 0, yawR: 0, w: 1.9, l: 4.4, mass: 1 }, h = heading(R), seen = () => heading(R) + (R.nose || 0), b = boxOf(R, box()), s0 = b.s; b.vx = vx; b.vs = 34; boxBack(R, b, s0); assert.ok(Math.abs(seen() - h) < 1e-6 && R.vx === vx, `${((seen() - h) * DEG).toFixed(1)} degrees in one step`); }
 });
 console.log(`\nREDLINE contacts: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1); void KEYS; void stepBody; void gearTop;

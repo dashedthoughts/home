@@ -209,11 +209,12 @@ function Tabs({ items, tab, setTab }) {
 
 export function NotFound() {
   return (
-    <main id="content" className="project project--404">
+    <main id="content" className="project project--404 project--lost">
       <Nav />
+      <picture className="project__road" aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcSet={ROOT + 'media/lost-tall.webp'} /><img src={ROOT + 'media/lost.webp'} alt="" width={1280} height={720} decoding="async" /></picture>
       <p className="hud-label">// ERROR 404</p>
-      <GlitchText as="h1" text="NO FILE HERE" className="project__title" />
-      <p className="project__lost">This page was moved, renamed or never existed. Try one of these.</p>
+      <GlitchText as="h1" text="WRONG TURN" className="project__title" />
+      <p className="project__lost">No page at the end of this road. It was moved, renamed or never built.</p>
       <div className="project__ways">
         <Link className="btn btn--signal" to="/">← GO HOME</Link>
         <Link className="btn btn--ghost" to="/#work">CASE FILES</Link>

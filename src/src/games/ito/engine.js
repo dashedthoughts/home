@@ -13,14 +13,15 @@ import { createHero } from './render/hero.js';
 import { createCast } from './render/cast.js';
 import { createFx } from './render/fx.js';
 import { createPost } from './render/post.js';
-import { skyMaterial, shared, setHour } from './render/materials.js';
+import { skyMaterial, shared, setHour, bakeClouds } from './render/materials.js';
+import { createShadow } from './render/shadow.js';
 import { createAudio } from './audio.js';
 import { strong } from '../big.js';
 
 export const QUALITY = {
-  low: { name: 'LOW', pixels: 0.42e6, dot: 5, hatch: 0, traffic: 0.5 },
-  balanced: { name: 'BALANCED', pixels: 0.85e6, dot: 6, hatch: 1, traffic: 1 },
-  high: { name: 'HIGH', pixels: 1.3e6, dot: 6.5, hatch: 1, traffic: 1 },
+  low: { name: 'LOW', pixels: 0.42e6, dot: 5, traffic: 0.5 },
+  balanced: { name: 'BALANCED', pixels: 0.85e6, dot: 6, traffic: 1 },
+  high: { name: 'HIGH', pixels: 1.3e6, dot: 6.5, traffic: 1 },
 };
 export const isPhone = () => typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820;
 export const resolveQuality = (q) => (QUALITY[q] ? q : isPhone() ? 'low' : 'balanced');
@@ -39,7 +40,7 @@ export function createIto(canvas, opts = {}) {
   let settings = { quality: 'auto', sens: 1, invertY: false, assist: true, sound: true, music: true, ...(opts.settings || {}) };
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // every shader here writes the colour it means; one kind of program for screen and picture
   renderer.info.autoReset = false; renderer.debug.checkShaderErrors = false; // (asking after each one holds the page up)
   renderer.autoClear = true;
   let lost = false;
@@ -51,24 +52,26 @@ export function createIto(canvas, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(66, 1, 0.3, 3000);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), skyMaterial());
-  sky.frustumCulled = false; sky.renderOrder = -1;
+  sky.frustumCulled = false; sky.renderOrder = 1; // last of the solid things: only where nothing stands in front of it
   scene.add(sky);
   let qName = resolveQuality(settings.quality);
   setHour('dusk');
-  const lean = qName === 'low';
-  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean });
+  const lean = qName === 'low', plain = lean || (qName !== 'high' && !strong(renderer.getContext())); // plain walls: no rooms behind the glass. High has them, and Medium where the card is quick
+  shared.uLean.value = lean ? 1 : 0;
+  const cityView = createCityView(sim.city, scene, { trafficScale: QUALITY[qName].traffic, lean, plain, phone: isPhone() });
   const cast = createCast(scene, sim);
   const hero = createHero(scene);
   const ghost = createHero(scene, { ghost: true, geometry: hero.geometry });
   ghost.setVisible(false);
   const fx = createFx(scene, sim, { reduced, lean });
-  const post = createPost(renderer);
-  if (reduced) { post.uniforms.uMis.value = 0; post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }
+  const post = createPost(renderer, { lean, plain }), clouds = bakeClouds(renderer, lean), shadow = createShadow(renderer, lean ? 1024 : 2048);
+  for (const m of cityView.solid) shadow.add(m);
+  if (reduced) { post.uniforms.uBoil.value = 0; shared.uFlicker.value = 0; }
   const audio = createAudio();
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
   // ---------- resolution + governor ----------
-  let scale = 1, lagT = 0, fastT = 0, ema = 16; const rich = !isPhone() && strong(renderer.getContext());
+  let scale = 1, lagT = 0, fastT = 0, ema = 16, calm = 6, rose = false; const rich = !isPhone() && strong(renderer.getContext());
   function pixelRatio() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     const fit = Math.sqrt(QUALITY[qName].pixels * (rich && settings.quality === 'auto' ? 2.6 : 1) / (w * h));
@@ -86,7 +89,6 @@ export function createIto(canvas, opts = {}) {
     post.setSize(W, H);
     shared.uRes.value.set(W, H);
     shared.uDot.value = Math.max(3.5, (QUALITY[qName].dot * H) / 900);
-    post.uniforms.uHatch.value = QUALITY[qName].hatch;
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(() => { sized = true; });
@@ -214,6 +216,7 @@ export function createIto(canvas, opts = {}) {
 
   // o.retry: straight back to flying, no introduction. begin('free', 'dawn') is the morning after, at Hana's stall.
   function begin(p, n, o = {}) {
+    if (p !== 'title') { cityView.ready(); rest(true); }
     const was = phase; phase = p; paused = false; photo = false; slowT = 0; acc = 0; outroT = 0; fin.on = false; fin.t = 0; fin.card = 0; fin.shot = -1; menuAt = was === 'title' ? 0 : performance.now(); audio.mood(p === 'run' ? sim.runs[n].id : n === 'dawn' ? 'morning' : 'free');
     keys.clear(); inp.mouseL = false;
     fx.detach();
@@ -302,13 +305,13 @@ export function createIto(canvas, opts = {}) {
   const lookAt = new THREE.Vector3(), camO = { assist: true, manual: 9, target: null, aspect: 1.7, reduced, dtOk: true };
   const hand = { on: false, k: 0, s: 1, d: 4, f: 60, p: new THREE.Vector3(), q: new THREE.Quaternion(), t: new THREE.Quaternion() };
   function updateCamera(dt, hx, hy, hz) {
-    const pl = S.pl, L = sim.city.landmark;
+    const pl = S.pl; pl.stage = phase === 'title' ? 'lookout' : null;
     if (phase === 'title') { // low and close, drifting a little
-      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(L.x - hx, L.z - hz), d = 4.6 + w * 3.2, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
-      const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.55 + Math.sin(clock * 0.17) * 0.15;
+      const w = camera.aspect < 1 ? 1 : 0, a = Math.atan2(shared.uSun.value.x, shared.uSun.value.z) + (w ? 0 : 0.16), d = 2.75 + w * 2.5, o = Math.sin(clock * 0.13) * (reduced ? 0 : 0.12);
+      const px = hx - Math.sin(a + 0.55 + o) * d, pz = hz - Math.cos(a + 0.55 + o) * d, py = hy + 0.62 + Math.sin(clock * 0.17) * 0.1;
       camera.position.set(px, py, pz);
-      const rx = Math.cos(a), rz = -Math.sin(a); // frame right of the menu on wide screens, above it on tall ones
-      lookAt.set(hx + Math.sin(a) * 6 + rx * (w ? 2.7 : 4.4), hy + (w ? -2.4 : 1.2), hz + Math.cos(a) * 6 + rz * (w ? 2.7 : 4.4));
+      const rx = Math.cos(a), rz = -Math.sin(a), side = w ? 2.9 : camera.aspect > 1.95 ? 3.2 : 3.7; // frame right of the menu on wide screens, above it on tall ones
+      lookAt.set(hx + Math.sin(a) * 6 + rx * side, hy + (w ? -1.9 : 1.0), hz + Math.cos(a) * 6 + rz * side);
       camera.lookAt(lookAt);
       if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
       return;
@@ -386,8 +389,10 @@ export function createIto(canvas, opts = {}) {
   // ---------- render one frame ----------
   const handPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), zipPos = new THREE.Vector3(), lineAnchor = new THREE.Vector3(), route = [];
   const gp = { mode: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ax: 0, ay: 0, az: 0, L: 30, x: 0, y: 0, z: 0, hand: 1, side: 1, rollT: 0, landT: 9, dashT: 9, releaseT: 9, kickT: 9, vaultT: 9, dive: false, pull: 0, flip: 0, gait: 0, impact: 0, wnx: 0, wnz: 1, zx: 0, zy: 0, zz: 0, zBox: -1, roof: -2 };
-  let hudT = 0, rainNow = 0;
+  let hudT = 0, rainNow = 0, boltT = 0; const boltDir = new THREE.Vector3();
+  const behind = []; let first = true;
   function draw(dt, alpha, camDone = false) {
+    if (first) first = false; else if (behind.length) for (const list of behind.splice(0, phase === 'title' && !camDone ? 1 : behind.length)) for (const o of list) o.layers.enable(0);
     const pl = S.pl;
     const x = pl.px + (pl.x - pl.px) * alpha, y = pl.py + (pl.y - pl.py) * alpha, z = pl.pz + (pl.z - pl.pz) * alpha;
     const t = S.t;
@@ -397,10 +402,18 @@ export function createIto(canvas, opts = {}) {
     let rain = 0;
     if (r && r.rain && phase !== 'title') { const want = run.done ? 1 : Math.max(0, Math.min(1, (run.next / (r.rings.length - 1) - 0.62) / 0.38)); const adt = Math.max(0, Math.min(5, t - dawnT)); dawnT = t; dawnK += (want - dawnK) * (1 - Math.exp(-adt * (run.done ? 2 : 0.5))); setHour('storm', 'dawn', dawnK); rain = Math.max(0, 1 - dawnK * 1.7); }
     rainNow = rain;
+    { // lightning: one slow swell every ten seconds or so, never a flicker; with reduced motion the bank only glows
+      const b = shared.uBolt.value; if (rain < 0.2) { b.z = b.w = 0; boltT = t + 2.5; } else {
+        if (t < boltT - 14 || t > boltT + 5) boltT = t + 0.5;
+        const q = t - boltT; if (q < 0 || !b.lengthSq()) { camera.getWorldDirection(boltDir); const a = Math.atan2(boltDir.z, boltDir.x) + (Math.floor(boltT) % 2 ? 0.2 : -0.24); b.x = Math.cos(a); b.y = Math.sin(a); }
+        b.z = reduced ? 0.22 * rain : q < 0 ? 0 : rain * (q < 0.1 ? q / 0.1 : Math.exp(-(q - 0.1) * 1.15)); b.w = reduced || q < 0 ? 0 : rain * Math.max(0, 1 - q * 2.6);
+        if (q > 4.5) boltT = t + 5 + (Math.floor(t * 7) % 5);
+      } }
     if (!camDone) updateCamera(dt, x, y, z);
     shared.uCamPos.value.copy(camera.position);
     pl.given = phase === 'free' || !!(S.run && S.run.done && (fin.on || (hand.on && hand.k > 0.35))); // no deliveries, no parcel
     hero.update(pl, x, y, z, t, dt);
+    { const s = shared.uSun.value; hero.sunlit(sweep(sim.city, x, y + 0.9, z, s.x, s.y, s.z, 420, 0.15) > 415 ? 1 : 0, dt); }
     hero.setVisible(!(cam.near && phase !== 'title') && !photo);
     hero.handWorld(pl.mode === MODE.ZIP ? 1 : pl.hand, handPos);
     // ghost of the best run
@@ -437,11 +450,11 @@ export function createIto(canvas, opts = {}) {
     const near8 = r && r.cut && phase === 'run' && !run.done && run.next >= r.cut.at - 1 && run.next < r.cut.to;
     const birds = fin.on ? { age: reduced ? 9 : fin.t + 0.35, still: reduced, big: fin.shot === 2 ? 3 : 1 } : opts.finished && phase !== 'run' && phase !== 'outro' && phase !== 'results' ? { age: 0, still: true, big: 1 } : null;
     fx.update({ birds, gold: near8 ? r.cut : null, cue: !reduced && cueOn, cueStatic: reduced && cueOn, camera, dt, t, pl, handPos, aimPos: showAim ? aimPos : null, zipPos: showZip ? zipPos : null, route: route.length ? route : null, cranesHidden: phase === 'free' ? S.cranes : true, roofY: roofBelow(sim.city, x, z, y), speed: sp, hx: x, hy: y, hz: z, rain, wind: S.wind, lineAnchor: pl.mode === MODE.SWING || pl.mode === MODE.ZIP ? lineAnchor : null });
-    cityView.update(t);
+    cityView.update(t, camera);
     post.uniforms.uTime.value = t;
     post.uniforms.uFrame.value = Math.floor(clock * 12);
     post.uniforms.uSpeed.value = reduced || photo ? 0 : Math.max(0, Math.min(1, (sp - 36) / 26));
-    renderer.info.reset();
+    renderer.info.reset(); clouds.draw(); shadow.draw();
     post.render(scene, camera);
     // HUD at ~30 Hz
     hudT -= dt;
@@ -508,15 +521,16 @@ export function createIto(canvas, opts = {}) {
     raf = requestAnimationFrame(frame);
     if (!pace(now) || lost || !canvas.clientWidth || !canvas.clientHeight) return;
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
-    last = now;
+    const gone = Math.min(0.3, Math.max(0, (now - last) / 1000 || 0)); last = now;
     clock += real;
     if (sized) resize();
     // governor: watch the real frame time, scale resolution in steps. The points a quick card got on top (scale over .63) stay only at 60 pictures a second
-    ema += (real * 1000 - ema) * 0.05;
-    if (settings.quality === 'auto') {
-      if (ema > (rich && scale > 0.63 ? 18 : 22)) { lagT += real; fastT = 0; } else if (ema < 14) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
-      if (lagT > 2 && scale > 0.55) { scale = Math.max(0.55, scale * 0.85); lagT = 0; resize(); }
-      if (fastT > 6 && scale < 1) { scale = Math.min(1, scale * 1.1); fastT = 0; resize(); }
+    // slow for .6 s: a smaller drawing, again every .6 s down to .55; still slow: no mirror and no smoothing. It climbs back after a quiet while, and waits twice as long each time that turns out too soon
+    ema += (real * 1000 - ema) * 0.12;
+    if (settings.quality === 'auto' && !behind.length) {
+      if (ema > (rich && scale > 0.63 ? 18 : 21)) { lagT += gone; fastT = 0; } else if (ema < 17.4) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
+      if (lagT > 0.6) { lagT = 0; if (rose) { rose = false; calm = Math.min(120, calm * 2); } if (scale > 0.55) { scale = Math.max(0.55, scale * 0.8); resize(); } else if (!post.spared) post.spare(true); }
+      if (fastT > calm && (scale < 1 || post.spared)) { fastT = 0; rose = true; if (post.spared) post.spare(false); else { scale = Math.min(1, scale * 1.12); resize(); } }
     }
     pollPad(real);
     const slow = photo ? 0.05 : slowT > 0 ? 0.3 : 1;
@@ -538,7 +552,17 @@ export function createIto(canvas, opts = {}) {
   document.addEventListener('visibilitychange', onVis);
 
   begin('title');
-  const pace = makePace(), ready = warm(renderer, [[scene, camera, post.rt], ...post.jobs()], () => over).then((ok) => { if (ok) start(); return ok; });
+  // what the title shows is made ready first; the rest of the shaders follow one at a time while it stands, or all at once if someone starts sooner
+  const seen = Object.create(scene, { traverse: { value: (f) => scene.traverseVisible(f) } }), later = new Map(); let laterT = 0;
+  scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) later.set(o.material, o); });
+  // the first picture is the sky, the city, the street and the courier. Signs, lamps, leaves and traffic come on one kind a picture: a card meets each new kind of surface slowly, once
+  { const kinds = new Map(); scene.traverseVisible((o) => { if (!o.material || o.parent === scene || o.renderOrder === 0.9 || o.renderOrder === -1 || o.material === cityView.solid[0].material) return; o.layers.disableAll(); if (!kinds.has(o.material)) kinds.set(o.material, []); kinds.get(o.material).push(o); }); behind.push(...kinds.values()); }
+  const rest = (all) => {
+    clearTimeout(laterT); if (over) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt);
+    for (const [m, o] of later) { later.delete(m); if (renderer.properties.get(m).currentProgram) continue; renderer.compile(Object.create(scene, { traverse: { value: (f) => f(o) } }), camera); if (!all) break; }
+    renderer.setRenderTarget(was); if (later.size) laterT = setTimeout(rest, 60);
+  };
+  const pace = makePace(), ready = warm(renderer, [[seen, camera, post.rt], ...post.jobs(), clouds.job, shadow.job], () => over).then((ok) => { if (ok) { start(); laterT = setTimeout(rest, 250); } return ok; });
 
   const engine = {
     sim, S, camera, renderer, scene,
@@ -597,7 +621,7 @@ export function createIto(canvas, opts = {}) {
       canvas.removeEventListener('contextmenu', onCtx); window.removeEventListener('blur', onBlur);
       canvas.removeEventListener('webglcontextlost', onLost);
       if (document.pointerLockElement === canvas) document.exitPointerLock?.();
-      fx.dispose(); cast.dispose(); ghost.dispose(); hero.dispose(); cityView.dispose(); post.dispose();
+      fx.dispose(); cast.dispose(); ghost.dispose(); hero.dispose(); cityView.dispose(); clouds.dispose(); shadow.dispose(); post.dispose();
       sky.geometry.dispose(); sky.material.dispose();
       audio.dispose();
       renderer.dispose();

@@ -6,9 +6,10 @@ import { ID } from '../core/blocks.js';
 import { COMMON, SUNMAP } from './shaders.js';
 
 const KINDS = [ID.sakura, ID.leaves], BARK = ID.bark;
-// the bark blocks that are a tree's trunk and so are drawn here and not as cubes
+// the bark that is a tree's trunk and the leaves that hang on it: drawn here and not as cubes. Green leaves without a
+// trunk (ivy, hedges, planters) are no tree and keep the sprays of the blocks
 const MASK = { m: null, W: 0, WD: 0 };
-export const barkHidden = (x, y, z) => MASK.m !== null && MASK.m[x + MASK.W * z + MASK.WD * y] === 1;
+export const treeHidden = (x, y, z) => MASK.m !== null && MASK.m[x + MASK.W * z + MASK.WD * y] === 1;
 const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const VERT = /* glsl */`
@@ -156,6 +157,8 @@ export class Crowns {
       const tree = { pts: [], kind: blocks[i] === KINDS[0] ? 0 : 1, trunks: [] }, touch = [];
       flood(i, isLeaf, (j, x, y, z) => { tree.pts.push(x + 0.5, y + 0.5, z + 0.5); for (const d of nb) { const k = j + d; if (k >= 0 && k < N && blocks[k] === BARK && !seen[k]) touch.push(k); } });
       for (const k of touch) if (!seen[k]) { const tr = { n: 0, minY: 1e9, maxY: 0, base: [0, 0, 0, 0] , cells: [] }; flood(k, (b) => b === BARK, (j, x, y, z) => { mask[j] = 1; tr.n++; tr.cells.push(x, y, z); if (y < tr.minY) tr.minY = y; if (y > tr.maxY) tr.maxY = y; }); for (let q = 0; q < tr.cells.length; q += 3) if (tr.cells[q + 1] === tr.minY) { tr.base[0] += tr.cells[q] + 0.5; tr.base[2] += tr.cells[q + 2] + 0.5; tr.base[3]++; } tr.base[0] /= tr.base[3]; tr.base[2] /= tr.base[3]; tr.base[1] = tr.minY; tree.trunks.push(tr); }
+      if (tree.kind === 1 && !tree.trunks.length) continue;
+      if (tree.kind === 1) for (let q = 0; q < tree.pts.length; q += 3) mask[Math.floor(tree.pts[q]) + W * Math.floor(tree.pts[q + 2]) + WD * Math.floor(tree.pts[q + 1])] = 1;
       trees.push(tree);
     }
     let changed = !MASK.m || MASK.m.length !== N; if (!changed) for (let i = 0; i < N; i++) if (MASK.m[i] !== mask[i]) { changed = true; break; }

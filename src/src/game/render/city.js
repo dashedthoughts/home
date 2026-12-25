@@ -118,11 +118,11 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
   };
   const sky = { w: [14, 30], d: [13, 24], off: [3.5, 12], gap: [1.5, 8], h: [24, 88], style: [0, 4, 1, 0, 4], dress: skyDress, skip: 0.06 };
   for (const side of [-1, 1]) {
-    row(main, 0, 1440, side, sky); yield; row(main, 0, 1440, side, { ...sky, off: [40, 70], w: [20, 40], h: [50, 170], skip: 0.25, dress: null }); yield;
-    row(main, 5840, 5950, side, sky); yield;
-    row(main, 5060, 5340, side, { ...sky, style: [4], h: [16, 44], skip: 0.35 }); yield; // the city steps down to the Coil, so the lit drum stands alone against the sky
-    row(main, 5380, 5800, side, { ...sky, style: [4], h: [10, 26], off: [8, 26], skip: 0.5 }); yield;
-    row(main, 3300, 3420, side, { ...sky, h: [14, 30], off: [6, 14] }); yield;
+    yield* row(main, 0, 1440, side, sky); yield; yield* row(main, 0, 1440, side, { ...sky, off: [40, 70], w: [20, 40], h: [50, 170], skip: 0.25, dress: null }); yield;
+    yield* row(main, 5840, 5950, side, sky); yield;
+    yield* row(main, 5060, 5340, side, { ...sky, style: [4], h: [16, 44], skip: 0.35 }); yield; // the city steps down to the Coil, so the lit drum stands alone against the sky
+    yield* row(main, 5380, 5800, side, { ...sky, style: [4], h: [10, 26], off: [8, 26], skip: 0.5 }); yield;
+    yield* row(main, 3300, 3420, side, { ...sky, h: [14, 30], off: [6, 14] }); yield;
   }
   yield;
   // Lantern Row: shops to the kerb, signs on every wall
@@ -139,17 +139,18 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
     },
   };
   for (const side of [-1, 1]) {
-    row(main, 1560, 2370, side, lan); yield;
-    row(main, 1500, 2380, side, { ...sky, off: [20, 34], h: [26, 80], w: [14, 26], skip: 0.1, dress: null }); yield;
-    row(branches[0].path, 6, branches[0].path.L - 6, side, { ...lan, off: [1.7, 1.9], h: [8, 16], margin: 1.6, w: [5, 9] }); yield;
+    yield* row(main, 1560, 2370, side, lan); yield;
+    yield* row(main, 1500, 2380, side, { ...sky, off: [20, 34], h: [26, 80], w: [14, 26], skip: 0.1, dress: null }); yield;
+    yield* row(branches[0].path, 6, branches[0].path.L - 6, side, { ...lan, off: [1.7, 1.9], h: [8, 16], margin: 1.6, w: [5, 9] }); yield;
   }
   yield;
   // The docks: long sheds, stacked boxes
   const dockShed = { w: [26, 46], d: [16, 26], off: [9, 18], gap: [6, 18], h: [9, 14], style: [3], plain: true, glow: 0.4, skip: 0.15 };
-  row(main, 3420, 4080, -1, dockShed); yield; row(main, 3440, 4080, 1, dockShed); yield; row(branches[1].path, 10, 460, 1, { ...dockShed, off: [16, 26] });
+  yield* row(main, 3420, 4080, -1, dockShed); yield; yield* row(main, 3440, 4080, 1, dockShed); yield; yield* row(branches[1].path, 10, 460, 1, { ...dockShed, off: [16, 26] });
   const CC = [[0.2, 0.05, 0.035], [0.04, 0.1, 0.16], [0.16, 0.12, 0.05], [0.05, 0.13, 0.1], [0.15, 0.15, 0.15], [0.2, 0.09, 0.03]];
-  const boxes = (path, s0, s1, side, off0, tiers) => {
-    for (let s = s0; s < s1; s += 6.4) {
+  const boxes = function* (path, s0, s1, side, off0, tiers) {
+    let turn = 0; for (let s = s0; s < s1; s += 6.4) {
+      if (++turn % 6 === 0) yield;
       sample(path, s, o); const edge = side < 0 ? o.wl : o.wr;
       if (r() < 0.12) { s += 6; continue; }
       for (let k = 0; k < 2; k++) {
@@ -160,7 +161,7 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
       }
     }
   };
-  boxes(branches[1].path, 34, 440, -1, 2.0, 3); yield; boxes(branches[1].path, 34, 440, 1, 2.0, 3); yield; boxes(main, 3560, 3630, -1, 4, 3); boxes(main, 3790, 3880, -1, 4, 2);
+  yield* boxes(branches[1].path, 34, 440, -1, 2.0, 3); yield; yield* boxes(branches[1].path, 34, 440, 1, 2.0, 3); yield; yield* boxes(main, 3560, 3630, -1, 4, 3); yield* boxes(main, 3790, 3880, -1, 4, 2);
   yield;
   // gantry cranes along the quay
   const red = [0.3, 0.045, 0.03];
@@ -215,22 +216,22 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
   lans.forEach((p, i) => { m.makeTranslation(...p); lm.setMatrixAt(i, m); lm.setColorAt(i, cc.set(i % 7 === 3 ? '#fff0d0' : '#ff4a2a').multiplyScalar(i % 7 === 3 ? 1.5 : 1.35)); });
   lm.computeBoundingSphere(); add(lm);
   yield;
-  for (const m of groundLight({ pools: [], lamps: wet, sum: 30, dry: 0.3, by: main, uniforms: { ...U, uNeon: { value: 1 }, uMirror: roadUniforms.uMirror }, COMMON }).meshes) add(m, { mirror: false });
+  for (const m of (yield* groundLight({ pools: [], lamps: wet, sum: 30, dry: 0.3, by: main, uniforms: { ...U, uNeon: { value: 1 }, uMirror: roadUniforms.uMirror }, COMMON })).meshes) add(m, { mirror: false });
 
   yield;
   // ---- shortcut furniture that never moves (the containers); the breakable things live in props
   for (const k of BLOCKS) if (!k.soft) { sample(paths[k.p], k.s, o); const x = o.x + Math.cos(o.h) * k.x, z = o.z + Math.sin(o.h) * k.x; box(S.at(x, z), mat(x, o.y + 1.3, z, 2.44, 2.6, 6.06, o.h), [0.3, 0.13, 0.03]); panel(G.at(x, z), k.x < 0 ? atlas.uv.chevR : atlas.uv.chevL, x - Math.sin(o.h) * 3.1, o.y + 1.4, z + Math.cos(o.h) * 3.1, 2.2, 1.7, o.h, 1.5); }
 
   // ---- the quay your car stands on in the menu: stone to the water, wheel stops, bollards, boxes waiting for the crane, and the bridge across the bay
-  function quay(b, L) {
+  function* quay(b, L) {
     const c = Math.cos(L.h), s = Math.sin(L.h), at = (u, y, f) => [L.x + c * u + s * f, L.y + y, L.z + s * u - c * f], put = (u, y, f, w, h, d, col, g = 0, turn = 0) => box(b, mat(...at(u, y, f), w, h, d, L.h + turn), col, g), STONE = [0.11, 0.11, 0.115], YEL = [0.5, 0.33, 0.02], BLK = [0.02, 0.02, 0.022], IRON = [0.045, 0.046, 0.052];
     put(0, -2.32, 0, 44.6, 4.6, 40.6, STONE.map((v) => v * 0.7)); put(0, 0.0, 19.86, 44.6, 0.16, 0.9, STONE); // the edge stone
     for (let i = -7; i <= 7; i++) for (let k = 0; k < 6; k++) put(i * 2.9 - 0.95 + k * 0.38, 0.2, 19.2, 0.382, 0.26, 0.3, k % 2 ? YEL : BLK);
     for (const u of [-17.4, -8.7, 0, 8.7, 17.4]) { const p = at(u, 0, 18.3); cyl(b, p[0], p[1], p[2], 0.42, 0.42, 0.08, 14, IRON); cyl(b, p[0], p[1] + 0.08, p[2], 0.24, 0.2, 0.42, 14, IRON); cyl(b, p[0], p[1] + 0.5, p[2], 0.2, 0.36, 0.12, 14, IRON); cyl(b, p[0], p[1] + 0.62, p[2], 0.36, 0.3, 0.07, 14, YEL); }
-    // boxes: corrugated sides, a frame round every one, doors to the yard
+    yield; // boxes: corrugated sides, a frame round every one, doors to the yard
     const can = (u, t, f, col, turn, long = 6.06) => { const y = 1.33 + t * 2.62, C = Math.cos(turn), N = Math.sin(turn), q = (a, h, d, w, hh, dd, k, g = 0) => put(u + C * a - N * -d, y + h, f - N * a + C * d, w, hh, dd, k, g, turn), lo = col.map((v) => v * 0.62), hi = col.map((v) => v * 1.25); q(0, 0, 0, 2.34, 2.5, long - 0.1, col); for (const x of [-1.17, 1.17]) { for (const h of [-1.22, 1.22]) q(x, h, 0, 0.12, 0.14, long, hi); for (const d of [-long / 2 + 0.06, long / 2 - 0.06]) q(x, 0, d, 0.14, 2.56, 0.14, hi); for (let d = -long / 2 + 0.34; d < long / 2 - 0.2; d += 0.34) q(x, 0, d, 0.07, 2.3, 0.15, lo); } for (const d of [-long / 2, long / 2]) { for (const x of [-0.8, -0.3, 0.3, 0.8]) q(x, 0, d * 1.004, 0.05, 2.3, 0.05, hi); q(0, 0, d * 1.002, 0.03, 2.3, 0.04, lo); } };
     const K = [[0.42, 0.075, 0.045], [0.05, 0.16, 0.26], [0.36, 0.22, 0.05], [0.06, 0.2, 0.15], [0.3, 0.3, 0.29], [0.44, 0.17, 0.05]];
-    [[-20, 12.5, 0, 3], [-17.4, 12.7, 0.02, 2], [-20.2, 5.8, 0.01, 2], [-19.6, -8, 0, 3], [20, 9.5, 0, 2], [20.2, 3.1, 0.015, 3], [19.8, -9, 0, 2]].forEach(([u, f, a, n], i) => { for (let t = 0; t < n; t++) can(u + (t ? 0.04 : 0), t, f, K[(i * 2 + t * 3) % 6], a); });
+    for (const [i, [u, f, a, n]] of [[-20, 12.5, 0, 3], [-17.4, 12.7, 0.02, 2], [-20.2, 5.8, 0.01, 2], [-19.6, -8, 0, 3], [20, 9.5, 0, 2], [20.2, 3.1, 0.015, 3], [19.8, -9, 0, 2]].entries()) for (let t = 0; t < n; t++) { can(u + (t ? 0.04 : 0), t, f, K[(i * 2 + t * 3) % 6], a); yield; }
     for (const u of [-13, 13]) { beam(b, ...at(u, 0, 18.6), ...at(u, 9, 18.6), 0.17, IRON); put(u, 0.3, 18.6, 0.6, 0.7, 0.6, YEL); beam(b, ...at(u - 0.9, 9, 18.5), ...at(u + 0.9, 9, 18.5), 0.12, IRON); for (const k of [-0.75, 0.75]) { put(u + k, 9.05, 18.2, 0.62, 0.14, 0.9, IRON); put(u + k, 8.96, 18.2, 0.5, 0.05, 0.76, rgb('#ffe0b4', 1), 0.55); } lights.push([...at(u, 8.9, 18.1), 4]); }
   }
   // ---- the lookout: a rooftop car park with the whole bay in front of it
@@ -241,7 +242,7 @@ function* buildKite({ S, F, G, atlas, add, detail }) {
     for (const u of [-22, 22]) box(b, mat(...at(u, 0.5, 0), 0.3, 1.1, 40, h), [0.11, 0.11, 0.12]);
     box(b, mat(...at(0, 0.35, 20), 44, 0.8, 0.3, h), [0.11, 0.11, 0.12]); box(b, mat(...at(0, 1.1, 20), 44, 0.08, 0.08, h), [0.2, 0.2, 0.22]);
     for (const u of [-15, 15]) { beam(b, ...at(u, 0, 18), ...at(u, 6, 18), 0.14, [0.05, 0.05, 0.06]); box(b, mat(...at(u, 6, 17.4), 0.9, 0.08, 1.2, h), rgb('#ffd3a0', 0.9), 0.4); lights.push([...at(u, 5.9, 17.4), 4]); }
-    yield; quay(b, LOOKOUT.stage); yield;
+    yield; yield* quay(b, LOOKOUT.stage); yield;
     for (let k = 0; k < 2; k++) { const p = at(-19 + k * 1.3, 1, -14); panel(G.at(x, z), atlas.uv[`vend${k}`], ...at(-19 + k * 1.3, 1.02, -13.55), 1.1, 1.95, h + Math.PI, 1.1); box(b, mat(...p, 1.1, 1.95, 0.8, h), [0.12, 0.12, 0.12]); }
   }
 

@@ -23,12 +23,12 @@ class Slots extends Prop {
   out() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); const s = new Float32Array(this.v); for (let i = 0; i < this.v; i++) s[i] = this.c[i * 4]; g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setIndex(this.i); return g; }
 }
 /** many geometries into one: [geometry, matrix?, slot map?] */
-function weld(list) {
+function* weld(list) {
   let n = 0, m = 0; for (const [g] of list) { n += g.attributes.position.count; m += g.index.count; }
   const p = new Float32Array(n * 3), nn = new Float32Array(n * 3), s = new Float32Array(n), ix = new Uint32Array(m), v = new THREE.Vector3(); let a = 0, b = 0;
   for (const [g, M, remap] of list) {
-    const P = g.attributes.position, N = g.attributes.normal, S = g.attributes.aS, c = P.count; for (let i = 0; i < c; i++) { v.fromBufferAttribute(P, i); if (M) v.applyMatrix4(M); v.toArray(p, (a + i) * 3); v.fromBufferAttribute(N, i); if (M) v.transformDirection(M); v.toArray(nn, (a + i) * 3); const q = S.getX(i); s[a + i] = remap ? remap(q) : q; }
-    for (let i = 0; i < g.index.count; i++) ix[b + i] = g.index.getX(i) + a; a += c; b += g.index.count;
+    const P = g.attributes.position, N = g.attributes.normal, S = g.attributes.aS, c = P.count; for (let i = 0; i < c; i++) { if (i % 1500 === 1499) yield; v.fromBufferAttribute(P, i); if (M) v.applyMatrix4(M); v.toArray(p, (a + i) * 3); v.fromBufferAttribute(N, i); if (M) v.transformDirection(M); v.toArray(nn, (a + i) * 3); const q = S.getX(i); s[a + i] = remap ? remap(q) : q; }
+    for (let i = 0; i < g.index.count; i++) ix[b + i] = g.index.getX(i) + a; a += c; b += g.index.count; yield;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
 }
@@ -56,11 +56,11 @@ function letters(b, text, x, y, z, h, s, tilt = 0, flip = 1) {
 function* saw(geo, planes, may) {
   const P = geo.attributes.position, N = geo.attributes.normal, S = geo.attributes.aS, I = geo.index, out = [[], []], put = (o, poly) => { for (let i = 1; i < poly.length - 1; i++) o.push(poly[0], poly[i], poly[i + 1]); };
   for (let i = 0; i < I.count; i += 3) {
-    if (i % 4500 === 4497) yield; let poly = [0, 1, 2].map((k) => { const v = I.getX(i + k); return [P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), S.getX(v)]; }); const mid = (k) => (poly[0][k] + poly[1][k] + poly[2][k]) / 3; if (!may(mid(0), mid(1), mid(2))) { put(out[0], poly); continue; }
+    if (i % 1500 === 1497) yield; let poly = [0, 1, 2].map((k) => { const v = I.getX(i + k); return [P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), S.getX(v)]; }); const mid = (k) => (poly[0][k] + poly[1][k] + poly[2][k]) / 3; if (!may(mid(0), mid(1), mid(2))) { put(out[0], poly); continue; }
     for (const [ax, sg, d] of planes) { const inn = [], off = []; for (let j = 0; j < poly.length; j++) { const a = poly[j], b = poly[(j + 1) % poly.length], da = sg * a[ax] - d, db = sg * b[ax] - d; (da <= 0 ? inn : off).push(a); if ((da < 0 && db > 0) || (da > 0 && db < 0)) { const t = da / (da - db), c = a.map((q, k) => q + (b[k] - q) * t); c[6] = a[6]; inn.push(c); off.push(c); } } if (off.length > 2) put(out[0], off); poly = inn; if (poly.length < 3) break; }
     if (poly.length > 2) put(out[1], poly);
   }
-  return out.map((o) => { const g = new THREE.BufferGeometry(), f = (a, b) => { const w = b - a, l = new Float32Array(o.length * w); for (let i = 0; i < o.length; i++) for (let k = 0; k < w; k++) l[i * w + k] = o[i][a + k]; return new THREE.BufferAttribute(l, w); }; g.setAttribute('position', f(0, 3)); g.setAttribute('normal', f(3, 6)); g.setAttribute('aS', f(6, 7)); g.setIndex([...o.keys()]); return g; });
+  const both = []; for (const o of out) { yield; const g = new THREE.BufferGeometry(), f = (a, b) => { const w = b - a, l = new Float32Array(o.length * w); for (let i = 0; i < o.length; i++) for (let k = 0; k < w; k++) l[i * w + k] = o[i][a + k]; return new THREE.BufferAttribute(l, w); }; g.setAttribute('position', f(0, 3)); g.setAttribute('normal', f(3, 6)); g.setAttribute('aS', f(6, 7)); yield; g.setIndex([...o.keys()]); both.push(g); } return both;
 }
 /** cut the bonnet out of a body, hinge it at the screen, and put an engine under it */
 function* lift(geo, S, hi) {
@@ -71,13 +71,13 @@ function* lift(geo, S, hi) {
   b.ink2(METAL).box(0, top - 0.13, z0 + 0.09, w * 1.6, 0.2, 0.07, 0.01); b.ink2(TRIM).box(0, top - 0.02, z0 + 0.1, w * 1.7, 0.03, 0.12, 0.008);          // radiator and its shroud
   b.ink2(METAL).box(0, top - 0.24, m + 0.08, 0.42, 0.26, L * 0.56, 0.02); b.ink2(CALIPER).box(-0.06, top - 0.085, m + 0.08, 0.2, 0.1, L * 0.54, 0.03); b.ink2(TRIM).box(-0.06, top - 0.03, m + 0.08, 0.05, 0.02, L * 0.42, 0.006); // block, painted cam cover
   if (hi) for (let i = 0; i < 6; i++) b.ink2(METAL).cyl(-0.13 + (i % 2) * 0.14, top - 0.04, m - L * 0.16 + (i >> 1) * L * 0.18, 0.008, 0.008, 0.02, 5);
-  for (let i = 0; i < 4; i++) b.ink2(METAL).bar([[0.08, top - 0.13, m - L * 0.13 + i * L * 0.14], [0.2, top - 0.07, m - L * 0.13 + i * L * 0.14], [0.3, top - 0.1, m - L * 0.13 + i * L * 0.14]], 0.024, 6); b.bar([[0.31, top - 0.1, m - L * 0.2], [0.31, top - 0.1, m + L * 0.36]], 0.05, k, true); // runners and plenum
+  yield; for (let i = 0; i < 4; i++) b.ink2(METAL).bar([[0.08, top - 0.13, m - L * 0.13 + i * L * 0.14], [0.2, top - 0.07, m - L * 0.13 + i * L * 0.14], [0.3, top - 0.1, m - L * 0.13 + i * L * 0.14]], 0.024, 6); b.bar([[0.31, top - 0.1, m - L * 0.2], [0.31, top - 0.1, m + L * 0.36]], 0.05, k, true); // runners and plenum
   b.bar([[0.31, top - 0.1, m - L * 0.2], [0.3, top - 0.09, z0 + 0.32], [0.12, top - 0.1, z0 + 0.22], [-0.24, top - 0.12, z0 + 0.22], [-0.36, top - 0.18, z0 + 0.3]], 0.038, k); b.ink2(METAL).lathe(-0.36, top - 0.27, m - 0.05, [[0.03, 0], [0.1, 0.03], [0.11, 0.1], [0.06, 0.15], [0.05, 0.17]], k); b.ink2(STRIPE).cyl(-0.42, top - 0.17, m + L * 0.3, 0.07, 0.075, 0.15, k);
   b.ink2(STRIPE).bar([[-w + 0.04, top + 0.03, z1 - 0.2], [-0.2, top + 0.045, z1 - 0.17], [0.2, top + 0.045, z1 - 0.17], [w - 0.04, top + 0.03, z1 - 0.2]], 0.02, 6); for (const s of [-1, 1]) b.ink2(METAL).cyl(s * (w - 0.07), top - 0.05, z1 - 0.2, 0.08, 0.07, 0.08, k); // strut brace
-  b.ink2(TRIM).box(w - 0.15, top - 0.15, z0 + 0.36, 0.2, 0.2, 0.26, 0.015); b.ink2(DRL).box(-w + 0.12, top - 0.1, z0 + 0.36, 0.12, 0.13, 0.14, 0.02); for (let i = 0; i < 4; i++) b.ink2(i % 2 ? RUBBER : CALIPER).bar([[-0.05, top - 0.04, m - L * 0.14 + i * L * 0.14], [-0.2, top + 0.0, m - L * 0.1 + i * L * 0.13], [-0.34, top - 0.12, m + L * 0.26]], 0.01, 5);
+  yield; b.ink2(TRIM).box(w - 0.15, top - 0.15, z0 + 0.36, 0.2, 0.2, 0.26, 0.015); b.ink2(DRL).box(-w + 0.12, top - 0.1, z0 + 0.36, 0.12, 0.13, 0.14, 0.02); for (let i = 0; i < 4; i++) b.ink2(i % 2 ? RUBBER : CALIPER).bar([[-0.05, top - 0.04, m - L * 0.14 + i * L * 0.14], [-0.2, top + 0.0, m - L * 0.1 + i * L * 0.13], [-0.34, top - 0.12, m + L * 0.26]], 0.01, 5);
   b.at(0, hy, z1, 0, () => { b.ink2(DRL).box(0, -0.055, -L * 0.45, w * 1.1, 0.014, 0.02); b.ink2(TRIM); for (const s of [-1, 1]) b.box(s * w * 0.5, -0.045, -L * 0.45, 0.03, 0.02, L * 0.8); b.box(0, -0.045, -L * 0.75, w * 1.3, 0.02, 0.03); }, 0.98);
   b.ink2(METAL).bar([[w - 0.05, top, z0 + 0.1], [w * 0.75, hy + Math.sin(0.98) * L * 0.62 - 0.03, z1 - Math.cos(0.98) * L * 0.62]], 0.008, 5);
-  return weld([[rest], [hood, M], [hood, U, () => TRIM], [b.out()]]);
+  yield; return yield* weld([[rest], [hood, M], [hood, U, () => TRIM], [b.out()]]);
 }
 
 /** at this coarseness the paint pokes through lamps laid on it: stand them off a little */
@@ -88,7 +88,7 @@ function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
   const S = BODY[kind], q = [0.18, 0.36, 0.55][level], c = yield* carSteps(S, q, { driver: false }), list = []; yield; let body = proud(c.body, level); yield; const cab = kind === 'cab';
   if (open) body = yield* lift(body, S, level === 2); const drop = cab ? 0 : 0.035, D = new THREE.Matrix4().makeTranslation(0, -drop, 0); list.push([body, D, (s) => (s === RIM ? METAL : s)], [proud(c.glass, level, level ? 0.45 : 1), D, () => LENS]);
   const st = cab ? 0 : { gt: 0.42, box: -0.36, long: 0.3, coupe: 0.46, hatch: -0.3 }[kind], camber = cab ? 0 : 0.06, wq = [0, 0.18, 0.55][level];
-  if (level) { const wg = buildWheel(c.wr, c.tw, wq, WH[kind]), cg = level === 2 && !cab ? buildCaliper(c.wr, c.tw) : null, E = new THREE.Euler(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); for (const [x, y, z, sg] of c.wheels) { E.set(0.4 + z, (sg < 0 ? Math.PI : 0) + (z < 0 ? st : 0), z < 0 ? 0 : 0, 'YXZ'); const M = new THREE.Matrix4().makeTranslation(x + sg * (cab ? 0 : 0.018), y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().compose(new THREE.Vector3(), Q.setFromEuler(E), one)); list.push([wg, M]); if (cg) { E.x = 0; list.push([cg, new THREE.Matrix4().makeTranslation(x + sg * 0.018, y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().makeRotationFromEuler(E))]); } } }
+  yield; if (level) { const wg = buildWheel(c.wr, c.tw, wq, WH[kind]), cg = level === 2 && !cab ? buildCaliper(c.wr, c.tw) : null; yield; const E = new THREE.Euler(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); for (const [x, y, z, sg] of c.wheels) { E.set(0.4 + z, (sg < 0 ? Math.PI : 0) + (z < 0 ? st : 0), z < 0 ? 0 : 0, 'YXZ'); const M = new THREE.Matrix4().makeTranslation(x + sg * (cab ? 0 : 0.018), y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().compose(new THREE.Vector3(), Q.setFromEuler(E), one)); list.push([wg, M]); if (cg) { E.x = 0; list.push([cg, new THREE.Matrix4().makeTranslation(x + sg * 0.018, y, z).multiply(new THREE.Matrix4().makeRotationZ(sg * camber)).multiply(new THREE.Matrix4().makeRotationFromEuler(E))]); } } }
   yield; const b = new Slots(), ys = (z) => at(S.ys, z) - drop, seg = [6, 8, 14][level]; if (!level) for (const [x, y, z, sg] of c.wheels) b.at(x, y, z, 0, () => { b.ink2(RUBBER).lathe(0, 0, 0, [[c.wr, -c.tw / 2], [c.wr, c.tw / 2]], 10); const Y = -sg * (c.tw / 2 + 0.006), R = c.wr * 0.74; b.ink2(RIM); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + z, o = (e, q) => [Math.cos(a + e) * R * q, Y, Math.sin(a + e) * R * q]; b.face(...(sg < 0 ? [o(-0.6, 0.12), o(-0.2, 1), o(0.2, 1), o(0.6, 0.12)] : [o(0.6, 0.12), o(0.2, 1), o(-0.2, 1), o(-0.6, 0.12)])); } }, 0, Math.PI / 2);
   const Z1 = S.L / 2;
   if (kind === 'coupe') { // a ducktail and a tall wing on swan necks, side skirts, a lip
@@ -101,7 +101,7 @@ function* carGeometry(kind, level, open) { // level 2 near, 1 middle, 0 far
     if (level === 2) { const gz = inv(S.roof, 1.2); b.ink2(TRIM).at(-0.42, 1.12, gz - 0.13, 0, () => b.box(0, 0, 0, 0.42, 0.18, 0.012), 0.62); letters(b, '空車', -0.42, 1.125, gz - 0.15, 0.15, LINE, -0.62); letters(b, 'タクシー', 0, ry + 0.075, 0.2 - 0.2, 0.085, RUBBER, 0.25); letters(b, 'タクシー', 0, ry + 0.075, 0.2 + 0.2, 0.085, RUBBER, 0.25, -1); }
     for (const s of [-1, 1]) { b.ink2(STRIPE); const x = (z) => s * (at(S.hw, z) + 0.006); for (let i = 0, n = 10; i < n; i++) { const a = -1.0 + (i / n) * 2.0, e = -1.0 + ((i + 1) / n) * 2.0, w = [x(a), x(e)]; b.face([w[0], 0.6, a], [w[1], 0.6, e], [w[1], 0.68, e], [w[0], 0.68, a]); } b.ink2(TRIM).bar([[s * 0.72, ys(-1.45), -1.5], [s * 0.78, ys(-1.45) + 0.17, -1.52]], 0.01, 5); b.box(s * 0.79, ys(-1.45) + 0.2, -1.52, 0.13, 0.1, 0.05, 0.02); }
   }
-  yield; if (b.v) list.push([b.out()]); return { geo: weld(list), L: S.L, W: at(S.hw, S.zr), lamps: { head: c.lamps.head, tail: c.lamps.tail } };
+  yield; if (b.v) list.push([b.out()]); return { geo: yield* weld(list), L: S.L, W: at(S.hw, S.zr), lamps: { head: c.lamps.head, tail: c.lamps.tail } };
 }
 
 // ---------------------------------------------------------------- a kei van: a tall small box, all corners rounded
