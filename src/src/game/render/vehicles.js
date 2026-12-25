@@ -248,7 +248,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         // on the mountain no lamp and no lit wall draws the car: there the night sky does, a cold edge along everything that turns away and a little moon on what you see of it (uHigh is 1 up there and nowhere else)
         float open = uHigh * (1. - uDay) * (1. - min(1., uSunC.r)) * step(uEnv.z, .5) * step(uEnv.w, .5) * (1. - min(1., seat));
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
-        c += (alb + .02) * vT * .2 * step(uEnv.w, .5) * (1. - uDay);
+        c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
         gl_FragColor = vec4(fogged(c, vP), 1.);`}
       }`,
   });
