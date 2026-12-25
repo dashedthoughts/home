@@ -20,11 +20,11 @@ READY 50b2583 the whole game in the new look: title, all eight deliveries, free 
 
 `people.webp`: the courier and everybody met on the way, close and full length.
 
-- Fault mended: the keeper, Hana and the grandmother had a sheet of hair across their eyes.
-- Faces drawn new: larger eyes with a heavy upper lid, coloured irises with a light, two lips, a small nose shadow, fewer age lines. One clean edge of shade on a face.
-- Four heads of hair instead of one, baked by `bake/courier.mjs` (`HAIR=bob|up|short`). A ring of light round the crown.
-- Women have narrower shoulders and a waist; everybody stands upright with loose arms or a hand on the hip.
-- About 210 KB more in the game's file before packing.
+- Only people the story shows to be grown-ups have the finer face: Hana, the night guard, the gardener, the writer, the driver. The kid is a child, and nothing says how old the student, the keeper and the courier are, so they are as they were. Do not restyle them until the story says they are grown-ups.
+- Fault mended: the keeper, Hana and the gardener had a sheet of hair across their eyes.
+- The finer face: larger eyes with a heavy upper lid, coloured irises with a light, two lips, a small nose shadow, fewer age lines, one clean edge of shade.
+- Its own head and three heads of hair, baked by `bake/courier.mjs`, with a ring of light round the crown.
+- They stand upright with loose arms.
 
 ## Eighth step, 25 December: speed
 
