@@ -17,12 +17,9 @@ import { skyMaterial, shared, setHour, bakeClouds } from './render/materials.js'
 import { createShadow } from './render/shadow.js';
 import { createAudio } from './audio.js';
 import { strong } from '../big.js';
+import { QUALITY, PHONE_MOST, MOST, points, ratioFor } from './size.js';
 
-export const QUALITY = {
-  low: { name: 'LOW', pixels: 0.42e6, dot: 5, traffic: 0.5 },
-  balanced: { name: 'BALANCED', pixels: 0.85e6, dot: 6, traffic: 1 },
-  high: { name: 'HIGH', pixels: 1.3e6, dot: 6.5, traffic: 1 },
-};
+export { QUALITY };
 export const isPhone = () => typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820;
 export const resolveQuality = (q) => (QUALITY[q] ? q : isPhone() ? 'low' : 'balanced');
 
@@ -71,12 +68,16 @@ export function createIto(canvas, opts = {}) {
   audio.setSound(settings.sound); audio.setMusic(settings.music);
 
   // ---------- resolution + governor ----------
-  let scale = 1, lagT = 0, fastT = 0, ema = 16, calm = 6, rose = false; const rich = !isPhone() && strong(renderer.getContext());
+  let scale = 1, lagT = 0, fastT = 0, ema = 16, calm = 3, rose = false; const rich = !isPhone() && strong(renderer.getContext());
+  let dpr = 0;
   function pixelRatio() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    const fit = Math.sqrt(QUALITY[qName].pixels * (rich && settings.quality === 'auto' ? 2.6 : 1) / (w * h));
-    return Math.max(0.4, Math.min(window.devicePixelRatio || 1, 2, fit)) * scale;
+    dpr = window.devicePixelRatio || 1;
+    return ratioFor(canvas.clientWidth, canvas.clientHeight, dpr, points(qName, settings.quality === 'auto', rich, isPhone())) * scale;
   }
+  // how far the governor may go: up to every point the screen has where the machine keeps up, down to a third of the points
+  const area = () => canvas.clientWidth * canvas.clientHeight * (renderer.getPixelRatio() / scale) ** 2;
+  const topScale = () => Math.max(1, ratioFor(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1, isPhone() ? PHONE_MOST : MOST) / (renderer.getPixelRatio() / scale));
+  const lowScale = () => 0.55 * Math.min(1, Math.sqrt((QUALITY.balanced.pixels * 2.6) / area()));
   let sized = false; // a new size empties the canvas, so it waits for the top of the next frame and is drawn over at once
   function resize() {
     sized = false;
@@ -500,11 +501,15 @@ export function createIto(canvas, opts = {}) {
     return best;
   }
   function snap() {
+    // the print is 1200 wide whatever the screen is: this one picture is drawn as large as that needs
+    const cw = canvas.clientWidth, ch = canvas.clientHeight, was = scale, need = Math.max(1200 / cw, 800 / ch), have = renderer.getPixelRatio();
+    if (need > have) { scale *= Math.min(need, Math.sqrt(5e6 / (cw * ch))) / have; resize(); }
     draw(0, 1);
     const w = renderer.domElement.width, h = renderer.domElement.height, c = document.createElement('canvas'), W = 1200, H = Math.round((W * 2) / 3);
     c.width = W + 80; c.height = H + 170;
     const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, c.width, c.height);
     const k = Math.max(W / w, H / h); g.save(); g.beginPath(); g.rect(40, 40, W, H); g.clip(); g.drawImage(renderer.domElement, 40 + (W - w * k) / 2, 40 + (H - h * k) / 2, w * k, h * k); g.restore();
+    if (scale !== was) { scale = was; sized = true; }
     const s = sightInFrame();
     g.fillStyle = '#2a1a3a'; g.font = '700 40px "Rajdhani", sans-serif'; g.fillText(s ? s.name : 'Somewhere over the roofs', 44, H + 112);
     g.fillStyle = '#e8263f'; g.font = '900 54px "Noto Sans JP", sans-serif'; g.textAlign = 'right'; g.fillText('糸', W + 36, H + 118);
@@ -523,14 +528,14 @@ export function createIto(canvas, opts = {}) {
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000 || 0));
     const gone = Math.min(0.3, Math.max(0, (now - last) / 1000 || 0)); last = now;
     clock += real;
-    if (sized) resize();
-    // governor: watch the real frame time, scale resolution in steps. The points a quick card got on top (scale over .63) stay only at 60 pictures a second
-    // slow for .6 s: a smaller drawing, again every .6 s down to .55; still slow: no mirror and no smoothing. It climbs back after a quiet while, and waits twice as long each time that turns out too soon
+    if (sized || dpr !== (window.devicePixelRatio || 1)) resize(); // (another screen can have finer points in a window of the same size)
+    // governor: watch the real frame time, scale resolution in steps. The points a quick card got on top stay only at 60 pictures a second
+    // slow for .6 s: a smaller drawing, again every .6 s down to lowScale; still slow: no mirror and no smoothing. After a quiet while it climbs, up to topScale; a step that turns out too soon is taken back and the next one waits twice as long
     ema += (real * 1000 - ema) * 0.12;
     if (settings.quality === 'auto' && !behind.length) {
-      if (ema > (rich && scale > 0.63 ? 18 : 21)) { lagT += gone; fastT = 0; } else if (ema < 17.4) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
-      if (lagT > 0.6) { lagT = 0; if (rose) { rose = false; calm = Math.min(120, calm * 2); } if (scale > 0.55) { scale = Math.max(0.55, scale * 0.8); resize(); } else if (!post.spared) post.spare(true); }
-      if (fastT > calm && (scale < 1 || post.spared)) { fastT = 0; rose = true; if (post.spared) post.spare(false); else { scale = Math.min(1, scale * 1.12); resize(); } }
+      if (ema > (rich && area() * scale * scale > QUALITY.balanced.pixels ? 18 : 21)) { lagT += gone; fastT = 0; } else if (ema < 17.4) { fastT += real; lagT = 0; } else { lagT = Math.max(0, lagT - real); fastT = Math.max(0, fastT - real); }
+      if (lagT > 0.6) { lagT = 0; const soon = rose; if (rose) { rose = false; calm = Math.min(120, calm * 2); } const low = lowScale(); if (scale > low) { scale = Math.max(low, scale * (soon ? 0.85 : 0.8)); resize(); } else if (!post.spared) post.spare(true); }
+      if (fastT > calm && (post.spared || scale < topScale() * 0.99)) { fastT = 0; rose = true; if (post.spared) post.spare(false); else { scale = Math.min(topScale(), scale * 1.12); resize(); } }
     }
     pollPad(real);
     const slow = photo ? 0.05 : slowT > 0 ? 0.3 : 1;
