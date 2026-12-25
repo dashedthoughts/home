@@ -283,7 +283,7 @@ function Controls({ E, act }) {
 function PlayLayer({ E, ui, act, onExit }) {
   const s = E.s;
   return (<>
-    {ui.phase !== 'fin' && <button type="button" className={`kz-pausebtn${ui.cine || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>}
+    {ui.phase !== 'fin' && <button type="button" className={`kz-pausebtn${ui.cine || ui.phase === 'narr' || ui.phase === 'ending' || (ui.lb && ui.mode !== 'touch') ? ' kz-pausebtn--bar' : ''}`} onClick={act((e) => e.togglePause())} aria-label="Pause">II</button>}
     {ui.phase === 'haiku' && ui.hk && <HaikuPanel E={E} hk={ui.hk} act={act} />}
     {(ui.phase === 'narr' || ui.phase === 'ending') && <Story E={E} s={s} key={ui.phase + s.ch + (s.prologue ? 'p' : '')} />}
     {ui.phase === 'credits' && <Credits E={E} />}
