@@ -56,7 +56,7 @@ export class Game {
     this.touch = isTouchDevice();
     this.settings = { quality: 'auto', sound: true, music: true, invertY: false, sens: 1, tilt: true, ...(lsGet('settings') || {}) };
     this.renderer = new Renderer(canvas, { quality: this.resolveQuality(), reduced: this.reduced });
-    this.rich = !this.touch && strong(this.renderer.gl.getContext()); this._rich();
+    this.rich = !this.touch && strong(this.renderer.gl.getContext()); this._rich(); this.renderer.setQuality(this.resolveQuality());
     this.audio = new Audio(); this.audio.on = this.settings.sound; this.audio.music = !!this.settings.music;
     this.allStamps = buildStamps();
     this.req = { done: [], off: false, open: true, ...(lsGet('story') || {}) };
@@ -120,7 +120,7 @@ export class Game {
   _askSoon(sec) { this._askT = sec; }
   // how far the evening has come, 0..1: the music, the passers-by and the chimneys all follow it
   _warmth() { return this.ui.template === 'tokyo' ? Math.min(1, this.req.done.length / REQUESTS.length) : this.ui.template === 'empty' ? 0.35 : 1; }
-  _extras() { return this.ui.template === 'tokyo' ? Math.min(6, Math.ceil(this.req.done.length * 0.6)) : 6; }
+  _extras() { const most = this.renderer && this.renderer.qualityName === 'low' ? 3 : 6; return this.ui.template === 'tokyo' ? Math.min(most, Math.ceil(this.req.done.length * 0.6)) : most; } // fewer strangers on a small card
   // A street that was left in the middle of waking up is finished on return, once: `woken` is what the save says has
   // already come on, and from then on every block there is the player's, a shutter they put back included.
   // A save from before there was such a list also gets its street lanterns hung the way they hang now
@@ -142,7 +142,7 @@ export class Game {
     this.life.ask(r.who); this.ui.doing = null; this.req.open = true;
     this.audio.talk(RESIDENTS[r.who].pitch, r.text.length);
     const [px, pz] = RESIDENTS[r.who].post, p = this.life.has(r.who);
-    if (look && p) { const v = askView(this.world, { x: px, y: Math.max(GY, p.y), z: pz }, this.orbit.yaw, { aspect: this._aspect(), dist: 25 }); this._goTo({ ...v, fixed: true }); }
+    if (look && p) { const v = askView(this.world, { x: px, y: Math.max(GY, p.y), z: pz }, this.orbit.yaw, { aspect: this._aspect(), dist: 19 }); this._goTo({ ...v, fixed: true }); }
     this.emit();
   }
   // what must stay in plain sight: the shop that is opening, or the neighbour whose card is open
@@ -154,7 +154,7 @@ export class Game {
   _populate() {
     this.life.setWorld(this.world);
     if (this.ui.template === 'tokyo') { for (const id of aboutNow(this.req.done)) this.life.resident(id); this.life.extras(this._extras()); }
-    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(6); }
+    else if (this.ui.template === 'bloom') { for (const id of Object.keys(RESIDENTS)) this.life.resident(id); this.life.extras(this._extras()); }
     else { const sp = (this.world.meta && this.world.meta.spawn) || { x: 48, z: 48 }; this.life.extras(4, [Math.max(3, sp.x - 14), Math.max(3, sp.z - 14), Math.min(92, sp.x + 14), Math.min(92, sp.z + 14)]); }
   }
   get baseWorld() { return this._base || (this._base = sleepingBlock().world); }
@@ -304,7 +304,7 @@ export class Game {
     if (!seen) { this.toast(`No train in that one. Next in ${Math.ceil(this.trainIn())} seconds.`, 2600); return; }
     this.completeRequest(r);
   }
-  resolveQuality() { const q = this.settings.quality; return QUALITY[q] ? q : this.touch ? 'low' : 'balanced'; }
+  resolveQuality() { const q = this.settings.quality; return QUALITY[q] ? q : this.rich ? 'balanced' : 'low'; } // a strong card starts on the fuller picture; everything else begins light, and _govern steps up when pictures come quickly
   emit() { if (this._emitQueued) return; this._emitQueued = true; queueMicrotask(() => { this._emitQueued = false; for (const f of this.listeners) f(); }); }
   subscribe(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   set(patch) { if ('panel' in patch && patch.panel !== this.ui.panel) this.keys.clear(); Object.assign(this.ui, patch); this.emit(); }
@@ -467,6 +467,12 @@ export class Game {
     const all = this.ui.template === 'bloom', on = (id) => (all || this.req.done.includes(id)) && !(this._show && this._show.r.id === id && this._show.k < 2), d = 1 - 0.62 * (this.env ? this.env.night : 0), W = this.world;
     const col = [0.93 * d, 0.89 * d, 0.92 * d], R = () => Math.random() - 0.5;
     if (on('bench') && W.get(15, 45, 60)) this._spark([15 + R(), 46.4, 61 + R()], [0.7 + R() * 0.3, 1.5 + R() * 0.4, -0.35 + R() * 0.3], 7 + R() * 2, col, 1.5, 2, -0.05, 0.05);
+    // whoever is smoking: a thin line off the tip, a slow cloud when they breathe out
+    if (!this.reduced && this.renderer && this.renderer.actors) for (const p of this.life.people) if (p.look && this.renderer.actors.smokes(p.id) && p.state === 'idle') {
+      const A = this.renderer.actors, tip = A.point(p.id, 'handR'), m = A.point(p.id, 'head'), out = A.smokes(p.id).exhale; if (!tip || !m) continue;
+      this._spark([tip[0], tip[1] + 0.05, tip[2]], [R() * 0.05, 0.5, R() * 0.05], 1.6 + R() * 0.4, col, 0.09, 2, -0.1, 0.4);
+      if (out > 0.4) { const y = p.yaw + 0.6; this._spark([m[0] + Math.sin(y) * 0.4, m[1] + 0.12, m[2] + Math.cos(y) * 0.4], [Math.sin(y) * 1.1, 0.12, Math.cos(y) * 1.1], 2.4 + R(), col, 0.34, 2, -0.12, 0.9); }
+    }
     if (on('ramen') && W.get(39, GY + 5, 39)) this._spark([36 + Math.random() * 7, GY + 3.6, 40.3], [R() * 0.3, 0.9, 0.55], 2.6 + R(), col, 0.55, 2, -0.1, 0.3);
   }
   _wakeStep(h) {
@@ -759,14 +765,15 @@ export class Game {
     R.processDirty(full ? 1e9 : 5, focus);
     if (R.wiresDirty || this.world.version !== this._wv) { if (!R.world.dirty.some((d) => d)) { R._buildWires(); R._refreshEntityLight(); this._wv = this.world.version; } }
     R.setTrain(this._trainState());
-    if (this.sim.cat) R.setCat(this.sim.cat);
     R.setPetals(this.sim.petals, this.sim.nPetals);
     const F = this.sim.sparks, SP = this.sparkP, SC = this.sparkC, ns = Math.min(900, F.length);
     for (let i = 0; i < ns; i++) { const q = F[i], k = q.life / q.max; SP[i * 3] = q.p[0]; SP[i * 3 + 1] = q.p[1]; SP[i * 3 + 2] = q.p[2]; SC[i * 4] = q.col[0]; SC[i * 4 + 1] = q.col[1]; SC[i * 4 + 2] = q.col[2]; SC[i * 4 + 3] = q.glow === 2 ? -(100 * Math.max(1, Math.round(34 * Math.min(1, (1 - k) * 5) * k)) + q.size * (1 + (1 - k) * 2.6)) : q.glow ? -q.size * Math.min(1, k * 1.8) : q.size * Math.min(1, k * 2.5); }
     R.setSparks(SP, SC, ns);
-    const walkers = this.life.people, sh = walkers.map((p) => [p.x, p.sit > 0.5 ? p.y : p.y, p.z, 0.72 * (p.look.scale || 1)]);
+    const walkers = this.life.people, sh = walkers.map((p) => [p.x, p.sit > 0.5 ? p.y - 0.6 : p.y, p.z, 0.62 * (p.look.scale || 1)]);
     if (this.sim.cat) sh.push([this.sim.cat.x, this.sim.cat.y, this.sim.cat.z, 0.42]);
-    R.setPeople(walkers.map((p) => ({ ...p, y: p.y + p.lift }))); R.setShadows(sh);
+    const asker = this.life.asker, up = !!this.life.gather;
+    const C = R.camera.position, shy = this.ui.mode === 'walk' ? 0.9 : 4; // (nobody's back fills the lens)
+    R.setPeople(walkers.map((p) => ({ ...p, hidden: Math.hypot(p.x - C.x, p.z - C.z) < shy && C.y < p.y + 6, asking: p.id === asker, talking: p.id === asker && p.talkT > 0, lookUp: up ? 1 : 0 })), this.sim.cat, this.sim.t); R.setShadows(sh);
     R.setSnow(this.sim.snow);
     this._spotStep();
     R.setRain(this.sim.wet > 0.05, Math.min(1, this.sim.wet * 1.2));
@@ -792,7 +799,7 @@ export class Game {
     const pin = this.pinEl; if (!pin) return;
     const p = r && !ui.reqDone && !ui.show && !ui.intro && this.life.asker && ui.doing !== r.id ? this.life.has(this.life.asker) : null;
     if (!p) { pin.style.opacity = 0; pin.style.pointerEvents = 'none'; return; }
-    const v = (this._pv || (this._pv = new THREE.Vector3())).set(p.x, p.y + 4.6 * (p.look.scale || 1), p.z).project(R.camera);
+    const v = (this._pv || (this._pv = new THREE.Vector3())).set(p.x, p.y + 4.3 * (p.look.scale || 1), p.z).project(R.camera);
     const [w, h] = R.size, top = this.touch ? (w > h ? 112 : 164) : 0, vis = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 && (0.5 - v.y * 0.5) * h > top; // on a phone not under the strip, which says the same
     pin.style.opacity = vis ? 1 : 0; pin.style.pointerEvents = vis ? 'auto' : 'none';
     const edge = !this.touch ? 0 : w > h ? 82 : 36; // on a phone never half off the glass
@@ -801,16 +808,23 @@ export class Game {
   /** the size the stage took since the last picture. → was there a new one? */
   _fit() { const s = this._sized; if (!s) return false; this._sized = null; this.renderer.resize(s[0], s[1]); return true; }
   /** on a quick card a big screen starts sharp: more points, and _govern takes them back when pictures come late */
-  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? 2.6 : 1; }
+  _rich() { this.renderer.pixelScale = this.rich && this.settings.quality === 'auto' ? 3.07 : 1; }
+  // a change of picture by the game itself
+  _look(name) { const R = this.renderer; R.pixelScale = 1; R.setQuality(name); this._initPetals(); this.ft = 16.7; this.slowT = 0; this.ui.quality = R.qualityName; if (this.life) this.life.extras(this._extras()); this.emit(); }
   _govern(dt) {
     if (this.settings.quality !== 'auto') return;
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05;
     const extra = this.renderer.pixelScale > 1; // the points a quick card got on top: gone at once unless it stays at 60 pictures a second
     if (this.ft > (extra ? 18.5 : 24)) this.slowT += dt; else this.slowT = Math.max(0, this.slowT - dt);
+    if (!this.touch && !this.rich && !this.climbed && this.renderer.qualityName === 'low') { // four quick seconds in a row: try the fuller picture, once
+      this.quickT = this.ft < 17.6 ? (this.quickT || 0) + dt : 0;
+      if (this.quickT > 4) { this.climbed = true; const R = this.renderer; R.prepare('balanced', () => !this.running).then((ok) => { if (ok && this.running && this.settings.quality === 'auto' && R.qualityName === 'low') this._look('balanced'); }); }
+    }
     if (this.slowT > 2.5) {
       this.slowT = 0;
       const R = this.renderer;
-      if ((R.pixelScale || 1) > 0.65) { R.pixelScale = (R.pixelScale || 1) * (extra ? 0.62 : 0.8); R.resize(R.size[0], R.size[1], true); }
+      if (this.climbed && R.qualityName === 'balanced') this._look('low'); // it was too much: back, and stay
+      else if ((R.pixelScale || 1) > 0.65) { R.pixelScale = (R.pixelScale || 1) * (extra ? 0.62 : 0.8); R.resize(R.size[0], R.size[1], true); }
       else if (R.qualityName === 'high') { R.pixelScale = 1; R.setQuality('balanced'); } // a cheaper look first, at full sharpness; blur is the last resort
       else if (R.qualityName === 'balanced') { R.pixelScale = 1; R.setQuality('low'); this._initPetals(); }
       this.ui.quality = R.qualityName; this.emit();

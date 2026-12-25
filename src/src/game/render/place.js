@@ -1,7 +1,7 @@
 // A place: everything of one map that does not move by itself. The world (world.js) holds one of them and lends it the cars, the weather and
 // the camera. A place can be built at once (the menu) or in slices while you drive towards it (free drive), and is given back a little at a time.
 import * as THREE from 'three';
-import { main, HOME, sample, paths, DISTRICTS, GROUND, SCENE, LOOKOUT, BLOCKS, mapId, flipped, linksOpen, route, useMap, openLinks } from '../track/circuit.js';
+import { main, HOME, sample, paths, DISTRICTS, GROUND, SCENE, LOOKOUT, BLOCKS, mapId, flipped, linksOpen, route, useMap, sketch, openLinks } from '../track/circuit.js';
 import { isPhone } from '../config.js';
 import { waterMaterial, groundMaterial, structMaterial, facadeMaterial, signMaterial, glowMaterial, stageMaterial, setAir } from './lib.js';
 import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named, only } from './batch.js';
@@ -69,7 +69,7 @@ function* build(P, lite, quality) {
 export function createPlace(id, lite, quality = 'high') {
   const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
   const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
-  let what = ''; const step = () => within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return (P.made = r.done); } finally { only(null); } });
+  let what = '', road = false; const step = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; return (P.made = r.done); } finally { only(null); } });
   function* gpu(renderer, camera, stage) {
     const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;
     for (const o of M.values()) { const c = o.children; o.children = []; renderer.compile(o, camera, stage); o.children = c; yield `shader ${o.material.name || o.geometry.type}`; }
@@ -89,13 +89,13 @@ export function createPlace(id, lite, quality = 'high') {
      * work, then the shaders, then one thing after another goes to the graphics card (dock.js). Says true when it can come into view without a hitch.
      * log(ms, what) hears how long every slice took
      */
-    spread: (renderer, camera, half = false) => { P.one = !half;
-      let phase = 0, list = null, i = 0, ready = false, now = null; const stage = new THREE.Scene(), dock = dockOf(renderer);
+    spread: (renderer, camera, half = false, more = null) => { P.one = !half; // more(P): steps that add to it what else stands on this map (world.js)
+      let phase = 0, extra = null, list = null, i = 0, ready = false, now = null; const stage = new THREE.Scene(), dock = dockOf(renderer);
       return (budget, log, bytes = 9e5) => {
         const t0 = performance.now(), b0 = dock.sent; let t = t0;
         while (phase < 4 && performance.now() - t0 < budget && dock.sent - b0 < bytes) {
           const k = phase;
-          if (phase === 0) { if ((made = step()) || (half && P.half)) phase = 1; }
+          if (phase === 0) { if (made || (half && P.half) || (made = step()) || (half && P.half)) { extra ??= more ? more(P) : null; const r = extra?.next(); what = 'extras'; if (!r || r.done) phase = 1; } }
           else if (phase === 1) { list ||= gpu(renderer, camera, stage); const r = list.next(); what = r.value || ''; if (r.done) { phase = 2; renderer.compileAsync(P.root, camera, stage).then(() => { ready = true; }, () => { ready = true; }); } }
           else if (phase === 2) { if (!ready) break; phase = 3; list = []; P.root.traverse((o) => { if (o.isMesh || o.isPoints) list.push(o); }); P.root.updateMatrixWorld(); }
           else if (!now && i >= list.length) phase = 4;

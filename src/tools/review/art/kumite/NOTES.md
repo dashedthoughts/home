@@ -1,5 +1,13 @@
 # NEON KUMITE, art notes (newest on top)
 
+READY bb90d65 everything on the list: endings, weak phones, and the light of train and beacon on the fighters. Sheets 7 and 8
+
+READY 8a1c827 weak phones ease off step by step, four endings in the painted places, 571 KB before play on every visit. Sheet: sheet-7-endings-weak-phone.webp
+
+READY 01b7cd8 all three stages, fighters lit by each place, 571 KB before play. Sheet: sheet-6-three-places.webp
+
+READY 3bd303c bars, clock, called words, menu, coat folds, Suzu's hair. Includes your engine.js change. Sheet: sheet-5-bars-coats.webp
+
 READY 20dc6a3 portraits, versus screen, supers
 
 READY 84c74fc all four fighters, hits, viaduct, 571 KB before play. Real phone speed still not measured
@@ -16,7 +24,14 @@ READY a56df00 Rin and Ganji redrawn, and the viaduct as a painted night street w
 **Done after that:** Suzu and Sayo sculpted, dressed and given stances with weight; second colours; the drone, the bolts and the fields round a body redrawn (hits.js). See style-4-suzu-sayo.webp.
 **Weight:** pictures and bodies fetched before the first fight: 571 KB with all four fighters (measured by playing through the menus). The bodies travel in our own packed form (pack.js), nothing lost.
 **Done after that:** the ground behind portraits, the versus screen, the super band and the beam in the same hand (cards.js, hits.js).
-**Not done:** the ending pictures not looked at; LIGHT per stage not wired in; the old alley and roof behind new fighters; speed on a real phone.
+**Done after that:** thin bars in one quiet colour each, a plain clock, small names, no kanji in the bars, words only when there is meter to spend; called words on one pull of a brush; the menu in lamp and paper colours; folds drawn by hand in both long coats, which now swing later; Suzu's hair in fewer, flat, pointed plates; one broken light on every head of hair. test.mjs part 9 draws the bars in every state. See sheet-5-bars-coats.webp.
+**Done after that:** the underpass and the roof merged; every fighter takes LIGHT from the place: rim and its direction, key tint, shadow air, and the wet ground's answer from below (cel.js uBounce, stages.js). See sheet-6-three-places.webp.
+**The light that comes and goes:** stages.js pulseOf sets st.pulse each step: the train while it is overhead, the red lamp on the roof every 2.6 s, an old bulb in the underpass. Soft swells, never more than two a second (test.mjs part 11), none with reduced motion. See sheet-8-train-and-beacon.webp.
+**Weak phones (ease.js):** when pictures keep coming slower than 24 ms for two seconds, one thing goes, then the count starts again. On a steady 34 ms machine: 2.2 s canvas at 80 percent, 4.5 s canvas at 65 percent, 6.7 s no mirror in the wet street, 9.0 s the crowd stands still, 11.2 s plain figures and a coarser street. It stops as soon as the pace is good, keeps what it gave up until the page is loaded again, and starts counting on the title screen. Watched live on a machine with no graphics card (390x844): from about 35 to about 55 game steps a second. A phone held at 30 pictures a second by its battery saver will also go all the way down.
+**Endings:** all four looked at in 1280x720 and 390x844. They and the stage cards now wait for the painted place (they used to show the old one); the box is redrawn. See sheet-7-endings-weak-phone.webp.
+**Title fight:** only in the first street, or in one already fetched. A random one cost 165 KB more before play.
+**For the lead:** Sayo's ending says "under the tower", and the new roof has no tower. The story is not mine to change.
+**Not done:** speed on a real phone.
 **Half done:** Ganji's coat still hangs a little stiff.
 **Not measured:** speed on a real phone. This machine has no graphics card. Our own script takes about 2 ms a frame here; the drawing itself needs a look on a phone.
 **For the places worker:** the viaduct was already painted when the split came. It lives in `place.js` (a painted stage is one entry in `PLACES`) and `bake/viaduct.js`. The changes to `stages.js` are small hooks. Please build the alley and the roof the same way, or tell me to: the set tools `set.js`, `props.js`, `trace.js` and `crowd.mjs` are ready for them.

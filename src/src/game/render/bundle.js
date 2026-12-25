@@ -30,19 +30,20 @@ const HALF = new Set(['aC', 'aM']), lowT = new Uint16Array(512), hopT = new Uint
 for (let i = 0; i < 256; i++) { const e = i - 127, [l, h] = e < -24 ? [0, 24] : e < -14 ? [0x400 >> (-e - 14), -e - 1] : e <= 15 ? [(e + 15) << 10, 13] : [0x7bff, 24]; lowT[i] = l; lowT[i | 256] = l | 0x8000; hopT[i] = hopT[i | 256] = h; }
 /** a number in half the room, rounded to the nearest */
 export const half = (v) => { one32[0] = v; const f = asInt[0], e = (f >> 23) & 511, m = f & 0x7fffff, h = hopT[e]; return lowT[e] + (m >> h) + (h < 24 ? (m >> (h - 1)) & 1 : 0); };
-const STEPS = 30000; // points at a time: this is done while somebody chooses a car
+const STEPS = 12000; // points at a time: this is done while somebody chooses a car
 /** room for the points of these tiles, and how to put one of them into it: [the list, put(from, into, first point, last point, where)] */
-function room(k, tiles, points) {
+function* room(k, tiles, points) {
   const a = tiles[0].geometry.attributes[k], plain = [new THREE.BufferAttribute(new a.array.constructor(points * a.itemSize), a.itemSize, a.normalized), null]; if (!(a.array instanceof Float32Array)) return plain;
   if (k === 'normal' && a.itemSize === 3) return [new THREE.BufferAttribute(new Int16Array(points * 4), 4, true), (A, B, i, n, v) => { for (; i < n; i++) for (let q = 0; q < 3; q++) B[(v + i) * 4 + q] = Math.round(Math.max(-1, Math.min(1, A[i * 3 + q])) * 32767); }];
   if (HALF.has(k) && a.itemSize === 4) return [new THREE.Float16BufferAttribute(points * 4, 4), (A, B, i, n, v) => { for (i *= 4, n *= 4, v *= 4; i < n; i++) B[v + i] = half(A[i]); }];
-  if (k === 'uv' && a.itemSize === 2 && tiles.every((o) => { for (const x of o.geometry.attributes.uv.array) if (!(x >= 0 && x <= 1)) return false; return true; })) return [new THREE.BufferAttribute(new Uint16Array(points * 2), 2, true), (A, B, i, n, v) => { for (i *= 2, n *= 2, v *= 2; i < n; i++) B[v + i] = Math.round(A[i] * 65535); }];
+  let flat = k === 'uv' && a.itemSize === 2, since = 0; if (flat) for (const o of tiles) { const A = o.geometry.attributes.uv.array; for (let i = 0; flat && i < A.length; i++) flat = A[i] >= 0 && A[i] <= 1; if (!flat) break; if ((since += A.length) > 6e4) { since = 0; yield; } }
+  if (flat) return [new THREE.BufferAttribute(new Uint16Array(points * 2), 2, true), (A, B, i, n, v) => { for (i *= 2, n *= 2, v *= 2; i < n; i++) B[v + i] = Math.round(A[i] * 65535); }];
   return plain;
 }
 
 function* join(tiles, add) {
   const G = new THREE.BufferGeometry(), first = tiles[0].geometry, puts = {}; let points = 0, corners = 0; for (const { geometry: g } of tiles) { points += g.attributes.position.count; corners += g.index.count; }
-  for (const k in first.attributes) { const [a, put] = room(k, tiles, points); G.setAttribute(k, a); puts[k] = put; yield; } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
+  for (const k in first.attributes) { const [a, put] = yield* room(k, tiles, points); G.setAttribute(k, a); puts[k] = put; yield; } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
   let v = 0, i = 0; const ball = new THREE.Box3(), b = new THREE.Box3(), was = [];
   for (const o of tiles) { // each tile's own arrays are let go as soon as they are copied
     const g = o.geometry, n = g.attributes.position.count, m = g.index.count, I = g.index.array, J = G.index.array;

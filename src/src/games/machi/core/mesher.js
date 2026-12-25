@@ -1,5 +1,8 @@
-// MACHI chunk mesher: hidden-face culling, classic 4-level vertex AO, smooth coloured light, simple shapes.
-// Pure: returns typed arrays. Vertex = pos (3 f32) + dat (4 u8: id, face, ao, flags) + lit (4 u8: sky, r, g, b scaled 0..255).
+// MACHI chunk mesher: hidden-face culling, classic 4-level vertex AO, smooth coloured light, and the shapes that are not
+// cubes: paper lanterns, poles, hanging cloth, sloped tile roofs, and crowns of leaves rounded over with sprays on them.
+// Pure: returns typed arrays. Vertex = pos (3 f32) + dat (4 u8: id, face, ao, flags) + lit (4 u8: sky, r, g, b scaled 0..255) + nor (4 i8:
+// normal, and the corner 1..4 of a spray). flags: 0 cube, 1 plant, 2 cloth, 4 spray, 5 round thing; + 16 * the edges of a face that
+// stand free (bit 0 u-, 1 u+, 2 v-, 3 v+).
 import { OPAQUE, SHAPE, TRANSPARENT, ID } from './blocks.js';
 import { CS } from './world.js';
 
@@ -12,19 +15,22 @@ export const FACES = [
   { n: [0, 0, 1], o: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
   { n: [0, 0, -1], o: [0, 0, 0], u: [0, 1, 0], v: [1, 0, 0] },
 ];
+// a hook for things drawn by their own file in place of their cubes (render/objects.js): return true to leave a block out of the mesh
+export const HOOK = { hide: null };
+const mix = (a, b, t) => a + (b - a) * t;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-const WATER = ID.water, GLASS = ID.glass, CROSS = 8, CURTAIN = 9;
+const SAKURA = ID.sakura, LEAVES = ID.leaves, ROOF = ID.rooftile, COPPER = ID.copper, SLABR = ID.slabroof, SLABC = ID.slabcopper, WATER = ID.water, GLASS = ID.glass, CROSS = 8, CURTAIN = 9;
 
 class Buf {
-  constructor(maxV) { this.pos = new Float32Array(maxV * 3); this.dat = new Uint8Array(maxV * 4); this.lit = new Uint8Array(maxV * 4); this.idx = new Uint32Array(maxV * 1.5); this.nv = 0; this.ni = 0; this.max = maxV; }
+  constructor(maxV) { this.pos = new Float32Array(maxV * 3); this.dat = new Uint8Array(maxV * 4); this.lit = new Uint8Array(maxV * 4); this.nor = new Int8Array(maxV * 4); this.idx = new Uint32Array(maxV * 1.5); this.nv = 0; this.ni = 0; this.max = maxV; }
   reset() { this.nv = 0; this.ni = 0; }
   grow() {
     const n = this.max * 2, o = this;
-    const p = new Float32Array(n * 3); p.set(o.pos); const d = new Uint8Array(n * 4); d.set(o.dat); const l = new Uint8Array(n * 4); l.set(o.lit); const ix = new Uint32Array(n * 1.5); ix.set(o.idx);
+    const p = new Float32Array(n * 3); p.set(o.pos); const d = new Uint8Array(n * 4); d.set(o.dat); const l = new Uint8Array(n * 4); l.set(o.lit); const nn = new Int8Array(n * 4); nn.set(o.nor); this.nor = nn; const ix = new Uint32Array(n * 1.5); ix.set(o.idx);
     this.pos = p; this.dat = d; this.lit = l; this.idx = ix; this.max = n;
   }
   out() {
-    return { pos: this.pos.slice(0, this.nv * 3), dat: this.dat.slice(0, this.nv * 4), lit: this.lit.slice(0, this.nv * 4), idx: this.idx.slice(0, this.ni), nv: this.nv, ni: this.ni };
+    return { pos: this.pos.slice(0, this.nv * 3), dat: this.dat.slice(0, this.nv * 4), lit: this.lit.slice(0, this.nv * 4), nor: this.nor.slice(0, this.nv * 4), idx: this.idx.slice(0, this.ni), nv: this.nv, ni: this.ni };
   }
 }
 const OP = new Buf(1 << 15), TR = new Buf(1 << 13);
@@ -42,8 +48,18 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
   const blk = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= D || y >= H ? 0 : y < 0 ? 255 : blocks[x + W * (z + D * y)]);
   const lit = (x, y, z) => (flat ? 15 : y >= H ? 15 : (x < 0 || z < 0 || x >= W || z >= D) ? 15 : y < 0 ? 0 : light[x + W * (z + D * y)]);
   const opq = (b) => b === 255 || OPAQUE[b] === 1;
-  const ao4 = new Int32Array(4), L = new Float32Array(16);
+  const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const isLeaf = (b) => b === SAKURA || b === LEAVES, isRoof = (b) => b === ROOF || b === COPPER || b === SLABR || b === SLABC;
+  // how the leaves thin out around a corner of the grid: which way is out, and how full it is there
+  const G = [0, 0, 0, 0], leafAt = (X, Y, Z) => {
+    let gx = 0, gy = 0, gz = 0, n = 0; for (let j = -2; j < 2; j++) for (let k = -2; k < 2; k++) for (let i = -2; i < 2; i++) if (isLeaf(blk(X + i, Y + j, Z + k))) { const w = (i === -2 || i === 1 ? 0.45 : 1) * (j === -2 || j === 1 ? 0.45 : 1) * (k === -2 || k === 1 ? 0.45 : 1); gx += (i + 0.5) * w; gy += (j + 0.5) * w; gz += (k + 0.5) * w; n += w; }
+    const l = Math.hypot(gx, gy, gz) || 1; G[0] = -gx / l; G[1] = -gy / l; G[2] = -gz / l; G[3] = n / 24.4; return G;
+  };
+  // the height of a tiled roof over a corner of the grid: the mean of the columns that meet there, so steps become a slope
+  const roofTop = (x, y, z) => { for (let j = 1; j >= -1; j--) { const b = blk(x, y + j, z); if (isRoof(b)) { const a = blk(x, y + j + 1, z); return isRoof(a) || (a && a !== 255 && !SHAPE[a]) ? NaN : y + j + (SHAPE[b] === 1 ? 0.5 : 1); } } return -1; };
+  const roofAt = (X, y, Z) => { let s = 0, n = 0, m = 0; for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const h = roofTop(X + a, y, Z + b); if (h !== h) return NaN; if (h >= 0) { s += h; n++; } else m++; } return n ? s / n - (m ? 0.12 : 0) : NaN; };
 
+  const cu2 = (v, d) => (v === v ? v : d);
   const quad = (buf, x, y, z, f, id, aoArr, litArr, flags, dy0, dy1) => {
     if (buf.nv + 4 > buf.max) buf.grow();
     const F = FACES[f], v0 = buf.nv;
@@ -53,9 +69,17 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
       let px = x + F.o[0] + F.u[0] * cu + F.v[0] * cv;
       let py = y + F.o[1] + F.u[1] * cu + F.v[1] * cv;
       const pz = z + F.o[2] + F.u[2] * cu + F.v[2] * cv;
-      if (dy1 !== 1 && py > y + 0.5) py = y + dy1; // lowered top (water surface)
+      const up = py > y + 0.5; if (dy1 !== 1 && up) py = y + dy1; // lowered top (water surface)
       const k = (v0 + c);
-      buf.pos[k * 3] = px; buf.pos[k * 3 + 1] = py; buf.pos[k * 3 + 2] = pz;
+      let nx = F.n[0], ny = F.n[1], nz = F.n[2], ox = 0, oy = 0, oz = 0;
+      if (!flat && isLeaf(id)) { // a crown, not a stack of boxes
+        leafAt(px, py, pz); const h = hash(px, py, pz), b = 0.1 + 0.95 * Math.max(0, 0.62 - G[3]) - h * 0.34; nx = G[0]; ny = G[1]; nz = G[2]; ox = -nx * b; oy = -ny * b; oz = -nz * b;
+      } else if (!flat && isRoof(id) && (f === 2 || (f !== 3 && !isRoof(blk(x, y + 1, z))))) {
+        const h = roofAt(px, y, pz);
+        if (h === h) { if (up) oy = h - py; else if (h > py - 0.6 && isRoof(blk(x + F.n[0], y - 1, z + F.n[2]))) oy = Math.min(0.5, h - py); }
+        if (f === 2) { const e = roofAt(px + 1, y, pz), w2 = roofAt(px - 1, y, pz), s2 = roofAt(px, y, pz + 1), n2 = roofAt(px, y, pz - 1), hh = h === h ? h : y + 1, dx = (cu2(e, hh) - cu2(w2, hh)) / 2, dz = (cu2(s2, hh) - cu2(n2, hh)) / 2, l = Math.hypot(dx, 1, dz); nx = -dx / l; ny = 1 / l; nz = -dz / l; }
+      }
+      buf.pos[k * 3] = px + ox; buf.pos[k * 3 + 1] = py + oy; buf.pos[k * 3 + 2] = pz + oz; buf.nor[k * 4] = nx * 127; buf.nor[k * 4 + 1] = ny * 127; buf.nor[k * 4 + 2] = nz * 127; buf.nor[k * 4 + 3] = 0;
       buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = f; buf.dat[k * 4 + 2] = aoArr[c]; buf.dat[k * 4 + 3] = flags;
       buf.lit[k * 4] = litArr[c * 4]; buf.lit[k * 4 + 1] = litArr[c * 4 + 1]; buf.lit[k * 4 + 2] = litArr[c * 4 + 2]; buf.lit[k * 4 + 3] = litArr[c * 4 + 3];
     }
@@ -87,7 +111,8 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
       const k = 17 / n;
       litB[c * 4] = Math.round(s * k); litB[c * 4 + 1] = Math.round(r * k); litB[c * 4 + 2] = Math.round(g * k); litB[c * 4 + 3] = Math.round(b * k);
     }
-    quad(buf, x, y, z, f, id, aoB, litB, 0, 0, dy1);
+    let edges = 0; if (!opq(blk(x - F.u[0], y - F.u[1], z - F.u[2]))) edges |= 1; if (!opq(blk(x + F.u[0], y + F.u[1], z + F.u[2]))) edges |= 2; if (!opq(blk(x - F.v[0], y - F.v[1], z - F.v[2]))) edges |= 4; if (!opq(blk(x + F.v[0], y + F.v[1], z + F.v[2]))) edges |= 8;
+    quad(buf, x, y, z, f, id, aoB, litB, edges * 16, 0, dy1);
   };
   // box faces for shapes: flat light from the cell itself, no AO
   const flatLit = new Uint8Array(16), flatAo = new Uint8Array([3, 3, 3, 3]);
@@ -115,7 +140,7 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
         }
         const k = v0 + c;
         buf.pos[k * 3] = x + p[0]; buf.pos[k * 3 + 1] = y + p[1]; buf.pos[k * 3 + 2] = z + p[2];
-        buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = f; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = flags;
+        buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = f; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = flags; buf.nor[k * 4] = F.n[0] * 127; buf.nor[k * 4 + 1] = F.n[1] * 127; buf.nor[k * 4 + 2] = F.n[2] * 127; buf.nor[k * 4 + 3] = 0;
         buf.lit.set(flatLit.subarray(c * 4, c * 4 + 4), k * 4);
       }
       const i = buf.ni;
@@ -123,33 +148,48 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
       buf.nv += 4; buf.ni += 6;
     }
   };
-  const crossQuads = (buf, x, y, z, id) => {
-    const l = lit(x, y, z);
-    const P = [[0.15, 0.15, 0.85, 0.85], [0.85, 0.15, 0.15, 0.85]];
-    for (const [ax, az, bx, bz] of P) {
-      for (let side = 0; side < 2; side++) {
-        if (buf.nv + 4 > buf.max) buf.grow();
-        const v0 = buf.nv;
-        const pts = [[ax, 0, az], [bx, 0, bz], [bx, 0.9, bz], [ax, 0.9, az]];
-        for (let c = 0; c < 4; c++) {
-          const k = v0 + c, p = pts[c];
-          buf.pos[k * 3] = x + p[0]; buf.pos[k * 3 + 1] = y + p[1]; buf.pos[k * 3 + 2] = z + p[2];
-          buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = 2; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = 1;
-          buf.lit[k * 4] = (l & 15) * 17; buf.lit[k * 4 + 1] = ((l >> 4) & 15) * 17; buf.lit[k * 4 + 2] = ((l >> 8) & 15) * 17; buf.lit[k * 4 + 3] = (l >> 12) * 17;
-        }
-        const i = buf.ni;
-        if (side === 0) { buf.idx[i] = v0; buf.idx[i + 1] = v0 + 1; buf.idx[i + 2] = v0 + 2; buf.idx[i + 3] = v0; buf.idx[i + 4] = v0 + 2; buf.idx[i + 5] = v0 + 3; }
-        else { buf.idx[i] = v0; buf.idx[i + 1] = v0 + 2; buf.idx[i + 2] = v0 + 1; buf.idx[i + 3] = v0; buf.idx[i + 4] = v0 + 3; buf.idx[i + 5] = v0 + 2; }
-        buf.nv += 4; buf.ni += 6;
-      }
+  // any four corners with their own normals. q: [[x, y, z, nx, ny, nz], ...] inside the cell; both: seen from either side
+  const free4 = (buf, x, y, z, id, f, flags, q, l, corner = false) => {
+    if (buf.nv + 4 > buf.max) buf.grow(); const v0 = buf.nv;
+    for (let c = 0; c < 4; c++) {
+      const k = v0 + c, p = q[c]; buf.pos[k * 3] = x + p[0]; buf.pos[k * 3 + 1] = y + p[1]; buf.pos[k * 3 + 2] = z + p[2]; buf.nor[k * 4] = p[3] * 127; buf.nor[k * 4 + 1] = p[4] * 127; buf.nor[k * 4 + 2] = p[5] * 127; buf.nor[k * 4 + 3] = corner ? c + 1 : 0;
+      buf.dat[k * 4] = id; buf.dat[k * 4 + 1] = f; buf.dat[k * 4 + 2] = 3; buf.dat[k * 4 + 3] = flags; buf.lit[k * 4] = (l & 15) * 17; buf.lit[k * 4 + 1] = ((l >> 4) & 15) * 17; buf.lit[k * 4 + 2] = ((l >> 8) & 15) * 17; buf.lit[k * 4 + 3] = (l >> 12) * 17;
+    }
+    const i = buf.ni; buf.idx[i] = v0; buf.idx[i + 1] = v0 + 1; buf.idx[i + 2] = v0 + 2; buf.idx[i + 3] = v0; buf.idx[i + 4] = v0 + 2; buf.idx[i + 5] = v0 + 3; buf.nv += 4; buf.ni += 6;
+  };
+  // something turned on a lathe round the middle of the cell. prof: [y, radius] from the foot up
+  const lathe = (x, y, z, id, prof, n, caps, sq = 0) => {
+    const l = lit(x, y, z), at = (a, p, ny) => { const c = Math.cos(a), s = Math.sin(a), e = sq ? 1 / Math.pow(Math.abs(c) ** 6 + Math.abs(s) ** 6, 1 / 6) : 1; return [0.5 + s * p[1] * e, p[0], 0.5 + c * p[1] * e, s * Math.sqrt(1 - ny * ny), ny, c * Math.sqrt(1 - ny * ny)]; };
+    for (let r = 0; r < prof.length - 1; r++) {
+      const A = prof[r], C = prof[r + 1], slope = (i) => { const p = prof[Math.max(0, i - 1)], q = prof[Math.min(prof.length - 1, i + 1)], dr = p[1] - q[1], dy = q[0] - p[0]; return dr / (Math.hypot(dr, dy) || 1); }, n0 = slope(r), n1 = slope(r + 1);
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; free4(OP, x, y, z, id, 4, 5, [at(a, A, n0), at(b, A, n0), at(b, C, n1), at(a, C, n1)], l); }
+    }
+    if (caps) for (const [p, ny] of [[prof[0], -1], [prof[prof.length - 1], 1]]) for (let i = 0; i < n; i += 2) { const q = [0, 1, 2].map((k) => { const v = at((i + (ny > 0 ? k : 2 - k)) / n * Math.PI * 2, p, 0); return [v[0], v[1], v[2], 0, ny, 0]; }); free4(OP, x, y, z, id, ny > 0 ? 2 : 3, 5, [[0.5, p[0], 0.5, 0, ny, 0], ...q], l); }
+  };
+  // a spray of leaves or petals: a card with a drawing on it, shaded like the crown it sits on
+  const spray = (x, y, z, id, c, n, size, turn, l) => {
+    let ux = -n[2], uy = 0, uz = n[0], ul = Math.hypot(ux, uz); if (ul < 0.2) { ux = 1; uz = 0; ul = 1; } ux /= ul; uz /= ul; const vx = n[1] * uz - n[2] * uy, vy = n[2] * ux - n[0] * uz, vz = n[0] * uy - n[1] * ux, ca = Math.cos(turn) * size, sa = Math.sin(turn) * size;
+    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const i = a * ca - b * sa, j = a * sa + b * ca; return [c[0] + ux * i + vx * j, c[1] + uy * i + vy * j, c[2] + uz * i + vz * j, n[0], n[1], n[2]]; });
+    free4(OP, x, y, z, id, 2, 4, q, l, true);
+  };
+  const crossQuads = (x, y, z, id) => {
+    const l = lit(x, y, z), t = hash(x, y, z) * 1.5, soil = blk(x, y - 1, z), pot = soil !== ID.soil && soil !== ID.grass && soil !== 0 && OPAQUE[soil];
+    const lift = pot ? 0.2 : 0; if (pot) lathe(x, y, z, hash(z, x, y) < 0.5 ? ID.brick : ID.steel, [[0, 0.17], [0.2, 0.23], [0.24, 0.25], [0.26, 0.2]], 8, true);
+    for (let k = 0; k < 3; k++) { const a = t + k * 1.047, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; for (const d of [1, -1]) free4(OP, x, y, z, id, 4, 4, [[0.5 - c * d, lift, 0.5 - s * d, s * d * 0.6, 0.7, -c * d * 0.6], [0.5 + c * d, lift, 0.5 + s * d, s * d * 0.6, 0.7, -c * d * 0.6], [0.5 + c * d, 0.95 + lift, 0.5 + s * d, s * d * 0.6, 0.7, -c * d * 0.6], [0.5 - c * d, 0.95 + lift, 0.5 - s * d, s * d * 0.6, 0.7, -c * d * 0.6]], l, true); }
+  };
+  // cloth on a rail: strips with a slit between them, fine enough to swing
+  const cloth = (x, y, z, id, alongZ, y0, first, last) => {
+    const l = lit(x, y, z), R = 4, C = 4; void first; void last;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) for (const d of [1, -1]) {
+      const at = (i, j) => { const u = i / C, v = mix(y0, 1, j / R), w = Math.sin(u * 12.566) * 0.035 * (1 - v * 0.6), k = Math.cos(u * 12.566) * 0.4, m = Math.hypot(1, k); return alongZ ? [0.5 + w + d * 0.006, v, u, d / m, 0, -d * k / m] : [u, v, 0.5 + w + d * 0.006, -d * k / m, 0, d / m]; };
+      const q = [at(c, r), at(c + 1, r), at(c + 1, r + 1), at(c, r + 1)]; free4(OP, x, y, z, id, alongZ ? (d > 0 ? 0 : 1) : (d > 0 ? 4 : 5), 2, (d > 0) !== alongZ ? q : [q[1], q[0], q[3], q[2]], l);
     }
   };
-
   for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) {
     let i = x0 + W * (z + D * y);
     for (let x = x0; x < x1; x++, i++) {
       const id = blocks[i];
-      if (id === 0) continue;
+      if (id === 0 || (HOOK.hide && !flat && HOOK.hide(id, x, y, z, blk))) continue;
       const sh = SHAPE[id];
       if (sh === 0) {
         const tr = TRANSPARENT[id] === 1;
@@ -164,6 +204,14 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
           if (id === WATER && f !== 2 && nb === GLASS) continue;
           cubeFace(buf, x, y, z, f, id, top);
         }
+        if (!flat && isLeaf(id)) for (let f = 0; f < 6; f++) { // sprays on the skin of the crown
+          const F = FACES[f], nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]); if (opq(nb) || isLeaf(nb)) continue; const h = hash(x * 7 + f, y * 3 + f, z * 5); if (h > (f === 3 ? 0.4 : id === LEAVES ? 0.95 : 0.82)) continue;
+          const h2 = hash(z, x + f, y), h3 = hash(y, z, x + f), X = x + 0.5 + F.n[0] * 0.5, Y = y + 0.5 + F.n[1] * 0.5, Z = z + 0.5 + F.n[2] * 0.5; leafAt(Math.round(X), Math.round(Y), Math.round(Z)); const n = [G[0] + (h2 - 0.5) * 0.9, G[1] + (h3 - 0.5) * 0.9, G[2] + (h - 0.4) * 0.9], nl = Math.hypot(...n) || 1, sh = [G[0], G[1], G[2]], pull = 0.28 * Math.max(0, 0.62 - G[3]);
+          const c = [X - x + (h2 - 0.5) * 0.5 - sh[0] * pull, Y - y + (h3 - 0.5) * 0.4 - sh[1] * pull, Z - z + (h - 0.4) * 0.5 - sh[2] * pull], l = lit(x + F.n[0], y + F.n[1], z + F.n[2]), v0 = OP.nv; spray(x, y, z, id, c, n.map((v) => v / nl), 0.62 + h2 * 0.3, h3 * 6.28, l);
+          for (let k = v0; k < OP.nv; k++) { OP.nor[k * 4] = sh[0] * 127; OP.nor[k * 4 + 1] = sh[1] * 127; OP.nor[k * 4 + 2] = sh[2] * 127; OP.dat[k * 4 + 2] = f === 3 ? 1 : 3; }
+        }
+      } else if (!flat && isRoof(id)) {
+        for (let f = 0; f < 6; f++) { const F = FACES[f], nb = blk(x + F.n[0], y + F.n[1], z + F.n[2]); if (f !== 2 && (opq(nb) || (f === 3 && isRoof(nb)))) continue; cubeFace(OP, x, y, z, f, id, 0.5); }
       } else if (sh === 1) boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
       else if (sh >= 2 && sh <= 5) {
         boxFaces(OP, x, y, z, id, 0, 0, 0, 1, 0.5, 1, 0);
@@ -171,15 +219,14 @@ export function meshRegion(world, x0, y0, z0, x1, y1, z1, opts = {}) {
         else if (sh === 3) boxFaces(OP, x, y, z, id, 0.5, 0.5, 0, 1, 1, 1, 0);
         else if (sh === 4) boxFaces(OP, x, y, z, id, 0, 0.5, 0.5, 1, 1, 1, 0);
         else boxFaces(OP, x, y, z, id, 0, 0.5, 0, 0.5, 1, 1, 0);
-      } else if (sh === 6) boxFaces(OP, x, y, z, id, 0.34, 0, 0.34, 0.66, 1, 0.66, 0);
-      else if (sh === 7) boxFaces(OP, x, y, z, id, 0.18, 0.08, 0.18, 0.82, 0.92, 0.82, 0);
-      else if (sh === CROSS) crossQuads(OP, x, y, z, id);
+      } else if (sh === 6) lathe(x, y, z, id, [[0, id === ID.pole ? 0.17 : 0.15], [1, id === ID.pole ? 0.17 : 0.15]], id === ID.pole ? 10 : 12, !opq(blk(x, y + 1, z)) && SHAPE[blk(x, y + 1, z)] !== 6, id !== ID.pole);
+      else if (sh === 7) lathe(x, y, z, id, id === ID.lantern ? [[0.02, 0.19], [0.1, 0.2], [0.11, 0.24], [0.25, 0.335], [0.5, 0.37], [0.75, 0.335], [0.89, 0.24], [0.9, 0.2], [0.98, 0.19]] : [[0.1, 0.15], [0.16, 0.16], [0.17, 0.2], [0.3, 0.33], [0.5, 0.385], [0.7, 0.33], [0.83, 0.2], [0.84, 0.16], [0.9, 0.15]], 12, true);
+      else if (sh === CROSS) crossQuads(x, y, z, id);
       else if (sh === CURTAIN) {
         // hang along whichever axis has neighbours (doorway frame); default along x
         const alongZ = !(OPAQUE[blk(x - 1, y, z)] || OPAQUE[blk(x + 1, y, z)] || SHAPE[blk(x - 1, y, z)] === CURTAIN || SHAPE[blk(x + 1, y, z)] === CURTAIN)
           && (OPAQUE[blk(x, y, z - 1)] || OPAQUE[blk(x, y, z + 1)] || SHAPE[blk(x, y, z - 1)] === CURTAIN || SHAPE[blk(x, y, z + 1)] === CURTAIN);
-        if (alongZ) boxFaces(OP, x, y, z, id, 0.46, 0.3, 0, 0.54, 1, 1, 2);
-        else boxFaces(OP, x, y, z, id, 0, 0.3, 0.46, 1, 1, 0.54, 2);
+        cloth(x, y, z, id, alongZ, SHAPE[blk(x, y - 1, z)] === CURTAIN ? 0 : 0.12);
       }
     }
   }

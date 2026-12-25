@@ -23,6 +23,7 @@ import Dials, { why } from './Dials.jsx';
 import Radio from './Radio.jsx';
 import SongPanel from './SongPanel.jsx';
 import { crowd, fingers } from './press.js';
+import { createBanner, PHONE } from './banner.js';
 import { createSongs } from './songs.js';
 import { useTilt, Lean, TiltSwitch } from './Tilt.jsx';
 import Tune, { hasBench, hasGears } from './Tune.jsx';
@@ -108,7 +109,7 @@ const Hud = forwardRef(function Hud({ touch, metric, map, race: way, duel, roam,
       if (roam) drive(t, put, cls, metric); else if (way && t.laps && !way.loop) { const G = t.goal, D = t.duel, up = G && [...G.marks].reverse().find((m) => m.v >= G.value); put('lap', D ? way.name : t.roll ? 'Rolling start' : t.left > 950 ? `${(t.left / 1000).toFixed(1)} km to go` : `${Math.ceil(t.left / 50) * 50} m to go`); put('time', G ? figure(G.kind, G.value, metric) : t.time ? clock(t.time, 1) : '0:00.0');
         put('gap', G ? (up ? `${cap(up.name)} ${figure(G.kind, up.v, metric)}` : 'Best so far') : D ? '' : gapTo(t)); } else { put('lap', t.laps > 1 ? `Lap ${Math.min(t.lap, t.laps)}/${t.laps}` : t.laps === 0 ? 'Free run' : t.mode === 'zen' ? 'Zen' : t.roll ? 'Rolling start' : 'Time trial'); put('time', t.time ? clock(t.time, 1) : '0:00.0');
       put('gap', gapTo(t)); }
-      cls('hp', 'hide', !t.damage); sty('hp', '--v', t.hp.toFixed(2)); cls('hp', 'low', t.hp < 0.35); cls('files', 'hide', t.mode === 'trial' || !!way); put('filesN', `${t.files}/10`);
+      cls('hp', 'hide', !t.damage); sty('hp', '--v', t.hp.toFixed(2)); cls('hp', 'low', t.hp < 0.35); cls('hp', 'hurt', t.hp < 0.8); if (w.seen !== t.files) { if (w.seen != null && t.files > w.seen) w.found = performance.now() + 3000; w.seen = t.files; } cls('files', 'new', performance.now() < (w.found || 0)); cls('files', 'hide', t.mode === 'trial' || !!way); put('filesN', `${t.files}/10`);
       // what is coming: one sign, the most urgent thing
       const c = t.corner && !(t.duel?.phase === 'race' && t.left > 0 && t.corner.dist > t.left) ? t.corner : null, /* a bend beyond the finish is no news */ f = t.fork, sign = t.count > 0 || t.over || t.done ? '' : t.wrong > 0.7 ? 'wrong' : t.stuck ? 'stuck' : t.bust > 0.04 || t.police?.closure?.near ? '' : f && !(c && c.brake) && !(!f.in && (t.duel?.phase === 'line' || t.duel?.phase === 'race')) ? 'fork' : c && (c.level > 1 || c.brake || c.call) ? 'turn' : '';
       cls('sign', 'show', !!sign); cls('sign', 'brake', sign === 'wrong' || sign === 'stuck' || (sign === 'turn' && c.brake));
@@ -158,7 +159,7 @@ function Stick({ input, note, heard }) {
   const up = (e) => { if (e.pointerId !== id.current) return; id.current = null; const i = input(); if (i) i.axis = 0; setSt(null); };
   return (
     <div className="rl-touch__zone" onPointerDown={(e) => { e.preventDefault(); heard(); if (id.current != null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture?.(e.pointerId); x0.current = e.clientX; setSt({ x: e.clientX, y: e.clientY, d: 0 }); }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
-      <div className="rl-stick" style={st ? { left: st.x, top: st.y, opacity: 1 } : undefined}><i style={{ transform: `translateX(${st ? st.d : 0}px)` }} /></div>
+      <div className="rl-stick" style={st ? { left: st.x, top: st.y, opacity: 1 } : undefined}><i style={{ '--d': st ? st.d / 58 : 0 }} /></div>
       {note && <p className="rl-stick__note" role="status">{note}</p>}
     </div>
   );
@@ -224,13 +225,19 @@ export default function Shell() {
   // where the car sits beside the panels
   const compose = useCallback(() => {
     const g = eng(); if (!g) return; const w = window.innerWidth, h = window.innerHeight, tall = w / h < 0.9, { phase: p } = live.current;
+    g.fx.road = !coarse() || !window.matchMedia(PHONE).matches ? 0 : tall && h < 640 ? 0.08 : 0.04; // on a phone the road lies a little higher in the picture: the thumbs have the lower end
     if (live.current.nab) g.frame(tall ? { x: 0, y: 0.24, zoom: 1 } : { x: 0.17, y: 0.02, zoom: 1 });
     else if (p === 'garage' || live.current.panel === 'garage') g.frame(lensFor(w, h)); // the still behind the menu is made with the same lens (still.js)
     else g.frame(tall ? { x: 0, y: 0.27, zoom: 1.15 } : { x: -0.21, y: 0, zoom: 1.1 });
   }, []);
   useEffect(() => { compose(); window.addEventListener('resize', compose); return () => window.removeEventListener('resize', compose); }, [compose, phase, ready, panel, !!nab]);
 
-  const say = useCallback((text, sub = '', tone = '', ms = 1900) => { clearTimeout(toastT.current); setToast({ text, sub, tone, k: Date.now() + Math.random() }); toastT.current = setTimeout(() => setToast(null), ms); }, []);
+  const face = useMemo(() => createBanner(() => rootRef.current), []), tune0 = useRef(''); tune0.current = cfg.music ? (yt ? song?.name : cfg.track) || '' : ''; // face: on a phone, what stands under the top edge
+  /** one line for the player. On a phone it waits, for four seconds at most, while a bend or the police have the place */
+  const say = useCallback((text, sub = '', tone = '', ms = 1900) => {
+    clearTimeout(toastT.current); const last = performance.now() + 4000, show = () => { setToast({ text, sub, tone, k: Date.now() + Math.random() }); toastT.current = setTimeout(() => setToast(null), ms); };
+    const wait = () => { if (performance.now() < last && face.busy()) toastT.current = setTimeout(wait, 150); else show(); }; if (touch && !/flag/.test(tone) && window.matchMedia(PHONE).matches) wait(); else show();
+  }, [face, touch]);
 
   const tilt = useTilt({ touch, want: !!cfg.tilt, driving: phase === 'race' && !paused && !panel && !final && !nab, input, onWant: (v) => update({ tilt: v }) });
 
@@ -319,14 +326,14 @@ export default function Shell() {
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
   const told1 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
-    rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
+    rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); if (touch) face.tick(performance.now(), tune0.current); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
     if (t.calm > 0.98 && !told1.current && t.time > 8) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
     if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
     const { how: i, phase: p, duel: D } = live.current, L = lesson.current; if (D) { L.last = performance.now(); L.born = L.last; return; } /* one thing at a time */ if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
     const I = eng()?.sim.input; if (!I) return; const id = HOW[i].id, on = id === 'steer' ? I.left || I.right || Math.abs(I.axis) > 0.3 : id === 'brake' ? I.down || I.brake > 0.3 : id === 'drift' ? t.drift > 0.25 : t.boosting;
     if (on) L.t += dt; if (L.t > (id === 'steer' ? 0.6 : 0.2) || now - L.born > 15000) { const n = i + 1; if (n >= HOW.length) { setHow(-1); setBestBy('rl:learned', 1); if (!coarse()) say('Tab changes the view', 'N skips to the next track', '', 3600); } else setHow(n); live.current.how = n >= HOW.length ? -1 : n; }
-  }, [diary, reward, say, touch]);
+  }, [diary, reward, say, touch, face]);
 
   // ---------------------------------------------------------------- where you sit, and what is on the radio
   useEffect(() => { const s = createSongs({ onRefused: () => update({ radio: 'songs' }), onGone: () => { setNoYT(true); if (live.current.phase === 'race') say('YouTube is not answering', 'Our own tracks play instead', '', 3200); } }), off = s.on(() => setSong((was) => { const name = s.song().name, state = s.state(); return was && was.name === name && was.state === state ? was : { name, state }; })); setSongs(s); return () => { off(); s.destroy(); setSongs(null); }; }, [say, update]);
@@ -453,6 +460,8 @@ export default function Shell() {
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
+        <Switch label="Drawn effects" checked={cfg.drawn !== false} onChange={(v) => update({ drawn: v })} />
+        <p className="rl-note">On: smoke, flames and crashes are drawn by hand, like in an animated film. Off: they look real.</p>
         <Switch label="Sound" checked={cfg.sound} onChange={(v) => update({ sound: v })} />
       </div>
     </>
@@ -528,6 +537,7 @@ export default function Shell() {
         <div className="rl-pause" role="dialog" aria-modal="true" aria-label="Paused">
           <section>
             <h2>Paused</h2>
+            {touch && cfg.mode !== 'trial' && !way && ticked.current && <p className="rl-pause__files"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 2h8l2 3h12v14H1z" /></svg>{ticked.current.files} of 10 case files</p>}
             <div className="rl-pause__btns">
               <button ref={mainBtn} type="button" className="rl-btn rl-btn--go" onClick={() => togglePause(false)}>Keep driving</button>
               {roam ? <button type="button" className="rl-btn" onClick={toggleMap}>Map</button> : <button type="button" className="rl-btn" onClick={() => begin()}>Restart</button>}
@@ -536,6 +546,7 @@ export default function Shell() {
               {origin.current && !roam && <button type="button" className="rl-btn" onClick={driveOn}>Free drive</button>}
               <button type="button" className="rl-btn" onClick={photo}>Photo</button>
               <button type="button" className="rl-btn" onClick={garage}>Garage</button>
+              {touch && <button type="button" className="rl-btn rl-pause__view" onClick={() => { togglePause(false); nextCam(); }}>Change view</button>}
               <button type="button" className="rl-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>More</button>
               <Link className="rl-btn" to="/arcade">Back to arcade</Link>
             </div>

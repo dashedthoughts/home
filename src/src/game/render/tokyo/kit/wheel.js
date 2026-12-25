@@ -2,6 +2,7 @@
 // The pale broadcast tower: 634 m of white lattice, three-cornered at the foot and round by the time it reaches its decks.
 import * as THREE from 'three';
 import { Beams, Solids, Lamps, part, rgb, ring, smooth, ramp, mix, clamp } from './marks-lib.js';
+import { finish } from '../../batch.js';
 
 // the light pattern. vK.x = angle (0..1 turns), vK.y = radius (0 hub .. 1 rim). Four scenes, each a few seconds, one melting into the next
 const SHOW = /* glsl */ `
@@ -68,16 +69,18 @@ export function makeWheel({ radius = 50, hub = 62, cabins = 60, turn = 480, colo
 /**
  * The tall pale tower for the far skyline. height scales everything. color: the light of the evening on its core, and accent on the ring round each deck.
  */
-export function makeBroadcastTower({ height = 634, color = '#9fc4ff', accent = '#e8f0ff', light = 1, quality = 'high', lod = true, haze = 0.26 } = {}) {
+export const makeBroadcastTower = (o) => finish(broadcastSteps(o));
+export function* broadcastSteps({ height = 634, color = '#9fc4ff', accent = '#e8f0ff', light = 1, quality = 'high', lod = true, haze = 0.26 } = {}) {
   const K = height / 634, Rf = smooth([[0, 29], [40, 26], [100, 22.6], [200, 18.2], [300, 14.6], [375, 12]]), pale = [0.62, 0.68, 0.74];
   const flood = ramp([[0, 1.3], [60, 0.95], [200, 0.62], [340, 0.75], [374, 0.9], [380, 0.4], [440, 0.7], [470, 0.45], [634, 0.3]]);
   /** the plan: a triangle with soft corners at the ground, a circle from 300 m up */
   const at = (u, y, k = 1) => { const a = u * Math.PI * 2, round = clamp(y / 300, 0, 1) ** 0.75, s = Math.PI / 3, w = ((((a + s) % (2 * s)) + 2 * s) % (2 * s)) - s, tri = Math.cos(s) / Math.cos(w), r = Rf(y) * k * mix(tri * 1.36, 1, Math.max(round, 0)); return [Math.sin(a) * r * K, y * K, Math.cos(a) * r * K]; };
-  const lattice = (q) => {
+  const lattice = function* (q) {
     const B = new Beams(), fat = q === 1 ? 1.7 : q === 2 ? 1.15 : 1, add = (p, r, w, f = 1) => B.add(p, r, w * K * fat, pale, { flood: flood((p[1] + r[1]) / 2 / K) * f });
     const n = q === 3 ? 24 : q === 2 ? 18 : 12, rows = q === 3 ? 34 : q === 2 ? 24 : 13, H = 345;
     const Y = (i) => H * (i / rows) ** 0.93;
     for (let i = 0; i < rows; i++) for (let k = 0; k < n; k++) { // crossed pipes, hoops between
+      if (!k && i % 6 === 5) yield;
       const y0 = Y(i), y1 = Y(i + 1), a = k / n, b = (k + 1) / n;
       if ((i + k) % 2 === 0 || q === 1) add(at(a, y0), at(b, y1), 0.85); if ((i + k) % 2 || q === 1) add(at(b, y0), at(a, y1), 0.85);
       if (q === 3 || i % 2 === 0) add(at(a, y0), at(b, y0), 0.6, 0.9); if (q === 3 && k % 2 === 0) add(at(a, y0), at(a, y1), 0.7, 0.9);
@@ -100,7 +103,8 @@ export function makeBroadcastTower({ height = 634, color = '#9fc4ff', accent = '
   };
   const lamps = () => { const L = new Lamps(), k = (h, s) => rgb(h).map((v) => v * s), red = [2.4, 0.08, 0.05]; L.add(0, 180 * K, 0, 330 * K, k(color, 0.03)); L.add(0, 356 * K, 0, 110 * K, k(accent, 0.07)); L.add(0, 450 * K, 0, 70 * K, k(accent, 0.06)); L.add(0, 30 * K, 0, 130 * K, k(color, 0.07)); for (const [y, r] of [[634, 0], [560, 2.6], [497, 4.6], [459, 9], [376, 17], [250, 18], [140, 23]]) for (const a of r ? [0.3, 2.4, 4.5] : [0]) L.add(Math.sin(a) * r * K, y * K, Math.cos(a) * r * K, 7 * K, red, y % 4 ? 0.5 : 0.01); return L; };
   const m = { haze, flood: rgb(color).map((v, i) => (v * 0.75 + 0.35) * 0.95 * light * [1, 1, 1][i]), floodDir: [0.15, -0.9, 0.4] }, top = quality === 'high' ? 3 : quality === 'mid' ? 2 : 1;
-  const level = (q) => [lattice(q).mesh({ ...m, ribbon: q < 3, soft: quality === 'low' }), solids().mesh(m), lamps().mesh({ haze, gain: light })];
+  const level = function* (q) { const B = yield* lattice(q); yield; const l = [B.mesh({ ...m, ribbon: q < 3, soft: quality === 'low' })]; yield; l.push(solids().mesh(m)); yield; l.push(lamps().mesh({ haze, gain: light })); yield; return l; }, levels = [];
   const L = [[0, 3], [900, 2], [2000, 1]].filter(([, q]) => q <= top).map(([d, q], i) => [i ? d * K : 0, q]);
-  return part('broadcast-tower', [], { levels: (lod ? L : L.slice(0, 1)).map(([d, q]) => [d, level(q)]), extra: { height } });
+  for (const [d, q] of lod ? L : L.slice(0, 1)) levels.push([d, yield* level(q)]);
+  return part('broadcast-tower', [], { levels, extra: { height } });
 }
