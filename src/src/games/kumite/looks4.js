@@ -5,13 +5,13 @@ import { hex } from './pbr.js';
 //   skirt, skirtIn, scarf, sash, tie: used where the atlas has no place for them · alt.swaps: [from, to, how far from it still counts]
 const L4 = {
   rin: { hair: '#4e3b88', tip: '#8064b8', tipFrom: 1, tailTip: 0.42, brow: '#2a1f45', iris: '#7a4413', iris2: '#f0a840', glow: 2.2, sheen: 0.8, glass: 0.4, tie: '#ee7f33',
-    alt: { hair: '#b8b4c8', tip: '#8a86a6', iris: '#2c6a66', iris2: '#6cd0c0', tie: '#58b8b4', swaps: [['#cbe03c', '#e23b30', 0.42], ['#ee7f33', '#46b0ac', 0.3], ['#454668', '#5a3a4c', 0.24]] } },
+    alt: { hair: '#b8b4c8', tip: '#8a86a6', iris: '#2c6a66', iris2: '#6cd0c0', tie: '#58b8b4', swaps: [['#a8d43e', '#dc3f30', 0.42], ['#ff7a2a', '#3fb7b2', 0.3], ['#5a6580', '#6a4a5c', 0.22], ['#343944', '#3a2a36', 0.18]] } },
   ganji: { hair: '#1c171c', tip: '#4a3c42', tipFrom: 1, brow: '#171216', iris: '#4a2d14', iris2: '#a06a30', glow: 2.6, sheen: 0.7, glass: 0.16, skirt: '#7a5a34', skirtIn: '#7c3a24',
-    alt: { hair: '#5a5254', tip: '#8a8284', swaps: [['#a57a42', '#46586a', 0.34], ['#a8502f', '#2f8a82', 0.3], ['#e2602a', '#3cb4a6', 0.3]] } },
+    alt: { hair: '#5a5254', tip: '#8a8284', swaps: [['#b58850', '#304f66', 0.3], ['#45444c', '#7d705f', 0.17], ['#7c3a24', '#1f7a78', 0.17], ['#7d1f29', '#c48f34', 0.12]] } },
   suzu: { hair: '#264a86', tip: '#58b4dc', tipFrom: 1, brow: '#16213f', iris: '#123f6b', iris2: '#55b8e0', glow: 2.6, sheen: 0.6, glass: 0.26, skirt: '#1f6f7e', skirtIn: '#0f2733',
-    alt: { hair: '#c9c2da', tip: '#f0a8c4', iris: '#8a3560', iris2: '#f0a0c4', swaps: [['#1f6f7e', '#7c3557', 0.42], ['#46e6f2', '#ff86b4', 0.4], ['#232c42', '#3a2336', 0.3]] } },
+    alt: { hair: '#c9c2da', tip: '#f0a8c4', iris: '#8a3560', iris2: '#f0a0c4', swaps: [['#247484', '#7a2f52', 0.46], ['#46e6f2', '#ff86b4', 0.3], ['#2a3650', '#3a2540', 0.3], ['#ff6a52', '#f2c14e', 0.3]] } },
   sayo: { hair: '#3e1c4a', tip: '#c42f82', tipFrom: 1, tailTip: 0.34, brow: '#241029', iris: '#5c1c50', iris2: '#c86ab0', glow: 2.2, sheen: 0.85, glass: 0.4, scarf: '#c0305c', sash: '#c0305c', tie: '#d8b060',
-    alt: { hair: '#cfc6d2', tip: '#3f9fc0', iris: '#285a86', iris2: '#7cc4ec', scarf: '#2f7fa8', sash: '#2f7fa8', tie: '#d8dde2', swaps: [['#cc3c78', '#2f84a8', 0.36], ['#63407f', '#2c4c78', 0.3], ['#b0486f', '#3c93ac', 0.34], ['#c23a4c', '#3474a8', 0.3]] } },
+    alt: { hair: '#cfc6d2', tip: '#3f9fc0', iris: '#285a86', iris2: '#7cc4ec', scarf: '#1c8f98', sash: '#1c8f98', tie: '#d8dde2', swaps: [['#ff5aa8', '#5fe8ff', 0.55], ['#5e2768', '#1f4470', 0.62], ['#b02a63', '#1c8f98', 0.32], ['#e4b26c', '#ccd6e0', 0.42]] } },
 };
 const SKIN = { rin: [0.55, 1.1], ganji: [1.0, 0.46], suzu: [0.47, 1.05], sayo: [0.55, 1.1] }; // key and fill on the skin: he may be harder than they are
 export const RIM2 = { rin: '#6fd8ff', ganji: '#6fd8ff', suzu: '#ff8fc0', sayo: '#7fe0ff' };

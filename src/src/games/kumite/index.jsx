@@ -48,14 +48,6 @@ function Pic({ id, kind = 'bust', alt = false, flip = false, dim = false, w, h }
   return <span className={'nk-pic nk-pic--' + kind} style={w ? { width: w, height: h } : undefined} aria-hidden="true"><canvas ref={ref} /></span>;
 }
 // where the pictures stand. The figure and its words share the big card side by side, so nothing covers the feet
-const PICS = `.nk-pic{position:relative;display:block;overflow:hidden;background:#0e0c15}.nk-pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.nk-card .nk-pic{width:100%;height:min(26vh,200px)}.nk-result__card .nk-pic{flex:none}.nk-vs__side .nk-pic{position:absolute;inset:0}
-.nk-big{align-items:stretch}.nk-big .nk-pic{flex:1 1 0;min-width:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}.nk-big .nk-big__txt,.nk-big.is-flip .nk-big__txt{flex:0 0 clamp(200px,44%,270px);width:auto;box-sizing:border-box;margin:0;align-self:flex-end}.nk-big .nk-big__txt dl{grid-template-columns:1fr}.nk-big__txt h3 .nk-jp{white-space:nowrap}
-.is-two .nk-big{flex-direction:column}.is-two .nk-big .nk-big__txt,.is-two .nk-big.is-flip .nk-big__txt{flex:none;align-self:stretch}.is-two .nk-big .nk-big__txt p{display:none}.is-two .nk-big .nk-big__txt dl{display:grid;grid-template-columns:1fr 1fr}
-@media (max-width:860px) and (orientation:portrait){.nk-big,.is-two .nk-big{flex-direction:row;height:44vh}.nk-card .nk-pic{height:17vh}}
-@media (max-width:760px) and (orientation:portrait){.nk-big,.is-two .nk-big{flex-direction:column;height:auto}.nk-big .nk-pic{clip-path:none}.nk-big .nk-big__txt,.nk-big.is-flip .nk-big__txt{flex:none;width:100%;align-self:auto}.nk-big .nk-big__txt dl{grid-template-columns:1fr 1fr}.is-two .nk-big .nk-big__txt p{display:block}.nk-card .nk-pic{height:84px}}
-@media (max-width:760px) and (max-height:620px) and (orientation:portrait){.nk-result__card:not(.is-ending) .nk-pic{width:126px!important;height:139px!important}}
-@media (max-height:500px) and (orientation:landscape){.nk-big,.is-two .nk-big{flex-direction:row;height:auto}.nk-big .nk-big__txt,.is-two .nk-big.is-flip .nk-big__txt{flex:0 0 min(54%,220px);align-self:flex-end}.is-two .nk-big .nk-big__txt p{display:block}.is-two .nk-big .nk-big__txt dl{grid-template-columns:1fr}.nk-card .nk-pic{flex:1 1 0;height:0;min-height:0}.nk-result__card .nk-pic{width:143px!important;height:178px!important}}`;
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
 function Big({ id, label, flip = false, dim = false, alt = false }) {
   const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
@@ -508,7 +500,6 @@ export default function NeonKumite({ onExit }) {
   const cur = FIGHTERS[(screen === 'select' && pick.step === 1 ? pick.p2 : pick.p1)] || p1ch;
   return (
     <div ref={rootRef} className={'nk' + (portrait ? ' nk--portrait' : '') + (screen === 'fight' ? ' nk--fight' : '')}>
-      <style>{PICS}</style>
       <canvas ref={canvasRef} className="nk-canvas" aria-label="NEON KUMITE play field" />
       {screen !== 'fight' && <div className={'nk-dim' + (screen === 'title' ? ' nk-dim--light' : screen === 'stage' ? ' nk-dim--stage' : '')} />}
 

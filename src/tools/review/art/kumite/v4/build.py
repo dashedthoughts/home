@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 from PIL import Image
 import look as L, pack4 as PK, cloth4 as C, paint4 as Q, human as H
 from cloth4 import nrm
+from tight import tight
 class Piece:
     """mesh: cloth4.Mesh in full detail. paint(T) -> paint4.Paint. tris: budget in the game. mirror: also made for the other side, with the same picture. density: how much of the atlas it gets per area (1 normal)
     keep: do not reduce. hi: another mesh to take the fine normals from. two: seen from both sides. bone: rides on this one bone only"""
@@ -107,7 +108,7 @@ def build(id, out, size=2048, quick=False, head=True, view=None, shots=None):
         m = p.mesh if p.keep else C.reduce(p.mesh, B, p.tris if not quick else p.tris)
         if p.bone: B.rigid(m, p.bone)
         low.append(m)
-    uv, rects = unwrap(low, [p.density for p in pieces + handp], sheets); print(f'unwrapped {time.time() - t0:.1f} s'); items = []; V = []
+    uv, rects = unwrap(low, [p.density for p in pieces + handp], sheets); uv, rects = (uv, rects) if quick else tight(uv, rects); print(f'unwrapped {time.time() - t0:.1f} s'); items = []; V = []
     for p, m, u in zip(pieces + handp, low, uv):
         cu = u.reshape(-1, 2); key = np.concatenate([m.T.reshape(-1, 1), np.round(cu * 65535).astype(int)], 1); k, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = k[:, 0]; UV = cu[first]; T = inv.reshape(-1, 3); N = m.N[vi]; V.append((m.P[vi], N, UV, T, m.K[vi], m.W[vi], vi)); items.append((p, m.P[vi], N, UV, T, m.K[vi], m.W[vi]))
     for s, r in zip(sheets, rects): UV = np.array([[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]); s._uv = np.array([[0, 0], [1, 0], [1, 1], [0, 1.]]); items.append((s, np.array([[0, s.h, 0], [s.w, s.h, 0], [s.w, 0, 0], [0, 0, 0]], float), np.tile([0, 0, 1.], (4, 1)), UV, np.array([[0, 1, 2], [0, 2, 3]]), None, None))
@@ -129,12 +130,13 @@ def build(id, out, size=2048, quick=False, head=True, view=None, shots=None):
     st = [q for q in parts if q.hand in (None, 'open')] + headparts + hairparts
     if not quick:
         solid = [q for q in st if q.mat not in ('hair', 'lash', 'glass')]; ao = occlusion([(q.P, q.N, q.T) for q in solid])
-        for q, a in zip(solid, ao): q.ao = a * np.asarray(q.ao) if q in headparts else a
+        for q, a in zip(solid, ao): q.ao = np.asarray(q.ao) if q.name == 'mouth' else a * np.asarray(q.ao) if q in headparts else a
         op = {q.name.split(':')[0] + (q.side or ''): q.ao for q in parts if q.hand == 'open'}
         for q in parts:
             if q.hand and q.hand != 'open': q.ao = op[q.name.split(':')[0] + q.side]
     allp = parts + headparts + hairparts; R = {s.name: [round(x, 5) for x in r] for s, r in zip(sheets, rects)}; R.update(hrects if head else {}); info = PK.write(f'{out}/{id}.fig', id, [*B.R['H'], B.B['head']], allp, eyes if head else [], R)
     print(id, info, {'costume': sum(len(q.T) for q in parts if q.hand in (None, 'open')), 'head': sum(len(q.T) for q in headparts), 'hair': sum(len(q.T) for q in hairparts)}, f'{time.time() - t0:.1f} s')
+    if head: import faces; faces.write_textures(id, out, 1024 if quick else 2048)
     if view: import view4; view4.show(B, st, out, id, view, shots)
     return allp
 def headwear(fn, part):

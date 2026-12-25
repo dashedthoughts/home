@@ -24,7 +24,7 @@ export const LIGHT = {
   alley: { rim: '#9fd8dc', rimDir: [0.35, 0.94], rimW: 1.1, key: '#cfe9ea', keyDir: [0.2, 0.98], keyAmt: 0.12, shade: '#0c2230', shadeAmt: 0.5, bounce: '#5fa8b0', bounceAmt: 0.22, haze: '#1c4450', pulse: { col: '#ffb765', dir: [-0.9, 0.44], amt: 0.25 } },
   roof: { rim: '#8fdcff', rimDir: [-0.5, 0.87], rimW: 1.0, key: '#dff2ff', keyDir: [-0.55, 0.83], keyAmt: 0.14, shade: '#2a1638', shadeAmt: 0.46, bounce: '#ff8a3c', bounceAmt: 0.3, haze: '#5a2f4a', pulse: { col: '#ff2a2a', dir: [0.7, 0.71], amt: 0.45 } },
 };
-for (const id of STAGE_IDS) { // the same light, ready for the fighters' shader (cel.js)
+for (const id of STAGE_IDS) { // the same light, ready for the fighters' shader (pbr.js)
   const S = STAGES[id], Q = (S.light = LIGHT[id]), c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), air = (h, a, k) => { const v = c(h), m = Math.max(...v); return v.map((x) => 1 + ((x / m) * k - 1) * a); };
   if (!S.lit) S.lit = air(Q.key, Math.min(1, Q.keyAmt * 2.2), 0.94); if (!S.amb) S.amb = air(Q.shade, Q.shadeAmt, 0.9); if (!S.tone) S.tone = 0.18; S.bounce = [...c(Q.bounce), Q.bounceAmt]; S.flash = [...c(Q.pulse.col), Q.pulse.amt];
 }

@@ -1,4 +1,5 @@
 # NEON KUMITE v4 · the four faces: shape, eyes, lashes, brows, teeth, beard, expressions and the head pictures.
+# Tables per fighter: MODS EYE PUSH WID CHIN NOSE LIPS BROW TONE LASH BEARD BROWCARDS SOCKET JAW EVEN HERO. To take one face from here, take its row in each of them.
 # Shape = CC0 targets (MODS) + own sculpting: the lids are rebuilt from drawn curves round the eyeball, the rest are smooth pushes solved over the skin.
 # head(id) → parts, write_textures(id, outdir), skin(id, P, N), hairline(id, P). `python faces.py <outdir> [ids]` writes the pictures.
 import os, sys, functools
@@ -16,22 +17,21 @@ unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 MORPHS = ['blink', 'wide', 'browDown', 'browUp', 'smile', 'open', 'grit', 'sad']
 
 # ---------------------------------------------------------------- the four, as numbers
-WOMAN = {'head/head-oval': .3, 'head/head-scale-horiz': -.45, 'eyes/eye-scale': .5, '@eyes/l-eye-trans-out': .15, '@eyes/r-eye-trans-out': .15, 'eyes/eye-bag': -.6, 'nose/nose-scale-horiz': -.2, 'nose/nose-width2': -.15, 'nose/nose-width3': -.15, 'nose/nose-flaring': -.3, 'nose/nose-point-width': -.1, 'nose/nose-volume': -.2,
-  'nose/nose-scale-vert': -.12, 'chin/chin-width': -.35, '@chin/chin-triangle': .3, 'cheek/cheek-bones': .1, 'cheek/cheek-volume': .1, 'mouth/mouth-scale-vert': .1, 'mouth/mouth-upperlip-volume': .3, 'mouth/mouth-lowerlip-volume': .3,
-  'mouth/mouth-laugh-lines': -.5, 'neck/neck-scale-horiz': -.55, 'neck/neck-scale-depth': -.25, 'forehead/forehead-scale-vert': -.6, 'head/head-back-scale-depth': -.35, 'neck/neck-double': -.4}
-def _m(b, **k): return {**b, **{a.replace('__', '/').replace('_', '-'): v for a, v in k.items()}}
+W_ = {'eyes/eye-scale': .8, 'eyes/eye-height2': .2, '@mouth/mouth-trans-up': .7, 'nose/nose-septumangle': .4, 'nose/nose-nostrils-width': -.25, 'nose/nose-point-width': -.5, 'chin/chin-prominent': .35, 'nose/nose-volume': -.3, 'nose/nose-scale-horiz': -.3, 'nose/nose-width2': -.2, 'nose/nose-width3': -.15, 'nose/nose-flaring': -.3, 'eyes/eye-bag': -.6, 'neck/neck-double': -.4, 'mouth/mouth-laugh-lines': -.5, 'neck/neck-scale-horiz': -.8, 'neck/neck-scale-depth': -.35}
 MODS = {
- 'rin': {**WOMAN, 'head/head-round': .1, 'nose/nose-base': .3, 'nose/nose-scale-vert': -.25, 'chin/chin-height': -.12, 'cheek/cheek-volume': .20, 'ears/ear-scale': -.1},
- 'suzu': {**WOMAN, 'head/head-oval': .55, 'nose/nose-scale-vert': -.05, 'nose/nose-greek': .25, 'nose/nose-scale-horiz': -.45, 'nose/nose-width3': -.35, 'cheek/cheek-volume': -.05, 'chin/chin-width': -.45, 'ears/ear-scale': -.15},
- 'sayo': {**WOMAN, '@head/head-invertedtriangular': .15, 'cheek/cheek-bones': .3, 'cheek/cheek-volume': .0, 'chin/chin-prominent': .15, 'nose/nose-scale-vert': -.18, 'nose/nose-curve': .05, 'nose/nose-scale-horiz': -.4, 'nose/nose-width3': -.4, 'ears/ear-scale': -.15},
- 'ganji': {'chin/chin-width': .3, 'chin/chin-jaw-drop': .25, '@head/head-square': .25, 'nose/nose-width1': .1, 'nose/nose-volume': -.1, 'eyes/eye-scale': .08, 'eyes/eye-bag': -.2, 'cheek/cheek-bones': .4, 'forehead/forehead-nubian': .1, 'mouth/mouth-scale-horiz': .15},
+ 'suzu': {**W_, '@head/head-oval': .3, '@nose/nose-point-up': .2, 'head/head-scale-horiz': -.40, 'eyes/eye-scale': .9, 'nose/nose-scale-vert': -.55, 'chin/chin-width': -.55, 'chin/chin-height': -.5, 'cheek/cheek-volume': .15, 'mouth/mouth-lowerlip-volume': .3, 'ears/ear-scale': -.15},
+ 'rin': {**W_, 'eyes/eye-scale': .9, 'head/head-scale-horiz': -.40, '@head/head-invertedtriangular': .3, 'chin/chin-width': -.45, 'chin/chin-height': -.35, 'nose/nose-scale-vert': -.6, '@nose/nose-point-up': .5, 'cheek/cheek-volume': .38, 'mouth/mouth-upperlip-volume': .4, 'mouth/mouth-lowerlip-volume': .4, 'ears/ear-scale': -.1},
+ 'sayo': {**W_, 'eyes/eye-scale': .8, 'eyes/eye-height2': -.05, 'head/head-scale-horiz': -.40, '@head/head-oval': .2, 'head/head-fat': -.12, 'cheek/cheek-bones': .5, 'nose/nose-greek': .2, 'nose/nose-scale-vert': -.38, 'chin/chin-width': -.55, 'chin/chin-height': -.2, 'mouth/mouth-lowerlip-volume': .25, 'ears/ear-scale': -.15},
+ 'ganji': {'eyes/eye-scale': .45, 'eyes/eye-bag': -.2, '@mouth/mouth-trans-up': .45, '@head/head-square': .35, 'chin/chin-width': .5, 'chin/chin-prominent': .5, 'chin/chin-height': .3, 'chin/chin-bones': .45, 'nose/nose-septumangle': .6, 'nose/nose-scale-depth': .25, 'nose/nose-hump': .22, 'nose/nose-scale-vert': -.25, 'nose/nose-volume': -.35, 'nose/nose-point-width': -.35, 'nose/nose-flaring': -.2, 'cheek/cheek-bones': .6, 'cheek/cheek-volume': -.3, 'mouth/mouth-scale-horiz': .15},
 }
+# HERO[id]: this face uses the changed code (no bag ring under the eye, no grey under it, soft brow ends, soft lip edge, shade on the nose walls). False: the older way, for a face brought over from another version
+HERO = {'rin': True, 'suzu': True, 'sayo': True, 'ganji': True}
 # the eye, drawn: inner corner, outer corner (x outward, y up, from the middle of the ball, in ball radii), height of the upper and lower lid, where they peak (0 inner .. 1 outer), crease distance, crease depth
 EYE = {
- 'rin': dict(a=(-1.10, -.16), b=(1.10, .12), up=.43, pu=.46, lo=.37, pl=.56, crease=.25, depth=.075, iris=.455, pupil=.36, size=1.12, fwd=.02),
- 'suzu': dict(a=(-1.13, -.17), b=(1.14, .15), up=.39, pu=.48, lo=.34, pl=.60, crease=.22, depth=.07, iris=.445, pupil=.35, size=1.10, fwd=.02),
- 'sayo': dict(a=(-1.15, -.24), b=(1.18, .27), up=.38, pu=.55, lo=.32, pl=.62, crease=.19, depth=.065, iris=.445, pupil=.36, size=1.10, fwd=.02),
- 'ganji': dict(a=(-1.04, -.10), b=(1.08, .00), up=.31, pu=.46, lo=.28, pl=.58, crease=.17, depth=.09, iris=.44, pupil=.36, size=1.0),
+ 'rin': dict(a=(-1.04, -.12), b=(1.07, .12), up=.375, pu=.47, lo=.40, pl=.56, crease=.24, depth=.075, iris=.445, pupil=.36, size=1.10),
+ 'suzu': dict(a=(-1.04, -.12), b=(1.08, .15), up=.36, pu=.48, lo=.38, pl=.60, crease=.21, depth=.07, iris=.445, pupil=.35, size=1.07),
+ 'sayo': dict(a=(-1.04, -.15), b=(1.07, .16), up=.345, pu=.56, lo=.37, pl=.62, crease=.18, depth=.065, iris=.445, pupil=.36, size=1.07),
+ 'ganji': dict(a=(-1.00, -.06), b=(1.02, .02), up=.31, pu=.46, lo=.34, pl=.58, crease=.16, depth=.09, iris=.43, pupil=.36, size=1.0),
 }
 
 # ---------------------------------------------------------------- the net of the head: which points, which rings, which quads get cut finer
@@ -106,7 +106,7 @@ def lids(V, id, close=0., wide=0., squint=0.):
             wc = np.sin(np.pi * t) ** .6; nn[0] = [-1, -.15]; nn[-1] = [1, .12]; nn = unit(nn)
             cr, dp = E['crease'], E['depth']
             if up: ring = [(8, .20, -.03), (9, .06, -.03), (10, .0, .004), (11, .0, .04), (12, .005, .08), (13, .04, .10), (14, .09, .108), (15, .15, .112), (16, cr * .84, .112), (17, cr, .112 - dp), (18, cr + .075, .125)]
-            else: ring = [(8, .20, -.03), (9, .06, -.03), (10, .0, .004), (11, .0, .04), (12, .02, .075), (13, .06, .09), (14, .12, .105), (15, .20, .112), (16, .30, .105)]
+            else: ring = [(8, .20, -.03), (9, .06, -.03), (10, .0, .004), (11, .0, .04), (12, .02, .075), (13, .06, .09), (14, .12, .105)] + ([] if HERO[id] else [(15, .20, .112), (16, .30, .105)])
             for k, dd, off in ring:
                 j = S[k][lst]; ds = dd * (.35 + .65 * wc) if k > 11 else dd
                 if up and close and k > 12: # the lid's skin is pulled down from a crease that stays
@@ -201,12 +201,25 @@ def base(id):
     V = h.shape(spec(id)); V = shape2(V, id); W = sculpt(V, id); P, info = h.stand(V, id, spec(id).get('girth')); hs = info['scale'] * (spec(id).get('girth') or {}).get('head', 1); K, w = h.gameweights(P, info['R'], info['bone']); D = np.zeros((len(P), 29)); np.put_along_axis(D, K, w, 1); e, q = face(V)
     return dict(V0=V, V=W, P=P + (W - V) * hs, hs=hs, info=info, D=D, e=e, q=q)
 # own pushes, in units of the face (eye line to chin = 1.04), measured from the point between the eyes: (kind, centre, reach, amount). x is mirrored
-_W = [('move', (.62, -.62, -.12), (.30, .32, .55), (-.088, .02, 0)), ('move', (.72, -.32, -.05), (.22, .32, .45), (-.070, 0, .0)), ('move', (.36, -.86, .02), (.27, .22, .34), (-.066, .030, 0)), ('move', (.52, -.78, -.08), (.22, .20, .40), (-.050, .030, 0)), ('move', (.15, -1.02, .05), (.15, .14, .25), (-.032, .012, .012)), ('move', (0, -.34, .42), (.13, .12, .13), (0, .035, -.045)), ('move', (0, -.12, .28), (.10, .13, .10), (0, 0, -.018)), ('move', (.115, -.385, .33), (.07, .08, .10), (-.020, .027, 0)),
-  ('move', (0, -.43, .30), (.12, .06, .15), (0, .030, 0)), ('move', (0, -1.02, .08), (.42, .20, .40), (0, .065, .030)), ('move', (.46, -.28, .06), (.24, .16, .30), (.006, .02, .020)), ('move', (.30, .21, .20), (.32, .12, .2), (0, .010, .010)), ('move', (.40, -.52, .22), (.16, .18, .25), (-.006, 0, -.006))]
-PUSH = {'rin': _W + [('move', (.38, -.42, .22), (.2, .18, .25), (.006, .012, .020)), ('move', (0, -1.04, .06), (.62, .30, .50), (0, .095, 0)), ('move', (0, -.34, .42), (.13, .10, .13), (0, .015, 0))], 'suzu': _W + [('move', (0, -1.04, .06), (.62, .30, .50), (0, .070, .030)), ('move', (.34, -.40, .24), (.18, .18, .22), (0, .008, .022)), ('move', (0, -.36, .42), (.14, .11, .14), (0, .018, 0)), ('move', (0, -.34, .42), (.13, .10, .13), (0, -.006, -.012)), ('move', (.115, -.385, .33), (.07, .08, .10), (-.012, .0, -.004)), ('move', (.52, -.62, .05), (.2, .2, .3), (-.015, 0, 0))], 'sayo': _W + [('move', (0, -1.04, .06), (.62, .30, .50), (0, .070, .030)), ('move', (.34, -.40, .24), (.18, .18, .22), (0, .008, .022)), ('move', (0, -.36, .42), (.14, .11, .14), (0, .018, 0)), ('move', (.115, -.385, .33), (.07, .08, .10), (-.012, .004, 0)), ('move', (0, -1.0, .1), (.12, .12, .2), (0, -.004, .018)), ('move', (.52, -.72, 0), (.2, .22, .4), (-.03, 0, 0)), ('move', (.50, -.24, .05), (.2, .13, .25), (.012, .015, .014)), ('move', (.42, -.56, .15), (.18, .16, .25), (-.008, 0, -.006))], 'ganji': []}
+_C = [('move', (.30, -.62, .20), (.14, .14, .16), (-.004, 0, -.016)), ('move', (.36, -.27, .20), (.17, .13, .22), (.004, .010, .022)), ('move', (.50, -.20, .00), (.16, .10, .20), (.008, .008, .010)), ('move', (.42, -.52, .12), (.16, .14, .24), (-.012, 0, -.010)), ('move', (0, -.36, .42), (.12, .10, .12), (0, .004, -.018)), ('move', (0, -.80, .32), (.17, .055, .14), (0, 0, -.022)), ('move', (0, -.97, .24), (.13, .08, .14), (0, 0, .008))]  # fuller cheek apple, cheekbone, a hollow below it; nose tip a little shorter and lifted
+_J = [('move', (.47, -.76, -.22), (.16, .14, .26), (.010, -.014, .004)), ('move', (.34, -1.04, -.28), (.20, .16, .30), (-.030, .030, -.010)), ('move', (0, -1.10, -.16), (.24, .10, .20), (0, .030, -.010))]  # the edge of the jaw out and down, the neck under it in
+PUSH = {'rin': _J + _C + [('move', (.34, -.36, .22), (.18, .16, .22), (.004, .004, .010)), ('move', (0, -.36, .42), (.12, .10, .12), (0, .008, -.002)), ('move', (0, -.45, .28), (.12, .05, .12), (0, .008, 0))], 'suzu': _J + _C + [('move', (.42, -.60, .10), (.18, .20, .22), (-.004, 0, -.018)), ('move', (0, -.98, .12), (.12, .12, .16), (0, .004, .012))], 'sayo': _J + _C + [('move', (.48, -.20, .06), (.18, .10, .22), (.000, .006, .004)), ('move', (.40, -.48, .16), (.16, .14, .22), (.006, 0, .006))], 'ganji': _J + [('move', (.54, -.62, -.22), (.18, .20, .30), (.022, -.012, .0)), ('move', (.46, -.22, .05), (.16, .10, .20), (.006, .004, .010)), ('move', (.40, -.48, .12), (.14, .14, .2), (-.012, 0, -.010))]}
+# the outline from the front: how far the side of the face goes in at each height (eye line 0, chin -1.04). Only the side of the face and the jaw move, never the scalp or the ears' back
+WID = {
+ 'rin': ([.34, .10, -.20, -.40, -.56, -.70, -.80, -.90, -1.0, -1.2], [0, .024, .024, .034, .050, .070, .080, .070, .038, 0]),
+ 'suzu': ([.34, .10, -.20, -.40, -.56, -.70, -.80, -.90, -1.0, -1.2], [0, .022, .032, .046, .060, .086, .100, .086, .050, 0]),
+ 'sayo': ([.34, .10, -.20, -.40, -.56, -.70, -.80, -.90, -1.0, -1.2], [0, .008, .002, .014, .028, .052, .066, .060, .036, 0]),
+}
+CHIN = {'rin': .78, 'suzu': .64, 'sayo': .72, 'ganji': 1.}  # width of the front of the chin
+# the nose: width of the bridge, of the middle and of the wings against the net's own, and of the tip
+NOSE = {'rin': (.78, .80, 1.02), 'suzu': (.70, .76, .97), 'sayo': (.72, .78, 1.02), 'ganji': (.94, .92, .94)}
+def outline(V, id):
+    e, q = face(V); X = (V - e) / q; ax, y, z = np.abs(X[:, 0]), X[:, 1], X[:, 2]; sg = np.sign(X[:, 0]); D = np.zeros_like(X)
+    if WID.get(id): ys, d = WID[id]; D[:, 0] -= sg * np.interp(-y, -np.array(ys), d) * ss(.16, .50, ax) * ss(-.95, -.50, z); k = 1 - (1 - CHIN.get(id, 1)) * ss(-.70, -.88, y) * ss(-.18, .06, z) * ss(-1.30, -1.08, y); D[:, 0] += X[:, 0] * (k - 1) * ss(.50, .30, ax)
+    b, m, w = NOSE.get(id, (1, 1, 1)); k = np.interp(-y, [-.10, .05, .22, .40, .50], [1, b, m, w, 1]); g = ss(.21, .13, ax) * ss(.02, .16, z + .25 * ss(.0, -.3, y) * 0); D[:, 0] += X[:, 0] * (k - 1) * g; return V + D * q
 # the mouth, drawn: half width, height of the middle (from the eye line), upper and lower lip heights, their fullness, cupid's bow, corner lift
-_L = dict(w=.208, y=-.605, up=.062, lo=.084, fu=.042, fl=.050, bow=.14, lift=.008, z=0.)
-LIPS = {'rin': {**_L, 'y': -.625, 'w': .222, 'up': .068, 'lo': .092, 'lift': .024}, 'suzu': {**_L, 'y': -.620, 'w': .212, 'up': .066, 'lo': .088, 'lift': .010}, 'sayo': {**_L, 'y': -.620, 'w': .220, 'up': .072, 'lo': .094, 'bow': .18, 'lift': .014}, 'ganji': {**_L, 'y': -.635, 'w': .245, 'up': .050, 'lo': .085, 'fu': .03, 'fl': .04, 'bow': .10, 'lift': -.004}}
+_L = dict(w=.218, y=-.565, up=.072, lo=.098, fu=.043, fl=.052, bow=.10, lift=.004, z=0., wav=.004, eu=(1.75, .92), el=(2.6, .88))
+LIPS = {'rin': {**_L, 'y': -.602, 'w': .204, 'up': .084, 'lo': .114, 'bow': .16, 'lift': .028}, 'suzu': {**_L, 'y': -.606, 'w': .204, 'up': .088, 'lo': .112, 'bow': .18, 'lift': .002}, 'sayo': {**_L, 'y': -.614, 'w': .204, 'up': .094, 'lo': .114, 'bow': .20, 'lift': .015}, 'ganji': {**_L, 'y': -.620, 'w': .228, 'up': .062, 'lo': .088, 'fu': .036, 'fl': .044, 'bow': .10, 'lift': .000}}
 def face(V):
     a, r = eyeball(V, 'l'); b, _ = eyeball(V, 'r'); e = (a + b) / 2; return e, (e[1] - V[5296][1]) / 1.03
 @functools.lru_cache(None)
@@ -221,8 +234,8 @@ def lips(V, id, **st):
     """places of the lip loops. st: gap, wide, corner (up), pout"""
     e, q = face(V); O = liploops(); L = {**LIPS[id], **{}}; w = L['w'] * (1 + st.get('wide', 0)); X = (V - e) / q; x0 = X[O[4]][:, 0]; m = len(x0); t = x0 / np.abs(x0).max(); up = np.arange(m) <= m // 2
     a = np.arange(m) / m * 2 * np.pi; t = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** 1.0; at = np.abs(t); i, p = [], []; tz = X[O[1]]; zc = tz[np.abs(tz[:, 0]).argsort()[:4], 2].mean() + .012 + L['z']; zk = X[O[2]][np.abs(X[O[2]][:, 0]).argmax(), 2]
-    arch = zc - (zc - zk) * at ** 2.3; y0 = L['y'] + L['lift'] * at ** 2 + .010 * np.cos(np.clip(at / .62, 0, 1) * np.pi * 2) * (1 - ss(.45, .7, at)) - .006 * gs(at, .16)
-    fl_ = st.get('flat', 0); bow = 1 + L['bow'] * (1 - fl_) * (gs(at - .27, .15) - 1.15 * gs(at, .13)); hu = L['up'] * (1 - .28 * fl_) * np.clip(1 - at ** 1.9, 0, 1) ** .85 * bow; hl = L['lo'] * (1 - .20 * fl_) * np.clip(1 - at ** 2.5, 0, 1) ** .80; full = np.clip(1 - at ** 2, 0, 1) ** .7
+    arch = zc - (zc - zk) * at ** 2.3; y0 = L['y'] + L['lift'] * at ** 2 + L.get('wav', .010) * np.cos(np.clip(at / .62, 0, 1) * np.pi * 2) * (1 - ss(.45, .7, at)) - L.get('wav', .010) * .6 * gs(at, .16)
+    fl_ = st.get('flat', 0); bow = 1 + L['bow'] * (1 - fl_) * (gs(at - .27, .15) - 1.15 * gs(at, .13)); hu = L['up'] * (1 - .28 * fl_) * np.clip(1 - at ** L.get('eu', (1.9, .85))[0], 0, 1) ** L.get('eu', (1.9, .85))[1] * bow; hl = L['lo'] * (1 - .20 * fl_) * np.clip(1 - at ** L.get('el', (2.5, .80))[0], 0, 1) ** L.get('el', (2.5, .80))[1]; full = np.clip(1 - at ** 2, 0, 1) ** .7
     for k, s, b in ((1, -.05, -.25), (2, .03, .10), (3, .13, .52), (4, .33, .92), (5, .58, 1.0), (6, .82, .78), (7, 1.0, .50), (8, 1.13, .34)):
         yu, yl = y0 + hu * s + (.004 if k == 8 else 0), y0 - hl * s - (.004 if k == 8 else 0); bu = L['fu'] * full * b, L['fl'] * full * (b if k < 5 else {5: .95, 6: .60, 7: .15, 8: -.22}[k]); z = arch + np.where(up, bu[0], bu[1]); xs = t * w * (1 + .012 * max(0, k - 2))
         gp, gu, gl = st.get('gap', 0), st.get('up', .45), st.get('lo', .55); yv = np.where(up, yu, yl) + np.where(up, gu, -gl) * gp * np.clip(1 - at ** 2.6, 0, 1) ** .7 * (1 - .10 * max(0, k - 4)) + st.get('corner', 0) * at ** 2.4; z = z - abs(st.get('wide', 0)) * .07 * at ** 2 - gp * .10 * (k < 7)
@@ -232,7 +245,7 @@ def shape2(V, id):
     e, q = face(V); X = (V - e) / q; D = np.zeros_like(X)
     for kind, c, r, a in PUSH[id]:
         for sx in ((1, -1) if c[0] else (1,)): g = np.exp(-(((X - np.array(c) * [sx, 1, 1]) / r) ** 2).sum(1)); D += g[:, None] * (np.array(a) * [sx, 1, 1])
-    V = V + D * q
+    V = outline(V + D * q, id)
     O4 = liploops()[4]
     for _ in range(4): # carry the whole region of the mouth to where the lips will be drawn, so that the lips need no pulling
         e, q = face(V); X = (V - e) / q; c = X[O4]; yc = (c[:, 1].max() + c[:, 1].min()) / 2; g = np.exp(-(X[:, 0] / .42) ** 2 - ((X[:, 1] - yc) / np.where(X[:, 1] > yc, .24, .36)) ** 2 - ((X[:, 2] - c[:, 2].mean()) / .55) ** 2); V = V + np.stack([X[:, 0] * g * (LIPS[id]['w'] * 1.0 / np.abs(c[:, 0]).max() - 1), g * (LIPS[id]['y'] - .012 - yc), 0 * g], 1) * q
@@ -255,13 +268,14 @@ def units(V, **k):
         for m in ([n.replace('SIDE', a) for a in ('left', 'right')] if 'SIDE' in n else [n]):
             for e, y in (('asian', .5), ('caucasian', .5)): i, v = h.target(f"expression/units/{e}/{m.replace('_', '-')}"); D[i] += v * w * y
     return D
+SMILE = {'rin': (.088, .20), 'suzu': (.062, .17), 'sayo': (.070, .18), 'ganji': (.056, .17)}  # how far the corners of the mouth rise in the smile, how much wider it gets
 def state(id, m):
     b = base(id); V = b['V0']
     if m == 'blink': return sculpt(V, id, close=1)
     if m == 'wide': return sculpt(V, id, wide=1) + units(V, eyebrows_SIDE_up=.35)
     if m == 'browDown': return sculpt(V, id, close=.14) + units(V, eyebrows_SIDE_down=.9)
     if m == 'browUp': return b['V'] + units(V, eyebrows_SIDE_up=.9)
-    if m == 'smile': return sculpt(V, id, close=.10, squint=.35) + lipmove(MORPH['raw', id], V, id, wide=.15, corner=.042, flat=.45) + push(V, id, [((.36, -.30, .20), (.20, .15, .25), (.006, .030, .018)), ((.29, -.48, .28), (.12, .12, .16), (.008, .010, .006))])
+    if m == 'smile': return sculpt(V, id, close=.10, squint=.35) + lipmove(MORPH['raw', id], V, id, wide=SMILE[id][1], corner=SMILE[id][0], flat=.45) + push(V, id, [((.36, -.30, .20), (.20, .15, .25), (.006, .034, .022)), ((.29, -.48, .28), (.12, .12, .16), (.008, .010, .006))])
     if m == 'open':
         e, q = face(V); J = units(V, mouth_open=.60); O = liploops(); lo = O[5][np.abs(V[O[5]][:, 0]).argsort()[:4]]; g = -J[lo][V[lo][:, 1] < V[lo][:, 1].mean()][:, 1].mean() / q; V1 = V + J; return V1 + (sculpt(V, id) - V) + lipmove(MORPH['raw', id], V1, id, gap=g / .92, lo=.92, up=.08, wide=-.07, corner=-.34 * g, flat=.25) + push(V, id, [((.40, -.52, .2), (.18, .20, .25), (-.010, 0, -.006))])
     if m == 'grit': return sculpt(V, id, close=.16, squint=.4) + lipmove(MORPH['raw', id], V, id, wide=.16, corner=.006, gap=.105, flat=.9, up=.46, lo=.54) + push(V, id, [((.33, -.30, .22), (.18, .14, .25), (.004, .020, .012)), ((0, -.98, .1), (.25, .10, .3), (0, -.012, 0))]) + units(V, nose_compression=.25, eyebrows_SIDE_down=.55)
@@ -295,7 +309,17 @@ def strips(C, side, w, taper=1.):  # C (n,k,3) centre lines, side (n,k,3) half w
     for i in range(n):
         for j in range(k - 1): o = (i * k + j) * 2; T += [[o, o + 1, o + 3], [o, o + 3, o + 2]]
     return P, np.array(T)
+LASH = {'rin': dict(ln=.36, flick=.55, wing=(.22, .10)), 'suzu': dict(ln=.33, flick=.55, wing=(.27, .10)), 'sayo': dict(ln=.35, flick=.85, wing=(.34, .16)), 'ganji': dict(ln=.10, flick=.2, wing=(.05, .0))}
+def lashband(id, R, side):
+    """one dark line of upper lashes, thickest at the outer third, its edge a little broken. No single hairs"""
+    L = LASH[id]; r = eyeball(base(id)['V0'], side, id)[1]; n = 19; t = np.linspace(.02, 1, n); a, b = curve(lidline(R, side, 1, 12), t), curve(lidline(R, side, 1, 14), t); dt = unit(np.gradient(a, axis=0)); B = unit(b - a); B = unit(B - dt * (B * dt).sum(1, keepdims=True)); N = np.cross(dt, B); N *= np.sign((N * [0, 0, 1]).sum(1).mean())
+    l = r * L['ln'] * (.16 + .84 * ss(.10, .74, t)) * (1 - .30 * ss(.93, 1, t)); fl = L['flick'] * ss(.35, 1, t); rows = [a - B * .012 * r]
+    for x in (.45, 1.): rows.append(a + l[:, None] * (N * (.80 * x - .20 * x * x) + B * (.10 * x + .42 * x * x) + dt * (fl * x)[:, None]))
+    tip = a[-1] + r * (dt[-1] * L['wing'][0] + np.array([0, L['wing'][1], 0]) + N[-1] * .05)  # the line runs out in a point, it does not stop like a stub
+    for j, x in enumerate((.0, .0, .0)): rows[j][-1] = tip + B[-1] * r * .012 * (j - 1); rows[j][-2] = rows[j][-2] * .82 + rows[0][-2] * .18
+    P = np.stack(rows, 1).reshape(-1, 3); T = np.array([q for i in range(n - 1) for j in (0, 1) for o in [i * 3 + j] for q in ([o, o + 3, o + 4], [o, o + 4, o + 1])]); U = STRIP(1, np.repeat(.10 + .80 * t, 3), np.tile([.35, .56, .80], n)); return P, T, U, np.repeat(N, 3, 0)
 def lashes(id, R, side):
+    if id in LASH: return lashband(id, R, side)
     E = EYE[id]; r = eyeball(base(id)['V0'], side, id)[1]; rg = np.random.default_rng(7); out = []; man = id == 'ganji'
     for up, n, ln in ((1, 22 if not man else 14, (.46 if not man else .24)), (0, 10 if not man else 0, .12)):
         if not n: continue
@@ -317,14 +341,15 @@ def wetline(id, R, side):
         for j in range(2): o = i * 3 + j; T += [[o, o + 3, o + 4], [o, o + 4, o + 1]]
     T = np.array(T); T = T[:, ::-1] if side == 'r' else T; return P, T, inrect('wet', np.repeat(t, 3) * .8 + .1, np.tile([.8, .5, .2], 13)), np.repeat(d, 3, 0)
 BROW = {  # centre line (face units), half thickness along it, colour
- 'rin': dict(p=[(.125, .195), (.24, .225), (.375, .250), (.49, .238), (.575, .190)], w=[.007, .020, .023, .016, .004], c='#5a3f4e', dens=1.),
- 'suzu': dict(p=[(.128, .200), (.25, .218), (.38, .232), (.50, .220), (.59, .180)], w=[.006, .017, .020, .014, .004], c='#43486a', dens=1.),
- 'sayo': dict(p=[(.125, .182), (.25, .216), (.39, .254), (.50, .250), (.595, .208)], w=[.006, .017, .020, .014, .003], c='#452a3a', dens=1.),
- 'ganji': dict(p=[(.095, .140), (.24, .180), (.40, .208), (.51, .185), (.595, .130)], w=[.026, .043, .041, .029, .007], c='#231c1d', dens=1.4)}
+ 'rin': dict(p=[(.122, .206), (.24, .230), (.375, .248), (.49, .234), (.585, .192)], w=[.007, .020, .023, .016, .004], c='#3c2836', dens=1.),
+ 'suzu': dict(p=[(.130, .196), (.25, .214), (.37, .230), (.475, .218), (.56, .180)], w=[.009, .017, .018, .012, .003], c='#2b3152', dens=1.),
+ 'sayo': dict(p=[(.118, .188), (.25, .220), (.39, .256), (.50, .252), (.610, .205)], w=[.008, .017, .018, .012, .003], c='#321a2c', dens=1.),
+ 'ganji': dict(p=[(.100, .150), (.24, .180), (.38, .200), (.47, .184), (.535, .150)], w=[.024, .036, .034, .022, .006], c='#231c1d', dens=1.4)}
 @functools.lru_cache(None)
 def bvh(id):
     import bpy; from mathutils.bvhtree import BVHTree
     R = refine(base(id)['V']); T = plan()['T3']; return BVHTree.FromPolygons([tuple(p) for p in R], [tuple(int(x) for x in t) for t in T]), R, T
+BROWCARDS = {}  # id: True puts the loose brow hairs back over the painted ones
 def frames(R, T, i): a, b, c = R[T[i, 0]], R[T[i, 1]], R[T[i, 2]]; x = unit(b - a); z = unit(np.cross(b - a, c - a)); return np.stack([x, np.cross(z, x), z], 1)  # (n,3 axes,3)
 class Bind:
     """places on the skin that ride with it: triangle, weights, and offsets in the triangle's own frame"""
@@ -357,6 +382,7 @@ def brows(id, R, side):
             if i in gap: continue
             for j in range(2): a = o + i * 3 + j; q = [[a, a + 3, a + 4], [a, a + 4, a + 1]]; T += [x[::-1] for x in q] if (side == 'r') else q
     return np.concatenate(P), np.array(T), np.concatenate(U), np.tile(B.n, (2, 1))
+BEARD = {'ganji': 'stubble'}  # 'full': the grown beard with its cards; 'stubble': short and painted, the jaw stays in sight
 def beardmask(X, soft=.03):
     """how much beard at face place X (GANJI)"""
     ax, y, z = np.abs(X[:, 0]), X[:, 1], X[:, 2]; top = np.interp(ax, [0, .10, .22, .30, .40, .52, .60, .67, .73, .80], [-.475, -.470, -.50, -.535, -.565, -.50, -.36, -.10, .14, .20]); m = ss(soft, -soft, y - top); m *= ss(-.62, -.50, z + .0 * ax) ; low = np.interp(ax, [0, .3, .6, .8], [-1.16, -1.14, -1.02, -.8]); m *= ss(low - .06, low + .04, y)
@@ -388,7 +414,9 @@ def mouthbits(id, V, m=None):
         F = [h.data()['F'][i] for i in h.data()['G'][g]]; FT = [h.data()['FT'][i] for i in h.data()['G'][g]]; a = {}; T = []
         for f, t in zip(F, FT):
             k = [a.setdefault((x, y), len(a)) for x, y in zip(f, t)]; T += [[k[0], k[1], k[2]], [k[0], k[2], k[3]]]
-        k = list(a); v = np.array([x[0] for x in k]); V_ = V.copy(); V_[:, 0] *= .84 if id != 'ganji' else .95; V_[:, 2] -= (.045 if id != 'ganji' else .02) * q; uv = net()['uv'][[x[1] for x in k]]; P = V_[v].copy(); uv = (uv - uv.min(0)) / (uv.max(0) - uv.min(0)); u = inrect(r, uv[:, 0], (1 - uv[:, 1]) * (.48 if r == 'teeth' else 1) + (.52 if sw else 0))
+        k = list(a); v = np.array([x[0] for x in k]); V_ = V.copy(); V_[:, 0] *= .84 if id != 'ganji' else .95; V_[:, 2] -= (.045 if id != 'ganji' else .02) * q; uv = net()['uv'][[x[1] for x in k]]; P = V_[v].copy(); uv = (uv - uv.min(0)) / (uv.max(0) - uv.min(0))
+        if r == 'teeth': K0 = b['V0'][v]; an = np.arctan2(K0[:, 0], K0[:, 2] - K0[:, 2].max() + .30 * q); uv = np.stack([np.clip(.5 + an / np.pi / 1.3, 0, 1), (K0[:, 1] - K0[:, 1].min()) / np.ptp(K0[:, 1])], 1)  # laid out by place: round the arch, and from gum to edge
+        u = inrect(r, uv[:, 0], (1 - uv[:, 1]) * (.48 if r == 'teeth' else 1) + (.52 if sw else 0))
         T = np.array(T)
         O = liploops(); V0 = b['V0']; f1 = O[1][np.abs(V0[O[1]][:, 0]).argsort()[:4]]; zt = V0[f1][:, 2].mean() - .020 * q; yt = V0[f1][:, 1].mean(); k0 = V0[v]; ft = (k0[:, 2] > k0[:, 2].max() - .10 * q) & (np.abs(k0[:, 0]) < .12)
         P[:, 2] += zt - (.016 * q if sw else 0) - (k0[:, 2].max() - (.045 if id != 'ganji' else .02) * q) if r == 'teeth' else 0; P[:, 1] += ((yt - .050 * q) - k0[:, 1][ft].min() if not sw else (yt - .044 * q) - k0[:, 1][ft].max()) if r == 'teeth' else -.02 * q
@@ -409,17 +437,18 @@ def fbm(P, f, n=4, s=1): return sum(vnoise(P, f * 2 ** k, s + k) * .5 ** k for k
 
 # ---------------------------------------------------------------- skin and paint, person by person
 TONE = {
- 'rin': dict(skin='#efb898', warm='#e07c60', cool='#c9a59c', deep='#b9745a', lip='#cf6f68', lip2='#e69a8e', gloss=.24, blush=.60, shadow='#c07a62', shade=.30, liner='#2a1720', wing=.30, hair='#3f3163', freckle=.55, iris=('#4a220c', '#a8601a', '#e0a040')),
- 'suzu': dict(skin='#f4c9b0', warm='#e38872', cool='#d0b0aa', deep='#bb7f70', lip='#c66c74', lip2='#e09a9c', gloss=.27, blush=.38, shadow='#9a86a0', shade=.30, liner='#1d1b2a', wing=.36, hair='#283e6c', freckle=0, iris=('#12324f', '#2f7fae', '#8fd0e6')),
- 'sayo': dict(skin='#e3b096', warm='#d4736a', cool='#bd9aa4', deep='#a9665c', lip='#9c2f48', lip2='#c65a6c', gloss=.25, blush=.42, shadow='#8a3f62', shade=.42, liner='#1e0f1c', wing=.62, hair='#3c2145', freckle=0, iris=('#3a1030', '#8d3566', '#d07ba6')),
- 'ganji': dict(skin='#bd8762', warm='#b25f45', cool='#9d7a68', deep='#86523c', lip='#9d5a4c', lip2='#b87666', gloss=.40, blush=.35, shadow='#8a5a48', shade=.22, liner='#2a1a16', wing=0, hair='#231d20', freckle=0, iris=('#26130a', '#613c1e', '#a5723a')),
+ 'rin': dict(skin='#f0b994', warm='#e8806a', cool='#c9a59c', deep='#b9745a', lip='#d86a68', lip2='#f0a09a', gloss=.24, blush=.85, shadow='#b06a58', shade=.18, liner='#2a1720', wing=.30, hair='#3f3163', freckle=.55, iris=('#4a220c', '#a8601a', '#e0a040')),
+ 'suzu': dict(skin='#fcdac6', warm='#f09a90', cool='#d0b0aa', deep='#bb7f70', lip='#d06a78', lip2='#eca4aa', gloss=.27, blush=.50, shadow='#9a7a98', shade=.20, liner='#1d1b2a', wing=.36, hair='#283e6c', freckle=0, iris=('#12324f', '#2f7fae', '#8fd0e6')),
+ 'sayo': dict(skin='#f3c4aa', warm='#e58a84', cool='#bd9aa4', deep='#a9665c', lip='#b03050', lip2='#dc6a7e', gloss=.25, blush=.42, shadow='#8a3f62', shade=.34, liner='#1e0f1c', wing=.62, hair='#3c2145', freckle=0, iris=('#3a1030', '#8d3566', '#d07ba6')),
+ 'ganji': dict(skin='#bd8762', warm='#b25f45', cool='#9d7a68', deep='#86523c', lip='#93594a', lip2='#a56c5c', gloss=.40, blush=.35, shadow='#8a5a48', shade=.22, liner='#2a1a16', wing=0, hair='#231d20', freckle=0, iris=('#26130a', '#613c1e', '#a5723a')),
 }
 mix = lambda c, d, w: c + (np.asarray(d) - c) * np.clip(np.asarray(w), 0, 1)[..., None]
 def hairmask(X, soft=.035):
     """1 where hair grows, in face units"""
     th = np.degrees(np.arctan2(np.abs(X[:, 0]), X[:, 2] + .50)); y = np.interp(th, [0, 14, 28, 42, 55, 64, 72, 80, 86, 100, 118, 135, 155, 180], [.655, .665, .63, .57, .46, .30, .08, -.10, .10, .16, .02, -.32, -.52, -.58]); return ss(-soft, soft, X[:, 1] - y + .02 * np.sin(X[:, 0] * 31) + .012 * np.sin(X[:, 0] * 67 + 1))
+EVEN = {'rin': .5, 'suzu': .4, 'sayo': .4, 'ganji': 1.}  # how much the skin's colour wanders
 def bare(id, P):  # P in units of the head's MakeHuman size
-    t = TONE[id]; c = np.broadcast_to(hexc(t['skin']), (len(P), 3)).copy(); c = mix(c, hexc(t['warm']), .10 + .16 * fbm(P, 5, 3, 3)); c = mix(c, hexc(t['cool']), .07 + .12 * fbm(P, 3, 2, 9)); sp = vnoise(P, 60, 21); c *= (1 + .028 * fbm(P, 22, 3, 5) + .014 * sp)[:, None]
+    t = TONE[id]; c = np.broadcast_to(hexc(t['skin']), (len(P), 3)).copy(); ev = EVEN.get(id, 1); c = mix(c, hexc(t['warm']), .10 + .16 * ev * fbm(P, 5, 3, 3)); c = mix(c, hexc(t['cool']), .07 * ev + .12 * ev * fbm(P, 3, 2, 9)); sp = vnoise(P, 60, 21); c *= (1 + .028 * fbm(P, 22, 3, 5) + .014 * sp)[:, None]
     pore = np.maximum(0, vnoise(P, 95, 31) * .6 + vnoise(P, 140, 33) * .6 - .15); hgt = -.55 * pore + .25 * vnoise(P, 45, 35) + .18 * vnoise(P, 210, 37); rough = .47 + .05 * fbm(P, 16, 3, 41) + .07 * pore; return c, rough, hgt
 def skin(id, P, N):
     """bare skin anywhere on the body, P and N in game units of the resting pose. → colour (sRGB 0..1), rough, height (same unit as the head's)"""
@@ -445,8 +474,8 @@ def paint(id, S=2048):
     front = ss(-.05, .1, X[:, 2]); c, rough, hg = bare(id, P); warm, cool, deep, base_ = (hexc(t[k]) for k in ('warm', 'cool', 'deep', 'skin')); man = id == 'ganji'; g = lambda x, y, rx, ry: gs((ax - x) / rx, 1) * gs((X[:, 1] - y) / ry, 1) * front
     nz = fbm(P, 9, 3, 71)
     # colour zones
-    c = mix(c, warm, t['blush'] * .62 * g(.42, -.33, .17, .13) * (1 + .3 * nz)); c = mix(c, warm, .30 * g(0, -.36, .10, .10)); c = mix(c, warm, .26 * g(0, -.90, .30, .16)); c = mix(c, warm, .10 * ss(.72, .80, ax) * ss(-.45, -.2, X[:, 1]) * ss(.25, .1, X[:, 1])); c = mix(c, cool, .28 * g(.27, -.13, .16, .05)); c = mix(c, deep, .10 * g(.13, .02, .06, .10))
-    c = mix(c, deep, (.12 if not man else .34) * gs((X[:, 1] + .50 + (ax - .55) * -.55) / .10, 1) * ss(.34, .60, ax) * ss(.85, .7, ax) * front); c = mix(c, deep, .12 * ss(-.95, -1.12, X[:, 1]) + .04 * ss(.50, .75, ax) * front); c = mix(c, deep, .12 * g(.085, -.15, .030, .16)); c = mix(c, base_ * 1.10, .28 * g(0, -.10, .022, .22) + .30 * g(.43, -.18, .13, .055) + .22 * g(0, -.47, .02, .03) + .20 * g(0, .38, .22, .14) + .15 * g(0, -.90, .08, .05))
+    c = mix(c, warm, t['blush'] * .62 * g(.42, -.33, .17, .13) * (1 + .3 * nz)); c = mix(c, warm, .30 * g(0, -.36, .10, .10)); c = mix(c, warm, .26 * g(0, -.90, .30, .16)); c = mix(c, warm, .10 * ss(.72, .80, ax) * ss(-.45, -.2, X[:, 1]) * ss(.25, .1, X[:, 1])); c = mix(c, cool, (.28 if man or not HERO[id] else .08) * g(.27, -.13, .16, .05)); c = mix(c, deep, (.10 if man or not HERO[id] else 0) * g(.13, .02, .06, .10))
+    c = mix(c, deep, (.12 if not man else .34) * (2.0 if HERO[id] and not man else 1) * gs((X[:, 1] + .50 + (ax - .55) * -.55) / .10, 1) * ss(.34, .60, ax) * ss(.85, .7, ax) * front); c = mix(c, deep, .12 * ss(-.95, -1.12, X[:, 1]) + .04 * ss(.50, .75, ax) * front); c = mix(c, deep, .12 * g(.085, -.15, .030, .16)); c = mix(c, base_ * 1.10, .28 * g(0, -.10, .022, .22) + .30 * g(.43, -.18, .13, .055) + .22 * g(0, -.47, .02, .03) + .20 * g(0, .38, .22, .14) + .15 * g(0, -.90, .08, .05))
     c = c * (1 - .30 * (1 - ao) * (1 - .7 * gs((ax - .27) / .24, 1) * gs((X[:, 1] - .02) / .20, 1)))[:, None]; eyz = np.clip(gs((ax - .27) / .24, 1) * gs((X[:, 1] - .02) / .20, 1), 0, 1); c = mix(c, deep * [1, .75, .7], .45 * np.clip(1 - ao, 0, 1) ** 1.4 * (1 - .8 * eyz))
     rough = rough - .06 * g(0, .3, .3, .2) - .09 * g(0, -.25, .07, .2) - .05 * g(.42, -.2, .15, .08)
     if t['freckle']:
@@ -462,7 +491,7 @@ def paint(id, S=2048):
         # shadow colour on the lid, out to the wing
         sh = upp * fade * (ss(cr * 2.9, cr * .5, du) * (.45 + .75 * ss(.25, 1.0, s))) + (~upp) * ss(.35, 1.0, s) * ss(1.05, .9, s) * ss(.30, .02, dl) * .45; sh = sh * ss(1.45, .98, s) ** 1.5; ck = mix(ck, hexc(t['shadow']), t['shade'] * np.clip(sh, 0, 1)); ck = mix(ck, base_ * 1.12, .35 * upp * gs((s - .45) / .22, 1) * gs((du - cr * .45) / (cr * .35), 1) * (0 if man else 1)); ck = mix(ck, base_ * 1.12, .30 * gs((s + .02) / .07, 1) * gs((ly - A[1]) / .12, 1) * (0 if man else 1))
         # crease
-        ck = mix(ck, deep * .62, .55 * np.exp(-((ek - 17) / .55) ** 2) * upp * ss(-.05, .2, s) * ss(1.12, .8, s)); hk = hk - 1.2 * np.exp(-((ek - 17) / .4) ** 2) * upp; ck = mix(ck, cool * .86, .30 * gs((dl - .36) / .13, 1) * ss(.0, .3, s) * ss(1.0, .7, s))
+        ck = mix(ck, deep * .62, (.55 if man else .72) * np.exp(-((ek - 17) / .55) ** 2) * upp * ss(-.05, .2, s) * ss(1.12, .8, s)); hk = hk - 1.2 * np.exp(-((ek - 17) / .4) ** 2) * upp; ck = mix(ck, cool * .86, (.30 if man or not HERO[id] else .06) * gs((dl - .36) / .13, 1) * ss(.0, .3, s) * ss(1.0, .7, s))
         # wet rim and liner
         ck = np.where(inner[:, None], mix(ck, hexc('#d98f84') if not man else hexc('#b8705c'), .85), ck); lw = (.085 if not man else .03) * (.45 + .85 * ss(.05, .9, s)); lin = upp * ss(lw * 1.35, lw * .75, du) * (ek > 11.3) * ss(-.03, .06, s) * ss(1.04, 1.0, s)
         if t['wing']: # the wing beyond the corner: a taper that goes on along the lower lid's line
@@ -476,39 +505,43 @@ def paint(id, S=2048):
         c[k], rough[k], hg[k] = ck, rk, hk
     # lips
     if True:
-        L = LIPS[id]; m = ss(7.9, 6.3, mr) * (np.abs(mr) < 12); inn = mr < .8; tt_ = X[:, 0] / L['w']; up = X[:, 1] > L['y'] + .006 * np.cos(tt_ * 3) ; s = np.clip(mr / 7, 0, 1); lines = vnoise(np.stack([X[:, 0] * 95 / (1 + .25 * (1 - s)), s * 1.6 + 5 * up, 0 * s], 1), 1., 91); fine = vnoise(np.stack([X[:, 0] * 210, s * 3 + 5 * up, 0 * s], 1), 1., 92)
-        lc = np.broadcast_to(hexc(t['lip']), c.shape).copy(); lc = mix(lc, hexc(t['lip2']), (.75 * gs((s - .52) / .25, 1) * (~up) * gs(tt_ / .55, 1) + .32 * gs((s - .62) / .22, 1) * up)); lc = mix(lc, hexc(t['lip']) * .55, .62 * ss(.32, .02, s) + .22 * ss(.7, 1., np.abs(tt_))); lc *= (1 - .10 * np.maximum(lines, 0) - .05 * np.maximum(fine, 0) + .02 * nz)[:, None]
-        op = (.80 if not man else .62) * m; c = mix(c, lc, op); hg = hg * (1 - m * .8) - m * (1.5 * np.maximum(lines, 0) + .6 * np.maximum(fine, 0)) * ss(0, .2, s) + .9 * gs((mr - 7.7) / .5, 1); rough = rough * (1 - m) + m * (t['gloss'] + .10 * np.maximum(lines, 0)); c = mix(c, base_ * 1.1, .28 * gs((mr - 8.1) / .5, 1) * (0 if man else 1) * gs(tt_ / .8, 1)); c = mix(c, deep * .8, .20 * g(L['w'] + .006, L['y'] + L['lift'], .018, .018)); mi = mr < .3; c = np.where(mi[:, None], mix(c, hexc('#5a1c1e'), ss(.3, -1.2, mr)), c); rough = np.where(mi, .3, rough)
+        L = LIPS[id]; m = (ss(8.0, 5.8, mr) if HERO[id] else ss(7.9, 6.3, mr)) * (np.abs(mr) < 12); inn = mr < .8; tt_ = X[:, 0] / L['w']; up = X[:, 1] > L['y'] + .006 * np.cos(tt_ * 3) ; s = np.clip(mr / 7, 0, 1); lines = vnoise(np.stack([X[:, 0] * 95 / (1 + .25 * (1 - s)), s * 1.6 + 5 * up, 0 * s], 1), 1., 91); fine = vnoise(np.stack([X[:, 0] * 210, s * 3 + 5 * up, 0 * s], 1), 1., 92)
+        lc = np.broadcast_to(hexc(t['lip']), c.shape).copy(); lc = mix(lc, hexc(t['lip2']), (.75 * gs((s - .52) / .25, 1) * (~up) * gs(tt_ / .55, 1) + .32 * gs((s - .62) / .22, 1) * up)); lc = mix(lc, hexc(t['lip']) * .55, .50 * ss(.26, .02, s) * ss(1.05, .75, np.abs(tt_)) + .06 * ss(.7, 1., np.abs(tt_))); lc *= (1 - .10 * np.maximum(lines, 0) - .05 * np.maximum(fine, 0) + .02 * nz)[:, None]
+        op = (.80 if not man else .55) * m; c = mix(c, lc, op); hg = hg * (1 - m * .8) - m * (1.5 * np.maximum(lines, 0) + .6 * np.maximum(fine, 0)) * ss(0, .2, s) + (.9 if not man else .2) * gs((mr - 7.7) / .5, 1); rough = rough * (1 - m) + m * (t['gloss'] + .10 * np.maximum(lines, 0)); c = mix(c, base_ * 1.1, .28 * gs((mr - 8.1) / .5, 1) * (0 if man else 1) * gs(tt_ / .8, 1)); c = mix(c, deep * .8, (.20 if man else .06) * g(L['w'] + .006, L['y'] + L['lift'], .018, .018)); mi = mr < .3; c = np.where(mi[:, None], mix(c, hexc('#5a1c1e'), ss(.3, -1.2, mr)), c); rough = np.where(mi, .3, rough)
     if man:
         ln = lambda y0, a, amp, w: gs((X[:, 1] - y0 - a * np.cos(ax * 7) - .006 * vnoise(P, 7, 133)) / w, 1) * amp * ss(.45, .2, ax) * front; wr = (ln(.335, .010, .8, .010) + ln(.43, .012, 1, .011) + ln(.52, .008, .5, .010)) * ss(-.7, .5, vnoise(P, 5, 131)); hg -= 1.5 * wr; c = mix(c, deep * .9, .20 * wr)
-        d = np.abs(X[:, 1] - np.interp(ax, [.13, .20, .28, .33], [-.38, -.44, -.55, -.66])); nl = gs(d / .013, 1) * ss(.13, .17, ax) * ss(.33, .28, ax) * front; hg -= 1.8 * nl; c = mix(c, deep * .7, .38 * nl)
+        d = np.abs(X[:, 1] - np.interp(ax, [.13, .20, .28, .33], [-.38, -.44, -.55, -.66])); nl = gs(d / .013, 1) * ss(.13, .17, ax) * ss(.33, .28, ax) * front; hg -= .8 * nl; c = mix(c, deep * .7, .16 * nl)
         for a in (-.05, .02, .09): cf = gs((X[:, 1] - a - (ax - .50) * (a * 3 + .0)) / .006, 1) * ss(.485, .51, ax) * ss(.62, .55, ax) * front; hg -= 1.2 * cf; c = mix(c, deep * .8, .3 * cf)
         gl = gs((ax - .035 - .01 * np.sin(X[:, 1] * 30)) / .007, 1) * ss(.10, .14, X[:, 1]) * ss(.27, .2, X[:, 1]) * front; hg -= 1.5 * gl; c = mix(c, deep * .75, .35 * gl)
     # hair at its roots
     hm = hairmask(X, .05); hm = np.clip(hm + .55 * hm * (1 - hm) * 4 * vnoise(np.stack([X[:, 0] * 75, X[:, 1] * 14, X[:, 2] * 55], 1), 1, 101), 0, 1); c = mix(c, hexc(t['hair']) * (.62 + .1 * nz)[:, None], hm * .95); rough = rough * (1 - hm) + .62 * hm
-    if man: bm = beardmask(X, .05) * (mr > 7.6); dots = ss(-.1, .55, vnoise(P, 62, 111) + .5 * vnoise(P, 110, 112)); c = mix(c, hexc('#241b1c'), bm * (.72 + .22 * dots + .14 * ss(.0, -.25, X[:, 2]))); rough = rough + .1 * bm; neck_ = ss(-1.5, -1.2, X[:, 1]) * ss(-1.0, -1.15, X[:, 1]) * ss(-.7, -.4, X[:, 2]); c = mix(c, hexc('#5c4038'), .35 * neck_ * dots)
+    if BEARD.get(id) == 'stubble': bm = beardmask(X, .10) * ss(6.0, 8.2, mr); dots = ss(-.1, .55, vnoise(P, 80, 111) + .5 * vnoise(P, 130, 112)); c = mix(c, hexc('#3a2a2a'), bm * (.36 + .16 * dots)); rough = rough + .06 * bm; neck_ = ss(-1.4, -1.05, X[:, 1]) * ss(-1.0, -1.15, X[:, 1]) * ss(-.5, -.2, X[:, 2]); c = mix(c, hexc('#5c4038'), .20 * neck_ * dots)
+    elif man: bm = beardmask(X, .05) * (mr > 7.6); dots = ss(-.1, .55, vnoise(P, 62, 111) + .5 * vnoise(P, 110, 112)); c = mix(c, hexc('#241b1c'), bm * (.72 + .22 * dots + .14 * ss(.0, -.25, X[:, 2]))); rough = rough + .1 * bm; neck_ = ss(-1.5, -1.2, X[:, 1]) * ss(-1.0, -1.15, X[:, 1]) * ss(-.7, -.4, X[:, 2]); c = mix(c, hexc('#5c4038'), .35 * neck_ * dots)
     # assemble as pictures
-    img = np.zeros((S * S, 3), np.float32); img[I] = c; HG = np.zeros(S * S, np.float32); HG[I] = hg; RG = np.full(S * S, .5, np.float32); RG[I] = rough; AO = np.ones(S * S, np.float32); AO[I] = .35 + .65 * ao; img, HG, RG, AO = img.reshape(S, S, 3), HG.reshape(S, S), RG.reshape(S, S), AO.reshape(S, S)
+    img = np.zeros((S * S, 3), np.float32); img[I] = c; HG = np.zeros(S * S, np.float32); HG[I] = hg; RG = np.full(S * S, .5, np.float32); RG[I] = rough; AO = np.ones(S * S, np.float32); uj = underjaw(X); c_ = img.reshape(-1, 3); c_[I] = mix(c_[I], deep, .30 * uj); img = c_.reshape(S, S, 3); AO[I] = (.35 + .65 * eyeopen(id, X, ao)) * (1 - JAW.get(id, 0) * uj) * (1 - (.55 if HERO[id] else 0) * np.clip(g(.115, -.20, .055, .20) + .6 * g(.17, -.40, .06, .08) + .9 * g(.075, -.475, .06, .028), 0, 1)); img, HG, RG, AO = img.reshape(S, S, 3), HG.reshape(S, S), RG.reshape(S, S), AO.reshape(S, S)
     # brows, stroke by stroke; a scar; stubble
     fr = np.where((wh == 0) & (X_ := ((R - e) / q)[p['pi']])[:, 2].__gt__(-.2) & (np.abs(X_[:, 0]) < .85) & (X_[:, 1] > -1.1) & (X_[:, 1] < .5))[0]; from scipy.interpolate import LinearNDInterpolator; fm = LinearNDInterpolator(X_[fr][:, :2], uv[fr] * S); rg = np.random.default_rng(11)
     bw = BROW[id]; M = Image.new('L', (S, S), 0); D = ImageDraw.Draw(M); BM = Image.new('L', (S, S), 0); BD = ImageDraw.Draw(BM)
     for sx in (1, -1):
-        pc, w, tb = browline(id, 60); gg = unit(np.gradient(pc, axis=0)); nn = np.stack([-gg[:, 1], gg[:, 0]], 1); poly = np.concatenate([pc + nn * (w * .92)[:, None], (pc - nn * (w * .92)[:, None])[::-1]]) * [sx, 1]; BD.polygon([tuple(a) for a in fm(poly) if np.isfinite(a).all()], fill=255)
+        pc, w, tb = browline(id, 60); gg = unit(np.gradient(pc, axis=0)); nn = np.stack([-gg[:, 1], gg[:, 0]], 1); 
+        for z in range(59):
+            po = fm(np.stack([pc[z] + nn[z] * w[z] * .92, pc[z + 1] + nn[z + 1] * w[z + 1] * .92, pc[z + 1] - nn[z + 1] * w[z + 1] * .92, pc[z] - nn[z] * w[z] * .92]) * [sx, 1])
+            if np.isfinite(po).all(): BD.polygon([tuple(a) for a in po], fill=int(255 * ((.25 + .75 * ss(.0, .20, tb[z])) * (1 - .5 * ss(.8, 1, tb[z])) if HERO[id] else 1)))
         for _ in range(int(560 * bw['dens'])):
             k = rg.integers(0, 60); 
             if tb[k] < .16 and rg.uniform() > .22 + tb[k] * 4.5: continue
-            f_ = rg.normal(0, .5); f_ = np.clip(f_, -1, 1); o = pc[k] + nn[k] * w[k] * f_; an = np.radians(np.interp(tb[k], [0, .15, .5, 1], [72, 48, 18, 4]) - 26 * f_ * (tb[k] > .12)) + rg.normal(0, .12); d = gg[k] * np.cos(an) + nn[k] * np.sin(an); ln = rg.uniform(.030, .052) * (.7 if tb[k] < .06 else 1) * (1 - .55 * ss(.75, 1, tb[k])) * (1 + .35 * ss(.2, .0, tb[k])); a = np.stack([o - d * ln * .35, o + d * ln * .25 + nn[k] * -.001, o + d * ln * .65 - nn[k] * .003]) * [sx, 1]; u = fm(a)
-            if np.isfinite(u).all(): D.line([tuple(z) for z in u], fill=int(rg.uniform(130, 255)), width=2 if S <= 1024 else int(rg.choice([1, 2, 3])))
+            f_ = rg.normal(0, .5); f_ = np.clip(f_, -1, 1); o = pc[k] + nn[k] * w[k] * f_; an = np.radians(np.interp(tb[k], [0, .15, .5, 1], [52, 40, 16, 4] if HERO[id] else [72, 48, 18, 4]) - 26 * f_ * (tb[k] > .12)) + rg.normal(0, .12); d = gg[k] * np.cos(an) + nn[k] * np.sin(an); ln = rg.uniform(.030, .052) * (.7 if tb[k] < .06 else 1) * (1 - .55 * ss(.75, 1, tb[k])) * (1 + .35 * ss(.2, .0, tb[k])); a = np.stack([o - d * ln * .35, o + d * ln * .25 + nn[k] * -.001, o + d * ln * .65 - nn[k] * .003]) * [sx, 1]; u = fm(a)
+            if np.isfinite(u).all(): D.line([tuple(z) for z in u], fill=int(rg.uniform(130, 255) * (.35 + .65 * ss(.0, .16, tb[k]) if HERO[id] else 1)), width=2 if S <= 1024 else int(rg.choice([1, 2, 3])))
     scar = None
     BMf = np.asarray(BM.filter(ImageFilter.GaussianBlur(S / 300)), float) / 255; Mf = np.asarray(M.filter(ImageFilter.GaussianBlur(.6)), float) / 255
     if man: # pale scar through the brow on his right side
         SM = Image.new('L', (S, S), 0); ImageDraw.Draw(SM).line([tuple(a) for a in fm(np.array([(-.395, .290), (-.410, .235), (-.424, .180), (-.440, .120)]))], fill=255, width=int(S * .0085)); scar = np.asarray(SM.filter(ImageFilter.GaussianBlur(S / 900)), float) / 255; BMf *= 1 - scar; Mf *= 1 - scar; MORPH['scar'] = 1
-    img = mix(img, hexc(bw['c']) * .9 + base_ * .1, BMf * (.74 if not man else .72)); img = mix(img, hexc(bw['c']) * .8, Mf * .85); HG = HG + 1.3 * Mf
+    img = mix(img, hexc(bw['c']) * .9 + base_ * .1, BMf * (.86 if not man else .78)); img = mix(img, hexc(bw['c']) * .8, Mf * .85); HG = HG + 1.3 * Mf
     if scar is not None: img = mix(img, hexc('#d9a88c'), scar * .75); HG = HG + 1.6 * scar; RG = RG - .1 * scar
     if man: # single hairs at the beard's edge and moustache
-        M = Image.new('L', (S, S), 0); D = ImageDraw.Draw(M); Xf = X_[fr]; cand = np.stack([rg.uniform(-.85, .85, 26000), rg.uniform(-1.08, .0, 26000)], 1); zf = LinearNDInterpolator(Xf[:, :2], Xf[:, 2]); z = zf(cand); ok = np.isfinite(z); cand, z = cand[ok], z[ok]; x3 = np.column_stack([cand, z]); bm = beardmask(x3, .06) * ~lipmask(id, x3); s_ = rg.uniform(size=len(bm)) < bm; cand = cand[s_]; must = (cand[:, 1] > -.6) & (np.abs(cand[:, 0]) < .3); d = np.stack([np.sign(cand[:, 0]) * np.where(must, .7, .12) + rg.normal(0, .25, len(cand)), -np.ones(len(cand)) + 0 * cand[:, 0]], 1); d = unit(d); ln = rg.uniform(.02, .045, len(cand)); a, m_, e_ = fm(cand), fm(cand + d * (ln * .5)[:, None]), fm(cand + d * ln[:, None] + [0, -.002])
-        for i in np.where(np.isfinite(a + m_ + e_).all(1))[0]: D.line([tuple(a[i]), tuple(m_[i]), tuple(e_[i])], fill=int(rg.uniform(90, 235)), width=int(rg.choice([2, 2, 3])))
-        Mf = np.asarray(M.filter(ImageFilter.GaussianBlur(.7)), float) / 255; img = mix(img, hexc('#1f181a'), Mf * .8); HG = HG + 1.2 * Mf
+        M = Image.new('L', (S, S), 0); D = ImageDraw.Draw(M); Xf = X_[fr]; cand = np.stack([rg.uniform(-.85, .85, 26000), rg.uniform(-1.08, .0, 26000)], 1); zf = LinearNDInterpolator(Xf[:, :2], Xf[:, 2]); z = zf(cand); ok = np.isfinite(z); cand, z = cand[ok], z[ok]; x3 = np.column_stack([cand, z]); bm = beardmask(x3, .06) * ~lipmask(id, x3); s_ = rg.uniform(size=len(bm)) < bm; cand = cand[s_]; must = (cand[:, 1] > -.6) & (np.abs(cand[:, 0]) < .3); d = np.stack([np.sign(cand[:, 0]) * np.where(must, .7, .12) + rg.normal(0, .25, len(cand)), -np.ones(len(cand)) + 0 * cand[:, 0]], 1); d = unit(d); ln = rg.uniform(.02, .045, len(cand)) * (.42 if BEARD.get(id) == 'stubble' else 1); a, m_, e_ = fm(cand), fm(cand + d * (ln * .5)[:, None]), fm(cand + d * ln[:, None] + [0, -.002])
+        for i in np.where(np.isfinite(a + m_ + e_).all(1))[0]: D.line([tuple(a[i]), tuple(m_[i]), tuple(e_[i])], fill=int(rg.uniform(90, 235)), width=int(rg.choice([2, 2, 3])) if BEARD.get(id) != 'stubble' else 1 + (S > 1500))
+        Mf = np.asarray(M.filter(ImageFilter.GaussianBlur(.7)), float) / 255; img = mix(img, hexc('#1f181a'), Mf * (.8 if BEARD.get(id) != 'stubble' else .55)); HG = HG + 1.2 * Mf
     if id == 'rin': # a tiny strip plaster on her right cheek
         cx, cy, an = -.455, -.335, np.radians(-24); j, i = np.mgrid[0:200, 0:200]; hx, hy = .088, .030; k = np.where(cov.ravel()[I] & (X[:, 0] < -.2) & (X[:, 2] > -.3))[0]; dx, dy = X[k, 0] - cx, X[k, 1] - cy; u, v = dx * np.cos(an) + dy * np.sin(an), -dx * np.sin(an) + dy * np.cos(an); rd = .024; qx, qy = np.abs(u) - hx + rd, np.abs(v) - hy + rd; sd_ = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rd; m = ss(.002, -.002, sd_); pad = ss(.030, .026, np.abs(u)); cc = np.broadcast_to(hexc('#f0d9b8'), (len(k), 3)).copy(); cc = mix(cc, hexc('#f8ead2'), pad); hole = ss(.0036, .0022, np.hypot((np.abs(u) % .016) - .008, (np.abs(v) % .016) - .008)) * (1 - pad) * ss(hx - .008, hx - .012, np.abs(u)); cc = mix(cc, hexc('#c79a74'), hole * .8); cc = mix(cc, hexc('#d9b48c'), .5 * gs((np.abs(u) - .029) / .003, 1)); f_ = img.reshape(-1, 3); f_[I[k]] = mix(mix(f_[I[k]], deep, .5 * ss(.014, 0, sd_) * (1 - m)), cc, m); hh = HG.reshape(-1); hh[I[k]] = hh[I[k]] * (1 - m) + m * (3.2 + 1.0 * pad - 1.4 * hole); rr = RG.reshape(-1); rr[I[k]] = rr[I[k]] * (1 - m) + .55 * m
     # at the ring of the neck the picture runs into skin(), so that bare skin of the costume can go on from there
@@ -520,7 +553,7 @@ def paint(id, S=2048):
     fill = np.zeros((S, S), bool); fill |= cov
     s_ = rect('eye'); ec, er_ = eyepaint(id, s_[0].stop - s_[0].start); h_, w_ = img[s_].shape[:2]; img[s_] = ec[:h_, :w_]; RG[s_] = er_[:h_, :w_]; HG[s_] = 0; AO[s_] = 1; fill[s_] = 1
     s_ = rect('wet'); img[s_] = hexc('#d9988c') if not man else hexc('#bd7a66'); RG[s_] = .12; HG[s_] = 0; AO[s_] = 1; fill[s_] = 1
-    s_ = rect('teeth'); h_, w_ = img[s_].shape[:2]; yy, xx = np.mgrid[0:h_, 0:w_] / np.array([h_, w_]).reshape(2, 1, 1); tooth = np.abs((np.abs(xx - .5) * 13) % 1 - .5); c_ = np.broadcast_to(hexc('#f6efe4'), (h_, w_, 3)).copy(); c_ = mix(c_, hexc('#b79f8c'), ss(.40, .5, tooth) * .7); hv = np.where(yy < .5, yy * 2, 2 - yy * 2); c_ = mix(c_, hexc('#a65a56'), ss(.35, .22, hv)); img[s_] = c_ * (1 - .30 * np.abs(xx - .5) * 2)[..., None]; RG[s_] = .18; AO[s_] = 1; fill[s_] = 1; HG[s_] = 0
+    s_ = rect('teeth'); h_, w_ = img[s_].shape[:2]; yy, xx = np.mgrid[0:h_, 0:w_] / np.array([h_, w_]).reshape(2, 1, 1); tooth = np.abs((np.abs(xx - .5) * 16) % 1 - .5); c_ = np.broadcast_to(hexc('#f6efe4'), (h_, w_, 3)).copy(); c_ = mix(c_, hexc('#b79f8c'), ss(.40, .5, tooth) * .38); hv = np.where(yy < .5, yy * 2, 2 - yy * 2); c_ = mix(c_, hexc('#a65a56'), ss(.42, .34, np.where(yy < .5, hv, hv + .22) + .05 * np.cos((np.abs(xx - .5) * 16) * 2 * np.pi))); img[s_] = c_ * (1 - .30 * np.abs(xx - .5) * 2)[..., None]; RG[s_] = .18; AO[s_] = 1; fill[s_] = 1; HG[s_] = 0
     s_ = rect('tongue'); img[s_] = hexc('#b2585a'); RG[s_] = .3; HG[s_] = 0; AO[s_] = 1; fill[s_] = 1; s_ = rect('liner'); img[s_] = hexc(t['liner']); fill[s_] = 1; HG[s_] = 0
     from scipy.ndimage import distance_transform_edt; idx = distance_transform_edt(~fill, return_distances=False, return_indices=True); img, HG, RG, AO = img[tuple(idx)], HG[tuple(idx)], RG[tuple(idx)], AO[tuple(idx)]
     return img, HG, RG, AO, fill
@@ -532,6 +565,10 @@ def aov(id, rays=48):
             v = unit(d + N[i] * 1.02); a = Vector(R[i] + N[i] * .006); o[i] = np.mean([min(1, (B.ray_cast(a, Vector(x), .45 * q)[3] or .45 * q) / (.45 * q)) ** .6 for x in v])
         MORPH[k] = np.clip(o, 0, 1)
     return MORPH[k]
+JAW = {'rin': .42, 'suzu': .42, 'sayo': .42, 'ganji': .40}  # shade painted under the edge of the jaw, so that it stands over the neck in any light
+def underjaw(X): ax = np.abs(X[:, 0]); z = X[:, 2]; y = np.interp(z, [-.62, -.50, -.38, -.20, .02, .16], [-.36, -.50, -.76, -.92, -1.03, -1.08]); return ss(.0, .10, y - X[:, 1]) * ss(-1.75, -1.15, X[:, 1]) * ss(-.80, -.52, z) * ss(1.2, .8, ax)
+SOCKET = {'rin': .75, 'suzu': .75, 'sayo': .60, 'ganji': .50}  # how much of the dark in the eye sockets is taken out again: no brown smear round the eyes
+def eyeopen(id, X, ao): k = SOCKET.get(id, 0) * np.clip(gs((np.abs(X[:, 0]) - .27) / .26, 1) * gs((X[:, 1] - .05) / .24, 1) * 1.5, 0, 1); return ao + (1 - ao) * k
 STRENGTH = 3.2
 def write_textures(id, out, S=2048):
     from PIL import Image
@@ -552,9 +589,9 @@ def geometry(id, m=None):
     for nm, (P, T, U) in zip(('teethu', 'teethd', 'tongue'), mouthbits(id, V, m)):
         if nm == 'tongue': # a plain tongue of our own that lies where the data's tongue lies
             lo, hi = P.min(0), P.max(0); u, v = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(0, 1, 6)); x = u * (hi[0] - lo[0]) * .44 * np.sqrt(np.clip(1 - np.clip((v - .55) / .47, 0, 1) ** 2, .02, 1)); y = lo[1] + (hi[1] - lo[1]) * (.62 + .22 * np.sin(v * 2.4) - .30 * u * u - .10 * np.exp(-(u / .25) ** 2) - .45 * np.clip((v - .7) / .3, 0, 1) ** 2); z = lo[2] + (hi[2] - lo[2]) * v; P = np.stack([x, y, z], -1).reshape(-1, 3); T = np.array([q for i in range(5) for j in range(5) for q in ([i * 6 + j, i * 6 + j + 7, i * 6 + j + 1], [i * 6 + j, i * 6 + j + 6, i * 6 + j + 7])])[:, ::-1]; U = inrect('tongue', (u.ravel() + 1) / 2, 1 - v.ravel())
-        o[nm] = (f(P), vnormals(P, T)); st[nm] = (T, U)
+        N = vnormals(P, T); N = unit(N * .45 + np.array([0, 0, 1.])) if nm != 'tongue' else N; o[nm] = (f(P), N); st[nm] = (T, U)
     a = liploops(); inn = net()['MI'][4]; Q = R[rix(inn)]; c = Q.mean(0) - [0, 0, .30 * b['q']]; an = np.arctan2(Q[:, 1] - Q[:, 1].mean(), Q[:, 0]); od = an.argsort(); Q = Q[od]; P = np.vstack([Q, c]); T = np.array([[i, (i + 1) % len(Q), len(Q)] for i in range(len(Q))]); o['bag'] = (f(P), np.tile([0, 0, 1.], (len(P), 1))); st['bag'] = (T, inrect('mouth', np.full(len(P), .5), np.full(len(P), .97)))
-    if id == 'ganji': P, T, U, N = beard(id, R); o['beard'] = (f(P), N); st['beard'] = (T, U)
+    if BEARD.get(id) == 'full': P, T, U, N = beard(id, R); o['beard'] = (f(P), N); st['beard'] = (T, U)
     return o, st
 
 # ---------------------------------------------------------------- put together for the game
@@ -595,14 +632,14 @@ def head(id):
     P, N = g['skin']; UV = layout()[0]; D = refine(b['D'])[p['pi']]; ao = aov(id)[p['pi']]; X = ((refine(b['V']) - b['e']) / b['q'])[p['pi']]; ear = np.isin(layout()[1], (2, 3)); soft = np.clip(np.maximum(np.where(ear, .55 if id != 'ganji' else .12, 0), hairmask(X, .06) * 1.), 0, 1); soft = np.maximum(soft, ss(-.55, -.8, X[:, 2])); soft[np.abs(X[:, 1] + 1.6) > 9] = 0
     cols = [N, UV, D, ao[:, None], soft[:, None]] + [gm[m]['skin'][0] - P for m in MORPHS] + [gm[m]['skin'][1] - N for m in MORPHS]; CUT[id] = cutheight(id); T, c = slice_y(P, p['T'], CUT[id], cols); P, N, UV, D, ao, soft = c[0], c[1], c[2], c[3], c[4][:, 0], c[5][:, 0]; dP, dN = c[6:6 + len(MORPHS)], c[6 + len(MORPHS):]
     soft[np.abs(P[:, 1] - CUT[id]) < .02] = 0; _u, _i, _c = np.unique(np.round(P, 5), axis=0, return_inverse=True, return_counts=True); soft[_c[_i.ravel()] > 1] = 0; P2, UV2, T2, j = thin(P, UV, T, soft, LIMIT - other); N, D, ao = unit(N[j]), D[j], ao[j]; K = np.argsort(-D, 1)[:, :4]; W = np.take_along_axis(D, K, 1); W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
-    out.append(Part('face', P2, N, UV2, T2, K, W, mat='skin', ao=.25 + .75 * ao, tex='h', morph={m: d[j] for m, d in zip(MORPHS, dP)}, morphN={m: d[j] for m, d in zip(MORPHS, dN)}))
-    groups = [('eyes', ['eyel', 'eyer'], 'eye', 0), ('mouth', ['teethu', 'teethd', 'tongue', 'bag', 'wetl', 'wetr'], 'skin', 0), ('lashes', ['lashl', 'lashr'], 'lash', 1), ('brows', ['browl', 'browr'], 'lash', 1)] + ([('beard', ['beard'], 'hair', 1)] if id == 'ganji' else [])
+    out.append(Part('face', P2, N, UV2, T2, K, W, mat='skin', ao=.25 + .75 * eyeopen(id, ((P2 - b['info']['head'](b['e'][None])[0]) / (b['q'] * b['hs'])), ao), tex='h', morph={m: d[j] for m, d in zip(MORPHS, dP)}, morphN={m: d[j] for m, d in zip(MORPHS, dN)}))
+    groups = [('eyes', ['eyel', 'eyer'], 'eye', 0), ('mouth', ['teethu', 'teethd', 'tongue', 'bag', 'wetl', 'wetr'], 'skin', 0), ('lashes', ['lashl', 'lashr'], 'lash', 1)] + ([('brows', ['browl', 'browr'], 'lash', 1)] if BROWCARDS.get(id) else []) + ([('beard', ['beard'], 'hair', 1)] if BEARD.get(id) == 'full' else [])
     for nm, ks, mt, two in groups:
         o = 0; P, N, U, T, A = [], [], [], [], []
         for k in ks:
             p_, n_ = g[k]; P.append(p_); N.append(n_); U.append(st[k][1]); T.append(st[k][0] + o); o += len(p_); a = np.ones(len(p_))
             if k.startswith('eye'): c, r = eyeball(b['V0'], k[-1], id); c = b['info']['head'](c[None])[0]; q = (p_ - c) / (r * b['hs']); lid = EYE[id]['up']; a = 1 - .62 * ss(lid - .42, lid + .06, q[:, 1]) - .30 * ss(.6, 1.05, np.abs(q[:, 0])) * ss(1, .2, q[:, 1]); a = np.clip(a, .2, 1)
-            elif k in ('teethu', 'teethd', 'tongue'): zz = p_[:, 2]; a = np.clip(.35 + .5 * ss(zz.min(), zz.max(), zz), 0, 1)
+            elif k in ('teethu', 'teethd', 'tongue'): zz = p_[:, 2]; a = np.clip(.30 + .38 * ss(zz.min() + .5 * np.ptp(zz), zz.max(), zz), 0, 1)
             elif k == 'bag': a[:] = .08
             elif k == 'beard': a = np.tile([.45, .45, .8, .8, 1, 1], len(p_) // 6)
             A.append(a)

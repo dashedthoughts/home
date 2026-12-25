@@ -25,7 +25,7 @@ const SHOT = {
     vs: { cyaw: 36, hyaw: 24, hrol: 4, lean: 1, lx: 26, ly: -30, lz: 14, le: 20, rx: -16, ry: -40, rz: 14, re: 60, H: [4, 1], F: 'calm' },
     win: { cyaw: 26, hyaw: 22, hrol: 6, lean: -4, lx: -2, ly: -27, lz: 20, le: 58, rx: 6, ry: -24, rz: 26, re: 58, H: [0, 0], F: 'win' },
     stand: { hy: 105, pyaw: 34, cyaw: 24, hyaw: 20, lean: -2, lx: 16, ly: -48, lz: 8, le: 6, rx: -17, ry: -46, rz: 8, re: 56, ax: 13, az: -4, aw: 26, bx: -11, bz: 6, bw: 60, H: [0, 0], F: 'calm' },
-    cut: { cyaw: 46, hyaw: 24, hrol: 5, hpit: 6, lean: 6, lx: 26, ly: -26, lz: 14, rx: -15, ry: 13, rz: 12, re: 62, H: [4, 4], F: 'focus' } },
+    cut: { cyaw: 46, hyaw: 24, hrol: 5, hpit: 6, lean: 6, lx: 26, ly: -26, lz: 14, rx: 10, ry: -16, rz: 34, re: 48, H: [4, 4], F: 'focus' } },
   sayo: { // over the shoulder, a blade kept behind her
     bust: { cyaw: 66, hyaw: 24, hrol: -9, hpit: 4, lean: 5, lx: 12, ly: -46, rx: -14, ry: -46, rz: 14, H: [0, 0], F: 'smirk' },
     vs: { cyaw: 48, hyaw: 26, hrol: -7, lean: 8, lx: 26, ly: -8, lz: 16, lw: 60, rx: -26, ry: -34, rz: 12, re: 50, H: [2, 2], F: 'smirk' },
@@ -35,7 +35,7 @@ const SHOT = {
 };
 const FROM = { bust: 'portrait', vs: 'portrait', win: 'portrait', stand: 'card', cut: 'portrait' };
 // head: skull from chin to crown as a part of the height, never wider than `wide` of the width · eye: the eye line from the top · x: where the head stands
-const FRAME = { bust: { head: 0.56, wide: 0.46, eye: 0.47, x: 0.5 }, vs: { head: 0.3, wide: 0.34, eye: 0.38, x: 0.44 }, win: { head: 0.33, wide: 0.36, eye: 0.38, x: 0.5 }, cut: { head: 0.5, wide: 0.44, eye: 0.33, x: 0.5 } };
+const FRAME = { bust: { head: 0.56, wide: 0.46, eye: 0.47, x: 0.5 }, vs: { head: 0.3, wide: 0.34, eye: 0.38, x: 0.44 }, win: { head: 0.38, wide: 0.42, eye: 0.33, x: 0.5 }, cut: { head: 0.5, wide: 0.44, eye: 0.33, x: 0.5 } };
 // what stands behind: deep and light tone from their own colours, picked so that hair and shoulders read as one dark or light shape in front of it · light: from where, and the two edges
 const SET = {
   rin: { back: ['#5a2418', '#c96a34'], alt: ['#123a40', '#3f8f8c'], rim: '#ffd9a0', rim2: '#a48cff', key: [0.5, 0.8] },

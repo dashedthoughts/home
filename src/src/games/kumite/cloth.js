@@ -114,4 +114,4 @@ export function dress(S, K, rig, J, D, C) {
   fitCloth(K, D); const r = D.rects; for (const k in K.sheets) { const H = K.sheets[k]; if (H.S[0].on) sheet(S, H, J, rig, K.legs, r[k], r[k + 'In'], C.skirt, C.skirtIn); }
   const B = K.by, T = TAIL[K.id]; for (const [k, bone, w, name] of RIB) if (B[k] && B[k].on && !B[k].off) ribbon(S, B[k], rig, bone, w, r[name], C[name]); if (B.tail && B.tail.on) { T.tie = D.tied === undefined ? ((D.tied = D.lists.some((g) => g.mat === 2)) ? null : C.tie) : D.tied ? null : C.tie; /* real hair brings its own band */ T.tip = C.tailTip || 0; tail(S, B.tail, rig, T); }
 }
-const RIB = [['s1', b.C, 4.4, 'scarf'], ['s2', b.C, 4, 'scarf'], ['o1', b.B, 3, 'sash'], ['o2', b.B, 2.8, 'sash']];
+const RIB = [['s1', b.C, 5.6, 'scarf'], ['s2', b.C, 5, 'scarf'], ['o1', b.B, 3.9, 'sash'], ['o2', b.B, 3.5, 'sash']];
