@@ -45,7 +45,12 @@ const between = (a, b, v) => ease((v - a) / (b - a));
 const bump = (a, b, c, d, v) => between(a, b, v) * (1 - between(c, d, v));
 // a wave that turns n whole times a year, so the loop always closes
 const wave = (t, n, phase = 0) => Math.sin(TAU * (n * t / YEAR + phase));
-const hex = (s) => [1, 3, 5].map((k) => parseInt(s.slice(k, k + 2), 16) / 255);
+const PAINTS = new Map(); // every colour is mixed once and kept, so nobody may write into one
+function hex(s) {
+  let c = PAINTS.get(s);
+  if (!c) PAINTS.set(s, c = [1, 3, 5].map((k) => parseInt(s.slice(k, k + 2), 16) / 255));
+  return c;
+}
 const into = (out, a, b, u) => {
   out[0] = mix(a[0], b[0], u); out[1] = mix(a[1], b[1], u); out[2] = mix(a[2], b[2], u);
   return out;
@@ -67,6 +72,41 @@ function noise(x, y, seed = 0) {
 }
 const fbm = (x, y, s = 0) => 0.55 * noise(x, y, s) + 0.3 * noise(x * 2, y * 2, s + 1)
   + 0.15 * noise(x * 4, y * 4, s + 2);
+
+// What never moves (stains, grain, the shape of a leaf) is worked out once, dot by dot, and kept.
+function still(y0, y1, fn, w = W) {
+  const out = new Float64Array(W * H);
+  for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) out[y * W + x] = fn(x, y);
+  return out;
+}
+
+// What drifts (cloud, fog, a breeze) is a whole sheet of noise at a time: the corners are hashed
+// once, each column and row finds its place once, and a dot only mixes the four corners round it.
+const corner = new Float64Array(4096), colAt = new Int32Array(W), colMix = new Float64Array(W);
+function sheet(out, w, h, atX, atY, seed, k = 1, onTop = false) {
+  const left = Math.floor(atX(0)), top = Math.floor(atY(0));
+  const n = Math.floor(atX(w - 1)) - left + 2, m = Math.floor(atY(h - 1)) - top + 2;
+  for (let q = 0; q < m; q++) for (let p = 0; p < n; p++) corner[q * n + p] = hash(left + p, top + q, seed);
+  for (let x = 0; x < w; x++) {
+    const at = atX(x), xi = Math.floor(at);
+    colAt[x] = xi - left; colMix[x] = ease(at - xi);
+  }
+  for (let y = 0; y < h; y++) {
+    const at = atY(y), yi = Math.floor(at), v = ease(at - yi), row = (yi - top) * n;
+    for (let x = 0, i = y * W; x < w; x++, i++) {
+      const g = row + colAt[x], u = colMix[x];
+      const a = corner[g], b = corner[g + 1], c = corner[g + n], d = corner[g + n + 1];
+      const value = k * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v);
+      out[i] = onTop ? out[i] + value : value;
+    }
+  }
+}
+// the same three sizes as fbm, one over the other
+function fbmSheet(out, h, atX, atY, seed) {
+  for (let q = 0, size = 1; q < 3; q++, size *= 2) {
+    sheet(out, W, h, (x) => atX(x) * size, (y) => atY(y) * size, seed + q, [0.55, 0.3, 0.15][q], q > 0);
+  }
+}
 
 // ── the year, as dials that turn ─────────────────────────────────────
 // Each dial is a list of [second, value]; between them the value eases.
@@ -193,10 +233,11 @@ function surface(x, y, c, up, front, shade, k, d, a = 1) {
   if (x < 0 || x >= W || y < 0 || y >= H || a <= 0) return;
   const i = y * W + x, j = i * 3;
   const s = Math.max(0, up * L.up + front * L.front) * (1 - SHADE * shade) + front * L.bounce;
-  for (let q = 0; q < 3; q++) {
-    alb[j + q] = mix(alb[j + q], c[q], a);
-    img[j + q] = mix(img[j + q], c[q] * (L.amb[q] + L.sun[q] * s), a);
-  }
+  const { amb, sun } = L, r = c[0], g = c[1], b = c[2];
+  alb[j] = mix(alb[j], r, a); alb[j + 1] = mix(alb[j + 1], g, a); alb[j + 2] = mix(alb[j + 2], b, a);
+  img[j] = mix(img[j], r * (amb[0] + sun[0] * s), a);
+  img[j + 1] = mix(img[j + 1], g * (amb[1] + sun[1] * s), a);
+  img[j + 2] = mix(img[j + 2], b * (amb[2] + sun[2] * s), a);
   if (a > 0.5) { kind[i] = k; far[i] = d; }
 }
 
@@ -230,62 +271,75 @@ function sprite(rows, x0, y0, colours, up = 0.3, front = 0.8, k = CLOTH, d = 0.3
 }
 
 // ── the sky ──────────────────────────────────────────────────────────
+const STARS = [];
+for (let y = 0; y < 36; y++) for (let x = 0; x < W; x++) if (hash(x, y, 7) > 0.982) STARS.push([x, y, hash(x, y, 8)]);
+
 function sky(Y) {
   const { skyTop, skyMid, skyLow, sunColour } = Y.look;
-  const c = [0, 0, 0];
+  const c = [0, 0, 0], sun = Y.glare + Y.disc > 0.005;
   for (let y = 0; y < FOOT; y++) {
     const u = y / 54;
     if (u < 0.55) into(c, skyTop, skyMid, ease(u / 0.55));
     else into(c, skyMid, skyLow, ease((u - 0.55) / 0.45));
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x, j = i * 3;
+    const glowBand = Y.dusk * (1 - between(12.9, 15, Y.t)) * between(8, 54, y) * 0.75;
+    const dy = y - Y.sunY;
+    for (let x = 0, j = y * W * 3; x < W; x++, j += 3) {
       let halo = 0, disc = 0;
-      if (Y.glare + Y.disc > 0.005) {
-        const dx = x - Y.sunX, dy = y - Y.sunY, d = Math.sqrt(dx * dx + dy * dy);
-        halo = Y.glare * 0.32 * Math.exp(-d / 26) + Y.disc * 0.2 * Math.exp(-d / 7);
+      if (sun) {
+        const dx = x - Y.sunX, d = Math.sqrt(dx * dx + dy * dy);
+        halo = Y.glare * 0.32 * Math.exp(-d / 26) + (Y.disc > 0 ? Y.disc * 0.2 * Math.exp(-d / 7) : 0);
         disc = Y.disc * clamp(2.6 - d) * 0.32;
       }
-      const glowBand = Y.dusk * (1 - between(12.9, 15, Y.t)) * between(8, 54, y) * 0.75;
       img[j] = Math.min(0.85, c[0] + sunColour[0] * halo + glowBand * 0.9) + disc;
       img[j + 1] = Math.min(0.85, c[1] + sunColour[1] * halo + glowBand * 0.42) + disc * 0.97;
       img[j + 2] = Math.min(0.85, c[2] + sunColour[2] * halo + glowBand * 0.3) + disc * 0.9;
-      // Diwali is the night of no moon at all, so the stars come out
-      if (Y.dusk > 0.2 && y < 36 && hash(x, y, 7) > 0.982) {
-        const tw = 0.55 + 0.45 * wave(Y.t, 9, hash(x, y, 8));
-        glow(x, y, [0.75, 0.78, 1], 0.4 * Y.dusk * tw * (1 - y / 40));
-      }
-      alb[j] = alb[j + 1] = alb[j + 2] = 0;
-      kind[i] = SKY; far[i] = 1;
+    }
+  }
+  alb.fill(0, 0, FOOT * W * 3); kind.fill(SKY, 0, FOOT * W); far.fill(1, 0, FOOT * W);
+  // Diwali is the night of no moon at all, so the stars come out
+  if (Y.dusk > 0.2) {
+    for (const [x, y, phase] of STARS) {
+      const tw = 0.55 + 0.45 * wave(Y.t, 9, phase);
+      glow(x, y, [0.75, 0.78, 1], 0.4 * Y.dusk * tw * (1 - y / 40));
     }
   }
 }
 
 // Two layers of cloud at two speeds. Near the end of the year the old
 // sky dissolves into the new one, so March runs on into April.
+const high = new Float64Array(W * H), low = new Float64Array(W * H), next = new Float64Array(W * H);
+
+function cloudLayer(out, rows, Y, seam, speed, sy, seed) {
+  const place = (t) => (x) => ((x - Y.skyDrift + Y.drift) - speed * t) * 0.035, down = (y) => y * sy;
+  fbmSheet(out, rows, place(Y.t), down, seed);
+  if (seam <= 0) return;
+  fbmSheet(next, rows, place(Y.t - YEAR), down, seed + 9);
+  for (let i = 0; i < rows * W; i++) out[i] = mix(out[i], next[i], seam);
+}
+
 function clouds(Y) {
   const { cloudLit, cloudDark, highCloud } = Y.look;
   const roll = clamp((Y.cloud * 150 - 10) / 40);
   const seam = between(22.2, 23.9, Y.t);
   const c = [0, 0, 0];
-  const field = (x, y, speed, sc, sy, seed) => {
-    const a = fbm((x - speed * Y.t) * sc, y * sy, seed);
-    return seam > 0 ? mix(a, fbm((x - speed * (Y.t - YEAR)) * sc, y * sy, seed + 9), seam) : a;
-  };
+  // high and thin, slow: mares' tails in summer, grey sheets in the rains
+  cloudLayer(high, COPING, Y, seam, 0.45, 0.16, 11);
+  // low and heavy, faster: the monsoon arrives from the left
+  if (Y.cloud > 0) cloudLayer(low, COPING + 3, Y, seam, 1.4, 0.085, 3);
+  const thin = 1 - highCloud * 0.55, thick = 1.1 - highCloud * 0.4;
   for (let y = 0; y < COPING; y++) {
-    for (let x = 0; x < W; x++) {
-      const sx = x - Y.skyDrift + Y.drift;
-      // high and thin, slow: mares' tails in summer, grey sheets in the rains
-      const hi = field(sx, y, 0.45, 0.035, 0.16, 11);
-      const ah = between(1 - highCloud * 0.55, 1.1 - highCloud * 0.4, hi + 0.15 - y / 140) * 0.5;
-      // low and heavy, faster: the monsoon arrives from the left
-      const reach = clamp((roll * 140 - x) / 34);
-      const lo = field(sx, y, 1.4, 0.035, 0.085, 3) + 0.22 * (1 - y / 50);
-      const cover = Y.cloud * reach;
-      const al = between(1.02 - cover * 0.6, 1.25 - cover * 0.6, lo) * Math.min(1, cover * 1.6);
+    for (let x = 0, i = y * W; x < W; x++, i++) {
+      const ah = between(thin, thick, high[i] + 0.15 - y / 140) * 0.5;
+      let al = 0;
+      if (Y.cloud > 0) {
+        const cover = Y.cloud * clamp((roll * 140 - x) / 34), lo = low[i] + 0.22 * (1 - y / 50);
+        al = between(1.02 - cover * 0.6, 1.25 - cover * 0.6, lo) * Math.min(1, cover * 1.6);
+        if (al > 0) {
+          const lit = clamp(0.3 + (lo - low[i + 3 * W]) * 9 + (0.7 - lo) * 1.5 + (y - 25) / 60);
+          into(c, cloudDark, cloudLit, lit);
+        }
+      }
       if (ah + al < 0.01) continue;
-      const below = field(sx, y + 3, 1.4, 0.035, 0.085, 3);
-      const lit = clamp(0.3 + (lo - below) * 9 + (0.7 - lo) * 1.5 + (y - 25) / 60);
-      into(c, cloudDark, cloudLit, lit);
       over(x, y, cloudLit, ah);
       over(x, y, c, al);
     }
@@ -635,13 +689,15 @@ function mobileTower(Y) {
   glow(TOWER, top - 1, [1, 0.15, 0.1], (0.15 + 1.1 * Y.dusk) * blink);
 }
 
+const GRIME = still(40, COPING, (x, y) => 0.86 + 0.14 * noise(x * 0.6, y * 0.3, 21));
+
 function neighbours(Y) {
   const c = [0, 0, 0];
   for (const n of NEIGHBOURS) {
     for (let x = n.from; x < n.to; x++) {
       const gap = x === n.from;
       for (let y = n.roof; y < COPING; y++) {
-        const grime = (0.86 + 0.14 * noise(x * 0.6, y * 0.3, 21) - (y === n.roof + 1 ? 0.1 : 0)) * (1 - 0.35 * Y.wet);
+        const grime = (GRIME[y * W + x] - (y === n.roof + 1 ? 0.1 : 0)) * (1 - 0.35 * Y.wet);
         into(c, n.paint, n.paint, 0);
         c[0] *= grime; c[1] *= grime; c[2] *= grime * 0.98;
         // the roof's own parapet catches the light; walls below it do not
@@ -718,10 +774,11 @@ function heatShimmer(Y) {
   for (let y = 0; y < COPING; y++) {
     const heat = Y.heat * Y.summer * between(30, 46, y) * (1 - between(53, 57, y));
     for (let x = 0; x < W; x++) {
-      const s = Y.drift + heat * 0.55 * Math.sin(y * 1.7 + x * 0.21 + TAU * 41 * Y.t / YEAR);
-      let sx = clamp(x - s, 0, W - 1.001);
-      const x0 = Math.floor(sx), f = sx - x0, j0 = (y * W + x0) * 3;
-      for (let c = 0; c < 3; c++) scratch[x * 3 + c] = mix(img[j0 + c], img[j0 + 3 + c], f);
+      const s = heat > 0 ? Y.drift + heat * 0.55 * Math.sin(y * 1.7 + x * 0.21 + TAU * 41 * Y.t / YEAR) : Y.drift;
+      const sx = clamp(x - s, 0, W - 1.001), x0 = Math.floor(sx), f = sx - x0, o = x * 3, j = (y * W + x0) * 3;
+      scratch[o] = mix(img[j], img[j + 3], f);
+      scratch[o + 1] = mix(img[j + 1], img[j + 4], f);
+      scratch[o + 2] = mix(img[j + 2], img[j + 5], f);
     }
     img.set(scratch, y * W * 3);
   }
@@ -749,6 +806,14 @@ const LEAVES = {
   copper: hex('#a4462c'),
 };
 
+// how the crown is broken up: its ragged edge, a few stray leaves, and each leaf's own shade and moment
+const CROWN = 40, SPREAD = 42; // it fills this many rows and columns
+const RAGGED = still(0, CROWN, (x, y) => 0.24 * (fbm(x * 0.3, y * 0.3, 43) - 0.5), SPREAD);
+const STRAY = still(0, CROWN, (x, y) => hash(x, y, 44), SPREAD);
+const LEAF_SHADE = still(0, CROWN, (x, y) => hash(x, y, 3), SPREAD);
+const LEAF_TURN = still(0, CROWN, (x, y) => hash(x, y, 4), SPREAD);
+const rustle = new Float64Array(W * H), acrossTo = new Float64Array(CLUMPS.length);
+
 function mangoTree(Y) {
   const t = Y.t, c = [0, 0, 0], d = [0, 0, 0];
   leafMap.fill(0);
@@ -775,24 +840,26 @@ function mangoTree(Y) {
   });
   const swayX = CLUMPS.map(([cx, cy], k) => cx + sway(k) * (1 - cy / 50) + Y.drift * 0.6);
   const breeze = sway(1) * 0.3;
-  for (let y = 0; y < 40; y++) {
-    for (let x = 0; x < 42; x++) {
-      let best = -1, bx = 0, by = 0, br = 1;
+  sheet(rustle, SPREAD, CROWN, (x) => x * 0.55 + breeze, (y) => y * 0.55, 41);
+  const thin = 0.02 + (1 - Y.leaf) * 1.1;
+  for (let y = 0; y < CROWN; y++) {
+    for (let k = 0; k < CLUMPS.length; k++) acrossTo[k] = ((y + 0.5 - CLUMPS[k][1]) * 1.1) ** 2;
+    for (let x = 0, i = y * W; x < SPREAD; x++, i++) {
+      let best = -1, in_ = 0;
       for (let k = 0; k < CLUMPS.length; k++) {
-        const [, cy, r] = CLUMPS[k];
-        const ox = swayX[k];
-        const dx = x + 0.5 - ox, dy = (y + 0.5 - cy) * 1.1, q = 1 - Math.sqrt(dx * dx + dy * dy) / r;
-        if (q > best) { best = q; bx = (x + 0.5 - ox) / r; by = (y + 0.5 - cy) / r; br = r; }
+        const dx = x + 0.5 - swayX[k], q = 1 - Math.sqrt(dx * dx + acrossTo[k]) / CLUMPS[k][2];
+        if (q > best) { best = q; in_ = k; }
       }
-      const tex = noise(x * 0.55 + breeze, y * 0.55, 41);
-      const cover = best + 0.35 * (tex - 0.5) + 0.24 * (fbm(x * 0.3, y * 0.3, 43) - 0.5);
-      const thin = 0.02 + (1 - Y.leaf) * 1.1;
+      if (best < thin - 0.4) continue; // open sky: no leaf can reach this far
+      const tex = rustle[i];
+      const cover = best + 0.35 * (tex - 0.5) + RAGGED[i];
       // a few stray leaves just outside the crown break its round outline
-      const stray = cover > thin - 0.09 && hash(x, y, 44) > 0.8;
+      const stray = cover > thin - 0.09 && STRAY[i] > 0.8;
       if (cover < thin && !stray) continue;
+      const bx = (x + 0.5 - swayX[in_]) / CLUMPS[in_][2], by = (y + 0.5 - CLUMPS[in_][1]) / CLUMPS[in_][2];
       // light across the clump; the inside of the crown stays dark
       let b = 0.45 + 0.5 * (bx * lx + by * ly) + 0.35 * (tex - 0.5) - 0.25 * clamp(0.25 - best) * 4;
-      b += 0.12 * wave(t, 23, hash(x, y, 4)) + 0.18 * (hash(x, y, 3) - 0.5);
+      b += 0.12 * wave(t, 23, LEAF_TURN[i]) + 0.18 * (LEAF_SHADE[i] - 0.5);
       b = clamp(b, 0, 1) * 3;
       const s = Math.min(2, Math.floor(b));
       into(d, green[s], green[s + 1], b - s);
@@ -885,14 +952,16 @@ function fallingLeaves(Y) {
 // ── our terrace ──────────────────────────────────────────────────────
 // The parapet: lime-washed brick, rain-streaked, worn smooth where we
 // sat with our legs dangling over the lane.
+const STREAK = still(COPING, FOOT, (x, y) => noise(x * 0.9, 0.5, 71) * between(COPING + 1, FOOT, y + noise(x * 0.4, y * 0.2, 72) * 6));
+const LIME = still(COPING, FOOT, (x, y) => 0.94 + 0.1 * noise(x * 0.5, y * 0.5, 73));
+
 function parapet(Y) {
   const lime = into([0, 0, 0], hex('#ebe4d6'), hex('#7a8884'), Y.wet * 0.6);
   const c = [0, 0, 0];
   for (let y = COPING; y < FOOT; y++) {
+    const damp = between(FOOT - 5, FOOT, y) * (0.3 + 0.5 * Y.wet);
     for (let x = 0; x < W; x++) {
-      const streak = noise(x * 0.9, 0.5, 71) * between(COPING + 1, FOOT, y + noise(x * 0.4, y * 0.2, 72) * 6);
-      const damp = between(FOOT - 5, FOOT, y) * (0.3 + 0.5 * Y.wet);
-      const g = 0.94 + 0.1 * noise(x * 0.5, y * 0.5, 73) - 0.16 * streak - 0.16 * damp;
+      const g = LIME[y * W + x] - 0.16 * STREAK[y * W + x] - 0.16 * damp;
       into(c, lime, [0.32, 0.4, 0.3], damp * 0.5 * (Y.monsoon + 0.3));
       c[0] *= g; c[1] *= g; c[2] *= g;
       let up = 0, front = 1;
@@ -1042,8 +1111,10 @@ function cast(plane, x, y, foot) {
   if (h < 0) return 0;
   const px = x + 0.5 - L.sv[0] * h - 0.5, py = foot - h - 0.5;
   const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0;
-  const at = (a, b) => (a < 0 || a >= W || b < 0 || b >= H ? 0 : plane[b * W + a]);
-  return mix(mix(at(x0, y0), at(x0 + 1, y0), fx), mix(at(x0, y0 + 1), at(x0 + 1, y0 + 1), fx), fy);
+  if (x0 < -1 || x0 >= W || y0 < -1 || y0 >= H) return 0;
+  const i = y0 * W + x0, left = x0 >= 0, right = x0 + 1 < W, up = y0 >= 0, down = y0 + 1 < H;
+  return mix(mix(up && left ? plane[i] : 0, up && right ? plane[i + 1] : 0, fx),
+    mix(down && left ? plane[i + W] : 0, down && right ? plane[i + W + 1] : 0, fx), fy);
 }
 
 function shadowAt(x, y) {
@@ -1062,16 +1133,21 @@ const PUDDLES = [
   { x: 56, y: 100, rx: 8, ry: 2.4 },
 ];
 
-function puddleAt(x, y, Y) {
-  if (Y.puddle <= 0) return 0;
-  let best = 0;
-  for (const p of PUDDLES) {
-    const e = 1 - ((x + 0.5 - p.x) / p.rx) ** 2 - ((y + 0.5 - p.y) / p.ry) ** 2;
-    const f = e + 0.4 * (noise(x * 0.3, y * 0.6, 81) - 0.5);
-    best = Math.max(best, clamp((f - (1 - Y.puddle * 1.05)) * 4));
-  }
-  return best;
-}
+// how deep the roof dips at each dot: the puddles fill from the deepest places out
+const DIP = still(FOOT, H, (x, y) => Math.max(...PUDDLES.map((p) => 1 - ((x + 0.5 - p.x) / p.rx) ** 2
+  - ((y + 0.5 - p.y) / p.ry) ** 2 + 0.4 * (noise(x * 0.3, y * 0.6, 81) - 0.5))));
+const puddleAt = (x, y, Y) => (Y.puddle > 0 ? clamp((DIP[y * W + x] - (1 - Y.puddle * 1.05)) * 4) : 0);
+
+// the floor's own marks: which square a dot is in, the seams between them, the wear and the stains
+const depth = (y) => 21 / (y + 0.5 - EYE);
+const across = (x, y) => Math.floor((x - 48) * depth(y) / 9);
+const SLAB = still(FOOT, H, (x, y) => hash(Math.floor(depth(y) * 6), across(x, y), 95));
+const SEAM = still(FOOT, H, (x, y) => (Math.floor(depth(y) * 6) !== Math.floor(depth(y + 1) * 6)
+  || across(x, y) !== across(x + 1, y) ? 0.7 : 1));
+const WORN = still(FOOT, H, (x, y) => (0.8 + 0.12 * SLAB[y * W + x] + 0.14 * noise(x * 0.25 / depth(y), y * 0.6, 91)
+  + 0.07 * (hash(x, y, 92) - 0.5)) * SEAM[y * W + x] * (1 - 0.25 * between(FOOT + 3, FOOT, y))); // dark along the wall's foot
+const STAIN = still(FOOT, H, (x, y) => 0.6 + 0.4 * noise(x * 0.2, y * 0.4, 93));
+const SHINE = still(FOOT, H, (x, y) => noise(x * 0.5, y * 0.8, 94));
 
 function floor(Y) {
   const base = [0, 0, 0], c = [0, 0, 0];
@@ -1079,21 +1155,14 @@ function floor(Y) {
   into(base, base, hex('#a9a69c'), Y.winter);
   into(base, base, hex('#6d6a86'), Y.diwali * 0.3);
   for (let y = FOOT; y < H; y++) {
-    const z = 21 / (y + 0.5 - EYE);
-    const seamRow = Math.floor(z * 6) !== Math.floor((21 / (y + 1.5 - EYE)) * 6);
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      const wx = (x - 48) * z / 9, seamCol = Math.floor(wx) !== Math.floor((x + 1 - 48) * z / 9);
-      const slab = hash(Math.floor(z * 6), Math.floor(wx), 95);
-      let g = 0.8 + 0.12 * slab + 0.14 * noise(x * 0.25 / z, y * 0.6, 91) + 0.07 * (hash(x, y, 92) - 0.5);
-      if (seamRow || seamCol) g *= 0.7;
-      g *= 1 - 0.25 * between(FOOT + 3, FOOT, y);             // dark along the wall's foot
-      const tileWet = clamp((Y.wet * 1.8 - slab * 0.8) * 3);          // one tile, then the next
-      g *= 1 - 0.45 * tileWet * (0.6 + 0.4 * noise(x * 0.2, y * 0.4, 93));
+      const tileWet = clamp((Y.wet * 1.8 - SLAB[i] * 0.8) * 3);        // one tile, then the next
+      const g = WORN[i] * (1 - 0.45 * tileWet * STAIN[i]);
       c[0] = base[0] * g; c[1] = base[1] * g; c[2] = base[2] * g;
       surface(x, y, c, 1, 0, shadowAt(x, y), GROUND, 0.1 + 0.35 * (H - y) / (H - FOOT));
       // the wet floor gives back a little of the sky
-      if (Y.wet > 0) glow(x, y, Y.look.skyLow, 0.12 * Y.wet * noise(x * 0.5, y * 0.8, 94));
+      if (Y.wet > 0) glow(x, y, Y.look.skyLow, 0.12 * Y.wet * SHINE[i]);
     }
   }
   // the first fat drops, before the rain proper: a splash here, a splash there
@@ -1261,22 +1330,24 @@ function puddles(Y) {
   if (Y.puddle <= 0) return;
   const t = Y.t, slot = 0.16;
   const s0 = Math.floor(t / slot);
+  const drops = []; // the ones that landed in the last half second: where, and how long ago
+  for (let s = s0 - 3; s <= s0; s++) {
+    for (let k = 0; k < 7; k++) {
+      const age = t - (s * slot + hash(s, k, 1) * slot);
+      if (age < 0 || age > 0.6 || hash(s, k, 2) > Y.rain * 1.1 + 0.05) continue;
+      const P = PUDDLES[Math.floor(hash(s, k, 3) * PUDDLES.length)];
+      drops.push({ x: P.x + (hash(s, k, 4) - 0.5) * P.rx * 1.4, y: P.y + (hash(s, k, 5) - 0.5) * P.ry * 1.2, age });
+    }
+  }
   for (let y = FOOT + 2; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const p = puddleAt(x, y, Y);
       if (p <= 0) continue;
-      // rings from drops landing in the last half second
       let ring = 0, bend = 0;
-      for (let s = s0 - 3; s <= s0; s++) {
-        for (let k = 0; k < 7; k++) {
-          const age = t - (s * slot + hash(s, k, 1) * slot);
-          if (age < 0 || age > 0.6 || hash(s, k, 2) > Y.rain * 1.1 + 0.05) continue;
-          const P = PUDDLES[Math.floor(hash(s, k, 3) * PUDDLES.length)];
-          const ex = P.x + (hash(s, k, 4) - 0.5) * P.rx * 1.4, ey = P.y + (hash(s, k, 5) - 0.5) * P.ry * 1.2;
-          const d = Math.hypot(x + 0.5 - ex, (y + 0.5 - ey) * 2.6), r = age * 7;
-          const on = clamp(1 - Math.abs(d - r) * 1.4) * (1 - age / 0.6);
-          ring += on; bend += on * 0.8;
-        }
+      for (const drop of drops) {
+        const d = Math.hypot(x + 0.5 - drop.x, (y + 0.5 - drop.y) * 2.6);
+        const on = clamp(1 - Math.abs(d - drop.age * 7) * 1.4) * (1 - drop.age / 0.6);
+        ring += on; bend += on * 0.8;
       }
       // a slow sheen sliding across the water
       const sheen = between(0.6, 0.85, noise(x * 0.25 + t * 0.6, y * 0.9, 85));
@@ -1527,8 +1598,11 @@ function drips(Y) {
 
 // Haze in summer, grey air in the rains, and the winter fog, which comes
 // in bands, hides the lane, and lifts by mid-morning.
+const bands = new Float64Array(W * H);
+
 function fog(Y) {
   const haze = Y.look.haze, t = Y.t;
+  if (Y.fog > 0) sheet(bands, W, H, (x) => (x - t * 2.2) * 0.06, (y) => y * 0.11, 161);
   const pearl = into([0, 0, 0], hex('#e6e2da'), Y.look.sunColour, 0.12);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -1536,7 +1610,7 @@ function fog(Y) {
       let a = 0.28 * d * d * d * (1 - Y.dusk * 0.5) * (1 - 0.6 * Y.summer * (d > 0.99 ? 1 : 0)) + 0.12 * Y.rain * d;
       if (Y.fog > 0) {
         const band = 0.75 + 0.25 * Math.sin(y * 0.16 - x * 0.025 + t * 0.7)
-          + 0.35 * (noise((x - t * 2.2) * 0.06, y * 0.11, 161) - 0.5);
+          + 0.35 * (bands[i] - 0.5);
         const thick = Y.fog * (0.07 + 0.95 * d * d) * band; // the terrace stays clear; the lane and the skyline go
         const f = 1 - Math.exp(-thick * 2.4);
         img[j] = mix(img[j], pearl[0], f); img[j + 1] = mix(img[j + 1], pearl[1], f);

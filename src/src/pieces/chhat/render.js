@@ -101,7 +101,7 @@ const TARGET_DAY = 0.48, TARGET_NIGHT = 0.44, EXPOSE_MAX = 6, SAT = 1.32;
 const LEVELS_TOP = 0.95, LEVELS_MAX = 2.2; // how far a flat frame may be stretched
 const AMBIENT_GLOW = 0.16;              // every lit dot spills a little light into the gutters
 const GAIN = 1, NIGHT_LIFT = 0.22;
-const lift = (v, dark) => v * (GAIN + NIGHT_LIFT * dark * (1 - Math.min(1, Math.max(0, (v - 0.35) / 0.55))));
+const lift = (v, night) => { const u = (v - 0.35) / 0.55; return v * (GAIN + night * (1 - (u < 0 ? 0 : u > 1 ? 1 : u))); };
 const BLOOM = 0.5;   // how much the glow adds
 const knee = (v) => 255 * (1 - Math.exp(-v / 255)); // soft ceiling for the glow, like tone()
 
@@ -113,8 +113,7 @@ export function createRenderer(canvas, opts = {}) {
   const W2 = W * 2, H2 = H * 2;
   const glow = makeCanvas(W2, H2), gctx = glow.getContext('2d');
   const baseImg = bctx.createImageData(W, H), glowImg = gctx.createImageData(W2, H2);
-  const light = new Float32Array(W * H * 3), wide = new Float32Array(W2 * H * 3);
-  const up = new Float32Array(W2 * H2 * 3), upTmp = new Float32Array(W2 * H2 * 3);
+  const light = new Float32Array(W * H * 3), wide = new Float32Array(W2 * H * 3), lit = new Float64Array(W * H * 3);
   const glowA = new Float32Array(W * H * 3), glowB = new Float32Array(W * H * 3), tmp = new Float32Array(W * H * 3);
   const lum = new Float32Array(W * H), lumTmp = new Float32Array(W * H);
   const hist = new Uint32Array(256);
@@ -150,22 +149,23 @@ export function createRenderer(canvas, opts = {}) {
     const expose = Math.min(EXPOSE_MAX, Math.max(1, target / Math.max(0.02, m * (1 + NIGHT_LIFT * dark))));
     // levels: a flat frame (fog, haze) is stretched so its darkest and lightest dots sit apart again
     hist.fill(0);
+    const night = NIGHT_LIFT * dark;
     for (let j = 0; j < W * H * 3; j += 3) {
-      const l = (0.3 * lift(rgb[j], dark) + 0.55 * lift(rgb[j + 1], dark) + 0.15 * lift(rgb[j + 2], dark)) * expose;
-      hist[Math.min(255, Math.max(0, Math.floor(l * 170)))]++;
+      const r = lit[j] = lift(rgb[j], night) * expose, g = lit[j + 1] = lift(rgb[j + 1], night) * expose, b = lit[j + 2] = lift(rgb[j + 2], night) * expose;
+      const l = (0.3 * r + 0.55 * g + 0.15 * b) * 170;
+      hist[l < 0 ? 0 : l > 255 ? 255 : l | 0]++;
     }
     const pct = (q) => { let acc = 0; for (let k = 0; k < 256; k++) { acc += hist[k]; if (acc >= q * W * H) return k / 170; } return 1.5; };
     const lo = pct(0.02) * 0.65, hi = Math.max(lo + 0.05, pct(0.97));
     const stretch = Math.min(LEVELS_MAX, Math.max(1, (LEVELS_TOP - lo) / (hi - lo)));
-    for (let i = 0, j = 0; i < W * H; i++, j += 3) {
+    for (let i = 0, j = 0, p = 0; i < W * H; i++, j += 3, p += 4) {
       const jit = 1 + life * (2 * (now[i] * (1 - f) + next[i] * f) - 1);
       const dither = (cellHash(i, 1000 + frame) - 0.5) * 4;
-      let r = lift(rgb[j], dark) * expose, g = lift(rgb[j + 1], dark) * expose, b = lift(rgb[j + 2], dark) * expose;
-      r = lo + (r - lo) * stretch; g = lo + (g - lo) * stretch; b = lo + (b - lo) * stretch;
+      let r = lo + (lit[j] - lo) * stretch, g = lo + (lit[j + 1] - lo) * stretch, b = lo + (lit[j + 2] - lo) * stretch;
       const l = 0.3 * r + 0.55 * g + 0.15 * b;
-      r = Math.max(0, l + (r - l) * SAT); g = Math.max(0, l + (g - l) * SAT); b = Math.max(0, l + (b - l) * SAT);
-      px[i * 4] = tone(r * jit) + dither; px[i * 4 + 1] = tone(g * jit) + dither;
-      px[i * 4 + 2] = tone(b * jit) + dither; px[i * 4 + 3] = 255;
+      r = l + (r - l) * SAT; g = l + (g - l) * SAT; b = l + (b - l) * SAT; // tone() takes what fell below nought as nought
+      px[p] = tone(r * jit) + dither; px[p + 1] = tone(g * jit) + dither;
+      px[p + 2] = tone(b * jit) + dither; px[p + 3] = 255;
       lum[i] = Math.max(rgb[j], rgb[j + 1], rgb[j + 2]);
     }
     // only dots brighter than their surroundings bloom: lamps, flames, sparks, not a bright sky
@@ -181,38 +181,30 @@ export function createRenderer(canvas, opts = {}) {
     // the glow goes up in two smooth steps (here to 2×, softened, then to the canvas), so sparks
     // get round halos rather than diamonds
     for (let j = 0; j < W * H * 3; j++) light[j] = glowA[j] * 190 + glowB[j] * 260;
-    // twice as wide, then twice as high: a new point lies a quarter or three quarters of the way between two dots
-    for (let y = 0; y < H; y++) for (let x = 0; x < W2; x++) {
-      const x0 = x ? (x - 1) >> 1 : 0, f1 = x ? (x & 1 ? 0.25 : 0.75) : 0;
-      const o = (y * W2 + x) * 3, a = (y * W + x0) * 3, b = (y * W + (x0 + 1 < W ? x0 + 1 : x0)) * 3;
-      wide[o] = light[a] * (1 - f1) + light[b] * f1;
-      wide[o + 1] = light[a + 1] * (1 - f1) + light[b + 1] * f1;
-      wide[o + 2] = light[a + 2] * (1 - f1) + light[b + 2] * f1;
-    }
-    const line = W2 * 3;
-    for (let y = 0; y < H2; y++) {
-      const y0 = y ? (y - 1) >> 1 : 0, f1 = y ? (y & 1 ? 0.25 : 0.75) : 0, f0 = 1 - f1;
-      const o = y * line, a = y0 * line, b = (y0 + 1 < H ? y0 + 1 : y0) * line;
-      for (let x = 0; x < line; x++) up[o + x] = wide[a + x] * f0 + wide[b + x] * f1;
-    }
-    // softened: a quarter, a half, a quarter, along and down
-    for (let y = 0; y < H2; y++) {
-      const o = y * line, e = o + line - 3;
+    // Twice as wide, then twice as high. A new point lies a quarter or three quarters of the way between two dots,
+    // and is softened with its neighbours (a quarter, a half, a quarter): together that is 5, 10 and 1 sixteenths of the
+    // dot before, the dot itself and the dot after for the first point of a dot, and 1, 10 and 5 for its second.
+    for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 6) {
+      const j = (y * W + x) * 3, a = x ? j - 3 : j, b = x < W - 1 ? j + 3 : j;
       for (let c = 0; c < 3; c++) {
-        upTmp[o + c] = (3 * up[o + c] + up[o + 3 + c]) / 4;
-        upTmp[e + c] = (3 * up[e + c] + up[e - 3 + c]) / 4;
+        const l = light[a + c], m = light[j + c] * 0.625, r = light[b + c];
+        wide[o + c] = l * 0.3125 + m + r * 0.0625;
+        wide[o + 3 + c] = l * 0.0625 + m + r * 0.3125;
       }
-      for (let x = o + 3; x < e; x++) upTmp[x] = (up[x - 3] + 2 * up[x] + up[x + 3]) / 4;
     }
-    const ga = glowImg.data;
-    for (let y = 0, p = 0; y < H2; y++) {
-      const u = y ? -line : 0, d = y < H2 - 1 ? line : 0;
-      for (let x = y * line, e = x + line; x < e; x += 3, p += 4) {
-        // a quarter of the sum, looked up four steps to a level: the sum itself is the place in the table
-        ga[p] = soft(upTmp[x + u] + 2 * upTmp[x] + upTmp[x + d]);
-        ga[p + 1] = soft(upTmp[x + 1 + u] + 2 * upTmp[x + 1] + upTmp[x + 1 + d]);
-        ga[p + 2] = soft(upTmp[x + 2 + u] + 2 * upTmp[x + 2] + upTmp[x + 2 + d]);
-        ga[p + 3] = 255;
+    // the table is looked up four steps to a level
+    const ga = glowImg.data, line = W2 * 3;
+    for (let y = 0; y < H; y++) {
+      const m0 = y * line, up = y ? -line : 0, down = y < H - 1 ? line : 0;
+      for (let x = 0, p = y * 2 * W2 * 4, q = p + W2 * 4; x < line; x += 3, p += 4, q += 4) {
+        const j = m0 + x;
+        let l = wide[j + up], m = wide[j] * 2.5, r = wide[j + down];
+        ga[p] = soft(l * 1.25 + m + r * 0.25); ga[q] = soft(l * 0.25 + m + r * 1.25);
+        l = wide[j + 1 + up]; m = wide[j + 1] * 2.5; r = wide[j + 1 + down];
+        ga[p + 1] = soft(l * 1.25 + m + r * 0.25); ga[q + 1] = soft(l * 0.25 + m + r * 1.25);
+        l = wide[j + 2 + up]; m = wide[j + 2] * 2.5; r = wide[j + 2 + down];
+        ga[p + 2] = soft(l * 1.25 + m + r * 0.25); ga[q + 2] = soft(l * 0.25 + m + r * 1.25);
+        ga[p + 3] = ga[q + 3] = 255;
       }
     }
     bctx.putImageData(baseImg, 0, 0);
