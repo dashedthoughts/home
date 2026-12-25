@@ -7,7 +7,7 @@ import { frame, strip } from './trackside.js';
 import { makeWheel } from '../tokyo/kit/wheel.js';
 
 const CONC = [0.13, 0.133, 0.145], DARK = [0.028, 0.029, 0.036], STEEL = [0.17, 0.175, 0.19], PAINT = [0.5, 0.5, 0.48], LIT = rgb('#ffe7c4', 0.75), COOL = rgb('#dfeaff', 0.8);
-export function* buildMarks(ctx) { for (const f of [grid, pits, bridge, invitations, wheel, sky, shore]) { f(ctx); yield; } }
+export function* buildMarks(ctx) { for (const f of [grid, pits, bridge, invitations, wheel, sky, shore]) { const work = f(ctx); if (work) yield* work; yield; } } // the long ones are steps themselves
 
 /** paint on the road, and the gantry the race starts from */
 function grid({ S, signs }) {
@@ -24,11 +24,11 @@ function grid({ S, signs }) {
 }
 
 /** pit wall, pit lane, a building of open garages with glass above, race control at its end */
-function pits({ S, G, signs, atlas, taken, land, stat }) {
+function* pits({ S, G, signs, atlas, taken, land, stat }) {
   const { from, to } = SCENE.pit, W = 13, n = Math.round((to - from) / 11); const F = []; for (let i = 0; i <= n; i++) F.push(frame(from + ((to - from) * i) / n));
   const wall = (f) => f.edge(1), team = ['#ff4d6d', '#ffd21a', '#3fe0d0', '#f4f2ff', '#ff8a3c', '#8fdc8a', '#5fbcff', '#c7a6ff'];
   for (let i = 0; i < n; i++) {
-    const a = F[i], c = F[i + 1], b = S.at(a.x, a.z), xa = wall(a), xc = wall(c), face = (d0, y0, d1, y1, k, g = 0, sh = true) => quad(b, c.at(xc + d0, y0), a.at(xa + d0, y0), a.at(xa + d1, y1), c.at(xc + d1, y1), k, g, sh);
+    if (i % 2) yield; const a = F[i], c = F[i + 1], b = S.at(a.x, a.z), xa = wall(a), xc = wall(c), face = (d0, y0, d1, y1, k, g = 0, sh = true) => quad(b, c.at(xc + d0, y0), a.at(xa + d0, y0), a.at(xa + d1, y1), c.at(xc + d1, y1), k, g, sh);
     face(0, -0.1, 0, 1.05, CONC); face(0, 1.05, 0.5, 1.05, CONC); face(-0.01, 0.8, -0.01, 0.9, rgb('#ff2f4e', 0.8), 0.45); face(0.5, 0, 0.5, 1.05, CONC);
     strip(signs.G.at(a.x, a.z), signs.uv[`ad${i % 12}`], [[c, a, 0.2], [c, a, 0.8]].map(([p, q, u]) => { const e = p.at(xc - 0.06, 0), k = q.at(xa - 0.06, 0); return e.map((v, n) => v + (k[n] - v) * u); }), 0.17, 0.6, 0.6);
     face(0.5, 0.02, W, 0.02, [0.036, 0.037, 0.043], 0, false); for (const d of [4.2, 8.4]) face(d, 0.035, d + 0.12, 0.035, PAINT, 0, false); // the lane
@@ -93,9 +93,9 @@ function sky({ add, ticks, stands }) {
 }
 
 /** a small town on the flat, chimneys along the water, ridges to the west */
-function shore({ L, tower, r, lights, land, taken, lite }) {
-  void taken; for (let k = 0, n = 0; k < 1500 && n < (lite ? 60 : 150); k++) { const x = 560 + r() * 760, z = -700 + r() * 1900; if (inWater(x, z) || inWater(x + 60, z) || land.out(x, z) < 210 || land.wild(x, z) > -1) continue; tower(x, z, 14 + r() * 22, 12 + r() * 14, 6 + r() * r() * 34, r() * 3, [1, 2, 3][(r() * 3) | 0], 0.7, { plain: true }); n++; }
-  for (let i = 0; i < 9; i++) { const x = 1330 - i * 22 + r() * 30, z = 40 + i * 62, h = 46 + r() * 56, b = L.at(x, z); cyl(b, x, -2, z, 2.6, 1.7, h, 10, [0.16, 0.16, 0.175]); for (let y = 12; y < h; y += 12) cyl(b, x, y, z, 2.6, 2.6, 0.5, 10, rgb('#ffd8a0', 0.8), 0.3); lights.push([x, h, z, i % 2 ? 1 : 3], [x + 14, 9, z + 9, 2], [x - 16, 6, z - 12, 4]); }
-  for (const [d, hi, c, sd] of [[2500, 210, [0.02, 0.024, 0.04], 1], [3100, 330, [0.028, 0.034, 0.058], 5]]) { let p = null; for (let a = 175; a <= 372; a += 2.2) { const t = (a * Math.PI) / 180, e = Math.sin(((a - 175) / 197) * Math.PI), y = hi * (0.25 + 0.75 * e) * (0.62 + 0.2 * Math.sin(a * 0.13 + sd) + 0.12 * Math.sin(a * 0.41 + sd * 2) + 0.06 * Math.sin(a * 1.1)), q = [-400 + Math.sin(t) * d, y * Math.min(1, e * 3), 100 - Math.cos(t) * d]; if (p) quad(L.at(0, 0), [p[0], -30, p[2]], [q[0], -30, q[2]], q, p, c, 0, false); p = q; } }
+function* shore({ L, tower, r, lights, land, taken, lite }) {
+  void taken; for (let k = 0, n = 0; k < 1500 && n < (lite ? 60 : 150); k++) { if (k % 40 === 39) yield; const x = 560 + r() * 760, z = -700 + r() * 1900; if (inWater(x, z) || inWater(x + 60, z) || land.out(x, z) < 210 || land.wild(x, z) > -1) continue; tower(x, z, 14 + r() * 22, 12 + r() * 14, 6 + r() * r() * 34, r() * 3, [1, 2, 3][(r() * 3) | 0], 0.7, { plain: true }); n++; }
+  for (let i = 0; i < 9; i++) { yield; const x = 1330 - i * 22 + r() * 30, z = 40 + i * 62, h = 46 + r() * 56, b = L.at(x, z); cyl(b, x, -2, z, 2.6, 1.7, h, 10, [0.16, 0.16, 0.175]); for (let y = 12; y < h; y += 12) cyl(b, x, y, z, 2.6, 2.6, 0.5, 10, rgb('#ffd8a0', 0.8), 0.3); lights.push([x, h, z, i % 2 ? 1 : 3], [x + 14, 9, z + 9, 2], [x - 16, 6, z - 12, 4]); }
+  for (const [d, hi, c, sd] of [[2500, 210, [0.02, 0.024, 0.04], 1], [3100, 330, [0.028, 0.034, 0.058], 5]]) { yield; let p = null; for (let a = 175; a <= 372; a += 2.2) { const t = (a * Math.PI) / 180, e = Math.sin(((a - 175) / 197) * Math.PI), y = hi * (0.25 + 0.75 * e) * (0.62 + 0.2 * Math.sin(a * 0.13 + sd) + 0.12 * Math.sin(a * 0.41 + sd * 2) + 0.06 * Math.sin(a * 1.1)), q = [-400 + Math.sin(t) * d, y * Math.min(1, e * 3), 100 - Math.cos(t) * d]; if (p) quad(L.at(0, 0), [p[0], -30, p[2]], [q[0], -30, q[2]], q, p, c, 0, false); p = q; } }
   void sample; void map; void LAP_LENGTH;
 }

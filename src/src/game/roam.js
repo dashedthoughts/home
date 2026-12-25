@@ -98,7 +98,7 @@ export function createRoam(ctx) {
   }
   function stops(act) {
     S.prompt = null; if (S.pi) return; const s = here(), flat = TRACK.flipped ? wrap(-s) : s; // races are written down the usual way round
-    let gate = null; for (const g of GATES[TRACK.mapId]) { const far = Math.abs(gap(flat, g.s)); if (far < 95 && !S.marks.races[g.route]) { S.marks.races[g.route] = 1; emit({ type: 'race-found', id: g.route, name: g.name, n: Object.keys(S.marks.races).length }); } if (far < g.r) gate = g; }
+    let gate = null; for (const g of GATES[TRACK.mapId]) { const far = Math.abs(gap(flat, g.s)); if (far < 95 && !S.heat && !S.marks.races[g.route]) { S.marks.races[g.route] = 1; emit({ type: 'race-found', id: g.route, name: g.name, n: Object.keys(S.marks.races).length }); } if (far < g.r) gate = g; }
     if (S.heat || (S.duel && S.duel.phase !== 'offer')) return;
     if (gate) { const fast = Math.abs(S.B.V) > 14; S.prompt = { kind: 'gate', text: gate.name, route: gate.route, slow: fast }; if (act && !act.used && !fast) { act.used = true; emit({ type: 'gate', id: gate.route, name: gate.name }); } return; }
     // a photo stops the world by itself. For the garage you slow to near walking pace, but need not stand still: a phone's throttle is automatic

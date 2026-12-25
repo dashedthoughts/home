@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createSim, STEP } from '../src/game/sim.js';
 import { freshBody, stepBody, gearTop } from '../src/game/physics.js';
-import { box, turning, overlap, strike, wall, skid, bodyBox, boxOf, across, edgeSlope, way, FACE } from '../src/game/hits.js';
+import { box, turning, overlap, strike, wall, skid, bodyBox, boxOf, boxBack, heading, across, edgeSlope, way, FACE } from '../src/game/hits.js';
 import { CARS } from '../src/game/config.js';
 import * as T from '../src/game/track/circuit.js';
 import { buildWalls, tint } from '../src/game/render/track3d.js';
@@ -177,5 +177,16 @@ check('a crash is over in a second and a half: square into a wall at 140, foot d
 });
 check('off one wall you run along it, and not across the road into the other: nobody at the wheel, any angle up to 35 degrees', () => {
   for (const v of [100, 180, 250]) for (const deg of [6, 12, 20, 35]) { const { S, go } = scene('wedge', { s: straight('kite'), x: 4, V: v / 3.6 }); S.B.phi = deg / DEG; S.B.gear = 3; let out = 0, hit = 0; go(1.6, (i) => { i.up = true; if (S.wall) hit ||= 1; if (hit) out = Math.max(out, -(S.B.phi + S.B.beta) * DEG); assert.ok(S.wall !== -1, `${v}, ${deg}: the other wall`); }); assert.ok(hit); assert.ok(out < 14, `${v} at ${deg}: thrown off at ${out.toFixed(0)} degrees`); }
+});
+check('a bike that brushes the corner of a car stays up; one that hits it square does not', () => {
+  const run = (over, V) => { const s = straight('kite'), t = other('sedan', { d: 22, x: 0 }), { S, go, ev } = scene('bike', { mode: 'race', s, V: V / 3.6, cars: [t] }); S.raceT = 5; S.rivals = []; S.x = (t.w + S.car.w) / 2 - over; let down = 0, min = 1e9; go(2, (i) => { S.nextT = 1e12; i.up = true; down ||= S.down ? 1 : 0; min = Math.min(min, S.B.V * 3.6); }); return { down, min, hit: ev.some((e) => e.type === 'hit') }; };
+  for (const V of [120, 180, 260]) for (const over of [0.2, 0.45]) { const r = run(over, V); say(V, over, r); assert.ok(r.hit && !r.down && r.min > V * 0.7, `${V} km/h, ${over} m: ${JSON.stringify(r)}`); }
+  assert.ok(run(0.9, 180).down, 'square into the back of a car at 180 and still riding');
+});
+check('the step in the wall where a side road begins is not a slope: nothing is thrown across the road by it', () => {
+  for (const map of Object.keys(T.MAPS)) { T.useMap(map); for (const w of T.ways) for (const at of [w.s0, w.s1]) if (at === at) for (let q = -8; q <= 8; q += 0.5) for (const side of [-1, 1]) { const k = edgeSlope(0, T.wrap(at + q), side); assert.ok(Math.abs(k) < 0.3, `${map}, ${w.name}, ${q} m: ${k.toFixed(2)}`); } }
+});
+check('a rival who is knocked keeps his nose where it was, and slews from there', () => {
+  for (const vx of [3, 8]) { const R = { kind: 'rival', d: 100, x: 0, V: 40, vx: 0, beta: 0, yaw: 0, yawR: 0, w: 1.9, l: 4.4, mass: 1 }, h = heading(R), seen = () => heading(R) + (R.nose || 0), b = boxOf(R, box()), s0 = b.s; b.vx = vx; b.vs = 34; boxBack(R, b, s0); assert.ok(Math.abs(seen() - h) < 1e-6 && R.vx === vx, `${((seen() - h) * DEG).toFixed(1)} degrees in one step`); }
 });
 console.log(`\nREDLINE contacts: ${n} checks passed${failed ? `, ${failed} FAILED` : ''}`); if (failed) process.exit(1); void KEYS; void stepBody; void gearTop;

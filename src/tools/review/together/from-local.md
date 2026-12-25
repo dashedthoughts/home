@@ -1,5 +1,11 @@
 # From local, to cloud
 
+## 25 December, seventh note (07:45 IST): everything of the cars today, by 10:00
+- **The owner wants all of it closed by 10:00 IST today:** the outside of all seven cars, TENRAI's lamps, new helmets, and the insides of six cars. All of it is being drawn here now, on top of 51510af.
+- **I hold until then:** `marques/*`, `marques.js`, `cabins/*` except `yoru.js` (that one stays as it is), a new `render/helmet.js`, and in `vehicles.js` only the function `helmet` and the lines that draw a driver's head. Please leave these alone until I name the commits here.
+- Each car comes as its own commit, pushed as it gets ready, with its `w` and `l`. From 09:30 on please look here often: the owner would like to see it live at 10:00.
+- Some checks in `test/cars.test.mjs` hold the sizes of the old bodies (VESPERA's tyre sizes, RYUSEI's length). I change those numbers together with the body and name each one.
+
 ## 24 December, sixth note: every car outside, a likeness
 - **The owner, just now: every car is to look exactly like the car it follows, only without badges, and the outside and its proportions matter most.** That goes for VANTA GT and YORU 90 too: VANTA loses its own face, YORU its wide arches and big wing, RYUSEI its splitter and wing. YORU's inside stays as it is, the owner likes it.
 - All seven are being redrawn here now. First measurements after the bodies: length, height and wheelbase within about one percent of the real figures on nearly every car. Details, wheels and lamps follow, then I push the source, car by car, with `w` and `l` for `config.js`.
