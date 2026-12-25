@@ -207,10 +207,11 @@ const SCENES = [['outrun', 'Outrun'], ['tokyo', 'Midnight Tokyo'], ['dusk', 'Dus
 const PAINT = { vespera: 'white', bike: 0 };
 function Drive({ engine, asleep, waiting, wake, dim, setDim, vibe, setVibe, scene, setScene }) {
   const [speed, setSpeed] = useState(load('chillSpeed', 0.8));
-  useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine]);
-  useEffect(() => { engine()?.configure({ cruise: speed }); save('chillSpeed', speed); }, [speed, engine]);
+  // waiting is in these lists on purpose: what is chosen while the drive is still loading is given to it when it comes
+  useEffect(() => { engine()?.configure({ time: scene }); save('chillScene', scene); }, [scene, engine, waiting]);
+  useEffect(() => { engine()?.configure({ cruise: speed }); save('chillSpeed', speed); }, [speed, engine, waiting]);
   const [ride, setRide] = useState(load('chillRide', 'car') === 'bike' ? 'bike' : 'vespera'); // the car here is the white VESPERA 12 of the home page
-  useEffect(() => { engine()?.configure({ car: ride, livery: PAINT[ride] }); save('chillRide', ride); }, [ride, engine]);
+  useEffect(() => { engine()?.configure({ car: ride, livery: PAINT[ride] }); save('chillRide', ride); }, [ride, engine, waiting]);
   return (
     <div className="ch-drive ch-drive--line" id="ch-drive" role="group" aria-label="Drive">
       <span className="ch-seg2">
@@ -387,7 +388,7 @@ export default function Chill() {
   const onWet = useCallback((wet) => setRain(wet), []);
   const engine = useCallback(() => canvas.current?.engine, []);
   const [w, locate] = useWeather(onWet);
-  useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain]);
+  useEffect(() => { canvas.current?.engine?.configure({ weather: rain ? 'rain' : 'clear' }); }, [rain, waiting]); // the sky often answers before the drive is there
 
   return (
     <main id="content" className={`chill ${vibe ? 'chill--vibe' : ''}${quiet ? ' chill--quiet' : ''}`}>
