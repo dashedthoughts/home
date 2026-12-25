@@ -95,7 +95,7 @@ export function createSim(opts = {}) {
       found: [], files: 0, nearMisses: 0, driftBest: 0, driftTotal: 0, idle: 0, score: 0, chainBest: 0, chain: { live: false, pts: 0, mult: 1, t: 0, gap: 0, swaps: 0, links: 0, word: '' }, perfects: 0, calm: play ? SLOW.start : 0, calmOn: false, calmLet: true, deep: 0, slowed: false, slowLaps: [], towT: 0, airT: 0, top: 0, dist: 0, hits: 0,
       cars: [], through: [], run: null, rivals: [], posts: [], chaseCd: play ? 18 : 0,
       blocks: BLOCKS.map((b) => ({ ...b, gone: 0, vs: 0, vx: 0 })),
-      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0,
+      pos: 1, field: 1, uid: 1, nextT: 0, wallT: 0, steelT: 0, wall: 0, pin: 0, daze: 0, offT: 0, offOf: 0, again: 0, againV: 0, vWas: 0, downV: 0, jam: 0, jamT: 0, jamSide: 0, jamHit: 0, down: 0, downSide: 0, downR: 0, dam: null, damT: -9, damOf: null, damSide: 0, tryT: 0, blowT: -9, beatT: -9, rubs: null, tipR: 0, tipP: 0, tipRv: 0, tipPv: 0, kerb: false, off: 0, sand: false, wide: false, wideV: 0, grassT: 0, handT: 9, home: 0, backT: 0, backV: 0, shake: 0, flash: 0, slow: 0, safe: 0,
       roam, next: null, wet: false, tunnel: false, district: 'skyway', corner: null, fork: null, brakeLight: false,
       ghostAt: null, rec: [], recs: [], recT: 0, speed: 0, z: 0, auto: null, hurtT: 0, posT: -9, pressT: 0, wrong: 0, stuck: 0, gWas: 0, resetWas: false, wetNow: false,
       record: ghost ? ghost.length / 40 : 0, // seconds of the lap to beat, 0 = none yet
@@ -540,12 +540,12 @@ export function createSim(opts = {}) {
     const B = S.B, side = S.x > 0 ? 1 : -1, r = side > 0, out = (r ? S.x - P.wr : -S.x - P.wl) + 0.2, path = paths[S.pi], was = S.off;
     S.off = path.GL ? clamp(out / 1.5, 0, 1) : 0; S.sand = false; S.home = 0;
     if (!S.off) {
-      if (was && S.wide && S.grassT > 0.6 && inp.throttle > 0.5) { S.backT = 0.9; S.backV = VERGE.kick * Math.min(S.wideV, lineSpeed(profile(S.car), S.d)); } // on the road again: a short shove out of the bend, far below what the bend driven well would have given
+      if (was && S.wide && S.grassT > 0.6 && inp.throttle > 0.5 && S.handT < 1.5) { S.backT = 0.9; S.backV = VERGE.kick * Math.min(S.wideV, lineSpeed(profile(S.car), S.d)); } // on the road again: a short shove out of the bend, far below what the bend driven well would have given
       if (path.GL) S.grassT = 0; return;
     }
     if (!was) { const k = (g) => side * curvature(path, wrap(S.d + g)), back = Math.min(k(0), k(-25)); S.wide = back < -0.002 || Math.max(k(0), k(20), k(40)) < 0.002; S.wideV = Math.abs(B.V); S.grassT = 0; }
     S.grassT += dt; S.sand = (r ? path.SR : path.SL)[Math.min(path.n, Math.round(lapS() / path.ds))] > 0.5;
-    if (S.wide && inp.throttle > 0.5) S.home = clamp(-side * Math.sin(B.phi + B.beta) / 0.12, 0, 1);
+    if (S.wide && inp.throttle > 0.5 && S.handT < 1.5 /* only for somebody who is driving */) S.home = clamp(-side * Math.sin(B.phi + B.beta) / 0.12, 0, 1);
     if (S.home > 0 && !S.car.bike && B.beta * side < -0.1 && B.V > 0) { // sideways on the grass with the nose at the road: the wheels dig in, it goes where it points and does not crab along beside the road, and it is not thrown right round
       const q = S.home * S.off * (B.beta + side * 0.1) * Math.min(1, dt * 2.2); B.phi = wrapA(B.phi + q); B.beta -= q; if (B.beta * side < -0.45 && B.r * side < 0) B.r *= 1 - Math.min(1, dt * 5);
     }
@@ -798,7 +798,7 @@ export function createSim(opts = {}) {
     // Off is off: with no assist nothing here touches the wheel. On, it is a hand worth less than half the lock that follows the lane and catches slides.
     // Zen, and the roll-out after the flag, get a whole chauffeur.
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
-    if (Math.abs(inp.steer) > 0.05) S.idle = 0; else if (racing && Math.abs(P.k) > 0.004) S.idle += dt;
+    S.handT = Math.abs(inp.steer) > 0.05 ? 0 : S.handT + dt; if (Math.abs(inp.steer) > 0.05) S.idle = 0; else if (racing && Math.abs(P.k) > 0.004) S.idle += dt;
     env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
     env.help = env.assist ? hands() : 0;
     if (S.roam && racing) { const top = head.limit(); if (B.V > top) { inp.throttle = 0; inp.boost = false; inp.brake = Math.max(inp.brake, clamp((B.V - top - 1) / 6, 0, 0.75)); } } // rolling up to a start line beside somebody: the pedals wait for him, the wheel is yours
