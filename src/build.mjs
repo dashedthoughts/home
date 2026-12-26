@@ -51,6 +51,9 @@ const rawText = {
     b.onLoad({ filter: /.*/, namespace: 'raw-text' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' }));
   },
 };
+// NEON KUMITE's four bodies: the title draws two of them, as soon as the game runs (lib/stock.js fetches them ahead, with the number the game asks for)
+const figV = /media\/kumite\/\$\{id\}\.fig(\?v=\d+)/.exec(readFileSync(join(here, 'src/games/kumite/figure.js'), 'utf8'))?.[1], figs = figV ? readdirSync(join(SITE, 'media/kumite')).filter((f) => f.endsWith('.fig')).sort().map((f) => `media/kumite/${f}${figV}`) : [];
+if (!figs.length) console.warn('lib/stock.js: the bodies of NEON KUMITE have another address now, they are not fetched ahead (build.mjs, figV)');
 const apart = process.env.SKIP_GAMES ? {} : await workers(here, OUT); // what runs on a thread of its own
 const result = await build({
   entryPoints: { app: join(here, 'src/main.jsx'), shop: join(here, 'src/game/render/shop.worker.js') }, // and the thread that makes the long shapes of the driving game: it shares the chunks
@@ -68,6 +71,7 @@ const result = await build({
     __ROADS__: JSON.stringify(JSON.stringify(await roads())), // what the game would otherwise work out about its roads on every visit. As a string: an object would be put into a file that every page loads
     'process.env.NODE_ENV': '"production"',
     __SHEETS__: JSON.stringify(sheets),
+    __FIRST__: JSON.stringify(figs.length ? { kumite: figs } : {}),
     __SMALL__: JSON.stringify(existsSync(join(SITE, 'media/photos')) ? Object.fromEntries(readdirSync(join(SITE, 'media/photos')).filter((f) => f.endsWith('-800.webp')).map((f) => f.slice(0, -9)).map((f) => [f, [shapeOf(join(SITE, 'media/photos', f + '-800.webp')), existsSync(join(SITE, 'media/photos', f + '-1200.webp')) && existsSync(join(SITE, 'media/photos', f + '-1600.webp')) ? 1 : 0]])) : {}),
     __PHOTOS__: JSON.stringify(existsSync(join(SITE, 'photos')) ? readdirSync(join(SITE, 'photos')).filter((f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f)).sort() : []),
   },

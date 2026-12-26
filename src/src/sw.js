@@ -25,15 +25,15 @@ function kindOf(url) {
   const at = url.pathname.slice(HOME.pathname.length);
   if (at === '' || at === 'index.html') return 'page';
   if (/^assets\/[\w-]+-[\w]{8}\.(js|css)$/.test(at) || /^media\/type\/[\w-]+-[0-9a-f]{8}\.woff2$/.test(at)) return url.search ? '' : 'code';
-  if (!/^(media|cases|photos)\/.+\.(webp|avif|jpe?g|png|gif|svg|json|bin)$/i.test(at)) return '';
-  return /^\?(v=)?\d+$/.test(url.search) ? 'fixed' : url.search || /\.(json|bin)$/.test(at) ? '' : 'pics'; // data without a number belongs to the code that reads it: never an old one
+  if (!/^(media|cases|photos)\/.+\.(webp|avif|jpe?g|png|gif|svg|json|bin|fig)$/i.test(at)) return '';
+  return /^\?(v=)?[\da-f]+$/.test(url.search) ? 'fixed' : url.search || /\.(json|bin|fig)$/.test(at) ? '' : 'pics'; // data without a number belongs to the code that reads it: never an old one
 }
 const good = (r) => r && r.status === 200 && r.type === 'basic';
 const old = (r) => Date.now() - (Date.parse(r.headers.get('date')) || 0);
 const find = (name, url) => caches.open(name).then((c) => c.match(url, { ignoreVary: true })).catch(() => undefined);
 async function put(name, url, r) {
   if (+r.headers.get('content-length') > PIECE) return;
-  try { await (await caches.open(name)).put(url, r); if (name === PICS) tidySoon(); } catch { await caches.delete(PICS).catch(() => {}); /* the disk is full */ }
+  try { await (await caches.open(name)).put(url, r); if (name === PICS) tidySoon(); } catch (e) { if (e?.name === 'QuotaExceededError') await caches.delete(PICS).catch(() => {}); /* the disk is full. Anything else is a page that no longer wants the file */ }
 }
 
 // ---- keeping house: the oldest pictures go first

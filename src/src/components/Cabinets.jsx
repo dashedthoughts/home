@@ -1,14 +1,18 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { GAMES } from '../games/registry.js';
 import { LARGE } from '../games/big.js';
+import { stock } from '../lib/stock.js';
 
 // One cabinet per game. A hand on one fetches its game ahead of the click (main.jsx). The screen shows a real capture of the game (media/arcade/<id>-*.webp,
 // in three sizes, see tools/webp.py); if that file is missing the kanji tile underneath is the whole screen.
 export default function Cabinets({ compact = false, first = false }) {
+  const row = useRef(null);
+  useEffect(() => stock(row.current), []); // the games somebody stands in front of come while he reads
   return (
-    <div className={`cabs${compact ? ' cabs--row' : ''}`}>
+    <div ref={row} className={`cabs${compact ? ' cabs--row' : ''}`}>
       {GAMES.map((g, i) => (
-        <Link key={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }}>
+        <Link key={g.id} data-game={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }}>
           <span className="cab__screen" aria-hidden="true">
             <i>{g.jp}</i>
             <picture>

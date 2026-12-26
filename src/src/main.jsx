@@ -5,6 +5,7 @@ import App, { warm } from './App.jsx';
 import { watchReleases } from './lib/chunks.js';
 import { getMood } from './lib/store.js';
 import { dwell } from './lib/dwell.js';
+import { clearTheLine } from './lib/stock.js';
 import { keepForNextTime } from './lib/keep.js';
 import { SITE } from './data/content.js';
 
@@ -46,7 +47,7 @@ let off = () => {};
 const linkOf = (e) => e.target.closest?.('a[href^="#/"]')?.getAttribute('href').slice(1);
 const heavy = (to) => /^\/(play|chill|arcade\/.)/.test(to); // a megabyte or more: only for a pointer that really stays
 document.addEventListener('pointerover', (e) => { off(); const to = e.pointerType === 'mouse' && linkOf(e); if (to) off = dwell(() => warm(to, 'near'), heavy(to) ? 240 : 70, heavy(to)); }, { passive: true });
-document.addEventListener('pointerdown', (e) => { const to = linkOf(e); if (to) warm(to, 'near'); }, { passive: true });
+document.addEventListener('pointerdown', (e) => { const to = linkOf(e); if (to) { clearTheLine(to); warm(to, 'near'); } }, { passive: true });
 document.addEventListener('focusin', (e) => { off(); const to = linkOf(e); if (to) off = dwell(() => warm(to), 240); }); // not every one the Tab key passes
 // and the light pages once this one has settled, unless the visitor is saving data
 const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
