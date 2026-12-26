@@ -1,12 +1,12 @@
 # RIN: from the owner's pictures to bending layers. Each part is cut from one picture, given a front and a back sheet that meet at its outline (a shallow relief), and
 # moved into the resting body of the game (skel.js REST) bone by bone. Writes media/kumite/rin.pic, rin-p*.webp
-import sys,json,struct,zlib,os; sys.path.insert(0,'/tmp/claude-0/s/358011932596/scratchpad/rin/out2d/pylib')
+import sys,json,struct,zlib,os; sys.path.insert(0,'/tmp/claude-0/s/358011932596/scratchpad/rin/join/pylib')
 import numpy as np, cv2
 from PIL import Image
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 from scipy.ndimage import gaussian_filter as G, distance_transform_edt as EDT, map_coordinates
-PL='/tmp/claude-0/s/358011932596/scratchpad/rin/plates/'; OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/claude-0/s/358011932596/scratchpad/rin/w-2d/media/kumite/'
+PL='/tmp/claude-0/s/358011932596/scratchpad/rin/plates/'; OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/claude-0/s/358011932596/scratchpad/rin/w-join/media/kumite/'
 D2=np.pi/180
 _c={}
 def plate(n,mix=.55):
@@ -124,7 +124,7 @@ yy,xx=np.mgrid[0:H,0:Wd].astype(np.float32)
 psi=33
 TC=dict(P=bonemap((752,743,0),(745,946,0),yaw(psi),R['W'],R['P'],FRO,KH),C=bonemap((772,437,0),(752,743,0),yaw(psi),R['N'],R['W'],FRO,KH)); TC['B']=TC['C']; TC['shR']=TC['C'];TC['shL']=TC['C']
 def Wt(x,y,z):
-    c=sm((900-y)/190); b=np.minimum(c,1-c)*1.4*(c>0); b=np.clip(1-np.abs(c*2-1),0,1)*.8; sR=sm((618-x)/80)*sm((650-y)/130)*.6; sL=sm((x-862)/65)*sm((650-y)/130)*.4; P=(1-c)*(1-b); C=c*(1-b)*(1-sR-sL); return {'P':P,'B':b,'C':C,'shR':sR*c*(1-b),'shL':sL*c*(1-b)}
+    c=sm((900-y)/190); b=np.minimum(c,1-c)*1.4*(c>0); b=np.clip(1-np.abs(c*2-1),0,1)*.8; sR=sm((640-x)/110)*sm((800-y)/330)*.42; sL=sm((x-862)/65)*sm((650-y)/130)*.4; P=(1-c)*(1-b); C=c*(1-b)*(1-sR-sL); return {'P':P,'B':b,'C':C,'shR':sR*c*(1-b),'shL':sL*c*(1-b)}
 bm=np.clip(mask('back','jacket','strap')*poly(back.shape[:2],[(178,140),(200,150),(300,150),(318,180),(352,215),(362,260),(350,330),(346,432),(153,432),(146,400),(148,330),(136,260),(146,215),(180,185)],1),0,1)
 bc=back.copy(); pt=np.clip(mask('back','ponytail','hair','skin'),0,1); bc=inpaint(bc,cv2.dilate(pt,np.ones((5,5)))*poly(pt.shape,[(170,150),(320,150),(320,270),(170,270)],0),6)
 pk=np.clip(G(cv2.dilate(pt,np.ones((9,9))),2),0,1)[...,None]*(np.arange(back.shape[0])[:,None,None]>140); lj=LAB(bc[...,:3]); mj_=np.median(LAB(back[...,:3])[jb>.6],0); lj[...,1:]=mj_[1:]; lj[...,0]=mj_[0]*.92+(G(lj[...,0],3)-G(lj[...,0],12))*.3; _by,_bx=np.mgrid[0:back.shape[0],0:back.shape[1]].astype(np.float32); dn=cv2.remap(LAB(back[...,:3])[...,0].astype(np.float32),_bx-52,272+np.abs(236-_by)*.85,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); lj[...,0]=mj_[0]*.97+(dn-G(dn,14))*.9; bc[...,:3]=bc[...,:3]*(1-pk)+RGB(lj)*pk
@@ -272,11 +272,12 @@ for k in F0:
     if zs_: P3[k]=(X,sum(a*b for a,b in zs_)/sum(b for a,b in zs_))
 P3['ear_r']=(-168,0);P3['ear_l']=(168,0)
 CAP={'c_front':(0,232,203),'c_top':(0,100,-10),'c_mid':(0,150,130),'c_r':(-150,230,30),'c_l':(150,230,30),'c_rf':(-95,235,150),'c_lf':(95,235,150),'c_back':(0,250,-195),'b_tip':(0,262,325),'b_tr':(-95,285,275),'b_tl':(95,285,275),'b_r':(-150,322,120),'b_l':(150,322,120),'cheek_r':(-100,450,115),'cheek_l':(100,450,115),'forehead':(0,330,185)}
+STRIP={'face_front':(230,434,28,16),'face_threeq':(333,429,46,17),'face_profile':(424,435,39,16)} # the plaster on her cheek: seen from the street it has to stand a little clearer of the skin
 PLAST={'face_front':((230,34),(432,34)),'face_threeq':((330,54),(432,38)),'face_profile':((424,46),(435,34))}
 def headshell(pl,F,c,phi,name,box,grp,scale,extra=()):
     img=plate(pl,.5); h,w=img.shape[:2]; m=mask(pl,'cap','hair','skin'); pt_=mask(pl,'ponytail'); m=np.clip(m+pt_*(1 if name=='headF' else np.exp(-(EDT(mask(pl,'hair')<.5)/20)**2)),0,1); sk0=G(np.clip(mask(pl,'skin'),0,1),1.5); lf=LAB(img[...,:3]); q0=sk0>.6; md=np.median(lf[q0],0); hi=np.clip(lf[...,0]-(md[0]+7),0,None); wc=np.clip(hi/12,0,1); lf[...,0]-=hi*.45; lf[...,1:]=lf[...,1:]*(1-.45*wc[...,None])+md[1:]*.45*wc[...,None]; img=img.copy(); img[...,:3]=img[...,:3]*(1-sk0[...,None])+RGB(lf)*sk0[...,None]; yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
     cp=G(np.clip(mask(pl,'cap'),0,1),.8); lc=LAB(img[...,:3]); L=lc[...,0]; m0=np.median(L[cp>.9]); L2=np.clip(m0*.875+(G(L*cp,8)/(G(cp,8)+1e-3)-m0)*1.25+(L-G(L*cp,2.6)/(G(cp,2.6)+1e-3))*2.3+(G(L,2.6)-G(L*cp,8)/(G(cp,8)+1e-3))*1.5,20,90); lc[...,0]=L2; lc[...,1]*=.45; lc[...,2]=lc[...,2]*.4-1.2; img[...,:3]=img[...,:3]*(1-cp[...,None])+RGB(lc)*cp[...,None]
-    ls=LAB(img[...,:3]); L=ls[...,0]; px_,py_=PLAST[pl]; pk_=np.exp(-(((xx-px_[0])/px_[1])**4+((yy-py_[0])/py_[1])**4)); det=(L-G(L,2.2))*.55+(L-G(L,7))*1.5*pk_; ls[...,0]=np.clip(L+det+2.5*pk_,0,100); ls[...,1]+=(ls[...,1]-G(ls[...,1],3))*.5; q1=(sk0*(1-cp))[...,None]; img[...,:3]=img[...,:3]*(1-q1)+RGB(ls)*q1
+    ls=LAB(img[...,:3]); L=ls[...,0]; px_,py_=PLAST[pl]; pk_=np.exp(-(((xx-px_[0])/px_[1])**4+((yy-py_[0])/py_[1])**4)); det=(L-G(L,2.2))*.55+(L-G(L,7))*1.5*pk_; ls[...,0]=np.clip(L+det+2.5*pk_,0,100); ls[...,1]+=(ls[...,1]-G(ls[...,1],3))*.5; cx_,cy_,hl_,hh_=STRIP[pl]; ru=(xx-cx_)*.947-(yy-cy_)*.32; rv=(xx-cx_)*.32+(yy-cy_)*.947; ps_=G((((np.abs(ru)/hl_)**5+(np.abs(rv)/hh_)**5)<1).astype(np.float32),.8); ls[...,0]+=9*ps_; ls[...,1:]*=1-.34*ps_[...,None]; q1=(sk0*(1-cp))[...,None]; img[...,:3]=img[...,:3]*(1-q1)+RGB(ls)*q1
     img2=img.copy()
     if name!='headF':
         # nothing of the jacket or the tail comes along; loose strands keep their own soft cover

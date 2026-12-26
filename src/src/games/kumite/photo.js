@@ -39,7 +39,7 @@ void main(){
   if (face) { float skin = smoothstep(0.06, 0.2, (base.r - base.b) / (top + 0.01)); occ *= 1.0 - 0.34 * skin * smoothstep(yN + 15.5, yN + 20.0, vR.y); occ *= 1.0 - 0.30 * skin * smoothstep(yN + 8.0, yN + 3.5, vR.y); }
   float fall = 0.44 + 0.56 * smoothstep(-6.0, 104.0, vP.y); // the lamps hang high: it gets darker towards the street
   vec3 K = mix(uKeyC.rgb, vec3(dot(uKeyC.rgb, vec3(0.333))), 0.3), A = uSky.rgb * 1.7 + uGround.rgb; A = mix(A, vec3(dot(A, vec3(0.333))), 0.2); vec3 air = A / max(A.r, max(A.g, A.b));
-  if (jacket > 0.0) { float q = sat(lum / 0.42); base *= mix(1.0, 0.56 + 0.56 * q * q * (3.0 - 2.0 * q), jacket); base = mix(base, vec3(lum) * vec3(0.98, 1.0, 0.60), 0.06 * jacket); if (uTip.y < 0.5) base.b *= 1.0 - 0.2 * jacket; } // folds as deep as leather has them
+  if (jacket > 0.0) { float q = sat(lum / 0.42); base *= mix(1.0, 0.66 + 0.46 * q * q * (3.0 - 2.0 * q), jacket); base = mix(base, vec3(lum) * vec3(0.98, 1.0, 0.60), 0.06 * jacket); if (uTip.y < 0.5) base.b *= 1.0 - 0.2 * jacket; } // folds as deep as leather has them
   if (face) { vec3 soft = texture(uC, uv, 2.6).rgb; float far = dot(soft, vec3(0.3, 0.6, 0.1)), seam = clamp(lum / max(far, 0.05), 0.45, 1.2); base *= mix(mix(vec3(1.0), pow(clamp(base / max(soft, 0.02), 0.45, 1.6), vec3(0.6)), smoothstep(0.03, 0.1, far)), vec3(seam * seam), white * smoothstep(0.25, 0.4, far)); } // a cap is sewn: at this size its seams, holes and stitches have to be drawn a little deeper than they are
   base *= mix(vec3(1.0), (0.72 + 0.28 * air) * (0.51 + 0.28 * smoothstep(-0.35, 0.95, dot(normalize(mix(G, n, 0.3)), vec3(0.36, 0.72, 0.59)))), white); // white cloth takes the colour of the night
   vec3 c = base * (K * (0.10 + 1.12 * k * mix(0.24, 1.0, sh)) + A * (0.75 + 0.35 * n.y) * 0.85) * vAO * (face ? 0.92 : 0.94) * occ * fall;
@@ -48,7 +48,7 @@ void main(){
   float ra = sat(dot(G, uRimA.xyz) * 1.3 + 0.15), rb = sat(dot(G, uRimB.xyz) * 1.3 + 0.1);
   vec3 h = normalize(L + V); float sp = pow(sat(dot(n, h)), face ? 22.0 : 30.0) * sh; if (!hair) c += K * sp * (face ? 0.030 * (1.0 - white) : 0.010 + 0.05 * lum) * occ;
   if (jacket > 0.0) { float s1 = pow(sat(dot(n, normalize(vec3(0.30 * uMode.z, 0.55, 0.65) + V))), 32.0); c += jacket * occ * smoothstep(0.10, 0.34, lum) * s1 * (uRimAC.rgb * 0.014 + 0.05 * air); } // worn leather: a gleam on the folds in the colour of the lamp
-  c += (uRimAC.rgb * ra * 1.35 * ef.x + uRimBC.rgb * rb * 0.8 * ef.y) * (base * 0.75 + (hair ? 0.02 : 0.035)) * (face ? mix(0.24, 0.42, white) : hair ? 0.16 : 0.72) * mix(0.35, 1.0, vAO) * mix(0.5, 1.0, occ);
+  c += (uRimAC.rgb * ra * 1.35 * ef.x + uRimBC.rgb * rb * 0.8 * ef.y) * (base * 0.75 + (hair ? 0.02 : 0.035)) * (face ? mix(0.24, 0.42 * smoothstep(0.50, 0.85, nv), white) : hair ? 0.16 : 0.72) * mix(0.35, 1.0, vAO) * mix(0.5, 1.0, occ);
   float part = uPaint.x > 1.5 ? 1.0 - fade : uPaint.y; oGlow = vec4(0.0, 0.0, 0.0, cover * part); oCol = vec4(paper(c * uMat.x) * part, part);
 }`;
 const FCUT = `#version 300 es
