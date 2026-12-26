@@ -21,6 +21,8 @@ import { eastMaterial, eastSheet } from './eastart.js';
 import { floorMaterial } from './floor.js';
 import { trees as plant } from './marks.js';
 import { createYard, lightMeshes } from './blocks.js';
+import { bound } from '../bundle.js';
+import { finish } from '../batch.js';
 
 /** what stands at the station */
 export const TAXIS = (q) => ({ quality: q === 'high' ? 'mid' : q, kinds: ['cab', 'kei'] });
@@ -77,12 +79,15 @@ export function crateStreets({ yard, light, lamps, shells }, log, H, names) {
   const mesh = (m) => { const s = names.get(m.material); if (!s || m.children.length || m.isInstancedMesh) throw new Error(`a mesh nobody knows: ${m.name || m.geometry.type}`); return { g: m.geometry, s, o: m.renderOrder, d: m.userData, still: !m.matrixAutoUpdate }; };
   const live = new Map(H.live.map((s, i) => [s.glow, i])), who = (l) => l.map(({ live: s, k }) => [live.get(s), k]), row = new Float64Array(lamps.length * N); lamps.forEach((p, i) => { LAMP.forEach((k, j) => { row[i * N + j] = p[k]; }); row.set(p.c, i * N + 6); row[i * N + 9] = p.live ? live.get(p.live) : -1; row[i * N + 10] = p.k ?? 0; });
   const kinds = yard.kinds.map((k) => { const at = new Float64Array(k.at.length * PUT); k.at.forEach((p, i) => { at.set(p.m.elements, i * PUT); at.set([p.x, p.y, p.z, p.fx, p.fz, p.g], i * PUT + 16); }); return { hi: k.hi.group.children.map(mesh), lo: k.lo.group.children.map(mesh), bareFar: k.bareFar, size: { w: k.w, d: k.d, h: k.h }, at }; });
-  return { log: log.map(([k, a, ...b]) => (k === 'thing' ? [k, mesh(a), ...b] : [k, a, ...b])), kinds, shells, lamps: row, light: { P: light.P, L: light.L, a: who(light.a), b: who(light.b) } };
+  // what is drawn together (../bundle.js) lies together already, in numbers no longer than they need be
+  const tiles = log.filter(([k, m]) => k === 'thing' && (m.userData.static || m.userData.tiled)).map(([, m]) => m), sets = finish(bound(tiles, (l, G) => ({ G, l: l.map((m) => tiles.indexOf(m)) })));
+  return { log: log.map(([k, a, ...b]) => (k === 'thing' ? [k, mesh(a), ...b] : [k, a, ...b])), sets, kinds, shells, lamps: row, light: { P: light.P, L: light.L, a: who(light.a), b: who(light.b) } };
 }
 export function* raiseStreets(ctx, it) {
-  const { q, lite } = ctx, own = yield* stuffs(q), mesh = ({ g, s, o, d, still }) => { const m = new THREE.Mesh(g, own[s]); if (s === 'fine') soften(m); m.renderOrder = o; m.userData = d; if (still) m.matrixAutoUpdate = false; return m; };
+  const { q, lite } = ctx, own = yield* stuffs(q), mesh = ({ g, s, o, d, still }) => { const m = new THREE.Mesh(g, own[s]); if (s === 'fine') soften(m); m.renderOrder = o; m.userData = d; if (still) m.matrixAutoUpdate = false; return m; }; // d.tile: its points lie among those of others
   for (const k of ['S', 'F', 'G']) for (const t of it[k]) { ctx[k].graft(t); yield; } for (const l of it.lights) ctx.lights.push(l); for (const a of it.air) ctx.air.add(...a); yield;
-  const yard = createYard(ctx.add, yardOf(q, lite)), H = hands(ctx, yard, q); for (const [k, ...a] of it.log) { if (k === 'thing') a[0] = mesh(a[0]); const r = H[k](...a); if (r?.next) yield* r; yield; }
+  const yard = createYard(ctx.add, yardOf(q, lite)), H = hands(ctx, yard, q); for (const [k, ...a] of it.log) { if (k === 'thing') a[0] = a[0].is = mesh(a[0]); const r = H[k](...a); if (r?.next) yield* r; yield; }
+  const tiles = it.log.filter(([k, m]) => k === 'thing' && (m.d.static || m.d.tiled)).map(([, m]) => m.is); ctx.sets = it.sets.map(({ G, l }) => [l.map((i) => tiles[i]), G]);
   for (const k of it.kinds) { const part = (l) => ({ group: { children: l.map(mesh) } }), K = yard.kind(part(k.hi), part(k.lo), k.size, k.bareFar), A = k.at; for (let i = 0; i < A.length; i += PUT) { const m = new THREE.Matrix4(); for (let j = 0; j < 16; j++) m.elements[j] = A[i + j]; K.at.push({ m, x: A[i + 16], y: A[i + 17], z: A[i + 18], fx: A[i + 19], fz: A[i + 20], g: A[i + 21] }); } yield; }
   const glow = (i) => (i < 0 ? undefined : H.live[i].glow), who = (l) => l.map(([i, k]) => ({ live: glow(i), k })), lamps = []; for (let i = 0, A = it.lamps; i < A.length; i += N) { const p = { c: [A[i + 6], A[i + 7], A[i + 8]] }; LAMP.forEach((k, j) => { p[k] = A[i + j]; }); if (A[i + 9] >= 0) { p.live = glow(A[i + 9]); p.k = A[i + 10]; } lamps.push(p); } yield;
   yield* finishStreets(ctx, { yard, H, light: { P: it.light.P, L: it.light.L, a: who(it.light.a), b: who(it.light.b) }, lamps, shells: it.shells });

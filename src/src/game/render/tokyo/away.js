@@ -18,7 +18,7 @@ export function layStreets(phone, q, calm) {
   try {
     if (mapId !== 'tokyo') useMap('tokyo'); openLinks(true); kitUniforms.uCalm.value = calm;
     const S = structBatch(), F = facadeBatch(), G = signBatch(), kit = cityKit(S, F, G, { detail: 1, seed: 1964 }), put = (o) => o, sky = [], hang = (p) => p, air = { add: nothing }; hang.watch = nothing;
-    const ctx = { S, F, G, L: structBatch(), atlas: { uv: new Proxy({}, { get: () => [0, 0, 1, 1] }), names: 1, boards: 1 }, add: put, addStatic: put, addBatch: nothing, detail: 1, lite: false, phone, ticks: [], before: [], air, glints: [], q, inWater, done: {}, trees: [], plan: plan(), hang, mirrored: put, ...kit };
+    const ctx = { S, F, G, L: structBatch(), atlas: { uv: new Proxy({}, { get: () => [0, 0, 1, 1] }), names: 1, boards: 1 }, add: put, addStatic: put, addBatch: nothing, detail: 1, lite: false, phone, ticks: [], before: [], air, glints: [], q, inWater, done: {}, away: true, trees: [], plan: plan(), hang, mirrored: put, ...kit };
     finish(buildMarks(ctx)); const was = seal(ctx), marks = [S, F, G].map((b) => b.mark()), lights = kit.lights.length; air.add = (...a) => { sky.push(a); };
     const log = [], H = (ctx.scribe = scribe(log)), it = finish(buildStreets(ctx)), names = new Map(Object.entries(finish(stuffs(q))).map(([k, m]) => [m, k])); buildStreets.stats = null;
     const [s, f, g] = [S, F, G].map((b, i) => b.since(marks[i])); if (g.length) throw new Error('the streets have no signs of the city sheet');
