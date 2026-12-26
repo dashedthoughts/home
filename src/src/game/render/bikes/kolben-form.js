@@ -35,6 +35,14 @@ export function formOf(K) {
     for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j; I.push(a, a + w, a + w + 1, a, a + w + 1, a + 1); }
     let v = 0; for (let i = 0; i < I.length; i += 3) v -= dot(cross(sub(P[I[i + 1]], P[I[i]]), sub(P[I[i + 2]], P[I[i]])), into); if (v < 0) for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; return crisp(m, P, I, slot, angle); // its outside and the lips turned in all round; the inside is never seen
   }
+  /** one skin out of several patches of points (each a list of columns, every column from the top down) that meet in common points: round where they run on, sharp where they fold. lip = how far its lower edge is turned in */
+  function skin(m, { front, back, pad, rib }, slot, { steps = 3, angle = 24, lip = 0 } = {}) {
+    const P = [], I = [], at = new Map(), id = (p) => { const k = p.map((v) => Math.round(v * 1e5)).join(); if (!at.has(k)) { at.set(k, P.length); P.push(p); } return at.get(k); };
+    const tri = (a, b, c) => { if (a === b || b === c || a === c) return; const n = cross(sub(P[b], P[a]), sub(P[c], P[a])); n[0] + n[1] * 0.6 < 0 ? I.push(a, c, b) : I.push(a, b, c); };
+    const patch = (cols, n = steps, k = 2) => { const c = hi ? cols.map((l) => finer(l.map((p) => [p]), k).map((p) => p[0])) : cols, g = finer(c, hi ? n : 1).map((l) => (hi ? l : fewer(l, 2)).map(id)); for (let i = 0; i < g.length - 1; i++) for (let j = 0; j < g[i].length - 1; j++) { tri(g[i][j], g[i + 1][j], g[i + 1][j + 1]); tri(g[i][j], g[i + 1][j + 1], g[i][j + 1]); } };
+    for (const cols of [front.map((c) => c.slice(0, 5)), front.map((c) => c.slice(4)), back, rib]) patch(cols); patch(pad, steps, 1); crisp(m, P, I, slot, angle);
+    if (lip) { const e = finer([...front, ...rib.slice(1)].map((c) => [c[c.length - 1]]), hi ? steps : 1).map((c) => c[0]), Q = [], J = []; e.forEach((p, i) => { Q.push(p, [p[0] - lip, p[1] + 0.003, p[2]]); if (i) { const k = i * 2; J.push(k - 2, k, k + 1, k - 2, k + 1, k - 1); } }); let v = 0; for (let i = 0; i < J.length; i += 3) v += cross(sub(Q[J[i + 1]], Q[J[i]]), sub(Q[J[i + 2]], Q[J[i]]))[1]; if (v > 0) for (let i = 0; i < J.length; i += 3) [J[i + 1], J[i + 2]] = [J[i + 2], J[i + 1]]; crisp(m, Q, J, slot, angle); }
+  }
   /** a flat plate standing at x: its outline and its holes as [y, z] points, th thick, with a bevel */
   function cut(m, x, out, holes, th, slot, bevel = 0.0012) {
     const v = (l) => l.map(([y, z]) => new THREE.Vector2(z, y)), s = new THREE.Shape(v(out)); if (hi) for (const h of holes) s.holes.push(new THREE.Path(v(h)));
@@ -47,10 +55,10 @@ export function formOf(K) {
   /** a pipe that is bent: points [x, y, z], r thick */
   const pipe = (m, pts, r, slot, seg = 10, ring = 8) => m.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), hi ? Math.round(seg * 1.25) : Math.max(3, Math.round(seg * 0.45)), r, hi ? ring : 4), slot);
   /** the head of a screw that looks out along d, with its hexagon */
-function screw(m, p, d, r = 0.0065, slot = K.METAL) { if (!hi) return; const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize()), put = (g, t, s) => m.geo(g.applyQuaternion(q).translate(p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t), s), up = (g) => g.rotateX(-Math.PI / 2); put(new THREE.CylinderGeometry(r * 0.88, r, 0.0055, 9, 1, true), 0.0008, slot); put(up(new THREE.CircleGeometry(r * 0.88, 9)), 0.00355, slot); put(up(new THREE.CircleGeometry(r * 0.5, 6)), 0.0041, K.LENS); }
+function screw(m, p, d, r = 0.0065, slot = K.METAL) { if (!hi) return; const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize()), put = (g, t, s) => m.geo(g.applyQuaternion(q).translate(p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t), s), up = (g) => g.rotateX(-Math.PI / 2); put(new THREE.CylinderGeometry(r * 0.88, r, 0.0055, 7, 1, true), 0.0008, slot); put(up(new THREE.CircleGeometry(r * 0.88, 7)), 0.00355, slot); put(up(new THREE.CircleGeometry(r * 0.5, 5)), 0.0041, K.LENS); }
   /** a round eye in the frame: a ring of tube with a dark bore, looking out along x */
 function eye(m, x, y, z, r, slot, l = 0.03, bore = 0.72) { const s = Math.sign(x) || 1, n = hi ? 18 : 6, disc = (q, k, t, sl) => m.geo(new THREE.CircleGeometry(q, k).rotateY((s * Math.PI) / 2).translate(x + s * (l / 2 + t), y, z), sl); m.cyl(x, y, z, r, r, l, slot, 'x', n); disc(r * bore, n, 0.0008, K.LENS); if (hi) { m.geo(new THREE.CylinderGeometry(r * 0.42, r * 0.42, 0.004, 10, 1, true).rotateZ(Math.PI / 2).translate(x + s * (l / 2 + 0.001), y, z), K.TRIM); disc(r * 0.42, 10, 0.003, K.TRIM); disc(r * 0.2, 6, 0.0036, K.LENS); } }
   /** a mesh whose bosses (short round things that look out along x) have no back: it lies against the machine */
   function outward(m) { const all = m.cyl; m.cyl = function (x, y, z, r0, r1, l, slot, axis, seg, open) { if (axis !== 'x' || Math.abs(x) < 0.07 || open) return all.call(this, x, y, z, r0, r1, l, slot, axis, seg, open); const s = Math.sign(x); if (l > 0.0025) all.call(this, x, y, z, r0, r1, l, slot, axis, seg, true); return this.geo(new THREE.CircleGeometry(s > 0 ? r1 : r0, seg).rotateY((s * Math.PI) / 2).translate(x + (s * l) / 2, y, z), slot); }; return m; }
-  return { outward, crisp, finer, solid, panel, cut, rod, pipe, screw, eye };
+  return { outward, crisp, finer, solid, panel, skin, cut, rod, pipe, screw, eye };
 }
