@@ -9,15 +9,12 @@ import PhotoStrip from '../components/PhotoStrip.jsx';
 import Cabinets from '../components/Cabinets.jsx';
 import PieceCard from '../components/PieceCard.jsx';
 import { GAMES } from '../games/registry.js';
-import { begin } from '../lib/ride.js';
 import useReveal from '../lib/useReveal.js';
 import { getDecrypted } from '../lib/store.js';
 import { useMood } from '../lib/mood.js';
 import {
   projects, categories, stats, tickerA, tickerB, memes, SITE,
 } from '../data/content.js';
-
-if (typeof document !== 'undefined') begin(); // the film sets off while the name is still being written
 
 // A muted loop that downloads nothing until it is near the screen, and pauses when it leaves.
 function LazyLoop({ src, poster, label }) {

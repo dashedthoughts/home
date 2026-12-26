@@ -15,7 +15,6 @@
 <meta property="og:image:height" content="900"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin/>
-<!--__PRELOAD__-->
 <script>/* first things first: links from site.json; the film's first picture on home; the page's own chunk on a deep link */
 (function(){var d=document,h=location.hash,c=d.documentElement.classList,R="__AHEAD__",m=/^#\/([a-z]+)(?:\/([a-z]+))?/.exec(h)||[],k=m[1]||'';
 if(k==='play')(function(){var S=__STILL__,map;try{map=JSON.parse(localStorage.getItem('nc2:redline')).map}catch(e){}var s=S.stillFor(map),e=d.createElement('style');e.id='still';e.textContent=':root::before{content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;background:'+s.backgroundPosition.split(', ').map(function(p,i){return s.backgroundImage.split(/, (?=linear)/)[i]+' '+p+' / '+s.backgroundSize.split(', ')[i]+' no-repeat'}).join(',')+'}';d.head.appendChild(e)})();
@@ -23,10 +22,10 @@ function pre(as,href,now){var l=d.createElement('link');if(now)l.fetchPriority='
 var mood='street';try{if(JSON.parse(localStorage.getItem('nc2:mood')||'"street"')!=='street')mood='outrun'}catch(e){}d.documentElement.dataset.mood=mood;
 window.__site=fetch('site.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}});
 if(!h||h==='#/'||h.indexOf('#/#')===0||h.indexOf('#/?')===0){pre('image','./media/drive/'+(matchMedia('(max-aspect-ratio: 11/10)').matches?'tall':'wide')+'-'+mood+'.webp?9',1);c.add('naming')}else{var g=k==='arcade'&&R[m[2]]?m[2]:'';if(g)pre('image','./media/arcade/'+(window.__game0=g)+(matchMedia('(min-width: 1537px)').matches?'-1920':'-960')+'.webp',1);c.add('deep');if(!/^(play|chhat)$/.test(k)&&!(k==='arcade'&&m[2]))c.add('deep-nav')}
-window.__ahead=R;if(k==='arcade'&&R[m[2]])k=m[2];(R[k]||R[k==='work'||k==='memes'||k==='photos'||k==='contact'||k==='content'?'':'p']||[]).forEach(function(f){pre(/css$/.test(f)?'style':'','./assets/'+f)})})();</script>
+window.__ahead=R;if(k==='arcade'&&R[m[2]])k=m[2];(R[k]||R[k==='work'||k==='memes'||k==='photos'||k==='contact'||k==='content'?'':'p']||[]).forEach(function(f){pre(/css$/.test(f)?'style':'','./assets/'+f)});/* and what every page needs, after the picture */"__PRELOAD__".forEach(function(f){pre('',f)})})();</script>
 <style>/*__CSS__*/</style><style id="after-play">/*__CSS_AFTER_PLAY__*/</style>
 </head><body><div id="root"><div data-static><!--__STATIC__--></div><div data-bar><!--__BAR__--></div></div>
-<script>window.__t0=performance.now();/* the name waits a moment for its own letters */(function(d){var c=d.documentElement.classList,o=function(){c.remove('naming')};if(!c.contains('naming'))return;setTimeout(o,1100);try{d.fonts.load('1em NEMESYS','ANURAAG DASH').then(o,o)}catch(e){o()}})(document);(function(c){if(c)document.getElementById('root').innerHTML=c})("__COVERS__"[window.__game0])</script>
+<script>window.__t0=performance.now();/* the name waits a moment for its own letters */(function(d){var c=d.documentElement.classList,o=function(){c.remove('naming')},s;if(!c.contains('naming'))return;/* and the film sets off */s=d.createElement('script');s.type='module';s.src='__RIDE__';d.head.appendChild(s);setTimeout(o,1100);try{d.fonts.load('1em NEMESYS','ANURAAG DASH').then(o,o)}catch(e){o()}})(document);(function(c){if(c)document.getElementById('root').innerHTML=c})("__COVERS__"[window.__game0])</script>
 <noscript><p style="padding:2rem;font-family:monospace;color:#f5f2ea;background:#0d0d0d">This page needs JavaScript. Contact: anur.dash@gmail.com</p></noscript>
 <script type="module" src="__ENTRY__"></script>
 </body></html>

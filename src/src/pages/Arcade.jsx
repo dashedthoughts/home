@@ -20,7 +20,7 @@ export default function Arcade() {
         <p className="arcade__lede arcade__lede--short">{COUNT[GAMES.length] || GAMES.length} games, all built for this site. Nothing to install: just touch and play.</p>
         <p className="arcade__lede arcade__lede--long">
           {COUNT[GAMES.length] || GAMES.length} games, all original, all built for this site. They run in the browser
-          with nothing to install: keyboard on a laptop, touch on a phone. Each one downloads only when you open it.
+          with nothing to install: keyboard on a laptop, touch on a phone. Each one is fetched apart, so this page stays light.
         </p>
       </header>
       <Cabinets first />

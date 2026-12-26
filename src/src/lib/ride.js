@@ -7,7 +7,7 @@
 // A line too slow for the big film gets the light one; too slow for that too: the picture stands until the whole film is here.
 // It runs for everybody without a press, also with less motion or a saved line: the owner decided. Its own small button stops it.
 import reelOf from './reel.js';
-import { gather } from './ahead.js';
+import { gather, readyAhead } from './ahead.js';
 
 const DIR = './media/drive/', TAKE = '?9'; // TAKE: count it up with every new film, here, in site.css and in template.html, or a browser shows the old one
 export const TALL = '(max-aspect-ratio: 11/10)';
@@ -16,7 +16,7 @@ const KEY = 'nc2:drive'; // 'off': this visitor stopped the drive, and it stays 
 export const resting = () => { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } };
 export const rest = (on) => { try { localStorage.setItem(KEY, on ? 'off' : 'on'); } catch { /* private mode */ } };
 
-let can = null;
+let can = null, early = null; // early: the film that runs before there is a page
 /** which films this machine plays without effort, the best one first. h264 plays everywhere */
 const plays = () => (can ??= (async () => {
   const [width, height] = window.matchMedia(TALL).matches ? [1680, 1200] : [2560, 1440];
@@ -35,7 +35,7 @@ const el = (tag, set) => { const e = document.createElement(tag); for (const [k,
 export function ride(box, name, paused = false) {
   const v = el('video', { loop: '', playsinline: '', muted: '', preload: 'auto', tabindex: -1, disablepictureinpicture: '' }), still = el('canvas'), me = { name, onSpeed: null };
   let dead = false, seen = true, open = false, asked = false, refused = false, speeds = [], left = [], pics = null, watch = 0, state = '';
-  let held = true, primed = false, shown = false, count = null, dry = 0, stops = 0, whole = null, blob = ''; // held: it stands and fills up
+  let held = true, primed = false, shown = false, count = null, dry = 0, stops = 0, chokes = 0, since = 0, whole = null, blob = ''; // held: it stands and fills up
   const say = (s) => { box.classList.remove(`drive--${state}`); state = s; box.classList.add(`drive--${s}`); }; // loading, then live (the film), reel (its pictures) or failed
   const wanted = () => open && seen && !document.hidden && !paused;
   const go = () => {
@@ -52,8 +52,8 @@ export function ride(box, name, paused = false) {
     v.play().catch((e) => { if (e.name === 'NotAllowedError') refuse(); });
     clearTimeout(watch); watch = setTimeout(() => { if (!dead && wanted() && v.paused && !(held && primed)) refuse(); }, 2500); // refused without a word
   };
-  const take = (src) => { held = true; primed = false; count?.(); count = null; v.src = src || `${name}.${left.shift()}.mp4${TAKE}`; go(); };
-  const fill = () => { count ||= gather(v, { ready: () => { count = null; roll(); }, slow: () => { count = null; lighter(); } }); };
+  const take = (src) => { since = performance.now(); held = true; primed = false; count?.(); count = null; v.src = src || `${name}.${left.shift()}.mp4${TAKE}`; go(); };
+  const fill = () => { count ||= gather(v, { since, ready: () => { count = null; roll(); }, slow: () => { count = null; lighter(); } }); };
   // it comes up while it still stands: the same picture as underneath, so nobody sees the change; then it moves
   const roll = () => { if (dead) return; held = false; if (!shown) { shown = true; live(); setTimeout(go, 180); } else go(); };
   const lighter = () => {
@@ -72,7 +72,7 @@ export function ride(box, name, paused = false) {
     } catch { if (dead || w.stop !== stop) return; w.stop = null; if (++w.tries > 3) { whole = null; pictures(); } else setTimeout(() => { if (wanted()) bring(); }, 1500); }
   };
   // the line dropped while it ran: better one short stop than a stutter
-  const thin = () => { clearTimeout(dry); dry = setTimeout(() => { if (dead || held || blob || v.seeking || v.paused || v.readyState > 2) return; held = true; v.pause(); if (++stops > 1) lighter(); else fill(); }, 350); };
+  const thin = () => { clearTimeout(dry); dry = setTimeout(() => { if (dead || held || blob || v.seeking || v.paused || v.readyState > 2) return; if (readyAhead(v) > 1 && ++chokes < 4) return; /* it is all here, the machine was busy for a moment (the page is being built): it catches up by itself */ since = 0; held = true; v.pause(); if (++stops > 1) lighter(); else fill(); }, 350); };
   const started = () => { if (dead) return; if (held) { primed = true; if (pics) { held = false; live(); return; } v.pause(); fill(); return; } live(); };
   // A phone saving its battery starts no video by itself: the pictures move instead, and the first real touch tries the film again
   // (touchend and click count as one there, pointerdown does not).
@@ -95,15 +95,14 @@ export function ride(box, name, paused = false) {
     if (speeds.length && wanted() && (pics || !v.paused)) me.onSpeed?.(speeds[Math.floor((pics ? pics.at() : v.currentTime) * 10) % speeds.length]);
   }, 200);
   me.end = () => {
-    if (dead) return; dead = true; clearInterval(tick); clearTimeout(watch); wait(); hands(false); pics?.end(); io?.disconnect(); document.removeEventListener('visibilitychange', go);
+    if (dead) return; dead = true; if (early === me) early = null; clearInterval(tick); clearTimeout(watch); wait(); hands(false); pics?.end(); io?.disconnect(); document.removeEventListener('visibilitychange', go);
     count?.(); clearTimeout(dry); whole?.stop?.abort(); if (blob) URL.revokeObjectURL(blob); box.classList.remove(`drive--${state}`); still.remove(); v.remove();
     v.removeEventListener('playing', started); v.removeEventListener('waiting', thin); v.removeEventListener('error', lost); v.pause(); v.removeAttribute('src'); v.load();
   };
   return me;
 }
 
-let early = null;
-/** on the still first screen (static.jsx), as soon as this code is there */
+/** on the still first screen (static.jsx), as soon as this code is there: long before React is (first.js) */
 export function begin() {
   const box = !document.documentElement.classList.contains('deep') && document.querySelector('[data-static] .drive'); if (!box || early || resting()) return;
   plays(); early = ride(box, filmNow()); const n = document.querySelector('[data-static] .hero__tele b'); early.onSpeed = (k) => { if (n) n.textContent = `${k} KM/H`; };

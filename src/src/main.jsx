@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { StrictMode } from 'react';
+import { StrictMode, startTransition } from 'react';
 import { HashRouter } from 'react-router-dom';
 import App, { warm } from './App.jsx';
 import { watchReleases } from './lib/chunks.js';
@@ -32,14 +32,15 @@ const written = !atHome || !document.getAnimations ? Promise.resolve() : new Pro
 Promise.all([ready, warm(window.location.hash.slice(1), 'now'), written]).then(() => {
   // the name in the static hero has been writing itself since its letters came: carry on from there, not from the first one
   if (atHome) { const ch = [...document.querySelectorAll('.hero__ch')].pop()?.getAnimations?.()[0]; /* the last letter: the first one's clock stops when it has landed */ document.documentElement.style.setProperty('--boot', `${Math.round(ch?.currentTime ?? 9000)}ms`); }
-  createRoot(document.getElementById('root')).render(
+  // built in small steps, so that the film goes on under it; it takes the place of the still screen in one
+  startTransition(() => createRoot(document.getElementById('root')).render(
     <StrictMode>
       {/* a change of page is a transition: the old one stays until the new one can be drawn */}
       <HashRouter future={{ v7_startTransition: true }}>
         <App />
       </HashRouter>
     </StrictMode>,
-  );
+  ));
 });
 
 // ---- the next page, fetched while the pointer is still on its way ----
