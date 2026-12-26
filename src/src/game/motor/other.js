@@ -1,16 +1,15 @@
 // Somebody else's engine, as it reaches you: the same model at half the rate, sent through the air. The air is a delay as long as the way, so when the way
 // grows shorter the note rises and when it grows longer it falls: nobody has to work that out. Far off only the low part arrives, and the pipes point backwards.
 import { createHalf } from './model.js';
-const N = 32768, M = N - 1;
 
 export function createOther(rate, opts) {
-  const m = createHalf(rate, opts), air = new Float32Array(N), A = new Float32Array(2048), B = new Float32Array(2048); let pos = 0, on = false, level = 0, d1 = 0, d2 = 0, l = 0, r = 0, lp = 0, lq = 0, cut = 0.3, id = '', next = null, fresh = true;
+  const N = 2 ** Math.ceil(Math.log2(rate * 0.3)), M = N - 1, m = createHalf(rate, opts), air = new Float32Array(N), A = new Float32Array(2048), B = new Float32Array(2048); let pos = 0, on = false, level = 0, d1 = 0, d2 = 0, l = 0, r = 0, lp = 0, lq = 0, cut = 0.3, id = '', next = null, fresh = true;
   const want = { dist: 60, side: 0, tail: 1, on: 0 };
   const sit = (n) => { id = n[0]; m.seat(n[0], n[1]); fresh = true; };
   return {
     seat(name, spec) { if (name === id && !next) return; if (level < 0.001) sit([name, spec]); else next = [name, spec]; },
     /** dist = metres from your ear, side = -1..1, tail = 1 if you look at its pipes, 0 if at its nose; and what the model wants to know */
-    set(x) { if (Math.abs((x.dist ?? want.dist) - want.dist) > 12) fresh = 'jump'; Object.assign(want, x); m.set({ ...x, on: 1 }); if (x.on !== undefined) on = !!x.on; if (x.on) { /* already there */ } },
+    set(x) { for (const k of ['dist', 'side', 'tail']) if (x[k] !== undefined && !Number.isFinite(x[k])) x = { ...x, [k]: want[k] }; if (Math.abs((x.dist ?? want.dist) - want.dist) > 12) fresh = 'jump'; Object.assign(want, x); m.set({ ...x, on: 1 }); if (x.on !== undefined) on = !!x.on; if (x.on) { /* already there */ } },
     shift: (e) => m.shift(e),
     quiet() { on = false; },
     render(left, right, n) {

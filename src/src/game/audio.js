@@ -81,8 +81,8 @@ export function createAudio() {
     try {
       ac.audioWorklet.addModule(new URL(f, import.meta.url)).then(() => {
         if (ac !== mine) return; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: { light } }), out = ac.createGain(), back = ac.createGain(), seat = ac.createGain();
-        out.gain.value = LOUD; back.gain.value = 1; seat.gain.value = 0; n.connect(back, 0); n.connect(seat, 1); back.connect(out); seat.connect(out); out.connect(sfxBus); live = { n, out, back, seat, id: '', sent: {}, on: false, light };
-        n.onprocessorerror = () => { if (!live || live.n !== n) return; out.disconnect(); live = null; way = 'loops'; later(warm); }; way = 'live'; if (E.run) unseat();
+        out.gain.value = LOUD; back.gain.value = 1; seat.gain.value = 0; n.connect(back, 0); n.connect(seat, 1); back.connect(out); seat.connect(out); out.connect(sfxBus); live = { n, out, back, seat, id: '', sent: {}, on: false, light, every: 1 / 60 };
+        n.onprocessorerror = () => { if (!live || live.n !== n) return; out.disconnect(); live = null; way = 'loops'; for (const o of others) { o.n.port.postMessage({ end: 1 }); o.g.disconnect(); } others = []; later(warm); }; way = 'live'; if (E.run) unseat();
       }).catch(no);
     } catch { no(); }
   }
@@ -90,11 +90,12 @@ export function createAudio() {
   /** a machine without cylinders (its box is a 'snap') has no engine to work out: it keeps its loops */
   const burns = (id) => !!MOTORS[id] || VOICES[id].box !== 'snap', rest = () => { live.on = false; live.sent.on = 0; live.n.port.postMessage({ on: 0 }); };
   const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= Math.abs(a) * 0.002);
-  /** one message a picture, and only what has changed. Standing still there is none */
-  function tell(node, sent, x) { let m = null; for (const k in x) if (!near(x[k], sent[k])) { sent[k] = x[k]; (m ||= {})[k] = x[k]; } if (m) node.port.postMessage(m); return !!m; }
+  /** one message a picture, and only what has changed. Standing still there is none. every = how far apart the pictures are, so that the revs glide from one to the next */
+  const beat = (o, t) => { const d = t - (o.at ?? t); o.at = t; if (d > 0 && d < 1) o.every += (d - o.every) * 0.2; return o.every; };
+  function tell(node, sent, x, every) { let m = null; for (const k in x) if (!near(x[k], sent[k])) { sent[k] = x[k]; (m ||= {})[k] = x[k]; } if (m) { m.every = every; node.port.postMessage(m); } return !!m; }
   function run(d, id, set) {
     const s = live.sent; if (live.id !== id) { live.id = id; live.n.port.postMessage({ id, spec: MOTORS[id] ? undefined : motorFor(id, VOICES[id]) }); } if (!live.on) { live.on = true; s.on = 0; }
-    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0 });
+    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0 }, beat(live, ac.currentTime));
     const roof = d.seat ? (d.open ? 0.3 : 0) : 1; set(live.back.gain, roof, 0.03); set(live.seat.gain, d.seat ? (d.open ? 0.85 : 1) : 0, 0.03);
   }
 
@@ -207,7 +208,7 @@ export function createAudio() {
     drive(d) {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => { if (Math.abs(v - (p.last ?? 1e9)) <= Math.abs(v) * 0.002) return; p.last = v; p.setTargetAtTime(v, t, k); }; // told only what has changed: a still engine costs nothing
-      const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; const model = way === 'live' && burns(id), wait = way === 'wait' && t - asked < 4 && burns(id); if (model) { if (E.run) unseat(); run(d, id, set); } else if (!wait) { if (live?.on) rest(); if (E.id !== id) seat(id); } const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
+      const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; const model = way === 'live' && burns(id), wait = way === 'wait' && t - asked < 4 && burns(id); if (wait && t - asked > 2 && E.soon !== id) { E.soon = id; for (const soft of [false, true]) later(() => ac && loopOf(id, soft)); } /* a slow line: the loops are ready when the wait is over */ if (model) { if (E.run) unseat(); if (cfg.sound) run(d, id, set); else if (live.on) rest(); } else if (!wait) { if (live?.on) rest(); if (E.id !== id) seat(id); } const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
       if (!model && !wait) { const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
@@ -226,13 +227,13 @@ export function createAudio() {
     shift(e, pace = 1, tick = false) { if (live?.on) { live.n.port.postMessage({ shift: { up: e.up, was: e.was, now: e.now, cut: e.cut, usual: e.usual, load: e.load, pace } }); if (tick && cfg.sound) tone('triangle', 1568, 1568, 0.07, 0.07, 0.02); } else if (way !== 'live' || E.run) this.sfx(e.up ? (tick ? 'perfect' : 'shift') : 'pop'); },
     /** whoever is driving near you, nearest first: { key, voice, rpm, load, V, dist, side, tail }. Two of them are heard, with the way through the air (motor/other.js) */
     others(list) {
-      if (!live) return; const t = ac.currentTime, few = live.light ? 1 : FEW; list = list.filter((q) => VOICES[q.voice] && burns(q.voice));
+      if (!live) return; const t = ac.currentTime, few = !cfg.sound ? 0 : live.light ? 1 : FEW; list = list.filter((q) => VOICES[q.voice] && burns(q.voice));
       for (const o of others) if (o.key != null && !list.some((q, i) => i < few && q.key === o.key)) { o.key = null; o.sent = {}; o.n.port.postMessage({ on: 0 }); }
       for (let i = 0; i < Math.min(few, list.length); i++) {
         const q = list[i]; let o = others.find((x) => x.key === q.key) || others.find((x) => x.key == null && x.voice === q.voice) || others.find((x) => x.key == null);
-        if (!o) { if (others.length >= few) continue; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { other: true } }), g = ac.createGain(); g.gain.value = LOUD * 0.9; n.connect(g); g.connect(sfxBus); others.push(o = { n, g, key: null, voice: '', sent: {} }); }
-        if (o.voice !== q.voice) { o.voice = q.voice; o.n.port.postMessage({ id: q.voice, spec: MOTORS[q.voice] ? undefined : motorFor(q.voice, VOICES[q.voice]) }); } if (o.key == null) { o.key = q.key; o.sent = {}; o.at = t; }
-        if (q.shift) o.n.port.postMessage({ shift: q.shift }); tell(o.n, o.sent, { on: 1, rpm: q.rpm, load: q.load, V: q.V, spool: q.load, gear: q.gear, dist: q.dist, side: q.side, tail: q.tail, deep: q.deep || 0 });
+        if (!o) { if (others.length >= few) continue; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { other: true } }), g = ac.createGain(); n.onprocessorerror = () => { g.disconnect(); others = others.filter((x) => x.n !== n); }; g.gain.value = LOUD * 0.9; n.connect(g); g.connect(sfxBus); others.push(o = { n, g, key: null, voice: '', sent: {}, every: 1 / 30 }); }
+        if (o.voice !== q.voice) { o.voice = q.voice; o.n.port.postMessage({ id: q.voice, spec: MOTORS[q.voice] ? undefined : motorFor(q.voice, VOICES[q.voice]) }); } if (o.key == null) { o.key = q.key; o.sent = {}; }
+        if (q.shift) o.n.port.postMessage({ shift: q.shift }); tell(o.n, o.sent, { on: 1, rpm: q.rpm, load: q.load, V: q.V, spool: q.load, gear: q.gear, dist: q.dist, side: q.side, tail: q.tail, deep: q.deep || 0 }, beat(o, t));
       }
     },
     /** for whoever checks: how the engine is made just now */

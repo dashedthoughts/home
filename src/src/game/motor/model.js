@@ -38,16 +38,17 @@ export function createMotor(rate, opts = {}) {
   let seed = (opts.seed || 1) | 0; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; }, bellish = () => (rnd() + rnd() + rnd() - 1.5) * 1.41; // the second one: mean 0, spread about 0.7
   let m = null, id = '', next = null, own = [], ev = [], at = 0, pos = 0, G = 1, D = 1, awake = false;
   // what was asked for, and what is heard
-  const want = { rpm: 0, load: 0, V: 0, spool: -1, gear: 1, limit: 0, deep: 0, on: 0, boost: 0, brake: 0 };
+  const want = { rpm: 0, load: 0, V: 0, spool: -1, gear: 1, limit: 0, deep: 0, on: 0, boost: 0, brake: 0, every: 1 / 60 }; // every = s between two messages
   let r1 = 0, r2 = 0, load = 0, V = 0, on = 0, spool = 0, wind = 0, heard = 0, strength = 1, tone = 0, wild = 0, wander = 0, swing = 0, sh = null, limT = 0, limOff = false, dip = 0, fuel = 0, was = 0, off = 0, gearHz = 1, time = 0, quietK = 0;
-  let owed = [], sinceBang = 1, puff = null, swell = 0, airUp = 0, flow = 0.3, down = 0, foot = 0, jolt = 0;
+  let owed = [], sinceBang = 1, puff = null, swell = 0, airUp = 0, flow = 0.3, down = 0, foot = 0, jolt = 0, lax = 0;
   const slow = new Float64Array(3), clockNow = () => time;
 
   function sit(name, spec) {
     m = spec || motorFor(name); id = name; at = 0; W.fill(0); for (const r of [pushA, pushB, suck, bang, metal, tail, far]) r.fill(0);
     let s = m.seed * 7919 + 13; const draw = () => (s = (s * 16807) % 2147483647) / 2147483647, spread = () => (draw() + draw() + draw() + draw() + draw() + draw() - 3) * 1.414; // the same engine every time
     const span = m.turns * 360, n = m.cyl.length, two = m.pipe.length > 2 ? (p) => (p % m.pipe.length >= m.pipe.length / 2 ? 1 : 0) : (p) => p % 2; ev = [];
-    own = m.cyl.map(([deg, p, L], i) => { const [w, x] = m.pipe[p % m.pipe.length]; return { a: w * (1 + spread() * m.skew[0]), late: (spread() * m.skew[1]) / 360, side: two(p), first: ((L + x + 0.4) / 560) * sr, back: ((2 * L) / 560) * sr, breath: 1 + spread() * 0.1, deg, i }; });
+    own = m.cyl.map(([deg, p, L], i) => { const [w, x] = m.pipe[p % m.pipe.length]; return { a: w * (1 + spread() * m.skew[0]), late: (spread() * m.skew[1]) / 360, side: two(p), first: ((L + x + 0.4) / 560) * sr, back: ((2 * L) / 560) * sr, breath: (1 + spread() * 0.1) * (two(p) ? m.lung ?? 1 : 1), deg, i, off: 0 }; });
+    { const [un, bank] = m.over; for (const o of own) o.off = un * spread() + (o.side ? -bank : bank); } // foot off nothing presses the cylinders into line any more: each goes its own way, and one bank fades before the other
     for (const o of own) { ev.push({ a: (((o.deg + 40) % span) / span), kind: 0, o }); ev.push({ a: ((o.deg + 40 + (m.rotary ? 400 : 310)) % span) / span, kind: 1, o }); if (m.valves[0] && !light) { ev.push({ a: ((o.deg + 40 + 250) % span) / span, kind: 2, o }); ev.push({ a: ((o.deg + 40 + 545) % span) / span, kind: 2, o }); } }
     ev.sort((x, y) => x.a - y.a); G = sr / (PI2 * m.fc); D = Math.min(R - 8, Math.round(sr / m.tail[0]));
     m.ring.forEach(([f, q, g], i) => bell(c, i * 5, f, q, g, sr)); for (let i = 0; i < 2; i++) { const [f, q, g] = m.intake[2 + i]; bell(c, 15 + i * 5, f, q, g + 4, sr); }
@@ -59,12 +60,12 @@ export function createMotor(rate, opts = {}) {
   /** a soft bump written into a ring, `when` samples from now, its area 1 */
   function bump(ring, when, half, a) { if (half < 1.1) half = 1.1; const from = Math.ceil(when - half), to = Math.floor(when + half), k = (a * 0.9375) / half, inv = 1 / half; for (let i = from; i <= to; i++) { const x = (i - when) * inv, y = 1 - x * x; ring[(pos + i) & M] += k * y * y; } }
   function fire(o, ago) {
-    const rough = wild, perRev = sr * 60 / heard; let a = o.a * (1 + rough * bellish()) * strength, late = 0;
+    const rough = wild, perRev = sr * 60 / heard; let a = o.a * (1 + rough * bellish()) * (1 + lax * o.off) * strength, late = 0;
     if (m.miss && heard < 2600) { const p = m.miss * clamp((2600 - heard) / 900, 0, 1) * (1 - 0.6 * load); if (rnd() < p) a *= 0.12 + 0.25 * rnd(); }
     late = (o.late + rough * 0.02 * bellish()) * perRev; if (late < -o.first) late = -o.first;
     const t0 = o.first - ago + late + 2 * ms, half = ms * m.snap * (1 + 0.8 * (1 - tone)) * (0.85 + 0.5 * rnd()), ring = o.side ? pushB : pushA;
     bump(ring, t0, half, a); let g = a; const many = light ? 2 : 4; for (let k = 1; k <= many; k++) { g *= -m.echo; bump(ring, t0 + k * o.back, half * (1 + 0.4 * k), g); }
-    const push = Math.min(perRev * 0.2, R * 0.2); bump(ring, t0 + push * 0.9, push, a * 0.34); // and then the piston drives out what is left
+    const push = Math.min(perRev * 0.2, R * 0.2); bump(ring, t0 + push * 0.9, push, a * 0.34 * (1 - (1 - m.over[2]) * lax)); // and then the piston drives out what is left
     // unburnt fuel that finds a flame
     if (owed.length && owed[0].t <= time && sinceBang > owed[0].gap) { const q = owed[0]; boom(o.first - ago, q); sinceBang = 0; if (--q.n <= 0) owed.shift(); }
   }
@@ -84,7 +85,7 @@ export function createMotor(rate, opts = {}) {
 
   /** a change of gear: { up, was, now = revs 0..1 before and after, cut = s without drive, usual = the same on an ordinary one, load, pace = how fast time runs } */
   function shift(e) {
-    if (!m) return; const p = e.up ? m.up : m.down, k = e.cut && e.usual ? clamp(e.cut / e.usual, 0.3, 2) : 1, from = heard > 0 ? heard : revsAt(m, e.was ?? want.rpm), to = revsAt(m, e.now ?? want.rpm);
+    if (!m) return; for (const k in e) if (typeof e[k] === 'number' && !Number.isFinite(e[k])) return; const p = e.up ? m.up : m.down, k = e.cut && e.usual ? clamp(e.cut / e.usual, 0.3, 2) : 1, from = heard > 0 ? heard : revsAt(m, e.was ?? want.rpm), to = revsAt(m, e.now ?? want.rpm);
     sh = { p, up: !!e.up, k, t: 0, from, to, pace: e.pace || 1, hard: e.up ? clamp((e.load ?? load) * (0.35 + 0.65 * clamp((from / m.red - 0.45) / 0.4, 0, 1)), 0, 1) : clamp((from / m.red - 0.25) / 0.35, 0, 1), clacks: [...p.clacks], bursts: 0, done: false, gone: false };
     for (const q of owed) q.n = 0; owed = [];
   }
@@ -103,7 +104,7 @@ export function createMotor(rate, opts = {}) {
       for (const q2 of s.clacks) if (!q2.hit && t >= q2[0] * (q2[3] ? k : 1)) { strike(q2[1], q2[2]); s.clacks = s.clacks.filter((x2) => x2 !== q2); break; }
     } else {
       const a = p.dip, b = a + p.up, e2 = b + p.back, peak = s.to * (1 + p.over);
-      if (t < a) { rev = s.from * (1 - 0.03 * (t / a)); L = 0; S = 0.7; } else if (t < b) { const x = (t - a) / p.up; rev = s.from + (Math.max(peak, s.from) - s.from) * smooth(x); L = Math.max(load, p.load * Math.min(1, 8 * x)); S = 1.35; } else { const x = clamp((t - b) / p.back, 0, 1); rev = peak + (dial - peak) * smooth(x); L = Math.max(load, p.load * Math.max(0, 1 - x * 3)); if (t >= e2) s.done = true; }
+      if (t < a) { rev = s.from * (1 - 0.03 * (t / a)); L = 0; S = 0.7; } else if (t < b) { const x = (t - a) / p.up, y = smooth(Math.min(1, (t - a) / Math.min(65, p.up))), s0 = a ? 0.7 : 1; rev = s.from + (Math.max(peak, s.from) - s.from) * smooth(x); L = Math.max(load, p.load * y); S = s0 + (1.25 - s0) * y; } else { const x = clamp((t - b) / p.back, 0, 1); rev = peak + (dial - peak) * smooth(x); S = 1 + 0.25 * Math.max(0, 1 - x * 3); L = Math.max(load, p.load * Math.max(0, 1 - x * 3)); if (t >= e2) s.done = true; }
       if (!s.bursts && t > b + 30) { s.bursts = 1; let n = p.pops[0] + Math.floor(rnd() * (p.pops[1] - p.pops[0] + 1)); if (p.bang && rnd() < p.bang) n = Math.max(1, n); if (s.hard > 0.25) owe(time, n, m.pops, m.pops.db - 3, 0.016 + 0.03 * rnd()); }
       for (const q2 of s.clacks) if (t >= q2[0]) { strike(q2[1], q2[2]); s.clacks = s.clacks.filter((x2) => x2 !== q2); break; }
     }
@@ -112,12 +113,12 @@ export function createMotor(rate, opts = {}) {
 
   // the slow things, three thousand times a second
   function slowly() {
-    time += dt; sinceBang += dt; const k = 1 - Math.exp(-dt / 0.011); const dial = revsAt(m, want.rpm); r1 += (dial - r1) * k; r2 += (r1 - r2) * k; load += (want.load - load) * (1 - Math.exp(-dt / 0.018)); V += (want.V - V) * (1 - Math.exp(-dt / 0.03));
-    on += (want.on - on) * (1 - Math.exp(-dt / (want.on > on ? 0.025 : quietK || 0.1)));
+    time += dt; sinceBang += dt; const k = 1 - Math.exp(-dt / clamp(0.6 * want.every, 0.011, 0.1)); /* few pictures a second: glide from one to the next instead of climbing stairs */ const dial = revsAt(m, want.rpm); r1 += (dial - r1) * k; r2 += (r1 - r2) * k; load += (want.load - load) * (1 - Math.exp(-dt / 0.018)); V += (want.V - V) * (1 - Math.exp(-dt / 0.03));
+    if (!next) on += (want.on - on) * (1 - Math.exp(-dt / (want.on > on ? 0.025 : quietK || 0.1)));
     if (next) { slow[0] = 1; on *= 1 - Math.exp(-dt / 0.0001) ? 1 - dt / 0.004 : 1; if (on < 0.002) { const n = next; next = null; const keep = want.on; sit(n[0], n[1]); on = 0; want.on = keep; } }
     // at rest one turn is not quite like the next; foot down they nearly are
     const rest = clamp(1 - (r2 - m.idle) / (m.idle * 0.9), 0, 1); wild = m.wild[0] + (m.wild[1] - m.wild[0]) * (1 - load); wild += (m.wild[2] - wild) * rest; strength = 1; tone = load; dip = 0; airUp = 0;
-    let rev = r2; jolt = 0; if (sh) { rev = shifting(r2, sh); if (sh.done) sh = null; }
+    let rev = r2; jolt = 0; if (sh) { rev = shifting(r2, sh); if (sh.done) sh = null; } lax = (1 - tone) * (1 - 0.7 * rest);
     // the red line: the spark goes, the pipe keeps what it was given
     if (want.limit && !sh) { limT += dt * m.limit[0]; const x = limT % 1, cut = x < m.limit[1]; if (cut && !limOff) { limOff = true; if (rnd() < m.limit[3]) owe(time + (0.4 * m.limit[1]) / m.limit[0], 1 + Math.floor(rnd() * 2), m.pops, m.pops.db - 2, 0.014); } if (!cut) limOff = false; if (cut) { strength *= m.limit[2]; } down += ((cut ? 0.012 : 0) - down) * dt * 60; } else { limT = 0; limOff = false; down += (0 - down) * dt * 30; }
     // the foot comes off, and stays off a moment
@@ -132,9 +133,9 @@ export function createMotor(rate, opts = {}) {
     flow = (0.3 + 0.7 * tone) * (0.55 + 0.45 * Math.min(1, r)) * (1 + 0.15 * boost);
     // numbers for the samples
     const idleSoft = 0.55 + 0.45 * (1 - rest), fc = m.fc * (0.6 + 0.4 * tone) * idleSoft * (1 + 0.25 * boost), n = m.n[1] + (m.n[0] - m.n[1]) * tone, steep = clamp(1.8 * (n - 1), 0.05, 1);
-    W[40] = 1 - Math.exp((-PI2 * fc) / sr); W[41] = 1 - Math.exp((-PI2 * fc * (1 + 3 * (2 - n))) / sr); W[42] = steep; W[43] = G * (1.32 - 0.32 * tone) * (1 + (m.lift - 1) * (1 - tone) * (1 - rest)) * (0.55 + 0.45 * Math.min(1.1, r)) * (1 + 1.8 * rest); W[44] = m.bite * tone;
+    W[40] = 1 - Math.exp((-PI2 * fc) / sr); W[41] = 1 - Math.exp((-PI2 * fc * (1 + 3 * (2 - n))) / sr); W[42] = steep; W[43] = G * (1.32 - 0.32 * tone) * (1 + (m.lift - 1) * (1 - tone) * (1 - rest)) * (0.55 + 0.45 * Math.min(1.1, r)) * (1 + ((m.purr || 2.8) - 1) * rest); W[44] = m.bite * tone;
     const gas = (0.2 + 0.8 * tone) * (0.35 + 0.65 * Math.min(1.1, r)) * m.hiss[0]; W[45] = gas * (1 + airUp); W[46] = gas * (0.05 + 0.13 * Math.max(0, 1 - strength)) + 0.002; // the spark may be gone, the gas still runs
-    W[50] = 1.1 + 9 * jolt; W[47] = m.turbo ? (m.turbo[0] + m.turbo[1] * wind ** 0.8) / sr : 0; const quietly = m.light ? Math.max(spool * spool, 0.55 * wind * (1 - load) * r) : spool * spool; W[48] = m.turbo ? m.turbo[2] * quietly * (0.4 + 0.6 * Math.max(load, m.light ? 0.6 : 0)) : 0; W[49] = m.turbo ? m.turbo[3] * wind * (0.25 + 0.75 * tone) * spool : 0;
+    W[50] = 1.1 + 9 * jolt * (m.brap || 1); W[47] = m.turbo ? (m.turbo[0] + m.turbo[1] * wind ** 0.8) / sr : 0; const quietly = m.light ? Math.max(spool * spool, 0.55 * wind * (1 - load) * r) : spool * spool; W[48] = m.turbo ? m.turbo[2] * quietly * (0.4 + 0.6 * Math.max(load, m.light ? 0.6 : 0)) : 0; W[49] = m.turbo ? m.turbo[3] * wind * (0.25 + 0.75 * tone) * spool : 0;
     if (m.climb) { bell(c, 15, m.climb[0] + (m.climb[1] - m.climb[0]) * clamp((heard - 5000) / 3500, 0, 1), m.intake[2][1], m.intake[2][2] + 4, sr); }
     gearHz += ((want.gear || 1) - gearHz) * dt * 90;
   }
@@ -146,11 +147,11 @@ export function createMotor(rate, opts = {}) {
   /** n samples into two arrays: what is heard behind the car, and from its seat */
   function render(back, seat, n, from = 0) {
     if (!m || (!awake && !want.on)) { back.fill(0, from, from + n); seat.fill(0, from, from + n); return false; }
-    awake = true; const g0 = m.gain[0], g1 = m.gain[1] * m.seat[1], inB = m.intake[0], inS = m.intake[1], tk = m.tail[1], kh = 1 - Math.exp((-PI2 * m.hiss[1]) / sr), kl = 1 - Math.exp((-PI2 * Math.min(sr * 0.4, m.hiss[2])) / sr), kt = 1 - Math.exp((-PI2 * 900) / sr), kd = Math.exp((-PI2 * 24) / sr), kTick = Math.exp(-1 / (0.9 * ms)), vA = m.valves[0], bounce = Math.round(sr * 0.00088), f1 = Math.round(sr * 0.0231), f2 = Math.round(sr * 0.0372), kf2 = 1 - Math.exp((-PI2 * 1600) / sr), span = m.turns * 60 * sr;
+    awake = true; const g0 = m.gain[0], g1 = m.gain[1] * m.seat[1], inB = m.intake[0], inS = m.intake[1], tk = m.tail[1], kh = 1 - Math.exp((-PI2 * m.hiss[1]) / sr), kl = 1 - Math.exp((-PI2 * Math.min(sr * 0.4, m.hiss[2])) / sr), kn = 1 - Math.exp((-PI2 * Math.min(sr * 0.4, m.hiss[3] || 3500)) / sr), kt = 1 - Math.exp((-PI2 * 900) / sr), kd = Math.exp((-PI2 * 24) / sr), kTick = Math.exp(-1 / (0.9 * ms)), vA = m.valves[0], bounce = Math.round(sr * 0.00088), f1 = Math.round(sr * 0.0231), f2 = Math.round(sr * 0.0296), f3 = Math.round(sr * 0.0372), f4 = Math.round(sr * 0.0463), kf2 = 1 - Math.exp((-PI2 * 1600) / sr), span = m.turns * 60 * sr;
     for (let done = 0; done < n;) {
       const N = Math.min(STEP, n - done); slowly(); sings();
       if (!m) break; const incTo = heard / span, dInc = (incTo - inc) / N, gate0 = W[39], dGate = (on - gate0) / N; W[39] = on; let gate = gate0; if (inc === 0) inc = incTo;
-      let ph = W[0], a1 = W[1], a2 = W[2], b1 = W[3], b2 = W[4], nh = W[5], nl = W[6], tf = W[7], x1 = W[8], x2 = W[9], y1 = W[10], y2 = W[11], z1 = W[12], z2 = W[13], u1 = W[14], u2 = W[15], v1 = W[16], v2 = W[17], hx = W[18], hy = W[19], w1 = W[20], w2 = W[21], tick = W[22], i1 = W[23], s1 = W[24], s2 = W[25], p1 = W[26], q1 = W[27], q2 = W[28], o1 = W[29], o2 = W[30], tp = W[31], tl = W[32], tr = W[33], hq = W[34], hr = W[35], ff = W[36], lG = W[37], lB = W[38];
+      let ph = W[0], a1 = W[1], a2 = W[2], b1 = W[3], b2 = W[4], nh = W[5], nl = W[6], tf = W[7], x1 = W[8], x2 = W[9], y1 = W[10], y2 = W[11], z1 = W[12], z2 = W[13], u1 = W[14], u2 = W[15], v1 = W[16], v2 = W[17], hx = W[18], hy = W[19], w1 = W[20], w2 = W[21], tick = W[22], i1 = W[23], s1 = W[24], s2 = W[25], p1 = W[26], q1 = W[27], q2 = W[28], o1 = W[29], o2 = W[30], tp = W[31], tl = W[32], tr = W[33], hq = W[34], hr = W[35], ff = W[36], lG = W[37], lB = W[38], n2 = W[51];
       const kf = W[40], kg = W[41], mm = W[42], amp = W[43], bite = W[44], h1 = W[45], h0 = W[46], tInc = W[47], tTo = W[48], tRush = W[49], pf = slow[2] > 0 ? 2 * Math.sin(Math.PI * Math.min(0.22, slow[1] / sr)) : 0, pTo = slow[2], low = W[50];
       const c0 = c[0], c1 = c[1], c2 = c[2], c4 = c[4], d0 = c[5], d1 = c[6], d2 = c[7], d4 = c[9], e0 = c[10], e1 = c[11], e2 = c[12], e4 = c[14], f0 = c[15], g_1 = c[16], g_2 = c[17], g_4 = c[19], j0 = c[20], j1 = c[21], j2 = c[22], j4 = c[24], k0 = c[25], k3 = c[28], k4 = c[29], l0 = c[30], l1 = c[31], l3 = c[33], l4 = c[34], r0 = c[35], r1_ = c[36], r2_ = c[37], r4 = c[39];
       for (let i = 0; i < N; i++) {
@@ -159,7 +160,7 @@ export function createMotor(rate, opts = {}) {
         const j = pos & M, w = (seed = (Math.imul(seed, 1664525) + 1013904223) | 0) * 4.656612873e-10; lG += (amp - lG) * 0.01; lB += (h1 - lB) * 0.01;
         a1 += kf * (pushA[j] * lG - a1); a2 += kg * (a1 - a2); b1 += kf * (pushB[j] * lG - b1); b2 += kg * (b1 - b2); pushA[j] = 0; pushB[j] = 0;
         const ya = a1 + mm * (a2 - a1), yb = b1 + mm * (b2 - b1); let s = ya + ya * ya * bite + yb + yb * yb * bite;
-        nh += kh * (w - nh); const air = w - nh; nl += kl * (air - nl); const push = s > 0 ? s : 0; s += nl * (push * lB + h0) + nh * push * lB * low + bang[j]; bang[j] = 0;
+        nh += kh * (w - nh); const air = w - nh; nl += kl * (air - nl); const push = s > 0 ? s : 0; n2 += kn * (nl * (push * lB + h0 + tRush * 0.3) + nh * push * lB * low - n2); s += n2 + bang[j]; bang[j] = 0;
         tf += kt * (tail[(pos - D) & M] - tf); s += tk * tf; tail[j] = s;
         { const y = c0 * s + x1; x1 = c1 * s - c1 * y + x2; x2 = c2 * s - c4 * y; s = y; } { const y = d0 * s + y1; y1 = d1 * s - d1 * y + y2; y2 = d2 * s - d4 * y; s = y; } { const y = e0 * s + z1; z1 = e1 * s - e1 * y + z2; z2 = e2 * s - e4 * y; s = y; }
         hy = s - hx + kd * hy; hx = s; s = hy; // no steady pressure
@@ -169,16 +170,16 @@ export function createMotor(rate, opts = {}) {
         tick *= kTick; let me; { const x = w * tick, y = k0 * x + w1; w1 = -k3 * y + w2; w2 = -k0 * x - k4 * y; me = y * vA; }
         // what spins
         let gA = 0, gB = 0; for (let q = 0; q < 3; q++) { if (toA[q] === 0 && lvA[q] < 1e-7) continue; let p = phase[q] + dPhase[q]; if (p > 1) p -= 1; phase[q] = p; const x = p < 0.5 ? 16 * p * (0.5 - p) : -16 * (p - 0.5) * (1 - p), y = x * (0.775 + 0.225 * (x < 0 ? -x : x)); lvA[q] += (toA[q] - lvA[q]) * 0.002; lvB[q] += (toB[q] - lvB[q]) * 0.002; gA += y * lvA[q]; gB += y * lvB[q]; }
-        let sp = 0; if (tInc > 0) { tr += (tTo - tr) * 0.002; tp += tInc * (1 + 0.012 * nl); if (tp > 1) tp -= 1; const x = tp < 0.5 ? 16 * tp * (0.5 - tp) : -16 * (tp - 0.5) * (1 - tp); sp = x * (0.775 + 0.225 * (x < 0 ? -x : x)) * tr + air * tRush * 0.22; }
+        let sp = 0, rush = 0; if (tInc > 0) { tr += (tTo - tr) * 0.002; tp += tInc * (1 + 0.012 * nl); if (tp > 1) tp -= 1; const x = tp < 0.5 ? 16 * tp * (0.5 - tp) : -16 * (tp - 0.5) * (1 - tp); sp = x * (0.775 + 0.225 * (x < 0 ? -x : x)) * tr; rush = air * tRush * 0.22; }
         if (pTo > 0 || p1 > 1e-5) { p1 += (pTo - p1) * 0.01; q1 += pf * q2; q2 += pf * (w - q1 - 0.55 * q2); sp += q2 * p1; }
         const cl = metal[j]; metal[j] = 0; 
         // behind: the pipe, its reflection off the road, and the street a little later
-        let o = s * 0.86 + 0.2 * far[(pos - bounce) & M]; ff += kf2 * (0.1 * far[(pos - f1) & M] + 0.08 * far[(pos - f2) & M] - ff); far[j] = s; o += ff + t * inB + me + gA + sp + cl * 0.1; o *= g0 * gate; back[from + done + i] = o > 0.8 ? 0.8 + 0.2 * Math.tanh((o - 0.8) * 5) : o < -0.8 ? -0.8 + 0.2 * Math.tanh((o + 0.8) * 5) : o;
+        let o = s * 0.86 + 0.2 * far[(pos - bounce) & M]; ff += kf2 * (0.07 * far[(pos - f1) & M] - 0.06 * far[(pos - f2) & M] + 0.055 * far[(pos - f3) & M] - 0.045 * far[(pos - f4) & M] - ff); far[j] = s; o += ff + t * inB + me + gA + sp + cl * 0.12; o *= g0 * gate; back[from + done + i] = o > 0.8 ? 0.8 + 0.2 * Math.tanh((o - 0.8) * 5) : o < -0.8 ? -0.8 + 0.2 * Math.tanh((o + 0.8) * 5) : o;
         // in the seat: the pipe through steel and glass, and all that sits in front of it
-        let b; { const y = l0 * s + s1; s1 = l1 * s - l3 * y + s2; s2 = l0 * s - l4 * y; b = y; } { const y = r0 * b + o1; o1 = r1_ * b - r1_ * y + o2; o2 = r2_ * b - r4 * y; b = y; } b = (b + t * inS + me * 1.6 + gB + sp * 0.7 + cl * 0.4 + s * 0.05) * g1 * gate; seat[from + done + i] = b > 0.8 ? 0.8 + 0.2 * Math.tanh((b - 0.8) * 5) : b < -0.8 ? -0.8 + 0.2 * Math.tanh((b + 0.8) * 5) : b;
+        let b; { const y = l0 * s + s1; s1 = l1 * s - l3 * y + s2; s2 = l0 * s - l4 * y; b = y; } { const y = r0 * b + o1; o1 = r1_ * b - r1_ * y + o2; o2 = r2_ * b - r4 * y; b = y; } b = (b + t * inS + me * 1.6 + gB + sp * 1.15 + rush * 0.7 + cl * 0.4 + s * 0.05) * g1 * gate; seat[from + done + i] = b > 0.8 ? 0.8 + 0.2 * Math.tanh((b - 0.8) * 5) : b < -0.8 ? -0.8 + 0.2 * Math.tanh((b + 0.8) * 5) : b;
         pos++;
       }
-      W[0] = ph; W[1] = a1; W[2] = a2; W[3] = b1; W[4] = b2; W[5] = nh; W[6] = nl; W[7] = tf; W[8] = x1; W[9] = x2; W[10] = y1; W[11] = y2; W[12] = z1; W[13] = z2; W[14] = u1; W[15] = u2; W[16] = v1; W[17] = v2; W[18] = hx; W[19] = hy; W[20] = w1; W[21] = w2; W[22] = tick; W[23] = i1; W[24] = s1; W[25] = s2; W[26] = p1; W[27] = q1; W[28] = q2; W[29] = o1; W[30] = o2; W[31] = tp; W[32] = tl; W[33] = tr; W[34] = hq; W[35] = hr; W[36] = ff; W[37] = lG; W[38] = lB;
+      W[0] = ph; W[1] = a1; W[2] = a2; W[3] = b1; W[4] = b2; W[5] = nh; W[6] = nl; W[7] = tf; W[8] = x1; W[9] = x2; W[10] = y1; W[11] = y2; W[12] = z1; W[13] = z2; W[14] = u1; W[15] = u2; W[16] = v1; W[17] = v2; W[18] = hx; W[19] = hy; W[20] = w1; W[21] = w2; W[22] = tick; W[23] = i1; W[24] = s1; W[25] = s2; W[26] = p1; W[27] = q1; W[28] = q2; W[29] = o1; W[30] = o2; W[31] = tp; W[32] = tl; W[33] = tr; W[34] = hq; W[35] = hr; W[36] = ff; W[37] = lG; W[38] = lB; W[51] = n2;
       done += N;
     }
     if (!want.on && on < 1e-4) { awake = false; sh = null; } return true;
@@ -189,7 +190,8 @@ export function createMotor(rate, opts = {}) {
     /** which car. The one before fades out first */
     seat(name, spec) { if (name === id && !next) return; if (!m || !awake) { sit(name, spec); W[39] = on = 0; } else next = [name, spec]; },
     /** revs 0..1, foot 0..1, m/s and the rest; whatever is left out stays */
-    set(x) { if (x.on && !want.on && !awake) { Object.assign(want, x); if (m) { const f = m; sit(id, f); on = 0; W[39] = 0; inc = 0; } return; } Object.assign(want, x); if (x.on) quietK = 0; },
+    set(x) { for (const k in x) if (typeof x[k] === 'number' && !Number.isFinite(x[k])) { x = { ...x, [k]: want[k] ?? 0 }; } /* one bad number would stay in the pipes for good */
+      if (x.on && !want.on && !awake) { Object.assign(want, x); if (m) { const f = m; sit(id, f); on = 0; W[39] = 0; inc = 0; } return; } Object.assign(want, x); if (x.on) quietK = 0; },
     quiet(k = 0.1) { want.on = 0; quietK = k; owed = []; },
     get id() { return id; }, get spec() { return m; },
     /** for the tests and the pictures: what the model is doing now */
