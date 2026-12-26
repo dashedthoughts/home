@@ -12,7 +12,7 @@ const P = {
     dye: [0.728, 0.57, -0.299, 0.416, -0.15, 0.734, 0.092, -0.311, 1.219],
   },
 };
-const OF = { bust: 'threeq', stand: 'hero', vs: 'hero', win: 'front', cut: 'threeq', cutr: 'front' };
+const OF = { bust: 'threeq', stand: 'hero', vs: 'hero', win: 'front', cut: 'threeq', cutr: 'front', cuts: 'threeq', cutrs: 'front' }; // cut at the left, cutr at the right; with an s on a phone held sideways, where the words lie higher
 export const hasPlates = (id) => !!P[id];
 
 // ---------------------------------------------------------------- the files: the small one first, the large one when somebody needs its points
@@ -33,7 +33,8 @@ export function lay(id, kind, w, h) {
   else if (kind === 'vs') { k = Math.min((h * 0.325) / 291, (w * 0.95) / 700); ox = w * 0.455 - q.mid * k; oy = h * 0.4 - q.eye[1] * k; }
   else if (n === 'threeq' && a > 0.95) { k = h / 712; ox = -3 * k; oy = 2 * k; } // wide: the picture ends at the left shoulder, so that is where the frame ends
   else if (kind === 'cutr' && a > 0.95) { k = h / 622; ox = w - 664 * k; oy = 4 * k; }
-  else { k = Math.max(w / 652, h / 985); ox = w * 0.5 - (n === 'front' ? 333 : 340) * k; ox = Math.min(-3 * k, Math.max(w - (q.w - 3) * k, ox)); oy = Math.min(26 * k, Math.max(h - (q.h - 4) * k, h * (kind === 'win' ? 0.47 : 0.36) - q.eye[1] * k)); }
+  else { k = Math.max(w / 652, h / 985); ox = w * 0.5 - (n === 'front' ? 333 : 340) * k; ox = Math.min(-3 * k, Math.max(w - (q.w - 3) * k, ox)); oy = Math.min(26 * k, Math.max(h - (q.h - 4) * k, h * (kind === 'win' ? 0.47 : kind === 'bust' ? 0.43 : 0.36) - q.eye[1] * k)); }
+  if (kind === 'cuts' || kind === 'cutrs') oy = Math.max(h - (q.h - 4) * k, h * 0.5 - q.chin * k); // the chin stays clear of the name of the move
   return { k, ox, oy, q, n };
 }
 const layer = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -80,7 +81,7 @@ let G = null; function card() {
 /** the figure c (from plate()) at the time t in seconds: a canvas to draw from now, its lower left corner. Null where it cannot be done */
 export function stir(c, t) {
   const X = card(); if (!X || !c.lay) return null; const { gl, u } = X, w = c.width, h = c.height, L = c.lay, q = L.q; let T = X.tex.get(c);
-  if (!T) { for (const [k, o] of X.tex) { if (X.tex.size < 3) break; gl.deleteTexture(o); X.tex.delete(k); } T = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); X.tex.set(c, T); } else gl.bindTexture(gl.TEXTURE_2D, T);
+  if (!T) { for (const [k, o] of X.tex) { if (X.tex.size < 4) break; gl.deleteTexture(o); X.tex.delete(k); } T = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); X.tex.set(c, T); } else gl.bindTexture(gl.TEXTURE_2D, T);
   if (X.c.width < w || X.c.height < h) { X.c.width = Math.max(X.c.width, w); X.c.height = Math.max(X.c.height, h); } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const W = new Float32Array(12); q.wind.forEach((b, i) => W.set(b, i * 4)); gl.uniform2f(u.S, w, h); gl.uniform3f(u.L, L.ox, L.oy, L.k); gl.uniform4f(u.A, ...q.air); gl.uniform1f(u.T, t); gl.uniform4fv(u.W, W); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); return X.c;
 }
 /** nobody is looking any more: the pictures on the card are let go */
