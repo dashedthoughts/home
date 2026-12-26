@@ -1,6 +1,7 @@
 // NEON KUMITE · one figure, finished. Puts together the body (media/kumite/<id>.fig and its pictures), the pose, the loose cloth and hair and the expression, has them
 // lit (pbr.js), and keeps the result as a stamp: the body, its reflection, after-images and flashes are all put down from that one drawing.
-import { gpu, paint, openFig, loadPics, loadHair, makeLoose, warm, whenSharper, STAT, MORPHS } from './pbr.js';
+import { gpu, paint, openFig, loadPics, loadHair, makeLoose, warm, whenSharper, STAT, MORPHS, KIT } from './pbr.js';
+import { openPhoto, photoPics, photoTail, warmPhoto } from './photo.js';
 import { makeRig, poseRig } from './rig.js';
 import { makeCloth as mk, stepCloth as sc, fitCloth, dress } from './cloth.js';
 import { FACES } from './face.js';
@@ -15,10 +16,11 @@ export const sideColor = (id, alt) => (alt ? COLOR[id] : null);
 const PACK = {}, WAIT = {}, FAIL = {}; let onReady = []; const tell = (id) => onReady.forEach((f) => f(id)); whenSharper(tell); // the large pictures arrived: whoever stands still is drawn again
 export const ready = (id) => !!PACK[id];
 export function whenReady(f) { onReady.push(f); return () => { onReady = onReady.filter((q) => q !== f); }; }
+const PHOTO = { rin: 1 }; // fighters made of pictures (photo.js)
 const fig = (id) => fetch(`media/kumite/${id}.fig?v=4`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(openFig);
 export function load(id) {
   if (!LOOKS[id] || !gpu()) return Promise.resolve(null); if (WAIT[id]) return WAIT[id];
-  return (WAIT[id] = Promise.all([fig(id), loadPics(id), loadHair(), warm()]).then(([D]) => { PACK[id] = D; FAIL[id] = 0; tell(id); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); tell(id); return null; }));
+  return (WAIT[id] = Promise.all(PHOTO[id] ? [openPhoto(id), photoPics(id, KIT, tell), warmPhoto(KIT), warm()] : [fig(id), loadPics(id), loadHair(), warm()]).then(([D]) => { PACK[id] = D; FAIL[id] = 0; tell(id); return D; }).catch((e) => { console.warn('kumite', id, e); FAIL[id] = 1; setTimeout(() => { delete WAIT[id]; }, 4000); tell(id); return null; }));
 }
 export const painted = (id) => !!(PACK[id] && gpu());
 const ASK = {}; export const coming = (id) => { if (!LOOKS[id] || PACK[id] || FAIL[id] || !gpu()) return false; if (!ASK[id]) ASK[id] = performance.now(); return performance.now() - ASK[id] < 5000; }; // on a very slow line the plain figure stands in until then
@@ -47,8 +49,8 @@ const grow = (x, y, z, r) => { let sx = x, sy = y - z * 0.17; sy += (sy - 96) * 
 // J: solved skeleton · k: pixels a unit · opt: { hands, face, look, cloth, alt, rim, rimDir, key, amb, lit, bounce, tone, detail (0 = plain and quick), edge (a fine dark edge, 0..1) }
 function figure(J, k, w, h, ox, oy, rig, W, owner, opt) {
   const id = J.id, D = PACK[id], L = look4(id, opt.alt), hands = opt.hands || hd; poseRig(rig, J, [hands[1], hands[0]]); loose.clear(); box[0] = box[1] = 1e4; box[2] = box[3] = -1e4; for (const n of JN) { const q = J[n]; grow(q[0], q[1], q[2], REACH[n] || 16); }
-  const K = opt.cloth && opt.cloth.S ? opt.cloth : null; if (K && K.S.length) { dress(loose, K, rig, J, D, L.colors); for (const s of K.S) if (s.on && !s.off) for (let i = 0; i < s.n * 3; i += 3) grow(s.L[i], s.L[i + 1], s.L[i + 2], 9); }
-  names[0] = HAND[hands[0]]; names[1] = HAND[hands[1]]; O.D = D; O.w = w; O.h = h; O.k = k; O.ox = ox; O.oy = oy; O.bones = rig.m; O.hands = names; O.loose = loose; O.look = L; O.face = W; O.owner = owner; O.gaze = gaze(rig.R[4], opt.look); O.key = opt.key || KEY; O.rim = opt.rim; O.rim2 = opt.rimB; O.rimDir = opt.rimDir; O.rimK = opt.rimK; O.amb = opt.amb; O.lit = opt.lit; O.bounce = opt.bounce; O.edge = opt.edge; O.low = opt.detail === 0; O.box = box; return paint(O);
+  const K = opt.cloth && opt.cloth.S ? opt.cloth : null; if (K && K.S.length) { if (D.photo) photoTail(loose, K, D); else dress(loose, K, rig, J, D, L.colors); for (const s of K.S) if (s.on && !s.off) for (let i = 0; i < s.n * 3; i += 3) grow(s.L[i], s.L[i + 1], s.L[i + 2], 9); }
+  names[0] = HAND[hands[0]]; names[1] = HAND[hands[1]]; O.D = D; O.w = w; O.h = h; O.k = k; O.ox = ox; O.oy = oy; O.bones = rig.m; O.hands = names; O.loose = loose; O.look = D.photo ? { ...L, glow: 0 } : L; O.alt = !!opt.alt; O.face = W; O.owner = owner; O.gaze = gaze(rig.R[4], opt.look); O.key = opt.key || KEY; O.rim = opt.rim; O.rim2 = opt.rimB; O.rimDir = opt.rimDir; O.rimK = opt.rimK; O.amb = opt.amb; O.lit = opt.lit; O.bounce = opt.bounce; O.edge = D.photo ? 0 : opt.edge; O.low = opt.detail === 0; O.box = box; return paint(O);
 }
 const KEY = [0.48, 0.88];
 // draws with whatever transform the canvas has now (menus, end pictures)
