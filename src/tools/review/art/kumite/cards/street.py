@@ -38,8 +38,8 @@ base = np.zeros((H, W, 3)) + lin(np.array([.02, .035, .055]))
 far = lambda n, box, r, g, tint=(1, 1, 1): over(base, blur(light(place(pic(n), box), g, .5, tint), r))
 which = sys.argv[2:] or ['tunnel', 'bar', 'city', 'dusk']
 if 'tunnel' in which:  # one lamp on the brick, and the cold mouth of the underpass
-    b = far('alley-far', (0, 60, W, 700), 20, 3); b = over(b, blur(light(wall('alley-wall', .12, 2.0, -.16), 8, .42, (1.35, .74, .42)), 16)); b = over(b, blur(light(crowd('alley-crowd', [(3, 0, 1090, .62), (0, 0, 1200, .66)], H * .8), 0, .5, (.5, .7, .8)), 8))
-    finish(b, 'tunnel', (.72, 1.05, 1.18), .3, 2.0, ((.13, .27, .33), .5, .78, .3))
+    b = far('alley-far', (0, 60, W, 700), 20, 3); b = over(b, blur(light(wall('alley-wall', .12, 2.0, -.16), 3.2, .42, (1.5, .62, .27)), 15)); b = over(b, blur(light(crowd('alley-crowd', [(3, 0, 1090, .62), (0, 0, 1200, .66)], H * .8), 0, .5, (.5, .7, .8)), 8))
+    finish(b, 'tunnel', (.72, 1.05, 1.18), .17, 1.9, ((.13, .27, .33), .5, .78, .3))
 if 'bar' in which:  # the lit doors under the tracks
     b = far('viaduct-far', (0, 0, W, 640), 20, 3); b = over(b, blur(light(wall('viaduct-wall', .16, 2.1, .06), 4, .5, (1, .74, .5)), 17)); b = over(b, blur(light(crowd('viaduct-crowd', [(1, 0, 330, .66), (4, 0, 1180, .64), (0, 0, 1290, .68)], H * .8), 0, .5, (.6, .5, .5)), 8))
     finish(b, 'bar', (1.25, .92, .7), .26, .52, ((.34, .17, .1), .32, .8, .3))

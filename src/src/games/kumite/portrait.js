@@ -61,7 +61,7 @@ function finish(g, W, h) { g.save(); g.globalCompositeOperation = 'soft-light'; 
 // ---------------------------------------------------------------- one picture of a figure, on nothing
 const spot = (q) => { const y = q[1] - q[2] * 0.17; return [q[0] * (1 + q[2] * 0.0021), y + (y - 96) * q[2] * 0.0021]; }; // as pbr.js puts a point on the glass
 const POSE = {}; function posed(id, kind) { // the pose with its cloth come to rest, and how far the drawing reaches: x0 y0 x1 y1 in units, and the top of the hair
-  const as = { cuts: 'cut', end: 'win' }[kind] || kind, n = id + as; if (POSE[n]) return POSE[n]; const o = SHOT[id][as], b = stillPose(id, FROM[as]), p = b.p; for (const k in o) if (k in CI) p[CI[k]] = o[k]; const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, as === 'cut' ? -0.5 : -0.05);
+  const as = { cuts: 'cut', end: 'vs' }[kind] || kind, n = id + as; if (POSE[n]) return POSE[n]; const o = SHOT[id][as], b = stillPose(id, FROM[as]), p = b.p; for (const k in o) if (k in CI) p[CI[k]] = o[k]; const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, as === 'cut' ? -0.5 : -0.05);
   const P = { J, H: o.H || b.H, F: FACES[o.F || b.F] || FACES.idle, cloth: cl, eye: spot(J.H) }, k = 0.8, c = layer(340 * k, 320 * k), g = c.getContext('2d', { willReadFrequently: true }); if (!drawStill(g, J, k, c.width, c.height, 170 * k, 270 * k, optOf(id, P))) return null;
   const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = 1e3, x1 = -1e3, y0 = 1e3, y1 = -1e3, top = -1e3; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { const u = x / k - 170, v = 270 - y / k; x0 = Math.min(x0, u); x1 = Math.max(x1, u + 1.3); y0 = Math.min(y0, v - 1.3); y1 = Math.max(y1, v); if (Math.abs(u - P.eye[0]) < 13) top = Math.max(top, v); }
   if (x1 < x0) return null; P.box = [x0, y0, x1, y1]; P.top = top; return (POSE[n] = P);
@@ -74,7 +74,7 @@ function settle(c, tone, kind) {
   q.drawImage(c, 0, 0); q.globalCompositeOperation = 'saturation'; q.fillStyle = 'hsl(0,0%,50%)'; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(c, 0, 0); g.globalAlpha = 0.3; g.drawImage(k, 0, 0);
   q.globalCompositeOperation = 'copy'; q.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 1; const cx = w * (stand ? 0.5 : (FRAME[kind] || FRAME.bust).x), r = stand ? w * 0.34 : h * 0.36;
   g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.34; g.drawImage(k, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; // deeper middle tones
-  const s = g.createLinearGradient(cx - r * 0.5, 0, cx + r * 1.1, 0); s.addColorStop(0, tone + '00'); s.addColorStop(1, tone + 'a8'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+  const s = g.createLinearGradient(cx - r * 0.5, 0, cx + r * 1.1, 0); s.addColorStop(0, tone + '00'); s.addColorStop(1, tone + '88'); g.fillStyle = s; g.fillRect(0, 0, w, h);
   const v = g.createLinearGradient(0, h * (stand ? 0.3 : 0.55), 0, h); v.addColorStop(0, tone + '00'); v.addColorStop(1, tone + (stand ? '80' : 'b8')); g.fillStyle = v; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'source-atop'; q.globalCompositeOperation = 'copy'; q.fillStyle = q.createPattern(grain(), 'repeat'); q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(c, 0, 0); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.09; g.drawImage(k, 0, 0); g.restore();
 }
