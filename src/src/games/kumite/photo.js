@@ -40,10 +40,11 @@ void main(){
   if (jacket > 0.0) { float q = sat(lum / 0.42); base *= mix(1.0, 0.56 + 0.56 * q * q * (3.0 - 2.0 * q), jacket); base = mix(base, vec3(lum) * vec3(0.98, 1.0, 0.60), 0.06 * jacket); } // folds as deep as leather has them
   base *= mix(vec3(1.0), (0.60 + 0.40 * air) * (0.36 + 0.42 * smoothstep(-0.25, 0.85, dot(n, vec3(0.36, 0.72, 0.59)))), white); // white cloth takes the colour of the night
   vec3 c = base * (K * (0.10 + 1.12 * k * mix(0.24, 1.0, sh)) + A * (0.75 + 0.35 * n.y) * 0.85) * vAO * (face ? 0.92 : 0.94) * occ * fall;
-  float nv = sat(dot(n, V)), gv = sat(dot(G, V)), e = smoothstep(0.42, 0.98, 1.0 - sat(dot(normalize(mix(G, n, 0.4)), V))); e *= e; float ra = sat(dot(G, uRimA.xyz) * 1.3 + 0.15), rb = sat(dot(G, uRimB.xyz) * 1.3 + 0.1);
+  float nv = 1.0 - sat(dot(normalize(mix(G, n, 0.4)), V)), e = smoothstep(0.42, 0.98, nv), f = smoothstep(0.16, 0.80, nv); e *= e; f *= f; if (!hair) { float round_ = smoothstep(0.08, 0.28, length(fwidth(G)) * uMode.y); e *= round_; f *= round_; } vec2 ef = uMode.z > 0.0 ? vec2(f, e) : vec2(e, f); // an edge, not a flat sheet seen from the side; the far side of her is cut flatter, so its lamp reaches further in
+  float ra = sat(dot(G, uRimA.xyz) * 1.3 + 0.15), rb = sat(dot(G, uRimB.xyz) * 1.3 + 0.1);
   vec3 h = normalize(L + V); float sp = pow(sat(dot(n, h)), face ? 22.0 : 30.0) * sh; if (!hair) c += K * sp * (face ? 0.030 * (1.0 - white) : 0.010 + 0.05 * lum) * occ;
   if (jacket > 0.0) { float s1 = pow(sat(dot(n, normalize(vec3(-0.35 * uMode.z, 0.75, 0.55) + V))), 26.0), s2 = pow(sat(dot(n, normalize(vec3(0.55 * uMode.z, 0.35, 0.75) + V))), 40.0); c += jacket * occ * smoothstep(0.10, 0.34, lum) * ((air * 0.5 + 0.5) * s1 * 0.05 + (uRimAC.rgb * 0.016 + 0.03) * s2); } // worn leather: a broad cool gleam from above, a small one from the lamp
-  c += (uRimAC.rgb * ra + uRimBC.rgb * rb * 0.9) * e * (base * 0.75 + (hair ? 0.02 : 0.035)) * (face ? mix(0.26, 0.30, white) : hair ? 0.34 : 0.72) * mix(0.35, 1.0, vAO) * mix(0.5, 1.0, occ);
+  c += (uRimAC.rgb * ra * 1.35 * ef.x + uRimBC.rgb * rb * 0.8 * ef.y) * (base * 0.75 + (hair ? 0.02 : 0.035)) * (face ? mix(0.24, 0.42, white) : hair ? 0.16 : 0.72) * mix(0.35, 1.0, vAO) * mix(0.5, 1.0, occ);
   oGlow = vec4(0.0, 0.0, 0.0, cover); oCol = vec4(paper(c * uMat.x), 1.0);
 }`;
 const FCUT = `#version 300 es
