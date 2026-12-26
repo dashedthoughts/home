@@ -5,7 +5,7 @@ import { FIGHTERS, ROSTER } from './data.js';
 import { createAI, aiInput } from './ai.js';
 import { createRenderer } from './render.js';
 import { STAGE_IDS } from './stages.js';
-import { coming, load } from './figure.js';
+import { coming, load, whenReady } from './figure.js';
 import { placeOf } from './place.js';
 
 const DT = 1 / 60;
@@ -17,7 +17,7 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     seed: 1,
   };
   // the drawings of this fight are on their way: nobody fights in front of the wrong street or against somebody you cannot see. Twelve seconds at most, then the plain drawings stand in
-  E.waiting = () => { const c = E.cfg; if (!c || E.shown) return false; const a = placeOf(c.stage), left = performance.now() - E.t0 < 12000; const w = left && ([c.p1, c.p2].some(coming) || !!(a && !a.ready && !a.failed)); if (!w) E.shown = true; return w; };
+  E.waiting = () => { const c = E.cfg; if (!c || E.shown) return false; const a = placeOf(c.stage), left = performance.now() - E.t0 < 12000; const w = left && ([c.p1, c.p2].some(coming) || !!(a && !a.ready && !a.failed)); if (!w) { E.shown = true; E.poke(); } return w; };
   // ---------- the lesson: five small goals against a partner who plays along. Pure bookkeeping on top of the sim.
   const LESSON = [
     { id: 'move', need: 1 }, { id: 'combo', need: 1 }, { id: 'special', need: 1 }, { id: 'block', need: 2 }, { id: 'super', need: 1 },
@@ -99,14 +99,17 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     }
     S.refill = T.refill; S.meterRefill = T.meter;
   }
+  // a picture is drawn again when something in it has changed. E.poke(): something outside the fight has (a menu, a setting, a better drawing); the camera and the bars then have a moment to come to rest
+  let poked = 0; E.poke = () => { poked = performance.now(); }; const off = whenReady(E.poke); E.close = off; E.covered = false; // covered: a full page lies over the canvas
+  const same = () => performance.now() - poked > 900 && R.stage && !(R.stage.art && !R.stage.art.ready) && R.fr.every((f) => f.stamp && f.stamp.still && f.stamp.still());
   E.frame = (dt) => {
-    if (!E.S) return; if (!E.manual && E.waiting()) { E.draw(dt); return; }
+    if (!E.S || (E.covered && !E.manual)) return; if (!E.manual && E.waiting()) { E.draw(dt); return; }
     let n = 0; dt += E.owed; E.owed = 0;
     if (E.running && !E.paused && !E.manual) {
       E.acc += Math.min(dt, 0.1);
       while (E.acc >= DT && n < 6) { E.stepOnce(); E.acc -= DT; n++; }
       if (!n) { E.owed = dt; E.acc -= Math.min(dt, 0.1); return; } // on a quick screen: nobody has moved since the last picture, so it stands
-    } else if (dt < DT * 0.9) { E.owed = dt; return; }
+    } else if (dt < DT * 0.9) { E.owed = dt; return; } else if (E.running && E.paused && !E.manual && same()) return;
     E.draw(dt);
     // pictures that come too slowly, whoever is to blame: give up one thing at a time (ease.js)
     if (!E.manual && E.ease.tick(dt, E.cfg.mode === 'attract' || E.S.phase !== 'fight')) { const Z = E.ease, f = E.fine; E.fine = Z.fine; R.dry = Z.dry; R.calm = Z.calm; const low = Z.lite || !!E.plain; if (low !== R.lowFx) { R.lowFx = low; R.stage = null; } if (f !== E.fine && E.refit) E.refit(); }
@@ -123,7 +126,7 @@ export function createEngine(canvas, audio, input, hooks = {}) {
     E.draw(n / 60);
   };
   E.reset = () => { if (E.cfg) E.start(E.cfg); };
-  E.resetPositions = () => { if (E.S) { resetPositions(E.S); R.reset(); } };
+  E.resetPositions = () => { if (E.S) { resetPositions(E.S); R.reset(); E.poke(); } };
   E.summary = () => (E.S ? summary(E.S) : null);
   return E;
 }

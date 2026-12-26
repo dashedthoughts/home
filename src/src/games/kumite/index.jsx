@@ -7,9 +7,9 @@ import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor } from './stages.js
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
-import { placeOf } from './place.js';
+import { placeOf, stay, forget } from './place.js';
 import { quiet } from './cards.js'; import { picture, watch, cutsAhead, showable, ahead, endPicture, bake } from './portrait.js';
-import { sideColor, load as loadFigure } from './figure.js';
+import { sideColor, load as loadFigure, ready as figureReady } from './figure.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
 import { createEngine } from './engine.js';
@@ -294,7 +294,7 @@ export default function NeonKumite({ onExit }) {
     const canvas = canvasRef.current, root = rootRef.current;
     audio.current = createAudio(); input.current = createInput(); input.current.keys = keys;
     const E = createEngine(canvas, audio.current, input.current, { onMatchEnd: (res, S) => matchEnd(res, S), onLesson: (l) => { if (l.over) markSeen(); setLesson(l); } });
-    eng.current = E;
+    eng.current = E; stay();
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     E.R.reduced = reduced || !settings.shake; E.R.lowFx = settings.fx === 'lite';
     setCoarse(window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false);
@@ -360,7 +360,7 @@ export default function NeonKumite({ onExit }) {
       live = false; clearTimeout(quietly); cancelAnimationFrame(raf); ro.disconnect();
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis);
       root.removeEventListener('pointerdown', gesture); offFull(); edges.remove();
-      audio.current.close();
+      audio.current.close(); E.close(); forget();
       if (window.__game && window.__game.id === 'kumite') delete window.__game;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -369,7 +369,8 @@ export default function NeonKumite({ onExit }) {
   // ---------- flows
   function attract() {
     const E = eng.current; const some = ROSTER.filter((id) => LOOKS[id] && LOOKS[id].mats), who = some.length > 1 ? some : ROSTER, pl = Object.keys(PLACES).filter((k) => k === ARCADE_STAGES[0] || fetched(k)); /* the title shows the painted people in the painted streets, but never fetches a street the first fight does not need */ const a = who.includes('rin') ? 'rin' : who[Math.floor(Math.random() * who.length)]; /* her picture stands before this fight, so nobody misses the others, and her body is wanted next anyway */ let b = who[Math.floor(Math.random() * who.length)]; if (b === a) b = who[(who.indexOf(a) + 1) % who.length];
-    E.start({ p1: a, p2: b, cpu: [true, true], level: 3, stage: pl[Math.floor(Math.random() * pl.length)], mode: 'attract' });
+    const first = !seenLesson() && ['ganji', 'sayo'].filter((k) => who.includes(k)); // a first visit goes on to RIN against one of these two: the title shows that pair, so nothing is fetched for the title alone and the first fight waits for nobody
+    E.start({ p1: first && first.length ? 'rin' : a, p2: first && first.length ? first[Math.floor(Math.random() * first.length)] : b, cpu: [true, true], level: 3, stage: pl[Math.floor(Math.random() * pl.length)], mode: 'attract' });
     if (audio.current) audio.current.music(0, true);
   }
   const togglePause = useCallback((force) => {
@@ -402,6 +403,7 @@ export default function NeonKumite({ onExit }) {
             const pg = ui.current.progress; const pr = { ...pg, cleared: { ...pg.cleared, [a.p1]: Math.max(pg.cleared[a.p1] || 0, a.level) }, best: Math.max(pg.best || 0, a.level) };
             setProgress(pr); save('arcade', pr); setArcade(a); setResult({ ...r, clear: true }); setScreen('ending'); return;
           }
+          { const n = arcadeCfg(a); loadFigure(n.p2); placeOf(n.stage); } // the next opponent and the next street come while the result is read
           setArcade(a); setResult({ ...r, next: true }); setScreen('result'); return;
         }
         setResult({ ...r, lost: true }); setScreen('result'); return;
@@ -414,6 +416,7 @@ export default function NeonKumite({ onExit }) {
     const E = eng.current;
     setVs({ p1: cfg.p1, p2: cfg.p2, rival: cfg.rival, stage: cfg.stage, round: cfg.round, banter: cfg.banter, rivalLine: cfg.rivalLine });
     setScreen('vs'); E.manual = false;
+    loadFigure(cfg.p1); loadFigure(cfg.p2); placeOf(cfg.stage); // the street too, while the card is up
     if (audio.current) audio.current.ui('ok');
     clearTimeout(ui.current.vsT);
     const go = () => {
@@ -432,7 +435,7 @@ export default function NeonKumite({ onExit }) {
       stage: ARCADE_STAGES[a.idx], mode: 'arcade', rival, round: `FIGHT ${a.idx + 1} OF ${a.ladder.length}`, banter: bant(a.p1, opp), rivalLine: rival ? STORY.rival[a.p1] : null };
   }
   function openStory(id, level) {
-    const last = id === 'rin' ? 'suzu' : 'rin', first = ROSTER.filter((r) => r !== id && r !== last); if (Math.random() < 0.5) first.reverse(); // whoever has the best claim to the box comes third, then a double on the roof
+    const last = id === 'rin' ? 'suzu' : 'rin', first = ROSTER.filter((r) => r !== id && r !== last); if (figureReady(first[0]) === figureReady(first[1]) ? Math.random() < 0.5 : figureReady(first[1])) first.reverse(); // of the first two, whoever is here already; whoever has the best claim to the box comes third, then a double on the roof
     setArcade({ p1: id, ladder: [...first, last, id], idx: 0, level }); setCard({ kind: 'intro', id, fresh: !seenLesson() }); setScreen('story');
   }
   function choose(id) {
@@ -486,6 +489,7 @@ export default function NeonKumite({ onExit }) {
   // ---------- render
   const showTouch = screen === 'fight' && !paused && !overlay && (settings.touch === 'on' || (settings.touch === 'auto' && coarse)) && mode !== 'attract' && !tip;
   if (eng.current) eng.current.R.touch = (settings.touch === 'on' || (settings.touch === 'auto' && coarse)) && mode !== 'attract';
+  if (eng.current) { eng.current.poke(); eng.current.covered = screen === 'vs'; } // the VS card fills the page: the fight behind it rests
   if (eng.current) eng.current.R.empty = screen === 'stage';
   if (eng.current) eng.current.R.bare = coarse && (screen !== 'fight' || paused || !!overlay); // a phone has no room for the bars behind a menu
   const bar = <GameBar sound={!settings.muted && (settings.music || settings.sfx > 0)} onSound={(on) => setSettings(!on ? { ...settings, muted: true } : settings.music || settings.sfx > 0 ? { ...settings, muted: false } : { ...settings, muted: false, music: true, sfx: 0.8 })} onExit={onExit} />;
