@@ -215,10 +215,10 @@ def tws(k):
 def crisp(img,m,a=.55,b=.45):
     """the sheet figure is small: its folds and seams are drawn a little firmer so that they stand beside the big picture"""
     l=LAB(img[...,:3]); L=l[...,0]; w=G(m,2)+1e-3; g1=G(L,.9); g6=G(L*m,7)/G(m+1e-4,7); l[...,0]=np.clip(L+(L-g1)*a+(g1-g6)*b*np.clip(G(m,3)*1.4-.4,0,1),np.median(L[m>.9])*.45,97); q=img.copy(); q[...,:3]=RGB(l); return q
-def elbow(img,af,ey,off,hw=25.,hh=33.,tilt=0.):
+def elbow(img,af,ey,off,hw=25.,hh=42.,tilt=0.):
     """the grey patch at the point of the elbow, from the back figure, round the edge of the sleeve"""
     h,w=af.shape; Yv,Xv=np.mgrid[0:h,0:w].astype(np.float32); L=np.array([np.where(r>.5)[0][0] if (r>.5).any() else np.nan for r in af]); g=~np.isnan(L); L=G(np.interp(np.arange(h),np.where(g)[0],L[g]),4)[:,None]; u=(Xv-L-off)/hw; v=(Yv-ey-(Xv-L)*tilt)/hh
-    p=cv2.remap(back0[...,:3],(410+u*30).astype(np.float32),(411+v*41).astype(np.float32),cv2.INTER_CUBIC); pl_=LAB(p); pl_[...,1:]=np.array([1.5,7.]); pl_[...,0]=np.clip(44+(pl_[...,0]-G(pl_[...,0],9))*1.3,12,60); p=RGB(pl_); r=(np.abs(u)**2.6+np.abs(v)**2.6)**(1/2.6); k=sm((1.0-r)/.07)[...,None]; q=img.copy(); q[...,:3]=img[...,:3]*(1-k)+np.clip(p*1.06,0,255)*k; return q
+    p=cv2.remap(back0[...,:3],(410+u*30).astype(np.float32),(411+v*41).astype(np.float32),cv2.INTER_CUBIC); pl_=LAB(p); pl_[...,1:]=np.array([1.5,7.]); pl_[...,0]=np.clip(44+(pl_[...,0]-G(pl_[...,0],9))*1.3,12,60); p=RGB(pl_); r=(np.abs(u)**4+np.abs(v)**4)**.25; k=sm((1.0-r)/.07)[...,None]*.72; q=img.copy(); q[...,:3]=img[...,:3]*(1-k)+np.clip(p*1.06,0,255)*k; return q
 back0=plate('back',.3)
 # her left sleeve comes from the front figure, with its own folds and its zip; behind it the left sleeve of the back figure
 fp_=plate('front',.4); jf=mask('front','jacket'); fp_=calm(tone2(fp_,jf),jf,.9); _l=LAB(fp_[...,:3]); _m=np.median(_l[jf>.6],0); _l[...,0]=np.where(_l[...,0]<_m[0]*.66,_m[0]*.66-(_m[0]*.66-_l[...,0])*.3,_l[...,0]); _l[...,1:]=_l[...,1:]*.4+_m[1:]*.6*np.clip(_l[...,:1]/_m[0],.4,1.2)**.75; _s=mask('front','strap')[...,None]; fp_[...,:3]=fp_[...,:3]*_s+RGB(_l)*(1-_s); fh,fw=jf.shape
