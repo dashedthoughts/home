@@ -92,17 +92,17 @@ export const MOTORS = {
   },
   // a wide four whose crank pins stand seventy degrees apart: it fires like two twins, one shortly after the other, then a long nothing. Uneven and dry low down, a hard howl at the top
   veleno: {
-    red: 14000, idle: 1450, turns: 2, cyl: [[0, 0, 0.38], [90, 1, 0.3], [290, 0, 0.42], [380, 1, 0.34]], pipe: [[1, 0], [0.86, 0.12]], skew: [0.04, 3], seed: 10,
-    fc: 305, n: [1.1, 1.5], snap: 0.09, echo: 0.28, bite: 0.95, lift: 0.65, over: [0.4, 0.14, 0.5], purr: 3.1, wild: [0.045, 0.22, 0.2], ring: [[260, 1.3, 3.5], [620, 1.5, 5], [1500, 1.3, 6]], tail: [141, 0.05], hiss: [0.62, 1200, 7500, 1800],
+    red: 14000, idle: 1450, turns: 2, cyl: [[0, 0, 0.38], [90, 1, 0.3], [290, 0, 0.42], [380, 1, 0.34]], pipe: [[1, 0], [0.89, 0.08]], skew: [0.04, 3], seed: 10,
+    fc: 305, n: [1.1, 1.5], snap: 0.09, echo: 0.15, bite: 0.87, lift: 0.65, over: [0.4, 0.14, 0.5], purr: 3.1, wild: [0.045, 0.22, 0.2], ring: [[282, 1.2, 1.5], [620, 1.5, 6.8], [1500, 1.3, 6]], tail: [141, 0.05], hiss: [0.62, 1200, 7500, 1800],
     intake: [0.32, 1.05, [280, 1.3, 6], [640, 1.6, 5]], valves: [0.045, 4600], sing: [['revs', 19, 0.005, 0.5, 1], ['road', 22, 0.004, 0.4, 0.8]], dump: null,
     pops: { groups: [1, 3], db: 8, hz: 420, hard: 0.6, ms: 6 }, limit: [18, 0.4, 0.12, 0.25],
     up: { box: 'quick', shake: 0.012, hold: 22, land: 48, scale: true, under: 0.015, settle: 80, hole: [0, 40, 0.03, 3], rough: [0.16, 90], swell: [4, 110], air: [4, 90], burst: { at: 0, p: 0.7, n: [1, 1], db: 12, hz: 900, hard: 0.9, ms: 9, gap: 14 }, clacks: [[3, 'tick', 2]] },
-    down: { dip: 0, up: 75, back: 150, over: 0.14, load: 0.75, pops: [0, 2], clacks: [[0, 'tick', 0.5]] }, seat: [1700, 0.6], gain: [0.438, 0.504],
+    down: { dip: 0, up: 75, back: 150, over: 0.14, load: 0.75, pops: [0, 2], clacks: [[0, 'tick', 0.5]] }, seat: [1700, 0.6], gain: [0.435, 0.503],
   },
   // two flat cylinders of more than half a litre each, one push every turn: a soft thump at rest, a warm drone on the road, and a lid in the pipe that opens half way up
   kolben: {
     red: 8500, idle: 1150, turns: 2, cyl: [[0, 0, 0.55], [360, 1, 0.62]], pipe: [[1, 0], [0.9, 0.05]], skew: [0.03, 2], seed: 18,
-    fc: 172, n: [1.15, 1.35], snap: 0.15, echo: 0.28, bite: 0.38, lift: 0.5, over: [0.3, 0.14, 0.6], purr: 4, wild: [0.045, 0.2, 0.16], ring: [[120, 1.6, 3], [310, 1.9, 4.5], [880, 1.4, 3]], tail: [84, 0.08], hiss: [0.6, 900, 4200, 1400], flap: [3600, 5200, 0.5], first: ['clunk', 2.6, 1.6],
+    fc: 172, n: [1.15, 1.35], snap: 0.15, echo: 0.28, bite: 0.38, lift: 0.5, over: [0.3, 0.14, 0.6], purr: 4.7, wild: [0.045, 0.2, 0.16], ring: [[120, 1.6, 3], [310, 1.9, 4.5], [880, 1.4, 3]], tail: [84, 0.08], hiss: [0.6, 900, 4200, 1400], flap: [3600, 5200, 0.5], first: ['clunk', 2.6, 1.6],
     intake: [0.18, 0.75, [210, 1.4, 6], [520, 1.6, 4]], valves: [0.07, 3100], sing: [['road', 15, 0.009, 0.6, 1], ['gear', 11, 0.009, 0.6, 1]], dump: null,
     pops: { groups: [1, 2], db: 6, hz: 210, hard: 0.35, ms: 9 }, limit: [13, 0.42, 0.2, 0.1],
     up: { box: 'quick', shake: 0.014, hold: 40, land: 105, scale: true, under: 0.01, settle: 90, hole: [0, 82, 0.12, 14], rough: [0.1, 110], swell: [2, 120], burst: { at: 0, p: 0.35, n: [1, 1], db: 6, hz: 240, hard: 0.35, ms: 10, gap: 16 }, clacks: [[6, 'clunk', 1.3], [70, 'clunk', 2.4, true]] },

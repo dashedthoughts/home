@@ -87,7 +87,7 @@ export function createMotor(rate, opts = {}) {
   /** a change of gear: { up, was, now = revs 0..1 before and after, cut = s without drive, usual = the same on an ordinary one, load, pace = how fast time runs } */
   function shift(e) {
     if (!m || m.hum) return; /* no gears, nothing to change */ for (const k in e) if (typeof e[k] === 'number' && !Number.isFinite(e[k])) return; const p = e.up ? m.up : m.down, k = e.cut && e.usual ? clamp(e.cut / e.usual, 0.3, 2) : 1, from = heard > 0 ? heard : revsAt(m, e.was ?? want.rpm), to = revsAt(m, e.now ?? want.rpm);
-    sh = { p, up: !!e.up, k, t: 0, from, to, pace: e.pace || 1, hard: e.up ? clamp((e.load ?? load) * (0.35 + 0.65 * clamp((from / m.red - 0.45) / 0.4, 0, 1)), 0, 1) : clamp((from / m.red - 0.25) / 0.35, 0, 1), clacks: m.first && e.up && want.gear <= 2 ? p.clacks.map(([t, kind, lv, sc]) => [t, kind, lv * m.first[2], sc]) : [...p.clacks], bursts: 0, done: false, gone: false };
+    sh = { p, up: !!e.up, k, t: 0, from, to, pace: e.pace || 1, hard: e.up ? clamp((e.load ?? load) * (0.35 + 0.65 * clamp((from / m.red - 0.45) / 0.4, 0, 1)), 0, 1) : clamp((from / m.red - 0.25) / 0.35, 0, 1), clacks: m.first && e.up && want.gear < 2 /* the change is told before the new gear is */ ? p.clacks.map(([t, kind, lv, sc]) => [t, kind, lv * m.first[2], sc]) : [...p.clacks], bursts: 0, done: false, gone: false };
     for (const q of owed) q.n = 0; owed = [];
   }
   /** the revs, the spark and the pedal `t` ms into the change. Sets strength, tone and wild for the pushes that follow; answers the revs */
