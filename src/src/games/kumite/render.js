@@ -176,7 +176,7 @@ export function createRenderer(canvas) {
       fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: rd, rimB: Q ? Q.pulse.back || Q.pulse.col : undefined, amb: st.amb, lit, bounce: st.bounce, tone: st.tone, breath: R.reduced ? 0 : Math.sin((A.t * Math.PI) / 48 - 0.5) * (f.st === 'idle' ? 1 : 0.4), px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
     });
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
-    const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
+    const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'grab' && S.f[0].id === 'rin' ? [1, 0] : S.f[1].st === 'grab' && S.f[1].id === 'rin' ? [0, 1] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
     if (st.reflect > 0 && !cam.dry) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, gy - 7 * scale, W, H); ctx.clip(); ctx.globalAlpha = st.reflect;
       for (const i of order) { const f = S.f[i], fr = R.fr[i]; const sx = toS(f.x + fr.a.dx * f.face, 0)[0]; const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; mirrored(f, fr, sx, gy + shy, scale); ctx.globalAlpha = al; }
@@ -209,6 +209,7 @@ export function createRenderer(canvas) {
   function shadow(f, fr, toS, scale) {
     const J = fr.a.J, s = scale * fr.a.sc, [sx, sy] = toS(f.x + fr.a.dx * f.face, 0), up = f.y / fr.a.sc, al = fr.a.alpha; const at = (x, z) => [sx + x * lens(z) * s * f.face, sy - floorY(z) * s];
     const lying = J.N[1] < 45, [wx, wy] = at(lying ? (J.H[0] + J.P[0]) / 2 : (J.P[0] * 2 + J.BL[0] + J.BR[0]) / 4, J.P[2]), far = Math.max(0.3, 1 - up / 190), wide = lying ? 84 : 34 + Math.min(34, Math.abs(J.BL[0] - J.BR[0]) * 0.42); pool(wx, wy, wide * s * (1.2 - 0.2 * far), wide * 0.26 * s, 0.62 * al * far);
+    if (J.N[1] < 45 && J.P[1] < 45) { const low = clamp(1 - (up + Math.min(J.N[1], J.P[1]) - 12) / 22, 0, 1), p = at(J.N[0] - (J.P[0] - J.N[0]) * 0.25, J.N[2]), q = at(J.P[0] + (J.P[0] - J.N[0]) * 0.15, J.P[2]); pool((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 1.5 * s, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2 + 9 * s, 6.5 * s, 0.95 * low * low * al, Math.atan((p[1] - q[1]) / ((p[0] - q[0]) || 1))); } // the back that lies on the ground lets no light under it
     for (const k of ['L', 'R']) {
       const B = J['B' + k], d = J['fd' + k], u = J['fu' + k], n = J.B.foot * 0.72 + 4, h = Math.max(0, up + B[1] - 2.2), hl = Math.max(0, up + B[1] - 2.2 * u[1] - d[1] * n), hold = 1 - clamp(hl / 9, 0, 1), b = 3 + (n - 3) * (0.35 + 0.65 * hold); if (h > 22) continue;
       const p = at(B[0] + d[0] * 5, B[2] + d[2] * 5), q = at(B[0] - d[0] * b, B[2] - d[2] * b), cx = (p[0] + q[0]) / 2, cy = (p[1] + q[1]) / 2, L = Math.hypot(p[0] - q[0], p[1] - q[1]) / 2; let r = Math.atan2(p[1] - q[1], p[0] - q[0]); if (Math.abs(r) > 1.571) r -= Math.PI * Math.sign(r);

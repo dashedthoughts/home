@@ -59,8 +59,8 @@ function lib(id) {
   L.blocked = compile(K.BLOCKED, zero, zero, 1);
   L.dash = compile(K.DASH[id].f, st, st, FIGHTERS[id].dashF[0]); L.dashB = compile(K.DASHB[id], st, st, FIGHTERS[id].dashB[0]);
   L.jsq = compile(K.JSQ, zero, zero, 60); L.landc = compile(K.LANDC, zero, zero, 14);
-  L.fall = {}; for (const k in K.FALL) L.fall[k] = full(st, K.FALL[k]);
-  const dz = K.FLOOR[id] - 13; const lie = L.lie = full(st, { ...K.LIE, hy: K.FLOOR[id] }); L.charge = compile(K.CHARGE[id], st, full(st, Object.assign({}, ...K.CHARGE[id].map((q) => q[1]))), 60); L.down = compile(K.DOWN.map(([t, p]) => [t, p.hy ? { ...p, hy: p.hy + dz } : p]), L.fall.dn, lie, 23); const ga = full(lie, K.GATHER[id]); L.gather = compile([], lie, ga, 11); L.rise = compile(K.RISE[id], ga, st, 19);
+  L.fall = {}; const tu = K.TUMBLE[id] || {}; for (const k in K.FALL) L.fall[k] = full(st, tu[k] || K.FALL[k]);
+  const dz = K.FLOOR[id] - 13; const lie = L.lie = full(st, { ...(tu.lie || K.LIE), hy: K.FLOOR[id] }); L.charge = compile(K.CHARGE[id], st, full(st, Object.assign({}, ...K.CHARGE[id].map((q) => q[1]))), 60); L.down = compile((tu.down || K.DOWN).map(([t, p]) => [t, p.hy ? { ...p, hy: p.hy + dz } : p]), L.fall.dn, lie, 23); const ga = full(lie, K.GATHER[id]); L.gather = compile([], lie, ga, 11); L.rise = compile(K.RISE[id], ga, st, 19);
   L.tech = compile(K.TECH, zero, zero, 17);
   L.held = {}; for (const k in K.HELD) L.held[k] = full(st, K.HELD[k]);
   L.fidget = compile(K.FIDGET[id], st, st, K.FIDGET[id][K.FIDGET[id].length - 1][0] + 8);
@@ -150,7 +150,8 @@ export function makeAnimator(id) {
     else if (st === 'land') { add(out, held(f) ? L.cr : L.st, L.landc, sf); }
     else if (st === 'dash') { use(f.dashDir > 0 ? L.dash : L.dashB, sf); Fc = 'focus'; }
     else if (st === 'hit') {
-      const u = clamp(sf / Math.max(1, stunT), 0, 1); const lo = f.crouchBlk; const w = [0.6, 0.8, 1, 1.12][A.hitStr] * (lo ? 0.75 : 1); const C = L.hurt[A.react]; add(out, lo ? L.cr : L.st, C, u, w); H = [0, 0]; Fc = u < 0.62 ? 'hit' : 'block';
+      const u = clamp(sf / Math.max(1, stunT), 0, 1); const lo = f.crouchBlk; const w = [0.6, 0.8, 1, 1.12][A.hitStr] * (lo ? 0.75 : 1); const C = L.hurt[A.react]; add(out, lo ? L.cr : L.st, C, u, w); H = [0, 0]; if (id === 'rin') { H = K.HANDS.rin; out[CI.hyaw] = Math.max(out[CI.hyaw], 26); out[CI.cyaw] = Math.max(out[CI.cyaw], 34); out[CI.le] = Math.min(out[CI.le], 34); } // she keeps her fists, and her face to the one who hit her
+      Fc = u < 0.62 ? 'hit' : 'block';
       if (f.hs > 0) out[CI.hx] += (hsT % 2 ? 1 : -1) * Math.min(4.5, 1.2 + A.hitStr * 1.2) * Math.exp(-hsT * 0.16);
     } else if (st === 'block') { const lo = f.crouchBlk; const u = clamp(sf / Math.max(1, stunT), 0, 1); add(out, lo ? L.gc : L.gd, L.blocked, u, [0.6, 0.8, 1, 1.2][A.hitStr]); H = K.GUARD[id].H; Fc = 'block'; if (f.hs > 0) out[CI.hx] += (hsT % 2 ? 0.8 : -0.8) * Math.exp(-hsT * 0.2); }
     else if (st === 'guard') { out.set(L.gd); H = K.GUARD[id].H; Fc = 'focus'; breathe(out, A.t - back, 0.5); }
@@ -256,7 +257,7 @@ export function makeAnimator(id) {
     const C = f.st === 'grab' && f.grab && L.grab[f.grab.mv]; let on = 0; if (C && C.grip && d.st === 'held') for (let i = 0; i < C.grip.length; i += 2) if (f.sf >= C.grip[i] && f.sf <= C.grip[i + 1]) on = 1;
     gw += (on - gw) * (on ? 0.42 : 0.5); if (gw < 0.02) { gw = 0; return; } if (d.st !== 'held' && gw < 0.5) { gw = 0; return; }
     const p = A.pose, N = A.J.N; const to = (q) => [((d.x + (D.dx || 0) * d.face + q[0] * d.face * D.sc - f.x) * f.face) / sc - N[0], (d.y + q[1] * D.sc - f.y) / sc - N[1], q[2]];
-    const V = D.J; const a = to([(V.N[0] * 2 + V.SL[0]) / 3, (V.N[1] * 2 + V.SL[1]) / 3 - 24, V.SL[2] * 0.6]), b = to([(V.W[0] + V.N[0] * 1.4 + V.SR[0]) / 3.4, (V.W[1] + V.N[1] * 1.4 + V.SR[1]) / 3.4 - 12, V.SR[2] * 0.7 + 4]);
+    const V = D.J; const a = to([(V.N[0] * 2 + V.SL[0]) / 3, (V.N[1] * 2 + V.SL[1]) / 3 - 24, V.SL[2] * 0.6]), b = to([(V.W[0] + V.N[0] * 1.4 + V.SR[0]) / 3.4, (V.W[1] + V.N[1] * 1.4 + V.SR[1]) / 3.4 - 12, V.SR[2] * 0.7 + 4]); if (id === 'rin') { a[0] -= 5; b[0] -= 9; b[1] += 12; } // she takes hold of the front edge of the clothes, where a fist can be seen to close on something
     const e = sm(gw); for (const [k, q, wd] of [['l', a, 1], ['r', b, f.grab && f.grab.mv === 'SU' && f.sf < 34 && f.sf > 8 ? 0 : 1]]) { p[CI[k + 'x']] = lerp(p[CI[k + 'x']], q[0], e * wd); p[CI[k + 'y']] = lerp(p[CI[k + 'y']], q[1], e * wd); p[CI[k + 'z']] = lerp(p[CI[k + 'z']], q[2], e * wd); }
     A.J = solve(id, p); A.hands = [5, 5];
   };
