@@ -99,7 +99,7 @@ export class Game {
     this._last = performance.now();
     this.running = true;
     // the street is cut into blocks a little at a time while the driver reads the shaders: nothing hangs, and the first picture is whole
-    this.drying = true; this._pace = makePace(); this.renderer.warm(() => !this.running).then(() => { this.dried = true; });
+    this.drying = true; this._pace = makePace(); this._step = 0;
     this._raf = requestAnimationFrame((t) => this._frame(t));
     this._exposeHook();
     if (fresh && !this.reduced) this._startIntro(); else if (fresh) this._askSoon(0.4); else this._askSoon(1.2);
@@ -745,7 +745,7 @@ export class Game {
     if (!this.running) return;
     this._raf = requestAnimationFrame((t) => this._frame(t));
     if (!this._pace(now)) return; const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
-    if (this.drying) { if (this.renderer.processDirty(12) || !this.dried) return; this.drying = false; this.renderer.flush(); return; }
+    if (this.drying) { this._dry(); return; }
     if (this.hidden || this.paused || this.frozen) { if (!this.hidden && this._fit()) this.draw(0); return; }
     this.frameT += dt;
     this.pad.step(dt);
@@ -757,6 +757,14 @@ export class Game {
     this.draw(dt);
     if (this._dirtySave && performance.now() - this._saveT > 2000) this.autosave();
     if (now - (this._reqT || 0) > 500) { this._reqT = now; this._checkRequest(); }
+  }
+  // before the first picture: the people, the street, what grows on it, and the shaders of all that (they are read meanwhile, on the driver's own threads)
+  _dry() {
+    const R = this.renderer, T = performance.now(), gone = () => !this.running, go = (it) => { let end; do end = it.next().done; while (!end && performance.now() - T < 8); return end; };
+    if (this._step === 0) { if (go(this._it || (this._it = R.folk(this.life.people, this.sim.cat)))) { this._it = null; this._step = 1; this._read = R.warm(gone); } return; }
+    if (this._step === 1) { if (!R.processDirty(12)) this._step = 2; return; }
+    if (this._step === 2) { if (go(this._it || (this._it = R.grown()))) { this._it = null; this._step = 3; this._read.then(() => R.warm(gone)).then(() => { this.dried = true; }); } return; }
+    if (this.dried) { this.drying = false; R.flush(); }
   }
   draw(dt = 1 / 60, full = false) {
     const R = this.renderer;

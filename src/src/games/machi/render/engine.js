@@ -248,14 +248,16 @@ export class Renderer {
     for (const k of this.chunks) if (k && k.op) { const g = k.op.geometry, b = g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere); k.op.renderOrder = -500 + Math.min(490, Math.max(0, Math.hypot(b.center.x - e.x, b.center.y - e.y, b.center.z - e.z) - b.radius * 0.5)); }
     for (const b of this.bikes || []) if (b.fine) { const d = Math.hypot(b.p.x - e.x, b.p.y - e.y, b.p.z - e.z), g = d > (this.qualityName === 'low' ? 16 : 24) ? b.plain : b.fine; if (b.mesh.geometry !== g) b.mesh.geometry = g; }
   }
+  _skyMake(w, h) {
+    if (this.skyRT) return;
+    this.skyRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: false }); this.skyScene = new THREE.Scene(); this._skyM = new THREE.Matrix4();
+    this.skyCard = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.99999, 1.0); }', fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }', uniforms: { tSrc: { value: this.skyRT.texture } }, depthWrite: false }));
+    this.skyCard.frustumCulled = false; this.skyCard.renderOrder = 10; this.skyCard.visible = false; this.scene.add(this.skyCard);
+  }
   // on Low the sky is painted at half size, and only again when the view turns or the clouds have moved on
   _skySheet(cam, now) {
     const k = this.qualityName === 'low' ? 0.5 : 0.7, w = Math.max(2, Math.floor(this.canvas.width * k)), h = Math.max(2, Math.floor(this.canvas.height * k));
-    if (!this.skyRT) {
-      this.skyRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: false }); this.skyScene = new THREE.Scene(); this._skyM = new THREE.Matrix4();
-      this.skyCard = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.99999, 1.0); }', fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }', uniforms: { tSrc: { value: this.skyRT.texture } }, depthWrite: false }));
-      this.skyCard.frustumCulled = false; this.skyCard.renderOrder = 10; this.scene.add(this.skyCard);
-    }
+    this._skyMake(w, h);
     if (this.skyRT.width !== w || this.skyRT.height !== h) { this.skyRT.setSize(w, h); this._skyAt = 0; }
     cam.updateMatrixWorld(); const m = this._skyM2 || (this._skyM2 = new THREE.Matrix4()); m.copy(cam.matrixWorld).setPosition(0, 0, 0).premultiply(cam.projectionMatrix);
     if (!this._skyAt || now - this._skyAt > 250 || !m.equals(this._skyM)) {
@@ -696,9 +698,23 @@ export class Renderer {
     P.rts = [P.scene_rt, P.half, P.blur, P.refl, P.sh, ...P.d, ...P.u];
     P.w = w; P.h = h;
   }
+  // what the first picture would otherwise have to make in one go, one piece at a time, each made just once: first the people and the sky's sheet
+  // (then warm() has nearly every shader to hand to the driver while the street is cut into blocks) ...
+  *folk(people, cat) {
+    if (cat && !this.actors.map.has('cat')) { this.actors._make('cat'); yield; }
+    for (const p of people) if (!this.actors.map.has(p.id)) { this.actors._make(p.id, p.look); yield; }
+    this._skyMake(2, 2); this._cheap();
+  }
+  // ... and when the street stands, the trees, the lamps, the shrine and the shop, as render() would
+  *grown() {
+    for (const o of [this.crowns, this.lamps, this.shrine, this.store]) if (o) { o.step(performance.now()); yield; }
+    if (this.crowns) this._crown = this.crowns.mesh; this._cheap();
+  }
   // every shader of the first picture, read by the driver before it is drawn
   warm(gone) {
-    const P = this.post, J = [[this.scene, this.camera, P ? P.scene_rt : null]]; if (P) for (const m of [P.bright, P.down, P.up, P.shaft, P.comp]) { const s = new THREE.Scene(); s.add(new THREE.Mesh(P.quad.geometry, m)); J.push([s, P.cam, m === P.comp ? null : P.half]); }
+    const P = this.post, J = [[this.scene, this.camera, P ? P.scene_rt : null]];
+    const sun = new THREE.Scene(); sun.add(new THREE.Mesh(this.sky.geometry, this.matDepth)); J.push([sun, this.sunCam, null]); // the street as the sun sees it
+    if (P) for (const m of [P.bright, P.down, P.up, P.shaft, P.comp]) { const s = new THREE.Scene(); s.add(new THREE.Mesh(P.quad.geometry, m)); J.push([s, P.cam, m === P.comp ? null : P.half]); }
     return warm(this.gl, J, gone);
   }
   // another quality's shaders, read by the driver while this one goes on drawing. Then the change itself costs no pause
