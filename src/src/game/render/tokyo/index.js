@@ -36,12 +36,15 @@
 //   row(path, s0, s1, side, opt)   buildings along a road, see ../kit.js. face(...) gives the wall that looks at the road
 //   clearOfRoads(x, z, w, d, h, margin), free(x, z, r)     may something stand here? Covers all roads, the railway, the Tower's feet,
 //                the square and the sight line from the avenue to the Tower (KEEP in tokyo.js)
-import { BLOCKS, GROUND, map, paths, sample, inWater } from '../../track/circuit.js';
+import { BLOCKS, GROUND, map, paths, sample, inWater, flipped } from '../../track/circuit.js';
 import { box, mat, panel, rgb, some, structBatch, named } from '../batch.js';
 import { structMaterial, Air } from '../lib.js';
 import { cityKit } from '../kit.js';
+import { kitUniforms } from './kit/signbase.js';
 import { plan } from './plan.js';
-import { buildStreets, TAXIS } from './streets.js';
+import { buildStreets } from './streets.js';
+import { TAXIS, raiseStreets, seal, stuffs } from './stage.js';
+import { ask, order } from '../shop.js';
 import { askCars } from './kit/parked.js';
 import { askPeople } from './kit/people.js';
 import { buildMarks } from './marks.js';
@@ -56,9 +59,14 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
   }
   hang.watch = (g, x, z, r, far) => hung.push({ g, x, z, r, far, mfar: 0, was: true });
   function mirrored(p, { x = 0, y = 0, z = 0, ry = 0 } = {}) { const g = p.group; g.position.set(x, y, z); g.rotation.y = ry; g.scale.y = -1; g.traverse((m) => { if (m.isMesh && m.material.transparent) m.renderOrder = -1; }); add(g, { mirror: false }); return p; }
-  if (!lite) askCars({ quality: q }); askPeople({ quality: q }); askCars(TAXIS(q)); // made next door meanwhile, in the order they are asked for
+  const next = acts && !flipped ? [phone, q, kitUniforms.uCalm.value] : null; if (next) ask('streets', ...next); if (!lite) askCars({ quality: q }); askPeople({ quality: q }); askCars(TAXIS(q)); // made next door meanwhile, in the order they are asked for
   yield* named('marks', some(buildMarks(ctx)));   // the landmarks claim their ground first
-  const streets = function* () { yield* named('streets', some(buildStreets(ctx))); lorries(ctx); }; if (!acts) yield* streets();
+  /** the streets: laid next door (away.js) while the garage opens, and only put up here. With no such help, or if another town came back, they are laid here */
+  const laid = function* () {
+    if (!next) return yield* some(buildStreets(ctx)); yield* stuffs(q); const it = yield* order('streets', next, function* () { yield* some(buildStreets(ctx)); return null; });
+    if (it) yield* it.was === seal(ctx) ? raiseStreets(ctx, it) : some(buildStreets(ctx));
+  };
+  const streets = function* () { yield* named('streets', laid()); lorries(ctx); }; if (!acts) yield* streets();
   yield* L.steps(structMaterial({ side: 2, haze: 0.34 }), add);
   const at = map.at; yield; const sky = yield* air.baking(); yield;
   return {

@@ -220,7 +220,10 @@ function steamMaterial() {
   });
 }
 
-const softOf = (k) => { const m = new THREE.Mesh(k.fineGeometry(), fineM ||= fineMaterial()); m.renderOrder = 8; m.onBeforeRender = (r, _s, cam) => { r.getCurrentViewport(vp); fineM.uniforms.uPx.value = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, vp.w)); fineM.uniformsNeedUpdate = true; }; return m; };
+const softOf = (k) => soften(new THREE.Mesh(k.fineGeometry(), fineM ||= fineMaterial()));
+/** the three stuffs clutter is made of, for a mesh whose points were made elsewhere */
+export const clutterStuff = () => { const art = sheet(); return { props: (solidM ||= propMaterial(art.tex)), fine: (fineM ||= fineMaterial()), steam: (steamM ||= steamMaterial()) }; };
+export const soften = (m) => { m.renderOrder = 8; m.onBeforeRender = (r, _s, cam) => { r.getCurrentViewport(vp); fineM.uniforms.uPx.value = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, vp.w)); fineM.uniformsNeedUpdate = true; }; return m; };
 /** halos, pools, shades, wires and sparks for some other part: fill(kit) draws them, back comes one mesh */
 export function softMesh(fill, quality = 'high') { const k = new Kit(quality); fill(k); return k.f.n ? softOf(k) : null; }
 

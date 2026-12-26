@@ -9,5 +9,7 @@ export const MAKES = {
   car: (kind, q, police) => ({ shape: carForm(kind, q, police), kept: true }),
   wreck: (kind) => ({ shape: wreckForm(kind) }),
   parked: (kind, level, open) => ({ shape: finish(carGeometry(kind, level, open)) }),
+  /** the streets of Tokyo. They bring half the game with them, so they are only fetched when somebody wants them */
+  streets: async (...a) => ({ shape: (await import('./tokyo/away.js')).layStreets(...a) }),
   people: (level) => ({ shape: finish(poses(level)) }),
 };

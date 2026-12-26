@@ -24,7 +24,7 @@ export function createFloor() {
   return f;
 }
 const mats = [null, null];
-function floorMaterial(paint) {
+export function floorMaterial(paint) {
   if (mats[+paint]) return mats[+paint];
   const m = new THREE.ShaderMaterial({ transparent: paint, depthWrite: !paint, polygonOffset: paint, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `attribute vec3 aT; varying vec3 vT; varying vec3 vWp; void main(){ vT = aT; vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,

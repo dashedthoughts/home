@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { main, map, branches, sample, SCENE, LOOKOUT } from '../../track/circuit.js';
 import { Kit, KIND, WALL, lin, rng } from './kit/signbase.js';
 import { line as makeLine } from './kit/marks-lib.js';
-import { viaductSteps, makeTrain } from './kit/train.js';
 import { street } from './lots.js';
 import { createWalls } from './lotwall.js';
 import { createRing } from './ringroad.js';
@@ -32,15 +31,15 @@ function hall(k, w, d, h, { two = false } = {}) {
 }
 
 export function* buildEast(T) {
-  const { ctx, P: put, lap, spot, clearOfRoads, fits, claim, inWater, items, heading, q, floor, slabs, walk, park, shine, glowOf, lit, plan, lean, phone, hang, free, yard } = T, { at } = map, o = {}, r = rng(4711), low = q === 'low'; T.ground = 0.1; const wood = []; T.placed = ctx.placed;
+  const { ctx, P: put, lap, spot, clearOfRoads, fits, claim, inWater, items, heading, q, floor, slabs, walk, park, shine, glowOf, lit, plan, lean, phone, free, yard, H } = T, { at } = map, o = {}, r = rng(4711), low = q === 'low'; T.ground = 0.1; const wood = []; T.placed = ctx.placed;
   const HAND = Math.sign(at.tower.deg) || 1; // which way the road turns round the Tower: 1 it stands on the right, -1 on the left. The map may be drawn either way round
   eastSheet({ quality: low ? 'low' : 'high' }); const W = createWalls(T), S = createRing(T), lod = { quality: low ? 'low' : 'high' }, mid = { quality: low ? 'low' : 'mid' }; yield;
   // ================================================================ the loop line's other half: green girders over the electric avenue, brick behind
   { const s = at.akiba4.s0 + 50, R = lap.at(s, {}), y = 13.2, pt = (u, f = 0) => [R.x + cos(R.h) * u + sin(R.h) * f, y, R.z + sin(R.h) * u - cos(R.h) * f], v = at.river2.s0, over = (q2, u) => { const e = lap.at(v + q2, {}); return [e.x + cos(e.h) * u, y, e.z + sin(e.h) * u]; }, L = [pt(-330, -80), pt(-210, -34), pt(-110, -8), pt(-40), pt(30), pt(78, 8), over(48, 74), over(62, 30), over(66, -20), over(66, -90), over(50, -220), over(20, -400)], ln = makeLine(L); yield; T.rail = [];
     let mid0 = 0, best = 1e9; for (let u = 0; u < ln.length; u += 2) { const p = ln.off(u, 0, 0), d = Math.hypot(p[0] - R.x, p[2] - R.z); T.rail.push([p[0], p[2]]); if (d < best) { best = d; mid0 = u; } if (u % 8 === 0) { const n = ln.off(Math.min(ln.length, u + 4), 0, 0), h = Math.atan2(n[0] - p[0], -(n[2] - p[2])); claim((p[0] + n[0]) / 2, (p[2] + n[2]) / 2, 11, 9, h, 0); } if (u % 80 === 78) yield; }
     const gaps = []; for (let u = 0, from = -1; u < ln.length; u += 2) { const p = ln.off(u, 0, 0), bad = !clearOfRoads(p[0], p[2], 9, 3, 0, 1.6); if (bad && from < 0) from = u; if (!bad && from >= 0) { gaps.push([from - 1, u + 1]); from = -1; } if (u % 80 === 78) yield; }
-    for (let i = 0, n = Math.ceil(ln.length / 150); i < n; i++) { const a = (ln.length * i) / n, b = (ln.length * (i + 1)) / n, m = ln.off((a + b) / 2, 0, 0), A = []; for (let u = a; u <= b + 0.1; u += (b - a) / 10) A.push(ln.off(Math.min(u, ln.length), 0, 0)); const near = Math.abs((a + b) / 2 - mid0) < 120; hang(yield* viaductSteps({ line: A, height: y, span: 24, barrier: 1.2, gaps: gaps.filter(([g, h]) => h > a && g < b).map(([g, h]) => [g - a, h - a]), quality: near && !low ? 'mid' : 'low' }), { at: [m[0], m[2]], r: 90, far: near ? 500 : 380, mfar: near ? 90 : 0 }); yield; }
-    const t = makeTrain({ line: ln, height: y, cars: phone ? 5 : 8, speed: 14, wait: 60, phase: mid0 + 60, stripe: '#e8c020', quality: low ? 'low' : 'mid', light: 1.2 }); hang(t, { x: 0, z: 0, at: [R.x, R.z], r: 420, far: 260, mfar: 80, update: (dt, clock) => t.update(clock) }); yield; }
+    for (let i = 0, n = Math.ceil(ln.length / 150); i < n; i++) { const a = (ln.length * i) / n, b = (ln.length * (i + 1)) / n, m = ln.off((a + b) / 2, 0, 0), A = []; for (let u = a; u <= b + 0.1; u += (b - a) / 10) A.push(ln.off(Math.min(u, ln.length), 0, 0)); const near = Math.abs((a + b) / 2 - mid0) < 120; yield* H.viaduct({ line: A, height: y, span: 24, barrier: 1.2, gaps: gaps.filter(([g, h]) => h > a && g < b).map(([g, h]) => [g - a, h - a]), quality: near && !low ? 'mid' : 'low' }, { at: [m[0], m[2]], r: 90, far: near ? 500 : 380, mfar: near ? 90 : 0 }); yield; }
+    H.train({ line: L, height: y, cars: phone ? 5 : 8, speed: 14, wait: 60, phase: mid0 + 60, stripe: '#e8c020', quality: low ? 'low' : 'mid', light: 1.2 }, { x: 0, z: 0, at: [R.x, R.z], r: 420, far: 260, mfar: 80 }); yield; }
 
   // the junction and the decks claim their ground before any house does
   yield* S.ring(); S.gore(); yield* S.river(); yield* S.daikoku();
@@ -87,7 +86,7 @@ export function* buildEast(T) {
     yield;
   }
   /** the park's trees and mine, wherever nothing was built in the end */
-  function* grove() { const l = []; let i = 0; for (const t of [...ctx.trees, ...wood]) { const [x, y, z, k] = t; if ((y > 1 || fits(x, z, 2 + k * 2, 2 + k * 2, 0, 0, 2)) && clearOfRoads(x, z, 5, 5, 0, 2)) l.push(t); if (++i % 32 === 0) yield; } yield* T.plant(l); yield; }
+  function* grove() { const l = []; let i = 0; for (const t of [...ctx.trees, ...wood]) { const [x, y, z, k] = t; if ((y > 1 || fits(x, z, 2 + k * 2, 2 + k * 2, 0, 0, 2)) && clearOfRoads(x, z, 5, 5, 0, 2)) l.push(t); if (++i % 32 === 0) yield; } yield* H.trees(l); yield; }
   // ================================================================ THE WHARF beside the Bayshore line: sheds with numbers on them, boxes, three cranes
   function* wharf() {
     const s0 = at.wangan.s0 + 190, s1 = at.wangan.s0 + 690, side = -1, k = [], kit = (x, z) => S.kitAt(x, z), pt = (s, u) => { sample(main, s, o); const e = side * (o.wl + u); return [o.x + cos(o.h) * e, o.z + sin(o.h) * e, o.h]; }, y = SCENE.water.y; void k;
