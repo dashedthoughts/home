@@ -64,7 +64,10 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 
 ## KOLBEN 12: a German 1200 boxer roadster of 2015
 - Published: 125 hp, about 508 lb (230 kg) ready to ride: https://www.press.bmwgroup.com/usa/article/detail/T0196339EN_US/bmw-motorrad-usa-introduces-the-2015-bmw-r-1200-r and https://www.cycleworld.com/2015/09/03/2015-bmw-r1200r-naked-motorcycle-dyno-run-video-and-performance-chart and https://bikez.com/motorcycles/bmw_r_1200_r_2015.php
-- Not confirmed: wheelbase 1,515 mm, seat 790 mm and 125 Nm are what we drew and tuned to; no page we opened was seen to say so.
+- Published: wheelbase 1,515 mm, length 2,165, width over the mirrors 880, height 1,300, seat 790, steering head 62.3 degrees (rake 27.7), trail 125.6 mm, tyres 120/70 and 180/55 on 17 inch, discs 320 and 276, fork 45 mm: https://www.totalmotorcycle.com/motorcycles/2015/2015-BMW-R1200R and https://www.moto-data.net/bmw/r-1200r-lc-2015
+- The shape is measured from five studio pictures of the maker's press set (right, left, front, rear, above), shown at https://www.asphaltandrubber.com/?p=73266 . Where each camera stood was worked out from about 80 points seen in several of them, with the published measures held fixed; an average point then lies within 4 pixels (about 5 mm) in all of them.
+- Checked by drawing ours through the same five cameras: 81 points, 196 readings; on average 6 mm off, at most 15 mm in side view and 16 mm in front, rear and from above. The side outlines cover each other to 96 percent (right 0.964, left 0.957), front 0.92, rear 0.93, above 0.93. The plate holder ends 25 to 30 mm behind the published length, as it does in the pictures. It carries no badge.
+- Not confirmed: 125 Nm is what we tuned to; no page we opened was seen to say so.
 - Worked out: all of its times, top speed (the real one is far slower), braking, g and speeds in gears. In the arcade class it has 182 PS. The drawing follows the proportions and carries no badge.
 
 ## VEKTOR and KURENAI: two electric bikes of our own
