@@ -1,6 +1,7 @@
 // Things that move for a moment: glows, light pools, tyre smoke, sparks, skid marks (rain has its own file). All pooled, nothing allocated per frame.
 import * as THREE from 'three';
 import { U, glowMaterial, poolMaterial, shadeMaterial } from './lib.js';
+import { woven } from './woven.js';
 
 const PI = Math.PI, M = new THREE.Matrix4(), V = new THREE.Vector3(), C = new THREE.Color(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 
@@ -26,9 +27,7 @@ export function createGlows(n, { gain = 1, flat = false, shade = false } = {}) {
 export function createSmoke(n) {
   const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1);
   geo.index = q.index; geo.setAttribute('position', q.attributes.position); geo.setAttribute('uv', q.attributes.uv);
-  const P = new Float32Array(n * 4), A = new Float32Array(n * 4), W = new Float32Array(n * 4), wa = new THREE.InstancedBufferAttribute(W, 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aT', wa);
-  const pa = new THREE.InstancedBufferAttribute(P, 4).setUsage(THREE.DynamicDrawUsage), aa = new THREE.InstancedBufferAttribute(A, 4).setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute('aP', pa); geo.setAttribute('aA', aa); geo.instanceCount = n;
+  const L = woven(geo, ['aP', 'aA', 'aT'], n), P = L.data; geo.instanceCount = n;
   const thin = { value: 1 }, mat = new THREE.ShaderMaterial({
     uniforms: { ...U, uThin: thin }, transparent: true, depthWrite: false,
     vertexShader: `attribute vec4 aP; attribute vec4 aA; attribute vec4 aT; varying vec2 vUv; varying vec4 vA; varying vec3 vT; void main(){ vUv = uv; vA = aA; vT = vec3(aT.w, 0., 0.);
@@ -49,12 +48,12 @@ export function createSmoke(n) {
     shard(kind, x, y, z, vx, vy, vz, size, life, r, g, b) { this.emit(x, y, z, vx, vy, vz, size, 0, 1, life, r, g, b); const o = p[k], q = () => Math.random() - 0.5; drop(o); o.k = kind + Math.random() * 0.45; o.u = q() * 6; o.v = q() * 3; o.w = q() * 6; o.wu = q() * 16; o.wv = q() * 22; o.ww = q() * 22; },
     update(dt) {
       let i = 0; // the living ones close together, in their order
-      for (let q = 0; q < n; q++) { const o = p[q]; if (o.t >= o.life) continue; o.t += dt; W[i * 4 + 3] = o.k;
+      for (let q = 0; q < n; q++) { const o = p[q]; if (o.t >= o.life) continue; o.t += dt; const j = i++ * 12; P[j + 11] = o.k;
         if (o.k) { const G = floorOf(o) + 0.025; o.vy -= 9.8 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.u += o.wu * dt; o.v += o.wv * dt; o.w += o.ww * dt;
           if (o.y < G) { o.y = G; const up = o.vy < -1.2; o.vy *= up ? -0.32 : 0; const f = up ? 0.72 : Math.exp(-dt * 5); o.vx *= f; o.vz *= f; o.wu *= f; o.wv *= up ? -0.5 : 0; o.ww *= up ? 0.5 : 0; if (!up) { const q = Math.exp(-dt * 18); o.v *= q; o.w = Math.round(o.w / PI) * PI + (o.w - Math.round(o.w / PI) * PI) * q; } }
-          P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = Math.min(1, (o.life - o.t) * 2); i++; continue; }
-        o.w += o.ww * dt; W[i * 4] = o.u; W[i * 4 + 1] = o.v; W[i * 4 + 2] = o.w; const f = Math.exp(-dt * 1.6); o.vx *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const u = Math.min(1, o.t / o.life); P[i * 4] = o.x; P[i * 4 + 1] = o.y; P[i * 4 + 2] = o.z; P[i * 4 + 3] = o.s + o.g * Math.sqrt(u); A[i * 4] = o.r; A[i * 4 + 1] = o.gg; A[i * 4 + 2] = o.b; A[i * 4 + 3] = o.a * Math.min(1, u * 10) * (1 - u) ** 1.3; i++; }
-      mesh.visible = i > 0; geo.instanceCount = i; if (i) { fresh(pa, i); fresh(aa, i); fresh(wa, i); }
+          P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = o.s; P[j + 8] = o.u; P[j + 9] = o.v; P[j + 10] = o.w; P[j + 4] = o.r; P[j + 5] = o.gg; P[j + 6] = o.b; P[j + 7] = Math.min(1, (o.life - o.t) * 2); continue; }
+        o.w += o.ww * dt; P[j + 8] = o.u; P[j + 9] = o.v; P[j + 10] = o.w; const f = Math.exp(-dt * 1.6); o.vx *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const u = Math.min(1, o.t / o.life); P[j] = o.x; P[j + 1] = o.y; P[j + 2] = o.z; P[j + 3] = o.s + o.g * Math.sqrt(u); P[j + 4] = o.r; P[j + 5] = o.gg; P[j + 6] = o.b; P[j + 7] = o.a * Math.min(1, u * 10) * (1 - u) ** 1.3; }
+      mesh.visible = i > 0; geo.instanceCount = i; if (i) L.send(i);
     },
     clear() { for (const o of p) o.t = o.life; },
   };

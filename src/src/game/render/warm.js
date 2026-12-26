@@ -39,9 +39,13 @@ export function createWarm(renderer, scene, camera) {
   let round = 0, art = null;
   function walk(o, all) { if (!all && !o.visible) return; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { const r = recs.get(o); if (!r || r.g !== o.geometry || (r.m !== o.material && r.p !== o.material)) meet(o); } const c = o.children; for (let i = 0; i < c.length; i++) walk(c[i], all); }
   const meetAll = () => walk(scene, true);
+  // What stands in the picture is drawn material by material. Many materials share one shader, and between two of them came others: the same shader was taken up again and again, and each time
+  // three.js tells it anew where the lens is. So the materials of one shader follow each other, in the place of the first of them, and nearest first within each as ever
+  const first = new WeakMap(), kin = (m, prog) => { if (!prog) return; if (!first.has(prog)) first.set(prog, m.id); m.kin = first.get(prog); };
+  renderer.setOpaqueSort((a, b) => { const m = a.material, n = b.material; return a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (m === n ? 0 : (m.kin ?? m.id) - (n.kin ?? n.id) || m.id - n.id) || a.z - b.z || a.id - b.id; });
   /** hand these to the card. No waiting: three.js would only ask how it went, and that is what costs */
   function send(list) {
-    for (const k of list) { if (k.state) continue; k.state = 1; const one = k.o.material; k.o.material = k.m; renderer.compile(only(k.o), camera, k.o.userData.post ? stage : scene); k.o.material = one; k.prog = props.get(k.m).currentProgram; waiting.push(k); }
+    for (const k of list) { if (k.state) continue; k.state = 1; const one = k.o.material; k.o.material = k.m; renderer.compile(only(k.o), camera, k.o.userData.post ? stage : scene); k.o.material = one; k.prog = props.get(k.m).currentProgram; kin(k.m, k.prog); waiting.push(k); }
   }
   /** which of them are ready? ms: asking a new shader what it wants to be told takes a moment each, so in a drive only a few are opened in one frame */
   function settle(ms = Infinity) {

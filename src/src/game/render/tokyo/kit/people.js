@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { U } from '../../lib.js';
 import { finish } from '../../batch.js';
+import { woven } from '../../woven.js';
 import { ask, order } from '../../shop.js';
 import { LIFE, STREET, dice, clamp, count as tally } from './life-lib.js';
 import { CAST, FRAMES, LAYOUT, STRIDE, figure, bicycle, sample, hidden } from './figures.js';
@@ -216,7 +217,7 @@ export function makePeople(opts = {}) {
   const N = list.length, group = new THREE.Group(); group.name = 'people';
   const layer = (level) => {
     const B = bake(level), g = new THREE.InstancedBufferGeometry(); g.setIndex(B.index); g.setAttribute('position', B.aV); g.setAttribute('uv', B.uv);
-    const at = ['iA', 'iB', 'iC'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, N) * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }); g.instanceCount = 0;
+    const at = woven(g, ['iA', 'iB', 'iC'], N); g.instanceCount = 0;
     const m = new THREE.Mesh(g, crowdMaterial(level)); m.frustumCulled = true; m.visible = false; group.add(m); return { m, g, at, n: 0 };
   };
   const near = layer(lvl), far = layer('far'); far.m.renderOrder = 4; near.m.renderOrder = 5; // after the ground's light pools, before the glows
@@ -232,9 +233,9 @@ export function makePeople(opts = {}) {
     if (!fresh && cut === lay) return; lay = cut; fill(far, 0, cut); fill(near, cut, N);
   }
   function fill(l, a, b) {
-    l.n = b - a; l.g.instanceCount = l.n; l.m.visible = l.n > 0; const [A, B, C] = l.at.map((q) => q.array);
-    for (let i = a, o = 0; i < b; i++, o += 4) { const p = list[i]; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.h; B[o] = p.k; B[o + 1] = p.ph; B[o + 2] = p.rate; B[o + 3] = p.sc; C[o] = p.top; C[o + 1] = p.bot; C[o + 2] = p.acc; C[o + 3] = p.sd; }
-    for (const q of l.at) { q.clearUpdateRanges(); q.addUpdateRange(0, l.n * 4); q.needsUpdate = true; }
+    l.n = b - a; l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (!l.n) return; const D = l.at.data;
+    for (let i = a, o = 0; i < b; i++, o += 12) { const p = list[i]; D[o] = p.x; D[o + 1] = p.y; D[o + 2] = p.z; D[o + 3] = p.h; D[o + 4] = p.k; D[o + 5] = p.ph; D[o + 6] = p.rate; D[o + 7] = p.sc; D[o + 8] = p.top; D[o + 9] = p.bot; D[o + 10] = p.acc; D[o + 11] = p.sd; }
+    l.at.send(l.n);
   }
   weather(); sort(true);
   return {
