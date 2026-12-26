@@ -8,7 +8,7 @@ import { KANA } from './core/glyphs.js';
 import { TEMPLATES } from './core/starters.js';
 import { REQUESTS, RESIDENTS } from './core/requests.js';
 import { stampThumb, worldThumb } from './thumbs.js';
-import { portrait } from './render/portraits.js';
+import { portrait, portraitAhead } from './render/portraits.js';
 import { postcard } from './postcard.js';
 import GameBar from '../../components/GameBar.jsx';
 import TurnHint from '../../components/TurnHint.jsx';
@@ -81,7 +81,7 @@ export default function Machi({ onExit }) {
   const ui = g ? g.ui : null;
   useAwake(!!ui && !g.held);
   const who = g && g.request ? g.request.who : null; // the face of whoever asks next is drawn ahead of time, not in the moment it is shown
-  useEffect(() => { if (!who) return undefined; const t = setTimeout(portrait, 700, who); return () => clearTimeout(t); }, [who]);
+  useEffect(() => { if (!who) return undefined; const t = setTimeout(portraitAhead, 700, who); return () => clearTimeout(t); }, [who]);
   return (
     <div className={`machi ${ui && ui.dragging ? 'is-dragging' : ''} ${asking(g, ui) ? 'is-asking' : ''} ${ui && ui.intro ? 'is-intro' : ''} ${ui && ui.show && !ui.photo ? 'is-show' : ''} ${ui && ui.show && ui.show.cut ? 'is-cut' : ''} ${ui && ui.tool === 'stamp' ? 'has-tray' : ''} ${ui && ui.panel ? 'has-panel' : ''} ${ui ? `is-${ui.mode}` : ''} ${ui && ui.photo ? 'is-photo' : ''} ${g && g.touch ? 'is-touch' : ''}`} ref={stage}>
       <canvas className="machi__gl" ref={canvas} aria-label="MACHI voxel town. Build mode: click to place, right-click to remove, drag to orbit." tabIndex={0} />

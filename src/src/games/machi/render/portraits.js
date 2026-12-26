@@ -125,4 +125,9 @@ function back(x, id, w, h) {
   x.restore();
 }
 const cache = new Map();
+/** the same picture made while nobody waits for it: it is written down on a thread of the browser's own, not on the page's */
+export function portraitAhead(id) {
+  if (cache.has(id)) return; const c = drawPortrait(id); if (!c.toBlob) return;
+  c.toBlob((b) => { if (b && !cache.has(id)) cache.set(id, URL.createObjectURL(b)); }, 'image/webp', 0.9);
+}
 export function portrait(id) { if (cache.has(id)) return cache.get(id); const u = drawPortrait(id).toDataURL('image/webp', 0.9); cache.set(id, u); return u; }
