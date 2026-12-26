@@ -22,7 +22,7 @@ export const STAGE_IDS = ['viaduct', 'alley', 'roof'];
 export const LIGHT = {
   viaduct: { rim: '#ffb35c', rimDir: [-0.82, 0.57], rimW: 1.15, key: '#ffd9a0', keyDir: [-0.45, 0.89], keyAmt: 0.22, shade: '#3a2a6e', shadeAmt: 0.34, bounce: '#ff9a4a', bounceAmt: 0.16, haze: '#4a3a7a', pulse: { col: '#cfe8ff', dir: [0.2, 0.98], amt: 0.5 } },
   alley: { rim: '#9fd8dc', rimDir: [0.35, 0.94], rimW: 1.1, key: '#cfe9ea', keyDir: [0.2, 0.98], keyAmt: 0.12, shade: '#0c2230', shadeAmt: 0.5, bounce: '#5fa8b0', bounceAmt: 0.22, haze: '#1c4450', pulse: { col: '#ffb765', dir: [-0.9, 0.44], amt: 0.25 } },
-  roof: { rim: '#8fdcff', rimDir: [-0.5, 0.87], rimW: 1.0, key: '#dff2ff', keyDir: [-0.55, 0.83], keyAmt: 0.14, shade: '#2a1638', shadeAmt: 0.46, bounce: '#ff8a3c', bounceAmt: 0.3, haze: '#5a2f4a', pulse: { col: '#ff2a2a', dir: [0.7, 0.71], amt: 0.45 } },
+  roof: { rim: '#8fdcff', rimDir: [-0.5, 0.87], rimW: 1.0, key: '#dff2ff', keyDir: [-0.55, 0.83], keyAmt: 0.14, shade: '#2a1638', shadeAmt: 0.46, bounce: '#ff8a3c', bounceAmt: 0.3, haze: '#5a2f4a', pulse: { col: '#ff2a2a', back: '#ff9a52', dir: [0.7, 0.71], amt: 0.45 } },
 };
 for (const id of STAGE_IDS) { // the same light, ready for the fighters' shader (pbr.js)
   const S = STAGES[id], Q = (S.light = LIGHT[id]), c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), air = (h, a, k) => { const v = c(h), m = Math.max(...v); return v.map((x) => 1 + ((x / m) * k - 1) * a); };
