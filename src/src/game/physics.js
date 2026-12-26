@@ -59,6 +59,7 @@ export const wattsOf = (car) => (car.kw * (car.eta || TYRES.eta)) / car.mass;
 /** engine push at the wheels, m/s², flat out. Off the line the clutch slips and keeps the engine where it pulls */
 export function thrustAt(car, V, g) {
   const e = car.engine || ENGINE, r = Math.abs(V) / gearTop(car, g);
+  if (car.electric) return (wattsOf(car) / Math.max(Math.abs(V), car.electric)) * (r > 1 ? clamp(1 - (r - 1) * 6, 0, 1) : 1); // a motor: the same shove from standstill up to this speed (m/s), and from there on the same power
   return wattsOf(car) / gearTop(car, g) * (torque(g === 1 ? Math.max(r, 0.45) : r, e) / most(e)) * (r > 1 ? clamp(1 - (r - 1) * (g === gearsOf(car) ? 6 : 60), 0, 1) : 1);
 }
 /** what is left of the push in the best gear once the air has had its share: how the other drivers accelerate */
@@ -301,14 +302,14 @@ function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   drive = grab(Math.min(drive, along * Math.sqrt(Math.max(0.05, 1 - Math.min(1, B.lat / g) ** 2))), along) + shove;
   // along: the front wheel lifts under power and the rear under hard brakes, and the rider keeps both close to the road
   const lift = clamp((drive - 8) / 7, 0, 1) * clamp((46 - V) / 18, 0, 1) * clamp(V / 5, 0, 1) * B.throttle * up, stoppie = clamp((stop / car.brake - 0.72) / 0.28, 0, 1) * clamp((V - 4) / 10, 0, 1) * up;
-  B.wheelie += (lift * 0.2 - stoppie * 0.075 - B.wheelie) * (1 - Math.exp(-dt * 4.5));
+  B.wheelie += ((lift * 0.2 - stoppie * 0.075) * (car.pop ?? 1) - B.wheelie) * (1 - Math.exp(-dt * 4.5));
   // hard brakes stand it up: whatever the front tyre spends on stopping is not there to turn with, so it runs wide until you let go
   const heavy = clamp((stop / car.brake - 0.28) / 0.72, 0, 1);
   const q = Math.min(0.92, Math.hypot(Math.max(drive * 0.6, stop) / along, inp.hand ? 0.35 : 0)), hold = Math.sqrt(1 - q * q);
   // the hands ask for a lean. Getting there takes time, more of it at speed: the wheels are gyroscopes. A bend at a given pace needs one lean and
   // no other: the one that balances it against its weight. The rider hanging off the inside saves it a few degrees
   const ask = want * Math.min(g * 0.99, (V * V) / 5.2) * (1 - 0.55 * heavy), target = Math.atan(ask / (G * HANG));
-  const w = (12.5 - 3.4 * clamp(V / 80, 0, 1)) * (inp.hand ? 1.12 : 1), quick = (4.9 - 1.2 * clamp(V / 80, 0, 1)) * (1 - 1.3 * clamp(B.wheelie, 0, 0.4));
+  const tip = car.tip || 1, w = (12.5 - 3.4 * clamp(V / 80, 0, 1)) * (inp.hand ? 1.12 : 1) * tip, quick = (4.9 - 1.2 * clamp(V / 80, 0, 1)) * tip * (1 - 1.3 * clamp(B.wheelie, 0, 0.4));
   const pull = clamp(w * w * (target - B.lean) - 1.75 * w * B.leanR, -80, 80);
   B.leanR = clamp(B.leanR + pull * dt, -quick, quick); B.lean = clamp(B.lean + B.leanR * dt, -1.12, 1.12);
   // the bars go the other way first: that is what tips it in, and the wheels step out from under it for a moment
@@ -326,7 +327,7 @@ function bike(B, inp, env, dt, ev, want, drive, air, coast, shove) {
   const Vs = Math.max(2.5, V);
   B.r = clamp(((B.lat + G * (env.cam || 0)) / Vs) * Math.min(1, V / 2) * rev, -3, 3);
   B.phi = wrapA(B.phi + (B.r - (env.k * V * rev * Math.cos(B.phi)) / Math.max(0.35, 1 - env.x * env.k)) * dt);
-  const bT = 0.045 * clamp(B.lat / g, -1, 1) + (inp.hand && V > 8 ? 0.09 * clamp(B.lean * 2, -1, 1) : 0) + 0.12 * over * Math.sign(B.lean);
+  const bT = 0.045 * clamp(B.lat / g, -1, 1) + (inp.hand && V > 8 ? 0.09 * clamp(B.lean * 2, -1, 1) : 0) + 0.12 * over * Math.sign(B.lean) + (car.skid || 0) * heavy * Math.min(1, V / 12) * clamp(B.lean * 2.5, -1, 1); // skid: a long one steps out at the back under hard brakes, and comes back by itself
   // knocked sideways, the nose comes back round to the way it is going, but no quicker than a hand can turn it
   B.beta += clamp((bT - B.beta) * (1 - Math.exp(-dt * 7)), -2.6 * dt, 2.6 * dt);
   B.loadX = B.long; B.loadY = B.lat;

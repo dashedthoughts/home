@@ -2,7 +2,7 @@
 // Everything on the road has d = distance driven from the start line (it keeps counting over the laps; s = wrap(d)) and
 // x = metres right of the centre line. The player can also be on a shortcut: pi = 1 or 2, with bs = distance along it.
 import { CARS, DIFFICULTY, WEATHER, MODES, RIVALS, LAUNCH, NITROUS, SHIFT, CHAIN, SLOW, tuned } from './config.js';
-import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, setTravel, nudge, DT } from './physics.js';
+import { stepBody, freshBody, gripAt, stopAt, pullAt, wheelFor, gearTop, gearsOf, setTravel, nudge, DT } from './physics.js';
 import { box, boxOf, boxBack, bodyBox, bodyBack, strike, overlap, wall, shaken, scrape, skid, jar, settle as land, edgeSlope, stepped, way, across, along, behind, heading, FACE, GRAB, jam } from './hits.js';
 import { createPolice, UNITS } from './police.js';
 import { createRoam } from './roam.js';
@@ -353,7 +353,7 @@ export function createSim(opts = {}) {
 
   const loosed = (R, dt) => { sample(main, R.d, Q); return spun(R, dt); };
   // one against one, from the menu or on the road: duel.js
-  const head = createDuel({ S, emit, rnd: () => rnd(), input, stepDriver, driver, spun: loosed, minds: () => minds, ride: (id) => { const car = rideOf(id, cfg.car); return { car, spec: inClass(CARS[car], CARS[cfg.car] || CARS.wedge) }; }, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, hidden: (d) => wander.round(d), place(d, x, V) { still(V); S.d = d; S.x = x; const B = S.B; while (B.gear < 6 && gearTop(S.car, B.gear) < V + 2) B.gear++; B.rpm = V / gearTop(S.car, B.gear); S.wrong = S.stuck = 0; S.safe = 1; lose(); settle(); } });
+  const head = createDuel({ S, emit, rnd: () => rnd(), input, stepDriver, driver, spun: loosed, minds: () => minds, ride: (id) => { const car = rideOf(id, cfg.car); return { car, spec: inClass(CARS[car], CARS[cfg.car] || CARS.wedge) }; }, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, hidden: (d) => wander.round(d), place(d, x, V) { still(V); S.d = d; S.x = x; const B = S.B; while (B.gear < gearsOf(S.car) && gearTop(S.car, B.gear) < V + 2) B.gear++; B.rpm = V / gearTop(S.car, B.gear); S.wrong = S.stuck = 0; S.safe = 1; lose(); settle(); } });
   // what there is to do in free drive, and who else is about: roam.js
   const wander = createRoam({ S, emit, sizes: SIZES, rnd: () => rnd(), input, cfg: () => cfg, addCar, raise: (v) => police.raise(v), duel: head, spun: loosed, laneSpeed: (d) => lineSpeed(profile(CARS.wedge), d), fill, take(i) { S.found.push(i); S.files++; } });
   const den = createDen({ S, input, emit, police, fill, near: (m) => near(m), still: (V) => still(V), bank: () => bank() }); // safe houses

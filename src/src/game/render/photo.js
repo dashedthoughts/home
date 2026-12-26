@@ -79,7 +79,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     free = a.d;
   };
   function place() {
-    const me = world.player(), r = me.root, H = me.bike ? 1.45 : 1.24; car = { x: r.position.x, y: r.position.y, z: r.position.z, h: -r.rotation.y, W: me.bike ? 0.42 : me.W, L: me.L, H };
+    const me = world.player(), r = me.root, H = me.bike ? me.view.box[0] : 1.24; car = { x: r.position.x, y: r.position.y, z: r.position.z, h: -r.rotation.y, W: me.bike ? me.view.box[1] : me.W, L: me.L, H };
     const room = yard ? yardRoom(car, LOOKOUT.h, LOOKOUT.g || 0) : roadRoom(S.pi, S.pi ? S.bs : S.d, car); rig = createRig(room, car); pose = openingPose(room, car); start = { ...pose }; fit(); set.mm = start.mm;
   }
   /** the lens that has the whole car in the first picture, on a phone held either way */

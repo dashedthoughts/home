@@ -16,6 +16,8 @@
 // from each axle · peakF, peakR = slip angle of best grip (rad) · fallF, fallR = shape past it (higher falls away more) · rwd = share of drive at the
 // back · power = how far the throttle takes the tail round · loose (optional) = times that, once the electronics are off or asleep · late (optional) = how late in the
 // pedal it comes: 3, or 4 for a car with far more engine than tyre · bias = brakes at the front · trail (optional) = how much of them moves to the back with the wheel turned · hang (optional) = how much longer it stays sideways once you let go of the wheel · counter, caster = how the wheel follows a slide · calm = yaw damping · fin = the air on the tail · rest (optional) = how firmly it settles with the foot off the gas
+// electric = no gears and no torque curve: the speed (m/s) up to which its motor shoves with all it has, and from which on it keeps its power
+// two wheels only: tip = how quickly it leans over (1 = TSUBAME; a long one is slow and steady) · pop = how readily a wheel leaves the road · skid = how far the back steps out under hard brakes in a bend (rad)
 // papers = what the garage says about it: PS, kg on the road, seconds to 100, km/h, g round a bend at 100
 export const CARS = {
   wedge: {
@@ -79,10 +81,34 @@ export const CARS = {
     mass: 0.278, kw: 169.4, eta: 0.86, speeds: [0, 116, 176, 236, 290, 340, 396], cut: 0.04, engine: [0.7, 0.78, 1.2, 1], top: 99.3, grip: 17.92, aero: 0.0004, brake: 16.32, bite: 0.689,
     field: 0.95, turn: 0.8, charge: 0.8, tough: 1.7, w: 0.8, l: 2.15, bike: true, lean: 0.92, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.229,
   },
+  // a wide angle four with two twins' worth of beat: the sharpest thing on two wheels, and the lightest
+  veleno: {
+    name: 'VELENO V4', kind: 'V4 superbike', blurb: 'Knees in, chin on the tank. It turns the moment you look, and it forgives nothing.', papers: [228, 200, 2.3, 362, 1.9],
+    mass: 0.28, kw: 167.564, eta: 0.92, speeds: [0, 118, 176, 234, 288, 340, 398], cut: 0.03, engine: [0.66, 0.8, 1.25, 1.1], top: 101, grip: 18.441, aero: 0.0005, brake: 16.717, bite: 0.68,
+    field: 0.95, turn: 0.8, charge: 0.8, tough: 1.8, w: 0.76, l: 2.11, bike: true, tip: 1.12, lean: 0.95, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.232,
+  },
+  // two fists in the wind and a shaft: all its strength is low down, and nothing it does is sudden
+  kolben: {
+    name: 'KOLBEN 12', kind: 'Boxer roadster', blurb: 'Two big cylinders, one in each wind. Pulls from nothing, sits upright, lets you off lightly.', papers: [182, 231, 2.6, 358, 1.7],
+    mass: 0.311, kw: 134.011, eta: 0.95, speeds: [0, 112, 166, 222, 280, 334, 392], cut: 0.09, engine: [0.9, 0.5, 0.9, 0.9], top: 99.6, grip: 16.614, aero: 0.0003, brake: 17.223, bite: 0.746,
+    field: 0.95, turn: 0.8, charge: 0.95, tough: 1.25, w: 0.88, l: 2.17, bike: true, tip: 0.96, pop: 0.7, lean: 0.88, rwd: 1, power: 1, bias: 0.72, peakF: 0.15, peakR: 0.15, cda: 0.206,
+  },
+  // one gear and no pause in it. Fastest of the five in a line, and in no hurry to leave that line
+  vektor: {
+    name: 'VEKTOR', kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
+    mass: 0.345, kw: 162.952, eta: 0.9, speeds: [0, 420], cut: 0.05, top: 105, grip: 16.14, aero: 0.0004, brake: 16.926, bite: 0.9,
+    field: 0.95, turn: 0.8, charge: 0.9, tough: 1.5, w: 0.8, l: 2.28, bike: true, electric: 33.635, tip: 0.92, pop: 0.5, lean: 0.94, rwd: 1, power: 1, bias: 0.7, peakF: 0.15, peakR: 0.15, cda: 0.203,
+  },
+  // long and low: it leaves like a dropped weight, leans when it is ready, and swings its tail when you stop it
+  kurenai: {
+    name: 'KURENAI', kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, calm once it has, and the tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
+    mass: 0.37, kw: 159.118, eta: 0.9, speeds: [0, 400], cut: 0.05, top: 100, grip: 16.35, aero: 0.0004, brake: 16.914, bite: 0.9,
+    field: 0.95, turn: 0.8, charge: 1, tough: 1.35, w: 0.84, l: 2.62, bike: true, electric: 28.978, tip: 0.86, pop: 0.15, skid: 0.2, lean: 0.92, rwd: 1, power: 1, bias: 0.6, peakF: 0.15, peakR: 0.15, cda: 0.229,
+  },
 };
 // the four bars in the garage, read off the figures and not off a wish: the best in the house is full, the last a little over half, the others where they fall between
 { const all = Object.values(CARS), slide = (c) => (c.bike ? 0.05 : c.tc ? 0.07 * c.tc : Math.min(1, (c.wide / CARS.yoru.wide) ** 0.66));
-  const bar = (f) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return (c) => 0.55 + (0.45 * (f(c) - lo)) / (hi - lo); }, SPEED = bar((c) => c.papers[3]), LAUNCH = bar((c) => -c.papers[2]), GRIP = bar((c) => c.grip + (c.aero || 0) * 1600), SLIDE = bar(slide);
+  const bar = (f) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return (c) => 0.55 + (0.45 * (f(c) - lo)) / (hi - lo); }, SPEED = bar((c) => c.papers[3]), LAUNCH = bar((c) => -c.papers[2]), GRIP = bar((c) => c.papers[4]), SLIDE = bar(slide);
   for (const c of all) c.stats = { SPEED: SPEED(c), LAUNCH: LAUNCH(c), GRIP: GRIP(c), SLIDE: SLIDE(c) }; }
 
 // a box with no figures of its own (the police): six gears, speed at the red line as a share of top speed

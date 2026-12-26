@@ -7,6 +7,8 @@ import { MARQUES, WHEELS, tag } from './marques.js';
 import { ATLAS, drawWrap } from './liveries.js';
 import { helmet, forge } from './helmet.js';
 import { order } from './shop.js';
+import { BIKES, isBike } from './bikes/index.js';
+import { kitOf, VIEW } from './bikes/kit.js';
 import { createDamage, worked, wreckSteps, damageUniforms, DAMAGE_DECL, DAMAGE_VERT, DAMAGE_MOVE, DAMAGE_FRAG, DAMAGE_PAINT, DAMAGE_GLASS } from './damage.js';
 
 export const SLOT = { PAINT: 0, STRIPE: 1, TRIM: 2, RUBBER: 3, METAL: 4, HEAD: 5, TAIL: 6, CLOTH: 7, DRL: 8, LENS: 9, CALIPER: 10, RED: 11, BLUE: 12, RIM: 13, LINE: 14 };
@@ -294,7 +296,7 @@ export function shellOf(G, M) {
 /** the car as a livery's brush needs it: its own wheels, sills, shoulders, roof and lamps, in metres. liveries.js draws to these, never to numbers of its own.
  *  Lamps that lift out of the bonnet: the eye is on the lid, whether they stand or lie when the picture is drawn */
 export function measure(kind, G) {
-  if (kind === 'bike') { const k = (v) => () => v; return { kind, bike: true, L: 2, Z0: -1, Z1: 1, zf: -0.72, zr: 0.7, af: 0.31, ar: 0.31, ry: 0.31, rr: 0.31, sill: 0.42, hw: k(0.24), ys: k(0.86), yc: k(0.98), edge: k(0.12), low: k(0.4), roof: k(1), cz: [-0.4, 0.3], screen: [-0.4, -0.1], roofPanel: [-0.1, 0.2], rail: 0.9, lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; }
+  if (isBike(kind)) { const k = (v) => () => v, own = BIKES[kind]?.measure; if (own) return { kind, bike: true, L: own.Z1 - own.Z0, ...own, ...Object.fromEntries(['hw', 'ys', 'yc', 'edge', 'low', 'roof'].map((n) => [n, typeof own[n] === 'function' ? own[n] : k(own[n])])), lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; return { kind, bike: true, L: 2, Z0: -1, Z1: 1, zf: -0.72, zr: 0.7, af: 0.31, ar: 0.31, ry: 0.31, rr: 0.31, sill: 0.42, hw: k(0.24), ys: k(0.86), yc: k(0.98), edge: k(0.12), low: k(0.4), roof: k(1), cz: [-0.4, 0.3], screen: [-0.4, -0.1], roofPanel: [-0.1, 0.2], rail: 0.9, lamp: G.lamps.head[0], tail: G.lamps.tail[0] }; }
   const S = SPECS[kind], Z0 = -S.L / 2, Z1 = S.L / 2, ar = S.archR || S.arch, ry = S.wrR || S.wr, bare = !(S.ys && S.screen && S.roofPanel && S.prof && S.nose0 != null), F = bare && G.body ? (G.felt ||= feel(G, S)) : {};
   const hw = curve(S.hw || F.hw), ys = curve(S.ys || F.ys), r1 = S.prof ? curve(S.prof)(1) : 0.12, sill = S.sill ?? F.sill, n0 = S.nose0 ?? F.nose0, t0 = S.tail0 ?? F.tail0;
   const low = (z) => sill + (n0 - sill) * ss(S.zf - S.arch, Z0, z) + (t0 - sill) * ss(S.zr + ar, Z1, z);
@@ -708,6 +710,9 @@ export function buildBike(q = 1) {
   return { body: m.build(), rider: r.build(), parts, glass: g.build(), wheelGeos: [wheel(0.12), wheel(0.19)], wheels: [[0, W, zf, 1], [0, W, zr, 1]], wr: W, tw: 0.15, lamps, L: 2.05, W: 0.3 };
 }
 
+/** any bike, made once for each fineness */
+const bikeOf = (kind, q) => once(`${kind}${q}`, () => (BIKES[kind] ? BIKES[kind].build(q, kitOf({ THREE, Mesh, SLOT, lin, ss, curve, helmet }, q)) : buildBike(q)));
+
 /** lift-up lamps: k = 0 shut, 1 standing. A few hundred points turn about the back edge of each lid, only while they move, and the light goes with them */
 function lift(G, k) {
   if (G.lids[0].k === k) return; G.body.attributes.position.clearUpdateRanges(); G.body.attributes.normal.clearUpdateRanges();
@@ -729,10 +734,10 @@ const cache = {}, NONE = [];
 const once = (k, f) => (cache[k] ||= f()), carKey = (kind, q, police) => `${kind}${q}${!!police}`;
 const wheelOf = (kind, q, r, w) => once(`w${kind}${q}${r}${w}`, () => buildWheel(r, w, q, SPECS[kind].wheel || SPECS[kind].style, SPECS[kind].tread && w > 0.28)), caliperOf = (kind, r, w) => once(`c${kind}${r}${w}`, () => buildCaliper(r, w - 2 * (WHEELS[SPECS[kind].wheel]?.deep || 0)));
 /** is this form of a car made already? */
-export const made = (kind, q = 1, police = false) => kind === 'bike' || !!cache[carKey(kind, q, police)];
+export const made = (kind, q = 1, police = false) => (isBike(kind) && !BIKES[kind]) || !!cache[BIKES[kind] ? `${kind}${q}` : carKey(kind, q, police)];
 /** the shapes of a car, made ahead of time and kept: createVehicle finds them ready. Call next() while there is time */
 export function* shapes(kind, q = 1, police = false) {
-  if (kind === 'bike') { once(`bike${q}`, () => buildBike(q)); return; }
+  if (isBike(kind)) { yield* forge('bike', q); yield; bikeOf(kind, q); return; }
   const k = carKey(kind, q, police); if (!cache[k]) { const r = yield* order('car', [kind, q, police], function* () { return { G: yield* carSteps(SPECS[kind], q, { police }), parts: {} }; }); cache[k] ||= r.G; for (const p in r.parts) cache[p] ||= r.parts[p]; }
   for (const [, y, , , w] of cache[k].wheels) { yield; wheelOf(kind, q, y, w); if (q > 0.7) caliperOf(kind, y, w); }
 }
@@ -744,14 +749,14 @@ export function carForm(kind, q, police) {
 }
 export function wreckForm(kind) { const { G } = carForm(kind, 1, false), w = wreckSteps(G, SPECS[kind], kind, SLOT); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
 export function createVehicle(kind, paint, { q = 1, police = false, ghost = false } = {}) {
-  const root = new THREE.Group(), body = new THREE.Group(), bike = kind === 'bike', frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
+  const root = new THREE.Group(), body = new THREE.Group(), bike = isBike(kind), frame = bike ? new THREE.Group() : root; if (bike) root.add(frame); frame.add(body); // a bike lifts a wheel as one piece, so all of it hangs in a frame
   const dim = (m) => { if (SPECS[kind]?.blind && m.uniforms) { const on = U.uHeadI.value > 0.05, q = m.uniforms.uMt.value; q[BLUE].w = on ? 0.75 : 0; q[TAIL].w = (on ? 0.65 : 0) + (v?.stop || 0) * 2.2; } }; let v = null; // lamps behind a blind are dark till they are lit
   const amber = (m) => { const hue = SPECS[kind]?.hue; if (hue) { m.uniforms.uCol.value[BLUE].set(hue[0]); m.uniforms.uMt.value[BLUE].set(...hue.slice(1)); } if (SPECS[kind]?.amber) { m.uniforms.uCol.value[BLUE].set('#ff7a14'); m.uniforms.uMt.value[BLUE].set(0.04, 0.1, 0, 0.55); dim(m); } return m; }; // a car with no blue lamp may use that slot for its amber ones
-  const O = SPECS[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
+  const O = SPECS[kind]?.opts || BIKES[kind]?.opts || {}, own = (p) => (SPECS[kind]?.tint?.[p.name] ? { ...p, stripe: SPECS[kind].tint[p.name] } : p); // some cars wear a stripe or a wheel of their own
   const mat = amber(dress(vehicleMaterial(), own(paint), O)), glass = dress(vehicleMaterial({ glass: true }), own(paint), O);
   mat.uniforms.uBend.value = O.bend || 0;
   glass.uniforms = { ...glass.uniforms, uRp: mat.uniforms.uRp, uRd: mat.uniforms.uRd, uRs: mat.uniforms.uRs, uRc: mat.uniforms.uRc, uEnv: mat.uniforms.uEnv, uLamp: mat.uniforms.uLamp, uSg: mat.uniforms.uSg, uSgC: mat.uniforms.uSgC, uSee: mat.uniforms.uSee }; if (!bike) for (const k in damageUniforms()) glass.uniforms[k] = mat.uniforms[k]; // the covers of the lamps fold with the metal round them
-  const spec = SPECS[kind], G = bike ? once(`bike${q}`, () => buildBike(q)) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
+  const spec = SPECS[kind], G = bike ? bikeOf(kind, q) : once(carKey(kind, q, police), () => buildCar(spec, q, { police }));
   const belly = bike ? null : (G.belly ||= bellyOf(G)), at = { cp: 1, sp: 0, cr: 1, sr: 0, up: 0 }; /* how the body stands just now */ let hurt = null;
   /** the lowest of some points that hang from the body by M, over the road */
   const lowest = (P, M) => { const E = M.elements; let low = 9; for (let i = 0; i < P.length; i += 3) { const x = E[0] * P[i] + E[4] * P[i + 1] + E[8] * P[i + 2] + E[12], y = E[1] * P[i] + E[5] * P[i + 1] + E[9] * P[i + 2] + E[13], z = E[2] * P[i] + E[6] * P[i + 1] + E[10] * P[i + 2] + E[14]; low = Math.min(low, (y * at.cr - x * at.sr) * at.cp - z * at.sp); } return low + at.up - CLEAR; };
@@ -773,7 +778,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
   const flap = { up: 0, tilt: 0 }, lids = G.lids?.length ? G : null; if (lids) lift(G, U.uHeadI.value > 0.9 ? 1 : 0); // lift-up lamps stand when the lamps are fully lit: at night, not in the garage or against a low sun
   if (ghost) root.traverse((o) => { if (o.isMesh) o.visible = o.geometry === G.body; });
   v = {
-    root, body, mat, glass, wheels, rider, kind, spec, bike, lamps: hurt ? hurt.lamps : G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
+    root, body, mat, glass, wheels, rider, kind, spec, bike, view: bike ? { ...VIEW, ...G.view } : null, trail: G.trail, lamps: hurt ? hurt.lamps : G.lamps, L: G.L, W: G.W, wr: G.wr, tw: G.tw, wing, steer: 0,
     paint(p) { wear(mat, p, kind, G); amber(dress(mat, own(p), { ...O, ...v.opts })); dress(glass, own(p), { ...O, ...v.opts }); },
     /** an open car puts its hard roof on for the rain. The roof is the end of the body's own list, so it is one drawing either way */
     roof(on) { if (!G.shut) return; v.closed = !!on; for (const [geo, k] of [[G.body, 'body'], [G.glass, 'glass']]) geo.setDrawRange(0, on ? Infinity : G.shut[k]); hurt?.dress(); },
@@ -813,7 +818,7 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
       wing.position.y = w.at[1] + w.rise * flap.up + 0.11 * clamp(flap.tilt / w.tilt[1], 0, 1); wing.rotation.x = flap.tilt; if (legs) legs.position.y = wing.position.y; // minus: the back edge rises and the blade faces the wind
     },
     /** the rider's weight, lean in radians (right +) */
-    ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; hang(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
+    ride(lean) { if (!bike || Math.abs(lean - hung) < 0.002) return; hung = lean; (G.swing || hang)(rideGeo, G.rider.attributes.position.array, G.parts, lean); },
     dispose() { undress(mat); mat.dispose(); glass.dispose(); rideGeo?.dispose(); hurt?.dispose(); },
   };
   wear(mat, paint, kind, G);

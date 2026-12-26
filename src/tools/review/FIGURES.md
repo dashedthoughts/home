@@ -16,6 +16,10 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 | SKADI V8 | 2.45 s | 3.1 s | 9.1 s | 425 km/h | 20.5 m | 1.66 |
 | ALISEO V6 | 2.4 s | 3.35 s | 9.2 s | 395 km/h | 19.5 m | 1.8 |
 | TSUBAME | 2.35 s | 3.3 s | 9.1 s | 356 km/h | 23 m | 1.84 |
+| VELENO V4 | 2.3 s | 3.15 s | 9 s | 362 km/h | 22.5 m | 1.9 |
+| KOLBEN 12 | 2.6 s | 3.65 s | 9.6 s | 358 km/h | 22 m | 1.7 |
+| VEKTOR | 2.4 s | 3.1 s | 9.1 s | 378 km/h | 23 m | 1.66 |
+| KURENAI | 2.3 s | 3.4 s | 9.2 s | 360 km/h | 23 m | 1.68 |
 
 ## VANTA GT: a present day front mid engined V8 grand tourer
 - Published: 680 PS class, 800 Nm at 2,750 rpm, rear drive, 8 speeds (4.71, 3.14, 2.11, 1.67, 1.28, 1.00, 0.84, 0.67, final 3.08), tyres 275/35 R21 and 325/30 R21, 100-0 in 32.7 m, 325 km/h: https://www.auto-motor-und-sport.de/test/aston-martin-db12/technische-daten/
@@ -52,6 +56,22 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 - Published: 210 hp at 13,750, 113 Nm at 11,000, 198 kg fuelled, 303 km/h, 0-100 in 3.1 to 3.2 s: https://www.bmw-motorrad.co.uk and https://www.press.bmwgroup.com/global/article/detail/T0403947EN/the-new-bmw-s-1000-rr
 - Published: 0-200 in 7.0 s, from an older test of its kind: https://www.motorradonline.de/supersportler/top-test-bmw-s-1000-rr-was-kann-der-bmw-supersportler
 - Worked out: 100-0 in 38 m and 1.25 g, the usual for road tyres with a rider on.
+
+## VELENO V4: a present day Italian V4 superbike
+- Published: wheelbase 1,469 mm, seat 850 mm: https://www.ducati.com/us/en/bikes/panigale/panigale-v4-2024
+- Published: 218 hp at 13,500, 120.6 Nm at 11,000, 191 kg ready to ride without fuel: https://www.ducati.com/gb/en/bikes/panigale/panigale-v4-2027
+- Worked out: every time, braking and g in the table (arcade class), the speeds in gears, 2.11 m from end to end, tyres 120/70 and 200/60 on 17 inch, and the firing at 0, 90, 290 and 380 degrees that the voice is made of. The drawing follows the proportions and carries no badge.
+
+## KOLBEN 12: a German 1200 boxer roadster of 2015
+- Published: 125 hp, about 508 lb (230 kg) ready to ride: https://www.press.bmwgroup.com/usa/article/detail/T0196339EN_US/bmw-motorrad-usa-introduces-the-2015-bmw-r-1200-r and https://www.cycleworld.com/2015/09/03/2015-bmw-r1200r-naked-motorcycle-dyno-run-video-and-performance-chart and https://bikez.com/motorcycles/bmw_r_1200_r_2015.php
+- Not confirmed: wheelbase 1,515 mm, seat 790 mm and 125 Nm are what we drew and tuned to; no page we opened was seen to say so.
+- Worked out: all of its times, top speed (the real one is far slower), braking, g and speeds in gears. In the arcade class it has 182 PS. The drawing follows the proportions and carries no badge.
+
+## VEKTOR and KURENAI: two electric bikes of our own
+Both began as a wish for two famous film bikes. Those designs belong to their films, so these are not copies of them: shape, colours, wheels and lights are ours, and only the idea of a neon street bike and of a long, low cruiser is shared.
+- Published, for what electric bikes really do: 1,200 Nm, 0-100 in 2.5 s, held to 200 km/h, wheelbase 1,607 mm: https://www.vergemotorcycles.com/gl_en/ts-ultra/
+- Published: 1,490 mm between the axles, 177 km/h: https://livewire.com/en-ch/livewire-one-electric-motorcycle ; 850 Nm, 0-100 in 3.0 s, 1,538 mm: https://www.motorcycledb.com/DC100_2026/69877
+- Worked out: everything else. VEKTOR has 1.62 m between the axles and is 2.28 m long, KURENAI 1.95 m and 2.62 m. One gear each: a steady shove up to a base speed (121 and 104 km/h), then steady power.
 
 ## ALISEO V6: an open Italian V6 hybrid of 2022
 - Published: 830 PS at 8,000, 740 Nm, 1,540 kg dry, 8 speeds, 0-100 in 2.9 s, 0-200 in 7.6 s, 330 km/h, 200-0 in 107 m, 360 kg of downforce at 250 km/h with the track pack: https://openers.jp/en/car/car_news/m6Jdf and https://www.autotijd.be

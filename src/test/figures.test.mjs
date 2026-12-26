@@ -16,6 +16,10 @@ export const SHEET = {
   skadi:   { t100: 2.45, t200: 3.1, mile: 9.1, top: 425, stop: 20.5, g: 1.66 },
   aliseo:  { t100: 2.4, t200: 3.35, mile: 9.2, top: 395, stop: 19.5, g: 1.8 },
   bike:    { t100: 2.35, t200: 3.3, mile: 9.1, top: 356, stop: 23, g: 1.84 },
+  veleno:  { t100: 2.3, t200: 3.15, mile: 9.0, top: 362, stop: 22.5, g: 1.9 },
+  kolben:  { t100: 2.6, t200: 3.65, mile: 9.6, top: 358, stop: 22, g: 1.7 },
+  vektor:  { t100: 2.4, t200: 3.1, mile: 9.1, top: 378, stop: 23, g: 1.66 },
+  kurenai: { t100: 2.3, t200: 3.4, mile: 9.2, top: 360, stop: 23, g: 1.68 },
 };
 const env = (o = {}) => ({ grip: 1, brake: 1, k: 0, x: 0, cam: 0, slope: 0, draft: 0, boost: 0, canBoost: true, assist: 0, help: 0, top: 1, locked: false, ...o });
 const press = (o = {}) => ({ steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...o });

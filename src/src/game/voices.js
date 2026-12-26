@@ -1,4 +1,4 @@
-// The eight engines, as numbers, and the short loops they are played from. Pure: no Web Audio in here, so a test can read the orders off a loop.
+// The engines, as numbers, and the short loops they are played from. Pure: no Web Audio in here, so a test can read the orders off a loop.
 // An engine is a row of pressure pulses, one for each cylinder that fires. A loop holds LAPS full cycles (two turns of the crank each, STEPS samples),
 // no two of them quite alike, and is simply played faster as the revs rise: the note is right by construction, and so is what lies between the notes.
 // What stays put while the revs climb, pipes and intake, is done with fixed filters in audio.js.
@@ -31,6 +31,15 @@ export const VOICES = {
   aliseo: { red: 8500, idle: 1000, fire: even(6, [1, 0.76]), edge: 9, tail: 30, own: 0.07, rough: [0.03, 0.12], rasp: [0.1, 0.07], pipe: [[215, 1.2, 5], [1500, 1.1, 5]], open: [450, 3700, 3000], gain: 0.8, turbo: [3400, 4200, 0.3], whine: [71, 0.35, 'road'], dump: 1, crackle: 0.6, box: 'snap' },
   // four in a row, tiny and very fast, with the airbox under your chin
   bike: { red: 14600, idle: 1350, fire: even(4, [1, 0.86, 0.95, 0.8]), edge: 10, tail: 44, own: 0.14, rough: [0.05, 0.16], rasp: [0.16, 0.1], pipe: [[250, 1.1, 5], [1900, 1.2, 4]], open: [900, 5200, 3400], gain: 0.93, whine: [6.2, 0.22, 'revs'], dump: 0, crackle: 0.5, box: 'quick' },
+  // ---- the four other bikes. Two of them have no pulses at all: their row is only there to make a hum, and nothing changes gear
+  // a V4 whose pins stand so that it fires in two close pairs, 0, 90, 290 and 380 degrees: a big twin that revs like a four
+  veleno: { red: 14000, idle: 1450, fire: [[0, 1], [90 / 720, 0.9], [290 / 720, 1], [380 / 720, 0.88]], edge: 13, tail: 52, own: 0.08, rough: [0.05, 0.15], rasp: [0.2, 0.12], pipe: [[170, 1.1, 7], [1250, 1.2, 5]], open: [700, 4300, 3300], gain: 0.92, dump: 0, crackle: 0.9, box: 'quick' },
+  // a boxer: one cylinder, then the other, every 360 degrees. Slow, soft and even
+  kolben: { red: 8500, idle: 1050, fire: even(2, [1, 0.93]), edge: 24, tail: 74, own: 0.06, rough: [0.05, 0.14], rasp: [0.14, 0.1], pipe: [[120, 1.1, 8], [420, 1.2, 4]], open: [380, 1900, 1900], gain: 0.98, whine: [11, 0.12, 'road'], dump: 0, crackle: 0.5, box: 'gate' },
+  // a clean hum that only ever rises, and a second voice a little off it
+  vektor: { red: 9600, idle: 600, fire: even(6, [1, 0.97]), edge: 52, tail: 26, own: 0, rough: [0.004, 0.004], rasp: [0, 0], pipe: [[430, 0.8, 4], [1300, 0.9, 3]], open: [900, 2600, 1500], gain: 0.62, whine: [16.7, 1.1, 'road'], turbo: [640, 2300, 0.8], dump: 0, crackle: 0, box: 'snap' },
+  // a deep growl like a turbine running up, and the whine of its gear wheels
+  kurenai: { red: 6400, idle: 420, fire: even(5, [1, 0.82, 0.94]), edge: 34, tail: 40, own: 0.03, rough: [0.06, 0.05], rasp: [0.34, 0.26], pipe: [[88, 0.9, 9], [610, 1.3, 4]], open: [300, 1500, 1500], gain: 0.86, whine: [41, 0.8, 'road'], turbo: [900, 3100, 0.5], dump: 0, crackle: 0, box: 'snap' },
 };
 
 /** cycles a second for a needle at rpm 0..1. It is a straight line, so a change of gear is a true interval, except near rest, where it settles to the idle */

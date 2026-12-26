@@ -77,7 +77,7 @@ export function createAudio() {
     for (const { n, g } of E.run || []) { g.gain.setTargetAtTime(0, t, 0.01); n.stop(t + 0.08); }
     E.run = [false, true].map((soft) => { const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = loopOf(id, soft); n.loop = true; g.gain.value = 0; n.connect(g); g.connect(E.mix); E.hunt.connect(n.playbackRate); n.playbackRate.value = (cycleHz(v, 0.15) * STEPS) / ac.sampleRate; n.start(t); return { n, g }; });
     v.pipe.forEach(([f, q, db], i) => { const p = E.pipe[i]; p.frequency.setTargetAtTime(f, t, 0.01); p.Q.setTargetAtTime(q, t, 0.01); p.gain.setTargetAtTime(db, t, 0.01); });
-    E.popN.playbackRate.setTargetAtTime(id === 'bike' ? 1.5 : id === 'wedge' ? 0.8 : 1, t, 0.01); E.v = v; E.id = id; E.spool = 0;
+    E.popN.playbackRate.setTargetAtTime(v.box === 'quick' ? 1.5 : id === 'wedge' ? 0.8 : 1, t, 0.01); E.v = v; E.id = id; E.spool = 0;
   }
   // the foot comes off, and stays off for a moment: at the green light the pedal is read from nought again, and that is no lift
   const lift = (v, rpm, t) => { E.due = t; };

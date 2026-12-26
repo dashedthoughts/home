@@ -166,9 +166,9 @@ check('each one drives like itself', () => {
   assert.ok(out('skadi', 1) > 6 && out('skadi', 1) < 45 && out('skadi', 0.5) < out('skadi', 1) - 2, 'out of a slow one it wants a careful right foot, and thanks you for it'); assert.ok(gripAt(CARS.skadi, 70, env) - gripAt(CARS.skadi, 0, env) > 1.6 * (gripAt(CARS.vespera, 70, env) - gripAt(CARS.vespera, 0, env)), 'the air holds it down'); assert.ok(M.vespera.lift > 1.6 * M.tenrai.lift && NEW.every((k) => M[k].lift < 14), 'lift in the wedge and the tail moves most, and nobody is thrown off for it');
 });
 // The owner's order of 24 December: level the cars. Which one you like is a matter of taste, on every map and with either pair of hands; none of them is a wrong choice
-check('all eight are level: on a lap, nobody is more than 6 percent away from the middle of the field', () => {
+check('all of them are level: on a lap, nobody is more than 6 percent away from the middle of the field', () => {
   for (const map of ['kite', 'tokyo']) for (const [who, drive] of [['expert', (m, c) => lap(m, c, EXPERT)], ['keys', keysLap]]) {
-    const t = Object.fromEntries(Object.keys(CARS).map((c) => [c, drive(map, c)])), mid = Object.values(t).sort((a, b) => a - b)[4]; say(map, who, Object.entries(t).map(([c, v]) => `${c} ${v.toFixed(1)}`).join('  '));
+    const t = Object.fromEntries(Object.keys(CARS).map((c) => [c, drive(map, c)])), all = Object.values(t).sort((a, b) => a - b), mid = all[all.length >> 1]; say(map, who, Object.entries(t).map(([c, v]) => `${c} ${v.toFixed(1)}`).join('  '));
     for (const [c, v] of Object.entries(t)) assert.ok(Math.abs(v / mid - 1) < 0.06, `${map}, ${who}, ${c}: ${v.toFixed(1)} against ${mid.toFixed(1)}`);
   }
 });
