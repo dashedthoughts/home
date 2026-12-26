@@ -71,6 +71,9 @@ def backrows(front_mask,img,bmask,rows,flip=True):
         a,b=e[0][y],e[1][y]; Y=np.clip(ry[y],0,bmask.shape[0]-1); a2=np.interp(Y,np.arange(len(e[2])),e[2])+1.5; b2=np.interp(Y,np.arange(len(e[3])),e[3])-1.5; u=np.clip((np.arange(w)-a)/max(b-a,1),0,1); mx[y]=b2+(a2-b2)*u if flip else a2+(b2-a2)*u; my[y]=Y
     return cv2.remap(img,mx,my,cv2.INTER_CUBIC)
 PARTS=[]
+def even(m,s=2.2):
+    """an outline without small steps: the cut follows the line of the cloth, not the points of the picture"""
+    return sm((G((m>.5).astype(np.float32),s)-.5)/.36+.5)
 def add(name,img,m,zf,zb,W,T,box,scale,step,back=None,bscale=.6,kind=0,ppu=10.6,bump=1.,ao=None,group=0,share=None,shape=None,fade=None):
     if back is not None and share not in('shoe','headP') and not(share or '').startswith(('fist','open','pouch')):
         # where the two sheets meet they carry the same colour: the back one leans over to the front one's picture toward its edge
@@ -142,8 +145,10 @@ hp=poly((H,Wd),[(596,850),(884,850),(892,900),(903,950),(922,1005),(936,1040),(9
 hc=hero.copy(); mL=np.where(xx<640,1284-xx,xx); mR=np.where(xx>860,1719-xx,mL); mxx=np.where((yy>845)&(yy<1010),mR,xx).astype(np.float32); hm=cv2.remap(hero[...,:3].astype(np.float32),mxx,np.where((yy>952)&(mxx!=xx),yy+52,yy).astype(np.float32),cv2.INTER_LINEAR); kb=(sm((yy-846)/6)*sm((1014-yy)/22)*np.maximum(sm((641-xx)/np.where(yy>948,34,3)),sm((xx-859)/np.where(yy>948,34,3))))[...,None]; hc[...,:3]=hero[...,:3]*(1-kb)+hm*kb
 _pl=(LAB(hc[...,:3])[...,0]>34)&(((xx<600)&(yy>972))|((xx<700)&(yy>1000))); hc=inpaint(hc,cv2.dilate(_pl.astype(np.float32),np.ones((5,5))),4); pm=hp; pf=(pm>.5).astype(np.float32); z=inflate(pf); zp=z/z.max()*11.4*KH
 bel=mask('hero','belt')*sm((yy-880)/10)*sm((975-yy)/10); zp=zp+G(bel,5)*.7*KH*np.clip(z/40,0,1)
-TP={'P':bonemap((752,743,0),(745,946,0),yaw(38),R['W'],R['P'],FRO,KH)}; TP['hiR']=TP['hiL']=TP['P']
-def Wp(x,y,z): d=sm((y-1015)/150); r=sm((735-x)/120)*d*.5; l=sm((x-750)/120)*d*.5; return {'P':1-r-l,'hiR':r,'hiL':l}
+TP={'P':bonemap((752,743,0),(745,946,0),yaw(38),R['W'],R['P'],FRO,KH)}
+for k in 'RL': TP['hi'+k]=TP['th'+k]=TP['P']
+def Wp(x,y,z): # the seat goes with the thighs, more the lower it lies: no round edge hangs over a standing leg
+    d=sm((y-985)/125); f=sm((y-1040)/90)*.6; s=sm((x-690)/110); r,l=d*(1-s),d*s; return {'P':1-r-l,'hiR':r*(1-f),'hiL':l*(1-f),'thR':r*f,'thL':l*f}
 bpl=poly(back.shape[:2],[(152,452),(348,452),(352,520),(376,630),(270,615),(248,600),(226,615),(120,630),(146,520)],1)
 pb=bpl; bh=back.copy(); 
 ptx=backrows(pf,bh,pb,[(850,458),(1000,535),(1185,628)])
@@ -189,17 +194,17 @@ bl=bkL([(249,480),(340,480),(372,600),(372,700),(365,800),(362,965),(312,965),(3
 fr=yaw(48); T=dict(hiR=bonemap(Qr,Kr,fr,R['QR'],R['KR'],FRO,KT),snR=bonemap(Kr,Ar,fr,R['KR'],R['AR'],FRO,KT)); T['thR']=T['hiR'];T['knR']=T['snR']
 def mixT(T,a,b): return tuple(.5*(T[a][i]+T[b][i]) for i in range(3))
 T['knR']=mixT(T,'thR','snR')
-add('legR',rn,lg,zl,zl,WR,T,(45,474,232,972),.95,8,back=(blr,(lg>.5).astype(np.float32)),bscale=.62,ppu=KT)
+lg=even(lg,2.6); add('legR',rn,lg,zl,zl,WR,T,(45,474,232,972),.95,8,back=(blr,(lg>.5).astype(np.float32)),bscale=.62,ppu=KT)
 # far leg, hero
 ll=poly((H,Wd),[(790,985),(850,962),(925,975),(960,1030),(990,1100),(1010,1240),(1030,1380),(1020,1500),(1008,1690),(888,1692),(868,1500),(872,1400),(852,1330),(800,1220),(757,1160),(752,1060)],1.)
 lh=np.maximum(mask('hero','trousers'),poly((H,Wd),[(790,985),(850,962),(925,975),(960,1030),(970,1090),(860,1100),(780,1060)],1))*ll; lcov=cv2.dilate(mask('hero','belt'),np.ones((7,7))); lh2=inpaint(hero[900:1100,700:1050],(lcov*ll)[900:1100,700:1050],5); hl=hero.copy(); hl[900:1100,700:1050]=lh2
-z=inflate((lh>.5).astype(np.float32)); Ql,Kl,Al=(848,1012,0),(950,1410,0),(930,1772,0)
+lh=even(lh,5.); z=inflate((lh>.5).astype(np.float32)); Ql,Kl,Al=(848,1012,0),(950,1410,0),(930,1772,0)
 b2=bkL([(248,480),(155,480),(122,600),(122,700),(130,800),(130,965),(186,965),(196,850),(206,760),(236,640),(247,603)]); blb=backrows((lh>.5),back,b2,[(965,500),(1146,600),(1410,782),(1690,962)])
 fr=yaw(46); T=dict(hiL=bonemap(Ql,Kl,fr,R['QL'],R['KL'],FRO,KH),snL=bonemap(Kl,Al,fr,R['KL'],R['AL'],FRO,KH)); T['thL']=T['hiL']; T['knL']=mixT(T,'thL','snL')
 add('legL',hl,lh,z,z,limbW(Ql,Kl,Al,['hiL','thL','knL','snL'],105,(.0,.34)),T,(748,955,1035,1698),.6,14,back=(blb,(lh>.5).astype(np.float32)),bscale=.36,ppu=KH)
 # ================================================================= sleeves: her right one, whole and free in the three quarter figure, serves both sides
 am=poly((th,tw),[(62,222),(78,210),(98,208),(114,222),(121,245),(119,272),(113,300),(105,328),(100,352),(95,378),(90,396),(89,420),(90,450),(93,480),(92,512),(91,523),(66,527),(47,535),(40,520),(30,505),(20,440),(18,380),(28,330),(40,270),(50,240)],.8)*jt
-am=np.clip(G(cv2.erode((am>.5).astype(np.float32),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))),.7),0,1); ar=inpaint(tq,cv2.dilate(mask('threeq','strap','glove'),np.ones((3,3)))*am,3); af=(am>.5).astype(np.float32); z=inflate(af,2)*1.02
+am=np.clip(G(cv2.erode((am>.5).astype(np.float32),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))),.7),0,1); ar=inpaint(tq,cv2.dilate(mask('threeq','strap','glove'),np.ones((3,3)))*am,3); am=even(am); af=(am>.5).astype(np.float32); z=inflate(af,2)*1.02
 la=LAB(ar[...,:3]); ma=np.median(la[af>0],0); dk=G(cv2.dilate(((la[...,2]<ma[2]*.62)&(la[...,1]>ma[1]*.25)&(af>0)&(EDT(af)<12)).astype(np.float32),np.ones((5,5))),1.2); lk=G(la[...,0]*(1-dk),6)/(G(1-dk,6)+1e-3); la[...,0]=la[...,0]*(1-dk)+np.clip(lk,ma[0]*.7,99)*dk; la[...,1:]=la[...,1:]*.35+ma[1:]*(np.clip(la[...,0:1]/ma[0],.3,1.2)**.75)*.65; la[...,1:]=la[...,1:]*(1-dk[...,None])+ma[1:]*dk[...,None]; ar=ar.copy(); ar[...,:3]=RGB(la)
 Sr,Er,Hr=(84,229,0),(57,398,0),(70,528,0)
 abk=np.clip(jb*poly(back.shape[:2],[(352,215),(372,235),(395,290),(430,370),(455,450),(472,520),(465,535),(430,532),(425,500),(395,430),(365,370),(350,330),(346,260)],1),0,1); lb_=LAB(back[...,:3]); mdb=np.median(lb_[jb>.6],0); pq=cv2.dilate(((lb_[...,2]<mdb[2]*.72)&(abk>.5)&(np.arange(back.shape[0])[:,None]>365)&(np.arange(back.shape[0])[:,None]<460))                .astype(np.float32),np.ones((13,13))); lo=G(lb_[...,0],7); pq=G(pq,1.5)[...,None]; lb2=lb_.copy(); lb2[...,0]=np.clip(lb_[...,0]-lo+mdb[0]*.94,0,100); lb2[...,1:]=mdb[1:]; bk2=back.copy(); bk2[...,:3]=back[...,:3]*(1-pq)+RGB(lb2)*pq
@@ -218,14 +223,14 @@ back0=plate('back',.3)
 # her left sleeve comes from the front figure, with its own folds and its zip; behind it the left sleeve of the back figure
 fp_=plate('front',.4); jf=mask('front','jacket'); fp_=calm(tone2(fp_,jf),jf,.9); _l=LAB(fp_[...,:3]); _m=np.median(_l[jf>.6],0); _l[...,0]=np.where(_l[...,0]<_m[0]*.66,_m[0]*.66-(_m[0]*.66-_l[...,0])*.3,_l[...,0]); _l[...,1:]=_l[...,1:]*.4+_m[1:]*.6*np.clip(_l[...,:1]/_m[0],.4,1.2)**.75; _s=mask('front','strap')[...,None]; fp_[...,:3]=fp_[...,:3]*_s+RGB(_l)*(1-_s); fh,fw=jf.shape
 aL=poly((fh,fw),[(332,236),(338,218),(350,209),(366,211),(377,224),(388,250),(402,285),(412,310),(420,345),(436,385),(446,410),(456,440),(460,462),(470,485),(472,508),(470,524),(452,530),(433,529),(428,516),(418,505),(405,478),(392,440),(376,408),(364,386),(357,360),(351,330),(342,300),(333,265)],.8)*jf
-aL=np.clip(G(cv2.erode((aL>.5).astype(np.float32),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3))),.7),0,1); aLf=(aL>.5).astype(np.float32); zL=inflate(aLf,2)*1.02
+aL=np.clip(G(cv2.erode((aL>.5).astype(np.float32),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3))),.7),0,1); aL=even(aL); aLf=(aL>.5).astype(np.float32); zL=inflate(aLf,2)*1.02
 abL=np.clip(jb*poly(back.shape[:2],[(148,215),(128,235),(105,290),(70,370),(45,450),(28,520),(35,535),(70,532),(75,500),(105,430),(135,370),(150,330),(154,260)],1),0,1); bkL2=backrows(aLf,back,abL,[(212,225),(395,402),(528,532)])
 SL_,EL_,HL_=(362,232,0),(411,396,0),(451,525,0)
 def SLV(k):
     return dict(img=ar,m=am,z=z_R,S=Sr,E=Er,H=Hr,fy=42,box=(14,204,126,540),bk=backrows(af,back,abk,[(208,225),(398,402),(528,532)]),ey=402,tl=0.) if k=='R' else dict(img=fp_,m=aL,z=zL,S=SL_,E=EL_,H=HL_,fy=36,box=(338,208,478,534),bk=bkL2,ey=404,tl=0.)
 z_R=z
 for k in 'RL':
-    q=SLV(k); a_f=(q['m']>.5).astype(np.float32); fr=yaw(q['fy']); im_=elbow(crisp(q['img'],q['m']),a_f,q['ey'],-18.); bi=q['bk'].copy(); lq=LAB(bi[...,:3]); lo_=G(lq[...,0],9); gy_=lq[...,2]<ma[2]*.6; lq[...,1:]=np.where(gy_[...,None],ma[1:],lq[...,1:]); lq[...,0]=np.where(cv2.dilate(gy_.astype(np.uint8),np.ones((7,7)))>0,ma[0]*.9+(lq[...,0]-lo_)*.3,np.clip((lq[...,0]-lo_)*1.1+ma[0]*.93+(lo_-ma[0]*.93)*.5,ma[0]*.45,99)); bi[...,:3]=RGB(lq); bi=elbow(bi,a_f,q['ey'],8.)
+    q=SLV(k); a_f=(q['m']>.5).astype(np.float32); fr=yaw(q['fy']); im_=elbow(crisp(q['img'],q['m'],.45,-.42),a_f,q['ey'],-18.); bi=q['bk'].copy(); lq=LAB(bi[...,:3]); lo_=G(lq[...,0],9); gy_=lq[...,2]<ma[2]*.6; lq[...,1:]=np.where(gy_[...,None],ma[1:],lq[...,1:]); lq[...,0]=np.where(cv2.dilate(gy_.astype(np.uint8),np.ones((7,7)))>0,ma[0]*.9+(lq[...,0]-lo_)*.3,np.clip((lq[...,0]-lo_)*1.1+ma[0]*.93+(lo_-ma[0]*.93)*.5,ma[0]*.45,99)); bi[...,:3]=RGB(lq); bi=elbow(bi,a_f,q['ey'],8.)
     T={'sh'+k:bonemap(q['S'],q['E'],fr,R['S'+k]+np.array([1.0 if k=='R' else -1.0,-.5,0]),R['E'+k],FRO,KT,1.06 if k=='R' else 1.24),'fa'+k:bonemap(q['E'],q['H'],fr,R['E'+k],R['H'+k]+nz(R['H'+k]-R['E'+k])*.6,FRO,KT,1.06 if k=='R' else 1.2)}; T['C']=T['ua'+k]=T['sh'+k]; T['el'+k]=mixT(T,'ua'+k,'fa'+k); T['tw'+k]=T['fa'+k]
     base_=limbW(q['S'],q['E'],q['H'],['sh'+k,'ua'+k,'el'+k,'fa'+k],40,(.0,.36),tws(k))
     def Wa(x,y,z,f=base_,q=q,k=k):
