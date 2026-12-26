@@ -83,7 +83,7 @@ export const CARS = {
   },
   // a wide angle four with two twins' worth of beat: the sharpest thing on two wheels, and the lightest
   veleno: {
-    name: 'VELENO V4', kind: 'V4 superbike', blurb: 'Knees in, chin on the tank. It turns the moment you look, and it forgives nothing.', papers: [228, 200, 2.3, 362, 1.9],
+    name: 'VELENO V4', paint: 3, kind: 'V4 superbike', blurb: 'Knees in, chin on the tank. It turns the moment you look, and it forgives nothing.', papers: [228, 200, 2.3, 362, 1.9],
     mass: 0.28, kw: 167.564, eta: 0.92, speeds: [0, 118, 176, 234, 288, 340, 398], cut: 0.03, engine: [0.66, 0.8, 1.25, 1.1], top: 101, grip: 18.441, aero: 0.0005, brake: 16.717, bite: 0.68,
     field: 0.95, turn: 0.8, charge: 0.8, tough: 1.8, w: 0.76, l: 2.105, bike: true, tip: 1.12, lean: 0.95, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.232,
   },
@@ -95,13 +95,13 @@ export const CARS = {
   },
   // one gear and no pause in it. Fastest of the five in a line, and in no hurry to leave that line
   vektor: {
-    name: 'VEKTOR', kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
+    name: 'VEKTOR', paint: 2, kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
     mass: 0.345, kw: 162.952, eta: 0.9, speeds: [0, 420], cut: 0.05, top: 105, grip: 16.14, aero: 0.0004, brake: 16.926, bite: 0.9,
     field: 0.95, turn: 0.8, charge: 0.9, tough: 1.5, w: 0.86, l: 2.59, bike: true, electric: 33.635, tip: 0.9, pop: 0.35, lean: 0.94, rwd: 1, power: 1, bias: 0.7, peakF: 0.15, peakR: 0.15, cda: 0.203,
   },
   // long and low: it leaves like a dropped weight, leans when it is ready, and swings its tail when you stop it
   kurenai: {
-    name: 'KURENAI', kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, calm once it has, and the tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
+    name: 'KURENAI', paint: 3, kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, calm once it has, and the tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
     mass: 0.37, kw: 159.118, eta: 0.9, speeds: [0, 400], cut: 0.05, top: 100, grip: 16.35, aero: 0.0004, brake: 16.914, bite: 0.9,
     field: 0.95, turn: 0.8, charge: 1, tough: 1.35, w: 0.84, l: 2.947, bike: true, electric: 28.978, tip: 0.86, pop: 0.15, skid: 0.2, lean: 0.92, rwd: 1, power: 1, bias: 0.6, peakF: 0.15, peakR: 0.15, cda: 0.229,
   },
@@ -183,10 +183,12 @@ export const WRAPS = [
 export const wrapOf = (lock) => WRAPS.find((w) => w.lock === lock);
 /** a light paint? Some liveries go dark on it */
 export const isPale = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) > 128; };
+/** the number of the paint it wears. Until you pick one yourself (painted), a vehicle that has a colour of its own (CARS.paint) stands in that */
+export const paintNo = (c) => c.livery || (c.painted ? 0 : CARS[c.car]?.paint ?? 0);
 let lastPaint = null;
 /** what the car wears: its paint, and the livery over it. The same object as long as nothing changes */
 export function paintFor(c) {
-  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : LIVERIES[c.livery] || LIVERIES[0], W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}|${W?.id || ''}|${small}`;
+  const L = c.livery === 'white' ? (c.time === 'outrun' ? SUNSET : WHITE) : LIVERIES[paintNo(c)] || LIVERIES[0], W = WRAPS.find((w) => w.id === c.wrap), small = !!W && resolveQuality(c.quality) === 'low', key = `${L.name}|${W?.id || ''}|${small}`;
   if (lastPaint?.key !== key) lastPaint = W ? { ...L, stripe: W.stripe, line: W.line, wrap: W.id, seen: W.seen || L.body, small, pale: isPale(L.body), key } : { ...L, seen: L.body, key };
   return lastPaint;
 }
@@ -274,6 +276,7 @@ export const DEFAULT_CONFIG = {
   mode: 'roam',      // roam | race | trial | zen
   car: 'wedge',
   livery: 0,         // the paint, a number in LIVERIES: saved settings from before the liveries mean this
+  painted: false,    // true = you picked the paint yourself, the first one too (paintNo)
   wrap: '',          // the livery over it, an id in WRAPS
   glow: 4,
   time: 'tokyo',

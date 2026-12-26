@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
-import { LAUNCH, SLOW, CARS, LIVERIES, WRAPS, wrapOf, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
+import { LAUNCH, SLOW, CARS, LIVERIES, WRAPS, wrapOf, paintNo, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
 import { STORY, ENDS, GOAL, HOW, ROAM, DUEL } from './story.js';
@@ -475,8 +475,8 @@ export default function Shell() {
   const wrapsRow = <LiveryRow cfg={cfg} unlocks={unlocks} paintAsked={LIVERIES[hint]} onAsk={() => setHint(-1)} onPick={(wrap) => { update({ wrap }); eng()?.uiSound('ui'); }} />;
   const paintsRow = (
     <div className="rl-paints" role="radiogroup" aria-label="Paint">
-      {LIVERIES.map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={cfg.livery === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => { setHint(shut ? i : -1); if (!shut) update({ livery: i }); }} />; })}
-      <span>{LIVERIES[cfg.livery]?.name.toLowerCase()}</span>
+      {LIVERIES.map((l, i) => { const shut = l.lock && !unlocks[l.lock]; return <button key={l.name} type="button" role="radio" aria-checked={paintNo(cfg) === i} aria-label={shut ? `${l.name}, locked. ${l.how}` : l.name} title={shut ? l.how : l.name} aria-disabled={shut || undefined} className={shut ? 'shut' : ''} style={{ '--a': l.body, '--b': l.stripe }} onClick={() => { setHint(shut ? i : -1); if (!shut) update({ livery: i, painted: true }); }} />; })}
+      <span>{LIVERIES[paintNo(cfg)]?.name.toLowerCase()}</span>
     </div>
   );
 
@@ -519,7 +519,7 @@ export default function Shell() {
               {Object.entries(MAPS).map(([k, m]) => <button key={k} type="button" role="radio" aria-checked={mapOf(cfg.map) === k} title={m.blurb} onClick={() => { if (mapOf(cfg.map) !== k) { update({ map: k, start: null, route: k }); eng()?.uiSound('ui'); } }}><CircuitMap id={k} /><span><b>{m.name.replace(' Loop', '')}</b><i lang="ja">{m.jp}</i></span></button>)}
             </div>
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).filter(([, m]) => !m.hidden).map(([k, m]) => [k, m.name])} onChange={(v) => update({ mode: v })} />
-            <div className="rl-pair"><button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[cfg.livery]?.body, '--b': LIVERIES[cfg.livery]?.stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[cfg.livery])?.name.toLowerCase()}</b></button>
+            <div className="rl-pair"><button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[paintNo(cfg)]?.body, '--b': LIVERIES[paintNo(cfg)]?.stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[paintNo(cfg)])?.name.toLowerCase()}</b></button>
             {roam ? <button type="button" className="rl-from" onClick={toggleMap}><span>Start at</span><b>{district(start.name)}</b><em>Pick on the map</em></button> : race ? <button type="button" className="rl-from" onClick={() => { setMore(false); setBench(false); setPanel('races'); live.current.panel = 'races'; }}><span>{cfg.mode === 'trial' ? 'Drive' : 'Race'}</span><b>{race.name}</b><em>Pick a race</em></button> : <p className="rl-mode">{MODES[cfg.mode].blurb}</p>}</div>
             <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => (want && ready ? eng()?.stocking(true, true) : begin())} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<button type="button" className="rl-btn rl-go__photo" onClick={photo} disabled={!ready || laying || want}>Photo</button></div>
           </section>
