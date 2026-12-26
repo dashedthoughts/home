@@ -55,7 +55,7 @@ function figure(J, k, w, h, ox, oy, rig, W, owner, opt) {
 }
 const KEY = [0.48, 0.88];
 // how far the soles of a pictured body hang above its floor (they were cut a little short): the whole figure is let down by that much while she stands
-const gap = (D) => { if (D.gap != null) return D.gap; const v = D.verts, V = new DataView(v.buffer, v.byteOffset, v.byteLength), feet = new Set([BONE.ftL, BONE.ftR, BONE.toL, BONE.toR]); let y = 9; for (let o = 0; o < v.byteLength; o += 28) if (feet.has(v[o + 16]) && v[o + 20] > 150) y = Math.min(y, V.getInt16(o + 2, true) / 128); return (D.gap = Math.max(0, Math.min(5, y))); };
+const gap = (D) => { if (D.gap != null) return D.gap; const v = D.verts, V = new DataView(v.buffer, v.byteOffset, v.byteLength), feet = new Set([BONE.ftL, BONE.ftR, BONE.toL, BONE.toR]); let y = 9; for (let o = 0; o < v.byteLength; o += 28) if (feet.has(v[o + 16]) && v[o + 20] > 150) y = Math.min(y, V.getInt16(o + 2, true) / 128); return (D.gap = Math.max(0, Math.min(5, y)) + 0.9); }; // and a little more: the cut edge lies inside its sheet
 function settle(rig, J, D, breath) { const m = rig.m, up = Math.max(0, Math.min(1, (J.N[1] - 34) / 40)), g = gap(D) * up; for (let i = 7; i < m.length; i += 12) m[i] -= g;
   if (breath) { for (let o = BONE.C * 12, r = 0; r < 3; r++, o += 4) { m[o] *= 1 + 0.014 * breath; m[o + 2] *= 1 + 0.03 * breath; } for (const q of ['shR', 'shL', 'uaR', 'uaL']) m[BONE[q] * 12 + 7] += 0.55 * breath; } } // the ribs widen, the shoulders ride up
 // draws with whatever transform the canvas has now (menus, end pictures)

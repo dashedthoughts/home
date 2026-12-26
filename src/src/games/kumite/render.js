@@ -202,7 +202,7 @@ export function createRenderer(canvas) {
   // the wet ground gives the figure back from the very line each sole stands on: the two feet stand at different depths, so the picture leans by that much
   function mirrored(f, fr, sx, gy, scale) {
     const J = fr.a.J, s = scale * fr.a.sc, xl = J.BL[0] * lens(J.BL[2]), xr = J.BR[0] * lens(J.BR[2]), gl = floorY(J.BL[2]), gr = floorY(J.BR[2]), dx = xl - xr, m = clamp(((gl - gr) * dx) / (dx * dx + 240), -0.4, 0.4), mid = (gl + gr) / 2 - (m * (xl + xr)) / 2;
-    ctx.save(); ctx.translate(sx, gy + f.y * scale * 0.86 - 1.86 * mid * s); ctx.transform(1, -1.86 * m * f.face, 0, 1, 0, 0); fr.stamp.put(ctx, 0, 0, s, f.face, undefined, -0.86); ctx.restore();
+    ctx.save(); ctx.translate(sx, gy + f.y * scale * 0.86 - 1.86 * (mid + 0.5) * s); ctx.transform(1, -1.86 * m * f.face, 0, 1, 0, 0); fr.stamp.put(ctx, 0, 0, s, f.face, undefined, -0.86); ctx.restore();
   }
   // shade on the ground: one wide and soft under the body, and under each shoe a small dark one that lies along the sole, moves to the toes when the heel lifts and goes when the foot does
   let dot = null; const pool = (x, y, rx, ry, a, rot = 0) => { if (a < 0.01) return; if (!dot) { dot = document.createElement('canvas'); dot.width = dot.height = 64; const g = dot.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [k, v] of [[0, 1], [0.42, 0.9], [0.66, 0.46], [0.85, 0.12], [1, 0]]) q.addColorStop(k, `rgba(4,3,10,${v})`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); } ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.drawImage(dot, -rx, -ry, rx * 2, ry * 2); ctx.restore(); };
@@ -212,7 +212,7 @@ export function createRenderer(canvas) {
     for (const k of ['L', 'R']) {
       const B = J['B' + k], d = J['fd' + k], u = J['fu' + k], n = J.B.foot * 0.72 + 4, h = Math.max(0, up + B[1] - 2.2), hl = Math.max(0, up + B[1] - 2.2 * u[1] - d[1] * n), hold = 1 - clamp(hl / 9, 0, 1), b = 3 + (n - 3) * (0.35 + 0.65 * hold); if (h > 22) continue;
       const p = at(B[0] + d[0] * 5, B[2] + d[2] * 5), q = at(B[0] - d[0] * b, B[2] - d[2] * b), cx = (p[0] + q[0]) / 2, cy = (p[1] + q[1]) / 2, L = Math.hypot(p[0] - q[0], p[1] - q[1]) / 2; let r = Math.atan2(p[1] - q[1], p[0] - q[0]); if (Math.abs(r) > 1.571) r -= Math.PI * Math.sign(r);
-      const on = 1 - h / 22, tight = clamp(1 - h / 6, 0, 1); pool(cx, cy + 0.6 * s, L + 9 * s, 5.4 * s * (1 + h * 0.03), 0.6 * on * on * al, r); pool(cx, cy + 0.5 * s, L + 3.4 * s, 3.1 * s, 0.98 * tight * al, r);
+      const on = 1 - h / 22, tight = clamp(1 - h / 6, 0, 1); pool(cx, cy, L + 8 * s, 4.8 * s * (1 + h * 0.03), 0.6 * on * on * al, r); pool(cx, cy - 0.4 * s, L + 3.2 * s, 2.9 * s, 1.1 * tight * al, r);
     }
   }
 
