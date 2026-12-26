@@ -13,7 +13,7 @@ import { createPlace } from './place.js';
 import { createVehicle, vehicleMaterial, dress, buildTraffic, buildTow, shapes, made, SLOT } from './vehicles.js';
 const FAR_Q = 0.5; // the far form: the one the rivals wear
 import { cockpitOf, neonAt, seats } from './seats.js';
-import { createGlows, createSmoke, createSparks, createSkids, ground, fresh } from './fx.js';
+import { createGlows, createSmoke, createSparks, createSkids, ground, fresh, createRibbon } from './fx.js';
 import { createInk } from './ink.js';
 import { createRain } from './rain.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
@@ -218,16 +218,14 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function flame(v, k, live, beads = true) {
     v.root.updateMatrixWorld(); const len = k * (live ? 0.8 + 0.4 * (kept ? 0.6 : Math.random()) : 1);
     if (beads) for (const p of v.lamps.pipe) for (let i = 0; i < 18; i++) { const w = 1 - i / 17, u = 1 - w * Math.sqrt(w); /* closer together towards the point, or it falls apart into beads */ W3.set(p[0], p[1], p[2] + 0.02 + u * 1.4 * len).applyMatrix4(v.body.matrixWorld); glows.add(W3.x, W3.y, W3.z, (0.27 * (1 - u) + 0.13) * Math.max(1, len), i < 5 ? HOT : BLUEF, i < 5 ? 0.42 : 0.56 - 0.36 * u); }
-    if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
+    if (live) { W3.set(0, 0.03, v.L / 2 + 1.5).applyMatrix4(v.root.matrixWorld); pools.add(W3.x, W3.y, W3.z, 3, v.trail ? tc.set(paintOf().line || '#ffffff') : BLUEF, 0.11 * len, 4.6, -v.root.rotation.y, v.root.rotation.x, v.root.userData.roll || 0); }
   }
 
   /** how far a rival on two wheels leans: what the bend asks of him at his speed, and what he does to change sides */
   function leanOf(v, r, dt) { sample(main, wrap(r.d), o2); const V = Math.max(0, r.V), to = r.dir < 0 ? 0 : clamp(Math.atan((o2.k * V * V) / 10) + clamp((r.vx || 0) * 0.07, -0.3, 0.3), -0.95, 0.95); v.leanNow = (v.leanNow || 0) + (to - (v.leanNow || 0)) * (1 - Math.exp(-dt * 5)); return v.leanNow; }
-  /** on nitrous VEKTOR throws sparks: they fly after him, fall back, drift up and are gone in about a second. Light only, nobody can touch them */
-  const sparksOf = { list: Array.from({ length: 40 }, () => ({ t: 9, x: 0, y: 0, z: 0, vx: 0, vz: 0, s: 0 })), i: 0, owed: 0 };
-  function trail(v, on, dt, still, V) {
-    const Q = sparksOf; if (on && !still && dt > 0) for (Q.owed += dt * 38; Q.owed >= 1; Q.owed--) { const p = Q.list[Q.i = (Q.i + 1) % Q.list.length]; W3.set((Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.75, v.L / 2 + Math.random() * 1.6).applyMatrix4(v.body.matrixWorld); p.t = 0; p.x = W3.x; p.y = W3.y; p.z = W3.z; p.s = 0.12 + 0.2 * Math.random(); const E = v.body.matrixWorld.elements, l = -Math.hypot(E[8], E[10]) || -1, k = V * (0.8 + 0.12 * Math.random()); p.vx = (E[8] / l) * k; p.vz = (E[10] / l) * k; } // they start out nearly as fast as he is, and the air stops them
-    tc.set(paintOf().line || '#ffffff'); for (const p of Q.list) if (p.t < 1.1) { p.t += dt; p.y += dt * 0.35; { const k = Math.exp(-dt * 1.1); p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= k; p.vz *= k; } const k = Math.max(0, 1 - p.t / 1.1); if (k > 0) glows.add(p.x, p.y, p.z, p.s * (0.6 + k), tc, 0.9 * k * k); }
+  /** on nitrous VEKTOR draws its two rear lights out into a band of light that stands where it drove and is gone in under two seconds (fx.js, createRibbon). Light only: nobody can touch it */
+  let band = null; function trail(v, on, dt, still) {
+    if (!band) { if (!on) return; add((band = createRibbon()).mesh); } band.update(on && !still ? v.body.matrixWorld : null, v.lamps.band, tc.set(paintOf().line || '#ffffff'), dt);
   }
   let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) ask('car', ...COP_SHAPES[0]); if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
@@ -338,7 +336,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // its headlights
     const R = me.root; W3.set(0, 0.62, -me.L / 2).applyMatrix4(R.matrixWorld); U.uHeadP.value.copy(W3); v1.set(0, 0, -1).transformDirection(R.matrixWorld); U.uHeadD.value.copy(v1); U.uHeadI.value = (1 - U.uDay.value * 0.7) * lit;
     const gl = GLOWS[cfg.glow]; if (gl && gl.color) pools.add(R.position.x, R.position.y + 0.05, R.position.z, me.W * 4.4, tc.set(gl.color), 0.5, me.L * 1.5, -R.rotation.y, R.rotation.x, R.userData.roll || 0);
-    if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !(ink?.on && B.boosting));
+    if (me.root.visible && (B.boosting || B.kick > 0.02)) flame(me, B.boosting ? 1 + (fx.full ? 0.8 * Math.max(0, 1 - (clock - cam.kickT) / 0.55) : 0) : 0.6, fx.full, !me.trail && !(ink?.on && B.boosting));
     if (me.trail) trail(me, B.boosting && me.root.visible, dt, !fx.full, B.V);
     // tyres: marks, smoke, spray
     // what each axle leaves on the road is what its tyres are rubbing off (physics.js, wheels): locked, spinning, or dragged sideways

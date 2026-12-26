@@ -67,7 +67,7 @@ const tooth = (c, x0, x1, y, k, l, lean, col, line, w = 0.006) => { const m = (x
 /** the head: a mouth from one front wheel round the nose to the other, teeth, nostrils, and an eye round each lamp */
 function head(P, M, D) {
   const wee = !!M.bike; if (wee) D = { ...D, eye: [0.07, 0.056, 0.095], brow: D.brow * 0.45, lip: D.lip * 0.6, teethF: D.biteF, teethS: D.biteS }; // a motorbike has a small face: it sits on the cowl round the lamp, above the wheel
-  const [zj, xj] = wee ? [-0.88, 0.14] : cornerOf(M), [lx, ly, lz] = M.lamp, yb = wee ? 0.7 : M.low(M.Z0), yt = wee ? 0.9 : M.ys(M.Z0), up = lz > M.Z0 + 0.3, zc = wee ? -0.5 : M.zf - M.af - 0.035, room = zc - zj; // up = the lamps stand on the bonnet
+  const [zj, xj] = wee ? [-0.88, 0.14] : cornerOf(M), [lx, ly, lz] = M.lamp, yb = wee ? Math.min(0.7, ly - 0.2) : M.low(M.Z0), yt = wee ? yb + 0.2 : M.ys(M.Z0), up = lz > M.Z0 + 0.3, zc = wee ? -0.5 : M.zf - M.af - 0.035, room = zc - zj; // up = the lamps stand on the bonnet
   const yL = yb + 0.012, yU = Math.min(yb + (yt - yb) * 0.7, up ? 9 : ly - (wee ? 0.07 : 0.075)), open = yU - yL, yC = wee ? yU + 0.03 : Math.min(yU + D.curl * open + 0.05, M.ys(zc) - 0.2);
   // the lips. On the front: a slow wave. On the side: level at first, then up into the cheek. Both meet on the corner at the same height
   const lipF = (x) => yU + 0.02 * Math.cos(clamp(x / xj, -1, 1) * Math.PI) + 0.02, lowF = () => yL, S = (z) => clamp((z - zj) / room, 0, 1), lipS = (z) => { const t = S(z); return mix(yU, yC, t * t * (1.6 - 0.6 * t)); }, lowS = (z) => { const t = S(z); return mix(yL, yC, t ** 3.2); };

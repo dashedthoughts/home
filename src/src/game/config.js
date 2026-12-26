@@ -97,7 +97,7 @@ export const CARS = {
   vektor: {
     name: 'VEKTOR', kind: 'Neon electric', blurb: 'One gear, no pause, a hum and then the horizon. Point it early: it likes a straight line best.', papers: [222, 265, 2.4, 378, 1.66],
     mass: 0.345, kw: 162.952, eta: 0.9, speeds: [0, 420], cut: 0.05, top: 105, grip: 16.14, aero: 0.0004, brake: 16.926, bite: 0.9,
-    field: 0.95, turn: 0.8, charge: 0.9, tough: 1.5, w: 0.8, l: 2.28, bike: true, electric: 33.635, tip: 0.92, pop: 0.5, lean: 0.94, rwd: 1, power: 1, bias: 0.7, peakF: 0.15, peakR: 0.15, cda: 0.203,
+    field: 0.95, turn: 0.8, charge: 0.9, tough: 1.5, w: 0.86, l: 2.59, bike: true, electric: 33.635, tip: 0.9, pop: 0.35, lean: 0.94, rwd: 1, power: 1, bias: 0.7, peakF: 0.15, peakR: 0.15, cda: 0.203,
   },
   // long and low: it leaves like a dropped weight, leans when it is ready, and swings its tail when you stop it
   kurenai: {

@@ -260,13 +260,14 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
   });
 }
 /** fill a material's palette. paint: {body, stripe, trim, flake} */
-export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper = '#d8121f', drl = '#dfeaff', rim = '#8d929c', cloth = '#16161c' } = {}) {
+export function dress(mat, paint, { head = '#eaf2ff', tail = '#ff1420', caliper = '#d8121f', drl = '#dfeaff', rim = '#8d929c', cloth = '#16161c', smoke = 0 } = {}) {
   const c = mat.uniforms.uCol.value, m = mat.uniforms.uMt.value;
   const set = (i, col, f0, rough, flake, glow) => { c[i].set(col); m[i].set(f0, rough, flake, glow); };
   set(PAINT, paint.body, 0.08, 0.04, paint.flake ?? 0.4, 0); set(STRIPE, paint.stripe, ...(paint.stripe === paint.body ? [0.08, 0.04, paint.flake ?? 0.4, 0] : [0.05, 0.08, 0, 0])); // a stripe in the body's own colour is body, not a dull patch on it
   set(TRIM, '#08080a', 0.045, 0.12, 0, 0); set(RUBBER, '#111113', 0.035, 0.8, 0, 0); set(METAL, '#6c7078', 0.55, 0.3, 0, 0);
   set(HEAD, head, 0.04, 0.1, 0, 2.6); set(TAIL, tail, 0.04, 0.1, 0, 0.9); set(CLOTH, cloth, 0.03, 0.8, 0, 0); set(DRL, drl, 0.04, 0.1, 0, 1.6);
   set(LENS, '#020203', 0.09, 0.02, 0, 0); set(CALIPER, caliper, 0.05, 0.3, 0, 0); set(RED, '#ff1020', 0.04, 0.1, 0, 0.12); set(BLUE, '#1040ff', 0.04, 0.1, 0, 0.12); set(RIM, rim, 0.5, 0.2, 0, 0); set(LINE, paint.line || '#8ff2ff', 0.04, 0.1, 0, 1.9);
+  if (smoke) { const d = Math.max(c[PAINT].r, c[PAINT].g, c[PAINT].b, 0.02); c[PAINT].multiplyScalar(((1 - smoke) * (0.35 + 0.65 * d)) / d); m[PAINT].set(0.09, 0.03, 0, 0); } // glass and not lacquer: the paint is only the tint in it, and equally deep whichever paint it is
   return mat;
 }
 const SPLIT = { vespera: 'aft', tenrai: 'fore' }; // strakes as long as the door, or one hollowed out from end to end: the number stands on the back wing, or right behind the front wheel
@@ -803,7 +804,8 @@ export function createVehicle(kind, paint, { q = 1, police = false, ghost = fals
         const zp = wheels[pitch < 0 ? 1 : 0].hub.position.z, zt = wheels[tip < 0 ? 0 : 1].hub.position.z; v.tip = tip;
         body.rotation.set(pitch, 0, 0); body.position.set(0, heave + zp * Math.sin(pitch), zp * (1 - Math.cos(pitch)));
         frame.rotation.x = tip; frame.position.set(0, zt * Math.sin(tip), zt * (1 - Math.cos(tip))); // about the spot where the tyre that stays down touches
-        for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * 0.4 : 0; w.hub.position.y = w.y; } return; }
+        if (G.broad) { const s = Math.sin(Math.abs(hung)), c = Math.cos(hung), up = Math.max(0, G.broad[0] * s - G.broad[1] * c); frame.position.x -= Math.sign(hung) * up * s; frame.position.y += up * c; }
+        for (const w of wheels) { w.spin.rotation.x = w.a; w.hub.rotation.y = w.front ? -steer * (G.turn ?? 0.4) : 0; w.hub.position.y = w.y; } return; }
       pitch = soft(pitch, SWAY[0]); roll = soft(roll, SWAY[1]); // it leans on its springs as far as they go, and then they are at the stop
       const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); let low = 9; for (let i = 0; i < belly.length; i += 3) low = Math.min(low, (belly[i + 1] * cr - belly[i] * sr) * cp - belly[i + 2] * sp);
       v.gap = low + heave; if (v.gap < CLEAR) { heave = CLEAR - low; v.gap = CLEAR; } // the lowest part of it stays clear of the road, whatever the springs do

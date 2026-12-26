@@ -60,6 +60,7 @@ export function kitOf(base, q) {
       if (P.hump) tube(r, [V(0.38, 0.045, 0.02, 0.1), V(0.62, 0.075, 0.05, 0.11), V(0.84, 0.06, 0.042, 0.1), V(0.98, 0.03, 0.02, 0.07)], D, 8, 8);
       tube(r, [V(0.1, 0.008, 0.005, 0.125), V(0.4, 0.011, 0.006, P.hump ? 0.128 : 0.122), V(0.66, 0.012, 0.006, P.hump ? 0.162 : 0.128), V(0.88, 0.008, 0.005, P.hump ? 0.142 : 0.102)], SLOT.LINE, 12, 6);
     });
+    if (P.shell) part('back', () => P.shell(r)); // a piece of the machine he wears on his back: it goes with him
     part('head', () => helmet(r, P.head, 'bike', q));
     const lim = (pts, slot, seg = 9, ring = 9) => tube(r, pts, slot, seg, ring), S = P.shoulder, E = P.elbow, W = P.hand, K = P.knee, A = P.ankle, F = P.toe;
     part('arm', () => r.mirrorX(() => {
@@ -87,9 +88,9 @@ export function kitOf(base, q) {
     return { rider: r.build(), parts, swing };
   }
   /** put it together. wheels = [front, rear] as { geo: a Mesh, z, R, w }. bars = what the hands hold and the dash: drawn by itself so that the view from the saddle can leave it out and draw its own */
-  function whole({ m, bars, glass, wheels, man, lamps, L, W, view, trail = null }) {
+  function whole({ m, bars, glass, wheels, man, lamps, L, W, view, trail = null, turn, broad }) { // turn = how much of the steering its front wheel shows · broad = [half width, height] of the edge a wide one lies on when it leans: it rolls up on that instead of sinking in
     const from = m.c; bars?.(m); const g = m.build(); g.userData.bars = [from, m.c];
-    return { body: g, glass: glass.build(), ...man, wheelGeos: wheels.map((w) => w.geo.build()), wheels: wheels.map((w) => [0, w.R, w.z, 1, w.w]), wr: Math.max(...wheels.map((w) => w.R)), tw: wheels[1].w, lamps, L, W, view, trail };
+    return { body: g, glass: glass.build(), ...man, wheelGeos: wheels.map((w) => w.geo.build()), wheels: wheels.map((w) => [0, w.R, w.z, 1, w.w]), wr: Math.max(...wheels.map((w) => w.R)), tw: wheels[1].w, lamps, L, W, view, trail, turn, broad };
   }
   return { ...base, ...SLOT, q, hi, TAU, clamp, mix, tube, body, pair, plate, sheet, tyre, spoked, covered, arc, guard, rider, whole };
 }

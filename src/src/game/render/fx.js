@@ -59,6 +59,22 @@ export function createSmoke(n) {
   };
 }
 
+/** a band of light that stays standing where somebody drove, and fades within `life` seconds. One draw, 70 cross sections of four points each (lower and upper end of two lights), no memory taken after the start */
+export function createRibbon(n = 70, life = 1.7) {
+  const P = new Float32Array(n * 12), A = new Float32Array(n * 4), F = new Float32Array(n * 4), I = [], at = { P: new THREE.BufferAttribute(P, 3), A: new THREE.BufferAttribute(A, 1), F: new THREE.BufferAttribute(F, 1) }, geo = new THREE.BufferGeometry(); geo.setAttribute('position', at.P); geo.setAttribute('aAge', at.A); geo.setAttribute('aAcross', at.F);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { F[i * 4 + k] = k; if (i < n - 1 && k < 3) { const a = i * 4 + k; I.push(a, a + 4, a + 5, a, a + 5, a + 1); } } geo.setIndex(I); for (const a of [at.P, at.A]) a.setUsage(THREE.DynamicDrawUsage); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const mat = new THREE.ShaderMaterial({ uniforms: { uLine: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float aAge; attribute float aAcross; varying float vA, vK, vN; void main(){ vA = aAge; vK = aAcross; vec4 q = modelViewMatrix * vec4(position, 1.); vN = -q.z; gl_Position = projectionMatrix * q; }',
+    fragmentShader: `uniform vec3 uLine; varying float vA, vK, vN; void main(){ float age = clamp(vA, 0., 1.), left = (1. - age) * (1. - age), e = min(vK, 3. - vK), top = smoothstep(.12, .0, abs(e - 1.)), foot = smoothstep(.1, .0, e), wall = step(e, 1.) * mix(.05, .2, e); // the upper edge is the brightest, a thin one runs along the road, the walls are only a breath
+      float k = (top * 1.5 + foot * .5 + wall + .05) * left; gl_FragColor = vec4((uLine + vec3(.35) * top * left) * k * smoothstep(1.2, 6., vN), 1.); }` }), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
+  const v = new THREE.Vector3(), row = []; let since = 0; for (let i = 0; i < n; i++) row.push({ t: 9, p: new Float32Array(12) }); // row[0] is where he is now
+  return { mesh, update(M, ends, col, dt) {
+    for (const r of row) r.t += dt / life; mat.uniforms.uLine.value.copy(col);
+    if (M) { let r = row[0]; const [x, y0, y1, z] = ends, fill = () => { [[-x, y0], [-x, y1], [x, y1], [x, y0]].forEach(([a, b], k) => { v.set(a, b, z).applyMatrix4(M); r.p[k * 3] = v.x; r.p[k * 3 + 1] = v.y; r.p[k * 3 + 2] = v.z; }); r.t = 0; }; v.set(-x, y0, z).applyMatrix4(M); if (row[1].t < 1 && Math.hypot(v.x - row[1].p[0], v.z - row[1].p[2]) > 30) for (const q of row) q.t = 9; // he was put somewhere else
+      if ((since += dt) >= life / (n - 4)) { since = 0; row.unshift(r = row.pop()); } fill(); }
+    let c = 0; for (const r of row) { if (r.t >= 1) break; P.set(r.p, c * 12); A.fill(r.t, c * 4, c * 4 + 4); c++; } mesh.visible = c > 1; geo.setDrawRange(0, Math.max(0, c - 1) * 18); if (c) { fresh(at.P, c * 4); fresh(at.A, c * 4); } } };
+}
+
 /** sparks: each a streak with some width to it, white hot in front and red behind, all of them one draw */
 export function createSparks(n) {
   const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0), P = new Float32Array(n * 4), T = new Float32Array(n * 3);
