@@ -1,6 +1,6 @@
 # RIN: from the owner's pictures to bending layers. Each part is cut from one picture, given a front and a back sheet that meet at its outline (a shallow relief), and
 # moved into the resting body of the game (skel.js REST) bone by bone. Writes media/kumite/rin.pic, rin-p*.webp
-import sys,json,struct,zlib,os; sys.path.insert(0,'/tmp/claude-0/s/358011932596/scratchpad/rin/join/pylib')
+import sys,json,struct,zlib,os; sys.path.insert(0,os.environ.get('CVLIB','/tmp/claude-0/s/358011932596/scratchpad/rin/join/pylib'))
 import numpy as np, cv2
 from PIL import Image
 from scipy import sparse
@@ -274,15 +274,16 @@ P3['ear_r']=(-168,0);P3['ear_l']=(168,0)
 CAP={'c_front':(0,232,203),'c_top':(0,100,-10),'c_mid':(0,150,130),'c_r':(-150,230,30),'c_l':(150,230,30),'c_rf':(-95,235,150),'c_lf':(95,235,150),'c_back':(0,250,-195),'b_tip':(0,262,325),'b_tr':(-95,285,275),'b_tl':(95,285,275),'b_r':(-150,322,120),'b_l':(150,322,120),'cheek_r':(-100,450,115),'cheek_l':(100,450,115),'forehead':(0,330,185)}
 STRIP={'face_front':(230,434,28,16),'face_threeq':(333,429,46,17),'face_profile':(424,435,39,16)} # the plaster on her cheek: seen from the street it has to stand a little clearer of the skin
 PLAST={'face_front':((230,34),(432,34)),'face_threeq':((330,54),(432,38)),'face_profile':((424,46),(435,34))}
+NAPE={'face_threeq':[(452,628),(456,606),(476,588),(640,588),(640,780),(100,780),(100,452),(158,452),(172,482),(196,504),(226,517),(248,532),(262,620),(262,770),(452,770)]}
 def headshell(pl,F,c,phi,name,box,grp,scale,extra=()):
-    img=plate(pl,.5); h,w=img.shape[:2]; m=mask(pl,'cap','hair','skin'); pt_=mask(pl,'ponytail'); m=np.clip(m+pt_*(1 if name=='headF' else np.exp(-(EDT(mask(pl,'hair')<.5)/20)**2)),0,1); sk0=G(np.clip(mask(pl,'skin'),0,1),1.5); lf=LAB(img[...,:3]); q0=sk0>.6; md=np.median(lf[q0],0); hi=np.clip(lf[...,0]-(md[0]+7),0,None); wc=np.clip(hi/12,0,1); lf[...,0]-=hi*.45; lf[...,1:]=lf[...,1:]*(1-.45*wc[...,None])+md[1:]*.45*wc[...,None]; img=img.copy(); img[...,:3]=img[...,:3]*(1-sk0[...,None])+RGB(lf)*sk0[...,None]; yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
-    cp=G(np.clip(mask(pl,'cap'),0,1),.8); lc=LAB(img[...,:3]); L=lc[...,0]; m0=np.median(L[cp>.9]); L2=np.clip(m0*.875+(G(L*cp,8)/(G(cp,8)+1e-3)-m0)*1.25+(L-G(L*cp,2.6)/(G(cp,2.6)+1e-3))*2.3+(G(L,2.6)-G(L*cp,8)/(G(cp,8)+1e-3))*1.5,20,90); lc[...,0]=L2; lc[...,1]*=.45; lc[...,2]=lc[...,2]*.4-1.2; img[...,:3]=img[...,:3]*(1-cp[...,None])+RGB(lc)*cp[...,None]
-    ls=LAB(img[...,:3]); L=ls[...,0]; px_,py_=PLAST[pl]; pk_=np.exp(-(((xx-px_[0])/px_[1])**4+((yy-py_[0])/py_[1])**4)); det=(L-G(L,2.2))*.55+(L-G(L,7))*1.5*pk_; ls[...,0]=np.clip(L+det+2.5*pk_,0,100); ls[...,1]+=(ls[...,1]-G(ls[...,1],3))*.5; cx_,cy_,hl_,hh_=STRIP[pl]; ru=(xx-cx_)*.947-(yy-cy_)*.32; rv=(xx-cx_)*.32+(yy-cy_)*.947; ps_=G((((np.abs(ru)/hl_)**5+(np.abs(rv)/hh_)**5)<1).astype(np.float32),.8); ls[...,0]+=9*ps_; ls[...,1:]*=1-.34*ps_[...,None]; q1=(sk0*(1-cp))[...,None]; img[...,:3]=img[...,:3]*(1-q1)+RGB(ls)*q1
+    img=plate(pl,.5); h,w=img.shape[:2]; m=mask(pl,'cap','hair','skin'); pt_=mask(pl,'ponytail'); m=np.clip(m+pt_*(1 if name=='headF' else np.exp(-(EDT(mask(pl,'hair')<.5)/20)**2)),0,1); m=m*(1-poly(m.shape,NAPE[pl],5)) if pl in NAPE else m; sk0=G(np.clip(mask(pl,'skin'),0,1),1.5); lf=LAB(img[...,:3]); q0=sk0>.6; md=np.median(lf[q0],0); hi=np.clip(lf[...,0]-(md[0]+7),0,None); wc=np.clip(hi/12,0,1); lf[...,0]-=hi*.62; lf[...,1:]=lf[...,1:]*(1-.7*wc[...,None])+md[1:]*.7*wc[...,None]; img=img.copy(); img[...,:3]=img[...,:3]*(1-sk0[...,None])+RGB(lf)*sk0[...,None]; yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
+    cp=G(np.clip(mask(pl,'cap'),0,1),.8); lc=LAB(img[...,:3]); L=lc[...,0]; m0=np.median(L[cp>.9]); L2=np.clip(m0*.95+(G(L*cp,8)/(G(cp,8)+1e-3)-m0)*.9+(L-G(L*cp,2.6)/(G(cp,2.6)+1e-3))*1.7+(G(L,2.6)-G(L*cp,8)/(G(cp,8)+1e-3))*.9,20,95); lc[...,0]=L2; lc[...,1]=lc[...,1]*.3+.3; lc[...,2]=lc[...,2]*.25+3.4; img[...,:3]=img[...,:3]*(1-cp[...,None])+RGB(lc)*cp[...,None]
+    ls=LAB(img[...,:3]); L=ls[...,0]; px_,py_=PLAST[pl]; pk_=np.exp(-(((xx-px_[0])/px_[1])**4+((yy-py_[0])/py_[1])**4)); det=(L-G(L,2.2))*.55*(1-pk_)+(L-G(L,7))*.25*pk_; ls[...,0]=np.clip(L+det,0,100); ls[...,1]+=(ls[...,1]-G(ls[...,1],3))*.5; cx_,cy_,hl_,hh_=STRIP[pl]; ru=(xx-cx_)*.947-(yy-cy_)*.32; rv=(xx-cx_)*.32+(yy-cy_)*.947; ps_=G((((np.abs(ru)/hl_)**5+(np.abs(rv)/hh_)**5)<1).astype(np.float32),.8); ls[...,0]=ls[...,0]*(1-.35*ps_)+.35*ps_*G(ls[...,0],2.5)+5.5*ps_; ls[...,1:]*=1-.10*ps_[...,None]; q1=(sk0*(1-cp))[...,None]; img[...,:3]=img[...,:3]*(1-q1)+RGB(ls)*q1
     img2=img.copy()
     if name!='headF':
         # nothing of the jacket or the tail comes along; loose strands keep their own soft cover
         pass
-    nm=(np.clip(mask(pl,'top','jacket','strap'),0,1)); lowr=poly((h,w),extra[0],1) if extra else 0*m
+    nm=(np.clip(mask(pl,'top','jacket','strap')+((mask(pl,'hair')>.1)|(LAB(img[...,:3])[...,0]<17))*(yy>(590 if name!='headF' else 640)),0,1)); lowr=poly((h,w),extra[0],1) if extra else 0*m
     sk=cv2.erode(mask(pl,'skin'),np.ones((5,5)))*(yy>520); _,(iy,ix)=EDT(sk<.9,return_indices=True); nf=cv2.GaussianBlur(img[iy,ix][...,:3],(0,0),7)*np.clip(1-(yy[...,None]-560)/260,.55,1); kk=np.clip(cv2.dilate(nm,np.ones((7,7)))*lowr,0,1); kk=np.maximum(cv2.GaussianBlur(kk,(0,0),1.5),cv2.GaussianBlur(kk,(0,0),12)*(yy>600))[...,None]; img2[...,:3]=img2[...,:3]*(1-kk)+nf*kk; m2=np.clip(np.maximum(m,lowr),0,1)
     mm=(m2>.5).astype(np.uint8); mm=cv2.morphologyEx(mm,cv2.MORPH_OPEN,np.ones((9,9),np.uint8)); n,lab,st,_=cv2.connectedComponentsWithStats(mm); mm=(lab==1+np.argmax(st[1:,4])).astype(np.float32); z=inflate(mm); s,cs=np.sin(phi),np.cos(phi); rx,rz=162.,205.; sl=s*cs*(rz*rz-rx*rx)/(rx*rx*cs*cs+rz*rz*s*s); base=sl*(xx-c-(-10*s)); k=165/z.max(); zz=z*k
     pts=[]
@@ -317,7 +318,7 @@ hb=np.clip(mask('back','cap','hair','ponytail','skin')*poly(back.shape[:2],[(180
 EX={'face_threeq':([(262,520),(330,570),(430,610),(452,640),(452,700),(300,700),(225,640),(205,560),(225,515)],[(300,560,25),(340,610,45),(400,630,55),(250,540,-5),(420,690,50),(300,680,25),(225,620,-15)],[(258,285),(330,240),(440,232),(530,240),(640,280),(640,350),(560,350),(500,275),(430,305),(340,330)],[(150,520),(240,520),(300,560),(350,585),(420,612),(470,625),(560,640)]),
     'face_profile':([(212,515),(300,555),(380,598),(410,640),(420,690),(230,690),(205,590)],[(260,540,85),(320,580,90),(370,610,80),(230,560,70),(380,640,80)],[(345,295),(430,262),(515,240),(650,255),(650,350),(560,350),(440,325)],[(100,505),(280,505),(330,560),(390,600),(460,625),(600,640)]),
     'face_front':([(228,560),(250,610),(330,640),(420,615),(446,560),(446,700),(230,700)],[(260,590,20),(338,630,55),(416,590,20),(338,655,55)],[(180,320),(200,270),(338,226),(480,270),(503,320),(495,335),(430,300),(338,285),(240,300),(190,328)],[(100,540),(215,540),(250,590),(300,615),(338,622),(380,615),(430,590),(460,540),(600,540)])}
-HEADS=[('face_threeq',F1,c1,p1,'headQ',(135,84,640,704),3),('face_profile',F2,c2,p2,'headP',(105,92,652,694),4),('face_front',F0,c0,0.,'headF',(130,84,548,704),5)]
+HEADS=[('face_threeq',F1,c1,p1,'headQ',(135,84,640,704),3),('face_front',F0,c0,0.,'headF',(130,84,548,704),5)]
 ci=plate('face_front',.4); cm=poly(ci.shape[:2],[(230,672),(262,684),(300,694),(338,698),(376,694),(412,684),(442,672),(446,700),(452,790),(400,806),(338,812),(276,806),(222,790),(228,700)],1.); z=inflate((cm>.5).astype(np.float32),2); z=z/z.max()*6.0*KF
 cM=np.eye(3); ct=np.array([R['H'][0],R['H'][1]-2.1,.6])-np.array([338,-453+(-34),0])/KF
 def Wcol(x,y,z): c=sm((y-690)/80); return {'N':1-c,'C':c}
@@ -340,10 +341,13 @@ for pl,F,c,phi,nm_,box,grp in HEADS:
     FACE[nm_]=dict(eyes=(lids(img,F,0),e),brow=[F['brow_r_inner'],F['brow_l_inner']],mc=[F['mouth_r'],F['mouth_l']],W=F['mouth_l'][0]-F['mouth_r'][0],grp=grp)
 # ================================================================= the tail, laid straight
 def straight(img,m,path,half,L=300,Wp=150):
-    p=np.array(path,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; from scipy.interpolate import CubicSpline; cs=CubicSpline(s,p); t=np.linspace(0,s[-1],L); c=cs(t); d=cs(t,1); d/=np.linalg.norm(d,axis=1)[:,None]; n=np.stack([-d[:,1],d[:,0]],1); u=np.linspace(-1,1,Wp); hw=np.interp(t/s[-1],np.linspace(0,1,len(half)),half); X=c[:,0:1]+n[:,0:1]*u[None]*hw[:,None]; Yv=c[:,1:2]+n[:,1:2]*u[None]*hw[:,None]; rgb=cv2.remap(img[...,:3],X.astype(np.float32),Yv.astype(np.float32),cv2.INTER_CUBIC); a=cv2.remap(m,X.astype(np.float32),Yv.astype(np.float32),cv2.INTER_LINEAR); a*=sm((1.0-np.abs(u))/.12)[None]; tl_=LAB(rgb); tl_[...,1:]*=1.5; tl_[...,0]=tl_[...,0]*1.8+4; rgb=RGB(tl_); return np.dstack([rgb,a*255]),s[-1],hw
+    p=np.array(path,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; from scipy.interpolate import CubicSpline; cs=CubicSpline(s,p); t=np.linspace(0,s[-1],L); c=cs(t); d=cs(t,1); d/=np.linalg.norm(d,axis=1)[:,None]; n=np.stack([-d[:,1],d[:,0]],1); u=np.linspace(-1,1,Wp); hw=np.interp(t/s[-1],np.linspace(0,1,len(half)),half); X=c[:,0:1]+n[:,0:1]*u[None]*hw[:,None]; Yv=c[:,1:2]+n[:,1:2]*u[None]*hw[:,None]; rgb=cv2.remap(img[...,:3],X.astype(np.float32),Yv.astype(np.float32),cv2.INTER_CUBIC); a=cv2.remap(m,X.astype(np.float32),Yv.astype(np.float32),cv2.INTER_LINEAR)
+    a=np.clip(a,0,1); rgb=inpaint(np.dstack([rgb,a]),(a<.75).astype(np.float32),4)[...,:3] # where the picture has no hair the strands beside it go on
+    v=np.linspace(0,1,L)[:,None]; U=u[None]; wob=.05*np.sin(U*17+1)+.04*np.sin(U*31+2)+.03*np.sin(U*53); core=sm((.80-np.abs(U))/.26)*sm((.90+wob*1.6-v-.20*U*U)/.16); a=np.maximum(core,a*sm((1.0-np.abs(U))/.22)*sm((1.0-v)/.10))
+    tl_=LAB(rgb); L0=tl_[...,0]; g=G(L0,9); tl_[...,0]=np.clip(12.5+(g-g.mean())*.45+(L0-g)*1.15,3,42); tl_[...,1]=np.clip(tl_[...,1]*1.0+7,5,26); tl_[...,2]=np.clip(tl_[...,2]*.6-5.5,-14,2); rgb=RGB(tl_); return np.dstack([rgb,a*255]),s[-1],hw
 fq,fp=plate('face_threeq',.3),plate('face_profile',.3)
-s1,l1,h1=straight(fq,np.clip(mask('face_threeq','ponytail'),0,1),[(252,440),(205,455),(150,490),(115,545),(92,600),(74,650)],[34,66,86,88,80,60])
-s2,l2,h2=straight(fp,np.clip(mask('face_profile','ponytail'),0,1),[(150,430),(100,440),(66,490),(52,560),(50,640),(46,740)],[30,52,74,78,74,56])
+s1,l1,h1=straight(fq,np.clip(mask('face_threeq','ponytail'),0,1),[(252,440),(205,455),(150,490),(115,545),(92,600),(74,650)],[40,80,104,106,94,66])
+s2,l2,h2=straight(fp,np.clip(mask('face_profile','ponytail'),0,1),[(150,430),(100,440),(66,490),(52,560),(50,640),(46,740)],[36,64,92,98,90,64])
 TAILS=[(s1,l1/KF,h1/KF),(s2,l2/KF,h2/KF)]
 # ================================================================= mesh
 verts=[];tris=[];tiles=[]
