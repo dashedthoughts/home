@@ -87,7 +87,7 @@ export function createAudio() {
     } catch { no(); }
   }
   const unseat = () => { const t = ac.currentTime; for (const { n, g } of E.run) { g.gain.setTargetAtTime(0, t, 0.02); n.stop(t + 0.15); } E.run = null; E.id = ''; for (const g of [E.out, E.pops, E.turbo.g, E.whine.g]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.02); g.gain.last = 0; } };
-  /** a machine without cylinders (its box is a 'snap') has no engine to work out: it keeps its loops */
+  /** a machine without cylinders (its box is a 'snap') that nobody has written a sheet for has no engine to work out: it keeps its loops */
   const burns = (id) => !!MOTORS[id] || VOICES[id].box !== 'snap', rest = () => { live.on = false; live.sent.on = 0; live.n.port.postMessage({ on: 0 }); };
   const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= Math.abs(a) * 0.002);
   /** one message a picture, and only what has changed. Standing still there is none. every = how far apart the pictures are, so that the revs glide from one to the next */

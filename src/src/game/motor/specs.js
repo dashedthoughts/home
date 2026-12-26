@@ -7,8 +7,15 @@
    lung = how much the second bank draws beside the first · brap = how much noise a rough edge brings · intake = [behind the car, from the seat, [Hz, Q, dB] twice] · valves = [level, Hz] · sing = tones over it: [what it follows, times that, level, at the back, from the seat] (road = Hz for each m/s,
    revs = times a turn, gear = times a turn, stepping with the gear) · turbo = [Hz at rest, Hz it climbs, level, rush] · dump = what the pressure does when the foot comes off ·
    pops = what lights in the pipe then: how many groups, how loud beside the engine (dB), Hz, how hard 0..1, ms · limit = how the red line is held: [times a second, part of it off, what is left, chance of a bang] ·
-   up, down = the change of gear, in ms (see model.js) · seat = what the cabin lets through [Hz, level] · gain = evened out by measurement [behind, seat] */
+   flap = a lid in the pipe: [shut up to these revs, open from these, how much of fc is left while shut] · first = a big gearbox: [what is struck as it moves off, level, how much harder first to second is] ·
+   up, down = the change of gear, in ms (see model.js) · seat = what the cabin lets through [Hz, level] · gain = evened out by measurement [behind, seat] ·
+   hum = a machine without cylinders (hum.js), top = its top speed in m/s: at = Hz at rest, rise = octaves up to the top, step = [half tones to a step, how much of a step it glides], other = the second motor beside the first, beat = [Hz apart at rest, at the top, level of the second],
+   off, on = how strong each overtone is, foot off and down, growl = [depth, times a turn], choir = [overtone, level] of each voice, wide = how far its two singers stand apart, throat = three Hz that do not move and what gets past them,
+   whine = the turbine [Hz at rest, Hz it climbs, level, breath, s it takes], lift = the note of the dynamo [from, to (times the hum), s, level], air = [wind, tyre], ratchet = the brake [a second at rest, more at the top, Hz, level], thud = leaving hard [Hz, level, ms], seat = the same from the saddle [hum, voices, turbine, air] */
 const row = (n, step, pipes, long) => Array.from({ length: n }, (_, i) => [step(i), pipes[i % pipes.length], long[i % long.length]]);
+
+/** what a machine without cylinders leaves empty */
+const STILL = { turns: 1, cyl: [], pipe: [[1, 0]], skew: [0, 0], seed: 1, fc: 200, n: [1, 1], snap: 0.1, echo: 0, bite: 0, lift: 1, over: [0, 0, 1], wild: [0, 0, 0], ring: [[200, 1, 0], [400, 1, 0], [800, 1, 0]], tail: [100, 0], hiss: [0, 1000, 5000], intake: [0, 0, [300, 1, 0], [600, 1, 0]], valves: [0, 3000], sing: [], dump: null, pops: { groups: [0, 0], db: 0, hz: 400, hard: 0, ms: 5 }, limit: [14, 0, 1, 0], up: null, down: null, seat: [1000, 1] };
 
 export const MOTORS = {
   // a V8 with its crank pins crosswise and two turbos between the banks: low, wide, uneven
@@ -83,6 +90,32 @@ export const MOTORS = {
     up: { box: 'quick', shake: 0.01, hold: 30, land: 55, scale: true, under: 0.015, settle: 80, hole: [0, 46, 0.03, 3], rough: [0.1, 90], swell: [4, 110], air: [5, 90], burst: { at: 0, p: 0.5, n: [1, 1], db: 12, hz: 1900, hard: 1, ms: 9, gap: 14 }, clacks: [[4, 'tick', 2]] },
     down: { dip: 0, up: 90, back: 170, over: 0.14, load: 0.7, pops: [0, 0], clacks: [[0, 'tick', 0.4]] }, seat: [1800, 0.62], gain: [0.753, 0.897],
   },
+  // a wide four whose crank pins stand seventy degrees apart: it fires like two twins, one shortly after the other, then a long nothing. Uneven and dry low down, a hard howl at the top
+  veleno: {
+    red: 14000, idle: 1450, turns: 2, cyl: [[0, 0, 0.38], [90, 1, 0.3], [290, 0, 0.42], [380, 1, 0.34]], pipe: [[1, 0], [0.86, 0.12]], skew: [0.04, 3], seed: 10,
+    fc: 305, n: [1.1, 1.5], snap: 0.09, echo: 0.28, bite: 0.95, lift: 0.65, over: [0.4, 0.14, 0.5], purr: 3.1, wild: [0.045, 0.22, 0.2], ring: [[260, 1.3, 3.5], [620, 1.5, 5], [1500, 1.3, 6]], tail: [141, 0.05], hiss: [0.62, 1200, 7500, 1800],
+    intake: [0.32, 1.05, [280, 1.3, 6], [640, 1.6, 5]], valves: [0.045, 4600], sing: [['revs', 19, 0.005, 0.5, 1], ['road', 22, 0.004, 0.4, 0.8]], dump: null,
+    pops: { groups: [1, 3], db: 8, hz: 420, hard: 0.6, ms: 6 }, limit: [18, 0.4, 0.12, 0.25],
+    up: { box: 'quick', shake: 0.012, hold: 22, land: 48, scale: true, under: 0.015, settle: 80, hole: [0, 40, 0.03, 3], rough: [0.16, 90], swell: [4, 110], air: [4, 90], burst: { at: 0, p: 0.7, n: [1, 1], db: 12, hz: 900, hard: 0.9, ms: 9, gap: 14 }, clacks: [[3, 'tick', 2]] },
+    down: { dip: 0, up: 75, back: 150, over: 0.14, load: 0.75, pops: [0, 2], clacks: [[0, 'tick', 0.5]] }, seat: [1700, 0.6], gain: [0.438, 0.504],
+  },
+  // two flat cylinders of more than half a litre each, one push every turn: a soft thump at rest, a warm drone on the road, and a lid in the pipe that opens half way up
+  kolben: {
+    red: 8500, idle: 1150, turns: 2, cyl: [[0, 0, 0.55], [360, 1, 0.62]], pipe: [[1, 0], [0.9, 0.05]], skew: [0.03, 2], seed: 18,
+    fc: 172, n: [1.15, 1.35], snap: 0.15, echo: 0.28, bite: 0.38, lift: 0.5, over: [0.3, 0.14, 0.6], purr: 4, wild: [0.045, 0.2, 0.16], ring: [[120, 1.6, 3], [310, 1.9, 4.5], [880, 1.4, 3]], tail: [84, 0.08], hiss: [0.6, 900, 4200, 1400], flap: [3600, 5200, 0.5], first: ['clunk', 2.6, 1.6],
+    intake: [0.18, 0.75, [210, 1.4, 6], [520, 1.6, 4]], valves: [0.07, 3100], sing: [['road', 15, 0.009, 0.6, 1], ['gear', 11, 0.009, 0.6, 1]], dump: null,
+    pops: { groups: [1, 2], db: 6, hz: 210, hard: 0.35, ms: 9 }, limit: [13, 0.42, 0.2, 0.1],
+    up: { box: 'quick', shake: 0.014, hold: 40, land: 105, scale: true, under: 0.01, settle: 90, hole: [0, 82, 0.12, 14], rough: [0.1, 110], swell: [2, 120], burst: { at: 0, p: 0.35, n: [1, 1], db: 6, hz: 240, hard: 0.35, ms: 10, gap: 16 }, clacks: [[6, 'clunk', 1.3], [70, 'clunk', 2.4, true]] },
+    down: { dip: 12, up: 95, back: 190, over: 0.1, load: 0.65, pops: [0, 1], clacks: [[8, 'clunk', 1.2], [70, 'clunk', 1.6]] }, seat: [1300, 0.55], gain: [0.74, 0.705],
+  },
+  // one motor, no gears: a deep clean hum of two near tones that climbs by whole steps, voices over it that open with the foot, and a sinking note when it lets go
+  vektor: { ...STILL, red: 9600, idle: 600, top: 116.7, hum: {
+    at: 52, rise: 2.1, step: [2, 0.22], other: 1, beat: [0.6, 2.6, 0.42], off: [0.5, 0.42, 0.12, 0.05, 0.02, 0.01], on: [0.6, 0.62, 0.3, 0.2, 0.09, 0.05], growl: [0, 1], wide: 0.0032, choir: [[4, 0.15], [6, 0.17], [8, 0.14], [9, 0.11], [12, 0.1], [16, 0.05]], throat: [620, 1080, 2300, 0.18],
+    lift: [3, 1.5, 0.9, 0.34], air: [1.6, 0.26], seat: [1.05, 1.1, 1, 0.7] }, gain: [0.311, 0.263] },
+  // two motors that turn against each other, never quite in step: that is the growl. A turbine comes late over it, the brake rattles like a pawl, and leaving hard it kicks
+  kurenai: { ...STILL, red: 6400, idle: 420, top: 111.1, hum: {
+    at: 34, rise: 1.8, step: null, other: 1.031, beat: [0.9, 2.2, 0.9], off: [0.4, 0.4, 0.26, 0.16, 0.08, 0.05, 0.02, 0.01, 0, 0], on: [0.6, 0.64, 0.52, 0.42, 0.3, 0.22, 0.15, 0.1, 0.06, 0.035], growl: [0.42, 0.5], wide: 0.004, choir: [[7, 0.05], [10.5, 0.05], [14, 0.035]], throat: [430, 900, 1700, 0.25], whine: [760, 1900, 0.075, 0.3, 0.45],
+    lift: [3.5, 2, 0.6, 0.16], air: [1.4, 0.3], ratchet: [9, 26, 720, 1.1], thud: [58, 2.7, 85], seat: [1.1, 0.9, 0.7, 0.7] }, gain: [0.214, 0.174] },
 };
 
 /** an engine nobody has written a sheet for: made from the loops' own numbers (voices.js), so that a new car is never silent */
