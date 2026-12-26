@@ -213,7 +213,9 @@ export function createRenderer(canvas) {
     for (const k of ['L', 'R']) {
       const B = J['B' + k], d = J['fd' + k], u = J['fu' + k], n = J.B.foot * 0.72 + 4, h = Math.max(0, up + B[1] - 2.2), hl = Math.max(0, up + B[1] - 2.2 * u[1] - d[1] * n), hold = 1 - clamp(hl / 9, 0, 1), b = 3 + (n - 3) * (0.35 + 0.65 * hold); if (h > 22) continue;
       const p = at(B[0] + d[0] * 5, B[2] + d[2] * 5), q = at(B[0] - d[0] * b, B[2] - d[2] * b), cx = (p[0] + q[0]) / 2, cy = (p[1] + q[1]) / 2, L = Math.hypot(p[0] - q[0], p[1] - q[1]) / 2; let r = Math.atan2(p[1] - q[1], p[0] - q[0]); if (Math.abs(r) > 1.571) r -= Math.PI * Math.sign(r);
-      const on = 1 - h / 22, tight = clamp(1 - h / 6, 0, 1); pool(cx, cy, L + 8 * s, 4.8 * s * (1 + h * 0.03), 0.6 * on * on * al, r); pool(cx, cy - 0.4 * s, L + 3.2 * s, 2.9 * s, 1.1 * tight * al, r);
+      const on = 1 - h / 22, tight = clamp(1 - h / 6, 0, 1); pool(cx, cy, L + 8 * s, 4.8 * s * (1 + h * 0.03), 0.6 * on * on * al, r); pool(cx, cy - 0.4 * s, L + 3.2 * s, 2.9 * s, 1.1 * tight * al, r); if (f.id === 'rin') { const c = clamp(1 - h / 4, 0, 1) * al; pool(cx + 1.2 * s, cy - 1.3 * s, L + 2.6 * s, 2.3 * s, 1.0 * c, r); pool(cx + 1.2 * s, cy - 1.5 * s, L + 1.2 * s, 1.6 * s, 1.0 * c, r); } // the dark line where rubber meets the ground
+      // a hand or a knee set down on the ground presses the light away under it too
+      for (const [q, w, lift] of [[J['H' + k], 7.5, 6.5], [J['K' + k], 9, 9]]) { const hq = up + q[1] - lift, on2 = clamp(1 - hq / 7, 0, 1); if (on2 > 0) { const e = at(q[0], q[2]); pool(e[0], e[1] - 0.6 * s, (w + 3.5) * s, 3.6 * s, 0.6 * on2 * al); pool(e[0], e[1] - 1.2 * s, w * s, 2.1 * s, 0.95 * on2 * on2 * al); } }
     }
   }
 
