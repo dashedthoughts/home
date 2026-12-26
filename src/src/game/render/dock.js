@@ -21,7 +21,7 @@ function createDock(renderer) {
   // three.js reads five settings back before every strip of a drawing, and each of those answers is a wait for the card: more than half of the time that handing drawings over took.
   // Nobody but three.js touches them, and it always puts back what it found, so they are what they are at the start: nought
   if (gl.getParameter) { const N = new Set([gl.UNPACK_ROW_LENGTH, gl.UNPACK_IMAGE_HEIGHT, gl.UNPACK_SKIP_PIXELS, gl.UNPACK_SKIP_ROWS, gl.UNPACK_SKIP_IMAGES]), ask = gl.getParameter; gl.getParameter = (n) => (N.has(n) ? 0 : ask.call(gl, n)); }
-  let rt = null, samples = 4, sent = 0, piece = PIECE; const room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
+  let rt = null, samples = 4, sent = 0, piece = PIECE; const under = new WeakMap(), room = new WeakMap(), whole = new WeakSet(); // for tiles that share their arrays (bundle.js). room: array -> the buffer made for it. whole: an array that went over with a picture, all at once
   const has = (o) => { if (o.userData.bundle) return true; if (!across.has(o.geometry)) return false; for (const m of matsOf(o)) for (const t of texturesOf(m)) if (t.image && t.version > 0 && !across.has(t)) return false; return true; };
   /** one triangle of a thing is drawn where nobody sees it, with material m. The card makes room for all of its points, and the driver finishes its own
    *  part of the shader. Big arrays are not handed over here: they come back as [buffer, array], to be filled */
@@ -33,8 +33,13 @@ function createDock(renderer) {
     try { renderer.setRenderTarget(rt); renderer.render(stage, lens); } finally { delete gl.bufferData; renderer.setRenderTarget(t); stage.children = []; G.setDrawRange(...part); if (o.isInstancedMesh) o.count = many; [o.material, o.children, o.visible, o.frustumCulled, o.layers.mask] = was; }
     return big;
   }
-  /** a drawing, in strips. The small versions of it are made by the card when the last strip is there */
+  /** a drawing. Two may ask for the same one at once: whoever comes second goes on with the strips of the first. Each with strips of his own, the small versions of the drawing were never made, and every sign in the street stayed black */
   function* picture(t) {
+    if (across.has(t)) return; let g = under.get(t); if (!g) { under.set(t, (g = strips(t))); t.addEventListener('dispose', () => under.delete(t)); }
+    while (!g.next().done) yield; under.delete(t);
+  }
+  /** in strips. The small versions of it are made by the card when the last strip is there */
+  function* strips(t) {
     if (across.has(t) || !t.image || !(t.version > 0)) return; const im = t.image, W = im.width, H = im.height, data = im.data && ArrayBuffer.isView(im.data) ? im.data : null, size = data ? data.byteLength : W * H * 4 || 0;
     if (size < piece * 1.5 || !(data || im.getContext) || t.isCompressedTexture || t.isCubeTexture) { renderer.initTexture(t); sent += size; across.add(t); yield; return; }
     const mips = t.generateMipmaps, h = Math.max(4, Math.floor((piece * H) / size)), c = data ? null : document.createElement('canvas'), g = c?.getContext('2d'), each = data ? data.length / H : 0; if (c) c.width = W;

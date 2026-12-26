@@ -2,7 +2,7 @@
 // shaders and the bytes, and is as slow with its shaders as the test wants.   node test/dock.test.mjs
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { PIECE, SMALL, soon, pieces, matsOf, texturesOf } from '../src/game/render/dock.js';
+import { PIECE, SMALL, soon, pieces, matsOf, texturesOf, dockOf } from '../src/game/render/dock.js';
 import { createWarm } from '../src/game/render/warm.js';
 
 const say = (t) => console.log('ok  ' + t), E = { x: 0, z: 0, dx: 0, dz: -1 };
@@ -31,6 +31,10 @@ const town = (R, l) => { const s = new THREE.Scene(), c = new THREE.PerspectiveC
 { const R = card(), house = block(-60, solid()), s = new THREE.Scene(), V = createWarm(R, s, new THREE.PerspectiveCamera()); R.finish(); while (!V.more(false)); s.add(house); s.updateMatrixWorld(); let n = 0; do { V.look(3, 9e5); n++; } while (!house.layers.mask && n < 20); assert.ok(n > 1 && n < 9, `${n}`); say(`whoever turns up near by is there after ${n} frames, before his turn`); }
 { const R = card(), [a, b, c] = [solid(), solid(), solid()], prog = { program: {}, isReady: () => true, getUniforms() {}, getAttributes() {} }; for (const m of [a, c]) R.properties.get(m).currentProgram = prog; const W = town(R, [block(-60, a), block(-70, b), block(-80, c)]); W.view(); W.more(true);
   const of = (m, z, id) => ({ groupOrder: 0, renderOrder: 0, material: m, z, id }), l = [of(c, 1, 1), of(b, 1, 2), of(a, 9, 3), of(a, 2, 4), { ...of(b, 0, 5), renderOrder: -1 }].sort(R.order); assert.deepEqual(l.map((o) => o.id), [5, 4, 3, 1, 2]); say('materials of one shader are drawn one after the other, nearest first within each'); }
+// ---- one drawing, two who want it: it goes over once, and its small versions are made at the end. Without them every sign in the street is black
+for (const quits of [false, true]) { const R = card(), t = new THREE.DataTexture(new Uint8Array(1024 * 1024 * 4), 1024, 1024), rows = []; t.generateMipmaps = true; t.needsUpdate = true; R.copyTextureToTexture = (part, to, _, at) => rows.push([at.y, part.image.height, to.generateMipmaps]);
+  const D = dockOf(R), a = D.picture(t), b = D.picture(t); for (let i = 0; i < 5; i++) a.next(); let n = 0; while (!b.next().done) { if (!quits) a.next(); assert.ok(++n < 99); } while (!quits && !a.next().done);
+  assert.ok(D.painted(t) && t.generateMipmaps); assert.equal(rows.reduce((y, [at, h]) => (assert.equal(at, y), y + h), 0), 1024); assert.deepEqual(rows.filter((r) => r[2]), [rows.at(-1)]); assert.equal(D.sent, 1024 * 1024 * 4); if (quits) say('one drawing asked for twice goes over once, small versions and all, even if the first to ask gives up'); }
 // ---- a town in two parts (batch.js, sofar): what stood when the garage opened, then the streets. In the end every tile is there once, whole
 { const { structBatch, box, mat } = await import('../src/game/render/batch.js'), one = structBatch(), two = structBatch(), put = (B, x) => box(B.at(x, 0), mat(x, 0, 0, 4, 4, 4), [1, 1, 1]), m = solid(), whole = [], parts = [], gone = []; const all = (g) => { for (const x of g) void x; };
   for (const x of [10, 900, 20, 2000]) put(one, x); all(one.steps(m, (q) => whole.push(q)));
