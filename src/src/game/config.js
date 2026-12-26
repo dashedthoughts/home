@@ -101,7 +101,7 @@ export const CARS = {
   },
   // long and low: it leaves like a dropped weight, leans when it is ready, and swings its tail when you stop it
   kurenai: {
-    name: 'KURENAI', paint: 3, kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, calm once it has, and the tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
+    name: 'KURENAI', paint: 3, kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, then calm. The tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
     mass: 0.37, kw: 159.118, eta: 0.9, speeds: [0, 400], cut: 0.05, top: 100, grip: 16.35, aero: 0.0004, brake: 16.914, bite: 0.9,
     field: 0.95, turn: 0.8, charge: 1, tough: 1.35, w: 0.84, l: 2.947, bike: true, electric: 28.978, tip: 0.86, pop: 0.15, skid: 0.2, lean: 0.92, rwd: 1, power: 1, bias: 0.6, peakF: 0.15, peakR: 0.15, cda: 0.229,
   },
