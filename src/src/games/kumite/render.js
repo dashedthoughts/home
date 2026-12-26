@@ -178,7 +178,7 @@ export function createRenderer(canvas) {
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
     const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
     if (st.reflect > 0 && !cam.dry) {
-      ctx.save(); ctx.globalAlpha = st.reflect;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, gy - 7 * scale, W, H); ctx.clip(); ctx.globalAlpha = st.reflect;
       for (const i of order) { const f = S.f[i], fr = R.fr[i]; const sx = toS(f.x + fr.a.dx * f.face, 0)[0]; const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; mirrored(f, fr, sx, gy + shy, scale); ctx.globalAlpha = al; }
       ctx.restore();
     }
