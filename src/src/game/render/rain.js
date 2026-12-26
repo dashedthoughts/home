@@ -4,7 +4,7 @@
 // faster, and it is only as bright as the lamp, the headlight or the sign it happens to be falling past.
 import * as THREE from 'three';
 import { U, COMMON } from './lib.js';
-import { fresh } from './fx.js';
+import { woven } from './woven.js';
 import { sample } from '../track/circuit.js';
 
 const NL = 8, NF = 10, STEP = 4, BACK = 6; // lamps, road frames, metres between frames, how far behind the car they start
@@ -68,8 +68,7 @@ export function createRain({ lite = false } = {}) {
 
   // ---- the water off the tyres: a fan lying back from each wheel and a fin standing up in the middle of it
   const NC = lite ? 4 : 15, PER = 4, N = NC * PER, sg = new THREE.InstancedBufferGeometry(), grid = new THREE.PlaneGeometry(1, 1, 3, 9); sg.index = grid.index; sg.setAttribute('position', grid.attributes.position);
-  const sA = new Float32Array(N * 4), sB = new Float32Array(N * 4), sC = new Float32Array(N * 4), aA = new THREE.InstancedBufferAttribute(sA, 4).setUsage(THREE.DynamicDrawUsage), aB = new THREE.InstancedBufferAttribute(sB, 4).setUsage(THREE.DynamicDrawUsage), aC = new THREE.InstancedBufferAttribute(sC, 4).setUsage(THREE.DynamicDrawUsage);
-  sg.setAttribute('aA', aA); sg.setAttribute('aB', aB); sg.setAttribute('aC', aC);
+  const wet = woven(sg, ['aA', 'aB', 'aC'], N), sA = wet.data;
   const spray = new THREE.Mesh(sg, new THREE.ShaderMaterial({ ...lit, side: THREE.DoubleSide, uniforms: shared,
     vertexShader: /* glsl */ `
       attribute vec4 aA, aB, aC; ${COMMON} ${LIGHT} varying vec2 vQ; varying vec3 vC; varying vec4 vD; // aA place and heading, aB speed 0..1, side offset, fin, strength, aC red, seed, pitch
@@ -105,8 +104,8 @@ export function createRain({ lite = false } = {}) {
     /** water off one car: place, heading, m/s, half width, metres back to the axle, 0..1 how red its lamps are, 0..1 how much water */
     fan(p, h, V, w, back, red, k, pitch = 0) {
       const v = Math.min(1, Math.max(0, (V - 7) / 62)); if (v <= 0.02 || k <= 0.02) return; const x0 = p.x - Math.sin(h) * back, z0 = p.z + Math.cos(h) * back, y0 = p.y - Math.sin(pitch) * back;
-      for (let i = 0; i < PER; i++) { if (ns >= N) return; const j = ns * 4, sd = w < 0.4 ? 0.001 * (i % 2 ? 1 : -1) : (i % 2 ? 1 : -1) * (w - 0.14); sA[j] = x0; sA[j + 1] = y0; sA[j + 2] = z0; sA[j + 3] = h; sB[j] = v; sB[j + 1] = sd; sB[j + 2] = i > 1 ? 1 : 0; sB[j + 3] = k * (0.25 + 0.75 * v) * (w < 0.4 && i % 2 ? 0 : 1); sC[j] = red; sC[j + 1] = i * 1.7 + w * 9; sC[j + 2] = Math.sin(pitch); ns++; }
+      for (let i = 0; i < PER; i++) { if (ns >= N) return; const j = ns * 12, sd = w < 0.4 ? 0.001 * (i % 2 ? 1 : -1) : (i % 2 ? 1 : -1) * (w - 0.14); sA[j] = x0; sA[j + 1] = y0; sA[j + 2] = z0; sA[j + 3] = h; sA[j + 4] = v; sA[j + 5] = sd; sA[j + 6] = i > 1 ? 1 : 0; sA[j + 7] = k * (0.25 + 0.75 * v) * (w < 0.4 && i % 2 ? 0 : 1); sA[j + 8] = red; sA[j + 9] = i * 1.7 + w * 9; sA[j + 10] = Math.sin(pitch); ns++; }
     },
-    end() { sg.instanceCount = ns; spray.visible = ns > 0; if (ns) { fresh(aA, ns); fresh(aB, ns); fresh(aC, ns); } ns = 0; },
+    end() { sg.instanceCount = ns; spray.visible = ns > 0; if (ns) wet.send(ns); ns = 0; },
   };
 }
