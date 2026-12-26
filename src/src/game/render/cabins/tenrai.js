@@ -8,9 +8,10 @@ import { wheel, column, cluster, face, LABELS, PAINT, GLOW } from './tenrai-whee
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, STITCH, LED, KNOB, LINING, RUBBER, HOT, SKIN, SEAT, ACCENT, DARK, A, B } = S;
 const X = 0.36;
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), [by, bz] = D.base, [hy, hz] = D.head;
 
+  yield;
   // ---- the wing, door to door. dy = the foot of the glass has moved, and the dash goes with it. road = the line of sight nothing may cross
   const dy = by - 0.7, road = (z) => D.eye[1] - (D.eye[2] - z) * Math.tan(Math.atan2(D.eye[1] - by, D.eye[2] - bz) - 0.0524) - 0.007;
   const low = (x) => ss(0.235, 0.205, Math.abs(x - X)), wrap = (x) => 0.05 * ss(0.42, 0.8, Math.abs(x)) ** 1.4, under = (x) => dy + (x < 0 ? mix(0.588, 0.672, ss(-0.12, -0.7, x) ** 0.8) : mix(0.588, 0.612, ss(0.62, 0.8, x))), fall = (x) => 0.055 * ss(0.71, 0.82, Math.abs(x)) ** 1.3, slit = (x) => (x < -0.09 ? 0.023 * Math.sin(Math.PI * clamp((-0.23 - x) / 0.43, 0, 1)) ** 1.2 : 0.02 * ss(0.8, 0.62, x)); // how far the recess under the lip stands open: a slim leaf before the passenger
@@ -28,6 +29,7 @@ function build(D) {
     for (const q of [[[-0.55, a], [-0.23, a]], [[-0.55, b], [-0.23, b]], [[-0.55, a], [-0.55, b]], [[-0.23, a], [-0.23, b]]]) m.gap(m.trace(pad, q, 9), 0.003, { lift: 0.0012 }); }
   { const M = mat4(0.0275, 0.721 + dy, -0.4745, -0.5); m.plate(on(M, 0, 0, 0.0022), rrect(0.034, 0.0165, 0.0016, 2), 0.0022, RUBBER, { bevel: 0.0005 }); for (const k of [-1, 0, 1]) m.plate(on(M, k * 0.0085, 0, 0.0026), [[-0.005, -0.005], [-0.002, -0.005], [0.005, 0.005], [0.002, 0.005]], 0.0005, k ? METAL : B, { bevel: 0.0001 }); } // a small plate between the barrels, with our own three strokes
 
+  yield;
   // ---- the barrels: carbon behind, a machined ring in front, a black bore with three thin vanes far inside
   const barrel = (x, z, yaw, k = 1, long = 0.2, seg = 36, deep = 0.037) => { const M = mat4(x, 0.7335 + dy, z, -0.07, yaw, 0, k, k, 1);
     m.turn(M, [[0.0385, -long * 0.65], [0.0475, -0.055], [0.0475, -0.02]], A, { seg: 18, hard: 50 }); m.turn(M, [[0.0475, -0.02], [0.0492, -0.0165], [0.0492, 0.0005], [0.0462, 0.0045], [0.0408, 0.0052], [0.0402, 0.0112, METAL], [0.0366, 0.0116, METAL], [0.034, 0.002, RUBBER]], DARK, { seg, hard: 40 }); m.turn(M, [[0.034, 0.002], [0.029, -deep], [0.0001, -deep]], LINING, { seg: 12 }); // a woven barrel, a dark collar on it, and in the collar a thinner ring of steel
@@ -36,6 +38,7 @@ function build(D) {
   barrel(0.098, -0.415, 0); barrel(-0.044, -0.415, 0); for (const s of [-1, 1]) barrel(s * 0.692, -0.384, -s * 0.16, 0.95, 0.2, 28, 0.031);
 
   const tile = (M, w, h, slot, out = 0.0022) => { const o = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]; m.face(M, o, RUBBER, { z: 0.0003 }); m.plate(on(M, 0, 0, out), o.map(([a, b]) => [a * (1 - 0.0018 / w), b * (1 - 0.0018 / h)]), out, slot, { bevel: 0.0007 }); }; // a small key
+  yield;
   // ---- on the leather. Under the left barrel the air: one large knob, two small, three keys. Under the right one a small dark cluster, and the lock beside the column
   { const o = fillet([[-0.084, -0.033, 0.016], [0.1, -0.033, 0.03], [0.1, 0.033, 0.03], [-0.1, 0.033, 0.014], [-0.108, 0.012, 0.014]], 0.01, 4), M = on(leaf(-0.125, 0.636 + dy), 0, 0, 0.0035, 0, 0, 0.03); m.plate(M, o, 0.012, METAL, { bevel: 0.0024, top: DARK });
     m.turn(on(M, 0.062, 0, 0), [[0.0295, 0], [0.029, 0.002], [0.026, 0.0026]], DARK, { seg: 14 }); m.knob(on(M, 0.062, 0, 0.001), 0.022, 0.017, { side: DARK, cap: GLOSS, mark: KNOB, turn: 0.5, seg: 13 }); for (const [x, t] of [[0.004, -0.4], [-0.05, 0.3]]) { m.turn(on(M, x, -0.008, 0), [[0.0165, 0], [0.016, 0.0012], [0.0135, 0.0014]], RUBBER, { seg: 14 }); m.knob(on(M, x, -0.008, 0.0006), 0.0115, 0.013, { side: DARK, cap: GLOSS, mark: KNOB, turn: t, seg: 8 }); }
@@ -46,9 +49,11 @@ function build(D) {
     const Q = on(M, 0.051, 0.001, 0); m.turn(Q, [[0.0235, 0], [0.0235, 0.004], [0.0215, 0.0065], [0.0165, 0.0065], [0.016, 0.003, RUBBER], [0.0001, 0.003, RUBBER]], DARK, { seg: 20 }); m.plate(on(Q, 0, 0, 0.0095, 0, 0, 0.16), rrect(0.029, 0.0085, 0.003, 2), 0.007, B, { bevel: 0.0012 }); }
   { const M = leaf(0.688, 0.632 + dy); m.turn(M, [[0.0285, 0], [0.0285, 0.004], [0.0265, 0.006], [0.0225, 0.006]], DARK, { seg: 14 }); m.knob(on(M, 0, 0, 0.003), 0.021, 0.019, { side: DARK, cap: GLOSS, mark: KNOB, turn: 0, seg: 12 }); } // the lamps
 
+  yield;
   // ---- the hood with the instruments, the column and the paddles: tenrai-wheel.js
   const glow = cluster(m, scr, D); column(m, D);
 
+  yield;
   // ---- the spine between the seats: carbon, low in front, with an open tray on the driver's side, a pad for the elbow further back
   const smooth = (p) => (z) => { let i = 0; while (i < p.length - 2 && p[i + 1][0] < z) i++; const g = (k) => { const a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); }, [z0, y0] = p[i], [z1, y1] = p[i + 1], h = z1 - z0, t = clamp((z - z0) / h, 0, 1); return y0 * (1 + 2 * t) * (1 - t) ** 2 + h * g(i) * t * (1 - t) ** 2 + y1 * t * t * (3 - 2 * t) + h * g(i + 1) * t * t * (t - 1); };
   const ridge = smooth([[-0.95, 0.262], [-0.78, 0.296], [-0.62, 0.334], [-0.48, 0.37], [-0.37, 0.396], [-0.28, 0.409], [-0.1, 0.414], [0.05, 0.42], [0.25, 0.432], [0.55, 0.47], [1.2, 0.5]]), broad = smooth([[-0.95, 0.24], [-0.78, 0.165], [-0.6, 0.114], [-0.48, 0.093], [-0.36, 0.083], [-0.1, 0.081], [0.1, 0.083], [0.4, 0.09], [1.2, 0.09]]);
@@ -71,6 +76,7 @@ function build(D) {
     for (const x of [-0.0125, 0.0125]) { tile(P(x, 0.007), 0.022, 0.0145, METAL, 0.0036); m.face(P(x, 0.007, 0.0051), rrect(0.007, 0.0012, 0.0003, 1), KNOB); }
     m.turn(P(0, -0.028), [[0.0098, 0], [0.0094, 0.0014], [0.0088, 0.0056], [0.0078, 0.0066], [0.0001, 0.006]], METAL, { seg: 16 }); for (const [x, y] of [[-0.02, -0.018], [0.02, -0.018], [0, -0.048]]) m.plate(P(x, y, 0.0026), disc(0.0036, 8), 0.0016, DARK, { bevel: 0.0005 }); }
 
+  yield;
   // ---- the tub: one shell of carbon. Sill, floor, floor, sill, and the seats are only pads lying in it
   const lip = smooth([[-0.97, 0.565], [-0.75, 0.576], [-0.66, 0.592], [-0.55, 0.612], [-0.4, 0.63], [-0.2, 0.638], [0.2, 0.642], [1.2, 0.644]]), HS = 0.398, tubAt = (z) => { const e = lip(z), up = 0.13 * ss(-0.66, -0.97, z) ** 2, h = [[e + 0.176, HS, 0], [e + 0.056, HS, 0.012], [e, HS - 0.002, 0.03], [e - 0.024, 0.262 + up * 0.5, 0.05], [e - 0.08, 0.205 + up, 0.05]]; return fillet([...h.map(([x, y, r]) => [-x, y, r]), ...[...h].reverse()], 0.02, 3, false); }, tubP = tubAt(0), tz = [-0.97, -0.86, -0.75, -0.66, -0.55, -0.4, -0.2, 0.2, 1.2]; m.loft(tz.map((z) => tubAt(z).map(([x, y]) => [x, y, z])), (i) => ((tubP[i][1] + tubP[i + 1][1]) / 2 < 0.29 ? LINING : CARBON));
   for (const s of [-1, 1]) m.plate(mat4(s * X, 0.209, -0.24, -Math.PI / 2), fillet([[-0.21, -0.2, 0.05], [0.21, -0.2, 0.05], [0.2, 0.62, 0.02], [-0.2, 0.62, 0.02]], 0.03, 2), 0.006, LINING, { bevel: 0.0035, top: LINING }); for (const s of [-1, 1]) m.bezel(mat4(s * X, 0.2105, -0.24, -Math.PI / 2), fillet([[-0.2, -0.19, 0.05], [0.2, -0.19, 0.05], [0.19, 0.4, 0.03], [0.05, 0.47, 0.05], [-0.19, 0.47, 0.03]], 0.03, 2), 0.005, 0.003, DARK, { lip: 0.001, bevel: 0.0016 }); // black mats, a sewn edge round each
@@ -82,6 +88,7 @@ function build(D) {
     const M = mat4(s * 0.6875, 0.545, -0.533, -0.03, -s * 0.83), r = 0.079; m.turn(on(M, 0, 0, 0, 0, 0, 0), [[r + 0.006, -0.03], [r + 0.0045, 0.0015], [r + 0.0022, 0.0025, METAL], [r - 0.003, -0.004, LINING], [0.055, 0.0005, S.LED], [0.0001, 0.002, S.LED]], DARK, { seg: 22, hard: 40 });
     m.piping([[0.642, HS - 0.001, 0.75], [0.638, HS, -0.2], [0.63, HS, -0.4], [0.617, HS + 0.004, -0.52], [0.602, HS + 0.03, -0.612], [0.592, HS + 0.085, -0.672], [0.586, HS + 0.16, -0.7], [0.583, 0.645, -0.712]].map(([x, y, z], i) => ({ p: [s * (x - (i < 4 ? 0.002 : 0.006)), y, z + (i < 4 ? 0 : 0.006)], n: i < 4 ? [-s * 0.6, 0.8, 0] : [-s * 0.86, 0.3, 0.4] })), 0.0042, GLOSS, 5); } // one slim edge runs forward along the sill, turns up round the speaker and goes under the dash
 
+  yield;
   // ---- the seats: pads in red leather, a dark stripe along each thigh and up each side, a round pillow for the head with a gap under it
   const cushion = (cx, nz = 13, back = 0.42) => { const us = [-1.02, -1, -0.95, -0.86, -0.74, -0.62, -0.5, -0.42, -0.35, -0.28, -0.21, -0.14, -0.07, 0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.5, 0.62, 0.74, 0.86, 0.95, 1, 1.02], half = 0.236, vs = [-0.1, -0.02, 0.025, 0.07, 0.12, 0.18, ...lin(0.27, 1, nz - 6)], rows = vs.map((v) => us.map((u) => { const a = Math.abs(u), t = Math.max(0, v), notch = 0.05 * ss(0.56, 0.33, a), front = -0.075 + notch + 0.03 * ss(0.7, 1, a), z = mix(front, back, t), roll = v < 0 ? -0.1 : -0.034 * (1 - ss(0, 0.13, t)) ** 2, thigh = 0.013 * (1 - ((a - 0.48) / 0.34) ** 2 > 0 ? 1 - ((a - 0.48) / 0.34) ** 2 : 0) * ss(1, 0.3, t), wall = 0.034 * ss(0.62, 0.9, a) * ss(0.02, 0.3, t) * (back > 0.5 ? ss(1, 0.45, t) : 1); return [cx + u * half * mix(0.9, 1, ss(0, 0.5, t)), 0.366 + 0.016 * ss(0, 0.3, t) - 0.03 * ss(0.35, 1, t) + thigh + wall + roll - (a > 0.96 ? (a > 1.01 ? 0.13 : (a - 0.94) * 0.5) : 0), z + (v < 0 ? 0.012 : 0)]; })); m.loft(rows, SKIN, { hard: 80 });
     const f = skin(rows, vs), at = (u) => { let i = 0; while (i < us.length - 2 && us[i + 1] < u) i++; return i + (u - us[i]) / (us[i + 1] - us[i]); }; for (const s of [-1, 1]) m.band(m.trace(f, [[0.02, at(s * 0.66)], [0.3, at(s * 0.68)], [0.65, at(s * 0.6)], [0.98, at(s * 0.52)]], 18), 0.0095, SOFT, { lift: 0.003 }); m.seam(m.trace(f, [[0.1, at(0)], [0.98, at(0)]], 12), SKIN, { w: 0.007, two: false });
@@ -98,6 +105,7 @@ function build(D) {
   m.loft([[0.2, 0.6], [0.45, 0.72], [0.8, 0.84], [1.12, 1.0]].map(([y, z]) => lin(-0.82, 0.82, 3).map((x) => [x, y, z])), A); m.loft([[0.3, 0.5, 0.075], [0.62, 0.66, 0.07], [0.88, 0.76, 0.062], [0.93, 0.8, 0.055], [0.945, 0.95, 0.05]].map(([y, z, h]) => fillet([[-h - 0.03, 0.12, 0], [-h, 0, 0.012], [h, 0, 0.012], [h + 0.03, 0.12, 0]], 0.01, 2, false).map(([x, d]) => [x, y + d * 0.15, z + d])), A); // the bare wall behind the seats, and the tall ridge between them
   for (const s of [-1, 1]) { m.sweep([[s * 0.113, 0.33, 0.27, 1], [s * 0.113, 0.45, 0.245, 1]], rrect(0.036, 0.019, 0.004, 1), DARK, { n: 2, up: [1, 0, 0], cap: 0 }); m.plate(mat4(s * 0.113, 0.4545, 0.2442, -Math.PI / 2 - 0.205), rrect(0.0165, 0.032, 0.003, 1), 0.006, B, { bevel: 0.0016 }); } // the buckles: tall black housings with a red top
 
+  yield;
   // ---- the doors: suede along the top, then one deep hollow of bare carbon down to a ledge, and across it a leaning grip in red leather
   // one smooth skin: a mound behind the speaker runs back into a deep funnel of a hollow, whose floor turns out into a flat shelf
   const belt = by + 0.042, deepAt = (z) => (ss(-0.52, -0.16, z) * 2 - 1) * (1 - 0.45 * ss(0.15, 0.7, z)), door = (z) => { const h = deepAt(z), l = ss(-0.5, 0.1, z), sh = 0.505 - 0.012 * l; const F = 0.03 * ss(-0.5, -0.3, z) * ss(-0.02, -0.17, z); return fillet([[0.822, belt - 0.006, 0], [0.806, belt, 0.004], [0.77, belt - 0.002, 0.012], [0.752, belt - 0.03, 0.03], [0.768 + 0.026 * h + F * 0.6, belt - 0.098 - 0.012 * l, 0.05], [0.784 + 0.038 * h + F * 0.7, 0.59, 0.07], [0.778 + 0.032 * h, sh + 0.004, 0.045], [0.728, sh, 0.014], [0.716, sh - 0.03, 0.02], [0.742, 0.385, 0]], 0.006, 2, false); };
@@ -114,6 +122,7 @@ function build(D) {
     doorMirror(m, mir, s, [0.965, 0.818, -0.7], 0.172, 0.074, [0.8, belt - 0.004, -0.62], { ry: 0.3, r: 0.016, arm: CARBON, chord: 0.026, thick: 0.004, deep: 0.06 });
   }
 
+  yield;
   // ---- overhead: black suede, two folded visors, a slim lamp and the mirror that hangs from the edge of the roof
   const roofAt = (x, z) => hy + 0.02 * (1 - (x / (D.wt + 0.05)) ** 2) + 0.045 * ss(0, 0.3, z - hz) - 0.03 * ss(0.5, 1.3, z - hz);
   const ru = lin(-1, 1, 9); m.loft([-0.03, -0.012, 0.03, 0.06, 0.1, 0.18, 0.3, 0.6, 1.3].map((dz, j) => ru.map((u) => [u * (D.wt + 0.05), roofAt(u * (D.wt + 0.05), hz + dz) + (j === 0 ? 0.014 : 0), hz + dz])), SUEDE, { hard: 50 });
@@ -126,6 +135,7 @@ function build(D) {
   for (const [dx, w, h] of [[-0.05, 0.085, 0.055], [0.075, 0.052, 0.115]]) { const M = mat4(X + dx, 0.33, -0.5, -0.35); m.plate(M, rrect(w, h, 0.01, 2), 0.007, METAL, { bevel: 0.0012 }); for (let k = 0; k < 6; k++) m.face(on(M, ((k % 2) - 0.5) * w * 0.45, (Math.floor(k / 2) - 1) * h * 0.3, 0.0005), disc(0.0052, 8), RUBBER); m.sweep([[X + dx, 0.33, -0.506, 1], [X + dx, 0.45, -0.56, 1]], rrect(0.014, 0.01, 0.002, 1), DARK, { n: 2, up: [1, 0, 0], cap: 0 }); } // brake on the left, bright, with rubber studs
   m.surf((x, t) => [x * D.wb, by - 0.035 + 0.03 * t, bz - 0.05 + 0.05 * t], lin(-1, 1, 9), [0, 1], RUBBER); // where the wipers sleep
 
+  yield;
   const { wrists, elbows, move } = wheel(w, D);
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
@@ -134,7 +144,9 @@ function build(D) {
   panes.wipers = [new THREE.Vector4(0, -1e9, 0.001, 0), new THREE.Vector4(0.42, 0.02, Math.min(0.72, panes.slope * 0.74), 0.12)]; // one long blade does it all. Its rings are measured from the first place, so that lies beyond the world and the glass stays clear
   // the painted border of a side pane would stand alone beside the pillar like a wire
   for (const [i, p] of elbows.entries()) { const a = new THREE.Vector3(D.wheel[0] + (i ? -1 : 1) * 0.24, 0.6, -0.12); p.sub(a).multiplyScalar(1.75).add(a); } // the sleeves run on past the elbow, out of every view
-  return { shell: m.build(), wheel: turning, screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, move: move(turning.attributes.aS), ...panes, dash: glow, arm: 0.044 };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: turning, screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, move: move(turning.attributes.aS), ...panes, dash: glow, arm: 0.044 };
 }
 
 export default {

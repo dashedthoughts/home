@@ -11,11 +11,12 @@ const { SOFT, SUEDE, GLOSS, METAL, BODY, STITCH, LED, KNOB, LINING, RUBBER, SEAT
 const YELLOW = S.SKIN, SHEET = S.A, TAPE = S.B, RED = S.CARBON; // what this car calls the slots that are its own
 const X = 0.36, DIALS = [0, 0, 640, 256], POD = 100, RADIO = [640, 100, 384, 126], CLOCK = [940, 0, 84, 34], WORDS = [640, 226, 384, 30]; // where things lie on the canvas
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), [by, bz] = D.base, [hy, hz] = D.head, P2 = Math.PI / 2;
   const pipe = (pts, r, slot, n = 8, seg = 10) => m.sweep(pts.map((p) => [...p, 1]), disc(r, seg), slot, { n, hard: 70, up: [0.05, 0.1, 1], cap: 0.001 });
   const tape = (M, a, b, slot = TAPE) => m.plate(M, rrect(a, b, 0.0006, 1), 0.0006, slot, { bevel: 0.0002 });
 
+  yield;
   // ---- the dash, driver's half: a shelf, a crisp edge, an upright face in two steps. Under the dials the shelf is cut out and the square hood sits in the hole
   const out = (x) => 0.035 * ss(0.6, 0.8, Math.abs(x)), face0 = (z) => [[0.8, z - 0.004, 0.003], [0.797, z - 0.016, 0.002], [0.79, z - 0.016, 0.002], [0.787, z - 0.002, 0.003], [0.7, z - 0.006, 0.008], [0.655, z - 0.034, 0.012], [0.6, z - 0.075, 0.02], [0.22, z - 0.09, 0]];
   const full = (x) => { const o = out(x), z = -0.4 + o; return fillet([[by - 0.006, bz - 0.006, 0], [0.886, -0.64, 0.02], [0.889, z - 0.008, 0.006], [0.874, z, 0.004], ...face0(z)], 0.01, 2, false).map(([y, q]) => [x, y, q]); };
@@ -39,6 +40,7 @@ function build(D) {
     m.turn(on(M, 0, 0, 0.215), [[r + 0.0004, -0.045], [r + 0.001, -0.0445], [r + 0.001, 0.0445], [r + 0.0004, 0.045]], KNOB_OFF, { seg: 14 });
     pipe([[-0.41, 0.637, -0.375], [-0.365, 0.662, -0.4], [-0.29, 0.63, -0.45], [-0.17, 0.55, -0.5], [-0.12, 0.5, -0.52]], 0.0052, METAL, 10, 7); }
 
+  yield;
   // ---- the dials: a square hood, a flat face with a screw in each corner, everything at right angles
   { const M = mat4(X, 0.872, -0.462, -0.17), W = 0.336, H = 0.15, o = rrect(W, H, 0.012, 3), at = (q, z, k = 1) => q.map(([x, y]) => [x, y, z + k * (0.03 * (y / H) + 0.026)]);
     m.loft([at(o, -0.11, 0), at(o, 0), at(inset(o, 0.0012), 0.0022), at(inset(o, 0.0065), 0.0022), at(inset(o, 0.0082), 0), at(inset(o, 0.012), -0.002, 0)], SOFT, { loop: true, M }); m.plate(on(M, 0, 0, -0.0022), inset(o, 0.011), 0.002, GLOSS); panel(scr, on(M, 0, -0.001, -0.0012), 0.3, 0.12, area(...DIALS)); for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) m.bolt(on(M, a * 0.1545, b * 0.0565, -0.002), 0.0024, METAL);
@@ -47,6 +49,7 @@ function build(D) {
   m.sweep([[X, 0.665, -0.46, 1.1], [X, 0.69, -0.3, 1.02], [X, 0.698, -0.235, 1]], fillet([[-0.041, -0.036], [0.041, -0.036], [0.036, 0.03], [-0.036, 0.03]], 0.006, 2), SOFT, { n: 4, cap: 0.003 });
   for (const s of [-1, 1]) m.sweep([[X + s * 0.036, 0.7, -0.262, 1], [X + s * 0.085, 0.712, -0.256, 1], [X + s * 0.13, 0.722, -0.246, 1.3], [X + s * 0.143, 0.725, -0.243, 1.3]], rrect(0.013, 0.008, 0.003, 2), DARK, { n: 6 });
 
+  yield;
   // ---- the middle: one square block turned to the driver. The clock between two vents, the player, a plate of switches, what starts it
   const C = mat4(0.027, 0.767, -0.368, -0.07, 0.27); m.plate(C, rrect(0.236, 0.252, 0.008, 3), 0.11, SOFT, { bevel: 0.003 });
   screen(m, scr, on(C, 0, 0.094, 0.003), 0.072, 0.029, area(...CLOCK), { t: 0.003, d: 0.004, r: 0.002, frame: DARK }); for (const s of [-1, 1]) m.vent(on(C, s * 0.078, 0.094, 0.0045), 0.062, 0.042, { n: 4, r: 0.003, lean: 0.3 });
@@ -56,6 +59,7 @@ function build(D) {
       if (k === 1 || k === 4) { const q = fillet([[0, 0], [0.024, 0.004], [0.03, 0.012], [0.028, 0.017], [0.02, 0.012], [0, 0.006]], 0.002, 1); for (const s of [-1, 1]) m.plate(on(Q, s * 0.0085 + 0.0008, 0.019, 0.001).multiply(mat4(0, 0, 0, 0, P2, 0)).multiply(mat4(0, 0, 0, 0, 0, Math.PI)), q.map(([a, b]) => [a, b]), 0.0016, RED, { bevel: 0.0003 }); m.plate(on(Q, 0, 0.0165, 0.021, -0.5), rrect(0.0178, 0.018, 0.002, 2), 0.0016, RED, { bevel: 0.0004 }); } } } // two of them have a red guard, flipped up
   { const M = on(C, 0, -0.106, 0.0004); m.turn(on(M, 0.062, 0, 0), [[0.0165, 0], [0.0165, 0.004], [0.0145, 0.0055], [0.0125, 0.0055], [0.012, 0.003, RUBBER], [0.0116, 0.003, RUBBER], [0.0112, 0.0075, RED], [0.0095, 0.0085, RED], [0.0001, 0.0078, RED]], METAL, { seg: 16 }); for (const x of [-0.07, -0.026, 0.018]) m.knob(on(M, x, 0, 0), 0.0135, 0.014, { side: DARK, cap: DARK, mark: KNOB, turn: x * 14, seg: 13 }); }
 
+  yield;
   // ---- the driver's corner: a square vent, a tape over the crack beside it, three small gauges up the pillar
   m.vent(mat4(0.655, 0.842, -0.3935, 0, -0.1), 0.115, 0.048, { n: 5, r: 0.003, lean: 0.3 });
   tape(mat4(0.625, 0.752, -0.3985, -0.05, 0, 0.5), 0.085, 0.02); tape(mat4(0.605, 0.746, -0.398, -0.05, 0, -0.35), 0.05, 0.02);
@@ -64,6 +68,7 @@ function build(D) {
      m.turn(M, [[0.0001, -0.032], [r * 0.7, -0.032], [r * 1.08, -0.02], [r * 1.12, 0.006], [r * 1.08, 0.0075], [r * 1.02, 0.0075], [r, 0.004], [r * 0.99, -0.001]], DARK, { seg: 22 }); m.face(M, disc(r, 22), GLOSS, { z: -0.001 }); panel(scr, on(M, 0, 0, -0.0004), r * 1.96, r * 1.96, area(640 + k * POD, 0, POD, POD), 0, r * 0.97);
     if (k < 2) { const q = up(1, [0.35, 0.485][k]), at = (o, y) => [o[0] - 0.062, o[1] + y, o[2] + 0.006]; pipe([at(p, 0.02), [mix(p[0], q[0], 0.5) - 0.05, mix(p[1], q[1], 0.5), mix(p[2], q[2], 0.5) - 0.004], at(q, -0.02)], 0.003, RUBBER, 5, 6); } });
 
+  yield;
   // ---- the tunnel: bare sheet, an alloy plate on it, and the two levers standing side by side on their towers. What moves is in works.js
   const T0 = 0.5, tun = (z) => fillet([[-0.135, 0.2], [-0.112, T0 - 0.03, 0.02], [-0.085, T0, 0.02], [0.105, T0, 0.02], [0.132, T0 - 0.03, 0.02], [0.155, 0.2]], 0.01, 3, false).map(([x, y]) => [x, y - 0.06 * ss(0.15, 0.7, z), z]); m.loft([-0.56, -0.3, 0.1, 0.3, 0.5, 0.9].map(tun), SHEET);
   m.plate(mat4(0.02, T0 + 0.004, -0.2, -P2), rrect(0.17, 0.36, 0.008, 3), 0.004, DARK, { bevel: 0.001 }); for (const a of [-1, 1]) for (const z of [-0.36, -0.04]) m.turn(mat4(0.02 + a * 0.073, T0 + 0.004, z, -P2), [[0.0046, 0], [0.0044, 0.0024], [0.0001, 0.0026]], METAL, { seg: 6, hard: 20 });
@@ -97,6 +102,7 @@ function build(D) {
     // the fork on that pin, and the rod that slides out of the cylinder
     for (const s of [-1, 1]) pushRod.plate(mat4(s > 0 ? 0.0078 : -0.0053, 0, 0, 0, P2), fillet([[-0.0075, -0.0065, 0.006], [0.026, -0.0065], [0.026, 0.0065], [-0.0075, 0.0065, 0.006]], 0.002, 3), 0.0025, METAL, { bevel: 0.0005 }); pushRod.turn(mat4(0, 0, 0, Math.PI), [[0.0001, 0.0235], [0.0082, 0.0235], [0.0082, 0.029], [0.0055, 0.0295], [0.0036, 0.031], [0.0036, 0.125], [0.0001, 0.125]], METAL, { seg: 10 }); }
 
+  yield;
   // ---- doors. Yours still has its old card, square and hard. The other one is a flat sheet with rivets and a strap to pull it shut
   const belt = by + 0.04, zs = [-0.66, -0.5, -0.36, -0.2, 0, 0.3, 0.7, 1.1];
   { const card = (z) => { const a = 0.056 * ss(-0.36, -0.3, z), b = 0.02; return fillet([[0.812, belt - 0.004], [0.803, belt, 0.003], [0.758, belt - 0.002, 0.006], [0.752, belt - 0.05, 0.006], [0.768, belt - 0.056, 0.004], [0.77, 0.705, 0.004], [0.77 - a, 0.698, 0.006], [0.768 - a, 0.655, 0.008], [0.77 - b * 0, 0.63, 0.006], [0.77, 0.46, 0.004], [0.758, 0.452, 0.004], [0.76, 0.2]], 0.006, 2, false).map(([x, y]) => [x, y, z]); }, rows = zs.map(card), c0 = rows[4];
@@ -110,17 +116,20 @@ function build(D) {
     m.sweep([[s * (D.wt + 0.034), hy + 0.034, hz + 0.2, 1], [s * (D.wt + 0.045), hy + 0.034, hz + 0.6, 1], [s * (D.wt + 0.045), hy + 0.01, hz + 1.3, 1]], rrect(0.042, 0.04, 0.005, 2), BODY, { n: 4 });
     doorMirror(m, mir, s, [0.8, by + 0.085, -1.16], 0.135, 0.082, [0.78, by - 0.07, -1.18], { ry: 0.12, r: 0.008, deep: 0.07, arm: RUBBER, chord: 0.014, thick: 0.01 });
   }
+  yield;
   // ---- the cage behind you, padded where a head could meet it, bars down the empty side
   const hoop = 0.62; pipe([[-0.7, 0.2, hoop + 0.02], [-0.7, 0.8, hoop], [-0.655, 1.09, hoop], [-0.56, 1.185, hoop], [0, 1.2, hoop], [0.56, 1.185, hoop], [0.655, 1.09, hoop], [0.7, 0.8, hoop], [0.7, 0.2, hoop + 0.02]], 0.0205, BODY, 16, 7); pipe([[-0.69, 0.8, hoop], [0, 0.8, hoop], [0.69, 0.8, hoop]], 0.019, BODY, 2, 7);
   pipe([[-0.735, 0.34, -0.44], [-0.72, 0.52, 0.09], [-0.7, 0.74, hoop]], 0.019, BODY, 4, 8); pipe([[-0.733, 0.62, -0.44], [-0.715, 0.48, 0.09], [-0.7, 0.32, hoop]], 0.019, BODY, 4, 8); pipe([[0.735, 0.3, -0.44], [0.73, 0.31, 0.1], [0.7, 0.34, hoop]], 0.019, BODY, 3, 7);
   pipe([[-0.5, 1.193, hoop], [0, 1.2, hoop], [0.5, 1.193, hoop]], 0.034, RUBBER, 2, 8); for (const x of [-0.44, -0.15, 0.15, 0.44]) m.turn(mat4(x, 1.196, hoop, 0, P2), [[0.0345, -0.018], [0.0352, -0.017], [0.0352, 0.017], [0.0345, 0.018]], TAPE, { seg: 8 });
 
+  yield;
   // ---- overhead: the lining is out, so you see the painted roof and its two cross members. One visor, and a small mirror as wide as they come
   const roofAt = (x, z) => hy + 0.024 * (1 - (x / (D.wt + 0.05)) ** 2) + 0.04 * ss(0, 0.2, z - hz) - 0.02 * ss(0.5, 1.3, z - hz), RW = D.wt + 0.045;
   m.loft([[-0.03, 0.014], [-0.014, 0], [0.012, 0], [0.034, 0.002], [0.05, 0.02], [0.14, 0.012], [0.3, 0.012], [0.306, -0.004], [0.35, -0.004], [0.356, 0.012], [0.7, 0.012], [0.706, -0.004], [0.75, -0.004], [0.756, 0.012], [1.3, 0.012]].map(([dz, dy]) => lin(-1, 1, 11).map((u) => [u * RW, roofAt(u * RW, hz + dz) + dy, hz + dz])), LINING);
   { const x = 0.35, M = mat4(x, roofAt(x, hz + 0.09) - 0.004, hz + 0.085, P2 - 0.2); m.plate(M, rrect(0.3, 0.12, 0.006, 3), 0.009, SOFT, { bevel: 0.002 }); m.plate(on(M, -0.09, 0, 0.0006), rrect(0.022, 0.12, 0.001, 1), 0.0006, RUBBER, { bevel: 0.0002 }); tape(on(M, 0.07, 0.012, 0.0008, 0, 0, 0.06), 0.075, 0.03, YELLOW); }
   const mx = 0.055, my = hy - 0.047, mz = hz - 0.13; roomMirror(m, mir, mat4(mx, my, mz, 0.08, 0.42), 0.198, 0.05, [0.04, hy + 0.006, hz - 0.02], { r: 0.004, d: 0.016, frame: DARK });
 
+  yield;
   // ---- one seat, a bare floor, the legs, three pedals, the harness over the lap
   const seat = [[0.45, 0.02, 0.2, 0.05, 0.05], [0.47, 0.1, 0.225, 0.08, 0.07], [0.445, 0.3, 0.24, 0.1, 0.08], [0.46, 0.46, 0.24, 0.11, 0.07], [0.61, 0.575, 0.235, 0.11, 0.05], [0.8, 0.65, 0.235, 0.1, 0.045], [1.0, 0.7, 0.19, 0.045, 0.04]];
   chair(m, X, seat, { to: 0.38, n: 8, sew: false, side: SUEDE, shell: DARK });
@@ -130,6 +139,7 @@ function build(D) {
   { const y = 0.555, z = 0.36; for (const s of [-1, 1]) m.sweep([[X + s * 0.03, y - 0.004, z, 1], [X + s * 0.1, y + 0.012, z + 0.002, 1], [X + s * 0.165, y - 0.004, z + 0.02, 1], [X + s * 0.215, y - 0.07, z + 0.05, 1]], rrect(0.0032, 0.048, 0.001, 1).map(([a, b]) => [b, a]), ACCENT, { n: 6 }); m.turn(mat4(X, y - 0.003, z, -P2 + 0.35), [[0.031, 0], [0.033, 0.003], [0.033, 0.014], [0.03, 0.017], [0.022, 0.0175], [0.021, 0.0155, RED], [0.0001, 0.0155, RED]], METAL, { seg: 14 }); m.sweep([[X, y - 0.006, z - 0.03, 1], [X, y - 0.05, z - 0.09, 1], [X, 0.47, z - 0.13, 1]], rrect(0.042, 0.0032, 0.001, 1), ACCENT, { n: 5 }); }
   m.surf((x, t) => [x * D.wb, by - 0.035 + 0.03 * t, bz - 0.05 + 0.05 * t], lin(-1, 1, 7), [0, 1], RUBBER); // where the wipers sleep
 
+  yield;
   // ---- the wheel: round, thick, suede, and dished so deep that its boss sits a hand behind the rim. Local: z faces the driver, y is up the wheel
   const R = D.rim, r = 0.0148, deep = 0.078, mark = 0.085;
   rim(w, (a) => [Math.cos(a) * R, Math.sin(a) * R, 1], disc(r, 12), SUEDE, { n: 54, hard: 180 });
@@ -146,11 +156,14 @@ function build(D) {
   const W = works({ eye: D.eye, R, r, grip, elbow: elbows[1], arm: 0.046, lever: { parts: lever, rod: gearRod, at: LP, lean: 0.2, swing: 0.19, hold: 0.176, pin: 0.048, yaw: 0.927, way: [-0.13, -0.034, 0.165], to: RUN }, brake: { parts: brake, rod: pushRod, at: BP, lean: -0.06, swing: 0.34, hold: 0.182, pin: 0.034, yaw: 0.861, way: [-0.146, 0.007, 0.225], to: CYL } });
   W.home(new THREE.Matrix4().compose(new THREE.Vector3(...D.wheel), new THREE.Quaternion().setFromEuler(new THREE.Euler(-D.tilt, 0, 0)), new THREE.Vector3(1, 1, 1)));
 
+  yield;
   // ---- the charm: a small cloth pouch for luck on a red cord, a bell over it, two loose ends below
   const c = new Parts(); { c.tube([[0, 0, 0, 0.0009, 0.0009], [0, -0.03, 0, 0.0009, 0.0009]], RED, 2, 5); c.ball(0, -0.0335, 0, 0.0046, 0.0046, 0.0046, YELLOW, 12, 8); const q = fillet([[-0.0115, -0.031], [0.0115, -0.031], [0.0115, -0.006], [0.006, 0], [-0.006, 0], [-0.0115, -0.006]], 0.0015, 2), M = mat4(0, -0.04, 0.003); c.plate(M, q, 0.003, RED, { bevel: 0.001 }); c.plate(mat4(0, -0.04, -0.003, 0, Math.PI), q, 0.003, RED, { bevel: 0.001 }); c.plate(on(M, 0, -0.018, 0.0004), rrect(0.009, 0.018, 0.001, 1), 0.0006, TAPE, { bevel: 0.0002 }); c.box(0, -0.0455, 0, 0.0242, 0.0022, 0.0068, YELLOW);
     for (const s of [-1, 1]) { c.ball(s * 0.0045, -0.0425, 0.0045, 0.0045, 0.0028, 0.0014, YELLOW, 8, 6); c.tube([[s * 0.002, -0.071, 0, 0.0008, 0.0008], [s * 0.004, -0.08, 0, 0.0016, 0.0016], [s * 0.005, -0.094, 0, 0.0022, 0.0022]], YELLOW, 4, 6); } }
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D), dash: [X, 0.872, -0.43], arm: 0.046, loose: c.build(), works: W, charm: [mx + 0.012, my - 0.024, mz + 0.01] };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D), dash: [X, 0.872, -0.43], arm: 0.046, loose: c.build(), works: W, charm: [mx + 0.012, my - 0.024, mz + 0.01] };
 }
 const KNOB_OFF = TAPE;
 

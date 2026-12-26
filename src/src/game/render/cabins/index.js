@@ -12,4 +12,6 @@ import classic from './classic.js';
 import saddle from './saddle.js';
 
 const CABINS = { wedge: vanta, yoru, vespera, tenrai, ryusei, skadi, aliseo, bike: tsubame };
-export const cabinOf = (kind, seat) => CABINS[kind] || (seat.bike ? saddle : classic);
+/** each file builds in steps, one part of the car after the other: steps() for whoever has time, build() for whoever wants it now */
+const whole = (C) => ({ ...C, steps: C.build, build(D, kind) { const g = C.build(D, kind); for (;;) { const s = g.next(); if (s.done) return s.value; } } }), READY = new Map();
+export const cabinOf = (kind, seat) => { const C = CABINS[kind] || (seat.bike ? saddle : classic); if (!READY.has(C)) READY.set(C, whole(C)); return READY.get(C); };

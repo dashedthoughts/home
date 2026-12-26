@@ -13,7 +13,7 @@ function patch(ctrl, nu, nv) { const R = ctrl.map((r) => { const f = spline(r); 
 /** an oval, pointed as much as you like */
 const oval = (a, b, n = 24, k = 1) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** k * a, Math.sign(s) * Math.abs(s) ** k * b]; });
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), [by, bz] = D.base, [hy, hz] = D.head, P = W.place(D), pz = P.elements[14], zl = pz + 0.052, yh = Math.min(P.elements[13] + 0.081, D.eye[1] - Math.tan(Math.atan2(D.eye[1] - by, D.eye[2] - bz) - 0.0524) * (D.eye[2] - zl) - 0.013); // the hood ends a finger under your sight of the road
   const pt = (M, x, y, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(M).toArray(), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
   const seat = (f, a, b, up = null, lift = 0) => { const [q] = m.trace(f, [[a, b], [a + 0.01, b]], 2), z = new THREE.Vector3(...q.n), x = new THREE.Vector3().crossVectors(up || new THREE.Vector3(0, 1, 0), z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(...add(q.p, q.n, lift)); }; // a place on a skin
@@ -21,6 +21,7 @@ function build(D) {
   const mouth = (M, o, n, base = SOFT, slat = DARK) => { m.loft([[-0.004, -0.003], [-0.0018, 0.0012], [0.0004, 0.0024], [0.0024, 0.002], [0.003, 0.001]].map(([d, z]) => inset(o, d).map(([x, y]) => [x, y, z])), base, { loop: true, M, hard: 80 }); const I = inset(o, 0.003); m.face(M, I, RUBBER, { z: 0.0011 }); const lo = Math.min(...I.map((q) => q[1])), H = (Math.max(...I.map((q) => q[1])) - lo) / n;
     for (let k = 0; k < n; k++) { const v = lo + (k + 0.5) * H, xs = []; I.forEach((a, i) => { const b = I[(i + 1) % I.length]; if ((a[1] - v) * (b[1] - v) <= 0 && a[1] !== b[1]) xs.push(a[0] + ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1])); }); if (xs.length > 1) m.loft([Math.min(...xs) + 0.0004, Math.max(...xs) - 0.0004].map((x) => [[x, v - H * 0.3, 0.0013], [x, v + H * 0.2, 0.0031], [x, v + H * 0.27, 0.0029], [x, v + H * 0.3, 0.0013]]), slat, { M }); } };
 
+  yield;
   // ---- one line makes this dash. It starts at the foot of the centre stack, climbs its left side, bends over the heater, runs up and over the dials as a
   // hood and comes down at the door. Inside it everything looks at the driver. Outside it lies a smooth swollen pad
   const K = mat4(0, by - 0.16, pz + 0.07, -0.36, 0.16), S0 = [[-0.119, -0.108], [-0.1205, -0.02], [-0.1155, 0.024], [-0.093, 0.06], [-0.045, 0.085], [0.02, 0.0985], [0.072, 0.114], [0.106, 0.144]], k3 = (i, z = 0) => pt(K, S0[i][0], S0[i][1], z);
@@ -64,6 +65,7 @@ function build(D) {
   const KN = patch([xs - 0.004, 0.16, 0.22, 0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.79].map((x) => { const z = F(Math.min(x, 0.62), yb); return [[x, yb + 0.0006, z - 0.0003], [x, yb - 0.012, z + 0.0028], [x, yb - 0.026, z + 0.0034], [x, yb - 0.042, z - 0.0006], [x, yb - 0.06, z - 0.0115], [x, yb - 0.078, z - 0.031], [x, yb - 0.098, z - 0.062], [x, yb - 0.13, z - 0.112], [x, yb - 0.18, z - 0.19]]; }), 14, 15); m.loft(KN, SKIN); const knee = skin(KN, lin(0, 1, 14));
   { const M = seat(knee, 0.075, 5.4, null, 0.001); m.turn(M, [[0.0125, 0], [0.0125, 0.003], [0.0112, 0.004], [0.0102, 0.004, METAL], [0.0094, 0.0038, METAL], [0.009, 0.001, RUBBER], [0.0001, 0.001, RUBBER]], DARK, { seg: 18 }); m.turn(M, [[0.008, 0.001], [0.008, 0.003], [0.0068, 0.0038], [0.0001, 0.0038]], DARK, { seg: 14 }); } // a lighter
   W.cluster(m, scr, D); W.column(m, D);
+  yield;
   // ---- the stack, turned to the driver: two outlets in one oval let into the pad above the line, then the heater, an open box, a radio
   { let best = 9, q = null; const c = pt(K, -0.026, 0.139); for (const u of lin(0.86, 0.985, 26)) for (const i of lin(2.4, 5.5, 32)) { const p = at(u, i), d = Math.hypot(p[0] - c[0], p[1] - c[1]); if (d < best) { best = d; q = [u, i]; } } const M = on(seat(at, ...q, new THREE.Vector3(-0.09, 1, 0)), 0, 0, 0.0026, 0.1), IM = M.clone().invert(), push = new THREE.Vector3(0, 0, -0.026).transformDirection(M).multiplyScalar(0.026).toArray(), pv = new THREE.Vector3(); for (const r of PAD) r.forEach((p, i) => { pv.set(...p).applyMatrix4(IM); if (Math.abs(pv.z) < 0.03 && (pv.x / 0.083) ** 2 + (pv.y / 0.0385) ** 2 < 1) r[i] = add(p, push); }); m.loft(PAD, SOFT); const o = oval(0.0815, 0.0375, 30, 0.74), at_ = (d, z) => inset(o, d).map(([x, y]) => [x, y, z]);
     m.loft([at_(-0.009, -0.022), at_(-0.0062, -0.0042), at_(-0.0035, -0.001), at_(-0.0008, -0.0002), at_(0.0014, -0.001), at_(0.0028, -0.0036)], SOFT, { loop: true, M, hard: 60 }); m.loft([at_(0.003, -0.0036), at_(0.0036, -0.02)], RUBBER, { loop: true, M }); m.face(M, inset(o, 0.0035), RUBBER, { z: -0.0185 }); const I = inset(o, 0.0034);
@@ -79,6 +81,7 @@ function build(D) {
   dialKnob(-0.054, 0.0405, 0.0305, -0.75); dialKnob(0.0655, 0.0725, 0.0305, 0.5);
   { const H = on(K, -0.0975, 0.0168, -0.0034); m.turn(H, [[0.013, 0], [0.013, 0.0022], [0.0118, 0.0034], [0.0106, 0.0022, RUBBER], [0.0096, 0.002, RUBBER], [0.0094, 0.0034, ACCENT], [0.0082, 0.0046, ACCENT], [0.005, 0.0054, ACCENT], [0.0001, 0.0057, ACCENT]], DARK, { seg: 22, hard: 60 }); // the red one
     m.turn(on(K, 0.0065, 0.072, -0.0034), [[0.0092, 0], [0.0092, 0.0014], [0.008, 0.0022], [0.0074, 0.0038], [0.0062, 0.005], [0.0001, 0.005]], DARK, { seg: 16 }); const k = on(K, 0.0125, 0.026, -0.0034); m.turn(k, [[0.0142, 0], [0.0136, 0.005], [0.012, 0.0064], [0.0001, 0.0064]], DARK, { seg: 18 }); m.plate(on(k, 0, 0, 0.0138, 0, 0, 0.12), rrect(0.0235, 0.0072, 0.003, 2), 0.008, DARK, { bevel: 0.0012 }); m.plate(on(k, 0.0085, 0.001, 0.0141, 0, 0, 0.12), rrect(0.0044, 0.0012, 0.0003, 1), 0.0004, KNOB, { bevel: 0.0001 }); for (let i = 0; i < 4; i++) { const a = Math.PI * (1.16 - i * 0.2); m.turn(on(k, Math.cos(a) * 0.0178, Math.sin(a) * 0.0178, 0), [[0.0015, 0.0002], [0.0012, 0.0006], [0.0001, 0.0007]], STITCH, { seg: 8 }); } for (let i = 0; i < 3; i++) m.key(on(K, 0.056 + i * 0.0175, 0.0165 + i * 0.0035, -0.0034, 0, 0, 0.2), 0.0162, 0.0098, { out: 0.0016, r: 0.003 }); }
+  yield;
   // ---- the console: high, wide, one piece, running up into the stack. The lever in an oval ring, the hand brake beside it on the driver's side
   const cy = (z) => by - 0.2555 - 0.022 * ss(-0.33, 0.1, z) - 0.02 * ss(0.2, 0.7, z) + 0.02 * ss(-0.2, -0.32, z), cb = (z) => 0.123 - 0.008 * ss(-0.2, 0.5, z), zc = [-0.38, -0.335, -0.3, -0.27, -0.23, -0.12, 0.02, 0.12, 0.22, 0.42, 0.5, 0.53, 0.54], down = (z) => 0.03 * ss(0.44, 0.54, z) ** 2;
   const CON = zc.map((z) => { const y = cy(z) - down(z), b = cb(z); return fillet([[-b - 0.022, 0.2], [-b - 0.012, y - 0.12, 0.05], [-b, y - 0.004, 0.05], [-0.07, y + 0.0002, 0.06], [0.07, y + 0.0002, 0.06], [b, y - 0.004, 0.05], [b + 0.012, y - 0.12, 0.05], [b + 0.022, 0.2]], 0, 5, false).map(([x, q]) => [x, q, z]); }); m.loft(CON, (i) => (i < 1 || i > CON[0].length - 3 ? CARPET : SOFT), { hard: 60 }); const con = skin(CON, zc);  const flat = (z, x = 0) => mat4(x, cy(z) + 0.0009, z, -Math.PI / 2 + Math.atan2(cy(z - 0.01) - cy(z + 0.01), 0.02));
@@ -91,6 +94,7 @@ function build(D) {
     m.sweep([[...q(0.985), 1.16], [...q(1.02, -0.001), 1.16]], disc(0.0105, 16), DARK, { n: 2, cap: 0.003 }); m.sweep([[...q(1.0), 1], [...q(1.075, -0.002), 0.95]], disc(0.0092, 16), DARK, { n: 2, cap: 0.0035 }); m.seam(m.trace((k, u) => add(q(k, 0.0275), [u, 0, 0.0]), [[0.45, 0], [0.92, 0]], 14), B, { two: false, w: 0.006 }); } // the hand brake: long, standing up, a button in its tip
   for (const [x, z] of [[-0.086, -0.066], [-0.05, -0.045], [-0.014, -0.024]]) { const M = on(flat(z, x), 0, 0, 0, 0, 0, 0.25), o = oval(0.0135, 0.0245, 14, 0.85); m.loft([[-0.0045, 0.0003], [-0.001, 0.0008], [0.0015, 0.0004]].map(([d, z_]) => inset(o, d).map(([a, b]) => [a, b, z_])), SOFT, { loop: true, M }); m.face(M, inset(o, 0.0015), RUBBER, { z: 0.0004 }); m.plate(on(M, 0, 0, 0.0011), inset(o, 0.0036), 0.001, DARK, { bevel: 0.0006 }); m.face(on(M, 0, 0.0095, 0.0013), rrect(0.005, 0.0011, 0.0004, 1), METAL); } // three oval switches in a slanting row
   { const M = flat(0.125, 0.014), o = rrect(0.148, 0.17, 0.018, 4); m.face(M, inset(o, -0.002), RUBBER, { z: 0.0022 }); m.plate(on(M, 0, 0, 0.0034), o, 0.004, SOFT, { bevel: 0.0014, face: false }); m.loft([1, 0.72, 0.38, 0.0002].map((k) => inset(o, 0.0014).map(([a, b]) => [a * k, b * k, 0.0034])), SOFT, { loop: true, M }); const c = flat(0.09, -0.079), p = oval(0.0105, 0.027, 16, 0.85); m.face(c, inset(p, -0.0008), RUBBER, { z: 0.0006 }); m.plate(on(c, 0, 0, 0.002), inset(p, 0.0012), 0.0014, DARK, { bevel: 0.0007 }); } // the tray with its lid down, and the catch beside it
+  yield;
   // ---- the doors: the dash runs on into their tops. The passenger's has a big oval hollow with an upright handle in it, the driver's a raised strip that comes down from the dash
   const belt = by + 0.04, dz = [-0.56, -0.44, -0.35, -0.3, -0.28, -0.262, -0.24, -0.21, -0.17, -0.13, -0.09, -0.06, -0.038, -0.02, 0, 0.06, 0.3, 1.1], hole = [by - 0.102, -0.15];
   const DR_ = (z, s) => { const e = ss(-0.6, -0.25, z), a = (s < 0 ? 0.05 : 0.02) * ss(-0.5, 0.02, z), k = 0.7 + 0.3 * e; if (s > 0) { const o = 0.05 * ss(-0.47, -0.565, z); return spline([[0.812, by + 0.03], [0.79, by + 0.038], [0.768, by + 0.036], [0.75, by + 0.025], [0.738, by + 0.006], [0.7305, by - 0.022], [0.7285, by - 0.055], [0.7315, by - 0.09], [0.7385, by - 0.125], [0.745, by - 0.17], [0.7445, by - 0.21], [0.745, by - 0.26], [0.752, by - 0.33], [0.76, by - 0.42], [0.766, 0.2]].map(([x, y]) => [x + o * (y < by + 0.03 ? 1 : 0.3), y, 0])); } return spline([[0.812, by + 0.034], [0.79, by + 0.0395], [0.764, by + 0.034], [0.745, by + 0.014], [mix(0.75, 0.737, k), by - 0.03], [mix(0.754, 0.741, k), by - 0.085], [0.751, by - 0.15], [0.746 - a * 0.42, by - 0.186], [0.74 - a * 0.92, by - 0.222], [0.741 - a, by - 0.258], [0.746 - a * 0.72, by - 0.296], [0.754 - a * 0.3, by - 0.345], [0.761, by - 0.42], [0.766, 0.2]].map(([x, y]) => [x + 0.006 * (1 - e), y, 0])); };  const dv = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.275, 0.3, 0.32, 0.34, 0.36, 0.38, 0.405, 0.44, 0.5, 0.54, 0.58, 0.62, 0.66, 0.7, 0.76, 0.88, 1];
@@ -114,12 +118,14 @@ function build(D) {
     { const M = fr(0.5, 0.003, 0, 0.0005), o = rrect(0.062, 0.086, 0.009, 3); m.bezel(on(M, 0, 0, 0.0016), o, 0.0026, 0.002, SKIN, { lip: 0.0012, bevel: 0.0008 }); m.face(M, inset(o, 0.002), DARK, { z: 0.0004 }); for (const s of [-1, 1]) { const q = on(M, s * 0.0118, 0.0165, 0.0004); m.loft([[-0.0178, 0.0022], [-0.006, 0.0008], [0.006, 0.0008], [0.0178, 0.0024]].map(([y, z]) => [[-0.0104, 0], [-0.0098, z], [0.0098, z], [0.0104, 0]].map(([x, h]) => [x, y, h])), A, { M: q }); m.face(on(q, 0, 0.001, 0.0011), rrect(0.0056, 0.0011, 0.0004, 1), METAL); } m.key(on(M, 0, -0.0245, 0.0004), 0.043, 0.0155, { slot: A, out: 0.0022, r: 0.003 }); m.face(on(M, 0, -0.0245, 0.0028), rrect(0.012, 0.0011, 0.0004, 1), METAL); }    { const M = fr(0.645, 0.004, 0, 0.0005), o = rrect(0.06, 0.13, 0.024, 3); m.bezel(on(M, 0, 0, 0.003), o, 0.0042, 0.003, DARK, { lip: 0.0026, bevel: 0.0012 }); m.face(M, inset(o, 0.004), RUBBER, { z: 0.0003 }); m.face(M, inset(o, 0.011), A, { z: 0.0006 }); }
   }
 
+  yield;
   // ---- overhead: a dark cloth roof, two thin black visors, a small mirror on a short stalk
   const roofAt = (x, z) => hy + 0.022 * (1 - (x / (D.wt + 0.05)) ** 2) + 0.045 * ss(0, 0.3, z - hz) - 0.03 * ss(0.5, 1.3, z - hz);
   m.loft([-0.03, -0.012, 0.03, 0.12, 0.24, 0.5, 1.3].map((dq, j) => lin(-1, 1, 11).map((u) => [u * (D.wt + 0.05), roofAt(u * (D.wt + 0.05), hz + dq) + (j === 0 ? 0.014 : 0), hz + dq])), LINING);
   for (const x of [-0.33, 0.35]) m.plate(mat4(x, roofAt(x, hz + 0.1) + 0.001, hz + 0.1, Math.PI / 2 - 0.14), rrect(0.33, 0.115, 0.045, 5), 0.005, LINING, { bevel: 0.0022 });
   roomMirror(m, mir, mat4(0.088, hy - 0.024, hz - 0.078, 0.08, 0.3), 0.116, 0.037, [0.08, hy + 0.003, hz - 0.1], { r: 0.0145, frame: DARK, arm: DARK, d: 0.024, edge: 0.005 }); m.sweep([[0.078, hy + 0.022, hz - 0.045, 1.25], [0.08, hy + 0.002, hz - 0.102, 0.95]], rrect(0.017, 0.009, 0.004, 2), DARK, { n: 3 });
 
+  yield;
   // ---- high one-piece buckets in blue-grey cloth, the middle in bands, and the head rest a bow with an arched opening under it
   const seatWay = [[0.425, 0.02, 0.215, 0.045, 0.05], [0.452, 0.09, 0.232, 0.095, 0.07], [0.425, 0.28, 0.24, 0.118, 0.08], [0.435, 0.45, 0.242, 0.13, 0.07], [0.58, 0.572, 0.238, 0.132, 0.06], [0.73, 0.632, 0.222, 0.105, 0.055], [0.85, 0.672, 0.18, 0.05, 0.05], [0.9, 0.688, 0.152, 0.024, 0.045]];
   { const f = chair(m, -X, seatWay, { n: 17, side: SEAT, shell: DARK, sink: 0.02, waist: 0.6, sew: false }), g = skin(f, lin(0, 16, 17)); for (const i of [5, 9]) m.band(m.trace(g, [[0.6, i], [15.6, i]], 34), 0.007, SEAT, { dark: 0.7, lift: 0.0006 }); // tucks, no cord
@@ -135,11 +141,14 @@ function build(D) {
   m.plate(mat4(X - 0.205, 0.3, -0.43, -0.7), rrect(0.06, 0.15, 0.01, 3), 0.01, DARK, { bevel: 0.002 }); // where the left foot rests
   m.surf((x, t) => [x * D.wb, by - 0.035 + 0.03 * t, bz - 0.06 + 0.04 * t], lin(-1, 1, 9), [0, 1], RUBBER); // where the wipers sleep
 
+  yield;
   W.wheel(w, D); const R = D.rim;
   const wrists = W.fists(w, R), elbows = [1, -1].map((s) => new THREE.Vector3(X + (s > 0 ? 0.2 : -0.1), 0.5, 0.66));
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D, belt), dash: [X, 0.84, -0.34], arm: 0.045 };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D, belt), dash: [X, 0.84, -0.34], arm: 0.045 };
 }
 
 export default {

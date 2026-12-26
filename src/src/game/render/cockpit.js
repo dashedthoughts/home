@@ -194,8 +194,14 @@ export function createCockpit(renderer) {
   const mesh = (g, m, p = root) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; p.add(o); return o; };
   let cab = null, own = null, D = SEATS.wedge, kind = '', paint = null, dressed = ''; const made = {}, wheel = new THREE.Group(), arms = [0, 1].map(() => mesh(armG, mat)), charm = mesh(charmG, mat); root.add(wheel);
   const shell = mesh(armG, mat), wheelM = mesh(armG, mat, wheel), scr = mesh(armG, dialM), mir = mesh(armG, mirM), glass = mesh(armG, gM), glassS = mesh(armG, gS), bonnet = mesh(armG, mat), worksM = mesh(armG, mat); glass.renderOrder = 5; glassS.renderOrder = 4; bonnet.renderOrder = -5;
-  function build(k, G) {
-    if (made[k]) return made[k]; const seat = SEATS[k], c = cabinOf(k, seat).build(seat, k);
+  /** in steps, for whoever has time (ready), or at once */
+  let begun = null; // { k, G, g }: a cabin half built. Whoever wants another one, or the same in another body, begins again
+  function build(k, G, ms = Infinity) {
+    if (made[k]) return made[k]; if (begun?.k !== k || begun.G !== G) begun = { k, G, g: steps(k, G) };
+    for (const t = performance.now(); ;) { const s = begun.g.next(); if (s.done) { begun = null; return s.value; } if (performance.now() - t >= ms) return null; }
+  }
+  function* steps(k, G) {
+    const seat = SEATS[k], c = yield* cabinOf(k, seat).steps(seat, k); yield;
     // the bonnet is the car's own: every triangle ahead of the screen
     const P = G.attributes.position, I = G.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) { const q = I[i + j], x = Math.abs(P.getX(q)), y = P.getY(q), z = P.getZ(q); if (z > seat.cut || (seat.shy && ((z > -1.27 && y > 0.73 && x < 0.725 && [2, 3, 7].includes(G.attributes.aS.getX(q))) || (z > -1.0 && x < 0.74))) /* its wipers and the dark trough they lie in belong to the screen, and behind the bonnet only the tops of its wings are in sight */ || (seat.bike && ((x > 0.2 && y > 0.8 && z > -0.62) || (seat.bike && G.attributes.aS.getX(q) === 3 && z < -0.25 && y > 0.8)))) { ok = false; break; } } if (ok) keep.push(I[i], I[i + 1], I[i + 2]); }
     const b = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'aS']) b.setAttribute(n, G.attributes[n]); if (seat.shy) { const s = b.attributes.aS.clone(); for (let i = 0; i < s.count; i++) if (s.getX(i) === 5 || s.getX(i) === 8) s.setX(i, 9); b.setAttribute('aS', s); /* its lamps lie so far up the wings that you would look into them: from the seat they are glass and no more */
@@ -255,6 +261,8 @@ export function createCockpit(renderer) {
     /** aims the lens that looks back */
     aimRear(me) { const c = rear.cam; v.set(0, D.bike ? 1.3 : D.eye[1] + 0.1, 0.9).applyMatrix4(me.root.matrixWorld); c.position.copy(v); me.root.getWorldQuaternion(q); c.quaternion.copy(q).multiply(q2.setFromEuler(e.set(-0.045, Math.PI, 0))); if (D.bike) c.quaternion.multiply(q2.setFromEuler(e.set(0, 0, -(me.leanNow || 0) * 0.6))); c.updateMatrixWorld(); return c; },
     draw(target, world) { const u = [gM.uniforms, gS.uniforms]; for (const g of u) { g.tWorld.value = world.texture; g.uRes.value.set(world.width, world.height); } renderer.setRenderTarget(target); renderer.clearDepth(); renderer.render(scene, camera); },
+    /** builds a cabin before anybody asks for it, so many milliseconds at a time. True when it is there */
+    ready: (me, k, ms) => !!build(k, me.whole, ms),
     precompile(me, k, p) { this.fit(me, k, p); return renderer.compile(scene, camera); },
     dispose() { for (const c of Object.values(made)) { c.shell.dispose(); c.wheel.dispose(); c.screens.dispose(); c.mirrors.dispose(); c.bonnet.dispose(); c.glass.forEach((g) => g.dispose()); c.loose?.dispose(); c.works?.geometry.dispose(); } armG.dispose(); charmG.dispose(); mat.dispose(); dialM.dispose(); mirM.dispose(); gM.dispose(); gS.dispose(); dials.dispose(); rear.rt?.dispose(); },
   };

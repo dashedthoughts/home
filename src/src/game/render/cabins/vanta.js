@@ -25,13 +25,14 @@ function tools(m) {
   return { shape, wide, louvre, mark };
 }
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), [by, bz] = D.base, [hy, hz] = D.head;
 
   // everything hangs on the glass and the wheel: up() carries a height with the foot of the windscreen, Z a place with the wheel
   const Y = by - 0.735, Z = D.wheel[2] + 0.142, up = (y) => y + Y * ss(0.42, 0.68, y), WD = D.wb + 0.045;
   const { louvre, shape, wide, mark } = tools(m);
 
+  yield;
   // ---- the dash. A long level pad of black leather, a stitched lip under it, a dark channel from door to door with one bright strip in it,
   // a ledge of tan leather below, the glovebox curling back to the knees
   const wrap = (x) => ss(0.52, WD, Math.abs(x)) ** 1.4, lip = (x) => -0.392 + Z + 0.07 * wrap(x), drop = (x) => -0.012 * wrap(x), mid = (x) => ss(0.1435, 0.1395, Math.abs(x)), dip = (x) => -0.031 * ss(0.205, 0.165, Math.abs(x - D.wheel[0])); // the pad sinks where the instruments grow out of it
@@ -76,6 +77,7 @@ function build(D) {
 
   const glass = cluster(m, scr, D); // the instruments under their hood, and the column
 
+  yield;
   // ---- the bridge: one slope from the channel down to between the seats. The screen lies in the top of it, then the row of keys, then the board
   // with the ring, the lever and the rollers. A rail runs down each side, woven inside, leather outside
   const C0 = [up(0.6685), -0.414 + Z], C1 = [up(0.591), -0.333 + Z], C2 = [up(0.577), -0.3135 + Z], C3 = [up(0.482), -0.075 + Z], T0 = 0.206, C4 = [up(0.463), -0.02 + Z], END = 0.03 + Z;
@@ -120,6 +122,7 @@ function build(D) {
     for (let k = -4; k < 7; k++) for (const s of [-1, 1]) { const g = (t) => { const x = -w + 0.012 + t * (2 * w - 0.024); return [x, z0 + ((s * x) / U + k * 2) * V]; }, ok = [...Array(17)].map((_, i) => i / 16).filter((t) => { const z = g(t)[1]; return z > z0 + 0.01 && z < z1 - 0.004; }); if (ok.length > 2) m.seam(m.trace((x, z) => lid(x, z), [g(ok[0]), g(ok[ok.length - 1])], 9), SKIN, { two: false, w: 0.005, lift: 0.0009 }); }
   }
 
+  yield;
   // ---- the doors: black leather above, one thin blade of metal sweeping up to the pull, a padded shelf of tan leather, a bin at the foot
   const belt = by + 0.04, dw = WD - 0.805, door = (z) => { const f = ss(-0.5, -0.2, z - Z); return fillet([[0.812, belt - 0.006], [0.806, belt, 0.004], [0.75 - 0.004 * f, belt - 0.004, 0.018], [0.7465, belt - 0.035, 0.016], [0.764, belt - 0.075, 0.03], [0.773, up(0.655), 0.03], [0.774, 0.58, 0.02], [0.778, 0.5, 0.03], [0.776, 0.4, 0.02], [0.75, 0.375, 0.008], [0.746, 0.3, 0.02], [0.75, 0.2]], 0.01, 2, false).map(([x, y]) => [x + dw, y]); };
   const zs = [-0.66, -0.46, -0.35, -0.2, 1.1].map((z) => z + Z), dn = door(0), nD = dn.length, what = (i) => { const y = (dn[i][1] + dn[i + 1][1]) / 2; return y > 0.37 ? SOFT : CARPET; };
@@ -146,6 +149,7 @@ function build(D) {
     doorMirror(m, mir, s, [D.wb + 0.205, by + 0.113, -0.67 + Z], 0.17, 0.092, [0.79, belt - 0.004, -0.6 + Z], { ry: 0.3, arm: RUBBER, chord: 0.016 });
   }
 
+  yield;
   // ---- overhead: a dark lining, two visors lying in it, the lamp console between them, the mirror under its shroud
   const roofAt = (x, z) => hy + 0.022 * (1 - (x / (D.wt + 0.05)) ** 2) + 0.045 * ss(0, 0.3, z - hz) - 0.03 * ss(0.5, 1.3, z - hz);
   m.loft([-0.03, -0.012, 0.02, 0.07, 0.14, 0.24, 0.45, 0.8, 1.3].map((dz, j) => lin(-1, 1, 13).map((u) => [u * (D.wt + 0.05), roofAt(u * (D.wt + 0.05), hz + dz) + (j === 0 ? 0.014 : 0), hz + dz])), (i) => (i < 0 ? RUBBER : LINING));
@@ -154,6 +158,7 @@ function build(D) {
   roomMirror(m, mir, mat4(0.03, hy - 0.045, hz - 0.15, 0.08, 0.4), 0.19, 0.05, [0.012, hy + 0.004, hz - 0.17], { r: 0.012, d: 0.018, edge: 0.0022, frame: SOFT });
   { const B1 = mat4(0.006, hy + 0.002, hz - 0.13, Math.PI / 2 - 0.36); m.plate(on(B1, 0, 0.006, 0.008), fillet([[-0.014, -0.028], [0.014, -0.028], [0.026, 0.03], [-0.026, 0.03]], 0.01, 3), 0.02, LINING, { bevel: 0.007 }); } // the box behind it that watches the road
 
+  yield;
   // ---- seats in one tall piece, floor, the wall in front of the feet, the legs
   const seat = [[0.375, 0.018, 0.176, 0.004, 0.045], [0.408, 0.045, 0.197, 0.01, 0.06], [0.425, 0.1, 0.208, 0.02, 0.07], [0.4, 0.29, 0.212, 0.042, 0.08], [0.403, 0.42, 0.217, 0.058, 0.075], [0.442, 0.515, 0.225, 0.082, 0.065], [0.565, 0.58, 0.238, 0.104, 0.055], [0.74, 0.645, 0.258, 0.115, 0.05], [0.86, 0.685, 0.232, 0.07, 0.045], [0.94, 0.71, 0.16, 0.03, 0.045], [1.04, 0.735, 0.13, 0.02, 0.045], [1.1, 0.752, 0.105, 0.012, 0.035]].map(([y, z, ...q]) => [y, z + Z, ...q]);
   { const F = chair(m, -X, seat, { n: 24, sew: false, shell: SOFT }), at = (a, u) => { const j = Math.min(F.length - 1.001, Math.max(0, a)), k = Math.floor(j), i = 7 + u * 2.4, i0 = Math.floor(i), e = i - i0; return [0, 1, 2].map((d) => mix(mix(F[k][i0][d], F[k][i0 + 1][d], e), mix(F[k + 1][i0][d], F[k + 1][i0 + 1][d], e), j - k)); };
@@ -165,11 +170,15 @@ function build(D) {
   m.plate(mat4(X - 0.175, 0.3, -0.42 + Z, -0.5), rrect(0.07, 0.17, 0.01, 3), 0.01, DARK, { bevel: 0.002 }); // the rest for the left foot
   m.surf((x, t) => [x * D.wb, by - 0.035 + 0.03 * t, bz - 0.05 + 0.05 * t], lin(-1, 1, 9), [0, 1], RUBBER); // where the wipers sleep
 
+  yield;
   // ---- the wheel. Its hide has a slot of its own, a shade lighter: it stands upright, away from the light, and would look redder than the dash
+  yield;
   const wrists = wheel(w, D, { skin: ACCENT }), elbows = [1, -1].map((s) => new THREE.Vector3(X + (s > 0 ? 0.285 : -0.215), 0.5, s > 0 ? 0.6 : 0.66));
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D, belt), dash: glass.dash, arm: glass.arm };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D, belt), dash: glass.dash, arm: glass.arm };
 }
 
 export default {
