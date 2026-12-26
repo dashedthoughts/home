@@ -1,14 +1,15 @@
-// KURENAI from the saddle: leaning back, the bars come to you, and a long way ahead one round dial over the lamps.
+// KURENAI from the saddle: low, leaning back, both arms out in front, the long red hood under a clear screen. One upright display stands between the grips.
 import { saddleOf, DIAL } from './saddle.js';
-const [W, H] = DIAL;
+const [W, H] = DIAL, w = 246; // the display is as wide as it is high: it is drawn 246 wide and pulled over the canvas
 
-/** drawn into the middle of the canvas, for the dial is round: the speed as a ring that fills, two small arcs under it */
+/** power as a stair of blocks along the top (or, in amber, what the brakes give back), the speed under it, two short bars at the foot. One gear, so none is named */
 function face({ g, T, clamp }, d) {
-  const X = W / 2, Y = H / 2, ring = (r, w, a, b, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(X, Y, r, a, b); g.stroke(); }, a0 = Math.PI * 0.78, a1 = Math.PI * 2.22, k = clamp(d.rpm, 0, 1); g.fillStyle = '#0a0908'; g.fillRect(0, 0, W, H);
-  ring(112, 14, a0, a1, 'rgba(255,240,215,.16)'); if (k > 0.004) ring(112, 14, a0, a0 + (a1 - a0) * k, d.nosOn ? '#fff' : d.line); for (let i = 0; i <= 10; i++) ring(97, 9, a0 + (a1 - a0) * (i / 10) - 0.012, a0 + (a1 - a0) * (i / 10) + 0.012, '#e8dcc2');
-  T(String(d.speed), X, Y - 4, 92, '#fff4e0'); T(d.unit, X, Y + 52, 26, '#b3a78f', 'center', 600); ring(76, 8, Math.PI * 0.62, Math.PI * 0.62 - 0.55 * clamp(d.nos, 0.01, 1) + 0.55, 'rgba(0,0,0,0)');
-  g.fillStyle = 'rgba(255,240,215,.16)'; g.fillRect(X - 52, Y + 74, 104, 9); g.fillStyle = d.nosOn ? '#fff' : '#ffc46b'; g.fillRect(X - 52, Y + 74, 104 * clamp(d.nos, 0, 1), 9); g.fillStyle = 'rgba(255,240,215,.16)'; g.fillRect(X - 40, Y + 89, 80, 6); g.fillStyle = d.tyre > 0.85 ? '#ff5a48' : '#a9d98a'; g.fillRect(X - 40, Y + 89, 80 * clamp(d.tyre, 0, 1), 6);
+  g.save(); g.scale(W / w, 1); g.fillStyle = '#0a0607'; g.fillRect(0, 0, w, H); const back = d.brake > 0.05, k = clamp(back ? d.brake : d.throttle, 0, 1), n = 11, c = back ? '#ffb347' : d.nosOn ? '#ffffff' : '#ff3a3f';
+  for (let i = 0; i < n; i++) { const h = 14 + i * 4.4, x = 14 + i * 20; g.fillStyle = i / n < k ? (i > 8 && !back ? '#fff1ea' : c) : 'rgba(255,215,205,.13)'; g.fillRect(x, 74 - h, 15, h); }
+  g.fillStyle = 'rgba(255,215,205,.35)'; g.fillRect(14, 80, 215, 3); T(String(d.speed), w / 2 + 2, 132, 98, '#fff4ee'); T(d.unit, w / 2, 186, 22, '#c49a90', 'center', 600);
+  const bar = (x, name, q, col) => { T(name, x, 214, 19, '#c49a90', 'left', 600); g.fillStyle = 'rgba(255,215,205,.14)'; g.fillRect(x, 229, 98, 12); g.fillStyle = col; g.fillRect(x, 229, 98 * clamp(q, 0, 1), 12); };
+  bar(14, 'NITROUS', d.nos, d.nosOn ? '#fff' : '#ff6a4a'); bar(134, 'TYRES', d.tyre, d.tyre > 0.85 ? '#ff3a3f' : '#e8d9a0'); g.restore();
 }
-export default saddleOf({ piv: [0, 0.97, -0.56], rake: -0.6, half: 0.4, up: -0.16, back: 0.47, dash: [0, 1.06, -0.56, -0.5], dw: 0.24, dh: 0.096, mirrors: [0.36, 1.2, -0.3], cap: null, cowl: false, elbow: [0.45, 1.02, 0.36],
-  knees: [[0.13, 0.77, 0.42, 0.1, 0.1], [0.19, 0.8, 0.2, 0.085, 0.09], [0.235, 0.8, 0, 0.066, 0.07], [0.235, 0.62, -0.14, 0.06, 0.06]],
-  screen: (u, v) => { const a = (u * 2 - 1) * 1.2; return [Math.sin(a) * (0.075 + 0.02 * v), 0.94 + 0.1 * v, -0.73 + 0.07 * v + 0.05 * (1 - Math.cos(a))]; } }, face);
+export default saddleOf({ piv: [0, 0.91, -0.165], rake: -0.06, half: 0.313, up: -0.017, back: 0.019, dash: [0, 0.885, -0.068, -0.19], dw: 0.122, dh: 0.128, mirrors: [0.3555, 0.779, -0.2375], mirror: [0.108, 0.128, 0.15, -0.291], cap: null, cowl: false, elbow: [0.31, 0.77, 0.12],
+  knees: [[0.11, 0.5, 0.16, 0.1, 0.1], [0.165, 0.58, 0, 0.085, 0.09], [0.215, 0.625, -0.15, 0.066, 0.07], [0.224, 0.46, -0.3, 0.058, 0.058]],
+  screen: (u, v) => { const x = u * 2 - 1; return [x * (0.255 - 0.03 * v), 1.05 + 0.112 * v - 0.05 * x * x * (1 - v), -0.66 + 0.46 * v]; } }, face);

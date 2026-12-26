@@ -222,10 +222,11 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   }
 
   /** how far a rival on two wheels leans: what the bend asks of him at his speed, and what he does to change sides */
-  function leanOf(v, r, dt) { sample(main, wrap(r.d), o2); const V = Math.max(0, r.V), to = r.dir < 0 ? 0 : clamp(Math.atan((o2.k * V * V) / 10) + clamp((r.vx || 0) * 0.07, -0.3, 0.3), -0.95, 0.95); v.leanNow = (v.leanNow || 0) + (to - (v.leanNow || 0)) * (1 - Math.exp(-dt * 5)); return v.leanNow; }
+  function leanOf(v, r, dt) { sample(main, wrap(r.d), o2); const V = Math.max(0, r.V), to = r.dir < 0 ? 0 : clamp(Math.atan((o2.k * V * V) / 10) + clamp((r.vx || 0) * 0.07, -0.3, 0.3), -0.95, 0.95) * (v.view?.lean || 1); v.leanNow = (v.leanNow || 0) + (to - (v.leanNow || 0)) * (1 - Math.exp(-dt * 5)); return v.leanNow; }
   /** on nitrous VEKTOR draws its two rear lights out into a band of light that stands where it drove and is gone in under two seconds (fx.js, createRibbon). Light only: nobody can touch it */
-  let band = null; function trail(v, on, dt, still) {
-    if (!band) { if (!on) return; add((band = createRibbon()).mesh); } band.update(on && !still ? v.body.matrixWorld : null, v.lamps.band, tc.set(paintOf().line || '#ffffff'), dt);
+  // KURENAI's two round tail lamps draw the same, but short, red, and whenever it is fast: they are gone in a third of a second
+  const bands = {}; function trail(v, on, dt, still, V) {
+    const arcs = v.trail === 'arcs'; if (arcs) on = V > 28 && v.root.visible; if (!bands[v.trail]) { if (!on) return; add((bands[v.trail] = arcs ? createRibbon(26, 0.34) : createRibbon()).mesh); } bands[v.trail].update(on && !still ? v.body.matrixWorld : null, v.lamps.band, tc.set(arcs ? '#ff1826' : paintOf().line || '#ffffff'), dt);
   }
   let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) ask('car', ...COP_SHAPES[0]); if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
@@ -327,7 +328,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const B = S.B, path = paths[S.pi], s = S.pi ? S.bs : S.d, play = sim.mode === 'play';
     // the hero car
     { const was = seated; seated = play && !fx.photo && fx.cam === 'cockpit' && !fx.sweep && !S.down && S.house?.phase !== 'held' && sit(); /* off the bike there is no seat to look from */ if (!seated && fx.cam !== 'cockpit') asked = 0; if (was !== seated) cam.first = true; } me.root.visible = !!fx.photo || (!seated && !(play && me.bike && fx.cam === 'bonnet' && !fx.sweep && !S.down));
-    me.leanNow = me.bike ? B.lean : 0; // the sim leans the bike: the lean leads the turn
+    me.leanNow = me.bike ? B.lean * (me.view.lean || 1) : 0; /* a long, wide one needs less of it for the same bend */ // the sim leans the bike: the lean leads the turn
     seat(me.root, path, s, S.x, B.phi + B.beta, me.bike ? me.leanNow : 0); const pit = me.root.rotation.x; seam.x = seam.pi === S.pi ? seam.x * Math.exp(-dt * 12) : clamp(seam.at + seam.x - pit, -0.05, 0.05); seam.pi = S.pi; seam.at = pit; me.root.rotation.x += seam.x; if (S.house) houses.level(me.root, S); else if (fx.full || S.down) tip(me.root, S, me.W * 0.8, me.L * 0.3, seated ? 0.3 : 1);
     const most = Math.max(0.62, B.car?.lock || 0), steer = clamp(B.delta * (me.bike ? 1 : 1.1), -most, most); // the real angle of the front wheels, slides and all
     me.pose(B.pitch * (me.bike ? 0.8 : 1.25), B.roll * 1.35, B.heave + (fx.full ? B.bump : 0), steer, B.wf * dt * slowed, B.wr * dt * slowed, B.wheelie); me.air(Math.abs(B.V), B.brake || 0, dt);
