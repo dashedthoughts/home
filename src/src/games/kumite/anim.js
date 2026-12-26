@@ -150,7 +150,7 @@ export function makeAnimator(id) {
     else if (st === 'land') { add(out, held(f) ? L.cr : L.st, L.landc, sf); }
     else if (st === 'dash') { use(f.dashDir > 0 ? L.dash : L.dashB, sf); Fc = 'focus'; }
     else if (st === 'hit') {
-      const u = clamp(sf / Math.max(1, stunT), 0, 1); const lo = f.crouchBlk; const w = [0.6, 0.8, 1, 1.12][A.hitStr] * (lo ? 0.75 : 1); const C = L.hurt[A.react]; add(out, lo ? L.cr : L.st, C, u, w); H = [0, 0]; if (id === 'rin') { H = K.HANDS.rin; out[CI.hyaw] = Math.max(out[CI.hyaw], 26); } // she keeps her fists, and her face to the one who hit her
+      const u = clamp(sf / Math.max(1, stunT), 0, 1); const lo = f.crouchBlk; const w = [0.6, 0.8, 1, 1.12][A.hitStr] * (lo ? 0.75 : 1); const C = L.hurt[A.react]; add(out, lo ? L.cr : L.st, C, u, w); H = [0, 0]; if (id === 'rin') { H = K.HANDS.rin; out[CI.hyaw] = Math.max(out[CI.hyaw], 26); out[CI.cyaw] = Math.max(out[CI.cyaw], 34); out[CI.le] = Math.min(out[CI.le], 34); } // she keeps her fists, and her face to the one who hit her
       Fc = u < 0.62 ? 'hit' : 'block';
       if (f.hs > 0) out[CI.hx] += (hsT % 2 ? 1 : -1) * Math.min(4.5, 1.2 + A.hitStr * 1.2) * Math.exp(-hsT * 0.16);
     } else if (st === 'block') { const lo = f.crouchBlk; const u = clamp(sf / Math.max(1, stunT), 0, 1); add(out, lo ? L.gc : L.gd, L.blocked, u, [0.6, 0.8, 1, 1.2][A.hitStr]); H = K.GUARD[id].H; Fc = 'block'; if (f.hs > 0) out[CI.hx] += (hsT % 2 ? 0.8 : -0.8) * Math.exp(-hsT * 0.2); }
