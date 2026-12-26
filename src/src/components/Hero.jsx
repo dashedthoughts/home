@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Drive from './Drive.jsx';
+import { rest, resting } from '../lib/ride.js';
 import { jumpTo } from '../lib/scroll.js';
 import { SITE } from '../data/content.js';
-
-const KEY = 'nc2:drive'; // 'off': this visitor stopped the drive, and it stays stopped
-const resting = () => { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } };
 
 // The first screen. build.mjs also renders this once into index.html, so it paints before any script arrives.
 export default function Hero() {
   const box = useRef(null), panel = useRef(null);
   const [paused, setPaused] = useState(resting);
-  const pause = () => { const on = !paused; setPaused(on); try { localStorage.setItem(KEY, on ? 'off' : 'on'); } catch { /* private mode */ } };
+  const pause = () => { const on = !paused; setPaused(on); rest(on); };
   // the speed is written straight into the page a few times a second: nothing else up here has to be drawn again for it
   const kmh = useRef(null), heat = useRef(null);
   const setSpeed = useCallback((v) => { if (!kmh.current) return; kmh.current.textContent = `${v} KM/H`; heat.current.style.transform = `scaleX(${Math.max(0.1, Math.min(1, (v - 120) / 60)).toFixed(2)})`; }, []);

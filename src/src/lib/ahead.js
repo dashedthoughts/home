@@ -2,7 +2,7 @@
 // says whether it will last. Everything in seconds of film: rate 1 = a second of film arrives every second.
 export const LIGHT = 1.15; // a line slower than this would only just keep up: a lighter film, if there is one
 /** have: seconds ready ahead of the picture, rate: how fast they come, rest: how much film is still to be fetched and shown, idle: the browser has stopped asking for more */
-export const enough = ({ have, rate, rest, idle }) => have >= rest - 0.4 || (idle && have >= 2.5) || (rate >= 1.6 && have >= 3) || (rate >= LIGHT && have >= 6);
+export const enough = ({ have, rate, rest, idle }) => have >= rest - 0.4 || (idle && have >= 2.5) || (rate >= 3 && have >= 1.5) || (rate >= 1.6 && have >= 3) || (rate >= LIGHT && have >= 6);
 /** the seconds of film ready from where it stands */
 export const readyAhead = (v) => { const t = v.currentTime, b = v.buffered; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.25 && b.end(i) > t) return b.end(i) - t; return 0; };
 
