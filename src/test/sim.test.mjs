@@ -47,7 +47,7 @@ check('three vehicles, each quick, each stoppable', () => {
   assert.ok(Object.keys(CARS).length >= 3);
   for (const [k, m] of Object.entries(M)) {
     say(k, `0-100 ${m.t100.toFixed(2)}s  0-200 ${m.t200.toFixed(2)}s  top ${m.top.toFixed(0)}  200-0 ${m.stop.toFixed(0)}m  skid pad radius ${[20, 40, 60].map((v) => `${m.grip[v].toFixed(0)} m at ${v}`).join(', ')}`);
-    assert.ok(m.t200 > 4.6 && m.t200 < 7.4, `${k} 0-200 in ${m.t200}`); assert.ok(m.top > 265 && m.top < 430, `${k} top ${m.top}`); assert.ok(m.stop > 65 && m.stop < 100, `${k} stops in ${m.stop}`); const n = gearsOf(CARS[k]); assert.ok(n >= 5 && n <= 8 && m.shifts >= n - 2 && m.shifts <= n - 1, `${k} uses ${m.shifts + 1} of its ${n} gears`);
+    assert.ok(m.t200 > 4.6 && m.t200 < 7.4, `${k} 0-200 in ${m.t200}`); assert.ok(m.top > 265 && m.top < 430, `${k} top ${m.top}`); assert.ok(m.stop > 65 && m.stop < 100, `${k} stops in ${m.stop}`); const n = gearsOf(CARS[k]); assert.ok(CARS[k].electric ? n === 1 && m.shifts === 0 : n >= 5 && n <= 8 && m.shifts >= n - 2 && m.shifts <= n - 1, `${k} uses ${m.shifts + 1} of its ${n} gears`);
   }
   assert.ok(Object.values(M).every((m) => Math.abs(m.t200 - M.wedge.t200) < 1.2), 'one of them is left behind');
 });
