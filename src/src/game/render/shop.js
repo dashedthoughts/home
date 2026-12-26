@@ -27,7 +27,7 @@ function open(brief = false) {
   }
   /** nothing left to make: he keeps his copies for a while, then the room is given back, with whatever nobody has fetched */
   function rest(ms = 90000) { clearTimeout(idle); idle = setTimeout(() => { for (const v of jobs.values()) if (v === null) return; shut(); }, ms); }
-  function ask(what, ...args) { const name = nameOf(what, args); if (jobs.has(name) || !room()) return; heard = now(); jobs.set(name, null); man.postMessage({ name, what, args }); }
+  function ask(what, ...args) { const name = nameOf(what, args); if (jobs.has(name)) return; if (brief && jobs.size) shut(); /* another town is wanted now: the one before it is dropped, for one man makes one */ if (!room()) return; heard = now(); jobs.set(name, null); man.postMessage({ name, what, args }); }
   function* order(what, args, steps) {
     const name = nameOf(what, args); if (calm) { ask(what, ...args); if (jobs.get(name) === null) man.postMessage({ name, first: true }); }
     while (calm && jobs.get(name) === null) { if (now() - heard > LATE) { alone = true; shut(); break; } waits = true; yield; }
