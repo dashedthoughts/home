@@ -68,11 +68,20 @@ function create(tiles, G, add) {
   const mesh = new THREE.Mesh(G, tiles[0].material), L = stretches(mesh, tiles.length, tiles[0].onBeforeRender === NOTHING ? null : tiles[0].onBeforeRender);
   mesh.name = tiles[0].name || tiles[0].userData.kit || 'bundle'; mesh.renderOrder = tiles[0].renderOrder; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.bundle = tiles;
   const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
-  /** which tiles does this lens see? */
-  const look = (F) => { L.begin(); for (const o of tiles) if (o.layers.mask === 2 && o.parent && o.visible && F.intersectsSphere(o.geometry.boundingSphere) && shown(o)) L.put(o.geometry.userData.part.i, o.geometry.userData.part.m); L.end(); };
+  // a town is some thousand tiles, and each lens asks for all of them in every picture: where they stand (the middle and the radius) lies together in one list, and only what is in sight is asked anything else
+  const many = tiles.length, B = new Float64Array(many * 4); tiles.forEach((o, i) => { const { center: c, radius: r } = o.geometry.boundingSphere; B.set([c.x, c.y, c.z, -r], i * 4); });
+  /** which tiles does this lens see? six planes, four numbers each */
+  function look(E) {
+    L.begin();
+    next: for (let i = 0, j = 0; i < many; i++, j += 4) {
+      const x = B[j], y = B[j + 1], z = B[j + 2], r = B[j + 3]; for (let k = 0; k < 24; k += 4) if (E[k] * x + E[k + 1] * y + E[k + 2] * z + E[k + 3] < r) continue next;
+      const o = tiles[i]; if (o.layers.mask === 2 && o.parent && o.visible && shown(o)) { const p = o.geometry.userData.part; L.put(p.i, p.m); }
+    }
+    L.end();
+  }
   add(mesh); return { mesh, tiles, look };
 }
 
-const F = new THREE.Frustum(), M = new THREE.Matrix4();
+const F = new THREE.Frustum(), M = new THREE.Matrix4(), E = new Float64Array(24);
 /** before every picture */
-export function lookAll(list, cam) { if (!list.length) return; F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const b of list) b.look(F); }
+export function lookAll(list, cam) { if (!list.length) return; F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); F.planes.forEach(({ normal: n, constant: c }, i) => { E[i * 4] = n.x; E[i * 4 + 1] = n.y; E[i * 4 + 2] = n.z; E[i * 4 + 3] = c; }); for (const b of list) b.look(E); }
