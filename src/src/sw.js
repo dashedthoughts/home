@@ -25,8 +25,8 @@ function kindOf(url) {
   const at = url.pathname.slice(HOME.pathname.length);
   if (at === '' || at === 'index.html') return 'page';
   if (/^assets\/[\w-]+-[\w]{8}\.(js|css)$/.test(at) || /^media\/type\/[\w-]+-[0-9a-f]{8}\.woff2$/.test(at)) return url.search ? '' : 'code';
-  if (!/^(media|cases|photos)\/.+\.(webp|avif|jpe?g|png|gif|svg|json|bin)$/i.test(at)) return '';
-  return /^\?(v=)?\d+$/.test(url.search) ? 'fixed' : url.search || /\.(json|bin)$/.test(at) ? '' : 'pics'; // data without a number belongs to the code that reads it: never an old one
+  if (!/^(media|cases|photos)\/.+\.(webp|avif|jpe?g|png|gif|svg|json|bin|fig|pic)$/i.test(at)) return '';
+  return /^\?(v=)?[\da-f]+$/.test(url.search) ? 'fixed' : url.search || /\.(json|bin|fig|pic)$/.test(at) ? '' : 'pics'; // data without a number belongs to the code that reads it: never an old one
 }
 const good = (r) => r && r.status === 200 && r.type === 'basic';
 const old = (r) => Date.now() - (Date.parse(r.headers.get('date')) || 0);
