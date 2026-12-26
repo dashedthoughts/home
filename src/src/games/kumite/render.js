@@ -176,7 +176,7 @@ export function createRenderer(canvas) {
       fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: rd, rimB: Q ? Q.pulse.back || Q.pulse.col : undefined, amb: st.amb, lit, bounce: st.bounce, tone: st.tone, breath: R.reduced ? 0 : Math.sin((A.t * Math.PI) / 48 - 0.5) * (f.st === 'idle' ? 1 : 0.4), px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
     });
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
-    const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
+    const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'grab' && S.f[0].id === 'rin' ? [1, 0] : S.f[1].st === 'grab' && S.f[1].id === 'rin' ? [0, 1] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
     if (st.reflect > 0 && !cam.dry) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, gy - 7 * scale, W, H); ctx.clip(); ctx.globalAlpha = st.reflect;
       for (const i of order) { const f = S.f[i], fr = R.fr[i]; const sx = toS(f.x + fr.a.dx * f.face, 0)[0]; const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; mirrored(f, fr, sx, gy + shy, scale); ctx.globalAlpha = al; }
