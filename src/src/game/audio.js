@@ -3,6 +3,10 @@
 
 import { createMusic, TRACKS } from './music.js';
 import { VOICES, STEPS, LAPS, cycleHz, pulses, cracks } from './voices.js';
+import { MOTORS, motorFor } from './motor/specs.js';
+import { isPhone } from './config.js';
+/* global __REDLINE_MOTOR__ */ // the engine's own file beside this one, named by the build (tools/workers.mjs)
+const LOUD = 0.24, FEW = 2; // the model beside the music and everything else, and how many of the others are heard at once
 
 export function createAudio() {
   let ac = null;
@@ -44,7 +48,7 @@ export function createAudio() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); // three seconds: one was short enough to hear it come round again
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    buildCar(); later(warm);
+    buildCar(); hire();
     apply();
     return true;
   }
@@ -67,10 +71,37 @@ export function createAudio() {
     E.jet = G(0, sfxBus); { const n = loop(1.3); n.connect(F('bandpass', 2300, 0.8, E.jet)); n.connect(F('lowpass', 210, 0.7, G(1.6, E.jet))); }
     E.wall = G(0, sfxBus); E.wallF = F('bandpass', 2900, 1.6, E.wall); E.wallL = F('bandpass', 420, 2.2, E.wall); { const n = loop(0.9); n.connect(E.wallF); n.connect(E.wallL); }
   }
+  // ---- the engine proper is a model on the audio thread (motor/). The loops below are what is left where that cannot run
+  // way: 'wait' = its file is on the way, 'live' = it runs, 'loops' = it will not
+  let way = 'loops', live = null, others = [], asked = 0;
+  function hire() {
+    const f = typeof __REDLINE_MOTOR__ === 'string' ? __REDLINE_MOTOR__ : './motor/motor.worklet.js', mine = ac, no = () => { if (ac === mine && way !== 'live') { way = 'loops'; later(warm); } };
+    if (!ac.audioWorklet || typeof AudioWorkletNode !== 'function') { later(warm); return; } way = 'wait'; asked = ac.currentTime;
+    let light = false; try { light = isPhone(); } catch { /* no window to ask */ }
+    try {
+      ac.audioWorklet.addModule(new URL(f, import.meta.url)).then(() => {
+        if (ac !== mine) return; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: { light } }), out = ac.createGain(), back = ac.createGain(), seat = ac.createGain();
+        out.gain.value = LOUD; back.gain.value = 1; seat.gain.value = 0; n.connect(back, 0); n.connect(seat, 1); back.connect(out); seat.connect(out); out.connect(sfxBus); live = { n, out, back, seat, id: '', sent: {}, on: false, light };
+        n.onprocessorerror = () => { if (!live || live.n !== n) return; out.disconnect(); live = null; way = 'loops'; later(warm); }; way = 'live'; if (E.run) unseat();
+      }).catch(no);
+    } catch { no(); }
+  }
+  const unseat = () => { const t = ac.currentTime; for (const { n, g } of E.run) { g.gain.setTargetAtTime(0, t, 0.02); n.stop(t + 0.15); } E.run = null; E.id = ''; for (const g of [E.out, E.pops, E.turbo.g, E.whine.g]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.02); g.gain.last = 0; } };
+  /** a machine without cylinders (its box is a 'snap') has no engine to work out: it keeps its loops */
+  const burns = (id) => !!MOTORS[id] || VOICES[id].box !== 'snap', rest = () => { live.on = false; live.sent.on = 0; live.n.port.postMessage({ on: 0 }); };
+  const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= Math.abs(a) * 0.002);
+  /** one message a picture, and only what has changed. Standing still there is none */
+  function tell(node, sent, x) { let m = null; for (const k in x) if (!near(x[k], sent[k])) { sent[k] = x[k]; (m ||= {})[k] = x[k]; } if (m) node.port.postMessage(m); return !!m; }
+  function run(d, id, set) {
+    const s = live.sent; if (live.id !== id) { live.id = id; live.n.port.postMessage({ id, spec: MOTORS[id] ? undefined : motorFor(id, VOICES[id]) }); } if (!live.on) { live.on = true; s.on = 0; }
+    tell(live.n, s, { on: 1, rpm: d.rpm, load: Math.min(1, d.foot ?? d.load), V: d.V, spool: d.spool ?? -1, gear: d.gear || 1, limit: d.limit ? 1 : 0, deep: d.deep || 0, boost: d.boost ? 1 : 0, brake: d.brake > 0.2 ? 1 : 0 });
+    const roof = d.seat ? (d.open ? 0.3 : 0) : 1; set(live.back.gain, roof, 0.03); set(live.seat.gain, d.seat ? (d.open ? 0.85 : 1) : 0, 0.03);
+  }
+
   // the loops are made one at a time while nothing is going on, from the first touch in the garage on, and kept: at the lights they are there
   const loops = new Map(), later = (f) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
   function loopOf(id, soft) { const k = id + soft; if (!loops.has(k)) { const b = ac.createBuffer(1, STEPS * LAPS, ac.sampleRate); b.getChannelData(0).set(pulses(VOICES[id], soft)); loops.set(k, b); } return loops.get(k); }
-  function warm() { if (!ac) return; if (ac.currentTime - E.at < 2) { setTimeout(warm, 4000); return; } /* never while you drive */ for (const id in VOICES) for (const soft of [false, true]) if (!loops.has(id + soft)) { loopOf(id, soft); later(warm); return; } }
+  function warm() { if (!ac || way !== 'loops') return; if (ac.currentTime - E.at < 2) { setTimeout(warm, 4000); return; } /* never while you drive */ for (const id in VOICES) for (const soft of [false, true]) if (!loops.has(id + soft)) { loopOf(id, soft); later(warm); return; } }
   // another car: its two loops take the place of the old ones, which fade out first
   function seat(id) {
     const v = VOICES[id], t = ac.currentTime;
@@ -176,21 +207,36 @@ export function createAudio() {
     drive(d) {
       if (!ac || !E) return;
       const t = ac.currentTime, set = (p, v, k = 0.04) => { if (Math.abs(v - (p.last ?? 1e9)) <= Math.abs(v) * 0.002) return; p.last = v; p.setTargetAtTime(v, t, k); }; // told only what has changed: a still engine costs nothing
-      const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; if (E.id !== id) seat(id); const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
-      const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
+      const id = VOICES[d.voice] ? d.voice : d.bike ? 'bike' : 'wedge'; const model = way === 'live' && burns(id), wait = way === 'wait' && t - asked < 4 && burns(id); if (model) { if (E.run) unseat(); run(d, id, set); } else if (!wait) { if (live?.on) rest(); if (E.id !== id) seat(id); } const v = E.v, dt = Math.min(0.1, t - E.at), cut = d.shift && d.load > 0.3; E.at = t;
+      if (!model && !wait) { const load = cut ? 0 : Math.min(1, d.load + (d.boost ? 0.15 : 0)), hz = cycleHz(v, d.rpm) * (1 - 0.42 * (d.deep || 0)); /* in slow time everything drops */ for (const { n } of E.run) set(n.playbackRate, (hz * STEPS) / ac.sampleRate, 0.018);
       set(E.run[0].g.gain, Math.sqrt(load), cut ? 0.008 : 0.03); set(E.run[1].g.gain, Math.sqrt(1 - load) * 0.8, cut ? 0.008 : 0.03); set(E.mix.gain, 0.42 + 0.5 * load);
       set(E.lp.frequency, v.open[0] + d.rpm * v.open[1] + load * v.open[2] + (d.boost ? 900 : 0));
       set(E.out.gain, v.gain * (0.08 + 0.022 * d.load + 0.015 * d.rpm + (d.boost ? 0.012 : 0)) * (cut ? 0.62 : 1), cut ? 0.012 : 0.03);
       if (d.load < 0.15 && E.was > 0.5) lift(v, d.rpm, t); else if (d.load > 0.5 && E.was <= 0.5) { E.pops.gain.cancelScheduledValues(t); E.pops.gain.setTargetAtTime(0, t, 0.03); } if (d.load < 0.15 || d.load > 0.5) E.was = d.load;
       if (E.due && t - E.due > 0.03) { E.due = 0; if (d.load < 0.15) letGo(v, d.rpm, t); } if (cut && !E.shift && v.box !== 'snap') breathe(v, 0.5); E.shift = d.shift;
       if (v.turbo) { const to = d.load * Math.max(0, Math.min(1, (d.rpm - 0.2) / 0.4)); E.spool += (to - E.spool) * (1 - Math.exp(-dt / (to > E.spool ? 0.4 : 0.16))); set(E.turbo.o.frequency, v.turbo[0] + v.turbo[1] * E.spool * (0.55 + 0.45 * d.rpm), 0.05); set(E.turbo.g.gain, 0.005 * v.turbo[2] * E.spool ** 2); } else set(E.turbo.g.gain, 0);
-      if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * (d.V < 75 ? d.V : 75 + (d.V - 75) * 0.55) /* a gear train at 400 km/h would be a dog whistle: past 270 it climbs half as fast */ : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0);
+      if (v.whine) { const [k, lv, by] = v.whine; set(E.whine.o.frequency, by === 'road' ? 40 + k * (d.V < 75 ? d.V : 75 + (d.V - 75) * 0.55) /* a gear train at 400 km/h would be a dog whistle: past 270 it climbs half as fast */ : hz * 2 * k, 0.03); set(E.whine.g.gain, 0.012 * lv * (0.25 + 0.75 * d.load) * Math.min(1, by === 'road' ? d.V / 25 : d.rpm * 1.4)); } else set(E.whine.g.gain, 0); }
       set(E.tyre.gain, Math.min(0.2, d.slide * 0.26)); if (d.slide) { const f = (820 + d.V * 5 + d.slide * 170) * (1 + 0.05 * Math.sin(t * 9.1) + 0.035 * Math.sin(t * 23.7)); set(E.tyreF.frequency, f, 0.03); set(E.tyreF2.frequency, f * 1.52, 0.03); } // rubber catches and lets go: the cry wanders, and its overtone goes with it
       const air = d.open || 0; // no roof: the wind is there from a brisk walk on, and it tears at the top of the screen
       set(E.wind.gain, Math.min(0.3 + 0.1 * air, (d.V / 117) ** 2 * 0.27 + air * (d.V / 80) ** 1.35 * 0.17 * (1 + 0.16 * Math.sin(t * 5.3) * Math.sin(t * 1.9))), 0.1); set(E.windF.frequency, 300 + d.V * (16 + 11 * air), 0.1);
       set(E.jet.gain, d.boost ? 0.085 : 0, 0.06); { const k = d.rub || 0, stone = d.mat === 'stone', car = d.mat === 'car'; set(E.wall.gain, k ? (0.05 + 0.15 * k) * (0.75 + 0.5 * Math.random()) : 0, 0.02); if (k) { set(E.wallF.frequency, (stone ? 1500 : car ? 2100 : 2700) + 1300 * k + 500 * Math.random(), 0.03); set(E.wallL.frequency, (stone ? 260 : 420) + 260 * k, 0.05); } } // a rub is never steady
     },
-    quiet() { if (!ac || !E) return; for (const g of [E.out, E.tyre, E.wind, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; },
+    quiet() { if (!ac || !E) return; for (const g of [E.out, E.tyre, E.wind, E.jet, E.wall, E.pops, E.turbo.g, E.whine.g]) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.12); g.gain.last = 0; } E.was = 0; if (live?.on) { live.on = false; live.n.port.postMessage({ quiet: 0.1 }); } this.others([]); },
+    /** a change of gear: { up, grade, was, now = revs before and after, cut, usual = seconds without drive, load }, and how fast time runs */
+    shift(e, pace = 1, tick = false) { if (live?.on) { live.n.port.postMessage({ shift: { up: e.up, was: e.was, now: e.now, cut: e.cut, usual: e.usual, load: e.load, pace } }); if (tick && cfg.sound) tone('triangle', 1568, 1568, 0.07, 0.07, 0.02); } else if (way !== 'live' || E.run) this.sfx(e.up ? (tick ? 'perfect' : 'shift') : 'pop'); },
+    /** whoever is driving near you, nearest first: { key, voice, rpm, load, V, dist, side, tail }. Two of them are heard, with the way through the air (motor/other.js) */
+    others(list) {
+      if (!live) return; const t = ac.currentTime, few = live.light ? 1 : FEW; list = list.filter((q) => VOICES[q.voice] && burns(q.voice));
+      for (const o of others) if (o.key != null && !list.some((q, i) => i < few && q.key === o.key)) { o.key = null; o.sent = {}; o.n.port.postMessage({ on: 0 }); }
+      for (let i = 0; i < Math.min(few, list.length); i++) {
+        const q = list[i]; let o = others.find((x) => x.key === q.key) || others.find((x) => x.key == null && x.voice === q.voice) || others.find((x) => x.key == null);
+        if (!o) { if (others.length >= few) continue; const n = new AudioWorkletNode(ac, 'redline-motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { other: true } }), g = ac.createGain(); g.gain.value = LOUD * 0.9; n.connect(g); g.connect(sfxBus); others.push(o = { n, g, key: null, voice: '', sent: {} }); }
+        if (o.voice !== q.voice) { o.voice = q.voice; o.n.port.postMessage({ id: q.voice, spec: MOTORS[q.voice] ? undefined : motorFor(q.voice, VOICES[q.voice]) }); } if (o.key == null) { o.key = q.key; o.sent = {}; o.at = t; }
+        if (q.shift) o.n.port.postMessage({ shift: q.shift }); tell(o.n, o.sent, { on: 1, rpm: q.rpm, load: q.load, V: q.V, spool: q.load, gear: q.gear, dist: q.dist, side: q.side, tail: q.tail, deep: q.deep || 0 });
+      }
+    },
+    /** for whoever checks: how the engine is made just now */
+    get engine() { return { way, on: !!live?.on, id: live?.id || E?.id || '', others: others.filter((o) => o.key != null).length }; },
     sfx(name, p = 0, what = 'car') {
       if (!ac || !cfg.sound) return;
       switch (name) {
@@ -298,7 +344,7 @@ export function createAudio() {
     },
     destroy() {
       musicOn = false;
-      clearInterval(timer); mu = null;
+      clearInterval(timer); mu = null; for (const o of [live, ...others]) o?.n.port.postMessage({ end: 1 }); live = null; others = []; way = 'loops';
       if (ac) ac.close();
       ac = null;
     },

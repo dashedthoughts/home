@@ -21,6 +21,7 @@ import { policeHud } from './police.js';
 import { CAPTAIN } from './radio.js';
 import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
+import { createHearing } from './motor/hearing.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
 import { who, lasts } from './opening.js';
@@ -229,7 +230,7 @@ export function createRedline(canvas, opts = {}) {
       case 'clash': world.burst('clash', 0, { ...e, S }); { const g = Math.abs(e.s - (S.pi ? S.bs : S.d)); if (g < 90) audio?.sfx('crash', e.sev * 0.8 * (1 - g / 100), e.mat); } break;
       case 'down': case 'land': audio?.sfx('thump'); rumble(0.4, 90); break;
       case 'smash': world.burst('smash', 0, { S }); audio?.sfx('wood'); rumble(0.5, 120); break;
-      case 'shift': audio?.sfx(e.up ? (e.grade === 'perfect' && cfg.gears === 'manual' ? 'perfect' : 'shift') : 'pop'); break;
+      case 'shift': audio?.shift(e, fx.pace ?? 1, e.up && e.grade === 'perfect' && cfg.gears === 'manual'); break;
       case 'purge': case 'clutch': case 'chain-lost': case 'slow-on': case 'slow-off': audio?.sfx(e.type); break;
       case 'chain-up': audio?.sfx('chain-up', e.mult); break;
       case 'chain': if (e.pts && (e.mult > 1 || !e.links)) audio?.sfx('split'); break;
@@ -328,13 +329,14 @@ export function createRedline(canvas, opts = {}) {
   let lit = false, fired = 9, burning = false;
   let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else
   const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
+  const hearing = createHearing();
   function sound() {
     if (!audio || sim.mode !== 'play') return;
     const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
     if (B.boosting !== burning) { burning = B.boosting; if (burning) audio.sfx('stage'); else if (S.boost < 0.02 && !S.over) audio.sfx('spent'); }
-    audio.drive({ deep: S.deep || 0, rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
-    audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 105), !!B.boosting && !S.over, false); dash();
+    audio.drive({ deep: S.deep || 0, rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
+    audio.others(hearing(S, world.camera, whereIs)); audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 105), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car
   const bandsOut = new Float32Array(24), radioInfo = { name: '', state: 'off', levels: bandsOut };
@@ -488,7 +490,7 @@ export function createRedline(canvas, opts = {}) {
     get radio() { return audio?.radio; }, skipScene, endScene,
     tune(cmd) { if (!audio) return; audio.unlock(); cfg = { ...cfg, music: true, radio: 'synth' }; audio.configure({ sound: cfg.sound, music: true, volume: cfg.volume }); if (cmd === 'next') audio.radio.next(); if (cmd === 'prev') audio.radio.prev(); audio.musicStart(); },
     uiSound(n) { audio?.unlock(); audio?.sfx(n); },
-    state: () => sim.S, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
+    state: () => sim.S, get sound() { return audio; }, get sim() { return sim; }, get scene() { return world.scene; }, get camera() { return world.camera; }, get world() { return world; }, fx,
     quality: () => effective,
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, card, scale: +G.scale.toFixed(2), warm: warm.counts(), pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
     ways: () => ways, mapId: () => mapId, get lens() { return post.lens; }, get mode() { return sim.mode; },
