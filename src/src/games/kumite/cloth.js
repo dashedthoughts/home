@@ -13,7 +13,7 @@ const DEF = {
   sayo: () => { const Q = restOf('sayo'); return { strings: { tail: { bone: b.H, at: offHead('sayo', 0, 11.81, -8.69), dir: [0, 0.4, -0.92], n: 10, len: 7.4, g: 0.46, d: 0.89, st: 0.07, fade: 0.2, back: 12 },
     s1: { bone: b.C, on: [Q.N[1] - 1.5, 168], dir: [0.1, -0.5, -1], n: 9, len: 7.6, g: 0.3, d: 0.91, st: 0.03, fade: 0.2, back: 12.5, air: 1.5, need: 'scarf' }, s2: { bone: b.C, on: [Q.N[1] - 2, 192], dir: [-0.1, -0.7, -1], n: 8, len: 7, g: 0.34, d: 0.9, st: 0.03, fade: 0.2, back: 12.5, air: 1.3, need: 'scarf' },
     o1: { bone: b.B, on: [Q.W[1] - 1, 166], dir: [0.15, -1, -0.5], n: 6, len: 6, g: 0.55, d: 0.88, st: 0.04, seat: 1, need: 'sash' }, o2: { bone: b.B, on: [Q.W[1] - 1, 194], dir: [-0.15, -1, -0.4], n: 6, len: 5.4, g: 0.55, d: 0.88, st: 0.04, seat: 1, need: 'sash' } } }; },
-  rin: () => ({ strings: { tail: { bone: b.H, at: offHead('rin', 0, -1.2, -11), dir: [0, -0.05, -1], n: 6, len: 3.8, g: 0.44, d: 0.89, st: 0.07, fade: 0.2, back: 10 } } }),
+  rin: () => ({ strings: { tail: { bone: b.H, at: offHead('rin', 0, -1.2, -11), dir: [0, -0.05, -1], n: 6, len: 4.1, g: 0.44, d: 0.89, st: 0.07, fade: 0.2, back: 10 } } }),
 };
 // The clothes tell the cloth how wide the body is: rings and legs are measured on the finished figure, whatever it wears.
 export function measure(D) {
