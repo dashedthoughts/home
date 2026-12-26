@@ -38,10 +38,11 @@ function glove(m, M, elbow) {
   return W;
 }
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.45, 0.35]), t = new Parts([0, 0.3, 0.62]), scr = panels(), mir = panels(), wrists = [], elbows = [];
 
   // ================================================================ what turns with the bars
+  yield;
   // ---- the top yoke, in the stem's own axes: one block, pockets milled into it, a pinch bolt at each fork
   const FX = 0.099, arc = (cx, r, a0, a1, n) => lin(a0, a1, n).map((a) => [cx + Math.cos(a) * r, Math.sin(a) * r]);
   const top = [...arc(FX, 0.034, -1.9, 1.9, 13), [0.05, 0.023], [0.028, 0.034], [-0.028, 0.034], [-0.05, 0.023], ...arc(-FX, 0.034, Math.PI - 1.9, Math.PI + 1.9, 13), [-0.052, -0.021], [-0.03, -0.031], [0.03, -0.031], [0.052, -0.021]];
@@ -58,6 +59,7 @@ function build(D) {
   // the steering damper across the front of it
   { const a = mat4(0.012, 0.0, -0.052, 0, Math.PI / 2); w.turn(on(a, 0, 0, -0.062), [[0.0001, 0], [0.0085, 0], [0.0095, 0.001], [0.0095, 0.016], [0.0082, 0.018, GOLD], [0.0082, 0.092, GOLD], [0.0095, 0.094, DARK], [0.0095, 0.108, DARK], [0.0085, 0.109, DARK], [0.0001, 0.109, DARK]], DARK, { seg: 18 }); w.cyl(-0.07, 0.0, -0.052, 0.0034, 0.0034, 0.05, METAL, 'x', 10); }
 
+  yield;
   // ---- the bars, in the bike's axes (0 = the stem at the yoke): they leave the forks under the yoke, back and a little down
   for (const s of [1, -1]) {
     const inw = V(-s * 0.918, 0.115, -0.38).normalize(), up = V(0, 1, 0.24); up.addScaledVector(inw, -up.dot(inw)).normalize(); const z = V().crossVectors(up, inw).multiplyScalar(s > 0 ? 1 : -1), M = mat4(s * 0.29, -0.062, 0.062).multiply(new THREE.Matrix4().makeBasis(up, inw, z)); // along it: x up, y in towards the stem, z to the rider
@@ -89,6 +91,7 @@ function build(D) {
   const inStem = mat4(0, 0, 0, RAKE).invert(); w.join(t, inStem); for (const q of wrists) q.applyMatrix4(inStem);
 
   // ================================================================ what stands still
+  yield;
   // ---- the screen: a horseshoe on the nose, a second bubble rising out of the middle
   const k0 = 1.4, sn = (a) => Math.sin(a * k0) / Math.sin(k0), cs = (a) => (1 - Math.cos(a * k0)) / (1 - Math.cos(k0)), dome = (a) => Math.exp(-((a / 0.4) ** 4));
   const foot = (a) => [0.198 * sn(a), 1.004 - 0.042 * a * a, -0.845 + 0.29 * cs(a)], rim = (a) => [0.212 * sn(a), 1.222 - 0.15 * Math.pow(cs(a), 1.7) + 0.036 * dome(a), -0.63 + 0.05 * cs(a) - 0.012 * dome(a)];
@@ -98,6 +101,7 @@ function build(D) {
   m.piping([...lin(0.06, 0.78, 6).map((v) => edgeAt(-1, v)), edgeAt(-0.995, 0.92), edgeAt(-0.982, 0.985), ...skinOf(1).slice(1, -1), edgeAt(0.982, 0.985), edgeAt(0.995, 0.92), ...lin(0.78, 0.06, 6).map((v) => edgeAt(1, v))], 0.0025, EDGE, 6); m.band(skinOf(0.03), 0.016, RUBBER, { lift: 0.0016 }); // the polished edge, and the seal it stands in
   for (const a of [-0.86, -0.5, 0.5, 0.86]) { const p = glassAt(a, 0.09), n = V(p[0], 0.05, p[2] + 0.45).normalize(); m.turn(mat4(p[0], p[1], p[2], 0, Math.atan2(-n.x, -n.z)), [[0.007, -0.001], [0.007, 0.0012], [0.005, 0.0028], [0.0001, 0.0028]], DARK, { seg: 12 }); }
 
+  yield;
   // ---- inside the fairing: a carbon panel down each side, the painted shoulder outside it, one lip between them
   const T = lin(0, 1, 20), sideLip = spline([[0.02, 1.012, -0.842], [0.112, 1.016, -0.808], [0.182, 1.024, -0.71], [0.224, 1.02, -0.612], [0.23, 0.968, -0.52], [0.222, 0.88, -0.4], [0.205, 0.79, -0.24]]), deep = spline([[0.02, 1.004, -0.8], [0.06, 1.0, -0.76], [0.1, 0.985, -0.69], [0.14, 0.95, -0.6], [0.152, 0.89, -0.5], [0.154, 0.81, -0.38], [0.14, 0.74, -0.24]]), out = spline([[0.02, 0.985, -0.88], [0.14, 0.976, -0.862], [0.234, 0.966, -0.745], [0.286, 0.936, -0.62], [0.302, 0.87, -0.5], [0.3, 0.77, -0.38], [0.28, 0.68, -0.24]]);
   for (const s of [1, -1]) { const X = (p) => [s * p[0], p[1], p[2]];
@@ -114,13 +118,16 @@ function build(D) {
   // the floor of it, dark, from the nose back under the tank: looms and ducts live there
   m.loft(T.map((q) => { const [x, y, z] = deep(q), f = 0.02 + 0.13 * ss(0.05, 0.6, q); return [[-1, 0], [-0.97, 0.7], [-0.9, 1], [-0.45, 1.05], [0, 1.05], [0.45, 1.05], [0.9, 1], [0.97, 0.7], [1, 0]].map(([a, b]) => [a * x, y - b * f, z]); }), RUBBER);
 
+  yield;
   // ---- the display on its bracket: one carbon plate, two legs down to the nose
   const G = mat4(0, 1.142, -0.578, -0.36), GW = 0.252, GH = 0.126; m.plate(on(G, 0, 0, 0.001), rrect(GW + 0.014, GH + 0.014, 0.011, 5), 0.013, DARK, { bevel: 0.0022 }); m.face(on(G, 0, 0, 0.0012), rrect(GW + 0.008, GH + 0.008, 0.0085, 5), GLOSS); panel(scr, on(G, 0, 0, 0.0018), GW, GH, area(0, 0, CW, CH), 0, 0.006);
   { const o = fillet([[-0.075, -0.098], [-0.05, -0.108], [0.05, -0.108], [0.075, -0.098], [0.1, -0.07], [0.148, -0.052], [0.152, 0.03], [0.132, 0.05], [-0.132, 0.05], [-0.152, 0.03], [-0.148, -0.052], [-0.1, -0.07]], 0.008, 3); m.plate(on(G, 0, 0, -0.013), o, 0.0045, CARBON, { bevel: 0.001 }); for (const s of [1, -1]) { m.bolt(on(G, s * 0.1425, -0.03, -0.0128), 0.0036, METAL); m.bolt(on(G, s * 0.1425, 0.02, -0.0128), 0.0036, METAL); m.bolt(on(G, s * 0.055, -0.094, -0.0128), 0.004, ACCENT); m.sweep([[s * 0.055, 1.055, -0.565], [s * 0.06, 1.04, -0.62], [s * 0.066, 1.0, -0.7]].map((p) => [...p, 1]), rrect(0.014, 0.006, 0.002, 2), DARK, { n: 7 }); } }
 
+  yield;
   // ---- the frame: two beams from the headstock back round the tank
   for (const s of [1, -1]) m.sweep([[s * 0.03, 0.925, -0.49], [s * 0.066, 0.925, -0.43], [s * 0.118, 0.9, -0.35], [s * 0.176, 0.855, -0.25], [s * 0.205, 0.81, -0.1], [s * 0.2, 0.78, 0.05]].map((p) => [...p, 1]), fillet([[-0.011, -0.036], [0.011, -0.036], [0.013, 0.028], [0.007, 0.034], [-0.009, 0.034]], 0.004, 2), METAL, { n: 16 });
   m.turn(mat4(0, 0.945, -0.4965, -Math.PI / 2 + RAKE), [[0.036, -0.1], [0.036, 0.018], [0.034, 0.02, DARK], [0.031, 0.02, DARK], [0.03, 0.03, DARK], [0.024, 0.032, DARK], [0.02, 0.032, DARK], [0.02, 0.118, DARK]], METAL, { seg: 28 });
+  yield;
   // ---- the tank: a ridge down the middle, hollows for the arms, a rubber grip with a grain on each shoulder
   const wide = curve([[-0.36, 0.05], [-0.31, 0.118], [-0.22, 0.16], [-0.1, 0.178], [0.05, 0.168], [0.24, 0.1]]), high = curve([[-0.36, 0.985], [-0.31, 1.018], [-0.22, 1.056], [-0.1, 1.082], [0.05, 1.075], [0.24, 0.98]]), tank = (z, a) => { const c = Math.sin(a), W = wide(z), H = high(z), k = Math.abs(c); return [W * Math.sign(c) * Math.pow(k, 0.86), H - 0.17 * Math.pow(k, 2.6) * (0.55 + 0.45 * k) - 0.05 * (1 - Math.cos(a)) * k * k + 0.007 * Math.exp(-((c / 0.2) ** 2)), z]; };
   m.surf((a, z) => tank(z, a), lin(-1.57, 1.57, 41), [-0.36, -0.352, -0.335, ...lin(-0.31, -0.06, 14), ...lin(-0.03, 0.24, 6)], BODY); m.surf((a, k) => { const p = tank(-0.36, a); return [p[0] * k, 0.9 + (p[1] - 0.9) * k, -0.36]; }, lin(-1.57, 1.57, 15), [0, 1], BODY);
@@ -132,7 +139,9 @@ m.loft(lin(-0.24, 0.12, 20).map((z) => { const c = 0.45 + 0.24 * ss(-0.18, -0.32
   { const z = -0.148, C = mat4(0, high(z) + 0.0095, z, -Math.PI / 2 - 0.2); m.turn(C, [[0.036, -0.008], [0.036, 0.001], [0.0345, 0.0024], [0.0285, 0.0024], [0.0278, 0.0012, DARK], [0.0268, 0.0012, DARK], [0.0262, 0.0045, DARK], [0.025, 0.0056, DARK], [0.0168, 0.0056, DARK], [0.016, 0.0044, METAL], [0.0001, 0.0044, METAL]], METAL, { seg: 36 }); for (let k = 0; k < 6; k++) m.bolt(on(C, Math.cos(k * 1.047 + 0.5) * 0.0316, Math.sin(k * 1.047 + 0.5) * 0.0316, 0.0023), 0.0021, DARK); m.plate(on(C, 0, 0, 0.0066), rrect(0.024, 0.0075, 0.003, 3), 0.003, METAL, { bevel: 0.0008 }); }
 
   m.bake(); w.bake({ cell: 0.008, reach: 6, strength: 0.9 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [screen], smoke: 0.55, wipers: null, dash: [0, 1.16, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.34 };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [screen], smoke: 0.55, wipers: null, dash: [0, 1.16, -0.545], pivot: PIV, rake: RAKE, arm: 0.041, sleeve: sleeve(), slope: 0.34 };
 }
 
 // ---------------------------------------------------------------- the display: 1024 x 512 of picture on a canvas half as high. Speed first, then the gear, the revs across the top

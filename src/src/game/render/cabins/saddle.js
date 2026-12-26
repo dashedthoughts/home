@@ -4,7 +4,7 @@ import { hand } from './hands.js';
 
 const { SOFT, GLOSS, METAL, BODY, SLEEVE, LED, KNOB, RUBBER, HOT } = S, SPLIT = 640, UV_DIAL = area(0, 0, SPLIT, CH);
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts(), scr = panels(), mir = panels();
   const piv = [0, 1.0, -0.42];
   // what turns with the bars (local to the stem): clamp, clip-ons, levers, hands, cables

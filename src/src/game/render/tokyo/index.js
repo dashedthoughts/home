@@ -36,19 +36,25 @@
 //   row(path, s0, s1, side, opt)   buildings along a road, see ../kit.js. face(...) gives the wall that looks at the road
 //   clearOfRoads(x, z, w, d, h, margin), free(x, z, r)     may something stand here? Covers all roads, the railway, the Tower's feet,
 //                the square and the sight line from the avenue to the Tower (KEEP in tokyo.js)
-import { BLOCKS, GROUND, map, paths, sample, inWater } from '../../track/circuit.js';
+import { BLOCKS, GROUND, map, paths, sample, inWater, flipped } from '../../track/circuit.js';
 import { box, mat, panel, rgb, some, structBatch, named } from '../batch.js';
 import { structMaterial, Air } from '../lib.js';
 import { cityKit } from '../kit.js';
+import { kitUniforms } from './kit/signbase.js';
 import { plan } from './plan.js';
-import { buildStreets, TAXIS } from './streets.js';
+import { buildStreets } from './streets.js';
+import { TAXIS, raiseStreets, seal, stuffs } from './stage.js';
+import { ask, order } from '../shop.js';
 import { askCars } from './kit/parked.js';
 import { askPeople } from './kit/people.js';
 import { buildMarks } from './marks.js';
 
+/** what the workshop is asked for (away.js). Whoever knows early that the streets will be wanted asks early (../place.js) */
+const qualityOf = (phone, lite, quality) => (phone ? 'low' : quality === 'low' || lite ? 'mid' : 'high'), wanted = (phone, quality) => [phone, qualityOf(phone, false, quality), kitUniforms.uCalm.value];
+export const askStreets = (phone, quality) => ask('streets', ...wanted(phone, quality));
 export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail = 1, lite = false, phone = false, quality = 'high', acts = false }) { // acts: only what the garage looks out on, the streets follow with more()
   const kit = cityKit(S, F, G, { detail, seed: 1964 }), L = structBatch(), ticks = []; yield;
-  const air = new Air(GROUND.box, 10), glints = [], P = plan(), q = phone ? 'low' : quality === 'low' || lite ? 'mid' : 'high', hung = []; // hung: what a map shows only from near
+  const air = new Air(GROUND.box, 10), glints = [], P = plan(), q = qualityOf(phone, lite, quality), hung = []; // hung: what a map shows only from near
   const ctx = { S, F, G, L, atlas, add, addStatic, addBatch, detail, lite, phone, ticks, before: [], air, glints, q, inWater, done: {}, trees: [], plan: P, hang, mirrored, ...kit };
   function hang(p, { x = 0, y = 0, z = 0, ry = 0, at = null, r = 60, far = 1e6, mfar = null, mirror = true, update = null, when = null } = {}) {
     const g = p.group || p; g.position.set(x, y, z); g.rotation.y = ry; add(g, { mirror });
@@ -56,13 +62,18 @@ export function* buildTokyo({ S, F, G, atlas, add, addStatic, addBatch, detail =
   }
   hang.watch = (g, x, z, r, far) => hung.push({ g, x, z, r, far, mfar: 0, was: true });
   function mirrored(p, { x = 0, y = 0, z = 0, ry = 0 } = {}) { const g = p.group; g.position.set(x, y, z); g.rotation.y = ry; g.scale.y = -1; g.traverse((m) => { if (m.isMesh && m.material.transparent) m.renderOrder = -1; }); add(g, { mirror: false }); return p; }
-  if (!lite) askCars({ quality: q }); askPeople({ quality: q }); askCars(TAXIS(q)); // made next door meanwhile, in the order they are asked for
+  const next = acts && !flipped ? wanted(phone, quality) : null; if (!lite) askCars({ quality: q }); askPeople({ quality: q }); askCars(TAXIS(q)); // made next door meanwhile, in the order they are asked for
   yield* named('marks', some(buildMarks(ctx)));   // the landmarks claim their ground first
-  const streets = function* () { yield* named('streets', some(buildStreets(ctx))); lorries(ctx); }; if (!acts) yield* streets();
+  /** the streets: laid next door (away.js) while the garage opens, and only put up here. With no such help, or if another town came back, they are laid here */
+  const laid = function* () {
+    if (!next) return yield* some(buildStreets(ctx)); yield* stuffs(q); const it = yield* order('streets', next, function* () { yield* some(buildStreets(ctx)); return null; });
+    if (it) yield* it.was === seal(ctx) ? raiseStreets(ctx, it) : some(buildStreets(ctx));
+  };
+  const streets = function* () { yield* named('streets', laid()); lorries(ctx); }; if (!acts) yield* streets();
   yield* L.steps(structMaterial({ side: 2, haze: 0.34 }), add);
   const at = map.at; yield; const sky = yield* air.baking(); yield;
   return {
-    more: acts && streets, /* and the light they give: a function to call when they can be seen */ glow: () => air.bake(sky),
+    more: acts && streets, /** what is drawn together, where the workshop has put it together: [[tiles, their one geometry], ...] */ get sets() { const l = ctx.sets || []; ctx.sets = null; return l; }, /* and the light they give: a function to call when they can be seen */ glow: () => air.bake(sky),
     lights: kit.lights, glints, get signs() { return ctx.signs; }, yard: true, air: sky, before: ctx.before, forget() { buildStreets.stats = null; }, // or the numbers for the tests keep the whole town in memory
     tick(dt, clock, state, calm, camera, reach = 1400) {
       const p = camera.position;

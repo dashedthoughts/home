@@ -233,6 +233,8 @@ let lost = false, asked = 'low';
 function sheetFor(q) { if (!cardUniforms.tCards.value) asked = q; else if (q === 'high' || asked === 'low') asked = q; cardUniforms.tCards.value = cardAtlas({ quality: asked }).tex; lost = false; }
 function letGo() { if (cardUniforms.tCards.value) { cardAtlas({ quality: 'low' }).dispose(); cardUniforms.tCards.value = null; lost = true; } solid = air = null; }
 const watched = (m) => { m.addEventListener('dispose', () => { if (!solid || m === solid || m === air) letGo(); }); return m; };
+/** the two stuffs they are made of, with the picture sheet they need, for a mesh whose points were made elsewhere */
+export const cardStuff = (q) => { sheetFor(q); return { cards: solidMaterial(), cardair: airMaterial() }; };
 export function disposeCards() { const a = solid, b = air; letGo(); a?.dispose(); b?.dispose(); lost = false; }
 const redSuit = (s) => s === 'heart' || s === 'diamond';
 

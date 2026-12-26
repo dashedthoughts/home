@@ -19,12 +19,14 @@ function quilt(m, f, [a0, a1], [b0, b1], na, nb, slot, { puff = 0.004, lean = 0.
   m.keep = (m.keep || []).concat([[st0, m.c]]); return m;
 }
 
-function build(D) {
+function* build(D) {
   const m = new Parts(D.eye), w = new Parts([0, 0.34, 0.5]), scr = panels(), mir = panels(), [by, bz] = D.base, [hy, hz] = D.head;
 
+  yield;
   // ---- the curve everything follows: where the glass stands, where the dash ends, where the roof begins
   const FX = 0.79, HX = D.wt + 0.03, FZ = -0.43, HZ = hz + 0.31, foot = (x) => bz + (FZ - bz) * pw(clamp(x / FX, -1, 1), 2.9), head = (x) => hz + (HZ - hz) * pw(clamp(x / HX, -1, 1), 2.5);
 
+  yield;
   // ---- the dash: one shallow wing. A deck that climbs from the glass, a brow, a face that rolls down and away. At each end it swings back to the door
   // the middle stands forward between two creases
   const HU = 0.134, HV = 0.15, low = by - 0.128, hump = (x) => 1 - ss(HU, HV, Math.abs(x)), crest = (x) => by + 0.052 + 0.026 * hump(x), lip = (x) => -0.475 + 0.034 * hump(x) + 0.05 * pw(x / 0.66, 2.2) + 0.2 * ss(0.64, 0.84, Math.abs(x));
@@ -51,6 +53,7 @@ function build(D) {
   // out of the car: the shoulders of the tub in front of the glass, so that the visor stands on something
   for (const s of [-1, 1]) m.loft([-1.04, -0.9, -0.76, -0.62, -0.5, -0.4].map((z) => { let x = 0; while (x < FX && foot(x) < z + 0.02) x += 0.005; return [[s * (x - 0.02), by + 0.012, z], [s * mix(x, 0.86, 0.5), by + 0.013, z], [s * 0.86, by + 0.004, z], [s * 0.93, by - 0.05, z]]; }), CARBON);
 
+  yield;
   // ---- four jets of air: a carbon body that lies on the dash and tapers into it, a black lip, five thick blades and a tab
   const jet = (M, r) => { m.turn(M, [[r * 0.12, -0.236], [r * 0.44, -0.218], [r * 0.7, -0.165], [r * 0.89, -0.095], [r * 0.96, -0.02]], GLOSS, { seg: 16 }); m.turn(M, [[r * 0.94, -0.0215, RUBBER], [r * 1.035, -0.018], [r * 1.05, -0.009], [r * 1.02, -0.001], [r * 0.95, 0.0004], [r * 0.86, -0.008], [r * 0.85, -0.026, RUBBER]], GLOSS, { seg: 33, hard: 50 }); m.face(on(M, 0, 0, -0.0185), disc(r * 0.86, 18), RUBBER); m.sweep([[0, r * 0.955, -0.028, 1], [0, r * 0.89, -0.095, 1], [0, r * 0.7, -0.165, 1], [0, r * 0.44, -0.218, 1]].map(([x, y, z, k]) => [...new THREE.Vector3(x, y, z).applyMatrix4(M).toArray(), k]), [[-0.0016, -0.001], [0.0016, -0.001], [0.0009, 0.0011], [-0.0009, 0.0011]], RUBBER, { n: 5, cap: 0 });
     for (const k of [-2, -1, 0, 1, 2]) { const y = k * r * 0.33, L = Math.sqrt((r * 0.86) ** 2 - y * y), q = [[-0.006, -0.0022], [0.0056, -0.003], [0.0072, 0], [0.0056, 0.003], [-0.006, 0.0022]]; m.loft([-L, L].map((x) => q.map(([a, b]) => [x, y + b + a * 0.3, a - 0.0125])), RUBBER, { loop: true, M, hard: 60 }); }
@@ -58,6 +61,7 @@ function build(D) {
   for (const s of [-1, 1]) { jet(mat4(s * 0.061, crest(0.05) + 0.003, lip(0) + 0.004, -0.17, s * 0.04), 0.0425); jet(mat4(s * 0.632, crest(0.6) - 0.034, lip(0.632) + 0.046, -0.12, -s * 0.24), 0.0425); // two over the screen, one at each end
     const M = stand(s * 0.752, 1.62, 0.0052), r = 0.05; m.turn(M, [[r * 1.06, -0.004], [r * 1.06, 0.0008], [r * 1.02, 0.002], [r * 0.95, 0.0006]], SOFT, { seg: 36 }); m.turn(M, [[r * 0.96, 0.0004], [r * 0.6, 0.0024], [0.0001, 0.0036]], B, { seg: 32 }); } // the speakers, behind black mesh
 
+  yield;
   // ---- the middle: a blade of open weave that falls from the dash at half a right angle, bends, and runs on flat between the seats. It touches neither footwell
   const F0 = [by + 0.024, lip(0) - 0.006], FALL = 0.352, BR = 0.15, H45 = Math.PI / 4;
   /** d = metres down the blade from its head: height, depth, how steep */
@@ -93,6 +97,7 @@ function build(D) {
   // the handbrake lies along the tunnel on the driver's side
   { const [y] = run(0.8), z0 = run(0.66)[1]; { const o = rrect(0.058, 0.33, 0.022, 4), Z = mat4(0.028, y + 0.003, z0 + 0.135, -Math.PI / 2); m.loft([[0, 0], [0, 0.0028], [0.002, 0.004], [0.0052, 0.003], [0.007, 0.0004]].map(([d, z]) => inset(o, d).map((q) => [...q, z])), GLOSS, { loop: true, M: Z }); m.face(Z, inset(o, 0.0068), RUBBER, { z: 0.0006 }); } m.sweep([[0.028, y + 0.024, z0 - 0.004, 1.08], [0.028, y + 0.027, z0 + 0.06, 1.3], [0.028, y + 0.026, z0 + 0.16, 1.28], [0.028, y + 0.018, z0 + 0.225, 1.06], [0.028, y + 0.001, z0 + 0.275, 0.9]], fillet([[-0.016, -0.0125], [0.016, -0.0125], [0.016, 0.0125], [-0.016, 0.0125]], 0.0115, 2), SOFT, { n: 8, cap: 0.004 }); m.turn(mat4(0.028, y + 0.024, z0 - 0.006, 0.02, Math.PI), [[0.0132, 0], [0.0132, 0.004], [0.011, 0.0066], [0.0001, 0.0068]], CAST, { seg: 14 }); }
 
+  yield;
   // ---- the sides: a door like one soft cushion, swelling low down and sweeping up to the rear, and under it the wide bare sill of the tub
   const belt = by + 0.056, sill = 0.352, zs = [-0.225, -0.19, -0.13, -0.06, 0.02, 0.12, 0.25, 0.42, 0.68, 1.1], fold = (z) => belt - 0.112 - 0.17 * clamp((z + 0.17) / 0.92, 0, 1.25) ** 1.75, ROWS = [() => 0, () => 0.012, () => 0.05, () => 0.066, () => 0.082, ...[0.35, 0.8].map((t) => (z) => mix(0.084, belt - fold(z) - 0.014, t)), ...[-0.012, -0.004, 0.005, 0.016, 0.034].map((q) => (z) => belt - fold(z) + q), ...[0.36, 0.55, 0.74, 0.9, 1].map((t) => (z) => mix(belt - fold(z) + 0.02, belt - sill + 0.004, t))];
   const door = (z, v) => { const y = belt - v, yc = fold(z), full = ss(-0.24, 0.1, z), q = clamp((yc - 0.02 - y) / (yc - 0.02 - sill), 0, 1), swell = full * (0.03 * ss(yc + 0.006, yc - 0.02, y) + 0.052 * Math.sin(Math.min(1, q * 1.7) * Math.PI * 0.5) * (1 - 0.75 * ss(0.55, 1, q))); return [0.803 - 0.02 * ss(0, 0.03, v) + 0.02 * full * ss(0.064, 0.08, v) * ss(yc - 0.005, yc + 0.02, y) - swell, y, z]; }; // a padded band under the window, a field let in, and under one long falling crease the great soft bulge
@@ -109,6 +114,7 @@ function build(D) {
     doorMirror(m, mir, s, [0.955, 0.822, -0.74], 0.165, 0.084, [0.8, by + 0.03, -0.56], { ry: 0.3, r: 0.034, arm: CARBON, chord: 0.013, thick: 0.005, deep: 0.085 });
   }
 
+  yield;
   // ---- overhead: a rail in dark suede that follows the visor, the lifted-out roof behind it quilted in diamonds, a wide oval mirror
   const RX = HX + 0.02, roof = (u, dz) => { const x = u * RX; return [x, hy + 0.02 * (1 - u * u) + 0.02 + 0.03 * ss(0, 0.3, dz) - 0.03 * ss(0.5, 1.3, dz), Math.min(head(x) + dz, 1.2)]; };
   { const us = [-1, -0.93, -0.84, -0.72, -0.56, -0.38, -0.2, 0, 0.2, 0.38, 0.56, 0.72, 0.84, 0.93, 1], rail = [[-0.025, 0.016], [-0.012, 0], [0.01, -0.005], [0.055, -0.005], [0.077, 0.002], [0.082, 0.014]]; m.loft(rail.map(([dz, up]) => us.map((u) => { const p = roof(u, dz); p[1] += up; return p; })), SUEDE); m.loft([0.08, 0.1, 0.2, 0.4, 0.75, 1.2].map((dz) => us.map((u) => { const p = roof(u, dz); p[1] += 0.004; return p; })), SUEDE); const q = (u, dz) => { const p = roof(u, dz); p[1] += 0.0034; return p; }; for (const e of [-1, 1]) for (let k = -6; k <= 6; k++) { const u0 = k * 0.17, u1 = u0 + e * 0.6, c = clamp(u1, -0.97, 0.97), t = (c - u0) / (u1 - u0); if (t > 0.05) m.seam(m.trace(q, [[u0, 0.11], [c, 0.11 + 0.42 * t]], 3), SUEDE, { two: false, w: 0.005 }); } }
@@ -118,6 +124,7 @@ function build(D) {
     const st = mir.p.length / 3, v = new THREE.Vector3(), [u0, v0, u1, v1] = BEHIND_M; for (const [x, y] of [[0, 0], ...I]) { v.set(x, y, 0).applyMatrix4(M); mir.p.push(v.x, v.y, v.z); mir.u.push(mix(u0, u1, x / 0.19 + 0.5), mix(v0, v1, y / 0.056 + 0.5)); } for (let i = 0; i < I.length; i++) mir.i.push(st, st + 1 + i, st + 1 + ((i + 1) % I.length));
     const a = v.set(0, 0.006, -0.02).applyMatrix4(M).toArray(), e = roof(0.01, 0.0), F = mat4(e[0], e[1] - 0.002, e[2] + 0.012, Math.PI / 2 - 0.1); m.sweep([[...a, 1], [mix(a[0], e[0], 0.5), mix(a[1], e[1], 0.55), mix(a[2], e[2], 0.45), 0.9], [e[0], e[1] - 0.008, e[2] + 0.01, 1.15]], rrect(0.013, 0.01, 0.0045, 2), DARK, { n: 7 }); m.turn(F, [[0.022, -0.004], [0.022, 0.003], [0.017, 0.0065], [0.0001, 0.007]], DARK, { seg: 16 }); } // wide and oval, on a slim stalk from a round foot in the rail
 
+  yield;
   // ---- shells of open weave: pale sides, a dark quilted middle, and on the cushion a pale pointed panel that runs back between them
   const seat = [[0.362, 0.0, 0.2, 0.014, 0.014], [0.385, 0.09, 0.215, 0.022, 0.012], [0.365, 0.3, 0.225, 0.042, 0.012], [0.385, 0.46, 0.225, 0.076, 0.012], [0.55, 0.57, 0.225, 0.11, 0.014], [0.73, 0.635, 0.23, 0.115, 0.03], [0.87, 0.68, 0.215, 0.07, 0.03], [0.965, 0.705, 0.15, 0.03, 0.03], [1.04, 0.72, 0.11, 0.02, 0.03]];
   const other = chair(m, -X, seat, { n: 17, side: SKIN, mid: SEAT, sew: false, waist: 0.56 }), mine = chair(m, X, seat, { to: 0.36, n: 8, side: SKIN, mid: SEAT, sew: false, waist: 0.56 });
@@ -127,20 +134,25 @@ function build(D) {
     const tip = n > 9 ? 3.3 : 3.1, top = (t, u) => { const k = 0.34 * Math.sqrt(clamp(1 - (t / tip) ** 6, 0, 1)) + 1.75 * clamp(1 - (t / tip) ** 1.25, 0, 1), e = 1 - u * u, c = f(t, 7 + u * k); return [c[0], c[1] + 0.012 * Math.sqrt(Math.max(0, e)) * ss(tip, tip - 1.4, t) + 0.0085, c[2]]; }, T = [0.004, 0.08, 0.17, 0.28, 0.4, 0.54, 0.67, 0.78, 0.87, 0.94, 0.975, 0.998].map((t) => t * tip), U = [-1, -0.94, -0.8, -0.5, 0, 0.5, 0.8, 0.94, 1]; m.loft(T.map((t) => U.map((u) => top(t, u))), SKIN, { hard: 80 });
     for (const s of [-1, 1]) m.seam(m.trace(top, [[0.1, 0.95 * s], [tip * 0.46, 0.95 * s], [tip * 0.85, 0.93 * s], [tip * 0.96, 0.9 * s]], 11), SKIN, { two: false, w: 0.006 }); }
 
+  yield;
   // ---- the floor: dark carpet, mats with a pale cord round them, two drilled plates of aluminium for your feet
   m.surf((x, z) => [x, 0.2, z], lin(-0.7, 0.7, 5), lin(-1.16, 1.2, 5), CARPET); m.surf((x, y) => [x, y, -1.05 - 0.1 * (0.6 - y)], lin(-0.84, 0.84, 5), [0.2, 0.42, 0.72], RUBBER); for (const s of [-1, 1]) m.sweep([[s * 0.655, 0.22, -0.6, 1], [s * 0.6, 0.5, -0.86, 1]], disc(0.0085, 8), CAST, { n: 2, up: [0, 0, 1], cap: 0 }); // deep wells, and the brace of the tub at the side of each
   for (const s of [-1, 1]) { const o = fillet([[0.12, -0.05], [0.12, -0.52], [0.2, -0.66], [0.52, -0.66], [0.56, -0.5], [0.56, -0.05]], 0.05, 3), q = o.map(([x, z]) => ({ p: [s * x, 0.209, z], n: [0, 1, 0] })); m.plate(mat4(0, 0.208, 0, -Math.PI / 2), (s > 0 ? o : o.map(([x, z]) => [-x, z]).reverse()).map(([x, z]) => [x, -z]).reverse(), 0.008, RUBBER, { bevel: 0.002 }); m.piping([...q, q[0]], 0.0026, SKIN, 3); }
   for (const dx of [-0.058, 0.058]) { const W = 0.062, H = 0.155, y = 0.325, M = mat4(X + dx, y, -0.44, -0.35), holes = []; for (let j = 0; j < 5; j++) for (const k of [-1, 1]) holes.push(disc(0.0042, 9).map(([a, b]) => [a + k * W * 0.2, b + (j - 2) * H * 0.155])); m.plate(M, rrect(W, H, 0.0305, 6), 0.006, METAL, { bevel: 0.0014, holes }); m.sweep([[X + dx, y + 0.03, -0.462, 1], [X + dx, y + 0.17, -0.53, 1]], rrect(0.014, 0.009, 0.002, 2), DARK, { n: 2, up: [1, 0, 0], cap: 0 }); }
   legs(m, X, -0.05, { apart: 0.15 });
   cluster(m, scr, D);
+  yield;
   const wrists = wheel(w, D), elbows = [1, -1].map((s) => new THREE.Vector3(X + (s > 0 ? 0.23 : -0.19), s > 0 ? 0.6 : 0.64, s > 0 ? 0.92 : 0.74));
+  yield;
   // ---- the visor: one bowed pane from pillar to pillar, and the side glass that carries on from it
   const CLEAR = -9; // where the light smeared by old wipers gathers, in metres up the glass: far below it, for this pane is new and clear
   const slope = Math.hypot(hy - by, hz - bz), reach = Math.min(0.62, slope * 0.7);
   const front = pane((a, v) => { const u = a * 2 - 1, x0 = u * FX, x1 = u * HX, o = 0.02 * Math.sin(Math.PI * v); return [mix(x0, x1, v) * (1 + o * 0.6), mix(by + 0.03, hy + 0.028, v) + o, mix(foot(x0), head(x1), v) - o * (1 - u * u)]; }, (a, v) => [(a * 2 - 1) * mix(FX, HX, v) * (1 + 0.25 * (a * 2 - 1) ** 2), v * slope], 29, 6);
   const window_ = pane((u, v) => [mix(FX, HX + 0.01, v), mix(belt - 0.004, hy + 0.03, v), mix(FZ, HZ, v) + u * mix(1.45, 0.9, v)], (u, v) => [v * 0.4, u * 1.4], 9, 5);
   m.bake({ strength: 0.85 }); w.bake({ cell: 0.0065, reach: 6, strength: 0.7 });
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [front, window_], slope: CLEAR, wipers: [new THREE.Vector4(0.6, 0.02, reach, 0.12), new THREE.Vector4(-0.02, 0.02, reach * 0.94, 0.12)], dash: [X, 0.75, -0.19], arm: 0.045 };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, glass: [front, window_], slope: CLEAR, wipers: [new THREE.Vector4(0.6, 0.02, reach, 0.12), new THREE.Vector4(-0.02, 0.02, reach * 0.94, 0.12)], dash: [X, 0.75, -0.19], arm: 0.045 };
 }
 
 export default {

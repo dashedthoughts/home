@@ -7,13 +7,17 @@ import { waterMaterial, groundMaterial, structMaterial, facadeMaterial, signMate
 import { structBatch, facadeBatch, signBatch, box, mat as boxMat, named, only } from './batch.js';
 import { buildTrack, trackLight, waterGeometry, groundMask } from './track3d.js';
 import { atlasSteps, buildCity } from './city.js';
+import { askStreets } from './tokyo/index.js';
 import { buildLinks } from './links.js';
 import { drain } from './grow.js';
-import { bundle, lookAll } from './bundle.js';
+import { bundle, tie, lookAll } from './bundle.js';
 import { dockOf, matsOf, texturesOf } from './dock.js';
 import { patiently, waited } from './shop.js';
 
 const col = (h) => new THREE.Color(h), RED = col('#ff1420'), WARM = col('#fff0d8');
+
+/** room for one more thread beside the page, the workshop and the card? Then the streets of Tokyo are laid from the first moment. Without it the garage would open later for it, so they wait until it stands */
+const MANY = (globalThis.navigator?.hardwareConcurrency || 4) >= 12;
 
 /** run something with another map in use, then put the old one back. This is how the next city is built while you are still in this one */
 export function within(id, open, fn) {
@@ -61,17 +65,18 @@ function* build(P, lite, quality) {
   waiting.unshift([S, structMaterial({ side: THREE.DoubleSide })], [F, facadeMaterial()], [G, signMaterial(atlas.tex)]);
   if (!city.more) for (const [b, m] of waiting) yield* named('tiles', b.steps(m, addStatic));
   else { // a town in two parts. What the garage looks out on stands now. The streets are laid while somebody chooses a car, and come into view all at once with the drive
-    const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); if (city.yard) yield* named('bundles', together(tilesOf(root).filter((m) => !m.userData.tile))); P.half = true; yield 'half';
+    const away = (m) => { P.old.add(m); }; for (const [b, m] of waiting) yield* named('tiles', b.sofar(m, addStatic, away)); if (city.yard) yield* named('bundles', together(tilesOf(root).filter((m) => !m.userData.tile))); P.half = true; if (!P.one && P.id === 'tokyo') askStreets(isPhone(), quality); yield 'half';
     on = P.rest; root.add(P.rest, P.old); yield* city.more(); for (const [b, m] of waiting) { yield* named('tiles', b.sofar(m, addStatic, away)); b.cells.clear(); } away(P.beacons); P.beacons = beacons(); yield; signs(); yield; P.glow = city.glow(); yield; P.rest.updateMatrixWorld(true);
   }
   if (city.done) yield* named('done', city.done(P)); // a map that has something to do once everything stands. Before its tiles share their arrays: the pass still takes some of them apart (pass/tubes.js)
+  for (const [l, G] of city.sets || []) { P.bundles.push(tie(l, G, (m) => { P.rest.add(m); })); yield 'bundles'; }
   if (city.yard) yield* named('bundles', together((city.more ? tilesOf(P.rest) : [...(city.done ? root.children.filter((m) => m.userData.road && !m.userData.static && !m.userData.tiled) : []), ...tilesOf(root)]).filter((m) => !m.userData.tile && m.userData.tube === undefined), city.more ? P.rest : root)); // those of the streets come and go with the streets
 }
 
 export function createPlace(id, lite, quality = 'high') {
   const P = { id, root: new THREE.Group(), statics: [], hideInMirror: [], LAMPC: {}, props: [], shut: [], bundles: [], textures: [], city: {}, tick() {}, files: 0, made: false, half: false, one: false /* all of it in one go: nobody is looking on */, rest: new THREE.Group(), old: new THREE.Group() }; P.rest.visible = false;
-  const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null;
-  let what = '', road = false; const step = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; if (r.done) drain(); return (P.made = r.done); } finally { only(null); } });
+  const steps = build(P, lite, quality); let made = false, gone = null, kept = null, scope = null, first = id === 'tokyo' && !lite && MANY;
+  let what = '', road = false; const step = () => { if (first) { first = false; if (!P.one) askStreets(isPhone(), quality); } return next(); }, next = () => !road ? (what = 'roads', (road = sketch(1.5, id, true)), false) : within(id, !lite, () => { if (lite && HOME.to) only(scope ||= homeScope()); try { const r = steps.next(); what = r.value || what; if (r.done) drain(); return (P.made = r.done); } finally { only(null); } });
   const rest = () => { waited(); made = patiently(step); P.idle = waited(); return made; }; // a step for whoever comes back later
   function* gpu(renderer, camera, stage) {
     const M = new Map(); P.root.traverse((o) => { for (const k of matsOf(o)) if (!M.has(k)) M.set(k, o); }); yield;

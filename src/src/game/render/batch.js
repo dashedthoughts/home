@@ -34,6 +34,13 @@ export class Batch {
     this.cells.clear();
     return out;
   }
+  /** how far every tile has got; since(mark): what has been added after that, as plain arrays; graft(it): put that on the same tiles elsewhere */
+  mark() { return new Map([...this.cells].map(([k, b]) => [k, [b.n, b.idx.length]])); }
+  since(mark) { const out = []; for (const [k, b] of this.cells) { const [n, i] = mark.get(k) || [0, 0]; if (b.n === n) continue; const a = {}; for (const q in this.spec) a[q] = b.a[q].data.slice(n * this.spec[q], b.a[q].length); out.push({ k, n, more: b.n - n, a, idx: b.idx.data.slice(i, b.idx.length) }); } return out; }
+  graft({ k, n, more, a, idx }) {
+    let b = this.cells.get(k); if (!b) this.cells.set(k, (b = new Buf(this.spec))); const by = b.n - n; for (const q in this.spec) { const o = b.a[q].more(a[q].length); b.a[q].data.set(a[q], o); }
+    const o = b.idx.more(idx.length), d = b.idx.data; for (let i = 0; i < idx.length; i++) d[o + i] = idx[i] + by; b.n += more;
+  }
   /** the same, one tile at a time: step through it over as many frames as you like. take(mesh) gets each one */
   *steps(mat, take) { yield* this.sofar(mat, take, null); }
   /** the same for a town that comes in two parts: what stands so far, and the tiles stay open. The second time only tiles that have grown are made, whole, and left(mesh) hears which one each of them replaces */

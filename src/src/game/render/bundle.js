@@ -14,12 +14,14 @@ const like = (a, b) => a === b || (a.isShaderMaterial && b.isShaderMaterial && a
 const bytes = (G) => Object.values(G.attributes).reduce((n, a) => n + a.array.byteLength, G.index.count * 4);
 const nameOf = (o, a) => `${a}|${o.renderOrder}|${o.castShadow}|${Object.entries(o.geometry.attributes).map(([k, a]) => `${k}${a.itemSize}${a.normalized}${a.array.constructor.name}`).join()}`;
 
-export function* bundle(tiles, add, most = MOST) {
+export function bundle(tiles, add, most = MOST) { return bound(tiles, (l, G) => tie(l, G, add), most); }
+/** the numbers of it alone, for the workshop: take(tiles, their one geometry). tie() makes a bundle of that */
+export function* bound(tiles, take, most = MOST) {
   const sets = new Map(), out = [], C = 700, part = (c) => Math.floor(c.x / C) * 1000 + Math.floor(c.z / C);
   const all = [], known = new Map(); let seen = 0; for (const o of tiles) { if (++seen % 48 === 0) yield; o.updateWorldMatrix(true, false); if (!fits(o)) continue; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); let a = known.get(o.material); if (a === undefined) { a = all.findIndex((m) => like(m, o.material)); if (a < 0) a = all.push(o.material) - 1; known.set(o.material, a); } const n = nameOf(o, a); if (!sets.has(n)) sets.set(n, []); sets.get(n).push(o); } yield;
   for (const set of sets.values()) {
     set.sort((a, b) => part(a.geometry.boundingSphere.center) - part(b.geometry.boundingSphere.center)); // neighbours into the same bundle
-    for (let i = 0; i < set.length;) { const l = []; let n = 0; while (i < set.length && (!l.length || n + bytes(set[i].geometry) < most)) { n += bytes(set[i].geometry); l.push(set[i++]); } if (l.length > 1) out.push(yield* join(l, add)); }
+    for (let i = 0; i < set.length;) { const l = []; let n = 0; while (i < set.length && (!l.length || n + bytes(set[i].geometry) < most)) { n += bytes(set[i].geometry); l.push(set[i++]); } if (l.length > 1) out.push(take(l, yield* join(l))); }
   }
   return out;
 }
@@ -41,7 +43,7 @@ function* room(k, tiles, points) {
   return plain;
 }
 
-function* join(tiles, add) {
+function* join(tiles) {
   const G = new THREE.BufferGeometry(), first = tiles[0].geometry, puts = {}; let points = 0, corners = 0; for (const { geometry: g } of tiles) { points += g.attributes.position.count; corners += g.index.count; }
   for (const k in first.attributes) { const [a, put] = yield* room(k, tiles, points); G.setAttribute(k, a); puts[k] = put; yield; } G.setIndex(new THREE.BufferAttribute(new Uint32Array(corners), 1)); yield;
   let v = 0, i = 0; const ball = new THREE.Box3(), b = new THREE.Box3(), was = [];
@@ -52,7 +54,7 @@ function* join(tiles, add) {
     was.push([o, g, { v, n, i, m }]); ball.union(g.boundingSphere.getBoundingBox(b)); v += n; i += m; yield 'bundle';
   }
   for (const [o, g, at] of was) { const t = new THREE.BufferGeometry(); for (const k in G.attributes) t.setAttribute(k, G.attributes[k]); t.setIndex(G.index); t.setDrawRange(at.i, at.m); t.boundingSphere = g.boundingSphere; t.userData.part = at; o.geometry = t; o.userData.tile = true; }
-  G.boundingSphere = ball.getBoundingSphere(new THREE.Sphere()); return create(tiles, G, add);
+  G.boundingSphere = ball.getBoundingSphere(new THREE.Sphere()); return G;
 }
 
 /** one mesh of which only some stretches are drawn, all with one call: begin(), put(first corner, how many) ..., end() before every picture */
@@ -64,7 +66,7 @@ export function stretches(mesh, most, hook = null) {
   return { begin() { n = all = 0; last = -1; }, put(i, m) { if (i === last) many[n - 1] += m; else { from[n] = i * 4; many[n++] = m; } last = i + m; all += m; }, end() { mesh.geometry.setDrawRange(0, all); mesh.visible = n > 0; } };
 }
 
-function create(tiles, G, add) {
+export function tie(tiles, G, add) {
   const mesh = new THREE.Mesh(G, tiles[0].material), L = stretches(mesh, tiles.length, tiles[0].onBeforeRender === NOTHING ? null : tiles[0].onBeforeRender);
   mesh.name = tiles[0].name || tiles[0].userData.kit || 'bundle'; mesh.renderOrder = tiles[0].renderOrder; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.bundle = tiles;
   const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };

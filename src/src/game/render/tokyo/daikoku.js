@@ -61,14 +61,14 @@ export function* buildDaikoku(ctx) {
     const cells = new Map(); for (const { c } of cars) { const k = `${Math.floor(c.x / 52)},${Math.floor(c.z / 52)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); }
     const shell = (G, c) => { const s = Math.sin(c.h), k = Math.cos(c.h), at = (x, y, z) => [c.x + x * k + z * s, c.y + y, c.z - x * s + z * k], put = (x, y, z, w, hh, d, col, a) => G.box(...at(x, y, z), w, hh, d, col, a, { ry: c.h, skip: 'b' }); put(0, 0.55, 0, 1.74, 0.62, 4.3, c.paint, 0.8); put(0, 1.02, -0.25, 1.4, 0.42, 2, [0.02, 0.022, 0.03], 0.5); if (c.on) { put(0, 0.66, 2.16, 1.4, 0.1, 0.04, [1, 0.95, 0.85], -1.6); put(0, 0.7, -2.16, 1.4, 0.09, 0.04, [1, 0.05, 0.03], -1.3); } if (c.hasGlow) put(0, 0.12, 0, 1.9, 0.05, 4.4, c.glow, -0.9); };
     { const G = new Solids(), P2 = [[0.5, 0.5, 0.52], [0.03, 0.03, 0.035], [0.16, 0.17, 0.19], [0.32, 0.02, 0.02], [0.02, 0.06, 0.2], [0.45, 0.46, 0.44], [0.05, 0.05, 0.06]]; if (rest.length) { let i = 0; for (const { c } of rest) { shell(G, { ...c, paint: P2[(r() * P2.length) | 0], on: r() < 0.3, hasGlow: false }); if (++i % 16 === 0) yield; } yield; hang({ group: new THREE.Group().add(G.mesh({ haze: 0.7, flood: [0.7, 0.74, 0.85], floodDir: [0, 1, 0] })), stats: {} }, { at: [cx, cz], r: 220, far: 620, mfar: 0 }); } }
-    yield* modelCars({ quality: q }); yield* posePeople({ quality: q });
+    if (!ctx.away) { /* the workshop only needs the ground they take */ yield* modelCars({ quality: q }); yield* posePeople({ quality: q });
     // nobody stands nearer to a road than the back of its barrier
     const lanes = []; for (const p of paths) for (let s = 0; s < p.L; s += 1) { sample(p, s, o); if (Math.abs(o.y - D.y) < 5 && Math.hypot(o.x - cx, o.z - cz) < 520) lanes.push([o.x, o.z, Math.cos(o.h), Math.sin(o.h), o.wl + BACK, o.wr + BACK]); } yield;
     const dry = (x, z) => !lanes.some(([a, b, c, n, l, w]) => { const dx = x - a, dz = z - b; if (Math.abs(dx * n - dz * c) > 1.1) return false; const u = dx * c + dz * n; return u > -l && u < w; });
     let seed = 7; for (const list of cells.values()) { const X = list.reduce((a, c) => a + c.x / list.length, 0), Z = list.reduce((a, c) => a + c.z / list.length, 0), P = { at: [X, Z], r: 32 }, reach = q === 'high' ? 44 : q === 'mid' ? 46 : 34, p = makeParked({ cars: list, quality: q, owners: q === 'high' ? 0.4 : 0.28, near: 8, lamp: '#dfe8ff', lampLight: 0.95, seed: seed++, dry }); buildDaikoku.folk.push(...p.folk);
       hang(p, { ...P, far: reach, mfar: 14, update: (dt, clock, S0, cam) => p.update(clock, dt, cam) }); yield;
       const G = new Solids(); for (const c of p.cars) shell(G, c);
-      hang({ group: new THREE.Group().add(G.mesh({ haze: 0.7, flood: [0.7, 0.74, 0.85], floodDir: [0, 1, 0] })), stats: {} }, { ...P, far: 900, mfar: 0, when: (d) => d >= reach }); yield; } }
+      hang({ group: new THREE.Group().add(G.mesh({ haze: 0.7, flood: [0.7, 0.74, 0.85], floodDir: [0, 1, 0] })), stats: {} }, { ...P, far: 900, mfar: 0, when: (d) => d >= reach }); yield; } } }
 
   yield;
   // ---- the service building, open all night

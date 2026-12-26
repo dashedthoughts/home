@@ -7,7 +7,7 @@ import { SAY } from './dials.js';
 const { SOFT, SUEDE, GLOSS, METAL, CARBON, BODY, STITCH, SLEEVE, LED, KNOB, LINING, RUBBER, HOT } = S, SPLIT = 640, UV_DIAL = area(0, 0, SPLIT, CH), UV_MID = area(SPLIT, 0, CW - SPLIT, CH);
 
 // boxy: square door mirrors, for the car that wears them outside (VESPERA 12)
-function build(D, kind) {
+function* build(D, kind) {
   const boxy = kind === 'vespera', m = new Parts(D.eye), w = new Parts(), scr = panels(), mir = panels(), gt = D.style === 'gt', dy = D.dy, [by, bz] = D.base, [hy, hz] = D.head, X = 0.36;
   // the dash: one profile from the bottom of the screen over the lip and down to the knees
   const zp = curve((gt ? [bz, -0.72, -0.47, -0.375, -0.352, -0.366, -0.42, -0.43, -0.37, -0.4] : [bz, -0.6, -0.46, -0.37, -0.352, -0.352, -0.372, -0.385, -0.37, -0.4]).map((v, i) => [i, v]));
@@ -59,6 +59,7 @@ function build(D, kind) {
   // the black edge the wipers park on
   m.surf((x, t) => [x * D.wb, by - 0.03 + 0.03 * t, bz - 0.05 + 0.09 * t], lin(-1, 1, 9), [0, 1], RUBBER);
 
+  yield;
   // ---- the wheel, with the hands on it. Local: z faces the driver, y is up the wheel
   const R = D.rim, T = Math.PI * 2;
   w.surf((a, b) => { const k = gt ? 1 - 0.13 * ss(-0.55, -1, Math.sin(a)) : 1, r = gt ? 0.0158 * (1 + 0.14 * Math.max(0, Math.cos(2 * a))) : 0.0145, c = Math.cos(a), s = Math.sin(a) * k; return [c * (R + r * Math.cos(b)), s * (R + r * Math.cos(b)), r * 1.12 * Math.sin(b)]; }, lin(0, T, 64), lin(0, T, 13), SUEDE);
@@ -74,7 +75,9 @@ function build(D, kind) {
   const wrists = hands(w, R);
   const elbows = [1, -1].map((s) => new THREE.Vector3(X + s * 0.31, 0.5 + dy, 0.3));
 
-  return { shell: m.build(), wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D), dash: [X, cy, cz + 0.03], arm: 0.047, charm: gt ? null : [0.05, hy - 0.072, hz - 0.095] };
+  yield;
+  const shell = m.build(); yield;
+  return { shell, wheel: w.build(), screens: panelGeo(scr), mirrors: panelGeo(mir), wrists, elbows, ...glazing(D), dash: [X, cy, cz + 0.03], arm: 0.047, charm: gt ? null : [0.05, hy - 0.072, hz - 0.095] };
 }
 
 const paint = {
