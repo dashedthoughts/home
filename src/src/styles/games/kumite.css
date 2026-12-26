@@ -21,6 +21,9 @@
 .nk-seg button:hover { border-color: var(--signal); }
 
 /* title */
+/* the front door: her picture over the whole of it, dark where the words stand */
+.nk-hero { position: absolute; inset: 0; } .nk-hero .nk-pic { width: 100%; height: 100%; background: none; }
+.nk-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,8,13,.9) 0%, rgba(8,8,13,.66) 26%, rgba(8,8,13,0) 50%); }
 .nk-title { position: absolute; inset: 0; display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 22px); padding: clamp(14px, 4vh, 48px) clamp(18px, 5vw, 64px); max-width: 640px; overflow: auto; }
 .nk-logo h1 { margin: 0; font: 400 clamp(2rem, min(7vw, 9vh), 5.2rem)/.92 var(--f-name); color: #f3e9d6; font-weight: 700; text-shadow: 0 2px 18px rgba(8,6,12,.7); letter-spacing: .01em; }
 .nk-logo__jp { display: block; font: 900 clamp(1.6rem, 4vw, 2.6rem)/1 'Noto Sans JP', sans-serif; color: var(--data); letter-spacing: .3em; margin-bottom: 6px; }
@@ -40,7 +43,6 @@
 .nk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 16px); width: 100%; }
 .nk-big { --c: var(--data); position: relative; display: flex; align-items: flex-end; min-width: 0; height: min(76vh, 580px); animation: nkIn .22s var(--ease-snap) both; }
 .nk-big.is-flip { animation-name: nkInR; }
-.nk-big.is-dim .nk-big__txt p, .nk-big.is-dim dl { display: none; }
 .nk-big__txt { position: relative; width: min(100%, 400px); margin-left: auto; padding: 12px 16px; background: rgba(15,12,18,.93); border-left: 5px solid var(--c); }
 .nk-big.is-flip .nk-big__txt { margin: 0 auto 0 0; }
 .nk-big__txt small { font: 700 .75rem/1 var(--f-display); letter-spacing: .18em; color: var(--c); }
@@ -81,8 +83,10 @@
 .nk-vs__r { right: 0; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); animation-name: nkInR; }
 .nk-vs__side b { position: absolute; top: 6%; font: 700 clamp(2.2rem, 6vw, 4.6rem)/1 var(--f-name); color: #fff; text-shadow: 0 2px 20px rgba(8,6,12,.8); }
 .nk-vs__l b { left: 6%; } .nk-vs__r b { right: 6%; }
-.nk-vs__mid { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.nk-vs__mid span { font: 500 clamp(3rem, 8vw, 6rem)/1 var(--f-display); color: #f3e9d6; text-shadow: 0 2px 26px rgba(12,8,18,.9);  animation: nkPop .3s .18s var(--ease-snap) both; }
+/* between the two names, over the seam: there is only sky there, never a person */
+.nk-vs__mid { position: absolute; left: 50%; top: 4.5%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.4vh, 14px); }
+.nk-vs__mid span { font: 700 clamp(3.4rem, min(10vw, 19vh), 9.5rem)/.78 var(--f-display); letter-spacing: -.04em; color: #fbf1dd; text-shadow: 0 3px 0 var(--alert), 0 6px 34px rgba(8,6,12,.85); animation: nkPop .3s .18s var(--ease-snap) both; }
+.nk-vs__mid div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .nk-vs__mid small { padding: 5px 12px; background: #120e16; font: 700 .9rem/1 var(--f-display); letter-spacing: .12em; color: #fff; }
 @keyframes nkPop { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } to { transform: rotate(-6deg); opacity: 1; } }
 @keyframes nkIn { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -184,17 +188,17 @@
 
 /* arcade story: intro card lines, what they say before a fight, who waits at the end */
 .nk-story__line { margin: 0 0 8px; font: 500 1.12rem/1.45 var(--f-display); color: var(--ink); max-width: 46ch; }
-.nk-vs__say { position: absolute; bottom: 8%; max-width: 40%; margin: 0; padding: 12px 18px; background: #fff; color: #120e16; font: 700 clamp(1rem, 1.7vw, 1.35rem)/1.3 var(--f-display); box-shadow: 6px 6px 0 #120e16; animation: nkIn .25s .5s var(--ease-snap) both; z-index: 1; }
+.nk-vs__say { position: absolute; bottom: 9%; max-width: 40%; margin: 0; padding: 12px 18px; background: #fff; color: #120e16; font: 700 clamp(1rem, 1.7vw, 1.35rem)/1.3 var(--f-display); box-shadow: 6px 6px 0 #120e16; animation: nkIn .25s .5s var(--ease-snap) both; z-index: 1; }
 .nk-vs__say--l { left: 5%; }
 .nk-vs__say--r { right: 5%; animation-delay: 1.7s; animation-name: nkInR; }
-.nk-vs__rival { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); width: min(620px, 90%); margin: 0; padding: 10px 16px; background: #120e16; color: #fff; font: 600 1.05rem/1.4 var(--f-display); text-align: center; z-index: 1; }
+.nk-vs__rival { position: absolute; bottom: 0; left: 0; right: 0; box-sizing: border-box; width: 100%; margin: 0; padding: 10px 16px; background: #120e16; color: #fff; font: 600 1.05rem/1.4 var(--f-display); text-align: center; z-index: 1; }
 .nk-story__keys { margin: 12px 0 0; font: 600 .95rem/1.4 var(--f-display); color: var(--signal); }
 .nk-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); padding: 18px 20px; background: rgba(15,12,18,.96); border-left: 5px solid var(--signal); display: flex; flex-direction: column; gap: 10px; z-index: 3; }
 .nk-tip b { font: 700 1.2rem/1 var(--f-display); letter-spacing: .1em; color: var(--signal); }
 .nk-tip p { margin: 0; font-size: 1rem; line-height: 1.45; }
-.nk-result__card.is-ending { flex-direction: column; align-items: stretch; padding: 0 0 16px; border-left: 0; border-top: 5px solid var(--c); width: min(640px, 100%); gap: 12px; }
+.nk-result__card.is-ending { flex-direction: column; align-items: stretch; padding: 0 0 16px; border-left: 0; border-top: 5px solid var(--c); width: min(720px, 100%); box-sizing: border-box; gap: 12px; }
 .nk-result__card.is-ending > div { padding: 0 22px; }
-.nk-endart { width: 100%; max-height: 44vh; object-fit: cover; object-position: 50% 80%; aspect-ratio: 16 / 9; display: block; }
+.nk-endart { width: 100%; height: min(44vh, 400px); aspect-ratio: auto; display: block; }
 
 /* the move card: one strip on the floor between the meters */
 .nk-mcard { --c: var(--data); position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; z-index: 1; }
@@ -221,16 +225,17 @@
   .nk-pick.is-two .nk-big.is-dim { display: none; }
   .nk-big { height: auto; align-items: stretch; gap: 0; order: -1; }
   .nk-big__txt { width: 62%; } .nk-big__txt dl { grid-template-columns: 1fr; }
-  .nk-vs__side { width: 100%; height: 56%; } .nk-vs__l { top: 0; bottom: auto; clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%); } .nk-vs__r { top: auto; bottom: 0; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 100%); } .nk-vs__mid { top: 50%; } .nk-vs__r b { top: auto; bottom: 5%; } .nk-panel h2, .nk-select h2 { font-size: .9rem; letter-spacing: .04em; }
+  .nk-vs__side { width: 100%; height: 50%; } .nk-vs__l { top: 0; bottom: auto; clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); } .nk-vs__r { top: auto; bottom: 0; clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 100%); }
+  .nk-vs__mid { left: 0; right: 0; top: 50%; height: 17%; transform: translateY(-50%); flex-direction: row; justify-content: center; gap: 16px; background: linear-gradient(90deg, #120e16, #241712 50%, #120e16); clip-path: polygon(0 41%, 100% 0, 100% 59%, 0 100%); } .nk-vs__mid span { font-size: min(17vw, 8vh); line-height: .8; } .nk-vs__mid div { align-items: flex-start; transform: rotate(-6deg); } .nk-vs__mid small { padding: 3px 0; background: none; } .nk-vs__r b { top: auto; bottom: 5%; } .nk-panel h2, .nk-select h2 { font-size: .9rem; letter-spacing: .04em; }
   .nk-vs__side b { padding: 6px 10px; background: #120e16; text-shadow: none; }
   .nk-vs__say { max-width: 76%; } .nk-vs__say--l { bottom: auto; top: 35.5%; } .nk-vs__say--r { bottom: 14%; } .nk-vs__rival { top: 14%; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .nk-pick { gap: 12px; } .nk-big { height: calc(100vh - 78px); min-height: 230px; } .nk-big__txt { padding: 7px 10px; width: min(100%, 290px); } .nk-big__txt p { font-size: .82rem; margin-bottom: 6px; line-height: 1.3; } .nk-big__txt dl { gap: 4px 10px; } .nk-big__txt dd i { width: 8px; height: 8px; } .nk-big__txt dt { font-size: .75rem; }
   .nk-cards { max-width: 340px; margin: 0 auto; } .nk-card { padding-bottom: 5px; } .nk-card__name { font-size: 1rem; margin-top: 4px; } .nk-card__style { font-size: .64rem; }
-  .nk-result { gap: 8px; } .nk-result__card { padding: 8px 14px; } .nk-result__card.is-ending { flex-direction: row; align-items: center; width: min(780px, 100%); padding: 0; } .nk-endart { width: 46%; max-height: 230px; } .nk-story__line { font-size: .95rem; margin-bottom: 4px; }
+  .nk-result { gap: 8px; } .nk-result__card { padding: 8px 14px; } .nk-result__card.is-ending { flex-direction: row; align-items: center; width: min(780px, 100%); padding: 0; } .nk-endart { flex: 0 0 50%; width: 50%; height: 56vh; } .nk-story__line { font-size: .95rem; margin-bottom: 4px; }
 }
-@media (prefers-reduced-motion: reduce) { .nk-vs__side, .nk-vs__say, .nk-vs__mid span, .nk-big { animation: none; } .nk-mcard span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .nk-pic canvas { transition: none !important; } .nk-vs__side, .nk-vs__say, .nk-vs__mid span, .nk-big { animation: none; } .nk-mcard span { transition: none; } }
 
 .nk .gamebar { --bar-bg: rgba(20, 18, 28, .82); --bar-edge: transparent; --bar-bg-on: rgba(60, 54, 84, .95); width: auto; min-width: min(300px, 100%); }
 .nk .gamebar > * { font: 700 .92rem/1 var(--f-display); letter-spacing: .04em; }
@@ -265,7 +270,7 @@
 }
 @media (max-width: 760px) and (orientation: portrait) {
   /* title: the name above, the fight in the middle, everything to press in one block below */
-  .nk-dim--light { background: linear-gradient(180deg, rgba(18, 7, 38, .9) 0%, rgba(18, 7, 38, .55) 24%, rgba(18, 7, 38, .05) 40%, rgba(18, 7, 38, .1) 54%, rgba(18, 7, 38, .88) 72%, rgba(18, 7, 38, .95) 100%); }
+  .nk-hero::after { background: linear-gradient(180deg, rgba(8,8,13,.72) 0%, rgba(8,8,13,0) 24%, rgba(8,8,13,0) 48%, rgba(8,8,13,.94) 66%, #08080d 100%); }
   .nk-title { gap: 8px; } .nk-title > :first-child { margin: 6px 0 auto; } .nk-title > :last-child { margin-bottom: 0; }
   .nk-logo p { padding: 4px 0; background: none; text-wrap: balance; }
   .nk-pause .nk-menu, .nk-pause .gamebar { width: min(300px, 100%); align-items: stretch; }
@@ -281,15 +286,14 @@
   .nk-moves .nk-panel__head { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .nk-moves .nk-panel__head > div:first-child { grid-column: 1 / 4; } .nk-moves .nk-tabs { display: contents; } .nk-moves .nk-tabs [data-back] { grid-area: 1 / 4; } .nk-moves .nk-tabs button { padding: 0 4px; }
   .nk-vs__r b { bottom: calc(var(--sb) + 8px); } .nk-vs__l b { top: calc(var(--st) + 8px); } .nk-vs__say--r { bottom: calc(var(--sb) + 84px); }
   .nk-train .nk-set .nk-setrow:first-child .nk-seg { flex-wrap: wrap; }
-  .nk-result__card { width: 100%; box-sizing: border-box; padding: 14px 16px; gap: 12px; } .nk-result__card.is-ending { padding: 0 0 12px; } .nk-endart { max-height: 34vh; }
+  .nk-result__card { width: 100%; box-sizing: border-box; padding: 14px 16px; gap: 12px; } .nk-result__card.is-ending { padding: 0 0 12px; } .nk-endart { height: min(56vw, 34vh); }
 }
 @media (max-width: 760px) and (max-height: 620px) and (orientation: portrait) { } /* a short window: five buttons and all of them on the glass */
 @media (max-height: 500px) and (orientation: landscape) {
-  /* title: the name on the left, everything to press on the right */
-  .nk-dim--light { background: linear-gradient(90deg, rgba(18, 7, 38, .62), rgba(18, 7, 38, .8)); }
-  .nk-title { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: auto auto; align-content: center; gap: 8px 24px; }
-  .nk-title > :first-child { grid-area: 1 / 1 / 3 / 2; align-self: center; margin: 0; } .nk-title > .nk-menu { grid-area: 1 / 2; } .nk-title > .gamebar { grid-area: 2 / 2; margin: 0; } .nk-title > .turnhint, .nk-keyhint { display: none; }
-  .nk-logo h1 { font-size: clamp(2.2rem, 7.2vw, 3.6rem); } .nk-logo p { padding: 0; background: none; font-size: .95rem; text-wrap: balance; }
+  /* title: she on the left, the name and everything to press on the right */
+  .nk-hero::after { background: linear-gradient(90deg, rgba(8,8,13,0) 28%, rgba(8,8,13,.8) 46%, rgba(8,8,13,.86)); }
+  .nk-title { padding-left: 39vw; justify-content: center; gap: 9px; } .nk-title > :first-child, .nk-title > :last-child { margin: 0; } .nk-logo__jp { display: none; } .nk-title > .turnhint, .nk-keyhint { display: none; }
+  .nk-logo h1 { font-size: clamp(2rem, 6.4vw, 3.4rem); white-space: nowrap; } .nk-logo p { margin-top: 4px; padding: 0; background: none; font-size: .88rem; letter-spacing: .01em; }
   .nk-title .nk-btn { white-space: nowrap; font-size: .88rem; letter-spacing: .03em; padding: 6px 10px 6px 12px; } .nk-title .gamebar .gamebar__more { display: none; }
   /* the head and what ends it on one line */
   .nk-settings, .nk-train { display: grid; grid-template-columns: 1fr auto; align-content: start; } .nk-settings > *, .nk-train > * { grid-column: 1 / -1; } .nk-settings > .nk-panel__head, .nk-train > .nk-panel__head { grid-area: 1 / 1; margin-right: 0; min-height: 44px; }
@@ -316,7 +320,9 @@
 
 /* the drawn pictures of the fighters: select, versus, win, story */
 .nk-pic{position:relative;display:block;overflow:hidden;background:#0e0c15}
-.nk-pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.nk-pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .28s ease-out}
+.nk-pic.is-shut,.nk-cards.is-shut .nk-pic{background:linear-gradient(115deg,#15121c 0 38%,#1d1823 38% 62%,#15121c 62%)}
+.nk-pic.is-shut canvas,.nk-cards.is-shut .nk-pic canvas{opacity:0}
 .nk-card .nk-pic{width:100%;height:min(26vh,200px)}
 .nk-result__card .nk-pic{flex:none}
 .nk-vs__side .nk-pic{position:absolute;inset:0}
