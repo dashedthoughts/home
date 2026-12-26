@@ -1,1 +1,0 @@
-import{e as o,g as a,i,k as d}from"./chunk-6HXSCHTG.js";o();a();i();d();function m(){let e=0,t=16,l=!1;return s=>{let r=s-e;return e=s,r>0&&r<100&&(t+=(r-t)*.05),l=!l,t>7.4||l}}var b=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():new Promise(e=>{setTimeout(e,0)});export{m as a,b};
