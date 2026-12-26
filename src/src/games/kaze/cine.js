@@ -26,6 +26,17 @@ const IMG = { gonroku: { sky: ['#e7ecd2', '#a9bd7c'], tint: '#4d6b2c', kan: '割
 const DIPS = { all: [[INK, '1']], gonroku: [['#4d6b2c', '7'], ['#a9bd7c', '13'], ['#fffaf0', '02']], ono: [['#a54a12', '7'], ['#e29a3a', '13'], ['#fffaf0', '02']], shizu: [['#2f2824', '7'], ['#c9d3d6', '13'], ['#fffaf0', '02']], hyoe: [['#e07a1c', '7'], ['#4b556b', '13'], ['#6b7894', '02']], sotetsu: [['#2f2824', '7'], ['#d9a9a6', '13'], ['#fffaf0', '02']] };
 const ATTACK = { gonroku: ['cut', 'flurry'], ono: ['lunge', 'sweep'], shizu: ['flurry', 'rthrust'], hyoe: ['overhead', 'sweep'], sotetsu: ['rthrust', 'cut2'] };
 
+// the hairs of a dry brush over the soft shape in P. The noise stands on a coarse lattice (kx, ky points to a pixel), so its corners are worked out once
+// and not four for every pixel. cs, sn: which way the brush went
+const lattice = (w, H, cs, sn, kx, ox, ky, e) => {
+  const xs = [0, w * cs, H * sn, w * cs + H * sn], ys = [0, -w * sn, H * cs, H * cs - w * sn], a0 = Math.floor(Math.min(...xs) * kx + ox) - 1, b0 = Math.floor(Math.min(...ys) * ky) - 1, n = Math.floor(Math.max(...xs) * kx + ox) + 3 - a0, m = Math.floor(Math.max(...ys) * ky) + 3 - b0, T = new Float64Array(n * m);
+  for (let r = 0; r < m; r++) for (let p = 0; p < n; p++) T[r * n + p] = hash((p + a0) * 131 + (r + b0) * 7919, e);
+  return (X, Y) => { const a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, i = (b - b0) * n + a - a0; return lerp(lerp(T[i], T[i + 1], u), lerp(T[i + n], T[i + n + 1], u), v); };
+};
+export function dry(P, w, H, cs, sn, seed) {
+  const n1 = lattice(w, H, cs, sn, 0.012, 0, 0.3, seed), n2 = lattice(w, H, cs, sn, 0.03, 9, 0.75, seed + 3);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < w; X++) { const o = (Y * w + X) * 4, d = P[o + 3] / 255; if (d < 0.02) { P[o + 3] = 0; continue; } let a = 1; if (d < 0.97) { const L = X * cs + Y * sn, A = Y * cs - X * sn, v = 0.62 * n1(L * 0.012, A * 0.3) + 0.38 * n2(L * 0.03 + 9, A * 0.75); a = clamp((d * 1.15 - v * 1.05 + 0.02) * 2.6, 0, 1); a *= 0.55 + 0.45 * d; } P[o] = 246; P[o + 1] = 241; P[o + 2] = 228; P[o + 3] = a * 250; }
+}
 export class Cine {
   constructor(cast) { this.cast = cast; this.on = null; this.beat = null; this.inks = new Inks(); this.duel = new Shift(); this.world = null; this.kills = 0; this.halos = new Map(); }
   // before it is needed: fetch and wet the close-up drawings
@@ -79,8 +90,7 @@ export class Cine {
   // the figure's own shape, dragged both ways along the stroke and hardly at all across it, then let through hair by hair
   dryness(bmp, F, q, m, seed, dir = -0.2) { const w = Math.ceil(F[2] * q) + m * 2, H = Math.ceil(F[3] * q) + m * 2, h = makeCanvas(w, H), z = h.getContext('2d'), sm = makeCanvas(Math.ceil(w / 5), Math.ceil(H / 5)), y = sm.getContext('2d'), cs = Math.cos(dir), sn = Math.sin(dir);
     z.drawImage(bmp, F[0], F[1], F[2], F[3], m, m, F[2] * q, F[3] * q); y.imageSmoothingQuality = 'high'; y.drawImage(h, 0, 0, sm.width, sm.height); z.clearRect(0, 0, w, H); z.imageSmoothingQuality = 'high'; for (const [d, a] of [[0, 0.9], [5, 0.34], [-5, 0.34], [11, 0.24], [-11, 0.24], [18, 0.17], [-18, 0.17], [26, 0.12], [-26, 0.12], [35, 0.08], [-35, 0.08]]) { z.globalAlpha = a; z.drawImage(sm, d * cs, d * sn, sm.width * 5, sm.height * 5); } sm.width = sm.height = 0; z.globalAlpha = 1;
-    const I = z.getImageData && z.getImageData(0, 0, w, H); if (!I || !I.data || !I.data.length) return h; const P = I.data, nz = (X, Y, e) => { const a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, k = (p, r) => hash(p * 131 + r * 7919, e); return lerp(lerp(k(a, b), k(a + 1, b), u), lerp(k(a, b + 1), k(a + 1, b + 1), u), v); };
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < w; X++) { const o = (Y * w + X) * 4, d = P[o + 3] / 255; if (d < 0.02) { P[o + 3] = 0; continue; } let a = 1; if (d < 0.97) { const L = X * cs + Y * sn, A = Y * cs - X * sn, v = 0.62 * nz(L * 0.012, A * 0.3, seed) + 0.38 * nz(L * 0.03 + 9, A * 0.75, seed + 3); a = clamp((d * 1.15 - v * 1.05 + 0.02) * 2.6, 0, 1); a *= 0.55 + 0.45 * d; } P[o] = 246; P[o + 1] = 241; P[o + 2] = 228; P[o + 3] = a * 250; } z.putImageData(I, 0, 0); return h; }
+    const I = z.getImageData && z.getImageData(0, 0, w, H); if (!I || !I.data || !I.data.length) return h; dry(I.data, w, H, cs, sn, seed); z.putImageData(I, 0, 0); return h; }
   dur(who, n) { const c = this.cast.get('x_' + who, n) || this.cast.get(who, n); return c ? c.dur : 1; }
   hit(name) { if (this.beat) this.beat(name); }
   at(t0, name) { const o = this.on; if (o.t >= t0 && o.pt < t0) this.hit(name); }
