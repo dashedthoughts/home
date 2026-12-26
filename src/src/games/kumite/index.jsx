@@ -368,7 +368,7 @@ export default function NeonKumite({ onExit }) {
 
   // ---------- flows
   function attract() {
-    const E = eng.current; const some = ROSTER.filter((id) => LOOKS[id] && LOOKS[id].mats), who = some.length > 1 ? some : ROSTER, pl = Object.keys(PLACES).filter((k) => k === ARCADE_STAGES[0] || fetched(k)); /* the title shows the painted people in the painted streets, but never fetches a street the first fight does not need */ const a = who[Math.floor(Math.random() * who.length)]; let b = who[Math.floor(Math.random() * who.length)]; if (b === a) b = who[(who.indexOf(a) + 1) % who.length];
+    const E = eng.current; const some = ROSTER.filter((id) => LOOKS[id] && LOOKS[id].mats), who = some.length > 1 ? some : ROSTER, pl = Object.keys(PLACES).filter((k) => k === ARCADE_STAGES[0] || fetched(k)); /* the title shows the painted people in the painted streets, but never fetches a street the first fight does not need */ const a = who.includes('rin') ? 'rin' : who[Math.floor(Math.random() * who.length)]; /* her picture stands before this fight, so nobody misses the others, and her body is wanted next anyway */ let b = who[Math.floor(Math.random() * who.length)]; if (b === a) b = who[(who.indexOf(a) + 1) % who.length];
     E.start({ p1: a, p2: b, cpu: [true, true], level: 3, stage: pl[Math.floor(Math.random() * pl.length)], mode: 'attract' });
     if (audio.current) audio.current.music(0, true);
   }
