@@ -232,7 +232,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
         vec3 refl = city(R, vP, rough) / (1. + 5. * turn), fall, seen; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
         ${glass ? /* glsl */ `
-        if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gl_FragColor = vec4(fogged(e / o, vP), o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
+        if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02) * min(1., vC.g * 6.2); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gl_FragColor = vec4(fogged(e / o, vP), o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05); ${instanced ? '' : 'if (web > 0.) { a = mix(a, .9, web); c = mix(c, vec3(.34, .37, .4) * (.35 + 2. * max(uAmb.r, max(uAmb.g, uAmb.b))) + refl * .3 + fall * .5, web); }'}
         gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
