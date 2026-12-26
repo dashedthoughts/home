@@ -819,7 +819,7 @@ export function createSim(opts = {}) {
     else if (S.car.bike && Math.abs(B.lean) > 0.72 && B.V > 20 && clean()) fill(dt * 0.1);   // a bike does not drift: a knee on the road is what fills its tank
     if (ev.shift) {
       if (ev.grade === 'perfect') { fill(SHIFT.sip); S.perfects++; }
-      emit({ type: 'shift', up: ev.shift > 0, grade: ev.grade, gear: B.gear });
+      { const v = Math.abs(B.V), up = ev.shift > 0, cut = S.car.cut || SHIFT.normal; emit({ type: 'shift', up, grade: ev.grade, gear: B.gear, cut: B.shift, usual: up ? cut : Math.min(0.12, cut * 0.6), was: v / gearTop(S.car, Math.max(1, B.gear - ev.shift)), now: v / gearTop(S.car, B.gear), load: B.throttle }); } // the last five are for the sound of it
     }
     if (ev.purge) emit({ type: 'purge' });
     if (ev.clutch) emit({ type: 'clutch' });
