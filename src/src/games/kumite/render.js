@@ -5,7 +5,7 @@ import { FIGHTERS } from './data.js';
 import { STAGE_L, STAGE_R, moveOf, hurtboxes } from './sim.js';
 import { makeStamp, makeCloth, stepCloth, clothLocal, sideColor, FACES, load } from './figure.js';
 import { makeAnimator, breathe } from './anim.js';
-import { backdrop, cutBox, cutOf } from './portrait.js';
+import { backdrop, cutBox, cutOf } from './portrait.js'; import { stir } from './plates.js';
 import { solve } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
 import { drawHud } from './hud.js';
@@ -302,13 +302,13 @@ burst(ctx, x, y, p.r, p.t, p.life, p.dir, p.a, p.col, scale, p.n % 97);
   // the cut: whoever calls the super, larger than life. Beside the two of them on a wide screen, in the sky above them on a phone held upright
   function superSplash(ctx, S, W, H) {
     const k = 60 - R.superT, f = S.f[R.superBy]; if (!f) return; const ch = FIGHTERS[f.id], twin = R.superBy === 1 && S.f[0].id === S.f[1].id, hue = quiet((twin && sideColor(f.id, true)) || ch.color), B = cutBox(W, H, R.portrait), touchL = R.touch && !R.portrait && H < 560;
-    const first = !R.cut; if (first) R.cut = { left: R.portrait ? R.superBy === 0 : roomLeft(S, f, W, touchL) }; const left = R.cut.left, d = left ? 1 : -1, pic = cutOf(R, f.id, twin, first); // a sharper picture waits for the next time: nothing changes while it is on the screen
+    const first = !R.cut; if (first) R.cut = { left: R.portrait ? R.superBy === 0 : roomLeft(S, f, W, touchL) }; const left = R.cut.left, d = left ? 1 : -1, pic = cutOf(R, f.id, twin, first, left); // a sharper picture waits for the next time: nothing changes while it is on the screen
     const inT = 1 - Math.pow(1 - clamp(k / 10, 0, 1), 3), out = R.superT < 9 ? R.superT / 9 : 1, go = R.reduced ? 0 : k, [pw, ph] = B.pic, sl = R.portrait ? 0 : W * 0.035;
     ctx.save(); ctx.globalAlpha = out; if (!left) { ctx.translate(W, 0); ctx.scale(-1, 1); } if (!R.reduced) ctx.translate((inT - 1) * (R.portrait ? W : B.w * 1.3) - (1 - out) * 40, 0); // from here on it stands at the left and looks to the right
     const band = (o) => { ctx.beginPath(); if (R.portrait) { ctx.moveTo(-60, B.y + 8 - o); ctx.lineTo(W + 60, B.y - 6 - o); ctx.lineTo(W + 60, B.y + B.h - 8 + o); ctx.lineTo(-60, B.y + B.h + 6 + o); } else { ctx.moveTo(-60, -9); ctx.lineTo(B.w + sl + o, -9); ctx.lineTo(B.w - sl + o, H + 9); ctx.lineTo(-60, H + 9); } ctx.closePath(); };
     if (!R.portrait) { band(16); ctx.fillStyle = mixc(hue, '#110e19', 0.45); ctx.fill(); } band(R.portrait ? 3 : 7); ctx.fillStyle = mixc(hue, '#f3e9d6', 0.35); ctx.fill(); band(0); ctx.clip();
-    ctx.save(); ctx.translate(-60, B.y); backdrop(ctx, (R.portrait ? W : B.w + sl) + 120, B.h, f.id, twin, 'cut'); ctx.restore(); ctx.save(); ctx.globalAlpha = out * 0.5; ctx.globalCompositeOperation = 'screen'; ctx.translate(-60, 0); rush(ctx, (R.portrait ? W : B.w + sl) + 120, B.y, B.h, hue, go); ctx.restore();
-    const px = (R.portrait ? W * 0.27 : B.w * 0.5) - pw / 2 + go * 0.16 - (R.reduced ? 0 : (1 - inT) * 60); if (pic) ctx.drawImage(pic, px, B.y - (touchL ? H * 0.03 : 0), pw, ph);
+    ctx.save(); ctx.translate(-60, B.y); backdrop(ctx, (R.portrait ? W : B.w + sl) + 120, B.h, f.id, twin, 'cut', R.reduced ? 0 : 8 - go * 0.3); ctx.restore(); ctx.save(); ctx.globalAlpha = out * 0.5; ctx.globalCompositeOperation = 'screen'; ctx.translate(-60, 0); rush(ctx, (R.portrait ? W : B.w + sl) + 120, B.y, B.h, hue, go); ctx.restore();
+    const px = (R.portrait ? W * 0.27 : B.w * 0.5) - pw / 2 + go * 0.16 - (R.reduced ? 0 : (1 - inT) * 60); if (pic && pic.lay) { const z = 1.05 + go * 0.0006, x = (R.portrait ? 0 : B.w * 0.5 - pw / 2) - pw * (z - 1) * 0.6 - (R.reduced ? 0 : (1 - inT) * 60), q = R.reduced ? null : stir(pic, R.t + 0.001), y = B.y - ph * (z - 1) * 0.3; ctx.save(); ctx.translate(x, y); if (!left) { ctx.translate(pw * z, 0); ctx.scale(-1, 1); } if (q) ctx.drawImage(q, 0, q.height - pic.height, pic.width, pic.height, 0, 0, pw * z, ph * z); else ctx.drawImage(pic, 0, 0, pw * z, ph * z); ctx.restore(); } /* a finished picture is never turned round: the other side has one of its own */ else if (pic) ctx.drawImage(pic, px, B.y - (touchL ? H * 0.03 : 0), pw, ph);
     if (!R.portrait) { const y = H * (touchL ? 0.46 : 0.56), q = ctx.createLinearGradient(0, y, 0, H * (touchL ? 0.6 : 0.86)); q.addColorStop(0, 'rgba(12,9,18,0)'); q.addColorStop(1, 'rgba(12,9,18,0.82)'); ctx.fillStyle = q; ctx.fillRect(-60, y, W, H - y); }
     ctx.restore();
     // the name of the move, and whose it is
