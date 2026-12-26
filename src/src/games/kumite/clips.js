@@ -190,7 +190,7 @@ export const BREATH = {
   sayo: { T: 84, hy: 2.8, hx: 4, cyaw: 7, lean: 2, hand: 6, heel: 7, head: 2, weave: 1 },
 };
 export const FIDGET = { // a small habit every few seconds of standing still (frames)
-  rin: [[10, { lx: 24, ly: -30, rx: 22, ry: -30, cyaw: 50 }], [18, { lx: 22, ly: -26, lw: 30, rx: 24, ry: -28, rw: -30 }], [26, { lw: -30, rw: 30 }], [34, { lw: 20, rw: -20, F: 'smirk' }], [48, { lx: 34, ly: -8, lw: 0, rw: 0, rx: 16, ry: -17 }]],
+  rin: [[8, { lx: 34, ly: -4, rx: 18, ry: -12 }], [26, { lx: 26, ly: -25, rx: 22, ry: -27, cyaw: 49 }], [36, { lx: 25, ly: -24, lw: 24, rx: 23, ry: -26, rw: -24 }], [46, { lw: -24, rw: 24 }], [56, { lw: 14, rw: -14, F: 'smirk' }], [76, { lx: 34, ly: -5, lw: 0, rw: 0, rx: 18, ry: -12 }]],
   ganji: [[14, { lx: 22, ly: -26, rx: 24, ry: -28, rz: 14, cyaw: 60, H: [0, 1] }], [26, { hrol: 16, hyaw: 40, lx: 24, rx: 23 }], [38, { hrol: -14, hyaw: 56 }], [48, { hrol: 0, rx: 34, ry: -10 }], [64, { rx: 26, ry: -34, F: 'smirk' }]],
   suzu: [[14, { rx: 30, ry: 17, rz: 12, re: 30, rw: 30, hpit: 4, H: [4, 4] }], [26, { rx: 29, ry: 20, hpit: -8, hyaw: 60 }], [38, { rx: 30, ry: 17 }], [58, { rx: -13, ry: -47, rw: 10, hyaw: 48, F: 'smirk' }]],
   sayo: [[14, { lx: 50, ly: -10, lw: 70, H: [0, 2], cyaw: 30 }], [22, { lw: 20 }], [30, { lw: 70 }], [38, { lw: 20, F: 'smirk' }], [56, { lx: 40, lw: 40, cyaw: 40 }]],
