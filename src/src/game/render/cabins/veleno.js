@@ -1,5 +1,6 @@
 // VELENO V4 from the saddle: low clip-ons, a wide colour screen close behind the glass, chin on the tank.
 import { saddleOf, DIAL } from './saddle.js';
+import { screenAt } from '../bikes/veleno-body.js';
 const [W, H] = DIAL;
 
 /** revs as one bar bent over the top, the gear in the middle of it, speed on the right */
@@ -10,6 +11,5 @@ function face({ g, T, hot, clamp }, d) {
   const bar = (yy, name, k, c) => { T(name, 22, yy, 24, '#8e98b0', 'left', 600); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(22, yy + 14, 180, 12); g.fillStyle = c; g.fillRect(22, yy + 14, 180 * clamp(k, 0, 1), 12); };
   bar(146, 'NITROUS', d.nos, d.nosOn ? '#fff' : '#37b6ff'); bar(200, 'TYRES', d.tyre, d.tyre > 0.85 ? '#ff4a48' : '#a6f08a');
 }
-export default saddleOf({ piv: [0, 0.955, -0.45], rake: -0.4, half: 0.35, up: -0.06, back: 0.09, dash: [0, 1.05, -0.585, -0.5], dw: 0.2, dh: 0.094, mirrors: [0.38, 1.05, -0.66], cap: [1.05, -0.12], cowl: false, elbow: [0.42, 0.98, 0.1],
-  knees: [[0.12, 0.95, 0.45, 0.1, 0.1], [0.2, 0.9, 0.18, 0.085, 0.09], [0.245, 0.82, 0, 0.066, 0.07], [0.22, 0.66, 0.1, 0.06, 0.06]],
-  screen: (u, v) => { const a = (u * 2 - 1) * 1.45; return [Math.sin(a) * (0.09 + 0.085 * v), 0.955 + 0.165 * v * (0.5 + 0.5 * Math.cos(a)) + 0.025 * Math.cos(a), -0.83 + 0.36 * v]; } }, face);
+export default saddleOf({ piv: [0, 0.945, -0.44], rake: -0.4276, half: 0.33, up: -0.066, back: 0.045, dash: [0, 0.958, -0.588, -0.62], dw: 0.156, dh: 0.082, mirrors: [0.322, 1.075, -0.575], cap: null, cowl: false, elbow: [0.4, 0.93, 0.02],
+  knees: [[0.12, 0.93, 0.45, 0.1, 0.1], [0.21, 0.87, 0.2, 0.085, 0.09], [0.262, 0.8, 0.055, 0.066, 0.07], [0.24, 0.62, 0.2, 0.06, 0.06]], screen: screenAt }, face);

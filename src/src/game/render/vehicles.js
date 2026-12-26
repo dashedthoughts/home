@@ -139,7 +139,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
       void main(){
         float slot = aS, piece = floor((aS + .5) / 16.); slot -= piece * 16.; int k = int(slot + .5); // the cut form of a body says which piece a point belongs to, in sixteens (damage.js)
         #ifndef FLEET
-          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
+          if (uWrap.x > 0. && k <= ${STRIPE}) { bool cab = uWrap.w > -9.5 && abs(position.x) < .62 && abs(position.z - .22) < .58; k = cab && k == ${STRIPE} && position.y < 1.02 ? ${STRIPE} : cab && position.y < .92 || (slot > .0002 && slot < .0009) ? ${TRIM} : ${PAINT}; } // under a livery the car's own stripe is painted over, but not the seats, and what is painted under the back window goes dark: no second number in there. Nor on the doors: the car's own (a hair over PAINT) goes
         #endif
         vC = uCol[k]; vM = uMt[k]; vL = position; vK = k == 0 ? 1. : 0.; vec3 pos = position; float sh = slot - float(k); vec3 nrm = normal; if (sh > .001) { sh = sh < .32 ? 1. - 2.6 * sh : 1. + 50. * (sh - .32); vC *= sh; vM.w *= sh; } // a slot and a fraction is a shade of it: up to .3 darker, from .35 lighter
         #ifndef FLEET
@@ -314,7 +314,7 @@ function wear(mat, p, kind, G) {
     shed(); const k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = ATLAS.W * k; c.height = ATLAS.H * k; const look = drawWrap(c.getContext('2d'), id, { ...measure(kind, G), pale }, k); if (!look) { bare(u); return; }
     const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = small ? 4 : 8; worn = { key, tex, look, by: new Set() }; // the shader opens the colours itself, after the mixing, so no dark rim grows round a cut edge
   }
-  worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : -9);
+  worn.by.add(mat); u.tWrap.value = worn.tex; if (worn.look.over && SPECS[kind]) u.uNose.value = shellOf(G, measure(kind, G)); u.uWrap.value.set(1, worn.look.shine ?? 0.06, worn.look.over ? 1 : 0, SPECS[kind] ? SPECS[kind].zf - SPECS[kind].arch - 0.01 : BIKES[kind]?.measure?.faired ? -10 : -9); // -10: a bike whose sides are all panel, the livery runs over the whole of them
 }
 
 // ---------------------------------------------------------------- car bodies from a spec

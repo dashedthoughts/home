@@ -60,7 +60,9 @@ How to read it: **published** figures have a link. *Worked out* means no measure
 ## VELENO V4: a present day Italian V4 superbike
 - Published: wheelbase 1,469 mm, seat 850 mm: https://www.ducati.com/us/en/bikes/panigale/panigale-v4-2024
 - Published: 218 hp at 13,500, 120.6 Nm at 11,000, 191 kg ready to ride without fuel: https://www.ducati.com/gb/en/bikes/panigale/panigale-v4-2027
-- Worked out: every time, braking and g in the table (arcade class), the speeds in gears, 2.11 m from end to end, tyres 120/70 and 200/60 on 17 inch, and the firing at 0, 90, 290 and 380 degrees that the voice is made of. The drawing follows the proportions and carries no badge.
+- Worked out: every time, braking and g in the table (arcade class), the speeds in gears, and the firing at 0, 90, 290 and 380 degrees that the voice is made of.
+- The shape is measured from the generation of 2020 to 2024 (Panigale V4, press drawing in the 2022 brochure, side and front, true to scale, read as lines): https://ducatipolska.pl/plik/930f4af52e245c1261045f730760096b.pdf . Length 2,105, wheelbase 1,469, height 1,170, width 805 over the mirrors and 734 at the bars, seat 850, rake 24.5 degrees, trail 100, tyres 120/70 and 200/60 on 17 inch (radius 300 and 336), front discs 330, rear disc 245, chain 16 and 41 teeth: also https://www.motorcycle.com (2022 first look and specification).
+- Checked against that drawing: 118 points in side view and 43 in front view, all within 15 mm. The rear tyre is drawn 10 mm smaller there than its size and the stated length say; the stated numbers were followed. It carries no badge.
 
 ## KOLBEN 12: a German 1200 boxer roadster of 2015
 - Published: 125 hp, about 508 lb (230 kg) ready to ride: https://www.press.bmwgroup.com/usa/article/detail/T0196339EN_US/bmw-motorrad-usa-introduces-the-2015-bmw-r-1200-r and https://www.cycleworld.com/2015/09/03/2015-bmw-r1200r-naked-motorcycle-dyno-run-video-and-performance-chart and https://bikez.com/motorcycles/bmw_r_1200_r_2015.php

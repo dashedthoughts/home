@@ -85,7 +85,7 @@ export const CARS = {
   veleno: {
     name: 'VELENO V4', kind: 'V4 superbike', blurb: 'Knees in, chin on the tank. It turns the moment you look, and it forgives nothing.', papers: [228, 200, 2.3, 362, 1.9],
     mass: 0.28, kw: 167.564, eta: 0.92, speeds: [0, 118, 176, 234, 288, 340, 398], cut: 0.03, engine: [0.66, 0.8, 1.25, 1.1], top: 101, grip: 18.441, aero: 0.0005, brake: 16.717, bite: 0.68,
-    field: 0.95, turn: 0.8, charge: 0.8, tough: 1.8, w: 0.76, l: 2.11, bike: true, tip: 1.12, lean: 0.95, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.232,
+    field: 0.95, turn: 0.8, charge: 0.8, tough: 1.8, w: 0.76, l: 2.105, bike: true, tip: 1.12, lean: 0.95, rwd: 1, power: 1, bias: 0.75, peakF: 0.15, peakR: 0.15, cda: 0.232,
   },
   // two fists in the wind and a shaft: all its strength is low down, and nothing it does is sudden
   kolben: {

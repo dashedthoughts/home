@@ -1,43 +1,44 @@
-// VELENO V4: a V4 superbike. Short, high at the back, all its weight over the front wheel, the rider folded over the tank.
-// Wheelbase 1.469 m, seat 0.85 m, about 2.11 m long. The swingarm is on the left only: from the right the back wheel stands free.
-const ZF = -0.735, ZR = 0.734, RF = 0.3, RR = 0.332;
+// VELENO V4: a V4 superbike, built from the measurements of the kind of machine it stands for, not by eye (tools/review/FIGURES.md has the sheet).
+// Between the axles 1.469 m, 2.105 m from tyre to tyre, 1.17 m to the top of the screen, 0.85 m to the seat, 0.805 m across the mirrors. The fork leans 24.5 degrees.
+// The arm of the back wheel is on the left only: from the right the wheel stands free. veleno-body.js = the panels, veleno-parts.js = what they are bolted to, veleno-form.js = how both are made.
+import { bodywork } from './veleno-body.js';
+import { works, wheel, AXLE } from './veleno-parts.js';
+import { loft, rod, tolerance } from './veleno-form.js';
 
-function build(q, K) {
-  const { Mesh, hi, lin, body, tube, pair, plate, sheet, spoked, guard, rider, whole, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, CALIPER } = K, m = new Mesh(), glass = new Mesh();
-  // ---- the face: a short beak, two big nostrils, and a slim lamp in the upper lid of each
-  body(m, [[0, 0.915, -0.93, 0.03, 0.016], [0, 0.92, -0.87, 0.115, 0.055], [0, 0.905, -0.74, 0.18, 0.105], [0, 0.85, -0.55, 0.205, 0.115], [0, 0.835, -0.36, 0.17, 0.1]], PAINT);
-  pair(m, () => {
-    m.ball(0.083, 0.887, -0.868, 0.05, 0.03, 0.05, RUBBER, hi ? 14 : 8, hi ? 9 : 5, [0, -0.45, -0.18]); tube(m, [[0.026, 0.928, -0.925, 0.018, 0.007], [0.088, 0.932, -0.892, 0.03, 0.009], [0.15, 0.94, -0.81, 0.018, 0.008]], HEAD, 9, 7); tube(m, [[0.03, 0.942, -0.912, 0.012, 0.004], [0.095, 0.948, -0.872, 0.022, 0.005], [0.164, 0.95, -0.78, 0.01, 0.004]], DRL, 9, 6);
-    // ---- the side: an upper blade that ends in a point, a lower one that comes out from under it, gills where they part
-    const z1 = [-0.76, -0.6, -0.4, -0.18, 0.02], z2 = [-0.56, -0.42, -0.2, 0.02, 0.2];
-    sheet(m, [[0.17, 0.915, 0], [0.235, 0.85, 1], [0.262, 0.76, 2], [0.25, 0.67, 3], [0.215, 0.6, 4]].map(([x, y], i) => z1.map((z, j) => [x - [0.06, 0.012, 0, 0.012, 0.05][j], y - 0.045 * j + 0.018 * i * (j > 2 ? j - 2 : 0), z + 0.055 * i])), PAINT);
-    sheet(m, [[0.218, 0.66], [0.235, 0.56], [0.215, 0.45], [0.16, 0.34], [0.05, 0.25]].map(([x, y], i) => z2.map((z, j) => [x - [0.035, 0.004, 0, 0.01, 0.03][j], y - 0.02 * j + 0.012 * i * (j > 2 ? j - 2 : 0), z + 0.02 * i])), PAINT);
-    for (let k = 0; k < 3; k++) tube(m, [[0.248, 0.6 - k * 0.052, -0.36 + k * 0.05, 0.006, 0.01], [0.246, 0.575 - k * 0.052, -0.13 + k * 0.05, 0.006, 0.007]], RUBBER, 4, 6); tube(m, [[0.232, 0.63, -0.52, 0.008, 0.007], [0.25, 0.59, -0.3, 0.008, 0.008], [0.225, 0.55, 0.05, 0.006, 0.005]], STRIPE, 9, 6);
-    // the wing on each shoulder: two short blades and the plate that joins them
-    for (const [y, z, l] of [[0.815, -0.66, 0.13], [0.725, -0.6, 0.12]]) m.box(0.3, y, z, l, 0.009, 0.1, TRIM, { rx: 0.16, rz: -0.12 }); plate(m, 0.362, [[-0.72, 0.83], [-0.6, 0.83], [-0.55, 0.7], [-0.63, 0.7]], 0.008, TRIM);
-  });
-  // ---- tank, seat for one, and a tail in two halves with air between them
-  body(m, [[0, 0.88, -0.36, 0.1, 0.05], [0, 0.93, -0.24, 0.158, 0.095], [0, 0.945, -0.08, 0.165, 0.1], [0, 0.9, 0.1, 0.125, 0.085], [0, 0.85, 0.24, 0.085, 0.035]], PAINT, 0.85);
-  body(m, [[0, 0.835, 0.18, 0.1, 0.022], [0, 0.838, 0.32, 0.135, 0.022], [0, 0.86, 0.47, 0.13, 0.024], [0, 0.915, 0.56, 0.1, 0.03]], RUBBER, 0.7); body(m, [[0, 0.79, 0.18, 0.08, 0.05], [0, 0.81, 0.42, 0.07, 0.035], [0, 0.88, 0.7, 0.03, 0.02]], TRIM);
-  body(m, [[0, 0.925, 0.53, 0.07, 0.03], [0, 0.965, 0.66, 0.075, 0.032], [0, 0.985, 0.8, 0.045, 0.018]], RUBBER, 0.7);
-  pair(m, () => { tube(m, [[0.1, 0.85, 0.3, 0.02, 0.03], [0.115, 0.89, 0.5, 0.03, 0.045], [0.1, 0.955, 0.7, 0.028, 0.034], [0.07, 0.985, 0.86, 0.018, 0.018]], PAINT, hi ? 14 : 7, hi ? 12 : 7, 0.75);
-    tube(m, [[0.045, 0.996, 0.862, 0.006, 0.006], [0.088, 0.992, 0.85, 0.008, 0.007], [0.098, 0.968, 0.835, 0.007, 0.009], [0.08, 0.948, 0.845, 0.007, 0.006], [0.045, 0.946, 0.858, 0.006, 0.005]], TAIL, hi ? 14 : 8, 6); });
-  // ---- what the panels leave in sight: the four, its frame, the pan under it with both ends of the pipe
-  body(m, [[0, 0.62, -0.42, 0.13, 0.15], [0, 0.55, -0.15, 0.17, 0.2], [0, 0.52, 0.12, 0.15, 0.15]], TRIM); pair(m, () => tube(m, [[0.09, 0.8, -0.42, 0.018, 0.045], [0.165, 0.76, -0.2, 0.018, 0.05], [0.14, 0.6, 0.12, 0.02, 0.05]], METAL, 8, 8, 0.7));
-  body(m, [[0, 0.27, -0.3, 0.1, 0.05], [0, 0.245, 0, 0.13, 0.06], [0, 0.26, 0.26, 0.12, 0.06]], METAL, 0.6); for (const y of [0.25, 0.3]) { m.cyl(0.135, y, 0.31, 0.024, 0.026, 0.1, METAL, 'z', hi ? 16 : 8, true); m.cyl(0.135, y, 0.335, 0.02, 0.02, 0.01, RUBBER, 'z', hi ? 16 : 8); }
-  tube(m, [[-0.08, 0.45, 0.14, 0.07, 0.06], [-0.15, 0.42, 0.38, 0.032, 0.062], [-0.155, 0.36, 0.6, 0.03, 0.055], [-0.14, RR, ZR, 0.035, 0.05]], TRIM, 12, 12, 0.75); m.cyl(-0.09, RR, ZR, 0.06, 0.06, 0.1, METAL, 'x', hi ? 20 : 10);
-  pair(m, () => { tube(m, [[0.105, 0.86, -0.485, 0.028, 0.028], [0.105, 0.62, -0.595, 0.028, 0.028]], CALIPER, 4, 10); tube(m, [[0.105, 0.64, -0.585, 0.021, 0.021], [0.1, RF, ZF, 0.024, 0.024]], METAL, 4, 10); m.box(0.092, 0.35, -0.61, 0.036, 0.11, 0.06, TRIM, { rx: 0.5 }); tube(m, [[0.12, 0.43, 0.1, 0.012, 0.012], [0.2, 0.42, 0.24, 0.012, 0.012]], METAL, 3, 6); });
-  guard(m, { R: RF, z: ZF, a: -0.62, b: 1.1, w: 0.075, drop: 0.045 }, PAINT);
-  const bars = (b) => { b.box(0, 0.93, -0.43, 0.2, 0.024, 0.07, METAL); b.box(0, 1.0, -0.6, 0.17, 0.1, 0.014, LENS, { rx: -0.55 }); pair(b, () => { tube(b, [[0.12, 0.92, -0.44, 0.013, 0.013], [0.24, 0.9, -0.44, 0.013, 0.013], [0.36, 0.875, -0.4, 0.016, 0.016]], RUBBER, 6, 8); tube(b, [[0.13, 0.985, -0.72, 0.008, 0.01], [0.3, 1.02, -0.68, 0.006, 0.012]], TRIM, 4, 6); b.ball(0.345, 1.028, -0.67, 0.065, 0.028, 0.022, TRIM, 12, 7); }); };
-  glass.surf((t, u) => { const z = -0.83 + t * 0.36; return [Math.sin(u) * (0.09 + 0.085 * t), 0.955 + 0.165 * t * (0.5 + 0.5 * Math.cos(u)) + 0.025 * Math.cos(u), z]; }, lin(0, 1, 9), lin(-1.5, 1.5, 13), LENS);
-  const man = rider({ hip: [0.96, 0.4], chest: [1.1, 0.12], neck: [1.17, -0.12], head: { y: 1.24, z: -0.28, pitch: -0.08 }, shoulder: [0.17, 1.15, -0.1], elbow: [0.345, 0.93, -0.12], hand: [0.31, 0.905, -0.435], knee: [0.24, 0.8, 0], ankle: [0.19, 0.47, 0.3], toe: [0.2, 0.42, 0.14], back: 0.05, hump: 1 }, { hip: 0.14, chest: 0.26, head: 0.33, drop: 0.1, knee: 0.27 });
-  return whole({ m, bars, glass, man, L: 2.11, W: 0.32,
-    wheels: [{ geo: spoked({ R: RF, w: 0.12, thick: 0.082, fork: 0.2, disc: 0.16 }), z: ZF, R: RF, w: 0.12 }, { geo: spoked({ R: RR, w: 0.2, thick: 0.115, fork: 0.24, open: 1, disc: 0.115 }), z: ZR, R: RR, w: 0.2 }],
-    lamps: { head: [[-0.09, 0.93, -0.9], [0.09, 0.93, -0.9]], tail: [[0, 0.97, 0.87]], pipe: [[0.135, 0.25, 0.36], [0.135, 0.3, 0.36]] }, view: { back: -0.05 } });
+const ZF = AXLE.zf / 1000, ZR = AXLE.zr / 1000, RF = 0.3, RR = 0.336, { sin, cos, PI } = Math;
+
+/** what the hands hold, the clocks and the mirrors: from the saddle it is left out and cabins/veleno.js draws its own */
+function cockpit(K, b, part) {
+  const { hi, pair, TRIM, RUBBER, METAL, LENS, CALIPER, lin } = K, n = (p, q) => (hi ? p : q);
+  part('yoke'); loft(b, [[-150, 0], [-110, 1], [-60, 0.4], [0, 0.9], [60, 0.4], [110, 1], [150, 0]].map(([x, k]) => { const f = 16 + 22 * k, c = -452 + (Math.abs(x) < 80 ? 16 * (1 - Math.abs(x) / 80) : 0), y = 938; return [[x, y, c - f], [x, y + 7, c - f * 0.9], [x, y + 7, c + f * 0.9], [x, y, c + f], [x, y - 9, c + f * 0.8], [x, y - 9, c - f * 0.8], [x, y, c - f]]; }), METAL + 0.336, { a: n(3, 1), b: 1, creases: [1, 2, 3] });
+  b.cyl(0, 0.947, -0.436, 0.017, 0.02, 0.014, METAL + 0.33, 'y', n(20, 8)); if (hi) b.cyl(0, 0.9545, -0.436, 0.009, 0.009, 0.003, RUBBER, 'y', 12);
+  pair(b, () => { b.cyl(0.115, 0.946, -0.4405, 0.025, 0.0275, 0.014, METAL + 0.335, 'y', n(24, 9)); b.cyl(0.115, 0.956, -0.437, 0.014, 0.015, 0.008, CALIPER, 'y', n(6, 6)); if (hi) b.cyl(0.115, 0.962, -0.435, 0.006, 0.006, 0.006, METAL, 'y', 10);
+    part('grip'); rod(K, b, [[104, 896, -472, 24, 13], [136, 902, -462, 15, 12], [180, 902, -452, 11, 11]], METAL + 0.33, n(4, 2), n(12, 6)); rod(K, b, [[176, 903, -452, 10.8], [262, 888, -430, 10.8]], TRIM, 2, 8); rod(K, b, [[196, 900, -446, 19, 21], [224, 896, -439, 21, 24], [246, 891, -434, 17, 18]], RUBBER + 0.35, n(5, 2), n(10, 6), 0.7); if (hi) { b.box(0.215, 0.916, -0.428, 0.014, 0.008, 0.01, K.RED); b.box(0.232, 0.906, -0.421, 0.018, 0.006, 0.008, METAL); }
+    rod(K, b, [[250, 890, -433, 18, 18], [256, 889, -431, 16.5, 16.5], [364, 851, -388, 16.5, 16.5]], RUBBER, n(5, 3), n(14, 6));
+    rod(K, b, [[362, 851.5, -389, 18, 18], [372, 848, -385, 18.5, 18.5], [379, 845.5, -382, 16, 16]], METAL + 0.335, n(4, 2), n(16, 6)); b.cyl(0.38, 0.8453, -0.3816, 0.009, 0.009, 0.004, RUBBER, 'x', 8);
+    // the lever, bent like a finger, with a ball at its end
+    part('lever'); rod(K, b, [[196, 892, -486, 11, 9], [240, 872, -510, 7, 5.5], [300, 847, -506, 6.5, 4.5], [350, 828, -497, 6, 4.5], [384, 812, -490, 5, 4]], METAL + 0.33, n(9, 4), n(6, 5), 0.8); b.ball(0.385, 0.811, -0.49, 0.0082, 0.0082, 0.0082, METAL + 0.33, n(8, 5), n(6, 4)); rod(K, b, [[150, 905, -480, 9, 9], [205, 896, -486, 12, 11]], METAL + 0.3, 3, 8);
+    part('mirrorArm'); rod(K, b, [[104, 938, -676, 14, 24], [130, 960, -660, 9, 20], [190, 1000, -630, 7.5, 15], [244, 1036, -604, 7, 12]], TRIM + 0.36, n(7, 3), n(9, 5), 0.8);
+    // the mirror: a flat drop, sharp outside, its glass looking back
+    part('mirror'); { const O = [[241, 1036], [251, 1070], [268, 1096], [295, 1113], [330, 1122], [365, 1123], [393, 1118], [404, 1103], [405, 1090], [398, 1070], [380, 1048], [350, 1036], [300, 1030], [256, 1027]], f = K.lin(0, 1, n(5, 3)), g = (k, t) => { const u = ((t % 1) + 1) % 1 * O.length, i = Math.floor(u) % O.length, j = (i + 1) % O.length, w = u - Math.floor(u), x = O[i][0] + (O[j][0] - O[i][0]) * w, y = O[i][1] + (O[j][1] - O[i][1]) * w, s = cos((k * PI) / 2), e = sin((k * PI) / 2), c = 1075 - 38 * e; return [322 + (x - 322) * s, c + (y - 1075) * s, -547 + (x - 322) * 0.06 * s - (y - 1075) * 0.38 * s - 96 * e]; };
+      b.surf((k, t) => g(k, t).map((v) => v / 1000), f, lin(0, 1, n(25, 10)), TRIM + 0.37); b.surf((k, t) => { const [x, y, z] = g(0, t); return [(322 + (x - 322) * k) / 1000, (1075 + (y - 1075) * k) / 1000, (z + (1 - k) * (y - 1075) * 0.38 + 2) / 1000]; }, [0.01, 0.9], lin(0, 1, n(25, 10)), LENS); b.surf((k, t) => { const [x, y, z] = g(0, t); return [(322 + (x - 322) * k) / 1000, (1075 + (y - 1075) * k) / 1000, (z + (1 - k) * (y - 1075) * 0.38 + 2) / 1000]; }, [0.9, 1], lin(0, 1, n(25, 10)), TRIM); } });
+  // the clocks: a flat pane in a dark frame, and the pot of the brake beside it
+  part('dash'); b.box(0, 0.945, -0.602, 0.176, 0.104, 0.016, TRIM, { rx: -0.62 }); b.box(0, 0.9485, -0.5955, 0.156, 0.082, 0.014, LENS, { rx: -0.62 }); part('pots'); b.cyl(0.108, 0.98, -0.516, 0.0215, 0.0235, 0.04, RUBBER, 'y', n(18, 8)); b.cyl(0.108, 1.005, -0.516, 0.0245, 0.0245, 0.014, TRIM, 'y', n(18, 8)); b.cyl(-0.105, 0.974, -0.512, 0.0145, 0.016, 0.03, RUBBER, 'y', n(14, 7)); b.cyl(-0.105, 0.991, -0.512, 0.0165, 0.0165, 0.008, TRIM, 'y', n(14, 7)); if (hi) rod(K, b, [[105, 966, -510, 4], [130, 940, -494, 4], [160, 912, -482, 4]], RUBBER, 8, 6);
+}
+
+function build(q, given) {
+  tolerance(q > 0.6 ? 1.1 : 6);
+  const { Mesh, hi, rider, whole } = given, m = new Mesh(), glass = new Mesh(), parts = [], part = (n) => { parts.push([n, m.c]); }; // which points belong to what, so that it can be measured
+  const K = { ...given, pair: (M, f) => { if (M !== m) return M.mirrorX(f); const i0 = parts.length, a = m.c, name = parts[i0 - 1]?.[0]; M.mirrorX(f); const n = (m.c - a) / 2, own = parts.slice(i0); parts.push([name, a + n], ...own.map(([k, c]) => [k, c + n])); return M; } };
+  works(K, m, part); bodywork(K, m, glass, part, hi ? 15 : 46);
+  const man = rider({ hip: [0.955, 0.4], chest: [1.075, 0.13], neck: [1.12, -0.12], head: { y: 1.185, z: -0.285, pitch: -0.1 }, shoulder: [0.172, 1.1, -0.09], elbow: [0.38, 0.895, -0.14], hand: [0.315, 0.872, -0.41], knee: [0.262, 0.8, 0.055], ankle: [0.226, 0.485, 0.362], toe: [0.234, 0.408, 0.218], back: 0.05, hump: 1 }, { hip: 0.14, chest: 0.26, head: 0.33, drop: 0.1, knee: 0.27 });
+  const g = whole({ m, bars: (b) => cockpit(K, b, part), glass, man, L: 2.105, W: 0.33, wheels: [{ geo: wheel(K, { back: false }), z: ZF, R: RF, w: 0.121 }, { geo: wheel(K, { back: true }), z: ZR, R: RR, w: 0.2 }],
+    lamps: { head: [[-0.13, 0.75, -0.8], [0.13, 0.75, -0.8]], tail: [[0, 0.98, 0.72]], pipe: [[0.14, 0.225, 0.36], [-0.14, 0.225, 0.36]] }, view: { back: -0.05 } });
+  g.body.userData.parts = parts; return g;
 }
 
 export default {
-  build, opts: { caliper: '#b98a3c', rim: '#2a2c31' },
+  build, opts: { caliper: '#bb8f45', rim: '#17181b' },
   seat: { eye: [0, 1.3, 0.1], tip: 0.2, base: [0.975, -0.82], head: [1.12, -0.47], wb: 0.12, wt: 0.17, style: 'bike', cut: 0.12, roof: 0, bike: true, clear: true },
-  measure: { Z0: -1.035, Z1: 1.066, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.3, hw: 0.24, ys: 0.88, yc: 0.98, edge: 0.13, low: 0.28, roof: 1, cz: [-0.38, 0.3], screen: [-0.38, -0.12], roofPanel: [-0.12, 0.18], rail: 0.9 },
+  measure: { Z0: -0.87, Z1: 0.806, zf: ZF, zr: ZR, af: RF, ar: RR, ry: RF, rr: RR, sill: 0.14, hw: 0.27, ys: 0.88, yc: 0.98, edge: 0.13, low: 0.28, roof: 1, cz: [-0.38, 0.3], screen: [-0.38, -0.12], roofPanel: [-0.12, 0.18], rail: 0.9, faired: true },
 };
