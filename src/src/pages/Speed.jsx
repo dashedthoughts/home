@@ -35,7 +35,7 @@ export default function Speed() {
       <section className="section">
         <p className="hud-label">// HOW FAST IS IT HERE</p>
         <h1 className="project__title">SPEED</h1>
-        <p className="lede">This opens the home page, walks through a few pages, then lets REDLINE drive by itself. It takes about half a minute. Keep this tab in front and leave the mouse alone. The numbers stay on your machine unless you copy them.</p>
+        <p className="lede">This opens the home page, walks through a few pages, then lets REDLINE drive by itself. It takes about half a minute. Keep this tab in front and touch nothing until it is done. The numbers stay on your machine unless you copy them.</p>
         <div className="btn-row">
           <button type="button" className="btn btn--signal" onClick={go} disabled={busy}>{res ? 'MEASURE AGAIN' : 'MEASURE'}</button>
           {res && <button type="button" className="btn btn--data" onClick={copy}>COPY THE RESULT</button>}
