@@ -57,6 +57,9 @@ export class Game {
     this.settings = { quality: 'auto', sound: true, music: true, invertY: false, sens: 1, tilt: true, ...(lsGet('settings') || {}) };
     this.renderer = new Renderer(canvas, { quality: this.resolveQuality(), reduced: this.reduced });
     this.rich = !this.touch && strong(this.renderer.gl.getContext()); this._rich(); this.renderer.setQuality(this.resolveQuality());
+  }
+  // the rest of it, in three stretches: the page may draw between them. Nobody has the game in hand before it is through
+  *build() {
     this.audio = new Audio(); this.audio.on = this.settings.sound; this.audio.music = !!this.settings.music;
     this.allStamps = buildStamps();
     this.req = { done: [], off: false, open: true, ...(lsGet('story') || {}) };
@@ -81,7 +84,7 @@ export class Game {
     else if (!this.storyOn) this.ui.hour = 18.9;
     this.editor = new Editor(w); this.editor.onChange = () => this._edited();
     this.walker = new Walker(w);
-    this.renderer.setWorld(w);
+    yield; this.renderer.setWorld(w); yield;
     this.orbit = this._opening(); this.orbitGoal = this._opening();
     this.sim = { t: 0, trainT: 22, cat: null, petals: new Float32Array(700 * 3), petalV: new Float32Array(600 * 4), nPetals: 0, wet: 0, snow: 0, stepT: 0, sparks: [], shows: [] };
     this.sparkP = new Float32Array(900 * 3); this.sparkC = new Float32Array(900 * 4); this.wakeQ = [];

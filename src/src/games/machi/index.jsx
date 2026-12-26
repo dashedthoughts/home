@@ -70,8 +70,9 @@ export default function Machi({ onExit }) {
     (async () => { // the block first, then the machine that shows it: two shorter stretches, and the page can draw in between
       await breathe(); if (gone) return; sleepingBlock();
       await breathe(); if (gone) return;
-      try { g = new Game(canvas.current, stage.current, { onExit }); } catch (e) { setErr(e && e.message ? e.message : 'WebGL is not available'); return; }
-      gref.current = g;
+      let q = null;
+      try { q = new Game(canvas.current, stage.current, { onExit }); for (const _ of q.build()) { await breathe(); if (gone) { q.renderer.dispose(); return; } } } catch (e) { setErr(e && e.message ? e.message : 'WebGL is not available'); return; }
+      gref.current = g = q;
       un = g.subscribe(force);
       force();
     })();
