@@ -85,6 +85,8 @@ export function solve(id, p) {
     const A = mad(mad(ball, fd, -B.foot * 0.72), up, B.ankle - 2.2);
     const v = norm([A[0] - Q[0], A[1] - Q[1], A[2] - Q[2]]);
     let pole = norm([pb.f[0] + fd[0] * 0.5, pb.f[1] + fd[1] * 0.2 + 0.05, pb.f[2] * 0.75 + fd[2] * 0.5]);
+    const lift = clamp((dot(v, pb.u) + 0.15) / 0.6, 0, 1), e = lift * lift * (3 - 2 * lift);
+    if (e) { const h = cross(v, cross(pb.u, pb.f)), q = mad(pole, v, -dot(pole, v)); pole = norm([q[0] * (1 - e) + h[0] * e, q[1] * (1 - e) + h[1] * e, q[2] * (1 - e) + h[2] * e]); } // a leg lifted past the hip: the knee is a hinge, so it goes up and back over the thigh, never down in front
     if (k) pole = rotAbout(pole, v, k * D2R);
     let [K, A2] = ik(Q, A, B.thigh, B.shin, pole);
     if (K[1] < 8 && y > -2) { // a knee never sinks through the floor: swing it up and out instead
