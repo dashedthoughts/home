@@ -51,9 +51,9 @@ const rawText = {
     b.onLoad({ filter: /.*/, namespace: 'raw-text' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' }));
   },
 };
-// NEON KUMITE's four bodies: the title draws two of them, as soon as the game runs (lib/stock.js fetches them ahead, with the number the game asks for)
-const figV = /media\/kumite\/\$\{id\}\.fig(\?v=\d+)/.exec(readFileSync(join(here, 'src/games/kumite/figure.js'), 'utf8'))?.[1], figs = figV ? readdirSync(join(SITE, 'media/kumite')).filter((f) => f.endsWith('.fig')).sort().map((f) => `media/kumite/${f}${figV}`) : [];
-if (!figs.length) console.warn('lib/stock.js: the bodies of NEON KUMITE have another address now, they are not fetched ahead (build.mjs, figV)');
+// NEON KUMITE's four bodies (three modelled, .fig; RIN made of pictures, .pic with its two sheets, photo.js): the title draws two of them, as soon as the game runs (lib/stock.js fetches them ahead, with the number the game asks for)
+const picV = /V = '(\?v=\d+)'/.exec(readFileSync(join(here, 'src/games/kumite/photo.js'), 'utf8'))?.[1], figV = /media\/kumite\/\$\{id\}\.fig(\?v=\d+)/.exec(readFileSync(join(here, 'src/games/kumite/figure.js'), 'utf8'))?.[1], figs = figV && picV ? readdirSync(join(SITE, 'media/kumite')).filter((f) => /\.(fig|pic)$/.test(f)).sort().flatMap((f) => (f.endsWith('.fig') ? [f + figV] : [f, f.replace('.pic', '-p-s.webp'), f.replace('.pic', '-pn-s.webp')].map((q) => q + picV))).map((f) => `media/kumite/${f}`) : [];
+if (!figs.length) console.warn('lib/stock.js: the bodies of NEON KUMITE have another address now, they are not fetched ahead (build.mjs, figV and picV)');
 const apart = process.env.SKIP_GAMES ? {} : await workers(here, OUT); // what runs on a thread of its own
 const result = await build({
   entryPoints: { app: join(here, 'src/main.jsx'), first: join(here, 'src/first.js'), shop: join(here, 'src/game/render/shop.worker.js') }, // and the thread that makes the long shapes of the driving game: it shares the chunks
