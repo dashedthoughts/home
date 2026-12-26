@@ -10,6 +10,8 @@ import { solve } from './skel.js';
 import { createStage, drawBack, drawFloor, drawFront, drawFightBox, stageEvent, tickStage } from './stages.js';
 import { drawHud } from './hud.js';
 
+// where the figures' own lens (pbr.js) puts a point of the floor that lies z towards the viewer: units up from the line, and how much x opens
+const floorY = (z) => { const y = -z * 0.17; return y + (y - 96) * z * 0.0021; }, lens = (z) => 1 + z * 0.0021;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
@@ -171,13 +173,13 @@ export function createRenderer(canvas) {
     S.f.forEach((f, i) => {
       const fr = R.fr[i], A = fr.a, s = scale * A.sc; const key = [st.key[0] * f.face, st.key[1]], Q = st.light, rd = Q ? [Q.rimDir[0] * f.face, Q.rimDir[1]] : [(st.rimSide || -1) * f.face, 0.7]; const beat = R.reduced ? 0 : (st.pulse || 0) * (st.flash ? st.flash[3] : 0) * 0.6, lit = st.lit && beat ? st.lit.map((v, e) => v + (st.flash[e] - 0.35) * beat) : st.lit;
       const px = s * R.dpr * (R.lowFx ? 0.75 : 1); const face = fr.blink ? { ...fr.face, eye: 0.04 } : fr.face; const x = f.x + A.dx * f.face;
-      fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: rd, amb: st.amb, lit, bounce: st.bounce, tone: st.tone, px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
+      fr.stamp.render(A.J, px, { hands: A.hands, face, cloth: clothLocal(fr.cloth, x, f.y, f.face, A.sc), alt: alt[i], rim: i === 0 ? st.rim : st.rim2, key, rimDir: rd, amb: st.amb, lit, bounce: st.bounce, tone: st.tone, breath: R.reduced ? 0 : Math.sin((A.t * Math.PI) / 48 - 0.5) * (f.st === 'idle' ? 1 : 0.4), px: s, lw: s < 1.2 ? 1.8 : 1.5, detail: R.lowFx ? 0 : 1 });
     });
     // the attacker is drawn on top; in a throw the holder is, so the hands read as holding
     const order = S.f[0].st === 'held' ? [0, 1] : S.f[1].st === 'held' ? [1, 0] : S.f[0].st === 'atk' && S.f[1].st !== 'atk' ? [1, 0] : S.f[1].st === 'hit' || S.f[1].st === 'block' ? [1, 0] : [0, 1];
     if (st.reflect > 0 && !cam.dry) {
-      ctx.save(); ctx.beginPath(); ctx.rect(0, gy, W, H - gy); ctx.clip(); ctx.globalAlpha = st.reflect;
-      for (const i of order) { const f = S.f[i], fr = R.fr[i]; const [sx, sy] = toS(f.x + fr.a.dx * f.face, f.y); const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; fr.stamp.put(ctx, sx, gy + (gy - sy) + 3, scale * fr.a.sc, f.face, undefined, -0.86); ctx.globalAlpha = al; }
+      ctx.save(); ctx.globalAlpha = st.reflect;
+      for (const i of order) { const f = S.f[i], fr = R.fr[i]; const sx = toS(f.x + fr.a.dx * f.face, 0)[0]; const al = ctx.globalAlpha; ctx.globalAlpha = al * fr.a.alpha; mirrored(f, fr, sx, gy + shy, scale); ctx.globalAlpha = al; }
       ctx.restore();
     }
     for (let i = 0; i < 2; i++) shadow(S.f[i], R.fr[i], toS, scale);
@@ -197,11 +199,21 @@ export function createRenderer(canvas) {
     }
     drawHud(ctx, S, R, opts);
   };
+  // the wet ground gives the figure back from the very line each sole stands on: the two feet stand at different depths, so the picture leans by that much
+  function mirrored(f, fr, sx, gy, scale) {
+    const J = fr.a.J, s = scale * fr.a.sc, xl = J.BL[0] * lens(J.BL[2]), xr = J.BR[0] * lens(J.BR[2]), gl = floorY(J.BL[2]), gr = floorY(J.BR[2]), dx = xl - xr, m = clamp(((gl - gr) * dx) / (dx * dx + 240), -0.4, 0.4), mid = (gl + gr) / 2 - (m * (xl + xr)) / 2;
+    ctx.save(); ctx.translate(sx, gy + f.y * scale * 0.86 - 1.86 * mid * s); ctx.transform(1, -1.86 * m * f.face, 0, 1, 0, 0); fr.stamp.put(ctx, 0, 0, s, f.face, undefined, -0.86); ctx.restore();
+  }
+  // shade on the ground: one wide and soft under the body, and under each shoe a small dark one that lies along the sole, moves to the toes when the heel lifts and goes when the foot does
+  let dot = null; const pool = (x, y, rx, ry, a, rot = 0) => { if (a < 0.01) return; if (!dot) { dot = document.createElement('canvas'); dot.width = dot.height = 64; const g = dot.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [k, v] of [[0, 1], [0.42, 0.9], [0.66, 0.46], [0.85, 0.12], [1, 0]]) q.addColorStop(k, `rgba(4,3,10,${v})`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); } ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.drawImage(dot, -rx, -ry, rx * 2, ry * 2); ctx.restore(); };
   function shadow(f, fr, toS, scale) {
-    const J = fr.a.J, sc = fr.a.sc, x = f.x + fr.a.dx * f.face; const lift = Math.max(0.25, 1 - f.y / 190) * fr.a.alpha; ctx.fillStyle = '#05030c';
-    const blob = (lx, w, a, q = 0.17, z = 0) => { const [sx, sy] = toS(x + lx * (1 + z * 0.0021) * sc * f.face, -z * 0.17 * sc); ctx.globalAlpha = a * lift; ctx.beginPath(); ctx.ellipse(sx, sy + (q < 0.15 ? 1 : 3), w * scale * sc, w * q * scale * sc, 0, 0, 7); ctx.fill(); };
-    const lying = J.N[1] < 45; blob(lying ? (J.H[0] + J.P[0]) / 2 : J.P[0], lying ? 62 : 38, 0.34);
-    for (const k of ['L', 'R']) { const h = J['B' + k][1], A = J['A' + k], B = J['B' + k], u = 0.5 * clamp(1 - (A[1] - B[1] - 8) / 14, 0, 1), c = B[0] + (A[0] - B[0]) * u, z = B[2] + (A[2] - B[2]) * u, w = Math.min(15, 6 + Math.abs(B[0] - A[0]) * 0.6); if (h < 16) blob(c, w + 6, 0.36 * (1 - h / 16), 0.17, z); if (h < 7) blob(c, w, 0.8 * (1 - h / 7), 0.14, z); } ctx.globalAlpha = 1; // where the sole meets the ground: small and dark
+    const J = fr.a.J, s = scale * fr.a.sc, [sx, sy] = toS(f.x + fr.a.dx * f.face, 0), up = f.y / fr.a.sc, al = fr.a.alpha; const at = (x, z) => [sx + x * lens(z) * s * f.face, sy - floorY(z) * s];
+    const lying = J.N[1] < 45, [wx, wy] = at(lying ? (J.H[0] + J.P[0]) / 2 : (J.P[0] * 2 + J.BL[0] + J.BR[0]) / 4, J.P[2]), far = Math.max(0.3, 1 - up / 190), wide = lying ? 84 : 34 + Math.min(34, Math.abs(J.BL[0] - J.BR[0]) * 0.42); pool(wx, wy, wide * s * (1.2 - 0.2 * far), wide * 0.26 * s, 0.62 * al * far);
+    for (const k of ['L', 'R']) {
+      const B = J['B' + k], d = J['fd' + k], u = J['fu' + k], n = J.B.foot * 0.72 + 4, h = Math.max(0, up + B[1] - 2.2), hl = Math.max(0, up + B[1] - 2.2 * u[1] - d[1] * n), hold = 1 - clamp(hl / 9, 0, 1), b = 3 + (n - 3) * (0.35 + 0.65 * hold); if (h > 22) continue;
+      const p = at(B[0] + d[0] * 5, B[2] + d[2] * 5), q = at(B[0] - d[0] * b, B[2] - d[2] * b), cx = (p[0] + q[0]) / 2, cy = (p[1] + q[1]) / 2, L = Math.hypot(p[0] - q[0], p[1] - q[1]) / 2; let r = Math.atan2(p[1] - q[1], p[0] - q[0]); if (Math.abs(r) > 1.571) r -= Math.PI * Math.sign(r);
+      const on = 1 - h / 22, tight = clamp(1 - h / 6, 0, 1); pool(cx, cy + 0.6 * s, L + 9 * s, 5.4 * s * (1 + h * 0.03), 0.6 * on * on * al, r); pool(cx, cy + 0.5 * s, L + 3.4 * s, 3.1 * s, 0.98 * tight * al, r);
+    }
   }
 
   function behind(S, i, toS, scale, alt) {

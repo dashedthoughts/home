@@ -3,6 +3,7 @@
 import { gpu, paint, openFig, loadPics, loadHair, makeLoose, warm, whenSharper, STAT, MORPHS, KIT } from './pbr.js';
 import { openPhoto, photoPics, photoTail, warmPhoto } from './photo.js';
 import { makeRig, poseRig } from './rig.js';
+import { BONE } from './skel.js';
 import { makeCloth as mk, stepCloth as sc, fitCloth, dress } from './cloth.js';
 import { FACES } from './face.js';
 import { LOOKS, COLOR } from './looks.js';
@@ -27,7 +28,7 @@ const ASK = {}; export const coming = (id) => { if (!LOOKS[id] || PACK[id] || FA
 
 // ---------------------------------------------------------------- cloth keeps its own rig so it can be stepped without drawing
 export function makeCloth(id) { const K = { id, k: mk(id), rig: makeRig(id), old: flat.makeCloth(id) }; if (PACK[id]) fitCloth(K.k, PACK[id]); return K; }
-export function stepCloth(K, J, fx, fy, face, s, wind = 0) { const D = painted(K.id) && PACK[K.id]; if (!D) flat.stepCloth(K.old, J, fx, fy, face, s, wind); if (!LOOKS[K.id]) return; if (D && K.k.fit !== D) fitCloth(K.k, D); poseRig(K.rig, J); sc(K.k, K.rig, J, fx, fy, face, s, wind); }
+export function stepCloth(K, J, fx, fy, face, s, wind = 0) { const D = painted(K.id) && PACK[K.id]; if (!D) flat.stepCloth(K.old, J, fx, fy, face, s, wind); if (!LOOKS[K.id]) return; if (D && K.k.fit !== D) fitCloth(K.k, D); poseRig(K.rig, J); if (D && D.photo) settle(K.rig, J, D, 0); sc(K.k, K.rig, J, fx, fy, face, s, wind); }
 export const clothLocal = (K, fx, fy, face, s) => (painted(K.id) ? K.k : flat.clothLocal(K.old, fx, fy, face, s));
 
 // ---------------------------------------------------------------- the face: from what the drawing calls for (FACES) to the eight movements a head can make
@@ -48,11 +49,15 @@ const loose = makeLoose(), box = new Float32Array(4), hd = [1, 1], names = ['fis
 const grow = (x, y, z, r) => { let sx = x, sy = y - z * 0.17; sy += (sy - 96) * z * 0.0021; sx += sx * z * 0.0021; r *= 1 + Math.max(0, z) * 0.0021; if (sx - r < box[0]) box[0] = sx - r; if (sy - r < box[1]) box[1] = sy - r; if (sx + r > box[2]) box[2] = sx + r; if (sy + r > box[3]) box[3] = sy + r; };
 // J: solved skeleton · k: pixels a unit · opt: { hands, face, look, cloth, alt, rim, rimDir, key, amb, lit, bounce, tone, detail (0 = plain and quick), edge (a fine dark edge, 0..1) }
 function figure(J, k, w, h, ox, oy, rig, W, owner, opt) {
-  const id = J.id, D = PACK[id], L = look4(id, opt.alt), hands = opt.hands || hd; poseRig(rig, J, [hands[1], hands[0]]); loose.clear(); box[0] = box[1] = 1e4; box[2] = box[3] = -1e4; for (const n of JN) { const q = J[n]; grow(q[0], q[1], q[2], REACH[n] || 16); }
+  const id = J.id, D = PACK[id], L = look4(id, opt.alt), hands = opt.hands || hd; poseRig(rig, J, [hands[1], hands[0]]); if (D.photo) settle(rig, J, D, opt.breath || 0); loose.clear(); box[0] = box[1] = 1e4; box[2] = box[3] = -1e4; for (const n of JN) { const q = J[n]; grow(q[0], q[1], q[2], REACH[n] || 16); }
   const K = opt.cloth && opt.cloth.S ? opt.cloth : null; if (K && K.S.length) { if (D.photo) photoTail(loose, K, D); else dress(loose, K, rig, J, D, L.colors); for (const s of K.S) if (s.on && !s.off) for (let i = 0; i < s.n * 3; i += 3) grow(s.L[i], s.L[i + 1], s.L[i + 2], 9); }
   names[0] = HAND[hands[0]]; names[1] = HAND[hands[1]]; O.D = D; O.w = w; O.h = h; O.k = k; O.ox = ox; O.oy = oy; O.bones = rig.m; O.hands = names; O.loose = loose; O.look = D.photo ? { ...L, glow: 0 } : L; O.alt = !!opt.alt; O.face = W; O.owner = owner; O.gaze = gaze(rig.R[4], opt.look); O.key = opt.key || KEY; O.rim = opt.rim; O.rim2 = opt.rimB; O.rimDir = opt.rimDir; O.rimK = opt.rimK; O.amb = opt.amb; O.lit = opt.lit; O.bounce = opt.bounce; O.edge = D.photo ? 0 : opt.edge; O.low = opt.detail === 0; O.box = box; return paint(O);
 }
 const KEY = [0.48, 0.88];
+// how far the soles of a pictured body hang above its floor (they were cut a little short): the whole figure is let down by that much while she stands
+const gap = (D) => { if (D.gap != null) return D.gap; const v = D.verts, V = new DataView(v.buffer, v.byteOffset, v.byteLength), feet = new Set([BONE.ftL, BONE.ftR, BONE.toL, BONE.toR]); let y = 9; for (let o = 0; o < v.byteLength; o += 28) if (feet.has(v[o + 16]) && v[o + 20] > 150) y = Math.min(y, V.getInt16(o + 2, true) / 128); return (D.gap = Math.max(0, Math.min(5, y))); };
+function settle(rig, J, D, breath) { const m = rig.m, up = Math.max(0, Math.min(1, (J.N[1] - 34) / 40)), g = gap(D) * up; for (let i = 7; i < m.length; i += 12) m[i] -= g;
+  if (breath) { for (let o = BONE.C * 12, r = 0; r < 3; r++, o += 4) { m[o] *= 1 + 0.014 * breath; m[o + 2] *= 1 + 0.03 * breath; } for (const q of ['shR', 'shL', 'uaR', 'uaL']) m[BONE[q] * 12 + 7] += 0.55 * breath; } } // the ribs widen, the shoulders ride up
 // draws with whatever transform the canvas has now (menus, end pictures)
 export function drawFigure(g, J, opt) { if (coming(J.id)) { load(J.id); return; } if (!painted(J.id)) { flat.drawFigure(g, J, opt); return; } const t = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawStill(g, J, t.a, g.canvas.width, g.canvas.height, t.e, t.f, opt); g.restore(); }
 

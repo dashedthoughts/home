@@ -4,7 +4,7 @@
 // Move clips use phase time: 0..1 startup, 1 = first active frame, 1..2 active, 2..3 recovery. Clips with `f: 1` are in frames.
 // Hands: 0 open, 1 fist, 2 blade, 3 claw, 4 flat hand, 5 grab.
 export const STANCE = {
-  rin: { hx: -1, hy: 86.3, pyaw: 64, plean: 0, lean: 5, cyaw: 50, hyaw: 50, hpit: 3, lx: 35, ly: 3, lz: 0, le: 22, rx: 17, ry: -7, rz: 17, re: 20, ax: 23, az: -10, ap: 0, aw: 16, bx: -23, bz: 11, bp: 16, bw: 38, alpha: 1 },
+  rin: { hx: -2, hy: 81.5, pyaw: 56, plean: 3, lean: 7, cyaw: 46, hyaw: 50, hpit: 3, lx: 36, ly: 0, lz: 0, le: 24, rx: 18, ry: -9, rz: 18, re: 26, ax: 29, az: -10, ap: 0, aw: 14, bx: -30, bz: 12, bp: 3, bw: 50, alpha: 1 },
   ganji: { hx: -4, hy: 83.6, pyaw: 50, plean: -3, lean: 6, cyaw: 50, hyaw: 48, hpit: 2, lx: 38, ly: -22, lz: -2, le: 34, lw: 24, rx: 22, ry: -38, rz: 25, re: 44, rw: 16, ax: 28, az: -13, aw: 20, bx: -28, bz: 15, bp: 0, bw: 46, alpha: 1 },
   suzu: { hx: -2, hy: 103.5, pyaw: 62, plean: 9, lean: -6, cyaw: 42, hyaw: 48, hpit: -3, lx: 33, ly: -19, lz: 2, le: 8, lw: 24, rx: -13, ry: -47, rz: 9, re: 52, rw: 10, ax: 26, az: -5, aw: 6, bx: -16, bz: 7, bw: 34, alpha: 1 },
   sayo: { hx: 2, hy: 85, pyaw: 64, plean: 6, lean: 13, cyaw: 40, hyaw: 54, hpit: 0, lx: 40, ly: -12, lz: 0, le: 14, lw: 40, rx: -31, ry: 24, rz: 12, re: 66, rw: 30, ax: 30, az: -7, ap: 22, aw: 4, bx: -37, bz: 9, bw: 56, alpha: 1 },
@@ -184,7 +184,7 @@ export const LANDC = [[0, { hy: -18, lean: 14, ly: 6, ry: 8 }], [3, { hy: -22, l
 
 // ---------------------------------------------------------------- breath: each fighter's own rhythm. period in frames, then harmonic amounts
 export const BREATH = {
-  rin: { T: 27, hy: 3.6, hx: 1.6, cyaw: 3.4, lean: 1.6, hand: 2.6, heel: 9, head: 1 },
+  rin: { T: 96, hy: 2.4, hx: 2.6, cyaw: 5.5, lean: 2.2, hand: 3.4, heel: 2.5, head: 1.4, weave: 1 },
   ganji: { T: 104, hy: 2.4, hx: 3.4, cyaw: 5, lean: 2.4, hand: 3.6, heel: 0, head: 2 },
   suzu: { T: 142, hy: 1.1, hx: 1.2, cyaw: 2.2, lean: 1.4, hand: 1.6, heel: 0, head: 1.6 },
   sayo: { T: 84, hy: 2.8, hx: 4, cyaw: 7, lean: 2, hand: 6, heel: 7, head: 2, weave: 1 },
