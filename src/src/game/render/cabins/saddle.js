@@ -1,6 +1,7 @@
 // The first saddle: bars, a small screen, the tank between your knees. What a bike without a file of its own gets, and saddleOf(): the same saddle to another bike's measure.
 // o: piv = the stem at the yoke · rake = how far it leans back (radians, minus) · half, up, back = where the hands are from the stem · dash = [x, y, z, tilt], dw, dh = the display · round = a round one
 //    mirrors = [x, y, z] of the right one, null = none · black = their shells are black, not in the paint · mirror = [width, height, how much of the picture (0 to 1), tilt] of a flat glass that lies in the bike's own housing, with no stalk · cap = [y, z] of the lid on the tank, null = none · knees = points down the right leg · elbow · screen = (u, v) => a point of the glass · cowl = the dark tray under the display
+//    wing = (m, w, mir, s, at) => a bike that draws its own mirrors and what they stand on: m stands still, w turns with the bars, mir takes the picture (then mirrors is null)
 import { THREE, Parts, S, CH, area, mat4, lin, clamp, pane, panel, panels, panelGeo } from './kit.js';
 import { hand } from './hands.js';
 
@@ -26,6 +27,7 @@ const builder = (given) => function* build(D) {
     hand(w, M); wrists.push(new THREE.Vector3(0.08, -0.106, 0.094).applyMatrix4(M)); elbows.push(new THREE.Vector3(s * o.elbow[0], o.elbow[1], o.elbow[2]));
     // mirrors on stalks from the nose, or none
     const [mx, my, mz] = o.mirrors || [9, -9, 9]; const [mw, mh, mu, mt] = o.mirror || [0.13, 0.056, 0.4]; if (o.mirrors && !o.mirror) m.tube([[s * (mx - 0.23), my - 0.13, mz - 0.1, 0.009, 0.012], [s * (mx - 0.13), my - 0.055, mz - 0.05, 0.007, 0.01], [s * (mx - 0.055), my - 0.015, mz - 0.02, 0.007, 0.009]], RUBBER, 8, 8); const Mm = o.mirror ? mat4(s * mx, my, mz, mt, 0, 0) : mat4(s * mx, my, mz, -0.05, -s * 0.18, s * 0.08); if (o.mirrors && !o.mirror) { m.geo(new THREE.SphereGeometry(1, 20, 12).scale(0.082, 0.042, 0.03).translate(0, 0, -0.032).applyMatrix4(Mm), o.black ? RUBBER : BODY); m.geo(new THREE.BoxGeometry(0.142, 0.066, 0.01).applyMatrix4(Mm), RUBBER); } panel(mir, Mm.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.0065)), mw, mh, s > 0 ? [0.76 - mu / 2, 0.1, 0.76 + mu / 2, 0.9] : [0.24 - mu / 2, 0.1, 0.24 + mu / 2, 0.9]);
+    o.wing?.(m, w, mir, s, at);
     if (o.cowl) m.tube([[s * 0.13, 0.955, -0.78, 0.012, 0.01], [s * 0.165, 0.99, -0.62, 0.014, 0.012], [s * 0.17, 1.0, -0.46, 0.012, 0.01], [s * 0.15, 0.97, -0.36, 0.008, 0.008]], SOFT, 12, 8);
 }
   // the dash pod and what holds it
