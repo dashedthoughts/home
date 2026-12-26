@@ -42,7 +42,7 @@ export function bodywork(K, m, glass, part, STEP) {
   pair(m, () => {
     part('flank'); panel(m, { out: FLANK_O, X: FLANK, slot: PAINT + 0.3225, d: STEP * 1.7, th: 7, holes: fine ? [{ out: G1, deep: 26, d: 13, slot: RUBBER + 0.1 }, { out: G2, deep: 26, d: 14, slot: RUBBER + 0.1 }] : [], under: fine ? UNDER : null });
     // the belly closes under the engine
-    part('pan'); loft(m, [[-372, 58], [-300, 62], [-150, 66], [12, 64]].map(([z, x], i) => { const y = [130, 133, 142, 130][i]; return [[0, y, z], [x * 0.6, y, z], [x, y + 0.5, z]]; }), PAINT + 0.2, { a: 2, b: 1 });
+    part('pan'); loft(m, [[-372, 58], [-300, 62], [-150, 66], [12, 64]].map(([z, x], i) => { const y = [130, 133, 142, 130][i]; return [[0, y, z], [x * 0.6, y, z], [x, y + 0.5, z]]; }), RUBBER + 0.1, { a: 2, b: 1 });
   });
   part('liner'); pair(m, () => loft(m, [[[250, 811, -684], [190, 846, -668], [132, 862, -650]], [[252, 805, -580], [190, 822, -575], [140, 838, -570]], [[250, 803, -470], [190, 808, -480], [142, 818, -490]], [[244, 806, -425], [180, 800, -430], [140, 800, -440]]].map((r) => r.map(([x, y, z]) => [x, y - 2, z])), TRIM + 0.2, { a: 2, b: 2 })); // the dark tray inside the fairing, beside the fork
   // the lower half: red in front, black behind the engine's covers. On the right it goes round the clutch, on the left it closes up to a smaller cover
@@ -70,7 +70,7 @@ export function bodywork(K, m, glass, part, STEP) {
   });
   // the edge of the mouth, turned in, with the ducts behind it
   pair(m, () => { const E = [[112, 656, -800], [157, 640, -743], [178, 625, -700], [187, 605, -655], [191, 574, -600], [192, 550, -560], [191, 522, -515], [190, 500, -490], [184, 468, -460], [172, 440, -451], [138, 368, -432]]; part('lipE'); loft(m, E.map(([x, y, z]) => [[x, y, z], [x - 14, y + 3, z + 14], [x - 20, y + 5, z + 60]]), PAINT + 0.22, { a: 1, b: 1 });
-    const B = [[138, 364, -431], [118, 300, -415], [99, 250, -402], [76, 170, -383], [58, 130, -372]]; loft(m, B.map(([x, y, z]) => [[x, y, z], [x - 12, y, z + 12], [x - 18, y, z + 50]]), PAINT + 0.22, { a: 1, b: 1 }); });
+    const B = [[138, 364, -431], [118, 300, -415], [99, 250, -402], [76, 170, -383], [58, 130, -372]]; loft(m, B.map(([x, y, z]) => [[x, y, z], [x - 12, y, z + 12], [x - 18, y, z + 50]]), RUBBER + 0.1, { a: 1, b: 1 }); });
   // ---- the wings: two thin blades one over the other, joined where they turn down at the end
   part('wing'); pair(m, () => {
     const blade = (dy, k, slot) => { const T = [[150, 703, -690], [196, 706, -668], [226, 726, -657], [290, 707, -664], [324, 686, -672], [337, 664, -668], [342, 641, -658]], L = [[150, 699, -765], [196, 694, -764], [240, 689, -764], [292, 677, -764], [322, 661, -761], [334, 652, -756], [340, 642, -744]], th = (i) => (i > 4 ? 3 : 5); loft(m, L.map((l, i) => { const t = T[i], M = [0, 1, 2].map((e) => mix(l[e], t[e], 0.4)), d = dy * (1 - ss(3, 6, i)); const lo = (p, q) => [p[0] - (i > 3 ? q * 0.9 : 0), p[1] - d - (i > 3 ? q * 0.3 : q), mix(-712, p[2], k)]; return [lo(l, 0), lo([M[0], M[1] + 5, M[2]], 0), lo(t, 0), lo([M[0], M[1] + 1, M[2]], th(i)), lo(l, 0.4)]; }), slot, { a: n(3, 1), b: n(4, 1), creases: [2] }); };

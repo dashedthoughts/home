@@ -57,7 +57,7 @@ export function kitOf(base, q) {
     const spine = (t, d = 0) => { const y = t < 0.5 ? mix(H[0], T[0], t * 2) : mix(T[0], N[0], t * 2 - 1), z = t < 0.5 ? mix(H[1], T[1], t * 2) : mix(T[1], N[1], t * 2 - 1), k = bow * Math.sin(Math.PI * t) + d; return [y + up * k, z + bk * k]; }, V = (t, rx, ry, d) => { const [y, z] = spine(t, d); return [0, y, z, rx, ry]; };
     part('back', () => {
       tube(r, [V(-0.06, 0.12, 0.1), V(0.08, 0.16, 0.128), V(0.32, 0.15, 0.115), V(0.62, 0.182, 0.125), V(0.86, 0.178, 0.098), V(1, 0.082, 0.078), V(1.1, 0.062, 0.062)], C, a, a, 0.86);
-      if (P.hump) tube(r, [V(0.38, 0.045, 0.02, 0.1), V(0.62, 0.075, 0.05, 0.11), V(0.84, 0.06, 0.042, 0.1), V(0.98, 0.03, 0.02, 0.07)], D, 8, 8);
+      if (P.hump) tube(r, [V(0.38, 0.045, 0.02, 0.1), V(0.62, 0.075, 0.05, 0.11), V(0.84, 0.06, 0.042, 0.1), V(0.98, 0.03, 0.02, 0.07)], SLOT.PAINT, 8, 8); // the hump is in the colour of the machine: from behind it is most of what you see of him
       tube(r, [V(0.1, 0.008, 0.005, 0.125), V(0.4, 0.011, 0.006, P.hump ? 0.128 : 0.122), V(0.66, 0.012, 0.006, P.hump ? 0.162 : 0.128), V(0.88, 0.008, 0.005, P.hump ? 0.142 : 0.102)], SLOT.LINE, 12, 6);
     });
     if (P.shell) part('back', () => P.shell(r)); // a piece of the machine he wears on his back: it goes with him
