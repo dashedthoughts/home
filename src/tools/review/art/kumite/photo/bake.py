@@ -182,16 +182,21 @@ add('legL',hl,lh,z,z,limbW(Ql,Kl,Al,['hiL','thL','knL','snL'],105,(.0,.34)),T,(7
 am=poly((th,tw),[(62,222),(78,210),(98,208),(114,222),(121,245),(119,272),(113,300),(105,328),(100,352),(95,378),(90,396),(89,420),(90,450),(93,480),(92,512),(91,523),(66,527),(47,535),(40,520),(30,505),(20,440),(18,380),(28,330),(40,270),(50,240)],.8)*jt
 am=np.clip(G(cv2.erode((am>.5).astype(np.float32),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))),.7),0,1); ar=inpaint(tq,cv2.dilate(mask('threeq','strap','glove'),np.ones((3,3)))*am,3); af=(am>.5).astype(np.float32); z=inflate(af,2)*1.02
 la=LAB(ar[...,:3]); ma=np.median(la[af>0],0); dk=G(cv2.dilate(((la[...,2]<ma[2]*.62)&(la[...,1]>ma[1]*.25)&(af>0)&(EDT(af)<12)).astype(np.float32),np.ones((5,5))),1.2); lk=G(la[...,0]*(1-dk),6)/(G(1-dk,6)+1e-3); la[...,0]=la[...,0]*(1-dk)+np.clip(lk,ma[0]*.7,99)*dk; la[...,1:]=la[...,1:]*.35+ma[1:]*(np.clip(la[...,0:1]/ma[0],.3,1.2)**.75)*.65; la[...,1:]=la[...,1:]*(1-dk[...,None])+ma[1:]*dk[...,None]; ar=ar.copy(); ar[...,:3]=RGB(la)
-Sr,Er,Hr=(84,238,0),(57,398,0),(70,528,0)
+Sr,Er,Hr=(84,229,0),(57,398,0),(70,528,0)
 abk=np.clip(jb*poly(back.shape[:2],[(352,215),(372,235),(395,290),(430,370),(455,450),(472,520),(465,535),(430,532),(425,500),(395,430),(365,370),(350,330),(346,260)],1),0,1); lb_=LAB(back[...,:3]); mdb=np.median(lb_[jb>.6],0); pq=cv2.dilate(((lb_[...,2]<mdb[2]*.72)&(abk>.5)&(np.arange(back.shape[0])[:,None]>365)&(np.arange(back.shape[0])[:,None]<460))                .astype(np.float32),np.ones((13,13))); lo=G(lb_[...,0],7); pq=G(pq,1.5)[...,None]; lb2=lb_.copy(); lb2[...,0]=np.clip(lb_[...,0]-lo+mdb[0]*.94,0,100); lb2[...,1:]=mdb[1:]; bk2=back.copy(); bk2[...,:3]=back[...,:3]*(1-pq)+RGB(lb2)*pq
 abk2=backrows(af,bk2,abk,[(208,225),(398,402),(528,532)])
 def tws(k):
     def e(w,q,hi): t=sm((q-.45)/.5); w['tw'+k]=w['fa'+k]*t; w['fa'+k]=w['fa'+k]*(1-t)
     return e
 for k,fy in(('R',42),('L',42)):
-    fr=yaw(fy); T={'sh'+k:bonemap(Sr,Er,fr,R['S'+k],R['E'+k],FRO,KT,1.04),'fa'+k:bonemap(Er,Hr,fr,R['E'+k],R['H'+k],FRO,KT,1.04)}; T['ua'+k]=T['sh'+k]; T['el'+k]=mixT(T,'ua'+k,'fa'+k); T['tw'+k]=T['fa'+k]
-    if k=='R': lq=LAB(abk2[...,:3]); lo_=G(lq[...,0],9); lq[...,0]=lq[...,0]-lo_+ma[0]*.93+(lo_-ma[0]*.93)*.35; abk2=abk2.copy(); abk2[...,:3]=RGB(lq)
+    fr=yaw(fy); T={'sh'+k:bonemap(Sr,Er,fr,R['S'+k]+np.array([1.2 if k=='R' else -1.2,-.5,0]),R['E'+k],FRO,KT,1.04),'fa'+k:bonemap(Er,Hr,fr,R['E'+k],R['H'+k],FRO,KT,1.04)}; T['ua'+k]=T['sh'+k]; T['el'+k]=mixT(T,'ua'+k,'fa'+k); T['tw'+k]=T['fa'+k]
+    if k=='R': lq=LAB(abk2[...,:3]); lo_=G(lq[...,0],9); lq[...,0]=np.clip((lq[...,0]-lo_)*.6+ma[0]*.93+(lo_-ma[0]*.93)*.3,ma[0]*.68,99); abk2=abk2.copy(); abk2[...,:3]=RGB(lq)
     add('arm'+k,ar,am,z,z,limbW(Sr,Er,Hr,['sh'+k,'ua'+k,'el'+k,'fa'+k],40,(-.05,.3),tws(k)),T,(14,204,126,540),1.25,6,back=(abk2,af),bscale=.8,ppu=KT,share='arm')
+    # a yoke of the same cloth from inside the chest into the sleeve: when the arm goes up nothing comes apart
+    yk=poly(af.shape,[(62,232),(84,226),(102,234),(108,260),(106,300),(98,328),(80,334),(62,328),(54,300),(54,260)],1); yz=inflate((yk>.5).astype(np.float32),2)*1.05; sd=-1 if k=='R' else 1; d_=nz(R['E'+k]-R['S'+k])
+    Ty={'C':bonemap((81,232,0),(81,328,0),fr,R['S'+k]+np.array([-sd*8.,-2.5,0]),R['S'+k]+d_*6.5+np.array([-sd*.6,-.6,0]),FRO,KT)}; Ty['sh'+k]=Ty['ua'+k]=Ty['C']
+    def Wy(x,y,z,k=k): c=1-sm((y-240)/38); u=sm((y-268)/42); return {'C':c,'sh'+k:np.clip(1-c-u,0,1),'ua'+k:u}
+    add('yoke'+k,ar,yk,yz,yz,Wy,Ty,(48,220,114,340),.7,7,back=(ar,(yk>.5).astype(np.float32)),bscale=.5,ppu=KT,share='yoke')
 # ================================================================= shoes: her left one of the hero for both feet
 sm_=mask('hero','shoe','sock')*(xx>850)*(yy>1640); sf=(sm_>.5).astype(np.float32); z=inflate(sf,2); zs=np.minimum(z*1.15,4.1*KH); 
 shoe=hero.copy(); shoe[...,:3]=np.clip(shoe[...,:3]*1.04,0,255)
@@ -229,7 +234,7 @@ for k in F0:
 P3['ear_r']=(-168,0);P3['ear_l']=(168,0)
 CAP={'c_front':(0,232,203),'c_top':(0,100,-10),'c_mid':(0,150,130),'c_r':(-150,230,30),'c_l':(150,230,30),'c_rf':(-95,235,150),'c_lf':(95,235,150),'c_back':(0,250,-195),'b_tip':(0,262,325),'b_tr':(-95,285,275),'b_tl':(95,285,275),'b_r':(-150,322,120),'b_l':(150,322,120),'cheek_r':(-100,450,115),'cheek_l':(100,450,115),'forehead':(0,330,185)}
 def headshell(pl,F,c,phi,name,box,grp,scale,extra=()):
-    img=plate(pl,.5); h,w=img.shape[:2]; m=mask(pl,'cap','hair','skin'); yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
+    img=plate(pl,.5); h,w=img.shape[:2]; m=mask(pl,'cap','hair','skin'); sk0=G(np.clip(mask(pl,'skin'),0,1),1.5); lf=LAB(img[...,:3]); q0=sk0>.6; md=np.median(lf[q0],0); hi=np.clip(lf[...,0]-(md[0]+7),0,None); wc=np.clip(hi/12,0,1); lf[...,0]-=hi*.45; lf[...,1:]=lf[...,1:]*(1-.45*wc[...,None])+md[1:]*.45*wc[...,None]; img=img.copy(); img[...,:3]=img[...,:3]*(1-sk0[...,None])+RGB(lf)*sk0[...,None]; yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
     img2=img.copy()
     if name!='headF':
         # nothing of the jacket or the tail comes along; loose strands keep their own soft cover
@@ -259,7 +264,7 @@ def headshell(pl,F,c,phi,name,box,grp,scale,extra=()):
     # behind: the skull; the peak is thin
     br=poly((h,w),extra[2],10) if extra else 0*m; zb=-(base-zz*1.02); zbk=-(zf-12); zb=zb*(1-br)+zbk*br; zb=np.maximum(zb,-(zf-3))
     M=np.array([[cs,0,-s],[0,1,0],[s,0,cs]]) # view to head
-    t=np.array([R['H'][0],R['H'][1],1.2])-M@(np.array([c,-453,0])/KF); fr=M
+    t=np.array([R['H'][0],R['H'][1]-2.1,1.4])-M@(np.array([c,-453,0])/KF); fr=M
     NK=bonemap((c,640,0),(c,700,0),(0,0,1),R['N'],R['N']-np.array([0,1,0]),(0,0,1),KF,1,False); 
     jl=extra[3]
     def Wh(x,y,z): d=sm((y-np.interp(x,[q[0] for q in jl],[q[1] for q in jl]))/38); return {'H':1-d,'N':d}

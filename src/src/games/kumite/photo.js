@@ -29,10 +29,10 @@ void main(){
   // the pictures bring a soft light of their own; the lamp of the place leans on it: bright side, shaded side, and the shadow one limb throws on another
   float nl = dot(n, L), gl = dot(G, L), sh = shadow(G, gl), k = sat(nl * 0.62 + 0.38); if (face) { k = mix(k, sat(gl * 0.45 + 0.55), 0.6); sh = mix(1.0, sh, 0.72); } if (hair) k = 0.75;
   float lum = dot(base, vec3(0.3, 0.6, 0.1)); vec3 K = mix(uKeyC.rgb, vec3(dot(uKeyC.rgb, vec3(0.333))), 0.45), A = uSky.rgb * 1.5 + uGround.rgb; A = mix(A, vec3(dot(A, vec3(0.333))), 0.35);
-  vec3 c = base * (K * (0.16 + 1.02 * k * mix(0.30, 1.0, sh)) + A * (0.75 + 0.35 * n.y) * 0.8) * vAO * (face ? 0.90 : 0.96) * (1.0 - 0.16 * smoothstep(0.45, 0.9, lum));
-  float nv = sat(dot(n, V)), e = smoothstep(0.5, 1.0, 1.0 - sat(dot(normalize(mix(G, n, 0.5)), V))); e *= e; float ra = sat(dot(G, uRimA.xyz) * 1.4 + 0.1), rb = sat(dot(G, uRimB.xyz) * 1.4 + 0.05);
+  vec3 c = base * (K * (0.16 + 1.02 * k * mix(0.30, 1.0, sh)) + A * (0.75 + 0.35 * n.y) * 0.8) * vAO * (face ? 0.90 : 0.96) * (1.0 - 0.24 * smoothstep(0.42, 0.85, lum));
+  float nv = sat(dot(n, V)), e = smoothstep(0.6, 1.0, 1.0 - sat(dot(normalize(mix(G, n, 0.5)), V))); e *= e; float ra = sat(dot(G, uRimA.xyz) * 1.4 + 0.1), rb = sat(dot(G, uRimB.xyz) * 1.4 + 0.05);
   vec3 h = normalize(L + V); float sp = pow(sat(dot(n, h)), face ? 22.0 : 30.0) * sh; if (!hair) c += K * sp * (face ? 0.030 : 0.012 + 0.05 * lum);
-  c += (uRimAC.rgb * ra + uRimBC.rgb * rb) * e * (base * 0.85 + (hair ? 0.012 : 0.028)) * (face ? 0.26 : hair ? 0.10 : 0.34) * (0.25 + 0.75 * smoothstep(0.02, 0.3, nv)) * mix(0.4, 1.0, vAO);
+  c += (uRimAC.rgb * ra + uRimBC.rgb * rb) * e * (base * 0.85 + (hair ? 0.012 : 0.028)) * (face ? 0.13 : hair ? 0.10 : 0.15) * (0.25 + 0.75 * smoothstep(0.02, 0.3, nv)) * mix(0.4, 1.0, vAO);
   oGlow = vec4(0.0, 0.0, 0.0, cover); oCol = vec4(paper(c * uMat.x), 1.0);
 }`;
 const FCUT = `#version 300 es
@@ -69,7 +69,7 @@ export function photoReady(D) { return !!small[D.id]; }
 export function paintPhoto(kit, o, c) { // c: { sn, full, low, msaa, px0, py0, pw, qh, w, h, t, near }
   const D = o.D, X = kit.X(), gl = X.gl, F = setup(kit), C = card(kit, D, c.near), T = C.full || C.t, S = o.loose && o.loose.t ? o.loose : null, dy = S ? kit.looseMesh(S) : null; let draws = 0, tris = 0; const go = (L) => { for (const g of L) { gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, g.at * 2); draws++; tris += g.n / 3; } };
   const m = o.bones, h = b.H * 12, yaw = (Math.atan2(-m[h + 8], m[h + 10]) * 180) / Math.PI; show.length = 0; // which of her three heads: from the front, three quarter, from the side; near a border she keeps the one she has
-  { const w = (F.last || (F.last = new Map())), was = o.owner === 'still' ? '' : w.get(o.owner) || '', k = yaw > 142 || yaw < -142 ? 'headF' : yaw < -60 ? 'headP' : yaw > (was === 'headP' ? 57 : 63) ? 'headP' : yaw > (was === 'headF' ? 25 : 19) ? 'headQ' : 'headF'; w.set(o.owner, k); show.push(k, 1); }
+  { const w = (F.last || (F.last = new Map())), was = o.owner === 'still' ? '' : w.get(o.owner) || '', k = yaw > 142 || yaw < -142 ? 'headF' : yaw < -60 ? 'headP' : yaw > (was === 'headP' ? 57 : 63) ? 'headP' : yaw > (was === 'headF' ? 30 : 25) ? 'headQ' : 'headF'; w.set(o.owner, k); show.push(k, 1); }
   const H = [0, 1].map((i) => D.hand[(o.hands[i] === 'fist' || o.hands[i] === 'grab' ? 'fist' : 'open') + 'LR'[i]]);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); if (!c.low) kit.shadowMap(c.full); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T[0]);
   if (!c.low) { gl.bindFramebuffer(gl.FRAMEBUFFER, X.shF); gl.viewport(0, 0, c.sn, c.sn); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, c.sn, c.sn); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); gl.useProgram(F.cut); gl.bindVertexArray(C.va); go(D.body); H.forEach(go); go(D.head[show[0]]); gl.disable(gl.POLYGON_OFFSET_FILL); }
