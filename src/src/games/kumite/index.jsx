@@ -3,15 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react
 import { B } from './sim.js';
 import { FIGHTERS, ROSTER, MOVE_ORDER, INPUT_OF, STAT_NAMES, advantage } from './data.js';
 import { LEVELS } from './ai.js';
-import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor, drawBox } from './stages.js';
+import { STAGES, STAGE_IDS, createStage, drawBack, drawFloor } from './stages.js';
 import { STORY, PREMISE, bant } from './story.js';
 import { createAudio } from './audio.js';
 import { createInput, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyName } from './input.js';
 import { placeOf } from './place.js';
-import { mixc, quiet } from './cards.js'; import { picture, watch, drawnOnly, portraits, cutsAhead } from './portrait.js'; import { hasPlates, plate, ground } from './plates.js';
-import { drawFigure, sideColor, makeCloth, stepCloth, clothLocal, FACES, load as loadFigure } from './figure.js';
-import { stillPose } from './anim.js';
-import { solve } from './skel.js';
+import { quiet } from './cards.js'; import { picture, watch, cutsAhead, showable, ahead, endPicture, bake } from './portrait.js';
+import { sideColor, load as loadFigure } from './figure.js';
 import { LOOKS } from './looks.js';
 import { PLACES, fetched } from './place.js';
 import { createEngine } from './engine.js';
@@ -38,14 +36,14 @@ function useFigure(id) { const [n, set] = useState(0); useEffect(() => { loadFig
 // the painted place too: nothing is drawn in front of the wrong street
 function usePlace(id) { const [, set] = useState(0); useEffect(() => { let on = true; const a = placeOf(id); if (a && !a.ready) a.all.then(() => { if (on) set((v) => v + 1); }); return () => { on = false; }; }, [id]); const a = placeOf(id); return !a || a.ready || !!a.failed; }
 // as many points as the place it stands in, at most two for each point of the page. The box never changes with what is in it
-function Pic({ id, kind = 'bust', alt = false, flip = false, dim = false, w, h }) {
+function Pic({ id, kind = 'bust', alt = false, flip = false, w, h }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const c = ref.current, b = c.parentNode; let off = () => {}, t = 0; loadFigure(id);
-    const draw = () => { const W = b.clientWidth, H = b.clientHeight; if (W < 8 || H < 8) return; const q = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.offsetWidth ? b.getBoundingClientRect().width / b.offsetWidth : 1); off(); off = picture(c, id, { kind, alt, flip, dim, w: Math.round(W * q), h: Math.round(H * q) }); };
+    const draw = () => { const W = b.clientWidth, H = b.clientHeight; if (W < 8 || H < 8) return; const q = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, b.offsetWidth ? b.getBoundingClientRect().width / b.offsetWidth : 1); off(); off = picture(c, id, { kind, alt, flip, w: Math.round(W * q), h: Math.round(H * q) }); };
     draw(); const un = watch(id, draw), ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 80); }); if (ro) ro.observe(b); return () => { un(); off(); clearTimeout(t); if (ro) ro.disconnect(); };
-  }, [id, kind, alt, flip, dim]);
-  return <span className={'nk-pic nk-pic--' + kind} style={w ? { width: w, height: h } : undefined} aria-hidden="true"><canvas ref={ref} /></span>;
+  }, [id, kind, alt, flip]);
+  return <span className={'nk-pic is-shut nk-pic--' + kind} style={w ? { width: w, height: h } : undefined} aria-hidden="true"><canvas ref={ref} /></span>;
 }
 // where the pictures stand. The figure and its words share the big card side by side, so nothing covers the feet
 // the big card beside the roster: the whole fighter, who they are in one line, and four honest bars
@@ -53,12 +51,18 @@ function Big({ id, label, flip = false, dim = false, alt = false }) {
   const c = FIGHTERS[id]; const col = sideColor(id, alt) || c.color;
   return (
     <section className={'nk-big' + (dim ? ' is-dim' : '') + (flip ? ' is-flip' : '')} style={{ '--c': quiet(col) }}>
-      <Pic id={id} kind="stand" flip={flip} dim={dim} alt={alt} />
+      <Pic id={id} kind="stand" flip={flip} alt={alt} />
       <div className="nk-big__txt"><small>{label}</small><h3>{c.name} <span className="nk-jp">{c.jp}</span></h3><p>{c.bio}</p>
         <dl>{STAT_NAMES.map((n, i) => <div key={n}><dt>{n}</dt><dd aria-label={`${c.stats[i]} of 5`}>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= c.stats[i] ? 'is-on' : ''} />)}</dd></div>)}</dl></div>
     </section>
   );
 }
+// the four small cards open together, as soon as there is a finished picture of everybody (a still at first); after two seconds whoever is there does not wait any longer
+function useAll() {
+  const all = () => ROSTER.every((id) => showable(id, 'bust', 1.6) || showable(id, 'bust', 0.8)); const [open, set] = useState(all);
+  useEffect(() => { if (open) return undefined; ahead(ROSTER); const see = () => { if (all()) set(true); }, off = ROSTER.map((id) => watch(id, see)), t = setTimeout(() => set(true), 2200); see(); return () => { clearTimeout(t); off.forEach((f) => f()); }; }, [open]); return open;
+}
+function Cards({ children }) { return <div className={'nk-cards' + (useAll() ? '' : ' is-shut')}>{children}</div>; }
 function StageThumb({ id }) {
   const ref = useRef(null), set = usePlace(id);
   useEffect(() => {
@@ -173,19 +177,8 @@ function Lesson({ st, id, keys, coarse, onSkip, onGo }) {
 const ARCADE_STAGES = ['viaduct', 'alley', 'viaduct', 'roof']; // the roof is kept for the last fight
 // ---------------------------------------------------------------- the ending picture: the fighter, the place and the box
 function EndingArt({ id }) {
-  const stage = { rin: 'viaduct', ganji: 'alley', suzu: 'roof', sayo: 'roof' }[id]; const ref = useRef(null), here = useFigure(id), set = usePlace(stage);
-  useEffect(() => {
-    const c = ref.current; if (!c) return; const W = 640, H = 360, d = Math.min(2, window.devicePixelRatio || 1); c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
-    if (!set) { g.fillStyle = '#120e16'; g.fillRect(0, 0, W, H); return; }
-    try {
-      const s = { rin: 1.68, ganji: 1.47, suzu: 1.64, sayo: 1.74 }[id], gy = H * 0.97, st = createStage(stage, s * d, {}); const cam = { x: id === 'sayo' ? 640 : 500, scale: s, W, H, gy, gyOff: 0, t: 3 }; if (id === 'ganji' || id === 'rin') st.people.forEach((p, i) => { p.pose = id === 'ganji' && i % 2 ? 1 : 0; }); else st.people = []; drawBack(g, st, cam); drawFloor(g, st, cam); { const q = g.createLinearGradient(0, H * 0.5, 0, H); q.addColorStop(0, 'rgba(10,7,16,0)'); q.addColorStop(1, 'rgba(10,7,16,0.5)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
-      if (hasPlates(id)) { const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; L.getContext('2d').drawImage(c, 0, 0); const w = Math.round(H * 0.6 * d), h = Math.round(H * 0.88 * d), X = Math.round(W * 0.36 * d - w / 2), y = c.height - h - Math.round(H * 0.015 * d), B = document.createElement('canvas'); B.width = w; B.height = h; B.getContext('2d').drawImage(L, X, y, w, h, 0, 0, w, h); const f = plate(id, 'stand', false, w, h, B, '#0a0710'); if (!f) return; g.save(); g.setTransform(1, 0, 0, 1, X, y); ground(g, f, w, h); g.drawImage(f, 0, 0); g.restore(); drawBox(g, W * 0.62, gy - 6, s * 0.88, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
-      if (drawnOnly(id)) { const O = portraits(), k = (H * 0.8) / 1180; if (!O) return; g.save(); g.translate(W * 0.34 - 500 * k, gy + 4 - 1250 * k); g.scale(k, k); O.drawStanding(g, id, false); g.restore(); drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color)); return; }
-      const { p, H: hands, F } = stillPose(id, 'ending'); const J = solve(id, p), cl = makeCloth(id); for (let i = 0; i < 90; i++) stepCloth(cl, J, 0, 0, 1, 1, st.wind * 0.6); const S = s * FIGHTERS[id].scale * 1.0, X = W * 0.4; g.fillStyle = 'rgba(10,3,24,0.45)'; g.beginPath(); g.ellipse(X, gy + 2, 62 * s, 9 * s, 0, 0, 7); g.fill();
-      const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.setTransform(d * S, 0, 0, -d * S, d * X, d * gy); drawFigure(q, J, { hands, face: FACES[F] || FACES.idle, cloth: clothLocal(cl, 0, 0, 1, 1), rim: st.rim, key: st.key, rimDir: st.light && st.light.rimDir, amb: st.amb, lit: st.lit, bounce: st.bounce, tone: st.tone, px: S, lw: 1.6 }); g.drawImage(L, 0, 0, W, H);
-      drawBox(g, W * 0.62, gy + 6, s, id !== 'rin', quiet(FIGHTERS[id].color));
-    } catch (e) { /* the words still stand on their own */ }
-  }, [id, here, set, stage]);
+  const ref = useRef(null), here = useFigure(id);
+  useLayoutEffect(() => { const c = ref.current, draw = () => { const W = c.clientWidth, H = c.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (W > 8 && H > 8) try { endPicture(c, id, id !== 'rin', Math.round(W * d), Math.round(H * d)); } catch (e) { /* the words still stand on their own */ } }; draw(); const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(draw); if (ro) ro.observe(c); return () => ro && ro.disconnect(); }, [id, here]);
   return <canvas ref={ref} className="nk-endart" aria-hidden="true" />;
 }
 
@@ -308,7 +301,7 @@ export default function NeonKumite({ onExit }) {
     const edges = makeEdges(root);
     const resize = () => { const r = root.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(3.7e6 / (r.width * r.height)))) * E.fine; E.R.resize(Math.max(1, r.width), Math.max(1, r.height), dpr); E.R.edge = edges.read(); setPortrait(r.height > r.width * 1.05); E.draw(0, true); };
     E.refit = resize; const ro = new ResizeObserver(resize); ro.observe(root); ro.observe(edges.el, { box: 'border-box' }); resize();
-    attract();
+    attract(); const quietly = setTimeout(() => ahead(ROSTER), 700); // so that the four are there when they are asked for
     // fonts: rebuild the stage layers once the display fonts are in
     if (document.fonts && document.fonts.load) Promise.all(['900 40px "Noto Sans JP"', '400 40px Bangers', '700 20px Rajdhani', '400 20px NEMESYS'].map((f) => document.fonts.load(f, 'やきとり居酒屋新橋高架下雨の横丁屋上組手 K.O. FIGHT 0123456789').catch(() => null))).then(() => { if (eng.current) eng.current.R.stage = null; }).catch(() => {});
     let raf = 0, last = performance.now(), live = true;
@@ -322,6 +315,7 @@ export default function NeonKumite({ onExit }) {
       E.startHeld = input.current.start.some(Boolean);
       padMenus(u);
       raf = requestAnimationFrame(loop);
+      if (u.screen === 'title' && !u.overlay && !E.manual && root.querySelector('.nk-hero .nk-pic:not(.is-shut)')) return; // the picture on the front door covers the street behind it: nothing to draw there
       try { E.frame(dt); } catch (err) { if (!E.errLogged) { E.errLogged = 1; console.warn('kumite frame', err); } }
     };
     raf = requestAnimationFrame(loop);
@@ -360,10 +354,10 @@ export default function NeonKumite({ onExit }) {
       show: (s, r) => { setResult({ winner: 0, wins: [2, 1], cpu: [false, true], mode: 'arcade', quote: FIGHTERS[r.ids[0]].quote[0], ...r }); setScreen(s); },
       lesson: (id = 'rin') => { startLesson(id); eng.current.manual = true; return true; },
       training: (o) => { Object.assign(E.training, o); setTrainOpt((t) => ({ ...t, ...o })); if (o.boxes != null) E.R.hitboxes = o.boxes; },
-      sim: () => E.S, renderer: E.R,
+      sim: () => E.S, renderer: E.R, bake,
     };
     return () => {
-      live = false; cancelAnimationFrame(raf); ro.disconnect();
+      live = false; clearTimeout(quietly); cancelAnimationFrame(raf); ro.disconnect();
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis);
       root.removeEventListener('pointerdown', gesture); offFull(); edges.remove();
       audio.current.close();
@@ -505,6 +499,8 @@ export default function NeonKumite({ onExit }) {
       {screen !== 'fight' && <div className={'nk-dim' + (screen === 'title' ? ' nk-dim--light' : screen === 'stage' ? ' nk-dim--stage' : '')} />}
 
       {screen === 'title' && !overlay && (
+        <div className="nk-hero" aria-hidden="true"><Pic id="rin" kind="title" /></div>)}
+      {screen === 'title' && !overlay && (
         <div className="nk-title is-top" data-menu>
           <div className="nk-logo"><span className="nk-logo__jp">組手</span><h1>NEON KUMITE</h1><p>{PREMISE}</p></div>
           <nav className="nk-menu" aria-label="Main menu">
@@ -530,8 +526,8 @@ export default function NeonKumite({ onExit }) {
             {(mode === 'arcade' || mode === 'versus') && <span className="nk-seg">{[1, 2, 3].map((l) => <button key={l} type="button" className={pick.level === l ? 'is-on' : ''} onClick={() => setPick({ ...pick, level: l })}>{LEVELS[l].name}</button>)}</span>}
           </header>
           <div className={'nk-pick' + (pick.step === 1 ? ' is-two' : '')}>
-            <Big id={pick.p1} label={mode === 'versus2' || pick.step === 1 ? 'PLAYER 1' : 'YOU'} dim={pick.step === 1} />
-            <div className="nk-cards">
+            <Big id={pick.p1} label={pick.step === 1 ? 'PLAYER 1 · READY' : mode === 'versus2' ? 'PLAYER 1' : 'YOU'} dim={pick.step === 1} />
+            <Cards>
               {ROSTER.map((id) => {
                 const c = FIGHTERS[id]; const chosen = pick.step === 1 && pick.p1 === id;
                 return (
@@ -543,7 +539,7 @@ export default function NeonKumite({ onExit }) {
                   </button>
                 );
               })}
-            </div>
+            </Cards>
             {pick.step === 1 && <Big id={pick.p2} label={mode === 'versus2' ? 'PLAYER 2' : mode === 'training' ? 'DUMMY' : 'CPU'} flip alt={pick.p1 === pick.p2} />}
           </div>
         </div>
@@ -571,12 +567,12 @@ export default function NeonKumite({ onExit }) {
 
       {screen === 'vs' && vs && (
         <div className={'nk-vs' + (vs.banter ? ' has-talk' : '')} aria-live="polite" onClick={() => ui.current.vsGo && ui.current.vsGo()}>
-          {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
-          {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}>{vs.banter[0]}</p>}
+                    {vs.banter && <p className="nk-vs__say nk-vs__say--l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}>{vs.banter[0]}</p>}
           {vs.banter && <p className="nk-vs__say nk-vs__say--r" style={{ '--c': quiet(FIGHTERS[vs.p2].color) }}>{vs.banter[1]}</p>}
           <div className="nk-vs__side nk-vs__l" style={{ '--c': quiet(FIGHTERS[vs.p1].color) }}><Pic id={vs.p1} kind="vs" /><b>{FIGHTERS[vs.p1].name}</b></div>
           <div className="nk-vs__side nk-vs__r" style={{ '--c': quiet(sideColor(vs.p2, vs.p1 === vs.p2) || FIGHTERS[vs.p2].color) }}><Pic id={vs.p2} kind="vs" flip alt={vs.p1 === vs.p2} /><b>{FIGHTERS[vs.p2].name}</b></div>
-          <div className="nk-vs__mid"><span>VS</span>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div>
+          <div className="nk-vs__mid"><span>VS</span><div>{vs.round && <small>{vs.round}</small>}<small>{STAGES[vs.stage] ? STAGES[vs.stage].name : ''}</small></div></div>
+          {vs.rivalLine && <p className="nk-vs__rival">{vs.rivalLine}</p>}
         </div>
       )}
 

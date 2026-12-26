@@ -31,5 +31,5 @@ export const ALTS = {
   sayo: { mats: swap({ 2: ['#d8cfc6', '#857a88'], 3: ['#26324a', '#121a2c'], 4: ['#4aa0b4', '#235468'], 5: ['#3c8fae', '#1e4a68'], 6: ['#2f4a70', '#17263f'], 10: ['#45b4c8', '#22647c'], 12: ['#3c7fb4', '#1f4468'], 13: ['#d8dde2', '#7c86a0'] }) },
   ganji: { mats: swap({ 3: ['#4c5a66', '#262c3c'], 4: ['#3f8f88', '#1f4852'], 5: ['#c8b8a4', '#74667a'], 6: ['#5a4a40', '#30262c'], 7: ['#4ab0a4', '#235a64'], 13: ['#3a3438', '#1c1820'] }) },
 };
-export const COLOR = { rin: '#ff8a1f', ganji: '#00d8ff', suzu: '#ff5aa8', sayo: '#00e5ff' };
+export const COLOR = { rin: '#e8601a', ganji: '#00d8ff', suzu: '#ff5aa8', sayo: '#00e5ff' };
 const C = {}; export const lookOf = (id, alt) => { const k = id + (alt ? 1 : 0); if (C[k]) return C[k]; const L = LOOKS[id]; if (!alt || !ALTS[id]) return (C[k] = { ...L }); const A = ALTS[id]; return (C[k] = { ...L, ...A, face: { ...L.face, ...(A.face || {}) }, mats: L.mats.map((q, i) => ({ ...q, ...(A.mats[i] || {}) })), u: null }); };
