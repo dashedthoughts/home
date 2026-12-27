@@ -30,4 +30,4 @@ ok(names.includes('tSun') && names.includes('tSunCar'), `the shadows of the game
 const shared = all.find(([p]) => p.endsWith('render/sun.js'))[1];
 const hits = all.flatMap(([p, t]) => { const g = t === shared ? t : `${/\bsunSeen(Fast)?\b/.test(t) ? 'float sunSeen(vec3 a){ return textureLod(tSun, a, 0.); } float sunSeenFast(vec3 a){ return textureLod(tSun, a, 0.); }' : ''}${t}`; return bad(g, names).map((b) => `${p}: ${b.slice(0, 90)}`); });
 ok(!hits.length, `no loop that can stop early reads a shadow${hits.length ? `\n     ${hits.join('\n     ')}` : ''}`);
-if (fail) { console.log(`${fail} failed`); process.exit(1); } console.log('d3d: all good');
+if (fail) { console.log(`${fail} failed`); process.exit(1); } console.log('windows: all good');
