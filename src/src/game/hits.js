@@ -175,7 +175,7 @@ export function edgeSlope(pi, s, side, grass = true) {
 /** what a wall does to two wheels besides stopping them: the bars are knocked out of your hands. into = how fast it went in */
 export function shaken(B, side, into) {
   B.touch = 0.1; B.press = (B.press || 0) + (clamp(B.steer * side, 0, 1) - (B.press || 0)) * 0.06; if (into > 1.2 && B.hands === 0) B.idle = Math.min(5, (B.idle || 0) + 0.4); /* see scrape */ if (!B.car.bike || into < 0.8) return; const sev = clamp(into / 20, 0, 1);
-  B.V *= 1 - 0.2 * Math.max(0, (B.idle || 0) - 1); B.V *= 1 - (into > 4 ? Math.min(0.3, 0.2 + (into - 4) * 0.01) : clamp((into - 0.8) * 0.06, 0, 0.2)); B.wob = Math.max(B.wob, Math.min(1.1, 0.25 + into * 0.14)); B.lean -= 0.3 * side * sev; B.r *= 0.3; B.lat *= 0.2;
+  B.V *= 1 - 0.26 * Math.max(0, (B.idle || 0) - 1); B.V *= 1 - (into > 4 ? Math.min(0.3, 0.2 + (into - 4) * 0.01) : clamp((into - 0.8) * 0.06, 0, 0.2)); B.wob = Math.max(B.wob, Math.min(1.1, 0.25 + into * 0.14)); B.lean -= 0.3 * side * sev; B.r *= 0.3; B.lat *= 0.2;
 }
 /** along a rail, one step of it. A light touch costs little and you can hold it for as long as you like. Leaning on it does not pay: press = how hard the car is being
  *  steered or thrown into it, and after half a second of that the metal folds on to the tyre. gas = foot down at walking pace: nothing holds on to somebody who is trying to get away */

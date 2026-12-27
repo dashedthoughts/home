@@ -2,6 +2,7 @@
 // Everything here reads the map in use when it is called. What a district looks like is in its row of DISTRICTS (lamp, wall, open, bare).
 import * as THREE from 'three';
 import { paths, main, branches, corners, sample, wrap, districtAt, LAP_LENGTH, WALL, TUNNELS, DISTRICTS, GROUND, GANTRIES, SCENE, ISLANDS, waterPoly, mapId, HOUSES } from '../track/circuit.js';
+import { kerbs } from '../track/kerbs.js';
 import { U, roadMaterial, roadUniforms, structMaterial, signMaterial, glowMaterial, coneMaterial, mastAt, LAMP_H, TUBE_H } from './lib.js';
 import { quad, box, mat, beam, cyl, rgb, panel, shade, structBatch, signBatch } from './batch.js';
 import { pier } from './tokyo/highroad.js';
@@ -38,20 +39,7 @@ const inTown = (d) => mapId === 'tokyo' && DISTRICTS[d]?.wall === 'street';
 const inLot = (d) => mapId === 'tokyo' && d === 'lot';
 function* buildRoads(add) {
   const roadMat = roadMaterial();
-  const kerbL = new Float32Array(main.n + 1), kerbR = new Float32Array(main.n + 1);
-  for (const c of corners) { // inside of the bend through it, outside on the way out
-    if (SCENE?.pass) break; // gutters up there, no racing kerbs
-    if (DISTRICTS[districtAt(main, c.mid)].open || inTown(districtAt(main, c.mid)) || inLot(districtAt(main, c.mid))) continue;
-    const p = main.pieces.find((q) => q.s0 <= c.mid && q.s1 >= c.mid);
-    for (let i = Math.max(0, Math.floor((p.s0 - 46) / main.ds)), end = Math.min(main.n, Math.ceil((p.s1 + 46) / main.ds)); i <= end; i++) {
-      const s = i * main.ds, f = Math.min(1, Math.max(0, Math.min(s - (p.s0 - 4), p.s1 + 4 - s) / 10));
-      const o = Math.min(1, Math.max(0, Math.min(s - (c.mid + 6), p.s1 + 46 - s) / 12));
-      const e = Math.min(1, Math.max(0, Math.min(s - (p.s0 - 46), p.s0 + 12 - s) / 12));
-      const [a, b] = c.dir > 0 ? [kerbR, kerbL] : [kerbL, kerbR];
-      a[i] = Math.max(a[i], f); b[i] = Math.max(b[i], o, e);
-    }
-  }
-  for (let i = 0; i <= main.n; i++) if (inTown(main.D[Math.min(i, main.n - 1)])) kerbL[i] = kerbR[i] = -1; // -1 = town paint, see roadMaterial
+  const { L: kerbL, R: kerbR } = kerbs(); // where they are painted is the road's own business, for the tyres feel them too. -1 = town paint, see roadMaterial
   for (const [pi, path] of paths.entries()) {
     const G = lampGap(path), own = dark(path), link = !!path.tube, chunk = link ? 80 : 130, s0 = link ? path.tube[0] : 0; // both drawings of a link tunnel count from where it starts, so changing one for the other shows nothing
     for (let c = 0; c < path.n; c += chunk) {
