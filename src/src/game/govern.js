@@ -12,14 +12,16 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
   let gpu = [], gaps = [], last = -1e9, ceil = Infinity, ceilT = 0, wait = 10000, calm = 0, before = 0, was = scale, deaf = 0, stuck = 0, away = 0, born = null;
   // the rungs: shed = which ones went (or came: was below 0) and what the card needed before, while their worth is not measured yet. bars: until when one that had to go stays away, and how long the next time: a rung must not come and go
   let shed = null, spare = 0, vain = 0, mute = 0; const bars = {}, SETTLE = 520; // ms: a rung fades for half a second, and until then the clock tells of something in between
+  // what the card needed at the worst place of the last lap or so, without the effects. A rung that has come back once and had to go again is not asked for on a quiet road any more, only when it would fit there too: otherwise it comes on every quiet stretch and goes in every heavy one
+  let worst = [0, 0], turnT = 0; const LAP = 120000, under = (n) => { let c = 0; for (let i = 0; i < n; i++) c += ladder.cost(i); return c; };
   const step = (now, n) => { last = now + SETTLE; gpu = []; gaps = []; calm = spare = 0; return { rung: n }; };
-  const changed = (now, s) => { scale = s; last = now; gpu = []; gaps = []; calm = 0; return { scale: s }; };
+  const changed = (now, s) => { scale = s; worst = [0, 0]; last = now; gpu = []; gaps = []; calm = 0; return { scale: s }; };
   return {
     get scale() { return scale; },
     /** in the garage a strong card dozes: there no effect goes on the word of its clock, as long as the pictures arrive in time */
     menu: false,
     /** another quality, or another window: what it learned no longer holds */
-    reset(o = {}) { if (o.top != null) top = o.top; if (o.budget != null) budget = o.budget; if (o.canLow != null) canLow = o.canLow; if (o.strong != null) strong = o.strong; if (o.keep != null) keep = o.keep; scale = o.scale ?? scale; shed = null; spare = vain = mute = 0; for (const k in bars) delete bars[k]; ceil = Infinity; wait = 10000; gpu = []; gaps = []; last = -1e9; calm = before = deaf = stuck = 0; born = null; },
+    reset(o = {}) { if (o.top != null) top = o.top; if (o.budget != null) budget = o.budget; if (o.canLow != null) canLow = o.canLow; if (o.strong != null) strong = o.strong; if (o.keep != null) keep = o.keep; scale = o.scale ?? scale; shed = null; worst = [0, 0]; spare = vain = mute = 0; for (const k in bars) delete bars[k]; ceil = Infinity; wait = 10000; gpu = []; gaps = []; last = -1e9; calm = before = deaf = stuck = 0; born = null; },
     /** now, gap in ms (between frames of the screen); ms: what the card spent on a picture, or null. most: the scale at which every point of the screen has its own pixel */
     frame(now, gap, ms = null, most = Infinity) {
       const is = Math.min(scale, most);
@@ -37,6 +39,7 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
         const { from, to, was, wasG } = shed; shed = null;
         if (clocked && was) { let known = 0; for (let i = to; i < from; i++) known += ladder.cost(i); const k = Math.max(0.05, was < 0 ? load + was : was - load) / (known || 1); for (let i = 0; i < ladder.top; i++) ladder.learn(i, ladder.cost(i) * Math.min(6, Math.max(0.15, k))); } else if (!clocked && wasG) vain = g > wasG * 0.92 ? vain + 1 : 0;
       }
+      if (ladder && clocked && now > last) { if (now - turnT > LAP) { turnT = now; worst = [0, worst[0]]; } worst[0] = Math.max(worst[0], load - under(ladder.level)); }
       const over = doubt ? false : clocked ? load > budget * 1.12 : g > 20.5 && now > deaf, much = clocked ? load / budget : g / 16.7;
       const intime = strong && clocked && g < 17.6; // a card that is nearly out of time is heard, but one that still makes it gets longer to prove it
       if (over && now > mute && ladder?.level && !(intime && this.menu) && now - last > (intime ? 2400 : much > 1.6 ? 120 : 400)) { // the effects first
@@ -56,7 +59,7 @@ export function createGovernor({ top = 1, scale = 1, budget = 11, canLow = false
       const easy = clocked ? load < budget * 0.62 && g < 20.5 : g < 17.6; calm = easy ? calm + gap : 0;
       if (calm > (clocked ? START : 3500) && scale < most * 0.99 && scale < Math.min(top, ceil) - 0.02) { const by = clocked ? Math.min(1.5, Math.sqrt((budget * 0.82) / Math.max(0.5, load))) : 1.14; if (by > 1.03) { before = 0; return changed(now, Math.min(top, ceil, scale * by)); } }
       if (ladder && ladder.level < ladder.top) { // every point of the screen has its pixel: now what lies over it
-        const i = ladder.level, sharp = scale >= Math.min(top, most) * 0.98, room = clocked ? load + ladder.cost(i) * 1.15 < budget * 0.85 && g < 20.5 : g < 17.6; spare = sharp && room && now > (bars[i]?.until || 0) ? spare + gap : 0;
+        const i = ladder.level, sharp = scale >= Math.min(top, most) * 0.98, need = bars[i]?.wait > 12000 ? Math.max(load, ...worst.map((w) => w + under(i))) : load, room = clocked ? need + ladder.cost(i) * 1.15 < budget * 0.85 && g < 20.5 : g < 17.6; spare = sharp && room && now > (bars[i]?.until || 0) ? spare + gap : 0;
         if (spare > (clocked ? 1200 : 5000)) { ladder.up(); shed = clocked ? { from: i + 1, to: i, was: -load } : null; return step(now, ladder.level); }
       }
       return null;

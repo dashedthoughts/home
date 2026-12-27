@@ -51,5 +51,7 @@ for (const hz of [240, 120, 60]) { const r = run({ card: (m) => 1 + m * 1.1, tol
   { const r = climb({ card: (m) => 1 + m * 1.1, told: (c, t) => c * 3, menu: true, secs: 20 }); tell('ladder, a strong card dozing in the garage', r); assert.equal(r.level, N, 'nothing goes on the word of a sleepy clock'); }
   { const r = climb({ card: (m) => 1 + m, page: () => 25, clock: false, secs: 40 }); tell('ladder, no clock, slow page', r); assert.equal(r.level, N, 'fewer effects and no quicker: it is not the card, they come back'); }
   { const r = climb({ card: (m) => 6 + m * 3.6, part: 1.5, secs: 300 }); tell('ladder, on the edge for five minutes', r); assert.ok(r.log.length < 14, 'what had to go twice stays away longer'); }
+  // laps of a road with three places that cost half as much again. What fits on the straight and not there used to come on every quiet stretch and go in every heavy one: 26 changes in a quarter of an hour
+  for (const b of [1.6, 1.9, 2, 2.2]) { const r = climb({ card: (m, t) => (1 + m * b) * (1 + 0.5 * [[0, 14], [30, 45], [95, 110]].some(([x, y]) => (t + 20) % 200 > x && (t + 20) % 200 < y)), secs: 900 }); tell(`ladder, 15 minutes of laps, heavy in three places, ${b}`, r); assert.ok(r.log.length <= 6, 'it settles on what fits all the way round'); }
 }
 console.log('ok: the picture finds its size');
