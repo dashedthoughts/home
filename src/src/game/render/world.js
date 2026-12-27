@@ -239,7 +239,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   let police = null, cops = [], arrest = null; /* the cut scene when they have you (busted.js) */ if (!bare) ask('car', ...COP_SHAPES[0]); if (!bare) later.push(...COP_SHAPES.slice(0, 1).map((a) => sliced(shapes(...a))), all(() => { police = createPoliceView({ add, hideInMirror, seat, light, tails, smoke, sparks, camera }); cops = police.duo; arrest = createBusted({ add, seat, light, plant, tails, police, glows, pools, shades, camera, shift, fovFor, me: () => me, root: () => place.root }); }));
 
   // ---- camera state
-  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, roll: 0, shake: 0, bob: 0, h: 2, nod: 0, joint: 0, jointT: 9, was: false, kickT: -9, side: 1 };
+  const cam = { yaw: 0, pitch: 0, fov: 60, dist: 6.4, look: 0, first: true, over: 0, want: 0, nose: 0, roll: 0, shake: 0, bob: 0, h: 2, nod: 0, joint: 0, jointT: 9, was: false, kickT: -9, side: 1 };
   { let first = true; Object.defineProperty(cam, 'first', { enumerable: true, get: () => first, set(v) { if (v && !first) cuts++; first = v; } }); } // a jump of the lens: the picture before it was of something else, and nothing may smear between the two
   let slowed = 1; const kick = { x: 0, y: 0, z: 0, r: 0, p: 0, vx: 0, vy: 0, vz: 0, vr: 0, vp: 0 }, fx_ = { full: true }; // a knock takes the lens with it for a moment: thrown the way the car was thrown, back on a spring
   let kept = null; const trav = { d: 0 }; let aspect = 1.7, clock = 0, flash = 0;
@@ -259,8 +259,11 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     cam.bob += ((fx.full ? B.heave * 0.5 : 0) - cam.bob) * (cam.first ? 1 : ease(5, dt));
     const px = me.root.position.x, py = me.root.position.y, pz = me.root.position.z;
     if (cam.first) { cam.yaw = hx; cam.pitch = Math.atan(o.g); cam.look = 0; }
-    const want = hx + B.phi * 0.8 + B.beta * 0.28;
-    cam.yaw += Math.atan2(Math.sin(want - cam.yaw), Math.cos(want - cam.yaw)) * (cam.first ? 1 : ease(9, dt));
+    const gap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), is = hx + B.phi * 0.8 + B.beta * 0.28, nose = hx + B.phi + B.beta;
+    // Turned round in free drive: from this picture on the road is counted from its other end (sim.js, turnRound), and four fifths of the car's angle to it are another heading than they were a picture ago. By that much, 36 degrees, the lens
+    // was flung round in the middle of the turn (the same when a car stands backwards and its angle goes from half a turn left to half a turn right). The car itself has not moved: so the lens stays where it stood too, and comes over. A car that was really set down another way takes the lens with it at once
+    const leap = cam.first || Math.abs(gap(nose - cam.nose)) > 0.3 ? 0 : gap(is - cam.want); cam.over = cam.first ? 0 : (cam.over - (Math.abs(leap) > 0.5 ? leap : 0)) * Math.exp(-dt * 2.2); cam.want = is; cam.nose = nose; const want = is + cam.over;
+    cam.yaw += gap(want - cam.yaw) * (cam.first ? 1 : ease(9, dt));
     cam.pitch += (Math.atan(o.g) - cam.pitch) * (cam.first ? 1 : ease(5, dt));
     cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
     me.mat.uniforms.uFuzz.value = mode === 'bonnet' || mode === 'cockpit' ? 2 : me.spec?.calm ? 1 : 0; // close over your own paint a sharp grid of windows is noise, and so it is on a car of thin crests (calm)
@@ -617,7 +620,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       return Object.assign((ms, log, bytes) => work(ms, log, bytes), {
         id, drop: () => { leaving.push(next); },
         /** put it in the place of this one. from and to are the same spot in both, so that the camera is carried across with you */
-        into(from, to) { scene.remove(place.root); leaving.push(place); place = next; place.enter(scene); settle(place); const c = Math.cos(to.h - from.h), n = Math.sin(to.h - from.h); cam.yaw += to.h - from.h; cuts++; sun.stale(); movers.clear(); skids.clear(); police?.clear(); for (const q of [smoke, sparks]) q.carry((o) => { const x = o.x - from.x, z = o.z - from.z, vx = o.vx; o.x = to.x + x * c - z * n; o.y += to.y - from.y; o.z = to.z + x * n + z * c; o.vx = vx * c - o.vz * n; o.vz = vx * n + o.vz * c; if (o.f != null) { o.f += (x - (o.fx - from.x)) * o.gx + (z - (o.fz - from.z)) * o.gz + to.y - from.y; o.fx = o.x; o.fz = o.z; o.gx = o.gz = 0; } }); },
+        into(from, to) { scene.remove(place.root); leaving.push(place); place = next; place.enter(scene); settle(place); const c = Math.cos(to.h - from.h), n = Math.sin(to.h - from.h); cam.yaw += to.h - from.h; cam.want += to.h - from.h; cam.nose += to.h - from.h; cuts++; sun.stale(); movers.clear(); skids.clear(); police?.clear(); for (const q of [smoke, sparks]) q.carry((o) => { const x = o.x - from.x, z = o.z - from.z, vx = o.vx; o.x = to.x + x * c - z * n; o.y += to.y - from.y; o.z = to.z + x * n + z * c; o.vx = vx * c - o.vz * n; o.vz = vx * n + o.vz * c; if (o.f != null) { o.f += (x - (o.fx - from.x)) * o.gx + (z - (o.fz - from.z)) * o.gz + to.y - from.y; o.fx = o.x; o.fz = o.z; o.gx = o.gz = 0; } }); },
       });
     },
     get houses() { return houses; }, get races() { return races; }, get place() { return place; }, leaving: () => leaving.length,

@@ -51,6 +51,12 @@ check('turning round moves nothing: the car, its speed and everybody else stay w
     assert.equal(T.useMap(map, f).id, map);
   }
 });
+check('what the cars can do on the road the other way round is known before you turn, not worked out in the picture in which you do', () => {
+  for (const map of Object.keys(T.MAPS)) {
+    const { sim } = make(map, { s: 700 }, { config: { police: true } }), f = T.flipped, id = T.main; let n = 0; while (!sim.learn(1)) { assert.equal(T.main, id, 'and the road under you stays the one you drive on'); assert.equal(T.flipped, f); assert.ok(n++ < 5000); }
+    T.useMap(map, !f); try { assert.ok(sim.learn(0), `${map}: something was left to work out`); } finally { T.useMap(map, f); }
+  }
+});
 check('a whole lap either way round, on every map, without a wall', () => {
   for (const map of Object.keys(T.MAPS)) for (const flip of [false, true]) {
     const { sim, S, of } = make(map, { s: 40, flip }), d0 = S.d; let t = 0; for (; S.d < d0 + T.LAP_LENGTH && t < 900; t += STEP) { hold(sim, S.pi ? 0 : -3.2, 34); for (const c of S.cars) c.gone = true; S.cars.length = 0; sim.step(STEP); assert.ok(off(S) < 1.2, `left the road at ${S.d}`); }
