@@ -5,6 +5,7 @@
 //   c = screen(uv, c);     uv: 0..1, c: what the picture shows there. Whoever includes SCREEN has first said #define WORLD <the sampler with the picture>
 // uFxAo, uFxRays, uFxBlur 0..1: the rungs. 0 = skip it. What burns (brighter than about 1) is not darkened. The car you drive and what stands still are never smeared.
 import * as THREE from 'three';
+import { RAYS } from './air.js';
 
 const none = (v) => { const t = new THREE.DataTexture(new Uint8Array(v), 1, 1); t.needsUpdate = true; return t; }, m4 = (n) => Array.from({ length: n }, () => new THREE.Matrix4());
 export const MOVERS = 12; // so many cars have a movement of their own
@@ -38,7 +39,10 @@ vec3 eyeAt(vec2 uv){ vec4 p = uInvP * vec4(vec3(uv, deep(uv)) * 2. - 1., 1.); re
 export const SCREEN = /* glsl */ `
 ${DEPTH}
 uniform float uFxAo, uFxRays, uFxBlur, uLaid, uCut, uShut; uniform sampler2D tAo, tRays; uniform mat4 uBack;
-vec3 screen(vec2 uv, vec3 c){ return c; }
+${RAYS}
+vec3 screen(vec2 uv, vec3 c){
+  c = airRays(uv, c);                                               // AIR
+  return c; }
 `;
 
 /** THE CORNERS, a small picture. E: see createRays in air.js */

@@ -18,6 +18,7 @@ export const SUN_U = {
 export const SUN = /* glsl */ `
 uniform float uFxSun, uPass;
 float sunSeen(vec3 wp, vec3 n){ return 1.; }
+float sunSeenFast(vec3 wp){ return 1.; }
 vec3 sunFall(vec3 wp, vec3 n, float seen){ return vec3(0.); }
 `;
 

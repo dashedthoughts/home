@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { CockpitPass } from './seats.js';
-import { U } from './lib.js';
-import { SCREEN, EYE_U, SHUTTER, createAo } from './screen.js';
+import { U, COMMON } from './lib.js';
+import { SCREEN, DEPTH, EYE_U, SHUTTER, createAo } from './screen.js';
 import { createRays } from './air.js';
 
 // One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
@@ -57,7 +57,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   const world = make(), inside = make(); // the world, and the world with the cabin over it: that one is asked for behind the first pictures (prime)
   if (rungs) { world.depthTexture = new THREE.DepthTexture(W0, H0, THREE.UnsignedIntType); world.depthTexture.minFilter = world.depthTexture.magFilter = THREE.NearestFilter; }
   const quad = new FullScreenQuad(), draw = (material, target) => { const was = renderer.autoClear; renderer.autoClear = false; quad.material = material; renderer.setRenderTarget(target); quad.render(renderer); renderer.autoClear = was; };
-  const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E) : null, blank = { ao: u.tAo.value, rays: u.tRays.value };
+  const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E, COMMON + DEPTH) : null, blank = { ao: u.tAo.value, rays: u.tRays.value };
   const cp = new CockpitPass(cabin);
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); // it draws a picture a quarter the size, and one look a point sees four of its sixteen pixels: a thin tube was there in one picture and gone in the next, and its glow blinked. Four looks see them all
@@ -102,7 +102,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
       bp.render(renderer, null, from, dt, false); lens.tDiffuse.value = from.texture; draw(fin, null); turn(); renderer.autoClear = was;
     },
     /** every pass of the small pictures once, where nobody sees it: many cards finish a shader with the first thing it draws, and a rung that comes back in a drive must not stop it */
-    prime() { primed = true; if (cabin()) renderer.initRenderTarget(inside); /* and the second picture, for the first time somebody sits down */ if (!rungs) return; const t = renderer.getRenderTarget(); ao.render(1); rays.render(1); renderer.setRenderTarget(t); },
+    prime() { primed = true; if (cabin()) renderer.initRenderTarget(inside); /* and the second picture, for the first time somebody sits down */ if (!rungs) return; const t = renderer.getRenderTarget(); ao.render(1); rays.render(1, true); renderer.setRenderTarget(t); },
     dispose() { ao?.dispose(); rays?.dispose(); bp.dispose(); cp.dispose(); fin.dispose(); quad.dispose(); for (const t of [world, inside]) { t.depthTexture?.dispose(); t.dispose(); } u.tDepth.value = null; u.tAo.value = blank.ao; u.tRays.value = blank.rays; },
   };
 }

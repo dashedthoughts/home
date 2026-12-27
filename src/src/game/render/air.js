@@ -5,25 +5,112 @@
 // uAirY: how high the ground is under the car (the pass climbs, so never measure from nought). uFxFog 0..1: the rung 'fog'. Vertex shaders have this too, see sun.js.
 import * as THREE from 'three';
 
-export const AIR_U = { uFxFog: { value: 0 }, uAirY: { value: 0 }, uAirK: { value: new THREE.Vector4(0, 0, 0, 0) } }; // uAirK: free for whoever writes airThick
+const mix = (a, b, t) => a + (b - a) * t;
+export const AIR_U = {
+  uFxFog: { value: 0 }, uAirY: { value: 0 },
+  uAirK: { value: new THREE.Vector4(0, 8, 1, 0) },     // the mist on the ground: how high its upper edge lies (world), how soft that edge is (metres), how much of the even haze is left, how much thicker the mist is than that haze
+  uAirC: { value: new THREE.Color(0, 0, 0) },          // the light it holds of its own: lamps and sky, seen through it
+};
 
 export const AIR = /* glsl */ `
-uniform float uFxFog, uAirY; uniform vec4 uAirK;
-float airThick(vec3 wp, vec3 v, float d){ return 1.; }
-vec3 airTint(vec3 fc, vec3 dir, float d){ return fc; }
+uniform float uFxFog, uAirY; uniform vec4 uAirK; uniform vec3 uAirC;
+float gThin = 1.;  // a shader that says less than 1 before fogged() stays clearer than what stands round it: the road, which has to be read
+float gMist = 0.; // how much of the mist lies between the lens and here, 0..1: airThick works it out, airTint and airLit use it
+float airEdge(float h){ return log(1. + exp(clamp((uAirK.x - h) / uAirK.y, -30., 30.))); } // the mist above a height, in units of its softness: full underneath, thinning upwards. The sum of 1 / (1 + e^h), so the way through it is exact and needs no steps
+float airThick(vec3 wp, vec3 v, float d){
+  if (uFxFog <= 0.) return 1.;
+  float a = cameraPosition.y, b = wp.y; if (uPass > .5 && uPass < 1.5) a = 2. * uAirY - a;   // the lens of the wet road's mirror hangs under the road: what it sees went through the air above it
+  float e = (b - a) / uAirK.y; if (abs(e) < .02) { e = .02; b = a + e * uAirK.y; }
+  float m = (airEdge(a) - airEdge(b)) / e;                          // the mean along the line of sight, 0..1
+  float D = d + 2.5 * max(0., uAirY - 4. - b); D *= D; m *= D / (D + 12000.) * gThin;   // it clears towards the car: what is near you stays as sharp as it was. Not down in a valley or on the water beside the road, that is where it lies
+  #ifndef LEAN
+    m *= .62 + .76 * vn(wp.xz * .011 + uTime * vec2(.021, .013));  // it lies in banks
+  #endif
+  gMist = clamp(m, 0., 1.);
+  return mix(1., uAirK.z + uAirK.w * gMist, uFxFog);
+}
+// the haze takes the light of what stands in it: the mist that of the lamps and the sky, and all of it the sun when you look towards it
+vec3 airTint(vec3 fc, vec3 dir, float d){
+  if (uFxFog <= 0.) return fc;
+  float s = max(0., dot(dir, uSunD));
+  return fc + uFxFog * gMist * (uAirC + uSunC * (.1 * s + .3 * s * s * s * s));
+}
+/** how strongly the coloured light of the signs hangs in it: more in the mist, a little less above it */
+float airLit(){ return mix(1., .8 + 2.2 * gMist, uFxFog); }
+/** the painted sky has no metres. d: the way you look. The mist lies at its foot, so that the far roofs stand out of it as the near ones do */
+vec3 airSky(vec3 c, vec3 d){
+  if (uFxFog <= 0. || uAirK.w <= 0.) return c;
+  float k = uFogD * uAirK.w * .8 * min(airEdge(cameraPosition.y) * uAirK.y / max(d.y, .004), 2500.), s = max(0., dot(d, uSunD));
+  return mix(c, uFog + uAirC + uSunC * (.1 * s + .3 * s * s * s * s), (1. - exp(-k * k - k * .35)) * uFxFog);
+}
 `;
 
-/** THE RAYS, a small picture of their own that screen.js lays on. Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
- *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target */
-export function createRays(E) {
+// how the mist lies in each place: over: its upper edge above the ground it lies on (metres). soft: metres. The mountain has it under the road, in the valley, the circuit on the grass, and it climbs with both;
+// the two towns are flat, so there it stays down on the streets and the water, and the high roads run over it
+const LIES = { tokyo: { at: 0, over: 7, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
+// and at each hour. even: what is left of the haze there always was, higher up. more: how much thicker the mist is. light: its colour, and how strong
+const HOURS = {
+  tokyo: { even: 0.8, more: 5.5, light: '#5c648c', k: 0.24 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5.5, light: '#c8685c', k: 0.26 },
+  dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.5 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
+};
+let open = 1, shot = -1;
+/** once a picture (world.js): where the mist lies now. y: the height of the road under the car, cut: counts up when the lens jumps, and then the mist is there at once */
+export function airLies({ map, time, y, tunnel = false, rain = false, dt = 0, cut = 0 }) {
+  const L = LIES[map] || LIES.tokyo, H = HOURS[time] || HOURS.tokyo, K = AIR_U.uAirK.value;
+  open += ((tunnel ? 0 : 1) - open) * (cut === shot ? Math.min(1, dt * 3) : 1); shot = cut;   // a tunnel keeps its own even haze
+  AIR_U.uAirY.value = y; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
+}
+
+/** THE RAYS: the sun between houses, trees and gantries. Walked along every line of sight through the shadow map of the sun, at a quarter of the width and height; then the grain is
+ *  smoothed out and it is laid on in screen.js, where the picture's own depth decides which of the four nearest dots a point belongs to, so no edge gets a halo.
+ *  fogged() has already lit the haze as if the sun got everywhere. So this one also takes away where it does not: beams, not one more veil. */
+export const RAYS = /* glsl */ `
+vec3 airRays(vec2 uv, vec3 c){
+  if (uFxRays <= 0.) return c;
+  vec2 n = vec2(textureSize(tRays, 0)), p = uv * n - .5, b = floor(p), f = p - b; float z = metres(uv), sum = 0.; vec3 a = vec3(0.);
+  for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec4 q = texelFetch(tRays, ivec2(clamp(b + o, vec2(0.), n - 1.)), 0); vec2 e = mix(1. - f, f, o); float w = (e.x * e.y + .003) / (.02 + abs(q.a - z) / z); a += q.rgb * w; sum += w; }
+  return max(c + a / sum, c * .55);
+}
+`;
+const PAINT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', STEPS = 16, REACH = 220;
+// 16 dots of a square of four by four each start at another place on the way: together 256 looks at the shadow map, and the square is averaged afterwards. It always lies the same way, so nothing crawls
+const WALK = /* glsl */ `
+uniform float uFxRays; varying vec2 vUv;
+float bay(vec2 p){ vec2 a = mod(p, 2.), b = mod(floor(p * .5), 2.); return ((mod(a.x * 2. + a.y * 3., 4.)) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.; }
+void main(){
+  float z = metres(vUv); vec3 e = eyeAt(vUv), at = uCamW[3].xyz, way = mat3(uCamW) * e; float d = length(way); way /= max(d, .01);
+  float s = max(0., dot(way, uSunD)), L = min(d, ${REACH}.), j = bay(floor(gl_FragCoord.xy)), lit = 0., all = 0.;
+  for (int i = 0; i < ${STEPS}; i++) {
+    float a = (float(i) + j) / ${STEPS}.; vec3 p = at + way * (L * a * (.35 + .65 * a)); float ds = (.35 + 1.3 * a) * smoothstep(2., 14., L * a);  // closer steps near the lens, where a beam is wide
+    float r = ds * (.55 + .9 / (1. + exp(clamp((p.y - uAirK.x) / (uAirK.y * 2.), -20., 20.))));                    // more of it down in the mist
+    lit += r * sunSeenFast(p); all += r;
+  }
+  float share = lit / max(all, .001), k = 1. - exp(-uFogD * L * 2.2 * all / ${STEPS}.), s4 = s * s * s * s;
+  gl_FragColor = vec4(uSunC * k * (.05 + .55 * s4 + .7 * s4 * s4 * s4) * (share - .55) * uFxRays, z);
+}`;
+const SMOOTH = /* glsl */ `
+uniform highp sampler2D t;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; float z = texelFetch(t, p, 0).a, sum = 0.; vec3 a = vec3(0.);
+  for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), top), 0); float w = 1. / (.03 + abs(q.a - z) / z); a += q.rgb * w; sum += w; }
+  gl_FragColor = vec4(a / sum, z); }`;
+/** Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
+ *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target. head: COMMON (lib.js) and DEPTH (screen.js), handed in because both of them read this file */
+export function createRays(E, head) {
+  const pic = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const a = pic(), b = pic(), flat = { vertexShader: PAINT, depthTest: false, depthWrite: false }; let there = false;
+  const walk = new THREE.ShaderMaterial({ ...flat, uniforms: { ...E.U, ...E.u }, fragmentShader: head + WALK }), smooth = new THREE.ShaderMaterial({ ...flat, uniforms: { t: { value: a.texture } }, fragmentShader: SMOOTH });
   return {
     /** the picture as a texture, or null while there is none */
-    get texture() { return null; },
-    materials: () => [],
+    get texture() { return there ? b.texture : null; },
+    materials: () => [walk, smooth],
     /** W, H: the size of the whole picture in points */
-    setSize(W, H) {},
-    /** after the scene, before it is laid on. on: 0..1, the rung */
-    render(on) {},
-    dispose() {},
+    setSize(W, H) { const w = Math.max(1, Math.ceil(W / 4)), h = Math.max(1, Math.ceil(H / 4)); a.setSize(w, h); b.setSize(w, h); there = false; },
+    /** after the scene, before it is laid on. on: 0..1, the rung. No sun, or no map of its shadows: no rays, and nobody is asked to look for them */
+    render(on, force = false) {
+      const c = E.U.uSunC.value; there = E.U.uFxSun.value > 0 && Math.max(c.r, c.g, c.b) > 0.01;
+      if (!there && !force) { E.u.uFxRays.value = 0; return; }
+      E.draw(walk, a); E.draw(smooth, b);
+    },
+    dispose() { for (const o of [a, b, walk, smooth]) o.dispose(); },
   };
 }

@@ -38,7 +38,7 @@ vec3 hazeC(vec3 v, float d){ vec3 c = mix(uFog, uFogTop, clamp(v.y / max(d, 1.) 
   return c; }
 vec3 hazed(vec3 col, vec3 wp){ vec3 v = wp - cameraPosition; float d = length(v), k = uFogD * uHaze * d;
   k *= airThick(wp, v, d);                                            // AIR
-  return mix(col, hazeC(v, d), 1. - exp(-k*k - k*.35)) + airGlow(wp) * uHaze; }
+  return mix(col, hazeC(v, d), 1. - exp(-k*k - k*.35)) + airGlow(wp) * airLit() * uHaze; }
 // steel and concrete at night: sky, the part's own floodlight, a little from the street, the player's lamps
 vec3 lit(vec3 alb, vec3 n, vec3 wp, float flood){
   float f = .32 + .46 * max(0., dot(n, uFloodD)) + .27 * abs(n.x) + .1 * n.z;

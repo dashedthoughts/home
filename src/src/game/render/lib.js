@@ -113,7 +113,7 @@ vec3 fogged(vec3 col, vec3 wp){
   vec3 fc = mix(uFog, uFogTop, clamp(v.y / max(d, 1.) * 3.2 + .1, 0., 1.));
   fc += uSunC * .34 * spow(max(0., dot(v / max(d, 1.), uSunD)), 5.);
   fc = airTint(fc, v / max(d, .01), d);                             // AIR
-  return mix(col, fc, f) + airGlow(wp);
+  return mix(col, fc, f) + airGlow(wp) * airLit();
 }
 // the player's headlights on any surface: two lamps on dipped beam. uHeadP is between them, uHeadD level with the car. A flat cut-off at lamp
 // height, a wide spread at the kerbs, and a hot stretch from 20 to 60 m, where it shows past the car from behind
@@ -305,6 +305,7 @@ export function roadMaterial() {
           g *= smoothstep(.35, .8, vn(vP * vec2(3.1, .55)) * .6 + vn(vP * vec2(7., 2.3) + 4.) * .4 + .3 * pud) * mix(.4, smoothstep(.45, .95, refl.r), uMirror);
           g *= seen;                                                 // SUN
           col += uSunC * g * 1.1 * (.4 + wet) * (1. - vL.x) * (1. - .6 * paint); }
+        gThin = .3;                                                  // AIR
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });
@@ -629,6 +630,7 @@ export function skyMaterial() {
           if (k1 > .62 && uCity > .1) { float bc = smoothstep(px * 2.2 + .0008, 0., length(vec2((f - .5) / n * 6.28, y - h - .0015))) * (.35 + .65 * smoothstep(.3, .9, sin(uTime * 1.9 + id * 1.3))); col += vec3(1., .07, .05) * bc * 1.3; }
         }
         col = mix(col, uFog + uBand * .05 + uSunC * near * .2, smoothstep(.006, -.03, y));
+        col = airSky(col, d);                                         // AIR
         gl_FragColor = vec4(col, 1.);
       }`,
   });
