@@ -1015,7 +1015,10 @@ export function createSim(opts = {}) {
   return {
     S, input, step, reset, ghostPose, profile, standings, police, den, cross, roam: wander, duel: head, minds,
     /** what every car on the road can do on this lap, worked out before anybody asks */
-    learn: (ms) => { const cars = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)]; return learn((WEATHER[cfg.weather] || WEATHER.clear).rain ? [...cars, ...cars.slice(0, -Object.values(UNITS).length).map(damp)] : cars, ms); },
+    learn: (ms) => { const all = [S.car, CARS[cfg.car] || CARS.wedge /* the racers drive in its class */, CARS.wedge, ...S.rivals.map((r) => r.spec).filter(Boolean), ...Object.values(UNITS)], cars = (WEATHER[cfg.weather] || WEATHER.clear).rain ? [...all, ...all.slice(0, -Object.values(UNITS).length).map(damp)] : all;
+      if (!learn(cars, ms)) return false; if (!rules().roam) return true;
+      // and the other way round the same roads, which free drive changes to in the very picture in which you turn: the map counted from its far end, and what every car can do there, were worked out in that picture and it stood still
+      const back = flipped; useMap(mapId, !back); try { return learn(cars, ms); } finally { useMap(mapId, back); } },
     /** end a free run where you are */
     park() { if (S.count <= 0) end('park'); },
     setGhost(g) { ghost = g && g.length > 40 ? g : null; S.record = ghost ? ghost.length / 40 : 0; },
