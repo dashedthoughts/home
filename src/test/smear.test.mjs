@@ -1,6 +1,6 @@
 // Motion blur (render/screen.js): who smears, and who must never. node test/smear.test.mjs
 import * as THREE from 'three';
-import { createMovers, MOVERS, EYE_U, SHUTTER } from '../src/game/render/screen.js';
+import { createMovers, MOVERS, EYE_U, SHUTTER, opened } from '../src/game/render/screen.js';
 
 let bad = 0; const ok = (name, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', name, more); };
 const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 4200), DT = 1 / 60, V = 70, at = (x, z, turn = 0) => new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z), last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, u = {}; for (const k of ['uMoverN', 'uMoverIn', 'uMoverBack', 'uMoverAt']) u[k] = EYE_U[k];
@@ -29,4 +29,7 @@ r = run(Array.from({ length: 30 }, (_, i) => car(`c${i}`, (i % 5) * 4 - 8, -6 - 
 { // a new car in the street must not take the place, and with it the memory, of one that has not been named yet
   const m = createMovers(); look(0, 0); last.eye.copy(cam.matrixWorldInverse); last.turned.copy(last.eye); m.begin(); m.add('a', at(3, -9), 1, 1.3, 2); m.turn(); m.begin(); m.add('new', at(-3, -20), 1, 1.3, 2); m.add('a', at(3, -8), 1, 1.3, 2); m.fill(u, cam, last, DT); const p = u.uMoverBack.value[0].elements, q = cam.projectionMatrix.elements;
   ok('a new car takes nobody\'s memory', p.some((v, i) => Math.abs(v - q[i]) > 1e-3)); }
+{ // the same drive on a screen of 60, 144 and 240 pictures a second: a point goes V * dt between two of them, and its streak is that way times how much of it the shutter was open
+  const long = [60, 144, 240].map((hz) => V * (1 / hz) * opened(2.7, 1 / hz)); ok('the streak is as long on a quick screen as on a slow one', long.every((l) => Math.abs(l / long[0] - 1) < 0.01), long.map((l) => l.toFixed(2)).join(' '));
+  ok('and nothing opens while time stands still', opened(1, 0) === 0 && opened(1, 1e-7) <= 4); }
 console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);

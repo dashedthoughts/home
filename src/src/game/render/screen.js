@@ -22,7 +22,7 @@ export const EYE_U = {
   uCamW: { value: new THREE.Matrix4() },               // from there into the world
   uBack: { value: new THREE.Matrix4() },               // from the eye's space now to where that point stood on the screen in the last picture, for whatever stands still. The turning of the lens is left out (smear)
   uCut: { value: 1 },                                  // 1 = the last picture was of something else: nothing may smear
-  uShut: { value: 0 },                                 // how much of the way between two pictures the shutter was open
+  uShut: { value: 0 },                                 // how much of the way between two pictures the shutter was open (opened)
   uTick: { value: 0 },                                 // counts the pictures, 0..63: turns the noise
   uMoverN: { value: 0 }, uMoverIn: { value: m4(MOVERS) }, // from the eye's space into the box of car i: inside when all three lie within -1..1
   uMoverBack: { value: m4(MOVERS) },                   // like uBack, for a point that rides on car i
@@ -141,6 +141,8 @@ export function createAo(E) {
 }
 
 export const SHUTTER = 0.25 / 60; // seconds it stays open: a quarter of a picture at sixty. The same at every rate, so 144 pictures a second do not look sharper or softer than 60
+/** how much of the way between two pictures that is. On a quick screen it is more than all of it: at 300 km/h the shutter stays open for 9 thousandths and 144 pictures a second lie 7 apart, so the way is drawn on beyond them. Held at one, a quick laptop lost half of the speed */
+export const opened = (open, dt) => (dt > 0 ? Math.min(4, (SHUTTER * open) / dt) : 0);
 
 /** Who moves, and where he was in the last picture. world.js tells it while it puts the cars in their places; a car is known by any object that is his alone */
 export function createMovers(most = 40) {

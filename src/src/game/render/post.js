@@ -7,7 +7,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { CockpitPass } from './seats.js';
 import { U, COMMON } from './lib.js';
-import { SCREEN, DEPTH, EYE_U, SHUTTER, createAo } from './screen.js';
+import { SCREEN, DEPTH, EYE_U, opened, createAo } from './screen.js';
 import { createRays } from './air.js';
 
 // One bad pixel (not a number) must never reach the blur: it takes the whole frame with it and the screen goes white. The usual test, !(x >= 0.),
@@ -75,7 +75,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   function sight(target, cam, on, { dt = 0, cut = false, smear = 0, open = 1, feign = 0 } = {}) {
     u.uFxAo.value = ao ? on('ao') : 0; u.uFxRays.value = rays ? on('rays') : 0; u.uFxBlur.value = rungs && dt > 0 ? smear : 0; tick = (tick + 1) % 64; u.uTick.value = tick;
     u.tDepth.value = target.depthTexture; u.uDots.value.set(1 / target.width, 1 / target.height, target.width, target.height); u.uNearFar.value.set(cam.near, cam.far); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCamW.value.copy(cam.matrixWorld);
-    u.uCut.value = cut ? 1 : 0; u.uShut.value = dt > 0 ? Math.min(1, (SHUTTER * open) / dt) : 0; here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
+    u.uCut.value = cut ? 1 : 0; u.uShut.value = opened(open, dt); here0.setFromMatrixPosition(cam.matrixWorld); if (cut) { from0.copy(here0); last.eye.copy(cam.matrixWorldInverse); }
     if (feign) { from0.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(feign).add(here0); u.uCut.value = 0; }
     last.turned.copy(cam.matrixWorldInverse).multiply(step0.makeTranslation(here0.x - from0.x, here0.y - from0.y, here0.z - from0.z)); if (feign) last.eye.copy(last.turned); u.uBack.value.copy(cam.projectionMatrix).multiply(step0.copy(last.turned).multiply(cam.matrixWorld)); seen = cam;
     if (u.uFxBlur.value > 0) movers?.fill(u, cam, last, dt);
