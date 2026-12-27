@@ -52,22 +52,22 @@ float corners(vec2 uv){ float d = deep(uv); if (d >= 1.) return 1.; float z = uN
   vec2 q = (uv * uDots.zw - .5) * .5, f = fract(q); ivec2 i = ivec2(floor(q)), m = textureSize(tAo, 0) - 1; float s = 0., n = 0.;
   for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1); vec2 a = texelFetch(tAo, clamp(i + o, ivec2(0), m), 0).xy; float w = ((o.x == 1 ? f.x : 1. - f.x) * (o.y == 1 ? f.y : 1. - f.y) + .02) / (.004 + abs(a.y - z) / z); s += a.x * w; n += w; }
   return s / n; }
-// THE SMEAR OF MOTION. What this point did while the shutter was open, and the picture gathered along it: twelve looks at most, in steps of two and a half points on a screen of 720 lines.
+// THE SMEAR OF MOTION. What this point did while the shutter was open, and the picture gathered along it: sixteen looks at most, in steps of two and a half points at the most on a screen of 720 lines.
 // The world smears by the way the lens has gone, never by the way it has turned: what lies far ahead stays as sharp as it was, and a bend or a knock does not wipe the picture.
 // A car rides in a box of its own and has its own way. Nothing is ever gathered from one box into another, or from what stands in front: a car leaves no trail on the road and the road none on the car
 uniform float uMoverN; uniform mat4 uMoverIn[${MOVERS}], uMoverBack[${MOVERS}];
 int rider(vec3 p){ int n = int(uMoverN + .5); for (int i = 0; i < ${MOVERS}; i++) { if (i >= n) break; vec3 q = abs((uMoverIn[i] * vec4(p, 1.)).xyz); if (max(q.x, max(q.y, q.z)) < 1.) return i; } return -1; }
-float sane(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 16.); } // see ok3 in post.js: one bad point must not become twelve
+float sane(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 16.); } // see ok3 in post.js: one bad point must not become sixteen
 vec3 lies(vec2 q, float z){ return vec3((q.x * 2. - 1.) * uInvP[0][0] + uInvP[3][0], (q.y * 2. - 1.) * uInvP[1][1] + uInvP[3][1], -1.) * z; } // eyeAt, when the metres are known
 vec3 smear(vec2 uv, vec3 c){
   float d = deep(uv); if (d >= 1.) return c;
   vec3 p = eyeAt(uv); int k = rider(p); vec4 b = (k < 0 ? uBack : uMoverBack[k]) * vec4(p, 1.); if (b.w < .1) return c;
-  vec2 v = (uv - (b.xy / b.w * .5 + .5)) * uShut * uDots.zw; float l = length(v), unit = uDots.w / 720., len = min(max(l - 1.5 * unit, 0.), 26. * unit) * uFxBlur; // up to a point and a bit nothing happens at all: it comes in from there without a step
+  vec2 v = (uv - (b.xy / b.w * .5 + .5)) * uShut * uDots.zw; float l = length(v), unit = uDots.w / 720., len = min(max(l - 1.5 * unit, 0.), 40. * unit) * uFxBlur * mix(.35, 1., smoothstep(.1, .42, length((uv - vec2(.5, .54)) * vec2(1.15, 1.)))); // the road you are looking for lies in the middle of the picture, and it stays sharp. And up to a point and a bit nothing happens at all: it comes in from there without a step
   if (len < .3) return c;
   if (uMoverN > .5) for (int i = 0; i < 4; i++) { vec2 q = uv + vec2(i < 2 ? float(i * 2 - 1) : 0., i > 1 ? float(i * 2 - 5) : 0.) * uDots.xy; if (rider(lies(q, metres(q))) != k) return c; } // the outline itself: this point is half car and half road, and has the depth of only one of them. It stays, or the car would get teeth
-  v *= len / l; float n = 2. * clamp(ceil(len / (4.8 * unit)), 2., 6.), z = -p.z, near = z - .5 - .02 * z, w = 1.;
+  v *= len / l; float n = 2. * clamp(ceil(len / (4.8 * unit)), 2., 8.), z = -p.z, near = z - .5 - .02 * z, w = 1.;
   float w0 = 1. / (1. + max(c.r, max(c.g, c.b))); vec3 s = c * w0; w = w0; // a tube many times brighter than white would draw its every look as a step of its own: the brighter, the less it weighs, and the streak runs out evenly. So no noise is needed, and there is none
-  for (float i = 0.; i < 12.; i++) { if (i >= n) break;
+  for (float i = 0.; i < 16.; i++) { if (i >= n) break;
     vec2 q = uv + v * ((i + .5) / n - .5) * uDots.xy; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) continue;
     float zq = metres(q); if (zq < near) continue; if (uMoverN > .5 && rider(lies(q, zq)) != k) continue;
     vec3 a = textureLod(WORLD, q, 0.).rgb; a = vec3(sane(a.r), sane(a.g), sane(a.b)); float wa = 1. / (1. + max(a.r, max(a.g, a.b))); s += a * wa; w += wa; }
