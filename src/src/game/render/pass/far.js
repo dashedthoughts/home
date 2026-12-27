@@ -27,6 +27,8 @@ export function buildRange({ mid, half, high, lamps = false }) {
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, depthTest: false, uniforms: U,
     vertexShader: 'attribute vec3 aK; varying vec3 vK, vD; void main(){ vK = aK; vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `${COMMON} varying vec3 vK, vD; void main(){ if (vK.x > 1.5) { float a = max(0., 1. - length(vK.yz)); gl_FragColor = vec4(mix(vec3(1., .72, .38), vec3(1., .12, .06), step(2.5, vK.x)) * (.5 + a) + uFogTop, 1.); if (a <= 0.) discard; return; }
-      vec3 d = normalize(vD); float y = max(0., d.y); vec3 c = mix(uFogTop * .5, uFog * .32, vK.x) * (.86 + .28 * vn(vec2(atan(d.x, -d.z) * 60., y * 90.))); c = mix(c, uFog + uFogTop * .25, exp(-y * 34.) * (.75 - .5 * vK.x)); c += uSunC * .05; gl_FragColor = vec4(c, 1.); }` }));
+      vec3 d = normalize(vD); float y = max(0., d.y); vec3 c = mix(uFogTop * .5, uFog * .32, vK.x) * (.86 + .28 * vn(vec2(atan(d.x, -d.z) * 60., y * 90.))); c = mix(c, uFog + uFogTop * .25, exp(-y * 34.) * (.75 - .5 * vK.x)); c += uSunC * .05;
+      c = mix(c, uFog + uAirC * .8, uFxFog * .6 * exp(-y * 26.)); // AIR: the mist of the valley at their feet
+      gl_FragColor = vec4(c, 1.); }` }));
   m.frustumCulled = false; m.renderOrder = -9; m.matrixAutoUpdate = false; m.name = 'range'; return m;
 }

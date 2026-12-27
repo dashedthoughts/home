@@ -22,7 +22,7 @@ float airThick(vec3 wp, vec3 v, float d){
   float a = cameraPosition.y, b = wp.y; if (uPass > .5 && uPass < 1.5) a = 2. * uAirY - a;   // the lens of the wet road's mirror hangs under the road: what it sees went through the air above it
   float e = (b - a) / uAirK.y; if (abs(e) < .02) { e = .02; b = a + e * uAirK.y; }
   float m = (airEdge(a) - airEdge(b)) / e;                          // the mean along the line of sight, 0..1
-  float D = d + 2.5 * max(0., uAirY - 4. - b); D *= D; m *= D / (D + 12000.) * gThin;   // it clears towards the car: what is near you stays as sharp as it was. Not down in a valley or on the water beside the road, that is where it lies
+  float D = d + 1.2 * max(0., uAirY - 4. - b); D *= D; m *= D / (D + 12000.) * gThin;   // it clears towards the car: what is near you stays as sharp as it was. Not down in a valley or on the water beside the road, that is where it lies
   #ifndef LEAN
     m *= .62 + .76 * vn(wp.xz * .011 + uTime * vec2(.021, .013));  // it lies in banks
   #endif
@@ -36,11 +36,11 @@ vec3 airTint(vec3 fc, vec3 dir, float d){
   return fc + uFxFog * gMist * (uAirC + uSunC * (.1 * s + .3 * s * s * s * s));
 }
 /** how strongly the coloured light of the signs hangs in it: more in the mist, a little less above it */
-float airLit(){ return mix(1., .8 + 2.2 * gMist, uFxFog); }
+float airLit(){ return mix(1., .8 + 3. * gMist, uFxFog); }
 /** the painted sky has no metres. d: the way you look. The mist lies at its foot, so that the far roofs stand out of it as the near ones do */
 vec3 airSky(vec3 c, vec3 d){
   if (uFxFog <= 0. || uAirK.w <= 0.) return c;
-  float k = uFogD * uAirK.w * .8 * min(airEdge(cameraPosition.y) * uAirK.y / max(d.y, .004), 2500.), s = max(0., dot(d, uSunD));
+  float k = uFogD * uAirK.w * .8 * min(airEdge(cameraPosition.y) * uAirK.y / max(d.y, .004), 2500.) + 3. * smoothstep(0., -.03, d.y), s = max(0., dot(d, uSunD));
   return mix(c, uFog + uAirC + uSunC * (.1 * s + .3 * s * s * s * s), (1. - exp(-k * k - k * .35)) * uFxFog);
 }
 `;
@@ -50,7 +50,7 @@ vec3 airSky(vec3 c, vec3 d){
 const LIES = { tokyo: { at: 0, over: 7, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
 // and at each hour. even: what is left of the haze there always was, higher up. more: how much thicker the mist is. light: its colour, and how strong
 const HOURS = {
-  tokyo: { even: 0.8, more: 5.5, light: '#5c648c', k: 0.24 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5.5, light: '#c8685c', k: 0.26 },
+  tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.22 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5.5, light: '#c8685c', k: 0.26 },
   dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.5 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
 let open = 1, shot = -1;
