@@ -172,7 +172,7 @@ export function createSun(h) {
 
   // ---- what moves
   const worn = new WeakMap(), moving = [];
-  function wheels(o) { if (!o.visible) return; if (o.isMesh && o.layers.mask && o.geometry.attributes.aS && !o.material.transparent && !o.userData.bundle) { let m = worn.get(o); if (!m) { m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, plain, 0) : new THREE.Mesh(o.geometry, plain); m.matrixAutoUpdate = false; m.frustumCulled = !o.isInstancedMesh; worn.set(o, m); } m.geometry = o.geometry; m.matrixWorld = o.matrixWorld; if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; } if (!o.isInstancedMesh || o.count) moving.push(m); } for (const q of o.children) wheels(q); }
+  function wheels(o) { if (!o.visible) return; if (o.isMesh && o.layers.mask && o.geometry.attributes.aS && !o.material.transparent && !o.userData.bundle && !o.userData.bare) { let m = worn.get(o); if (!m) { m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, plain, 0) : new THREE.Mesh(o.geometry, plain); m.matrixAutoUpdate = false; m.frustumCulled = !o.isInstancedMesh; worn.set(o, m); } m.geometry = o.geometry; m.matrixWorld = o.matrixWorld; if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; } if (!o.isInstancedMesh || o.count) moving.push(m); } for (const q of o.children) wheels(q); }
 
   let was = 0, idle = 0;
   return { stands: STANDS,
@@ -180,6 +180,7 @@ export function createSun(h) {
     materials: () => [plain, [plain, true], plant, card, beam, least.material],
     /** before every picture (engine.js, photo.js), after everything has its place and before the mirrors. on: 0..1, the rung. may: could the rung ever stand here? Draw the still map only when the car has moved on */
     render(on, may = true) {
+      if (!renderer.properties.get(NONE).__webglTexture) lend(renderer); // after a lost card the old game is put away when the new one already stands, and takes the point along: without it nothing that knows the sun is drawn
       const night = Math.max(U.uSunL.value.r, U.uSunC.value.r) < 0.002 || U.uSunD.value.y < 0.03; if (on <= 0 || night) { was = 0; U.uFxSun.value = 0; if (!may) { if (still) this.rest(); } else if (!night) { idle = 0; open(); } else if (still && ++idle > 1800) this.rest(); return; } idle = 0; // no sun, no shadow: night costs nothing, and after half a minute of it the maps are given back. By day there is room for them also while the rung is away: it may come back in the middle of a bend
       const P = h.place(), fresh = !still, target0 = renderer.getRenderTarget(), clear0 = renderer.autoClear; open();
       D.copy(U.uSunD.value).normalize(); const turned = D.distanceToSquared(lit) > 1e-8; if (turned) { lit.copy(D); R.set(D.z, 0, -D.x).normalize(); Up.crossVectors(D, R); U.uSunBox.value.set(NEAR.W / SIZE, NEAR.H / SIZE, FAR.W / SIZE, FAR.H / SIZE); }
