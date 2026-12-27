@@ -247,6 +247,10 @@
    Lamps and line move by transform and opacity alone; the lamps go dark without any fade, because the moment they do is what is measured */
 .rl-wait { position: absolute; z-index: 2; box-sizing: border-box; top: calc(var(--g) + 58px); right: var(--g); width: min(620px, calc(100% - 2 * var(--g) - 430px - 34px)); padding: 20px 22px 18px; display: grid; gap: 14px; font-family: var(--f-display); background: rgba(8, 9, 14, .92); box-shadow: inset 0 3px 0 var(--signal); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%); cursor: pointer; touch-action: manipulation; animation: rl-hang 420ms cubic-bezier(.2, .9, .2, 1); transition: opacity 240ms; }
 .rl-wait.bye { opacity: 0; pointer-events: none; }
+.rl .game-note--up { pointer-events: none; } /* the line after a lost picture: under the start lights, over the radio */
+@media (min-aspect-ratio: 9/10) { .rl .game-note--up { top: auto; bottom: calc(var(--g) + 108px); left: calc(var(--g) + 488px); width: min(400px, calc(100% - 2 * var(--g) - 488px)); transform: none; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .rl .game-note--up { bottom: calc(var(--g) + 60px); left: calc(var(--g) + min(390px, 52vw) + 14px); right: var(--g); width: auto; } }
+@media (max-aspect-ratio: 9/10) and (max-height: 720px) { .rl .game-note--up { top: 46px; } }
 @keyframes rl-hang { from { transform: translateY(-26px); opacity: 0; } }
 .rl-wait p, .rl-wait dl { margin: 0; }
 .rl-wait__game { display: grid; gap: 14px; }

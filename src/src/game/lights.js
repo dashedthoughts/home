@@ -66,7 +66,7 @@ export function catcher({ win, game: G, up, box, hand: H, now = () => performanc
   const down = (e) => {
     if (keys.has(e.code)) { if (e.repeat) return take(e); keys.delete(e.code); }
     if (e.key === 'Tab') { walk = true; return false; } if (e.repeat || !forLights(e)) return false;
-    if (walk && (e.key === ' ' || e.key === 'Enter') && e.target?.closest?.(CONTROLS)) { if (e.target.closest('.rl-btn--go')) walk = false; return false; } // somebody walking through the menu with the Tab key means the button he stands on. After Drive he only waits
+    if (walk && /^( |Enter|Arrow.*)$/.test(e.key) && e.target?.closest?.(CONTROLS)) { if (e.key[0] !== 'A' && e.target.closest('.rl-btn--go')) walk = false; return false; } // somebody walking through the menu with the Tab key means the button he stands on, and with the arrows the next one of its row. After Drive he only waits
     if (!(up() && !G.over ? (G.phase !== 'rest' || e.key === ' ') && G.press(momentOf(e, now())) : late() && e.code === last)) return false; // late: any other key is for the road already
     walk = false; last = e.code; keys.add(e.code); return take(e);
   };
