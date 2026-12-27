@@ -19,15 +19,17 @@ import { createPalette } from './render/palette.js';
 import { raced, planOf } from './track/routes.js';
 import { createAudio } from './audio.js';
 import { dockOf } from './render/dock.js';
-import { wrap, sample, paths, useMap, sketch, map, mapOf, mapId, ways, HOME } from './track/circuit.js';
+import { wrap, sample, paths, useMap, sketch, map, mapOf, mapId, ways, HOME, SCENE } from './track/circuit.js';
 import { policeHud } from './police.js';
 import { CAPTAIN } from './radio.js';
 import { CUES, SKIP, STAMP, report } from './busted.js';
 import { createPoliceAudio, listen } from './police-audio.js';
 import { createHearing } from './motor/hearing.js';
+import { createPassing } from './passing.js';
 import { DEFAULT_CONFIG, QUALITY, MODES, resolveQuality, isPhone } from './config.js';
 import * as CONFIG from './config.js';
 import { who, lasts } from './opening.js';
+import { rim, shutter, streak } from './render/lens.js';
 import { gearsOf } from './physics.js';
 import { stick, steady } from './hands.js';
 
@@ -225,7 +227,7 @@ export function createRedline(canvas, opts = {}) {
     if (ready && N.here) { const c = coming, at = sim.cross(); if (at) { coming = null; pace.clear(); c.into(at.from, at.to); cfg.map = mapId; learnt = 0; whereIs(sim.S, HERE); /* the numbers jump, the car does not: nobody was set down, so the picture need not wait */ work.swap = performance.now() - t; } }
     work.worst = Math.max(work.worst, performance.now() - t);
   }
-  function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k of ['uSpeed', 'uBoost', 'uFade', 'uExp', 'uFlash', 'uLens', 'uT']) post.lens[k].value = old.lens[k].value; warm.keep(passes()); old.dispose(); if (stocked) post.prime(); } // the new passes first: they take over the shaders of the old ones
+  function rebuild() { const old = post; renderer.setPixelRatio(pixelRatio()); world.applyQuality(q()); post = makePost(); resize(); for (const k of ['uSpeed', 'uStreak', 'uBoost', 'uFade', 'uExp', 'uFlash', 'uLens', 'uT']) post.lens[k].value = old.lens[k].value; warm.keep(passes()); old.dispose(); if (stocked) post.prime(); } // the new passes first: they take over the shaders of the old ones
 
   // ---- what happens on the road: sound and sparks first, then the page hears about it
   function handle(e) {
@@ -329,31 +331,30 @@ export function createRedline(canvas, opts = {}) {
     settlePlaces(world.scene); clock.begin(weighing); rungs(dt);
     const S = sim.S, L = post.lens, sp = Math.min(1.45, Math.abs(S.speed) / 76), live = fx.view !== 'showroom' && !world.outro();
     const burn = !!(live && fx.full && S.B.boosting && !lite); if (burn && !lit && fired > 1) fired = 0; lit = burn; fired += dt; const punch = burn ? Math.max(0, 1 - fired / 0.7) : 0; // the moment the nitrous lights: the edges of the picture rush, and settle
-    L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
+    L.uSpeed.value = fx.full && live && !lite ? rim(S.speed) + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; L.uStreak.value = fx.full && live && !lite && !world.seated() ? streak(S.speed) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
     L.uRun.value = cfg.blur === false ? 0 : 1; L.uBoost.value += ((live && fx.full && S.B.boosting ? 1 + punch : 0) - L.uBoost.value) * Math.min(1, dt * (punch ? 16 : 7));
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
     post.seat.enabled = world.seated(); world.renderSun(ladder.on('shadow'), ladder.top > 0); world.renderMirror(); world.renderRear();
-    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: (1 + 0.35 * L.uBoost.value) * (weighing ? 1 : shutter(Math.abs(sim.S.speed))), feign: weighing ? 1 : 0 }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
+    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: (1 + 0.35 * L.uBoost.value) * (weighing ? 1 : shutter(sim.S.speed)), feign: weighing ? 1 : 0 }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
   }
   /** how much of each effect there is in this picture. smear: how much of the motion blur, none where nothing drives, or where somebody has asked for less movement */
   let smear = 0;
-  const shutter = (v) => { const u = Math.min(1, Math.max(0, (v - 26) / 32)); return 0.3 + 0.7 * u * u * (3 - 2 * u); }; // at town speed the paint on the road stays crisp; from about 200 km/h it runs
   function rungs(dt) {
     if (fx.pin !== pinned) ladder.pin((pinned = fx.pin)); ladder.step(running && !paused ? dt : 1);
     U.uFxFog.value = ladder.on('fog'); U.uFxCoat.value = ladder.on('coat'); U.uFxRelief.value = ladder.on('relief'); U.uFxSun.value = ladder.on('shadow');
-    smear = fx.full && cfg.blur !== false && fx.view !== 'showroom' && !world.outro() && !opening && !lite && since > 0 ? ladder.on('blur') : 0;
+    smear = fx.full && cfg.blur !== false && fx.view !== 'showroom' && !world.outro() && !opening && !lite && since > 0 ? ladder.on('blur') : 0; fx.smears = smear;
   }
   let lit = false, fired = 9, burning = false;
   let again = 0, dark = null; // dark: the photo mode, while it is open (render/photo.js). It draws then, and nobody else
   const at = {}; const whereIs = (u, p) => { sample(paths[u.pi], u.pi ? u.bs : u.d, at); p.x = at.x + Math.cos(at.h) * u.x; p.z = at.z + Math.sin(at.h) * u.x; };
-  const hearing = createHearing(); let odd = false;
+  const hearing = createHearing(), passing = createPassing(), goesBy = (what, side, k, v) => audio.by(what, side, k, v); let odd = false;
   function sound(dt = 1 / 60) {
     if (!audio || sim.mode !== 'play') return;
     const S = sim.S, B = S.B; if (world.outro() || fx.view === 'showroom') return;
     const L = listen(S, world.camera, whereIs); radio.update(S.over ? [] : L.units, L.heli, 1 / 60, S.tunnel);
     if (B.boosting !== burning) { burning = B.boosting; if (burning) audio.sfx('stage'); else if (S.boost < 0.02 && !S.over) audio.sfx('spent'); }
-    audio.drive({ deep: S.deep || 0, rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
+    const by = passing(S, paths, SCENE, goesBy); audio.drive({ loud: by.loud, tone: by.tone, hush: by.hush, side: by.side, roof: S.tunnel, wet: S.wet ? 1 : 0, deep: S.deep || 0, rpm: S.count > 0 ? S.revs : B.rpm, load: S.over || S.done ? 0.1 : S.count > 0 ? S.revs : B.throttle, V: Math.abs(B.V), slide: Math.min(1, (B.drift ? 0.5 + B.slip * 0.6 : 0) + B.under * 0.35 + (B.spin || 0) * 0.5 + (B.brake > 0.9 && B.V > 20 ? 0.25 : 0)), boost: B.boosting, shift: B.shift > 0, rub: S.rubs && S.time - S.rubs.t < 0.05 && S.rubs.v > 2 ? Math.min(1, S.rubs.v / 32) : 0, mat: S.rubs?.mat, siren: 0, foot: S.over || S.done ? 0.1 : S.count > 0 ? (S.pressT > 0 ? 0.75 : 0) : S.held && S.raceT < 0.3 ? Math.max(0.75, B.throttle) : B.throttle, limit: S.count > 0 ? S.revs > 0.985 : B.limT > 0 && B.gear < gearsOf(S.car) && !B.boosting /* with nothing above it, or pushed past it, the car still pulls: no stutter */, gear: B.gear, spool: S.car.lag ? B.spool || 0 : -1, brake: B.brake, seat: world.seated(), bike: !!S.car.bike, voice: cfg.car, open: S.car.open && cfg.weather !== 'rain' ? (world.seated() ? 1 : 0.45) : 0 });
     if ((odd = !odd) || dt > 0.03 || S.over) audio.others(hearing(S, world.camera, whereIs)); /* every second picture is enough for them */ audio.tunnel(S.tunnel); audio.feel(Math.min(1, Math.abs(B.V) / 105), !!B.boosting && !S.over, false); dash();
   }
   // the radio's name and its bars for the screen in the car

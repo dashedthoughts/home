@@ -15,10 +15,10 @@ import { createRays } from './air.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uStreak: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uStreak, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
     ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -34,6 +34,8 @@ const Final = {
       for (int i = 0; i < 5; i++) { if (i >= n) break; vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
       if (uLaid > .5) col = screen(vUv, col);                       // everything that is laid over the world, once and outside the loop: on Windows a loop is written out in full, with all the loops inside it
       col += glow / float(n);
+      { float e = uStreak * uRun * smoothstep(.62, 1.25, r); if (e > .02) { // what burns at the rim, a lamp or a tube, is drawn out a little along the way it goes. Only what is brighter than white, so nothing else is touched
+        vec3 g = vec3(0.); for (int i = 0; i < 6; i++) { vec3 a = ok3(textureLod(tDiffuse, vec2(.5, .55) + c * (1. - .075 * e * (float(i) + .5 + j) / 6.), 0.).rgb); g += min(max(a - 1.1, 0.), 5.) * (1. - float(i) / 7.); } col += g * .1 * e; } }
       if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(textureLod(tDiffuse, bent, 0.).rgb + textureLod(tBloom, bent, 0.).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
       if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
