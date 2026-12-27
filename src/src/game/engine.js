@@ -86,11 +86,14 @@ function cardOf(gl) { try { const x = gl.getExtension('WEBGL_debug_renderer_info
 function createFence(gl) { let f = null; return { set() { if (f) gl.deleteSync(f); f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }, passed() { if (!f) return true; if (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) return false; gl.deleteSync(f); f = null; return true; } }; }
 /** how long the card itself works on a picture. Asked a few frames later, so nobody waits for the answer */
 function createClock(gl) {
-  const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'), free = [], busy = []; let on = null; if (!x) return { begin() {}, end() {}, read: () => null };
+  const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'), free = [], busy = []; let on = null; if (!x) return { off: true, begin() {}, end() {}, read: () => null };
+  const names = new Map(); let name = null;
   return {
-    begin() { if (busy.length > 3) return; on = free.pop() || gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, on); },
+    /** what the last answer belongs to: the name begin() was given */
+    get name() { return name; },
+    begin(what = null) { if (busy.length > 3) return; on = free.pop() || gl.createQuery(); names.set(on, what); gl.beginQuery(x.TIME_ELAPSED_EXT, on); },
     end() { if (on) { gl.endQuery(x.TIME_ELAPSED_EXT); busy.push(on); on = null; } },
-    read() { if (!busy.length || !gl.getQueryParameter(busy[0], gl.QUERY_RESULT_AVAILABLE)) return null; const q = busy.shift(), t = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; free.push(q); return gl.getParameter(x.GPU_DISJOINT_EXT) || !(t > 0) ? null : t; },
+    read() { if (!busy.length || !gl.getQueryParameter(busy[0], gl.QUERY_RESULT_AVAILABLE)) return null; const q = busy.shift(), t = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; free.push(q); name = names.get(q); return gl.getParameter(x.GPU_DISJOINT_EXT) || !(t > 0) ? null : t; },
   };
 }
 
@@ -320,7 +323,7 @@ export function createRedline(canvas, opts = {}) {
     if (shut) return; if (dark) { dark.draw(); return; }
     renderer.info.reset(); fx.full = cfg.effects !== 'reduced';
     move(dt); looked = true; if (running) warm.look(3, sim.mode === 'play' && raw < 0.04 ? 6e5 : 2.4e6); else warm.look(Infinity); if (!running && warm.counts().waiting) { clearTimeout(again); again = setTimeout(() => { if (!gone && !running) draw(0); }, 60); } // a still picture is taken again when the rest is there
-    settlePlaces(world.scene); clock.begin(); rungs(dt);
+    settlePlaces(world.scene); clock.begin(weighing); rungs(dt);
     const S = sim.S, L = post.lens, sp = Math.min(1.45, Math.abs(S.speed) / 76), live = fx.view !== 'showroom' && !world.outro();
     const burn = !!(live && fx.full && S.B.boosting && !lite); if (burn && !lit && fired > 1) fired = 0; lit = burn; fired += dt; const punch = burn ? Math.max(0, 1 - fired / 0.7) : 0; // the moment the nitrous lights: the edges of the picture rush, and settle
     L.uSpeed.value = fx.full && live && !lite ? Math.max(0, sp - 0.35) * 1.3 + (sp > 0.4 ? 0.7 * punch + 0.35 * (S.deep || 0) : 0) : 0; /* only where the edges are being drawn that way already: it costs nothing more */
@@ -328,7 +331,7 @@ export function createRedline(canvas, opts = {}) {
     L.uT.value = (L.uT.value + dt) % 900; L.uLens.value += ((cfg.weather === 'rain' && !lite && !S.tunnel && !(S.house && S.house.floor > 0.9) && !world.outro() && fx.view !== 'showroom' ? (world.seated() ? (S.car.bike ? 1.5 : 0) : 0.8) : 0) - L.uLens.value) * Math.min(1, lensCam === fx.cam && dt ? dt * 1.5 : 1); lensCam = fx.cam;
     L.uExp.value = 1.15 + (cfg.weather === 'rain' ? -0.06 : 0);
     post.seat.enabled = world.seated(); world.renderSun(ladder.on('shadow')); world.renderMirror(); world.renderRear();
-    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: 1 + 0.35 * L.uBoost.value }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
+    if (smear) world.stir(); post.render({ on: ladder.on, dt: since, cut: world.cuts(), smear: smear ? 1 : 0, open: 1 + 0.35 * L.uBoost.value, feign: weighing ? 1 : 0 }); /* nitrous: the shutter stays open longer */ since = 0; clock.end();
   }
   /** how much of each effect there is in this picture. smear: how much of the motion blur, none where nothing drives, or where somebody has asked for less movement */
   let smear = 0;
@@ -370,6 +373,7 @@ export function createRedline(canvas, opts = {}) {
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
+    if (weighing) { last = now; return; }
     if (paused || lost) { last = now; if (paused && !dark && sim.mode === 'play') pollPad(); /* the pad is the only hand some players have: it has to open the menu it closed */ return; }
     const every = lite ? EVERY.hero : sim.mode === 'attract' ? EVERY.watch : 0; if (every && now - drew < every - 3) return; // the drive moves on only when a picture is drawn
     raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (!stands) drag = raw > 0.05 ? drag + 1 : 0; if (sim.mode === 'play') { const x = HERE.x, z = HERE.z; whereIs(sim.S, HERE); if (!held && Math.hypot(HERE.x - x, HERE.z - z) > 150) { held = now + 8000; world.recut(); } } // set down somewhere else: the old picture stands until that place is there. Seldom more than a few frames, but a slow machine that is let go early starts its race in a street with holes in it
@@ -388,21 +392,22 @@ export function createRedline(canvas, opts = {}) {
   let gaveUp = false, slowFor = 0;
   function govern(now, raw) {
     if (lite && !gaveUp) { slowFor = raw > 0.09 ? slowFor + raw : 0; if (slowFor > 8) { gaveUp = true; onEvent({ type: 'cannot' }); } } // the still picture serves this machine better
-    const ms = clock.read(); if (scales) { if (ms !== null) scales(ms); return; } if (ladder.pinned) return; /* held by hand, for a picture: nothing is learned from it */ G.menu = fx.view === 'showroom'; if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.rung != null) return; /* an effect more or less: the size stays */ if (r.low) { if (lite) hero = HERO_LIGHT; else { effective = 'low'; ladder.reset({ quality: 'low', now: true }); } rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
+    const ms = clock.read(); if (ladder.pinned) return; /* held by hand, for a picture: nothing is learned from it */ G.menu = fx.view === 'showroom'; if (fell()) second.hear(ms, raw, G.scale); const r = G.frame(now, lite ? (now - drew) / 2 : now - drew, ms, (window.devicePixelRatio || 1) / plain()); if (!r || (ms === null && !stocked)) return; if (r.rung != null) return; /* an effect more or less: the size stays */ if (r.low) { if (lite) hero = HERO_LIGHT; else { effective = 'low'; ladder.reset({ quality: 'low', now: true }); } rebuild(); if (!lite) onEvent({ type: 'quality-auto', to: 'low' }); } else resize();
   }
 
-  /** What each rung costs this card at this size: { base, fog, coat ... , all }, milliseconds, each beside the picture without it. Only while the pictures run. null where the browser does not lend the card's clock */
-  let scales = null;
+  /** What each rung costs this card at the size it draws now: { base, fog, coat ... , all }, milliseconds, each beside the picture without it; base is the plain picture, all everything together.
+   *  One picture is drawn again and again while the drive waits, so nothing but the rung makes the difference; the smear is told that the lens comes on at 215 km/h (feign, post.js). Up the ladder and down again,
+   *  a few times over, for a card that warms up or slows down in between would otherwise lay that at the door of whatever came last. Works in a pause as well. null where the browser does not lend the card's clock */
+  let weighing = null;
   async function costs(pictures = 24) {
-    if (!running || paused || scales || !ladder.top) return null; const was = fx.pin, out = {}, heard = []; scales = (ms) => heard.push(ms); let last = 0;
+    if (gone || shut || dark || lost || weighing || laying || held || !ladder.top || clock.off) return null; const was = fx.pin, N = LADDER.length, heard = Array.from({ length: N + 1 }, () => []), each = 6, t0 = performance.now(); let any = false;
+    const beat = () => new Promise((r) => requestAnimationFrame(r)), one = async (n, keep) => { fx.pin = n; weighing = keep ? `${n}` : 'no'; since = 1 / 60; draw(0); await beat(); for (let ms = clock.read(); ms !== null; ms = clock.read()) { any = true; if (clock.name && clock.name !== 'no') heard[+clock.name].push(ms); } return !(gone || lost || dark || (!any && performance.now() - t0 > 4000) || performance.now() - t0 > 20000); };
     try {
-      for (let n = 0; n <= LADDER.length; n++) {
-        fx.pin = n; const t0 = performance.now(); let skip = 6; heard.length = 0; // the first few still tell of the rung before
-        while (heard.length < pictures + skip) { await pause(16); if (gone || !running || paused || (performance.now() - t0 > 4000 && heard.length <= skip)) return null; if (performance.now() - t0 > 8000) break; }
-        const l = heard.slice(skip).sort((a, b) => a - b), mid = l[l.length >> 1]; if (n) out[LADDER[n - 1].id] = +(mid - last).toFixed(2); else out.base = +mid.toFixed(2); last = mid;
-      }
-      out.all = +last.toFixed(2); return out;
-    } finally { scales = null; fx.pin = was; }
+      audio?.quiet(); for (let i = 0; i < 20; i++) if (!(await one(N, false))) return null; // awake first: a card at rest runs slowly
+      for (let i = 0, up = true; i < Math.max(1, Math.ceil(pictures / each)); i++, up = !up) for (let k = 0; k <= N; k++) for (let j = 0; j < each + 2; j++) if (!(await one(up ? k : N - k, j > 1))) return null; // the first two of a rung may still have something to set up
+      for (let i = 0; i < 4; i++) await one(0, false); const mid = heard.map((l) => l.sort((a, b) => a - b)[l.length >> 1]); if (mid.some((v) => v === undefined)) return null;
+      const out = { base: +mid[0].toFixed(2) }; LADDER.forEach((r, i) => { out[r.id] = +(mid[i + 1] - mid[i]).toFixed(2); }); out.all = +mid[N].toFixed(2); return out;
+    } finally { weighing = null; fx.pin = was; since = 0; last = performance.now(); if (!gone && !dark && (!running || paused)) draw(0); }
   }
 
   // the shift light: climbs through the last of the revs and reaches 1 where a change is perfect
