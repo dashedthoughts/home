@@ -40,7 +40,8 @@ float airLit(){ return mix(1., .8 + 3. * gMist, uFxFog); }
 /** the painted sky has no metres. d: the way you look. The mist lies at its foot, so that the far roofs stand out of it as the near ones do */
 vec3 airSky(vec3 c, vec3 d){
   if (uFxFog <= 0. || uAirK.w <= 0.) return c;
-  float k = uFogD * uAirK.w * .8 * min(airEdge(cameraPosition.y) * uAirK.y / max(d.y, .004), 2500.) + 3. * smoothstep(0., -.03, d.y), s = max(0., dot(d, uSunD));
+  bool wet = uPass > .5 && uPass < 1.5;                              // in the wet road: from above it, and a third, as in airThick
+  float k = (uFogD * uAirK.w * .8 * min(airEdge(wet ? 2. * uAirY - cameraPosition.y : cameraPosition.y) * uAirK.y / max(d.y, .004), 2500.) + 3. * smoothstep(0., -.03, d.y)) * (wet ? .3 : 1.), s = max(0., dot(d, uSunD));
   return mix(c, uFog + uAirC + uSunC * (.1 * s + .3 * s * s * s * s), (1. - exp(-k * k - k * .35)) * uFxFog);
 }
 `;
