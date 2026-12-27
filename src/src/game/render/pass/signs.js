@@ -31,5 +31,5 @@ export const boardMaterial = (tex) => new THREE.ShaderMaterial({ side: THREE.Dou
   vertexShader: 'attribute float aG; varying float vG; varying vec2 vUv; varying vec3 vWp, vNn; void main(){ vUv = uv; vG = aG; vNn = normal; vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
   fragmentShader: `${COMMON} uniform sampler2D map; varying float vG; varying vec2 vUv; varying vec3 vWp, vNn; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec3 n = normalize(vNn); if (!gl_FrontFacing) { t.rgb = vec3(.06); n = -n; }
     float head = headlight(vWp, n); vec3 c = t.rgb * (uAmb * .8 + vG + uDay * .3 + vec3(1., .96, .88) * head * (gl_FrontFacing ? 5.5 : 3.) + beacons(vWp, n) * 5.);
-    c += t.rgb * sunFall(vWp, n, sunSeen(vWp, n)) * .5; // SUN
+    c += t.rgb * sunFall(vWp, n, sunSeen(vWp, n)) * .28; // SUN
     gl_FragColor = vec4(fogged(c, vWp), 1.); }` });
