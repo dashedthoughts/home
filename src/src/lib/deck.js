@@ -15,6 +15,7 @@ export const speedAt = (v, t) => 1 + (v - 1) * Math.exp(-t / TAU);
 
 /** where everything lies in a window of w by h. safe = what the notch and the home bar take. All in pixels from the top left */
 export function layout(w, h, safe = {}) {
+  if (w / h < 0.9) { w = Math.max(240, w); h = Math.max(360, h); } else { w = Math.max(520, w); h = Math.max(120, h); } // a window smaller than this shows a part of it: worked out for less, circles come out smaller than nothing and the page breaks
   const { l = 0, r = 0, t = 0, b = 0 } = safe, tall = w / h < 0.9, low = !tall && h <= 520, g = tall || low ? 14 : Math.max(18, Math.min(30, w * 0.018)), kind = tall ? 'tall' : low ? 'low' : 'wide';
   let R, cx, cy, post, side; // side = the crate and the words, x y w h
   if (tall) { const wide = Math.min(560, w - l - r), top = h - b - 226; side = { x: (w - wide) / 2, y: top, w: wide, h: h - top }; R = Math.min(0.82 * w, (top - t) * 0.62, (top - t - 74) / 1.47); /* the last one: the arm's post stays clear of the button above it */ cx = w * 0.41; cy = top - R * 0.36; post = 58; }

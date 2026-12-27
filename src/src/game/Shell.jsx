@@ -1,4 +1,4 @@
-import { Suspense, forwardRef, lazy, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, forwardRef, lazy, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameCanvas from '../components/GameCanvas.jsx';
 import { projects } from '../data/content.js';
@@ -33,6 +33,8 @@ import { MiniMap, WorldMap, createDiary, roamNews, startOf, pickOf, district, fi
 
 // the record that turns while the city loads: asked for beside the engine, so neither waits for the other. If it does not come, the garage stands there as it is
 const deckHere = typeof window === 'undefined' ? null : import('../components/Deck.jsx').catch(() => ({ default: function None({ onDone }) { useEffect(onDone, []); return null; } })), Deck = lazy(() => deckHere);
+/** the record is there to pass the time. If it ever breaks, it goes, and the game stays */
+class Spare extends Component { state = { broke: false }; static getDerivedStateFromError() { return { broke: true }; } componentDidCatch(e) { console.error(e); this.props.onDone(); } render() { return this.state.broke ? null : this.props.children; } }
 
 // photo mode costs nothing until you drive: its code comes once you are on the road, so it is there when you press. It is asked for again if it did not come
 let photoHere = null, photoAsked = null;
@@ -514,7 +516,7 @@ export default function Shell() {
       <div className={`rl-still ${ready ? 'gone' : ''}`} style={stillFor(mapOf(cfg.map))} aria-hidden="true" />
       {!off && (!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
       <Wait ref={lamps} on={phase === 'garage' && !off && (!ready || want)} here={phase === 'garage' && !off} hush={wait || !!panel || more || bench || coat} touch={touch} word={!ready ? '' : laying ? MORE.laying : MORE.paint} />
-      {wait && !off && songs && <Suspense fallback={null}><Deck ref={deck} ready={ready} phone={touch} songs={songs} choice={cfg.radio === 'synth' ? 'house' : cfg.radio === 'link' && parseYT(cfg.radioLink || '') ? 'link' : cfg.artist || ARTISTS[0].id} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={pickSong} onDone={() => setWait(false)} /></Suspense>}
+      {wait && !off && songs && <Spare onDone={() => setWait(false)}><Suspense fallback={null}><Deck ref={deck} ready={ready} phone={touch} songs={songs} choice={cfg.radio === 'synth' ? 'house' : cfg.radio === 'link' && parseYT(cfg.radioLink || '') ? 'link' : cfg.artist || ARTISTS[0].id} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={pickSong} onDone={() => setWait(false)} /></Suspense></Spare>}
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link></header>

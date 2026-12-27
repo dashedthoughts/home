@@ -77,6 +77,6 @@ export function watchReleases() {
   // a tab somebody comes back to after a while: look once, and take the new release at the next change of page
   let seen = Date.now(), old = false;
   document.addEventListener('visibilitychange', () => { if (document.hidden || old || Date.now() - seen < 9e5) return; seen = Date.now(); newer().then((n) => { old = !!n; }, () => {}); });
-  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'newer') old = true; }); // the line was slow and this is the page of the last visit (sw.js)
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data !== 'newer') return; old = true; if (performance.now() < 12000 && !navigator.userActivation?.hasBeenActive) refresh(); }); // the line was slow and this is the page of the last visit (sw.js)
   window.addEventListener('hashchange', () => { if (old) refresh(); });
 }
