@@ -67,8 +67,9 @@ vec3 rockRelief(vec3 wp, vec3 n, float px, inout float cav){
     G += (X * b.y * .8 + vec3(0., 1., 0.) * b.z * 1.1) * .32 * f;
   }
   vec3 Y = vec3(0., 1., 0.); if (steep < .5) { side = wp.xz; X = vec3(1., 0., 0.); Y = vec3(0., 0., 1.); } // a gentle slope is seen from above
-  f = 1. - smoothstep(.2, .62, px * 3.3); if (f > 0.) { b = vnd(side * vec2(3.1, 5.7) + 3.); G += (X * b.y * 3.1 + Y * b.z * 5.7) * .046 * f * mix(.4, 1., steep); o *= 1. - .25 * f * smoothstep(.45, .1, b.x); }
-  f = 1. - smoothstep(.2, .62, px * 11.); if (f > 0.) { b = vnd(mat2(.8, .6, -.6, .8) * side * 11.); G += (X * (b.y * .8 + b.z * -.6) + Y * (b.y * .6 + b.z * .8)) * .2 * f; o *= 1. - .2 * f * smoothstep(.45, .1, b.x); }
+  f = 1. - smoothstep(.2, .62, px * 3.3); if (f > 0.) { b = vnd(side * vec2(3.1, 5.7) + 3.); G += (X * b.y * 3.1 + Y * b.z * 5.7) * .036 * f * mix(.4, 1., steep); o *= 1. - .25 * f * smoothstep(.45, .1, b.x); }
+  f = (1. - smoothstep(.2, .62, px * 11.)) * (.3 + .7 * smoothstep(.35, .75, b.x)) * (.35 + .65 * smoothstep(.3, .7, a.x)); if (f > 0.) { // coarse here, smooth there: the same grain everywhere looks like a pattern printed on it
+     b = vnd(mat2(.8, .6, -.6, .8) * side * 11.); G += (X * (b.y * .8 + b.z * -.6) + Y * (b.y * .6 + b.z * .8)) * .15 * f; o *= 1. - .16 * f * smoothstep(.45, .1, b.x); }
   f = 1. - smoothstep(.2, .62, px * 37.); if (f > 0.) { b = vnd(side * 37.); G += (X * b.y + Y * b.z) * .2 * f; }
   cav *= mix(1., o, uFxRelief); G -= n * dot(G, n); return normalize(n - G * uFxRelief);
 }
