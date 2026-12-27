@@ -3,7 +3,7 @@
 //   nobody in the seat: in the last pass (post.js, Final).   in the seat: in the pass that puts the world behind the cabin (seats.js, CockpitPass), so the cabin stays clean.
 //   photo mode: in the three shaders there that look at the raw picture (photo.js), without the smear.
 //   c = screen(uv, c);     uv: 0..1, c: what the picture shows there. Whoever includes SCREEN has first said #define WORLD <the sampler with the picture>
-// uFxAo, uFxRays, uFxBlur 0..1: the rungs. 0 = skip it. What burns (brighter than about 1) is not darkened. The car you drive and what stands still are never smeared.
+// uFxAo, uFxRays, uFxBlur 0..1: the rungs. 0 = skip it. #define BARE: this machine never has any of them (a phone, LOW), and its shader does not carry them. What burns (brighter than about 1) is not darkened. The car you drive and what stands still are never smeared.
 import * as THREE from 'three';
 
 const none = (v) => { const t = new THREE.DataTexture(new Uint8Array(v), 1, 1); t.needsUpdate = true; return t; }, m4 = (n) => Array.from({ length: n }, () => new THREE.Matrix4());
@@ -38,6 +38,11 @@ vec3 eyeAt(vec2 uv){ vec4 p = uInvP * vec4(vec3(uv, deep(uv)) * 2. - 1., 1.); re
 const AO_R = '1.1', AO_FAR = '70.'; // metres: how far a corner reaches, and where there is none any more
 
 export const SCREEN = /* glsl */ `
+#ifdef BARE
+#define uFxBlur 0.
+#define uLaid 0.
+vec3 screen(vec2 uv, vec3 c){ return c; }
+#else
 ${DEPTH}
 uniform float uFxAo, uFxRays, uFxBlur, uLaid, uCut, uShut; uniform highp sampler2D tAo; uniform sampler2D tRays; uniform mat4 uBack;
 // The corners are half the size. Each point takes from the four round it only what lies as deep as itself: the edge of a car never gets the shade of the wall behind it
@@ -69,6 +74,7 @@ vec3 screen(vec2 uv, vec3 c){
   if (uFxBlur > 0. && uCut < .5) c = smear(uv, c);
   if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) c *= mix(1., corners(uv), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } // a tube, a lamp or a flame has no dark corners
   return c; }
+#endif
 `;
 
 /** THE CORNERS, a small picture. E: see createRays in air.js

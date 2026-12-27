@@ -34,10 +34,9 @@ const Final = {
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
       float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur); /* the true smear stands in for it */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
-      vec3 col;
-      if (b < .0008) col = at(vUv);
-      else { col = vec3(0.); float j = h(gl_FragCoord.xy) * .25; for (int i = 0; i < 5; i++) { vec2 q = vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += at(q); } col /= 5.; }
-      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = at(bent); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
+      vec3 col = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25; // one place that asks for the world, not two: on Windows every call is written out in full, with all its loops
+      for (int i = 0; i < 5; i++) { if (i >= n) break; col += at(n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)); } col /= float(n);
+      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(texture2D(tDiffuse, bent).rgb + texture2D(tBloom, bent).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
       if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
         vec2 q = c * vec2(uAspect, 1.); float a = atan(q.y, q.x) * 28., k = floor(a), s = h(vec2(k, 3.)), t = uT * (1.6 + 1.2 * s) + s * 17., g = h(vec2(k, floor(t))), l = r - .34 - .5 * h(vec2(k, 9.)) - .5 * fract(t);
@@ -58,7 +57,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   if (rungs) { world.depthTexture = new THREE.DepthTexture(W0, H0, THREE.UnsignedIntType); world.depthTexture.minFilter = world.depthTexture.magFilter = THREE.NearestFilter; }
   const quad = new FullScreenQuad(), draw = (material, target) => { const was = renderer.autoClear; renderer.autoClear = false; quad.material = material; renderer.setRenderTarget(target); quad.render(renderer); renderer.autoClear = was; };
   const u = EYE_U, E = { renderer, U, u, draw }, ao = rungs ? createAo(E) : null, rays = rungs ? createRays(E) : null, blank = { ao: u.tAo.value, rays: u.tRays.value };
-  const cp = new CockpitPass(cabin);
+  const cp = new CockpitPass(cabin); if (!rungs) cp.q.material.defines = { BARE: 1 };
   const bp = new UnrealBloomPass(new THREE.Vector2(size.x * bloom, size.y * bloom), 0.32, 0, 1.0);
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace(/vec4 texel = ([^;]+);/, 'vec4 texel = $1; texel = vec4(ok3(texel.rgb), 1.); texel.rgb *= min(1., 1.9 / max(texel.r, max(texel.g, max(texel.b, .01))));'); bp.materialHighPassFilter.fragmentShader = SOUND + bp.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = mix(luminance(texel.xyz), max(texel.r, max(texel.g, texel.b)), .38);'); // it draws a picture a quarter the size, and one look a point sees four of its sixteen pixels: a thin tube was there in one picture and gone in the next, and its glow blinked. Four looks see them all
   bp.materialHighPassFilter.fragmentShader = bp.materialHighPassFilter.fragmentShader.replace('void main() {', 'vec4 one(vec2 at) {').replace('texture2D( tDiffuse, vUv )', 'texture2D( tDiffuse, at )').replace('gl_FragColor = mix( outputColor, texel, alpha );', 'return mix( outputColor, texel, alpha );') + 'void main() { vec2 e = 1. / vec2(textureSize(tDiffuse, 0)); gl_FragColor = (one(vUv + e) + one(vUv - e) + one(vUv + vec2(e.x, -e.y)) + one(vUv + vec2(-e.x, e.y))) * .25; }';
@@ -68,7 +67,7 @@ export function createPost(renderer, scene, camera, { samples = 4, bloom = 0.5, 
   // three.js stops each blur where its bell is still at 0.6 of its height, which draws a square round every lamp. A narrower bell is gone by the edge
   for (const m of bp.separableBlurMaterials) { const u = m.uniforms.gaussianCoefficients, n = u.value.length, s = n / 2.4; u.value = u.value.map((_, i) => Math.exp((-0.5 * i * i) / (s * s))); }
   const lens = {}; for (const k in Final.uniforms) lens[k] = k in EYE_U && k !== 'uLaid' ? EYE_U[k] : { value: Final.uniforms[k].value };
-  const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, depthTest: false, depthWrite: false });
+  const fin = new THREE.ShaderMaterial({ uniforms: lens, vertexShader: Final.vertexShader, fragmentShader: Final.fragmentShader, defines: rungs ? {} : { BARE: 1 }, depthTest: false, depthWrite: false });
   // the glow is added in the last pass: laying it over the picture first cost a second full screen with every sample of it, and a second resolve
   const own = bp.fsQuad, paint = own.render.bind(own); own.render = (r) => { if (own.material !== bp.blendMaterial) paint(r); }; lens.tBloom.value = bp.renderTargetsHorizontal[0].texture;
   const last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, from0 = new THREE.Vector3(), here0 = new THREE.Vector3(), step0 = new THREE.Matrix4(); /* where the lens stood in the last picture (screen.js, fill) */ let seen = camera, W = W0, H = H0, tick = 0, cuts = -1, first = true, wanted = 0, primed = false;
