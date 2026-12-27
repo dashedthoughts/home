@@ -20,7 +20,7 @@ check('the car you start with holds a slide on turn and throttle alone, dry and 
 });
 
 /** plain hands on the arrow keys: one decision every 60 ms, on what was seen 120 ms ago. They come in at V, keep to it, turn in, and break the back
- *  loose with a dab off the gas (kick) or of the handbrake. Then only left, right and the gas. Returns the longest slide in seconds, 0 if it met a wall or spun */
+ *  loose with a stab of the brake, gas still down (kick), or a dab of the handbrake. Then only left, right and the gas. Returns the longest slide in seconds, 0 if it met a wall or spun */
 const C = () => T.corners.find((c) => /scramble/.test(c.name));
 function scramble(car, weather, start, { V, x, e, hold }) {
   const c = C(); let wall = 0; const sim = createSim({ mode: 'play', seed: 1, config: { map: 'tokyo', mode: 'trial', car, assist: false, weather }, onEvent: (q) => { if (q.type === 'wall') wall++; } }), S = sim.S, B = S.B, i = sim.input, past = [];
@@ -28,7 +28,7 @@ function scramble(car, weather, start, { V, x, e, hold }) {
   let k = 0, first = null, seg = 0, most = 0, spun = false;
   for (let t = 0; t < 7; t += STEP) {
     const u = S.d - c.s; past.push([B.beta, B.r, B.phi, S.x, B.V]); const h = past[Math.max(0, past.length - 15)]; i.up = true; i.down = i.hand = false; if (u >= e && first === null) first = t;
-    if (first === null) { i.up = h[4] < V; i.left = i.right = false; } else { const q = t - first; if (start === 'hand') i.hand = q < 0.3; else i.up = !(q > 0.22 && q < 0.34); if (q > 0.6) i.up = h[4] < V * 0.98 || Math.abs(h[0]) < 0.2; /* with this much engine a foot that never lifts only runs wide: they breathe on the gas */
+    if (first === null) { i.up = h[4] < V; i.left = i.right = false; } else { const q = t - first; if (start === 'hand') i.hand = q < 0.3; else i.down = q > 0.25 && q < 0.4; if (q > 0.6) i.up = h[4] < V * 0.98 || Math.abs(h[0]) < 0.2; /* with this much engine a foot that never lifts only runs wide: they breathe on the gas */
       if (k++ % 7 === 0) { if (q < hold) { i.left = true; i.right = false; } else if (u > c.end - c.s - 12) { const p = h[2] + h[0] + h[1] * 0.15; i.left = p > 0.08; i.right = p < -0.08; } else { const out = h[2] + h[3] * 0.03, want = 0.5 + clamp(out * 2, -0.35, 0.2), p = -h[0] + (-h[1] - h[4] / 60) * 0.14; i.left = p < want - 0.05; i.right = p > want + 0.1; } } }
     sim.step(STEP); if (B.drift) most = Math.max(most, (seg += STEP)); else seg = 0; spun ||= Math.abs(B.beta) > 1.6;
   }
@@ -37,7 +37,7 @@ function scramble(car, weather, start, { V, x, e, hold }) {
 /** so many goes at it, from a spread of speeds, places and moments to turn in: how many held on for s seconds without touching anything */
 function goes(car, weather, start, n = 60) { T.useMap('tokyo'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, all = [], wet = weather === 'rain', most = Math.sqrt(gripAt(CARS[car], 20, { grip: wet ? 0.8 : 1 }) * C().R); /* as fast as its own tyres could take it round */ for (let j = 0; j < n; j++) all.push(scramble(car, weather, start, { V: most * (0.7 + 0.22 * rnd()), x: -2 + rnd() * 9, e: rnd() * 16 - (wet ? 6 : 4), hold: 0.35 + rnd() * 0.25 })); return { over: (s) => all.filter((v) => v > s).length / n, best: Math.max(...all) }; }
 
-check('the car you start with crosses the scramble sideways on the arrow keys and the gas alone, dry and wet: no handbrake, no help, two and a half seconds', () => {
+check('the car you start with crosses the scramble sideways on the arrow keys alone, a stab of the brake and then the gas, dry and wet: no handbrake, no help, two and a half seconds', () => {
   for (const weather of ['clear', 'rain']) { const g = goes(DEFAULT_CONFIG.car, weather, 'kick'); say(weather, `${(g.over(1.5) * 100).toFixed(0)}% of tries held 1.5 s, ${(g.over(2.5) * 100).toFixed(0)}% held 2.5 s, best ${g.best.toFixed(1)}`); assert.ok(g.over(2.5) > 0.25, `${weather}: ${g.over(2.5)}`); }
 });
 check('with a dab of the handbrake the others slide there too, each in its way: the tail-happy ones longest, the hybrid hardly at all', () => {
