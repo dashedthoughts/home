@@ -62,7 +62,7 @@ vec3 smear(vec2 uv, vec3 c){ return c; }
 uniform float uMoverN; uniform mat4 uMoverIn[${MOVERS}], uMoverBack[${MOVERS}]; uniform vec4 uMoverAt[${MOVERS}];
 // The three nearest cars whose place on the screen lies within reach of this point. Asked once, so that the looks below ask three boxes at most and most points none at all: every car for every look was
 // a loop inside a loop, which Windows takes seconds to translate and the card pays for at every point of the road
-ivec3 crowd(vec2 lo, vec2 hi){ ivec3 c = ivec3(-1); int n = int(uMoverN + .5); for (int i = 0; i < ${MOVERS}; i++) { if (i >= n) break; vec4 r = uMoverAt[i]; if (c.z < 0 && lo.x < r.z && lo.y < r.w && hi.x > r.x && hi.y > r.y) { if (c.x < 0) c.x = i; else if (c.y < 0) c.y = i; else c.z = i; } } return c; }
+ivec3 crowd(vec2 lo, vec2 hi){ ivec3 c = ivec3(-1); int n = int(uMoverN + .5); for (int i = 0; i < ${MOVERS}; i++) { vec4 r = uMoverAt[i]; if (i < n && c.z < 0 && lo.x < r.z && lo.y < r.w && hi.x > r.x && hi.y > r.y) { if (c.x < 0) c.x = i; else if (c.y < 0) c.y = i; else c.z = i; } } return c; }
 bool rides(int i, vec3 p){ if (i < 0) return false; vec3 q = abs((uMoverIn[i] * vec4(p, 1.)).xyz); return max(q.x, max(q.y, q.z)) < 1.; }
 int rider(ivec3 c, vec3 p){ return rides(c.x, p) ? c.x : rides(c.y, p) ? c.y : rides(c.z, p) ? c.z : -1; }
 float sane(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 16.); } // see ok3 in post.js: one bad point must not become sixteen
@@ -72,13 +72,12 @@ vec3 smear(vec2 uv, vec3 c){
   vec3 p = eyeAt(uv); vec2 most = 22. * uDots.w / 720. * uDots.xy; ivec3 who = crowd(uv - most, uv + most); int k = rider(who, p); vec4 b = (k < 0 ? uBack : uMoverBack[k]) * vec4(p, 1.); if (b.w < .1) return c;
   vec2 v = (uv - (b.xy / b.w * .5 + .5)) * uShut * uDots.zw; float l = length(v), unit = uDots.w / 720., len = min(max(l - 1.5 * unit, 0.), 40. * unit) * uFxBlur * mix(.35, 1., smoothstep(.1, .42, length((uv - vec2(.5, .54)) * vec2(1.15, 1.)))); // the road you are looking for lies in the middle of the picture, and it stays sharp. And up to a point and a bit nothing happens at all: it comes in from there without a step
   if (len < .3) return c;
-  if (who.x >= 0) for (int i = 0; i < 4; i++) { vec2 q = uv + vec2(i < 2 ? float(i * 2 - 1) : 0., i > 1 ? float(i * 2 - 5) : 0.) * uDots.xy; if (rider(who, lies(q, metres(q))) != k) return c; } // the outline itself: this point is half car and half road, and has the depth of only one of them. It stays, or the car would get teeth
+  bool rim = false; if (who.x >= 0) for (int i = 0; i < 4; i++) { vec2 q = uv + vec2(i < 2 ? float(i * 2 - 1) : 0., i > 1 ? float(i * 2 - 5) : 0.) * uDots.xy; if (rider(who, lies(q, metres(q))) != k) rim = true; } if (rim) return c; // the outline itself: this point is half car and half road, and has the depth of only one of them. It stays, or the car would get teeth
   v *= len / l; float n = 2. * clamp(ceil(len / (4.8 * unit)), 2., 8.), z = -p.z, near = z - .5 - .02 * z, w = 1.;
   float w0 = 1. / (1. + max(c.r, max(c.g, c.b))); vec3 s = c * w0; w = w0; // a tube many times brighter than white would draw its every look as a step of its own: the brighter, the less it weighs, and the streak runs out evenly. So no noise is needed, and there is none
-  for (float i = 0.; i < 16.; i++) { if (i >= n) break;
-    vec2 q = uv + v * ((i + .5) / n - .5) * uDots.xy; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) continue;
-    float zq = metres(q); if (zq < near) continue; if (who.x >= 0 && rider(who, lies(q, zq)) != k) continue;
-    vec3 a = textureLod(WORLD, q, 0.).rgb; a = vec3(sane(a.r), sane(a.g), sane(a.b)); float wa = 1. / (1. + max(a.r, max(a.g, a.b))); s += a * wa; w += wa; }
+  for (int j = 0; j < 16; j++) { float i = float(j); vec2 q = uv + v * ((i + .5) / n - .5) * uDots.xy; if (i < n && q.x >= 0. && q.y >= 0. && q.x <= 1. && q.y <= 1.) { // nothing leaves the loop early: Windows writes it out in full, and every way out makes that longer
+    float zq = metres(q); if (zq >= near && (who.x < 0 || rider(who, lies(q, zq)) == k)) {
+    vec3 a = textureLod(WORLD, q, 0.).rgb; a = vec3(sane(a.r), sane(a.g), sane(a.b)); float wa = 1. / (1. + max(a.r, max(a.g, a.b))); s += a * wa; w += wa; } } }
   return s / w; }
 #endif
 vec3 screen(vec2 uv, vec3 c){

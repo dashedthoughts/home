@@ -214,7 +214,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
       ${COAT}
       ${instanced ? '' : 'uniform float uSee;'}
-      void main(){
+      vec4 gOut; void shade(){ // the haze is laid over it at one place, in main(): Windows writes it out again for every way that leads there
         ${instanced ? '' : 'if (uSee < .996 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= uSee) discard;'}
         vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec4 mt = vM; vec3 alb = vC;
         ${glass || instanced ? '' : /* glsl */ `vec3 ab = abs(vW.xyz), dx = dFdx(vL), dy = dFdy(vL); vec2 fw = fwidth(vec2(ab.y - max(ab.x, ab.z), ab.x - ab.z));
@@ -228,7 +228,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float glow = mt.w;
         if (glow > .001) { // a lamp: hot in the middle, coloured at the edge
           float f = spow(clamp(dot(n, V), .001, 1.), .6); vec3 c = vC * glow * (.55 + .6 * f) + vec3(1.) * max(0., glow - 2.) * .12 * f;
-          gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
+          gOut = vec4(c + vC * .05, 1.); return; }
         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
         gSeen = sunSeen(vP, n);                                      // SUN
         float lacquer = max(vK, step(.02, mt.z)) * smoothstep(.45, .2, mt.y); // 1 on polished paint (a stripe in the body's own colour is body: it has the flake), 0 on matt film and everything that is not bodywork
@@ -236,12 +236,14 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 R = reflect(-V, nc);
         float nv = clamp(dot(n, V), 0., 1.), F = mt.x + (1. - mt.x) * spow(1. - nv, 5.) * (1. - mt.y * .8);
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark
-        vec3 refl = city(R, vP, rough) / (1. + 5. * turn), fall, seen; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
+        vec3 refl = vec3(0.), flake = vec3(0.), fall, seen;
+        ${glass ? 'refl = city(R, vP, rough);' : 'for (int i = 0, m = mt.z != 0. ? 2 : 1; i < m; i++) { vec3 c = city(i == 0 ? R : normalize(mix(R, n, .55)), vP, i == 0 ? rough : .9); if (i == 0) refl = c; else flake = c; }'} // what the lacquer sees and what the flake under it sees: one text, asked twice only where there is flake
+        refl /= 1. + 5. * turn; signs(vP, n, R, rough, fall, seen); refl += seen * 3.4;
         ${glass ? /* glsl */ `
-        if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02) * min(1., vC.g * 6.2); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gl_FragColor = vec4(fogged(e / o, vP), o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
+        if (mt.x > .5) { float f = .045 + .955 * spow(1. - nv, 5.); vec3 e = refl * (f * 1.5 + .02) * min(1., vC.g * 6.2); float o = clamp(f * .5 + max(e.r, max(e.g, e.b)), .02, .92); gOut = vec4(e / o, o); return; } // METAL among the glass is the clear cover of a lamp: nothing of its own but what it mirrors
         float a = clamp(.5 + F * .9 + max(refl.r, refl.g) * .12, 0., 1.);
         vec3 c = vC * .3 + refl * (F * 1.1 + .05); ${instanced ? '' : 'if (web > 0.) { a = mix(a, .9, web); c = mix(c, vec3(.34, .37, .4) * (.35 + 2. * max(uAmb.r, max(uAmb.g, uAmb.b))) + refl * .3 + fall * .5, web); }'}
-        gl_FragColor = vec4(fogged(c / a, vP), a);` : /* glsl */ `
+        gOut = vec4(c / a, a);` : /* glsl */ `
         float up = n.y * .5 + .5;
         vec3 amb = uAmb * (.3 + .9 * up) + uGlowC * .035 * (1. - up);
         if (uEnv.w > .5) amb = vec3(.075, .085, .115) * (.25 + .9 * up);
@@ -252,7 +254,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         float seat = max(0., uFuzz - 1.); spark *= 1. - seat; // over your own bonnet the paint is dark and deep, and what it mirrors is the picture: no glitter, no putty
         float still = 1. - .66 * uSt; amb *= still; L *= still;
         vec3 base = alb * (amb + L) * (1. + fl * (.8 * spow(nv, 2.) - .25));
-        base += alb * fl * city(normalize(mix(R, n, .55)), vP, .9) * .55 * still + alb * spark * fl * L * 1.6;
+        base += alb * fl * flake * .55 * still + alb * spark * fl * L * 1.6;
         base += alb * fall * 1.6 / (1. + .6 * max(fall.r, max(fall.g, fall.b))); base *= 1. - .55 * seat * smoothstep(.3, .9, n.y);
         base += alb * sunFall(vP, n, gSeen) * (.2 + .32 * max(0., dot(n, uSunD))); /* paint keeps its form: what faces the sun gets the most */                         // SUN
         vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
@@ -263,8 +265,9 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         c += open * (alb * .75 + .012) * vec3(.62, .74, 1.) * mix(.35, 1., under) * (.045 + .16 * max(0., dot(n, uSunD)) + .07 * up * up + .42 * (.2 + .8 * up) * spow(1. - nv, 3.5));
         c += (alb + .02) * vT * .055 * step(uEnv.w, .5) * (1. - uDay);
         c = coat(c, base, refl, nc, V, F, rough, lacquer);           // COAT
-        gl_FragColor = vec4(fogged(c, vP), 1.);`}
-      }`,
+        gOut = vec4(c, 1.);`}
+      }
+      void main(){ shade(); gl_FragColor = vec4(fogged(gOut.rgb, vP), gOut.a); }`,
   });
 }
 /** fill a material's palette. paint: {body, stripe, trim, flake} */

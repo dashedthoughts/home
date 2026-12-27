@@ -89,13 +89,13 @@ function crowdMaterial(level) {
       varying vec3 vN, vP, vC, vL; varying vec2 vUv; varying float vO; flat varying float vK; flat varying vec4 vPh; flat varying float vS; flat varying vec3 vAc;
       float seg(float x, float a, float w){ float e = fwidth(x) + .0015; return smoothstep(w + e, w - e * .5, abs(x - a)); }
       float g2(float a, float w){ a /= w; return exp(-a * a); }
-      void main(){
+      vec4 gOut; bool gBare = false; void shade(){ // the haze is laid over it at one place, in main() (vehicles.js)
         int k = int(vK + .5); vec3 V = normalize(cameraPosition - vP), n = normalize(vN); float d = length(cameraPosition - vP), A = 1.;
-        if (k == 16) { float a = 1. - vUv.x; gl_FragColor = vec4(uFog * .1, .62 * a * a * (3. - 2. * a)); if (gl_FragColor.a < .01) discard; return; }
+        if (k == 16) { float a = 1. - vUv.x; gOut = vec4(uFog * .1, .62 * a * a * (3. - 2. * a)); gBare = true; if (gOut.a < .01) discard; return; }
         if (k == 6) { // a phone: bright glass on the owner's side, a dark back
-          bool face = dot(n, normalize(vPh.xyz - vP + 1e-4)) > 0. ; vec3 c = vUv.x > .1 && vUv.x < .6 ? vec3(.7, .85, 1.) * (.9 + .7 * vn(vL.xy * 60. + floor(uTime * .4 + vS * 7.))) : vec3(.02); gl_FragColor = vec4(fogged(c, vP), 1.); return; }
-        if (k == 17) { gl_FragColor = vec4(fogged(vec3(1., .95, .85) * 2.2, vP), 1.); return; }
-        if (k == 18) { gl_FragColor = vec4(fogged(vec3(1., .03, .04) * 1.6, vP), 1.); return; }
+          bool face = dot(n, normalize(vPh.xyz - vP + 1e-4)) > 0. ; vec3 c = vUv.x > .1 && vUv.x < .6 ? vec3(.7, .85, 1.) * (.9 + .7 * vn(vL.xy * 60. + floor(uTime * .4 + vS * 7.))) : vec3(.02); gOut = vec4(c, 1.); return; }
+        if (k == 17) { gOut = vec4(vec3(1., .95, .85) * 2.2, 1.); return; }
+        if (k == 18) { gOut = vec4(vec3(1., .03, .04) * 1.6, 1.); return; }
         if (k == 4 || k == 5 || k == 11 || !gl_FrontFacing && k == 0) if (dot(n, V) < 0.) n = -n;
         Str s = street(vP); vec3 alb = vC; float gloss = .25, sh = .5, wrap = .25, fx = vUv.y - .5, u = vUv.x;
         #ifndef FAR
@@ -151,8 +151,9 @@ function crowdMaterial(level) {
           if (vPh.w > 0.) { vec3 q = vPh.xyz - vP; float r2 = dot(q, q); col += vec3(.5, .72, 1.) * (alb + .01) * (max(0., dot(n, normalize(q))) * .75 + .25) * .085 / (r2 + .035) * vPh.w; } // the screen lights the face over it
           col *= mix(.45, 1., smoothstep(0., .5, vL.y));
         }
-        gl_FragColor = vec4(fogged(col, vP), A);
-      }`,
+        gOut = vec4(col, A);
+      }
+      void main(){ shade(); if (!gBare) gOut.rgb = fogged(gOut.rgb, vP); gl_FragColor = gOut; }`,
   }));
 }
 

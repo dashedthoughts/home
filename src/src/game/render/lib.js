@@ -85,12 +85,12 @@ float vw(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); f
 // the coloured light that signs and lamps leave in the air at a place
 vec3 airAt(vec3 p){
   vec2 m = (p.xz - uAirBox.xy) / uAirBox.zw; if (uAir < .5 || m.x < 0. || m.y < 0. || m.x > 1. || m.y > 1.) return vec3(0.);
-  vec4 a = texture2D(tAir, m); float h = p.y - a.a; return a.rgb * exp(-sq(h / (h > 0. ? 26. : 15.)));
+  vec4 a = textureLod(tAir, m, 0.); float h = p.y - a.a; return a.rgb * exp(-sq(h / (h > 0. ? 26. : 15.)));
 }
 // the same light where it lands on a wall: only a wall that looks at the light gets it, and it is gone a few floors up
 vec3 airOn(vec3 p, vec3 n){
   vec2 m = (p.xz + n.xz * 9. - uAirBox.xy) / uAirBox.zw; if (uAir < .5 || m.x < 0. || m.y < 0. || m.x > 1. || m.y > 1.) return vec3(0.);
-  vec4 a = texture2D(tAir, m); float h = p.y - a.a; return mix(vec3(dot(a.rgb, vec3(.33))), a.rgb, .6) * exp(-sq(h / (h > 0. ? 13. : 15.)));
+  vec4 a = textureLod(tAir, m, 0.); float h = p.y - a.a; return mix(vec3(dot(a.rgb, vec3(.33))), a.rgb, .6) * exp(-sq(h / (h > 0. ? 13. : 15.)));
 }
 // what of it lies between the lens and here
 vec3 airGlow(vec3 wp){
@@ -138,11 +138,10 @@ uniform vec4 uCopP[4], uCopD[4]; uniform vec3 uHeliP, uHeliD; uniform float uHel
 vec3 beacons(vec3 wp, vec3 n){
   vec3 c = vec3(0.);
   for (int i = 0; i < 4; i++) {
-    vec4 p = uCopP[i], q = uCopD[i]; if (p.w <= 0.) break;
-    vec3 v = wp - p.xyz; float d2 = dot(v, v); if (d2 > 4900.) continue;
+    vec4 p = uCopP[i], q = uCopD[i]; vec3 v = wp - p.xyz; float d2 = dot(v, v); if (p.w > 0. && d2 <= 4900.) {
     float d = sqrt(d2); vec2 h = v.xz / max(length(v.xz), .05);
     float a = max(0., dot(h, q.xy)), b = max(0., dot(h, q.zw)); a *= a; a *= a * a; b *= b; b *= b * b;
-    c += p.w * (.3 + .7 * max(0., dot(-v, n) / max(d, .1))) * smoothstep(70., 15., d) * 60. / (60. + d2) * (vec3(1., .035, .05) * (a + .05) + vec3(.05, .16, 1.) * (b * 1.3 + .05));
+    c += p.w * (.3 + .7 * max(0., dot(-v, n) / max(d, .1))) * smoothstep(70., 15., d) * 60. / (60. + d2) * (vec3(1., .035, .05) * (a + .05) + vec3(.05, .16, 1.) * (b * 1.3 + .05)); }
   }
   if (uHeliI > 0.) { vec3 v = wp - uHeliP; float d = length(v); v /= max(d, .1); float k = dot(v, uHeliD); c += vec3(.84, .92, 1.) * uHeliI * (smoothstep(.9972, .9982, k) * .3 + smoothstep(.985, .9985, k) * .035) * (.35 + .65 * max(0., dot(-v, n))); }
   return c;
@@ -162,6 +161,8 @@ export const mastAt = (s, u, L) => { let e = 0; for (const k of [Math.floor(s / 
 /** what the ground gets of it: never dark between two masts, well lit under one */
 export const FLOOD = [0.45, 0.86];
 
+/** how much of the haze a landmark takes: a number, not a word in the shader, or every one of them would be a shader of its own. The same number is the same object (bundle.js) */
+const hazes = new Map(), hazeOf = (v) => { if (!hazes.has(v)) hazes.set(v, { value: v }); return hazes.get(v); };
 const base = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) } });
 
 // ---------------------------------------------------------------- the road
@@ -306,7 +307,7 @@ export function roadMaterial() {
           float str = mix(.02, .21, rough) * smoothstep(1., 22., dist);
           vec3 a = vec3(0.); float wsum = 0.;
           float jit = (h21(gl_FragCoord.xy) - .5) * .3;
-          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7.; float w = 1. - .75 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2(bump * .3 * t, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; wsum += w; }
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7.; float w = 1. - .75 * abs(t - .4); vec3 q = textureLod(tMirror, m + vec2(bump * .3 * t, (t - .4) * str * 2.), 0.).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; wsum += w; }
           a = max(vec3(0.), mix(vec3(dot(a, vec3(.33))), a, 1.25)); refl = a / wsum * mix(1., .55 + .9 * vn(gq * vec2(2.9, 5.3) + 11.), (1. - pud) * gr * smoothstep(45., 10., dist)); // the grain of the asphalt breaks a streak across, it does not bend it
         }
         float k = mix(.22, 1., pud) * mix(.55, 1.15, wet) * (1. - .75 * paint) * (1. - .6 * kb) * mix(1., mix(.4, 1., smoothstep(.55, 1., wet)), flood); // a racing surface drains: a mirror only in the rain
@@ -331,7 +332,7 @@ export function roadMaterial() {
 /** haze: how much of the night's fog it takes (1 = all). Landmarks take less, so they stand out from a kilometre off */
 export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = false } = {}) { // moving: the mesh has a transform of its own
   return base({
-    side,
+    side, uniforms: { uHaze: hazeOf(haze) },
     vertexShader: /* glsl */ `
       attribute vec4 aC;   // baked colour, a = glow (adds unlit light of its own)
       varying vec4 vC; varying vec3 vWp; varying vec3 vNn;
@@ -339,7 +340,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
     fragmentShader: /* glsl */ `
       ${COMMON}
       ${RELIEF}
-      varying vec4 vC; varying vec3 vWp; varying vec3 vNn;
+      varying vec4 vC; varying vec3 vWp; varying vec3 vNn; uniform float uHaze;
       void main(){
         vec3 n = normalize(vNn);
         float seen = sunSeen(vWp, gl_FrontFacing ? n : -n), cav = 1.;  // SUN
@@ -358,7 +359,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
         if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen) * .8; // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
         col += vC.rgb * glaze * 9.;                                  // RELIEF
-        gl_FragColor = vec4(${haze < 1 ? `landmark(col, vWp, ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
+        gl_FragColor = vec4(landmark(col, vWp, uHaze), 1.);
       }`,
   });
 }
@@ -367,7 +368,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
 /** haze as in structMaterial. flip: the same buildings upside down under the water, for a reflection */
 export function facadeMaterial({ haze = 1, flip = false } = {}) {
   return base({
-    side: flip ? THREE.BackSide : THREE.FrontSide,
+    side: flip ? THREE.BackSide : THREE.FrontSide, uniforms: { uHaze: hazeOf(haze) },
     vertexShader: /* glsl */ `
       attribute vec4 aF;   // u along the face (m), height above its base (m), seed, style
       attribute vec2 aH;   // face height, base glow
@@ -375,7 +376,7 @@ export function facadeMaterial({ haze = 1, flip = false } = {}) {
       void main(){ vF = aF; vH = aH; vNn = normal; vWp = position; ${flip ? 'vWp.y = -2.4 - vWp.y * 1.12;' : ''} gl_Position = projectionMatrix * viewMatrix * vec4(vWp, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec3 uWin[4];
+      uniform vec3 uWin[4]; uniform float uHaze;
       varying vec4 vF; varying vec2 vH; varying vec3 vWp; varying vec3 vNn;
       void main(){
         float seed = floor(vF.z * 997. + .5) / 997., style = floor(vF.w + .5);
@@ -432,7 +433,7 @@ export function facadeMaterial({ haze = 1, flip = false } = {}) {
         col += wall * sunFall(vWp, n, seen);                         // SUN
         col += wall * uDay * vec3(5., 3., 2.6) * (.4 + .6 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
         col += wall * (airOn(vWp, n) * 2.2 + vec3(1., .95, .85) * headlight(vWp, n) * 4.) + (wall * 6. + .05) * sunOn(n, V) * seen + uSunC * .5 * seen * spow(max(0., dot(reflect(-V, n), uSunD)), 24.);
-        gl_FragColor = vec4(${haze < 1 ? `landmark(col, vWp, ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
+        gl_FragColor = vec4(landmark(col, vWp, uHaze), 1.);
       }`,
   });
 }
@@ -526,7 +527,7 @@ export function stageMaterial() {
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5;
           { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .21, -.015, .015); } // RELIEF
           float str = mix(.05, .008, pud) * smoothstep(0., 9., dist); vec3 a = vec3(0.); float ws = 0.;
-          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = textureLod(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.), 0.).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }
         col += refl * (fres * .95 + .1) * mix(.5, 1., pud) * (1. - .7 * paint);
@@ -571,7 +572,7 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5, str = mix(.09, .012, min(pud, 1.)) * smoothstep(0., 14., dist), ws = 0.; vec3 a = vec3(0.);
           m.x += (vn(p * vec2(5., 5.)) - .5) * .006;
           { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .21, -.015, .015) * smoothstep(60., 20., dist); } // RELIEF
-          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
+          for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = textureLod(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.), 0.).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }
         col += refl * (min(fres, mix(.3, .85, min(pud, 1.))) * .9 + .05) * mix(.5, 1.05, min(pud, 1.)) * (1. - .93 * uGravel); // damp asphalt keeps its own colour: only the puddles are mirrors
@@ -613,7 +614,7 @@ export function skyMaterial() {
       ${COMMON}
       uniform vec3 uZen, uHor, uBand, uBodyC; uniform float uStars, uSun, uLow, uCity, uDeep; uniform vec4 uBody, uCl; uniform vec3 uWin[4];
       varying vec3 vD;
-      float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { if (i > 2 && uAir < 1.5) break; s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.7; a *= .5; } return s; }
+      float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { if (i < 3 || uAir >= 1.5) s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.7; a *= .5; } return s; }
       void main(){
         vec3 d = normalize(vD); float y = d.y, az = atan(d.x, -d.z) / 6.28318 + .5, px = max(fwidth(d.y), .0004) + .0002;
         vec3 body = normalize(uBody.xyz); float near = spow(max(0., dot(normalize(d.xz + 1e-5), normalize(body.xz + 1e-5))), 3.) * uSun;

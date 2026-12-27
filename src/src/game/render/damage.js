@@ -58,9 +58,11 @@ export const DAMAGE_MOVE = /* glsl */ `
 export const DAMAGE_FRAG = /* glsl */ `
   uniform vec4 uWearL, uWearR, uWearF, uWearB, uCrack[3]; uniform vec3 uRubC; uniform float uSoot; uniform mat4 modelMatrix;
   vec3 folded(vec3 p, vec3 n, out float crack){ crack = 0.;
-    float e = max(.005, .7 * length(fwidth(p))); vec3 u = bend(p), a = bend(p + vec3(e, 0., 0.)) - u, b = bend(p + vec3(0., e, 0.)) - u, c = bend(p + vec3(0., 0., e)) - u;
-    if (dot(u, u) < 1e-9) return n; mat3 M = mat3(modelMatrix); vec3 m = n * M; vec3 g = vec3(dot(a, m), dot(b, m), dot(c, m)) / e;
-    vec3 k = bend(p - vec3(e, e, e) * .8) + bend(p + vec3(e, e, e) * .8) - 2. * u; crack = -dot(k, m) / e; // straight on both sides of a fold, so this is nothing anywhere else: more than 0 on a ridge, less in a valley
+    float e = max(.005, .7 * length(fwidth(p))); vec3 u = bend(p);
+    if (dot(u, u) < 1e-9) return n; mat3 M = mat3(modelMatrix); vec3 m = n * M, g = vec3(0.), k = vec3(0.);
+    // five looks round the point in one loop: the text of bend() is long, and Windows writes it out again for every place it is called from
+    for (int i = 0, z = uHurt > 1.5 ? 5 : 0; i < z; i++) { vec3 o = i == 0 ? vec3(1., 0., 0.) : i == 1 ? vec3(0., 1., 0.) : i == 2 ? vec3(0., 0., 1.) : vec3(i == 3 ? -.8 : .8), v = bend(p + o * e) - u; if (i < 3) g += o * (dot(v, m) / e); else k += v; }
+    crack = -dot(k, m) / e; // straight on both sides of a fold, so this is nothing anywhere else: more than 0 on a ridge, less in a valley
     return normalize(n - M * g); }
   // how worn the skin is here: along the flank by where it rubbed, on the ends by where it struck. The band at the height of a rail, and what stands out furthest goes first
   float wornAt(vec3 p, vec3 m){ float s = clamp((p.z / uDz.z + 1.) * 1.5, 0., 3.), X = clamp(p.x / uDw.x, -1., 1.) + 1.; vec4 W = p.x < 0. ? uWearL : uWearR;

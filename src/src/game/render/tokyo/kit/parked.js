@@ -164,7 +164,7 @@ function fleetMaterial() {
           if (k == ${STRIPE}) vC = hue < 1. ? vec3(.6) : hue < 2. ? vec3(.02) : hue < 3. ? vec3(.5, .02, .03) : hue < 4. ? vec3(.62, .4, .02) : vec3(.03, .12, .4);
           if (k == ${HEAD} || k == ${DRL}) { vM.w *= on; vC *= mix(.3, 1., min(1., on)); }`);
   m.fragmentShader = m.fragmentShader.replace(COMMON, STREET); sub('fragmentShader', 'uniform vec3 uRp', 'varying vec3 vG; uniform vec3 uRp');
-  const tail = m.fragmentShader.lastIndexOf('gl_FragColor = vec4(fogged(c, vP), 1.);'); if (tail < 0) throw new Error('parked.js: the vehicle shader has moved on');
+  const tail = m.fragmentShader.lastIndexOf('gOut = vec4(c, 1.);'); if (tail < 0) throw new Error('parked.js: the vehicle shader has moved on');
   m.fragmentShader = m.fragmentShader.slice(0, tail) + `{ Str s = street(vP); float gl = 1. - vM.y; c += alb * lit(s, n, vP.y - uRp.y, .1) * .55 * mix(.4, 1., under) + sheen(s, n, V, gl * .8) * gl * .9 * mix(.3, 1., under); // the street's own colours on the paint
           float h = vP.y - uRp.y; c += vG * (alb * 1.4 + .05 * gl) * (exp(-h * 5.5) * (.35 + .65 * max(0., -n.y)) + .5 * exp(-h * 11.)); }
         ` + m.fragmentShader.slice(tail);

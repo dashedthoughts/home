@@ -4,13 +4,14 @@
 // itself (dock.js fills only its stretch, warm.js opens its gate). It is only the drawing that they do together.
 //   yield* bundle(tiles, add)   tiles: meshes that stand still, in world coordinates. Gives back the bundles. Each wants look(frustum) before every picture
 import * as THREE from 'three';
+import { switches } from './rich.js';
 
 const MOST = 1.2e7; // bytes in one bundle: room for more than that is not made in a moment
 const NOTHING = THREE.Object3D.prototype.onBeforeRender, ONE = new THREE.Matrix4();
 /** can it share? One material, points that never change, and it stands where its points say */
 export const fits = (o) => { const G = o.geometry; return !!o.isMesh && !o.isInstancedMesh && !G.isInstancedBufferGeometry && !!G.index && !G.groups.length && !Array.isArray(o.material) && !o.children.length && G.drawRange.start === 0 && G.drawRange.count === Infinity && (o.onBeforeRender === NOTHING || o.userData.tiled) && o.matrixWorld.equals(ONE) && Object.values(G.attributes).every((a) => a.isBufferAttribute && a.usage === THREE.StaticDrawUsage); };
 /** two materials that are one and the same: the same words, the same switches, and every number they are told is the very same one */
-const like = (a, b) => a === b || (a.isShaderMaterial && b.isShaderMaterial && a.vertexShader === b.vertexShader && a.fragmentShader === b.fragmentShader && ['side', 'transparent', 'blending', 'blendSrc', 'blendDst', 'depthWrite', 'depthTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'alphaTest', 'visible', 'name'].every((k) => a[k] === b[k]) && JSON.stringify(a.defines) === JSON.stringify(b.defines) && Object.keys(a.uniforms).length === Object.keys(b.uniforms).length && Object.keys(a.uniforms).every((k) => a.uniforms[k] === b.uniforms[k] || (b.uniforms[k] && a.uniforms[k].value?.isTexture && a.uniforms[k].value === b.uniforms[k].value)));
+const like = (a, b) => a === b || (a.isShaderMaterial && b.isShaderMaterial && a.vertexShader === b.vertexShader && a.fragmentShader === b.fragmentShader && ['side', 'transparent', 'blending', 'blendSrc', 'blendDst', 'depthWrite', 'depthTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'alphaTest', 'visible', 'name'].every((k) => a[k] === b[k]) && switches(a) === switches(b) && Object.keys(a.uniforms).length === Object.keys(b.uniforms).length && Object.keys(a.uniforms).every((k) => a.uniforms[k] === b.uniforms[k] || (b.uniforms[k] && a.uniforms[k].value?.isTexture && a.uniforms[k].value === b.uniforms[k].value)));
 const bytes = (G) => Object.values(G.attributes).reduce((n, a) => n + a.array.byteLength, G.index.count * 4);
 const nameOf = (o, a) => `${a}|${o.renderOrder}|${o.castShadow}|${Object.entries(o.geometry.attributes).map(([k, a]) => `${k}${a.itemSize}${a.normalized}${a.array.constructor.name}`).join()}`;
 
