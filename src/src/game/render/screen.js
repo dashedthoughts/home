@@ -72,7 +72,7 @@ vec3 smear(vec2 uv, vec3 c){
   return s / w; }
 vec3 screen(vec2 uv, vec3 c){
   if (uFxBlur > 0. && uCut < .5) c = smear(uv, c);
-  if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) c *= mix(1., corners(uv), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } // a tube, a lamp or a flame has no dark corners
+  if (uFxAo > 0.) { float hot = max(c.r, max(c.g, c.b)); if (hot < 1.) { float a = corners(uv); c *= mix(1., a * (.5 + .5 * a), uFxAo * .92 * (1. - smoothstep(.35, 1., hot))); } } // a tube, a lamp or a flame has no dark corners
   return c; }
 #endif
 `;

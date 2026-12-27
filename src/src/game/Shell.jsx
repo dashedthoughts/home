@@ -461,7 +461,7 @@ export default function Shell() {
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />
         <Switch label="Motion blur" checked={cfg.blur !== false} onChange={(v) => update({ blur: v })} />
-        <p className="rl-note">On: the road and the walls beside you streak at speed. Your car, whoever keeps up with you and the road ahead stay sharp. Phones, LOW graphics and slower cards leave it out.</p>
+        <p className="rl-note">On: the road and the walls beside you streak at speed. Your car, whoever keeps up with you and the road ahead stay sharp. Phones, LOW graphics and slower cards only streak the edges of the picture. Off: no blur at any speed.</p>
         <Switch label="Drawn effects" checked={cfg.inked === true} onChange={(v) => update({ inked: v })} />
         <p className="rl-note">Off: smoke, flames and crashes look real. On: they are drawn by hand, like in an animated film.</p>
         <Switch label="Sound" checked={cfg.sound} onChange={(v) => update({ sound: v })} />

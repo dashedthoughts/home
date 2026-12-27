@@ -15,10 +15,10 @@ import { createRays } from './air.js';
 const SOUND = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; return u > 0x7f800000u ? 0. : clamp(x, 0., 64.); } vec3 ok3(vec3 c){ return vec3(okf(c.r), okf(c.g), okf(c.b)); }\n';
 
 const Final = {
-  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
+  uniforms: { ...EYE_U, uLaid: { value: 1 }, tDiffuse: { value: null }, tBloom: { value: null }, uSpeed: { value: 0 }, uRun: { value: 1 }, uBoost: { value: 0 }, uFade: { value: 0 }, uExp: { value: 1 }, uAspect: { value: 1.7 }, uFlash: { value: 0 }, uLens: { value: 0 }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tBloom; uniform float uSpeed, uRun, uBoost, uFade, uExp, uAspect, uFlash, uLens, uT; varying vec2 vUv;
     #define WORLD tDiffuse
     ${SCREEN}
     ${SOUND}float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -33,7 +33,7 @@ const Final = {
       return ok3(c + texture2D(tBloom, uv).rgb); }
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
-      float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur); /* the true smear stands in for it */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
+      float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun; /* the true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
       vec3 col = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25; // one place that asks for the world, not two: on Windows every call is written out in full, with all its loops
       for (int i = 0; i < 5; i++) { if (i >= n) break; col += at(n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)); } col /= float(n);
       if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(texture2D(tDiffuse, bent).rgb + texture2D(tBloom, bent).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
