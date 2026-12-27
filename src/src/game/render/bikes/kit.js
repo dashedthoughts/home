@@ -53,7 +53,7 @@ export function kitOf(base, q) {
    *   hip, chest, neck [y, z] · head { y, z, pitch } · shoulder, elbow, hand, knee, ankle, toe [x, y, z] · hips = half the width between the hip joints
    *   back = how much the spine is arched (metres) · hump = the race hump on it, 0..1
    *   suit = (mesh, P) => { back, head, arm, thigh, shin, foot }: a bike that draws parts of its rider itself. How he hangs off stays the same
-   * hang = how far he goes into a bend at full lean, metres: { hip, chest, head, drop, knee, out = the outer knee } (hands and feet always stay where they are)
+   * hang = how far he goes into a bend at full lean, metres: { hip, chest, head, drop, knee, out = the outer knee, bones = true: his arms and legs keep their length, elbow and knee are worked out } (hands and feet always stay where they are)
    */
   function rider(P, hang) {
     const r = new Mesh(), parts = [], own = P.suit?.(r, P) || {}, part = (name, f) => { const a = r.c; (own[name] || f)(); parts.push([name, a, r.c]); }, C = SLOT.CLOTH, D = SLOT.TRIM, a = hi ? 16 : 9, H = P.hip, T = P.chest, N = P.neck, hips = P.hips ?? 0.09, dz = N[1] - H[1], dy = N[0] - H[0], L = Math.hypot(dy, dz), out = [dz / L, -dy / L], bow = P.back ?? 0.03, up = out[0] * -1, bk = out[1] * -1; // [up, bk] = away from the chest, out of his back
@@ -63,7 +63,8 @@ export function kitOf(base, q) {
       if (P.hump) tube(r, [V(0.38, 0.045, 0.02, 0.1), V(0.62, 0.075, 0.05, 0.11), V(0.84, 0.06, 0.042, 0.1), V(0.98, 0.03, 0.02, 0.07)], SLOT.PAINT, 8, 8); // the hump is in the colour of the machine: from behind it is most of what you see of him
       tube(r, [V(0.1, 0.008, 0.005, 0.125), V(0.4, 0.011, 0.006, P.hump ? 0.128 : 0.122), V(0.66, 0.012, 0.006, P.hump ? 0.162 : 0.128), V(0.88, 0.008, 0.005, P.hump ? 0.142 : 0.102)], SLOT.LINE, 12, 6);
     });
-        part('head', () => helmet(r, P.head, 'bike', q));
+        if (P.shell) part('back', () => P.shell(r)); // a piece of the machine he wears on his back: it goes with him
+    part('head', () => helmet(r, P.head, 'bike', q));
     const lim = (pts, slot, seg = 9, ring = 9) => tube(r, pts, slot, seg, ring), S = P.shoulder, E = P.elbow, W = P.hand, K = P.knee, A = P.ankle, F = P.toe;
     part('arm', () => r.mirrorX(() => {
       r.ball(S[0] - 0.012, S[1] - 0.004, S[2] + 0.004, 0.078, 0.071, 0.084, C, 10, 7); lim([[S[0] - 0.02, S[1], S[2], 0.068, 0.07], [mix(S[0], E[0], 0.3), mix(S[1], E[1], 0.3), mix(S[2], E[2], 0.3), 0.063, 0.066], [mix(S[0], E[0], 0.72), mix(S[1], E[1], 0.72), mix(S[2], E[2], 0.72), 0.048, 0.051], [...E, 0.046, 0.047], [mix(E[0], W[0], 0.3), mix(E[1], W[1], 0.3), mix(E[2], W[2], 0.3), 0.05, 0.05], [...W, 0.031, 0.034]], C, 13, 10); /* shoulder and upper arm are one sleeve, fullest a third of the way down; the forearm is fullest under the elbow */
@@ -74,12 +75,23 @@ export function kitOf(base, q) {
     part('foot', () => r.mirrorX(() => { const hx = A[0] - (F[0] - A[0]) * 0.25, hy = A[1] - (F[1] - A[1]) * 0.28, hz = A[2] - (F[2] - A[2]) * 0.28; lim([[A[0], A[1] + 0.05, A[2], 0.047, 0.05], [A[0], A[1] - 0.01, A[2], 0.046, 0.05]], SLOT.RUBBER, 3, 8); lim([[hx, hy - 0.02, hz, 0.036, 0.04], [A[0], A[1] - 0.02, A[2], 0.044, 0.045], [mix(A[0], F[0], 0.6), mix(A[1], F[1], 0.6), mix(A[2], F[2], 0.6), 0.045, 0.034], [...F, 0.03, 0.02]], SLOT.RUBBER, 9, 9); }));
     // ---- how he hangs off: every point knows how far it is from what stays put
     const G = { hip: 0.1, chest: 0.21, head: 0.27, drop: 0.08, knee: 0.25, out: 0.03, ...hang }, sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, tall = dy * dy + dz * dz, reach = len(S, W), th = [K[0] - hips, K[1] - H[0], K[2] - H[1]], tl = th[0] ** 2 + th[1] ** 2 + th[2] ** 2, sh = [A[0] - K[0], A[1] - K[1], A[2] - K[2]], sl = sh[0] ** 2 + sh[1] ** 2 + sh[2] ** 2;
+    /** the joint between a and b when both bones keep their length: it bends towards where h points */
+    const joint = (a, b, la, lb, h) => { const d = [0, 1, 2].map((i) => b[i] - a[i]), L = Math.min(Math.hypot(...d), (la + lb) * 0.999), u = d.map((v) => v / Math.hypot(...d)), f = (la * la - lb * lb + L * L) / (2 * L), g = Math.sqrt(Math.max(0, la * la - f * f)), k = (h[0] - a[0]) * u[0] + (h[1] - a[1]) * u[1] + (h[2] - a[2]) * u[2], p = [0, 1, 2].map((i) => h[i] - a[i] - u[i] * k), q = g / (Math.hypot(...p) || 1); return [0, 1, 2].map((i) => a[i] + u[i] * f + p[i] * q); };
+    /** which way shoulder and elbow, or hip and knee, go on his right side: s = +1 the bend is on that side, -1 on the other, m = how far he hangs */
+    const wrist = P.wrist || W, HJ = [hips, H[0], H[1]], hS = clamp(((S[1] - H[0]) * dy + (S[2] - H[1]) * dz) / tall, 0, 1), move = (a, by) => a.map((v, i) => v + by[i]);
+    const bend = (s, m) => { const dS = [s * m * mix(G.hip, G.chest, hS), -m * G.drop * mix(0.3, 1, hS), 0], dH = [s * m * G.hip, -m * G.drop * 0.3, 0], e = joint(move(S, dS), wrist, len(S, E), len(E, wrist), move(E, dS.map((v) => v * 0.4))), k = joint(move(HJ, dH), A, len(HJ, K), len(K, A), move(K, s > 0 ? [m * G.knee, -m * 0.03, 0] : [-m * G.out, 0, 0])); return [dS, e.map((v, i) => v - E[i]), dH, k.map((v, i) => v - K[i])]; };
+    /** how much of the way of each joint every point of his arms and legs goes, worked out once: a point goes with the bone it sits on */
+    const made = r.build(), share = G.bones && new Float32Array(r.c * 2);
+    if (share) { const R = made.attributes.position.array, on = (p, a, b) => { const d = [0, 1, 2].map((i) => b[i] - a[i]), t = clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2), 0, 1); return [t, len(p, a.map((v, i) => v + d[i] * t))]; };
+      for (const [name, from, to] of parts) if (name === 'arm' || name === 'thigh' || name === 'shin') { const [a, b, c] = name === 'arm' ? [S, E, wrist] : [HJ, K, A]; for (let i = from; i < to; i++) { const p = [Math.abs(R[i * 3]), R[i * 3 + 1], R[i * 3 + 2]], [t, u] = on(p, a, b), [v, w] = on(p, b, c), up = name === 'thigh' || (name === 'arm' && u < w); share[i * 2] = up ? 1 - t : 0; share[i * 2 + 1] = up ? t : 1 - v; } } }
     const swing = (geo, rest, parts, lean) => {
       const k = clamp(lean / 0.85, -1, 1), s = Math.sign(k), m = Math.abs(k), Q = geo.attributes.position.array, ro = lean * 0.5, yw = -lean * 0.55, cr = Math.cos(ro), sr = Math.sin(ro), cy = Math.cos(yw), sy = Math.sin(yw), Y0 = P.head.y - 0.08, Z0 = P.head.z + 0.05;
+      const B = share && [bend(1, m), bend(-1, m)];
       for (const [name, from, to] of parts) for (let i = from * 3; i < to * 3; i += 3) {
         let x = rest[i], y = rest[i + 1], z = rest[i + 2];
         if (name === 'back') { const h = clamp(((y - H[0]) * dy + (z - H[1]) * dz) / tall, 0, 1); x += s * m * mix(G.hip, G.chest, h); y -= m * G.drop * mix(0.3, 1, h); }
         else if (name === 'head') { const Y = y - Y0, Z = z - Z0, X1 = x * cy + Z * sy, Z1 = -x * sy + Z * cy, X2 = X1 * cr - Y * sr, Y2 = X1 * sr + Y * cr; x = X2 + s * m * G.head; y = Y2 + Y0 - m * G.drop * 1.06; z = Z1 + Z0; }
+        else if (B && name !== 'foot') { const o = x < 0 ? -1 : 1, q = B[o * s < 0 ? 1 : 0], a = name === 'arm' ? 0 : 2, d = q[a], e = q[a + 1], v = share[(i / 3) * 2], w = share[(i / 3) * 2 + 1]; x += o * (d[0] * v + e[0] * w); y += d[1] * v + e[1] * w; z += d[2] * v + e[2] * w; }
         else if (name === 'arm') { const w = sm(1 - len([Math.abs(x), y, z], S) / reach); x += s * m * G.chest * w; y -= m * G.drop * w; }
         else if (name === 'thigh') { const t = clamp(((Math.abs(x) - hips) * th[0] + (y - H[0]) * th[1] + (z - H[1]) * th[2]) / tl, 0, 1), inside = x * s > 0; x += s * m * (G.hip * (1 - t) + (inside ? G.knee : G.out) * t); y -= m * (inside ? 0.05 : 0) * t + m * G.drop * 0.3 * (1 - t); }
         else if (name === 'shin') { const t = 1 - clamp(((Math.abs(x) - K[0]) * sh[0] + (y - K[1]) * sh[1] + (z - K[2]) * sh[2]) / sl, 0, 1), inside = x * s > 0; x += s * m * (inside ? G.knee : G.out) * t; y -= m * (inside ? 0.05 : 0) * t; }
@@ -87,7 +99,7 @@ export function kitOf(base, q) {
       }
       geo.attributes.position.needsUpdate = true;
     };
-    return { rider: r.build(), parts, swing };
+    return { rider: made, parts, swing };
   }
   /** put it together. wheels = [front, rear] as { geo: a Mesh, z, R, w }. bars = what the hands hold and the dash: drawn by itself so that the view from the saddle can leave it out and draw its own */
   function whole({ m, bars, glass, wheels, man, lamps, L, W, view, trail = null, turn, broad }) { // turn = how much of the steering its front wheel shows · broad = [half width, height] of the edge a wide one lies on when it leans: it rolls up on that instead of sinking in
