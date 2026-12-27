@@ -43,6 +43,38 @@ export async function walk(frame, on, alive) {
   return out;
 }
 
+// ---- what each of REDLINE's effects takes. Where the big crossing opens and the sun stands low ahead: long shadows on the road, rays between the towers, and always the very same picture
+const SPOT = 330, OF = [['shadow', 'Shadows from the sun'], ['fog', 'Mist'], ['rays', 'Light rays'], ['ao', 'Dark corners'], ['relief', 'Road and rock detail'], ['coat', 'Lacquer on the paint'], ['blur', 'Motion blur']];
+/** g: the engine as it drives by itself. Its own card clock weighs one effect after the other (costs, game/engine.js); where there is none the pictures are counted, with the effects and without.
+ *  Nothing is saved of what is changed here: this drive has settings of its own, and they go with it */
+export async function sunny(g, on, alive) {
+  const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, there = () => { g.restart(1); const S = g.state(); S.d = SPOT; S.x = 0; if (S.auto) S.auto.d = SPOT; /* the one who drives it */ g.world.snap(true); }, count = (l) => (l.some((f) => !f) ? null : Math.round(l.reduce((a, f) => a + f.fps, 0) / l.length));
+  const was = g.fx.pin; on('REDLINE drives into the sun'); g.configure({ time: 'outrun', weather: 'clear' }); there(); await wait(1500); if (!alive()) return null;
+  const drive = still ? null : await frames(window, 4000); if (!alive()) return null;
+  const s = g.stats(), out = { still, drive, stands: g.effects(), size: s.size, part: Math.min(1, s.size[0] / (window.innerWidth * (window.devicePixelRatio || 1))), light: !g.ladder.top, clock: s.clock, cost: null, both: null }; there();
+  if (s.clock && !out.light) { on('Weighing the effects'); let late = false; const w = g.costs(24, () => alive() && !late); out.cost = await Promise.race([w, wait(30000)]) || null; late = true; if (!out.cost) await Promise.race([w, wait(3000)]); /* it puts back what it held */ if (!alive()) return null; }
+  if (!out.cost && !still) {
+    on('With the effects, and without'); const seen = [[], []];
+    try { for (let i = 0; i < 4; i++) { g.fx.pin = i % 2 ? 'none' : g.ladder.mine; await wait(600); if (!alive()) return null; seen[i % 2].push(await frames(window, 2000)); if (!alive()) return null; } } finally { g.fx.pin = was; } // in turns, for the road is not the same all along
+    out.both = seen.map(count);
+  }
+  return out;
+}
+const mst = (v) => (v < 0.05 ? 'next to nothing' : `${v.toFixed(2)} ms`);
+/** → [[what, value], ...], in the words of somebody who plays it */
+export function effects(s) {
+  if (!s) return []; const c = s.cost, on = OF.filter(([id]) => s.stands[id] > 0.5).map((q) => q[1]), p = Math.round(100 * s.part);
+  return [
+    ...(s.still ? [] : [['In the sun it drives at', run(s.drive)]]),
+    ...(c ? [['One whole picture, everything on', `${c.all.toFixed(1)} ms of the graphics card's time. At 60 pictures a second it has 16.7`], ['The same picture without effects', `${c.base.toFixed(1)} ms`], ...OF.map(([id, n]) => [n, id === 'blur' && s.still ? 'off, you asked for less movement' : mst(c[id])])] : []),
+    ...(s.both ? [['With its effects', s.both[0] ? `${s.both[0]} pictures a second` : 'not measured'], ['Without them', s.both[1] ? `${s.both[1]} pictures a second` : 'not measured']] : []),
+    ['On while it drove', on.length === OF.length ? 'all seven' : on.join(', ') || 'none'],
+    ['Size of the picture', `${s.size[0]} by ${s.size[1]}, ${p > 98 ? 'as sharp as this screen' : `${p} of 100 of this screen's sharpness`}`],
+  ];
+}
+/** why there are no milliseconds. '' when there are */
+export const why = (s) => (!s || s.cost ? '' : (!s.clock ? 'This browser does not say what a single effect takes.' : s.light ? 'The light version of the game runs here, with few effects.' : 'The effects could not be weighed one by one, the machine was too busy.') + (s.still ? ' You asked for less movement, so the game stands still here.' : ' So here is the drive with all it has, and with none.'));
+
 const secs = (ms) => (ms < 995 ? `${Math.round(ms / 10) * 10} ms` : `${(ms / 1000).toFixed(1)} s`);
 const run = (f) => (f ? `${f.fps} pictures a second, 19 of 20 within ${Math.round(f.slow)} ms, the longest ${Math.round(f.worst)} ms` : 'not measured, the tab was out of sight or the machine was too busy');
 /** → [[what, value], ...] */

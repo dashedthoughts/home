@@ -12,6 +12,7 @@ import { seats } from './render/seats.js';
 import { createPlace } from './render/place.js';
 import { createPost } from './render/post.js';
 import { createLadder, LADDER } from './render/ladder.js';
+import { keep as keepPrices, known } from './render/prices.js';
 import { U } from './render/lib.js';
 import { createWarm, sendEarly } from './render/warm.js';
 import { createPalette } from './render/palette.js';
@@ -80,8 +81,9 @@ function createRenderer(canvas) {
 }
 /** and given back at once, not when the browser gets round to it: the next page wants the card for itself */
 const letGo = (renderer) => { renderer.dispose(); renderer.forceContextLoss(); };
+const cardName = (gl) => { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return ''; } };
 /** what kind of card draws the page. On many laptops the browser runs on the small one, whatever the page asks for */
-function cardOf(gl) { try { const x = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); return /RTX|GTX 1[06-9]|RX [5-9]\d{3}|Arc.*A[57]|Apple M\d/i.test(n) ? 'strong' : /Intel|SwiftShader|llvmpipe|Basic Render|Radeon\(TM\) Graphics|Vega \d/i.test(n) ? 'small' : ''; } catch { return ''; } }
+function cardOf(gl) { const n = cardName(gl); return /RTX|GTX 1[06-9]|RX [5-9]\d{3}|Arc.*A[57]|Apple M\d/i.test(n) ? 'strong' : /Intel|SwiftShader|llvmpipe|Basic Render|Radeon\(TM\) Graphics|Vega \d/i.test(n) ? 'small' : ''; }
 /** has the card done what it was given? The page can ask that without waiting, so work is handed over no faster than it is taken */
 function createFence(gl) { let f = null; return { set() { if (f) gl.deleteSync(f); f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }, passed() { if (!f) return true; if (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) return false; gl.deleteSync(f); f = null; return true; } }; }
 /** how long the card itself works on a picture. Asked a few frames later, so nobody waits for the answer */
@@ -132,6 +134,7 @@ export function createRedline(canvas, opts = {}) {
   const q = () => (lite ? hero : QUALITY[effective]);
   const page = { w: 1, h: 1 }, measure = () => { page.w = Math.max(1, canvas.clientWidth); page.h = Math.max(1, canvas.clientHeight); }; measure(); // asked only when it changes: the browser lays the whole page out to answer
   const plain = () => Math.sqrt(q().pixels / (page.w * page.h)), pixelRatio = () => Math.max(0.45, Math.min(window.devicePixelRatio || 1, plain() * G.scale));
+  if (!lite && ladder.top) ladder.know(known(cardName(renderer.getContext()), page.w * page.h * pixelRatio() ** 2)); // measured here before, on the speed page
   const makePost = () => { dockOf(renderer).like(q().samples); return createPost(renderer, world.scene, world.camera, { samples: q().samples, bloom: q().bloom, cabin: () => world.cabin, rungs: ladder.top > 0, movers: world.movers }); };
   const passes = () => [...post.materials(), ...(ladder.top ? world.sun.materials() : [])]; // what hangs on no object, for warm.js
   renderer.setPixelRatio(pixelRatio());
@@ -141,7 +144,7 @@ export function createRedline(canvas, opts = {}) {
     measure(); const { w, h } = page, pr = pixelRatio();
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.setSize(w, h); world.resize(w, h); world.sizeMirror(w * pr, h * pr);
   }
-  const ro = new ResizeObserver(() => { resize(); if (!running || paused || stands || laying) draw(0); }); // a new size empties the canvas: a picture that stands while the road is being laid is made again
+  const ro = new ResizeObserver(() => { if (!canvas.clientWidth || !canvas.clientHeight) return; /* its page has just gone: a picture of no size cannot be drawn */ resize(); if (!running || paused || stands || laying) draw(0); }); // a new size empties the canvas: a picture that stands while the road is being laid is made again
   resize();
   const warm = createWarm(renderer, world.scene, world.camera); let stocked = false, turns = 0, picked = false, drag = 0, stands = false, looked = false, handed = 0, sown = 0, opened = 0, held = 0, extras = [], shelf = false, hurried = 0, ahead = 0, grown = 0, spent = 8; // grown: when the last of the city stood. spent: milliseconds of the last picture. hurried: when Drive was pressed. ahead: how far along the first stretch of the drive somebody has looked, see peek. stocked: every shader there is has been built. held: a map has changed under the car, and the picture waits for it
   /** before the first picture: its shaders side by side, its drawings and its houses piece by piece. Says false when nobody wants it any more */
@@ -398,16 +401,18 @@ export function createRedline(canvas, opts = {}) {
 
   /** What each rung costs this card at the size it draws now: { base, fog, coat ... , all }, milliseconds, each beside the picture without it; base is the plain picture, all everything together.
    *  One picture is drawn again and again while the drive waits, so nothing but the rung makes the difference; the smear is told that the lens comes on at 215 km/h (feign, post.js). Up the ladder and down again,
-   *  a few times over, for a card that warms up or slows down in between would otherwise lay that at the door of whatever came last. Works in a pause as well. null where the browser does not lend the card's clock */
+   *  a few times over, for a card that warms up or slows down in between would otherwise lay that at the door of whatever came last. Each beat of the screen is filled with as many pictures as go into it: a strong card
+   *  that has one small picture to draw dozes, and its clock then tells of several times what the picture takes it awake. Works in a pause as well. go(): is somebody still waiting for it? What comes out is kept for the ladder.
+   *  null where the browser does not lend the card's clock, on LOW and on phones, and when it takes too long */
   let weighing = null;
-  async function costs(pictures = 24) {
-    if (gone || shut || dark || lost || weighing || laying || held || !ladder.top || clock.off) return null; const was = fx.pin, N = LADDER.length, heard = Array.from({ length: N + 1 }, () => []), each = 6, t0 = performance.now(); let any = false;
-    const beat = () => new Promise((r) => requestAnimationFrame(r)), one = async (n, keep) => { fx.pin = n; weighing = keep ? `${n}` : 'no'; since = 1 / 60; draw(0); await beat(); for (let ms = clock.read(); ms !== null; ms = clock.read()) { any = true; if (clock.name && clock.name !== 'no') heard[+clock.name].push(ms); } return !(gone || lost || dark || (!any && performance.now() - t0 > 4000) || performance.now() - t0 > 20000); };
+  async function costs(pictures = 24, go = () => true) {
+    if (gone || shut || dark || lost || weighing || laying || held || !ladder.top || clock.off) return null; const was = fx.pin, N = LADDER.length, heard = Array.from({ length: N + 1 }, () => []), each = 6, t0 = performance.now(); let any = false, fill = 1, beatT = t0;
+    const beat = () => new Promise((r) => requestAnimationFrame(r)), one = async (n, keep) => { fx.pin = n; weighing = keep ? `${n}` : 'no'; for (let i = 0; i < fill; i++) { since = 1 / 60; draw(0); } await beat(); const t = performance.now(), gap = t - beatT; beatT = t; if (gap < 24 && fill < 4) fill++; else if (gap > 34 && fill > 1) fill--; for (let ms = clock.read(); ms !== null; ms = clock.read()) { any = true; if (clock.name && clock.name !== 'no') heard[+clock.name].push(ms); } return !(gone || lost || dark || !go() || (!any && performance.now() - t0 > 4000) || performance.now() - t0 > 24000); };
     try {
       audio?.quiet(); for (let i = 0; i < 20; i++) if (!(await one(N, false))) return null; // awake first: a card at rest runs slowly
-      for (let i = 0, up = true; i < Math.max(1, Math.ceil(pictures / each)); i++, up = !up) for (let k = 0; k <= N; k++) for (let j = 0; j < each + 2; j++) if (!(await one(up ? k : N - k, j > 1))) return null; // the first two of a rung may still have something to set up
+      for (let i = 0, up = true; i < Math.max(1, Math.ceil(pictures / each)); i++, up = !up) { if (i && performance.now() - t0 > 12000) break; /* a slow one: what it has said so far will do */ for (let k = 0; k <= N; k++) for (let j = 0; j < each + 2; j++) if (!(await one(up ? k : N - k, j > 1))) return null; } // the first two of a rung may still have something to set up
       for (let i = 0; i < 4; i++) await one(0, false); const mid = heard.map((l) => l.sort((a, b) => a - b)[l.length >> 1]); if (mid.some((v) => v === undefined)) return null;
-      const out = { base: +mid[0].toFixed(2) }; LADDER.forEach((r, i) => { out[r.id] = +(mid[i + 1] - mid[i]).toFixed(2); }); out.all = +mid[N].toFixed(2); return out;
+      const out = { base: +mid[0].toFixed(2) }; LADDER.forEach((r, i) => { out[r.id] = +(mid[i + 1] - mid[i]).toFixed(2); }); out.all = +mid[N].toFixed(2); ladder.know(out); keepPrices(cardName(renderer.getContext()), canvas.width * canvas.height, Object.fromEntries(LADDER.map((r) => [r.id, out[r.id]]))); return out;
     } finally { weighing = null; fx.pin = was; since = 0; last = performance.now(); if (!gone && !dark && (!running || paused)) draw(0); }
   }
 
@@ -525,7 +530,7 @@ export function createRedline(canvas, opts = {}) {
     quality: () => effective,
     /** how much of each effect stands now, 0..1. By hand, for pictures and tests: fx.pin = 'all', 'none', 'shadow+ao', a number of rungs, or null (render/ladder.js) */
     effects: () => ladder.all(), ladder, costs,
-    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, card, scale: +G.scale.toFixed(2), warm: warm.counts(), pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
+    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, card, clock: !clock.off, scale: +G.scale.toFixed(2), warm: warm.counts(), pixelRatio: +renderer.getPixelRatio().toFixed(2), size: [canvas.width, canvas.height] }),
     ways: () => ways, mapId: () => mapId, get lens() { return post.lens; }, get mode() { return sim.mode; },
     /** the sound goes at once, the rest may take its time. Once only: by then another engine may have the radio */
     hush() { if (hushed) return; hushed = true; audio?.quiet(); radio?.quiet(); audio?.musicStop(); },
