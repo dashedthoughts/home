@@ -307,7 +307,7 @@ export function roadMaterial() {
           g *= smoothstep(.35, .8, vn(vP * vec2(3.1, .55)) * .6 + vn(vP * vec2(7., 2.3) + 4.) * .4 + .3 * pud) * mix(.4, smoothstep(.45, .95, refl.r), uMirror);
           g *= seen;                                                 // SUN
           col += uSunC * g * 1.1 * (.4 + wet) * (1. - vL.x) * (1. - .6 * paint); }
-        gThin = .3;                                                  // AIR
+        gThin = .18;                                                 // AIR
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });
