@@ -45,7 +45,7 @@ vec3 lit(vec3 alb, vec3 n, vec3 wp, float flood){
   vec3 l = uAmb * (.75 + .45 * n.y + .18 * n.x) + uFlood * flood * f + vec3(1., .72, .5) * uDay * (.5 + .4 * n.y) + vec3(1., .95, .85) * headlight(wp, n) * 2.6;
   float seen = sunSeen(wp, n);                                        // SUN
   l += airAt(wp) * .9 + sunOn(n, normalize(cameraPosition - wp)) * 2. * seen;
-  l += sunFall(wp, n, seen);                                          // SUN
+  l += sunFall(wp, n, seen) * .4;                                          // SUN
   return alb * l;
 }`;
 const BASE = ({ haze = 1, flood = [0, 0, 0], floodDir = [0, -1, 0], uniforms = {}, key, ...o }) => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, uRes, uHaze: { value: haze }, uFlood: { value: new THREE.Color(...flood) }, uFloodD: { value: new THREE.Vector3(...floodDir).normalize() }, ...uniforms } });

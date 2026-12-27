@@ -253,7 +253,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         vec3 base = alb * (amb + L) * (1. + fl * (.8 * spow(nv, 2.) - .25));
         base += alb * fl * city(normalize(mix(R, n, .55)), vP, .9) * .55 * still + alb * spark * fl * L * 1.6;
         base += alb * fall * 1.6 / (1. + .6 * max(fall.r, max(fall.g, fall.b))); base *= 1. - .55 * seat * smoothstep(.3, .9, n.y);
-        base += alb * sunFall(vP, n, gSeen);                         // SUN
+        base += alb * sunFall(vP, n, gSeen) * .42;                         // SUN
         vec3 spec = refl * F * max(.12, 1. - mt.y * 1.1) * mix(vec3(1.), alb * 1.6 + .15, step(.4, mt.x)) * (1. + 1.4 * seat);
         float under = smoothstep(.02, .42, vP.y - uRp.y + .0);
         vec3 c = base * mix(.35, 1., under) + spec * mix(.4, 1., under) + alb * vec3(1., .95, .85) * headlight(vP, n) * 1.6 + (alb + .02) * beacons(vP, n) * 2.4;

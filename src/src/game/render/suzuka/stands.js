@@ -26,6 +26,7 @@ export function crowdMaterial() {
         float t = floor(uTime * 14.), fl = uFlash * step(.9994 - .0009 * uCheer, h21(vec2(floor(id / (1. + 3. * far)), t))) * step(length(f - vec2(0., .95)), mix(.2, .8, far));
         if (a < .5 && fl < .5) discard;
         vec3 col = c * (uAmb * 1.4 + vec3(.95, .97, 1.) * (.3 + .3 * vC.y)); col += tip * stick * 1.4 * (1. - far) + tip * far * .035; col += vec3(1., .98, .95) * fl * 7.;
+        col += c * sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         gl_FragColor = vec4(fogged(col, vWp), 1.);
       }`,
   });

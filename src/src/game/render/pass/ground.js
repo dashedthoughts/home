@@ -87,6 +87,7 @@ export function lakeMesh(level, U, COMMON, outline, lamps) {
       vec2 p = vWp.xz; vec3 n = normalize(vec3((vn(p * .7 + uTime * .5) - .5) * .11 * k + (vn(p * .13 - uTime * .2) - .5) * .05, 1., (vn(p * vec2(.8, .6) - uTime * .45) - .5) * .11 * k));
       vec3 R = reflect(V, n); R.y = abs(R.y); float f = .04 + .96 * spow(1. - max(0., -V.y), 5.); vec3 c = vec3(.004, .007, .009) + mix(uFog, uFogTop, clamp(R.y * 3., 0., 1.)) * f;
       for (int i = 0; i < 6; i++) { vec3 l = uL[i].xyz - vWp; float m = length(l); l /= m; float a = max(0., dot(normalize(vec3(R.x, R.y * .32, R.z)), normalize(vec3(l.x, l.y * .32, l.z)))); c += vec3(.75, .88, 1.) * uL[i].w * (spow(a, 900.) * 1.6 + spow(a, 90.) * .05) * smoothstep(420., 60., m); }
+      c += uSunC * spow(max(0., dot(R, uSunD)), 90.) * 1.2 * sunSeen(vWp, vec3(0., 1., 0.)); // SUN
       c += vec3(1., .95, .85) * headlight(vWp, vec3(0., 1., 0.)) * .02; gl_FragColor = vec4(fogged(c, vWp), 1.); }` }));
   m.matrixAutoUpdate = false; return m;
 }

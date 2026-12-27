@@ -19,9 +19,10 @@ import { stretches } from './bundle.js';
 // front of the lens. STILL: how far that point may wander before it is drawn again. The two squares, and the one for the cars
 const NEAR = { W: 144, H: 76, UP: 15, AHEAD: 46, STILL: 13 }, FAR = { W: 640, H: 230, UP: 34, AHEAD: 215, STILL: 52 }, CARS = { W: 92, H: 27, UP: 2.6, AHEAD: 31 };
 /** which way the sun stands over a map, a heading in the world (0 north, clockwise). Chosen by hand, so that the first seconds of a drive, the bridges and the straights
- *  have it: nearly along a street between high walls, or none of it would reach the ground, and across where the land is open */
-export const STANDS = { tokyo: 1.78, kite: 1.08, suzuka: 2.83, pass: 2.13 };
-export const standOf = (id) => STANDS[id] ?? 1.8;
+ *  have it: nearly along a street between high walls, or none of it would reach the ground, and across where the land is open. Measured, not guessed: for a dozen headings
+ *  the share of the road that lies in the light was counted, stretch by stretch (lit() below). A second time of day may have a side of its own, a morning is no evening */
+export const STANDS = { tokyo: { outrun: 1.7, dusk: 4.8, dawn: 1.7 }, kite: { outrun: 4.69, dusk: 4.69, dawn: 1.34 }, suzuka: { outrun: 2.95, dusk: 2.95, dawn: 5.2 }, pass: { outrun: 1.54, dusk: 1.54, dawn: 1.54 } };
+export const standOf = (id, time) => (STANDS[id] || STANDS.tokyo)[time] ?? 1.7;
 const DEEP = [760, 420]; // metres towards the sun and away from it: a tower throws its shadow four times as far as it is high
 const CAR_DEEP = [60, 60];
 
@@ -58,7 +59,7 @@ float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn){
     vec2 o = i == 0 ? vec2(0.) : T * (i == 1 ? vec2(1., 0.) : i == 2 ? vec2(0., .8) : i == 3 ? vec2(-.6, 0.) : vec2(0., -.4)) * wide;
     float z = textureLod(tSunNear, clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), 0.).r, gap = q.z - dot(o, k) * D - z - edge * 5.;
     if (gap > 0.) { far += gap; many += 1.; } }
-  float R = clamp(far / max(many, 1.) / D * .017, max(t.x, t.y) * .75, wide), s = 0.; // metres
+  float R = clamp(far / max(many, 1.) / D * .011, max(t.x, t.y) * .75, wide), s = 0.; // metres
   for (int i = 0; i < 8; i++) { float fi = float(i), r = sqrt((fi + .5) / 8.) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
     s += textureLod(tSun, vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge), 0.); }
   return s / 8.;
@@ -118,7 +119,7 @@ export function createSun(h) {
   // ---- the throwers of the place: every solid thing in it once more, in plain clothes, sharing its points and its place in the world
   const lit = new THREE.Vector3(); let things = [], groups = [], known = null, count = -1;
   const share = (g, also = []) => { const G = new THREE.BufferGeometry(); for (const k of ['position', ...also]) G.setAttribute(k, g.attributes[k]); G.setIndex(g.index); return G; };
-  function forget() { for (const t of things) if (t.own) { t.mesh.geometry.attributes = {}; t.mesh.geometry.index = null; t.mesh.geometry.dispose(); } /* the points belong to somebody else: only let go of the way they were laid out */ things = []; groups = []; stage.clear(); }
+  function forget() { for (const t of things) if (t.box) t.box.dispose(); else if (t.own) { t.mesh.geometry.attributes = {}; t.mesh.geometry.index = null; t.mesh.geometry.dispose(); } /* the points belong to somebody else: only let go of the way they were laid out */ things = []; groups = []; stage.clear(); }
   function wears(o) {
     const m = Array.isArray(o.material) ? o.material[0] : o.material, a = o.geometry.attributes, f = m.fragmentShader || ''; if (!a.position || !o.isMesh || m.isMeshBasicMaterial || m.depthWrite === false || m.blending === THREE.AdditiveBlending) return null;
     if (a.iT && a.iS && a.aU) return plant; if (a.iA && a.iB && a.iC && a.iK) return beam; if (o.geometry.isInstancedBufferGeometry) return null; if (a.aU && a.aV) return card;
@@ -126,17 +127,19 @@ export function createSun(h) {
     if (o.isInstancedMesh && o.instanceMatrix.usage === THREE.DynamicDrawUsage) return null; // set down anew for every lens (blocks.js): the far form of the same house stands still
     return plain;
   }
+  const BOX = new THREE.BoxGeometry(1, 1, 1);
   function gather(P) {
-    forget(); known = P; const out = new Set(P.hideInMirror), at = (o) => { const r = P.root; for (let p = o; p && p !== r; p = p.parent) if (p === P.old && P.rest.visible || p === P.rest && !P.rest.visible || (out.has(p) && !p.userData.road)) return false; return true; };
-    P.root.traverse((o) => {
-      if (!o.isMesh || o.userData.tile || o.userData.tube !== undefined || !at(o)) return; const w = o.userData.bundle ? wears(o.userData.bundle[0]) : wears(o); if (!w || o.matrixWorld.determinant() < 0) return; // upside down: its own picture in the water
+    forget(); known = P; const towns = new Set(), out = new Set(P.hideInMirror), at = (o) => { const r = P.root; for (let p = o; p && p !== r; p = p.parent) if (p === P.old && P.rest.visible || p === P.rest && !P.rest.visible || (out.has(p) && !p.userData.road)) return false; return true; };
+    P.root.traverse((o) => { if (o.userData.kind && at(o)) towns.add(o.userData.kind);
+      if (!o.isMesh || o.name === 'shells' || o.userData.kind || o.userData.tile || o.userData.tube !== undefined || !at(o)) return; const w = o.userData.bundle ? wears(o.userData.bundle[0]) : wears(o); if (!w || o.matrixWorld.determinant() < 0) return; // upside down: its own picture in the water
       let mesh; const t = { o, own: false };
       if (o.userData.bundle) { mesh = new THREE.Mesh(share(o.geometry), w); t.own = true; t.tiles = o.userData.bundle; t.L = stretches(mesh, t.tiles.length); mesh.frustumCulled = false; }
-      else if (o.name === 'shells') { mesh = new THREE.Mesh(share(o.geometry), w); t.own = true; mesh.geometry.boundingSphere = o.geometry.boundingSphere; }
       else if (o.isInstancedMesh) { mesh = new THREE.InstancedMesh(o.geometry, w, 0); mesh.instanceMatrix = o.instanceMatrix; mesh.count = o.count; }
       else mesh = new THREE.Mesh(o.geometry, w);
       mesh.matrixAutoUpdate = false; mesh.matrixWorld = o.matrixWorld; if (!mesh.geometry.boundingSphere && w !== plain) mesh.frustumCulled = false; t.mesh = mesh; things.push(t); stage.add(mesh);
     });
+    // the houses of a street are set down anew for every lens (blocks.js), near ones in full and far ones plain. For the sun each of them is a box, all in one call, a hand smaller than the house so that its front stands in the light
+    const all = [...towns].flatMap((k) => k.at.map((p) => [k, p])); if (all.length) { const im = new THREE.InstancedMesh(BOX, plain, all.length), m = new THREE.Matrix4(), e = m.elements; all.forEach(([k, p], i) => { const wide = Math.hypot(p.m.elements[0], p.m.elements[2]) * k.w - 0.3, deep = k.d - 0.9; m.identity(); e[0] = -p.fz * wide; e[2] = p.fx * wide; e[5] = k.h; e[8] = p.fx * deep; e[10] = p.fz * deep; m.setPosition(p.x, p.y, p.z); im.setMatrixAt(i, m); }); im.matrixAutoUpdate = false; im.frustumCulled = false; things.push({ mesh: im, box: im }); stage.add(im); }
   }
   const F = new THREE.Frustum(), M = new THREE.Matrix4();
   /** what stands in the place has changed: more of it has come across to the card, or a town got its second half */
@@ -157,7 +160,7 @@ export function createSun(h) {
   function reads(as) { const gl = renderer.getContext(), T = gl.TEXTURE_2D; renderer.state.bindTexture(T, renderer.properties.get(still.depthTexture).__webglTexture); gl.texParameteri(T, gl.TEXTURE_COMPARE_MODE, as ? gl.NONE : gl.COMPARE_REF_TO_TEXTURE); const f = as ? gl.NEAREST : gl.LINEAR; gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, f); renderer.state.unbindTexture(); }
   function square(i) {
     const B = i ? FAR : NEAR; where[i].copy(want); aim(want, B, SIZE, SIZE, DEEP, (i ? U.uSunF : U.uSunM).value); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (const t of things) { const { mesh, o } = t; if (t.L) { t.L.begin(); for (const q of t.tiles) if (q.layers.mask === 2 && q.parent && F.intersectsSphere(q.geometry.boundingSphere)) t.L.put(q.geometry.userData.part.i, q.geometry.userData.part.m); t.L.end(); } else { mesh.visible = !!o.layers.mask && !!o.parent; if (o.isInstancedMesh) mesh.count = o.count; } }
+    for (const t of things) { const { mesh, o } = t; if (t.box) continue; if (t.L) { t.L.begin(); for (const q of t.tiles) if (q.layers.mask === 2 && q.parent && F.intersectsSphere(q.geometry.boundingSphere)) t.L.put(q.geometry.userData.part.i, q.geometry.userData.part.m); t.L.end(); } else { mesh.visible = !!o.layers.mask && !!o.parent; if (o.isInstancedMesh) mesh.count = o.count; } }
     shoot(still, stage, i * SIZE, SIZE, SIZE); reads(true); small.viewport.set(i * SIZE >> 2, 0, SIZE >> 2, SIZE >> 2); least.material.uniforms.t.value = still.depthTexture; renderer.setRenderTarget(small); least.render(renderer); reads(false);
   }
 
@@ -166,7 +169,7 @@ export function createSun(h) {
   function wheels(o) { if (!o.visible) return; if (o.isMesh && o.layers.mask && o.geometry.attributes.aS && !o.material.transparent && !o.userData.bundle) { let m = worn.get(o); if (!m) { m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, plain, 0) : new THREE.Mesh(o.geometry, plain); m.matrixAutoUpdate = false; m.frustumCulled = !o.isInstancedMesh; worn.set(o, m); } m.geometry = o.geometry; m.matrixWorld = o.matrixWorld; if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; } if (!o.isInstancedMesh || o.count) moving.push(m); } for (const q of o.children) wheels(q); }
 
   let was = 0;
-  return {
+  return { stands: STANDS,
     /** the materials it draws with, for warm.js: a material, or [material, true] for one that is worn by many copies at once (instanced) */
     materials: () => [plain, [plain, true], plant, card, beam, least.material],
     /** before every picture (engine.js, photo.js), after everything has its place and before the mirrors. on: 0..1, the rung. Draw the still map only when the car has moved on */
@@ -181,11 +184,11 @@ export function createSun(h) {
       renderer.setRenderTarget(target0); renderer.autoClear = clear0; U.uPass.value = 0;
     },
     /** for tests and for choosing where it stands: does the light reach these points [x, y, z]? Read from the maps as they lie. 1, 0, or -1 where neither reaches */
-    lit(points) { if (!small) return null; const W = SIZE >> 1, px = new Float32Array(W * (SIZE >> 2) * 4); renderer.readRenderTargetPixels(small, 0, 0, W, SIZE >> 2, px); const one = px.length / (W * (SIZE >> 2)); return points.map(([x, y, z]) => { for (const [m, at] of [[U.uSunM.value, 0], [U.uSunF.value, 1]]) { c.set(x, y, z).applyMatrix4(m); if (Math.min(c.x, c.y, 1 - c.x, 1 - c.y) < 0.004) continue; const i = Math.floor(c.x * W / 2) + at * W / 2, j = Math.floor(c.y * (SIZE >> 2)); return px[(j * W + i) * one] < c.z - 0.003 ? 0 : 1; } return -1; }); },
+    lit(points) { if (!small) return null; const W = SIZE >> 1, px = new Float32Array(W * (SIZE >> 2)); renderer.readRenderTargetPixels(small, 0, 0, W, SIZE >> 2, px); return points.map(([x, y, z]) => { for (const [m, at] of [[U.uSunM.value, 0], [U.uSunF.value, 1]]) { c.set(x, y, z).applyMatrix4(m); if (Math.min(c.x, c.y, 1 - c.x, 1 - c.y) < 0.004) continue; const i = Math.floor(c.x * W / 2) + at * W / 2, j = Math.floor(c.y * (SIZE >> 2)); return px[j * W + i] < c.z - 0.003 ? 0 : 1; } return -1; }); },
     /** another map, another time of day, another quality: what was drawn no longer holds */
     stale() { where[0].x = where[1].x = 1e9; count = -1; },
     /** nobody needs it for now (LOW, a small card): give the maps back */
     rest() { forget(); known = null; count = -1; shut(); },
-    dispose() { this.rest(); for (const m of [plain, plant, card, beam, least.material]) m.dispose(); least.dispose(); },
+    dispose() { this.rest(); for (const m of [plain, plant, card, beam, least.material]) m.dispose(); BOX.dispose(); least.dispose(); },
   };
 }
