@@ -32,10 +32,10 @@ export const landMaterial = () => make({
       gN = normalize(vNn); gSeen = sunSeen(vWp, gN);                            // SUN
       vec3 n = normalize(vNn), p = vWp; float d = length(p - cameraPosition), near = smoothstep(70., 12., d);
       vec2 side = abs(n.x) > abs(n.z) ? p.zy : p.xy;                                     // rock is drawn on the wall it is on
-      float big = vn(p.xz * .06), a = vn(p.xz * .9 + p.y * .4), b = vn(side * vec2(.55, 1.5) + big * 5.), fine = near > 0. ? vn(side * vec2(3.1, 5.7) + 3.) : .5;
+      float big = vn(p.xz * .06), a = vn(p.xz * .9 + p.y * .4), b = vn(side * vec2(.55, 1.5) + big * 5.), fine = near > 0. ? vn(grain(side, a)) : .5;
       float steep = smoothstep(.8, .52, n.y + (a - .5) * .16);
       if (near > 0. && steep < 1.) fine = mix(vn(p.xz * 3.7 + 3.), fine, steep); // on a gentle slope it is seen from above: drawn on a wall it ran into long smears
-      float bed = side.y * .62 + big * 1.7 + a * .3, crack = smoothstep(.1, .0, abs(fract(bed) - .5)) * step(.3, fine) * (.35 + .65 * near) + .6 * smoothstep(.05, .0, abs(fract(side.x * .21 + floor(bed + .5) * .37 + a * .12) - .5)) * near; // beds, and the joints across them
+      float bed = side.y * .62 + big * 1.7 + a * .3, crack = smoothstep(.1, .0, abs(fract(bed) - .5)) * smoothstep(.2, .45, fine) * (.35 + .65 * near) + .6 * smoothstep(.05, .0, abs(fract(side.x * .21 + floor(bed + .5) * .37 + a * .12) - .5)) * near; // beds, and the joints across them
       vec3 rock = mix(vec3(.062, .058, .053), vec3(.105, .094, .08), b) * (.62 + .76 * fine) * (1. - .55 * crack * (1. - .5 * uFxRelief));
       rock = mix(rock, vec3(.03, .046, .022), smoothstep(.58, .8, a * .6 + big * .55) * .8);   // moss
       vec3 soil = mix(vec3(.05, .036, .022), vec3(.034, .044, .02), smoothstep(.35, .65, big * .6 + a * .4)) * (.6 + .8 * fine);
@@ -50,7 +50,7 @@ export const landMaterial = () => make({
       n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) * (1. - .75 * uFxRelief * smoothstep(90., 30., d)) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
       float cav = 1.; n = rockRelief(p, n, d * .0016, cav);            // RELIEF
       alb *= cav;                                                      // RELIEF
-      vec3 n0 = normalize(vNn), L = lit(p, n, vL * mix(1., rake(n, n0, normalize(vec3(n0.x * .8, .7, n0.z * .8))), .7 * uFxRelief)); L *= mix(1., rake(n, n0, normalize(vec3(n0.x * .5, .6, n0.z * .5) + uSunD * .5)), .45 * uFxRelief * (1. - wood)); // RELIEF: the lamps stand over the road, so they rake down the rock from in front; and the open sky is brighter on one side
+      vec3 n0 = normalize(vNn), L = lit(p, n, vL * mix(1., clamp(rake(n, n0, normalize(vec3(n0.x * .8, .7, n0.z * .8))), .5, 1.6), .7 * uFxRelief)); L *= mix(1., rake(n, n0, normalize(vec3(n0.x * .5, .6, n0.z * .5) + uSunD * .5)), .45 * uFxRelief * (1. - wood)); // RELIEF: the lamps stand over the road, so they rake down the rock from in front; and the open sky is brighter on one side
       vec3 c = alb * L; float wet = uWet * near * (1. - steep * .4);
       c += wet * .06 * L * spow(1. - max(0., dot(n, normalize(cameraPosition - p))), 4.);
       gl_FragColor = vec4(fogged(depth(c, p, .55), p), 1.);

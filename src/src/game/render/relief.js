@@ -16,6 +16,8 @@ float gTar = 0.; // comes back from roadRelief: 1 on a crack that was closed wit
 // noise and its slope: value 0..1, then how fast it rises across and along
 vec3 vnd(vec2 p){ vec2 i = floor(p), f = p - i, u = f*f*(3.-2.*f), du = 6.*f*(1.-f); float a = h21(i), b = h21(i + vec2(1,0)), c = h21(i + vec2(0,1)), d = h21(i + vec2(1,1)), k = a - b - c + d;
   return vec3(a + (b - a)*u.x + (c - a)*u.y + k*u.x*u.y, du*(vec2(b - a, c - a) + k*u.yx)); }
+// the middling grain of rock, turned and bent out of its squares: along the wall it stood there as rows of bricks. skin.js paints with the same one
+vec2 grain(vec2 s, float a){ return mat2(2.7, -2.6, 1.9, 3.7) * s + vec2(1.9, -1.3) * a + 3.; }
 // how much brighter or darker a tilted spot is in light from l than the flat ground round it (n: flat, m: tilted), held within what looks real
 float rake(vec3 m, vec3 n, vec3 l){ return clamp(1. + dot(m - n, l) / (max(0., dot(n, l)) + .1), .3, 2.1); }
 #ifdef LEAN
@@ -67,7 +69,7 @@ vec3 rockRelief(vec3 wp, vec3 n, float px, inout float cav){
     G += (X * b.y * .8 + vec3(0., 1., 0.) * b.z * 1.1) * .32 * f;
   }
   vec3 Y = vec3(0., 1., 0.); if (steep < .5) { side = wp.xz; X = vec3(1., 0., 0.); Y = vec3(0., 0., 1.); } // a gentle slope is seen from above
-  f = 1. - smoothstep(.2, .62, px * 3.3); if (f > 0.) { b = vnd(side * vec2(3.1, 5.7) + 3.); G += (X * b.y * 3.1 + Y * b.z * 5.7) * .046 * f * mix(.4, 1., steep); o *= 1. - .25 * f * smoothstep(.45, .1, b.x); }
+  f = 1. - smoothstep(.2, .62, px * 3.3); if (f > 0.) { vec2 q = grain(side, a.x); b = vnd(q); G += (X * (b.y * 2.7 - b.z * 2.6) + Y * (b.y * 1.9 + b.z * 3.7)) * .042 * f * mix(.4, 1., steep); o *= 1. - .25 * f * smoothstep(.45, .1, b.x); }
   f = 1. - smoothstep(.2, .62, px * 11.); if (f > 0.) { b = vnd(mat2(.8, .6, -.6, .8) * side * 11.); G += (X * (b.y * .8 + b.z * -.6) + Y * (b.y * .6 + b.z * .8)) * .2 * f; o *= 1. - .2 * f * smoothstep(.45, .1, b.x); }
   f = 1. - smoothstep(.2, .62, px * 37.); if (f > 0.) { b = vnd(side * 37.); G += (X * b.y + Y * b.z) * .2 * f; }
   cav *= mix(1., o, uFxRelief); G -= n * dot(G, n); return normalize(n - G * uFxRelief);
