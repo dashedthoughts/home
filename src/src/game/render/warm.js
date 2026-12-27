@@ -48,12 +48,13 @@ export function createWarm(renderer, scene, camera) {
   renderer.setOpaqueSort((a, b) => { const m = a.material, n = b.material; return a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (m === n ? 0 : (m.kin ?? m.id) - (n.kin ?? n.id) || m.id - n.id) || a.z - b.z || a.id - b.id; });
   /** hand these to the card. No waiting: three.js would only ask how it went, and that is what costs */
   const ask = (o, m) => { const one = o.material; o.material = m; renderer.compile(only(o), camera, o.userData.post ? stage : scene); o.material = one; return props.get(m).currentProgram; };
+  const gone = () => !!renderer.getContext().isContextLost?.(); // the card has let go: until the page hears of it every shader says it is ready, and has nothing to tell
   function send(list) {
     for (const k of list) { if (k.state) continue; k.state = 1; k.prog = ask(k.o, k.m); kin(k.m, k.prog); waiting.push(k); }
   }
   /** which of them are ready? ms: asking a new shader what it wants to be told takes a moment each, so in a drive only a few are opened in one frame */
   function settle(ms = Infinity) {
-    if (!waiting.length) return true; const t0 = performance.now(); let some = false; // one at least, or a card that gives no answer without a wait would never come to an end
+    if (!waiting.length) return true; if (gone()) return false; const t0 = performance.now(); let some = false; // one at least, or a card that gives no answer without a wait would never come to an end
     waiting = waiting.filter((k) => { if (k.prog.program) { if ((some && performance.now() - t0 > ms) || !k.prog.isReady()) return true; some = true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
     if (some && stand) for (const k of kinds.values()) if (k.state < 2) for (const o of k.held) if (recs.get(o)) gate(o); // it may have been a plain one that somebody waits for
     return !waiting.length;
@@ -67,6 +68,7 @@ export function createWarm(renderer, scene, camera) {
   }
   function lift(most = 2, ms = 3, passes = false) {
     const t0 = performance.now(), wait = ms === Infinity, over = () => performance.now() - t0 > ms, there = (l) => wait || l.every((p) => !p.program || p.isReady());
+    if (gone()) return richly();
     for (const [m, r] of rising) { if (!there(r.progs)) continue; rising.delete(m); brisk = performance.now() - r.t; change(m, r.progs); if (over()) return richly(); }
     if (waiting.length && !wait) return richly(); // the plain ones first
     const hand = new Set(); for (const r of rising.values()) for (const p of r.progs) if (!there([p])) hand.add(p);
