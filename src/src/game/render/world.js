@@ -16,7 +16,7 @@ import { cockpitOf, neonAt, seats } from './seats.js';
 import { createGlows, createSmoke, createSparks, createSkids, ground, fresh, createRibbon } from './fx.js';
 import { createInk } from './ink.js';
 import { createRain } from './rain.js';
-import { createSun } from './sun.js';
+import { createSun, standOf } from './sun.js';
 import { createMovers } from './screen.js';
 import { createPoliceView, COP_SHAPES } from './police.js';
 import { createRaces } from './races.js';
@@ -108,18 +108,18 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   function setTime(name, clearing = false) { // clearing: the rain stops for whoever gets to see the sun come up
     const T = TIMES[name] || TIMES.tokyo, k = skyMat.uniforms, rainy = cfg.weather === 'rain' && !clearing; look = T;
     sun.stale(); U.uFog.value.set(T.fog); U.uFogTop.value.set(T.fogTop); U.uAmb.value.set(T.amb); U.uGlowC.value.set(T.glow); U.uDay.value = T.day; U.uFogD.value = T.haze * (rainy ? 1.7 : 1);
-    U.uSunC.value.set(T.sun ? '#ff7a3a' : '#000000').multiplyScalar((sunMax = T.sun && !rainy ? 1 : 0)); U.uSunD.value.set(...T.body).normalize(); sunAz = null;
+    sunMax = T.light && !rainy ? 1 : 0; U.uSunC.value.setScalar(0); U.uSunL.value.setScalar(0); U.uSunD.value.set(...T.body).normalize(); sunAz = null; k.uLow.value = sunMax && !T.sun ? 1 : 0;
     T.win.forEach((h, i) => U.uWin.value[i].set(h));
     k.uZen.value.set(T.zenith); k.uHor.value.set(T.horizon); k.uBand.value.set(T.glow); k.uStars.value = rainy ? 0 : T.stars; k.uBody.value.set(...T.body); k.uBodyC.value.set(T.bodyColor).multiplyScalar(rainy ? 0.12 : 1); k.uSun.value = T.sun ? 1 : 0; if (T.cloud) { tc0.set(T.cloud); k.uCl.value.set(tc0.r, tc0.g, tc0.b, 1); } else k.uCl.value.w = 0;
   }
-  // The low sun of the Outrun sky stands where the map wants it: it swings round only behind your back
+  // A low sun stands where the map wants it (sun.js) and stays there: if it went round, every shadow in town would go round with it. Only the garage and the last picture have a sky of their own
   let sunAz = null, sunUp = 1, sunMax = 0;
   function aimSun(S, dt, view) {
-    const city = place.city; if (!look?.sun || !city.sunAt) return;
-    const want = city.sunAt(S, view), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), e = camera.matrixWorld.elements, face = Math.atan2(-e[8], e[10]), snap = sunAz === null || view === 'showroom' || cam.first;
-    if (snap) sunAz = want; else if (Math.abs(turn(want - sunAz)) > 0.001 && Math.abs(turn(sunAz - face)) > 1) { const d = turn(want - sunAz), through = Math.abs(turn(want - face)) > 1 && Math.sign(turn(face - sunAz)) === Math.sign(d) && Math.abs(turn(face - sunAz)) < Math.abs(d), way = through ? -Math.sign(d) : Math.sign(d); sunAz += way * Math.min(Math.abs(d), dt * 0.9); }
-    const under = view !== 'showroom' && S.tunnel; sunUp += ((under ? 0 : 1) - sunUp) * (snap ? 1 : Math.min(1, dt * 5)); U.uSunC.value.set('#ff7a3a').multiplyScalar(sunMax * sunUp); // no sun in the tunnel
-    const b = look.body, k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), 0.125, -Math.cos(sunAz), b[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize();
+    if (!sunMax || !look?.light) return; const T = look.light;
+    sunAz = view === 'showroom' && place.city.sunAt ? place.city.sunAt(S, view) : park && !look.sun ? Math.atan2(look.body[0], -look.body[2]) : standOf(place.id, S);
+    const under = view !== 'showroom' && S.tunnel, snap = view === 'showroom' || cam.first; sunUp += ((under ? 0 : 1) - sunUp) * (snap ? 1 : Math.min(1, dt * 5)); // no sun in the tunnel
+    U.uSunC.value.set(T.glint).multiplyScalar(T.shine * sunUp); U.uSunL.value.set(T.falls).multiplyScalar(T.power * sunUp);
+    const up = Math.tan(T.up * Math.PI / 180), k = skyMat.uniforms.uBody.value; k.set(Math.sin(sunAz), up, -Math.cos(sunAz), look.body[3]); U.uSunD.value.set(k.x, k.y, k.z).normalize(); // the disc, the glint and the shadows: one direction
   }
   function applyConfig(next) {
     const p = cfg, was = paintOf(); cfg = next; if (cfg.inked === true) ink?.fetch();

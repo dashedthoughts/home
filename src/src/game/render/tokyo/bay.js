@@ -91,7 +91,7 @@ function* palms({ hang, q }) {
   for (const p of spots) { const u = p[0] - LOOKOUT.x, v = p[2] - LOOKOUT.z, d = Math.hypot(u, v); if (d < 130 && (u * ahead[0] + v * ahead[1]) / d > 0.45) continue; const k = `${Math.floor(p[0] / 320)},${Math.floor(p[2] / 320)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
   yield;
   for (const L of cells.values()) { const m = T.instanced(L.length, { haze: 0.6, side: THREE.DoubleSide, flood: [0.9, 0.5, 0.35], floodDir: [0, -0.8, 0.3] }), c = [0, 0]; L.forEach(([x, y, z, s, a], i) => { M.makeScale(s, s, s).premultiply(Rm.makeRotationY(a)).setPosition(x, y, z); m.setMatrixAt(i, M); c[0] += x / L.length; c[1] += z / L.length; }); m.computeBoundingSphere(); m.frustumCulled = true;
-    hang({ group: new THREE.Group().add(m), stats: {} }, { at: c, r: 200, far: 760, mfar: 90, when: () => U.uSunC.value.r > 0.01 }); }
+    hang({ group: new THREE.Group().add(m), stats: {} }, { at: c, r: 200, far: 760, mfar: 90, when: () => U.uSunC.value.r > 0.75 }); }
 }
 const ring6 = (R, x) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 2 - (k / 6) * Math.PI * 2; return [x + Math.cos(a) * R, Math.sin(a) * R]; });
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
