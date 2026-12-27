@@ -3,13 +3,13 @@ import { BURSTS, LONG, RINGS, STEPS, sounds } from './entry.js';
 
 /** bus: { ac, out, noise } of audio.js, null while the page may not make sound. → stop(), or null */
 export function arrive(bus, kind) {
-  if (!bus) return null; const { ac, out, noise } = bus, t0 = ac.currentTime + 0.02, tap = ac.createGain(), long = LONG[kind] + 0.9, made = []; tap.gain.value = 0.9; tap.connect(out);
+  if (!bus) return null; const { ac, out, noise } = bus, t0 = ac.currentTime + 0.02, tap = ac.createGain(), long = LONG[kind] + 0.9, made = []; tap.gain.value = kind === 'vektor' ? 0.29 : 0.55; /* measured: neither is louder than its own engine at full throttle */ tap.connect(out);
   const gain = (to = tap) => { const g = ac.createGain(); g.gain.value = 0; g.connect(to); return g; }, filter = (type, f, q, to) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; }, osc = (type, f, to) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(t0); o.stop(t0 + long); made.push(o); return o; }, hiss = (to, at = 0) => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(t0, at); s.stop(t0 + long); made.push(s); return s; };
   /** a line of [seconds, value] for a knob. exp: for pitches */
   const line = (p, K, exp) => { p.setValueAtTime(K[0][1], t0 + K[0][0]); for (const [t, v] of K.slice(1)) exp ? p.exponentialRampToValueAtTime(Math.max(1e-4, v), t0 + t) : p.linearRampToValueAtTime(v, t0 + t); };
   if (kind === 'vektor') {
     // his feet as they come down and the push of the last one, the rod that comes alight, a note that climbs while the lines are drawn and locks in as the rings do, and a wave under it
-    for (const [t, k] of [[STEPS[1][1], 0.8], [STEPS[2][1], 0.8], [0.55, 1]]) { const g = gain(), f = filter('lowpass', 900, 0.7, g); hiss(f, t); line(g.gain, [[0, 0], [t, 0], [t + 0.006, 0.16 * k], [t + 0.07, 0]]); }
+    for (const [t, k] of [[STEPS[1][1], 0.8], [STEPS[2][1], 0.8], [0.55, 1]]) { const g = gain(), f = filter('lowpass', 900, 0.7, g); hiss(f, t); line(g.gain, [[0, 0], [t, 0], [t + 0.006, 0.27 * k], [t + 0.07, 0]]); }
     const low = filter('lowpass', 700, 3, tap); line(low.frequency, [[0, 700], [0.6, 900], [1.3, 3800], [1.95, 5200], [2.4, 900], [long, 500]], true); const g = gain(low); line(g.gain, [[0, 0.012], [0.58, 0.018], [0.64, 0.085], [1.28, 0.075], [1.86, 0.1], [2.1, 0.075], [2.6, 0.03], [long, 0]]);
     for (const [type, k] of [['sawtooth', 1], ['sawtooth', 1.008], ['square', 0.5]]) line(osc(type, 110, g).frequency, [[0, 92 * k], [0.58, 98 * k], [0.66, 147 * k], [1.24, 392 * k], [1.3, 294 * k], [RINGS[0], 440 * k], [RINGS[1], 440 * k], [long, 440 * k]], true);
     for (const [t, f] of [[RINGS[0], 880], [RINGS[1], 1320]]) { const h = gain(); osc('sine', f, h); osc('sine', f * 1.5, h); line(h.gain, [[0, 0], [t, 0], [t + 0.008, 0.075], [t + 0.12, 0.03], [t + 0.75, 0]]); const b = gain(); line(osc('sine', 120, b).frequency, [[0, 120], [t, 120], [t + 0.2, 46]], true); line(b.gain, [[0, 0], [t, 0], [t + 0.01, 0.26], [t + 0.3, 0]]); }
