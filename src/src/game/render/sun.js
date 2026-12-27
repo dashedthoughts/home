@@ -37,6 +37,9 @@ export const SUN_U = {
   tSunCar: { value: NONE }, uSunCarM: { value: new THREE.Matrix4() },
 };
 
+/** one look into the shadow, the i-th of a spiral: near the point in its own field, further out in the far one */
+const LOOK = (i) => { const r = Math.sqrt(i + 0.5), a = i * 2.39996, v = (n) => n.toFixed(6); return `{ vec2 o = M * vec2(${v(Math.cos(a) * r)}, ${v(Math.sin(a) * r)}); bool w = ${i}. >= sharp; vec3 b = w ? p2 : p1; s += textureLod(tSun, vec3(clamp(b.xy + o * (w ? s2 : s1), w ? vec2(.502, .002) : lo, w ? vec2(.998) : hi), b.z - dot(o, kd)), 0.); }`; };
+
 export const SUN = /* glsl */ `
 uniform float uFxSun, uPass; uniform vec3 uSunL;
 #if defined(LEAN) || defined(VERTEX)
@@ -63,22 +66,24 @@ float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn, vec3 c){
   float R = clamp(far / max(many, 1.) / D * .011, max(t.x, t.y) * .75, wide), s = 0., N = many > 0. ? 8. : 3.; // metres. Nothing far off in the way: only what touches the ground here can throw a shadow, its edge is hard, and three looks are plenty
   turn *= 1. - smoothstep(.12, .4, R); // only a narrow edge is worn away with grain. A wide one lies the same way at every point: the looks are soft enough by themselves to run into each other
   float sharp = x > 0. || max(abs(c.x - .5), abs(c.y - .5)) > .49 ? 9. : 8. - 8. * smoothstep(.12, .4, R), edge2 = (dot(abs(k), uSunBox.zw) * 1.15 + .03) * D; vec2 size2 = uSunBox.zw * 2048.;
-  for (int i = 0; i < 8; i++) { float fi = float(i); if (fi >= N) break; float r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r; bool wide2 = fi >= sharp;
-    vec3 at = wide2 ? vec3(clamp(vec2((c.x + o.x / size2.x) * .5 + .5, c.y + o.y / size2.y), vec2(.502, .002), vec2(.998)), c.z - dot(o, k) * D - edge2) : vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge);
-    s += textureLod(tSun, at, 0.); }
+  // Look by look and never in a loop: on Windows the shader goes through Direct3D, whose compiler refuses a loop that reads a shadow and can stop early. It says so to nobody, and whatever wears the shader is not drawn
+  vec3 p1 = vec3(q.x * .5 + x, q.y, q.z - edge), p2 = vec3(c.x * .5 + .5, c.y, c.z - edge2); vec2 s1 = vec2(.5, 1.) / size, s2 = vec2(.5, 1.) / size2, kd = k * D; mat2 M = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * (R / sqrt(N));
+  ${[0, 1, 2].map(LOOK).join('\n  ')}
+  if (many > 0.) {
+  ${[3, 4, 5, 6, 7].map(LOOK).join('\n  ')} }
   return s / N;
 }
 float sunSeen(vec3 wp, vec3 n){
   if (uFxSun <= 0.) return 1.;
   if (dot(uSunL, vec3(1.)) + dot(uSunC, vec3(1.)) < .003) return 1.;
   float nd = dot(n, uSunD);
-  if (uPass > .5) return mix(1., sunSeenFast(wp + n * .15 + uSunD * .6), uFxSun);
-  if (nd < .015) return mix(1., sunSeenFast(wp + n * .2 + uSunD * .7) * (1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
+  if (uPass > .5 || nd < .015) return mix(1., sunSeenFast(wp + (uPass > .5 ? n * .15 + uSunD * .6 : n * .2 + uSunD * .7)) * (uPass > .5 ? 1. : 1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
   vec3 Rt = normalize(vec3(uSunD.z, 0., -uSunD.x)), Up = cross(uSunD, Rt), n1 = vec3(dot(n, Rt), dot(n, Up), nd); float s = 1.;
   float turn = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .5; // every look stays in its own field and only fills the gap to the next: turned all the way round, an edge falls apart into dots
   vec3 a = (uSunM * vec4(wp, 1.)).xyz, b = (uSunF * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
-  if (in1 > 0.) s = sunMap(a, 0., uSunBox.xy, n1, turn, b);
-  if (in1 < 1.) { e = abs(b.xy - .5); float in2 = smoothstep(.496, .4, max(e.x, e.y)), f = in2 > 0. ? mix(1., sunMap(b, .5, uSunBox.zw, n1, turn, b), in2) : 1.; s = mix(f, s, in1); }
+  // near field or far field, never both: the function stands in every shader once, and that is half the time a Windows machine needs to build them. Over the few metres where one takes over from the other, every point throws a die
+  bool by = in1 > turn * 2. + .5 || in1 >= 1.; e = abs(b.xy - .5); float in2 = by ? 1. : smoothstep(.496, .4, max(e.x, e.y));
+  if (in2 > 0.) s = mix(1., sunMap(by ? a : b, by ? 0. : .5, by ? uSunBox.xy : uSunBox.zw, n1, turn, b), in2);
   vec3 c = (uSunCarM * vec4(wp, 1.)).xyz; e = abs(c.xy - .5);
   if (s > .01 && max(e.x, e.y) < .49) { // the cars: a shadow no longer than theirs has nearly the same edge all along
     vec2 k = -n1.xy / max(nd, .1), size = vec2(${CARS.W.toFixed(1)}, ${CARS.H.toFixed(1)}); k *= min(1., 8. / max(length(k), .001)); float g = 0.; const float D = 1. / ${(CAR_DEEP[0] + CAR_DEEP[1]).toFixed(1)};
