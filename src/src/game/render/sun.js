@@ -44,10 +44,12 @@ float sunSeenFast(vec3 wp){ return 1.; }
 float sunSeen(vec3 wp, vec3 n){ return 1.; }
 #else
 uniform highp sampler2DShadow tSun, tSunCar; uniform highp sampler2D tSunNear; uniform highp mat4 uSunM, uSunF, uSunCarM; uniform vec4 uSunBox;
+// WINDOWS writes every loop out in full. It refuses one that is left by a break on a number known only while it runs, and then says nothing: the thing is simply not drawn. So the bound
+// stands in the condition. And a look at these two maps is asked with slopes of nought, not with a level: the same point of the picture, but a level costs it several times as long to build
 float sunIn(vec2 q, float m){ q = abs(q - .5); return max(q.x, q.y) < .5 - m ? 1. : 0.; }
 float sunSeenFast(vec3 wp){
   vec3 q = (uSunM * vec4(wp, 1.)).xyz; float x = 0., s = 1.; if (sunIn(q.xy, .004) < .5) { q = (uSunF * vec4(wp, 1.)).xyz; x = .5; }
-  if (uFxSun > 0. && sunIn(q.xy, .004) > .5) s = textureLod(tSun, vec3(q.x * .5 + x, q.y, q.z), 0.); // one way out: it is asked in the middle of a loop (air.js), and Windows takes long over a loop that can be left
+  if (uFxSun > 0. && sunIn(q.xy, .004) > .5) s = textureGrad(tSun, vec3(q.x * .5 + x, q.y, q.z), vec2(0.), vec2(0.)); // one way out: it is asked in the middle of a loop (air.js), and Windows takes long over a loop that can be left
   return s;
 }
 // n1: the surface as the sun sees it (across, up, towards it). Every look beside the point is held against the surface itself, tilted as it is, so a road that lies almost along the light needs no thick margin
@@ -63,9 +65,9 @@ float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn, vec3 c){
   float R = clamp(far / max(many, 1.) / D * .011, max(t.x, t.y) * .75, wide), s = 0., N = many > 0. ? 8. : 3.; // metres. Nothing far off in the way: only what touches the ground here can throw a shadow, its edge is hard, and three looks are plenty
   turn *= 1. - smoothstep(.12, .4, R); // only a narrow edge is worn away with grain. A wide one lies the same way at every point: the looks are soft enough by themselves to run into each other
   float sharp = x > 0. || max(abs(c.x - .5), abs(c.y - .5)) > .49 ? 9. : 8. - 8. * smoothstep(.12, .4, R), edge2 = (dot(abs(k), uSunBox.zw) * 1.15 + .03) * D; vec2 size2 = uSunBox.zw * 2048.;
-  for (int i = 0; i < 8; i++) { float fi = float(i); if (fi < N) { float r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r; bool wide2 = fi >= sharp;
+  for (int i = 0; float(i) < N; i++) { float fi = float(i), r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r; bool wide2 = fi >= sharp;
     vec3 at = wide2 ? vec3(clamp(vec2((c.x + o.x / size2.x) * .5 + .5, c.y + o.y / size2.y), vec2(.502, .002), vec2(.998)), c.z - dot(o, k) * D - edge2) : vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge);
-    s += textureLod(tSun, at, 0.); } }
+    s += textureGrad(tSun, at, vec2(0.), vec2(0.)); }
   return s / N;
 }
 float sunSeen(vec3 wp, vec3 n){
@@ -82,7 +84,7 @@ float sunSeen(vec3 wp, vec3 n){
   vec3 c = (uSunCarM * vec4(wp, 1.)).xyz; e = abs(c.xy - .5);
   if (s > .01 && max(e.x, e.y) < .49) { // the cars: a shadow no longer than theirs has nearly the same edge all along
     vec2 k = -n1.xy / max(nd, .1), size = vec2(${CARS.W.toFixed(1)}, ${CARS.H.toFixed(1)}); k *= min(1., 8. / max(length(k), .001)); float g = 0.; const float D = 1. / ${(CAR_DEEP[0] + CAR_DEEP[1]).toFixed(1)};
-    for (int i = 0; i < 6; i++) { float fi = float(i), r = sqrt((fi + .5) / 6.) * .055, w = fi * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * r; g += textureLod(tSunCar, vec3(c.xy + o / size, c.z - (dot(o, k) + dot(abs(k), vec2(.045, .027)) + .05) * D), 0.); }
+    for (int i = 0; i < 6; i++) { float fi = float(i), r = sqrt((fi + .5) / 6.) * .055, w = fi * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * r; g += textureGrad(tSunCar, vec3(c.xy + o / size, c.z - (dot(o, k) + dot(abs(k), vec2(.045, .027)) + .05) * D), vec2(0.), vec2(0.)); }
     s = min(s, mix(1., g / 6., smoothstep(.49, .44, max(e.x, e.y)))); }
   return mix(1., s, uFxSun);
 }

@@ -160,7 +160,7 @@ export function createRedline(canvas, opts = {}) {
     const garage = opts.view === 'showroom' && !lite, mine = new Set(), t0 = performance.now(); let there = false, done = false, at = 0, sent = 0; // there: its drawings are across. at: when its shaders were. sent: a card that is busy with shaders takes its time to answer, but it can be handed more meanwhile
     // It does not open without the passes, your car, and what lies flat or all round it: the road, the ground, the water, the sky. For everything else something plain can stand in (plain.js)
     if (garage) { world.player().root.traverse((o) => mine.add(o)); for (const q of world.place.hideInMirror) q.traverse((o) => mine.add(o)); }
-    warm.first([...passes(), ...(q().mirror ? [world.wipe] : [])], (o) => !garage || mine.has(o) || !!o.userData.road || (!o.frustumCulled && o.material.depthTest !== false && o.material.blending === THREE.NormalBlending));
+    warm.first([...passes(), ...(q().mirror ? [world.wipe] : [])], (o) => !garage || mine.has(o) || !!o.userData.road || (!o.frustumCulled && (o.material.depthTest !== false || o.renderOrder < -8 /* the sky */) && o.material.blending === THREE.NormalBlending));
     for (;;) {
       if (!alive()) return false; warm.settle(blind ? 1 : Infinity); warm.some(OPEN.hands); const t = performance.now() - t0; done = warm.part() === 1; if (done && !at) { mark('shaders'); at = t; each = t / Math.max(1, renderer.info.programs?.length || 1); }
       if (garage && t > OPEN.plain && !done) warm.standins(); if (opens({ t, there, done, at, passes: warm.passes(), core: warm.core(), garage })) break; tell(0.85 * warm.part() + (there ? 0.1 : 0));
@@ -198,7 +198,7 @@ export function createRedline(canvas, opts = {}) {
   const share = [0, 0], gives = () => { if (lite) return GIVE.film; const g = sim.S.count > 0 ? GIVE.grid : GIVE.drive, k = Math.max(0.4, Math.min(2, frameAvg / 16)); share[0] = g[0] * k; share[1] = g[1] * k; return share; };
   let learnt = 0; // when this map and car were last gone through (sim.js, learn)
   function stock() {
-    const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
+    const menu = fx.view === 'showroom' && !lite, rush = menu && hurried; if (menu) warm.some(OPEN.hands); /* it may have opened before the first picture had all of its shaders: those come before everything else */ if (!lite && learnt >= 0) { if (sim.learn(rush ? 12 : menu ? 4 : 1)) learnt = -1; }
     const [bytes, ms] = rush ? GIVE.hurry : menu ? (frameAvg > 14 && frameAvg < 19 ? GIVE.sixty : GIVE.menu) : gives();
     const left = Math.max(4, Math.min(10, 15 - spent)); // what the picture leaves over
     if (menu && !rush && !shelf && (picked || stocked === 'all')) { shelf = world.spare(left); return; } // the cars nobody has picked yet. Most people take the one that stands there and press Drive, so the road comes first; whoever has picked one will want to see the others

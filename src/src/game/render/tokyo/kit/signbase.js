@@ -88,8 +88,10 @@ export function kitMaterial() {
         return mix(mix(own, hot, white), t * tube * .8, pale);
       }
       // painted things: lit by the night and by their neighbours
-      vec3 paint(vec3 alb, vec3 n, vec3 V){
-          alb /= 1. + .9 * max(alb.r, max(alb.g, alb.b)); // cream and white paint is grey at night: only what is lit from inside is bright
+      // the light is worked out once a point, lightUp(), and paint() only puts a colour into it: Windows writes all of this out again for every place it is asked from
+      vec3 pLight, pDamp;
+      vec3 paint(vec3 alb){ alb /= 1. + .9 * max(alb.r, max(alb.g, alb.b)); return alb * pLight + pDamp; } // cream and white paint is grey at night: only what is lit from inside is bright
+      void lightUp(vec3 n, vec3 V){
           float dirt = .74 + .42 * vn(vec2(vWp.x + vWp.z, vWp.y * .35) * 1.7) * vn(vec2(vWp.x + vWp.z, vWp.y * .12) * 6. + 3.) + .1 * n.y;
           vec3 e = vE * vE * 7.2 * uNeon * uWall; float em = max(e.r, max(e.g, e.b)), up = exp(-max(vWp.y - 4., 0.) / 9.); // the night, darker the higher the wall, and what the signs beside it leave: near one a wall takes its colour, a few metres on it is dark again
           e = max(vec3(0.), mix(vec3(dot(e, vec3(.33))), e, 1.7)) * (.15 + 1.5 * smoothstep(.3, 1.7, em));
@@ -97,9 +99,8 @@ export function kitMaterial() {
           light += e;
           light += vec3(1., .72, .5) * uDay * (.4 + .5 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
           light += sunFall(vWp, n, sunSeen(vWp, n));                 // SUN
-          vec3 col = alb * light * dirt + alb * vec3(1., .95, .85) * headlight(vWp, n) * 3.;
-          col += vE * vE * uNeon * .1 * spow(1. - abs(dot(n, V)), 4.);  // damp walls catch the colour at a low angle
-          return col;
+          pLight = light * dirt + vec3(1., .95, .85) * headlight(vWp, n) * 3.;
+          pDamp = vE * vE * uNeon * .1 * spow(1. - abs(dot(n, V)), 4.);  // damp walls catch the colour at a low angle
       }
       // glass with a room behind it: u metres from its lower left corner, sz its size
       vec3 roomIn(vec2 u, vec2 sz, float sill, float seed, float type, float on, vec3 tint, float fx, vec3 n, vec3 V){
@@ -136,13 +137,13 @@ export function kitMaterial() {
           return inside * on * (1. - .4 * smoothstep(4.5, 7.5, vWp.y)) + sky * (.14 + .9 * fr) + vec3(.004, .005, .008);
       }
       void main(){
-        float kind = floor(vK.x + .5); vec3 n = normalize(vNn), V = normalize(cameraPosition - vWp); vec3 col;
+        float kind = floor(vK.x + .5); vec3 n = normalize(vNn), V = normalize(cameraPosition - vWp); vec3 col; if (kind < .5 || kind == 3. || kind == 7. || kind == 10.) lightUp(n, V);
         if (kind < .5 || kind == 3. || kind == 7.) {                    // ---- painted: lit by the night and by its neighbours
           vec3 alb = vC.rgb;
           if (kind == 3.) { vec4 t = texture2D(tFront, vUv); if (t.a < .5) discard; alb *= t.rgb; }
           else if (kind == 7.) { float w = .11, a = fwidth(vUv.x) / w; if (a < .35) { if (abs(fract(vUv.x / w) - .5) < .36 && vUv.y > .05 && vUv.y < vK.w / 100. - .06) discard; } else alb *= .5; }
           else alb = wallTex(alb, floor(vK.w + .5), vUv);
-          col = paint(alb, n, V);
+          col = paint(alb);
         } else if (kind == 10.) {                                       // ---- a whole wall of windows on one quad
           float flat_ = step(127.5, vK.z), code = vK.z - 128. * flat_, pat = floor(code / 8. + .01), tex = code - pat * 8., cw = vK.w * .05; vec2 cell = vec2(cw, 3.3), id = floor(vUv / cell), q = vUv - id * cell, fw = max(fwidth(vUv), vec2(.004)), A, B;
           if (pat < .5) { A = vec2(cw * .2, .95); B = vec2(cw * .8, 2.35); } else if (pat < 1.5) { A = vec2(.03, .9); B = vec2(cw - .03, 2.85); } else if (pat < 2.5) { A = vec2(.03, .16); B = vec2(cw - .03, 3.2); } else if (pat < 3.5) { A = vec2(cw * .14, 1.2); B = vec2(cw * .86, 2.2); }
@@ -154,14 +155,14 @@ export function kitMaterial() {
           float mo = mix(mo2.x, cov.x, far2.x) * mix(mo2.y, cov.y, far2.y), mg = mix(mg2.x, cov.x, far2.x) * mix(mg2.y, cov.y, far2.y), far = max(far2.x, far2.y);
           vec3 wall = pat > 6.5 ? vec3(.03) : vC.rgb, alb = wallTex(wall, tex, vUv); vec2 e = smoothstep(vec2(0.), vec2(.05), q) * smoothstep(vec2(0.), vec2(.05), cell - q);
           alb *= 1. - .3 * (1. - e.y) * (1. - far); alb *= 1. - .3 * smoothstep(A.y - 1.3, A.y, q.y) * step(q.y, A.y) * smoothstep(.05, .0, abs(q.x - mix(A.x, B.x, h)) - .1 * h2) * (1. - far);          // floor joints, and the streak every sill leaves
-          col = paint(mix(alb, wall * (.3 + .25 * step(q.y, A.y + .1)), mo * (1. - far)), n, V);
+          col = paint(mix(alb, wall * (.3 + .25 * step(q.y, A.y + .1)), mo * (1. - far)));
           if (mg * mo > .004) {
             float share = vC.a, lit = wide > .5 ? (hf < share ? step(h, .86) : step(h, .07)) : step(h, share), k = wide > .5 ? hf : h2, on = lit * (.5 + .55 * h11(h * 57.)); on = mix(on, share * .75, far) + .022;
             vec3 tint = k < .34 ? vec3(1., .74, .42) : k < .66 ? vec3(1., .88, .68) : vec3(.8, .92, 1.); if (pat > 2.5 && pat < 3.5 && h2 > .72) tint = h2 > .9 ? vec3(.5, .85, 1.) : h2 > .8 ? vec3(1., .36, .6) : vec3(.66, .5, 1.); if (pat > 6.5) { tint = vC.rgb * (.8 + .4 * h); on = share * (.75 + .25 * h2); }
             float ty = wide > .5 ? (h2 < .3 ? 2. : 0.) : pat > 6.5 ? 0. : pat > 4.5 && pat < 5.5 ? 3. : h2 < .3 ? 1. : h2 < .5 ? 2. : h2 < .72 ? 4. : 0.; vec3 g;
             if (flat_ > .5) g = tint * on * (1. - .4 * smoothstep(4.5, 7.5, vWp.y) * step(pat, 6.5)) * (.35 + .3 * (s.y - A.y) / max(B.y - A.y, .1)) + mix(uFog, uFogTop, .5) * .1; else g = roomIn(clamp(s - A, vec2(0.), B - A), B - A, A.y, floor(h * 250.), ty, on, tint, max(fw.x, fw.y) * 3., n, V);
             vec2 f2 = smoothstep(vec2(.03), vec2(.055), s - A) * smoothstep(vec2(.03), vec2(.055), B - s); float fr = 1. - f2.x * f2.y; if (pat < .5 || (pat > 2.5 && pat < 4.5) || pat > 5.5) fr = max(fr, smoothstep(.04, .02, abs(s.x - (A.x + B.x) * .5))); fr *= 1. - smoothstep(.1, .3, max(fw.x, fw.y) / .5);
-            g = mix(g, paint(vec3(.11, .11, .12), n, V), fr); col = mix(col, g, clamp(mg / max(mo, .001), 0., 1.) * mo);
+            g = mix(g, paint(vec3(.11, .11, .12)), fr); col = mix(col, g, clamp(mg / max(mo, .001), 0., 1.) * mo);
           }
         } else if (kind == 1.) col = face(texture2D(tSign, vUv).rgb, texture2D(tSign, vUv, 2.).rgb, texture2DLodEXT(tSign, vUv, 5.).rgb, vK.y, distance(vWp, cameraPosition)) * vC.rgb * vC.a * uNeon + uAmb * .02;
         else if (kind == 2.) { vec4 t = texture2D(tFront, vUv); if (t.a < .5) discard; col = t.rgb * vC.rgb * vC.a; }

@@ -55,6 +55,7 @@ export function createWarm(renderer, scene, camera) {
   function settle(ms = Infinity) {
     if (!waiting.length) return true; const t0 = performance.now(); let some = false; // one at least, or a card that gives no answer without a wait would never come to an end
     waiting = waiting.filter((k) => { if (k.prog.program) { if ((some && performance.now() - t0 > ms) || !k.prog.isReady()) return true; some = true; k.prog.getUniforms(); k.prog.getAttributes(); } /* without a program: its car was changed for another before the card was done */ k.state = 2; const l = k.held; k.held = []; k.o = k.m = null; for (const o of l) if (recs.get(o)) gate(o); return false; });
+    if (some && stand) for (const k of kinds.values()) if (k.state < 2) for (const o of k.held) if (recs.get(o)) gate(o); // it may have been a plain one that somebody waits for
     return !waiting.length;
   }
   /** THE RICH ONES, behind the picture. most: how many the card may have in hand. passes: only the last ones of all, nothing that stands in the world. A material changes over when every kind of it is ready, and nobody sees it, for the
@@ -137,7 +138,7 @@ export function createWarm(renderer, scene, camera) {
       wishes.clear(); for (const o of inView(0.97)) wishes.set(o, wishes.size); lined = -1e9; core.passes = p;
     },
     /** the next of them, until the card has so many in hand */
-    some(many = 8) { for (const k of lots) { if (waiting.length >= many) return; if (!k.state) send([k]); } },
+    some(many = 8) { for (const k of lots) { if (waiting.length >= many) return; if (!k.state && here(k.o)) send([k]); } },
     /** plain stand-ins for whatever is late: asked for only when something is */
     standins() { for (const o of seen) { const r = recs.get(o); if (r && !r.k.every(built)) plain(o, r.m); } },
     /** the passes, and everything the first picture does not open without. how much of all it shows is there, 0..1 */
@@ -176,7 +177,7 @@ export function createWarm(renderer, scene, camera) {
     more(all, ms = 3) { settle(all ? Infinity : ms); const r = rest(); if (r.length) { const t0 = performance.now(); while (r.length && (all || (waiting.length < 24 && performance.now() - t0 < ms))) send(r.splice(0, 1)); } else if (!waiting.length) eager = true; return eager; },
     /** before every picture: whoever is new on the scene, and whoever has come near before his turn */
     look(ms, bytes = Infinity) { walk(scene, ms === Infinity || round++ % 20 === 0); /* the hidden ones can wait a little */ settle(ms); worn(); urgent(bytes); },
-    counts: () => ({ kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size, poor: poor.size }),
+    counts() { return { kinds: kinds.size, waiting: waiting.length, rest: rest().length, late: late.size, poor: poor.size, first: this.part() }; }, // first: how much of the first picture is there, 0..1
     dispose() { quad.dispose(); dock.dispose(); kinds.clear(); poor.clear(); rising.clear(); late.clear(); sore.clear(); wishes.clear(); },
   };
 }
