@@ -158,7 +158,7 @@ export function* buildWalls(S, list) {
       if (DISTRICTS[d].bare && !inTun) d = DISTRICTS[d].bare;
       const prof = wallProfile(d);
       const b = S.at((o0.x + o1.x) / 2, (o0.z + o1.z) / 2);
-      const near = beside(path, s0);
+      const near = beside(path, s0), cast = [1.22, 0.7][(i / st >> 1) & 1]; // the parapet is cast in pieces of eight metres, no two poured alike: one long even wall does not move for the eye
       for (const side of [-1, 1]) {
         const pt = (o, out, y) => { const x = side * ((side < 0 ? o.wl : o.wr) + out); return [o.x + Math.cos(o.h) * x, o.y - Math.sin(o.cam) * x + y, o.z + Math.sin(o.h) * x, x]; };
         if (door((s0 + s1) / 2, side) || (path === main && Math.abs(side < 0 ? o0.wl - o1.wl : o0.wr - o1.wr) > 2)) continue; // no wall across the mouth of a fork
@@ -166,12 +166,12 @@ export function* buildWalls(S, list) {
         for (let k = 1; k < prof.length; k++) {
           const [a, ya] = prof[k - 1], [q, yq, c, glow = 0] = prof[k]; if (!c || ((bare || cross) && q > 1) || (c === RAIL && path === main && bay((s0 + s1) / 2, side))) continue;
           const p0 = pt(o0, a, ya), p1 = pt(o1, a, ya), p2 = pt(o1, q, yq), p3 = pt(o0, q, yq); if (blocks(near, p0, p1, p2, p3)) continue;
-          const lc = inTun ? LAMPC[d] : WHITER[d] || [1, 1, 1], litAt = (s, o, x) => { if (glow > 0) return c; const l = inTun ? 1.25 : 0.2 + 2.9 * lampAt(path, s, x, (ya + yq) / 2, o.wl, o.wr); return [c[0] * l * lc[0], c[1] * l * lc[1], c[2] * l * lc[2]]; };
+          const lc = inTun ? LAMPC[d] : WHITER[d] || [1, 1, 1], litAt = (s, o, x) => { if (glow > 0) return c; const l = inTun ? 1.25 : 0.2 + 2.9 * lampAt(path, s, x, (ya + yq) / 2, o.wl, o.wr); return [0, 1, 2].map((k) => c[k] * l * lc[k] * (yq < 1.3 ? cast : 1)); };
           const c0 = litAt(s0, o0, (p0[3] + p3[3]) / 2), c1 = litAt(s1, o1, (p1[3] + p2[3]) / 2); // light at both ends, so it flows along the wall instead of stepping
           if (side < 0) quad(b, p0, p1, p2, p3, c0, glow, true, c1); else quad(b, p1, p0, p3, p2, c1, glow, true, c0);
         }
-        // reflector posts: a tick every 20 m that streams past
-        if (!inTun && i % (st * 5) === 0 && !DISTRICTS[d].open) {
+        // reflector posts: a tick every 12 m that streams past
+        if (!inTun && i % (st * 3) === 0 && !DISTRICTS[d].open) {
           const t = pt(o0, 0.42, 0.55); if (!near.some((r) => over(pt(o0, 0.1, 0.55), r) || over(pt(o0, 0.6, 0.55), r)))
           box(b, mat(t[0], t[1], t[2], 0.06, 0.16, 0.34, o0.h), side < 0 ? [0.9, 0.42, 0.1] : [0.75, 0.8, 0.9], 0.12);
         }
