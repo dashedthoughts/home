@@ -156,7 +156,7 @@ const PEG = [0.232, 0.482];
 const HANG = { hip: 0.045, chest: 0.13, head: 0.17, drop: 0.008, knee: 0.1, out: 0, bones: true };
 
 /** his suit: black like the machine and quiet, and a few thin lines of light that run with the body. Each function draws one part of him from the joints in P */
-function suit(r, P, { hi, lin, mix, clamp, pipe, tube, TAU, PAINT, TRIM, RUBBER, CLOTH: BLACK, LINE }) {
+function suit(r, P, { hi, lin, mix, clamp, pipe, tube, TAU, PAINT, TRIM, RUBBER, LENS, CLOTH: BLACK, LINE }) {
   const CLOTH = BLACK + 0.335, n = (a, b) => (hi ? a : b), { hip: H, chest: T, neck: N, shoulder: S, elbow: E, wrist: W, hand: G, knee: J, ankle: A, toe: F } = P, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   // ---- the spine: one arch through hip, chest and neck. bow(t, d) = d metres out of his back at t (0 the hip, 1 the neck)
   const Q = (t, k) => H[k] * (1 - t) * (1 - 2 * t) + T[k] * 4 * t * (1 - t) + N[k] * t * (2 * t - 1), bow = (t, d) => { const y = Q(t + 0.01, 0) - Q(t - 0.01, 0), z = Q(t + 0.01, 1) - Q(t - 0.01, 1), l = Math.hypot(y, z); return [Q(t, 0) - (z / l) * d, Q(t, 1) + (y / l) * d]; };
@@ -173,16 +173,16 @@ function suit(r, P, { hi, lin, mix, clamp, pipe, tube, TAU, PAINT, TRIM, RUBBER,
   return {
     back() {
       const V = (t, w, h, d = 0) => [0, ...bow(t, d), w, h], nape = [P.head.y - 0.03, P.head.z + 0.035];
-      draw([V(-0.15, 0.07, 0.035, 0.05), V(-0.08, 0.118, 0.065, 0.024), V(0.05, 0.146, 0.1), V(0.2, 0.139, 0.104, -0.006), V(0.36, 0.131, 0.108, -0.014), V(0.54, 0.147, 0.115, -0.016), V(0.72, 0.164, 0.113, -0.01), V(0.87, 0.156, 0.094), V(0.96, 0.108, 0.076), V(1.04, 0.067, 0.066), [0, mix(N[0], nape[0], 0.62), mix(N[1], nape[1], 0.62), 0.058, 0.06], [0, ...nape, 0.056, 0.058]], CLOTH, n(34, 12), n(22, 10), 0.88);
+      draw([V(-0.15, 0.07, 0.035, 0.05), V(-0.08, 0.118, 0.065, 0.024), V(0.05, 0.146, 0.1), V(0.2, 0.139, 0.104, -0.006), V(0.36, 0.131, 0.108, -0.014), V(0.54, 0.147, 0.115, -0.016), V(0.72, 0.164, 0.113, -0.01), V(0.87, 0.156, 0.094), V(0.96, 0.108, 0.076), V(1.04, 0.067, 0.066), [0, mix(N[0], nape[0], 0.62), mix(N[1], nape[1], 0.62), 0.058, 0.06], [0, ...nape, 0.056, 0.058]], CLOTH, n(38, 14), n(30, 11), 0.88);
       // the plate on his back, of the same glass as the machine: from the nape over the shoulders to the ridge of the tail. [along the spine, half its width, how high, how far its sides come down]
-      const L = at([[-0.31, 0.085, 0.098, 0.016], [-0.16, 0.106, 0.104, 0.03], [0, 0.132, 0.117, 0.05], [0.2, 0.139, 0.126, 0.062], [0.45, 0.143, 0.137, 0.072], [0.7, 0.16, 0.15, 0.084], [0.84, 0.142, 0.154, 0.078], [0.97, 0.084, 0.146, 0.048]]), pl = (t, a, o = 0) => { const [w, h, d] = L(t), s = Math.sin(a), c = Math.max(0, Math.cos(a)), [y, z] = bow(t, h - d * (1 - c ** 0.8) + o * c); return [Math.sign(s) * Math.abs(s) ** 0.8 * (w + o), y, z]; }, ts = lin(-0.31, 0.97, n(30, 10));
-      r.surf((t, a) => pl(t, a), ts, lin(-1.57, 1.57, n(21, 9)), PAINT); r.surf((k, a) => { const p = pl(0.97, a), q = bow(0.985, 0.07); return [p[0] * (1 - 0.3 * k), mix(p[1], q[0], k), mix(p[2], q[1], k)]; }, [0, 1], lin(-1.57, 1.57, n(15, 7)), TRIM);
+      const L = at([[-0.31, 0.085, 0.098, 0.016], [-0.16, 0.106, 0.104, 0.03], [0, 0.132, 0.117, 0.05], [0.2, 0.139, 0.126, 0.062], [0.45, 0.143, 0.137, 0.072], [0.7, 0.16, 0.15, 0.084], [0.84, 0.142, 0.154, 0.078], [0.97, 0.084, 0.146, 0.048]]), pl = (t, a, o = 0) => { const [w, h, d] = L(t), s = Math.sin(a), c = Math.max(0, Math.cos(a)), [y, z] = bow(t, h - d * (1 - c ** 0.8) + o * c); return [Math.sign(s) * Math.abs(s) ** 0.8 * (w + o), y, z]; }, ts = lin(-0.31, 0.97, n(34, 12));
+      r.surf((t, a) => pl(t, a), ts, lin(-1.57, 1.57, n(29, 11)), PAINT); r.surf((k, a) => { const p = pl(0.97, a), q = bow(0.985, 0.07); return [p[0] * (1 - 0.3 * k), mix(p[1], q[0], k), mix(p[2], q[1], k)]; }, [0, 1], lin(-1.57, 1.57, n(15, 7)), TRIM);
       for (const s of [-1, 1]) { r.surf((t, k) => { const p = pl(t, s * 1.57), q = bow(t, L(t)[1] - L(t)[2] - 0.03); return [p[0] * (1 - 0.25 * k), mix(p[1], q[0], k), mix(p[2], q[1], k)]; }, ts, [0, 1], TRIM); r.surf((t, k) => pl(t, s * (1.17 + 0.13 * k), 0.003), lin(-0.27, 0.93, n(30, 10)), [0, 1], LINE); }
       r.surf((t, k) => pl(t, k * 0.022, 0.0025), lin(0.1, 0.8, n(16, 5)), [-1, 1], LINE);
     },
-    head: () => helm(r, P.head, { hi, lin, clamp, TRIM, RUBBER, LINE }),
+    head: () => helm(r, P.head, { hi, lin, clamp, TRIM, RUBBER, LENS, LINE }),
     arm: () => r.mirrorX(() => {
-      r.ball(S[0] - 0.006, S[1] - 0.002, S[2], 0.074, 0.07, 0.08, CLOTH, n(16, 8), n(10, 6)); draw(upper, CLOTH, n(14, 6), n(14, 8)); r.ball(...E, 0.0415, 0.042, 0.042, CLOTH, n(12, 7), n(8, 5)); draw(fore, CLOTH, n(12, 5), n(14, 8)); draw(cuff, TRIM, n(8, 4), n(14, 8));
+      r.ball(S[0] - 0.006, S[1] - 0.002, S[2], 0.074, 0.07, 0.08, CLOTH, n(16, 8), n(10, 6)); draw(upper, CLOTH, n(18, 7), n(20, 9)); r.ball(...E, 0.0415, 0.042, 0.042, CLOTH, n(12, 7), n(8, 5)); draw(fore, CLOTH, n(14, 6), n(20, 9)); draw(cuff, TRIM, n(10, 5), n(20, 9));
       { const l = [...edge(fore, [1.1, 1.8]), ...edge(cuff, [0.6, 1.6, 2.7])]; light(edge(upper, [0.9, 1.8, 2.7, 3.7]), 0, 3, n(16, 5)); light(l, 0, 4, n(16, 5)); }
       // the hand: its back runs from the wrist to the knuckles over the grip, four fingers go round it and the thumb goes under
       const ax = [0.785, 0, 0.619], fw = [0.619, 0, -0.785], rim = (o, a, q) => [0, 1, 2].map((c) => G[c] + ax[c] * o + fw[c] * Math.cos(a) * q + (c === 1 ? Math.sin(a) * q : 0));
@@ -190,20 +190,21 @@ function suit(r, P, { hi, lin, mix, clamp, pipe, tube, TAU, PAINT, TRIM, RUBBER,
       else r.ball(...G, 0.045, 0.036, 0.04, RUBBER, 8, 6);
       { const a = add(W, unit(sub(W, E)), -0.01), b = rim(0, 1.75, 0.036); r.surf((t, v) => { const c = Math.cos(v), s = Math.sin(v), w = mix(0.03, 0.04, clamp(t * 1.3, 0, 1)), h = mix(0.031, 0.014, clamp(t * 1.2, 0, 1)); return [0, 1, 2].map((i) => mix(a[i], b[i], t) + ax[i] * w * c + (i === 1 ? 1 : 0) * h * s + (i === 1 ? 0.012 * Math.sin(Math.PI * t) : 0)); }, lin(0, 1, n(8, 4)), lin(0, TAU, n(13, 8)), RUBBER); }
     }),
-    thigh: () => r.mirrorX(() => { r.ball(P.hips - 0.004, H[0] + 0.008, H[1] - 0.008, 0.09, 0.084, 0.084, CLOTH, n(20, 8), n(12, 6)); draw(thigh, CLOTH, n(16, 6), n(18, 9)); light(edge(thigh, [0.7, 1.8, 2.9, 4, 5]), 0, 4, n(22, 6)); }),
-    shin: () => r.mirrorX(() => { r.ball(...J, 0.053, 0.0545, 0.0545, CLOTH, n(16, 8), n(10, 6)); draw(shin, CLOTH, n(14, 6), n(16, 9)); draw(boot, TRIM, n(12, 4), n(16, 8)); light([...edge(shin, [1, 1.8, 2.5]), ...edge(boot, [1, 2, 3, 3.9])], 0, 6, n(24, 7)); }),
-    foot: () => r.mirrorX(() => { draw(foot, TRIM, n(16, 7), n(16, 8), 0.9); }),
+    thigh: () => r.mirrorX(() => { r.ball(P.hips - 0.004, H[0] + 0.008, H[1] - 0.008, 0.09, 0.084, 0.084, CLOTH, n(20, 8), n(12, 6)); draw(thigh, CLOTH, n(20, 7), n(24, 10)); light(edge(thigh, [0.7, 1.8, 2.9, 4, 5]), 0, 4, n(22, 6)); }),
+    shin: () => r.mirrorX(() => { r.ball(...J, 0.053, 0.0545, 0.0545, CLOTH, n(16, 8), n(10, 6)); draw(shin, CLOTH, n(16, 7), n(22, 10)); draw(boot, TRIM, n(14, 5), n(22, 10)); light([...edge(shin, [1, 1.8, 2.5]), ...edge(boot, [1, 2, 3, 3.9])], 0, 6, n(24, 7)); }),
+    foot: () => r.mirrorX(() => { draw(foot, TRIM, n(20, 8), n(20, 9), 0.9); }),
   };
 }
 /** his helmet: one smooth black shell, a band of dark glass across the face, and one line of light that runs from the brow round to the nape */
-function helm(r, { y: Y, z: Z, pitch = 0 }, { hi, lin, clamp, TRIM, RUBBER, LINE }) {
+function helm(r, { y: Y, z: Z, pitch = 0 }, { hi, lin, clamp, TRIM, RUBBER, LENS, LINE }) {
   const rad = Math.PI / 180, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, co = Math.cos(pitch), si = Math.sin(pitch), n = (a, b) => (hi ? a : b);
   const jaw = (u) => -15 + 9 * ss(30, 96, Math.abs(u));
   /** u round the head from the face (0) to the nape (180), v up, both in degrees. The crown lies back over the nape, and under the visor the chin stands a little forward */
   const P = (u, v, o = 0) => { const cu = Math.cos(u * rad), su = Math.sin(u * rad), cv = Math.cos(v * rad), sv = Math.sin(v * rad), low = ss(-8, -52, v), k = 1 - 0.1 * low * ss(60, 130, Math.abs(u)), chin = 0.005 * ss(jaw(u) + 0.5, jaw(u) - 3, v) * ss(80, 40, Math.abs(u)), q = o + chin, x = (0.113 + q) * cv * su * k * (1 - 0.16 * low * Math.max(0, cu)), y = (v > 0 ? 0.113 + o : 0.126 + o) * sv, z = -((cu > 0 ? 0.139 + 0.026 * low : 0.186) + q) * cv * cu * k + 0.034 * Math.max(0, sv) ** 1.6; return [x, Y + y * co - z * si, Z + y * si + z * co]; };
-  const halo = (u) => { const a = Math.abs(u); return 33 - 19 * ss(20, 110, a) - 26 * ss(95, 180, a); }, us = lin(-180, 180, n(65, 19)), brow = (u) => halo(u) - 3.5 - 5 * ss(60, 96, Math.abs(u));
-  r.surf((v, u) => P(u, v), lin(90, -58, n(38, 9)), us, TRIM); r.surf((t, u) => { const p = P(u, -58), k = 1 - 0.32 * t; return [p[0] * k, p[1] + 0.02 * t, Z + (p[2] - Z) * k]; }, [0, 1], us, RUBBER);
-  r.surf((t, u) => P(u, jaw(u) + (brow(u) - jaw(u)) * t, t <= 0 || t >= 1 ? 0 : 0.0032 * Math.sqrt(1 - (u / 97) ** 8)), hi ? [1, 0.99, 0.94, 0.8, 0.6, 0.4, 0.2, 0.06, 0.01, 0] : [1, 0.9, 0.5, 0.1, 0], lin(-96, 96, n(37, 11)), LINE + 0.31); // lit from inside, just enough to see that there is a face to it
+  const halo = (u) => { const a = Math.abs(u); return 33 - 19 * ss(20, 110, a) - 26 * ss(95, 180, a); }, us = lin(-180, 180, n(73, 25)), brow = (u) => halo(u) - 3.5 - 5 * ss(60, 96, Math.abs(u));
+  r.surf((v, u) => P(u, v), lin(90, -58, n(44, 12)), us, TRIM); r.surf((t, u) => { const p = P(u, -58), k = 1 - 0.32 * t; return [p[0] * k, p[1] + 0.02 * t, Z + (p[2] - Z) * k]; }, [0, 1], us, RUBBER);
+  r.surf((t, u) => P(u, jaw(u) + (brow(u) - jaw(u)) * t, t <= 0 || t >= 1 ? 0 : 0.0032 * Math.sqrt(1 - (u / 97) ** 8)), hi ? [1, 0.99, 0.94, 0.8, 0.6, 0.4, 0.2, 0.06, 0.01, 0] : [1, 0.9, 0.5, 0.1, 0], lin(-96, 96, n(37, 11)), LENS);
+  r.surf((k, u) => P(u, jaw(u) + (0.3 + k * n(1.7, 3)) * Math.sqrt(Math.max(0, 1 - (u / 90) ** 4)), 0.0042), [1, 0], lin(-90, 90, n(31, 11)), LINE + 0.27); // a faint light along the foot of the glass: you see that there is a face to it, and which way it looks
   r.surf((k, u) => P(u, halo(u) + (0.5 - k) * n(3, 5), 0.0022), [0, 1], us, LINE);
 }
 
