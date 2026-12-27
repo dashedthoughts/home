@@ -341,7 +341,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
           vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * spow(1. - abs(dot(V, n)), 3.);
           // RELIEF: the row of tubes over the road, standing in the glaze as one long light that every tile bends a little its own way. It hangs about five metres out from the wall and 4.6 over your lamps
           vec3 r = reflect(-V, n); float o = dot(r, gl_FrontFacing ? n0 : -n0), up = vWp.y + r.y / max(o, .05) * 5. - uHeadP.y - 4.65;
-          glaze = uFxRelief * step(.02, o) * (exp(-sq(up / .34)) + .22 * exp(-sq(up / 1.5))) * (.05 + .95 * spow(1. - max(0., o), 5.)) * smoothstep(170., 60., length(vWp - uHeadP)) * (1. - .8 * smoothstep(.42, .49, max(f.x, f.y)) * a); }
+          glaze = uFxRelief * step(.02, o) * (exp(-sq(up / .34)) + .34 * exp(-sq(up / 1.3))) * (.05 + .95 * spow(1. - max(0., o), 5.)) * smoothstep(170., 60., length(vWp - uHeadP)) * (1. - .8 * smoothstep(.42, .49, max(f.x, f.y)) * a); }
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
         if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen); // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
@@ -493,6 +493,7 @@ export function stageMaterial() {
     vertexShader: /* glsl */ `varying vec3 vWp; varying vec2 vP; void main(){ vP = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
+      ${RELIEF}
       uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar; varying vec3 vWp; varying vec2 vP;
       float ln(float x, float w){ float a = max(fwidth(x), .004); return 1. - smoothstep(w - a, w + a, abs(x)); }
       void main(){
@@ -502,12 +503,16 @@ export function stageMaterial() {
         vec2 jt = abs(fract(vP / 5. + .5) - .5) * 5.; alb *= 1. - .4 * max(ln(jt.x, .02), ln(jt.y, .02));
         float bay = ln(mod(vP.x + 2.4, 4.8) - 2.4, .06) * step(abs(vP.y + 1.), 5.2) * step(6., abs(vP.x)); float ring = 0.;
         float paint = bay * (.6 + .4 * vn(vP * 4.)); alb = mix(alb, vec3(.5, .49, .46), paint);
-        vec3 light = uAmb * .9 + vec3(1., .82, .62) * (2.1 * exp(-r * r / 34.) + .12) * (1. - uDay * .5) + vec3(1., .6, .4) * uDay * .5;
-        light += sunFall(vWp, vec3(0., 1., 0.), sunSeen(vWp, vec3(0., 1., 0.))); // SUN
+        vec3 N = vec3(0., 1., 0.), Ng = N; float cav = 1., rough = .5; gRoad.w = 0.; // RELIEF
+        N = roadRelief(vec2(-vWp.x, vWp.z), N, max(fwidth(vP.x), fwidth(vP.y)), smoothstep(.42, .62, blot), rough, cav); // RELIEF
+        vec3 light = uAmb * .9 + vec3(1., .82, .62) * (2.1 * exp(-r * r / 34.) + .12) * (1. - uDay * .5) * rake(N, Ng, normalize(vec3(uCar.x - vWp.x, 5., uCar.z - vWp.z))) + vec3(1., .6, .4) * uDay * .5;
+        light *= cav;                                                // RELIEF
+        light += sunFall(vWp, N, sunSeen(vWp, vec3(0., 1., 0.))); // SUN
         vec3 col = alb * light; float pud = smoothstep(.42, .62, blot);
         float fres = .04 + .96 * spow(1. - max(0., V.y), 5.); vec3 refl = mix(uFogTop, uFog, .5) * .7;
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5;
+          { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .3, -.022, .022); } // RELIEF
           float str = mix(.05, .008, pud) * smoothstep(0., 9., dist); vec3 a = vec3(0.); float ws = 0.;
           for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
@@ -526,11 +531,12 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
     vertexShader: /* glsl */ `varying vec3 vWp; void main(){ vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
+      ${RELIEF}
       uniform sampler2D tMirror; uniform float uMirror; uniform mat4 uMirrorM; uniform vec3 uCar, uRun; uniform vec4 uPath; uniform float uGravel; varying vec3 vWp;
       float slab(vec2 q, vec2 h){ vec2 d = abs(q) - h + .05; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .05; }
       void main(){
         vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp); float dist = length(cameraPosition - vWp), r = length(p - uCar.xz);
-        float blot = vn(p * .19) * .6 + vn(p * .83 + 4.) * .4, grain = agg(p, max(fwidth(p.x), fwidth(p.y))), oil = smoothstep(.62, .8, vn(p * vec2(.36, .2) + 31.));
+        float blot = vn(p * .19) * .6 + vn(p * .83 + 4.) * .4, grain = agg(vec2(-p.x, p.y), max(fwidth(p.x), fwidth(p.y))), oil = smoothstep(.62, .8, vn(p * vec2(.36, .2) + 31.));
         vec3 alb = vec3(.04, .041, .047) * (.62 + .5 * blot + .24 * grain) * (1. - .45 * oil);
         vec2 jt = abs(fract(p / 11. + .5) - .5) * 11., fw = max(fwidth(p), .004); alb *= 1. - .4 * max(1. - smoothstep(.03, .03 + fw.x, jt.x), 1. - smoothstep(.03, .03 + fw.y, jt.y));
         if (uGravel > .5) { float a = max(fw.x, fw.y), s1 = smoothstep(.026, .005, a), s2 = smoothstep(.09, .025, a), tone = .5, gap = .5, rake = .5 + .5 * sin(r * 21.);
@@ -541,14 +547,18 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
           if (abs(l.x) < 1.5 && l.y > -.3 && l.y < uRun.z - uRun.y + .3) { float n = clamp(floor(l.y / 1.2), 0., floor((uRun.z - uRun.y) / 1.2) - 1.), odd = mod(n, 2.), sx = l.x < 0. ? -1. : 1., mid = odd > .5 ? .63 * sx : abs(l.x) < .735 ? 0. : .995 * sx, hw = odd > .5 ? .605 : abs(l.x) < .735 ? .71 : .24, id = h21(vec2(n, mid * 3. + 8.)), e = slab(vec2(l.x - mid, l.y - (n + .5) * 1.2), vec2(hw, .575)), on = 1. - smoothstep(-.5 * a, .5 * a + .004, e);
             vec3 flag = vec3(.13, .143, .155) * (.74 + .4 * id) * (.8 + .4 * vn(p * 2.3 + id * 40.)) * mix(1., .78 + .44 * h21(floor(p * 150.)), smoothstep(.012, .004, a)) * (1. - .4 * smoothstep(-.035, 0., e)) * (1. - .25 * smoothstep(.55, .8, vn(p * 5. + id * 9.)));
             alb = mix(alb * (1. - .55 * smoothstep(.07, 0., e)), flag, on); } }
-        vec3 light = uAmb * 1.1 + airAt(vWp) * 5.5 + vec3(1., .9, .76) * 1.7 * exp(-r * r / 40.) + vec3(1., .95, .84) * headlight(vWp, vec3(0., 1., 0.)) * 4.;
+        vec3 N = vec3(0., 1., 0.), Ng = N; float cav = 1., rough = .5; gRoad.w = .35; // RELIEF
+        if (uGravel < .5) { N = roadRelief(vec2(-p.x, p.y), N, max(fwidth(p.x), fwidth(p.y)), smoothstep(.5 - .2 * uWet, .68, blot) * uWet, rough, cav); alb *= 1. - .6 * gTar; } // RELIEF
+        vec3 light = uAmb * 1.1 + airAt(vWp) * 5.5 * rake(N, Ng, normalize(vec3(.6, 1., .3))) + vec3(1., .9, .76) * 1.7 * exp(-r * r / 40.) * rake(N, Ng, normalize(vec3(uCar.x - p.x, 5., uCar.z - p.y))) + vec3(1., .95, .84) * headlight(vWp, N) * 4. * rake(N, Ng, normalize(uHeadP - vWp));
         float seen = sunSeen(vWp, vec3(0., 1., 0.));                 // SUN
-        light += sunFall(vWp, vec3(0., 1., 0.), seen);               // SUN
+        light += sunFall(vWp, N, seen);                              // SUN
+        light *= cav;                                                // RELIEF
         vec3 col = alb * light; float pud = smoothstep(.5 - .2 * uWet, .68, blot) * uWet * 1.4, fres = .035 + .965 * spow(1. - max(0., V.y), 5.);
         vec3 refl = mix(uFogTop, uFog, .5) * .7;
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5, str = mix(.09, .012, min(pud, 1.)) * smoothstep(0., 14., dist), ws = 0.; vec3 a = vec3(0.);
           m.x += (vn(p * vec2(5., 5.)) - .5) * .006;
+          { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .3, -.022, .022) * smoothstep(60., 20., dist); } // RELIEF
           for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }

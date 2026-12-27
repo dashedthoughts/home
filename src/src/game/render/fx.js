@@ -91,9 +91,9 @@ export function createFlames(n) {
     fragmentShader: `uniform float uTime; varying vec3 vQ; varying vec4 vF; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main(){ vec3 c; float blue = vF.x, seed = vF.z * 17.; if (vF.w <= 0.) discard;
         if (vQ.z < .5) { float u = vQ.x, t = uTime * 21. + seed, n = vn(vec2(u * 5. - t, vQ.y * 2.2 + seed)) - .5, n2 = vn(vec2(u * 13. - t * 1.7, vQ.y * 5. - seed)) - .5;
-          float y = abs(vQ.y + (n * .55 + n2 * .3) * u), r = mix(.42, .62, smoothstep(0., .16, u)) * (1. - u) * (1. + .5 * n) + .015, q = y / r; // it swells out of the pipe and runs to a point that never holds still
-          float body = max(0., 1. - q * q), core = max(0., 1. - sq2(q / .52)) * smoothstep(.62, .1, u), ring = .55 + .45 * cos(u * 34. - 1.2) * smoothstep(.75, .1, u); // knots of light one behind the other, as in every fast jet
-          vec3 tail = mix(vec3(1.3, .42, .07), vec3(.16, .5, 1.6), blue * smoothstep(.95, .35, u + n * .3)); c = tail * body * (1.5 + n2 * 1.6) * (1. - u * .55) + mix(vec3(1., .74, .4), vec3(.86, .94, 1.), blue) * core * core * ring * 7.5; }
+          float y = abs(vQ.y + (n * .4 + n2 * .22) * u), r = mix(.45, .66, smoothstep(0., .14, u)) * sqrt(max(0., 1. - u * u)) * (1. - .45 * u) * (1. + .5 * n) + .02, q = y / r; // it swells out of the pipe and runs to a point that never holds still
+          float body = max(0., 1. - q * q), core = max(0., 1. - sq2(q / .52)) * smoothstep(.8, .15, u), ring = .55 + .45 * cos(u * 34. - 1.2) * smoothstep(.75, .1, u); // knots of light one behind the other, as in every fast jet
+          vec3 tail = mix(vec3(1.3, .42, .07), mix(vec3(.12, .42, 1.6), vec3(.5, .2, 1.2), u * u), blue); c = tail * body * (1.6 + n2 * 1.8) * smoothstep(1., .35, u) + mix(vec3(1., .74, .4), vec3(.86, .94, 1.), blue) * core * core * ring * 7.5; }
         else { float d = length(vec2(vQ.x * 2. - 1., vQ.y)), n = vn(vQ.xy * 4. + uTime * 13. + seed); float a = max(0., 1. - d); c = mix(vec3(1., .78, .46), vec3(.88, .95, 1.), blue) * smoothstep(.34, .12, d + n * .08) * 6. + mix(vec3(1., .36, .06), vec3(.14, .42, 1.3), blue) * a * a * (1. + n); }
         gl_FragColor = vec4(c * vF.y * vF.w, 1.); }`.replace('float h(vec2 p)', 'float sq2(float a){ return a * a; } float h(vec2 p)') }));
   mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;

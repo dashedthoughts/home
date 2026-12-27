@@ -15,9 +15,11 @@ vec3 coat(vec3 c, vec3 base, vec3 refl, vec3 n, vec3 V, float F, float rough, fl
   float k = uFxCoat * paint; if (k < .004 || uPass > .5) return c;
   float nv = clamp(dot(n, V), 0., 1.), e = 1. - nv, f = .04 + .96 * e * e * e * e * e; vec3 r = reflect(-V, n), o = vec3(0.);
   // under lacquer a colour is deeper: what comes back out of it has been through the pigment twice. White stays white
-  float hi = max(base.r, max(base.g, base.b)); vec3 deep = base * mix(vec3(1.), base / max(hi, 1e-4), .35) * (1. - f) * .93; o += deep - base;
+  float hi = max(base.r, max(base.g, base.b)); o += base * (mix(vec3(1.), base / max(hi, 1e-4), .35) * (1. - f) * .78 - 1.);
+  // the lacquer's own mirror: the street in it, more of it the further a panel turns away, so that every curve ends in a bright line and a dark one
+  float edge = e * e * e; o += refl * (.05 + .42 * edge) / (1. + rough * 4.);
   // what shines by itself stands in it sharp and stronger than white: a lamp is a lamp, not a lighter patch of paint. Walls and sky stay what they were
-  float l = dot(refl, vec3(.3, .5, .2)); o += refl * smoothstep(.35, 1.6, l) * (.05 + .75 * f) / (1. + rough * 5.);
+  float l = dot(refl, vec3(.3, .5, .2)); o += refl * smoothstep(.5, 2., l) * (.17 + .7 * f) / (1. + rough * 5.);
   o += uSunC * gSeen * (spow(max(0., dot(r, uSunD)), 1400.) * 14. + spow(max(0., dot(r, uSunD)), 90.) * .9) * (.12 + f); // the sun: a point with a soft ring of the paint's own round it
   // your own headlamps in the paint of whoever drives ahead: two points in the lacquer, a wide warm gleam in the colour under it
   float b = headlight(vP, n); if (b > .004) { vec3 u = normalize(vec3(-uHeadD.z, 0., uHeadD.x)) * .62, a = normalize(normalize(uHeadP + u - vP) + V), d = normalize(normalize(uHeadP - u - vP) + V); float p = max(0., dot(n, a)), q = max(0., dot(n, d));
