@@ -39,4 +39,10 @@ check('nose into the wall anywhere on the lap, foot down: never beyond it, and r
     worst = Math.max(worst, t); assert.ok(t < 6, `${car} at ${s.toFixed(0)}, side ${side}, ${V} m/s, hands ${hands}: still at it`); }
   console.log(`     ${runs} times into the wall, rolling again after ${worst.toFixed(1)} s at the latest`);
 });
+check('a street has walls and no grass: rolling along one with the nose a hand into it, foot down, a short turn of the wheel is enough to get away', () => {
+  T.useMap('tokyo'); const L2 = T.LAP_LENGTH; let runs = 0; for (const car of ['wedge', 'vespera', 'tenrai']) for (const [V, a] of [[8, 0.1], [15, 0.1], [8, 0.3]]) for (let j = 0; j < 10; j++) for (const side of [-1, 1]) {
+    const s = ((j + 0.5) / 10) * L2; T.sample(T.main, s, P); const sim = createSim({ mode: 'play', seed: 1, config: { map: 'tokyo', mode: 'trial', car, assist: false, police: false }, onEvent() {} }), S = sim.S, B = S.B; Object.assign(S, { count: 0, roll: false, raceT: 5, cars: [], nextT: 1e12, d: s, x: side * ((side > 0 ? P.wr + P.gr : P.wl + P.gl) - 1.2) }); Object.assign(B, { V, phi: side * a, beta: 0, r: 0, throttle: 1, temp: 0.7, gear: 1 });
+    let hit = -1, off = 0; for (let t = 0; t < 6 && off < 0.5; t += STEP) { if (S.wall && hit < 0) hit = t; const k = hit >= 0 && t - hit > 0.2 && (t - hit) % 1.5 < 0.5 ? -side : 0; Object.assign(sim.input, { up: true, left: k < 0, right: k > 0 }); sim.step(STEP); off = B.V > 13 && !S.wall ? off + STEP : 0; } runs++; assert.ok(off >= 0.5, `${car} at ${s.toFixed(0)}, side ${side}, ${V} m/s, nose ${a}: still on it at ${B.V.toFixed(1)} m/s after 6 s`); }
+  console.log(`     ${runs} times along a wall`); T.useMap('suzuka');
+});
 console.log(`\nWIDE: ${n} checks passed`);
