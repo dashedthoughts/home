@@ -38,7 +38,7 @@ const DIP_V = track([[0, 0], [1.22, 0], [1.33, -0.06], [1.5, 0.015], [1.68, 0]])
 /** when the ring behind and the one in front come alight: once the skin is whole, and the only bright moment there is */
 export const RINGS = [1.82, 1.94];
 /** how far the lines have run (0..1), how far the skin has closed over them (0..1), and the two rings: the back one, then the front one. ring: how wide the pulse on the road is, metres. split: the rod, 0 whole .. 1 gone into the grips */
-export const drawn = (t, o = {}) => Object.assign(o, { wire: clamp((t - 0.64) / 0.72, 0, 1), skin: clamp((t - 1.28) / 0.54, 0, 1), rear: SNAP(t - RINGS[0]), front: SNAP(t - RINGS[1]), pulse: clamp((t - RINGS[1]) / 0.36, 0, 1), split: span(t, 0.62, 0.86) });
+export const drawn = (t, o = {}) => Object.assign(o, { wire: clamp((t - 0.64) / 0.72, 0, 1), skin: clamp((t - 1.28) / 0.54, 0, 1), rear: SNAP(t - RINGS[0]), front: SNAP(t - RINGS[1]), pulse: clamp((t - RINGS[1]) / 0.3, 0, 1), split: span(t, 0.62, 0.86) });
 const SNAP = track([[0, 0], [0.035, 2.6], [0.1, 0.55], [0.17, 1.5], [0.36, 1]]);
 
 // ---------------------------------------------------------------- how he holds himself
@@ -125,16 +125,18 @@ export function body(car, J) {
 // Round the mark: az from ahead of the machine to its right, r metres off, y over the road; what it looks at (x, y, z), how much of the way there it follows the machine, and k: how far it has already gone over
 // to the lens that takes over from it (the slow round of the garage, or the view behind)
 /** which garage wants a way or a lens of its own. Everywhere else it is the common one */
-const OWN = { suzuka: { kurenai: 'lane' }, tokyo: { kurenai: 'quay' }, kite: { kurenai: 'yard' }, pass: { vektor: 'shrine', kurenai: 'yard' } };
+const OWN = { suzuka: { vektor: 'pits', kurenai: 'lane' }, tokyo: { kurenai: 'quay' }, kite: { kurenai: 'yard' }, pass: { vektor: 'shrine', kurenai: 'yard' } };
 export const placeOf = (car, where, map) => (where === 'garage' && OWN[map]?.[car]) || where;
 const LENS = {
   vektor: {
     garage: { az: track([[0, 1.42], [0.6, 1.3], [1.3, 1.05], [2.6, 0.8]]), r: track([[0, 2.7], [0.5, 2.9], [0.95, 3.9], [1.5, 3.9], [2.6, 4.7]]), y: track([[0, 0.46], [0.8, 0.38], [1.4, 0.34], [2.6, 0.6]]), ty: track([[0, 1.02], [0.5, 1.0], [0.82, 1.08], [1.3, 0.62], [2.6, 0.58]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 38], [1.0, 40], [2.6, 34]]), k: track([[0, 0], [1.6, 0], [2.6, 1]]) },
+    pits: { az: track([[0, 0.5], [0.3, 0.66], [0.7, 1.16], [1.3, 1.05], [2.6, 0.8]]), r: track([[0, 2.7], [0.5, 2.9], [0.95, 3.9], [1.5, 3.9], [2.6, 4.7]]), y: track([[0, 0.46], [0.8, 0.38], [1.4, 0.34], [2.6, 0.6]]), ty: track([[0, 1.02], [0.5, 1.0], [0.82, 1.08], [1.3, 0.62], [2.6, 0.58]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 38], [1.0, 40], [2.6, 34]]), k: track([[0, 0], [1.6, 0], [2.6, 1]]) }, // the pit wall stands beside the first half of his run
     shrine: { az: track([[0, 0.4], [0.35, 0.46], [1.0, 0.94], [1.4, 1.02], [2.6, 0.8]]), r: track([[0, 2.7], [0.5, 2.9], [0.95, 3.9], [1.5, 3.9], [2.6, 4.7]]), y: track([[0, 0.46], [0.8, 0.38], [1.4, 0.34], [2.6, 0.6]]), ty: track([[0, 1.02], [0.5, 1.0], [0.82, 1.08], [1.3, 0.62], [2.6, 0.58]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 38], [1.0, 40], [2.6, 34]]), k: track([[0, 0], [1.6, 0], [2.6, 1]]) }, // a stone lantern stands beside his run
     drive: { az: track([[0, 1.18], [0.6, 1.2], [1.3, 1.72], [2.6, 2.8]]), r: track([[0, 3.0], [0.55, 3.2], [1.0, 4.4], [2.6, 5.6]]), y: track([[0, 0.55], [0.8, 0.5], [1.4, 0.42], [2.6, 1.2]]), ty: track([[0, 1.02], [0.5, 1.0], [0.82, 1.08], [1.3, 0.64], [2.6, 0.8]]), go: track([[0, 1], [1.2, 1]]), fov: track([[0, 40], [1.0, 42], [2.6, 52]]), k: track([[0, 0], [1.45, 0], [2.6, 1]]) },
   },
   kurenai: {
     garage: { az: track([[0, 1.12], [2.8, 1.02]]), r: track([[0, 4.3], [0.9, 4.2], [1.9, 4.3], [2.8, 4.9]]), y: track([[0, 0.17], [1.2, 0.24], [2.0, 0.4], [2.8, 0.5]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.55]]), go: track([[0, 0.96], [0.66, 0.96], [0.95, 1.14], [1.3, 1.2], [1.9, 1]]), fov: track([[0, 30], [0.4, 30], [0.76, 38], [1.02, 46], [1.9, 40], [2.8, 34]]), k: track([[0, 0], [1.95, 0], [2.8, 1]]), fix: 1 },
+    lane: { az: track([[0, 1.12], [2.8, 1.02]]), r: track([[0, 4.3], [0.9, 4.2], [1.9, 4.3], [2.8, 4.9]]), y: track([[0, 0.17], [1.2, 0.24], [2.0, 0.4], [2.8, 0.5]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.55]]), go: track([[0, 0.96], [0.66, 0.96], [0.95, 1.14], [1.3, 1.2], [1.9, 1]]), fov: track([[0, 17], [0.4, 21], [0.76, 35], [1.02, 46], [1.9, 40], [2.8, 34]]), k: track([[0, 0], [1.95, 0], [2.8, 1]]), fix: 1 }, // he comes up from far behind, and small
     drive: { az: track([[0, 2.45], [2.8, 2.6]]), r: track([[0, 5.2], [1.0, 5.2], [2.8, 5.8]]), y: track([[0, 0.24], [1.2, 0.28], [2.0, 0.7], [2.8, 1.4]]), ty: track([[0, 0.62], [0.9, 0.5], [2.0, 0.7]]), go: track([[0, 0.96], [0.7, 0.98], [1.15, 0.9], [2, 1]]), fov: track([[0, 19], [0.45, 32], [0.7, 46], [1.0, 50], [2.8, 54]]), k: track([[0, 0], [1.75, 0], [2.8, 1]]), fix: 1 },
   },
 };
