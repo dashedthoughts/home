@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createMovers, MOVERS, EYE_U, SHUTTER } from '../src/game/render/screen.js';
 
 let bad = 0; const ok = (name, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', name, more); };
-const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 4200), DT = 1 / 60, V = 70, at = (x, z, turn = 0) => new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z), last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, u = {}; for (const k of ['uMoverN', 'uMoverIn', 'uMoverBack']) u[k] = EYE_U[k];
+const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 4200), DT = 1 / 60, V = 70, at = (x, z, turn = 0) => new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z), last = { eye: new THREE.Matrix4(), turned: new THREE.Matrix4() }, u = {}; for (const k of ['uMoverN', 'uMoverIn', 'uMoverBack', 'uMoverAt']) u[k] = EYE_U[k];
 const look = (x, z, turn = 0) => { cam.position.set(x, 1.6, z); cam.rotation.set(0, turn, 0); cam.updateMatrixWorld(); };
 /** two pictures: the lens goes V m/s ahead (and turns by `turn`), the cars from where they were to where they are. Then how many points of a picture of 1440 lines a corner of each one smears */
 function run(cars, { turn = 0 } = {}) {
@@ -22,4 +22,11 @@ r = run([car('me', 0, -5, V, { mine: true }), car('beside', 3, -6, V + 2)], { tu
 r = run(Array.from({ length: 30 }, (_, i) => car(`c${i}`, (i % 5) * 4 - 8, -6 - 3 * i, 20))); ok('never more than there is room for, and only near ones', u.uMoverN.value <= MOVERS && r.c29 === null, u.uMoverN.value);
 { const m = createMovers(); look(0, 0); last.eye.copy(cam.matrixWorldInverse); last.turned.copy(last.eye); m.begin(); m.add('new', at(0, -8), 1, 1.3, 2); m.fill(u, cam, last, DT); const p = u.uMoverBack.value[0].elements, q = cam.projectionMatrix.elements; ok('a car that was not there in the last picture stands still in this one', p.every((v, i) => Math.abs(v - q[i]) < 1e-9)); }
 { const m = createMovers(); look(0, 0); const f = u.uMoverIn.value[0].elements.slice(); m.begin(); m.fill(u, cam, last, DT); ok('nobody there: nothing to ask', u.uMoverN.value === 0 && f.every(Number.isFinite)); }
+{ // the box on the screen must hold every point of the car, or its edge would smear with the road
+  const m = createMovers(); look(0, 0, 0.2); last.eye.copy(cam.matrixWorldInverse); last.turned.copy(last.eye); m.begin(); const l = [[2, -9, 0.4], [-5, -20, 2], [0, -2.4, 0]]; l.forEach(([x, z, a], i) => m.add(`b${i}`, at(x, z, a), 0.95, 1.3, 2.2)); m.fill(u, cam, last, DT); let out = 0;
+  for (const [x, z, a] of l) for (let i = 0; i < 8; i++) { const e = new THREE.Vector3(i & 1 ? 0.95 : -0.95, i & 2 ? 1.3 : 0.05, i & 4 ? 2.2 : -2.2).applyMatrix4(at(x, z, a)).applyMatrix4(cam.matrixWorldInverse), p = e.clone().applyMatrix4(cam.projectionMatrix); if (e.z > -0.2) continue; if (!u.uMoverAt.value.slice(0, 3).some((r) => p.x / 2 + 0.5 > r.x && p.x / 2 + 0.5 < r.z && p.y / 2 + 0.5 > r.y && p.y / 2 + 0.5 < r.w)) out++; }
+  ok('and its place on the screen holds all of it', !out && u.uMoverAt.value[0].x === -9, out); }
+{ // a new car in the street must not take the place, and with it the memory, of one that has not been named yet
+  const m = createMovers(); look(0, 0); last.eye.copy(cam.matrixWorldInverse); last.turned.copy(last.eye); m.begin(); m.add('a', at(3, -9), 1, 1.3, 2); m.turn(); m.begin(); m.add('new', at(-3, -20), 1, 1.3, 2); m.add('a', at(3, -8), 1, 1.3, 2); m.fill(u, cam, last, DT); const p = u.uMoverBack.value[0].elements, q = cam.projectionMatrix.elements;
+  ok('a new car takes nobody\'s memory', p.some((v, i) => Math.abs(v - q[i]) > 1e-3)); }
 console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);

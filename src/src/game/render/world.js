@@ -441,7 +441,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     glows.end(); flames.end(); pools.end(); shades.end(); { const d = dt * slowed; smoke.update(d); sparks.update(d); ink?.draw(d, camera); }
     rain.end(); if (path) { sample(path, s, o); mp.set(o.x, o.y, o.z); const c = Math.cos(o.h), n = Math.sin(o.h); mn.set(n * -o.g + c * Math.sin(o.cam), 1, c * o.g + n * Math.sin(o.cam)).normalize(); }
     cull(camera.position, park || !path ? 2600 : reach);
-    airLies({ map: mapId, time: cfg.time, y: path ? mp.y : me.root.position.y, tunnel: !!path && !!now?.tunnel, rain: cfg.weather === 'rain', dt, cut: cuts });
+    airLies({ map: mapId, time: cfg.time, y: path ? mp.y : me.root.position.y, tunnel: !!path && !!now?.tunnel, rain: cfg.weather === 'rain', park: park || !path, dt, cut: cuts });
   }
   const ghostMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 1 } }, vertexShader: 'varying vec3 vN, vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform float uA; varying vec3 vN, vP; void main(){ float f = pow(max(0., 1. - abs(dot(normalize(vN), normalize(cameraPosition - vP)))), 2.2); gl_FragColor = vec4(vec3(.25, .75, 1.) * (f * .9 + .05) * uA, 1.); }' });
   function makeGhost() { const m = new THREE.Mesh(me.whole, ghostMat()); add(m); hideInMirror.push(m); return m; }
@@ -579,8 +579,8 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
   return {
     scene, camera, update, applyConfig, applyQuality, burst, renderMirror, renderRear, get cabin() { return cabin; }, seated: () => seated, setRadio(r) { radio = r; }, setOutro, outro: () => park && park.kind, outroTime: () => (park ? park.t : 0), skipOutro(t) { if (park) park.t = Math.max(park.t, t); }, outroBlack: () => park?.black || 0, get arrest() { return arrest; },
     recut() { cam.first = true; }, // a new lens, the same night
-    /** the sun's shadows, before the mirrors and the picture. on: 0..1, the rung */
-    sun, renderSun(on) { sun.render(on, now); }, cuts: () => cuts,
+    /** the sun's shadows, before the mirrors and the picture. on: 0..1, the rung. may: could it ever stand here (ladder.top)? */
+    sun, renderSun(on, may) { sun.render(on, may); }, cuts: () => cuts,
     /** who has a movement of his own. Asked when everything stands where it will be drawn (engine.js, after settlePlaces) */
     movers, stir() { if (!stirs) return; for (const v of [me, ...rivals]) if (v?.root.visible) movers.add(v.root, v.root.matrixWorld, v.W, v.bike ? 1.5 : 1.35, v.L / 2, v === me); police?.each((v) => movers.add(v.root, v.root.matrixWorld, v.W, 1.7, v.L / 2)); },
     /** photo mode: the lens, the sun and the seat are put away as they are, and come back as they were */

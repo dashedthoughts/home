@@ -25,7 +25,7 @@ const OK = 'float okf(float x){ uint u = floatBitsToUint(x) & 0x7fffffffu; retur
 const LIN = 'uniform vec2 uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }\n';
 // how wide a point is drawn, in parts of the picture's height: below nought in front of the sharp part, above it behind
 const COC = `${LIN}uniform vec4 uF; float coc(float z){ float a = z - uF.x, s = max(0., abs(a) - uF.y); return sign(a) * uF.z * min(1., s / (z + uF.w)); }\n`;
-const OVER = `#define WORLD t\n${SCREEN}`; // corners and rays, over the picture as it was taken (screen.js). Nothing smears: the night stands still
+const OVER = `#define WORLD t\n#define STILL\n${SCREEN}`; // corners and rays, over the picture as it was taken (screen.js). Nothing smears: the night stands still
 const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false });
 
 export function createPhoto(engine, { garage = false, end = false } = {}) { // end: the closing shot of a run. The car stands on the lookout, or where it was wrecked
@@ -64,6 +64,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
       c *= uGain; float l = clamp(dot(c, vec3(.2126, .7152, .0722)), 0., 1.); c = mix(vec3(l), c, uK.x * (1. - uK.z)); c += uLow * (1. - l) * (1. - l) + uHigh * l * l;
       c = clamp(c, 0., 1.); vec3 s = c * c * (3. - 2. * c); c = uK.y > 1. ? mix(c, s, (uK.y - 1.) * 2.2) : mix(vec3(.42), c, uK.y); c = uK.w + c * (1. - uK.w);
       vec2 cell = floor(p * vec2(uA * uBox.z / uBox.w, 1.) * 760.); c += (h(cell) + h(cell + 71.) - 1.) * uGr * (.3 + 2.6 * l * (1. - l)); gl_FragColor = vec4(c + (h(gl_FragCoord.xy) - .5) / 255., 1.); }`);
+  if (!K.rungs) for (const m of [pre, mix, last]) m.defines = { BARE: 1 }; // a phone or LOW: its shaders do not carry what is never there
   // one number back from the card: how far away the nearest thing in this little picture is, or the thing under a finger
   const ask = pass({ d: { value: null }, uNF: { value: new THREE.Vector2(0.05, 60) }, uAt: { value: V(0, 0, 0) } }, `${LIN}uniform sampler2D d; uniform vec3 uAt; varying vec2 vUv; void main(){ float z = 1.; if (uAt.z > .5) z = texture2D(d, uAt.xy).x; else for (int i = 0; i < 16; i++) z = min(z, texelFetch(d, ivec2(i & 3, i >> 2), 0).x); float m = clamp(lin(z) / 1000., 0., .99999); vec3 e = fract(m * vec3(1., 255., 65025.)); e.xy -= e.yz / 255.; gl_FragColor = vec4(e, 1.); }`), px = new Uint8Array(4);
   const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); quad.render(renderer); };
@@ -99,7 +100,7 @@ export function createPhoto(engine, { garage = false, end = false } = {}) { // e
     const g = Math.max(0.25, Math.min(0.5, 420 / H)); K.bloom.setSize(W * g, H * g); K.small(W, H); world.resize(W, H); world.sizeMirror(W, H); uA.value = W / H; pre.uniforms.uP.value.set(1 / W, 1 / H); mix.uniforms.uPx.value = 1 / H;
   }
   function picture(W, H, best = false) {
-    size(W, H); renderer.info.reset(); look(); warm.look(Infinity); world.renderSun(K.on('shadow')); world.renderMirror(); const box = best ? 1 / zoomTo : 1;
+    size(W, H); renderer.info.reset(); look(); warm.look(Infinity); world.renderSun(K.on('shadow'), !!K.rungs); world.renderMirror(); const box = best ? 1 / zoomTo : 1;
     renderer.setRenderTarget(full); renderer.clear(); renderer.render(world.scene, cam); K.sight(full, cam, K.on, { cut: true });
     const z = set.auto ? Math.max(0.4, focus()) : set.focus; if (set.auto) set.focus = z; const R = set.blur * 0.034 * clamp(Math.pow(set.mm / 50, 0.55), 0.62, 1.6) * box;
     uNF.value.set(cam.near, cam.far); uF.value.set(z, set.auto ? 1.75 : Math.min(1.2, z * 0.09), R * (1 + 0.35 * clamp(z / 12, 0, 1)), z * 0.18); uR.value = uF.value.z; let from = full;

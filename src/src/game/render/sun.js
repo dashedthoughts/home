@@ -51,17 +51,21 @@ float sunSeenFast(vec3 wp){
   return textureLod(tSun, vec3(q.x * .5 + x, q.y, q.z), 0.);
 }
 // n1: the surface as the sun sees it (across, up, towards it). Every look beside the point is held against the surface itself, tilted as it is, so a road that lies almost along the light needs no thick margin
-float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn){
+// c: the same point in the far square. Where an edge is wide, the outer looks are taken there: one of them covers half a metre of ground and not a hand's breadth, or the light through a tree lies on the paint as grains of sand
+float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn, vec3 c){
   vec2 size = t * 2048., k = -n1.xy / max(n1.z, .1); k *= min(1., 9. / max(length(k), .001)); const float D = 1. / ${(DEEP[0] + DEEP[1]).toFixed(1)};
-  float edge = (dot(abs(k), t) * 1.15 + .03) * D, cs = cos(turn), sn = sin(turn), far = 0., many = 0.;
-  mat2 T = mat2(cs, sn, -sn, cs); vec2 lo = vec2(x + .002, .002), hi = vec2(x + .498, .998); float wide = x > 0. ? 2.2 : 1.1;
+  float edge = (dot(abs(k), t) * 1.15 + .03) * D, far = 0., many = 0.;
+  vec2 lo = vec2(x + .002, .002), hi = vec2(x + .498, .998); float wide = x > 0. ? 2.2 : 1.1;
   for (int i = 0; i < 5; i++) { // who stands in the way, and how far off?
-    vec2 o = i == 0 ? vec2(0.) : T * (i == 1 ? vec2(1., 0.) : i == 2 ? vec2(0., .8) : i == 3 ? vec2(-.6, 0.) : vec2(0., -.4)) * wide;
+    vec2 o = i == 0 ? vec2(0.) : (i == 1 ? vec2(1., 0.) : i == 2 ? vec2(0., .8) : i == 3 ? vec2(-.6, 0.) : vec2(0., -.4)) * wide;
     float z = textureLod(tSunNear, clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), 0.).r, gap = q.z - dot(o, k) * D - z - edge * 5.;
     if (gap > 0.) { far += gap; many += 1.; } }
   float R = clamp(far / max(many, 1.) / D * .011, max(t.x, t.y) * .75, wide), s = 0., N = many > 0. ? 8. : 3.; // metres. Nothing far off in the way: only what touches the ground here can throw a shadow, its edge is hard, and three looks are plenty
-  for (int i = 0; i < 8; i++) { float fi = float(i); if (fi >= N) break; float r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
-    s += textureLod(tSun, vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge), 0.); }
+  turn *= 1. - smoothstep(.12, .4, R); // only a narrow edge is worn away with grain. A wide one lies the same way at every point: the looks are soft enough by themselves to run into each other
+  float sharp = x > 0. || max(abs(c.x - .5), abs(c.y - .5)) > .49 ? 9. : 8. - 8. * smoothstep(.12, .4, R), edge2 = (dot(abs(k), uSunBox.zw) * 1.15 + .03) * D; vec2 size2 = uSunBox.zw * 2048.;
+  for (int i = 0; i < 8; i++) { float fi = float(i); if (fi >= N) break; float r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r; bool wide2 = fi >= sharp;
+    vec3 at = wide2 ? vec3(clamp(vec2((c.x + o.x / size2.x) * .5 + .5, c.y + o.y / size2.y), vec2(.502, .002), vec2(.998)), c.z - dot(o, k) * D - edge2) : vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge);
+    s += textureLod(tSun, at, 0.); }
   return s / N;
 }
 float sunSeen(vec3 wp, vec3 n){
@@ -72,9 +76,9 @@ float sunSeen(vec3 wp, vec3 n){
   if (nd < .015) return mix(1., sunSeenFast(wp + n * .2 + uSunD * .7) * (1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
   vec3 Rt = normalize(vec3(uSunD.z, 0., -uSunD.x)), Up = cross(uSunD, Rt), n1 = vec3(dot(n, Rt), dot(n, Up), nd); float s = 1.;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
-  vec3 a = (uSunM * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
-  if (in1 > 0.) s = sunMap(a, 0., uSunBox.xy, n1, turn);
-  if (in1 < 1.) { vec3 b = (uSunF * vec4(wp, 1.)).xyz; e = abs(b.xy - .5); float in2 = smoothstep(.496, .4, max(e.x, e.y)), f = in2 > 0. ? mix(1., sunMap(b, .5, uSunBox.zw, n1, turn), in2) : 1.; s = mix(f, s, in1); }
+  vec3 a = (uSunM * vec4(wp, 1.)).xyz, b = (uSunF * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
+  if (in1 > 0.) s = sunMap(a, 0., uSunBox.xy, n1, turn, b);
+  if (in1 < 1.) { e = abs(b.xy - .5); float in2 = smoothstep(.496, .4, max(e.x, e.y)), f = in2 > 0. ? mix(1., sunMap(b, .5, uSunBox.zw, n1, turn, b), in2) : 1.; s = mix(f, s, in1); }
   vec3 c = (uSunCarM * vec4(wp, 1.)).xyz; e = abs(c.xy - .5);
   if (s > .01 && max(e.x, e.y) < .49) { // the cars: a shadow no longer than theirs has nearly the same edge all along
     vec2 k = -n1.xy / max(nd, .1), size = vec2(${CARS.W.toFixed(1)}, ${CARS.H.toFixed(1)}); k *= min(1., 8. / max(length(k), .001)); float g = 0.; const float D = 1. / ${(CAR_DEEP[0] + CAR_DEEP[1]).toFixed(1)};
@@ -174,9 +178,9 @@ export function createSun(h) {
   return { stands: STANDS,
     /** the materials it draws with, for warm.js: a material, or [material, true] for one that is worn by many copies at once (instanced) */
     materials: () => [plain, [plain, true], plant, card, beam, least.material],
-    /** before every picture (engine.js, photo.js), after everything has its place and before the mirrors. on: 0..1, the rung. Draw the still map only when the car has moved on */
-    render(on, S) {
-      if (on <= 0 || Math.max(U.uSunL.value.r, U.uSunC.value.r) < 0.002 || U.uSunD.value.y < 0.03) { was = 0; U.uFxSun.value = 0; if (still && ++idle > 1800) this.rest(); return; } idle = 0; // no sun, no shadow: night costs nothing, and after half a minute of it the maps are given back
+    /** before every picture (engine.js, photo.js), after everything has its place and before the mirrors. on: 0..1, the rung. may: could the rung ever stand here? Draw the still map only when the car has moved on */
+    render(on, may = true) {
+      const night = Math.max(U.uSunL.value.r, U.uSunC.value.r) < 0.002 || U.uSunD.value.y < 0.03; if (on <= 0 || night) { was = 0; U.uFxSun.value = 0; if (!may) { if (still) this.rest(); } else if (!night) { idle = 0; open(); } else if (still && ++idle > 1800) this.rest(); return; } idle = 0; // no sun, no shadow: night costs nothing, and after half a minute of it the maps are given back. By day there is room for them also while the rung is away: it may come back in the middle of a bend
       const P = h.place(), fresh = !still, target0 = renderer.getRenderTarget(), clear0 = renderer.autoClear; open();
       D.copy(U.uSunD.value).normalize(); const turned = D.distanceToSquared(lit) > 1e-8; if (turned) { lit.copy(D); R.set(D.z, 0, -D.x).normalize(); Up.crossVectors(D, R); U.uSunBox.value.set(NEAR.W / SIZE, NEAR.H / SIZE, FAR.W / SIZE, FAR.H / SIZE); }
       const n = parts(P), m = census(P), grown = n !== count || P !== known; if (grown) { count = n; gather(P); } if (m !== across) { across = m; if (!soon) soon = 24; } let both = turned || grown || fresh || !was; was = on; const calm = both && on < 0.3; // it only just fades in: then nobody sees yet what is missing, and the work is spread over three pictures

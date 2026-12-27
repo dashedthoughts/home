@@ -55,11 +55,11 @@ export const HOURS = {
   dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.36 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
 let open = 1, shot = -1;
-/** once a picture (world.js): where the mist lies now. y: the height of the road under the car, cut: counts up when the lens jumps, and then the mist is there at once */
-export function airLies({ map, time, y, tunnel = false, rain = false, dt = 0, cut = 0 }) {
+/** once a picture (world.js): where the mist lies now. y: the height of the road under the car, cut: counts up when the lens jumps, and then the mist is there at once. park: the garage looks over kilometres of low town and water, a third of the mist is plenty there */
+export function airLies({ map, time, y, tunnel = false, rain = false, park = false, dt = 0, cut = 0 }) {
   const L = LIES[map] || LIES.tokyo, H = HOURS[time] || HOURS.tokyo, K = AIR_U.uAirK.value;
   open += ((tunnel ? 0 : 1) - open) * (cut === shot ? Math.min(1, dt * 3) : 1); shot = cut;   // a tunnel keeps its own even haze
-  AIR_U.uAirY.value = y; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
+  AIR_U.uAirY.value = y; K.set((L.at ?? y) + L.over, L.soft, mix(1, H.even, open), H.more * open * (rain ? 0.5 : 1) * (park ? 0.35 : 1)); AIR_U.uAirC.value.set(H.light).multiplyScalar(H.k * open);
 }
 
 /** THE RAYS: the sun between houses, trees and gantries. Walked along every line of sight through the shadow map of the sun, at a quarter of the width and height; then the grain is
@@ -104,7 +104,8 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; vec4
   a.xy /= sum;                                                     // the shafts lie across the picture, near and far alike: all sixteen count the same, or their grain shows on a slope
   for (int i = 0; i < 16; i++) { float f = float(i), g = f * 2.39996; vec2 o = vec2(cos(g), sin(g)) * sqrt((f + .5) / 16.) * R; wide += texelFetch(t, clamp(p + ivec2(floor(o / 4.)) * 4 + ivec2(i & 3, i >> 2), ivec2(0), top), 0).rb; } // one of each of the sixteen starts, so this is smooth too
   wide /= 16.; vec2 n = (vec2(p) + .5) / vec2(top + 1) * 2. - 1.; float up = normalize(mat3(uCamW) * vec3(n * vec2(uInvP[0][0], uInvP[1][1]) + uInvP[3].xy, -1.)).y;
-  float beam = (a.g * (2.4 * (a.r - wide.x) + .4 * (a.r - .85)) + 1.15 * (a.b - wide.y) * (.05 + .95 * smoothstep(-.03, .04, up))) * (z > 1500. ? .6 : 1.); beam /= 1. + 1.6 * max(beam, 0.); // never so much that what stands behind it is gone, and less of it on the bare sky
+  // in front of a slope or a tree beside the road there are only a few metres of air, and a shaft on it stood there like smoke over a fire
+  float beam = (a.g * (2.4 * (a.r - wide.x) + .4 * (a.r - .85)) + 1.15 * (a.b - wide.y) * (.05 + .95 * smoothstep(-.03, .04, up)) * smoothstep(50., 320., z)) * (z > 1500. ? .6 : 1.); beam /= 1. + 1.6 * max(beam, 0.); // never so much that what stands behind it is gone, and less of it on the bare sky
   gl_FragColor = vec4(uSunC * uFxRays * beam, z); }`;
 /** Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
  *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target. head: COMMON (lib.js) and DEPTH (screen.js), handed in because both of them read this file */

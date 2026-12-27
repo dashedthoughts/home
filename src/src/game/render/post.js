@@ -27,16 +27,14 @@ const Final = {
     vec3 lens(vec2 uv){ vec3 o = vec3(0.); for (int i = 0; i < 2; i++) { float fi = float(i), n = 3.2 + 2.6 * fi; vec2 p = uv * vec2(uAspect, 1.) * n + fi * 4.7, c = floor(p); float s = h(c + fi * 31.), t = uT * (.16 + .1 * s) + s * 11., k = floor(t), f = t - k; float a = h(c * 1.7 + k * 3.1 + fi), b = h(c * 2.3 + k * 5.3); if (a > .2 * uLens) continue;
         vec2 d = fract(p) - vec2(.32 + .36 * b, .62 - .22 * f * f); d.x += .05 * sin(d.y * 12. + s * 9.); d.y *= .82; float r = (.05 + .13 * s * b) * smoothstep(0., .03, f) * (1. - .8 * smoothstep(.6, 1., f)), l = length(d), m = smoothstep(r, r * .62, l); o = mix(o, vec3(d / r, m), m); }
       return o; }
-    // the world with everything that is laid over it, and its glow
-    vec3 at(vec2 uv){ vec3 c = texture2D(tDiffuse, uv).rgb;
-      if (uLaid > .5) c = screen(uv, c);
-      return ok3(c + texture2D(tBloom, uv).rgb); }
     void main(){
       vec2 c = vUv - vec2(.5, .55); float r = length(c * vec2(uAspect, 1.));
       float b = (uSpeed * smoothstep(.45, 1.15, r) * .045 + uBoost * smoothstep(.42, 1.1, r) * .034) * (1. - uFxBlur) * uRun; /* the true smear stands in for it. uRun: 0 = no motion blur of any kind is wanted */ // on nitrous the picture runs out past you: only a small round of it, the car and the road it goes to, stands still
-      vec3 col = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25; // one place that asks for the world, not two: on Windows every call is written out in full, with all its loops
-      for (int i = 0; i < 5; i++) { if (i >= n) break; col += at(n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25)); } col /= float(n);
-      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(texture2D(tDiffuse, bent).rgb + texture2D(tBloom, bent).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
+      vec3 col = vec3(0.), glow = vec3(0.); int n = b < .0008 ? 1 : 5; float j = h(gl_FragCoord.xy) * .25;
+      for (int i = 0; i < 5; i++) { if (i >= n) break; vec2 q = n == 1 ? vUv : vec2(.5, .55) + c * (1. - b * (float(i) + j) * .25); col += ok3(textureLod(tDiffuse, q, 0.).rgb); glow += ok3(textureLod(tBloom, q, 0.).rgb); } col /= float(n);
+      if (uLaid > .5) col = screen(vUv, col);                       // everything that is laid over the world, once and outside the loop: on Windows a loop is written out in full, with all the loops inside it
+      col += glow / float(n);
+      if (uLens > .01) { vec3 w = lens(vUv); if (w.z > .01) { float bw = dot(w.xy, w.xy); vec2 bent = clamp(vUv - w.xy * vec2(.05, .085) * (.5 + bw), .002, .998); vec3 q = ok3(textureLod(tDiffuse, bent, 0.).rgb + textureLod(tBloom, bent, 0.).rgb); col = mix(col, min(q, vec3(8.)) * (1.12 - .5 * smoothstep(.5, 1.1, bw)) + .006, w.z * .8); } }
       col = min(ok3(col), vec3(12.));
       if (uBoost > .01) { // and light tears along its edge, in thin strokes that all point to where you are going
         vec2 q = c * vec2(uAspect, 1.); float a = atan(q.y, q.x) * 28., k = floor(a), s = h(vec2(k, 3.)), t = uT * (1.6 + 1.2 * s) + s * 17., g = h(vec2(k, floor(t))), l = r - .34 - .5 * h(vec2(k, 9.)) - .5 * fract(t);
