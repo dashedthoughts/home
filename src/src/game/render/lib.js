@@ -333,7 +333,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
           g = mix(1., 1. - .45 * smoothstep(.44, .49, max(f.x, f.y)), a) * (.9 + .16 * h21(floor(t)) * a);
           vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * spow(1. - abs(dot(V, n)), 3.); }
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
-        if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen); // SUN
+        if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen) * .8; // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
         gl_FragColor = vec4(${haze < 1 ? `mix(col, fogged(col, vWp), ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
       }`,
