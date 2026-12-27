@@ -162,7 +162,6 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      ${COAT}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
       float soft(float a, float w, float b){ return smoothstep(w + b, max(0., w - b), abs(a)); }
@@ -212,6 +211,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         for (int i = 0; i < 4; i++) { vec4 g = uSg[i]; if (g.w <= 0.) break; vec3 v = g.xyz - p; float d2 = dot(v, v), d = sqrt(d2), al = dot(v.xz, uRd), q = .5 * sq(min(g.w / d, 1.)) + .004; v /= d;
           vec3 sc = uSgC[i]; sc = max(vec3(0.), mix(vec3(dot(sc, vec3(.33))), sc, .88)); fall += sc * (.04 + .96 * max(0., dot(n, v))) * (2. - 1.72 * sq(n.y)) * min(1., (.25 + .2 * g.w) * 230. / (60. + d2 - al * al)) * exp(-al * al / 72.); // each one passes: it swells as you come level with it and is gone ten metres on
           seen += uSgC[i] * smoothstep(q * 1.5 + rough * .35, q * .3, 1. - dot(r, v)) / (1. + rough * 5.); } }
+      ${COAT}
       ${instanced ? '' : 'uniform float uSee;'}
       void main(){
         ${instanced ? '' : 'if (uSee < .996 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= uSee) discard;'}
@@ -230,8 +230,8 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
           gl_FragColor = vec4(fogged(c + vC * .05, vP), 1.); return; }
         ${instanced ? '' : glass ? DAMAGE_GLASS : DAMAGE_PAINT}
         gSeen = sunSeen(vP, n);                                      // SUN
-        float lacquer = vK * smoothstep(.45, .2, mt.y); // 1 on polished paint, 0 on matt film and everything that is not bodywork
-        vec3 nc = coatSkin(n, vL, length(cameraPosition - vP) * .0016); // COAT
+        float lacquer = max(vK, step(.02, mt.z)) * smoothstep(.45, .2, mt.y); // 1 on polished paint (a stripe in the body's own colour is body: it has the flake), 0 on matt film and everything that is not bodywork
+        vec3 nc = lacquer < .5 ? n : coatSkin(n, vL, length(cameraPosition - vP) * .0016); // COAT
         vec3 R = reflect(-V, nc);
         float nv = clamp(dot(n, V), 0., 1.), F = mt.x + (1. - mt.x) * spow(1. - nv, 5.) * (1. - mt.y * .8);
         vec3 tx = dFdx(n), ty = dFdy(n); float turn = min(.45, max(0., 2.2 * sqrt(dot(tx, tx) + dot(ty, ty)) - .06)), rough = min(1., mt.y + turn); // a panel that turns away within one pixel sees many lamps at once: it glows softly, it does not spark

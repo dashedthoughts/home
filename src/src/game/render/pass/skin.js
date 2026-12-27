@@ -35,7 +35,7 @@ export const landMaterial = () => make({
       float big = vn(p.xz * .06), a = vn(p.xz * .9 + p.y * .4), b = vn(side * vec2(.55, 1.5) + big * 5.), fine = near > 0. ? vn(side * vec2(3.1, 5.7) + 3.) : .5;
       float steep = smoothstep(.8, .52, n.y + (a - .5) * .16);
       float bed = side.y * .62 + big * 1.7 + a * .3, crack = smoothstep(.1, .0, abs(fract(bed) - .5)) * step(.3, fine) * (.35 + .65 * near) + .6 * smoothstep(.05, .0, abs(fract(side.x * .21 + floor(bed + .5) * .37 + a * .12) - .5)) * near; // beds, and the joints across them
-      vec3 rock = mix(vec3(.062, .058, .053), vec3(.105, .094, .08), b) * (.62 + .76 * fine) * (1. - .55 * crack);
+      vec3 rock = mix(vec3(.062, .058, .053), vec3(.105, .094, .08), b) * (.62 + .76 * fine) * (1. - .55 * crack * (1. - .5 * uFxRelief));
       rock = mix(rock, vec3(.03, .046, .022), smoothstep(.58, .8, a * .6 + big * .55) * .8);   // moss
       vec3 soil = mix(vec3(.05, .036, .022), vec3(.034, .044, .02), smoothstep(.35, .65, big * .6 + a * .4)) * (.6 + .8 * fine);
       if (near > 0. && n.y > .5) { vec2 lp = p.xz * 6.5, li = floor(lp); float r1 = h21(li), r2 = h21(li + 7.3), t = r2 * 6.283; vec2 q = fract(lp) - .5 - (vec2(fract(r1 * 17.), fract(r2 * 31.)) - .5) * .4; q = vec2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x); float e = abs(q.x) * 1.1 + q.y * q.y * 9. - abs(q.y) * .4;
@@ -46,7 +46,7 @@ export const landMaterial = () => make({
         float in1 = smoothstep(.9, 1.6, vK.z) * smoothstep(11.5, 10., vK.z); alb = mix(alb, mix(vec3(.035, .045, .02) * (.6 + .8 * fine), vec3(.17, .165, .15) * (.7 + .5 * a), beam), in1); }
       float wood = (1. - step(.5, vK.x)) * smoothstep(60., 210., d);                            // from here on the trees are one dark coat with a rough edge
       float top = vn(p.xz * .13) * .6 + vn(p.xz * .31 + 7.) * .4; alb = mix(alb, vec3(.018, .032, .022) * (.35 + 1.7 * top * top), wood);
-      n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
+      n = normalize(n + (vec3(fine, a, b) - .5) * vec3(.9, .5, .9) * (1. - wood) * (1. - .75 * uFxRelief * smoothstep(90., 30., d)) + vec3(top - .5, 0., .5 - top) * wood * 1.3);
       float cav = 1.; n = rockRelief(p, n, d * .0016, cav);            // RELIEF
       alb *= cav;                                                      // RELIEF
       vec3 c = alb * lit(p, n, vL); float wet = uWet * near * (1. - steep * .4);
