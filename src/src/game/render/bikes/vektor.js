@@ -77,7 +77,7 @@ function build(q, K) {
     else for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU; g.surf((x, t) => [s * x, Math.cos(t) * 0.248, Math.sin(t) * 0.248], [0.222, 0.238], lin(a, a + 0.42, 4), LINE); }
     if (hi && R === RF) for (const s of [-1, 1]) for (const [x, d] of [[0.03, 0.007], [0.066, 0.007]]) { const at = (u) => R + 0.0012 - 0.055 * (1 - Math.sqrt(Math.sqrt(Math.max(0, 1 - (u / h) ** (2 / 0.62))))); g.surf((u, t) => [s * u, Math.cos(t) * at(u), Math.sin(t) * at(u)], s > 0 ? [x, x + d] : [x + d, x], lin(0, TAU, n + 1), TRIM); } // the tread: grooves that run round
     return g; };
-  const man = rider({ hip: [0.69, 0.185], chest: [0.692, -0.005], neck: [0.8, -0.28], head: { y: 0.908, z: -0.41, pitch: 0.07 }, shoulder: [0.185, 0.772, -0.235], elbow: [0.4, 0.668, -0.385], hand: [0.41, 0.766, -0.622], knee: [0.34, 0.372, 0.22], ankle: [0.372, 0.375, 0.665], toe: [0.392, 0.262, 0.742], hips: 0.128, back: 0.014, hump: 0, shell: (r) => shell(r, K) }, { hip: 0.06, chest: 0.13, head: 0.17, drop: 0.03, knee: 0.1 });
+  const man = rider({ ...POSE, suit: (r, P) => suit(r, P, K) }, HANG);
   return whole({ m, bars: (b) => bars(b, K), glass, man, L: 2.59, W: 0.59, turn: 0.1, broad: [0.289, 0.046], wheels: [{ geo: wheel(RF, 0.226), z: -0.902, R: RF, w: 0.226 }, { geo: wheel(RR, 0.245), z: 0.9, R: RR, w: 0.245 }],
     lamps: { halo: 0.35, head: [[0, 0.735, -1.0]], tail: [[0, 0.766, 1.07]], pipe: [[0, 0.44, 1.3]], band: [0.154, 0.13, 0.62, 1.28] }, view: { back: 0.35, up: -0.05, hood: [0.66, 1.06], show: 4.9, aim: 0.56, box: [1.2, 0.46] }, trail: 'ribbon' });
 }
@@ -132,9 +132,9 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
     strip((t, u) => back(mix(0.24, 0.3, u), mix(0, 100, t), 4), 5, TAIL); strip((t, u) => back(mix(0.22, 0.24, u), mix(0, 104, t), 5), 5, TRIM);
     // ---- the tail's square end carries the rear lamp
     strip((t, u) => [mix(0, 46, t), mix(782, 768, u), -1062 - 2 * u], 3, TAIL); strip((t, u) => [mix(0, 34, t), mix(760, 756, u), -1064], 3, TAIL);
-    // ---- feet: a bracket out of the body beside the ring, and a peg
-    tube(m, [mm([262, 345, -560]).concat(0.02, 0.026), mm([300, 345, -620]).concat(0.016, 0.026), mm([318, 338, -690]).concat(0.014, 0.024), mm([318, 332, -745]).concat(0.012, 0.018)], METAL, hi ? 9 : 4, hi ? 10 : 6, 0.5); m.cyl(0.366, 0.332, 0.715, 0.013, 0.013, 0.1, RUBBER, 'x', hi ? 14 : 7); m.cyl(0.418, 0.332, 0.715, 0.016, 0.016, 0.008, METAL, 'x', hi ? 14 : 7);
-    if (hi) { m.box(0.301, 0.352, 0.63, 0.004, 0.022, 0.07, LINE); for (const [z, y] of [[-1250, 462], [1246, 462], [-640, 560], [640, 560], [500, 130], [480, 84]]) { const O = z > 0 ? AF : AR, r = Math.hypot(z - O[0], y - O[1]); if (r > 330 && r < 460) m.cyl(0.262, y / 1000, -z / 1000, 0.006, 0.006, 0.05, METAL, 'x', 8); } }
+    // ---- feet: a peg out of the flank just ahead of the ring. He lies, so the ball of his foot pushes back against it
+    m.cyl(0.264, PEG[0], PEG[1], 0.026, 0.02, 0.03, METAL, 'x', hi ? 20 : 8); m.cyl(0.317, PEG[0], PEG[1], 0.012, 0.012, 0.088, RUBBER, 'x', hi ? 14 : 7); m.cyl(0.364, PEG[0], PEG[1], 0.015, 0.015, 0.008, METAL, 'x', hi ? 14 : 7);
+    if (hi) { for (const [z, y] of [[-1250, 462], [1246, 462], [-640, 560], [640, 560], [500, 130], [480, 84]]) { const O = z > 0 ? AF : AR, r = Math.hypot(z - O[0], y - O[1]); if (r > 330 && r < 460) m.cyl(0.262, y / 1000, -z / 1000, 0.006, 0.006, 0.05, METAL, 'x', 8); } }
   });
   // the foot of the tyre behind, pressed flat where the weight stands on it: one closed piece from wall to wall
   { const S = [[-119, 326], [-122, 352], [-118, 372], [-98, 385], [-60, 394], [60, 394], [98, 385], [118, 372], [122, 352], [119, 326]]; m.surf((a, i) => { const j = clamp(Math.floor(i), 0, S.length - 2), k = i - j, q = mix(S[j][1], S[j + 1][1], k); return mm([mix(S[j][0], S[j + 1][0], k), Math.max(1, 374 - Math.cos(a) * q), -884 + Math.sin(a) * q]); }, lin(-0.86, 0.86, hi ? 27 : 9), hi ? lin(0, 9, 10) : [0, 2, 4, 5, 7, 9], RUBBER); }
@@ -144,12 +144,67 @@ function detail({ m, glass }, { hi, lin, TAU, mix, clamp, tube, pair, plate, PAI
   if (hi) for (const z of [-420, -240, -60, 120]) m.surf((t, u) => mm([mix(-150, 150, u), FOOT(z)[0] - 1, z + 60 * t]), [0, 1], [0, 1], RUBBER);
 }
 
-/** the plate he wears on his back. It goes on from his shoulders to the ridge of the tail, so that helmet, back and machine are one line */
-function shell(r, { hi, lin, mix, tube, PAINT, TRIM, LINE, CLOTH }) {
-  const L = at([[-400, 97, 764, 14], [-350, 104, 776, 26], [-290, 132, 804, 42], [-210, 162, 838, 58], [-110, 178, 864, 70], [0, 182, 884, 76], [110, 170, 903, 78], [205, 132, 910, 66], [262, 70, 902, 38]]), P = (z, a, lift = 0) => { const [w, y, d] = L(z), s = Math.sin(a), c = Math.cos(a); return mm([Math.sign(s) * Math.abs(s) ** 0.8 * (w + lift), y - d * (1 - Math.max(0, c) ** 0.8) + lift * c, z]); }, zs = lin(-400, 262, hi ? 28 : 10);
-  r.surf((z, a) => P(z, a), zs, lin(-1.57, 1.57, hi ? 21 : 9), PAINT); for (const s of [-1, 1]) { r.surf((z, k) => { const p = P(z, s * 1.57), [, , d] = L(z); return [p[0] * (1 - 0.3 * k), p[1] - (0.012 + d / 4000) * k, p[2]]; }, zs, [0, 1], TRIM); r.surf((z, k) => { const e = Math.sin((Math.PI * (z + 335)) / 597) ** 0.6; return P(z, s * (1.2 - 0.12 * e + 0.2 * e * k), 3); }, lin(-322, 236, hi ? 22 : 9), [0, 1], LINE); }
-  r.mirrorX(() => { r.ball(0.124, 0.684, 0.186, 0.099, 0.1, 0.099, CLOTH, hi ? 14 : 8, hi ? 8 : 5); tube(r, [[0.045, 0.715, -0.07, 0.04, 0.035], [0.082, 0.703, 0.05, 0.095, 0.083], [0.114, 0.69, 0.14, 0.106, 0.098], [0.118, 0.676, 0.2, 0.09, 0.085]], CLOTH, hi ? 9 : 4, hi ? 12 : 7, 0.92); }); // the hips, where the thighs go in
-  if (hi) r.surf((z, k) => P(z, (k - 0.5) * 0.05, 1.5), lin(-300, 230, 16), [0, 1], TRIM);
+/**
+ * How he lies on it: man and machine are one line. The joints as kit.js wants them (metres, forward is minus, the road is y = 0): [y, z] on the middle line, [x, y, z] on his right side.
+ * Hips in the hollow of the seat, chest along the pad, head up and looking down the road, elbows in front of the knees, shins back and down to pegs ahead of the rear wheel.
+ * His own measures: hip to knee 0.445, knee to ankle 0.43, shoulder to elbow 0.30, elbow to wrist 0.265, hip to neck 0.55 (test/bikes.test.mjs holds them). Everything he wears is drawn from these joints: another pose needs nothing else
+ */
+export const POSE = { hip: [0.7, 0.24], chest: [0.75, -0.02], neck: [0.777, -0.295], head: { y: 0.892, z: -0.436, pitch: 0.03 }, shoulder: [0.19, 0.762, -0.215], elbow: [0.35, 0.573, -0.383], wrist: [0.398, 0.768, -0.556], hand: [0.405, 0.757, -0.628], knee: [0.277, 0.425, -0.066], ankle: [0.292, 0.285, 0.345], toe: [0.325, 0.157, 0.5], hips: 0.1 };
+/** where the ball of his foot rests [y, z] */
+const PEG = [0.255, 0.495];
+/** how far he hangs off at full lean, metres (kit.js) */
+const HANG = { hip: 0.045, chest: 0.13, head: 0.17, drop: 0.008, knee: 0.1, out: 0 };
+
+/** his suit: black like the machine and quiet, and a few thin lines of light that run with the body. Each function draws one part of him from the joints in P */
+function suit(r, P, { hi, lin, mix, clamp, pipe, tube, TAU, PAINT, TRIM, RUBBER, LENS, CLOTH, LINE }) {
+  const n = (a, b) => (hi ? a : b), { hip: H, chest: T, neck: N, shoulder: S, elbow: E, wrist: W, hand: G, knee: J, ankle: A, toe: F } = P, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // ---- the spine: one arch through hip, chest and neck. bow(t, d) = d metres out of his back at t (0 the hip, 1 the neck)
+  const Q = (t, k) => H[k] * (1 - t) * (1 - 2 * t) + T[k] * 4 * t * (1 - t) + N[k] * t * (2 * t - 1), bow = (t, d) => { const y = Q(t + 0.01, 0) - Q(t - 0.01, 0), z = Q(t + 0.01, 1) - Q(t - 0.01, 1), l = Math.hypot(y, z); return [Q(t, 0) - (z / l) * d, Q(t, 1) + (y / l) * d]; };
+  /** a limb from a to b: rows [how far along, half as wide, half as deep, how far the muscle stands out in front] */
+  const limb = (a, b, rows) => { const d = sub(b, a), t = unit(d), x = unit([1 - t[0] * t[0], -t[0] * t[1], -t[0] * t[2]]), u = cross(x, t); return rows.map(([k, w, h, o = 0]) => [...add(add(a, d, k), u, o), w, h]); };
+  const draw = (p, slot, seg, ring, power = 1) => tube(r, p, slot, seg, ring, power);
+  /** a thin line of light along points that each know which way is out */
+  const light = (pts, from, to, seg, wide = 0.0035) => { const k = pts.length - 1, f = (t) => { const i = Math.min(k - 1, Math.max(0, Math.floor(t))), q = (j) => pts[clamp(j, 0, k)]; return [0, 1, 2, 3, 4, 5].map((c) => cr(q(i - 1)[c], q(i)[c], q(i + 1)[c], q(i + 2)[c], t - i)); }; r.surf((t, v) => { const p = f(t), a = f(Math.max(0, t - 0.05)), b = f(Math.min(k, t + 0.05)), o = unit(p.slice(3)), s = unit(cross(o, sub(b, a).slice(0, 3))); return [0, 1, 2].map((c) => p[c] + s[c] * v * wide + o[c] * 0.0025); }, lin(from, to, seg), [-1, 1], LINE); };
+  /** points for it on the outside of a limb */
+  const edge = (p, ts, a = 0) => { const f = pipe(p); return ts.map((t) => { const q = f(t, a), m = [0, 1, 2].map((c) => (f(t, 0)[c] + f(t, Math.PI)[c]) / 2); return [...q, ...unit(sub(q, m))]; }); };
+  // ---- his limbs: slim, fullest where the muscle is
+  const upper = limb(S, E, [[-0.16, 0.05, 0.056], [0, 0.066, 0.07], [0.2, 0.062, 0.068, 0.003], [0.52, 0.05, 0.055, 0.005], [0.82, 0.043, 0.045], [1.02, 0.04, 0.042]]), fore = limb(E, W, [[-0.02, 0.041, 0.043], [0.2, 0.046, 0.048, -0.004], [0.5, 0.041, 0.043, -0.002], [0.85, 0.031, 0.034], [1.04, 0.028, 0.031]]), cuff = limb(E, W, [[0.6, 0.0425, 0.0445], [0.63, 0.0425, 0.0445], [0.85, 0.036, 0.039], [1.08, 0.031, 0.034]]);
+  const Hp = [P.hips, H[0], H[1]], thigh = limb(Hp, J, [[-0.02, 0.082, 0.08], [0.08, 0.09, 0.092], [0.25, 0.088, 0.093, 0.002], [0.52, 0.075, 0.08, 0.005], [0.78, 0.06, 0.064, 0.005], [0.94, 0.053, 0.056, 0.002], [1.03, 0.046, 0.05]]), shin = limb(J, A, [[-0.03, 0.05, 0.052], [0.12, 0.053, 0.056, -0.003], [0.3, 0.054, 0.06, -0.01], [0.56, 0.046, 0.05, -0.007], [0.8, 0.038, 0.041], [1, 0.036, 0.04]]), boot = limb(J, A, [[0.5, 0.0515, 0.057, -0.008], [0.53, 0.052, 0.057, -0.008], [0.72, 0.045, 0.049, -0.003], [0.9, 0.041, 0.046], [1.06, 0.04, 0.048, -0.004]]), foot = limb(A, F, [[-0.24, 0.026, 0.026, -0.03], [-0.12, 0.036, 0.043, -0.02], [0.1, 0.039, 0.05, -0.012], [0.36, 0.04, 0.041, -0.01], [0.68, 0.044, 0.028, -0.014], [0.92, 0.037, 0.02, -0.016], [1.02, 0.018, 0.01, -0.016]]);
+  return {
+    back() {
+      const V = (t, w, h, d = 0) => [0, ...bow(t, d), w, h], nape = [P.head.y - 0.03, P.head.z + 0.035];
+      draw([V(-0.15, 0.07, 0.035, 0.05), V(-0.08, 0.118, 0.065, 0.024), V(0.05, 0.146, 0.1), V(0.2, 0.139, 0.104, -0.006), V(0.36, 0.131, 0.108, -0.014), V(0.54, 0.147, 0.115, -0.016), V(0.72, 0.164, 0.113, -0.01), V(0.87, 0.156, 0.094), V(0.96, 0.108, 0.076), V(1.04, 0.067, 0.066), [0, mix(N[0], nape[0], 0.62), mix(N[1], nape[1], 0.62), 0.058, 0.06], [0, ...nape, 0.056, 0.058]], CLOTH, n(34, 12), n(22, 10), 0.88);
+      // the plate on his back, of the same glass as the machine: from the nape over the shoulders to the ridge of the tail. [along the spine, half its width, how high, how far its sides come down]
+      const L = at([[-0.31, 0.085, 0.098, 0.016], [-0.16, 0.106, 0.104, 0.03], [0, 0.132, 0.117, 0.05], [0.2, 0.139, 0.126, 0.062], [0.45, 0.143, 0.137, 0.072], [0.7, 0.16, 0.146, 0.08], [0.84, 0.142, 0.147, 0.072], [0.97, 0.082, 0.137, 0.042]]), pl = (t, a, o = 0) => { const [w, h, d] = L(t), s = Math.sin(a), c = Math.max(0, Math.cos(a)), [y, z] = bow(t, h - d * (1 - c ** 0.8) + o * c); return [Math.sign(s) * Math.abs(s) ** 0.8 * (w + o), y, z]; }, ts = lin(-0.31, 0.97, n(30, 10));
+      r.surf((t, a) => pl(t, a), ts, lin(-1.57, 1.57, n(21, 9)), PAINT); r.surf((k, a) => { const p = pl(0.97, a), q = bow(0.985, 0.07); return [p[0] * (1 - 0.3 * k), mix(p[1], q[0], k), mix(p[2], q[1], k)]; }, [0, 1], lin(-1.57, 1.57, n(15, 7)), TRIM);
+      for (const s of [-1, 1]) { r.surf((t, k) => { const p = pl(t, s * 1.57), q = bow(t, L(t)[1] - L(t)[2] - 0.03); return [p[0] * (1 - 0.25 * k), mix(p[1], q[0], k), mix(p[2], q[1], k)]; }, ts, [0, 1], TRIM); r.surf((t, k) => pl(t, s * (1.17 + 0.13 * k), 0.003), lin(-0.27, 0.93, n(30, 10)), [0, 1], LINE); }
+      r.surf((t, k) => pl(t, k * 0.022, 0.0025), lin(0.1, 0.8, n(16, 5)), [-1, 1], LINE);
+    },
+    head: () => helm(r, P.head, { hi, lin, clamp, TAU, TRIM, RUBBER, LENS, LINE }),
+    arm: () => r.mirrorX(() => {
+      r.ball(S[0] - 0.006, S[1] - 0.002, S[2], 0.074, 0.07, 0.08, CLOTH, n(16, 8), n(10, 6)); draw(upper, CLOTH, n(14, 6), n(14, 8)); r.ball(...E, 0.0415, 0.042, 0.042, CLOTH, n(12, 7), n(8, 5)); draw(fore, CLOTH, n(12, 5), n(14, 8)); draw(cuff, TRIM, n(8, 4), n(14, 8));
+      { const l = [...edge(fore, [1.1, 1.8]), ...edge(cuff, [0.6, 1.6, 2.7])]; light(edge(upper, [0.9, 1.8, 2.7, 3.7]), 0, 3, n(16, 5)); light(l, 0, 4, n(16, 5)); }
+      // the hand: its back runs from the wrist to the knuckles over the grip, four fingers go round it and the thumb goes under
+      const ax = [0.785, 0, 0.619], fw = [0.619, 0, -0.785], rim = (o, a, q) => [0, 1, 2].map((c) => G[c] + ax[c] * o + fw[c] * Math.cos(a) * q + (c === 1 ? Math.sin(a) * q : 0));
+      if (hi) { for (let k = 0; k < 4; k++) draw([1.75, 1.0, 0.2, -0.7, -1.6, -2.3].map((a, i) => [...rim(0.031 - k * 0.0205, a, 0.03 + (i < 2 ? 0.006 : 0)), 0.0105 - 0.0005 * i, 0.0105 - 0.0005 * i]), RUBBER, 9, 7); draw([[...rim(-0.045, 2.6, 0.034), 0.014, 0.014], [...rim(-0.052, -2.6, 0.032), 0.012, 0.012], [...rim(-0.048, -1.4, 0.03), 0.01, 0.01]], RUBBER, 6, 7); }
+      else r.ball(...G, 0.045, 0.036, 0.04, RUBBER, 8, 6);
+      { const a = add(W, unit(sub(W, E)), -0.01), b = rim(0, 1.75, 0.036); r.surf((t, v) => { const c = Math.cos(v), s = Math.sin(v), w = mix(0.03, 0.04, clamp(t * 1.3, 0, 1)), h = mix(0.031, 0.014, clamp(t * 1.2, 0, 1)); return [0, 1, 2].map((i) => mix(a[i], b[i], t) + ax[i] * w * c + (i === 1 ? 1 : 0) * h * s + (i === 1 ? 0.012 * Math.sin(Math.PI * t) : 0)); }, lin(0, 1, n(8, 4)), lin(0, TAU, n(13, 8)), RUBBER); }
+    }),
+    thigh: () => r.mirrorX(() => { r.ball(P.hips - 0.004, H[0] + 0.008, H[1] - 0.008, 0.09, 0.084, 0.084, CLOTH, n(20, 8), n(12, 6)); draw(thigh, CLOTH, n(16, 6), n(18, 9)); light(edge(thigh, [0.7, 1.8, 2.9, 4, 5]), 0, 4, n(22, 6)); }),
+    shin: () => r.mirrorX(() => { r.ball(...J, 0.053, 0.0545, 0.0545, CLOTH, n(16, 8), n(10, 6)); draw(shin, CLOTH, n(14, 6), n(16, 9)); draw(boot, TRIM, n(12, 4), n(16, 8)); light([...edge(shin, [1, 1.8, 2.5]), ...edge(boot, [1, 2, 3, 3.9])], 0, 6, n(24, 7)); }),
+    foot: () => r.mirrorX(() => { draw(foot, TRIM, n(16, 7), n(16, 8), 0.9); }),
+  };
+}
+/** his helmet: one smooth black shell, a band of dark glass across the face, and one line of light that runs from the brow round to the nape */
+function helm(r, { y: Y, z: Z, pitch = 0 }, { hi, lin, clamp, TRIM, RUBBER, LENS, LINE }) {
+  const rad = Math.PI / 180, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, co = Math.cos(pitch), si = Math.sin(pitch), n = (a, b) => (hi ? a : b);
+  const jaw = (u) => -15 + 9 * ss(30, 96, Math.abs(u));
+  /** u round the head from the face (0) to the nape (180), v up, both in degrees. Under the visor the chin stands a little forward */
+  const P = (u, v, o = 0) => { const cu = Math.cos(u * rad), su = Math.sin(u * rad), cv = Math.cos(v * rad), sv = Math.sin(v * rad), low = ss(-8, -52, v), k = 1 - 0.1 * low * ss(60, 130, Math.abs(u)), chin = 0.005 * ss(jaw(u) + 0.5, jaw(u) - 3, v) * ss(80, 40, Math.abs(u)), q = o + chin, x = (0.113 + q) * cv * su * k * (1 - 0.16 * low * Math.max(0, cu)), y = (v > 0 ? 0.121 + o : 0.128 + o) * sv, z = -((cu > 0 ? 0.139 + 0.026 * low : 0.178) + q) * cv * cu * k; return [x, Y + y * co - z * si, Z + y * si + z * co]; };
+  const halo = (u) => { const a = Math.abs(u); return 33 - 19 * ss(20, 110, a) - 26 * ss(95, 180, a); }, us = lin(-180, 180, n(65, 19)), brow = (u) => halo(u) - 3.5 - 5 * ss(60, 96, Math.abs(u));
+  r.surf((v, u) => P(u, v), lin(90, -58, n(38, 9)), us, TRIM); r.surf((t, u) => { const p = P(u, -58), k = 1 - 0.32 * t; return [p[0] * k, p[1] + 0.02 * t, Z + (p[2] - Z) * k]; }, [0, 1], us, RUBBER);
+  r.surf((t, u) => P(u, jaw(u) + (brow(u) - jaw(u)) * t, t <= 0 || t >= 1 ? 0 : 0.0032 * Math.sqrt(1 - (u / 97) ** 8)), hi ? [1, 0.99, 0.94, 0.8, 0.6, 0.4, 0.2, 0.06, 0.01, 0] : [1, 0.9, 0.5, 0.1, 0], lin(-96, 96, n(37, 11)), LENS);
+  r.surf((k, u) => P(u, halo(u) + (0.5 - k) * n(3, 5), 0.0022), [0, 1], us, LINE);
 }
 
 /** a yoke on each side takes hold of the inner rim, the grips point back from the top of it */
