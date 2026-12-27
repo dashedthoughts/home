@@ -37,6 +37,8 @@ export const SUN_U = {
   tSunCar: { value: NONE }, uSunCarM: { value: new THREE.Matrix4() },
 };
 
+// Windows only: everybody else keeps the way that has been seen to work on a phone
+const WINDOWS = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent || ''), LOOK = WINDOWS ? 'textureGrad' : 'textureLod', NONE_OF = WINDOWS ? 'vec2(0.), vec2(0.)' : '0.';
 export const SUN = /* glsl */ `
 uniform float uFxSun, uPass; uniform vec3 uSunL;
 #if defined(LEAN) || defined(EARLY) || defined(VERTEX)
@@ -45,11 +47,11 @@ float sunSeen(vec3 wp, vec3 n){ return 1.; }
 #else
 uniform highp sampler2DShadow tSun, tSunCar; uniform highp sampler2D tSunNear; uniform highp mat4 uSunM, uSunF, uSunCarM; uniform vec4 uSunBox;
 // WINDOWS writes every loop out in full. It refuses one that is left by a break on a number known only while it runs, and then says nothing: the thing is simply not drawn. So the bound
-// stands in the condition. And a look at these two maps is asked with slopes of nought, not with a level: the same point of the picture, but a level costs it several times as long to build
+// stands in the condition. And there a look at these two maps is asked with slopes of nought, not with a level (LOOK): the same point of the picture, but a level costs it several times as long to build
 float sunIn(vec2 q, float m){ q = abs(q - .5); return max(q.x, q.y) < .5 - m ? 1. : 0.; }
 float sunSeenFast(vec3 wp){
   vec3 q = (uSunM * vec4(wp, 1.)).xyz; float x = 0., s = 1.; if (sunIn(q.xy, .004) < .5) { q = (uSunF * vec4(wp, 1.)).xyz; x = .5; }
-  if (uFxSun > 0. && sunIn(q.xy, .004) > .5) s = textureGrad(tSun, vec3(q.x * .5 + x, q.y, q.z), vec2(0.), vec2(0.)); // one way out: it is asked in the middle of a loop (air.js), and Windows takes long over a loop that can be left
+  if (uFxSun > 0. && sunIn(q.xy, .004) > .5) s = ${LOOK}(tSun, vec3(q.x * .5 + x, q.y, q.z), ${NONE_OF}); // one way out: it is asked in the middle of a loop (air.js), and Windows takes long over a loop that can be left
   return s;
 }
 // n1: the surface as the sun sees it (across, up, towards it). Every look beside the point is held against the surface itself, tilted as it is, so a road that lies almost along the light needs no thick margin
@@ -67,24 +69,24 @@ float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn, vec3 c){
   float sharp = x > 0. || max(abs(c.x - .5), abs(c.y - .5)) > .49 ? 9. : 8. - 8. * smoothstep(.12, .4, R), edge2 = (dot(abs(k), uSunBox.zw) * 1.15 + .03) * D; vec2 size2 = uSunBox.zw * 2048.;
   for (int i = 0; float(i) < N; i++) { float fi = float(i), r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r; bool wide2 = fi >= sharp;
     vec3 at = wide2 ? vec3(clamp(vec2((c.x + o.x / size2.x) * .5 + .5, c.y + o.y / size2.y), vec2(.502, .002), vec2(.998)), c.z - dot(o, k) * D - edge2) : vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge);
-    s += textureGrad(tSun, at, vec2(0.), vec2(0.)); }
+    s += ${LOOK}(tSun, at, ${NONE_OF}); }
   return s / N;
 }
 float sunSeen(vec3 wp, vec3 n){
   if (uFxSun <= 0.) return 1.;
   if (dot(uSunL, vec3(1.)) + dot(uSunC, vec3(1.)) < .003) return 1.;
   float nd = dot(n, uSunD);
-  if (uPass > .5) return mix(1., sunSeenFast(wp + n * .15 + uSunD * .6), uFxSun);
-  if (nd < .015) return mix(1., sunSeenFast(wp + n * .2 + uSunD * .7) * (1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
+  if (uPass > .5 || nd < .015) return mix(1., sunSeenFast(wp + (uPass > .5 ? n * .15 + uSunD * .6 : n * .2 + uSunD * .7)) * (uPass > .5 ? 1. : 1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
   vec3 Rt = normalize(vec3(uSunD.z, 0., -uSunD.x)), Up = cross(uSunD, Rt), n1 = vec3(dot(n, Rt), dot(n, Up), nd); float s = 1.;
   float turn = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .5; // every look stays in its own field and only fills the gap to the next: turned all the way round, an edge falls apart into dots
   vec3 a = (uSunM * vec4(wp, 1.)).xyz, b = (uSunF * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
-  if (in1 > 0.) s = sunMap(a, 0., uSunBox.xy, n1, turn, b);
-  if (in1 < 1.) { e = abs(b.xy - .5); float in2 = smoothstep(.496, .4, max(e.x, e.y)), f = in2 > 0. ? mix(1., sunMap(b, .5, uSunBox.zw, n1, turn, b), in2) : 1.; s = mix(f, s, in1); }
+  // near field or far field, never both: the function stands in every shader once, and that is half the time a Windows machine needs to build them. Over the few metres where one takes over from the other, every point throws a die
+  bool by = in1 > turn * 2. + .5 || in1 >= 1.; e = abs(b.xy - .5); float in2 = by ? 1. : smoothstep(.496, .4, max(e.x, e.y));
+  if (in2 > 0.) s = mix(1., sunMap(by ? a : b, by ? 0. : .5, by ? uSunBox.xy : uSunBox.zw, n1, turn, b), in2);
   vec3 c = (uSunCarM * vec4(wp, 1.)).xyz; e = abs(c.xy - .5);
   if (s > .01 && max(e.x, e.y) < .49) { // the cars: a shadow no longer than theirs has nearly the same edge all along
     vec2 k = -n1.xy / max(nd, .1), size = vec2(${CARS.W.toFixed(1)}, ${CARS.H.toFixed(1)}); k *= min(1., 8. / max(length(k), .001)); float g = 0.; const float D = 1. / ${(CAR_DEEP[0] + CAR_DEEP[1]).toFixed(1)};
-    for (int i = 0; i < 6; i++) { float fi = float(i), r = sqrt((fi + .5) / 6.) * .055, w = fi * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * r; g += textureGrad(tSunCar, vec3(c.xy + o / size, c.z - (dot(o, k) + dot(abs(k), vec2(.045, .027)) + .05) * D), vec2(0.), vec2(0.)); }
+    for (int i = 0; i < 6; i++) { float fi = float(i), r = sqrt((fi + .5) / 6.) * .055, w = fi * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * r; g += ${LOOK}(tSunCar, vec3(c.xy + o / size, c.z - (dot(o, k) + dot(abs(k), vec2(.045, .027)) + .05) * D), ${NONE_OF}); }
     s = min(s, mix(1., g / 6., smoothstep(.49, .44, max(e.x, e.y)))); }
   return mix(1., s, uFxSun);
 }
