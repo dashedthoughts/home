@@ -235,7 +235,7 @@ export function roadMaterial() {
         float pud = smoothstep(.62 - .34 * wet, .8, blot * .62 + blot2 * .5) * wet;   // puddles
         float rough = mix(mix(mix(.85, .2, smoothstep(.1, 1., wet)), .02, pud), .4, paint * .7 * (1. - pud)); // how dull it is: dry stones .85, soaked .2, standing water next to nothing. Everything it mirrors is as wide as this says
         float cav = 1.;                                              // how open the surface is here: less in a crack
-        gRoad = vec4(vD, uRush, flood > .5 ? 0. : pass > .5 ? 1.15 : mix(.95, .5, vL.x)); // RELIEF
+        gRoad = vec4(vD, uRush * .72, flood > .5 ? 0. : pass > .5 ? 1.15 : mix(.95, .5, vL.x)); // RELIEF
         N = roadRelief(vP, N, max(aa, as), max(pud, wet * .45), rough, cav); cav = mix(cav, 1., paint * .6); alb *= 1. - .7 * gTar * (1. - paint); // RELIEF
         vec3 dN = N - Ng, lampL = vec3(0., .001, 0.);               // RELIEF: how far the ground tips here, and where the light of the lamps comes from (across, up, along)
         vec3 R = reflect(-V, N);
