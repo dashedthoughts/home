@@ -9,6 +9,7 @@ import kolben from './kolben.js';
 import vektor from './vektor.js';
 import kurenai from './kurenai.js';
 
+export { wire } from './vektor.js'; // the lines of VEKTOR, for its entrance
 export const BIKES = { veleno, kolben, vektor, kurenai };
 export const isBike = (kind) => kind === 'bike' || Object.hasOwn(BIKES, kind);
 export const BIKE_SEATS = Object.fromEntries(Object.entries(BIKES).map(([k, b]) => [k, b.seat]));

@@ -39,6 +39,16 @@ function on(z, y, lift = 0) { let s = z; for (let i = 0; i < 9; i++) s = Math.mi
 const ray = ([oz, oy], [z, y, x], open) => { const dz = z - oz, dy = y - oy, R = Math.hypot(dz, dy), c = dz / R, s = dy / R, P = (px, r) => [px, Math.max(74, oy + s * r), oz + c * r], r3 = Math.min(R - 20, 402);
   if (open === 2) { const st = (t) => 319 + (R - 319) * t; return [P(288, 318), P(294, mix(318, R, 0.12)), P(mix(294, x, 0.2), st(0.38)), P(mix(294, x, 0.48), st(0.64)), P(mix(294, x, 0.78), st(0.85)), P(x, R)]; }
   const r4 = r3 + (R - r3) * 0.62, x4 = R > 425 ? mix(248, x, 0.55) : 178; return [P(287, 318), P(295, 336), P(287, mix(336, r3, 0.55)), P(250, r3), P(x4, R > 425 ? r4 : R - 3), P(Math.min(x, x4 - 6), R)]; };
+/** the machine as a drawing of light (render/entrance.js): its outline, its ridges, some ribs across it, and the two rings. [{ p: points in metres, w: how strong }] */
+export function wire() {
+  const out = [], line = (P, w = 0.55, both = true) => { const p = P.map(mm); out.push({ p, w }); if (both) out.push({ p: p.map(([x, y, z]) => [-x, y, z]), w }); }, seq = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n), round = ([z, y], r, x, w, n) => line(seq(0, Math.PI * 2, n).map((a) => [x, y + Math.cos(a) * r, z + Math.sin(a) * r]), w);
+  for (const A of [AF, AR]) { round(A, 290, 268, 1.5, 44); round(A, 245, 200, 0.4, 30); }
+  line(NOSE.map(([z, y, x]) => [x + 4, y, z]), 0.95); line(TAILC.map(([z, y, x]) => [x + 4, y, z]), 0.95); line(HOOD.map(([z, , , y]) => [0, y + 4, z]), 0.8, false); line([[-337, 748], [-600, 766], [-900, 782], [-1056, 792]].map(([z, y]) => [0, y + 4, z]), 0.8, false);
+  line(seq(-700, 388, 26).map((z) => { const [x, y] = cut(z, 0); return [x + 4, y + 2, z]; }), 0.95); line(seq(-700, 388, 18).map((z) => { const p = cut(z, 1); return [p[0] + 3, p[1], p[2]]; }), 0.9); line(seq(-680, 380, 16).map((z) => { const p = cut(z, 0.5); return [p[0] + 4, p[1], p[2]]; }), 0.5);
+  for (const z of [-640, -500, -400, -300, -200, -100, 0, 100, 200, 300, 380]) line(seq(0, 1, 5).map((b) => { const p = cut(z, b); return [p[0] + 4, p[1], p[2]]; }), 0.42);
+  const rib = (T, O, i, open) => { const r = ray(O, T[i], open); line(r.slice(1).map(([x, y, z]) => [x + 4, y, z]), 0.42); }; for (let i = 1; i < NOSE.length - 1; i += 2) rib(NOSE, AF, i, i > 18 ? 2 : 1); for (let i = 1; i < TAILC.length - 1; i += 2) rib(TAILC, AR, i, 1);
+  for (const [z, x, , y] of HOOD) line([[-x, y - 4, z], [0, y + 3, z], [x, y - 4, z]], 0.4, false); return out;
+}
 function build(q, K) {
   const { Mesh, hi, lin, TAU, mix, clamp, tube, body, pair, plate, rider, whole, PAINT, STRIPE, TRIM, RUBBER, METAL, HEAD, TAIL, DRL, LENS, LINE, RIM, CALIPER } = K, m = new Mesh(), glass = new Mesh();
   /** a smooth skin through rows of points; na, nb = how many steps between two of them */

@@ -360,7 +360,7 @@ export default function Shell() {
     clearTimeout(shownT.current); setNab(null); live.current.nab = null; setFinal(null); setShown(false); setMore(false); setToast(null); setPaused(false); setHow(-1); setCount(0);
     const R = raceOf(c), way = R && !R.full ? R : null; g.configure(told(c, touch, live.current.yt, song)); if (live.current.yt && c.music && !songs.wanted()) songs.play();
     const gh = MODES[c.mode]?.ghost && !(way && way.kind !== 'circuit' && c.mode === 'race') ? getBestBy(keyFor('ghost2', c)) : null; g.setGhost(gh ? gh.rec : null);
-    g.setView('chase'); g.setMode('play'); g.restart(); grip(); setPhase('race'); live.current.phase = 'race'; const show = fresh && c.mode === 'race' && g.openGrid(); live.current.intro = show; if (show) setIntro({ i: 0 });
+    g.setView('chase'); g.setMode('play'); g.restart(); grip(); setPhase('race'); live.current.phase = 'race'; const show = fresh && c.mode === 'race' && g.openGrid(), comes = fresh && !show && g.enter(); live.current.intro = show || comes; if (show || comes) setIntro({ i: show ? 0 : 1 }); /* comes: two of the bikes have an entrance of their own, whatever is driven */
     if (stale) setBestBy('rl:figures', 1);
     if (c.mode === 'roam') { if (getBestBy('rl:learned')) say(ROAM.start[0], ROAM.start[1], '', 2200); else setHow(0); } // no countdown here, so the first lesson starts at once
     if (way && c.mode === 'race' && !show) say(way.kind === 'duel' ? `Against ${cap(foeOf(beaten(way)).name)}` : way.name, way.kind === 'duel' ? `${DUEL.ways[foeOf(beaten(way)).id]}. ${fill(DUEL.length, { km: routeArt(way).km, ends: way.ends })}` : GOAL[way.kind].replace('{n}', way.laps), '', 3600);
