@@ -115,6 +115,8 @@ vec3 fogged(vec3 col, vec3 wp){
   fc = airTint(fc, v / max(d, .01), d);                             // AIR
   return mix(col, fc, f) + airGlow(wp) * airLit();
 }
+// what may stand out of the haze from a kilometre off (haze: how much of it it takes) still has its feet in the mist
+vec3 landmark(vec3 col, vec3 wp, float haze){ vec3 f = fogged(col, wp); return mix(col, f, max(haze, min(.92, gMist * 1.3))); } // AIR
 // the player's headlights on any surface: two lamps on dipped beam. uHeadP is between them, uHeadD level with the car. A flat cut-off at lamp
 // height, a wide spread at the kerbs, and a hot stretch from 20 to 60 m, where it shows past the car from behind
 float headlight(vec3 wp, vec3 n){
@@ -336,7 +338,7 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
         if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen); // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
-        gl_FragColor = vec4(${haze < 1 ? `mix(col, fogged(col, vWp), ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
+        gl_FragColor = vec4(${haze < 1 ? `landmark(col, vWp, ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
       }`,
   });
 }
@@ -410,7 +412,7 @@ export function facadeMaterial({ haze = 1, flip = false } = {}) {
         col += wall * sunFall(vWp, n, seen);                         // SUN
         col += wall * uDay * vec3(5., 3., 2.6) * (.4 + .6 * max(0., n.x * .25 + n.z * .7 + n.y * .5));
         col += wall * (airOn(vWp, n) * 2.2 + vec3(1., .95, .85) * headlight(vWp, n) * 4.) + (wall * 6. + .05) * sunOn(n, V) * seen + uSunC * .5 * seen * spow(max(0., dot(reflect(-V, n), uSunD)), 24.);
-        gl_FragColor = vec4(${haze < 1 ? `mix(col, fogged(col, vWp), ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
+        gl_FragColor = vec4(${haze < 1 ? `landmark(col, vWp, ${haze.toFixed(2)})` : 'fogged(col, vWp)'}, 1.);
       }`,
   });
 }
@@ -671,6 +673,7 @@ export function waterMaterial(glints = []) {
           c += min(uGc[i] * k * (.2 + .8 * fr), vec3(.55)); // never brighter than the lamp itself
         }
         { vec3 q = normalize(vec3(v.x + a * .05, -v.y, v.z + (rip - .5) * .1)); float s = max(0., dot(normalize(q.xz), normalize(uSunD.xz))); c += uSunC * (spow(s, 240.) * smoothstep(.42, .62, rip) * 1.6 + spow(s, 18.) * .2 * (.5 + rip)) * (.25 + .75 * fr); }
+        gThin = .5;                                                   // AIR: the lights on the water still show through
         gl_FragColor = vec4(fogged(c, vWp), mix(.78, .9, fr));
       }`,
   });

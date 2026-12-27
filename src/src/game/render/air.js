@@ -50,7 +50,7 @@ vec3 airSky(vec3 c, vec3 d){
 export const LIES = { tokyo: { at: 0, over: 6, soft: 6 }, kite: { at: 0, over: 8, soft: 6 }, suzuka: { over: 2.5, soft: 4 }, pass: { over: -13, soft: 9 } };
 // and at each hour. even: what is left of the haze there always was, higher up. more: how much thicker the mist is. light: its colour, and how strong
 export const HOURS = {
-  tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.19 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5.5, light: '#c8685c', k: 0.26 },
+  tokyo: { even: 0.8, more: 5.5, light: '#606888', k: 0.19 }, midnight: { even: 0.8, more: 5.5, light: '#4a78b8', k: 0.28 }, dusk: { even: 0.8, more: 5, light: '#c07a78', k: 0.22 },
   dawn: { even: 0.78, more: 7, light: '#f0a878', k: 0.5 }, outrun: { even: 0.8, more: 5.5, light: '#e0507a', k: 0.22 },
 };
 let open = 1, shot = -1;
