@@ -64,11 +64,13 @@ export const solidMaterial = () => make({
   fragmentShader: /* glsl */ `
     ${COMMON}
     ${LIGHT}
+    ${RELIEF}
     varying vec4 vC; varying vec3 vL, vWp, vNn;
     void main(){
       gSeen = sunSeen(vWp, normalize(vNn));                            // SUN
       vec3 n = normalize(vNn); float g = .74 + .4 * vn(vWp.xz * 1.7 + vWp.y * 2.3) + .14 * vn(vWp.xz * .3 + vWp.y);
-      vec3 c = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * lit(vWp, n, vL);
+      vec3 n0 = n; float cav = 1.; n = wallRelief(vWp, n, length(fwidth(vWp)) * .7, 0., cav); // RELIEF
+      vec3 c = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * cav * lit(vWp, n, vL * rake(n, n0, normalize(n0 * .6 + vec3(0., .8, 0.))));
       if (vC.a < -.5) c = vC.rgb * (.12 + lit(vWp, n, vL) + 9. * headlight(vWp, n)); // a reflector: gives your own light back
       gl_FragColor = vec4(fogged(c, vWp), 1.); }`,
 });

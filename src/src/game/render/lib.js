@@ -337,11 +337,12 @@ export function structMaterial({ side = THREE.FrontSide, haze = 1, moving = fals
         float g = .9 + .2 * vn(vWp.xz * .7 + vWp.y * 1.3), glaze = 0.;
         if (vC.a < -.5) { // glazed tiles: grout, a sheen from the tubes, a grimy skirting
           vec2 t = vec2(dot(vWp.xz, normalize(vec2(-n0.z, n0.x) + 1e-4)), vWp.y * 1.02) / vec2(.62, .31); vec2 f = abs(fract(t) - .5), fw = fwidth(t); float a = smoothstep(.6, .15, max(fw.x, fw.y));
-          g = mix(1., 1. - .45 * smoothstep(.44, .49, max(f.x, f.y)), a) * (.9 + .16 * h21(floor(t)) * a);
+          vec2 gw = max(vec2(.025), fw * .8), gl = smoothstep(.465 - gw, .465 + gw, f) * min(vec2(1.), .09 / gw); float grout = max(gl.x, gl.y); // never narrower than a dot of the picture: down the tunnel the thin lines flickered as you drove
+          g = mix(1., 1. - .45 * grout, a) * (.9 + .16 * h21(floor(t)) * a);
           vec3 V = normalize(cameraPosition - vWp); g *= .62 + 1.1 * spow(1. - abs(dot(V, n)), 3.);
           // RELIEF: the row of tubes over the road, standing in the glaze as one long light that every tile bends a little its own way. It hangs about five metres out from the wall and 4.6 over your lamps
           vec3 r = reflect(-V, n); float o = dot(r, gl_FrontFacing ? n0 : -n0), up = vWp.y + r.y / max(o, .05) * 5. - uHeadP.y - 4.65;
-          glaze = uFxRelief * step(.02, o) * (exp(-sq(up / .34)) + .34 * exp(-sq(up / 1.3))) * (.05 + .95 * spow(1. - max(0., o), 5.)) * smoothstep(170., 60., length(vWp - uHeadP)) * (1. - .8 * smoothstep(.42, .49, max(f.x, f.y)) * a); }
+          glaze = uFxRelief * step(.02, o) * (exp(-sq(up / .34)) + .34 * exp(-sq(up / 1.3))) * (.05 + .95 * spow(1. - max(0., o), 5.)) * smoothstep(170., 60., length(vWp - uHeadP)) * (1. - .8 * grout * a); }
         vec3 col = vC.a > .02 ? vC.rgb * (1. + vC.a * 5.) : vC.rgb * g * (1. + uDay * vec3(1.3, .8, .6)) + vC.rgb * (vec3(1., .95, .85) * headlight(vWp, n) * 4. + airOn(vWp, n) * 1.7 + sunOn(gl_FrontFacing ? n : -n, normalize(cameraPosition - vWp)) * 2.2 * seen) + (vC.rgb + .012) * beacons(vWp, n) * 5.5;
         if (vC.a <= .02) col += vC.rgb * g * sunFall(vWp, gl_FrontFacing ? n : -n, seen); // SUN
         if (vC.a <= .02) col *= cav;                                 // RELIEF
