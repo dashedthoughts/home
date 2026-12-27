@@ -294,7 +294,7 @@ export function roadMaterial() {
           vec2 m = mp.xy / mp.w;
           vec2 gq = mat2(.79, .61, -.61, .79) * vP, gw = fwidth(gq); gq += .5 * vn(gq * 1.7 + 3.); // the grain, turned off the line of the road and bent: a straight lattice drew a ladder of ticks through long thin lights
           float gr = smoothstep(.3, .08, max(gw.x, gw.y)), bump = ((vn(gq * vec2(9., 7.)) - .5) * gr * mix(.006, .002, pud) + (h21(gl_FragCoord.xy + 7.) - .5) * mix(.003, .0005, pud)) * smoothstep(60., 4., dist);
-          { vec2 tip = vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .3; m += clamp(tip, -.022, .022) * smoothstep(60., 20., dist) * smoothstep(.5, 3., dist); } // RELIEF: a mirror that is not level
+          { vec2 tip = vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .21; m += clamp(tip, -.015, .015) * smoothstep(60., 20., dist) * smoothstep(.5, 3., dist); } // RELIEF: a mirror that is not level
           m.x += bump * .7; if (uRain > .01 && dist < 26.) { vec3 rg = rings(vP) * uRain * (.25 + .75 * pud) * smoothstep(26., 5., dist) * (1. - vL.x); m += rg.xy * .035; col += (light * .02 + vT * e * .035) * max(0., rg.z - .25); }
           float str = mix(.02, .21, rough) * smoothstep(1., 22., dist);
           vec3 a = vec3(0.); float wsum = 0.;
@@ -516,7 +516,7 @@ export function stageMaterial() {
         float fres = .04 + .96 * spow(1. - max(0., V.y), 5.); vec3 refl = mix(uFogTop, uFog, .5) * .7;
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5;
-          { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .3, -.022, .022); } // RELIEF
+          { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .21, -.015, .015); } // RELIEF
           float str = mix(.05, .008, pud) * smoothstep(0., 9., dist); vec3 a = vec3(0.); float ws = 0.;
           for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
@@ -562,7 +562,7 @@ export function yardMaterial(gravel = null) { // gravel: the raked yard of a shr
         if (uMirror > .5) {
           vec4 mp = uMirrorM * vec4(vWp, 1.); vec2 m = mp.xy / mp.w; float jit = h21(gl_FragCoord.xy) - .5, str = mix(.09, .012, min(pud, 1.)) * smoothstep(0., 14., dist), ws = 0.; vec3 a = vec3(0.);
           m.x += (vn(p * vec2(5., 5.)) - .5) * .006;
-          { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .3, -.022, .022) * smoothstep(60., 20., dist); } // RELIEF
+          { vec3 dN = N - Ng; m += clamp(vec2(dot(dN, vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)), dot(dN, V)) * .21, -.015, .015) * smoothstep(60., 20., dist); } // RELIEF
           for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 7., w = 1. - .7 * abs(t - .4); vec3 q = texture2D(tMirror, m + vec2((h21(gl_FragCoord.xy + float(i)) - .5) * str * .25, (t - .4) * str * 2.)).rgb; if (q.r + q.g + q.b < 1e3) a += q * w; ws += w; }
           refl = a / ws;
         }
