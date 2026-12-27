@@ -176,9 +176,9 @@ export function stepBody(B, inp, env, dt, ev) {
   wheels(B, inp, env, dt);
   slide(B, inp, env, dt, ev);
 
-  // ---- tyre heat: one number. Sliding makes it, air and water take it away. On a dry road they never go cold, and holding the wheel over is not sliding
+  // ---- tyre heat: one number. Sliding makes it, air and water take it away. They never go cold on the move, and holding the wheel over is not sliding
   const work = (Math.max(0, Math.abs(B.ar) - 0.8) + Math.max(0, Math.abs(B.af) - 1.6)) * Math.min(1, V / 25) * 0.075 + Math.abs(B.lat) * 0.0024 + B.spin * 0.12 + B.brake * 0.02 * Math.min(1, V / 25);
-  B.temp = clamp(B.temp + (Math.min(work, 0.16) - (B.temp - 0.2) * (0.045 + 0.0006 * V) * (env.wet ? 1.6 : 1)) * dt, env.wet ? 0 : Math.min(TYRES.warm, B.temp + 0.3 * dt), 1.3);
+  B.temp = clamp(B.temp + (Math.min(work, 0.16) - (B.temp - 0.2) * (0.045 + 0.0006 * V) * (env.wet ? 1.6 : 1)) * dt, Math.min(TYRES.warm, B.temp + 0.3 * dt), 1.3);
 
   // ---- the body on its springs, for the eye. Nose up +, right side down + (it rolls out of the bend)
   const pT = clamp(B.long / 18, -1.05, 0.75) * (car.bike ? 0.05 : 0.05), rT = -clamp(B.lat / 14, -1.35, 1.35) * (car.bike ? 0.01 : car.soft || 0.055);
