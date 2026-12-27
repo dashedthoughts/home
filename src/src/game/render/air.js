@@ -19,10 +19,10 @@ float gMist = 0.; // how much of the mist lies between the lens and here, 0..1: 
 float airEdge(float h){ return log(1. + exp(clamp((uAirK.x - h) / uAirK.y, -30., 30.))); } // the mist above a height, in units of its softness: full underneath, thinning upwards. The sum of 1 / (1 + e^h), so the way through it is exact and needs no steps
 float airThick(vec3 wp, vec3 v, float d){
   if (uFxFog <= 0.) return 1.;
-  float a = cameraPosition.y, b = wp.y; if (uPass > .5 && uPass < 1.5) a = 2. * uAirY - a;   // the lens of the wet road's mirror hangs under the road: what it sees went through the air above it
+  float a = cameraPosition.y, b = wp.y, few = gThin; if (uPass > .5 && uPass < 1.5) { a = 2. * uAirY - a; few *= .5; }   // the lens of the wet road's mirror hangs under the road: what it sees went through the air above it. Half of it there, or wet asphalt turns to milk
   float e = (b - a) / uAirK.y; if (abs(e) < .02) { e = .02; b = a + e * uAirK.y; }
   float m = (airEdge(a) - airEdge(b)) / e;                          // the mean along the line of sight, 0..1
-  float D = d + 1.2 * max(0., uAirY - 4. - b); D *= D; m *= D / (D + 12000.) * gThin;   // it clears towards the car: what is near you stays as sharp as it was. Not down in a valley or on the water beside the road, that is where it lies
+  float D = d + 1.2 * max(0., uAirY - 4. - b); D *= D; m *= D / (D + 12000.) * few;   // it clears towards the car: what is near you stays as sharp as it was. Not down in a valley or on the water beside the road, that is where it lies
   #ifndef LEAN
     m *= .62 + .76 * vn(wp.xz * .011 + uTime * vec2(.021, .013));  // it lies in banks
   #endif
@@ -70,7 +70,7 @@ vec3 airRays(vec2 uv, vec3 c){
   vec2 n = vec2(textureSize(tRays, 0)), p = uv * n - .5, b = floor(p), f = p - b; float z = metres(uv), sum = 0.; vec3 a = vec3(0.);
   for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec4 q = texelFetch(tRays, ivec2(clamp(b + o, vec2(0.), n - 1.)), 0); vec2 e = mix(1. - f, f, o); float w = (e.x * e.y + .003) / (.02 + abs(q.a - z) / z); a += q.rgb * w; sum += w; }
   a /= sum; float less = min(0., dot(a, vec3(.33)));                // what is taken away is taken from all colours alike: grey stays grey
-  return c * max(.6, 1. + less * 2.4) + max(a, vec3(0.));
+  return c * max(.6, 1. + less * 1.7) + max(a, vec3(0.));
 }
 `;
 const PAINT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', STEPS = 16, REACH = 220;
@@ -87,7 +87,7 @@ void main(){
     lit += r * sunSeenFast(p); all += r;
   }
   float share = lit / max(all, .001), k = 1. - exp(-uFogD * L * 5. * all / ${STEPS}.), s4 = s * s * s * s;
-  gl_FragColor = vec4(share, k * (.12 + 1.1 * s4 + s4 * s4 * s4), 0., z);
+  gl_FragColor = vec4(share, k * (.12 + 1.1 * s4 + s4 * s4 * s4) * (.35 + .65 * smoothstep(-.09, .015, way.y)), 0., z);   // less of it over the ground in front of you: that is the road
 }`;
 // the square averaged, and then what makes it a beam: how much more light there is than in the air round it. A place that lies open to the sun gets nothing, one in the shade of a house loses a little
 const SMOOTH = /* glsl */ `
@@ -96,7 +96,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(t, 0) - 1; vec4
   for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), top), 0); float w = 1. / (.03 + abs(q.a - z) / z); a += q.rg * w; sum += w; }
   a /= sum;
   for (int i = 0; i < 16; i++) { float f = float(i), g = f * 2.39996; vec2 o = vec2(cos(g), sin(g)) * sqrt((f + .5) / 16.) * R; wide += texelFetch(t, clamp(p + ivec2(floor(o / 4.)) * 4 + ivec2(i & 3, i >> 2), ivec2(0), top), 0).r; } // one of each of the sixteen starts, so this is smooth too
-  gl_FragColor = vec4(uSunC * uFxRays * a.g * (1.5 * (a.r - wide / 16.) + .4 * (a.r - .85)), z); }`;
+  gl_FragColor = vec4(uSunC * uFxRays * a.g * (2.6 * (a.r - wide / 16.) + .4 * (a.r - .85)), z); }`;
 /** Made by post.js, and only where the ladder has rungs (never on LOW, a phone or the home page).
  *  E = { renderer, U, u, draw(material, target) }: u are the uniforms every pass over the finished picture shares (screen.js, EYE_U), draw paints one over a target. head: COMMON (lib.js) and DEPTH (screen.js), handed in because both of them read this file */
 export function createRays(E, head) {
