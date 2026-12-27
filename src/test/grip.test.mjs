@@ -28,6 +28,14 @@ check('a key turns the car now, and the car stops turning when the key is let go
     let let_ = 0; const end = drive(k, v, 3, (t) => ({ steer: t < 0.6 ? 1 : 0, throttle: 0.4 }), (b, t) => { keep(b); if (t < 0.6) let_ = b.phi; }).phi, late = (end - let_) * V / top; // late = how many seconds of full pull it goes on for
     say(k, v, `90% of the pull after ${at.toFixed(2)} s, goes on for ${late.toFixed(2)} s`); assert.ok(at < (CARS[k].bike ? 0.43 : k === 'yoru' ? 0.36 : 0.31), `${k} at ${v}: ${at}`); assert.ok(late < (k === 'yoru' ? 0.33 : 0.3), `${k} at ${v}: turns on for ${late}`); }
 });
+check('a tap on a key is a nudge: the shorter it is the less it does, it never swings back, and a tenth of a second is no jolt', () => {
+  for (const k of ALL) for (const v of [80, 150, 250]) { const V = v / 3.6, tap = (d) => { let x = 0, back = 0, pull = 0; drive(k, v, 1, (t) => ({ steer: t < d ? 1 : 0, throttle: 0.4 }), (b) => { b.V = V; x += V * Math.sin(b.phi) * DT; back = Math.min(back, b.r * DEG); pull = Math.max(pull, b.lat); }); return { x, back, pull }; }, a = tap(0.06), b = tap(0.1), c = tap(0.25);
+    say(k, v, `${a.x.toFixed(2)} ${b.x.toFixed(2)} ${c.x.toFixed(2)} m to the side in a second, ${b.pull.toFixed(1)} m/s²`); assert.ok(a.x > 0.1 && a.x < 0.65 && b.x > a.x * 1.3 && b.x < 1.6 && c.x > b.x * 1.8, `${k} at ${v}: ${a.x} ${b.x} ${c.x}`); assert.ok(b.back > -3 && b.pull < 0.6 * CARS[k].grip, `${k} at ${v}: ${b.back} ${b.pull}`); }
+});
+check('a slide that was asked for starts at once: a third of a second after the handbrake, or after the brake comes up again', () => {
+  for (const k of ALL.filter((q) => !CARS[q].bike)) for (const v of [80, 130, 200]) { const at = (hands, from) => { let on = NaN; drive(k, v, 2, hands, (b, t) => { if (t >= from && !(on >= 0) && Math.abs(b.beta) * DEG > 10) on = t - from; }); return on; }, hand = at((t) => ({ steer: 1, throttle: 1, hand: t > 0.5 && t < 0.8 }), 0.5), stab = at((t) => ({ steer: 1, throttle: 1, brake: t > 0.5 && t < 0.64 ? 1 : 0 }), 0.64);
+    say(k, v, `handbrake ${hand.toFixed(2)} s, brake ${stab.toFixed(2)} s`); assert.ok(hand < 0.3 && stab < 0.3, `${k} at ${v}: ${hand} ${stab}`); }
+});
 check('you hear the limit before you are over it, and nothing on a straight', () => {
   for (const k of ALL) for (const v of [100, 200, 300]) { const b = drive(k, v, 1.2, () => ({ steer: 1, throttle: 0.4 })); assert.ok(b.sing > 0.3, `${k} at ${v}: ${b.sing}`); assert.equal(drive(k, v, 1.2, () => ({ throttle: 0.4 })).sing, 0); }
 });

@@ -124,8 +124,9 @@ export function stepBody(B, inp, env, dt, ev) {
   if (env.assist) want = clamp(want + env.assist * (env.help || 0) * (1 - Math.abs(want)), -1, 1);
   const st0 = B.steer, now = Math.abs(st0), flip = want * st0 < 0, slip = car.bike ? 0 : clamp((Math.abs(B.beta) - 0.1) / 0.2, 0, 1);
   // keys are on or off, hands are not. A key winds the wheel on: gently at first, so that a tap is a small correction, then faster, and slower at speed.
+  // A car that sits on its tyres answers at once, so its first bit of wheel comes slower: a tap of a tenth of a second is a nudge and no jolt, and a held key is as quick as ever. (The one that hangs its tail out is slower to answer and keeps the old hands.)
   // Across the middle, back to it, and into a slide, hands are quicker. A stick or a thumb already says how far, so the wheel only follows it
-  const fast = V / 70, hold = (car.bike || car.hang ? 4 : 5.2) / (1 + 0.3 * fast) * (0.95 + 0.4 * Math.min(1, now * 1.6)) * (0.75 + 0.25 * car.turn);
+  const fast = V / 70, hold = (car.bike || car.hang ? 4 : 5.2) / (1 + 0.3 * fast) * (car.hang ? 0.95 + 0.4 * Math.min(1, now * 1.6) : 0.7 + 0.68 * Math.min(1, now * 2.5)) * (0.75 + 0.25 * car.turn);
   const rate = inp.analog ? 9 : Math.abs(want) >= now && !flip ? hold * (1 + 1.4 * slip) : flip ? (6.4 / (1 + 0.45 * fast)) * (1 + 0.6 * slip) : ((car.hang ? 4.6 : 7) / (1 + 0.25 * fast)) * (0.35 + 0.65 * Math.min(1, now * 2.2)) * (1 + 0.6 * slip);
   // catching a slide: the first two thirds of the wheel point it down the road, and come at once. The rest throws the car over to the other side, and wants a key held on
   const most = !inp.analog && slip > 0.7 && want * B.beta < 0 && now >= CATCH && !flip ? 1.7 : rate, to = B.steer + clamp(want - st0, -most * dt, most * dt);
@@ -199,7 +200,7 @@ export function stepBody(B, inp, env, dt, ev) {
 function asked(B, inp, env, dt, ev, want, V) {
   const gas = inp.throttle > 0.5, over = !B.car.bike && !env.locked && V > 11 && Math.abs(want) > 0.5 && Math.abs(B.steer) > 0.6;
   if (inp.brake > 0.5) B.stab = gas && over && (B.stab > 0 || (B.stab === 0 && B.gasT > 0.2)) ? B.stab + dt : -1;
-  else { if (B.stab > 0.03 && B.stab < 0.3 && gas && over) { B.clutch = B.free = 1; ev.clutch = true; } B.stab = 0; }
+  else { if (B.stab > 0.03 && B.stab < 0.3 && gas && over) { B.clutch = B.free = 1; B.r += Math.sign(B.steer) * 0.3; /* the weight thrown forwards turns it in, so the tail is out a quarter of a second after the pedal comes up */ ev.clutch = true; } B.stab = 0; }
   B.gasT = gas ? Math.min(1, B.gasT + dt) : 0;
 }
 
