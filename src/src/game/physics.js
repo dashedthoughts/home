@@ -218,7 +218,7 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   const g = gripAt(car, spd, env) * tempGrip(B.temp) * (1 + TYRES.sink * (B.load - 1)), gn = car.grip;
 
   // sit: nobody has asked for a slide, so the back sits down on the road: a little more tyre than the front, and the electronics (hold_) take gas and brake off it as it begins to move
-  const sit = car.hang || env.tc === false || B.held > 0 ? 0 : 1 - B.free;
+  const sit = car.hang || env.tc === false || B.held > 0 || env.rail ? 0 : 1 - B.free;
   // ---- weight: how much of the grip each axle has right now
   const nf = clamp(car.front - car.shift * (B.loadX / gn), 0.2, 0.8), side = clamp((B.loadY / gn) ** 2, 0, 1.3);
   const capF = g * nf * car.gripF * (1 + car.barF * (1 - side)), capR = g * (1 - nf) * car.gripR * (1 + car.barR * (1 - side)) * (env.kerb ? 0.97 : 1), wideR = capR * (1 + TYRES.sit * sit * (0.35 + 0.65 * Math.min(1, 2 * B.throttle))), hold_ = sit * clamp((Math.abs(B.beta) - 0.035) / 0.07, 0, 1);

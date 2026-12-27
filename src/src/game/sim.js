@@ -514,9 +514,9 @@ export function createSim(opts = {}) {
     if (V > 5 && Math.abs(B.beta) > 0.1 && Math.sign(w) !== Math.sign(B.beta)) B.beta = wrapA(B.beta + w * dt); // still sliding: the nose comes round to the way it is going
     else { const q = B.beta * Math.min(1, dt * 9); B.beta -= q; B.phi = wrapA(B.phi + q + w * dt); }
   }
-  /** rolling slowly along the wall round a circuit with the nose a hand's width into it, the engine only pays for the scraping. Foot down and not steering into it, the nose comes off the wall by itself */
+  /** rolling slowly along a wall, on a circuit or in a street, with the nose a hand's width into it, the engine only pays for the scraping. Foot down and not steering into it, the nose comes off the wall by itself. In a street that is for somebody who is driving: hands off for a second of wall, and it stops (B.idle, hits.js) */
   function offWall(dt) {
-    const B = S.B, side = S.wall || Math.sign(S.rubs?.x || 0); if (!S.off || S.pi || S.jam > 0 || S.down || !(inp.throttle > 0.3) || !(B.V > 0 && B.V < 18) || S.time - (S.rubs?.t ?? -9) > 0.15 || inp.steer * side > 0.3) return;
+    const B = S.B, side = S.wall || Math.sign(S.rubs?.x || 0); if (S.pi || (!S.off && (B.idle || 0) > 1) || S.jam > 0 || S.down || !(inp.throttle > 0.3) || !(B.V > 0 && B.V < 18) || S.time - (S.rubs?.t ?? -9) > 0.15 || inp.steer * side > 0.3) return;
     const nose = side * wrapA(B.phi + B.beta) + closing(side) + 0.07; if (nose > 0 && nose < 1) B.beta = wrapA(B.beta - side * Math.min(nose, 0.9 * dt));
   }
   /** which side of the thing in front of you there is room on, -1 or +1 as the wheel turns (0 = nowhere). It keeps to its choice while it is the same thing */
@@ -800,6 +800,7 @@ export function createSim(opts = {}) {
     // Zen, and the roll-out after the flag, get a whole chauffeur.
     // It helps a driver, it is not one: two seconds without a touch of the wheel in the bends and it fades to a third, back the moment you steer.
     S.handT = Math.abs(inp.steer) > 0.05 ? 0 : S.handT + dt; if (Math.abs(inp.steer) > 0.05) S.idle = 0; else if (racing && Math.abs(P.k) > 0.004) S.idle += dt;
+    env.rail = B.touch > 0; // your side on a wall: the back is let go so that the nose can come off it (sit, physics.js)
     env.assist = !racing || R.assist ? 1 : cfg.assist ? 0.4 * clamp(1 - (S.idle - 2) / 1.5, HANDSOFF * (P.bl < 5.5 ? 0.3 : 1), 1) : 0;
     env.help = env.assist ? hands() : 0;
     if (S.roam && racing) { const top = head.limit(); if (B.V > top) { inp.throttle = 0; inp.boost = false; inp.brake = Math.max(inp.brake, clamp((B.V - top - 1) / 6, 0, 0.75)); } } // rolling up to a start line beside somebody: the pedals wait for him, the wheel is yours
