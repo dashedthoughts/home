@@ -1,6 +1,7 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ARTISTS } from '../game/songs.js';
 import { TURN, TAU, RIM, END, REST, layout, armAt, reachAt, partAt, grooveAt, glide, speedAt, notch, vinyl, mmss, createGate } from '../lib/deck.js';
+import { useAwake } from '../lib/awake.js';
 import { BPM, LOOP, createDeckSound, createDJ } from '../lib/deckbeat.js';
 import { Night, Player, Songs, Keys, Pads } from './DeckStay.jsx';
 import { room, label, arm as armOf, sleeves, FIRST, pose } from '../lib/deckart.js';
@@ -18,20 +19,21 @@ const SLEEVES = sleeves(ARTISTS), LABEL = { __html: label() }, now = (stay) => l
 const Art = memo(function Art({ of, L, shade, ...rest }) { const html = useMemo(() => ({ __html: of(L, shade) }), [of, L, shade]); return <div {...rest} dangerouslySetInnerHTML={html} aria-hidden="true" />; });
 
 /** step 0..1 (or ref.step(v), which draws nothing anew), ready, onDone() when the garage may be seen (with stay: what was playing, 'song', 'beat' or nothing), phone = fingers, not a mouse.
-    stay = what the way out says, if this is a place to be and not a loading screen; modal = it lies over something else. onVolume(v), onMusic(on) go to the settings.
+    stay = what the way out says, if this is a place to be and not a loading screen; modal = it lies over something else. onStay(what plays) instead of leaving for the garage; came = that word, handed to the deck that takes this one's place. onVolume(v), onMusic(on) go to the settings.
     here = the game has come. songs = the game's player; choice, link, music, sound, volume = what its settings say; onPick(id, link, v) starts it there (v = one song of that artist) and answers false if that is no link */
-const Deck = forwardRef(function Deck({ step = 0, ready = false, onDone = () => {}, phone = false, songs = null, choice = 'metro', link = '', music = true, sound: effects = true, volume = 0.7, here = true, onPick = () => true, stay = '', modal = true, onVolume = () => {}, onMusic = () => {} }, ref) {
+const Deck = forwardRef(function Deck({ step = 0, ready = false, onDone = () => {}, phone = false, songs = null, choice = 'metro', link = '', music = true, sound: effects = true, volume = 0.7, here = true, onPick = () => true, stay = '', came = null, modal = true, onStay = null, onVolume = () => {}, onMusic = () => {} }, ref) {
   const [shown, setShown] = useState(!!stay || !WAIT.show), [up, setUp] = useState(false), [bye, setBye] = useState(false), [held, setHeld] = useState(false), [on, setOn] = useState(false), [who, setWho] = useState('none'), [ask, setAsk] = useState(false), [bad, setBad] = useState(false), [, bump] = useState(0), [L, setL] = useState(() => (stay || !WAIT.show ? now(!!stay) : null));
   const root = useRef(null), disc = useRef(null), turn = useRef(null), time = useRef(null), flag = useRef(null), needle = useRef(null), live = useRef({}), K = useRef(null);
-  live.current = { ready, onDone, songs, choice, link, music, effects, volume, onPick, phone, here, L, on, ask, shown, stay: !!stay, modal, onVolume, onMusic };
+  live.current = { ready, onDone, songs, choice, link, music, effects, volume, onPick, phone, here, L, on, ask, shown, stay: !!stay, came, modal, onStay, onVolume, onMusic };
 
   if (!K.current) K.current = desk(live, { root, turn, time, flag, needle }, { setShown, setHeld, setBye, setOn, setWho, setUp });
   const k = K.current;
   useEffect(() => { k.open(); return () => k.close(); }, [k]);
-  useEffect(() => { k.step(step); }, [k, step]); useImperativeHandle(ref, () => ({ step: k.step, /** what a hand did before this file had come (lib/deckstill.js) */ tap: (id) => { if (id === 'skip') k.gate.skip(); else if (id === 'link') setAsk(true); else k.pick(id === 'disc' ? undefined : id); } }), [k]);
+  useEffect(() => { k.step(step); }, [k, step]); useImperativeHandle(ref, () => ({ step: k.step, /** what a hand did before this file had come (lib/deckstill.js) */ tap: (id) => { if (id === 'skip') k.gate.skip(); else if (id === 'stay') k.stayOn(); else if (id === 'link') setAsk(true); else k.pick(id === 'disc' ? undefined : id); } }), [k]);
   useEffect(() => { if (ready) k.gate.ready(); }, [k, ready]);
   useEffect(() => { k.settings(); }, [k, music, effects, volume]);
   useEffect(() => songs?.on(() => bump((n) => n + 1)), [songs]);
+  useAwake(!!stay && who === 'song'); // a phone that goes dark stops YouTube
 
   useLayoutEffect(() => { if (!shown) return undefined; const fit = () => setL((was) => { const n = now(!!stay); return JSON.stringify(was) === JSON.stringify(n) ? was : n; }); fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps -- a deck does not change what it is for
   useLayoutEffect(() => { if (!L) return; vinyl(disc.current, L.R, Math.min(window.devicePixelRatio || 1, 2.5)); k.place(); }, [L, k]);
@@ -60,14 +62,17 @@ const Deck = forwardRef(function Deck({ step = 0, ready = false, onDone = () => 
       <div className="dk-side" style={{ left: side.x, top: side.y, width: side.w, height: side.h }}>
         <div className="dk-say">
           {stay ? <p><b>{big}</b><span><em>{small}</em><time ref={time} /></span></p> : held ? <button type="button" className="dk-go" onClick={() => k.gate.press()}>Ready. To the garage</button> : <p><b>{big}</b><span>{small}</span></p>}
-          {!stay && !held && ours && effects && <Pads k={k} />}
+          {!stay && !held && ours && effects && !(ask && kind === 'tall') && <Pads k={k} />}
         </div>
         {stay && <Player k={k} on={on} going={going} volume={volume} onVolume={onVolume} />}
         <div className="dk-crate" role="group" aria-label="Who plays">
           {stay ? SLEEVES.flatMap((q) => [<button key={q.id} type="button" className={`dk-sleeve dk-sleeve--${q.id}`} aria-pressed={open === q.id} onClick={press(q.id)}>{q.name}</button>, open === q.id && <Songs key={`${q.id}-in`} id={q.id} name={q.name} k={k} now={on && !ours ? s?.v : ''} onPick={(v) => { setAsk(false); k.pick(q.id, undefined, v); }}>{link_}</Songs>]) : SLEEVES.map((q) => q.id === 'link' && ask ? link_ : <button key={q.id} type="button" className={`dk-sleeve dk-sleeve--${q.id}`} aria-pressed={choice === q.id} onClick={press(q.id)}>{q.name}</button>)}
         </div>
       </div>
-      {!held && <button type="button" className="dk-skip" onClick={() => k.gate.skip()}>{stay || 'To the garage'}</button>}
+      <div className="dk-skips">
+        {!held && <button type="button" className="dk-skip" onClick={() => k.gate.skip()}>{stay || 'To the garage'}</button>}
+        {onStay && <button type="button" className="dk-skip" onClick={k.stayOn}>Just play records</button>}
+      </div>
     </section>
   );
 });
@@ -76,7 +81,7 @@ export default Deck;
 /** everything about the deck that is not drawing: the hand, the keys, the sound, and the door to the garage. One for the life of the component */
 export function desk(live, el, tell) {
   const still = calm(), timers = new Set(), after = (ms, f) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); return () => { clearTimeout(t); timers.delete(t); }; };
-  const sound = createDeckSound(), rec = { a: 0, v: live.current.stay ? 0 : 1, to: live.current.stay ? 0 : 1, t: 0, mode: 'free' }; let dj = null, raf = 0, runs = [], was = { a: 0, t: 0 }, speed = 0, grab = null, lean = 0, brake = false, stop = null, keys = 0, open = false;
+  const sound = createDeckSound(), off0 = !!live.current.stay && live.current.came == null, rec = { a: 0, v: off0 ? 0 : 1, to: off0 ? 0 : 1, t: 0, mode: 'free' }; let dj = null, raf = 0, runs = [], was = { a: 0, t: 0 }, speed = 0, grab = null, lean = 0, brake = false, stop = null, keys = 0, open = false, spun = !!live.current.stay && !off0; // spun: it takes over from the deck of the loading, whose record turns
   const clock = () => performance.now(), P = () => live.current, perSec = 360 / (TURN / 1000);
   const angle = (t = clock()) => (rec.mode === 'free' && !still ? rec.a + perSec * glide(0, rec.v, (t - rec.t) / 1000, rec.to) : rec.a);
   const paint = () => { if (el.turn.current) el.turn.current.style.transform = `rotate(${rec.a.toFixed(2)}deg)`; };
@@ -192,11 +197,13 @@ export function desk(live, el, tell) {
   const shut = () => { open = false; window.removeEventListener('keydown', key, true); window.removeEventListener('keyup', up, true); window.removeEventListener('blur', lost); cancelAnimationFrame(raf); raf = 0; quiet(); };
   return {
     gate, step, hand, arm, pad, settings, toggle, halt, skip, last: () => last,
-    place() { place(); if (rec.mode === 'free' && !runs.length) { rec.a = angle(); free(+turning()); } },
+    place() { place(); if (rec.mode === 'free' && !runs.length) { rec.a = angle(); free(spun ? 1 : +turning()); spun = false; } },
+    /** no garage yet: the deck to stay at takes this one's place, and hears what is on */
+    stayOn: () => { if (!gate.left()) P().onStay?.(P().on && who !== 'hush' && who !== 'none' ? (who === 'beat' ? 'beat' : 'song') : ''); },
     /** a sleeve is pulled: false if the link is none */
     pick: (id, link, v) => { gate.touch(); return stays() ? start(id, link, v) : begin(id, link); },
     open() { open = true; dj = createDJ({ songs: { on: (f) => P().songs?.on(f) || (() => {}), state: () => P().songs?.state(), wanted: () => P().songs?.wanted(), volume: (v) => P().songs?.volume(v), play: () => P().songs?.play(), pause: () => P().songs?.pause(), stop: () => P().songs?.stop() }, sound, ask: (id, link, v) => P().onPick(id, link, v), patience: () => (P().here ? 6000 : SOON), tell: heard }); settings(); window.addEventListener('keydown', key, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', lost); if (!stays()) { gate.open(); return; }
-      gate.stay(); if (dj.adopt()) { last = 'song'; down = true; tell.setOn(true); } off = P().songs?.clock?.(report) || null; },
+      gate.stay(); if (dj.adopt()) { last = 'song'; down = true; tell.setOn(true); } else if (P().came === 'beat') start(); off = P().songs?.clock?.(report) || null; },
     /** taken away. If the garage has the word already the beat runs out by itself within a second; otherwise it is over now */
     close() { const said = gate.left(); off?.(); off = null; shut(); gate.stop(); for (const t of timers) clearTimeout(t); timers.clear(); if (!said) { dj?.destroy(); sound.destroy(); } },
   };

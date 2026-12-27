@@ -135,7 +135,7 @@ export function createDJ({ songs, sound, ask, tell = () => {}, patience = 6000, 
       if (ask(id, link, v) === false) { [at, was] = on; if (at === 'wait') late(); return false; } /* no link at all: what was on stays on */ sound.play(false); sound.dust(0.5); go('wait'); late(); hear(); return true;
     },
     /** the deck is opened over a song that plays already, or has been stopped halfway: nothing changes, it is only looked after from now on */
-    adopt() { const s = songs?.state(); if (!/playing|loading|paused/.test(s)) return false; off ||= songs.on(hear); if (s === 'paused') { at = 'song'; go('hush'); } else go('song'); return true; },
+    adopt() { const s = songs?.state(); if (!/playing|loading|paused/.test(s)) return false; off ||= songs.on(hear); if (s === 'paused') { at = 'song'; go('hush'); } else go(s === 'playing' ? 'song' : 'wait'); return true; },
     /** the needle up: a song stops where it is, our beat runs down */
     pause() { clearTimeout(t); if (at === 'beat') { sound.halt(true); sound.dust(0); go('hush'); } else if (/wait|fill|song/.test(at)) { at = 'song'; go('hush'); sound.play(false); sound.dust(0); songs.pause(); } },
     /** and down again in the same place. False if nothing was playing */

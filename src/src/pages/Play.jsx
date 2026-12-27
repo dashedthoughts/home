@@ -32,8 +32,8 @@ export default function Play() {
     <>
       <GameFrame first={<First map={cfg.map} />}>{go ? <Shell front={front} /> : <First map={cfg.map} />}</GameFrame>
       <div className="rl-slit__yt" ref={(el) => { if (el) songs?.mount(el, true); }} aria-hidden="true" />
-      {Deck && wait && !off && <Spare onDone={leave}><div className="dk-home"><Deck ref={front.deck} step={front.far()} ready={open} here={here} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={front.pick} onDone={leave} /></div></Spare>}
-      {Deck && side && !wait && <Spare onDone={() => front.records(false)}><div className="dk-home"><Deck stay="Back to the garage" phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} volume={cfg.volume} onPick={front.pick} onVolume={(volume) => front.update({ volume })} onMusic={(music) => front.update({ music })} onDone={(last) => front.records(false, last)} /></div></Spare>}
+      {Deck && wait && !off && <Spare onDone={leave}><div className="dk-home"><Deck ref={front.deck} step={front.far()} ready={open} here={here} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={front.pick} onDone={leave} onStay={front.stay} /></div></Spare>}
+      {Deck && side && !wait && <Spare onDone={() => front.records(false)}><div className="dk-home"><Deck stay="Back to the garage" came={front.came} phone={phone} songs={songs} choice={choiceOf(cfg, ARTISTS[0].id)} link={cfg.radioLink || ''} volume={cfg.volume} onPick={front.pick} onVolume={(volume) => front.update({ volume })} onMusic={(music) => front.update({ music })} onDone={(last) => front.records(false, last)} /></div></Spare>}
     </>
   );
 }

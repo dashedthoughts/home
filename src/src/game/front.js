@@ -13,7 +13,7 @@ export function createFront({ make = createSongs, read = getRaceConfig, keep = s
   const own = { update: (p) => { const cfg = { ...at.cfg, ...p }; keep(cfg); set({ cfg }); }, gone: () => {}, picked: () => {}, records: () => {} }; let game = own;
   const front = {
     get: () => at, set, on: (f) => { subs.add(f); return () => subs.delete(f); },
-    deck: { current: null }, gone: 0, // gone: when YouTube last did not answer
+    came: null, deck: { current: null }, gone: 0, // gone: when YouTube last did not answer
     /** how far the loading is, 0 to 1 */ step(v) { step = v; front.deck.current?.step(v); }, far: () => step,
     /** the player, there from the first moment, so that a tap long before the game is one the song may start from */
     open() {
@@ -22,7 +22,9 @@ export function createFront({ make = createSongs, read = getRaceConfig, keep = s
     },
     /** a word for the settings, whoever keeps them now */ update: (p) => game.update(p),
     /** just playing records: the deck comes over the garage, or goes again. last: what was playing then, 'song', 'beat' or nothing */
-    records(on, last) { if (on === at.side || (on && !at.songs)) return; set({ side: on }); game.records(on, last); },
+    records(on, last) { if (on === at.side || (on && !at.songs)) return; front.came = null; set({ side: on }); game.records(on, last); },
+    /** the same out of the loading: whoever wants to stay with the record does not have to go through the garage. came: what was on */
+    stay(came) { front.came = came; set({ wait: false, side: true }); game.records(true); },
     /** the game is here: { update, gone, picked, records }. It keeps the settings from now on and says so with set({ cfg }) */
     join(g) { game = { ...own, ...g }; set({ here: true }); return () => { game = own; set({ here: false }); }; },
     /** the list the settings ask for. The same again is nothing new: a list YouTube has refused is not put on twice */
@@ -30,7 +32,7 @@ export function createFront({ make = createSongs, read = getRaceConfig, keep = s
     /** any YouTube link, a video or a playlist. Nothing at all = back to our list. False if it is not a link */
     tune(url) {
       const L = url ? parseYT(url) : null; if (url && !L) return false; const p = url ? { music: true, radio: 'link', radioLink: url } : { music: true, radio: 'songs' };
-      asked = ''; front.use({ ...at.cfg, ...p }); game.update(p); at.songs?.play(); return true;
+      asked = ''; const on = front.use({ ...at.cfg, ...p }); game.update(p); if (!on) at.songs?.play(); return true;
     },
     /** a sleeve out of the crate: one artist's songs (v = this one of them), our own beat ('house': the game then plays its own tracks) or a link */
     pick(id, url, v) {

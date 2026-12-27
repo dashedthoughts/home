@@ -25,7 +25,7 @@ export function layout(w, h, safe = {}, stay = false) {
   if (tall) { const wide = Math.min(560, w - l - r), top = h - b - (stay ? (h - b - t < 740 ? 346 : 388) : 226); side = { x: (w - wide) / 2, y: top, w: wide, h: h - top }; R = Math.min(0.82 * w, (top - t) * 0.62, (top - t - 74) / 1.47); /* the last one: the arm's post stays clear of the button above it */ cx = w * 0.41; cy = top - R * 0.36; post = 58; }
   else { const cw = Math.round(low ? (stay ? Math.max(264, Math.min(312, w * 0.37)) : Math.max(226, Math.min(264, w * 0.3))) : Math.max(290, Math.min(400, w * 0.215))); side = { x: w - r - g - cw, y: t, w: cw, h: h - t - b }; cx = l + (low ? 0.31 : 0.345) * w; R = Math.min((low ? 0.78 : 0.63) * h, (side.x - g - cx) / 1.19); cy = h * (low ? 0.98 : 0.93); post = 37; }
   const a = post / DEG, px = cx + REACH * R * Math.cos(a), py = cy - REACH * R * Math.sin(a), home = 180 - post; // home = from the post to the middle of the record, in degrees, the way a page turns (clockwise)
-  return { kind, w, h, g, R, cx, cy, px, py, len: ARM * R, home, side };
+  return { kind, stay, w, h, g, R, cx, cy, px, py, len: ARM * R, home, side };
 }
 /** the arm's angle on the page. It comes down from the rim to the label along the top of the record, where nothing hides it */
 export const armAngle = (L, p) => L.home + swing(grooveAt(p));
