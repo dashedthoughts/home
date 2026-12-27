@@ -75,15 +75,15 @@ float sunSeen(vec3 wp, vec3 n){
   if (uPass > .5) return mix(1., sunSeenFast(wp + n * .15 + uSunD * .6), uFxSun);
   if (nd < .015) return mix(1., sunSeenFast(wp + n * .2 + uSunD * .7) * (1. - smoothstep(.015, -.25, nd) * .8), uFxSun); // it looks away: no light falls on it, and only a little creeps round the edge
   vec3 Rt = normalize(vec3(uSunD.z, 0., -uSunD.x)), Up = cross(uSunD, Rt), n1 = vec3(dot(n, Rt), dot(n, Up), nd); float s = 1.;
-  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
+  float turn = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .5; // every look stays in its own field and only fills the gap to the next: turned all the way round, an edge falls apart into dots
   vec3 a = (uSunM * vec4(wp, 1.)).xyz, b = (uSunF * vec4(wp, 1.)).xyz; vec2 e = abs(a.xy - .5); float in1 = smoothstep(.492, .44, max(e.x, e.y));
   if (in1 > 0.) s = sunMap(a, 0., uSunBox.xy, n1, turn, b);
   if (in1 < 1.) { e = abs(b.xy - .5); float in2 = smoothstep(.496, .4, max(e.x, e.y)), f = in2 > 0. ? mix(1., sunMap(b, .5, uSunBox.zw, n1, turn, b), in2) : 1.; s = mix(f, s, in1); }
   vec3 c = (uSunCarM * vec4(wp, 1.)).xyz; e = abs(c.xy - .5);
   if (s > .01 && max(e.x, e.y) < .49) { // the cars: a shadow no longer than theirs has nearly the same edge all along
     vec2 k = -n1.xy / max(nd, .1), size = vec2(${CARS.W.toFixed(1)}, ${CARS.H.toFixed(1)}); k *= min(1., 8. / max(length(k), .001)); float g = 0.; const float D = 1. / ${(CAR_DEEP[0] + CAR_DEEP[1]).toFixed(1)};
-    for (int i = 0; i < 4; i++) { float fi = float(i), r = sqrt((fi + .5) / 4.) * .055, w = fi * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * r; g += textureLod(tSunCar, vec3(c.xy + o / size, c.z - (dot(o, k) + dot(abs(k), vec2(.045, .027)) + .05) * D), 0.); }
-    s = min(s, mix(1., g * .25, smoothstep(.49, .44, max(e.x, e.y)))); }
+    for (int i = 0; i < 6; i++) { float fi = float(i), r = sqrt((fi + .5) / 6.) * .055, w = fi * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * r; g += textureLod(tSunCar, vec3(c.xy + o / size, c.z - (dot(o, k) + dot(abs(k), vec2(.045, .027)) + .05) * D), 0.); }
+    s = min(s, mix(1., g / 6., smoothstep(.49, .44, max(e.x, e.y)))); }
   return mix(1., s, uFxSun);
 }
 #endif
