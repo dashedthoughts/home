@@ -14,6 +14,7 @@ const System = later('system', () => import('./pages/System.jsx'));
 const Chill = later('chill', () => import('./pages/Chill.jsx'), 'chill');
 const Arcade = later('arcade', () => import('./pages/Arcade.jsx'));
 const Chhat = later('chhat', () => import('./pages/Chhat.jsx'));
+const Records = later('records', () => import('./pages/Records.jsx'));
 const Speed = later('speed', () => import('./pages/Speed.jsx'), 'speed');
 const Play = later('play', () => import('./pages/Play.jsx'), 'play');
 const hosts = {}; // one per game: the host page is the same, the sheet is not
@@ -29,7 +30,7 @@ export function warm(path, how = 'soon') {
   if (a === 'play') { if (near || now) new Image().src = opening(); return go(Play.preload(now)); }
   if (a === 'arcade' && b) { const g = gameById(b); if (g?.route) return warm(g.route, how); return go(hostFor(b).preload(now)); }
   if (a === 'p' && b) return go(Project.preload().then((m) => { if (near) m.ahead(b); }));
-  return go(({ system: System, chill: Chill, arcade: Arcade, chhat: Chhat, speed: Speed }[a] || (!a || ['work', 'memes', 'photos', 'contact', 'content'].includes(a) ? Home : Project)).preload(now));
+  return go(({ system: System, chill: Chill, arcade: Arcade, chhat: Chhat, speed: Speed, records: Records }[a] || (!a || ['work', 'memes', 'photos', 'contact', 'content'].includes(a) ? Home : Project)).preload(now));
 }
 
 // A page that fails to load or to draw must not leave an empty screen.
@@ -68,6 +69,7 @@ export default function App() {
       <Route path="/chill" element={<Chill />} />
       <Route path="/arcade" element={<Arcade />} />
       <Route path="/speed" element={<Speed />} />
+      <Route path="/records" element={<Records />} />
       <Route path="/chhat" element={<Chhat />} />
       <Route path="/arcade/:id" element={<Game />} />
       {/* bare #work, #memes... (middle-click, copied links) mean a section of home */}

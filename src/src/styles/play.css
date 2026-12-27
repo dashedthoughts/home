@@ -333,6 +333,7 @@
 .rl-go { display: flex; gap: 10px; }
 .rl-go .rl-btn--go { flex: 1; min-height: 58px; font-size: 1.45rem; }
 .rl-go .rl-btn { min-height: 58px; }
+.rl-go .rl-btn:not(.rl-btn--go) { padding: 0 13px !important; } .rl-go__side svg { display: none; width: 24px; height: 24px; fill: currentColor; } /* five in a row. On a phone the record itself stands for the word */
 .rl-loop { position: absolute; right: var(--g); bottom: var(--g); width: clamp(210px, 21vw, 360px); }
 .rl-plan text { font-size: 13px; stroke-width: 3px; text-anchor: middle; } .rl-plan { --w: calc(1px / var(--s, .12)); }
 .rl-plan .rl-map__case { stroke-width: calc(9.5 * var(--w)); } .rl-plan .rl-map__part { stroke-width: calc(4.4 * var(--w)); } .rl-plan .rl-map__cut { stroke-width: calc(1.8 * var(--w)); stroke-dasharray: calc(3.4 * var(--w)) calc(3.4 * var(--w)); } .rl-plan .rl-map__start { stroke-width: calc(2.6 * var(--w)); }
@@ -684,7 +685,7 @@
   /* where, and how */
   .rl-panel .rl-maps { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; } .rl-panel .rl-maps button { display: block; min-height: 44px; padding: 0 4px; text-align: center; } .rl-panel .rl-maps :is(.rl-map, i) { display: none; } .rl-panel .rl-maps b { font-size: .95rem; white-space: nowrap; }
   .rl-panel .rl-seg button { min-height: 44px; padding: 0 6px; } .rl-panel .rl-seg > div { flex-wrap: nowrap; }
-  .rl-panel .rl-go { gap: 8px; } .rl-panel .rl-go .rl-btn { min-height: 52px; padding: 0 20px !important; background: rgba(255, 255, 255, .11) !important; } .rl-panel .rl-go .rl-btn.rl-btn--go { flex: 1; font-size: 1.4rem; background: var(--signal) !important; }
+  .rl-panel .rl-go { gap: 8px; } .rl-go .rl-go__side svg { display: block; } .rl-go .rl-go__side span { display: none; } .rl-panel .rl-go .rl-btn { min-height: 52px; padding: 0 20px !important; background: rgba(255, 255, 255, .11) !important; } .rl-panel .rl-go .rl-btn.rl-btn--go { flex: 1; font-size: 1.4rem; background: var(--signal) !important; }
   /* the sheet with the paints and the liveries */
   .rl-looks { display: none; } .rl-looks.open { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; align-content: start; gap: 12px; padding: 12px var(--gr) var(--gb) var(--gl); background: #08090e; box-shadow: 0 -14px 34px rgba(0, 0, 0, .5); overflow-y: auto; scrollbar-width: none; animation: rl-sheet 220ms cubic-bezier(.2, .9, .2, 1); }
   .rl-looks > header { display: flex; justify-content: space-between; align-items: center; } .rl-looks h2 { font: 700 1.35rem / 1 var(--f-display); text-transform: none; } .rl-panel:has(> .rl-looks.open) > :not(.rl-looks, h1) { visibility: hidden; } .rl-looks header .rl-btn { min-height: 44px; }

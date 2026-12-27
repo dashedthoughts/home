@@ -99,7 +99,7 @@ export default function Home() {
       </section>
 
       <section id="arcade" className="section">
-        <HudHeader index={2} title="THE ARCADE" meta={`${GAMES.length} GAMES · PLAYS IN YOUR BROWSER`} />
+        <HudHeader index={2} title="THE ARCADE" meta={`${GAMES.filter((g) => !g.toy).length} GAMES · PLAYS IN YOUR BROWSER`} />
         <p className="lede reveal">
           Games built for this site: a night race through Tokyo, and a few smaller ones in
           other genres. They run in the browser, on a laptop or a phone, with nothing to install.

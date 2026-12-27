@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, existsSync
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, resolve, sep } from 'node:path';
 import { projects, caseStudies } from './src/data/content.js';
+import { GAMES } from './src/games/registry.js';
 import { workers } from './tools/workers.mjs';
 import { roads } from './tools/roads.mjs';
 
@@ -94,7 +95,7 @@ const preload = [...first].filter((f) => f !== entry).map(url); // no preload fo
 // The same for a deep link, whose page is one step further: the head script looks the address up here.
 const chunk = (src) => Object.keys(outs).find((f) => outs[f].entryPoint && resolve(outs[f].entryPoint) === join(here, 'src', src));
 const ahead = { _shop: [basename(Object.keys(outs).find((f) => basename(f).startsWith('shop-') && f.endsWith('.js')))] }; // a worker, by its name: render/shop.js opens it. No address has a _ in it, so nobody fetches it ahead
-for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], speed: ['pages/Speed.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`, `games/${g}/engine.js`]])) })) {
+for (const [k, srcs] of Object.entries({ '': ['pages/Home.jsx'], p: ['pages/Project.jsx'], system: ['pages/System.jsx'], chill: ['pages/Chill.jsx'], arcade: ['pages/Arcade.jsx'], chhat: ['pages/Chhat.jsx'], speed: ['pages/Speed.jsx'], records: ['pages/Records.jsx'], play: ['pages/Play.jsx', 'game/Shell.jsx', 'game/engine.js'], ...Object.fromEntries(['ito', 'kaze', 'kumite', 'machi'].map((g) => [g, ['pages/GameHost.jsx', `games/${g}/index.jsx`, `games/${g}/engine.js`]])) })) {
   const need = new Set(); for (const s of srcs) { const f = chunk(s); if (f) for (const x of needs(f, first)) need.add(basename(x)); }
   ahead[k] = k ? [...need] : [...new Set([...needs(ride, first)].map((f) => basename(f)).concat([...need]))]; if (sheets[k]) ahead[k].push(basename(sheets[k]));
 }
@@ -124,8 +125,9 @@ const cardFor = (slug) => { // a made card (tall decks crop badly), else the pro
 };
 rmSync(join(ROOT, 'p'), { recursive: true, force: true });
 for (const { slug } of projects) { const d = (caseStudies[slug] || []).find((b) => b[0] === 'deck')?.[1], f = existsSync(join(SITE, `cases/${slug}/cover-800.webp`)) ? `cases/${slug}/cover` : d && `${d.dir}/${d.files[0]}`; if (f && !existsSync(join(SITE, `${f}-480.webp`))) throw new Error(`${f}-480.webp is missing: python3 tools/webp.py`); }
-for (const { slug, title, tagline } of projects) {
-  const t = esc(`${title} · Anuraag Dash`), d = esc(tagline), to = `../../#/p/${slug}`;
+const side = GAMES.find((g) => g.id === 'records'); // the record player has an address to share too
+for (const { slug, title, tagline, at = `p/${slug}`, card = cardFor(slug) } of [...projects, ...(side ? [{ slug: 'records', title: side.title, tagline: side.tagline, at: 'records', card: existsSync(join(SITE, 'media/arcade/records.jpg')) ? 'media/arcade/records.jpg' : 'poster.jpg' }] : [])]) {
+  const t = esc(`${title} · Anuraag Dash`), d = esc(tagline), to = `../../#/${at}`;
   mkdirSync(join(ROOT, 'p', slug), { recursive: true });
   writeFileSync(join(ROOT, 'p', slug, 'index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -134,7 +136,7 @@ for (const { slug, title, tagline } of projects) {
 <link rel="canonical" href="${LIVE}p/${slug}/"/>
 <meta property="og:type" content="article"/><meta property="og:site_name" content="Anuraag Dash"/>
 <meta property="og:title" content="${t}"/><meta property="og:description" content="${d}"/>
-<meta property="og:url" content="${LIVE}p/${slug}/"/><meta property="og:image" content="${LIVE}${cardFor(slug)}"/>
+<meta property="og:url" content="${LIVE}p/${slug}/"/><meta property="og:image" content="${LIVE}${card}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <script>location.replace('${to}')</script>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;background:#0d0d0d;color:#f5f2ea;font:18px/1.5 system-ui,sans-serif}a{color:#fcee0a}</style>

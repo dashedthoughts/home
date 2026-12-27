@@ -6,6 +6,8 @@
 .cabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin-top: var(--sp-6); }
 .cab { position: relative; display: grid; grid-template-rows: auto 1fr; text-decoration: none; color: var(--ink); background: var(--bg-panel); border: 1px solid color-mix(in srgb, var(--accent) 28%, #2a2738); overflow: hidden; transition: transform var(--t-move) var(--ease-snap), box-shadow var(--t-move), border-color var(--t-move); }
 .cab--lead { grid-column: span 2; grid-row: span 2; grid-template-rows: 1fr auto; }
+/* the record player stands along the wall under the others: its picture beside its words */
+.cab--wide { grid-column: 1 / -1; grid-template: auto / 1fr 1fr; } .cab--wide .cab__screen { aspect-ratio: 21 / 9; } .cab--wide .cab__body { align-content: center; grid-template-rows: none; padding-inline: var(--sp-5); } .cab--wide .cab__title { font-size: 2.2rem; }
 .cab:hover, .cab:focus-visible { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 24px 48px -28px var(--accent); }
 .cab__screen { display: grid; place-items: center; aspect-ratio: 16 / 9; background: radial-gradient(120% 100% at 50% 110%, color-mix(in srgb, var(--accent) 45%, #000) 0%, #0b0910 62%); position: relative; overflow: hidden; }
 .cab--lead .cab__screen { aspect-ratio: auto; min-height: 260px; }
@@ -25,7 +27,7 @@
 .cab__go { flex: none; font-weight: 700; font-size: var(--fs-hud); letter-spacing: var(--track-hud); color: var(--ink); }
 .cab:hover .cab__go, .cab:focus-visible .cab__go { color: var(--accent); }
 @media (max-width: 1000px) { .cabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cab--lead { grid-row: auto; grid-template-rows: auto 1fr; } .cab--lead .cab__screen { aspect-ratio: 16 / 9; min-height: 0; } }
-@media (max-width: 560px) { .cabs { grid-template-columns: 1fr; gap: var(--sp-3); } .cab--lead { grid-column: auto; } .cab--lead .cab__title { font-size: 1.8rem; } }
+@media (max-width: 560px) { .cabs { grid-template-columns: 1fr; gap: var(--sp-3); } .cab--lead { grid-column: auto; } .cab--wide { grid-template: auto 1fr / 1fr; } .cab--wide .cab__screen { aspect-ratio: 16 / 9; } .cab--wide .cab__body { padding-inline: var(--sp-4); } .cab--wide .cab__title { font-size: 1.5rem; } .cab--lead .cab__title { font-size: 1.8rem; } }
 .gamehost { position: fixed; inset: 0; background: #07050c; z-index: 60; touch-action: manipulation; -webkit-touch-callout: none; }
 .gamehost__stage { position: absolute; inset: 0; overflow: hidden; }
 html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: none; }
@@ -58,8 +60,8 @@ html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: non
 .turnhint button { flex: none; width: 44px; height: 44px; padding: 0; font: 400 1.25rem / 1 var(--f-body); color: inherit; background: none; border: 0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .cover { transition: none; } .cover__line i { animation: none; transform: scaleX(.34); } .cover__line--known i { transform: scaleX(var(--p)); transition: none; } }
 
-/* ---------- the hall on a phone: a line of words, then the games. Upright one large and two by two; on its side three
-   across, then two ---------- */
+/* ---------- the hall on a phone: a line of words, then the games. Upright one large and two by two, the record player across the foot; on its side three
+   across, two rows ---------- */
 .arcade__lede--short { display: none; }
 @media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
   .arcade { --edge: max(var(--gutter), var(--sl), var(--sr)); padding-inline: var(--edge); }
@@ -79,7 +81,7 @@ html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: non
   .arcade { padding-top: calc(var(--bar, 61px) + 20px); }
   .arcade__title { font-size: min(13.4vw, 5rem); }
   .arcade__lede--short { margin: var(--sp-3) 0 0; font-size: 1rem; line-height: 1.45; }
-  .arcade .cab { grid-column: span 3; } .arcade .cab--lead { grid-column: 1 / -1; }
+  .arcade .cab { grid-column: span 3; } .arcade .cab--lead { grid-column: 1 / -1; } .arcade .cab.cab--wide { grid-column: 1 / -1; grid-template: auto / 1fr 1fr; } .arcade .cab--wide .cab__screen { aspect-ratio: auto; min-height: 124px; }
   .arcade .cab--lead .cab__title { font-size: 1.8rem; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -88,7 +90,7 @@ html.is-gaming, html.is-gaming body { overflow: hidden; overscroll-behavior: non
   .arcade__title { flex: none; font-size: 2rem; text-shadow: 3px 3px 0 var(--alert), -1px 0 var(--data); }
   .arcade__lede--short { max-width: none; margin: 0; font-size: .95rem; line-height: 1.35; }
   .arcade .cabs { margin-top: 10px; }
-  .arcade .cab { grid-column: span 2; } .arcade .cab:nth-child(n + 4) { grid-column: span 3; } .arcade .cab:nth-child(n + 4) .cab__screen { aspect-ratio: 21 / 9; }
+  .arcade .cab { grid-column: span 2; } .arcade .cab.cab--wide { grid-column: span 2; grid-template: auto 1fr / 1fr; } .arcade .cab--wide .cab__screen { aspect-ratio: 16 / 9; }
   .arcade .cab--lead .cab__body { grid-template-rows: auto auto 1fr; padding: 12px; } .arcade .cab--lead .cab__title { font-size: 1.3rem; } .arcade .cab--lead :is(.cab__foot, .cab__genre em) { display: none; }
   .arcade .pieces { margin-top: var(--sp-6); }
 }

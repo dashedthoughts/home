@@ -24,6 +24,9 @@ const of = Object.fromEntries(ARTISTS.map(({ id }) => [id, SONGS.filter((s) => s
 /** the songs of one artist, or all of them when nobody has asked for one */
 export const songsOf = (artist) => (Object.hasOwn(of, artist || '') ? of[artist] : SONGS);
 
+/** what a link of YouTube's points at: { v } a video, { list } a playlist, or null */
+export const parseYT = (s) => { const l = String(s).match(/[?&]list=([\w-]+)/), v = String(s).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || String(s).match(/^([\w-]{11})$/); return l ? { list: l[1], v: v ? v[1] : undefined } : v ? { v: v[1] } : null; };
+
 let api = null;
 /** YouTube's player script, once. A promise that fails when it is blocked or does not answer */
 const loadApi = () => (api ||= new Promise((ok, no) => {
@@ -37,8 +40,12 @@ const loadApi = () => (api ||= new Promise((ok, no) => {
  * its own tracks on. load = how to get the API (the test brings its own)
  */
 export function createSongs({ onGone = () => {}, onRefused = () => {}, load = loadApi, start = 0, wait = 15000 } = {}) {
-  let list = SONGS, home0 = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', loaded = null, said = '', saidT = 0;
-  const subs = new Set(), tell = () => subs.forEach((f) => f()), set = (s) => { if (s !== state) { state = s; tell(); } };
+  let list = SONGS, home0 = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', loaded = null, said = '', saidT = 0, aim = null, fresh = true, beat = 0;
+  const subs = new Set(), clocks = new Set(), tell = () => { subs.forEach((f) => f()); wind(); }, set = (s) => { if (s !== state) { state = s; tell(); } };
+  // how far the song is. YouTube answers from its own notes, so asking once a second costs nothing; nobody is asked while no clock hangs on the wall
+  const time = () => { const d = player?.getDuration?.() || 0, now = player?.getCurrentTime?.() || 0; if (aim && (performance.now() - aim.at > 1500 || Math.abs(now - aim.t) < 1.5)) aim = null; return fresh || loaded !== (list[i] || list[0]) ? { t: 0, d: 0 } : { t: aim ? aim.t : now, d }; }; // fresh: put on, but not heard yet, and YouTube still speaks of the one before
+  const tick = () => { if (clocks.size && !globalThis.document?.hidden) { const { t, d } = time(); clocks.forEach((f) => f(t, d, state)); } };
+  function wind() { const on = clocks.size > 0 && state === 'playing' && !dead; if (on && !beat) beat = setInterval(tick, 1000); if (!on && beat) { clearInterval(beat); beat = 0; } if (!dead) tick(); }
   const custom = () => !!list[0].own, now = () => list[i] || list[0];
   const watch = (ms = wait) => { clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') skip(); }, ms); }; // a song that never starts is passed over
   const note = (t) => { said = t; clearTimeout(saidT); saidT = setTimeout(() => { said = ''; tell(); }, 5000); tell(); };
@@ -50,7 +57,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, load = lo
     wanted = false; clearTimeout(guard); try { player?.stopVideo?.(); } catch { /* it never got that far */ } bad = 0; set('idle'); onGone();
   }
   function skip() { if (dead || !wanted) return; bad++; if (bad >= Math.min(4, list.length)) { gone(); return; } i = (i + 1) % list.length; put(); }
-  function put() { const s = now(); own = ''; if (!player) return; loaded = s; state = 'loading'; tell(); watch(); if (s.list) player.loadPlaylist({ listType: 'playlist', list: s.list }); else player.loadVideoById(s.v); }
+  function put() { const s = now(); own = ''; if (!player) return; loaded = s; aim = null; fresh = true; state = 'loading'; tell(); watch(); if (s.list) player.loadPlaylist({ listType: 'playlist', list: s.list }); else player.loadVideoById(s.v); }
   function begin() {
     if (up) return up; if (!box) return null; const s = now();
     const home = box, mine = () => !dead && home === box; // the panel can be put away and come back: an old player has no say any more
@@ -60,7 +67,7 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, load = lo
         events: {
           onReady: () => { if (!mine()) return; player = p; loaded = s; { const f = p.getIframe?.(); if (f) f.tabIndex = -1; } p.setVolume?.(vol); if (now() !== s) put(); else if (wanted) p.playVideo(); else p.pauseVideo?.(); ok(); },
           onStateChange: ({ data }) => { if (!mine()) return; if ((data === -1 || data === 3) && state === 'loading') watch(wait * 5); // it is there, but an advert or a slow line comes first
-            if (data === 1) { if (hush) { hush = false; p.pauseVideo(); return; } wanted = true; bad = 0; clearTimeout(guard); own = custom() ? p.getVideoData?.()?.title || '' : ''; state = 'playing'; tell(); } else if (data === 2) { if (wanted && state === 'playing') wanted = false; set('paused'); } else if (data === 0 && !now().list) { i = (i + 1) % list.length; put(); } },
+            if (data === 1) { fresh = false; if (hush) { hush = false; p.pauseVideo(); return; } wanted = true; bad = 0; clearTimeout(guard); own = custom() ? p.getVideoData?.()?.title || '' : ''; state = 'playing'; tell(); } else if (data === 2) { if (wanted && state === 'playing') wanted = false; set('paused'); } else if (data === 0 && !now().list) { i = (i + 1) % list.length; put(); } },
           onAutoplayBlocked: () => mine() && gone(), // nobody can press play on a picture that is not there
           onError: () => mine() && skip(), // taken down, or not allowed on other people's pages
         } });
@@ -73,12 +80,21 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, load = lo
     play() { wanted = true; hush = false; if (player && loaded !== now()) put(); else if (player) { set('loading'); watch(); player.playVideo(); } else { set('loading'); watch(); begin(); } },
     pause() { hush = state === 'loading'; wanted = false; clearTimeout(guard); player?.pauseVideo?.(); set(state === 'idle' ? 'idle' : 'paused'); },
     next(d = 1) { wanted = true; hush = false; const s = now(); if (s.list && player) { if (d > 0) player.nextVideo(); else player.previousVideo(); return; } i = (i + d + list.length) % list.length; bad = 0; if (player) put(); else { set('loading'); watch(); begin(); } tell(); },
+    /** this one song of the list that is in. False if it is not there */
+    at(v) { const n = list.findIndex((s) => s.v === v); if (n < 0) return false; i = n; bad = 0; wanted = true; hush = false; if (player) put(); else { set('loading'); watch(); begin(); tell(); } return true; },
+    /** a clock: f(seconds, length, state) once a second while a song plays, and at every change. → take it down */
+    clock(f) { clocks.add(f); wind(); return () => { clocks.delete(f); wind(); }; },
+    time,
+    /** to this second of the song. A song that is stopped stays stopped */
+    seek(t) { const { d } = time(); if (!player?.seekTo || !d) return false; const to = Math.max(0, Math.min(d - 0.5, t)); player.seekTo(to, true); aim = { t: to, at: performance.now() }; tick(); return true; },
+    /** back to its beginning, and quiet */
+    stop() { this.pause(); this.seek(0); },
     /** a link of the visitor's own, { v, list }, or null for the songs above: all of them, or one artist's */
     use(own_, artist) { home0 = songsOf(artist); const L = own_ ? [{ ...own_, own: true, name: 'Your link', by: 'YouTube' }] : home0, same = own_ ? custom() && list[0].v === own_.v && list[0].list === own_.list : list === L; if (same) return; list = L; i = 0; bad = 0; if (player && wanted) put(); tell(); },
     volume(v) { vol = Math.round(Math.max(0, Math.min(1, v)) * 100); player?.setVolume?.(vol); },
     note: () => said, state: () => state, index: () => i, wanted: () => wanted, song: () => ({ ...now(), ...(own ? { name: own } : {}) }),
     /** 0..1 through the song */
     progress() { const d = player?.getDuration?.() || 0; return d ? Math.min(1, (player.getCurrentTime?.() || 0) / d) : 0; },
-    destroy() { dead = true; wanted = false; clearTimeout(guard); clearTimeout(saidT); subs.clear(); try { player?.destroy?.(); } catch { /* gone already */ } player = null; },
+    destroy() { dead = true; wanted = false; clocks.clear(); clearInterval(beat); beat = 0; clearTimeout(guard); clearTimeout(saidT); subs.clear(); try { player?.destroy?.(); } catch { /* gone already */ } player = null; },
   };
 }

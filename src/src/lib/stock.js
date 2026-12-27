@@ -30,7 +30,7 @@ function go() {
 }
 /** somebody is going somewhere: the line is theirs. What the game he goes to needs anyway comes to its end. If he stays after all, it goes on in a moment */
 export function clearTheLine(path = '') {
-  touched = performance.now(); const id = path.startsWith('/play') ? 'redline' : /^\/arcade\/(\w+)/.exec(path)?.[1], keep = new Set(near.get(id)); for (const [u, stop] of flying) if (!keep.has(u)) stop.abort();
+  touched = performance.now(); const id = path.startsWith('/play') ? 'redline' : path === '/records' ? 'records' : /^\/arcade\/(\w+)/.exec(path)?.[1], keep = new Set(near.get(id)); for (const [u, stop] of flying) if (!keep.has(u)) stop.abort();
 }
 /** el: a row of cabinets, each with data-game. → stop */
 export function stock(el) {

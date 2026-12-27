@@ -1,4 +1,4 @@
-// The deck of the loading screen, what is heard (components/Deck.jsx): our own beat, the crackle of the needle and a scratch, all worked out here and
+// The deck, what is heard (components/Deck.jsx): our own beat, the crackle of the needle and a scratch, all worked out here and
 // nothing fetched. A song of YouTube's cannot be reached by a page: over that one only the scratch is ours, and the song is turned down for as long.
 import { TAU, glide } from './deck.js';
 
@@ -52,8 +52,8 @@ function apart(rate, asks) {
     A browser plays no buffer backwards, so there is a second one, turned round */
 function groove(ac, data, out) {
   const buf = ac.createBuffer(1, data.length, RATE), len = data.length / RATE, speed = ac.createGain(); buf.getChannelData(0).set(data); speed.gain.value = 0; speed.connect(out);
-  let back = null, src = null, next = null, sign = 0, p0 = 0, v0 = 0, t0 = 0, free = false;
-  const wrap = (p) => ((p % len) + len) % len, pos = (t = ac.currentTime) => wrap(p0 + (free ? glide(0, v0, t - t0) : v0 * (t - t0)));
+  let back = null, src = null, next = null, sign = 0, p0 = 0, v0 = 0, t0 = 0, free = false, goal = 1;
+  const wrap = (p) => ((p % len) + len) % len, pos = (t = ac.currentTime) => wrap(p0 + (free ? glide(0, v0, t - t0, goal) : v0 * (t - t0)));
   const turned = () => { if (!back) { back = ac.createBuffer(1, data.length, RATE); const d = back.getChannelData(0); for (let i = 0, n = data.length; i < n; i++) d[i] = data[n - 1 - i]; } return back; };
   const run = (s, when, p, rate) => { const n = ac.createBufferSource(); n.buffer = s > 0 ? buf : turned(); n.loop = true; n.playbackRate.setValueAtTime(rate, when); n.connect(speed); n.start(when, s > 0 ? wrap(p) : wrap(len - p)); return n; };
   const drop = (n) => { try { n?.stop(); n?.disconnect(); } catch { /* it had not begun */ } }, loud = (v, t, k = 0.01) => { speed.gain.cancelScheduledValues(t); speed.gain.setTargetAtTime(Math.min(1, Math.abs(v) * 2.2), t, k); };
@@ -65,8 +65,12 @@ function groove(ac, data, out) {
     free(v = 1) {
       const t = ac.currentTime, p = pos(t); drop(next); next = null; const over = v < 0 ? TAU * Math.log(1 - v) : 0; // when it stands still on its way back
       if (v < 0) { if (sign >= 0 || !src) { drop(src); src = run(-1, t, p, -v); } else src.playbackRate.cancelScheduledValues(t); src.playbackRate.setValueAtTime(-v, t); src.playbackRate.setTargetAtTime(0, t, TAU / 2.2); src.stop(t + over); next = run(1, t + over, p + glide(0, v, over), 0.001); next.playbackRate.setTargetAtTime(1, t + over, TAU); src = next; next = null; sign = 1; } else { if (sign <= 0 || !src) { drop(src); src = run(1, t, p, v); sign = 1; } src.playbackRate.cancelScheduledValues(t); src.playbackRate.setTargetAtTime(1, t, TAU); }
-      p0 = p; v0 = v; t0 = t; free = true; loud(1, t, 0.06);
+      p0 = p; v0 = v; t0 = t; free = true; goal = 1; loud(1, t, 0.06);
     },
+    /** switched off, the sound sinks with the record until both stand still; switched on again it comes back up from there */
+    halt(on) { const t = ac.currentTime, p = pos(t); drop(next); next = null; if (!src || sign <= 0) { drop(src); src = run(1, t, p, on ? 1 : 0.001); sign = 1; } src.playbackRate.cancelScheduledValues(t); src.playbackRate.setTargetAtTime(on ? 0 : 1, t, TAU); p0 = p; v0 = on ? 1 : 0; t0 = t; free = true; goal = on ? 0 : 1; loud(on ? 0 : 1, on ? t + TAU * 1.4 : t, on ? 0.2 : 0.06); },
+    /** the needle is put down somewhere else */
+    seek(s) { const t = ac.currentTime; drop(next); next = null; drop(src); p0 = wrap(s); src = run(1, t, p0, 1); sign = 1; v0 = 1; t0 = t; free = true; goal = 1; loud(1, t); },
     /** the same sixteenth over and over, while the record runs on underneath */
     stutter(on) { if (!src || sign < 0) return; if (!free) { if (!on) src.loopStart = src.loopEnd = 0; /* under a hand: only let the whole of it run again */ return; } const p = pos(); if (on) { const k = 60 / BPM / 4, a = Math.floor(p / k) * k; src.loopStart = a; src.loopEnd = Math.min(len, a + k); } else { drop(src); src = run(1, ac.currentTime, p, 1); } },
     stop() { drop(src); drop(next); src = next = null; sign = 0; speed.disconnect(); },
@@ -77,9 +81,9 @@ function groove(ac, data, out) {
 /** Everything that sounds on the deck. Nothing is made before unlock(), which has to come straight from a tap or a key.
     set({ sound, music, volume }): what the game's settings say. sound = effects, music = the beat */
 export function createDeckSound({ open = () => { const AC = window.AudioContext || window.webkitAudioContext; return AC ? new AC() : null; }, render = apart } = {}) {
-  let ac = null, made = null, n = null, beat = null, dust = null, scratch = null, dead = false, want = false, over = false, dusty = 0, end = 0, cfg = { sound: true, music: true, volume: 0.7 }, hid = false; const asks = {};
+  let ac = null, made = null, n = null, beat = null, dust = null, scratch = null, dead = false, want = false, over = false, dusty = 0, end = 0, cfg = { sound: true, music: true, volume: 0.7 }, hid = false, up = false; const asks = {};
   const to = (p, v, k = 0.03) => { if (ac) { p.cancelScheduledValues(ac.currentTime); p.setTargetAtTime(v, ac.currentTime, k); } };
-  const level = () => { if (!n) return; to(n.beat.gain, want && cfg.music ? LEVEL : 0, want ? 0.03 : 0.018); to(n.dust.gain, cfg.sound ? dusty : 0, 0.08); to(n.all.gain, Math.max(0, Math.min(1, cfg.volume)), 0.03); };
+  const level = () => { if (!n) return; to(n.beat.gain, want && cfg.music && !up ? LEVEL : 0, want ? 0.03 : 0.018); to(n.dust.gain, cfg.sound && !up ? dusty : 0, 0.08); to(n.all.gain, Math.max(0, Math.min(1, cfg.volume)), 0.03); };
   const see = () => { if (!ac) return; if (document.hidden) { if (ac.state === 'running') { hid = true; ac.suspend(); } } else if (hid) { hid = false; ac.resume(); } };
   const fill = () => { if (dead || !made || !ac) return; if (!dust) { dust = groove(ac, made.dust, n.dust); dust.free(1); } if (want && cfg.music && !beat) { beat = groove(ac, made.beat, n.beat); beat.free(1); } level(); };
   const close = () => { clearTimeout(end); document.removeEventListener('visibilitychange', see); clearTimeout(asks.t); clearTimeout(asks.b); asks.end?.(); asks.end = null; for (const g of [beat, dust, scratch]) g?.stop(); beat = dust = scratch = null; if (ac) ac.close()?.catch?.(() => {}); ac = null; n = null; made = null; dead = true; };
@@ -94,8 +98,13 @@ export function createDeckSound({ open = () => { const AC = window.AudioContext 
     /** the needle comes down: a soft knock, then the crackle, as loud as v */
     knock() { if (!ac || !cfg.sound) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(96, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.09); g.gain.setValueAtTime(0.42, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13); o.connect(g); g.connect(n.all); o.start(t); o.stop(t + 0.15); },
     dust(v) { dusty = v; level(); },
-    /** our own beat, from its first bar */
-    play(on) { if (on === want) return; want = on; if (!on && beat) { const b = beat; beat = null; if (ac) { level(); asks.b = setTimeout(() => b.stop(), 90); } else b.stop(); return; } fill(); },
+    /** the needle is in somebody's hand: the record turns on without a sound */
+    lift(on) { up = on; level(); },
+    /** the deck is switched off under our beat, and on again */
+    halt(on) { beat?.halt(on); },
+    seek(s) { beat?.seek(s); },
+    /** our own beat, from its first bar. slow: it runs down like a deck that is switched off */
+    play(on, slow = false) { if (on === want) return; want = on; if (!on && beat && slow && ac) { const b = beat; beat = null; b.halt(true); clearTimeout(asks.b); asks.b = setTimeout(() => { b.stop(); level(); }, 900); return; } if (!on && beat) { const b = beat; beat = null; if (ac) { level(); asks.b = setTimeout(() => b.stop(), 90); } else b.stop(); return; } fill(); },
     playing: () => want && !!beat && cfg.music, pos: () => (beat ? beat.pos() : 0),
     hand(v) { if (!ac || over) return; if (beat) { beat.hand(v); return; } if (!made || !cfg.sound) return; scratch ||= groove(ac, made.scratch, n.scratch); scratch.hand(v); to(n.scratch.gain, 0.62, 0.01); },
     free(v) { if (!ac) return; if (beat) beat.free(v); if (scratch) { to(n.scratch.gain, 0, 0.05); scratch.hand(Math.max(-2, Math.min(2, v)) * 0.4); } },
@@ -111,19 +120,28 @@ export function createDeckSound({ open = () => { const AC = window.AudioContext 
 /** Who plays: the song that was asked for, or our own beat when there is none, and never both. songs = the game's one player (game/songs.js), sound = the above.
     ask(id, link) puts the choice to the game and starts the song there; false if it could not */
 export function createDJ({ songs, sound, ask, tell = () => {}, patience = 6000, line = () => navigator.onLine !== false }) {
-  let at = 'none', t = 0, off = null, ducked = false, vol = 0.7; // none | wait (a song is on its way) | fill (our beat, until it comes) | song | beat | hush
-  const go = (s) => { if (s !== at) { at = s; tell(s); } };
-  const hear = () => { if (!songs || !/wait|fill|song/.test(at)) return; const s = songs.state(); if (s === 'playing') { clearTimeout(t); sound.play(false); sound.dust(0); go('song'); } else if (s === 'idle' && !songs.wanted()) { clearTimeout(t); sound.dust(0.12); sound.play(true); go('beat'); } else if (s === 'paused' && at === 'song') go('hush'); };
-  const duck = (on) => { if (on === ducked || (on && at !== 'song')) return; ducked = on; songs?.volume(on ? vol * 0.22 : vol); };
+  let at = 'none', was = '', t = 0, off = null, ducked = false, vol = 0.7; // none | wait (a song is on its way) | fill (our beat, until it comes) | song | beat | hush
+  const go = (s) => { if (s !== at) { if (s === 'hush') was = at; at = s; tell(s); } }; // was: what a pause has stopped, so that it can go on
+  const hear = () => { if (!songs) return; const s = songs.state(); if (at === 'hush' && was === 'song' && s === 'playing') { go('song'); return; } if (!/wait|fill|song/.test(at)) return; if (s === 'playing') { clearTimeout(t); sound.play(false); sound.dust(0); go('song'); } else if (s === 'idle' && !songs.wanted()) { clearTimeout(t); sound.dust(0.12); sound.play(true); go('beat'); } else if (s === 'paused' && at === 'song') go('hush'); };
+  const duck = (on, to = 0.22) => { if (on === ducked || (on && at !== 'song')) return; ducked = on; songs?.volume(on ? vol * to : vol); };
   return {
     state: () => at,
-    /** drop the needle on this one. Straight from a tap or a key */
-    play(id, link, music = true) {
-      clearTimeout(t); off ||= songs?.on(hear) || null; sound.unlock(); at = 'none';
+    /** drop the needle on this one. Straight from a tap or a key. v = one song of that artist's */
+    play(id, link, music = true, v) {
+      const on = [at, was]; clearTimeout(t); off ||= songs?.on(hear) || null; sound.unlock(); at = 'none'; was = '';
       if (!music) { sound.play(false); sound.dust(0.3); go('hush'); return true; }
       if (id === 'house' || !songs || !line()) { if (id === 'house') ask(id); sound.dust(0.12); sound.play(true); go('beat'); return true; }
-      if (ask(id, link) === false) { go('none'); return false; } sound.play(false); sound.dust(0.5); go('wait'); t = setTimeout(() => { if (at === 'wait') { sound.dust(0.12); sound.play(true); go('fill'); } }, patience); hear(); return true;
+      const late = () => { t = setTimeout(() => { if (at === 'wait') { sound.dust(0.12); sound.play(true); go('fill'); } }, patience); };
+      if (ask(id, link, v) === false) { [at, was] = on; if (at === 'wait') late(); return false; } /* no link at all: what was on stays on */ sound.play(false); sound.dust(0.5); go('wait'); late(); hear(); return true;
     },
+    /** the deck is opened over a song that plays already, or has been stopped halfway: nothing changes, it is only looked after from now on */
+    adopt() { const s = songs?.state(); if (!/playing|loading|paused/.test(s)) return false; off ||= songs.on(hear); if (s === 'paused') { at = 'song'; go('hush'); } else go('song'); return true; },
+    /** the needle up: a song stops where it is, our beat runs down */
+    pause() { clearTimeout(t); if (at === 'beat') { sound.halt(true); sound.dust(0); go('hush'); } else if (/wait|fill|song/.test(at)) { at = 'song'; go('hush'); sound.play(false); sound.dust(0); songs.pause(); } },
+    /** and down again in the same place. False if nothing was playing */
+    resume() { if (at !== 'hush' || !was) return false; sound.unlock(); if (was === 'beat') { sound.halt(false); sound.dust(0.12); go('beat'); } else { go('song'); songs.play(); } return true; },
+    /** the arm goes home */
+    stop() { clearTimeout(t); if (at === 'none') return; sound.play(false, true); sound.dust(0); if (was === 'song' || /wait|fill|song/.test(at)) songs?.stop?.(); at = 'none'; was = ''; tell('none'); },
     volume(v) { vol = v; },
     /** a hand on the record: a song of YouTube's is turned down under our scratch */
     duck,

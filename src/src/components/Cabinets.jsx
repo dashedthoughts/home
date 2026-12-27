@@ -12,7 +12,7 @@ export default function Cabinets({ compact = false, first = false }) {
   return (
     <div ref={row} className={`cabs${compact ? ' cabs--row' : ''}`}>
       {GAMES.map((g, i) => (
-        <Link key={g.id} data-game={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }}>
+        <Link key={g.id} data-game={g.id} to={g.route || `/arcade/${g.id}`} className={`cab${i === 0 && !compact ? ' cab--lead' : ''}${g.toy ? ' cab--wide' : ''} reveal`} style={{ '--accent': g.accent, '--i': i }}>
           <span className="cab__screen" aria-hidden="true">
             <i>{g.jp}</i>
             <picture>

@@ -33,6 +33,7 @@ import { MiniMap, WorldMap, createDiary, roamNews, startOf, pickOf, district, fi
 
 // the record that turns while the city loads: asked for beside the engine, so neither waits for the other. If it does not come, the garage stands there as it is
 const deckHere = typeof window === 'undefined' ? null : import('../components/Deck.jsx').catch(() => ({ default: function None({ onDone }) { useEffect(onDone, []); return null; } })), Deck = lazy(() => deckHere);
+const Records = lazy(() => import('../components/Deck.jsx')); // the same record, to stay at: Records in the garage
 /** the record is there to pass the time. If it ever breaks, it goes, and the game stays */
 class Spare extends Component { state = { broke: false }; static getDerivedStateFromError() { return { broke: true }; } componentDidCatch(e) { console.error(e); this.props.onDone(); } render() { return this.state.broke ? null : this.props.children; } }
 
@@ -215,7 +216,7 @@ export default function Shell() {
   const [unlocks, setUnlocks] = useState(() => getBestBy('rl:unlocks') || {});
   const [touch] = useState(coarse);
   const [stale] = useState(oldTimes); // lap times from before the cars had real figures: said once, in the garage, to whoever has some
-  const [panel, setPanel] = useState(null); // 'map' | 'garage' | 'photo' over the road, 'map' | 'races' | 'photo' in the garage
+  const [panel, setPanel] = useState(null), [side, setSide] = useState(false), sideBtn = useRef(null); // side: the record player stands before the garage. panel: 'map' | 'garage' | 'photo' over the road, 'map' | 'races' | 'photo' in the garage
   useEffect(() => { for (const row of document.querySelectorAll('.rl-panel .rl-cars, .rl-stop :is(.rl-cars, .rl-paints, .rl-wraps > div)')) { const b = row.querySelector('[aria-checked="true"]'); if (!b || row.scrollWidth <= row.clientWidth) continue; const r = row.getBoundingClientRect(), q = b.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + q.left - r.left - (r.width - q.width) / 2, behavior: ready ? 'smooth' : 'auto' }); } }, [cfg.car, phase, panel]); // eslint-disable-line react-hooks/exhaustive-deps -- a phone has them in one row to swipe: the one you have is in view
   const diary = useMemo(createDiary, []);
   const game = useRef(null), hud = useRef(null), pad = useRef(null), toastT = useRef(0), shownT = useRef(0), live = useRef({}), rootRef = useRef(null), mainBtn = useRef(null), [keys] = useState(() => fingers(KEYS)), broke = useRef(false), [from0, setFrom0] = useState(''); // keys: which are down. broke: the graphics card was reset in the middle of a drive. from0: where the photo mode goes back to, '' = the road
@@ -352,6 +353,13 @@ export default function Shell() {
   const pickSong = useCallback((id, url) => { setNoYT(0); if (id === 'link') return tune(url || live.current.cfg.radioLink || '-'); if (id === 'house') { update({ music: true, radio: 'synth' }); return true; } update({ music: true, radio: 'songs', artist: id }); songs.use(null, id); if (songs.state() !== 'playing') songs.play(); return true; }, [songs, tune, update]);
   useEffect(() => { songs?.volume(cfg.volume); }, [songs, cfg.volume]);
   useEffect(() => { if (!songs) return; if (!yt || !cfg.music) { if (songs.wanted()) songs.pause(); } else if (live.current.phase === 'race' && !songs.wanted()) songs.play(); }, [songs, yt, cfg.music]);
+  // ---- just playing records: the deck over the garage, with the same player. Meanwhile nothing is drawn behind it, and the garage is as it was afterwards
+  const records = useCallback((on, last) => {
+    const g = eng(); setSide(on); if (on) { setMore(false); setBench(false); setCoat(false); return; }
+    if (g?.isPaused()) g.resume(); if (last === 'beat' && live.current.cfg.radio === 'synth') g?.tune('play'); /* our beat goes with the deck: our own tracks go on */ requestAnimationFrame(() => sideBtn.current?.focus({ preventScroll: true }));
+  }, []);
+  useEffect(() => { if (side && ready && stocked && !laying) eng()?.pause(); }, [side, ready, stocked, laying]); // not before the streets are in: they go on coming behind the deck
+  const pickRecord = useCallback((id, url, v) => { eng()?.sound?.musicStop(); if (id === 'house') songs.pause(); else if (v) { songs.use(null, id); songs.at(v); } return pickSong(id, url); }, [songs, pickSong]);
   const nextCam = useCallback(() => { const c = eng()?.cycleCam(); if (!c) return; update({ cam: c }); say(VIEWS[c], '', '', 900); }, [say, update]);
   const setRadio = useCallback((patch, quiet) => { const c = live.current.cfg; if (quiet && c.track === patch.track) return; if (patch.radio && onYT(c)) patch = { music: true }; /* they only fill in */ update(patch); }, [update]);
   // ---------------------------------------------------------------- flow
@@ -517,6 +525,7 @@ export default function Shell() {
       {!off && (!ready || laying || want) && <div className={`rl-load ${ready ? 'on' : ''}`} ref={bar} role="status" aria-label="Loading"><i /></div>}
       <Wait ref={lamps} on={phase === 'garage' && !off && (!ready || want)} here={phase === 'garage' && !off} hush={wait || !!panel || more || bench || coat} touch={touch} word={!ready ? '' : laying ? MORE.laying : MORE.paint} />
       {wait && !off && songs && <Spare onDone={() => setWait(false)}><Suspense fallback={null}><Deck ref={deck} ready={ready} phone={touch} songs={songs} choice={cfg.radio === 'synth' ? 'house' : cfg.radio === 'link' && parseYT(cfg.radioLink || '') ? 'link' : cfg.artist || ARTISTS[0].id} link={cfg.radioLink || ''} music={!!cfg.music} sound={cfg.sound !== false} volume={cfg.volume} onPick={pickSong} onDone={() => setWait(false)} /></Suspense></Spare>}
+      {side && songs && <Spare onDone={() => records(false)}><Suspense fallback={null}><Records stay="Back to the garage" phone={touch} songs={songs} choice={cfg.radio === 'synth' ? 'house' : cfg.radio === 'link' && parseYT(cfg.radioLink || '') ? 'link' : cfg.artist || ARTISTS[0].id} link={cfg.radioLink || ''} volume={cfg.volume} onPick={pickRecord} onVolume={(volume) => update({ volume })} onMusic={(music) => update({ music })} onDone={(last) => records(false, last)} /></Suspense></Spare>}
       {phase === 'garage' && (
         <div className="rl-garage in">
           <header className="rl-top"><Link to="/arcade" aria-label="Back to arcade"><span className="rl-long">‹ Back to arcade</span><span className="rl-short">‹ Arcade</span></Link><Link to="/">Portfolio</Link></header>
@@ -536,7 +545,7 @@ export default function Shell() {
             <Seg wide label="Mode" value={cfg.mode} options={Object.entries(MODES).filter(([, m]) => !m.hidden).map(([k, m]) => [k, m.name])} onChange={(v) => update({ mode: v })} />
             <div className="rl-pair"><button type="button" className="rl-coat" aria-expanded={coat} onClick={() => { setMore(false); setBench(false); setCoat(true); }}><i style={{ '--a': LIVERIES[paintNo(cfg)]?.body, '--b': LIVERIES[paintNo(cfg)]?.stripe }} aria-hidden="true" /><span>{over ? 'Livery' : 'Paint'}</span><b>{(over || LIVERIES[paintNo(cfg)])?.name.toLowerCase()}</b></button>
             {roam ? <button type="button" className="rl-from" onClick={toggleMap}><span>Start at</span><b>{district(start.name)}</b><em>Pick on the map</em></button> : race ? <button type="button" className="rl-from" onClick={() => { setMore(false); setBench(false); setPanel('races'); live.current.panel = 'races'; }}><span>{cfg.mode === 'trial' ? 'Drive' : 'Race'}</span><b>{race.name}</b><em>Pick a race</em></button> : <p className="rl-mode">{MODES[cfg.mode].blurb}</p>}</div>
-            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => (want && ready ? eng()?.stocking(true, true) : begin())} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<button type="button" className="rl-btn rl-go__photo" onClick={photo} disabled={!ready || laying || want}>Photo</button></div>
+            <div className="rl-go"><button type="button" className="rl-btn rl-btn--go" onClick={() => (want && ready ? eng()?.stocking(true, true) : begin())} aria-busy={want}>{want ? 'Starting' : 'Drive'}</button><button type="button" className="rl-btn" aria-expanded={more} onClick={() => { setBench(false); setMore((m) => !m); }}>More</button>{hasBench && <button type="button" className="rl-btn" aria-expanded={bench} onClick={() => { setMore(false); setBench((m) => !m); }}>Tune</button>}<button type="button" ref={sideBtn} className="rl-btn rl-go__side" aria-label="Records" title="Records" onClick={() => records(true)} disabled={want || !songs}><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM12 4.4a7.6 7.6 0 0 1 7.6 7.6h-1.8A5.8 5.8 0 0 0 12 6.2zM12 8.6a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8z" /><circle cx="12" cy="12" r="1.1" /></svg><span>Records</span></button><button type="button" className="rl-btn rl-go__photo" onClick={photo} disabled={!ready || laying || want}>Photo</button></div>
           </section>
           <aside className="rl-loop">
             <svg className="rl-map rl-plan" style={{ '--s': flat.k.toFixed(4) }} viewBox={`0 0 ${flat.W} ${flat.H}`} role="img" aria-label={`Map of the ${loop.name}`}>
