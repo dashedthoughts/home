@@ -26,7 +26,7 @@ import { createBusted } from './busted.js';
 import { roomFor } from './shots.js';
 import { shot } from '../opening.js';
 import { enters, placeOf } from '../entry.js';
-import { FLAT, JOINT, atHome, behind, seatFov, sight, shiver, thrown, tremble, knock, dip, drift, lines, shutter, surface } from './lens.js';
+import { FLAT, JOINT, atHome, behind, seatFov, sight, FOLLOW, GLANCE, shiver, thrown, tremble, knock, dip, drift, lines, shutter, surface } from './lens.js';
 import { createRush } from './rush.js';
 import { ask, slices } from './shop.js';
 import { createEntrance } from './entrance.js';
@@ -270,7 +270,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     // Turned round in free drive: from this picture on the road is counted from its other end (sim.js, turnRound), and four fifths of the car's angle to it are another heading than they were a picture ago. By that much, 36 degrees, the lens
     // was flung round in the middle of the turn (the same when a car stands backwards and its angle goes from half a turn left to half a turn right). The car itself has not moved: so the lens stays where it stood too, and comes over. A car that was really set down another way takes the lens with it at once
     const leap = cam.first || Math.abs(gap(nose - cam.nose)) > 0.3 ? 0 : gap(is - cam.want); cam.over = cam.first ? 0 : (cam.over - (Math.abs(leap) > 0.5 ? leap : 0)) * Math.exp(-dt * 2.2); cam.want = is; cam.nose = nose; const want = is + cam.over;
-    cam.yaw += gap(want - cam.yaw) * (cam.first ? 1 : ease(9, dt));
+    cam.yaw += gap(want - cam.yaw) * (cam.first ? 1 : ease(lite ? 9 : FOLLOW, dt)); // a little behind the car: its nose goes into the bend first, and a tap on a key turns the car and not the whole picture
     cam.pitch += (Math.atan(o.g) - cam.pitch) * (cam.first ? 1 : ease(5, dt));
     cam.look += (into * 0.36 - cam.look) * ease(3.2, dt);
     me.mat.uniforms.uFuzz.value = mode === 'bonnet' || mode === 'cockpit' ? 2 : me.spec?.calm ? 1 : 0; // close over your own paint a sharp grid of windows is noise, and so it is on a car of thin crests (calm)
@@ -287,7 +287,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
     const fovW = (fx.full ? lens.fov + (B.boosting ? thrown(lens.fov) : 0) : 60 + 8 * Math.min(1, V / FLAT)) + (mode === 'bonnet' ? 4 : 0) - (fx.full ? 7 * (S.deep || 0) : 0); // slow time: the lens closes in a little
     cam.fov += (fovW - cam.fov) * (cam.first ? 1 : ease(4, dt));
     const hW = lens.h + (bike ? me.view.up : 0) + 0.75 * (S.tail || 0); cam.h += (hW - cam.h) * (cam.first ? 1 : ease(4, dt)); // the lens sinks as you go faster, and the road rushes up
-    cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.038 - cam.roll) * ease(5, dt);
+    cam.roll += (clamp(-B.lat / 17, -1, 1) * 0.038 - cam.roll) * ease(lite ? 5 : 3.2, dt);
     cam.shake = fx.full ? S.shake : 0;
     const buzz = fx.full ? (S.kerb && V > 12 ? 0.006 : 0) + shiver(V, lite ? 0.75 : 0.3) : 0, t = clock;
     const jx = (Math.sin(t * 61) + Math.sin(t * 37.3)) * (cam.shake * 0.1 + buzz * 0.6), jy = (Math.sin(t * 53.7) + Math.sin(t * 83)) * (cam.shake * 0.09 + buzz * 0.5);
@@ -301,7 +301,7 @@ export function createWorld(renderer, cfg0, { lite = false, watch = false, place
       const tall = lite && fx.frame, D = cam.dist + 0.9 * push * far, h = tall ? 1.35 : cam.h * (far > 1 ? 1.35 : 1); // on a phone the home page has a letterbox of sky to fill: low camera, the Tower over the roof
       let cy0 = py + h - tp * D * 0.8 + jy + cam.bob; if (S.tunnel) cy0 = Math.min(cy0, py + 4.4);
       camera.position.set(px - sy * D + jx * -cy, cy0, pz - cy * D + jx * sy);
-      const ya = y + cam.look, L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
+      const ya = y + cam.look * (lite ? 1 : GLANCE), L = 14; camera.up.set(0, 1, 0); camera.lookAt(px + Math.sin(ya) * L * 1.0 - sy * 2, py + (tall ? 1.35 : 1.1) + tp * L + jy * 0.5 + cam.bob * 0.6, pz - Math.cos(ya) * L - cy * 2); camera.rotateZ(cam.roll);
     }
     if (!lite && fx.road && mode !== 'bonnet') shift.y = fx.road; shaken(S, V, dt, fx, bike ? 0.8 : 1, push); knocked(dt, fx, mode === 'bonnet' ? 0.3 : 1); cam.first = false; camera.fov = fovFor(cam.fov); if (lite && fx.frame) { camera.fov /= fx.frame.zoom; shift.x = fx.frame.x; shift.y = fx.frame.y; } else if (lite && aspect > 1.1) { shift.x = 0.21; shift.y = 0.02; } // the home page keeps its words on the left, so the car drives on the right (tall screens send their own frame)
   }

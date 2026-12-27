@@ -5,7 +5,7 @@ import { projects } from '../data/content.js';
 import { LAUNCH, SLOW, CARS, LIVERIES, WRAPS, wrapOf, paintNo, GLOWS, TIMES, WEATHER, DIFFICULTY, MODES, QUALITY } from './config.js';
 import { MAPS, mapOf, DISTRICTS, main } from './track/circuit.js';
 import { art, plan, routeArt, spot, placeOn } from './map.js';
-import { STORY, ENDS, GOAL, HOW, ROAM, DUEL } from './story.js';
+import { STORY, ENDS, GOAL, HOW, SLIDE, ROAM, DUEL } from './story.js';
 import { RaceMenu, RouteMap, RouteLines, raceOf, keyFor, dressed, record, foeOf, beaten, bestOf, figure, about } from './Races.jsx';
 import { Offer, Verdict, Lead, DuelMap } from './Duel.jsx';
 import { planOf } from './track/routes.js';
@@ -324,10 +324,11 @@ export default function Shell() {
   }, [say, settle, reward, diary]);
 
   // ---------------------------------------------------------------- learn by doing: one line at a time, gone the moment you do it
-  const told1 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
+  const told1 = useRef(false), told2 = useRef(false), lesson = useRef({ i: -1, t: 0, last: 0 });
   const onTick = useCallback((t) => {
     rootRef.current?.classList.toggle('rl--hid', t.police?.house?.phase === 'held'); rootRef.current?.classList.toggle('rl--seat', t.cam === 'cockpit'); rootRef.current?.classList.toggle('rl--led', !!t.police?.house); if (touch) face.tick(performance.now(), tune0.current); hud.current?.tick(t); dials.current?.tick(t); pad.current?.tick(t); ask.current?.tick(t); chart.current?.tick(t); ticked.current = t; if (t.count > 0 && gauge.current) { const g = gauge.current, v = Math.min(1, t.revs || 0); g.style.setProperty('--rev', v.toFixed(3)); g.classList.toggle('in', v >= LAUNCH.perfect[0] && v <= LAUNCH.perfect[1]); }
     if (t.calm > 0.98 && !told1.current && t.time > 8) { told1.current = true; if (!getBestBy('rl:slowed')) { setBestBy('rl:slowed', 1); say(touch ? 'Hold Slow to slow time' : 'Hold V to slow time', 'Clean and close driving fills it', 'good', 3200); } }
+    if (!told2.current && (t.drift > 0.25 || (t.time > 14 && t.kmh > 70 && live.current.how < 0 && !t.duel && !t.police?.house && !CARS[live.current.cfg.car]?.bike))) { told2.current = true; if (!getBestBy('rl:slide')) { setBestBy('rl:slide', 1); if (!(t.drift > 0.25)) say(SLIDE.text, touch ? SLIDE.touch : SLIDE.keys, '', 3600); } } // the tyres hold until you ask: said once, and not to somebody who has found out
     if (live.current.duel && !t.duel) setDuel(null); if (t.roam && diary.note(t)) reward();
     const { how: i, phase: p, duel: D } = live.current, L = lesson.current; if (D || t.police?.house) { L.last = performance.now(); L.born = L.last; return; } /* one thing at a time */ if (p !== 'race' || i < 0) { L.i = -1; return; }
     const now = performance.now(); if (L.i !== i) { L.i = i; L.t = 0; L.born = now; } const dt = Math.min(0.1, (now - (L.last || now)) / 1000); L.last = now;
@@ -456,7 +457,7 @@ export default function Shell() {
         <Switch label="Steering help" checked={cfg.assist == null ? touch : cfg.assist} onChange={(v) => update({ assist: v })} />
         <p className="rl-note">On: a light second hand follows the lane, catches slides and eases the engine when the back wheels spin. You still steer and brake. Off: nobody steers but you.</p>
         <Switch label="Traction control" checked={cfg.tc !== false} onChange={(v) => update({ tc: v })} />
-        <p className="rl-note">{HOLDS} have it, as the real ones do: the back steps out a little, then the engine waits. To slide, ask for it: turn and tap the handbrake, or turn and stab the brake with the gas still down. The drift coupe also slides on the gas alone. Off: every car does.</p>
+        <p className="rl-note">{HOLDS} have it, as the real ones do: the back steps out a little, then the engine waits. To slide, ask for it: {touch ? 'turn and tap Drift' : 'turn and tap the handbrake, or turn and stab the brake with the gas still down'}. The drift coupe also slides on the gas alone. Off: every car does.</p>
         <Switch label="Automatic throttle" checked={cfg.auto == null ? touch : cfg.auto} onChange={(v) => update({ auto: v })} />
         <Switch label="Police" checked={cfg.police} onChange={(v) => update({ police: v })} />
         <Switch label="Camera shake and flashes" checked={cfg.effects !== 'reduced'} onChange={(v) => update({ effects: v ? 'full' : 'reduced' })} />

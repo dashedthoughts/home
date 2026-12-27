@@ -15,6 +15,11 @@ export const seatFov = (V) => 57 + 13 * part(V) ** 0.85;
 export const thrown = (fov) => Math.min(8, Math.max(4, 77 - fov));
 /** how far down the road it looks to see which way it goes, metres: three quarters of a second and a bit */
 export const sight = (V) => 8 + Math.abs(V) * 0.75;
+/** the lens behind the car in a bend. It comes round a little after the car (FOLLOW, as fast as this times what is left, a second) and looks into the bend by GLANCE of what a driver does. It used to look
+ *  further into it than the car had turned, so in every long bend the car stood on the outside of the picture with its nose pointing out of it: that is what being pushed outwards looks like */
+export const FOLLOW = 6.5, GLANCE = 0.28;
+/** in a long steady bend of this curvature: how far the nose points into it in the picture, radians */
+export const noseIn = (V, k) => (V * k) / FOLLOW - 0.36 * GLANCE * Math.min(0.7, sight(V) * k);
 /** a fine shake that starts at a speed and grows to the last km/h */
 export const shiver = (V, from) => Math.max(0, Math.min(1.8, Math.abs(V) / 68) - from) * 0.012;
 /** the road in the lens: how far it nods, radians, as a mean. On a screen of 900 lines that is two thirds of a line at 100 km/h and two at 300: you feel it and read every sign.
