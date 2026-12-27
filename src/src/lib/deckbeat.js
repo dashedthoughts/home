@@ -122,7 +122,7 @@ export function createDJ({ songs, sound, ask, tell = () => {}, patience = 6000, 
       clearTimeout(t); off ||= songs?.on(hear) || null; sound.unlock(); at = 'none';
       if (!music) { sound.play(false); sound.dust(0.3); go('hush'); return true; }
       if (id === 'house' || !songs || !line()) { if (id === 'house') ask(id); sound.dust(0.12); sound.play(true); go('beat'); return true; }
-      if (ask(id, link) === false) { go('none'); return false; } sound.play(false); sound.dust(0.5); go('wait'); t = setTimeout(() => { if (at === 'wait') { sound.dust(0.12); sound.play(true); go('fill'); } }, patience); hear(); return true;
+      if (ask(id, link) === false) { go('none'); return false; } sound.play(false); sound.dust(0.5); go('wait'); t = setTimeout(() => { if (at === 'wait') { sound.dust(0.12); sound.play(true); go('fill'); } }, typeof patience === 'function' ? patience() : patience); hear(); return true;
     },
     volume(v) { vol = v; },
     /** a hand on the record: a song of YouTube's is turned down under our scratch */

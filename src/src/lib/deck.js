@@ -13,6 +13,8 @@ export const swing = (r) => Math.acos((REACH ** 2 + ARM ** 2 - r ** 2) / (2 * RE
 export const glide = (a, v, t) => a + t + (v - 1) * TAU * (1 - Math.exp(-t / TAU));
 export const speedAt = (v, t) => 1 + (v - 1) * Math.exp(-t / TAU);
 
+/** what the notch and the home bar take */
+export const notch = () => { const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.append(p); const q = getComputedStyle(p), v = { t: parseFloat(q.paddingTop) || 0, r: parseFloat(q.paddingRight) || 0, b: parseFloat(q.paddingBottom) || 0, l: parseFloat(q.paddingLeft) || 0 }; p.remove(); return v; };
 /** where everything lies in a window of w by h. safe = what the notch and the home bar take. All in pixels from the top left */
 export function layout(w, h, safe = {}) {
   if (w / h < 0.9) { w = Math.max(240, w); h = Math.max(360, h); } else { w = Math.max(520, w); h = Math.max(120, h); } // a window smaller than this shows a part of it: worked out for less, circles come out smaller than nothing and the page breaks
@@ -30,13 +32,13 @@ export const needle = (L, p) => { const a = armAngle(L, p) / DEG; return { x: L.
 
 /** When the deck comes and when it goes. It comes only if the load takes longer than a moment; when the game is ready it goes at once, unless a hand is
     on the record or has only just let go. after(ms, f) hands back a way to call it off; tell(what): 'show' | 'hold' (ready, and waiting for the hand) | 'leave' */
-export function createGate({ after, now, tell, wait = 1200, least = 900, linger = 2500, near = 0.86 }) {
+export function createGate({ after, now, tell, wait = 1200, /* 0: it is there from the first picture on */ least = 900, linger = 2500, near = 0.86 }) {
   let p = 0, shown = false, at = 0, ready = false, left = false, hands = 0, last = -1e9, held = false; const off = new Set();
   const later = (ms, f) => { const stop = after(ms, () => { off.delete(stop); f(); }); off.add(stop); }, clear = () => { off.forEach((f) => f()); off.clear(); };
   const come = () => { if (left || ready || shown) return; shown = true; at = now(); tell('show'); }, go = () => { if (left) return; left = true; clear(); tell('leave'); };
   const look = () => { if (left || !ready) return; clear(); if (!shown) { go(); return; } const hand = last + linger - now(), rest = Math.max(hand, at + least - now()); if ((hands || hand > 0) && !held) { held = true; tell('hold'); } if (hands) return; if (rest <= 0) go(); else later(rest, look); };
   return {
-    open() { later(wait, () => { if (p < near) come(); else later(1200, come); }); }, // nearly there: it would only flash
+    open() { if (!wait) { come(); return; } later(wait, () => { if (p < near) come(); else later(1200, come); }); }, // nearly there: it would only flash
     /** how far it is, 0 to 1. Never backwards */
     step(v) { if (v > p) p = Math.min(1, v); return p; },
     ready() { if (ready) return; ready = true; p = 1; look(); },
@@ -61,9 +63,10 @@ export function city(x, y, w, h, u, bars = []) {
   return { far: far.join(''), near: near.join(''), lit, warm };
 }
 
-/** a tone laid down in print dots on a slanted grid: size(x, y) is how much of it stands there, 0 to 1 */
+/** a tone laid down in print dots on a slanted grid: size(y) is how much of it stands there, 0 to 1. A row is one line of nothing but round ends: three thousand dots in seventy lines.
+    What it hands back goes into a group with a stroke, its ends round and its dashes 0 long, s apart */
 export function dots(x, y, w, h, s, size) {
-  let d = ''; for (let j = 0; j * s * 0.5 < h; j++) for (let i = 0; i * s < w; i++) { const X = x + (i + (j % 2 ? 0.75 : 0.25)) * s, Y = y + (j + 0.5) * s * 0.5, r = s * 0.36 * Math.sqrt(Math.max(0, Math.min(1, size(X, Y)))); if (r > 0.5) d += `M${(X - r).toFixed(1)} ${Y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`; }
+  let d = ''; for (let j = 0; j * s * 0.5 < h; j++) { const X = x + (j % 2 ? 0.75 : 0.25) * s, Y = y + (j + 0.5) * s * 0.5, r = s * 0.36 * Math.sqrt(Math.max(0, Math.min(1, size(Y)))); if (r > 0.5) d += `<path stroke-width="${(2 * r).toFixed(2)}" d="M${X.toFixed(1)} ${Y.toFixed(1)}h${((Math.ceil(w / s) - 1) * s + 0.1).toFixed(1)}"/>`; }
   return d;
 }
 

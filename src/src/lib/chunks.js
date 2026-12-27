@@ -30,7 +30,7 @@ function announce(key) {
     key: its line in the list; name: its sheet. .preload() alone fetches both and leaves this page's rules as they are */
 export function later(key, load, name) {
   let page = null, code = null, all = null;
-  const fetchCode = () => (code ||= (announce(key), load().catch((e) => { code = null; throw e; })));
+  const fetchCode = () => (code ||= (announce(key), load().then(async (m) => { await m.ready; /* a page may wait for a file it can do without (Play.jsx) */ return m; }).catch((e) => { code = null; throw e; })));
   const get = () => (all ||= Promise.all([fetchCode(), sheet(name)]).then(([m]) => { page = m.default; return m; }, (e) => { all = null; throw e; }));
   const Wait = lazy(() => { const p = get(); busy(p); return p; });
   function Later(props) { const [Page] = useState(() => page || Wait); return createElement(Page, props); }

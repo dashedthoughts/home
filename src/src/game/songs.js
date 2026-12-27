@@ -37,7 +37,7 @@ const loadApi = () => (api ||= new Promise((ok, no) => {
  * its own tracks on. load = how to get the API (the test brings its own)
  */
 export function createSongs({ onGone = () => {}, onRefused = () => {}, load = loadApi, start = 0, wait = 15000 } = {}) {
-  let list = SONGS, home0 = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', loaded = null, said = '', saidT = 0;
+  let list = SONGS, home0 = SONGS, i = Math.max(0, Math.min(SONGS.length - 1, start | 0)), state = 'idle', player = null, up = null, box = null, bad = 0, vol = 70, wanted = false, hush = false, dead = false, guard = 0, own = '', stays = false, loaded = null, said = '', saidT = 0;
   const subs = new Set(), tell = () => subs.forEach((f) => f()), set = (s) => { if (s !== state) { state = s; tell(); } };
   const custom = () => !!list[0].own, now = () => list[i] || list[0];
   const watch = (ms = wait) => { clearTimeout(guard); guard = setTimeout(() => { if (wanted && state === 'loading') skip(); }, ms); }; // a song that never starts is passed over
@@ -68,8 +68,8 @@ export function createSongs({ onGone = () => {}, onRefused = () => {}, load = lo
   }
   return {
     on(f) { subs.add(f); return () => subs.delete(f); },
-    /** the element the picture lives in. Moving it would start the song again, so it is given once */
-    mount(el) { if (!el || box === el) return; box = el; if (up) { try { player?.destroy?.(); } catch { /* its place is gone already */ } player = null; up = null; } if (wanted) begin(); },
+    /** the element the picture lives in. Moving it would start the song again, so it is given once. stay: this place outlives every panel that comes later and offers its own */
+    mount(el, stay = false) { if (!el || box === el || stays) return; stays = stay; box = el; if (up) { try { player?.destroy?.(); } catch { /* its place is gone already */ } player = null; up = null; } if (wanted) begin(); },
     play() { wanted = true; hush = false; if (player && loaded !== now()) put(); else if (player) { set('loading'); watch(); player.playVideo(); } else { set('loading'); watch(); begin(); } },
     pause() { hush = state === 'loading'; wanted = false; clearTimeout(guard); player?.pauseVideo?.(); set(state === 'idle' ? 'idle' : 'paused'); },
     next(d = 1) { wanted = true; hush = false; const s = now(); if (s.list && player) { if (d > 0) player.nextVideo(); else player.previousVideo(); return; } i = (i + d + list.length) % list.length; bad = 0; if (player) put(); else { set('loading'); watch(); begin(); } tell(); },
