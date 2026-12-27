@@ -21,7 +21,7 @@ const NEAR = { W: 144, H: 76, UP: 15, AHEAD: 46, STILL: 13 }, FAR = { W: 640, H:
 /** which way the sun stands over a map, a heading in the world (0 north, clockwise). Chosen by hand, so that the first seconds of a drive, the bridges and the straights
  *  have it: nearly along a street between high walls, or none of it would reach the ground, and across where the land is open. Measured, not guessed: for a dozen headings
  *  the share of the road that lies in the light was counted, stretch by stretch (lit() below). A second time of day may have a side of its own, a morning is no evening */
-export const STANDS = { tokyo: { outrun: 1.7, dusk: 4.8, dawn: 1.7 }, kite: { outrun: 1.6, dusk: 4.69, dawn: 1.6 }, suzuka: { outrun: 2.95, dusk: 2.95, dawn: 5.2 }, pass: { outrun: 1.54, dusk: 1.54, dawn: 1.54 } };
+export const STANDS = { tokyo: { outrun: 1.7, dusk: 4.8, dawn: 1.7 }, kite: { outrun: 1.6, dusk: 4.69, dawn: 1.6 }, suzuka: { outrun: 2.95, dusk: 2.95, dawn: 2.65 }, pass: { outrun: 1.9, dusk: 1.9, dawn: 1.54 } };
 export const standOf = (id, time) => (STANDS[id] || STANDS.tokyo)[time] ?? 1.7;
 const DEEP = [760, 420]; // metres towards the sun and away from it: a tower throws its shadow four times as far as it is high
 const CAR_DEEP = [60, 60];
@@ -59,10 +59,10 @@ float sunMap(vec3 q, float x, vec2 t, vec3 n1, float turn){
     vec2 o = i == 0 ? vec2(0.) : T * (i == 1 ? vec2(1., 0.) : i == 2 ? vec2(0., .8) : i == 3 ? vec2(-.6, 0.) : vec2(0., -.4)) * wide;
     float z = textureLod(tSunNear, clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), 0.).r, gap = q.z - dot(o, k) * D - z - edge * 5.;
     if (gap > 0.) { far += gap; many += 1.; } }
-  float R = clamp(far / max(many, 1.) / D * .011, max(t.x, t.y) * .75, wide), s = 0.; // metres
-  for (int i = 0; i < 8; i++) { float fi = float(i), r = sqrt((fi + .5) / 8.) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
+  float R = clamp(far / max(many, 1.) / D * .011, max(t.x, t.y) * .75, wide), s = 0., N = many > 0. ? 8. : 3.; // metres. Nothing far off in the way: only what touches the ground here can throw a shadow, its edge is hard, and three looks are plenty
+  for (int i = 0; i < 8; i++) { float fi = float(i); if (fi >= N) break; float r = sqrt((fi + .5) / N) * R, a = fi * 2.39996 + turn; vec2 o = vec2(cos(a), sin(a)) * r;
     s += textureLod(tSun, vec3(clamp(vec2((q.x + o.x / size.x) * .5 + x, q.y + o.y / size.y), lo, hi), q.z - dot(o, k) * D - edge), 0.); }
-  return s / 8.;
+  return s / N;
 }
 float sunSeen(vec3 wp, vec3 n){
   if (uFxSun <= 0.) return 1.;
@@ -179,10 +179,10 @@ export function createSun(h) {
       if (on <= 0 || Math.max(U.uSunL.value.r, U.uSunC.value.r) < 0.002 || U.uSunD.value.y < 0.03) { was = 0; U.uFxSun.value = 0; if (still && ++idle > 1800) this.rest(); return; } idle = 0; // no sun, no shadow: night costs nothing, and after half a minute of it the maps are given back
       const P = h.place(), fresh = !still, target0 = renderer.getRenderTarget(), clear0 = renderer.autoClear; open();
       D.copy(U.uSunD.value).normalize(); const turned = D.distanceToSquared(lit) > 1e-8; if (turned) { lit.copy(D); R.set(D.z, 0, -D.x).normalize(); Up.crossVectors(D, R); U.uSunBox.value.set(NEAR.W / SIZE, NEAR.H / SIZE, FAR.W / SIZE, FAR.H / SIZE); }
-      const n = parts(P), m = census(P), grown = n !== count || P !== known; if (grown) { count = n; gather(P); } if (m !== across) { across = m; if (!soon) soon = 24; } const both = turned || grown || fresh || !was; was = on;
-      if (soon && !--soon) where[0].x = where[1].x = 1e9; if (both) { where[0].x = where[1].x = 1e9; soon = 0; }
+      const n = parts(P), m = census(P), grown = n !== count || P !== known; if (grown) { count = n; gather(P); } if (m !== across) { across = m; if (!soon) soon = 24; } let both = turned || grown || fresh || !was; was = on; const calm = both && on < 0.3; // it only just fades in: then nobody sees yet what is missing, and the work is spread over three pictures
+      if (soon && !--soon) where[0].x = where[1].x = 1e9; if (both) { where[0].x = where[1].x = 1e9; soon = 0; } if (calm) both = false;
       const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l, y = h.me()?.root.position.y ?? e[13]; eye.set(e[12], Math.abs(y - e[13]) < 60 ? y : e[13], e[14]); renderer.autoClear = false; U.uPass.value = 3;
-      for (let i = 0; i < 2; i++) { const B = i ? FAR : NEAR; want.set(eye.x + fx * B.AHEAD, eye.y, eye.z + fz * B.AHEAD); if (where[i].distanceToSquared(want) > B.STILL ** 2) { square(i); if (!both) break; } } // one of them in one picture is enough
+      for (let i = calm ? 2 : 0; i < 2; i++) { const B = i ? FAR : NEAR; want.set(eye.x + fx * B.AHEAD, eye.y, eye.z + fz * B.AHEAD); if (where[i].distanceToSquared(want) > B.STILL ** 2) { square(i); if (!both) break; } } // one of them in one picture is enough
       U.uFxSun.value = on; moving.length = 0; wheels(h.scene); stageCar.children = moving; want.set(eye.x + fx * CARS.AHEAD, eye.y, eye.z + fz * CARS.AHEAD); aim(want, CARS, SIZE, SIZE >> 1, CAR_DEEP, U.uSunCarM.value); shoot(cars, stageCar, 0, SIZE, SIZE >> 1);
       renderer.setRenderTarget(target0); renderer.autoClear = clear0; U.uPass.value = 0;
     },
