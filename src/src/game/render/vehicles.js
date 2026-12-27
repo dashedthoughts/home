@@ -161,6 +161,7 @@ export function vehicleMaterial({ glass = false, instanced = false } = {}) {
         #endif
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
+      #define STEADY
       ${COMMON}
       uniform vec3 uRp, uRc; uniform vec2 uRd; uniform vec4 uRs, uEnv, uSg[4]; uniform vec3 uSgC[4]; uniform float uLamp, uSt, uFuzz, uBend; float gBend = 0., gSeen = 1.; // gSeen: does the sun reach this point
       varying vec3 vN, vP, vC; varying vec4 vM; varying vec3 vL, vT; varying float vK;${glass || instanced ? '' : FILM}${instanced ? '' : DAMAGE_DECL + DAMAGE_FRAG}
