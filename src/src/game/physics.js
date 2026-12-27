@@ -176,9 +176,9 @@ export function stepBody(B, inp, env, dt, ev) {
   wheels(B, inp, env, dt);
   slide(B, inp, env, dt, ev);
 
-  // ---- tyre heat: one number. Sliding makes it, air and water take it away
+  // ---- tyre heat: one number. Sliding makes it, air and water take it away. On a dry road they never go cold, and holding the wheel over is not sliding
   const work = (Math.max(0, Math.abs(B.ar) - 0.8) + Math.max(0, Math.abs(B.af) - 1.6)) * Math.min(1, V / 25) * 0.075 + Math.abs(B.lat) * 0.0024 + B.spin * 0.12 + B.brake * 0.02 * Math.min(1, V / 25);
-  B.temp = clamp(B.temp + (Math.min(work, 0.16) - (B.temp - (env.wet ? 0.2 : TYRES.warm)) * (0.045 + 0.0006 * V) * (env.wet ? 1.6 : 1)) * dt, 0, 1.3);
+  B.temp = clamp(B.temp + (Math.min(work, 0.16) - (B.temp - 0.2) * (0.045 + 0.0006 * V) * (env.wet ? 1.6 : 1)) * dt, env.wet ? 0 : Math.min(TYRES.warm, B.temp + 0.3 * dt), 1.3);
 
   // ---- the body on its springs, for the eye. Nose up +, right side down + (it rolls out of the bend)
   const pT = clamp(B.long / 18, -1.05, 0.75) * (car.bike ? 0.05 : 0.05), rT = -clamp(B.lat / 14, -1.35, 1.35) * (car.bike ? 0.01 : car.soft || 0.055);
@@ -220,7 +220,7 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   const sit = car.hang || env.tc === false || B.held > 0 ? 0 : 1 - B.free;
   // ---- weight: how much of the grip each axle has right now
   const nf = clamp(car.front - car.shift * (B.loadX / gn), 0.2, 0.8), side = clamp((B.loadY / gn) ** 2, 0, 1.3);
-  const capF = g * nf * car.gripF * (1 + car.barF * (1 - side)), capR = g * (1 - nf) * car.gripR * (1 + car.barR * (1 - side)) * (env.kerb ? 0.97 : 1), wideR = capR * (1 + TYRES.sit * sit), hold_ = sit * clamp((Math.abs(B.beta) - 0.035) / 0.07, 0, 1);
+  const capF = g * nf * car.gripF * (1 + car.barF * (1 - side)), capR = g * (1 - nf) * car.gripR * (1 + car.barR * (1 - side)) * (env.kerb ? 0.97 : 1), wideR = capR * (1 + TYRES.sit * sit * (0.35 + 0.65 * Math.min(1, 2 * B.throttle))), hold_ = sit * clamp((Math.abs(B.beta) - 0.035) / 0.07, 0, 1);
 
   // ---- steering. Lock is set by speed: about three quarters of it is the front tyres' best, and past that they scrub and it runs wide. Into a slide the wheel can go further, as far as the car's own lock
   const fast = Math.min(1, spd / 80), vf = Math.atan2(v + a * r, U), lock = Math.min(car.lock, (wb * g) / Math.max(25, spd * spd) + car.peakF * (TYRES.scrub - 0.4 * fast) - car.peakR * (0.55 + 0.15 * fast));
@@ -285,7 +285,7 @@ function carStep(B, inp, env, h, drive, air, coast, shove) {
   const ab = Math.abs(B.beta), loose = B.held > 0 || B.clutch > 0.2 ? 0 : 1 - clamp((ab - 0.06) / TYRES.fin, 0, 1);
   // held round with the gas or the handbrake it goes as far as a big slide and stops there: at speed nobody is spun who did not hit something. Under 60 km/h it is yours to turn on the spot
   const home = TYRES.home / (car.hang || 1), over = r * B.beta > 0 ? clamp((ab - car.wide - TYRES.most) / 0.35, 0, 1.5) * clamp((spd - 13) / 8, 0, 1) : 0;
-  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 - 0.38 * B.held + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - loose * ((r - B.lat / Math.max(8, spd)) * car.fin * Math.min(2.5 * (car.sure || 1), ((spd * spd) / 2400) ** (car.sure || 1)) + (r - B.lat / Math.max(8, spd) * Math.min(1, Math.abs(st) * 4)) * (inp.hand ? 0 : car.rest || 0) * (1 - B.throttle * Math.min(1, Math.abs(st) * 4)) * (1 - clamp((inp.brake || 0) * 2, 0, 1)) * Math.min(1, spd / 20) * (1 - B.free * clamp((Math.abs(st) - 0.4) / 0.4, 0, 1)) + r * (car.bike ? 0 : 5) * (1 - Math.min(1, Math.abs(st) * 20)) * (inp.hand ? 0 : Math.min(1, spd / 20))) - way * easeOf(B, st) * (home * B.beta + 2 * Math.sqrt(home) * (r - B.lat / Math.max(8, spd))) - over * r * 5 + kerb; // easeOf: hands off, the nose comes home, and a hand on opposite lock brings it there sooner. The term before it: a slide caught and the wheel let go, no car goes on turning by itself
+  const rd = (a * (yf * cd + pull * sd) - b * yr) / car.turnInertia - r * car.calm * (0.5 - 0.38 * B.held + TYRES.wide * clamp(ab - car.wide, 0, 0.6) * (1 - TYRES.into * clamp(st * Math.sign(B.beta), 0, 1))) - loose * ((r - B.lat / Math.max(8, spd)) * car.fin * Math.min(2.5 * (car.sure || 1), ((spd * spd) / 2400) ** (car.sure || 1)) + (r - B.lat / Math.max(8, spd) * Math.min(1, Math.abs(st) * 4)) * (inp.hand ? 0 : car.rest || 0) * (1 - B.throttle * Math.min(1, Math.abs(st) * 4)) * (1 - clamp((inp.brake || 0) * 2, 0, 1)) * Math.min(1, spd / 20) * (1 - B.free * clamp((Math.abs(st) - 0.4) / 0.4, 0, 1)) + r * (5 + 6 * sit) * (1 - Math.min(1, Math.abs(st) * (20 - 14 * sit))) * (inp.hand ? 0 : Math.min(1, spd / 20))) - way * easeOf(B, st) * (home * B.beta + 2 * Math.sqrt(home) * (r - B.lat / Math.max(8, spd))) - over * r * 5 + kerb; // easeOf: hands off, the nose comes home, and a hand on opposite lock brings it there sooner. The term before it: a slide caught and the wheel let go, no car goes on turning by itself
 
   if (spd < 0.6 && B.throttle < 0.05 && !reversing) { u *= 1 - 8 * h; v *= 1 - 8 * h; r *= 1 - 8 * h; ax = 0; }
   if (!reversing && stop > 0.5 && Math.abs(u) < stop * h) { u = 0; ax = 0; }
@@ -364,7 +364,7 @@ function wheels(B, inp, env, dt) {
 // ------------------------------------------------------------------ is it sliding? (the renderer, the sound and the score all ask)
 function slide(B, inp, env, dt, ev) {
   const V = Math.abs(B.V), car = B.car, ab = Math.abs(B.beta);
-  B.slip = Math.min(1.2, ab) * Math.min(1, V / 12); B.sing = clamp((Math.max(Math.abs(B.af), Math.abs(B.ar)) - 0.68) / 0.45, 0, 1) * clamp((V - 7) / 10, 0, 1); // the tyres begin to sing well before they let go: that is how you hear how much is left
+  B.slip = Math.min(1.2, ab) * Math.min(1, V / 12); B.sing = clamp((Math.max(Math.abs(B.af), Math.abs(B.ar), Math.abs(B.lat) / gripAt(car, V, env)) - 0.65) / 0.4, 0, 1) * clamp((V - 7) / 10, 0, 1); // the tyres begin to sing well before they let go: that is how you hear how much is left
   if (car.bike) { B.drift = 0; B.driftT = 0; return; }
   B.under = V > 10 && ab < 0.3 ? clamp((Math.abs(B.af) - 1.05) / 0.9, 0, 1) * clamp((V - 10) / 14, 0, 1) : 0;
   const sliding = V > 10 && B.V > 0 && !env.locked && ab > (B.drift ? 0.1 : 0.17) && Math.abs(B.ar) > (B.drift ? 0.7 : 1.15);

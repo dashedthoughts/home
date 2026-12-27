@@ -47,7 +47,7 @@ export const CARS = {
   // twelve cylinders and a motor that fills every hole in them, and wings that move. It breaks if you hit things
   tenrai: {
     name: 'TENRAI HX', kind: 'Hybrid hypercar', blurb: 'A twelve and a motor: all of it, at once, at any speed. It hates walls.', papers: [1140, 1585, 2.3, 415, 1.76],
-    mass: 1.66, kw: 838.6, eta: 0.887, speeds: [0, 95, 134, 179, 227, 285, 350, 425], cut: 0.05, engine: [0.945, 0.41, 1.2, 1.2], top: 115.7, grip: 18.96, aero: 0.0005, brake: 22.96, bite: 0.742, tc: 1.6,
+    mass: 1.66, kw: 838.6, eta: 0.887, speeds: [0, 95, 134, 179, 227, 285, 350, 425], cut: 0.05, engine: [0.945, 0.41, 1.2, 1.2], top: 115.7, grip: 18.676, aero: 0.0005, brake: 22.96, bite: 0.742, tc: 1.6,
     turn: 1.1, charge: 0.55, tough: 1.6, w: 1.99, l: 4.7,
     wb: 2.65, front: 0.42, shift: 0.15, turnInertia: 1.75, lock: 0.58, gripF: 1.03, gripR: 1.12, barF: 0.08, barR: 0.07, peakF: 0.12, peakR: 0.095, fallF: 1.42, fallR: 1.22,
     rwd: 1, power: 3, bias: 0.64, counter: 0.9, caster: 0.7, calm: 3.1, fin: 6, wide: 0.12, soft: 0.03, cda: 0.71, loose: 3.3,
@@ -63,7 +63,7 @@ export const CARS = {
   // light, slippery and very long in the gears: the turbos build, then it never stops pulling. Out of a slow bend the back is yours to mind
   skadi: {
     name: 'SKADI V8', kind: 'Northern hypercar', blurb: 'The fastest here. The air holds it down in quick bends. In slow ones, mind the turbos and your right foot.', papers: [1300, 1435, 2.45, 425, 1.66],
-    mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 17.2, aero: 0.0013, brake: 25.45, bite: 0.787, tc: 5,
+    mass: 1.51, kw: 959.7, eta: 0.94, speeds: [0, 104, 146, 222, 272, 318, 380, 440], cut: 0.1, engine: [0.58, 0.78, 0.92, 2.6], lag: [0.32, 0.26], top: 118.5, grip: 16.942, aero: 0.0013, brake: 25.45, bite: 0.787, tc: 5,
     turn: 1.05, charge: 0.9, tough: 1.15, w: 2, l: 4.29,
     wb: 2.66, front: 0.44, shift: 0.17, turnInertia: 1.7, lock: 0.58, gripF: 1.015, gripR: 1.085, barF: 0.09, barR: 0.08, peakF: 0.125, peakR: 0.1, fallF: 1.43, fallR: 1.26,
     rwd: 1, power: 2.2, bias: 0.68, counter: 1.15, caster: 0.8, calm: 3.5, fin: 7, wide: 0.25, soft: 0.035, cda: 0.871, loose: 4,
@@ -103,7 +103,7 @@ export const CARS = {
   kurenai: {
     name: 'KURENAI', paint: 3, kind: 'Long electric', blurb: 'All of it at once from standstill. Long as a boat: slow to lean, then calm. The tail swings on the brakes.', papers: [216, 290, 2.3, 360, 1.68],
     mass: 0.37, kw: 159.118, eta: 0.9, speeds: [0, 400], cut: 0.05, top: 100, grip: 16.35, aero: 0.0004, brake: 16.914, bite: 0.9,
-    field: 0.95, turn: 0.8, charge: 1, tough: 1.35, w: 0.84, l: 2.947, bike: true, electric: 28.978, tip: 0.86, pop: 0.15, skid: 0.2, lean: 0.92, rwd: 1, power: 1, bias: 0.6, peakF: 0.15, peakR: 0.15, cda: 0.229,
+    field: 0.95, turn: 0.8, charge: 1, tough: 1.35, w: 0.84, l: 2.947, bike: true, electric: 28.978, tip: 0.9, pop: 0.15, skid: 0.2, lean: 0.92, rwd: 1, power: 1, bias: 0.6, peakF: 0.15, peakR: 0.15, cda: 0.229,
   },
 };
 // the four bars in the garage, read off the figures and not off a wish: the best in the house is full, the last a little over half, the others where they fall between
@@ -122,7 +122,7 @@ export const LAUNCH = { climb: 2.2, fall: 1.6, perfect: [0.58, 0.86], good: [0.4
 export const NITROUS = { shove: 8, top: 12, purge: 0.12, burn: 0.34, start: 0.35 };
 // long = grip along the road against grip across it · eta = share of the engine's power that reaches the road · scrub = how far past the front tyres' best full lock goes · slip = share of a hard launch that only spins the wheel · spin = how fast wheelspin takes the sideways grip away · keys = the most push a held arrow key asks of the back tyres in a bend, for a key has no half way (the drift coupe lets go all the same if you keep the wheel over and the gas down) · sit = how much more the back tyres hold while nobody has asked for a slide (asked, in physics.js) · sink = how much of a dip or a crest reaches the grip · caster = how far the wheel turns itself
 // into a slide with nobody holding it (all of it when Steering help is on) · fin = how firmly the tail follows the nose, more with speed; sure (optional) = how much more: with 2 a car is loose enough at town speed to swing from one slide into the next, and steady flat out · ease = seconds from letting go of the wheel until the car is straightening itself, home = how firmly it does, catch = the share of that you get for steering out of the slide · most = how far past its own wide a slide goes before it is held there (rad) · wide = how firmly a very wide slide is pulled back, into = how much of that goes if you steer further into the slide
-export const TYRES = { long: 1.3, eta: 0.85, slip: 0.14, scrub: 1.4, spin: 1.6, keys: 0.6, fin: 0.24, caster: 0.14, wide: 6, into: 0.7, ease: 0.75, home: 26, catch: 0.5, most: 0.45, start: 0.45, warm: 0.5, hot: 0.9, sit: 0.1, sink: 0.5 };
+export const TYRES = { long: 1.3, eta: 0.85, slip: 0.14, scrub: 1.4, spin: 1.6, keys: 0.6, fin: 0.24, caster: 0.14, wide: 6, into: 0.7, ease: 0.75, home: 26, catch: 0.5, most: 0.45, start: 0.45, warm: 0.5, hot: 0.9, sit: 0.16, sink: 0.5 };
 // drift chains: points for angle and speed, a multiplier that climbs with time and with every change of side, banked when you straighten up
 export const CHAIN = { rate: 40, step: 1.6, swap: 1, max: 8, grace: 0.9, min: 300, pass: 250, gift: 0.05,
   // outside a drift race and a drift spot anything done well keeps it going: a close pass, a slipstream held, a crest taken light. Each one lifts the multiplier; hold = seconds you have to find the next
