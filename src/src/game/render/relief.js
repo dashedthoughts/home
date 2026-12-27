@@ -28,7 +28,7 @@ vec3 roadRelief(vec2 p, vec3 n, float px, float wet, inout float rough, inout fl
   if (uFxRelief < .004 || uPass > .5 || px > .6) return n;
   float dry = 1. - min(1., wet * 1.1), rush = gRoad.z, wear = gRoad.w, o = 1.; vec2 g = vec2(0.);
   // the ground is never level: long soft waves, seen in what a wet road mirrors and where a headlamp lies flat on it
-  vec3 a = vnd(p * vec2(1.3, .5) + 21.); g += a.yz * vec2(1.3, .5) * .009; float f = 1. - smoothstep(.25, .8, px * 4.); if (f > 0.) { a = vnd(p * vec2(4.3, 2.9) + 3.); g += a.yz * vec2(4.3, 2.9) * .0042 * f * (.4 + .6 * dry); }
+  vec3 a = vnd(p * vec2(1.3, .5) + 21.); g += a.yz * vec2(1.3, .5) * .012; float f = 1. - smoothstep(.25, .8, px * 4.); if (f > 0.) { a = vnd(p * vec2(4.3, 2.9) + 3.); g += a.yz * vec2(4.3, 2.9) * .0042 * f * (.4 + .6 * dry); }
   // stones, the same ones that are painted on it (agg in lib.js): round, a third of them proud. At speed only the lines they leave
   f = (1. - smoothstep(.2, .62, px * 30.)) * dry; if (f > 0.) { a = vnd(p * 30.); g += a.yz * .038 * f * (1. - rush); o *= 1. - .12 * f * (1. - rush) * smoothstep(.55, .15, a.x); }
   f = (1. - smoothstep(.2, .62, px * 78.)) * dry; if (f > 0.) { a = vnd(p * 78. + 7.); g += a.yz * .17 * f * (1. - rush); o *= 1. - .3 * f * (1. - rush) * smoothstep(.6, .15, a.x); }
@@ -36,7 +36,7 @@ vec3 roadRelief(vec2 p, vec3 n, float px, float wet, inout float rough, inout fl
   f = rush * dry * (1. - smoothstep(.2, .62, w.x * 34.)); if (f > 0.) g.x += vnd(p * vec2(34., .9)).y * .016 * f;
   if (wear > .02) {
     // cracks: where a slow noise crosses its middle, bent by two quicker ones, so they wander along the road, fork and stop. Only where the road is old
-    float old = smoothstep(.62 - .2 * wear, .78 - .2 * wear, vn(p * vec2(.13, .037) + 5.)) * (1. - .75 * rush);
+    float old = smoothstep(.62 - .2 * wear, .78 - .2 * wear, vn(p * vec2(.13, .037) + 5.)) * (1. - .5 * rush);
     if (old > 0.) {
       vec3 b = vnd(p * 1.9 + 11.), c = vnd(p * 8.3); vec2 q = p * vec2(.58, .17) + vec2(.34, -.2) * b.x + vec2(.07, .05) * c.x; a = vnd(q);
       vec2 e = vec2((.58 + .34 * 1.9 * b.y + .07 * 8.3 * c.y) * a.y + (-.2 * 1.9 * b.y + .05 * 8.3 * c.y) * a.z, (.34 * 1.9 * b.z + .07 * 8.3 * c.z) * a.y + (.17 - .2 * 1.9 * b.z + .05 * 8.3 * c.z) * a.z);
